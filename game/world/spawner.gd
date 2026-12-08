@@ -318,6 +318,16 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 		var table := SpawnTableScript.new(pool, rng)
 		for i in range(marker.spawn_count):
 			var data: PonyData = table.draw()
+			# NOBODY TWICE IN ONE MARKER EITHER (playtest 2026-12-07 item 20: three wild
+			# Rainbow Dashes at once in the friend's log, two Red Hearts in a VM boot). The
+			# table draws with replacement, so a named pony already drawn here is drawn
+			# again from the pool without her; a marker left with nobody new leaves the
+			# slot to the stock fill.
+			if data != null and drawn_here.has(data.id):
+				var rest := _without(pool, drawn_here)
+				data = SpawnTableScript.new(rest, rng).draw() if not rest.is_empty() else null
+				if data == null or drawn_here.has(data.id):
+					continue
 			if data != null and not StockPaletteScript.is_stock_id(data.id):
 				drawn_here[data.id] = true
 			if data == null:

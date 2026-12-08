@@ -280,3 +280,32 @@ func test_chips_stack_clear_takes_them_back_and_max_bets_the_most() -> void:
 	assert_false(_menu.can_deal(), "no bet, no deal")
 	_menu.on_stage_hit(_menu.button_index(&"max"))
 	assert_eq(_menu.selected_stake(), mini(_menu.TABLE_MAX, _chips))
+
+
+## Playtest 2026-12-07 item 7: "You can't hit again after splitting in blackjack". The table
+## played for real: every push animates (no finish_animation), and Hit is pressed as soon as
+## the felt lets it, through both hands of a split.
+func test_hit_stays_live_through_both_hands_of_a_split() -> void:
+	var hand := _find(func(h) -> bool:
+		return not h.is_settled() and h.player[0] % BlackjackScript.RANKS == h.player[1] % BlackjackScript.RANKS \
+			and not BlackjackScript.is_ace(h.player[0]) and BlackjackScript.hand_total([h.player[0]] as Array[int]) <= 6)
+	assert_not_null(hand)
+	_menu.action_requested.connect(func(a: int) -> void:
+		hand.act(a)
+		_menu.show_hand(hand.view(), hand.payout(), hand.total_staked()))
+	_menu.show_hand(hand.view(), 0, hand.total_staked())
+	await wait_seconds(2.0)
+	assert_true(_menu.activate(&"split"), "the pair splits")
+	for step in 2:
+		await wait_seconds(1.5)
+		assert_eq(hand.active_hand(), 0, "still on the first hand")
+		assert_true(_menu.activate(&"hit"), "Hit %d on the first hand of a split" % (step + 1))
+		if hand.active_hand() != 0 or hand.is_settled():
+			break
+	await wait_seconds(1.5)
+	if hand.active_hand() == 0 and not hand.is_settled():
+		assert_true(_menu.activate(&"stand"), "the first hand stands")
+		await wait_seconds(1.5)
+	if not hand.is_settled():
+		assert_eq(hand.active_hand(), 1, "on to the second hand")
+		assert_true(_menu.activate(&"hit"), "Hit on the second hand of a split")

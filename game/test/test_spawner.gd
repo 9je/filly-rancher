@@ -108,7 +108,8 @@ func test_populate_draws_the_pony_whose_weather_it_is() -> void:
 	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.STORM)
 
 	var ids := _ids(spawner)
-	assert_eq(ids.count(&"fixture_storm"), 2, "the hollow is all storm pony in a storm")
+	assert_eq(ids.count(&"fixture_storm"), 1,
+		"the storm pony stands in the hollow, once: a named pony is one of a kind (item 20)")
 	assert_does_not_have(ids, &"fixture_night_a", "and nobody who keeps night hours")
 
 
@@ -122,7 +123,7 @@ func test_refresh_sends_away_whoever_no_longer_belongs_and_draws_who_does() -> v
 	var result: Dictionary = spawner.refresh(WorldStateScript.Phase.NIGHT,
 		WorldStateScript.Weather.CLEAR, 0, _far_away())
 
-	assert_eq(result["left"], 2, "both storm ponies are told to leave when the storm ends")
+	assert_eq(result["left"], 1, "the storm pony is told to leave when the storm ends")
 	assert_eq(result["arrived"], 2, "and two night ponies fill the hollow behind them")
 	assert_eq(result["unfilled"], 0, "the hollow has three candidates for its two slots")
 
@@ -221,6 +222,21 @@ func test_two_markers_over_one_zone_do_not_draw_the_same_character_twice() -> vo
 	assert_eq(result["arrived"], 3, "three candidates fill three of the four slots")
 	assert_eq(result["unfilled"], 1, "and the fourth is left empty rather than doubled")
 	_assert_no_duplicates(spawner, "across two markers over one zone")
+
+
+func test_one_marker_at_boot_never_draws_the_same_character_twice() -> void:
+	# Playtest 2026-12-07 item 20: three wild Rainbow Dashes at once. The boot draw struck a
+	# marker's picks out of LATER markers only, and the table draws with replacement, so one
+	# marker with more slots than characters doubled somebody up.
+	for seed_i in 8:
+		var spawner := _spawner([[HOLLOW, 6]])
+		spawner.spawn_seed = 1000 + seed_i
+		await wait_physics_frames(2)
+		spawner.populate(WorldStateScript.Phase.NIGHT, WorldStateScript.Weather.CLEAR)
+		await wait_physics_frames(2)
+		_assert_no_duplicates(spawner, "one marker, six slots, seed %d" % seed_i)
+		spawner.queue_free()
+		await wait_physics_frames(1)
 
 
 func test_a_marker_with_nobody_left_to_draw_leaves_the_slot_empty() -> void:
@@ -391,7 +407,7 @@ func test_a_leaving_pony_is_gone_within_leave_seconds() -> void:
 	for pony in spawner.get_spawned():
 		if pony.is_leaving():
 			leaving += 1
-	assert_eq(leaving, 2, "two ponies set off before the clock starts")
+	assert_eq(leaving, 1, "the storm pony sets off before the clock starts")
 
 	# There is no player anywhere in this world, so every one of them is already outside
 	# her own detection area and free to go on her next frame. Well inside LEAVE_SECONDS.

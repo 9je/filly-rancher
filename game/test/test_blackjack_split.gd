@@ -3,7 +3,7 @@ extends GutTest
 ## Split"). A pair on her first two cards may be split, once, into two hands, each staked at
 ## the hand's own stake and each dealt one more card; she plays the first to its end, then the
 ## second; the dealer plays once, after both, and each hand settles on its own. Split aces take
-## one card each and stand. Twenty one on a split hand is a win, not a blackjack.
+## one card each and play on. Twenty one on a split hand is a win, not a blackjack.
 ##
 ## Hands are found by seed, as in test_blackjack_round.gd: every one is a real deal.
 
@@ -78,13 +78,19 @@ func test_she_plays_the_first_hand_then_the_second_and_the_dealer_plays_once() -
 	assert_eq(hand.payout(), paid, "each hand settles on its own and the payouts add")
 
 
-func test_split_aces_take_one_card_each_and_stand() -> void:
-	var hand := _find(func(h: RoundScript) -> bool: return _pair(h) and BlackjackScript.is_ace(h.player[0]))
-	assert_not_null(hand, "a seed deals two aces")
+func test_split_aces_can_be_hit_like_any_pair() -> void:
+	# Playtest 2026-12-07 item 7: split aces used to stand on one card each, unexplained.
+	var hand := _find(func(h: RoundScript) -> bool:
+		if not (_pair(h) and BlackjackScript.is_ace(h.player[0])):
+			return false
+		h.split()
+		return not h.is_settled() and h.active_hand() == 0)
+	assert_not_null(hand, "a seed deals two aces that split into a live first hand")
 	assert_true(hand.split())
-	assert_true(hand.is_settled(), "both aces stood on one card")
-	assert_eq(hand.hand_cards(0).size(), 2)
-	assert_eq(hand.hand_cards(1).size(), 2)
+	assert_false(hand.is_settled(), "the aces are still being played")
+	assert_true(hand.can_hit(), "and the first one can be hit")
+	assert_true(hand.hit())
+	assert_true(hand.hand_cards(0).size() >= 3 or hand.active_hand() == 1)
 
 
 func test_twenty_one_on_a_split_hand_is_a_win_not_a_blackjack() -> void:

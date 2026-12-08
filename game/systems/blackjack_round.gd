@@ -25,7 +25,7 @@ extends RefCounted
 ##   - a player bust loses at once and the dealer draws nothing.
 ##   - a PAIR on her first two cards may be SPLIT, once, into two hands, each carrying the
 ##     stake again and each dealt one more card; she plays the first to its end, then the
-##     second (she may Double either); split aces take one card each and stand; twenty one on
+##     second (she may Double either); split aces play on like any pair; twenty one on
 ##     a split hand is a win, not a blackjack; the dealer plays once, after both hands, and
 ##     each hand settles on its own (PS5, playtest 2026-11-05 item 48: "no Hit/Stand/Double/
 ##     Split").
@@ -250,11 +250,10 @@ func split() -> bool:
 	player.append(_draw())
 	second.append(_draw())
 	_active = 0
-	if BlackjackScript.is_ace(player[0]):
-		# Split aces take one card each and stand.
-		_active = _hands.size() - 1
-		_finish_hand()
-	elif BlackjackScript.hand_total(hand_cards(0)) == 21:
+	# SPLIT ACES PLAY ON like any other pair (playtest 2026-12-07 item 7: "you can't hit again
+	# after splitting"). The casino rule stood both aces after one card each, and nothing on
+	# the felt said so: Hit simply went dead.
+	if BlackjackScript.hand_total(hand_cards(0)) == 21:
 		_finish_hand()
 	return true
 
