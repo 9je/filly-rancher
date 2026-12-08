@@ -9054,8 +9054,35 @@ func _on_pony_bloomed(inst: PonyInstance) -> void:
 	_bloom_ceremony(inst)
 	_maybe_call_over(inst)
 	pony_bloomed.emit(inst)
-	_toast("%s found her mark: %s!" % [inst.display_name(),
+	_bloom_batch.append([inst.display_name(),
 		MarkComposerScript.talent_name(StringName(str(inst.stock.get("mark", {}).get("talent", ""))))])
+	if _bloom_batch.size() == 1:
+		_flush_bloom_toast.call_deferred()
+
+
+## BLOOMS TOGETHER ARE ONE TOAST (playtest 2026-12-07 item 16: "4 mares got marks and only got
+## 1 notification"). A night's sleep ticks every pen at once, so several can Bloom in one
+## frame, and the HUD keeps three waiting lines and drops the oldest. Every Bloom of the frame
+## is named on one card.
+var _bloom_batch: Array = []
+
+
+func _flush_bloom_toast() -> void:
+	var batch := _bloom_batch.duplicate()
+	_bloom_batch.clear()
+	if not batch.is_empty():
+		_toast(bloom_toast_text(batch))
+
+
+## The one line for a frame's Blooms: [[name, talent], ...].
+static func bloom_toast_text(batch: Array) -> String:
+	if batch.size() == 1:
+		return "%s found her mark: %s!" % [batch[0][0], batch[0][1]]
+	var names: Array[String] = []
+	for b: Array in batch:
+		names.append(String(b[0]))
+	var listed := ", ".join(names.slice(0, names.size() - 1)) + " and " + names[names.size() - 1]
+	return "%d ponies found their marks: %s!" % [batch.size(), listed]
 
 
 ## How near she must be to see the first Bloom staged (idea F3); further off, the call-over.
@@ -9080,14 +9107,64 @@ func _bloom_ceremony(inst: PonyInstance) -> void:
 			and player.global_position.distance_to(body.global_position) < BLOOM_WITNESS_M:
 		_game_state.story.set_flag("first_bloom_seen")
 		var talent := MarkComposerScript.talent_name(StringName(str(inst.stock.get("mark", {}).get("talent", ""))))
-		var side := body.global_basis.x.normalized()
 		var flank := body.global_position + Vector3.UP * 1.0
+		var shot := bloom_shot(body, flank)
+		var side: Vector3 = shot[0]
+		var lift: float = shot[1]
 		Cinematic.shared(get_tree()).play([
-			{"from": "here", "to": flank + side * 3.4 + Vector3.UP * 0.8, "look": flank, "time": 1.6},
-			{"from": flank + side * 3.4 + Vector3.UP * 0.8, "to": flank + side * 2.2 + Vector3.UP * 0.4,
+			{"from": "here", "to": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "look": flank, "time": 1.6},
+			{"from": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "to": flank + side * 2.2 + Vector3.UP * (0.4 + lift),
 				"look_node": body, "look_height": 1.0, "time": 2.8,
 				"caption": "%s found her mark: %s!" % [inst.display_name(), talent]},
 		], {"freeze": [player], "host": self})
+
+
+## WHERE THE FIRST-BLOOM CAMERA STANDS: [side, lift] (playtest 2026-12-07 item 15: "ponies in
+## front of it blocking the camera, and in zoom it clipped into another pony's head"). It
+## always took her right flank, whoever stood there. Now it tries her right, then her left,
+## each at the two stops the shot passes, and takes the first with no other pony within
+## BLOOM_CLEAR_M of the lens and nothing solid between lens and flank; with neither side clear
+## it looks down from LIFT_IF_CROWDED higher, over the heads.
+const BLOOM_CLEAR_M := 1.4
+const BLOOM_LIFT_IF_CROWDED := 2.2
+
+
+func bloom_shot(body: Node3D, flank: Vector3) -> Array:
+	var right := body.global_basis.x
+	right.y = 0.0
+	right = right.normalized() if right.length_squared() > 1e-6 else Vector3.RIGHT
+	var others: Array[Vector3] = []
+	var near: Array = get_tree().get_nodes_in_group(&"penned")
+	if spawner != null:
+		near.append_array(spawner.get_spawned())
+	for n in near:
+		var o := n as Node3D
+		if o != null and o != body and o.is_visible_in_tree() \
+				and o.global_position.distance_to(body.global_position) < 8.0:
+			others.append(o.global_position + Vector3.UP * 1.0)
+	var space := body.get_world_3d().direct_space_state if body.is_inside_tree() else null
+	for side: Vector3 in [right, -right]:
+		var clear := true
+		for stop: Array in [[3.4, 0.8], [2.2, 0.4]]:
+			var lens: Vector3 = flank + side * float(stop[0]) + Vector3.UP * float(stop[1])
+			for o: Vector3 in others:
+				if o.distance_to(lens) < BLOOM_CLEAR_M or _segment_near(lens, flank, o, 0.6):
+					clear = false
+			if space != null and clear:
+				var q := PhysicsRayQueryParameters3D.create(lens, flank)
+				q.exclude = [(body as CollisionObject3D).get_rid()] if body is CollisionObject3D else []
+				if not space.intersect_ray(q).is_empty():
+					clear = false
+		if clear:
+			return [side, 0.0]
+	return [right, BLOOM_LIFT_IF_CROWDED]
+
+
+## Whether `p` lies within `r` of the segment a..b (a pony's head between lens and flank).
+static func _segment_near(a: Vector3, b: Vector3, p: Vector3, r: float) -> bool:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return (a + ab * t).distance_to(p) < r
 
 
 ## THE BLOOM CALLS HER OVER (P8; playtest 2026-11-08 item 22). A Drifter who Blooms while the
