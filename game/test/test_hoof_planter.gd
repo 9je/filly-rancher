@@ -100,3 +100,32 @@ func _on_slope(id: String) -> void:
 		# Planted, a hoof sits the clip's height over the hill under it, not over the flat.
 		assert_almost_eq(p.y - f.y, float(hill.call(p.x, p.z)), 0.04, "%s on the hill" % leaf)
 	assert_gt(spread, 0.04, "the hill really is under her hooves")
+
+
+## Playtest 2026-12-07 item 6, "pony heights still bugged" in the Palace: the hall is built
+## 60 m under the terrain, and planting on the terrain there folded every leg up by MAX_REACH
+## (render: short legs on her, the patrons and the staff). Off the terrain, the clip stands.
+func test_off_the_terrain_no_leg_is_folded_to_reach_it() -> void:
+	var far := func(x: float, z: float) -> float: return 60.0 + x * 0.2
+	var body: Node3D = PonyVisuals.build(load("res://data/ponies/applebloom.tres"))
+	add_child_autofree(body)
+	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var anim: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
+	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	anim.play(&"idle" if anim.has_animation(&"idle") else anim.get_animation_list()[0])
+	anim.seek(0.0, true)
+	var flat := _hooves(sk)
+	var planter: Node = Planter.new()
+	planter.set("ground", far)
+	sk.add_child(planter)
+	var planted := {}
+	var grab := func() -> void: planted.merge(_hooves(sk), true)
+	sk.skeleton_updated.connect(grab)
+	for i in 4:
+		anim.seek(0.0, true)
+		await get_tree().process_frame
+	sk.skeleton_updated.disconnect(grab)
+	assert_false(planted.is_empty(), "the skeleton was posed")
+	for leaf: String in flat:
+		assert_almost_eq((planted[leaf] as Vector3).y, (flat[leaf] as Vector3).y, 0.01,
+			"%s stands where the clip put it" % leaf)

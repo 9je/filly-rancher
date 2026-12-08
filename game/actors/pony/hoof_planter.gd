@@ -20,6 +20,9 @@ const MAX_REACH := 0.35
 const BODY_FOLLOW := 0.7
 ## How fast each hoof's offset follows the ground, per second (no pop on a step).
 const FOLLOW_RATE := 14.0
+## Further than this between the terrain under her body and the floor she stands on, and she
+## is not on the terrain (an interior's floor), so no hoof is planted on it.
+const OFF_TERRAIN := 0.2
 
 ## [upper, middle, hoof] bone names, front legs then hind, per rig: the PonySFM cast's
 ## (SFM ReVAmped) and the Mane Six's (DEF_ names). A skeleton uses whichever it has.
@@ -114,9 +117,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	var k := 1.0 - exp(-FOLLOW_RATE * maxf(delta, 0.0)) if delta > 0.0 else 1.0
 	# The ground under each hoof, as an offset from the floor the body stands on.
 	var lowest := 0.0
+	# Not on the terrain (the Palace hall, built out of sight; any floor): the terrain's
+	# height here says nothing about her hooves, and planting on it folded every leg up by
+	# MAX_REACH (playtest 2026-12-07 item 6, "pony heights still bugged": short legs). Her
+	# floor is flat, so the clip's hooves stand as authored.
+	var on_terrain := absf(float(g.call(xf.origin.x, xf.origin.z)) - floor_y) <= OFF_TERRAIN
 	for i in _legs.size():
 		var hoof := xf * sk.get_bone_global_pose(_legs[i][2]).origin
-		var want := offset_for(floor_y, float(g.call(hoof.x, hoof.z)), MAX_REACH)
+		var want := offset_for(floor_y, float(g.call(hoof.x, hoof.z)), MAX_REACH) if on_terrain else 0.0
 		_offsets[i] = lerpf(_offsets[i], want, k)
 		lowest = minf(lowest, _offsets[i])
 	# The body settles toward the lowest hoof so a downhill leg can reach.
