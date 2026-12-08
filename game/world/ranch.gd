@@ -4420,6 +4420,11 @@ func mail_rows() -> Array[Dictionary]:
 			continue
 		var frozen: Dictionary = story.mail_params(id)
 		var params: Dictionary = frozen if not frozen.is_empty() else live_params
+		# HER NAME IS NEVER FROZEN (playtest 2026-12-07 item 4: "Dear Twilight"). The mailbox
+		# letter posts at boot, before the creation screen has a name, so it froze the
+		# DEFAULT_NAME; her name cannot change after creation, so the live one is always right,
+		# and this also mends saves that already froze the wrong one.
+		params["name"] = live_params["name"]
 		var letter: Dictionary = beat.render(params)
 		out.append({
 			"id": String(id),

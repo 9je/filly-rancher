@@ -63,6 +63,15 @@ func test_the_rendered_rows_carry_the_players_name_and_the_letter_panel_shape() 
 	assert_true("\n".join(row["body"]).contains(_ranch._player_name()))
 
 
+## Playtest 2026-12-07 item 4: the mailbox letter posts at boot, before the creation screen
+## names her, so it froze "Twilight". The name she picks afterwards must be the one it reads.
+func test_the_opening_letter_uses_the_name_she_picks_after_it_was_posted() -> void:
+	_state.player.player_name = "Marigold Fizz"
+	var body: String = "\n".join(_ranch.mail_rows()[0]["body"])
+	assert_true(body.contains("Dear Marigold Fizz,"), body)
+	assert_false(body.contains("Twilight"), body)
+
+
 func test_answering_the_survey_pays_the_bonus_and_the_coupon_exactly_once() -> void:
 	for i in range(StoryScript.WEATHER_DELIVERIES):
 		_state.story.note_delivery(false, "Pony", &"")
