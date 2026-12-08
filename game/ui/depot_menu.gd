@@ -712,7 +712,7 @@ func payout_count() -> int:
 func payout_cards() -> Array[Control]:
 	var out: Array[Control] = []
 	for e: Dictionary in _payouts:
-		out.append(e["card"] as Control)
+		out.append(Alive.or_null(e["card"]) as Control)
 	return out
 
 
@@ -733,7 +733,9 @@ func advance_payout(dt: float) -> void:
 		if t < 0.0:
 			done = false
 			continue
-		var card := e["card"] as Control
+		var card := Alive.or_null(e["card"]) as Control
+		if card == null:
+			continue
 		if not bool(e["flown"]):
 			_count_up(e, card, t)
 		if t >= PAYOUT_ROLL and not bool(e["ticked"]):
@@ -750,7 +752,9 @@ func advance_payout(dt: float) -> void:
 			done = false
 	if done and not _payouts.is_empty():
 		for e: Dictionary in _payouts:
-			(e["card"] as Node).queue_free()
+			var gone := Alive.or_null(e["card"]) as Node
+			if gone != null:
+				gone.queue_free()
 		_payouts.clear()
 		_start_landing()
 	if not _landing.is_empty():
@@ -809,7 +813,7 @@ func _finish_landing() -> void:
 ## Closing mid payout: the cards go, and the purse is simply right.
 func _end_payout() -> void:
 	for e: Dictionary in _payouts:
-		var card := e["card"] as Node
+		var card := Alive.or_null(e["card"]) as Node
 		if is_instance_valid(card):
 			card.queue_free()
 	_payouts.clear()

@@ -218,7 +218,7 @@ func _process(delta: float) -> void:
 	var from: Vector3 = player.global_position if player != null and is_instance_valid(player) \
 		else cam.global_position
 	for i in places.size():
-		var node := places[i].get("node") as Node3D
+		var node := Alive.or_null(places[i].get("node")) as Node3D
 		var r := _icons[i]
 		if node == null or not is_instance_valid(node):
 			r.visible = false
@@ -280,8 +280,8 @@ func _unstack(from: Vector3) -> void:
 			continue
 		shown.append(i)
 	shown.sort_custom(func(a: int, b: int) -> bool:
-		var na := places[a].get("node") as Node3D
-		var nb := places[b].get("node") as Node3D
+		var na := Alive.or_null(places[a].get("node")) as Node3D
+		var nb := Alive.or_null(places[b].get("node")) as Node3D
 		return na.global_position.distance_to(from) < nb.global_position.distance_to(from))
 	var kept: Array[float] = []
 	for i in shown:

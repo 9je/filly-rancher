@@ -9956,7 +9956,7 @@ func _welcome_rare(region: RegionData) -> Node3D:
 	var guest: Node3D = spawner.spawn_guest(pick, {}, at, 6.0)
 	if guest != null and happenings != null:
 		# Never over a sighting that is still live (the lost foal, a pony Tumble pointed out).
-		var live: Node3D = happenings.get("sighting") as Node3D
+		var live: Node3D = Alive.or_null(happenings.get("sighting")) as Node3D
 		if live == null or not is_instance_valid(live) or not live.is_inside_tree():
 			happenings.set("sighting", guest)
 		_toast("Tumble: \"Look, look! %s lives in there! Follow the sparkles!\"" % pick.display_name)
@@ -10497,7 +10497,7 @@ func _guide_news_npc() -> Node3D:
 	for id: StringName in people.npcs:
 		if not people.shows_news(id):
 			continue
-		var n := people.npcs[id] as Node3D
+		var n := Alive.or_null(people.npcs[id]) as Node3D
 		if n == null or not is_instance_valid(n) or not n.visible:
 			continue
 		var d := n.global_position.distance_squared_to(player.global_position)
@@ -10588,8 +10588,15 @@ func _explain_once(words: String) -> void:
 func _guide_sighting() -> Node3D:
 	if happenings == null:
 		return null
-	var who: Node3D = happenings.get("sighting") as Node3D
-	if who == null or not is_instance_valid(who) or not who.is_inside_tree() \
+	# VALID BEFORE CAST (playtest 2026-12-07, the release crashes): the sighting is a wild pony
+	# who may already have wandered off and freed herself. `as` on a freed object reads freed
+	# memory in a release build (the debug check that catches it is compiled out), so it is
+	# checked as a plain Variant first.
+	var raw: Variant = happenings.get("sighting")
+	if raw == null or not is_instance_valid(raw):
+		return null
+	var who := raw as Node3D
+	if who == null or not who.is_inside_tree() \
 			or who.is_queued_for_deletion() or (who.has_method("is_leaving") and who.call("is_leaving")):
 		return null
 	return who

@@ -29,7 +29,7 @@ static func head_of(body: Node3D) -> Vector3:
 				break
 		body.set_meta(&"_face_sk", found)
 		body.set_meta(&"_face_bone", bone)
-	var sk := body.get_meta(&"_face_sk") as Skeleton3D
+	var sk := Alive.or_null(body.get_meta(&"_face_sk")) as Skeleton3D
 	var b := int(body.get_meta(&"_face_bone"))
 	if sk != null and is_instance_valid(sk) and b >= 0 and sk.is_inside_tree():
 		# A little up from the bone's root (it sits at the poll), to the middle of the face.

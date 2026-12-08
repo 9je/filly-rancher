@@ -118,7 +118,7 @@ func populate_paced(pace: Callable) -> void:
 
 
 func npc(id: StringName) -> Npc:
-	return npcs.get(id) as Npc
+	return Alive.or_null(npcs.get(id)) as Npc
 
 
 func _spawn(id: StringName) -> void:
@@ -156,7 +156,7 @@ func park_companions(at: Vector3) -> bool:
 
 func unpark_companions() -> void:
 	for id: StringName in _parked:
-		var n: Npc = npcs.get(id) as Npc
+		var n: Npc = Alive.or_null(npcs.get(id)) as Npc
 		if n != null and is_instance_valid(n):
 			n.set_mode_follow(player)
 	_parked.clear()
@@ -289,7 +289,7 @@ const AIM_RANGE := 16.0
 
 func _wild_in_aim(at: Vector3) -> bool:
 	for p in wild_provider.call():
-		var pony := p as Node3D
+		var pony := Alive.or_null(p) as Node3D
 		if pony != null and is_instance_valid(pony) \
 				and pony.global_position.distance_to(at) < AIM_RANGE and _looked_at(pony):
 			return true
@@ -503,7 +503,7 @@ func _tumble_finder(delta: float) -> void:
 	var best_d := POINT_RADIUS
 	var now := Time.get_ticks_msec()
 	for p in wild_provider.call():
-		var pony := p as Node3D
+		var pony := Alive.or_null(p) as Node3D
 		if pony == null or not is_instance_valid(pony):
 			continue
 		if pony.has_method("is_leaving") and pony.call("is_leaving"):
