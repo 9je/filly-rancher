@@ -588,6 +588,48 @@ func _update_news(delta: float) -> void:
 			_news[id] = m
 		if m != null and is_instance_valid(m):
 			m.visible = want
+		# THE TALK CUE (playtest 2026-12-07 item 25: "it could also be more obvious whos a
+		# townpony to talk to vs a drifter"): near the player, a townspony with nothing new
+		# wears a small cream bubble with three dots. A Drifter never does; the gold "!" wins.
+		var near := player != null and is_instance_valid(player) \
+			and n.global_position.distance_to(player.global_position) <= TALK_CUE_M
+		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking()
+		var c: Node3D = _talk_cue.get(id)
+		if cue_on and (c == null or not is_instance_valid(c)):
+			c = talk_marker()
+			n.add_child(c)
+			c.position = Vector3(0, NEWS_HEIGHT, 0)
+			_talk_cue[id] = c
+		if c != null and is_instance_valid(c):
+			c.visible = cue_on
+
+
+## How near she has to be for a townspony's talk cue to show.
+const TALK_CUE_M := 12.0
+var _talk_cue: Dictionary = {}
+static var _talk_tex: ImageTexture
+
+
+## Whether `id` wears the talk cue right now. For the suite.
+func shows_talk_cue(id: StringName) -> bool:
+	var c: Node3D = _talk_cue.get(id)
+	return c != null and is_instance_valid(c) and c.visible
+
+
+## The cream speech bubble with three dots: someone to talk to.
+static func talk_marker() -> Node3D:
+	if _talk_tex == null:
+		_talk_tex = IconSet.texture("talk", 128, false)
+	var root := Node3D.new()
+	root.name = "TalkCue"
+	var q := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.5, 0.5)
+	q.mesh = quad
+	q.material_override = WorldMarkerScript.material(_talk_tex)
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(q)
+	return root
 
 
 ## Whether `id` wears the "!" right now. For the suite.

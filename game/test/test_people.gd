@@ -80,3 +80,31 @@ func test_someone_with_nothing_to_say_is_not_offered() -> void:
 	assert_eq(_people.candidates(at).size(), 0, "nothing to say: no prompt")
 	assert_false(_people.talk("fennel"), "and talk() would have refused, which is the bug")
 	_people.library.all = kept
+
+
+## Playtest 2026-12-07 item 25: "it could also be more obvious whos a townpony to talk to vs
+## a drifter". Near her, a townspony with nothing new wears the talk cue; far off she does
+## not; with news, the gold "!" shows instead.
+func test_a_townspony_near_the_player_wears_the_talk_cue() -> void:
+	var m := _people.npc(&"marigold")
+	_player.global_position = m.global_position + Vector3(PeopleScript.TALK_CUE_M + 20.0, 0, 0)
+	await wait_seconds(0.35)
+	assert_true(_people.shows_news(&"marigold"), "her arrival is news")
+	assert_false(_people.shows_talk_cue(&"marigold"), "the cue never beside the !")
+	_people.library.mark_seen(&"marigold_arrival")
+	_flags["has_scoop"] = true
+	await wait_seconds(0.35)
+	assert_false(_people.shows_talk_cue(&"marigold"), "far off: no cue")
+	_player.global_position = m.global_position + Vector3(4.0, 0, 0)
+	await wait_seconds(0.35)
+	assert_false(_people.shows_news(&"marigold"))
+	assert_true(_people.shows_talk_cue(&"marigold"), "near: someone to talk to")
+
+
+func test_the_talk_cue_draws_a_real_icon() -> void:
+	var marker: Node3D = PeopleScript.talk_marker()
+	autofree(marker)
+	var mi := marker.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var img: Image = (mi.material_override as ShaderMaterial).get_shader_parameter(&"tex").get_image()
+	assert_gt(img.get_pixel(img.get_width() / 2, img.get_height() / 2 - 8).a, 0.5,
+		"talk_bare.svg loaded, not the blank fallback")
