@@ -530,6 +530,7 @@ func build() -> void:
 	# and the roof above having just been built. `wearing` answers false on any machine with
 	# no converted props, which is what leaves the primitives visible on CI.
 	if wearing:
+		_fit_walls_to(plinth_rect, t)
 		gable_node.visible = false
 		for part: String in HIDEABLE:
 			var node := get_node_or_null(NodePath(part)) as MeshInstance3D
@@ -686,6 +687,51 @@ func _stand_model() -> bool:
 ## Floor and DoorApron are both positioned in that frame and a turned building's world AABB
 ## of its own footprint is a LOOSER box than the footprint itself -- test_building_base.gd's
 ## own class comment makes the identical argument for the door apron.
+## INVISIBLE WALLS (playtest 2026-12-07: "depot outside wall hitboxes are big, it makes you run
+## into invisible walls, that happens at a lot of points"). The shell is the model's eave
+## rectangle, roof overhang and all, so its wall colliders stood up to 2.3 m out from the
+## walls drawn (the Depot; the Farmhouse 2.1 m, the Barn 1.2 m). A worn model's wall
+## colliders move in to where it meets the ground (`rect`, _model_ground_contact_footprint()),
+## inward only: a model wider than its shell (the Palace) keeps the shell's walls. The door
+## stays centred and its seal and lintel come in with the front wall.
+func _fit_walls_to(rect: Rect2, t: float) -> void:
+	var l := maxf(-width * 0.5, rect.position.x)
+	var r := minf(width * 0.5, rect.end.x)
+	var b := maxf(-depth * 0.5, rect.position.y)
+	var f := minf(depth * 0.5, rect.end.y)
+	# A footprint that lost most of the building is a measuring failure, not a model: keep
+	# the shell rather than open the building up.
+	if r - l < width * 0.5 or f - b < depth * 0.5 or r - l < door_width + 2.0 * t:
+		return
+	var h := wall_height
+	var mid_z := (b + f) * 0.5
+	var front_z := f - t * 0.5
+	_fit_col("WallBackCol", Vector3(r - l, h, t), Vector3((l + r) * 0.5, h * 0.5, b + t * 0.5))
+	_fit_col("WallLeftCol", Vector3(t, h, f - b - t * 2.0), Vector3(l + t * 0.5, h * 0.5, mid_z))
+	_fit_col("WallRightCol", Vector3(t, h, f - b - t * 2.0), Vector3(r - t * 0.5, h * 0.5, mid_z))
+	var half_door := door_width * 0.5
+	_fit_col("WallFrontLCol", Vector3(-half_door - l, h, t),
+		Vector3((l - half_door) * 0.5, h * 0.5, front_z))
+	_fit_col("WallFrontRCol", Vector3(r - half_door, h, t),
+		Vector3((r + half_door) * 0.5, h * 0.5, front_z))
+	var seal := get_node_or_null(^"DoorSeal") as CollisionShape3D
+	if seal != null:
+		seal.position.z = front_z
+	var lintel := get_node_or_null(^"LintelCol") as CollisionShape3D
+	if lintel != null:
+		lintel.position.z = front_z
+
+
+func _fit_col(col_name: String, size: Vector3, at: Vector3) -> void:
+	var col := get_node_or_null(NodePath(col_name)) as CollisionShape3D
+	if col == null:
+		return
+	var box := BoxShape3D.new()
+	box.size = size
+	col.shape = box
+	col.position = at
+
+
 func _model_ground_contact_footprint() -> Rect2:
 	var holder := get_node_or_null(^"Model") as Node3D
 	var fallback := Rect2(-width * 0.5, -depth * 0.5, width, depth)
