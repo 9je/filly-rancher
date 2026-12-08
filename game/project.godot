@@ -3,6 +3,9 @@ config_version=5
 [application]
 config/name="Filly Rancher"
 run/main_scene="res://ui/title_screen.tscn"
+; Playtest 2026-12-07: a native crash leaves no trace if the log has not been written out yet
+; (five Windows crash logs ended mid-buffer). Every line goes to disk as it is printed.
+run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 ; AudioSafety (game/systems/audio_safety.gd): mutes the Master bus for automated/
@@ -52,6 +55,11 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 3d/physics_engine="Jolt Physics"
 
 [rendering]
+
+; Playtest 2026-12-07: a GTX 1660 crashed every few minutes on Vulkan with no crash report from
+; the engine (the driver took the process down). Windows renders through Direct3D 12, which
+; NVIDIA, AMD and Intel all ship natively; Vulkan stays the driver on Linux.
+rendering_device/driver.windows="d3d12"
 
 ; v1 sharpening put the render thread beside the game thread (16.6 ms down to 11.7 ms on
 ; scenes/test/perf.gd). Playtest 2026-12-07: the Windows release crashed twice while catching
