@@ -195,3 +195,36 @@ func test_the_focus_walks_the_cards_and_then_the_stake() -> void:
 	assert_eq(String(_menu.focused_id()), "entrant:0")
 	_menu.move_selection(_menu.entrants().size())
 	assert_eq(String(_menu.focused_id()), "stake:%d" % _menu.stake_index())
+
+
+func _many(n: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in n:
+		out.append({"uid": StringName("p#%06d" % i), "name": "Pony %d" % i, "happiness": 0.5,
+			"odds": 5.0, "chance": 0.1})
+	return out
+
+
+## Playtest 2026-12-07 item 9: "it wouldn't let him bet on anyone but Cheerilee". With more
+## ponies than the window shows, the hidden cards' click areas lay over the stake chips, and
+## picking a stake picked a hidden pony instead.
+func test_a_stake_click_never_picks_a_hidden_pony() -> void:
+	_menu.entrants_provider = func() -> Array[Dictionary]: return _many(23)
+	_menu.refresh()
+	var rects: Array[Rect2] = _menu.stage_hit_rects()
+	_menu.on_stage_hit(3)
+	assert_eq(_menu.picked_index(), 3, "the card clicked is the one picked")
+	_menu.on_stage_hit(23 + 1)
+	assert_eq(_menu.picked_index(), 3, "a stake chip leaves the pick alone")
+	assert_eq(_menu.first_visible_card(), 0, "and does not scroll the cards")
+	for i in range(RaceMenu.CARDS_VISIBLE, 23):
+		assert_eq(rects[i], Rect2(), "card %d is out of the window and cannot be clicked" % i)
+
+
+func test_the_wheel_brings_every_pony_into_reach() -> void:
+	_menu.entrants_provider = func() -> Array[Dictionary]: return _many(23)
+	_menu.refresh()
+	_menu.scroll_cards(100)
+	assert_eq(_menu.first_visible_card(), 23 - RaceMenu.CARDS_VISIBLE, "scrolled to the last")
+	_menu.on_stage_hit(22)
+	assert_eq(_menu.picked_index(), 22, "and the last pony can be picked")

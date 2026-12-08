@@ -310,6 +310,14 @@ static func from_dict(d: Dictionary) -> PonyInstance:
 		_observe_serial(inst.uid)
 
 	inst.nickname = str(d.get("nickname", ""))
+	# "Pony" WAS NEVER A NAME ANYONE CHOSE (playtest 2026-12-07 items 19 and 22). Every release
+	# build's export dropped the generator's name lists (data/pony_gen.tres; see
+	# PonyGenParams), so each Bloom wrote the generator's fallback, "Pony", as her nickname.
+	# Cleared on load, she is called by the name her seed gives her (display_name()), the one
+	# the Bloom meant to give.
+	if inst.nickname == "Pony" and typeof(d.get("stock", null)) == TYPE_DICTIONARY \
+			and not (d.get("stock") as Dictionary).is_empty():
+		inst.nickname = ""
 	inst.happiness = clampf(float(d.get("happiness", HAPPINESS_DEFAULT)), STATE_MIN, STATE_MAX)
 	inst.hunger = clampf(float(d.get("hunger", HUNGER_DEFAULT)), STATE_MIN, STATE_MAX)
 	inst.caught_at_ms = int(d.get("caught_at_ms", 0))

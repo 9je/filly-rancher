@@ -9,7 +9,10 @@ extends Resource
 @export var manes: Array[Color] = []
 @export var eyes: Array[Color] = []
 ## Two-word names: one from each list ("Peach" + "Sunrise").
-@export var name_first: PackedStringArray = []
-@export var name_second: PackedStringArray = []
+## TYPED DEFAULTS, NOT []. With `= []` Godot 4.7.2's export converted pony_gen.tres to binary
+## with both lists EMPTY (the editor read them fine), so every Bloom in a release build was
+## named "Pony" (playtest 2026-12-07 item 19). PackedStringArray() exports them intact.
+@export var name_first: PackedStringArray = PackedStringArray()
+@export var name_second: PackedStringArray = PackedStringArray()
 ## Race weights for wild Drifters: earth, pegasus, unicorn.
 @export var race_weights: PackedFloat32Array = PackedFloat32Array([0.5, 0.25, 0.25])

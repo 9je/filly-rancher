@@ -317,6 +317,36 @@ func refresh() -> void:
 	if _stage != null:
 		_stage.custom_minimum_size = stage_size()
 		_stage.queue_redraw()
+	_fit_to_screen.call_deferred()
+
+
+## THE WHOLE SHEET ON SCREEN (playtest 2026-12-07 item 13: "the long mail where you select
+## favorite pony clipped the title on the top, cuz we have a lot of ponies"). The page grows
+## a row of stamps per few ponies and the CenterContainer centred it past the top of the
+## window. Scaled down about its centre until it fits, never up.
+const SCREEN_PAD := 24.0
+
+
+func fit_scale() -> float:
+	var panel := get_node_or_null(^"Centre/Panel") as Control
+	if panel == null or not is_inside_tree():
+		return 1.0
+	var need := panel.get_combined_minimum_size()
+	var room := get_viewport().get_visible_rect().size - Vector2(SCREEN_PAD, SCREEN_PAD) * 2.0
+	if need.x <= 0.0 or need.y <= 0.0:
+		return 1.0
+	return minf(1.0, minf(room.x / need.x, room.y / need.y))
+
+
+## The CenterContainer is what is scaled, about the middle of the screen: a Container resets
+## its child's scale on every sort, so the Panel itself cannot keep one.
+func _fit_to_screen() -> void:
+	var centre := get_node_or_null(^"Centre") as Control
+	if centre == null:
+		return
+	var s := fit_scale()
+	centre.pivot_offset = centre.size * 0.5
+	centre.scale = Vector2(s, s)
 
 
 ## The letter's answers as buttons, rebuilt from _letter["replies"] ({label, choice} rows).

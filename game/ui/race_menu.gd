@@ -231,12 +231,79 @@ func stage_size() -> Vector2:
 
 ## The first entrant the window is showing. Scrolls only as far as it must to keep the cursor
 ## on screen, so a short field never scrolls at all.
+##
+## A WINDOW OF ITS OWN, NOT THE CURSOR'S (playtest 2026-12-07 item 9: "it wouldn't let him bet
+## on anyone but Cheerilee"). It used to be worked out from the cursor, so stepping onto the
+## stake row scrolled the cards to the end of the list, and the click areas of the cards
+## below the window lay over the stake chips: clicking a chip picked whichever hidden pony
+## sat under it. The window moves only to keep a keyboard cursor on a card in view, or by the
+## mouse wheel; only the cards in it can be clicked.
+var _scroll := 0
+
+
 func first_visible_card() -> int:
 	var total: int = entrants().size()
 	if total <= CARDS_VISIBLE:
 		return 0
-	var row: int = clampi(_selected, 0, total - 1)
-	return clampi(row - CARDS_VISIBLE + 1, 0, total - CARDS_VISIBLE)
+	return clampi(_scroll, 0, total - CARDS_VISIBLE)
+
+
+## MORE PONIES THAN FIT: a gold chevron at the list's right edge, pointing up over the first
+## card when some are above the window and down under the last when some are below.
+func _paint_more_arrows(ci: Control, first: int, total: int) -> void:
+	var x: float = CARD_LEFT + CARD_SIZE.x + 22.0
+	if first > 0:
+		var y: float = CARD_TOP + 14.0
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 12.0, y + 10.0),
+			Vector2(x + 12.0, y + 10.0), Vector2(x, y - 6.0)]), PaintScript.GOLD)
+	if first + CARDS_VISIBLE < total:
+		var y2: float = CARD_TOP + CARD_PITCH * float(CARDS_VISIBLE) - 24.0
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 12.0, y2 - 10.0),
+			Vector2(x + 12.0, y2 - 10.0), Vector2(x, y2 + 6.0)]), PaintScript.GOLD)
+
+
+func is_card_visible(index: int) -> bool:
+	var first := first_visible_card()
+	return index >= first and index < first + CARDS_VISIBLE
+
+
+func scroll_cards(step: int) -> void:
+	var total: int = entrants().size()
+	var before := first_visible_card()
+	_scroll = clampi(before + step, 0, maxi(0, total - CARDS_VISIBLE))
+	if _scroll != before:
+		MenuStyleScript.tick_move()
+		refresh()
+
+
+func move_selection(step: int) -> void:
+	super.move_selection(step)
+	var before := first_visible_card()
+	_keep_cursor_in_view()
+	if first_visible_card() != before:
+		refresh()
+
+
+## A cursor on a card (the arrow keys) brings that card into the window.
+func _keep_cursor_in_view() -> void:
+	var total: int = entrants().size()
+	if _selected < 0 or _selected >= total:
+		return
+	var first := first_visible_card()
+	if _selected < first:
+		_scroll = _selected
+	elif _selected >= first + CARDS_VISIBLE:
+		_scroll = _selected - CARDS_VISIBLE + 1
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if _open and _tab == Tab.ENTER and mb != null and mb.pressed \
+			and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		scroll_cards(-1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		get_viewport().set_input_as_handled()
+		return
+	super._unhandled_input(event)
 
 
 ## `index` is an ABSOLUTE entrant index; the window is subtracted here so every caller can
@@ -336,6 +403,7 @@ func paint(ci: Control) -> void:
 
 	_paint_track(ci, field, t)
 	var first: int = first_visible_card()
+	_paint_more_arrows(ci, first, field.size())
 	for index: int in range(first, mini(first + CARDS_VISIBLE, field.size())):
 		var entry: Dictionary = field[index]
 		var card: Rect2 = card_rect(index)
@@ -645,6 +713,7 @@ func picked_index() -> int:
 
 func open() -> bool:
 	_picked = -1
+	_scroll = 0
 	return super.open()
 
 
@@ -687,7 +756,9 @@ func stage_hit_rects() -> Array[Rect2]:
 	if n == 0:
 		return out
 	for i in n:
-		out.append(card_rect(i))
+		# A card scrolled out of the window cannot be clicked: its rect would lie over the
+		# stake chips below the window.
+		out.append(card_rect(i) if is_card_visible(i) else Rect2())
 	for i in stakes().size():
 		out.append(stake_chip_rect(i))
 	out.append(bet_button_rect())

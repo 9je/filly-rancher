@@ -1004,3 +1004,9 @@ and the cinematics. Calls made:
 - **Quit.** PonyLod.drain() waits out mesh-LOD jobs still on worker threads before the quit save: the release build hung after its quit save in 2 of 5 Linux runs.
 - **Item 19.** A crowd pony with no look seed takes a two-word name seeded from her uid (PonyGenerator.make_name), the same every session, instead of the shared record's "Pony".
 - **Item 22.** While a conversation runs, the speaker and any follower hold still (Npc.hold_still) and face the player: Tumble's heel spot followed the camera and the camera followed her.
+- **Item 19, the real cause.** Release builds named every Bloomed Drifter "Pony": Godot 4.7.2's export converted data/pony_gen.tres to binary with both name lists empty, because PonyGenParams declared them `= []` (the editor read them fine). Typed defaults (`PackedStringArray()`) export intact, checked in the exported pack. A saved nickname of exactly "Pony" on a Drifter is cleared on load so she shows her seed's name.
+- **Item 20.** The boot draw redraws a named pony already drawn in the same zone.
+- **Item 10.** Derpy Hooves is Rare.
+- **Item 7.** Split aces play on like any pair (the casino rule that stood them was never shown).
+- **Item 13.** A letter taller than the window is scaled down about the centre to fit (the CenterContainer is scaled; a Container resets its child's scale).
+- **Item 9.** The race card scrolls by its own window, not the cursor; cards out of the window cannot be clicked (their rects lay over the stake chips); the mouse wheel scrolls; gold chevrons show more above or below.

@@ -132,6 +132,8 @@ func _talk(ranch: Node) -> void:
 
 func _run() -> void:
 	print("STRESS start save=%s minutes=%.0f" % [fixture, minutes])
+	var gp := PonyGenerator.params()
+	print("NAME_PROBE first=%d second=%d name=%s" % [gp.name_first.size(), gp.name_second.size(), PonyGenerator.make_name(12345)])
 	var ranch: Node = await Boot.boot(get_tree(), fixture, Vector2i(1600, 900))
 	_report("boot")
 	var bag: Storage = ranch.get("player").call("get_magic_beam").call("get_storage")

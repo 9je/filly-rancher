@@ -263,3 +263,23 @@ func test_a_missing_mane_style_defaults_to_the_shipped_base() -> void:
 	var inst := PonyInstanceScript.from_dict({"data_id": "stock_bold",
 		"stock": {"coat": 2, "mane": 4, "eyes": 1}})
 	assert_eq(inst.stock, {"coat": 2, "mane": 4, "eyes": 1, "mane_style": 0})
+
+
+## Playtest 2026-12-07 item 19: release builds named every Bloomed Drifter "Pony" (the export
+## dropped the generator's name lists). A saved "Pony" on a stock pony is cleared on load and
+## she takes her seed's name; a named character, or any other nickname, is left alone.
+func test_a_saved_pony_nickname_on_a_drifter_gives_way_to_her_real_name() -> void:
+	var d := {"uid": "stock_curious#000048", "data_id": "stock_curious", "nickname": "Pony",
+		"stock": {"v": 2, "seed": 2466276761, "race": "earth", "coat": "8c91a8", "mane": "8047b8",
+			"eyes": "335c99", "donor": "flitter"}}
+	var inst := PonyInstance.from_dict(d)
+	assert_eq(inst.nickname, "", "the fallback is not kept as her name")
+	assert_ne(inst.display_name(), "Pony", "she is called something")
+	assert_eq(inst.display_name(), PonyGenerator.make_name(2466276761), "by her seed's name")
+	d["nickname"] = "Sparkle"
+	assert_eq(PonyInstance.from_dict(d).nickname, "Sparkle", "a real nickname stays")
+
+
+func test_the_generator_has_names_to_give() -> void:
+	assert_gt(PonyGenerator.params().name_first.size(), 0)
+	assert_ne(PonyGenerator.make_name(12345), "Pony")

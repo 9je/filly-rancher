@@ -404,3 +404,21 @@ func test_the_welcome_letters_four_steps_are_four_rows_not_one_paragraph() -> vo
 	var marker := RegEx.create_from_string("(^|\\s)\\d\\.\\s")
 	for p: String in _panel.paragraphs():
 		assert_lte(marker.search_all(p).size(), 1, "one step to a paragraph: '%s'" % p)
+
+
+## Playtest 2026-12-07 item 13: a survey letter with a long list of ponies grew past the top
+## of the window and its title was cut off. The whole sheet stays on screen.
+func test_a_letter_with_many_answers_stays_on_screen() -> void:
+	var letter := _welcome()
+	var rows: Array = []
+	for i in 40:
+		rows.append({"label": "Pony Number %d" % i, "choice": "p%d" % i})
+	letter["replies"] = rows
+	_panel.open(letter)
+	await wait_frames(3)
+	var panel := _panel.get_node(^"Centre/Panel") as Control
+	var screen := _panel.get_viewport().get_visible_rect()
+	var r := panel.get_global_rect()
+	assert_lt(_panel.fit_scale(), 1.0, "a page this long is scaled down")
+	assert_true(r.position.y >= screen.position.y - 1.0, "the top of the page, title and all, is on screen (%s in %s)" % [r, screen])
+	assert_true(r.end.y <= screen.end.y + 1.0, "and so is the foot with the stamps")
