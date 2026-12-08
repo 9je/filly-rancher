@@ -10,7 +10,6 @@ priority = 70
 once = true
 bark = false
 when = {
-"chapters": [0],
 "flags_none": ["met_bramble"]
 }
 nodes = Array[Dictionary]([{
