@@ -11,6 +11,12 @@ extends RefCounted
 ## Cached by mesh, so forty ponies on one donor body share one LOD'd mesh. Skipped under the
 ## headless dummy renderer, which draws nothing.
 ##
+## THE CACHE HOLDS NOTHING ALIVE (playtest 2026-12-07, the Windows crashes on a 6 GB card). It
+## used to keep every LOD'd mesh for the life of the process, and each one holds its materials
+## and so its textures: every pony model the player had ever seen stayed in video memory after
+## she left, about 40 MB a model, 750 MB over sixty catches (scenes/test/mem_soak.gd). It
+## holds weak references now: a mesh lives as long as a pony is wearing it.
+##
 ## THE CHAINS ARE BUILT OFF THE MAIN THREAD (docs/playtest_fixes/loading.md). Measured on the
 ## owner's machine, generate_lods() on one pony is 0.4 to 1.2 s, and it ran on the main thread
 ## inside every spawn: the herd's part of the boot was 20 to 60 s of a frozen window. Two
@@ -23,7 +29,7 @@ extends RefCounted
 
 const KEEP_FULL: Array[String] = ["eye", "iris", "pupil", "sclera", "lash", "lid", "brow", "teeth", "tongue"]
 
-## Finished LOD'd meshes, by _key().
+## Finished LOD'd meshes, by _key(), as WeakRefs (see the header): _cached() reads one.
 static var _cache: Dictionary = {}
 ## Chains being built on a worker, by _key(): {task, mesh, arrays, keep, result, users}.
 static var _pending: Dictionary = {}
@@ -41,8 +47,8 @@ static func apply(root: Node) -> int:
 			continue
 		var mesh := mi.mesh as ArrayMesh
 		var key := _key(mesh)
-		if _cache.has(key):
-			var out: ArrayMesh = _cache[key]
+		var out := _cached(key)
+		if out != null:
 			if out != mi.mesh:
 				mi.mesh = out
 				n += 1
@@ -56,11 +62,23 @@ static func apply(root: Node) -> int:
 ## once).
 static func lodded(mesh: ArrayMesh) -> ArrayMesh:
 	var key := _key(mesh)
-	if _cache.has(key):
-		return _cache[key]
+	var out := _cached(key)
+	if out != null:
+		return out
 	var arrays := _surface_arrays(mesh)
-	var out := _assemble(mesh, arrays, _lod_indices(_shape_of(mesh), arrays))
-	_cache[key] = out
+	out = _assemble(mesh, arrays, _lod_indices(_shape_of(mesh), arrays))
+	_cache[key] = weakref(out)
+	return out
+
+
+## The live LOD'd mesh for `key`, or null (never built, or every pony wearing it is gone).
+static func _cached(key: String) -> ArrayMesh:
+	var ref: WeakRef = _cache.get(key)
+	if ref == null:
+		return null
+	var out := ref.get_ref() as ArrayMesh
+	if out == null:
+		_cache.erase(key)
 	return out
 
 
@@ -101,7 +119,7 @@ static func _poll() -> void:
 			continue
 		WorkerThreadPool.wait_for_task_completion(job.task)
 		var out := _assemble(job.mesh, job.arrays, job.result)
-		_cache[key] = out
+		_cache[key] = weakref(out)
 		for ref: WeakRef in job.users:
 			var mi := ref.get_ref() as MeshInstance3D
 			if mi != null and mi.mesh == job.mesh:
@@ -112,6 +130,20 @@ static func _poll() -> void:
 		if tree != null and tree.process_frame.is_connected(_poll):
 			tree.process_frame.disconnect(_poll)
 		_polling = false
+
+
+## ON THE WAY OUT, every chain still on a worker is waited for and dropped (playtest
+## 2026-12-07: the release build hung after its quit save, twice in five runs). A GDScript
+## task still running while the engine tears its script language down is a task nothing
+## will finish; waiting here, while everything is still alive, costs a second at most.
+static func drain() -> void:
+	for key: String in _pending.keys():
+		WorkerThreadPool.wait_for_task_completion(_pending[key].task)
+	_pending.clear()
+	var tree := Engine.get_main_loop() as SceneTree
+	if _polling and tree != null and tree.process_frame.is_connected(_poll):
+		tree.process_frame.disconnect(_poll)
+	_polling = false
 
 
 ## Every surface's vertex and blend shape arrays, read off the mesh.

@@ -80,6 +80,14 @@ static func is_interactive() -> bool:
 
 
 func _ready() -> void:
+	# A STRESS RUN (scenes/test/stress_driver.gd): `-- --stress` hands the process to the
+	# driver, which loads its save and plays the ranch by itself. Export templates ignore
+	# `-s`, so this is how a real exported build is soaked on another machine.
+	if OS.get_cmdline_user_args().has("--stress"):
+		var driver: Node = (load("res://scenes/test/stress_driver.gd") as GDScript).new()
+		driver.name = "StressDriver"
+		get_tree().root.add_child.call_deferred(driver)
+		return
 	settings = SettingsScript.new()
 	settings.load_from()
 	settings.apply_audio()

@@ -394,6 +394,12 @@ func _show() -> void:
 
 
 func _process(delta: float) -> void:
+	var talking := is_talking()
+	for id: StringName in npcs:
+		var n: Npc = npcs[id]
+		if is_instance_valid(n):
+			# The one talking and anyone at the player's heels; the rest of town walks on.
+			n.hold_still = talking and (id == _speaker or n.mode == NpcScript.Mode.FOLLOW)
 	_tumble_finder(delta)
 	_update_news(delta)
 	_keep_talk_clear()

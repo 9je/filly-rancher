@@ -362,6 +362,13 @@ func is_walking_to() -> bool:
 
 var _rescue_check := 0.5
 
+## SHE HOLDS STILL WHILE SHE IS TALKED TO (playtest 2026-12-07 item 22: "Tumble moving too
+## much while reading it, at one point just spinning around and can't read"). Following, her
+## heel spot is placed off the camera, and in a conversation the camera keeps the speaker in
+## frame: she moved, the camera reframed, the spot moved, round and round, with her line
+## riding on her. Set by People for the length of a talk; she stands and faces the player.
+var hold_still := false
+
 
 func _physics_process(delta: float) -> void:
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
@@ -422,6 +429,9 @@ func _physics_process(delta: float) -> void:
 		_yield = _yield.move_toward(Vector3.ZERO, YIELD_RETURN * delta)
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	if hold_still:
+		# In a conversation: nothing moves her (see hold_still).
+		desired = Vector3.ZERO
 	var accel := ACCEL
 	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target):
 		var cam_b := _heel_back()

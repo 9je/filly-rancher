@@ -24,5 +24,37 @@ for imp in glob.glob("assets/**/*.import", recursive=True):
             for f in glob.glob(base + "*"):
                 os.remove(f)
                 removed += 1
+
+# WHY (playtest 2026-12-07): the friend's Windows build died every few minutes. Every 3D
+# texture the conversion pipeline writes was imported lossless, so it sat in video memory
+# uncompressed: about 3 GB of pony textures, 3.7 GB of video memory just after boot. A 6 GB
+# card ran out mid-play, and Direct3D 12 lost the device (the Windows VM crashed the same way
+# at its 4 GB budget and played on once given more). Godot flips a texture to compressed only
+# when the editor GUI sees it used in 3D, which a headless pipeline never does, so this sets
+# it: BC7 high quality, mipmaps on model textures, normal-map recompression off. UI art stays
+# lossless. Changed settings drop the cached texture so the next import rebuilds it.
+compressed = 0
+for imp in (glob.glob("assets/converted/**/*.png.import", recursive=True)
+            + glob.glob("assets/models/**/*.png.import", recursive=True)
+            + glob.glob("assets/sky/**/*.png.import", recursive=True)):
+    text = open(imp, errors="ignore").read()
+    new = re.sub(r"^compress/mode=0$", "compress/mode=2", text, flags=re.M)
+    if new == text and "compress/high_quality=true" in text:
+        continue
+    new = re.sub(r"^compress/high_quality=false$", "compress/high_quality=true", new, flags=re.M)
+    new = re.sub(r"^compress/normal_map=0$", "compress/normal_map=2", new, flags=re.M)
+    new = re.sub(r"^detect_3d/compress_to=1$", "detect_3d/compress_to=0", new, flags=re.M)
+    if not imp.startswith("assets/sky"):
+        new = re.sub(r"^mipmaps/generate=false$", "mipmaps/generate=true", new, flags=re.M)
+    if new == text:
+        continue
+    open(imp, "w").write(new)
+    for m in re.finditer(r'"(res://\.godot/imported/[^"]+)"', text):
+        base = re.sub(r"\.(ctex)$", "", m.group(1).replace("res://", ""))
+        for f in glob.glob(base + "*"):
+            os.remove(f)
+            removed += 1
+    compressed += 1
+print("COMPRESSED_3D_TEXTURES %d" % compressed, file=sys.stderr)
 print("STALE_IMPORTS_REMOVED %d" % removed)
 sys.exit(0)

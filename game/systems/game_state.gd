@@ -246,6 +246,7 @@ func _ready() -> void:
 ## keeps the second one from firing in automated runs.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		PonyLod.drain()
 		save_on_quit()
 
 

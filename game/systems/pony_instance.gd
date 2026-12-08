@@ -252,6 +252,11 @@ func display_name() -> String:
 	# Only a stock Drifter: a pony with a record of her own keeps that name.
 	if is_stock() and int(stock.get("seed", 0)) != 0:
 		return PonyGenerator.make_name(int(stock.get("seed", 0)))
+	# A crowd pony with no look seed (the coat/mane/eyes triple) shares the hidden record's
+	# "Pony" (playtest 2026-12-07 item 19: "too many ponies just named pony, I want rng
+	# names"). Her uid is hers alone and never changes, so it seeds a name that stays hers.
+	if is_stock() and uid != &"":
+		return PonyGenerator.make_name(String(uid).hash() | 1)
 	var record := data()
 	if record != null and not record.display_name.is_empty():
 		return record.display_name
