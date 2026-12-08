@@ -188,6 +188,26 @@ func test_the_hall_has_staff() -> void:
 		"a cashier, a dealer, a wheel host and a race clerk at least")
 
 
+## Playtest 2026-12-07 item 6, "pony heights still bugged and look weird": she hovered 5 cm
+## over the hall's carpet (the floor slab stood proud of the model's floor), and the cashier
+## and the race clerk were only heads between the bars behind a 1.08 m counter.
+func test_she_stands_on_the_hall_floor_and_the_counter_staff_stand_on_a_step() -> void:
+	ranch.call("enter_palace", true)
+	var interior: Node3D = ranch.get("palace_interior")
+	var player: Node3D = ranch.get("player")
+	player.global_position = interior.call("station_point", &"cage") + Vector3(0, 0.5, 0)
+	for i in 30:
+		await get_tree().physics_frame
+	assert_almost_eq(player.global_position.y - interior.global_position.y, 0.0, 0.01,
+		"her hooves on the floor the staff stand on")
+	for s: Node3D in interior.get_node("Staff").get_children():
+		var lift := s.position.y
+		if String(s.name).begins_with("Cashier") or String(s.name).begins_with("RaceClerk"):
+			assert_almost_eq(lift, PalaceInteriorScript.COUNTER_STEP, 0.001, "%s serves from a step" % s.name)
+		else:
+			assert_almost_eq(lift, 0.0, 0.001, "%s stands on the floor" % s.name)
+
+
 # --- the door ------------------------------------------------------------------------------
 
 ## "WEIRD SIGN YOU GOTTA WALK THROUGH TO GET IN", AS IT STOOD ON THE SHIPPED MAP. The marquee is

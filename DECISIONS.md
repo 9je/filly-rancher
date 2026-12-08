@@ -1014,3 +1014,4 @@ and the cinematics. Calls made:
 - Test harness note: every Linux GPU run before 2026-12-08 evening had DUMMY audio (gpu_env.sh points XDG_RUNTIME_DIR at weston's folder, hiding the Pulse socket); PULSE_SERVER is now set explicitly.
 
 - **Release crash fix verified.** Same setup that crashed in 2 of 6 runs before the fix (symbolized release, real audio, his save, 3-minute pick-up/pen/talk/sleep/save loop): 11 of 11 valid runs reach the end with no crash (one more aborted at boot on the harness's Wayland error 32).
+- **Item 6, Palace heights.** Measured, not guessed: player, patrons and staff all ~2.2 m, so no scale change. Fixed the 5 cm hover (floor slab top now at the model floor) and put the cashier and race clerk on a hidden 0.45 m step so they read as ponies serving, not heads in a cage. Blackjack felt stays at a pony's chest (SCALE.md's choice).

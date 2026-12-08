@@ -489,7 +489,9 @@ func _shell() -> void:
 	_piece("pc_hall", Vector3.ZERO)
 	var w := HALF_WIDTH * 2.0
 	var d := HALF_DEPTH * 2.0
-	_box_body(LayersScript.TERRAIN, Vector3(w + 1.0, 0.4, d + 1.0), Vector3(0, -0.15, 0), 0.0,
+	# Top face exactly at y = 0, the model's floor (playtest 2026-12-07 item 6): at -0.15 it
+	# stood 5 cm proud and she hovered over the carpet the staff stood on.
+	_box_body(LayersScript.TERRAIN, Vector3(w + 1.0, 0.4, d + 1.0), Vector3(0, -0.2, 0), 0.0,
 		&"hoof_wood").name = "Floor"
 	_box_body(LayersScript.TERRAIN, Vector3(w + 1.0, 0.4, d + 1.0), Vector3(0, HEIGHT + 0.2, 0)) \
 		.name = "Ceiling"
@@ -624,6 +626,23 @@ func _triggers() -> void:
 			exit_walked_into.emit())
 
 
+## How high the cashier and the race clerk stand behind their counters.
+const COUNTER_STEP := 0.45
+
+
+func _step_block(top_centre: Vector3) -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(1.6, COUNTER_STEP, 2.4)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.36, 0.16, 0.3)
+	box.material = mat
+	var m := MeshInstance3D.new()
+	m.name = "CounterStep"
+	m.mesh = box
+	m.position = Vector3(top_centre.x, COUNTER_STEP * 0.5, top_centre.z)
+	return m
+
+
 ## THE HOUSE STAFF AND ITS REGULARS. [where, facing (a point to look at), stock record index].
 func _stand_staff(pony_dir: String) -> void:
 	_staff = Node3D.new()
@@ -658,6 +677,11 @@ func _stand_staff(pony_dir: String) -> void:
 		node.name = "%s%d" % [who[0], i]
 		_staff.add_child(node)
 		node.position = who[1]
+		if String(who[0]) in ["Cashier", "RaceClerk"]:
+			# Behind a 1.08 m counter a pony is only a head between the bars (item 6): she
+			# serves from a step, like a bartender, and the step is a block in the counter's plum.
+			node.position.y = COUNTER_STEP
+			add_child(_step_block(node.position))
 		var look: Dictionary = palette.draw_look(rng) if palette != null else {}
 		var to: Vector3 = (who[2] as Vector3) - (who[1] as Vector3)
 		to.y = 0.0
