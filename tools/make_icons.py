@@ -1411,6 +1411,12 @@ def main():
             f.write(ic.svg(True))
         with open(os.path.join(OUT, name + "_bare.svg"), "w") as f:
             f.write(ic.svg(False))
+        # "keep": the raw SVG ships in the export as-is, because IconSet reads its source
+        # text. A texture import packs only the baked texture and every icon comes out
+        # blank in the release (playtest 2026-12-07).
+        for leaf in (name + ".svg.import", name + "_bare.svg.import"):
+            with open(os.path.join(OUT, leaf), "w") as f:
+                f.write('[remap]\n\nimporter="keep"\n')
     print("ICONS_OK %d" % len(ICONS))
 
 
