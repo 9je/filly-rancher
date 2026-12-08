@@ -11,9 +11,9 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 
 const MIN_ROSTER := 43
 const EXPECTED_TIERS := {
-	PonyDataScript.Rarity.COMMON: 17,
+	PonyDataScript.Rarity.COMMON: 16,  # Derpy went RARE (playtest 2026-12-07 item 10)
 	PonyDataScript.Rarity.UNCOMMON: 13,
-	PonyDataScript.Rarity.RARE: 10,  # P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six
+	PonyDataScript.Rarity.RARE: 11,  # P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six; Derpy
 	PonyDataScript.Rarity.LEGENDARY: 3,
 }
 

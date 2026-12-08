@@ -125,6 +125,11 @@ BODYGROUPS = [
     ("accessories/", ""),
 ]
 
+# THE EXCEPTIONS TO DROPPING ACCESSORIES, by file name: pieces that ARE the character's canon
+# silhouette. Braeburn without his hat and vest read as a pale stranger next to Applejack
+# (playtest 2026-12-07 item 11: "Braeburn looks funny").
+KEEP_ACCESSORIES = ("hat_braeburn", "jacket_braeburn")
+
 
 ## The roughness every Source material is flattened to. 0.5 is not a taste call: it is
 ## what the tier-a packs already export (every material in twilight.glb ships
@@ -370,7 +375,8 @@ def prune_bodygroups():
         if not group:
             continue
         if keep_token == "":
-            keep = []
+            keep = [o for o in group if fragment == "accessories/" and any(
+                k in o.name.lower().rsplit("/", 1)[-1] for k in KEEP_ACCESSORIES)]
         elif keep_token is None:
             keep = group[:1]
         else:
