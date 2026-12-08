@@ -1598,8 +1598,30 @@ func _react_to_player() -> void:
 	if reaction == State.FLEE and _wary > 0.0 \
 			and global_position.distance_to(_player.global_position) > WARY_BOLT_DISTANCE:
 		return
+	# TWO AT A TIME (playtest 2026-12-07 item 5: "lots of ponies just bum rushing the
+	# player"). Most of the crowd is curious, and every curious pony who noticed the player
+	# walked straight at him. Past MAX_APPROACHING the rest turn where they stand and watch.
+	if reaction == State.APPROACH and approaching_count() >= MAX_APPROACHING:
+		var look := _player.global_position - global_position
+		_visual_yaw = atan2(-look.x, -look.z)
+		return
 	if reaction != NO_REACTION:
 		_transition_to(reaction)
+
+
+const MAX_APPROACHING := 2
+
+
+## How many wild ponies are walking up to the player right now.
+func approaching_count() -> int:
+	var n := 0
+	var parent := get_parent()
+	if parent == null:
+		return 0
+	for other in parent.get_children():
+		if other != self and other is CharacterBody3D and other.get("state") == State.APPROACH:
+			n += 1
+	return n
 
 
 ## A SHY PONY WHO HAS GOT AWAY STOPS RUNNING. Flight used to end only when the player left
