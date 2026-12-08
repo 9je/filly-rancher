@@ -1,0 +1,2454 @@
+{
+  "bits": 1310,
+  "book": {
+    "bloomed": [
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "dbbf99",
+          "donor": "lightningdust",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab6534",
+          "mark": {
+            "a": "ac2d55",
+            "b": "e4679f",
+            "motif": 1.0,
+            "talent": "swimming"
+          },
+          "race": "pegasus",
+          "seed": 540873.0,
+          "tail": "9e2445",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "swimming",
+        "uid": "stock_curious#000008"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "9ed1fa",
+          "donor": "derpyhooves",
+          "eyes": "57bdeb",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "6fc7c7",
+          "mark": {
+            "a": "31aebb",
+            "b": "5ac7c7",
+            "motif": 0.0,
+            "talent": "moonlight"
+          },
+          "race": "pegasus",
+          "seed": 540880.0,
+          "tail": "21a8a8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "moonlight",
+        "uid": "stock_curious#000007"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "pinkiepie",
+          "eyes": "3d7aeb",
+          "foal": false,
+          "mane": "4754c7",
+          "mane2": "9198dd",
+          "mark": {
+            "a": "465acc",
+            "b": "636fdd",
+            "motif": 1.0,
+            "talent": "sunshine"
+          },
+          "race": "earth",
+          "seed": 120675902.0,
+          "tail": "9198dd",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "sunshine",
+        "uid": "stock_bold#000027"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "ccd1db",
+          "donor": "sweetiebelle",
+          "eyes": "8f4dcc",
+          "foal": true,
+          "mane": "8047b8",
+          "mane2": "8059c6",
+          "mark": {
+            "a": "8448bd",
+            "b": "8059c6",
+            "motif": 1.0,
+            "talent": "moonlight"
+          },
+          "race": "unicorn",
+          "seed": 1822053585.0,
+          "tail": "8047b8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "moonlight",
+        "uid": "stock_curious#000009"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "ededf2",
+          "donor": "trixie",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "c17388",
+          "mark": {
+            "a": "a82b51",
+            "b": "c15773",
+            "motif": 1.0,
+            "talent": "orchards"
+          },
+          "race": "unicorn",
+          "seed": 312392251.0,
+          "tail": "c17388",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "orchards",
+        "uid": "stock_curious#000028"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "fcf7fa",
+          "donor": "sunsetshimmer",
+          "eyes": "db8f24",
+          "foal": false,
+          "mane": "945c33",
+          "mane2": "c9ad99",
+          "mark": {
+            "a": "b0702d",
+            "b": "c9895a",
+            "motif": 0.0,
+            "talent": "moonlight"
+          },
+          "race": "unicorn",
+          "seed": 157867193.0,
+          "tail": "945c33",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "moonlight",
+        "uid": "stock_shy#000016"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "ccd1db",
+          "donor": "maudpie",
+          "eyes": "8f4dcc",
+          "foal": false,
+          "mane": "8047b8",
+          "mane2": "7859c6",
+          "mark": {
+            "a": "8248ba",
+            "b": "7859c6",
+            "motif": 1.0,
+            "talent": "gardening"
+          },
+          "race": "earth",
+          "seed": 3273077276.0,
+          "tail": "8047b8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "gardening",
+        "uid": "stock_bold#000015"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "9ed1fa",
+          "donor": "starlightglimmer",
+          "eyes": "2ea399",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "3287b6",
+          "mark": {
+            "a": "26a6a2",
+            "b": "56bfb6",
+            "motif": 1.0,
+            "talent": "snow"
+          },
+          "race": "unicorn",
+          "seed": 76473968.0,
+          "tail": "3287b6",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "snow",
+        "uid": "stock_shy#000017"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "fae0f2",
+          "donor": "trixie",
+          "eyes": "4d806b",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "d150ba",
+          "mark": {
+            "a": "bf3fa6",
+            "b": "4ba680",
+            "motif": 0.0,
+            "talent": "luck"
+          },
+          "race": "unicorn",
+          "seed": 4148353456.0,
+          "tail": "c23da8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "luck",
+        "uid": "stock_bold#000020"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "c2f2db",
+          "donor": "cheerilee",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "ed4f99",
+          "mane2": "f5a1c9",
+          "mark": {
+            "a": "e94f97",
+            "b": "f56eae",
+            "motif": 0.0,
+            "talent": "baking"
+          },
+          "race": "earth",
+          "seed": 4214420298.0,
+          "tail": "ed4f99",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "baking",
+        "uid": "stock_bold#000033"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "f0e6ba",
+          "donor": "pokeypierce",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab3445",
+          "mark": {
+            "a": "a72d48",
+            "b": "ab3445",
+            "motif": 1.0,
+            "talent": "weather"
+          },
+          "race": "unicorn",
+          "seed": 4098115993.0,
+          "tail": "9e2445",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "weather",
+        "uid": "stock_bold#000035"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "shiningarmor",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab347b",
+          "mark": {
+            "a": "a4284c",
+            "b": "e4679f",
+            "motif": 1.0,
+            "talent": "sunshine"
+          },
+          "race": "unicorn",
+          "seed": 3961440366.0,
+          "tail": "ab347b",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "sunshine",
+        "uid": "stock_bold#000034"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "fcf7fa",
+          "donor": "scootaloo",
+          "eyes": "8c5733",
+          "foal": true,
+          "mane": "9e2445",
+          "mane2": "ab344c",
+          "mark": {
+            "a": "993f3e",
+            "b": "ab344c",
+            "motif": 0.0,
+            "talent": "luck"
+          },
+          "race": "pegasus",
+          "seed": 3036145970.0,
+          "tail": "9e2445",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "luck",
+        "uid": "stock_bold#000032"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "c2f2db",
+          "donor": "shiningarmor",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "be6d83",
+          "mark": {
+            "a": "a72c48",
+            "b": "ca5b6e",
+            "motif": 1.0,
+            "talent": "gemcutting"
+          },
+          "race": "unicorn",
+          "seed": 1628943551.0,
+          "tail": "9e2445",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "gemcutting",
+        "uid": "stock_shy#000025"
+      },
+      {
+        "day": 0.0,
+        "look": {
+          "coat": "bfe0ff",
+          "donor": "sweetiebelle",
+          "eyes": "8c5733",
+          "foal": true,
+          "mane": "945c33",
+          "mane2": "a04255",
+          "mark": {
+            "a": "995f36",
+            "b": "af754f",
+            "motif": 0.0,
+            "talent": "stargazing"
+          },
+          "race": "unicorn",
+          "seed": 1270656114.0,
+          "tail": "945c33",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "stargazing",
+        "uid": "stock_shy#000026"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "fab8c7",
+          "donor": "sunsetshimmer",
+          "eyes": "2ea399",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "328ab6",
+          "mark": {
+            "a": "25a6a3",
+            "b": "328ab6",
+            "motif": 0,
+            "talent": "stargazing"
+          },
+          "race": "unicorn",
+          "seed": 537738229,
+          "tail": "21a8a8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "stargazing",
+        "uid": "stock_shy#000055"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "ffccd6",
+          "donor": "derpyhooves",
+          "eyes": "57bdeb",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "7dcccc",
+          "mark": {
+            "a": "2dadb7",
+            "b": "6cc8f1",
+            "motif": 2,
+            "talent": "music"
+          },
+          "race": "earth",
+          "seed": 874229378,
+          "tail": "7dcccc",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "music",
+        "uid": "stock_curious#000049"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "fcf7fa",
+          "donor": "shiningarmor",
+          "eyes": "e6b833",
+          "foal": false,
+          "mane": "99cc40",
+          "mane2": "57dc54",
+          "mark": {
+            "a": "bfc23a",
+            "b": "57dc54",
+            "motif": 1,
+            "talent": "sunshine"
+          },
+          "race": "unicorn",
+          "seed": 2339497337,
+          "tail": "99cc40",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "sunshine",
+        "uid": "stock_shy#000054"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "ededf2",
+          "donor": "soarin",
+          "eyes": "4dad4d",
+          "foal": false,
+          "mane": "3da85c",
+          "mane2": "86c999",
+          "mark": {
+            "a": "3da85c",
+            "b": "59c659",
+            "motif": 1,
+            "talent": "bells"
+          },
+          "race": "pegasus",
+          "seed": 2083147203,
+          "tail": "3da85c",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "bells",
+        "uid": "stock_curious#000056"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "ffc28c",
+          "donor": "starlightglimmer",
+          "eyes": "6b66db",
+          "foal": false,
+          "mane": "4754c7",
+          "mane2": "828bd9",
+          "mark": {
+            "a": "535ace",
+            "b": "626ed9",
+            "motif": 0,
+            "talent": "painting"
+          },
+          "race": "unicorn",
+          "seed": 2425096750,
+          "tail": "4754c7",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "painting",
+        "uid": "stock_curious#000053"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "8c91a8",
+          "donor": "flitter",
+          "eyes": "335c99",
+          "foal": false,
+          "mane": "8047b8",
+          "mane2": "ac59c6",
+          "mark": {
+            "a": "554ca9",
+            "b": "ac59c6",
+            "motif": 0,
+            "talent": "sewing"
+          },
+          "race": "earth",
+          "seed": 2466276761,
+          "tail": "8047b8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "sewing",
+        "uid": "stock_curious#000048"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "9ed1fa",
+          "donor": "octavia",
+          "eyes": "db8f24",
+          "foal": false,
+          "mane": "f2a82e",
+          "mane2": "ff9c45",
+          "mark": {
+            "a": "f2a72e",
+            "b": "ff9c45",
+            "motif": 2,
+            "talent": "speed"
+          },
+          "race": "earth",
+          "seed": 4261760794,
+          "tail": "f2a82e",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "speed",
+        "uid": "stock_shy#000051"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "f5a899",
+          "donor": "spitfire",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "ce50d1",
+          "mark": {
+            "a": "c841a1",
+            "b": "e4679f",
+            "motif": 2,
+            "talent": "sweets"
+          },
+          "race": "pegasus",
+          "seed": 3157453888,
+          "tail": "c23da8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "sweets",
+        "uid": "stock_bold#000050"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "fae0f2",
+          "donor": "sweetiebelle",
+          "eyes": "8c5733",
+          "foal": true,
+          "mane": "99cc40",
+          "mane2": "b0dc54",
+          "mark": {
+            "a": "99c840",
+            "b": "af754f",
+            "motif": 0,
+            "talent": "lanterns"
+          },
+          "race": "unicorn",
+          "seed": 1214989042,
+          "tail": "99cc40",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "lanterns",
+        "uid": "stock_shy#000045"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "d1f2b3",
+          "donor": "nightlight",
+          "eyes": "9980e6",
+          "foal": false,
+          "mane": "8047b8",
+          "mane2": "b696d6",
+          "mark": {
+            "a": "8451c0",
+            "b": "8b6bee",
+            "motif": 2,
+            "talent": "swimming"
+          },
+          "race": "unicorn",
+          "seed": 3689441516,
+          "tail": "8047b8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "swimming",
+        "uid": "stock_bold#000041"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "ffd6b0",
+          "donor": "lyra",
+          "eyes": "335c99",
+          "foal": false,
+          "mane": "339ee6",
+          "mane2": "7bc0ee",
+          "mark": {
+            "a": "337dc0",
+            "b": "537bb8",
+            "motif": 2,
+            "talent": "gardening"
+          },
+          "race": "unicorn",
+          "seed": 779598870,
+          "tail": "339ee6",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "gardening",
+        "uid": "stock_shy#000037"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "flitter",
+          "eyes": "6b66db",
+          "foal": false,
+          "mane": "2b2e52",
+          "mane2": "77788f",
+          "mark": {
+            "a": "464599",
+            "b": "6d67e6",
+            "motif": 0,
+            "talent": "swimming"
+          },
+          "race": "pegasus",
+          "seed": 3752259091,
+          "tail": "77788f",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "swimming",
+        "uid": "stock_curious#000046"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "ffd6b0",
+          "donor": "trixie",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ca8799",
+          "mark": {
+            "a": "a32947",
+            "b": "ca5b79",
+            "motif": 1,
+            "talent": "lanterns"
+          },
+          "race": "unicorn",
+          "seed": 220557281,
+          "tail": "9e2445",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "lanterns",
+        "uid": "stock_shy#000014"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "d1f2b3",
+          "donor": "scootaloo",
+          "eyes": "e6b833",
+          "foal": true,
+          "mane": "fad64d",
+          "mane2": "fce385",
+          "mark": {
+            "a": "f5cf47",
+            "b": "eecc6b",
+            "motif": 0,
+            "talent": "luck"
+          },
+          "race": "pegasus",
+          "seed": 1141501964,
+          "tail": "fce385",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "luck",
+        "uid": "stock_shy#000040"
+      },
+      {
+        "day": 0,
+        "look": {
+          "coat": "f0e6ba",
+          "donor": "derpyhooves",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "5c3829",
+          "mane2": "947d73",
+          "mark": {
+            "a": "994343",
+            "b": "995e45",
+            "motif": 1,
+            "talent": "painting"
+          },
+          "race": "pegasus",
+          "seed": 3079758625,
+          "tail": "5c3829",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "talent": "painting",
+        "uid": "stock_curious#000039"
+      }
+    ],
+    "delivered": [
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "e0ccf7",
+          "donor": "lyra",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "d57ac3",
+          "race": "unicorn",
+          "seed": 1782443184.0,
+          "tail": "c23da8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000004"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "flitter",
+          "eyes": "8c5733",
+          "foal": false,
+          "mane": "4754c7",
+          "mane2": "9ea4e1",
+          "race": "pegasus",
+          "seed": 540887.0,
+          "tail": "4754c7",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_curious#000006"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "fab8c7",
+          "donor": "bonbon",
+          "eyes": "db8f24",
+          "foal": false,
+          "mane": "945c33",
+          "mane2": "a07242",
+          "race": "earth",
+          "seed": 3495134512.0,
+          "tail": "a07242",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_shy#000005"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "bfe0ff",
+          "donor": "soarin",
+          "eyes": "8c5733",
+          "foal": false,
+          "mane": "5c3829",
+          "mane2": "9d877e",
+          "race": "earth",
+          "seed": 1314349534.0,
+          "tail": "5c3829",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000011"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "fab8c7",
+          "donor": "soarin",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "d781c6",
+          "race": "pegasus",
+          "seed": 304357385.0,
+          "tail": "c23da8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000012"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "ffccd6",
+          "donor": "trixie",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "db8dcc",
+          "race": "unicorn",
+          "seed": 973237523.0,
+          "tail": "c23da8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000013"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "pinkiepie",
+          "eyes": "3d7aeb",
+          "foal": false,
+          "mane": "4754c7",
+          "mane2": "9198dd",
+          "mark": {
+            "a": "465acc",
+            "b": "636fdd",
+            "motif": 1.0,
+            "talent": "sunshine"
+          },
+          "race": "earth",
+          "seed": 120675902.0,
+          "tail": "9198dd",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000027"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "9ed1fa",
+          "donor": "derpyhooves",
+          "eyes": "57bdeb",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "6fc7c7",
+          "mark": {
+            "a": "31aebb",
+            "b": "5ac7c7",
+            "motif": 0.0,
+            "talent": "moonlight"
+          },
+          "race": "pegasus",
+          "seed": 540880.0,
+          "tail": "21a8a8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_curious#000007"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "ccd1db",
+          "donor": "sweetiebelle",
+          "eyes": "8f4dcc",
+          "foal": true,
+          "mane": "8047b8",
+          "mane2": "8059c6",
+          "mark": {
+            "a": "8448bd",
+            "b": "8059c6",
+            "motif": 1.0,
+            "talent": "moonlight"
+          },
+          "race": "unicorn",
+          "seed": 1822053585.0,
+          "tail": "8047b8",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_curious#000009"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "dbbf99",
+          "donor": "lightningdust",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab6534",
+          "mark": {
+            "a": "ac2d55",
+            "b": "e4679f",
+            "motif": 1.0,
+            "talent": "swimming"
+          },
+          "race": "pegasus",
+          "seed": 540873.0,
+          "tail": "9e2445",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_curious#000008"
+      },
+      {
+        "after_reveal": false,
+        "day": 0.0,
+        "look": {
+          "coat": "ededf2",
+          "donor": "trixie",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "c17388",
+          "mark": {
+            "a": "a82b51",
+            "b": "c15773",
+            "motif": 1.0,
+            "talent": "orchards"
+          },
+          "race": "unicorn",
+          "seed": 312392251.0,
+          "tail": "c17388",
+          "v": 2.0,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_curious#000028"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "ccd1db",
+          "donor": "maudpie",
+          "eyes": "8f4dcc",
+          "foal": false,
+          "mane": "8047b8",
+          "mane2": "7859c6",
+          "mark": {
+            "a": "8248ba",
+            "b": "7859c6",
+            "motif": 1,
+            "talent": "gardening"
+          },
+          "race": "earth",
+          "seed": 3273077276,
+          "tail": "8047b8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000015"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "c2f2db",
+          "donor": "cheerilee",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "ed4f99",
+          "mane2": "f5a1c9",
+          "mark": {
+            "a": "e94f97",
+            "b": "f56eae",
+            "motif": 0,
+            "talent": "baking"
+          },
+          "race": "earth",
+          "seed": 4214420298,
+          "tail": "ed4f99",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000033"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "fae0f2",
+          "donor": "trixie",
+          "eyes": "4d806b",
+          "foal": false,
+          "mane": "c23da8",
+          "mane2": "d150ba",
+          "mark": {
+            "a": "bf3fa6",
+            "b": "4ba680",
+            "motif": 0,
+            "talent": "luck"
+          },
+          "race": "unicorn",
+          "seed": 4148353456,
+          "tail": "c23da8",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000020"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "fcf7fa",
+          "donor": "scootaloo",
+          "eyes": "8c5733",
+          "foal": true,
+          "mane": "9e2445",
+          "mane2": "ab344c",
+          "mark": {
+            "a": "993f3e",
+            "b": "ab344c",
+            "motif": 0,
+            "talent": "luck"
+          },
+          "race": "pegasus",
+          "seed": 3036145970,
+          "tail": "9e2445",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000032"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "b5edf2",
+          "donor": "shiningarmor",
+          "eyes": "d94d8c",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab347b",
+          "mark": {
+            "a": "a4284c",
+            "b": "e4679f",
+            "motif": 1,
+            "talent": "sunshine"
+          },
+          "race": "unicorn",
+          "seed": 3961440366,
+          "tail": "ab347b",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000034"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "f0e6ba",
+          "donor": "pokeypierce",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "ab3445",
+          "mark": {
+            "a": "a72d48",
+            "b": "ab3445",
+            "motif": 1,
+            "talent": "weather"
+          },
+          "race": "unicorn",
+          "seed": 4098115993,
+          "tail": "9e2445",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_bold#000035"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "fcf7fa",
+          "donor": "sunsetshimmer",
+          "eyes": "db8f24",
+          "foal": false,
+          "mane": "945c33",
+          "mane2": "c9ad99",
+          "mark": {
+            "a": "b0702d",
+            "b": "c9895a",
+            "motif": 0,
+            "talent": "moonlight"
+          },
+          "race": "unicorn",
+          "seed": 157867193,
+          "tail": "945c33",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_shy#000016"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "9ed1fa",
+          "donor": "starlightglimmer",
+          "eyes": "2ea399",
+          "foal": false,
+          "mane": "21a8a8",
+          "mane2": "3287b6",
+          "mark": {
+            "a": "26a6a2",
+            "b": "56bfb6",
+            "motif": 1,
+            "talent": "snow"
+          },
+          "race": "unicorn",
+          "seed": 76473968,
+          "tail": "3287b6",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_shy#000017"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "c2f2db",
+          "donor": "shiningarmor",
+          "eyes": "b3384d",
+          "foal": false,
+          "mane": "9e2445",
+          "mane2": "be6d83",
+          "mark": {
+            "a": "a72c48",
+            "b": "ca5b6e",
+            "motif": 1,
+            "talent": "gemcutting"
+          },
+          "race": "unicorn",
+          "seed": 1628943551,
+          "tail": "9e2445",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_shy#000025"
+      },
+      {
+        "after_reveal": false,
+        "day": 0,
+        "look": {
+          "coat": "bfe0ff",
+          "donor": "sweetiebelle",
+          "eyes": "8c5733",
+          "foal": true,
+          "mane": "945c33",
+          "mane2": "a04255",
+          "mark": {
+            "a": "995f36",
+            "b": "af754f",
+            "motif": 0,
+            "talent": "stargazing"
+          },
+          "race": "unicorn",
+          "seed": 1270656114,
+          "tail": "945c33",
+          "v": 2,
+          "variant": ""
+        },
+        "name": "Pony",
+        "uid": "stock_shy#000026"
+      }
+    ],
+    "talents": {
+      "baking": 1,
+      "bells": 1,
+      "gardening": 2,
+      "gemcutting": 1,
+      "lanterns": 2,
+      "luck": 3,
+      "moonlight": 3,
+      "music": 1,
+      "orchards": 1,
+      "painting": 2,
+      "sewing": 1,
+      "snow": 1,
+      "speed": 1,
+      "stargazing": 2,
+      "sunshine": 3,
+      "sweets": 1,
+      "swimming": 3,
+      "weather": 1
+    },
+    "variants": {}
+  },
+  "casino": {
+    "chips": 0
+  },
+  "compendium": {
+    "aloeblossom": 2,
+    "cheerilee": 2,
+    "derpyhooves": 2,
+    "rainbowdash": 2,
+    "redheart": 2,
+    "scootaloo": 2,
+    "stock_bold": 2,
+    "stock_curious": 2,
+    "stock_shy": 2,
+    "sweetiebelle": 2
+  },
+  "gems": {
+    "0": 756,
+    "1": 183,
+    "2": 58
+  },
+  "inventory": {},
+  "ledger": {
+    "balance": 25607,
+    "beam_recalled_until": -1,
+    "closed": false,
+    "delivered_this_period": 0,
+    "padlocked_slots": [],
+    "pending_punishment": 0,
+    "pending_punishment_cycle": -1,
+    "periods_run": 1,
+    "quota": 2,
+    "repeats": {
+      "bloomed_baking": 1,
+      "bloomed_gardening": 1,
+      "bloomed_gemcutting": 1,
+      "bloomed_luck": 2,
+      "bloomed_moonlight": 1,
+      "bloomed_snow": 1,
+      "bloomed_stargazing": 1,
+      "bloomed_sunshine": 1,
+      "bloomed_weather": 1
+    },
+    "repeats_cycle": 2,
+    "revoked_permits": [],
+    "shipments": 21,
+    "tier": 0
+  },
+  "novelty": [
+    {
+      "id": "first_pen",
+      "kind": "mechanic",
+      "label": "Built the first pen",
+      "t": 7.0
+    },
+    {
+      "id": "plot_pen_small",
+      "kind": "upgrade",
+      "label": "Built a Paddock",
+      "t": 7.0
+    },
+    {
+      "id": "letter_sunny_mailbox",
+      "kind": "story",
+      "label": "Letter: Your mailbox is installed",
+      "t": 9.2
+    },
+    {
+      "id": "talk_marigold_arrival",
+      "kind": "story",
+      "label": "Marigold: marigold arrival",
+      "t": 361.8
+    },
+    {
+      "id": "first_catch",
+      "kind": "mechanic",
+      "label": "First catch with the Scoop",
+      "t": 389.9
+    },
+    {
+      "id": "race_unicorn",
+      "kind": "pony",
+      "label": "First unicorn Drifter",
+      "t": 389.9
+    },
+    {
+      "id": "race_earth",
+      "kind": "pony",
+      "label": "First earth Drifter",
+      "t": 392.4
+    },
+    {
+      "id": "market",
+      "kind": "area",
+      "label": "Bramble's market stall",
+      "t": 421.1
+    },
+    {
+      "id": "talk_pip_first_letter",
+      "kind": "story",
+      "label": "Pip: pip first letter",
+      "t": 471.8
+    },
+    {
+      "id": "talk_bramble_first_sale",
+      "kind": "story",
+      "label": "Bramble: bramble first sale",
+      "t": 506.0
+    },
+    {
+      "id": "first_play",
+      "kind": "mechanic",
+      "label": "Played with the Drifters to help them Bloom",
+      "t": 533.2
+    },
+    {
+      "id": "sun_shower",
+      "kind": "event",
+      "label": "A sun shower brings pegasus Drifters down",
+      "t": 540.9
+    },
+    {
+      "id": "race_pegasus",
+      "kind": "pony",
+      "label": "First pegasus Drifter",
+      "t": 546.7
+    },
+    {
+      "id": "named_scootaloo",
+      "kind": "pony",
+      "label": "Caught Scootaloo",
+      "t": 559.6
+    },
+    {
+      "id": "stock_steward_monocle",
+      "kind": "npc",
+      "label": "Bramble's new stock: Steward's Monocle",
+      "t": 608.7
+    },
+    {
+      "id": "talk_marigold_depot",
+      "kind": "story",
+      "label": "Marigold: marigold depot",
+      "t": 617.5
+    },
+    {
+      "id": "first_delivery",
+      "kind": "mechanic",
+      "label": "First delivery to the Depot",
+      "t": 689.9000000000001
+    },
+    {
+      "id": "letter_sunny_first_receipt",
+      "kind": "story",
+      "label": "Letter: Thank you for your first shipment",
+      "t": 689.9000000000001
+    },
+    {
+      "id": "letter_weather_survey",
+      "kind": "story",
+      "label": "Letter: Employee Appreciation Survey",
+      "t": 691.5
+    },
+    {
+      "id": "letter_weather_yield",
+      "kind": "clue",
+      "label": "Letter: Your quarterly performance summary",
+      "t": 759.8000000000001
+    },
+    {
+      "id": "sighting_cheerilee",
+      "kind": "event",
+      "label": "Tumble spots Cheerilee out in the grass",
+      "t": 780.2
+    },
+    {
+      "id": "plot_pen_large",
+      "kind": "upgrade",
+      "label": "Upgraded to a Big Pen",
+      "t": 785.5
+    },
+    {
+      "id": "named_sweetiebelle",
+      "kind": "pony",
+      "label": "Caught Sweetie Belle",
+      "t": 800.9000000000001
+    },
+    {
+      "id": "region_strip",
+      "kind": "area",
+      "label": "First visit: The Strip",
+      "t": 807.2
+    },
+    {
+      "id": "talk_tumble_depot",
+      "kind": "clue",
+      "label": "Tumble: tumble depot",
+      "t": 822.5
+    },
+    {
+      "id": "named_cheerilee",
+      "kind": "pony",
+      "label": "Caught Cheerilee",
+      "t": 851.9000000000001
+    },
+    {
+      "id": "named_derpyhooves",
+      "kind": "pony",
+      "label": "Caught Derpy Hooves",
+      "t": 906.3
+    },
+    {
+      "id": "talk_fennel_postcards",
+      "kind": "clue",
+      "label": "Fennel: fennel postcards",
+      "t": 939.9
+    },
+    {
+      "id": "first_food",
+      "kind": "mechanic",
+      "label": "Bought feed at the market",
+      "t": 967.2
+    },
+    {
+      "id": "talk_marigold_first_collection",
+      "kind": "story",
+      "label": "Marigold: marigold first collection",
+      "t": 1011.8
+    },
+    {
+      "id": "stock_pony_whistle",
+      "kind": "npc",
+      "label": "Bramble's new stock: Pony Whistle",
+      "t": 1012.1
+    },
+    {
+      "id": "palace_flyer",
+      "kind": "event",
+      "label": "The Palace on the Strip opens",
+      "t": 1036.3
+    },
+    {
+      "id": "first_bloom",
+      "kind": "mechanic",
+      "label": "First Bloom: Pony earns her cutie mark",
+      "t": 1061.3
+    },
+    {
+      "id": "first_postcard",
+      "kind": "clue",
+      "label": "A postcard from a delivered pony, in hoofwriting that is not hers",
+      "t": 1061.3
+    },
+    {
+      "id": "sighting_drwhooves",
+      "kind": "event",
+      "label": "Tumble spots Doctor Whooves out in the grass",
+      "t": 1141.0
+    },
+    {
+      "id": "named_aloeblossom",
+      "kind": "pony",
+      "label": "Caught Aloe",
+      "t": 1154.3
+    },
+    {
+      "id": "named_redheart",
+      "kind": "pony",
+      "label": "Caught Nurse Redheart",
+      "t": 1197.8
+    },
+    {
+      "id": "item_bigger_saddlebag",
+      "kind": "upgrade",
+      "label": "Bought Bigger Saddlebag",
+      "t": 1234.0
+    },
+    {
+      "id": "permit_permit_orchard",
+      "kind": "area",
+      "label": "Opened Permit: The Orchard",
+      "t": 1249.6
+    },
+    {
+      "id": "named_rainbowdash",
+      "kind": "pony",
+      "label": "Caught Rainbow Dash",
+      "t": 1287.0
+    },
+    {
+      "id": "item_gallop_shoes",
+      "kind": "tool",
+      "label": "Bought Gallop Shoes",
+      "t": 1430.7
+    },
+    {
+      "id": "item_long_beam",
+      "kind": "upgrade",
+      "label": "Bought Long Beam",
+      "t": 1437.4
+    },
+    {
+      "id": "permit_permit_everfree",
+      "kind": "area",
+      "label": "Opened Permit: The Everfree Edge",
+      "t": 1443.5
+    },
+    {
+      "id": "item_decor_well",
+      "kind": "upgrade",
+      "label": "Bought Wishing Well",
+      "t": 1448.4
+    },
+    {
+      "id": "letter_sunny_quota_note",
+      "kind": "story",
+      "label": "Letter: Your first collection day",
+      "t": 1465.4
+    }
+  ],
+  "onboarding": {
+    "done": {
+      "build": 13,
+      "pen": 47,
+      "scoop": 47,
+      "talk": 7
+    }
+  },
+  "play_seconds": 1465.4164638324,
+  "player": {
+    "accessory": 1,
+    "coat": 11,
+    "eye_shape": 2,
+    "eyes": 4,
+    "mane": 14,
+    "mane2": -1,
+    "mane_style": 2,
+    "mark_png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAABZ5JREFUeJztm9tzE1UcgL/dXDbZNE0CTWkbCm0pyGVKkaGKg1pGB2XEy4Cj+ACoM/hih/HBf8NXxgf1AZ94URhHRnlyhArDxYqlHailtKWttNBLSpJNssnu+sC0UyjFXs622yHf4zn57fnlyzm/kz2bQIECBQoUeHaRlnLwnv1N1tP6q04dtz0/Rwt4HDuEyKIvaCdzFTYblpUAEC9h2QkQzbIUIHIWOE5A1anj0mJU/wkcJ2CCxZLgWAGwOBIcLQDsl+B4AXbs/VNxvAC7eeYFuOcTNNtpuZjb2XyZl4DZMp/1OzXGsXeDdhem2SJC0DNfAwoCRF3IrvU6LCVokXvsuDQguAjOV8JMNUUnz8/uvxh1J9mYrkDFu7AEn8CSL4GJN/+A9LS+M+5rRCpNfF4ZTcraMr6t2+Bsuezq4oKvA1X3E7MixMwIY1IK7/okz1eFGLmik0a3ZewlnwEANWYpuZzFZ59G2bw3x+jWXu6UDnDknXJcLgnFK6NJ9ghwxAwosYK8YjzHmXP9NH20mt07IpN90RI3fq+Lc66bjEhJthgxQqjCiq4jZgDATqOWeJeH8y3xR9qrq3x8caSSd98OMVIzwDfKb5x2X6XpYNVmEeM6RgDAJqOClhuJae2yDC/UF3PgjShbqovo9t4DaBAxpiOWAECSDOfdHRxrjE3ru9aRoLklTne3Tp1RyWFzOzt+/P6EiHGXVMDU/b/Z3cGuhmJqVvtJZ0w672i4eR/op/nqWaK3K3nLqMEleNI6YgZ0S/fpLb5LmTvEVyd66RnIEA6qrCs9hMeTwivrdJW2og71s9VcAzyUJ6IQChUw34edMhKBRJDx5jBBSWXPzn1Yls7YKHg9D5BdFfi89bQPfz0pQBSLWgR79jdZT5K01irhUG4XjcYmNHQkYhhmAlUdJJUuo2/4J4z8e4z4NAalcaE5OWoXAEhJOka+gkxuGEXpBUsim8/g9bZRW76bdrlf6HiOE6CRJZ9fQTo7iiTfACAaXkXG+A7Ve5R2Vz8W4s5jbBXQJQ1xRb49pxhN0tFzIZLpOGn9FgDhokpauy5imFGi0UraBM4CWwX0hQYZL78/69fr5DFkA10PkkgliCf7AFCVWqpzUbzKSSpWHKTdNQCIOZqzTcAoKVY3ZKlv8HBLGppVjEaWoOoHIJFKMRwffNhhbiQj5egfOY2RP8B9Jck9QcVQ6DbYKvWRlrJk5RymkueDrSFUn4sTvw8ykBzBa3hQLWXGeE3SKfIXIct5tIxOWs8RC0E2W01cSiHfTRPbfIPaikbaujp5zQgtOGehAsZcSer3Z6nfUAR4Jts//jyAlja52BKn+5JnxnhNyhLwFaN4x/HhwWXK+H2DpLQyklKWl4xaMsa3BJRjtLuO8Jqx8PshoUugMb+Jzh+KOdcy9kh7MmXw67lR+psD7ElvmzFeQ8evhHG7x1EthbCloig9gETpijDrzTKu/3OB7qFjrDFXCslZeA1oMGv492wYLWNOthUFXIy1+dmdf/onttIK0tr1J73DX7LGWkHECiC7bwIQUkuJSxpH9UZ2369iX35mkXPBliKoR1KYhsX1jhS3Bx6e9VlRbdrrHv9qHLMifKK/yvaeCvbk6whb6uRW6JFjjEkpgvhZa5VMxix0J7DlZsiKapz8JYHSGUVF4VLdIKWVEvE+jTDqU2OjVpAoQQAiVoDuxB0UwOMKkaFXeK7CBYyQJNvvY1tyHat4WKUTf5dzWenEJ40Ttp4uYCobzHKu3PqDXHgv2niCD80XRacrTsDEVFxJEW8mtz/SF8TH69m6OV9TRuJw7mXuDscpsYJ4cIlJdgpLch4w13VbboXtSsUZByL/x9RiKfrJ9LIQYOfj+AUfKTnhtwILORoT/kR3KYQ4SsB8WKi0ZS/gcZzwR4oCBQoUKFDgGeA/AJEcM3NPVE8AAAAASUVORK5CYII=",
+    "marking": 4,
+    "marking_colour": -1,
+    "name": "Geek Bar",
+    "race": 1,
+    "tail": -1
+  },
+  "plots": {
+    "slot_1": "pen_large",
+    "slot_2": "pen_large",
+    "slot_3": "pen_large",
+    "slot_4": "pen_large"
+  },
+  "ponies": [
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796696428157,
+      "data_id": "scootaloo",
+      "favorite_glow": 0.0,
+      "happiness": 1.0,
+      "home_slot": "slot_1",
+      "hunger": 0.3320122222195975,
+      "nickname": "",
+      "stock": {},
+      "uid": "scootaloo#000010"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796697941472,
+      "data_id": "derpyhooves",
+      "favorite_glow": 0.0,
+      "happiness": 0.25330277778433996,
+      "home_slot": "slot_1",
+      "hunger": 1.0,
+      "nickname": "",
+      "stock": {},
+      "uid": "derpyhooves#000024"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698575513,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.3783027777843399,
+      "home_slot": "slot_1",
+      "hunger": 0.8640244444391959,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "8c91a8",
+        "donor": "flitter",
+        "eyes": "335c99",
+        "foal": false,
+        "mane": "8047b8",
+        "mane2": "ac59c6",
+        "mark": {
+          "a": "554ca9",
+          "b": "ac59c6",
+          "motif": 0,
+          "talent": "sewing"
+        },
+        "race": "earth",
+        "seed": 2466276761,
+        "tail": "8047b8",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000048"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796698572015,
+      "data_id": "rainbowdash",
+      "favorite_glow": 0.0,
+      "happiness": 0.036636111117672995,
+      "home_slot": "slot_1",
+      "hunger": 0.732012222219598,
+      "nickname": "",
+      "stock": {},
+      "uid": "rainbowdash#000047"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698563869,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.3783027777843399,
+      "home_slot": "slot_1",
+      "hunger": 0.8640244444391959,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "b5edf2",
+        "donor": "flitter",
+        "eyes": "6b66db",
+        "foal": false,
+        "mane": "2b2e52",
+        "mane2": "77788f",
+        "mark": {
+          "a": "464599",
+          "b": "6d67e6",
+          "motif": 0,
+          "talent": "swimming"
+        },
+        "race": "pegasus",
+        "seed": 3752259091,
+        "tail": "77788f",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000046"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698562150,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.18663611111767303,
+      "home_slot": "slot_1",
+      "hunger": 0.732012222219598,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "fae0f2",
+        "donor": "sweetiebelle",
+        "eyes": "8c5733",
+        "foal": true,
+        "mane": "99cc40",
+        "mane2": "b0dc54",
+        "mark": {
+          "a": "99c840",
+          "b": "af754f",
+          "motif": 0,
+          "talent": "lanterns"
+        },
+        "race": "unicorn",
+        "seed": 1214989042,
+        "tail": "99cc40",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000045"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796696720518,
+      "data_id": "cheerilee",
+      "favorite_glow": 0.0,
+      "happiness": 0.33663611111767333,
+      "home_slot": "slot_2",
+      "hunger": 1.0,
+      "nickname": "",
+      "stock": {},
+      "uid": "cheerilee#000019"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796696669500,
+      "data_id": "sweetiebelle",
+      "favorite_glow": 0.0,
+      "happiness": 0.7533027777843398,
+      "home_slot": "slot_2",
+      "hunger": 0.5986788888862643,
+      "nickname": "",
+      "stock": {},
+      "uid": "sweetiebelle#000018"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796698399358,
+      "data_id": "aloeblossom",
+      "favorite_glow": 0.0,
+      "happiness": 0.8366361111176731,
+      "home_slot": "slot_2",
+      "hunger": 0.5653455555529309,
+      "nickname": "",
+      "stock": {},
+      "uid": "aloeblossom#000036"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698449999,
+      "data_id": "stock_bold",
+      "favorite_glow": 0.0,
+      "happiness": 0.3783027777843399,
+      "home_slot": "slot_2",
+      "hunger": 0.7153455555529313,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "d1f2b3",
+        "donor": "nightlight",
+        "eyes": "9980e6",
+        "foal": false,
+        "mane": "8047b8",
+        "mane2": "b696d6",
+        "mark": {
+          "a": "8451c0",
+          "b": "8b6bee",
+          "motif": 2,
+          "talent": "swimming"
+        },
+        "race": "unicorn",
+        "seed": 3689441516,
+        "tail": "8047b8",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_bold#000041"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698447966,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.6166666666666667,
+      "home_slot": "slot_2",
+      "hunger": 0.7153455555529313,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "d1f2b3",
+        "donor": "scootaloo",
+        "eyes": "e6b833",
+        "foal": true,
+        "mane": "fad64d",
+        "mane2": "fce385",
+        "mark": {
+          "a": "f5cf47",
+          "b": "eecc6b",
+          "motif": 0,
+          "talent": "luck"
+        },
+        "race": "pegasus",
+        "seed": 1141501964,
+        "tail": "fce385",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000040"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698446683,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.6166666666666667,
+      "home_slot": "slot_2",
+      "hunger": 0.7153455555529313,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "f0e6ba",
+        "donor": "derpyhooves",
+        "eyes": "b3384d",
+        "foal": false,
+        "mane": "5c3829",
+        "mane2": "947d73",
+        "mark": {
+          "a": "994343",
+          "b": "995e45",
+          "motif": 1,
+          "talent": "painting"
+        },
+        "race": "pegasus",
+        "seed": 3079758625,
+        "tail": "5c3829",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000039"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698584878,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.29496944445100653,
+      "home_slot": "slot_3",
+      "hunger": 0.8973577777725293,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "9ed1fa",
+        "donor": "octavia",
+        "eyes": "db8f24",
+        "foal": false,
+        "mane": "f2a82e",
+        "mane2": "ff9c45",
+        "mark": {
+          "a": "f2a72e",
+          "b": "ff9c45",
+          "motif": 2,
+          "talent": "speed"
+        },
+        "race": "earth",
+        "seed": 4261760794,
+        "tail": "f2a82e",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000051"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698582611,
+      "data_id": "stock_bold",
+      "favorite_glow": 0.0,
+      "happiness": 0.29496944445100653,
+      "home_slot": "slot_3",
+      "hunger": 0.7486788888862648,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "f5a899",
+        "donor": "spitfire",
+        "eyes": "d94d8c",
+        "foal": false,
+        "mane": "c23da8",
+        "mane2": "ce50d1",
+        "mark": {
+          "a": "c841a1",
+          "b": "e4679f",
+          "motif": 2,
+          "talent": "sweets"
+        },
+        "race": "pegasus",
+        "seed": 3157453888,
+        "tail": "c23da8",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_bold#000050"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698577963,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.29496944445100653,
+      "home_slot": "slot_3",
+      "hunger": 0.7486788888862648,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "ffccd6",
+        "donor": "derpyhooves",
+        "eyes": "57bdeb",
+        "foal": false,
+        "mane": "21a8a8",
+        "mane2": "7dcccc",
+        "mark": {
+          "a": "2dadb7",
+          "b": "6cc8f1",
+          "motif": 2,
+          "talent": "music"
+        },
+        "race": "earth",
+        "seed": 874229378,
+        "tail": "7dcccc",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000049"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796698443668,
+      "data_id": "redheart",
+      "favorite_glow": 0.0,
+      "happiness": 0.0,
+      "home_slot": "slot_3",
+      "hunger": 0.7153455555529313,
+      "nickname": "",
+      "stock": {},
+      "uid": "redheart#000038"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698441218,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.3783027777843399,
+      "home_slot": "slot_3",
+      "hunger": 0.7153455555529313,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "ffd6b0",
+        "donor": "lyra",
+        "eyes": "335c99",
+        "foal": false,
+        "mane": "339ee6",
+        "mane2": "7bc0ee",
+        "mark": {
+          "a": "337dc0",
+          "b": "537bb8",
+          "motif": 2,
+          "talent": "gardening"
+        },
+        "race": "unicorn",
+        "seed": 779598870,
+        "tail": "339ee6",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000037"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796696661834,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.07830277778433965,
+      "home_slot": "slot_3",
+      "hunger": 0.7153455555529313,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "ffd6b0",
+        "donor": "trixie",
+        "eyes": "b3384d",
+        "foal": false,
+        "mane": "9e2445",
+        "mane2": "ca8799",
+        "mark": {
+          "a": "a32947",
+          "b": "ca5b79",
+          "motif": 1,
+          "talent": "lanterns"
+        },
+        "race": "unicorn",
+        "seed": 220557281,
+        "tail": "9e2445",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000014"
+    },
+    {
+      "bloom": 0.0,
+      "caught_at_ms": 1796698665641,
+      "data_id": "rainbowdash",
+      "favorite_glow": 0.0,
+      "happiness": 0.11996944445100631,
+      "home_slot": "slot_4",
+      "hunger": 0.6986788888862646,
+      "nickname": "",
+      "stock": {},
+      "uid": "rainbowdash#000052"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698680010,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.50330277778434,
+      "home_slot": "slot_4",
+      "hunger": 0.7640244444391956,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "ededf2",
+        "donor": "soarin",
+        "eyes": "4dad4d",
+        "foal": false,
+        "mane": "3da85c",
+        "mane2": "86c999",
+        "mark": {
+          "a": "3da85c",
+          "b": "59c659",
+          "motif": 1,
+          "talent": "bells"
+        },
+        "race": "pegasus",
+        "seed": 2083147203,
+        "tail": "3da85c",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000056"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698676927,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.6699694444510066,
+      "home_slot": "slot_4",
+      "hunger": 0.7640244444391956,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "fab8c7",
+        "donor": "sunsetshimmer",
+        "eyes": "2ea399",
+        "foal": false,
+        "mane": "21a8a8",
+        "mane2": "328ab6",
+        "mark": {
+          "a": "25a6a3",
+          "b": "328ab6",
+          "motif": 0,
+          "talent": "stargazing"
+        },
+        "race": "unicorn",
+        "seed": 537738229,
+        "tail": "21a8a8",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000055"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698676028,
+      "data_id": "stock_shy",
+      "favorite_glow": 0.0,
+      "happiness": 0.31163611111767303,
+      "home_slot": "slot_4",
+      "hunger": 0.6820122222195979,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "fcf7fa",
+        "donor": "shiningarmor",
+        "eyes": "e6b833",
+        "foal": false,
+        "mane": "99cc40",
+        "mane2": "57dc54",
+        "mark": {
+          "a": "bfc23a",
+          "b": "57dc54",
+          "motif": 1,
+          "talent": "sunshine"
+        },
+        "race": "unicorn",
+        "seed": 2339497337,
+        "tail": "99cc40",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_shy#000054"
+    },
+    {
+      "bloom": 1.0,
+      "caught_at_ms": 1796698674410,
+      "data_id": "stock_curious",
+      "favorite_glow": 0.0,
+      "happiness": 0.50330277778434,
+      "home_slot": "slot_4",
+      "hunger": 0.7640244444391956,
+      "nickname": "Pony",
+      "stock": {
+        "coat": "ffc28c",
+        "donor": "starlightglimmer",
+        "eyes": "6b66db",
+        "foal": false,
+        "mane": "4754c7",
+        "mane2": "828bd9",
+        "mark": {
+          "a": "535ace",
+          "b": "626ed9",
+          "motif": 0,
+          "talent": "painting"
+        },
+        "race": "unicorn",
+        "seed": 2425096750,
+        "tail": "4754c7",
+        "v": 2,
+        "variant": ""
+      },
+      "uid": "stock_curious#000053"
+    }
+  ],
+  "requests": [
+    {
+      "draw_counter": 4,
+      "seed": 20721716
+    },
+    {
+      "character": "",
+      "count": 1.0,
+      "done": true,
+      "id": "tutorial_catch",
+      "kind": 0.0,
+      "paid": true,
+      "personality": -1.0,
+      "progress": 1.0,
+      "rarity": -1.0,
+      "reward_bits": 20.0,
+      "reward_food": "",
+      "reward_food_count": 0.0,
+      "subject": "",
+      "text": "Catch a pony with your magic beam.",
+      "zone": ""
+    },
+    {
+      "character": "",
+      "count": 1.0,
+      "done": true,
+      "id": "tutorial_pen",
+      "kind": 1.0,
+      "paid": true,
+      "personality": -1.0,
+      "progress": 1.0,
+      "rarity": -1.0,
+      "reward_bits": 30.0,
+      "reward_food": "",
+      "reward_food_count": 0.0,
+      "subject": "",
+      "text": "Move a pony into a pen.",
+      "zone": ""
+    },
+    {
+      "character": "",
+      "count": 1.0,
+      "done": true,
+      "id": "tutorial_sell",
+      "kind": 2.0,
+      "paid": true,
+      "personality": -1.0,
+      "progress": 1.0,
+      "rarity": -1.0,
+      "reward_bits": 50.0,
+      "reward_food": "",
+      "reward_food_count": 0.0,
+      "subject": "",
+      "text": "Sell a gem at the market.",
+      "zone": ""
+    },
+    {
+      "character": "vinylscratch",
+      "count": 1.0,
+      "done": false,
+      "id": "req_0",
+      "kind": 5.0,
+      "paid": false,
+      "personality": -1.0,
+      "progress": 0.0,
+      "rarity": -1.0,
+      "reward_bits": 40.0,
+      "reward_food": "hay",
+      "reward_food_count": 2.0,
+      "subject": "Vinyl Scratch",
+      "text": "Find Vinyl Scratch and get a good look at her.",
+      "zone": ""
+    },
+    {
+      "character": "braeburn",
+      "count": 1.0,
+      "done": false,
+      "id": "req_1",
+      "kind": 5.0,
+      "paid": false,
+      "personality": -1.0,
+      "progress": 0.0,
+      "rarity": -1.0,
+      "reward_bits": 40.0,
+      "reward_food": "hay",
+      "reward_food_count": 2.0,
+      "subject": "Braeburn",
+      "text": "Find Braeburn and get a good look at her.",
+      "zone": ""
+    },
+    {
+      "character": "",
+      "count": 3.0,
+      "done": true,
+      "id": "req_2",
+      "kind": 4.0,
+      "paid": true,
+      "personality": -1.0,
+      "progress": 38.0,
+      "rarity": 1.0,
+      "reward_bits": 75.0,
+      "reward_food": "",
+      "reward_food_count": 0.0,
+      "subject": "uncommon gems",
+      "text": "Sell 3 uncommon gems.",
+      "zone": ""
+    },
+    {
+      "character": "bonbon",
+      "count": 1.0,
+      "done": false,
+      "id": "req_3",
+      "kind": 5.0,
+      "paid": false,
+      "personality": -1.0,
+      "progress": 0.0,
+      "rarity": -1.0,
+      "reward_bits": 40.0,
+      "reward_food": "hay",
+      "reward_food_count": 2.0,
+      "subject": "Bon Bon",
+      "text": "Find Bon Bon and get a good look at her.",
+      "zone": ""
+    }
+  ],
+  "story": {
+    "chapter": 1,
+    "collection_days": 1,
+    "deliveries": 21,
+    "flags": {
+      "_v1": true,
+      "arrival_flyover": true,
+      "depot_explained": true,
+      "explained_drifter": true,
+      "first_bloom_seen": true,
+      "has_scoop": true,
+      "met_bramble": true,
+      "met_pip": true,
+      "palace_open": true,
+      "plot_cleared_slot_3": true,
+      "plot_cleared_slot_4": true,
+      "saw_fennel_wall": true,
+      "survey_answered": true,
+      "thanked_first": true,
+      "tumble_depot": true
+    },
+    "last_named": {},
+    "mail": [
+      {
+        "id": "sunny_mailbox",
+        "params": {
+          "balance": 25000,
+          "chosen": "your pony",
+          "colour": "a colour",
+          "count": 0,
+          "days": 3,
+          "due_day": 4,
+          "name": "Twilight",
+          "owed": "25,000",
+          "pony": "your pony",
+          "quota": 2
+        },
+        "read": true,
+        "reply": ""
+      },
+      {
+        "id": "sunny_first_receipt",
+        "params": {
+          "balance": 25000,
+          "chosen": "your pony",
+          "colour": "a colour",
+          "count": 1,
+          "days": 3,
+          "due_day": 4,
+          "name": "Geek Bar",
+          "owed": "25,000",
+          "pony": "your pony",
+          "quota": 2
+        },
+        "read": true,
+        "reply": ""
+      },
+      {
+        "id": "weather_survey",
+        "params": {
+          "balance": 25000,
+          "chosen": "your pony",
+          "colour": "a colour",
+          "count": 3,
+          "days": 3,
+          "due_day": 4,
+          "name": "Geek Bar",
+          "owed": "25,000",
+          "pony": "your pony",
+          "quota": 2
+        },
+        "read": true,
+        "reply": "derpyhooves#000024"
+      },
+      {
+        "id": "weather_yield",
+        "params": {
+          "balance": 25000,
+          "chosen": "your pony",
+          "colour": "a colour",
+          "count": 5,
+          "days": 3,
+          "due_day": 4,
+          "name": "Geek Bar",
+          "owed": "25,000",
+          "pony": "your pony",
+          "quota": 2
+        },
+        "read": true,
+        "reply": ""
+      },
+      {
+        "id": "postcard#1",
+        "params": {
+          "name": "Geek Bar",
+          "pony": "Pony\n\n(5 more cards in the envelope, word for word the same)"
+        },
+        "read": true,
+        "reply": ""
+      },
+      {
+        "id": "sunny_quota_note",
+        "params": {
+          "balance": 25607,
+          "chosen": "Derpy Hooves",
+          "colour": "a colour",
+          "count": 21,
+          "days": 3,
+          "due_day": 7,
+          "name": "Geek Bar",
+          "owed": "25,607",
+          "pony": "your pony",
+          "quota": 2
+        },
+        "read": false,
+        "reply": ""
+      }
+    ],
+    "named_deliveries": 0,
+    "requisition_cycle": -1,
+    "survey_choice": {
+      "coat": "",
+      "data_id": "derpyhooves",
+      "name": "Derpy Hooves",
+      "uid": "derpyhooves#000024"
+    },
+    "survey_period": 0,
+    "vars": {
+      "blooms": 30,
+      "catches": 47,
+      "decor": [
+        "well"
+      ],
+      "escaped_tonight": [],
+      "happened": [
+        "sun_shower",
+        "palace_flyer"
+      ],
+      "happening_at": 1141.0298929993464,
+      "postcard_count": 1.0,
+      "postcards": [],
+      "sets_claimed": [],
+      "sighting_at": 1141.0298929993464,
+      "sighting_day": 1.0,
+      "sightings": 2.0,
+      "sightings_today": 1.0,
+      "stock_seen": [
+        "steward_monocle",
+        "pony_whistle"
+      ]
+    }
+  },
+  "talk": {},
+  "unlocks": [
+    "bigger_saddlebag",
+    "permit_orchard",
+    "gallop_shoes",
+    "long_beam",
+    "permit_everfree"
+  ],
+  "version": 5,
+  "world_seed": 20721716,
+  "world_time": 3600.0
+}

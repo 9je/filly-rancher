@@ -1563,6 +1563,7 @@ func _upgrade_for(slot: PlotSlot) -> PlotData:
 ## THE UPGRADE CARD WAS TAKEN. Same order as _on_plot_chosen(): check the wallet, change
 ## the world, and only then spend, so a refused upgrade never costs anything.
 func _on_upgrade_chosen(plot: PlotData, slot: PlotSlot, price: int) -> void:
+	print("STEP ranch._on_upgrade_chosen t=%d" % Time.get_ticks_msec())
 	if plot == null or slot == null:
 		return
 	if _economy != null and not _economy.can_afford(price):
@@ -4601,6 +4602,7 @@ func _on_pony_noticed(data: PonyData) -> void:
 ## &"ranch" is the answer for the open homestead, which is what RegionRegistry.region_at()
 ## returning null means.
 func _on_pony_captured(instance: PonyInstance) -> void:
+	print("STEP ranch._on_pony_captured t=%d" % Time.get_ticks_msec())
 	if instance == null or _game_state == null:
 		return
 	_game_state.onboarding.note(&"catch")
@@ -4941,6 +4943,7 @@ func _on_plot_chosen(plot: PlotData, slot: PlotSlot) -> void:
 ## by a bookkeeping mistake, and NO PONY EVER DIES covers that as much as it covers
 ## anything else.
 func _move_pony_into_pen(slot: PlotSlot) -> bool:
+	print("STEP ranch._move_pony_into_pen t=%d" % Time.get_ticks_msec())
 	var pen := slot.get_built() as Pen if slot != null else null
 	if pen == null:
 		return false
@@ -4994,6 +4997,7 @@ const PEN_FLIGHT_SECONDS := 0.45
 
 
 func _launch_into_pen(pen: Pen, instance: PonyInstance) -> void:
+	print("STEP ranch._launch_into_pen t=%d" % Time.get_ticks_msec())
 	var body := pen.body_for(instance.uid)
 	var look := body.get_node_or_null(^"Visuals") as Node3D if body != null else null
 	var beam: Node3D = player.get_magic_beam() if player != null else null
@@ -5589,6 +5593,7 @@ func _sync_game_state() -> void:
 ## (_on_pause_save(), which says so out loud) and the autosave that fires when the player
 ## walks home past the farmhouse.
 func save_game() -> bool:
+	print("STEP ranch.save_game t=%d" % Time.get_ticks_msec())
 	if _game_state == null:
 		return false
 	if race_track != null and bool(race_track.call("is_running")):
