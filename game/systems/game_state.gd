@@ -409,6 +409,11 @@ func from_dict(data: Dictionary) -> void:
 	var saved_casino: Variant = data.get(KEY_CASINO, {})
 	casino = CasinoScript.from_dict(
 		saved_casino if typeof(saved_casino) == TYPE_DICTIONARY else {})
+	# NO MORE CHIPS (owner 2026-12-08: "kill the chips idea ... just gamble with your money").
+	# Every game stakes bits now; chips an older save still holds cash out one for one.
+	if casino.chips > 0:
+		bits += casino.chips
+		casino = CasinoScript.new()
 
 	var saved_story: Variant = data.get(KEY_STORY, {})
 	story = StoryScript.from_dict(

@@ -611,7 +611,7 @@ func paint(ci: Control) -> void:
 	# --- the chip counter, holding until the last reel stops -------------------------------------
 	PaintScript.rounded(ci, COUNTER, 28.0, Color(0.0, 0.0, 0.0, 0.40),
 		Color(PaintScript.GOLD, 0.5), 2.0)
-	PaintScript.draw_chip_icon(ci, Rect2(COUNTER.position + Vector2(12.0, 13.0),
+	PaintScript.draw_bit(ci, Rect2(COUNTER.position + Vector2(12.0, 13.0),
 		Vector2(30.0, 30.0)))
 	PaintScript.label(ci, numeral_font, Rect2(COUNTER.position + Vector2(50.0, 4.0),
 		COUNTER.size - Vector2(60.0, 8.0)), "%d" % shown_chips(), 30, PaintScript.GOLD,
@@ -620,7 +620,7 @@ func paint(ci: Control) -> void:
 	# --- spin ------------------------------------------------------------------------------------
 	# The kit's one gold primary (the round 3 kit pass left Spin its old orange).
 	PaintScript.kit_button(ci, SPIN, ("Free spin (%d)" % free_spins) if free_spins > 0 else ("Spin %d" % selected_stake()) if selected_stake() > 0
-		else "No chips", true, can_spin(), is_lit(&"spin"))
+		else "No bits", true, can_spin(), is_lit(&"spin"))
 
 	_paint_paytable(ci, title_font, numeral_font)
 	paint_focus(ci)
@@ -630,7 +630,7 @@ func _paint_paytable(ci: Control, title_font: Font, numeral_font: Font) -> void:
 	PaintScript.rounded(ci, PAYTABLE, 16.0, Color(PaintScript.FELT_DARK, 0.92),
 		PaintScript.GOLD_DIM, 2.0)
 	PaintScript.label(ci, title_font, Rect2(PAYTABLE.position + Vector2(16.0, 10.0),
-		Vector2(PAYTABLE.size.x - 32.0, 40.0)), "Chips back per chip", 22, PaintScript.GOLD)
+		Vector2(PAYTABLE.size.x - 32.0, 40.0)), "Paid per bit staked", 22, PaintScript.GOLD)
 	var row_h := 56.0
 	var top: float = PAYTABLE.position.y + 60.0
 	# A machine that pays nothing on one Rainbow (Rainbow Rush) shows no "x0" row.

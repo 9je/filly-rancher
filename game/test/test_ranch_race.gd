@@ -82,7 +82,7 @@ class FakeTrackThatAccepts:
 func _ranch_with_pony(track: Node3D) -> Dictionary:
 	var ranch: RanchScript = autofree(RanchScript.new())
 	ranch._game_state = autofree(GameStateScript.new())
-	ranch._game_state.casino.add_chips(STARTING_CHIPS)
+	ranch._economy = preload("res://systems/economy.gd").new(STARTING_CHIPS)
 	ranch.race_track = autofree(track)
 
 	var pen: Pen = autofree(PenScript.new())
@@ -117,7 +117,7 @@ func test_a_track_that_refuses_to_start_refunds_the_stake_and_shows_her_again() 
 		"a race that race_track itself refused to start must still be reported")
 
 	assert_false(result["ok"], "a race that race_track refused must not be reported as ok")
-	assert_eq(ranch._game_state.casino.chips, STARTING_CHIPS,
+	assert_eq(ranch._economy.bits, STARTING_CHIPS,
 		"the stake must come back when the race never actually started")
 	assert_true(body.visible,
 		"her body must be shown again; race_finished is the only other unhide site, and " +
@@ -142,7 +142,7 @@ func test_a_track_that_does_start_leaves_the_stake_spent_and_the_body_hidden() -
 	assert_push_error(0, "a race the track actually agreed to run must not be reported")
 
 	assert_true(result["ok"], "a track that agrees to start must report the race as ok")
-	assert_eq(ranch._game_state.casino.chips, STARTING_CHIPS - STAKE,
+	assert_eq(ranch._economy.bits, STARTING_CHIPS - STAKE,
 		"an ordinary, accepted race must still spend the stake")
 	assert_false(body.visible,
 		"an ordinary, accepted race must still hide her body for the length of the race")

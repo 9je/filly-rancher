@@ -20,11 +20,11 @@ var _ranch: RanchScript = null
 func before_each() -> void:
 	_ranch = autofree(RanchScript.new())
 	_ranch._game_state = autofree(GameStateScript.new())
-	_ranch._game_state.casino.add_chips(STARTING_CHIPS)
+	_ranch._economy = preload("res://systems/economy.gd").new(STARTING_CHIPS)
 
 
 func _chips() -> int:
-	return _ranch._game_state.casino.chips
+	return _ranch._economy.bits
 
 
 ## Deal hands from successive seeds until one is still waiting for her; returns that deal.
@@ -44,7 +44,7 @@ func test_a_wheel_spin_takes_every_stake_and_pays_only_the_tier_it_lands_on() ->
 	for i in 30:
 		# Topped up each spin: the wheel is unseeded, and twelve losses in a row emptied the
 		# 500-chip purse, so the thirtieth spin was refused in about one full run in three.
-		_ranch._game_state.casino.add_chips(40)
+		_ranch._economy.grant(40)
 		var before: int = _chips()
 		var spun: Dictionary = _ranch.play_wheel(bets)
 		assert_true(bool(spun["ok"]))
@@ -97,7 +97,7 @@ func test_a_double_takes_a_second_stake_before_its_card() -> void:
 
 func test_a_double_the_purse_cannot_cover_is_refused_and_changes_nothing() -> void:
 	_live_deal()
-	_ranch._game_state.casino.remove_chips(_chips() - (STAKE - 1))
+	_ranch._economy.spend(_chips() - (STAKE - 1))
 	var before: int = _chips()
 	var refused: Dictionary = _ranch.blackjack_action(RoundScript.Action.DOUBLE)
 	assert_false(bool(refused["ok"]))
@@ -109,7 +109,7 @@ func test_a_double_the_purse_cannot_cover_is_refused_and_changes_nothing() -> vo
 func test_every_hand_played_to_the_end_settles_the_purse_exactly() -> void:
 	for seed_value in range(1, 120):
 		_ranch.set_casino_seed(seed_value)
-		_ranch._game_state.casino.add_chips(STAKE * 2)
+		_ranch._economy.grant(STAKE * 2)
 		var before: int = _chips()
 		var step: Dictionary = _ranch.play_blackjack(STAKE)
 		assert_true(bool(step["ok"]))

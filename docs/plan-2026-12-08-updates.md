@@ -88,14 +88,15 @@ behind, footstep sounds at hop rhythm. Each gets a look in the clip.
 ## C. More to do at the Spectra Palace
 
 Today: slots, Slots Rush, the big wheel, blackjack, and the races (bet only on your own pony).
-Chips only cash out for bits, so a big win has nowhere special to go.
+Chips are gone (owner 2026-12-08, "kill the chips idea it would be easier to just be able to
+gamble with your money", DONE same day): every game stakes and pays bits from the wallet.
 
 Ranked by fun per day of work, recommended first:
 
 1. **Races: back any runner** (fixes the friend's confusion). The card shows the whole field
    (your pony and the Company's runners), with Win and Place bets on any of them. Entering
    your own pony stays as the main draw (her odds, her name on the board).
-2. **A prize counter.** Chips buy things bits cannot: Palace-only decor for the ranch, a
+2. **A prize counter** where the cage was. Palace-only things the Market does not sell: decor for the ranch, a
    cosmetic (hats, a neon mane tint), a lucky charm (one extra rare spawn tomorrow), and one
    big-ticket prize on a plinth (a canon pony's contract). This gives a win a target.
 3. **Rainboom (a crash game).** A rocket pony climbs and the multiplier rises; cash out before

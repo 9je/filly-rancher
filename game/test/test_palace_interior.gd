@@ -50,7 +50,7 @@ func test_the_two_new_verbs_are_ranked() -> void:
 
 func test_every_station_prompt_names_its_game_and_carries_no_dash() -> void:
 	var words := {&"slots": "slots", &"slots_rush": "rainbow rush", &"wheel": "wheel", &"blackjack": "blackjack",
-		&"racing": "races", &"cage": "chips"}
+		&"racing": "races", &"cage": "games"}
 	for id: StringName in PalaceInteriorScript.STATIONS:
 		var line: String = InteractionScript.prompt_for(InteractionScript.candidate(
 			InteractionScript.Kind.PALACE_STATION, 1.0, String(id)), "E")
@@ -165,7 +165,7 @@ func test_each_station_opens_the_existing_game_straight_at_its_own_screen() -> v
 		assert_true(opened and shown, "E at the %s opened its screen (blocking: %s)" % [id,
 			ranch.call("blocking_menu")])
 		if id == &"cage":
-			assert_eq(tab, CasinoMenuScript.Tab.CAGE, "the cage opens on the cage tab")
+			assert_eq(tab, CasinoMenuScript.Tab.LOBBY, "the cashier hands her the lobby (no chips)")
 		await get_tree().process_frame
 	assert_false(get_tree().paused, "every menu shut again")
 
@@ -256,16 +256,11 @@ func test_a_ban_walks_her_out() -> void:
 	ranch.set("_interactive", false)
 
 
-## P8, playtest 2026-11-08 item 57: the first visit points at the cage, and the pointer goes
-## once she has used it.
-func test_the_first_visit_points_at_the_cage_until_she_uses_it() -> void:
-	# An earlier test opens every station; this one starts from a steward who never has.
+## NO CHIPS (owner 2026-12-08): the first visit no longer points at a chip window (the cage
+## beacon of P8 item 57 stays dark) and says once that the games take bits.
+func test_the_first_visit_says_the_games_take_bits_and_lights_no_cage() -> void:
 	ranch.get("_game_state").story.set_flag("cage_visited", false)
 	ranch.call("enter_palace", true)
 	var hall: Node = ranch.get("palace_interior")
-	assert_true(bool(hall.call("cage_beacon_shown")), "a coin over the cage on the first visit")
-	ranch.call("_open_palace_station", "cage")
-	assert_false(bool(hall.call("cage_beacon_shown")), "gone once the cage is used")
-	var cm: Object = ranch.get("casino_menu")
-	if cm != null and cm.has_method("close"):
-		cm.call("close")
+	assert_false(bool(hall.call("cage_beacon_shown")), "no coin over a chip window")
+	assert_true(ranch.get("_game_state").story.has_flag("cage_visited"), "said once")

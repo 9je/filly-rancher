@@ -196,7 +196,7 @@ func result_lines() -> Array[String]:
 	return _result.duplicate()
 
 
-## Injected by ranch.gd alongside chips_provider, so a table can say what she is holding.
+## Injected by ranch.gd as chips_provider (her bits since chips went, 2026-12-08), so a table can say what she is holding.
 ## Already present as chips_provider; this is only the sentence built from it.
 ##
 ## THE REPORT: "each table screen shows your chips, the stake picker, and what keys do
@@ -205,8 +205,8 @@ func result_lines() -> Array[String]:
 func chips_line() -> String:
 	var chips: int = int(chips_provider.call()) if chips_provider.is_valid() else 0
 	if chips <= 0:
-		return "You have no chips. The cage is in the lobby, and it is one for one."
-	return "You have %d chips." % chips
+		return "You have no bits to play with."
+	return "You have %d bits." % chips
 
 
 ## WHAT THE KEYS DO ON THIS TABLE, in the glyphs of the device in her hands. Distinct from
@@ -234,11 +234,11 @@ func result_block() -> Array[String]:
 func stake_lines() -> Array[String]:
 	var available: Array[int] = stakes()
 	if available.is_empty():
-		return ["No chips. The cage is in the lobby."]
+		return ["No bits to stake."]
 	var out: Array[String] = []
 	for i in available.size():
-		out.append("[%d chips]" % available[i] if i == clampi(_stake_index, 0,
-			available.size() - 1) else " %d chips " % available[i])
+		out.append("[%d bits]" % available[i] if i == clampi(_stake_index, 0,
+			available.size() - 1) else " %d bits " % available[i])
 	return ["Stake:  " + "  ".join(out)]
 
 

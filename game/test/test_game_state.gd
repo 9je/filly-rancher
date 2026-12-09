@@ -509,13 +509,16 @@ func test_save_on_quit_writes_when_a_scene_has_enabled_it() -> void:
 
 # --- the chip purse in the save file -----------------------------------------------------
 
-func test_the_chip_purse_round_trips_through_the_state() -> void:
+## NO MORE CHIPS (owner 2026-12-08): chips an older save holds come back as bits, one for one.
+func test_chips_in_an_old_save_come_back_as_bits() -> void:
 	var state = _state()
+	state.bits = 100
 	state.casino.add_chips(750)
 	var data: Dictionary = state.to_dict()
 	var back = _state()
 	back.from_dict(data)
-	assert_eq(back.casino.chips, 750)
+	assert_eq(back.casino.chips, 0)
+	assert_eq(back.bits, 850)
 
 
 func test_a_state_with_no_casino_key_loads_with_an_empty_purse() -> void:

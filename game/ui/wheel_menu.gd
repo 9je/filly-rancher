@@ -613,7 +613,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 	# --- the chip counter and the last spins -----------------------------------------------
 	PaintScript.rounded(ci, COUNTER, 23.0, Color(0.0, 0.0, 0.0, 0.35),
 		Color(PaintScript.GOLD, 0.5), 2.0)
-	PaintScript.draw_chip_icon(ci, Rect2(COUNTER.position + Vector2(10.0, 9.0),
+	PaintScript.draw_bit(ci, Rect2(COUNTER.position + Vector2(10.0, 9.0),
 		Vector2(28.0, 28.0)))
 	var counting: int = roundi(_shown_chips) if _spinning else shown_chips()
 	PaintScript.label(ci, numeral_font, Rect2(COUNTER.position + Vector2(46.0, 2.0),

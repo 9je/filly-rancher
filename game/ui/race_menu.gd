@@ -500,7 +500,7 @@ func paint(ci: Control) -> void:
 		PaintScript.rounded(ci, note, 14.0, Color(0.0, 0.0, 0.0, 0.3), PaintScript.GOLD_DIM, 2.0)
 		IconSet.draw(ci, "coin", Rect2(note.position + Vector2(16.0, 10.0), Vector2(52.0, 52.0)))
 		PaintScript.text(ci, MenuStyleScript.title_font(), note.position + Vector2(84.0, 46.0),
-			"No chips yet: change bits for chips at the cage, by the door.", 24,
+			"No bits to stake yet: sell gems or deliver a pony first.", 24,
 			MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT, CARD_SIZE.x - 100.0)
 		return
 	PaintScript.text(ci, MenuStyleScript.title_font(), Vector2(CARD_LEFT + 4.0, row_y + 52.0),
@@ -514,7 +514,7 @@ func paint(ci: Control) -> void:
 		if _on_stake_row() and on:
 			PaintScript.focus_ring(ci, box.grow(6.0), 40.0, t)
 	PaintScript.text(ci, font, Vector2(CARD_LEFT + 110.0 + STAKE_PITCH * float(available.size()), row_y + 52.0),
-		"%d chips held" % held, MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM,
+		"%d bits held" % held, MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM,
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0)
 	# THE ONE BUTTON THAT BETS (item 46), saying what it will do.
 	var bet := bet_button_rect()

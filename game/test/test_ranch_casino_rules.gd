@@ -122,7 +122,7 @@ var _hud: ToastSpy = null
 func _build(ranch: RanchScript, state: Node) -> void:
 	_ranch = autofree(ranch)
 	_ranch._game_state = autofree(state)
-	_ranch._game_state.casino.add_chips(STARTING_CHIPS)
+	_ranch._economy = preload("res://systems/economy.gd").new(STARTING_CHIPS)
 	_track = FakeTrack.new()
 	_ranch.race_track = autofree(_track)
 
@@ -158,12 +158,12 @@ func _start_a_race() -> Dictionary:
 
 func test_a_race_that_never_settles_hands_the_stake_back() -> void:
 	_start_a_race()
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS - STAKE,
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE,
 		"precondition: the stake is out of the purse and on the track")
 	assert_false(_body.visible, "precondition: her pen body is hidden for the race")
 
 	assert_eq(_ranch.refund_open_race(), STAKE, "the refund is the whole stake")
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS,
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS,
 		"a bet nobody settled must leave the purse exactly as it found it")
 	assert_true(_body.visible, "and she is standing in her pen again, in plain sight")
 	assert_eq(_ranch._race_entrant, &"", "no bet bookkeeping may be left behind")
@@ -177,18 +177,18 @@ func test_the_refund_is_idempotent_and_pays_nothing_when_no_bet_is_standing() ->
 	assert_eq(_ranch.refund_open_race(), STAKE)
 	assert_eq(_ranch.refund_open_race(), 0,
 		"a second shutdown notification must not pay the stake twice")
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS)
 
 
 func test_a_settled_race_is_not_refunded_on_top_of_what_it_paid() -> void:
 	_start_a_race()
 	_track.running = false
 	_ranch._on_race_finished(WINNING_ORDER, RaceCardScript.PLAYER_LANE)
-	var settled: int = _ranch._game_state.casino.chips
+	var settled: int = _ranch._economy.bits
 	assert_gt(settled, STARTING_CHIPS - STAKE, "sanity: her own lane won and was paid")
 	assert_eq(_ranch.refund_open_race(), 0,
 		"the wire already put this bet to bed; there is nothing left to refund")
-	assert_eq(_ranch._game_state.casino.chips, settled)
+	assert_eq(_ranch._economy.bits, settled)
 
 
 func test_the_wire_clears_every_variable_the_bet_lived_in() -> void:
@@ -241,7 +241,7 @@ func test_the_pause_menus_save_row_says_why_it_will_not_save() -> void:
 func test_closing_the_window_mid_race_hands_the_stake_back() -> void:
 	_start_a_race()
 	_ranch._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS,
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS,
 		"quitting on a running race must not quietly keep the stake")
 	assert_eq(_ranch._race_stake, 0)
 
@@ -249,7 +249,7 @@ func test_closing_the_window_mid_race_hands_the_stake_back() -> void:
 func test_a_teardown_mid_race_hands_the_stake_back() -> void:
 	_start_a_race()
 	_ranch._notification(Node.NOTIFICATION_EXIT_TREE)
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS)
 	assert_eq(_ranch._race_stake, 0)
 
 
@@ -319,7 +319,7 @@ func test_a_banned_palace_will_not_start_a_race_at_all() -> void:
 	_build(BannedRanch.new(), GameStateScript.new())
 	var result: Dictionary = _ranch.start_race(_inst.uid, STAKE)
 	assert_false(bool(result["ok"]), "a barred player does not get to put a horse on the card")
-	assert_eq(_ranch._game_state.casino.chips, STARTING_CHIPS, "and is charged nothing for it")
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS, "and is charged nothing for it")
 	assert_true(_body.visible, "and her pony never left the pen")
 
 

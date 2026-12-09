@@ -2142,11 +2142,8 @@ func _bind_casino_menus() -> void:
 	casino_menu.set("can_open",
 		func() -> bool: return _no_menu_but(casino_menu) and casino_can_enter())
 	casino_menu.set("bits_provider", func() -> int: return _current_bits())
-	casino_menu.set("chips_provider", func() -> int: return _current_chips())
 	casino_menu.set("sign_provider", func() -> Array[String]: return CasinoSignScript.lines())
 	for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
-			["buy_chips_requested", _on_buy_chips_requested],
-			["cash_out_requested", _on_cash_out_requested],
 			["room_requested", _on_room_requested]]:
 		if not casino_menu.is_connected(pair[0], pair[1]):
 			casino_menu.connect(pair[0], pair[1])
@@ -2230,8 +2227,26 @@ func set_casino_seed(seed_value: int) -> void:
 	_casino_rng.seed = seed_value
 
 
+## WHAT SHE CAN STAKE: her bits. Chips are gone (owner 2026-12-08: "kill the chips idea it
+## would be easier to just be able to gamble with your money"); the menus' `chips_provider`
+## seam is kept by name and now hands them the wallet.
 func _current_chips() -> int:
-	return _game_state.casino.chips if _game_state != null else 0
+	return _current_bits()
+
+
+## Every table's stake and payout goes through these three, straight to the wallet. The
+## take-then-roll order stays: a stake comes out (spend refuses as a no op) before any roll.
+func _can_stake(amount: int) -> bool:
+	return _economy != null and amount > 0 and _economy.can_afford(amount)
+
+
+func _take_stake(amount: int) -> bool:
+	return _can_stake(amount) and _economy.spend(amount)
+
+
+func _pay_winnings(amount: int) -> void:
+	if _economy != null and amount > 0:
+		_economy.grant(amount)
 
 
 ## What is standing in the pens, as the Depot lists it. Stock ponies and named ponies alike;
@@ -3614,43 +3629,6 @@ func pay_the_company(bits: int) -> int:
 	return taken
 
 
-## BUY IN AT THE CAGE. Bits out of the wallet, chips into the purse, one for one. Returns
-## what was actually bought.
-##
-## THE ORDER IS THE SAFETY. The spend happens FIRST and the chips are added only if it
-## returned true, so there is no state in which the player holds chips she was not charged
-## for; and Economy.spend() refuses as a no op, so there is no state in which she was charged
-## for chips she did not get either.
-func buy_chips(bits: int) -> int:
-	if _game_state == null or _economy == null:
-		return 0
-	var wanted: int = clampi(bits, 0, _economy.bits)
-	if wanted <= 0:
-		return 0
-	if not _economy.spend(wanted):
-		return 0
-	_game_state.casino.add_chips(wanted)
-	_toast("%d chips. Good luck!" % wanted)
-	_refresh_casino_menus()
-	return wanted
-
-
-## CASH OUT AT THE CAGE. Chips out of the purse, bits into the wallet, one for one, and the
-## removal happens FIRST for the reason buy_chips() gives.
-func cash_out(chips: int) -> int:
-	if _game_state == null or _economy == null:
-		return 0
-	var wanted: int = clampi(chips, 0, _game_state.casino.chips)
-	if wanted <= 0:
-		return 0
-	if not _game_state.casino.remove_chips(wanted):
-		return 0
-	_economy.grant(wanted)
-	_toast("%d bits. Come back soon!" % wanted)
-	_refresh_casino_menus()
-	return wanted
-
-
 ## ONE SPIN. Returns {"ok": bool, "reels": Array[int], "won": int, "stake": int} so a gate can
 ## assert on what happened rather than on a toast.
 ##
@@ -3674,16 +3652,16 @@ func play_slots(stake: int) -> Dictionary:
 		stake = _slot_free_stake
 		_slot_free_spins -= 1
 	else:
-		if not _game_state.casino.can_stake(stake):
+		if not _can_stake(stake):
 			return refused
-		if not _game_state.casino.remove_chips(stake):
+		if not _take_stake(stake):
 			return refused
 	# The machine she is at (owner 2026-11-11: two machines): the menu holds its rules.
 	var rules: GDScript = slots_menu.get("rules") if slots_menu != null and slots_menu.get("rules") != null else SlotsScript
 	var reels: Array[int] = rules.spin(_casino_rng)
 	var won: int = rules.payout(reels, stake)
 	if won > 0:
-		_game_state.casino.add_chips(won)
+		_pay_winnings(won)
 	var bonus: int = rules.bonus_spins(reels)
 	if bonus > 0:
 		_slot_free_spins += bonus
@@ -3698,7 +3676,7 @@ func play_slots(stake: int) -> Dictionary:
 		# call()'s own runtime type check. Same fix at wheel_menu's and blackjack_menu's
 		# call() below.
 		var lines: Array[String] = [rules.line_text(reels),
-			"You win %d chips." % won if won > 0 else ("Two Stars: %d free spins!" % bonus
+			"You win %d bits." % won if won > 0 else ("Two Stars: %d free spins!" % bonus
 				if bonus > 0 else "Nothing this time.")]
 		slots_menu.call("show_result", lines)
 	# THE STAGE IS TOLD, NEVER ASKED, and it is told LAST. Everything above this line has
@@ -3719,14 +3697,14 @@ func play_slots(stake: int) -> Dictionary:
 func play_wheel(bets: Array) -> Dictionary:
 	var refused := {"ok": false, "segment": -1, "won": 0, "stake": 0}
 	var staked: int = WheelScript.total_staked(bets)
-	if _game_state == null or not _game_state.casino.can_stake(staked):
+	if _game_state == null or not _can_stake(staked):
 		return refused
-	if not _game_state.casino.remove_chips(staked):
+	if not _take_stake(staked):
 		return refused
 	var segment: int = WheelScript.spin(_casino_rng)
 	var won: int = WheelScript.payout(bets, segment)
 	if won > 0:
-		_game_state.casino.add_chips(won)
+		_pay_winnings(won)
 	if wheel_menu != null and wheel_menu.has_method("show_spin"):
 		wheel_menu.call("show_spin", segment, won, staked)
 	_refresh_casino_menus()
@@ -3740,9 +3718,9 @@ func play_wheel(bets: Array) -> Dictionary:
 func play_blackjack(stake: int) -> Dictionary:
 	var refused := {"ok": false, "hand": {}, "won": 0, "stake": 0, "settled": false}
 	if _game_state == null or _blackjack_round != null \
-			or not _game_state.casino.can_stake(stake):
+			or not _can_stake(stake):
 		return refused
-	if not _game_state.casino.remove_chips(stake):
+	if not _take_stake(stake):
 		return refused
 	_blackjack_round = BlackjackRoundScript.deal(_casino_rng, stake)
 	return _blackjack_step()
@@ -3758,13 +3736,13 @@ func blackjack_action(action: int) -> Dictionary:
 	if action == BlackjackRoundScript.Action.DOUBLE:
 		if not _blackjack_round.can_double():
 			return refused
-		if not _game_state.casino.remove_chips(int(_blackjack_round.stake)):
+		if not _take_stake(int(_blackjack_round.stake)):
 			return refused
 	# A Split's second hand is staked the same way, before any card moves (PS5 item 48).
 	if action == BlackjackRoundScript.Action.SPLIT:
 		if not _blackjack_round.can_split():
 			return refused
-		if not _game_state.casino.remove_chips(int(_blackjack_round.stake)):
+		if not _take_stake(int(_blackjack_round.stake)):
 			return refused
 	if not _blackjack_round.act(action):
 		return refused
@@ -3779,7 +3757,7 @@ func _blackjack_step() -> Dictionary:
 	if settled:
 		won = hand.payout()
 		if won > 0:
-			_game_state.casino.add_chips(won)
+			_pay_winnings(won)
 		_blackjack_round = null
 	var view: Dictionary = hand.view()
 	if blackjack_menu != null and blackjack_menu.has_method("show_hand"):
@@ -3817,7 +3795,7 @@ func start_race(uid: StringName, stake: int) -> Dictionary:
 	var found: Dictionary = _penned(uid)
 	if found.is_empty():
 		return refused
-	if not _game_state.casino.can_stake(stake):
+	if not _can_stake(stake):
 		return refused
 	var inst: PonyInstance = found["inst"]
 	# THE FIELD THE ODDS WERE QUOTED FROM, when there is one. A uid with no quote (a gate or
@@ -3829,7 +3807,7 @@ func start_race(uid: StringName, stake: int) -> Dictionary:
 	if field.is_empty():
 		field = RaceCardScript.build_field(
 			RaceCardScript.entrant_from(inst), CompanyRunnersScript.load_shipped())
-	if not _game_state.casino.remove_chips(stake):
+	if not _take_stake(stake):
 		return refused
 
 	var result: Dictionary = RaceCardScript.run(field, _casino_rng.randi())
@@ -3856,7 +3834,7 @@ func start_race(uid: StringName, stake: int) -> Dictionary:
 		# UNWIND. Nothing about this race actually happened, so nothing about it may stick:
 		# the stake comes back, her body is shown again, and this is a refusal exactly like
 		# any of the ones above it.
-		_game_state.casino.add_chips(stake)
+		_pay_winnings(stake)
 		if body != null:
 			body.visible = true
 		push_error(
@@ -3889,7 +3867,7 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	_novelty("mechanic", "first_race", "First race at the track")
 	var won: int = RaceCardScript.payout(_race_field, _race_lane, _race_stake, winner)
 	if _game_state != null and won > 0:
-		_game_state.casino.add_chips(won)
+		_pay_winnings(won)
 	var found: Dictionary = _penned(_race_entrant)
 	if not found.is_empty():
 		var pen: Pen = found["pen"]
@@ -3900,7 +3878,7 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	var winner_name: String = String(_race_field[winner]["name"]) \
 		if winner >= 0 and winner < _race_field.size() else "the field"
 	if won > 0:
-		_toast("%s takes it. You win %d chips!" % [winner_name, won])
+		_toast("%s takes it. You win %d bits!" % [winner_name, won])
 	else:
 		_toast("%s takes it. Your pony was not in front today." % winner_name)
 	_refresh_casino_menus()
@@ -3965,7 +3943,7 @@ func refund_open_race() -> int:
 	if _game_state == null or _race_stake <= 0:
 		return 0
 	var refunded: int = _race_stake
-	_game_state.casino.add_chips(refunded)
+	_pay_winnings(refunded)
 	# Her body was hidden for the length of a race that is not going to finish; the same
 	# unhide _on_race_finished() and start_race()'s own unwind do.
 	var found: Dictionary = _penned(_race_entrant)
@@ -4013,14 +3991,6 @@ func _refresh_casino_menus() -> void:
 			menu.call("refresh")
 
 
-func _on_buy_chips_requested(bits: int) -> void:
-	buy_chips(bits)
-
-
-func _on_cash_out_requested(chips: int) -> void:
-	cash_out(chips)
-
-
 func _on_spin_requested(stake: int) -> void:
 	_novelty("mechanic", "first_casino", "First game at the casino")
 	play_slots(stake)
@@ -4047,8 +4017,6 @@ func _on_room_requested(row: int) -> void:
 	if casino_menu == null:
 		return
 	match row:
-		CasinoMenuScript.Row.CAGE:
-			casino_menu.call("set_tab", CasinoMenuScript.Tab.CAGE)
 		CasinoMenuScript.Row.RULES:
 			casino_menu.call("set_tab", CasinoMenuScript.Tab.RULES)
 		CasinoMenuScript.Row.SLOTS:
@@ -6255,11 +6223,12 @@ func _move_into_palace() -> void:
 	if people != null:
 		people.park_companions(_palace_step_point())
 	_novelty("area", "palace_hall", "Inside the Spectra Palace")
-	# First visit: the coin over the cage points the way (P8 item 57).
-	var first: bool = _game_state != null and not _game_state.story.has_flag("cage_visited")
-	palace_interior.set_cage_beacon(first)
-	if first:
-		_toast("Change bits for chips at the cage.")
+	# First visit: say once that the games take bits (chips are gone, 2026-12-08). The coin
+	# beacon over the cage (P8 item 57) pointed at the chip window, so it stays off.
+	palace_interior.set_cage_beacon(false)
+	if _game_state != null and not _game_state.story.has_flag("cage_visited"):
+		_game_state.story.set_flag("cage_visited")
+		_toast("Every game here plays with your bits.")
 
 
 func _move_out_of_palace() -> void:
@@ -6330,10 +6299,11 @@ func _open_palace_station(id: String) -> bool:
 		"cage":
 			if casino_menu == null or not bool(casino_menu.open()):
 				return false
+			# No chips to change any more (2026-12-08): the cashier hands her the lobby, every
+			# game in the house and the house rules.
 			if _game_state != null:
 				_game_state.story.set_flag("cage_visited")
 			palace_interior.set_cage_beacon(false)
-			casino_menu.call("set_tab", CasinoMenuScript.Tab.CAGE)
 			return true
 		"slots":
 			return slots_menu != null and bool(slots_menu.call("open_machine", 0))

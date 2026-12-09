@@ -739,11 +739,11 @@ func paint(ci: Control) -> void:
 			is_lit(&"clear"))
 		PaintScript.kit_button(ci, MAX, "Max", false, button_enabled(&"max"), is_lit(&"max"))
 		var deal_text := "Deal %d" % selected_stake() if selected_stake() > 0 \
-			else ("Place a bet" if _purse() > 0 else "No chips")
+			else ("Place a bet" if _purse() > 0 else "No bits")
 		PaintScript.kit_button(ci, DEAL, deal_text, true, can_deal(), is_lit(&"deal"))
 		PaintScript.rounded(ci, COUNTER, 29.0, Color(0.0, 0.0, 0.0, 0.35),
 			Color(PaintScript.GOLD, 0.5), 2.0)
-		PaintScript.draw_chip_icon(ci, Rect2(COUNTER.position + Vector2(12.0, 14.0),
+		PaintScript.draw_bit(ci, Rect2(COUNTER.position + Vector2(12.0, 14.0),
 			Vector2(30.0, 30.0)))
 		PaintScript.label(ci, numeral_font, Rect2(COUNTER.position + Vector2(50.0, 4.0),
 			COUNTER.size - Vector2(60.0, 8.0)), "%d" % shown_chips(), 28, PaintScript.GOLD,

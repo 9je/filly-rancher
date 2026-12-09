@@ -10,13 +10,10 @@ extends CanvasLayer
 ## tab in between. A player who had not read the design document could open this menu and
 ## not find the slot machine.
 ##
-## THE CAGE AND THE RULES ARE STILL TABS, because they are pages rather than rooms and a
-## player who picks them from the lobby ends up on them. Everything else about the split is
-## unchanged: this file never touches Economy, Casino, GameState or a pony, it is handed
-## four Callables and it hands back three signals, and ranch.gd does every transaction.
-##
-## THE CAGE OFFERS ONLY WHAT SHE CAN COVER, in both directions, for the reason
-## DepotMenu.pay_amounts() gives: a menu row that always refuses is a menu row that lies.
+## THE RULES ARE STILL A TAB, because it is a page rather than a room. This file never
+## touches Economy, GameState or a pony: it is handed Callables and hands back signals, and
+## ranch.gd does every transaction. The cage and its chips are gone (2026-12-08): every game
+## stakes her bits.
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const CasinoSignScript := preload("res://systems/casino_sign.gd")
@@ -33,10 +30,12 @@ const PaintScript := preload("res://ui/casino_paint.gd")
 ## a rect computed on the lobby and a rect computed on a table means the same thing.
 const STAGE_WIDTH := 1120.0
 
-enum Tab { LOBBY, CAGE, RULES }
+enum Tab { LOBBY, RULES }
 
 ## The rows in the lobby, in order. The enum and LOBBY_ROWS are indexed together.
-enum Row { CAGE, SLOTS, WHEEL, BLACKJACK, RACING, RULES }
+## NO CAGE (owner 2026-12-08: "kill the chips idea it would be easier to just be able to
+## gamble with your money"): every game stakes her bits, so there is nothing to change.
+enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RULES }
 
 ## ONE LINE PER ROOM, AND EVERY ONE OF THEM SAYS WHAT IT IS FOR. "Slots" is a noun a player
 ## already knows; "Wheel" is not, and neither is "Cage". The second half of each row is the
@@ -51,7 +50,6 @@ enum Row { CAGE, SLOTS, WHEEL, BLACKJACK, RACING, RULES }
 ## game/ui/hud.gd's _build_hints() uses is the other way to get real columns, and it is what
 ## a panel that genuinely needs them should reach for.
 const LOBBY_ROWS: Array[String] = [
-	"Cage: turn bits into chips, and chips back into bits",
 	"Slots: three reels, one lever, the fast one",
 	"The Wheel: back a colour or back a number",
 	"Blackjack: get closer to 21 than the dealer, without going over",
@@ -59,15 +57,8 @@ const LOBBY_ROWS: Array[String] = [
 	"House rules: exactly how much we keep, printed by us",
 ]
 
-const TAB_NAMES: Array[String] = ["Lobby", "Cage", "House rules"]
+const TAB_NAMES: Array[String] = ["Lobby", "House rules"]
 const TITLE := "Spectra Palace"
-
-## The amounts the cage offers before they are cut down to what she is holding.
-const CAGE_STEPS: Array[int] = [100, 500, 2000, 10000]
-
-## PaintScript is NOT re-declared here: the class comment above already carries it, and
-## GDScript refuses a const that shadows one already declared on this same class.
-const CasinoScript := preload("res://systems/casino.gd")
 
 # --- the floor plan, in stage local pixels ----------------------------------------------------
 const STAGE_HEIGHT := 510.0
@@ -77,21 +68,13 @@ const TILE_ORIGIN := Vector2(30.0, 80.0)
 const TILE_PITCH := Vector2(360.0, 216.0)
 const TILE_ART_HEIGHT := 120.0
 const RULES_PAGE := Rect2(40.0, 80.0, 1040.0, 410.0)
-const EXCHANGE := Rect2(40.0, 80.0, 1040.0, 130.0)
-const CAGE_ROW_ORIGIN := Vector2(60.0, 240.0)
-const CAGE_ROW_SIZE := Vector2(500.0, 52.0)
-const CAGE_ROW_PITCH := 60.0
-const CAGE_ROWS_PER_COLUMN := 4
 
 signal opened()
 signal closed()
-signal buy_chips_requested(bits: int)
-signal cash_out_requested(chips: int)
 signal room_requested(row: int)
 
 var can_open := Callable()
 var bits_provider := Callable()
-var chips_provider := Callable()
 var sign_provider := Callable()
 
 var _tab: int = Tab.LOBBY
@@ -226,34 +209,11 @@ func move_selection(step: int) -> void:
 	MenuStyleScript.tick_move()
 
 
-## What the cage will sell her, cut to the bits she is holding, plus an "everything" row when
-## that beats the biggest step.
-func buy_amounts() -> Array[int]:
-	return _steps_within(int(bits_provider.call()) if bits_provider.is_valid() else 0)
-
-
-## What the cage will buy back, cut to the chips she is holding.
-func cash_amounts() -> Array[int]:
-	return _steps_within(int(chips_provider.call()) if chips_provider.is_valid() else 0)
-
-
-func _steps_within(held: int) -> Array[int]:
-	var out: Array[int] = []
-	for step in CAGE_STEPS:
-		if step <= held:
-			out.append(step)
-	if held > 0 and (out.is_empty() or out[out.size() - 1] < held):
-		out.append(held)
-	return out
-
-
-## WHAT SHE IS HOLDING, ON EVERY PAGE OF THE BUILDING. Bits and chips together, because
-## the one thing a player in a casino needs continuously is her own balance, and because
-## seeing them side by side is what makes "one for one" mean something.
+## WHAT SHE IS HOLDING, ON EVERY PAGE OF THE BUILDING: the one thing a player in a casino
+## needs continuously is her own balance, and the games stake it directly.
 func header_line() -> String:
 	var bits: int = int(bits_provider.call()) if bits_provider.is_valid() else 0
-	var chips: int = int(chips_provider.call()) if chips_provider.is_valid() else 0
-	return "You have %d bits and %d chips." % [bits, chips]
+	return "You have %d bits." % bits
 
 
 ## Every line this menu is currently drawing, in order. For the tests, which otherwise have
@@ -264,17 +224,6 @@ func drawn_lines() -> Array[String]:
 		Tab.LOBBY:
 			for row in LOBBY_ROWS:
 				lines.append(row)
-		Tab.CAGE:
-			for line in CasinoSignScript.cage_explainer():
-				lines.append(line)
-			var buys: Array[int] = buy_amounts()
-			var cashes: Array[int] = cash_amounts()
-			if buys.is_empty() and cashes.is_empty():
-				lines.append("Come back when you have something to play with.")
-			for amount in buys:
-				lines.append("Buy %d chips for %d bits" % [amount, amount])
-			for amount in cashes:
-				lines.append("Cash out %d chips for %d bits" % [amount, amount])
 		Tab.RULES:
 			if sign_provider.is_valid():
 				for line in sign_provider.call():
@@ -283,21 +232,18 @@ func drawn_lines() -> Array[String]:
 
 
 ## WHICH DRAWN LINE ROW ZERO IS, the same question game/ui/table_menu.gd answers for its own
-## tables: the CAGE page prints the explainer above its first choosable row, so the caret
-## has to be offset by exactly that many lines or it highlights a sentence.
+## tables. No page prints anything above its first row any more (the cage did).
 func first_row_line_index() -> int:
-	return CasinoSignScript.cage_explainer().size() if _tab == Tab.CAGE else 0
+	return 0
 
 
-## Act on the highlighted row. The cage's rows are the buys followed by the cashes, so the
-## index decides which of the two signals goes out; the tab is drawn as one list because the
-## player is standing at one window.
+## Act on the highlighted row.
 func confirm() -> bool:
 	match _tab:
 		Tab.LOBBY:
 			if _selected < 0 or _selected >= LOBBY_ROWS.size():
 				return false
-			# CAGE and RULES turn a tab on this same panel; the four games open their own
+			# RULES turns a tab on this same panel; the four games open their own
 			# panel over the top of it, which already fires its own tick_open() (see
 			# table_menu.gd's open()). Ticking tick_confirm() here too made one keypress
 			# fire two sounds on those four rows, so only the tab-turn rows get one here.
@@ -307,23 +253,6 @@ func confirm() -> bool:
 			if not opens_a_table:
 				MenuStyleScript.tick_confirm()
 			return true
-		Tab.CAGE:
-			var buys: Array[int] = buy_amounts()
-			var cashes: Array[int] = cash_amounts()
-			if _selected < 0:
-				return false
-			if _selected < buys.size():
-				buy_chips_requested.emit(buys[_selected])
-				MenuStyleScript.tick_confirm()
-				_sound_call(&"play", [&"chip_clink"])
-				return true
-			var index: int = _selected - buys.size()
-			if index < cashes.size():
-				cash_out_requested.emit(cashes[index])
-				MenuStyleScript.tick_confirm()
-				_sound_call(&"play", [&"chip_clink"])
-				return true
-			return false
 	return false
 
 
@@ -348,8 +277,8 @@ func refresh() -> void:
 	var caret: int = _selected + first_row_line_index()
 	for i in lines.size():
 		var picked: bool = i == caret and _row_count() > 0
-		# THE STAGE ALREADY COVERS EVERY ROW ON BOTH TABS: tile_rect() for the lobby,
-		# cage_row_rect() for the cage (see stage_hit_rects() below), so nothing this loop
+		# THE STAGE ALREADY COVERS EVERY ROW: tile_rect() for the lobby (see
+		# stage_hit_rects() below), so nothing this loop
 		# prints is ALSO a row nothing else already made clickable. Padding invisible rows
 		# in here the way table_menu.gd does for the tables would draw empty boxes under a
 		# tab (the lobby) whose column is otherwise blank, which is worse than not doing it.
@@ -374,8 +303,6 @@ func _row_count() -> int:
 	match _tab:
 		Tab.LOBBY:
 			return LOBBY_ROWS.size()
-		Tab.CAGE:
-			return buy_amounts().size() + cash_amounts().size()
 	return 0
 
 
@@ -421,18 +348,9 @@ func rules_rect() -> Rect2:
 	return RULES_PAGE
 
 
-## The cage's rows are the buys followed by the cashes, drawn as one list in two columns
-## because the player is standing at one window. confirm()'s index arithmetic is unchanged.
-func cage_row_rect(index: int) -> Rect2:
-	return Rect2(CAGE_ROW_ORIGIN + Vector2(
-		(CAGE_ROW_SIZE.x + 20.0) * float(index / CAGE_ROWS_PER_COLUMN),
-		CAGE_ROW_PITCH * float(index % CAGE_ROWS_PER_COLUMN)), CAGE_ROW_SIZE)
-
-
 # --- the felt, under the pointer ------------------------------------------------------------
 #
-## THE LOBBY'S TILES AND THE CAGE'S ROWS ARE ALREADY RECTS. tile_rect() and cage_row_rect()
-## are what paint() draws into, so the hit test asks the drawing where things are rather than
+## THE LOBBY'S TILES ARE ALREADY RECTS. tile_rect() is what paint() draws into, so the hit test asks the drawing where things are rather than
 ## computing a second opinion. The house rules page is reading matter and offers no hits,
 ## which is the correct answer for a page with nothing on it to choose.
 
@@ -443,9 +361,6 @@ func stage_hit_rects() -> Array[Rect2]:
 		Tab.LOBBY:
 			for i in _row_count():
 				out.append(tile_rect(i))
-		Tab.CAGE:
-			for i in _row_count():
-				out.append(cage_row_rect(i))
 	return out
 
 
@@ -503,25 +418,16 @@ func animating() -> bool:
 	return false
 
 
-## THE STAGE SHOWS EVERY LOBBY ROW AND EVERY CAGE ROW, so the column under it keeps only the
-## cage's three line explainer. drawn_lines() is unchanged and still returns all of it.
+## THE STAGE SHOWS EVERY ROW, so the column under it prints nothing. drawn_lines() still
+## returns every line for the tests.
 func printed_lines() -> Array[String]:
-	if _tab != Tab.CAGE:
-		return [] as Array[String]
-	var lines: Array[String] = []
-	for line in CasinoSignScript.cage_explainer():
-		lines.append(line)
-	return lines
+	return [] as Array[String]
 
 
 func focus_rect() -> Rect2:
 	match _tab:
 		Tab.LOBBY:
 			return to_viewport(tile_rect(clampi(_selected, 0, LOBBY_ROWS.size() - 1)))
-		Tab.CAGE:
-			if _row_count() <= 0:
-				return Rect2()
-			return to_viewport(cage_row_rect(clampi(_selected, 0, _row_count() - 1)))
 	return Rect2()
 
 
@@ -529,10 +435,6 @@ func focused_id() -> StringName:
 	match _tab:
 		Tab.LOBBY:
 			return StringName("tile:%d" % clampi(_selected, 0, LOBBY_ROWS.size() - 1))
-		Tab.CAGE:
-			if _row_count() <= 0:
-				return &""
-			return StringName("cage:%d" % clampi(_selected, 0, _row_count() - 1))
 	return &""
 
 
@@ -546,19 +448,13 @@ func paint(ci: Control) -> void:
 	PaintScript.rounded(ci, WALLET, 12.0, Color(PaintScript.PLUM_DARK, 0.9),
 		PaintScript.GOLD_DIM, 2.0)
 	var bits: int = int(bits_provider.call()) if bits_provider.is_valid() else 0
-	var chips: int = int(chips_provider.call()) if chips_provider.is_valid() else 0
 	PaintScript.draw_bit(ci, Rect2(WALLET.position + Vector2(18.0, 15.0), Vector2(24.0, 24.0)))
 	PaintScript.text(ci, MenuStyleScript.numeral_font(),
 		WALLET.position + Vector2(52.0, 37.0), "%d bits" % bits, MenuStyleScript.ROW_SIZE,
 		PaintScript.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0)
-	PaintScript.draw_chip_icon(ci,
-		Rect2(WALLET.position + Vector2(200.0, 15.0), Vector2(24.0, 24.0)))
-	PaintScript.text(ci, MenuStyleScript.numeral_font(),
-		WALLET.position + Vector2(234.0, 37.0), "%d chips" % chips, MenuStyleScript.ROW_SIZE,
-		PaintScript.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0)
-	PaintScript.text(ci, font, WALLET.position + Vector2(400.0, 37.0),
-		"one for one at the cage", MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM,
-		HORIZONTAL_ALIGNMENT_LEFT, -1.0)
+	PaintScript.text(ci, font, WALLET.position + Vector2(240.0, 37.0),
+		"every game here plays with your bits", MenuStyleScript.SUBTITLE_SIZE,
+		MenuStyleScript.COLOR_DIM, HORIZONTAL_ALIGNMENT_LEFT, -1.0)
 	MenuStyleScript.rule(ci, Vector2(20.0, 70.0), Vector2(STAGE_WIDTH - 20.0, 70.0))
 
 	match _tab:
@@ -570,7 +466,7 @@ func paint(ci: Control) -> void:
 					Color(PaintScript.PLUM_DARK, 1.0 if picked else 0.74),
 					PaintScript.GOLD if picked else PaintScript.GOLD_DIM, 2.0)
 				PaintScript.draw_room(ci, Rect2(tile.position + Vector2(16.0, 10.0),
-					Vector2(tile.size.x - 32.0, TILE_ART_HEIGHT)), i)
+					Vector2(tile.size.x - 32.0, TILE_ART_HEIGHT)), i + 1)  # art by the old row (cage was 0)
 				# SPLIT AT THE COLON OF ITS OWN LOBBY_ROWS ENTRY. The six strings are not
 				# rewritten: game/test/test_casino_menu.gd and the no dash sweeps read them,
 				# and the wording is already good.
@@ -585,41 +481,6 @@ func paint(ci: Control) -> void:
 						HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 36.0)
 				if picked:
 					PaintScript.focus_ring(ci, tile, 14.0, t)
-		Tab.CAGE:
-			PaintScript.rounded(ci, EXCHANGE, 12.0, Color(PaintScript.FELT_DARK, 0.85),
-				PaintScript.GOLD_DIM, 2.0)
-			PaintScript.chip_stack(ci, EXCHANGE.position + Vector2(140.0, 104.0), 5,
-				PaintScript.GOLD, 9.0)
-			PaintScript.chip_stack(ci, EXCHANGE.position + Vector2(900.0, 104.0), 5,
-				PaintScript.CHIP_COLORS[1], 9.0)
-			for direction: float in [-1.0, 1.0]:
-				var y: float = EXCHANGE.position.y + 62.0
-				ci.draw_line(Vector2(EXCHANGE.position.x + 240.0, y),
-					Vector2(EXCHANGE.position.x + 800.0, y), PaintScript.GOLD, 3.0, true)
-				var tip_x: float = EXCHANGE.position.x + (800.0 if direction > 0.0 else 240.0)
-				ci.draw_colored_polygon(PackedVector2Array([
-					Vector2(tip_x + 18.0 * direction, y),
-					Vector2(tip_x, y - 12.0), Vector2(tip_x, y + 12.0)]), PaintScript.GOLD)
-			PaintScript.text(ci, MenuStyleScript.numeral_font(),
-				EXCHANGE.position + Vector2(520.0, 48.0),
-				"%d for %d" % [CasinoScript.CHIP_RATE, CasinoScript.CHIP_RATE],
-				MenuStyleScript.ROW_SIZE, PaintScript.GOLD, HORIZONTAL_ALIGNMENT_CENTER, -1.0)
-			var buys: Array[int] = buy_amounts()
-			var cashes: Array[int] = cash_amounts()
-			var index := 0
-			for amount: int in buys:
-				_paint_cage_row(ci, font, index, "Buy %d chips for %d bits" % [amount, amount],
-					PaintScript.CHIP_COLORS[1], t)
-				index += 1
-			for amount: int in cashes:
-				_paint_cage_row(ci, font, index,
-					"Cash out %d chips for %d bits" % [amount, amount], PaintScript.GOLD, t)
-				index += 1
-			if buys.is_empty() and cashes.is_empty():
-				PaintScript.text(ci, font, CAGE_ROW_ORIGIN + Vector2(0.0, 34.0),
-					"Come back when you have something to play with.",
-					MenuStyleScript.ROW_SIZE, MenuStyleScript.COLOR_DIM,
-					HORIZONTAL_ALIGNMENT_LEFT, -1.0)
 		Tab.RULES:
 			# THE PUBLISHED EDGES LIVE HERE NOW. sign_provider is ranch.gd's own lambda over
 			# CasinoSign.lines(), which asks each game for its real number; nothing about that
@@ -629,20 +490,6 @@ func paint(ci: Control) -> void:
 				for line in sign_provider.call():
 					rules.append(String(line))
 			PaintScript.plate(ci, RULES_PAGE, font, "", rules)
-
-
-func _paint_cage_row(ci: Control, font: Font, index: int, label: String, colour: Color,
-		t: float) -> void:
-	var rect: Rect2 = cage_row_rect(index)
-	var picked: bool = index == _selected
-	PaintScript.rounded(ci, rect, 8.0, Color(PaintScript.FELT_DARK, 0.8),
-		PaintScript.GOLD_DIM, 1.0)
-	PaintScript.chip(ci, rect.position + Vector2(30.0, rect.size.y * 0.5), 18.0, colour, false)
-	PaintScript.text(ci, font, rect.position + Vector2(62.0, 34.0), label,
-		MenuStyleScript.ROW_SIZE, MenuStyleScript.COLOR_NAME, HORIZONTAL_ALIGNMENT_LEFT,
-		rect.size.x - 80.0)
-	if picked:
-		PaintScript.focus_ring(ci, rect, 8.0, t)
 
 
 ## The stage's own rect in viewport coordinates, so a stage can hand a local rect back out
