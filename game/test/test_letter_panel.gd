@@ -65,7 +65,7 @@ func test_the_real_welcome_letter_paints_clean_through_a_real_draw_call() -> voi
 	panel.open(letter)
 	assert_gt(panel.drawn_lines().size(), 10, "sanity: the welcome letter is a page")
 	var joined: String = panel.title_text() + "\n" + "\n".join(panel.drawn_lines())
-	for step: String in ["CATCH", "PEN", "COLLECT", "SELL"]:
+	for step: String in ["CATCH", "PEN", "BLOOM", "DELIVER"]:
 		assert_true(joined.contains(step), "the letter this test paints must name '%s'" % step)
 	var probe := Control.new()
 	probe.size = panel.stage_size()
@@ -400,7 +400,7 @@ func test_the_welcome_letters_four_steps_are_four_rows_not_one_paragraph() -> vo
 	for s: Dictionary in steps:
 		verbs.append(String(s.verb))
 		assert_ne(StringName(s.icon), &"", "%s has a picture" % s.verb)
-	assert_eq(verbs, ["CATCH", "PEN", "COLLECT", "SELL"] as Array[String])
+	assert_eq(verbs, ["CATCH", "PEN", "BLOOM", "DELIVER"] as Array[String])
 	var marker := RegEx.create_from_string("(^|\\s)\\d\\.\\s")
 	for p: String in _panel.paragraphs():
 		assert_lte(marker.search_all(p).size(), 1, "one step to a paragraph: '%s'" % p)

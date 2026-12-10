@@ -161,10 +161,10 @@ func test_the_welcome_letter_carries_the_ledgers_real_quota_and_balance() -> voi
 
 	assert_true(letters.is_open(), "the welcome letter is shown, not thrown away")
 	var body: String = "\n".join(letters.drawn_lines())
-	assert_true(body.contains("%d ponies" % ledger.quota),
+	assert_true(body.contains("%d Bloomed ponies" % ledger.quota),
 		"the quota the Depot judges her against has to be the quota the letter states: %s"
 			% body)
-	assert_false(body.contains("0 ponies"),
+	assert_false(body.contains(" 0 Bloomed ponies"),
 		"'0 ponies' is what a defaulted quota prints, and it is what shipped")
 	assert_true(body.contains(str(ledger.balance)),
 		"and the balance is her real one: %s" % body)

@@ -270,8 +270,13 @@ func clerk_line() -> String:
 		Tab.DELIVER:
 			if is_confirming():
 				return "She'll be ever so happy up there. Shall I take her?"
+			# SHE ALWAYS SAYS THE QUOTA (overnight 2026-12-09, A5): the number the whole loop
+			# is for, at the counter where it is met.
+			var q := quota_line()
 			if deliver_rows().is_empty():
-				return "Nopony in your pens yet! Bring me a Drifter and I'll see her placed."
+				return "Nopony in your pens yet! " + (q if q != "" else "Bring me a Drifter and I'll see her placed.")
+			if q != "":
+				return q
 			return "Every Drifter you bring goes up for Placement. Cloudsdale pays so well!"
 		Tab.PAY:
 			if quota_provider.is_valid():
@@ -284,6 +289,20 @@ func clerk_line() -> String:
 					int(q.get("quota", 0)), int(q.get("day", 0))]
 			return "Bits against the balance, whenever you like."
 	return "Every bit, accounted for. We do love a tidy ledger."
+
+
+## "I need 2 Bloomed ponies by Day 7. You've brought 0!", or "" with no quota to state.
+func quota_line() -> String:
+	if not quota_provider.is_valid():
+		return ""
+	var q: Dictionary = quota_provider.call()
+	if q.is_empty() or bool(q.get("closed", false)) or int(q.get("quota", 0)) <= 0:
+		return ""
+	var got := int(q.get("delivered", 0))
+	var need := int(q.get("quota", 0))
+	if got >= need:
+		return "Quota met for Day %d! Every Bloomed pony past it pays down the balance." % int(q.get("day", 0))
+	return "I need %d Bloomed ponies by Day %d. You've brought %d!" % [need, int(q.get("day", 0)), got]
 
 
 func _draw_clerk() -> void:

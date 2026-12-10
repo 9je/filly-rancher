@@ -83,7 +83,7 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 - [x] B Hoof Hop (1700dca, 05deae4; frames reviewed)
 - [x] extra: leaning on a building's back wall no longer teleports you to its door (83e5bb5)
 - [x] A1 morning card (test_morning_card, scratchpad/bram/morning.png)  - [x] A2 sleep prompt (test_morning_card, scratchpad/bram/sleep_crop.png)  - [x] A3 Depot price (test_depot_menu, scratchpad/bram/depot_sheet.png)  - [x] A4 debt chip (test_hud, scratchpad/bram/hud_crop.png)
-- [ ] A5 quota line  - [ ] A6 tutorial tasks
+- [x] A5 quota line + welcome loop (test_letters, test_depot_menu, scratchpad/bram/a5_sheet.png)  - [ ] A6 tutorial tasks
 - [x] C1 any runner (1132ad7)  - [ ] C2 prize counter  - [x] C3 Rainboom (1132ad7)  - [ ] C6 regulars react
 - [ ] stretch C4 / C5
 - [ ] suite, exports, VM smoke, report

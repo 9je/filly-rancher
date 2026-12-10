@@ -522,3 +522,14 @@ func test_the_first_blank_drifter_asks_once_with_what_waiting_is_worth() -> void
 	assert_true(_menu.confirm(), "the next blank press")
 	assert_false(_menu.is_confirming(), "is not asked again")
 	assert_signal_emitted(_menu, "deliver_requested", "and hands her over in one press")
+
+
+## A5: Marigold always says the quota on the Deliver tab.
+func test_marigold_states_the_quota_at_the_counter() -> void:
+	_menu.quota_provider = func() -> Dictionary:
+		return {"quota": 2, "day": 7, "delivered": 0, "balance": 25000}
+	_menu.open()
+	assert_eq(_menu.clerk_line(), "I need 2 Bloomed ponies by Day 7. You've brought 0!")
+	_menu.rows_provider = func() -> Array[Dictionary]: return []
+	_menu.refresh()
+	assert_string_contains(_menu.clerk_line(), "I need 2 Bloomed ponies by Day 7")
