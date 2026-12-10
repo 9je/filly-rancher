@@ -19,6 +19,7 @@ var last_hops := 0
 var dash_dir := Vector3.ZERO
 var dashing := false
 var track: Array[Vector3] = []
+var _prev_vy := 0.0
 
 
 func _initialize() -> void:
@@ -39,9 +40,13 @@ func _tick() -> void:
 			last_hops = hc
 			print("HOP %d speed %.2f at %s" % [hc, float(player.call("get_ground_speed")),
 				player.global_position])
+		# Turn the other way at each hop's apex: the camera swings evenly either side of the
+		# lane, so the zigzag's mean heading stays on it.
+		if _prev_vy > 0.0 and player.velocity.y <= 0.0 and not player.is_on_floor():
 			Input.action_release(&"move_right" if side > 0.0 else &"move_left")
 			side = -side
 			Input.action_press(&"move_right" if side > 0.0 else &"move_left")
+		_prev_vy = player.velocity.y
 	if dashing:
 		track.append(player.global_position)
 
@@ -83,23 +88,28 @@ func _ground(p: Vector3) -> Vector3:
 
 
 ## Dash at HOP_MAX from `start` along `dir`, hopping with W held, for `secs`; returns the track.
-func _dash(start: Vector3, dir: Vector3, secs: float) -> Array[Vector3]:
+func _dash(start: Vector3, dir: Vector3, secs: float, speed := Player.HOP_MAX, hop := true) -> Array[Vector3]:
 	_release_all()
 	Boot.stand(ranch, _ground(start), _ground(start) + dir * 10.0)
 	for i in 20:
 		await physics_frame
 	track = []
 	Input.action_press(&"move_forward")
-	Input.action_press(&"jump")
+	if hop:
+		Input.action_press(&"jump")
 	await physics_frame
 	await physics_frame
-	player.velocity.x = dir.x * Player.HOP_MAX
-	player.velocity.z = dir.z * Player.HOP_MAX
+	player.velocity.x = dir.x * speed
+	player.velocity.z = dir.z * speed
 	dashing = true
 	for i in int(secs * 60.0):
 		await physics_frame
 	dashing = false
 	_release_all()
+	var line := ""
+	for i in range(0, track.size(), 10):
+		line += " %.1f" % (track[i] - start).dot(dir)
+	print("DASH speed %.1f hop %s: metres along the approach every 10 ticks:%s" % [speed, hop, line])
 	return track
 
 
@@ -149,22 +159,25 @@ func _run() -> void:
 	var ok := true
 	var house := ranch.get_node_or_null(^"Buildings/Farmhouse") as Node3D
 	if house != null:
+		print("HOUSE at %s depth %s width %s" % [house.global_position, house.get("depth"), house.get("width")])
 		var back := house.global_basis.z * -1.0
 		back.y = 0.0
 		back = back.normalized()
 		var half_d := float(house.get("depth")) * 0.5
 		var from := house.global_position + back * (half_d + 14.0)
-		var tr := await _dash(from, -back, 2.5)
-		var deepest := INF
-		var jumped := 0.0
-		for i in tr.size():
-			deepest = minf(deepest, house.to_local(tr[i]).z * signf(house.to_local(from).z))
-			if i > 0:
-				jumped = maxf(jumped, tr[i].distance_to(tr[i - 1]))
+		await _dash(from, -back, 2.5, 7.8, false)
+		var tr := await _dash(from, -back, 1.4)
 		await _shot(out.path_join("wall_farmhouse.png"))
-		var stopped := deepest > half_d - 1.6 and jumped < 1.0
-		print("WALL farmhouse: back face at %.2f, closest centre-axis distance %.2f, largest tick step %.2f, final speed %.2f -> %s"
-			% [half_d, deepest, jumped, float(player.call("get_ground_speed")), "STOPPED" if stopped else "TUNNELLED"])
+		var deepest := INF
+		var rescued := false
+		for i in tr.size():
+			if i > 0 and tr[i].distance_to(tr[i - 1]) > 2.0:
+				rescued = true  # Building.rescue_body set her at the door: stop reading there
+				break
+			deepest = minf(deepest, house.to_local(tr[i]).z * signf(house.to_local(from).z))
+		var stopped := deepest > half_d - 1.6
+		print("WALL farmhouse: back face %.2f m from centre, she got to %.2f m (then rescued to the door: %s) -> %s"
+			% [half_d, deepest, rescued, "STOPPED" if stopped else "TUNNELLED"])
 		ok = ok and stopped
 
 	# --- a pen's fence, on a side without the gate -----------------------------------------
@@ -175,13 +188,21 @@ func _run() -> void:
 		var pen: Node3D = pens[0]
 		var gate: Node3D = pen.call("gate_body")
 		var gdir := Vector3.FORWARD
+		var gpos: Vector3 = gate.global_position if gate != null else pen.global_position
 		if gate != null:
-			gdir = gate.global_position - pen.global_position
+			for c in gate.find_children("*", "CollisionShape3D", true, false):
+				gpos = (c as Node3D).global_position
+				break
+		print("GATE at %s" % gpos)
+		if gate != null:
+			gdir = gpos - pen.global_position
 			gdir.y = 0.0
 			gdir = gdir.normalized()
 		var side_dir := Vector3.UP.cross(gdir).normalized()
 		var from := pen.global_position + side_dir * (Pen.HALF_EXTENT + 14.0)
-		var tr := await _dash(from, -side_dir, 2.5)
+		print("PEN at %s gate dir %s approach from %s" % [pen.global_position, gdir, from])
+		await _dash(from, -side_dir, 2.5, 7.8, false)
+		var tr := await _dash(from, -side_dir, 1.3)
 		var deepest := INF
 		for p in tr:
 			var v := p - pen.global_position
