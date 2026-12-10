@@ -68,6 +68,37 @@ func test_the_player_put_inside_the_depot_is_out_within_a_second() -> void:
 	assert_false(depot.contains_point(player.global_position), "she is outside the Depot again")
 
 
+## THE WALLS ARE WHERE THEY ARE DRAWN (playtest 2026-12-07 item 24: "depot outside wall
+## hitboxes are big it makes you run into invisible walls"), and standing against one is
+## outside the building (found 2026-12-09: pressed to the Farmhouse's back wall, the eave
+## rectangle still counted her inside and she was rescued to the front door).
+func test_walls_stand_on_the_model_and_leaning_on_one_is_outside() -> void:
+	var ranch = RanchScene.instantiate()
+	add_child_autofree(ranch)
+	await wait_physics_frames(4)
+	var space: PhysicsDirectSpaceState3D = ranch.get_world_3d().direct_space_state
+	var fitted := 0
+	for b in _buildings(ranch):
+		var r: Rect2 = b.get("_walls_rect")
+		if not r.has_area():
+			continue
+		fitted += 1
+		var y := Building.FLOOR_TOP + 1.0
+		# A chest-height ray from past the eave hits the fitted back wall, not thin air.
+		var q := PhysicsRayQueryParameters3D.create(b.to_global(Vector3(r.get_center().x, y, -b.depth * 0.5 - 1.0)),
+			b.to_global(Vector3(r.get_center().x, y, 0.0)), LayersScript.PROPS)
+		var hit := space.intersect_ray(q)
+		assert_false(hit.is_empty(), "%s has a back wall" % b.name)
+		if not hit.is_empty():
+			assert_almost_eq(b.to_local(hit.position).z, r.position.y, 0.05,
+				"%s's back wall is where the model's is" % b.name)
+		# Leaning on it (a capsule's radius out) is outside: no rescue to the door.
+		var lean: Vector3 = b.to_global(Vector3(r.get_center().x, Building.FLOOR_TOP, r.position.y - 0.35))
+		assert_false(b.contains_point(lean), "%s: against the back wall is outside" % b.name)
+		assert_eq(Building.rescue_point(lean), Vector3.INF, "%s: no rescue from its back wall" % b.name)
+	assert_gt(fitted, 2, "the model buildings fitted their walls")
+
+
 ## THE LAKE IS WADED, NOT WALKED UNDER (item 61): a floor a little under every lake's surface,
 ## and water you cannot see the basin's grass through.
 func test_every_lake_holds_a_walker_at_wading_depth() -> void:

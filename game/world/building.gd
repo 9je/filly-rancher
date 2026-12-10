@@ -295,10 +295,21 @@ func _exit_tree() -> void:
 
 ## True if `p` (world) is inside this building's shell: its walls' rectangle, from below its
 ## plinth to its ridge. A margin shrinks the rectangle (positive) or grows it (negative).
+## Inside means inside the walls she collides with: since the walls were fitted to the model's
+## footprint (_fit_walls_to, playtest 2026-12-07 item 24) the eave rectangle reaches up to
+## 2 m past them, and a body pressed to the Farmhouse's back wall stood "inside" it and was
+## rescued to the front door (found 2026-12-09).
+var _walls_rect := Rect2()
+
+
 func contains_point(p: Vector3, margin := 0.0) -> bool:
 	var l := to_local(p)
-	return absf(l.x) < width * 0.5 - margin and absf(l.z) < depth * 0.5 - margin \
-		and l.y > -SKIRT_DEPTH - 0.5 and l.y < ridge_height
+	if l.y <= -SKIRT_DEPTH - 0.5 or l.y >= ridge_height:
+		return false
+	if _walls_rect.has_area():
+		return l.x > _walls_rect.position.x + margin and l.x < _walls_rect.end.x - margin \
+			and l.z > _walls_rect.position.y + margin and l.z < _walls_rect.end.y - margin
+	return absf(l.x) < width * 0.5 - margin and absf(l.z) < depth * 0.5 - margin
 
 
 ## Where somebody found inside a building is set down: on the ground outside its door, at the
@@ -703,6 +714,7 @@ func _fit_walls_to(rect: Rect2, t: float) -> void:
 	# the shell rather than open the building up.
 	if r - l < width * 0.5 or f - b < depth * 0.5 or r - l < door_width + 2.0 * t:
 		return
+	_walls_rect = Rect2(l, b, r - l, f - b)
 	var h := wall_height
 	var mid_z := (b + f) * 0.5
 	var front_z := f - t * 0.5
