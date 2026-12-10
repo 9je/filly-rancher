@@ -1096,3 +1096,6 @@ Owner 2026-12-08: his friend did not get the Depot, why to keep and grow ponies,
 - **Payout and reactions:** paid at landing via _pay_winnings. _hall_react(&"cheer", multiplier) on every landing (the hall's own CHEER_AT 5x filter keeps it to 8x and 25x). A toast only on 8x and 25x ("Cloud Drop pays 25x! You win 1250 bits!"), like the jackpot's. Smaller results show on the board.
 - **Lobby:** seven tiles, now four across and two down (the house rules last); tile text uses the fitting label() so the narrower tiles never clip. New art case 7.
 - **Hall:** a tall cabinet on the east wall at (11.25, 0, 0), between the two neon signs there, facing the blackjack tables. Clear of the jackpot sign (west wall), the Rainboom corner, and the cage and racing spots (nine metres either way). Prompt "E: play Cloud Drop".
+
+## 2026-12-10 -- A standing jump goes forward at her run
+Owner: "standing jump doesnt make sense". With Hoof Hop on, a jump from a standstill with W held only gained the air cap (0.6 m/s). Now the take-off tick brings a slow jump up to her ground speed in the held direction (Player.take_off); a jump already at or past it is left alone, so strafing stays the only way past her run and HOP_MAX holds. test_hoof_hop: test_a_standing_jump_with_forward_goes_forward_at_her_run; render scratchpad/bram/sjump_sheet.png (4.1 m covered, 5.2 m/s).

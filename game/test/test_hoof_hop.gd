@@ -69,7 +69,7 @@ func test_holding_forward_while_hopping_gains_nothing() -> void:
 	assert_lte(run.max(), SPRINT + 0.001, "nor her sprint")
 	var from_rest := _simulate(false, 10, 0.0, SPRINT)
 	assert_lte(from_rest.max(), PlayerScript.AIR_WISH_CAP + 0.001,
-		"a standing hop with W gains only the air cap: speed comes from the ground or from strafing")
+		"in the air W alone adds only the cap (the take-off below gives the ground's speed)")
 
 
 func test_the_cap_holds() -> void:
@@ -175,6 +175,24 @@ func test_hopping_with_forward_carries_her_run_and_adds_nothing() -> void:
 	assert_gt(int(_player_node.get("hop_count")), 3, "she hopped a chain")
 	assert_lte(most, PlayerScript.RUN_SPEED + 0.01, "W-hopping never passes RUN_SPEED")
 	assert_gt(least, PlayerScript.RUN_SPEED - 0.25, "and the landings do not bleed her speed")
+
+
+## Owner 2026-12-10: "standing jump doesnt make sense". From a standstill, W and jump at once
+## launch her forward at her run, like any jump.
+func test_a_standing_jump_with_forward_goes_forward_at_her_run() -> void:
+	_stand_up()
+	_player_node.set("sprint_on", false)
+	await wait_physics_frames(10)
+	assert_lt(_h_speed(), 0.1, "sanity: she is standing still")
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	await wait_physics_frames(3)
+	Input.action_release("jump")
+	await wait_physics_frames(10)
+	assert_gt(_h_speed(), PlayerScript.RUN_SPEED * 0.9, "she leaves the ground at her run")
+	assert_lte(_h_speed(), PlayerScript.RUN_SPEED + 0.01, "and no faster")
+	assert_eq(PlayerScript.take_off(Vector3(0, 0, -9.0), Vector3(0, 0, -1), 5.0), Vector3(0, 0, -9.0),
+		"a faster hop chain is kept at take-off")
 
 
 func test_a_strafed_chain_on_the_real_player_gains_speed() -> void:

@@ -318,6 +318,18 @@ static func air_accelerate(vel_h: Vector3, wishdir: Vector3, wishspeed: float, d
 	return out
 
 
+## The take-off: a jump slower than her ground speed (`wishspeed`) leaves at it, along
+## `wishdir`; one already at or past it is left alone, so a hop chain is neither slowed nor
+## boosted (strafing stays the only way past her run).
+static func take_off(vel_h: Vector3, wishdir: Vector3, wishspeed: float) -> Vector3:
+	if wishdir == Vector3.ZERO or wishspeed <= 0.0 or vel_h.length() >= wishspeed:
+		return vel_h
+	var along := vel_h.dot(wishdir)
+	if along >= wishspeed:
+		return vel_h
+	return (vel_h + wishdir * (wishspeed - along)).limit_length(wishspeed)
+
+
 ## Whether Hoof Hop's movement applies now (see AIR_WISH_CAP).
 func hop_active() -> bool:
 	return not hop_blocked and not is_sneaking() and not is_carrying()
@@ -870,6 +882,12 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	if hopping and (not on_floor or hop_jump):
+		# A JUMP LEAVES THE GROUND AT HER RUN (owner 2026-12-10: "standing jump doesnt make
+		# sense"). Jumping from a standstill with W held barely moved her, because the air only
+		# adds AIR_WISH_CAP. The take-off is still on the ground, so it brings her up to her
+		# ground speed in the held direction; anything faster (a hop chain) is kept.
+		if hop_jump:
+			horizontal = take_off(horizontal, direction, top_speed * wish_magnitude)
 		# Source air movement (AIR_WISH_CAP); the take-off tick counts as air, which is what
 		# skips the ground's friction on a hop.
 		horizontal = air_accelerate(horizontal, direction, top_speed * wish_magnitude, delta)
