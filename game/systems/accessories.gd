@@ -30,10 +30,10 @@ const LIST: Array[Dictionary] = [
 	# PALACE PRIZES (plan 2026-12-08 C2), from PRIZE_FROM on: worn like the rest, never offered
 	# in the creator (count() stops before them); the Prize Counter sells them.
 	{"id": &"top_hat", "name": "Top hat", "model": "res://assets/models/top_hat.glb",
-		"bone": "Head", "at": Vector3(0.0, 2.02, -0.45), "rot": Vector3(6, 0, 0), "scale": 1.1,
-		"on_mane": -0.03},
+		"bone": "Head", "at": Vector3(0.0, 1.86, -0.6), "rot": Vector3(0, 0, 0), "scale": 1.2,
+		"mane_reach": 0.24, "on_mane": 0.06},
 	{"id": &"dealer_visor", "name": "Dealer's visor", "model": "res://assets/models/dealer_visor.glb",
-		"bone": "Head", "at": Vector3(0.0, 1.98, -0.52), "rot": Vector3(-2, 0, 0), "scale": 1.0, "on_mane": 0.16},
+		"bone": "Head", "at": Vector3(0.0, 1.8, -0.64), "rot": Vector3(-8, 0, 0), "scale": 1.0},
 ]
 ## Where the Palace prizes start in LIST: the creator offers the pieces before this one.
 const PRIZE_FROM := 6
@@ -88,8 +88,11 @@ static func take_off(body: Node3D, node_name: StringName) -> void:
 		return
 	var old := sk.get_node_or_null(NodePath(node_name))
 	if old != null:
+		# Out of the tree at once (the next wear() finds the name free), freed at the frame's
+		# end: freed outright, the renderer still held its surfaces' materials this frame and
+		# logged "Parameter material is null" on every swap (2026-12-09).
 		sk.remove_child(old)
-		old.free()
+		old.queue_free()
 
 
 static func _skeleton(body: Node3D) -> Skeleton3D:
@@ -125,7 +128,11 @@ static func put_on(body: Node3D, e: Dictionary, node_name: StringName) -> Node3D
 	var at: Vector3 = e.at
 	# A HAT SITS ON HER MANE, whichever mane it is: a tall style's tuft came up through the
 	# crown (render, 2026-11-07). `on_mane` is how far the hat sinks into the mane's top.
-	if e.has("on_mane"):
+	# `mane_reach` (the Palace pieces): the mane measured where it really is on the rest pose,
+	# only under the hat's own crown, so a tall tuft lifts it just enough to stay inside.
+	if e.has("mane_reach"):
+		at.y = maxf(at.y, _rest_mane_top(body, sk, at, float(e.mane_reach)) - float(e.get("on_mane", 0.0)))
+	elif e.has("on_mane"):
 		at.y = maxf(at.y, _mane_top(body, at) - float(e.on_mane))
 	var want := Transform3D(Basis.from_euler((e.rot as Vector3) * (PI / 180.0)).scaled(
 		Vector3.ONE * float(e.scale)), at)
@@ -148,6 +155,43 @@ static func _mane_top(body: Node3D, at: Vector3) -> float:
 				var p := xf * v
 				if Vector2(p.x - at.x, p.z - at.z).length() < 0.42:
 					top = maxf(top, p.y)
+	return top
+
+
+## The highest point of her mane within `reach` of `at` (body space), the mane skinned onto the
+## rest pose the way the skeleton draws it: a skinned mesh's own vertices sit in its bind space,
+## which is not where her head is (measured 2026-12-09: the raw dome reads y 1.43, the drawn one
+## 1.92). -INF when she has no mane there.
+static func _rest_mane_top(body: Node3D, sk: Skeleton3D, at: Vector3, reach: float) -> float:
+	var top := -INF
+	var sk_xf := _relative(body, sk)
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.mesh == null or mi.skin == null or not mi.visible \
+				or not String(mi.name).containsn("mane"):
+			continue
+		var binds: Array[Transform3D] = []
+		for b in mi.skin.get_bind_count():
+			var bone := mi.skin.get_bind_bone(b)
+			if bone < 0:
+				bone = sk.find_bone(mi.skin.get_bind_name(b))
+			binds.append(sk_xf * sk.get_bone_global_rest(maxi(bone, 0)) * mi.skin.get_bind_pose(b))
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			if verts.is_empty() or bones.size() != weights.size():
+				continue
+			var per := bones.size() / verts.size()
+			for i in verts.size():
+				var p := Vector3.ZERO
+				for k in per:
+					var w := weights[i * per + k]
+					if w > 0.0 and bones[i * per + k] < binds.size():
+						p += binds[bones[i * per + k]] * verts[i] * w
+				if p.y > top and Vector2(p.x - at.x, p.z - at.z).length() < reach:
+					top = p.y
 	return top
 
 

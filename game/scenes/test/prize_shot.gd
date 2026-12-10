@@ -42,6 +42,8 @@ func _run() -> void:
 		await _wear(ranch, cam)
 	if _want("hall"):
 		await _hall(ranch, cam)
+	if _want("hallwear"):
+		await _hall_wear(ranch, cam)
 	print("SHOT_OK")
 	quit()
 
@@ -107,7 +109,7 @@ func _wear(ranch: Node, cam: Camera3D) -> void:
 		ranch.call("buy_prize", id)
 		gs.player.accessory = AccessoriesScript.index_of(id)
 		ranch.call("_apply_player_look")
-		for view: Array in [["front", Vector3(-1.2, 2.5, -4.4)], ["side", Vector3(-4.0, 2.3, -0.6)]]:
+		for view: Array in [["front", Vector3(-1.2, 2.5, -4.4)], ["side", Vector3(-4.0, 2.3, -0.6)], ["back", Vector3(1.4, 3.2, 4.6)]]:
 			var pos: Vector3 = player.global_position
 			cam.global_position = pos + (view[1] as Vector3)
 			cam.look_at(pos + Vector3(0, 1.7, -0.5))
@@ -147,3 +149,29 @@ func _hall(ranch: Node, cam: Camera3D) -> void:
 	n = interior.call("react", &"groan", 4.0, spot)
 	print("HALL_GROAN reacted=", n)
 	await Boot.shot(self, out.path_join("hall_groan.png"), 30)
+
+
+## The headwear in the casino hall, from behind her the way the game's camera sees it.
+func _hall_wear(ranch: Node, cam: Camera3D) -> void:
+	var pi: Variant = ranch.get("palace_interior")
+	if pi == null or not (pi as Node3D).is_visible_in_tree():
+		ranch.call("enter_palace", true)
+		await process_frame
+	var interior: Node3D = ranch.get("palace_interior")
+	var gs: Node = ranch.get("_game_state")
+	var spot: Vector3 = interior.to_global(Vector3(-8.2, 0.05, -0.4))
+	Boot.stand(ranch, spot, interior.to_global(Vector3(-10.0, 1.0, -5.0)))
+	var player: Node3D = ranch.get("player")
+	for id: StringName in [&"top_hat", &"dealer_visor"]:
+		ranch.call("buy_prize", id)
+		gs.player.accessory = AccessoriesScript.index_of(id)
+		ranch.call("_apply_player_look")
+		var pos: Vector3 = player.global_position
+		var back: Vector3 = player.global_transform.basis.z.normalized()
+		cam.global_position = pos + back * 3.6 + Vector3(0.0, 2.6, 0.0)
+		cam.look_at(pos + Vector3(0, 1.6, 0) - back * 1.5)
+		for i in 4:
+			cam.make_current()
+			await process_frame
+		await Boot.shot(self, out.path_join("hallwear_%s.png" % id), 30)
+	cam.current = false

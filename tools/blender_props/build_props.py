@@ -1860,21 +1860,22 @@ def _apply_turns(parts):
 
 @prop("top_hat")
 def top_hat():
-    """The Palace's top hat, a prize to wear: a tall plum crown with a slight flare, a magenta
-    band with a gold star on the front (Blender +Y, the game's -Z, her face), a gold-edged brim
-    curled up at the sides. Sized for a pony's head like the straw hat."""
-    brim = cyl("brim", 0.42, 0.03, (0, 0, 0), "plum_dark", verts=40)
+    """The Palace's top hat, a prize to wear: a small dapper hat that perches on the dome of her
+    head between her ears (the ears stand clear behind it). A plum crown with a slight flare, a
+    magenta band with a gold star on the front (Blender +Y, the game's -Z, her face), a violet
+    brim, lighter than the crown so it reads against her mane, with a fine gold edge and barely
+    curled at the sides. The origin is the brim's middle, where it rests."""
+    brim = cyl("brim", 0.22, 0.04, (0, 0, 0), "orchid", verts=40, bevel=0.01)
     for v in brim.data.vertices:
-        # Up at her ears, flat over her brow and the back.
-        v.co.z += 0.08 * (v.co.x / 0.42) ** 2
-    edge = torus("edge", 0.415, 0.02, (0, 0, 0.0), "gold")
+        v.co.z += 0.025 * (v.co.x / 0.22) ** 2
+    edge = torus("edge", 0.218, 0.011, (0, 0, -0.008), "gold")
     for v in edge.data.vertices:
-        v.co.z += 0.08 * (v.co.x / 0.42) ** 2
-    crown = cyl("crown", 0.2, 0.34, (0, 0, 0.18), "plum_dark", r2=0.225, verts=32, bevel=0.02)
-    lid = cyl("lid", 0.225, 0.03, (0, 0, 0.35), "plum", verts=32, bevel=0.01)
-    band = cyl("band", 0.198, 0.09, (0, 0, 0.07), "magenta", verts=32)
-    star = cyl("star", 0.065, 0.03, (0, 0.2, 0.075), "glow_gold", verts=5, rot=(math.radians(90), 0, 0))
-    star2 = cyl("star2", 0.065, 0.03, (0, 0.202, 0.075), "glow_gold", verts=5, rot=(math.radians(90), math.radians(36), 0))
+        v.co.z += 0.025 * (v.co.x / 0.22) ** 2
+    crown = cyl("crown", 0.14, 0.27, (0, 0, 0.155), "plum", r2=0.155, verts=32, bevel=0.015)
+    lid = cyl("lid", 0.155, 0.025, (0, 0, 0.295), "orchid", verts=32, bevel=0.008)
+    band = cyl("band", 0.144, 0.06, (0, 0, 0.055), "magenta", verts=32)
+    star = cyl("star", 0.045, 0.025, (0, 0.148, 0.055), "glow_gold", verts=5, rot=(math.radians(90), 0, 0))
+    star2 = cyl("star2", 0.045, 0.025, (0, 0.15, 0.055), "glow_gold", verts=5, rot=(math.radians(90), math.radians(36), 0))
     parts = [brim, edge, crown, lid, band, star, star2]
     _apply_turns(parts)
     join(parts, "top_hat")
@@ -1883,15 +1884,18 @@ def top_hat():
 
 @prop("dealer_visor")
 def dealer_visor():
-    """A dealer's visor, a prize to wear: a band round her head and a translucent-green bill out
-    over her brow (Blender +Y, her face), gold piping on its edge and a little gold chip badge."""
-    band = torus("band", 0.36, 0.03, (0, 0, 0), "mint")
-    band.scale = (1.0, 1.15, 0.6)
+    """A dealer's visor, a prize to wear: a snug band round her head at the brow (an oval, wider
+    than deep, like a pony's head) and a short translucent-green bill out over her eyes (Blender
+    +Y, her face), tipped down, gold piping on its edge and a gold chip badge on the band. The
+    origin is the middle of the band."""
+    HW, HD = 0.29, 0.19
+    band = torus("band", 0.27, 0.032, (0, 0, 0), "mint")
+    band.scale = (HW / 0.27, HD / 0.27, 1.6)
     p = [band]
-    # The bill: the front half of a flat ring, tipped down a touch at the edge.
-    p.append(sector("bill", 0.32, 0.6, math.radians(20), math.radians(160), -0.015, 0.015, "teal", seg=12))
+    # The bill: the front of a flat ring, out of Blender's XZ into XY, the arc on +Y (her face),
+    # then stretched sideways to the band's oval.
+    p.append(sector("bill", 0.16, 0.46, math.radians(22), math.radians(158), -0.012, 0.012, "teal", seg=14))
     bill = p[-1]
-    # Out of Blender's XZ into the XY plane, the arc on +Y (her face).
     bill.rotation_euler = (math.radians(-90), 0, 0)
     bpy.ops.object.select_all(action="DESELECT")
     bill.select_set(True)
@@ -1899,15 +1903,15 @@ def dealer_visor():
     bpy.ops.object.transform_apply(rotation=True)
     for v in bill.data.vertices:
         r = math.hypot(v.co.x, v.co.y)
-        v.co.z -= 0.18 * max(0.0, r - 0.32)
-        v.co.y *= 1.15
+        v.co.z -= 0.25 * max(0.0, r - HD)
+        v.co.x *= 0.75
     pts = []
-    for k in range(15):
-        a = math.radians(20 + k * 10)
-        pts.append((math.cos(a) * 0.6, math.sin(a) * 0.6 * 1.15, -0.18 * 0.28))
-    p += tube("piping", pts, 0.014, "gold")
-    p.append(cyl("badge", 0.055, 0.02, (0, 0.415, 0.0), "gold", verts=20, rot=(math.radians(90), 0, 0)))
-    p.append(cyl("badge_in", 0.035, 0.022, (0, 0.417, 0.0), "magenta", verts=20, rot=(math.radians(90), 0, 0)))
+    for k in range(13):
+        a = math.radians(22 + k * (136 / 12))
+        pts.append((math.cos(a) * 0.46 * 0.75, math.sin(a) * 0.46, -0.25 * (0.46 - HD)))
+    p += tube("piping", pts, 0.013, "gold")
+    p.append(cyl("badge", 0.045, 0.02, (0, HD + 0.035, 0.02), "gold", verts=20, rot=(math.radians(90), 0, 0)))
+    p.append(cyl("badge_in", 0.028, 0.022, (0, HD + 0.037, 0.02), "magenta", verts=20, rot=(math.radians(90), 0, 0)))
     _apply_turns(p)
     join(p, "dealer_visor")
     export("dealer_visor")
