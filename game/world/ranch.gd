@@ -9882,6 +9882,9 @@ func _update_pantry_chip(delta: float) -> void:
 	_pantry_clock = 0.5
 	var counts := pantry_counts()
 	hud.set_pantry(counts.x, counts.y)
+	# The debt and the collection's count (A4), on the same half-second.
+	if hud.has_method("set_debt") and _game_state != null and _world != null:
+		hud.set_debt(_game_state.ledger.quota_status(_world.cycle_index()))
 
 
 ## (food items in the pantry, hungry residents); x is -1 while no pen is built.

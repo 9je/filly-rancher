@@ -82,6 +82,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const CatchCardScript := preload("res://ui/catch_card.gd")
 const PantryIconScript := preload("res://ui/pantry_icon.gd")
+const CatchIconScript := preload("res://ui/catch_icon.gd")
 const ShopIconScript := preload("res://ui/shop_icon.gd")
 const HouseStyleScript := preload("res://ui/house_style.gd")
 const PaintScript := preload("res://ui/casino_paint.gd")
@@ -302,6 +303,7 @@ func _ready() -> void:
 
 	_bag_title.text = "SADDLEBAG"
 	_build_pantry()
+	_build_debt_chip()
 	_build_hints()
 	# I7, final-review.md I5: THE CARD IS THE PRE-BRANCH DEFAULT -- visible on a fresh
 	# interactive game until dismissed with H. `_hints_wanted` starting true is not enough
@@ -1494,6 +1496,88 @@ func _build_pantry() -> void:
 	_pantry_hungry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	HouseStyleScript.numeral_label(_pantry_hungry, 22, HouseStyleScript.CREAM)
 	_pantry.add_child(_pantry_hungry)
+
+
+## THE DEBT AND THE QUOTA, ALWAYS IN VIEW (overnight 2026-12-09, A4; owner 2026-12-08: his
+## friend did not get why the Depot mattered). A row under the pantry: what is owed (a rose
+## coin) and the collection's count (a gold star: Bloomed ponies delivered of the quota, and
+## the day it is due). Warm red when the collection is a day off and the quota is short.
+const DEBT_ROSE := Color(1.0, 0.62, 0.62)
+var _debt_row: HBoxContainer
+var _debt_owed: Label
+var _debt_quota: Label
+var _debt_warn := false
+
+
+func _build_debt_chip() -> void:
+	_debt_row = HBoxContainer.new()
+	_debt_row.name = "Debt"
+	_debt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debt_row.add_theme_constant_override(&"separation", 8)
+	_debt_row.visible = false
+	$Bag.add_child(_debt_row)
+	$Bag.move_child(_debt_row, _pantry.get_index() + 1)
+	var coin := Control.new()
+	coin.custom_minimum_size = Vector2(22, 22)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin.draw.connect(func() -> void:
+		var c := coin.size * 0.5
+		coin.draw_circle(c, 10.0, HouseStyleScript.PLUM_DARK)
+		coin.draw_circle(c, 8.0, DEBT_ROSE)
+		coin.draw_rect(Rect2(c + Vector2(-4.5, -1.5), Vector2(9.0, 3.0)), HouseStyleScript.PLUM_DARK))
+	_debt_row.add_child(coin)
+	_debt_owed = Label.new()
+	_debt_owed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HouseStyleScript.numeral_label(_debt_owed, 20, DEBT_ROSE)
+	_debt_row.add_child(_debt_owed)
+	var star := Control.new()
+	star.custom_minimum_size = Vector2(22, 22)
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.draw.connect(func() -> void:
+		CatchIconScript.star(star, star.size * 0.5, 10.0, HouseStyleScript.GOLD, HouseStyleScript.PLUM_DARK))
+	_debt_row.add_child(star)
+	_debt_quota = Label.new()
+	_debt_quota.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HouseStyleScript.numeral_label(_debt_quota, 20, HouseStyleScript.CREAM)
+	_debt_row.add_child(_debt_quota)
+
+
+## Ledger.quota_status() as the row shows it; an empty dictionary hides it.
+func set_debt(status: Dictionary) -> void:
+	if _debt_row == null:
+		return
+	_debt_row.visible = not status.is_empty() and not bool(status.get("closed", false))
+	if not _debt_row.visible:
+		return
+	_debt_owed.text = "%s owed" % grouped(maxi(0, int(status.get("balance", 0))))
+	_debt_quota.text = debt_quota_text(status)
+	var short := int(status.get("delivered", 0)) < int(status.get("quota", 0))
+	_debt_warn = short and int(status.get("days_left", 99)) <= 1
+	_debt_quota.add_theme_color_override(&"font_color",
+		PANTRY_WARN if _debt_warn else HouseStyleScript.CREAM)
+
+
+## 25607 as "25,607".
+static func grouped(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-" if n < 0 else "") + digits + out
+
+
+static func debt_quota_text(status: Dictionary) -> String:
+	return "%d/%d by Day %d" % [int(status.get("delivered", 0)), int(status.get("quota", 0)),
+		int(status.get("day", 0))]
+
+
+## The debt row as read: {visible, owed, quota, warn}.
+func debt_state() -> Dictionary:
+	if _debt_row == null:
+		return {"visible": false, "owed": "", "quota": "", "warn": false}
+	return {"visible": _debt_row.visible, "owed": _debt_owed.text, "quota": _debt_quota.text,
+		"warn": _debt_warn}
 
 
 ## `food` items of feed in the pantry and `hungry` penned ponies; `food` below zero hides the

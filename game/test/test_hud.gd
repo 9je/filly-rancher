@@ -745,3 +745,19 @@ func test_hovering_a_lesson_chip_shows_its_sentence() -> void:
 	# The engine's tooltip box wears the HUD's card, not the default grey.
 	var theme: Theme = load(MenuStyle.THEME_PATH)
 	assert_true(theme.has_stylebox(&"panel", &"TooltipPanel"), "the theme styles the tooltip box")
+
+
+# --- A4: the debt and the quota, always in view ----------------------------------------------
+
+func test_the_debt_row_shows_what_is_owed_and_the_collection_count() -> void:
+	assert_false(_hud.debt_state()["visible"], "hidden until the ranch says")
+	_hud.set_debt({"balance": 25607, "delivered": 2, "quota": 5, "day": 7, "days_left": 3})
+	var d: Dictionary = _hud.debt_state()
+	assert_true(d["visible"])
+	assert_eq(d["owed"], "25,607 owed")
+	assert_eq(d["quota"], "2/5 by Day 7")
+	assert_false(d["warn"], "three days off is not a warning")
+	_hud.set_debt({"balance": 25607, "delivered": 2, "quota": 5, "day": 7, "days_left": 1})
+	assert_true(_hud.debt_state()["warn"], "a day off and short warns")
+	_hud.set_debt({"balance": 0, "closed": true})
+	assert_false(_hud.debt_state()["visible"], "a cleared debt leaves the HUD")
