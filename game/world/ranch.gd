@@ -3741,6 +3741,23 @@ var _slot_free_spins := 0
 var _slot_free_stake := 0
 
 
+const JackpotScript := preload("res://systems/jackpot.gd")
+
+
+## The progressive pot (C5), kept in the story so it saves.
+func jackpot_pot() -> int:
+	if _game_state == null:
+		return JackpotScript.SEED
+	return maxi(JackpotScript.SEED, int(_game_state.story.get_var("jackpot", JackpotScript.SEED)))
+
+
+func _set_jackpot(pot: int) -> void:
+	if _game_state != null:
+		_game_state.story.set_var("jackpot", pot)
+	if palace_interior != null and palace_interior.has_method("set_jackpot"):
+		palace_interior.set_jackpot(pot)
+
+
 func play_slots(stake: int) -> Dictionary:
 	var refused := {"ok": false, "reels": [], "won": 0, "stake": 0}
 	if _game_state == null:
@@ -3760,9 +3777,23 @@ func play_slots(stake: int) -> Dictionary:
 	var rules: GDScript = slots_menu.get("rules") if slots_menu != null and slots_menu.get("rules") != null else SlotsScript
 	var reels: Array[int] = rules.spin(_casino_rng)
 	var won: int = rules.payout(reels, stake)
+	# THE JACKPOT (C5): every paid spin feeds it; three Rainbows take it (or a share of it).
+	var pot := jackpot_pot()
+	if not free:
+		pot = JackpotScript.feed(pot, stake)
+	var jackpot := 0
+	if JackpotScript.hit(reels):
+		jackpot = JackpotScript.share(pot, stake)
+		pot = JackpotScript.after_win(pot, jackpot)
+		won += jackpot
+	_set_jackpot(pot)
 	if won > 0:
 		_pay_winnings(won)
 		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
+	if jackpot > 0:
+		_toast("JACKPOT! You win %d bits!" % jackpot)
+		if palace_interior != null and palace_interior.has_method("flash_jackpot"):
+			palace_interior.flash_jackpot()
 	var bonus: int = rules.bonus_spins(reels)
 	if bonus > 0:
 		_slot_free_spins += bonus
@@ -6435,6 +6466,7 @@ func ensure_palace_interior() -> PalaceInterior:
 	add_child(palace_interior)
 	palace_interior.global_position = Vector3(at.x, at.y - PALACE_INTERIOR_DEPTH, at.z)
 	palace_interior.build(spawner.pony_dir if spawner != null else "res://data/ponies")
+	palace_interior.set_jackpot(jackpot_pot())
 	# The blackjack dealer's face is the hall's own dealer (P8 item 65).
 	if blackjack_menu != null:
 		blackjack_menu.set("dealer_portrait", func() -> Texture2D:

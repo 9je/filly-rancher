@@ -69,6 +69,7 @@ static func lines() -> Array[String]:
 		edge_line("Blackjack", BlackjackScript.house_edge()),
 		edge_line("Racing", RaceCardScript.TAKEOUT),
 		edge_line("Rainboom", RainboomScript.house_edge()),
+		"Slots jackpot: three Rainbows. 3 of every 100 spun feed it.",
 		"Blackjack is measured against the card on the placard.",
 		"Play better than the card and you do better than that.",
 		"Please gamble responsibly. Your ponies are counting on you!",
