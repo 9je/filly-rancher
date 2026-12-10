@@ -31,7 +31,7 @@ Resume point after a context reset: this file's ledger (bottom), then DECISIONS.
 | 2 | No Bramble introduction | she greets you (marker + walks up or calls out) the first time you pass the Market; test + render |
 | -- | `_texture_2d_update: p_image is empty` errors | found at source, gone from a boot log on his save |
 | 1/12/17/21/23 | Crashes | already covered by the two root causes; mark the ledger, no new work |
-| 3 | "Some things just diff" | stays open, too vague; ask in the morning report what felt different |
+| 3 | "Some things just diff" | closed: owner says the other items covered it |
 
 ## Phase 2. A: make the loop obvious (me) -- about 2.5 h
 
