@@ -134,6 +134,17 @@ var shake_enabled := true
 var _trauma := 0.0
 var _shake_clock := 0.0
 
+## SPEED WIDENS THE LENS (Hoof Hop, docs/plan-2026-12-08-updates.md B4). Past her sprint (the
+## fastest the ground alone takes her) the field of view opens by up to SPEED_FOV_DEG at
+## Player.HOP_MAX, eased at SPEED_FOV_RATE a second. Added ON TOP of whatever fov the camera was
+## given (the Settings slider, a cinematic's hand-back): a write from outside is taken as the
+## new base, never overwritten.
+const SPEED_FOV_DEG := 8.0
+const SPEED_FOV_RATE := 4.0
+var _fov_added := 0.0
+var _fov_written := -1.0
+var _speed_body: Node = null
+
 @export_group("Look")
 ## Radians of yaw/pitch per pixel of mouse motion. Configurable per the task brief;
 ## 0.0035 rad/px (~0.2 deg/px) is a comfortable, not-too-twitchy default.
@@ -497,6 +508,7 @@ func _ready() -> void:
 	# CameraPivot sits at 1.45 m, above the 1.3 m capsule top -- but a shorter subject
 	# in a future scene could change that) would immediately pull itself in to zero.
 	var body := _find_collision_ancestor()
+	_speed_body = body
 	if body != null:
 		_spring_arm.add_excluded_object(body.get_rid())
 		_sweep_query.exclude = [body.get_rid()]
@@ -541,6 +553,29 @@ func _process(delta: float) -> void:
 	_update_subject_fade()
 	_update_near_fade()
 	_apply_shake(delta)
+	_apply_speed_fov(delta)
+
+
+## Extra degrees of fov at horizontal `speed` (m/s): 0 up to her sprint, SPEED_FOV_DEG at
+## Player.HOP_MAX, linear between.
+static func speed_fov_extra(speed: float) -> float:
+	var from := Player.RUN_SPEED * Player.SPRINT_MULT
+	return clampf((speed - from) / (Player.HOP_MAX - from), 0.0, 1.0) * SPEED_FOV_DEG
+
+
+func _apply_speed_fov(delta: float) -> void:
+	if _camera == null or _speed_body == null or not is_instance_valid(_speed_body) \
+			or not _speed_body.has_method("get_ground_speed"):
+		return
+	var base := _camera.fov - _fov_added
+	if _fov_written >= 0.0 and not is_equal_approx(_camera.fov, _fov_written):
+		base = _camera.fov  # someone else set it: that is the new base
+	var want := speed_fov_extra(float(_speed_body.call("get_ground_speed")))
+	_fov_added = lerpf(_fov_added, want, 1.0 - exp(-SPEED_FOV_RATE * delta))
+	if absf(_fov_added) < 0.01 and want == 0.0:
+		_fov_added = 0.0
+	_camera.fov = base + _fov_added
+	_fov_written = _camera.fov
 
 
 ## Kick the camera by `amount` (0..1; a catch is about 0.3, a rare one 0.55).

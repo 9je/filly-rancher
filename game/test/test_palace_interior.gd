@@ -91,8 +91,12 @@ func test_going_in_and_out_leaves_the_ranch_alone() -> void:
 	assert_lt(player.global_position.distance_to(arrival), 0.6, "she stands at the hall's door")
 	assert_eq(int(econ.get("bits")), 321, "the wallet did not move")
 	assert_eq(int(bag.call("count")), bag_before, "the saddlebag did not move")
+	await wait_physics_frames(2)
+	assert_true(bool(player.get("hop_blocked")), "Hoof Hop stands down in the hall")
 	assert_true(ranch.call("exit_palace", true))
 	assert_false(ranch.call("is_in_palace"))
+	await wait_physics_frames(2)
+	assert_false(bool(player.get("hop_blocked")), "and is back outside")
 	var palace: Node3D = ranch.get_node(^"Buildings/Palace")
 	var flat := Vector2(player.global_position.x - palace.global_position.x,
 		player.global_position.z - palace.global_position.z).length()

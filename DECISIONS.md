@@ -1025,3 +1025,15 @@ Owner asked to plan: loop clarity (friend missed the Depot, keeping ponies, slee
 
 ## 2026-12-08: no more chips; the casino plays with bits
 Owner: "can we also kill the chips idea it would be easier to just be able to gamble with your money". Every game (slots, Rainbow Rush, wheel, blackjack, races) stakes and pays straight from the wallet through ranch.gd's _can_stake/_take_stake/_pay_winnings (same take-then-roll order). The lobby's Cage tab, Cage tile and buy/cash-out are gone; the cashier station (E: see the games) opens the lobby; the first visit toasts "Every game here plays with your bits." and the cage coin beacon stays dark. Old saves: GameState.from_dict folds any held chips into bits one for one. The Casino class and the save key stay (empty) so old saves load; the menus' `chips_provider` seam keeps its name and hands over bits. Table purse pills draw the bit coin. The plan's prize counter will stand where the cage was.
+
+## 2026-12-09: Hoof Hop built (plan section B)
+Source air strafing and bunny hopping for the player (game/actors/player/player.gd, `air_accelerate`). Tuning calls:
+- **AIR_WISH_CAP 0.6 m/s, AIR_ACCEL 12** (CS:GO's 30 of 250 units and sv_airaccelerate 12, scaled to RUN_SPEED). 0.7 reached the cap in six hops of a scripted strafe; 0.6 takes seven or eight, closer to CS. The real Player gains about 0.4 m/s a hop at a steady 140 degrees a second of mouse turn.
+- **HOP_MAX 13 m/s** (2.5x RUN_SPEED) caps only air-gained speed; a speed already past it (a boost) is kept, not cut.
+- **The sprint counts as the ground's top speed.** The run toggle is on by default, so she runs at 7.8 m/s; W-only hopping holds that (never more), and the camera's extra FOV starts above 7.8, not above RUN_SPEED, so it only opens for speed the hops earned. Up to +8 degrees at the cap, eased at 4/s, added on top of the Settings fov.
+- **The take-off tick is air** (no friction on the landing re-jump). A standing jump now also uses air rules: W in the air from a standstill adds only 0.6 m/s. Running jumps keep their speed as before.
+- **The air never brakes.** Letting go mid-hop keeps her velocity; S against the motion still slows her.
+- **A hop landing skips the rump bounce and the stumble** (she is gone again next tick). A landing without jump held or buffered bounces and stumbles as before.
+- **Off** (old air control, old landing) while sneaking, carrying a pony in the beam, or when the ranch sets `hop_blocked`: in the Palace hall (and moving through its doors), under any menu, in a conversation, during a cinematic (ranch.gd `_no_other_menu_open`). Menus also pause the tree.
+- **Autohop** is a Settings > Gameplay toggle, default on. Off, a press within the 0.12 s jump buffer before landing still hops.
+- The gallop clip's playback scales with speed past the sprint too (it already did while sprinting). Not done: wind rising with speed, the speedometer toggle.

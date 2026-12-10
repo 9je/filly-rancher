@@ -272,6 +272,70 @@ static func stumble_pitch(left: float, strength: float) -> float:
 func stumble_slow() -> float:
 	return STUMBLE_SLOW if _stumble_left > 0.0 else 1.0
 
+
+## HOOF HOP (owner 2026-12-08: "i wanna plan an update that allows you to bunnyhop like source
+## games"; docs/plan-2026-12-08-updates.md section B). Source's air movement, in metres:
+## - AIR STRAFING. In the air a wish direction only adds speed up to AIR_WISH_CAP measured
+##   along itself (Quake's air wishspeed cap, CS:GO's 30 of 250 units scaled to RUN_SPEED).
+##   Holding A or D while the mouse turns the same way keeps the velocity's projection on the
+##   wish direction small, so every tick adds a little and speed climbs. Holding W alone
+##   adds nothing: the velocity already points along the wish, the projection is past the cap.
+## - BUNNY HOPPING. A jump on the landing tick skips the ground's friction, so the speed
+##   carries from hop to hop. Holding jump re-hops on every landing (autohop, a setting).
+## - The air never brakes on its own: no input in the air keeps the velocity.
+## Air-gained speed stops at HOP_MAX. Switched off (the old air control, the old landing)
+## while she carries a pony in the beam, sneaks, or the ranch says so (the Palace hall, a
+## menu, a conversation: hop_blocked).
+const AIR_WISH_CAP := 0.6
+## Source's sv_airaccelerate (CS:GO 12): per second, times the wish speed.
+const AIR_ACCEL := 12.0
+const HOP_MAX := 2.5 * RUN_SPEED
+## Hold jump to hop on every landing (Settings, "Autohop"; the ranch copies it in).
+var autohop := true
+## Set by the ranch every tick: true in the Palace hall, under a menu or in a conversation.
+var hop_blocked := false
+## Hop landings so far (each landing she leaves again at once), for the probe and the tests.
+var hop_count := 0
+
+
+## One tick of Source air acceleration: `vel_h` (horizontal) accelerated toward unit
+## `wishdir` at `wishspeed`. Adds only up to AIR_WISH_CAP along wishdir, never brakes, and
+## keeps air-gained speed under HOP_MAX (a speed already past it is kept, not cut).
+static func air_accelerate(vel_h: Vector3, wishdir: Vector3, wishspeed: float, delta: float) -> Vector3:
+	if wishspeed <= 0.0 or wishdir.length_squared() < 1e-6:
+		return vel_h
+	var current := vel_h.dot(wishdir)
+	var addspeed := minf(AIR_WISH_CAP, wishspeed) - current
+	if addspeed <= 0.0:
+		return vel_h
+	var accel := minf(AIR_ACCEL * wishspeed * delta, addspeed)
+	var out := vel_h + wishdir * accel
+	var before := vel_h.length()
+	var after := out.length()
+	var limit := maxf(HOP_MAX, before)
+	if after > limit:
+		out *= limit / after
+	return out
+
+
+## Whether Hoof Hop's movement applies now (see AIR_WISH_CAP).
+func hop_active() -> bool:
+	return not hop_blocked and not is_sneaking() and not is_carrying()
+
+
+## Whether a pony is in her beam right now.
+func is_carrying() -> bool:
+	return magic_beam != null and magic_beam.has_method("is_holding") \
+		and bool(magic_beam.call("is_holding"))
+
+
+## Whether she jumps again the moment she lands: hopping, and jump held (autohop) or pressed
+## just now (buffered).
+func _will_hop() -> bool:
+	if not hop_active():
+		return false
+	return _jump_buffered > 0.0 or (autohop and Input.is_action_pressed("jump"))
+
 @export_group("Character")
 ## The base record the player's body is built from. A HIDDEN record
 ## (game/systems/pony_registry.gd HIDDEN_DIR), because the player is not a collectible and
@@ -772,10 +836,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y, -terminal_velocity)
 
 	# --- jump -------------------------------------------------------------------
-	if _jump_buffered > 0.0 and _coyote_left > 0.0:
+	# Hoof Hop: holding jump on the ground hops again (autohop), and a jump off the ground
+	# skips this tick's friction below so the speed carries.
+	var hopping := hop_active()
+	var hop_jump := false
+	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump")
+	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
 		velocity.y = sqrt(2.0 * absf(get_gravity().y) * JUMP_HEIGHT)
 		_jump_buffered = 0.0
 		_coyote_left = 0.0
+		hop_jump = hopping and on_floor
 
 	# --- horizontal movement, relative to wherever the camera is looking ---------
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -798,19 +868,29 @@ func _physics_process(delta: float) -> void:
 	_stumble_left = maxf(0.0, _stumble_left - delta)
 	var target_velocity := direction * (top_speed * wish_magnitude)
 
-	var rate := acceleration if wish_magnitude > 0.0 else deceleration
-	if not on_floor:
-		rate *= air_control
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, rate * delta)
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	if hopping and (not on_floor or hop_jump):
+		# Source air movement (AIR_WISH_CAP); the take-off tick counts as air, which is what
+		# skips the ground's friction on a hop.
+		horizontal = air_accelerate(horizontal, direction, top_speed * wish_magnitude, delta)
+	else:
+		var rate := acceleration if wish_magnitude > 0.0 else deceleration
+		if not on_floor:
+			rate *= air_control
+		horizontal = horizontal.move_toward(target_velocity, rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
 	var fall_speed := -velocity.y
 	move_and_slide()
-	# A hard landing is slapstick: her hindquarters bounce (actors/pony/rump_bounce.gd).
-	if not on_floor and is_on_floor() and fall_speed > LAND_BOUNCE_FROM:
-		RumpBounce.kick_on(visuals, clampf(fall_speed / 7.0, 0.3, 1.2))
-		stumble(stumble_for(fall_speed))
+	# A hard landing is slapstick: her hindquarters bounce (actors/pony/rump_bounce.gd). Not
+	# on a hop: she is off again next tick, and a bounce every hop would be a stutter.
+	if not on_floor and is_on_floor():
+		if _will_hop():
+			hop_count += 1
+		elif fall_speed > LAND_BOUNCE_FROM:
+			RumpBounce.kick_on(visuals, clampf(fall_speed / 7.0, 0.3, 1.2))
+			stumble(stumble_for(fall_speed))
 
 	var ground_speed := get_ground_speed()
 	_update_facing(direction, delta)
@@ -915,7 +995,9 @@ func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
 	_anim.speed_scale = GaitScript.playback_scale_for_clip(clip, speed)
 	# A sprint runs the gallop clip past its usual ceiling, so her hooves keep up with the
 	# ground rather than skating.
-	if clip == &"gallop" and is_sprinting() and speed > GaitScript.TOP_SKATE_FREE_SPEED:
+	# A hop chain past the run (Hoof Hop) does the same, so the legs keep pace with her.
+	if clip == &"gallop" and (is_sprinting() or speed > RUN_SPEED * SPRINT_MULT) \
+			and speed > GaitScript.TOP_SKATE_FREE_SPEED:
 		_anim.speed_scale = speed / GaitScript.GALLOP_CLIP_SPEED
 
 

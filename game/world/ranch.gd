@@ -3009,6 +3009,8 @@ func _apply_settings() -> void:
 		var cam: Camera3D = _rig.call("get_camera") if _rig.has_method("get_camera") else null
 		if cam != null:
 			cam.fov = _settings.fov
+	if player != null:
+		player.set(&"autohop", _settings.autohop)
 	var hud_node := get_node_or_null(^"HUD")
 	if hud_node != null and hud_node.has_method("set_controls_chip_enabled"):
 		hud_node.call("set_controls_chip_enabled", _settings.show_controls_chip)
@@ -5590,6 +5592,10 @@ func _physics_process(delta: float) -> void:
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
 	if _interactive and _world != null:
 		_world.advance(delta)
+	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
+	# conversation (game/actors/player/player.gd hop_active()).
+	if player != null:
+		player.set(&"hop_blocked", _in_palace or _palace_moving or not _no_other_menu_open())
 
 	if not _interactive:
 		return

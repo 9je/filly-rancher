@@ -142,6 +142,9 @@ var pause_on_focus_loss := true
 ## playtest ("the animal crossing style talking is super annoying and obnoxious"); the
 ## mouths still move with the words either way.
 var pony_chatter := false
+## HOOF HOP: hold jump to hop again on every landing (CS:GO bhop servers' autohop). Off, each
+## hop needs its own press, timed to the landing (game/actors/player/player.gd AIR_WISH_CAP).
+var autohop := true
 
 ## Every field the settings menu edits, in one list, so a draft can be copied and compared
 ## without each caller naming them all. `fullscreen` is not here: it is a view of window_mode.
@@ -149,7 +152,7 @@ const FIELDS: Array[StringName] = [&"master_volume", &"music_volume", &"ambient_
 	&"effects_volume", &"ui_volume", &"voice_volume", &"quality", &"vsync", &"window_mode",
 	&"resolution", &"fov", &"max_fps", &"mouse_sensitivity", &"stick_sensitivity",
 	&"invert_look", &"bindings", &"pad_bindings", &"show_controls_chip", &"show_checklist", &"pause_on_focus_loss",
-	&"pony_chatter", &"show_guide", &"camera_shake", &"text_size"]
+	&"pony_chatter", &"show_guide", &"camera_shake", &"text_size", &"autohop"]
 const TEXT_SIZES: Array[int] = [100, 125, 150]
 
 ## The two that change the window itself, and so get the timed confirmation.
@@ -218,6 +221,7 @@ func load_from(path: String = "") -> void:
 	if not text_size in TEXT_SIZES:
 		text_size = 100
 	camera_shake = bool(cfg.get_value(SECTION, "camera_shake", camera_shake))
+	autohop = bool(cfg.get_value(SECTION, "autohop", autohop))
 	pony_chatter = bool(cfg.get_value(SECTION, "pony_chatter", pony_chatter))
 	pause_on_focus_loss = bool(cfg.get_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss))
 	var b: Variant = cfg.get_value(SECTION, "bindings", {})
@@ -264,6 +268,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "show_guide", show_guide)
 	cfg.set_value(SECTION, "text_size", text_size)
 	cfg.set_value(SECTION, "camera_shake", camera_shake)
+	cfg.set_value(SECTION, "autohop", autohop)
 	cfg.set_value(SECTION, "pony_chatter", pony_chatter)
 	cfg.set_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss)
 	var b := {}
