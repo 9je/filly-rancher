@@ -1,5 +1,13 @@
 # Progress
 
+## Overnight 2026-12-09 (ledger docs/overnight-2026-12-09.md)
+After the 2026-12-07 playtest with his friend: loop clarity, Hoof Hop, a bigger casino.
+- **Playtest leftovers:** items 16 (bloom toast survives the cinematic), 15 (clear Bloom shot), 5 (two curious ponies at once), 2 (Bramble's hello at the first stall visit), the Farmhouse back-wall teleport; 18 not reproduced; the p_image errors gone with the render thread off. Crash-hunt STEP log lines removed.
+- **Loop clarity A1-A6:** morning report card, sleep prompt counts growing Drifters, Depot "+30 now / 300 after Bloom" with a one-time question, debt and quota row on the HUD, Marigold states the quota and the welcome letter teaches Catch/Pen/Bloom/Deliver, tutorial steps to the first Bloomed delivery.
+- **B Hoof Hop:** air-strafe speed build (autohop on by default).
+- **Casino:** back any runner (C1), Rainboom crash game (C3), Prize Counter with seven prizes (C2) and refitted headwear, regulars cheer and groan (C6), progressive slots jackpot (C5). Cloud Drop (C4) in progress.
+- **Builds:** Windows + Linux exported locally to build/ (not uploaded); 1.3 GB each now that textures are BC7 with mipmaps (cdc2a89).
+
 ## Playtest sprint P9, 2026-11-10/11 (overnight; ledger docs/playtest-2026-11-10-ledger.md)
 The owner played a fresh game to the Half Light ending and logged 76 items (docs/playtest-2026-11-10.md), disappointed after the review rounds. Rule for this sprint: FIXED needs a looked-at GPU frame from the real scene reached the owner's way. Lane A (me) W1+W2, Lane B (one Opus 5.5 worktree agent) W3 then W4.
 - **Found by root cause:** the Collectors could never see anyone (PhysicsRayQueryParameters3D.exclude returns a copy; the append was lost), the Factory had no pause menu, the arrival stood the player inside the cloud-lift with the camera under its canopy, the Factory kit had no collision, Marigold walked into walls beside doorways, the corral Drifters (physics off) froze in mid-air when beamed, any key skipped the ending, world events fired as a backlog, Tumble's cheerful barks had no Lottery condition, a talk was offered with no line to say.
