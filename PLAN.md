@@ -562,3 +562,6 @@ docs/aaa-review-2026-11-08.md and the retro docs/sprint-retro-2026-11-08.md): Sp
 process, S1 blockers, S2 core loop, S3 catching, S4 lighting, S5 icons and UI kit, then an
 owner playtest; Sprint B is S6 ponies and creator, S7 town, S8 casino, S9 cinematics, S10
 loading and title. Item status lives in the ledger only. Resume file: docs/sprint-resume.md.
+
+## N1. Overnight 2026-12-09
+See docs/overnight-2026-12-09.md (phases, done-when checks, ledger). Resume from its ledger.
