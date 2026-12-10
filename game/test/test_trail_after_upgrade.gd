@@ -36,7 +36,7 @@ func _ranch() -> Node:
 	get_tree().paused = false
 	# Past the Depot lesson with six delivered: the next step is two Blooms (0/2).
 	var story: Story = ranch.call("get_story")
-	for f in ["has_scoop", "met_fennel", "depot_explained"]:
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"]:
 		story.set_flag(f)
 	story.deliveries = 6
 	return ranch

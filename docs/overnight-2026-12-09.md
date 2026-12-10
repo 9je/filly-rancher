@@ -86,4 +86,6 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 - [x] A5 quota line + welcome loop (test_letters, test_depot_menu, scratchpad/bram/a5_sheet.png)  - [x] A6 tutorial tasks (test_objective; probe OBJ line in scratchpad/run_obj.out; the unread-letter pointer outranks it on screen)
 - [x] C1 any runner (1132ad7)  - [x] C2 prize counter (headwear refit dcf59bb)  - [x] C3 Rainboom (1132ad7)  - [x] C6 regulars react
 - [x] C5 jackpot (test_jackpot, scratchpad/bram/jack_crop.png)  - [x] C4 Cloud Drop (test_cloud_drop, agent renders cd2/)
-- [ ] suite, exports, VM smoke, report
+- [x] exports: Windows + Linux in build/ (not uploaded), 0 resource errors; 1.3 GB each since cdc2a89 made textures BC7 + mipmaps (was 338 MB)
+- [x] VM smoke: Windows build on his save, D3D12 on the VM's software renderer: RANCH_OK, alive at 13 min, no crash dump, no p_image errors; the stress driver only reached round 0 (the Dec 8 VM runs never passed "start": the software renderer is too slow). Same driver on Linux GPU: 22 rounds, STRESS_OK. VM stopped.
+- [x] full suite on c47fe1c: 2378/2380; the 2 failures were test_trail_after_upgrade pinning the pre-A6 card, fixed (pass=2). Cloud Drop landed after: its tests + 8 casino files pass
