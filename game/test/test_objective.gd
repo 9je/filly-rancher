@@ -31,7 +31,7 @@ func test_act_one_walks_her_through_the_first_steps() -> void:
 
 
 func test_after_the_depot_the_way_is_deliveries_then_blooms() -> void:
-	var f := ["has_scoop", "depot_explained"]
+	var f := ["has_scoop", "depot_explained", "first_bloomed_delivery"]
 	assert_eq(_goal({"flags": f, "pens": 1, "deliveries": 2}), &"depot")
 	assert_string_contains(_words({"flags": f, "pens": 1, "deliveries": 2}), "2/6")
 	assert_eq(_goal({"chapter": 1, "flags": f, "pens": 2, "deliveries": 6, "blooms": 1}), &"bloom", "the pen with a Drifter (item 53)")
@@ -41,7 +41,7 @@ func test_after_the_depot_the_way_is_deliveries_then_blooms() -> void:
 func test_a_bloom_needs_a_penned_drifter_and_the_card_says_so() -> void:
 	# PT3 (playtest 2026-11-05 item 53): every Drifter delivered, only named ponies kept, and
 	# the card sent her to the pens for a Bloom that could never come. Only a Drifter Blooms.
-	var f := ["has_scoop", "depot_explained"]
+	var f := ["has_scoop", "depot_explained", "first_bloomed_delivery"]
 	var st := {"chapter": 1, "flags": f, "pens": 2, "deliveries": 6, "blooms": 0}
 	st["drifters"] = 0
 	assert_eq(_goal(st), &"drifter", "no Drifter penned: go and catch one (a Drifter, item 53)")
@@ -110,7 +110,7 @@ func test_the_card_names_what_the_ring_points_at() -> void:
 # --- P8: plain words, and the two terms explained once (playtest 2026-11-08 item 74) --------
 
 func test_the_bloom_step_says_what_to_do_in_plain_words() -> void:
-	var f := ["has_scoop", "met_fennel", "depot_explained"]
+	var f := ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"]
 	var o := ObjectiveScript.current({"chapter": 1, "flags": f, "deliveries": 6, "blooms": 0,
 		"drifters": 2, "pens": 1})
 	assert_false(String(o["words"]).begins_with("Feed Drifters to Bloom"), "the old riddle is gone")
@@ -140,10 +140,43 @@ func test_with_nothing_ready_to_ship_the_card_sends_her_to_bloom_one() -> void:
 	var stuck := {"flags": f, "pens": 2, "deliveries": 0, "drifters": 3, "ready": 0, "bag": 0}
 	assert_eq(_goal(stuck), &"bloom")
 	assert_string_contains(_words(stuck), "Bloom a Drifter")
-	assert_eq(_words(stuck), "Bloom a Drifter", "short (owner 2026-11-11)")
+	# Before the first Bloomed delivery the card adds how (A6); after it, two words.
+	var later := stuck.duplicate()
+	later["flags"] = f + ["first_bloomed_delivery"]
+	assert_eq(_words(later), "Bloom a Drifter", "short (owner 2026-11-11)")
 	var one_ready := stuck.duplicate()
 	one_ready["ready"] = 1
 	assert_eq(_goal(one_ready), &"depot", "a Bloomed Drifter penned: to the Depot")
 	var carrying := stuck.duplicate()
 	carrying["bag"] = 2
-	assert_eq(_goal(carrying), &"depot", "ponies in the bag can be shipped")
+	assert_eq(_goal(carrying), &"pens", "before the first Bloomed delivery, a carried Drifter is penned to Bloom (A6)")
+	carrying["flags"] = f + ["first_bloomed_delivery"]
+	assert_eq(_goal(carrying), &"depot", "after it, ponies in the bag can be shipped")
+
+
+# --- A6: the lessons run to the first Bloomed delivery ---------------------------------------
+
+func test_the_lessons_run_on_to_the_first_bloomed_delivery() -> void:
+	var f := ["has_scoop", "met_fennel", "depot_explained"]
+	var base := {"chapter": 1, "flags": f, "deliveries": 3, "blooms": 0, "pens": 1}
+	var o := ObjectiveScript.current(base.merged({"drifters": 0, "ready": 0, "bag": 0}))
+	assert_eq(o["words"], "Catch and pen a Drifter", "blanks delivered, nothing penned")
+	o = ObjectiveScript.current(base.merged({"drifters": 0, "ready": 0, "bag": 2}))
+	assert_eq(o["words"], "Pen the ponies you carry")
+	o = ObjectiveScript.current(base.merged({"drifters": 2, "ready": 0, "bag": 0}))
+	assert_eq(o["words"], "Bloom a Drifter: feed her, sleep", "the step that teaches sleep")
+	assert_eq(o["goal"], &"bloom")
+	o = ObjectiveScript.current(base.merged({"drifters": 1, "ready": 1, "bag": 0}))
+	assert_eq(o["words"], "Deliver your Bloomed pony at the Depot")
+	assert_eq(o["goal"], &"depot")
+	var after := base.merged({"drifters": 1, "ready": 1, "bag": 0})
+	after["flags"] = f + ["first_bloomed_delivery"]
+	assert_string_contains(ObjectiveScript.current(after)["words"], "Deliver ponies",
+		"after it, the old chain takes over")
+
+
+func test_an_old_save_past_its_first_bloom_and_delivery_skips_the_lessons() -> void:
+	var f := ["has_scoop", "met_fennel", "depot_explained"]
+	var o := ObjectiveScript.current({"chapter": 1, "flags": f, "deliveries": 4, "blooms": 1,
+		"pens": 1, "drifters": 1, "ready": 0, "bag": 0})
+	assert_ne(o["id"], &"grow")

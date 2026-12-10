@@ -3590,6 +3590,9 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	# does. A named pony's display name and her character id travel into the story here
 	# because the letter that lists her beside a colour is written long after she has gone.
 	_game_state.story.note_delivery(named, inst.display_name(), inst.data_id)
+	# THE TUTORIAL ENDS HERE (A6): the first pony that counts toward the quota.
+	if not blank:
+		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice

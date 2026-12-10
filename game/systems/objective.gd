@@ -97,6 +97,22 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 		if int(s.get("bag", 0)) > 0:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch Drifters for your pens")
+	# THE LESSONS RUN TO THE FIRST BLOOMED DELIVERY (overnight 2026-12-09, A6; owner
+	# 2026-12-08: his friend did not get why to keep ponies, or that sleep grows them). One
+	# step at a time until a pony that counts has gone through the Depot.
+	# A save from before the flag that has Bloomed and delivered is past these lessons.
+	var past := flags.has("first_bloomed_delivery") or flags.has("invited") \
+			or (int(s.get("blooms", 0)) > 0 and int(s.get("deliveries", 0)) > 0)
+	if not past:
+		if int(s.get("ready", 0)) > 0:
+			return _o(&"first_bloomed", &"depot", PlaceSign.Icon.CRATE,
+				"Deliver your Bloomed pony at the Depot")
+		if int(s.get("bag", 0)) > 0:
+			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
+		if int(s.get("drifters", 0)) > 0:
+			return _o(&"grow", &"bloom", PlaceSign.Icon.FENCE,
+				"Bloom a Drifter: feed her, sleep")
+		return _o(&"first_drifter", &"drifter", PlaceSign.Icon.STAR, "Catch and pen a Drifter")
 	if not flags.has("invited"):
 		var d := int(s.get("deliveries", 0))
 		if d < INVITE_DELIVERIES:
