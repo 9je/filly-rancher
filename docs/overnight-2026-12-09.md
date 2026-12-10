@@ -74,10 +74,16 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 
 ## Ledger (tick only with evidence)
 
-- [ ] 16  - [ ] 15  - [ ] 5  - [ ] 18  - [ ] 2  - [ ] p_image errors
+- [x] 16 (toast waits out the cinematic; test + scratchpad/bl/f4_after.png)
+- [x] 15 (real flank, ten sides, frame cleared each frame; scratchpad/bl/sheet5.png)
+- [x] 5 (cap measured 3-4 -> 2 approaching; test_pony)
+- [ ] 18 not reproduced in four probes (logged in the playtest doc)
+- [ ] 2 Bramble introduction
+- [x] p_image errors: only with the experimental render thread (DECISIONS 2026-10-23), off since 930c3c1 (12-07, after his build); 0 in tonight's GPU boots of his save; recheck on the release build in Phase 6
+- [x] B Hoof Hop (1700dca, 05deae4; frames reviewed)
+- [x] extra: leaning on a building's back wall no longer teleports you to its door (83e5bb5)
 - [ ] A1 morning card  - [ ] A2 sleep prompt  - [ ] A3 Depot price  - [ ] A4 debt chip
 - [ ] A5 quota line  - [ ] A6 tutorial tasks
-- [ ] B Hoof Hop
 - [ ] C1 any runner  - [ ] C2 prize counter  - [ ] C3 Rainboom  - [ ] C6 regulars react
 - [ ] stretch C4 / C5
 - [ ] suite, exports, VM smoke, report
