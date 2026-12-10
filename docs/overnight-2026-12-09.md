@@ -85,5 +85,5 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 - [x] A1 morning card (test_morning_card, scratchpad/bram/morning.png)  - [x] A2 sleep prompt (test_morning_card, scratchpad/bram/sleep_crop.png)  - [x] A3 Depot price (test_depot_menu, scratchpad/bram/depot_sheet.png)  - [x] A4 debt chip (test_hud, scratchpad/bram/hud_crop.png)
 - [x] A5 quota line + welcome loop (test_letters, test_depot_menu, scratchpad/bram/a5_sheet.png)  - [x] A6 tutorial tasks (test_objective; probe OBJ line in scratchpad/run_obj.out; the unread-letter pointer outranks it on screen)
 - [x] C1 any runner (1132ad7)  - [x] C2 prize counter (headwear refit dcf59bb)  - [x] C3 Rainboom (1132ad7)  - [x] C6 regulars react
-- [x] C5 jackpot (test_jackpot, scratchpad/bram/jack_crop.png)  - [ ] C4 plinko
+- [x] C5 jackpot (test_jackpot, scratchpad/bram/jack_crop.png)  - [x] C4 Cloud Drop (test_cloud_drop, agent renders cd2/)
 - [ ] suite, exports, VM smoke, report
