@@ -5220,6 +5220,14 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.MARKET:
 			if market_menu == null or not market_menu.has_method("open"):
 				return false
+			# BRAMBLE INTRODUCES HERSELF FIRST (playtest 2026-12-07 item 2: "no bramble
+			# introduction"). Her hello only played if you talked to her in chapter 0, and the
+			# stall's E opens straight to trading, so most players never heard it. The first
+			# visit is her hello, and the stall opens when she is done.
+			if _game_state != null and not _game_state.story.has_flag("met_bramble") \
+					and people != null and people.talk_id(&"bramble", &"bramble_first_sale"):
+				_open_market_after_intro()
+				return true
 			return bool(market_menu.open())
 		InteractionScript.Kind.BOARD:
 			_open_request_page()
@@ -5246,6 +5254,14 @@ func perform_interaction(action: Dictionary) -> bool:
 			_sleep_with_fade()
 			return true
 	return false
+
+
+## The stall opens once Bramble's hello is over (a one-shot on people.talk_finished).
+func _open_market_after_intro() -> void:
+	var once := func(_speaker: StringName, dialogue_id: StringName) -> void:
+		if dialogue_id == &"bramble_first_sale" and market_menu != null:
+			market_menu.call_deferred("open")
+	people.talk_finished.connect(once, CONNECT_ONE_SHOT)
 
 
 ## The plot slot called `slot_name`, or null. The PLOT_BUILD candidate carries the slot's

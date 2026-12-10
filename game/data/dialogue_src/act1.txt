@@ -83,7 +83,7 @@ two [fennel neutral look] That's the best thing that can happen to a pony. Don't
 === bramble_first_sale
 speaker: bramble
 priority: 70
-when: {"chapters": [0], "flags_none": ["met_bramble"]}
+when: {"flags_none": ["met_bramble"]}
 
 start [bramble happy] A new face! And with gems, I bet. Bramble Butterworth, best stall in Ponyville, also the only one.
   flag: met_bramble

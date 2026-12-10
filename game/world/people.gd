@@ -570,6 +570,13 @@ func _update_news(delta: float) -> void:
 		var m: Node3D = _news[id]
 		if is_instance_valid(m) and m.visible:
 			m.position.y = NEWS_HEIGHT + bob
+	# A conversation puts every talk cue away at once, not at the next refresh (render check
+	# 2026-12-09: the "..." hung over Bramble's head through her hello).
+	if is_talking():
+		for id: StringName in _talk_cue:
+			var c0: Node3D = _talk_cue[id]
+			if is_instance_valid(c0):
+				c0.visible = false
 	_news_t -= delta
 	if _news_t > 0.0 or context_provider == null or not context_provider.is_valid():
 		return

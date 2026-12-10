@@ -78,7 +78,7 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 - [x] 15 (real flank, ten sides, frame cleared each frame; scratchpad/bl/sheet5.png)
 - [x] 5 (cap measured 3-4 -> 2 approaching; test_pony)
 - [ ] 18 not reproduced in four probes (logged in the playtest doc)
-- [ ] 2 Bramble introduction
+- [x] 2 Bramble introduction (first stall visit is her hello, then the stall; test + renders)
 - [x] p_image errors: only with the experimental render thread (DECISIONS 2026-10-23), off since 930c3c1 (12-07, after his build); 0 in tonight's GPU boots of his save; recheck on the release build in Phase 6
 - [x] B Hoof Hop (1700dca, 05deae4; frames reviewed)
 - [x] extra: leaning on a building's back wall no longer teleports you to its door (83e5bb5)
