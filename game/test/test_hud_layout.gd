@@ -83,6 +83,20 @@ func test_a_long_toast_stays_long_enough_to_read_and_waits_out_a_pause() -> void
 	hud.call("set_overlay_open", false)
 
 
+## Playtest 2026-12-07 item 16 recheck: the Blooms' toast was raised while the first-Bloom
+## cinematic had the HUD put away, and ran out before the HUD came back.
+func test_a_toast_waits_while_the_hud_is_hidden_by_a_cinematic() -> void:
+	var hud: CanvasLayer = HudScene.instantiate()
+	add_child_autofree(hud)
+	await wait_process_frames(2)
+	hud.call("toast", "3 ponies found their marks: A, B and C!")
+	var left: float = hud.call("toast_seconds_left")
+	hud.visible = false
+	await wait_process_frames(30)
+	assert_almost_eq(float(hud.call("toast_seconds_left")), left, 0.05, "a hidden HUD holds the line")
+	hud.visible = true
+
+
 func test_a_short_toast_after_a_long_one_is_one_line_again() -> void:
 	var hud: CanvasLayer = HudScene.instantiate()
 	add_child_autofree(hud)

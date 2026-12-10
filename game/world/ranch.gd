@@ -9081,6 +9081,7 @@ func _bloom_ceremony(inst: PonyInstance) -> void:
 		var shot := bloom_shot(body, flank)
 		var side: Vector3 = shot[0]
 		var lift: float = shot[1]
+		_clear_for_shot(body, flank, side, lift)
 		Cinematic.shared(get_tree()).play([
 			{"from": "here", "to": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "look": flank, "time": 1.6},
 			{"from": flank + side * 3.4 + Vector3.UP * (0.8 + lift), "to": flank + side * 2.2 + Vector3.UP * (0.4 + lift),
@@ -9089,45 +9090,137 @@ func _bloom_ceremony(inst: PonyInstance) -> void:
 		], {"freeze": [player], "host": self})
 
 
-## WHERE THE FIRST-BLOOM CAMERA STANDS: [side, lift] (playtest 2026-12-07 item 15: "ponies in
-## front of it blocking the camera, and in zoom it clipped into another pony's head"). It
-## always took her right flank, whoever stood there. Now it tries her right, then her left,
-## each at the two stops the shot passes, and takes the first with no other pony within
-## BLOOM_CLEAR_M of the lens and nothing solid between lens and flank; with neither side clear
-## it looks down from LIFT_IF_CROWDED higher, over the heads.
+## WHERE THE FIRST-BLOOM CAMERA STANDS: [side, lift, blockers] (playtest 2026-12-07 item 15:
+## "ponies in front of it blocking the camera, and in zoom it clipped into another pony's
+## head"). It always took her right flank, whoever stood there. Now it tries eight sides
+## round her (her right and left flanks first), at the two stops the shot passes, and takes
+## the one with nothing solid between lens and flank and the fewest ponies near the lens or
+## the sight line. The ponies still in the way (`blockers`) step out of the shot for its
+## length (_clear_for_shot). Lifting over the heads, the first fix, looked straight down
+## onto a crowd with a pony's back against the lens (render check 2026-12-09), so the
+## camera stays at her height.
 const BLOOM_CLEAR_M := 1.4
-const BLOOM_LIFT_IF_CROWDED := 2.2
+const BLOOM_SHOT_SECONDS := 4.4
+## Lens stops along the shot: [distance from her flank, height above it].
+const BLOOM_STOPS := [[3.4, 0.8], [2.2, 0.4]]
 
 
 func bloom_shot(body: Node3D, flank: Vector3) -> Array:
-	var right := body.global_basis.x
+	# Her facing lives on her Visuals (the body root never turns), so her flank is that
+	# node's x, not the body's: the body's x put the lens at her tail (render 2026-12-09).
+	var facing: Node3D = body.get("visuals") as Node3D if body.get("visuals") is Node3D else body
+	var right := facing.global_basis.x
 	right.y = 0.0
 	right = right.normalized() if right.length_squared() > 1e-6 else Vector3.RIGHT
-	var others: Array[Vector3] = []
+	var others: Array[Node3D] = []
+	var near: Array = get_tree().get_nodes_in_group(&"penned")
+	if spawner != null:
+		near.append_array(spawner.get_spawned())
+	if people != null:
+		near.append_array(people.find_children("*", "Node3D", false, false))
+	var skip_rids: Array[RID] = []
+	for n in near:
+		var o := n as Node3D
+		if o != null and o != body and o.is_visible_in_tree() \
+				and o.global_position.distance_to(body.global_position) < 9.0:
+			others.append(o)
+			if o is CollisionObject3D:
+				skip_rids.append((o as CollisionObject3D).get_rid())
+	if body is CollisionObject3D:
+		skip_rids.append((body as CollisionObject3D).get_rid())
+	if player != null:
+		skip_rids.append(player.get_rid())
+	var space := body.get_world_3d().direct_space_state if body.is_inside_tree() else null
+	var best: Array = [right, 0.0, []]
+	var best_score := INF
+	# Her flanks first (the mark is on them), then the diagonals, then head and tail on.
+	for deg: float in [0.0, 180.0, 35.0, -35.0, 145.0, -145.0, 70.0, -70.0, 110.0, -110.0]:
+		var side := right.rotated(Vector3.UP, deg_to_rad(deg))
+		var blockers: Array[Node3D] = []
+		var solid := false
+		for stop: Array in BLOOM_STOPS:
+			var lens: Vector3 = flank + side * float(stop[0]) + Vector3.UP * float(stop[1])
+			for o: Node3D in others:
+				if not blockers.has(o) and _in_shot(o, [lens] as Array[Vector3], flank):
+					blockers.append(o)
+			if space != null and not solid:
+				var q := PhysicsRayQueryParameters3D.create(lens, flank)
+				q.exclude = skip_rids
+				if not space.intersect_ray(q).is_empty():
+					solid = true
+		# A fence or a wall cannot step aside; a pony can, but the fewer the better.
+		var score := float(blockers.size()) + (100.0 if solid else 0.0) + absf(deg) * 0.001
+		if score < best_score:
+			best_score = score
+			best = [side, 0.0, blockers]
+	return best
+
+
+## The ponies standing in the first-Bloom shot step out of it for its length (hidden, the
+## way a racing pony's pen body is), and are back where they were when it ends. Checked every
+## frame, not once: penned ponies wander, and one walked into the shot halfway through
+## (render check 2026-12-09).
+func _clear_for_shot(body: Node3D, flank: Vector3, side: Vector3, lift: float) -> void:
+	if not is_inside_tree():
+		return
+	var gone: Array[Node3D] = []
+	var lenses: Array[Vector3] = []
+	for stop: Array in BLOOM_STOPS:
+		lenses.append(flank + side * float(stop[0]) + Vector3.UP * (float(stop[1]) + lift))
+	var started := Time.get_ticks_msec()
+	var tree := get_tree()
+	var watch := func() -> void:
+		var done := Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0)
+		if not done:
+			for o: Node3D in _shot_candidates(body):
+				if o.visible and _in_shot(o, lenses, flank):
+					o.visible = false
+					gone.append(o)
+			return
+		for o: Node3D in gone:
+			if is_instance_valid(o):
+				o.visible = true
+		gone.clear()
+	var holder := {"cb": Callable()}
+	holder["cb"] = func() -> void:
+		watch.call()
+		if Time.get_ticks_msec() - started > int((BLOOM_SHOT_SECONDS + 0.3) * 1000.0):
+			if tree.process_frame.is_connected(holder["cb"]):
+				tree.process_frame.disconnect(holder["cb"])
+	tree.process_frame.connect(holder["cb"])
+
+
+## Every other pony near enough to stand in a shot of `body`.
+func _shot_candidates(body: Node3D) -> Array[Node3D]:
+	var out: Array[Node3D] = []
 	var near: Array = get_tree().get_nodes_in_group(&"penned")
 	if spawner != null:
 		near.append_array(spawner.get_spawned())
 	for n in near:
 		var o := n as Node3D
-		if o != null and o != body and o.is_visible_in_tree() \
-				and o.global_position.distance_to(body.global_position) < 8.0:
-			others.append(o.global_position + Vector3.UP * 1.0)
-	var space := body.get_world_3d().direct_space_state if body.is_inside_tree() else null
-	for side: Vector3 in [right, -right]:
-		var clear := true
-		for stop: Array in [[3.4, 0.8], [2.2, 0.4]]:
-			var lens: Vector3 = flank + side * float(stop[0]) + Vector3.UP * float(stop[1])
-			for o: Vector3 in others:
-				if o.distance_to(lens) < BLOOM_CLEAR_M or _segment_near(lens, flank, o, 0.6):
-					clear = false
-			if space != null and clear:
-				var q := PhysicsRayQueryParameters3D.create(lens, flank)
-				q.exclude = [(body as CollisionObject3D).get_rid()] if body is CollisionObject3D else []
-				if not space.intersect_ray(q).is_empty():
-					clear = false
-		if clear:
-			return [side, 0.0]
-	return [right, BLOOM_LIFT_IF_CROWDED]
+		if o != null and o != body and is_instance_valid(o) \
+				and o.global_position.distance_to(body.global_position) < 9.0:
+			out.append(o)
+	return out
+
+
+## Whether pony `o` would be in the frame in front of her: near a lens stop, or between that
+## lens and her flank inside the view cone (about 75 degrees across, plus a body's width).
+static func _in_shot(o: Node3D, lenses: Array[Vector3], flank: Vector3) -> bool:
+	for lens: Vector3 in lenses:
+		var to := flank - lens
+		var reach := to.length()
+		var d := to / maxf(reach, 1e-4)
+		for y: float in [0.5, 1.0]:
+			var p := o.global_position + Vector3.UP * y
+			if p.distance_to(lens) < BLOOM_CLEAR_M + 0.4:
+				return true
+			var t := (p - lens).dot(d)
+			if t > 0.0 and t < reach - 0.5:
+				var lateral := ((p - lens) - d * t).length()
+				if lateral < t * 0.8 + 0.9:
+					return true
+	return false
 
 
 ## Whether `p` lies within `r` of the segment a..b (a pony's head between lens and flank).

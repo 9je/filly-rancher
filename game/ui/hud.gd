@@ -351,7 +351,9 @@ func _process(delta: float) -> void:
 			_toast_left = minf(_toast_left, TOAST_HOLD_BUSY + TOAST_FADE)
 		# HELD WHILE THE WORLD IS PAUSED OR A MENU IS UP (PT5; playtest 2026-11-05: "some
 		# dialogue ... dissapears when paused"): the line waits for her to come back to it.
-		if not (get_tree().paused or _overlay_open):
+		# AND WHILE THE HUD IS PUT AWAY (a cinematic hides it): the first-Bloom shot runs 4.4 s
+		# and its "found their marks" line used to expire unseen behind it (item 16 recheck).
+		if not (get_tree().paused or _overlay_open or not visible):
 			_toast_left -= delta
 		_toast.modulate.a = clampf(_toast_left / TOAST_FADE, 0.0, 1.0)
 		# The queue is drained here rather than on a timer, so a toast raised while the
