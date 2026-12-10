@@ -5264,9 +5264,12 @@ func interaction_candidates() -> Array[Dictionary]:
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.DEPOT, _door_gap(^"Buildings/Depot")))
 	if can_sleep_here():
-		out.append(InteractionScript.candidate(
+		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
-			"night" if _rest_to_night_wanted() else "dawn"))
+			"night" if _rest_to_night_wanted() else "dawn")
+		# WHAT THE NIGHT BUYS, on the prompt (overnight 2026-12-09, A2).
+		sleep["growing"] = _drifters_growing()
+		out.append(sleep)
 	# THE BAN CLOSES THE DOOR RATHER THAN GREYING IT OUT. The shipped code showed no prompt
 	# under a ban but still let the press through to casino_menu.open(), which then refused
 	# on its own can_open; a player got a silent nothing. A banned Palace is simply not
@@ -5962,6 +5965,19 @@ var _morning_rows: Array = []
 ## A night was slept and its report has not been shown yet.
 var _morning_due := false
 var morning_card: CanvasLayer
+
+
+## How many penned Drifters are still to find their mark (what a night of sleep grows).
+func _drifters_growing() -> int:
+	var n := 0
+	for slot in _plot_slots():
+		var pen := slot.get_built() as Pen
+		if pen == null:
+			continue
+		for inst in pen.ponies():
+			if _is_blank(inst):
+				n += 1
+	return n
 
 
 ## Every Drifter's Bloom and mark before the night, by uid.

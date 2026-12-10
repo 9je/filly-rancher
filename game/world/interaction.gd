@@ -236,10 +236,16 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 		Kind.TALK:
 			return "%s: talk to %s" % [key, subject]
 		Kind.SLEEP:
-			if subject == "night":
-				return "%s: rest till nightfall" % key
-			return "%s: sleep till dawn" % key
+			var verb := "rest till nightfall" if subject == "night" else "sleep till dawn"
+			return "%s: %s%s" % [key, verb, sleep_gain(int(action.get("growing", 0)))]
 	return ""
+
+
+## WHAT SLEEP BUYS (A2): the Drifters who grow while she sleeps, said on the prompt.
+static func sleep_gain(growing: int) -> String:
+	if growing <= 0:
+		return ""
+	return " (1 Drifter grows)" if growing == 1 else " (%d Drifters grow)" % growing
 
 
 static func _price(bits: int) -> String:

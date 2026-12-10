@@ -92,3 +92,13 @@ func test_sleeping_queues_the_card_for_after_the_fade() -> void:
 	ranch._world = preload("res://systems/world_state.gd").new(1, 900.0)
 	ranch.sleep_till_dawn()
 	assert_true(ranch._morning_due, "a slept night leaves a report to show")
+
+
+func test_the_sleep_prompt_says_what_the_night_grows() -> void:
+	var I := preload("res://world/interaction.gd")
+	var act := I.candidate(I.Kind.SLEEP, 1.0, "dawn")
+	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn", "nothing to grow, nothing promised")
+	act["growing"] = 3
+	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (3 Drifters grow)")
+	act["growing"] = 1
+	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (1 Drifter grows)")
