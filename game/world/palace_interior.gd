@@ -43,6 +43,7 @@ const AttendantScript := preload("res://world/attendant.gd")
 const PonyRegistryScript := preload("res://systems/pony_registry.gd")
 const StockPaletteScript := preload("res://systems/stock_palette.gd")
 const InteractionScript := preload("res://world/interaction.gd")
+const BabbleScript := preload("res://systems/babble.gd")
 
 ## The hall's inside faces: x in [-HALF_WIDTH, HALF_WIDTH], z in [-HALF_DEPTH, HALF_DEPTH],
 ## floor at y = 0, ceiling at HEIGHT. tools/blender_props/build_props.py's PC_HW, PC_HD and
@@ -831,3 +832,113 @@ func _stand_staff(pony_dir: String) -> void:
 		node.start_routine(clips, 7100 + i * 13)
 		if role == "Regular" and slot_order.size() > 0:
 			_regular_slot[node] = slot_order.pop_front()
+
+
+# --- the regulars react (plan 2026-12-08 C6) ------------------------------------------------------
+
+## A win counts as big at CHEER_AT times the stake (or JACKPOT_BITS outright); a loss at
+## GROAN_AT (a Rainboom boom at 3x she rode all the way, or a lost blackjack hand on the top
+## stake, BIG_STAKE). Only the regulars within REACT_RANGE of her react, and the room reacts at
+## most once every REACT_COOLDOWN seconds, so it is a moment and not every spin.
+const CHEER_AT := 5.0
+const GROAN_AT := 3.0
+const JACKPOT_BITS := 2000
+const BIG_STAKE := 200
+const REACT_RANGE := 10.0
+const REACT_COOLDOWN := 8.0
+## What the babble says: the words only shape the syllables (Babble), nothing is shown.
+const CHEERS: Array[String] = ["Woo hoo!", "Yes yes yes!", "Look at that!", "Ha! Again!"]
+const GROANS: Array[String] = ["Ohhh no...", "Awww...", "Ooof.", "Not again..."]
+
+## Seconds, for the cooldown. Real time by default (the tree is paused under a casino menu, so
+## a process clock would stand still); tests hand in their own.
+var clock := Callable()
+var _last_react := -INF
+var _babble: Node = null
+var _react_rng := RandomNumberGenerator.new()
+
+
+## How big a win is, in stakes: won / stake, lifted to CHEER_AT when the pot alone is a
+## jackpot's worth.
+static func win_size(won: int, stake: int) -> float:
+	if won <= 0:
+		return 0.0
+	var size: float = float(won) / float(maxi(1, stake))
+	if won >= JACKPOT_BITS:
+		size = maxf(size, CHEER_AT)
+	return size
+
+
+## How big a lost hand is, on the same scale: the top stake lost is GROAN_AT.
+static func loss_size(staked: int) -> float:
+	return GROAN_AT * float(staked) / float(BIG_STAKE)
+
+
+## Whether a `kind` moment of `size` is big enough for the room to notice.
+static func is_big(kind: StringName, size: float) -> bool:
+	match kind:
+		&"cheer":
+			return size >= CHEER_AT
+		&"groan":
+			return size >= GROAN_AT
+	return false
+
+
+func _now() -> float:
+	return float(clock.call()) if clock.is_valid() else Time.get_ticks_msec() / 1000.0
+
+
+## The regulars (not the staff), wherever they stand now.
+func regulars() -> Array[Attendant]:
+	var out: Array[Attendant] = []
+	if _staff == null:
+		return out
+	for n: Node in _staff.get_children():
+		if String(n.name).begins_with("Regular") and n is Attendant:
+			out.append(n)
+	return out
+
+
+## THE ROOM REACTS to a `kind` (&"cheer" or &"groan") moment of `size` (see win_size() and
+## loss_size()), with the player at world point `player_at`: every regular within REACT_RANGE
+## turns to her and cheers (a hop, a bounce, a burst of stars) or groans (a head shake, a sag,
+## a little rain cloud), and babbles. Returns how many reacted: 0 for a small moment, inside the
+## cooldown, or with nobody near.
+func react(kind: StringName, size: float, player_at: Vector3) -> int:
+	if not is_big(kind, size):
+		return 0
+	var now := _now()
+	if now - _last_react < REACT_COOLDOWN:
+		return 0
+	var here := to_local(player_at)
+	var who: Array[Attendant] = []
+	for r: Attendant in regulars():
+		if Vector2(r.position.x - here.x, r.position.z - here.z).length() <= REACT_RANGE:
+			who.append(r)
+	if who.is_empty():
+		return 0
+	_last_react = now
+	for i in who.size():
+		who[i].react(kind, here, 0.12 * float(i))
+	_say(kind)
+	return who.size()
+
+
+## One voice for the room (Babble is heard only with Settings' pony chatter on); a crowd's cheer
+## under it on a big win.
+func _say(kind: StringName) -> void:
+	if _babble == null:
+		_babble = BabbleScript.new()
+		_babble.name = "CrowdBabble"
+		_babble.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_babble)
+		_react_rng.seed = 12092026
+	var lines: Array[String] = CHEERS if kind == &"cheer" else GROANS
+	_babble.call("set_voice", _react_rng.randf_range(1.05, 1.35) if kind == &"cheer" else
+		_react_rng.randf_range(0.8, 0.95), _react_rng.randi_range(0, 2))
+	_babble.call("stop")
+	_babble.call("say", lines[_react_rng.randi_range(0, lines.size() - 1)])
+	if kind == &"cheer" and is_inside_tree():
+		var sound: Node = get_node_or_null(^"/root/Sound")
+		if sound != null:
+			sound.call("play", &"race_cheer")

@@ -25,11 +25,19 @@ const CATALOGUE: Array[Dictionary] = [
 	{"id": &"chicken_coop", "name": "Chicken Coop", "cost": 12000, "at": Vector3(32.5, 0, 4.0), "yaw": 270.0, "clear": 2.5, "scene": PROPS + "mlp_chicken_coop.glb"},
 	{"id": &"statue_rainbowdash", "name": "Rainbow Dash Statue", "cost": 20000, "at": Vector3(5.2, 0, -6.6), "yaw": 180.0, "clear": 1.0, "statue": &"rainbowdash"},
 ]
+## THE PALACE'S PRIZES (plan 2026-12-08 C2): won at the Prize Counter, never sold in the
+## Market, standing in spots of their own like the rest. Models from the Palace's own kit.
+const KIT := "res://assets/models/"
+const PRIZES: Array[Dictionary] = [
+	{"id": &"prize_neon_star", "name": "Neon Star", "cost": 1500, "at": Vector3(5.0, 0, 15.0), "yaw": 250.0, "clear": 1.2, "scene": KIT + "prize_neon_star.glb", "s": 1.0},
+	{"id": &"prize_slot", "name": "Slot Machine", "cost": 4000, "at": Vector3(7.0, 0, 12.0), "yaw": 270.0, "clear": 1.0, "scene": KIT + "pc_slot.glb", "s": 0.9},
+	{"id": &"prize_wheel", "name": "Little Wheel", "cost": 6500, "at": Vector3(5.0, 0, 10.0), "yaw": 290.0, "clear": 1.2, "scene": KIT + "prize_wheel.glb", "s": 1.0},
+]
 const VAR := "decor"
 
 
 static func find(id: StringName) -> Dictionary:
-	for d: Dictionary in CATALOGUE:
+	for d: Dictionary in CATALOGUE + PRIZES:
 		if d.id == id:
 			return d
 	return {}

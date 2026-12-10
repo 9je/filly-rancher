@@ -33,8 +33,9 @@ static func allowed(data: PonyData, decor: Array, legend_day: int, cycle: int,
 
 
 ## Whether a sighting may fire now: `today` is how many fired this cycle, `last_at` the play
-## seconds of the last one (-INF for never), `t` the play seconds now.
-static func sighting_due(today: int, last_at: float, t: float) -> bool:
-	if t < SIGHTING_FIRST or today >= SIGHTINGS_PER_DAY:
+## seconds of the last one (-INF for never), `t` the play seconds now. `extra` raises the day's
+## cap (the Palace's lucky horseshoe, systems/prize_counter.gd: one more on its day).
+static func sighting_due(today: int, last_at: float, t: float, extra: int = 0) -> bool:
+	if t < SIGHTING_FIRST or today >= SIGHTINGS_PER_DAY + extra:
 		return false
 	return t - last_at >= SIGHTING_GAP

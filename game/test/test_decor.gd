@@ -49,7 +49,7 @@ func test_there_are_twelve_from_200_to_20000_bits() -> void:
 
 
 func test_every_spot_keeps_clear_of_the_roads_buildings_pens_and_people() -> void:
-	for d: Dictionary in DecorScript.CATALOGUE:
+	for d: Dictionary in DecorScript.CATALOGUE + DecorScript.PRIZES:
 		var p := _at(d)
 		var clear := float(d.get("clear", 1.5))
 		assert_gt(TerrainScript.path_distance(p), 1.6 + clear, "%s off the road" % d.id)
@@ -64,7 +64,7 @@ func test_every_spot_keeps_clear_of_the_roads_buildings_pens_and_people() -> voi
 			assert_gt(p.distance_to(Vector2(h.x, h.z)), 1.5 + clear, "%s clear of %s's spot" % [d.id, who])
 		for e: Dictionary in PropsScript.LAYOUT:
 			assert_gt(p.distance_to(e.at), 1.2 + clear, "%s clear of the %s" % [d.id, e.file])
-		for o: Dictionary in DecorScript.CATALOGUE:
+		for o: Dictionary in DecorScript.CATALOGUE + DecorScript.PRIZES:
 			if o.id != d.id:
 				assert_gt(p.distance_to(_at(o)), clear + float(o.get("clear", 1.5)), "%s clear of %s" % [d.id, o.id])
 

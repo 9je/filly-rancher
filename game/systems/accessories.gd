@@ -27,7 +27,16 @@ const LIST: Array[Dictionary] = [
 		"bone": "Chest2", "at": Vector3(0.0, 0.82, -0.22), "rot": Vector3(-28, 0, 0), "scale": 1.0},
 	{"id": &"saddlebags", "name": "Saddlebags", "model": "res://assets/models/saddlebags.glb",
 		"bone": "Chest1", "at": Vector3(0.0, 0.84, 0.02), "rot": Vector3(0, 0, 0), "scale": 1.0},
+	# PALACE PRIZES (plan 2026-12-08 C2), from PRIZE_FROM on: worn like the rest, never offered
+	# in the creator (count() stops before them); the Prize Counter sells them.
+	{"id": &"top_hat", "name": "Top hat", "model": "res://assets/models/top_hat.glb",
+		"bone": "Head", "at": Vector3(0.0, 2.02, -0.45), "rot": Vector3(6, 0, 0), "scale": 1.1,
+		"on_mane": -0.03},
+	{"id": &"dealer_visor", "name": "Dealer's visor", "model": "res://assets/models/dealer_visor.glb",
+		"bone": "Head", "at": Vector3(0.0, 1.98, -0.52), "rot": Vector3(-2, 0, 0), "scale": 1.0, "on_mane": 0.16},
 ]
+## Where the Palace prizes start in LIST: the creator offers the pieces before this one.
+const PRIZE_FROM := 6
 
 ## STORY KIT, never offered in the creator (PS8 item 56a): the Collector's grey coat, round
 ## her barrel, and the clipboard he carries at the shoulder.
@@ -39,8 +48,17 @@ const KIT: Dictionary = {
 }
 
 
+## The pieces the creator offers (the Palace prizes after them are bought, not picked).
 static func count() -> int:
-	return LIST.size()
+	return PRIZE_FROM
+
+
+## LIST's index for piece `id`, or -1.
+static func index_of(id: StringName) -> int:
+	for i in LIST.size():
+		if LIST[i].id == id:
+			return i
+	return -1
 
 
 static func label(index: int) -> String:

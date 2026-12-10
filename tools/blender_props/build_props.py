@@ -1848,6 +1848,155 @@ def pc_neon_shoe():
     export("pc_neon_shoe")
 
 
+# --- the Palace prize counter (plan 2026-12-08 C2) ---------------------------------------------
+
+def _apply_turns(parts):
+    for o in parts:
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+
+@prop("top_hat")
+def top_hat():
+    """The Palace's top hat, a prize to wear: a tall plum crown with a slight flare, a magenta
+    band with a gold star on the front (Blender +Y, the game's -Z, her face), a gold-edged brim
+    curled up at the sides. Sized for a pony's head like the straw hat."""
+    brim = cyl("brim", 0.42, 0.03, (0, 0, 0), "plum_dark", verts=40)
+    for v in brim.data.vertices:
+        # Up at her ears, flat over her brow and the back.
+        v.co.z += 0.08 * (v.co.x / 0.42) ** 2
+    edge = torus("edge", 0.415, 0.02, (0, 0, 0.0), "gold")
+    for v in edge.data.vertices:
+        v.co.z += 0.08 * (v.co.x / 0.42) ** 2
+    crown = cyl("crown", 0.2, 0.34, (0, 0, 0.18), "plum_dark", r2=0.225, verts=32, bevel=0.02)
+    lid = cyl("lid", 0.225, 0.03, (0, 0, 0.35), "plum", verts=32, bevel=0.01)
+    band = cyl("band", 0.198, 0.09, (0, 0, 0.07), "magenta", verts=32)
+    star = cyl("star", 0.065, 0.03, (0, 0.2, 0.075), "glow_gold", verts=5, rot=(math.radians(90), 0, 0))
+    star2 = cyl("star2", 0.065, 0.03, (0, 0.202, 0.075), "glow_gold", verts=5, rot=(math.radians(90), math.radians(36), 0))
+    parts = [brim, edge, crown, lid, band, star, star2]
+    _apply_turns(parts)
+    join(parts, "top_hat")
+    export("top_hat")
+
+
+@prop("dealer_visor")
+def dealer_visor():
+    """A dealer's visor, a prize to wear: a band round her head and a translucent-green bill out
+    over her brow (Blender +Y, her face), gold piping on its edge and a little gold chip badge."""
+    band = torus("band", 0.36, 0.03, (0, 0, 0), "mint")
+    band.scale = (1.0, 1.15, 0.6)
+    p = [band]
+    # The bill: the front half of a flat ring, tipped down a touch at the edge.
+    p.append(sector("bill", 0.32, 0.6, math.radians(20), math.radians(160), -0.015, 0.015, "teal", seg=12))
+    bill = p[-1]
+    # Out of Blender's XZ into the XY plane, the arc on +Y (her face).
+    bill.rotation_euler = (math.radians(-90), 0, 0)
+    bpy.ops.object.select_all(action="DESELECT")
+    bill.select_set(True)
+    bpy.context.view_layer.objects.active = bill
+    bpy.ops.object.transform_apply(rotation=True)
+    for v in bill.data.vertices:
+        r = math.hypot(v.co.x, v.co.y)
+        v.co.z -= 0.18 * max(0.0, r - 0.32)
+        v.co.y *= 1.15
+    pts = []
+    for k in range(15):
+        a = math.radians(20 + k * 10)
+        pts.append((math.cos(a) * 0.6, math.sin(a) * 0.6 * 1.15, -0.18 * 0.28))
+    p += tube("piping", pts, 0.014, "gold")
+    p.append(cyl("badge", 0.055, 0.02, (0, 0.415, 0.0), "gold", verts=20, rot=(math.radians(90), 0, 0)))
+    p.append(cyl("badge_in", 0.035, 0.022, (0, 0.417, 0.0), "magenta", verts=20, rot=(math.radians(90), 0, 0)))
+    _apply_turns(p)
+    join(p, "dealer_visor")
+    export("dealer_visor")
+
+
+@prop("prize_horseshoe")
+def prize_horseshoe():
+    """The lucky charm: a gold horseshoe, open end up, gold nails, a four-leaf clover tied on with
+    a pink bow. Stands on its own for the prize shelf."""
+    pts = []
+    # Open end up: the arc runs from 140 degrees round the bottom to 40.
+    for k in range(17):
+        a = math.radians(140 + k * (260 / 16))
+        pts.append((math.cos(a) * 0.3, 0, 0.34 + math.sin(a) * 0.3))
+    p = tube("shoe", pts, 0.06, "gold")
+    for k in range(6):
+        a = math.radians(160 + k * 44)
+        p.append(ball("nail", 0.028, (math.cos(a) * 0.3, -0.055, 0.34 + math.sin(a) * 0.3), "brass", subdiv=1))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        p.append(ball("leaf", 0.07, (math.cos(a) * 0.07, -0.09, 0.08 + math.sin(a) * 0.07), "leaf_light",
+                      scale=(1.0, 0.35, 1.0), subdiv=2))
+    p.append(ball("bow", 0.04, (0, -0.1, 0.08), "pink", subdiv=1))
+    join(p, "prize_horseshoe")
+    export("prize_horseshoe")
+
+
+@prop("prize_neon_star")
+def prize_neon_star():
+    """The Palace's neon star for the ranch: the hall's wall star stood on a gold post in a plum
+    planter base, lit pink round cyan, the face toward +Z in game (Blender -Y)."""
+    p = [cyl("base", 0.45, 0.3, (0, 0, 0.15), "plum", verts=24, bevel=0.03),
+         torus("base_lip", 0.45, 0.04, (0, 0, 0.3), "gold"),
+         cyl("post", 0.07, 1.5, (0, 0, 1.0), "gold", verts=12),
+         box("plate", (1.7, 0.06, 1.62), (0, 0.06, 2.35), "plum_dark", bevel=0.02)]
+    star = []
+    for (x, y, z) in _star_points(0, 2.33, 0.74, 0.32):
+        star.append((x, -0.02, z))
+    p += tube("outer", star, 0.035, "glow_pink", closed=True)
+    inner = [(x, -0.04, z) for (x, y, z) in _star_points(0, 2.33, 0.5, 0.21)]
+    p += tube("inner", inner, 0.03, "glow_cyan", closed=True)
+    for k in range(5):
+        a = math.pi / 2 + 2 * math.pi * k / 5
+        p.append(ball("tip", 0.05, (math.cos(a) * 0.74, -0.03, 2.33 + math.sin(a) * 0.74), "glow_bulb", subdiv=1))
+    p += bulbs_rect(0, -0.0, 2.35, 1.6, 1.52, 8, 8, r=0.03)
+    join(p, "prize_neon_star")
+    export("prize_neon_star")
+
+
+@prop("prize_wheel")
+def prize_wheel():
+    """A little prize wheel for the ranch: twelve pockets in the hall wheel's own six colours and
+    a gold star pocket, on a plum A-frame with a gold clapper. 1.9 m to the top. Faces +Z in game
+    (Blender -Y)."""
+    hub = 1.1
+    R0, R1 = 0.12, 0.66
+    cols = ["w_red", "w_orange", "w_yellow", "w_green", "w_blue", "w_violet"]
+    w = []
+    n = 12
+    for k in range(n):
+        a0 = math.pi / 2 - 2 * math.pi * (k - 0.5) / n
+        a1 = math.pi / 2 - 2 * math.pi * (k + 0.5) / n
+        w.append(sector("pocket%d" % k, R0, R1, a0, a1, -0.05, 0.05, cols[k % 6], seg=3))
+        w.append(rod("divider", (math.cos(a0) * R0, -0.055, math.sin(a0) * R0),
+                     (math.cos(a0) * R1, -0.055, math.sin(a0) * R1), 0.012, "gold", verts=6))
+    w.append(torus("rim", 0.7, 0.05, (0, 0, 0), "gold", rot=(math.radians(90), 0, 0)))
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        w.append(ball("bulb", 0.03, (math.cos(a) * 0.7, -0.06, math.sin(a) * 0.7), "glow_bulb", subdiv=1))
+    w.append(cyl("hub", 0.13, 0.14, (0, 0, 0), "gold", verts=24, rot=(math.radians(90), 0, 0)))
+    w.append(cyl("hub_star", 0.09, 0.03, (0, -0.08, 0), "glow_pink", verts=5, rot=(math.radians(90), 0, 0)))
+    for o in w:
+        o.location.z += hub
+    p = list(w)
+    for x in (-1, 1):
+        p.append(box("leg", (0.12, 0.16, hub + 0.2), (x * 0.42, 0.18, (hub + 0.2) / 2), "plum", bevel=0.02,
+                     rot=(0, math.radians(-14 * x), 0)))
+        p.append(box("foot", (0.36, 0.5, 0.1), (x * 0.58, 0.18, 0.05), "gold", bevel=0.02))
+    p.append(cyl("axle", 0.05, 0.3, (0, 0.1, hub), "brass", verts=12, rot=(math.radians(90), 0, 0)))
+    top = hub + 0.76
+    p.append(cyl("clapper", 0.09, 0.2, (0, -0.07, top - 0.02), "gold", verts=3, r2=0.0, rot=(math.radians(180), 0, 0)))
+    p.append(ball("clapper_gem", 0.05, (0, -0.08, top + 0.1), "glow_pink", subdiv=2))
+    p.append(box("clapper_mount", (0.22, 0.16, 0.14), (0, 0.1, top + 0.08), "plum", bevel=0.02))
+    p.append(rod("post", (0, 0.18, hub), (0, 0.18, top + 0.06), 0.03, "gold", verts=8))
+    _apply_turns(p)
+    join(p, "prize_wheel")
+    export("prize_wheel")
+
+
 def main():
     wanted = [n for n in args.only.split(",") if n] or list(BUILDERS)
     for name in wanted:

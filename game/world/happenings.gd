@@ -22,6 +22,7 @@ const GeneratorScript := preload("res://systems/pony_generator.gd")
 const AccessoriesScript := preload("res://systems/accessories.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
 const RareGateScript := preload("res://systems/rare_gate.gd")
+const PrizeCounterScript := preload("res://systems/prize_counter.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const LOST_FOAL_REWARD := 150
 
@@ -161,7 +162,8 @@ func _sighting_due(story: Story, t: float) -> bool:
 		return false
 	var today := int(story.get_var("sightings_today", 0)) \
 		if int(story.get_var("sighting_day", -1)) == _cycle() else 0
-	return RareGateScript.sighting_due(today, float(story.get_var("sighting_at", -INF)), t)
+	return RareGateScript.sighting_due(today, float(story.get_var("sighting_at", -INF)), t,
+		PrizeCounterScript.extra_sightings(story, _cycle()))
 
 
 func _player() -> Node3D:

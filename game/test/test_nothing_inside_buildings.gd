@@ -60,7 +60,7 @@ func _spots() -> Dictionary:
 	for who: StringName in PeopleScript.SPOTS:
 		var h: Vector3 = PeopleScript.SPOTS[who][0]
 		s["%s's spot" % who] = [Vector2(h.x, h.z), 0.8]
-	for d: Dictionary in DecorScript.CATALOGUE:
+	for d: Dictionary in DecorScript.CATALOGUE + DecorScript.PRIZES:
 		s["decor %s" % d.id] = [Vector2(d.at.x, d.at.z), float(d.get("clear", 1.5))]
 	s["the signpost"] = [Vector2(RanchScript.SIGNPOST_AT.x, RanchScript.SIGNPOST_AT.z), 0.5]
 	s["the yard sign"] = [Vector2(RanchScript.YARD_SIGN_AT.x, RanchScript.YARD_SIGN_AT.z), 0.5]

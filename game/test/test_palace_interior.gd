@@ -50,7 +50,7 @@ func test_the_two_new_verbs_are_ranked() -> void:
 
 func test_every_station_prompt_names_its_game_and_carries_no_dash() -> void:
 	var words := {&"slots": "slots", &"slots_rush": "rainbow rush", &"wheel": "wheel", &"blackjack": "blackjack",
-		&"racing": "races", &"cage": "games", &"rainboom": "rainboom"}
+		&"racing": "races", &"cage": "prize counter", &"rainboom": "rainboom"}
 	for id: StringName in PalaceInteriorScript.STATIONS:
 		var line: String = InteractionScript.prompt_for(InteractionScript.candidate(
 			InteractionScript.Kind.PALACE_STATION, 1.0, String(id)), "E")
@@ -153,7 +153,7 @@ func test_each_station_opens_the_existing_game_straight_at_its_own_screen() -> v
 	var player: Node3D = ranch.get("player")
 	var menus := {&"slots": ranch.get("slots_menu"), &"slots_rush": ranch.get("slots_menu"), &"wheel": ranch.get("wheel_menu"),
 		&"blackjack": ranch.get("blackjack_menu"), &"racing": ranch.get("race_menu"),
-		&"cage": ranch.get("casino_menu"), &"rainboom": ranch.get("rainboom_menu")}
+		&"cage": ranch.get("prize_menu"), &"rainboom": ranch.get("rainboom_menu")}
 	for id: StringName in PalaceInteriorScript.STATIONS:
 		player.global_position = interior.call("station_point", id)
 		await get_tree().physics_frame
@@ -164,12 +164,9 @@ func test_each_station_opens_the_existing_game_straight_at_its_own_screen() -> v
 		var opened: bool = ranch.call("perform_interaction", action)
 		var menu: CanvasLayer = menus[id]
 		var shown: bool = bool(menu.call("is_open"))
-		var tab := int(menu.call("tab")) if id == &"cage" else -1
 		menu.call("close")
 		assert_true(opened and shown, "E at the %s opened its screen (blocking: %s)" % [id,
 			ranch.call("blocking_menu")])
-		if id == &"cage":
-			assert_eq(tab, CasinoMenuScript.Tab.LOBBY, "the cashier hands her the lobby (no chips)")
 		await get_tree().process_frame
 	assert_false(get_tree().paused, "every menu shut again")
 

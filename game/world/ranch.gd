@@ -578,6 +578,7 @@ const GATE_RAY_REACH := 2.0
 @onready var wheel_menu: CanvasLayer = $WheelMenu
 @onready var blackjack_menu: CanvasLayer = $BlackjackMenu
 @onready var rainboom_menu: CanvasLayer = get_node_or_null(^"RainboomMenu")
+@onready var prize_menu: CanvasLayer = get_node_or_null(^"PrizeMenu")
 @onready var race_track: Node3D = $Strip/Track
 @onready var race_menu: CanvasLayer = $RaceMenu
 ## The screen a new game opens on (Task 8): the player's own pony on a turntable, and the
@@ -1000,7 +1001,7 @@ func _ready() -> void:
 	# behind it. set() by name for the reason _bind_build_menu() gives: a menu whose script
 	# failed to parse is a FAILED check in _report(), not a boot that dies here.
 	for menu: CanvasLayer in [build_menu, market_menu, pause_menu, depot_menu, casino_menu,
-			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
+			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
 		if menu != null:
 			menu.set("can_open", func() -> bool: return false)
 
@@ -2201,6 +2202,7 @@ func _bind_casino_menus() -> void:
 				["race_requested", _on_race_requested]]:
 			if not race_menu.is_connected(pair[0], pair[1]):
 				race_menu.connect(pair[0], pair[1])
+	_bind_prize_menu()
 
 
 ## WHETHER THE PALACE WILL LET HER IN. Always true in this slice.
@@ -2231,7 +2233,7 @@ func enforce_casino_ban() -> bool:
 	if casino_can_enter():
 		return false
 	var shut := false
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
 		if menu == null or not menu.has_method("is_open") or not menu.is_open():
 			continue
 		menu.call("close")
@@ -2762,8 +2764,8 @@ func _bind_pause_menu() -> void:
 ## what keeps the two directions from drifting apart again.
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel,
-			morning_card]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu,
+			letter_panel, morning_card]:
 		if other == menu or other == null:
 			continue
 		if other.has_method("is_open") and other.is_open():
@@ -2883,7 +2885,7 @@ func _apply_player_look() -> void:
 ## What is holding the screen, by name, or "" (the human bot and the pacing log ask).
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu, letter_panel]:
 		if other != null and other.has_method("is_open") and other.is_open():
 			return String(other.name)
 	if people != null and people.is_talking():
@@ -3757,6 +3759,7 @@ func play_slots(stake: int) -> Dictionary:
 	var won: int = rules.payout(reels, stake)
 	if won > 0:
 		_pay_winnings(won)
+		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
 	var bonus: int = rules.bonus_spins(reels)
 	if bonus > 0:
 		_slot_free_spins += bonus
@@ -3800,6 +3803,7 @@ func play_wheel(bets: Array) -> Dictionary:
 	var won: int = WheelScript.payout(bets, segment)
 	if won > 0:
 		_pay_winnings(won)
+		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, staked))
 	if wheel_menu != null and wheel_menu.has_method("show_spin"):
 		wheel_menu.call("show_spin", segment, won, staked)
 	_refresh_casino_menus()
@@ -3853,6 +3857,9 @@ func _blackjack_step() -> Dictionary:
 		won = hand.payout()
 		if won > 0:
 			_pay_winnings(won)
+			_hall_react(&"cheer", PalaceInteriorScript.win_size(won, hand.total_staked()))
+		else:
+			_hall_react(&"groan", PalaceInteriorScript.loss_size(hand.total_staked()))
 		_blackjack_round = null
 	var view: Dictionary = hand.view()
 	if blackjack_menu != null and blackjack_menu.has_method("show_hand"):
@@ -3901,6 +3908,7 @@ func cash_out_rainboom(at: float) -> Dictionary:
 		_refresh_casino_menus()
 		return {"ok": false, "won": 0, "crash": crash}
 	_pay_winnings(won)
+	_hall_react(&"cheer", at)
 	if rainboom_menu != null and rainboom_menu.has_method("show_cash_out"):
 		rainboom_menu.call("show_cash_out", at, won)
 	_refresh_casino_menus()
@@ -3912,6 +3920,8 @@ func cash_out_rainboom(at: float) -> Dictionary:
 func rainboom_crashed() -> bool:
 	if _rainboom_stake <= 0:
 		return false
+	# She rode it all the way to the boom: the bigger the boom, the louder the groan.
+	_hall_react(&"groan", _rainboom_crash)
 	_rainboom_stake = 0
 	_rainboom_crash = 0.0
 	_refresh_casino_menus()
@@ -4051,6 +4061,7 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	var won: int = RaceCardScript.payout(_race_field, _race_lane, _race_stake, winner)
 	if _game_state != null and won > 0:
 		_pay_winnings(won)
+		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, _race_stake))
 	var found: Dictionary = _penned(_race_entrant)
 	if not found.is_empty():
 		var pen: Pen = found["pen"]
@@ -4174,7 +4185,7 @@ func _on_race_requested(uid: StringName, stake: int, lane: int) -> void:
 
 
 func _refresh_casino_menus() -> void:
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
 		if menu != null and menu.has_method("refresh"):
 			menu.call("refresh")
 
@@ -6598,10 +6609,10 @@ func _open_palace_station(id: String) -> bool:
 		return false
 	match id:
 		"cage":
-			if casino_menu == null or not bool(casino_menu.open()):
+			# THE PRIZE COUNTER stands where the chip cage was (plan 2026-12-08 C2); its Lobby
+			# button still opens every game and the house rules.
+			if prize_menu == null or not bool(prize_menu.call("open")):
 				return false
-			# No chips to change any more (2026-12-08): the cashier hands her the lobby, every
-			# game in the house and the house rules.
 			if _game_state != null:
 				_game_state.story.set_flag("cage_visited")
 			palace_interior.set_cage_beacon(false)
@@ -6619,6 +6630,74 @@ func _open_palace_station(id: String) -> bool:
 		"rainboom":
 			return rainboom_menu != null and bool(rainboom_menu.call("open"))
 	return false
+
+
+## THE HALL REACTS (plan 2026-12-08 C6): the regulars near her cheer a big win and groan a big
+## loss. One hook from every settle; PalaceInterior.react() decides what is big and keeps the
+## cooldown, so this only says what happened and where she is.
+func _hall_react(kind: StringName, size: float) -> void:
+	if not _in_palace or palace_interior == null or player == null:
+		return
+	palace_interior.react(kind, size, player.global_position)
+
+
+# --- the Prize Counter (plan 2026-12-08 C2) ----------------------------------------------------
+
+const PrizeDeskScript := preload("res://world/prize_desk.gd")
+var _prize_desk: RefCounted = null
+
+
+## The till behind the counter (world/prize_desk.gd): buys, wears, and the shelf's rows.
+func prize_desk() -> RefCounted:
+	if _prize_desk == null:
+		_prize_desk = PrizeDeskScript.new(self)
+	return _prize_desk
+
+
+func _bind_prize_menu() -> void:
+	if prize_menu == null or not prize_menu.has_method("open"):
+		return
+	prize_menu.set("can_open",
+		func() -> bool: return _no_menu_but(prize_menu) and casino_can_enter())
+	prize_menu.set("chips_provider", func() -> int: return _current_bits())
+	prize_menu.set("rows_provider", func() -> Array: return prize_desk().call("rows"))
+	for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
+			["buy_requested", _on_prize_buy], ["wear_requested", _on_prize_wear],
+			["lobby_requested", _on_prize_lobby]]:
+		if not prize_menu.is_connected(pair[0], pair[1]):
+			prize_menu.connect(pair[0], pair[1])
+
+
+## BUY prize `id` (spend first; world/prize_desk.gd). Returns {"ok", "why"}.
+func buy_prize(id: StringName) -> Dictionary:
+	var got: Dictionary = prize_desk().call("buy", id)
+	if prize_menu != null and prize_menu.has_method("show_bought"):
+		if bool(got.ok):
+			prize_menu.call("show_bought", id)
+		else:
+			prize_menu.call("show_refused", id, String(got.why))
+	if bool(got.ok):
+		_novelty("mechanic", "first_prize", "First prize from the Palace")
+	return got
+
+
+func _on_prize_buy(id: StringName) -> void:
+	buy_prize(id)
+
+
+func _on_prize_wear(id: StringName) -> void:
+	var desk := prize_desk()
+	desk.call("set_worn", id, not bool(desk.call("is_worn", id)))
+	if prize_menu != null and prize_menu.has_method("refresh"):
+		prize_menu.call("refresh")
+
+
+## The counter's Lobby button: every game and the house rules, as the cage used to give.
+func _on_prize_lobby() -> void:
+	if prize_menu != null and prize_menu.has_method("close"):
+		prize_menu.call("close")
+	if casino_menu != null:
+		casino_menu.open()
 
 
 func _stand_one(registry: PonyRegistry, who: String, building_path: NodePath,

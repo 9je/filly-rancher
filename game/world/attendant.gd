@@ -241,3 +241,144 @@ func _play(clip: StringName) -> void:
 	var anim := _anim()
 	if anim != null and anim.has_animation(clip):
 		anim.play(clip, 0.25)
+
+
+# --- reacting to the room (plan 2026-12-08 C6) ----------------------------------------------------
+
+## Over her head when she reacts: a gold star for a cheer, a little rain cloud for a groan (the
+## icon set's own; no words float over anybody).
+const CHEER_ICON := "star"
+const GROAN_ICON := "rain"
+const POP_HEIGHT := 2.35
+## The confetti's colours: the Palace's rainbow.
+const CONFETTI: Array[Color] = [Color(0.93, 0.25, 0.28), Color(0.97, 0.58, 0.20),
+	Color(0.98, 0.86, 0.30), Color(0.36, 0.78, 0.40), Color(0.30, 0.58, 0.95),
+	Color(0.62, 0.38, 0.86)]
+
+var _react_tween: Tween = null
+var _reacted := 0
+var _last_reaction: StringName = &""
+
+
+## How many times she has reacted, and to what last (for the suite).
+func reactions() -> int:
+	return _reacted
+
+
+func last_reaction() -> StringName:
+	return _last_reaction
+
+
+## REACT to a big moment at the tables: turn to `toward` (her parent's space), wait `delay`
+## seconds (so a row of regulars goes off like a wave, not in unison), then cheer (the hop clip,
+## two bounces, a star and confetti) or groan (the head shake, a sag, a rain cloud). Plays under
+## a paused tree too: the win usually lands while a casino menu has the world stopped, and the
+## room around its edges should still go up.
+func react(kind: StringName, toward: Vector3, delay: float = 0.0) -> void:
+	if _walking:
+		return
+	_turn_to(toward - position)
+	_reacted += 1
+	_last_reaction = kind
+	if _react_tween != null and _react_tween.is_valid():
+		_react_tween.kill()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var cheer := kind == &"cheer"
+	var anim := _anim()
+	var clip: StringName = &"hop" if cheer else &"shake"
+	if anim != null and not anim.has_animation(clip):
+		clip = &"laugh" if cheer else &"look"
+	var hold := 1.8
+	_acting = delay + hold + 0.2
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_react_tween = tw
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_callback(func() -> void:
+		_play(clip)
+		_pop(cheer))
+	if _model != null and is_instance_valid(_model):
+		var base_y := 0.0
+		if cheer:
+			for i in 2:
+				tw.tween_property(_model, "position:y", base_y + 0.26 - 0.08 * float(i), 0.17) \
+					.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw.tween_property(_model, "position:y", base_y, 0.2) \
+					.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_interval(hold - 0.74)
+		else:
+			# Her whole body sinks and tips forward a little: the sigh.
+			tw.tween_property(_model, "position:y", base_y - 0.07, 0.35).set_trans(Tween.TRANS_SINE)
+			tw.parallel().tween_property(_model, "rotation:x", deg_to_rad(-7.0), 0.35) \
+				.set_trans(Tween.TRANS_SINE)
+			tw.tween_interval(hold - 0.75)
+			tw.tween_property(_model, "position:y", base_y, 0.4).set_trans(Tween.TRANS_SINE)
+			tw.parallel().tween_property(_model, "rotation:x", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	else:
+		tw.tween_interval(hold)
+	tw.tween_callback(func() -> void:
+		_play(&"idle")
+		process_mode = Node.PROCESS_MODE_INHERIT)
+
+
+## The icon over her head, popping up and fading; confetti too on a cheer.
+func _pop(cheer: bool) -> void:
+	var icon := Sprite3D.new()
+	icon.name = "ReactIcon"
+	icon.texture = IconSet.texture(CHEER_ICON if cheer else GROAN_ICON, 128, false)
+	icon.pixel_size = 0.0042
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.shaded = false
+	icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	icon.position = Vector3(0.0, POP_HEIGHT, 0.0)
+	icon.scale = Vector3.ONE * 0.2
+	add_child(icon)
+	var tw := icon.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(icon, "scale", Vector3.ONE * 1.15, 0.18).set_trans(Tween.TRANS_BACK) \
+		.set_ease(Tween.EASE_OUT)
+	tw.tween_property(icon, "scale", Vector3.ONE, 0.12)
+	tw.parallel().tween_property(icon, "position:y", POP_HEIGHT + 0.35, 1.3)
+	tw.tween_property(icon, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(icon.queue_free)
+	if cheer:
+		add_child(_confetti())
+
+
+func _confetti() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Confetti"
+	p.position = Vector3(0.0, 1.9, 0.0)
+	p.amount = 36
+	p.lifetime = 1.4
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 55.0
+	p.initial_velocity_min = 2.6
+	p.initial_velocity_max = 4.2
+	p.gravity = Vector3(0, -6.5, 0)
+	p.damping_min = 1.0
+	p.damping_max = 2.0
+	p.angular_velocity_min = -360.0
+	p.angular_velocity_max = 360.0
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.07, 0.05)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	quad.material = m
+	p.mesh = quad
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array()
+	ramp.colors = PackedColorArray()
+	ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	for i in CONFETTI.size():
+		ramp.add_point(float(i) / float(CONFETTI.size() - 1), CONFETTI[i])
+	p.color_initial_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+	return p

@@ -64,7 +64,7 @@ const PRIORITY: Array[int] = [Kind.PLOT_BUILD, Kind.PEN_MOVE_IN, Kind.PEN_PLAY, 
 
 ## What each station in the hall says it does (game/world/palace_interior.gd's STATIONS).
 const STATION_PROMPTS := {
-	"cage": "see the games",
+	"cage": "visit the prize counter",
 	"slots": "play slots",
 	"slots_rush": "play Rainbow Rush",
 	"wheel": "play the wheel",
