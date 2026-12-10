@@ -366,6 +366,25 @@ func test_a_curious_pony_approaches_and_stops_short() -> void:
 	assert_almost_eq(pony.get_ground_speed(), 0.0, 0.05, "and then stands still")
 
 
+## TWO AT A TIME (playtest 2026-12-07 item 5: "lots of ponies just bum rushing the
+## player"): four curious ponies notice him at once, and only MAX_APPROACHING walk up; the
+## rest turn where they stand and watch.
+func test_only_two_curious_ponies_walk_up_at_once() -> void:
+	var herd: Array = []
+	for i in 4:
+		herd.append(_spawn(PonyDataScript.Personality.CURIOUS, 3.4, Vector3(0.0, 0.0, float(i) * 1.5)))
+	_add_player(Vector3(5.0, 0.0, 2.0))
+	var most := 0
+	for f in range(RUN_FRAMES * 3):
+		await wait_physics_frames(1)
+		var n := 0
+		for p in herd:
+			if p.state == PonyScript.State.APPROACH:
+				n += 1
+		most = maxi(most, n)
+	assert_eq(most, PonyScript.MAX_APPROACHING, "two walk up, never more")
+
+
 func test_a_bold_pony_ignores_the_player_completely() -> void:
 	var pony := _spawn(PonyDataScript.Personality.BOLD, 6.5, Vector3.ZERO)
 	_add_player(Vector3(1.5, 0.0, 0.0))
