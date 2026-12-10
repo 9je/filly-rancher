@@ -2754,7 +2754,8 @@ func _bind_pause_menu() -> void:
 ## what keeps the two directions from drifting apart again.
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel,
+			morning_card]:
 		if other == menu or other == null:
 			continue
 		if other.has_method("is_open") and other.is_open():
@@ -5921,6 +5922,7 @@ func _pass_time(seconds: float, to_dawn: bool) -> float:
 		var pen := slot.get_built() as Pen
 		if pen != null:
 			pens.append(pen)
+	var before := _bloom_snapshot(pens) if to_dawn else {}
 	while left > 0.0:
 		var step := minf(left, SLEEP_PEN_STEP)
 		for pen in pens:
@@ -5930,8 +5932,12 @@ func _pass_time(seconds: float, to_dawn: bool) -> float:
 	var ok := save_game()
 	_autosave_t = 0.0
 	if to_dawn:
-		_toast("Good morning! Day %d. %s" % [_world.cycle_index() + 1,
-			"The ranch is saved." if ok else "SAVE FAILED. See the log."])
+		# THE MORNING REPORT (overnight 2026-12-09, A1): what the night did, pony by pony,
+		# shown once the fade lifts (_sleep_with_fade). The toast stays for a failed save.
+		_morning_rows = morning_rows(pens, before)
+		_morning_due = true
+		if not ok:
+			_toast("Good morning! Day %d. SAVE FAILED. See the log." % (_world.cycle_index() + 1))
 		_novelty("mechanic", "first_sleep", "Slept the night through at the farmhouse")
 	else:
 		_toast("Nightfall. %s" % ["The ranch is saved." if ok else "SAVE FAILED. See the log."])
@@ -5948,6 +5954,77 @@ func _sleep_with_fade() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
+	show_morning_card()
+
+
+## The rows of last night's report (empty until a night has been slept).
+var _morning_rows: Array = []
+## A night was slept and its report has not been shown yet.
+var _morning_due := false
+var morning_card: CanvasLayer
+
+
+## Every Drifter's Bloom and mark before the night, by uid.
+func _bloom_snapshot(pens: Array[Pen]) -> Dictionary:
+	var out := {}
+	for pen in pens:
+		for inst in pen.ponies():
+			if inst.is_stock():
+				out[inst.uid] = {"bloom": inst.bloom, "marked": inst.is_marked()}
+	return out
+
+
+## WHAT THE NIGHT DID, one row per Drifter who was blank at bedtime: bloomed (found her mark),
+## held (could not grow, and why), growing (her Bloom before and after). Bloomed first, then
+## held (the ones to fix), then the most grown.
+func morning_rows(pens: Array[Pen], before: Dictionary) -> Array:
+	var bloomed: Array = []
+	var held: Array = []
+	var growing: Array = []
+	for pen in pens:
+		for inst in pen.ponies():
+			if not before.has(inst.uid) or bool(before[inst.uid]["marked"]):
+				continue
+			var from: float = before[inst.uid]["bloom"]
+			var row := {"name": inst.display_name(), "from": from, "to": inst.bloom,
+				"race": PonyTraitsScript.race_of(inst), "coat_color": _coat_colour(inst),
+				"portrait": _portrait_of(String(inst.uid), pen.body_for(inst.uid))}
+			if inst.is_marked():
+				row["kind"] = &"bloomed"
+				row["to"] = 1.0
+				row["talent"] = MarkComposerScript.talent_name(
+					StringName(str(inst.stock.get("mark", {}).get("talent", ""))))
+				bloomed.append(row)
+				continue
+			var st := pen.bloom_status(inst)
+			if inst.bloom - from < 0.005:
+				row["kind"] = &"held"
+				row["reason"] = String(st.get("words", "Not growing"))
+				held.append(row)
+			else:
+				row["kind"] = &"growing"
+				growing.append(row)
+	growing.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["to"]) - float(a["from"]) > float(b["to"]) - float(b["from"]))
+	return bloomed + held + growing
+
+
+## Shows last night's report once; false when there is none or something else is up.
+func show_morning_card() -> bool:
+	if not _morning_due:
+		return false
+	if morning_card == null:
+		morning_card = MorningCardScript.new()
+		morning_card.name = "MorningCard"
+		add_child(morning_card)
+		morning_card.opened.connect(_on_menu_opened_any)
+		morning_card.closed.connect(_on_menu_closed)
+	if not _no_menu_but(morning_card):
+		return false
+	var rows := _morning_rows
+	_morning_rows = []
+	_morning_due = false
+	return bool(morning_card.call("show_report", _world.cycle_index() + 1, rows))
 
 
 ## Outdoors, nothing open, nobody talking, no race: count toward the autosave.
@@ -9745,6 +9822,7 @@ const RanchToolsScript := preload("res://world/ranch_tools.gd")
 const HappeningsScript := preload("res://world/happenings.gd")
 const GreetPathScript := preload("res://systems/greet_path.gd")
 var happenings: Happenings
+const MorningCardScript := preload("res://ui/morning_card.gd")
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const NeedsScript := preload("res://systems/needs.gd")
 var tools: RanchTools
