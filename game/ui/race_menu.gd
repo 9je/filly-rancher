@@ -1,12 +1,12 @@
 class_name RaceMenu
 extends "res://ui/table_menu.gd"
-## THE FORM GUIDE. Every pony standing in one of your pens, her live price, and a stake.
+## THE FORM GUIDE. The whole field of six, each runner's live price, and a stake.
 ##
-## YOUR PONY IS YOUR BET. There is no lane to pick and no side bet to place: you enter one
-## of your own and back her to win, and the card pays her odds if she takes it and nothing
-## if she does not. The spec was amended to this on 2026-08-31 after the playtest verdict
-## that backing a Company runner against your own pony felt wrong; the BET tab, and with it
-## the whole "pick a lane" flow, is gone.
+## BACK ANY RUNNER (plan 2026-12-08 C1; a friend "could only bet on Cheerilee"). She still
+## enters one of her own ponies on the rail (lane 1, the gold card; the arrows on it swap
+## which), and she may back ANY of the six to win: her own or one of the Company's five. With
+## nobody penned, the house runs its own reserve on the rail and the bet is on a Company
+## field. This reverses the 2026-08-31 "your pony is your bet" rule.
 ##
 ## THE ODDS ARE PUSHED IN WITH THE ROWS, NOT WORKED OUT HERE. ranch.gd builds the field each
 ## pony would run in, asks RaceCard.decimal_odds() for her price and hands the number over
@@ -29,13 +29,14 @@ const EMPTY_TEXT := "Nobody is standing in your pens. Catch a pony and move her 
 ## WHEEL_FOOTER had to have a distinct name from TableMenu's own FOOTER.
 
 # --- the form guide, in stage local pixels -----------------------------------------------------
-## Five cards at a time. A pen holds more than five ponies, so the window scrolls with the
-## cursor rather than the stage growing without limit down past the bottom of the screen.
-const CARDS_VISIBLE := 5
-const CARD_SIZE := Vector2(1080.0, 96.0)
+## The whole field of six at once (C1: every runner is a bet, so none may hide below a
+## scroll). Cards are a little shorter than the old five-card guide's so six fit the screen.
+## The window still scrolls if a field ever had more.
+const CARDS_VISIBLE := 6
+const CARD_SIZE := Vector2(1080.0, 82.0)
 const CARD_LEFT := 20.0
-const CARD_TOP := 176.0
-const CARD_PITCH := 106.0
+const CARD_TOP := 150.0
+const CARD_PITCH := 90.0
 const STAKE_PITCH := 96.0
 const CHIP_RADIUS := 32.0
 const CARD_PAGE := Rect2(40.0, 20.0, 1040.0, 400.0)
@@ -44,7 +45,7 @@ const CARD_PAGE := Rect2(40.0, 20.0, 1040.0, 400.0)
 ## a track strip with the runners' portraits"): the field loaded into a starting gate on the
 ## dirt, each runner's face over her stall door in her silks with her number, the rail and the
 ## finish post beyond.
-const TRACK := Rect2(20.0, 8.0, 1080.0, 156.0)
+const TRACK := Rect2(20.0, 6.0, 1080.0, 134.0)
 const STALL_W := 118.0
 const GATE_SHOWN := 6
 ## A runner's silks by her place on the card: the colour of her stall door, her saddle cloth
@@ -75,16 +76,24 @@ const FALLBACK_MANE := Color(0.52, 0.52, 0.58)
 
 enum Tab { ENTER, CARD }
 
-## Emitted when she backs one of her own. ranch.gd takes the stake, runs the card and
-## settles at RaceCard.PLAYER_LANE, which is the only lane her bet can ever be on.
-signal race_requested(uid: StringName, stake: int)
+## Emitted when she places a bet: `uid` is the pony she enters on the rail (empty for the
+## house field), `lane` the runner the stake backs. ranch.gd takes the stake, runs the card and
+## settles at `lane`.
+signal race_requested(uid: StringName, stake: int, lane: int)
 
 ## Injected by ranch.gd: what is standing in the pens, as
-## [{"uid", "name", "happiness", "odds", "chance"}].
+## [{"uid", "name", "happiness", "odds", "chance"}]. The ponies she can ENTER.
 var entrants_provider := Callable()
+
+## Injected by ranch.gd: func(uid) -> the six lanes of the field `uid` would run in (empty uid:
+## the house field), each {"lane", "name", "player", "house", "odds", "chance", "happiness",
+## "rank", "field", "coat", "mane", "portrait"}. The runners she can BACK.
+var field_provider := Callable()
 
 var _tab: int = Tab.ENTER
 var _entrant: StringName = &""
+## Which of her penned ponies runs on the rail: an index into entrants().
+var _entry := 0
 
 
 func _ready() -> void:
@@ -146,6 +155,10 @@ func switch_tab(step: int) -> void:
 		# (slots_menu.gd, wheel_menu.gd, blackjack_menu.gd). This is not a page turn.
 		MenuStyleScript.tick_move()
 		return
+	# On her own card, left and right swap which of her ponies runs (C1).
+	if _tab == Tab.ENTER and _selected == RaceCardScript.PLAYER_LANE and can_swap_entry():
+		step_entry(step)
+		return
 	set_tab(posmod(_tab + step, Tab.CARD + 1))
 	MenuStyleScript.tick_page()
 
@@ -155,6 +168,43 @@ func entrants() -> Array[Dictionary]:
 	if not entrants_provider.is_valid():
 		return out
 	for entry in entrants_provider.call():
+		out.append(entry as Dictionary)
+	return out
+
+
+## The pony she is entering on the rail, or empty when nobody is penned (the house field).
+func entry_uid() -> StringName:
+	var list: Array[Dictionary] = entrants()
+	if list.is_empty():
+		return &""
+	return StringName(list[clampi(_entry, 0, list.size() - 1)].get("uid", &""))
+
+
+func entry_index() -> int:
+	return _entry
+
+
+func can_swap_entry() -> bool:
+	return entrants().size() > 1
+
+
+## Swap the pony on the rail to the next (or previous) of hers. The field's prices move with
+## her; the lane she backed stays picked.
+func step_entry(step: int) -> void:
+	var n: int = entrants().size()
+	if n <= 1:
+		return
+	_entry = posmod(_entry + step, n)
+	MenuStyleScript.tick_move()
+	refresh()
+
+
+## THE FIELD ON THE CARD: six lanes, lane order, from ranch.gd's field_provider.
+func cards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not field_provider.is_valid():
+		return out
+	for entry in field_provider.call(entry_uid()):
 		out.append(entry as Dictionary)
 	return out
 
@@ -174,7 +224,7 @@ func selected_entrant_uid() -> StringName:
 ## costs no alignment that was ever really there, and leaves a short name a short row.
 func form_lines() -> Array[String]:
 	var out: Array[String] = []
-	for entry in entrants():
+	for entry in cards():
 		out.append("%s pays %s, spirits %d of 10" % [
 			String(entry.get("name", "Pony")),
 			RaceCardScript.odds_text(float(entry.get("odds", 0.0))),
@@ -202,8 +252,10 @@ func drawn_lines() -> Array[String]:
 			lines.append("exactly %d per cent morale. It is in the staff handbook."
 				% roundi(RaceCardScript.COMPANY_HAPPINESS * 100.0))
 			lines.append("")
-			lines.append("You back your own pony and nobody else. She pays her")
+			lines.append("Back any runner to win, yours or theirs. She pays her")
 			lines.append("odds if she takes it and nothing if she does not.")
+			lines.append("No pony in a pen? The house runs %s on the rail."
+				% String(RaceCardScript.HOUSE_RUNNER["name"]))
 			lines.append("")
 			lines.append("Odds come from her speed, her stamina, her spirit and")
 			lines.append("how happy she is. A hungry pony is a slow pony.")
@@ -217,7 +269,7 @@ func drawn_lines() -> Array[String]:
 func row_count() -> int:
 	if _tab != Tab.ENTER:
 		return 0
-	var n: int = entrants().size()
+	var n: int = cards().size()
 	# Cards, the stake row, and the Place bet button (item 46).
 	return n + 2 if n > 0 else 0
 
@@ -225,7 +277,7 @@ func row_count() -> int:
 func stage_size() -> Vector2:
 	if _tab == Tab.CARD:
 		return Vector2(STAGE_WIDTH, 440.0)
-	var shown: int = mini(entrants().size(), CARDS_VISIBLE)
+	var shown: int = mini(cards().size(), CARDS_VISIBLE)
 	return Vector2(STAGE_WIDTH, CARD_TOP + CARD_PITCH * float(maxi(shown, 1)) + 96.0)
 
 
@@ -242,7 +294,7 @@ var _scroll := 0
 
 
 func first_visible_card() -> int:
-	var total: int = entrants().size()
+	var total: int = cards().size()
 	if total <= CARDS_VISIBLE:
 		return 0
 	return clampi(_scroll, 0, total - CARDS_VISIBLE)
@@ -268,7 +320,7 @@ func is_card_visible(index: int) -> bool:
 
 
 func scroll_cards(step: int) -> void:
-	var total: int = entrants().size()
+	var total: int = cards().size()
 	var before := first_visible_card()
 	_scroll = clampi(before + step, 0, maxi(0, total - CARDS_VISIBLE))
 	if _scroll != before:
@@ -286,7 +338,7 @@ func move_selection(step: int) -> void:
 
 ## A cursor on a card (the arrow keys) brings that card into the window.
 func _keep_cursor_in_view() -> void:
-	var total: int = entrants().size()
+	var total: int = cards().size()
 	if _selected < 0 or _selected >= total:
 		return
 	var first := first_visible_card()
@@ -315,7 +367,7 @@ func card_rect(index: int) -> Rect2:
 
 
 func stake_chip_rect(index: int) -> Rect2:
-	var shown: int = mini(entrants().size(), CARDS_VISIBLE)
+	var shown: int = mini(cards().size(), CARDS_VISIBLE)
 	var y: float = CARD_TOP + CARD_PITCH * float(shown) + 48.0
 	var centre := Vector2(CARD_LEFT + 110.0 + CHIP_RADIUS + STAKE_PITCH * float(index), y)
 	return Rect2(centre - Vector2(CHIP_RADIUS, CHIP_RADIUS) * 1.1,
@@ -327,10 +379,10 @@ func card_page_rect() -> Rect2:
 
 
 ## THE ROW FOR SELECTABLE POSITION `index`: an entrant's card, or the whole stake row for the
-## one position past the last entrant (row_count() is entrants().size() + 1 whenever the pens
+## one position past the last entrant (row_count() is cards().size() + 1 whenever the pens
 ## are not empty; see _on_stake_row()). Same list stage_hit_rects() walks, in the same order.
 func row_rect(index: int) -> Rect2:
-	var total: int = entrants().size()
+	var total: int = cards().size()
 	if index < total:
 		return card_rect(index)
 	if index == total + 1:
@@ -361,7 +413,7 @@ func first_row_line_index() -> int:
 
 
 func focus_rect() -> Rect2:
-	if _tab != Tab.ENTER or entrants().is_empty():
+	if _tab != Tab.ENTER or cards().is_empty():
 		return Rect2()
 	if _on_stake_row():
 		if stakes().is_empty():
@@ -369,17 +421,17 @@ func focus_rect() -> Rect2:
 		return to_viewport(stake_chip_rect(clampi(stake_index(), 0, stakes().size() - 1)))
 	if _on_bet_row():
 		return to_viewport(bet_button_rect())
-	return to_viewport(card_rect(clampi(_selected, 0, entrants().size() - 1)))
+	return to_viewport(card_rect(clampi(_selected, 0, cards().size() - 1)))
 
 
 func focused_id() -> StringName:
-	if _tab != Tab.ENTER or entrants().is_empty():
+	if _tab != Tab.ENTER or cards().is_empty():
 		return &""
 	if _on_stake_row():
 		return StringName("stake:%d" % stake_index())
 	if _on_bet_row():
 		return &"bet"
-	return StringName("entrant:%d" % clampi(_selected, 0, entrants().size() - 1))
+	return StringName("entrant:%d" % clampi(_selected, 0, cards().size() - 1))
 
 
 func paint(ci: Control) -> void:
@@ -391,7 +443,7 @@ func paint(ci: Control) -> void:
 		PaintScript.plate(ci, CARD_PAGE, font, "", page)
 		return
 
-	var field: Array[Dictionary] = entrants()
+	var field: Array[Dictionary] = cards()
 	if field.is_empty():
 		# THE EMPTY STATE IS A PICTURE PLUS THE SENTENCE, not the sentence alone. A player who
 		# has caught nothing yet is the player who most needs to be told what to do next.
@@ -409,7 +461,11 @@ func paint(ci: Control) -> void:
 		var card: Rect2 = card_rect(index)
 		var picked: bool = index == _selected
 		var silks: Color = silks_colour(index)
-		PaintScript.rounded(ci, card, 14.0, Color(PaintScript.FELT, 1.0 if picked else 0.78),
+		# Her own runner's card is warmer than the Company's, so the rail reads as hers.
+		var felt: Color = PaintScript.FELT
+		if index == RaceCardScript.PLAYER_LANE and bool(entry.get("player", false)):
+			felt = PaintScript.FELT.lerp(PaintScript.GOLD_DIM, 0.32)
+		PaintScript.rounded(ci, card, 14.0, Color(felt, 1.0 if picked else 0.78),
 			PaintScript.GOLD if picked else PaintScript.GOLD_DIM, 3.0 if picked else 2.0)
 		# Her silks down the card's left edge, a stripe of her colour with a white pinstripe.
 		PaintScript.rounded(ci, Rect2(card.position + Vector2(4.0, 4.0), Vector2(16.0, card.size.y - 8.0)),
@@ -426,16 +482,19 @@ func paint(ci: Control) -> void:
 		_paint_face(ci, centre, PORTRAIT * 0.44, entry, coat, mane)
 		_saddle_cloth(ci, centre + Vector2(PORTRAIT * 0.34, PORTRAIT * 0.3), index, 15.0)
 
+		var name_max: float = 420.0
+		if index == RaceCardScript.PLAYER_LANE:
+			name_max = _paint_rail_tag(ci, card, entry, t)
 		PaintScript.text(ci, MenuStyleScript.title_font(),
-			card.position + Vector2(NAME_X, 44.0), String(entry.get("name", "Pony")), 28,
-			MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT, 420.0)
+			card.position + Vector2(NAME_X, 34.0), String(entry.get("name", "Pony")), 28,
+			MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT, name_max)
 		# Her spirits as five hearts (a hungry pony is a slow pony), labelled.
 		var spirits: float = clampf(float(entry.get("happiness", 0.0)), 0.0, 1.0) * 5.0
-		PaintScript.text(ci, font, card.position + Vector2(SPIRITS_X, 80.0), "Spirits",
+		PaintScript.text(ci, font, card.position + Vector2(SPIRITS_X, 70.0), "Spirits",
 			MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0)
 		for h: int in 5:
-			var at := Rect2(card.position + Vector2(SPIRITS_X + 78.0 + 26.0 * float(h), 60.0),
+			var at := Rect2(card.position + Vector2(SPIRITS_X + 78.0 + 26.0 * float(h), 52.0),
 				Vector2(22.0, 22.0))
 			if float(h) + 0.5 <= spirits:
 				IconSet.draw(ci, "suit_hearts", at)
@@ -444,14 +503,14 @@ func paint(ci: Control) -> void:
 
 		# HER CHANCE, AS A NUMBER AND A BAR: what the odds are built from.
 		var chance: float = clampf(float(entry.get("chance", 0.0)), 0.0, 1.0)
-		PaintScript.text(ci, font, card.position + Vector2(CHANCE_X, 32.0), "Chance to win",
+		PaintScript.text(ci, font, card.position + Vector2(CHANCE_X, 28.0), "Chance to win",
 			MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0)
 		# Right-aligned text needs its box's width, or it starts at the point and runs on.
 		PaintScript.text(ci, MenuStyleScript.numeral_font(),
-			card.position + Vector2(CHANCE_X, 34.0), "%d%%" % roundi(chance * 100.0),
+			card.position + Vector2(CHANCE_X, 30.0), "%d%%" % roundi(chance * 100.0),
 			26, PaintScript.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, CHANCE_WIDTH)
-		var track := Rect2(card.position + Vector2(CHANCE_X, 52.0), Vector2(CHANCE_WIDTH, 16.0))
+		var track := Rect2(card.position + Vector2(CHANCE_X, 44.0), Vector2(CHANCE_WIDTH, 16.0))
 		PaintScript.rounded(ci, track, 8.0, PaintScript.FELT_DARK, PaintScript.GOLD_DIM, 1.0)
 		PaintScript.rounded(ci, Rect2(track.position,
 			Vector2(maxf(track.size.y, track.size.x * chance), track.size.y)), 8.0,
@@ -476,7 +535,7 @@ func paint(ci: Control) -> void:
 			var share := float(entry.get("chance", 0.0)) * float(field_n)
 			var pace: String = "Quick" if share >= 1.15 else ("Fair" if share >= 0.8 else "Slow")
 			var tint: Color = Color(0.36, 0.7, 0.4) if pace == "Quick" else (Color(0.85, 0.65, 0.25) if pace == "Fair" else Color(0.85, 0.32, 0.3))
-			var pill := Rect2(card.position + Vector2(SPIRITS_X + 262.0, 59.0), Vector2(110.0, 26.0))
+			var pill := Rect2(card.position + Vector2(SPIRITS_X + 262.0, 50.0), Vector2(110.0, 26.0))
 			PaintScript.rounded(ci, pill, 14.0, tint, tint.darkened(0.3), 2.0)
 			PaintScript.label(ci, MenuStyleScript.title_font(), pill, pace, 17, Color.WHITE)
 		if index == _picked:
@@ -523,7 +582,7 @@ func paint(ci: Control) -> void:
 		Color(0.35, 0.22, 0.05) if ready_ else Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), 0.0)
 	PaintScript.rounded(ci, bet, 30.0, PaintScript.GOLD if ready_ else Color(0.3, 0.22, 0.36),
 		Color(1.0, 0.95, 0.8) if ready_ else PaintScript.GOLD_DIM, 3.0)
-	var words := "Pick a pony"
+	var words := "Pick a runner"
 	if ready_:
 		words = "Place bet: %d on %s" % [selected_stake(), String(field[_picked].get("name", "her"))]
 	PaintScript.label(ci, MenuStyleScript.title_font(), bet.grow(-10.0), words, 24,
@@ -565,6 +624,54 @@ static func round_chip(ci: CanvasItem, c: Vector2, r: float, colour: Color, valu
 	var w := font.get_string_size(digits, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	ci.draw_string(font, c + Vector2(-w * 0.5, font.get_ascent(size) * 0.36), digits,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+
+
+## THE RAIL CARD'S BADGE: a gold "Your pony" pill beside her name (silver "House runner" on a
+## house field), and when she has more than one pony penned, the two swap arrows. Returns how
+## wide her name may draw so it stops short of both.
+const TAG_SIZE := 16
+const SWAP_RADIUS := 17.0
+const SWAP_X := Vector2(470.0, 516.0)
+const SWAP_Y := 26.0
+
+
+func _paint_rail_tag(ci: Control, card: Rect2, entry: Dictionary, t: float) -> float:
+	var hers: bool = bool(entry.get("player", false))
+	var words: String = "Your pony" if hers else "House runner"
+	var font: Font = MenuStyleScript.title_font()
+	var name_font_w: float = font.get_string_size(String(entry.get("name", "Pony")),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	var tag_w: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 22.0
+	var limit: float = (SWAP_X.x - SWAP_RADIUS - 10.0) if can_swap_entry() else 540.0
+	var name_max: float = minf(name_font_w, limit - NAME_X - tag_w - 10.0)
+	var pill := Rect2(card.position + Vector2(NAME_X + name_max + 10.0, 12.0), Vector2(tag_w, 26.0))
+	var fill: Color = PaintScript.GOLD if hers else PaintScript.HOUSE_SILVER
+	PaintScript.rounded(ci, pill, 13.0, fill, fill.darkened(0.35), 2.0)
+	PaintScript.label(ci, font, pill.grow(-3.0), words, TAG_SIZE, PaintScript.CARD_INK)
+	if can_swap_entry():
+		for i: int in 2:
+			var c: Vector2 = card.position + Vector2(SWAP_X[i], SWAP_Y)
+			var lit: bool = _selected == RaceCardScript.PLAYER_LANE
+			ci.draw_circle(c + Vector2(0, 2), SWAP_RADIUS, Color(0, 0, 0, 0.35))
+			ci.draw_circle(c, SWAP_RADIUS, PaintScript.GOLD if lit else PaintScript.GOLD_DIM)
+			var d: float = -1.0 if i == 0 else 1.0
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(7.0 * d, 0.0),
+				c + Vector2(-5.0 * d, -8.0), c + Vector2(-5.0 * d, 8.0)]), PaintScript.CARD_INK)
+	return maxf(60.0, name_max)
+
+
+## The rail card's two swap arrows in stage space, or none when there is nothing to swap to.
+func swap_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _tab != Tab.ENTER or not can_swap_entry() or cards().is_empty() \
+			or not is_card_visible(RaceCardScript.PLAYER_LANE):
+		return out
+	var card: Rect2 = card_rect(RaceCardScript.PLAYER_LANE)
+	for i: int in 2:
+		var c: Vector2 = card.position + Vector2(SWAP_X[i], SWAP_Y)
+		out.append(Rect2(c - Vector2(SWAP_RADIUS, SWAP_RADIUS) * 1.2,
+			Vector2(SWAP_RADIUS, SWAP_RADIUS) * 2.4))
+	return out
 
 
 ## Her face on a disc, or her coat and mane as two dots until the baker has her.
@@ -652,9 +759,9 @@ func _paint_track(ci: Control, field: Array[Dictionary], t: float) -> void:
 		# Her face over the door, then the door in front of her.
 		var coat: Color = entry.get("coat", FALLBACK_COAT)
 		var mane: Color = entry.get("mane", FALLBACK_MANE)
-		var face_at := Vector2(stall.get_center().x, stall.position.y + 46.0)
-		_paint_face(ci, face_at, 38.0, entry, coat, mane)
-		var door := Rect2(sx + 12.0, stall.position.y + 70.0, STALL_W - 24.0, stall.end.y - stall.position.y - 70.0)
+		var face_at := Vector2(stall.get_center().x, stall.position.y + 38.0)
+		_paint_face(ci, face_at, 32.0, entry, coat, mane)
+		var door := Rect2(sx + 12.0, stall.position.y + 60.0, STALL_W - 24.0, stall.end.y - stall.position.y - 60.0)
 		PaintScript.rounded(ci, door, 6.0, silks, silks.darkened(0.35), 2.0)
 		ci.draw_line(door.position + Vector2(6.0, 10.0), Vector2(door.end.x - 6.0, door.position.y + 10.0),
 			Color(1.0, 1.0, 1.0, 0.5), 2.0, true)
@@ -672,7 +779,7 @@ func _paint_track(ci: Control, field: Array[Dictionary], t: float) -> void:
 func confirm() -> bool:
 	if _tab != Tab.ENTER:
 		return false
-	var list: Array[Dictionary] = entrants()
+	var list: Array[Dictionary] = cards()
 	if list.is_empty():
 		return false
 	if _on_stake_row():
@@ -691,19 +798,20 @@ func confirm() -> bool:
 	return true
 
 
-## Back the picked pony for the picked stake. False with nothing picked or no chips.
+## Back the picked runner for the picked stake, with her pony (or the house) on the rail.
+## False with nothing picked or no bits.
 func place_bet() -> bool:
-	var list: Array[Dictionary] = entrants()
+	var list: Array[Dictionary] = cards()
 	if _picked < 0 or _picked >= list.size() or selected_stake() <= 0:
 		return false
-	_entrant = StringName(list[_picked]["uid"])
+	_entrant = entry_uid()
 	MenuStyleScript.tick_confirm()
 	_sound_call(&"play", [&"chip_clink"])
-	race_requested.emit(_entrant, selected_stake())
+	race_requested.emit(_entrant, selected_stake(), picked_lane())
 	return true
 
 
-## The pony the bet is on: an entrant index, or -1 before one is picked.
+## The runner the bet is on: a card index, or -1 before one is picked.
 var _picked := -1
 
 
@@ -711,25 +819,35 @@ func picked_index() -> int:
 	return _picked
 
 
+## The lane of the picked runner (its own "lane" key, which is its card index on a real field),
+## or -1 before one is picked.
+func picked_lane() -> int:
+	var list: Array[Dictionary] = cards()
+	if _picked < 0 or _picked >= list.size():
+		return -1
+	return int(list[_picked].get("lane", _picked))
+
+
 func open() -> bool:
 	_picked = -1
 	_scroll = 0
+	_entry = clampi(_entry, 0, maxi(0, entrants().size() - 1))
 	return super.open()
 
 
 func _on_stake_row() -> bool:
-	var n: int = entrants().size()
+	var n: int = cards().size()
 	return n > 0 and _selected == n
 
 
 func _on_bet_row() -> bool:
-	var n: int = entrants().size()
+	var n: int = cards().size()
 	return n > 0 and _selected == n + 1
 
 
 ## The Place bet button, in stage space: right of the stake chips.
 func bet_button_rect() -> Rect2:
-	var shown: int = mini(entrants().size(), CARDS_VISIBLE)
+	var shown: int = mini(cards().size(), CARDS_VISIBLE)
 	var y: float = CARD_TOP + CARD_PITCH * float(shown) + 18.0
 	return Rect2(Vector2(CARD_LEFT + CARD_SIZE.x - BET_SIZE.x, y), BET_SIZE)
 
@@ -752,7 +870,7 @@ func stage_hit_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if _tab != Tab.ENTER:
 		return out
-	var n: int = entrants().size()
+	var n: int = cards().size()
 	if n == 0:
 		return out
 	for i in n:
@@ -765,8 +883,23 @@ func stage_hit_rects() -> Array[Rect2]:
 	return out
 
 
+## THE SWAP ARROWS SIT ON THE RAIL CARD, so they are asked before the card under them (the
+## hit list answers the first rect that holds the point, and the card comes first in it).
+func _on_stage_input(event: InputEvent) -> void:
+	if _open and _stage != null and MouseRowsScript.is_left_click(event):
+		var at: Vector2 = (event as InputEventMouseButton).position
+		var arrows: Array[Rect2] = swap_rects()
+		for i: int in arrows.size():
+			if arrows[i].has_point(at):
+				point_at_row(RaceCardScript.PLAYER_LANE)
+				step_entry(-1 if i == 0 else 1)
+				_stage.accept_event()
+				return
+	super._on_stage_input(event)
+
+
 func on_stage_hit(index: int) -> void:
-	var n: int = entrants().size()
+	var n: int = cards().size()
 	var k: int = stakes().size()
 	if index < n:
 		take_row(index)

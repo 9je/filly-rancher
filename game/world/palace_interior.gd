@@ -57,7 +57,13 @@ const ARRIVAL := Vector3(0.0, 0.05, 12.8)
 const ARRIVAL_YAW := 0.0
 
 ## The games, in the order the old lobby listed them. Ids, not menu rows: ranch.gd maps them.
-const STATIONS: Array[StringName] = [&"cage", &"slots", &"slots_rush", &"wheel", &"blackjack", &"racing"]
+const STATIONS: Array[StringName] = [&"cage", &"slots", &"slots_rush", &"wheel", &"blackjack", &"racing",
+	&"rainboom"]
+## THE RAINBOOM CABINET (plan 2026-12-08 C3): back left of the hall, between the slot wall and
+## the wheel stage, facing down the room. Built from primitives here (there is no pc_* model
+## for it yet): a plum console, a screen with a rainbow climbing it, and a rainbow arch on top.
+const RAINBOOM_AT := Vector3(-7.4, 0.0, -11.4)
+const RAINBOOM_YAW := 20.0
 ## The island's machines (SLOT_ROW from here on) are Rainbow Rush, the second machine
 ## (owner 2026-11-11); the wall row is the classic one.
 const RUSH_FROM := 8
@@ -542,6 +548,10 @@ func _furniture() -> void:
 	_piece("pc_race_booth", BOOTH_AT, -90.0)
 	_box_body(LayersScript.PROPS, Vector3(5.2, 4.9, 2.9), BOOTH_AT + Vector3(-1.35, 2.45, 0), -90.0)
 	_spots[&"racing"] = [BOOTH_AT + Vector3(-3.6, 0, 0)] as Array[Vector3]
+	_rainboom_cabinet()
+	_box_body(LayersScript.PROPS, Vector3(1.7, 2.8, 1.1), RAINBOOM_AT + Vector3(0, 1.4, -0.1),
+		RAINBOOM_YAW)
+	_spots[&"rainboom"] = [RAINBOOM_AT + _facing(RAINBOOM_YAW) * 1.5] as Array[Vector3]
 	# The doors back out, and the rope lane up to them.
 	_piece("pc_exit_door", EXIT_AT, 180.0)
 	_exit_spot = EXIT_AT + Vector3(0, 0, -1.4)
@@ -563,6 +573,132 @@ func _furniture() -> void:
 	_piece("pc_neon_star", Vector3(HALF_WIDTH - 0.12, 3.5, -2.0), -90.0)
 	for c: Vector3 in CHANDELIERS:
 		_piece("pc_chandelier", c)
+
+
+## RAINBOOM'S CABINET, from boxes and ribbons: the console and its backboard toon styled like
+## the kit, the screen, the rainbow climbing it and the arch over the top lit (unshaded, so
+## they glow in the hall's low light the way the bulbs do).
+const RAINBOW: Array[Color] = [Color(0.93, 0.25, 0.28), Color(0.97, 0.58, 0.20),
+	Color(0.98, 0.86, 0.30), Color(0.36, 0.78, 0.40), Color(0.30, 0.58, 0.95),
+	Color(0.62, 0.38, 0.86)]
+
+
+func _rainboom_cabinet() -> void:
+	var root := Node3D.new()
+	root.name = "RainboomCabinet"
+	root.position = RAINBOOM_AT
+	root.rotation.y = deg_to_rad(RAINBOOM_YAW)
+	_pieces.add_child(root)
+	var solid := Node3D.new()
+	solid.name = "Body"
+	root.add_child(solid)
+	_cab_box(solid, Vector3(1.5, 1.1, 0.9), Vector3(0, 0.55, 0), Color(0.36, 0.16, 0.42))
+	_cab_box(solid, Vector3(1.56, 0.08, 0.96), Vector3(0, 1.12, 0), Color(0.98, 0.80, 0.36))
+	_cab_box(solid, Vector3(1.7, 1.7, 0.3), Vector3(0, 2.0, -0.32), Color(0.16, 0.08, 0.22))
+	_cab_box(solid, Vector3(1.78, 0.08, 0.36), Vector3(0, 2.86, -0.32), Color(0.98, 0.80, 0.36))
+	ToonStylerScript.style(solid, &"building")
+	# The screen: a night sky with the rainbow trail climbing it to a white star.
+	var screen := _glow_quad(Vector2(1.44, 1.36), Color(0.10, 0.10, 0.28))
+	screen.position = Vector3(0, 2.0, -0.165)
+	root.add_child(screen)
+	var trail := PackedVector2Array()
+	for i in 13:
+		var f := float(i) / 12.0
+		trail.append(Vector2(-0.6 + 1.1 * f, -0.5 + 0.95 * f * f))
+	for k in RAINBOW.size():
+		var band := _ribbon(trail, 0.035, Vector2(0, 0.17 - 0.035 * float(k)), RAINBOW[k])
+		band.position = Vector3(0, 2.0, -0.16 + 0.002 * float(k))
+		root.add_child(band)
+	var star := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.07
+	ball.height = 0.14
+	star.mesh = ball
+	star.material_override = _glow_material(Color(1.0, 0.98, 0.86), 3.0)
+	star.position = Vector3(0.5, 2.0 + 0.45 + 0.02, -0.14)
+	root.add_child(star)
+	# The arch: six half rings over the top.
+	for k in RAINBOW.size():
+		var arc := PackedVector2Array()
+		var r: float = 0.92 - 0.075 * float(k)
+		for i in 25:
+			var a := PI * float(i) / 24.0
+			arc.append(Vector2(cos(a) * r, sin(a) * r))
+		var ring := _ribbon(arc, 0.075, Vector2.ZERO, RAINBOW[k])
+		ring.position = Vector3(0, 2.9, -0.32)
+		root.add_child(ring)
+	# Its name on the console front, gold on plum.
+	var plate := Label3D.new()
+	plate.name = "RainboomSign"
+	plate.text = "RAINBOOM"
+	plate.font_size = 64
+	plate.pixel_size = 0.004
+	plate.outline_size = 12
+	plate.modulate = Color(1.0, 0.88, 0.42)
+	plate.outline_modulate = Color(0.2, 0.05, 0.25)
+	plate.position = Vector3(0, 0.78, 0.456)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(plate)
+	# Its own light, rainbow warm, so the corner reads from the door.
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.7, 0.9)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 4.5
+	lamp.position = Vector3(0, 2.4, 1.2)
+	root.add_child(lamp)
+
+
+func _cab_box(parent: Node3D, size: Vector3, at: Vector3, colour: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	var m := StandardMaterial3D.new()
+	m.albedo_color = colour
+	box.material = m
+	mi.mesh = box
+	mi.position = at
+	parent.add_child(mi)
+
+
+static func _glow_material(colour: Color, energy: float = 1.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = colour
+	m.emission_enabled = true
+	m.emission = colour
+	m.emission_energy_multiplier = energy
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+static func _glow_quad(size: Vector2, colour: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	mi.material_override = _glow_material(colour, 0.6)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## A flat strip `width` wide along `points` (XY, metres), shifted by `offset`, in one lit colour.
+static func _ribbon(points: PackedVector2Array, width: float, offset: Vector2,
+		colour: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in points.size() - 1:
+		var a: Vector2 = points[i] + offset
+		var b: Vector2 = points[i + 1] + offset
+		var n: Vector2 = (b - a).normalized().orthogonal() * width * 0.5
+		var quad := [a - n, a + n, b + n, b - n]
+		for idx in [0, 1, 2, 0, 2, 3]:
+			var p: Vector2 = quad[idx]
+			st.add_vertex(Vector3(p.x, p.y, 0.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _glow_material(colour)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 ## The unit vector a piece turned `yaw_deg` faces, in this node's XZ.

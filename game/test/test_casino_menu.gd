@@ -164,7 +164,7 @@ func test_the_six_lobby_tiles_tile_the_stage_without_overlapping() -> void:
 ## LOBBY_ROWS IS NOT REWRITTEN. The strings are what the tiles are TITLED and DESCRIBED
 ## from (five since the cage went, 2026-12-08), split at their own colon, and the wording is already good.
 func test_the_lobby_rows_are_unchanged_and_every_one_splits_at_a_colon() -> void:
-	assert_eq(CasinoMenuScript.LOBBY_ROWS.size(), 5, "the cage row went with the chips")
+	assert_eq(CasinoMenuScript.LOBBY_ROWS.size(), 6, "the cage went with the chips; Rainboom came")
 	assert_eq(CasinoMenuScript.LOBBY_ROWS[0], "Slots: three reels, one lever, the fast one")
 	for row: String in CasinoMenuScript.LOBBY_ROWS:
 		assert_true(row.contains(": "), "'%s' has no title and description to split" % row)

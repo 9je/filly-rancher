@@ -35,7 +35,7 @@ enum Tab { LOBBY, RULES }
 ## The rows in the lobby, in order. The enum and LOBBY_ROWS are indexed together.
 ## NO CAGE (owner 2026-12-08: "kill the chips idea it would be easier to just be able to
 ## gamble with your money"): every game stakes her bits, so there is nothing to change.
-enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RULES }
+enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, RULES }
 
 ## ONE LINE PER ROOM, AND EVERY ONE OF THEM SAYS WHAT IT IS FOR. "Slots" is a noun a player
 ## already knows; "Wheel" is not, and neither is "Cage". The second half of each row is the
@@ -52,10 +52,15 @@ enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RULES }
 const LOBBY_ROWS: Array[String] = [
 	"Slots: three reels, one lever, the fast one",
 	"The Wheel: back a colour or back a number",
-	"Blackjack: get closer to 21 than the dealer, without going over",
-	"Racing: enter one of your own ponies and back her to win",
-	"House rules: exactly how much we keep, printed by us",
+	"Blackjack: get closer to 21 than the dealer",
+	"Racing: back any runner to win",
+	"Rainboom: cash out before she booms",
+	"House rules: exactly what we keep",
 ]
+
+## Each tile's picture: a CasinoPaint.draw_room() case, by Row. The first four keep the old
+## row-plus-one numbering (the cage was 0); Rainboom's climbing rainbow is case 6.
+const ROOM_ART: Array[int] = [1, 2, 3, 4, 6, 5]
 
 const TAB_NAMES: Array[String] = ["Lobby", "House rules"]
 const TITLE := "Spectra Palace"
@@ -248,6 +253,7 @@ func confirm() -> bool:
 			# table_menu.gd's open()). Ticking tick_confirm() here too made one keypress
 			# fire two sounds on those four rows, so only the tab-turn rows get one here.
 			var opens_a_table: bool = _selected == Row.SLOTS or _selected == Row.WHEEL \
+				or _selected == Row.RAINBOOM \
 				or _selected == Row.BLACKJACK or _selected == Row.RACING
 			room_requested.emit(_selected)
 			if not opens_a_table:
@@ -466,7 +472,7 @@ func paint(ci: Control) -> void:
 					Color(PaintScript.PLUM_DARK, 1.0 if picked else 0.74),
 					PaintScript.GOLD if picked else PaintScript.GOLD_DIM, 2.0)
 				PaintScript.draw_room(ci, Rect2(tile.position + Vector2(16.0, 10.0),
-					Vector2(tile.size.x - 32.0, TILE_ART_HEIGHT)), i + 1)  # art by the old row (cage was 0)
+					Vector2(tile.size.x - 32.0, TILE_ART_HEIGHT)), ROOM_ART[i])
 				# SPLIT AT THE COLON OF ITS OWN LOBBY_ROWS ENTRY. The six strings are not
 				# rewritten: game/test/test_casino_menu.gd and the no dash sweeps read them,
 				# and the wording is already good.

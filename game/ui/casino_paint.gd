@@ -77,6 +77,11 @@ const TIER_COLOURS: Array[Color] = [
 ## card / Blackjack.RANKS. See game/ui/blackjack_menu.gd on why that is presentation only.
 const SUIT_COLORS: Array[Color] = [CARD_RED, CARD_RED, CARD_INK, CARD_INK]
 
+## Rainboom's six bands, red at the top, for the tile and the game's own trail.
+const RAINBOW_BANDS: Array[Color] = [Color(0.93, 0.25, 0.28), Color(0.97, 0.58, 0.20),
+	Color(0.98, 0.86, 0.30), Color(0.36, 0.78, 0.40), Color(0.30, 0.58, 0.95),
+	Color(0.62, 0.38, 0.86)]
+
 ## Segments in a drawn ellipse. 28 is smooth at a 34 px chip and still cheap at a stack of
 ## eight; a circle would be draw_circle's job, and Godot has no ellipse call at all.
 const ELLIPSE_SEGMENTS := 28
@@ -764,6 +769,26 @@ static func draw_room(ci: CanvasItem, box: Rect2, row: int) -> void:
 			for i: int in 4:
 				ci.draw_line(_at(box, 0.24, 0.30 + 0.14 * float(i)),
 					_at(box, 0.76, 0.30 + 0.14 * float(i)), Color(GOLD_DIM, 0.8), 2.0, true)
+		6:
+			# RAINBOOM: a night sky, a rainbow trail climbing it, and the boom at its tip.
+			var sky := Rect2(_at(box, 0.12, 0.06), box.size * Vector2(0.76, 0.88))
+			rounded(ci, sky, 8.0, Color(0.10, 0.09, 0.26), GOLD, 2.0)
+			for s: int in 7:
+				ci.draw_circle(_at(sky, fposmod(0.13 + 0.37 * float(s), 0.9) + 0.05,
+					fposmod(0.21 + 0.53 * float(s), 0.6) + 0.06), 1.6, Color(1, 1, 1, 0.7))
+			for k: int in RAINBOW_BANDS.size():
+				var pts := PackedVector2Array()
+				for i: int in 13:
+					var f: float = float(i) / 12.0
+					pts.append(_at(sky, 0.08 + 0.66 * f, 0.88 - 0.62 * f * f) \
+						+ Vector2(0.0, -10.0 + 3.4 * float(k)))
+				ci.draw_polyline(pts, RAINBOW_BANDS[k], 3.6, true)
+			var tip: Vector2 = _at(sky, 0.76, 0.24)
+			for r: int in 3:
+				ci.draw_arc(tip, sky.size.y * (0.12 + 0.07 * float(r)), 0.0, TAU, 28,
+					Color(RAINBOW_BANDS[r * 2], 0.85 - 0.22 * float(r)), 3.0, true)
+			ci.draw_colored_polygon(star_points(Rect2(tip - Vector2(11, 11), Vector2(22, 22))),
+				Color(1.0, 0.98, 0.86))
 
 
 ## The wallet icons: a bit is a gold coin with a notch cut out of its rim, a chip is a chip.

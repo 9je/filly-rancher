@@ -357,3 +357,71 @@ func test_a_pony_who_was_never_priced_is_priced_now() -> void:
 	assert_almost_eq(float(result["odds"]),
 		RaceCardScript.decimal_odds(fresh, RaceCardScript.PLAYER_LANE), 1e-6,
 		"an unquoted uid builds its own card rather than settling against nothing")
+
+
+# --- plan 2026-12-08 C1: back any runner -----------------------------------------------------
+
+## A Company runner backed and winning pays HER odds off the quoted field; the toast keeps the
+## "X takes it. You win N bits!" shape hud.gd's TOAST_RULES parses.
+func test_backing_a_company_runner_pays_her_odds_when_she_wins() -> void:
+	var rows: Array[Dictionary] = _ranch.race_field_rows(_inst.uid)
+	assert_eq(rows.size(), 6, "the whole field is quoted")
+	var lane := 3
+	var result: Dictionary = _ranch.start_race(_inst.uid, STAKE, lane)
+	assert_true(bool(result["ok"]))
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE, "the stake is out before the run")
+	assert_almost_eq(float(result["odds"]), float(rows[lane]["odds"]), 1e-6,
+		"she settles at the price on her card")
+	_track.running = false
+	_hud.said.clear()
+	_ranch._on_race_finished([lane, 0, 1, 2, 4, 5], lane)
+	var paid: int = RaceCardScript.payout(result["field"], lane, STAKE, lane)
+	assert_gt(paid, STAKE)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE + paid)
+	assert_eq(_hud.said.back(), "%s takes it. You win %d bits!" % [rows[lane]["name"], paid])
+	assert_true(_body.visible, "her own pony ran on the rail and is shown again")
+
+
+func test_backing_a_company_runner_pays_nothing_when_she_loses() -> void:
+	var rows: Array[Dictionary] = _ranch.race_field_rows(_inst.uid)
+	assert_true(bool(_ranch.start_race(_inst.uid, STAKE, 2)["ok"]))
+	_track.running = false
+	_hud.said.clear()
+	_ranch._on_race_finished(WINNING_ORDER, RaceCardScript.PLAYER_LANE)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE, "her own pony winning pays nothing")
+	assert_eq(_hud.said.back(), "%s takes it. %s was not in front today." % [
+		rows[0]["name"], rows[2]["name"]])
+
+
+func test_backing_her_own_pony_still_pays_her_odds() -> void:
+	var rows: Array[Dictionary] = _ranch.race_field_rows(_inst.uid)
+	assert_true(bool(rows[0]["player"]), "her pony is on the rail")
+	var result: Dictionary = _ranch.start_race(_inst.uid, STAKE)
+	_track.running = false
+	_ranch._on_race_finished(WINNING_ORDER, RaceCardScript.PLAYER_LANE)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE
+		+ RaceCardScript.payout(result["field"], 0, STAKE, 0))
+
+
+## NOBODY PENNED: the house field runs, a bet on it is a real bet, and nothing of hers is hidden.
+func test_a_field_with_no_pony_of_hers_runs_and_settles() -> void:
+	var rows: Array[Dictionary] = _ranch.race_field_rows(&"")
+	assert_eq(rows.size(), 6)
+	for r: Dictionary in rows:
+		assert_false(bool(r["player"]), "no lane is hers")
+	assert_eq(String(rows[0]["name"]), String(RaceCardScript.HOUSE_RUNNER["name"]))
+	var result: Dictionary = _ranch.start_race(&"", STAKE, 4)
+	assert_true(bool(result["ok"]), "a house field runs")
+	assert_eq((result["field"] as Array).size(), 6)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE, "stake first")
+	assert_true(_body.visible, "her pen pony is not in this race")
+	_track.running = false
+	_ranch._on_race_finished([4, 0, 1, 2, 3, 5], 4)
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE
+		+ RaceCardScript.payout(result["field"], 4, STAKE, 4))
+
+
+func test_a_lane_off_the_card_is_refused_and_takes_nothing() -> void:
+	assert_false(bool(_ranch.start_race(_inst.uid, STAKE, 6)["ok"]))
+	assert_false(bool(_ranch.start_race(_inst.uid, STAKE, -1)["ok"]))
+	assert_eq(_ranch._economy.bits, STARTING_CHIPS)

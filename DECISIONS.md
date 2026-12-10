@@ -1037,3 +1037,19 @@ Source air strafing and bunny hopping for the player (game/actors/player/player.
 - **Off** (old air control, old landing) while sneaking, carrying a pony in the beam, or when the ranch sets `hop_blocked`: in the Palace hall (and moving through its doors), under any menu, in a conversation, during a cinematic (ranch.gd `_no_other_menu_open`). Menus also pause the tree.
 - **Autohop** is a Settings > Gameplay toggle, default on. Off, a press within the 0.12 s jump buffer before landing still hops.
 - The gallop clip's playback scales with speed past the sprint too (it already did while sprinting). Not done: wind rising with speed, the speedometer toggle.
+
+## 2026-12-09 -- Casino: back any runner at the races; Rainboom crash game
+
+**C1 Races: back any runner.**
+- **Your pony runs, but your bet is yours to place.** She still enters on lane 0 (pen body hidden as before); the form guide shows all six runners with live decimal odds, and picking any card backs that runner to Win. Payout = stake x the backed lane's quoted odds. This reverses "your pony is your bet".
+- **Several penned ponies:** the rail card (lane 0) has swap arrows to change who you enter; the field and odds are requoted.
+- **No penned pony:** the race runs an all-Company field; lane 0 is a house runner, "Petty Cash" (a stock shy filly, middling stats).
+- The losing toast now names the backed runner: "X takes it. Y was not in front today." (hud TOAST_RULES generalised). The win toast format did not change.
+
+**C3 Rainboom (crash game).**
+- **The odds:** crash = max(1, 0.97 / (1 - u)), floored to the cent, capped at 100x, so the house edge is 3%. Because of the flooring, about 4% of rounds boom at 1.00x (1 - 0.97/1.01). Cash out at 1.00x is refused, so the 3% edge holds at every cash-out target. The multiplier climbs as exp(0.11 t), so 2x takes about 6.3 s.
+- **Stake first:** play_rainboom takes the stake before the crash is rolled. cash_out_rainboom settles only at or below the crash; a late one is refused and the round is lost.
+- **Closing the screen:** during liftoff it refunds; mid-flight it cashes out at the current multiplier. A live round is also refunded on window close, like an open race.
+- **Edge test:** the test checks the empirical edge within 0.5% at the 1.5x and 2x targets over 200k seeded draws. At higher targets the standard error is about the size of the tolerance (3x showed 3.5% on one seed).
+- **The look:** a linear multiplier axis, so the curve bends upward. The pegasus is painted procedurally (no portrait asset). The sky is a clipped layer, so the boom rings stay inside it.
+- **Hall:** the cabinet is built from primitives (rainbow arch, glowing screen, plate) at (-7.4, -11.4), prompt "Play Rainboom"; the lobby has a new tile with rainbow art. Lobby subtitles were shortened so all six fit (Racing, Blackjack, House rules).

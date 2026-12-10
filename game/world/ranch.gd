@@ -174,6 +174,7 @@ const BuildingScript := preload("res://world/building.gd")
 const CasinoScript := preload("res://systems/casino.gd")
 const SlotsScript := preload("res://systems/slots.gd")
 const WheelScript := preload("res://systems/wheel.gd")
+const RainboomScript := preload("res://systems/rainboom.gd")
 const BlackjackScript := preload("res://systems/blackjack.gd")
 const BlackjackRoundScript := preload("res://systems/blackjack_round.gd")
 const CasinoMenuScript := preload("res://ui/casino_menu.gd")
@@ -576,6 +577,7 @@ const GATE_RAY_REACH := 2.0
 @onready var slots_menu: CanvasLayer = $SlotsMenu
 @onready var wheel_menu: CanvasLayer = $WheelMenu
 @onready var blackjack_menu: CanvasLayer = $BlackjackMenu
+@onready var rainboom_menu: CanvasLayer = get_node_or_null(^"RainboomMenu")
 @onready var race_track: Node3D = $Strip/Track
 @onready var race_menu: CanvasLayer = $RaceMenu
 ## The screen a new game opens on (Task 8): the player's own pony on a turntable, and the
@@ -998,7 +1000,7 @@ func _ready() -> void:
 	# behind it. set() by name for the reason _bind_build_menu() gives: a menu whose script
 	# failed to parse is a FAILED check in _report(), not a boot that dies here.
 	for menu: CanvasLayer in [build_menu, market_menu, pause_menu, depot_menu, casino_menu,
-			slots_menu, wheel_menu, blackjack_menu, race_menu]:
+			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
 		if menu != null:
 			menu.set("can_open", func() -> bool: return false)
 
@@ -2147,7 +2149,7 @@ func _bind_casino_menus() -> void:
 		if not casino_menu.is_connected(pair[0], pair[1]):
 			casino_menu.connect(pair[0], pair[1])
 
-	for table: CanvasLayer in [slots_menu, wheel_menu, blackjack_menu]:
+	for table: CanvasLayer in [slots_menu, wheel_menu, blackjack_menu, rainboom_menu]:
 		if table == null or not table.has_method("open"):
 			continue
 		table.set("can_open",
@@ -2171,6 +2173,13 @@ func _bind_casino_menus() -> void:
 	if blackjack_menu != null and blackjack_menu.has_signal("action_requested") \
 			and not blackjack_menu.is_connected("action_requested", _on_blackjack_action):
 		blackjack_menu.connect("action_requested", _on_blackjack_action)
+	if rainboom_menu != null and rainboom_menu.has_signal("launch_requested"):
+		for pair in [["launch_requested", _on_rainboom_launch],
+				["cash_out_requested", _on_rainboom_cash_out],
+				["crash_seen", _on_rainboom_crash_seen],
+				["round_abandoned", _on_rainboom_abandoned]]:
+			if not rainboom_menu.is_connected(pair[0], pair[1]):
+				rainboom_menu.connect(pair[0], pair[1])
 
 	if race_menu != null and race_menu.has_method("open"):
 		race_menu.set("can_open",
@@ -2178,6 +2187,8 @@ func _bind_casino_menus() -> void:
 		race_menu.set("chips_provider", func() -> int: return _current_chips())
 		race_menu.set("entrants_provider",
 			func() -> Array[Dictionary]: return race_entrants())
+		race_menu.set("field_provider",
+			func(uid: StringName) -> Array[Dictionary]: return race_field_rows(uid))
 		for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
 				["race_requested", _on_race_requested]]:
 			if not race_menu.is_connected(pair[0], pair[1]):
@@ -2212,7 +2223,7 @@ func enforce_casino_ban() -> bool:
 	if casino_can_enter():
 		return false
 	var shut := false
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
 		if menu == null or not menu.has_method("is_open") or not menu.is_open():
 			continue
 		menu.call("close")
@@ -2369,6 +2380,80 @@ func race_entrants() -> Array[Dictionary]:
 				"portrait": _portrait_of(String(inst.uid), pen.body_for(inst.uid)),
 			})
 	return out
+
+
+## THE WHOLE FIELD, PRICED, for the race she would enter `uid` in (plan 2026-12-08 C1: "could
+## only bet on Cheerilee"). Six rows, lane order: her pony on RaceCard.PLAYER_LANE (or the
+## house runner when `uid` is empty or not in a pen), the Company's five behind her, each with
+## her own live price off RaceCard.decimal_odds(field, lane). Any of the six can be backed.
+## Priced here and only here, off the same quoted card start_race() settles against.
+func race_field_rows(uid: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var field: Array[Dictionary] = _race_field_for(uid)
+	if field.is_empty():
+		return out
+	var chances: Array[float] = RaceCardScript.win_chances(field)
+	if _stock_palette == null:
+		_stock_palette = StockPaletteScript.load_stock()
+	var found: Dictionary = {} if uid.is_empty() else _penned(uid)
+	for lane: int in field.size():
+		var e: Dictionary = field[lane]
+		var rank := 1
+		for other in field:
+			if float(other["rating"]) > float(e["rating"]):
+				rank += 1
+		var stock: Dictionary = e.get("stock", {})
+		var coat: Color = NAMED_COAT
+		var mane: Color = NAMED_MANE
+		var portrait: Texture2D = null
+		var hers: bool = bool(e.get("player", false))
+		var inst: PonyInstance = found.get("inst") if hers and not found.is_empty() else null
+		# A named pony's colours are not on file (see NAMED_COAT); a stock pony's and every
+		# Company runner's come off the crowd palette.
+		var named: bool = inst != null and not inst.is_stock()
+		if not named and _stock_palette != null and not stock.is_empty():
+			coat = _stock_palette.coat_at(int(stock.get("coat", 0)))
+			mane = _stock_palette.mane_at(int(stock.get("mane", 0)))
+		if inst != null:
+			portrait = _portrait_of(String(inst.uid), (found["pen"] as Pen).body_for(inst.uid))
+		out.append({
+			"lane": lane,
+			"uid": e.get("uid", &""),
+			"name": String(e.get("name", "Pony")),
+			"player": hers,
+			"house": bool(e.get("house", false)),
+			"happiness": float(e.get("happiness", 0.5)),
+			"odds": RaceCardScript.decimal_odds(field, lane),
+			"chance": chances[lane] if lane < chances.size() else 0.0,
+			"rank": rank,
+			"field": field.size(),
+			"coat": coat,
+			"mane": mane,
+			"portrait": portrait,
+		})
+	return out
+
+
+## The card `uid` would run on: the quote the guide already priced when there is one, a fresh
+## build otherwise; the house field for an empty uid. Empty for a pony who is not penned or is
+## already out on the track. Every quote is kept in _quoted_fields, so the field a race settles
+## against is the one whose prices were on the screen.
+func _race_field_for(uid: StringName) -> Array[Dictionary]:
+	if _quoted_fields.has(uid):
+		return _quoted_fields[uid]
+	var field: Array[Dictionary] = []
+	if uid.is_empty():
+		field = RaceCardScript.build_house_field(CompanyRunnersScript.load_shipped())
+	else:
+		if is_racing(uid):
+			return field
+		var found: Dictionary = _penned(uid)
+		if found.is_empty():
+			return field
+		field = RaceCardScript.build_field(RaceCardScript.entrant_from(found["inst"]),
+			CompanyRunnersScript.load_shipped())
+	_quoted_fields[uid] = field
+	return field
 
 
 ## A pony's baked portrait (PortraitBaker), or null while it bakes; the race guide redraws
@@ -2669,7 +2754,7 @@ func _bind_pause_menu() -> void:
 ## what keeps the two directions from drifting apart again.
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel]:
 		if other == menu or other == null:
 			continue
 		if other.has_method("is_open") and other.is_open():
@@ -2789,7 +2874,7 @@ func _apply_player_look() -> void:
 ## What is holding the screen, by name, or "" (the human bot and the pacing log ask).
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, letter_panel]:
 		if other != null and other.has_method("is_open") and other.is_open():
 			return String(other.name)
 	if people != null and people.is_talking():
@@ -3768,12 +3853,99 @@ func _blackjack_step() -> Dictionary:
 		"settled": settled}
 
 
+## THE RAINBOOM ROUND ON THE BOARD (plan 2026-12-08 C3): its stake, 0 when no round is live,
+## and the multiplier it booms at, drawn when the stake went down.
+var _rainboom_stake := 0
+var _rainboom_crash := 0.0
+
+
+## LIFT OFF. The stake comes out first, then the crash point is drawn off the casino's seeded
+## generator, and the menu is TOLD where she booms so it can fly her there; the settle never
+## trusts the menu (cash_out_rainboom() checks the multiplier against the crash itself).
+## One round at a time. Returns {"ok", "crash", "stake"}.
+func play_rainboom(stake: int) -> Dictionary:
+	var refused := {"ok": false, "crash": 0.0, "stake": 0}
+	if _game_state == null or _rainboom_stake > 0 or not _can_stake(stake):
+		return refused
+	if not _take_stake(stake):
+		return refused
+	_rainboom_stake = stake
+	_rainboom_crash = RainboomScript.crash_point(_casino_rng)
+	if rainboom_menu != null and rainboom_menu.has_method("show_launch"):
+		rainboom_menu.call("show_launch", _rainboom_crash, stake)
+	_refresh_casino_menus()
+	return {"ok": true, "crash": _rainboom_crash, "stake": stake}
+
+
+## CASH OUT at multiplier `at`. In time (at <= the crash) pays stake * at and ends the round;
+## after the boom it is refused and the round is settled as lost. A cash out at or under 1.00x
+## (she is still on the ground) is refused and the round flies on. Returns {"ok", "won",
+## "crash"}.
+func cash_out_rainboom(at: float) -> Dictionary:
+	if _rainboom_stake <= 0 or at <= RainboomScript.START:
+		return {"ok": false, "won": 0, "crash": _rainboom_crash}
+	var crash: float = _rainboom_crash
+	var won: int = RainboomScript.payout(_rainboom_stake, at, crash)
+	_rainboom_stake = 0
+	_rainboom_crash = 0.0
+	if won <= 0:
+		_refresh_casino_menus()
+		return {"ok": false, "won": 0, "crash": crash}
+	_pay_winnings(won)
+	if rainboom_menu != null and rainboom_menu.has_method("show_cash_out"):
+		rainboom_menu.call("show_cash_out", at, won)
+	_refresh_casino_menus()
+	return {"ok": true, "won": won, "crash": crash}
+
+
+## SHE BOOMED WITH THE STAKE STILL ON BOARD: the round is lost. Returns whether a round was
+## live to lose.
+func rainboom_crashed() -> bool:
+	if _rainboom_stake <= 0:
+		return false
+	_rainboom_stake = 0
+	_rainboom_crash = 0.0
+	_refresh_casino_menus()
+	return true
+
+
+## A round that never finished (the window closed mid flight) hands its stake back, the same
+## rule refund_open_race() keeps: the house may take a bet it settles, not one it never ran.
+func refund_open_rainboom() -> int:
+	if _rainboom_stake <= 0:
+		return 0
+	var refunded: int = _rainboom_stake
+	_rainboom_stake = 0
+	_rainboom_crash = 0.0
+	_pay_winnings(refunded)
+	return refunded
+
+
+func _on_rainboom_launch(stake: int) -> void:
+	_novelty("mechanic", "first_casino", "First game at the casino")
+	play_rainboom(stake)
+
+
+func _on_rainboom_cash_out(at: float) -> void:
+	cash_out_rainboom(at)
+
+
+func _on_rainboom_crash_seen() -> void:
+	rainboom_crashed()
+
+
+## She walked away while her pony was still on the pad: the round never flew, so it refunds.
+func _on_rainboom_abandoned() -> void:
+	refund_open_rainboom()
+	_refresh_casino_menus()
+
+
 ## RUN A RACE. Returns {"ok": bool, "field": Array, "result": Dictionary, "odds": float}.
 ##
-## YOUR PONY IS YOUR BET, so there is no lane argument: the entrant always runs on
-## RaceCard.PLAYER_LANE and that is the only lane the stake can be on. The lane parameter
-## this used to take let a caller back a Company runner, which is what the 2026-08-31
-## playtest asked to have removed.
+## BACK ANY RUNNER (plan 2026-12-08 C1; a friend "could only bet on Cheerilee"). `uid` is the
+## pony she enters on RaceCard.PLAYER_LANE, or empty for the house field (nobody of hers
+## penned); `lane` is the runner the stake is on, any of the six. The 2026-08-31 rule ("your
+## pony is your bet") is reversed: entering her own stays the draw, backing is free.
 ##
 ## WHAT DOES NOT HAPPEN HERE, and it is still the point of the whole thing: the entrant is
 ## not taken out of her pen, not handed to the track, not adopted by anything and not freed.
@@ -3784,7 +3956,7 @@ func _blackjack_step() -> Dictionary:
 ## THE STAKE COMES OUT BEFORE THE FIELD IS DRAWN, the same order every table here uses. The
 ## seed comes off the casino's own generator, so a gate that called set_casino_seed() gets the
 ## same race every run and a player gets a different one every time.
-func start_race(uid: StringName, stake: int) -> Dictionary:
+func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_LANE) -> Dictionary:
 	var refused := {"ok": false, "field": [], "result": {}, "odds": 0.0}
 	if _game_state == null or race_track == null or race_track.call("is_running"):
 		return refused
@@ -3793,28 +3965,28 @@ func start_race(uid: StringName, stake: int) -> Dictionary:
 	# hook could still call this directly. The Palace either lets her in or it does not.
 	if not casino_can_enter():
 		return refused
-	var found: Dictionary = _penned(uid)
-	if found.is_empty():
-		return refused
+	# An empty uid is the house field: nobody of hers runs, and there is no pen body to hide.
+	var found: Dictionary = {}
+	if not uid.is_empty():
+		found = _penned(uid)
+		if found.is_empty():
+			return refused
 	if not _can_stake(stake):
 		return refused
-	var inst: PonyInstance = found["inst"]
 	# THE FIELD THE ODDS WERE QUOTED FROM, when there is one. A uid with no quote (a gate or
 	# a save hook calling straight in without opening the panel) rebuilds, which is the same
 	# field the guide would have shown had it been asked.
-	var field: Array[Dictionary] = []
-	if _quoted_fields.has(uid):
-		field = _quoted_fields[uid]
-	if field.is_empty():
-		field = RaceCardScript.build_field(
-			RaceCardScript.entrant_from(inst), CompanyRunnersScript.load_shipped())
+	var field: Array[Dictionary] = _race_field_for(uid)
+	if field.is_empty() or lane < 0 or lane >= field.size():
+		return refused
 	if not _take_stake(stake):
 		return refused
 
 	var result: Dictionary = RaceCardScript.run(field, _casino_rng.randi())
 
-	var pen: Pen = found["pen"]
-	var body: Node3D = pen.body_for(uid)
+	var body: Node3D = null
+	if not found.is_empty():
+		body = (found["pen"] as Pen).body_for(uid)
 	if body != null:
 		# HIDDEN, NEVER REMOVED. She is still in the pen's roster, still in the save, and
 		# still standing where she was; the player just does not see her in two places.
@@ -3849,18 +4021,19 @@ func start_race(uid: StringName, stake: int) -> Dictionary:
 	_sound_call(&"play_loop", [&"race_crowd_loop"])
 	_sound_call(&"play_loop", [&"race_gallop"])
 	_race_entrant = uid
-	_race_lane = RaceCardScript.PLAYER_LANE
+	_race_lane = lane
 	_race_stake = stake
 	_race_field = field
 
 	if race_menu != null and race_menu.has_method("close"):
 		race_menu.close()
 	_toast("They are under orders at the Spectra Palace!")
-	# Watched, not read about (P8 items 63, 64): only for a person playing, never a gate.
+	# Watched, not read about (P8 items 63, 64): only for a person playing, never a gate. The
+	# camera rides the runner she BACKED, which is the one she wants to see.
 	if _interactive:
-		RaceCinematic.play(self, race_track, result, inst.display_name())
+		RaceCinematic.play(self, race_track, result, String(field[lane]["name"]), lane)
 	return {"ok": true, "field": field, "result": result,
-		"odds": RaceCardScript.decimal_odds(field, RaceCardScript.PLAYER_LANE)}
+		"odds": RaceCardScript.decimal_odds(field, lane)}
 
 
 ## The wire. Pay the bet, give the racer back her pen body, and write what running did to her.
@@ -3880,8 +4053,12 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 		if winner >= 0 and winner < _race_field.size() else "the field"
 	if won > 0:
 		_toast("%s takes it. You win %d bits!" % [winner_name, won])
-	else:
+	elif _race_lane == RaceCardScript.PLAYER_LANE and not _race_entrant.is_empty():
 		_toast("%s takes it. Your pony was not in front today." % winner_name)
+	else:
+		var backed: String = String(_race_field[_race_lane]["name"]) \
+			if _race_lane >= 0 and _race_lane < _race_field.size() else "Your pick"
+		_toast("%s takes it. %s was not in front today." % [winner_name, backed])
 	_refresh_casino_menus()
 	_sound_call(&"stop_loop", [&"race_gallop"])
 	_sound_call(&"stop_loop", [&"race_crowd_loop"])
@@ -3966,6 +4143,7 @@ func refund_open_race() -> int:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		refund_open_race()
+		refund_open_rainboom()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		# THE GAMEPLAY TAB'S "Pause when the window loses focus": alt-tab away and the ranch
 		# waits under the pause menu instead of running on without her.
@@ -3982,12 +4160,12 @@ func get_race_menu() -> CanvasLayer:
 	return race_menu
 
 
-func _on_race_requested(uid: StringName, stake: int) -> void:
-	start_race(uid, stake)
+func _on_race_requested(uid: StringName, stake: int, lane: int) -> void:
+	start_race(uid, stake, lane)
 
 
 func _refresh_casino_menus() -> void:
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu]:
 		if menu != null and menu.has_method("refresh"):
 			menu.call("refresh")
 
@@ -4028,6 +4206,8 @@ func _on_room_requested(row: int) -> void:
 			_open_table(blackjack_menu)
 		CasinoMenuScript.Row.RACING:
 			_open_table(race_menu)
+		CasinoMenuScript.Row.RAINBOOM:
+			_open_table(rainboom_menu)
 
 
 ## Close the lobby and open one table over the top of it. Closing first, and not after, so
@@ -4052,6 +4232,8 @@ func get_table_menu(row: int) -> CanvasLayer:
 			return blackjack_menu
 		CasinoMenuScript.Row.RACING:
 			return race_menu
+		CasinoMenuScript.Row.RAINBOOM:
+			return rainboom_menu
 	return null
 
 
@@ -5516,6 +5698,7 @@ func _sync_game_state() -> void:
 	# refund_open_race(); save_game() refuses outright while the track runs, so in practice
 	# the only write that ever reaches a live race is the one on the way out.
 	refund_open_race()
+	refund_open_rainboom()
 	var owned: Array[PonyInstance] = []
 	var seen := {}
 	var beam: Node3D = player.get_magic_beam()
@@ -6332,6 +6515,8 @@ func _open_palace_station(id: String) -> bool:
 			return blackjack_menu != null and bool(blackjack_menu.call("open"))
 		"racing":
 			return race_menu != null and bool(race_menu.call("open"))
+		"rainboom":
+			return rainboom_menu != null and bool(rainboom_menu.call("open"))
 	return false
 
 

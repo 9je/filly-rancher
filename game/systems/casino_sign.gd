@@ -20,6 +20,7 @@ const SlotsScript := preload("res://systems/slots.gd")
 const WheelScript := preload("res://systems/wheel.gd")
 const BlackjackScript := preload("res://systems/blackjack.gd")
 const RaceCardScript := preload("res://systems/race_card.gd")
+const RainboomScript := preload("res://systems/rainboom.gd")
 
 const HEADLINE := "Spectra Palace"
 const SPONSOR := "proudly sponsored by Cloudsdale Weather Corporation"
@@ -67,6 +68,7 @@ static func lines() -> Array[String]:
 		wheel_line(),
 		edge_line("Blackjack", BlackjackScript.house_edge()),
 		edge_line("Racing", RaceCardScript.TAKEOUT),
+		edge_line("Rainboom", RainboomScript.house_edge()),
 		"Blackjack is measured against the card on the placard.",
 		"Play better than the card and you do better than that.",
 		"Please gamble responsibly. Your ponies are counting on you!",

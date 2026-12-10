@@ -11,10 +11,12 @@ const RaceCardScript := preload("res://systems/race_card.gd")
 const PICK_RING := Color(1.0, 0.82, 0.25, 1.0)
 
 
-static func play(ranch: Node, track: Node3D, result: Dictionary, pick_name: String) -> void:
+## `lane` is the runner she BACKED (plan 2026-12-08 C1: any runner in the field), and the one
+## the camera rides and rings.
+static func play(ranch: Node, track: Node3D, result: Dictionary, pick_name: String,
+		lane: int = RaceCardScript.PLAYER_LANE) -> void:
 	if ranch == null or track == null or not ranch.is_inside_tree():
 		return
-	var lane: int = RaceCardScript.PLAYER_LANE
 	var times: Array = result.get("times", [])
 	var total := 0.0
 	for t in times:

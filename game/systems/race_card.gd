@@ -102,6 +102,22 @@ const RACE_HUNGER := 0.20
 const RACE_HAPPINESS := 0.12
 
 
+## THE HOUSE'S OWN RUNNER, for a field with nobody of hers in it (plan 2026-12-08 C1: a player
+## with an empty pen can still have a bet). She runs on PLAYER_LANE, which is only a lane
+## number here, at the Company's morale, on a hidden stock record like the other five. Her
+## numbers put her mid field: a reserve, not a ringer.
+const HOUSE_RUNNER := {
+	"name": "Petty Cash",
+	"uid": &"",
+	"data_id": &"stock_shy",
+	"speed": 4.8,
+	"stamina": 5.5,
+	"spirit": 5.0,
+	"happiness": COMPANY_HAPPINESS,
+	"stock": {"coat": 4, "mane": 0, "eyes": 1},
+}
+
+
 ## Her form, from her stats and her mood. See the class comment for where the weights and
 ## the ranges come from.
 static func rating(speed: float, stamina: float, spirit: float, happiness: float) -> float:
@@ -169,6 +185,16 @@ static func build_field(entrant: Dictionary, runners: CompanyRunners) -> Array[D
 			"rating": rating(float(runner["speed"]), float(runner["stamina"]),
 				float(runner["spirit"]), COMPANY_HAPPINESS),
 		})
+	return field
+
+
+## SIX COMPANY LANES AND NONE OF HERS: the house runner on PLAYER_LANE, the five behind her.
+## Same shape as build_field() in every key, with "player" false on every lane, so the odds,
+## the track and the menu take it without a special case.
+static func build_house_field(runners: CompanyRunners) -> Array[Dictionary]:
+	var field: Array[Dictionary] = build_field(HOUSE_RUNNER, runners)
+	field[PLAYER_LANE]["player"] = false
+	field[PLAYER_LANE]["house"] = true
 	return field
 
 

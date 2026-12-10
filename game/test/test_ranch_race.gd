@@ -165,9 +165,9 @@ func test_the_form_guide_prices_every_penned_pony_and_nobody_else() -> void:
 		assert_between(float(row["chance"]), 0.0, 1.0)
 
 
-## YOUR PONY IS YOUR BET. There is no lane argument any more, so the only price a race can
-## ever settle at is the one the form guide quoted for RaceCard.PLAYER_LANE.
-func test_a_race_can_only_ever_be_backed_on_the_player_s_own_lane() -> void:
+## WITH NO LANE GIVEN THE BET IS ON HER OWN PONY, at the price the guide quoted for
+## RaceCard.PLAYER_LANE; any other lane settles at that lane's own quoted price (plan C1).
+func test_a_race_settles_at_the_quoted_price_of_the_lane_backed() -> void:
 	var built := _ranch_with_pony(FakeTrackThatAccepts.new())
 	var ranch: RanchScript = built["ranch"]
 	var rows: Array[Dictionary] = ranch.race_entrants()
@@ -176,6 +176,8 @@ func test_a_race_can_only_ever_be_backed_on_the_player_s_own_lane() -> void:
 	assert_almost_eq(float(race["odds"]),
 		RaceCardScript.decimal_odds(race["field"], RaceCardScript.PLAYER_LANE), 0.0001,
 		"the quoted price and the settled price are the same number")
+	assert_almost_eq(float(race["odds"]), float(rows[0]["odds"]), 0.0001)
+	assert_eq(ranch._race_lane, RaceCardScript.PLAYER_LANE)
 
 
 ## A ROW THAT ALWAYS REFUSES IS A ROW THAT LIES (Ruling 27). start_race() refuses a pony who

@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://world/ranch.gd" id="1"]
 [ext_resource type="Script" path="res://world/terrain.gd" id="2"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://world/race_track.gd" id="22"]
 [ext_resource type="PackedScene" path="res://ui/race_menu.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://ui/letter_panel.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://ui/rainboom_menu.tscn" id="rainboom_menu"]
 [ext_resource type="Script" path="res://world/mailbox.gd" id="25"]
 [ext_resource type="Script" path="res://world/night_lights.gd" id="26"]
 [ext_resource type="Script" path="res://world/sky_events.gd" id="27"]
@@ -400,6 +401,8 @@ collision_mask = 15
 [node name="BlackjackMenu" parent="." instance=ExtResource("21")]
 
 [node name="RaceMenu" parent="." instance=ExtResource("23")]
+
+[node name="RainboomMenu" parent="." instance=ExtResource("rainboom_menu")]
 
 [node name="LetterPanel" parent="." instance=ExtResource("24")]
 
