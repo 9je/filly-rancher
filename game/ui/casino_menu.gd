@@ -35,7 +35,7 @@ enum Tab { LOBBY, RULES }
 ## The rows in the lobby, in order. The enum and LOBBY_ROWS are indexed together.
 ## NO CAGE (owner 2026-12-08: "kill the chips idea it would be easier to just be able to
 ## gamble with your money"): every game stakes her bits, so there is nothing to change.
-enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, RULES }
+enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, CLOUD_DROP, RULES }
 
 ## ONE LINE PER ROOM, AND EVERY ONE OF THEM SAYS WHAT IT IS FOR. "Slots" is a noun a player
 ## already knows; "Wheel" is not, and neither is "Cage". The second half of each row is the
@@ -55,12 +55,14 @@ const LOBBY_ROWS: Array[String] = [
 	"Blackjack: get closer to 21 than the dealer",
 	"Racing: back any runner to win",
 	"Rainboom: cash out before she booms",
+	"Cloud Drop: drop a bit, aim for the edges",
 	"House rules: exactly what we keep",
 ]
 
 ## Each tile's picture: a CasinoPaint.draw_room() case, by Row. The first four keep the old
-## row-plus-one numbering (the cage was 0); Rainboom's climbing rainbow is case 6.
-const ROOM_ART: Array[int] = [1, 2, 3, 4, 6, 5]
+## row-plus-one numbering (the cage was 0); Rainboom's climbing rainbow is case 6, Cloud
+## Drop's board case 7.
+const ROOM_ART: Array[int] = [1, 2, 3, 4, 6, 7, 5]
 
 const TAB_NAMES: Array[String] = ["Lobby", "House rules"]
 const TITLE := "Spectra Palace"
@@ -68,9 +70,12 @@ const TITLE := "Spectra Palace"
 # --- the floor plan, in stage local pixels ----------------------------------------------------
 const STAGE_HEIGHT := 510.0
 const WALLET := Rect2(20.0, 8.0, 1080.0, 54.0)
-const TILE_SIZE := Vector2(340.0, 200.0)
-const TILE_ORIGIN := Vector2(30.0, 80.0)
-const TILE_PITCH := Vector2(360.0, 216.0)
+## SEVEN ROOMS SINCE CLOUD DROP (plan 2026-12-08 C4): four across and two down, the house
+## rules last, so the lobby keeps its height.
+const TILE_COLUMNS := 4
+const TILE_SIZE := Vector2(254.0, 200.0)
+const TILE_ORIGIN := Vector2(24.0, 80.0)
+const TILE_PITCH := Vector2(270.0, 216.0)
 const TILE_ART_HEIGHT := 120.0
 const RULES_PAGE := Rect2(40.0, 80.0, 1040.0, 410.0)
 
@@ -253,7 +258,7 @@ func confirm() -> bool:
 			# table_menu.gd's open()). Ticking tick_confirm() here too made one keypress
 			# fire two sounds on those four rows, so only the tab-turn rows get one here.
 			var opens_a_table: bool = _selected == Row.SLOTS or _selected == Row.WHEEL \
-				or _selected == Row.RAINBOOM \
+				or _selected == Row.RAINBOOM or _selected == Row.CLOUD_DROP \
 				or _selected == Row.BLACKJACK or _selected == Row.RACING
 			room_requested.emit(_selected)
 			if not opens_a_table:
@@ -342,8 +347,8 @@ func stage_size() -> Vector2:
 
 func tile_rect(index: int) -> Rect2:
 	var lift: float = 6.0 if (index == _selected and _tab == Tab.LOBBY) else 0.0
-	return Rect2(TILE_ORIGIN + Vector2(TILE_PITCH.x * float(index % 3),
-		TILE_PITCH.y * float(index / 3)) - Vector2(0.0, lift), TILE_SIZE)
+	return Rect2(TILE_ORIGIN + Vector2(TILE_PITCH.x * float(index % TILE_COLUMNS),
+		TILE_PITCH.y * float(index / TILE_COLUMNS)) - Vector2(0.0, lift), TILE_SIZE)
 
 
 func wallet_rect() -> Rect2:
@@ -477,14 +482,15 @@ func paint(ci: Control) -> void:
 				# rewritten: game/test/test_casino_menu.gd and the no dash sweeps read them,
 				# and the wording is already good.
 				var halves: PackedStringArray = LOBBY_ROWS[i].split(": ", true, 1)
-				PaintScript.text(ci, MenuStyleScript.title_font(),
-					tile.position + Vector2(18.0, TILE_ART_HEIGHT + 44.0), halves[0], 26,
-					MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 36.0)
+				# label(), which shrinks a line to fit its box, now the tiles are four across.
+				PaintScript.label(ci, MenuStyleScript.title_font(), Rect2(tile.position
+					+ Vector2(16.0, TILE_ART_HEIGHT + 16.0), Vector2(tile.size.x - 32.0, 34.0)),
+					halves[0], 26, MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT)
 				if halves.size() > 1:
-					PaintScript.text(ci, font,
-						tile.position + Vector2(18.0, TILE_ART_HEIGHT + 72.0), halves[1],
-						MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM,
-						HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 36.0)
+					PaintScript.label(ci, font, Rect2(tile.position
+						+ Vector2(16.0, TILE_ART_HEIGHT + 50.0), Vector2(tile.size.x - 32.0, 26.0)),
+						halves[1], MenuStyleScript.SUBTITLE_SIZE, MenuStyleScript.COLOR_DIM,
+						HORIZONTAL_ALIGNMENT_LEFT)
 				if picked:
 					PaintScript.focus_ring(ci, tile, 14.0, t)
 		Tab.RULES:

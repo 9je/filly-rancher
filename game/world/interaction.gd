@@ -71,6 +71,7 @@ const STATION_PROMPTS := {
 	"blackjack": "play blackjack",
 	"racing": "bet on races",
 	"rainboom": "play Rainboom",
+	"cloud_drop": "play Cloud Drop",
 }
 
 ## THE KINDS THAT SHARE ONE RANK, so resolve() settles them on distance instead of on the

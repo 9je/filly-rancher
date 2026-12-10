@@ -175,6 +175,7 @@ const CasinoScript := preload("res://systems/casino.gd")
 const SlotsScript := preload("res://systems/slots.gd")
 const WheelScript := preload("res://systems/wheel.gd")
 const RainboomScript := preload("res://systems/rainboom.gd")
+const CloudDropScript := preload("res://systems/cloud_drop.gd")
 const BlackjackScript := preload("res://systems/blackjack.gd")
 const BlackjackRoundScript := preload("res://systems/blackjack_round.gd")
 const CasinoMenuScript := preload("res://ui/casino_menu.gd")
@@ -578,6 +579,7 @@ const GATE_RAY_REACH := 2.0
 @onready var wheel_menu: CanvasLayer = $WheelMenu
 @onready var blackjack_menu: CanvasLayer = $BlackjackMenu
 @onready var rainboom_menu: CanvasLayer = get_node_or_null(^"RainboomMenu")
+@onready var cloud_drop_menu: CanvasLayer = get_node_or_null(^"CloudDropMenu")
 @onready var prize_menu: CanvasLayer = get_node_or_null(^"PrizeMenu")
 @onready var race_track: Node3D = $Strip/Track
 @onready var race_menu: CanvasLayer = $RaceMenu
@@ -1001,7 +1003,7 @@ func _ready() -> void:
 	# behind it. set() by name for the reason _bind_build_menu() gives: a menu whose script
 	# failed to parse is a FAILED check in _report(), not a boot that dies here.
 	for menu: CanvasLayer in [build_menu, market_menu, pause_menu, depot_menu, casino_menu,
-			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
+			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
 		if menu != null:
 			menu.set("can_open", func() -> bool: return false)
 
@@ -2158,7 +2160,8 @@ func _bind_casino_menus() -> void:
 		if not casino_menu.is_connected(pair[0], pair[1]):
 			casino_menu.connect(pair[0], pair[1])
 
-	for table: CanvasLayer in [slots_menu, wheel_menu, blackjack_menu, rainboom_menu]:
+	for table: CanvasLayer in [slots_menu, wheel_menu, blackjack_menu, rainboom_menu,
+			cloud_drop_menu]:
 		if table == null or not table.has_method("open"):
 			continue
 		table.set("can_open",
@@ -2189,6 +2192,11 @@ func _bind_casino_menus() -> void:
 				["round_abandoned", _on_rainboom_abandoned]]:
 			if not rainboom_menu.is_connected(pair[0], pair[1]):
 				rainboom_menu.connect(pair[0], pair[1])
+	if cloud_drop_menu != null and cloud_drop_menu.has_signal("drop_requested"):
+		for pair in [["drop_requested", _on_cloud_drop_requested],
+				["ball_landed", _on_cloud_drop_landed]]:
+			if not cloud_drop_menu.is_connected(pair[0], pair[1]):
+				cloud_drop_menu.connect(pair[0], pair[1])
 
 	if race_menu != null and race_menu.has_method("open"):
 		race_menu.set("can_open",
@@ -2233,7 +2241,7 @@ func enforce_casino_ban() -> bool:
 	if casino_can_enter():
 		return false
 	var shut := false
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
 		if menu == null or not menu.has_method("is_open") or not menu.is_open():
 			continue
 		menu.call("close")
@@ -2764,7 +2772,7 @@ func _bind_pause_menu() -> void:
 ## what keeps the two directions from drifting apart again.
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu,
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu,
 			letter_panel, morning_card]:
 		if other == menu or other == null:
 			continue
@@ -2885,7 +2893,7 @@ func _apply_player_look() -> void:
 ## What is holding the screen, by name, or "" (the human bot and the pacing log ask).
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu, letter_panel]:
 		if other != null and other.has_method("is_open") and other.is_open():
 			return String(other.name)
 	if people != null and people.is_talking():
@@ -3993,6 +4001,77 @@ func _on_rainboom_abandoned() -> void:
 	_refresh_casino_menus()
 
 
+# --- Cloud Drop (plan 2026-12-08 C4) -------------------------------------------------------------
+
+## THE COINS ON THE CLOUD DROP BOARD: id -> {"stake", "bucket"}. Each coin's stake is already
+## out of her purse and its bucket already drawn; it is paid when the board says it landed.
+var _cloud_drops: Dictionary = {}
+var _cloud_drop_next := 1
+
+
+## DROP A COIN. The stake comes out first, then the whole fall is drawn off the casino's seeded
+## generator (systems/cloud_drop.gd) and the menu is TOLD the path, so the coin can follow it;
+## the settle never asks the menu where it landed. Up to the board's own limit at once.
+## Returns {"ok", "id", "path", "bucket", "stake"}.
+func play_cloud_drop(stake: int) -> Dictionary:
+	var refused := {"ok": false, "id": 0, "path": [], "bucket": -1, "stake": 0}
+	if _game_state == null or not _can_stake(stake):
+		return refused
+	if _cloud_drops.size() >= CloudDropScript.MAX_IN_FLIGHT:
+		return refused
+	if not _take_stake(stake):
+		return refused
+	var fall: Dictionary = CloudDropScript.drop(_casino_rng)
+	var id: int = _cloud_drop_next
+	_cloud_drop_next += 1
+	_cloud_drops[id] = {"stake": stake, "bucket": int(fall["bucket"])}
+	if cloud_drop_menu != null and cloud_drop_menu.has_method("show_drop"):
+		cloud_drop_menu.call("show_drop", id, fall["path"], int(fall["bucket"]), stake)
+	_refresh_casino_menus()
+	return {"ok": true, "id": id, "path": fall["path"], "bucket": int(fall["bucket"]), "stake": stake}
+
+
+## COIN `id` LANDED: pay what its drawn bucket pays (stake included; 0.2x pays back a fifth).
+## Returns {"ok", "won", "bucket"}; a coin pays once.
+func settle_cloud_drop(id: int) -> Dictionary:
+	if not _cloud_drops.has(id):
+		return {"ok": false, "won": 0, "bucket": -1}
+	var drop: Dictionary = _cloud_drops[id]
+	_cloud_drops.erase(id)
+	var stake: int = int(drop["stake"])
+	var bucket: int = int(drop["bucket"])
+	var won: int = CloudDropScript.payout(stake, bucket)
+	_pay_winnings(won)
+	var m: float = CloudDropScript.multiplier(bucket)
+	_hall_react(&"cheer", m)
+	if m >= 8.0:
+		_toast("Cloud Drop pays %dx! You win %d bits!" % [int(m), won])
+	if cloud_drop_menu != null and cloud_drop_menu.has_method("show_paid"):
+		cloud_drop_menu.call("show_paid", id, won)
+	_refresh_casino_menus()
+	return {"ok": true, "won": won, "bucket": bucket}
+
+
+## EVERY COIN STILL FALLING LANDS NOW, where it was always going to (the menu closed, the
+## window closed, a save is being written). Not a refund: the fall was drawn when the stake went
+## down, and a refund would let a player close the board on a coin she could see heading for
+## the middle. Returns how many were settled.
+func settle_open_cloud_drops() -> int:
+	var ids: Array = _cloud_drops.keys()
+	for id: Variant in ids:
+		settle_cloud_drop(int(id))
+	return ids.size()
+
+
+func _on_cloud_drop_requested(stake: int) -> void:
+	_novelty("mechanic", "first_casino", "First game at the casino")
+	play_cloud_drop(stake)
+
+
+func _on_cloud_drop_landed(id: int) -> void:
+	settle_cloud_drop(id)
+
+
 ## RUN A RACE. Returns {"ok": bool, "field": Array, "result": Dictionary, "odds": float}.
 ##
 ## BACK ANY RUNNER (plan 2026-12-08 C1; a friend "could only bet on Cheerilee"). `uid` is the
@@ -4198,6 +4277,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		refund_open_race()
 		refund_open_rainboom()
+		settle_open_cloud_drops()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		# THE GAMEPLAY TAB'S "Pause when the window loses focus": alt-tab away and the ranch
 		# waits under the pause menu instead of running on without her.
@@ -4219,7 +4299,7 @@ func _on_race_requested(uid: StringName, stake: int, lane: int) -> void:
 
 
 func _refresh_casino_menus() -> void:
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, prize_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
 		if menu != null and menu.has_method("refresh"):
 			menu.call("refresh")
 
@@ -4262,6 +4342,8 @@ func _on_room_requested(row: int) -> void:
 			_open_table(race_menu)
 		CasinoMenuScript.Row.RAINBOOM:
 			_open_table(rainboom_menu)
+		CasinoMenuScript.Row.CLOUD_DROP:
+			_open_table(cloud_drop_menu)
 
 
 ## Close the lobby and open one table over the top of it. Closing first, and not after, so
@@ -4288,6 +4370,8 @@ func get_table_menu(row: int) -> CanvasLayer:
 			return race_menu
 		CasinoMenuScript.Row.RAINBOOM:
 			return rainboom_menu
+		CasinoMenuScript.Row.CLOUD_DROP:
+			return cloud_drop_menu
 	return null
 
 
@@ -5756,6 +5840,7 @@ func _sync_game_state() -> void:
 	# the only write that ever reaches a live race is the one on the way out.
 	refund_open_race()
 	refund_open_rainboom()
+	settle_open_cloud_drops()
 	var owned: Array[PonyInstance] = []
 	var seen := {}
 	var beam: Node3D = player.get_magic_beam()
@@ -6664,6 +6749,8 @@ func _open_palace_station(id: String) -> bool:
 			return race_menu != null and bool(race_menu.call("open"))
 		"rainboom":
 			return rainboom_menu != null and bool(rainboom_menu.call("open"))
+		"cloud_drop":
+			return cloud_drop_menu != null and bool(cloud_drop_menu.call("open"))
 	return false
 
 

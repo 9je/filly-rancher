@@ -8,7 +8,7 @@ extends GutTest
 const MouseRowsScript := preload("res://ui/mouse_rows.gd")
 
 const SCENES: Array[String] = ["res://ui/slots_menu.tscn", "res://ui/wheel_menu.tscn",
-	"res://ui/blackjack_menu.tscn", "res://ui/rainboom_menu.tscn"]
+	"res://ui/blackjack_menu.tscn", "res://ui/rainboom_menu.tscn", "res://ui/cloud_drop_menu.tscn"]
 
 
 func _open(path: String) -> CanvasLayer:

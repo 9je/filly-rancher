@@ -61,12 +61,18 @@ const ARRIVAL_YAW := 0.0
 
 ## The games, in the order the old lobby listed them. Ids, not menu rows: ranch.gd maps them.
 const STATIONS: Array[StringName] = [&"cage", &"slots", &"slots_rush", &"wheel", &"blackjack", &"racing",
-	&"rainboom"]
+	&"rainboom", &"cloud_drop"]
 ## THE RAINBOOM CABINET (plan 2026-12-08 C3): back left of the hall, between the slot wall and
 ## the wheel stage, facing down the room. Built from primitives here (there is no pc_* model
 ## for it yet): a plum console, a screen with a rainbow climbing it, and a rainbow arch on top.
 const RAINBOOM_AT := Vector3(-7.4, 0.0, -11.4)
 const RAINBOOM_YAW := 20.0
+## THE CLOUD DROP BOARD (plan 2026-12-08 C4): a tall cabinet against the east wall halfway down
+## the hall, between the two neon signs there, facing the blackjack tables. Clear of the cage
+## and the racing window (their spots are nine metres either way), the Rainboom corner and the
+## jackpot sign on the opposite wall.
+const CLOUD_DROP_AT := Vector3(11.25, 0.0, 0.0)
+const CLOUD_DROP_YAW := -90.0
 ## The island's machines (SLOT_ROW from here on) are Rainbow Rush, the second machine
 ## (owner 2026-11-11); the wall row is the classic one.
 const RUSH_FROM := 8
@@ -555,6 +561,10 @@ func _furniture() -> void:
 	_box_body(LayersScript.PROPS, Vector3(1.7, 2.8, 1.1), RAINBOOM_AT + Vector3(0, 1.4, -0.1),
 		RAINBOOM_YAW)
 	_spots[&"rainboom"] = [RAINBOOM_AT + _facing(RAINBOOM_YAW) * 1.5] as Array[Vector3]
+	_cloud_drop_cabinet()
+	_box_body(LayersScript.PROPS, Vector3(1.7, 3.4, 1.0), CLOUD_DROP_AT + Vector3(0, 1.7, 0),
+		CLOUD_DROP_YAW)
+	_spots[&"cloud_drop"] = [CLOUD_DROP_AT + _facing(CLOUD_DROP_YAW) * 1.6] as Array[Vector3]
 	# The doors back out, and the rope lane up to them.
 	_piece("pc_exit_door", EXIT_AT, 180.0)
 	_exit_spot = EXIT_AT + Vector3(0, 0, -1.4)
@@ -649,6 +659,100 @@ func _rainboom_cabinet() -> void:
 	lamp.light_energy = 1.4
 	lamp.omni_range = 4.5
 	lamp.position = Vector3(0, 2.4, 1.2)
+	root.add_child(lamp)
+
+
+## CLOUD DROP'S CABINET: a plum console, a tall dusk board over it with rows of little white
+## cloud pegs, a gold bit on its way down, the buckets along the foot in their heat colours
+## (hot at the edges, as on the screen), and a cloud on the crown. Primitives, like Rainboom's.
+func _cloud_drop_cabinet() -> void:
+	var root := Node3D.new()
+	root.name = "CloudDropCabinet"
+	root.position = CLOUD_DROP_AT
+	root.rotation.y = deg_to_rad(CLOUD_DROP_YAW)
+	_pieces.add_child(root)
+	var solid := Node3D.new()
+	solid.name = "Body"
+	root.add_child(solid)
+	_cab_box(solid, Vector3(1.5, 1.0, 0.8), Vector3(0, 0.5, 0), Color(0.36, 0.16, 0.42))
+	_cab_box(solid, Vector3(1.56, 0.08, 0.86), Vector3(0, 1.02, 0), Color(0.98, 0.80, 0.36))
+	_cab_box(solid, Vector3(1.66, 2.3, 0.24), Vector3(0, 2.2, -0.28), Color(0.16, 0.08, 0.22))
+	for x in [-0.79, 0.79]:
+		_cab_box(solid, Vector3(0.08, 2.3, 0.3), Vector3(x, 2.2, -0.26), Color(0.98, 0.80, 0.36))
+	_cab_box(solid, Vector3(1.66, 0.08, 0.3), Vector3(0, 3.36, -0.26), Color(0.98, 0.80, 0.36))
+	ToonStylerScript.style(solid, &"building")
+	var face := _glow_quad(Vector2(1.5, 2.2), Color(0.30, 0.16, 0.50))
+	face.position = Vector3(0, 2.2, -0.155)
+	root.add_child(face)
+	# The pegs: nine rows of soft white puffs, the board's triangle, down to the buckets.
+	var puff := SphereMesh.new()
+	puff.radius = 0.05
+	puff.height = 0.08
+	var peg_mat := _glow_material(Color(1.0, 0.98, 1.0), 1.6)
+	var pitch := 0.155
+	for r in 9:
+		for j in r + 3:
+			var x: float = (float(j) - float(r + 2) * 0.5) * pitch
+			if absf(x) > 0.68:
+				continue
+			var peg := MeshInstance3D.new()
+			peg.mesh = puff
+			peg.material_override = peg_mat
+			peg.scale = Vector3(1.3, 1.0, 0.8)
+			peg.position = Vector3(x, 3.1 - 0.18 * float(r), -0.13)
+			peg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(peg)
+	# The buckets along the foot, hot at the edges.
+	var heat: Array[Color] = [Color(0.96, 0.22, 0.42), Color(0.98, 0.48, 0.20),
+		Color(0.98, 0.76, 0.24), Color(0.55, 0.78, 0.30), Color(0.36, 0.30, 0.62),
+		Color(0.55, 0.78, 0.30), Color(0.98, 0.76, 0.24), Color(0.98, 0.48, 0.20),
+		Color(0.96, 0.22, 0.42)]
+	var bw: float = 1.44 / float(heat.size())
+	for k in heat.size():
+		var bucket := _glow_quad(Vector2(bw - 0.02, 0.18), heat[k])
+		bucket.material_override = _glow_material(heat[k], 1.2)
+		bucket.position = Vector3(-0.72 + bw * (float(k) + 0.5), 1.36, -0.15)
+		root.add_child(bucket)
+	# A gold bit on its way down, with a faint trail.
+	var coin_mesh := CylinderMesh.new()
+	coin_mesh.top_radius = 0.07
+	coin_mesh.bottom_radius = 0.07
+	coin_mesh.height = 0.03
+	for k in 3:
+		var coin := MeshInstance3D.new()
+		coin.mesh = coin_mesh
+		coin.material_override = _glow_material(Color(1.0, 0.82, 0.34), 2.2 - 0.7 * float(k))
+		coin.rotation.x = PI * 0.5
+		coin.scale = Vector3.ONE * (1.0 - 0.25 * float(k))
+		coin.position = Vector3(0.09 - 0.05 * float(k), 2.34 + 0.12 * float(k), -0.12 - 0.002 * float(k))
+		root.add_child(coin)
+	# A cloud on the crown.
+	var crown_mat := _glow_material(Color(1.0, 0.97, 1.0), 1.5)
+	for c: Array in [[-0.34, 3.5, 0.2], [0.0, 3.58, 0.27], [0.34, 3.5, 0.2]]:
+		var ball := SphereMesh.new()
+		ball.radius = float(c[2])
+		ball.height = float(c[2]) * 1.6
+		var cloud := MeshInstance3D.new()
+		cloud.mesh = ball
+		cloud.material_override = crown_mat
+		cloud.position = Vector3(float(c[0]), float(c[1]), -0.28)
+		root.add_child(cloud)
+	var plate := Label3D.new()
+	plate.name = "CloudDropSign"
+	plate.text = "CLOUD DROP"
+	plate.font_size = 64
+	plate.pixel_size = 0.0036
+	plate.outline_size = 12
+	plate.modulate = Color(1.0, 0.88, 0.42)
+	plate.outline_modulate = Color(0.2, 0.05, 0.25)
+	plate.position = Vector3(0, 0.72, 0.406)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(plate)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(0.9, 0.8, 1.0)
+	lamp.light_energy = 1.3
+	lamp.omni_range = 4.5
+	lamp.position = Vector3(0, 2.6, 1.3)
 	root.add_child(lamp)
 
 

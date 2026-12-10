@@ -789,6 +789,36 @@ static func draw_room(ci: CanvasItem, box: Rect2, row: int) -> void:
 					Color(RAINBOW_BANDS[r * 2], 0.85 - 0.22 * float(r)), 3.0, true)
 			ci.draw_colored_polygon(star_points(Rect2(tip - Vector2(11, 11), Vector2(22, 22))),
 				Color(1.0, 0.98, 0.86))
+		7:
+			# CLOUD DROP: a dusk board, rows of little cloud pegs, a gold bit falling through
+			# them and the buckets along the foot, hot at the edges.
+			var board := Rect2(_at(box, 0.12, 0.04), box.size * Vector2(0.76, 0.92))
+			rounded(ci, board, 8.0, Color(0.24, 0.13, 0.40), GOLD, 2.0)
+			var pitch: float = board.size.x / 8.0
+			for r: int in 4:
+				for j: int in r + 3:
+					var p := Vector2(board.position.x + board.size.x * 0.5
+						+ (float(j) - float(r + 2) * 0.5) * pitch,
+						board.position.y + board.size.y * (0.16 + 0.15 * float(r)))
+					var pr: float = pitch * 0.2
+					ci.draw_circle(p + Vector2(-pr * 0.6, 0.0), pr * 0.7, Color(1, 0.98, 1))
+					ci.draw_circle(p + Vector2(pr * 0.6, 0.0), pr * 0.7, Color(1, 0.98, 1))
+					ci.draw_circle(p + Vector2(0.0, -pr * 0.2), pr * 0.85, Color(1, 0.98, 1))
+			var heat: Array[Color] = [Color(0.96, 0.22, 0.42), Color(0.98, 0.62, 0.22),
+				Color(0.55, 0.78, 0.30), Color(0.30, 0.50, 0.86), Color(0.36, 0.30, 0.62),
+				Color(0.30, 0.50, 0.86), Color(0.55, 0.78, 0.30), Color(0.98, 0.62, 0.22),
+				Color(0.96, 0.22, 0.42)]
+			var bw: float = (board.size.x - 8.0) / float(heat.size())
+			for k: int in heat.size():
+				rounded(ci, Rect2(Vector2(board.position.x + 4.0 + bw * float(k) + 1.0,
+					board.end.y - board.size.y * 0.17), Vector2(bw - 2.0, board.size.y * 0.13)),
+					3.0, heat[k], heat[k].darkened(0.3), 1.0)
+			var coin: Vector2 = Vector2(board.position.x + board.size.x * 0.5 + pitch * 0.5,
+				board.position.y + board.size.y * 0.38)
+			for k: int in 3:
+				ci.draw_circle(coin + Vector2(-pitch * 0.12 * float(k + 1), -pitch * 0.3 * float(k + 1)),
+					pitch * (0.24 - 0.05 * float(k)), Color(1.0, 0.88, 0.46, 0.3 - 0.08 * float(k)))
+			draw_bit(ci, Rect2(coin - Vector2(pitch * 0.32, pitch * 0.32), Vector2(pitch, pitch) * 0.64))
 
 
 ## The wallet icons: a bit is a gold coin with a notch cut out of its rim, a chip is a chip.
