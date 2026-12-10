@@ -425,8 +425,9 @@ func test_a_blank_drifter_reads_as_a_drifter_with_only_a_fee() -> void:
 	var blank := _tile_words(tiles[0])
 	var bloomed := _tile_words(tiles[1])
 	assert_true(blank.contains("Drifter, blank"), "the blank one says so: %s" % blank)
-	assert_true(blank.contains("+%d bits" % LedgerScript.BLANK_INTAKE_FEE), "and pays the fee")
-	assert_true(blank.contains("no credit"), "and nothing off the debt")
+	assert_true(blank.contains("+%d now" % LedgerScript.BLANK_INTAKE_FEE), "and pays the fee now")
+	assert_true(blank.contains("%d after Bloom" % LedgerScript.delivery_credit(0, true, false)),
+		"and says what she is worth once she Blooms (A3): %s" % blank)
 	assert_true(bloomed.contains("Bloomed"), "a Bloomed Drifter says she counts: %s" % bloomed)
 	assert_true(bloomed.contains("-300 debt"))
 
@@ -488,3 +489,36 @@ func test_deliver_all_sends_only_the_bloomed_drifters() -> void:
 	assert_eq(_menu.bloomed_rows().size(), 2)
 	_menu.deliver_all_bloomed()
 	assert_eq(sent, [&"a", &"c"])
+
+
+# --- A3: the first blank Drifter asks, once --------------------------------------------------
+
+func _blank_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.append({"uid": &"stock_shy#000001", "name": "Ash Puff", "stock": true, "credit": 0,
+		"blank": true})
+	rows.append({"uid": &"stock_shy#000002", "name": "Bay Leaf", "stock": true, "credit": 0,
+		"blank": true})
+	return rows
+
+
+func test_the_first_blank_drifter_asks_once_with_what_waiting_is_worth() -> void:
+	var asked := [false]
+	_menu.rows_provider = _blank_rows
+	_menu.blank_question_provider = func() -> bool: return not asked[0]
+	_menu.blank_question_answered.connect(func() -> void: asked[0] = true)
+	_menu.open()
+	watch_signals(_menu)
+	assert_true(_menu.confirm())
+	assert_true(_menu.is_confirming(), "the first blank asks")
+	var lines: Array[String] = _menu.drawn_lines()
+	assert_true(lines[0].contains("Ash Puff") and lines[0].contains("%d bits" % LedgerScript.BLANK_INTAKE_FEE),
+		lines[0])
+	assert_true(lines[1].contains("Bloom"), "the other answer says to let her Bloom: %s" % lines[1])
+	assert_eq(_menu.selected_index(), 1, "the cursor starts on waiting")
+	_menu.confirm()
+	assert_signal_not_emitted(_menu, "deliver_requested", "she stays")
+	assert_true(asked[0], "the question has been answered")
+	assert_true(_menu.confirm(), "the next blank press")
+	assert_false(_menu.is_confirming(), "is not asked again")
+	assert_signal_emitted(_menu, "deliver_requested", "and hands her over in one press")

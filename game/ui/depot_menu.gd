@@ -76,6 +76,16 @@ const EMPTY_PAY_TEXT := "Nothing to pay right now."
 const CONFIRM_YES := "Yes, hand %s to the Company"
 ## "%s" is her pronoun (PonyData.pronoun, item 70): "No, he stays here" for Braeburn.
 const CONFIRM_NO := "No, %s stays here"
+## THE BLANK QUESTION, ONCE (overnight 2026-12-09, A3; owner 2026-12-08: his friend "didnt
+## fully understand the concept of the depot ... why you gotta keep ponies"). The first blank
+## Drifter handed over is asked about, with what waiting is worth; after that, one press.
+const CONFIRM_BLANK_YES := "Yes, hand %s over for %d bits"
+const CONFIRM_BLANK_NO := "No, let her Bloom first (worth 10x)"
+
+## True while the first blank Drifter is still to be asked about (ranch.gd: a story flag).
+var blank_question_provider: Callable
+## The blank question was answered, either way: it is not asked again.
+signal blank_question_answered()
 
 ## The amounts the Pay tab offers, before they are cut down to what she can afford and to
 ## what the ledger will accept.
@@ -493,6 +503,8 @@ func confirm() -> bool:
 				var rect := _tile_rect(0)
 				_cancel_confirm()
 				_selected = 0
+				if bool(asked.get("blank", false)):
+					blank_question_answered.emit()
 				refresh()
 				if yes:
 					_deliver(uid)
@@ -502,7 +514,9 @@ func confirm() -> bool:
 			if _selected < 0 or _selected >= rows.size():
 				return false
 			var row: Dictionary = rows[_selected]
-			if not bool(row.get("stock", false)):
+			var ask_blank := bool(row.get("blank", false)) and blank_question_provider.is_valid() \
+					and bool(blank_question_provider.call())
+			if not bool(row.get("stock", false)) or ask_blank:
 				_confirming = StringName(row["uid"])
 				_confirming_name = String(row.get("name", ""))
 				_confirming_row = row
@@ -530,8 +544,12 @@ func drawn_lines() -> Array[String]:
 	match _tab:
 		Tab.DELIVER:
 			if is_confirming():
-				lines.append(CONFIRM_YES % _confirming_name)
-				lines.append(CONFIRM_NO % String(_confirming_row.get("she", "she")))
+				if bool(_confirming_row.get("blank", false)):
+					lines.append(CONFIRM_BLANK_YES % [_confirming_name, LedgerScript.BLANK_INTAKE_FEE])
+					lines.append(CONFIRM_BLANK_NO)
+				else:
+					lines.append(CONFIRM_YES % _confirming_name)
+					lines.append(CONFIRM_NO % String(_confirming_row.get("she", "she")))
 				return lines
 			var rows: Array[Dictionary] = deliver_rows()
 			if rows.is_empty():
@@ -983,7 +1001,9 @@ func _tag(pony: Dictionary) -> String:
 ## Her price on her tile: "-300 debt / +75 bits", or a blank Drifter's "+30 bits / no credit".
 static func price_text(pony: Dictionary) -> String:
 	if bool(pony.get("blank", false)):
-		return "+%d bits\nno credit" % LedgerScript.BLANK_INTAKE_FEE
+		# BOTH PRICES (A3): what she fetches now, and what she is worth once she Blooms.
+		return "+%d now\n%d after Bloom" % [LedgerScript.BLANK_INTAKE_FEE,
+			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false)]
 	var credit := int(pony.get("credit", 0))
 	return "-%d debt\n+%d bits" % [credit, LedgerScript.handler_share(credit)]
 

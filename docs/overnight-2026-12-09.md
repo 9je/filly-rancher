@@ -82,7 +82,7 @@ across the ranch (I watch it frame by frame); fences and buildings not tunnelled
 - [x] p_image errors: only with the experimental render thread (DECISIONS 2026-10-23), off since 930c3c1 (12-07, after his build); 0 in tonight's GPU boots of his save; recheck on the release build in Phase 6
 - [x] B Hoof Hop (1700dca, 05deae4; frames reviewed)
 - [x] extra: leaning on a building's back wall no longer teleports you to its door (83e5bb5)
-- [x] A1 morning card (test_morning_card, scratchpad/bram/morning.png)  - [x] A2 sleep prompt (test_morning_card, scratchpad/bram/sleep_crop.png)  - [ ] A3 Depot price  - [ ] A4 debt chip
+- [x] A1 morning card (test_morning_card, scratchpad/bram/morning.png)  - [x] A2 sleep prompt (test_morning_card, scratchpad/bram/sleep_crop.png)  - [x] A3 Depot price (test_depot_menu, scratchpad/bram/depot_sheet.png)  - [ ] A4 debt chip
 - [ ] A5 quota line  - [ ] A6 tutorial tasks
 - [x] C1 any runner (1132ad7)  - [ ] C2 prize counter  - [x] C3 Rainboom (1132ad7)  - [ ] C6 regulars react
 - [ ] stretch C4 / C5

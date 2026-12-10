@@ -2103,12 +2103,20 @@ func _bind_depot_menu() -> void:
 			if _game_state != null else {})
 	# One toast for everything delivered between opening the counter and closing it (items
 	# 20, 21): the batch opens with the menu and is told when it closes.
+	depot_menu.set("blank_question_provider", func() -> bool:
+		return _game_state != null and not _game_state.story.has_flag("depot_blank_asked"))
 	for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
 			["opened", begin_delivery_batch], ["closed", end_delivery_batch],
+			["blank_question_answered", _on_blank_question_answered],
 			["deliver_requested", _on_deliver_requested],
 			["pay_requested", _on_pay_requested]]:
 		if not depot_menu.is_connected(pair[0], pair[1]):
 			depot_menu.connect(pair[0], pair[1])
+
+
+func _on_blank_question_answered() -> void:
+	if _game_state != null:
+		_game_state.story.set_flag("depot_blank_asked")
 
 
 ## `_on_menu_opened` takes a PlotSlot; the Depot's `opened` carries nothing, so it needs a
