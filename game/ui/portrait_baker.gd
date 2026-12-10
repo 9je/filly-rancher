@@ -80,7 +80,6 @@ func _pump() -> void:
 
 
 func _pose(body: Node3D) -> bool:
-	print("STEP portrait_baker._pose t=%d" % Time.get_ticks_msec())
 	_ensure_viewport()
 	_clear_stage()
 	# A pony keeps her body under `visuals`; an Attendant (the casino's staff) keeps it as her

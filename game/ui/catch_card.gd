@@ -149,7 +149,6 @@ func _ready() -> void:
 ## frame (MagicBeam.last_captured_body()); it is only read, to take her portrait, and never
 ## kept. Without one the frame shows a drawn medallion in her coat colour instead.
 func show_catch(instance: PonyInstance, body: Node3D = null) -> void:
-	print("STEP catch_card.show_catch t=%d" % Time.get_ticks_msec())
 	if instance == null:
 		return
 	var data: PonyData = instance.data()

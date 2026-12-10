@@ -324,7 +324,6 @@ func _looked_at(n: Node3D) -> bool:
 ## Start talking to `id` (or the character called `display`). Returns false if she has
 ## nothing to say.
 func talk(id_or_name: String) -> bool:
-	print("STEP people.talk t=%d" % Time.get_ticks_msec())
 	var id := _id_for(id_or_name)
 	if id == &"" or is_talking():
 		return false

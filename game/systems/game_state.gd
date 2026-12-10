@@ -465,7 +465,6 @@ func has_save(slot: int = DEFAULT_SLOT) -> bool:
 ## save is never a snapshot of a stale copy. Returns whether it landed; emits state_saved
 ## on success.
 func save_to_slot(slot: int = DEFAULT_SLOT) -> bool:
-	print("STEP game_state.save_to_slot t=%d" % Time.get_ticks_msec())
 	if world_sync.is_valid():
 		world_sync.call()
 	if not SaveIOScript.save(slot, to_dict()):

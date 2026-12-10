@@ -349,7 +349,6 @@ var readout: Node3D = null
 ## if the built node has it), so Task 4's garden and Task 6's market stall get the same
 ## hook for free without plot_slot.gd learning what any of them are.
 func configure(plot: PlotData, a_slot_id: StringName) -> void:
-	print("STEP pen.configure t=%d" % Time.get_ticks_msec())
 	if plot != null:
 		capacity = maxi(1, plot.capacity)
 	slot_id = a_slot_id
@@ -366,7 +365,6 @@ func configure(plot: PlotData, a_slot_id: StringName) -> void:
 ## in neither the pen nor the bag. That is a pony lost to bookkeeping, which the
 ## no-pony-ever-dies rule does not distinguish from any other way of losing one.
 func add_pony(inst: PonyInstance) -> bool:
-	print("STEP pen.add_pony t=%d" % Time.get_ticks_msec())
 	if inst == null or is_full() or has_pony(inst.uid):
 		return false
 	_residents.append(inst)
@@ -926,7 +924,6 @@ func gate_body() -> StaticBody3D:
 ## scene, a model and a physics frame to mean anything. Also does nothing for a pony who
 ## already has one, so a restore that runs twice cannot double her.
 func _spawn_body(inst: PonyInstance) -> void:
-	print("STEP pen._spawn_body t=%d" % Time.get_ticks_msec())
 	if not is_inside_tree() or inst == null or body_for(inst.uid) != null:
 		return
 

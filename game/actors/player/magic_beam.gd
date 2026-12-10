@@ -953,7 +953,6 @@ func apply_unlocks(unlocks: Array) -> void:
 ## adopt) with their own placement and leash, so this is the player's door out of the bag
 ## rather than a general-purpose spawner they should be routed through.
 func release_stored(parent: Node = null, at: Vector3 = Vector3.INF) -> Node3D:
-	print("STEP magic_beam.release_stored t=%d" % Time.get_ticks_msec())
 	var instance: PonyInstance = _storage.peek()
 	if instance == null:
 		return null
@@ -1689,7 +1688,6 @@ func _sound_call(method: StringName, args: Array) -> void:
 
 
 func _begin_hold(body: Node3D) -> void:
-	print("STEP magic_beam._begin_hold t=%d" % Time.get_ticks_msec())
 	# Held, she is no longer a target to point out.
 	_light(_target, false)
 	_target = null
