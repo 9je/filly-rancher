@@ -10057,12 +10057,60 @@ var tools: RanchTools
 ## to know right now (systems/spike_tips.gd), with a wave. Each ask moves the general tips on.
 const SPIKE_RADIUS := 2.4
 const SpikeTipsScript := preload("res://systems/spike_tips.gd")
+const SpikeBongScript := preload("res://world/spike_bong.gd")
+
+
+## SPIKE'S BONG (world/spike_bong.gd): once, the first time she asks him after dark.
+func play_spike_bong() -> void:
+	_game_state.story.set_flag(SpikeBongScript.FLAG)
+	spike.staged = true
+	var c := spike.global_position
+	var fwd := spike.global_basis.z
+	var side := spike.global_basis.x
+	var face := c + Vector3.UP * 0.6
+	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec).timeout.connect(f)
+	await Cinematic.shared(get_tree()).play([
+		# He checks nopony is looking.
+		{"from": c + fwd * 3.0 + side * 1.6 + Vector3.UP * 1.2, "to": c + fwd * 2.6 + side * 1.3 + Vector3.UP * 1.05, "look": face, "time": 1.6,
+			"call": func() -> void: spike.play_clip(&"shrug")},
+		# Poof: out of nowhere.
+		{"from": c + fwd * 1.9 + side * 1.0 + Vector3.UP * 0.8, "to": c + fwd * 1.7 + side * 0.85 + Vector3.UP * 0.78,
+			"look": face + Vector3(0, -0.1, 0), "time": 1.3, "call": spike.bong_out},
+		# A lick of his own green fire on the bowl, then the long hit.
+		{"from": c + fwd * 1.5 + side * 0.9 + Vector3.UP * 0.7, "to": c + fwd * 1.35 + side * 0.75 + Vector3.UP * 0.72,
+			"look": face + Vector3(0, -0.15, 0), "time": 2.8, "call": func() -> void:
+				spike.play_clip(&"fire")
+				spike.bong_light()
+				later.call(0.6, spike.bong_hit)},
+		# The cloud, the eyes.
+		{"from": c + fwd * 2.2 + side * 0.4 + Vector3.UP * 0.75, "to": c + fwd * 2.4 + side * 0.3 + Vector3.UP * 0.8,
+			"look": face, "time": 2.6, "shake": 0.02, "call": func() -> void:
+				spike.exhale(80)
+				spike.red_eyes(true)
+				spike.play_clip(&"cower")},
+		# The ask.
+		{"from": c + fwd * 1.45 + side * 0.25 + Vector3.UP * 0.72, "to": c + fwd * 1.35 + side * 0.2 + Vector3.UP * 0.72,
+			"look": face + Vector3(0, 0.05, 0), "time": 2.6, "caption": SpikeBongScript.LINE,
+			"call": func() -> void:
+				spike.play_clip(&"talk")
+				later.call(2.2, spike.bong_away)},
+	], {"freeze": [player], "host": self})
+	spike.bong_away()
+	spike.staged = false
+	# Red-eyed till he sleeps it off.
+	get_tree().create_timer(90.0).timeout.connect(func() -> void:
+		if is_instance_valid(spike):
+			spike.red_eyes(false))
 var _spike_asks := 0
 
 
 func ask_spike() -> bool:
 	if spike == null:
 		return false
+	var dark := _world != null and _world.phase() in [WorldStateScript.Phase.DUSK, WorldStateScript.Phase.NIGHT]
+	if SpikeBongScript.due(_game_state.story, dark) and not Cinematic.shared(get_tree()).playing:
+		play_spike_bong()
+		return true
 	spike.asked()
 	# A card, not a quote (P9 item 33): SpikeTips' line is drawn by the HUD's toast rules.
 	_toast(SpikeTipsScript.pick(spike_state(), _spike_asks))

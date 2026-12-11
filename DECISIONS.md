@@ -1108,3 +1108,6 @@ The hair step's per-race style row (7 to 34 whole-pony styles) is replaced by tw
 
 ## 2026-12-11 -- Character customization: body size and build
 Two sliders on "Finishing touches": Small to Big (0.92x to 1.08x) and Slim to Stocky (0.88x to 1.15x side to side), stored on PonyLook so every pony can wear them (PonyPaint.body_shape replaces the flat foal scale everywhere). Leg length left out: stretching leg bones sinks the hooves and fights the hoof planter. Presets reset both.
+
+## 2026-12-11 -- Spike's bong
+Owner: "a cutscene where spike pulls out a bong and smokes weed"; "half his size and he pull it out of nowhere comically". Plays once, the first time she asks Spike something at dusk or night (flag spike_bong): he checks nopony is looking, a glass bong half his height poofs out of nowhere with a squash-and-stretch, he lights the bowl with his green dragonfire, a bubbling hit (synthesized assets/audio/world/bong_bubble.wav), a cloud, red eyes (for 90 s after), and "...Don't tell the Princess." Skippable like every cinematic. Trigger and line are my calls.
