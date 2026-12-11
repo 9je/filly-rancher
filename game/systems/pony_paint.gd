@@ -248,6 +248,16 @@ static func body_scale(look: PonyLook) -> float:
 	return FOAL_SCALE if look != null and look.foal else 1.0
 
 
+## Her model's scale: foal or adult, times her size, with her build across (model X is her
+## side to side).
+static func body_shape(look: PonyLook) -> Vector3:
+	var s := body_scale(look)
+	if look == null:
+		return Vector3.ONE * s
+	s *= look.size
+	return Vector3(s * look.build, s, s)
+
+
 ## `bare_part`: a wing or a horn wears her coat but never her marking (P9 item 54: the freckles,
 ## masked by height and depth alone, spilled across a folded wing as white blobs).
 static func _material_for(r: int, src: Material, look: PonyLook, donor: Dictionary,

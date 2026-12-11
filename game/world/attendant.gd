@@ -85,7 +85,7 @@ func dress(data: PonyData, look: Dictionary, facing: Vector3) -> bool:
 	move_child(_model, 0)
 	if pony_look != null:
 		PonyPaint.apply(_model, pony_look)
-		_model.scale = Vector3.ONE * PonyPaint.body_scale(pony_look)
+		_model.scale = PonyPaint.body_shape(pony_look)
 	else:
 		StockTintScript.apply(_model, StockPaletteScript.load_stock(), look)
 	if facing.length_squared() > 0.0:

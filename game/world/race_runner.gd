@@ -97,7 +97,7 @@ func dress(data: PonyData, triple: Dictionary, display: String, lane := -1) -> b
 	add_child(_model)
 	if look != null:
 		PonyPaintScript.apply(_model, look)
-		_model.scale = Vector3.ONE * PonyPaintScript.body_scale(look)
+		_model.scale = PonyPaintScript.body_shape(look)
 	else:
 		ToonStylerScript.style(_model, &"pony", {})
 		ToonStylerScript.cross_eyes(_model, data.id)

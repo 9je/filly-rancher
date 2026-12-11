@@ -103,7 +103,7 @@ func setup(d: CharacterDef) -> void:
 	body.add_child(aim)
 	PonyLodScript.apply(body)
 	PonyPaintScript.apply(body, look)
-	_visuals.scale = Vector3.ONE * PonyPaintScript.body_scale(look)
+	_visuals.scale = PonyPaintScript.body_shape(look)
 	_anim = body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if _anim != null:
 		_anim.animation_finished.connect(_on_clip_finished)

@@ -515,6 +515,7 @@ func apply_look(look: PlayerLook) -> void:
 	var body: Node3D = visuals.get_child(0)
 	_worn = pony_look
 	PonyPaintScript.apply(body, pony_look)
+	body.scale = PonyPaintScript.body_shape(pony_look)
 
 
 ## Swap the body for one built from a different base model. Freed outright rather than

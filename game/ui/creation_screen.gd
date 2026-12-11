@@ -537,6 +537,8 @@ func apply_preset(index: int) -> void:
 		return
 	var p := preset_look(index, _look.race)
 	_look.custom.clear()
+	_look.size = 1.0
+	_look.build = 1.0
 	_look.coat = int(p.coat)
 	_look.mane = int(p.mane)
 	_look.eyes = int(p.eyes)
@@ -874,7 +876,7 @@ static func _step_nodes() -> Dictionary:
 			"Mane2Grid", "TailStyleLabel", "TailPartScroll", "TailLabel", "TailGrid"],
 		Step.MARK: ["MarkLabel", "MarkCanvas", "Legend", "InkRow", "TalentLabel", "TalentGrid",
 			"ShapeGrid", "ToolRow", "ActionRow"],
-		Step.STYLE: ["MarkingLabel", "MarkingGrid", "MarkingColourLabel", "MarkingColourGrid",
+		Step.STYLE: ["BodyLabel", "BodyRow", "MarkingLabel", "MarkingGrid", "MarkingColourLabel", "MarkingColourGrid",
 			"EyeShapeLabel", "EyeShapeGrid", "WearLabel", "WearGrid"],
 	}
 
@@ -1593,6 +1595,7 @@ func _restyle() -> void:
 			return
 	# The same paint every pony in the game wears (game/systems/pony_paint.gd).
 	PonyPaintScript.apply(_model, pl)
+	_model.scale = PonyPaintScript.body_shape(pl)
 
 
 func _process(delta: float) -> void:
@@ -1680,6 +1683,7 @@ func _refresh_swatches() -> void:
 		_wear_grid.set_selected(_look.accessory + 1)
 	_refresh_pots()
 	_refresh_parts()
+	_refresh_body()
 
 # --- the boutique's dressing (Fable AAA round 4) ---------------------------------------------
 ##
@@ -1709,6 +1713,7 @@ func _dress_round4() -> void:
 	_plaque_name()
 	_mane_style_strip()
 	_part_strips()
+	_body_sliders()
 	_legend()
 	_pot_inks()
 	_dot_brushes()
@@ -2266,3 +2271,121 @@ func _refresh_parts() -> void:
 			grid.set_selected(i)
 		else:
 			grid.clear_selection()
+
+
+# --- body shape (character customization 2026-12-11) ----------------------------------------
+## Two sliders on the finishing step: her size and her build (PonyLook.size / build), shown on
+## the turntable as she drags.
+
+var _size_slider: HSlider = null
+var _build_slider: HSlider = null
+
+
+func _body_sliders() -> void:
+	var col := get_node_or_null(^"Layout/Panel/Margin/Column") as VBoxContainer
+	var before := get_node_or_null(^"Layout/Panel/Margin/Column/MarkingLabel") as Label
+	if col == null or before == null:
+		return
+	var lab := Label.new()
+	lab.name = "BodyLabel"
+	lab.text = "Body"
+	lab.label_settings = before.label_settings
+	for c: StringName in [&"font_color"]:
+		if before.has_theme_color_override(c):
+			lab.add_theme_color_override(c, before.get_theme_color(c))
+	if before.has_theme_font_size_override(&"font_size"):
+		lab.add_theme_font_size_override(&"font_size", before.get_theme_font_size(&"font_size"))
+	col.add_child(lab)
+	col.move_child(lab, before.get_index())
+	var row := HBoxContainer.new()
+	row.name = "BodyRow"
+	row.add_theme_constant_override(&"separation", 36)
+	col.add_child(row)
+	col.move_child(row, before.get_index())
+	_size_slider = _body_slider(row, "Small", "Big", PonyLook.SIZE_RANGE, set_body_size)
+	_build_slider = _body_slider(row, "Slim", "Stocky", PonyLook.BUILD_RANGE, set_body_build)
+	_size_slider.name = "SizeSlider"
+	_build_slider.name = "BuildSlider"
+	_refresh_body()
+
+
+func _body_slider(row: HBoxContainer, low: String, high: String, span: Vector2, setter: Callable) -> HSlider:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(box)
+	var slider := HSlider.new()
+	slider.min_value = span.x
+	slider.max_value = span.y
+	slider.step = 0.005
+	slider.value = 1.0
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(0, 30)
+	slider.custom_minimum_size = Vector2(0, 40)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(STEP_PLUM, 0.16)
+	track.set_corner_radius_all(6)
+	track.content_margin_top = 6.0
+	track.content_margin_bottom = 6.0
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = Color(STEP_PLUM, 0.55)
+	slider.add_theme_stylebox_override(&"slider", track)
+	slider.add_theme_stylebox_override(&"grabber_area", fill)
+	slider.add_theme_stylebox_override(&"grabber_area_highlight", fill)
+	slider.add_theme_icon_override(&"grabber", _knob(false))
+	slider.add_theme_icon_override(&"grabber_highlight", _knob(true))
+	slider.value_changed.connect(func(v: float) -> void: setter.call(v))
+	box.add_child(slider)
+	var ends := HBoxContainer.new()
+	box.add_child(ends)
+	for word in [low, high]:
+		var l := Label.new()
+		l.text = word
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if word == low else HORIZONTAL_ALIGNMENT_RIGHT
+		l.add_theme_font_size_override(&"font_size", 20)
+		l.add_theme_color_override(&"font_color", Color(STEP_PLUM, 0.85))
+		ends.add_child(l)
+	return slider
+
+
+func set_body_size(v: float) -> void:
+	_look.size = clampf(v, PonyLook.SIZE_RANGE.x, PonyLook.SIZE_RANGE.y)
+	_restyle()
+
+
+func set_body_build(v: float) -> void:
+	_look.build = clampf(v, PonyLook.BUILD_RANGE.x, PonyLook.BUILD_RANGE.y)
+	_restyle()
+
+
+func _refresh_body() -> void:
+	if _look == null:
+		return
+	if _size_slider != null:
+		_size_slider.set_value_no_signal(_look.size)
+	if _build_slider != null:
+		_build_slider.set_value_no_signal(_look.build)
+
+
+## A gold knob with a plum rim, drawn once per state.
+static var _knobs := {}
+
+
+static func _knob(hot: bool) -> Texture2D:
+	if _knobs.has(hot):
+		return _knobs[hot]
+	var n := 34
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(n, n) * 0.5
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			var col := Color(0, 0, 0, 0)
+			if d <= n * 0.5 - 1.0:
+				col = Color(0.36, 0.2, 0.5)
+			if d <= n * 0.5 - 4.0:
+				col = Color(1.0, 0.9, 0.55) if hot else Color(1.0, 0.82, 0.36)
+			col.a *= clampf(n * 0.5 - d, 0.0, 1.0)
+			img.set_pixel(x, y, col)
+	_knobs[hot] = ImageTexture.create_from_image(img)
+	return _knobs[hot]

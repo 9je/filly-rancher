@@ -1105,3 +1105,6 @@ Owner: "more customization options ... less rigid. Maybe full color spectrum pic
 
 ## 2026-12-11 -- Character customization: mix-and-match manes and tails
 The hair step's per-race style row (7 to 34 whole-pony styles) is replaced by two picture galleries: every distinct mane (32) and every distinct tail (32) from all the models, on any kind of pony, in her colours. PartGraft moves the part onto her body; its hair bones are renamed `name@donor` because models reuse hair-bone names with different rests (Pinkie's mane on Pokey Pierce's body came out as shards until then). The old style row stays in the tree, hidden: its index still picks the body the parts go on, so old saves look the same. Head shapes left out: the 5 distinct heads look nearly identical at card size; body shape comes from sliders next. Icons: scenes/test/part_icons.gd, catalog data/part_catalog.json.
+
+## 2026-12-11 -- Character customization: body size and build
+Two sliders on "Finishing touches": Small to Big (0.92x to 1.08x) and Slim to Stocky (0.88x to 1.15x side to side), stored on PonyLook so every pony can wear them (PonyPaint.body_shape replaces the flat foal scale everywhere). Leg length left out: stretching leg bones sinks the hooves and fights the hoof planter. Presets reset both.

@@ -579,7 +579,7 @@ func _apply_stock_tint() -> void:
 		return
 	var look := look()
 	PonyPaintScript.apply(body, look)
-	visuals.scale = Vector3.ONE * PonyPaintScript.body_scale(look)
+	visuals.scale = PonyPaintScript.body_shape(look)
 	# A smaller body bounces harder so her jiggle still reads (P8 item 36, RumpBounce.GAIN).
 	for rb: Node in visuals.find_children("RumpBounce", "", true, false):
 		rb.call("scale_to", visuals.scale.y)
