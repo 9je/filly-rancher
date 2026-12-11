@@ -1099,3 +1099,6 @@ Owner 2026-12-08: his friend did not get the Depot, why to keep and grow ponies,
 
 ## 2026-12-10 -- A standing jump goes forward at her run
 Owner: "standing jump doesnt make sense". With Hoof Hop on, a jump from a standstill with W held only gained the air cap (0.6 m/s). Now the take-off tick brings a slow jump up to her ground speed in the held direction (Player.take_off); a jump already at or past it is left alone, so strafing stays the only way past her run and HOP_MAX holds. test_hoof_hop: test_a_standing_jump_with_forward_goes_forward_at_her_run; render scratchpad/bram/sjump_sheet.png (4.1 m covered, 5.2 m/s).
+
+## 2026-12-11 -- Character customization: any colour
+Owner: "more customization options ... less rigid. Maybe full color spectrum picker?" Every colour row in the creator (coat, mane, second mane, tail, eyes, marking) ends in a rainbow pot that opens a hue wheel + shade + hex picker; the colour shows on her live. Saved per slot as hex in PlayerLook.custom; picking a swatch clears it; old saves have none and keep their swatches. Swatches stay as quick picks. Plan for the rest: mix-and-match manes/tails/heads from all 43 models (PartGraft spike works: parts copy their hair bones into the body's skeleton and animate), body sliders, a better mark editor, then randoms drawing from all of it.

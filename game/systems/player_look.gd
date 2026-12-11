@@ -74,6 +74,50 @@ var accessory := -1
 
 var _mark: Image = null
 
+## ANY COLOUR (character customization, 2026-12-11: "full color spectrum picker"). A slot in
+## `custom` overrides that slot's swatch index; picking a swatch clears it again. Saved as hex,
+## so a save from before this simply has none and keeps its swatches.
+const COLOUR_SLOTS: Array[StringName] = [&"coat", &"mane", &"mane2", &"tail", &"eyes", &"marking"]
+var custom := {}
+
+
+func set_custom(slot: StringName, c: Color) -> void:
+	if slot in COLOUR_SLOTS:
+		custom[slot] = Color(c.r, c.g, c.b, 1.0)
+
+
+func clear_custom(slot: StringName) -> void:
+	custom.erase(slot)
+
+
+func has_custom(slot: StringName) -> bool:
+	return custom.has(slot)
+
+
+## The colour `slot` shows: its custom colour, else its swatch. mane2 and tail follow the mane
+## when unset; marking falls back to white-ish MARKING_DEFAULT when it has neither.
+func colour_of(slot: StringName, palette: StockPalette) -> Color:
+	if custom.has(slot):
+		return custom[slot]
+	var ok := palette != null and palette.is_valid()
+	match slot:
+		&"coat":
+			return palette.coat_at(coat) if ok else Color.WHITE
+		&"mane":
+			return palette.mane_at(mane) if ok else Color.WHITE
+		&"eyes":
+			return palette.eye_at(eyes) if ok else Color.WHITE
+		&"mane2":
+			return palette.mane_at(mane2) if ok and mane2 >= 0 else colour_of(&"mane", palette)
+		&"tail":
+			return palette.mane_at(tail) if ok and tail >= 0 else colour_of(&"mane", palette)
+		&"marking":
+			return palette.coat_at(marking_colour) if ok and marking_colour >= 0 else MARKING_DEFAULT
+	return Color.WHITE
+
+
+const MARKING_DEFAULT := Color(0.98, 0.97, 0.94)
+
 
 static func default_look() -> PlayerLook:
 	return PlayerLook.new()
@@ -110,18 +154,18 @@ func to_pony_look(palette: StockPalette) -> PonyLook:
 	if not styles.is_empty():
 		l.donor = styles[posmod(mane_style, styles.size())]
 	l.race = RACE_NAMES[clampi(race, 0, 2)]
-	if palette != null and palette.is_valid():
-		l.coat = palette.coat_at(coat)
-		l.mane = palette.mane_at(mane)
-		l.mane2 = palette.mane_at(mane2) if mane2 >= 0 else l.mane
-		l.tail = palette.mane_at(tail) if tail >= 0 else l.mane
-		l.eyes = palette.eye_at(eyes)
+	if (palette != null and palette.is_valid()) or not custom.is_empty():
+		l.coat = colour_of(&"coat", palette)
+		l.mane = colour_of(&"mane", palette)
+		l.mane2 = colour_of(&"mane2", palette)
+		l.tail = colour_of(&"tail", palette)
+		l.eyes = colour_of(&"eyes", palette)
 	if has_mark():
 		var png := mark().save_png_to_buffer()
 		l.mark_png = Marshalls.raw_to_base64(png)
 	l.marking = marking
-	if marking_colour >= 0 and palette != null and palette.is_valid():
-		l.marking_color = palette.coat_at(marking_colour)
+	if custom.has(&"marking") or (marking_colour >= 0 and palette != null and palette.is_valid()):
+		l.marking_color = colour_of(&"marking", palette)
 	l.eye_shape = eye_shape
 	l.accessory = accessory
 	return l
@@ -177,7 +221,15 @@ func to_dict() -> Dictionary:
 		"marking_colour": marking_colour,
 		"eye_shape": eye_shape,
 		"accessory": accessory,
+		"custom": _custom_hex(),
 	}
+
+
+func _custom_hex() -> Dictionary:
+	var out := {}
+	for k in custom:
+		out[String(k)] = (custom[k] as Color).to_html(false)
+	return out
 
 
 func _encoded_mark() -> String:
@@ -207,6 +259,12 @@ static func from_dict(d: Dictionary) -> PlayerLook:
 	out.marking_colour = maxi(-1, int(d.get("marking_colour", -1)))
 	out.eye_shape = clampi(int(d.get("eye_shape", 0)), 0, 2)
 	out.accessory = maxi(-1, int(d.get("accessory", -1)))
+	var saved_custom: Variant = d.get("custom", {})
+	if saved_custom is Dictionary:
+		for k in saved_custom:
+			var hex := str(saved_custom[k])
+			if StringName(str(k)) in COLOUR_SLOTS and Color.html_is_valid(hex):
+				out.set_custom(StringName(str(k)), Color.html(hex))
 	var encoded := str(d.get("mark_png", ""))
 	if encoded.is_empty():
 		return out

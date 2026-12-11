@@ -535,6 +535,7 @@ func apply_preset(index: int) -> void:
 	if index < 0 or index >= PRESETS.size():
 		return
 	var p := preset_look(index, _look.race)
+	_look.custom.clear()
 	_look.coat = int(p.coat)
 	_look.mane = int(p.mane)
 	_look.eyes = int(p.eyes)
@@ -594,8 +595,8 @@ var _style_tint := ""
 func _tint_style_cards() -> void:
 	if _look == null or _palette == null:
 		return
-	var coat: Color = _palette.coat_at(_look.coat)
-	var mane: Color = _palette.mane_at(_look.mane)
+	var coat: Color = _look.colour_of(&"coat", _palette)
+	var mane: Color = _look.colour_of(&"mane", _palette)
 	var key := coat.to_html() + mane.to_html()
 	if key == _style_tint:
 		return
@@ -628,8 +629,8 @@ func _retint_mane_style_grid() -> void:
 	# (scenes/test/mane_icons.gd), when the cards are there; numbered swatches otherwise.
 	# IN HER OWN COLOURS (Fable AAA round 4): the cards are baked in the tint keys and
 	# recoloured for her coat and mane (ui/style_icon_tint.gd).
-	var coat: Color = _palette.coat_at(_look.coat if _look != null else 0)
-	var mane: Color = _palette.mane_at(mane_index)
+	var coat: Color = _look.colour_of(&"coat", _palette) if _look != null else _palette.coat_at(0)
+	var mane: Color = _look.colour_of(&"mane", _palette) if _look != null else _palette.mane_at(mane_index)
 	var icons: Array[Texture2D] = []
 	for i in count:
 		var path := STYLE_ICONS + "mane_%d_%d.png" % [race, i]
@@ -654,6 +655,7 @@ func _retint_mane_style_grid() -> void:
 ## the cycles, and this slice does not get to break the gate that proves a swatch on the
 ## screen lands the colour StockPalette says it should.
 func set_coat(index: int) -> void:
+	_look.clear_custom(&"coat")
 	_look.coat = posmod(index, maxi(1, _palette.coats.size()))
 	_restyle()
 	_refresh_swatches()
@@ -663,6 +665,7 @@ func set_coat(index: int) -> void:
 
 
 func set_mane(index: int) -> void:
+	_look.clear_custom(&"mane")
 	_look.mane = posmod(index, maxi(1, _palette.manes.size()))
 	_restyle()
 	_refresh_swatches()
@@ -671,6 +674,7 @@ func set_mane(index: int) -> void:
 
 
 func set_eyes(index: int) -> void:
+	_look.clear_custom(&"eyes")
 	_look.eyes = posmod(index, maxi(1, _palette.eyes.size()))
 	_restyle()
 	_refresh_swatches()
@@ -704,6 +708,7 @@ func set_race(index: int) -> void:
 
 ## -1 is "same as the mane".
 func set_mane2(index: int) -> void:
+	_look.clear_custom(&"mane2")
 	_look.mane2 = clampi(index, -1, _palette.manes.size() - 1)
 	_restyle()
 	_refresh_swatches()
@@ -711,6 +716,7 @@ func set_mane2(index: int) -> void:
 
 
 func set_tail(index: int) -> void:
+	_look.clear_custom(&"tail")
 	_look.tail = clampi(index, -1, _palette.manes.size() - 1)
 	_restyle()
 	_refresh_swatches()
@@ -726,6 +732,7 @@ func set_marking(index: int) -> void:
 
 ## -1 is white.
 func set_marking_colour(index: int) -> void:
+	_look.clear_custom(&"marking")
 	_look.marking_colour = clampi(index, -1, _palette.coats.size() - 1)
 	_restyle()
 	_refresh_swatches()
@@ -1319,6 +1326,7 @@ func style_has_streak() -> bool:
 func surprise(seed_value: int = -1) -> void:
 	var r: Dictionary = PonySurpriseScript.roll(seed_value, _palette.coats.size(),
 		_palette.manes.size(), _palette.eyes.size(), ink_count())
+	_look.custom.clear()
 	_look.race = int(r.race)
 	_look.mane_style = int(r.mane_style)
 	_look.coat = int(r.coat)
@@ -1490,7 +1498,7 @@ func _tint_canvas() -> void:
 	if backing == null or _palette == null or _palette.coats.is_empty():
 		return
 	var box := StyleBoxFlat.new()
-	box.bg_color = _palette.coats[posmod(_look.coat, _palette.coats.size())]
+	box.bg_color = _look.colour_of(&"coat", _palette)
 	box.border_color = STEP_PLUM
 	box.set_border_width_all(3)
 	box.set_corner_radius_all(512)
@@ -1660,6 +1668,7 @@ func _refresh_swatches() -> void:
 		_eye_shape_grid.set_selected(_look.eye_shape)
 	if _wear_grid != null:
 		_wear_grid.set_selected(_look.accessory + 1)
+	_refresh_pots()
 
 # --- the boutique's dressing (Fable AAA round 4) ---------------------------------------------
 ##
@@ -1696,6 +1705,7 @@ func _dress_round4() -> void:
 			_marking_colour_grid]:
 		if g != null:
 			g.set_round(true)
+	_add_pots()
 
 
 ## The name on a plaque: cream, a gold rim, her name large and centred in the title face.
@@ -2035,3 +2045,89 @@ func _settle_react(delta: float) -> void:
 		if f is PonyFace:
 			(f as PonyFace).mood = PonyFace.Mood.NEUTRAL
 			(f as PonyFace).look_weight = 0.0
+
+
+# --- any colour (character customization 2026-12-11) ----------------------------------------
+## Each colour row ends in a rainbow pot (ui/colour_pot.gd) that opens the picker
+## (ui/colour_popover.gd); the colour shows on her live and is kept in PlayerLook.custom.
+
+const ColourPotScript := preload("res://ui/colour_pot.gd")
+const ColourPopoverScript := preload("res://ui/colour_popover.gd")
+const POT_TITLES := {&"coat": "Coat colour", &"mane": "Mane colour", &"mane2": "Second mane colour",
+	&"tail": "Tail colour", &"eyes": "Eye colour", &"marking": "Marking colour"}
+
+var _pots := {}
+var _popover: Control = null
+var _popover_slot: StringName = &""
+
+
+func _pot_grids() -> Dictionary:
+	return {&"coat": _coat_grid, &"mane": _mane_grid, &"eyes": _eyes_grid, &"mane2": _mane2_grid,
+		&"tail": _tail_grid, &"marking": _marking_colour_grid}
+
+
+func _add_pots() -> void:
+	var grids := _pot_grids()
+	for slot: StringName in grids:
+		var grid: SwatchGrid = grids[slot]
+		if grid == null or (_pots.has(slot) and is_instance_valid(_pots[slot])):
+			continue
+		var pot: Button = ColourPotScript.new(slot)
+		pot.pressed.connect(open_colour_picker.bind(slot))
+		grid.add_child(pot)
+		_pots[slot] = pot
+	if _popover == null:
+		_popover = ColourPopoverScript.new()
+		_popover.name = "ColourPopover"
+		add_child(_popover)
+		_popover.changed.connect(_on_custom_colour)
+		_popover.closed.connect(func() -> void:
+			_popover_slot = &""
+			react())
+	_refresh_pots()
+
+
+func pot(slot: StringName) -> Button:
+	return _pots.get(slot) as Button
+
+
+func colour_popover() -> Control:
+	return _popover
+
+
+## Open the picker for `slot`, starting on the colour she shows there now.
+func open_colour_picker(slot: StringName) -> void:
+	if _popover == null:
+		return
+	MenuStyleScript.tick_move()
+	_popover_slot = slot
+	var p: Button = pot(slot)
+	var anchor := p.get_global_rect() if p != null else Rect2(get_viewport().get_visible_rect().size * 0.5, Vector2.ZERO)
+	_popover.open(POT_TITLES.get(slot, "Colour"), _look.colour_of(slot, _palette), anchor)
+
+
+## Pick `colour` for `slot` as the picker does (also what tests call).
+func set_custom_colour(slot: StringName, colour: Color) -> void:
+	_look.set_custom(slot, colour)
+	if slot == &"coat" or slot == &"mane":
+		_retint_mane_style_grid()
+	_restyle()
+	_refresh_swatches()
+
+
+func _on_custom_colour(colour: Color) -> void:
+	if _popover_slot != &"":
+		set_custom_colour(_popover_slot, colour)
+
+
+func _refresh_pots() -> void:
+	var grids := _pot_grids()
+	for slot: StringName in _pots:
+		var p: Button = _pots[slot]
+		if not is_instance_valid(p):
+			continue
+		var has: bool = _look != null and _look.has_custom(slot)
+		p.set("chosen", has)
+		p.set("colour", _look.custom[slot] if has else Color(0, 0, 0, 0))
+		if has and grids.get(slot) != null:
+			(grids[slot] as SwatchGrid).clear_selection()
