@@ -389,6 +389,9 @@ signal hoofstep(surface: StringName, rear: bool)
 var _mane_style_built := 0
 ## The donor body standing in Visuals now (v1), so apply_look() rebuilds only on a change.
 var _donor_built: StringName = &""
+## PonyLook.build_key() of the body she wears (donor plus grafted parts).
+var _key_built := ""
+var _parts_wanted: Dictionary = {}
 var _worn: PonyLook
 
 
@@ -502,8 +505,10 @@ func apply_look(look: PlayerLook) -> void:
 	# v1: the same PonyPaint path every pony in the game wears (race, two-tone mane, tail,
 	# iris, mark), on whichever donor her race and style pick.
 	var pony_look: PonyLook = look.to_pony_look(StockPaletteScript.load_player())
-	if pony_look.donor != _donor_built:
+	if pony_look.donor != _donor_built or pony_look.build_key() != _key_built:
+		_parts_wanted = pony_look.parts.duplicate()
 		_rebuild_visuals(look.mane_style, pony_look.donor)
+		_key_built = pony_look.build_key()
 	_mane_style_built = look.mane_style
 	if visuals.get_child_count() == 0:
 		return
@@ -1052,7 +1057,7 @@ func _build_visuals(mane_style: int = 0, donor: StringName = &"") -> void:
 
 	var path := DonorTableScript.model_path(donor) if donor != &"" \
 		else StockPaletteScript.mane_style_path(mane_style)
-	var pony: Node3D = PonyVisualsScript.build(data, path)
+	var pony: Node3D = PonyVisualsScript.build(data, path, _parts_wanted)
 	if pony == null:
 		push_error("Player: PonyVisuals.build failed for '%s'" % pony_id)
 		return

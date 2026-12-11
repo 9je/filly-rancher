@@ -141,6 +141,7 @@ signal confirmed(look: PlayerLook)
 var _look: PlayerLook = null
 var _palette: StockPalette = null
 var _model: Node3D = null
+var _model_key := ""
 var _open := false
 var _step: int = Step.LOOK
 var _backdrop_only := false
@@ -259,7 +260,7 @@ func _ready() -> void:
 	var col := get_node_or_null(^"Layout/Panel/Margin/Column") as VBoxContainer
 	var mane_label := get_node_or_null(^"Layout/Panel/Margin/Column/ManeLabel") as Control
 	if col != null and mane_label != null:
-		for n: String in ["ManeStyleLabel", "ManeStyleScroll"]:
+		for n: String in ["ManeStyleLabel", "ManeStyleScroll", "ManePartScroll"]:
 			var node := col.get_node_or_null(n) as Control
 			if node != null:
 				col.move_child(node, mane_label.get_index())
@@ -648,6 +649,7 @@ func _retint_mane_style_grid() -> void:
 	_mane_style_grid.set_icons(icons, STYLE_CARD)
 	for i in _mane_style_grid.cell_count():
 		_mane_style_grid.cell(i).tooltip_text = "Style %d" % (i + 1)
+	_retint_parts()
 
 
 ## THE FOUR ABSOLUTE SETTERS THE GRIDS CALL. cycle_*() stays and is now written in terms of
@@ -718,6 +720,7 @@ func set_mane2(index: int) -> void:
 func set_tail(index: int) -> void:
 	_look.clear_custom(&"tail")
 	_look.tail = clampi(index, -1, _palette.manes.size() - 1)
+	_retint_parts()
 	_restyle()
 	_refresh_swatches()
 	react()
@@ -867,8 +870,8 @@ static func _step_nodes() -> Dictionary:
 	return {
 		Step.LOOK: ["NameBox", "RaceLabel", "RaceGrid", "CoatLabel", "CoatGrid",
 			"EyesLabel", "EyesGrid", "PresetLabel", "PresetGrid"],
-		Step.HAIR: ["ManeStyleLabel", "ManeStyleScroll", "ManeLabel", "ManeGrid", "Mane2Label",
-			"Mane2Grid", "TailLabel", "TailGrid"],
+		Step.HAIR: ["ManeStyleLabel", "ManePartScroll", "ManeLabel", "ManeGrid", "Mane2Label",
+			"Mane2Grid", "TailStyleLabel", "TailPartScroll", "TailLabel", "TailGrid"],
 		Step.MARK: ["MarkLabel", "MarkCanvas", "Legend", "InkRow", "TalentLabel", "TalentGrid",
 			"ShapeGrid", "ToolRow", "ActionRow"],
 		Step.STYLE: ["MarkingLabel", "MarkingGrid", "MarkingColourLabel", "MarkingColourGrid",
@@ -1564,9 +1567,11 @@ func _build_model() -> void:
 	# The body her paint expects: her race's donor list (PlayerLook.styles_for), never the
 	# old four-unicorn list, or past the fourth style the mane names miss and the mane keeps
 	# the donor's own texture (owner playtest 2026-10-25, "cant customize my ponies hair").
-	var donor: StringName = _look.to_pony_look(_palette).donor
+	var pl: PonyLook = _look.to_pony_look(_palette)
+	var donor: StringName = pl.donor
+	_model_key = pl.build_key()
 	_model = PonyVisualsScript.build(data, DonorTableScript.model_path(donor) if donor != &"" \
-		else StockPaletteScript.mane_style_path(_look.mane_style))
+		else StockPaletteScript.mane_style_path(_look.mane_style), pl.parts)
 	if _model != null:
 		_model.rotate_y(PI)
 		_turntable.add_child(_model)
@@ -1581,8 +1586,13 @@ func _restyle() -> void:
 	_tint_canvas()
 	if _model == null:
 		return
+	var pl: PonyLook = _look.to_pony_look(_palette)
+	if pl.build_key() != _model_key:
+		_build_model()
+		if _model == null:
+			return
 	# The same paint every pony in the game wears (game/systems/pony_paint.gd).
-	PonyPaintScript.apply(_model, _look.to_pony_look(_palette))
+	PonyPaintScript.apply(_model, pl)
 
 
 func _process(delta: float) -> void:
@@ -1669,6 +1679,7 @@ func _refresh_swatches() -> void:
 	if _wear_grid != null:
 		_wear_grid.set_selected(_look.accessory + 1)
 	_refresh_pots()
+	_refresh_parts()
 
 # --- the boutique's dressing (Fable AAA round 4) ---------------------------------------------
 ##
@@ -1697,6 +1708,7 @@ var _brush_px := 0
 func _dress_round4() -> void:
 	_plaque_name()
 	_mane_style_strip()
+	_part_strips()
 	_legend()
 	_pot_inks()
 	_dot_brushes()
@@ -2111,6 +2123,8 @@ func set_custom_colour(slot: StringName, colour: Color) -> void:
 	_look.set_custom(slot, colour)
 	if slot == &"coat" or slot == &"mane":
 		_retint_mane_style_grid()
+	elif slot == &"tail":
+		_retint_parts()
 	_restyle()
 	_refresh_swatches()
 
@@ -2131,3 +2145,124 @@ func _refresh_pots() -> void:
 		p.set("colour", _look.custom[slot] if has else Color(0, 0, 0, 0))
 		if has and grids.get(slot) != null:
 			(grids[slot] as SwatchGrid).clear_selection()
+
+
+# --- mix and match (character customization 2026-12-11) -------------------------------------
+## Any of the models' manes and tails on her body (systems/part_graft.gd): a two-row picture
+## strip of every mane and one of every tail, in her colours. The old per-kind style row stays
+## in the tree, hidden; its index still picks the body the parts are grafted onto.
+
+const PartGraftScript := preload("res://systems/part_graft.gd")
+const PART_ROWS := {&"mane": 2, &"tail": 1}
+## A shade smaller than the style cards so the hair step still fits 1080 with both strips.
+const PART_CARD := Vector2(80.0, 80.0)
+const PART_TITLES := {&"mane": "Mane style", &"tail": "Tail style"}
+var _part_grids := {}
+
+
+func _part_strips() -> void:
+	var col := get_node_or_null(^"Layout/Panel/Margin/Column") as VBoxContainer
+	var old := _mane_scroll()
+	if col == null or old == null:
+		return
+	old.visible = false
+	for kind: StringName in [&"mane", &"tail"]:
+		var ids := PartGraftScript.catalog(kind)
+		if ids.is_empty():
+			continue
+		var anchor: Control = old if kind == &"mane" else get_node_or_null(^"Layout/Panel/Margin/Column/TailLabel") as Control
+		var at: int = anchor.get_index() if anchor != null else col.get_child_count()
+		if kind == &"tail":
+			var lab := Label.new()
+			lab.name = "TailStyleLabel"
+			lab.text = PART_TITLES[kind]
+			var ref := get_node_or_null(^"Layout/Panel/Margin/Column/ManeStyleLabel") as Label
+			if ref != null:
+				for c in [&"font_color"]:
+					if ref.has_theme_color_override(c):
+						lab.add_theme_color_override(c, ref.get_theme_color(c))
+				lab.add_theme_font_size_override(&"font_size", ref.get_theme_font_size(&"font_size"))
+				lab.label_settings = ref.label_settings
+			col.add_child(lab)
+			col.move_child(lab, at)
+			at += 1
+		var scroll := ScrollContainer.new()
+		scroll.name = "ManePartScroll" if kind == &"mane" else "TailPartScroll"
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.custom_minimum_size = Vector2(0.0, PART_CARD.y * float(PART_ROWS[kind]) + 6.0 * (PART_ROWS[kind] - 1) + 16.0)
+		scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+		for slot: StringName in [&"scroll", &"scroll_focus", &"grabber", &"grabber_highlight", &"grabber_pressed"]:
+			var bar := old.get_h_scroll_bar()
+			if bar.has_theme_stylebox_override(slot):
+				scroll.get_h_scroll_bar().add_theme_stylebox_override(slot, bar.get_theme_stylebox(slot))
+		col.add_child(scroll)
+		col.move_child(scroll, at)
+		var grid := SwatchGridScript.new() as SwatchGrid
+		grid.name = "ManePartGrid" if kind == &"mane" else "TailPartGrid"
+		grid.columns = maxi(1, ceili(float(ids.size()) / float(PART_ROWS[kind])))
+		grid.add_theme_constant_override(&"h_separation", 6)
+		grid.add_theme_constant_override(&"v_separation", 6)
+		scroll.add_child(grid)
+		var k := kind
+		grid.picked.connect(func(i: int) -> void: set_part(k, PartGraftScript.catalog(k)[i]))
+		_part_grids[kind] = grid
+	_retint_parts()
+	_refresh_parts()
+	_show_step_nodes(_step)
+
+
+func part_grid(kind: StringName) -> SwatchGrid:
+	return _part_grids.get(kind) as SwatchGrid
+
+
+## Wear `donor`'s `kind` (&"mane" or &"tail") on her body.
+func set_part(kind: StringName, donor: StringName) -> void:
+	if kind == &"mane":
+		_look.mane_part = donor
+	elif kind == &"tail":
+		_look.tail_part = donor
+	_restyle()
+	_refresh_swatches()
+	react()
+
+
+## The donor whose `kind` she wears now: her pick, else her body's own.
+func worn_part(kind: StringName) -> StringName:
+	var picked: StringName = _look.mane_part if kind == &"mane" else _look.tail_part
+	return picked if picked != &"" else _look.to_pony_look(_palette).donor
+
+
+func _retint_parts() -> void:
+	if _look == null:
+		return
+	var coat: Color = _look.colour_of(&"coat", _palette)
+	for kind: StringName in _part_grids:
+		var grid: SwatchGrid = _part_grids[kind]
+		var hair: Color = _look.colour_of(&"mane" if kind == &"mane" else &"tail", _palette)
+		var ids := PartGraftScript.catalog(kind)
+		var sw: Array[Color] = []
+		var labels: Array[String] = []
+		var icons: Array[Texture2D] = []
+		for id in ids:
+			sw.append(Color(0.97, 0.94, 0.88))
+			labels.append("")
+			var path := STYLE_ICONS + "part_%s_%s.png" % [kind, id]
+			if ResourceLoader.exists(path):
+				icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, hair))
+		grid.set_swatches(sw, labels)
+		if icons.size() == ids.size():
+			grid.set_icons(icons, PART_CARD)
+	_refresh_parts()
+
+
+func _refresh_parts() -> void:
+	if _look == null:
+		return
+	for kind: StringName in _part_grids:
+		var grid: SwatchGrid = _part_grids[kind]
+		var i := PartGraftScript.catalog(kind).find(worn_part(kind))
+		if i >= 0:
+			grid.set_selected(i)
+		else:
+			grid.clear_selection()

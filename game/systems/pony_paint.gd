@@ -64,12 +64,17 @@ static func role_of(name: String, donor: Dictionary) -> int:
 static func apply(body: Node3D, look: PonyLook) -> int:
 	if body == null or look == null:
 		return 0
-	var donor: Dictionary = DonorTableScript.load_table().find(look.donor)
+	var table := DonorTableScript.load_table()
+	var body_donor: Dictionary = table.find(look.donor)
 	var painted := 0
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node
 		if mi.mesh == null:
 			continue
+		# A grafted part (systems/part_graft.gd) is read by its own donor's material roles.
+		var donor: Dictionary = body_donor
+		if mi.has_meta(&"grafted_from"):
+			donor = table.find(StringName(mi.get_meta(&"grafted_from")))
 		# A COAT MARKING NEEDS HER REST POSE (PS7 item 6): the coat meshes wear a copy that
 		# carries each vertex's rest position in CUSTOM0, so the toon shader's mask stays put
 		# on her face and legs however the rig moves them.

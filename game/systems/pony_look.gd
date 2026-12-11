@@ -35,6 +35,17 @@ var eye_shape: int = EyeShape.ROUND
 ## An index into Accessories.LIST, or -1 for none.
 var accessory: int = -1
 var rng_seed: int = 0
+## MIX AND MATCH (2026-12-11): {&"mane"|&"tail"|&"head": donor id} grafted onto `donor`'s body
+## (systems/part_graft.gd). Empty: every part is the body's own.
+var parts: Dictionary = {}
+
+
+## What PonyVisuals must build for this look: two looks with the same key share a body.
+func build_key() -> String:
+	var k := String(donor)
+	for p in [&"mane", &"tail", &"head"]:
+		k += "|" + String(parts.get(p, &""))
+	return k
 
 
 func has_mark() -> bool:
@@ -67,6 +78,11 @@ func to_dict() -> Dictionary:
 		d["eye_shape"] = eye_shape
 	if accessory >= 0:
 		d["accessory"] = accessory
+	if not parts.is_empty():
+		var pd := {}
+		for k in parts:
+			pd[String(k)] = String(parts[k])
+		d["parts"] = pd
 	return d
 
 
@@ -96,6 +112,11 @@ static func from_dict(d: Dictionary) -> PonyLook:
 	l.marking_color = _color(d.get("marking_color"), l.marking_color)
 	l.eye_shape = clampi(int(d.get("eye_shape", EyeShape.ROUND)), EyeShape.ROUND, EyeShape.SLEEPY)
 	l.accessory = maxi(-1, int(d.get("accessory", -1)))
+	var pd: Variant = d.get("parts", {})
+	if pd is Dictionary:
+		for k in pd:
+			if StringName(str(k)) in [&"mane", &"tail", &"head"] and str(pd[k]) != "":
+				l.parts[StringName(str(k))] = StringName(str(pd[k]))
 	return l
 
 

@@ -71,6 +71,10 @@ var marking := 0
 var marking_colour := -1
 var eye_shape := 0
 var accessory := -1
+## MIX AND MATCH (2026-12-11): the donor each part comes from; &"" is the body's own.
+var mane_part: StringName = &""
+var tail_part: StringName = &""
+var head_part: StringName = &""
 
 var _mark: Image = null
 
@@ -168,6 +172,9 @@ func to_pony_look(palette: StockPalette) -> PonyLook:
 		l.marking_color = colour_of(&"marking", palette)
 	l.eye_shape = eye_shape
 	l.accessory = accessory
+	for pair in [[&"mane", mane_part], [&"tail", tail_part], [&"head", head_part]]:
+		if pair[1] != &"" and pair[1] != l.donor:
+			l.parts[pair[0]] = pair[1]
 	return l
 
 
@@ -222,6 +229,9 @@ func to_dict() -> Dictionary:
 		"eye_shape": eye_shape,
 		"accessory": accessory,
 		"custom": _custom_hex(),
+		"mane_part": String(mane_part),
+		"tail_part": String(tail_part),
+		"head_part": String(head_part),
 	}
 
 
@@ -259,6 +269,11 @@ static func from_dict(d: Dictionary) -> PlayerLook:
 	out.marking_colour = maxi(-1, int(d.get("marking_colour", -1)))
 	out.eye_shape = clampi(int(d.get("eye_shape", 0)), 0, 2)
 	out.accessory = maxi(-1, int(d.get("accessory", -1)))
+	var table := DonorTable.load_table()
+	for f in ["mane_part", "tail_part", "head_part"]:
+		var id := StringName(str(d.get(f, "")))
+		if id != &"" and not table.find(id).is_empty():
+			out.set(f, id)
 	var saved_custom: Variant = d.get("custom", {})
 	if saved_custom is Dictionary:
 		for k in saved_custom:

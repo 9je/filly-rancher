@@ -49,6 +49,7 @@ const HoofPlanterScript := preload("res://actors/pony/hoof_planter.gd")
 const PonyFaceScript := preload("res://actors/pony/pony_face.gd")
 const RumpBounceScript := preload("res://actors/pony/rump_bounce.gd")
 const PonyRigScript := preload("res://scripts/pony_rig.gd")
+const PartGraftScript := preload("res://systems/part_graft.gd")
 
 ## Documented, stable path to the AnimationPlayer on any instance build() returns.
 ## See the class doc comment above for the per-character verification.
@@ -74,7 +75,7 @@ const ANIMATION_PLAYER_PATH := ^"AnimationPlayer"
 ##   - a model that loads but has no AnimationPlayer at ANIMATION_PLAYER_PATH
 ##     (later tasks depend on that path to play idle/walk; a model without one
 ##     is not something anything downstream can use)
-static func build(data: PonyData, model_path_override: String = "") -> Node3D:
+static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}) -> Node3D:
 	if data == null:
 		push_error("PonyVisuals.build: data is null")
 		return null
@@ -109,6 +110,11 @@ static func build(data: PonyData, model_path_override: String = "") -> Node3D:
 	# must happen before the caller adds `pony` to the scene tree (PonyRig's own
 	# contract; see attach_hair_simulation()'s doc comment), which build() already
 	# satisfies since it never adds the instance anywhere itself.
+	# Mix and match (systems/part_graft.gd): before the hair simulation, so it finds the
+	# grafted hair's bones.
+	for kind in parts:
+		if parts[kind] != &"":
+			PartGraftScript.graft(pony, kind, parts[kind])
 	PonyRigScript.attach_hair_simulation(pony)
 	# Hooves on the ground under them, not on the flat floor the clips were authored on.
 	for sk: Skeleton3D in pony.find_children("*", "Skeleton3D", true, false):
