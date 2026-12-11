@@ -10076,8 +10076,8 @@ func play_spike_bong() -> void:
 		{"from": c + fwd * 2.4 - side * 2.0 + Vector3.UP * 1.2, "to": c + fwd * 2.1 - side * 1.6 + Vector3.UP * 1.05, "look": face, "time": 1.6,
 			"call": func() -> void: spike.play_clip(&"shrug")},
 		# Poof: out of nowhere.
-		{"from": c + fwd * 1.9 - side * 1.1 + Vector3.UP * 0.7, "to": c + fwd * 1.7 - side * 0.95 + Vector3.UP * 0.62,
-			"look": low, "time": 1.4, "call": spike.bong_out},
+		{"from": c + fwd * 1.2 - side * 1.3 + Vector3.UP * 0.7, "to": c + fwd * 1.1 - side * 1.15 + Vector3.UP * 0.62,
+			"look": c + Vector3.UP * 0.45, "time": 2.8, "call": spike.bong_out},
 		# Mouthpiece to his lips, a lighter at the bowl, the long bubbling hit.
 		{"from": c + fwd * 1.2 - side * 1.0 + Vector3.UP * 0.5, "to": c + fwd * 1.05 - side * 0.85 + Vector3.UP * 0.48,
 			"look": low + Vector3(0, -0.05, 0), "time": 1.7, "call": spike.bong_light},

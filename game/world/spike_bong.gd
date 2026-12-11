@@ -29,6 +29,11 @@ const MOUTH_Y := 0.36
 const LEAN := Vector3(0.0, 0.0, 32.0)
 ## Paws up at his chest: [upper arm forward, forearm forward, upper arm inward] degrees.
 const PAWS := Vector3(-55.0, -30.0, 30.0)
+## Pulling it out from behind his back (owner: "pulls it out from behind him even though he
+## doesn't have pockets"): his right arm swings this far back, then round to this far forward.
+const REACH_BACK := 75.0
+const SWING_TO := -110.0
+const REACH_IN := -55.0
 ## Scale bounds: about half his height whatever his lean leaves.
 const SIZE_MIN := 0.95
 const SIZE_MAX := 1.45

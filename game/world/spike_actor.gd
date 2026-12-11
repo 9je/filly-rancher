@@ -368,29 +368,71 @@ func _skeleton_node() -> Skeleton3D:
 func bong_out() -> void:
 	if _bong != null:
 		return
+	# Where it will stand: measured in the bowed pose, then back to standing for the pull.
 	_lean(true)
 	_lips = _lips_now()
-	_bong = SpikeBong.build()
-	add_child(_bong)
 	var at := SpikeBong.standing(_lips + SpikeBong.RIM_NUDGE)
-	_bong.transform = at
 	var k := at.basis.get_scale().x
-	_bong.scale = Vector3.ONE * 0.05 * k
+	_pose(0.0, 0.0)
+	_bong = SpikeBong.build()
+	_bong.visible = false
+	add_child(_bong)
+	var b := _bong
 	var t := create_tween()
-	t.tween_property(_bong, "scale", Vector3(0.7, 1.45, 0.7) * k, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(_bong, "scale", Vector3(1.3, 0.75, 1.3) * k, 0.08)
-	t.tween_property(_bong, "scale", Vector3.ONE * k, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	var poof := SpikeBong.smoke(18, Vector3(0, 0.6, 0), 0.7)
+	# 1. His right paw goes round behind his back, rummaging.
+	t.tween_method(func(v: float) -> void: _pose(v, 0.0), 0.0, SpikeBong.REACH_BACK, 0.4) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# Rummage: a couple of jiggles back there.
+	for j in 2:
+		t.tween_method(func(v: float) -> void: _pose(v, 0.0), SpikeBong.REACH_BACK, SpikeBong.REACH_BACK - 15.0, 0.1)
+		t.tween_method(func(v: float) -> void: _pose(v, 0.0), SpikeBong.REACH_BACK - 15.0, SpikeBong.REACH_BACK, 0.1)
+	# 2. Found it: it comes out in his paw, small, from behind his back...
+	var behind := Vector3.ZERO
+	t.tween_callback(func() -> void:
+		behind = _hand_local()
+		b.transform = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * k * 0.35), behind)
+		b.visible = true
+		_sound(&"scoop_pop"))
+	# 3. ...swung up over his shoulder, growing as it comes, a spin for show...
+	var over := Vector3(-0.32, 0.95, 0.05)
+	var above := at.origin + Vector3(0.0, 0.3, 0.0)
+	t.tween_method(func(v: float) -> void:
+		_pose(lerpf(SpikeBong.REACH_BACK, SpikeBong.SWING_TO, v), 0.0)
+		var p := behind.lerp(over, v).lerp(over.lerp(above, v), v)
+		var turn := Basis(Vector3.UP, TAU * v) * at.basis.orthonormalized()
+		b.transform = Transform3D(turn.scaled(Vector3.ONE * k * lerpf(0.35, 1.0, v)), p), 0.0, 1.0, 0.6) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# 4. ...and plonked down in front of him: squash, stretch, a puff of dust.
+	t.tween_property(b, "position", at.origin, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		_dust(at.origin)
+		_sound(&"sparkle"))
+	t.tween_property(b, "scale", Vector3(1.3, 0.72, 1.3) * k, 0.07)
+	t.tween_property(b, "scale", Vector3.ONE * k, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# 5. He bows onto the mouthpiece.
+	t.tween_method(func(v: float) -> void: _pose(lerpf(SpikeBong.SWING_TO, 0.0, v), v), 0.0, 1.0, 0.3) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _hand_local() -> Vector3:
+	var sk := _skeleton_node()
+	var hand := sk.find_bone(SpikeBong.HAND_BONE) if sk != null else -1
+	if hand < 0:
+		return Vector3(-0.15, 0.4, -0.15)
+	return to_local(sk.global_transform * sk.get_bone_global_pose(hand).origin)
+
+
+func _dust(at: Vector3) -> void:
+	var poof := SpikeBong.smoke(14, Vector3(0, 0.25, 0), 0.6)
 	var pm := poof.process_material as ParticleProcessMaterial
-	pm.spread = 180.0
-	pm.initial_velocity_min = 0.6
-	pm.initial_velocity_max = 1.1
+	pm.spread = 90.0
+	pm.initial_velocity_min = 0.5
+	pm.initial_velocity_max = 0.9
 	poof.explosiveness = 1.0
 	add_child(poof)
-	poof.position = at.origin + Vector3(0, 0.25, 0)
+	poof.position = at + Vector3(0, 0.03, 0)
 	poof.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(poof.queue_free)
-	_sound(&"sparkle")
+	get_tree().create_timer(1.0).timeout.connect(poof.queue_free)
 
 
 ## His lips in his own space, from the Head bone (falls back to the standing pose's).
@@ -411,24 +453,41 @@ func _sound(id: StringName) -> void:
 ## Leaning over the piece: the idle clip paused on a still frame, spine and head bent forward
 ## (his clips have no such pose). Off: back to idle.
 func _lean(on: bool) -> void:
-	var sk := _skeleton_node()
-	if _anim == null or sk == null:
+	if _anim == null:
 		return
 	if not on:
 		_anim.play(&"idle", 0.35)
 		return
-	_anim.play(&"idle", 0.0)
+	_pose(0.0, 1.0)
+
+
+## A still pose built on the idle clip's frame: `reach` swings his right arm back (+) or
+## forward (-) in degrees; `bow` (0..1) blends in the bow over the piece and the paws at his
+## chest. Re-seeking first means every call starts from the same frame, so tweens can drive it.
+func _pose(reach: float, bow: float) -> void:
+	var sk := _skeleton_node()
+	if _anim == null or sk == null:
+		return
+	if _anim.current_animation != &"idle" or _anim.is_playing():
+		_anim.play(&"idle", 0.0)
+		_anim.pause()
 	_anim.seek(0.2, true)
-	_anim.pause()
-	var l: Vector3 = SpikeBong.LEAN
+	var l: Vector3 = SpikeBong.LEAN * bow
 	_turn_bone(sk, "Spine1", global_basis.x, l.x)
 	_turn_bone(sk, "Spine2", global_basis.x, l.y)
 	_turn_bone(sk, "Head", global_basis.x, l.z)
-	var a: Vector3 = SpikeBong.PAWS
+	var a: Vector3 = SpikeBong.PAWS * bow
 	for side: String in ["Left", "Right"]:
 		_turn_bone(sk, side + "Arm", global_basis.x, a.x)
 		_turn_bone(sk, side + "Forearm", global_basis.x, a.y)
 		_turn_bone(sk, side + "Arm", global_basis.y, a.z * (1.0 if side == "Right" else -1.0))
+	if reach != 0.0:
+		_turn_bone(sk, "RightArm", global_basis.x, reach)
+		if reach > 0.0:
+			# Round behind his back, the forearm folding in.
+			var w := reach / SpikeBong.REACH_BACK
+			_turn_bone(sk, "RightArm", global_basis.y, SpikeBong.REACH_IN * w)
+			_turn_bone(sk, "RightForearm", global_basis.y, SpikeBong.REACH_IN * w)
 
 
 static func _aim(sk: Skeleton3D, i: int, hand: int, target: Vector3) -> void:

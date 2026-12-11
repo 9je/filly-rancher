@@ -32,7 +32,7 @@ func test_spike_pulls_it_out_and_puts_it_away() -> void:
 	spike.call("bong_out")
 	var b: Node3D = spike.call("bong")
 	assert_not_null(b)
-	await wait_seconds(0.7)
+	await wait_seconds(2.2)
 	assert_between(b.scale.y, SpikeBongScript.SIZE_MIN, SpikeBongScript.SIZE_MAX, "about half his height")
 	spike.call("red_eyes", true)
 	spike.call("bong_away")
