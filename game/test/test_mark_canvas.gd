@@ -33,12 +33,12 @@ func test_a_drag_paints_a_line_rather_than_two_dots() -> void:
 	_canvas.paint_at(Vector2(16.0, 128.0))
 	_canvas.drag_to(Vector2(240.0, 128.0))
 	var image: Image = _canvas.image()
-	var y: int = 32
+	var y: int = int(128.0 / maxf(1.0, _canvas.size.y) * float(MarkPaintScript.SIZE))
 	var run := 0
 	for x in MarkPaintScript.SIZE:
 		if image.get_pixel(x, y).a > 0.0:
 			run += 1
-	assert_gt(run, 40, "the drag is a stroke, not its endpoints")
+	assert_gt(run, MarkPaintScript.SIZE * 5 / 8, "the drag is a stroke, not its endpoints")
 
 
 func test_the_eraser_takes_paint_off() -> void:

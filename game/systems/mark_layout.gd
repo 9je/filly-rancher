@@ -13,7 +13,7 @@ extends RefCounted
 
 const MarkComposerScript := preload("res://systems/mark_composer.gd")
 
-const MAX_STAMPS := 3
+const MAX_STAMPS := 6
 ## How far the shadow's copy of a stamp is nudged (stamp space, up and left).
 const SHADE_NUDGE := Vector2(0.07, 0.07)
 ## How much every stamp's shape is grown (stamp space), so line-like symbols have a body.
@@ -87,7 +87,7 @@ static func hit(stamps: Array, point: Vector2) -> int:
 
 
 ## The stamps drawn over a transparent mark `size` pixels square, the last on top.
-static func compose(stamps: Array, size: int = 64) -> Image:
+static func compose(stamps: Array, size: int = 128) -> Image:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	draw_over(img, stamps)
 	return img

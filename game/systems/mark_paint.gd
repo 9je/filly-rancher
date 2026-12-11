@@ -16,7 +16,7 @@ extends RefCounted
 ## entirely off the canvas paints nothing. Nothing here ever wraps, because a stroke that
 ## reappeared on the far side would be a drawing tool that lies about where the ink went.
 
-const SIZE := 64
+const SIZE := 128
 const FORMAT := Image.FORMAT_RGBA8
 
 ## Brush radii, in pixels, that the widget offers. A radius of 0 is one pixel.
@@ -118,3 +118,45 @@ static func equal(a: Image, b: Image) -> bool:
 	if a.get_format() != b.get_format():
 		return false
 	return a.get_data() == b.get_data()
+
+
+
+## FILL (character customization 2026-12-11, "better cutie mark editor"): the bucket. Every
+## pixel joined to `at` (four ways) that matches its colour becomes `colour`; all fully clear
+## pixels count as one colour. Returns how many changed.
+static func fill(image: Image, at: Vector2i, colour: Color) -> int:
+	if image == null or at.x < 0 or at.y < 0 or at.x >= image.get_width() or at.y >= image.get_height():
+		return 0
+	var target := image.get_pixelv(at)
+	if _same(target, colour):
+		return 0
+	var w := image.get_width()
+	var h := image.get_height()
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var stack: Array[Vector2i] = [at]
+	var n := 0
+	while not stack.is_empty():
+		var p: Vector2i = stack.pop_back()
+		if p.x < 0 or p.y < 0 or p.x >= w or p.y >= h:
+			continue
+		var k := p.y * w + p.x
+		if seen[k] == 1:
+			continue
+		seen[k] = 1
+		if not _same(image.get_pixelv(p), target):
+			continue
+		image.set_pixelv(p, colour)
+		n += 1
+		stack.append(Vector2i(p.x + 1, p.y))
+		stack.append(Vector2i(p.x - 1, p.y))
+		stack.append(Vector2i(p.x, p.y + 1))
+		stack.append(Vector2i(p.x, p.y - 1))
+	return n
+
+
+static func _same(a: Color, b: Color) -> bool:
+	if a.a < 0.05 and b.a < 0.05:
+		return true
+	return absf(a.r - b.r) < 0.02 and absf(a.g - b.g) < 0.02 and absf(a.b - b.b) < 0.02 \
+		and absf(a.a - b.a) < 0.02

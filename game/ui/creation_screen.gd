@@ -67,7 +67,7 @@ const MANE_STYLE_LABEL := "Mane style"
 const EYES_LABEL := "Eyes"
 const MARK_LABEL := "Your cutie mark; draw it yourself"
 const CONFIRM_LABEL := "This is me"
-const HINT := "Left click to draw. Click a symbol to stamp it, up to three: drag it to move it, its corner to size it, its top knob to turn it; an ink recolours it."
+const HINT := "Left click to draw. Click a symbol to stamp it, up to six: drag it to move it, its corner to size it, its top knob to turn it; an ink recolours it."
 
 ## HAIR is appended (not inserted) so LOOK and MARK keep their values; the tabs show it
 ## between them: Your pony, Mane and tail, Your cutie mark.
@@ -808,6 +808,7 @@ func set_ink(index: int) -> void:
 	if _ink_swatch != null:
 		_ink_swatch.color = ink_at(index)
 	_style_inks()
+	_refresh_pots()
 	if _canvas != null:
 		_style_tools()
 
@@ -874,7 +875,7 @@ static func _step_nodes() -> Dictionary:
 			"EyesLabel", "EyesGrid", "PresetLabel", "PresetGrid"],
 		Step.HAIR: ["ManeStyleLabel", "ManePartScroll", "ManeLabel", "ManeGrid", "Mane2Label",
 			"Mane2Grid", "TailStyleLabel", "TailPartScroll", "TailLabel", "TailGrid"],
-		Step.MARK: ["MarkLabel", "MarkCanvas", "Legend", "InkRow", "TalentLabel", "TalentGrid",
+		Step.MARK: ["MarkCanvas", "Legend", "InkRow", "TalentLabel", "TalentGrid",
 			"ShapeGrid", "ToolRow", "ActionRow"],
 		Step.STYLE: ["BodyLabel", "BodyRow", "MarkingLabel", "MarkingGrid", "MarkingColourLabel", "MarkingColourGrid",
 			"EyeShapeLabel", "EyeShapeGrid", "WearLabel", "WearGrid"],
@@ -1415,7 +1416,7 @@ func _build_talent_gallery() -> void:
 		return
 	var label := Label.new()
 	label.name = "TalentLabel"
-	label.text = "Stamp a symbol, up to three"
+	label.text = "Stamp a symbol, up to six"
 	MenuStyleScript.style_label(label, 20, MenuStyleScript.COLOR_INK)
 	column.add_child(label)
 	column.move_child(label, stamps.get_index())
@@ -1710,6 +1711,9 @@ var _brush_px := 0
 
 
 func _dress_round4() -> void:
+	# The step tab already says "Your cutie mark": its line went to make room for a bigger canvas.
+	if _mark_label != null:
+		_mark_label.visible = false
 	_plaque_name()
 	_mane_style_strip()
 	_part_strips()
@@ -1975,6 +1979,25 @@ func _dot_brushes() -> void:
 		eraser.expand_icon = true
 		eraser.custom_minimum_size = Vector2(52.0, 52.0)
 		eraser.pressed.connect(func() -> void: _style_tools())
+	var tools_row := get_node_or_null(^"Layout/Panel/Margin/Column/ToolRow") as HBoxContainer
+	if tools_row != null and tools_row.get_node_or_null(^"Fill") == null:
+		for pair: Array in [["Fill", "tool_fill", "Fill"], ["Mirror", "tool_mirror", "Mirror"]]:
+			var b := Button.new()
+			b.name = String(pair[0])
+			b.tooltip_text = String(pair[2])
+			b.icon = IconSet.texture(String(pair[1]), 2 * TOOL_ICON_PX)
+			b.expand_icon = true
+			b.custom_minimum_size = Vector2(52.0, 52.0)
+			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			tools_row.add_child(b)
+		(tools_row.get_node(^"Fill") as Button).pressed.connect(func() -> void:
+			if _canvas != null:
+				_canvas.set_tool(&"draw" if _canvas.tool() == &"fill" else &"fill")
+			_style_tools())
+		(tools_row.get_node(^"Mirror") as Button).pressed.connect(func() -> void:
+			if _canvas != null:
+				_canvas.set_mirror(not _canvas.is_mirrored())
+			_style_tools())
 	_brush_px = MarkPaintScript.BRUSHES[1] if MarkPaintScript.BRUSHES.size() > 1 else 1
 	if _canvas != null:
 		_canvas.set_brush(_brush_px)
@@ -1983,13 +2006,20 @@ func _dot_brushes() -> void:
 
 func _style_tools() -> void:
 	var erasing: bool = _canvas != null and _canvas.is_erasing()
+	var filling: bool = _canvas != null and _canvas.tool() == &"fill"
 	for radius: int in MarkPaintScript.BRUSHES:
 		var b := get_node_or_null(NodePath("Layout/Panel/Margin/Column/ToolRow/Brush%d" % radius)) as Button
 		if b != null:
-			_tool_look(b, radius == _brush_px and not erasing)
+			_tool_look(b, radius == _brush_px and not erasing and not filling)
 	var eraser := get_node_or_null(^"Layout/Panel/Margin/Column/ToolRow/Eraser") as Button
 	if eraser != null:
 		_tool_look(eraser, erasing)
+	var fill := get_node_or_null(^"Layout/Panel/Margin/Column/ToolRow/Fill") as Button
+	if fill != null:
+		_tool_look(fill, filling)
+	var mirror := get_node_or_null(^"Layout/Panel/Margin/Column/ToolRow/Mirror") as Button
+	if mirror != null:
+		_tool_look(mirror, _canvas != null and _canvas.is_mirrored())
 
 
 func _icon_actions() -> void:
@@ -2071,7 +2101,7 @@ func _settle_react(delta: float) -> void:
 const ColourPotScript := preload("res://ui/colour_pot.gd")
 const ColourPopoverScript := preload("res://ui/colour_popover.gd")
 const POT_TITLES := {&"coat": "Coat colour", &"mane": "Mane colour", &"mane2": "Second mane colour",
-	&"tail": "Tail colour", &"eyes": "Eye colour", &"marking": "Marking colour"}
+	&"tail": "Tail colour", &"eyes": "Eye colour", &"marking": "Marking colour", &"ink": "Mark ink"}
 
 var _pots := {}
 var _popover: Control = null
@@ -2093,6 +2123,12 @@ func _add_pots() -> void:
 		pot.pressed.connect(open_colour_picker.bind(slot))
 		grid.add_child(pot)
 		_pots[slot] = pot
+	var inks := get_node_or_null(^"Layout/Panel/Margin/Column/InkRow") as HBoxContainer
+	if inks != null and not (_pots.has(&"ink") and is_instance_valid(_pots[&"ink"])):
+		var ink_pot: Button = ColourPotScript.new(&"ink")
+		ink_pot.pressed.connect(open_colour_picker.bind(&"ink"))
+		inks.add_child(ink_pot)
+		_pots[&"ink"] = ink_pot
 	if _popover == null:
 		_popover = ColourPopoverScript.new()
 		_popover.name = "ColourPopover"
@@ -2120,7 +2156,9 @@ func open_colour_picker(slot: StringName) -> void:
 	_popover_slot = slot
 	var p: Button = pot(slot)
 	var anchor := p.get_global_rect() if p != null else Rect2(get_viewport().get_visible_rect().size * 0.5, Vector2.ZERO)
-	_popover.open(POT_TITLES.get(slot, "Colour"), _look.colour_of(slot, _palette), anchor)
+	var start: Color = _ink_custom if slot == &"ink" and _ink_custom.a > 0.0 \
+		else (ink_at(_ink_index) if slot == &"ink" else _look.colour_of(slot, _palette))
+	_popover.open(POT_TITLES.get(slot, "Colour"), start, anchor)
 
 
 ## Pick `colour` for `slot` as the picker does (also what tests call).
@@ -2135,8 +2173,24 @@ func set_custom_colour(slot: StringName, colour: Color) -> void:
 
 
 func _on_custom_colour(colour: Color) -> void:
-	if _popover_slot != &"":
+	if _popover_slot == &"ink":
+		set_ink_colour(colour)
+	elif _popover_slot != &"":
 		set_custom_colour(_popover_slot, colour)
+
+
+## Any ink for the mark (the rainbow pot at the end of the ink row): the brush, the bucket and
+## a selected stamp all take it.
+var _ink_custom := Color(0, 0, 0, 0)
+
+
+func set_ink_colour(colour: Color) -> void:
+	_ink_custom = colour
+	if _canvas != null:
+		_canvas.set_colour(colour)
+	_ink_index = -1
+	_style_inks()
+	_refresh_pots()
 
 
 func _refresh_pots() -> void:
@@ -2144,6 +2198,11 @@ func _refresh_pots() -> void:
 	for slot: StringName in _pots:
 		var p: Button = _pots[slot]
 		if not is_instance_valid(p):
+			continue
+		if slot == &"ink":
+			var on := _ink_index < 0 and _ink_custom.a > 0.0
+			p.set("chosen", on)
+			p.set("colour", _ink_custom if on else Color(0, 0, 0, 0))
 			continue
 		var has: bool = _look != null and _look.has_custom(slot)
 		p.set("chosen", has)

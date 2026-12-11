@@ -25,6 +25,9 @@ const LayoutScript := preload("res://systems/mark_layout.gd")
 const ACCENT := Color(1.0, 0.86, 0.42)
 ## How near a handle a press has to land to take it, in local pixels.
 const HANDLE_REACH := 16.0
+## Where each new stamp lands, in canvas units.
+const SPOTS: Array[Vector2] = [Vector2(0.5, 0.5), Vector2(0.28, 0.28), Vector2(0.72, 0.28),
+	Vector2(0.28, 0.72), Vector2(0.72, 0.72), Vector2(0.5, 0.2)]
 
 ## Snapshots kept. See the class comment for the arithmetic.
 const UNDO_DEPTH := 24
@@ -47,6 +50,9 @@ var _colour := Color(0.20, 0.20, 0.24, 1.0)
 var _radius: int = MarkPaintScript.BRUSHES[1]
 var _eraser := false
 var _last := Vector2i(-1, -1)
+## "draw" or "fill" (the bucket), and whether every mark lands mirrored left-right too.
+var _tool := &"draw"
+var _mirror := false
 
 @onready var _surface: TextureRect = $Surface
 
@@ -112,7 +118,13 @@ func add_stamp(kind: StringName, colours: Array = []) -> bool:
 	_push_undo()
 	var a: Color = colours[0] if colours.size() > 0 else _colour
 	var b: Color = colours[1] if colours.size() > 1 else ACCENT
-	_stamps = LayoutScript.added(_stamps, LayoutScript.new_stamp(kind, a, b))
+	var st: Dictionary = LayoutScript.new_stamp(kind, a, b)
+	# Spread out (six fit now): the first in the middle, the rest round it, so a new one is
+	# never hidden under the last.
+	st.at = SPOTS[_stamps.size() % SPOTS.size()]
+	if _stamps.size() > 0:
+		st.scale = minf(float(st.scale), 0.42)
+	_stamps = LayoutScript.added(_stamps, st)
 	_sel = _stamps.size() - 1
 	_refresh()
 	changed.emit()
@@ -176,10 +188,41 @@ func press_at(point: Vector2) -> void:
 
 func set_brush(radius: int) -> void:
 	_radius = clampi(radius, 0, MarkPaintScript.BRUSHES[MarkPaintScript.BRUSHES.size() - 1])
+	_tool = &"draw"
+
+
+func set_tool(tool: StringName) -> void:
+	_tool = tool if tool in [&"draw", &"fill"] else &"draw"
+	if _tool == &"fill":
+		_eraser = false
+
+
+func tool() -> StringName:
+	return _tool
+
+
+func set_mirror(on: bool) -> void:
+	_mirror = on
+
+
+func is_mirrored() -> bool:
+	return _mirror
+
+
+## The brush in canvas pixels: BRUSHES were sized for the old 64 px mark, so they scale with
+## the canvas and a brush looks as thick on the flank as it always did.
+func _brush() -> int:
+	return int(round(float(_radius) * float(MarkPaintScript.SIZE) / 64.0))
+
+
+func _mirrored(p: Vector2i) -> Vector2i:
+	return Vector2i(MarkPaintScript.SIZE - 1 - p.x, p.y)
 
 
 func set_eraser(on: bool) -> void:
 	_eraser = on
+	if on:
+		_tool = &"draw"
 
 
 func is_erasing() -> bool:
@@ -190,7 +233,17 @@ func is_erasing() -> bool:
 func paint_at(point: Vector2) -> void:
 	_push_undo()
 	var at: Vector2i = _to_pixels(point)
-	MarkPaintScript.dot(_image, at, _ink(), _radius)
+	if _tool == &"fill":
+		MarkPaintScript.fill(_image, at, _ink())
+		if _mirror:
+			MarkPaintScript.fill(_image, _mirrored(at), _ink())
+		_last = Vector2i(-1, -1)
+		_refresh()
+		changed.emit()
+		return
+	MarkPaintScript.dot(_image, at, _ink(), _brush())
+	if _mirror:
+		MarkPaintScript.dot(_image, _mirrored(at), _ink(), _brush())
 	_last = at
 	_refresh()
 	changed.emit()
@@ -214,10 +267,14 @@ func drag_to(point: Vector2) -> void:
 		_refresh()
 		changed.emit()
 		return
+	if _tool == &"fill":
+		return
 	var at: Vector2i = _to_pixels(point)
 	if _last.x < 0:
 		_last = at
-	MarkPaintScript.stroke(_image, _last, at, _ink(), _radius)
+	MarkPaintScript.stroke(_image, _last, at, _ink(), _brush())
+	if _mirror:
+		MarkPaintScript.stroke(_image, _mirrored(_last), _mirrored(at), _ink(), _brush())
 	_last = at
 	_refresh()
 	changed.emit()
@@ -283,7 +340,7 @@ func _to_pixels(point: Vector2) -> Vector2i:
 ## (what the flank wears and the save keeps); the canvas is four times that across, where a
 ## stamp drawn at SIZE and blown up read as a block of pixels. So the canvas draws its own
 ## picture: the painted layer, smoothed, and the stamps drawn again at DISPLAY_SIZE over it.
-const DISPLAY_SIZE := 128
+const DISPLAY_SIZE := 256
 
 
 func display_image() -> Image:
