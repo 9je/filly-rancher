@@ -102,3 +102,21 @@ func test_the_sleep_prompt_says_what_the_night_grows() -> void:
 	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (3 Drifters grow)")
 	act["growing"] = 1
 	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (1 Drifter grows)")
+
+
+## Click-through 2026-12-10: the card pauses the world, so it has to keep listening.
+func test_the_card_still_hears_the_player_while_the_world_is_paused() -> void:
+	var card := MorningCardScript.new()
+	add_child_autofree(card)
+	assert_eq(card.process_mode, Node.PROCESS_MODE_ALWAYS)
+	card.show_report(2, [])
+	get_tree().paused = true
+	var go: Button = null
+	for b in card.find_children("*", "Button", true, false):
+		if (b as Button).text.contains("Start the day"):
+			go = b
+	assert_not_null(go)
+	assert_true(go.can_process(), "the button works under the pause")
+	go.pressed.emit()
+	get_tree().paused = false
+	assert_false(card.is_open())

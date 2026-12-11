@@ -40,6 +40,10 @@ var _title := ""
 
 func _ready() -> void:
 	layer = 60
+	# IT RUNS WHILE THE WORLD IS PAUSED: opening it pauses the tree (ranch.gd's menu wiring), and
+	# a paused card hears neither the click nor the key that closes it (click-through
+	# 2026-12-10: "Start the day" did nothing and the game sat behind it for good).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	var dim := ColorRect.new()
 	dim.color = Color(0.05, 0.03, 0.08, 0.45)
