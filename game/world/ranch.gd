@@ -10075,23 +10075,30 @@ func play_spike_bong() -> void:
 		# He checks nopony is looking.
 		{"from": c + fwd * 2.4 - side * 2.0 + Vector3.UP * 1.2, "to": c + fwd * 2.1 - side * 1.6 + Vector3.UP * 1.05, "look": face, "time": 1.6,
 			"call": func() -> void: spike.play_clip(&"shrug")},
-		# Poof: out of nowhere.
-		{"from": c + fwd * 1.2 - side * 1.3 + Vector3.UP * 0.7, "to": c + fwd * 1.1 - side * 1.15 + Vector3.UP * 0.62,
-			"look": c + Vector3.UP * 0.45, "time": 2.8, "call": spike.bong_out},
-		# Mouthpiece to his lips, a lighter at the bowl, the long bubbling hit.
-		{"from": c + fwd * 1.2 - side * 1.0 + Vector3.UP * 0.5, "to": c + fwd * 1.05 - side * 0.85 + Vector3.UP * 0.48,
-			"look": low + Vector3(0, -0.05, 0), "time": 1.7, "call": spike.bong_light},
-		# In profile, so the mouthpiece is plainly on his lips: the long bubbling hit.
-		{"from": c + fwd * 0.4 + side * 1.25 + Vector3.UP * 0.45, "to": c + fwd * 0.4 + side * 1.1 + Vector3.UP * 0.45,
-			"look": low, "time": 2.4, "call": spike.bong_hit},
-		# The cloud, the eyes.
-		{"from": c + fwd * 2.2 + side * 0.4 + Vector3.UP * 0.75, "to": c + fwd * 2.4 + side * 0.3 + Vector3.UP * 0.8,
-			"look": face, "time": 2.6, "shake": 0.02, "call": func() -> void:
+		# One continuous camera from here on (owner: "there was a weird cut in the spike
+		# animation"): every shot glides from where the last ended, and turns its look from
+		# where the last one looked, so nothing jumps.
+		# The pull from behind his back, drifting in.
+		{"from": "here", "to": c + fwd * 1.15 - side * 1.2 + Vector3.UP * 0.66,
+			"look": face, "look_to": c + Vector3.UP * 0.45, "time": 2.8, "call": spike.bong_out},
+		# Down to the lighter at the bowl.
+		{"from": "here", "to": c + fwd * 1.05 - side * 0.85 + Vector3.UP * 0.48,
+			"look": c + Vector3.UP * 0.45, "look_to": low + Vector3(0, -0.05, 0), "time": 1.7,
+			"call": spike.bong_light},
+		# Round the front of him (never through him) as the bubbling starts...
+		{"from": "here", "to": c + fwd * 1.3 + Vector3.UP * 0.5,
+			"look": low + Vector3(0, -0.05, 0), "look_to": low, "time": 0.9, "call": spike.bong_hit},
+		# ...to his left side, in profile, so the mouthpiece is plainly on his lips.
+		{"from": "here", "to": c + fwd * 0.4 + side * 1.1 + Vector3.UP * 0.45,
+			"look": low, "time": 1.6},
+		# Back out for the cloud and the eyes.
+		{"from": "here", "to": c + fwd * 2.3 + side * 0.3 + Vector3.UP * 0.8,
+			"look": low, "look_to": face, "time": 2.6, "shake": 0.02, "call": func() -> void:
 				spike.exhale(80)
 				spike.red_eyes(true)},
-		# The ask.
-		{"from": c + fwd * 1.45 + side * 0.25 + Vector3.UP * 0.72, "to": c + fwd * 1.35 + side * 0.2 + Vector3.UP * 0.72,
-			"look": face + Vector3(0, 0.05, 0), "time": 2.6, "caption": SpikeBongScript.LINE,
+		# In close for the ask.
+		{"from": "here", "to": c + fwd * 1.35 + side * 0.2 + Vector3.UP * 0.72,
+			"look": face, "look_to": face + Vector3(0, 0.05, 0), "time": 2.6, "caption": SpikeBongScript.LINE,
 			"call": func() -> void: later.call(2.2, spike.bong_away)},
 	], {"freeze": [player], "host": self})
 	spike.bong_away()

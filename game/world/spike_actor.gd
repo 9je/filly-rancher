@@ -373,12 +373,15 @@ func bong_out() -> void:
 	_lips = _lips_now()
 	var at := SpikeBong.standing(_lips + SpikeBong.RIM_NUDGE)
 	var k := at.basis.get_scale().x
-	_pose(0.0, 0.0)
 	_bong = SpikeBong.build()
 	_bong.visible = false
 	add_child(_bong)
 	var b := _bong
+	# Ease out of whatever clip he was in (the shrug) before the still pose takes over.
+	if _anim != null:
+		_anim.play(&"idle", 0.3)
 	var t := create_tween()
+	t.tween_interval(0.3)
 	# 1. His right paw goes round behind his back, rummaging.
 	t.tween_method(func(v: float) -> void: _pose(v, 0.0), 0.0, SpikeBong.REACH_BACK, 0.4) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

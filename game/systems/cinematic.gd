@@ -255,6 +255,11 @@ func _bars(to: float) -> void:
 	var pill_size := _skip_hint.get_combined_minimum_size()
 	_skip_hint.size = pill_size
 	_skip_hint.position = Vector2(size.x - pill_size.x - 40.0, size.y - h * 0.5 - pill_size.y * 0.5)
+	if to > 0.0 and (_top.position.y <= -h + 0.5 or _bottom.position.y < size.y - h - 0.5):
+		# Coming in from closed: start each bar just off its own edge (owner: "a weird cut";
+		# a fresh bottom bar sat at y 0 and swept down through the whole frame).
+		_top.position.y = -h
+		_bottom.position.y = size.y
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_top, "position:y", -h + h * to, BAR_SECONDS)
 	tw.tween_property(_bottom, "position:y", size.y - h * to, BAR_SECONDS)
