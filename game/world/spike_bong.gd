@@ -10,8 +10,76 @@ const FLAG := &"spike_bong"
 const LINE := "Spike: \"...Don't tell the Princess.\""
 ## Spike's own space (his model faces +Z, his mouth about 0.66 m up and 0.28 m out): the piece
 ## comes from behind his back and lands in front of him, bowl turned to his right.
-const IN_FRONT := Vector3(0.0, 0.22, 0.3)
+## Spike's mouth is at the very tip of his long snout (found by render, 2026-12-11; owner:
+## "still below his mouth and at bottom of chin"): the mouthpiece's centre goes here.
+const LIPS := Vector3(0.0, 0.67, 0.43)
+## The same point in his Head bone's space, so it follows whatever pose he is in.
+const LIPS_IN_HEAD := Vector3(0.091, -0.228, 0.009)
+## The rim sits on his lower lip, a touch up and out from the measured point.
+const RIM_NUDGE := Vector3(0.0, 0.022, 0.015)
+## Leaning out from his chest so the top reaches the snout tip.
+const TILT_DEG := 18.0
 const TURN_DEG := 90.0
+## Mouthpiece centre in the piece's own units.
+const MOUTH_Y := 0.36
+## His arms come up to hold it: [upper arm forward, forearm forward, upper arm inward] degrees.
+const HOLD_ARMS := Vector3(-55.0, -30.0, 30.0)
+
+
+## The held transform in Spike's space: mouthpiece on his lips.
+static func held(lips: Vector3 = LIPS, lower := 0.0) -> Transform3D:
+	var b := Basis(Vector3.RIGHT, deg_to_rad(TILT_DEG)) * Basis(Vector3.UP, deg_to_rad(TURN_DEG)).scaled(Vector3.ONE * SIZE)
+	return Transform3D(b, lips - b * Vector3(0.0, MOUTH_Y, 0.0) + Vector3(0.0, -lower, 0.0))
+
+
+## A cheap red lighter, flame hidden till flicked.
+static func lighter() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Lighter"
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.022, 0.06, 0.012)
+	body.mesh = bm
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.85, 0.12, 0.1)
+	red.roughness = 0.4
+	body.material_override = red
+	root.add_child(body)
+	var cap := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.022, 0.014, 0.012)
+	cap.mesh = cm
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.75, 0.76, 0.8)
+	steel.metallic = 0.8
+	steel.roughness = 0.3
+	cap.material_override = steel
+	cap.position.y = 0.037
+	root.add_child(cap)
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame"
+	var fm := SphereMesh.new()
+	fm.radius = 0.008
+	fm.height = 0.03
+	flame.mesh = fm
+	var fire := StandardMaterial3D.new()
+	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fire.albedo_color = Color(1.0, 0.72, 0.25)
+	fire.emission_enabled = true
+	fire.emission = Color(1.0, 0.55, 0.1)
+	fire.emission_energy_multiplier = 3.0
+	flame.material_override = fire
+	flame.position.y = 0.058
+	flame.visible = false
+	root.add_child(flame)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.light_color = Color(1.0, 0.6, 0.25)
+	glow.light_energy = 0.0
+	glow.omni_range = 0.35
+	glow.position.y = 0.06
+	root.add_child(glow)
+	return root
 const RED_EYES := Color(1.0, 0.55, 0.55)
 ## Scale of the piece (modelled ~0.37 m tall): about half Spike's height.
 const SIZE := 1.15
@@ -105,6 +173,7 @@ static func build() -> Node3D:
 	bd.height = 0.025
 	bud.mesh = bd
 	bud.material_override = herb
+	bud.name = "Bud"
 	bud.position = Vector3(0.0, 0.158, 0.11)
 	root.add_child(bud)
 	return root

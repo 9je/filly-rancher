@@ -39,3 +39,14 @@ func test_spike_pulls_it_out_and_puts_it_away() -> void:
 	assert_null(spike.call("bong"))
 	await wait_seconds(0.5)
 	assert_false(is_instance_valid(b), "gone after")
+
+
+func test_the_mouthpiece_sits_on_the_lips() -> void:
+	var t := SpikeBongScript.held(SpikeBongScript.LIPS)
+	var mouth := t * Vector3(0.0, SpikeBongScript.MOUTH_Y, 0.0)
+	assert_almost_eq(mouth.distance_to(SpikeBongScript.LIPS), 0.0, 0.001)
+
+
+func test_the_lighter_has_a_hidden_flame() -> void:
+	var l: Node3D = autofree(SpikeBongScript.lighter())
+	assert_false((l.get_node(^"Flame") as Node3D).visible)
