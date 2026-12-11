@@ -11,56 +11,78 @@ const LINE := "Spike: \"...Don't tell the Princess.\""
 ## Spike's own space (his model faces +Z, his mouth about 0.66 m up and 0.28 m out): the piece
 ## comes from behind his back and lands in front of him, bowl turned to his right.
 ## Spike's mouth is at the very tip of his long snout (found by render, 2026-12-11; owner:
-## "still below his mouth and at bottom of chin"): the mouthpiece's centre goes here.
+## "still below his mouth and at bottom of chin"). Measured in his Head bone's space so it
+## follows whatever pose he is in; LIPS is the standing pose's value, a fallback.
 const LIPS := Vector3(0.0, 0.67, 0.43)
-## The same point in his Head bone's space, so it follows whatever pose he is in.
 const LIPS_IN_HEAD := Vector3(0.091, -0.228, 0.009)
 ## The rim sits on his lower lip, a touch up and out from the measured point.
 const RIM_NUDGE := Vector3(0.0, 0.022, 0.015)
-## Leaning out from his chest so the top reaches the snout tip.
-const TILT_DEG := 18.0
-const TURN_DEG := 90.0
+const TURN_DEG := -90.0
+const HAND_BONE := "ValveBiped.Bip01_R_Hand"
+
 ## Mouthpiece centre in the piece's own units.
 const MOUTH_Y := 0.36
-## His arms come up to hold it: [upper arm forward, forearm forward, upper arm inward] degrees.
-const HOLD_ARMS := Vector3(-55.0, -30.0, 30.0)
+## A FLOOR PIECE (owner: "it's floating and not aligned"): it stands on the ground and he bows
+## his head onto it, lips on the mouthpiece. His arms reach 15 cm and his mouth is 43 cm out on
+## his snout (measured), so no pose puts paws on the glass; they stay up at his chest, the
+## lighter in his right one. Degrees forward for [Spine1, Spine2, Head], from a measured search.
+const LEAN := Vector3(0.0, 0.0, 32.0)
+## Paws up at his chest: [upper arm forward, forearm forward, upper arm inward] degrees.
+const PAWS := Vector3(-55.0, -30.0, 30.0)
+## Scale bounds: about half his height whatever his lean leaves.
+const SIZE_MIN := 0.95
+const SIZE_MAX := 1.45
+const RED_EYES := Color(1.0, 0.55, 0.55)
+## Default scale of the piece (modelled ~0.37 m tall): about half Spike's height.
+const SIZE := 1.15
 
 
-## The held transform in Spike's space: mouthpiece on his lips.
-static func held(lips: Vector3 = LIPS, lower := 0.0) -> Transform3D:
-	var b := Basis(Vector3.RIGHT, deg_to_rad(TILT_DEG)) * Basis(Vector3.UP, deg_to_rad(TURN_DEG)).scaled(Vector3.ONE * SIZE)
-	return Transform3D(b, lips - b * Vector3(0.0, MOUTH_Y, 0.0) + Vector3(0.0, -lower, 0.0))
+## Whether the scene should play now: night, and not seen yet.
+static func due(story: Object, is_night: bool) -> bool:
+	return is_night and story != null and not bool(story.call("has_flag", FLAG))
 
 
-## A cheap red lighter, flame hidden till flicked.
-static func lighter() -> Node3D:
+## Standing on the ground under his lips, upright, tall enough that the mouthpiece meets them.
+static func standing(lips: Vector3) -> Transform3D:
+	var k := clampf(lips.y / MOUTH_Y, SIZE_MIN, SIZE_MAX)
+	var b := Basis(Vector3.UP, deg_to_rad(TURN_DEG)).scaled(Vector3.ONE * k)
+	return Transform3D(b, Vector3(lips.x, 0.0, lips.z))
+
+
+## A long wand lighter (his arms are short): red handle in his paw, a steel nozzle `reach`
+## metres long, built along +Y with the flame at the tip, hidden till flicked.
+static func lighter(reach: float = 0.25) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Lighter"
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.022, 0.06, 0.012)
-	body.mesh = bm
 	var red := StandardMaterial3D.new()
 	red.albedo_color = Color(0.85, 0.12, 0.1)
 	red.roughness = 0.4
-	body.material_override = red
-	root.add_child(body)
-	var cap := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(0.022, 0.014, 0.012)
-	cap.mesh = cm
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.75, 0.76, 0.8)
 	steel.metallic = 0.8
 	steel.roughness = 0.3
-	cap.material_override = steel
-	cap.position.y = 0.037
-	root.add_child(cap)
+	var handle := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.022, 0.08, 0.03)
+	handle.mesh = hm
+	handle.material_override = red
+	handle.position.y = 0.02
+	root.add_child(handle)
+	var nozzle := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.005
+	nm.bottom_radius = 0.007
+	nm.height = maxf(0.02, reach - 0.06)
+	nozzle.mesh = nm
+	nozzle.material_override = steel
+	nozzle.position.y = 0.06 + nm.height * 0.5
+	root.add_child(nozzle)
+	var tip := 0.06 + nm.height
 	var flame := MeshInstance3D.new()
 	flame.name = "Flame"
 	var fm := SphereMesh.new()
-	fm.radius = 0.008
-	fm.height = 0.03
+	fm.radius = 0.01
+	fm.height = 0.035
 	flame.mesh = fm
 	var fire := StandardMaterial3D.new()
 	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -69,7 +91,7 @@ static func lighter() -> Node3D:
 	fire.emission = Color(1.0, 0.55, 0.1)
 	fire.emission_energy_multiplier = 3.0
 	flame.material_override = fire
-	flame.position.y = 0.058
+	flame.position.y = tip + 0.012
 	flame.visible = false
 	root.add_child(flame)
 	var glow := OmniLight3D.new()
@@ -77,17 +99,9 @@ static func lighter() -> Node3D:
 	glow.light_color = Color(1.0, 0.6, 0.25)
 	glow.light_energy = 0.0
 	glow.omni_range = 0.35
-	glow.position.y = 0.06
+	glow.position.y = tip + 0.02
 	root.add_child(glow)
 	return root
-const RED_EYES := Color(1.0, 0.55, 0.55)
-## Scale of the piece (modelled ~0.37 m tall): about half Spike's height.
-const SIZE := 1.15
-
-
-## Whether the scene should play now: night, and not seen yet.
-static func due(story: Object, is_night: bool) -> bool:
-	return is_night and story != null and not bool(story.call("has_flag", FLAG))
 
 
 ## The glass piece: a round base with water in it, a tall tube, a downstem and a bowl. In

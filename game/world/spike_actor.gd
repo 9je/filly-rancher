@@ -363,20 +363,20 @@ func _skeleton_node() -> Skeleton3D:
 
 
 ## OUT OF NOWHERE (owner: "half his size and he pull it out of nowhere comically"): a poof,
-## and it is just there, squashing and stretching into shape, his arms up around it and the
-## mouthpiece on his lips (owner: "hold it to mouth").
+## and a floor piece is standing in front of him, squashing and stretching into shape; he leans
+## over it, lips on the mouthpiece, paws round the tube (owner: "hold it to mouth").
 func bong_out() -> void:
 	if _bong != null:
 		return
-	_hold_pose(true)
+	_lean(true)
 	_lips = _lips_now()
 	_bong = SpikeBong.build()
 	add_child(_bong)
-	var held := SpikeBong.held(_lips + SpikeBong.RIM_NUDGE)
-	_bong.transform = held
-	var k := SpikeBong.SIZE
-	var t := create_tween()
+	var at := SpikeBong.standing(_lips + SpikeBong.RIM_NUDGE)
+	_bong.transform = at
+	var k := at.basis.get_scale().x
 	_bong.scale = Vector3.ONE * 0.05 * k
+	var t := create_tween()
 	t.tween_property(_bong, "scale", Vector3(0.7, 1.45, 0.7) * k, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(_bong, "scale", Vector3(1.3, 0.75, 1.3) * k, 0.08)
 	t.tween_property(_bong, "scale", Vector3.ONE * k, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -387,7 +387,7 @@ func bong_out() -> void:
 	pm.initial_velocity_max = 1.1
 	poof.explosiveness = 1.0
 	add_child(poof)
-	poof.position = held.origin + Vector3(0, 0.2, 0)
+	poof.position = at.origin + Vector3(0, 0.25, 0)
 	poof.emitting = true
 	get_tree().create_timer(1.2).timeout.connect(poof.queue_free)
 	_sound(&"sparkle")
@@ -408,23 +408,41 @@ func _sound(id: StringName) -> void:
 		snd.call("play_at", id, global_position)
 
 
-## Arms up and in, holding the piece: the clip is paused on a still frame and the arm bones
-## turned in Spike's own space (his clips have no holding pose).
-func _hold_pose(on: bool) -> void:
+## Leaning over the piece: the idle clip paused on a still frame, spine and head bent forward
+## (his clips have no such pose). Off: back to idle.
+func _lean(on: bool) -> void:
 	var sk := _skeleton_node()
 	if _anim == null or sk == null:
 		return
 	if not on:
-		_anim.play(&"idle", 0.3)
+		_anim.play(&"idle", 0.35)
 		return
 	_anim.play(&"idle", 0.0)
 	_anim.seek(0.2, true)
 	_anim.pause()
-	var a: Vector3 = SpikeBong.HOLD_ARMS
+	var l: Vector3 = SpikeBong.LEAN
+	_turn_bone(sk, "Spine1", global_basis.x, l.x)
+	_turn_bone(sk, "Spine2", global_basis.x, l.y)
+	_turn_bone(sk, "Head", global_basis.x, l.z)
+	var a: Vector3 = SpikeBong.PAWS
 	for side: String in ["Left", "Right"]:
 		_turn_bone(sk, side + "Arm", global_basis.x, a.x)
 		_turn_bone(sk, side + "Forearm", global_basis.x, a.y)
 		_turn_bone(sk, side + "Arm", global_basis.y, a.z * (1.0 if side == "Right" else -1.0))
+
+
+static func _aim(sk: Skeleton3D, i: int, hand: int, target: Vector3) -> void:
+	if i < 0 or hand < 0:
+		return
+	var g := sk.get_bone_global_pose(i)
+	var from := sk.get_bone_global_pose(hand).origin - g.origin
+	var to := target - g.origin
+	if from.length() < 0.0001 or to.length() < 0.0001:
+		return
+	var q := Quaternion(from.normalized(), to.normalized())
+	var parent := sk.get_bone_parent(i)
+	var pg := sk.get_bone_global_pose(parent).basis if parent >= 0 else Basis()
+	sk.set_bone_pose_rotation(i, (pg.inverse() * (Basis(q) * g.basis)).get_rotation_quaternion())
 
 
 static func _turn_bone(sk: Skeleton3D, bone: String, axis_world: Vector3, deg: float) -> void:
@@ -442,16 +460,29 @@ func bong() -> Node3D:
 	return _bong
 
 
-## A lighter flicked at the bowl: a spark, a flame, a warm glow, the bud catching.
+## A long wand lighter in his right paw: the arm reaches toward the bowl, the nozzle covers the
+## rest, the flame lands on the bud. Built from where his hand ends up, so it is never adrift.
 func bong_light() -> void:
 	if _bong == null:
 		return
 	var bowl := _bong.get_node_or_null(^"Bowl") as Node3D
-	var l := SpikeBong.lighter()
+	var bowl_at := to_local(bowl.global_position) + Vector3(0, 0.035, 0) if bowl != null else _bong.position
+	var sk := _skeleton_node()
+	var hand_at := bowl_at + Vector3(-0.1, 0.12, -0.15)
+	if sk != null:
+		var hand := sk.find_bone(SpikeBong.HAND_BONE)
+		var target := sk.global_transform.affine_inverse() * (global_transform * bowl_at)
+		for r in 10:
+			for bone: String in ["RightForearm", "RightArm"]:
+				_aim(sk, sk.find_bone(bone), hand, target)
+		hand_at = to_local(sk.global_transform * sk.get_bone_global_pose(hand).origin)
+	var reach := hand_at.distance_to(bowl_at)
+	var l := SpikeBong.lighter(reach)
 	add_child(l)
-	var at := to_local(bowl.global_position) if bowl != null else _bong.position
-	l.position = at + Vector3(0.06, 0.02, 0.02)
-	l.rotation.z = deg_to_rad(35.0)
+	l.position = hand_at
+	var dir := (bowl_at - hand_at).normalized()
+	var side := dir.cross(Vector3.UP).normalized() if absf(dir.y) < 0.95 else Vector3.RIGHT
+	l.basis = Basis(side, dir, side.cross(dir).normalized() * -1.0).orthonormalized()
 	var flame := l.get_node(^"Flame") as Node3D
 	var glow := l.get_node(^"Glow") as OmniLight3D
 	_sound_file("res://assets/audio/world/lighter_flick.wav", -6.0)
@@ -459,14 +490,12 @@ func bong_light() -> void:
 	t.tween_interval(0.25)
 	t.tween_callback(func() -> void: flame.visible = true)
 	t.tween_property(glow, "light_energy", 0.25, 0.1)
-	# Flicker while it burns.
 	for k in 8:
 		t.tween_property(flame, "scale", Vector3(1.0, 1.25 if k % 2 == 0 else 0.85, 1.0), 0.12)
 	t.tween_callback(func() -> void: flame.visible = false)
 	t.tween_property(glow, "light_energy", 0.0, 0.1)
 	t.tween_property(l, "scale", Vector3.ONE * 0.01, 0.15)
 	t.tween_callback(l.queue_free)
-	# The bud glows as it catches.
 	var bud := _bong.find_child("Bud", true, false) as MeshInstance3D
 	if bud != null and bud.material_override is StandardMaterial3D:
 		var m := (bud.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -483,11 +512,10 @@ func bong_light() -> void:
 
 ## Smoke out of his mouth, pushed the way he faces.
 func exhale(amount: int = 60) -> void:
-	if _bong != null:
-		create_tween().tween_property(_bong, "position", SpikeBong.held(_lips + SpikeBong.RIM_NUDGE, 0.12).origin, 0.25)
+	_lean(false)
 	var p := SpikeBong.smoke(amount, global_transform.basis.z * 0.9 + Vector3(0, 0.25, 0))
 	get_tree().current_scene.add_child(p)
-	p.global_position = global_transform * _lips
+	p.global_position = global_transform * SpikeBong.LIPS
 	p.emitting = true
 	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
 
@@ -502,7 +530,7 @@ func bong_away() -> void:
 		return
 	var b := _bong
 	_bong = null
-	_hold_pose(false)
+	_lean(false)
 	var t := create_tween()
 	t.tween_property(b, "scale", Vector3.ONE * 0.01, 0.25)
 	t.tween_callback(b.queue_free)
