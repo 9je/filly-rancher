@@ -5,6 +5,11 @@ const PlayerLookScript := preload("res://systems/player_look.gd")
 const ScreenScene := preload("res://ui/creation_screen.tscn")
 
 
+## The creator pauses the world when it opens; never leave the next test file paused
+## (a paused tree hung the full suite at test_babble.gd's wait_seconds).
+func after_each() -> void:
+	get_tree().paused = false
+
 func test_shape_is_size_with_build_across() -> void:
 	var l := PonyLook.new()
 	assert_eq(PonyPaint.body_shape(l), Vector3.ONE)
