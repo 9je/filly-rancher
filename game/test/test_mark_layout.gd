@@ -61,12 +61,12 @@ func test_moving_scaling_turning_and_recolouring_a_stamp() -> void:
 	assert_gt(px.b, px.r, "recoloured")
 
 
-func test_at_most_three_and_the_top_one_is_hit_first() -> void:
+func test_at_most_six_and_the_top_one_is_hit_first() -> void:
 	var stamps: Array = []
-	for i in 4:
+	for i in LayoutScript.MAX_STAMPS + 1:
 		stamps = LayoutScript.added(stamps, LayoutScript.new_stamp(&"shape:square", RED, BLUE))
 	assert_eq(stamps.size(), LayoutScript.MAX_STAMPS)
-	assert_eq(LayoutScript.hit(stamps, Vector2(0.5, 0.5)), 2, "the last one laid is on top")
+	assert_eq(LayoutScript.hit(stamps, Vector2(0.5, 0.5)), LayoutScript.MAX_STAMPS - 1, "the last one laid is on top")
 	assert_eq(LayoutScript.hit(stamps, Vector2(0.02, 0.02)), -1, "nothing in the corner")
 
 
