@@ -3640,8 +3640,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	advance_story()
 	var bus := get_node_or_null(^"/root/Events")
 	if bus != null:
-		bus.emit_signal(&"delivered", String(uid), {"named": named, "blank": blank,
-			"credit": credit, "name": inst.display_name()})
+		var info: Dictionary = inst.stock.duplicate() if inst.stock is Dictionary else {}
+		info.merge({"named": named, "blank": blank, "credit": credit,
+			"name": inst.display_name()}, true)
+		bus.emit_signal(&"delivered", String(uid), info)
 	return {"ok": true, "credit": credit, "named": named, "name": inst.display_name(),
 		"blank": blank, "paid": paid}
 
@@ -9830,9 +9832,8 @@ func _after_delivery(inst: PonyInstance) -> void:
 		var pending: Array = story.get_var("postcards", [])
 		pending.append(inst.display_name())
 		story.set_var("postcards", pending)
-	var bus := get_node_or_null("/root/Events")
-	if bus != null:
-		bus.emit_signal("delivered", String(inst.uid), inst.stock)
+	# The "delivered" event is emitted ONCE, at the end of deliver_pony() (it fired twice
+	# while both places sent it: the session log counted each delivery double).
 	if valley_frame != null:
 		valley_frame.send_up(crate_position() + Vector3(0, 1.2, 0), look.coat,
 			ValleyFrameScript.brightness_for(story.deliveries))

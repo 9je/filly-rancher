@@ -87,3 +87,10 @@ Environment note: on the headless test compositor every pointer capture logs `Pa
 | "they hated tumble cuz we kept accidentally talking to them" | A following companion took E whenever she was in the aim | FIXED 76818f3: E goes to her only when she has news and is in the aim |
 | "tumble said they dont like the box like day 2 ... before she was selected" | tumble_depot unlocked at 2 deliveries | FIXED 76818f3: after the Lottery draws her, before the reveal. The wider "cracks too early and too loud" problem is M4/M6 work |
 | "i thought we had a derpy cutscene but i never saw it" | The crash is a random sky show after 6-9 min of clear daytime (a coin flip with the Rainboom, reset on load); the Derpy mail toast is at minute 57 of play | Partly FIXED 76818f3: Derpy is the first show, after 2.5-4 min. In M4 every happening gets tied to a day so each playthrough sees them |
+
+## 9. Naive and skipper bots (12 min each, seed 1, playtest/2026-12-13/naive_1, skipper_1)
+
+- Naive: reached the build and pen steps, 12 catches. Stuck twice under "Somepony has news" (94 s, 69 s). FIXED f82beae: the card names who.
+- Skipper: 9 story steps up to "Deliver ponies 1/6", and after all 11 skipped talks the card still had words. Stuck 132 s finding the Market, 77 s on "Catch Drifters for your pens", 124 s on "Deliver ponies 1/6".
+- Each delivery fired the "delivered" event twice (FIXED: emitted once).
+- Open for M2: the free build is named "Paddock" while the card says "pen", so a player picks the Big Pen they can't afford. "Read mail (no new mail)" re-opens the old letter. The legal build spot is narrow. The card flips between news and the story step.
