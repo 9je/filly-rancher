@@ -45,7 +45,9 @@ yes [tumble happy hop] Yay! I'm Tumble! I'll point at ponies for you, and you sc
 === fennel_first_pen
 speaker: fennel
 priority: 80
-when: {"flags_all": ["tumble_joined"], "flags_none": ["met_fennel"]}
+# NOT tumble_joined (OVERHAUL M2): Tumble waits for met_fennel, so the two waited on each
+# other and a new game met neither. Fennel comes first, once she has the Scoop.
+when: {"flags_all": ["has_scoop"], "flags_none": ["met_fennel"]}
 
 start [fennel neutral] So you're the new one. Fennel. I farm the plot over the hill, since before your roof started leaking.
   -> two

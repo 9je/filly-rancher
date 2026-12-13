@@ -10,7 +10,7 @@ priority = 80
 once = true
 bark = false
 when = {
-"flags_all": ["tumble_joined"],
+"flags_all": ["has_scoop"],
 "flags_none": ["met_fennel"]
 }
 nodes = Array[Dictionary]([{
