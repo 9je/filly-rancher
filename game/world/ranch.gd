@@ -11359,6 +11359,14 @@ func _update_guide(delta: float) -> void:
 				# BRAMBLE'S SPOTTING, READABLE (item 14): the toast that said who was seen went
 				# by behind the queue, so the card says it for as long as the trail is up.
 				o["words"] = "Tumble saw %s: follow the sparkles" % (seen.call("get_data") as PonyData).display_name
+			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
+			# news", which says neither who nor where).
+			if StringName(o.get("id", &"")) == &"talk":
+				var who := _guide_news_npc()
+				if who != null and who.get("character_id") != null:
+					o = o.duplicate()
+					o["words"] = "%s has news: look for the gold bubble" % String(
+						people.call("_display_name", StringName(who.get("character_id"))))
 			if StringName(o.get("id", &"")) == &"bloomed" and not _bloom_call.is_empty():
 				o = o.duplicate()
 				o["words"] = "%s found her mark: come and see" % String(_bloom_call.get("name", "A Drifter"))
