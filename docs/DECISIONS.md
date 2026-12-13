@@ -31,3 +31,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
   - Color Day (the Jubilee) is never before Day 7.
   - Between the invitation and Color Day, the card points at the Depot's daily Requisition instead of "Sleep till Color Day".
   - Sleep stays one press to dawn at any hour (owner 2026-11-11). Its cost is the Requisition time it skips. The brief's "sleep as a decision" will come from night content in M4/M6, not from a second press.
+- **M3 slice D: scarcity** (2026-12-13).
+  - Gems sell for 2/3/4/7 (they were 4/10/26/85). A fed pony makes 60 a day, so that's about 120/180/240/420 bits a day, matching econ_sim_v2's tuned rules. One legendary used to earn 5,100 bits a day.
+  - Each level adds half again to a pony's gem rate. A kept pony earns more, which is why keeping one alive matters.
+  - Hay is 40 bits for 20 portions (it was 20).
+  - Pen prices are unchanged (175 and 550). They already matched the sim.

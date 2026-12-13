@@ -1,4 +1,6 @@
 extends GutTest
+
+const EconomyScript := preload("res://systems/economy.gd")
 ## Tests for the shop catalogue: game/systems/shop_item.gd, game/systems/shop_registry.gd,
 ## and the .tres files under game/data/shop/. Mirrors test_plot_registry's shape.
 
@@ -64,11 +66,13 @@ func test_every_gear_item_has_a_gear_id() -> void:
 		assert_false(String(item.gear_id).is_empty(), "%s needs a gear_id" % item.id)
 
 
-func test_at_least_one_item_costs_less_than_one_common_gem_sale_of_five() -> void:
-	# Five common gems sell for 25 bits (Economy.GEM_VALUE_BY_RARITY). A catalogue whose
-	# cheapest row costs more than that is a shop a new player cannot enter.
+func test_at_least_one_item_costs_less_than_fifteen_common_gems() -> void:
+	# OVERHAUL M3 scarcity: common gems sell for 2 bits now, and a starter Paddock of three
+	# makes about nine a minute. Fifteen gems (under two minutes) must buy something, or the
+	# shop is one a new player cannot enter.
 	var cheapest := _registry().all()[0]
-	assert_lte(cheapest.cost, 25, "cheapest item is %s at %d" % [cheapest.id, cheapest.cost])
+	var limit: int = 15 * int(EconomyScript.GEM_VALUE_BY_RARITY[PonyData.Rarity.COMMON])
+	assert_lte(cheapest.cost, limit, "cheapest item is %s at %d" % [cheapest.id, cheapest.cost])
 
 
 func test_every_permit_names_a_region_that_exists_and_matches_its_price() -> void:

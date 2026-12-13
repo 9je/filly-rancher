@@ -61,7 +61,8 @@ func test_a_mid_game_market_trip_sells_for_fifteen_percent_less() -> void:
 	var now := e.sell(COMMON, gems)
 	var before: int = gems * 5  # a common gem sold for 5 before PS9
 	gut.p("a %d-gem trip: %d bits now, %d before" % [gems, now, before])
-	assert_between(float(now), before * 0.75, before * 0.9, "about 15% less")
+	# OVERHAUL M3 scarcity: a common gem sells for 2 (was 4 after PS9, 5 before it).
+	assert_between(float(now), before * 0.3, before * 0.5, "about 60% less since M3")
 
 
 func test_at_the_owners_pace_the_debt_still_comes_down_each_period() -> void:

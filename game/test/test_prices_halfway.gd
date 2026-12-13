@@ -18,6 +18,6 @@ func test_prices_are_up_by_about_fifteen_percent_and_round() -> void:
 
 
 func test_food_costs_the_same() -> void:
-	var want := {"apple": 30, "carrot": 30, "daisy": 30, "daffodil": 36, "hay": 20}
+	var want := {"apple": 30, "carrot": 30, "daisy": 30, "daffodil": 36, "hay": 40}  # hay doubled in OVERHAUL M3 (scarcity)
 	for id: String in FOOD:
 		assert_eq(int(load("res://data/shop/%s.tres" % id).cost), want[id], id)

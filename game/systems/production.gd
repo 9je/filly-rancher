@@ -62,6 +62,8 @@ const NEGLECTED_PERIOD_SECONDS := PRODUCTION_PERIOD_SECONDS * 10.0
 ## above so the tuning knobs stay expressed in the human-legible unit (seconds per gem)
 ## and the rate math lives in one place.
 const MAX_RATE_PER_SECOND := 1.0 / PRODUCTION_PERIOD_SECONDS
+## Gem rate per level (PonyInstance.level), on top of happiness.
+const LEVEL_GEM_MULT := 0.5
 const MIN_RATE_PER_SECOND := 1.0 / NEGLECTED_PERIOD_SECONDS
 
 ## Hunger at or above this fraction of PonyInstance.STATE_MAX counts as STARVING: zero
@@ -96,7 +98,8 @@ static func tick(inst: PonyInstance, delta: float) -> int:
 	if inst.hunger >= STARVING_HUNGER_THRESHOLD:
 		return 0
 
-	var rate := _rate_for_happiness(inst.happiness)
+	# A KEPT PONY EARNS MORE (OVERHAUL M3 rule 4): each level, half again her gem rate.
+	var rate := _rate_for_happiness(inst.happiness) * (1.0 + LEVEL_GEM_MULT * float(inst.level))
 	var progress: float = _progress.get(inst.uid, 0.0) + rate * delta
 	var gems := int(floor(progress))
 	_progress[inst.uid] = progress - float(gems)

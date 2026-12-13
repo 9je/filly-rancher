@@ -46,11 +46,14 @@ extends RefCounted
 ## PS9 (playtest 2026-11-05 item 69: "~800 gems per Market trip mid-game"): about 15% under
 ## the 5 / 12 / 30 / 100 they were, the owner's "halfway". Whole bits, so the price a tile
 ## shows is the price paid. Deliveries are priced off Ledger's own table, not this one.
+## OVERHAUL M3 (scarcity, docs/ECONOMY.md rule 5): a fed pony makes 60 gems a day, so these
+## are about 120 / 180 / 240 / 420 bits a day before levels (tools/econ_sim_v2.py). They were
+## 4 / 10 / 26 / 85, up to 5,100 bits a day from one legendary: money never ran short by day 2.
 const GEM_VALUE_BY_RARITY: Dictionary = {
-	PonyData.Rarity.COMMON: 4,
-	PonyData.Rarity.UNCOMMON: 10,
-	PonyData.Rarity.RARE: 26,
-	PonyData.Rarity.LEGENDARY: 85,
+	PonyData.Rarity.COMMON: 2,
+	PonyData.Rarity.UNCOMMON: 3,
+	PonyData.Rarity.RARE: 4,
+	PonyData.Rarity.LEGENDARY: 7,
 }
 
 ## Emitted whenever `bits` actually changes -- once per sale that earned something, once
