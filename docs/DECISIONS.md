@@ -15,3 +15,4 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - **A following companion takes E only with news AND in the aim.** Her small talk is left to her barks.
 - **Tumble's crate talk waits for the Lottery** (`invited`, not `reveal_done`): fear of the crate pays off once she has been drawn.
 - **Derpy's crash is always the first sky show**, at 2.5-4 min of clear daytime. This is an interim fix until M4 ties happenings to days.
+- **One GPU bot at a time.** The optimizer's first run (seed 1) crashed at 16.5 min of play with "Wayland client error 32": the test compositor dropped while other GPU jobs ran beside it. That is the test display, not the game. Bots now run one after another.
