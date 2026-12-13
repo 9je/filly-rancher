@@ -24,7 +24,10 @@ const RAINBOOM_EYE := Vector3(6.0, 2.6, -2.0)
 const RAINBOOM_LOOK := Vector3(-10.0, 6.0, 61.6)
 
 ## Seconds of outdoor play between shows, the first one later than the rest.
-const FIRST_GAP := Vector2(360.0, 540.0)
+## The first one soon, and always Derpy (owner 2026-12-13: "i thought we had a derpy cutscene
+## but i never saw it"): at 6 to 9 minutes of clear daytime, restarted on every load, most
+## sessions never got one.
+const FIRST_GAP := Vector2(150.0, 240.0)
 const EVENT_GAP := Vector2(480.0, 780.0)
 
 var _wait := 0.0
@@ -37,7 +40,7 @@ var _fall_tween: Tween
 func _ready() -> void:
 	_rng.randomize()
 	_wait = _rng.randf_range(FIRST_GAP.x, FIRST_GAP.y)
-	_next = _rng.randi_range(0, 1)
+	_next = 0
 
 
 func _process(delta: float) -> void:

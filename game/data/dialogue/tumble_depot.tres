@@ -10,11 +10,8 @@ priority = 55
 once = true
 bark = false
 when = {
-"flags_all": ["depot_explained"],
-"min": {
-"deliveries": 2
-},
-"flags_none": ["tumble_depot"]
+"flags_all": ["depot_explained", "invited"],
+"flags_none": ["tumble_depot", "reveal_done"]
 }
 nodes = Array[Dictionary]([{
 "id": "start",

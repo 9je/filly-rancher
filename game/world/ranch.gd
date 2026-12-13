@@ -9351,6 +9351,8 @@ func _setup_people() -> void:
 		people.camera = get_viewport().get_camera_3d()
 	people.context_provider = _talk_context
 	people.presence = _is_present
+	people.tumble_waits = func() -> bool:
+		return not _game_state.story.has_flag("tumble_joined")
 	people.wild_provider = func() -> Array:
 		var out: Array = []
 		for p in spawner.get_spawned():
@@ -9433,6 +9435,10 @@ func _on_people_effect(kind: StringName, value: String) -> void:
 			match value:
 				"tumble_join", "give_scoop":
 					people.populate()
+					if value == "tumble_join":
+						var t := people.npc(&"tumble")
+						if t != null:
+							t.set_mode_follow(player)
 				"first_mail":
 					advance_story()
 				"ride_lift":
@@ -9922,6 +9928,7 @@ func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
 	_arrival(delta)
+	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
 	if _tip_t > 0.0:
@@ -9950,6 +9957,30 @@ func _v1_tick(delta: float) -> void:
 
 ## Marigold meets the new steward at the gate: she walks up, and the arrival conversation
 ## opens by itself the first time the player is in reach (STORY.md beat 1.1).
+## TUMBLE SAYS HELLO HERSELF (OVERHAUL M2). Once Fennel has shown her the pens, Tumble bounds
+## over from the gate when she is near and opens her own introduction; she follows after it.
+## Before, she followed from the Scoop on and her introduction waited for an E nobody pressed.
+const TUMBLE_NOTICE_M := 16.0
+const TUMBLE_TALK_M := 2.6
+
+
+func _tumble_intro() -> void:
+	var story: Story = _game_state.story
+	if story.has_flag("tumble_joined") or not story.has_flag("met_fennel") \
+			or not story.has_flag("has_scoop"):
+		return
+	if people.is_talking() or not _no_other_menu_open() or Cinematic.shared(get_tree()).playing:
+		return
+	var t := people.npc(&"tumble")
+	if t == null or player == null:
+		return
+	var d := t.global_position.distance_to(player.global_position)
+	if d <= TUMBLE_TALK_M:
+		people.talk_id(&"tumble", &"tumble_meets")
+	elif d <= TUMBLE_NOTICE_M:
+		t.set_mode_walk_to(player.global_position)
+
+
 func _arrival(_delta: float) -> void:
 	if _game_state.story.has_flag("has_scoop") or people.is_talking() or not _no_other_menu_open():
 		return

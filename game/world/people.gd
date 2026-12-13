@@ -56,6 +56,8 @@ var npcs: Dictionary = {}
 var wild_provider: Callable = func() -> Array: return []
 ## Emitted when Tumble points at a Drifter (for the onboarding tip and the HUD ping).
 signal tumble_pointed(pony: Node3D)
+## True while Tumble has not introduced herself yet: she stands, she does not follow.
+var tumble_waits: Callable
 
 const POINT_RADIUS := 25.0
 const POINT_EVERY := 2.5
@@ -132,7 +134,11 @@ func _spawn(id: StringName) -> void:
 	n.watch = player
 	if id == &"tumble" and player != null:
 		n.global_position = _entry_point()
-		n.set_mode_follow(player)
+		# She follows only once she has introduced herself (OVERHAUL M2; owner 2026-12-13: "we
+		# never got introduced to tumble, they just appear and follow you"). Until then she
+		# waits by the gate and the ranch brings her over to say hello (ranch _tumble_intro).
+		if not tumble_waits.is_valid() or not bool(tumble_waits.call()):
+			n.set_mode_follow(player)
 	npcs[id] = n
 
 
@@ -252,8 +258,12 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 			continue
 		# A COMPANION WITH NOTHING NEW IS TALKED TO ONLY WHEN LOOKED AT (PT4; playtest
 		# 2026-11-05 item 18: aiming at Twilight, the prompt read "E: talk to Tumble").
-		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW and not has_news(id) \
-				and not _looked_at(n):
+		# STRICTER (OVERHAUL M2; owner 2026-12-13: "they hated tumble cuz we kept accidentally
+		# talking to them"). At your heels she was in the aim half the time, so E chatted. A
+		# companion now takes E only with news (her gold bubble) AND looked at; her small talk
+		# comes on its own.
+		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW \
+				and (not has_news(id) or not _looked_at(n)):
 			continue
 		# A wild pony in the aim: a companion is not offered at all, news or none.
 		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW and _wild_in_aim(at):

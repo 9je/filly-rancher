@@ -51,7 +51,9 @@ three [bramble neutral look] Funny, some of the names sound like ponies. Ah well
 === tumble_depot
 speaker: tumble
 priority: 55
-when: {"flags_all": ["depot_explained"], "min": {"deliveries": 2}, "flags_none": ["tumble_depot"]}
+# After the Lottery draws her, not at 2 deliveries (owner 2026-12-13: "tumble said they dont
+# like the box like day 2 ... first signs of cracks super early ... before she was selected").
+when: {"flags_all": ["depot_explained", "invited"], "flags_none": ["tumble_depot", "reveal_done"]}
 
 start [tumble sad] I don't like the crate.
   flag: tumble_depot
