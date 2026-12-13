@@ -19,6 +19,8 @@ extends RefCounted
 
 ## The invitation's gate (data/dialogue_src/act2.txt, marigold_invites).
 const INVITE_DELIVERIES := 6
+## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 4.
+const INVITE_DAY := 4
 const INVITE_BLOOMS := 2
 ## The Rescue path's climax opens at this many pylons cut (act3.txt, static_climax).
 const CLIMAX_PYLONS := 4
@@ -140,9 +142,14 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 					"Catch and pen a Drifter %d/%d" % [b, INVITE_BLOOMS])
 			return _o(&"bloom", &"bloom", PlaceSign.Icon.FENCE,
 				"Keep Drifters fed to Bloom %d/%d" % [b, INVITE_BLOOMS])
+		# Not before Day 4 (OVERHAUL M3): till then the week's Requisitions are the job.
+		if int(s.get("day", 99)) < INVITE_DAY:
+			return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
+				"Meet today's Requisition at the Depot")
 		return _o(&"invite", &"marigold", PlaceSign.Icon.STAR, "Marigold wants a word")
 	if not flags.has("color_day"):
-		return _o(&"wait", &"", PlaceSign.Icon.HOUSE, "Sleep at home till Color Day")
+		return _o(&"wait", &"depot", PlaceSign.Icon.CRATE,
+			"Requisitions till Color Day, Day 7")
 	# At HER, not the Depot (playtest 2026-11-08 item 17): the trail led to the building and
 	# E there opened the Depot instead of her lift talk.
 	return _o(&"lift", &"marigold", PlaceSign.Icon.STAR, "Meet Marigold at the Depot")

@@ -13,7 +13,8 @@ when = {
 "chapters": [1],
 "min": {
 "deliveries": 6,
-"blooms": 2
+"blooms": 2,
+"day": 4
 },
 "flags_none": ["invited"]
 }

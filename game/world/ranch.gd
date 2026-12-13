@@ -157,6 +157,10 @@ const RequestBoardScript := preload("res://systems/request_board.gd")
 const CompendiumScript := preload("res://systems/compendium.gd")
 const LedgerScript := preload("res://systems/ledger.gd")
 const PonyYieldScript := preload("res://systems/pony_yield.gd")
+## OVERHAUL M3: the story's days. The invitation comes no sooner than INVITE_DAY; Color Day,
+## the Jubilee, is COLOR_DAY at the earliest (the last of the week's Requisitions).
+const INVITE_DAY := 4
+const COLOR_DAY := 7
 const LettersScript := preload("res://systems/letters.gd")
 const StockPaletteScript := preload("res://systems/stock_palette.gd")
 const PlayerLookScript := preload("res://systems/player_look.gd")
@@ -1962,9 +1966,11 @@ func _build_world_state() -> WorldState:
 func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.DAWN:
 		_post_pending_postcards()
-		# COLOR DAY (STORY.md R.1): the dawn after the invitation.
+		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
+		# Jubilee (OVERHAUL M3: the week plays out; meeting quotas early ends nothing).
 		if _game_state != null and _game_state.story.has_flag("invited") \
-				and not _game_state.story.has_flag("color_day"):
+				and not _game_state.story.has_flag("color_day") \
+				and _world != null and _world.cycle_index() + 1 >= COLOR_DAY:
 			_game_state.story.set_flag("color_day")
 			_toast("Color Day! Marigold is waiting at the Depot with the lift.")
 	PonyTraitsScript.night = _phase == WorldStateScript.Phase.NIGHT
@@ -9398,6 +9404,8 @@ func _talk_context() -> Dictionary:
 		"catches": int(story.get_var("catches", 0)) if story != null else 0,
 		"pens": _built_pen_count(),
 		"days": story.collection_days if story != null else 0,
+		# The day of the week, Day 1 first (OVERHAUL M3: the story is tied to days).
+		"day": (_world.cycle_index() + 1) if _world != null else 1,
 		"raids": int(story.get_var("raids", 0)) if story != null else 0,
 		"dyed": int(story.get_var("dyed", 0)) if story != null else 0,
 		"rescued": int(story.get_var("rescued", 0)) if story != null else 0,
@@ -11225,6 +11233,7 @@ func current_objective() -> Dictionary:
 		"chapter": story.chapter, "path": StoryV1Script.path(story),
 		"ending": String(story.get_var("ending", "")), "flags": story.flags.keys(),
 		"deliveries": story.deliveries, "blooms": int(story.get_var("blooms", 0)),
+		"day": (_world.cycle_index() + 1) if _world != null else 1,
 		"pens": built, "bag": storage.count() if storage != null else 0,
 		"pylons": PathRulesScript.pylons_cut(story), "contract": PathRulesScript.contract(story),
 	})

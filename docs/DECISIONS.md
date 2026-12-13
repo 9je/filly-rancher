@@ -26,3 +26,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
   - A jump of several days is billed once.
   - Old saves: periods_run x 3.
   - The account never closes on Day 1's zero Requisition.
+- **M3 slice C: the story is tied to days** (2026-12-13).
+  - Marigold's invitation needs Day 4 as well as the deliveries and Blooms.
+  - Color Day (the Jubilee) is never before Day 7.
+  - Between the invitation and Color Day, the card points at the Depot's daily Requisition instead of "Sleep till Color Day".
+  - Sleep stays one press to dawn at any hour (owner 2026-11-11). Its cost is the Requisition time it skips. The brief's "sleep as a decision" will come from night content in M4/M6, not from a second press.
