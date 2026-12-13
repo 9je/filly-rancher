@@ -93,4 +93,5 @@ Environment note: on the headless test compositor every pointer capture logs `Pa
 - Naive: reached the build and pen steps, 12 catches. Stuck twice under "Somepony has news" (94 s, 69 s). FIXED f82beae: the card names who.
 - Skipper: 9 story steps up to "Deliver ponies 1/6", and after all 11 skipped talks the card still had words. Stuck 132 s finding the Market, 77 s on "Catch Drifters for your pens", 124 s on "Deliver ponies 1/6".
 - Each delivery fired the "delivered" event twice (FIXED: emitted once).
-- Open for M2: the free build is named "Paddock" while the card says "pen", so a player picks the Big Pen they can't afford. "Read mail (no new mail)" re-opens the old letter. The legal build spot is narrow. The card flips between news and the story step.
+- FIXED: the card now says "Build a free Paddock pen" (it said "pen", and the free build is the Paddock). "Read mail (no new mail)" re-reading the old letter is by design (P9 item 44).
+- Open for M2: The legal build spot is narrow. The card flips between news and the story step.

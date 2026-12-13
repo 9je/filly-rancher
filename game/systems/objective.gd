@@ -93,7 +93,7 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 		if not flags.has("met_fennel"):
 			return _o(&"first_catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
 		if int(s.get("pens", 0)) == 0:
-			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build your first pen")
+			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free Paddock pen")
 		if int(s.get("bag", 0)) > 0:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch Drifters for your pens")
