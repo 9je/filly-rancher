@@ -28,11 +28,13 @@ From tools/econ_sim.py (2000 runs per strategy; GAME_BIBLE "The economy") and th
 
 Full list with file:line in docs/audit_story_notes.md (b). The ones that matter most:
 
-- **Possible new-game soft-lock:** Tumble's intro and Fennel's pen tutorial each require a flag the other one sets (data/dialogue_src act1.txt:30 and :48). To confirm with the naive bot.
+- **New-game soft-lock (CONFIRMED, FIXED 747d993):** Tumble's intro needed met_fennel and Fennel's pen tutorial needed tumble_joined (act1.txt:30 and :48, since bc03ec2 in November). On a new game neither could ever start: no pen tutorial, no treat pouch, no Tumble or her sightings, no Bloom hint. test_dialogue_reachable now checks every conversation can start in some game.
 - **What to do next after the tutorial** lives in dialogue and letters; the objective card goes quiet between beats.
 - **The Rescue path's main task (cutting pylons) has no guide trail**, and what each ending needs is only told after you get a lesser ending.
 - **"Sleep at home till Color Day"** is the only thing that tells you time matters.
 - (Naive and skipper bot findings: section 6, pending.)
+
+Also fixed in M2 (2e8778d): Rescue-path players were sent the Company's promotion letters (the chapter check treated the two Act Three paths as a ladder); the Gray Gold letter named a region that does not exist.
 
 ## 4. The tone shift is told, not shown
 
@@ -48,7 +50,7 @@ docs/audit_story_notes.md (a) lists each line. In short:
 15 outdoor areas at dawn, day, dusk and night, plus frozen-frame flicker bursts (tools/flicker_diff.py).
 
 - **Night is not night.** It is a teal tint over the same scene, bright enough to play as day (sheet: every area at night). It does not read as danger or as a different time.
-- **A talk box with no speaker.** Marigold's opening line stays up and follows the player across the whole map as a box in mid-air when she is off screen.
+- **A talk box with no speaker (minor).** With the speaker off screen the box sits at the top centre (by design). The QA probe teleported mid-talk, which made it look like a bug in every shot. In play it only happens if you walk away mid-conversation.
 - **The Strip** shows a large flat purple slab (the casino side wall) with no detail: the cheapest-looking thing in the set.
 - **Pen plots:** "Cannot build, step outside the markers" shows when the player merely walks over a plot.
 - **Flicker, camera held still:** the first pass flagged 6 areas, all of them eye blinks and the bobbing "!" (real-time animation, not rendering). With the tree paused too, **0 flickering pixels in all 15 areas**. So nothing shimmers with the camera still. Z-fighting and sorting flicker show up as the camera MOVES, which a held camera cannot catch: next is a micro-orbit burst (the camera turned 0.02 degrees a frame, clustered diffs above an edge threshold).

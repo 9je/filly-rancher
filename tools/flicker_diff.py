@@ -37,8 +37,10 @@ def main() -> int:
     for area in sorted(p for p in root.iterdir() if p.is_dir()):
         frames = sorted(area.glob("flicker_*.png"), key=lambda p: int(p.stem.split("_")[1]))
         if len(frames) < 2:
-            continue
+            frames = []
         imgs = [np.asarray(Image.open(f).convert("RGB")).astype(np.int16) for f in frames]
+        if not imgs:
+            imgs = [np.zeros((2, 2, 3), dtype=np.int16)] * 2
         mask = np.zeros(imgs[0].shape[:2], dtype=bool)
         for a, b in zip(imgs, imgs[1:]):
             mask |= np.abs(a - b).max(axis=2) > THRESH

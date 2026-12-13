@@ -128,7 +128,9 @@ func _pose(pose: Dictionary, phase: int, weather: int) -> void:
 	var at := Vector3.ZERO
 	var fwd := Vector3.ZERO
 	var anchor: Variant = pose.anchor
-	if anchor is String and String(anchor).begins_with("aabb:"):
+	if anchor is Vector2:
+		at = Vector3(anchor.x, 0.0, anchor.y)
+	elif anchor is String and String(anchor).begins_with("aabb:"):
 		var box: AABB = Props.world_aabb(ranch.get_node(NodePath(String(anchor).substr(5))) as Node3D)
 		at = box.get_center()
 		at.y = 0.0
