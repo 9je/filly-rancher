@@ -96,3 +96,22 @@ Environment note: on the headless test compositor every pointer capture logs `Pa
 - FIXED: the card now says "Build a free Paddock pen" (it said "pen", and the free build is the Paddock). "Read mail (no new mail)" re-reading the old letter is by design (P9 item 44).
 - FIXED: the card flipped between news and the pen/sell lesson; the lesson in hand now comes first (guide.gd).
 - Open for M2: the legal build spot is narrow.
+
+## 10. Fresh-eyes review (M1 gate, screenshots only, 33 images)
+
+Verdict: "Not yet. The town and the menus would pass on a store page, but the hero pony, the camera and companions blocking the view, the generic objective, and the placeholder nature areas would make any trailer or screenshot read as an early-access prototype."
+
+| # | Problem | Evidence | Plan |
+|---|---|---|---|
+| 1 | The player pony reads as a grey body under a black helmet of mane | barn/day, north_meadow/day | The QA player is a random creator pony; M7 checks the creator's defaults and the hair |
+| 2 | Companions and NPCs walk into the player and stack | naive_1 t08_30, skipper_1 t04_00 | M2: give followers personal space |
+| 3 | The card said "Somepony has news" for 8 min while the real job was in the bottom tip | naive_1 stdout | FIXED f82beae and 8270932; "Deliver 1/6" against "1/2 by Day 4" goes away with M3's daily quota |
+| 4 | Marigold's welcome box hung over every area | everfree/night, lake/night | Partly the QA probe's teleporting; the cut-off text ("Welcome, welcom") is a typing frame. Check in M2 |
+| 5 | The camera clips into the head and tree canopies; see-through trunks cover a third of the frame | orchard/day, west_hollow/day | M2/M7: camera collision and fade |
+| 6 | Placeholder scenery: Everfree logs, night-meadow stones, Strip wall, flat apples | everfree/day, nightmeadow/day, strip/day | M7 asset pass |
+| 7 | Clashing styles: outlined houses, clay trees, low-poly grass, smooth ponies | pens/day | M7 |
+| 8 | Clipping and floating: the pen rail, a caught pony in a canopy, the cutie-mark scroll | pens/day, naive_1 t02_30 | M2 |
+| 9 | Night is a blue-tinted day; the HUD vanishes at night | north_meadow/night | M3/M7 night pass |
+| 10 | Two UI styles: parchment letters, a plain purple upgrade panel | skipper_1 t07_00 | M7 |
+
+Good already: the town buildings, the letters and mailbox, the HUD.
