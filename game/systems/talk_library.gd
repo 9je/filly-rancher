@@ -59,7 +59,9 @@ func pick(speaker: StringName, ctx: Dictionary, rng: RandomNumberGenerator = nul
 ## True when `speaker` has something new (not a bark) to say: the "!" over her head.
 func has_news(speaker: StringName, ctx: Dictionary) -> bool:
 	var d := pick(speaker, ctx)
-	return d != null and not d.bark
+	# NEWS IS WHAT SHE HAS NOT HEARD (OVERHAUL M2: a repeatable talk kept Fennel's gold bubble
+	# and the "has news" card up for good; the naive bot stood under it for 6 minutes).
+	return d != null and not d.bark and not seen.has(String(d.id))
 
 
 func mark_seen(id: StringName) -> void:

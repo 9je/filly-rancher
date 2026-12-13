@@ -115,3 +115,4 @@ Verdict: "Not yet. The town and the menus would pass on a store page, but the he
 | 10 | Two UI styles: parchment letters, a plain purple upgrade panel | skipper_1 t07_00 | M7 |
 
 Good already: the town buildings, the letters and mailbox, the HUD.
+- naive_2, after the fixes (7.4 min of play): Fennel's pen talk at 5:57, then **Tumble introduced herself at 6:32**. That is the owner's note verified in a real run. The run then stood 6 min under "Old Fennel has news" because a repeatable talk stayed "news" for good. FIXED: news means unheard (talk_library.gd; test in test_people).

@@ -108,3 +108,17 @@ func test_the_talk_cue_draws_a_real_icon() -> void:
 	var img: Image = (mi.material_override as ShaderMaterial).get_shader_parameter(&"tex").get_image()
 	assert_gt(img.get_pixel(img.get_width() / 2, img.get_height() / 2 - 8).a, 0.5,
 		"talk_bare.svg loaded, not the blank fallback")
+
+
+## OVERHAUL M2: a conversation heard once is not news, even one that can be heard again.
+func test_a_heard_conversation_is_not_news() -> void:
+	var lib := TalkLibrary.new()
+	var d := Dialogue.new()
+	d.id = &"repeatable_hint"
+	d.speaker = &"fennel"
+	d.once = false
+	lib.all.append(d)
+	assert_true(lib.has_news(&"fennel", {}), "unheard: news")
+	lib.mark_seen(&"repeatable_hint")
+	assert_false(lib.has_news(&"fennel", {}), "heard: no longer news")
+	assert_eq(lib.pick(&"fennel", {}), d, "but she still says it when asked")
