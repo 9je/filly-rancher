@@ -16,14 +16,17 @@ func test_a_new_ledger_opens_at_the_sponsorship_balance() -> void:
 	assert_eq(l.tier, 0)
 
 
-func test_collection_day_is_every_three_cycles_and_one_real_hour_in() -> void:
+## OVERHAUL M3: the Requisition is daily, and it rises every day.
+func test_collection_day_is_every_dawn() -> void:
 	assert_false(LedgerScript.is_collection_cycle(0), "the day you start is not a collection day")
-	assert_false(LedgerScript.is_collection_cycle(1))
-	assert_false(LedgerScript.is_collection_cycle(2))
-	assert_true(LedgerScript.is_collection_cycle(3))
-	assert_true(LedgerScript.is_collection_cycle(6))
+	assert_true(LedgerScript.is_collection_cycle(1))
+	assert_true(LedgerScript.is_collection_cycle(2))
 	var seconds: float = float(LedgerScript.PERIOD_CYCLES) * WorldStateScript.CYCLE_SECONDS
-	assert_eq(seconds, 3600.0, "the first collection day lands at one real hour of play")
+	assert_eq(seconds, WorldStateScript.CYCLE_SECONDS, "one collection a day")
+	var last := -1
+	for c in LedgerScript.QUOTA_BY_DAY.size():
+		assert_gt(LedgerScript.quota_for_cycle(c), last, "the Requisition rises every day")
+		last = LedgerScript.quota_for_cycle(c)
 
 
 func test_upkeep_is_a_base_plus_a_charge_per_plot_and_per_permit() -> void:
@@ -116,6 +119,7 @@ func test_a_blank_drifter_pays_a_token_and_counts_for_nothing() -> void:
 
 func test_the_account_closes_only_on_a_collection_day_with_the_quota_met() -> void:
 	var l := LedgerScript.new()
+	l.quota = 12
 	l.pay(LedgerScript.STARTING_BALANCE)
 	assert_eq(l.balance, 0)
 	assert_false(l.closed, "paid in full is not closed: that is the collection day's call")
@@ -124,8 +128,7 @@ func test_the_account_closes_only_on_a_collection_day_with_the_quota_met() -> vo
 	assert_false(bool(short["closed_now"]))
 	assert_gt(l.balance, 0, "upkeep is billed to an account that did not close")
 	l.pay(l.balance)
-	for i in LedgerScript.STARTING_QUOTA:
-		l.credit_delivery(PonyDataScript.Rarity.COMMON, true)
+	l.credit_delivery(PonyDataScript.Rarity.COMMON, true, &"", -1, false, float(l.quota))
 	var met: Dictionary = l.run_collection_day(6, 1, 0)
 	assert_true(bool(met["closed_now"]), "paid and the quota met: closed")
 	assert_true(l.closed)
@@ -142,8 +145,8 @@ func test_the_pay_tab_status_names_the_collection_day() -> void:
 	var s: Dictionary = l.quota_status(1)
 	assert_eq(int(s["delivered"]), 1)
 	assert_eq(int(s["quota"]), LedgerScript.STARTING_QUOTA)
-	assert_eq(int(s["day"]), 4, "cycle 3 is the first collection: Day 4")
-	assert_eq(int(s["days_left"]), 2)
+	assert_eq(int(s["day"]), 3, "Day 2's Requisition is collected at the dawn of Day 3")
+	assert_eq(int(s["days_left"]), 1)
 	assert_true(bool(s["first"]))
 func test_paying_zero_or_less_changes_nothing() -> void:
 	var l := LedgerScript.new()
@@ -164,6 +167,7 @@ func test_the_quota_is_counted_per_period_and_reset_by_the_collection_day() -> v
 
 func test_the_collector_ladder_climbs_in_the_order_the_spec_names() -> void:
 	var l := LedgerScript.new()
+	l.quota = 12
 	var seen: Array[int] = []
 	for i in 6:
 		var summary: Dictionary = l.run_collection_day(3 * (i + 1), 1, 0)
@@ -177,11 +181,11 @@ func test_the_collector_ladder_climbs_in_the_order_the_spec_names() -> void:
 
 func test_meeting_the_quota_steps_back_down_the_ladder() -> void:
 	var l := LedgerScript.new()
+	l.quota = 12
 	l.run_collection_day(3, 1, 0)
 	l.run_collection_day(6, 1, 0)
 	assert_eq(l.tier, 2)
-	l.credit_delivery(PonyDataScript.Rarity.COMMON, true)
-	l.credit_delivery(PonyDataScript.Rarity.COMMON, true)
+	l.credit_delivery(PonyDataScript.Rarity.COMMON, true, &"", -1, false, float(l.quota))
 	var summary: Dictionary = l.run_collection_day(9, 1, 0)
 	assert_eq(int(summary["punishment"]), LedgerScript.Punishment.NONE)
 	assert_eq(l.tier, 1, "a good period walks the ladder back down one rung, not all of it")
@@ -200,6 +204,7 @@ func test_a_balance_over_the_ceiling_calls_a_collector_even_with_the_quota_met()
 
 func test_a_pending_punishment_is_taken_exactly_once() -> void:
 	var l := LedgerScript.new()
+	l.quota = 12
 	l.run_collection_day(3, 1, 0)
 	assert_eq(l.take_pending_punishment(), LedgerScript.Punishment.FEE)
 	assert_eq(l.take_pending_punishment(), LedgerScript.Punishment.NONE,
@@ -261,6 +266,7 @@ func test_relieve_with_no_clock_reads_every_recall_as_running() -> void:
 ## The arming cycle is set by the collection day that arms the rung, and cleared with it.
 func test_a_collection_day_records_which_cycle_armed_the_collector() -> void:
 	var l := LedgerScript.new()
+	l.quota = 12
 	var summary: Dictionary = l.run_collection_day(6, 1, 0)
 	assert_ne(int(summary["punishment"]), LedgerScript.Punishment.NONE,
 		"sanity: an unmet quota arms somebody")

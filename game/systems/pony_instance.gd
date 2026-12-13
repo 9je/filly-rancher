@@ -156,6 +156,11 @@ var stock: Dictionary = {}
 var bloom := 0.0
 ## Seconds left of the glow a favorite meal gives her Bloom.
 var favorite_glow := 0.0
+## OVERHAUL M3 (docs/ECONOMY.md rule 4): nights she has been kept and fed. Each one raises her
+## level (to PonyYield.MAX_LEVEL) and her bond (to PonyYield.BOND_MAX), and with them her
+## Yield: what the Factory counts her as, and what she is worth to you alive.
+var level := 0
+var bond := 1.0
 
 
 ## Mint a brand new individual of `character_id`. Every call produces a DIFFERENT pony,
@@ -278,6 +283,8 @@ func to_dict() -> Dictionary:
 		"stock": stock.duplicate(),
 		"bloom": bloom,
 		"favorite_glow": favorite_glow,
+		"level": level,
+		"bond": bond,
 	}
 
 
@@ -330,6 +337,8 @@ static func from_dict(d: Dictionary) -> PonyInstance:
 	# edited blob cannot fabricate a look this class would not have written.
 	inst.bloom = clampf(float(d.get("bloom", 0.0)), 0.0, 1.0)
 	inst.favorite_glow = maxf(0.0, float(d.get("favorite_glow", 0.0)))
+	inst.level = clampi(int(d.get("level", 0)), 0, 99)
+	inst.bond = clampf(float(d.get("bond", 1.0)), 1.0, 9.0)
 	inst.stock = {}
 	var saved_stock: Variant = d.get("stock", {})
 	if typeof(saved_stock) == TYPE_DICTIONARY and PonyLookScript.is_look_dict(saved_stock):

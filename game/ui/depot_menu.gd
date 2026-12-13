@@ -285,8 +285,11 @@ func clerk_line() -> String:
 					return "Your account is closed. Thank you for choosing Cloudsdale!"
 				if int(q.get("balance", 1)) <= 0:
 					return "Paid in full! Meet the quota and the account closes."
-				return "%d coloured ponies by Day %d and the balance paid, and we're square!" % [
-					int(q.get("quota", 0)), int(q.get("day", 0))]
+				if int(q.get("quota", 0)) <= 0:
+					return "Nothing due today, dear. Tomorrow's Requisition is %d colour." % int(
+						q.get("next", 0))
+				return "%d colour by dawn, dear. Short, and the Collectors come for your best!" % int(
+					q.get("quota", 0))
 			return "Bits against the balance, whenever you like."
 	return "Every bit, accounted for. We do love a tidy ledger."
 
@@ -301,8 +304,8 @@ func quota_line() -> String:
 	var got := int(q.get("delivered", 0))
 	var need := int(q.get("quota", 0))
 	if got >= need:
-		return "Quota met for Day %d! Every Bloomed pony past it pays down the balance." % int(q.get("day", 0))
-	return "I need %d Bloomed ponies by Day %d. You've brought %d!" % [need, int(q.get("day", 0)), got]
+		return "Requisition met! Every pony past it pays down the balance."
+	return "I need %d colour by dawn. You've brought %d!" % [need, got]
 
 
 func _draw_clerk() -> void:
@@ -1024,6 +1027,9 @@ static func price_text(pony: Dictionary) -> String:
 		return "+%d now\n%d after Bloom" % [LedgerScript.BLANK_INTAKE_FEE,
 			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false)]
 	var credit := int(pony.get("credit", 0))
+	# OVERHAUL M3: her colour first, what the day's Requisition counts.
+	if pony.has("colour"):
+		return "%d colour\n-%d debt" % [int(pony["colour"]), credit]
 	return "-%d debt\n+%d bits" % [credit, LedgerScript.handler_share(credit)]
 
 
@@ -1159,12 +1165,13 @@ static func quota_lines(q: Dictionary) -> Dictionary:
 	var delivered := int(q.get("delivered", 0))
 	var quota := int(q.get("quota", 0))
 	var days := int(q.get("days_left", 0))
-	var when := "today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)
-	var head := "Quota: %d of %d coloured ponies by collection day, Day %d (%s)" % [
-		mini(delivered, quota), quota, int(q.get("day", 0)), when]
-	if delivered >= quota:
-		head = "Quota met: %d coloured ponies. Collection day is Day %d (%s)" % [delivered,
-			int(q.get("day", 0)), when]
+	# OVERHAUL M3: the daily Requisition, counted in colour (Yield), due by the next dawn.
+	var when := "by dawn" if days <= 1 else "in %d days" % days
+	var head := "Requisition: %d of %d colour, due %s" % [mini(delivered, quota), quota, when]
+	if quota <= 0:
+		head = "No Requisition today. Tomorrow's is posted at dawn"
+	elif delivered >= quota:
+		head = "Requisition met: %d colour. The Collectors stay home tonight" % delivered
 	var rule := ""
 	if bool(q.get("closed", false)):
 		rule = "Account closed. The quota stands. Thank you for choosing Cloudsdale!"
@@ -1172,7 +1179,8 @@ static func quota_lines(q: Dictionary) -> Dictionary:
 		rule = "Paid in full. The account closes on collection day if the quota is met."
 	else:
 		rule = ("Owed: %d bits. Bits pay the balance; the account closes on a collection day, "
-			+ "paid in full with the quota met. Blank Drifters do not count.") % int(q.get("balance", 0))
+			+ "paid in full with the Requisition met. Short, and the Collectors take your most "
+			+ "colourful ponies in the night.") % int(q.get("balance", 0))
 	return {"headline": head, "rule": rule}
 
 
@@ -1195,7 +1203,11 @@ func _draw_quota_card() -> void:
 	_quota_rule.text = String(words["rule"])
 	_quota_bar.max_value = maxf(1.0, float(q.get("quota", 1)))
 	_quota_bar.value = minf(float(q.get("delivered", 0)), _quota_bar.max_value)
-	_fill_stamps(int(q.get("delivered", 0)), int(q.get("quota", 0)))
+	# Stamps while a Requisition is small enough to count on them; the bar says the rest.
+	var stamps_ok: bool = int(q.get("quota", 0)) <= 12 and int(q.get("quota", 0)) > 0
+	_quota_stamps.visible = stamps_ok
+	if stamps_ok:
+		_fill_stamps(int(q.get("delivered", 0)), int(q.get("quota", 0)))
 	_fill_rule_rows(String(words["rule"]), q)
 
 
@@ -1234,7 +1246,7 @@ func _fill_stamps(delivered: int, quota: int) -> void:
 					Color(1, 1, 1, 0.22)))
 		_quota_stamps.add_child(stamp)
 	var count := Label.new()
-	count.text = "%d / %d" % [mini(delivered, maxi(quota, delivered)), quota]
+	count.text = "%d / %d colour" % [mini(delivered, maxi(quota, delivered)), quota]
 	HouseStyleScript.numeral_label(count, 30)
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_quota_stamps.add_child(count)
@@ -1268,9 +1280,8 @@ func _fill_rule_rows(rule: String, q: Dictionary = {}) -> void:
 		var days := int(q.get("days_left", 0))
 		if owed > 0:
 			strip.add_child(_term_chip("coin", "%d owed" % owed))
-		strip.add_child(_term_chip("sun", "Day %d, %s" % [int(q.get("day", 0)),
-			"today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)]))
-		strip.add_child(_term_chip("escapee", "coloured ponies only"))
+		strip.add_child(_term_chip("sun", "due by dawn" if days <= 1 else "in %d days" % days))
+		strip.add_child(_term_chip("escapee", "short: they take your best"))
 	else:
 		var clauses := rule_clauses(rule)
 		var first: String = clauses[0] if not clauses.is_empty() else rule

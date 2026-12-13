@@ -54,7 +54,7 @@ func test_a_night_through_a_collection_day_still_bills_it() -> void:
 	var ranch := _ranch(3.0 * WorldStateScript.CYCLE_SECONDS - 200.0)
 	ranch._world.phase_changed.connect(func(_p: int) -> void: ranch._on_world_changed())
 	ranch.sleep_till_dawn()
-	assert_eq(ranch._game_state.ledger.periods_run, 1, "the collection day ran in the night")
+	assert_eq(ranch._game_state.ledger.periods_run, 3, "the collection day ran in the night (daily, OVERHAUL M3)")
 
 
 func test_the_autosave_waits_five_minutes_of_free_play() -> void:
@@ -80,8 +80,8 @@ func test_clearing_the_debt_fires_the_hook_after_the_collection_letter() -> void
 	var ranch := _ranch(3.0 * WorldStateScript.CYCLE_SECONDS)
 	var gs: Node = ranch._game_state
 	gs.ledger.pay(LedgerScript.STARTING_BALANCE)
-	for i in LedgerScript.STARTING_QUOTA:
-		gs.ledger.credit_delivery(0, true)
+	gs.ledger.quota = 12
+	gs.ledger.credit_delivery(0, true, &"", -1, false, 12.0)
 	watch_signals(ranch)
 	ranch._on_world_changed()
 	assert_true(gs.ledger.closed, "paid and the quota met on collection day: closed")

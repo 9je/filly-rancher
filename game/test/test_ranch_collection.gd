@@ -73,14 +73,14 @@ func test_reloading_mid_cycle_does_not_bill_the_same_period_twice() -> void:
 	ranch1._world = WorldStateScript.new(1, 3.0 * WorldStateScript.CYCLE_SECONDS)
 	ranch1._on_world_changed()
 
-	assert_eq(writer.ledger.periods_run, 1, "the live session must have billed period 1")
+	assert_eq(writer.ledger.periods_run, 3, "the live session must have billed through cycle 3")
 	var balance_after_billing: int = writer.ledger.balance
 	assert_true(writer.save_to_slot(SLOT_COLLECTION_DAY), "the save must land")
 
 	# A FRESH PROCESS loads that save mid cycle...
 	var reader: Node = autofree(GameStateScript.new())
 	assert_true(reader.load_from_slot(SLOT_COLLECTION_DAY), "...and load back")
-	assert_eq(reader.ledger.periods_run, 1, "periods_run itself was always saved correctly")
+	assert_eq(reader.ledger.periods_run, 3, "periods_run itself was always saved correctly")
 
 	# ...and a BRAND NEW Ranch -- its runtime guards starting from nothing, exactly as a
 	# fresh process's would -- lives out the rest of cycle 3: an immediate re-check at the
@@ -95,7 +95,7 @@ func test_reloading_mid_cycle_does_not_bill_the_same_period_twice() -> void:
 		world2.set_elapsed(3.0 * WorldStateScript.CYCLE_SECONDS + offset)
 		ranch2._on_world_changed()
 
-	assert_eq(reader.ledger.periods_run, 1,
+	assert_eq(reader.ledger.periods_run, 3,
 		"a reloaded process must not re-bill a period the save already paid for")
 	assert_eq(reader.ledger.balance, balance_after_billing,
 		"...and the balance must not move a second time for it either")
@@ -162,12 +162,13 @@ func test_a_collector_armed_today_does_not_call_at_the_dawn_that_armed_him() -> 
 	ranch._game_state = state
 	var world: WorldState = WorldStateScript.new(1, 3.0 * WorldStateScript.CYCLE_SECONDS)
 	ranch._world = world
+	state.ledger.quota = 12
 	assert_eq(world.cycle_index(), 3, "sanity: three cycles in")
 	assert_eq(world.phase(), WorldStateScript.Phase.DAWN,
 		"sanity: a collection cycle opens on a dawn, which is the whole difficulty")
 
 	ranch._on_world_changed()
-	assert_eq(state.ledger.periods_run, 1, "the period was billed")
+	assert_eq(state.ledger.periods_run, 3, "the period was billed")
 	assert_eq(state.ledger.pending_punishment, LedgerScript.Punishment.FEE,
 		"an unmet quota arms the first rung")
 	assert_eq(state.ledger.pending_punishment_cycle, 3,
@@ -180,15 +181,15 @@ func test_a_collector_armed_today_does_not_call_at_the_dawn_that_armed_him() -> 
 	assert_eq(state.ledger.balance, billed,
 		"...and nothing is charged for a visit that has not happened")
 
-	# The first dawn of a LATER cycle. Not a collection cycle (4 is not a multiple of 3), so
-	# nothing is billed here; the only thing that happens is the knock.
+	# The first dawn of a LATER cycle: the knock comes BEFORE that dawn's own bill (OVERHAUL
+	# M3: daily bills), so the fee is served and the new day's notice armed after it.
 	world.set_elapsed(4.0 * WorldStateScript.CYCLE_SECONDS)
 	assert_eq(world.phase(), WorldStateScript.Phase.DAWN, "sanity: a cycle opens on dawn")
 	ranch._on_world_changed()
-	assert_eq(state.ledger.periods_run, 1, "cycle 4 is not a collection day")
-	assert_eq(state.ledger.pending_punishment, LedgerScript.Punishment.NONE,
-		"the first dawn of a later cycle is when the associate calls")
-	assert_eq(state.ledger.balance, billed + LedgerScript.COLLECTOR_FEE,
+	assert_eq(state.ledger.periods_run, 4, "cycle 4 is billed too")
+	assert_eq(state.ledger.pending_punishment_cycle, 4,
+		"the first dawn of a later cycle is when the associate calls; the new miss arms again")
+	assert_gt(state.ledger.balance, billed + LedgerScript.COLLECTOR_FEE - 1,
 		"...and the fee lands then, not a cycle earlier")
 
 

@@ -47,6 +47,19 @@ func _run() -> void:
 	var cs: Node = ranch.get("creation_screen")
 	if cs != null and bool(cs.call("is_open")):
 		cs.call("confirm")
+	# No arrival flyover over the menus (it plays at a new game's first tick since P8 F1).
+	var story: Object = ranch.call("get_story")
+	if story != null:
+		story.call("set_flag", "arrival_flyover")
+	for i in 10:
+		await process_frame
+	var cine: Node = root.get_node_or_null(^"Cinematic")
+	if cine == null:
+		for c in root.get_children():
+			if c.has_method("skip") and c.has_method("play"):
+				cine = c
+	if cine != null:
+		cine.call("skip")
 	var lp: Node = ranch.get("letter_panel")
 	if lp != null and bool(lp.call("is_open")):
 		lp.call("close")

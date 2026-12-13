@@ -1568,8 +1568,10 @@ static func grouped(n: int) -> String:
 
 
 static func debt_quota_text(status: Dictionary) -> String:
-	return "%d/%d by Day %d" % [int(status.get("delivered", 0)), int(status.get("quota", 0)),
-		int(status.get("day", 0))]
+	# OVERHAUL M3: today's Requisition, in colour, due by the next dawn.
+	if int(status.get("quota", 0)) <= 0:
+		return "No Requisition today"
+	return "%d/%d colour by dawn" % [int(status.get("delivered", 0)), int(status.get("quota", 0))]
 
 
 ## The debt row as read: {visible, owed, quota, warn}.

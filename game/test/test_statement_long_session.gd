@@ -81,7 +81,8 @@ func test_after_a_long_session_the_statement_has_moved_on() -> void:
 	var world: WorldState = ranch.call("get_world_state")
 	assert_gte(world.cycle_index(), 3, "an hour of play is three cycles, wherever she spent it")
 	var lines: String = "\n".join(ranch.call("_statement"))
-	assert_true(lines.contains("Collections passed: 1"),
+	# OVERHAUL M3: a collection every dawn, so three by now.
+	assert_true(lines.contains("Collections passed: 3"),
 		"the first collection has come and gone:\n" + lines)
 	assert_false(lines.contains("31 of 2"), "no 'Quota 31 of 2':\n" + lines)
 	assert_false(lines.contains("cycle 1"), "not still cycle 1:\n" + lines)

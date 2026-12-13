@@ -156,6 +156,7 @@ const SkyRigScript := preload("res://world/sky_rig.gd")
 const RequestBoardScript := preload("res://systems/request_board.gd")
 const CompendiumScript := preload("res://systems/compendium.gd")
 const LedgerScript := preload("res://systems/ledger.gd")
+const PonyYieldScript := preload("res://systems/pony_yield.gd")
 const LettersScript := preload("res://systems/letters.gd")
 const StockPaletteScript := preload("res://systems/stock_palette.gd")
 const PlayerLookScript := preload("res://systems/player_look.gd")
@@ -1995,10 +1996,12 @@ func _on_world_changed() -> void:
 	# connection each (a second clock driving one sky is the bug that check exists for), so
 	# "the herd changes with the hour" has to ride the connection that is already there.
 	_refresh_herd()
+	# The collector armed by YESTERDAY's miss calls before today's bill (OVERHAUL M3: with a
+	# bill every day, today's notice would otherwise replace yesterday's before it was served).
+	_maybe_serve_collector()
 	_maybe_run_collection_day()
 	advance_story()
 	_maybe_serve_requisition()
-	_maybe_serve_collector()
 
 
 ## THE SKY TURNED OVER, SO THE HERD DOES TOO. Everybody whose hours have ended walks off,
@@ -2312,6 +2315,8 @@ func _penned_rows() -> Array[Dictionary]:
 				# WHAT SHE IS TO THE COMPANY (item 9): a blank Drifter (a token fee, counts for
 				# nothing), a Bloomed Drifter, or a named pony. Her pronoun for the rows (70).
 				"blank": _is_blank(inst),
+				# Her Yield, what the day's Requisition counts (OVERHAUL M3).
+				"colour": PonyYieldScript.points(inst),
 				"bloomed": inst.is_stock() and inst.is_marked(),
 				"she": PonyDataScript.pronoun_of(data),
 				# For the Depot's tile: her race's icon on a disc of her coat.
@@ -2871,7 +2876,8 @@ func _show_welcome_letter(look: PlayerLook) -> void:
 	var letter: Dictionary = LettersScript.render(LettersScript.Id.WELCOME, {
 		"name": look.player_name,
 		"balance": _game_state.ledger.balance,
-		"quota": _game_state.ledger.quota,
+		# Day 1 asks for nothing; the letter names the first real Requisition (Day 2's).
+		"quota": LedgerScript.quota_for_cycle(1),
 	})
 	if letter_panel != null and letter_panel.has_method("open") \
 			and bool(letter_panel.call("open", letter)):
@@ -3163,6 +3169,18 @@ func run_collection_day() -> Dictionary:
 	var cycle: int = _world.cycle_index() if _world != null else 0
 	var summary: Dictionary = ledger.run_collection_day(cycle, _built_plot_count(),
 		_open_permit_count())
+	# THE REQUISITION MISSED: THE COLLECTORS TAKE WHAT IS OWED (OVERHAUL M3, docs/ECONOMY.md
+	# rule 2), the highest Yield first. Hoarding means the Factory picks for you. When they
+	# took somebody, that is the night's whole visit (no fee on top).
+	if not bool(summary.get("quota_met", true)) and float(summary.get("shortfall", 0.0)) > 0.0:
+		var taken: Array[String] = collectors_take_owed(float(summary["shortfall"]))
+		summary["taken"] = taken
+		if not taken.is_empty():
+			ledger.take_pending_punishment()
+	# THE NIGHT KEPT (rule 4): every fed pony levels up and bonds, and her Yield grows.
+	if _game_state != null:
+		for inst: PonyInstance in _game_state.get_ponies():
+			PonyYieldScript.grow_overnight(inst)
 	if _game_state != null:
 		_game_state.story.note_collection_day()
 		if _act3_collection_day(int(summary.get("delivered", 0))):
@@ -3177,9 +3195,9 @@ func run_collection_day() -> Dictionary:
 		_on_debt_cleared()
 	elif not bool(summary.get("closed", false)):
 		_toast("%s. Balance: %d bits." % [letter["title"], int(summary["balance"])])
-	if not bool(summary["quota_met"]):
-		_toast("Quota: %d of %d coloured ponies delivered. An associate will call at the next dawn."
-			% [int(summary["delivered"]), int(summary["quota"])])
+	if not bool(summary["quota_met"]) and (summary.get("taken", []) as Array).is_empty():
+		_toast("Requisition: %d of %d colour delivered. An associate will call at the next dawn."
+			% [int(summary.get("yield", 0.0)), int(summary["quota"])])
 	_push_balance()
 	return summary
 
@@ -3592,7 +3610,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	var rarity: int = data.rarity if data != null else PonyDataScript.Rarity.COMMON
 	var blank := _is_blank(inst)
 	var credit: int = _game_state.ledger.credit_delivery(rarity, inst.is_stock(),
-		_delivery_kind(inst), _delivery_cycle(), blank)
+		_delivery_kind(inst), _delivery_cycle(), blank, PonyYieldScript.of(inst))
 	var overflow: int = _game_state.ledger.last_overflow
 	var named: bool = not inst.is_stock()
 	if named:
@@ -10805,6 +10823,61 @@ func _act3_collection_day(delivered: int) -> bool:
 	if r.take:
 		_collector_takes()
 	return false
+
+
+## THE COLLECTORS TAKE WHAT IS OWED: penned ponies, highest Yield first, until their Yield
+## covers `owed`. Not a pony on the track. Returns their names, and keeps the tally the week's
+## ending reads (story var "collectors_took").
+func collectors_take_owed(owed: float) -> Array[String]:
+	var names: Array[String] = []
+	if _game_state == null or owed <= 0.0:
+		return names
+	var held: Array = []
+	for slot in _plot_slots():
+		var pen := slot.get_built() as Pen
+		if pen == null:
+			continue
+		for inst: PonyInstance in pen.ponies():
+			if not is_racing(inst.uid):
+				held.append([PonyYieldScript.of(inst), inst, pen])
+	for i: int in pick_owed(held.map(func(h: Array) -> float: return float(h[0])), owed):
+		var h: Array = held[i]
+		var inst: PonyInstance = h[1]
+		var body: Node = (h[2] as Pen).release_body(inst.uid, self)
+		if body != null:
+			body.queue_free()
+		_game_state.remove_pony(inst.uid)
+		names.append(inst.display_name())
+	if names.is_empty():
+		return names
+	var story: Story = _game_state.story
+	story.set_var("collectors_took", int(story.get_var("collectors_took", 0)) + names.size())
+	_toast("The Requisition was short. In the night the Collectors took %s." % _join_names(names))
+	_novelty("event", "collectors_took", "The Collectors took ponies for a missed Requisition")
+	return names
+
+
+## Which of `yields` (by index) the Collectors take to cover `owed`: the highest first, until
+## the taken Yield reaches it. Pure, for the tests.
+static func pick_owed(yields: Array, owed: float) -> Array[int]:
+	var order: Array[int] = []
+	for i in yields.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return float(yields[a]) > float(yields[b]))
+	var out: Array[int] = []
+	var got := 0.0
+	for i in order:
+		if got >= owed:
+			break
+		out.append(i)
+		got += float(yields[i])
+	return out
+
+
+static func _join_names(names: Array[String]) -> String:
+	if names.size() <= 1:
+		return "".join(names)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
 
 
 ## A Collector takes one UNMARKED pony from the ranch. Marked ponies cannot be taken, which

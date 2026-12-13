@@ -16,3 +16,13 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - **Tumble's crate talk waits for the Lottery** (`invited`, not `reveal_done`): fear of the crate pays off once she has been drawn.
 - **Derpy's crash is always the first sky show**, at 2.5-4 min of clear daytime. This is an interim fix until M4 ties happenings to days.
 - **One GPU bot at a time.** The optimizer's first run (seed 1) crashed at 16.5 min of play with "Wayland client error 32": the test compositor dropped while other GPU jobs ran beside it. That is the test display, not the game. Bots now run one after another.
+- **M3 slice A+B: Yield and the daily Requisition** (2026-12-13).
+  - Every pony has a Yield (systems/pony_yield.gd): base (blank Drifter 1, Bloomed Drifter 4, named 6/10/18/40) x (1 + 0.6 x level) x bond.
+  - Fed ponies gain a level (to 5) and bond (+0.15, to 2.0) at each dawn.
+  - The ledger bills daily. Upkeep and interest are cut to a third so the money pace stays the same.
+  - The Requisition is counted in Yield, by day: 0, 12, 30, 55, 90, 140, 220 (econ_sim_v2).
+  - On a miss, the Collectors take penned ponies, highest Yield first, until the shortfall is covered. When they take somebody, no ladder fee is added. With no ponies to take, the old ladder applies.
+  - The collector armed by yesterday's miss calls before today's bill.
+  - A jump of several days is billed once.
+  - Old saves: periods_run x 3.
+  - The account never closes on Day 1's zero Requisition.

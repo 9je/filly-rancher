@@ -82,7 +82,7 @@ func test_the_welcome_letter_states_the_balance_and_the_quota_once_each() -> voi
 		{"name": "Twilight", "balance": 25000, "quota": 2})
 	var body: String = "\n".join(letter["body"])
 	assert_true(body.contains("25000") or body.contains("25,000"), body)
-	assert_true(body.contains("2 Bloomed ponies"), body)
+	assert_true(body.contains("colour, 2 to start"), body)
 
 
 func test_the_welcome_letter_still_fits_the_panel_at_the_longest_legal_name() -> void:
@@ -99,4 +99,4 @@ func test_the_welcome_letter_names_catch_pen_bloom_deliver_and_sleep() -> void:
 	var body: String = "\n".join(l["body"])
 	for word in ["CATCH", "PEN", "BLOOM", "DELIVER", "Sleep"]:
 		assert_string_contains(body, word)
-	assert_string_contains(body, "2 Bloomed ponies")
+	assert_string_contains(body, "colour, 2 to start")

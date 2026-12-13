@@ -455,7 +455,7 @@ func test_the_pay_tab_shows_the_quota_and_the_collection_day() -> void:
 	_menu.set_tab(DepotMenu.Tab.PAY)
 	var text := _menu.quota_card_text()
 	assert_true(text.contains("1 of 2"), "the quota as a count: %s" % text)
-	assert_true(text.contains("Day 4"), "the collection day")
+	assert_true(text.contains("Requisition"), "the daily Requisition (OVERHAUL M3)")
 	assert_true(text.contains("in 2 days"))
 	assert_false(text.contains("--"), "no double hyphen")
 	var bar := _menu.find_child("QuotaBar", true, false) as ProgressBar
@@ -471,7 +471,7 @@ func test_a_paid_balance_says_how_the_account_closes() -> void:
 	var closed: Dictionary = DepotMenu.quota_lines({"delivered": 3, "quota": 2, "day": 10,
 		"days_left": 3, "balance": 0, "closed": true})
 	assert_true(String(closed["rule"]).contains("Account closed"))
-	assert_true(String(closed["headline"]).contains("Quota met"))
+	assert_true(String(closed["headline"]).contains("Requisition met"))
 
 
 ## P8, playtest 2026-11-08 item 69: one press sends every Bloomed Drifter, and nobody else.
@@ -529,7 +529,7 @@ func test_marigold_states_the_quota_at_the_counter() -> void:
 	_menu.quota_provider = func() -> Dictionary:
 		return {"quota": 2, "day": 7, "delivered": 0, "balance": 25000}
 	_menu.open()
-	assert_eq(_menu.clerk_line(), "I need 2 Bloomed ponies by Day 7. You've brought 0!")
+	assert_eq(_menu.clerk_line(), "I need 2 colour by dawn. You've brought 0!")
 	_menu.rows_provider = func() -> Array[Dictionary]: return []
 	_menu.refresh()
-	assert_string_contains(_menu.clerk_line(), "I need 2 Bloomed ponies by Day 7")
+	assert_string_contains(_menu.clerk_line(), "I need 2 colour by dawn")

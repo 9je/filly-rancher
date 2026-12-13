@@ -48,13 +48,16 @@ const LADDER: Array[int] = [Punishment.FEE, Punishment.PERMIT_REVOKED,
 ## agreed to. Shown from minute one and never hidden.
 const STARTING_BALANCE := 25000
 
-## Cycles between collection days. Three at WorldState.CYCLE_SECONDS (1200 s) is one real
-## hour, which is where the design doc puts the first one.
-const PERIOD_CYCLES := 3
+## Cycles between collection days. OVERHAUL M3 (docs/ECONOMY.md rule 1): every day. It was
+## three, and the quota of 2 ponies never rose, so a week asked nothing of a player after
+## day 2 (econ_sim: met by day 2 in 99.8% of runs).
+const PERIOD_CYCLES := 1
 
-## Ponies that must be delivered between one collection day and the next. Grows with rank
-## in a later slice; this is where it starts.
-const STARTING_QUOTA := 2
+## THE DAILY REQUISITION, in Yield (systems/pony_yield.gd), due by the next dawn. Index =
+## the day's cycle (Day 1 is cycle 0). Proven in tools/econ_sim_v2.py: no Drifter-only
+## strategy meets day 6, and a hoarder loses her best to the Collectors.
+const QUOTA_BY_DAY: Array[int] = [0, 12, 30, 55, 90, 140, 220]
+const STARTING_QUOTA := 0
 
 ## Over this, a collector calls whether or not the quota was met, and every punishment
 ## stands until the balance is back under it.
@@ -70,13 +73,14 @@ const BLANK_INTAKE_FEE := 30
 ## one free Paddock holding three ponies, three ponies at the best production rate earn
 ## 2700 bits in one collection period, and the first collection day has to charge more than
 ## that so the balance goes UP in the player's first hour even if she sells everything.
-const UPKEEP_BASE := 1800
-const UPKEEP_PER_PLOT := 350
-const UPKEEP_PER_PERMIT := 450
+## OVERHAUL M3: billed daily now, so a third of the old three-day bill (1800/350/450).
+const UPKEEP_BASE := 600
+const UPKEEP_PER_PLOT := 117
+const UPKEEP_PER_PERMIT := 150
 
 ## The service charge, as a fraction of the balance, with a floor so a nearly settled
 ## balance still visibly costs something to carry.
-const INTEREST_RATE := 0.04
+const INTEREST_RATE := 0.0133
 const MIN_SERVICE_CHARGE := 25
 
 ## Credit for delivering one pony of the crowd, and the multiplier a NAMED pony's unit value
@@ -110,6 +114,8 @@ signal collection_day(summary: Dictionary)
 var balance := STARTING_BALANCE
 var quota := STARTING_QUOTA
 var delivered_this_period := 0
+## OVERHAUL M3: the Yield delivered toward this day's Requisition (quota is counted in it).
+var yield_this_period := 0.0
 var periods_run := 0
 
 ## Every pony this ranch has ever shipped, across every period. Counted here rather than in
@@ -172,6 +178,11 @@ var repeats_cycle := -1
 
 
 ## Which collection period `cycle` falls in.
+## The Requisition due for the day that is `cycle` (Day 1 is cycle 0); past the table, its last.
+static func quota_for_cycle(cycle: int) -> int:
+	return QUOTA_BY_DAY[clampi(cycle, 0, QUOTA_BY_DAY.size() - 1)]
+
+
 static func period_of(cycle: int) -> int:
 	return int(floor(float(maxi(0, cycle)) / float(PERIOD_CYCLES)))
 
@@ -256,9 +267,11 @@ func is_collection_day_due(cycle: int) -> bool:
 func run_collection_day(cycle: int, built_plots: int, open_permits: int,
 		rank_multiplier: float = 1.0) -> Dictionary:
 	var delivered: int = delivered_this_period
-	var quota_met: bool = delivered >= quota
+	var given: float = yield_this_period
+	var quota_met: bool = given + 0.001 >= float(quota)
 	# THE ACCOUNT CLOSES HERE OR NOWHERE (class comment): paid down and the quota met.
-	var closed_now: bool = not closed and balance <= 0 and quota_met
+	# Not on a day that asked for nothing (Day 1's Requisition is 0): the account closes on colour given.
+	var closed_now: bool = not closed and balance <= 0 and quota_met and quota > 0
 	if closed_now:
 		closed = true
 		balance = 0
@@ -277,14 +290,22 @@ func run_collection_day(cycle: int, built_plots: int, open_permits: int,
 	pending_punishment_cycle = cycle if punishment != Punishment.NONE else -1
 
 	delivered_this_period = 0
-	periods_run += 1
+	yield_this_period = 0.0
+	# Caught up in one bill: a clock that jumped several days (a test, a long-closed save)
+	# is billed once, not once per day it skipped.
+	periods_run = maxi(periods_run + 1, period_of(cycle))
+	var was_quota := quota
+	quota = quota_for_cycle(cycle)
 
 	var summary := {
 		"period": period_of(cycle),
 		"upkeep": upkeep,
 		"service_charge": charge,
 		"delivered": delivered,
-		"quota": quota,
+		"yield": given,
+		"quota": was_quota,
+		"shortfall": maxf(0.0, float(was_quota) - given),
+		"next_quota": quota,
 		"quota_met": quota_met,
 		"over_ceiling": over_ceiling,
 		"punishment": punishment,
@@ -305,10 +326,11 @@ func run_collection_day(cycle: int, built_plots: int, open_permits: int,
 ## A BLANK DRIFTER (`blank`) is shipped and counted as a shipment, and that is all: no
 ## credit, no quota. The caller pays her BLANK_INTAKE_FEE into the purse.
 func credit_delivery(rarity: int, is_stock: bool, kind: StringName = &"", cycle: int = -1,
-		blank: bool = false) -> int:
+		blank: bool = false, yield_points: float = -1.0) -> int:
 	last_overflow = 0
 	if blank:
 		shipments += 1
+		yield_this_period += maxf(0.0, yield_points) if yield_points >= 0.0 else 0.0
 		return 0
 	var credit: int = quote_delivery(rarity, is_stock, kind, cycle)
 	if credit <= 0:
@@ -322,6 +344,8 @@ func credit_delivery(rarity: int, is_stock: bool, kind: StringName = &"", cycle:
 	last_overflow = credit - applied
 	balance -= applied
 	delivered_this_period += 1
+	# Her Yield toward the day's Requisition; a caller with no Yield to give counts her as 1.
+	yield_this_period += yield_points if yield_points >= 0.0 else 1.0
 	shipments += 1
 	changed.emit(balance)
 	return credit
@@ -333,8 +357,10 @@ func credit_delivery(rarity: int, is_stock: bool, kind: StringName = &"", cycle:
 func quota_status(cycle: int) -> Dictionary:
 	var next_cycle: int = (period_of(cycle) + 1) * PERIOD_CYCLES
 	return {
-		"delivered": delivered_this_period,
+		"delivered": int(floor(yield_this_period + 0.001)),
+		"ponies": delivered_this_period,
 		"quota": quota,
+		"next": quota_for_cycle(maxi(0, cycle) + 1),
 		"day": next_cycle + 1,
 		"days_left": maxi(0, next_cycle - maxi(0, cycle)),
 		"balance": balance,
@@ -448,6 +474,8 @@ func to_dict() -> Dictionary:
 		"balance": balance,
 		"quota": quota,
 		"delivered_this_period": delivered_this_period,
+		"yield_this_period": yield_this_period,
+		"daily": true,
 		"periods_run": periods_run,
 		"shipments": shipments,
 		"tier": tier,
@@ -473,6 +501,11 @@ static func from_dict(d: Dictionary) -> Ledger:
 	out.quota = maxi(0, int(d.get("quota", STARTING_QUOTA)))
 	out.delivered_this_period = maxi(0, int(d.get("delivered_this_period", 0)))
 	out.periods_run = maxi(0, int(d.get("periods_run", 0)))
+	out.yield_this_period = maxf(0.0, float(d.get("yield_this_period", 0.0)))
+	# A save from before the daily Requisition counted periods of three days.
+	if not bool(d.get("daily", false)):
+		out.periods_run *= 3
+		out.quota = quota_for_cycle(out.periods_run)
 	out.shipments = maxi(0, int(d.get("shipments", 0)))
 	out.tier = clampi(int(d.get("tier", 0)), 0, LADDER.size())
 	out.pending_punishment = clampi(int(d.get("pending_punishment", Punishment.NONE)),

@@ -29,6 +29,7 @@ extends GutTest
 ## Preloads by path rather than by the global class_name, per the convention at the top of
 ## game/scripts/pony_rig.gd.
 
+const LedgerScript := preload("res://systems/ledger.gd")
 const RanchScript := preload("res://world/ranch.gd")
 const GameStateScript := preload("res://systems/game_state.gd")
 const SaveIOScript := preload("res://systems/save_io.gd")
@@ -155,13 +156,14 @@ func test_the_welcome_letter_carries_the_ledgers_real_quota_and_balance() -> voi
 	var ranch: RanchScript = built["ranch"]
 	var letters: LetterPanel = built["letters"]
 	var ledger = ranch._game_state.ledger
-	assert_gt(ledger.quota, 0, "sanity: a fresh ledger expects some ponies")
+	var first: int = LedgerScript.quota_for_cycle(1)
+	assert_gt(first, 0, "sanity: the first Requisition asks for something")
 	ranch._maybe_open_creation()
 	assert_true(built["screen"].confirm())
 
 	assert_true(letters.is_open(), "the welcome letter is shown, not thrown away")
 	var body: String = "\n".join(letters.drawn_lines())
-	assert_true(body.contains("%d Bloomed ponies" % ledger.quota),
+	assert_true(body.contains("colour, %d to start" % first),
 		"the quota the Depot judges her against has to be the quota the letter states: %s"
 			% body)
 	assert_false(body.contains(" 0 Bloomed ponies"),
