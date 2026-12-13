@@ -1,0 +1,13 @@
+# Overhaul decisions (OVERHAUL.md)
+
+Older decisions (v1 and before) are in /DECISIONS.md.
+
+## 2026-12-13 -- Setup
+- **No opening questions.** CLAUDE.md says never ask, and OVERHAUL.md section 2 answers the big questions. Calls get logged here.
+- **Branch `overhaul` from v1-overhaul (36c44db).** The owner's daily streak needs commits pushed to master, so the daily push becomes `git push origin overhaul:master`. It stays fast-forward only: master gains commits and loses none.
+- **State lives in docs/PROGRESS.md and docs/DECISIONS.md**, as the brief asks. The root PROGRESS.md and DECISIONS.md keep their history and point here.
+- **No Godot MCP server here**, so the harness is the one already in the repo: RealInput (Input.parse_input_event from the InputMap) plus a navmesh bot. The brief's TestBridge socket is not needed for that. Bots run in-process as scripts with real input only.
+- **Screenshots come from the GPU (headless weston on the Radeon), not xvfb.** xvfb means llvmpipe software rendering. The weston path uses the real driver, which is what the brief wants ("a real rendering driver").
+- **Screenshots in playtest/ stay local, not in git** (each run writes 100+ PNGs at about 2 MB each). Session logs and summaries are committed. The owner opens playtest/<date>/ on this machine.
+- **The economy sim is Python, not GDScript** (tools/econ_sim.py): thousands of runs in seconds. It reads every constant from the game's .gd and .tres files at start-up, so it cannot drift from the code. The player model (catch time, awake time) is its own and is printed with every report.
+- **Visual QA freezes the world with time_scale 0 plus a tree pause** so a frame diff only shows rendering flicker. Eye blinks and the HUD's bobbing marker run on real time; the first pass counted them.

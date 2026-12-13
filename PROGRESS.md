@@ -1,5 +1,8 @@
 # Progress
 
+> **Overhaul (2026-12-13):** current state is in docs/PROGRESS.md (OVERHAUL.md brief). This file is the history before it.
+
+
 ## Overnight 2026-12-09 (ledger docs/overnight-2026-12-09.md)
 After the 2026-12-07 playtest with his friend: loop clarity, Hoof Hop, a bigger casino.
 - **Playtest leftovers:** items 16 (bloom toast survives the cinematic), 15 (clear Bloom shot), 5 (two curious ponies at once), 2 (Bramble's hello at the first stall visit), the Farmhouse back-wall teleport; 18 not reproduced; the p_image errors gone with the render thread off. Crash-hunt STEP log lines removed.

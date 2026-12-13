@@ -31,3 +31,7 @@ scratchpad/
 
 # The trailer/edit tooling venv (librosa for beat detection): tools/.venv
 tools/.venv/
+
+# Overhaul playtest captures: local only (hundreds of MB of PNGs); logs are small and kept
+playtest/**/*.png
+playtest/**/godot.log

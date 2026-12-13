@@ -145,6 +145,10 @@ var pony_chatter := false
 ## HOOF HOP: hold jump to hop again on every landing (CS:GO bhop servers' autohop). Off, each
 ## hop needs its own press, timed to the landing (game/actors/player/player.gd AIR_WISH_CAP).
 var autohop := true
+## SESSION LOG (OVERHAUL 4f): opt-in. On, the game writes what happened in play (day, area,
+## money, ponies caught and delivered, dialogue read or skipped, errors) to a local file in
+## user://session_logs/, so a playtest leaves data to read. Nothing leaves the computer.
+var session_log := false
 
 ## Every field the settings menu edits, in one list, so a draft can be copied and compared
 ## without each caller naming them all. `fullscreen` is not here: it is a view of window_mode.
@@ -152,7 +156,7 @@ const FIELDS: Array[StringName] = [&"master_volume", &"music_volume", &"ambient_
 	&"effects_volume", &"ui_volume", &"voice_volume", &"quality", &"vsync", &"window_mode",
 	&"resolution", &"fov", &"max_fps", &"mouse_sensitivity", &"stick_sensitivity",
 	&"invert_look", &"bindings", &"pad_bindings", &"show_controls_chip", &"show_checklist", &"pause_on_focus_loss",
-	&"pony_chatter", &"show_guide", &"camera_shake", &"text_size", &"autohop"]
+	&"pony_chatter", &"show_guide", &"camera_shake", &"text_size", &"autohop", &"session_log"]
 const TEXT_SIZES: Array[int] = [100, 125, 150]
 
 ## The two that change the window itself, and so get the timed confirmation.
@@ -222,6 +226,7 @@ func load_from(path: String = "") -> void:
 		text_size = 100
 	camera_shake = bool(cfg.get_value(SECTION, "camera_shake", camera_shake))
 	autohop = bool(cfg.get_value(SECTION, "autohop", autohop))
+	session_log = bool(cfg.get_value(SECTION, "session_log", session_log))
 	pony_chatter = bool(cfg.get_value(SECTION, "pony_chatter", pony_chatter))
 	pause_on_focus_loss = bool(cfg.get_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss))
 	var b: Variant = cfg.get_value(SECTION, "bindings", {})
@@ -269,6 +274,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "text_size", text_size)
 	cfg.set_value(SECTION, "camera_shake", camera_shake)
 	cfg.set_value(SECTION, "autohop", autohop)
+	cfg.set_value(SECTION, "session_log", session_log)
 	cfg.set_value(SECTION, "pony_chatter", pony_chatter)
 	cfg.set_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss)
 	var b := {}

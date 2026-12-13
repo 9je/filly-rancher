@@ -3634,6 +3634,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 		depot_menu.refresh()
 	_relieve_if_paid_down()
 	advance_story()
+	var bus := get_node_or_null(^"/root/Events")
+	if bus != null:
+		bus.emit_signal(&"delivered", String(uid), {"named": named, "blank": blank,
+			"credit": credit, "name": inst.display_name()})
 	return {"ok": true, "credit": credit, "named": named, "name": inst.display_name(),
 		"blank": blank, "paid": paid}
 

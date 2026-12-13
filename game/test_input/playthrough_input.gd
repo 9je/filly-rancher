@@ -113,6 +113,15 @@ const SHOT_EVERY_S := 15.0
 
 
 func _play() -> void:
+	_parse_args()
+	if _done:
+		return
+	rng.seed = seed_value
+	await _play_parsed()
+
+
+## The command line, split out so a bot (game/bots/informed_bot.gd) can add its own.
+func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ending="):
 			want = a.substr(9)
@@ -139,7 +148,9 @@ func _play() -> void:
 	elif not (StringName(want) in EndingsScript.ALL):
 		_finish_fail("--ending= one of %s (or --minutes= for a pacing run)" % [EndingsScript.ALL])
 		return
-	rng.seed = seed_value
+
+
+func _play_parsed() -> void:
 	if _deadline_s == 600.0:
 		_deadline_s = 6.0 * 3600.0 if minutes <= 0.0 else minutes * 60.0 + 900.0
 	_t_start_ms = Time.get_ticks_msec()
