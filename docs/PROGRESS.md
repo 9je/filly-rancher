@@ -5,7 +5,9 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 ## NEEDS JORDAN
 (nothing)
 
-## Current milestone: M1 -- audit and harness (M2 fixes started alongside)
+## M1 -- audit and harness: DONE (tag overhaul-m1)
+
+## Current milestone: M2 stability, then M3 economy
 
 Done, with evidence:
 - [x] docs/GAME_BIBLE.md: story, endings, word count (~5,350 words), cutscenes (12 + 7 scripted), areas, mechanics, economy numbers, the day/quota code.
@@ -14,11 +16,11 @@ Done, with evidence:
 - [x] Session log (opt-in setting "Session log", or --session-log=): game/systems/session_log.gd; summaries with tools/session_summary.py.
 - [x] Visual QA: game/scenes/test/visual_qa.gd (15 areas x 4 phases, frozen and micro-orbit bursts) + tools/flicker_diff.py. Shots in playtest/2026-12-13/visual_qa (local, not in git).
 - [x] Chaos bot (game/bots/chaos_bot.gd): seed 1, 15 min, 0 game errors (playtest/2026-12-13/chaos_1).
-- [ ] Optimizer/speedrunner (game/bots/informed_bot.gd): seed 1 died at 16.5 min of play when the test compositor dropped (environment, see DECISIONS); 12 caught, 0 delivered, 2 stuck stretches on "Catch a Drifter". Re-run alone.
-- [ ] Naive/skipper (game/bots/naive_bot.gd): being built by a subagent.
-- [ ] Baseline docs/METRICS.md from all five bots.
-- [ ] Fresh-eyes review of the baseline (screenshots + logs only).
-- [ ] Tag overhaul-m1.
+- [x] Optimizer (informed_bot): optimizer_2 reached the Factory reveal at 19:39 of play, day 2, 0 game errors. Speedrunner mode not run separately: the optimizer already shows the 20-minute arc.
+- [x] Naive/skipper (game/bots/naive_bot.gd): 12 min each, findings in AUDIT section 9.
+- [x] Baseline docs/METRICS.md.
+- [x] Fresh-eyes review: AUDIT section 10.
+- [x] Tag overhaul-m1.
 
 M2 fixes already in (each with a test):
 - 2d15191: every Drifter one of a kind per save (systems/pony_uniqueness.gd; test_pony_uniqueness; dup_reload_probe).
@@ -38,6 +40,6 @@ Known, not yet fixed:
 - After adding a class_name: `tools/bin/godot --headless --path game --import` once, or the tests can't see the class.
 
 ## Next 3 steps
-1. Collect the optimizer, naive and skipper results, then write docs/METRICS.md and the AUDIT's bot section.
-2. Fresh-eyes review (a subagent given only screenshots and logs), then tag overhaul-m1.
-3. M2: longer chaos runs (seeds 2, 3), then fix what they and the naive bot find. Then M3: put the docs/ECONOMY.md rules in the game, proven with the sim and the optimizer.
+1. M3: put docs/ECONOMY.md's rules in the game (daily Yield requisition, Collectors take your best on a miss, sleep only from dusk), proven with tools/econ_sim_v2.py and the optimizer reaching day 7, not the reveal on day 2.
+2. M2 left: camera collision (head, canopies), floating things (caught pony in a canopy, cutie-mark scroll), a longer chaos run (seeds 2, 3), the bot harness's freed-node errors after the lift.
+3. Re-run naive on the new build to see Tumble's introduction and the Paddock card in a real run.
