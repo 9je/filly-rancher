@@ -7,7 +7,16 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 
 ## M1 -- audit and harness: DONE (tag overhaul-m1)
 
-## Current milestone: M2 stability, then M3 economy
+## Current milestone: M3 economy (M2 fixes continue alongside)
+
+M3 done so far (each with tests):
+- [x] f4a1754: Yield per pony (systems/pony_yield.gd), growing each fed night; the daily Requisition in colour (0, 12, 30, 55, 90, 140, 220); short, the Collectors take your highest-Yield ponies; Depot tiles show each pony's colour; Pay tab, HUD, Marigold and the welcome letter reworded (renders: playtest/2026-12-13/depot_m3).
+- [x] fa5a462: the invitation waits for Day 4; Color Day is Day 7.
+- [ ] Optimizer on real input under the new rules (optimizer_3 running).
+- [ ] Scarcity: gems in the game pay far more per day than the sim assumed; tune food, gems and upkeep so "money, food, sleep" is not safe by day 2.
+- [ ] Levels unlock race abilities (rule 4); the Factory names one of yours from day 5 (rule 1).
+- [ ] Endings judged on the week (rule 8).
+
 
 Done, with evidence:
 - [x] docs/GAME_BIBLE.md: story, endings, word count (~5,350 words), cutscenes (12 + 7 scripted), areas, mechanics, economy numbers, the day/quota code.
@@ -40,6 +49,6 @@ Known, not yet fixed:
 - After adding a class_name: `tools/bin/godot --headless --path game --import` once, or the tests can't see the class.
 
 ## Next 3 steps
-1. M3: put docs/ECONOMY.md's rules in the game (daily Yield requisition, Collectors take your best on a miss, sleep only from dusk), proven with tools/econ_sim_v2.py and the optimizer reaching day 7, not the reveal on day 2.
-2. M2 left: camera collision (head, canopies), floating things (caught pony in a canopy, cutie-mark scroll), a longer chaos run (seeds 2, 3), the bot harness's freed-node errors after the lift.
-3. Re-run naive on the new build to see Tumble's introduction and the Paddock card in a real run.
+1. Read optimizer_3: did it coast, did the Collectors take anyone, what day did it reach? Tune from that.
+2. Scarcity pass: calibrate tools/econ_sim.py to the new rules and game numbers, then tune gems, food and upkeep.
+3. M2 left: camera collision (head, canopies), floating things, longer chaos runs.
