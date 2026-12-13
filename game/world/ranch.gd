@@ -1351,6 +1351,10 @@ func _bind_game_state() -> void:
 		_game_state.world_seed = spawner.spawn_seed
 	# Never a second of a named pony she already has (PT3): see Spawner.owned_ids.
 	spawner.owned_ids = _owned_named_ids
+	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
+	# own registry, never twice.
+	spawner.unique_look = func(opts: Dictionary) -> PonyLook:
+		return _game_state.uniqueness.next_look(_game_state.world_seed, opts)
 	# Rares gated by what she has built and one new legendary a day (game/systems/rare_gate.gd).
 	spawner.gate = rare_allowed
 

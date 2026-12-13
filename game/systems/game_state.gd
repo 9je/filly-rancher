@@ -100,6 +100,8 @@ const KEY_ONBOARDING := "onboarding"
 const KEY_TALK := "talk"
 const KEY_PLAY_SECONDS := "play_seconds"
 const KEY_NOVELTY := "novelty"
+const KEY_UNIQUENESS := "uniqueness"
+const UniquenessScript := preload("res://systems/pony_uniqueness.gd")
 
 ## Emitted after from_dict() or load_from_slot() has replaced the world. A HUD or a pen
 ## that cached anything out of here has to rebuild on this.
@@ -197,6 +199,8 @@ var onboarding: Onboarding = OnboardingScript.new()
 var play_seconds := 0.0
 ## Every first-time unlock, discovery and story beat, stamped with play_seconds.
 var novelty: Novelty = NoveltyScript.new()
+## Every pony ever generated in this save (OVERHAUL 5a): no Drifter is ever drawn twice.
+var uniqueness: PonyUniqueness = UniquenessScript.new()
 
 var talk: Dictionary = {}
 
@@ -342,6 +346,7 @@ func to_dict() -> Dictionary:
 		KEY_TALK: talk.duplicate(true),
 		KEY_PLAY_SECONDS: play_seconds,
 		KEY_NOVELTY: novelty.to_array(),
+		KEY_UNIQUENESS: uniqueness.to_dict(),
 	}
 
 
@@ -428,6 +433,12 @@ func from_dict(data: Dictionary) -> void:
 	talk = (saved_talk as Dictionary).duplicate(true) if saved_talk is Dictionary else {}
 	play_seconds = maxf(0.0, float(data.get(KEY_PLAY_SECONDS, 0.0)))
 	novelty = NoveltyScript.from_array(data.get(KEY_NOVELTY, []))
+	var saved_u: Variant = data.get(KEY_UNIQUENESS, {})
+	uniqueness = UniquenessScript.from_dict(saved_u if saved_u is Dictionary else {})
+	# A save from before the registry: the ponies she already owns are taken.
+	for instance in ponies:
+		if instance.is_stock() and int(instance.stock.get("seed", 0)) != 0:
+			uniqueness.register(PonyLook.from_dict(instance.stock))
 
 	state_loaded.emit()
 
@@ -453,6 +464,7 @@ func reset() -> void:
 	talk = {}
 	play_seconds = 0.0
 	novelty = NoveltyScript.new()
+	uniqueness = UniquenessScript.new()
 
 
 # --- disk ---------------------------------------------------------------------------------

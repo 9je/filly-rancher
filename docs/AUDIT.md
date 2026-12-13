@@ -4,13 +4,14 @@ Evidence lives in playtest/2026-12-13/ (bot runs, visual QA shots), build/econ_b
 
 ## 1. Why duplicate ponies happen
 
-Measured with game/scenes/test/dup_probe.gd and read in world/spawner.gd. Three causes stack:
+Measured with game/scenes/test/dup_probe.gd (random seeds) and game/scenes/test/dup_reload_probe.gd (a new game saved, then loaded in a new process), and read in world/spawner.gd.
 
-1. **The crowd is re-rolled from the same seeds after every load.** `_fill_stock_paced` seeds each region's stream from `spawn_seed * 131 + marker.get_instance_id() % 100003` (world/spawner.gd ~764), and the restock counter `_next_slot` is not saved, so after a reload the slots count up from the same start. The same world seed + the same markers + the same slots = the same Drifters standing in the same fields. A pony you caught and penned is generated again in the field next session. The code comment even says the crowd "MAY reshuffle across boots; that is fine for anonymous stock". The brief says it is not fine.
-2. **Nothing remembers who was ever generated.** There is no registry. A Drifter's look is a pure function of an RNG draw; two different seeds can give the same pony.
-3. **The look space is small.** 24 coats, mane drawn from the 5 best-scoring of 22 for that coat, 14 eyes, a donor body per race. The probe: out of 400 random Drifters, **19 share body + coat + mane with an earlier one (5%)**; at 200, 6. Names are worse: 40 x 40 first/second words, **51 of 400 names repeat (13%)**.
+1. **Nothing remembers who was ever generated.** There is no registry. A Drifter's look and name are pure functions of an RNG draw, so two different draws can give the same pony.
+2. **The look space is small.** 24 coats, a mane drawn from the 5 best-scoring of 22 for that coat, 14 eyes, a donor body per race. In 400 random Drifters, **19 share body + coat + mane with an earlier one (5%)**; in 200, 6.
+3. **The name space is smaller.** 40 x 40 first/second words: **51 of 400 names repeat (13%)**. A player who has caught "Butter Breeze" and meets another "Butter Breeze" sees the same pony.
+4. Checked and ruled out: a reload re-rolling the same crowd. The crowd's stream mixes in engine instance ids, and the reload probe found 0 shared looks between a game and its reload, in one process and across two (3 shared names in one process: cause 3).
 
-Fix (M2): a persistent per-save registry of every generated pony (seed + appearance hash + name); the spawner draws seeds from a saved counter and rejects any look or name already in the registry; the restock counter is saved.
+**Fixed (M2, systems/pony_uniqueness.gd):** every Drifter's look now comes from a per-save registry with a saved counter. A look whose appearance key (body, race, foal, variant, coat/mane/tail to 1/16) or whose name was ever generated in this save is thrown away and drawn again. An old save registers the ponies it owns. Tests: test_pony_uniqueness (600 draws share no look and no name; a reload draws none from before). Reload probe with the fix: 0 shared looks, 0 shared names.
 
 ## 2. Dominant strategies and exploits
 
@@ -50,12 +51,14 @@ docs/audit_story_notes.md (a) lists each line. In short:
 - **A talk box with no speaker.** Marigold's opening line stays up and follows the player across the whole map as a box in mid-air when she is off screen.
 - **The Strip** shows a large flat purple slab (the casino side wall) with no detail: the cheapest-looking thing in the set.
 - **Pen plots:** "Cannot build, step outside the markers" shows when the player merely walks over a plot.
-- **Flicker:** the first pass flagged 6 areas. Most of that was eye blinks and the bobbing "!" (they run on real time and ignore the freeze), so the tool now pauses the tree as well; second pass results: pending.
+- **Flicker, camera held still:** the first pass flagged 6 areas, all of them eye blinks and the bobbing "!" (real-time animation, not rendering). With the tree paused too, **0 flickering pixels in all 15 areas**. So nothing shimmers with the camera still. Z-fighting and sorting flicker show up as the camera MOVES, which a held camera cannot catch: next is a micro-orbit burst (the camera turned 0.02 degrees a frame, clustered diffs above an edge threshold).
 - Not covered yet: interiors (Factory, palace, casino rooms) and cutscenes.
 
 ## 6. Bot runs (real input only)
 
-Pending: chaos, naive, skipper, optimizer, speedrunner. Each writes playtest/<date>/<bot>_<seed>/session.jsonl; tools/session_summary.py turns them into the metrics.
+**Chaos, seed 1** (playtest/2026-12-13/chaos_1): 15 min wall, 8 min play: 148 random walks, 97 taps, 16 pause pokes, 4 saves, 3 loads, 18 resizes, 10 focus drops. 0 game errors, 0 soft-locks, 0 falls, 0 stuck menus. Min fps 14 while two other GPU jobs ran (not a clean measure). Its 2 "stuck" stretches are the monkey not doing the objective, not a game fault.
+
+Pending: naive, skipper, optimizer, speedrunner. Each writes playtest/<date>/<bot>_<seed>/session.jsonl; tools/session_summary.py turns them into the metrics.
 
 Environment note: on the headless test compositor every pointer capture logs `Parameter "ss" is null` (wayland_thread.cpp, no pointer seat). It is the test display, not the game; the summary counts it apart.
 

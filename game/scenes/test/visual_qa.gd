@@ -92,6 +92,16 @@ func _run() -> void:
 		for i in BURST:
 			await _save(dir.path_join("flicker_%d.png" % i))
 			await _frames(1)
+		# The orbit burst: still frozen, the camera turned a hair a frame. Geometry shifts under a
+		# pixel; z-fighting and sorting flips by whole patches (tools/flicker_diff.py).
+		var cam := root.get_viewport().get_camera_3d()
+		if cam != null:
+			var base := cam.global_transform
+			for i in BURST:
+				cam.global_transform = base.rotated_local(Vector3.UP, deg_to_rad(0.02 * i))
+				await _frames(2)
+				await _save(dir.path_join("orbit_%d.png" % i))
+			cam.global_transform = base
 		Engine.time_scale = 1.0
 		paused = false
 		print("VISUAL_QA_AREA %s" % area.label)

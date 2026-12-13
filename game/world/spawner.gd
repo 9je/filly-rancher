@@ -517,6 +517,9 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 ## a Deliver list of one-of-a-kinds with two Scootaloos: an escaped pony stood unknown to this
 ## spawner, so it spawned her again).
 var owned_ids: Callable
+## Hands out a never-seen look for a new Drifter (GameState.uniqueness.next_look); unset in
+## bare spawner tests, which fall back to the stream.
+var unique_look: Callable
 
 
 func _owned() -> Dictionary:
@@ -705,7 +708,9 @@ func _spawn_stock(marker: ZoneMarker, slot: int, rng: RandomNumberGenerator) -> 
 	# EVERY DRIFTER IS GENERATED: a fresh look off the stream, built on whichever donor
 	# body the generator picked. The body that loads is the donor's, so that is the path
 	# the assetless guard checks (docs/ci.md section 4: one calm skip, no push_error).
-	var look := PonyGeneratorScript.generate(rng.randi(), _drifter_opts(marker, rng))
+	var opts := _drifter_opts(marker, rng)
+	var look: PonyLook = unique_look.call(opts) if unique_look.is_valid() \
+		else PonyGeneratorScript.generate(rng.randi(), opts)
 	var path := DonorTableScript.model_path(look.donor)
 	if not ResourceLoader.exists(path):
 		return null

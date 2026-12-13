@@ -17,6 +17,18 @@ from PIL import Image
 
 THRESH = 24
 FLAG_PX = 150
+# The orbit burst (camera turned 0.02 degrees a frame): edges move under a pixel, so only big
+# changes that survive an erosion (a patch, not an edge line) count.
+ORBIT_THRESH = 70
+
+
+def erode(m):
+    out = m.copy()
+    out[1:, :] &= m[:-1, :]
+    out[:-1, :] &= m[1:, :]
+    out[:, 1:] &= m[:, :-1]
+    out[:, :-1] &= m[:, 1:]
+    return out
 
 
 def main() -> int:
@@ -42,6 +54,23 @@ def main() -> int:
         flag = n > FLAG_PX
         flagged += flag
         print(f"FLICKER {area.name:16s} {n:7d} px {pct:6.3f}% {bbox} {'FLAGGED' if flag else ''}")
+        orbit = sorted(area.glob("orbit_*.png"), key=lambda p: int(p.stem.split("_")[1]))
+        if len(orbit) >= 2:
+            oi = [np.asarray(Image.open(f).convert("RGB")).astype(np.int16) for f in orbit]
+            om = np.zeros(oi[0].shape[:2], dtype=bool)
+            for a, b in zip(oi, oi[1:]):
+                om |= erode(np.abs(a - b).max(axis=2) > ORBIT_THRESH)
+            on = int(om.sum())
+            ob = ""
+            if on:
+                ys, xs = np.nonzero(om)
+                ob = f"x{xs.min()}-{xs.max()} y{ys.min()}-{ys.max()}"
+            o = (oi[0] * 0.35).astype(np.uint8)
+            o[om] = (0, 255, 255)
+            Image.fromarray(o).save(area / "orbit_map.png")
+            oflag = on > FLAG_PX
+            flagged += oflag
+            print(f"ORBIT   {area.name:16s} {on:7d} px {ob} {'FLAGGED' if oflag else ''}")
     print(f"FLICKER_DONE flagged={flagged}")
     return 0
 
