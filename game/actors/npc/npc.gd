@@ -228,6 +228,7 @@ func _room_push() -> Vector3:
 	if not _far:
 		push += _space_push()
 	# Following (Tumble at her heels): she makes room like a pony does (systems/body_space.gd).
+	push += _player_keep_out()
 	if mode == Mode.FOLLOW:
 		push += BodySpaceScript.push_on(self)
 	elif BodySpaceScript.has_zone(&"talk"):
@@ -235,6 +236,27 @@ func _room_push() -> Vector3:
 		# zone alone (PS1 item 10): she steps out of a conversation she is not in.
 		push += BodySpaceScript.push_on(self)
 	return push
+
+
+## NEVER INSIDE THE PLAYER (OVERHAUL M2 fresh-eyes review #2: "Marigold is inside the
+## player", companions stacked on her). Whatever her mode, within PLAYER_KEEP_OUT of the
+## player she is pushed straight out, harder the deeper she is.
+const PLAYER_KEEP_OUT := 1.4
+const PLAYER_KEEP_OUT_PUSH := 4.0
+
+
+func _player_keep_out() -> Vector3:
+	if watch == null or not is_instance_valid(watch):
+		return Vector3.ZERO
+	var away := global_position - watch.global_position
+	away.y = 0.0
+	var d := away.length()
+	if d >= PLAYER_KEEP_OUT:
+		return Vector3.ZERO
+	if d < 0.01:
+		away = Vector3(1, 0, 0).rotated(Vector3.UP, float(hash(name) % 628) / 100.0)
+		d = 0.01
+	return away.normalized() * (1.0 - d / PLAYER_KEEP_OUT) * PLAYER_KEEP_OUT_PUSH
 
 
 ## How far the player or a wild pony has moved her off her spot. It grows while someone stands

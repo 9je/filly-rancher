@@ -9979,7 +9979,10 @@ func _tumble_intro() -> void:
 	if d <= TUMBLE_TALK_M:
 		people.talk_id(&"tumble", &"tumble_meets")
 	elif d <= TUMBLE_NOTICE_M:
-		t.set_mode_walk_to(player.global_position)
+		# Up to talking distance, not into her.
+		var to := t.global_position - player.global_position
+		to.y = 0.0
+		t.set_mode_walk_to(player.global_position + to.normalized() * (TUMBLE_TALK_M - 0.6))
 
 
 func _arrival(_delta: float) -> void:
