@@ -11,3 +11,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - **Screenshots in playtest/ stay local, not in git** (each run writes 100+ PNGs at about 2 MB each). Session logs and summaries are committed. The owner opens playtest/<date>/ on this machine.
 - **The economy sim is Python, not GDScript** (tools/econ_sim.py): thousands of runs in seconds. It reads every constant from the game's .gd and .tres files at start-up, so it cannot drift from the code. The player model (catch time, awake time) is its own and is printed with every report.
 - **Visual QA freezes the world with time_scale 0 plus a tree pause** so a frame diff only shows rendering flicker. Eye blinks and the HUD's bobbing marker run on real time; the first pass counted them.
+- **Tumble's introduction is hers to start** (owner notes 2026-12-13): she waits by the gate until Fennel has shown the pens, then walks up to within 2.6 m and opens tumble_meets herself. She follows only after it. Players never press E on a follower to begin her story.
+- **A following companion takes E only with news AND in the aim.** Her small talk is left to her barks.
+- **Tumble's crate talk waits for the Lottery** (`invited`, not `reveal_done`): fear of the crate pays off once she has been drawn.
+- **Derpy's crash is always the first sky show**, at 2.5-4 min of clear daytime. This is an interim fix until M4 ties happenings to days.

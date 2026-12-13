@@ -78,3 +78,12 @@ Environment note: on the headless test compositor every pointer capture logs `Pa
 - Act One rot, felt rather than told.
 - Distinct endings on screen.
 - A middle game: between the tutorial and the reveal there is no new verb, just more of the same loop, so the game is short because there is little to do, not because it is fast.
+
+## 8. Owner notes, 2026-12-13 (from the friends' session)
+
+| Note | Cause | Status |
+|---|---|---|
+| "we never got introduced to tumble, they just appear and follow you" | Tumble followed from the Scoop on; her intro waited for an E on her, and on a new game could never start (circular flags) | FIXED 747d993 + 76818f3: she waits by the gate and walks up to introduce herself after Fennel. Tests pass; not yet seen in a real run |
+| "they hated tumble cuz we kept accidentally talking to them" | A following companion took E whenever she was in the aim | FIXED 76818f3: E goes to her only when she has news and is in the aim |
+| "tumble said they dont like the box like day 2 ... before she was selected" | tumble_depot unlocked at 2 deliveries | FIXED 76818f3: after the Lottery draws her, before the reveal. The wider "cracks too early and too loud" problem is M4/M6 work |
+| "i thought we had a derpy cutscene but i never saw it" | The crash is a random sky show after 6-9 min of clear daytime (a coin flip with the Rainboom, reset on load); the Derpy mail toast is at minute 57 of play | Partly FIXED 76818f3: Derpy is the first show, after 2.5-4 min. In M4 every happening gets tied to a day so each playthrough sees them |
