@@ -270,7 +270,7 @@ static func letter_text(e: StringName, who: String, l: Dictionary) -> String:
 		EndingsScript.GRAY_GOLD:
 			return ("Dear %s,\n\nA routine audit has found a small discrepancy: %d ponies the ranch " +
 				"received were never delivered. We are sure there is an explanation.\n\nIn the " +
-				"Thornwood, something with a cutie mark is eating clover.\n\nCloudsdale Audit Office") % [who, int(l.get("rescued", 0))]
+				"Everfree, something with a cutie mark is eating clover.\n\nCloudsdale Audit Office") % [who, int(l.get("rescued", 0))]
 		EndingsScript.LIGHTS_OUT:
 			return ("Dear %s,\n\nIt's Pip. This is just a letter. Nothing in it is about yield or " +
 				"quota or color. Fennel and Clover say hello. The sky is only sky this morning, and " +

@@ -122,6 +122,11 @@ func due(story: Story) -> Array[StoryBeat]:
 			continue
 		if chapter > story.chapter:
 			continue
+		# The two Act Three paths are siblings, not a ladder: RESISTANCE sorts after COMPANY,
+		# and a Rescue player was sent the Company's promotion letters (OVERHAUL M2).
+		if (chapter == Story.Chapter.COMPANY or chapter == Story.Chapter.RESISTANCE) \
+				and chapter != story.chapter:
+			continue
 		if story.has_mail(beat.id):
 			continue
 		if story.counter(kind) < beat.threshold:
