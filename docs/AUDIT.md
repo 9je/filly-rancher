@@ -94,4 +94,5 @@ Environment note: on the headless test compositor every pointer capture logs `Pa
 - Skipper: 9 story steps up to "Deliver ponies 1/6", and after all 11 skipped talks the card still had words. Stuck 132 s finding the Market, 77 s on "Catch Drifters for your pens", 124 s on "Deliver ponies 1/6".
 - Each delivery fired the "delivered" event twice (FIXED: emitted once).
 - FIXED: the card now says "Build a free Paddock pen" (it said "pen", and the free build is the Paddock). "Read mail (no new mail)" re-reading the old letter is by design (P9 item 44).
-- Open for M2: The legal build spot is narrow. The card flips between news and the story step.
+- FIXED: the card flipped between news and the pen/sell lesson; the lesson in hand now comes first (guide.gd).
+- Open for M2: the legal build spot is narrow.

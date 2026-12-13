@@ -49,6 +49,13 @@ static func pick(s: Dictionary) -> StringName:
 	# she gets the Scoop, and the trail went to each of them before it ever showed a pony.
 	if open.has("tutorial_catch"):
 		return &"catch"
+	# THE LESSON IN HAND BEFORE THE NEWS (OVERHAUL M2: the naive bot built its Paddock and the
+	# card turned to "has news" instead of "Pen the ponies you carry"; the card flipped
+	# between the two). With ponies in the bag or gems to sell, that lesson comes first.
+	if open.has("tutorial_pen") and bag > 0:
+		return &"pens"
+	if open.has("tutorial_sell") and int(s.get("gems", 0)) > 0:
+		return &"market"
 	if bool(s.get("mail", false)):
 		return &"mail"
 	if news:
