@@ -11248,7 +11248,7 @@ func current_objective() -> Dictionary:
 	var beam: Node3D = player.get_magic_beam() if player != null else null
 	var storage: Storage = beam.get_storage() if beam != null else null
 	return ObjectiveScript.current({
-		"drifters": drifters, "ready": ready,
+		"drifters": drifters, "ready": ready, "penned": _penned_count(),
 		"endings_seen": (story.get_var("endings_seen", []) as Array).size(),
 		"chapter": story.chapter, "path": StoryV1Script.path(story),
 		"ending": String(story.get_var("ending", "")), "flags": story.flags.keys(),
@@ -11468,7 +11468,11 @@ func _update_guide(delta: float) -> void:
 				o = o.duplicate()
 				# BRAMBLE'S SPOTTING, READABLE (item 14): the toast that said who was seen went
 				# by behind the queue, so the card says it for as long as the trail is up.
-				o["words"] = "Tumble saw %s: follow the sparkles" % (seen.call("get_data") as PonyData).display_name
+				# Says what to do (OVERHAUL M4, skipper_5 stood 3-10 min under "follow the
+				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
+				var sd := seen.call("get_data") as PonyData
+				var who := "a rare Drifter" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
+				o["words"] = "Tumble saw %s: catch her!" % who
 			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
 			# news", which says neither who nor where).
 			if StringName(o.get("id", &"")) == &"talk":
@@ -11661,3 +11665,13 @@ func _night_thuds(dt: float) -> void:
 	toward.y = 0.0
 	var at := player.global_position + toward.normalized() * THUD_DISTANCE + Vector3(0, 6, 0)
 	sound.call("play_at", &"delivery_thud", at, THUD_DB)
+
+
+## Every pony in a pen, named or not (what the Depot could take).
+func _penned_count() -> int:
+	var n := 0
+	for slot in _plot_slots():
+		var pen := slot.get_built() as Pen
+		if pen != null:
+			n += pen.ponies().size()
+	return n

@@ -204,3 +204,13 @@ func test_the_climax_card_shows_the_better_endings_counts() -> void:
 	var f := {"chapter": 3, "path": "factory", "flags": ["has_scoop", "reveal_done", "jubilee_ready"],
 		"ending_input": {"rescued": 2}}
 	assert_eq(Objective.current(f).get("words"), "Jubilee ready: saved 2/5")
+
+
+## OVERHAUL M4 (skipper_5): nothing penned and nothing carried -- catch, don't go to the Depot.
+func test_nothing_to_deliver_says_catch() -> void:
+	var s := {"chapter": 1, "flags": ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"],
+		"deliveries": 3, "day": 2, "pens": 1, "bag": 0, "penned": 0, "drifters": 0, "ready": 0}
+	var o := Objective.current(s)
+	assert_eq(o.get("goal"), &"catch", "nothing to ship: catch")
+	s["penned"] = 2
+	assert_ne(Objective.current(s).get("goal"), &"catch")

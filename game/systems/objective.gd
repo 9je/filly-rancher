@@ -154,6 +154,10 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			if int(s.get("ready", 1)) <= 0 and int(s.get("drifters", 0)) > 0 and int(s.get("bag", 0)) == 0:
 				return _o(&"deliver", &"bloom", PlaceSign.Icon.FENCE,
 					"Bloom a Drifter")
+			# NOTHING TO SHIP AT ALL (OVERHAUL M4, skipper_5: pens and bag empty, the card sent
+			# her to the Depot for minutes with nothing to hand over). Catch first.
+			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) == 0:
+				return _o(&"deliver", &"catch", PlaceSign.Icon.STAR, "Catch ponies to deliver")
 			return _o(&"deliver", &"depot", PlaceSign.Icon.CRATE,
 				"Deliver ponies %d/%d" % [d, INVITE_DELIVERIES])
 		var b := int(s.get("blooms", 0))
