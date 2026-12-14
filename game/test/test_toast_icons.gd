@@ -6,7 +6,7 @@ const HudScript := preload("res://ui/hud.gd")
 
 
 func test_the_news_picks_its_picture() -> void:
-	assert_eq(HudScript.toast_icon_for("Lark Wish moved into the pen. It is now full."), "fence")
+	assert_eq(HudScript.toast_icon_for("Lark Wish penned. Pen full."), "fence")
 	assert_eq(HudScript.toast_icon_for("Shipment received: +26 bits"), "sold")
 	assert_eq(HudScript.toast_icon_for("Caught Spitfire!"), "catch")
 	assert_eq(HudScript.toast_icon_for("Post! The flag is up on your mailbox."), "letter")

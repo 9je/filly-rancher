@@ -389,7 +389,7 @@ func test_backing_a_company_runner_pays_nothing_when_she_loses() -> void:
 	_hud.said.clear()
 	_ranch._on_race_finished(WINNING_ORDER, RaceCardScript.PLAYER_LANE)
 	assert_eq(_ranch._economy.bits, STARTING_CHIPS - STAKE, "her own pony winning pays nothing")
-	assert_eq(_hud.said.back(), "%s takes it. %s was not in front today." % [
+	assert_eq(_hud.said.back(), "%s takes it. %s lost." % [
 		rows[0]["name"], rows[2]["name"]])
 
 

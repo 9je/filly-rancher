@@ -67,7 +67,7 @@ func _run() -> void:
 		# Past the creator, the world as a player sees it after the welcome dialogue.
 		await Boot.talk_through(self, ranch)
 	if _want("toast") and hud != null:
-		hud.call("toast", "Lark Wish moved into the pen. It is now full.")
+		hud.call("toast", "Lark Wish penned. Pen full.")
 		await Boot.frames(self, 12)
 		await Boot.shot(self, out, "toast_pen")
 

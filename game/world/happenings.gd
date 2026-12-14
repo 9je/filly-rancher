@@ -232,7 +232,7 @@ func _sun_shower() -> void:
 		var look := GeneratorScript.generate(int(_t() * 1000.0) + i * 7, {"race": &"pegasus"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at) != null:
 			made += 1
-	ranch.call("_toast", "A sun shower! %d pegasus Drifters swoop down out of the clouds to drink." % made)
+	ranch.call("_toast", "Sun shower! %d pegasus Drifters." % made)
 	ranch.call("_novelty", "event", "sun_shower", "A sun shower brings pegasus Drifters down")
 
 
@@ -280,10 +280,10 @@ func _sighting() -> bool:
 	# THE TRAIL TAKES YOU TO HER, not a compass word (PT8; the owner could not tell which way
 	# was north-east and never found Octavia). Ranch.guide picks her up as &"sighting".
 	if lure != "":
-		ranch.call("_toast", "Tumble: \"Look, look! It's %s! Your %s brought her! Follow the sparkles, quick!\""
+		ranch.call("_toast", "Tumble: \"It's %s! Your %s brought her! Follow the sparkles!\""
 			% [pick.display_name, lure])
 	else:
-		ranch.call("_toast", "Tumble: \"Look, look! It's %s! Follow the sparkles, quick!\"" % pick.display_name)
+		ranch.call("_toast", "Tumble: \"It's %s! Follow the sparkles!\"" % pick.display_name)
 	# A RARE ONE IS SHOWN, NOT ONLY NAMED (P8 idea F11): three seconds of where she is, from
 	# over the player's shoulder, then the trail.
 	if pick.rarity >= PonyData.Rarity.RARE and bool(ranch.get("_interactive")):
@@ -347,7 +347,7 @@ static func _blocked(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -
 func _palace_flyer() -> void:
 	_mark("palace_flyer")
 	_story().set_flag("palace_open")
-	ranch.call("_toast", "A flyer on the board: the Palace on the Strip has its GRAND OPENING tonight! Slots, the wheel, cards, and racing.")
+	ranch.call("_toast", "The Palace on the Strip: GRAND OPENING tonight!")
 	ranch.call("_novelty", "event", "palace_flyer", "The Palace on the Strip opens")
 
 
@@ -359,7 +359,7 @@ func _race_day() -> void:
 	var nov = gs.get("novelty") if gs != null else null
 	if nov != null and nov.has_method("has") and bool(nov.call("has", "first_race")):
 		return
-	ranch.call("_toast", "Race day at the Palace track! Bring a pony from your pens and enter her. Show-offs run faster.")
+	ranch.call("_toast", "Race day at the Palace! Enter a penned pony.")
 	ranch.call("_novelty", "event", "race_day", "Race day at the track")
 
 
@@ -378,7 +378,7 @@ func _lost_foal() -> void:
 	# The trail leads to her (PT8: a compass word told the owner nothing).
 	if lost_foal != null:
 		sighting = lost_foal
-	ranch.call("_toast", "Pip: \"A little filly's wandered off from town! Follow the sparkles and bring her home safe: there's %d bits in it.\"" % LOST_FOAL_REWARD)
+	ranch.call("_toast", "Pip: \"A filly's lost! Follow the sparkles. %d bits!\"" % LOST_FOAL_REWARD)
 	ranch.call("_novelty", "npc", "lost_foal", "Pip asks you to find a lost foal")
 
 
@@ -396,7 +396,7 @@ func _check_lost_foal() -> void:
 			var econ: Object = ranch.call("get_economy")
 			if econ != null:
 				econ.call("grant", LOST_FOAL_REWARD)
-			ranch.call("_toast", "You found the lost foal! Pip sends %d bits, and the filly's mother sends a pie." % LOST_FOAL_REWARD)
+			ranch.call("_toast", "Foal found! +%d bits, and a pie." % LOST_FOAL_REWARD)
 			ranch.call("_novelty", "story", "lost_foal_home", "Brought the lost foal home")
 			return
 
@@ -478,7 +478,7 @@ func _starry() -> void:
 		var look := GeneratorScript.generate(55500 + i * 3, {"variant": &"starry"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at, 6.0) != null:
 			made += 1
-	ranch.call("_toast", "Tumble: \"Look at their coats! They've got STARS in them!\" %d starry Drifters wander down from the hills." % made)
+	ranch.call("_toast", "Tumble: \"STARS in their coats!\" %d starry Drifters." % made)
 	ranch.call("_novelty", "pony", "starry_drifters", "Starry Drifters, the rarest coat, wander in")
 
 
@@ -489,7 +489,7 @@ func _newsletter() -> void:
 	var n := int(_story().deliveries)
 	# THE CAPTION IS JUST A CAPTION NOW (PT10; owner: the clues were "a little too on the
 	# nose a little too early"): the yield figure waits for later in the story.
-	ranch.call("_toast", "Pip: \"Smile! You're in the Cloudsdale newsletter!\" Steward of the Week: %d ponies placed." % n)
+	ranch.call("_toast", "Pip: \"Smile! Steward of the Week!\" %d ponies placed." % n)
 	ranch.call("_novelty", "clue", "newsletter", "Pip photographs you for the Corporation newsletter")
 
 
@@ -520,8 +520,8 @@ func _rainboom() -> void:
 	var dash := _canon_guest(&"rainbowdash", _spot(16.0, 26.0))
 	if dash != null:
 		sighting = dash
-	var where := " Rainbow Dash lands nearby, hooves on hips. Follow the sparkles!" if dash != null else ""
-	ranch.call("_toast", "KA-BOOM! A Sonic Rainboom rolls across the sky!%s" % where)
+	var where := " Rainbow Dash lands nearby. Follow the sparkles!" if dash != null else ""
+	ranch.call("_toast", "KA-BOOM! A Sonic Rainboom!%s" % where)
 	ranch.call("_novelty", "event", "rainboom", "Rainbow Dash's Sonic Rainboom over the valley")
 
 
@@ -576,7 +576,7 @@ func _derpy_mail() -> void:
 	if inv != null:
 		inv.add(&"apple", 3)
 	var who := "Derpy" if derpy != null else "A grey pegasus with a mail bag"
-	ranch.call("_toast", "%s crash-lands by your mailbox with a letter for... Twilight Sparkle? \"I just don't know what went wrong!\" She leaves you 3 apples to say sorry." % who)
+	ranch.call("_toast", "%s crash-lands by your mailbox. She leaves 3 apples." % who)
 	ranch.call("_novelty", "npc", "derpy_mail", "Derpy's mail mix-up at the mailbox")
 
 
@@ -586,6 +586,6 @@ func _trixie_show() -> void:
 	_mark("trixie_show")
 	var at := _ground(randf_range(-8.0, 8.0), 66.0)
 	var trixie := _canon_guest(&"trixie", at, 5.0)
-	var tail := " She's on the Strip right now." if trixie != null else ""
-	ranch.call("_toast", "A poster on the board: THE GREAT AND POWERFUL TRIXIE, LIVE outside the Palace! Tonight only!%s" % tail)
+	var tail := " She's on the Strip." if trixie != null else ""
+	ranch.call("_toast", "THE GREAT AND POWERFUL TRIXIE! Palace, tonight only!%s" % tail)
 	ranch.call("_novelty", "event", "trixie_show", "The Great and Powerful Trixie plays the Strip")

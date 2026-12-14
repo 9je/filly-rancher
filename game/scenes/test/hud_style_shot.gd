@@ -91,7 +91,7 @@ func _run() -> void:
 		await process_frame
 	await _shot("hud_tip_prompt")
 	hud.call("set_prompt", "")
-	hud.call("toast", "Lark Wish moved into the pen. It is now full.")
+	hud.call("toast", "Lark Wish penned. Pen full.")
 	for i in 30:
 		await process_frame
 	await _shot("hud_toast")

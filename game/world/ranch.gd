@@ -1587,7 +1587,7 @@ func _on_upgrade_chosen(plot: PlotData, slot: PlotSlot, price: int) -> void:
 		return
 	if _economy != null:
 		_economy.spend(price)
-	_toast("Upgraded to a %s. Room for %d now." % [plot.display_name, plot.capacity])
+	_toast("%s: room for %d." % [plot.display_name, plot.capacity])
 	_sound_call(&"play_at", [&"gate_open", slot.global_position])
 	if _game_state != null and _interactive:
 		_novelty("upgrade", "plot_" + String(plot.id), "Upgraded to a %s" % plot.display_name)
@@ -1605,7 +1605,7 @@ func _on_clear_chosen(slot: PlotSlot, price: int) -> void:
 	if _game_state != null:
 		_game_state.story.set_flag(PLOT_CLEARED_FLAG + String(slot.slot_id))
 	slot.set_overgrown(false)
-	_toast("Plot cleared. A Paddock here is free.")
+	_toast("Plot cleared. Paddock free.")
 	_sound_call(&"play_at", [&"gate_open", slot.global_position])
 
 
@@ -1972,7 +1972,7 @@ func _on_world_phase_changed(_phase: int) -> void:
 				and not _game_state.story.has_flag("color_day") \
 				and _world != null and _world.cycle_index() + 1 >= COLOR_DAY:
 			_game_state.story.set_flag("color_day")
-			_toast("Color Day! Marigold is waiting at the Depot with the lift.")
+			_toast("Color Day! Marigold waits at the Depot.")
 	PonyTraitsScript.night = _phase == WorldStateScript.Phase.NIGHT
 	if _phase == WorldStateScript.Phase.NIGHT and _game_state != null:
 		_escape_artists()
@@ -3006,7 +3006,7 @@ func _on_compendium_changed(_id: StringName, _state: int) -> void:
 		if StringName(got.decor) != &"":
 			Decor.add(_game_state.story, got.decor)
 			_build_decor()
-			_toast("Set complete: %s! %s now stands on the plaza." % [got.name, Decor.find(got.decor).name])
+			_toast("Set complete: %s! %s on the plaza." % [got.name, Decor.find(got.decor).name])
 		else:
 			_toast("Set complete: %s! %d bits." % [got.name, int(got.bits)])
 
@@ -3063,10 +3063,10 @@ func _on_buy_requested(item: ShopItem) -> void:
 ## The refusal is worded as the Palace would word it, because that is who is refusing.
 func _on_pause_save() -> void:
 	if race_track != null and bool(race_track.call("is_running")):
-		_toast("Not while they are running! Watch it home, then save.")
+		_toast("Not while they're running.")
 		return
 	var ok := save_game()
-	_toast("Ranch saved" if ok else "SAVE FAILED. See the log.")
+	_toast("Ranch saved" if ok else "SAVE FAILED.")
 
 
 ## GET UNSTUCK (P8 item 26): back on open ground by the fingerpost, facing the plaza. Out of
@@ -3208,7 +3208,7 @@ func run_collection_day() -> Dictionary:
 	elif not bool(summary.get("closed", false)):
 		_toast("%s. Balance: %d bits." % [letter["title"], int(summary["balance"])])
 	if not bool(summary["quota_met"]) and (summary.get("taken", []) as Array).is_empty():
-		_toast("Requisition: %d of %d colour delivered. An associate will call at the next dawn."
+		_toast("Colour %d/%d. An associate calls at dawn."
 			% [int(summary.get("yield", 0.0)), int(summary["quota"])])
 	_push_balance()
 	return summary
@@ -3224,7 +3224,7 @@ func _on_debt_cleared() -> void:
 	if _game_state == null or _game_state.story.has_flag("debt_cleared"):
 		return
 	_game_state.story.set_flag("debt_cleared")
-	_toast("Collection day: your account is paid in full. Marigold would like a word.")
+	_toast("Paid in full. Marigold wants a word.")
 	_novelty("story", "debt_cleared", "Paid the Company in full")
 	# THE BEAT (idea F5): Marigold, and her smile held a second too long. Her words wait for
 	# the talk (marigold_paid_up); the camera only lingers.
@@ -3278,7 +3278,7 @@ func serve_collector() -> int:
 				ledger.revoked_permits.append(String(permit))
 				_game_state.unlocks.erase(String(permit))
 				_apply_permits()
-				_toast("An associate called: one permit is under review. Pay to resume access.")
+				_toast("One permit under review. Pay to resume.")
 		LedgerScript.Punishment.PEN_PADLOCKED:
 			var slot_id: StringName = _fullest_pen_slot()
 			if slot_id == &"":
@@ -3287,12 +3287,12 @@ func serve_collector() -> int:
 			else:
 				ledger.padlocked_slots.append(String(slot_id))
 				_apply_padlocks()
-				_toast("An associate called: one pen is sealed pending payment. Everyone inside is fine!")
+				_toast("A pen is sealed. Everyone inside is fine!")
 		LedgerScript.Punishment.BEAM_RECALLED:
 			var cycle: int = _world.cycle_index() if _world != null else 0
 			ledger.beam_recalled_until = cycle + LedgerScript.BEAM_RECALL_CYCLES
 			_apply_beam_recall()
-			_toast("An associate called: your horn licence is suspended for one cycle.")
+			_toast("Horn licence suspended. One cycle.")
 	if served != LedgerScript.Punishment.NONE:
 		var letter: Dictionary = LettersScript.render(LettersScript.Id.COLLECTOR_VISIT, {
 			"name": _player_name(), "punishment": _punishment_phrase(served)})
@@ -3307,10 +3307,10 @@ func _serve_collector_fee() -> void:
 	var fee: int = LedgerScript.COLLECTOR_FEE
 	if _economy != null and _economy.can_afford(fee):
 		_economy.spend(fee)
-		_toast("An associate called: a service fee of %d bits. Have a lovely day!" % fee)
+		_toast("Service fee: %d bits. Have a lovely day!" % fee)
 	else:
 		_game_state.ledger.balance += fee
-		_toast("An associate called: %d bits added to your balance. No trouble at all!" % fee)
+		_toast("+%d bits on your balance. No trouble!" % fee)
 
 
 ## THE KNOCK, ONE FULL CYCLE AFTER THE LETTER. A collection day always lands on a DAWN
@@ -3577,7 +3577,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	# no longer exists. The Depot's rows skip her too (_penned_rows()), so this is the second
 	# of the two checks a refusal like this is worth.
 	if is_racing(uid):
-		_toast("She is under orders at the Palace! The counter will take her after the race.")
+		_toast("She's racing at the Palace!")
 		return refused
 	# THE FACTORY ONLY WANTS COLOUR (P8, docs/sprint-plan-2026-11-08.md section 2.1). A
 	# Bloomed pony used to be refused here ("placement is for ponies still looking"); now she
@@ -3595,7 +3595,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	# capture must be allowed to finish as one; a delivery that talked over it would credit
 	# the account for a pony who is about to land back in the saddlebag.
 	if (body as PonyScript).state == PonyScript.State.HELD:
-		_toast("Put her down first, and the counter will take her from there!")
+		_toast("Put her down first!")
 		return refused
 
 	# THE WALK IS THE COMMIT POINT, and it is asked BEFORE anything is spent, deleted or
@@ -3603,7 +3603,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	# line above has already refused; this is that same rule read off the seam's own answer
 	# rather than guessed at a second time, and it costs one branch to keep honest.
 	if not body.leave_toward(crate_position()):
-		_toast("Put her down first, and the counter will take her from there!")
+		_toast("Put her down first!")
 		return refused
 
 	# From here down the delivery HAS happened. release_body() cannot fail on a pony this
@@ -3763,11 +3763,11 @@ func pay_the_company(bits: int) -> int:
 	var wanted: int = mini(bits, _economy.bits)
 	var taken: int = ledger.pay(wanted)
 	if taken <= 0:
-		_toast("Nothing is owed right now.")
+		_toast("Nothing owed.")
 		return 0
 	_economy.spend(taken)
 	if ledger.balance <= 0:
-		_toast("Paid %d bits. Paid in full! The account closes on collection day if the quota is met."
+		_toast("Paid %d bits: in full!"
 			% taken)
 	else:
 		_toast("Paid %d bits. Balance: %d." % [taken, ledger.balance])
@@ -4199,7 +4199,7 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 
 	if race_menu != null and race_menu.has_method("close"):
 		race_menu.close()
-	_toast("They are under orders at the Spectra Palace!")
+	_toast("They're under orders!")
 	# Watched, not read about (P8 items 63, 64): only for a person playing, never a gate. The
 	# camera rides the runner she BACKED, which is the one she wants to see.
 	if _interactive:
@@ -4227,11 +4227,11 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	if won > 0:
 		_toast("%s takes it. You win %d bits!" % [winner_name, won])
 	elif _race_lane == RaceCardScript.PLAYER_LANE and not _race_entrant.is_empty():
-		_toast("%s takes it. Your pony was not in front today." % winner_name)
+		_toast("%s takes it. Your pony lost." % winner_name)
 	else:
 		var backed: String = String(_race_field[_race_lane]["name"]) \
 			if _race_lane >= 0 and _race_lane < _race_field.size() else "Your pick"
-		_toast("%s takes it. %s was not in front today." % [winner_name, backed])
+		_toast("%s takes it. %s lost." % [winner_name, backed])
 	_refresh_casino_menus()
 	_sound_call(&"stop_loop", [&"race_gallop"])
 	_sound_call(&"stop_loop", [&"race_crowd_loop"])
@@ -4438,7 +4438,7 @@ func _relieve_if_paid_down() -> void:
 	_apply_permits()
 	_apply_padlocks()
 	_apply_beam_recall()
-	_toast("Your account is in good standing again. Cloudsdale thanks you!")
+	_toast("Account in good standing.")
 
 
 func is_near_market() -> bool:
@@ -4468,7 +4468,7 @@ func _update_gate_prompt() -> void:
 		return
 	_gate_prompted = here
 	if fence != null:
-		_toast("This is %s. The permit costs %d bits at the market."
+		_toast("%s: permit %d bits at the Market."
 			% [fence.region().display_name, fence.region().permit_cost])
 
 
@@ -4658,7 +4658,7 @@ func serve_requisition() -> Dictionary:
 	if not bool(result.get("ok", false)):
 		return refused
 	story.set_flag("requisition_served")
-	_toast("An associate called for %s and walked her over himself. Most efficient!" % who)
+	_toast("An associate walked %s over. Most efficient!" % who)
 	_refresh_mailbox_flag()
 	save_game()
 	return {"served": true, "name": String(result.get("name", who)),
@@ -4873,7 +4873,7 @@ func _pay_survey(who: String) -> void:
 	var bag: Inventory = _current_inventory()
 	if bag != null:
 		bag.add(StoryScript.SURVEY_COUPON_ITEM, StoryScript.SURVEY_COUPON_COUNT)
-	_toast("Thank you for naming %s! %d bits and a hay coupon, with our appreciation."
+	_toast("Thanks for naming %s! +%d bits."
 		% [who, StoryScript.SURVEY_BONUS_BITS])
 
 
@@ -5304,8 +5304,8 @@ func _move_pony_into_pen(slot: PlotSlot) -> bool:
 		return false
 	# The pony that fills it says so (PS1 item 65: the toast said she moved in while the
 	# prompt beside it already read "this pen is full").
-	_toast("%s moved into the pen. It is now full." % instance.display_name() if pen.is_full()
-		else "%s moved into the pen." % instance.display_name())
+	_toast("%s penned. Pen full." % instance.display_name() if pen.is_full()
+		else "%s penned." % instance.display_name())
 	# AFTER the add succeeded and not before: the two branches above both end with her back
 	# in the saddlebag, and a board credited on the attempt would pay for a penning that
 	# never happened.
@@ -6015,7 +6015,7 @@ func _physics_process(delta: float) -> void:
 	_autosave_t = 0.0
 	var hud := get_node_or_null(^"HUD")
 	if hud != null and hud.has_method("toast"):
-		hud.toast("Ranch saved" if ok else "SAVE FAILED. See the log.")
+		hud.toast("Ranch saved" if ok else "SAVE FAILED.")
 
 
 # --- days: sleep and the autosave (P8; playtest 2026-11-08 items 3, 11; idea D1) ------------
@@ -6118,10 +6118,10 @@ func _pass_time(seconds: float, to_dawn: bool) -> float:
 		_morning_rows = morning_rows(pens, before)
 		_morning_due = true
 		if not ok:
-			_toast("Good morning! Day %d. SAVE FAILED. See the log." % (_world.cycle_index() + 1))
+			_toast("Day %d. SAVE FAILED." % (_world.cycle_index() + 1))
 		_novelty("mechanic", "first_sleep", "Slept the night through at the farmhouse")
 	else:
-		_toast("Nightfall. %s" % ["The ranch is saved." if ok else "SAVE FAILED. See the log."])
+		_toast("Nightfall. %s" % ["Saved." if ok else "SAVE FAILED."])
 	return slept
 
 
@@ -6649,7 +6649,7 @@ func enforce_palace_ban() -> bool:
 		return false
 	enforce_casino_ban()
 	_move_out_of_palace()
-	_toast("The Palace has shown you the door.")
+	_toast("Shown the door.")
 	return true
 
 
@@ -9562,9 +9562,9 @@ func _back_down() -> void:
 		people.populate()
 	match StoryV1Script.path(story):
 		StoryV1Script.PATH_FACTORY:
-			_toast("Senior Steward. Double stipend. Tumble is home, and she will not look at you.")
+			_toast("Senior Steward. Tumble is home.")
 		StoryV1Script.PATH_RESCUE:
-			_toast("Tumble is safe, under the porch. The Collectors will come looking.")
+			_toast("Tumble is under the porch.")
 
 
 # --- the Bloom (v1) ----------------------------------------------------------------------
@@ -10066,7 +10066,7 @@ func _arrival(_delta: float) -> void:
 	# Marigold hands the Scoop over, and a press used to do nothing and say nothing. Now it
 	# says why, and she walks back over (the player may have left her mid-welcome).
 	if _interactive and Input.is_action_just_pressed(&"beam"):
-		_toast("No Scoop yet. Marigold has it for you: she's on her way over. Look for the gold bubble over her head.")
+		_toast("No Scoop yet. Find Marigold's gold bubble.")
 		_arrival_started = false
 	# She follows a steward who walks off before the welcome is done.
 	if _arrival_started and not m.is_walking_to() \
@@ -10401,7 +10401,7 @@ func _gift(gear: StringName, label: String, food: String = "", n: int = 0) -> vo
 		_game_state.inventory.add(StringName(food), n)
 	_apply_unlocks()
 	var key := InputDeviceScript.hint(&"treat") if gear == &"treat_pouch" else ""
-	_toast("Got %s.%s" % [label, (" Press %s to toss a treat." % key) if key != "" else ""])
+	_toast("Got %s.%s" % [label, (" Press %s to toss." % key) if key != "" else ""])
 	_novelty("tool", "item_" + String(gear), "Got %s" % label)
 
 
@@ -10415,7 +10415,7 @@ func _announce_stock() -> void:
 			continue
 		seen.append(String(it.id))
 		_game_state.story.set_var("stock_seen", seen)
-		_toast("Bramble has new stock in: %s." % it.display_name)
+		_toast("New at Bramble's: %s." % it.display_name)
 		_novelty("npc", "stock_" + String(it.id), "Bramble's new stock: %s" % it.display_name)
 
 
@@ -10531,7 +10531,7 @@ func _escape_artists() -> void:
 			out.y = float(terrain.call("height_at", out.x, out.z)) + 0.2 if terrain != null else 0.2
 			body.global_position = out
 			body.set("_home", out)
-			_toast("%s hopped the Paddock fence for the night! She'll be back at dawn; a Big Pen holds her." % inst.display_name())
+			_toast("%s hopped the fence! Back at dawn." % inst.display_name())
 			_novelty("event", "first_escape", "An Escape Artist hopped the Paddock fence")
 			return
 
@@ -10563,7 +10563,7 @@ func _depot_cart() -> int:
 	# The cart's own line below is the batch's one toast.
 	_batch = {}
 	if sent > 0:
-		_toast("The Depot cart called at dawn and took %d. Marigold sends her thanks." % sent)
+		_toast("The dawn cart took %d. Marigold thanks you." % sent)
 		_novelty("mechanic", "first_cart", "The Depot cart took ponies at dawn")
 		if _interactive and where != Vector3.INF:
 			_cart_cinematic(where, names)
@@ -10677,7 +10677,7 @@ func _welcome_rare(region: RegionData) -> Node3D:
 		var live: Node3D = Alive.or_null(happenings.get("sighting")) as Node3D
 		if live == null or not is_instance_valid(live) or not live.is_inside_tree():
 			happenings.set("sighting", guest)
-		_toast("Tumble: \"Look, look! %s lives in there! Follow the sparkles!\"" % pick.display_name)
+		_toast("Tumble: \"%s lives in there! Follow the sparkles!\"" % pick.display_name)
 	return guest
 
 
@@ -10768,9 +10768,9 @@ func _act3_delivery(inst: PonyInstance, look: PonyLook) -> void:
 	if extra > 0 and _economy != null:
 		_economy.grant(extra)
 	if r.rank_up:
-		_toast("Promoted: %s. The letter is very warm, and it mentions the yield." % PathRulesScript.rank_name(story))
+		_toast("Promoted: %s." % PathRulesScript.rank_name(story))
 	elif r.jubilee_ready:
-		_toast("The Jubilee order is filled. Marigold will take you up for the Jubilee.")
+		_toast("Jubilee order filled. See Marigold.")
 	elif int(r.bonus) > 0:
 		_toast("Contract met: +%d bits." % int(r.bonus))
 	var line := PathRulesScript.contract_line(story)
@@ -10825,7 +10825,7 @@ func _express_chute() -> int:
 	if sent > 0:
 		if _economy != null:
 			_economy.grant(EXPRESS_BONUS * sent)
-		_toast("The Express Chute took %d in the night. +%d bits on your statement." % [sent, EXPRESS_BONUS * sent])
+		_toast("%d went up the Express Chute. +%d bits." % [sent, EXPRESS_BONUS * sent])
 	return sent
 
 
@@ -10845,13 +10845,13 @@ func _act3_collection_day(delivered: int) -> bool:
 		var paid := mini(int(r.fine), _economy.bits)
 		if paid > 0:
 			_economy.spend(paid)
-		_toast("Cloudsdale fined the ranch %d bits for \"irregularities\". Heat: %d." % [paid, PathRulesScript.heat(story)])
+		_toast("Fined %d bits for \"irregularities\". Heat: %d." % [paid, PathRulesScript.heat(story)])
 	if r.padlock:
 		var slot_id := _fullest_pen_slot()
 		if slot_id != &"" and not _game_state.ledger.padlocked_slots.has(String(slot_id)):
 			_game_state.ledger.padlocked_slots.append(String(slot_id))
 			_apply_padlocks()
-			_toast("A Collector padlocked a pen. Everyone inside is fine. For now.")
+			_toast("A pen is padlocked. Everyone inside is fine.")
 	if r.take:
 		_collector_takes()
 	return false
@@ -10884,7 +10884,7 @@ func collectors_take_owed(owed: float) -> Array[String]:
 		return names
 	var story: Story = _game_state.story
 	story.set_var("collectors_took", int(story.get_var("collectors_took", 0)) + names.size())
-	_toast("The Requisition was short. In the night the Collectors took %s." % _join_names(names))
+	_toast("Requisition short. Gone in the night: %s." % _join_names(names))
 	_novelty("event", "collectors_took", "The Collectors took ponies for a missed Requisition")
 	return names
 
@@ -10926,7 +10926,7 @@ func _collector_takes() -> String:
 			if body != null:
 				body.queue_free()
 			_game_state.remove_pony(inst.uid)
-			_toast("At dawn a Collector took %s. Marked ponies cannot be taken." % inst.display_name())
+			_toast("Gone at dawn: %s. Marked ponies stay." % inst.display_name())
 			return inst.display_name()
 	return ""
 
@@ -11122,7 +11122,7 @@ func _update_heat_gauge() -> void:
 	g.call("set_heat", h)
 	if h > 0 and not story.has_flag("explained_heat"):
 		story.set_flag("explained_heat")
-		_toast("Heat: how hard the Collectors are looking for you. Raids and lanterns raise it; cut pylons and each dawn cool it. High Heat on a collection day costs you.")
+		_toast("Heat: how hard they look. Raids raise it; pylons and dawns cool it.")
 
 
 func _bag() -> Storage:
@@ -11555,7 +11555,7 @@ func _survey_filled_for_you() -> bool:
 			best = inst
 	if best == null or not answer_mail(&"weather_survey", String(best.uid)):
 		return false
-	_toast("Your Survey came back filled in. Most special pony: %s. Thank you!" % best.display_name())
+	_toast("Your Survey, filled in: %s. Thank you!" % best.display_name())
 	return true
 
 

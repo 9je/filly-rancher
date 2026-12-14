@@ -144,5 +144,5 @@ func test_the_pony_that_fills_the_pen_is_told_it_is_now_full() -> void:
 	assert_true(ranch.call("_move_pony_into_pen", slot))
 	var hud: Node = ranch.get_node("HUD")
 	var said: String = hud.call("toast_text") + " ".join(hud.call("pending_toasts"))
-	assert_string_contains(said, "moved into the pen")
-	assert_string_contains(said, "now full")
+	assert_string_contains(said, "penned")
+	assert_string_contains(said, "Pen full")

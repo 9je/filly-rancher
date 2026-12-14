@@ -98,12 +98,12 @@ func buy(id: StringName) -> Dictionary:
 		PrizeCounterScript.Kind.DECOR:
 			Decor.add(story, StringName(p.decor))
 			ranch.call("_build_decor")
-			ranch.call("_toast", "%s: standing on your ranch now." % p.name)
+			ranch.call("_toast", "%s: on your ranch now." % p.name)
 		PrizeCounterScript.Kind.WEAR:
 			set_worn(id, true)
 			ranch.call("_toast", "%s: on!" % p.name)
 		PrizeCounterScript.Kind.CHARM:
-			ranch.call("_toast", "%s: one more rare pony out there tomorrow." % p.name)
+			ranch.call("_toast", "%s: one more rare pony tomorrow." % p.name)
 		PrizeCounterScript.Kind.PONY:
 			var inst := PonyInstance.create(StringName(p.pony), int(Time.get_unix_time_from_system() * 1000.0))
 			var bag := _bag()
@@ -115,7 +115,7 @@ func buy(id: StringName) -> Dictionary:
 				story.set_var(PrizeCounterScript.VAR, list)
 				return {"ok": false, "why": BAG_FULL}
 			_state().compendium.mark_caught(inst.data_id)
-			ranch.call("_toast", "Trixie is in your saddlebag. The Great and Powerful, and yours.")
+			ranch.call("_toast", "Trixie is in your saddlebag. The Great and Powerful!")
 	return {"ok": true, "why": ""}
 
 

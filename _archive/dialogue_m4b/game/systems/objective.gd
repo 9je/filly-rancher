@@ -1,0 +1,208 @@
+class_name Objective
+extends RefCounted
+## THE ONE THING THE STORY WANTS FROM HER NOW (owner playtest 2026-10-25: "idk what to do
+## anymore"). game/systems/guide.gd points at chores that are waiting on her; this names the
+## main path, at every stage of STORY.md, so the HUD's objective card and the guide's trail
+## are never silent while there is somewhere to go. A pure function of a small state, like
+## Guide.pick, so the whole ladder reads and tests in one place.
+##
+## State keys: chapter (Story.Chapter), path ("", "factory", "rescue"), ending (non-empty
+## once one has played), flags (the story flags set), deliveries, blooms, pens (built), bag
+## (ponies carried), drifters (unmarked Drifters penned), ready (Bloomed Drifters penned),
+## pylons (cut), contract
+## (PathRules.contract: want, kind, got).
+##
+## Returns {id, goal, icon (PlaceSign.Icon), words} or {} for no objective. goal is a Guide
+## goal (&"marigold", &"static", &"catch", &"pens", &"depot", &"bloom" (the pen holding a
+## Drifter who can Bloom), &"drifter" (a wild Drifter)) or &"" when the objective is a wait,
+## not a place.
+
+## The invitation's gate (data/dialogue_src/act2.txt, marigold_invitation).
+const EndingsScript := preload("res://systems/endings.gd")
+const INVITE_DELIVERIES := 6
+## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 5.
+const INVITE_DAY := 5
+const INVITE_BLOOMS := 2
+## The Rescue path's climax opens at this many pylons cut (act3.txt, static_ready).
+const CLIMAX_PYLONS := 4
+
+
+static func current(s: Dictionary) -> Dictionary:
+	if s.is_empty() or not s.has("chapter"):
+		return {}
+	# AFTER AN ENDING, SAY SO (playtest 2026-11-10 item 24: "idk if theres more to do").
+	if String(s.get("ending", "")) != "":
+		# Owner 2026-11-11: say what is left. Another ending means a new game.
+		var seen := int(s.get("endings_seen", 1))
+		if seen < 5:
+			return _o(&"free_play", &"", PlaceSign.Icon.HOUSE,
+				"The end: new game for another ending %d/5" % seen)
+		return _o(&"free_play", &"", PlaceSign.Icon.HOUSE, "All five endings found")
+	var flags: Array = s.get("flags", [])
+	var path := String(s.get("path", ""))
+	if not flags.has("has_scoop"):
+		return _o(&"meet", &"marigold", PlaceSign.Icon.STAR, "Talk to Marigold")
+	if not flags.has("reveal_done"):
+		return _acts_one_two(s, flags)
+	match path:
+		"factory":
+			if flags.has("jubilee_ready"):
+				# THE BETTER ENDING, SAID BEFORE (OVERHAUL M4): Gray Gold's count on the card.
+				var saved := int((s.get("ending_input", {}) as Dictionary).get("rescued", 0))
+				if saved < EndingsScript.GRAY_GOLD_RESCUES:
+					return _o(&"jubilee", &"marigold", PlaceSign.Icon.STAR,
+						"Jubilee ready: saved %d/%d" % [saved, EndingsScript.GRAY_GOLD_RESCUES])
+				return _o(&"jubilee", &"marigold", PlaceSign.Icon.STAR, "Marigold has the Jubilee")
+			var c: Dictionary = s.get("contract", {})
+			if c.is_empty():
+				return _o(&"deliver", &"depot", PlaceSign.Icon.CRATE, "Ship ponies at the Depot")
+			return _o(&"contract", &"depot", PlaceSign.Icon.CRATE,
+				"Fill the contract %d/%d" % [int(c.get("got", 0)), int(c.get("want", 0))])
+		"rescue":
+			if not flags.has("static_met"):
+				return _o(&"static", &"static", PlaceSign.Icon.STAR, "Find Static by the road")
+			var cut := int(s.get("pylons", 0))
+			if cut < CLIMAX_PYLONS:
+				return _o(&"pylons", &"", PlaceSign.Icon.ARROW,
+					"Cut pylons at night %d/%d" % [cut, CLIMAX_PYLONS])
+			# Lights Out's two counts on the card before the lever, not only after it.
+			var e: Dictionary = s.get("ending_input", {})
+			var net := int(e.get("rescued", 0)) - int(e.get("delivered", 0))
+			var friends := int(e.get("allies", 0))
+			if not e.is_empty() and (net < EndingsScript.LIGHTS_OUT_RESCUES or friends < 3):
+				return _o(&"climax", &"static", PlaceSign.Icon.STAR, "Ready: saved %d/%d, friends %d/3" % [
+					maxi(net, 0), EndingsScript.LIGHTS_OUT_RESCUES, friends])
+			return _o(&"climax", &"static", PlaceSign.Icon.STAR, "Static is ready: go")
+	return {}
+
+
+## What the HUD's card says when the guide's ring points at `goal` (Guide.pick): the chore
+## itself when the guide is pointing at one, the story's step `story` otherwise, so the card
+## and the ring never name two places at once.
+## TODAY'S REQUISITION AS A JOB (OVERHAUL M3; optimizer_5 stood idle under "Meet today's
+## Requisition": it never learned that a Bloomed pony counts 4 and a blank 1). The progress,
+## and the way to make colour, in a few words.
+static func _requisition_card(s: Dictionary) -> Dictionary:
+	var need := int(s.get("req_need", 0))
+	var have := int(s.get("req_have", 0))
+	if need <= 0:
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's colour")
+	if have >= need:
+		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")
+	return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
+		"Colour %d/%d: Bloomed ponies count more" % [have, need])
+
+
+static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
+	if not story.is_empty() and goal == StringName(story.get("goal", &"")):
+		return story
+	match goal:
+		&"mail":
+			return _o(&"mail", &"mail", PlaceSign.Icon.SCROLL, "Read your new letter")
+		&"talk":
+			return _o(&"talk", &"talk", PlaceSign.Icon.STAR, "Somepony has news")
+		&"market":
+			return _o(&"market", &"market", PlaceSign.Icon.COIN, "Sell gems at the Market")
+		&"pens":
+			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
+		&"catch":
+			return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
+		&"depot":
+			# Pens full (owner 2026-12-13): a delivery pays now and counts toward tonight.
+			return _o(&"full", &"depot", PlaceSign.Icon.CRATE, "Pens full: deliver for bits")
+		&"sighting":
+			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony Tumble saw")
+		&"bloomed":
+			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark: come and see")
+	return story
+
+
+static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
+	# The first lessons: a pen, ponies in it. After the Depot, a full bag is the guide's to
+	# point out (Guide.pick), not the story's.
+	if not flags.has("depot_explained"):
+		# Catch first: Fennel shows her the pens after her first catches (act1.txt).
+		if not flags.has("met_fennel"):
+			return _o(&"first_catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
+		if int(s.get("pens", 0)) == 0:
+			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free Paddock pen")
+		if int(s.get("bag", 0)) > 0:
+			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
+		return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch Drifters for your pens")
+	# THE LESSONS RUN TO THE FIRST BLOOMED DELIVERY (overnight 2026-12-09, A6; owner
+	# 2026-12-08: his friend did not get why to keep ponies, or that sleep grows them). One
+	# step at a time until a pony that counts has gone through the Depot.
+	# A save from before the flag that has Bloomed and delivered is past these lessons.
+	var past := flags.has("first_bloomed_delivery") or flags.has("invited") \
+			or (int(s.get("blooms", 0)) > 0 and int(s.get("deliveries", 0)) > 0)
+	if not past:
+		if int(s.get("ready", 0)) > 0:
+			return _o(&"first_bloomed", &"depot", PlaceSign.Icon.CRATE,
+				"Deliver your Bloomed pony at the Depot")
+		if int(s.get("bag", 0)) > 0:
+			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
+		if int(s.get("drifters", 0)) > 0:
+			return _o(&"grow", &"bloom", PlaceSign.Icon.FENCE,
+				"Bloom a Drifter: feed her, sleep")
+		return _o(&"first_drifter", &"drifter", PlaceSign.Icon.STAR, "Catch and pen a Drifter")
+	if not flags.has("invited"):
+		var d := int(s.get("deliveries", 0))
+		if d < INVITE_DELIVERIES:
+			# NOTHING READY TO SHIP (playtest 2026-11-10 item 2): pens of keepers and blank
+			# Drifters, an empty bag, and "Deliver ponies 0/6" said nothing about how. Bloom one
+			# first; the trail goes to her pen, where E plays with them.
+			if int(s.get("ready", 1)) <= 0 and int(s.get("drifters", 0)) > 0 and int(s.get("bag", 0)) == 0:
+				return _o(&"deliver", &"bloom", PlaceSign.Icon.FENCE,
+					"Bloom a Drifter")
+			return _o(&"deliver", &"depot", PlaceSign.Icon.CRATE,
+				"Deliver ponies %d/%d" % [d, INVITE_DELIVERIES])
+		var b := int(s.get("blooms", 0))
+		if b < INVITE_BLOOMS:
+			# ONLY A DRIFTER BLOOMS (PT3; playtest 2026-11-05 item 53): with every Drifter
+			# delivered and the named ponies kept, "Help ponies Bloom" pointed at pens where
+			# nobody could. Say who, and send her for one when none is penned. The goals are
+			# her own, not &"pens" and &"catch": those lead to a pen with ROOM and the nearest
+			# wild pony of any kind, so with every pen upgraded and full the trail fell back
+			# to the old Paddock and stayed there ("0/2", item 53).
+			# PLAIN WORDS (playtest 2026-11-08 item 74: "Feed Drifters to Bloom" meant nothing):
+			# what to do and what it gets her. The two terms are explained once, the first time
+			# they are on the card (EXPLAIN).
+			if int(s.get("drifters", 1)) <= 0:
+				return _o(&"bloom", &"drifter", PlaceSign.Icon.STAR,
+					"Catch and pen a Drifter %d/%d" % [b, INVITE_BLOOMS])
+			return _o(&"bloom", &"bloom", PlaceSign.Icon.FENCE,
+				"Keep Drifters fed to Bloom %d/%d" % [b, INVITE_BLOOMS])
+		# Not before Day 4 (OVERHAUL M3): till then the week's Requisitions are the job.
+		if int(s.get("day", 99)) < INVITE_DAY:
+			return _requisition_card(s)
+		return _o(&"invite", &"marigold", PlaceSign.Icon.STAR, "Marigold wants a word")
+	if not flags.has("color_day"):
+		return _requisition_card(s)
+	# At HER, not the Depot (playtest 2026-11-08 item 17): the trail led to the building and
+	# E there opened the Depot instead of her lift talk.
+	return _o(&"lift", &"marigold", PlaceSign.Icon.STAR, "Meet Marigold at the Depot")
+
+
+## THE ONE-TIME EXPLAINERS (item 74): the first time a term is on the card, what it means.
+## {flag: [term, the explanation]}; the ranch shows each once and sets its flag.
+const EXPLAIN := {
+	# AS CARDS, NOT SENTENCES (P9 item 33): "Tip[icon]: head | hint", drawn by hud.gd's toast
+	# rules with the icon, the head in the pill and the hint on a chip.
+	"explained_drifter": ["Drifter", "Tip[drifter]: Drifter: a pony with no mark yet | Catch her, pen her, look after her"],
+	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play with her at her pen (E); her favourite food and a friend help"],
+}
+
+
+## The explainer due for `words` given the story `flags` set, as {flag, text}, or {}.
+static func explainer_for(words: String, flags: Array) -> Dictionary:
+	for flag: String in EXPLAIN:
+		if flags.has(flag):
+			continue
+		var row: Array = EXPLAIN[flag]
+		if words.contains(String(row[0])):
+			return {"flag": flag, "text": String(row[1])}
+	return {}
+
+
+static func _o(id: StringName, goal: StringName, icon: int, words: String) -> Dictionary:
+	return {"id": id, "goal": goal, "icon": icon, "words": words}

@@ -120,13 +120,13 @@ func _run() -> void:
 		await process_frame
 	await _shot("hud_pony_in_reach_720")
 	# A toast (Fable AAA round 3, #9): on the saddlebag, not over the pony.
-	hud.call("toast", "Lark Wish moved into the pen. It is now full.")
+	hud.call("toast", "Lark Wish penned. Pen full.")
 	await _shot("hud_toast_720")
 	print("TOAST_RECT ", hud.call("toast_rect"))
 	# The other lines it says most, each its own card (round 5: a picture, a few words, chips).
 	var lines := ["Request done: Catch a pony with your magic beam. (+20 bits)",
 		"Sold 3 gems for 15 bits.", "Paid 120 bits. Balance: 480.",
-		"An associate called: one pen is sealed pending payment. Everyone inside is fine!"]
+		"A pen is sealed. Everyone inside is fine!"]
 	for i in lines.size():
 		hud.set("_toast_left", 0.0)
 		hud.call("toast", lines[i])

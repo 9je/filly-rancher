@@ -511,8 +511,8 @@ func _set_toast_icon(icon_name: String) -> void:
 ##   -> {words, icon, chips: [{kind: "coin" | "chips" | "tag", text}]}
 const TOAST_RULES := [
 	# [pattern, words ($1.. from the match), icon, [[chip kind, chip text], ...]]
-	["^(.+) moved into the pen\\. It is now full\\.$", "$1 penned", "fence", [["tag", "Full"]]],
-	["^(.+) moved into the pen\\.$", "$1 penned", "fence", []],
+	["^(.+) penned\\. Pen full\\.$", "$1 penned", "fence", [["tag", "Full"]]],
+	["^(.+) penned\\.$", "$1 penned", "fence", []],
 	["^Request done: .*\\(\\+(\\d+) bits and (\\d+) (.+)\\)$", "Request done", "objective",
 		[["coin", "+$1"], ["tag", "+$2 $3"]]],
 	["^Request done: .*\\(\\+(\\d+) bits\\)$", "Request done", "objective", [["coin", "+$1"]]],
@@ -522,11 +522,11 @@ const TOAST_RULES := [
 	["^Contract met: \\+(\\d+) bits\\.$", "Contract met", "objective", [["coin", "+$1"]]],
 	["^Paid (\\d+) bits\\. Balance: (\\d+)\\.$", "Paid", "crate", [["coin", "-$1"], ["tag", "Owed $2"]]],
 	["^(.+) takes it\\. You win (\\d+) bits!$", "$1 wins!", "chip_gold", [["coin", "+$2"]]],
-	["^(.+) takes it\\. (.+) was not in front today\\.$", "$1 wins", "chip_red", []],
+	["^(.+) takes it\\. (.+) lost\\.$", "$1 wins", "chip_red", []],
 	["^Good morning! Day (\\d+)\\. The ranch is saved\\.$", "Good morning!", "sun",
 		[["tag", "Day $1"]]],
-	["^Upgraded to a (.+)\\. Room for (\\d+) now\\.$", "$1", "upgrade", [["tag", "Room for $2"]]],
-	["^The Express Chute took (\\d+) in the night\\. \\+(\\d+) bits on your statement\\.$",
+	["^(.+): room for (\\d+)\\.$", "$1", "upgrade", [["tag", "Room for $2"]]],
+	["^(\\d+) went up the Express Chute\\. \\+(\\d+) bits\\.$",
 		"Chute took $1", "express_chute", [["coin", "+$2"]]],
 	["^(.+) came home at dawn\\.$", "$1 is home", "house", []],
 	# SPIKE'S TIP AS A CARD (P9 item 33): his icon, a few words, the hint on a chip.

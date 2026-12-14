@@ -123,7 +123,7 @@ func whistle() -> int:
 			stilled += 1
 	_pulse(_player().global_position, Color(1.0, 0.85, 0.4), WHISTLE_RADIUS)
 	_sound(&"ui_confirm")
-	ranch.call("_toast", "Fweeet! %s" % ("%d stop still." % stilled if stilled > 0 else "Nopony near enough to hear."))
+	ranch.call("_toast", "Fweeet! %s" % ("%d stop still." % stilled if stilled > 0 else "Nopony heard."))
 	ranch.call("_novelty", "mechanic", "first_whistle", "Blew the Pony Whistle")
 	used.emit(&"pony_whistle")
 	return stilled
@@ -147,7 +147,7 @@ func toss_treat() -> int:
 	var target := _aimed_pony()
 	var food := _pick_food(pantry, target)
 	if food == &"":
-		ranch.call("_toast", "The treat pouch is empty. Buy some feed at the Market.")
+		ranch.call("_toast", "Pouch empty. Feed at the Market.")
 		return 0
 	_treat_cd = TREAT_COOLDOWN
 	pantry.remove(food, 1)
@@ -165,9 +165,9 @@ func toss_treat() -> int:
 	if came > 0:
 		ranch.call("_toast", "%s trots over for the %s." % [who, label] if came == 1 else "%d ponies trot over for the %s." % [came, label])
 	elif fed != "":
-		ranch.call("_toast", "%s gets a %s from your hoof." % [fed, label])
+		ranch.call("_toast", "%s gets a %s." % [fed, label])
 	else:
-		ranch.call("_toast", "Nopony nearby fancied the %s." % label)
+		ranch.call("_toast", "Nopony wanted the %s." % label)
 	ranch.call("_novelty", "mechanic", "first_treat", "Tossed a treat from the Treat Pouch" if pouch else "Dropped a treat for a pony")
 	used.emit(&"treat_pouch")
 	return came
@@ -274,7 +274,7 @@ func _tick_chute(delta: float) -> void:
 		if n > 0:
 			_chute_bits += int(shop.call("sell", rarity, n))
 	if _chute_bits > 0 and _chute_toast_t >= 60.0:
-		ranch.call("_toast", "Gem Chute: Bramble sent up %d bits." % _chute_bits)
+		ranch.call("_toast", "Gem Chute: +%d bits." % _chute_bits)
 		ranch.call("_novelty", "mechanic", "first_chute", "The Gem Chute sold the pens' gems on its own")
 		ranch.call("_push_balance") if ranch.has_method("_push_balance") else null
 		_chute_bits = 0

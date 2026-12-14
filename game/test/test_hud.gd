@@ -675,7 +675,7 @@ func test_the_lessons_are_icons_round_a_ring_with_no_words_or_numerals_drawn() -
 ## FABLE AAA ROUND 5: "toasts are sentences". The common lines become a picture, a few words
 ## and chips for their numbers; a line no rule knows is drawn whole.
 func test_a_toast_is_a_picture_a_few_words_and_its_numbers_as_chips() -> void:
-	var pen: Dictionary = HudScript.toast_card_for("Lark Wish moved into the pen. It is now full.")
+	var pen: Dictionary = HudScript.toast_card_for("Lark Wish penned. Pen full.")
 	assert_eq(pen.words, "Lark Wish penned")
 	assert_eq(pen.icon, "fence")
 	assert_eq(pen.chips, [{"kind": "tag", "text": "Full"}])
@@ -688,7 +688,7 @@ func test_a_toast_is_a_picture_a_few_words_and_its_numbers_as_chips() -> void:
 	var sold: Dictionary = HudScript.toast_card_for("Sold 3 gems for 15 bits.")
 	assert_eq(sold.words, "Sold 3 gems")
 	assert_eq(sold.chips, [{"kind": "coin", "text": "+15"}])
-	var story := "An associate called: one pen is sealed pending payment. Everyone inside is fine!"
+	var story := "A pen is sealed. Everyone inside is fine!"
 	assert_eq(HudScript.toast_card_for(story).words, story, "the story's lines are drawn whole")
 	await wait_process_frames(1)
 	_hud.toast("Sold 3 gems for 15 bits.")

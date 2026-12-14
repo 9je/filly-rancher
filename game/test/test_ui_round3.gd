@@ -45,7 +45,7 @@ func test_the_toast_sits_above_the_saddlebag() -> void:
 	var hud := _hud()
 	for i in 4:
 		await get_tree().process_frame
-	hud.call("toast", "Lark Wish moved into the pen. It is now full.")
+	hud.call("toast", "Lark Wish penned. Pen full.")
 	var r: Rect2 = hud.call("toast_rect")
 	var bag := hud.get_node(^"BagCard") as Control
 	assert_lte(r.end.y, bag.position.y, "its foot is above the bag card")
