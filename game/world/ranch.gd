@@ -2909,7 +2909,10 @@ func _apply_player_look() -> void:
 ## What is holding the screen, by name, or "" (the human bot and the pacing log ask).
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu, letter_panel]:
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu, letter_panel,
+			morning_card]:
+		# The morning card pauses the world too (it was missing here, so the bots read "no
+		# menu" and walked in place under it for 80 minutes: optimizer_6, OVERHAUL M3).
 		if other != null and other.has_method("is_open") and other.is_open():
 			return String(other.name)
 	if people != null and people.is_talking():

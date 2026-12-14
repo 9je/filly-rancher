@@ -717,6 +717,14 @@ func _tend_screens() -> void:
 	if ep != null and is_instance_valid(ep):
 		await _read_epilogue(ep)
 		return
+	# The morning card after a night's sleep: read it, then "Start the day" (Enter).
+	var mc: Variant = ranch.get("morning_card")
+	if mc != null and is_instance_valid(mc) and bool(mc.call("is_open")):
+		_stop()
+		await _wait(2.0)
+		await _press(&"ui_accept")
+		await _wait(0.6)
+		return
 	var held := _menu()
 	if held == "" or held == "talk":
 		_held_since = -1.0
