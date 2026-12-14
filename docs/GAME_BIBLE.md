@@ -175,73 +175,9 @@ Hidden gates: the climaxes themselves need 4 pylons (Rescue, act3.txt:138) or ra
 
 ## Dialogue word count
 
-Re-run with `python3 -I tools/dialogue_wordcount.py` (add `--detail` to list every counted string). Conversations and letters are exact; GDScript-sourced text (toasts, captions, prompts) is pulled by pattern and is approximate.
+Re-run with `python3 -I tools/dialogue_wordcount.py` (add `--detail` to list every counted string).
 
-**Total player-visible text: about 5,350 words** (2,199 in conversations, 845 in Company letters, about 2,300 in everything else).
-
-### Conversations by source file
-
-| Source | Conversations | Words |
-|---|---:|---:|
-| act1.txt | 10 | 808 |
-| act1.txt (barks) | 8 | 76 |
-| act2.txt | 8 | 506 |
-| act2.txt (barks) | 10 | 123 |
-| act3.txt | 11 | 368 |
-| reveal.txt | 10 | 318 |
-| **Total** | **57** | **2,199** |
-
-### Conversations by speaker
-
-| Speaker | Lines | Words |
-|---|---:|---:|
-| Marigold | 53 | 878 |
-| Fennel | 23 | 377 |
-| Tumble | 20 | 225 |
-| Pip | 15 | 215 |
-| Bramble | 12 | 200 |
-| Static | 11 | 159 |
-| Player (choices) | 28 | 124 |
-| Clover | 2 | 21 |
-
-### Letters and everything else
-
-| Source | Items | Words |
-|---|---:|---:|
-| Company letters, SUNNY (incl. postcard) | 5 | 273 |
-| Company letters, WEATHER | 7 | 358 |
-| Company letters, COMPANY | 4 | 214 |
-| Stub letters (systems/letters.gd; welcome letter alone is about 120) | 6 | 292 |
-| Ending letters (ui/epilogue.gd) | 5 | 184 |
-| Ending titles and results card (systems/endings.gd) | 5 | 63 |
-| Toasts, world/ranch.gd | 70 | 604 |
-| Toasts, world/happenings.gd | 12 | 194 |
-| Toasts, ranch_tools / prize_desk / factory_run | 15 | 89 |
-| Cinematic captions (all files) | 15 | 66 |
-| Objective card and explainers | 35 | 184 |
-| Onboarding tips | 8 | 70 |
-| Spike's tips | 28 | 126 |
-| Rescue-path site prompts (act3_world.gd) | 19 | 221 |
-| Request board and Pony Book wording (story_wording.gd) | 35 | 211 |
-
-### Longest runs without player control
-
-Talk boxes in a row with no choice in between (from the script):
-
-| Conversation | Run | Longest path | Note |
-|---|---:|---:|---|
-| factory_window | 4 | 6 | Follows the 40 s window scene directly |
-| fennel_recruit | 4 | 4 | |
-| static_first | 4 | 4 | |
-| marigold_arrival | 3 | 6 | Auto-opens right after the welcome letter and flyover |
-| fennel_first_pen, fennel_postcards, marigold_depot, tumble_meets | 3 | 5 | |
-
-Scripted sequences that chain text without play:
-
-- **New game:** creator -> welcome letter (18 lines, one panel) -> 6.6 s flyover -> Marigold's 6 boxes. About 250 words before the first catch.
-- **Color Day:** Color Day toast -> Marigold 3 boxes -> 4.8 s ride cinematic -> loading -> 3.2 s establishing shot -> Marigold 2 boxes.
-- **The reveal's end:** about 40 s window (watch only) -> Marigold 4 boxes + choice + 2 boxes (Refuse) -> fade -> ranch toast.
-- **Every ending:** title, letter, results, credits: 4 click-through cards.
+**After the M4 cuts (2026-12-14): about 3,160 words in all**, from about 5,350. Conversations 2,199 to about 1,130; Company letters 845 to 488; stub letters 303 to 188; everything else 2,260 to about 1,540. No conversation runs more than 3 boxes before the player chooses or moves. The originals are in `_archive/dialogue_m4/` and `_archive/dialogue_m4b/`; the reasoning is in docs/DECISIONS.md and docs/STORY_STRUCTURE.md section 4.
 
 ---
 
