@@ -43,3 +43,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - **M4 structure** (2026-12-14, docs/STORY_STRUCTURE.md): the acts run on days. Act Two (WEATHER) opens at Day 3's dawn, not at 3 deliveries; the invitation waits for Day 5 so the Lottery has Day 6 to itself before Color Day on Day 7. The survey's Priority Requisition already lands on Day 5's dawn.
 - **M4 word cut stops at 41%** (2026-12-14): all player-visible text 5,350 -> 3,157; conversations and letters 3,347 -> 1,805 (46%). The rest is objective cards (held to 2-6 words), tips and prompts that tell the player what to press or where to go; cutting further would remove information the player acts on. No conversation runs past 3 boxes before a choice. Originals in _archive/dialogue_m4/ and _archive/dialogue_m4b/.
 - **M5 wild food** (2026-12-14): bushes around each meadow ripen at dawn; walking through one adds 2 of a food to the pantry. Answer to the owner's "broke with full pens, nothing to do but sleep": food no longer needs bits.
+
+## 2026-12-14 -- M4 skipper gate findings (skipper_4, skipper_5)
+- skipper_4 walked into the fence of a pen it had just built from a menu: a bot fault (stale walking map), not a game trap. The bots now re-bake after menu clicks and blocked walks.
+- skipper_5 stood 3-10 minutes five times under "Tumble saw X: follow the sparkles", and minutes at the Depot with nothing to ship. Cards now say what to do: "Tumble saw X: catch her!" (a Drifter reads "a rare Drifter", never "Pony"), and "Catch ponies to deliver" when nothing is penned or carried.
+- Full suite c5dbff3 2449/2450; the failure was owned ponies counted twice (roster and pens overlap after a save). Counted once by uid now.
