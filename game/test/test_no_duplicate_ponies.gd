@@ -110,6 +110,9 @@ func test_ten_nights_upgraded_pens_a_recatch_and_a_save_make_no_second_of_anyone
 	var recaught := false
 	for night in 10:
 		for step in int(WorldStateScript.CYCLE_SECONDS / 60.0):
+			# This is about duplicates, not the Requisition: each day's is met, so the
+			# Collectors (OVERHAUL M3) take nobody in the ten nights.
+			gs.ledger.yield_this_period = 9999.0
 			ranch.call("advance_world", 60.0)
 			assert_eq(grand.ponies().size(), 3,
 				"night %d: nobody leaves a fully upgraded pen" % (night + 1))

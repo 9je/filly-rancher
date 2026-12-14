@@ -75,7 +75,9 @@ func test_at_catch_time_e_is_not_hers() -> void:
 	var tumble := people.npc(&"tumble")
 	tumble.global_position = player.global_position + Vector3(1.0, 0, -1.0)
 	var at := player.global_position
-	assert_eq(people.candidates(at).size(), 1, "with nothing to catch, she is offered")
+	# OVERHAUL M3 (owner 2026-12-13: "we kept accidentally talking to them"): a following
+	# companion takes E only with news AND looked at; with no camera she is not looked at.
+	assert_eq(people.candidates(at).size(), 0, "at her heels and not looked at, E is not hers")
 	var wild := Node3D.new()
 	add_child_autofree(wild)
 	wild.global_position = player.global_position + Vector3(0, 0, -6.0)
