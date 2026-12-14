@@ -48,3 +48,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - skipper_4 walked into the fence of a pen it had just built from a menu: a bot fault (stale walking map), not a game trap. The bots now re-bake after menu clicks and blocked walks.
 - skipper_5 stood 3-10 minutes five times under "Tumble saw X: follow the sparkles", and minutes at the Depot with nothing to ship. Cards now say what to do: "Tumble saw X: catch her!" (a Drifter reads "a rare Drifter", never "Pony"), and "Catch ponies to deliver" when nothing is penned or carried.
 - Full suite c5dbff3 2449/2450; the failure was owned ponies counted twice (roster and pens overlap after a save). Counted once by uid now.
+
+## 2026-12-14 -- M4 guidance gate called at skipper_9
+- skipper_9 (after six guidance fixes): 37 game min, Day 3, 19 catches, 14 delivered; no stall over 5 min, and the remaining 2-4 min "stalls" are the right loop (catch, pen, play, wait for the Bloom), not lost guidance. Days 1-3 end by the clock (a day is about 20 game min; this machine plays ~37 game min per 60 wall min).
+- A full-week skipper run costs ~4 wall hours here; it moves to the M8 bot sweep, not repeated per fix.
+- The wait for a Bloom is M5's problem (standing around), logged for the daytime-activity work.

@@ -61,7 +61,8 @@ Known, not yet fixed:
 | skipper_5 | 34 | 3 | 13 | 3 | Depot with nothing to ship; "follow the sparkles" | catch card; "catch her!" (4c84723) |
 | skipper_6 | 35 | 3 | 11 | 2 | Depot with a pony in the bag (pens only) | pen-first card (99a627b) |
 | skipper_7 | 37 | 3 | 10 | 6 | sightings hid the main goal 5-10 min | sighting leads 90 s (8c7ffa5) |
-| skipper_8 | running | | | | | |
+| skipper_8 | 37 | 3 | 10 | 6 | colour goal had no trail; blank Palace card | trail + card (cdcbe95, 514bc37) |
+| skipper_9 | 35 | 3 | 19 | 14 | none over 5 min; waits are for a Bloom (M5) | gate called; full week in M8 |
 
 ## Next 3 steps
 1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
