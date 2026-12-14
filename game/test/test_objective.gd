@@ -192,3 +192,15 @@ func test_the_requisition_card_shows_progress_and_the_way() -> void:
 	assert_string_contains(String(o.words), "Bloomed")
 	o = ObjectiveScript.current(_s({"chapter": 1, "flags": f, "req_need": 30, "req_have": 31}))
 	assert_string_contains(String(o.words), "met")
+
+
+## OVERHAUL M4: the better ending's counts are on the card before the climax.
+func test_the_climax_card_shows_the_better_endings_counts() -> void:
+	var s := {"chapter": 4, "path": "rescue", "flags": ["has_scoop", "reveal_done", "static_met"],
+		"pylons": 4, "ending_input": {"rescued": 7, "delivered": 1, "allies": 2}}
+	assert_eq(Objective.current(s).get("words"), "Ready: saved 6/20, friends 2/3")
+	s["ending_input"] = {"rescued": 25, "delivered": 0, "allies": 3}
+	assert_eq(Objective.current(s).get("words"), "Static is ready: go")
+	var f := {"chapter": 3, "path": "factory", "flags": ["has_scoop", "reveal_done", "jubilee_ready"],
+		"ending_input": {"rescued": 2}}
+	assert_eq(Objective.current(f).get("words"), "Jubilee ready: saved 2/5")

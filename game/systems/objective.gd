@@ -18,6 +18,7 @@ extends RefCounted
 ## not a place.
 
 ## The invitation's gate (data/dialogue_src/act2.txt, marigold_invitation).
+const EndingsScript := preload("res://systems/endings.gd")
 const INVITE_DELIVERIES := 6
 ## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 5.
 const INVITE_DAY := 5
@@ -46,6 +47,11 @@ static func current(s: Dictionary) -> Dictionary:
 	match path:
 		"factory":
 			if flags.has("jubilee_ready"):
+				# THE BETTER ENDING, SAID BEFORE (OVERHAUL M4): Gray Gold's count on the card.
+				var saved := int((s.get("ending_input", {}) as Dictionary).get("rescued", 0))
+				if saved < EndingsScript.GRAY_GOLD_RESCUES:
+					return _o(&"jubilee", &"marigold", PlaceSign.Icon.STAR,
+						"Jubilee ready: saved %d/%d" % [saved, EndingsScript.GRAY_GOLD_RESCUES])
 				return _o(&"jubilee", &"marigold", PlaceSign.Icon.STAR, "Marigold has the Jubilee")
 			var c: Dictionary = s.get("contract", {})
 			if c.is_empty():
@@ -59,6 +65,13 @@ static func current(s: Dictionary) -> Dictionary:
 			if cut < CLIMAX_PYLONS:
 				return _o(&"pylons", &"", PlaceSign.Icon.ARROW,
 					"Cut pylons at night %d/%d" % [cut, CLIMAX_PYLONS])
+			# Lights Out's two counts on the card before the lever, not only after it.
+			var e: Dictionary = s.get("ending_input", {})
+			var net := int(e.get("rescued", 0)) - int(e.get("delivered", 0))
+			var friends := int(e.get("allies", 0))
+			if not e.is_empty() and (net < EndingsScript.LIGHTS_OUT_RESCUES or friends < 3):
+				return _o(&"climax", &"static", PlaceSign.Icon.STAR, "Ready: saved %d/%d, friends %d/3" % [
+					maxi(net, 0), EndingsScript.LIGHTS_OUT_RESCUES, friends])
 			return _o(&"climax", &"static", PlaceSign.Icon.STAR, "Static is ready: go")
 	return {}
 

@@ -11258,6 +11258,7 @@ func current_objective() -> Dictionary:
 		"day": (_world.cycle_index() + 1) if _world != null else 1,
 		"pens": built, "bag": storage.count() if storage != null else 0,
 		"pylons": PathRulesScript.pylons_cut(story), "contract": PathRulesScript.contract(story),
+		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 	})
 
 
