@@ -159,7 +159,7 @@ const LedgerScript := preload("res://systems/ledger.gd")
 const PonyYieldScript := preload("res://systems/pony_yield.gd")
 ## OVERHAUL M3: the story's days. The invitation comes no sooner than INVITE_DAY; Color Day,
 ## the Jubilee, is COLOR_DAY at the earliest (the last of the week's Requisitions).
-const INVITE_DAY := 4
+const INVITE_DAY := 5
 const COLOR_DAY := 7
 const LettersScript := preload("res://systems/letters.gd")
 const StockPaletteScript := preload("res://systems/stock_palette.gd")

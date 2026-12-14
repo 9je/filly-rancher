@@ -163,8 +163,8 @@ func test_the_first_five_sessions_each_bring_at_least_one_letter() -> void:
 
 func test_the_survey_is_the_first_thing_weather_puts_in_the_mailbox() -> void:
 	var story = StoryScript.new()
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		story.note_collection_day()
 	assert_true(story.advance())
 	var owed: Array[StoryBeat] = _library.due(story)
 	var ids: Array[StringName] = []
@@ -175,8 +175,8 @@ func test_the_survey_is_the_first_thing_weather_puts_in_the_mailbox() -> void:
 
 func test_the_requisition_never_comes_due_until_the_survey_is_answered() -> void:
 	var story = StoryScript.new()
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		story.note_collection_day()
 	story.advance()
 	for i in range(20):
 		story.note_collection_day()
@@ -188,8 +188,8 @@ func test_the_requisition_never_comes_due_until_the_survey_is_answered() -> void
 
 func test_answering_the_survey_brings_the_requisition_two_collection_days_later() -> void:
 	var story = StoryScript.new()
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		story.note_collection_day()
 	story.advance()
 	for beat: StoryBeat in _library.due(story):
 		story.post(beat.id)

@@ -14,7 +14,7 @@ when = {
 "min": {
 "deliveries": 6,
 "blooms": 2,
-"day": 4
+"day": 5
 },
 "flags_none": ["invited"]
 }

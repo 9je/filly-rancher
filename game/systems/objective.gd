@@ -19,8 +19,8 @@ extends RefCounted
 
 ## The invitation's gate (data/dialogue_src/act2.txt, marigold_invites).
 const INVITE_DELIVERIES := 6
-## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 4.
-const INVITE_DAY := 4
+## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 5.
+const INVITE_DAY := 5
 const INVITE_BLOOMS := 2
 ## The Rescue path's climax opens at this many pylons cut (act3.txt, static_climax).
 const CLIMAX_PYLONS := 4

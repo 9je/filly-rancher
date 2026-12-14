@@ -43,8 +43,8 @@ func test_a_delivery_is_counted_by_the_story_and_brings_the_receipt() -> void:
 
 
 func test_three_deliveries_turn_the_chapter_and_the_survey_lands_the_same_moment() -> void:
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	assert_eq(_state.story.chapter, StoryScript.Chapter.WEATHER)
 	assert_true(_state.story.has_mail(&"weather_survey"),
@@ -73,8 +73,8 @@ func test_the_opening_letter_uses_the_name_she_picks_after_it_was_posted() -> vo
 
 
 func test_answering_the_survey_pays_the_bonus_and_the_coupon_exactly_once() -> void:
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	var owned: Array[Dictionary] = _ranch.owned_rows()
 	assert_eq(owned.size(), 0, "a ranch with no ponies has nobody to name")
@@ -101,8 +101,8 @@ func test_answering_the_survey_pays_the_bonus_and_the_coupon_exactly_once() -> v
 
 
 func test_an_answer_naming_a_pony_she_does_not_own_is_refused_and_pays_nothing() -> void:
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	var bits_before: int = _ranch.get_economy().bits
 	assert_false(_ranch.answer_mail(&"weather_survey", "not_a_uid"))
@@ -171,8 +171,8 @@ func test_a_receipt_names_the_pony_delivered_not_the_one_named_on_the_survey() -
 	assert_true(thanks_before.contains("Fluttershy"))
 
 	# The chapter turns, and she names Trixie on the Survey. Trixie is never delivered.
-	for i in range(StoryScript.WEATHER_DELIVERIES - 1):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	assert_eq(_state.story.chapter, StoryScript.Chapter.WEATHER)
 	var trixie = PonyInstanceScript.create(&"trixie")
@@ -201,8 +201,8 @@ func test_a_receipt_names_the_pony_delivered_not_the_one_named_on_the_survey() -
 ## carry the star too. Now it waits on Story's "employees_choice_delivered" flag, which
 ## deliver_pony() sets only when the uid actually delivered matches the one she named.
 func test_the_employees_choice_star_waits_for_the_named_pony_herself_not_just_her_species() -> void:
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	var fluttershy = PonyInstanceScript.create(&"fluttershy")
 	_state.add_pony(fluttershy)
@@ -310,8 +310,8 @@ func test_the_archive_page_says_what_it_is() -> void:
 ## pony caught since the last save was missing from the Survey's "which of your ponies"
 ## picker, and naming her was refused.
 func test_the_survey_can_name_a_pony_caught_since_the_last_save() -> void:
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		_state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
 	_ranch.advance_story()
 	var caught = PonyInstanceScript.create(&"octavia")
 	assert_true(_ranch.player.get_magic_beam().get_storage().store(caught))

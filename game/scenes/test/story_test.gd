@@ -131,8 +131,8 @@ func _ready() -> void:
 	# --- the ladder, walked by firing triggers ----------------------------------------------
 	var walked = StoryScript.new()
 	var reached: Array[int] = [walked.chapter]
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		walked.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		walked.note_collection_day()
 		if walked.advance():
 			reached.append(walked.chapter)
 	_set_check("the ladder walks SUNNY to WEATHER on deliveries alone",
@@ -145,8 +145,8 @@ func _ready() -> void:
 
 	# --- the Survey chain fires only if answered ---------------------------------------------
 	var ignored = StoryScript.new()
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		ignored.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		ignored.note_collection_day()
 	ignored.advance()
 	for beat: StoryBeat in library.due(ignored):
 		ignored.post(beat.id)
@@ -193,8 +193,8 @@ func _ready() -> void:
 	await _frames(SETTLE_FRAMES)
 
 	# The chapter, the letters, and the picker, all through the ranch's own seams.
-	for i in range(StoryScript.WEATHER_DELIVERIES):
-		state.story.note_delivery(false, "Pony", &"")
+	for i in range(StoryScript.WEATHER_DAYS):
+		state.story.note_collection_day()
 	ranch.advance_story()
 	_set_check("the ranch is in WEATHER", state.story.chapter == StoryScript.Chapter.WEATHER)
 	_set_check("the Survey is in the mailbox", state.story.has_mail(&"weather_survey"))

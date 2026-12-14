@@ -62,11 +62,15 @@ const TRIGGER_NAMES: Array[String] = ["CHAPTER", "DELIVERIES", "COLLECTION_DAYS"
 ## sessions in, so the letters have to start going strange while the player is still
 ## pleased with herself, not five sessions later.
 const WEATHER_DELIVERIES := 3
+## OVERHAUL M4 (docs/STORY_STRUCTURE.md section 1): the acts run on the days, not the delivery
+## count. Act Two opens at Day 3's dawn, after two collection days, however fast or slow the
+## player delivers. WEATHER_DELIVERIES stays for the letters that count deliveries.
+const WEATHER_DAYS := 2
 
 ## THE LADDER, one row per chapter change this build can make. See the class comment for
 ## why it is one row long.
 const LADDER: Array[Dictionary] = [
-	{"chapter": Chapter.WEATHER, "kind": Trigger.DELIVERIES, "threshold": WEATHER_DELIVERIES},
+	{"chapter": Chapter.WEATHER, "kind": Trigger.COLLECTION_DAYS, "threshold": WEATHER_DAYS},
 ]
 
 ## What the Survey pays for answering, and what the coupon is worth. Paid by ranch.gd

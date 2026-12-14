@@ -42,21 +42,24 @@ func test_the_spectra_colour_is_a_function_of_the_id_and_never_rolls() -> void:
 	assert_true(first in StoryScript.SPECTRA_COLOURS)
 
 
-func test_the_ladder_climbs_sunny_to_weather_on_deliveries_and_stops_there() -> void:
+func test_the_ladder_climbs_sunny_to_weather_on_days_and_stops_there() -> void:
 	var story = StoryScript.new()
 	var moved: Array[int] = []
 	story.chapter_changed.connect(func(c: int) -> void: moved.append(c))
-	for i in range(StoryScript.WEATHER_DELIVERIES - 1):
+	for i in range(10):
 		story.note_delivery(false, "Pony", &"")
-		assert_false(story.advance(), "not yet: %d deliveries" % story.deliveries)
-	story.note_delivery(false, "Pony", &"")
-	assert_true(story.advance(), "the third delivery turns the chapter")
+	assert_false(story.advance(), "M4: deliveries alone never turn the chapter")
+	for i in range(StoryScript.WEATHER_DAYS - 1):
+		story.note_collection_day()
+		assert_false(story.advance(), "not yet: %d days" % story.collection_days)
+	story.note_collection_day()
+	assert_true(story.advance(), "Day 3's dawn turns the chapter")
 	assert_eq(story.chapter, StoryScript.Chapter.WEATHER)
 	assert_eq(moved, [StoryScript.Chapter.WEATHER] as Array[int])
 	for i in range(40):
 		story.note_delivery(true, "Trixie", &"trixie")
 		story.note_collection_day()
-	assert_false(story.advance(), "slice 3's ladder ends at WEATHER")
+	assert_false(story.advance(), "the ladder ends at WEATHER")
 	assert_eq(story.chapter, StoryScript.Chapter.WEATHER)
 
 

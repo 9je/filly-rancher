@@ -78,7 +78,7 @@ two [marigold happy nod] Vivid coats, cheerful temperaments. The happier they ar
 speaker: marigold
 priority: 95
 # Never before Day 4 (OVERHAUL M3: story beats tied to days, not counts alone).
-when: {"chapters": [1], "min": {"deliveries": 6, "blooms": 2, "day": 4}, "flags_none": ["invited"]}
+when: {"chapters": [1], "min": {"deliveries": 6, "blooms": 2, "day": 5}, "flags_none": ["invited"]}
 
 start [marigold happy] {name}! You've been chosen! the Corporation's top steward this quarter. Look, a gold-edged invitation.
   flag: invited
