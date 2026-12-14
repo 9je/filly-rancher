@@ -11303,7 +11303,10 @@ func _guide_place(goal: StringName) -> Array:
 		&"drifter":
 			return [_guide_wild_pony(true), PlaceSign.Icon.ARROW]
 		&"depot":
-			return [get_node_or_null(^"Buildings/Depot"), PlaceSign.Icon.CRATE]
+			# Its door, where E delivers (is_near_depot), not the building's origin (OVERHAUL M4,
+			# skipper_3: the trail stopped at the origin by a pen fence and the bot pressed E on
+			# the pen plot for minutes).
+			return [_depot_door_marker(), PlaceSign.Icon.CRATE]
 		&"marigold", &"static":
 			var who: Node3D = people.npcs.get(goal) as Node3D if people != null else null
 			return [who if who != null and is_instance_valid(who) and who.visible else null, PlaceSign.Icon.STAR]
@@ -11624,3 +11627,17 @@ func _town_stares() -> void:
 		if n != null:
 			n.staring = on
 			n.stare_at = ValleyFrameScript.WORKS_AT
+
+
+## A marker at the Depot's door (the spot _door_gap measures from), made once.
+func _depot_door_marker() -> Node3D:
+	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	if depot == null:
+		return null
+	var m := depot.get_node_or_null(^"GuideDoor") as Node3D
+	if m == null:
+		m = Marker3D.new()
+		m.name = "GuideDoor"
+		depot.add_child(m)
+		m.global_position = depot.global_position + depot.global_transform.basis.z * (float(depot.get("depth")) * 0.5 + 1.0)
+	return m

@@ -144,3 +144,14 @@ func test_the_market_plays_its_own_tune() -> void:
 		assert_eq(String(MusicScript.TRACKS[ctx]), "res://assets/audio/music/market_stalls.ogg",
 			"%s: not the stock track (item 66)" % ctx)
 	assert_true(ResourceLoader.exists("res://assets/audio/music/market_stalls.ogg"))
+
+
+## OVERHAUL M4 (skipper_3): the Depot goal leads to its door, where E delivers.
+func test_the_depot_goal_leads_to_the_door() -> void:
+	var place: Array = _ranch.call("_guide_place", &"depot")
+	var at: Node3D = place[0]
+	assert_not_null(at)
+	var db: Node3D = _ranch.get_node(^"Buildings/Depot")
+	var door: Vector3 = db.global_position + db.global_transform.basis.z * (float(db.get("depth")) * 0.5)
+	assert_lt(Vector2(at.global_position.x - door.x, at.global_position.z - door.z).length(),
+		_ranch.DEPOT_RADIUS, "standing on the guide's spot, E delivers")
