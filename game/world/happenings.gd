@@ -45,6 +45,19 @@ func _t() -> float:
 	return float(_gs().get("play_seconds"))
 
 
+## How long a sighting leads the trail and the card (OVERHAUL M4: skipper_7 chased one 5-10
+## minutes while "Bloom ponies for tomorrow's colour" was hidden). She stays catchable after.
+const SIGHTING_LEAD := 90.0
+
+
+## True while a sighting is fresh enough to lead the card.
+func sighting_leads() -> bool:
+	var st := _story()
+	if st == null:
+		return false
+	return _t() - float(st.get_var("sighting_at", -INF)) < SIGHTING_LEAD
+
+
 func _done(id: String) -> bool:
 	return id in (_story().get_var("happened", []) as Array)
 

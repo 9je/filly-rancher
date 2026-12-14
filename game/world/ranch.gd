@@ -11223,7 +11223,7 @@ func _guide_state() -> Dictionary:
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
 	s["objective_goal"] = StringName(current_objective().get("goal", &""))
-	s["sighting"] = _guide_sighting() != null
+	s["sighting"] = _guide_sighting() != null and bool(happenings.call("sighting_leads"))
 	s["bloomed"] = _bloom_call_place() != null
 	return s
 
