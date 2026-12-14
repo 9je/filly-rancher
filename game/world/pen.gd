@@ -116,6 +116,7 @@ const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 const BloomScript := preload("res://systems/bloom.gd")
 const PonyLookScript := preload("res://systems/pony_look.gd")
+const PonyYieldScript := preload("res://systems/pony_yield.gd")
 const PonyGeneratorScript := preload("res://systems/pony_generator.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const NeedsScript := preload("res://systems/needs.gd")
@@ -539,9 +540,60 @@ func tick(delta: float) -> int:
 					r = mini(rarity + 1, PonyDataScript.Rarity.LEGENDARY)
 				_gems_by_rarity[r] = int(_gems_by_rarity.get(r, 0)) + 1
 			produced += made
+	_tick_knacks(delta)
 	if produced > 0:
 		gems_produced.emit(gems())
 	return produced
+
+
+# --- KNACKS, SEEN (OVERHAUL M5, docs/DEPTH.md) -------------------------------------------
+## Spark: while a settled unicorn is this happy, her pen-mates' mood drifts up at this rate.
+const SPARK_HAPPY := 0.6
+const SPARK_PER_SECOND := 0.002
+## Seconds between a knack's little show over the pony.
+const KNACK_FX_EVERY := 9.0
+const KNACK_FX: Dictionary = {
+	&"green_hoof": [Color(0.55, 0.85, 0.35), Color(1.0, 0.95, 0.5)],
+	&"cloud_catcher": [Color(1, 1, 1), Color(0.8, 0.9, 1.0)],
+	&"spark": [Color(0.9, 0.7, 1.0), Color(1, 1, 1)],
+}
+var _knack_fx_t := 0.0
+var _cloud_seen := 0
+
+
+func _tick_knacks(delta: float) -> void:
+	var sparking := false
+	for inst in _residents:
+		if PonyYieldScript.knack(inst) == PonyYieldScript.SPARK and inst.happiness >= SPARK_HAPPY:
+			sparking = true
+	if sparking:
+		for inst in _residents:
+			inst.happiness = minf(PonyInstanceScript.STATE_MAX, inst.happiness + SPARK_PER_SECOND * delta)
+	# A Cloud Catcher's double gem gets its puff at once; the others show now and then.
+	var puff := ProductionScript.cloud_caught != _cloud_seen
+	_cloud_seen = ProductionScript.cloud_caught
+	_knack_fx_t -= delta
+	if _knack_fx_t > 0.0 and not puff:
+		return
+	if _knack_fx_t <= 0.0:
+		_knack_fx_t = KNACK_FX_EVERY
+	if not is_inside_tree():
+		return
+	for inst in _residents:
+		var k := PonyYieldScript.knack(inst)
+		if k == &"" or (puff and k != PonyYieldScript.CLOUD_CATCHER and _knack_fx_t < KNACK_FX_EVERY):
+			continue
+		var body := body_of(inst.uid)
+		if body == null or not body.is_inside_tree():
+			continue
+		var cols: Array[Color] = []
+		cols.assign(KNACK_FX[k])
+		var fx := BloomCeremony.sparkles(cols)
+		fx.amount = 14
+		add_child(fx)
+		fx.global_position = body.global_position + Vector3(0, 1.6, 0)
+		fx.emitting = true
+		get_tree().create_timer(3.0).timeout.connect(fx.queue_free)
 
 
 ## Feed `inst` one item from the pantry if she is hungry and something EDIBLE is stocked.

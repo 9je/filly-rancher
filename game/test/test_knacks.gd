@@ -43,3 +43,29 @@ func test_cloud_catcher_brings_every_fourth_gem_as_two() -> void:
 		g2 += Production.tick(peg, 1.0)
 	assert_gt(g1, 0)
 	assert_eq(g2, g1 + g1 / PonyYield.CLOUD_CATCHER_EVERY, "a quarter more, in doubles")
+
+
+func test_spark_lifts_her_pen_mates() -> void:
+	var pen: Pen = preload("res://world/pen.gd").new()
+	var plot: PlotData = preload("res://systems/plot_data.gd").new()
+	plot.id = &"pen"
+	plot.capacity = 3
+	pen.configure(plot, &"slot_knack")
+	autofree(pen)
+	var uni := _stock("unicorn", 3)
+	var mate := _stock("earth", 0)
+	uni.happiness = 1.0
+	mate.happiness = 0.3
+	assert_true(pen.add_pony(uni))
+	assert_true(pen.add_pony(mate))
+	var plain_pen: Pen = preload("res://world/pen.gd").new()
+	plain_pen.configure(plot, &"slot_knack2")
+	autofree(plain_pen)
+	var lone := _stock("earth", 0)
+	lone.uid = &"k_lone"
+	lone.happiness = 0.3
+	assert_true(plain_pen.add_pony(lone))
+	for i in 50:
+		pen.tick(1.0)
+		plain_pen.tick(1.0)
+	assert_gt(mate.happiness, lone.happiness + 0.05, "a happy settled unicorn cheers the pen")
