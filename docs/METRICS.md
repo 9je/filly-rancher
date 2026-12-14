@@ -30,3 +30,4 @@ Notes:
   - Days 2-4 were met in minutes by giving named and Bloomed ponies (days 2 and 3 lasted 0.4 and 2 min before it slept).
   - Day 5 (90) was missed, and the Collectors came. Days 6-7 needed 36 and 19 blank Drifters on top of the named ones.
   - Verdict: the week now runs its seven days and the late Requisitions bite. Early days are still trivial for a player who gives away loved ponies at once: the "coasting" moved from money to sacrifice. Tuning to come: early Requisitions should ask for Blooms (not any colour), and the named-pony sacrifice should cost more in the ending (rule 8).
+- **optimizer_8 (fresh ponies count half; stopped on day 5 at 44 min of play to free the GPU):** days 2 and 3 still met in under 4 min (it keeps ponies overnight, so they count in full by morning -- the intended play); day 4 took 15 min (9 in optimizer_7); day 5 at 26/90 after 14 min. The days now stretch as the Requisition climbs.
