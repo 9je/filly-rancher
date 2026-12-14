@@ -104,7 +104,7 @@ start [fennel neutral look] Another card from Clover. Same as the last.
 speaker: pip
 bark: true
 once: false
-when: {"chapters": [1], "flags_none": ["color_day"]}
+when: {"chapters": [1], "min": {"day": 4}, "flags_none": ["invited", "color_day"]}
 
 start [pip neutral] Night carts again! Up and down the lift till morning. Rattle rattle.
 
@@ -112,7 +112,7 @@ start [pip neutral] Night carts again! Up and down the lift till morning. Rattle
 speaker: bramble
 bark: true
 once: false
-when: {"chapters": [1], "flags_none": ["color_day"]}
+when: {"chapters": [1], "flags_none": ["invited", "color_day"]}
 
 start [bramble happy] Rainbow Dye's flying off the shelf! Everypony wants a bit of the sky.
 
@@ -131,6 +131,33 @@ once: false
 when: {"chapters": [1]}
 
 start [marigold happy] Happy ponies make the brightest colors!
+
+# ----- The Lottery day (OVERHAUL M4, docs/STORY_STRUCTURE.md Day 6): the town is thrilled
+# for her. Too thrilled. Fennel is the only one who isn't.
+
+=== pip_bark_lottery
+speaker: pip
+bark: true
+once: false
+when: {"flags_all": ["invited"], "flags_none": ["color_day"]}
+
+start [pip happy hop] Tumble's in the Lottery! I'll bring her a card! First post!
+
+=== bramble_bark_lottery
+speaker: bramble
+bark: true
+once: false
+when: {"flags_all": ["invited"], "flags_none": ["color_day"]}
+
+start [bramble happy nod] A Lottery pony on your ranch! Ribbon for her? On the house. On the house.
+
+=== fennel_bark_lottery
+speaker: fennel
+bark: true
+once: false
+when: {"flags_all": ["invited"], "flags_none": ["color_day"]}
+
+start [fennel neutral look] Heard about the Lottery. Keep her close tonight.
 
 # ----- Tumble after the Lottery (playtest 2026-11-10 item 26) ----------------------------
 # Drawn for the lift, she stops hoping about her mark (her cheerful barks end at "invited").
