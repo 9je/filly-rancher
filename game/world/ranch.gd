@@ -11474,6 +11474,11 @@ func _update_guide(delta: float) -> void:
 		if card != null:
 			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective()) \
 				if on and not _in_palace else {}
+			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
+			# one quiet line that the day's work is outside.
+			if on and _in_palace:
+				o = {"id": &"palace", "goal": &"", "icon": PlaceSign.Icon.HOUSE,
+					"words": "Your ponies are outside"}
 			var seen := _guide_sighting()
 			if StringName(o.get("id", &"")) == &"sighting" and seen != null and seen.has_method("get_data") \
 					and seen.call("get_data") != null:
