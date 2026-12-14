@@ -5479,8 +5479,16 @@ func _pen_candidate(slot: PlotSlot, gap: float) -> Dictionary:
 	var bigger := _upgrade_for(slot)
 	# PLAY TAKES THE KEY AT A PEN OF DRIFTERS WITH AN EMPTY BAG (playtest 2026-11-10 items 1
 	# and 36): the old prompt there was "the pen is here, your saddlebag is empty".
-	if next_pony.is_empty() and pen != null and pen.can_play():
-		return InteractionScript.candidate(InteractionScript.Kind.PEN_PLAY, gap, String(slot.name))
+	# THE WAIT SHOWS ITS LEVER (OVERHAUL M5: skipper_9 played once and walked off for 2-5 min
+	# while a Bloom ticked). Through the cooldown the prompt stays, counting down, with how far
+	# along the nearest Bloom is, so "play again" reads as the thing to do while you wait.
+	var upgrade_ready := bigger != null and _current_bits() >= slot.contents.upgrade_price(bigger)
+	if next_pony.is_empty() and pen != null and pen.drifters_waiting() > 0 and not pen.calm_lamp \
+			and (pen.can_play() or not upgrade_ready):
+		var c := InteractionScript.candidate(InteractionScript.Kind.PEN_PLAY, gap, String(slot.name))
+		c["wait"] = int(ceilf(pen.play_cooldown_left()))
+		c["bloom"] = int(roundf(pen.best_bloom() * 100.0))
+		return c
 	if bigger != null and (next_pony.is_empty() or full):
 		var price: int = slot.contents.upgrade_price(bigger)
 		return InteractionScript.priced(InteractionScript.Kind.PEN_UPGRADE, gap,

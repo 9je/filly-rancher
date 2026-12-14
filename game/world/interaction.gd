@@ -205,7 +205,10 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 				return "%s: %s" % [key, EMPTY_BAG]
 			return "%s: pen %s" % [key, subject]
 		Kind.PEN_PLAY:
-			return "%s: play with the Drifters" % key
+			var tail := " (Bloom %d%%)" % int(action["bloom"]) if action.has("bloom") else ""
+			if int(action.get("wait", 0)) > 0:
+				return "Play again in %d s%s" % [int(action["wait"]), tail]
+			return "%s: play with the Drifters%s" % [key, tail]
 		Kind.PEN_UPGRADE:
 			var line := "%s: %s, %s" % [key, String(action.get("what", "upgrade")),
 				_price(int(action.get("price", 0)))]

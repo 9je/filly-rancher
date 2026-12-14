@@ -680,6 +680,15 @@ func can_play() -> bool:
 	return _play_cd <= 0.0 and not calm_lamp and drifters_waiting() > 0
 
 
+## The furthest-along Bloom among the Drifters here (0..1), for the play prompt.
+func best_bloom() -> float:
+	var best := 0.0
+	for inst in _residents:
+		if inst.is_stock() and not inst.is_marked():
+			best = maxf(best, inst.bloom)
+	return best
+
+
 ## Seconds until the next game (0 when ready).
 func play_cooldown_left() -> float:
 	return maxf(0.0, _play_cd)

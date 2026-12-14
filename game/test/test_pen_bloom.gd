@@ -161,3 +161,13 @@ func test_no_drifters_no_game() -> void:
 	pen.add_pony(a)
 	pen.bloom_now(a)
 	assert_false(pen.can_play(), "a pen of Bloomed ponies")
+
+
+## OVERHAUL M5: the play prompt counts down through the cooldown and shows the Bloom.
+func test_play_prompt_counts_down_and_shows_bloom() -> void:
+	var I := preload("res://world/interaction.gd")
+	var a := I.candidate(I.Kind.PEN_PLAY, 1.0, "Plot1")
+	a["bloom"] = 45
+	assert_eq(I.prompt_for(a, "E"), "E: play with the Drifters (Bloom 45%)")
+	a["wait"] = 12
+	assert_eq(I.prompt_for(a, "E"), "Play again in 12 s (Bloom 45%)")
