@@ -17,12 +17,12 @@ extends RefCounted
 ## Drifter who can Bloom), &"drifter" (a wild Drifter)) or &"" when the objective is a wait,
 ## not a place.
 
-## The invitation's gate (data/dialogue_src/act2.txt, marigold_invites).
+## The invitation's gate (data/dialogue_src/act2.txt, marigold_invitation).
 const INVITE_DELIVERIES := 6
 ## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 5.
 const INVITE_DAY := 5
 const INVITE_BLOOMS := 2
-## The Rescue path's climax opens at this many pylons cut (act3.txt, static_climax).
+## The Rescue path's climax opens at this many pylons cut (act3.txt, static_ready).
 const CLIMAX_PYLONS := 4
 
 
@@ -54,7 +54,7 @@ static func current(s: Dictionary) -> Dictionary:
 				"Fill the contract %d/%d" % [int(c.get("got", 0)), int(c.get("want", 0))])
 		"rescue":
 			if not flags.has("static_met"):
-				return _o(&"static", &"static", PlaceSign.Icon.STAR, "Find Static at night")
+				return _o(&"static", &"static", PlaceSign.Icon.STAR, "Find Static by the road")
 			var cut := int(s.get("pylons", 0))
 			if cut < CLIMAX_PYLONS:
 				return _o(&"pylons", &"", PlaceSign.Icon.ARROW,

@@ -9495,6 +9495,10 @@ var world_tone: WorldTone
 
 const ValleyFrameScript := preload("res://world/valley_frame.gd")
 var valley_frame: ValleyFrame
+const NightCartsScript := preload("res://world/night_carts.gd")
+## The cable to the Works, and its carts at night from NIGHT_CARTS_DAY (OVERHAUL M4).
+var night_carts: NightCarts
+const NIGHT_CARTS_DAY := 4
 
 
 func _setup_tone() -> void:
@@ -9504,6 +9508,12 @@ func _setup_tone() -> void:
 		add_child(valley_frame)
 		if _game_state != null:
 			valley_frame.set_brightness(ValleyFrameScript.brightness_for(_game_state.story.deliveries))
+	if night_carts == null:
+		night_carts = NightCartsScript.new()
+		night_carts.name = "NightCarts"
+		night_carts.from = crate_position() + Vector3(0, 4.0, 0)
+		night_carts.to = ValleyFrameScript.WORKS_AT + Vector3(0, -8.0, 0)
+		add_child(night_carts)
 	if world_tone != null:
 		return
 	world_tone = WorldToneScript.new()
@@ -9968,6 +9978,10 @@ func _v1_tick(delta: float) -> void:
 		return
 	_tip_t = 0.4
 	_drive_dread()
+	_tumble_shuns_depot()
+	if night_carts != null and _world != null:
+		night_carts.running = _world.phase() == WorldStateScript.Phase.NIGHT \
+				and _world.cycle_index() + 1 >= NIGHT_CARTS_DAY
 	_back_down()
 	_announce_stock()
 	_setup_act3()
@@ -11500,3 +11514,19 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 			return fence.gate_point(-side * GUIDE_GATE_STEP)
 		return fence.gate_point(side * GUIDE_GATE_STEP)
 	return to
+
+
+## TUMBLE WILL NOT GO NEAR THE DEPOT (OVERHAUL M4, docs/STORY_STRUCTURE.md Act Two). From
+## TUMBLE_SHUNS_DAY she stops at the edge of the yard and waits while you deliver. No line
+## explains it; after the reveal (either path) she has her own reasons and the rule stays.
+const TUMBLE_SHUNS_DAY := 4
+const TUMBLE_SHUN_RADIUS := 13.0
+
+
+func _tumble_shuns_depot() -> void:
+	var t := people.npc(&"tumble") if people != null else null
+	if t == null or _world == null:
+		return
+	var on := _world.cycle_index() + 1 >= TUMBLE_SHUNS_DAY
+	t.shun_radius = TUMBLE_SHUN_RADIUS if on else 0.0
+	t.shun_at = crate_position()

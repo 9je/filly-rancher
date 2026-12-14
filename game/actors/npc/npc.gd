@@ -34,6 +34,11 @@ var def: CharacterDef
 var mode: int = Mode.STAND
 var follow_target: Node3D
 var walk_target := Vector3.ZERO
+## A place she will not follow into (OVERHAUL M4: Tumble and the Depot, from Day 4). While
+## `shun_radius` > 0, a heel spot inside it is moved to its edge on her side, and she does not
+## catch up through it. Nopony says why.
+var shun_at := Vector3.ZERO
+var shun_radius := 0.0
 ## Where she stands when STANDing (her spawn point unless moved).
 var home := Vector3.ZERO
 ## Something to look at (the player, usually); null for nothing.
@@ -408,11 +413,16 @@ func _physics_process(delta: float) -> void:
 		Mode.FOLLOW:
 			if follow_target != null and is_instance_valid(follow_target):
 				var heel := _heel_point()
+				var shunning := shun_radius > 0.0 and _flat(heel - shun_at).length() < shun_radius
+				if shunning:
+					heel = shun_edge(global_position, shun_at, shun_radius)
 				var to := heel - global_position
 				to.y = 0.0
 				var d := to.length()
 				# At a heel spot she settles on it; following the player herself she keeps off.
 				var stop := HEEL_STOP if heel != follow_target.global_position else follow_distance
+				if shunning:
+					stop = 0.4
 				if d > stop:
 					var speed := run_speed if d > follow_distance * 3.0 else walk_speed * 1.4
 					var cam_back := _heel_back()
@@ -420,7 +430,8 @@ func _physics_process(delta: float) -> void:
 						speed = maxf(speed, heel_speed(global_position,
 							follow_target.global_position, cam_back, walk_speed, run_speed))
 					desired = to.normalized() * minf(speed, (d - stop) * 2.0 + 0.4)
-				_catch_up(d, delta)
+				if not shunning:
+					_catch_up(d, delta)
 		Mode.WALK_TO:
 			var to2 := walk_target - global_position
 			to2.y = 0.0
@@ -679,3 +690,19 @@ func _on_clip_finished(_name: StringName) -> void:
 	if _one_shot:
 		_one_shot = false
 		_play(standing_clip)
+
+
+## Where a pony at `pos` waits when her heel spot is inside the shunned circle: on its edge,
+## on her own side of it.
+static func shun_edge(pos: Vector3, at: Vector3, radius: float) -> Vector3:
+	var out := pos - at
+	out.y = 0.0
+	if out.length() < 0.01:
+		out = Vector3.BACK
+	var edge := at + out.normalized() * radius
+	edge.y = pos.y
+	return edge
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
