@@ -18,6 +18,8 @@ const BOND_STEP := 0.15
 const BOND_MAX := 2.0
 ## A pony grows overnight only if she was fed: hunger below this (0 full, 1 starving).
 const FED_HUNGER := 0.75
+## What a pony not yet kept a night is worth to the Requisition, as a share of her colour.
+const FRESH_SHARE := 0.5
 
 
 static func base_of(inst: PonyInstance) -> float:
@@ -35,7 +37,13 @@ static func of(inst: PonyInstance) -> float:
 		return 0.0
 	if inst.is_stock() and not inst.is_marked():
 		return BLANK
-	return base_of(inst) * (1.0 + LEVEL_MULT * inst.level) * inst.bond
+	var y := base_of(inst) * (1.0 + LEVEL_MULT * inst.level) * inst.bond
+	# NEW ARRIVALS GIVE HALF (OVERHAUL M3, optimizer_7: days 2-4 were met in minutes by catching
+	# named ponies and handing them straight over). The Factory wants ponies who have settled:
+	# a pony not yet kept a night (level 0) counts for FRESH_SHARE of her colour.
+	if inst.level <= 0:
+		y *= FRESH_SHARE
+	return y
 
 
 ## Whole points, as the Depot shows them.

@@ -21,7 +21,7 @@ func test_blank_drifter_yields_one() -> void:
 func test_bloomed_drifter_grows_with_level_and_bond() -> void:
 	var p := _drifter(true)
 	assert_true(p.is_marked())
-	assert_almost_eq(PonyYield.of(p), 4.0, 0.001)
+	assert_almost_eq(PonyYield.of(p), 4.0 * PonyYield.FRESH_SHARE, 0.001, "fresh: half her colour")
 	p.level = 2
 	p.bond = 1.3
 	assert_almost_eq(PonyYield.of(p), 4.0 * 2.2 * 1.3, 0.001)
