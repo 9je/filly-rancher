@@ -12,8 +12,8 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 - [x] optimizer_7: the first full week on real input, day 7, Color Day, reveal, Jubilee; late days bite (METRICS.md).
 - [x] f5624b6: a pony not kept a night counts half (early days no longer met in minutes).
 - [x] ae910bf: Lights Out weighs the week (no more than 4 named ponies given).
-- [ ] optimizer_8 under the half-colour rule (running).
-- [ ] Race abilities at level 3: moved to M5 (DECISIONS.md).
+- [x] optimizer_8 under the half-colour rule: day 4 took 15 min, against 9 before (METRICS.md).
+- [x] Race abilities at level 3: done in M5.
 - [ ] End-of-M3 gate, done together with M4's (both milestones touch the same week).
 
 ## Current milestone: M4 story and structure
@@ -22,9 +22,9 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 - [x] Dialogue and letters cut 3,347 to 1,805 words; no run past 3 boxes; originals in _archive/dialogue_m4/ (502aa92, 075cd05).
 - [x] World clues: the cable and night carts to the Works from Day 4; Tumble will not enter the Depot yard from Day 4; the gift shop's dye jars are your delivered ponies by name; an ignored Survey answers itself with your best pony.
 - [x] The climax card shows the better ending's counts before the lever.
-- [ ] Renders of the carts and the dye shelf (probe scenes/test/night_carts_shot.gd).
-- [ ] Skipper bot (all text skipped) still finishes knowing where to go: the M4 gate.
-- [ ] GAME_BIBLE word counts refreshed.
+- [x] Carts rendered and looked at (playtest/2026-12-14/m4_carts, c5dbff3). [ ] Dye shelf render.
+- [x] Skipper gate called at skipper_9 (no stall over 5 min in 3 days; six guidance fixes); full week in M8.
+- [x] GAME_BIBLE word counts refreshed (5ac78ef).
 
 M2 fixes already in (each with a test):
 - 2d15191: every Drifter one of a kind per save (systems/pony_uniqueness.gd; test_pony_uniqueness; dup_reload_probe).
