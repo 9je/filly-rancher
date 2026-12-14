@@ -54,6 +54,15 @@ Known, not yet fixed:
 - [x] Meadows thin from Day 4; the town faces the Works at night from Day 5; a far-off thud at night from Day 5; ponies hop less and idle longer.
 - [ ] Renders across days 1, 4, 6 for the fresh-eyes "describe the arc" test.
 
+## M4 skipper gate (in progress, 2026-12-14)
+| run | game min | day | catches | delivered | stall cause found | fix |
+|---|---|---|---|---|---|---|
+| skipper_4 | ~6 | 1 | - | 2 | walked into its own new pen | bot re-bakes its map (6bdf134) |
+| skipper_5 | 34 | 3 | 13 | 3 | Depot with nothing to ship; "follow the sparkles" | catch card; "catch her!" (4c84723) |
+| skipper_6 | 35 | 3 | 11 | 2 | Depot with a pony in the bag (pens only) | pen-first card (99a627b) |
+| skipper_7 | 37 | 3 | 10 | 6 | sightings hid the main goal 5-10 min | sighting leads 90 s (8c7ffa5) |
+| skipper_8 | running | | | | | |
+
 ## Next 3 steps
 1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
 2. Full suite result; then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
