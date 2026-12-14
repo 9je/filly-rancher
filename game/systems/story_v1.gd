@@ -98,4 +98,6 @@ static func rot_by_day(day: int, deliveries: int) -> float:
 	var base: float = ROT_BY_DAY[clampi(day, 0, ROT_BY_DAY.size() - 1)]
 	if base <= 0.0:
 		return 0.0
-	return minf(ROT_CAP, base + 0.002 * float(deliveries))
+	# A small share per delivery (0.0005): at 0.002 a real Day 4 (36 sent) already stood at
+	# the cap and Days 4-7 rendered alike (OVERHAUL M6). The day sets the level.
+	return minf(ROT_CAP, base + 0.0005 * float(deliveries))
