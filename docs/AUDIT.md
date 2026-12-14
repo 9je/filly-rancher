@@ -111,7 +111,7 @@ Verdict: "Not yet. The town and the menus would pass on a store page, but the he
 | 6 | Placeholder scenery: Everfree logs, night-meadow stones, Strip wall, flat apples | everfree/day, nightmeadow/day, strip/day | M7 asset pass |
 | 7 | Clashing styles: outlined houses, clay trees, low-poly grass, smooth ponies | pens/day | M7 |
 | 8 | Clipping and floating: the pen rail, a caught pony in a canopy, the cutie-mark scroll | pens/day, naive_1 t02_30 | M2 |
-| 9 | Night is a blue-tinted day; the HUD vanishes at night | north_meadow/night | M3/M7 night pass |
+| 9 | Night is a blue-tinted day; the HUD vanishes at night | north_meadow/night | CHECKED 2026-12-14: the HUD stays up at night and the scene reads as night (playtest/2026-12-14/m6_rot4/day4_night_player.png) |
 | 10 | Two UI styles: parchment letters, a plain purple upgrade panel | skipper_1 t07_00 | M7 |
 
 Good already: the town buildings, the letters and mailbox, the HUD.
