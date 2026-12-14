@@ -158,6 +158,10 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			# her to the Depot for minutes with nothing to hand over). Catch first.
 			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) == 0:
 				return _o(&"deliver", &"catch", PlaceSign.Icon.STAR, "Catch ponies to deliver")
+			# The Depot takes ponies from pens only (skipper_6 stood 5 min at it with one in
+			# the bag and empty pens): pen her first.
+			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) > 0:
+				return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 			return _o(&"deliver", &"depot", PlaceSign.Icon.CRATE,
 				"Deliver ponies %d/%d" % [d, INVITE_DELIVERIES])
 		var b := int(s.get("blooms", 0))

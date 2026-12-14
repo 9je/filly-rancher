@@ -212,5 +212,7 @@ func test_nothing_to_deliver_says_catch() -> void:
 		"deliveries": 3, "day": 2, "pens": 1, "bag": 0, "penned": 0, "drifters": 0, "ready": 0}
 	var o := Objective.current(s)
 	assert_eq(o.get("goal"), &"catch", "nothing to ship: catch")
+	s["bag"] = 1
+	assert_eq(Objective.current(s).get("goal"), &"pens", "empty pens, one carried: pen her (the Depot takes pens only)")
 	s["penned"] = 2
 	assert_ne(Objective.current(s).get("goal"), &"catch")
