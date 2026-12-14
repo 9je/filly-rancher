@@ -20,14 +20,14 @@ extends RefCounted
 
 ## [icon, head, hint] for the general tips, in turn.
 const GENERAL: Array = [
-	["catch", "Hold right mouse to scoop", "Sneak up behind skittish ones"],
-	["apple", "Every pony has a favourite food", "Toss it: she glows"],
+	["catch", "Hold right mouse to scoop", "Sneak behind skittish ones"],
+	["apple", "Each has a favourite food", "Toss it: she glows"],
 	["social", "A friend in the pen", "Happier ponies, more gems"],
 	["market", "Sell gems at the Market", "Bits buy bigger pens"],
-	["sighting", "Tumble spots the rare ones", "Follow the sparkles"],
-	["rain", "Rain and night bring others", "Look again after dark"],
+	["sighting", "Tumble spots rare ones", "Follow the sparkles"],
+	["rain", "Rain and night bring others", "Look after dark"],
 	["pen_grand", "Grand Pen holds eight", "Big Pen holds six"],
-	["depot_cart", "The Depot pays per pony", "Named ponies ask first"],
+	["depot_cart", "Depot pays per pony", "Named ponies ask first"],
 ]
 
 
@@ -37,14 +37,14 @@ static func line(icon: String, head: String, hint: String) -> String:
 
 static func pick(s: Dictionary, nth: int) -> String:
 	if int(s.get("hungry", 0)) > 0 and int(s.get("pantry", 0)) <= 0:
-		return line("hay", "Hungry ponies, empty pantry", "Buy hay at the Market, they eat on their own")
+		return line("hay", "Hungry ponies, empty pantry", "Market hay: they feed themselves")
 	var escapee := String(s.get("escapee", ""))
 	if not escapee.is_empty():
-		return line("escapee", "%s: Escape Artist" % escapee, "Hops Paddocks at night: Big Pen holds her")
+		return line("escapee", "%s: Escape Artist" % escapee, "Hops Paddocks. Big Pen holds her")
 	if bool(s.get("bloom_goal", false)) and int(s.get("drifters", 1)) <= 0:
 		return line("drifter_bloom", "Only Drifters Bloom", "Pen one, fed, with a friend")
 	if bool(s.get("bag_full", false)):
-		return line("bag", "Saddlebag full", "Pen them or send some to the Depot")
+		return line("bag", "Saddlebag full", "Pen some, or ship at the Depot")
 	var rare: Dictionary = s.get("rare_hint", {})
 	if not rare.is_empty():
 		return line("sighting", "Somepony rare: %s" % String(rare.get("region", "the valley")),

@@ -36,7 +36,7 @@ static func current(s: Dictionary) -> Dictionary:
 		var seen := int(s.get("endings_seen", 1))
 		if seen < 5:
 			return _o(&"free_play", &"", PlaceSign.Icon.HOUSE,
-				"The end: new game for another ending %d/5" % seen)
+				"New game, new ending %d/5" % seen)
 		return _o(&"free_play", &"", PlaceSign.Icon.HOUSE, "All five endings found")
 	var flags: Array = s.get("flags", [])
 	var path := String(s.get("path", ""))
@@ -113,7 +113,7 @@ static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
 		&"sighting":
 			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony Tumble saw")
 		&"bloomed":
-			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark: come and see")
+			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark")
 	return story
 
 
@@ -138,7 +138,7 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 	if not past:
 		if int(s.get("ready", 0)) > 0:
 			return _o(&"first_bloomed", &"depot", PlaceSign.Icon.CRATE,
-				"Deliver your Bloomed pony at the Depot")
+				"Bloomed pony to the Depot")
 		if int(s.get("bag", 0)) > 0:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		if int(s.get("drifters", 0)) > 0:
@@ -188,8 +188,8 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 const EXPLAIN := {
 	# AS CARDS, NOT SENTENCES (P9 item 33): "Tip[icon]: head | hint", drawn by hud.gd's toast
 	# rules with the icon, the head in the pill and the hint on a chip.
-	"explained_drifter": ["Drifter", "Tip[drifter]: Drifter: a pony with no mark yet | Catch her, pen her, look after her"],
-	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play with her at her pen (E); her favourite food and a friend help"],
+	"explained_drifter": ["Drifter", "Tip[drifter]: Drifter: a pony with no mark yet | Catch, pen, look after her"],
+	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play at her pen (E); favourite food and a friend help"],
 }
 
 

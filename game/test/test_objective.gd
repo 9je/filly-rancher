@@ -169,7 +169,7 @@ func test_the_lessons_run_on_to_the_first_bloomed_delivery() -> void:
 	assert_eq(o["words"], "Bloom a Drifter: feed her, sleep", "the step that teaches sleep")
 	assert_eq(o["goal"], &"bloom")
 	o = ObjectiveScript.current(base.merged({"drifters": 1, "ready": 1, "bag": 0}))
-	assert_eq(o["words"], "Deliver your Bloomed pony at the Depot")
+	assert_eq(o["words"], "Bloomed pony to the Depot")
 	assert_eq(o["goal"], &"depot")
 	var after := base.merged({"drifters": 1, "ready": 1, "bag": 0})
 	after["flags"] = f + ["first_bloomed_delivery"]

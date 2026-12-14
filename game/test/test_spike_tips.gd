@@ -8,7 +8,7 @@ const SpikeTipsScript := preload("res://systems/spike_tips.gd")
 func test_hungry_ponies_and_an_empty_pantry_come_first() -> void:
 	var tip: String = SpikeTipsScript.pick({"hungry": 2, "pantry": 0, "escapee": "Scootaloo"}, 0)
 	assert_string_contains(tip, "Market")
-	assert_string_contains(tip, "on their own", "and says feeding is automatic (item 64)")
+	assert_string_contains(tip, "feed themselves", "and says feeding is automatic (item 64)")
 
 
 func test_an_escape_artist_in_a_paddock_is_named() -> void:

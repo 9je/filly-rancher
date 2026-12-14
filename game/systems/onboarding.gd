@@ -10,16 +10,16 @@ extends RefCounted
 
 ## id -> [action that retires it, priority, text with {key} glyph slots, condition key]
 const TIPS := {
-	&"scoop": [&"catch", 100, "Hold {beam} on a pony to Scoop her up", "pony_in_view"],
-	&"pen": [&"pen", 90, "Walk onto the pen and press {interact} to let her out", "bag_has_pony_near_pen"],
-	&"build": [&"build", 85, "Press {interact} on an empty plot to build a pen", "bag_has_pony_no_pen"],
-	&"feed": [&"feed", 80, "Toss a treat with {treat} to feed a penned pony", "hungry_pony_near"],
-	&"gems": [&"collect", 70, "Walk over gems to pick them up", "gems_on_ground"],
-	&"sell": [&"sell", 60, "Sell gems to Bramble at the market", "gems_in_pouch"],
+	&"scoop": [&"catch", 100, "Hold {beam} on a pony to Scoop", "pony_in_view"],
+	&"pen": [&"pen", 90, "At a pen, press {interact} to let her out", "bag_has_pony_near_pen"],
+	&"build": [&"build", 85, "{interact} on an empty plot: build a pen", "bag_has_pony_no_pen"],
+	&"feed": [&"feed", 80, "{treat} tosses a treat", "hungry_pony_near"],
+	&"gems": [&"collect", 70, "Walk over gems to grab them", "gems_on_ground"],
+	&"sell": [&"sell", 60, "Sell gems at the Market", "gems_in_pouch"],
 	&"talk": [&"talk", 95, "Press {interact} to talk", "npc_has_news"],
 	# Owner playtest 2026-10-24: these two named keys that do not exist. A full bag empties
 	# into a pen; running is already the default gait.
-	&"launch": [&"launch", 50, "The Scoop is full: let them out in a pen with {interact}", "bag_full"],
+	&"launch": [&"launch", 50, "Scoop full: {interact} at a pen", "bag_full"],
 }
 const RETIRE_AFTER := 2
 
