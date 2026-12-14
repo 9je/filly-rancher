@@ -9514,7 +9514,7 @@ func _setup_tone() -> void:
 	if night_carts == null:
 		night_carts = NightCartsScript.new()
 		night_carts.name = "NightCarts"
-		night_carts.from = crate_position() + Vector3(0, 4.0, 0)
+		night_carts.from = crate_position() + Vector3(0, 16.0, 0)
 		night_carts.to = ValleyFrameScript.WORKS_AT + Vector3(0, -8.0, 0)
 		add_child(night_carts)
 	if world_tone != null:

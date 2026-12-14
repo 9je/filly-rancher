@@ -64,16 +64,21 @@ func _run() -> void:
 	cam.far = 1500.0
 	ranch.add_child(cam)
 	cam.current = true
-	var hud: Node = ranch.get_node_or_null(^"HUD")
-	if hud != null:
-		hud.set("visible", false)
+	for key in ["HUD"]:
+		var n: Node = ranch.get_node_or_null(NodePath(key))
+		if n != null:
+			n.set("visible", false)
+	var people: Node = ranch.get("people")
+	var talk: Node = people.get("talk_box") if people != null else null
+	if talk != null:
+		talk.set("visible", false)
 	cam.global_position = crate + Vector3(-22, 7, 26)
-	cam.look_at(crate.lerp(works, 0.35), Vector3.UP)
+	cam.look_at(crate.lerp(works, 0.22), Vector3.UP)
 	for i in 30:
 		await process_frame
 	root.get_texture().get_image().save_png(out.path_join("carts_wide.png"))
-	cam.global_position = crate + Vector3(-6, 3, 8)
-	cam.look_at(crate.lerp(works, 0.12), Vector3.UP)
+	cam.global_position = crate + Vector3(10, 2, 30)
+	cam.look_at(crate.lerp(works, 0.08) + Vector3(0, 10, 0), Vector3.UP)
 	for i in 30:
 		await process_frame
 	root.get_texture().get_image().save_png(out.path_join("carts_near.png"))
