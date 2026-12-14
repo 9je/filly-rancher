@@ -157,6 +157,7 @@ const RequestBoardScript := preload("res://systems/request_board.gd")
 const CompendiumScript := preload("res://systems/compendium.gd")
 const LedgerScript := preload("res://systems/ledger.gd")
 const PonyYieldScript := preload("res://systems/pony_yield.gd")
+const PonyShowScript := preload("res://systems/pony_show.gd")
 ## OVERHAUL M3: the story's days. The invitation comes no sooner than INVITE_DAY; Color Day,
 ## the Jubilee, is COLOR_DAY at the earliest (the last of the week's Requisitions).
 const INVITE_DAY := 5
@@ -318,6 +319,15 @@ const DEPOT_RADIUS := 3.5
 ## mailbox is a small thing on a post and a wide radius would put its prompt on top of the
 ## farmhouse door the player walks past to reach it.
 const MAILBOX_RADIUS := 2.6
+
+## THE PONY SHOW'S STAND (OVERHAUL M5): a winners' podium and its sign in the square, across
+## the Home path from the request board, clear of it. E opens the show from SHOW_RADIUS of the podium's middle.
+const SHOW_STAND_AT := Vector3(4.8, 0.0, -12.6)
+const SHOW_RADIUS := 3.2
+## Story vars: the day of her last show (int), today's result (dict) and her ribbons by place.
+const SHOW_DAY_VAR := "show_day"
+const SHOW_RESULT_VAR := "show_result"
+const SHOW_RIBBONS_VAR := "show_ribbons"
 
 ## What the mailbox says when there is genuinely nothing in it. A verb that does nothing at
 ## all reads as a broken key, which is the same defect the race panel's dead stake row was.
@@ -586,6 +596,7 @@ const GATE_RAY_REACH := 2.0
 @onready var rainboom_menu: CanvasLayer = get_node_or_null(^"RainboomMenu")
 @onready var cloud_drop_menu: CanvasLayer = get_node_or_null(^"CloudDropMenu")
 @onready var prize_menu: CanvasLayer = get_node_or_null(^"PrizeMenu")
+@onready var show_menu: CanvasLayer = get_node_or_null(^"ShowMenu")
 @onready var race_track: Node3D = $Strip/Track
 @onready var race_menu: CanvasLayer = $RaceMenu
 ## The screen a new game opens on (Task 8): the player's own pony on a turntable, and the
@@ -1008,7 +1019,8 @@ func _ready() -> void:
 	# behind it. set() by name for the reason _bind_build_menu() gives: a menu whose script
 	# failed to parse is a FAILED check in _report(), not a boot that dies here.
 	for menu: CanvasLayer in [build_menu, market_menu, pause_menu, depot_menu, casino_menu,
-			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
+			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu,
+			show_menu]:
 		if menu != null:
 			menu.set("can_open", func() -> bool: return false)
 
@@ -1144,6 +1156,7 @@ func _ready() -> void:
 			LobbySignScript.HEADLINE, LobbySignScript.SUBLINE)
 
 	_stand_request_board()
+	_stand_show_stand()
 	_stand_place_signs()
 	_stand_palace_facade()
 	_stand_palace_doors()
@@ -1654,6 +1667,7 @@ func _bind_build_menu() -> void:
 	rebind_economy()
 	_bind_market_menu()
 	_bind_depot_menu()
+	_bind_show_menu()
 	_bind_casino_menus()
 	_bind_pause_menu()
 	_bind_letter_panel()
@@ -2133,6 +2147,133 @@ func _bind_depot_menu() -> void:
 			depot_menu.connect(pair[0], pair[1])
 
 
+## THE PONY SHOW (OVERHAUL M5): the stand's menu asks; this file scores, pays and records.
+func _bind_show_menu() -> void:
+	if show_menu == null or not show_menu.has_method("open"):
+		return
+	show_menu.set("can_open", func() -> bool: return _no_menu_but(show_menu))
+	show_menu.set("day_provider", func() -> int: return show_day())
+	show_menu.set("rows_provider", func() -> Array[Dictionary]: return show_rows())
+	show_menu.set("today_provider", func() -> Dictionary: return show_today())
+	for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
+			["entry_requested", _on_show_entry_requested]]:
+		if not show_menu.is_connected(pair[0], pair[1]):
+			show_menu.connect(pair[0], pair[1])
+
+
+func show_day() -> int:
+	return (_world.cycle_index() + 1) if _world != null else 1
+
+
+## Every pony she owns (pens and saddlebag), with her score in today's category.
+func show_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var category: int = PonyShowScript.category_for(show_day())
+	for inst: PonyInstance in _owned_instances():
+		if is_racing(inst.uid):
+			continue
+		out.append({
+			"uid": inst.uid,
+			"name": inst.display_name(),
+			"coat": _coat_word(inst),
+			"coat_color": _coat_colour(inst),
+			"race": PonyTraitsScript.race_of(inst),
+			"portrait": _show_portrait(inst.uid),
+			"level": inst.level,
+			"score": PonyShowScript.score(inst, category),
+			"eligible": PonyShowScript.eligible(inst, category),
+		})
+	return out
+
+
+## Her baked face if she stands in a pen (a saddlebag pony has no body to bake), else null.
+func _show_portrait(uid: StringName) -> Texture2D:
+	var found: Dictionary = _penned(uid)
+	if found.is_empty():
+		return null
+	var body: Node3D = (found["pen"] as Pen).body_for(uid)
+	return _portrait_of(String(uid), body) if body != null else null
+
+
+## Today's result if she has shown today, else {}.
+func show_today() -> Dictionary:
+	if _game_state == null:
+		return {}
+	var story: Story = _game_state.story
+	if int(story.get_var(SHOW_DAY_VAR, 0)) != show_day():
+		return {}
+	var saved: Variant = story.get_var(SHOW_RESULT_VAR, {})
+	return (saved as Dictionary).duplicate() if saved is Dictionary else {}
+
+
+## ENTER HER. Once a game day: scores her, pays the purse, bumps a placed pony's bond, and
+## records the ribbon in the story vars (so it survives a save). Returns the result, or {}
+## when refused (she has shown today, or this pony cannot enter today's category).
+func enter_show(uid: StringName) -> Dictionary:
+	if _game_state == null or not show_today().is_empty():
+		return {}
+	var inst: PonyInstance = null
+	for owned: PonyInstance in _owned_instances():
+		if owned.uid == uid:
+			inst = owned
+	var day := show_day()
+	if inst == null or not PonyShowScript.eligible(inst, PonyShowScript.category_for(day)):
+		return {}
+	var result: Dictionary = PonyShowScript.judge(inst, day)
+	result.erase("rivals")
+	result["uid"] = String(uid)
+	result["name"] = inst.display_name()
+	result["coat"] = _coat_word(inst)
+	result["race"] = String(PonyTraitsScript.race_of(inst))
+	result["bond_gain"] = PonyShowScript.apply_bond(inst, int(result["place"]))
+	var story: Story = _game_state.story
+	story.set_var(SHOW_DAY_VAR, day)
+	story.set_var(SHOW_RESULT_VAR, result.duplicate())
+	var place := int(result["place"])
+	if place <= 3:
+		var ribbons: Dictionary = show_ribbons().duplicate()
+		ribbons[str(place)] = int(ribbons.get(str(place), 0)) + 1
+		story.set_var(SHOW_RIBBONS_VAR, ribbons)
+	if _economy != null and int(result["purse"]) > 0:
+		_economy.grant(int(result["purse"]))
+		_sound_call(&"play", [&"coins_grant"])
+	return result
+
+
+## Her ribbons so far, by place: {"1": n, "2": n, "3": n}.
+func show_ribbons() -> Dictionary:
+	if _game_state == null:
+		return {}
+	var r: Variant = _game_state.story.get_var(SHOW_RIBBONS_VAR, {})
+	return r if r is Dictionary else {}
+
+
+func _on_show_entry_requested(uid: StringName) -> void:
+	var result := enter_show(uid)
+	if result.is_empty() or show_menu == null:
+		return
+	# Her face for the card, when it is baked (not saved: a texture is not JSON).
+	var shown := result.duplicate()
+	shown["portrait"] = _show_portrait(uid)
+	for owned: PonyInstance in _owned_instances():
+		if owned.uid == uid:
+			shown["coat_color"] = _coat_colour(owned)
+	show_menu.call("show_result", shown)
+
+
+## How far the player stands from the podium's middle, on the ground; INF with no stand.
+func show_stand_gap() -> float:
+	var stand := get_node_or_null(^"ShowStand") as Node3D
+	if stand == null or player == null:
+		return INF
+	return Vector2(player.global_position.x - stand.global_position.x,
+		player.global_position.z - stand.global_position.z).length()
+
+
+func is_near_show() -> bool:
+	return show_stand_gap() <= SHOW_RADIUS
+
+
 func _on_blank_question_answered() -> void:
 	if _game_state != null:
 		_game_state.story.set_flag("depot_blank_asked")
@@ -2504,7 +2645,7 @@ func _portrait_of(key: String, body: Node3D) -> Texture2D:
 
 
 func _on_portrait_ready(_key: String) -> void:
-	for menu: CanvasLayer in [race_menu, depot_menu]:
+	for menu: CanvasLayer in [race_menu, depot_menu, show_menu]:
 		if menu != null and menu.has_method("is_open") and bool(menu.call("is_open")):
 			menu.call("refresh")
 
@@ -2791,7 +2932,7 @@ func _bind_pause_menu() -> void:
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
 			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu,
-			letter_panel, morning_card]:
+			letter_panel, morning_card, show_menu]:
 		if other == menu or other == null:
 			continue
 		if other.has_method("is_open") and other.is_open():
@@ -2913,7 +3054,7 @@ func _apply_player_look() -> void:
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
 			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu, letter_panel,
-			morning_card]:
+			morning_card, show_menu]:
 		# The morning card pauses the world too (it was missing here, so the bots read "no
 		# menu" and walked in place under it for 80 minutes: optimizer_6, OVERHAUL M3).
 		if other != null and other.has_method("is_open") and other.is_open():
@@ -5441,6 +5582,9 @@ func interaction_candidates() -> Array[Dictionary]:
 	if is_near_depot():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.DEPOT, _door_gap(^"Buildings/Depot")))
+	if is_near_show():
+		out.append(InteractionScript.candidate(InteractionScript.Kind.SHOW,
+			show_stand_gap(), "done" if not show_today().is_empty() else ""))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -5608,6 +5752,10 @@ func perform_interaction(action: Dictionary) -> bool:
 			if depot_menu == null or not depot_menu.has_method("open"):
 				return false
 			return bool(depot_menu.open())
+		InteractionScript.Kind.SHOW:
+			if show_menu == null or not show_menu.has_method("open"):
+				return false
+			return bool(show_menu.open())
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -6305,6 +6453,82 @@ func _stand_request_board() -> void:
 	panel.notes = 4
 	panel.build(board.width * REQUEST_BOARD_WIDTH_FRACTION, REQUEST_BOARD_HEIGHT, out_dir,
 		REQUEST_BOARD_HEADLINE, "")
+
+
+## THE PONY SHOW'S STAND (OVERHAUL M5): a winners' podium (gold in the middle, silver and
+## bronze either side) under a red and gold banner on two posts, "Pony Show" and the
+## sponsor's name on it. Built in code like the signs. E at it opens the show (ShowMenu).
+const SHOW_FACING := Vector3(0.0, 0.0, 1.0)
+const SHOW_STEPS := [
+	# [x offset, height, colour]
+	[0.0, 0.85, Color(0.98, 0.80, 0.22)],
+	[-1.15, 0.58, Color(0.80, 0.84, 0.92)],
+	[1.15, 0.40, Color(0.86, 0.52, 0.26)],
+]
+
+
+func _stand_show_stand() -> void:
+	if get_node_or_null(^"ShowStand") != null:
+		return
+	var body := StaticBody3D.new()
+	body.name = "ShowStand"
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	add_child(body)
+	var y := float(terrain.call("height_at", SHOW_STAND_AT.x, SHOW_STAND_AT.z)) if terrain != null else 0.0
+	body.global_position = Vector3(SHOW_STAND_AT.x, y, SHOW_STAND_AT.z)
+	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
+	body.add_to_group(&"lens_hide")
+	for step: Array in SHOW_STEPS:
+		var h: float = step[1]
+		var block := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(1.1, h, 1.0)
+		block.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = step[2]
+		block.material_override = mat
+		block.position = Vector3(float(step[0]), h * 0.5, 0.0)
+		body.add_child(block)
+		# A white cap on each step, so the three read as a podium and not as crates.
+		var cap := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(1.16, 0.06, 1.06)
+		cap.mesh = cm
+		var cap_mat := StandardMaterial3D.new()
+		cap_mat.albedo_color = Color(1.0, 0.97, 0.9)
+		cap.material_override = cap_mat
+		cap.position = Vector3(float(step[0]), h + 0.03, 0.0)
+		body.add_child(cap)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.4, 0.85, 1.0)
+	cs.shape = shape
+	cs.position = Vector3(0.0, 0.425, 0.0)
+	body.add_child(cs)
+	# The banner behind the podium, on two posts.
+	for side: float in [-1.6, 1.6]:
+		var post := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.top_radius = 0.07
+		pm.bottom_radius = 0.09
+		pm.height = 3.0
+		post.mesh = pm
+		var post_mat := StandardMaterial3D.new()
+		post_mat.albedo_color = PlaceSign.WOOD
+		post.material_override = post_mat
+		post.position = Vector3(side, 1.5, -0.75)
+		body.add_child(post)
+	var banner := LobbySignScript.new()
+	banner.name = "Banner"
+	body.add_child(banner)
+	banner.position = Vector3(0.0, 1.7, -0.75)
+	banner.board_color = Color(0.78, 0.22, 0.30)
+	banner.trim_color = Color(0.98, 0.86, 0.45)
+	banner.text_color = Color(1.0, 0.96, 0.86)
+	banner.outline_color = Color(0.36, 0.08, 0.14)
+	banner.build(3.2, 1.0, body.global_transform.basis * Vector3(0.0, 0.0, 1.0),
+		"Pony Show", "sponsored by the Company")
 
 
 ## WAYFINDING (owner playtest 2026-10-25: "i cant find the market and the important
