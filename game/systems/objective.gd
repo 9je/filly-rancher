@@ -86,6 +86,12 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 	var need := int(s.get("req_need", 0))
 	var have := int(s.get("req_have", 0))
 	if need <= 0:
+		# The words follow the trail (ranch's bloom place): nothing penned to Bloom means pen
+		# the ones she carries, or catch one (OVERHAUL M4, skipper_8).
+		if int(s.get("drifters", 1)) <= 0:
+			if int(s.get("bag", 0)) > 0:
+				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Pen Drifters to Bloom them")
+			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Catch Drifters to Bloom")
 		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's colour")
 	if have >= need:
 		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")

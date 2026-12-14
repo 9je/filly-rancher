@@ -216,3 +216,13 @@ func test_nothing_to_deliver_says_catch() -> void:
 	assert_eq(Objective.current(s).get("goal"), &"pens", "empty pens, one carried: pen her (the Depot takes pens only)")
 	s["penned"] = 2
 	assert_ne(Objective.current(s).get("goal"), &"catch")
+
+
+## OVERHAUL M4 (skipper_8): the colour card says where its trail goes when no Drifter is penned.
+func test_colour_card_says_catch_or_pen_when_nothing_to_bloom() -> void:
+	var s := {"drifters": 0, "bag": 0, "req_need": 0, "req_have": 0}
+	assert_eq(Objective._requisition_card(s).get("words"), "Catch Drifters to Bloom")
+	s["bag"] = 2
+	assert_eq(Objective._requisition_card(s).get("words"), "Pen Drifters to Bloom them")
+	s["drifters"] = 1
+	assert_eq(Objective._requisition_card(s).get("words"), "Bloom ponies for tomorrow's colour")

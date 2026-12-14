@@ -11292,7 +11292,19 @@ func _guide_place(goal: StringName) -> Array:
 		&"catch":
 			return [_guide_wild_pony(), PlaceSign.Icon.ARROW]
 		&"bloom":
-			return [_guide_bloom_pen(), PlaceSign.Icon.FENCE]
+			# NEVER A BLANK TRAIL (OVERHAUL M4, skipper_8 wandered 6-8 min under "Bloom ponies
+			# for tomorrow's colour" with no compass): no Drifter penned to Bloom, so pen the
+			# ones she carries, or go and catch one.
+			var bp := _guide_bloom_pen()
+			if bp != null:
+				return [bp, PlaceSign.Icon.FENCE]
+			var storage: Storage = player.get_magic_beam().get_storage() \
+				if player != null and player.get_magic_beam() != null else null
+			if storage != null and storage.contents().size() > 0:
+				var pt: Node3D = _guide_pen_target()
+				if pt != null:
+					return [pt, PlaceSign.Icon.FENCE]
+			return [_guide_wild_pony(true), PlaceSign.Icon.ARROW]
 		&"drifter":
 			return [_guide_wild_pony(true), PlaceSign.Icon.ARROW]
 		&"depot":
