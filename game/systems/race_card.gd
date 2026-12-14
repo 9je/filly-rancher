@@ -120,6 +120,10 @@ const HOUSE_RUNNER := {
 
 ## Her form, from her stats and her mood. See the class comment for where the weights and
 ## the ranges come from.
+## Speed and stamina per level of care (PonyInstance.level, 0..5).
+const LEVEL_FORM := 0.08
+
+
 static func rating(speed: float, stamina: float, spirit: float, happiness: float) -> float:
 	var form: float = SPEED_WEIGHT * speed + STAMINA_WEIGHT * stamina + SPIRIT_WEIGHT * spirit
 	var mood: float = HAPPINESS_FLOOR + HAPPINESS_SPAN * clampf(happiness, 0.0, 1.0)
@@ -136,12 +140,16 @@ static func entrant_from(inst: PonyInstance) -> Dictionary:
 	if inst == null:
 		return {}
 	var data: PonyData = inst.data()
+	# A KEPT PONY RUNS BETTER (OVERHAUL M5): each level of care adds LEVEL_FORM to her speed
+	# and stamina, so the pony you fed for a week can beat the Company's.
+	var form := 1.0 + LEVEL_FORM * float(inst.level)
 	return {
 		"name": inst.display_name(),
 		"uid": inst.uid,
 		"data_id": inst.data_id,
-		"speed": data.base_speed if data != null else 4.0,
-		"stamina": data.base_stamina if data != null else 1.0,
+		"level": inst.level,
+		"speed": (data.base_speed if data != null else 4.0) * form,
+		"stamina": (data.base_stamina if data != null else 1.0) * form,
 		"spirit": data.base_spirit if data != null else 1.0,
 		"happiness": inst.happiness,
 		"stock": inst.stock.duplicate(),

@@ -221,3 +221,13 @@ func test_the_race_effects_clamp_rather_than_overflow() -> void:
 func test_apply_race_effects_survives_a_null() -> void:
 	RaceCardScript.apply_race_effects(null)
 	pass_test("a null racer is a caller bug, not a crash")
+
+
+## OVERHAUL M5: a kept pony runs better.
+func test_a_kept_pony_runs_better() -> void:
+	var a := PonyInstance.create(&"stock_curious")
+	var b := PonyInstance.create(&"stock_curious")
+	b.level = 5
+	var ea := RaceCard.entrant_from(a)
+	var eb := RaceCard.entrant_from(b)
+	assert_almost_eq(float(eb["speed"]), float(ea["speed"]) * (1.0 + 5.0 * RaceCard.LEVEL_FORM), 0.001)
