@@ -83,6 +83,16 @@ static func dread(story: Story, book: PonyBook) -> float:
 			var cut: int = int(story.get_var("pylons_cut", 0))
 			var saved: int = int(story.get_var("rescued", 0))
 			return clampf(0.5 - 0.1 * float(cut) - 0.01 * float(saved), 0.05, 0.5)
-	if story.chapter >= Story.Chapter.WEATHER:
-		return clampf(0.05 + 0.015 * float(story.deliveries), 0.05, 0.22)
-	return 0.0
+	# THE ROT RUNS ON THE DAYS (OVERHAUL M6, docs/ROT.md): nothing on Days 1-2, then a little
+	# more each dawn to 0.22 on Color Day; deliveries add a touch on top, never past it.
+	return rot_by_day(story.collection_days + 1, story.deliveries)
+
+
+const ROT_BY_DAY: Array[float] = [0.0, 0.0, 0.0, 0.05, 0.09, 0.13, 0.18, 0.22]
+
+
+static func rot_by_day(day: int, deliveries: int) -> float:
+	var base: float = ROT_BY_DAY[clampi(day, 0, ROT_BY_DAY.size() - 1)]
+	if base <= 0.0:
+		return 0.0
+	return minf(0.22, base + 0.002 * float(deliveries))
