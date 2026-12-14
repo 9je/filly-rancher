@@ -73,3 +73,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - The visual QA probe had been shooting the arrival cutscene for every area; it now waits for the boot, skips cutscenes, and prints the arm's numbers and what it hit (QA_CAM, QA_CAM_HIT).
 - In the orchard the lens sits at 1.94 m (rest 3.5) because the arm meets a real apple trunk 2.1 m behind her (Regions/Dressing, a 0.26 m cylinder). That is the arm working.
 - Tried and reverted: a FOLIAGE layer the arm ignores, plus dropping canopies from the arm and fading the tree instead. The region's trees are batched (one multimesh), so they cannot fade per tree, and their crowns rely on CANOPY to keep the lens out of the leaves (item 60, the Everfree going dark green). A real fix needs per-tree fading for batched trees: M7.
+
+## 2026-12-14 -- M8 check: both exports build; the build is 1.3 GB
+- `--export-release` Linux and Windows both succeed (build/filly-rancher-linux.x86_64, build/filly-rancher-windows.exe, 17:09). Exports under an XDG sandbox need the templates linked in (XDG_DATA_HOME/godot/export_templates).
+- Each is ~1.3 GB, against ~340 MB for the November builds. Cause: cdc2a89 (2026-12-08) imports the 645 pony and world textures as BC7 (bptc, 8 bits a pixel; ~5.4 MB per 2K texture) to stop the Windows video-memory crashes. That trade stays. For M8: BC1/BC3 for the colour maps (half the size) where it does not show, keep BC7 for normal maps, and drop the unused probe assets (sfm_probe*) from the pack. Measure video memory again after.

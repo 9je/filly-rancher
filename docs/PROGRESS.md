@@ -70,6 +70,10 @@ Known, not yet fixed:
 - A fresh Opus reviewer, given 16 shuffled shots, named the arc unprompted: "the colour drains out of a cheerful town until it is a still, moonlit husk". It placed Day 1 first, but could not tell Days 4, 6 and 7 apart by day, and judged Day 1's night the most drained (night grading louder than the week). Fixed: unease ends at 0.85 saturation; the player's view (m6_rot4) now steps Day 1 -> 4 -> 6/7, looked at.
 - Its other finds, for M7: hard moonlight shadow stripes at night; Cloudsdale reads as a flat grey cut-out once greyed; ponies lying on their sides read as ragdolls; in the player view the Drifter banner overlaps the player pony, the signpost is huge and cropped, "owed" is low-contrast pink, Spike's fins read as flat wings.
 
+## M8 ship (early checks)
+- [x] Linux and Windows exports build (2026-12-14).
+- [ ] Build size 1.3 GB (BC7 textures since cdc2a89): cut for colour maps, drop probe assets; re-measure video memory.
+
 ## Next 3 steps
 1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
 2. Full suite result; then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
