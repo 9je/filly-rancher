@@ -9406,6 +9406,9 @@ func _talk_context() -> Dictionary:
 		"days": story.collection_days if story != null else 0,
 		# The day of the week, Day 1 first (OVERHAUL M3: the story is tied to days).
 		"day": (_world.cycle_index() + 1) if _world != null else 1,
+		# Today's Requisition, for the card (OVERHAUL M3): what is in and what is owed.
+		"req_have": int(_game_state.ledger.yield_this_period) if _game_state != null else 0,
+		"req_need": _game_state.ledger.quota if _game_state != null else 0,
 		"raids": int(story.get_var("raids", 0)) if story != null else 0,
 		"dyed": int(story.get_var("dyed", 0)) if story != null else 0,
 		"rescued": int(story.get_var("rescued", 0)) if story != null else 0,

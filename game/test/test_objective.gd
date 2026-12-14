@@ -53,7 +53,7 @@ func test_a_bloom_needs_a_penned_drifter_and_the_card_says_so() -> void:
 
 func test_the_invitation_then_color_day_then_the_lift() -> void:
 	var f := ["has_scoop", "depot_explained", "invited"]
-	assert_eq(_goal({"chapter": 1, "flags": f}), &"depot", "till Color Day, the Depot's daily Requisition (OVERHAUL M3)")
+	assert_eq(_goal({"chapter": 1, "flags": f, "req_need": 30, "req_have": 4}), &"depot", "till Color Day, the Depot's daily Requisition (OVERHAUL M3)")
 	assert_false(_words({"chapter": 1, "flags": f}).is_empty(), "but it still says so")
 	assert_eq(_goal({"chapter": 2, "flags": f + ["color_day"]}), &"marigold",
 		"the trail leads to Marigold herself, not the Depot she stands at (2026-11-08 item 17)")
@@ -182,3 +182,13 @@ func test_an_old_save_past_its_first_bloom_and_delivery_skips_the_lessons() -> v
 	var o := ObjectiveScript.current({"chapter": 1, "flags": f, "deliveries": 4, "blooms": 1,
 		"pens": 1, "drifters": 1, "ready": 0, "bag": 0})
 	assert_ne(o["id"], &"grow")
+
+
+## OVERHAUL M3 (optimizer_5): the Requisition card says how far along and how to make colour.
+func test_the_requisition_card_shows_progress_and_the_way() -> void:
+	var f := ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "invited"]
+	var o := ObjectiveScript.current(_s({"chapter": 1, "flags": f, "req_need": 30, "req_have": 12}))
+	assert_string_contains(String(o.words), "12/30")
+	assert_string_contains(String(o.words), "Bloomed")
+	o = ObjectiveScript.current(_s({"chapter": 1, "flags": f, "req_need": 30, "req_have": 31}))
+	assert_string_contains(String(o.words), "met")

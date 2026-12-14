@@ -66,6 +66,20 @@ static func current(s: Dictionary) -> Dictionary:
 ## What the HUD's card says when the guide's ring points at `goal` (Guide.pick): the chore
 ## itself when the guide is pointing at one, the story's step `story` otherwise, so the card
 ## and the ring never name two places at once.
+## TODAY'S REQUISITION AS A JOB (OVERHAUL M3; optimizer_5 stood idle under "Meet today's
+## Requisition": it never learned that a Bloomed pony counts 4 and a blank 1). The progress,
+## and the way to make colour, in a few words.
+static func _requisition_card(s: Dictionary) -> Dictionary:
+	var need := int(s.get("req_need", 0))
+	var have := int(s.get("req_have", 0))
+	if need <= 0:
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's colour")
+	if have >= need:
+		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")
+	return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
+		"Colour %d/%d: Bloomed ponies count more" % [have, need])
+
+
 static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
 	if not story.is_empty() and goal == StringName(story.get("goal", &"")):
 		return story
@@ -147,12 +161,10 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 				"Keep Drifters fed to Bloom %d/%d" % [b, INVITE_BLOOMS])
 		# Not before Day 4 (OVERHAUL M3): till then the week's Requisitions are the job.
 		if int(s.get("day", 99)) < INVITE_DAY:
-			return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
-				"Meet today's Requisition at the Depot")
+			return _requisition_card(s)
 		return _o(&"invite", &"marigold", PlaceSign.Icon.STAR, "Marigold wants a word")
 	if not flags.has("color_day"):
-		return _o(&"wait", &"depot", PlaceSign.Icon.CRATE,
-			"Requisitions till Color Day, Day 7")
+		return _requisition_card(s)
 	# At HER, not the Depot (playtest 2026-11-08 item 17): the trail led to the building and
 	# E there opened the Depot instead of her lift talk.
 	return _o(&"lift", &"marigold", PlaceSign.Icon.STAR, "Meet Marigold at the Depot")

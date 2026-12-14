@@ -52,7 +52,39 @@ var _slept_cycle := -1
 func _path_work() -> bool:
 	if await _sleep_if_met():
 		return true
+	if await _deliver_colour():
+		return true
 	return await super()
+
+
+var _colour_rest_until := 0.0
+
+
+## SHORT ON THE DAY: send the most colourful (OVERHAUL M3). An optimizer gives whatever counts
+## most toward the Requisition: Bloomed Drifters, then named ponies, never a blank while those
+## are in the pens.
+func _deliver_colour() -> bool:
+	if _t() < _colour_rest_until or _requisition_met() or _game_state_node() == null:
+		return false
+	var s := _story()
+	if s == null or not s.has_flag("depot_explained"):
+		return false
+	var l: Object = _game_state_node().get("ledger")
+	if l == null or int(l.get("quota")) <= 0:
+		return false
+	var coloured := 0
+	for inst: PonyInstance in _all_penned():
+		if not (inst.is_stock() and not inst.is_marked()):
+			coloured += 1
+	if coloured == 0:
+		return false
+	_say("short on the Requisition (%.0f/%d): delivers %d coloured" % [float(l.get("yield_this_period")),
+		int(l.get("quota")), mini(coloured, 4)])
+	var n := await _deliver(func(row: Dictionary) -> bool: return not bool(row.get("blank", false)),
+		mini(coloured, 4))
+	if n == 0:
+		_colour_rest_until = _t() + 90.0
+	return true
 
 
 func _requisition_met() -> bool:
