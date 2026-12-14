@@ -41,6 +41,8 @@ var rooms: Dictionary = {}
 ## labelled with her name. Set before build(); empty gives the catalogue's own shade names.
 var dye_shades: Array[Dictionary] = []
 const DYE_SHELF_MAX := 12
+## How many the counter shows: the latest six, so their names can be read.
+const DYE_COUNTER_MAX := 6
 var _cache: Dictionary = {}
 
 ## THE WALL BETWEEN THE LENS AND HER STEPS ASIDE (pre-review 2026-11-21, item 2: at every
@@ -444,10 +446,10 @@ func _dress(room: Node3D, spec: Dictionary, markers: Node3D) -> void:
 			_poster(_piece("fx_poster", room, Vector3(-half + 0.35, 2.7, 0.0), 90.0, 1.5), 4)
 			_mark(markers, "guide", Vector3(2.0, 0, 0))
 		&"giftshop":
-			_piece("fx_counter", room, Vector3(-3.0, 0, -1.0), 90.0)
+			var counter := _piece("fx_counter", room, Vector3(-3.0, 0, -1.0), 90.0)
 			_mark(markers, "guide", Vector3(1.5, 0, 1.0))
 			_mark(markers, "service_door", Vector3(half - 1.2, 0, -3.5))
-			_dye_shelf(room, half)
+			_dye_shelf(room, counter)
 			# THE WAY ON IS STAFF ONLY, AND SAYS SO (playtest 2026-11-10 item 10: she walked
 			# through with nothing to say she was trespassing). A plate beside the arch into
 			# the metal rooms; the objective card says to sneak.
@@ -546,31 +548,34 @@ func _processing_floor(room: Node3D, centre: Vector3) -> void:
 
 ## Two rows of jars on the wall behind the counter, each a delivered pony's coat with her
 ## name on the label. No sign explains it.
-func _dye_shelf(room: Node3D, half: float) -> void:
-	var shades := dye_shades.slice(0, DYE_SHELF_MAX)
+func _dye_shelf(room: Node3D, counter: Node3D) -> void:
+	# ON THE SHOP COUNTER, facing the visitor (OVERHAUL M4 render: on the back wall the jars
+	# sat over the kit's own shelf and the names could not be read from the door).
+	var shades := dye_shades.slice(0, DYE_COUNTER_MAX)
 	if shades.is_empty():
 		for i in 6:
 			var c := Color.from_hsv(float(i) / 6.0, 0.45, 0.95)
 			shades.append({"name": PonyGenerator.shade_name(c, i + 1), "coat": c})
-	var plank := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.35, 0.06, 6.4)
-	plank.mesh = pm
-	for y in [1.25, 1.85]:
-		var p := plank.duplicate() as MeshInstance3D
-		p.position = Vector3(-half + 0.3, y - 0.03, 0.0)
-		room.add_child(p)
-	plank.free()
-	for i in shades.size():
-		var row := i / 6
-		var col := i % 6
-		var at := Vector3(-half + 0.32, 1.25 + 0.6 * row, -2.7 + col * 1.08)
+	var top := 1.0
+	var centre := Vector3(-3.0, 0.0, -1.0)
+	var length := 2.4
+	if counter != null:
+		# The kit's counter carries its own wall shelves: only its low meshes are the counter.
+		var box := _local_aabb(counter, room, 1.5)
+		if box.size != Vector3.ZERO:
+			top = box.end.y
+			centre = box.get_center()
+			length = box.size.z
+	var n := shades.size()
+	var step := minf(0.4, (length - 0.3) / maxf(1.0, float(n)))
+	for i in n:
+		var at := Vector3(centre.x, top, centre.z + (float(i) - float(n - 1) * 0.5) * step)
 		var jar := MeshInstance3D.new()
 		jar.name = "Dye%d" % i
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.14
-		cm.bottom_radius = 0.16
-		cm.height = 0.36
+		cm.top_radius = 0.12
+		cm.bottom_radius = 0.14
+		cm.height = 0.32
 		var mat := StandardMaterial3D.new()
 		var coat: Color = shades[i].get("coat", Color.WHITE)
 		mat.albedo_color = coat
@@ -580,15 +585,62 @@ func _dye_shelf(room: Node3D, half: float) -> void:
 		mat.roughness = 0.25
 		cm.material = mat
 		jar.mesh = cm
-		jar.position = at + Vector3(0, 0.18, 0)
+		jar.position = at + Vector3(0, 0.16, 0)
 		room.add_child(jar)
+		# A PAPER TENT CARD on the counter in front of her jar, the name printed on it (no
+		# floating text: owner's visual bar).
+		var card := MeshInstance3D.new()
+		card.name = "DyeCard%d" % i
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.012, 0.19, 0.36)
+		var paper := StandardMaterial3D.new()
+		paper.albedo_color = Color(0.98, 0.95, 0.88)
+		paper.roughness = 0.9
+		bm.material = paper
+		card.mesh = bm
+		card.position = at + Vector3(0.26, 0.13, 0)
+		card.rotation.z = deg_to_rad(-12.0)
+		room.add_child(card)
 		var tag := Label3D.new()
 		tag.name = "DyeTag%d" % i
 		tag.text = str(shades[i].get("name", ""))
-		tag.font_size = 22
-		tag.pixel_size = 0.0035
+		tag.font_size = 30
+		tag.pixel_size = 0.0017
 		tag.modulate = Color(0.25, 0.18, 0.12)
 		tag.outline_size = 0
-		tag.position = at + Vector3(0.18, 0.12, 0)
+		tag.width = 200.0
+		tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.double_sided = false
+		tag.position = Vector3(0.008, 0.0, 0.0)
 		tag.rotation.y = deg_to_rad(90.0)
-		room.add_child(tag)
+		card.add_child(tag)
+
+
+## The bounding box of every mesh under `node`, in `space`'s coordinates.
+func _local_aabb(node: Node3D, space: Node3D, below: float = INF) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var xf := space.global_transform.affine_inverse() * m.global_transform if m.is_inside_tree() \
+			else _relative(m, space)
+		var b := xf * m.mesh.get_aabb()
+		if b.end.y > below:
+			continue
+		out = b if first else out.merge(b)
+		first = false
+	return out
+
+
+func _relative(n: Node3D, space: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != space:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
