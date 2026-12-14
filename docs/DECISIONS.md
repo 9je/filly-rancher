@@ -53,3 +53,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - skipper_9 (after six guidance fixes): 37 game min, Day 3, 19 catches, 14 delivered; no stall over 5 min, and the remaining 2-4 min "stalls" are the right loop (catch, pen, play, wait for the Bloom), not lost guidance. Days 1-3 end by the clock (a day is about 20 game min; this machine plays ~37 game min per 60 wall min).
 - A full-week skipper run costs ~4 wall hours here; it moves to the M8 bot sweep, not repeated per fix.
 - The wait for a Bloom is M5's problem (standing around), logged for the daytime-activity work.
+
+## 2026-12-14 -- chaos_3 findings
+- The crash at 5.5 min was the shared headless compositor (Wayland error 32) dropping when my concurrent render probes closed; not a game crash. Bots and render probes must not share the compositor: run them one after the other.
+- "the camera pulls in against a building" FAILED only on the chaos bot's reloads (it mashes the mouse while the boot self-check turns the camera to the barn wall); every first boot and every other bot passes (pull_in 3.00). A harness artefact, left as is; the in-play camera clipping item stays open for M2.
