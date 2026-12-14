@@ -11122,7 +11122,7 @@ func _update_heat_gauge() -> void:
 	g.call("set_heat", h)
 	if h > 0 and not story.has_flag("explained_heat"):
 		story.set_flag("explained_heat")
-		_toast("Heat: how hard they look. Raids raise it; pylons and dawns cool it.")
+		_toast("Heat: how hard they look. Raids raise it; pylons cool it. Too hot at dawn costs you.")
 
 
 func _bag() -> Storage:

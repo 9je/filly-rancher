@@ -273,9 +273,10 @@ static func letter_text(e: StringName, who: String, l: Dictionary) -> String:
 			return ("Dear %s,\n\nIt's Pip. Just a letter. Fennel and Clover say hello. " +
 				"The sky is only sky, and so blue.\n\nCome to the square later.\n\nPip") % who
 		EndingsScript.HALF_LIGHT:
-			var names := ", ".join(lost) if not lost.is_empty() else "the ones before you knew"
-			return ("Dear %s,\n\nThe Works is dark. You saved %d.\n\n" +
-				"We could not reach %s.\n\nStatic") % [who, int(l.get("rescued", 0)), names]
+			var after := ("We could not reach %s." % ", ".join(lost)) if not lost.is_empty() \
+				else "Not all of them."
+			return ("Dear %s,\n\nThe Works is dark. You saved %d.\n\n%s\n\nStatic") % [
+				who, int(l.get("rescued", 0)), after]
 		EndingsScript.PLACEMENT:
 			return ("Dear Tumble,\n\nI am having a wonderful time at the Factory! " +
 				"Everypony is so kind.\n\nYour friend,\n%s") % who
