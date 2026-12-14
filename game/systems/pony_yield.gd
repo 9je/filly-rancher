@@ -58,3 +58,21 @@ static func grow_overnight(inst: PonyInstance) -> bool:
 	inst.level = mini(inst.level + 1, MAX_LEVEL)
 	inst.bond = minf(inst.bond + BOND_STEP, BOND_MAX)
 	return true
+
+
+# --- KNACKS (OVERHAUL M5, docs/DEPTH.md): a pony kept KNACK_LEVEL fed nights gains her race's.
+const KNACK_LEVEL := 3
+const GREEN_HOOF := &"green_hoof"
+const CLOUD_CATCHER := &"cloud_catcher"
+const SPARK := &"spark"
+const KNACK_BY_RACE := {&"earth": GREEN_HOOF, &"pegasus": CLOUD_CATCHER, &"unicorn": SPARK}
+## Green Hoof: her hunger rises at this share of the usual rate.
+const GREEN_HOOF_HUNGER := 0.6
+## Cloud Catcher: every this-many gems, one comes as two.
+const CLOUD_CATCHER_EVERY := 4
+
+
+static func knack(inst: PonyInstance) -> StringName:
+	if inst == null or inst.level < KNACK_LEVEL:
+		return &""
+	return KNACK_BY_RACE.get(PonyTraits.race_of(inst), &"")

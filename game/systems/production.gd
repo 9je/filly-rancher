@@ -80,6 +80,10 @@ const STARVING_HUNGER_THRESHOLD := PonyInstanceScript.STATE_MAX * 0.95
 ## process-wide for the reason in the class comment: uniqueness of a pony's progress has
 ## to hold no matter which pen or system last ticked her.
 static var _progress: Dictionary = {}
+## Cloud Catcher's gem count per pony, and how many doubles have come (read by the pen for
+## its puff of cloud).
+static var _caught: Dictionary = {}
+static var cloud_caught := 0
 
 
 ## Advances `inst` by `delta` real seconds and returns how many WHOLE gems she produced
@@ -103,6 +107,15 @@ static func tick(inst: PonyInstance, delta: float) -> int:
 	var progress: float = _progress.get(inst.uid, 0.0) + rate * delta
 	var gems := int(floor(progress))
 	_progress[inst.uid] = progress - float(gems)
+	# Cloud Catcher (OVERHAUL M5): a settled pegasus brings every fourth gem as two.
+	if gems > 0 and PonyYield.knack(inst) == PonyYield.CLOUD_CATCHER:
+		var n: int = int(_caught.get(inst.uid, 0))
+		for i in gems:
+			n += 1
+			if n % PonyYield.CLOUD_CATCHER_EVERY == 0:
+				gems += 1
+				cloud_caught += 1
+		_caught[inst.uid] = n
 	return gems
 
 

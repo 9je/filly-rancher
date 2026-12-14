@@ -139,8 +139,10 @@ static func tick(inst: PonyInstance, delta: float) -> void:
 	if inst == null or delta <= 0.0:
 		return
 
+	# Green Hoof (OVERHAUL M5): a settled earth pony eats slower.
+	var eat := PonyYield.GREEN_HOOF_HUNGER if PonyYield.knack(inst) == PonyYield.GREEN_HOOF else 1.0
 	inst.hunger = clampf(
-		inst.hunger + HUNGER_PER_SECOND * delta,
+		inst.hunger + HUNGER_PER_SECOND * eat * delta,
 		PonyInstanceScript.STATE_MIN, PonyInstanceScript.STATE_MAX)
 
 	if inst.hunger > HUNGRY_THRESHOLD:
