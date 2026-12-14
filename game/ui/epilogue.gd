@@ -264,25 +264,21 @@ static func letter_text(e: StringName, who: String, l: Dictionary) -> String:
 	var lost: Array = l.get("lost", [])
 	match e:
 		EndingsScript.BRIGHTEST_RAINBOW:
-			return ("Dear Regional Director %s,\n\nCongratulations on a record Jubilee. Your pension " +
-				"plan is enclosed. Equestria has never seen a rainbow like it.\n\nThe valley is very " +
-				"quiet now. Tumble sits on the porch and faces the Works.\n\nCloudsdale Weather Corporation") % who
+			return ("Dear Regional Director %s,\n\nA record Jubilee! Your pension is enclosed.\n\n" +
+				"Tumble sits on the porch and faces the Works.\n\nCloudsdale Weather Corporation") % who
 		EndingsScript.GRAY_GOLD:
-			return ("Dear %s,\n\nA routine audit has found a small discrepancy: %d ponies the ranch " +
-				"received were never delivered. We are sure there is an explanation.\n\nIn the " +
-				"Everfree, something with a cutie mark is eating clover.\n\nCloudsdale Audit Office") % [who, int(l.get("rescued", 0))]
+			return ("Dear %s,\n\nAn audit: %d ponies received, never delivered. " +
+				"We are sure there is an explanation.\n\nCloudsdale Audit Office") % [who, int(l.get("rescued", 0))]
 		EndingsScript.LIGHTS_OUT:
-			return ("Dear %s,\n\nIt's Pip. This is just a letter. Nothing in it is about yield or " +
-				"quota or color. Fennel and Clover say hello. The sky is only sky this morning, and " +
-				"it is so blue.\n\nCome to the square later. Everypony will be there.\n\nPip") % who
+			return ("Dear %s,\n\nIt's Pip. Just a letter. Fennel and Clover say hello. " +
+				"The sky is only sky, and so blue.\n\nCome to the square later.\n\nPip") % who
 		EndingsScript.HALF_LIGHT:
 			var names := ", ".join(lost) if not lost.is_empty() else "the ones before you knew"
-			return ("Dear %s,\n\nThe Works is dark. The rainbow is gone. You saved %d of them.\n\n" +
-				"Fennel's postcards are still on the wall. These are the names we could not reach: " +
-				"%s.\n\nStatic") % [who, int(l.get("rescued", 0)), names]
+			return ("Dear %s,\n\nThe Works is dark. You saved %d.\n\n" +
+				"We could not reach %s.\n\nStatic") % [who, int(l.get("rescued", 0)), names]
 		EndingsScript.PLACEMENT:
-			return ("Dear Tumble,\n\nI am having a wonderful time at the Factory! Everypony is so " +
-				"kind. The rainbows are beautiful.\n\nYour friend,\n%s") % who
+			return ("Dear Tumble,\n\nI am having a wonderful time at the Factory! " +
+				"Everypony is so kind.\n\nYour friend,\n%s") % who
 	return ""
 
 

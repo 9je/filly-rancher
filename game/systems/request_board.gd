@@ -84,9 +84,9 @@ const ACTIVE := 3
 const TUTORIAL_IDS: Array[String] = ["tutorial_catch", "tutorial_pen", "tutorial_sell"]
 const TUTORIAL_REWARDS: Array[int] = [20, 30, 50]
 const TUTORIAL_TEXT: Array[String] = [
-	"Catch a pony with your magic beam.",
-	"Move a pony into a pen.",
-	"Sell a gem at the market.",
+	"Catch a pony.",
+	"Pen a pony.",
+	"Sell a gem.",
 ]
 const TUTORIAL_KINDS: Array[int] = [Kind.CATCH_ANY, Kind.PEN_ANY, Kind.SELL_ANY]
 
@@ -392,7 +392,7 @@ func _draw_see_character(rng: RandomNumberGenerator, this_draw: int, excluded_ch
 	var data: PonyData = eligible[rng.randi() % eligible.size()]
 
 	var r := _blank_request("req_%d" % this_draw, Kind.SEE_CHARACTER, 40, SEE_CHARACTER_FOOD_ID,
-		SEE_CHARACTER_FOOD_COUNT, "Find %s and get a good look at her." % data.display_name)
+		SEE_CHARACTER_FOOD_COUNT, "Find %s." % data.display_name)
 	r["character"] = String(data.id)
 	r["subject"] = data.display_name
 	return r

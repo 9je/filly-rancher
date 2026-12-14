@@ -18,10 +18,10 @@ const RequestBoardScript := preload("res://systems/request_board.gd")
 ## Indexed by Story.Chapter. One entry per chapter, checked by the test rather than trusted.
 const PROCESSED_LABELS: Array[String] = [
 	"Delivered :)",
-	"Delivered, and filed",
-	"Delivered, and filed",
-	"Processed. Yield 94%",
-	"Taken",
+	"Delivered, filed",
+	"Delivered, filed",
+	"Processed",
+	"Gone",
 ]
 
 ## The star on the pony the player named on the Employee Appreciation Survey. It reads as a
@@ -52,46 +52,46 @@ static func processed_value(chapter: int, employees_choice: bool) -> String:
 ## requisitions in COMPANY, and the town asks in RESISTANCE.
 const BOARD_TEMPLATES := {
 	RequestBoardScript.Kind.CATCH_ANY: [
-		"Catch a pony with your magic beam.",
-		"Catch a pony with your magic beam.",
-		"Catch a pony. You are good at this now.",
-		"Acquire one pony. Method at your discretion.",
-		"Catch a pony. She stays caught, and she stays here.",
+		"Catch a pony.",
+		"Catch a pony.",
+		"Catch another pony.",
+		"Acquire one pony.",
+		"Catch a pony. Keep her.",
 	],
 	RequestBoardScript.Kind.PEN_ANY: [
-		"Move a pony into a pen.",
-		"Move a pony into a pen.",
-		"Move a pony into a pen and see that she settles.",
+		"Pen a pony.",
+		"Pen a pony.",
+		"Pen a pony. See she settles.",
 		"House one pony pending collection.",
-		"Move a pony into a pen. She is staying.",
+		"Pen a pony. She stays.",
 	],
 	RequestBoardScript.Kind.SELL_ANY: [
-		"Sell a gem at the market.",
-		"Sell a gem at the market.",
-		"Sell a gem. The service charge will not pay itself.",
-		"Liquidate one gem against your account.",
-		"Sell a gem. The town needs the bits more than we do.",
+		"Sell a gem.",
+		"Sell a gem.",
+		"Sell a gem. Fees are due.",
+		"Liquidate one gem.",
+		"Sell a gem for the town.",
 	],
 	RequestBoardScript.Kind.BRING_PERSONALITY_FROM_ZONE: [
 		"Bring a {subject}.",
 		"Bring a {subject}.",
-		"Somepony is asking for a {subject}.",
+		"Somepony wants a {subject}.",
 		"Requisition: one {subject}.",
-		"Bring a {subject} home, and keep her.",
+		"Bring a {subject} home.",
 	],
 	RequestBoardScript.Kind.SELL_GEMS_OF_RARITY: [
 		"Sell {count} {subject}.",
 		"Sell {count} {subject}.",
-		"Sell {count} {subject} while the price holds.",
-		"Liquidate {count} {subject} against your account.",
-		"Sell {count} {subject}. The town is buying.",
+		"Sell {count} {subject} now.",
+		"Liquidate {count} {subject}.",
+		"Sell {count} {subject} for the town.",
 	],
 	RequestBoardScript.Kind.SEE_CHARACTER: [
-		"Find {subject} and get a good look at her.",
-		"Locate {subject}. Description on file.",
-		"Somepony is looking for {subject}.",
-		"Locate {subject}. Registered arrival, bonus applies.",
-		"Find {subject}, and do not tell anybody where she is.",
+		"Find {subject}.",
+		"Locate {subject}.",
+		"Somepony wants {subject}.",
+		"Locate {subject}. Bonus applies.",
+		"Find {subject}. Tell nopony.",
 	],
 }
 
@@ -99,10 +99,10 @@ const BOARD_TEMPLATES := {
 ## board it is this week.
 const BOARD_NOTES: Array[String] = [
 	"Finish one to get a new one.",
-	"Finish one to get a new one. Notices are filed weekly.",
-	"Finish one to get a new one. Somepony has been reading these.",
-	"Cloudsdale Weather Corporation, Partner Requisitions.",
-	"Pinned over the Company's notices, in somepony else's hoofwriting.",
+	"Finish one to get a new one. Filed weekly.",
+	"Finish one to get a new one. Somepony reads these.",
+	"Partner Requisitions.",
+	"Pinned over the Company's notices.",
 ]
 
 

@@ -135,7 +135,7 @@ func _on_spotted() -> void:
 		return
 	var h := PathRulesScript.add_heat(story, "spotted")
 	_hold = 0.0
-	acted.emit("spotted", {"heat": h, "text": "A Collector's lantern found you."})
+	acted.emit("spotted", {"heat": h, "text": "A lantern found you."})
 
 
 ## The site in reach, or {}.
@@ -164,20 +164,20 @@ func offer(key: String) -> String:
 	match str(s.kind):
 		"pylon":
 			if s.id in (story.get_var("pylons", []) as Array):
-				return "This pylon is down. The sky over here is a band thinner."
+				return "A downed pylon."
 			if not bool(is_night.call()):
-				return "A weather pylon: it carries the valley's color up to the Works. Cut it at night."
-			return "%s: hold to cut the pylon  %d%%" % [key, _pct(s)]
+				return "A weather pylon. Cut it at night."
+			return "%s: hold to cut  %d%%" % [key, _pct(s)]
 		"corral":
 			if s.id in (story.get_var("raided", []) as Array):
-				return "An empty Intake Corral. They will not use this one again."
+				return "An empty Intake Corral."
 			if not bool(is_night.call()):
-				return "An Intake Corral: Drifters waiting to be sent up to the Works. Open it at night."
-			return "%s: hold to open the gate  %d%%" % [key, _pct(s)]
+				return "An Intake Corral. Open it at night."
+			return "%s: hold to open  %d%%" % [key, _pct(s)]
 		"gate":
-			return "%s: send your marked ponies down the Lantern Line" % key
+			return "%s: send marked ponies down the Line" % key
 		"vat":
-			return "%s: the Dye Vat. Repaint a pony from your saddlebag so the registry loses her" % key
+			return "%s: Dye Vat. Repaint a pony you carry" % key
 	return ""
 
 
@@ -234,25 +234,25 @@ func act(id: String) -> Dictionary:
 			if PathRulesScript.cut_pylon(story, id):
 				_topple(s.node, true)
 				var n := PathRulesScript.pylons_cut(story)
-				r.text = "The pylon is down. %d of 4. The Collectors' trail goes cold." % n
+				r.text = "Pylon down. %d of 4." % n
 				if PathRulesScript.lights_out_ready(story):
-					r.text += " Every pylon is cut: Static can get you back into the Works."
+					r.text += " All cut. Find Static."
 				r.cut = n
 		"corral":
 			r = _raid(s)
 		"gate":
 			var sent: int = send_marked.call()
 			r.sent = sent
-			r.text = ("%d walked out along the Lantern Line. Their postcards will come in their own words." % sent) \
-				if sent > 0 else "Only marked ponies can go down the Line. Help one Bloom first."
+			r.text = ("%d walked out along the Lantern Line." % sent) \
+				if sent > 0 else "Only marked ponies walk the Line. Bloom one first."
 		"vat":
 			var who: String = dye_one.call()
 			if who != "":
 				story.add_var("dyed")
 				PathRulesScript.add_heat(story, "dye")
-				r.text = "%s comes out of the vat a different pony. The registry has lost her." % who
+				r.text = "%s comes out a different pony." % who
 			else:
-				r.text = "Bring a pony in your saddlebag to the vat. One the vat has not had yet."
+				r.text = "Carry a pony the vat hasn't had."
 	acted.emit(id, r)
 	return r
 
@@ -276,21 +276,21 @@ func _raid(s: Dictionary) -> Dictionary:
 			freed += 1
 			p.queue_free()
 	if freed == 0:
-		return {"text": "Your saddlebag is full. Empty it before the raid."}
+		return {"text": "Saddlebag full. Empty it first."}
 	story.add_var("raids")
 	PathRulesScript.add_heat(story, "raid", freed)
 	if left > 0:
 		# A bag too small for the whole corral: the rest wait for the next trip.
-		return {"text": "%d Drifters into your saddlebag, %d still inside." % [freed, left], "freed": freed}
+		return {"text": "%d in your saddlebag, %d still inside." % [freed, left], "freed": freed}
 	raided.append(s.id)
 	story.set_var("raided", raided)
 	var guard: Node = s.get("guard")
 	if guard != null and is_instance_valid(guard):
 		guard.queue_free()
-	var text := "%d Drifters out of the corral and into your saddlebag." % freed
+	var text := "%d Drifters into your saddlebag." % freed
 	if not story.has_flag("intake_ledger"):
 		story.set_flag("intake_ledger")
-		text += " On the gatepost: a page torn from the Works' intake ledger. Fennel should see this."
+		text += " A ledger page on the gatepost. Show Fennel."
 	return {"text": text, "freed": freed}
 
 

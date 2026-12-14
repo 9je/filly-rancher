@@ -50,18 +50,18 @@ func test_the_sunny_board_says_exactly_what_it_has_always_said() -> void:
 	var board = preload("res://systems/request_board.gd")
 	var story = preload("res://systems/story.gd")
 	assert_eq(WordingScript.board_text(board.Kind.CATCH_ANY, story.Chapter.SUNNY, "", 1),
-		"Catch a pony with your magic beam.")
+		"Catch a pony.")
 	assert_eq(WordingScript.board_text(board.Kind.PEN_ANY, story.Chapter.SUNNY, "", 1),
-		"Move a pony into a pen.")
+		"Pen a pony.")
 	assert_eq(WordingScript.board_text(board.Kind.SELL_ANY, story.Chapter.SUNNY, "", 1),
-		"Sell a gem at the market.")
+		"Sell a gem.")
 	assert_eq(WordingScript.board_text(board.Kind.BRING_PERSONALITY_FROM_ZONE,
 		story.Chapter.SUNNY, "shy pony from The Orchard", 1),
 		"Bring a shy pony from The Orchard.")
 	assert_eq(WordingScript.board_text(board.Kind.SELL_GEMS_OF_RARITY,
 		story.Chapter.SUNNY, "common gems", 4), "Sell 4 common gems.")
 	assert_eq(WordingScript.board_text(board.Kind.SEE_CHARACTER, story.Chapter.SUNNY,
-		"Trixie", 1), "Find Trixie and get a good look at her.")
+		"Trixie", 1), "Find Trixie.")
 
 
 func test_every_kind_has_a_line_in_every_chapter_and_none_of_them_carries_a_dash() -> void:

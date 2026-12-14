@@ -81,17 +81,17 @@ func test_seed_tutorial_creates_three_requests_in_exact_order_with_exact_text_an
 
 	assert_eq(int(reqs[0].kind), RequestBoardScript.Kind.CATCH_ANY)
 	assert_eq(String(reqs[0].id), "tutorial_catch")
-	assert_eq(String(reqs[0].text), "Catch a pony with your magic beam.")
+	assert_eq(String(reqs[0].text), "Catch a pony.")
 	assert_eq(int(reqs[0].reward_bits), 20)
 
 	assert_eq(int(reqs[1].kind), RequestBoardScript.Kind.PEN_ANY)
 	assert_eq(String(reqs[1].id), "tutorial_pen")
-	assert_eq(String(reqs[1].text), "Move a pony into a pen.")
+	assert_eq(String(reqs[1].text), "Pen a pony.")
 	assert_eq(int(reqs[1].reward_bits), 30)
 
 	assert_eq(int(reqs[2].kind), RequestBoardScript.Kind.SELL_ANY)
 	assert_eq(String(reqs[2].id), "tutorial_sell")
-	assert_eq(String(reqs[2].text), "Sell a gem at the market.")
+	assert_eq(String(reqs[2].text), "Sell a gem.")
 	assert_eq(int(reqs[2].reward_bits), 50)
 
 	for r in reqs:
@@ -529,7 +529,7 @@ func test_from_array_drops_a_request_naming_an_unknown_character_but_keeps_the_r
 		"id": "req_x", "kind": RequestBoardScript.Kind.SEE_CHARACTER, "personality": -1,
 		"zone": "", "rarity": -1, "count": 1, "progress": 0, "character": "twilight",
 		"reward_bits": 40, "reward_food": "hay", "done": false, "paid": false,
-		"text": "Find Twilight Sparkle and get a good look at her.",
+		"text": "Find Twilight Sparkle.",
 	}
 	var unknown_character := valid.duplicate(true)
 	unknown_character["id"] = "req_y"
