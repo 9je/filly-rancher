@@ -7,29 +7,24 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 
 ## M1 -- audit and harness: DONE (tag overhaul-m1)
 
-## Current milestone: M3 economy (M2 fixes continue alongside)
+## M3 economy: rules in, proof done (tag pending the end-of-M3 gate)
+- [x] Yield, daily Requisition in colour, Collectors take your best, upkeep cut, gem pay cut (f4a1754 and on).
+- [x] optimizer_7: the first full week on real input, day 7, Color Day, reveal, Jubilee; late days bite (METRICS.md).
+- [x] f5624b6: a pony not kept a night counts half (early days no longer met in minutes).
+- [x] ae910bf: Lights Out weighs the week (no more than 4 named ponies given).
+- [ ] optimizer_8 under the half-colour rule (running).
+- [ ] Race abilities at level 3: moved to M5 (DECISIONS.md).
+- [ ] End-of-M3 gate, done together with M4's (both milestones touch the same week).
 
-M3 done so far (each with tests):
-- [x] f4a1754: Yield per pony (systems/pony_yield.gd), growing each fed night; the daily Requisition in colour (0, 12, 30, 55, 90, 140, 220); short, the Collectors take your highest-Yield ponies; Depot tiles show each pony's colour; Pay tab, HUD, Marigold and the welcome letter reworded (renders: playtest/2026-12-13/depot_m3).
-- [x] fa5a462: the invitation waits for Day 4; Color Day is Day 7.
-- [ ] Optimizer on real input under the new rules (optimizer_3 running).
-- [ ] Scarcity: gems in the game pay far more per day than the sim assumed; tune food, gems and upkeep so "money, food, sleep" is not safe by day 2.
-- [ ] Levels unlock race abilities (rule 4); the Factory names one of yours from day 5 (rule 1).
-- [ ] Endings judged on the week (rule 8).
-
-
-Done, with evidence:
-- [x] docs/GAME_BIBLE.md: story, endings, word count (~5,350 words), cutscenes (12 + 7 scripted), areas, mechanics, economy numbers, the day/quota code.
-- [x] docs/AUDIT.md: duplicate causes (measured), exploits (simulated), lost spots, told-not-shown (docs/audit_story_notes.md), visual QA, fun/filler/missing.
-- [x] Economy sim: tools/econ_sim.py (reads the game's constants; baseline in build/econ_baseline.json). Draft M3 rules: tools/econ_sim_v2.py, docs/ECONOMY.md.
-- [x] Session log (opt-in setting "Session log", or --session-log=): game/systems/session_log.gd; summaries with tools/session_summary.py.
-- [x] Visual QA: game/scenes/test/visual_qa.gd (15 areas x 4 phases, frozen and micro-orbit bursts) + tools/flicker_diff.py. Shots in playtest/2026-12-13/visual_qa (local, not in git).
-- [x] Chaos bot (game/bots/chaos_bot.gd): seed 1, 15 min, 0 game errors (playtest/2026-12-13/chaos_1).
-- [x] Optimizer (informed_bot): optimizer_2 reached the Factory reveal at 19:39 of play, day 2, 0 game errors. Speedrunner mode not run separately: the optimizer already shows the 20-minute arc.
-- [x] Naive/skipper (game/bots/naive_bot.gd): 12 min each, findings in AUDIT section 9.
-- [x] Baseline docs/METRICS.md.
-- [x] Fresh-eyes review: AUDIT section 10.
-- [x] Tag overhaul-m1.
+## Current milestone: M4 story and structure
+- [x] docs/STORY_STRUCTURE.md written first: acts by day, beat sheet, endings, dialogue cuts, voices.
+- [x] 0dc2eb6: Act Two at Day 3's dawn; invitation Day 5; Color Day Day 7.
+- [x] Dialogue and letters cut 3,347 to 1,805 words; no run past 3 boxes; originals in _archive/dialogue_m4/ (502aa92, 075cd05).
+- [x] World clues: the cable and night carts to the Works from Day 4; Tumble will not enter the Depot yard from Day 4; the gift shop's dye jars are your delivered ponies by name; an ignored Survey answers itself with your best pony.
+- [x] The climax card shows the better ending's counts before the lever.
+- [ ] Renders of the carts and the dye shelf (probe scenes/test/night_carts_shot.gd).
+- [ ] Skipper bot (all text skipped) still finishes knowing where to go: the M4 gate.
+- [ ] GAME_BIBLE word counts refreshed.
 
 M2 fixes already in (each with a test):
 - 2d15191: every Drifter one of a kind per save (systems/pony_uniqueness.gd; test_pony_uniqueness; dup_reload_probe).
@@ -49,6 +44,6 @@ Known, not yet fixed:
 - After adding a class_name: `tools/bin/godot --headless --path game --import` once, or the tests can't see the class.
 
 ## Next 3 steps
-1. Read optimizer_3: did it coast, did the Collectors take anyone, what day did it reach? Tune from that.
-2. Scarcity pass: calibrate tools/econ_sim.py to the new rules and game numbers, then tune gems, food and upkeep.
-3. M2 left: camera collision (head, canopies), floating things, longer chaos runs.
+1. Render the night carts and the dye shelf and look at them.
+2. Skipper bot run through Color Day (M4 gate), then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
+3. M5 depth: race abilities at level 3, daytime things to do when broke with full pens.
