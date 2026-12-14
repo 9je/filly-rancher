@@ -497,6 +497,8 @@ func _handle_menu(m: String) -> void:
 		_menu_clicks += 1
 		_menu_clicked[str(pick.text)] = int(_menu_clicked.get(str(pick.text), 0)) + 1
 		_say("clicks \"%s\" in %s (objective \"%s\")" % [str(pick.text).left(60), m, words])
+		# A click may build or grow a pen: the walking map has to know about the new fence.
+		_nav_dirty = true
 		await click(pick.node)
 		await _wait(1.2)
 		return

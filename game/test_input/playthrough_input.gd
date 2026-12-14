@@ -633,6 +633,8 @@ func _walk(to: Vector3, arrive: float = RUN_ARRIVE, timeout: float = 90.0) -> bo
 				stuck += 1
 				if stuck >= 3:
 					_stop()
+					# Something new stands in the way (a pen built by a menu click): re-bake.
+					_nav_dirty = true
 					_say("gives up on a blocked walk at %s" % player.global_position.snapped(Vector3.ONE * 0.1))
 					_say_stuck()
 					await _wriggle_free()
