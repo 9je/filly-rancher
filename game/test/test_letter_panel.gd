@@ -47,7 +47,7 @@ func test_it_shows_the_sender_the_title_and_every_line_of_the_body() -> void:
 	assert_eq(panel.title_text(), String(letter["title"]))
 	assert_eq(panel.drawn_lines(), letter["body"],
 		"every line of the body, in order, and no editorialising")
-	assert_gt(panel.drawn_lines().size(), 10, "sanity: the welcome letter is a page")
+	assert_gt(panel.drawn_lines().size(), 5, "sanity: the welcome letter is a page (8 lines since M4)")
 
 
 ## THE BODY IS ON THE SCREEN, not merely in a getter. drawn_lines() would answer correctly
@@ -63,7 +63,7 @@ func test_the_real_welcome_letter_paints_clean_through_a_real_draw_call() -> voi
 	var panel := _panel
 	var letter: Dictionary = _welcome()
 	panel.open(letter)
-	assert_gt(panel.drawn_lines().size(), 10, "sanity: the welcome letter is a page")
+	assert_gt(panel.drawn_lines().size(), 5, "sanity: the welcome letter is a page (8 lines since M4)")
 	var joined: String = panel.title_text() + "\n" + "\n".join(panel.drawn_lines())
 	for step: String in ["CATCH", "PEN", "BLOOM", "DELIVER"]:
 		assert_true(joined.contains(step), "the letter this test paints must name '%s'" % step)
