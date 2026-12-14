@@ -81,7 +81,9 @@ func _sleep_if_met() -> bool:
 	if house == null:
 		return false
 	_say("the Requisition is met: walks home to sleep")
-	await _walk(house.global_position, 3.0, 90.0)
+	# The door, where the sleep prompt is (ranch._door_gap): the front face, a little out.
+	var door: Vector3 = house.global_position + house.global_transform.basis.z * (float(house.get("depth")) * 0.5 + 1.2)
+	await _walk(door, 1.2, 90.0)
 	for i in 3:
 		var act: Dictionary = _interaction()
 		if int(act.get("kind", -1)) == InteractionScript.Kind.SLEEP:
