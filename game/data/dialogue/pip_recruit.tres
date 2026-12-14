@@ -18,13 +18,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "I heard about the corral. Everypony on my route heard. You did that?",
+"text": "The corral! That was you?",
 "who": "pip",
 "mood": "scared",
 "next": "two"
 }, {
 "id": "two",
-"text": "I carry Cloudsdale's letters. I see the Collectors' schedule before they do. From now on, so will you.",
+"text": "I see the Collectors' schedule first. Now so do you.",
 "who": "pip",
 "mood": "neutral",
 "anim": "nod",

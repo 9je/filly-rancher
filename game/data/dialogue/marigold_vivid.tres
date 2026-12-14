@@ -15,15 +15,8 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "{name}, a little tip from the head office. The Academy is especially keen on bright ponies this season.",
+"text": "Tip from head office! The Academy loves bright ponies this season. Vivid coats, sunny smiles! There's a bonus!",
 "who": "marigold",
 "mood": "happy",
-"flag": "marigold_vivid",
-"next": "two"
-}, {
-"id": "two",
-"text": "Vivid coats, cheerful temperaments. The happier they are when they go up, the better they do! There's a bonus, of course.",
-"who": "marigold",
-"mood": "happy",
-"anim": "nod"
+"flag": "marigold_vivid"
 }])

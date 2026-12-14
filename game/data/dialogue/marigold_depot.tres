@@ -18,44 +18,38 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "{name}! Look at you, a real rancher already. I've brought wonderful news.",
+"text": "The crate behind your barn is our Depot! Pop a pony in and she rides the lift to the Academy!",
 "who": "marigold",
 "mood": "happy",
-"next": "two"
-}, {
-"id": "two",
-"text": "The crate behind your barn is our Depot. Any Drifter you'd like to send up for Placement goes in there, and she rides the lift to the Cloudsdale Academy in the clouds.",
-"who": "marigold",
-"mood": "happy",
-"anim": "nod",
 "next": "three"
 }, {
 "id": "three",
-"text": "They shine so brightly up there, especially the ones who've found their color. And Cloudsdale pays your ranch a stipend for each one, because helping is its own reward, but bits are nice too!",
+"text": "Cloudsdale pays for each one. Helping is its own reward, but bits are nice too!",
 "who": "marigold",
 "mood": "happy",
+"anim": "nod",
 "choices": [{
-"text": "What happens at the Academy?",
+"text": "What's the Academy?",
 "next": "academy"
 }, {
-"text": "Do I have to send them?",
+"text": "Do I have to?",
 "next": "have_to"
 }]
 }, {
 "id": "academy",
-"text": "Oh, all sorts! Lessons, sunshine, a lovely view. They'll write to you. Everypony always writes.",
+"text": "Lessons! Sunshine! You'll get postcards!",
 "who": "marigold",
 "mood": "happy",
 "next": "quota"
 }, {
 "id": "have_to",
-"text": "Have to? Goodness, no. Well. There is a small quota on collection day, just to keep the program running. Two ponies with their color. Easy!",
+"text": "Goodness, no! Well. There's the daily Requisition.",
 "who": "marigold",
 "mood": "happy",
 "next": "quota"
 }, {
 "id": "quota",
-"text": "One rule! Only ponies with their mark count for the quota. A Drifter without one still comes along, but she earns you just 30 bits and doesn't count. Help her find her mark first!",
+"text": "One rule! Only ponies with their mark count. Help her Bloom first!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",

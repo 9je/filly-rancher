@@ -20,13 +20,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Keep her fed, give her a friend in the pen, and don't rush her.",
-"who": "fennel",
-"mood": "neutral",
-"next": "two"
-}, {
-"id": "two",
-"text": "A Drifter who's settled finds what she's good at, all on her own. One morning her cutie mark's just there, like it always was. That's a Bloom.",
+"text": "Feed her, give her a friend, don't rush her. One morning her mark's just there. That's a Bloom.",
 "who": "fennel",
 "mood": "happy",
 "anim": "nod"

@@ -15,39 +15,33 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Hee! You missed! Do it again!",
+"text": "Hee! You missed! I'm too wiggly.",
 "who": "tumble",
 "mood": "happy",
 "anim": "hop",
-"next": "two"
-}, {
-"id": "two",
-"text": "You can't scoop me, I'm way too wiggly. Everypony says so.",
-"who": "tumble",
-"mood": "happy",
 "next": "three"
 }, {
 "id": "three",
-"text": "Are you the new pony at the big empty house? Can I come? I know where ALL the ponies hide.",
+"text": "You live in the big empty house? Can I come? I know where ALL the ponies hide!",
 "who": "tumble",
 "mood": "happy",
 "anim": "look",
 "choices": [{
-"text": "Of course you can.",
+"text": "Of course.",
 "next": "yes"
 }, {
-"text": "Don't you have a home?",
+"text": "No home?",
 "next": "home"
 }]
 }, {
 "id": "home",
-"text": "I live in the meadow. With the other Drifters. But they mostly just eat grass and forget my name.",
+"text": "The meadow. The others forget my name.",
 "who": "tumble",
 "mood": "neutral",
 "next": "yes"
 }, {
 "id": "yes",
-"text": "Yay! I'm Tumble! I'll point at ponies for you, and you scoop them, and we'll be the best team ever!",
+"text": "Yay! I'm Tumble! I point, you scoop!",
 "who": "tumble",
 "mood": "happy",
 "anim": "hop",

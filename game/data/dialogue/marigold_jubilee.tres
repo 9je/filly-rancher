@@ -16,7 +16,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Regional Director, the Jubilee order is in! Cloudsdale wants you on the stage. You'll pull the lever yourself.",
+"text": "The Jubilee order is in, Director! You'll pull the lever yourself!",
 "who": "marigold",
 "mood": "happy",
 "choices": [{
@@ -28,13 +28,13 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "go",
-"text": "Oh, it'll be the most beautiful rainbow Equestria has ever seen.",
+"text": "The most beautiful rainbow ever!",
 "who": "marigold",
 "mood": "happy",
 "event": "ride_lift_jubilee"
 }, {
 "id": "wait",
-"text": "Whenever you're ready, Director.",
+"text": "Whenever you're ready.",
 "who": "marigold",
 "mood": "happy"
 }])

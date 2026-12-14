@@ -14,13 +14,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "And this is the Academy! Well. The Academy wall. The real lessons happen further in, where it's quiet.",
+"text": "And the Academy! Well. The Academy wall.",
 "who": "marigold",
 "mood": "happy",
 "next": "two"
 }, {
 "id": "two",
-"text": "Oh, there go the orientation staff with your friend. Don't worry, she'll be right as rain.",
+"text": "There go the orientation staff with your friend. Right as rain!",
 "who": "marigold",
 "mood": "happy",
 "event": "tumble_taken"

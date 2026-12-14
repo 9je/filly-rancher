@@ -20,7 +20,7 @@ nodes = Array[Dictionary]([{
 "next": "two"
 }, {
 "id": "two",
-"text": "I'm watching the Works. It's quieter if I watch.",
+"text": "It's quieter if I watch.",
 "who": "tumble",
 "mood": "sad",
 "anim": "look"

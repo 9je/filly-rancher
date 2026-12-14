@@ -14,13 +14,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "And the gift shop! Rainbow Dye, every shade named for a pony who's helped. Aren't they lovely?",
+"text": "The gift shop! Rainbow Dye, fresh today.",
 "who": "marigold",
 "mood": "happy",
 "next": "two"
 }, {
 "id": "two",
-"text": "I'll just fetch the next group. Wait right here, {name}. Don't wander. That door is staff only.",
+"text": "I'll fetch the next group. Wait here. That door is staff only.",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",

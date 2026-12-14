@@ -15,38 +15,31 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Postcard for you! From the Academy. Somepony's settling in.",
+"text": "Postcard from the Academy! Funny. Academy mail's always bone dry. Even when it pours up there.",
 "who": "pip",
 "mood": "happy",
 "flag": "pip_cloud_line",
-"next": "two"
-}, {
-"id": "two",
-"text": "Weird thing, though. Academy mail is always bone dry. Even when it's been pouring all week up there.",
-"who": "pip",
-"mood": "neutral",
-"anim": "look",
 "next": "three"
 }, {
 "id": "three",
-"text": "I asked to fly a bundle up myself once. Cloudsdale said the cloud line's staff only, for my safety. Very nicely, they said it.",
+"text": "I offered to fly a bundle up once. Staff only. Very nicely put!",
 "who": "pip",
 "mood": "neutral",
 "choices": [{
-"text": "Maybe it's just well wrapped.",
+"text": "Good wrapping?",
 "next": "wrapped"
 }, {
-"text": "What's up there, really?",
+"text": "What's up there?",
 "next": "really"
 }]
 }, {
 "id": "wrapped",
-"text": "Ha! Maybe. Cloudsdale does love a good envelope.",
+"text": "Ha! Must be.",
 "who": "pip",
 "mood": "happy"
 }, {
 "id": "really",
-"text": "The Academy! Obviously. Lessons and sunshine and... I mean, nopony's ever come back down to say. They're having too much fun, I suppose.",
+"text": "The Academy! Lessons and sunshine and... ha. Lessons.",
 "who": "pip",
 "mood": "neutral",
 "anim": "look"

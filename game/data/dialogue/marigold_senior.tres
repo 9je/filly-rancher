@@ -15,13 +15,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Senior Steward! The Supply Desk at the market has your new equipment. Calm Lamps, a Yield Lens, the works. Contracts go up on the board.",
+"text": "Senior Steward! New kit at the Supply Desk. Calm Lamps, a Yield Lens!",
 "who": "marigold",
 "mood": "happy",
 "next": "two"
 }, {
 "id": "two",
-"text": "Fill them and you'll climb. Regional Director, one day! I just know it.",
+"text": "Fill contracts, climb! Regional Director, one day!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",

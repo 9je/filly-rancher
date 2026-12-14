@@ -6,47 +6,41 @@ speaker: fennel
 priority: 70
 when: {"chapters": [1], "flags_none": ["saw_fennel_wall"]}
 
-start [fennel neutral] Come in out of the drizzle. Mind the cards.
-  -> two
-two [fennel happy look] My Clover. Six years up at the Academy now. She writes every month, regular as rain.
+two [fennel happy look] Mind the cards. My Clover's. Six years at the Academy. Writes every month.
   flag: saw_fennel_wall
   -> three
-three [fennel neutral] "Having a wonderful time. I found my talent." Every month. Never says what it is.
+three [fennel neutral] "Having a wonderful time. I found my talent." Never says what.
   * Can I read one? -> read
-  * You must miss her. -> miss
-read [fennel neutral] Help yourself. They're all the same, mind. She was never one for words.
+  * You miss her. -> miss
+read [fennel neutral] Go on. They're all the same.
   -> end
-miss [fennel sad] Every morning. But Cloudsdale says the ones who go up do better than the ones who stay. And they'd know.
+miss [fennel sad] Every morning.
   -> end
-end [fennel neutral look] Six years of the same card. Funny. She used to write me whole novels.
+end [fennel neutral look] She used to write me whole novels.
 
 === pip_cloud_line
 speaker: pip
 priority: 65
 when: {"chapters": [1], "flags_none": ["pip_cloud_line"]}
 
-start [pip happy] Postcard for you! From the Academy. Somepony's settling in.
+start [pip happy] Postcard from the Academy! Funny. Academy mail's always bone dry. Even when it pours up there.
   flag: pip_cloud_line
-  -> two
-two [pip neutral look] Weird thing, though. Academy mail is always bone dry. Even when it's been pouring all week up there.
   -> three
-three [pip neutral] I asked to fly a bundle up myself once. Cloudsdale said the cloud line's staff only, for my safety. Very nicely, they said it.
-  * Maybe it's just well wrapped. -> wrapped
-  * What's up there, really? -> really
-wrapped [pip happy] Ha! Maybe. Cloudsdale does love a good envelope.
-really [pip neutral look] The Academy! Obviously. Lessons and sunshine and... I mean, nopony's ever come back down to say. They're having too much fun, I suppose.
+three [pip neutral] I offered to fly a bundle up once. Staff only. Very nicely put!
+  * Good wrapping? -> wrapped
+  * What's up there? -> really
+wrapped [pip happy] Ha! Must be.
+really [pip neutral look] The Academy! Lessons and sunshine and... ha. Lessons.
 
 === bramble_dye
 speaker: bramble
 priority: 60
 when: {"chapters": [1], "min": {"deliveries": 3}, "flags_none": ["bramble_dye"]}
 
-start [bramble happy] Ooh, look what came in! Cloudsdale Rainbow Dye. Made with one hundred percent real rainbow!
+start [bramble happy] New stock! Cloudsdale Rainbow Dye. Real rainbow, bottled!
   flag: bramble_dye
   -> two
-two [bramble happy nod] Every shade's got a name. Peach Sunrise, Bluebell Dusk, all sorts. They bottle a new one every time the rainbow gets brighter.
-  -> three
-three [bramble neutral look] Funny, some of the names sound like ponies. Ah well. Shall I put you down for a bottle?
+two [bramble happy nod] Every shade's named. Peach Sunrise. Bluebell Dusk. Clover. A new one each time the rainbow brightens!
 
 === tumble_depot
 speaker: tumble
@@ -58,21 +52,19 @@ when: {"flags_all": ["depot_explained", "invited"], "flags_none": ["tumble_depot
 start [tumble sad] I don't like the crate.
   flag: tumble_depot
   -> two
-two [tumble scared] It smells like rain. Not good rain. The gray kind.
-  * It's just a box, Tumble. -> box
-  * Stay here, then. I'll be quick. -> stay
-box [tumble sad] I know. I'll wait here. You go.
-stay [tumble sad] Okay. Don't put me in it, okay? Promise?
+two [tumble scared] It smells like rain. The gray kind.
+  * It's just a box. -> box
+  * Stay here, then. -> stay
+box [tumble sad] I know.
+stay [tumble sad] Don't put me in it. Promise?
 
 === marigold_vivid
 speaker: marigold
 priority: 50
 when: {"chapters": [1], "flags_none": ["marigold_vivid"]}
 
-start [marigold happy] {name}, a little tip from the head office. The Academy is especially keen on bright ponies this season.
+start [marigold happy] Tip from head office! The Academy loves bright ponies this season. Vivid coats, sunny smiles! There's a bonus!
   flag: marigold_vivid
-  -> two
-two [marigold happy nod] Vivid coats, cheerful temperaments. The happier they are when they go up, the better they do! There's a bonus, of course.
 
 === marigold_invitation
 speaker: marigold
@@ -80,15 +72,11 @@ priority: 95
 # Never before Day 4 (OVERHAUL M3: story beats tied to days, not counts alone).
 when: {"chapters": [1], "min": {"deliveries": 6, "blooms": 2, "day": 5}, "flags_none": ["invited"]}
 
-start [marigold happy] {name}! You've been chosen! the Corporation's top steward this quarter. Look, a gold-edged invitation.
+start [marigold happy] Top steward of the quarter! You're invited to Color Day at the Rainbow Factory, tomorrow at dawn! And your little friend came up in the Placement Lottery!
   flag: invited
-  -> two
-two [marigold happy nod] The Color Day Open House, at the Rainbow Factory itself. Tomorrow at dawn. You'll ride the lift, see the Academy, meet the Chairmare's staff!
-  -> three
-three [marigold happy] And there's more! Your little friend's name came up in the Placement Lottery. She goes up on the very same lift. Such an honor for a Drifter!
   * Tumble? No. -> no
-  * Can I say no for her? -> no
-no [marigold happy] Oh, nopony says no to the Lottery, silly. It's a lottery. See you at dawn!
+  * Can I say no? -> no
+no [marigold happy] Nopony says no to a lottery, silly!
   event: lottery_drawn
 
 === tumble_lottery
@@ -96,13 +84,11 @@ speaker: tumble
 priority: 96
 when: {"flags_all": ["invited"], "flags_none": ["tumble_hides"]}
 
-start [tumble scared cower] I heard her. I'm not going in the crate. I'm not.
+start [tumble scared cower] I heard. I'm not going in the crate. You'll be right there?
   flag: tumble_hides
-  -> two
-two [tumble scared] I'm going to hide under the porch. You'll come with me tomorrow, won't you? You'll be right there?
-  * I'll be right there. -> promise
-  * I won't let them take you. -> promise
-promise [tumble sad] Okay. Okay. Hoof-shake promise. That's the realest kind of promise there is.
+  * Right there. -> promise
+  * They won't take you. -> promise
+promise [tumble sad] Hoof-shake promise. The realest kind.
 
 # ----- Act Two barks (the wrongness in passing) ------------------------------------------
 
@@ -112,7 +98,7 @@ bark: true
 once: false
 when: {"chapters": [1], "flags_none": ["color_day"]}
 
-start [fennel neutral look] Another card from Clover today. Same as the last.
+start [fennel neutral look] Another card from Clover. Same as the last.
 
 === pip_bark_a2
 speaker: pip
@@ -120,7 +106,7 @@ bark: true
 once: false
 when: {"chapters": [1], "flags_none": ["color_day"]}
 
-start [pip neutral] The night carts were busy again. Up and down the lift till morning. Rattle rattle.
+start [pip neutral] Night carts again! Up and down the lift till morning. Rattle rattle.
 
 === bramble_bark_a2
 speaker: bramble
@@ -136,7 +122,7 @@ bark: true
 once: false
 when: {"chapters": [1], "flags_none": ["invited"]}
 
-start [tumble sad look] The rainbow's really bright today. It wasn't this bright before.
+start [tumble sad look] The rainbow's got a new stripe. I counted.
 
 === marigold_bark_a2
 speaker: marigold
@@ -156,7 +142,7 @@ bark: true
 once: false
 when: {"flags_all": ["invited"], "flags_none": ["reveal_done"]}
 
-start [tumble scared look] Is it tomorrow already? It feels like it should be further away.
+start [tumble scared look] Is it tomorrow already?
 
 === tumble_bark_lottery_2
 speaker: tumble
@@ -164,7 +150,7 @@ bark: true
 once: false
 when: {"flags_all": ["invited"], "flags_none": ["reveal_done"]}
 
-start [tumble sad] I practised the hoof-shake. In case you forget it. You won't forget it.
+start [tumble sad] I practised the hoof-shake. In case.
 
 # ----- Color Day barks (P8, playtest 2026-11-08 item 16) ---------------------------------
 # The town on the morning of the lift. Innocent words; the unease is in the face and the beat
@@ -176,7 +162,7 @@ bark: true
 once: false
 when: {"flags_all": ["color_day"], "flags_none": ["reveal_done"]}
 
-start [bramble sad look] Sold the last bottle of Dye at sunup. We've never once sold out before.
+start [bramble sad look] Sold the last bottle of Dye at sunup. Never once sold out before.
 
 === fennel_bark_colorday
 speaker: fennel
@@ -184,7 +170,7 @@ bark: true
 once: false
 when: {"flags_all": ["color_day"], "flags_none": ["reveal_done"]}
 
-start [fennel neutral look] My Clover went up on a Color Day. You give her a wave from me, if you see her.
+start [fennel neutral look] My Clover went up on a Color Day. Give her a wave from me.
 
 === pip_bark_colorday
 speaker: pip
@@ -192,7 +178,7 @@ bark: true
 once: false
 when: {"flags_all": ["color_day"], "flags_none": ["reveal_done"]}
 
-start [pip neutral] Lift's been running since before dawn. Heavy going up. Light coming down.
+start [pip neutral] Lift's been going since dawn. Carts come down so quick today! Ha.
 
 # ----- Color Day (STORY.md R.1): the lift up --------------------------------------------
 
@@ -203,11 +189,9 @@ priority: 120
 once: false
 when: {"flags_all": ["invited", "color_day"], "flags_none": ["reveal_done"]}
 
-start [marigold happy] Happy Color Day, {name}! The lift is waiting, and so is the Rainbow Factory.
-  -> two
-two [marigold happy nod] Your little friend's already aboard. Don't worry, she's in good hooves. Shall we?
+start [marigold happy] Happy Color Day! Your little friend's aboard already. Shall we?
   * Let's go. -> go
-  * Give me a minute. -> wait
-go [marigold happy] Wonderful! Hold on to your hat.
+  * A minute. -> wait
+go [marigold happy] Hold on to your hat!
   event: ride_lift
-wait [marigold happy] Of course. The Factory isn't going anywhere!
+wait [marigold happy] The Factory isn't going anywhere!

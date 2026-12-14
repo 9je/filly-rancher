@@ -14,12 +14,6 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Same lift, same walkway. The lanterns are still out there.",
-"who": "static",
-"mood": "blank",
-"next": "two"
-}, {
-"id": "two",
 "text": "Line first. Then holding. Then the lever. Stay out of the light.",
 "who": "static",
 "mood": "blank",

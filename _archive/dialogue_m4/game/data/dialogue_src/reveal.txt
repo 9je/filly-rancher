@@ -1,0 +1,104 @@
+# The Reveal: Color Day at the Rainbow Factory (STORY.md R.1 to R.6). Run by
+# game/world/factory_run.gd with People.talk_id(); `when` is empty because the scene picks.
+
+=== factory_welcome
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] Welcome to the Rainbow Factory! Mind the step, the clouds are a little springy.
+  -> two
+two [marigold happy nod] Every rainbow over Equestria starts right here. And every pony who comes up the lift helps make it. Follow me!
+
+=== factory_room_welcome
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy look] Our Welcome Hall. Read the posters, they're all true! Every pony has a color. We simply help her find it.
+
+=== factory_room_classroom
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] And this is the Academy! Well. The Academy wall. The real lessons happen further in, where it's quiet.
+  -> two
+two [marigold happy] Oh, there go the orientation staff with your friend. Don't worry, she'll be right as rain.
+  event: tumble_taken
+
+=== factory_room_giftshop
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] And the gift shop! Rainbow Dye, every shade named for a pony who's helped. Aren't they lovely?
+  -> two
+two [marigold happy nod] I'll just fetch the next group. Wait right here, {name}. Don't wander. That door is staff only.
+  event: marigold_leaves
+
+=== factory_spotted
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] There you are! You took a wrong turn, silly. Let's try that again, shall we?
+
+=== factory_window
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold blank] Oh. You found the window.
+  -> two
+two [marigold happy] Don't make that face. Weather needs color, and a Drifter's color was only ever on loan.
+  -> three
+three [marigold happy look] It doesn't hurt. Nopony has ever said it hurts.
+  -> four
+four [marigold happy nod] So, my little offer. Sign the Senior Steward contract: double stipend, better tools, and Tumble struck off the lottery. She goes home with you tonight.
+  * Sign. Tumble comes home, and the line keeps running. -> sign
+  * Refuse. I'll get Tumble out of that line myself. -> run
+sign [marigold happy] Wonderful. I knew you were one of us. She'll be waiting at the lift.
+  event: path_factory
+run [marigold blank] Oh, {name}.
+  -> run2
+run2 [marigold blank look] Then you'd better be quick. I'll count to ten. That's a kindness.
+  event: path_rescue
+
+# ----- the climaxes ---------------------------------------------------------------------
+
+=== jubilee_welcome
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] Regional Director! Everypony came. Listen to them!
+  -> two
+two [marigold happy nod] Come on, the stage is all the way in. Mind the confetti.
+
+=== jubilee_stage
+speaker: marigold
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [marigold happy] Equestria, the Jubilee Rainbow! And the pony who made it possible.
+  -> two
+two [marigold happy look] Go on, Director. The lever is yours.
+
+=== lights_out_landing
+speaker: static
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [static blank] Same lift, same walkway. The lanterns are still out there.
+  -> two
+two [static blank nod] Line first. Then holding. Then the lever. Stay out of the light.
+
+=== clover_found
+speaker: clover
+once: false
+when: {"flags_all": ["in_factory"]}
+
+start [clover scared] Is it... is Papa with you? He got my postcards?
+  -> two
+two [clover happy] He kept them? All of them? Okay. Okay. I can walk.

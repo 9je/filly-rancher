@@ -18,7 +18,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Pylons, at night. If you can get past the lanterns, the corrals too. Marked ponies can walk the Lantern Line past the Everfree, and live.",
+"text": "Pylons, at night. Corrals, past the lanterns. Marked ponies can walk the Lantern Line.",
 "who": "static",
 "mood": "blank"
 }])

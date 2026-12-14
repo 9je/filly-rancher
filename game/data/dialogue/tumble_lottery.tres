@@ -15,27 +15,21 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "I heard her. I'm not going in the crate. I'm not.",
+"text": "I heard. I'm not going in the crate. You'll be right there?",
 "who": "tumble",
 "mood": "scared",
 "anim": "cower",
 "flag": "tumble_hides",
-"next": "two"
-}, {
-"id": "two",
-"text": "I'm going to hide under the porch. You'll come with me tomorrow, won't you? You'll be right there?",
-"who": "tumble",
-"mood": "scared",
 "choices": [{
-"text": "I'll be right there.",
+"text": "Right there.",
 "next": "promise"
 }, {
-"text": "I won't let them take you.",
+"text": "They won't take you.",
 "next": "promise"
 }]
 }, {
 "id": "promise",
-"text": "Okay. Okay. Hoof-shake promise. That's the realest kind of promise there is.",
+"text": "Hoof-shake promise. The realest kind.",
 "who": "tumble",
 "mood": "sad"
 }])

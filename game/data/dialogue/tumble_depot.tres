@@ -22,24 +22,24 @@ nodes = Array[Dictionary]([{
 "next": "two"
 }, {
 "id": "two",
-"text": "It smells like rain. Not good rain. The gray kind.",
+"text": "It smells like rain. The gray kind.",
 "who": "tumble",
 "mood": "scared",
 "choices": [{
-"text": "It's just a box, Tumble.",
+"text": "It's just a box.",
 "next": "box"
 }, {
-"text": "Stay here, then. I'll be quick.",
+"text": "Stay here, then.",
 "next": "stay"
 }]
 }, {
 "id": "box",
-"text": "I know. I'll wait here. You go.",
+"text": "I know.",
 "who": "tumble",
 "mood": "sad"
 }, {
 "id": "stay",
-"text": "Okay. Don't put me in it, okay? Promise?",
+"text": "Don't put me in it. Promise?",
 "who": "tumble",
 "mood": "sad"
 }])

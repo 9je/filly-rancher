@@ -22,19 +22,13 @@ nodes = Array[Dictionary]([{
 "next": "two"
 }, {
 "id": "two",
-"text": "Clover. That's my Clover's name. Intake, the spring before last. \"Holding, long term.\"",
-"who": "fennel",
-"mood": "sad",
-"next": "three"
-}, {
-"id": "three",
-"text": "Every postcard said she was happy. Every one. I kept them all on the wall.",
+"text": "Clover. Spring before last. \"Holding, long term.\"",
 "who": "fennel",
 "mood": "sad",
 "next": "four"
 }, {
 "id": "four",
-"text": "You go up there, you find her. And until you do, my barn's for anypony who needs it.",
+"text": "Every card said she was happy. Find her. My barn's open.",
 "who": "fennel",
 "mood": "blank",
 "anim": "nod",

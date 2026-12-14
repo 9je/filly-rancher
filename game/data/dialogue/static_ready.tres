@@ -19,16 +19,9 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "All four pylons. The rainbow's down to a smudge. They're scrambling up there.",
+"text": "All four. Rainbow's a smudge. Color Day's tomorrow. Line, holding, lever. Ready?",
 "who": "static",
 "mood": "happy",
-"next": "two"
-}, {
-"id": "two",
-"text": "It's Color Day tomorrow. Same lift. Same walkway. Free the line, find holding, and pull the lever the other way. Ready?",
-"who": "static",
-"mood": "blank",
-"anim": "nod",
 "choices": [{
 "text": "Take us up.",
 "next": "go"
@@ -38,13 +31,13 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "go",
-"text": "Then let's turn the lights out.",
+"text": "Lights out, then.",
 "who": "static",
 "mood": "happy",
 "event": "ride_lift_lights_out"
 }, {
 "id": "wait",
-"text": "Don't wait too long. Heat doesn't.",
+"text": "Don't wait long.",
 "who": "static",
 "mood": "blank"
 }])

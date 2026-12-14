@@ -10,13 +10,11 @@ when: {"path": "rescue", "flags_none": ["static_met"]}
 
 # PLAYTEST 2026-11-10 ITEM 25 ("dialogue with mayor was terrible after"): four flat lines that
 # dumped the whole of Act Three. Now a pony with a reason, and one job to start with.
-start [static blank] You ran. Good. I've stood at this fence a long time, waiting for a steward to run.
-  -> two
-two [static sad look] I went up on a Color Day too. I came back down without mine.
+start [static blank] You ran. Good. I went up on a Color Day too. Came back without mine.
   -> three
-three [static blank nod] Four pylons feed that rainbow, one in every region. Cut them at night and the Works goes hungry.
+three [static blank nod] Four pylons feed that rainbow. Cut them, at night.
   -> four
-four [static happy] Cut all four, and I'll get you back inside. Find friends on the way. You'll need them.
+four [static happy] All four, and I'll get you back inside. Find friends.
   flag: static_met
 
 === static_status
@@ -24,7 +22,7 @@ speaker: static
 priority: 60
 when: {"path": "rescue", "flags_all": ["static_met"], "max": {"pylons": 3}}
 
-start [static blank] Pylons, at night. If you can get past the lanterns, the corrals too. Marked ponies can walk the Lantern Line past the Everfree, and live.
+start [static blank] Pylons, at night. Corrals, past the lanterns. Marked ponies can walk the Lantern Line.
 
 === static_ready
 speaker: static
@@ -33,23 +31,21 @@ priority: 115
 once: false
 when: {"path": "rescue", "flags_all": ["static_met"], "flags_none": ["climax_done"], "min": {"pylons": 4}}
 
-start [static happy] All four pylons. The rainbow's down to a smudge. They're scrambling up there.
-  -> two
-two [static blank nod] It's Color Day tomorrow. Same lift. Same walkway. Free the line, find holding, and pull the lever the other way. Ready?
+start [static happy] All four. Rainbow's a smudge. Color Day's tomorrow. Line, holding, lever. Ready?
   * Take us up. -> go
   * Not yet. -> wait
-go [static happy] Then let's turn the lights out.
+go [static happy] Lights out, then.
   event: ride_lift_lights_out
-wait [static blank] Don't wait too long. Heat doesn't.
+wait [static blank] Don't wait long.
 
 === pip_recruit
 speaker: pip
 priority: 100
 when: {"path": "rescue", "min": {"raids": 1}, "flags_none": ["ally_pip"]}
 
-start [pip scared] I heard about the corral. Everypony on my route heard. You did that?
+start [pip scared] The corral! That was you?
   -> two
-two [pip neutral nod] I carry Cloudsdale's letters. I see the Collectors' schedule before they do. From now on, so will you.
+two [pip neutral nod] I see the Collectors' schedule first. Now so do you.
   flag: ally_pip
 
 === bramble_recruit
@@ -57,9 +53,9 @@ speaker: bramble
 priority: 100
 when: {"path": "rescue", "min": {"dyed": 1}, "flags_none": ["ally_bramble"]}
 
-start [bramble scared] That was my cellar vat you used. I could smell it from the stall.
+start [bramble scared] That was my cellar vat. I smelled it from the stall.
   -> two
-two [bramble neutral nod] Don't apologize. I've been dyeing bunting for the Factory for twenty years. About time it dyed something useful. My cellar's open, for anypony who needs hiding.
+two [bramble neutral nod] Twenty years dyeing their bunting. About time it did some good. My cellar's open.
   flag: ally_bramble
 
 === fennel_recruit
@@ -69,11 +65,9 @@ when: {"path": "rescue", "flags_all": ["intake_ledger"], "flags_none": ["ally_fe
 
 start [fennel blank] What's that paper? Give it here.
   -> two
-two [fennel sad] Clover. That's my Clover's name. Intake, the spring before last. "Holding, long term."
-  -> three
-three [fennel sad] Every postcard said she was happy. Every one. I kept them all on the wall.
+two [fennel sad] Clover. Spring before last. "Holding, long term."
   -> four
-four [fennel blank nod] You go up there, you find her. And until you do, my barn's for anypony who needs it.
+four [fennel blank nod] Every card said she was happy. Find her. My barn's open.
   flag: ally_fennel
 
 # ----- the Factory path --------------------------------------------------------------
@@ -83,9 +77,9 @@ speaker: marigold
 priority: 90
 when: {"path": "factory", "flags_none": ["marigold_senior_done"]}
 
-start [marigold happy] Senior Steward! The Supply Desk at the market has your new equipment. Calm Lamps, a Yield Lens, the works. Contracts go up on the board.
+start [marigold happy] Senior Steward! New kit at the Supply Desk. Calm Lamps, a Yield Lens!
   -> two
-two [marigold happy nod] Fill them and you'll climb. Regional Director, one day! I just know it.
+two [marigold happy nod] Fill contracts, climb! Regional Director, one day!
   flag: marigold_senior_done
 
 === marigold_jubilee
@@ -95,12 +89,12 @@ priority: 120
 once: false
 when: {"path": "factory", "flags_all": ["jubilee_ready"], "flags_none": ["climax_done"]}
 
-start [marigold happy] Regional Director, the Jubilee order is in! Cloudsdale wants you on the stage. You'll pull the lever yourself.
+start [marigold happy] The Jubilee order is in, Director! You'll pull the lever yourself!
   * Take me up. -> go
   * Not today. -> wait
-go [marigold happy] Oh, it'll be the most beautiful rainbow Equestria has ever seen.
+go [marigold happy] The most beautiful rainbow ever!
   event: ride_lift_jubilee
-wait [marigold happy] Whenever you're ready, Director.
+wait [marigold happy] Whenever you're ready.
 
 === tumble_porch
 speaker: tumble
@@ -109,7 +103,7 @@ when: {"path": "factory"}
 
 start [tumble blank] ...
   -> two
-two [tumble sad look] I'm watching the Works. It's quieter if I watch.
+two [tumble sad look] It's quieter if I watch.
 
 === pip_silent
 speaker: pip
@@ -125,4 +119,4 @@ speaker: bramble
 priority: 40
 when: {"path": "factory", "min": {"rank": 3}}
 
-start [bramble happy] Welcome to Cloudsdale Provisions! Today's special: Rainbow Dye, every shade named for a pony who's helped.
+start [bramble happy] Cloudsdale Provisions! Rainbow Dye, a new shade every morning! Lovely. Lovely.

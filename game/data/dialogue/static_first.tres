@@ -15,27 +15,20 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "You ran. Good. I've stood at this fence a long time, waiting for a steward to run.",
+"text": "You ran. Good. I went up on a Color Day too. Came back without mine.",
 "who": "static",
 "mood": "blank",
-"next": "two"
-}, {
-"id": "two",
-"text": "I went up on a Color Day too. I came back down without mine.",
-"who": "static",
-"mood": "sad",
-"anim": "look",
 "next": "three"
 }, {
 "id": "three",
-"text": "Four pylons feed that rainbow, one in every region. Cut them at night and the Works goes hungry.",
+"text": "Four pylons feed that rainbow. Cut them, at night.",
 "who": "static",
 "mood": "blank",
 "anim": "nod",
 "next": "four"
 }, {
 "id": "four",
-"text": "Cut all four, and I'll get you back inside. Find friends on the way. You'll need them.",
+"text": "All four, and I'll get you back inside. Find friends.",
 "who": "static",
 "mood": "happy",
 "flag": "static_met"

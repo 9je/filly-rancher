@@ -15,32 +15,25 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Happy Color Day, {name}! The lift is waiting, and so is the Rainbow Factory.",
+"text": "Happy Color Day! Your little friend's aboard already. Shall we?",
 "who": "marigold",
 "mood": "happy",
-"next": "two"
-}, {
-"id": "two",
-"text": "Your little friend's already aboard. Don't worry, she's in good hooves. Shall we?",
-"who": "marigold",
-"mood": "happy",
-"anim": "nod",
 "choices": [{
 "text": "Let's go.",
 "next": "go"
 }, {
-"text": "Give me a minute.",
+"text": "A minute.",
 "next": "wait"
 }]
 }, {
 "id": "go",
-"text": "Wonderful! Hold on to your hat.",
+"text": "Hold on to your hat!",
 "who": "marigold",
 "mood": "happy",
 "event": "ride_lift"
 }, {
 "id": "wait",
-"text": "Of course. The Factory isn't going anywhere!",
+"text": "The Factory isn't going anywhere!",
 "who": "marigold",
 "mood": "happy"
 }])

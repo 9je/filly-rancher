@@ -20,33 +20,20 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "{name}! You've been chosen! the Corporation's top steward this quarter. Look, a gold-edged invitation.",
+"text": "Top steward of the quarter! You're invited to Color Day at the Rainbow Factory, tomorrow at dawn! And your little friend came up in the Placement Lottery!",
 "who": "marigold",
 "mood": "happy",
 "flag": "invited",
-"next": "two"
-}, {
-"id": "two",
-"text": "The Color Day Open House, at the Rainbow Factory itself. Tomorrow at dawn. You'll ride the lift, see the Academy, meet the Chairmare's staff!",
-"who": "marigold",
-"mood": "happy",
-"anim": "nod",
-"next": "three"
-}, {
-"id": "three",
-"text": "And there's more! Your little friend's name came up in the Placement Lottery. She goes up on the very same lift. Such an honor for a Drifter!",
-"who": "marigold",
-"mood": "happy",
 "choices": [{
 "text": "Tumble? No.",
 "next": "no"
 }, {
-"text": "Can I say no for her?",
+"text": "Can I say no?",
 "next": "no"
 }]
 }, {
 "id": "no",
-"text": "Oh, nopony says no to the Lottery, silly. It's a lottery. See you at dawn!",
+"text": "Nopony says no to a lottery, silly!",
 "who": "marigold",
 "mood": "happy",
 "event": "lottery_drawn"

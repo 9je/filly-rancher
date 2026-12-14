@@ -14,14 +14,8 @@ when = {
 "flags_none": ["met_fennel"]
 }
 nodes = Array[Dictionary]([{
-"id": "start",
-"text": "So you're the new one. Fennel. I farm the plot over the hill, since before your roof started leaking.",
-"who": "fennel",
-"mood": "neutral",
-"next": "two"
-}, {
 "id": "two",
-"text": "Catch yourself a Drifter and she'll need somewhere to go. That's a pen plot by your porch. Build on it, and let her out inside.",
+"text": "Fennel. Over the hill. Catch a Drifter, she'll need a pen. Build on that plot by your porch.",
 "who": "fennel",
 "mood": "neutral",
 "flag": "met_fennel",
@@ -29,12 +23,12 @@ nodes = Array[Dictionary]([{
 "next": "three"
 }, {
 "id": "three",
-"text": "Then feed her what she likes. Every pony has her own favorite, no two alike. Here. My old treat pouch. Toss one where she can see it and watch her ears.",
+"text": "Then feed her. No two like the same. My old treat pouch. Toss one, watch her ears.",
 "who": "fennel",
 "mood": "happy",
 "event": "gift_treat_pouch",
 "choices": [{
-"text": "How do I tell what she likes?",
+"text": "How do I tell?",
 "next": "likes"
 }, {
 "text": "Anything else?",
@@ -42,13 +36,13 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "likes",
-"text": "Try things. One who loves what you tossed comes trotting, and she'll sit quiet as a lamb in that Scoop of yours. Hay's safe. Daisies for the fussy ones.",
+"text": "Try things. One who loves it comes trotting. Hay's safe.",
 "who": "fennel",
 "mood": "neutral",
 "next": "else"
 }, {
 "id": "else",
-"text": "A pony who's fed and settled makes gems. A pony who's happy long enough... well. You'll see that too.",
+"text": "Fed and settled, she makes gems. Keep her happy. That's the whole job.",
 "who": "fennel",
 "mood": "happy"
 }])

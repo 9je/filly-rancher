@@ -14,13 +14,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Welcome to the Rainbow Factory! Mind the step, the clouds are a little springy.",
-"who": "marigold",
-"mood": "happy",
-"next": "two"
-}, {
-"id": "two",
-"text": "Every rainbow over Equestria starts right here. And every pony who comes up the lift helps make it. Follow me!",
+"text": "Welcome to the Rainbow Factory! Every rainbow starts here. Mind the step!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod"

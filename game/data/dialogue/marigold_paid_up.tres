@@ -15,14 +15,14 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "{name}! Paid in full! I don't think a steward has ever done it so quickly. The office sent a little card.",
+"text": "Paid in full! Nopony's ever been so quick!",
 "who": "marigold",
 "mood": "happy",
 "flag": "marigold_paid_up",
 "next": "two"
 }, {
 "id": "two",
-"text": "Of course, bits won't do for the rest, dear. The quota stands, the same as always. The Academy is ever so grateful for every color you send up.",
+"text": "Of course, bits don't settle the rest, dear. The Requisition stands!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
@@ -30,17 +30,17 @@ nodes = Array[Dictionary]([{
 "text": "What rest?",
 "next": "rest"
 }, {
-"text": "Thank you, Marigold.",
+"text": "Thanks.",
 "next": "thanks"
 }]
 }, {
 "id": "rest",
-"text": "Oh, the program! It runs on ponies, not bits. Silly me, I make it sound so serious.",
+"text": "Oh, the program! Silly me.",
 "who": "marigold",
 "mood": "happy"
 }, {
 "id": "thanks",
-"text": "No, thank you. Truly. Now, back to those lovely pens!",
+"text": "Back to those lovely pens!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod"
