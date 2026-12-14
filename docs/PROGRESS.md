@@ -47,7 +47,9 @@ Known, not yet fixed:
 - [x] Race knacks at level 3: Green Hoof (earth eats slower), Cloud Catcher (pegasus: every 4th gem doubled), Spark (happy unicorn lifts her pen); sparkles over the pony.
 - [x] Wild food: bushes in the meadows ripen at dawn, walk through to pick (owner's "broke with full pens").
 - [x] Favours pay 3 apples as well as bits.
-- [ ] Pony shows (a daily ribbon for a levelled pony); naive first playthrough at 3+ hours (measure).
+- [x] Pony Show (265e362): a podium in the square, Coat / Spirit / Speed by day, three rivals rising with the day, purse and a bond bump; renders scratchpad/show_wt looked at.
+- [x] The Bloom wait shows its lever: "Play again in 12 s (Bloom 45%)" (59e0d32).
+- [ ] Naive first playthrough at 3+ hours: the clock caps the week near 1.5-2.5 h (DECISIONS); measure, then lengthen.
 
 ## M6 the rot (started, plan in docs/ROT.md)
 - [x] Grey by day (dread 0 on Days 1-2, to 0.22 on Color Day); morning card cools; HUD says "yield" from Day 6.
