@@ -40,3 +40,59 @@ func _summary() -> String:
 		if w != null:
 			day = int(w.call("cycle_index")) + 1
 	return "%s\nINFORMED_BOT mode=%s day_reached=%d" % [super(), mode, day]
+
+
+# --- the week (OVERHAUL M3) --------------------------------------------------------------
+## A player on a second run sleeps once the day's Requisition is met: the week is seven days,
+## and the bot must reach day 7 to prove the economy (OVERHAUL.md M3). Real input: it walks to
+## the farmhouse door and presses E on the sleep prompt.
+var _slept_cycle := -1
+
+
+func _path_work() -> bool:
+	if await _sleep_if_met():
+		return true
+	return await super()
+
+
+func _requisition_met() -> bool:
+	if _game_state_node() == null:
+		return false
+	var l: Object = _game_state_node().get("ledger")
+	var w: Object = ranch.get("_world")
+	if l == null or w == null:
+		return false
+	var cycle: int = int(w.call("cycle_index"))
+	# Day 1 asks nothing: sleep once the lessons have had a day's daylight.
+	if int(l.get("quota")) <= 0:
+		return cycle == 0 and int(w.call("phase")) >= WorldState.Phase.DUSK
+	return float(l.get("yield_this_period")) + 0.001 >= float(l.get("quota"))
+
+
+func _game_state_node() -> Node:
+	return ranch.get("_game_state") if _ranch_ok() else null
+
+
+func _sleep_if_met() -> bool:
+	var w: Object = ranch.get("_world") if _ranch_ok() else null
+	if w == null or int(w.call("cycle_index")) == _slept_cycle or not _requisition_met():
+		return false
+	var house: Node3D = ranch.get_node_or_null(^"Buildings/Farmhouse")
+	if house == null:
+		return false
+	_say("the Requisition is met: walks home to sleep")
+	await _walk(house.global_position, 3.0, 90.0)
+	for i in 3:
+		var act: Dictionary = _interaction()
+		if int(act.get("kind", -1)) == InteractionScript.Kind.SLEEP:
+			var before: int = int(w.call("cycle_index"))
+			await _press(&"interact")
+			await _wait(6.0)
+			if int(w.call("cycle_index")) > before:
+				_slept_cycle = before
+				_milestone("slept: day %d" % (before + 2))
+				return true
+		await _wait(1.0)
+	_say("could not find the sleep prompt at the farmhouse ('%s')" % _prompt())
+	_slept_cycle = int(w.call("cycle_index"))
+	return true

@@ -18,3 +18,7 @@ Notes:
 - naive and skipper ran 12 min of wall time each (about 8 min of play).
 - Economy sim (tools/econ_sim.py, current rules): optimizer meets the fixed quota by day 2 in 99.8% of runs; hoarding ends day 7 with 64.2k bits. Draft M3 rules (tools/econ_sim_v2.py): every strategy reaches day 7.
 - optimizer_2 (alone on the GPU, 45 min wall): reached the Factory reveal at 19:39 of play, on day 2, with 18 deliveries (1 Bloom). All 34 errors are the bot harness touching a freed node after the lift's scene change; 0 game errors. This is the "too fast" problem in numbers: the whole first arc in 20 minutes. M3 and M5 target day 7 and 3-5 hours.
+
+## M3, first rules in (2026-12-13)
+
+- optimizer_3 (60 min wall, before the scarcity change): 43.4 min of play, reached day 3. 63 deliveries, all blank Drifters: 21 on day 1, 30 on day 2, 12 on day 3 (one catch about every 35 s, as the sim assumes). No invitation before Day 4, so no reveal on day 2 (optimizer_2 reached it at 19:39). The Collectors took nobody: days 2-3 ask 12 and 30. Blanks top out near 30 colour a day, so day 5's 90 and day 6's 140 need kept, levelled ponies, which is what the design intends. Not yet proven on real input; optimizer_4 sleeps once the day's Requisition is met, to reach day 7.
