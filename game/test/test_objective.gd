@@ -100,7 +100,9 @@ func test_the_card_names_what_the_ring_points_at() -> void:
 	assert_eq(ObjectiveScript.for_guide(&"talk", story).goal, &"talk")
 	assert_eq(ObjectiveScript.for_guide(&"market", story).goal, &"market")
 	assert_eq(ObjectiveScript.for_guide(&"pens", story).goal, &"pens")
-	assert_eq(ObjectiveScript.for_guide(&"depot", story), story, "the ring on the story's place: the story's words")
+	# Owner 2026-12-13: the Depot as a chore (pens full) has its own words; on the story's own
+	# place (goal depot) the story's words still win (first line of for_guide).
+	assert_eq(ObjectiveScript.for_guide(&"depot", story).goal, &"depot", "pens full: to the Depot")
 	assert_eq(ObjectiveScript.for_guide(&"", story), story)
 	for g: StringName in [&"mail", &"talk", &"market", &"pens", &"catch"]:
 		var o := ObjectiveScript.for_guide(g, story)

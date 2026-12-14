@@ -153,3 +153,15 @@ func test_a_bloom_away_from_her_calls_her_over() -> void:
 	var o: Dictionary = load("res://systems/objective.gd").for_guide(&"bloomed", {})
 	assert_eq(o["goal"], &"bloomed")
 	assert_string_contains(String(o["words"]), "found her mark")
+
+
+## Owner 2026-12-13: pens full and broke, the only move was sleep. Full up, the guide sends
+## her to the Depot (a delivery pays now), not to pens with no room.
+func test_pens_full_sends_her_to_the_depot() -> void:
+	var s := {"has_scoop": true, "bag": 12, "bag_full": true, "pen_room": 0, "pens": 2, "tasks": []}
+	assert_eq(Guide.pick(s), &"depot", "bag and pens full: the Depot")
+	s["bag_full"] = false
+	s["bag"] = 3
+	assert_eq(Guide.pick(s), &"depot", "some in the bag, no room anywhere: the Depot")
+	s["pen_room"] = 2
+	assert_eq(Guide.pick(s), &"", "room in a pen: no nagging past the lessons")

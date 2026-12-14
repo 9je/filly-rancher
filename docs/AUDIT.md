@@ -116,3 +116,9 @@ Verdict: "Not yet. The town and the menus would pass on a store page, but the he
 
 Good already: the town buildings, the letters and mailbox, the HUD.
 - naive_2, after the fixes (7.4 min of play): Fennel's pen talk at 5:57, then **Tumble introduced herself at 6:32**. That is the owner's note verified in a real run. The run then stood 6 min under "Old Fennel has news" because a repeatable talk stayed "news" for good. FIXED: news means unheard (talk_library.gd; test in test_people).
+
+## 11. Owner note 2026-12-13: "idk what you're supposed to do when you fill your pens and have no money except sleep ... every day until we were rich and had max pens, then farmed money; it's just pass time"
+
+- The trail made it worse: with the bag and the pens full it pointed back at the pens. FIXED: full up, the trail and the card send her to the Depot ("Pens full: deliver for bits"). A delivery pays now and counts toward tonight's Requisition (test_guide).
+- Sleeping until rich: gems now pay about a fifth as much (M3 scarcity), and full pens owe the Requisition every dawn. Short, and the Collectors take your best.
+- Still open (M3/M4): daytime money besides waiting (paid favours and errands), and night with a purpose. Both are needed so that a full pen and an empty purse always leave something to do now.

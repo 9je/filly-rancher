@@ -80,6 +80,9 @@ static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		&"catch":
 			return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
+		&"depot":
+			# Pens full (owner 2026-12-13): a delivery pays now and counts toward tonight.
+			return _o(&"full", &"depot", PlaceSign.Icon.CRATE, "Pens full: deliver for bits")
 		&"sighting":
 			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony Tumble saw")
 		&"bloomed":

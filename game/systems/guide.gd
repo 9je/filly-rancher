@@ -25,13 +25,19 @@ static func pick(s: Dictionary) -> StringName:
 		# The first minutes are people: whoever hands her the Scoop has the "!".
 		return &"talk" if news else story
 	var bag := int(s.get("bag", 0))
+	# PENS FULL, BAG FULL: THE DEPOT, NOT THE PENS (owner 2026-12-13: "idk what you're supposed
+	# to do when you fill your pens and have no money except sleep"). With no room anywhere, the
+	# trail went to pens that could not take her; a delivery pays now and counts tonight.
+	var full_up := int(s.get("pen_room", 1)) <= 0 and int(s.get("pens", 0)) > 0
 	if bool(s.get("bag_full", false)):
-		return &"pens"
+		return &"depot" if full_up else &"pens"
 	var open := {}
 	for t: Dictionary in s.get("tasks", []):
 		if not bool(t.get("done", false)) and not bool(t.get("paid", false)):
 			open[String(t.get("id", ""))] = true
 	var learning := not open.is_empty()
+	if full_up and bag > 0 and not learning:
+		return &"depot"
 	if learning and bag > 0 and int(s.get("pen_room", 0)) > 0 and open.has("tutorial_pen"):
 		return &"pens"
 	# A PONY TUMBLE HAS JUST POINTED OUT (PT8; playtest 2026-11-05: "it said octavia to north

@@ -11199,6 +11199,7 @@ func _guide_state() -> Dictionary:
 			room += maxi(0, pen.capacity - pen.count())
 			pen_gems += pen.gems()
 	s["pen_room"] = room
+	s["pens"] = _built_pen_count()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
