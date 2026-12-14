@@ -761,3 +761,8 @@ func test_the_debt_row_shows_what_is_owed_and_the_collection_count() -> void:
 	assert_true(_hud.debt_state()["warn"], "a day off and short warns")
 	_hud.set_debt({"balance": 0, "closed": true})
 	assert_false(_hud.debt_state()["visible"], "a cleared debt leaves the HUD")
+
+
+func test_the_requisition_word_turns_to_yield_on_day_six() -> void:
+	assert_eq(HUD.debt_quota_text({"quota": 90, "delivered": 3}), "3/90 colour by dawn")
+	assert_eq(HUD.debt_quota_text({"quota": 140, "delivered": 3}), "3/140 yield by dawn")

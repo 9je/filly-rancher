@@ -1571,7 +1571,14 @@ static func debt_quota_text(status: Dictionary) -> String:
 	# OVERHAUL M3: today's Requisition, in colour, due by the next dawn.
 	if int(status.get("quota", 0)) <= 0:
 		return "No Requisition today"
-	return "%d/%d colour by dawn" % [int(status.get("delivered", 0)), int(status.get("quota", 0))]
+	# THE WORD TURNS (OVERHAUL M6, docs/ROT.md): from Day 6's Requisition it is "yield".
+	var q := int(status.get("quota", 0))
+	var word := "yield" if q >= ROT_YIELD_QUOTA else "colour"
+	return "%d/%d %s by dawn" % [int(status.get("delivered", 0)), q, word]
+
+
+## Day 6's Requisition (systems/ledger.gd QUOTA_BY_DAY): from here the HUD says "yield".
+const ROT_YIELD_QUOTA := 140
 
 
 ## The debt row as read: {visible, owed, quota, warn}.

@@ -75,7 +75,7 @@ func is_open() -> bool:
 func show_report(day: int, rows: Array) -> bool:
 	if _open:
 		return false
-	_title = "Good morning! Day %d" % day
+	_title = title_for(day)
 	_shown_rows = rows.duplicate()
 	_build()
 	_open = true
@@ -237,3 +237,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action(&"ui_cancel") or event.is_action(&"ui_accept") or event.is_action(&"interact"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+## THE GREETING COOLS (OVERHAUL M6, docs/ROT.md): cheerful to Day 4, then shorter each day.
+static func title_for(day: int) -> String:
+	if day <= 4:
+		return "Good morning! Day %d" % day
+	if day == 5:
+		return "Morning. Day 5"
+	if day == 6:
+		return "Day 6."
+	if day == 7:
+		return "Color Day."
+	return "Day %d." % day

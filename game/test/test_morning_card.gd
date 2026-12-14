@@ -120,3 +120,9 @@ func test_the_card_still_hears_the_player_while_the_world_is_paused() -> void:
 	go.pressed.emit()
 	get_tree().paused = false
 	assert_false(card.is_open())
+
+
+func test_the_greeting_cools_by_day() -> void:
+	assert_eq(MorningCard.title_for(2), "Good morning! Day 2")
+	assert_eq(MorningCard.title_for(5), "Morning. Day 5")
+	assert_eq(MorningCard.title_for(7), "Color Day.")
