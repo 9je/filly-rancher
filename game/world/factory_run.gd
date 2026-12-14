@@ -275,6 +275,7 @@ func _build() -> void:
 	add_child(sun)
 	interior = InteriorScript.new()
 	interior.name = "Interior"
+	interior.dye_shades = dye_shades_from(_game_state.book if _game_state != null else null)
 	add_child(interior)
 	player = PlayerScene.instantiate()
 	player.name = "Player"
@@ -846,3 +847,16 @@ func _on_effect(kind: StringName, value: String) -> void:
 			outcome = &"factory"
 		"path_rescue":
 			outcome = &"rescue"
+
+
+## The dye shelf's jars: every pony this save delivered, newest first (OVERHAUL M4).
+static func dye_shades_from(book: PonyBook) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if book == null:
+		return out
+	for i in range(book.delivered.size() - 1, -1, -1):
+		var e: Dictionary = book.delivered[i]
+		var look: Dictionary = e.get("look", {})
+		out.append({"name": str(e.get("name", "")),
+			"coat": Color.html(str(look.get("coat", "ffffff")))})
+	return out

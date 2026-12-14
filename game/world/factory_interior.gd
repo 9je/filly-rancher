@@ -36,6 +36,11 @@ const ROOMS: Array[Dictionary] = [
 ]
 
 var rooms: Dictionary = {}
+## THE DYE SHELF (OVERHAUL M4, Act Two's planted clue paid off): the ponies this save
+## delivered, newest first, as {name, coat}. Each is a jar of Rainbow Dye in her coat colour,
+## labelled with her name. Set before build(); empty gives the catalogue's own shade names.
+var dye_shades: Array[Dictionary] = []
+const DYE_SHELF_MAX := 12
 var _cache: Dictionary = {}
 
 ## THE WALL BETWEEN THE LENS AND HER STEPS ASIDE (pre-review 2026-11-21, item 2: at every
@@ -442,6 +447,7 @@ func _dress(room: Node3D, spec: Dictionary, markers: Node3D) -> void:
 			_piece("fx_counter", room, Vector3(-3.0, 0, -1.0), 90.0)
 			_mark(markers, "guide", Vector3(1.5, 0, 1.0))
 			_mark(markers, "service_door", Vector3(half - 1.2, 0, -3.5))
+			_dye_shelf(room, half)
 			# THE WAY ON IS STAFF ONLY, AND SAYS SO (playtest 2026-11-10 item 10: she walked
 			# through with nothing to say she was trespassing). A plate beside the arch into
 			# the metal rooms; the objective card says to sneak.
@@ -536,3 +542,53 @@ func _processing_floor(room: Node3D, centre: Vector3) -> void:
 	m.name = "QueueStart"
 	m.position = Vector3(5.0, 0, 3.0)
 	hall.add_child(m)
+
+
+## Two rows of jars on the wall behind the counter, each a delivered pony's coat with her
+## name on the label. No sign explains it.
+func _dye_shelf(room: Node3D, half: float) -> void:
+	var shades := dye_shades.slice(0, DYE_SHELF_MAX)
+	if shades.is_empty():
+		for i in 6:
+			var c := Color.from_hsv(float(i) / 6.0, 0.45, 0.95)
+			shades.append({"name": PonyGenerator.shade_name(c, i + 1), "coat": c})
+	var plank := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.35, 0.06, 6.4)
+	plank.mesh = pm
+	for y in [1.25, 1.85]:
+		var p := plank.duplicate() as MeshInstance3D
+		p.position = Vector3(-half + 0.3, y - 0.03, 0.0)
+		room.add_child(p)
+	plank.free()
+	for i in shades.size():
+		var row := i / 6
+		var col := i % 6
+		var at := Vector3(-half + 0.32, 1.25 + 0.6 * row, -2.7 + col * 1.08)
+		var jar := MeshInstance3D.new()
+		jar.name = "Dye%d" % i
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.14
+		cm.bottom_radius = 0.16
+		cm.height = 0.36
+		var mat := StandardMaterial3D.new()
+		var coat: Color = shades[i].get("coat", Color.WHITE)
+		mat.albedo_color = coat
+		mat.emission_enabled = true
+		mat.emission = coat
+		mat.emission_energy_multiplier = 0.35
+		mat.roughness = 0.25
+		cm.material = mat
+		jar.mesh = cm
+		jar.position = at + Vector3(0, 0.18, 0)
+		room.add_child(jar)
+		var tag := Label3D.new()
+		tag.name = "DyeTag%d" % i
+		tag.text = str(shades[i].get("name", ""))
+		tag.font_size = 22
+		tag.pixel_size = 0.0035
+		tag.modulate = Color(0.25, 0.18, 0.12)
+		tag.outline_size = 0
+		tag.position = at + Vector3(0.18, 0.12, 0)
+		tag.rotation.y = deg_to_rad(90.0)
+		room.add_child(tag)
