@@ -9984,6 +9984,7 @@ func _v1_tick(delta: float) -> void:
 	_drive_dread()
 	_tumble_shuns_depot()
 	_town_stares()
+	_night_thuds(0.4)
 	_setup_forage()
 	if night_carts != null and _world != null:
 		night_carts.running = _world.phase() == WorldStateScript.Phase.NIGHT \
@@ -11641,3 +11642,30 @@ func _depot_door_marker() -> Node3D:
 		depot.add_child(m)
 		m.global_position = depot.global_position + depot.global_transform.basis.z * (float(depot.get("depth")) * 0.5 + 1.0)
 	return m
+
+
+## A SOUND THAT SHOULDN'T BE THERE (OVERHAUL M6, docs/ROT.md): at night from THUD_DAY, now and
+## then, a heavy far-off thud from the direction of the Works, like a crate landing. No toast.
+const THUD_DAY := 5
+const THUD_EVERY := Vector2(45.0, 80.0)
+const THUD_DISTANCE := 28.0
+const THUD_DB := -9.0
+var _thud_t := 30.0
+
+
+func _night_thuds(dt: float) -> void:
+	if _world == null or player == null:
+		return
+	if _world.phase() != WorldStateScript.Phase.NIGHT or _world.cycle_index() + 1 < THUD_DAY:
+		return
+	_thud_t -= dt
+	if _thud_t > 0.0:
+		return
+	_thud_t = randf_range(THUD_EVERY.x, THUD_EVERY.y)
+	var sound := get_node_or_null(^"/root/Sound")
+	if sound == null:
+		return
+	var toward := ValleyFrameScript.WORKS_AT - player.global_position
+	toward.y = 0.0
+	var at := player.global_position + toward.normalized() * THUD_DISTANCE + Vector3(0, 6, 0)
+	sound.call("play_at", &"delivery_thud", at, THUD_DB)
