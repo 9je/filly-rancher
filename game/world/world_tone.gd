@@ -43,8 +43,9 @@ static func grade(d: float, free: bool = false) -> Dictionary:
 	var u := clampf(d / 0.3, 0.0, 1.0)
 	var k := clampf((d - 0.3) / 0.7, 0.0, 1.0)
 	return {
-		# Unease ends at 0.92, not 1.0 (OVERHAUL M6: at 1.0 the week read as one picture).
-		"saturation": lerpf(lerpf(1.12, 0.92, u), 0.7, k),
+		# Unease ends at 0.85, not 1.0 (OVERHAUL M6: at 1.0, then 0.92, a blind reviewer could
+		# not tell Days 4, 6 and 7 apart by day).
+		"saturation": lerpf(lerpf(1.12, 0.85, u), 0.7, k),
 		"contrast": lerpf(1.0, 1.14, k),
 		"brightness": lerpf(lerpf(1.0, 0.98, u), 0.86, k),
 		"fog_mult": lerpf(lerpf(1.0, 1.7, u), 6.0, k),

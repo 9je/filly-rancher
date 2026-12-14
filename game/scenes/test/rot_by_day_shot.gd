@@ -82,6 +82,13 @@ func _run() -> void:
 			if hud != null:
 				hud.set("visible", true)
 			cam.current = false
+			var pcam: Camera3D = ranch.get("player").get_viewport().get_camera_3d() if false else null
+			for c in ranch.get("player").find_children("*", "Camera3D", true, false):
+				pcam = c
+			if pcam != null:
+				pcam.current = true
+			for i in 10:
+				await process_frame
 			var pname := "day" if phase == WorldState.Phase.DAY else "night"
 			# The player's own view, HUD on.
 			root.get_texture().get_image().save_png(out.path_join("day%d_%s_player.png" % [day, pname]))

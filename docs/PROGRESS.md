@@ -64,6 +64,10 @@ Known, not yet fixed:
 | skipper_8 | 37 | 3 | 10 | 6 | colour goal had no trail; blank Palace card | trail + card (cdcbe95, 514bc37) |
 | skipper_9 | 35 | 3 | 19 | 14 | none over 5 min; waits are for a Bloom (M5) | gate called; full week in M8 |
 
+## M6 blind review (2026-12-14, m6_blind, renders m6_rot3)
+- A fresh Opus reviewer, given 16 shuffled shots, named the arc unprompted: "the colour drains out of a cheerful town until it is a still, moonlit husk". It placed Day 1 first, but could not tell Days 4, 6 and 7 apart by day, and judged Day 1's night the most drained (night grading louder than the week). Fixed: unease ends at 0.85 saturation; the player's view (m6_rot4) now steps Day 1 -> 4 -> 6/7, looked at.
+- Its other finds, for M7: hard moonlight shadow stripes at night; Cloudsdale reads as a flat grey cut-out once greyed; ponies lying on their sides read as ragdolls; in the player view the Drifter banner overlaps the player pony, the signpost is huge and cropped, "owed" is low-contrast pink, Spike's fins read as flat wings.
+
 ## Next 3 steps
 1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
 2. Full suite result; then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
