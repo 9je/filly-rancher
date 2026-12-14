@@ -1984,6 +1984,8 @@ func _on_world_phase_changed(_phase: int) -> void:
 	# the night left, before the dawn cools it (STORY.md: "stays there through a collection day").
 	if _phase == WorldStateScript.Phase.DAWN:
 		_act3_dawn()
+		if forage != null:
+			forage.ripen_all()
 
 
 func _on_world_weather_changed(_weather: int) -> void:
@@ -9980,6 +9982,7 @@ func _v1_tick(delta: float) -> void:
 	_tip_t = 0.4
 	_drive_dread()
 	_tumble_shuns_depot()
+	_setup_forage()
 	if night_carts != null and _world != null:
 		night_carts.running = _world.phase() == WorldStateScript.Phase.NIGHT \
 				and _world.cycle_index() + 1 >= NIGHT_CARTS_DAY
@@ -11554,3 +11557,39 @@ func _survey_filled_for_you() -> bool:
 		return false
 	_toast("Your Survey came back filled in. Most special pony: %s. Thank you!" % best.display_name())
 	return true
+
+
+# --- WILD FOOD (OVERHAUL M5, world/forage.gd) ---------------------------------------------
+const ForageScript := preload("res://world/forage.gd")
+var forage: Forage
+
+
+func _setup_forage() -> void:
+	if forage != null or player == null or _game_state == null:
+		return
+	forage = ForageScript.new()
+	forage.name = "Forage"
+	var zones := get_node_or_null(^"Zones")
+	if zones != null:
+		for z in zones.get_children():
+			if z is Node3D and z.name != &"Lake":
+				forage.centres.append((z as Node3D).global_position)
+	if terrain != null and terrain.has_method("height_at"):
+		forage.height_at = Callable(terrain, "height_at")
+	forage.picker = player
+	add_child(forage)
+	# Picked earlier today, before a save and load, stays picked.
+	var story: Story = _game_state.story
+	if _world != null and int(story.get_var("forage_day", -1)) == _world.cycle_index():
+		for i in (story.get_var("forage_picked", []) as Array):
+			forage.set_ripe(int(i), false)
+	forage.picked.connect(_on_forage_picked)
+
+
+func _on_forage_picked(_i: int, food: StringName, count: int) -> void:
+	_game_state.inventory.add(food, count)
+	var story: Story = _game_state.story
+	story.set_var("forage_day", _world.cycle_index() if _world != null else 0)
+	story.set_var("forage_picked", forage.picked_today())
+	_novelty("mechanic", "forage", "Picked wild food")
+	_toast("Picked %s x%d" % [String(food).capitalize(), count])
