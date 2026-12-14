@@ -334,7 +334,7 @@ func test_a_food_reward_is_spelled_out_with_its_amount() -> void:
 			continue
 		checked += 1
 		assert_eq(String(rows[i]["value"]), "%d bits and %d %s" % [
-			int(request["reward_bits"]), RequestBoardScript.SEE_CHARACTER_FOOD_COUNT,
+			int(request["reward_bits"]), int(request["reward_food_count"]),
 			String(request["reward_food"]),
 		])
 	assert_gt(checked, 0, "this seed draws at least one request that pays food")

@@ -94,6 +94,9 @@ const TUTORIAL_KINDS: Array[int] = [Kind.CATCH_ANY, Kind.PEN_ANY, Kind.SELL_ANY]
 ## class comment on why this is a constant rather than a dictionary field.
 const SEE_CHARACTER_FOOD_ID := "hay"
 const SEE_CHARACTER_FOOD_COUNT := 2
+## OVERHAUL M5: every drawn favour also pays this much food (the tutorial three pay none).
+const FAVOUR_FOOD_ID := "apple"
+const FAVOUR_FOOD_COUNT := 3
 
 ## SELL_GEMS_OF_RARITY's target count is drawn uniformly from this inclusive range.
 const SELL_GEMS_COUNT_MIN := 3
@@ -344,7 +347,9 @@ func _draw_bring(rng: RandomNumberGenerator, this_draw: int) -> Dictionary:
 	var personality_name := String(PonyDataScript.Personality.keys()[personality]).to_lower()
 	var region_name := _region_display_name(zone_id)
 
-	var r := _blank_request("req_%d" % this_draw, Kind.BRING_PERSONALITY_FROM_ZONE, 80, "", 0,
+	# Favours pay in food too (OVERHAUL M5): a job feeds the ranch when bits are short.
+	var r := _blank_request("req_%d" % this_draw, Kind.BRING_PERSONALITY_FROM_ZONE, 80,
+		FAVOUR_FOOD_ID, FAVOUR_FOOD_COUNT,
 		"Bring a %s pony from %s." % [personality_name, region_name])
 	r["personality"] = personality
 	r["zone"] = String(zone_id)
@@ -359,7 +364,8 @@ func _draw_sell_gems(rng: RandomNumberGenerator, this_draw: int) -> Dictionary:
 	var unit_value: int = EconomyScript.GEM_VALUE_BY_RARITY.get(rarity, 0)
 	var reward := count * (unit_value + SELL_GEMS_BONUS_PER_GEM)
 
-	var r := _blank_request("req_%d" % this_draw, Kind.SELL_GEMS_OF_RARITY, reward, "", 0,
+	var r := _blank_request("req_%d" % this_draw, Kind.SELL_GEMS_OF_RARITY, reward,
+		FAVOUR_FOOD_ID, FAVOUR_FOOD_COUNT,
 		"Sell %d %s gems." % [count, rarity_name])
 	r["rarity"] = rarity
 	r["count"] = count
