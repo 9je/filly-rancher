@@ -10425,28 +10425,19 @@ func _announce_stock() -> void:
 
 ## Every named pony the player has: penned, in the saddlebag, or out of a Paddock tonight.
 func _owned_named_ids() -> Array:
+	# ONE ENTRY PER PONY, by uid (OVERHAUL M4): the roster, the pens and the saddlebag overlap
+	# once a save has written the roster, and counting the same Rarity from two lists read as
+	# a duplicate. _owned_instances() already merges them by uid. The pens are read live, not
+	# only the roster: GameState's list is written at a save, so a pony penned since (an
+	# Escape Artist home at dawn) was nobody's, and the wild got a second of her (items 39,
+	# 63, 70).
 	var ids: Array = []
+	for inst: PonyInstance in _owned_instances():
+		if not inst.is_stock():
+			ids.append(inst.data_id)
 	if _game_state != null:
-		for inst: PonyInstance in _game_state.get_ponies():
-			if not inst.is_stock():
-				ids.append(inst.data_id)
 		for d: Dictionary in _game_state.story.get_var(ESCAPED_VAR, []):
 			ids.append(StringName(str(d.get("data_id", ""))))
-	# The pens themselves, not only the roster: GameState's list is written at a save, so a
-	# pony penned since (an Escape Artist home at dawn, or home on a load after a night quit,
-	# whose record was only ever the escaped list) was nobody's, and the wild got a second of
-	# her (PS0's old-save test; items 39, 63, 70).
-	for slot in _plot_slots():
-		var pen := slot.get_built() as Pen
-		if pen == null:
-			continue
-		for inst: PonyInstance in pen.ponies():
-			if not inst.is_stock():
-				ids.append(inst.data_id)
-	if player != null and player.get_magic_beam() != null:
-		for inst: PonyInstance in player.get_magic_beam().get_storage().contents():
-			if not inst.is_stock():
-				ids.append(inst.data_id)
 	return ids
 
 

@@ -105,6 +105,9 @@ func test_ten_nights_upgraded_pens_a_recatch_and_a_save_make_no_second_of_anyone
 	await wait_physics_frames(2)
 
 	var gs: Node = ranch.get("_game_state")
+	# This is about duplicates: the Survey is answered with nobody she owns, so neither the
+	# auto-filled Survey nor its Priority Requisition (OVERHAUL M4) walks one of these off.
+	gs.story.answer_survey({"uid": "nobody", "data_id": "trixie", "name": "Trixie", "coat": ""})
 	var beam = ranch.get("player").get_magic_beam()
 	var escapes_seen := 0
 	var recaught := false
