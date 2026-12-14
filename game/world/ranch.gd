@@ -1986,6 +1986,7 @@ func _on_world_phase_changed(_phase: int) -> void:
 		_act3_dawn()
 		if forage != null:
 			forage.ripen_all()
+		_thin_the_meadows()
 
 
 func _on_world_weather_changed(_weather: int) -> void:
@@ -11584,6 +11585,7 @@ func _setup_forage() -> void:
 		for i in (story.get_var("forage_picked", []) as Array):
 			forage.set_ripe(int(i), false)
 	forage.picked.connect(_on_forage_picked)
+	_thin_the_meadows()
 
 
 func _on_forage_picked(_i: int, food: StringName, count: int) -> void:
@@ -11593,3 +11595,13 @@ func _on_forage_picked(_i: int, food: StringName, count: int) -> void:
 	story.set_var("forage_picked", forage.picked_today())
 	_novelty("mechanic", "forage", "Picked wild food")
 	_toast("Picked %s x%d" % [String(food).capitalize(), count])
+
+
+## THE MEADOWS THIN (OVERHAUL M6): each dawn from Day 4, a tenth fewer wild Drifters, to 60%.
+static func meadow_share(day: int) -> float:
+	return clampf(1.0 - 0.1 * float(day - 3), 0.6, 1.0)
+
+
+func _thin_the_meadows() -> void:
+	if spawner != null and _world != null and "thinning" in spawner:
+		spawner.set("thinning", meadow_share(_world.cycle_index() + 1))

@@ -666,6 +666,20 @@ func _staying_by_marker() -> Dictionary:
 ## as a silently under-populated field. A region .tres is hand authored and this is the one
 ## place its two numbers are ever compared.
 func stock_budget(marker: ZoneMarker) -> int:
+	var full := _stock_budget_full(marker)
+	if thinning >= 1.0 or full <= 0:
+		return full
+	# THE MEADOWS THIN (OVERHAUL M6, docs/ROT.md): fewer Drifters each dawn from Day 4,
+	# never below THIN_FLOOR a zone, so there is always someone to catch.
+	return maxi(mini(full, THIN_FLOOR), roundi(float(full) * thinning))
+
+
+## Share of each zone's Drifters still about (1 = all). Set by the ranch at dawn.
+var thinning := 1.0
+const THIN_FLOOR := 2
+
+
+func _stock_budget_full(marker: ZoneMarker) -> int:
 	if marker == null:
 		return 0
 	if _regions == null:

@@ -737,3 +737,11 @@ func _stock_signature(world: Dictionary) -> Array:
 			sig.append(str(pony.get_stock()))
 	sig.sort()
 	return sig
+
+
+## OVERHAUL M6: the meadows thin from Day 4, never below two a zone.
+func test_the_meadows_thin_by_day() -> void:
+	const RanchScript := preload("res://world/ranch.gd")
+	assert_eq(RanchScript.meadow_share(3), 1.0)
+	assert_almost_eq(RanchScript.meadow_share(5), 0.8, 0.001)
+	assert_almost_eq(RanchScript.meadow_share(20), 0.6, 0.001)
