@@ -3192,6 +3192,7 @@ func run_collection_day() -> Dictionary:
 			PonyYieldScript.grow_overnight(inst)
 	if _game_state != null:
 		_game_state.story.note_collection_day()
+		_survey_filled_for_you()
 		if _act3_collection_day(int(summary.get("delivered", 0))):
 			return summary
 	var letter: Dictionary = LettersScript.render(LettersScript.Id.COLLECTION_NOTICE, {
@@ -11530,3 +11531,25 @@ func _tumble_shuns_depot() -> void:
 	var on := _world.cycle_index() + 1 >= TUMBLE_SHUNS_DAY
 	t.shun_radius = TUMBLE_SHUN_RADIUS if on else 0.0
 	t.shun_at = crate_position()
+
+
+## THE SURVEY ANSWERS ITSELF (OVERHAUL M4, docs/STORY_STRUCTURE.md: "the Factory names one of
+## yours"). Left unanswered for a day, the Employee Appreciation Survey is filled in for her:
+## the pony with the most colour. The Priority Requisition then follows as if she had chosen.
+const SURVEY_GRACE_DAYS := 1
+
+
+func _survey_filled_for_you() -> bool:
+	var story: Story = get_story()
+	if story == null or not story.has_mail(&"weather_survey") or not story.survey_choice.is_empty():
+		return false
+	if story.collection_days < StoryScript.WEATHER_DAYS + SURVEY_GRACE_DAYS:
+		return false
+	var best: PonyInstance = null
+	for inst: PonyInstance in _owned_instances():
+		if best == null or PonyYieldScript.of(inst) > PonyYieldScript.of(best):
+			best = inst
+	if best == null or not answer_mail(&"weather_survey", String(best.uid)):
+		return false
+	_toast("Your Survey came back filled in. Most special pony: %s. Thank you!" % best.display_name())
+	return true

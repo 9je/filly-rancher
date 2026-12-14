@@ -318,3 +318,18 @@ func test_the_survey_can_name_a_pony_caught_since_the_last_save() -> void:
 	var uids: Array = _ranch.owned_rows().map(func(r: Dictionary) -> String: return String(r["uid"]))
 	assert_has(uids, String(caught.uid), "the pony in the saddlebag is offered")
 	assert_true(_ranch.answer_mail(&"weather_survey", String(caught.uid)), "and can be named")
+
+
+## OVERHAUL M4: an ignored Survey is filled in for her a day later, with her most colourful pony.
+func test_an_ignored_survey_is_filled_in_for_her() -> void:
+	for i in range(StoryScript.WEATHER_DAYS):
+		_state.story.note_collection_day()
+	_ranch.advance_story()
+	assert_true(_state.story.has_mail(&"weather_survey"))
+	var trixie = PonyInstanceScript.create(&"trixie")
+	_state.add_pony(trixie)
+	assert_false(_ranch._survey_filled_for_you(), "not on the day it arrives")
+	_state.story.note_collection_day()
+	assert_true(_ranch._survey_filled_for_you(), "a day later it answers itself")
+	assert_eq(String(_state.story.survey_choice.get("name", "")), trixie.display_name())
+	assert_false(_ranch._survey_filled_for_you(), "once")
