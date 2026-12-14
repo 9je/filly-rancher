@@ -38,6 +38,11 @@ var walk_target := Vector3.ZERO
 ## `shun_radius` > 0, a heel spot inside it is moved to its edge on her side, and she does not
 ## catch up through it. Nopony says why.
 var shun_at := Vector3.ZERO
+## THE STARE (OVERHAUL M6, docs/ROT.md): while `staring`, a standing NPC faces `stare_at`
+## (the Works) instead of you, unless you come right up to her.
+var staring := false
+var stare_at := Vector3.ZERO
+const STARE_BREAK := 2.5
 var shun_radius := 0.0
 ## Where she stands when STANDing (her spawn point unless moved).
 var home := Vector3.ZERO
@@ -643,8 +648,19 @@ var _worn_bare: Dictionary = {}
 
 func _turn(desired: Vector3, delta: float) -> void:
 	var want := _yaw
+	var close := watch != null and is_instance_valid(watch) \
+			and _flat(watch.global_position - global_position).length() < STARE_BREAK
 	if desired.length() > 0.1:
 		want = atan2(-desired.x, -desired.z)
+	elif staring and not close:
+		var up := stare_at - global_position
+		want = atan2(-up.x, -up.z)
+		if _face != null:
+			_face.look_target = stare_at
+			_face.look_weight = 1.0
+		_yaw = lerp_angle(_yaw, want, 1.0 - exp(-2.0 * delta))
+		_visuals.rotation.y = _yaw
+		return
 	elif watch != null and is_instance_valid(watch):
 		var to := watch.global_position - global_position
 		to.y = 0.0

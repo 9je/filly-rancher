@@ -9983,6 +9983,7 @@ func _v1_tick(delta: float) -> void:
 	_tip_t = 0.4
 	_drive_dread()
 	_tumble_shuns_depot()
+	_town_stares()
 	_setup_forage()
 	if night_carts != null and _world != null:
 		night_carts.running = _world.phase() == WorldStateScript.Phase.NIGHT \
@@ -11605,3 +11606,21 @@ static func meadow_share(day: int) -> float:
 func _thin_the_meadows() -> void:
 	if spawner != null and _world != null and "thinning" in spawner:
 		spawner.set("thinning", meadow_share(_world.cycle_index() + 1))
+
+
+## THE TOWN STARES (OVERHAUL M6): from STARE_DAY, at night, the townsfolk stand facing the
+## Works. Nopony mentions it. Tumble and Static are not part of the town.
+const STARE_DAY := 5
+const STARE_CAST: Array[StringName] = [&"marigold", &"fennel", &"pip", &"bramble"]
+
+
+func _town_stares() -> void:
+	if people == null or _world == null:
+		return
+	var on: bool = _world.phase() == WorldStateScript.Phase.NIGHT and _world.cycle_index() + 1 >= STARE_DAY \
+			and not (_game_state != null and _game_state.story.has_flag("ending_free"))
+	for id in STARE_CAST:
+		var n := people.npc(id)
+		if n != null:
+			n.staring = on
+			n.stare_at = ValleyFrameScript.WORKS_AT
