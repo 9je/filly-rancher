@@ -59,6 +59,11 @@ func _run() -> void:
 	var hud: Node = ranch.get_node_or_null(^"HUD")
 	for day in DAYS:
 		story.set("collection_days", day - 1)
+		# Deliveries by then, from optimizer_7's week: the rainbow and the dread both read them.
+		story.set("deliveries", {1: 0, 4: 36, 6: 116, 7: 144}[day])
+		var vf: Node = ranch.get("valley_frame")
+		if vf != null:
+			vf.call("set_brightness", ValleyFrameScript.brightness_for(int(story.get("deliveries"))))
 		ranch.set("_story_dread", -1.0)
 		for phase in [WorldState.Phase.DAY, WorldState.Phase.NIGHT]:
 			var into := 200.0 if phase == WorldState.Phase.DAY else 120.0 + 540.0 + 120.0 + 200.0

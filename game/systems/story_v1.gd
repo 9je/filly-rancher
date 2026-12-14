@@ -84,15 +84,18 @@ static func dread(story: Story, book: PonyBook) -> float:
 			var saved: int = int(story.get_var("rescued", 0))
 			return clampf(0.5 - 0.1 * float(cut) - 0.01 * float(saved), 0.05, 0.5)
 	# THE ROT RUNS ON THE DAYS (OVERHAUL M6, docs/ROT.md): nothing on Days 1-2, then a little
-	# more each dawn to 0.22 on Color Day; deliveries add a touch on top, never past it.
+	# more each dawn to ROT_CAP on Color Day; deliveries add a touch on top, never past it.
 	return rot_by_day(story.collection_days + 1, story.deliveries)
 
 
-const ROT_BY_DAY: Array[float] = [0.0, 0.0, 0.0, 0.05, 0.09, 0.13, 0.18, 0.22]
+## Raised from 0.22 to 0.30 after the M6 renders: at 0.22 Days 4, 6 and 7 looked the same.
+## 0.30 is the end of WorldTone's unease segment, so Color Day stands at its edge.
+const ROT_CAP := 0.30
+const ROT_BY_DAY: Array[float] = [0.0, 0.0, 0.0, 0.06, 0.12, 0.18, 0.24, 0.30]
 
 
 static func rot_by_day(day: int, deliveries: int) -> float:
 	var base: float = ROT_BY_DAY[clampi(day, 0, ROT_BY_DAY.size() - 1)]
 	if base <= 0.0:
 		return 0.0
-	return minf(0.22, base + 0.002 * float(deliveries))
+	return minf(ROT_CAP, base + 0.002 * float(deliveries))

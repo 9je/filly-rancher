@@ -33,7 +33,7 @@ func test_dread_is_cozy_then_creeps_then_follows_the_path() -> void:
 	s.collection_days = 5
 	assert_gt(StoryV1Script.dread(s, b), a2, "M6: the rot deepens each day")
 	s.collection_days = 30
-	assert_almost_eq(StoryV1Script.dread(s, b), 0.22, 0.001, "and stops at Color Day's")
+	assert_almost_eq(StoryV1Script.dread(s, b), StoryV1Script.ROT_CAP, 0.001, "and stops at Color Day's")
 	var f := StoryScript.new()
 	StoryV1Script.choose_path(f, "factory")
 	var f0 := StoryV1Script.dread(f, b)
@@ -67,7 +67,7 @@ func test_the_ending_input_feeds_the_selector() -> void:
 func test_the_ponies_quieten_with_the_rot() -> void:
 	Pony.rot = 0.0
 	assert_true(Pony.wants_joy_hop(true, false, 0.04))
-	Pony.rot = 0.22
+	Pony.rot = StoryV1Script.ROT_CAP
 	assert_false(Pony.wants_joy_hop(true, false, 0.04), "by Color Day the same roll is no hop")
 	assert_almost_eq(Pony.joy_left(), 0.1, 0.001)
 	Pony.rot = 0.0

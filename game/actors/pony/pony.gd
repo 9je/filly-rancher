@@ -1780,7 +1780,7 @@ static var rot := 0.0
 
 ## Share of her usual joy left at this rot: all of it when cozy, a tenth by Color Day.
 static func joy_left() -> float:
-	return clampf(1.0 - rot / 0.22 * 0.9, 0.1, 1.0)
+	return clampf(1.0 - rot / 0.3 * 0.9, 0.1, 1.0)
 
 
 ## WANDER or GRAZE. The first routine choice a freshly spawned pony makes is always
