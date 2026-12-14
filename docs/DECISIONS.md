@@ -57,3 +57,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 ## 2026-12-14 -- chaos_3 findings
 - The crash at 5.5 min was the shared headless compositor (Wayland error 32) dropping when my concurrent render probes closed; not a game crash. Bots and render probes must not share the compositor: run them one after the other.
 - "the camera pulls in against a building" FAILED only on the chaos bot's reloads (it mashes the mouse while the boot self-check turns the camera to the barn wall); every first boot and every other bot passes (pull_in 3.00). A harness artefact, left as is; the in-play camera clipping item stays open for M2.
+
+## 2026-12-14 -- M5 length: the clock caps the week short of 3 hours (open)
+- Arithmetic: a day is 1200 s (dawn 120, day 540, dusk 120, night 420) and sleep opens at dusk. Seven days: ~80 min for a player who sleeps at each dusk, ~140 min for one who plays every night, plus ~15 min of Factory and ending. The brief's target is a 3 to 5 hour first playthrough "through real gameplay, not padding".
+- So depth per day is not enough on its own. Candidates: (a) a longer Day phase now that a day holds more (shows, forage, favours, play-to-Bloom); (b) more days with new beats; (c) nights worth staying up for (night-only ponies, the carts, the Palace). Leaning (c) plus a little (a); (b) would re-cut the acts M4 just set. To measure with a naive full-week run before changing the clock.
