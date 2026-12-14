@@ -43,7 +43,18 @@ Known, not yet fixed:
 - Tests: `tools/focused_tests.sh test_x.gd ...` (bare file names). Full suite: `tools/suite_snapshot.sh` (about 85 min).
 - After adding a class_name: `tools/bin/godot --headless --path game --import` once, or the tests can't see the class.
 
+## M5 depth (started, design in docs/DEPTH.md)
+- [x] Race knacks at level 3: Green Hoof (earth eats slower), Cloud Catcher (pegasus: every 4th gem doubled), Spark (happy unicorn lifts her pen); sparkles over the pony.
+- [x] Wild food: bushes in the meadows ripen at dawn, walk through to pick (owner's "broke with full pens").
+- [x] Favours pay 3 apples as well as bits.
+- [ ] Pony shows (a daily ribbon for a levelled pony); naive first playthrough at 3+ hours (measure).
+
+## M6 the rot (started, plan in docs/ROT.md)
+- [x] Grey by day (dread 0 on Days 1-2, to 0.22 on Color Day); morning card cools; HUD says "yield" from Day 6.
+- [x] Meadows thin from Day 4; the town faces the Works at night from Day 5; a far-off thud at night from Day 5; ponies hop less and idle longer.
+- [ ] Renders across days 1, 4, 6 for the fresh-eyes "describe the arc" test.
+
 ## Next 3 steps
-1. Render the night carts and the dye shelf and look at them.
-2. Skipper bot run through Color Day (M4 gate), then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
-3. M5 depth: race abilities at level 3, daytime things to do when broke with full pens.
+1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
+2. Full suite result; then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
+3. M6 renders by day for a fresh-eyes reviewer; M5 pony shows.
