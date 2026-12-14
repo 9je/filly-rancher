@@ -36,3 +36,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
   - Each level adds half again to a pony's gem rate. A kept pony earns more, which is why keeping one alive matters.
   - Hay is 40 bits for 20 portions (it was 20).
   - Pen prices are unchanged (175 and 550). They already matched the sim.
+- **M3 slice E** (2026-12-14):
+  - A pony not yet kept a night counts half her colour (optimizer_7 met days 2-4 in minutes by handing over named ponies the moment they were caught).
+  - Lights Out also asks that no more than 4 named ponies were given across the whole week (rule 8: freeing ponies at the end does not undo giving friends away at the start). The results card says so.
+  - Race abilities at level 3 (rule 4) move to M5 (depth). They need visible feedback in the pens and on the pony card to be worth having, and M5 is where that work lands.

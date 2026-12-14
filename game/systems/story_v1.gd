@@ -61,6 +61,9 @@ static func ending_input(story: Story, book: PonyBook) -> Dictionary:
 		"delivered": delivered_after_reveal(book),
 		"allies": allies(story),
 		"clover": story.has_flag("clover_rescued"),
+		# THE WHOLE WEEK (OVERHAUL M3 rule 8): every named pony handed over, from Day 1.
+		"named_given": story.named_deliveries,
+		"taken": int(story.get_var("collectors_took", 0)),
 	}
 
 

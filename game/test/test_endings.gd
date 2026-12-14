@@ -60,3 +60,14 @@ func test_every_ending_is_reachable_and_titled() -> void:
 	for e in EndingsScript.ALL:
 		assert_true(reached.has(e), "%s is reachable" % e)
 		assert_ne(EndingsScript.title(e), "", "%s has a title" % e)
+
+
+## OVERHAUL M3 rule 8: the whole week counts. Friends given away early cost Lights Out.
+func test_lights_out_weighs_the_named_ponies_given_all_week() -> void:
+	var s := {"path": "rescue", "climax": true, "rescued": 30, "delivered": 0, "allies": 3,
+		"clover": true, "named_given": 2}
+	assert_eq(Endings.select(s), Endings.LIGHTS_OUT, "a few given: still the best ending")
+	s["named_given"] = Endings.LIGHTS_OUT_MAX_NAMED_GIVEN + 1
+	assert_eq(Endings.select(s), Endings.HALF_LIGHT, "too many friends given over the week")
+	var card := "\n".join(Endings.results(Endings.HALF_LIGHT, s, 1))
+	assert_string_contains(card, "named ponies all week")

@@ -26,6 +26,10 @@ const ALL: Array[StringName] = [BRIGHTEST_RAINBOW, GRAY_GOLD, LIGHTS_OUT, HALF_L
 const GRAY_GOLD_RESCUES := 5
 ## Rescue path: this many (net of post-reveal deliveries) for the good ending.
 const LIGHTS_OUT_RESCUES := 20
+## THE WEEK COUNTS (OVERHAUL M3 rule 8): Lights Out also asks that no more than this many named
+## ponies were handed over across the whole week. Freeing ponies at the end does not undo
+## having given your friends away at the start.
+const LIGHTS_OUT_MAX_NAMED_GIVEN := 4
 
 const TITLES := {
 	BRIGHTEST_RAINBOW: "The Brightest Rainbow",
@@ -50,7 +54,8 @@ static func select(s: Dictionary) -> StringName:
 			# Each pony delivered after the reveal undoes one rescue in this count: the
 			# player can always cave for money, and the game remembers (STORY.md section 6).
 			var net := rescued - int(s.get("delivered", 0))
-			if net >= LIGHTS_OUT_RESCUES and int(s.get("allies", 0)) >= 3 and bool(s.get("clover", false)):
+			if net >= LIGHTS_OUT_RESCUES and int(s.get("allies", 0)) >= 3 and bool(s.get("clover", false)) \
+					and int(s.get("named_given", 0)) <= LIGHTS_OUT_MAX_NAMED_GIVEN:
 				return LIGHTS_OUT
 			return HALF_LIGHT
 	return NONE
@@ -93,6 +98,8 @@ static func results(ending: StringName, input: Dictionary, seen: int) -> Array[S
 			out.append("rescue %d ponies (you: %d)" % [LIGHTS_OUT_RESCUES, maxi(net, 0)])
 			out.append("three friends at your side (you: %d)" % int(input.get("allies", 0)))
 			out.append("find Clover (%s)" % ("found" if bool(input.get("clover", false)) else "not found"))
+			out.append("give no more than %d named ponies all week (you: %d)" % [
+				LIGHTS_OUT_MAX_NAMED_GIVEN, int(input.get("named_given", 0))])
 		BRIGHTEST_RAINBOW:
 			out.append("")
 			out.append("For Gray Gold:")
