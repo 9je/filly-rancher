@@ -9548,6 +9548,7 @@ func _drive_dread() -> void:
 	if absf(d - _story_dread) < 0.005:
 		return
 	_story_dread = d
+	PonyScript.rot = d
 	var bus := get_node_or_null("/root/Events")
 	if bus != null:
 		bus.emit_signal("dread_changed", d)

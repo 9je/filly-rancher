@@ -1660,7 +1660,7 @@ func _transition_to(next: int) -> void:
 	_update_mood()
 	match state:
 		State.IDLE:
-			_state_timer = _rng.randf_range(IDLE_SECONDS.x, IDLE_SECONDS.y)
+			_state_timer = _rng.randf_range(IDLE_SECONDS.x, IDLE_SECONDS.y) * (2.0 - joy_left())
 		State.WANDER:
 			_state_timer = WANDER_TIMEOUT_SECONDS
 			_wander_target = _pick_wander_target()
@@ -1770,7 +1770,17 @@ const HOP_LAND_AT := 0.55
 
 
 static func wants_joy_hop(penned: bool, hungry: bool, roll: float) -> bool:
-	return penned and not hungry and roll < JOY_HOP_CHANCE
+	return penned and not hungry and roll < JOY_HOP_CHANCE * joy_left()
+
+
+## THE PONIES QUIETEN (OVERHAUL M6, docs/ROT.md): the story's dread (0 cozy .. 0.22 by Color
+## Day, more after) set by the ranch. Hops for joy fade with it, and she stands idle longer.
+static var rot := 0.0
+
+
+## Share of her usual joy left at this rot: all of it when cozy, a tenth by Color Day.
+static func joy_left() -> float:
+	return clampf(1.0 - rot / 0.22 * 0.9, 0.1, 1.0)
 
 
 ## WANDER or GRAZE. The first routine choice a freshly spawned pony makes is always
