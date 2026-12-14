@@ -105,7 +105,7 @@ academy [marigold happy] Lessons! Sunshine! You'll get postcards!
   -> quota
 have_to [marigold happy] Goodness, no! Well. There's the daily Requisition.
   -> quota
-quota [marigold happy nod] One rule! Only ponies with their mark count. Help her Bloom first!
+quota [marigold happy nod] One tip! Bloomed ponies count ever so much more. Help her Bloom first!
   flag: depot_explained
   event: open_depot
 

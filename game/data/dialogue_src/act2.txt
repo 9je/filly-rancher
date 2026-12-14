@@ -40,7 +40,7 @@ when: {"chapters": [1], "min": {"deliveries": 3}, "flags_none": ["bramble_dye"]}
 start [bramble happy] New stock! Cloudsdale Rainbow Dye. Real rainbow, bottled!
   flag: bramble_dye
   -> two
-two [bramble happy nod] Every shade's named. Peach Sunrise. Bluebell Dusk. Clover. A new one each time the rainbow brightens!
+two [bramble happy nod] Every shade's named. Peach Sunrise. Bluebell Dusk. Little Sprout. A new one each time the rainbow brightens!
 
 === tumble_depot
 speaker: tumble

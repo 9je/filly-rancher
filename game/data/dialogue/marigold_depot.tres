@@ -49,7 +49,7 @@ nodes = Array[Dictionary]([{
 "next": "quota"
 }, {
 "id": "quota",
-"text": "One rule! Only ponies with their mark count. Help her Bloom first!",
+"text": "One tip! Bloomed ponies count ever so much more. Help her Bloom first!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
