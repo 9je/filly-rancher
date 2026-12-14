@@ -68,3 +68,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Purse 40 + 20 x day for 1st, half, a quarter. Bond +0.05 / +0.03 / +0.02, capped at PonyYield.BOND_MAX.
 - Saved in story vars: show_day, show_result (today's card, so reopening shows the ribbon), show_ribbons {"1","2","3": count}.
 - The pick shows each pony's score and the ribbon it would win, best first, so one press enters (no confirm step): the outcome is on the tile before the press.
+
+## 2026-12-14 -- camera in the orchard (audit item 5): left as is, with numbers
+- The visual QA probe had been shooting the arrival cutscene for every area; it now waits for the boot, skips cutscenes, and prints the arm's numbers and what it hit (QA_CAM, QA_CAM_HIT).
+- In the orchard the lens sits at 1.94 m (rest 3.5) because the arm meets a real apple trunk 2.1 m behind her (Regions/Dressing, a 0.26 m cylinder). That is the arm working.
+- Tried and reverted: a FOLIAGE layer the arm ignores, plus dropping canopies from the arm and fading the tree instead. The region's trees are batched (one multimesh), so they cannot fade per tree, and their crowns rely on CANOPY to keep the lens out of the leaves (item 60, the Everfree going dark green). A real fix needs per-tree fading for batched trees: M7.

@@ -107,7 +107,7 @@ Verdict: "Not yet. The town and the menus would pass on a store page, but the he
 | 2 | Companions and NPCs walk into the player and stack | naive_1 t08_30, skipper_1 t04_00 | FIXED: every townspony is pushed out to 1.4 m from the player (npc.gd _player_keep_out, test_npc_keep_out); Tumble walks up to talking distance |
 | 3 | The card said "Somepony has news" for 8 min while the real job was in the bottom tip | naive_1 stdout | FIXED f82beae and 8270932; "Deliver 1/6" against "1/2 by Day 4" goes away with M3's daily quota |
 | 4 | Marigold's welcome box hung over every area | everfree/night, lake/night | CHECKED 2026-12-14: a talk is a blocking menu (ranch.gd _no_menu_but returns "talk"), so the player cannot walk off mid-talk; the box over other areas was the QA probe teleporting, and the cut text a typing frame |
-| 5 | The camera clips into the head and tree canopies; see-through trunks cover a third of the frame | orchard/day, west_hollow/day | M2/M7: camera collision and fade |
+| 5 | The camera clips into the head and tree canopies; see-through trunks cover a third of the frame | orchard/day, west_hollow/day | 2026-12-14: measured (vqa5): the arm meets real trunks; canopies already stop the lens. Per-tree fade for batched trees moved to M7 (DECISIONS) |
 | 6 | Placeholder scenery: Everfree logs, night-meadow stones, Strip wall, flat apples | everfree/day, nightmeadow/day, strip/day | M7 asset pass |
 | 7 | Clashing styles: outlined houses, clay trees, low-poly grass, smooth ponies | pens/day | M7 |
 | 8 | Clipping and floating: the pen rail, a caught pony in a canopy, the cutie-mark scroll | pens/day, naive_1 t02_30 | M2 |

@@ -59,6 +59,17 @@ func _run() -> void:
 	if lp != null and bool(lp.call("is_open")):
 		lp.call("close")
 	paused = false
+	# PAST THE ARRIVAL CUTSCENE (OVERHAUL M2, 2026-12-14: every area's shot was the opening
+	# flyover's letterboxed frame): wait for the boot, then skip whatever is playing.
+	for i in 900:
+		if bool(ranch.get("boot_done")):
+			break
+		await process_frame
+	for i in 40:
+		var cin := Cinematic.shared(self)
+		if cin != null and cin.playing:
+			cin.skip()
+		await _frames(5)
 	# Read through Marigold's opening talk, so its box is not in every shot.
 	await _frames(120)
 	var people: Node = ranch.get("people")
@@ -80,6 +91,19 @@ func _run() -> void:
 				hud.visible = ph[0] == "day"
 			await _pose(area, int(ph[1]), WorldStateScript.Weather.CLEAR)
 			await _frames(45)
+			var arm := ranch.get("_spring_arm") as SpringArm3D
+			var qrig := ranch.get("_rig") as Node
+			if arm != null and qrig != null:
+				print("QA_CAM %s %s rest=%.2f hit=%.2f lens=%.2f" % [area.label, ph[0], arm.spring_length,
+					arm.get_hit_length(), float(qrig.call("get_camera_distance"))])
+				var from := arm.global_position
+				var to := from + arm.global_transform.basis.z * arm.spring_length
+				var rq := PhysicsRayQueryParameters3D.create(from, to, arm.collision_mask)
+				var hit := root.get_world_3d().direct_space_state.intersect_ray(rq)
+				if not hit.is_empty():
+					var c := hit.collider as Node
+					print("QA_CAM_HIT %s %s layer=%d at %.2f" % [c.get_path(), c.get_class(),
+						(c as CollisionObject3D).collision_layer, from.distance_to(hit.position)])
 			await _save(dir.path_join("%s.png" % ph[0]))
 		# The flicker burst: day, clear, everything frozen.
 		if hud != null:
