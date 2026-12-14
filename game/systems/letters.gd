@@ -52,59 +52,40 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 		Id.WELCOME:
 			return _letter("Welcome to the family!", [
 				"Dear %s," % who,
-				"",
-				"Congratulations on your new ranch! Here is how a",
-				"partner turns a field of ponies into bits.",
-				"",
 				# THE LOOP, IN ITS FOUR WORDS (overnight 2026-12-09, A5; owner 2026-12-08: his
-				# friend did not get why to keep ponies or that sleep grows them).
-				"1. CATCH a Drifter. Hold the beam until the ring fills.",
-				"2. PEN her. She makes gems to sell at the Market;",
-				"   keep her pantry stocked.",
-				"3. BLOOM her. Sleep at the farmhouse: fed and happy,",
-				"   she finds her mark overnight.",
-				"4. DELIVER her. Bloomed, she pays 10x a blank's fee.",
-				"",
-				"Your sponsorship balance stands at %d bits, and it" % balance,
-				"grows on its own every collection day.",
-				"From tomorrow the Depot posts a daily Requisition of",
-				"colour, %d to start, rising each day. Bits do" % quota,
-				"not settle it; ponies do. A loved pony gives most.",
-				"",
-				"Together we make the weather!",
-				"Warmly, Sponsorship Services",
+				# friend did not get why to keep ponies or that sleep grows them). M4: halved.
+				"1. CATCH a Drifter: hold the beam till the ring fills.",
+				"2. PEN her. She makes gems to sell at the Market.",
+				"3. BLOOM her. Sleep: fed and happy, she finds her mark.",
+				"4. DELIVER her at the Depot. Bloomed, she pays 10x.",
+				"From tomorrow, a daily Requisition of colour, %d to start." % quota,
+				"Bits do not settle it; ponies do. Loved ones give most!",
+				"Balance owed: %d bits. It grows each collection day." % balance,
 			])
 		Id.RECEIPT_STOCK:
 			return _letter("Shipment received", [
 				"Dear %s," % who,
 				"",
 				"Your %s shipment! Cloudsdale thanks you." % ordinal(count),
-				"Unregistered stock, condition: excellent.",
-				"Credit applied to your balance: %d bits." % credit,
-				"",
-				"Keep up the great work!",
+				"Unregistered stock. Credit: %d bits." % credit,
 			])
 		Id.RECEIPT_NAMED:
 			return _letter("Shipment received, with thanks", [
 				"Dear %s," % who,
 				"",
 				"Your %s shipment! What a find." % ordinal(count),
-				"Registered arrival: %s." % pony,
 				# Not "Yield: outstanding" (playtest 2026-11-05 item 50: the hints were "too
 				# on the nose, too early"): a colour word, which only reads as a clue once
 				# Marigold has said what vivid coats are for.
-				"Shipment quality: excellent. Colour: very vivid!",
-				"Credit applied to your balance: %d bits." % credit,
-				"",
-				"You are in the top tier of partners this period!",
+				"Registered arrival: %s. Colour: very vivid!" % pony,
+				"Credit: %d bits." % credit,
 			])
 		Id.QUOTA_REMINDER:
 			return _letter("A friendly reminder", [
 				"Dear %s," % who,
 				"",
-				"Just a note that %d ponies are expected this" % quota,
-				"period, and we have %d so far. No pressure!" % count,
-				"Partners who meet quota sleep so much better.",
+				"%d ponies expected this period; %d so far." % [quota, count],
+				"No pressure!",
 				"",
 				"Yours in weather, Sponsorship Services",
 			])
@@ -112,22 +93,18 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 			return _letter("Your statement is ready", [
 				"Dear %s," % who,
 				"",
-				"Collection day! Upkeep of %d bits has been" % upkeep,
-				"added to your account, along with the usual",
-				"small service charge. Your balance is now",
-				"%d bits. Thank you for choosing Cloudsdale!" % balance,
+				"Collection day! Upkeep of %d bits, plus the usual" % upkeep,
+				"small service charge. Balance: %d bits." % balance,
+				"Thank you for choosing Cloudsdale!",
 			])
 		Id.COLLECTOR_VISIT:
 			return _letter("A visit from your account manager", [
 				"Dear %s," % who,
 				"",
-				"Our records show the last period fell short.",
-				"As the statement warned, an associate has",
+				"The last period fell short, so an associate",
 				"called this morning regarding",
 				"%s." % punishment,
 				"Everything is reversible! Simply pay, or ship.",
-				"",
-				"We know you will bounce right back.",
 			])
 	return _letter("", [])
 
