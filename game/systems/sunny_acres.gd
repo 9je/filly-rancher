@@ -30,6 +30,9 @@ const FAMILIES: Array[String] = [
 ## north of the first town house's own yard (playtest/2026-12-15/sunny r3old top-down; at z 24
 ## its picket ring touched that house's fence, r7old).
 const YARD_AT := Vector3(9.5, 0.0, 20.5)
+## In the RnL valley: beside the town houses at the plaza's north-west corner, where the dirt
+## road from the ranch comes into town, so she is seen on the way in (gate toward the road).
+const YARD_AT_VALLEY := Vector3(-33.0, 0.0, -30.0)
 ## Which way the yard's gate faces (toward the road).
 const YARD_FACING := Vector3(-1.0, 0.0, 0.0)
 ## How far she wanders in her yard.
@@ -44,6 +47,8 @@ static func is_act_one(cycle: int) -> bool:
 
 
 static func yard_spot() -> Vector3:
+	if RnlLayout.active:
+		return YARD_AT_VALLEY
 	return RnlLayout.home(YARD_AT)
 
 
