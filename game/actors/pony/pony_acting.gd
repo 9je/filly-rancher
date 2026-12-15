@@ -1,0 +1,234 @@
+class_name PonyActing
+extends Node
+## A PONY'S ACTING: her face for cutscenes and encounters, from the show's own expression set.
+##
+## The PonySFM donors ship the ReVAmped facial flexes (blink, lowered lids, grin, smirk, frown,
+## O mouth, cheeks, a dozen brows); tools/export_blend.py --morphs keeps the ones listed in its
+## FACE_KEEP as glTF blend shapes. This node drives them:
+##   express(&"laugh")       -- a named face, reached pose to pose (fast in, then held, as the
+##                              show animates: no floaty blend);
+##   blink(), auto blinks    -- the model's own closed lid, not PonyFace's painted disc;
+##   say(seconds)            -- a talking mouth that flaps over the current face;
+##   gaze(Vector2)           -- the irises slide (PonyFace's eye shader), on top of Derpy's own.
+## The flexes' corrective shapes ("JawOpen_MouthGrinL") are driven as the product of their
+## parts, as Source does, so mixed faces hold together.
+##
+## A pony without flexes (the Mane Six's tier-a rig) gets a working no-op: has_face() is false.
+
+## Show timing: a new face lands in about four frames at 30 fps, then holds.
+const SNAP := 0.13
+
+## Named faces: base flex name -> weight. A base matches "X" or the rig's stereo "XL".
+const FACES := {
+	&"neutral": {},
+	&"happy": {&"MouthGrin": 0.55, &"DelightBrows": 0.5},
+	&"grin": {&"MouthGrin": 1.0, &"Cheeks": 0.35, &"DelightBrows": 0.8},
+	&"laugh": {&"CloseEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.45, &"DelightBrows": 1.0},
+	&"deadpan": {&"LidLowerer": 0.8, &"MouthPuckerer": 0.25},
+	&"deadpan_warm": {&"LidLowerer": 0.72, &"MouthSmirk": 0.3},
+	&"gasp": {&"JawOpen": 0.6, &"MouthO": 1.0, &"SurpriseBrows": 1.0},
+	&"worried": {&"MouthWorry": 1.0, &"ConcernBrows": 1.0},
+	&"sad": {&"Sad": 1.0, &"MouthFrown": 0.8, &"SadBrows": 1.0, &"LidLowerer": 0.3},
+	&"wince": {&"CloseEyes": 1.0, &"Angry": 0.6, &"MouthStretch": 0.9, &"FrownBrows": 0.7},
+	&"smug": {&"MouthSmirk": 0.9, &"LidLowerer": 0.45, &"SarcasmBrows": 0.8},
+	&"shy": {&"MouthCurve": 0.5, &"LidLowerer": 0.35, &"ConcernBrows": 0.5, &"Cheeks": 0.3},
+	&"dazed": {&"LidLowerer": 0.3, &"MouthO": 0.4, &"JawOpen": 0.2, &"ConfusedBrows": 0.8},
+	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
+	&"determined": {&"LidLowerer": 0.25, &"MouthSmirk": 0.5, &"FocusedBrows": 1.0},
+}
+
+## Seconds between blinks, min and max; a blink takes BLINK_TIME.
+@export var blink_interval := Vector2(2.4, 5.0)
+const BLINK_TIME := 0.15
+
+var face_name: StringName = &"neutral"
+var _meshes: Array[MeshInstance3D] = []
+## Per mesh: {base name: blend index}, and its correctives [[index, [base, ...]], ...].
+var _index: Array[Dictionary] = []
+var _correct: Array[Array] = []
+var _from := {}
+var _to := {}
+var _now := {}
+var _t := 1.0
+var _snap := SNAP
+var _blink_left := 3.0
+var _blink_phase := -1.0
+var _talk_left := 0.0
+var _talk_t := 0.0
+var _rng := RandomNumberGenerator.new()
+var _face: PonyFace
+## The eye-shader materials and her coat colour: a shut lid also paints the eye in coat, or
+## the eyeball's iris ghosts through the closed lid (face_d1 render).
+var _eye_mats: Array[ShaderMaterial] = []
+var _coat := Color(0.9, 0.9, 0.9)
+var _eye_lid_written := -1.0
+
+
+## Find or add the acting node on a built pony body (PonyVisuals.build's root).
+static func attach(body: Node) -> PonyActing:
+	var have := body.get_node_or_null(^"Acting") as PonyActing
+	if have != null:
+		return have
+	var a := PonyActing.new()
+	a.name = "Acting"
+	body.add_child(a)
+	return a
+
+
+func _ready() -> void:
+	_rng.randomize()
+	_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
+	var root := get_parent()
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.get_blend_shape_count() == 0:
+			continue
+		var idx := {}
+		var corr := []
+		for i in mi.get_blend_shape_count():
+			var n := _shape_name(mi, i)
+			if n.contains("_"):
+				var parts: Array[StringName] = []
+				for p in n.split("_"):
+					parts.append(StringName(_base(p)))
+				corr.append([i, parts])
+			else:
+				idx[StringName(_base(n))] = i
+		_meshes.append(mi)
+		_index.append(idx)
+		_correct.append(corr)
+	var faces := root.find_children("Face", "SkeletonModifier3D", true, false)
+	_face = faces[0] as PonyFace if not faces.is_empty() else null
+	if _face != null and has_face():
+		# The painted-disc blink and the mood lids give way to the real lids.
+		_face.flex_face = true
+
+
+func has_face() -> bool:
+	return not _meshes.is_empty()
+
+
+## Land on a named face (FACES) in `snap` seconds; 0 cuts straight to it.
+func express(name: StringName, snap: float = SNAP) -> void:
+	if not FACES.has(name):
+		push_warning("PonyActing: no face '%s'" % name)
+		return
+	face_name = name
+	set_weights(FACES[name], snap)
+
+
+## Any mix of base flexes, for a face the presets don't have.
+func set_weights(w: Dictionary, snap: float = SNAP) -> void:
+	_from = _now.duplicate()
+	_to = w.duplicate()
+	_snap = maxf(snap, 0.0001)
+	_t = 0.0 if snap > 0.0 else 1.0
+
+
+func blink() -> void:
+	_blink_phase = 0.0
+
+
+## A talking mouth for `seconds`, flapping over whatever face she wears.
+func say(seconds: float) -> void:
+	_talk_left = seconds
+
+
+func is_talking() -> bool:
+	return _talk_left > 0.0
+
+
+## Slide the irises (eye-shader UV, about -0.08..0.08), on top of her own gaze.
+func gaze(offset: Vector2) -> void:
+	if _face != null:
+		_face.gaze_offset = offset
+
+
+func _process(delta: float) -> void:
+	if _meshes.is_empty():
+		return
+	_t = minf(_t + delta / _snap, 1.0)
+	var k := _ease(_t)
+	var keys := {}
+	for b in _from:
+		keys[b] = true
+	for b in _to:
+		keys[b] = true
+	_now.clear()
+	for b in keys:
+		_now[b] = lerpf(float(_from.get(b, 0.0)), float(_to.get(b, 0.0)), k)
+	# Blinks: skipped while the face already has her eyes shut.
+	var shut := float(_now.get(&"CloseEyes", 0.0))
+	if _blink_phase < 0.0:
+		_blink_left -= delta
+		if _blink_left <= 0.0 and shut < 0.5:
+			_blink_phase = 0.0
+	if _blink_phase >= 0.0:
+		_blink_phase += delta / BLINK_TIME
+		if _blink_phase >= 1.0:
+			_blink_phase = -1.0
+			_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
+		else:
+			_now[&"CloseEyes"] = maxf(shut, sin(_blink_phase * PI))
+	if _talk_left > 0.0:
+		_talk_left -= delta
+		_talk_t += delta
+		# Syllables: an uneven open-close around 7 a second, never fully shut mid word.
+		var flap := 0.5 + 0.5 * sin(_talk_t * TAU * 3.6) * sin(_talk_t * TAU * 1.3 + 0.7)
+		var base := float(_now.get(&"JawOpen", 0.0))
+		_now[&"JawOpen"] = clampf(base + 0.08 + 0.3 * flap, 0.0, 1.0)
+		_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), 0.25 * (1.0 - flap))
+	_write()
+
+
+## Fast in, soft landing: most of the move in the first frames, as the show snaps poses.
+static func _ease(t: float) -> float:
+	return 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 3.0)
+
+
+func _collect_eyes() -> void:
+	var root := get_parent()
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m is ShaderMaterial and (m as ShaderMaterial).shader == PonyFace.EYE_SHADER:
+				if not _eye_mats.has(m):
+					_eye_mats.append(m)
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src != null and src.resource_name == "body" and src.albedo_texture != null:
+				_coat = ToonStyler._dominant(src.albedo_texture, src.albedo_color)
+	for m in _eye_mats:
+		m.set_shader_parameter(&"lid_color", _coat)
+
+
+func _write() -> void:
+	if _eye_mats.is_empty():
+		_collect_eyes()
+	var shut := smoothstep(0.3, 0.75, float(_now.get(&"CloseEyes", 0.0)))
+	if absf(shut - _eye_lid_written) > 0.002:
+		_eye_lid_written = shut
+		for m in _eye_mats:
+			m.set_shader_parameter(&"lid", shut)
+	for m in _meshes.size():
+		var mi := _meshes[m]
+		var idx: Dictionary = _index[m]
+		for b in idx:
+			mi.set_blend_shape_value(idx[b], float(_now.get(b, 0.0)))
+		for c: Array in _correct[m]:
+			var w := 1.0
+			for p: StringName in c[1]:
+				w *= float(_now.get(p, 0.0))
+				if w <= 0.0:
+					break
+			mi.set_blend_shape_value(c[0], w)
+
+
+static func _shape_name(mi: MeshInstance3D, i: int) -> String:
+	var am := mi.mesh as ArrayMesh
+	return String(am.get_blend_shape_name(i)) if am != null else ""
+
+
+## "CloseEyesL" -> "CloseEyes" (the rig's stereo flexes carry an L and drive both eyes).
+static func _base(n: String) -> String:
+	return n.substr(0, n.length() - 1) if n.ends_with("L") and n.length() > 1 else n

@@ -149,6 +149,12 @@ static func style(root: Node, category: StringName = &"prop", cache: Variant = n
 					out = to_toon(src as StandardMaterial3D, preset)
 					if category == &"pony":
 						_keep_pastel(out, src as StandardMaterial3D)
+						if src.resource_name == "body":
+							out.set_shader_parameter(&"mouth_rect", MOUTH_RECT)
+						elif src.resource_name == "tongue":
+							# The donors' orange tongue; the show's is pink.
+							out.set_shader_parameter(&"hue_remap", Vector4(0.08, 0.14, 0.95, 0.0))
+							out.set_shader_parameter(&"hue_remap_sv", Vector2(0.55, 1.0))
 						# (The hair shine streak is off: Fable round 5 read it, with the rim
 						# light, as "glossy plastic ... a specular hotspot". is_hair() stays.)
 					if lift != 1.0:
@@ -292,6 +298,11 @@ static func _plain_coat(src: StandardMaterial3D) -> StandardMaterial3D:
 ## (`<id>_missing_white.png`), and tools/sfm_rig.py wired that straight into the base colour.
 ## Thirty-seven canon ponies wore purple checkered brows and lashes. A placeholder is never
 ## drawn: the surface gets the flat colour Source meant instead (_face_line).
+## Where every ReVAmped head paints the inside of its mouth (u0, v0, u1, v1), measured on all
+## 43 canon textures; shaders/toon.gdshader turns its hot magenta to the show's dark red.
+const MOUTH_RECT := Vector4(0.45, 0.24, 0.55, 0.285)
+
+
 static func is_placeholder(tex: Texture2D) -> bool:
 	if tex == null:
 		return false

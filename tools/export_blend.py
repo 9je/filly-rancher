@@ -33,6 +33,8 @@ p.add_argument("--fbx-in", default=None, metavar="PATH",
                help="import this FBX into the current (normally empty) scene before "
                     "doing anything else -- lets this script convert a standalone FBX "
                     "prop without a pre-authored .blend to open it from")
+p.add_argument("--morphs", action="store_true",
+               help="with --mdl-in: keep the facial flexes as glTF morph targets (no clips)")
 p.add_argument("--mdl-in", default=None, metavar="PATH",
                help="import this Source-engine .mdl (SourceIO) into an empty scene, "
                     "prune its bodygroup variants and build the canonical animation "
@@ -865,8 +867,44 @@ if args.anims:
 # Dropping morph targets entirely is the honest fix rather than dropping their
 # animation: nothing in this game drives a flex, and there is no facial-expression
 # system for them to feed. Re-enable both flags together if one is ever added.
-if args.mdl_in:
+if args.mdl_in and not args.morphs:
     export_kwargs.update(export_morph=False)
+elif args.mdl_in:
+    # FACES (cinema proof, 2026-12-15): the acting layer drives the flexes, so keep the
+    # morph targets but not their per-mesh constant clips (the quirk above).
+    export_kwargs.update(export_morph=True, export_morph_normal=False, export_morph_animation=False)
+
+# The acting layer's flexes only (game/actors/pony/pony_acting.gd): all 178 ReVAmped flexes made
+# a pony 36 MB. A corrective ("A_B") stays only when every part of it stays.
+FACE_KEEP = {
+    "CloseEyes", "LidLowerer", "LidRaise", "Angry", "Sad", "Relaxed",
+    "MouthGrin", "MouthFrown", "MouthSmirk", "MouthO", "JawOpen", "MouthWorry",
+    "MouthVeryWide", "Cheeks", "LipsIn", "MouthCurve", "MouthStretch", "MouthPuckerer",
+    "AngryBrows", "SadBrows", "SurpriseBrows", "ConcernBrows", "SarcasmBrows",
+    "DelightBrows", "SeriousBrows", "FrownBrows", "ConfusedBrows", "FocusedBrows",
+}
+
+
+def _face_part(name):
+    return name[:-1] if name[-1:] in ("L", "R") and name[:-1] in FACE_KEEP else name
+
+
+def _keep_flex(name):
+    return all(_face_part(part) in FACE_KEEP for part in name.split("_"))
+
+
+if args.mdl_in and args.morphs:
+    kept = 0
+    for ob in [o for o in bpy.data.objects if o.type == "MESH" and o.data.shape_keys]:
+        ob.active_shape_key_index = 0
+        for kb in list(ob.data.shape_keys.key_blocks)[1:]:
+            if _keep_flex(kb.name):
+                kept += 1
+            else:
+                ob.shape_key_remove(kb)
+        if len(ob.data.shape_keys.key_blocks) <= 1:
+            ob.shape_key_clear()
+    print(f"FACE_FLEXES_KEPT {kept}")
 
 bpy.ops.export_scene.gltf(**export_kwargs)
 if args.anims:

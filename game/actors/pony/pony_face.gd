@@ -59,6 +59,11 @@ var eyes_closed: bool = false
 var talking: bool = false
 ## 0..1 syllable envelope from the babble voice; the jaw opens with it.
 var talk_amount: float = 0.0
+## Set by PonyActing on a pony with real facial flexes: her lids are the model's own, so the
+## eye shader's painted lid and the lid bone stay open (blinks and moods belong to the acting).
+var flex_face := false
+## Added to every eye's gaze (PonyActing.gaze), in iris texture UV.
+var gaze_offset := Vector2.ZERO
 
 var _rng := RandomNumberGenerator.new()
 var _blink_t := 0.0
@@ -131,6 +136,8 @@ func _process_modification() -> void:
 	var lid := clampf(_mood_lid + _blink_amount(), 0.0, 1.0)
 	_closed = move_toward(_closed, 1.0 if eyes_closed else 0.0, _delta_last * 6.0)
 	lid = maxf(lid, _closed)
+	if flex_face:
+		lid = 0.0
 	_rotate(sk, "LeftEyeLidUpper", LID_AXIS, minf(lid, 0.5) * LID_CLOSED)
 	_rotate(sk, "RightEyeLidUpper", LID_AXIS, minf(lid, 0.5) * LID_CLOSED)
 	_set_eye_lid(sk, lid)
@@ -208,7 +215,7 @@ func _update_gaze() -> void:
 		look = Vector2(clampf(yaw * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX),
 			clampf(-pitch * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX))
 	for m: ShaderMaterial in _eyes:
-		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look)
+		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look + gaze_offset)
 
 
 func _tick(delta: float) -> void:
