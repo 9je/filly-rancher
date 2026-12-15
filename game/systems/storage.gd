@@ -142,3 +142,40 @@ func peek() -> PonyInstance:
 func contents() -> Array[PonyInstance]:
 	return _items.duplicate()
 
+
+## Take ONE particular pony out of the bag, wherever she sits in it, or null if she is not
+## in here. THE HUNT'S PEN GATE (game/world/ranch.gd, _pen_followers_at_gates) pens the
+## follower who actually walked through the gate, not whoever happens to be on top of the
+## LIFO, so it needs her by uid. Emits `changed` only when somepony actually came out.
+func take(uid: StringName) -> PonyInstance:
+	for i in _items.size():
+		if _items[i].uid == uid:
+			var instance: PonyInstance = _items[i]
+			_items.remove_at(i)
+			changed.emit()
+			return instance
+	return null
+
+
+## Whether the pony with this uid is in the bag.
+func has_uid(uid: StringName) -> bool:
+	for instance in _items:
+		if instance.uid == uid:
+			return true
+	return false
+
+
+## Store `instance` even past the capacity, growing the bag by exactly one to make room.
+## For RESTORING a save only (ranch.gd's restore_owned_ponies): the bag became a follow line
+## of two (docs/CORE_LOOP.md, "Bring her home"), and a save written when it held twelve must
+## not drop ten ponies on the floor. Nopony dies. The extra room shrinks back as they are
+## penned (MagicBeam._reclamp_follow_cap). Refuses only null.
+func force_store(instance: PonyInstance) -> bool:
+	if instance == null:
+		return false
+	if is_full():
+		capacity = _items.size() + 1
+	_items.append(instance)
+	changed.emit()
+	return true
+

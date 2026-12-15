@@ -130,6 +130,9 @@ signal gate_report_finished(all_ok: bool)
 signal race_settled(payout: int, winner: int)
 
 const LayersScript := preload("res://world/collision_layers.gd")
+const HuntScript := preload("res://actors/player/hunt.gd")
+const FollowerLineScript := preload("res://actors/player/follower_line.gd")
+const HuntMagicBeamScript := preload("res://actors/player/magic_beam.gd")
 const PropsScript := preload("res://world/props.gd")
 const GateWatchdogScript := preload("res://scripts/gate_watchdog.gd")
 const GameStateScript := preload("res://systems/game_state.gd")
@@ -1180,6 +1183,7 @@ func _ready() -> void:
 	# connection is made here, immediately above populate(), because everything a capture
 	# records (the compendium, the board) is about the ponies populate() is about to place.
 	_bind_capture()
+	_bind_hunt()
 
 	for i in range(PHYSICS_WARMUP_FRAMES):
 		await get_tree().physics_frame
@@ -1489,7 +1493,9 @@ func restore_owned_ponies() -> int:
 			to_the_bag.append(instance)
 
 	for instance in to_the_bag:
-		if not storage.store(instance):
+		# FORCED: the bag is a follow line of two now, and a save from when it held twelve
+		# must not leave ten ponies nowhere (Storage.force_store).
+		if not storage.force_store(instance):
 			break
 		restored += 1
 	return restored
@@ -1988,6 +1994,7 @@ func _on_world_phase_changed(_phase: int) -> void:
 			_game_state.story.set_flag("color_day")
 			_toast("Color Day! Marigold waits at the Depot.")
 	PonyTraitsScript.night = _phase == WorldStateScript.Phase.NIGHT
+	PonyTraitsScript.dusk = _phase == WorldStateScript.Phase.DUSK
 	if _phase == WorldStateScript.Phase.NIGHT and _game_state != null:
 		_escape_artists()
 	_on_world_changed()
@@ -5027,6 +5034,82 @@ func _pay_survey(who: String) -> void:
 ##
 ## connect()-by-name for _bind_build_menu()'s reason: `beam` is reached through the player
 ## scene and is typed as a Node3D here.
+## THE HUNT (docs/CORE_LOOP.md, "Catching: find, read, win over"). The beam stops catching
+## wild ponies; a pony is won over by trust (game/actors/player/hunt.gd) and follows the
+## player home in a line (game/actors/player/follower_line.gd) that IS the saddlebag, so every
+## count of carried ponies stays true. Walking a follower through a pen's gate pens her.
+var hunt: Hunt = null
+var follower_line: FollowerLine = null
+
+
+func _bind_hunt() -> void:
+	var beam: Node3D = player.get_magic_beam() if player != null else null
+	if beam == null or not beam.has_method("set_follow_mode"):
+		return
+	HuntMagicBeamScript.pony_beam_catch = false
+	beam.call("set_follow_mode", true)
+	_apply_unlocks()
+	follower_line = FollowerLineScript.new()
+	follower_line.name = "FollowerLine"
+	add_child(follower_line)
+	var host := player.get_parent() as Node3D
+	follower_line.bind(player, beam.get_storage(), host if host != null else self)
+	hunt = HuntScript.new()
+	hunt.name = "Hunt"
+	add_child(hunt)
+	hunt.player = player
+	hunt.beam = beam
+	hunt.line = follower_line
+	hunt.ponies = _hunt_candidates
+	hunt.say = _toast
+	hunt.won_over.connect(_on_won_over)
+
+
+## Every pony the hunt may work on: the spawner's herd and any Escape Artist out of her pen.
+func _hunt_candidates() -> Array:
+	var out: Array = []
+	if spawner != null:
+		out.append_array(spawner.get_spawned())
+	for n in get_children():
+		if n is CharacterBody3D and n.has_meta(&"escaped") and not (n in out):
+			out.append(n)
+	return out
+
+
+func _on_won_over(pony: Node3D, _instance: PonyInstance) -> void:
+	if spawner != null and spawner.has_method("forget"):
+		spawner.forget(pony)
+	if pony.has_meta(&"escaped"):
+		pony.remove_meta(&"escaped")
+
+
+## WALK HER THROUGH THE GATE: a follower who reaches a pen's gateway, with the player at it,
+## goes in, one every PEN_WALK_IN_GAP seconds. Through the same _move_pony_into_pen() the E
+## key uses, so the board, the toast and the flight are the same.
+const PEN_GATE_REACH := 4.5
+const PEN_WALK_IN_GAP := 0.6
+var _pen_walk_cd := 0.0
+
+
+func _pen_followers_at_gates(delta: float) -> void:
+	_pen_walk_cd = maxf(0.0, _pen_walk_cd - delta)
+	if follower_line == null or follower_line.count() == 0 or _pen_walk_cd > 0.0:
+		return
+	for slot in _plot_slots():
+		var pen := slot.get_built() as Pen
+		if pen == null or pen.is_full() or not pen.player_at_gate():
+			continue
+		var gate := pen.gate_point()
+		for b: Node3D in follower_line.bodies():
+			var inst: PonyInstance = b.get_instance() if b.has_method("get_instance") else null
+			if inst == null:
+				continue
+			if Vector2(b.global_position.x - gate.x, b.global_position.z - gate.z).length() <= PEN_GATE_REACH:
+				_pen_walk_cd = PEN_WALK_IN_GAP
+				_move_pony_into_pen(slot, inst.uid)
+				return
+
+
 func _bind_capture() -> void:
 	var beam: Node3D = player.get_magic_beam()
 	if beam == null:
@@ -5412,7 +5495,7 @@ func _on_plot_chosen(plot: PlotData, slot: PlotSlot) -> void:
 ## A pony taken out of the bag and refused by the pen with nowhere to go is a pony deleted
 ## by a bookkeeping mistake, and NO PONY EVER DIES covers that as much as it covers
 ## anything else.
-func _move_pony_into_pen(slot: PlotSlot) -> bool:
+func _move_pony_into_pen(slot: PlotSlot, uid: StringName = &"") -> bool:
 	var pen := slot.get_built() as Pen if slot != null else null
 	if pen == null:
 		return false
@@ -5431,7 +5514,15 @@ func _move_pony_into_pen(slot: PlotSlot) -> bool:
 			else "That pen is full. Build another pen.")
 		return false
 
-	var instance: PonyInstance = storage.release()
+	# A FOLLOWER WALKED THROUGH THE GATE: she is the one who goes in (Storage.take), and her
+	# flight starts where she stands rather than at the Scoop.
+	var key: StringName = uid if uid != &"" else next.uid
+	var walker: Node3D = follower_line.release_body(key) if follower_line != null else null
+	var instance: PonyInstance = storage.take(key)
+	if instance == null:
+		if walker != null:
+			walker.queue_free()
+		return false
 	if not pen.add_pony(instance):
 		# Belt and braces -- and this branch was NOT unreachable, whatever this comment used
 		# to claim. Beaming a pony OUT of a pen left her on that pen's roster: the slot
@@ -5441,6 +5532,8 @@ func _move_pony_into_pen(slot: PlotSlot) -> bool:
 		# signal), so this is once again the guard it was meant to be rather than a symptom.
 		# It stays, because a pony taken out of the bag and refused with nowhere to go is a
 		# pony deleted by bookkeeping, and NO PONY EVER DIES covers that too.
+		if walker != null and is_instance_valid(walker):
+			walker.queue_free()
 		storage.store(instance)
 		_deny("She would not go in.")
 		return false
@@ -5453,7 +5546,11 @@ func _move_pony_into_pen(slot: PlotSlot) -> bool:
 	# never happened.
 	if _board != null:
 		_pay_out(_board.on_penned(instance.data()))
-	_launch_into_pen(pen, instance)
+	var from := Vector3.INF
+	if walker != null and is_instance_valid(walker):
+		from = walker.global_position + Vector3(0.0, 0.9, 0.0)
+		walker.queue_free()
+	_launch_into_pen(pen, instance, from)
 	if _game_state != null:
 		_game_state.onboarding.note(&"pen")
 	return true
@@ -5465,7 +5562,7 @@ func _move_pony_into_pen(slot: PlotSlot) -> bool:
 const PEN_FLIGHT_SECONDS := 0.45
 
 
-func _launch_into_pen(pen: Pen, instance: PonyInstance) -> void:
+func _launch_into_pen(pen: Pen, instance: PonyInstance, start: Vector3 = Vector3.INF) -> void:
 	var body := pen.body_for(instance.uid)
 	var look := body.get_node_or_null(^"Visuals") as Node3D if body != null else null
 	var beam: Node3D = player.get_magic_beam() if player != null else null
@@ -5474,6 +5571,11 @@ func _launch_into_pen(pen: Pen, instance: PonyInstance) -> void:
 		return
 	var from: Vector3 = (beam.call("get_beam_anchor") as Node3D).global_position \
 		if beam.has_method("get_beam_anchor") else player.global_position + Vector3(0, 1.2, 0)
+	var grow_from := 0.12
+	if start != Vector3.INF:
+		# She hops the rail at full size from where she stood in the line.
+		from = start
+		grow_from = 1.0
 	var ghost := look.duplicate(0) as Node3D
 	ghost.name = "PenGhost"
 	add_child(ghost)
@@ -5488,7 +5590,7 @@ func _launch_into_pen(pen: Pen, instance: PonyInstance) -> void:
 		if not is_instance_valid(ghost):
 			return
 		ghost.global_position = MagicBeamScript.ghost_point(from, to, t)
-		var g: float = lerpf(0.12, 1.0, t)
+		var g: float = lerpf(grow_from, 1.0, t)
 		var stretch: float = 1.0 + 0.35 * sin(t * PI)
 		ghost.global_transform.basis = basis0.scaled(
 			Vector3(g / sqrt(stretch), g * stretch, g / sqrt(stretch))), 0.0, 1.0, PEN_FLIGHT_SECONDS) \
@@ -6129,6 +6231,8 @@ func _physics_process(delta: float) -> void:
 	# conversation (game/actors/player/player.gd hop_active()).
 	if player != null:
 		player.set(&"hop_blocked", _in_palace or _palace_moving or not _no_other_menu_open())
+	if follower_line != null:
+		follower_line.waiting = _in_palace or _palace_moving
 
 	if not _interactive:
 		return
@@ -6137,6 +6241,7 @@ func _physics_process(delta: float) -> void:
 	# stand a fresh crowd behind it, and the pony count it is asserting on would move under
 	# it. The gates call spawner.tick_stock() themselves, deliberately, where they mean to.
 	spawner.tick_stock(delta)
+	_pen_followers_at_gates(delta)
 	_update_interaction()
 	_tick_bloom_call(delta)
 	_update_guide(delta)

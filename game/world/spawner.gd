@@ -874,6 +874,14 @@ func get_markers() -> Array[ZoneMarker]:
 ## is out there, rather than just reading it. `.duplicate()` is a shallow copy -- the
 ## CharacterBody3D elements themselves are shared (as they must be; callers need the
 ## real pony nodes), only the array container is independent.
+## She is not the spawner's any more: won over, she follows the player
+## (game/actors/player/hunt.gd). Dropped from the herd so a change of sky never sends her
+## walking off the map out of the player's line, and so her slot at the marker refills.
+func forget(pony: Node3D) -> void:
+	_spawned.erase(pony)
+	_marker_by_pony.erase(pony.get_instance_id())
+
+
 func get_spawned() -> Array[CharacterBody3D]:
 	var live: Array[CharacterBody3D] = []
 	var live_markers := {}

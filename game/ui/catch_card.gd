@@ -206,7 +206,9 @@ func show_catch(instance: PonyInstance, body: Node3D = null) -> void:
 	# for every catch is too much ... it stops you catching Drifters in a row"). The full-screen
 	# moment is kept for the one-of-a-kinds; a Drifter's card slides into its corner small and
 	# short, never dims the world and never eats a click.
-	if instance.is_stock():
+	# THE HUNT (docs/CORE_LOOP.md): the catch is a beat in the world (the ring bursts, she hops,
+	# she falls in behind you), so only a RARE or better gets the full-screen moment.
+	if instance.is_stock() or _rarity < PonyDataScript.Rarity.RARE:
 		_slide_light()
 	else:
 		_slide()

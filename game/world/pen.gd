@@ -906,6 +906,21 @@ func _swing_gate(delta: float) -> void:
 	_gate_hinge.rotation.y = deg_to_rad(-_gate_angle)
 
 
+## Whether the player stands in the gateway right now (the gate is swinging open for him).
+## The hunt's follow line walks a follower in through it (ranch.gd, _pen_followers_at_gates).
+func player_at_gate() -> bool:
+	return _gate_sensor != null and is_instance_valid(_gate_sensor) \
+		and not _gate_sensor.get_overlapping_bodies().is_empty()
+
+
+## The middle of the gateway on the ground, or the pen's own position before it is built.
+func gate_point() -> Vector3:
+	if _gate_sensor == null or not is_instance_valid(_gate_sensor):
+		return global_position
+	var p := _gate_sensor.global_position
+	return Vector3(p.x, global_position.y, p.z)
+
+
 ## Gems sitting in the tray, uncollected, all rarities together.
 func gems() -> int:
 	var sum := 0
