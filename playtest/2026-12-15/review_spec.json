@@ -1,0 +1,268 @@
+{
+ "title": "Filly Rancher: the overnight rebuild",
+ "lede": "A temp branch (core-loop), nothing on master. The game now lives in a real show-style Ponyville valley, ponies are won over instead of hoovered, Drifters are rare, and the casino is still there. Every picture below is the actual game, rendered tonight.",
+ "hero": "rnl5/wide_town.png",
+ "ask": [
+  "Look at each section and say keep, change, or nuke. One word per section is plenty.",
+  "The branch is core-loop. Your master and overhaul builds are untouched.",
+  "Things I know are rough are listed at the bottom, so you do not have to find them."
+ ],
+ "sections": [
+  {
+   "id": "world",
+   "nav": "The valley",
+   "title": "The world is one real place now",
+   "points": [
+    "The scattered-asset map is gone. The game runs on RnL Ponyville (a ponysfm map): the town, Sweet Apple Acres, the Everfree, the castle, the lake, all at show scale.",
+    "Your ranch sits in the open meadow just west of town. The Strip and the Spectra Palace sit on the flat between the two river arms south of town. The wild regions are the real places: the orchard is Sweet Apple Acres' rows, the Everfree is the blue woods.",
+    "Ponies, buildings and signs are at the right size and on the ground (the pony beside Town Hall, the castle, the barn)."
+   ],
+   "layout": "two",
+   "items": [
+    {
+     "src": "rnl5/wide_valley.png",
+     "cap": "The whole valley from the north-west hills."
+    },
+    {
+     "src": "rnl5/fountain.png",
+     "cap": "Town square: the fountain, at pony eye height."
+    },
+    {
+     "src": "rnl5/castle.png",
+     "cap": "The Castle of Friendship, pony for scale."
+    },
+    {
+     "src": "town1/town.png",
+     "cap": "Top-down: your ranch (left) beside town (right)."
+    },
+    {
+     "src": "look_dusk/lake.png",
+     "cap": "Dusk at the castle pond: the lake region."
+    },
+    {
+     "src": "look_dusk/orchard.png",
+     "cap": "Dusk in the Sweet Apple rows: the orchard region."
+    }
+   ]
+  },
+  {
+   "id": "home",
+   "nav": "Your ranch",
+   "title": "Your ranch: level ground, by the road into town",
+   "points": [
+    "The ranch is in the open meadow west of town. Each clearing is now levelled under the buildings, so Sunny Acres Homes, the farmhouse and the pens stand flat instead of half sunk into a slope (that was visible from pony height last pass).",
+    "Buildings collide as their real shapes, so you and the camera no longer walk into walls that were boxes.",
+    "The valley loads in about 3 seconds instead of 28 (textures are compressed now)."
+   ],
+   "layout": "two",
+   "items": [
+    {
+     "src": "look4/ranch.png",
+     "cap": "The ranch from the orchard side: farmhouse, Sunny Acres Homes, the barn behind."
+    },
+    {
+     "src": "look4/depot_e.png",
+     "cap": "Sunny Acres Homes from the road."
+    },
+    {
+     "src": "look4/pens.png",
+     "cap": "The pen plots on their level pad."
+    },
+    {
+     "src": "look4/high.png",
+     "cap": "From above: homestead, pens, and the road to town."
+    }
+   ]
+  },
+  {
+   "id": "cutscene",
+   "nav": "Arrival",
+   "title": "The arrival cutscene, in the valley",
+   "points": [
+    "A new game opens with a 13-second flyover: over the lake with all of Ponyville ahead, low across the square, then down behind your pony at the ranch. Hold Esc to skip.",
+    "Recorded from the real game at 30 fps, nothing staged."
+   ],
+   "layout": "one",
+   "items": [
+    {
+     "src": "clips/arrival_flyover.mp4",
+     "cap": "New game: the flyover, then control."
+    }
+   ]
+  },
+  {
+   "id": "before",
+   "nav": "Before / now",
+   "title": "Same places, before and now",
+   "layout": "two",
+   "points": [
+    "Drag across each picture. Left is the old map (still there with --old-world), right is the valley build."
+   ],
+   "items": [
+    {
+     "before": "old1/homestead/day.png",
+     "after": "vq4/homestead/day.png",
+     "cap": "Your farmhouse."
+    },
+    {
+     "before": "old1/everfree/day.png",
+     "after": "vq4/everfree/day.png",
+     "cap": "The Everfree."
+    },
+    {
+     "before": "old1/strip/day.png",
+     "after": "vq4/strip/day.png",
+     "cap": "The Spectra Palace door on the Strip."
+    }
+   ]
+  },
+  {
+   "id": "hunt",
+   "nav": "The hunt",
+   "title": "Catching is winning a pony over",
+   "points": [
+    "No more holding the beam. You walk up calmly and stay near her; her ring fills while you do what she likes.",
+    "Each pony has a temperament you read: shy ones want you still or sneaking, skittish ones want their favourite food dropped and you standing back, show-offs want a race, sleepy ones only at dusk or night, social ones come quicker if a friend is already following you.",
+    "Sprint, hop, or run straight at her and the ring goes red; she bolts and you start again.",
+    "Won over, she follows you home in a line (2 at first, 4 with the bigger saddlebag). Walk her to the pen gate and she hops in."
+   ],
+   "layout": "two",
+   "items": [
+    {
+     "src": "clips/hunt_orchard.mp4",
+     "cap": "In the Sweet Apple rows: drop her favourite food, stand back, the ring fills."
+    },
+    {
+     "src": "clips/hunt_followers.mp4",
+     "cap": "Won over: she and a friend follow you home (followers are the bag now)."
+    },
+    {
+     "src": "clips/hunt_approach.mp4",
+     "cap": "In motion, at the edge of town: walking up to a pony calmly."
+    },
+    {
+     "src": "hunt_valley/hunt_shy_half.png",
+     "cap": "A shy pony, ring half full: you stood still beside her."
+    },
+    {
+     "src": "hunt_valley/hunt_skittish_eat.png",
+     "cap": "Skittish: her favourite food down, you hang back."
+    },
+    {
+     "src": "hunt_valley/hunt_alarm.png",
+     "cap": "Too fast: the ring warms to red before she bolts."
+    },
+    {
+     "src": "hunt_valley/hunt_followers.png",
+     "cap": "Two won over, following you home."
+    }
+   ]
+  },
+  {
+   "id": "sunny",
+   "nav": "Act One",
+   "title": "Days 1 and 2 hide the twist: Sunny Acres Homes",
+   "points": [
+    "The testers saw through the Depot in minutes, so Act One now shows the lie as true. No debt, no quota, no Requisition, no Factory on screen on Days 1 and 2.",
+    "The Depot is Sunny Acres Homes: bunting, flowers, a clerk who says every pony deserves a family. Money arrives as thank-you gifts from named families.",
+    "Placing a pony is a 4-second send-off: she waves, confetti in her colours, a tag with her family's name, she trots off. Esc skips.",
+    "On Day 2 the first pony you placed is in her family's yard in town, by the road you walk in on. You just see her. Nothing explains it.",
+    "Day 3 the sign says Depot again and the debt appears. That is where the Act Two rot starts (not built yet).",
+    "The welcome letter is four short steps and now teaches the trust catch, not the beam."
+   ],
+   "layout": "two",
+   "items": [
+    {
+     "src": "sunny_valley/sunny_depot.png",
+     "cap": "Sunny Acres Homes at your ranch, Day 1."
+    },
+    {
+     "src": "sunny_valley/sunny_counter.png",
+     "cap": "The counter: one tab, gifts, no debt."
+    },
+    {
+     "src": "sunny_valley/sunny_sendoff_2.png",
+     "cap": "The send-off: her family's name on her tag."
+    },
+    {
+     "src": "sunny_valley/sunny_yard.png",
+     "cap": "Day 2: she lives in town now."
+    },
+    {
+     "src": "sunny_valley/sunny_welcome.png",
+     "cap": "The welcome letter."
+    },
+    {
+     "src": "sunny_valley/sunny_day3_hud.png",
+     "cap": "Day 3: the Depot and the debt are back."
+    }
+   ]
+  },
+  {
+   "id": "drifters",
+   "nav": "Drifters",
+   "title": "Drifters are rare now",
+   "layout": "one",
+   "points": [
+    "About 38 blank Drifters stood around the old map, respawning every 90 s, so the best play was to hoover them. Now there are about 13 in the whole valley (1 or 2 a spot), back after 5 minutes.",
+    "The plan (option c in the design doc, my call overnight): later in the week you Bloom a Drifter and her mark is the same as the first pony you sent away. Nopony says a word."
+   ],
+   "items": []
+  },
+  {
+   "id": "casino",
+   "nav": "Casino",
+   "title": "The casino stays",
+   "points": [
+    "The Strip, the Spectra Palace and the race track moved together to the flat ground between the two river arms south of town, a short walk from your ranch. Inside is unchanged."
+   ],
+   "layout": "two",
+   "items": [
+    {
+     "src": "look4/strip.png",
+     "cap": "The Strip from above: Palace, plaza, race track, between the river arms."
+    },
+    {
+     "src": "look_night2/strip.png",
+     "cap": "The same at night, lamps on."
+    },
+    {
+     "src": "look_night2/strip_close.png",
+     "cap": "From the race track at night."
+    },
+    {
+     "src": "look_night2/town.png",
+     "cap": "Ponyville at night from the Strip side."
+    }
+   ]
+  },
+  {
+   "id": "rough",
+   "nav": "Known rough",
+   "title": "What I know is still rough",
+   "layout": "one",
+   "items": [],
+   "points": [
+    "The night meadow region is just open grass in the valley; it needs its own dressing.",
+    "Act Two (the rot after Day 3) is the old Depot game for now: debt, quota, Requisition. The new arc in the design doc is not built yet.",
+    "Bond, Bloom, talents and jobs (Phase 4 of the plan) are not built. Ponies you win over still go to pens the old way.",
+    "The bots and the economy sim run on the old map only; I have not ported them to the valley yet.",
+    "A thank-you gift toast and a 'Request done' toast can stack on the same moment.",
+    "The old map still works with --old-world if you want to compare in game."
+   ]
+  },
+  {
+   "id": "next",
+   "nav": "Next",
+   "title": "What I would do next (your call)",
+   "layout": "one",
+   "items": [],
+   "points": [
+    "Phase 4: bond and Bloom, so the ponies you win over grow into something (talents, jobs) instead of being stock.",
+    "Act Two: the slow rot of Sunny Acres, told in pictures and small wrong details, not letters.",
+    "Gear and regions: each wild place gets one tool or trick that opens it (rope for the Everfree, a lantern for the night meadow).",
+    "Port the bots and the economy sim to the valley, then a short real-input run as a check."
+   ]
+  }
+ ]
+}
