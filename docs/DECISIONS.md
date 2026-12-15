@@ -77,3 +77,6 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 ## 2026-12-14 -- M8 check: both exports build; the build is 1.3 GB
 - `--export-release` Linux and Windows both succeed (build/filly-rancher-linux.x86_64, build/filly-rancher-windows.exe, 17:09). Exports under an XDG sandbox need the templates linked in (XDG_DATA_HOME/godot/export_templates).
 - Each is ~1.3 GB, against ~340 MB for the November builds. Cause: cdc2a89 (2026-12-08) imports the 645 pony and world textures as BC7 (bptc, 8 bits a pixel; ~5.4 MB per 2K texture) to stop the Windows video-memory crashes. That trade stays. For M8: BC1/BC3 for the colour maps (half the size) where it does not show, keep BC7 for normal maps, and drop the unused probe assets (sfm_probe*) from the pack. Measure video memory again after.
+
+## 2026-12-14 -- no long bot runs (owner)
+- Owner: not a fan of the slow tests. The 5 h naive length run is stopped (it played under 2 game minutes in 15 wall minutes). Bots stay only as short (30-60 min) skip-all-text runs aimed at a specific stall. The M5 length question is answered from the clock's arithmetic and the owner's playtest, not a bot.
