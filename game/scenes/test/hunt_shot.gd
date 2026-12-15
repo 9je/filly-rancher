@@ -163,6 +163,8 @@ func _run() -> void:
 
 	if clip:
 		await _clip_walk(base, north, east)
+		root.get_texture().get_image().save_png(out.path_join("done.png"))
+		print("CLIP_OK")
 		quit(0)
 		return
 

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A review page for an overnight rebuild of a pony ranch game: before and after screenshots of the new show-style valley world, the new catch-by-trust hunt, the casino strip and story changes, with short gameplay clips. The reader looks through each section and replies keep, change or scrap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ff,#1f1129);--panel:light-dark(#efe4fa,#2e1a3d);--ink:light-dark(#2a1636,#f4ecfb);--soft:light-dark(#5d4a6b,#cdbbdc);--gold:light-dark(#b0790a,#f5c84c);--pink:light-dark(#c2337a,#f39ac6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+header{background:#2a1636;color:#f4ecfb}
+.hero{position:relative;max-height:62vh;overflow:hidden}
+.hero img{display:block;width:100%;height:62vh;object-fit:cover}
+.hero .cap{position:absolute;inset:auto 0 0 0;padding:28px max(16px,calc((100% - 1240px)/2)) 22px;background:linear-gradient(transparent,#2a1636ee)}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+.lede{max-width:70ch;margin:10px 0 0;color:#e9dcf5}
+main{max-width:1240px;margin:0 auto;padding:0 16px 64px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--panel)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:99px;background:var(--panel);font-weight:700;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--gold);color:#2a1636;outline:none}
+.ask{background:var(--panel);border-radius:14px;padding:18px 22px;margin:24px 0 8px}
+.ask h2{font-size:24px;color:var(--pink)}
+.ask ul,section ul{margin:10px 0 0;padding-left:20px;max-width:80ch}
+.ask li,section li{margin:4px 0}
+section{padding-top:40px}
+h2{font-size:clamp(26px,3.4vw,36px)}
+.grid{display:grid;gap:16px;margin-top:18px}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.one{grid-template-columns:minmax(0,1fr)}
+figure{margin:0;background:var(--panel);border-radius:12px;overflow:hidden}
+figure img,figure video{display:block;width:100%;height:auto;background:#000}
+figcaption{padding:10px 14px 12px;color:var(--soft);font-size:15px}
+.ba-box{position:relative;line-height:0}
+.ba-top{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 50% 0 0)}
+.ba-top img{width:100%;height:100%;object-fit:cover}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba-box::after{content:"";position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:var(--gold);pointer-events:none}
+.tag{position:absolute;top:10px;padding:3px 10px;border-radius:99px;background:#2a1636cc;color:#fff;font:700 13px/1.6 Nunito,sans-serif;pointer-events:none}
+.tag.l{left:10px}.tag.r{right:10px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="hero"><img src="{{HERO}}" alt="The new valley from the air">
+<div class="cap"><h1>{{TITLE}}</h1><p class="lede">{{LEDE}}</p></div></div>
+</header>
+<main>
+<nav class="scroll">{{NAV}}</nav>
+<div class="ask"><h2>What I need from you</h2><ul>{{ASK}}</ul></div>
+{{SECTIONS}}
+</main>
+<script>
+{
+  for (const box of document.querySelectorAll('.ba-box')) {
+    const top = box.querySelector('.ba-top');
+    const r = box.querySelector('input');
+    const set = () => { top.style.clipPath = 'inset(0 ' + (100 - r.value) + '% 0 0)'; box.style.setProperty('--x', r.value + '%'); };
+    r.addEventListener('input', set);
+    set();
+  }
+}
+</script>
+</body>
+</html>

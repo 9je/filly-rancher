@@ -852,6 +852,12 @@ func _ready() -> void:
 		add_child(rnl_world)
 		rnl_world.build()
 		terrain.rnl = rnl_world
+		# The old map's spawn height (0.3 m) is under the valley floor (about 1.5 m there):
+		# seat it, and her, on the valley's ground before physics drops her through.
+		var sp := player_spawn.global_position
+		player_spawn.global_position = Vector3(sp.x, rnl_world.height_at(sp.x, sp.z) + 0.3, sp.z)
+		player.global_position = player_spawn.global_position
+		player.velocity = Vector3.ZERO
 	else:
 		RnlLayout.active = false
 	terrain.build()
@@ -7285,6 +7291,8 @@ func attendant_count() -> int:
 ## `checks[label] = x` just overwrites -- so the guard has to live here, not in the
 ## Dictionary.
 const OLD_MAP_CHECKS := [
+	"the terrain has a collider",
+	"the reserved clearing is flat enough to stand a fence on",
 	"every layout entry with an asset was placed",
 	"the PenPlots marker agrees with the reserved area",
 	"every plot slot lies inside the reserved clearing",

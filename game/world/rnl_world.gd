@@ -18,6 +18,15 @@ const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
+## Props with a footprint over this (m^2) collide with their own mesh instead of a box.
+const MESH_SOLID_FOOT := 300.0
+var _trimeshes := {}
+
+
+func _trimesh(mesh: Mesh) -> Shape3D:
+	if not _trimeshes.has(mesh):
+		_trimeshes[mesh] = mesh.create_trimesh_shape()
+	return _trimeshes[mesh]
 
 var heights := PackedFloat32Array()
 var h_origin := Vector2.ZERO
@@ -126,7 +135,7 @@ func _build_props() -> void:
 		for i in xfs.size():
 			var xf := to_godot(xfs[i])
 			mm.set_instance_transform(i, xf)
-			_collider(solids, xf, lo, hi, size, is_tree)
+			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key
 		mmi.multimesh = mm
@@ -135,8 +144,17 @@ func _build_props() -> void:
 
 
 func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, size: Vector3,
-		is_tree: bool) -> void:
+		is_tree: bool, mesh: Mesh, key: String) -> void:
 	var scale := t.basis.get_scale()
+	var foot := size.x * scale.x * size.y * scale.z
+	# Big or long things take their real shape, not a box: the six hills that ring the valley
+	# (330 x 290 m each), the floating Cloudominium, the long L-shaped orchard fence.
+	if foot > MESH_SOLID_FOOT or (key.contains("fence") and foot > 20.0):
+		var tri := CollisionShape3D.new()
+		tri.shape = _trimesh(mesh)
+		tri.transform = t
+		solids.add_child(tri)
+		return
 	if size.z * scale.y < SOLID_MIN_HEIGHT or minf(size.x * scale.x, size.y * scale.z) < SOLID_MIN_FOOT:
 		return
 	var shape := CollisionShape3D.new()

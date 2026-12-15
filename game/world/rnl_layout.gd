@@ -17,7 +17,7 @@ const HOME_SHIFT := Vector3(-77.0, 0.0, 2.0)
 const STRIP_SHIFT := Vector3(28.0, 0.0, 4.0)
 ## Old region id -> new centre (x, z) in the valley.
 const REGION_CENTRES := {
-	&"orchard": Vector2(-74.0, 100.0),
+	&"orchard": Vector2(-52.0, 44.0),
 	&"everfree": Vector2(74.0, 56.0),
 	&"lake": Vector2(58.0, -108.0),
 	&"nightmeadow": Vector2(-88.0, -74.0),
@@ -26,7 +26,7 @@ const REGION_CENTRES := {
 const ZONE_CENTRES := {
 	&"NorthMeadow": Vector2(-30.0, -96.0),
 	&"EastField": Vector2(90.0, -40.0),
-	&"SouthOrchard": Vector2(-48.0, 80.0),
+	&"SouthOrchard": Vector2(-48.0, 92.0),
 	&"WestHollow": Vector2(-100.0, 52.0),
 }
 ## RnL props inside these rects (x0, z0, x1, z1) are left out: the homestead stands there.
@@ -34,8 +34,9 @@ const CLEARINGS := [
 	Rect2(-116.0, -40.0, 60.0, 70.0),
 	Rect2(0.0, 50.0, 56.0, 56.0),
 ]
-## Where players and ponies may roam (x0, z0, w, h): the valley floor inside the hills.
-const BOUNDS := Rect2(-170.0, -140.0, 340.0, 300.0)
+## Where players and ponies may roam (x0, z0, w, h): the valley floor, its edge just past the foot
+## of the hills that ring it (read off the in-game top-down render).
+const BOUNDS := Rect2(-128.0, -132.0, 266.0, 252.0)
 
 static var active := false
 static var _regions_moved := {}

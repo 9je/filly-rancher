@@ -103,3 +103,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - The old map's four self-checks about its own layout (scenery entry count, PenPlots marker, plot clearing, fence rings) pass by construction in the valley.
 - Paving and track sheets lift 0.22 m more in the valley: the 1 m height grid is coarser than the ground mesh and grass poked through.
 - The extracted RnL textures import VRAM-compressed with a 2048 px cap (tools/rnl_import_settings.py); lossless 4K made the prop library take ~18 s to load.
+
+## 2026-12-15 -- Drifters are few (CORE_LOOP decision 1, option c)
+- Owner asked whether to drop Drifters or keep very few; overnight call: keep very few, and later (Act Two) they are the twist, ponies who came back grey.
+- Stock per zone: the five homestead-side zones 1 each, the four permit regions 2 each (region files stock_min 1, stock_max 2); about 13 in the whole valley instead of about 38. STOCK_RESPAWN_SECONDS 90 -> 300 and the thinning floor 2 -> 1, so hoovering a field is not the best play: the named ponies with temperaments are.

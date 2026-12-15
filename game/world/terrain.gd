@@ -261,6 +261,7 @@ func build() -> void:
 		_mesh_instance = MeshInstance3D.new()
 		_mesh_instance.name = "Mesh"
 		add_child(_mesh_instance)
+		_build_rnl_boundary()
 		return
 	var mesh := _build_mesh()
 
@@ -767,6 +768,28 @@ func _path_uniform() -> PackedVector2Array:
 ## Four invisible slabs standing just outside the mesh edge. On TERRAIN rather than
 ## PROPS so the camera treats the edge of the world the same way it treats the
 ## ground: something to stop against, not something to frame a shot through.
+## The valley's edge (core-loop): four walls on RnlLayout.BOUNDS, just past the foot of the hills
+## that ring the valley floor.
+func _build_rnl_boundary() -> void:
+	var r: Rect2 = RnlLayout.BOUNDS
+	var t := BOUNDARY_THICKNESS
+	var h := 80.0
+	var walls := [
+		[Vector3(r.get_center().x, 0.0, r.position.y - t * 0.5), Vector3(r.size.x + t * 2.0, h, t)],
+		[Vector3(r.get_center().x, 0.0, r.end.y + t * 0.5), Vector3(r.size.x + t * 2.0, h, t)],
+		[Vector3(r.position.x - t * 0.5, 0.0, r.get_center().y), Vector3(t, h, r.size.y + t * 2.0)],
+		[Vector3(r.end.x + t * 0.5, 0.0, r.get_center().y), Vector3(t, h, r.size.y + t * 2.0)],
+	]
+	for i in walls.size():
+		var shape := BoxShape3D.new()
+		shape.size = walls[i][1]
+		var node := CollisionShape3D.new()
+		node.name = "Boundary%d" % i
+		node.shape = shape
+		node.position = (walls[i][0] as Vector3) + Vector3(0.0, h * 0.5 - 10.0, 0.0)
+		add_child(node)
+
+
 func _build_boundary() -> void:
 	var offsets := [
 		Vector3(0.0, 0.0, -HALF - BOUNDARY_THICKNESS * 0.5),
