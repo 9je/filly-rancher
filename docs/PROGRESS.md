@@ -83,7 +83,7 @@ Known, not yet fixed:
 - [x] Hunt: trust catch, temperaments, followers as the bag (hunt-catch, merged 667754a).
 - [x] The RnL Ponyville valley is the world (df31d9e converter + loader; ac1935a layout; 595a56c spawn, mesh colliders for hills/fences, edge walls, orchard in the apple rows). `--old-world` boots the old map.
 - [x] Drifters cut to 1-2 a zone, respawn 300 s (ac1935a). Focused tests: spawner 30, region_registry 10, pacing_tuning 2, race_card 22, trust_rules 21, race_parts 2, race_runner 7, ranch_world 21, pen_gate 14 -- all pass.
-- [ ] Sunny Acres Homes (Act One rewrite): helper on branch sunny-acres (worktree agent-ae77cd4bdb53ff7fe).
+- [x] Sunny Acres Homes (Act One rewrite): merged 48a99e3; valley renders playtest/2026-12-15/sunny_valley; family yard in town (480ec47). Focused tests ranch_world 21, hud 47, letters 9, depot_menu 33, ranch_creation 11, ranch_days 8, objective 18 pass on the merge.
 - [ ] Review artifact: tools/review_page.py + playtest/2026-12-15/review_spec.json -> playtest/2026-12-15/review/.
-- [ ] Valley load time (~26 s): texture import (tools/rnl_import_settings.py), then re-measure.
-- Known: bots and beam-catch tests broken by the hunt; the night meadow spot is bland; the Depot QA framing looks at a hill.
+- [x] Valley load time: ~3 s (S3TC textures). Level pads under the clearings; buildings collide as meshes (5b386f8).
+- Known: bots and beam-catch tests broken by the hunt; the night meadow spot is bland; Act Two and Phase 4 not built.

@@ -10584,13 +10584,19 @@ func _tumble_intro() -> void:
 func _valley_flyover(behind: Vector3) -> Array:
 	var me := player.global_position
 	var square := Vector3(-4.0, 3.0, -6.0)
+	var back := player.global_basis.z
+	back.y = 0.0
+	back = back.normalized()
 	return [
-		{"from": Vector3(46.0, 46.0, -150.0), "to": Vector3(18.0, 34.0, -96.0),
+		# Starts inside the edge walls: from beyond them the backdrop's cut edge showed.
+		{"from": Vector3(40.0, 44.0, -122.0), "to": Vector3(18.0, 34.0, -96.0),
 			"look": Vector3(-6.0, 2.0, -10.0), "look_to": Vector3(-8.0, 2.0, -6.0),
 			"time": 5.0, "fov": 52.0, "caption": "Welcome to Ponyville"},
 		{"from": Vector3(22.0, 17.0, -36.0), "to": Vector3(-22.0, 13.0, -14.0),
 			"look": square, "look_to": Vector3(-60.0, 3.0, -4.0), "time": 4.5, "fov": 55.0},
-		{"from": Vector3(-36.0, 15.0, -6.0), "to": behind,
+		# Down the line she stands on, from high behind her: the meadow behind the spawn is open,
+		# where the old sideways approach flew through the farmhouse roof.
+		{"from": behind + back * 22.0 + Vector3.UP * 14.0, "to": behind,
 			"look": me + Vector3(-6.0, 1.0, 0.0), "look_to": me + Vector3.UP * 1.2, "time": 3.8},
 	]
 
