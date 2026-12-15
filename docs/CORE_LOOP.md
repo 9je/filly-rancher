@@ -1,51 +1,84 @@
-# Core loop rework (2026-12-14, owner: "catching should be an adventure, not bhop and snatch")
+# The giant overhaul: the core loop, the Depot and the story as one design (draft, 2026-12-14)
 
-## The problem
-- Catching is one verb: hold the beam 2 s on a pony. Drifters stand around in fives, respawn every 90 s, and are all alike. The best play is to bhop through a field and hoover them up.
-- Drifters are filler: the quota, the Depot and Bloom all run on them, so the game is about quantity.
-- Any slowdown we add (cooldowns, timers) feels forced because the verb itself has nothing in it.
+Owner, tonight: catching should be an adventure, not bhop and snatch; nopony reads; all 3 testers saw through the Depot in minutes and saved every pony. Nothing gets built until this plan is agreed.
 
-## The idea: few ponies, each one a hunt
-Every catch becomes find, read, win over. Fewer catches, each one worth minutes of real play.
+## What is wrong, in one line each
+- **Catching has nothing in it.** Hold a beam 2 s. Fields of identical Drifters respawn every 90 s, so the best play is to bhop through and hoover.
+- **Ponies are a number.** Drifters are the currency for the quota, Bloom and the Depot, so the game is about quantity, and nopony is anyone.
+- **The twist is told on Day 1.** "YOU OWE", "QUOTA", "Requisition", "the crate behind your barn", "shipment", "the Collectors take your most valuable pony", and the name "Rainbow Factory". Nopony is fooled, so nopony delivers, and the twist has nothing to break.
+- **Text carries the story.** Players read only what they must.
+- **Too short, and slowing it down feels forced.** The clock caps a week at 1.5 to 2.5 h because a day has little to do in it.
 
-1. **Find** -- ponies are not standing in the open. Signs show where one is: hoofprints, a dropped ribbon, rustling bushes, a hum at night, Tumble's tip ("someone's been at the apples by the lake"). Follow the signs to her.
-2. **Read** -- her temperament (traits we already have) sets what she wants: shy needs you still and low, skittish wants a lure, a showoff wants you to race her (Hoof Hop gets a purpose), sleepy only shows at night, social comes if a friend is in your bag.
-3. **Win over** -- a trust meter instead of the beam hold. The right move fills it; running and hopping near her spooks her. Bhop stops working because it scares ponies, not because a timer says no.
-4. **Bring her home** -- she follows you instead of vanishing into a bag (bag stays for later in the week as an upgrade).
+## Five pillars
+1. **Every pony is someone.** Few ponies, each unique, each one earned.
+2. **Catching is an adventure.** Find her, read her, win her over.
+3. **The Depot is good until it isn't.** Act One shows the lie as true; the rot is seen, not told.
+4. **Play, don't read.** The goal card (under 8 words) is the only required text.
+5. **The min-maxer's best play is the interesting one.** Keeping and sending both pay, and what you send is someone you know.
 
-Trust is the dark joke: you earn their trust so the Company can collect them.
+## The day, as the player lives it
+1. **Morning.** The board shows today's family orders as pictures ("a pegasus who loves apples"). Tumble gives 2 or 3 leads, marked on the map as a shape, not a dot.
+2. **Out on the hunt.** Go to a region, read the signs, track a pony, win her over (below). She follows you home.
+3. **At the ranch.** Pen her and care for her. Bond grows; when it is full she Blooms: she finds her mark, which is her talent.
+4. **Her talent works.** Bloomed ponies do jobs you can see (Slime Rancher's production): earth ponies grow food, pegasi bring rain or shade, unicorns polish gems. This is why you keep ponies.
+5. **Placement.** A family order wants a pony with a certain talent or look. Only a pony you have bonded with can fill it, so you always send someone you know. The send-off is a ceremony.
+6. **Evening and night.** Night-only ponies, the Palace, and later the truth (carts, the Factory, rescue).
+
+## Catching: find, read, win over
+- **Find.** Ponies are hidden, not standing in the open. Signs show where one is: hoofprints, a dropped ribbon, rustling bushes, a hum at night, an apple core. Tumble's leads say roughly where.
+- **Read.** Her temperament (traits already in the game) decides what she wants:
+  - shy: you stay still and low;
+  - skittish: you put down her favourite food and wait;
+  - show-off: you race her (Hoof Hop finally has a job);
+  - sleepy: only at night, and you must be quiet;
+  - social: she comes if her friend is following you.
+- **Win over.** A trust ring around her fills while you do the right thing. Running, hopping or the wrong move near her spooks her and she bolts, leaving a fresh trail. Bhop stops working because it scares ponies, not because a timer says no.
+- **Bring her home.** She follows you in a line (2 at first, more with gear) instead of vanishing into a bag. Walking home with your new ponies behind you is the reward.
+- About 2 to 4 minutes a catch, every one different.
+
+## Regions are places to hunt, not fields
+| Region | Who lives there | What makes it a hunt | Gear that opens it up |
+|---|---|---|---|
+| Orchard | Earth ponies | Apple trails, hiding in the rows | -- (start) |
+| Lake | Pegasi, unicorns | Prints in mud vanish into water; reflections | Wading boots |
+| Everfree Edge | Shy and rare | Dark, sounds, she watches from cover | Lantern |
+| Night Meadow | Night-only | Fireflies, quiet approach | Lantern + night |
+| Cloudsdale | Pegasi | Clouds you hop across | Cloud shoes |
+
+Gear is the money sink that matters: each piece opens a new kind of hunt, not a percentage.
 
 ## Drifters
-- Not removed, cut to a few: 1 to 2 in a region at a time, no fast respawn. Each is a lost pony with a trail, not a crowd.
-- Bloom comes from the trust you built plus care in the pen, not a 180 s timer.
-- The Company's quota asks for specific orders ("one pegasus, blue coat, by Day 3") so you hunt a particular pony instead of farming.
+Cut to 1 or 2 a region with no fast respawn: each a lost blank pony with a trail. **Option for the twist:** Drifters are ponies who came back from the Factory without their colour. In Act Two you Bloom a Drifter and her mark is the same as the first pony you placed on Day 1. Nopony says a word.
 
-## Why this fixes length without padding
-A catch goes from 5 s to 2 to 4 minutes of tracking and play. Ten catches a day is a full day. Nothing waits on a clock.
+## The Depot arc
+- **Act One (Days 1-2): Sunny Acres Homes.** Lost ponies go to families. The Depot is a bright little station with bunting. The send-off: she waves, confetti, a family name on her tag. On Day 2 the first pony you placed is in a family's yard in town, happy. You see it. Money comes as thank-you gifts. No debt, no quota, no "Requisition", no "Factory".
+- **Act Two (Days 3-5): small wrong details.** Her yard is empty. The tags in the grass have numbers. The orders get colder ("one pegasus"). The ranch's sponsorship turns out to be a debt. Ponies stop at the Depot door, ears back, and you have to lead them in; each day a bit more. The Factory's name first appears late in Act Two.
+- **Day 6: the Lottery.** Tumble, whose leads you have used all week, is chosen. You lose the thing that has been helping you hunt.
+- **Day 7: Color Day.** The Factory tour. Her colour is a jar on the gift-shop counter with her name on the label.
 
-## Story without reading (owner: players read only the critical info)
-Rule: the only text anyone must read is the goal card (under 8 words). Everything else is optional colour for readers. The story and the twist are carried by what you do, see and hear.
+## Night: the hunt becomes the investigation
+The same tracking that finds ponies finds the truth. In Act Two, cart tracks leave the Depot at night; follow them like a trail. Rescue uses the same verb too: win ponies' trust to lead them out and hide them. One skill, learned in Act One for fun, turned against the Company.
 
-- **The pony you won over is the story.** Every catch is a pony you earned the trust of, one at a time, by name. So the twist lands on someone you know, not a number.
-- **She doesn't want to go.** She follows you home happily. At the Depot door she stops, ears back, and you have to lead her in. No words. Each act she resists a little more.
-- **You see her again.** Her coat colour goes up into the sky rainbow after delivery. On Color Day her colour is a jar on the gift-shop counter with her name on the label (the jars already use delivered ponies' coats).
-- **The trails tell it.** The signs you follow while hunting turn wrong across the week: a Company tag in the grass, cart tracks to the Factory, a foal's drawing by an empty pen.
-- **Tumble.** Your friend from Day 1 is chosen in the Lottery. You know her because she helped you hunt (her tips are how you find ponies), so losing her costs you something you use.
-- **Moments, not paragraphs.** Each crack gets a camera move, a sound or a music drop with innocent words or none (as STORY_STRUCTURE plans). Letters stay as the evidence trail for players who want it.
+## Endings earned by play
+The five endings stay, chosen by what you actually did across the week: how many you placed, kept and led out; whether you followed the carts; what you did for Tumble. No final dialogue choice decides it.
 
-## The Depot must be good at first (owner, 2026-12-14: all 3 testers saved every pony on their first play)
-Today Act One gives the twist away in the first minutes: the Day 1 letter shouts "YOU OWE" and "QUOTA", Marigold calls the Depot "the crate behind your barn" and "the daily Requisition", the receipt calls a pony a "shipment", the Depot menu says "the Collectors take your most valuable pony", and MLP fans know the name "Rainbow Factory" on sight. So nopony is fooled and nopony delivers.
+## Length (target 3 to 5 h, speedrun about 60 min)
+8 to 10 catches a day at 2 to 4 min, plus care, jobs, orders, the show and night: a day is about 25 to 30 minutes, 7 days about 3 to 3.5 h, plus the Factory and the ending. A speedrunner cannot spam catches, and Bloom waits on bond, which comes from care, not a timer.
 
-Act One has to make delivering feel like the kind thing to do, and show proof.
-- **It is a homes program.** "Sunny Acres Homes": lost ponies go to families. The Depot is a bright little station with bunting, not a crate. Sending a pony off is a happy farewell: she waves, confetti, a family name on her tag.
-- **Show the lie as true.** The first pony you send off turns up on Day 2 in a family's yard in town, happy, with her new family. Players see it with their own eyes. (Later in the week that yard is empty, and then her colour is a jar on the gift-shop counter.)
-- **No menace words in Act One.** No debt figure, no quota, no Requisition, Collectors, intake or shipment. The pressure starts as a cheerful ask ("three families are waiting this week!") and only turns into owing and quotas in Act Two, as one of the small wrong details.
-- **The Factory is not named early.** Act One says "the Academy" and "the Company"; "Rainbow Factory" first appears late in Act Two.
-- **Saving is not offered until there is something to save them from.** Players reach the rescue path because of what they saw, not on day one.
+## What changes, what stays
+- **Goes to _archive/:** Drifter swarms and fast respawn, beam-hold catching, the bag as a pony vacuum, the 180 s Bloom timer, the Day 1 debt letter and quota, the Act One menace words.
+- **Stays:** pony models, creator, generator (uniqueness fixed), pens, needs, gems, the casino, Pony Show, races, Hoof Hop, regions, the Factory interior, five endings, Marigold, Tumble, the town.
 
-## Build order
-1. Catching by trust (meter, temperament wants, speed spooks) on named ponies and Drifters.
-2. Signs and tracking (prints, sounds, Tumble tips); ponies hidden, not in the open.
-3. Drifter count cut and respawn slowed; Bloom from trust.
-4. Company orders replace the flat quota; economy re-tuned (econ_sim).
-5. Owner playtest.
+## Build phases (each ends with renders I look at and a short targeted bot run)
+1. **Hunt prototype in the Orchard:** signs, temperaments, trust ring, spook, follow home. Owner plays 15 minutes before it spreads.
+2. **All regions, night hunts and the gear that opens them.**
+3. **Sunny Acres Homes:** the Act One rewrite, the send-off, the pony in the yard.
+4. **Bond, Bloom, talents and jobs; family orders; economy re-tuned with the econ sim.**
+5. **Act Two rot:** empty yards, tags, colder orders, resistance at the door, the Drifter reveal, night carts.
+6. **Lottery, Color Day, endings by behaviour.**
+7. **Art and ship** (the old M7 and M8).
+
+## Decisions for the owner
+1. **Drifters:** (a) a few lost ponies; (b) gone, every pony unique; (c) a few, and they are the twist (ponies who came back grey). Recommended: (c).
+2. **The beam:** (a) gone, trust only; (b) trust first, then a short gentle lift. Recommended: (a), she follows you instead.
+3. **Prototype gate:** you play the Orchard hunt before it spreads to every region? Recommended: yes.
