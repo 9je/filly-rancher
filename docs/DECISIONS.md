@@ -131,3 +131,10 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - (owner look, 2026-12-15 morning) Sunken house + flickering ground by the signpost: the pads pressed every ground piece to one height and left nearby props at their old height. Now ground pieces and props move by the grid's change at their spot (stacked pieces keep a squeezed gap), fences that cross a clearing are dropped, and a grass sheet 6 cm under each pad closes the seams between ground pieces.
 - Signs "still a little cheap": one carved board per sign (dark wood rim, whitewashed plank face with seams and worn edges, fingers cut with an arrow point and a swallowtail, a degree or two off level). The pale face stays (readability, playtest 2026-11-05).
 - Owner dislikes the trust catch (all three temperament plays) and ponies following you home. Not rebuilt solo: options put to the owner (see the reply of 2026-12-15).
+
+## 2026-12-15 -- Encounters direction, cinema research
+- Drifters removed (owner: "annoying, removes charm"). Encounters are written from show/wiki canon personality, not the old random perks. Mix: legend chases (BotW/Monster Hunter-style) plus local situations. Roster: docs/encounter_roster.json; Derpy is the grandest legend; Trixie, Starlight and Sunset are legends.
+- Spike: proposed as a town regular (guide and commentator), not a collectable. Owner to confirm.
+- Encounters will be built block by block (one file per pony from shared blocks), proven first on Derpy (legend) and Maud (local) with clips before the roster. Not started: owner decides when.
+- Animation tooling: stay headless with the repo's tools/bin/blender plus a pose-preview script. Grok uses the Flatpak Blender with the blender-mcp add-on on port 9876: never connect to it or add a second Blender menu entry.
+- Show references come from Derpibooru screencaps (local, gitignored), notes in docs/research/cinema_refs.md. Music: ACE-Step 1.5 (MIT, local on ROCm) for per-encounter cues. Voices: AI powered and unique per pony (owner); research in docs/research/voices.md.
