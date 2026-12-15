@@ -36,3 +36,6 @@ tools/.venv/
 playtest/**/*.png
 playtest/**/godot.log
 playtest/refs/
+
+# Voice model installs and downloads (vulkan-tts, Chollima, IndexTTS venvs): local only
+tools/voice/

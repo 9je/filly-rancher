@@ -1,0 +1,104 @@
+diff --git a/qwen3_vulkan_tts/src/gpu.cpp b/qwen3_vulkan_tts/src/gpu.cpp
+index da90800..bf27b31 100644
+--- a/qwen3_vulkan_tts/src/gpu.cpp
++++ b/qwen3_vulkan_tts/src/gpu.cpp
+@@ -37,7 +37,7 @@ namespace moss {
+ namespace {
+ 
+ constexpr std::uint32_t api_version = VK_API_VERSION_1_3;
+-constexpr std::uint32_t max_dispatches = 2048;
++constexpr std::uint32_t max_dispatches = 8192;
+ constexpr std::uint32_t max_bindings = 16;
+ constexpr auto tiled_batch_min = Gpu::tiled_projection_min_batch;
+ constexpr std::size_t staging_capacity = Gpu::storage_write_capacity;
+@@ -3495,7 +3495,12 @@ void Gpu::dispatch_compute(std::string_view shader, std::span<const GpuBuffer> b
+         x == 0 || y == 0 || z == 0 || x > limits.maxComputeWorkGroupCount[0] ||
+         y > limits.maxComputeWorkGroupCount[1] || z > limits.maxComputeWorkGroupCount[2] ||
+         impl_->dispatches >= commands.dispatch_limit) {
+-        throw std::invalid_argument("Vulkan dispatch exceeds descriptor, push, or dispatch limits");
++        throw std::invalid_argument("Vulkan dispatch exceeds descriptor, push, or dispatch limits: " + std::string(shader) +
++            " xyz=" + std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(z) +
++            " bufs=" + std::to_string(buffers.size()) + " push=" + std::to_string(push.size()) +
++            " disp=" + std::to_string(impl_->dispatches) + "/" + std::to_string(commands.dispatch_limit) +
++            " maxpush=" + std::to_string(limits.maxPushConstantsSize) + " maxsb=" + std::to_string(limits.maxPerStageDescriptorStorageBuffers) +
++            " maxwg=" + std::to_string(limits.maxComputeWorkGroupCount[0]) + "," + std::to_string(limits.maxComputeWorkGroupCount[1]) + "," + std::to_string(limits.maxComputeWorkGroupCount[2]));
+     }
+     std::array<VkDescriptorBufferInfo, max_bindings> info{};
+     std::array<VkWriteDescriptorSet, max_bindings> writes{};
+diff --git a/qwen3_vulkan_tts/src/qwen3_talker.cpp b/qwen3_vulkan_tts/src/qwen3_talker.cpp
+index 26992b2..4aba175 100644
+--- a/qwen3_vulkan_tts/src/qwen3_talker.cpp
++++ b/qwen3_vulkan_tts/src/qwen3_talker.cpp
+@@ -943,7 +943,7 @@ struct Qwen3Talker::Impl {
+     }
+ 
+     void build_talker_decode_recording(DeviceState& s) const {
+-        gpu.begin_reusable(talker_layers * 20 + 16, talker_layers * 160 + 32);
++        gpu.begin_reusable(3u * (talker_layers * 20 + 16), 3u * (talker_layers * 160 + 32));
+         try {
+             record_talker_step(s, 0);
+             s.talker_decode_rec = gpu.finish_reusable();
+@@ -954,8 +954,7 @@ struct Qwen3Talker::Impl {
+     }
+ 
+     void build_cp_and_talker_recording(DeviceState& s) const {
+-        gpu.begin_reusable(codebook_count * cp_layers * 10 + talker_layers * 20 + 160,
+-                           codebook_count * cp_layers * 96 + talker_layers * 160 + 640);
++        gpu.begin_reusable(3u * (codebook_count * cp_layers * 10 + talker_layers * 20 + 160), 3u * (codebook_count * cp_layers * 96 + talker_layers * 160 + 640));
+         try {
+             record_cp_steps(s);
+             record_talker_step(s, 0);
+@@ -975,7 +974,7 @@ struct Qwen3Talker::Impl {
+         }
+         s.talker_split_rec = {};
+         s.cp_and_talker_split_rec = {};
+-        gpu.begin_reusable(talker_layers * 20 + 16, talker_layers * 176 + 32);
++        gpu.begin_reusable(3u * (talker_layers * 20 + 16), 3u * (talker_layers * 176 + 32));
+         try {
+             record_talker_step(s, bucket);
+             s.talker_split_rec = gpu.finish_reusable();
+@@ -985,8 +984,7 @@ struct Qwen3Talker::Impl {
+             s.split_visible_cap = 0;
+             return;
+         }
+-        gpu.begin_reusable(codebook_count * cp_layers * 10 + talker_layers * 20 + 160,
+-                           codebook_count * cp_layers * 96 + talker_layers * 176 + 640);
++        gpu.begin_reusable(3u * (codebook_count * cp_layers * 10 + talker_layers * 20 + 160), 3u * (codebook_count * cp_layers * 96 + talker_layers * 176 + 640));
+         try {
+             record_cp_steps(s);
+             record_talker_step(s, bucket);
+@@ -1024,7 +1022,7 @@ struct Qwen3Talker::Impl {
+     }
+ 
+     void build_cp_recording(DeviceState& s) const {
+-        gpu.begin_reusable(codebook_count * cp_layers * 10 + 128, codebook_count * cp_layers * 96 + 512);
++        gpu.begin_reusable(3u * (codebook_count * cp_layers * 10 + 128), 3u * (codebook_count * cp_layers * 96 + 512));
+         try {
+             record_cp_steps(s);
+             s.cp_full_rec = gpu.finish_reusable();
+diff --git a/vulkan_tts/src/cpu_transformer.cpp b/vulkan_tts/src/cpu_transformer.cpp
+index d5e3f20..7bad8ee 100644
+--- a/vulkan_tts/src/cpu_transformer.cpp
++++ b/vulkan_tts/src/cpu_transformer.cpp
+@@ -566,7 +566,7 @@ struct CpuTransformer::Impl {
+           global_norm(load_vector(store.at("model.language_model.norm.weight"))),
+           local_norm(load_vector(store.at("local_transformer.norm.weight"))) {
+         if (global_norm.size() != hidden_size || local_norm.size() != local_size ||
+-            speakers->shape != std::vector<std::uint32_t>{43, hidden_size}) {
++            (speakers->shape.size() != 2 || speakers->shape[1] != hidden_size)) {
+             throw std::runtime_error("Tensor store is incompatible with MOSS-TTS-PNY Gemini epoch 3");
+         }
+         global.reserve(global_layers);
+diff --git a/vulkan_tts/src/transformer.cpp b/vulkan_tts/src/transformer.cpp
+index d89ecb1..449089c 100644
+--- a/vulkan_tts/src/transformer.cpp
++++ b/vulkan_tts/src/transformer.cpp
+@@ -1115,7 +1115,7 @@ struct Transformer::Impl {
+           global_norm(norm_weights(store, gpu, "model.language_model.norm")),
+           local_norm(norm_weights(store, gpu, "local_transformer.norm")) {
+         if (global_norm.size() != hidden_size * sizeof(float) || local_norm.size() != local_size * sizeof(float) ||
+-            speakers->shape != std::vector<std::uint32_t>{43, hidden_size}) {
++            (speakers->shape.size() != 2 || speakers->shape[1] != hidden_size)) {
+             throw std::runtime_error("Tensor store is incompatible with MOSS-TTS-PNY Gemini epoch 3");
+         }
+         gpu.upload_batch([&] {
