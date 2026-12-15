@@ -222,6 +222,8 @@ var regions: RegionRegistryScript = null:
 					_lakes.append(region)
 					_bank_tops.append(_mean_relief_round(region.centre, shore_radius(region) + LAKE_BANK_OUT))
 
+## The RnL valley (core-loop): when set, it is the ground; this node builds nothing.
+var rnl: Node = null
 var _mesh_instance: MeshInstance3D
 var _collision: CollisionShape3D
 
@@ -255,6 +257,11 @@ func build() -> void:
 		push_error("Terrain.build() called twice")
 		return
 
+	if rnl != null:
+		_mesh_instance = MeshInstance3D.new()
+		_mesh_instance.name = "Mesh"
+		add_child(_mesh_instance)
+		return
 	var mesh := _build_mesh()
 
 	_mesh_instance = MeshInstance3D.new()
@@ -285,6 +292,8 @@ func build() -> void:
 ## function everything else reads, so the mesh, the collider, the props, the ponies' feet and
 ## the water all agree about where the ground is.
 func height_at(x: float, z: float) -> float:
+	if rnl != null:
+		return rnl.height_at(x, z)
 	var h := _raw_height(x, z) * _relief_weight(x, z)
 	for i in _lakes.size():
 		h = _lake_ground(_lakes[i], _bank_tops[i], Vector2(x, z), h)
@@ -300,6 +309,8 @@ func height_at(x: float, z: float) -> float:
 ## The grid and the diagonal split are _build_mesh()'s: vertices every CELL from -HALF, each
 ## quad cut along the (x0, z1)-(x1, z0) diagonal into [i01, i00, i10] and [i11, i01, i10].
 func surface_height_at(x: float, z: float) -> float:
+	if rnl != null:
+		return rnl.height_at(x, z)
 	var gx := (clampf(x, -HALF, HALF) + HALF) / CELL
 	var gz := (clampf(z, -HALF, HALF) + HALF) / CELL
 	var last := int(round((HALF * 2.0) / CELL)) - 1
@@ -341,6 +352,8 @@ func normal_at(x: float, z: float) -> Vector3:
 
 ## True if XZ is inside the flat apron the homestead is built on.
 func is_flat_at(x: float, z: float) -> bool:
+	if rnl != null:
+		return normal_at(x, z).y > 0.97
 	if Vector2(x, z).distance_to(HOMESTEAD_CENTRE) <= FLAT_RADIUS:
 		return true
 	for pad: Array in YARD_PADS:

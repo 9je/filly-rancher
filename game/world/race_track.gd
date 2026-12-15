@@ -30,12 +30,13 @@ const LANE_WIDTH := 2.2
 ## over a speed, so a track of a different length would be a track the race does not fit.
 const LENGTH := RaceCardScript.TRACK_LENGTH
 
-const CENTRE := Vector2(0.0, 80.0)
-const START_X := -20.0
-const FINISH_X := 20.0
+## Vars, not consts: the RnL valley moves the Strip (configure() adds RnlLayout.STRIP_SHIFT once).
+static var CENTRE := Vector2(0.0, 80.0)
+static var START_X := -20.0
+static var FINISH_X := 20.0
 
 ## Where a runner stands when there is no race: two metres behind the gate, in her own lane.
-const PADDOCK_X := START_X - 2.0
+static var PADDOCK_X := START_X - 2.0
 
 const RAIL_HEIGHT := 1.05
 const RAIL_THICKNESS := 0.12
@@ -60,8 +61,18 @@ var _times: Array[float] = []
 var _order: Array[int] = []
 
 
+static var _shifted := false
+
+
 func configure(ground_sampler: Callable) -> void:
 	_ground = ground_sampler
+	if RnlLayout.active and not _shifted:
+		_shifted = true
+		var d := RnlLayout.STRIP_SHIFT
+		CENTRE += Vector2(d.x, d.z)
+		START_X += d.x
+		FINISH_X += d.x
+		PADDOCK_X += d.x
 
 
 ## Lay the lanes, the rails and the wire, and stand six runners in the paddock. Idempotent.
@@ -226,6 +237,8 @@ func _sheet(xa: float, xb: float, za: float, zb: float, lift: float, colour: Col
 	var nz := maxi(1, int(ceil((zb - za) / 1.0)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if RnlLayout.active:
+		lift += 0.22  # the valley grid is coarser than its ground mesh
 	st.set_normal(Vector3.UP)
 	for i in nx:
 		for j in nz:

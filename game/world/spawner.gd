@@ -62,7 +62,7 @@ const RegionRegistryScript := preload("res://systems/region_registry.gd")
 ## the spec's repeatability promise. 90 s, not 45 (owner playtest 2026-10-25, "you can
 ## collect all the spots before you get upgrades"): at 45 the pasture by the yard refilled
 ## faster than she could carry ponies away (game/test/test_pacing_tuning.gd).
-const STOCK_RESPAWN_SECONDS := 90.0
+const STOCK_RESPAWN_SECONDS := 300.0  # CORE_LOOP: Drifters are few (1-2 a zone) and slow to return
 
 ## The most pony bodies this spawner will ever have standing at once, named and stock
 ## together. A ceiling rather than a target: it is what stops a future retune of
@@ -676,7 +676,7 @@ func stock_budget(marker: ZoneMarker) -> int:
 
 ## Share of each zone's Drifters still about (1 = all). Set by the ranch at dawn.
 var thinning := 1.0
-const THIN_FLOOR := 2
+const THIN_FLOOR := 1
 
 
 func _stock_budget_full(marker: ZoneMarker) -> int:

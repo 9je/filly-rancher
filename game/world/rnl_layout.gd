@@ -1,0 +1,103 @@
+class_name RnlLayout
+extends RefCounted
+## WHERE THE GAME STANDS IN THE RNL VALLEY (core-loop). The old map was 220 m of procedural
+## hills with everything laid out round the origin; the valley has Ponyville's own town there.
+## So the game's places move as groups (playtest/2026-12-15/rnlplan/plan400_grid.png):
+## - the homestead (farm, pens, Market, Depot, board, mailbox, the pen hands) to the empty
+##   grass south of town, between the two arms of the river;
+## - the Strip and the Palace (the casino) to the open plateau east of the castle;
+## - each wild region to the part of the valley that is that place: the orchard rows south-west,
+##   the Everfree woods round Fluttershy's cottage, the north lake shore, the north-west hills.
+## `active` is set at boot when the valley's assets are present; everything else reads through
+## home()/strip() so the old map keeps working untouched when they are not.
+
+const HOME_SHIFT := Vector3(-77.0, 0.0, 2.0)
+## The Strip and its race track: the flat ground between the two arms of the river, south of
+## town, under a hole cut in the Everfree canopy scenery (rnl_world.gd _clear_canopy).
+const STRIP_SHIFT := Vector3(28.0, 0.0, 4.0)
+## Old region id -> new centre (x, z) in the valley.
+const REGION_CENTRES := {
+	&"orchard": Vector2(-74.0, 100.0),
+	&"everfree": Vector2(74.0, 56.0),
+	&"lake": Vector2(58.0, -108.0),
+	&"nightmeadow": Vector2(-88.0, -74.0),
+}
+## Pasture zones that are not regions.
+const ZONE_CENTRES := {
+	&"NorthMeadow": Vector2(-30.0, -96.0),
+	&"EastField": Vector2(90.0, -40.0),
+	&"SouthOrchard": Vector2(-48.0, 80.0),
+	&"WestHollow": Vector2(-100.0, 52.0),
+}
+## RnL props inside these rects (x0, z0, x1, z1) are left out: the homestead stands there.
+const CLEARINGS := [
+	Rect2(-116.0, -40.0, 60.0, 70.0),
+	Rect2(0.0, 50.0, 56.0, 56.0),
+]
+## Where players and ponies may roam (x0, z0, w, h): the valley floor inside the hills.
+const BOUNDS := Rect2(-170.0, -140.0, 340.0, 300.0)
+
+static var active := false
+static var _regions_moved := {}
+
+
+static func home(v: Vector3) -> Vector3:
+	return v + HOME_SHIFT if active else v
+
+
+static func home2(v: Vector2) -> Vector2:
+	return v + Vector2(HOME_SHIFT.x, HOME_SHIFT.z) if active else v
+
+
+static func strip(v: Vector3) -> Vector3:
+	return v + STRIP_SHIFT if active else v
+
+
+static func cleared(x: float, z: float) -> bool:
+	for r: Rect2 in CLEARINGS:
+		if r.has_point(Vector2(x, z)):
+			return true
+	return false
+
+
+## Move the ranch scene's placed nodes before anything reads where they are.
+static func relayout(ranch: Node) -> void:
+	for n: Node in ranch.get_node(^"Buildings").get_children():
+		if n is Node3D:
+			(n as Node3D).position += STRIP_SHIFT if n.name == &"Palace" else HOME_SHIFT
+	for path: NodePath in [^"Plots", ^"PenPlots", ^"PlayerSpawn", ^"CaptureCamera", ^"Attendants"]:
+		var n := ranch.get_node_or_null(path) as Node3D
+		if n != null:
+			n.position += HOME_SHIFT
+	var strip_node := ranch.get_node_or_null(^"Strip") as Node3D
+	if strip_node != null:
+		strip_node.position += STRIP_SHIFT
+	var zones := ranch.get_node_or_null(^"Zones")
+	if zones != null:
+		for z: Node in zones.get_children():
+			var n := z as Node3D
+			if n == null:
+				continue
+			if n.name == &"HomePasture":
+				n.position += HOME_SHIFT
+			elif ZONE_CENTRES.has(n.name):
+				var c: Vector2 = ZONE_CENTRES[n.name]
+				n.position = Vector3(c.x, n.position.y, c.y)
+			else:
+				var id := StringName(String(n.name).to_lower())
+				if REGION_CENTRES.has(id):
+					var c: Vector2 = REGION_CENTRES[id]
+					n.position = Vector3(c.x, n.position.y, c.y)
+
+
+## The region data's centres (the spawner, the guide and the HUD read them).
+static func move_regions(all: Array) -> void:
+	for r: Variant in all:
+		if _regions_moved.has(r):
+			continue
+		_regions_moved[r] = true
+		var id: StringName = r.id
+		if REGION_CENTRES.has(id):
+			r.centre = REGION_CENTRES[id]
+		elif id == &"strip":
+			r.centre = r.centre + Vector2(STRIP_SHIFT.x, STRIP_SHIFT.z)

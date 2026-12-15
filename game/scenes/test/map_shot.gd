@@ -42,6 +42,16 @@ func _run() -> void:
 	if lp != null and bool(lp.call("is_open")):
 		lp.call("close")
 	paused = false
+	for i in 900:
+		if bool(ranch.get("boot_done")):
+			break
+		await process_frame
+	for i in 40:
+		var cin := Cinematic.shared(self)
+		if cin != null and cin.playing:
+			cin.skip()
+		for k in 5:
+			await process_frame
 	var w: Object = ranch.get("_world")
 	if w != null:
 		w.call("pin", WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)

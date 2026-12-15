@@ -67,6 +67,7 @@ func build() -> void:
 		ToonStyler.style(backdrop, &"prop", null, 1.0)
 		for mi: MeshInstance3D in backdrop.find_children("*", "MeshInstance3D", true, false):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_clear_canopy(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	_build_props()
@@ -115,6 +116,13 @@ func _build_props() -> void:
 		var hi := _vec(entry.aabb[1])
 		var size := (hi - lo).abs()  # Blender local: x, y footprint, z height
 		var is_tree := key.to_lower().contains("tree")
+		var kept: Array = []
+		for raw: Variant in xfs:
+			var o := to_godot(raw).origin
+			if not RnlLayout.cleared(o.x, o.z):
+				kept.append(raw)
+		xfs = kept
+		mm.instance_count = xfs.size()
 		for i in xfs.size():
 			var xf := to_godot(xfs[i])
 			mm.set_instance_transform(i, xf)
@@ -176,6 +184,50 @@ func _wear_blends(root: Node) -> void:
 					m.set_shader_parameter(&"blend_texture", tex)
 				done[m] = true
 	print("RNL_BLENDS applied=%d ground_mats=%s" % [done.size(), names])
+
+
+## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
+## homestead stands there, so the triangles over a clearing are taken out.
+func _clear_canopy(mi: MeshInstance3D) -> void:
+	var box := mi.global_transform * mi.get_aabb()
+	var hit := false
+	for r: Rect2 in RnlLayout.CLEARINGS:
+		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(r):
+			hit = true
+	if not hit or not RnlLayout.active:
+		return
+	var src := mi.mesh as ArrayMesh
+	if src == null:
+		return
+	var out := ArrayMesh.new()
+	var xf := mi.global_transform
+	var removed := 0
+	for si in src.get_surface_count():
+		var arr := src.surface_get_arrays(si)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			for i in verts.size():
+				idx.append(i)
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			var c := xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0)
+			if RnlLayout.cleared(c.x, c.z) and c.y > 0.5:
+				removed += 1
+				continue
+			keep.append(idx[t])
+			keep.append(idx[t + 1])
+			keep.append(idx[t + 2])
+		arr[Mesh.ARRAY_INDEX] = keep
+		if keep.is_empty():
+			continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(si))
+	if removed > 0:
+		mi.mesh = out
+		for si in out.get_surface_count():
+			mi.set_surface_override_material(si, null)
+		print("RNL_CANOPY cut %d triangles from %s" % [removed, mi.name])
 
 
 static func _vec(a: Array) -> Vector3:

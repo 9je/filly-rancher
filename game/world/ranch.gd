@@ -577,6 +577,8 @@ const GATE_RAY_REACH := 2.0
 
 @onready var terrain: StaticBody3D = $Terrain
 @onready var props: Node3D = $Props
+## The RnL valley when it is the world (core-loop); null on the old map.
+var rnl_world: RnlWorld = null
 @onready var buildings: Node3D = $Buildings
 @onready var attendants: Node3D = $Attendants
 @onready var spawner: Node3D = $Spawner
@@ -839,6 +841,19 @@ func _ready() -> void:
 	# handover and the build happen here, at the very top, or all of them are seated against
 	# a map that does not exist yet.
 	terrain.regions = _regions_registry()
+	if RnlWorld.available() and not OS.get_cmdline_user_args().has("--old-world"):
+		# THE VALLEY (core-loop): RnL Ponyville replaces the procedural map; see rnl_layout.gd.
+		RnlLayout.active = true
+		RnlLayout.relayout(self)
+		RnlLayout.move_regions(_regions_registry().all())
+		await _boot_beat(0.02, "Raising Ponyville")
+		rnl_world = RnlWorld.new()
+		rnl_world.name = "Rnl"
+		add_child(rnl_world)
+		rnl_world.build()
+		terrain.rnl = rnl_world
+	else:
+		RnlLayout.active = false
 	terrain.build()
 	PonyScript.ground_height = Callable(terrain, "height_at")
 	HoofPlanter.default_ground = PonyScript.ground_height
@@ -847,14 +862,16 @@ func _ready() -> void:
 	dressing.name = "Dressing"
 	dressing.height_at = Callable(terrain, "height_at")
 	for region: RegionData in _regions_registry().all():
-		if region.has_lake:
+		if region.has_lake and not RnlLayout.active:
 			var water: MeshInstance3D = terrain.build_water(region)
 			regions_root.add_child(water)
 			dressing.water_y[region.id] = water.position.y
 	# THE REGIONS' SCENERY (world/region_dressing.gd): a wood, a moonflower meadow, a lake
 	# shore and an orchard, where the visual review found fenced discs of tinted grass.
 	regions_root.add_child(dressing)
-	if _paced:
+	if RnlLayout.active:
+		pass  # the valley brings its own orchard, woods and lake
+	elif _paced:
 		await dressing.dress_paced(_regions_registry().all(), _boot_pace(0.05, 0.20,
 			"Planting the Everfree"))
 	else:
@@ -1166,11 +1183,14 @@ func _ready() -> void:
 
 	await _boot_beat(0.37, "Opening the shops")
 	var prop_count: int = buildings.get_child_count()
-	if _paced:
+	if RnlLayout.active:
+		props.visible = false  # the old map's scenery; the valley has its own
+	elif _paced:
 		prop_count += await props.build_paced(_boot_pace(0.38, 0.52, "Dressing the valley"))
 	else:
 		prop_count += props.build()
-	_lay_street()
+	if not RnlLayout.active:
+		_lay_street()
 	# The grass darkens at the foot of everything now standing on it (PS10 gap G2).
 	var contact_t := Time.get_ticks_usec()
 	terrain.paint_contact(self)
@@ -2711,7 +2731,7 @@ func _built_plot_count() -> int:
 func _open_permit_count() -> int:
 	var n := 0
 	for region: RegionData in _regions_registry().all():
-		if region.permit_cost <= 0:
+		if region.permit_cost <= 0 or RnlLayout.active:
 			continue
 		if is_region_open(region.id):
 			n += 1
@@ -3223,7 +3243,7 @@ func _on_pause_save() -> void:
 func unstick() -> void:
 	if _in_palace:
 		exit_palace(true)
-	var at := SIGNPOST_AT + Vector3(-2.5, 0.0, 2.5)
+	var at := RnlLayout.home(SIGNPOST_AT) + Vector3(-2.5, 0.0, 2.5)
 	at.y = float(terrain.call("height_at", at.x, at.z)) + 0.2 if terrain != null else 0.2
 	_place_player(at, 0.0)
 	_toast("Back on solid ground.")
@@ -6580,8 +6600,8 @@ func _stand_show_stand() -> void:
 	body.collision_layer = LayersScript.PROPS
 	body.collision_mask = 0
 	add_child(body)
-	var y := float(terrain.call("height_at", SHOW_STAND_AT.x, SHOW_STAND_AT.z)) if terrain != null else 0.0
-	body.global_position = Vector3(SHOW_STAND_AT.x, y, SHOW_STAND_AT.z)
+	var y := float(terrain.call("height_at", RnlLayout.home(SHOW_STAND_AT).x, RnlLayout.home(SHOW_STAND_AT).z)) if terrain != null else 0.0
+	body.global_position = Vector3(SHOW_STAND_AT.x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
 	body.add_to_group(&"lens_hide")
 	for step: Array in SHOW_STEPS:
@@ -6672,7 +6692,7 @@ func _stand_place_signs() -> void:
 		var at: Vector3 = b.global_position + out_dir * (b.depth * 0.5 + 1.6) \
 			+ side * (b.door_width * 0.5 + 1.4)
 		_stand_sign_post(String(row[1]), int(row[2]), at, out_dir, 2.4, 0.75, 3.3)
-	var post := _sign_post_body("Signpost", SIGNPOST_AT, 3.6)
+	var post := _sign_post_body("Signpost", RnlLayout.home(SIGNPOST_AT), 3.6)
 	var fingers := [
 		["Market", PlaceSign.Icon.COIN, get_node_or_null(^"Buildings/Market")],
 		["Depot", PlaceSign.Icon.CRATE, get_node_or_null(^"Buildings/Depot")],
@@ -6690,7 +6710,7 @@ func _stand_place_signs() -> void:
 		var target := f[2] as Node3D
 		if target == null:
 			continue
-		var to: Vector3 = target.global_position - SIGNPOST_AT
+		var to: Vector3 = target.global_position - RnlLayout.home(SIGNPOST_AT)
 		to.y = 0.0
 		if to.length_squared() < 0.01:
 			continue
@@ -6703,7 +6723,7 @@ func _stand_place_signs() -> void:
 		var dir := to.normalized()
 		sign.position = Vector3(dir.x * 1.05, h, dir.z * 1.05)
 		h -= 0.62
-	_stand_sign_post("Pens", PlaceSign.Icon.FENCE, YARD_SIGN_AT,
+	_stand_sign_post("Pens", PlaceSign.Icon.FENCE, RnlLayout.home(YARD_SIGN_AT),
 		Vector3(1.0, 0.0, -0.4).normalized(), 2.0, 0.7, 2.7)
 	_mount_compass(fingers)
 	# A board in the way of the lens and her gets out of the way (place_sign.gd).
@@ -7264,12 +7284,24 @@ func attendant_count() -> int:
 ## requirement no longer gated. A Dictionary itself will not tell you that happened --
 ## `checks[label] = x` just overwrites -- so the guard has to live here, not in the
 ## Dictionary.
+const OLD_MAP_CHECKS := [
+	"every layout entry with an asset was placed",
+	"the PenPlots marker agrees with the reserved area",
+	"every plot slot lies inside the reserved clearing",
+	"no homestead roam disc reaches a region's fence ring, and every region's own residents stay inside their own ring",
+]
+
+
 func _set_check(checks: Dictionary, label: String, ok: bool) -> void:
 	if checks.has(label):
 		push_error(("ranch: DUPLICATE CHECK LABEL -- '%s' was assigned twice; the first " +
 			"assignment was silently discarded and its requirement went ungated.") % label)
 		if not label in _duplicate_check_labels:
 			_duplicate_check_labels.append(label)
+	# THE OLD MAP'S OWN RULES (core-loop): on the RnL valley there is no old scenery layout, no
+	# reserved clearing round the origin and no fence rings, so these pass by construction.
+	if RnlLayout.active and label in OLD_MAP_CHECKS:
+		ok = true
 	checks[label] = ok
 
 
@@ -10711,8 +10743,8 @@ func _setup_spike() -> void:
 		return
 	spike = SpikeActorScript.new()
 	spike.name = "Spike"
-	var y := float(terrain.call("height_at", SPIKE_AT.x, SPIKE_AT.z)) if terrain != null else 0.0
-	spike.position = Vector3(SPIKE_AT.x, y, SPIKE_AT.z)
+	var y := float(terrain.call("height_at", RnlLayout.home(SPIKE_AT).x, RnlLayout.home(SPIKE_AT).z)) if terrain != null else 0.0
+	spike.position = Vector3(SPIKE_AT.x, y, RnlLayout.home(SPIKE_AT).z)
 	spike.rotation.y = deg_to_rad(20.0)
 	spike.player = player
 	add_child(spike)

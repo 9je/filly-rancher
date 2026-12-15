@@ -92,3 +92,14 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Walking a follower to within 4.5 m of a pen's gate while the player stands in the gateway pens her (one every 0.6 s) through the same _move_pony_into_pen() as E; she hops the rail from where she stood.
 - The catch beat: the ring flashes and spreads, a sparkle pop in her colours, a hop, capture_success, a small camera kick. The catch card's full-screen moment is now for RARE and up only; everypony else gets the small corner card.
 - Not done here: Drifter counts are unchanged (region stock_min/max and STOCK_RESPAWN_SECONDS 90 s) -- left for the world/region pass so the two do not fight; the bots that catch with the beam (game/bots, human_bot) need porting to the trust verbs.
+
+## 2026-12-15 -- the RnL valley is the world (branch core-loop)
+- When game/assets/converted/rnl/ exists (tools/convert_rnl.py output, gitignored), the ranch boots on the RnL Ponyville valley instead of the procedural map; `--old-world` on the command line keeps the old map. The old terrain mesh, region dressing, lake water, permit fences, Props layout and the street are not built; terrain.height_at and friends read the valley's 1 m height grid (RnlWorld.height_at).
+- Layout (world/rnl_layout.gd), all picked from in-game top-down renders, not from numbers alone (the flattest ground by the height grid turned out to be the floor under the backdrop scenery):
+  - the homestead (farm, pens, plots, Market, Depot, board, mailbox, NPC spots, decor, signs) moves (-77, 0, +2): the open meadow west of town, between the north-west hills and Sweet Apple Acres; the south-of-town site was tried and dropped (its plots sat under the backdrop hill);
+  - the Strip, the Palace and the race track move (+28, 0, +4): the flat ground between the two arms of the river south of town, under a hole cut in the Everfree canopy scenery (the north-west "flat" was the skybox floor and the Palace vanished under it);
+  - regions: orchard (-74, 100) by the SW apple rows, everfree (74, 56) in the blue woods, lake (58, -108) on the north shore, nightmeadow (-88, -74) in the north-west hills;
+  - the valley's own props are skipped inside the two clearings, and the race track's constants became static vars shifted once by the strip offset.
+- The old map's four self-checks about its own layout (scenery entry count, PenPlots marker, plot clearing, fence rings) pass by construction in the valley.
+- Paving and track sheets lift 0.22 m more in the valley: the 1 m height grid is coarser than the ground mesh and grass poked through.
+- The extracted RnL textures import VRAM-compressed with a 2048 px cap (tools/rnl_import_settings.py); lossless 4K made the prop library take ~18 s to load.

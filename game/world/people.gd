@@ -128,6 +128,7 @@ func _spawn(id: StringName) -> void:
 	n.name = "Npc_%s" % id
 	n.character_id = id
 	var spot: Array = SPOTS.get(id, [Vector3.ZERO, 0.0])
+	spot = [RnlLayout.home(spot[0]), spot[1]]
 	n.position = spot[0]
 	n.rotation.y = deg_to_rad(float(spot[1]))
 	add_child(n)

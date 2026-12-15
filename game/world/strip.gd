@@ -393,7 +393,7 @@ func _paving() -> void:
 			for i in range(1, poly.size() - 1):
 				for p: Vector2 in [poly[0], poly[i], poly[i + 1]]:
 					st.set_normal(Vector3.UP)
-					st.add_vertex(Vector3(p.x, _y(p.x, p.y) + PAVING_LIFT, p.y))
+					st.add_vertex(Vector3(p.x, _y(p.x, p.y) + PAVING_LIFT + (0.22 if RnlLayout.active else 0.0), p.y))
 	st.generate_normals()
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()

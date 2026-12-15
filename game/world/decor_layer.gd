@@ -23,7 +23,7 @@ func build(story: Story) -> void:
 			continue
 		node.name = id
 		add_child(node)
-		var at: Vector3 = d.at
+		var at: Vector3 = RnlLayout.home(d.at)
 		at.y = float(height_at.call(at.x, at.z)) if height_at.is_valid() else 0.0
 		node.position = at
 		node.rotation.y = deg_to_rad(float(d.get("yaw", 0.0)))
