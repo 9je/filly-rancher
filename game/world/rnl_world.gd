@@ -70,6 +70,7 @@ func build() -> void:
 		shape.shape = mi.mesh.create_trimesh_shape()
 		body.add_child(shape)
 		mi.add_child(body)
+	_pad_underlay()
 	print("RNL_T ground %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	var bs := load(DIR + "backdrop.glb") as PackedScene
@@ -135,6 +136,10 @@ func _build_props() -> void:
 			if RnlLayout.cleared(o.x, o.z):
 				continue
 			var gx := to_godot(raw)
+			# A long fence whose middle lies outside a clearing can still run across it: half
+			# buried by the pad it showed as white pickets poking out of the grass.
+			if key.to_lower().contains("fence") and _crosses_clearing(gx * _local_aabb(lo, hi)):
+				continue
 			if key.contains("hill") and size.x * size.y * gx.basis.get_scale().x * gx.basis.get_scale().z > 300.0 \
 					and _over_clearing(gx * _local_aabb(lo, hi)):
 				_terraform(holder, solids, mesh, gx, key)
@@ -144,6 +149,7 @@ func _build_props() -> void:
 		mm.instance_count = xfs.size()
 		for i in xfs.size():
 			var xf := to_godot(xfs[i])
+			xf.origin.y += pad_delta(xf.origin.x, xf.origin.z)
 			mm.set_instance_transform(i, xf)
 			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
 		var mmi := MultiMeshInstance3D.new()
@@ -266,6 +272,16 @@ static func _local_aabb(lo: Vector3, hi: Vector3) -> AABB:
 
 
 const TERRAFORM_FALLOFF := 25.0
+
+
+func _crosses_clearing(box: AABB) -> bool:
+	if not RnlLayout.active:
+		return false
+	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	for c: Rect2 in RnlLayout.CLEARINGS:
+		if r.intersects(c):
+			return true
+	return false
 
 
 func _over_clearing(box: AABB) -> bool:
@@ -395,6 +411,10 @@ func _load_heights() -> void:
 ## ground mesh are both pressed to it inside the clearing and eased back over PAD_FALLOFF metres.
 const PAD_FALLOFF := 22.0
 var _pads: Array = []  # [Rect2, pad height]
+## The grid as it came from the map, before the pads: meshes and props move by the grid's
+## change at their spot (pad_delta), so stacked ground pieces keep their gaps (pressing them all
+## to one height made them z-fight: the flicker by the signpost) and props stay seated.
+var _raw_heights := PackedFloat32Array()
 
 
 func _level_pads() -> void:
@@ -408,6 +428,7 @@ func _level_pads() -> void:
 				hs.append(height_at(x, z))
 		hs.sort()
 		_pads.append([c, float(hs[hs.size() / 2])])
+	_raw_heights = heights.duplicate()
 	for j in h_ny:
 		for i in h_nx:
 			var x := h_origin.x + i * h_step
@@ -423,6 +444,61 @@ func _padded(x: float, z: float, y: float) -> float:
 		if d < PAD_FALLOFF:
 			return lerpf(float(pad[1]), y, smoothstep(0.0, PAD_FALLOFF, d))
 	return y
+
+
+## 0 inside a clearing, easing to 1 at PAD_FALLOFF and beyond.
+func _pad_weight(x: float, z: float) -> float:
+	var t := 1.0
+	for pad: Array in _pads:
+		t = minf(t, smoothstep(0.0, PAD_FALLOFF, _rect_distance(pad[0], Vector2(x, z))))
+	return t
+
+
+## A GRASS SHEET UNDER THE PADS. The map's ground is many pieces whose edges meet at
+## T-junctions; moving their corners apart opened hairline seams that showed the sky and
+## shimmered as the camera moved (owner 2026-12-15: "the earth in front of you flickers").
+## A sheet following the levelled grid 6 cm down, in grass colour, closes every seam.
+const UNDERLAY_GREEN := Color(0.8, 0.86, 0.38)
+
+
+func _pad_underlay() -> void:
+	if _pads.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step := maxf(h_step, 1.0)
+	for pad: Array in _pads:
+		var r := (pad[0] as Rect2).grow(PAD_FALLOFF)
+		var nx := int(ceil(r.size.x / step))
+		var nz := int(ceil(r.size.y / step))
+		for i in nx:
+			for j in nz:
+				var x0 := r.position.x + i * step
+				var z0 := r.position.y + j * step
+				var c := [Vector3(x0, 0, z0), Vector3(x0 + step, 0, z0),
+					Vector3(x0 + step, 0, z0 + step), Vector3(x0, 0, z0 + step)]
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					var v: Vector3 = c[k]
+					v.y = height_at(v.x, v.z) - 0.06
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "PadUnderlay"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = UNDERLAY_GREEN
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## How far the pads moved the ground at (x, z): 0 away from every clearing.
+func pad_delta(x: float, z: float) -> float:
+	if _raw_heights.is_empty():
+		return 0.0
+	return _grid_at(heights, x, z) - _grid_at(_raw_heights, x, z)
 
 
 func _level_mesh(mi: MeshInstance3D) -> void:
@@ -445,7 +521,12 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for v in verts.size():
 			var w := xf * verts[v]
-			var y := _padded(w.x, w.z, w.y)
+			# The pad's height here plus this vertex's own height above the old ground, squeezed
+			# to -5..+1.5 cm inside the clearing (pen floors sit 2.5 cm up): stacked ground pieces keep their order (no z-fight)
+			# but the map's bumps cannot poke up through the pens and paving.
+			var res := w.y - _grid_at(_raw_heights, w.x, w.z)
+			var t := _pad_weight(w.x, w.z)
+			var y := height_at(w.x, w.z) + lerpf(clampf(res, -0.05, 0.015), res, t)
 			if absf(y - w.y) > 0.001:
 				w.y = y
 				verts[v] = inv * w
@@ -461,7 +542,11 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 
 
 func height_at(x: float, z: float) -> float:
-	if heights.is_empty():
+	return _grid_at(heights, x, z)
+
+
+func _grid_at(g: PackedFloat32Array, x: float, z: float) -> float:
+	if g.is_empty():
 		return 0.0
 	var bx := (x - h_origin.x) / h_step
 	var by := (-z - h_origin.y) / h_step
@@ -469,8 +554,8 @@ func height_at(x: float, z: float) -> float:
 	var j := clampi(int(floor(by)), 0, h_ny - 2)
 	var fx := clampf(bx - i, 0.0, 1.0)
 	var fy := clampf(by - j, 0.0, 1.0)
-	var a := heights[j * h_nx + i]
-	var b := heights[j * h_nx + i + 1]
-	var c := heights[(j + 1) * h_nx + i]
-	var d := heights[(j + 1) * h_nx + i + 1]
+	var a := g[j * h_nx + i]
+	var b := g[j * h_nx + i + 1]
+	var c := g[(j + 1) * h_nx + i]
+	var d := g[(j + 1) * h_nx + i + 1]
 	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy)

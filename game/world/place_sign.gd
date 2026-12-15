@@ -74,12 +74,16 @@ func build(label: String, icon_kind: int, width: float, height: float, point: fl
 	text = label
 	icon = icon_kind
 	_half = Vector3((width + 0.16) * 0.5 + point, (height + 0.16) * 0.5, 0.1)
-	var frame := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(width + 0.16, height + 0.16, 0.08)
-	frame.mesh = fm
-	frame.material_override = _mat(WOOD_DARK)
-	add_child(frame)
+	# ONE CARVED BOARD, NOT A PLATE ON A BOX (owner 2026-12-15: "the text on directions still
+	# feels a little cheap"). The outline is the board's own shape -- a finger's arrow point and
+	# swallowtail are cut into it, not a triangle stuck on the end -- in dark wood, with a
+	# whitewashed plank face inset on it (seams, grain, worn edges; light, so the lettering keeps
+	# the readable pale ground the 2026-11-05 playtest asked for).
+	var shape_pts := _outline(width, height, point)
+	var rim := MeshInstance3D.new()
+	rim.mesh = _extrude(_grow(shape_pts, 0.08), 0.09)
+	rim.material_override = _mat(WOOD_DARK)
+	add_child(rim)
 	# SOLID (item 43: "you walk through them"): the board stops her and the herd like any prop.
 	var body := StaticBody3D.new()
 	body.collision_layer = LayersScript.PROPS
@@ -92,25 +96,17 @@ func build(label: String, icon_kind: int, width: float, height: float, point: fl
 	body.add_child(shape)
 	add_child(body)
 	var face := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, height, 0.12)
-	face.mesh = bm
-	# THE PAPER IS ALWAYS READABLE (PT7): lit like the wood, a board turned from the sun or
-	# out in a storm went grey brown and its lettering went with it ("signs dont have white
-	# bg"). Painted, unlit, a little under white so it does not glow at night.
-	var paper := _mat(PAPER.darkened(0.06))
-	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	face.material_override = paper
+	face.mesh = _extrude(shape_pts, 0.13)
+	# THE PAPER IS ALWAYS READABLE (PT7): painted, unlit, a little under white so it does not
+	# glow at night; the plank texture carries the wood.
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = plank_texture()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color(0.95, 0.95, 0.95)
+	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	face.material_override = paint
 	add_child(face)
-	if point > 0.0:
-		var tip := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(height + 0.16, point, 0.08)
-		tip.mesh = pm
-		tip.material_override = _mat(WOOD_DARK)
-		tip.rotation_degrees = Vector3(0, 0, -90)
-		tip.position = Vector3(width * 0.5 + 0.08 + point * 0.5, 0, 0)
-		add_child(tip)
 	_paint_face(label, icon_kind, width, height, false)
 	if two_sided:
 		_paint_face(label, icon_kind, width, height, true)
@@ -141,7 +137,8 @@ func _paint_face(label: String, icon_kind: int, width: float, height: float, bac
 	l.text = label
 	l.font = MenuStyleScript.title_font()
 	l.font_size = 128
-	l.outline_size = 0
+	l.outline_size = 10
+	l.outline_modulate = Color(INK, 0.35)
 	l.modulate = INK
 	l.shaded = false
 	l.double_sided = false
@@ -217,10 +214,123 @@ static func _segment_hits_box(a: Vector3, b: Vector3, h: Vector3) -> bool:
 	return true
 
 
+## The board's outline in its plane: a rectangle, or with `point` > 0 a signpost finger (an
+## arrow point on +X and a swallowtail notch on -X).
+static func _outline(width: float, height: float, point: float) -> PackedVector2Array:
+	var w := width * 0.5
+	var h := height * 0.5
+	if point <= 0.0:
+		var c := minf(0.06, h * 0.3)
+		return PackedVector2Array([Vector2(-w + c, -h), Vector2(w - c, -h), Vector2(w, -h + c),
+			Vector2(w, h - c), Vector2(w - c, h), Vector2(-w + c, h), Vector2(-w, h - c),
+			Vector2(-w, -h + c)])
+	var notch := minf(0.16, h * 0.6)
+	return PackedVector2Array([Vector2(-w, -h), Vector2(w, -h), Vector2(w + point, 0.0),
+		Vector2(w, h), Vector2(-w, h), Vector2(-w + notch, 0.0)])
+
+
+## `pts` pushed out by `by` along the corners' bisectors (a convex-enough board outline).
+static func _grow(pts: PackedVector2Array, by: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := pts.size()
+	for i in n:
+		var a := pts[(i - 1 + n) % n]
+		var b := pts[i]
+		var c := pts[(i + 1) % n]
+		var n1 := Vector2(b.y - a.y, a.x - b.x).normalized()
+		var n2 := Vector2(c.y - b.y, b.x - c.x).normalized()
+		var bis := (n1 + n2).normalized()
+		var k := by / maxf(0.35, bis.dot(n1))
+		# The outline runs counter-clockwise, so (dy, -dx) is each edge's outward normal.
+		out.append(b + bis * k)
+	return out
+
+
+## The outline as a slab `depth` thick, centred on z = 0, UVs across its bounds.
+static func _extrude(pts: PackedVector2Array, depth: float) -> ArrayMesh:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var size := hi - lo
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tris := Geometry2D.triangulate_polygon(pts)
+	var z := depth * 0.5
+	for side: float in [1.0, -1.0]:
+		st.set_normal(Vector3(0, 0, side))
+		for t in range(0, tris.size(), 3):
+			var order := [0, 1, 2] if side > 0.0 else [0, 2, 1]
+			for o: int in order:
+				var p := pts[tris[t + o]]
+				var uv := Vector2((p.x - lo.x) / size.x, 1.0 - (p.y - lo.y) / size.y)
+				if side < 0.0:
+					uv.x = 1.0 - uv.x
+				st.set_uv(uv)
+				st.add_vertex(Vector3(p.x, p.y, z * side))
+	var n := pts.size()
+	for i in n:
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		var nm := Vector3(b.y - a.y, a.x - b.x, 0.0).normalized()
+		for v: Vector3 in [Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, b.y, -z),
+				Vector3(a.x, a.y, z), Vector3(b.x, b.y, -z), Vector3(a.x, a.y, -z)]:
+			st.set_normal(nm)
+			st.set_uv(Vector2(0.02, 0.5))
+			st.add_vertex(v)
+	return st.commit()
+
+
+static var _planks: ImageTexture = null
+
+
+## Whitewashed planks: three boards with dark seams, a little grain, the wood showing through
+## at the worn edges. Drawn once.
+static func plank_texture() -> ImageTexture:
+	if _planks != null:
+		return _planks
+	var w := 512
+	var h := 128
+	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
+	var grain := FastNoiseLite.new()
+	grain.seed = 7
+	grain.frequency = 0.02
+	var wear := FastNoiseLite.new()
+	wear.seed = 3
+	wear.frequency = 0.035
+	var cream := Color(0.97, 0.93, 0.83)
+	var wood := Color(0.66, 0.45, 0.28)
+	var planks := 3
+	for y in h:
+		var py := float(y) / h * planks
+		var row := int(py)
+		var in_row := py - row
+		for x in w:
+			# Grain streaks run along the plank: stretched noise.
+			var g := grain.get_noise_2d(x * 0.18, y * 3.0 + row * 50.0)
+			var c := cream.darkened(0.035 + 0.035 * g)
+			# Worn paint near each plank's edges lets the wood through in patches.
+			var edge := minf(in_row, 1.0 - in_row)
+			var worn := wear.get_noise_2d(x, y + row * 90.0) * 0.5 + 0.5
+			if edge < 0.16 and worn > 0.62 + edge * 2.0:
+				c = c.lerp(wood, 0.55)
+			# The seams between planks.
+			if edge < 0.025 and row > 0 and in_row < 0.5:
+				c = wood.darkened(0.35)
+			if edge < 0.025 and row < planks - 1 and in_row > 0.5:
+				c = wood.darkened(0.35)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	_planks = ImageTexture.create_from_image(img)
+	return _planks
+
+
 func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 

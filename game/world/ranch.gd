@@ -6884,6 +6884,8 @@ func _stand_place_signs() -> void:
 		sign.call("build", String(f[0]), int(f[1]), 1.9, 0.5, 0.32, true)
 		# The finger's +X (its point) along `to`.
 		sign.rotation.y = atan2(-to.z, to.x)
+		# Nailed up by hoof: each finger a couple of degrees off level, alternating.
+		sign.rotation.z = deg_to_rad(2.2 if int(h * 10.0) % 2 == 0 else -1.8)
 		var dir := to.normalized()
 		sign.position = Vector3(dir.x * 1.05, h, dir.z * 1.05)
 		h -= 0.62
