@@ -5,6 +5,8 @@ extends SceneTree
 ##       -s res://scenes/test/flight_clip.gd -- [--pony=derpyhooves] [--frames=150]
 var pony_id := "derpyhooves"
 var frames := 150
+## --clip=<name>: stand her on the ground playing that clip instead of flying (a clip check).
+var clip_name := ""
 var cam: Camera3D
 var holder: Node3D
 var acting: PonyActing
@@ -15,6 +17,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pony="):
 			pony_id = a.substr(7)
+		elif a.begins_with("--clip="):
+			clip_name = a.substr(7)
 		elif a.begins_with("--frames="):
 			frames = int(a.substr(9))
 	_run.call_deferred()
@@ -91,6 +95,16 @@ func _run() -> void:
 	flight = PonyFlight.attach(pony)
 	await process_frame
 	acting.express(&"happy", 0.0)
+	if clip_name != "":
+		(ap[0] as AnimationPlayer).play(StringName(clip_name))
+		holder.rotation_degrees.y = -90.0
+		for f in frames:
+			cam.position = Vector3(0.3, 0.9, 3.4)
+			cam.look_at(Vector3(0.3, 0.55, 0))
+			await process_frame
+		print("FLIGHT_CLIP_DONE")
+		quit(0)
+		return
 	flight.take_off(0.01)
 	# She flies along +X; the rigs face -Z, so turn her a quarter.
 	holder.rotation_degrees.y = -90.0

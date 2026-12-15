@@ -59,12 +59,13 @@ func take_off(seconds: float = 0.35) -> void:
 	create_tween().tween_property(self, "amount", 1.0, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func land(seconds: float = 0.35) -> void:
+## `plant` hands her hooves back to the HoofPlanter; a scene that seats her (a sit clip) says no.
+func land(seconds: float = 0.35, plant: bool = true) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "amount", 0.0, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
 		PonyWings.set_spread(_body(), false)
-		_planter(true))
+		_planter(plant))
 
 
 func _body() -> Node:

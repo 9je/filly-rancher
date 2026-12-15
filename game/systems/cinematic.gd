@@ -16,6 +16,12 @@ extends CanvasLayer
 ## fades it over that many seconds (a boom, a crash); `caption` puts one line low in the frame, the way a
 ## title card does; `call` runs as the shot starts (start an actor's move, a sound, a burst).
 ## `from` may be "here" to start from wherever the game camera is, so the cut is a move.
+## Cinema proof (2026-12-15) adds: `ease` ("inout" default, "out" to start fast and settle,
+## "linear", "hold" for a locked-off frame at `from`); `follow` a Node3D the camera rides with,
+## `from`/`to` then being offsets from it (a tracking shot); `dof` the focus distance in metres
+## (or "look" to focus on whatever it looks at), blurring what is far and near of it; `setup` a
+## Callable run as the shot starts that returns keys overriding the shot's (frame an actor
+## wherever it has ended up). Mid-shot, kick() jolts the camera and line() raises a subtitle.
 ##
 ## THE RULES (ideas doc F): short, letterboxed, always skippable (hold Skip, the hint says
 ## which key, for SKIP_HOLD seconds), never ambushing: `can_start` is polled until it says yes,
@@ -42,6 +48,9 @@ var _skip_hint: Label
 var _skip_fill: ColorRect
 var _flash: ColorRect
 var _skip_held := 0.0
+## A jolt raised mid-shot (an impact the scene times itself), dying away fast.
+var _kick := 0.0
+var _cap_target := 0.0
 var _skip := false
 var _frozen: Array[Node] = []
 ## The game's own screen layers hidden for the scene (the HUD, a talk box), to show again after.
@@ -183,10 +192,20 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 
 
 func _shot(shot: Dictionary) -> void:
+	# `setup` frames a shot at the moment it starts (where an actor has ended up): it returns
+	# keys that override the shot's own.
+	var setup: Callable = shot.get("setup", Callable())
+	if setup.is_valid():
+		shot.merge(setup.call(), true)
 	var t := float(shot.get("time", 2.0))
 	var from: Variant = shot.get("from", "here")
 	var start: Vector3 = _camera.global_position if from is String else from as Vector3
 	var end: Vector3 = shot.get("to", start)
+	var ease_kind := String(shot.get("ease", "inout"))
+	if ease_kind == "hold":
+		end = start
+	var follow: Node3D = shot.get("follow", null)
+	_set_dof(shot.get("dof", null), start, shot)
 	var look_node: Node3D = shot.get("look_node", null)
 	var look_a: Vector3 = shot.get("look", start + Vector3.FORWARD)
 	var look_b: Vector3 = shot.get("look_to", look_a)
@@ -205,13 +224,23 @@ func _shot(shot: Dictionary) -> void:
 	var caption := String(shot.get("caption", ""))
 	_caption.text = caption
 	_place_caption()
-	var cap_target := 1.0 if caption != "" else 0.0
+	_cap_target = 1.0 if caption != "" else 0.0
 	var e := 0.0
 	while e < t and not _skip:
 		var dt := get_process_delta_time()
 		e += dt
-		var k := smoothstep(0.0, 1.0, clampf(e / t, 0.0, 1.0))
+		var u := clampf(e / t, 0.0, 1.0)
+		var k := smoothstep(0.0, 1.0, u)
+		if ease_kind == "out":
+			k = 1.0 - pow(1.0 - u, 3.0)
+		elif ease_kind == "linear":
+			k = u
 		_camera.global_position = start.lerp(end, k)
+		if follow != null and is_instance_valid(follow):
+			_camera.global_position += follow.global_position
+		if _kick > 0.0005:
+			_camera.global_position += Vector3(sin(e * 83.0), sin(e * 61.0 + 0.7), cos(e * 71.0)) * _kick
+			_kick *= pow(0.004, dt)
 		_camera.fov = lerpf(fov_a, fov_b, k)
 		if shake > 0.0:
 			var left := pow(1.0 - clampf(e / t, 0.0, 1.0), 2.0) * shake
@@ -220,8 +249,34 @@ func _shot(shot: Dictionary) -> void:
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
-		_caption.modulate.a = move_toward(_caption.modulate.a, cap_target, dt * 3.0)
+		_caption.modulate.a = move_toward(_caption.modulate.a, _cap_target, dt * 3.0)
 		await get_tree().process_frame
+
+
+## Depth of field for a shot: a focus distance, "look" (whatever the shot looks at), or null
+## for none. Far blur starts a little past the subject, near blur a little in front of it.
+func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
+	if dof == null:
+		_camera.attributes = null
+		return
+	var focus := 0.0
+	if dof is String:
+		var ln: Node3D = shot.get("look_node", null)
+		var at: Vector3 = ln.global_position if ln != null else shot.get("look", cam_at + Vector3.FORWARD)
+		var f: Node3D = shot.get("follow", null)
+		var cam := cam_at + (f.global_position if f != null else Vector3.ZERO)
+		focus = cam.distance_to(at)
+	else:
+		focus = float(dof)
+	var a := CameraAttributesPractical.new()
+	a.dof_blur_far_enabled = true
+	a.dof_blur_far_distance = focus + maxf(1.0, focus * 0.35)
+	a.dof_blur_far_transition = maxf(2.0, focus * 0.8)
+	a.dof_blur_near_enabled = focus > 2.5
+	a.dof_blur_near_distance = maxf(0.3, focus * 0.45)
+	a.dof_blur_near_transition = maxf(0.3, focus * 0.3)
+	a.dof_blur_amount = float(shot.get("dof_amount", 0.12))
+	_camera.attributes = a
 
 
 func _process(delta: float) -> void:
@@ -239,6 +294,19 @@ func _process(delta: float) -> void:
 	_skip_fill.size = Vector2((_skip_hint.size.x - inset * 2.0) * held_k, 3.0)
 	if _skip_held >= SKIP_HOLD:
 		_skip = true
+
+
+## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it).
+func line(text: String) -> void:
+	if text != "":
+		_caption.text = text
+		_place_caption()
+	_cap_target = 1.0 if text != "" else 0.0
+
+
+## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.
+func kick(amount: float) -> void:
+	_kick = maxf(_kick, amount)
 
 
 func skip() -> void:

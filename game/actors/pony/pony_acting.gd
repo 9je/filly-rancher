@@ -24,8 +24,8 @@ const FACES := {
 	&"happy": {&"MouthGrin": 0.55, &"DelightBrows": 0.5},
 	&"grin": {&"MouthGrin": 1.0, &"Cheeks": 0.35, &"DelightBrows": 0.8},
 	&"laugh": {&"CloseEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.45, &"DelightBrows": 1.0},
-	&"deadpan": {&"LidLowerer": 0.8, &"MouthPuckerer": 0.25},
-	&"deadpan_warm": {&"LidLowerer": 0.72, &"MouthSmirk": 0.3},
+	&"deadpan": {&"LidLowerer": 1.0, &"CloseEyes": 0.28, &"MouthPuckerer": 0.2},
+	&"deadpan_warm": {&"LidLowerer": 1.0, &"CloseEyes": 0.24, &"MouthSmirk": 0.3},
 	&"gasp": {&"JawOpen": 0.6, &"MouthO": 1.0, &"SurpriseBrows": 1.0},
 	&"worried": {&"MouthWorry": 1.0, &"ConcernBrows": 1.0},
 	&"sad": {&"Sad": 1.0, &"MouthFrown": 0.8, &"SadBrows": 1.0, &"LidLowerer": 0.3},
@@ -54,6 +54,8 @@ var _snap := SNAP
 var _blink_left := 3.0
 var _blink_phase := -1.0
 var _talk_left := 0.0
+## How wide her mouth goes when she talks: 1 for most ponies, small for a mumbler (Maud).
+var talk_size := 1.0
 var _talk_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _face: PonyFace
@@ -175,8 +177,8 @@ func _process(delta: float) -> void:
 		# Syllables: an uneven open-close around 7 a second, never fully shut mid word.
 		var flap := 0.5 + 0.5 * sin(_talk_t * TAU * 3.6) * sin(_talk_t * TAU * 1.3 + 0.7)
 		var base := float(_now.get(&"JawOpen", 0.0))
-		_now[&"JawOpen"] = clampf(base + 0.08 + 0.3 * flap, 0.0, 1.0)
-		_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), 0.25 * (1.0 - flap))
+		_now[&"JawOpen"] = clampf(base + (0.08 + 0.3 * flap) * talk_size, 0.0, 1.0)
+		_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), 0.25 * (1.0 - flap) * talk_size)
 	_write()
 
 
