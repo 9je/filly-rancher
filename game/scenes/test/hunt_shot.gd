@@ -349,6 +349,55 @@ func _followers_and_bolt(base: Vector3, north: Vector3, east: Vector3, bag: Stor
 	_frame(player.global_position + east * 6.5 + Vector3(0, 2.4, 0), bolt.global_position + Vector3(0, 0.6, 0))
 	await _shot("hunt_bolt_side", 3)
 
+	# --- 6. walking the line in through a pen gate -----------------------------------------
+	var grand: PlotData = ranch.call("_plots_catalogue").by_id(&"pen_grand")
+	var slot0: PlotSlot = ranch.call("plot_slots")[0]
+	if slot0.is_overgrown():
+		slot0.set_overgrown(false)
+	if slot0.is_empty():
+		slot0.build(grand)
+	var pen: Pen = slot0.get_built() as Pen
+	await _wait_physics(10)
+	var gate: Vector3 = pen.gate_point()
+	var out_dir: Vector3 = gate - pen.global_position
+	out_dir.y = 0.0
+	out_dir = out_dir.normalized()
+	var line: FollowerLine = ranch.get("follower_line")
+	player.global_position = _ground(gate + out_dir * 7.0) + Vector3(0, 0.3, 0)
+	var k := 0
+	for f in line.bodies():
+		f.global_position = _ground(gate + out_dir * (9.5 + 2.5 * k)) + Vector3(0, 0.3, 0)
+		k += 1
+	await _wait_physics(20)
+	print("PEN before ", pen.count(), " bag ", bag.count())
+	var walked := 0
+	var shot_in := false
+	var goal: Vector3 = gate - out_dir * 0.3
+	for i in 300:
+		var side := out_dir.cross(Vector3.UP)
+		if cam == null:
+			_frame(gate, gate)
+		cam.make_current()
+		cam.global_position = gate + side * 8.0 + out_dir * 5.0 + Vector3(0, 4.5, 0)
+		cam.look_at(gate + out_dir * 3.0, Vector3.UP)
+		# She walks herself to the gateway (a probe cannot steer the stick at a point).
+		var to: Vector3 = goal - player.global_position
+		to.y = 0.0
+		if to.length() > 0.1:
+			player.global_position += to.normalized() * minf(0.07, to.length())
+			player.call("face", atan2(-to.x, -to.z))
+		ranch.call("_pen_followers_at_gates", 1.0 / 60.0)
+		if not shot_in and bag.count() < 2:
+			shot_in = true
+			await _shot("hunt_pen_gate", 2)
+		await physics_frame
+		walked += 1
+		if bag.count() == 0 and walked > 90:
+			break
+	await _wait_physics(30)
+	await _shot("hunt_pen_after", 3)
+	print("PEN after ", pen.count(), " bag ", bag.count())
+
 
 ## THE CLIP: two followers walking behind the player, rounding a corner.
 func _clip_walk(base: Vector3, north: Vector3, east: Vector3) -> void:

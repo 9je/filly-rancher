@@ -2358,6 +2358,8 @@ const FOLLOW_TOP_SPEED := 8.4
 const FOLLOW_ARRIVE := 0.45
 ## How hard she closes a gap: metres a second per metre behind.
 const FOLLOW_GAIN := 1.6
+## Nearer the player than this she steps round him, not into him.
+const FOLLOW_CLEAR := 1.9
 
 
 ## Give a wild body the record minted for her as she is won over, without rebuilding her
@@ -2410,7 +2412,24 @@ func _state_follow() -> Vector3:
 	# The leader's own pace carried forward, plus a pull on the gap: with the pace alone she
 	# would trail a fixed lag behind her spot (pace / gain, three metres at a run).
 	var speed := clampf(_follow_lead * 0.95 + gap * FOLLOW_GAIN, NOMINAL_WANDER_SPEED, FOLLOW_TOP_SPEED)
-	return to / gap * speed
+	var heading := to / gap
+	# ROUND HIM, NEVER THROUGH HIM: won over in front of the player, her spot is behind him,
+	# and the straight line walked her into his body. Near him, the part of her step toward
+	# him is dropped and turned into a step round him, on the side she is already on.
+	if _follow_watch != null and is_instance_valid(_follow_watch):
+		var off := global_position - _follow_watch.global_position
+		off.y = 0.0
+		var d := off.length()
+		if d < FOLLOW_CLEAR and d > 0.01:
+			var out := off / d
+			var into := heading.dot(-out)
+			if into > 0.0:
+				var around := out.cross(Vector3.UP)
+				if around.dot(heading) < 0.0:
+					around = -around
+				heading = (heading + out * into + around * into).normalized()
+			heading = (heading + out * (FOLLOW_CLEAR - d) / FOLLOW_CLEAR).normalized()
+	return heading * speed
 
 
 ## THE SHOW-OFF'S RACE: she dashes to `point` at `speed` and stops there, watching him.
