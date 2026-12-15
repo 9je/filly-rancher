@@ -33,6 +33,16 @@ Rule: the only text anyone must read is the goal card (under 8 words). Everythin
 - **Tumble.** Your friend from Day 1 is chosen in the Lottery. You know her because she helped you hunt (her tips are how you find ponies), so losing her costs you something you use.
 - **Moments, not paragraphs.** Each crack gets a camera move, a sound or a music drop with innocent words or none (as STORY_STRUCTURE plans). Letters stay as the evidence trail for players who want it.
 
+## The Depot must be good at first (owner, 2026-12-14: all 3 testers saved every pony on their first play)
+Today Act One gives the twist away in the first minutes: the Day 1 letter shouts "YOU OWE" and "QUOTA", Marigold calls the Depot "the crate behind your barn" and "the daily Requisition", the receipt calls a pony a "shipment", the Depot menu says "the Collectors take your most valuable pony", and MLP fans know the name "Rainbow Factory" on sight. So nopony is fooled and nopony delivers.
+
+Act One has to make delivering feel like the kind thing to do, and show proof.
+- **It is a homes program.** "Sunny Acres Homes": lost ponies go to families. The Depot is a bright little station with bunting, not a crate. Sending a pony off is a happy farewell: she waves, confetti, a family name on her tag.
+- **Show the lie as true.** The first pony you send off turns up on Day 2 in a family's yard in town, happy, with her new family. Players see it with their own eyes. (Later in the week that yard is empty, and then her colour is a jar on the gift-shop counter.)
+- **No menace words in Act One.** No debt figure, no quota, no Requisition, Collectors, intake or shipment. The pressure starts as a cheerful ask ("three families are waiting this week!") and only turns into owing and quotas in Act Two, as one of the small wrong details.
+- **The Factory is not named early.** Act One says "the Academy" and "the Company"; "Rainbow Factory" first appears late in Act Two.
+- **Saving is not offered until there is something to save them from.** Players reach the rescue path because of what they saw, not on day one.
+
 ## Build order
 1. Catching by trust (meter, temperament wants, speed spooks) on named ponies and Drifters.
 2. Signs and tracking (prints, sounds, Tumble tips); ponies hidden, not in the open.
