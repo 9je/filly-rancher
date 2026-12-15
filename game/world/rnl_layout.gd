@@ -19,13 +19,13 @@ const STRIP_SHIFT := Vector3(28.0, 0.0, 4.0)
 const REGION_CENTRES := {
 	&"orchard": Vector2(-52.0, 44.0),
 	&"everfree": Vector2(74.0, 56.0),
-	&"lake": Vector2(58.0, -108.0),
+	&"lake": Vector2(64.0, -30.0),
 	&"nightmeadow": Vector2(-88.0, -74.0),
 }
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {
 	&"NorthMeadow": Vector2(-30.0, -96.0),
-	&"EastField": Vector2(90.0, -40.0),
+	&"EastField": Vector2(84.0, -86.0),
 	&"SouthOrchard": Vector2(-48.0, 92.0),
 	&"WestHollow": Vector2(-100.0, 52.0),
 }

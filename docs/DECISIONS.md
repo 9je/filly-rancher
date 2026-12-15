@@ -98,7 +98,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Layout (world/rnl_layout.gd), all picked from in-game top-down renders, not from numbers alone (the flattest ground by the height grid turned out to be the floor under the backdrop scenery):
   - the homestead (farm, pens, plots, Market, Depot, board, mailbox, NPC spots, decor, signs) moves (-77, 0, +2): the open meadow west of town, between the north-west hills and Sweet Apple Acres; the south-of-town site was tried and dropped (its plots sat under the backdrop hill);
   - the Strip, the Palace and the race track move (+28, 0, +4): the flat ground between the two arms of the river south of town, under a hole cut in the Everfree canopy scenery (the north-west "flat" was the skybox floor and the Palace vanished under it);
-  - regions: orchard (-74, 100) by the SW apple rows, everfree (74, 56) in the blue woods, lake (58, -108) on the north shore, nightmeadow (-88, -74) in the north-west hills;
+  - regions: orchard (-52, 44) in Sweet Apple Acres' rows (first tried south of them: a bare slope), everfree (74, 56) in the blue woods, lake (64, -30) at the pond by the castle (the north shore was past the valley edge), nightmeadow (-88, -74) in the north-west hills;
   - the valley's own props are skipped inside the two clearings, and the race track's constants became static vars shifted once by the strip offset.
 - The old map's four self-checks about its own layout (scenery entry count, PenPlots marker, plot clearing, fence rings) pass by construction in the valley.
 - Paving and track sheets lift 0.22 m more in the valley: the 1 m height grid is coarser than the ground mesh and grass poked through.

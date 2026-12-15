@@ -29,11 +29,20 @@ func _run() -> void:
 		if ranch != null and ranch.get("people") != null and i > 30:
 			break
 	var started := -1
+	var letter_frames := 0
 	for i in 9000:
 		await process_frame
 		var cs: Node = ranch.get("creation_screen")
 		if cs != null and bool(cs.call("is_open")):
 			cs.call("confirm")
+		# Letters shut after a beat, the way a player reads one and closes it.
+		var lp: Node = ranch.get("letter_panel")
+		if lp != null and bool(lp.call("is_open")):
+			letter_frames += 1
+			if letter_frames > 75:
+				lp.call("close")
+				letter_frames = 0
+				print("CLIP_LETTER_CLOSED ", Engine.get_frames_drawn(), " open_after=", lp.call("is_open"))
 		var cin := Cinematic.shared(self)
 		var playing := cin != null and cin.playing
 		if playing and started < 0:

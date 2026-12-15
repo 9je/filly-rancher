@@ -10416,6 +10416,23 @@ func _tumble_intro() -> void:
 		t.set_mode_walk_to(player.global_position + to.normalized() * (TUMBLE_TALK_M - 0.6))
 
 
+## The arrival over the RnL valley (core-loop): high over the lake with the whole town ahead,
+## low across the square past the fountain, then west over the fields and down behind her at
+## the ranch. About 13 s; Esc skips.
+func _valley_flyover(behind: Vector3) -> Array:
+	var me := player.global_position
+	var square := Vector3(-4.0, 3.0, -6.0)
+	return [
+		{"from": Vector3(46.0, 46.0, -150.0), "to": Vector3(18.0, 34.0, -96.0),
+			"look": Vector3(-6.0, 2.0, -10.0), "look_to": Vector3(-8.0, 2.0, -6.0),
+			"time": 5.0, "fov": 52.0, "caption": "Welcome to Ponyville"},
+		{"from": Vector3(22.0, 17.0, -36.0), "to": Vector3(-22.0, 13.0, -14.0),
+			"look": square, "look_to": Vector3(-60.0, 3.0, -4.0), "time": 4.5, "fov": 55.0},
+		{"from": Vector3(-36.0, 15.0, -6.0), "to": behind,
+			"look": me + Vector3(-6.0, 1.0, 0.0), "look_to": me + Vector3.UP * 1.2, "time": 3.8},
+	]
+
+
 func _arrival(_delta: float) -> void:
 	if _game_state.story.has_flag("has_scoop") or people.is_talking() or not _no_other_menu_open():
 		return
@@ -10428,6 +10445,9 @@ func _arrival(_delta: float) -> void:
 	if _interactive and not _game_state.story.has_flag("arrival_flyover"):
 		_game_state.story.set_flag("arrival_flyover")
 		var behind := player.global_position + player.global_basis.z * 4.0 + Vector3.UP * 2.4
+		if RnlLayout.active:
+			Cinematic.shared(get_tree()).play(_valley_flyover(behind), {"freeze": [player], "host": self})
+			return
 		Cinematic.shared(get_tree()).play([
 			# Low, a sweep at rooftop-and-a-bit (Fable round 5, #10: from 46 m up the valley
 			# read as "one flat plane"): the rim's tree lines and the sky frame the town.

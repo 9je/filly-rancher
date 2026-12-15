@@ -78,3 +78,12 @@ Known, not yet fixed:
 1. Skipper gate (skipper_5 running after the Depot-door guide fix and the bot's nav re-bake).
 2. Full suite result; then the end-of-M3/M4 gate: bots, visual QA, fresh-eyes review, METRICS, tags.
 3. M6 renders by day for a fresh-eyes reviewer; M5 pony shows.
+
+## CORE_LOOP overnight, branch core-loop (2026-12-15; temp branch, never to master unasked)
+- [x] Hunt: trust catch, temperaments, followers as the bag (hunt-catch, merged 667754a).
+- [x] The RnL Ponyville valley is the world (df31d9e converter + loader; ac1935a layout; 595a56c spawn, mesh colliders for hills/fences, edge walls, orchard in the apple rows). `--old-world` boots the old map.
+- [x] Drifters cut to 1-2 a zone, respawn 300 s (ac1935a). Focused tests: spawner 30, region_registry 10, pacing_tuning 2, race_card 22, trust_rules 21, race_parts 2, race_runner 7, ranch_world 21, pen_gate 14 -- all pass.
+- [ ] Sunny Acres Homes (Act One rewrite): helper on branch sunny-acres (worktree agent-ae77cd4bdb53ff7fe).
+- [ ] Review artifact: tools/review_page.py + playtest/2026-12-15/review_spec.json -> playtest/2026-12-15/review/.
+- [ ] Valley load time (~26 s): texture import (tools/rnl_import_settings.py), then re-measure.
+- Known: bots and beam-catch tests broken by the hunt; the night meadow spot is bland; the Depot QA framing looks at a hill.
