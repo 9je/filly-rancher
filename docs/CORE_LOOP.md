@@ -47,6 +47,17 @@ Owner, tonight: catching should be an adventure, not bhop and snatch; nopony rea
 
 Gear is the money sink that matters: each piece opens a new kind of hunt, not a percentage.
 
+## The world has to be worth exploring (owner, 2026-12-14: "the map is way too boring")
+Looked at (playtest/2026-12-14/worldlook): outside the town every region is a flat green field with a fence ring, a pond and generic Kenney lollipop trees. The town (PonySFM ports) is the only part that reads as the show. The patchwork of kits does not belong together.
+
+Plan: rebuild the world on ONE show-accurate base, then fill gaps from kits that match it.
+1. **Base map: RnL Ponyville** (ponysfm.com/rnl-ponyville-sfm-gmod; Blender version on MediaFire; SFM 720 MB as backup). Town, Sweet Apple Acres on the hills, Castle of Friendship, mountains with Canterlot, Cloudsdale in the sky, an Everfree area, day and night skies. Credits: Rhineeheart, Snazzy_summary, LESSMAN, Suroguner.
+2. **Canterlot** (mlp_canterlot_a2_sfm) and **Castle of the Two Sisters** for the Everfree, converted from BSP with SourceIO in Blender.
+3. **Fill:** RnL's own trees, bushes and fences first; KayKit Forest (CC0) for extra show-style nature; Sketchfab Treebrary (CC-BY) as a hero piece.
+4. **Retire** the Kenney kits and lollipop trees to _archive/.
+5. The hunt needs places to hide: orchard rows, reeds, hollow logs, cloud banks, ruins. Regions become shaped places with paths, landmarks and cover, not fenced circles.
+Pipeline risks: map scale (1 Source unit about 1.9 cm), baked light lost (relight in Godot), brush geometry merged for performance, collision rebuilt.
+
 ## Drifters
 Cut to 1 or 2 a region with no fast respawn: each a lost blank pony with a trail. **Option for the twist:** Drifters are ponies who came back from the Factory without their colour. In Act Two you Bloom a Drifter and her mark is the same as the first pony you placed on Day 1. Nopony says a word.
 
