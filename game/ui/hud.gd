@@ -1528,7 +1528,7 @@ func _build_debt_chip() -> void:
 	_debt_row.add_child(coin)
 	_debt_owed = Label.new()
 	_debt_owed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	HouseStyleScript.numeral_label(_debt_owed, 20, DEBT_ROSE)
+	HouseStyleScript.numeral_label(_debt_owed, 24, DEBT_ROSE)
 	_debt_row.add_child(_debt_owed)
 	var star := Control.new()
 	star.custom_minimum_size = Vector2(22, 22)
@@ -1538,7 +1538,7 @@ func _build_debt_chip() -> void:
 	_debt_row.add_child(star)
 	_debt_quota = Label.new()
 	_debt_quota.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	HouseStyleScript.numeral_label(_debt_quota, 20, HouseStyleScript.CREAM)
+	HouseStyleScript.numeral_label(_debt_quota, 24, HouseStyleScript.CREAM)
 	_debt_row.add_child(_debt_quota)
 
 
