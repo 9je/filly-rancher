@@ -366,6 +366,11 @@ def _armature(objects=None):
     return arms[0]
 
 
+# FLIGHT (cinema proof 2026-12-15): keep the spread wings beside the folded ones; the game
+# hides them until she flies (game/actors/pony/pony_wings.gd). Set by export_blend --spread-wings.
+KEEP_SPREAD_WINGS = False
+
+
 def prune_bodygroups():
     """Delete the bodygroup variants a game would not show. Returns the kept names."""
     for fragment, keep_token in BODYGROUPS:
@@ -397,6 +402,14 @@ def prune_bodygroups():
                 # "default" marker, so take the first alphabetically -- deterministic,
                 # and on this pack it lands on the plain/`_1` style.
                 keep = keep[:1]
+        if fragment == "wings/":
+            print(f"BODYGROUP wings/ variants {[o.name for o in group]}")
+            if KEEP_SPREAD_WINGS:
+                spread = [o for o in group if "spread" in o.name.lower().rsplit("/", 1)[-1]]
+                # One spread pair: the "movie" one when there is a choice (it matches the
+                # folded movie wings the game already wears).
+                movie = [o for o in spread if "movie" in o.name.lower()]
+                keep = keep + (movie or spread)
         for obj in group:
             if obj not in keep:
                 bpy.data.objects.remove(obj, do_unlink=True)

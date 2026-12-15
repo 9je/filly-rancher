@@ -33,6 +33,8 @@ p.add_argument("--fbx-in", default=None, metavar="PATH",
                help="import this FBX into the current (normally empty) scene before "
                     "doing anything else -- lets this script convert a standalone FBX "
                     "prop without a pre-authored .blend to open it from")
+p.add_argument("--spread-wings", action="store_true",
+               help="with --mdl-in: keep the spread wings beside the folded ones (hidden in game)")
 p.add_argument("--morphs", action="store_true",
                help="with --mdl-in: keep the facial flexes as glTF morph targets (no clips)")
 p.add_argument("--mdl-in", default=None, metavar="PATH",
@@ -87,6 +89,7 @@ if args.mdl_in:
     for _img in bpy.data.images:      # VTF-decoded textures are loose until packed
         if _img.source == "FILE":
             _img.pack()
+    sfm_rig.KEEP_SPREAD_WINGS = args.spread_wings
     sfm_rig.prune_bodygroups()
     _sfm_arm = sfm_rig.adapt()
     # Every model in the pack names its armature after the character

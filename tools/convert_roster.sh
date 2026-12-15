@@ -44,7 +44,7 @@ export_one() {
       if [ -n "${FILLY_EXPORTER:-}" ]; then
         "$FILLY_EXPORTER" --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0
       else
-        "$BLENDER" -b -P tools/export_blend.py -- --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0 --morphs
+        "$BLENDER" -b -P tools/export_blend.py -- --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0 --morphs --spread-wings
       fi ;;
     blend)
       if [ -n "${FILLY_EXPORTER:-}" ]; then

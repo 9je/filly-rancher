@@ -47,6 +47,7 @@ extends RefCounted
 
 const HoofPlanterScript := preload("res://actors/pony/hoof_planter.gd")
 const PonyFaceScript := preload("res://actors/pony/pony_face.gd")
+const PonyWingsScript := preload("res://actors/pony/pony_wings.gd")
 const RumpBounceScript := preload("res://actors/pony/rump_bounce.gd")
 const PonyRigScript := preload("res://scripts/pony_rig.gd")
 const PartGraftScript := preload("res://systems/part_graft.gd")
@@ -127,6 +128,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		sk.add_child(face)
 		break
 	_fold_wings(pony)
+	# Pegasi carry a spread pair for flight too (PonyWings); on the ground it stays hidden.
+	PonyWingsScript.set_spread(pony, false)
 	# The Mane Six's rig ships three clips; carry the PonySFM cast's across (FS4.1).
 	Retarget.dress(pony, model_path)
 	# The owner's slapstick bounce (actors/pony/rump_bounce.gd).

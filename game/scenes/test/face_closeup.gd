@@ -10,6 +10,10 @@ var only: PackedStringArray = []
 var flex_shots := []
 ## --faces=a,b (or all): one shot per PonyActing face.
 var faces: PackedStringArray = []
+## Flex/face shots: camera distance, how far below the eyes to aim, and yaw.
+var flex_dist := 1.5
+var flex_drop := 0.0
+var flex_yaw := 25.0
 
 ## name: [camera yaw deg (0 = straight at her face), pitch deg, distance m, setup callable name]
 const SHOTS := [
@@ -34,6 +38,12 @@ func _initialize() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--ponies="):
 			ponies = a.substr(9).split(",")
+		elif a.begins_with("--dist="):
+			flex_dist = float(a.substr(7))
+		elif a.begins_with("--drop="):
+			flex_drop = float(a.substr(7))
+		elif a.begins_with("--yaw="):
+			flex_yaw = float(a.substr(6))
 		elif a.begins_with("--faces="):
 			faces = a.substr(8).split(",")
 			if faces[0] == "all":
@@ -158,15 +168,29 @@ func _bones(pony: Node, keys: Dictionary) -> void:
 	var sk := pony.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var any := false
 	for k: String in keys:
-		if k.begins_with("@"):
+		if k.begins_with("@") and not k.begins_with("@fly") and k != "@spread":
 			any = true
 	if not ap.is_empty():
 		if any:
 			(ap[0] as AnimationPlayer).pause()
 		elif not (ap[0] as AnimationPlayer).is_playing():
 			(ap[0] as AnimationPlayer).play(&"idle")
+	var fl := pony.find_children("Flight", "SkeletonModifier3D", true, false)
+	if keys.has("@fly"):
+		var f := PonyFlight.attach(pony)
+		PonyWings.set_spread(pony, true)
+		f._planter(false)
+		f.amount = 1.0
+		f.hold_phase = keys["@fly"]
+		for k: String in keys:
+			if k.begins_with("@fly."):
+				f.set(k.substr(5), keys[k])
+	elif not fl.is_empty():
+		(fl[0] as PonyFlight).amount = 0.0
+	if keys.has("@spread"):
+		PonyWings.set_spread(pony, keys["@spread"] > 0.5)
 	for k: String in keys:
-		if not k.begins_with("@"):
+		if not k.begins_with("@") or k == "@spread" or k.begins_with("@fly"):
 			continue
 		var bn := k.substr(1).get_slice(".", 0)
 		var ax := k.get_slice(".", 1)
@@ -207,7 +231,7 @@ func _run() -> void:
 		for fname in faces:
 			shots.append(["face_" + fname, 25.0, 3.0, 1.5, "act:" + fname])
 		for fs: Array in flex_shots:
-			shots.append([fs[0], 25.0, 3.0, 1.5, "flex", fs[1]])
+			shots.append([fs[0], flex_yaw, 3.0, flex_dist, "flex", fs[1]])
 		for s: Array in shots:
 			if not only.is_empty() and not only.has(s[0]) and s[4] != "flex" and not String(s[4]).begins_with("act:"):
 				continue
@@ -221,6 +245,8 @@ func _run() -> void:
 				await process_frame
 			var head := _eyes_mid(sk)
 			var look := head + Vector3(0, 0.02, 0) if s[0] != "wide" else head - Vector3(0, 0.55, 0)
+			if s[4] == "flex":
+				look = head - Vector3(0, flex_drop, 0)
 			var dir := Vector3(sin(deg_to_rad(s[1])), 0, cos(deg_to_rad(s[1]))).rotated(Vector3.RIGHT, 0.0)
 			dir.y = sin(deg_to_rad(s[2]))
 			cam.global_position = look + dir.normalized() * float(s[3])
