@@ -55,6 +55,9 @@ const CANON_RACE := {
 
 ## Set by the ranch at each phase change (the night-dependent quirks read it).
 static var night := false
+## Dusk, set beside `night` by the ranch: a sleepy pony can be won over from dusk on
+## (game/systems/trust_rules.gd).
+static var dusk := false
 ## Off: nopony has a quirk. For tests of the pen, production and Bloom rules on their own
 ## (the traits have test_pony_traits.gd); the game never turns it off.
 static var quirks_enabled := true

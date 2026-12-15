@@ -442,7 +442,13 @@ func _fly(food: StringName, to: Vector3) -> void:
 	m.mesh = mesh
 	ranch.add_child(m)
 	ToonStylerScript.style(m, &"prop")
-	_arc(m, _player().global_position + Vector3(0, 1.3, 0), to + Vector3(0, 0.1, 0), 0.55, true)
+	_arc(m, _player().global_position + Vector3(0, 1.3, 0), to + Vector3(0, 0.1, 0), 0.55, false)
+	# IT LIES THERE WHILE SHE EATS (the hunt: a skittish pony is won over by her favourite food
+	# on the ground, game/systems/trust_rules.gd), then is gone: eaten.
+	var stay := m.create_tween()
+	stay.tween_interval(0.55 + 8.5)
+	stay.tween_property(m, ^"scale", Vector3(0.05, 0.05, 0.05), 0.5)
+	stay.tween_callback(m.queue_free)
 
 
 func _arc_orb(from: Vector3, to: Vector3, color: Color) -> void:

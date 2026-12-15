@@ -138,7 +138,7 @@ signal escaped()
 ## never reset; see _noticed.
 signal noticed_player()
 
-enum State { IDLE, WANDER, GRAZE, FLEE, APPROACH, HELD, LEAVING }
+enum State { IDLE, WANDER, GRAZE, FLEE, APPROACH, HELD, LEAVING, FOLLOW, DASH }
 
 ## reaction_state() returns this for a personality that has no reaction to the player
 ## (BOLD). Deliberately not one of the State values: "no reaction" is the absence of a
@@ -937,6 +937,7 @@ func _physics_process(delta: float) -> void:
 	_state_timer -= delta
 	calm = maxf(0.0, calm - delta)
 	_wary = maxf(0.0, _wary - delta)
+	_bolt_left = maxf(0.0, _bolt_left - delta)
 	_react_to_player()
 
 	var desired := Vector3.ZERO
@@ -951,6 +952,10 @@ func _physics_process(delta: float) -> void:
 			desired = _state_flee()
 		State.APPROACH:
 			desired = _state_approach()
+		State.FOLLOW:
+			desired = _state_follow()
+		State.DASH:
+			desired = _state_dash()
 		State.LEAVING:
 			desired = _state_leaving(delta)
 			# _state_leaving() is the one state function that can end this pony, and
@@ -1076,6 +1081,10 @@ func _update_detail() -> void:
 		_headless = 1 if DisplayServer.get_name() == "headless" else 0
 	var want: int = Detail.FULL
 	var cam := get_viewport().get_camera_3d() if _headless == 0 and is_inside_tree() else null
+	# A follower or a racer is the player's business every tick: she walks at his heels.
+	if state == State.FOLLOW or state == State.DASH:
+		cam = null
+		_offscreen = false
 	if cam != null:
 		var d := cam.global_position.distance_to(global_position)
 		# Two metres of hysteresis either side of each line, so a pony standing on one does not
@@ -1404,6 +1413,15 @@ func _state_graze() -> Vector3:
 ## Run directly away from the player for as long as she can see one. Ends the moment the
 ## player leaves DetectionArea -- which normally happens because she has outrun them.
 func _state_flee() -> Vector3:
+	if _bolt_left > 0.0:
+		# SPOOKED (game/systems/trust_rules.gd): she runs off for the whole bolt whatever she
+		# can see, so a spook is a bolt and not a flinch.
+		var off := global_position - _bolt_origin
+		off.y = 0.0
+		if off.length_squared() < 0.0001:
+			off = -visuals.global_transform.basis.z
+			off.y = 0.0
+		return _leash(_bend_round(off.normalized())) * _flee_speed
 	if not _sees_player():
 		_transition_to(State.IDLE)
 		return Vector3.ZERO
@@ -1584,6 +1602,10 @@ func _react_to_player() -> void:
 	# walk, not a gallop (Pen.roam_radius_for), and a shy pony running laps of a full paddock
 	# was half of how eight of them ended up in one heap (playtest 2026-11-05 item 65).
 	if reaction == State.FLEE and is_in_group(&"penned"):
+		return
+	# BEING WON OVER (game/actors/player/hunt.gd): inside the trust ring her nerves are the
+	# trust rules' business (she bolts when THEY say), not her notice radius's.
+	if reaction == State.FLEE and trust_engaged:
 		return
 	# NOR DOES SHE WALK UP TO THE RAILS (PS1 item 65, [52]): every curious resident of a full
 	# pen headed for the edge nearest the farmer and they stood in one heap there, pressed
@@ -2033,6 +2055,16 @@ static func _is_routine_state(value: int) -> bool:
 func _facing_direction(desired: Vector3) -> Vector3:
 	if desired.length_squared() > 0.0:
 		return desired
+	if state == State.FOLLOW and _follow_watch != null and is_instance_valid(_follow_watch):
+		# Standing in the line she keeps an eye on whoever she follows.
+		var watch := _follow_watch.global_position - global_position
+		watch.y = 0.0
+		return watch if watch.length() > 1.2 else Vector3.ZERO
+	if trust_engaged and state == State.IDLE and _player != null and is_instance_valid(_player):
+		# Being won over, she keeps an eye on you: the read is in her face.
+		var eye := _player.global_position - global_position
+		eye.y = 0.0
+		return eye
 	if (state == State.APPROACH or (_wary > 0.0 and state == State.IDLE)) and _sees_player():
 		# Curious, or wary: either way she keeps her eyes on you.
 		var toward := _player.global_position - global_position
@@ -2242,7 +2274,7 @@ func hold_personality() -> int:
 
 ## A treat landed by her: if it is her favorite she trots over and is calm for a while.
 func offer_treat(at: Vector3, food: StringName) -> bool:
-	if state == State.HELD or state == State.LEAVING:
+	if state == State.HELD or state == State.LEAVING or state == State.FOLLOW or state == State.DASH:
 		return false
 	var fav := PonyTraitsScript.favorite_for(_stock, _data)
 	if food != fav and _rng.randf() > 0.35:
@@ -2253,6 +2285,7 @@ func offer_treat(at: Vector3, food: StringName) -> bool:
 	# overwrite the treat, so a tossed treat sent her strolling anywhere but to it.
 	_wander_target = at
 	_treat_at = at
+	treat_food = food
 	# Time enough to get there: WANDER's own patience is six seconds, and a treat eight
 	# metres off at an amble used to time her out short of it.
 	var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z).length()
@@ -2271,6 +2304,169 @@ const TREAT_TROT := 1.5
 ## Whether she is head down over a treat right now.
 func is_eating() -> bool:
 	return state == State.GRAZE and _treat_at != Vector3.INF
+
+
+## The food of the treat she last went for (see offer_treat).
+var treat_food: StringName = &""
+
+
+## Whether she is head down over HER FAVOURITE right now: what a skittish pony's trust waits
+## on (game/systems/trust_rules.gd).
+func is_eating_favorite() -> bool:
+	return is_eating() and treat_food == PonyTraitsScript.favorite_for(_stock, _data)
+
+
+func favorite_food() -> StringName:
+	return PonyTraitsScript.favorite_for(_stock, _data)
+
+
+# --- the hunt: trust, the bolt, the race and the follow line ----------------------------
+# (game/actors/player/hunt.gd and follower_line.gd drive these; game/systems/trust_rules.gd
+# is the rule.)
+
+## Set by the hunt while the player is inside her ring: her flee reaction is handed over.
+var trust_engaged := false
+var _bolt_left := 0.0
+var _bolt_origin := Vector3.ZERO
+const BOLT_SECONDS := 2.6
+
+
+## SPOOKED: she bolts away from `from` for BOLT_SECONDS whatever she can see, then is wary.
+func bolt_from(from: Vector3) -> void:
+	if state == State.HELD or state == State.LEAVING or state == State.FOLLOW:
+		return
+	_bolt_origin = from
+	_bolt_left = BOLT_SECONDS
+	_action = &""
+	_transition_to(State.FLEE)
+
+
+func is_bolting() -> bool:
+	return state == State.FLEE and _bolt_left > 0.0
+
+
+## THE FOLLOW LINE. The follower line hands her a point every tick (follow_point) and she
+## walks, trots or gallops to it; standing, she turns to watch the player.
+var _follow_point := Vector3.INF
+var _follow_lead := 0.0
+var _follow_watch: Node3D = null
+## Top speed in the line: the player's sprint (Player.RUN_SPEED * SPRINT_MULT, 7.8 m/s) and
+## a little over, so she keeps up; the gait blend plays the gallop for it, the same budgeted
+## skate the player's own body runs at.
+const FOLLOW_TOP_SPEED := 8.4
+## Within this of her point she stands.
+const FOLLOW_ARRIVE := 0.45
+## How hard she closes a gap: metres a second per metre behind.
+const FOLLOW_GAIN := 1.6
+## Nearer the player than this she steps round him, not into him.
+const FOLLOW_CLEAR := 1.9
+
+
+## Give a wild body the record minted for her as she is won over, without rebuilding her
+## (adopt() rebuilds the body; she is already standing there in it).
+func adopt_record(instance: PonyInstance) -> void:
+	_instance = instance
+
+
+func start_following(watch: Node3D) -> void:
+	_follow_watch = watch
+	_follow_point = Vector3.INF
+	trust_engaged = false
+	_bolt_left = 0.0
+	_treat_at = Vector3.INF
+	calm = 0.0
+	if state == State.HELD:
+		set_held(false)
+	_transition_to(State.FOLLOW)
+
+
+func stop_following() -> void:
+	if state != State.FOLLOW:
+		return
+	_follow_watch = null
+	_home = global_position
+	_transition_to(State.IDLE)
+
+
+func is_following() -> bool:
+	return state == State.FOLLOW
+
+
+## Where to be this tick, and how fast the one she follows is moving (m/s).
+func follow_point(point: Vector3, lead_speed: float) -> void:
+	_follow_point = point
+	_follow_lead = lead_speed
+
+
+func _state_follow() -> Vector3:
+	if _follow_point == Vector3.INF:
+		return Vector3.ZERO
+	var to := _follow_point - global_position
+	to.y = 0.0
+	var gap := to.length()
+	if gap < FOLLOW_ARRIVE:
+		return Vector3.ZERO
+	# Ease in to her spot rather than snapping to a stop: the speed falls with the gap, never
+	# under a slow walk until she is there, and never far past the leader's own pace unless
+	# she has fallen behind.
+	# The leader's own pace carried forward, plus a pull on the gap: with the pace alone she
+	# would trail a fixed lag behind her spot (pace / gain, three metres at a run).
+	var speed := clampf(_follow_lead * 0.95 + gap * FOLLOW_GAIN, NOMINAL_WANDER_SPEED, FOLLOW_TOP_SPEED)
+	var heading := to / gap
+	# ROUND HIM, NEVER THROUGH HIM: won over in front of the player, her spot is behind him,
+	# and the straight line walked her into his body. Near him, the part of her step toward
+	# him is dropped and turned into a step round him, on the side she is already on.
+	if _follow_watch != null and is_instance_valid(_follow_watch):
+		var off := global_position - _follow_watch.global_position
+		off.y = 0.0
+		var d := off.length()
+		if d < FOLLOW_CLEAR and d > 0.01:
+			var out := off / d
+			var into := heading.dot(-out)
+			if into > 0.0:
+				var around := out.cross(Vector3.UP)
+				if around.dot(heading) < 0.0:
+					around = -around
+				heading = (heading + out * into + around * into).normalized()
+			heading = (heading + out * (FOLLOW_CLEAR - d) / FOLLOW_CLEAR).normalized()
+	return heading * speed
+
+
+## THE SHOW-OFF'S RACE: she dashes to `point` at `speed` and stops there, watching him.
+var _dash_point := Vector3.INF
+var _dash_speed := 0.0
+signal dash_finished
+
+
+func dash_to(point: Vector3, speed: float) -> void:
+	if state == State.HELD or state == State.LEAVING or state == State.FOLLOW:
+		return
+	_dash_point = point
+	_dash_speed = speed
+	_bolt_left = 0.0
+	_transition_to(State.DASH)
+	_state_timer = 12.0
+
+
+func is_dashing() -> bool:
+	return state == State.DASH
+
+
+func _state_dash() -> Vector3:
+	var to := _dash_point - global_position
+	to.y = 0.0
+	if to.length() < 0.6 or _state_timer <= 0.0:
+		# Her new ground is where she stopped: the leash does not drag her back to the start.
+		_home = global_position
+		_transition_to(State.IDLE)
+		_state_timer = 3.0
+		if _player != null and is_instance_valid(_player):
+			face(_player.global_position - global_position)
+		dash_finished.emit()
+		return Vector3.ZERO
+	# Into the last two metres she eases off, so she pulls up rather than stopping dead.
+	var speed := _dash_speed if to.length() > 2.0 else maxf(_dash_speed * to.length() / 2.0, 2.0)
+	return to.normalized() * speed
 
 
 func _personality() -> int:

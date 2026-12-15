@@ -915,9 +915,80 @@ func reach() -> float:
 ## revoked saddlebag would therefore have to decide which ponies to drop, and no pony ever
 ## dies.
 func apply_unlocks(unlocks: Array) -> void:
-	if unlocks.has(String(GEAR_BIGGER_SADDLEBAG)):
+	if follow_mode:
+		_follow_cap = TrustRulesScript.follow_cap(unlocks)
+		_reclamp_follow_cap()
+	elif unlocks.has(String(GEAR_BIGGER_SADDLEBAG)):
 		_storage.set_capacity(BIGGER_SADDLEBAG_CAPACITY)
 	_reach_bonus = LONG_BEAM_BONUS if unlocks.has(String(GEAR_LONG_BEAM)) else 0.0
+
+
+# --- the hunt (docs/CORE_LOOP.md, "Catching: find, read, win over") ----------------------
+
+const TrustRulesScript := preload("res://systems/trust_rules.gd")
+
+## THE BEAM-HOLD CATCH, KEPT BEHIND A FLAG (owner 2026-12-14: "the beam-hold catch goes away
+## (trust only; she follows you home)"). True keeps the old catch for the unit tests and
+## probes built on it; game/world/ranch.gd turns it off at boot, and from then on a wild pony
+## is won over (game/actors/player/hunt.gd), never beamed. The beam still lifts props and
+## lifts a resident out of her pen.
+static var pony_beam_catch := true
+
+## THE BAG IS THE FOLLOW LINE. Set by the ranch: the capacity is how many ponies can follow
+## you home (TrustRules.follow_cap: two, four with the Bigger Saddlebag), and everything that
+## counts "carried" ponies (the HUD, the cards, the Depot) still reads this Storage.
+var follow_mode := false
+var _follow_cap := TrustRulesScript.FOLLOW_CAP
+
+
+func set_follow_mode(on: bool) -> void:
+	follow_mode = on
+	if on and not _storage.changed.is_connected(_reclamp_follow_cap):
+		_storage.changed.connect(_reclamp_follow_cap)
+	_reclamp_follow_cap()
+
+
+func follow_cap() -> int:
+	return _follow_cap
+
+
+## Whether another pony can join the line.
+func has_follow_room() -> bool:
+	return _storage.count() < (_follow_cap if follow_mode else _storage.capacity)
+
+
+## The capacity comes back down to the cap as a restored over-full line is penned (Storage
+## never shrinks below what it holds, so this cannot drop anypony).
+func _reclamp_follow_cap() -> void:
+	if follow_mode and _storage.capacity != maxi(_storage.count(), _follow_cap):
+		_storage.set_capacity(_follow_cap)
+
+
+## Her record for the bag: the one she carries, or a fresh one minted off her body the way
+## _settle_pony() mints one (her stock colours come off the body). Null if she has no data.
+func mint_for(pony: Node3D) -> PonyInstance:
+	var instance: PonyInstance = pony.get_instance()
+	var data: PonyData = pony.get_data()
+	if instance == null and data != null:
+		instance = PonyInstanceScript.create(
+			data.id, int(Time.get_unix_time_from_system() * 1000.0))
+		if pony.has_method("get_stock"):
+			instance.stock = pony.get_stock()
+	return instance
+
+
+## SHE IS WON OVER: her record goes in the bag and `captured` fires exactly as a beam catch
+## did, so the compendium, the board, the catch card and the story's count all hear of it
+## through the one path they already listen on. Her body is NOT freed: she follows the player
+## (game/actors/player/follower_line.gd claims her before this is called). Returns whether she
+## went in; false only for a full line or a pony with no record.
+func store_won(pony: Node3D, instance: PonyInstance) -> bool:
+	if instance == null or not has_follow_room() or not _storage.store(instance):
+		return false
+	_last_captured_body = pony
+	captured.emit(instance)
+	_last_captured_body = null
+	return true
 
 
 ## Let the most recently caught pony back OUT of the bag and into the world, as a live
@@ -1655,6 +1726,13 @@ func _place_target_ring() -> void:
 func _is_grabbable(body: Object) -> bool:
 	if body is PonyScript:
 		var pony := body as PonyScript
+		# A FOLLOWER IS ALREADY IN THE BAG: beaming her would store her a second time.
+		if pony.has_method("is_following") and pony.is_following():
+			return false
+		# THE BEAM NO LONGER CATCHES WILD PONIES (pony_beam_catch): trust does. A resident
+		# can still be lifted out of her pen, which puts her in the follow line.
+		if not pony_beam_catch and not pony.is_in_group(&"penned"):
+			return false
 		return pony.is_physics_processing() and not pony.is_being_delivered()
 	return body is RigidBody3D
 
