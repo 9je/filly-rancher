@@ -101,7 +101,9 @@ func _physics_process(delta: float) -> void:
 		_race_day()
 	elif not _done("lost_foal") and t >= 35.0 * 60.0:
 		_lost_foal()
-	elif not _done("collector_visit") and t >= 40.0 * 60.0:
+	# Never in Act One (Sunny Acres Homes, Days 1-2): a Collector taking notes tells the twist.
+	elif not _done("collector_visit") and t >= 40.0 * 60.0 \
+			and not (ranch.has_method("act_one") and bool(ranch.call("act_one"))):
 		_collector_visit()
 	elif not _done("starry") and t >= 45.0 * 60.0:
 		_starry()

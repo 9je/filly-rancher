@@ -125,7 +125,7 @@ static func footer_text(rows: Array) -> String:
 		return "No Drifters in your pens. Catch one and pen her: she grows while you sleep."
 	for r: Dictionary in rows:
 		if StringName(r.get("kind", &"")) == &"bloomed":
-			return "A pony with her mark pays 10x at the Depot."
+			return "A pony with her mark is ready for a family."
 	return "Drifters grow while you sleep. At 100% she finds her mark."
 
 

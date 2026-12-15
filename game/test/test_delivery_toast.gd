@@ -50,10 +50,15 @@ func test_a_batch_of_deliveries_is_told_once() -> void:
 	ranch._note_shipment("Intake", 2, 300, 75, false)
 	ranch._note_shipment("Intake", 3, 0, 30, true)
 	var line: String = ranch.end_delivery_batch()
-	assert_string_contains(line, "3 ponies shipped (1 blank)")
-	assert_string_contains(line, "600 bits off your balance")
-	assert_string_contains(line, "+180 bits for you")
+	# No clock: Day 1, Act One (Sunny Acres Homes): a thank-you, no shipment, no balance.
+	assert_eq(line, "3 ponies found homes. Thank-you gifts: +180 bits.")
 	assert_eq(ranch.end_delivery_batch(), "", "and told only once")
+	# From Day 3 the same batch reads as the Depot's (the line the batch_toast rule draws).
+	var depot: String = RanchScript.batch_toast({"count": 3, "blanks": 1, "credit": 600,
+		"paid": 180, "sender": "Intake", "shipments": 3}, 24100)
+	assert_string_contains(depot, "3 ponies shipped (1 blank)")
+	assert_string_contains(depot, "600 bits off your balance")
+	assert_string_contains(depot, "+180 bits for you")
 
 
 func test_a_delivery_outside_a_batch_is_its_own_batch_of_one() -> void:

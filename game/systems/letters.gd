@@ -28,6 +28,8 @@ const MAX_NAME_LENGTH := 16
 const LINE_WIDTH := 58
 
 const SENDER := "Cloudsdale Weather Corporation"
+## Who signs Act One's welcome (systems/sunny_acres.gd).
+const SUNNY_SENDER := "Sunny Acres Homes"
 
 
 static func ids() -> Array[int]:
@@ -50,18 +52,20 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 
 	match id:
 		Id.WELCOME:
-			return _letter("Welcome to the family!", [
+			# SUNNY ACRES HOMES (Act One, docs/CORE_LOOP.md): the loop in four lines and a kind
+			# word. No balance, no Requisition: the debt is Day 3's letter (sunny_quota_note).
+			# The old Day 1 debt letter is in _archive/sunny_acres/moved_out.txt.
+			var w := _letter("Welcome to Sunny Acres!", [
 				"Dear %s," % who,
-				# THE LOOP, IN ITS FOUR WORDS (overnight 2026-12-09, A5; owner 2026-12-08: his
-				# friend did not get why to keep ponies or that sleep grows them). M4: halved.
-				"1. CATCH a Drifter: hold the beam till the ring fills.",
-				"2. PEN her. She makes gems to sell at the Market.",
-				"3. BLOOM her. Sleep: fed and happy, she finds her mark.",
-				"4. DELIVER her at the Depot. Bloomed, she pays 10x.",
-				"From tomorrow, a daily Requisition of colour, %d to start." % quota,
-				"Bits do not settle it; ponies do. Loved ones give most!",
-				"Balance owed: %d bits. It grows each collection day." % balance,
+				# The hunt is trust now (CORE_LOOP "Catching"): no beam hold.
+				"1. CATCH her. Walk softly, stay close till her ring fills.",
+				"2. PEN her. She follows you home: walk her to the gate.",
+				"3. BLOOM her. Feed her, then sleep: she finds her mark.",
+				"4. PLACE her. Sunny Acres Homes finds her a family.",
+				"Gems sell at the Market. Families send thank-you gifts!",
 			])
+			w["sender"] = SUNNY_SENDER
+			return w
 		Id.RECEIPT_STOCK:
 			return _letter("Shipment received", [
 				"Dear %s," % who,

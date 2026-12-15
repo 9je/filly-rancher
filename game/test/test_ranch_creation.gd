@@ -151,25 +151,24 @@ func test_a_non_interactive_session_never_touches_the_cursor() -> void:
 ## fell through to render()'s own default of 0 and every new player was told "We expect 0
 ## ponies delivered to the Depot each period". A template test cannot catch that. Driving
 ## _on_creation_confirmed() and reading the page the player actually sees can.
-func test_the_welcome_letter_carries_the_ledgers_real_quota_and_balance() -> void:
+func test_the_welcome_letter_is_sunny_acres_and_names_no_debt() -> void:
+	# SUNNY ACRES HOMES (Phase 3, docs/CORE_LOOP.md): the Day 1 letter shows the loop and a
+	# kind word; the debt and the Requisition are Day 3's letter, never Day 1's.
 	var built := _ranch_with_screen(true)
 	var ranch: RanchScript = built["ranch"]
 	var letters: LetterPanel = built["letters"]
 	var ledger = ranch._game_state.ledger
-	var first: int = LedgerScript.quota_for_cycle(1)
-	assert_gt(first, 0, "sanity: the first Requisition asks for something")
 	ranch._maybe_open_creation()
 	assert_true(built["screen"].confirm())
 
 	assert_true(letters.is_open(), "the welcome letter is shown, not thrown away")
 	var body: String = "\n".join(letters.drawn_lines())
-	assert_true(body.contains("colour, %d to start" % first),
-		"the quota the Depot judges her against has to be the quota the letter states: %s"
-			% body)
-	assert_false(body.contains(" 0 Bloomed ponies"),
-		"'0 ponies' is what a defaulted quota prints, and it is what shipped")
-	assert_true(body.contains(str(ledger.balance)),
-		"and the balance is her real one: %s" % body)
+	assert_true(body.contains("Sunny Acres Homes"), "the station by the barn, by name: %s" % body)
+	for word in ["owe", "Requisition", "quota", "Balance", "Factory", "shipment", "Collector"]:
+		assert_false(body.to_lower().contains(word.to_lower()),
+			"no menace word on Day 1 (%s): %s" % [word, body])
+	assert_false(body.contains(str(ledger.balance)), "no debt figure on Day 1: %s" % body)
+	assert_gt(ledger.balance, 0, "the debt is still in the ledger for Day 3 to reveal")
 
 
 ## EVERY STEP OF THE LOOP REACHES HER, through the production path rather than a rendered
@@ -180,7 +179,7 @@ func test_the_shown_welcome_names_every_step_of_the_money_loop() -> void:
 	built["ranch"]._maybe_open_creation()
 	built["screen"].confirm()
 	var body: String = "\n".join(built["letters"].drawn_lines()).to_lower()
-	for step: String in ["catch", "pen", "gem", "market", "depot"]:
+	for step: String in ["catch", "pen", "gem", "market", "sunny acres homes"]:
 		assert_true(body.contains(step), "the shown letter must name '%s': %s" % [step, body])
 
 

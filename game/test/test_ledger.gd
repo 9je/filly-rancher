@@ -23,8 +23,11 @@ func test_collection_day_is_every_dawn() -> void:
 	assert_true(LedgerScript.is_collection_cycle(2))
 	var seconds: float = float(LedgerScript.PERIOD_CYCLES) * WorldStateScript.CYCLE_SECONDS
 	assert_eq(seconds, WorldStateScript.CYCLE_SECONDS, "one collection a day")
-	var last := -1
-	for c in LedgerScript.QUOTA_BY_DAY.size():
+	# Act One (Days 1 and 2, Sunny Acres Homes) asks for nothing; from Day 3 it rises daily.
+	assert_eq(LedgerScript.quota_for_cycle(0), 0)
+	assert_eq(LedgerScript.quota_for_cycle(1), 0)
+	var last := 0
+	for c in range(2, LedgerScript.QUOTA_BY_DAY.size()):
 		assert_gt(LedgerScript.quota_for_cycle(c), last, "the Requisition rises every day")
 		last = LedgerScript.quota_for_cycle(c)
 

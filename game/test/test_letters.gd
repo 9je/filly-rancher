@@ -77,12 +77,14 @@ func test_the_welcome_letter_names_every_step_of_the_money_loop() -> void:
 ## letter said "0 ponies" while this passed. The CALLER seam is pinned in
 ## game/test/test_ranch_creation.gd, which drives _on_creation_confirmed() and reads the
 ## page the player is actually shown. Both are needed; only the second one bites.
-func test_the_welcome_letter_states_the_balance_and_the_quota_once_each() -> void:
+## SUNNY ACRES HOMES (Phase 3): Day 1 names no debt and no quota; Day 3's letter does.
+func test_the_welcome_letter_names_no_balance_and_no_quota() -> void:
 	var letter: Dictionary = LettersScript.render(LettersScript.Id.WELCOME,
 		{"name": "Twilight", "balance": 25000, "quota": 2})
 	var body: String = "\n".join(letter["body"])
-	assert_true(body.contains("25000") or body.contains("25,000"), body)
-	assert_true(body.contains("colour, 2 to start"), body)
+	assert_false(body.contains("25000") or body.contains("25,000"), body)
+	assert_false(body.contains("Requisition") or body.to_lower().contains("owe"), body)
+	assert_eq(String(letter["sender"]), "Sunny Acres Homes")
 
 
 func test_the_welcome_letter_still_fits_the_panel_at_the_longest_legal_name() -> void:
@@ -97,6 +99,6 @@ func test_the_welcome_letter_names_catch_pen_bloom_deliver_and_sleep() -> void:
 	var l: Dictionary = LettersScript.render(LettersScript.Id.WELCOME,
 		{"name": "Ash", "balance": 25000, "quota": 2})
 	var body: String = "\n".join(l["body"])
-	for word in ["CATCH", "PEN", "BLOOM", "DELIVER", "Sleep"]:
+	for word in ["CATCH", "PEN", "BLOOM", "PLACE", "sleep", "ring fills"]:
 		assert_string_contains(body, word)
-	assert_string_contains(body, "colour, 2 to start")
+	assert_false(body.contains("beam"), "the catch is trust now, not a beam hold")

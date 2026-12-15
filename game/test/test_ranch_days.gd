@@ -82,6 +82,8 @@ func test_clearing_the_debt_fires_the_hook_after_the_collection_letter() -> void
 	gs.ledger.pay(LedgerScript.STARTING_BALANCE)
 	gs.ledger.quota = 12
 	gs.ledger.credit_delivery(0, true, &"", -1, false, 12.0)
+	# Day 2's collection day already ran: the YOU OWE letter is Day 3's (Sunny Acres, Phase 3).
+	gs.story.note_collection_day()
 	watch_signals(ranch)
 	ranch._on_world_changed()
 	assert_true(gs.ledger.closed, "paid and the quota met on collection day: closed")

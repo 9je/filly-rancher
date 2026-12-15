@@ -17,7 +17,7 @@ const RequestBoardScript := preload("res://systems/request_board.gd")
 
 ## Indexed by Story.Chapter. One entry per chapter, checked by the test rather than trusted.
 const PROCESSED_LABELS: Array[String] = [
-	"Delivered :)",
+	"Found a family :)",
 	"Delivered, filed",
 	"Delivered, filed",
 	"Processed",

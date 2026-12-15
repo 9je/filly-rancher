@@ -59,10 +59,10 @@ const TIPS: Array[String] = [
 	"A happy pony Blooms sooner. A full pen is not a happy pen.",
 	"Every pony has a favourite food. Her card says which.",
 	"Skittish ponies bolt if they see you coming. Walk up behind them.",
-	"Bramble buys gems at the Market. The Depot takes ponies.",
+	"Bramble buys gems at the Market. Sunny Acres Homes finds ponies families.",
 	"Sleep at the house to end the day. It saves, too.",
-	"The Company only wants ponies who have found their colour.",
-	"Hold the beam on her until she is lifted, and she is yours.",
+	"A Bloomed pony settles in best with a family.",
+	"Walk softly near a wild pony. Win her trust and she follows you home.",
 ]
 const BAR_WOOD := Color(0.31, 0.20, 0.13, 1.0)
 const BAR_TRACK := Color(1.0, 0.98, 0.93, 0.95)

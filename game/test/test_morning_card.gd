@@ -61,7 +61,7 @@ func test_the_night_is_told_pony_by_pony() -> void:
 	assert_eq(drawn[0], "Good morning! Day 4")
 	assert_string_contains(drawn[1], "found her mark")
 	assert_string_contains(drawn[3], "grew +")
-	assert_eq(drawn[-1], "A pony with her mark pays 10x at the Depot.")
+	assert_eq(drawn[-1], "A pony with her mark is ready for a family.")
 
 
 func test_a_pony_who_already_had_her_mark_is_not_reported() -> void:

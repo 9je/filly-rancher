@@ -1592,6 +1592,9 @@ func _away_from_player() -> Vector3:
 func _react_to_player() -> void:
 	if not _is_routine_state(state):
 		return
+	# A PONY AT HOME WITH HER FAMILY (Sunny Acres' yard, world/family_yard.gd) is not wild.
+	if has_meta(&"display_only"):
+		return
 	if not _sees_player():
 		return
 	var reaction := reaction_state(_personality())

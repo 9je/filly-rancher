@@ -82,6 +82,17 @@ const CONFIRM_NO := "No, %s stays here"
 const CONFIRM_BLANK_YES := "Yes, hand %s over for %d bits"
 const CONFIRM_BLANK_NO := "No, let her Bloom first (worth 10x)"
 
+## SUNNY ACRES HOMES (Act One, Days 1 and 2; systems/sunny_acres.gd, docs/CORE_LOOP.md "The
+## Depot arc"). While sunny_provider says true the counter is a bright little station that
+## finds ponies a family: one tab, no purse debt, no quota card, no Pay or Statement, and every
+## word kind. The money is a thank-you gift; the ledger moves underneath exactly as before.
+const SunnyAcresScript := preload("res://systems/sunny_acres.gd")
+const SUNNY_TAB_NAMES: Array[String] = ["Find a home"]
+const SUNNY_CONFIRM_YES := "Yes, find %s a family"
+const SUNNY_CONFIRM_BLANK_YES := "Yes, find %s a home now (+%d bits)"
+## True on Days 1 and 2 (ranch.gd: act_one()). Optional: without it the counter is the Depot.
+var sunny_provider := Callable()
+
 ## True while the first blank Drifter is still to be asked about (ranch.gd: a story flag).
 var blank_question_provider: Callable
 ## The blank question was answered, either way: it is not asked again.
@@ -266,6 +277,12 @@ func _build_clerk() -> void:
 
 ## What Marigold says at the counter right now, by tab and state.
 func clerk_line() -> String:
+	if sunny():
+		if is_confirming():
+			return "A family is waiting for her. Shall I take her?"
+		if deliver_rows().is_empty():
+			return "Nopony in your pens yet! Bring me a lost pony and I'll find her a family."
+		return "Every pony deserves a family! A Bloomed one settles in best."
 	match _tab:
 		Tab.DELIVER:
 			if is_confirming():
@@ -365,8 +382,13 @@ func _draw_purse() -> void:
 	if _wallet_label == null:
 		return
 	_wallet_label.text = "%d bits" % _shown_bits
-	_owed_label.visible = balance_provider.is_valid()
+	_owed_label.visible = balance_provider.is_valid() and not sunny()
 	_owed_label.text = "%d owed" % _shown_owed
+
+
+## Act One: the counter is Sunny Acres Homes.
+func sunny() -> bool:
+	return sunny_provider.is_valid() and bool(sunny_provider.call())
 
 
 func open() -> bool:
@@ -411,7 +433,8 @@ func tab() -> int:
 
 
 func set_tab(value: int) -> void:
-	_tab = clampi(value, Tab.DELIVER, Tab.STATEMENT)
+	# Sunny Acres has one tab: finding homes.
+	_tab = Tab.DELIVER if sunny() else clampi(value, Tab.DELIVER, Tab.STATEMENT)
 	_selected = 0
 	_cancel_confirm()
 	_entrance.restart()
@@ -419,6 +442,8 @@ func set_tab(value: int) -> void:
 
 
 func switch_tab(step: int) -> void:
+	if sunny():
+		return
 	set_tab(posmod(_tab + step, Tab.STATEMENT + 1))
 	MenuStyleScript.tick_page()
 
@@ -567,17 +592,21 @@ func drawn_lines() -> Array[String]:
 		Tab.DELIVER:
 			if is_confirming():
 				if bool(_confirming_row.get("blank", false)):
-					lines.append(CONFIRM_BLANK_YES % [_confirming_name, LedgerScript.BLANK_INTAKE_FEE])
+					lines.append((SUNNY_CONFIRM_BLANK_YES if sunny() else CONFIRM_BLANK_YES)
+						% [_confirming_name, LedgerScript.BLANK_INTAKE_FEE])
 					lines.append(CONFIRM_BLANK_NO)
 				else:
-					lines.append(CONFIRM_YES % _confirming_name)
+					lines.append((SUNNY_CONFIRM_YES if sunny() else CONFIRM_YES) % _confirming_name)
 					lines.append(CONFIRM_NO % String(_confirming_row.get("she", "she")))
 				return lines
 			var rows: Array[Dictionary] = deliver_rows()
 			if rows.is_empty():
 				lines.append(EMPTY_TEXT)
 			for row in rows:
-				lines.append("%s   %d bits" % [_row_name(row), int(row["credit"])])
+				if sunny():
+					lines.append("%s   +%d bits" % [_row_name(row), paid_for(row)])
+				else:
+					lines.append("%s   %d bits" % [_row_name(row), int(row["credit"])])
 		Tab.PAY:
 			var amounts: Array[int] = pay_amounts()
 			if amounts.is_empty():
@@ -614,7 +643,11 @@ func refresh() -> void:
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
 	var count: int = _row_count()
 	_selected = clampi(_selected, 0, maxi(0, count - 1)) if count > 0 else 0
-	MouseRowsScript.tab_strip(_tabs, TAB_NAMES, _tab, point_at_tab, take_tab)
+	if sunny():
+		_tab = Tab.DELIVER
+	MouseRowsScript.tab_strip(_tabs, SUNNY_TAB_NAMES if sunny() else TAB_NAMES, _tab,
+		point_at_tab, take_tab)
+	_title.text = SunnyAcresScript.NAME if sunny() else TITLE
 	var drawn: Array[Rect2] = []
 	for child in _rows.get_children():
 		var was := child as Control
@@ -816,8 +849,10 @@ func _count_up(e: Dictionary, card: Control, t: float) -> void:
 	var eased := 1.0 - pow(1.0 - f, 3.0)
 	e["shown"] = int(round(float(e["paid"]) * eased))
 	(card.find_child("Figure", true, false) as Label).text = "+%d bits" % int(e["shown"])
-	(card.find_child("Debt", true, false) as Label).text = \
-		"-%d debt" % int(round(float(e["credit"]) * eased))
+	var debt := card.find_child("Debt", true, false) as Label
+	# Sunny Acres pays a thank-you gift and nothing comes off anything (Act One).
+	debt.visible = not sunny()
+	debt.text = "-%d debt" % int(round(float(e["credit"]) * eased))
 	var s := lerpf(0.9, 1.0, clampf(t / 0.12, 0.0, 1.0))
 	if f >= 1.0:
 		s += 0.07 * maxf(0.0, 1.0 - (t - PAYOUT_ROLL) / PAYOUT_HOLD)
@@ -989,7 +1024,7 @@ func _pony_tile(holder: PanelContainer, pony: Dictionary) -> void:
 	var price := Label.new()
 	# What she is worth, both ways (PT9): off the balance, and the handler's share to her. A
 	# blank Drifter is only the intake fee, and says so.
-	price.text = price_text(pony)
+	price.text = gift_text(pony) if sunny() else price_text(pony)
 	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	price.add_theme_font_override(&"font", MenuStyleScript.numeral_font())
 	MenuStyleScript.style_label(price, 22, MenuStyleScript.COLOR_VALUE)
@@ -1008,6 +1043,10 @@ var _kind_counts := {}
 ## counts for nothing), a Bloomed Drifter (counts toward the quota), or a named pony, in
 ## her own pronoun (item 70).
 func _tag(pony: Dictionary) -> String:
+	if sunny() and bool(pony.get("stock", true)):
+		if bool(pony.get("blank", false)):
+			return "no mark yet: Bloomed, a family loves her more"
+		return "Bloomed: a family is waiting for her"
 	if bool(pony.get("stock", true)):
 		if bool(pony.get("blank", false)):
 			return "Drifter, blank: intake fee only, no quota"
@@ -1031,6 +1070,15 @@ static func price_text(pony: Dictionary) -> String:
 	if pony.has("colour"):
 		return "%d colour\n-%d debt" % [int(pony["colour"]), credit]
 	return "-%d debt\n+%d bits" % [credit, LedgerScript.handler_share(credit)]
+
+
+## Her thank-you gift on her tile at Sunny Acres (Act One): what she brings now, and for a
+## blank Drifter what she would bring once she Blooms. No debt anywhere.
+static func gift_text(pony: Dictionary) -> String:
+	if bool(pony.get("blank", false)):
+		return "+%d gift\n+%d Bloomed" % [LedgerScript.BLANK_INTAKE_FEE, LedgerScript.handler_share(
+			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false))]
+	return "+%d gift" % paid_for(pony)
 
 
 ## What her receipt card counts up to: the intake fee for a blank, the share otherwise.
@@ -1086,7 +1134,8 @@ func _draw_deliver_all() -> void:
 		return
 	var n := bloomed_rows().size() if _tab == Tab.DELIVER and not is_confirming() else 0
 	_deliver_all.visible = n > 0
-	_deliver_all.text = "Deliver every Bloomed Drifter (%d)" % n
+	_deliver_all.text = ("Find homes for every Bloomed Drifter (%d)" if sunny()
+		else "Deliver every Bloomed Drifter (%d)") % n
 
 
 # --- the quota card (P8 item 4) -------------------------------------------------------------
@@ -1194,7 +1243,7 @@ func quota_card_text() -> String:
 func _draw_quota_card() -> void:
 	if _quota_card == null:
 		return
-	_quota_card.visible = _tab == Tab.PAY and quota_provider.is_valid()
+	_quota_card.visible = _tab == Tab.PAY and quota_provider.is_valid() and not sunny()
 	if not _quota_card.visible:
 		return
 	var q: Dictionary = quota_provider.call()
@@ -1353,7 +1402,8 @@ func _empty_card(text: String) -> PanelContainer:
 		road.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		road.alignment = BoxContainer.ALIGNMENT_CENTER
 		road.add_theme_constant_override(&"separation", 10)
-		var steps := [["catch", "Catch"], ["fence", "Pen"], ["bloom", "Bloom"], ["crate", "Deliver"]]
+		var steps := [["catch", "Catch"], ["fence", "Pen"], ["bloom", "Bloom"],
+			["house", "A home"] if sunny() else ["crate", "Deliver"]]
 		for i in steps.size():
 			if i > 0:
 				var arrow := Label.new()

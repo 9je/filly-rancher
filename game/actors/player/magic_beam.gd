@@ -1729,6 +1729,9 @@ func _is_grabbable(body: Object) -> bool:
 		# A FOLLOWER IS ALREADY IN THE BAG: beaming her would store her a second time.
 		if pony.has_method("is_following") and pony.is_following():
 			return false
+		# A PLACED PONY AT HOME (Sunny Acres' yard) is display only.
+		if pony.has_meta(&"display_only"):
+			return false
 		# THE BEAM NO LONGER CATCHES WILD PONIES (pony_beam_catch): trust does. A resident
 		# can still be lifted out of her pen, which puts her in the follow line.
 		if not pony_beam_catch and not pony.is_in_group(&"penned"):

@@ -555,9 +555,11 @@ func steps() -> Array[Dictionary]:
 	return out
 
 
-const STEP_ICONS := {"CATCH": &"star", "PEN": &"fence", "COLLECT": &"gem", "SELL": &"coin"}
+const STEP_ICONS := {"CATCH": &"star", "PEN": &"fence", "COLLECT": &"gem", "SELL": &"coin",
+	"PLACE": &"house"}
 const _STEP_PLACE_ICONS := {&"star": PlaceSignScript.Icon.STAR,
-	&"fence": PlaceSignScript.Icon.FENCE, &"coin": PlaceSignScript.Icon.COIN}
+	&"fence": PlaceSignScript.Icon.FENCE, &"coin": PlaceSignScript.Icon.COIN,
+	&"house": PlaceSignScript.Icon.HOUSE}
 
 static var _marker: RegEx = null
 

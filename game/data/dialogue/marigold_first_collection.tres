@@ -18,7 +18,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Your first Placement! See the rainbow? A teeny bit brighter!",
+"text": "Your first family! She'll be ever so happy there.",
 "who": "marigold",
 "mood": "happy",
 "flag": "thanked_first"
