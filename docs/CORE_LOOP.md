@@ -23,6 +23,16 @@ Trust is the dark joke: you earn their trust so the Company can collect them.
 ## Why this fixes length without padding
 A catch goes from 5 s to 2 to 4 minutes of tracking and play. Ten catches a day is a full day. Nothing waits on a clock.
 
+## Story without reading (owner: players read only the critical info)
+Rule: the only text anyone must read is the goal card (under 8 words). Everything else is optional colour for readers. The story and the twist are carried by what you do, see and hear.
+
+- **The pony you won over is the story.** Every catch is a pony you earned the trust of, one at a time, by name. So the twist lands on someone you know, not a number.
+- **She doesn't want to go.** She follows you home happily. At the Depot door she stops, ears back, and you have to lead her in. No words. Each act she resists a little more.
+- **You see her again.** Her coat colour goes up into the sky rainbow after delivery. On Color Day her colour is a jar on the gift-shop counter with her name on the label (the jars already use delivered ponies' coats).
+- **The trails tell it.** The signs you follow while hunting turn wrong across the week: a Company tag in the grass, cart tracks to the Factory, a foal's drawing by an empty pen.
+- **Tumble.** Your friend from Day 1 is chosen in the Lottery. You know her because she helped you hunt (her tips are how you find ponies), so losing her costs you something you use.
+- **Moments, not paragraphs.** Each crack gets a camera move, a sound or a music drop with innocent words or none (as STORY_STRUCTURE plans). Letters stay as the evidence trail for players who want it.
+
 ## Build order
 1. Catching by trust (meter, temperament wants, speed spooks) on named ponies and Drifters.
 2. Signs and tracking (prints, sounds, Tumble tips); ponies hidden, not in the open.
