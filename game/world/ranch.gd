@@ -198,6 +198,7 @@ const StoryScript := preload("res://systems/story.gd")
 const StoryBeatScript := preload("res://systems/story_beat.gd")
 const StoryLibraryScript := preload("res://systems/story_library.gd")
 const SoundScript := preload("res://systems/sound.gd")
+const SunnyAcresScript := preload("res://systems/sunny_acres.gd")
 
 ## Headless watchdog ceiling. A normal run (assets present) finishes in under 2s on
 ## this machine; 30s leaves a wide margin for a slower box while still failing in
@@ -1965,6 +1966,7 @@ func _rebuild_world_state() -> void:
 	# first phase change three minutes later.
 	if _world != null:
 		_sound_call(&"ambient_set_phase", [_world.phase()])
+	_refresh_sunny()
 
 
 ## A CLOCK BUILT FROM GameState'S OWN NUMBERS, WIRED TO NOTHING. What a save loaded at this
@@ -2052,6 +2054,7 @@ func _on_world_changed() -> void:
 	_maybe_run_collection_day()
 	advance_story()
 	_maybe_serve_requisition()
+	_refresh_sunny()
 
 
 ## THE SKY TURNED OVER, SO THE HERD DOES TOO. Everybody whose hours have ended walks off,
@@ -2148,6 +2151,8 @@ func _bind_depot_menu() -> void:
 	depot_menu.set("can_open", func() -> bool: return _no_menu_but(depot_menu))
 	depot_menu.set("rows_provider", func() -> Array[Dictionary]: return _penned_rows())
 	depot_menu.set("bits_provider", func() -> int: return _current_bits())
+	# Act One: the counter is Sunny Acres Homes (systems/sunny_acres.gd).
+	depot_menu.set("sunny_provider", func() -> bool: return act_one())
 	# WHAT THE LEDGER WILL ACTUALLY ACCEPT, so the Pay tab never offers a row that would be
 	# trimmed on the way through (Ledger.pay() caps at payable(); bits settle the service
 	# charges and the balance, down to zero). The menu asks; this file answers.
@@ -3374,7 +3379,8 @@ func run_collection_day() -> Dictionary:
 		# clear), then the beat.
 		advance_story()
 		_on_debt_cleared()
-	elif not bool(summary.get("closed", false)):
+	elif not bool(summary.get("closed", false)) and not act_one():
+		# Not in Act One: the bill runs underneath, unseen, till Day 3's reveal.
 		_toast("%s. Balance: %d bits." % [letter["title"], int(summary["balance"])])
 	if not bool(summary["quota_met"]) and (summary.get("taken", []) as Array).is_empty():
 		_toast("Colour %d/%d. An associate calls at dawn."
@@ -3782,10 +3788,21 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if pen.release_body(uid, self) == null:
 		return refused
 	_game_state.remove_pony(uid)
-	# SHE GOES AT ONCE, IN A BURST OF GOLD (P8, playtest 2026-11-08 item 69: "a delivered pony
-	# lingers and animates before it goes; it should pop to coins"). The walk to the crate made
-	# a big run slow to watch and slower to sell.
-	_poof_to_coins(body)
+	var sunny := act_one()
+	var family := SunnyAcresScript.family_for(String(uid))
+	if sunny:
+		# SUNNY ACRES HOMES (Act One): she is placed with a family, and the send-off shows it
+		# (world/send_off.gd) once the counter closes. The first one placed is remembered for
+		# her yard on Day 2 (_refresh_sunny()).
+		_queue_send_off(body, family)
+		if (_game_state.story.get_var("first_placed", {}) as Dictionary).is_empty():
+			_game_state.story.set_var("first_placed", {"inst": inst.to_dict(),
+				"cycle": _delivery_cycle(), "family": family})
+	else:
+		# SHE GOES AT ONCE, IN A BURST OF GOLD (P8, playtest 2026-11-08 item 69: "a delivered
+		# pony lingers and animates before it goes; it should pop to coins"). The walk to the
+		# crate made a big run slow to watch and slower to sell.
+		_poof_to_coins(body)
 
 	var data: PonyData = inst.data()
 	var rarity: int = data.rarity if data != null else PonyDataScript.Rarity.COMMON
@@ -3828,6 +3845,8 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	var paid := LedgerScript.BLANK_INTAKE_FEE if blank else handler_share(credit) + overflow
 	if paid > 0 and _economy != null:
 		_economy.grant(paid)
+	if sunny and _batch_family == "":
+		_batch_family = SunnyAcresScript.family_title(String(uid))
 	_note_shipment(str(letter["sender"]), shipments, credit - overflow, paid, blank)
 	# The crate goes down and that is the whole of it. She says nothing, on purpose: the
 	# pony voice slots are cut by owner directive, and a real mare's neigh here would be
@@ -3890,7 +3909,13 @@ func end_delivery_batch() -> String:
 	if int(b["count"]) <= 0:
 		return ""
 	var line := batch_toast(b, _game_state.ledger.balance if _game_state != null else 0)
+	if act_one():
+		# A THANK-YOU GIFT (Act One): no shipment, no balance; the family's thanks and the bits.
+		line = SunnyAcresScript.gift_toast(int(b["count"]), int(b.get("paid", 0)),
+			_batch_family if _batch_family != "" else "a family")
+	_batch_family = ""
 	_toast(line)
+	_play_send_offs()
 	return line
 
 
@@ -4589,7 +4614,136 @@ func get_casino_menu() -> CanvasLayer:
 
 
 func _on_deliver_requested(uid: StringName) -> void:
-	deliver_pony(uid)
+	var placed: Dictionary = deliver_pony(uid)
+	# SUNNY ACRES: the counter closes on a placement so the send-off plays at once (a row of
+	# them for "every Bloomed Drifter", which emits one request each before this runs).
+	if bool(placed.get("ok", false)) and act_one() and depot_menu != null \
+			and depot_menu.has_method("close"):
+		depot_menu.call_deferred("close")
+
+
+# --- Sunny Acres Homes (Act One) -------------------------------------------------------------
+
+const SendOffScript := preload("res://world/send_off.gd")
+const FamilyYardScript := preload("res://world/family_yard.gd")
+## The first family of the batch, for its one thank-you toast.
+var _batch_family := ""
+## Placed this batch and waiting for their send-off: [{body, family}].
+var _send_offs: Array[Dictionary] = []
+
+
+func _queue_send_off(body: Node3D, family: String) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	# Out of sight and still until her moment (she is already out of her pen).
+	body.set_physics_process(false)
+	body.visible = false
+	_send_offs.append({"body": body, "family": family})
+
+
+## The batch closed: the send-off for everypony placed in it (world/send_off.gd).
+func _play_send_offs() -> void:
+	if _send_offs.is_empty():
+		return
+	var row := _send_offs.duplicate()
+	_send_offs.clear()
+	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	var out_dir := depot.global_transform.basis * Vector3(0, 0, 1) if depot != null else Vector3.BACK
+	SendOffScript.play(self, row, crate_position(), out_dir, _ground_point, player,
+		_interactive and is_inside_tree())
+
+
+func _ground_point(p: Vector3) -> Vector3:
+	return Vector3(p.x, float(terrain.call("height_at", p.x, p.z)) if terrain != null else p.y, p.z)
+
+
+## ACT ONE'S DRESSING, kept in step with the clock: the Depot's sign reads Sunny Acres Homes
+## with bunting and flowers on Days 1 and 2 (the plain Depot from Day 3), and on Day 2 the
+## first pony placed stands in her family's yard. Called at boot, after a load and at every
+## phase change; it only rebuilds what changed.
+var _sunny_shown := -1
+var _yard: Node3D = null
+
+
+func _refresh_sunny() -> void:
+	if not is_inside_tree():
+		return
+	var on := act_one()
+	if int(on) != _sunny_shown:
+		_sunny_shown = int(on)
+		_stand_depot_sign(on)
+		_dress_depot(on)
+	_refresh_yard()
+
+
+func _stand_depot_sign(sunny: bool) -> void:
+	for n in ["SignDepot", "Sign" + SunnyAcresScript.NAME.replace(" ", "")]:
+		var old := get_node_or_null(NodePath(n))
+		if old != null:
+			remove_child(old)
+			old.queue_free()
+	var b := get_node_or_null(^"Buildings/Depot") as Building
+	if b == null:
+		return
+	var out_dir: Vector3 = b.global_transform.basis * Vector3(0.0, 0.0, 1.0)
+	out_dir.y = 0.0
+	out_dir = out_dir.normalized()
+	var side: Vector3 = out_dir.cross(Vector3.UP)
+	var at: Vector3 = b.global_position + out_dir * (b.depth * 0.5 + 1.6) \
+		+ side * (b.door_width * 0.5 + 1.4)
+	if sunny:
+		_stand_sign_post(SunnyAcresScript.NAME, PlaceSign.Icon.HOUSE, at + side * 1.0, out_dir,
+			4.4, 0.9, 3.4)
+	else:
+		_stand_sign_post("Depot", PlaceSign.Icon.CRATE, at, out_dir, 2.4, 0.75, 3.3)
+
+
+## Bunting across the front and flower tubs by the door, Days 1 and 2 only.
+func _dress_depot(sunny: bool) -> void:
+	var b := get_node_or_null(^"Buildings/Depot") as Building
+	if b == null:
+		return
+	var old := b.get_node_or_null(^"SunnyDressing")
+	if old != null:
+		b.remove_child(old)
+		old.queue_free()
+	if not sunny:
+		return
+	var d := SunnyDressingScript.build(b.width, b.depth, b.door_width, b.door_height)
+	d.name = "SunnyDressing"
+	b.add_child(d)
+
+
+const SunnyDressingScript := preload("res://world/sunny_dressing.gd")
+
+
+func _refresh_yard() -> void:
+	var want := {}
+	if _game_state != null and _world != null:
+		var first: Dictionary = _game_state.story.get_var("first_placed", {})
+		if not first.is_empty() and SunnyAcresScript.yard_shows(_world.cycle_index(),
+				int(first.get("cycle", -1))):
+			want = first
+	if want.is_empty():
+		if _yard != null and is_instance_valid(_yard):
+			_yard.queue_free()
+		_yard = null
+		return
+	if _yard != null and is_instance_valid(_yard):
+		return
+	var inst := PonyInstance.from_dict(want.get("inst", {}))
+	_yard = FamilyYardScript.new()
+	_yard.name = "FamilyYard"
+	_yard.set("height_at", func(x: float, z: float) -> float:
+		return float(terrain.call("height_at", x, z)) if terrain != null else 0.0)
+	add_child(_yard)
+	_yard.call("build", _ground_point(SunnyAcresScript.yard_spot()), SunnyAcresScript.YARD_FACING,
+		inst)
+
+
+## The yard pony on Day 2, or null (for the render probe and the gates).
+func yard_pony() -> Node3D:
+	return _yard.get("pony") if _yard != null and is_instance_valid(_yard) else null
 
 
 ## GIVE EVERYTHING BACK once the balance is under the ceiling. Called after every payment
@@ -5703,7 +5857,7 @@ func interaction_candidates() -> Array[Dictionary]:
 			out.append(InteractionScript.candidate(InteractionScript.Kind.SPIKE, sg))
 	if is_near_depot():
 		out.append(InteractionScript.candidate(
-			InteractionScript.Kind.DEPOT, _door_gap(^"Buildings/Depot")))
+			InteractionScript.Kind.DEPOT, _door_gap(^"Buildings/Depot"), "sunny" if act_one() else ""))
 	if is_near_show():
 		out.append(InteractionScript.candidate(InteractionScript.Kind.SHOW,
 			show_stand_gap(), "done" if not show_today().is_empty() else ""))
@@ -6681,6 +6835,10 @@ const YARD_SIGN_AT := Vector3(-12.6, 0.0, 14.6)
 func _stand_place_signs() -> void:
 	var PlaceSignScript: GDScript = load("res://world/place_sign.gd")
 	for row: Array in PLACE_SIGNS:
+		# The Depot's board reads by the act (_stand_depot_sign, Sunny Acres Homes on Days 1-2).
+		if row[0] == &"Depot":
+			_stand_depot_sign(act_one())
+			continue
 		var b := get_node_or_null(NodePath("Buildings/" + String(row[0]))) as Building
 		if b == null:
 			continue
@@ -10234,7 +10392,8 @@ func _slot_holding(uid: StringName) -> PlotSlot:
 ## coat colour rises from the crate into the rainbow, which brightens when it lands. A first
 ## player reads a reward animation; a second player reads her (STORY.md clue 1).
 func _after_delivery(inst: PonyInstance) -> void:
-	_novelty("mechanic", "first_delivery", "First delivery to the Depot")
+	_novelty("mechanic", "first_delivery", "First pony placed with a family" if act_one()
+		else "First delivery to the Depot")
 	var look := PonyLookScript.from_stock(inst.stock)
 	var story: Story = _game_state.story
 	var after_reveal: bool = StoryV1Script.revealed(story)
@@ -10250,7 +10409,8 @@ func _after_delivery(inst: PonyInstance) -> void:
 		story.set_var("postcards", pending)
 	# The "delivered" event is emitted ONCE, at the end of deliver_pony() (it fired twice
 	# while both places sent it: the session log counted each delivery double).
-	if valley_frame != null:
+	# Not in Act One: a colour rising from Sunny Acres would tell the twist (CORE_LOOP pillar 3).
+	if valley_frame != null and not act_one():
 		valley_frame.send_up(crate_position() + Vector3(0, 1.2, 0), look.coat,
 			ValleyFrameScript.brightness_for(story.deliveries))
 	_act3_delivery(inst, look)
@@ -10603,9 +10763,17 @@ func _update_pantry_chip(delta: float) -> void:
 	_pantry_clock = 0.5
 	var counts := pantry_counts()
 	hud.set_pantry(counts.x, counts.y)
-	# The debt and the collection's count (A4), on the same half-second.
+	# The debt and the collection's count (A4), on the same half-second. NOT IN ACT ONE
+	# (Sunny Acres Homes, docs/CORE_LOOP.md): Days 1 and 2 show no debt and no Requisition;
+	# the ledger keeps both underneath for Day 3 to reveal.
 	if hud.has_method("set_debt") and _game_state != null and _world != null:
-		hud.set_debt(_game_state.ledger.quota_status(_world.cycle_index()))
+		hud.set_debt({} if act_one() else _game_state.ledger.quota_status(_world.cycle_index()))
+
+
+## ACT ONE (Days 1 and 2): the Depot is Sunny Acres Homes and nothing menacing is on screen
+## (systems/sunny_acres.gd). Without a clock, Day 1.
+func act_one() -> bool:
+	return SunnyAcresScript.is_act_one(_world.cycle_index() if _world != null else 0)
 
 
 ## (food items in the pantry, hungry residents); x is -1 while no pen is built.
@@ -10926,8 +11094,16 @@ func _depot_cart() -> int:
 					where = pen.global_position
 	# The cart's own line below is the batch's one toast.
 	_batch = {}
+	_batch_family = ""
+	# Act One: the dawn cart's ponies go home off camera (no send-off at dawn).
+	for e: Dictionary in _send_offs:
+		var gone: Variant = e.get("body", null)
+		if gone is Node and is_instance_valid(gone):
+			(gone as Node).queue_free()
+	_send_offs.clear()
 	if sent > 0:
-		_toast("The dawn cart took %d. Marigold thanks you." % sent)
+		_toast(("The dawn cart took %d to new homes." if act_one()
+			else "The dawn cart took %d. Marigold thanks you.") % sent)
 		_novelty("mechanic", "first_cart", "The Depot cart took ponies at dawn")
 		if _interactive and where != Vector3.INF:
 			_cart_cinematic(where, names)
@@ -10947,7 +11123,8 @@ func _cart_cinematic(pen_at: Vector3, names: Array[String]) -> void:
 	var side := Vector3(7.0, 3.2, 6.0)
 	var shots := [
 		{"from": pen_at + side + Vector3(2.0, 1.5, 2.0), "to": pen_at + side, "look": pen_at + Vector3.UP,
-			"time": 3.2, "caption": "The Depot cart called at dawn: %s." % listed},
+			"time": 3.2, "caption": ("Off to new homes at dawn: %s." if act_one()
+				else "The Depot cart called at dawn: %s.") % listed},
 		{"from": pen_at + side, "to": pen_at + side * 0.7, "look": pen_at + Vector3.UP * 0.6,
 			"time": 2.4},
 	]
@@ -11841,7 +12018,7 @@ func _update_guide(delta: float) -> void:
 			compass.call("set_goal", _guide_node, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")
 		if card != null:
-			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective()) \
+			var o: Dictionary = ObjectiveScript.for_guide(goal, current_objective(), act_one()) \
 				if on and not _in_palace else {}
 			# INSIDE THE PALACE (OVERHAUL M4, skipper_8 stood 7 min there under a blank card):
 			# one quiet line that the day's work is outside.

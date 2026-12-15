@@ -16,7 +16,7 @@ func test_every_chapter_has_a_word_for_a_delivered_pony() -> void:
 
 func test_the_early_chapters_are_cheerful_and_never_grim() -> void:
 	var early: String = WordingScript.processed_label(StoryScript.Chapter.SUNNY)
-	assert_true(early.contains("Delivered"), "before she knows, it is a delivery")
+	assert_true(early.contains("family"), "before she knows, she found a family (Sunny Acres)")
 	for chapter in range(StoryScript.Chapter.size()):
 		var label: String = WordingScript.processed_label(chapter).to_lower()
 		assert_false(label.contains("kill"))

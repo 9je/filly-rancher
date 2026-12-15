@@ -83,6 +83,13 @@ static func current(s: Dictionary) -> Dictionary:
 ## Requisition": it never learned that a Bloomed pony counts 4 and a blank 1). The progress,
 ## and the way to make colour, in a few words.
 static func _requisition_card(s: Dictionary) -> Dictionary:
+	# No Requisition in Act One (Sunny Acres Homes): growing ponies is the job.
+	if _sunny(s):
+		if int(s.get("drifters", 1)) <= 0:
+			if int(s.get("bag", 0)) > 0:
+				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Pen Drifters to Bloom them")
+			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Catch Drifters to Bloom")
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Help a Drifter Bloom")
 	var need := int(s.get("req_need", 0))
 	var have := int(s.get("req_have", 0))
 	if need <= 0:
@@ -99,7 +106,15 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 		"Colour %d/%d: Bloomed ponies count more" % [have, need])
 
 
-static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
+## Act One (Days 1 and 2, Sunny Acres Homes): the Depot's words are kind ones.
+static func _sunny(s: Dictionary) -> bool:
+	return int(s.get("day", 99)) <= ACT_ONE_LAST_DAY
+
+
+const ACT_ONE_LAST_DAY := 2
+
+
+static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) -> Dictionary:
 	if not story.is_empty() and goal == StringName(story.get("goal", &"")):
 		return story
 	match goal:
@@ -115,6 +130,8 @@ static func for_guide(goal: StringName, story: Dictionary) -> Dictionary:
 			return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
 		&"depot":
 			# Pens full (owner 2026-12-13): a delivery pays now and counts toward tonight.
+			if sunny:
+				return _o(&"full", &"depot", PlaceSign.Icon.HOUSE, "Pens full: find some homes")
 			return _o(&"full", &"depot", PlaceSign.Icon.CRATE, "Pens full: deliver for bits")
 		&"sighting":
 			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony Tumble saw")
@@ -143,6 +160,9 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			or (int(s.get("blooms", 0)) > 0 and int(s.get("deliveries", 0)) > 0)
 	if not past:
 		if int(s.get("ready", 0)) > 0:
+			if _sunny(s):
+				return _o(&"first_bloomed", &"depot", PlaceSign.Icon.HOUSE,
+					"Bloomed pony to Sunny Acres")
 			return _o(&"first_bloomed", &"depot", PlaceSign.Icon.CRATE,
 				"Bloomed pony to the Depot")
 		if int(s.get("bag", 0)) > 0:
@@ -163,11 +183,15 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			# NOTHING TO SHIP AT ALL (OVERHAUL M4, skipper_5: pens and bag empty, the card sent
 			# her to the Depot for minutes with nothing to hand over). Catch first.
 			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) == 0:
-				return _o(&"deliver", &"catch", PlaceSign.Icon.STAR, "Catch ponies to deliver")
+				return _o(&"deliver", &"catch", PlaceSign.Icon.STAR,
+					"Catch ponies to find homes" if _sunny(s) else "Catch ponies to deliver")
 			# The Depot takes ponies from pens only (skipper_6 stood 5 min at it with one in
 			# the bag and empty pens): pen her first.
 			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) > 0:
 				return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
+			if _sunny(s):
+				return _o(&"deliver", &"depot", PlaceSign.Icon.HOUSE,
+					"Find ponies homes %d/%d" % [d, INVITE_DELIVERIES])
 			return _o(&"deliver", &"depot", PlaceSign.Icon.CRATE,
 				"Deliver ponies %d/%d" % [d, INVITE_DELIVERIES])
 		var b := int(s.get("blooms", 0))

@@ -27,7 +27,7 @@ const GENERAL: Array = [
 	["sighting", "Tumble spots rare ones", "Follow the sparkles"],
 	["rain", "Rain and night bring others", "Look after dark"],
 	["pen_grand", "Grand Pen holds eight", "Big Pen holds six"],
-	["depot_cart", "Depot pays per pony", "Named ponies ask first"],
+	["depot_cart", "Every family sends thanks", "Named ponies ask first"],
 ]
 
 
@@ -44,7 +44,7 @@ static func pick(s: Dictionary, nth: int) -> String:
 	if bool(s.get("bloom_goal", false)) and int(s.get("drifters", 1)) <= 0:
 		return line("drifter_bloom", "Only Drifters Bloom", "Pen one, fed, with a friend")
 	if bool(s.get("bag_full", false)):
-		return line("bag", "Saddlebag full", "Pen some, or ship at the Depot")
+		return line("bag", "Saddlebag full", "Pen some, or find them homes")
 	var rare: Dictionary = s.get("rare_hint", {})
 	if not rare.is_empty():
 		return line("sighting", "Somepony rare: %s" % String(rare.get("region", "the valley")),

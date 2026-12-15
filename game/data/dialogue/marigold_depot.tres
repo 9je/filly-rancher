@@ -18,38 +18,38 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "The crate behind your barn is our Depot! Pop a pony in and she rides the lift to the Academy!",
+"text": "See the little station by your barn? Sunny Acres Homes! We find lost ponies a family!",
 "who": "marigold",
 "mood": "happy",
 "next": "three"
 }, {
 "id": "three",
-"text": "Cloudsdale pays for each one. Helping is its own reward, but bits are nice too!",
+"text": "Every family sends a thank-you gift. Helping is its own reward, but bits are nice too!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
 "choices": [{
-"text": "What's the Academy?",
-"next": "academy"
+"text": "Where do they go?",
+"next": "homes"
 }, {
 "text": "Do I have to?",
 "next": "have_to"
 }]
 }, {
-"id": "academy",
-"text": "Lessons! Sunshine! You'll get postcards!",
+"id": "homes",
+"text": "Homes all over Ponyville! You'll see.",
 "who": "marigold",
 "mood": "happy",
-"next": "quota"
+"next": "tip"
 }, {
 "id": "have_to",
-"text": "Goodness, no! Well. There's the daily Requisition.",
+"text": "Goodness, no! Keep the ones you love. Bring the rest to me.",
 "who": "marigold",
 "mood": "happy",
-"next": "quota"
+"next": "tip"
 }, {
-"id": "quota",
-"text": "One tip! Bloomed ponies count ever so much more. Help her Bloom first!",
+"id": "tip",
+"text": "One tip! A Bloomed pony settles in best. Help her Bloom first!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",

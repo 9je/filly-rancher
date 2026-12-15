@@ -12,7 +12,7 @@ import argparse, random, statistics, sys
 from dataclasses import dataclass, field
 
 RULES = {
-    "quota": [0, 12, 30, 55, 90, 140, 220],   # Yield due by nightfall, days 1-7
+    "quota": [0, 0, 30, 55, 90, 140, 220],   # Yield due by nightfall, days 1-7
     "yield_base": {"drifter": 4, 0: 6, 1: 10, 2: 18, 3: 40},
     "yield_blank": 1,
     "level_mult": 0.6,          # Yield x (1 + level_mult * level)

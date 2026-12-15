@@ -56,7 +56,10 @@ const PERIOD_CYCLES := 1
 ## THE DAILY REQUISITION, in Yield (systems/pony_yield.gd), due by the next dawn. Index =
 ## the day's cycle (Day 1 is cycle 0). Proven in tools/econ_sim_v2.py: no Drifter-only
 ## strategy meets day 6, and a hoarder loses her best to the Collectors.
-const QUOTA_BY_DAY: Array[int] = [0, 12, 30, 55, 90, 140, 220]
+## SUNNY ACRES (Phase 3, docs/CORE_LOOP.md): Days 1 and 2 are Act One and ask for nothing; the
+## first Requisition is Day 3's (it was 12 on Day 2, judged at Day 3's dawn by a quota the
+## screen no longer shows: a Collector for a rule nopony was told).
+const QUOTA_BY_DAY: Array[int] = [0, 0, 30, 55, 90, 140, 220]
 const STARTING_QUOTA := 0
 
 ## Over this, a collector calls whether or not the quota was met, and every punishment

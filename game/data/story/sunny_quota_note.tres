@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_beat")
 id = &"sunny_quota_note"
-chapter = &"SUNNY"
+chapter = &"WEATHER"
 trigger = &"COLLECTION_DAYS"
-threshold = 1
+threshold = 2
 sender = "Cloudsdale Weather Corporation"
-title = "Your first collection day"
+title = "About your ranch's sponsorship"
 body = PackedStringArray("Dear {name},", "", "YOU OWE: {owed} bits", "QUOTA: {quota} ponies with their mark, by Day {due_day}", "Bring them to the Depot, or pay on its Pay tab.", "Miss it and an associate calls. No pressure!", "", "Yours in weather, Sponsorship Services")
 reveals = PackedStringArray()
 evidence = false

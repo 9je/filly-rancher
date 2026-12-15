@@ -1,0 +1,103 @@
+MOVED OUT OF ACT ONE (Phase 3, Sunny Acres Homes, 2026-12-15). Nothing deleted: the Day 1-2
+text the screen no longer shows is kept here word for word, with where it lived.
+
+=== game/systems/letters.gd, Id.WELCOME (the Day 1 debt letter) ===
+		Id.WELCOME:
+			return _letter("Welcome to the family!", [
+				"Dear %s," % who,
+				# THE LOOP, IN ITS FOUR WORDS (overnight 2026-12-09, A5; owner 2026-12-08: his
+				# friend did not get why to keep ponies or that sleep grows them). M4: halved.
+				"1. CATCH a Drifter: hold the beam till the ring fills.",
+				"2. PEN her. She makes gems to sell at the Market.",
+				"3. BLOOM her. Sleep: fed and happy, she finds her mark.",
+				"4. DELIVER her at the Depot. Bloomed, she pays 10x.",
+				"From tomorrow, a daily Requisition of colour, %d to start." % quota,
+				"Bits do not settle it; ponies do. Loved ones give most!",
+				"Balance owed: %d bits. It grows each collection day." % balance,
+			])
+
+=== game/data/story/sunny_first_receipt.tres (before) ===
+chapter = &"SUNNY"
+trigger = &"DELIVERIES"
+threshold = 1
+sender = "Cloudsdale Weather Corporation"
+title = "Thank you for your first shipment"
+body = PackedStringArray("Dear {name},", "", "Your first shipment arrived safe and sound.", "Credit applied.", "", "Partners who ship early ship often!", "", "Warmly, Intake")
+
+=== game/data/story/sunny_mailbox.tres (before) ===
+chapter = &"SUNNY"
+trigger = &"CHAPTER"
+threshold = 0
+sender = "Cloudsdale Weather Corporation"
+title = "Your mailbox is installed"
+body = PackedStringArray("Dear {name},", "", "Your Company mailbox is by the door. Its flag goes", "up when post is waiting. Do read it. We take such care!", "", "Warmly, Sponsorship Services")
+
+=== game/data/story/sunny_named_thanks.tres (before) ===
+chapter = &"SUNNY"
+trigger = &"NAMED_DELIVERIES"
+threshold = 1
+sender = "Cloudsdale Weather Corporation"
+title = "A registered arrival, and our thanks"
+body = PackedStringArray("Dear {name},", "", "{pony} arrived this morning. What a find!", "A registered pony is worth far more to us.", "Do keep an eye out for more like her.", "", "Warmly, Intake")
+
+=== game/data/story/sunny_quota_note.tres (before) ===
+chapter = &"SUNNY"
+trigger = &"COLLECTION_DAYS"
+threshold = 1
+sender = "Cloudsdale Weather Corporation"
+title = "Your first collection day"
+body = PackedStringArray("Dear {name},", "", "YOU OWE: {owed} bits", "QUOTA: {quota} ponies with their mark, by Day {due_day}", "Bring them to the Depot, or pay on its Pay tab.", "Miss it and an associate calls. No pressure!", "", "Yours in weather, Sponsorship Services")
+
+=== game/data/story/postcard.tres (before) ===
+chapter = &"SUNNY"
+trigger = &"CHAPTER"
+threshold = 0
+sender = "The Academy, Cloudsdale"
+title = "A postcard from the clouds"
+body = PackedStringArray("Dear {name},", "", "Having a wonderful time at the Academy!", "I found my talent! Everypony here is so nice.", "", "Love, {pony}", "c/o Intake")
+
+=== game/data/dialogue_src/act1.txt (before) ===
+=== marigold_depot
+speaker: marigold
+priority: 75
+when: {"min": {"pens": 1, "catches": 3}, "flags_none": ["depot_explained"]}
+
+start [marigold happy] The crate behind your barn is our Depot! Pop a pony in and she rides the lift to the Academy!
+  -> three
+three [marigold happy nod] Cloudsdale pays for each one. Helping is its own reward, but bits are nice too!
+  * What's the Academy? -> academy
+  * Do I have to? -> have_to
+academy [marigold happy] Lessons! Sunshine! You'll get postcards!
+  -> quota
+have_to [marigold happy] Goodness, no! Well. There's the daily Requisition.
+  -> quota
+quota [marigold happy nod] One tip! Bloomed ponies count ever so much more. Help her Bloom first!
+  flag: depot_explained
+  event: open_depot
+
+=== marigold_first_collection
+speaker: marigold
+priority: 50
+when: {"flags_all": ["depot_explained"], "min": {"deliveries": 1}, "flags_none": ["thanked_first"]}
+
+start [marigold happy] Your first Placement! See the rainbow? A teeny bit brighter!
+  flag: thanked_first
+
+=== marigold_bark_1
+speaker: marigold
+bark: true
+once: false
+when: {"chapters": [0, 1]}
+
+start [marigold happy] Every pony has a color! Cloudsdale helps her find it.
+
+=== game/ui/loading_screen.gd TIPS (before) ===
+const TIPS: Array[String] = [
+	"A happy pony Blooms sooner. A full pen is not a happy pen.",
+	"Every pony has a favourite food. Her card says which.",
+	"Skittish ponies bolt if they see you coming. Walk up behind them.",
+	"Bramble buys gems at the Market. The Depot takes ponies.",
+	"Sleep at the house to end the day. It saves, too.",
+	"The Company only wants ponies who have found their colour.",
+	"Hold the beam on her until she is lifted, and she is yours.",
+]

@@ -230,6 +230,9 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 		Kind.SPIKE:
 			return "%s: ask Spike" % key
 		Kind.DEPOT:
+			# Act One (Days 1-2): Sunny Acres Homes (systems/sunny_acres.gd).
+			if subject == "sunny":
+				return "%s: Sunny Acres Homes" % key
 			return "%s: Depot" % key
 		Kind.SHOW:
 			# `subject` is "done" once today's show is over (OVERHAUL M5).

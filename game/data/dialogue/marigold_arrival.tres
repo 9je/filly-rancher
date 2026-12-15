@@ -40,7 +40,7 @@ nodes = Array[Dictionary]([{
 "next": "how"
 }, {
 "id": "how",
-"text": "Your Scoop! Point, hold, and she floats to you. One's grazing past the gate!",
+"text": "Your Scoop! Ponies come by trust: walk softly and stay close. One's grazing past the gate!",
 "who": "marigold",
 "mood": "happy",
 "flag": "has_scoop",

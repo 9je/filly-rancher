@@ -14,7 +14,7 @@ three [marigold happy nod] You've joined our Wayward Pony Program! The meadows a
   * Blank? -> lost
 lost [marigold happy] A little forgetful! A good home fixes that.
   -> how
-how [marigold happy] Your Scoop! Point, hold, and she floats to you. One's grazing past the gate!
+how [marigold happy] Your Scoop! Ponies come by trust: walk softly and stay close. One's grazing past the gate!
   flag: has_scoop
   event: give_scoop
 
@@ -94,18 +94,20 @@ two [pip happy look] Your welcome pack's in the mailbox by the door. Cloudsdale 
 === marigold_depot
 speaker: marigold
 priority: 75
+# SUNNY ACRES HOMES (Phase 3, docs/CORE_LOOP.md): Act One's Depot finds ponies families. The
+# old crate, Academy and Requisition lines are in _archive/sunny_acres/moved_out.txt.
 when: {"min": {"pens": 1, "catches": 3}, "flags_none": ["depot_explained"]}
 
-start [marigold happy] The crate behind your barn is our Depot! Pop a pony in and she rides the lift to the Academy!
+start [marigold happy] See the little station by your barn? Sunny Acres Homes! We find lost ponies a family!
   -> three
-three [marigold happy nod] Cloudsdale pays for each one. Helping is its own reward, but bits are nice too!
-  * What's the Academy? -> academy
+three [marigold happy nod] Every family sends a thank-you gift. Helping is its own reward, but bits are nice too!
+  * Where do they go? -> homes
   * Do I have to? -> have_to
-academy [marigold happy] Lessons! Sunshine! You'll get postcards!
-  -> quota
-have_to [marigold happy] Goodness, no! Well. There's the daily Requisition.
-  -> quota
-quota [marigold happy nod] One tip! Bloomed ponies count ever so much more. Help her Bloom first!
+homes [marigold happy] Homes all over Ponyville! You'll see.
+  -> tip
+have_to [marigold happy] Goodness, no! Keep the ones you love. Bring the rest to me.
+  -> tip
+tip [marigold happy nod] One tip! A Bloomed pony settles in best. Help her Bloom first!
   flag: depot_explained
   event: open_depot
 
@@ -128,7 +130,7 @@ speaker: marigold
 priority: 50
 when: {"flags_all": ["depot_explained"], "min": {"deliveries": 1}, "flags_none": ["thanked_first"]}
 
-start [marigold happy] Your first Placement! See the rainbow? A teeny bit brighter!
+start [marigold happy] Your first family! She'll be ever so happy there.
   flag: thanked_first
 
 # ----- barks: one-liners when nothing new is due ---------------------------------------
@@ -195,4 +197,4 @@ bark: true
 once: false
 when: {"chapters": [0, 1]}
 
-start [marigold happy] Every pony has a color! Cloudsdale helps her find it.
+start [marigold happy] Every pony deserves a family! Sunny Acres finds her one.
