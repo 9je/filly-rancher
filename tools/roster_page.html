@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A design roster for a My Little Pony ranch game: every canon pony in the game with a portrait, who she is in the show, and the planned encounter for winning her over (legend chases and small funny situations). The reader marks each one love, change or cut and copies the picks back.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ff,#1f1129);--panel:light-dark(#f1e7fb,#2e1a3d);--card:light-dark(#fff,#281734);--ink:light-dark(#2a1636,#f4ecfb);--soft:light-dark(#5d4a6b,#cdbbdc);--line:light-dark(#e2d3f0,#3f2852);--gold:light-dark(#9a6a06,#f5c84c);--pink:light-dark(#b52c70,#f39ac6);--love:#2f9e62;--change:#c98a12;--cut:#c2414b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:70px}
+header{background:linear-gradient(135deg,#2a1636,#5a2a6e 60%,#a0457f);color:#f8f0ff;padding:40px max(16px,calc((100% - 1240px)/2)) 30px}
+h1,h2,h3,h4{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,50px)}
+.lede{max-width:72ch;margin:12px 0 0;color:#eadcf6}
+header ul{margin:16px 0 0;padding-left:20px;max-width:80ch;color:#eadcf6}
+header li{margin:3px 0}
+main{max-width:1240px;margin:0 auto;padding:0 16px 80px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:7px 14px;border-radius:99px;background:var(--panel);font-weight:700;font-size:15px}
+nav a b{color:var(--pink);margin-left:3px}
+nav a:hover,nav a:focus-visible{background:var(--gold);color:#2a1636;outline:none}
+nav .tally{margin-left:auto;flex:none;font-size:14px;color:var(--soft);padding:0 4px}
+nav button{flex:none;font:700 14px Nunito,sans-serif;border:0;border-radius:99px;padding:8px 14px;background:var(--pink);color:#fff;cursor:pointer}
+section{padding-top:34px}
+h2{font-size:clamp(26px,3.2vw,34px)}
+.blurb{margin:4px 0 0;color:var(--soft)}
+.cards{display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,box-shadow .15s}
+.card[data-v=love]{border-color:var(--love);box-shadow:0 0 0 2px color-mix(in srgb,var(--love) 35%,transparent)}
+.card[data-v=change]{border-color:var(--change);box-shadow:0 0 0 2px color-mix(in srgb,var(--change) 35%,transparent)}
+.card[data-v=cut]{border-color:var(--cut);opacity:.62}
+.top{display:flex;gap:12px;align-items:center}
+.top img{flex:none;width:96px;height:96px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#5a3a74,#2a1636);object-fit:cover}
+h3{font-size:22px}
+.who{margin:2px 0 0;color:var(--soft);font-size:14px}
+.src{color:var(--pink);font-weight:700;font-size:13px}
+.meta{margin:2px 0 0;font-size:13px;color:var(--gold);font-weight:700}
+h4{font-size:18px;color:var(--pink);margin-top:4px}
+.row{display:grid;grid-template-columns:7.6em 1fr;gap:8px;font-size:15px}
+.k{color:var(--soft);font-weight:700;font-size:13px;padding-top:2px}
+.note{margin:2px 0 0;font-size:13px;color:var(--soft);font-style:italic}
+.vote{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.vote button{flex:1;font:700 14px Nunito,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 4px;cursor:pointer}
+.vote button:hover{border-color:var(--soft)}
+.vote button[aria-pressed=true][data-v=love]{background:var(--love);color:#fff;border-color:var(--love)}
+.vote button[aria-pressed=true][data-v=change]{background:var(--change);color:#fff;border-color:var(--change)}
+.vote button[aria-pressed=true][data-v=cut]{background:var(--cut);color:#fff;border-color:var(--cut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1636;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:520px){.row{grid-template-columns:1fr;gap:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>{{TITLE}}</h1>
+<p class="lede">{{LEDE}}</p>
+<ul>{{RULES}}</ul>
+</header>
+<main>
+<nav>{{NAV}}<span class="tally" id="tally"></span><button id="copy" type="button">Copy my picks</button></nav>
+{{SECTIONS}}
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const KEY = "filly-roster-votes";
+let votes = {};
+try { votes = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { votes = {}; }
+const cards = [...document.querySelectorAll(".card")];
+function paint() {
+  let n = {love: 0, change: 0, cut: 0};
+  for (const c of cards) {
+    const v = votes[c.dataset.id] || "";
+    c.dataset.v = v;
+    if (n[v] !== undefined) n[v]++;
+    for (const b of c.querySelectorAll(".vote button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  }
+  document.getElementById("tally").textContent = `${n.love} love · ${n.change} change · ${n.cut} cut of {{COUNT}}`;
+}
+for (const c of cards) {
+  c.querySelector(".vote").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = c.dataset.id;
+    votes[id] = votes[id] === b.dataset.v ? "" : b.dataset.v;
+    if (!votes[id]) delete votes[id];
+    try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch (e) {}
+    paint();
+  });
+}
+document.getElementById("copy").addEventListener("click", async () => {
+  const groups = {love: [], change: [], cut: []};
+  for (const c of cards) { const v = votes[c.dataset.id]; if (groups[v]) groups[v].push(c.querySelector("h3").textContent); }
+  const text = `Love: ${groups.love.join(", ") || "-"}\nChange: ${groups.change.join(", ") || "-"}\nCut: ${groups.cut.join(", ") || "-"}`;
+  const t = document.getElementById("toast");
+  try { await navigator.clipboard.writeText(text); t.textContent = "Copied. Paste it to Claude."; }
+  catch (e) { t.textContent = "Copy failed: " + text.replace(/\n/g, " | "); }
+  t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600);
+});
+paint();
+</script>
+</body>
+</html>

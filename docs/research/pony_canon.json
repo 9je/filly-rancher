@@ -1,0 +1,1273 @@
+{
+  "_meta": {
+    "note": "Show-based (G4 FiM) sheets. mlp.fandom.com blocked automated fetches (HTTP 402), so facts come from Wikipedia's FiM character list, episode pages, search results and well-established show knowledge. Fields omitted where unsure. Entries with 'verify' in avoid need a human check on the wiki URL.",
+    "date": "2026-12-15"
+  },
+  "aloeblossom": {
+    "name": "Aloe",
+    "race": "earth",
+    "cutie_mark": "",
+    "canon_traits": [
+      "calm, professional spa pony",
+      "works as a pair with her twin Lotus",
+      "light foreign (Nordic-sounding) accent"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "co-owns the Ponyville Day Spa with twin sister Lotus Blossom",
+      "pink coat, blue mane",
+      "massages, mud masks, cucumber slices"
+    ],
+    "episodes": [
+      {
+        "title": "Green Isn't Your Color",
+        "note": "runs the spa where Rarity and Fluttershy have their weekly spa date"
+      }
+    ],
+    "avoid": [
+      "never apart from Lotus in the show; a solo Aloe is fine but she should mention her sister",
+      "do not swap colours with Lotus (Aloe is the PINK one)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Aloe_and_Lotus"
+  },
+  "applebloom": {
+    "name": "Apple Bloom",
+    "race": "earth",
+    "cutie_mark": "CMC shield with an apple/heart (earned in Crusaders of the Lost Mark)",
+    "canon_traits": [
+      "eager, impulsive filly",
+      "loyal Cutie Mark Crusader",
+      "handy builder, strong country accent",
+      "hates being treated as the baby of the family"
+    ],
+    "fanon_traits": [
+      "FANON: blank-flank forever jokes (she earns her mark in S5)"
+    ],
+    "job_place_items": [
+      "Sweet Apple Acres with Applejack, Big Mac, Granny Smith",
+      "big pink bow",
+      "CMC clubhouse"
+    ],
+    "episodes": [
+      {
+        "title": "Call of the Cutie",
+        "note": "desperate for a cutie mark at Diamond Tiara's cute-ceañera"
+      },
+      {
+        "title": "Bloom & Gloom",
+        "note": "nightmares about getting the wrong cutie mark"
+      }
+    ],
+    "avoid": [
+      "no mark only if set before S5",
+      "she is a child: keep gambling content away from her"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Apple_Bloom"
+  },
+  "applejack": {
+    "name": "Applejack",
+    "race": "earth",
+    "cutie_mark": "three red apples",
+    "canon_traits": [
+      "honest to a fault (Element of Honesty)",
+      "hard-working, stubborn, won't ask for help",
+      "down-to-earth Southern drawl"
+    ],
+    "fanon_traits": [
+      "FANON: 'Applejack is best pony / background pony' jokes",
+      "FANON: 'Apple family is huge' is canon (Family Appreciation Day, Apple Family Reunion)"
+    ],
+    "job_place_items": [
+      "apple farmer at Sweet Apple Acres",
+      "brown Stetson hat",
+      "lasso",
+      "applebucking, cider"
+    ],
+    "episodes": [
+      {
+        "title": "Applebuck Season",
+        "note": "refuses help harvesting alone, nearly collapses"
+      },
+      {
+        "title": "The Last Roundup",
+        "note": "runs off after failing to win rodeo prize money, too ashamed to tell the truth"
+      }
+    ],
+    "avoid": [
+      "lying or scheming without visible guilt",
+      "fancy vocabulary"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Applejack"
+  },
+  "berrypunch": {
+    "name": "Berry Punch",
+    "race": "earth",
+    "cutie_mark": "berries",
+    "canon_traits": [
+      "background pony with very few lines",
+      "seen at Ponyville parties and events"
+    ],
+    "fanon_traits": [
+      "FANON: town drunk / wine lover (from her name and mark, not shown)",
+      "FANON: mother of Ruby Pinch (merch/background source, not shown on screen)"
+    ],
+    "job_place_items": [
+      "Ponyville resident"
+    ],
+    "episodes": [],
+    "avoid": [
+      "playing the drunk gag as canon; the show never shows it",
+      "verify mark and any episodes on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Berry_Punch"
+  },
+  "bonbon": {
+    "name": "Bon Bon (Sweetie Drops)",
+    "race": "earth",
+    "cutie_mark": "three wrapped candies",
+    "canon_traits": [
+      "Lyra's best friend, later wife",
+      "CANON: ex-secret agent of S.M.I.L.E. under cover as 'Bon Bon' (Slice of Life)",
+      "brave, protective, a little nervous about her cover"
+    ],
+    "fanon_traits": [
+      "FANON (pre-S5): 'Lyra and Bon Bon on a bench' couple, later confirmed by The Last Problem",
+      "FANON: several different voices running gag (real: she had inconsistent voices early on)"
+    ],
+    "job_place_items": [
+      "candy maker/seller in Ponyville",
+      "real name Special Agent Sweetie Drops",
+      "nemesis: the Bugbear"
+    ],
+    "episodes": [
+      {
+        "title": "Slice of Life",
+        "note": "reveals to Lyra she is Agent Sweetie Drops and fights the Bugbear at the wedding"
+      },
+      {
+        "title": "The Last Problem",
+        "note": "shown married to Lyra in the flash-forward"
+      }
+    ],
+    "avoid": [
+      "treating the agent past as fanon; it is canon"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Sweetie_Drops"
+  },
+  "braeburn": {
+    "name": "Braeburn",
+    "race": "earth",
+    "cutie_mark": "an apple",
+    "canon_traits": [
+      "over-eager, chatty cowpony",
+      "proud of Appleloosa",
+      "loyal but easily flustered"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Applejack's cousin, stallion",
+      "lives in Appleloosa (western frontier town)",
+      "cowboy hat, vest"
+    ],
+    "episodes": [
+      {
+        "title": "Over a Barrel",
+        "note": "gives an endless enthusiastic tour of Appleloosa; caught in the buffalo dispute"
+      },
+      {
+        "title": "Appleloosa's Most Wanted",
+        "note": "hosts the rodeo where Trouble Shoes appears"
+      }
+    ],
+    "avoid": [
+      "he is a stallion (cousin), not a mare",
+      "quiet or brooding Braeburn"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Braeburn"
+  },
+  "caramel": {
+    "name": "Caramel",
+    "race": "earth",
+    "cutie_mark": "three horseshoes",
+    "canon_traits": [
+      "background stallion with few lines",
+      "often seen helping with farm and town work"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Ponyville resident, stallion"
+    ],
+    "episodes": [],
+    "avoid": [
+      "he is a stallion",
+      "verify mark and episodes on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Caramel"
+  },
+  "carrottop": {
+    "name": "Carrot Top (Golden Harvest)",
+    "race": "earth",
+    "cutie_mark": "three carrots",
+    "canon_traits": [
+      "background mare with a few lines",
+      "seen at Ponyville markets"
+    ],
+    "fanon_traits": [
+      "'Golden Harvest' is the merch name; 'Carrot Top' has also been used officially"
+    ],
+    "job_place_items": [
+      "vegetable (carrot) grower/seller in Ponyville"
+    ],
+    "episodes": [],
+    "avoid": [
+      "verify episodes on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Carrot_Top"
+  },
+  "cheerilee": {
+    "name": "Cheerilee",
+    "race": "earth",
+    "cutie_mark": "three smiling flowers",
+    "canon_traits": [
+      "warm, patient schoolteacher",
+      "encouraging, a bit of a 'cool teacher' in a dated way",
+      "fair-minded"
+    ],
+    "fanon_traits": [
+      "FANON: ongoing romance with Big Mac (show only did a love-potion gag)"
+    ],
+    "job_place_items": [
+      "teacher at the Ponyville Schoolhouse",
+      "teaches the CMC, Diamond Tiara, Silver Spoon"
+    ],
+    "episodes": [
+      {
+        "title": "Hearts and Hooves Day",
+        "note": "the CMC love-poison her and Big Mac to make them a couple"
+      },
+      {
+        "title": "Call of the Cutie",
+        "note": "runs class and talks about cutie marks"
+      }
+    ],
+    "avoid": [
+      "harsh or sarcastic teacher behaviour"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Cheerilee"
+  },
+  "cloudchaser": {
+    "name": "Cloudchaser",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "athletic, likes flying and weather work",
+      "seen with sister Flitter"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "weather team pegasus in Ponyville/Cloudsdale area"
+    ],
+    "episodes": [
+      {
+        "title": "Hurricane Fluttershy",
+        "note": "trains in Rainbow Dash's wing-power team for the tornado"
+      }
+    ],
+    "avoid": [
+      "few lines in the show; keep her simple and sporty",
+      "verify mark on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Cloudchaser"
+  },
+  "cocopommel": {
+    "name": "Coco Pommel",
+    "race": "earth",
+    "cutie_mark": "",
+    "canon_traits": [
+      "shy, sweet, soft-spoken",
+      "kind; learned generosity from Rarity",
+      "anxious under pressure"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Manehattan",
+      "was Suri Polomare's assistant, later runs Rarity For You (Manehattan boutique)",
+      "spool of thread Rarity gave her"
+    ],
+    "episodes": [
+      {
+        "title": "Rarity Takes Manehattan",
+        "note": "Suri's assistant; Rarity gives her a spool of thread, she returns the kindness"
+      },
+      {
+        "title": "Made in Manehattan",
+        "note": "struggles to revive a community theater in her neighbourhood"
+      }
+    ],
+    "avoid": [
+      "brash or confident Coco"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Coco_Pommel"
+  },
+  "derpyhooves": {
+    "name": "Derpy Hooves (Muffins)",
+    "race": "pegasus",
+    "cutie_mark": "bubbles",
+    "canon_traits": [
+      "cheerful and clumsy",
+      "wall-eyed",
+      "sweet, well-meaning, loves muffins"
+    ],
+    "fanon_traits": [
+      "FANON: daughter Dinky",
+      "FANON: Doctor Whooves's companion (show does pair them in Slice of Life)",
+      "CANON despite looking fanon: mail mare and muffins (both shown)"
+    ],
+    "job_place_items": [
+      "Ponyville mail mare",
+      "muffins",
+      "mail bag"
+    ],
+    "episodes": [
+      {
+        "title": "The Last Roundup",
+        "note": "speaks as 'Derpy', clumsily wrecks town hall"
+      },
+      {
+        "title": "Slice of Life",
+        "note": "'Muffins' helps Doctor Hooves get to the wedding"
+      }
+    ],
+    "avoid": [
+      "mean-spirited 'dumb' jokes about her eyes (the show was criticised and changed her)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Derpy"
+  },
+  "drwhooves": {
+    "name": "Doctor Hooves (Time Turner)",
+    "race": "earth",
+    "cutie_mark": "hourglass",
+    "canon_traits": [
+      "eccentric scientist, talks fast",
+      "absent-minded, excitable",
+      "fast-talking British-flavoured voice"
+    ],
+    "fanon_traits": [
+      "FANON: actual time traveller with a TARDIS (show only nods)",
+      "FANON: bow tie, sonic screwdriver"
+    ],
+    "job_place_items": [
+      "Ponyville",
+      "hourglass",
+      "lab/inventions",
+      "races with Derpy in Slice of Life"
+    ],
+    "episodes": [
+      {
+        "title": "Slice of Life",
+        "note": "rushes with Derpy to the wedding, showing his scientist side"
+      }
+    ],
+    "avoid": [
+      "he is a stallion",
+      "naming the TARDIS/Doctor Who directly (show keeps it as a wink)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Doctor_Hooves"
+  },
+  "flitter": {
+    "name": "Flitter",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "sporty weather pegasus",
+      "seen with sister Cloudchaser"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "weather team in Ponyville",
+      "large bow in her mane"
+    ],
+    "episodes": [
+      {
+        "title": "Hurricane Fluttershy",
+        "note": "trains in the wing-power team"
+      }
+    ],
+    "avoid": [
+      "few lines; keep simple",
+      "verify mark on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Flitter"
+  },
+  "fluttershy": {
+    "name": "Fluttershy",
+    "race": "pegasus",
+    "cutie_mark": "three pink butterflies",
+    "canon_traits": [
+      "very shy, quiet voice (Element of Kindness)",
+      "fierce when animals are threatened ('the Stare')",
+      "grows more assertive across the show"
+    ],
+    "fanon_traits": [
+      "FANON: 'yay' meme",
+      "FANON: secretly dark/creepy (fan works, not the show)"
+    ],
+    "job_place_items": [
+      "animal caretaker, cottage at the edge of Everfree Forest",
+      "pet bunny Angel",
+      "befriends Discord",
+      "later runs an animal sanctuary"
+    ],
+    "episodes": [
+      {
+        "title": "Dragonshy",
+        "note": "too scared to face a dragon until he hurts her friends"
+      },
+      {
+        "title": "Putting Your Hoof Down",
+        "note": "over-corrects into rudeness after assertiveness lessons"
+      }
+    ],
+    "avoid": [
+      "loud, bossy Fluttershy without cause",
+      "hurting animals in any way"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Fluttershy"
+  },
+  "kerfuffle": {
+    "name": "Kerfuffle",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "warm, upbeat fashion designer",
+      "self-reliant despite a prosthetic leg"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Hope Hollow",
+      "boutique owner/designer",
+      "wooden prosthesis on one hind leg"
+    ],
+    "episodes": [
+      {
+        "title": "Rainbow Roadtrip",
+        "note": "one of the Hope Hollow ponies Rarity bonds with over fashion"
+      }
+    ],
+    "avoid": [
+      "making her prosthesis a joke or a tragedy",
+      "only one main appearance; keep it light"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Kerfuffle"
+  },
+  "lightningdust": {
+    "name": "Lightning Dust",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "reckless, cocky speed flyer",
+      "wins-at-all-costs attitude",
+      "not sorry for danger she causes"
+    ],
+    "fanon_traits": [
+      "FANON: misunderstood redeemed rival (show only half-redeems her)"
+    ],
+    "job_place_items": [
+      "washed out of the Wonderbolt Academy",
+      "later leads the Washouts stunt team"
+    ],
+    "episodes": [
+      {
+        "title": "Wonderbolts Academy",
+        "note": "Rainbow Dash's wing-pony; her tornado nearly hurts the Mane Six; washed out"
+      },
+      {
+        "title": "The Washouts",
+        "note": "leads a dangerous stunt team that lures Scootaloo"
+      }
+    ],
+    "avoid": [
+      "careful, safety-minded Lightning Dust"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Lightning_Dust"
+  },
+  "limestonepie": {
+    "name": "Limestone Pie",
+    "race": "earth",
+    "cutie_mark": "",
+    "canon_traits": [
+      "grumpy, overbearing eldest Pie sister",
+      "fiercely protective of the rock farm"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Pie family rock farm",
+      "rocks, rock-farming"
+    ],
+    "episodes": [
+      {
+        "title": "Hearthbreakers",
+        "note": "barks at the Apples during Hearth's Warming at the rock farm"
+      }
+    ],
+    "avoid": [
+      "cheerful, bubbly Limestone"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Limestone_Pie"
+  },
+  "lotusblossom": {
+    "name": "Lotus Blossom",
+    "race": "earth",
+    "cutie_mark": "",
+    "canon_traits": [
+      "calm, professional spa pony",
+      "always paired with twin Aloe",
+      "light foreign accent"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "co-owns the Ponyville Day Spa with Aloe",
+      "blue coat, pink mane"
+    ],
+    "episodes": [
+      {
+        "title": "Green Isn't Your Color",
+        "note": "spa where Rarity and Fluttershy have their spa date"
+      }
+    ],
+    "avoid": [
+      "do not swap colours with Aloe (Lotus is the BLUE one)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Aloe_and_Lotus"
+  },
+  "lyra": {
+    "name": "Lyra Heartstrings",
+    "race": "unicorn",
+    "cutie_mark": "a lyre",
+    "canon_traits": [
+      "upbeat, excitable",
+      "Bon Bon's best friend, later wife",
+      "musical (plays the lyre)"
+    ],
+    "fanon_traits": [
+      "FANON: obsessed with humans and hands",
+      "FANON: sits on benches like a human (born from odd background poses)",
+      "CANON: she does get pulled into the S.M.I.L.E. secret (Slice of Life)"
+    ],
+    "job_place_items": [
+      "Ponyville",
+      "lyre",
+      "the bench"
+    ],
+    "episodes": [
+      {
+        "title": "Slice of Life",
+        "note": "learns Bon Bon's secret agent past; their friendship tested"
+      },
+      {
+        "title": "The Last Problem",
+        "note": "shown married to Bon Bon"
+      }
+    ],
+    "avoid": [
+      "presenting the human/hands thing as canon (a winking nod is fine)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Lyra_Heartstrings"
+  },
+  "mane_allgood": {
+    "name": "Mane Allgood",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "adventurous, outdoorsy",
+      "loving but often away",
+      "proud of Scootaloo"
+    ],
+    "fanon_traits": [
+      "FANON: Scootaloo is an orphan / abandoned (show says no; parents travel)"
+    ],
+    "job_place_items": [
+      "Scootaloo's mother, married to Snap Shutter (earth pony)",
+      "travelling adventurers who study exotic plants and creatures",
+      "Scootaloo stays with Aunts Holiday and Lofty while they travel"
+    ],
+    "episodes": [
+      {
+        "title": "The Last Crusade",
+        "note": "returns, plans to take Scootaloo to Shire Lanka, then lets her stay in Ponyville"
+      }
+    ],
+    "avoid": [
+      "neglectful-parent portrayal; the show keeps her loving"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Mane_Allgood"
+  },
+  "marblepie": {
+    "name": "Marble Pie",
+    "race": "earth",
+    "cutie_mark": "",
+    "canon_traits": [
+      "extremely shy, speaks in tiny 'mm-hmm's",
+      "gentle, sweet",
+      "crush on Big McIntosh"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Pie family rock farm",
+      "one of Pinkie's sisters (with Maud and Limestone)"
+    ],
+    "episodes": [
+      {
+        "title": "Hearthbreakers",
+        "note": "blushes and hides around Big McIntosh"
+      },
+      {
+        "title": "The Break Up Break Down",
+        "note": "still pining for Big Mac on Hearts and Hooves Day"
+      }
+    ],
+    "avoid": [
+      "long chatty lines from Marble"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Marble_Pie"
+  },
+  "maudpie": {
+    "name": "Maud Pie",
+    "race": "earth",
+    "cutie_mark": "a rock/gem",
+    "canon_traits": [
+      "deadpan monotone, almost no visible emotion",
+      "rock-obsessed (rockology)",
+      "deeply loves Pinkie"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "pet rock Boulder in her pocket",
+      "studies rocks, later lives near Ponyville",
+      "boyfriend Mudbriar"
+    ],
+    "episodes": [
+      {
+        "title": "Maud Pie",
+        "note": "Pinkie's sister visits; friends struggle to connect with her rock talk"
+      },
+      {
+        "title": "Rock Solid Friendship",
+        "note": "Maud moves near Ponyville, Starlight befriends her"
+      }
+    ],
+    "avoid": [
+      "Maud laughing loudly or showing big emotion",
+      "losing or insulting Boulder lightly"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Maud_Pie"
+  },
+  "milkyway": {
+    "name": "Milky Way",
+    "race": "",
+    "cutie_mark": "",
+    "canon_traits": [],
+    "fanon_traits": [],
+    "job_place_items": [],
+    "episodes": [],
+    "avoid": [
+      "COULD NOT VERIFY anything about this pony; check the wiki before writing her"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Milky_Way"
+  },
+  "minuette": {
+    "name": "Minuette",
+    "race": "unicorn",
+    "cutie_mark": "hourglass",
+    "canon_traits": [
+      "bubbly, giggly, talkative",
+      "old Canterlot friend of Twilight"
+    ],
+    "fanon_traits": [
+      "FANON: 'Colgate' dentist pony (toothpaste colours); show name is Minuette"
+    ],
+    "job_place_items": [
+      "Canterlot",
+      "Twilight's school-days friend group with Moondancer, Twinkleshine, Lemon Hearts"
+    ],
+    "episodes": [
+      {
+        "title": "Amending Fences",
+        "note": "Twilight reconnects with her old Canterlot friends"
+      },
+      {
+        "title": "A Canterlot Wedding",
+        "note": "seen among Twilight's Canterlot friends"
+      }
+    ],
+    "avoid": [
+      "calling her Colgate in dialogue"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Minuette"
+  },
+  "nightlight": {
+    "name": "Night Light",
+    "race": "unicorn",
+    "cutie_mark": "",
+    "canon_traits": [
+      "dorky, warm, loves his kids",
+      "a bit embarrassing in a dad way"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Twilight and Shining Armor's father",
+      "married to Twilight Velvet",
+      "Canterlot"
+    ],
+    "episodes": [
+      {
+        "title": "A Canterlot Wedding",
+        "note": "seen at Shining Armor's wedding"
+      },
+      {
+        "title": "Once Upon a Zeppelin",
+        "note": "family cruise; overexcited dad, Twilight is a celebrity guest"
+      }
+    ],
+    "avoid": [
+      "he is a stallion",
+      "stern or cold father"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Night_Light"
+  },
+  "octavia": {
+    "name": "Octavia Melody",
+    "race": "earth",
+    "cutie_mark": "treble clef",
+    "canon_traits": [
+      "refined, serious classical cellist",
+      "mildly put-upon by chaos around her"
+    ],
+    "fanon_traits": [
+      "FANON: snobbish aristocrat with a posh accent",
+      "FANON: roommate of Vinyl Scratch (show only pairs them in Slice of Life)"
+    ],
+    "job_place_items": [
+      "cello",
+      "bow tie",
+      "plays at the Grand Galloping Gala and weddings"
+    ],
+    "episodes": [
+      {
+        "title": "The Best Night Ever",
+        "note": "plays at the Gala; Pinkie hijacks it with the Pony Pokey"
+      },
+      {
+        "title": "Slice of Life",
+        "note": "worries about the wedding gig, ends up jamming with Vinyl"
+      }
+    ],
+    "avoid": [
+      "playing anything but cello"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Octavia_Melody"
+  },
+  "pinkamena": {
+    "name": "Pinkamena Diane Pie",
+    "race": "earth",
+    "cutie_mark": "three balloons (same pony as Pinkie)",
+    "canon_traits": [
+      "straight-maned Pinkie when deeply hurt",
+      "talks to inanimate 'friends' (Mr. Turnip, Rocky, Madame LeFlour, Sir Lintsalot)",
+      "brooding, unhinged in a comic way",
+      "gray-toned childhood self on the rock farm"
+    ],
+    "fanon_traits": [
+      "FANON: murderous baker from the 'Cupcakes' fanfic (not canon, very gory)"
+    ],
+    "job_place_items": [
+      "full name given in The Cutie Mark Chronicles",
+      "Sugarcube Corner basement scene"
+    ],
+    "episodes": [
+      {
+        "title": "Party of One",
+        "note": "thinks her friends hate her, mane deflates, throws a party for inanimate objects"
+      },
+      {
+        "title": "The Cutie Mark Chronicles",
+        "note": "drab rock-farm filly finds her mark via the sonic rainboom"
+      }
+    ],
+    "avoid": [
+      "Cupcakes-style gore presented as canon",
+      "she is a mood of Pinkie, not a separate pony"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Pinkie_Pie"
+  },
+  "pinkiepie": {
+    "name": "Pinkie Pie",
+    "race": "earth",
+    "cutie_mark": "three balloons (two blue, one yellow)",
+    "canon_traits": [
+      "hyper, cheerful party pony (Element of Laughter)",
+      "fourth-wall-bending cartoon logic",
+      "fear of losing friends; insecure under the fun"
+    ],
+    "fanon_traits": [
+      "FANON: Pinkamena/Cupcakes horror (see pinkamena)",
+      "CANON despite sounding fanon: 'Pinkie Sense' twitches predict things"
+    ],
+    "job_place_items": [
+      "Sugarcube Corner with the Cakes",
+      "party cannon",
+      "pet alligator Gummy",
+      "rock-farm family"
+    ],
+    "episodes": [
+      {
+        "title": "Feeling Pinkie Keen",
+        "note": "Pinkie Sense predicts things Twilight can't explain"
+      },
+      {
+        "title": "Party of One",
+        "note": "goes Pinkamena when she thinks friends avoid her"
+      }
+    ],
+    "avoid": [
+      "calm, slow, logical Pinkie",
+      "mean-spirited jokes"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Pinkie_Pie"
+  },
+  "pokeypierce": {
+    "name": "Pokey Pierce",
+    "race": "unicorn",
+    "cutie_mark": "",
+    "canon_traits": [
+      "background stallion with very few lines",
+      "seen at Ponyville parties"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Ponyville"
+    ],
+    "episodes": [],
+    "avoid": [
+      "he is a stallion",
+      "COULD NOT VERIFY mark and episodes; check wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Pokey_Pierce"
+  },
+  "rainbowdash": {
+    "name": "Rainbow Dash",
+    "race": "pegasus",
+    "cutie_mark": "cloud with a rainbow lightning bolt",
+    "canon_traits": [
+      "brash, competitive, braggy (Element of Loyalty)",
+      "fiercely loyal",
+      "secretly an egghead (Daring Do books)"
+    ],
+    "fanon_traits": [
+      "FANON: '20% cooler' meme (is canon, from Suited for Success)",
+      "FANON: tomboy-only, never girly (show gives her softer moments)"
+    ],
+    "job_place_items": [
+      "Ponyville weather manager, later a Wonderbolt",
+      "cloud house",
+      "pet tortoise Tank",
+      "Daring Do books"
+    ],
+    "episodes": [
+      {
+        "title": "Sonic Rainboom",
+        "note": "pulls off the sonic rainboom to save Rarity"
+      },
+      {
+        "title": "Read It and Weep",
+        "note": "stuck in hospital, gets hooked on Daring Do"
+      }
+    ],
+    "avoid": [
+      "disloyal or quitter Dash",
+      "slow flying"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Rainbow_Dash"
+  },
+  "rarity": {
+    "name": "Rarity",
+    "race": "unicorn",
+    "cutie_mark": "three blue diamonds",
+    "canon_traits": [
+      "generous (Element of Generosity)",
+      "dramatic, theatrical ('the worst. possible. thing.')",
+      "refined fashionista, can get gritty when needed"
+    ],
+    "fanon_traits": [
+      "FANON: 'Marshmallow' nickname",
+      "FANON: pure vanity with no depth"
+    ],
+    "job_place_items": [
+      "Carousel Boutique fashion designer",
+      "gem-finding spell",
+      "fainting couch",
+      "pet cat Opalescence"
+    ],
+    "episodes": [
+      {
+        "title": "Suited for Success",
+        "note": "makes gowns for friends' gala who all want changes"
+      },
+      {
+        "title": "Inspiration Manifestation",
+        "note": "cursed spellbook makes her over-decorate Ponyville"
+      }
+    ],
+    "avoid": [
+      "stingy Rarity",
+      "crude speech"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Rarity"
+  },
+  "redheart": {
+    "name": "Nurse Redheart",
+    "race": "earth",
+    "cutie_mark": "red cross with hearts",
+    "canon_traits": [
+      "brisk, no-nonsense professional",
+      "caring but strict with patients"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "nurse at Ponyville Hospital",
+      "nurse's cap"
+    ],
+    "episodes": [
+      {
+        "title": "Read It and Weep",
+        "note": "tends to Rainbow Dash in hospital; catches her sneaking about"
+      }
+    ],
+    "avoid": [
+      "sloppy or careless medical care"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Nurse_Redheart"
+  },
+  "scootaloo": {
+    "name": "Scootaloo",
+    "race": "pegasus",
+    "cutie_mark": "CMC shield with a wing and lightning bolt (earned S5)",
+    "canon_traits": [
+      "tough, sporty, tries to act cool",
+      "idolises Rainbow Dash",
+      "small wings, can't fly well; rides a scooter"
+    ],
+    "fanon_traits": [
+      "FANON: orphan/neglected (show: parents travel, she lives with aunts)",
+      "FANON: 'chicken' jokes (Sweetie Belle once calls her that)"
+    ],
+    "job_place_items": [
+      "Ponyville",
+      "scooter, helmet",
+      "CMC clubhouse"
+    ],
+    "episodes": [
+      {
+        "title": "Sleepless in Ponyville",
+        "note": "afraid of the dark at camp, Rainbow Dash helps"
+      },
+      {
+        "title": "Flight to the Finish",
+        "note": "can't fly; turns her strengths into the flag routine"
+      }
+    ],
+    "avoid": [
+      "fully flying Scootaloo",
+      "she is a child: keep gambling away from her"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Scootaloo"
+  },
+  "shiningarmor": {
+    "name": "Shining Armor",
+    "race": "unicorn",
+    "cutie_mark": "shield with stars (on a magenta shield)",
+    "canon_traits": [
+      "protective big brother (Twilight's BBBFF)",
+      "dutiful, a bit dorky at heart",
+      "strong shield magic"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "captain of the Royal Guard, later Prince of the Crystal Empire",
+      "husband of Princess Cadance, father of Flurry Heart"
+    ],
+    "episodes": [
+      {
+        "title": "A Canterlot Wedding",
+        "note": "marries Cadance; his shield is broken by Chrysalis"
+      },
+      {
+        "title": "The Times They Are a Changeling",
+        "note": "distrusts the changeling Thorax that Spike befriends in the Crystal Empire"
+      }
+    ],
+    "avoid": [
+      "he is a stallion",
+      "uncaring about Twilight"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Shining_Armor"
+  },
+  "soarin": {
+    "name": "Soarin",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "friendly, laid-back Wonderbolt",
+      "loves pie"
+    ],
+    "fanon_traits": [
+      "FANON: romance with Rainbow Dash"
+    ],
+    "job_place_items": [
+      "Wonderbolts team",
+      "Wonderbolt flight suit",
+      "pie"
+    ],
+    "episodes": [
+      {
+        "title": "The Best Night Ever",
+        "note": "Applejack's pie rescue: 'My pie!'"
+      },
+      {
+        "title": "Rainbow Falls",
+        "note": "injures his wing; Rainbow tempted to switch teams"
+      }
+    ],
+    "avoid": [
+      "he is a stallion",
+      "verify mark on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Soarin"
+  },
+  "spitfire": {
+    "name": "Spitfire",
+    "race": "pegasus",
+    "cutie_mark": "",
+    "canon_traits": [
+      "tough drill-sergeant leader",
+      "demanding but fair",
+      "cool and confident"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "captain of the Wonderbolts",
+      "runs the Wonderbolt Academy",
+      "aviator sunglasses (Academy)"
+    ],
+    "episodes": [
+      {
+        "title": "Wonderbolts Academy",
+        "note": "harsh instructor; washes out Lightning Dust"
+      },
+      {
+        "title": "Newbie Dash",
+        "note": "Rainbow Dash's first days as a Wonderbolt under her"
+      }
+    ],
+    "avoid": [
+      "timid Spitfire",
+      "verify mark on the wiki"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Spitfire"
+  },
+  "starlightglimmer": {
+    "name": "Starlight Glimmer",
+    "race": "unicorn",
+    "cutie_mark": "star with blue streamers",
+    "canon_traits": [
+      "reformed villain, very powerful magic",
+      "awkward, sarcastic, sometimes overconfident",
+      "once hated cutie marks after losing her childhood friend Sunburst"
+    ],
+    "fanon_traits": [
+      "FANON: 'equalize' meme ('cutie marks are evil')"
+    ],
+    "job_place_items": [
+      "Twilight's student, later headmare of the School of Friendship",
+      "former 'Our Town' village"
+    ],
+    "episodes": [
+      {
+        "title": "The Cutie Map",
+        "note": "runs a cult town where everyone gives up their cutie marks"
+      },
+      {
+        "title": "The Cutie Re-Mark",
+        "note": "time-travel revenge, then reforms"
+      }
+    ],
+    "avoid": [
+      "simple gentle Starlight with no edge"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Starlight_Glimmer"
+  },
+  "sunsetshimmer": {
+    "name": "Sunset Shimmer",
+    "race": "unicorn",
+    "cutie_mark": "red and yellow sun",
+    "canon_traits": [
+      "reformed ex-student of Celestia",
+      "proud, ambitious past; now caring and self-aware",
+      "mainly lives in the human world"
+    ],
+    "fanon_traits": [],
+    "job_place_items": [
+      "Equestria Girls (human world, Canterlot High)",
+      "journal to Twilight",
+      "pony form only in a few scenes"
+    ],
+    "episodes": [
+      {
+        "title": "Equestria Girls (film)",
+        "note": "steals Twilight's crown; defeated and reforms"
+      },
+      {
+        "title": "Forgotten Friendship",
+        "note": "erases memories gone wrong; returns to Equestria"
+      }
+    ],
+    "avoid": [
+      "writing her as a pony villain in Ponyville (she's an EG character; any Equestria visit should feel rare)"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Sunset_Shimmer"
+  },
+  "sweetiebelle": {
+    "name": "Sweetie Belle",
+    "race": "unicorn",
+    "cutie_mark": "CMC shield with a music note/star (earned S5)",
+    "canon_traits": [
+      "sweet, earnest, a bit naive",
+      "beautiful singing voice",
+      "lives in Rarity's shadow"
+    ],
+    "fanon_traits": [
+      "FANON: 'can't cook' (this IS shown: burnt breakfast in Sisterhooves Social)",
+      "FANON: robot Sweetie Bot"
+    ],
+    "job_place_items": [
+      "Rarity's little sister",
+      "CMC",
+      "singing"
+    ],
+    "episodes": [
+      {
+        "title": "Sisterhooves Social",
+        "note": "makes Rarity breakfast and fights with her; Rarity races for her"
+      },
+      {
+        "title": "Ponyville Confidential",
+        "note": "CMC gossip column"
+      }
+    ],
+    "avoid": [
+      "she is a child: keep gambling away from her"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Sweetie_Belle"
+  },
+  "trixie": {
+    "name": "Trixie Lulamoon",
+    "race": "unicorn",
+    "cutie_mark": "magic wand and crescent moon",
+    "canon_traits": [
+      "boastful stage magician",
+      "speaks in third person ('The Great and Powerful Trixie')",
+      "insecure underneath; later Starlight's friend"
+    ],
+    "fanon_traits": [
+      "middle name Lulamoon is from official merch, not spoken in the show"
+    ],
+    "job_place_items": [
+      "travelling showmare with a stage wagon",
+      "cape and wizard hat",
+      "Starlight's best friend"
+    ],
+    "episodes": [
+      {
+        "title": "Boast Busters",
+        "note": "boasts she beat an Ursa Major; humiliated"
+      },
+      {
+        "title": "No Second Prances",
+        "note": "Starlight befriends her; she learns real friendship"
+      }
+    ],
+    "avoid": [
+      "Trixie sincerely humble in the first person (she says 'Trixie')"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Trixie"
+  },
+  "twilight": {
+    "name": "Twilight Sparkle",
+    "race": "unicorn (alicorn from S3 end)",
+    "cutie_mark": "magenta six-pointed star with sparkles",
+    "canon_traits": [
+      "studious, organized, loves lists",
+      "anxious perfectionist",
+      "Element of Magic, Princess of Friendship"
+    ],
+    "fanon_traits": [
+      "FANON: 'Twilicorn' backlash (fan reaction to her becoming an alicorn)"
+    ],
+    "job_place_items": [
+      "Golden Oak Library, later Castle of Friendship",
+      "Spike her assistant",
+      "letters to Celestia",
+      "School of Friendship"
+    ],
+    "episodes": [
+      {
+        "title": "Lesson Zero",
+        "note": "panics about missing a friendship report"
+      },
+      {
+        "title": "Magical Mystery Cure",
+        "note": "rewrites Star Swirl's spell, becomes an alicorn"
+      }
+    ],
+    "avoid": [
+      "lazy or careless Twilight",
+      "know her alicorn status per your era"
+    ],
+    "url": "https://mlp.fandom.com/wiki/Twilight_Sparkle"
+  },
+  "vinylscratch": {
+    "name": "Vinyl Scratch (DJ Pon-3)",
+    "race": "unicorn",
+    "cutie_mark": "two beamed eighth notes",
+    "canon_traits": [
+      "cool, laid-back DJ",
+      "energetic party music",
+      "silent in the show"
+    ],
+    "fanon_traits": [
+      "FANON: Octavia's roommate (show shows them jamming in Slice of Life)",
+      "FANON: wubs/dubstep, bass cannon"
+    ],
+    "job_place_items": [
+      "DJ Pon-3",
+      "headphones",
+      "purple sunglasses",
+      "turntables"
+    ],
+    "episodes": [
+      {
+        "title": "Suited for Success",
+        "note": "first seen DJing Rarity's fashion show"
+      },
+      {
+        "title": "Slice of Life",
+        "note": "jams with Octavia at the wedding"
+      }
+    ],
+    "avoid": [
+      "giving her lots of spoken dialogue (no FiM lines)",
+      "removing her sunglasses casually"
+    ],
+    "url": "https://mlp.fandom.com/wiki/DJ_Pon-3"
+  }
+}
