@@ -7449,6 +7449,8 @@ func attendant_count() -> int:
 ## `checks[label] = x` just overwrites -- so the guard has to live here, not in the
 ## Dictionary.
 const OLD_MAP_CHECKS := [
+	# The Drifter-swarm design's rule; with Drifters rare (CORE_LOOP), named ponies are the crowd.
+	"named ponies are at most one in five of the homestead crowd",
 	"the terrain has a collider",
 	"the reserved clearing is flat enough to stand a fence on",
 	"every layout entry with an asset was placed",

@@ -18,8 +18,10 @@ const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
-## Props with a footprint over this (m^2) collide with their own mesh instead of a box.
-const MESH_SOLID_FOOT := 300.0
+## Props with a footprint over this (m^2) collide with their own mesh instead of a box: every
+## building (a box from the bounds let the player and the camera into the burger joint's walls),
+## the hills, the long fences. Trees keep a trunk cylinder; small props keep a box.
+const MESH_SOLID_FOOT := 12.0
 var _trimeshes := {}
 
 
@@ -52,6 +54,7 @@ static func to_godot(m: Array) -> Transform3D:
 func build() -> void:
 	var t := Time.get_ticks_msec()
 	_load_heights()
+	_level_pads()
 	var gs := load(DIR + "ground.glb") as PackedScene
 	var ground := gs.instantiate() as Node3D
 	ground.name = "Ground"
@@ -59,6 +62,7 @@ func build() -> void:
 	ToonStyler.style(ground, &"prop", null, 1.0)
 	_wear_blends(ground)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		_level_mesh(mi)
 		var body := StaticBody3D.new()
 		body.collision_layer = LayersScript.TERRAIN
 		body.collision_mask = 0
@@ -128,8 +132,14 @@ func _build_props() -> void:
 		var kept: Array = []
 		for raw: Variant in xfs:
 			var o := to_godot(raw).origin
-			if not RnlLayout.cleared(o.x, o.z):
-				kept.append(raw)
+			if RnlLayout.cleared(o.x, o.z):
+				continue
+			var gx := to_godot(raw)
+			if key.contains("hill") and size.x * size.y * gx.basis.get_scale().x * gx.basis.get_scale().z > 300.0 \
+					and _over_clearing(gx * _local_aabb(lo, hi)):
+				_terraform(holder, solids, mesh, gx, key)
+				continue
+			kept.append(raw)
 		xfs = kept
 		mm.instance_count = xfs.size()
 		for i in xfs.size():
@@ -149,7 +159,7 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	var foot := size.x * scale.x * size.y * scale.z
 	# Big or long things take their real shape, not a box: the six hills that ring the valley
 	# (330 x 290 m each), the floating Cloudominium, the long L-shaped orchard fence.
-	if foot > MESH_SOLID_FOOT or (key.contains("fence") and foot > 20.0):
+	if (foot > MESH_SOLID_FOOT and not is_tree) or foot > 300.0 or (key.contains("fence") and foot > 20.0):
 		var tri := CollisionShape3D.new()
 		tri.shape = _trimesh(mesh)
 		tri.transform = t
@@ -248,6 +258,121 @@ func _clear_canopy(mi: MeshInstance3D) -> void:
 		print("RNL_CANOPY cut %d triangles from %s" % [removed, mi.name])
 
 
+## The local bounds in Godot axes ((x, z, -y) of Blender's).
+static func _local_aabb(lo: Vector3, hi: Vector3) -> AABB:
+	var glo := Vector3(lo.x, lo.z, -hi.y)
+	var ghi := Vector3(hi.x, hi.z, -lo.y)
+	return AABB(glo, ghi - glo)
+
+
+const TERRAFORM_FALLOFF := 25.0
+
+
+func _over_clearing(box: AABB) -> bool:
+	if not RnlLayout.active:
+		return false
+	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	for c: Rect2 in RnlLayout.CLEARINGS:
+		if r.intersects(c.grow(TERRAFORM_FALLOFF)):
+			return true
+	return false
+
+
+## THE HILLS GIVE WAY. Six 330 x 290 m hill meshes ring the valley and one of them rolls over the
+## west meadow where the homestead stands; the height grid only knows the floor under it, so the
+## Depot came out half buried and the pens on a slope. This instance gets its own copy of the hill,
+## subdivided (the source is ~220 triangles) and pressed down to the floor inside each clearing,
+## easing back up over TERRAFORM_FALLOFF metres. Only ever lowered, never raised.
+func _terraform(holder: Node3D, solids: StaticBody3D, mesh: Mesh, xf: Transform3D, key: String) -> void:
+	var inv := xf.affine_inverse()
+	var out := ArrayMesh.new()
+	var moved := 0
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var tris := _subdivided(arr, 3)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v: Dictionary in tris:
+			var w: Vector3 = xf * (v.p as Vector3)
+			var t := 1.0
+			for c: Rect2 in RnlLayout.CLEARINGS:
+				var d := _rect_distance(c, Vector2(w.x, w.z))
+				t = minf(t, smoothstep(0.0, TERRAFORM_FALLOFF, d))
+			if t < 1.0:
+				var floor_y := height_at(w.x, w.z) - 0.25
+				var y := lerpf(floor_y, w.y, t)
+				if y < w.y:
+					w.y = y
+					moved += 1
+			if v.has("uv"):
+				st.set_uv(v.uv)
+			if v.has("c"):
+				st.set_color(v.c)
+			st.add_vertex(inv * w)
+		st.generate_normals()
+		st.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(si))
+	var mi := MeshInstance3D.new()
+	mi.name = key + "_terraformed"
+	mi.mesh = out
+	mi.transform = xf
+	holder.add_child(mi)
+	var tri := CollisionShape3D.new()
+	tri.shape = out.create_trimesh_shape()
+	tri.transform = xf
+	solids.add_child(tri)
+	print("RNL_TERRAFORM %s at %s lowered %d vertices" % [key, xf.origin, moved])
+
+
+static func _rect_distance(r: Rect2, p: Vector2) -> float:
+	var dx := maxf(maxf(r.position.x - p.x, 0.0), p.x - r.end.x)
+	var dz := maxf(maxf(r.position.y - p.y, 0.0), p.y - r.end.y)
+	return sqrt(dx * dx + dz * dz)
+
+
+## A triangle list (one Dictionary per corner: p, uv, c) split 1-to-4, `levels` times.
+static func _subdivided(arr: Array, levels: int) -> Array:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uvs: Variant = arr[Mesh.ARRAY_TEX_UV]
+	var cols: Variant = arr[Mesh.ARRAY_COLOR]
+	var idx: Variant = arr[Mesh.ARRAY_INDEX]
+	var order := PackedInt32Array()
+	if idx != null and (idx as PackedInt32Array).size() > 0:
+		order = idx
+	else:
+		for i in verts.size():
+			order.append(i)
+	var tris: Array = []
+	for i in order:
+		var v := {"p": verts[i]}
+		if uvs != null and (uvs as PackedVector2Array).size() > 0:
+			v["uv"] = (uvs as PackedVector2Array)[i]
+		if cols != null and (cols as PackedColorArray).size() > 0:
+			v["c"] = (cols as PackedColorArray)[i]
+		tris.append(v)
+	for l in levels:
+		var nxt: Array = []
+		for t in range(0, tris.size(), 3):
+			var a: Dictionary = tris[t]
+			var b: Dictionary = tris[t + 1]
+			var c: Dictionary = tris[t + 2]
+			var ab := _mid(a, b)
+			var bc := _mid(b, c)
+			var ca := _mid(c, a)
+			nxt.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
+		tris = nxt
+	return tris
+
+
+static func _mid(a: Dictionary, b: Dictionary) -> Dictionary:
+	var m := {"p": ((a.p as Vector3) + (b.p as Vector3)) * 0.5}
+	if a.has("uv"):
+		m["uv"] = ((a.uv as Vector2) + (b.uv as Vector2)) * 0.5
+	if a.has("c"):
+		m["c"] = (a.c as Color).lerp(b.c as Color, 0.5)
+	return m
+
+
 static func _vec(a: Array) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
@@ -264,6 +389,77 @@ func _load_heights() -> void:
 
 
 ## Ground height at Godot (x, z), bilinear over the baked grid.
+## LEVEL PADS. The west meadow the homestead stands on rises 2 to 6 m toward the hills, so a
+## building seated at its origin came out half buried on its uphill side and the pens sat on a
+## slope. Each clearing gets one pad height (the median of the grid inside it); the grid and the
+## ground mesh are both pressed to it inside the clearing and eased back over PAD_FALLOFF metres.
+const PAD_FALLOFF := 22.0
+var _pads: Array = []  # [Rect2, pad height]
+
+
+func _level_pads() -> void:
+	_pads.clear()
+	if not RnlLayout.active or heights.is_empty():
+		return
+	for c: Rect2 in RnlLayout.CLEARINGS:
+		var hs: Array = []
+		for x in range(int(c.position.x), int(c.end.x), 2):
+			for z in range(int(c.position.y), int(c.end.y), 2):
+				hs.append(height_at(x, z))
+		hs.sort()
+		_pads.append([c, float(hs[hs.size() / 2])])
+	for j in h_ny:
+		for i in h_nx:
+			var x := h_origin.x + i * h_step
+			var z := -(h_origin.y + j * h_step)
+			var k := j * h_nx + i
+			heights[k] = _padded(x, z, heights[k])
+	print("RNL_PADS ", _pads)
+
+
+func _padded(x: float, z: float, y: float) -> float:
+	for pad: Array in _pads:
+		var d := _rect_distance(pad[0], Vector2(x, z))
+		if d < PAD_FALLOFF:
+			return lerpf(float(pad[1]), y, smoothstep(0.0, PAD_FALLOFF, d))
+	return y
+
+
+func _level_mesh(mi: MeshInstance3D) -> void:
+	if _pads.is_empty():
+		return
+	var src := mi.mesh as ArrayMesh
+	var box := mi.global_transform * mi.get_aabb()
+	var hit := false
+	for pad: Array in _pads:
+		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects((pad[0] as Rect2).grow(PAD_FALLOFF)):
+			hit = true
+	if src == null or not hit:
+		return
+	var xf := mi.global_transform
+	var inv := xf.affine_inverse()
+	var out := ArrayMesh.new()
+	var moved := 0
+	for si in src.get_surface_count():
+		var arr := src.surface_get_arrays(si)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for v in verts.size():
+			var w := xf * verts[v]
+			var y := _padded(w.x, w.z, w.y)
+			if absf(y - w.y) > 0.001:
+				w.y = y
+				verts[v] = inv * w
+				moved += 1
+		arr[Mesh.ARRAY_VERTEX] = verts
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(si, mi.get_active_material(si))
+	if moved > 0:
+		mi.mesh = out
+		for si in out.get_surface_count():
+			mi.set_surface_override_material(si, null)
+		print("RNL_PAD_MESH %s moved %d" % [mi.name, moved])
+
+
 func height_at(x: float, z: float) -> float:
 	if heights.is_empty():
 		return 0.0
