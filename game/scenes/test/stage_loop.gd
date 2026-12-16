@@ -12,7 +12,7 @@ extends "res://scenes/test/cinema_clip.gd"
 const RELOAD := ["res://encounters/stage_actor.gd", "res://encounters/flying_letters.gd",
 	"res://encounters/scene_sound.gd", "res://encounters/scenes/derpy_opening.gd",
 	"res://encounters/scenes/maud_boulder.gd", "res://encounters/staging.gd",
-	"res://encounters/scenes/fluttershy_hi.gd"]
+	"res://encounters/scenes/fluttershy_hi.gd", "res://encounters/splat_pose.gd"]
 var stage_dir := "/home/admin/Documents/filly-rancher/scratchpad/stage"
 
 

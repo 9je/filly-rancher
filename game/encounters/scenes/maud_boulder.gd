@@ -126,7 +126,8 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# Nudged in along the ground from your side (review r3: dropped from above, nobody
 		# offered it).
 		var start := rp + to_you * 0.75 - cam_side * 0.35
-		var r := _rock(world, start, size, kind, yaw - 1.2)
+		# Plainly not Boulder: smaller, rounder, sandy (r4: the two looked alike).
+		var r := _rock(world, start, size, kind, yaw - 1.2, Color(0.76, 0.63, 0.46))
 		fx["rock"] = r
 		var tw := r.create_tween().set_parallel(true)
 		tw.tween_callback(func() -> void: SceneSound.play(world, &"rock_plonk")).set_delay(0.4)
@@ -172,7 +173,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: drop.call(1.0, 1, 0.4))},
+				tw.tween_callback(func() -> void: drop.call(0.75, 1, 0.4))},
 		# 4. Over your shoulder, the rock between you: her eyes go down to it, stay, come back
 		# up. The review. (A new angle: review r3 found one close-up used three times.)
 		{"from": med_from, "ease": "hold", "look": med_look, "time": 4.2, "fov": 30.0, "dof": "look",
@@ -212,15 +213,21 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# Boulder sits in the foreground between you. Hold.
 		# 7. Low by Boulder: Boulder big in front, her above it, looking down at it. You behind.
 		{"from": end_from, "to": end_from + (end_from - bp).normalized() * 0.25,
-			"look": bp.lerp(fp, 0.6), "time": 3.6, "fov": 44.0, "dof": "look",
+			"look": bp.lerp(fp, 0.48), "time": 3.6, "fov": 56.0, "dof": "look",
 			"call": func() -> void:
 				SceneSound.music(world, &"maud_end")
 				# She turns to Boulder and bows her head to it (review r3: the payoff had no action).
 				var tw := maud.create_tween()
 				tw.tween_interval(0.4)
+				# She turns to Boulder and bows her head to it: a nuzzle. (Body pitch is negative
+				# to tip the head down; r4's +0.22 tipped it up.)
+				var d := bp - maud.global_position
+				var yb := maud.rotation.y + wrapf(atan2(-d.x, -d.z) - maud.rotation.y, -PI, PI)
+				tw.tween_property(maud, "rotation:y", yb, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				tw.tween_callback(func() -> void:
 					maud.acting.gaze(Vector2(0.0, -0.1))
 					maud.express(&"deadpan_warm", 0.5))
+				tw.tween_property(maud.body, "rotation:x", -0.28, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				SceneSound.fade(fx["river"], 0.0, 2.0)
 				SceneSound.fade(fx["breeze"], 0.0, 2.0)},
 	]
@@ -240,7 +247,8 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	maud.queue_free()
 
 
-static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float) -> Node3D:
+static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float,
+		tint := Color(0.58, 0.58, 0.62)) -> Node3D:
 	var scn: PackedScene = load("res://assets/models/nature/%s.glb" % ROCKS[kind])
 	var r := scn.instantiate() as Node3D
 	world.add_child(r)
@@ -249,7 +257,7 @@ static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float
 	r.scale = Vector3.ONE * size
 	# Maud's rocks are grey (Boulder is): the pack's are clay with teal tops.
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.58, 0.58, 0.62)
+	mat.albedo_color = tint
 	mat.roughness = 1.0
 	for m in r.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = mat

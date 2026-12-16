@@ -121,7 +121,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# Out from behind it, to your side of the hedge, a few small steps.
 		# From just past the hedge's end (it runs 1.4 m each side) round to your side of it.
 		var round := st.on_ground(hedge_at + st.cam_side * 1.7 + st.to_you * 0.5)
-		var front := st.on_ground(hedge_at + st.to_you * 1.1 + st.cam_side * 0.4)
+		# Far enough out that her rear end clears the hedge once she turns to you (f10).
+		var front := st.on_ground(hedge_at + st.to_you * 1.4 + st.cam_side * 1.0)
 		fl.global_position = st.on_ground(st.at + st.cam_side * 1.8)
 		fl.face(round)
 		fl.clip(&"walk", 0.1)

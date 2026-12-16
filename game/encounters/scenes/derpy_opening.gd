@@ -7,6 +7,11 @@ extends RefCounted
 ## Show reference: playtest/refs/derpy_flying, derpy_crash, derpy_smile.
 
 ## Run it in the ranch. `player` is frozen and watched; returns when the scene ends.
+const SplatPoseScript := preload("res://encounters/splat_pose.gd")
+## How far her body drops when she lies splatted, legs out flat (metres, her rig's scale).
+const SPLAT_DROP := -0.42
+
+
 static func run(ranch: Node, player: Node3D) -> void:
 	var world := ranch.get_tree().current_scene as Node3D
 	var terrain: Object = ranch.get("terrain")
@@ -44,6 +49,8 @@ static func run(ranch: Node, player: Node3D) -> void:
 	var face := derpy.body.find_children("Face", "SkeletonModifier3D", true, false)[0] as PonyFace
 	# Things one beat makes and a later beat clears (lambdas capture values, so share a dict).
 	var fx := {}
+	var splat: SkeletonModifier3D = SplatPoseScript.attach(
+		derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	var cin := Cinematic.shared(ranch.get_tree())
 	var shots := [
 		# 1. The homestead on a quiet morning; a speck of grey in the sky, coming in.
@@ -119,10 +126,15 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.set_parallel(false)
 				# Bump: on her rump, a bounce, and still.
 				tw.tween_callback(func() -> void:
-					# SPLAT: flat on her side, legs out, squashed, then slowly back to shape.
-					fx["lying"] = true
+					# SPLAT: flat on her belly, front legs flung forward and hind legs back, like
+					# a dropped pancake (r4: the lie clip read as a heap, not a splat).
 					derpy.body.rotation.x = 0.0
-					derpy.clip(&"lie", 0.04)
+					derpy.clip(&"idle", 0.04)
+					splat.create_tween().tween_property(splat, "influence", 1.0, 0.07)
+					# Legs out flat, her belly goes down to the ground: the drop is her standing
+					# chest height less a little (measured on the rig: shoulders 0.86 up).
+					derpy.body.position.y = 0.0
+					derpy.create_tween().tween_property(derpy.body, "position:y", SPLAT_DROP, 0.07)
 					SceneSound.play(world, &"rump_thud")
 					derpy.squash(Vector3(0, 1, 0), 0.5, 0.6)
 					derpy.express(&"dazed", 0.06)
@@ -154,7 +166,8 @@ static func run(ranch: Node, player: Node3D) -> void:
 				# A scramble: hooves under her (the lie pose blends to standing over half a
 				# second), a wobble, a little hop, landing with a thud (r4: popped up in 4 frames).
 				t2.tween_callback(func() -> void:
-					derpy.clip(&"idle", 0.5)
+					splat.create_tween().tween_property(splat, "influence", 0.0, 0.45) \
+						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 					SceneSound.play(world, &"spin_swish"))
 				t2.tween_property(derpy.body, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 				t2.tween_property(derpy.body, "rotation:z", 0.12, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -224,7 +237,8 @@ static func run(ranch: Node, player: Node3D) -> void:
 				fwd.y = 0.0
 				fwd = fwd.normalized()
 				var side := fwd.cross(Vector3.UP)
-				return {"from": fp + fwd * 2.1 - side * 0.7 + Vector3(0, 0.02, 0), "look": fp}
+				# Low, at her eye level in front: she is flat on the ground with her chin down.
+				return {"from": fp + fwd * 2.0 - side * 0.6 + Vector3(0, -0.12, 0), "look": fp + Vector3(0, 0.02, 0)}
 	# Measured, not eyeballed: how far her deepest bone gets past the wall's face while she is
 	# at it. Printed once the crash is over (WALL_DEPTH; above 0 means she went into it).
 	var sk := derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -260,7 +274,9 @@ static func run(ranch: Node, player: Node3D) -> void:
 		var low := INF
 		for b in sk.get_bone_count():
 			var bn := sk.get_bone_name(b).to_lower()
-			if "hair" in bn or "tail" in bn or "wing" in bn:
+			# Not hair, tail or wings, and not the rig's control bones: the IK hoof targets stay
+			# where her standing hooves were, so they held her up off the ground (take d9).
+			if "hair" in bn or "tail" in bn or "wing" in bn or bn.begins_with("ik_") or bn.begins_with("con_"):
 				continue
 			low = minf(low, (sk.global_transform * sk.get_bone_global_pose(b).origin).y)
 		var gp := derpy.global_position
