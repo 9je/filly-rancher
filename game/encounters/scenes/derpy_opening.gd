@@ -9,6 +9,7 @@ extends RefCounted
 ## Run it in the ranch. `player` is frozen and watched; returns when the scene ends.
 const SplatPoseScript := preload("res://encounters/splat_pose.gd")
 ## How far her body drops when she lies splatted, legs out flat (metres, her rig's scale).
+const MailbagScript := preload("res://encounters/mailbag.gd")
 const SPLAT_DROP := -0.42
 
 
@@ -51,6 +52,9 @@ static func run(ranch: Node, player: Node3D) -> void:
 	# Things one beat makes and a later beat clears (lambdas capture values, so share a dict).
 	var fx := {}
 	var splat: SkeletonModifier3D = SplatPoseScript.attach(
+		derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
+	# Her mailbag, so the letters burst out of something (take-4 note).
+	var bag: Node3D = MailbagScript.attach(
 		derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	var cin := Cinematic.shared(ranch.get_tree())
 	var shots := [
@@ -100,6 +104,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 					for k: String in ["flaps", "music"]:
 						if is_instance_valid(fx.get(k)):
 							SceneSound.stop(fx[k], 0.0)
+					bag.call(&"burst")
 					FlyingLetters.burst(world, W.call(0.2, 0.6, 0.0), n + Vector3(0, 0.3, 0) + t * 0.4, 40, ground))
 				# Stuck to the wall, sliding a hand's width.
 				tw.tween_property(derpy, "global_position", hit + Vector3(0, -0.18, 0), 0.35) \
