@@ -12,7 +12,8 @@ extends "res://scenes/test/cinema_clip.gd"
 const RELOAD := ["res://encounters/stage_actor.gd", "res://encounters/flying_letters.gd",
 	"res://encounters/scene_sound.gd", "res://encounters/scenes/derpy_opening.gd",
 	"res://encounters/scenes/maud_boulder.gd", "res://encounters/staging.gd",
-	"res://encounters/scenes/fluttershy_hi.gd", "res://encounters/splat_pose.gd"]
+	"res://encounters/scenes/fluttershy_hi.gd", "res://encounters/splat_pose.gd",
+	"res://encounters/rainbow_trail.gd", "res://encounters/scenes/rainbow_hi.gd", "res://encounters/scenes/_splat_probe.gd", "res://encounters/wing_open.gd"]
 var stage_dir := "/home/admin/Documents/filly-rancher/scratchpad/stage"
 
 
@@ -119,10 +120,11 @@ func _take(txt: String) -> void:
 			var w := String(args.get("water", "54,-12")).split(",")
 			await (load("res://encounters/scenes/maud_boulder.gd") as GDScript).call("run", ranch, player,
 				Vector3(float(b[0]), 0, float(b[1])), Vector3(float(w[0]), 0, float(w[1])))
-		"fluttershy_hi":
+		# Any block-built scene: encounters/scenes/<name>.gd, run(ranch, player, spot, you_dir).
+		_:
 			var sp := String(args.get("spot", "49.0,-20.0")).split(",")
 			var yd := String(args.get("you", "-0.54,-0.84")).split(",")
-			await (load("res://encounters/scenes/fluttershy_hi.gd") as GDScript).call("run", ranch, player,
+			await (load("res://encounters/scenes/%s.gd" % sname) as GDScript).call("run", ranch, player,
 				Vector3(float(sp[0]), 0, float(sp[1])), Vector3(float(yd[0]), 0, float(yd[1])))
 	process_frame.disconnect(grab)
 	for k in crops:

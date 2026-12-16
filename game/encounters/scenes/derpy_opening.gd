@@ -27,7 +27,8 @@ static func run(ranch: Node, player: Node3D) -> void:
 	var n := Vector3(0, 0, 1)
 	var t := -n.cross(Vector3.UP)
 	# Her muzzle reaches about 0.75 m ahead of her middle: stop her there, not inside the wall.
-	var hit := wall + n * 0.75
+	# 0.88, not 0.75: at 0.75 her squashed head sank into the wall at impact (r5).
+	var hit := wall + n * 0.88
 	var W := func(out: float, up: float, along: float) -> Vector3:
 		return hit + n * out + Vector3(0, up, 0) + t * along
 	# In from the open grass south-west, dropping to the wall's height.
@@ -123,6 +124,9 @@ static func run(ranch: Node, player: Node3D) -> void:
 				# her mouth on the side of her head (review r4).
 				tw.tween_property(derpy.body, "rotation:x", -0.35, 0.45) \
 					.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				# Legs flail out as she falls, so she lands already spread (r5: she landed
+				# standing, then splatted).
+				tw.tween_property(splat, "influence", 0.7, 0.4).set_delay(0.08)
 				tw.set_parallel(false)
 				# Bump: on her rump, a bounce, and still.
 				tw.tween_callback(func() -> void:
@@ -202,14 +206,24 @@ static func run(ranch: Node, player: Node3D) -> void:
 				# She looks down. Letters. Everywhere. Eyes up to us, then a sheepish grin.
 				var tw := derpy.create_tween()
 				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: derpy.acting.gaze(Vector2(0.0, -0.14)))
-				tw.tween_interval(0.7)
+				# Her whole head goes down to the letters, not just her eyes (r5: she stared at
+				# us and never saw them). The splat modifier with only its neck turned on.
+				tw.tween_callback(func() -> void:
+					derpy.acting.gaze(Vector2(0.0, -0.14))
+					for k: String in ["front", "hind", "splay", "tail"]:
+						splat.set(k, 0.0)
+					splat.set("neck", deg_to_rad(40.0))
+					splat.create_tween().tween_property(splat, "influence", 1.0, 0.35) \
+						.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT))
+				tw.tween_interval(1.0)
 				tw.tween_callback(func() -> void:
 					SceneSound.play(world, &"letters_flutter")
 					derpy.express(&"gasp", 0.08))
 				tw.tween_interval(0.9)
 				tw.tween_callback(func() -> void:
 					derpy.acting.gaze(Vector2.ZERO)
+					splat.create_tween().tween_property(splat, "influence", 0.0, 0.3) \
+						.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 					derpy.express(&"worried", 0.15))
 				tw.tween_interval(0.5)
 				tw.tween_callback(func() -> void:
@@ -238,7 +252,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 				fwd = fwd.normalized()
 				var side := fwd.cross(Vector3.UP)
 				# Low, at her eye level in front: she is flat on the ground with her chin down.
-				return {"from": fp + fwd * 2.0 - side * 0.6 + Vector3(0, -0.12, 0), "look": fp + Vector3(0, 0.02, 0)}
+				return {"from": fp + fwd * 2.0 - side * 0.6 + Vector3(0, -0.38, 0), "look": fp + Vector3(0, -0.14, 0)}
 	# Measured, not eyeballed: how far her deepest bone gets past the wall's face while she is
 	# at it. Printed once the crash is over (WALL_DEPTH; above 0 means she went into it).
 	var sk := derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D

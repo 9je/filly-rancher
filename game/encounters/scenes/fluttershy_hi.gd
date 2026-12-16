@@ -46,6 +46,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
 	const HIDE := -0.75
 	const PEEK := -0.08
+	# The second peek comes up further, so her smile clears the hedge (r5: it hid her mouth).
+	const PEEK2 := 0.06
 	fl.body.position.y = HIDE
 	fl.express(&"shy", 0.0)
 	fl.acting.talk_size = 0.35
@@ -62,15 +64,18 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# Wide of her eye-line (55 and 45 degrees), so you stay out of the frame's edge.
 	# Her rig family is bigger than Derpy's and Maud's (eyes 0.38 m apart in the raw rig):
 	# the close-ups stand further back than the blocks' defaults.
-	var peek_close := st.close(4.6, "fluttershy/1", "Um... hi.", 1.9, 40.0, 3.9, 30.0)
-	var again_close := st.close(3.4, "", "", 0.0, 30.0, 3.4, 28.0)
+	var peek_close := st.close(4.6, "fluttershy/1", "Um... hi.", 1.9, 40.0, 3.9, 34.0)
+	fl.body.position.y = PEEK2
+	# The other side of her eye-line from the first, so it is not the same frame again (r5).
+	var again_close := st.close(3.6, "", "", 0.0, 12.0, 3.3, 30.0)
 	fl.body.position.y = HIDE
 	var shots := [
 		# 1. The place: a hedge, a little too pink on top. You, waiting.
 		# (From behind you, not side-on: side-on the hedge is end-on and hides nothing.)
-		{"from": st.talk + st.to_you * 2.6 + st.cam_side * 1.4 + Vector3(0, 1.7, 0),
-			"to": st.talk + st.to_you * 2.0 + st.cam_side * 1.2 + Vector3(0, 1.6, 0),
-			"look": hedge_at + Vector3(0, 0.7, 0), "time": 4.2, "fov": 42.0, "ease": "linear"},
+		# (Wide of your shoulder: r5 had your mane across a third of the frame.)
+		{"from": st.talk + st.to_you * 1.2 + st.cam_side * 3.4 + Vector3(0, 1.7, 0),
+			"to": st.talk + st.to_you * 1.5 + st.cam_side * 3.1 + Vector3(0, 1.6, 0),
+			"look": hedge_at + Vector3(0, 0.75, 0), "time": 3.2, "fov": 36.0, "ease": "linear"},
 		# 2. Insert on the hedge top: the pink tuft quivers, then her eyes come up over it.
 		st.insert(2.6, hedge_at + Vector3(0, 1.0, 0), 1.6, 0.35, 32.0),
 		# 3. Close: she has risen just enough. A beat. "Um... hi." Then gone: straight back down.
@@ -80,16 +85,19 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 5. Close, tighter: the smallest smile.
 		again_close,
 		# 6. She steps round the hedge to you. The two of you.
-		st.two_shot(4.0),
+		st.two_shot(5.0),
 	]
 	shots[1]["call"] = func() -> void:
 		var tw := fl.create_tween()
 		tw.tween_interval(0.6)
 		tw.tween_callback(func() -> void: rustle.call(0.04))
 		tw.tween_interval(0.6)
-		tw.tween_callback(func() -> void: rise.call(PEEK, 0.9))
+		tw.tween_callback(func() -> void: rustle.call(0.03))
+	# She rises in the close-up itself: each peek is one shot, not a rise and then a cut to
+	# the same thing (r5: every peek was shown twice).
 	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
-		fl.body.position.y = PEEK
+		fl.body.position.y = HIDE + 0.3
+		rise.call(PEEK, 0.8)
 		fl.acting.gaze(Vector2(0.0, -0.05))
 		var tw := fl.create_tween()
 		tw.tween_interval(0.9)
@@ -107,29 +115,39 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := fl.create_tween()
 		tw.tween_interval(0.5)
 		tw.tween_callback(func() -> void: rustle.call(0.05))
-		tw.tween_interval(1.1)
-		tw.tween_callback(func() -> void: rise.call(PEEK, 0.6))
-	shots[4]["call"] = func() -> void:
-		fl.body.position.y = PEEK
-		fl.express(&"shy", 0.0)
-		var tw := fl.create_tween()
 		tw.tween_interval(1.0)
-		tw.tween_callback(func() -> void: fl.express(&"happy", 0.7))
+		tw.tween_callback(func() -> void: rustle.call(0.03))
+	shots[4]["call"] = func() -> void:
+		fl.body.position.y = HIDE + 0.35
+		fl.express(&"shy", 0.0)
+		rise.call(PEEK2, 0.9)
+		var tw := fl.create_tween()
+		tw.tween_interval(1.1)
+		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6))
 	shots[5]["call"] = func() -> void:
 		fl.body.position.y = 0.0
 		fl.express(&"happy", 0.0)
 		# Out from behind it, to your side of the hedge, a few small steps.
 		# From just past the hedge's end (it runs 1.4 m each side) round to your side of it.
-		var round := st.on_ground(hedge_at + st.cam_side * 1.7 + st.to_you * 0.5)
+		# Round the hedge's FAR end, so from the side-on camera she slips behind it and comes
+		# out on your side of it (f13: round the near end she swung past the lens).
+		var behind := st.on_ground(hedge_at - st.cam_side * 1.8 - st.to_you * 0.25)
+		var round := st.on_ground(hedge_at - st.cam_side * 1.7 + st.to_you * 0.7)
 		# Far enough out that her rear end clears the hedge once she turns to you (f10).
-		var front := st.on_ground(hedge_at + st.to_you * 1.4 + st.cam_side * 1.0)
-		fl.global_position = st.on_ground(st.at + st.cam_side * 1.8)
-		fl.face(round)
+		# On the line between you, side-on to the camera, her rear clear of the hedge and her
+		# nose clear of yours (r5: she ended nose to nose, her back to the camera).
+		var front := st.on_ground(st.at + st.to_you * 2.15 - st.cam_side * 0.25)
+		# From behind the hedge's end, so the whole walk round is in the shot (r5: it was
+		# mostly over at the cut).
+		fl.global_position = st.at
+		fl.face(behind)
 		fl.clip(&"walk", 0.1)
 		var tw := fl.create_tween()
-		tw.tween_property(fl, "global_position", round, 0.9)
+		tw.tween_property(fl, "global_position", behind, 1.3)
+		tw.tween_callback(func() -> void: fl.face(round))
+		tw.tween_property(fl, "global_position", round, 0.8)
 		tw.tween_callback(func() -> void: fl.face(front))
-		tw.tween_property(fl, "global_position", front, 1.0)
+		tw.tween_property(fl, "global_position", front, 1.4)
 		tw.tween_callback(func() -> void:
 			fl.clip(&"idle", 0.25)
 			fl.face(st.talk))

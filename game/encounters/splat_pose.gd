@@ -9,13 +9,16 @@ extends SkeletonModifier3D
 ## How far the legs swing (radians): front forward, hind back, and how far they splay out.
 @export var front := deg_to_rad(-80.0)
 @export var hind := deg_to_rad(85.0)
-@export var splay := deg_to_rad(8.0)
+@export var splay := deg_to_rad(38.0)
 ## The neck tips down so her chin is on the ground (r5: head stayed up in the close-up).
-@export var neck := deg_to_rad(25.0)
+@export var neck := deg_to_rad(32.0)
+## The tail lies out flat behind her instead of hanging like a post (r5).
+@export var tail := deg_to_rad(75.0)
 
 var _front_bones: Array[int] = []
 var _hind_bones: Array[int] = []
 var _neck := -1
+var _tail := -1
 
 
 static func attach(sk: Skeleton3D) -> SkeletonModifier3D:
@@ -29,6 +32,11 @@ static func attach(sk: Skeleton3D) -> SkeletonModifier3D:
 		var h: Array[int] = [sk.find_bone(pair[2]), sk.find_bone(pair[3])]
 		if f[0] >= 0 and h[0] >= 0:
 			s._neck = maxi(sk.find_bone("Neck"), sk.find_bone("DEF_Neck"))
+			# The tail's root: the first bone named like a tail.
+			for i in sk.get_bone_count():
+				if "tail" in sk.get_bone_name(i).to_lower():
+					s._tail = i
+					break
 			s._front_bones = f
 			s._hind_bones = h
 			break
@@ -43,6 +51,10 @@ func _process_modification() -> void:
 		var gp := sk.get_bone_global_pose(_neck)
 		gp.basis = Basis(Vector3.RIGHT, neck) * gp.basis
 		sk.set_bone_global_pose(_neck, gp)
+	if _tail >= 0:
+		var tp := sk.get_bone_global_pose(_tail)
+		tp.basis = Basis(Vector3.RIGHT, tail) * tp.basis
+		sk.set_bone_global_pose(_tail, tp)
 	for k in 2:
 		# k 0 is the left leg (+X side), 1 the right: splay each outward.
 		var out_sign := 1.0 if k == 0 else -1.0

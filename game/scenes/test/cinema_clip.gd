@@ -137,6 +137,9 @@ func _run() -> void:
 			await MaudBoulder.run(ranch, player, Vector3(bank.x, 0, bank.y), Vector3(water.x, 0, water.y))
 		"fluttershy_hi":
 			await FluttershyHi.run(ranch, player, Vector3(49.0, 0, -20.0), Vector3(-0.54, 0, -0.84))
+		_:
+			await (load("res://encounters/scenes/%s.gd" % scene) as GDScript).call("run", ranch, player,
+				Vector3(49.0, 0, -20.0), Vector3(-0.54, 0, -0.84))
 	for i in 5:
 		await process_frame
 	var f := FileAccess.open(out.path_join("done.txt"), FileAccess.WRITE)
