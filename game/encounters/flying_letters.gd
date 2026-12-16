@@ -25,6 +25,8 @@ static func burst(parent: Node, at: Vector3, dir: Vector3, count: int, height_at
 		q.size = ENVELOPE_SIZE
 		mi.mesh = q
 		mi.material_override = _envelope_material()
+		# Small and paper-thin: their shadows only shimmer.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fl.add_child(mi)
 		mi.global_position = at + Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.1, 0.2), rng.randf_range(-0.2, 0.2))
 		var v := dir.normalized() * rng.randf_range(2.0, 6.5) + Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.0, 5.0), rng.randf_range(-2.6, 2.6))
@@ -48,11 +50,26 @@ func _process(delta: float) -> void:
 		mi.global_position += (v + flutter) * delta
 		mi.rotation += (it.spin as Vector3) * delta
 		it.v = v
-		var gy: float = _height_at.call(mi.global_position.x, mi.global_position.z) if _height_at.is_valid() else 0.0
-		if mi.global_position.y <= gy + 0.01:
-			mi.global_position.y = gy + 0.01
+		var gy := _floor_at(mi.global_position)
+		# Rest a few centimetres up: flush with the path they z-fight with it and flicker.
+		# Each letter at its own height: two at the same height fight over the same pixels
+		# and their stamps blink (review r3).
+		var lift := 0.03 + 0.004 * float(_items.find(it) % 12)
+		if mi.global_position.y <= gy + lift:
+			mi.global_position.y = gy + lift
 			mi.rotation = Vector3(-PI / 2.0, mi.rotation.y, 0)
 			it.rest = true
+
+
+## The ground under a letter: what a ray down actually hits (paths and pads sit above the
+## terrain's own height), falling back to the height function.
+func _floor_at(p: Vector3) -> float:
+	var gy: float = _height_at.call(p.x, p.z) if _height_at.is_valid() else 0.0
+	if not is_inside_tree():
+		return gy
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 1.5, p.z), Vector3(p.x, gy - 1.0, p.z))
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return maxf(gy, (hit.position as Vector3).y) if not hit.is_empty() else gy
 
 
 static func _envelope_material() -> StandardMaterial3D:

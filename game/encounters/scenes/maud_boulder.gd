@@ -37,12 +37,20 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		cam_side = -cam_side
 	# Where the rocks are set down: in front of her, a touch toward the cameras so her legs
 	# never hide them.
-	var rp := at + to_you * 0.9 + cam_side * 0.4
+	# Out in front and away from Boulder's side, so the offered rock's close shot never has
+	# Boulder in it (take 10 gave the reveal away there).
+	var rp := at + to_you * 1.2 - cam_side * 0.25
 	rp.y = float(ground.call(rp.x, rp.z))
 	# THE INSERT: low by the rock, looking at it, her forehooves standing behind it (take 3:
 	# looking past it at her legs left the rock small in a corner and out of focus).
 	var insert_from := rp + to_you * 1.35 + cam_side * 0.9 + Vector3(0, 0.5, 0)
 	var insert_look := rp - to_you * 0.1 + Vector3(0, 0.3, 0)
+	# BOULDER has been right beside her front hoof the whole time. Nobody looked down.
+	var bp := at + cam_side * 0.75 + to_you * 0.2
+	bp.y = float(ground.call(bp.x, bp.z))
+	var boulder_from := bp + to_you * 1.1 + cam_side * 0.75 + Vector3(0, 0.42, 0)
+	var boulder_to := bp + to_you * 0.85 + cam_side * 0.58 + Vector3(0, 0.36, 0)
+	var boulder_look := bp + Vector3(0, 0.18, 0)
 	var maud := StageActor.spawn(world, &"maudpie", at)
 	# She starts looking out over the water with her back to you, turned a little toward the
 	# camera so the opening sees her profile; the turn to you then swings her face past it.
@@ -54,9 +62,18 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	# Rocks all along the bank: dozens, all grey, none of them Boulder.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
+	var land := _body_under(world, at)
 	# Clear ground round her, you, and most of all round where Boulder goes, so the last
 	# frame reads Boulder and not one rock among several.
-	var keep_clear := [[at, 1.3], [talk, 1.3], [rp, 2.2], [insert_from, 1.3], [at.lerp(talk, 0.5), 1.3]]
+	var keep_clear := [[at, 1.3], [talk, 1.3], [rp, 2.2], [insert_from, 1.3], [at.lerp(talk, 0.5), 1.3],
+		[bp, 1.2], [boulder_from, 1.0]]
+	# ...and clear of every camera and its line to her: take 6 had a rock right under the
+	# opening camera, a see-through blur across her legs.
+	var cams: Array[Vector3] = [at + cam_side * 6.4 + to_you * 0.4, at + cam_side * 4.9 + to_you * 0.2,
+		insert_from, boulder_from, at.lerp(talk, 0.45) + cam_side * 5.4]
+	for c in cams:
+		for k in 9:
+			keep_clear.append([c.lerp(at, k / 10.0), 1.0])
 	for i in 34:
 		var p := at + side * rng.randf_range(-7.0, 7.0) + out * rng.randf_range(-4.0, 0.2)
 		var near := false
@@ -66,10 +83,12 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				near = true
 		if near:
 			continue
-		# Lower than her bank is the riverbed: no rocks in the water.
-		if float(ground.call(p.x, p.z)) < at.y - 0.12:
+		# Only on the same ground she stands on: the river is its own body, 4 cm lower, so a
+		# height test missed it (take 2 had rocks in the water).
+		if _body_under(world, p) != land:
 			continue
 		_rock(world, Vector3(p.x, ground.call(p.x, p.z), p.z), rng.randf_range(1.1, 2.0), rng.randi() % ROCKS.size(), rng.randf() * TAU)
+	var boulder_node := _rock(world, bp, 1.3, 0, 1.1)
 	player.global_position = Vector3(talk.x, talk.y + 0.05, talk.z)
 	var pd := at - talk
 	player.rotation.y = atan2(-pd.x, -pd.z)
@@ -89,6 +108,10 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	var close_right := close_fwd.cross(Vector3.UP).normalized()
 	var into := signf(to_you.dot(close_right))
 	var close_look := fp + close_right * into * 0.24 + Vector3(0, -0.08, 0)
+	# The second close-up: more frontal (20 degrees) and a touch low, so it is not the first.
+	var toward2 := (to_you * cos(deg_to_rad(20.0)) + cam_side * sin(deg_to_rad(20.0))).normalized()
+	var close2_from := fp + toward2 * 2.0 + Vector3(0, -0.18, 0)
+	var end_from := bp + (to_you * 0.75 + cam_side * 0.65).normalized() * 2.5 + Vector3(0, 0.5, 0)
 	# A slow blink: the lid comes down and goes back up in about a third of a second each way.
 	var slow_blink := func(face: StringName) -> void:
 		var w: Dictionary = (PonyActing.FACES[face] as Dictionary).duplicate()
@@ -100,91 +123,114 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	var drop := func(size: float, kind: int, yaw: float) -> void:
 		if fx.has("rock"):
 			(fx["rock"] as Node).queue_free()
-		var r := _rock(world, rp + Vector3(0, 0.3, 0), size, kind, yaw)
+		# Nudged in along the ground from your side (review r3: dropped from above, nobody
+		# offered it).
+		var start := rp + to_you * 0.75 - cam_side * 0.35
+		var r := _rock(world, start, size, kind, yaw - 1.2)
 		fx["rock"] = r
-		var tw := r.create_tween()
-		tw.tween_property(r, "global_position", rp, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_callback(func() -> void: SceneSound.play(world, &"boulder_plonk" if size > 1.2 else &"rock_plonk"))
-		tw.tween_property(r, "global_position", rp + Vector3(0, 0.03, 0), 0.06).set_ease(Tween.EASE_OUT)
-		tw.tween_property(r, "global_position", rp, 0.06).set_ease(Tween.EASE_IN)
+		var tw := r.create_tween().set_parallel(true)
+		tw.tween_callback(func() -> void: SceneSound.play(world, &"rock_plonk")).set_delay(0.4)
+		tw.tween_property(r, "global_position", rp, 0.55).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(r, "rotation:y", yaw, 0.55).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	# Her turn to you, the long way round through the camera so her face sweeps past it.
 	var turn_by := wrapf(yaw_you - yaw0, -PI, PI)
 	var mid := yaw0 + turn_by * 0.5
 	if Vector3(-sin(mid), 0, -cos(mid)).dot(cam_side) < 0.0:
 		turn_by -= signf(turn_by) * TAU
 	var two := at.lerp(talk, 0.45)
+	# Over your shoulder (camera side, so the line holds), onto her face.
+	# A MEDIUM SINGLE, wider and more side-on than the close-up, clear of your head (r4: the
+	# over-the-shoulder had your head across a third of the frame).
+	var med_dir := (to_you * cos(deg_to_rad(68.0)) + cam_side * sin(deg_to_rad(68.0))).normalized()
+	var med_from := fp + med_dir * 3.4 + Vector3(0, -0.15, 0)
+	var med_look := fp + Vector3(0, -0.2, 0)
 	var shots := [
 		# 1. The riverbank. A slow push in on a grey pony among grey rocks, looking out at the
 		# water, you at the edge of frame. Then, without a cut, she turns her whole body to you
 		# (never just the head), slowly.
 		{"from": at + cam_side * 6.4 + to_you * 0.4 + Vector3(0, 1.5, 0), "to": at + cam_side * 4.9 + to_you * 0.2 + Vector3(0, 1.3, 0),
 			"look": at + to_you * 1.3 + Vector3(0, 0.75, 0), "look_to": at + to_you * 1.1 + Vector3(0, 0.85, 0),
-			"time": 6.4, "fov": 42.0, "ease": "linear",
+			"time": 5.0, "fov": 42.0, "ease": "linear",
 			"call": func() -> void:
 				SceneSound.music(world, &"maud_open")
 				var tw := maud.create_tween()
-				tw.tween_interval(2.6)
-				tw.tween_property(maud, "rotation:y", yaw0 + turn_by, 2.6) \
+				tw.tween_interval(1.6)
+				tw.tween_property(maud, "rotation:y", yaw0 + turn_by, 2.4) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)},
 		# 2. Her face. A long hold. One slow blink. "I have lost Boulder." Then nothing.
-		{"from": close_from, "ease": "hold", "look": close_look, "time": 6.4, "fov": 30.0, "dof": "look",
+		{"from": close_from, "ease": "hold", "look": close_look, "time": 4.8, "fov": 30.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(1.1)
 				SceneSound.fade(fx["river"], -7.0, 1.2)
 				SceneSound.fade(fx["breeze"], -10.0, 1.2)
 				tw.tween_callback(func() -> void: slow_blink.call(&"deadpan"))
-				tw.tween_interval(1.1)
+				tw.tween_interval(0.8)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/1_a", "I have lost Boulder.", cin))},
 		# 3. You set a rock down in front of her: low, her hooves behind it.
-		{"from": insert_from, "ease": "hold", "look": insert_look, "time": 2.2, "fov": 40.0, "dof": "look",
+		{"from": insert_from, "ease": "hold", "look": insert_look, "time": 2.2, "fov": 32.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(0.5)
 				tw.tween_callback(func() -> void: drop.call(1.0, 1, 0.4))},
-		# 4. Her face again, same frame: her eyes go down to it, stay, come back up. The review.
-		{"from": close_from, "ease": "hold", "look": close_look, "time": 6.0, "fov": 30.0, "dof": "look",
+		# 4. Over your shoulder, the rock between you: her eyes go down to it, stay, come back
+		# up. The review. (A new angle: review r3 found one close-up used three times.)
+		{"from": med_from, "ease": "hold", "look": med_look, "time": 4.2, "fov": 30.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
-				tw.tween_interval(0.5)
+				tw.tween_interval(0.4)
 				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2(0.0, -0.06)))
-				tw.tween_interval(1.6)
+				tw.tween_interval(1.2)
 				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))
-				tw.tween_interval(0.6)
+				tw.tween_interval(0.4)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/2_a", "That's a rock. It's not Boulder.", cin))},
-		# 5. Later: a different rock goes down. Boulder.
-		{"from": insert_from, "ease": "hold", "look": insert_look, "time": 2.2, "fov": 40.0, "dof": "look",
+		# 5. Then she looks down. It was right there, by her hoof, all along. A slow push in.
+		{"from": boulder_from, "to": boulder_to, "look": boulder_look, "time": 2.6, "fov": 40.0,
+			"ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
-				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: drop.call(1.3, 0, 1.1))},
+				tw.tween_interval(0.7)
+				tw.tween_callback(func() -> void: SceneSound.play(world, &"boulder_plonk"))},
 		# 6. A touch tighter on the same line. She looks at Boulder. Nothing moves. Nothing. Then
 		# the smallest curve of her mouth, one slow blink, and the line.
-		{"from": close_from.lerp(fp, 0.08), "ease": "hold", "look": close_look, "time": 8.0, "fov": 29.0, "dof": "look",
+		{"from": close2_from, "ease": "hold", "look": close_look, "time": 5.2, "fov": 27.0, "dof": "look",
 			"call": func() -> void:
 				maud.acting.gaze(Vector2(0.0, -0.06))
 				SceneSound.fade(fx["river"], -10.0, 1.5)
 				SceneSound.fade(fx["breeze"], -14.0, 1.5)
 				var tw := maud.create_tween()
-				tw.tween_interval(2.2)
+				tw.tween_interval(1.0)
 				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))
-				tw.tween_interval(0.8)
+				tw.tween_interval(0.3)
 				tw.tween_callback(func() -> void:
 					maud.express(&"deadpan_warm", 0.9))
-				tw.tween_interval(1.0)
+				tw.tween_interval(0.5)
 				tw.tween_callback(func() -> void: slow_blink.call(&"deadpan_warm"))
-				tw.tween_interval(0.9)
+				tw.tween_interval(0.5)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/4_a", "This is the happiest I have ever been.", cin))},
 		# 7. The two of you and Boulder by the river, square to the line, low enough that
 		# Boulder sits in the foreground between you. Hold.
-		{"from": two + cam_side * 4.3 + Vector3(0, 0.8, 0), "to": two + cam_side * 4.6 + Vector3(0, 0.88, 0),
-			"look": two + Vector3(0, 0.55, 0), "time": 4.2, "fov": 40.0,
+		# 7. Low by Boulder: Boulder big in front, her above it, looking down at it. You behind.
+		{"from": end_from, "to": end_from + (end_from - bp).normalized() * 0.25,
+			"look": bp.lerp(fp, 0.6), "time": 3.6, "fov": 44.0, "dof": "look",
 			"call": func() -> void:
 				SceneSound.music(world, &"maud_end")
+				# She turns to Boulder and bows her head to it (review r3: the payoff had no action).
+				var tw := maud.create_tween()
+				tw.tween_interval(0.4)
+				tw.tween_callback(func() -> void:
+					maud.acting.gaze(Vector2(0.0, -0.1))
+					maud.express(&"deadpan_warm", 0.5))
 				SceneSound.fade(fx["river"], 0.0, 2.0)
 				SceneSound.fade(fx["breeze"], 0.0, 2.0)},
 	]
 	var hidden := StageActor.clear_set(world, at, 30.0)
+	# Nothing of the world's between any camera and her (take 7: a prop under the opening
+	# camera smeared a see-through blur across her legs; a trunk filled the last shot).
+	var looks: Array[Vector3] = [at + cam_side * 6.4 + to_you * 0.4 + Vector3(0, 1.5, 0),
+		at + cam_side * 4.9 + to_you * 0.2 + Vector3(0, 1.3, 0), close_from, insert_from, boulder_from,
+		med_from, end_from, two + cam_side * 5.4 + Vector3(0, 1.15, 0), two + cam_side * 5.7 + Vector3(0, 1.2, 0)]
+	hidden.append_array(StageActor.clear_view(world, looks, at + Vector3(0, 0.7, 0), [maud, player, boulder_node]))
 	fx["river"] = SceneSound.bed(world, &"river", 0.0, 1.5)
 	fx["breeze"] = SceneSound.bed(world, &"breeze", 0.0, 2.0)
 	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
@@ -208,3 +254,9 @@ static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float
 	for m in r.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = mat
 	return r
+
+
+## The collider straight under a point (the ground body), or null.
+static func _body_under(world: Node3D, p: Vector3) -> Object:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 40.0, p.z), Vector3(p.x, p.y - 20.0, p.z))
+	return world.get_world_3d().direct_space_state.intersect_ray(q).get("collider")

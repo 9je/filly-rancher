@@ -21,13 +21,16 @@ static func run(ranch: Node, player: Node3D) -> void:
 	# crash can move to another wall by changing the ray above.
 	var n := Vector3(0, 0, 1)
 	var t := -n.cross(Vector3.UP)
-	var hit := wall + n * 0.55
+	# Her muzzle reaches about 0.75 m ahead of her middle: stop her there, not inside the wall.
+	var hit := wall + n * 0.75
 	var W := func(out: float, up: float, along: float) -> Vector3:
 		return hit + n * out + Vector3(0, up, 0) + t * along
 	# In from the open grass south-west, dropping to the wall's height.
 	var start: Vector3 = W.call(22.0, 4.2, -26.0)
 	var via: Vector3 = W.call(11.0, 2.0, -13.0)
-	var path := [via, W.call(4.5, 0.6, -4.0), W.call(-0.6, 0.0, 0.0)]
+	# The flight ends exactly where she meets the wall (hit), the moment the impact shot
+	# freezes her: take 10 kept gliding past it and put her nose 0.78 m into the wall.
+	var path := [via, W.call(4.5, 0.6, -4.0), hit]
 	StageActor.report_path(world, start, path, 0.9)
 	# The tracking camera rides off her right side, square to her line of flight.
 	var fdir: Vector3 = (hit - via)
@@ -47,7 +50,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 		{"from": W.call(14.0, 0.8, -6.5), "to": W.call(13.4, 0.75, -6.0),
 			"look_node": derpy, "look_height": 0.6, "time": 3.2, "fov": 30.0, "fov_to": 40.0,
 			"call": func() -> void:
-				derpy.glide(path, 7.2)
+				derpy.glide(path, 6.85)
 				fx["flaps"] = SceneSound.bed(world, &"wing_flaps", -10.0, 0.5)
 				SceneSound.fade(fx["flaps"], -4.0, 3.0)
 				fx["music"] = SceneSound.music(world, &"derpy_theme")
@@ -66,14 +69,14 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.tween_callback(func() -> void: derpy.speak("derpy_idx/3_a", "Special delivery!", cin))},
 		# 3. From the wall: she's coming straight at it, still looking the other way.
 		{"from": W.call(0.35, 0.3, 2.6), "ease": "hold",
-			"look_node": derpy, "look_height": 0.6, "time": 1.0, "fov": 46.0,
+			"look_node": derpy, "look_height": 0.9, "time": 1.0, "fov": 52.0,
 			"call": func() -> void: SceneSound.play(world, &"whoosh_by")},
 		# 4. SMACK. A held side frame: she sticks, peels off backwards, spins as she falls
 		# and lands on her rump facing the yard.
-		{"from": W.call(3.4, -0.4, 5.4), "ease": "hold", "look": W.call(0.6, -0.6, 0.0),
+		{"from": W.call(3.9, -0.2, 6.0), "ease": "hold", "look": W.call(0.7, -0.05, 0.4),
 			"time": 2.6, "fov": 46.0,
 			"call": func() -> void:
-				var lp: Vector3 = hit + n * 0.75
+				var lp: Vector3 = hit + n * 0.9
 				var land := Vector3(lp.x, float(ground.call(lp.x, lp.z)), lp.z)
 				var tw := derpy.create_tween()
 				tw.tween_interval(0.25)
@@ -101,22 +104,30 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.set_parallel(true)
 				tw.tween_method(func(k: float) -> void:
 					var p: Vector3 = hit + Vector3(0, -0.18, 0)
+					# Out from the wall as she drops (all three axes: take 12 only moved x and y,
+					# which on this south face slid her straight down the wall).
 					derpy.global_position = Vector3(lerpf(p.x, land.x, k),
-						lerpf(p.y, land.y, k * k), p.z), 0.0, 1.0, 0.5)
+						lerpf(p.y, land.y, k * k), lerpf(p.z, land.z, k)), 0.0, 1.0, 0.5)
 				tw.tween_property(derpy, "rotation:y", derpy.rotation.y + PI, 0.5) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				tw.tween_property(derpy.body, "rotation:x", -0.5, 0.3) \
-					.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				# She tumbles over onto her side as she drops (review r3: she slid down the wall
+				# upright on her hind legs, then popped into a sit; never a splat).
+				# Belly first, not on her side: lying sideways put her face into the ground and
+				# her mouth on the side of her head (review r4).
+				tw.tween_property(derpy.body, "rotation:x", -0.35, 0.45) \
+					.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw.set_parallel(false)
 				# Bump: on her rump, a bounce, and still.
 				tw.tween_callback(func() -> void:
-					derpy.clip(&"sit", 0.06)
+					# SPLAT: flat on her side, legs out, squashed, then slowly back to shape.
+					fx["lying"] = true
+					derpy.body.rotation.x = 0.0
+					derpy.clip(&"lie", 0.04)
 					SceneSound.play(world, &"rump_thud")
-					derpy.squash(Vector3(0, 1, 0), 0.25, 0.3)
+					derpy.squash(Vector3(0, 1, 0), 0.5, 0.6)
 					derpy.express(&"dazed", 0.06)
 					cin.kick(0.03))
-				tw.tween_property(derpy.body, "rotation:x", 0.0, 0.35) \
-					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)},
+				tw.tween_interval(0.01)},
 		# 5. On the ground: dazed, eyes every which way, little stars round her head. "Oopsie."
 		{"from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.4, "fov": 34.0,
 			"dof": "look", "ease": "hold", "_close": true,
@@ -126,18 +137,39 @@ static func run(ranch: Node, player: Node3D) -> void:
 				var tw := derpy.create_tween()
 				tw.tween_interval(1.0)
 				tw.tween_callback(func() -> void: derpy.speak("derpy_idx/1_a", "Oopsie!", cin))},
-		# 6. She shakes it off and pops up, beaming: "I'm okay!"
-		{"from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.5, "fov": 36.0, "dof": "look",
-			"ease": "hold", "_close": true,
+		# 6. She scrambles up, shakes it off, beaming: "I'm okay!"
+		{"from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.9, "fov": 42.0, "dof": "look",
+			"ease": "hold", "_rise": true,
 			"call": func() -> void:
 				if fx.has("stars"):
 					(fx["stars"] as Node).queue_free()
 					fx.erase("stars")
 				if is_instance_valid(fx.get("stars_snd")):
 					SceneSound.stop(fx["stars_snd"], 0.15)
-				SceneSound.play(world, &"head_shake")
-				derpy.clip(&"shake", 0.1)
+				# Up she gets, on camera: a beat, a scramble back upright with a hop, then the shake.
 				var t2 := derpy.create_tween()
+				t2.tween_interval(0.35)
+				t2.tween_callback(func() -> void: fx["lying"] = false)
+				t2.set_parallel(true)
+				# A scramble: hooves under her (the lie pose blends to standing over half a
+				# second), a wobble, a little hop, landing with a thud (r4: popped up in 4 frames).
+				t2.tween_callback(func() -> void:
+					derpy.clip(&"idle", 0.5)
+					SceneSound.play(world, &"spin_swish"))
+				t2.tween_property(derpy.body, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				t2.tween_property(derpy.body, "rotation:z", 0.12, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				t2.set_parallel(false)
+				t2.tween_property(derpy.body, "rotation:z", -0.08, 0.2).set_trans(Tween.TRANS_SINE)
+				t2.tween_property(derpy.body, "rotation:z", 0.0, 0.15).set_trans(Tween.TRANS_SINE)
+				t2.tween_property(derpy.body, "position:y", 0.18, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				t2.tween_property(derpy.body, "position:y", 0.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				t2.tween_callback(func() -> void:
+					SceneSound.play(world, &"rump_thud")
+					derpy.squash(Vector3(0, 1, 0), 0.18, 0.3))
+				t2.tween_interval(0.1)
+				t2.tween_callback(func() -> void:
+					SceneSound.play(world, &"head_shake")
+					derpy.clip(&"shake", 0.1))
 				t2.tween_interval(0.55)
 				t2.tween_callback(func() -> void:
 					derpy.clip(&"idle", 0.15)
@@ -146,18 +178,44 @@ static func run(ranch: Node, player: Node3D) -> void:
 				t2.tween_interval(0.15)
 				t2.tween_callback(func() -> void: derpy.speak("derpy_idx/2_a", "I'm okay!", cin))},
 		# 7. Then she sees it: letters all over the farm.
-		{"from": W.call(0.6, 0.1, -3.6), "to": W.call(0.7, 0.05, -3.2),
-			"look": W.call(2.8, -1.5, 2.0), "time": 3.6, "fov": 50.0,
+		# Her face, with the letters strewn on the ground between her and us (review r3: the
+		# old reverse saw only her back).
+		{"from": W.call(4.4, -0.55, 1.7), "to": W.call(4.1, -0.6, 1.5),
+			"look": W.call(1.4, -1.0, 0.5), "time": 3.6, "fov": 50.0,
 			"call": func() -> void:
 				SceneSound.music(world, &"derpy_tag")
-				derpy.face(W.call(3.5, 0.0, 2.5))
-				derpy.express(&"gasp", 0.08)
+				derpy.face(W.call(3.0, 0.0, 0.9))
+				derpy.express(&"happy", 0.0)
+				# She looks down. Letters. Everywhere. Eyes up to us, then a sheepish grin.
 				var tw := derpy.create_tween()
-				tw.tween_interval(1.6)
-				tw.tween_callback(func() -> void: derpy.express(&"grin", 0.1))},
+				tw.tween_interval(0.5)
+				tw.tween_callback(func() -> void: derpy.acting.gaze(Vector2(0.0, -0.14)))
+				tw.tween_interval(0.7)
+				tw.tween_callback(func() -> void:
+					SceneSound.play(world, &"letters_flutter")
+					derpy.express(&"gasp", 0.08))
+				tw.tween_interval(0.9)
+				tw.tween_callback(func() -> void:
+					derpy.acting.gaze(Vector2.ZERO)
+					derpy.express(&"worried", 0.15))
+				tw.tween_interval(0.5)
+				tw.tween_callback(func() -> void:
+					SceneSound.play(world, &"okay_sparkle")
+					derpy.express(&"grin", 0.12))},
 	]
 	# Shots 5 and 6 frame her face wherever she has landed, measured as each starts.
 	for s: Dictionary in shots:
+		if s.get("_rise", false):
+			s.erase("_rise")
+			# Wider and higher than a close-up: she starts flat and ends standing.
+			s["setup"] = func() -> Dictionary:
+				var fp := derpy.face_point()
+				var fwd := -derpy.global_basis.z
+				fwd.y = 0.0
+				fwd = fwd.normalized()
+				var side := fwd.cross(Vector3.UP)
+				# Wide enough for both: flat at the start, standing by the end (r3: head cropped).
+				return {"from": fp + fwd * 3.8 - side * 1.0 + Vector3(0, 0.5, 0), "look": fp + Vector3(0, 0.45, 0)}
 		if s.get("_close", false):
 			s.erase("_close")
 			s["setup"] = func() -> Dictionary:
@@ -167,11 +225,59 @@ static func run(ranch: Node, player: Node3D) -> void:
 				fwd = fwd.normalized()
 				var side := fwd.cross(Vector3.UP)
 				return {"from": fp + fwd * 2.1 - side * 0.7 + Vector3(0, 0.02, 0), "look": fp}
-	var hidden := StageActor.clear_set(world, hit, 16.0)
+	# Measured, not eyeballed: how far her deepest bone gets past the wall's face while she is
+	# at it. Printed once the crash is over (WALL_DEPTH; above 0 means she went into it).
+	var sk := derpy.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	# Her mane and tail are spring bones: at the bonk they fling on into the wall (take 11:
+	# a mane tip 0.78 m through it). The wall is a collision plane for them (+Y = its normal).
+	var spring := sk.get_node_or_null(^"HairSpring") as SpringBoneSimulator3D
+	if spring != null:
+		var plane := SpringBoneCollisionPlane3D.new()
+		spring.add_child(plane)
+		var px := t.normalized()
+		plane.global_transform = Transform3D(Basis(px, n, px.cross(n)), wall + n * 0.04)
+		for i in spring.get_setting_count():
+			spring.set_enable_all_child_collisions(i, true)
+	var depth := {"max": -9.0, "frames": 0, "at": 0, "bone": ""}
+	var watch := func() -> void:
+		for b in sk.get_bone_count():
+			var p := sk.global_transform * sk.get_bone_global_pose(b).origin
+			# Only bones in front of the face's span count (the plane runs on past the corners).
+			if absf(t.dot(p - wall)) > 4.0:
+				continue
+			var d := -n.dot(p - wall)
+			if d > float(depth["max"]):
+				depth["max"] = d
+				depth["at"] = Engine.get_process_frames()
+				depth["bone"] = sk.get_bone_name(b)
+		depth["frames"] = int(depth["frames"]) + 1
+	ranch.get_tree().process_frame.connect(watch)
+	# While she lies on her side, rest her on the ground by measurement: the lowest body bone
+	# (not hair or tail) sits a few centimetres above the ground under her.
+	var lie_lock := func() -> void:
+		if not bool(fx.get("lying", false)):
+			return
+		var low := INF
+		for b in sk.get_bone_count():
+			var bn := sk.get_bone_name(b).to_lower()
+			if "hair" in bn or "tail" in bn or "wing" in bn:
+				continue
+			low = minf(low, (sk.global_transform * sk.get_bone_global_pose(b).origin).y)
+		var gp := derpy.global_position
+		var gy := float(ground.call(gp.x, gp.z))
+		if low < INF:
+			derpy.body.global_position.y += (gy + 0.05) - low
+	ranch.get_tree().process_frame.connect(lie_lock)
+	var hidden := StageActor.clear_set(world, hit, 30.0)
+	hidden.append_array(StageActor.clear_view(world, [W.call(3.4, -0.4, 5.4), W.call(0.35, 0.3, 2.6),
+		W.call(0.6, 0.1, -3.6)], hit + n * 0.6 + Vector3(0, -1.2, 0), [derpy, player]))
 	var amb := SceneSound.bed(world, &"homestead_day", 0.0, 1.0)
 	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
 	SceneSound.stop(amb, 1.0)
 	StageActor.restore_set(hidden)
+	ranch.get_tree().process_frame.disconnect(watch)
+	ranch.get_tree().process_frame.disconnect(lie_lock)
+	print("WALL_DEPTH %.3f at frame %d (%s) over %d frames" % [float(depth["max"]), int(depth["at"]), depth["bone"], int(depth["frames"])])
 	derpy.queue_free()
 
 
@@ -192,7 +298,7 @@ static func _wall_hit(world: Node3D, from: Vector3, to: Vector3) -> Vector3:
 static func _stars(world: Node3D, a: StageActor) -> Node3D:
 	var ring := Node3D.new()
 	world.add_child(ring)
-	ring.global_position = a.face_point() + Vector3(0, 0.42, 0)
+	ring.global_position = a.face_point() + Vector3(0, 0.22, 0)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.9, 0.3)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

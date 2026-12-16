@@ -81,10 +81,11 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 	var path := "res://assets/audio/voice/proof/%s.wav" % take
 	var env := PonyActing.envelope_of(ProjectSettings.globalize_path(path))
 	if env.is_empty():
-		push_warning("StageActor.speak: no take at " + path)
-		return 0.0
+		# No recorded take yet (a pony whose voice is still to be picked): the line plays
+		# as a caption with her mouth moving to a made-up envelope, silent.
+		env = _quiet_envelope(text)
 	var seconds := env.size() / PonyActing.ENV_RATE
-	var stream := load(path) as AudioStream
+	var stream := load(path) as AudioStream if ResourceLoader.exists(path) else null
 	if stream != null:
 		var player := AudioStreamPlayer.new()
 		player.stream = stream
@@ -99,6 +100,20 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 			if cin.playing:
 				cin.line(""))
 	return seconds
+
+
+## A mouth envelope for a line with no take: one open-close per syllable-ish chunk, soft.
+static func _quiet_envelope(text: String) -> PackedFloat32Array:
+	var env := PackedFloat32Array()
+	var per := int(PonyActing.ENV_RATE * 0.16)
+	for ch in text:
+		if ch == " " or ch == "." or ch == "," or ch == "!" or ch == "?":
+			for i in int(per * (2.0 if ch == "." else 0.5)):
+				env.append(0.0)
+		elif "aeiouyAEIOUY".contains(ch):
+			for i in per:
+				env.append(0.55 * sin(PI * float(i) / per))
+	return env
 
 
 func stop() -> void:
@@ -119,11 +134,19 @@ func face_point() -> Vector3:
 	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var sum := Vector3.ZERO
 	var n := 0
-	for b in ["LeftEye", "RightEye"]:
-		var i := sk.find_bone(b)
-		if i >= 0:
-			sum += sk.global_transform * sk.get_bone_global_pose(i).origin
-			n += 1
+	# Both rig families: the show-accurate rigs name them LeftEye/RightEye; the ReVAmped rigs
+	# have no eye bone on the eye (CON_Eye.L/.R are look-at controls a metre in front of the
+	# face), so their eyelid bones stand in, measured on Fluttershy: upper and lower lid of
+	# each eye average to the middle of it.
+	for pair in [["LeftEye", "RightEye"], ["CON_UpperEyelid.L", "CON_LowerEyelid.L",
+			"CON_UpperEyelid.R", "CON_LowerEyelid.R"]]:
+		for b: String in pair:
+			var i := sk.find_bone(b)
+			if i >= 0:
+				sum += sk.global_transform * sk.get_bone_global_pose(i).origin
+				n += 1
+		if n > 0:
+			break
 	if n == 0:
 		return global_position + Vector3(0, 1.0, 0)
 	return sum / n
@@ -135,6 +158,13 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 	var hidden := []
 	for n in world.find_children("*", "Node3D", true, false):
 		var p := n as Node3D
+		# The guide trail's motes are the player's wayfinding, not part of a scene (take 9:
+		# pink sparkles floating round Maud's hooves). Hidden wherever they are.
+		if p is GuideTrail and p.visible:
+			hidden.append([p, p.process_mode])
+			p.visible = false
+			p.process_mode = Node.PROCESS_MODE_DISABLED
+			continue
 		if (p is Pony or p is Npc or p is Attendant) and p.visible and p.global_position.distance_to(center) < radius:
 			hidden.append([p, p.process_mode])
 			p.visible = false
@@ -142,12 +172,68 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 	return hidden
 
 
+## Hide whatever world geometry stands between a camera and the subject: every mesh whose
+## box crosses a sight line from one of `cams` to `target` (a ball of `radius` round the
+## line, sampled), except the ground and huge pieces (over `max_size` m) and anything under
+## a node in `keep`. Prints SIGHT_HIDE per piece. Undo with restore_set().
+static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
+		radius: float = 0.5, max_size: float = 25.0) -> Array:
+	var hidden := []
+	for n in world.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.visible or not g.is_visible_in_tree():
+			continue
+		var kept := false
+		for k: Node in keep:
+			if k == g or k.is_ancestor_of(g):
+				kept = true
+		if kept:
+			continue
+		# A batch of world dressing (one node, many copies across the region): test each copy
+		# and fold away only the ones in the way (take 8: crates, a post, a bush right under
+		# the camera, all inside batches far bigger than max_size).
+		var mmi := g as MultiMeshInstance3D
+		if mmi != null and mmi.multimesh != null and mmi.multimesh.mesh != null:
+			var mm := mmi.multimesh
+			var mesh_box := mm.mesh.get_aabb()
+			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
+				var xf := mm.get_instance_transform(i)
+				var ib := (mmi.global_transform * xf) * mesh_box
+				if ib.get_longest_axis_size() > max_size:
+					continue
+				ib = ib.grow(radius)
+				for c: Vector3 in cams:
+					if ib.intersects_segment(c, c.lerp(target, 0.85)):
+						print("SIGHT_HIDE %s#%d %s" % [mmi.get_path(), i, str(ib.get_center())])
+						hidden.append([mmi, i, xf])
+						mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
+						break
+			continue
+		var box := g.global_transform * g.get_aabb()
+		if box.get_longest_axis_size() > max_size:
+			continue
+		box = box.grow(radius)
+		for c: Vector3 in cams:
+			# Stop short of the subject: things behind or beside her are the set, not a block.
+			var end := c.lerp(target, 0.85)
+			if box.intersects_segment(c, end):
+				print("SIGHT_HIDE %s %s" % [g.get_path(), str(box.get_center())])
+				hidden.append([g, g.process_mode])
+				g.visible = false
+				break
+	return hidden
+
+
 static func restore_set(hidden: Array) -> void:
 	for h in hidden:
+		if not is_instance_valid(h[0]):
+			continue
+		if h.size() == 3:
+			(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
+			continue
 		var p: Node3D = h[0]
-		if is_instance_valid(p):
-			p.visible = true
-			p.process_mode = h[1]
+		p.visible = true
+		p.process_mode = h[1]
 
 
 ## Check a flight or walk path against the world's collision: sweeps a ball the size of a

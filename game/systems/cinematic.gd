@@ -39,6 +39,8 @@ const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel", &"jump", &"interact"]
 static var _shared: Cinematic
 ## Review probes set this: each shot's start is printed with the frame it starts on.
 static var log_shots := false
+## The same lines log_shots prints, kept for a caller that can't read stdout (the replay stage).
+static var shot_log: Array[String] = []
 
 var playing := false
 var _camera: Camera3D
@@ -181,9 +183,11 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			break
 		if log_shots:
 			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
+			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 		await _shot(shots[i])
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
+		shot_log.append("CIN_END %d" % Engine.get_process_frames())
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
@@ -270,11 +274,8 @@ func _shot(shot: Dictionary) -> void:
 ## Depth of field for a shot: a focus distance, "look" (whatever the shot looks at), or null
 ## for none. Far blur starts a little past the subject, near blur a little in front of it.
 func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
-	if dof == null:
-		_camera.attributes = null
-		return
 	var focus := 0.0
-	if dof is String:
+	if dof == null or dof is String:
 		var ln: Node3D = shot.get("look_node", null)
 		var at: Vector3 = ln.global_position if ln != null else shot.get("look", cam_at + Vector3.FORWARD)
 		var f: Node3D = shot.get("follow", null)
@@ -283,6 +284,18 @@ func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
 	else:
 		focus = float(dof)
 	var a := CameraAttributesPractical.new()
+	if dof == null:
+		# EVERY SHOT softens its far background a little (flicker root cause, 2026-12-15:
+		# thin distant edges -- fence rails, bunting, tree crowns -- crawl a pixel as the
+		# camera moves; TAA removes ~85% of it, nothing else helped). The show's backgrounds
+		# are soft paintings anyway. Starts well behind the subject, so they stay crisp.
+		a.dof_blur_far_enabled = true
+		a.dof_blur_far_distance = maxf(focus * 1.8, focus + 8.0)
+		a.dof_blur_far_transition = maxf(10.0, focus)
+		a.dof_blur_near_enabled = false
+		a.dof_blur_amount = float(shot.get("dof_amount", 0.07))
+		_camera.attributes = a
+		return
 	a.dof_blur_far_enabled = true
 	a.dof_blur_far_distance = focus + maxf(1.0, focus * 0.35)
 	a.dof_blur_far_transition = maxf(2.0, focus * 0.8)

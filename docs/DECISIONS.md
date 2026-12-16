@@ -155,3 +155,24 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Maud's scene is filmed from one side of the line between her and the player (cam_side), with a held low insert for each rock instead of a pan.
 - Scene sound goes through SceneSound (game/encounters/scene_sound.gd); cue sheet in docs/research/scene_audio.md. Temp synth music until the owner's audio pass.
 - Renders are serialised by a lock in scratchpad/gpu_run.sh; its children close the lock fd (a leaked fd in weston deadlocked two renders for over an hour).
+- Derpy's voice: owner rejected the IndexTTS-2 take ("that voice sucked"); the next review offers several voice options per line to choose from.
+- Cutscene flicker root cause (flicker test in cinema_clip.gd --scene=flicker): with the camera held still the frame is steady (31 px); a slow pan makes thin distant edges crawl (50k px without TAA, 8k with). Sun shadows, distance fades and outlines are not the cause; supersampling (Godot's bilinear downscale), FSR2 and SMAA made it worse or no better. Fix: TAA plus a gentle far depth of field on every cutscene shot.
+
+## 2026-12-15 night: cinema at scale (owner: "these 2 animations take so long yet we have so many characters")
+- THE REPLAY STAGE (game/scenes/test/stage_loop.gd, scratchpad/gpu_stage.sh, tools/stage_take.sh): boot the game once,
+  replay a scene on request with its scripts re-read from disk. Measured: Derpy 99-111 s a take, Maud 199-248 s,
+  against 8-10 min a take through a full boot. The world is paused between takes (an idle world ran the game's own
+  Derpy arrival into a Maud take); what a take leaves in the world is freed after it. Frames only, no sound: the
+  final clip for the owner still goes through the movie writer (one boot each).
+- The stage reports the scene gate on every take: PATH_CLEAR, WALL_DEPTH, SIGHT_HIDE, FACE_CROP/FACE_OK, and per-shot
+  flicker. FACE_CROP counts frames where a pony's body is in the picture but her face is cut by the frame edge.
+- ENCOUNTER BLOCKS (game/encounters/staging.gd): establish, close, ots, insert, two_shot, all placed from her spot and
+  yours on one side of the line, plus play() that clears every sight line. First scene built from them:
+  Fluttershy "Um... hi." (game/encounters/scenes/fluttershy_hi.gd). A line with no recorded take plays as a caption
+  with a silent mouth envelope until her voice is picked.
+- Independent review r3 (frames only) drove take 3: Derpy's crash kept in frame, a real splat on her side with a
+  scramble up on camera, letters each at their own height (stamps blinked where two shared one), her face in the last
+  shot; Maud's offered rock slides in from your side, the repeated close-up became an over-the-shoulder, dead air cut
+  (36 s to 32 s), and she turns to Boulder at the end.
+- Guide-trail motes (the player's wayfinding sparkles) are hidden in every staged scene: they were the pink sparkle
+  by Maud's hooves.

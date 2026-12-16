@@ -93,7 +93,12 @@ func _blow(sk: Skeleton3D) -> void:
 	if spring == null:
 		return
 	var back := sk.global_basis.z.normalized()
-	spring.external_force = (back * wind + Vector3.UP * wind_lift) * amount
+	# Gusty, not a fixed blow: a held force sets the mane like a banner. Two sines a little
+	# out of step make it ripple and lift with the wingbeats.
+	var t := _t
+	var gust := 1.0 + 0.35 * sin(t * 9.0) + 0.2 * sin(t * 23.0 + 1.3)
+	var side := sk.global_basis.x.normalized() * (0.5 * sin(t * 6.0)) * wind
+	spring.external_force = (back * wind * gust + side + Vector3.UP * wind_lift * (0.8 + 0.4 * sin(t * 11.0))) * amount
 
 
 func _bone(n: String) -> int:

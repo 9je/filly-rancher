@@ -87,3 +87,13 @@ Known, not yet fixed:
 - [ ] Review artifact: tools/review_page.py + playtest/2026-12-15/review_spec.json -> playtest/2026-12-15/review/.
 - [x] Valley load time: ~3 s (S3TC textures). Level pads under the clearings; buildings collide as meshes (5b386f8).
 - Known: bots and beam-catch tests broken by the hunt; the night meadow spot is bland; Act Two and Phase 4 not built.
+
+## Overnight 2026-12-15 -> 16 (cinema scaling)
+Owner (going to bed): Derpy + Maud took too long for the size of the roster; plan more work.
+1. Finish Derpy + Maud: reviewer notes, final render, second independent check, review page with voice options, commit.
+2. Instant replay stage: boot once, replay a scene on demand (target ~1 min a take, measured).
+3. Scene gate on every take: path vs collision, wall depth, hooves on land, sight lines, flicker, faces in frame.
+4. Encounter blocks: arrive (fly/walk), close line, insert, reveal, two-shot, exit, with auto cameras.
+5. Third pony from blocks (Fluttershy), timed end to end.
+6. Voice research (no GPU): better pipeline options than IndexTTS-2/Ponybook.
+Morning: review page with clips, voice options, Fluttershy, time per scene.
