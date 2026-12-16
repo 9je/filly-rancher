@@ -119,3 +119,5 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
 - Voice: Fluttershy trained (SoVITS 8 epochs, GPT 15, about 1 h on the GPU). 18 samples on the page; all long lines
   transcribe word for word, pitch in her range (median 321 Hz real, 253-395 by mood). Her line is in her scene.
   Rainbow Dash training started.
+- Rainbow Dash's voice trained (same recipe). 18 samples on the page; her dare ("happy a", the one take recognition
+  hears exactly) is in her scene (rainbow_v2). Some takes blur "Bet" into "But" and "keep up" into one word.
