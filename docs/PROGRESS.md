@@ -97,3 +97,10 @@ Owner (going to bed): Derpy + Maud took too long for the size of the roster; pla
 5. Third pony from blocks (Fluttershy), timed end to end.
 6. Voice research (no GPU): better pipeline options than IndexTTS-2/Ponybook.
 Morning: review page with clips, voice options, Fluttershy, time per scene.
+Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8iApVnqA4KqrLzmJoCmWDT v 1797397865-7cf0):
+- 1 done: Derpy v4, Maud v4 after two independent frame reviews (r3, r4); still rough: Derpy lands in a heap not a flat splat, no mailbag; Maud's offered rock looks like Boulder.
+- 2 done: replay stage, ~2 min a take (Derpy 92-111 s, Maud 166-248 s, Fluttershy 112-150 s).
+- 3 done: gate on every take (PATH_CLEAR, WALL_DEPTH, SIGHT_HIDE, FACE_CROP/FACE_OK). Todo: let insert shots declare no face so FACE_CROP skips them.
+- 4 done: encounters/staging.gd blocks. Todo: close-up distance should scale with rig size (ReVAmped rigs are bigger); mane side picks the camera side.
+- 5 done: Fluttershy "Um... hi." in ~1 h, 9 takes (two were rig fixes the next ReVAmped pony gets free). Not independently reviewed yet.
+- 6 done: docs/research/voice_options_2026-12.md; top pick per-pony GPT-SoVITS fine-tune on PPP clips + show-clip reuse; needs ~5 GB disk (14 GB free) and owner's go.
