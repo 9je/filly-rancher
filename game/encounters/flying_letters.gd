@@ -27,7 +27,7 @@ static func burst(parent: Node, at: Vector3, dir: Vector3, count: int, height_at
 		mi.material_override = _envelope_material()
 		fl.add_child(mi)
 		mi.global_position = at + Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.1, 0.2), rng.randf_range(-0.2, 0.2))
-		var v := dir.normalized() * rng.randf_range(0.5, 3.0) + Vector3(rng.randf_range(-2.2, 2.2), rng.randf_range(1.5, 4.5), rng.randf_range(-2.2, 2.2))
+		var v := dir.normalized() * rng.randf_range(2.0, 6.5) + Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.0, 5.0), rng.randf_range(-2.6, 2.6))
 		fl._items.append({"mi": mi, "v": v, "spin": Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6)),
 			"phase": rng.randf() * TAU, "rest": false})
 	return fl
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 		var v: Vector3 = it.v
 		v.y -= 6.5 * delta
 		# Paper: heavy drag, a falling leaf's sideways flutter.
-		v *= pow(0.18, delta)
+		v *= pow(0.32, delta)
 		it.phase += delta * 7.0
 		var flutter := Vector3(sin(it.phase), 0, cos(it.phase * 0.7)) * 0.9
 		mi.global_position += (v + flutter) * delta

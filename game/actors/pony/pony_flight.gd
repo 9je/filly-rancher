@@ -19,6 +19,11 @@ extends SkeletonModifier3D
 @export var bob := 0.035
 ## Degrees nose-down: she leans into the flight (the show draws her body near level).
 @export var lean := 8.0
+## The wind of flight on her mane and tail (the HairSpring's external force, in m/s): it
+## streams them back and a little up, clear of the spread wings, instead of letting them
+## drape through the wing roots as they hang when she stands (owner, 2026-12-15).
+@export var wind := 2.0
+@export var wind_lift := 2.6
 ## Freeze the cycle at a phase (radians) for stills; NAN runs it.
 var hold_phase := NAN
 
@@ -83,6 +88,14 @@ func _planter(on: bool) -> void:
 			(m as SkeletonModifier3D).active = on
 
 
+func _blow(sk: Skeleton3D) -> void:
+	var spring := sk.get_node_or_null(^"HairSpring") as SpringBoneSimulator3D
+	if spring == null:
+		return
+	var back := sk.global_basis.z.normalized()
+	spring.external_force = (back * wind + Vector3.UP * wind_lift) * amount
+
+
 func _bone(n: String) -> int:
 	if not _bones.has(n):
 		var sk := get_skeleton()
@@ -92,7 +105,10 @@ func _bone(n: String) -> int:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null or amount <= 0.001:
+	if sk == null:
+		return
+	_blow(sk)
+	if amount <= 0.001:
 		return
 	# The frame's own delta, so a fixed-fps movie capture beats at the right speed.
 	_t += clampf(get_process_delta_time(), 0.0, 0.1)

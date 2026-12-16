@@ -65,6 +65,28 @@ func _run() -> void:
 	var player := ranch.get("player") as Node3D
 	for i in 10:
 		await process_frame
+	if scene == "walls":
+		# Where the Market's faces are flat: rays in from the west and from the south.
+		var space := (ranch as Node3D).get_world_3d().direct_space_state
+		var terrain: Object = ranch.get("terrain")
+		for z in range(-10, 11):
+			for hh in [0.6, 1.4, 2.2, 3.0]:
+				var g := float(terrain.call("height_at", -70.0, float(z)))
+				var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-80, g + hh, z), Vector3(-50, g + hh, z)))
+				print("WALLW z=%d h=%.1f -> %s %s" % [z, hh, str(r.get("position", "none")), str(r.get("collider", ""))])
+		for x in range(-66, -50, 2):
+			for hh in [0.6, 1.4, 2.2, 3.0]:
+				var g := float(terrain.call("height_at", float(x), 12.0))
+				var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, g + hh, 14.0), Vector3(x, g + hh, -10.0)))
+				print("WALLS x=%d h=%.1f -> %s %s" % [x, hh, str(r.get("position", "none")), str(r.get("collider", ""))])
+		var f0 := FileAccess.open(out.path_join("done.txt"), FileAccess.WRITE)
+		f0.store_string("done")
+		f0.close()
+		print("CINEMA_DONE")
+		quit(0)
+		return
+	Cinematic.log_shots = true
+	print("CIN_FRAME0 %d" % Engine.get_process_frames())
 	match scene:
 		"derpy_opening":
 			await DerpyOpening.run(ranch, player)

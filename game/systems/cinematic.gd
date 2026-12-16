@@ -37,6 +37,8 @@ const SKIP_HOLD := 0.6
 const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel", &"jump", &"interact"]
 
 static var _shared: Cinematic
+## Review probes set this: each shot's start is printed with the frame it starts on.
+static var log_shots := false
 
 var playing := false
 var _camera: Camera3D
@@ -154,6 +156,11 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_skip_held = 0.0
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
+	# Temporal AA while a scene plays: its slow, smooth cameras are where TAA is at its best,
+	# and without it thin things (sign lettering, rails, posts) shimmer as the camera moves
+	# (owner, 2026-12-15: "flickering assets in the back").
+	var had_taa := vp.use_taa
+	vp.use_taa = true
 	_was_current = vp.get_camera_3d()
 	_camera = Camera3D.new()
 	_camera.name = "CinematicCamera"
@@ -169,10 +176,14 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_skip_hint.visible = bool(opts.get("skippable", true))
 	started.emit()
 	await _bars(1.0)
-	for shot: Dictionary in shots:
+	for i in shots.size():
 		if _skip:
 			break
-		await _shot(shot)
+		if log_shots:
+			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
+		await _shot(shots[i])
+	if log_shots:
+		print("CIN_END %d" % Engine.get_process_frames())
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
@@ -183,6 +194,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	visible = false
 	_show_layers()
 	_thaw()
+	vp.use_taa = had_taa
 	playing = false
 	finished.emit(_skip)
 	return _skip
@@ -222,8 +234,10 @@ func _shot(shot: Dictionary) -> void:
 	if call.is_valid():
 		call.call()
 	var caption := String(shot.get("caption", ""))
-	_caption.text = caption
-	_place_caption()
+	# An empty caption fades out what was showing rather than flashing an empty box.
+	if caption != "":
+		_caption.text = caption
+		_place_caption()
 	_cap_target = 1.0 if caption != "" else 0.0
 	var e := 0.0
 	while e < t and not _skip:

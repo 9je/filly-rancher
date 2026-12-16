@@ -75,6 +75,32 @@ func glide(points: Array, seconds: float, trans: Tween.TransitionType = Tween.TR
 	return _move
 
 
+## Say a voice line: the take plays, her mouth follows its syllables, and the subtitle shows
+## for as long as it lasts. Returns the take's length in seconds (0 if it is missing).
+func speak(take: String, text: String, cin: Cinematic = null) -> float:
+	var path := "res://assets/audio/voice/proof/%s.wav" % take
+	var env := PonyActing.envelope_of(ProjectSettings.globalize_path(path))
+	if env.is_empty():
+		push_warning("StageActor.speak: no take at " + path)
+		return 0.0
+	var seconds := env.size() / PonyActing.ENV_RATE
+	var stream := load(path) as AudioStream
+	if stream != null:
+		var player := AudioStreamPlayer.new()
+		player.stream = stream
+		player.bus = &"Master"
+		add_child(player)
+		player.play()
+		player.finished.connect(player.queue_free)
+	acting.say_line(env)
+	if cin != null:
+		cin.line(text)
+		get_tree().create_timer(seconds + 0.35).timeout.connect(func() -> void:
+			if cin.playing:
+				cin.line(""))
+	return seconds
+
+
 func stop() -> void:
 	if _move != null and _move.is_valid():
 		_move.kill()
@@ -122,3 +148,44 @@ static func restore_set(hidden: Array) -> void:
 		if is_instance_valid(p):
 			p.visible = true
 			p.process_mode = h[1]
+
+
+## Check a flight or walk path against the world's collision: sweeps a ball the size of a
+## pony's body along it and prints PATH_CLEAR or PATH_HIT (where and what), ignoring the last
+## `skip_end` metres (a scene's own target, a wall she is meant to hit).
+static func report_path(world: Node3D, from: Vector3, points: Array, skip_end: float = 0.0,
+		radius: float = 0.45, lift: float = 0.6) -> bool:
+	var space := world.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	var total := 0.0
+	var prev := from
+	for p: Vector3 in points:
+		total += prev.distance_to(p)
+		prev = p
+	var clear := true
+	var walked := 0.0
+	prev = from
+	for p: Vector3 in points:
+		var seg := prev.distance_to(p)
+		var n := maxi(1, int(seg / 0.25))
+		for i in n + 1:
+			var at := prev.lerp(p, float(i) / n)
+			if walked + seg * float(i) / n > total - skip_end:
+				break
+			q.transform = Transform3D(Basis(), at + Vector3(0, lift, 0))
+			var hits := space.intersect_shape(q, 4)
+			for h in hits:
+				var c: Object = h.collider
+				if c is Pony or c is Npc or c is Attendant:
+					continue
+				print("PATH_HIT ", at, " ", c, " ", (c as Node).get_parent().name if c is Node else "")
+				clear = false
+				break
+		walked += seg
+		prev = p
+	if clear:
+		print("PATH_CLEAR")
+	return clear

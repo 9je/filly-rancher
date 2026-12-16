@@ -146,3 +146,12 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Cutscenes stay on the one Cinematic player, extended rather than replaced: ease kinds (hold, out, linear), tracking shots (`follow`), depth of field (`dof`), `setup` (frame a shot where an actor has ended up), `kick` (an impact jolt), `line` (a spoken line's subtitle mid-shot).
 - Encounter scenes live in game/encounters/: StageActor (a styled show pony with face and flight verbs, not a gameplay Pony), shared props (FlyingLetters), one file per scene in encounters/scenes/. A scene clears the set of wandering ponies, NPCs and attendants within 16 m while it plays and puts them back after.
 - Proof scenes: Derpy's opening (flies in waving at you, hits the Market wall, letters burst, dazed with stars, "I'm okay!", sees the mess) and Maud's "Where Is Boulder" (the find, one wrong rock, Boulder; long holds, one slow blink, the smallest smile). Subtitles stand in until the voice takes are picked.
+
+## 2026-12-15 -- Cinema proof take 2 (after the owner's notes)
+- Cutscenes turn on TAA while they play: thin background geometry shimmered under camera moves.
+- Pegasus flight blows wind into the hair spring sim (back 2.0, lift 2.6) so mane and tail stream back instead of clipping.
+- Talking mouths follow the voice take's loudness envelope; the grin narrows while the jaw is open.
+- Derpy crashes on the Market's plain south wall (the west face has porch posts with no collision); her path is swept against collision (StageActor.report_path) before every take.
+- Maud's scene is filmed from one side of the line between her and the player (cam_side), with a held low insert for each rock instead of a pan.
+- Scene sound goes through SceneSound (game/encounters/scene_sound.gd); cue sheet in docs/research/scene_audio.md. Temp synth music until the owner's audio pass.
+- Renders are serialised by a lock in scratchpad/gpu_run.sh; its children close the lock fd (a leaked fd in weston deadlocked two renders for over an hour).

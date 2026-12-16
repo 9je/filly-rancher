@@ -32,7 +32,7 @@ const FACES := {
 	&"wince": {&"CloseEyes": 1.0, &"Angry": 0.6, &"MouthStretch": 0.9, &"FrownBrows": 0.7},
 	&"smug": {&"MouthSmirk": 0.9, &"LidLowerer": 0.45, &"SarcasmBrows": 0.8},
 	&"shy": {&"MouthCurve": 0.5, &"LidLowerer": 0.35, &"ConcernBrows": 0.5, &"Cheeks": 0.3},
-	&"dazed": {&"LidLowerer": 0.3, &"MouthO": 0.4, &"JawOpen": 0.2, &"ConfusedBrows": 0.8},
+	&"dazed": {&"LidLowerer": 0.3, &"MouthO": 0.15, &"JawOpen": 0.07, &"MouthWorry": 0.35, &"ConfusedBrows": 0.8},
 	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
 	&"determined": {&"LidLowerer": 0.25, &"MouthSmirk": 0.5, &"FocusedBrows": 1.0},
 }
@@ -56,6 +56,11 @@ var _blink_phase := -1.0
 var _talk_left := 0.0
 ## How wide her mouth goes when she talks: 1 for most ponies, small for a mumbler (Maud).
 var talk_size := 1.0
+## A spoken line's loudness, 0..1 at ENV_RATE a second (say_line): her jaw follows the
+## syllables of the real take instead of a made-up rhythm.
+const ENV_RATE := 60.0
+var _env := PackedFloat32Array()
+var _env_t := -1.0
 var _talk_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _face: PonyFace
@@ -135,8 +140,67 @@ func say(seconds: float) -> void:
 	_talk_left = seconds
 
 
+## Talk along with a voice take: `env` is its loudness envelope (see envelope_of()).
+func say_line(env: PackedFloat32Array) -> void:
+	_env = env
+	_env_t = 0.0
+	_talk_left = 0.0
+
+
 func is_talking() -> bool:
-	return _talk_left > 0.0
+	return _talk_left > 0.0 or _env_t >= 0.0
+
+
+## The loudness envelope of a 16-bit PCM .wav file (any rate, mono or stereo), 0..1 at
+## ENV_RATE a second, smoothed so the jaw moves by syllables, not by waveform.
+static func envelope_of(path: String) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.size() < 44:
+		return out
+	var channels := bytes.decode_u16(22)
+	var rate := bytes.decode_u32(24)
+	var bits := bytes.decode_u16(34)
+	if bits != 16:
+		return out
+	# Find the "data" chunk.
+	var at := 12
+	var data_at := -1
+	var data_len := 0
+	while at + 8 <= bytes.size():
+		var id := bytes.slice(at, at + 4).get_string_from_ascii()
+		var n := bytes.decode_u32(at + 4)
+		if id == "data":
+			data_at = at + 8
+			data_len = mini(n, bytes.size() - data_at)
+			break
+		at += 8 + n + (n & 1)
+	if data_at < 0:
+		return out
+	var frame := 2 * channels
+	var per := int(rate / ENV_RATE)
+	var frames := data_len / frame
+	var peak := 0.0001
+	var i := 0
+	while i + per <= frames:
+		var sum := 0.0
+		var k := 0
+		while k < per:
+			var v := bytes.decode_s16(data_at + (i + k) * frame) / 32768.0
+			sum += v * v
+			k += 4
+		var rms := sqrt(sum / float(per / 4))
+		out.append(rms)
+		peak = maxf(peak, rms)
+		i += per
+	# Normalise, then smooth: fast open, slower close, as a mouth moves.
+	var prev := 0.0
+	for j in out.size():
+		var v := clampf(out[j] / peak, 0.0, 1.0)
+		v = pow(v, 0.7)
+		prev = v if v > prev else lerpf(prev, v, 0.35)
+		out[j] = prev
+	return out
 
 
 ## Slide the irises (eye-shader UV, about -0.08..0.08), on top of her own gaze.
@@ -171,13 +235,29 @@ func _process(delta: float) -> void:
 			_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
 		else:
 			_now[&"CloseEyes"] = maxf(shut, sin(_blink_phase * PI))
-	if _talk_left > 0.0:
+	if _env_t >= 0.0:
+		_env_t += delta
+		var j := int(_env_t * ENV_RATE)
+		if j >= _env.size():
+			_env_t = -1.0
+		else:
+			var open := _env[j]
+			# Open on the loud syllables, shut between words; the grin gives way as the jaw
+			# drops so the mouth makes shapes, not a slot.
+			var base := float(_now.get(&"JawOpen", 0.0))
+			_now[&"JawOpen"] = clampf(base + open * 0.42 * talk_size, 0.0, 1.0)
+			_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), open * 0.3 * talk_size)
+			if _now.has(&"MouthGrin"):
+				_now[&"MouthGrin"] = float(_now[&"MouthGrin"]) * (1.0 - 0.55 * open)
+	elif _talk_left > 0.0:
 		_talk_left -= delta
 		_talk_t += delta
 		# Syllables: an uneven open-close around 7 a second, never fully shut mid word.
 		var flap := 0.5 + 0.5 * sin(_talk_t * TAU * 3.6) * sin(_talk_t * TAU * 1.3 + 0.7)
 		var base := float(_now.get(&"JawOpen", 0.0))
 		_now[&"JawOpen"] = clampf(base + (0.08 + 0.3 * flap) * talk_size, 0.0, 1.0)
+		if _now.has(&"MouthGrin"):
+			_now[&"MouthGrin"] = float(_now[&"MouthGrin"]) * (1.0 - 0.5 * flap)
 		_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), 0.25 * (1.0 - flap) * talk_size)
 	_write()
 

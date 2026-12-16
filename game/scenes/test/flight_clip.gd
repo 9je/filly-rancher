@@ -7,6 +7,9 @@ var pony_id := "derpyhooves"
 var frames := 150
 ## --clip=<name>: stand her on the ground playing that clip instead of flying (a clip check).
 var clip_name := ""
+## --close: a tight tracking frame on her shoulders and mane. --wind=back,up tunes the flight wind.
+var close := false
+var wind := Vector2(-1, -1)
 var cam: Camera3D
 var holder: Node3D
 var acting: PonyActing
@@ -17,6 +20,11 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pony="):
 			pony_id = a.substr(7)
+		elif a == "--close":
+			close = true
+		elif a.begins_with("--wind="):
+			var w := a.substr(7).split(",")
+			wind = Vector2(float(w[0]), float(w[1]))
 		elif a.begins_with("--clip="):
 			clip_name = a.substr(7)
 		elif a.begins_with("--frames="):
@@ -105,6 +113,9 @@ func _run() -> void:
 		print("FLIGHT_CLIP_DONE")
 		quit(0)
 		return
+	if wind.x >= 0.0:
+		flight.wind = wind.x
+		flight.wind_lift = wind.y
 	flight.take_off(0.01)
 	# She flies along +X; the rigs face -Z, so turn her a quarter.
 	holder.rotation_degrees.y = -90.0
@@ -116,7 +127,13 @@ func _run() -> void:
 		holder.position = Vector3(x, y, 0)
 		# A slight nose-down lean into the flight.
 		holder.rotation_degrees.z = 0.0
-		if f < frames / 2:
+		if close:
+			# Tight, a little above and behind her left shoulder, then her right.
+			var zs := -1.0 if f < frames / 2 else 1.0
+			cam.fov = 36.0
+			cam.position = Vector3(x - 0.9, y + 1.75, 3.0 * zs)
+			cam.look_at(Vector3(x + 0.05, y + 1.05, 0))
+		elif f < frames / 2:
 			# Side tracking shot, a touch below her.
 			cam.position = Vector3(x + 0.4, 1.35, 5.2)
 			cam.look_at(Vector3(x + 0.4, y + 0.35, 0))

@@ -1,0 +1,176 @@
+class_name SceneSound
+extends RefCounted
+## THE CUTSCENE SOUND KIT. Named one shots, beds and music cues for the staged encounter
+## scenes (Derpy's opening, Maud's "Where Is Boulder"; cue sheet: docs/research/scene_audio.md).
+##
+## WHY NOT THE Sound AUTOLOAD. Sound.LIBRARY is the game's corpus: every entry is a
+## tools/sound_manifest.txt row held to the loudness report by test_sound_library.gd, and it
+## picks its own pitch and voice. A cutscene wants the opposite: an exact file on an exact
+## frame, a bed it can hold and fade, music it can stop on a hit. So this kit stays beside
+## it, on the same buses (Effects, Ambient, Music; Master when a bus is missing, as in a bare
+## test scene), and the files live under res://assets/audio/scenes/, which the corpus test
+## does not walk. Files are made by tools/make_scene_sounds.py.
+##
+## Every player is a plain, non positional AudioStreamPlayer parented to `parent` (the scene's
+## world or an actor), so it inherits the parent's pause mode, dies with the parent, and the
+## headless Master mute (AudioSafety) silences it like everything else.
+##
+##   SceneSound.play(self_node, &"bonk")                       one shot, frees itself
+##   var bed := SceneSound.bed(world, &"river", -2.0, 1.5)     loop, fades in over 1.5 s
+##   SceneSound.fade(bed, -12.0, 2.0)                          ride it down
+##   SceneSound.stop(bed, 1.0)                                 fade out, then free
+##   var m := SceneSound.music(world, &"derpy_theme")          music cue (not looped)
+##   SceneSound.stop(m, 0.0)                                   cut dead (the stop on the bonk)
+
+const ROOT := "res://assets/audio/scenes/"
+const BUS_EFFECTS := &"Effects"
+const BUS_AMBIENT := &"Ambient"
+const BUS_MUSIC := &"Music"
+## What "off" means for a fade (the same floor Sound and Music use: -inf misbehaves).
+const SILENT_DB := -60.0
+
+## cue -> {path (under ROOT), bus, db (the cue's own mix level), loop}. `db` is the house
+## level for the cue in the scene; the volume_db a caller passes is added on top of it.
+const CUES := {
+	# --- Derpy's opening -------------------------------------------------------------------
+	&"homestead_day": {"path": "derpy/homestead_day.ogg", "bus": BUS_AMBIENT, "db": 0.0, "loop": true},
+	&"wing_flaps": {"path": "derpy/wing_flaps.ogg", "bus": BUS_EFFECTS, "db": -4.0, "loop": true},
+	&"whoosh_by": {"path": "derpy/whoosh_by.wav", "bus": BUS_EFFECTS, "db": -1.0, "loop": false},
+	&"bonk": {"path": "derpy/bonk.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
+	&"letters_burst": {"path": "derpy/letters_burst.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"letters_flutter": {"path": "derpy/letters_flutter.ogg", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
+	&"wall_slide": {"path": "derpy/wall_slide.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
+	&"fall_whistle": {"path": "derpy/fall_whistle.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
+	&"spin_swish": {"path": "derpy/spin_swish.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
+	&"rump_thud": {"path": "derpy/rump_thud.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
+	&"dazed_stars": {"path": "derpy/dazed_stars.ogg", "bus": BUS_EFFECTS, "db": -6.0, "loop": true},
+	&"head_shake": {"path": "derpy/head_shake.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"okay_sparkle": {"path": "derpy/okay_sparkle.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"derpy_theme": {"path": "derpy/derpy_theme.ogg", "bus": BUS_MUSIC, "db": -3.0, "loop": false},
+	&"derpy_tag": {"path": "derpy/derpy_tag.ogg", "bus": BUS_MUSIC, "db": -3.0, "loop": false},
+	# --- Maud's "Where Is Boulder" ----------------------------------------------------------
+	&"river": {"path": "maud/river.ogg", "bus": BUS_AMBIENT, "db": 0.0, "loop": true},
+	&"breeze": {"path": "maud/breeze.ogg", "bus": BUS_AMBIENT, "db": -3.0, "loop": true},
+	&"rock_plonk": {"path": "maud/rock_plonk.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"boulder_plonk": {"path": "maud/boulder_plonk.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
+	&"maud_open": {"path": "maud/maud_open.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
+	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
+}
+
+
+## True when `cue` is a known name whose file exists.
+static func has(cue: StringName) -> bool:
+	return CUES.has(cue) and ResourceLoader.exists(ROOT + String(CUES[cue].path))
+
+
+## The cue's stream, or null (with a warning) for an unknown name or a missing file.
+static func stream(cue: StringName) -> AudioStream:
+	if not CUES.has(cue):
+		push_warning("SceneSound: unknown cue '%s'" % cue)
+		return null
+	var path := ROOT + String(CUES[cue].path)
+	var s := load(path) as AudioStream
+	if s == null:
+		push_warning("SceneSound: no file at " + path)
+		return null
+	if bool(CUES[cue].loop):
+		s = _looping(s)
+	return s
+
+
+## Seconds the cue runs (0.0 when it cannot be loaded).
+static func length(cue: StringName) -> float:
+	var s := stream(cue)
+	return s.get_length() if s != null else 0.0
+
+
+## Fire a one shot. Frees itself when done. Returns the player (null if the cue is missing).
+static func play(parent: Node, cue: StringName, volume_db := 0.0, pitch := 1.0) -> AudioStreamPlayer:
+	var p := _make(parent, cue, volume_db)
+	if p == null:
+		return null
+	p.pitch_scale = pitch
+	p.finished.connect(p.queue_free)
+	p.play()
+	return p
+
+
+## Start a looping bed (or any loop cue), fading in over `fade_in` seconds. Keep the returned
+## player: fade() it, stop() it. It never frees itself while looping.
+static func bed(parent: Node, cue: StringName, volume_db := 0.0, fade_in := 1.0) -> AudioStreamPlayer:
+	var p := _make(parent, cue, volume_db)
+	if p == null:
+		return null
+	var target := p.volume_db
+	if fade_in > 0.0:
+		p.volume_db = SILENT_DB
+		p.play()
+		p.create_tween().tween_property(p, "volume_db", target, fade_in) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	else:
+		p.play()
+	return p
+
+
+## Start a music cue (plays once; frees itself at its end). Returns the player so the scene can
+## stop() it early, e.g. on a hit.
+static func music(parent: Node, cue: StringName, volume_db := 0.0, fade_in := 0.0) -> AudioStreamPlayer:
+	var p := bed(parent, cue, volume_db, fade_in)
+	if p != null and not bool(CUES[cue].loop):
+		p.finished.connect(p.queue_free)
+	return p
+
+
+## Ride a playing cue to `to_db` (absolute) over `seconds`.
+static func fade(player: AudioStreamPlayer, to_db: float, seconds := 1.0) -> void:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return
+	player.create_tween().tween_property(player, "volume_db", to_db, maxf(seconds, 0.01)) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Fade a cue out over `seconds` and free it. 0 cuts it dead (the music's stop on the bonk).
+static func stop(player: AudioStreamPlayer, seconds := 0.8) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	if seconds <= 0.0 or not player.is_inside_tree():
+		player.stop()
+		player.queue_free()
+		return
+	var tw := player.create_tween()
+	tw.tween_property(player, "volume_db", SILENT_DB, seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(player.queue_free)
+
+
+static func _make(parent: Node, cue: StringName, volume_db: float) -> AudioStreamPlayer:
+	if parent == null or not is_instance_valid(parent):
+		return null
+	var s := stream(cue)
+	if s == null:
+		return null
+	var entry: Dictionary = CUES[cue]
+	var p := AudioStreamPlayer.new()
+	p.name = "SceneSound_" + String(cue)
+	p.stream = s
+	var bus := StringName(entry.bus)
+	p.bus = bus if AudioServer.get_bus_index(bus) >= 0 else &"Master"
+	p.volume_db = float(entry.db) + volume_db
+	parent.add_child(p)
+	return p
+
+
+## Loop cues are imported looping (their .import says so); this is the belt to that braces,
+## on a copy so the cached resource is never changed under another player.
+static func _looping(s: AudioStream) -> AudioStream:
+	if s is AudioStreamOggVorbis and not (s as AudioStreamOggVorbis).loop:
+		var o := s.duplicate() as AudioStreamOggVorbis
+		o.loop = true
+		return o
+	if s is AudioStreamWAV and (s as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		var w := s.duplicate() as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+		return w
+	return s

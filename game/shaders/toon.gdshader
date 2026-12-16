@@ -64,7 +64,7 @@ uniform vec4 mark_coat : source_color = vec4(1.0);
 // in the same UV box, which the grade turns neon. Saturated texels in mouth_rect (u0, v0, u1, v1;
 // off while u1 <= u0) become the show's dark red, keeping their shading.
 uniform vec4 mouth_rect = vec4(0.0);
-uniform vec3 mouth_color : source_color = vec3(0.3, 0.05, 0.1);
+uniform vec3 mouth_color : source_color = vec3(0.19, 0.035, 0.07);
 varying vec3 model_normal;
 
 // A COAT MARKING (PS7, playtest 2026-11-05 item 6): 0 none, 1 socks, 2 a blaze, 3 a star,
