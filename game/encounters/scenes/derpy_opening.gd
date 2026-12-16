@@ -214,7 +214,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 				# Her whole head goes down to the letters, not just her eyes (r5: she stared at
 				# us and never saw them). The splat modifier with only its neck turned on.
 				tw.tween_callback(func() -> void:
-					derpy.acting.gaze(Vector2(0.0, -0.14))
+					derpy.acting.gaze(Vector2(0.0, 0.1))  # down is +y (take-4 sign fix)
 					for k: String in ["front", "hind", "splay", "tail"]:
 						splat.set(k, 0.0)
 					splat.set("neck", deg_to_rad(40.0))

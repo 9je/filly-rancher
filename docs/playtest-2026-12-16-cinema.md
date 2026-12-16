@@ -1,0 +1,31 @@
+# Cinema review, take 4 (owner, 2026-12-16 evening)
+Picks from the decision page https://claude.ai/artifact/Xur5iwQ1pU4uCrGgCWKFZC. Owner's words verbatim; status per item.
+
+| id | scene | owner's words | status |
+|---|---|---|---|
+| D1 | derpy | she is not flush to the floor as she falls she is misaligned and legs are floating | open |
+| D2 | derpy | still stamp flickering | open |
+| D3 | derpy | faces are kinda funny especially the open mouth expression | open |
+| D4 | derpy | right eye appears dark in some scenes | open |
+| D5 | derpy | The stand up right from falling flickers kind of weirdly | open |
+| M1 | maud | There is a long pause between "this is not..." "boulder" | fixed m14: the line's trailing silence and the reveal push cut (shot 4 4.2->3.5 s, reveal 2.6->2.0, plonk at 0.35 s) |
+| M2 | maud | Her eyes also look straight as she looks down at the rock | fixed m14: gaze sign was inverted (down is +y); her head bows to the rock during the line |
+| F1 | fluttershy | Hair is clipping into floor peeking out of bush it looks bad | open |
+| F2 | fluttershy | her eyelashes are weird | open |
+| F3 | fluttershy | hair moves a bit weird and clips | open |
+| F4 | fluttershy | her turn is unnatural | open |
+| F5 | fluttershy | player seems to be floating? | open |
+| F6 | fluttershy | can be more epic too im not sure i love fluttershy very much | open |
+| R1 | rainbow (REDO) | movement looks very bad and jank straight lines no flight like derpy | open |
+| R2 | rainbow | this voice is the worst so far | open |
+| T1 | trixie | Horn fizzling out isnt as funny it can be more funny | fixed t8: swell, wobble, a sad spark drips off, silence, then it backfires: smoke, soot, a cough, smug again |
+| T2 | trixie | maybe we can use a great and powerful trixie soundbite here for some audio | fixed t8: her show clips, 'the great and powerful Trixie!' (S1E6) and 'I hereby challenge you, Ponyvillians.' |
+| O1 | octavia | scene doesnt make sense, shes looking at blank bars no notes | open |
+| O2 | octavia | its not facing her its facing the camera feels unnatural | open |
+| O3 | octavia | she doesnt have a cello | open |
+| O4 | octavia | players might not know what a bow is | open |
+
+Voice picks: fs hi anxious_b; fs sorry neutral_b; fs bunnies happy_a; rd dare happy_a ("a little scuffed but this
+tone is the best"); rd keepup neutral_b; rd awesome happy_a ("still a little artifacty, neutral a is decent").
+Next: owner unsure; my call (DECISIONS.md): quick fixes, then Rainbow redo with real flight + retrained voice, then
+the other fix lists.

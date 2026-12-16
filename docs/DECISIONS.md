@@ -208,3 +208,8 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Voice pick for Fluttershy's "Um... hi.": the trained model's anxious-mood take that speech recognition hears as
   exactly "Um, hi." (the short line is so soft that half the takes are misheard). Placeholder until the owner picks.
 - Rainbow Dash's voice: 647 clean clips, 32 minutes, random over all moods (seed 7), same recipe as Fluttershy.
+
+### 2026-12-16 (evening): after the owner's take-4 picks (docs/playtest-2026-12-16-cinema.md)
+- Order: picked voice takes in; Trixie's real show line + a funnier fizzle; Maud's pause and eyes; then Rainbow Dash
+  redo (Derpy-style flight on curves, voice retrained on all her clean audio); then Derpy, Fluttershy, Octavia.
+- Trixie's "The Great and Powerful Trixie!" uses her own show clip (the owner asked for the soundbite).

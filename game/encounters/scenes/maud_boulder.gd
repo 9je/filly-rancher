@@ -188,34 +188,38 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				tw.tween_callback(func() -> void: drop.call(0.75, 1, 0.4))},
 		# 4. Over your shoulder, the rock between you: her eyes go down to it, stay, come back
 		# up. The review. (A new angle: review r3 found one close-up used three times.)
-		{"from": med_from, "ease": "hold", "look": med_look, "time": 4.2, "fov": 30.0, "dof": "look",
+		{"from": med_from, "ease": "hold", "look": med_look, "time": 3.5, "fov": 30.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(0.4)
-				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2(0.0, -0.06)))
+				# Down is +y in iris UV (take 4: -0.06 sent her eyes up; she "looked straight").
+				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2(0.0, 0.08)))
+				# Her head goes down to the rock too (take 4: eyes alone did not read).
+				tw.parallel().tween_property(bow, "influence", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				# She says it to the rock, eyes still on it (r5: she said it looking off).
-				tw.tween_interval(0.8)
+				tw.tween_interval(0.5)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/2_a", "That's a rock. It's not Boulder.", cin))
 				tw.tween_interval(2.0)
-				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))},
+				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))
+				tw.parallel().tween_property(bow, "influence", 0.0, 0.4)},
 		# 5. Then she looks down. It was right there, by her hoof, all along. A slow push in.
-		{"from": boulder_from, "to": boulder_to, "look": boulder_look, "time": 2.6, "fov": 40.0,
+		{"from": boulder_from, "to": boulder_to, "look": boulder_look, "time": 2.0, "fov": 40.0,
 			"ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
-				tw.tween_interval(0.7)
+				tw.tween_interval(0.35)
 				tw.tween_callback(func() -> void: SceneSound.play(world, &"boulder_plonk"))},
 		# 6. A touch tighter on the same line. She looks at Boulder. Nothing moves. Nothing. Then
 		# the smallest curve of her mouth, one slow blink, and the line.
-		{"from": close2_from, "ease": "hold", "look": close_look, "time": 5.2, "fov": 27.0, "dof": "look",
+		{"from": close2_from, "ease": "hold", "look": close_look, "time": 4.5, "fov": 27.0, "dof": "look",
 			"call": func() -> void:
-				maud.acting.gaze(Vector2(0.0, -0.06))
+				maud.acting.gaze(Vector2(0.0, 0.08))
 				SceneSound.fade(fx["river"], -10.0, 1.5)
 				SceneSound.fade(fx["breeze"], -14.0, 1.5)
 				var tw := maud.create_tween()
-				tw.tween_interval(0.6)
+				tw.tween_interval(0.45)
 				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))
-				tw.tween_interval(0.2)
+				tw.tween_interval(0.15)
 				tw.tween_callback(func() -> void:
 					maud.express(&"deadpan_warm", 0.9))
 				tw.tween_interval(0.4)
@@ -238,7 +242,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				var yb := maud.rotation.y + wrapf(atan2(-d.x, -d.z) - maud.rotation.y, -PI, PI)
 				tw.tween_property(maud, "rotation:y", yb, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				tw.tween_callback(func() -> void:
-					maud.acting.gaze(Vector2(0.0, -0.1))
+					maud.acting.gaze(Vector2(0.0, 0.08))
 					maud.express(&"deadpan_warm", 0.5))
 				# The bow: her neck, not her whole body (r5: a body pitch didn't read). The splat
 				# modifier with only its neck on.

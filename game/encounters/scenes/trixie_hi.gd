@@ -74,7 +74,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		return sk.global_transform * (now * tip_rest)
 	var close1 := st.close(3.6, "trixie/1", "The Great and Powerful Trixie!", 0.5, 38.0, 3.2, 32.0)
 	# 24 degrees, not 14: at 14 your head crept into the right edge (t5).
-	var close2 := st.close(4.2, "", "", 0.0, 24.0, 3.0, 30.0)
+	var close2 := st.close(5.0, "", "", 0.0, 24.0, 3.0, 30.0)
 	tx.visible = false
 	var puff := func(at: Vector3, n: int, size: float, color: Color) -> void:
 		var rng := RandomNumberGenerator.new()
@@ -120,7 +120,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 2. Close, posed: the introduction.
 		close1,
 		# 3. Close on her horn: it winds up, swells... and fizzles with a sad little pop.
-		{"from": Vector3.ZERO, "ease": "hold", "time": 2.4, "fov": 30.0, "dof": "look"},
+		{"from": Vector3.ZERO, "ease": "hold", "time": 3.3, "fov": 30.0, "dof": "look"},
 		# 4. Her face, a frontal: a wince, then smug again as if nothing happened. The challenge.
 		close2,
 		# 5. The stage and you, square on.
@@ -143,28 +143,69 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	shots[1]["call"] = Staging.both(shots[1]["call"], func() -> void:
 		tx.visible = true
 		tx.express(&"smug", 0.0))
+	# Soot: a dark see-through layer over every mesh of hers, faded in by the backfire.
+	var soot := StandardMaterial3D.new()
+	soot.albedo_color = Color(0.08, 0.07, 0.09, 0.0)
+	soot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for mi: MeshInstance3D in tx.body.find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = soot
+	var cin := Cinematic.shared(ranch.get_tree())
+	# 3. The big trick (owner, take 4: the fizzle wasn't funny). It swells, wobbles, shrinks
+	# to one sad spark that drips off her horn... a beat of silence... and BACKFIRES in her face.
 	shots[2]["call"] = func() -> void:
 		tx.express(&"determined", 0.15)
 		glow.visible = true
 		glow.global_position = hp
 		glow.scale = Vector3.ONE * 0.4
 		gm.albedo_color.a = 1.0
+		SceneSound.play(world, &"okay_sparkle", -2.0)
 		var tw := glow.create_tween()
-		tw.tween_property(glow, "scale", Vector3.ONE * 2.4, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		# ...and it goes out like a wet match.
-		tw.tween_property(glow, "scale", Vector3.ONE * 0.2, 0.12)
+		tw.tween_property(glow, "scale", Vector3.ONE * 2.6, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		for k in 3:
+			tw.tween_property(glow, "scale", Vector3.ONE * 2.1, 0.09)
+			tw.tween_property(glow, "scale", Vector3.ONE * 2.6, 0.09)
+		tw.tween_property(glow, "scale", Vector3.ONE * 0.35, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			tx.express(&"worried", 0.2)
+			# The sad spark: a drop that falls off the tip and goes out.
+			var drop := MeshInstance3D.new()
+			var dm := SphereMesh.new()
+			dm.radius = 0.025
+			dm.height = 0.05
+			drop.mesh = dm
+			drop.material_override = gm.duplicate()
+			world.add_child(drop)
+			drop.global_position = hp
+			var dt := drop.create_tween()
+			dt.tween_property(drop, "global_position", hp + Vector3(0, -0.7, 0) + st.to_you * 0.1, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			dt.parallel().tween_property(drop.material_override, "albedo_color:a", 0.0, 0.7)
+			dt.tween_callback(drop.queue_free)
+			SceneSound.play(world, &"rump_thud", -16.0))
+		tw.tween_interval(0.75)
 		tw.tween_callback(func() -> void:
 			glow.visible = false
-			puff.call(hp, 5, 0.05, Color(0.5, 0.5, 0.55))
-			SceneSound.play(world, &"rump_thud", -12.0))
+			puff.call(hp + Vector3(0, -0.1, 0), 18, 0.2, Color(0.16, 0.15, 0.18))
+			SceneSound.play(world, &"bonk", 0.0)
+			cin.kick(0.1)
+			tx.express(&"wince", 0.0)
+			tx.squash(Vector3(0, 1, 0), 0.3, 0.4)
+			soot.albedo_color.a = 0.78)
+	# 4. Sooty. A cough of smoke; then smug again, as if nothing happened.
 	shots[3]["call"] = func() -> void:
 		glow.visible = false
-		tx.express(&"wince", 0.0)
+		soot.albedo_color.a = 0.78
+		tx.express(&"dazed", 0.0)
 		var tw := tx.create_tween()
+		tw.tween_interval(0.6)
+		tw.tween_callback(func() -> void:
+			# From her muzzle, not her eyes (t7 put the cough on her eye).
+			puff.call(tx.face_point() + st.to_you * 0.5 + Vector3(0, -0.3, 0), 6, 0.05, Color(0.42, 0.41, 0.45))
+			SceneSound.play(world, &"head_shake", -4.0))
 		tw.tween_interval(0.7)
 		tw.tween_callback(func() -> void: tx.express(&"smug", 0.2))
-		tw.tween_interval(0.4)
-		tw.tween_callback(func() -> void: tx.speak("trixie/2", "...challenges anypony to a magic duel!", st.cin))
+		tw.tween_interval(0.35)
+		tw.tween_callback(func() -> void: tx.speak("trixie/2", "I hereby challenge you, Ponyvillians.", st.cin))
 	shots[4]["call"] = func() -> void:
 		tx.express(&"grin", 0.2)
 		tx.clip(&"rear", 0.2)
