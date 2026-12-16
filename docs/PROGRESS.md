@@ -113,3 +113,9 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
   First take to usable in about 1.5 h, mostly on her rig's missing wing mesh and eyelids.
 - Voice: GPT-SoVITS installed (venv-sovits, 14 GB with ROCm torch), Fluttershy's dataset built and preprocessing run;
   training queued behind the renders.
+- Trixie's first scene (trixie_hi): smoke-puff entrance, horn wind-up that fizzles, "...challenges anypony to a magic
+  duel!" 6 test takes. Octavia's (octavia_hi): the lost bow, deadpan, "...Help." 3 test takes. Finals on the page.
+- Derpy's mailbag (c473aef). Spike: no model on disk (data/ponies has none), so no scene yet.
+- Voice: Fluttershy trained (SoVITS 8 epochs, GPT 15, about 1 h on the GPU). 18 samples on the page; all long lines
+  transcribe word for word, pitch in her range (median 321 Hz real, 253-395 by mood). Her line is in her scene.
+  Rainbow Dash training started.

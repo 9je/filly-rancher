@@ -199,3 +199,12 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Voice: GPT-SoVITS v2Pro fine-tune, per pony, on PonyPreservationProject clips (tools/voice/scripts/
   sovits_train.py, a headless copy of the web UI's steps). PyTorch's ROCm 7.1 build runs on the RX 9070 XT. Fluttershy
   first: 683 clean clips, 32 minutes.
+- Trixie: her horn tip is taken from her rig's rest pose (0.42 above the middle of her eyes, a touch forward) and
+  carried by the Head bone; a skinned mesh's box is not in world space (t2 put the glow beside her head).
+- Octavia: a plain music stand turned to face you, with staves on the sheet so the insert reads as music, not a
+  grey screen. Her panic is two too-fast blinks under a deadpan face.
+- Derpy's mailbag (game/encounters/mailbag.gd): leather saddlebags on bone Chest1 whose flaps burst open as the
+  letters fly; the letters used to come out of nothing.
+- Voice pick for Fluttershy's "Um... hi.": the trained model's anxious-mood take that speech recognition hears as
+  exactly "Um, hi." (the short line is so soft that half the takes are misheard). Placeholder until the owner picks.
+- Rainbow Dash's voice: 647 clean clips, 32 minutes, random over all moods (seed 7), same recipe as Fluttershy.
