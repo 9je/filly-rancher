@@ -104,3 +104,12 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
 - 4 done: encounters/staging.gd blocks. Todo: close-up distance should scale with rig size (ReVAmped rigs are bigger); mane side picks the camera side.
 - 5 done: Fluttershy "Um... hi." in ~1 h, 9 takes (two were rig fixes the next ReVAmped pony gets free). Not independently reviewed yet.
 - 6 done: docs/research/voice_options_2026-12.md; top pick per-pony GPT-SoVITS fine-tune on PPP clips + show-clip reuse; needs ~5 GB disk (14 GB free) and owner's go.
+
+## 2026-12-16 day (owner at work)
+- Review r5 (independent, frames only) found problems in all three scenes; all fixed and re-checked by frame:
+  Derpy's pancake splat and look at the letters, Maud's hidden Boulder and bow, Fluttershy's single peeks, visible
+  smile and walk behind the hedge. Commits e805563, c0b35c2.
+- Rainbow Dash's first scene (rainbow_hi): nap on a cloud, rainbow-trail loop, "Bet you can't beat me to the castle."
+  First take to usable in about 1.5 h, mostly on her rig's missing wing mesh and eyelids.
+- Voice: GPT-SoVITS installed (venv-sovits, 14 GB with ROCm torch), Fluttershy's dataset built and preprocessing run;
+  training queued behind the renders.

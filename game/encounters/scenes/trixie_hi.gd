@@ -1,0 +1,174 @@
+extends RefCounted
+## TRIXIE, THE CHALLENGE (docs/encounter_roster.json, "The Great and Powerful Duel", the find).
+## Built from ENCOUNTER BLOCKS. An empty little stage; a puff of smoke and she is on it, posing.
+## "The Great and Powerful Trixie!" Her horn winds up for a flourish and fizzles: a sad little
+## pop. Not a flicker of doubt on her face for more than a beat. "...challenges anypony to a
+## magic duel!"
+## Show reference: Trixie's entrances (S1 "Boast Busters"), her smoke and fireworks.
+
+const SMOKE := Color(0.62, 0.55, 0.78)
+const SPARK := Color(0.25, 0.7, 1.0)
+
+
+static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
+	var st := Staging.make(ranch, player, &"trixie", spot, you_dir, 3.8)
+	var tx := st.actor
+	var world := st.world
+	# THE STAGE: a low boards box with a purple skirt, her on top of it.
+	var stage := Node3D.new()
+	stage.name = "TrixieStage"
+	world.add_child(stage)
+	stage.global_position = st.at
+	stage.rotation.y = atan2(-st.to_you.x, -st.to_you.z)
+	const TOP := 0.45
+	var boards := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2.6, 0.08, 1.8)
+	boards.mesh = bm
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.62, 0.43, 0.28)
+	boards.material_override = wood
+	stage.add_child(boards)
+	boards.position.y = TOP - 0.04
+	var skirt := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(2.5, TOP - 0.08, 1.7)
+	skirt.mesh = sm
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.36, 0.25, 0.62)
+	skirt.material_override = cloth
+	stage.add_child(skirt)
+	skirt.position.y = (TOP - 0.08) * 0.5
+	# Stars on the skirt: her branding.
+	for i in 3:
+		var star := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 0.07
+		sp.height = 0.14
+		star.mesh = sp
+		var sg := StandardMaterial3D.new()
+		sg.albedo_color = Color(1.0, 0.85, 0.3)
+		sg.emission_enabled = true
+		sg.emission = Color(1.0, 0.8, 0.3)
+		sg.emission_energy_multiplier = 0.6
+		star.material_override = sg
+		stage.add_child(star)
+		star.position = Vector3(-0.8 + i * 0.8, TOP * 0.5, 0.86)
+	ToonStyler.style(stage, &"prop", {})
+	tx.global_position = st.at + Vector3(0, TOP, 0)
+	tx.face(st.talk)
+	tx.express(&"smug", 0.0)
+	# Her horn tip, from her face: up and a touch forward of it.
+	# Her horn tip, in skeleton space: measured on her rig's rest pose, 0.6 above the middle of
+	# her eyes (eyes at y 1.53, the horn mesh 0.34 tall from the crown at about 1.85), carried by
+	# her Head bone as it moves. (t2: a skinned mesh's box isn't in world space; the glow floated
+	# off beside her.)
+	var sk := tx.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hb := sk.find_bone("Head")
+	var eye_mid := (sk.get_bone_global_rest(sk.find_bone("LeftEye")).origin
+		+ sk.get_bone_global_rest(sk.find_bone("RightEye")).origin) * 0.5
+	# 0.42 up, a touch forward: t4 at 0.6 floated a horn length above the tip.
+	var tip_rest := eye_mid + Vector3(0, 0.42, 0.06)
+	var horn := func() -> Vector3:
+		var now := sk.get_bone_global_pose(hb) * sk.get_bone_global_rest(hb).affine_inverse()
+		return sk.global_transform * (now * tip_rest)
+	var close1 := st.close(3.6, "trixie/1", "The Great and Powerful Trixie!", 0.5, 38.0, 3.2, 32.0)
+	# 24 degrees, not 14: at 14 your head crept into the right edge (t5).
+	var close2 := st.close(4.2, "", "", 0.0, 24.0, 3.0, 30.0)
+	tx.visible = false
+	var puff := func(at: Vector3, n: int, size: float, color: Color) -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = n * 7 + 3
+		for i in n:
+			var mi := MeshInstance3D.new()
+			var s := SphereMesh.new()
+			s.radius = size
+			s.height = size * 2.0
+			mi.mesh = s
+			var m := StandardMaterial3D.new()
+			m.albedo_color = color
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			world.add_child(mi)
+			var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.2, 1.0), rng.randf_range(-1, 1)).normalized()
+			mi.global_position = at
+			mi.scale = Vector3.ONE * 0.3
+			var tw := mi.create_tween().set_parallel(true)
+			tw.tween_property(mi, "global_position", at + dir * size * 4.0, 0.7).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+			tw.tween_property(mi, "scale", Vector3.ONE * rng.randf_range(1.0, 1.6), 0.7).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+			tw.tween_property(m, "albedo_color:a", 0.0, 0.9).set_delay(0.3)
+			tw.chain().tween_callback(mi.queue_free)
+	# The horn's glow: a small bright ball at the tip, swelling for the flourish.
+	var glow := MeshInstance3D.new()
+	var gs := SphereMesh.new()
+	gs.radius = 0.08
+	gs.height = 0.16
+	glow.mesh = gs
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = SPARK
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.material_override = gm
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.visible = false
+	world.add_child(glow)
+	var shots := [
+		# 1. An empty little stage in the square, purple skirt, gold stars. Then: POOF.
+		st.establish(2.6, 6.0, 1.4, 40.0),
+		# 2. Close, posed: the introduction.
+		close1,
+		# 3. Close on her horn: it winds up, swells... and fizzles with a sad little pop.
+		{"from": Vector3.ZERO, "ease": "hold", "time": 2.4, "fov": 30.0, "dof": "look"},
+		# 4. Her face, a frontal: a wince, then smug again as if nothing happened. The challenge.
+		close2,
+		# 5. The stage and you, square on.
+		st.two_shot(3.0, 6.0, 1.3, 42.0),
+	]
+	# The horn insert, measured once she is on the stage: low and to the camera side of her.
+	var hp: Vector3 = horn.call()
+	# Her head and horn together, the horn in the top third (t1: 1.3 m off framed her ear).
+	var hf := tx.face_point()
+	shots[2]["from"] = hf.lerp(hp, 0.5) + (st.to_you * 0.85 + st.cam_side * 0.5).normalized() * 3.4 + Vector3(0, -0.1, 0)
+	shots[2]["look"] = hf.lerp(hp, 0.55)
+	shots[0]["call"] = func() -> void:
+		var tw := tx.create_tween()
+		tw.tween_interval(1.1)
+		tw.tween_callback(func() -> void:
+			puff.call(st.at + Vector3(0, TOP + 0.6, 0), 14, 0.32, SMOKE)
+			SceneSound.play(world, &"okay_sparkle")
+			tx.visible = true
+			tx.squash(Vector3(0, 1, 0), 0.4, 0.5))
+	shots[1]["call"] = Staging.both(shots[1]["call"], func() -> void:
+		tx.visible = true
+		tx.express(&"smug", 0.0))
+	shots[2]["call"] = func() -> void:
+		tx.express(&"determined", 0.15)
+		glow.visible = true
+		glow.global_position = hp
+		glow.scale = Vector3.ONE * 0.4
+		gm.albedo_color.a = 1.0
+		var tw := glow.create_tween()
+		tw.tween_property(glow, "scale", Vector3.ONE * 2.4, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		# ...and it goes out like a wet match.
+		tw.tween_property(glow, "scale", Vector3.ONE * 0.2, 0.12)
+		tw.tween_callback(func() -> void:
+			glow.visible = false
+			puff.call(hp, 5, 0.05, Color(0.5, 0.5, 0.55))
+			SceneSound.play(world, &"rump_thud", -12.0))
+	shots[3]["call"] = func() -> void:
+		glow.visible = false
+		tx.express(&"wince", 0.0)
+		var tw := tx.create_tween()
+		tw.tween_interval(0.7)
+		tw.tween_callback(func() -> void: tx.express(&"smug", 0.2))
+		tw.tween_interval(0.4)
+		tw.tween_callback(func() -> void: tx.speak("trixie/2", "...challenges anypony to a magic duel!", st.cin))
+	shots[4]["call"] = func() -> void:
+		tx.express(&"grin", 0.2)
+		tx.clip(&"rear", 0.2)
+	await st.play(shots, [stage, glow])
+	stage.queue_free()
+	glow.queue_free()
+	st.done()

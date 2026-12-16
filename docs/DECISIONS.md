@@ -176,3 +176,26 @@ Older decisions (v1 and before) are in /DECISIONS.md.
   (36 s to 32 s), and she turns to Boulder at the end.
 - Guide-trail motes (the player's wayfinding sparkles) are hidden in every staged scene: they were the pink sparkle
   by Maud's hooves.
+
+### 2026-12-16 (day): review r5, Rainbow Dash, voice training
+- SPLAT POSE (game/encounters/splat_pose.gd), a SkeletonModifier3D blended by influence: legs flung out front and
+  back with a wide sideways splay, tail laid flat, chin down. Measured, not guessed: the rig's skeleton faces +Z, and
+  a probe scene (encounters/scenes/_splat_probe.gd) holds the pose from the side, front and above. The legs flail
+  out during the fall so she lands already spread (r5: she landed standing, then splatted).
+- The same modifier with only its neck on is the general "bow the head" tool: Derpy looks down at the letters, Maud
+  bows to Boulder (a body pitch did not read).
+- Maud: Boulder moved to her far side, hidden behind her forelegs from every land-side camera until the reveal (r5:
+  it was in plain view from the first frame). The rock insert is framed from Boulder's side of the line with a 22
+  degree lens so Boulder sits outside it (measured, 30 degrees off the look line).
+- Fluttershy: every peek is one shot (she rises inside the close-up, not before the cut); the second peek rises
+  higher so the smile clears the hedge, from a different angle; she walks behind the hedge's far end and stops on the
+  line beside you, side-on.
+- WING OPEN (game/encounters/wing_open.gd): the ReVAmped rigs (Rainbow Dash, Fluttershy) have no spread-wing mesh;
+  their rest pose holds the wings out, so the modifier returns the wing bones to rest and flaps them at the base.
+- Those rigs also have no eyelid flexes: Rainbow Dash can't be shown asleep with her eyes shut yet, so her nap is
+  told by her tail draped over the cloud. Eyelid-bone closing is logged as a gap.
+- The stage runs any encounters/scenes/<name>.gd with run(ranch, player, spot, you_dir); a new pony needs no stage
+  edit.
+- Voice: GPT-SoVITS v2Pro fine-tune, per pony, on PonyPreservationProject clips (tools/voice/scripts/
+  sovits_train.py, a headless copy of the web UI's steps). PyTorch's ROCm 7.1 build runs on the RX 9070 XT. Fluttershy
+  first: 683 clean clips, 32 minutes.

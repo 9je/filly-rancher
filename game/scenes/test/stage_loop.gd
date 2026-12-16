@@ -58,7 +58,16 @@ func _take(txt: String) -> void:
 			args[kv[0]] = kv[1]
 	var o := String(args.get("out", stage_dir.path_join("take")))
 	DirAccess.make_dir_recursive_absolute(o)
-	for p in RELOAD:
+	# The fixed list, plus the scene asked for and every encounters/*.gd helper, so a new
+	# scene never needs a stage edit (t2 replayed a stale Trixie: hers wasn't on the list).
+	var paths: Array = RELOAD.duplicate()
+	var asked := "res://encounters/scenes/%s.gd" % String(args.get("scene", "derpy_opening"))
+	if FileAccess.file_exists(asked) and not paths.has(asked):
+		paths.append(asked)
+	for f in DirAccess.get_files_at("res://encounters"):
+		if f.ends_with(".gd") and not paths.has("res://encounters/" + f):
+			paths.append("res://encounters/" + f)
+	for p in paths:
 		var sc := load(p) as GDScript
 		sc.source_code = FileAccess.get_file_as_string(ProjectSettings.globalize_path(p))
 		var err := sc.reload(true)
