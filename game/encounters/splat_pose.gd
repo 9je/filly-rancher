@@ -7,8 +7,11 @@ extends SkeletonModifier3D
 ## degrees points forward, and a neck tipped by + lowers the head.
 
 ## How far the legs swing (radians): front forward, hind back, and how far they splay out.
-@export var front := deg_to_rad(-80.0)
-@export var hind := deg_to_rad(85.0)
+## Not straight out: down a little too, so the hooves reach the ground from her lowered
+## joints (owner, take 4: "not flush to the floor... legs are floating"). Shoulders sit 0.28 m
+## up and hips 0.39 m once she is dropped 0.58 m; legs about 0.85 m long.
+@export var front := deg_to_rad(-70.0)
+@export var hind := deg_to_rad(64.0)
 @export var splay := deg_to_rad(38.0)
 ## The neck tips down so her chin is on the ground (r5: head stayed up in the close-up).
 @export var neck := deg_to_rad(32.0)

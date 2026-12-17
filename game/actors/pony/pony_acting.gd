@@ -33,6 +33,10 @@ const FACES := {
 	&"smug": {&"MouthSmirk": 0.9, &"LidLowerer": 0.45, &"SarcasmBrows": 0.8},
 	&"shy": {&"MouthCurve": 0.5, &"LidLowerer": 0.35, &"ConcernBrows": 0.5, &"Cheeks": 0.3},
 	&"dazed": {&"LidLowerer": 0.3, &"MouthO": 0.15, &"JawOpen": 0.07, &"MouthWorry": 0.35, &"ConfusedBrows": 0.8},
+	# Owner, cinema take 4 ("faces are kinda funny especially the open mouth"): Derpy's knocked
+	# silly as a lopsided smile, her surprise as a small "oh", no dark open jaw.
+	&"dazed_goofy": {&"LidLowerer": 0.3, &"MouthCurve": 0.55, &"ConfusedBrows": 0.8},
+	&"oh": {&"MouthO": 0.45, &"JawOpen": 0.12, &"SurpriseBrows": 1.0},
 	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
 	&"determined": {&"LidLowerer": 0.25, &"MouthSmirk": 0.5, &"FocusedBrows": 1.0},
 }

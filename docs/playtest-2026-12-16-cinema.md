@@ -3,11 +3,11 @@ Picks from the decision page https://claude.ai/artifact/Xur5iwQ1pU4uCrGgCWKFZC. 
 
 | id | scene | owner's words | status |
 |---|---|---|---|
-| D1 | derpy | she is not flush to the floor as she falls she is misaligned and legs are floating | open |
-| D2 | derpy | still stamp flickering | open |
-| D3 | derpy | faces are kinda funny especially the open mouth expression | open |
-| D4 | derpy | right eye appears dark in some scenes | open |
-| D5 | derpy | The stand up right from falling flickers kind of weirdly | open |
+| D1 | derpy | she is not flush to the floor as she falls she is misaligned and legs are floating | fixed d18: drop 0.58 and legs angled down, she lies flush with hooves on the ground |
+| D2 | derpy | still stamp flickering | fixed d20: the letter texture is mipmapped and filtered; red-pixel count steady frame to frame |
+| D3 | derpy | faces are kinda funny especially the open mouth expression | fixed d20: Oopsie is a goofy closed smile (dazed_goofy), the letter surprise a small 'oh' |
+| D4 | derpy | right eye appears dark in some scenes | fixed derpy_v8: eyes keep 80% of the sun in the mane's shadow and are near-flat by N.L; both eyes gold |
+| D5 | derpy | The stand up right from falling flickers kind of weirdly | fixed d19: two-stage get-up (chest onto forelegs, then hind end) over about 0.75 s, no overshoot |
 | M1 | maud | There is a long pause between "this is not..." "boulder" | fixed m14: the line's trailing silence and the reveal push cut (shot 4 4.2->3.5 s, reveal 2.6->2.0, plonk at 0.35 s) |
 | M2 | maud | Her eyes also look straight as she looks down at the rock | fixed m14: gaze sign was inverted (down is +y); her head bows to the rock during the line |
 | F1 | fluttershy | Hair is clipping into floor peeking out of bush it looks bad | open |

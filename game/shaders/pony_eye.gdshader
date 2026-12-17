@@ -92,5 +92,9 @@ void fragment() {
 
 void light() {
 	float ndl = clamp(dot(NORMAL, LIGHT) * 0.5 + 0.5, 0.0, 1.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * mix(0.55, 1.0, ndl) * ATTENUATION;
+	// Eyes stay bright in the mane's cast shadow, the way the show draws them (owner, cinema
+	// take 4: Derpy's "right eye appears dark in some scenes"); lamps fall off as before.
+	float a = LIGHT_IS_DIRECTIONAL ? mix(0.8, 1.0, ATTENUATION) : ATTENUATION;
+	// Near-flat by N.L too: at 0.55 the eye turned from the sun went grey and gold read olive.
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(0.85, 1.0, ndl) * a;
 }

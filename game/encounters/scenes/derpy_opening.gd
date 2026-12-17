@@ -10,7 +10,7 @@ extends RefCounted
 const SplatPoseScript := preload("res://encounters/splat_pose.gd")
 ## How far her body drops when she lies splatted, legs out flat (metres, her rig's scale).
 const MailbagScript := preload("res://encounters/mailbag.gd")
-const SPLAT_DROP := -0.42
+const SPLAT_DROP := -0.58  # belly on the ground (take 4: -0.42 left her legs in the air)
 
 
 static func run(ranch: Node, player: Node3D) -> void:
@@ -146,7 +146,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 					derpy.create_tween().tween_property(derpy.body, "position:y", SPLAT_DROP, 0.07)
 					SceneSound.play(world, &"rump_thud")
 					derpy.squash(Vector3(0, 1, 0), 0.5, 0.6)
-					derpy.express(&"dazed", 0.06)
+					derpy.express(&"dazed_goofy", 0.06)
 					cin.kick(0.03))
 				tw.tween_interval(0.01)},
 		# 5. On the ground: dazed, eyes every which way, little stars round her head. "Oopsie."
@@ -174,11 +174,17 @@ static func run(ranch: Node, player: Node3D) -> void:
 				t2.set_parallel(true)
 				# A scramble: hooves under her (the lie pose blends to standing over half a
 				# second), a wobble, a little hop, landing with a thud (r4: popped up in 4 frames).
+				# Two stages, front end first (take 4: flat to standing in four frames read as a
+				# flicker): chest up onto her forelegs, then the hind end follows. No overshoot.
 				t2.tween_callback(func() -> void:
-					splat.create_tween().tween_property(splat, "influence", 0.0, 0.45) \
-						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					var up := splat.create_tween()
+					up.tween_property(splat, "front", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+					up.tween_property(splat, "influence", 0.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 					SceneSound.play(world, &"spin_swish"))
-				t2.tween_property(derpy.body, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				t2.tween_property(derpy.body, "rotation:x", -0.22, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				t2.tween_property(derpy.body, "position:y", SPLAT_DROP * 0.45, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				t2.chain().tween_property(derpy.body, "rotation:x", 0.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				t2.tween_property(derpy.body, "position:y", 0.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				t2.tween_property(derpy.body, "rotation:z", 0.12, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 				t2.set_parallel(false)
 				t2.tween_property(derpy.body, "rotation:z", -0.08, 0.2).set_trans(Tween.TRANS_SINE)
@@ -223,7 +229,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 				tw.tween_interval(1.0)
 				tw.tween_callback(func() -> void:
 					SceneSound.play(world, &"letters_flutter")
-					derpy.express(&"gasp", 0.08))
+					derpy.express(&"oh", 0.08))
 				tw.tween_interval(0.9)
 				tw.tween_callback(func() -> void:
 					derpy.acting.gaze(Vector2.ZERO)

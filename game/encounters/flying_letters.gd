@@ -91,8 +91,12 @@ static func _envelope_material() -> StandardMaterial3D:
 	for y in 42:
 		img.set_pixel(0, y, ink)
 		img.set_pixel(63, y, ink)
+	# Mipmapped and filtered (owner, cinema take 4: "still stamp flickering": unfiltered, the
+	# little red stamp aliased in and out on far letters as the camera moved).
+	img.generate_mipmaps()
 	_mat = StandardMaterial3D.new()
 	_mat.albedo_texture = ImageTexture.create_from_image(img)
+	_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return _mat
