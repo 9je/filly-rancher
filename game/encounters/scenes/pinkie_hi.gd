@@ -68,7 +68,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# THE MAILBOX: a post and a round-topped box, its door toward you, a red flag. It stands
 	# behind her spot: she springs out toward you, seen side-on (take 1: beside her spot, she
 	# sprang straight into the insert's lens).
-	var box_at := st.on_ground(st.at - st.to_you * 1.3)
+	# Take 7: 1.3 m back clipped her rump into the box; 2.0 m clears it.
+	var box_at := st.on_ground(st.at - st.to_you * 2.0)
 	var mb := Node3D.new()
 	mb.name = "PinkieMailbox"
 	world.add_child(mb)
@@ -184,11 +185,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 3. Her, a beat too close, grinning. "Follow me!"
 		close,
 		# 4. Wider: one bounce, POP, confetti; the door claps shut; a balloon drifts off.
-		st.two_shot(3.6, 5.0, 1.2, 42.0),
+		# Wide enough for the mailbox, 2 m behind her now (its door claps, a balloon goes).
+		st.two_shot(3.6, 6.4, 1.3, 46.0),
 	]
 	var mid := door_at.lerp(st.at + Vector3(0, 0.7, 0), 0.5)
-	shots[1]["look"] = mid + Vector3(0, -0.1, 0)
-	shots[1]["from"] = st._cam(mid + (st.cam_side + st.to_you * 0.25).normalized() * 3.6 + Vector3(0, 0.15, 0))
+	# Take 8: wider with the box 2 m back, and looking a little higher, so her head stays in.
+	shots[1]["look"] = mid + Vector3(0, 0.3, 0)
+	shots[1]["from"] = st._cam(mid + (st.cam_side + st.to_you * 0.25).normalized() * 5.3 + Vector3(0, 0.55, 0))
 	shots[0]["call"] = func() -> void:
 		var tw := pk.create_tween()
 		tw.tween_interval(1.2)
@@ -223,9 +226,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			# and pinkie_v1 had one frame of her full size on her mark (frame 132).
 			arc.call(0.0)
 			pk.visible = true
-			pk.create_tween().tween_method(arc, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			pk.create_tween().tween_method(arc, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			var tl := pk.create_tween()
-			tl.tween_interval(0.56)
+			tl.tween_interval(0.66)
 			tl.tween_callback(func() -> void:
 				pk.scale = Vector3.ONE
 				pk.global_position = land

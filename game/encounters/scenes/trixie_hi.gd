@@ -211,13 +211,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	shots[3]["call"] = func() -> void:
 		glow.visible = false
 		tx.express(&"dazed", 0.0)
-		# Her horn still smoking while she talks big: a thin wisp off the tip.
-		var wisp := tx.create_tween().set_loops(9)
-		var wi := {"n": 2}
-		wisp.tween_callback(func() -> void:
-			wi["n"] = 5 - int(wi["n"])
-			puff.call(horn.call() + Vector3(0, 0.04, 0), int(wi["n"]), 0.035, Color(0.5, 0.49, 0.54, 0.7)))
-		wisp.tween_interval(0.42)
+		# Take 7: no horn wisp while she brags (it read as a buggy second cloud).
 		var tw := tx.create_tween()
 		tw.tween_interval(0.6)
 		tw.tween_callback(func() -> void:

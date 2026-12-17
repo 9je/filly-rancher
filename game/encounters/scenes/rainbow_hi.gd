@@ -161,7 +161,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	if coat is ShaderMaterial:
 		# Her coat, sky blue (her texture's commonest color is not her coat: the lids came out
 		# pale, rainbow_v7).
-		var col := Color(0.47, 0.76, 0.95)
+		# A shade under her coat: the eyeball bulges out under the shut lid and catches more
+		# light than her face, so her own coat color showed as a pale disc there (take 7).
+		var col := Color(0.47, 0.76, 0.95).darkened(0.12)
 		var flat := (coat as ShaderMaterial).duplicate() as ShaderMaterial
 		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 		img.fill(Color(col.r, col.g, col.b, 1.0))
@@ -205,20 +207,20 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void: bump.call(0.12))
 		tw.tween_interval(0.35)
 		tw.tween_callback(func() -> void:
-			rd.acting.blink_interval = Vector2(2.0, 4.0)
-			shut.call(false)
-			# She wakes glaring at whoever bumped her cloud (with no gaze target her irises
-			# sit at the front of her eyes: blank whites from this angle, take-6 face test).
-			var look_at := player.global_position + Vector3(0, 0.9, 0)
-			for f in face:
-				f.set("gaze_at", look_at)
-			# Half-lidded glare, not eyes wide: "one eye open, annoyed", and seen side-on a
-			# wide-open eye here was a blank white disc (take-6 face test).
-			var glare: Dictionary = (PonyActing.FACES[&"angry"] as Dictionary).duplicate()
-			glare[&"CloseEyes"] = 0.55
-			rd.acting.set_weights(glare, 0.25))
+			# Take 7 ("pupils on head"): from this three-quarters-behind angle an open eye shows
+			# its iris past her nose bridge whatever she looks at (t8b, t8c), and turned to the
+			# lens her forelock covers her face (t8d). So she grumbles awake with her eyes still
+			# shut, brows down and a scowl; they open as she launches in the next shot.
+			var grump: Dictionary = (PonyActing.FACES[&"angry"] as Dictionary).duplicate()
+			grump[&"CloseEyes"] = 1.0
+			rd.acting.set_weights(grump, 0.2)
+			shut.call(true))
 	shots[2]["call"] = func() -> void:
 		breathe.kill()
+		rd.acting.blink_interval = Vector2(2.0, 4.0)
+		shut.call(false)
+		for f in face:
+			f.set("gaze_at", Vector3.INF)
 		# The spread pair out for flight (take 6: "wings are stagnant", the folded pair flapped
 		# against her side, unseen).
 		PonyWings.set_spread(rd.body, true)

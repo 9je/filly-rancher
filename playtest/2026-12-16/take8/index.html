@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinema take 8</title>
+<meta name="claude:search" content="A review page for a pony ranch game's cutscenes and voices. Watch eight short scenes and mark each keep, fix or redo. Choices save as you click.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16121f);--ink:light-dark(#22182e,#f3eefb);--mute:light-dark(#6b5f7a,#b3a8c4);--sky:light-dark(#8fd3f5,#1f3a52);--pink:#f45b9e;--card:light-dark(#f6f2fb,#221b2e);--line:light-dark(#e4dcee,#3a3048)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);padding:28px 16px 22px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font:700 44px/1.05 Fredoka,sans-serif;margin:0 0 8px}
+h2{font:600 30px/1.1 Fredoka,sans-serif;margin:40px 0 4px}
+h3{font:600 21px/1.2 Fredoka,sans-serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px}
+.meter{flex:1 1 220px;height:14px;background:light-dark(#ffffff88,#0004);border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--pink);width:0;transition:width .3s}
+#count{font:600 18px Fredoka,sans-serif}
+#save{font-size:14px;color:var(--mute)}
+button{font:600 15px Nunito,sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+.sc{background:var(--card);border-radius:16px;padding:12px}
+video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9;display:block;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+textarea{width:100%;font:16px Nunito,sans-serif;border:2px solid var(--line);border-radius:10px;padding:8px;margin-top:10px;background:var(--bg);color:var(--ink);min-height:44px;resize:vertical}
+.pony{background:var(--card);border-radius:16px;padding:14px;margin-top:16px}
+.real{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.ln{border-top:2px solid var(--line);padding-top:12px;margin-top:12px}
+.q{font:600 18px Fredoka,sans-serif;margin:0 0 8px}
+.takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tk{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.tk button{border:0;border-radius:0;min-height:44px}
+.tk .pl{flex:none;width:44px;padding:0;font-size:16px}
+.tk .pk{flex:1;text-align:start;padding:6px 10px}
+.tk.on{border-color:var(--pink)}
+.tk.on .pk{background:var(--pink);color:#fff}
+.tk .pk small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.none{margin-top:8px}
+footer{margin:48px 0 32px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+<header><div class="w"><h1>Your calls: cinema take 8</h1><p class="sub" style="color:inherit;opacity:.8">Every take-7 note worked on. Octavia was a keep, so she is not here. Choices save as you make them.</p><div class="bar"><span id="count">0 of 0 decided</span><div class="meter"><i id="m"></i></div><span id="save">Connecting...</span><button id="copy">Copy my picks</button></div></div></header><main class="w"><h2>Fixed from your notes</h2><p class="sub">What changed is under each one.</p><div class="scenes"><div class="sc"><video controls preload="metadata" poster="v/thumb_fluttershy.jpg" src="v/fluttershy.mp4"></video><h3>Fluttershy</h3><p class="sub">Rebuilt birds (big eyes, tails, folded wings, sitting on the hedge). She walks round the hedge's end with room to spare. Butterflies fly off before she reaches you.</p><div class="opts"><button data-k="scene_fluttershy" data-v="keep">Keep</button><button data-k="scene_fluttershy" data-v="fix">Fix</button><button data-k="scene_fluttershy" data-v="redo">Redo</button></div><textarea data-n="scene_fluttershy" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_derpy.jpg" src="v/derpy.mp4"></video><h3>Derpy</h3><p class="sub">New dazed stars: puffy, gold, outlined, circling her head on a tilted ring and twinkling.</p><div class="opts"><button data-k="scene_derpy" data-v="keep">Keep</button><button data-k="scene_derpy" data-v="fix">Fix</button><button data-k="scene_derpy" data-v="redo">Redo</button></div><textarea data-n="scene_derpy" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_maud.jpg" src="v/maud.mp4"></video><h3>Maud</h3><p class="sub">Your idea: the pan finds a huge boulder, the only rock in view. A beat. “That's a rock. It's not Boulder.”</p><div class="opts"><button data-k="scene_maud" data-v="keep">Keep</button><button data-k="scene_maud" data-v="fix">Fix</button><button data-k="scene_maud" data-v="redo">Redo</button></div><textarea data-n="scene_maud" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_trixie.jpg" src="v/trixie.mp4"></video><h3>Trixie</h3><p class="sub">No horn smoke while she brags.</p><div class="opts"><button data-k="scene_trixie" data-v="keep">Keep</button><button data-k="scene_trixie" data-v="fix">Fix</button><button data-k="scene_trixie" data-v="redo">Redo</button></div><textarea data-n="scene_trixie" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_rainbow.jpg" src="v/rainbow.mp4"></video><h3>Rainbow Dash</h3><p class="sub">No more pupils on her head: she wakes grumpy with her eyes shut and only opens them once she takes off. Shut lid a shade darker, so no pale disc.</p><div class="opts"><button data-k="scene_rainbow" data-v="keep">Keep</button><button data-k="scene_rainbow" data-v="fix">Fix</button><button data-k="scene_rainbow" data-v="redo">Redo</button></div><textarea data-n="scene_rainbow" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_pinkie.jpg" src="v/pinkie.mp4"></video><h3>Pinkie Pie</h3><p class="sub">Mailbox 2 m behind her: no clipping. Wider side shot so her head stays in.</p><div class="opts"><button data-k="scene_pinkie" data-v="keep">Keep</button><button data-k="scene_pinkie" data-v="fix">Fix</button><button data-k="scene_pinkie" data-v="redo">Redo</button></div><textarea data-n="scene_pinkie" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_applejack.jpg" src="v/applejack.mp4"></video><h3>Applejack</h3><p class="sub">Tree moved so her hooves reach it; her tail stays clear of the trunk. New ending: the APPLE.MOV line and her “Fuck you, I can eat all these apples.”</p><div class="opts"><button data-k="scene_applejack" data-v="keep">Keep</button><button data-k="scene_applejack" data-v="fix">Fix</button><button data-k="scene_applejack" data-v="redo">Redo</button></div><textarea data-n="scene_applejack" placeholder="What's wrong? (optional)"></textarea></div><div class="sc"><video controls preload="metadata" poster="v/thumb_rarity.jpg" src="v/rarity.mp4"></video><h3>Rarity</h3><p class="sub">Your call: a smooth swoon onto a bigger chaise, lying on her side with her head on the bolster and legs folded. Then one eye cracks open: are you watching?</p><div class="opts"><button data-k="scene_rarity" data-v="keep">Keep</button><button data-k="scene_rarity" data-v="fix">Fix</button><button data-k="scene_rarity" data-v="redo">Redo</button></div><textarea data-n="scene_rarity" placeholder="What's wrong? (optional)"></textarea></div></div><footer>Built for the take-8 review, 2026-12-17.</footer></main><script>
+const KEYS=['scene_fluttershy', 'scene_derpy', 'scene_maud', 'scene_trixie', 'scene_rainbow', 'scene_pinkie', 'scene_applejack', 'scene_rarity'];const $=id=>document.getElementById(id);let st={},audio=null,cur="";
+function paint(){document.querySelectorAll("button[data-k]").forEach(b=>{const on=st[b.dataset.k]?.v===b.dataset.v;b.setAttribute("aria-pressed",on);const t=b.closest(".tk");if(t)t.classList.toggle("on",on)});
+ document.querySelectorAll("textarea[data-n]").forEach(t=>{if(document.activeElement!==t&&st[t.dataset.n]?.note!==undefined)t.value=st[t.dataset.n].note});
+ const n=KEYS.filter(k=>st[k]?.v).length;$("count").textContent=`${n} of ${KEYS.length} decided`;$("m").style.width=(100*n/KEYS.length)+"%"}
+let db=null,timers={},q=Promise.resolve();
+function save(k){st[k].at=new Date().toString();if(!db){$("save").textContent="Not saved: use Copy";return}
+ q=q.then(()=>db.doc("picks/"+k).set({...st[k]})).then(()=>{$("save").textContent="Saved"},()=>{$("save").textContent="Save failed: use Copy"})}
+document.addEventListener("click",e=>{const p=e.target.closest(".play");
+ if(p){if(audio){audio.pause();document.querySelectorAll(".play").forEach(b=>b.style.opacity="")}
+  if(audio&&cur===p.dataset.src&&!audio.ended){audio=null;cur="";return}
+  audio=new Audio(p.dataset.src);cur=p.dataset.src;p.style.opacity=".55";audio.onended=()=>p.style.opacity="";audio.play().catch(()=>{});return}
+ const b=e.target.closest("button[data-k]");
+ if(b){const k=b.dataset.k;st[k]={...(st[k]||{}),v:st[k]?.v===b.dataset.v?"":b.dataset.v};paint();save(k);return}
+ if(e.target.id==="copy"){const lines=KEYS.filter(k=>st[k]&&(st[k].v||st[k].note)).map(k=>`${k}: ${st[k].v||"-"}${st[k].note?" ("+st[k].note+")":""}`);
+  navigator.clipboard.writeText(lines.join("\n")||"(no picks yet)").then(()=>{e.target.textContent="Copied"},()=>{e.target.textContent="Copy blocked"})}});
+document.addEventListener("input",e=>{const k=e.target.dataset?.n;if(!k)return;st[k]={...(st[k]||{}),note:e.target.value};clearTimeout(timers[k]);timers[k]=setTimeout(()=>{paint();save(k)},700)});
+paint();const to=setTimeout(()=>{$("save").textContent="Offline: use Copy"},10000);
+(async()=>{try{db=await window.claude?.use?.("db")}catch(e){db=null}
+ if(!db){clearTimeout(to);$("save").textContent="Not saving here: use Copy";return}
+ db.collection("picks").onSnapshot(s=>{clearTimeout(to);s.docs.forEach(d=>{const id=d.id||d.ref?.id;if(id)st[id]={...d.data()}});paint();$("save").textContent="Ready"},()=>{clearTimeout(to);$("save").textContent="Couldn't load: use Copy"})})();
+</script></body></html>

@@ -167,7 +167,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var perches := [-1.02, -0.7, 0.52, 0.8, 1.08]
 	var perch_at := func(i: int) -> Vector3:
 		var lx: float = perches[i]
-		return hedge.to_global(Vector3(lx, top_y.call(lx) + 0.04, 0.0))
+		return hedge.to_global(Vector3(lx, top_y.call(lx) - 0.025, 0.0))
 	var cam7: Vector3 = shots[6]["from"]
 	var land := func(i: int) -> void:
 		var b := Critters.bird(bird_cols[i])
@@ -239,8 +239,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# From just past the hedge's end (it runs 1.4 m each side) round to your side of it.
 		# Round the hedge's FAR end, so from the side-on camera she slips behind it and comes
 		# out on your side of it (f13: round the near end she swung past the lens).
-		var behind := st.on_ground(hedge_at - st.cam_side * 1.8 - st.to_you * 0.25)
-		var round := st.on_ground(hedge_at - st.cam_side * 1.7 + st.to_you * 0.7)
+		# Take 7 (her tail through the hedge): the hedge's end clump reaches 1.93 m out from its
+		# middle (1.38 m x its 1.4 scale) and 0.94 m to each face; the turn was at 1.8 m, inside
+		# it. Now round it with her body 0.5 m clear of the clumps.
+		var behind := st.on_ground(hedge_at - st.cam_side * 2.5 - st.to_you * 0.55)
+		var round := st.on_ground(hedge_at - st.cam_side * 2.45 + st.to_you * 0.95)
 		# Far enough out that her rear end clears the hedge once she turns to you (f10).
 		# On the line between you, side-on to the camera, her rear clear of the hedge and her
 		# nose clear of yours (r5: she ended nose to nose, her back to the camera).
@@ -256,9 +259,34 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# One smooth curve round the hedge's end (take 4: she pivoted on the spot at each
 		# corner), with her butterflies about her.
 		# Wide of her and above her head (take 5: at 0.55 m they flew through her).
-		fx.append_array(Critters.orbit_butterflies(world, fl, 3, 2.0, 1.15))
-		var tw := FlyPath.walk(fl, [start, behind, round, front], 3.5)
+		var flies := Critters.orbit_butterflies(world, fl, 3, 2.0, 1.15)
+		fx.append_array(flies)
+		var tw := FlyPath.walk(fl, [start, behind, round, front], 4.0)
+		# MEASURED: the nearest any of her bones (tail and mane tips included) comes to the
+		# hedge's clumps over the walk, in metres; negative is inside a clump.
+		var sk := fl.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var worst := {"d": 99.0, "bone": "", "t": 0.0, "pos": Vector3.ZERO}
+		var probe := fl.create_tween()
+		probe.tween_method(func(tt: float) -> void:
+			for bi in sk.get_bone_count():
+				var p := hedge.to_local(sk.global_transform * sk.get_bone_global_pose(bi).origin)
+				for c: Array in clumps:
+					var r := float(c[3])
+					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[2]))) / Vector3(r, r * 0.85, r)
+					var d := (q.length() - 1.0) * r * 1.25
+					if d < float(worst["d"]):
+						worst["d"] = d
+						worst["bone"] = sk.get_bone_name(bi)
+						worst["t"] = tt
+						worst["pos"] = p, 0.0, 4.2, 4.2)
+		probe.tween_callback(func() -> void:
+			print("PATH_HEDGE nearest bone to hedge %.2f m (%s at %.2f s, hedge-local %s)" % [worst["d"], worst["bone"], worst["t"], str(worst["pos"])]))
 		tw.tween_callback(func() -> void: fl.clip(&"idle", 0.25))
+		# Before she is by you, her butterflies go off up and away (an orbit 1.15 m round her
+		# went through your head once she stood 1.25 m from you).
+		var rel := fl.create_tween()
+		rel.tween_interval(2.6)
+		rel.tween_callback(func() -> void: Critters.release_butterflies(flies, -st.to_you - st.cam_side * 0.5))
 		# Then she turns to you, eased (not snapped).
 		var y0 := {"v": 0.0}
 		tw.tween_callback(func() -> void: y0["v"] = fl.rotation.y)

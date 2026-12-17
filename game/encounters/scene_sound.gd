@@ -62,6 +62,9 @@ const CUES := {
 	&"party_pop": {"path": "pinkie/party_pop.wav", "bus": BUS_EFFECTS, "db": 2.0, "loop": false},
 	&"pop_up": {"path": "pinkie/pop_up.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"pinkie_tag": {"path": "pinkie/pinkie_tag.ogg", "bus": BUS_MUSIC, "db": -3.0, "loop": false},
+	# Applejack: the APPLE.MOV nod (owner's pick, fan audio, private use). The other voice's line;
+	# her reply is her voice take, voice/proof/applejack/applemov.wav.
+	&"applemov_cant": {"path": "applejack/applemov_cant.ogg", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
 }
 
 

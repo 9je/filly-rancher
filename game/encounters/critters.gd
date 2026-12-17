@@ -16,8 +16,8 @@ static func _ball(parent: Node3D, r: float, mat: Material, at: Vector3, s := Vec
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
+	sm.radial_segments = 24
+	sm.rings = 12
 	mi.mesh = sm
 	mi.material_override = mat
 	parent.add_child(mi)
@@ -26,32 +26,65 @@ static func _ball(parent: Node3D, r: float, mat: Material, at: Vector3, s := Vec
 	return mi
 
 
-## A round little songbird, facing -Z, with two wings that flap (children "WingL"/"WingR").
+## A round little songbird in the show's style, facing -Z: one soft egg of a body with the
+## head grown out of it, big eyes (white, black pupil, a glint), a short tail fanned up, wings
+## folded at its sides that flap (children "WingL"/"WingR"), two twig legs. Its origin is at
+## its feet, so it sits ON whatever it is placed on (take 7: "birds look bad": lumpy balls,
+## pin-dot eyes, wings left up, bodies sunk into the hedge).
 static func bird(c: Color) -> Node3D:
 	var b := Node3D.new()
 	b.name = "Bird"
 	var body := _mat(c)
-	_ball(b, 0.07, body, Vector3.ZERO, Vector3(1.0, 0.95, 1.25))
-	_ball(b, 0.05, body, Vector3(0, 0.06, -0.07))
-	_ball(b, 0.055, _mat(c.lightened(0.55)), Vector3(0, -0.015, -0.03), Vector3(0.9, 0.8, 1.0))
+	var belly := _mat(c.lightened(0.6))
+	var dark := _mat(c.darkened(0.25))
+	var orange := _mat(Color(1.0, 0.62, 0.18))
+	var white := _mat(Color(1, 1, 1))
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var black := _mat(Color(0.04, 0.04, 0.07))
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Lifted so the feet are at y 0.
+	const UP := 0.092
+	_ball(b, 0.072, body, Vector3(0, UP, 0.005), Vector3(1.0, 0.96, 1.12))
+	_ball(b, 0.058, body, Vector3(0, UP + 0.06, -0.045))
+	_ball(b, 0.056, belly, Vector3(0, UP - 0.012, -0.03), Vector3(0.86, 0.85, 0.9))
+	# Tail: a flat fan, tipped up behind.
+	var tail := _ball(b, 0.05, dark, Vector3(0, UP + 0.03, 0.095), Vector3(0.75, 0.16, 1.5))
+	tail.rotation.x = -0.55
 	var beak := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
-	cone.bottom_radius = 0.014
-	cone.height = 0.035
+	cone.bottom_radius = 0.016
+	cone.height = 0.04
+	cone.radial_segments = 12
 	beak.mesh = cone
-	beak.material_override = _mat(Color(1.0, 0.68, 0.2))
+	beak.material_override = orange
 	b.add_child(beak)
-	beak.position = Vector3(0, 0.055, -0.125)
-	beak.rotation.x = -PI / 2.0
-	var eye := _mat(Color(0.05, 0.05, 0.08))
+	beak.position = Vector3(0, UP + 0.05, -0.112)
+	beak.rotation.x = -PI / 2.0 - 0.15
 	for s: float in [-1.0, 1.0]:
-		_ball(b, 0.009, eye, Vector3(s * 0.03, 0.075, -0.105))
+		# Eyes: big, set to the front of the head, the show's tall ovals.
+		var eye := _ball(b, 0.021, white, Vector3(s * 0.027, UP + 0.075, -0.088), Vector3(0.85, 1.2, 0.55))
+		eye.rotation.y = s * 0.35
+		_ball(b, 0.0135, black, Vector3(s * 0.026, UP + 0.073, -0.098), Vector3(0.85, 1.15, 0.5))
+		_ball(b, 0.0045, white, Vector3(s * 0.022, UP + 0.083, -0.104))
+		# A wing folded flat along its side, pivoting at the shoulder.
 		var pivot := Node3D.new()
 		pivot.name = "WingL" if s < 0 else "WingR"
 		b.add_child(pivot)
-		pivot.position = Vector3(s * 0.05, 0.02, 0)
-		_ball(pivot, 0.05, body, Vector3(s * 0.06, 0, 0.01), Vector3(1.3, 0.25, 0.9))
+		pivot.position = Vector3(s * 0.058, UP + 0.03, -0.01)
+		_ball(pivot, 0.05, dark, Vector3(s * 0.008, -0.022, 0.035), Vector3(0.3, 0.72, 1.3))
+		# Twig legs.
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.006
+		lm.bottom_radius = 0.006
+		lm.height = 0.036
+		lm.radial_segments = 6
+		leg.mesh = lm
+		leg.material_override = orange
+		b.add_child(leg)
+		leg.position = Vector3(s * 0.022, 0.018, 0.0)
+		_ball(b, 0.011, orange, Vector3(s * 0.022, 0.004, -0.01), Vector3(1.0, 0.4, 1.6))
 	ToonStyler.style(b, &"prop", {})
 	return b
 
@@ -111,6 +144,9 @@ static func flap(node: Node3D, angle: float, hz: float, secs: float) -> void:
 		var a := sin(t * TAU * hz) * angle
 		l.rotation.z = a
 		r.rotation.z = -a, 0.0, secs, secs)
+	# Folded again at the end (take 7: perched birds sat with their wings stuck up).
+	tw.tween_property(l, "rotation:z", 0.0, 0.08)
+	tw.parallel().tween_property(r, "rotation:z", 0.0, 0.08)
 
 
 ## A flock bursts out of `at`: `n` birds fly up and away in a fan centred on `away`, flapping,
@@ -156,7 +192,7 @@ static func orbit_butterflies(world: Node3D, target: Node3D, n: int, height := 1
 		var speed := 1.1 + 0.25 * float(i)
 		var tw := b.create_tween().set_loops()
 		tw.tween_method(func(t: float) -> void:
-			if not is_instance_valid(target):
+			if not is_instance_valid(target) or b.has_meta(&"released"):
 				return
 			var a := phase + t * speed
 			var c := target.global_position
@@ -165,3 +201,22 @@ static func orbit_butterflies(world: Node3D, target: Node3D, n: int, height := 1
 		flap(b, 1.0, 4.0, 60.0)
 		out.append(b)
 	return out
+
+
+## Let orbiting butterflies go: each leaves its orbit and drifts up and off along `away`,
+## fading, then is freed (take 7: once she stood by you, the orbit went through your head).
+static func release_butterflies(bs: Array, away: Vector3, secs := 2.2) -> void:
+	var i := 0
+	for b: Node3D in bs:
+		if not is_instance_valid(b):
+			continue
+		b.set_meta(&"released", true)
+		var from := b.global_position
+		var side := away.cross(Vector3.UP).normalized() * (float(i) - 1.0) * 0.8
+		var to := from + away.normalized() * 2.5 + side + Vector3(0, 2.2 + 0.3 * i, 0)
+		b.look_at(to, Vector3.UP)
+		var tw := b.create_tween()
+		tw.tween_property(b, "global_position", to, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(b, "scale", Vector3.ONE * 0.5, secs).set_delay(secs * 0.4)
+		tw.tween_callback(func() -> void: b.visible = false)
+		i += 1

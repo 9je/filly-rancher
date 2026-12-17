@@ -7,6 +7,10 @@ Conventions:
 - **Gates:** scenes under `game/scenes/test/` print `<NAME>_OK` / `<NAME>_FAILED`.
 - **Shots:** `tools/capture_shots.sh` (added in M0) renders the key-scene list into `build/shots/`.
 
+## Next up (owner, 2026-12-17)
+- **Playtest tuning menu:** a debug-build-only panel the owner opens during a playtest to adjust gameplay constants live (hunt/trust, speeds, economy numbers), each slider bounded, with reset and a "copy values" button so tuned numbers can be written back. After the take-8 cinema round. (Not a stallion resize: the owner withdrew that.)
+- **Bit idea (owner): the Pulp Fiction "flock of seagulls" bit.** Maud, dead flat, to Pinkie (the curly hair): "You. Flock of Seagulls. You know why we're here?" Pinkie, mid-snack, frozen. Maud over Trixie: the menace in a monotone is the joke, and sisters make it stranger. Home: a ranch "visit" scene that fires only once both are on your ranch (owner: it needs both characters). Maud walks up to Pinkie's pen, the line, a beat, then Maud hands her a rock: "Brought you a rock." Pinkie: "AWW!" Needs a voice take for each. After take 8.
+
 ---
 
 ## M0. Foundation

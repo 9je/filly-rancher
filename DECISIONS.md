@@ -1120,3 +1120,11 @@ And (owner: "It just appears in front of him I want it to look like he pulls it 
 
 ## 2026-12-11 -- Character customization: a better cutie mark editor
 The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they look as thick as before), the canvas is 304 px on screen (was 256), and the editor gains: a rainbow ink pot (any colour, for the brush, the bucket and a selected stamp), a fill bucket, a mirror toggle (left-right symmetric drawing and fills), and six stamps instead of three, each new one landing in its own spot. To fit 1080 the step drops its "Your cutie mark; draw it yourself" line, which the step tab already says. Layers were left out: six movable stamps over a paint layer already are layers, and a layer panel would not fit.
+
+## 2026-12-17 -- Cinema take 8 calls
+- Rarity: the faint is a smooth roll onto her side on a bigger chaise (owner: "smoothly on her bed on her side should be the case"). Placed by her torso, not her feet, which is why take 7 hung off the couch. The "misses the couch" gag tried in between was dropped. The splat pose now finds numbered neck bones (DEF_Neck1); it never moved Rarity's head before.
+- Rainbow Dash wakes with her eyes shut and opens them only in flight: three gaze fixes still left her far iris past her nose bridge in the waking close-up.
+- Maud's "Boulder" is a procedural lumpy crag, not the scaled rock_largeA (an 8 m slab over the river). The pan skips scattered rocks so it lands on the one big rock.
+- Applejack's APPLE.MOV opener plays off-screen as audio with a caption; only her reply is lip-synced.
+- Bit ideas logged, not built: the Maud/Pinkie "flock of seagulls" ranch visit (fires only when both are on the ranch), and a playtest tuning menu for constants. The owner withdrew the stallion-resize request.
+- Disk cleanup (owner-authorized): old stage frames, superseded builds, merged agent worktrees, old voice checkpoints and models. tools/econ_sim stays: CORE_LOOP phase 4 re-tunes the economy with it.

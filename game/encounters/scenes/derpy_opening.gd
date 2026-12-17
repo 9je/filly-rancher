@@ -334,45 +334,90 @@ static func _wall_hit(world: Node3D, from: Vector3, to: Vector3) -> Vector3:
 	return r.position
 
 
-## Three little stars circling her head (the show's dazed gag): flat five-point stars that
-## always face the camera, wheeling round above her ears.
+## Little stars circling her head (the show's dazed gag). Take 7 ("stars around head could be
+## better"): puffy toon stars (a raised middle, shaded, a dark gold outline) on a tilted ring that
+## wobbles and follows her head, each turned to the camera, rolling and twinkling on its own
+## beat. The ring turns once in 1.7 s: slow enough that 30 fps never strobes it.
 static func _stars(world: Node3D, a: StageActor) -> Node3D:
 	var ring := Node3D.new()
 	world.add_child(ring)
-	ring.global_position = a.face_point() + Vector3(0, 0.22, 0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.9, 0.3)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var star := _star_mesh(0.075, 0.032)
-	for i in 3:
+	var hub := Node3D.new()
+	ring.add_child(hub)
+	ring.global_position = a.face_point() + Vector3(0, 0.12, 0)
+	var outline := StandardMaterial3D.new()
+	outline.albedo_color = Color(0.62, 0.36, 0.05)
+	outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outline.cull_mode = BaseMaterial3D.CULL_FRONT
+	outline.grow = true
+	outline.grow_amount = 0.008
+	var cols := [Color(1.0, 0.86, 0.2), Color(1.0, 0.95, 0.55), Color(1.0, 0.8, 0.15), Color(1.0, 0.93, 0.45)]
+	var star := _star_mesh(0.07, 0.03, 0.026)
+	var stars: Array[MeshInstance3D] = []
+	const N := 4
+	for i in N:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = cols[i]
+		mat.emission_enabled = true
+		mat.emission = cols[i]
+		mat.emission_energy_multiplier = 0.45
+		mat.roughness = 0.6
+		# Both faces drawn: t8b's stars were wound the culled way round and never showed.
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.next_pass = outline
 		var m := MeshInstance3D.new()
 		m.mesh = star
 		m.material_override = mat
-		ring.add_child(m)
-		var ang := TAU * i / 3.0
-		m.position = Vector3(cos(ang), 0.04 * sin(ang * 2.0), sin(ang)) * 0.3
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hub.add_child(m)
+		var ang := TAU * i / float(N)
+		m.position = Vector3(cos(ang), 0.0, sin(ang)) * 0.55
+		stars.append(m)
+	# The tilt: 16 degrees, its low side wandering round (a lazy wobble, 0.4 Hz).
+	ring.rotation = Vector3(deg_to_rad(16.0), 0, 0)
 	var tw := ring.create_tween().set_loops()
-	tw.tween_property(ring, "rotation:y", TAU, 0.9).from(0.0)
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(a):
+			return
+		ring.global_position = ring.global_position.lerp(a.face_point() + Vector3(0, 0.12, 0), 0.35)
+		ring.rotation.x = deg_to_rad(16.0) * cos(t * TAU * 0.4)
+		ring.rotation.z = deg_to_rad(16.0) * sin(t * TAU * 0.4)
+		hub.rotation.y = -t * TAU / 1.7
+		var cam := ring.get_viewport().get_camera_3d()
+		for i in stars.size():
+			var st := stars[i]
+			if cam != null:
+				st.look_at(cam.global_position, Vector3.UP, true)
+			# Roll, and a twinkle: a quick swell once a turn, each on its own beat.
+			st.rotate_object_local(Vector3(0, 0, 1), sin(t * 2.2 + i) * 0.5)
+			var k := fposmod(t / 1.7 + float(i) / stars.size(), 1.0)
+			var tw_k := exp(-pow((k - 0.5) / 0.08, 2.0))
+			st.scale = Vector3.ONE * (0.9 + 0.35 * tw_k)
+			(st.material_override as StandardMaterial3D).emission_energy_multiplier = 0.45 + 1.2 * tw_k, 0.0, 17.0, 17.0)
 	return ring
 
 
-## A flat five-point star in the XY plane.
-static func _star_mesh(outer: float, inner: float) -> ArrayMesh:
+## A puffy five-point star in the XY plane: its middle raised `puff` front and back, so it
+## shades like a little cushion, normals computed.
+static func _star_mesh(outer: float, inner: float, puff := 0.0) -> ArrayMesh:
 	var v := PackedVector3Array()
 	for k in 10:
 		var r := outer if k % 2 == 0 else inner
 		var ang := PI / 2.0 + TAU * k / 10.0
 		v.append(Vector3(cos(ang) * r, sin(ang) * r, 0))
-	var tris := PackedVector3Array()
-	for k in 10:
-		tris.append(Vector3.ZERO)
-		tris.append(v[k])
-		tris.append(v[(k + 1) % 10])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = tris
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
+	var stool := SurfaceTool.new()
+	stool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [1.0, -1.0]:
+		var c := Vector3(0, 0, puff * side)
+		for k in 10:
+			var p0 := v[k]
+			var p1 := v[(k + 1) % 10]
+			if side > 0.0:
+				stool.add_vertex(c)
+				stool.add_vertex(p1)
+				stool.add_vertex(p0)
+			else:
+				stool.add_vertex(c)
+				stool.add_vertex(p0)
+				stool.add_vertex(p1)
+	stool.generate_normals()
+	return stool.commit()

@@ -35,6 +35,9 @@ static func attach(sk: Skeleton3D) -> SkeletonModifier3D:
 		var h: Array[int] = [sk.find_bone(pair[2]), sk.find_bone(pair[3])]
 		if f[0] >= 0 and h[0] >= 0:
 			s._neck = maxi(sk.find_bone("Neck"), sk.find_bone("DEF_Neck"))
+			# Tier-a rigs (Rarity) number theirs: DEF_Neck1 is the root (take 8).
+			if s._neck < 0:
+				s._neck = sk.find_bone("DEF_Neck1")
 			# The tail's root: the first bone named like a tail.
 			for i in sk.get_bone_count():
 				if "tail" in sk.get_bone_name(i).to_lower():

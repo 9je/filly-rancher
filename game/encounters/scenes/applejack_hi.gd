@@ -30,7 +30,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	red.albedo_color = APPLE
 	var trees: Array[Node3D] = []
 	var apples: Array = []
-	var tree_spots := [st.at - st.to_you * 1.05,
+	# Take 7: at 1.05 m her rump went into the trunk; at 1.55 m (take 8 stage) the kick fell
+	# short, and at 1.35 m the hooves stopped 0.52 m off the trunk with her tail 0.24 m off it.
+	# 1.15 m with a higher kick (95 degrees), checked by PATH_TRUNK below.
+	var tree_spots := [st.at - st.to_you * 1.15,
 		st.at - st.to_you * 3.2 + st.cam_side * 2.6,
 		st.at - st.to_you * 3.6 - st.cam_side * 2.4]
 	for ti in tree_spots.size():
@@ -107,6 +110,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	aj.face(st.talk)
 	var sk := aj.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var buck: SkeletonModifier3D = BuckPoseScript.attach(sk)
+	# A higher kick, so her hooves reach the trunk before her tail does (take 8).
+	buck.set("hind_kick", deg_to_rad(95.0))
 	var cin := Cinematic.shared(ranch.get_tree())
 	var fallen := [0]
 	var drop_apples := func(count: int, into_bucket: bool) -> void:
@@ -158,6 +163,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		close,
 		# 4. Wider: she squares up again; half a kick; one apple, on her hat.
 		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0},
+		# 5. APPLE.MOV (owner, take 7): an apple in her teeth; off, "Applejack, what are you
+		# doing? You can't eat all those fucking apples!" She turns to you: "Fuck you, I can eat
+		# all these apples." Chomp.
+		st.close(6.4, "", "", 0.0, 30.0, 2.3, 30.0),
 	]
 	# The wides: the tree, her and you in a row across the frame, from the side.
 	var row_mid: Vector3 = (tree_spots[0] as Vector3).lerp(st.talk, 0.42)
@@ -167,7 +176,26 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	shots[3]["from"] = st._cam(row_mid + st.cam_side * 5.8 + Vector3(0, 1.3, 0))
 	shots[3]["to"] = st._cam(row_mid + st.cam_side * 6.1 + Vector3(0, 1.35, 0))
 	shots[3]["look"] = row_mid + Vector3(0, 0.95, 0)
+	# MEASURED over the bucking: the nearest her hind hooves come to the trunk's surface (want
+	# about 0: a touch) and the nearest any other bone of hers comes (want well above 0).
+	var trunk_at: Vector3 = trees[0].global_position
+	var gaps := {"hoof": 99.0, "body": 99.0, "hoof_bone": "", "body_bone": ""}
+	var measure := func(_t: float) -> void:
+		for bi in sk.get_bone_count():
+			var bp := sk.global_transform * sk.get_bone_global_pose(bi).origin
+			if bp.y - trunk_at.y > 1.9:
+				continue
+			var d := Vector2(bp.x - trunk_at.x, bp.z - trunk_at.z).length() - 0.15
+			var bn := sk.get_bone_name(bi)
+			var key := "hoof" if "Rear" in bn else "body"
+			if d < float(gaps[key]):
+				gaps[key] = d
+				gaps[key + "_bone"] = bn
 	shots[0]["call"] = func() -> void:
+		var mt := aj.create_tween()
+		mt.tween_method(measure, 0.0, 1.0, 3.7)
+		mt.tween_callback(func() -> void:
+			print("PATH_TRUNK hind hoof gap %.2f m (%s), body gap %.2f m (%s)" % [gaps["hoof"], gaps["hoof_bone"], gaps["body"], gaps["body_bone"]]))
 		aj.express(&"determined", 0.0)
 		var tw := aj.create_tween()
 		tw.tween_interval(0.5)
@@ -244,6 +272,49 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			ft.tween_property(last, "global_position", st.on_ground(hat + st.cam_side * 0.7) + Vector3(0, 0.07, 0), 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT))
 		tw.tween_interval(1.0)
 		tw.tween_callback(func() -> void: aj.express(&"deadpan", 0.25))
+	# Her muzzle: forward of her eyes along her facing, and down.
+	var muzzle := func() -> Vector3:
+		var fwd := -aj.global_transform.basis.z
+		fwd.y = 0.0
+		if fwd.dot(st.to_you) < 0.0:
+			fwd = -fwd
+		# Her mouth, not her nose (take 8 stage: at -0.13 the apple sat on her muzzle tip
+		# like a clown's nose).
+		return aj.face_point() + fwd.normalized() * 0.26 + Vector3(0, -0.27, 0)
+	shots[4]["call"] = func() -> void:
+		aj.express(&"determined", 0.0)
+		var ap := MeshInstance3D.new()
+		var asp := SphereMesh.new()
+		asp.radius = 0.075
+		asp.height = 0.15
+		ap.mesh = asp
+		ap.material_override = red
+		set_root.add_child(ap)
+		ap.global_position = muzzle.call()
+		var tw := aj.create_tween()
+		tw.tween_interval(0.3)
+		tw.tween_callback(func() -> void:
+			SceneSound.play(world, &"applemov_cant")
+			cin.line("Applejack, what are you doing? You can't eat all those fucking apples!"))
+		tw.tween_interval(1.6)
+		tw.tween_callback(func() -> void: aj.express(&"deadpan", 0.2))
+		tw.tween_interval(1.6)
+		tw.tween_callback(func() -> void:
+			ap.visible = false
+			aj.express(&"determined", 0.1)
+			aj.speak("applejack/applemov", "Fuck you, I can eat all these apples.", cin))
+		tw.tween_interval(2.1)
+		tw.tween_callback(func() -> void:
+			ap.global_position = muzzle.call()
+			ap.visible = true
+			ap.scale = Vector3.ONE * 0.3
+			var ct := ap.create_tween()
+			ct.tween_property(ap, "scale", Vector3.ONE, 0.12)
+			ct.tween_callback(func() -> void:
+				ap.visible = false
+				SceneSound.play(world, &"rock_plonk", -10.0, 1.4)
+				aj.squash(Vector3(0, 1, 0), 0.06, 0.3)
+				aj.express(&"grin", 0.1)))
 	await st.play(shots, [set_root])
 	set_root.queue_free()
 	buck.queue_free()

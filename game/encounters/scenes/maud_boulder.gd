@@ -42,7 +42,25 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	# Out in front and away from Boulder's side, so the offered rock's close shot never has
 	# Boulder in it (take 10 gave the reveal away there).
 	# Off to her side, not between you (take 6: "the rock is sitting in-between them").
-	var rp := at + cam_side * 2.4 + to_you * 1.3
+	# Take 7 (owner's idea): not a rock among rocks but a literal BOULDER, far taller than her,
+	# one of a kind, further along the bank. "Is that Boulder?" No: her Boulder is a pocket rock.
+	# Searched, not guessed: the first spot, near the wanted one, with bank under it and all
+	# round it (t8b: the wanted spot was over the river).
+	var land0 := _body_under(world, at)
+	var rp := at + cam_side * 5.0 + to_you * 1.2
+	var found := false
+	for tries: Array in [[5.0, 1.2], [4.6, 2.0], [5.4, 2.4], [4.2, 2.8], [5.0, 3.2], [3.8, 1.8], [4.4, 3.6]]:
+		var c := at + cam_side * float(tries[0]) + to_you * float(tries[1])
+		var ok := true
+		for k in 8:
+			var e := c + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * 1.6
+			if _body_under(world, e) != land0:
+				ok = false
+		if ok and _body_under(world, c) == land0:
+			rp = c
+			found = true
+			break
+	print("PATH_BOULDER spot found: %s" % str(found))
 	rp.y = float(ground.call(rp.x, rp.z))
 	# THE INSERT: low by the rock, looking at it, her forehooves standing behind it (take 3:
 	# looking past it at her legs left the rock small in a corner and out of focus).
@@ -74,13 +92,17 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	maud.acting.talk_size = 0.4
 	# One deliberate blink a beat, not the idle blinker's every few seconds.
 	maud.acting.blink_interval = Vector2(40.0, 60.0)
+	var pan_from := talk + cam_side * 1.1 - to_you * 0.3 + Vector3(0, 1.15, 0)
+	# Where the pan rests on the boulder: a little under its middle, so all of it is in frame.
+	const BOULDER_H := 2.1
+	var giant_look := rp + Vector3(0, BOULDER_H * 0.45, 0)
 	# Rocks all along the bank: dozens, all grey, none of them Boulder.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var land := _body_under(world, at)
 	# Clear ground round her, you, and most of all round where Boulder goes, so the last
 	# frame reads Boulder and not one rock among several.
-	var keep_clear := [[at, 1.3], [talk, 1.3], [rp, 2.2], [insert_from, 1.3], [at.lerp(talk, 0.5), 1.3],
+	var keep_clear := [[at, 1.3], [talk, 1.3], [rp, 3.0], [insert_from, 1.3], [at.lerp(talk, 0.5), 1.3],
 		[bp, 1.2], [boulder_from, 1.0]]
 	# ...and clear of every camera and its line to her: take 6 had a rock right under the
 	# opening camera, a see-through blur across her legs.
@@ -102,9 +124,19 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# height test missed it (take 2 had rocks in the water).
 		if _body_under(world, p) != land:
 			continue
+		# Nothing in the pan's sweep, her face to the boulder and 12 degrees past either end,
+		# so the one big rock is the only rock it finds (take 7: "it pans past other identical
+		# rocks").
+		var pa := atan2(p.x - pan_from.x, p.z - pan_from.z)
+		var a0 := atan2(at.x - pan_from.x, at.z - pan_from.z)
+		var a1 := atan2(rp.x - pan_from.x, rp.z - pan_from.z)
+		var span := absf(wrapf(a1 - a0, -PI, PI))
+		var mid_a := a0 + wrapf(a1 - a0, -PI, PI) * 0.5
+		if absf(wrapf(pa - mid_a, -PI, PI)) < span * 0.5 + deg_to_rad(12.0):
+			continue
 		_rock(world, Vector3(p.x, ground.call(p.x, p.z), p.z), rng.randf_range(1.1, 2.0), rng.randi() % ROCKS.size(), rng.randf() * TAU)
 	# A plain gray rock that was on the bank all along, about Boulder's size: is that him?
-	var plain_rock := _rock(world, rp, 1.25, 0, 0.6)
+	var plain_rock := _boulder(world, rp, BOULDER_H)
 	player.global_position = Vector3(talk.x, talk.y, talk.z)
 	var pd := at - talk
 	player.rotation.y = atan2(-pd.x, -pd.z)
@@ -151,7 +183,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	# The pan's camera: your side, low and wide of the line, so her face and the rock are
 	# both a turn of the head away.
 	# From beside you, well back (take 7: closer in, her legs filled the frame).
-	var pan_from := talk + cam_side * 1.1 - to_you * 0.3 + Vector3(0, 1.15, 0)
+
 	var shots := [
 		# 1. The riverbank. A slow push in on a grey pony among grey rocks, looking out at the
 		# water, you at the edge of frame. Then, without a cut, she turns her whole body to you
@@ -176,17 +208,19 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				tw.tween_interval(0.6)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/1_a", "I have lost Boulder.", cin))},
 		# 3. A slow pan off her, along the bank, to a gray rock about Boulder's size. Is that him?
-		{"from": pan_from, "look": fp + Vector3(0, -0.1, 0), "look_to": rp + Vector3(0, 0.15, 0),
-			"time": 3.0, "fov": 30.0, "ease": "inout", "dof": "look",
+		{"from": pan_from, "look": fp + Vector3(0, -0.1, 0), "look_to": giant_look,
+			"time": 3.0, "fov": 30.0, "fov_to": 36.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				# The camera stands where you do: your legs filled the frame (take 8).
 				player.visible = false
 				SceneSound.fade(fx["river"], -12.0, 2.0)
 				SceneSound.fade(fx["breeze"], -14.0, 2.0)},
-		# 3b. A beat on the rock, then just as slowly back to her: "That's a rock. It's not
-		# Boulder." (take 6: pan off to the side slow, then back to her).
-		{"from": pan_from, "look": rp + Vector3(0, 0.15, 0), "look_to": fp + Vector3(0, -0.1, 0),
-			"time": 3.6, "fov": 30.0, "ease": "inout", "dof": "look",
+		# 3a. Held on it. A huge boulder, the only one. A beat: is THAT Boulder?
+		{"from": pan_from, "look": giant_look, "time": 1.4, "fov": 36.0, "ease": "hold", "dof": "look"},
+		# 3b. Then just as slowly back to her, deadpan: "That's a rock. It's not Boulder."
+		# (take 6: pan off to the side slow, then back to her).
+		{"from": pan_from, "look": giant_look, "look_to": fp + Vector3(0, -0.1, 0),
+			"time": 3.6, "fov": 36.0, "fov_to": 30.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(1.5)
@@ -233,6 +267,52 @@ static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float
 	mat.roughness = 1.0
 	for m in r.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = mat
+	return r
+
+
+## THE BOULDER: built, one of a kind: a tall rounded crag `h` tall, about 1.6 m across, its
+## surface knocked about with a fixed noise and flat-shaded into facets, warmer and lighter
+## than the bank's little gray rocks (t8b: the pack's large rock was an 8 m slab).
+static func _boulder(world: Node3D, at: Vector3, h: float) -> Node3D:
+	var r := Node3D.new()
+	r.name = "TheBoulder"
+	world.add_child(r)
+	r.global_position = at
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.64, 0.6, 0.56)
+	mat.roughness = 1.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	# Main body and two shoulders, each a lumpy sphere.
+	for part: Array in [[Vector3(0, h * 0.48, 0), Vector3(0.82, h * 0.5, 0.74)],
+			[Vector3(0.45, h * 0.22, 0.25), Vector3(0.5, h * 0.24, 0.45)],
+			[Vector3(-0.4, h * 0.18, -0.3), Vector3(0.45, h * 0.2, 0.4)]]:
+		var sm := SphereMesh.new()
+		sm.radial_segments = 14
+		sm.rings = 9
+		var arr := sm.get_mesh_arrays()
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bump := {}
+		var stool := SurfaceTool.new()
+		stool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in idx:
+			var v: Vector3 = verts[i]
+			var key := "%d,%d,%d" % [roundi(v.x * 1000), roundi(v.y * 1000), roundi(v.z * 1000)]
+			if not bump.has(key):
+				bump[key] = rng.randf_range(0.86, 1.1)
+			var q: Vector3 = v * 2.0 * float(bump[key])
+			stool.add_vertex(Vector3(q.x * part[1].x, q.y * part[1].y, q.z * part[1].z) + part[0])
+		stool.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = stool.commit()
+		mi.material_override = mat
+		r.add_child(mi)
+	r.rotation.y = 0.5
+	# Sunk a touch so it sits in the ground, not on it.
+	r.global_position = at - Vector3(0, 0.1, 0)
+	ToonStyler.style(r, &"prop", {})
+	print("BOULDER %.2f m tall" % h)
 	return r
 
 
