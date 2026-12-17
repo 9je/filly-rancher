@@ -73,3 +73,34 @@ Take 6 review: https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v (clips playtest
 | T6V3 | rd voice | awesome: pick 03. Weird sound at start otherwise perfect | installed awesome2_03 with the breath trimmed as rainbowdash/awesome.wav |
 
 Take 7 review: https://claude.ai/artifact/SgYqNstxtBBo5uBD8QJn24 (clips playtest/2026-12-16/take7/v). All clips now end on the last cutscene frame (the +8 tail showed gameplay).
+
+## Take 7 notes (owner, verbatim, 2026-12-17)
+| id | scene | note | status |
+|---|---|---|---|
+| T7F1 | fluttershy | Birds look bad | OPEN |
+| T7F2 | fluttershy | her tail clips into bush | OPEN |
+| T7F3 | fluttershy | butterfly's clip though players head | OPEN |
+| T7O | octavia | keep | kept (octavia_v8) |
+| T7D1 | derpy | Stars around head could be better | OPEN |
+| T7M1 | maud | It pans past other identical rocks to see that one so it still reads weird | OPEN |
+| T7T1 | trixie | The horn staying smoking while she brags doesn't read good it looks like buggy second cloud | OPEN |
+| T7R1 | rainbow | Her eyes are fucked still when closed pupils on head or some shit | OPEN |
+| T7P1 | pinkie | Too close to mailbox so it clips | OPEN |
+| T7A1 | applejack | Clips into tree | OPEN |
+| T7A2 | applejack | I want a "you can't eat all those fucking apples" reference and maybe soundbite from apples.mov | OPEN |
+| T7Y1 | rarity | Looks really unnatural in bed with clipping | OPEN |
+| T7Y2 | rarity | Could be funnier | OPEN |
+
+### Take 8 plan (handoff for a fresh session; token-lean loop)
+Loop: fix all, ONE batch of stage takes, measure (clearances/flicker), view only 2-4 frames per note, finals only for noted scenes, one page.
+- T7F1 birds: primitive birds read cheap. Either drop the guard birds for a better-made critter, or rebuild critters.gd birds (bigger head, eyes, outline). Decide by one close-up still.
+- T7F2 tail into hedge: her walk path round the hedge (fluttershy_hi.gd, `behind`/`round`) needs ~0.4 m more clearance; measure tail tip vs hedge clumps.
+- T7F3 butterflies through your head: orbit_butterflies around her only, height 2.0 radius 1.15 passes your head once she stands by you; shrink radius or stop orbit when she reaches `front`.
+- T7D1 Derpy stars: dazed_stars visuals in derpy_opening.gd (~line 157) to real 5-point toon stars on a tilted ring with a twinkle.
+- T7M1 Maud: the scattered rocks look like the "plain rock". Clear scattered rocks from the pan's view cone and make the plain rock one of a kind (rounder, Boulder-sized, a different gray).
+- T7T1 Trixie: remove the horn smoke wisp (trixie_hi.gd shots[3]).
+- T7R1 Rainbow asleep: still something on her closed eyes ("pupils on head"). Look at rainbow_v11 frames ~321-400 close; likely Base_Iris surfaces under other material names or a highlight mesh; list every eye-area material and hide while asleep.
+- T7P1 Pinkie: mailbox at st.at - to_you*1.3 still clips her; move to 2.0 m and re-aim the side camera.
+- T7A1 Applejack into tree: the near tree at at - to_you*1.05; move ~0.5 m further or turn her so the buck reaches the trunk without overlap.
+- T7A2 Applejack APPLE.MOV nod: "You can't eat all those apples" line (owner wants the uncensored wording referenced) and an APPLE.MOV soundbite; owner allows fan audio (private use). yt-dlp is at ~/.local/bin/yt-dlp; find the clip, cut 1-3 s.
+- T7Y1/Y2 Rarity: the 84-degree tip onto the couch clips and looks stiff. Restage the faint (hoof to brow, swoon back) and make it funnier, e.g. she checks the couch is behind her before fainting, or misses it.
