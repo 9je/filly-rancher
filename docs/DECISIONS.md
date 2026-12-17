@@ -213,3 +213,7 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - Order: picked voice takes in; Trixie's real show line + a funnier fizzle; Maud's pause and eyes; then Rainbow Dash
   redo (Derpy-style flight on curves, voice retrained on all her clean audio); then Derpy, Fluttershy, Octavia.
 - Trixie's "The Great and Powerful Trixie!" uses her own show clip (the owner asked for the soundbite).
+
+## 2026-12-16: Octavia's bow stays lost; subtitle restyle goes to the owner
+- The bow-in-her-mane reveal is cut. Her quest is following the bow's trail (foal, bird, hedge), so the scene must not find it; the owner says players will know what a bow is. The Teen Spirit sheet (owner's easter egg) and the cello stay.
+- The owner finds the caption card cheap and AI-made. Seven styles mocked over real frames for them to pick: https://claude.ai/artifact/E4bWEw1brYuWhPY9JadHVA

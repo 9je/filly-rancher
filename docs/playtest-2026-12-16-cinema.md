@@ -23,7 +23,7 @@ Picks from the decision page https://claude.ai/artifact/Xur5iwQ1pU4uCrGgCWKFZC. 
 | O1 | octavia | scene doesnt make sense, shes looking at blank bars no notes | fixed o6: real notes (the opening chords of Smells Like Teen Spirit, title on the sheet: the owner's easter egg) |
 | O2 | octavia | its not facing her its facing the camera feels unnatural | fixed o4: the stand faces her; the insert is over her shoulder |
 | O3 | octavia | she doesnt have a cello | fixed o4: a cello stands at her shoulder |
-| O4 | octavia | players might not know what a bow is | fixed o7: the last shot shows the bow (stick + white hair) tucked in her own mane: the punchline |
+| O4 | octavia | players might not know what a bow is | owner: players will know what a bow is; the bow-in-mane reveal is cut (it would solve the bow-trail quest) |
 
 Voice picks: fs hi anxious_b; fs sorry neutral_b; fs bunnies happy_a; rd dare happy_a ("a little scuffed but this
 tone is the best"); rd keepup neutral_b; rd awesome happy_a ("still a little artifacty, neutral a is decent").

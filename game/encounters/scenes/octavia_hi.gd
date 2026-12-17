@@ -3,9 +3,9 @@ extends RefCounted
 ## Built from ENCOUNTER BLOCKS. The joke is composure over panic, and the gag is the oldest
 ## one: she has lost the thing that is right on her head. Her cello stands beside her, her
 ## music open on the stand in front of her; perfectly calm, she has misplaced her bow. Two
-## blinks too many give her away. Then the camera finds it: tucked in her own mane.
-## (Owner, take 4: the stand faced the camera with blank staves, there was no cello, and
-## players might not know what a bow is. Now the bow is shown, and it is the punchline.)
+## blinks too many give her away. (Owner, take 4: the stand faced the camera with blank
+## staves and there was no cello. A bow-in-her-mane reveal was tried and cut: the quest is
+## to follow the bow's trail, so the scene must not find it.)
 ## Show reference: Octavia's poise (S5 "Slice of Life"), the straight mare to chaos.
 
 const WOOD := Color(0.55, 0.24, 0.09)
@@ -157,27 +157,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	cello.global_position = cp
 	cello.rotation.y = atan2(st.to_you.x, st.to_you.z)
 	cello.rotate_object_local(Vector3.FORWARD, -0.12)
-	# The bow: tucked through her mane behind her ear, where she can't see it. Carried by her
-	# Head bone, laid out from her rig's rest pose.
-	var sk := oc.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var hb := sk.find_bone("Head")
-	var tuck := BoneAttachment3D.new()
-	tuck.bone_name = "Head"
-	sk.add_child(tuck)
-	var bow := _bow()
-	tuck.add_child(bow)
-	var eye_mid := (sk.get_bone_global_rest(sk.find_bone("LeftEye")).origin
-		+ sk.get_bone_global_rest(sk.find_bone("RightEye")).origin) * 0.5
-	var head_rest := sk.get_bone_global_rest(hb)
-	# Behind and above the eyes, poking back out of her mane like a pencil behind an ear
-	# (o4: further in, the mane swallowed it).
-	var at_rest := Transform3D(Basis(Vector3.RIGHT, -1.15) * Basis(Vector3.FORWARD, 0.35) * Basis(Vector3.UP, PI / 2.0),
-		eye_mid + Vector3(0.1, 0.36, -0.52))
-	bow.transform = head_rest.affine_inverse() * at_rest
 	var props := [stand, cello]
 	ToonStyler.style(stand, &"prop", {})
 	ToonStyler.style(cello, &"prop", {})
-	ToonStyler.style(bow, &"prop", {})
 	oc.express(&"deadpan", 0.0)
 	oc.acting.talk_size = 0.35
 	oc.acting.blink_interval = Vector2(30.0, 40.0)
@@ -185,8 +167,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var tighter := st.close(3.4, "", "", 0.0, 22.0, 2.8, 26.0)
 	var fp := oc.face_point()
 	var desk_at := desk.global_position
-	# From the skeleton (the attachment has not moved yet at setup); she stands at rest here.
-	var bow_at := sk.global_transform * at_rest.origin
 	var shots := [
 		# 1. The park. A pony, her cello and her music, perfectly composed. Slow push.
 		st.establish(3.4, 6.2, 1.4, 38.0),
@@ -199,11 +179,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.ots(3.6, "octavia/2", "The recital is in ten minutes.", 0.6),
 		# 5. Tighter. Two blinks, much too fast. Her eyes come round to you. "...Help."
 		tighter,
-		# 6. And there it is: behind her ear, in her mane, all along. A slow push.
-		# Her profile and the bow together (o5: from behind it was only a stick on a mane).
-		{"from": bow_at.lerp(fp, 0.5) - st.to_you * 0.3 + st.cam_side * 3.2 + Vector3(0, 0.15, 0),
-			"to": bow_at.lerp(fp, 0.5) - st.to_you * 0.25 + st.cam_side * 2.6 + Vector3(0, 0.12, 0),
-			"look": bow_at.lerp(fp, 0.5) + Vector3(0, 0.1, 0), "time": 2.8, "fov": 32.0, "ease": "inout", "dof": "look"},
 	]
 	shots[2]["call"] = func() -> void:
 		oc.express(&"deadpan", 0.0)
@@ -222,7 +197,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.5)
 		tw.tween_callback(func() -> void: oc.speak("octavia/3", "...Help.", st.cin))
 	await st.play(shots, props)
-	tuck.queue_free()
 	stand.queue_free()
 	cello.queue_free()
 	st.done()
