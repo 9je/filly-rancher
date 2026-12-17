@@ -20,10 +20,10 @@ Picks from the decision page https://claude.ai/artifact/Xur5iwQ1pU4uCrGgCWKFZC. 
 | R2 | rainbow | this voice is the worst so far | retraining on all 81 min of her clean audio (was 32) |
 | T1 | trixie | Horn fizzling out isnt as funny it can be more funny | fixed t8: swell, wobble, a sad spark drips off, silence, then it backfires: smoke, soot, a cough, smug again |
 | T2 | trixie | maybe we can use a great and powerful trixie soundbite here for some audio | fixed t8: her show clips, 'the great and powerful Trixie!' (S1E6) and 'I hereby challenge you, Ponyvillians.' |
-| O1 | octavia | scene doesnt make sense, shes looking at blank bars no notes | open |
-| O2 | octavia | its not facing her its facing the camera feels unnatural | open |
-| O3 | octavia | she doesnt have a cello | open |
-| O4 | octavia | players might not know what a bow is | open |
+| O1 | octavia | scene doesnt make sense, shes looking at blank bars no notes | fixed o6: real notes (the opening chords of Smells Like Teen Spirit, title on the sheet: the owner's easter egg) |
+| O2 | octavia | its not facing her its facing the camera feels unnatural | fixed o4: the stand faces her; the insert is over her shoulder |
+| O3 | octavia | she doesnt have a cello | fixed o4: a cello stands at her shoulder |
+| O4 | octavia | players might not know what a bow is | fixed o7: the last shot shows the bow (stick + white hair) tucked in her own mane: the punchline |
 
 Voice picks: fs hi anxious_b; fs sorry neutral_b; fs bunnies happy_a; rd dare happy_a ("a little scuffed but this
 tone is the best"); rd keepup neutral_b; rd awesome happy_a ("still a little artifacty, neutral a is decent").
