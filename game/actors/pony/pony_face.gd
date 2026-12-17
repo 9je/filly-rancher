@@ -196,6 +196,26 @@ func _collect_eyes(sk: Skeleton3D) -> void:
 				_eyes.append(m)
 				var g: Variant = (m as ShaderMaterial).get_shader_parameter(&"gaze")
 				_eye_base[m.get_instance_id()] = g if g is Vector2 else Vector2.ZERO
+	# The lid is her coat (cinema take 5: Octavia's and Trixie's blinks flashed the shader's
+	# cream default, a blank white eye, since only the face-shape rigs set it).
+	var coat := Color(-1, 0, 0)
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.mesh == null or coat.r >= 0.0:
+			continue
+		for i in range(mi.mesh.get_surface_count()):
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src != null and src.resource_name == "body":
+				coat = ToonStyler._dominant(src.albedo_texture, src.albedo_color) if src.albedo_texture != null else src.albedo_color
+				break
+	# Shut, the lid's edge (and its lash line) sits on the eye: the eye's UVs end at v 0.889,
+	# so the default 0.92 put the closed lash line off it and a blink was a blank lid.
+	for m: ShaderMaterial in _eyes:
+		m.set_shader_parameter(&"lid_bottom", 0.9)
+	if coat.r >= 0.0:
+		for m: ShaderMaterial in _eyes:
+			# The eye shader lights the lid about a third brighter than the toon coat round it.
+			m.set_shader_parameter(&"lid_color", Color(coat.r, coat.g, coat.b) * 0.65)
 
 
 func _update_gaze() -> void:

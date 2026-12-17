@@ -139,17 +139,30 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			puff.call(st.at + Vector3(0, TOP + 0.6, 0), 14, 0.32, SMOKE)
 			SceneSound.play(world, &"okay_sparkle")
 			tx.visible = true
-			tx.squash(Vector3(0, 1, 0), 0.4, 0.5))
+			tx.squash(Vector3(0, 1, 0), 0.15, 0.5))
 	shots[1]["call"] = Staging.both(shots[1]["call"], func() -> void:
 		tx.visible = true
 		tx.express(&"smug", 0.0))
-	# Soot: a dark see-through layer over every mesh of hers, faded in by the backfire.
-	var soot := StandardMaterial3D.new()
-	soot.albedo_color = Color(0.08, 0.07, 0.09, 0.0)
-	soot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Soot: her own materials darkened (take 5: a see-through overlay on the same skin lost
+	# the depth test on alternate frames and blinked on and off, "the flickering").
+	var soot_mats := []
 	for mi: MeshInstance3D in tx.body.find_children("*", "MeshInstance3D", true, false):
-		mi.material_overlay = soot
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if m == null or m.get_shader_parameter(&"albedo") == null and not m.shader.code.contains("uniform vec4 albedo"):
+				continue
+			var d := m.duplicate() as ShaderMaterial
+			var a0: Variant = m.get_shader_parameter(&"albedo")
+			soot_mats.append([d, a0 if a0 is Color else Color.WHITE])
+			mi.set_surface_override_material(i, d)
+	var soot := {"a": 0.0}
+	var set_soot := func(k: float) -> void:
+		soot["a"] = k
+		for e: Array in soot_mats:
+			var c: Color = e[1]
+			(e[0] as ShaderMaterial).set_shader_parameter(&"albedo", c.lerp(Color(c.r * 0.32, c.g * 0.3, c.b * 0.34, c.a), k))
 	var cin := Cinematic.shared(ranch.get_tree())
 	# 3. The big trick (owner, take 4: the fizzle wasn't funny). It swells, wobbles, shrinks
 	# to one sad spark that drips off her horn... a beat of silence... and BACKFIRES in her face.
@@ -185,16 +198,18 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.75)
 		tw.tween_callback(func() -> void:
 			glow.visible = false
-			puff.call(hp + Vector3(0, -0.1, 0), 18, 0.2, Color(0.16, 0.15, 0.18))
+			# Soot gray, not black blobs over her whole close-up (take 5).
+			puff.call(hp + Vector3(0, -0.1, 0), 12, 0.13, Color(0.36, 0.35, 0.4, 0.85))
 			SceneSound.play(world, &"bonk", 0.0)
-			cin.kick(0.1)
+			cin.kick(0.04)
 			tx.express(&"wince", 0.0)
-			tx.squash(Vector3(0, 1, 0), 0.3, 0.4)
-			soot.albedo_color.a = 0.78)
+			# Small: in the horn close-up a 30% squash threw her head about the frame.
+			tx.squash(Vector3(0, 1, 0), 0.07, 0.5)
+			set_soot.call(1.0))
 	# 4. Sooty. A cough of smoke; then smug again, as if nothing happened.
 	shots[3]["call"] = func() -> void:
 		glow.visible = false
-		soot.albedo_color.a = 0.78
+		set_soot.call(1.0)
 		tx.express(&"dazed", 0.0)
 		var tw := tx.create_tween()
 		tw.tween_interval(0.6)

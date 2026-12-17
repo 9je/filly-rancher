@@ -8,7 +8,7 @@ extends RefCounted
 ## Show reference: Fluttershy hiding behind her mane / bushes (S1 "The Ticket Master", "Dragonshy").
 ## Take 5 (owner, take 4: tail in the floor, hair whipping, a pivoting turn, "can be more
 ## epic"): a wider hedge and a shallower hide, a slower duck, a flock of birds bursting out of
-## the hedge as she ducks, bunnies popping up at her smile, and she walks out on one smooth
+## the hedge as she ducks, and she walks out on one smooth
 ## curve with butterflies about her: her animals are her power.
 
 const FlyPath := preload("res://encounters/flight_path.gd")
@@ -109,7 +109,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := hedge.create_tween()
 		var s0 := hedge.scale
 		tw.tween_property(hedge, "scale", s0 * Vector3(1.0 + amount, 1.0 - amount * 0.6, 1.0 + amount), 0.08)
-		tw.tween_property(hedge, "scale", s0, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(hedge, "scale", s0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var rise := func(to_y: float, secs: float) -> void:
 		fl.create_tween().tween_property(fl.body, "position:y", to_y, secs) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -183,21 +183,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := fl.create_tween()
 		tw.tween_interval(1.1)
 		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6))
-		# Then a bunny pops up either side of her, ears last.
-		var fpt := fl.face_point()
-		var side := st.to_you.cross(Vector3.UP).normalized()
-		for k in 2:
-			var b: Node3D = Critters.bunny()
-			world.add_child(b)
-			fx.append(b)
-			var sgn := -1.0 if k == 0 else 1.0
-			var top := Vector3(fpt.x, hedge_at.y + 1.22, fpt.z) + side * sgn * 0.62 + st.to_you * 0.35
-			b.global_position = top - Vector3(0, 0.5, 0)
-			b.look_at(b.global_position + st.to_you, Vector3.UP)
-			var bt: Tween = b.create_tween()
-			bt.tween_interval(1.5 + 0.22 * k)
-			bt.tween_callback(func() -> void: SceneSound.play(world, &"chirps", -8.0, 0.7))
-			bt.tween_property(b, "global_position", top, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	shots[5]["call"] = func() -> void:
 		fl.body.position.y = 0.0
 		fl.express(&"happy", 0.0)
@@ -213,13 +198,17 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var front := st.on_ground(st.at + st.to_you * 2.15 - st.cam_side * 0.25)
 		# From behind the hedge's end, so the whole walk round is in the shot (r5: it was
 		# mostly over at the cut).
-		fl.global_position = st.at
+		# A step back from the hedge first: from st.at her tail swept through its top as she
+		# turned (fluttershy_v7).
+		var start := st.on_ground(st.at - st.to_you * 0.4)
+		fl.global_position = start
 		fl.face(behind)
 		fl.clip(&"walk", 0.1)
 		# One smooth curve round the hedge's end (take 4: she pivoted on the spot at each
 		# corner), with her butterflies about her.
-		fx.append_array(Critters.orbit_butterflies(world, fl, 3, 1.55, 0.55))
-		var tw := FlyPath.walk(fl, [st.at, behind, round, front], 3.5)
+		# Wide of her and above her head (take 5: at 0.55 m they flew through her).
+		fx.append_array(Critters.orbit_butterflies(world, fl, 3, 2.0, 1.15))
+		var tw := FlyPath.walk(fl, [start, behind, round, front], 3.5)
 		tw.tween_callback(func() -> void: fl.clip(&"idle", 0.25))
 		# Then she turns to you, eased (not snapped).
 		var y0 := {"v": 0.0}

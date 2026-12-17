@@ -64,10 +64,14 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var breathe := cloud.create_tween().set_loops()
 	breathe.tween_property(cloud, "scale", Vector3(1.03, 0.97, 1.03), 1.4).set_trans(Tween.TRANS_SINE)
 	breathe.tween_property(cloud, "scale", Vector3.ONE, 1.4).set_trans(Tween.TRANS_SINE)
+	# She rides the bump with the cloud (take 5: "why does the cloud move but not her").
+	var riding := {"on": true}
 	var bump := func(amount: float) -> void:
-		var tw := cloud.create_tween()
-		tw.tween_property(cloud, "position:y", cloud_at.y - amount, 0.07)
-		tw.tween_property(cloud, "position:y", cloud_at.y, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		cloud.create_tween().tween_method(func(k: float) -> void:
+			var dy := -amount * sin(PI * minf(k / 0.25, 1.0)) if k < 0.25 else -amount * 0.35 * sin(PI * (k - 0.25) / 0.75)
+			cloud.global_position.y = cloud_at.y + dy
+			if riding["on"]:
+				rd.global_position.y = nap.y + dy, 0.0, 1.0, 0.6)
 	# The close-up is measured with her at the hover, facing you.
 	rd.global_position = hover
 	rd.face(st.talk)
@@ -78,8 +82,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# out to the far side, one real vertical loop for no reason at all, then a swoop straight at
 	# you that brakes into the hover. One smooth curve, one ease, her body along it.
 	var away := -st.cam_side
-	var loop_c := st.at - st.to_you * 3.2 + away * 1.6 + Vector3(0, 2.3, 0)
-	const LOOP_R := 1.35
+	# Big and up against the sky (take 5: "could be better for such a hype character"; the
+	# 1.35 m loop sat small against the hills).
+	var loop_c := st.at - st.to_you * 3.4 + away * 1.6 + Vector3(0, 3.3, 0)
+	const LOOP_R := 2.1
 	var flight: Array = [nap,
 		nap + Vector3(0, 0.7, 0) + away * 0.9,
 		loop_c - Vector3(0, LOOP_R * 0.6, 0) - st.to_you * 2.6 + away * 0.3]
@@ -104,23 +110,59 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# head comes up, one eye open, annoyed.
 		# (Her tail, not her face: this rig family has no eyelid flexes, so she can't be shown
 		# asleep with her eyes shut yet. The tail hanging over the edge says it.)
-		{"from": tail_pt + st.to_you * 2.5 + st.cam_side * 0.4 + Vector3(0, 0.3, 0), "ease": "hold",
-			"look": tail_pt + Vector3(0, 0.1, 0), "time": 2.6, "fov": 34.0, "dof": "look"},
+		# Her, not her tail (take 5): side-on along the cloud, so the jolt and her head coming
+		# up both read.
+		{"from": nap + st.to_you * 2.9 + st.cam_side * 0.5 + Vector3(0, 0.25, 0), "ease": "hold",
+			"look": nap + st.cam_side * 0.25 + Vector3(0, 0.15, 0), "time": 2.8, "fov": 36.0, "dof": "look"},
 		# 3. Wide: she is gone in a streak, a loop for no reason, and stops dead in front of you.
 		# (Close in and wide-angle: r1's camera stood 10 m out, behind a house beam.)
-		{"from": loop_c.lerp(hover, 0.5) + st.cam_side * 6.5 + Vector3(0, 0.4, 0),
-			"look": loop_c.lerp(hover, 0.4) + Vector3(0, 0.2, 0), "time": 3.6, "fov": 62.0},
+		# Low on your side, looking up, the camera on her the whole way (take 5: a fixed wide
+		# lost her small behind a chimney).
+		# Out to the side, past you, so your head stays out of it (rainbow_v6).
+		{"from": st.at + st.cam_side * 3.2 + st.to_you * 1.4 + Vector3(0, 0.45, 0),
+			"look_node": rd, "look_height": 0.35, "time": 3.6, "fov": 58.0},
 		# 4. Close: hovering, wings going, the grin. The dare.
 		dare,
 		# 5. Off toward the castle; the trail fades over the square.
 		st.two_shot(3.2, 6.2, 1.4, 46.0),
 	]
+
 	# Eyes shut again as each shot starts: set right after the spawn, before her face was
 	# ready, it didn't take (r2: asleep with her eyes open).
 	var face := rd.body.find_children("Face", "SkeletonModifier3D", true, false)
+	# This rig has no lids: shut eyes are the whites in her coat color, irises hidden, the
+	# lash line left (take 5 review: "asleep" with her eyes wide open).
+	var coat: Material = null
+	# [mesh, surface] of her irises and eye whites, by material name (the node names are not
+	# the glTF mesh names).
+	var eye_surfs := []
+	for mi: MeshInstance3D in rd.body.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var nm := String(src.resource_name) if src != null else ""
+			if nm.begins_with("Base_Iris") or nm.begins_with("Base_Eyes"):
+				eye_surfs.append([mi, i])
+			elif nm == "Base_Body" and coat == null:
+				coat = mi.get_active_material(i)
+	print("RD_EYE_SURFS %d coat=%s" % [eye_surfs.size(), str(coat)])
+	# Flat coat color: her coat material on the eye mesh sampled the wrong part of her texture
+	# (cinema rainbow_v6: white blanks, not shut eyes).
+	if coat is ShaderMaterial:
+		# Her coat, sky blue (her texture's commonest color is not her coat: the lids came out
+		# pale, rainbow_v7).
+		var col := Color(0.47, 0.76, 0.95)
+		var flat := (coat as ShaderMaterial).duplicate() as ShaderMaterial
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color(col.r, col.g, col.b, 1.0))
+		flat.set_shader_parameter(&"albedo_texture", ImageTexture.create_from_image(img))
+		coat = flat
 	var shut := func(on: bool) -> void:
 		for f in face:
 			f.set("eyes_closed", on)
+		for e: Array in eye_surfs:
+			(e[0] as MeshInstance3D).set_surface_override_material(e[1], coat if on else null)
 	shots[0]["call"] = func() -> void:
 		rd.acting.set_weights(asleep, 0.0)
 		shut.call(true)
@@ -143,6 +185,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		rd.express(&"grin", 0.1)
 		trail.set("on", true)
 		bump.call(0.2)
+		riding["on"] = false
+		SceneSound.play(world, &"whoosh_by")
+		var tws := rd.create_tween()
+		tws.tween_interval(2.4)
+		tws.tween_callback(func() -> void: SceneSound.play(world, &"whoosh_by"))
 		var tw := FlyPath.fly(rd, flight, 3.3, Tween.TRANS_SINE, Tween.EASE_IN_OUT, loop_from, loop_to)
 		tw.tween_callback(func() -> void:
 			trail.set("on", false)
@@ -155,7 +202,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		wings.influence = 1.0
 		# Hovering: legs hang loose, half the flying pose.
 		fly_pose.influence = 0.4
-		rd.express(&"smug", 0.2))
+		rd.express(&"smug", 0.2)
+		SceneSound.play(world, &"wing_flaps")
+		# Hovering, never still: a slow bob on the wingbeat (take 5: "her movement still a bit
+		# weird", parked in the air).
+		var y0 := hover.y
+		rd.create_tween().tween_method(func(k: float) -> void:
+			rd.global_position.y = y0 + 0.05 * sin(TAU * 1.4 * k), 0.0, 3.8, 3.8))
 	shots[4]["call"] = func() -> void:
 		rd.global_position = hover
 		rd.rotation = Vector3.ZERO
@@ -168,12 +221,14 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			trail.set("on", true)
 			fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.2)
+			SceneSound.play(world, &"whoosh_by")
 			var mid := hover + (exit_to - hover).normalized() * 2.0 + Vector3(0, -0.2, 0)
 			FlyPath.fly(rd, [hover, mid, hover.lerp(exit_to, 0.4) + Vector3(0, 1.0, 0), exit_to], 1.4, Tween.TRANS_QUAD, Tween.EASE_IN))
 	# Nothing of the world's between the wide camera and her loop (r7: a lamp post stood in
 	# the foreground of it).
-	var hidden := StageActor.clear_view(world, [shots[2]["from"]], loop_c, [rd, player, cloud, trail])
-	hidden.append_array(StageActor.clear_view(world, [shots[2]["from"]], hover, [rd, player, cloud, trail]))
+	var hidden := []
+	for p: Vector3 in flight:
+		hidden.append_array(StageActor.clear_view(world, [shots[2]["from"]], p, [rd, player, cloud, trail]))
 	await st.play(shots, [cloud, trail])
 	StageActor.restore_set(hidden)
 	cloud.queue_free()

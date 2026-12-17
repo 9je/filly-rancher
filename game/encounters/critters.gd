@@ -138,7 +138,7 @@ static func burst_birds(world: Node3D, at: Vector3, away: Vector3, n: int, secs 
 		# Out fast, the way a startled flock goes (f20: eased in, they seemed to sit on the hedge).
 		tw.tween_property(b, "global_position", end, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(b.queue_free)
-		flap(b, 1.1, rng.randf_range(9.0, 12.0), secs + delay)
+		flap(b, 1.1, rng.randf_range(5.0, 6.0), secs + delay)  # under a fifth of 30 fps, or it strobes
 		out.append(b)
 	return out
 
@@ -162,6 +162,6 @@ static func orbit_butterflies(world: Node3D, target: Node3D, n: int, height := 1
 			var c := target.global_position
 			var p := c + Vector3(cos(a) * radius, height + sin(t * 2.3 + phase) * 0.18, sin(a) * radius)
 			b.look_at_from_position(p, p + Vector3(-sin(a), 0.1, cos(a)), Vector3.UP), 0.0, TAU * 4.0, TAU * 4.0)
-		flap(b, 1.0, 7.0, 60.0)
+		flap(b, 1.0, 4.0, 60.0)
 		out.append(b)
 	return out

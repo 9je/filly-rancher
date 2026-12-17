@@ -55,6 +55,12 @@ func _process(delta: float) -> void:
 		# Each letter at its own height: two at the same height fight over the same pixels
 		# and their stamps blink (review r3).
 		var lift := 0.03 + 0.004 * float(_items.find(it) % 12)
+		# Stacked, a clear 2 cm over every letter it lands on (owner, take 5: "still clipping
+		# on stamps": 4 mm apart, a lower letter's stamp blinked through the one on top).
+		for o in _items:
+			if o != it and o.rest and Vector2(o.mi.global_position.x - mi.global_position.x,
+					o.mi.global_position.z - mi.global_position.z).length() < 0.32:
+				lift = maxf(lift, o.mi.global_position.y - gy + 0.02)
 		if mi.global_position.y <= gy + lift:
 			mi.global_position.y = gy + lift
 			mi.rotation = Vector3(-PI / 2.0, mi.rotation.y, 0)

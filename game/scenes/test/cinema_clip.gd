@@ -7,8 +7,10 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 var out := ""
 var scene := "derpy_opening"
 var phase := "day"
-var bank := Vector2(-60.0, 20.0)
-var water := Vector2(-60.0, 26.0)
+# The replay stage's spot (stage_loop.gd), so a final renders where the takes were checked
+# (take 5: finals ran at -60,20, where a fence now cuts through her).
+var bank := Vector2(50.5, -17.5)
+var water := Vector2(54.0, -12.0)
 
 
 func _initialize() -> void:
@@ -31,7 +33,8 @@ var player: Node3D = null
 
 
 func _boot() -> void:
-	root.get_window().size = Vector2i(1280, 720)
+	# Full HD finals (owner, take 5: "its low res is that just preview?").
+	root.get_window().size = Vector2i(1920, 1080)
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()
 	change_scene_to_file("res://world/ranch.tscn")

@@ -60,6 +60,8 @@ var _blink_phase := -1.0
 var _talk_left := 0.0
 ## How wide her mouth goes when she talks: 1 for most ponies, small for a mumbler (Maud).
 var talk_size := 1.0
+## Set by JawTalk on the bone rigs, so the weights run with no face shapes to write.
+var bone_driven := false
 ## A spoken line's loudness, 0..1 at ENV_RATE a second (say_line): her jaw follows the
 ## syllables of the real take instead of a made-up rhythm.
 const ENV_RATE := 60.0
@@ -214,7 +216,8 @@ func gaze(offset: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	if _meshes.is_empty():
+	# The bone rigs (no face shapes) still run the weights: a JawTalk modifier reads JawOpen.
+	if _meshes.is_empty() and not bone_driven:
 		return
 	_t = minf(_t + delta / _snap, 1.0)
 	var k := _ease(_t)

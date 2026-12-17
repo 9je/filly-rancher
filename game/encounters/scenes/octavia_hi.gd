@@ -36,29 +36,30 @@ static func _cello() -> Node3D:
 	var wood := _mat(WOOD)
 	var dark := _mat(DARK)
 	var sphere := SphereMesh.new()
-	_part(c, sphere, wood, Vector3(0, 0.42, 0), Vector3(0.46, 0.42, 0.2))
-	_part(c, sphere, wood, Vector3(0, 0.74, 0), Vector3(0.38, 0.34, 0.19))
+	# Low on a short spike (take 5: "the cello kinda floats" on a 21 cm pin).
+	_part(c, sphere, wood, Vector3(0, 0.29, 0), Vector3(0.46, 0.42, 0.2))
+	_part(c, sphere, wood, Vector3(0, 0.61, 0), Vector3(0.38, 0.34, 0.19))
 	var neck := BoxMesh.new()
 	neck.size = Vector3(0.05, 0.42, 0.04)
-	_part(c, neck, dark, Vector3(0, 1.05, 0.04))
-	_part(c, sphere, wood, Vector3(0, 1.28, 0.03), Vector3(0.07, 0.09, 0.06))
+	_part(c, neck, dark, Vector3(0, 0.92, 0.04))
+	_part(c, sphere, wood, Vector3(0, 1.15, 0.03), Vector3(0.07, 0.09, 0.06))
 	var spike := CylinderMesh.new()
 	spike.top_radius = 0.01
 	spike.bottom_radius = 0.004
-	spike.height = 0.22
-	_part(c, spike, dark, Vector3(0, 0.11, 0))
+	spike.height = 0.09
+	_part(c, spike, dark, Vector3(0, 0.045, 0))
 	var bridge := BoxMesh.new()
 	bridge.size = Vector3(0.1, 0.05, 0.015)
-	_part(c, bridge, _mat(Color(0.85, 0.7, 0.45)), Vector3(0, 0.46, 0.105))
+	_part(c, bridge, _mat(Color(0.85, 0.7, 0.45)), Vector3(0, 0.33, 0.105))
 	var string := BoxMesh.new()
 	string.size = Vector3(0.004, 0.78, 0.004)
 	var silver := _mat(Color(0.85, 0.85, 0.82))
 	for i in 4:
-		_part(c, string, silver, Vector3(-0.024 + i * 0.016, 0.85, 0.07))
+		_part(c, string, silver, Vector3(-0.024 + i * 0.016, 0.72, 0.07))
 	for s: float in [-1.0, 1.0]:
 		var f := BoxMesh.new()
 		f.size = Vector3(0.012, 0.13, 0.004)
-		_part(c, f, dark, Vector3(s * 0.08, 0.58, 0.1))
+		_part(c, f, dark, Vector3(s * 0.08, 0.45, 0.1))
 	return c
 
 
@@ -100,18 +101,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	stem.size = Vector3(0.003, 0.02, 0.002)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# The easter egg (owner's idea): her music is the opening of "Smells Like Teen Spirit",
-	# the four power chords F, B-flat, A-flat, D-flat, root + fifth + octave stacked, two of
-	# each per bar; the title across the top so a fan can spot it.
-	var title := Label3D.new()
-	title.text = "Smells Like Teen Spirit"
-	title.font_size = 40
-	title.pixel_size = 0.00042
-	title.modulate = Color(0.1, 0.1, 0.12)
-	title.outline_size = 0
-	title.shaded = false
-	sheet.add_child(title)
-	title.position = Vector3(0, 0.122, 0.006)
+	# The easter egg (owner's idea): the opening chords of "Smells Like Teen Spirit", F,
+	# B-flat, A-flat, D-flat, root + fifth + octave, two of each per bar. No title (take 5:
+	# "too on the nose"): it is there for whoever reads music.
 	const STEP := 0.0045
 	var roots := [1, 4, 3, -1]  # staff steps above the bottom line (E): F, B, A, D
 	for row in 3:
@@ -157,7 +149,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		still,
 		# 4. Over your shoulder: the second line, even calmer.
 		st.ots(3.6, "octavia/2", "The recital is in ten minutes.", 0.6),
-		# 5. Tighter. Two blinks, much too fast. Her eyes come round to you. "...Help."
+		# 5. Tighter. Two blinks, much too fast. Her eyes come round to you, and stay.
 		tighter,
 	]
 	shots[2]["call"] = func() -> void:
@@ -173,9 +165,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.22)
 		tw.tween_callback(func() -> void: oc.acting.blink())
 		tw.tween_interval(0.6)
+		# Her eyes come round to you, and stay. No word (take 5: "...help i dont love"): the
+		# look is the ask.
 		tw.tween_callback(func() -> void: oc.acting.gaze(Vector2.ZERO))
-		tw.tween_interval(0.5)
-		tw.tween_callback(func() -> void: oc.speak("octavia/3", "...Help.", st.cin))
 	await st.play(shots, props)
 	stand.queue_free()
 	cello.queue_free()

@@ -13,6 +13,9 @@ var anim: AnimationPlayer
 var _move: Tween
 
 
+const JawTalk := preload("res://encounters/jaw_talk.gd")
+
+
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0) -> StageActor:
 	var a := StageActor.new()
 	a.name = "Actor_%s" % pony_id
@@ -27,7 +30,24 @@ static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float
 	if a.anim != null:
 		a.anim.play(&"idle")
 	a.acting = PonyActing.attach(a.body)
+	# No face shapes (the ReVAmped rigs): talk with the jaw bone instead.
+	if not a.acting.has_face():
+		var sks := a.body.find_children("*", "Skeleton3D", true, false)
+		if not sks.is_empty() and JawTalk.attach(sks[0] as Skeleton3D, a.acting) != null:
+			a.acting.bone_driven = true
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
+	# Wings get a soft light band (take 5 review: a flapping wing crossed the hard toon step
+	# every beat, so its shading strobed light-dark-light, frame to frame).
+	for mi: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name).to_lower()
+		if not ("wing" in nm or nm.begins_with("circle")) or mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if m != null and m.shader != null and m.shader.code.contains("band_softness"):
+				var w := m.duplicate() as ShaderMaterial
+				w.set_shader_parameter(&"band_softness", 0.3)
+				mi.set_surface_override_material(i, w)
 	a.global_position = at
 	a.set_yaw(yaw_deg)
 	return a
@@ -125,8 +145,15 @@ func stop() -> void:
 func squash(axis: Vector3 = Vector3(0, 0, 1), amount: float = 0.35, seconds: float = 0.22) -> void:
 	var s := Vector3.ONE - axis.abs() * amount + (Vector3.ONE - axis.abs()) * amount * 0.4
 	body.scale = s
-	create_tween().tween_property(body, "scale", Vector3.ONE, seconds) \
-		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# A slow damped bounce, not TRANS_ELASTIC: elastic rang faster than 30 fps can show, so
+	# each frame caught her at a different squash and she flickered flat-tall-flat (owner,
+	# take 5, Trixie: "the flickering on her character looks terrible"). About 2.5 wobbles a
+	# second, gone by `seconds` (at least half a second, so it always reads as a bounce).
+	var t := maxf(seconds, 0.5)
+	var d := s - Vector3.ONE
+	create_tween().tween_method(func(k: float) -> void:
+		var x := k * t
+		body.scale = Vector3.ONE + d * exp(-5.0 * x / t) * cos(TAU * 2.5 * x), 0.0, 1.0, t)
 
 
 ## Where her face is, for cameras (midway between the eyes).

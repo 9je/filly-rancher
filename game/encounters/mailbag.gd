@@ -71,4 +71,4 @@ func burst() -> void:
 	for h: Node3D in flaps:
 		var tw := h.create_tween()
 		tw.tween_property(h, "rotation:x", -2.6, 0.12).set_ease(Tween.EASE_OUT)
-		tw.tween_property(h, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(h, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

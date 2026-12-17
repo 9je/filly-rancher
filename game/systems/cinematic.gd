@@ -61,6 +61,7 @@ var _flash: ColorRect
 var _skip_held := 0.0
 ## A jolt raised mid-shot (an impact the scene times itself), dying away fast.
 var _kick := 0.0
+var _kick_t := 0.0
 var _cap_target := 0.0
 var _skip := false
 var _frozen: Array[Node] = []
@@ -175,6 +176,15 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		_camera.fov = _was_current.fov
 	_camera.current = true
 	_hide_layers()
+	# Tighter, softer sun shadows for the scene (take 5: the mane's shadow on Maud's muzzle
+	# crawled frame to frame in her close-ups); put back after.
+	var sun_was := {}
+	for n: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+		var sun := n as DirectionalLight3D
+		if sun.shadow_enabled:
+			sun_was[sun] = [sun.directional_shadow_max_distance, sun.shadow_blur]
+			sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 24.0)
+			sun.shadow_blur = maxf(sun.shadow_blur, 1.6)
 	visible = true
 	_skip_hint.text = "Hold %s to skip" % InputDeviceScript.hint(&"ui_cancel")
 	_skip_hint.visible = bool(opts.get("skippable", true))
@@ -199,6 +209,10 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_camera = null
 	visible = false
 	_show_layers()
+	for sun: DirectionalLight3D in sun_was:
+		if is_instance_valid(sun):
+			sun.directional_shadow_max_distance = float(sun_was[sun][0])
+			sun.shadow_blur = float(sun_was[sun][1])
 	_thaw()
 	vp.use_taa = had_taa
 	playing = false
@@ -259,12 +273,16 @@ func _shot(shot: Dictionary) -> void:
 		if follow != null and is_instance_valid(follow):
 			_camera.global_position += follow.global_position
 		if _kick > 0.0005:
-			_camera.global_position += Vector3(sin(e * 83.0), sin(e * 61.0 + 0.7), cos(e * 71.0)) * _kick
-			_kick *= pow(0.004, dt)
+			# One smooth jolt, 4-5 Hz, well under the frame rate (take 5: 13 Hz noise aliased
+			# at 30 fps into a whole-frame jump every frame, Trixie's "flicker").
+			_kick_t += dt
+			_camera.global_position += Vector3(sin(_kick_t * TAU * 4.0) * 0.4, sin(_kick_t * TAU * 5.0 + 0.6), 0.0) * _kick * exp(-6.0 * _kick_t)
+			if _kick_t > 1.0:
+				_kick = 0.0
 		_camera.fov = lerpf(fov_a, fov_b, k)
 		if shake > 0.0:
 			var left := pow(1.0 - clampf(e / t, 0.0, 1.0), 2.0) * shake
-			_camera.global_position += Vector3(sin(e * 71.0), sin(e * 53.0 + 1.3), cos(e * 61.0)) * left
+			_camera.global_position += Vector3(sin(e * TAU * 4.3), sin(e * TAU * 3.1 + 1.3), cos(e * TAU * 3.7)) * left
 		var at := look_node.global_position + Vector3(0, float(shot.get("look_height", 1.0)), 0) \
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
 		if not _camera.global_position.is_equal_approx(at):
@@ -337,6 +355,7 @@ func line(text: String, speaker: StringName = &"") -> void:
 ## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.
 func kick(amount: float) -> void:
 	_kick = maxf(_kick, amount)
+	_kick_t = 0.0
 
 
 func skip() -> void:
