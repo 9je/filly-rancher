@@ -97,7 +97,7 @@ Loop: fix all, ONE batch of stage takes, measure (clearances/flicker), view only
 - T7F2 tail into hedge: her walk path round the hedge (fluttershy_hi.gd, `behind`/`round`) needs ~0.4 m more clearance; measure tail tip vs hedge clumps.
 - T7F3 butterflies through your head: orbit_butterflies around her only, height 2.0 radius 1.15 passes your head once she stands by you; shrink radius or stop orbit when she reaches `front`.
 - T7D1 Derpy stars: dazed_stars visuals in derpy_opening.gd (~line 157) to real 5-point toon stars on a tilted ring with a twinkle.
-- T7M1 Maud: the scattered rocks look like the "plain rock". Clear scattered rocks from the pan's view cone and make the plain rock one of a kind (rounder, Boulder-sized, a different gray).
+- T7M1 Maud: OWNER IDEA (2026-12-17, supersedes the old fix): pan to a literal huge BOULDER (taller than her, one of a kind, nothing like the scattered pebbles), held a beat as if "is that Boulder?", then back to her deadpan: "That's a rock. It's not Boulder." The joke, as in the show: her Boulder is a small pocket rock, not a boulder. Clear the scattered rocks from the pan's view so only the giant one reads.
 - T7T1 Trixie: remove the horn smoke wisp (trixie_hi.gd shots[3]).
 - T7R1 Rainbow asleep: still something on her closed eyes ("pupils on head"). Look at rainbow_v11 frames ~321-400 close; likely Base_Iris surfaces under other material names or a highlight mesh; list every eye-area material and hide while asleep.
 - T7P1 Pinkie: mailbox at st.at - to_you*1.3 still clips her; move to 2.0 m and re-aim the side camera.
