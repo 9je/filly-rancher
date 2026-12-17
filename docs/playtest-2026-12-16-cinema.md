@@ -46,7 +46,7 @@ the other fix lists.
 | T5T1 | trixie | redo: the flickering on her character looks terrible ytou clearly didnt vet this either | fixed: 13 Hz camera kick + elastic squash aliased, soot overlay lost depth test; smooth kick, damped 7% squash, soot in her materials (trixie_v7 flicker runs: only the intended poof/soot cuts) |
 | T5R1 | rainbow | redo: why does the cloud move but not her | fixed: she rides the bump (rainbow_v8) |
 | T5R2 | rainbow | her movment still a bit weird | worked: big loop against the sky, tracking camera clear of you, hover bob (rainbow_v8); owner to judge |
-| T5R3 | rainbow | her lips not moving also weird | OPEN: tried the DEF_Jaw bone; forced fully open it only drops her tongue below her chin, the muzzle skin is not weighted to it (take-6 test rdjaw2). Needs a mouth shape in the model. Eyes now shut asleep. |
+| T5R3 | rainbow | her lips not moving also weird | fixed (rainbow_v11): her pack's own mouth and lid shape keys kept via export_blend --face-map. Earlier: tried the DEF_Jaw bone; forced fully open it only drops her tongue below her chin, the muzzle skin is not weighted to it (take-6 test rdjaw2). Needs a mouth shape in the model. Eyes now shut asleep. |
 | T5R4 | rainbow | feels off and could be better for such a hype character | worked: whooshes, wing flaps, bigger loop; owner to judge |
 | T5V1 | rd voice | dare happy_a: these all sound bad this is the best but the pacing is bad | 3 faster takes (speed 1.08-1.15), ASR-exact, on take-6 page |
 | T5V2 | rd voice | keepup happy_b: Still a bit artifacty | 3 lowest-hiss takes of 72, ASR-exact, on take-6 page |
