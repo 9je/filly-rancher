@@ -33,6 +33,13 @@ signal finished(skipped: bool)
 
 const BAR_FRACTION := 0.11
 const BAR_SECONDS := 0.35
+## Each speaker's caption outline: her mane's color (owner's pick, 2026-12-16).
+const SPEAKER_COLORS := {
+	&"derpyhooves": Color(0.96, 0.86, 0.45), &"maudpie": Color(0.64, 0.58, 0.79),
+	&"fluttershy": Color(0.96, 0.62, 0.78), &"rainbowdash": Color(0.36, 0.72, 0.95),
+	&"trixie": Color(0.45, 0.62, 0.92), &"octavia": Color(0.42, 0.39, 0.47),
+}
+const DEFAULT_SPEAKER := Color(0.36, 0.27, 0.46)
 const SKIP_HOLD := 0.6
 const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel", &"jump", &"interact"]
 
@@ -82,23 +89,18 @@ func _ready() -> void:
 	_caption = Label.new()
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.add_theme_font_override(&"font", MenuStyle.title_font())
-	# A CAPTION CARD, NOT A SUBTITLE (Fable AAA round 2, #6: "small plain white text at the
-	# bottom"): the title face on a plum card with a gold rim, the game's own treatment.
-	_caption.add_theme_font_size_override(&"font_size", MenuStyle.font_px(38))
-	_caption.add_theme_color_override(&"font_color", Color(1.0, 0.95, 0.82))
-	var card := StyleBoxFlat.new()
-	card.bg_color = Color(0.25, 0.13, 0.32, 0.94)
-	card.border_color = Color(0.98, 0.78, 0.36)
-	card.set_border_width_all(3)
-	card.border_width_bottom = 5
-	card.set_corner_radius_all(26)
-	card.content_margin_left = 34.0
-	card.content_margin_right = 34.0
-	card.content_margin_top = 8.0
-	card.content_margin_bottom = 10.0
-	card.shadow_color = Color(0.05, 0.02, 0.08, 0.45)
-	card.shadow_size = 10
-	_caption.add_theme_stylebox_override(&"normal", card)
+	# THE SPEAKER'S OWN OUTLINE (owner, 2026-12-16: the plum card "looks cheap and ai gen";
+	# picked "pony colored outline" from seven, and "put the subtitles" in the black bar):
+	# big white rounded letters, a thick outline in her color, a thin dark rim, no box,
+	# centred in the bottom letterbox bar so they never cover the picture.
+	_caption.add_theme_font_size_override(&"font_size", MenuStyle.font_px(40))
+	_caption.add_theme_color_override(&"font_color", Color(1, 1, 1))
+	_caption.add_theme_constant_override(&"outline_size", MenuStyle.font_px(14))
+	_caption.add_theme_color_override(&"font_outline_color", DEFAULT_SPEAKER)
+	_caption.add_theme_color_override(&"font_shadow_color", Color(0.11, 0.08, 0.15))
+	_caption.add_theme_constant_override(&"shadow_outline_size", MenuStyle.font_px(19))
+	_caption.add_theme_constant_override(&"shadow_offset_x", 0)
+	_caption.add_theme_constant_override(&"shadow_offset_y", MenuStyle.font_px(2))
 	_caption.modulate.a = 0.0
 	add_child(_caption)
 	_flash = ColorRect.new()
@@ -324,8 +326,9 @@ func _process(delta: float) -> void:
 
 
 ## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it).
-func line(text: String) -> void:
+func line(text: String, speaker: StringName = &"") -> void:
 	if text != "":
+		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))
 		_caption.text = text
 		_place_caption()
 	_cap_target = 1.0 if text != "" else 0.0
@@ -368,7 +371,8 @@ func _place_caption() -> void:
 	_caption.size = Vector2.ZERO
 	var want := _caption.get_combined_minimum_size()
 	_caption.size = want
-	_caption.position = Vector2((size.x - want.x) * 0.5, size.y - h - want.y - 26.0)
+	# Centred in the bottom bar.
+	_caption.position = Vector2((size.x - want.x) * 0.5, size.y - h * 0.5 - want.y * 0.5)
 
 
 ## THE FRAME IS THE SCENE'S (P8 render check: the HUD and a talk box sat over Derpy's crash).

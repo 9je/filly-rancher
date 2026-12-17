@@ -95,7 +95,7 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 		player.finished.connect(player.queue_free)
 	acting.say_line(env)
 	if cin != null:
-		cin.line(text)
+		cin.line(text, id)
 		get_tree().create_timer(seconds + 0.35).timeout.connect(func() -> void:
 			if cin.playing:
 				cin.line(""))
