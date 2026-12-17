@@ -137,6 +137,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# [mesh, surface] of her irises and eye whites, by material name (the node names are not
 	# the glTF mesh names).
 	var eye_surfs := []
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0, 0, 0, 0)
+	clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for mi: MeshInstance3D in rd.body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
@@ -144,7 +148,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			var src := mi.mesh.surface_get_material(i)
 			var nm := String(src.resource_name) if src != null else ""
 			if nm.begins_with("Base_Iris") or nm.begins_with("Base_Eyes"):
-				eye_surfs.append([mi, i, null])
+				eye_surfs.append([mi, i, null, null])
+			# Her eyes' glass: its shine stayed on the shut lid as a white oval (take 6: "you can
+			# see pupils or reflection").
+			elif nm.begins_with("Base_Transparent") or nm == "Material.002":
+				eye_surfs.append([mi, i, null, clear])
 			elif nm == "Base_Body" and coat == null:
 				coat = mi.get_active_material(i)
 	print("RD_EYE_SURFS %d coat=%s" % [eye_surfs.size(), str(coat)])
@@ -173,12 +181,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		for e: Array in eye_surfs:
 			var mi := e[0] as MeshInstance3D
 			var cur := mi.get_surface_override_material(e[1])
-			if on and cur != coat:
+			var hide: Material = e[3] if e[3] != null else coat
+			if on and cur != hide:
 				e[2] = cur
-			mi.set_surface_override_material(e[1], coat if on else e[2])
+			mi.set_surface_override_material(e[1], hide if on else e[2])
+	var flap_snd := {}
 	shots[0]["call"] = func() -> void:
 		rd.acting.set_weights(asleep, 0.0)
 		shut.call(true)
+		PonyWings.set_spread(rd.body, false)
 	shots[1]["call"] = func() -> void:
 		rd.acting.set_weights(asleep, 0.0)
 		shut.call(true)
@@ -208,6 +219,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			rd.acting.set_weights(glare, 0.25))
 	shots[2]["call"] = func() -> void:
 		breathe.kill()
+		# The spread pair out for flight (take 6: "wings are stagnant", the folded pair flapped
+		# against her side, unseen).
+		PonyWings.set_spread(rd.body, true)
 		wings.create_tween().tween_property(wings, "influence", 1.0, 0.15)
 		fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.25)
 		rd.clip(&"idle", 0.1)
@@ -229,10 +243,12 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		rd.rotation = Vector3.ZERO
 		rd.face(st.talk)
 		wings.influence = 1.0
+		PonyWings.set_spread(rd.body, true)
 		# Hovering: legs hang loose, half the flying pose.
 		fly_pose.influence = 0.4
 		rd.express(&"smug", 0.2)
-		SceneSound.play(world, &"wing_flaps")
+		# Quiet, under her line, and gone when she is (take 6: "the flap noise is loud").
+		flap_snd["p"] = SceneSound.bed(world, &"wing_flaps", -14.0, 0.3)
 		# Hovering, never still: a slow bob on the wingbeat (take 5: "her movement still a bit
 		# weird", parked in the air).
 		var y0 := hover.y
@@ -243,6 +259,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		rd.rotation = Vector3.ZERO
 		rd.face(st.talk)
 		wings.influence = 1.0
+		PonyWings.set_spread(rd.body, true)
 		fly_pose.influence = 0.4
 		rd.express(&"determined", 0.1)
 		var tw := rd.create_tween()
@@ -251,6 +268,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			trail.set("on", true)
 			fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.2)
 			SceneSound.play(world, &"whoosh_by")
+			SceneSound.stop(flap_snd.get("p"), 0.5)
 			var mid := hover + (exit_to - hover).normalized() * 2.0 + Vector3(0, -0.2, 0)
 			FlyPath.fly(rd, [hover, mid, hover.lerp(exit_to, 0.4) + Vector3(0, 1.0, 0), exit_to], 1.4, Tween.TRANS_QUAD, Tween.EASE_IN))
 	# Nothing of the world's between the wide camera and her loop (r7: a lamp post stood in

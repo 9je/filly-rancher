@@ -9,7 +9,7 @@
 # Characters left out of the SFM pack (duplicates of the blend tier and joke variants)
 # are documented in docs/pipeline.md, not listed here.
 twilight|blend|blender-native/TwilightSparkle_1-0/TwilightSparkle_1-0.blend|TS_Rig
-rainbowdash|blend|blender-native/RainbowDash_1-1/RainbowDash4.blend|RD_Rig|JawOpen=JawDown*2.4+BottomLipDown*2.6+TopLipUp*1.3;MouthGrin=Smile.L+Smile.R;MouthFrown=Frown.L+Frown.R;MouthVeryWide=WidenMouth.L+WidenMouth.R;Cheeks=CheekPuff.L+CheekPuff.R;SadBrows=InnerEyebrowUp.L+InnerEyebrowUp.R;Sad=EyeSad.L+EyeSad.R;CloseEyes=TopEyelidDown.L+TopEyelidDown.R+TopEyelidMiddleDown.L+TopEyelidMiddleDown.R+EyelidTopDown.L+EyelidTopDown.R+EyelidTopMiddleDown.L+EyelidTopMiddleDown.R
+rainbowdash|blend|blender-native/RainbowDash_1-1/RainbowDash4.blend|RD_Rig|JawOpen=JawDown*2.4+BottomLipDown*2.6+TopLipUp*1.3;MouthGrin=Smile.L+Smile.R;MouthFrown=Frown.L+Frown.R;MouthVeryWide=WidenMouth.L+WidenMouth.R;Cheeks=CheekPuff.L+CheekPuff.R;SadBrows=InnerEyebrowUp.L+InnerEyebrowUp.R;Sad=EyeSad.L+EyeSad.R;CloseEyes=TopEyelidDown.L+TopEyelidDown.R+TopEyelidMiddleDown.L+TopEyelidMiddleDown.R+EyelidTopDown.L+EyelidTopDown.R+EyelidTopMiddleDown.L+EyelidTopMiddleDown.R|Base_Wings
 fluttershy|blend|blender-native/Fluttershy_1-0/Fluttershy_1-0.blend|FS_Rig
 pinkiepie|sfm|sfm/SFM Ready Compiled Files/Models/reVAmped_ponies/revamped_pinkiepie.mdl|
 derpyhooves|sfm|sfm/SFM Ready Compiled Files/Models/reVAmped_ponies/revamped_derpyhooves.mdl|

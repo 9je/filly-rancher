@@ -27,6 +27,12 @@ static func _wings(body: Node, kind: String) -> Array[MeshInstance3D]:
 		return out
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name).to_lower()
-		if n.contains("wing") and n.contains(kind):
+		if not n.contains("wing"):
+			continue
+		# The tier-a packs (Rainbow Dash's) name them Base_Wings_Folded and Base_Wings (the
+		# spread pair, kept by export_blend --unhide).
+		var folded := n.contains("closed") or n.contains("folded")
+		var spread := n.contains("spread") or (n.begins_with("base_wings") and not folded)
+		if (kind == "spread" and spread) or (kind == "closed" and folded):
 			out.append(mi)
 	return out

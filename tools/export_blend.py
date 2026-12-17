@@ -35,6 +35,9 @@ p.add_argument("--fbx-in", default=None, metavar="PATH",
                     "prop without a pre-authored .blend to open it from")
 p.add_argument("--spread-wings", action="store_true",
                help="with --mdl-in: keep the spread wings beside the folded ones (hidden in game)")
+p.add_argument("--unhide", default="", metavar="NAME,NAME",
+               help="export these objects even though the .blend hides them (e.g. a pegasus's "
+                    "spread wings, Base_Wings, hidden in favor of the folded pair)")
 p.add_argument("--morphs", action="store_true",
                help="with --mdl-in: keep the facial flexes as glTF morph targets (no clips)")
 p.add_argument("--mdl-in", default=None, metavar="PATH",
@@ -765,6 +768,24 @@ def assert_no_secondary_motion_tracks(path, is_excluded):
 # them in-memory before export removes any ambiguity and matches the brief's
 # documented fallback for texture-mapping failures.
 bpy.ops.file.pack_all()
+
+# --unhide: objects the artist hid (render and viewport) that the game still wants.
+for _name in [n for n in args.unhide.split(",") if n]:
+    _o = bpy.data.objects.get(_name)
+    if _o is None:
+        print("UNHIDE_MISSING", _name)
+        continue
+    # The pack drives these from the rig's "WingsFolded" switch: drop the drivers or they
+    # hide it again on the next evaluation.
+    for _path in ("hide_viewport", "hide_render"):
+        try:
+            _o.driver_remove(_path)
+        except TypeError:
+            pass
+    _o.hide_viewport = False
+    _o.hide_render = False
+    _o.hide_set(False)
+    print("UNHIDE", _name)
 
 if args.object:
     target = bpy.data.objects.get(args.object)

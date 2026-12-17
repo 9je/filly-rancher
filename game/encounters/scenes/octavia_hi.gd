@@ -135,8 +135,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	oc.express(&"deadpan", 0.0)
 	oc.acting.talk_size = 0.35
 	oc.acting.blink_interval = Vector2(30.0, 40.0)
+	# Her eyes always on something: with no target each eye looks straight out its own side, and
+	# her pupils sat spread apart until the last shot (take 6). Her music first, then you.
+	var face := oc.body.find_children("Face", "SkeletonModifier3D", true, false)
+	var look_at := func(p: Vector3) -> void:
+		for f in face:
+			f.set("gaze_at", p)
+	var you_eyes := st.talk + Vector3(0, 0.9, 0)
 	var still := st.close(5.0, "", "", 0.0, 36.0, 3.2, 30.0)
-	var tighter := st.close(3.4, "", "", 0.0, 22.0, 2.8, 26.0)
+	var tighter := st.close(5.2, "", "", 0.0, 22.0, 2.8, 26.0)
 	var fp := oc.face_point()
 	var desk_at := desk.global_position
 	var shots := [
@@ -152,8 +159,12 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 5. Tighter. Two blinks, much too fast. Her eyes come round to you, and stay.
 		tighter,
 	]
+	shots[0]["call"] = Staging.both(shots[0].get("call", func() -> void: pass), func() -> void:
+		look_at.call(desk_at + Vector3(0, 0.1, 0)))
+	shots[1]["call"] = func() -> void: look_at.call(desk_at + Vector3(0, 0.1, 0))
 	shots[2]["call"] = func() -> void:
 		oc.express(&"deadpan", 0.0)
+		look_at.call(you_eyes)
 		var tw := oc.create_tween()
 		tw.tween_interval(1.4)
 		tw.tween_callback(func() -> void: oc.speak("octavia/1", "I appear to have misplaced my bow.", st.cin))
@@ -167,7 +178,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.6)
 		# Her eyes come round to you, and stay. No word (take 5: "...help i dont love"): the
 		# look is the ask.
-		tw.tween_callback(func() -> void: oc.acting.gaze(Vector2.ZERO))
+		tw.tween_callback(func() -> void:
+			oc.acting.gaze(Vector2.ZERO)
+			look_at.call(you_eyes))
+		# The ask, said plainly and politely (take 6: the silent look "doesn't tell the player
+		# to find the bow"; take 5 disliked "...Help").
+		tw.tween_interval(0.5)
+		tw.tween_callback(func() -> void: oc.speak("octavia/3", "Would you be a dear and find it?", st.cin))
 	await st.play(shots, props)
 	stand.queue_free()
 	cello.queue_free()

@@ -125,7 +125,26 @@ static func music(parent: Node, cue: StringName, volume_db := 0.0, fade_in := 0.
 	var p := bed(parent, cue, volume_db, fade_in)
 	if p != null and not bool(CUES[cue].loop):
 		p.finished.connect(p.queue_free)
+	if p != null:
+		_hush_score(p)
 	return p
+
+
+## While a scene's music cue plays, the game's score (autoload `Music`) goes quiet, and comes
+## back once the last cue is gone (take 6: Derpy's theme sat on top of the ranch track, two
+## layers of music).
+static var _live_cues := 0
+
+static func _hush_score(p: AudioStreamPlayer) -> void:
+	var score := p.get_tree().root.get_node_or_null(^"Music")
+	if score == null or not (&"duck_db" in score):
+		return
+	_live_cues += 1
+	score.create_tween().tween_property(score, ^"duck_db", -60.0, 0.4)
+	p.tree_exiting.connect(func() -> void:
+		_live_cues = maxi(0, _live_cues - 1)
+		if _live_cues == 0 and is_instance_valid(score):
+			score.create_tween().tween_property(score, ^"duck_db", 0.0, 1.5))
 
 
 ## Ride a playing cue to `to_db` (absolute) over `seconds`.

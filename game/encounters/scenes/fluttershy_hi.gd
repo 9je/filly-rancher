@@ -10,6 +10,11 @@ extends RefCounted
 ## epic"): a wider hedge and a shallower hide, a slower duck, a flock of birds bursting out of
 ## the hedge as she ducks, and she walks out on one smooth
 ## curve with butterflies about her: her animals are her power.
+## Take 6 redo (owner: "feels short and weird, she says um hi in the bush, it feels like it's
+## missing more"): the find, as the roster has it, "animals stand between you and her". The
+## birds she hid with settle back on the hedge, guarding her; she apologises for scaring YOU;
+## she comes round, warm now, and offers her bunnies; and every bird on the hedge turns its
+## head to stare at you.
 
 const FlyPath := preload("res://encounters/flight_path.gd")
 const Critters := preload("res://encounters/critters.gd")
@@ -121,7 +126,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var peek_close := st.close(4.6, "fluttershy/1", "Um... hi.", 1.9, 40.0, 3.9, 34.0)
 	fl.body.position.y = PEEK2
 	# The other side of her eye-line from the first, so it is not the same frame again (r5).
-	var again_close := st.close(3.6, "", "", 0.0, 12.0, 3.3, 30.0)
+	var again_close := st.close(5.0, "fluttershy/2", "Oh! I'm sorry, I didn't mean to scare you.", 1.2, 12.0, 3.3, 30.0)
 	fl.body.position.y = HIDE
 	var shots := [
 		# 1. The place: a hedge, a little too pink on top. You, waiting.
@@ -134,13 +139,52 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.insert(2.6, hedge_at + Vector3(0, 1.0, 0), 1.6, 0.35, 32.0),
 		# 3. Close: she has risen just enough. A beat. "Um... hi." Then gone: straight back down.
 		peek_close,
-		# 4. The hedge again, from your shoulder. It rustles. Nothing. Then she peeks out again.
-		st.ots(2.4),
-		# 5. Close, tighter: the smallest smile.
+		# 4. The hedge again, from your shoulder. One by one her birds come back and settle on
+		# top of it, between you and her: the animal guard.
+		st.ots(4.0),
+		# 5. Close, tighter: she peeks up again. "Oh! I'm sorry, I didn't mean to scare you."
 		again_close,
-		# 6. She steps round the hedge to you. The two of you.
-		st.two_shot(5.0),
+		# 6. She steps round the hedge to you, warm now: "Would you like to meet my bunnies?
+		# They're very friendly."
+		st.two_shot(8.8),
+		# 7. The hedge top: every bird on it turns its head to you at once. Friendly.
+		st.insert(2.6, hedge_at + Vector3(0, 1.3, 0), 2.3, 0.15, 36.0),
 	]
+	# THE GUARD: five birds that land on the hedge top in shot 4 and stay. Perched on the
+	# clumps' tops (the hedge is soft spheres; their height is worked out, not guessed).
+	var top_y := func(lx: float) -> float:
+		var best := 0.0
+		for c: Array in clumps:
+			var r := float(c[3])
+			var dx := (lx - float(c[0])) / r
+			if absf(dx) < 1.0 and absf(float(c[2])) < 0.2:
+				best = maxf(best, float(c[1]) + r * 0.85 * sqrt(1.0 - dx * dx))
+		return best
+	var guard: Array[Node3D] = []
+	var bird_cols := [Color(0.35, 0.62, 0.95), Color(0.98, 0.82, 0.25), Color(0.95, 0.45, 0.5),
+		Color(0.55, 0.85, 0.45), Color(0.98, 0.82, 0.25)]
+	# None in the middle: she peeks up there (take 7: a bird sat in front of her mouth).
+	var perches := [-1.02, -0.7, 0.52, 0.8, 1.08]
+	var perch_at := func(i: int) -> Vector3:
+		var lx: float = perches[i]
+		return hedge.to_global(Vector3(lx, top_y.call(lx) + 0.04, 0.0))
+	var cam7: Vector3 = shots[6]["from"]
+	var land := func(i: int) -> void:
+		var b := Critters.bird(bird_cols[i])
+		world.add_child(b)
+		fx.append(b)
+		guard.append(b)
+		b.scale = Vector3.ONE * 1.6
+		var to: Vector3 = perch_at.call(i)
+		var from := to + Vector3(0, 1.6, 0) - st.to_you * 1.2 + st.cam_side * (0.6 if i % 2 == 0 else -0.6)
+		b.global_position = from
+		b.look_at(to, Vector3.UP)
+		var tw := b.create_tween()
+		tw.tween_property(b, "global_position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		# Settled, each looks its own way along the hedge (not at you, yet).
+		var side_look := to + st.cam_side * (1.0 if i % 2 == 0 else -1.0) + st.to_you * 0.3
+		tw.tween_callback(func() -> void: b.look_at(Vector3(side_look.x, to.y, side_look.z), Vector3.UP))
+		Critters.flap(b, 1.0, 5.5, 0.7)
 	shots[1]["call"] = func() -> void:
 		var tw := fl.create_tween()
 		tw.tween_interval(0.6)
@@ -172,17 +216,22 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		fl.body.position.y = HIDE
 		fl.express(&"shy", 0.0)
 		var tw := fl.create_tween()
-		tw.tween_interval(0.5)
+		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void: rustle.call(0.05))
-		tw.tween_interval(1.0)
-		tw.tween_callback(func() -> void: rustle.call(0.03))
-	shots[4]["call"] = func() -> void:
+		for i in perches.size():
+			tw.tween_interval(0.42)
+			tw.tween_callback(func() -> void:
+				land.call(i)
+				SceneSound.play(world, &"chirps", -10.0, 1.0 + 0.08 * i))
+	# Both: the block's call says her line (take 7 overwrote it and she never said "sorry").
+	shots[4]["call"] = Staging.both(shots[4]["call"], func() -> void:
 		fl.body.position.y = HIDE + 0.35
 		fl.express(&"shy", 0.0)
 		rise.call(PEEK2, 0.9)
 		var tw := fl.create_tween()
-		tw.tween_interval(1.1)
-		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6))
+		# Shy through the apology, the smallest smile after it.
+		tw.tween_interval(4.3)
+		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6)))
 	shots[5]["call"] = func() -> void:
 		fl.body.position.y = 0.0
 		fl.express(&"happy", 0.0)
@@ -217,6 +266,24 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			var d := st.talk - fl.global_position
 			fl.rotation.y = lerp_angle(float(y0["v"]), atan2(-d.x, -d.z), k), 0.0, 1.0, 0.6) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_interval(0.3)
+		tw.tween_callback(func() -> void:
+			fl.speak("fluttershy/3", "Would you like to meet my bunnies? They're very friendly.", st.cin))
+	# 7. On "friendly": all five heads turn to you at once. Then nothing.
+	shots[6]["call"] = func() -> void:
+		fl.express(&"happy", 0.0)
+		var tw := fl.create_tween()
+		tw.tween_interval(0.7)
+		tw.tween_callback(func() -> void:
+			for b: Node3D in guard:
+				if not is_instance_valid(b):
+					continue
+				var p := b.global_position
+				var y0 := b.rotation.y
+				b.look_at(Vector3(cam7.x, p.y, cam7.z), Vector3.UP)
+				var y1 := b.rotation.y
+				b.rotation.y = y0
+				b.create_tween().tween_property(b, "rotation:y", y0 + wrapf(y1 - y0, -PI, PI), 0.09))
 	await st.play(shots, [hedge])
 	hedge.queue_free()
 	for n: Node in fx:

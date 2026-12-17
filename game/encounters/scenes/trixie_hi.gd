@@ -199,18 +199,25 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			glow.visible = false
 			# Soot gray, not black blobs over her whole close-up (take 5).
-			puff.call(hp + Vector3(0, -0.1, 0), 12, 0.13, Color(0.36, 0.35, 0.4, 0.85))
+			# Take 6: no soot (darkened, she read as dim, not blown up). The burst is the blowup:
+			# bigger, and it swallows her head for a beat.
+			puff.call(hp + Vector3(0, -0.1, 0), 20, 0.17, Color(0.4, 0.39, 0.44, 0.9))
 			SceneSound.play(world, &"bonk", 0.0)
 			cin.kick(0.04)
 			tx.express(&"wince", 0.0)
 			# Small: in the horn close-up a 30% squash threw her head about the frame.
-			tx.squash(Vector3(0, 1, 0), 0.07, 0.5)
-			set_soot.call(1.0))
+			tx.squash(Vector3(0, 1, 0), 0.07, 0.5))
 	# 4. Sooty. A cough of smoke; then smug again, as if nothing happened.
 	shots[3]["call"] = func() -> void:
 		glow.visible = false
-		set_soot.call(1.0)
 		tx.express(&"dazed", 0.0)
+		# Her horn still smoking while she talks big: a thin wisp off the tip.
+		var wisp := tx.create_tween().set_loops(9)
+		var wi := {"n": 2}
+		wisp.tween_callback(func() -> void:
+			wi["n"] = 5 - int(wi["n"])
+			puff.call(horn.call() + Vector3(0, 0.04, 0), int(wi["n"]), 0.035, Color(0.5, 0.49, 0.54, 0.7)))
+		wisp.tween_interval(0.42)
 		var tw := tx.create_tween()
 		tw.tween_interval(0.6)
 		tw.tween_callback(func() -> void:

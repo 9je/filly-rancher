@@ -41,7 +41,8 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	# never hide them.
 	# Out in front and away from Boulder's side, so the offered rock's close shot never has
 	# Boulder in it (take 10 gave the reveal away there).
-	var rp := at + to_you * 1.2 + cam_side * 0.3
+	# Off to her side, not between you (take 6: "the rock is sitting in-between them").
+	var rp := at + cam_side * 2.4 + to_you * 1.3
 	rp.y = float(ground.call(rp.x, rp.z))
 	# THE INSERT: low by the rock, looking at it, her forehooves standing behind it (take 3:
 	# looking past it at her legs left the rock small in a corner and out of focus).
@@ -149,7 +150,8 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	var med_look := fp + Vector3(0, -0.2, 0)
 	# The pan's camera: your side, low and wide of the line, so her face and the rock are
 	# both a turn of the head away.
-	var pan_from := at.lerp(rp, 0.5) + to_you * 2.2 + cam_side * 1.6 + Vector3(0, 0.9, 0)
+	# From beside you, well back (take 7: closer in, her legs filled the frame).
+	var pan_from := talk + cam_side * 1.1 - to_you * 0.3 + Vector3(0, 1.15, 0)
 	var shots := [
 		# 1. The riverbank. A slow push in on a grey pony among grey rocks, looking out at the
 		# water, you at the edge of frame. Then, without a cut, she turns her whole body to you
@@ -173,31 +175,26 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				tw.tween_callback(func() -> void: slow_blink.call(&"deadpan"))
 				tw.tween_interval(0.6)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/1_a", "I have lost Boulder.", cin))},
-		# 3. A slow pan off her, across the bank, to a gray rock about Boulder's size. Is that him?
+		# 3. A slow pan off her, along the bank, to a gray rock about Boulder's size. Is that him?
 		{"from": pan_from, "look": fp + Vector3(0, -0.1, 0), "look_to": rp + Vector3(0, 0.15, 0),
 			"time": 3.0, "fov": 30.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
+				# The camera stands where you do: your legs filled the frame (take 8).
+				player.visible = false
 				SceneSound.fade(fx["river"], -12.0, 2.0)
 				SceneSound.fade(fx["breeze"], -14.0, 2.0)},
-		# 4. Over your shoulder, the rock between you: her eyes go down to it, stay, come back
-		# up. The review. (A new angle: review r3 found one close-up used three times.)
-		{"from": med_from, "ease": "hold", "look": med_look, "time": 3.5, "fov": 30.0, "dof": "look",
+		# 3b. A beat on the rock, then just as slowly back to her: "That's a rock. It's not
+		# Boulder." (take 6: pan off to the side slow, then back to her).
+		{"from": pan_from, "look": rp + Vector3(0, 0.15, 0), "look_to": fp + Vector3(0, -0.1, 0),
+			"time": 3.6, "fov": 30.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
-				tw.tween_interval(0.4)
-				# Down is +y in iris UV (take 4: -0.06 sent her eyes up; she "looked straight").
-				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2(0.0, 0.08)))
-				# Her head goes down to the rock too (take 4: eyes alone did not read).
-				tw.parallel().tween_property(bow, "influence", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				# She says it to the rock, eyes still on it (r5: she said it looking off).
-				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: maud.speak("maudpie/2_a", "That's a rock. It's not Boulder.", cin))
-				tw.tween_interval(2.0)
-				tw.tween_callback(func() -> void: maud.acting.gaze(Vector2.ZERO))
-				tw.parallel().tween_property(bow, "influence", 0.0, 0.4)},
+				tw.tween_interval(1.5)
+				tw.tween_callback(func() -> void: maud.speak("maudpie/2_a", "That's a rock. It's not Boulder.", cin))},
 		# 5. She looks back up at you. One slow blink. Nothing else. (Help her find him.)
 		{"from": close2_from, "ease": "hold", "look": close_look, "time": 3.4, "fov": 27.0, "dof": "look",
 			"call": func() -> void:
+				player.visible = true
 				SceneSound.music(world, &"maud_end")
 				maud.acting.gaze(Vector2.ZERO)
 				var tw := maud.create_tween()
@@ -215,6 +212,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	fx["river"] = SceneSound.bed(world, &"river", 0.0, 1.5)
 	fx["breeze"] = SceneSound.bed(world, &"breeze", 0.0, 2.0)
 	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	player.visible = true
 	SceneSound.stop(fx["river"], 1.5)
 	SceneSound.stop(fx["breeze"], 1.5)
 	StageActor.restore_set(hidden)

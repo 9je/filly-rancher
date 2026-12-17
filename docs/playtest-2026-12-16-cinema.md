@@ -54,3 +54,20 @@ the other fix lists.
 
 
 Take 6 review: https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v (clips playtest/2026-12-16/take6/v).
+
+## Take 6 notes (owner, verbatim, 2026-12-17)
+| id | scene | note | status |
+|---|---|---|---|
+| T6F1 | fluttershy | redo: Feels short and weird she says um hi in the bush now it feels like it's missing more | OPEN |
+| T6O1 | octavia | Pupils are spread out early so it looks weird it locks in at the end | OPEN |
+| T6O2 | octavia | the blinking looks bad | OPEN (octavia_v7 has the new arc blink, not yet seen by owner) |
+| T6O3 | octavia | silent help doesn't tell the player to find the bow | OPEN |
+| T6D1 | derpy | 2 layers of music but otherwise I think this is solid now | OPEN |
+| T6M1 | maud | The dock is sitting in-between them looks weird it should pan off to the side slow then back to her | OPEN |
+| T6T1 | trixie | She remains darker after the fail yet is talking in confidence ... making her darker just looks bad instead of reading as a blowup | OPEN |
+| T6R1 | rainbow | Eyes while sleeping are fucked you can see pupils or reflection whatever | OPEN |
+| T6R2 | rainbow | wings are stagnant so flying looks weird | OPEN |
+| T6R3 | rainbow | the flap noise is loud despite no flaps | OPEN |
+| T6V1 | rd voice | dare: pick 12. Should be emphasis on you and me maybe this is good but missing tone | OPEN |
+| T6V2 | rd voice | keepup: pick 06 | OPEN |
+| T6V3 | rd voice | awesome: pick 03. Weird sound at start otherwise perfect | OPEN |
