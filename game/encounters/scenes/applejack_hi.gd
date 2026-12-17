@@ -12,7 +12,10 @@ const LEAF := Color(0.36, 0.66, 0.28)
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	var st := Staging.make(ranch, player, &"applejack", spot, you_dir, 3.6)
+	# Cameras on the other side of the line from the default: on that side a house stood
+	# between the two of you in every wide (take 1).
+	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
+	var st := Staging.make(ranch, player, &"applejack", spot, you_dir, 3.6, -Vector3(-yd.z, 0, yd.x))
 	var aj := st.actor
 	var world := st.world
 	# THE TREE, right behind her rump, and two more further back for the row.
@@ -38,15 +41,16 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tm := CylinderMesh.new()
 		tm.top_radius = 0.11
 		tm.bottom_radius = 0.16
-		tm.height = 1.5
+		tm.height = 1.9
 		trunk.mesh = tm
 		trunk.material_override = bark
 		t.add_child(trunk)
-		trunk.position.y = 0.75
+		trunk.position.y = 0.95
 		var crown := Node3D.new()
 		crown.name = "Crown"
 		t.add_child(crown)
-		crown.position.y = 1.5
+		crown.position.y = 1.9
+		crown.scale = Vector3.ONE * 1.3
 		for k in 4:
 			var blob := MeshInstance3D.new()
 			var bs := SphereMesh.new()
@@ -83,7 +87,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	bkm.height = 0.3
 	bucket.mesh = bkm
 	var bucket_wood := StandardMaterial3D.new()
-	bucket_wood.albedo_color = Color(0.62, 0.45, 0.28)
+	bucket_wood.albedo_color = Color(0.78, 0.58, 0.36)
 	bucket.material_override = bucket_wood
 	set_root.add_child(bucket)
 	var bucket_at := st.on_ground(tree_spots[0] + st.cam_side * 0.75 + st.to_you * 0.25)
@@ -147,14 +151,22 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var close := st.close(4.0, "applejack/1", "Ah'm fine. Just fine.", 1.5, 36.0, 2.5, 30.0)
 	var shots := [
 		# 1. The row: her at the near tree, bucking it twice, far too fast. Apples drum down.
-		st.establish(3.8, 6.4, 1.5, 40.0),
+		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0, "ease": "linear"},
 		# 2. The bucket, low: apples thunking in, the pile rising.
 		st.insert(2.4, bucket_at + Vector3(0, 0.15, 0), 1.6, 0.35, 36.0),
 		# 3. Her, close: puffing, sweat, the grin held up. "Ah'm fine. Just fine."
 		close,
 		# 4. Wider: she squares up again; half a kick; one apple, on her hat.
-		st.two_shot(3.8, 5.4, 1.2, 42.0),
+		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0},
 	]
+	# The wides: the tree, her and you in a row across the frame, from the side.
+	var row_mid: Vector3 = (tree_spots[0] as Vector3).lerp(st.talk, 0.42)
+	shots[0]["from"] = st._cam(row_mid + st.cam_side * 6.6 + Vector3(0, 1.6, 0))
+	shots[0]["to"] = st._cam(row_mid + st.cam_side * 5.6 + Vector3(0, 1.45, 0))
+	shots[0]["look"] = row_mid + Vector3(0, 1.0, 0)
+	shots[3]["from"] = st._cam(row_mid + st.cam_side * 5.8 + Vector3(0, 1.3, 0))
+	shots[3]["to"] = st._cam(row_mid + st.cam_side * 6.1 + Vector3(0, 1.35, 0))
+	shots[3]["look"] = row_mid + Vector3(0, 0.95, 0)
 	shots[0]["call"] = func() -> void:
 		aj.express(&"determined", 0.0)
 		var tw := aj.create_tween()

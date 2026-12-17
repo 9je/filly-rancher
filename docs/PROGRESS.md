@@ -129,3 +129,11 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
 - Subtitles: the owner's pick, white text with the speaker's mane-color outline, centered in the bottom letterbox bar, sized at 5% of screen height.
 - Rainbow Dash voice retrained as rainbowdash2 on all 1655 clean clips; ASR 15/18 exact (old model often heard "But"/"Kiba").
 - Review page take 5: playtest/2026-12-16/take5 (six finals + RD old-vs-new voice takes).
+
+## 2026-12-17 overnight (stopped at usage limit, ~03:30)
+- Take-6 page created: https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v (6 clips at 1080p, trimmed to the cutscene).
+- Rainbow Dash face (lips, real lids) via --face-map; Octavia/Trixie painted blink now shows a closed-eye arc in coat color.
+  Finals: octavia_v7, trixie_v8 (checked). rainbow_v10 is WRONG (head shape key dropped); re-render rainbow_v11 next.
+- New scenes pinkie_hi, applejack_hi, rarity_hi: stage takes n3_pinkie_hi, n2_applejack_hi, n3_rarity_hi look right;
+  not yet final-rendered, flicker-checked or on a page. Pinkie reconverted with face flexes.
+- Next: finals rainbow_v11 + three new scenes, checkclip each, add a "new scenes" section to the take-6 page.

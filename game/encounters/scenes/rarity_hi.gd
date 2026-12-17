@@ -10,7 +10,9 @@ const BOLT_COLORS := [Color(0.62, 0.36, 0.78), Color(0.95, 0.55, 0.7), Color(0.3
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	var st := Staging.make(ranch, player, &"rarity", spot, you_dir, 3.6)
+	# Cameras on the far side of the line: on the default side a house stood between you.
+	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
+	var st := Staging.make(ranch, player, &"rarity", spot, you_dir, 3.6, -Vector3(-yd.z, 0, yd.x))
 	var ra := st.actor
 	var world := st.world
 	var set_root := Node3D.new()
@@ -98,7 +100,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 3. Wider: she faints, stiff, sideways onto the couch.
 		st.two_shot(2.8, 5.0, 1.1, 40.0),
 		# 4. Close on her on the couch: one eye opens a crack. Are you watching?
-		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 2.8, "fov": 30.0, "dof": "look"},
+		# Square to her face at its own height: from above her leg side (take 2) it read upside
+		# down; at 1.7 m (take 1) the camera sat inside her mane.
+		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 2.8, "fov": 28.0, "dof": "look"},
 	]
 	shots[0]["call"] = func() -> void:
 		var tw := ra.create_tween()
@@ -171,7 +175,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var face_lying := ra.face_point()
 	ra.global_transform = keep
 	shots[3]["look"] = face_lying
-	shots[3]["from"] = face_lying + (st.to_you * 0.85 + st.cam_side * 0.45).normalized() * 1.7 + Vector3(0, 0.25, 0)
+	shots[3]["from"] = st._cam(face_lying + (st.to_you + st.cam_side * 0.15).normalized() * 2.2 + Vector3(0, 0.25, 0))
 	await st.play(shots, [set_root])
 	ra.global_transform = keep
 	set_root.queue_free()

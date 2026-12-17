@@ -23,6 +23,10 @@ static func _balloon(parent: Node3D, color: Color, anchor: Vector3, top: Vector3
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 0.35
+	# Lit from inside a little: the toon pass took them to dark blobs against the trees (take 1).
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.35
 	mi.material_override = m
 	b.add_child(mi)
 	var knot := MeshInstance3D.new()
@@ -56,12 +60,15 @@ static func _balloon(parent: Node3D, color: Color, anchor: Vector3, top: Vector3
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	var st := Staging.make(ranch, player, &"pinkiepie", spot, you_dir, 3.4)
+	# Cameras on the far side of the line: on the default side a house filled every wide.
+	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
+	var st := Staging.make(ranch, player, &"pinkiepie", spot, you_dir, 3.4, -Vector3(-yd.z, 0, yd.x))
 	var pk := st.actor
 	var world := st.world
-	# THE MAILBOX: a post and a round-topped box, its door toward you, a red flag. It stands a
-	# little to the side of her spot, so she lands where the cameras expect her.
-	var box_at := st.on_ground(st.at - st.cam_side * 0.9 - st.to_you * 0.3)
+	# THE MAILBOX: a post and a round-topped box, its door toward you, a red flag. It stands
+	# behind her spot: she springs out toward you, seen side-on (take 1: beside her spot, she
+	# sprang straight into the insert's lens).
+	var box_at := st.on_ground(st.at - st.to_you * 1.3)
 	var mb := Node3D.new()
 	mb.name = "PinkieMailbox"
 	world.add_child(mb)
@@ -70,7 +77,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.55, 0.38, 0.25)
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.42, 0.62, 0.9)
+	paint.albedo_color = Color(0.55, 0.78, 1.0)
 	var post := MeshInstance3D.new()
 	var pm := BoxMesh.new()
 	pm.size = Vector3(0.09, 0.95, 0.09)
@@ -106,7 +113,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	dm.size = Vector3(0.31, 0.36, 0.02)
 	door.mesh = dm
 	var door_paint := StandardMaterial3D.new()
-	door_paint.albedo_color = Color(0.36, 0.55, 0.85)
+	door_paint.albedo_color = Color(0.5, 0.72, 0.98)
 	door.material_override = door_paint
 	hinge.add_child(door)
 	door.position = Vector3(0, 0.18, 0)
@@ -170,14 +177,18 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 
 	var shots := [
 		# 1. The square: a mailbox with balloons on it, nopony about. A party horn, off.
-		st.establish(3.0, 6.2, 1.4, 40.0),
-		# 2. Close on the mailbox: it rattles, the door drops, and out she comes.
-		st.insert(3.0, door_at + Vector3(0, -0.35, 0), 2.6, 0.2, 40.0),
+		st.establish(3.0, 5.0, 1.3, 40.0),
+		# 2. Side-on to the mailbox and her landing spot: it rattles, the door drops, and out
+		# she comes toward you.
+		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 3.0, "fov": 40.0, "dof": "look"},
 		# 3. Her, a beat too close, grinning. "Follow me!"
 		close,
 		# 4. Wider: one bounce, POP, confetti; the door claps shut; a balloon drifts off.
 		st.two_shot(3.6, 5.0, 1.2, 42.0),
 	]
+	var mid := door_at.lerp(st.at + Vector3(0, 0.7, 0), 0.5)
+	shots[1]["look"] = mid + Vector3(0, -0.1, 0)
+	shots[1]["from"] = st._cam(mid + (st.cam_side + st.to_you * 0.25).normalized() * 3.6 + Vector3(0, 0.15, 0))
 	shots[0]["call"] = func() -> void:
 		var tw := pk.create_tween()
 		tw.tween_interval(1.2)
