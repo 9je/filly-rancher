@@ -57,6 +57,11 @@ const CUES := {
 	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
 	# Fluttershy: cartoon chirps, synthesized (FM sweeps, no recordings).
 	&"chirps": {"path": "fluttershy/chirps.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
+	# Pinkie Pie (tools/make_scene_sounds.py, synthesised).
+	&"party_horn": {"path": "pinkie/party_horn.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"party_pop": {"path": "pinkie/party_pop.wav", "bus": BUS_EFFECTS, "db": 2.0, "loop": false},
+	&"pop_up": {"path": "pinkie/pop_up.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"pinkie_tag": {"path": "pinkie/pinkie_tag.ogg", "bus": BUS_MUSIC, "db": -3.0, "loop": false},
 }
 
 

@@ -818,14 +818,18 @@ def bake_subsurf_with_keys(ob, face_map):
     for m in others:
         m.show_viewport = False
     # The packs drive their shape keys from bones; a driver would overwrite every value
-    # set here at evaluation, and the bake would come out all zeros.
+    # set here at evaluation, and the bake would come out all zeros. Their rest mix is kept,
+    # though: every pack holds HeadShape at 0.5 (Rarity R_Head and Applejack an eyelash fix at
+    # 1.0), and zeroing it changed Rainbow Dash's head (the first face export, take 6).
+    bpy.context.view_layer.update()
+    blocks = sk.key_blocks
+    rest = {kb.name: kb.value for kb in blocks}
     if sk.animation_data:
         sk.animation_data_clear()
-    blocks = sk.key_blocks
     for kb in blocks:
-        kb.value = 0.0
+        kb.value = rest[kb.name]
         kb.mute = False
-    print(f"FACE_DRIVERS_CLEARED {ob.name}")
+    print(f"FACE_DRIVERS_CLEARED {ob.name} rest={ {k: round(v, 3) for k, v in rest.items() if abs(v) > 1e-4} }")
 
     def coords():
         bpy.context.view_layer.update()
@@ -848,9 +852,9 @@ def bake_subsurf_with_keys(ob, face_map):
             continue
         acc = [v.copy() for v in base]
         for n, g in have:
-            blocks[n].value = 1.0
+            blocks[n].value = rest[n] + 1.0
             c = coords()
-            blocks[n].value = 0.0
+            blocks[n].value = rest[n]
             for i in range(len(acc)):
                 acc[i] += (c[i] - base[i]) * g
         made[out] = acc

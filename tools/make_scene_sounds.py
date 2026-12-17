@@ -399,6 +399,55 @@ def maud_end():
     return loud(S.maud_end(), -23.0)
 
 
+# --- Pinkie Pie (all synthesised) -------------------------------------------------------------
+
+def party_horn():
+    # A paper party blowout: a buzzy reed (a narrow pulse wave, the kazoo-like membrane) that
+    # starts flat and slides up as the paper unrolls, a wobble from the blowing, a breathy
+    # edge, and a little droop at the end as it curls back.
+    sec = 1.0
+    t = S.t_axis(sec)
+    f = 300.0 * (1 + 0.12 * (1 - np.exp(-t / 0.08))) * (1 - 0.06 * np.clip((t - 0.78) / 0.2, 0, 1))
+    f = f * (1 + 0.025 * np.sin(2 * np.pi * 7.5 * t))
+    ph = np.cumsum(f) / SR
+    pulse = ((ph % 1.0) < 0.18).astype(float) - 0.18
+    rng = np.random.default_rng(21)
+    breath = S.bandpass(rng.standard_normal(len(t)), 1800, 5200) * 0.12
+    buzz = S.bandpass(pulse, 250, 4200) + breath
+    env = np.clip(t / 0.03, 0, 1) * np.clip((sec - t) / 0.12, 0, 1)
+    return mloud(buzz * env, -16.0)
+
+
+def party_pop():
+    # A balloon-ish cartoon pop: a sharp noise crack, a low thump, a pitch-dropping blip.
+    sec = 0.3
+    t = S.t_axis(sec)
+    rng = np.random.default_rng(22)
+    crack = S.highpass(rng.standard_normal(len(t)), 1200) * np.exp(-t / 0.012)
+    thump = np.sin(2 * np.pi * 95 * t) * np.exp(-t / 0.05)
+    f = 1400 * np.exp(-t / 0.03) + 300
+    blip = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.06) * 0.5
+    return mloud(crack + thump * 0.8 + blip, -14.0)
+
+
+def pop_up():
+    # Her pop-up out of somewhere too small: a quick rising spring.
+    t = S.t_axis(0.35)
+    f = 220 * (1 + 2.2 * np.clip(t / 0.12, 0, 1)) * (1 + 0.2 * np.exp(-t / 0.1) * np.sin(2 * np.pi * 16 * t))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * S.env_ad(len(t), 0.003, 0.11)
+    return mloud(y, -17.0)
+
+
+def pinkie_tag():
+    # A bouncy little xylophone tag, C major up and a hop at the top, a pinch of reverb.
+    notes = [(72, 0.0), (76, 0.12), (79, 0.24), (84, 0.36), (83, 0.5), (84, 0.58), (88, 0.72)]
+    tr = np.zeros(int(1.6 * SR))
+    for m, at in notes:
+        S.place(tr, S.xylo(S.midi_hz(m), 0.4), at, 0.8)
+    S.place(tr, S.woodblock(1300.0), 0.72, 0.4)
+    return loud(S.reverb(tr, 0.9, 0.15), -20.0)
+
+
 CUES = {
     "derpy/homestead_day.ogg": homestead_day,
     "derpy/wing_flaps.ogg": wing_flaps,
@@ -421,6 +470,10 @@ CUES = {
     "maud/boulder_plonk.wav": boulder_plonk,
     "maud/maud_open.ogg": maud_open,
     "maud/maud_end.ogg": maud_end,
+    "pinkie/party_horn.wav": party_horn,
+    "pinkie/party_pop.wav": party_pop,
+    "pinkie/pop_up.wav": pop_up,
+    "pinkie/pinkie_tag.ogg": pinkie_tag,
 }
 
 
