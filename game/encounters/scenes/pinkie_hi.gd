@@ -211,7 +211,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# ...and she springs out in an arc, tiny at the door, full size by the time she lands.
 		tw.tween_callback(func() -> void:
 			SceneSound.play(world, &"pop_up")
-			pk.visible = true
 			pk.express(&"laugh", 0.0)
 			var land := st.at
 			var from := door_at
@@ -220,6 +219,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				p.y += sin(t * PI) * 0.9 + (1.0 - t) * 0.0
 				pk.global_position = p
 				pk.scale = Vector3.ONE * lerpf(0.12, 1.0, minf(t * 1.6, 1.0))
+			# Placed tiny at the door BEFORE she shows: the tween's first step lands a frame late,
+			# and pinkie_v1 had one frame of her full size on her mark (frame 132).
+			arc.call(0.0)
+			pk.visible = true
 			pk.create_tween().tween_method(arc, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			var tl := pk.create_tween()
 			tl.tween_interval(0.56)
