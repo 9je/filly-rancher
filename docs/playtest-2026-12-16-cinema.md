@@ -58,16 +58,18 @@ Take 6 review: https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v (clips playtest
 ## Take 6 notes (owner, verbatim, 2026-12-17)
 | id | scene | note | status |
 |---|---|---|---|
-| T6F1 | fluttershy | redo: Feels short and weird she says um hi in the bush now it feels like it's missing more | OPEN |
-| T6O1 | octavia | Pupils are spread out early so it looks weird it locks in at the end | OPEN |
-| T6O2 | octavia | the blinking looks bad | OPEN (octavia_v7 has the new arc blink, not yet seen by owner) |
-| T6O3 | octavia | silent help doesn't tell the player to find the bow | OPEN |
-| T6D1 | derpy | 2 layers of music but otherwise I think this is solid now | OPEN |
-| T6M1 | maud | The dock is sitting in-between them looks weird it should pan off to the side slow then back to her | OPEN |
-| T6T1 | trixie | She remains darker after the fail yet is talking in confidence ... making her darker just looks bad instead of reading as a blowup | OPEN |
-| T6R1 | rainbow | Eyes while sleeping are fucked you can see pupils or reflection whatever | OPEN |
-| T6R2 | rainbow | wings are stagnant so flying looks weird | OPEN |
-| T6R3 | rainbow | the flap noise is loud despite no flaps | OPEN |
-| T6V1 | rd voice | dare: pick 12. Should be emphasis on you and me maybe this is good but missing tone | OPEN |
-| T6V2 | rd voice | keepup: pick 06 | OPEN |
-| T6V3 | rd voice | awesome: pick 03. Weird sound at start otherwise perfect | OPEN |
+| T6F1 | fluttershy | redo: Feels short and weird she says um hi in the bush now it feels like it's missing more | redone: birds guard the hedge, "sorry", bunnies offer, birds stare (fluttershy_v9) |
+| T6O1 | octavia | Pupils are spread out early so it looks weird it locks in at the end | fixed: gaze target the whole scene, music then you (octavia_v8) |
+| T6O2 | octavia | the blinking looks bad | new arc blink, coat-color lid (octavia_v8); owner to judge |
+| T6O3 | octavia | silent help doesn't tell the player to find the bow | fixed: "Would you be a dear and find it?" (octavia_v8) |
+| T6D1 | derpy | 2 layers of music but otherwise I think this is solid now | fixed: scene music hushes the ranch score (scene_sound.gd; derpy_v12) |
+| T6M1 | maud | The dock is sitting in-between them looks weird it should pan off to the side slow then back to her | fixed: rock off to her side, slow pan there and back; you hidden in the pan (maud_v11) |
+| T6T1 | trixie | She remains darker after the fail yet is talking in confidence ... making her darker just looks bad instead of reading as a blowup | fixed: no soot; bigger burst, horn smoke wisp (trixie_v9) |
+| T6R1 | rainbow | Eyes while sleeping are fucked you can see pupils or reflection whatever | fixed: eye-shine meshes hidden asleep; real lids (rainbow_v11) |
+| T6R2 | rainbow | wings are stagnant so flying looks weird | fixed: spread-wing mesh exported (--unhide Base_Wings) and shown in flight (rainbow_v11) |
+| T6R3 | rainbow | the flap noise is loud despite no flaps | fixed: quiet flap bed, stops when she leaves (rainbow_v11) |
+| T6V1 | rd voice | dare: pick 12. Should be emphasis on you and me maybe this is good but missing tone | installed dare_12 as rainbowdash/1; emphasis not added (no word-timing tool) |
+| T6V2 | rd voice | keepup: pick 06 | installed keepup_06 as rainbowdash/keepup.wav |
+| T6V3 | rd voice | awesome: pick 03. Weird sound at start otherwise perfect | installed awesome2_03 with the breath trimmed as rainbowdash/awesome.wav |
+
+Take 7 review: https://claude.ai/artifact/SgYqNstxtBBo5uBD8QJn24 (clips playtest/2026-12-16/take7/v). All clips now end on the last cutscene frame (the +8 tail showed gameplay).
