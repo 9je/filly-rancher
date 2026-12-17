@@ -29,3 +29,28 @@ Voice picks: fs hi anxious_b; fs sorry neutral_b; fs bunnies happy_a; rd dare ha
 tone is the best"); rd keepup neutral_b; rd awesome happy_a ("still a little artifacty, neutral a is decent").
 Next: owner unsure; my call (DECISIONS.md): quick fixes, then Rainbow redo with real flight + retrained voice, then
 the other fix lists.
+
+## Take 5 notes (owner, verbatim)
+| id | scene | note | status |
+|---|---|---|---|
+| T5F1 | fluttershy | bunnies look like shit | fixed: bunnies removed (fluttershy_v8) |
+| T5F2 | fluttershy | butterflies clip thorugh her | fixed: orbit 1.15 m wide, 2.0 m up; v8 frames 500-627 clear of her |
+| T5O1 | octavia | saying smells like teen spirit is too on the nose | fixed: title text removed, notes kept (octavia_v6) |
+| T5O2 | octavia | the cello kinda floats | fixed: body lowered 13 cm on a 9 cm spike (octavia_v6) |
+| T5O3 | octavia | ...help i dont love | fixed: no line; her eyes come to you and stay (octavia_v6) |
+| T5D1 | derpy | its low res is that just preview? | fixed: finals now 1920x1080 crf 18 (derpy_v11) |
+| T5D2 | derpy | still clipping on stamps | fixed: overlapping letters stack 2 cm apart; v11 frames 500-524 stamps steady |
+| T5M1 | maud | shes clipping through a fucking fence | fixed: finals rendered at -60,20 where a fence crosses; now the stage spot (maud_v10) |
+| T5M2 | maud | why does the rock fall from her direction like she put it down... it should be a glance at a random rock that was there before or something like a slow pan like thats a rock is taht boulder but no she says its just a rock | fixed: no dropped rock; slow pan face to a rock already there (maud_v10 shot 3) |
+| T5M3 | maud | this is the happiest i ever been also doesnt really make sense... that should be when we give it to her | fixed: line cut; ends on a look and a blink (saved for the Boulder win) |
+| T5T1 | trixie | redo: the flickering on her character looks terrible ytou clearly didnt vet this either | fixed: 13 Hz camera kick + elastic squash aliased, soot overlay lost depth test; smooth kick, damped 7% squash, soot in her materials (trixie_v7 flicker runs: only the intended poof/soot cuts) |
+| T5R1 | rainbow | redo: why does the cloud move but not her | fixed: she rides the bump (rainbow_v8) |
+| T5R2 | rainbow | her movment still a bit weird | worked: big loop against the sky, tracking camera clear of you, hover bob (rainbow_v8); owner to judge |
+| T5R3 | rainbow | her lips not moving also weird | fixed: jaw-bone lip sync for shape-less rigs (JawTalk); eyes shut asleep |
+| T5R4 | rainbow | feels off and could be better for such a hype character | worked: whooshes, wing flaps, bigger loop; owner to judge |
+| T5V1 | rd voice | dare happy_a: these all sound bad this is the best but the pacing is bad | 3 faster takes (speed 1.08-1.15), ASR-exact, on take-6 page |
+| T5V2 | rd voice | keepup happy_b: Still a bit artifacty | 3 lowest-hiss takes of 72, ASR-exact, on take-6 page |
+| T5V3 | rd voice | awesome: a mix of neutral a and b emphasis on actually and awesome | spliced a/b mixes with gain on actually/awesome, plus 2 new takes, on take-6 page |
+
+
+Take 6 review: https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v (clips playtest/2026-12-16/take6/v).
