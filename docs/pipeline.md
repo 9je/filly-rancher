@@ -172,11 +172,18 @@ tools/bin/blender/blender -b assets_raw/blender-native/TwilightSparkle_1-0/Twili
   -P tools/export_blend.py -- --out game/assets/converted/ponies/twilight.glb --object TS_Rig --anims --rotate-z 180 --scale 0.5
 
 tools/bin/blender/blender -b assets_raw/blender-native/RainbowDash_1-1/RainbowDash4.blend \
-  -P tools/export_blend.py -- --out game/assets/converted/ponies/rainbowdash.glb --object RD_Rig --anims --rotate-z 180 --scale 0.5
+  -P tools/export_blend.py -- --out game/assets/converted/ponies/rainbowdash.glb --object RD_Rig --anims --rotate-z 180 --scale 0.5 \
+  --face-map "JawOpen=JawDown*1.6+BottomLipDown*1.6+TopLipUp*0.8;MouthGrin=Smile.L+Smile.R;MouthFrown=Frown.L+Frown.R;MouthVeryWide=WidenMouth.L+WidenMouth.R;Cheeks=CheekPuff.L+CheekPuff.R;SadBrows=InnerEyebrowUp.L+InnerEyebrowUp.R;Sad=EyeSad.L+EyeSad.R;CloseEyes=TopEyelidDown.L+TopEyelidDown.R+TopEyelidMiddleDown.L+TopEyelidMiddleDown.R+EyelidTopDown.L+EyelidTopDown.R+EyelidTopMiddleDown.L+EyelidTopMiddleDown.R"
 
 tools/bin/blender/blender -b assets_raw/blender-native/Fluttershy_1-0/Fluttershy_1-0.blend \
   -P tools/export_blend.py -- --out game/assets/converted/ponies/fluttershy.glb --object FS_Rig --anims --rotate-z 180 --scale 0.5
 ```
+
+`--face-map` (Rainbow Dash, cinema take 6) keeps her face: export_apply drops shape keys under a
+Subsurf and the pack drives them from bones, so the exporter clears those drivers, bakes the
+Subsurf and writes each acting-layer flex (pony_acting.gd: JawOpen, CloseEyes, ...) as the summed,
+optionally scaled (`Key*1.6`) deltas of the pack's left/right keys. Her lips and lids then play
+like a ReVAmped face in the cutscenes; in play nothing drives them and she looks as before.
 
 `--object <Rig>` selects exactly the character (the script walks
 `children_recursive`, which naturally pulls in the hair mesh hanging off a

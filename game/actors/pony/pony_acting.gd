@@ -75,6 +75,12 @@ var _face: PonyFace
 ## the eyeball's iris ghosts through the closed lid (face_d1 render).
 var _eye_mats: Array[ShaderMaterial] = []
 var _coat := Color(0.9, 0.9, 0.9)
+## The painted lid's color when the coat texture's commonest color is not the coat (Rainbow
+## Dash: it sampled gray, cinema take 6). Alpha 0 means sample the texture.
+var coat_override := Color(0, 0, 0, 0)
+## Off where the model's own lids close (Rainbow Dash's face-key export): the eye shader's
+## painted lid then only drew a gray half-lid over a white eye (cinema take 6).
+var painted_lid := true
 var _eye_lid_written := -1.0
 
 
@@ -287,6 +293,8 @@ func _collect_eyes() -> void:
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if src != null and src.resource_name == "body" and src.albedo_texture != null:
 				_coat = ToonStyler._dominant(src.albedo_texture, src.albedo_color)
+	if coat_override.a > 0.0:
+		_coat = coat_override
 	for m in _eye_mats:
 		m.set_shader_parameter(&"lid_color", _coat)
 
@@ -294,7 +302,7 @@ func _collect_eyes() -> void:
 func _write() -> void:
 	if _eye_mats.is_empty():
 		_collect_eyes()
-	var shut := smoothstep(0.3, 0.75, float(_now.get(&"CloseEyes", 0.0)))
+	var shut := smoothstep(0.3, 0.75, float(_now.get(&"CloseEyes", 0.0))) if painted_lid else 0.0
 	if absf(shut - _eye_lid_written) > 0.002:
 		_eye_lid_written = shut
 		for m in _eye_mats:

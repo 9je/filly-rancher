@@ -45,6 +45,11 @@ p.add_argument("--mdl-in", default=None, metavar="PATH",
                     "authored idle/walk/gallop the tier-a packs get. Implies the "
                     "material rebuild is skipped (SourceIO already emits Principled "
                     "BSDFs). See docs/pipeline.md section 5b")
+p.add_argument("--face-map", default="", metavar="Out=A+B;...",
+               help="tier-a packs: bake the subdivision into each shape-keyed mesh and export "
+                    "morph targets named Out, each the summed deltas of its source keys A, B "
+                    "(export_apply drops shape keys under a Subsurf). Out names are the acting "
+                    "layer's flexes (pony_acting.gd), so a tier-a face plays like a ReVAmped one")
 args = p.parse_args(argv)
 
 if args.fbx_in:
@@ -798,6 +803,79 @@ else:
 # highlights) at the subdivision level of its target that is actually going to be
 # exported. Runs before apply_uniform_scale so the clearance it sets is scaled with
 # everything else and stays the same fraction of the model at any --scale.
+
+
+def bake_subsurf_with_keys(ob, face_map):
+    """Replace ob's mesh by its subdivided self and drop the Subsurf. Each face_map entry
+    out -> [sources] present on ob becomes one shape key: the subdivided basis plus the sum
+    of the sources' subdivided deltas (evaluated one at a time at 1.0, armature off)."""
+    sk = ob.data.shape_keys
+    subs = [m for m in ob.modifiers if m.type == "SUBSURF"]
+    if sk is None or not subs:
+        return 0
+    others = [m for m in ob.modifiers if m.type != "SUBSURF"]
+    was = {m.name: m.show_viewport for m in others}
+    for m in others:
+        m.show_viewport = False
+    # The packs drive their shape keys from bones; a driver would overwrite every value
+    # set here at evaluation, and the bake would come out all zeros.
+    if sk.animation_data:
+        sk.animation_data_clear()
+    blocks = sk.key_blocks
+    for kb in blocks:
+        kb.value = 0.0
+        kb.mute = False
+    print(f"FACE_DRIVERS_CLEARED {ob.name}")
+
+    def coords():
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = ob.evaluated_get(dg)
+        me = ev.to_mesh()
+        c = [v.co.copy() for v in me.vertices]
+        ev.to_mesh_clear()
+        return c
+
+    base = coords()
+    dg = bpy.context.evaluated_depsgraph_get()
+    newme = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    made = {}
+    for out, srcs in face_map.items():
+        # A source may carry a gain, "JawDown*1.6": its delta is scaled before summing.
+        have = [(n.split("*")[0], float(n.split("*")[1]) if "*" in n else 1.0) for n in srcs]
+        have = [(n, g) for n, g in have if n in blocks]
+        if not have:
+            continue
+        acc = [v.copy() for v in base]
+        for n, g in have:
+            blocks[n].value = 1.0
+            c = coords()
+            blocks[n].value = 0.0
+            for i in range(len(acc)):
+                acc[i] += (c[i] - base[i]) * g
+        made[out] = acc
+    ob.data = newme
+    for m in subs:
+        ob.modifiers.remove(m)
+    for m in others:
+        m.show_viewport = was[m.name]
+    ob.shape_key_add(name="Basis", from_mix=False)
+    for n, c in made.items():
+        kb = ob.shape_key_add(name=n, from_mix=False)
+        for i, v in enumerate(c):
+            kb.data[i].co = v
+    print(f"FACE_KEYS {ob.name} verts={len(newme.vertices)} keys={sorted(made)}")
+    return len(made)
+
+
+if args.face_map:
+    face_map = {}
+    for entry in [e for e in args.face_map.split(";") if e]:
+        out, srcs = entry.split("=")
+        face_map[out] = srcs.split("+")
+    for ob in [o for o in keep if o.type == "MESH" and o.data.shape_keys]:
+        bake_subsurf_with_keys(ob, face_map)
+
 bpy.context.view_layer.update()
 conform_shrinkwraps_to_exported_surface(keep)
 
@@ -872,6 +950,8 @@ if args.anims:
 # system for them to feed. Re-enable both flags together if one is ever added.
 if args.mdl_in and not args.morphs:
     export_kwargs.update(export_morph=False)
+elif args.face_map:
+    export_kwargs.update(export_morph=True, export_morph_normal=False, export_morph_animation=False)
 elif args.mdl_in:
     # FACES (cinema proof, 2026-12-15): the acting layer drives the flexes, so keep the
     # morph targets but not their per-mesh constant clips (the quirk above).

@@ -112,7 +112,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# asleep with her eyes shut yet. The tail hanging over the edge says it.)
 		# Her, not her tail (take 5): side-on along the cloud, so the jolt and her head coming
 		# up both read.
-		{"from": nap + st.to_you * 2.9 + st.cam_side * 0.5 + Vector3(0, 0.25, 0), "ease": "hold",
+		# A little above her eye line: from below, her mane hung over her waking eye (take 6).
+		{"from": nap + st.to_you * 2.9 + st.cam_side * 0.5 + Vector3(0, 0.5, 0), "ease": "hold",
 			"look": nap + st.cam_side * 0.25 + Vector3(0, 0.15, 0), "time": 2.8, "fov": 36.0, "dof": "look"},
 		# 3. Wide: she is gone in a streak, a loop for no reason, and stops dead in front of you.
 		# (Close in and wide-angle: r1's camera stood 10 m out, behind a house beam.)
@@ -143,7 +144,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			var src := mi.mesh.surface_get_material(i)
 			var nm := String(src.resource_name) if src != null else ""
 			if nm.begins_with("Base_Iris") or nm.begins_with("Base_Eyes"):
-				eye_surfs.append([mi, i])
+				eye_surfs.append([mi, i, null])
 			elif nm == "Base_Body" and coat == null:
 				coat = mi.get_active_material(i)
 	print("RD_EYE_SURFS %d coat=%s" % [eye_surfs.size(), str(coat)])
@@ -158,17 +159,36 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		img.fill(Color(col.r, col.g, col.b, 1.0))
 		flat.set_shader_parameter(&"albedo_texture", ImageTexture.create_from_image(img))
 		coat = flat
+	# The face-key export (cinema take 6) gave her real lids: they shut with the acting
+	# layer's CloseEyes; the flat-eye stand-in below only hides what shows past them.
+	rd.acting.coat_override = Color(0.47, 0.76, 0.95)
+	rd.acting.painted_lid = false
 	var shut := func(on: bool) -> void:
 		for f in face:
 			f.set("eyes_closed", on)
+		# Kept with the real lids too: shut, a white sliver showed under her lid and her far
+		# eye's iris poked out past her nose bridge (take-6 face test).
+		# Back to what was there, not null: her eyes' toon shader is itself an override, and
+		# null left the raw import's gray whites from waking on (rainbow_v8, take-6 test).
 		for e: Array in eye_surfs:
-			(e[0] as MeshInstance3D).set_surface_override_material(e[1], coat if on else null)
+			var mi := e[0] as MeshInstance3D
+			var cur := mi.get_surface_override_material(e[1])
+			if on and cur != coat:
+				e[2] = cur
+			mi.set_surface_override_material(e[1], coat if on else e[2])
 	shots[0]["call"] = func() -> void:
 		rd.acting.set_weights(asleep, 0.0)
 		shut.call(true)
 	shots[1]["call"] = func() -> void:
 		rd.acting.set_weights(asleep, 0.0)
 		shut.call(true)
+		# A third of the way round to the lens across the cut: dead side-on, her waking eye
+		# was a white disc with the iris on its far rim (take-6 face test).
+		var cam_at: Vector3 = shots[1]["from"]
+		var fwd := Vector3(-sin(rd.rotation.y), 0, -cos(rd.rotation.y))
+		var to_cam := cam_at - rd.global_position
+		to_cam.y = 0.0
+		rd.face(rd.global_position + fwd * 0.67 + to_cam.normalized() * 0.33)
 		var tw := rd.create_tween()
 		tw.tween_interval(0.9)
 		tw.tween_callback(func() -> void: bump.call(0.12))
@@ -176,7 +196,16 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			rd.acting.blink_interval = Vector2(2.0, 4.0)
 			shut.call(false)
-			rd.express(&"angry", 0.25))
+			# She wakes glaring at whoever bumped her cloud (with no gaze target her irises
+			# sit at the front of her eyes: blank whites from this angle, take-6 face test).
+			var look_at := player.global_position + Vector3(0, 0.9, 0)
+			for f in face:
+				f.set("gaze_at", look_at)
+			# Half-lidded glare, not eyes wide: "one eye open, annoyed", and seen side-on a
+			# wide-open eye here was a blank white disc (take-6 face test).
+			var glare: Dictionary = (PonyActing.FACES[&"angry"] as Dictionary).duplicate()
+			glare[&"CloseEyes"] = 0.55
+			rd.acting.set_weights(glare, 0.25))
 	shots[2]["call"] = func() -> void:
 		breathe.kill()
 		wings.create_tween().tween_property(wings, "influence", 1.0, 0.15)
