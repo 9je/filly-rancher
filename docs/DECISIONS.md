@@ -217,3 +217,4 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 ## 2026-12-16: Octavia's bow stays lost; subtitle restyle goes to the owner
 - The bow-in-her-mane reveal is cut. Her quest is following the bow's trail (foal, bird, hedge), so the scene must not find it; the owner says players will know what a bow is. The Teen Spirit sheet (owner's easter egg) and the cello stay.
 - The owner finds the caption card cheap and AI-made. Seven styles mocked over real frames for them to pick: https://claude.ai/artifact/E4bWEw1brYuWhPY9JadHVA
+- Take-5 review page (six finals with the new subtitles, Rainbow Dash old-vs-retrained voice): https://claude.ai/artifact/VnVN1fMQu6vaxhdaMLq4LW
