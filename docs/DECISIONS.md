@@ -218,3 +218,18 @@ Older decisions (v1 and before) are in /DECISIONS.md.
 - The bow-in-her-mane reveal is cut. Her quest is following the bow's trail (foal, bird, hedge), so the scene must not find it; the owner says players will know what a bow is. The Teen Spirit sheet (owner's easter egg) and the cello stay.
 - The owner finds the caption card cheap and AI-made. Seven styles mocked over real frames for them to pick: https://claude.ai/artifact/E4bWEw1brYuWhPY9JadHVA
 - Take-5 review page (six finals with the new subtitles, Rainbow Dash old-vs-retrained voice): https://claude.ai/artifact/VnVN1fMQu6vaxhdaMLq4LW
+
+## 2026-12-17 (overnight): take 6 and Rainbow Dash's face
+- Take-6 review page (all take-5 notes, 1080p, clips end with the cutscene, voice shortlist): https://claude.ai/artifact/TYsRdzME6m1teCEKVbTW3v
+- Rainbow Dash's lips: her pack's DEF_Jaw bone moves only her tongue (forced open, it dropped below her chin). Her
+  pack does have mouth and lid shape keys, driven from bones and dropped by export_apply under a Subsurf. The
+  exporter's new --face-map bakes the Subsurf and writes them as the acting layer's flexes: JawOpen = JawDown and
+  both lip keys scaled up (JawDown alone is 2 mm at speech levels), CloseEyes = the top and middle lid keys on body
+  and lashes. She now talks, blinks and sleeps with her own lids (docs/pipeline.md has the command).
+- Her eye stand-in (coat-colored eye surfaces) stays only while she sleeps: it covers a sliver of eye white under the
+  lid and her far iris poking past her nose bridge. Waking now restores the toon eye shader; clearing to null had
+  left the raw gray whites in every take since rainbow_v6.
+- She wakes to a half-lidded glare, not wide eyes: side-on, a wide-open eye was a white disc with the iris on the far
+  rim. The shot's camera is 25 cm higher (her mane hung over her eye from below) and she is turned a third toward it.
+- Painted-lid ponies (Octavia, Trixie): a fully shut lid now draws the show's closed-eye arc across the lower eye;
+  the lash band alone sat on the bottom rim and the blink read as a blank disc.
