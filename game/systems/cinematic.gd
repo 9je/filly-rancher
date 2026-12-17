@@ -368,6 +368,13 @@ func _bars(to: float) -> void:
 func _place_caption() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var h := size.y * BAR_FRACTION
+	# Sized from the screen, not the menu text scale (take 5: at 720p the menu scale made
+	# them half the size of the style the owner picked). Fills about half the bar.
+	var px := int(round(size.y * 0.05))
+	_caption.add_theme_font_size_override(&"font_size", px)
+	_caption.add_theme_constant_override(&"outline_size", int(round(px * 0.34)))
+	_caption.add_theme_constant_override(&"shadow_outline_size", int(round(px * 0.46)))
+	_caption.add_theme_constant_override(&"shadow_offset_y", maxi(1, int(round(px * 0.04))))
 	_caption.size = Vector2.ZERO
 	var want := _caption.get_combined_minimum_size()
 	_caption.size = want

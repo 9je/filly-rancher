@@ -145,12 +145,13 @@ static func burst_birds(world: Node3D, at: Vector3, away: Vector3, n: int, secs 
 
 ## Butterflies that flutter round `target` (any Node3D) at about head height, until freed.
 static func orbit_butterflies(world: Node3D, target: Node3D, n: int, height := 1.5, radius := 0.7) -> Array:
-	var cols := [Color(1.0, 0.75, 0.85), Color(0.75, 0.9, 1.0), Color(1.0, 0.95, 0.55)]
+	# Saturated: the pastels vanished against her coat and the sky (take 5).
+	var cols := [Color(1.0, 0.45, 0.7), Color(0.35, 0.65, 1.0), Color(1.0, 0.8, 0.2)]
 	var out := []
 	for i in n:
 		var b := butterfly(cols[i % cols.size()])
 		world.add_child(b)
-		b.scale = Vector3.ONE * 2.4
+		b.scale = Vector3.ONE * 4.0
 		var phase := TAU * float(i) / float(n)
 		var speed := 1.1 + 0.25 * float(i)
 		var tw := b.create_tween().set_loops()
