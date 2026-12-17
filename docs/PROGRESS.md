@@ -121,3 +121,11 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
   Rainbow Dash training started.
 - Rainbow Dash's voice trained (same recipe). 18 samples on the page; her dare ("happy a", the one take recognition
   hears exactly) is in her scene (rainbow_v2). Some takes blur "Bet" into "But" and "keep up" into one word.
+
+## 2026-12-16 evening: cinema take 5
+- Derpy D1-D5 fixed (flush splat, two-stage get-up, mipmapped stamps, eye lighting, softer faces).
+- Fluttershy F1-F6: wider hedge and shallower hide, slower duck, trimmed lower lashes, smooth curved walk (FlightPath.walk), player grounded by raycast (Staging.floor_at), critters (encounters/critters.gd): bird burst, bunnies, butterflies, synthesized chirps.
+- Octavia: cello, stand facing her (moved out of her close-ups), Smells Like Teen Spirit sheet (owner's easter egg); the bow-in-mane reveal was cut (it would solve her bow-trail quest).
+- Subtitles: the owner's pick, white text with the speaker's mane-color outline, centered in the bottom letterbox bar, sized at 5% of screen height.
+- Rainbow Dash voice retrained as rainbowdash2 on all 1655 clean clips; ASR 15/18 exact (old model often heard "But"/"Kiba").
+- Review page take 5: playtest/2026-12-16/take5 (six finals + RD old-vs-new voice takes).
