@@ -83,7 +83,14 @@ void fragment() {
 	// The lash line along each lid's own edge, dark; the rest of the lid is her coat.
 	float lash = smoothstep(edge - 0.045, edge - 0.01, UV.y) * top_lidded * step(0.02, shut);
 	lash = max(lash, (1.0 - smoothstep(low_edge + 0.01, low_edge + 0.035, UV.y)) * low_lidded * 0.7);
-	vec3 lc = mix(lid_color, lid_color * 0.18, lash);
+	// SHUT, THE SHOW'S CLOSED EYE: a dark arc across the lower eye, dipping in the middle.
+	// The lid's own lash band ends on the eye's bottom rim when fully shut, where the eyeball
+	// curves away and it vanished: Octavia's blink was a blank flat disc (cinema take 6).
+	float ax = (UV.x - 0.5) / 0.4;
+	float arc_v = 0.44 + 0.2 * (1.0 - clamp(ax * ax, 0.0, 1.0));
+	float arc = (1.0 - smoothstep(0.022, 0.04, abs(UV.y - arc_v))) * smoothstep(0.82, 0.98, shut);
+	lash = max(lash, arc);
+	vec3 lc = mix(lid_color, vec3(0.03, 0.025, 0.04), lash);
 	c = mix(c, lc, lidded);
 	ALBEDO = c;
 	EMISSION = c * white * highlight_boost * (1.0 - lidded);

@@ -214,8 +214,10 @@ func _collect_eyes(sk: Skeleton3D) -> void:
 		m.set_shader_parameter(&"lid_bottom", 0.9)
 	if coat.r >= 0.0:
 		for m: ShaderMaterial in _eyes:
-			# The eye shader lights the lid about a third brighter than the toon coat round it.
-			m.set_shader_parameter(&"lid_color", Color(coat.r, coat.g, coat.b) * 0.65)
+			# The eye shader lights the lid about a third brighter than the toon coat round it,
+			# and warmer: it takes the sun's color whole where the toon coat is cooler. Measured
+			# on Octavia (cinema take 6) the lid came out khaki on a blue-gray coat.
+			m.set_shader_parameter(&"lid_color", Color(coat.r * 0.627, coat.g * 0.644, coat.b * 0.75))
 
 
 func _update_gaze() -> void:

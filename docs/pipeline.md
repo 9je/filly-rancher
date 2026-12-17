@@ -173,7 +173,7 @@ tools/bin/blender/blender -b assets_raw/blender-native/TwilightSparkle_1-0/Twili
 
 tools/bin/blender/blender -b assets_raw/blender-native/RainbowDash_1-1/RainbowDash4.blend \
   -P tools/export_blend.py -- --out game/assets/converted/ponies/rainbowdash.glb --object RD_Rig --anims --rotate-z 180 --scale 0.5 \
-  --face-map "JawOpen=JawDown*1.6+BottomLipDown*1.6+TopLipUp*0.8;MouthGrin=Smile.L+Smile.R;MouthFrown=Frown.L+Frown.R;MouthVeryWide=WidenMouth.L+WidenMouth.R;Cheeks=CheekPuff.L+CheekPuff.R;SadBrows=InnerEyebrowUp.L+InnerEyebrowUp.R;Sad=EyeSad.L+EyeSad.R;CloseEyes=TopEyelidDown.L+TopEyelidDown.R+TopEyelidMiddleDown.L+TopEyelidMiddleDown.R+EyelidTopDown.L+EyelidTopDown.R+EyelidTopMiddleDown.L+EyelidTopMiddleDown.R"
+  --face-map "JawOpen=JawDown*2.4+BottomLipDown*2.6+TopLipUp*1.3;MouthGrin=Smile.L+Smile.R;MouthFrown=Frown.L+Frown.R;MouthVeryWide=WidenMouth.L+WidenMouth.R;Cheeks=CheekPuff.L+CheekPuff.R;SadBrows=InnerEyebrowUp.L+InnerEyebrowUp.R;Sad=EyeSad.L+EyeSad.R;CloseEyes=TopEyelidDown.L+TopEyelidDown.R+TopEyelidMiddleDown.L+TopEyelidMiddleDown.R+EyelidTopDown.L+EyelidTopDown.R+EyelidTopMiddleDown.L+EyelidTopMiddleDown.R"
 
 tools/bin/blender/blender -b assets_raw/blender-native/Fluttershy_1-0/Fluttershy_1-0.blend \
   -P tools/export_blend.py -- --out game/assets/converted/ponies/fluttershy.glb --object FS_Rig --anims --rotate-z 180 --scale 0.5
