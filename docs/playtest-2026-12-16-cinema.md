@@ -16,8 +16,8 @@ Picks from the decision page https://claude.ai/artifact/Xur5iwQ1pU4uCrGgCWKFZC. 
 | F4 | fluttershy | her turn is unnatural | open |
 | F5 | fluttershy | player seems to be floating? | open |
 | F6 | fluttershy | can be more epic too im not sure i love fluttershy very much | open |
-| R1 | rainbow (REDO) | movement looks very bad and jank straight lines no flight like derpy | open |
-| R2 | rainbow | this voice is the worst so far | open |
+| R1 | rainbow (REDO) | movement looks very bad and jank straight lines no flight like derpy | redone r8: one smooth curve (encounters/flight_path.gd), body along it, a real vertical loop upside down, flying pose (fly_pose.gd), braking flare into the hover |
+| R2 | rainbow | this voice is the worst so far | retraining on all 81 min of her clean audio (was 32) |
 | T1 | trixie | Horn fizzling out isnt as funny it can be more funny | fixed t8: swell, wobble, a sad spark drips off, silence, then it backfires: smoke, soot, a cough, smug again |
 | T2 | trixie | maybe we can use a great and powerful trixie soundbite here for some audio | fixed t8: her show clips, 'the great and powerful Trixie!' (S1E6) and 'I hereby challenge you, Ponyvillians.' |
 | O1 | octavia | scene doesnt make sense, shes looking at blank bars no notes | open |

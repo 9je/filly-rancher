@@ -8,6 +8,8 @@ extends RefCounted
 
 const TrailScript := preload("res://encounters/rainbow_trail.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
+const FlyPath := preload("res://encounters/flight_path.gd")
+const FlyPoseScript := preload("res://encounters/fly_pose.gd")
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
@@ -72,14 +74,26 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var dare := st.close(3.8, "rainbowdash/1", "Bet you can't beat me to the castle.", 0.7, 38.0, 3.2, 30.0)
 	rd.global_position = nap
 	rd.face(nap + st.cam_side)
-	# Her loop: up off the cloud, out wide on the far side, round and down to the hover.
+	# Her flight (owner, take 4: "straight lines, no flight like Derpy"): off the cloud, a dive
+	# out to the far side, one real vertical loop for no reason at all, then a swoop straight at
+	# you that brakes into the hover. One smooth curve, one ease, her body along it.
 	var away := -st.cam_side
-	# Kept inside the wide shot's frame (r5: the big loop ran out of the top of it).
-	var loop := [cloud_at + Vector3(0, 1.2, 0) + away * 0.8,
-		cloud_at + Vector3(0, 1.6, 0) + away * 3.0 - st.to_you * 1.2,
-		st.at + Vector3(0, 2.6, 0) + away * 4.0 + st.to_you * 1.0,
-		st.at + Vector3(0, 1.3, 0) + away * 2.0 + st.to_you * 0.4,
-		hover]
+	var loop_c := st.at - st.to_you * 3.2 + away * 1.6 + Vector3(0, 2.3, 0)
+	const LOOP_R := 1.35
+	var flight: Array = [nap,
+		nap + Vector3(0, 0.7, 0) + away * 0.9,
+		loop_c - Vector3(0, LOOP_R * 0.6, 0) - st.to_you * 2.6 + away * 0.3]
+	flight.append_array(FlyPath.loop_points(loop_c, LOOP_R, st.to_you, away * 0.35))
+	flight.append_array([loop_c - Vector3(0, LOOP_R * 0.85, 0) + st.to_you * 1.8 + away * 0.2,
+		hover - st.to_you * 1.1 + Vector3(0, 0.15, 0),
+		hover])
+	# Where the loop sits in the flight, as a share of its length, roughly: no settling to the
+	# sky there, so she goes over the top upside down.
+	var loop_from := 0.3
+	var loop_to := 0.78
+	StageActor.report_path(world, nap, flight, 0.0)
+	var fly_pose: SkeletonModifier3D = FlyPoseScript.attach(
+		rd.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	var exit_to := st.at - st.to_you * 30.0 + away * 10.0 + Vector3(0, 9.0, 0)
 	var shots := [
 		# 1. Up from beside you: a cloud over the square, a rainbow tail hanging off it.
@@ -94,8 +108,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			"look": tail_pt + Vector3(0, 0.1, 0), "time": 2.6, "fov": 34.0, "dof": "look"},
 		# 3. Wide: she is gone in a streak, a loop for no reason, and stops dead in front of you.
 		# (Close in and wide-angle: r1's camera stood 10 m out, behind a house beam.)
-		{"from": st.at.lerp(st.talk, 0.55) + st.cam_side * 4.2 + Vector3(0, 0.9, 0),
-			"look": st.at.lerp(st.talk, 0.3) + away * 2.0 + Vector3(0, 2.2, 0), "time": 2.6, "fov": 70.0},
+		{"from": loop_c.lerp(hover, 0.5) + st.cam_side * 6.5 + Vector3(0, 0.4, 0),
+			"look": loop_c.lerp(hover, 0.4) + Vector3(0, 0.2, 0), "time": 3.6, "fov": 62.0},
 		# 4. Close: hovering, wings going, the grin. The dare.
 		dare,
 		# 5. Off toward the castle; the trail fades over the square.
@@ -124,32 +138,44 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	shots[2]["call"] = func() -> void:
 		breathe.kill()
 		wings.create_tween().tween_property(wings, "influence", 1.0, 0.15)
+		fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.25)
 		rd.clip(&"idle", 0.1)
 		rd.express(&"grin", 0.1)
 		trail.set("on", true)
-		rd.glide(loop, 2.1, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-		var tw := rd.create_tween()
-		for p: Vector3 in loop:
-			tw.tween_callback(func() -> void: rd.face(p))
-			tw.tween_interval(2.1 / loop.size())
+		bump.call(0.2)
+		var tw := FlyPath.fly(rd, flight, 3.3, Tween.TRANS_SINE, Tween.EASE_IN_OUT, loop_from, loop_to)
 		tw.tween_callback(func() -> void:
 			trail.set("on", false)
 			rd.face(st.talk))
 	shots[3]["call"] = Staging.both(shots[3]["call"], func() -> void:
 		trail.set("on", false)
 		rd.global_position = hover
+		rd.rotation = Vector3.ZERO
 		rd.face(st.talk)
+		wings.influence = 1.0
+		# Hovering: legs hang loose, half the flying pose.
+		fly_pose.influence = 0.4
 		rd.express(&"smug", 0.2))
 	shots[4]["call"] = func() -> void:
 		rd.global_position = hover
+		rd.rotation = Vector3.ZERO
+		rd.face(st.talk)
+		wings.influence = 1.0
+		fly_pose.influence = 0.4
 		rd.express(&"determined", 0.1)
 		var tw := rd.create_tween()
 		tw.tween_interval(0.7)
 		tw.tween_callback(func() -> void:
-			rd.face(exit_to)
 			trail.set("on", true)
-			rd.glide([exit_to], 1.3, Tween.TRANS_QUAD, Tween.EASE_IN))
+			fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.2)
+			var mid := hover + (exit_to - hover).normalized() * 2.0 + Vector3(0, -0.2, 0)
+			FlyPath.fly(rd, [hover, mid, hover.lerp(exit_to, 0.4) + Vector3(0, 1.0, 0), exit_to], 1.4, Tween.TRANS_QUAD, Tween.EASE_IN))
+	# Nothing of the world's between the wide camera and her loop (r7: a lamp post stood in
+	# the foreground of it).
+	var hidden := StageActor.clear_view(world, [shots[2]["from"]], loop_c, [rd, player, cloud, trail])
+	hidden.append_array(StageActor.clear_view(world, [shots[2]["from"]], hover, [rd, player, cloud, trail]))
 	await st.play(shots, [cloud, trail])
+	StageActor.restore_set(hidden)
 	cloud.queue_free()
 	trail.queue_free()
 	st.done()
