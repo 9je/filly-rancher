@@ -162,7 +162,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		soot["a"] = k
 		for e: Array in soot_mats:
 			var c: Color = e[1]
-			(e[0] as ShaderMaterial).set_shader_parameter(&"albedo", c.lerp(Color(c.r * 0.32, c.g * 0.3, c.b * 0.34, c.a), k))
+			(e[0] as ShaderMaterial).set_shader_parameter(&"albedo", c.lerp(Color(c.r * 0.6, c.g * 0.58, c.b * 0.6, c.a), k))
 	var cin := Cinematic.shared(ranch.get_tree())
 	# 3. The big trick (owner, take 4: the fizzle wasn't funny). It swells, wobbles, shrinks
 	# to one sad spark that drips off her horn... a beat of silence... and BACKFIRES in her face.

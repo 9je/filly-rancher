@@ -27,7 +27,9 @@ func _process_modification() -> void:
 	if sk == null or _jaw < 0 or acting == null:
 		return
 	var now: Dictionary = acting.get("_now")
-	var open := clampf(float(now.get(&"JawOpen", 0.0)), 0.0, 1.0) if now != null else 0.0
+	var open := 1.0  # JAWTEST
+	if Engine.get_process_frames() % 15 == 0:
+		print("JAWDBG open=%.2f bone=%d" % [open, _jaw])
 	if open <= 0.001:
 		return
 	var gp := sk.get_bone_global_pose(_jaw)

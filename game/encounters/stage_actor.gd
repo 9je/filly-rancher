@@ -13,9 +13,6 @@ var anim: AnimationPlayer
 var _move: Tween
 
 
-const JawTalk := preload("res://encounters/jaw_talk.gd")
-
-
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0) -> StageActor:
 	var a := StageActor.new()
 	a.name = "Actor_%s" % pony_id
@@ -30,11 +27,6 @@ static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float
 	if a.anim != null:
 		a.anim.play(&"idle")
 	a.acting = PonyActing.attach(a.body)
-	# No face shapes (the ReVAmped rigs): talk with the jaw bone instead.
-	if not a.acting.has_face():
-		var sks := a.body.find_children("*", "Skeleton3D", true, false)
-		if not sks.is_empty() and JawTalk.attach(sks[0] as Skeleton3D, a.acting) != null:
-			a.acting.bone_driven = true
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
 	# Wings get a soft light band (take 5 review: a flapping wing crossed the hard toon step
 	# every beat, so its shading strobed light-dark-light, frame to frame).
