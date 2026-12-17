@@ -62,27 +62,6 @@ static func _cello() -> Node3D:
 	return c
 
 
-## A cello bow: a thin dark stick, a ribbon of pale hair beside it, a black frog at the end.
-static func _bow() -> Node3D:
-	var b := Node3D.new()
-	b.name = "Bow"
-	var stick := CylinderMesh.new()
-	stick.top_radius = 0.008
-	stick.bottom_radius = 0.01
-	stick.height = 0.72
-	_part(b, stick, _mat(Color(0.3, 0.13, 0.05)), Vector3.ZERO)
-	var hair := BoxMesh.new()
-	hair.size = Vector3(0.022, 0.66, 0.004)
-	_part(b, hair, _mat(Color(0.96, 0.94, 0.86)), Vector3(0.034, 0.0, 0))
-	var frog := BoxMesh.new()
-	frog.size = Vector3(0.05, 0.08, 0.028)
-	_part(b, frog, _mat(DARK), Vector3(0.016, -0.32, 0))
-	var tip := BoxMesh.new()
-	tip.size = Vector3(0.035, 0.03, 0.015)
-	_part(b, tip, _mat(Color(0.96, 0.94, 0.86)), Vector3(0.014, 0.36, 0))
-	return b
-
-
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
 	var st := Staging.make(ranch, player, &"octavia", spot, you_dir, 3.4)
 	var oc := st.actor
@@ -93,7 +72,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var stand := Node3D.new()
 	stand.name = "MusicStand"
 	world.add_child(stand)
-	var sp := st.on_ground(st.at + st.to_you * 0.95 + st.cam_side * 0.45)
+	# On her far side from the close-up cameras (v2: its black back filled half her close-ups).
+	var sp := st.on_ground(st.at + st.to_you * 0.8 - st.cam_side * 0.6)
 	stand.global_position = sp
 	var to_her := st.at - sp
 	stand.rotation.y = atan2(to_her.x, to_her.z)
@@ -171,7 +151,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 1. The park. A pony, her cello and her music, perfectly composed. Slow push.
 		st.establish(3.4, 6.2, 1.4, 38.0),
 		# 2. Over her shoulder: her music, ready. (Her view of it, not ours.)
-		{"from": fp + (fp - desk_at).normalized() * 0.35 + st.cam_side * 0.75 + Vector3(0, 0.1, 0),
+		{"from": fp + (fp - desk_at).normalized() * 0.45 - st.cam_side * 0.3 + Vector3(0, 0.12, 0),
 			"look": desk_at, "time": 2.2, "fov": 30.0, "ease": "hold", "dof": "look"},
 		# 3. Her, still. A beat. Then very calmly.
 		still,

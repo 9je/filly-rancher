@@ -93,12 +93,12 @@ func _ready() -> void:
 	# picked "pony colored outline" from seven, and "put the subtitles" in the black bar):
 	# big white rounded letters, a thick outline in her color, a thin dark rim, no box,
 	# centred in the bottom letterbox bar so they never cover the picture.
-	_caption.add_theme_font_size_override(&"font_size", MenuStyle.font_px(40))
+	_caption.add_theme_font_size_override(&"font_size", MenuStyle.font_px(54))
 	_caption.add_theme_color_override(&"font_color", Color(1, 1, 1))
-	_caption.add_theme_constant_override(&"outline_size", MenuStyle.font_px(14))
+	_caption.add_theme_constant_override(&"outline_size", MenuStyle.font_px(18))
 	_caption.add_theme_color_override(&"font_outline_color", DEFAULT_SPEAKER)
 	_caption.add_theme_color_override(&"font_shadow_color", Color(0.11, 0.08, 0.15))
-	_caption.add_theme_constant_override(&"shadow_outline_size", MenuStyle.font_px(19))
+	_caption.add_theme_constant_override(&"shadow_outline_size", MenuStyle.font_px(24))
 	_caption.add_theme_constant_override(&"shadow_offset_x", 0)
 	_caption.add_theme_constant_override(&"shadow_offset_y", MenuStyle.font_px(2))
 	_caption.modulate.a = 0.0

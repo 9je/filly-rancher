@@ -65,3 +65,27 @@ static func loop_points(center: Vector3, radius: float, dir: Vector3, drift: Vec
 		var a := TAU * float(i) / float(steps)
 		out.append(center + dir * radius * sin(a) - Vector3.UP * radius * cos(a) + drift * (float(i) / steps))
 	return out
+
+
+## WALK a smooth curve on the ground (owner, take 4, Fluttershy: "her turn is unnatural": she
+## pivoted on the spot at each corner). Even speed, one ease; her heading follows the curve's
+## tangent, eased so she leans her way round instead of snapping. Upright: yaw only.
+static func walk(actor: Node3D, points: Array, seconds: float, trans := Tween.TRANS_SINE,
+		ease_type := Tween.EASE_IN_OUT) -> Tween:
+	var curve := curve_of(points)
+	var total := curve.get_baked_length()
+	var st := {"yaw": actor.rotation.y}
+	var tw := actor.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		var d := u * total
+		var p := curve.sample_baked(d, true)
+		var ahead := curve.sample_baked(minf(d + 0.3, total), true)
+		actor.global_position = p
+		var f := ahead - p
+		f.y = 0.0
+		if f.length() > 0.02:
+			var want := atan2(-f.x, -f.z)
+			st["yaw"] = lerp_angle(float(st["yaw"]), want, 0.18)
+			actor.rotation.y = float(st["yaw"]), 0.0, 1.0, seconds) \
+		.set_trans(trans).set_ease(ease_type)
+	return tw

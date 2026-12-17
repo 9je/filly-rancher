@@ -54,7 +54,9 @@ static func make(ranch_: Node, player_: Node3D, pony_id: StringName, at_: Vector
 	st.actor = StageActor.spawn(st.world, pony_id, st.at)
 	st.actor.face(st.talk)
 	st.cin = Cinematic.shared(ranch_.get_tree())
-	player_.global_position = st.talk + Vector3(0, 0.05, 0)
+	# On what a ray down actually hits, not 5 cm over the height function (owner, take 4,
+	# Fluttershy: "player seems to be floating?"; physics does not settle them in a scene).
+	player_.global_position = st.floor_at(st.talk)
 	var pd := st.at - st.talk
 	player_.rotation.y = atan2(-pd.x, -pd.z)
 	return st
@@ -62,6 +64,20 @@ static func make(ranch_: Node, player_: Node3D, pony_id: StringName, at_: Vector
 
 func on_ground(p: Vector3) -> Vector3:
 	return Vector3(p.x, float(ground.call(p.x, p.z)), p.z)
+
+
+## The ground a ray down hits at p (paths and pads sit above the terrain's own height),
+## ignoring the player and the actor; the height function when nothing is hit.
+func floor_at(p: Vector3) -> Vector3:
+	var g := on_ground(p)
+	var space := world.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 1.5, 0), g - Vector3(0, 1.0, 0))
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	q.exclude = ex
+	var hit := space.intersect_ray(q)
+	return hit.position if not hit.is_empty() else g
 
 
 func _cam(p: Vector3) -> Vector3:

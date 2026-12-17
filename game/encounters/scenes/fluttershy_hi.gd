@@ -6,6 +6,55 @@ extends RefCounted
 ## peeks over it; she rises just far enough to whisper "Um... hi."; she ducks straight back
 ## down; then peeks out again with the smallest smile, and steps round it.
 ## Show reference: Fluttershy hiding behind her mane / bushes (S1 "The Ticket Master", "Dragonshy").
+## Take 5 (owner, take 4: tail in the floor, hair whipping, a pivoting turn, "can be more
+## epic"): a wider hedge and a shallower hide, a slower duck, a flock of birds bursting out of
+## the hedge as she ducks, bunnies popping up at her smile, and she walks out on one smooth
+## curve with butterflies about her: her animals are her power.
+
+const FlyPath := preload("res://encounters/flight_path.gd")
+const Critters := preload("res://encounters/critters.gd")
+
+
+## Her lower lashes stick straight out under her eyes like whiskers (owner, take 4: "her
+## eyelashes are weird"): the lash surface, lash-coloured, drops everything below her eye line.
+static func _trim_lashes(actor: Node3D) -> void:
+	var sk := actor.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var ys: Array[float] = []
+	for i in sk.get_bone_count():
+		var bn := sk.get_bone_name(i).to_lower()
+		if "eye" in bn and not "lid" in bn and not "brow" in bn and not "lash" in bn:
+			ys.append(sk.get_bone_global_rest(i).origin.y)
+	if ys.is_empty():
+		return
+	var eye_y: float = ys.reduce(func(a, b): return a + b) / ys.size()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform vec3 lash : source_color;
+uniform float cut_y;
+varying float my;
+void vertex() { my = VERTEX.y; }
+void fragment() { if (my < cut_y) { discard; } ALBEDO = lash; }
+"""
+	for node: Node in actor.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			# Her rig keeps its lashes in their own mesh, "FS_Eyelashes" (Base_Black is her lid
+			# line: f22 cut that too); Source-family rigs in an "eyelashes" surface.
+			var rn := src.resource_name.to_lower() if src != null else ""
+			if "lash" in rn or "lash" in String(mi.name).to_lower():
+				var m := ShaderMaterial.new()
+				m.shader = sh
+				m.set_shader_parameter(&"lash", ToonStyler.LASH_COLOR)
+				# Model space is the skeleton's here (the rig is not offset under its mesh).
+				# The lower set is the bottom of the lash mesh: cut a fifth of the way up it (the
+				# eye bones sit higher than the eye on this rig: f22).
+				var bb := mi.get_aabb()
+				m.set_shader_parameter(&"cut_y", bb.position.y + bb.size.y * 0.2 if "lash" in String(mi.name).to_lower() else eye_y - 0.01)
+				mi.set_surface_override_material(i, m)
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
@@ -15,6 +64,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var st := Staging.make(ranch, player, &"fluttershy", spot, you_dir, 4.2, Vector3(yd.z, 0, -yd.x))
 	var fl := st.actor
 	var world := st.world
+	var fx: Array = []
 	# The hedge: between you, just in front of her, so from your side it hides all of her
 	# but the top of her mane while she crouches.
 	var hedge_at := st.on_ground(st.at + st.to_you * 0.75)
@@ -43,11 +93,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		hedge.add_child(mi)
 		mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
 	ToonStyler.style(hedge, &"prop", {})
+	# Wider and a touch taller (take 4: her tail showed past its end, sunk into the grass).
+	hedge.scale = Vector3(1.4, 1.1, 1.25)
+	_trim_lashes(fl)
 	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
-	const HIDE := -0.75
-	const PEEK := -0.08
+	# Shallower than take 4's -0.75, which put her mane and tail through the floor.
+	const HIDE := -0.5
+	const PEEK := 0.05
 	# The second peek comes up further, so her smile clears the hedge (r5: it hid her mouth).
-	const PEEK2 := 0.06
+	const PEEK2 := 0.19
 	fl.body.position.y = HIDE
 	fl.express(&"shy", 0.0)
 	fl.acting.talk_size = 0.35
@@ -107,8 +161,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void: fl.express(&"gasp", 0.06))
 		tw.tween_interval(0.25)
 		tw.tween_callback(func() -> void:
-			rustle.call(0.08)
-			rise.call(HIDE, 0.18)))
+			rustle.call(0.1)
+			# Slower than take 4's 0.18 s, which whipped her mane about.
+			rise.call(HIDE, 0.32)
+			# And the hedge explodes with birds: everyone else she was hiding with.
+			Critters.burst_birds(world, hedge_at + Vector3(0, 1.0, 0), -st.to_you, 14, 2.6)
+			SceneSound.play(world, &"chirps")
+			SceneSound.play(world, &"letters_flutter", 2.0, 1.5)))
 	shots[3]["call"] = func() -> void:
 		fl.body.position.y = HIDE
 		fl.express(&"shy", 0.0)
@@ -124,6 +183,21 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := fl.create_tween()
 		tw.tween_interval(1.1)
 		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6))
+		# Then a bunny pops up either side of her, ears last.
+		var fpt := fl.face_point()
+		var side := st.to_you.cross(Vector3.UP).normalized()
+		for k in 2:
+			var b: Node3D = Critters.bunny()
+			world.add_child(b)
+			fx.append(b)
+			var sgn := -1.0 if k == 0 else 1.0
+			var top := Vector3(fpt.x, hedge_at.y + 1.22, fpt.z) + side * sgn * 0.62 + st.to_you * 0.35
+			b.global_position = top - Vector3(0, 0.5, 0)
+			b.look_at(b.global_position + st.to_you, Vector3.UP)
+			var bt: Tween = b.create_tween()
+			bt.tween_interval(1.5 + 0.22 * k)
+			bt.tween_callback(func() -> void: SceneSound.play(world, &"chirps", -8.0, 0.7))
+			bt.tween_property(b, "global_position", top, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	shots[5]["call"] = func() -> void:
 		fl.body.position.y = 0.0
 		fl.express(&"happy", 0.0)
@@ -142,15 +216,21 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		fl.global_position = st.at
 		fl.face(behind)
 		fl.clip(&"walk", 0.1)
-		var tw := fl.create_tween()
-		tw.tween_property(fl, "global_position", behind, 1.3)
-		tw.tween_callback(func() -> void: fl.face(round))
-		tw.tween_property(fl, "global_position", round, 0.8)
-		tw.tween_callback(func() -> void: fl.face(front))
-		tw.tween_property(fl, "global_position", front, 1.4)
-		tw.tween_callback(func() -> void:
-			fl.clip(&"idle", 0.25)
-			fl.face(st.talk))
+		# One smooth curve round the hedge's end (take 4: she pivoted on the spot at each
+		# corner), with her butterflies about her.
+		fx.append_array(Critters.orbit_butterflies(world, fl, 3, 1.55, 0.55))
+		var tw := FlyPath.walk(fl, [st.at, behind, round, front], 3.5)
+		tw.tween_callback(func() -> void: fl.clip(&"idle", 0.25))
+		# Then she turns to you, eased (not snapped).
+		var y0 := {"v": 0.0}
+		tw.tween_callback(func() -> void: y0["v"] = fl.rotation.y)
+		tw.tween_method(func(k: float) -> void:
+			var d := st.talk - fl.global_position
+			fl.rotation.y = lerp_angle(float(y0["v"]), atan2(-d.x, -d.z), k), 0.0, 1.0, 0.6) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await st.play(shots, [hedge])
 	hedge.queue_free()
+	for n: Node in fx:
+		if is_instance_valid(n):
+			n.queue_free()
 	st.done()
