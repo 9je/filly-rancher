@@ -115,6 +115,33 @@ ambient/bed_strip_crowd.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/0707
 # 07062096 (305.6s, arcade atmosphere 1985).
 ambient/bed_casino_room.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07044043.wav|rate=44100,trim=60-106,loop=45,gain=-24
 
+# --- the valley's places (friends build, 2026-12-18) -------------------------------------
+# One bed per place in the RnL valley, laid over the phase's beds by distance (sound.gd
+# AREA_BEDS): the square's bustle, the orchard's midday, the brook along the river, the
+# lake's lapping, the Everfree's woods, the ranch's farmyard, the open meadow's larks.
+# bed_town_fete: BBC 07031045, "Outdoor Crowd: Fete, children and adults, distant birdsong."
+# 364s. Alternates: 07031038 Rialto market, no traffic (some distinct speech); 07014046.
+ambient/bed_town_fete.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07031045.wav|rate=44100,trim=150-196,loop=45,gain=-24
+# bed_river_brook: BBC 07044098, "Brook flowing." 303s. Alternates: 07064020 gentle stream
+# close (372s); 07031080 "Water: Stream" (355s).
+ambient/bed_river_brook.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07044098.wav|rate=44100,trim=100-146,loop=45,gain=-24
+# bed_orchard_midday: BBC NHU05073060, "SUMMER: MIDDAY With various birds and insects." 161s.
+# Alternates: NHU05073059 (258s); NHU05080259 orchard orioles at dawn.
+ambient/bed_orchard_midday.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/NHU05073060.wav|rate=44100,trim=60-106,loop=45,gain=-24
+# bed_ranch_farmyard: BBC 07049079, "Atmosphere in farmyard, summer afternoon, with house
+# sparrow calling, woodpigeon, collared dove, chaffinch, rook." 268s. Birds only: no
+# livestock in the take (no realistic horse voices, ever). Alternate: 07013017.
+ambient/bed_ranch_farmyard.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07049079.wav|rate=44100,trim=90-136,loop=45,gain=-24
+# bed_woods_summer: BBC 07030047, "Atmospheres, Summer: Woodland, North Wales. (To be played
+# at low level)" 216s. Alternates: 07044012 windy deciduous woodland; NHU05061133.
+ambient/bed_woods_summer.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07030047.wav|rate=44100,trim=80-126,loop=45,gain=-24
+# bed_lake_lap: BBC 07058126, "Water lapping on shore (Loch Lomond)." 301s. Alternates:
+# NHU05072062 CU lapping at lake edge; 07012119 Loch Broom.
+ambient/bed_lake_lap.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/07058126.wav|rate=44100,trim=160-206,loop=45,gain=-24
+# bed_meadow_larks: BBC 0009033, "countryside - summer skylarks." 30s, so a 28 s loop.
+# Alternate: 0009032 "countryside - summer".
+ambient/bed_meadow_larks.ogg|https://sound-effects-media.bbcrewind.co.uk/wav/0009033.wav|rate=44100,trim=1-30,loop=28,gain=-24
+
 # --- world ------------------------------------------------------------------------------
 
 # gate_open: BBC 07037342, "Wooden Creak." 13.3s stereo 44.1k. One dry creak, no room, no
@@ -446,3 +473,10 @@ world/pen_in.wav|synth:make_pen_sounds.py|
 # THE MARKET (P8, playtest 2026-11-08 item 66: "Carefree" is a recognisable stock track and
 # grating): an original loop made by tools/make_market_tune.py, for the Market, Depot and town.
 music/market_stalls.ogg|synth:make_market_tune.py|
+
+# THE VALLEY'S SMALL MOMENTS (friends build, 2026-12-18): a wild-food bush picked, a Market
+# purchase, a pen gate swinging shut. Made by tools/make_valley_sounds.py (one script, three
+# files; each row re-runs it, which is harmless).
+world/forage_pick.wav|synth:make_valley_sounds.py|
+world/buy_ching.wav|synth:make_valley_sounds.py|
+world/gate_latch.wav|synth:make_valley_sounds.py|

@@ -18,13 +18,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "See the little station by your barn? Sunny Acres Homes! We find lost ponies a family!",
+"text": "See the little station by your barn? Sunny Acres Homes! Lost ponies in, happy families out!",
 "who": "marigold",
 "mood": "happy",
 "next": "three"
 }, {
 "id": "three",
-"text": "Every family sends a thank-you gift. Helping is its own reward, but bits are nice too!",
+"text": "Every family sends a thank-you gift. Helping is its own reward, of course. Bits are a lovely second one!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
@@ -37,22 +37,16 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "homes",
-"text": "Homes all over Ponyville! You'll see.",
+"text": "Homes all over Ponyville! You'll see. One tip: a Bloomed pony settles in best!",
 "who": "marigold",
 "mood": "happy",
-"next": "tip"
+"flag": "depot_explained",
+"event": "open_depot"
 }, {
 "id": "have_to",
-"text": "Goodness, no! Keep the ones you love. Bring the rest to me.",
+"text": "Goodness, no! Keep the ones you love, bring me the rest. A Bloomed pony settles in best!",
 "who": "marigold",
 "mood": "happy",
-"next": "tip"
-}, {
-"id": "tip",
-"text": "One tip! A Bloomed pony settles in best. Help her Bloom first!",
-"who": "marigold",
-"mood": "happy",
-"anim": "nod",
 "flag": "depot_explained",
 "event": "open_depot"
 }])

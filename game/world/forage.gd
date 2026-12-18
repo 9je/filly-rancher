@@ -111,6 +111,11 @@ func pick(i: int) -> int:
 	if i < 0 or i >= ripe.size() or not ripe[i]:
 		return 0
 	set_ripe(i, false)
+	# A PICKUP IS HEARD (friends build): a leafy rustle and a little pip at the bush.
+	if is_inside_tree() and i < spots.size():
+		var sound := get_node_or_null(^"/root/Sound")
+		if sound != null:
+			sound.call("play_at", &"forage_pick", spots[i] + Vector3.UP * 0.6)
 	picked.emit(i, food_of(i), COUNT)
 	return COUNT
 

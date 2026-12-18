@@ -19,7 +19,7 @@ extends RefCounted
 ## promise, but nothing on screen said so and the owner read it as a grind trap. Now bits pay
 ## the balance all the way down, and THE ACCOUNT CLOSES ONLY ON A COLLECTION DAY, AND ONLY
 ## WITH THE QUOTA MET: a balance at zero with the quota short stays open, and the Pay tab
-## says so in as many words (quota_status()). The quota counts coloured ponies only (a
+## says so in as many words (quota_status()). The quota counts colored ponies only (a
 ## Bloomed Drifter or a named pony; a blank Drifter is a token intake fee, BLANK_INTAKE_FEE),
 ## so gems alone still never close it. And since the first collection day is the earliest it
 ## can close, the letter that explains the rules always arrives first (item 6).
@@ -463,7 +463,7 @@ func statement_lines(player_name: String, built_plots: int, open_permits: int,
 			delivered_this_period, quota])
 	if periods_run > 0:
 		lines.append("Collections passed: %d" % periods_run)
-	lines.append("The quota counts coloured ponies: Bloomed Drifters and named ponies.")
+	lines.append("The quota counts colored ponies: Bloomed Drifters and named ponies.")
 	lines.append("Blank Drifters are taken for a %d bit intake fee and do not count." % BLANK_INTAKE_FEE)
 	if closed:
 		lines.append("Account closed. The quota stands. Thank you for choosing Cloudsdale!")

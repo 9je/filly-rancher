@@ -755,7 +755,7 @@ func test_the_debt_row_shows_what_is_owed_and_the_collection_count() -> void:
 	var d: Dictionary = _hud.debt_state()
 	assert_true(d["visible"])
 	assert_eq(d["owed"], "25,607 owed")
-	assert_eq(d["quota"], "2/5 colour by dawn")
+	assert_eq(d["quota"], "2/5 color by dawn")
 	assert_false(d["warn"], "three days off is not a warning")
 	_hud.set_debt({"balance": 25607, "delivered": 2, "quota": 5, "day": 7, "days_left": 1})
 	assert_true(_hud.debt_state()["warn"], "a day off and short warns")
@@ -764,5 +764,5 @@ func test_the_debt_row_shows_what_is_owed_and_the_collection_count() -> void:
 
 
 func test_the_requisition_word_turns_to_yield_on_day_six() -> void:
-	assert_eq(HUD.debt_quota_text({"quota": 90, "delivered": 3}), "3/90 colour by dawn")
+	assert_eq(HUD.debt_quota_text({"quota": 90, "delivered": 3}), "3/90 color by dawn")
 	assert_eq(HUD.debt_quota_text({"quota": 140, "delivered": 3}), "3/140 yield by dawn")

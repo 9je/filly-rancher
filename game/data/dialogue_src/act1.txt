@@ -7,14 +7,16 @@ speaker: marigold
 priority: 100
 when: {"chapters": [0], "flags_none": ["has_scoop"]}
 
-start [marigold happy] Welcome, {name}! Marigold Mayfair, Cloudsdale Weather! Sunny Acres is all yours!
+start [marigold happy] Welcome, {name}! Marigold Mayfair, Cloudsdale Weather. The ranch is yours, and the weather's included!
   -> three
-three [marigold happy nod] You've joined our Wayward Pony Program! The meadows are full of Drifters. Blank flanks, sweet heads.
+three [marigold happy nod] The meadows are full of Drifters. Lost little ponies, blank flanks, sweet heads. They just need somepony!
   * What do I do? -> how
   * Blank? -> lost
-lost [marigold happy] A little forgetful! A good home fixes that.
-  -> how
-how [marigold happy] Your Scoop! Ponies come by trust: walk softly and stay close. One's grazing past the gate!
+# Every branch hands over the Scoop (test_dialogue_graph: a once-only talk acts on every path).
+lost [marigold happy] Forgetful, that's all! I was a Drifter once. Now look: a sash! Walk softly, stay close. One's by the gate!
+  flag: has_scoop
+  event: give_scoop
+how [marigold happy] Win her trust! Walk softly and stay close till she's sure of you. One's grazing past the gate!
   flag: has_scoop
   event: give_scoop
 
@@ -25,14 +27,15 @@ priority: 90
 # talk over Marigold's welcome). Found a little later, not on top of the arrival.
 when: {"flags_all": ["has_scoop", "met_fennel"], "flags_none": ["tumble_joined"]}
 
-start [tumble happy hop] Hee! You missed! I'm too wiggly.
+start [tumble happy hop] Hee! You walked right past me! I'm too wiggly to catch. Everypony says.
   -> three
-three [tumble happy look] You live in the big empty house? Can I come? I know where ALL the ponies hide!
+three [tumble happy look] You live in the big empty house? Can I live there too? I know where ALL the ponies hide!
   * Of course. -> yes
   * No home? -> home
-home [tumble neutral] The meadow. The others forget my name.
-  -> yes
-yes [tumble happy hop] Yay! I'm Tumble! I point, you scoop!
+home [tumble neutral] The meadow. The other Drifters forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!
+  flag: tumble_joined
+  event: tumble_join
+yes [tumble happy hop] Yay! I'm Tumble! I point, you sneak. Best team in the whole valley!
   flag: tumble_joined
   event: tumble_join
 
@@ -43,31 +46,30 @@ priority: 80
 # other and a new game met neither. Fennel comes first, once she has the Scoop.
 when: {"flags_all": ["has_scoop"], "flags_none": ["met_fennel"]}
 
-two [fennel neutral] Fennel. Over the hill. Catch a Drifter, she'll need a pen. Build on that plot by your porch.
+two [fennel neutral] Fennel. Over the hill. You catch a Drifter, she'll want a pen. That plot by your porch'll do.
   flag: met_fennel
   event: tutor_pen
   -> three
-three [fennel happy] Then feed her. No two like the same. My old treat pouch. Toss one, watch her ears.
+three [fennel happy] Here. My old treat pouch. Toss one, watch her ears. No two like the same thing.
   event: gift_treat_pouch
   * How do I tell? -> likes
   * Anything else? -> else
-likes [fennel neutral] Try things. One who loves it comes trotting. Hay's safe.
-  -> else
-else [fennel happy] Fed and settled, she makes gems. Keep her happy. That's the whole job.
+likes [fennel neutral] Try things. The right one, she comes trotting. Hay's never wrong. Happy ones make gems.
+else [fennel happy] Fed and settled, she makes gems. Keep her happy. That's the whole job. Was for me, anyhow.
 
 === fennel_bloom_hint
 speaker: fennel
 priority: 40
 when: {"flags_all": ["met_fennel"], "max": {"blooms": 0}, "min": {"pens": 1}}
 
-start [fennel happy nod] Feed her, give her a friend, don't rush her. One morning her mark's just there. That's a Bloom.
+start [fennel happy nod] Feed her, give her a friend, don't rush her. One morning her mark's just there, like she always knew. That's a Bloom.
 
 === fennel_after_bloom
 speaker: fennel
 priority: 60
 when: {"min": {"blooms": 1}, "flags_none": ["fennel_saw_bloom"]}
 
-start [fennel happy] Heard the fuss. One of yours found her mark. Best thing can happen to a pony.
+start [fennel happy] Heard the fuss. One of yours found her mark. Best thing can happen to a pony. My Clover glowed like that.
   flag: fennel_saw_bloom
 
 === bramble_first_sale
@@ -75,20 +77,20 @@ speaker: bramble
 priority: 70
 when: {"flags_none": ["met_bramble"]}
 
-start [bramble happy] A new face! Bramble Butterworth, best stall in Ponyville. Only stall, too.
+start [bramble happy] A new face! Bramble Butterworth, best stall in Ponyville. Also the only stall. Still counts!
   flag: met_bramble
   -> two
-two [bramble happy nod] Gems in, bits out! Shinier ponies, shinier gems!
+two [bramble happy nod] Gems in, bits out! Happy ponies make the shiny ones. Cloudy gems I can't sell. Nopony wants cloudy.
 
 === pip_first_letter
 speaker: pip
 priority: 70
 when: {"chapters": [0], "flags_none": ["met_pip"]}
 
-start [pip happy] Special delivery! I'm Pip. Mail, gossip, emergency muffins.
+start [pip happy] Special delivery! I'm Pip. Mail, gossip, emergency muffins. Mostly gossip.
   flag: met_pip
   -> two
-two [pip happy look] Your welcome pack's in the mailbox by the door. Cloudsdale writes ever so much!
+two [pip happy look] Your welcome pack's in the mailbox by the door! Cloudsdale writes ever so much. Lovely paper. Smells like rain.
   event: first_mail
 
 === marigold_depot
@@ -98,16 +100,16 @@ priority: 75
 # old crate, Academy and Requisition lines are in _archive/sunny_acres/moved_out.txt.
 when: {"min": {"pens": 1, "catches": 3}, "flags_none": ["depot_explained"]}
 
-start [marigold happy] See the little station by your barn? Sunny Acres Homes! We find lost ponies a family!
+start [marigold happy] See the little station by your barn? Sunny Acres Homes! Lost ponies in, happy families out!
   -> three
-three [marigold happy nod] Every family sends a thank-you gift. Helping is its own reward, but bits are nice too!
+three [marigold happy nod] Every family sends a thank-you gift. Helping is its own reward, of course. Bits are a lovely second one!
   * Where do they go? -> homes
   * Do I have to? -> have_to
-homes [marigold happy] Homes all over Ponyville! You'll see.
-  -> tip
-have_to [marigold happy] Goodness, no! Keep the ones you love. Bring the rest to me.
-  -> tip
-tip [marigold happy nod] One tip! A Bloomed pony settles in best. Help her Bloom first!
+# Both branches carry the tip and open the Depot (every path acts; at most three boxes).
+homes [marigold happy] Homes all over Ponyville! You'll see. One tip: a Bloomed pony settles in best!
+  flag: depot_explained
+  event: open_depot
+have_to [marigold happy] Goodness, no! Keep the ones you love, bring me the rest. A Bloomed pony settles in best!
   flag: depot_explained
   event: open_depot
 
@@ -130,7 +132,7 @@ speaker: marigold
 priority: 50
 when: {"flags_all": ["depot_explained"], "min": {"deliveries": 1}, "flags_none": ["thanked_first"]}
 
-start [marigold happy] Your first family! She'll be ever so happy there.
+start [marigold happy] Your first family! She'll be ever so happy there. They always are!
   flag: thanked_first
 
 # ----- barks: one-liners when nothing new is due ---------------------------------------
@@ -159,6 +161,22 @@ when: {"chapters": [0, 1], "flags_none": ["invited"]}
 
 start [tumble happy look] Do you think the rainbow is warm? It looks warm.
 
+=== tumble_bark_4
+speaker: tumble
+bark: true
+once: false
+when: {"chapters": [0, 1], "flags_none": ["invited"]}
+
+start [tumble happy] If I ever get lost, I'm the orange one. Remember, okay?
+
+=== tumble_bark_5
+speaker: tumble
+bark: true
+once: false
+when: {"chapters": [0, 1], "flags_none": ["invited"]}
+
+start [tumble happy hop] I named a cloud after you. It left. Rude!
+
 === fennel_bark_1
 speaker: fennel
 bark: true
@@ -175,6 +193,14 @@ when: {"chapters": [0, 1], "flags_none": ["color_day"]}
 
 start [fennel happy] Feed them first. Everything else can wait.
 
+=== fennel_bark_3
+speaker: fennel
+bark: true
+once: false
+when: {"chapters": [0, 1], "flags_none": ["color_day"]}
+
+start [fennel neutral look] Pens are for keeping. Don't let anypony tell you different.
+
 === bramble_bark_1
 speaker: bramble
 bark: true
@@ -182,6 +208,14 @@ once: false
 when: {"chapters": [0, 1], "flags_none": ["color_day"]}
 
 start [bramble happy] Gems in, bits out! It's practically magic.
+
+=== bramble_bark_2
+speaker: bramble
+bark: true
+once: false
+when: {"chapters": [0], "flags_none": ["color_day"]}
+
+start [bramble happy nod] Buy two bales of hay, get the smell of hay free!
 
 === pip_bark_1
 speaker: pip
@@ -191,6 +225,14 @@ when: {"chapters": [0, 1], "flags_none": ["color_day"]}
 
 start [pip happy] Nothing for you today! Unless you count gossip. Which I do.
 
+=== pip_bark_2
+speaker: pip
+bark: true
+once: false
+when: {"chapters": [0], "min": {"deliveries": 1}, "flags_none": ["color_day"]}
+
+start [pip happy look] Saw one of your ponies with her new family! She smiles all day. ALL day. My cheeks hurt just looking.
+
 === marigold_bark_1
 speaker: marigold
 bark: true
@@ -198,3 +240,11 @@ once: false
 when: {"chapters": [0, 1]}
 
 start [marigold happy] Every pony deserves a family! Sunny Acres finds her one.
+
+=== marigold_bark_2
+speaker: marigold
+bark: true
+once: false
+when: {"chapters": [0]}
+
+start [marigold happy nod] Smile! It's free, and it's ever so good for the weather.

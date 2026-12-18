@@ -1573,7 +1573,7 @@ static func debt_quota_text(status: Dictionary) -> String:
 		return "No Requisition today"
 	# THE WORD TURNS (OVERHAUL M6, docs/ROT.md): from Day 6's Requisition it is "yield".
 	var q := int(status.get("quota", 0))
-	var word := "yield" if q >= ROT_YIELD_QUOTA else "colour"
+	var word := "yield" if q >= ROT_YIELD_QUOTA else "color"
 	return "%d/%d %s by dawn" % [int(status.get("delivered", 0)), q, word]
 
 
@@ -2125,7 +2125,7 @@ const HINTS := [
 	["MAGIC BEAM", "Right mouse (hold)", "Right trigger (hold)"],
 	["", "hold on her until the ring fills and she is yours", ""],
 	["TREAT", "F", "Y"],
-	["", "drop her favourite food: she comes to eat, and eating she is easy", ""],
+	["", "drop her favorite food: she comes to eat, and eating she is easy", ""],
 	["SELL GEMS", "E at the Market", "X at the Market"],
 	["PAUSE", "Esc", "Start"],
 	["THIS CARD", "H", "Back"],

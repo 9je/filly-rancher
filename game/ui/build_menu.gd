@@ -341,6 +341,8 @@ func confirm() -> bool:
 		Mode.CLEAR:
 			clear_chosen.emit(slot, price)
 		_:
+			# A PURCHASE IS HEARD (friends build), the Market's coins and bell.
+			MenuStyleScript._sound_call(&"play", [&"buy_ching"])
 			plot_chosen.emit(plot, slot)
 	return true
 

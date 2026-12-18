@@ -15,14 +15,14 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Special delivery! I'm Pip. Mail, gossip, emergency muffins.",
+"text": "Special delivery! I'm Pip. Mail, gossip, emergency muffins. Mostly gossip.",
 "who": "pip",
 "mood": "happy",
 "flag": "met_pip",
 "next": "two"
 }, {
 "id": "two",
-"text": "Your welcome pack's in the mailbox by the door. Cloudsdale writes ever so much!",
+"text": "Your welcome pack's in the mailbox by the door! Cloudsdale writes ever so much. Lovely paper. Smells like rain.",
 "who": "pip",
 "mood": "happy",
 "anim": "look",

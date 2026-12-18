@@ -81,7 +81,7 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 				# Not "Yield: outstanding" (playtest 2026-11-05 item 50: the hints were "too
 				# on the nose, too early"): a colour word, which only reads as a clue once
 				# Marigold has said what vivid coats are for.
-				"Registered arrival: %s. Colour: very vivid!" % pony,
+				"Registered arrival: %s. Color: very vivid!" % pony,
 				"Credit: %d bits." % credit,
 			])
 		Id.QUOTA_REMINDER:

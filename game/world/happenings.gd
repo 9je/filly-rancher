@@ -247,7 +247,7 @@ func _sun_shower() -> void:
 		var look := GeneratorScript.generate(int(_t() * 1000.0) + i * 7, {"race": &"pegasus"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at) != null:
 			made += 1
-	ranch.call("_toast", "Sun shower! %d pegasus Drifters." % made)
+	ranch.call("_toast", "Sun shower! It's raining pegasi: %d Drifters came down with it." % made)
 	ranch.call("_novelty", "event", "sun_shower", "A sun shower brings pegasus Drifters down")
 
 
@@ -505,7 +505,7 @@ func _newsletter() -> void:
 	# THE CAPTION IS JUST A CAPTION NOW (PT10; owner: the clues were "a little too on the
 	# nose a little too early"): the yield figure waits for later in the story.
 	ranch.call("_toast", "Pip: \"Smile! Steward of the Week!\" %d ponies placed." % n)
-	ranch.call("_novelty", "clue", "newsletter", "Pip photographs you for the Corporation newsletter")
+	ranch.call("_novelty", "clue", "newsletter", "Pip photographs you for the Sunny Acres newsletter")
 
 
 ## A canon pony by id, standing at `at`, unless the player has already caught or delivered
@@ -591,7 +591,7 @@ func _derpy_mail() -> void:
 	if inv != null:
 		inv.add(&"apple", 3)
 	var who := "Derpy" if derpy != null else "A grey pegasus with a mail bag"
-	ranch.call("_toast", "%s crash-lands by your mailbox. She leaves 3 apples." % who)
+	ranch.call("_toast", "%s crash-lands by your mailbox. She leaves 3 sorry-apples." % who)
 	ranch.call("_novelty", "npc", "derpy_mail", "Derpy's mail mix-up at the mailbox")
 
 

@@ -35,20 +35,13 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "read",
-"text": "Go on. They're all the same.",
-"who": "fennel",
-"mood": "neutral",
-"next": "end"
-}, {
-"id": "miss",
-"text": "Every morning.",
-"who": "fennel",
-"mood": "sad",
-"next": "end"
-}, {
-"id": "end",
-"text": "She used to write me whole novels.",
+"text": "Go on. They're all the same. She used to write me whole novels.",
 "who": "fennel",
 "mood": "neutral",
 "anim": "look"
+}, {
+"id": "miss",
+"text": "Every morning. She used to write me whole novels.",
+"who": "fennel",
+"mood": "sad"
 }])

@@ -899,11 +899,26 @@ func _swing_gate(delta: float) -> void:
 	var target: float = GATE_OPEN_DEGREES if wants_open else 0.0
 	if is_equal_approx(_gate_angle, target):
 		return
+	# THE GATE IS HEARD (friends build): a soft creak as it starts to swing open, and a knock
+	# and a latch click as it comes to on the post. Presentation only, like the swing.
+	var was := _gate_angle
 	_gate_angle = move_toward(_gate_angle, target, GATE_SWING_DEGREES_PER_SECOND * delta)
+	if was <= 0.0 and _gate_angle > 0.0:
+		_gate_sound(&"gate_open", -12.0)
+	elif was > 0.0 and _gate_angle <= 0.0:
+		_gate_sound(&"gate_latch", 0.0)
 	# NEGATIVE so the leaf swings INTO the paddock -- see GATE_OPEN_DEGREES. A +90 degree turn
 	# about Y maps `along` onto `outward` for all four sides (check it: side 0's along is +Z
 	# and its outward is +X), so a negative angle is always the inward one.
 	_gate_hinge.rotation.y = deg_to_rad(-_gate_angle)
+
+
+func _gate_sound(id: StringName, offset_db: float) -> void:
+	if not is_inside_tree() or _gate_hinge == null:
+		return
+	var sound := get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call("play_at", id, _gate_hinge.global_position, offset_db)
 
 
 ## Whether the player stands in the gateway right now (the gate is swinging open for him).

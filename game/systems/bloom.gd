@@ -49,7 +49,7 @@ const LAMP := &"lamp"
 const MARKED := &"marked"
 const REASON_WORDS := {
 	&"hungry": "Hungry: stock the pantry",
-	&"wrong_food": "Wants her favourite",
+	&"wrong_food": "Wants her favorite",
 	&"crowded": "Crowded: give her room",
 	&"bored": "Bored: needs a friend",
 	&"lamp": "Calm Lamp: no Bloom",

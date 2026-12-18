@@ -25,6 +25,7 @@ const SHORT_MIN_WIDTH := 300.0
 const TEXT_PAD := 52.0
 
 const FaceGuardScript := preload("res://ui/face_guard.gd")
+const MenuStyleScript := preload("res://ui/menu_style.gd")
 
 var anchor: Node3D
 var camera: Camera3D
@@ -247,6 +248,8 @@ func _place() -> void:
 func _select(i: int) -> void:
 	if _buttons.is_empty():
 		return
+	if clampi(i, 0, _buttons.size() - 1) != _selected:
+		MenuStyleScript.tick_move()
 	_selected = clampi(i, 0, _buttons.size() - 1)
 	_buttons[_selected].grab_focus()
 
@@ -254,6 +257,7 @@ func _select(i: int) -> void:
 func _pick(i: int) -> void:
 	if is_revealing():
 		return
+	MenuStyleScript.tick_confirm()
 	chose.emit(i)
 
 

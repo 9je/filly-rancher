@@ -303,9 +303,9 @@ func clerk_line() -> String:
 				if int(q.get("balance", 1)) <= 0:
 					return "Paid in full! Meet the quota and the account closes."
 				if int(q.get("quota", 0)) <= 0:
-					return "Nothing due today, dear. Tomorrow's Requisition is %d colour." % int(
+					return "Nothing due today, dear. Tomorrow's Requisition is %d color." % int(
 						q.get("next", 0))
-				return "%d colour by dawn, dear. Short, and the Collectors come for your best!" % int(
+				return "%d color by dawn, dear. Short, and the Collectors come for your best!" % int(
 					q.get("quota", 0))
 			return "Bits against the balance, whenever you like."
 	return "Every bit, accounted for. We do love a tidy ledger."
@@ -322,7 +322,7 @@ func quota_line() -> String:
 	var need := int(q.get("quota", 0))
 	if got >= need:
 		return "Requisition met! Every pony past it pays down the balance."
-	return "I need %d colour by dawn. You've brought %d!" % [need, got]
+	return "I need %d color by dawn. You've brought %d!" % [need, got]
 
 
 func _draw_clerk() -> void:
@@ -1068,7 +1068,7 @@ static func price_text(pony: Dictionary) -> String:
 	var credit := int(pony.get("credit", 0))
 	# OVERHAUL M3: her colour first, what the day's Requisition counts.
 	if pony.has("colour"):
-		return "%d colour\n-%d debt" % [int(pony["colour"]), credit]
+		return "%d color\n-%d debt" % [int(pony["colour"]), credit]
 	return "-%d debt\n+%d bits" % [credit, LedgerScript.handler_share(credit)]
 
 
@@ -1216,11 +1216,11 @@ static func quota_lines(q: Dictionary) -> Dictionary:
 	var days := int(q.get("days_left", 0))
 	# OVERHAUL M3: the daily Requisition, counted in colour (Yield), due by the next dawn.
 	var when := "by dawn" if days <= 1 else "in %d days" % days
-	var head := "Requisition: %d of %d colour, due %s" % [mini(delivered, quota), quota, when]
+	var head := "Requisition: %d of %d color, due %s" % [mini(delivered, quota), quota, when]
 	if quota <= 0:
 		head = "No Requisition today. Tomorrow's is posted at dawn"
 	elif delivered >= quota:
-		head = "Requisition met: %d colour. The Collectors stay home tonight" % delivered
+		head = "Requisition met: %d color. The Collectors stay home tonight" % delivered
 	var rule := ""
 	if bool(q.get("closed", false)):
 		rule = "Account closed. The quota stands. Thank you for choosing Cloudsdale!"
@@ -1229,7 +1229,7 @@ static func quota_lines(q: Dictionary) -> Dictionary:
 	else:
 		rule = ("Owed: %d bits. Bits pay the balance; the account closes on a collection day, "
 			+ "paid in full with the Requisition met. Short, and the Collectors take your most "
-			+ "colourful ponies in the night.") % int(q.get("balance", 0))
+			+ "colorful ponies in the night.") % int(q.get("balance", 0))
 	return {"headline": head, "rule": rule}
 
 
