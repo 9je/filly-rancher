@@ -5714,6 +5714,7 @@ func _on_plot_chosen(plot: PlotData, slot: PlotSlot) -> void:
 	# as well as at the prompt, because this is the last point before a fence exists and the
 	# prompt is only the last point before a MENU does -- and nothing stops a future caller
 	# reaching _on_plot_chosen by another route.
+	_step_off_footprint(slot)
 	if _player_stands_on_footprint(slot):
 		_deny("Step outside the plot markers first, or you would be fenced in.")
 		return
@@ -5902,10 +5903,11 @@ func interaction_candidates() -> Array[Dictionary]:
 			out.append(InteractionScript.priced(InteractionScript.Kind.PLOT_CLEAR, gap,
 				String(slot.name), clear_price, _current_bits() >= clear_price))
 		elif slot.is_empty():
+			# Standing on the markers is no refusal any more: E steps her off (_step_off_footprint).
 			var verdict: Dictionary = slot.placement_check(at, PLAYER_BODY_RADIUS)
+			var why := "" if _player_stands_on_footprint(slot) else String(verdict["reason"])
 			out.append(InteractionScript.candidate(
-				InteractionScript.Kind.PLOT_BUILD, gap, String(slot.name),
-				String(verdict["reason"])))
+				InteractionScript.Kind.PLOT_BUILD, gap, String(slot.name), why))
 		else:
 			out.append(_pen_candidate(slot, gap))
 	if is_near_market():
@@ -6042,9 +6044,9 @@ func perform_interaction(action: Dictionary) -> bool:
 			# Told BEFORE the menu rather than after she has picked something: being made
 			# to choose a pen and only then being sent to stand somewhere else is a worse
 			# version of the same refusal.
-			if _player_stands_on_footprint(slot):
-				_deny("Step outside the plot markers to build here.")
-				return false
+			# Standing on the plot: she is walked out past the nearest marker line instead of
+			# refused (naive seed 6 spent 90 s on "cannot build, step outside the markers").
+			_step_off_footprint(slot)
 			if build_menu == null or not build_menu.has_method("open"):
 				return false
 			return bool(build_menu.open(slot))
@@ -6285,6 +6287,23 @@ func _paint_plots(action: Dictionary) -> void:
 ## THE GEOMETRY ITSELF LIVES ON THE SLOT (PlotSlot.is_on_footprint), because the slot is what
 ## draws the marked square and knows its own frame -- two of ranch.tscn's four are turned 180
 ## degrees. This function is only "which body, and how wide is she".
+## Set the player down just outside the plot's nearest marker line, so the
+## fence that is about to go up cannot pen her in.
+func _step_off_footprint(slot: PlotSlot) -> void:
+	if not _player_stands_on_footprint(slot):
+		return
+	var local: Vector3 = slot.to_local(player.global_position)
+	var out := PlotSlot.STAKE_INSET + PLAYER_BODY_RADIUS + 1.0
+	if absf(local.x) > absf(local.z):
+		local.x = out * (1.0 if local.x >= 0.0 else -1.0)
+	else:
+		local.z = out * (1.0 if local.z >= 0.0 else -1.0)
+	var w: Vector3 = slot.to_global(local)
+	w.y = terrain.height_at(w.x, w.z) + 0.1 if terrain != null else w.y
+	player.global_position = w
+	player.velocity = Vector3.ZERO
+
+
 func _player_stands_on_footprint(slot: PlotSlot) -> bool:
 	if slot == null or player == null:
 		return false
