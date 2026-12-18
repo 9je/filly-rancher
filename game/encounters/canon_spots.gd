@@ -15,18 +15,18 @@ extends RefCounted
 ## the story; Derpy's opening (the homestead arrival, played from ranch.gd) uses the same.
 
 const SCENES := {
-	# By the hedgerows east of her cottage, the Everfree's edge behind her.
+	# In the Everfree's edge trees, east of her cottage's hill.
 	&"fluttershy": {"scene": "fluttershy_hi", "spot": Vector2(94.0, 44.0), "you": Vector2(-1.0, 0.0)},
-	# In Sweet Apple Acres' rows, west of the barn track.
-	&"applejack": {"scene": "applejack_hi", "spot": Vector2(-58.0, 41.0), "you": Vector2(0.71, -0.71)},
+	# In Sweet Apple Acres' rows, east of the barn.
+	&"applejack": {"scene": "applejack_hi", "spot": Vector2(-55.0, 38.0), "you": Vector2(0.71, -0.71)},
 	# The riverbank by the windmill (the spot her scene was tuned at).
 	&"maudpie": {"scene": "maud_boulder", "spot": Vector2(50.5, -17.5), "water": Vector2(54.0, -12.0)},
 	# On her cloud over the square, east of the fountain.
 	&"rainbowdash": {"scene": "rainbow_hi", "spot": Vector2(6.0, -6.0), "you": Vector2(-0.71, 0.71)},
 	# The quiet lakeshore under the castle, away from town.
 	&"octavia": {"scene": "octavia_hi", "spot": Vector2(80.0, -37.0), "you": Vector2(1.0, 0.0)},
-	# The open green over the bridge, room for her stage and a crowd.
-	&"trixie": {"scene": "trixie_hi", "spot": Vector2(32.0, 14.0), "you": Vector2(0.71, 0.71)},
+	# The open east end of the square, room for her stage and a crowd.
+	&"trixie": {"scene": "trixie_hi", "spot": Vector2(22.0, -4.0), "you": Vector2(-1.0, 0.0)},
 	# Just up the lane from Sugarcube Corner.
 	&"pinkiepie": {"scene": "pinkie_hi", "spot": Vector2(-12.0, -18.0), "you": Vector2(0.6, 0.8)},
 	# Outside the Carousel Boutique.

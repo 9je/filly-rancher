@@ -25,8 +25,15 @@ var frames := false
 var skip_ids: Array = []
 var probe := false
 var search := false
+var ascii := Rect2()
+var rays: Array = []
 ## --cands=id:x,z:yx,yz;... : stills of each candidate spot (top-down and from the camera side).
 var cands: Array = []
+## The way the walk-up comes from, where her talk line runs into a slope or a fence (a player
+## can come from anywhere; the scene stands you on her line itself).
+const APPROACH := {
+	&"fluttershy": Vector3(0, 0, 1), &"octavia": Vector3(-1, 0, 0), &"applejack": Vector3(0, 0, -1),
+}
 ## Where to look for each pony's spot (x0, z0, x1, z1): the place that is hers.
 const AREAS := {
 	&"fluttershy": Rect2(84, 32, 16, 16), &"applejack": Rect2(-58, 32, 20, 20),
@@ -53,6 +60,13 @@ func _initialize() -> void:
 			probe = true
 		elif a == "--search":
 			search = true
+		elif a.begins_with("--rays="):
+			for r in a.substr(7).split(";"):
+				var v := r.split(",")
+				rays.append([Vector2(float(v[0]), float(v[1])), Vector2(float(v[2]), float(v[3]))])
+		elif a.begins_with("--ascii="):
+			var r := a.substr(8).split(",")
+			ascii = Rect2(float(r[0]), float(r[1]), float(r[2]) - float(r[0]), float(r[3]) - float(r[1]))
 		elif a.begins_with("--cands="):
 			for c in a.substr(8).split(";"):
 				var p := c.split(":")
@@ -131,6 +145,47 @@ func _run() -> void:
 		_probe()
 		_finish()
 		return
+	if not rays.is_empty():
+		var sp := (ranch as Node3D).get_world_3d().direct_space_state
+		var tr: Object = ranch.get("terrain")
+		for r: Array in rays:
+			var a: Vector2 = r[0]
+			var b: Vector2 = r[1]
+			for hh: float in [0.5, 1.0]:
+				var p0 := Vector3(a.x, float(tr.call("height_at", a.x, a.y)) + hh, a.y)
+				var p1 := Vector3(b.x, float(tr.call("height_at", b.x, b.y)) + hh, b.y)
+				var q := PhysicsRayQueryParameters3D.create(p0, p1)
+				q.collision_mask = 0xFFFFFFFF
+				var hit := sp.intersect_ray(q)
+				var c: Object = hit.get("collider")
+				print("RAY %s->%s h%.1f %s %s layer=%d" % [str(a), str(b), hh, str(hit.get("position", "none")),
+					(String((c as Node).get_path()) if c is Node else "-"), (c as CollisionObject3D).collision_layer if c is CollisionObject3D else -1])
+		if ascii.size == Vector2.ZERO:
+			_finish()
+			return
+	if ascii.size != Vector2.ZERO:
+		_space = (ranch as Node3D).get_world_3d().direct_space_state
+		_terrain = ranch.get("terrain")
+		# One row per metre of z: '#' a prop at knee or chest height, '-' the ground 0.6 m
+		# under the row's start (a dip: the river), '.' open.
+		var y0 := _gy(ascii.position.x, ascii.position.y)
+		for zi in int(ascii.size.y):
+			var z := ascii.position.y + zi
+			var row := ""
+			for xi in int(ascii.size.x):
+				var x := ascii.position.x + xi
+				var g := _gy(x, z)
+				if _solid(Vector3(x, g + 0.5, z)) or _solid(Vector3(x, g + 1.3, z)):
+					row += "#"
+				elif g < y0 - 0.6:
+					row += "-"
+				elif g > y0 + 0.6:
+					row += "^"
+				else:
+					row += "."
+			print("ASCII %4d %s" % [int(z), row])
+		_finish()
+		return
 	if search:
 		_search()
 		_finish()
@@ -145,24 +200,22 @@ func _run() -> void:
 		await process_frame
 		if cin.playing:
 			break
-	print("CINE_FLYOVER playing=%s" % cin.playing)
+	print("CINE_FLYOVER playing=%s %d" % [cin.playing, Engine.get_process_frames()])
 	await _wait(1.0)
-	cin.skip()
-	for i in 300:
-		await process_frame
-		if not cin.playing:
-			break
+	# From the flyover's last second (skipped) through the whole of Derpy's opening.
 	if only.is_empty() or only.has("derpyhooves"):
 		saving = out.path_join("derpyhooves")
 		DirAccess.make_dir_recursive_absolute(saving)
-	for i in 300:
-		await process_frame
-		if cin.playing:
-			break
-	print("CINE_DERPY started=%s %d" % [cin.playing, Engine.get_process_frames()])
 	var before := _children()
+	cin.skip()
+	for i in 600:
+		await process_frame
+		if bool(ranch.get("_derpy_opening_on")):
+			break
+	print("CINE_DERPY started=%s %d" % [ranch.get("_derpy_opening_on"), Engine.get_process_frames()])
 	while cin.playing or bool(ranch.get("_derpy_opening_on")):
 		await process_frame
+	print("CINE_DERPY_END %d" % Engine.get_process_frames())
 	await _wait(2.5)
 	saving = ""
 	_check("derpyhooves", before)
@@ -217,7 +270,7 @@ func _walk_up(id: StringName) -> void:
 	var canon: Node = hunt.get("canon")
 	# Start 13 m out along her talk line, so the walk up is the way the scene faces you.
 	var at := pony.global_position
-	var from := at + CanonSpots.you_dir(id) * 13.0
+	var from := at + (APPROACH[id] as Vector3 if APPROACH.has(id) else CanonSpots.you_dir(id)) * 13.0
 	var terrain: Object = ranch.get("terrain")
 	from.y = float(terrain.call("height_at", from.x, from.z)) + 0.6
 	player.global_position = from

@@ -219,8 +219,11 @@ func _play(pony: Node3D) -> void:
 	pony.visible = false
 	pony.process_mode = Node.PROCESS_MODE_DISABLED
 	var lure: Node3D = _lures.get(id)
+	# The scene builds its own (cloud, mailbox): the lure goes, body and all (its body was in
+	# Rainbow's flight path).
 	if lure != null and is_instance_valid(lure):
-		lure.visible = false
+		lure.get_parent().remove_child(lure)
+		lure.queue_free()
 	var story := _story()
 	if story != null:
 		story.set_flag(CanonSpots.flag(id))
@@ -228,8 +231,6 @@ func _play(pony: Node3D) -> void:
 	await CanonSpots.play(id, r, player)
 	Staging.skippable = false
 	var cleaned := sweep(world, before)
-	if lure != null and is_instance_valid(lure):
-		lure.queue_free()
 	_lures.erase(id)
 	_hand_back(pony, id)
 	print("CANON_DONE %s cleaned=%d %d" % [String(id), cleaned, Engine.get_process_frames()])

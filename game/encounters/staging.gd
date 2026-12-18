@@ -61,7 +61,14 @@ static func make(ranch_: Node, player_: Node3D, pony_id: StringName, at_: Vector
 	# Fluttershy: "player seems to be floating?"; physics does not settle them in a scene).
 	player_.global_position = st.floor_at(st.talk)
 	var pd := st.at - st.talk
+	# Her body turns to face her; her own Visuals yaw (left over from walking up, in the game)
+	# would add to it, and her drawn pose would lag at the walk-up spot: both reset.
+	var vis := player_.get_node_or_null(^"Visuals") as Node3D
+	if vis != null:
+		vis.rotation.y = 0.0
 	player_.rotation.y = atan2(-pd.x, -pd.z)
+	if player_.has_method("reset_tick_blend"):
+		player_.call("reset_tick_blend")
 	return st
 
 
