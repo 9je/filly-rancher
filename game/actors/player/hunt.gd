@@ -149,7 +149,8 @@ func tick(base: Dictionary, delta: float) -> void:
 			canon.tick(pony, dist)
 			continue
 		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
-		if encounters != null and encounters.handles(pony):
+		var first := first_easy.is_valid() and bool(first_easy.call())
+		if encounters != null and not (first and not encounters.active(pony)) and encounters.handles(pony):
 			encounters.player = player
 			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
 				continue
