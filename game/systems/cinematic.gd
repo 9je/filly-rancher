@@ -371,7 +371,8 @@ func _bars(to: float) -> void:
 	_skip_hint.size = Vector2.ZERO
 	var pill_size := _skip_hint.get_combined_minimum_size()
 	_skip_hint.size = pill_size
-	_skip_hint.position = Vector2(size.x - pill_size.x - 40.0, size.y - h * 0.5 - pill_size.y * 0.5)
+	# In the TOP bar: the bottom one is the subtitles' (a long line ran under the pill).
+	_skip_hint.position = Vector2(size.x - pill_size.x - 40.0, h * 0.5 - pill_size.y * 0.5)
 	if to > 0.0 and (_top.position.y <= -h + 0.5 or _bottom.position.y < size.y - h - 0.5):
 		# Coming in from closed: start each bar just off its own edge (owner: "a weird cut";
 		# a fresh bottom bar sat at y 0 and swept down through the whole frame).

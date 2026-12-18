@@ -19,6 +19,9 @@ extends Node
 const LayersScript := preload("res://world/collision_layers.gd")
 const CanonSpots := preload("res://encounters/canon_spots.gd")
 
+## Whose scene ends with her leaving the shot for good.
+const GONE_AHEAD := [&"rainbowdash", &"pinkiepie"]
+
 ## (pony: Node3D) -> void, the hunt's win.
 var win: Callable
 var player: Node3D
@@ -275,6 +278,12 @@ func _hand_back(pony: Node3D, id: StringName) -> void:
 		return float(terrain.call("height_at", x, z)) if terrain != null else 0.0
 	var at := CanonSpots.spot_of(id, ground)
 	pony.global_position = at + Vector3(0, 0.15, 0)
+	# Rainbow streaks off and Pinkie pops away at the end of theirs: popping back up where the
+	# scene began would undo the exit, so they have gone on ahead, to the pen yard.
+	if id in GONE_AHEAD and r.has_method("_pen_yard_spot"):
+		var yard: Vector3 = r.call("_pen_yard_spot")
+		if yard != Vector3.INF:
+			pony.global_position = Vector3(yard.x, float(ground.call(yard.x, yard.z)) + 0.15, yard.z)
 	pony.visible = true
 	(pony as CollisionObject3D).collision_layer = LayersScript.PONY
 	pony.process_mode = Node.PROCESS_MODE_INHERIT
@@ -292,4 +301,5 @@ func _hand_back(pony: Node3D, id: StringName) -> void:
 	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
 	if rig != null and rig.has_method("reset_look"):
 		rig.call("reset_look", yaw)
-	pony.call("face", -d)
+	if not (id in GONE_AHEAD):
+		pony.call("face", -d)
