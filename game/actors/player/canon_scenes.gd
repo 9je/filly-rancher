@@ -31,6 +31,17 @@ var busy := false
 var _lures := {}
 var _full_said := false
 
+## LATER VISITS (actors/player/visit_scenes.gd): the second scenes, at the ranch, once she
+## lives there. Hosted here so the game needs no other wiring; it runs on its own.
+const VisitScenesScript := preload("res://actors/player/visit_scenes.gd")
+var visits: VisitScenesScript
+
+
+func _ready() -> void:
+	visits = VisitScenesScript.new()
+	visits.name = "VisitScenes"
+	add_child(visits)
+
 
 func _ranch() -> Node:
 	return get_tree().current_scene if is_inside_tree() else null

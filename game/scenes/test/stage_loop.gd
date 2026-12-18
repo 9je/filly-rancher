@@ -20,6 +20,10 @@ var stage_dir := "/home/admin/Documents/filly-rancher/scratchpad/stage"
 func _initialize() -> void:
 	super._initialize()
 	scene = "stage"
+	# A worktree's own stage (its own req/ready files): --stage=<dir>.
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--stage="):
+			stage_dir = a.substr(8)
 
 
 func _flicker_test(_r: Node, _p: Node3D) -> void:
@@ -50,6 +54,12 @@ func _run() -> void:
 		await _take(txt)
 
 
+## A first meeting (encounters/scenes/) or a later visit (encounters/visits/), by name.
+func _scene_path(sname: String) -> String:
+	var v := "res://encounters/visits/%s.gd" % sname
+	return v if FileAccess.file_exists(v) else "res://encounters/scenes/%s.gd" % sname
+
+
 func _take(txt: String) -> void:
 	var args := {}
 	for part in txt.split(" ", false):
@@ -61,12 +71,15 @@ func _take(txt: String) -> void:
 	# The fixed list, plus the scene asked for and every encounters/*.gd helper, so a new
 	# scene never needs a stage edit (t2 replayed a stale Trixie: hers wasn't on the list).
 	var paths: Array = RELOAD.duplicate()
-	var asked := "res://encounters/scenes/%s.gd" % String(args.get("scene", "derpy_opening"))
+	var asked := _scene_path(String(args.get("scene", "derpy_opening")))
 	if FileAccess.file_exists(asked) and not paths.has(asked):
 		paths.append(asked)
 	for f in DirAccess.get_files_at("res://encounters"):
 		if f.ends_with(".gd") and not paths.has("res://encounters/" + f):
 			paths.append("res://encounters/" + f)
+	for f in DirAccess.get_files_at("res://encounters/visits"):
+		if f.ends_with(".gd") and not paths.has("res://encounters/visits/" + f):
+			paths.append("res://encounters/visits/" + f)
 	for p in paths:
 		var sc := load(p) as GDScript
 		sc.source_code = FileAccess.get_file_as_string(ProjectSettings.globalize_path(p))
@@ -80,11 +93,13 @@ func _take(txt: String) -> void:
 	var home := player.global_transform
 	var vp := root.get_viewport()
 	var saving := {"on": true}
+	# every=N saves one frame in N (review takes; finals save all).
+	var every := maxi(1, int(args.get("every", "1")))
 	# THE FACE GATE: every frame a pony's face is near the frame but cut by its edge (the
 	# r3 review's "crash with her head off the top") is counted per shot and reported.
 	var crops := {}
 	var grab := func() -> void:
-		if saving["on"]:
+		if saving["on"] and Engine.get_process_frames() % every == 0:
 			vp.get_texture().get_image().save_png(o.path_join("f%08d.png" % Engine.get_process_frames()))
 		var cam := vp.get_camera_3d()
 		if cam == null or Cinematic.shot_log.is_empty():
@@ -133,7 +148,7 @@ func _take(txt: String) -> void:
 		_:
 			var sp := String(args.get("spot", "49.0,-20.0")).split(",")
 			var yd := String(args.get("you", "-0.54,-0.84")).split(",")
-			await (load("res://encounters/scenes/%s.gd" % sname) as GDScript).call("run", ranch, player,
+			await (load(_scene_path(sname)) as GDScript).call("run", ranch, player,
 				Vector3(float(sp[0]), 0, float(sp[1])), Vector3(float(yd[0]), 0, float(yd[1])))
 	process_frame.disconnect(grab)
 	for k in crops:
