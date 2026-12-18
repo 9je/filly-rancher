@@ -104,3 +104,24 @@ Loop: fix all, ONE batch of stage takes, measure (clearances/flicker), view only
 - T7A1 Applejack into tree: the near tree at at - to_you*1.05; move ~0.5 m further or turn her so the buck reaches the trunk without overlap.
 - T7A2 Applejack APPLE.MOV nod: "You can't eat all those apples" line (owner wants the uncensored wording referenced) and an APPLE.MOV soundbite; owner allows fan audio (private use). yt-dlp is at ~/.local/bin/yt-dlp; find the clip, cut 1-3 s.
 - T7Y1/Y2 Rarity: the 84-degree tip onto the couch clips and looks stiff. Restage the faint (hoof to brow, swoon back) and make it funnier, e.g. she checks the couch is behind her before fainting, or misses it.
+
+---
+
+## Take 8 notes (owner, 2026-12-17) and the take-9 plan
+
+Page: https://claude.ai/artifact/BSVbSpS5ewLDSqqe3gGTfP (finals in playtest/2026-12-16/take8/v). Commit b8e611d.
+
+| id | scene | verdict | owner note (short) | take-9 plan |
+|---|---|---|---|---|
+| T8F1 | Fluttershy | fix | tail still clips the bush while she stands in front of it | measure tail bones vs hedge (PATH_HEDGE on DEF_Tail* only), move her off the hedge or swing the tail |
+| T8F2 | Fluttershy | idea | "doesn't feel special for my favorite"; the bunnies line goes nowhere | second cutscene: at the ranch she brings her bunnies to meet you (pays off the line). Make her first scene sing too |
+| T8D1 | Derpy | keep | needs pizzazz; the town square floor at the end looks bad | map pass: the square's ground texture/material (not a cutscene fix) |
+| T8M1 | Maud | fix | opening camera gets stuck behind the boulder; boulder looks (bad) | path check: camera from-points vs boulder; boulder model needs a better look (reference rocks) |
+| T8T1 | Trixie | fix | the second plume cloud still looks bad; horn smoke cut out of frame, wider might read; "I love Trixie, make it shine" | rebuild the cough plume; widen that shot to show horn smoke; extra polish beat |
+| T8R1 | Rainbow | keep | asleep, her legs have no cel shading: one mush | check toon outline/shading on legs at rest (normals or outline cull); fix if it looks good |
+| T8P1 | Pinkie | fix | feels weird with no voice | voice takes for her lines (pinkie proof wavs) |
+| T8A1 | Applejack | redo | APPLE.MOV belongs in a second cutscene; the hurt-leg beat doesn't read, tear is badly animated, "dumb" | redo the first scene without the hurt leg/tear; APPLE.MOV becomes its own later scene |
+| T8Y1 | Rarity | fix | the flying-away bolts can't be read and clip; too small a detail | make the gust beat readable (bigger, closer insert) or cut it |
+| T8Y2 | Rarity | fix | lying flat is right, but her head clips through the sofa back wall: "god awful" | fixed in take 9 prep: back rail removed (see below) |
+
+Second-cutscene slot: Fluttershy's bunnies, Applejack's APPLE.MOV and the Maud/Pinkie seagulls bit (PLAN.md) all want a "later visit" scene type. Build that slot once, then the three scenes.

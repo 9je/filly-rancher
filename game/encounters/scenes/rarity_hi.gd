@@ -52,15 +52,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	couch.add_child(back)
 	back.position = Vector3(0, SEAT + 0.12, -0.92)
 	back.rotation.z = PI * 0.5
-	# A low back rail along the far long side, so it reads as a chaise and she lies against it.
-	var far_x := 0.4 * signf(couch.global_basis.x.dot(-st.cam_side))
-	var rail := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.12, 0.3, 1.7)
-	rail.mesh = rm
-	rail.material_override = velvet
-	couch.add_child(rail)
-	rail.position = Vector3(far_x, SEAT + 0.1, 0.1)
+	# No back rail: her head went through it lying down (owner, take 8: "god awful").
 	for k in 4:
 		var leg := MeshInstance3D.new()
 		var lm := CylinderMesh.new()
