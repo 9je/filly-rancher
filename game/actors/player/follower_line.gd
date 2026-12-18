@@ -42,6 +42,7 @@ var waiting := false
 var home_at := Vector3.INF
 const HOME_MEET := 16.0
 const HOME_HUDDLE := 1.8
+const HOME_SET_DOWN := 30.0
 
 ## uid -> Pony body.
 var _bodies: Dictionary = {}
@@ -168,7 +169,10 @@ func _physics_process(delta: float) -> void:
 		if home_at != Vector3.INF and player.global_position.distance_to(home_at) > HOME_MEET:
 			spot = home_at + Vector3(cos(index * 2.1), 0.0, sin(index * 2.1)) * HOME_HUDDLE * (1.0 if index > 0 else 0.3)
 			# Out of sight and far from home: she is already on her way, set her down there.
+			# Only once she has trotted well clear of the player: set down while still beside
+			# him, she vanished two seconds after the catch.
 			if b.global_position.distance_to(spot) > 25.0 \
+					and b.global_position.distance_to(player.global_position) > HOME_SET_DOWN \
 					and (cam == null or not cam.is_position_in_frustum(b.global_position)) \
 					and (cam == null or not cam.is_position_in_frustum(spot)):
 				b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
