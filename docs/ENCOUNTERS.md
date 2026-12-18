@@ -39,6 +39,12 @@ plays shown, and the follow-home line ("looks a little funny").
 2. First three, picked for different verbs: Show-off (race), Prankster (seek), Glutton (buck).
 3. Clips of each for the owner, then the rest of the slate.
 
+## Built (2026-12-18, game/actors/player/encounters.gd)
+Race (Show-off), Seek (Escape Artist), Buck (Glutton), Creep (Skittish), Tiptoe (Sleepyhead),
+Flower (Loner). Each ends on her own happy beat (a hop, nod or laugh) before the catch moment;
+a one-line toast of under 8 words says the verb the first time. Night Owl, Social and Sparkler
+still use the trust ring. Clips: game/scenes/test/encounter_clip.gd --scene=<name>.
+
 ## Why it serves the story
 You learn who each pony is by playing her scene, which is exactly what makes the Depot hurt
 later: the pony you raced, the one who hid in the bush. Nothing here is written on screen.

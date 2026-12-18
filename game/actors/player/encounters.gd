@@ -16,25 +16,38 @@ extends Node
 ##   BUCK  (Glutton)       she is under a tree stretching for apples she cannot reach. Buck
 ##                         the tree (E at its trunk): apples drop, she eats every one, then
 ##                         nuzzles you.
+##   CREEP (Skittish)      she peeks from behind a tree. Turn your back and keep still: she
+##                         tiptoes up while you are not looking, freezes (and pretends to
+##                         graze) when you look round, skitters back a way if you walk at her.
+##   TIPTOE (Sleepyhead)   asleep under a tree, Zs rising, twigs about. Sneak up: walking near
+##                         her or a twig underhoof stirs her (her head comes up: a warning);
+##                         woken, she huffs off to sleep under another tree.
+##   FLOWER (Loner)        sitting alone. Empty-hoofed she turns her head away; rushed, she
+##                         moves off and sits again. Pick a glinting flower nearby, give it to
+##                         her, stay beside her a moment.
+## Every scene ends on her own happy beat (CHEER_SECONDS) before the catch moment.
 ## Failing is part of a scene, never a reset to zero: the race waits for a rematch, a hider
 ## found too late is still found.
 
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const InputDeviceScript := preload("res://systems/input_device.gd")
 
-enum Kind { NONE, RACE, SEEK, BUCK }
+enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
 
 ## Her scene is already playing when you come into view of it (she is FOUND doing it).
 const START_RADIUS := 28.0
 ## The hider spots you and runs off giggling inside this.
 const SEEK_SPOT_RADIUS := 12.0
+## Her happy beat at the end of a scene, before the catch moment.
+const CHEER_SECONDS := 1.3
 ## Past this with nothing done, the scene lets her go back to her day.
 const DROP_RADIUS := 45.0
 
 ## RACE
 const RACE_INVITE_RADIUS := 7.0
-const RACE_DISTANCE := 22.0
+const RACE_DISTANCE := 30.0
 const RACE_SPEED := 6.4
 const RACE_WINDUP := 1.1
 const RACE_FINISH_RADIUS := 2.6
@@ -44,7 +57,7 @@ const RACE_RESPITE := 3.0
 
 ## SEEK
 const SEEK_FINDS := 3
-const SEEK_FOUND_RADIUS := 2.4
+const SEEK_FOUND_RADIUS := 3.4
 const SEEK_HIDE_MIN := 9.0
 const SEEK_HIDE_MAX := 17.0
 const SEEK_SPEED := 6.8
@@ -52,7 +65,7 @@ const SEEK_GIGGLE_EVERY := 3.2
 
 ## BUCK
 const BUCK_TREE_RADIUS := 30.0
-const BUCK_REACH := 2.8
+const BUCK_REACH := 3.6
 const BUCK_APPLES := 4
 const BUCK_EAT_SECONDS := 1.4
 
@@ -74,13 +87,19 @@ static func kind_for(pony: Node3D) -> int:
 			return Kind.SEEK
 		&"glutton":
 			return Kind.BUCK
+		&"skittish":
+			return Kind.CREEP
+		&"sleepy":
+			return Kind.TIPTOE
+		&"loner":
+			return Kind.FLOWER
 	return Kind.NONE
 
 
 ## Does this pony get a scene (rather than the trust ring) here?
 func handles(pony: Node3D) -> bool:
 	var k := kind_for(pony)
-	if k == Kind.BUCK:
+	if k == Kind.BUCK or k == Kind.TIPTOE:
 		return world != null and world.has_method("tree_near") \
 			and (world.call("tree_near", pony.global_position, BUCK_TREE_RADIUS) as Vector3) != Vector3.INF
 	return k != Kind.NONE
@@ -90,7 +109,8 @@ func state_of(pony: Node3D) -> Dictionary:
 	var key := pony.get_instance_id()
 	if not _state.has(key):
 		_state[key] = {"node": pony, "kind": kind_for(pony), "phase": &"", "t": 0.0, "n": 0,
-			"spot": Vector3.INF, "giggle": 0.0, "apples": [], "her_t": 0.0}
+			"spot": Vector3.INF, "giggle": 0.0, "apples": [], "her_t": 0.0,
+			"props": [], "stir": 0.0, "still": 0.0, "held": false, "said": {}}
 	return _state[key]
 
 
@@ -108,6 +128,10 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 			return
 		_begin(pony, st)
 		return
+	if StringName(st["phase"]) == &"cheer":
+		if float(st["t"]) >= CHEER_SECONDS:
+			_finish(pony)
+		return
 	if dist > DROP_RADIUS and StringName(st["phase"]) != &"race_run":
 		_release(pony)
 		return
@@ -118,6 +142,12 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 			_tick_seek(pony, st, dist, delta)
 		Kind.BUCK:
 			_tick_buck(pony, st, dist)
+		Kind.CREEP:
+			_tick_creep(pony, st, dist, delta)
+		Kind.TIPTOE:
+			_tick_tiptoe(pony, st, dist, delta)
+		Kind.FLOWER:
+			_tick_flower(pony, st, dist, delta)
 
 
 ## Is a scene under way with her (the Hunt leaves her alone otherwise)?
@@ -149,14 +179,18 @@ func _begin(pony: Node3D, st: Dictionary) -> void:
 			pony.set(&"scene_hold", false)
 			pony.call("dash_to", under, 3.0)
 			pony.set(&"scene_pose", &"look")
+		Kind.CREEP:
+			_begin_creep(pony, st)
+		Kind.TIPTOE:
+			_begin_tiptoe(pony, st)
+		Kind.FLOWER:
+			_begin_flower(pony, st)
 
 
 ## Back to her day, scene unfinished; it starts afresh when you come back.
 func _release(pony: Node3D) -> void:
 	var st := state_of(pony)
-	for a: Variant in st["apples"]:
-		if a != null and is_instance_valid(a):
-			(a as Node).queue_free()
+	_clear_props(st)
 	_state.erase(pony.get_instance_id())
 	if is_instance_valid(pony):
 		pony.set(&"scene_hold", false)
@@ -164,7 +198,28 @@ func _release(pony: Node3D) -> void:
 		pony.set(&"trust_engaged", false)
 
 
+func _clear_props(st: Dictionary) -> void:
+	for a: Variant in st["apples"] + st["props"]:
+		if a != null and is_instance_valid(a):
+			(a as Node).queue_free()
+	st["apples"] = []
+	st["props"] = []
+
+
+## The scene ends well: her own happy beat first (she has just laughed, nodded or hopped),
+## then the catch moment (Hunt._win: sparkles, the catch sound, the card).
 func _won(pony: Node3D) -> void:
+	var st := state_of(pony)
+	st["phase"] = &"cheer"
+	st["t"] = 0.0
+	pony.call("dash_to", pony.global_position, 1.0)
+	pony.set(&"scene_hold", true)
+	pony.set(&"scene_pose", &"")
+	pony.call("face", player.global_position - pony.global_position)
+
+
+func _finish(pony: Node3D) -> void:
+	_clear_props(state_of(pony))
 	_state.erase(pony.get_instance_id())
 	pony.set(&"scene_hold", false)
 	pony.set(&"scene_pose", &"")
@@ -194,6 +249,7 @@ func _tick_race(pony: Node3D, st: Dictionary, dist: float) -> void:
 				pony.call("face", finish - pony.global_position)
 				pony.call("play_action", &"nod")
 				_marker(finish, true)
+				_say_once(st, &"how", "Race her to the flags!")
 		&"race_set":
 			if t >= RACE_WINDUP:
 				st["phase"] = &"race_run"
@@ -214,7 +270,7 @@ func _tick_race(pony: Node3D, st: Dictionary, dist: float) -> void:
 				_marker(Vector3.INF, false)
 				pony.call("face", player.global_position - pony.global_position)
 				pony.call("play_action", &"hop")
-				_sound(&"sparkle", pony.global_position)
+				_sound(&"race_cheer", pony.global_position)
 				_won(pony)
 			elif t > limit:
 				# She wins: a laugh at you from the finish, then she waits for a rematch.
@@ -224,7 +280,8 @@ func _tick_race(pony: Node3D, st: Dictionary, dist: float) -> void:
 				pony.set(&"scene_hold", true)
 				pony.call("face", player.global_position - pony.global_position)
 				pony.call("play_action", &"laugh")
-				_sound(&"sparkle", pony.global_position)
+				_scene_sound(&"party_horn", -8.0, 1.2)
+				_say_once(st, &"lost", "She won! Go again?")
 		&"race_gloat":
 			if t >= RACE_RESPITE:
 				st["phase"] = &"race_invite"
@@ -237,12 +294,18 @@ func _pick_finish(pony: Node3D) -> Vector3:
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD
 	var space := get_viewport().world_3d.direct_space_state if is_inside_tree() else null
-	for turn: float in [0.4, -0.4, 0.9, -0.9, 0.0, 1.4, -1.4, 2.0, -2.0]:
+	for turn: float in [0.0, 0.4, -0.4, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6, PI]:
 		var end: Vector3 = pony.global_position + away.rotated(Vector3.UP, turn) * RACE_DISTANCE
 		if space == null:
 			return end
+		# Well inside the valley (not up the hills at its rim), on a run without a climb.
+		if RnlLayout.active and not RnlLayout.BOUNDS.grow(-22.0).has_point(Vector2(end.x, end.z)):
+			continue
 		var g := _ground(end)
-		if g == Vector3.INF or absf(g.y - pony.global_position.y) > 3.0:
+		if g == Vector3.INF or absf(g.y - pony.global_position.y) > 2.0:
+			continue
+		var mid := _ground(pony.global_position.lerp(end, 0.5))
+		if mid == Vector3.INF or absf(mid.y - pony.global_position.y) > 2.0:
 			continue
 		if _blocked(pony.global_position + Vector3(0, 0.7, 0), g + Vector3(0, 0.7, 0), [pony.get_rid()]):
 			continue
@@ -263,6 +326,7 @@ func _tick_seek(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void
 				pony.call("face", player.global_position - pony.global_position)
 				pony.call("play_action", &"laugh")
 				_sound(&"sparkle", pony.global_position)
+				_say_once(st, &"how", "Hide and seek! Find her.")
 				st["phase"] = &"seek_run"
 				_hide(pony, st)
 		&"seek_run":
@@ -283,7 +347,8 @@ func _tick_seek(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void
 				pony.call("play_action", &"laugh")
 				_sound(&"sparkle", pony.global_position)
 				_rustle(pony.global_position)
-			if dist <= SEEK_FOUND_RADIUS:
+			# Found (not in the same breath she ducked down: she gets a moment to hide).
+			if dist <= SEEK_FOUND_RADIUS and float(st["t"]) >= 1.0:
 				st["n"] = int(st["n"]) + 1
 				var need := SEEK_FINDS + (1 if _rare(pony) else 0)
 				pony.set(&"scene_pose", &"")
@@ -295,7 +360,7 @@ func _tick_seek(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void
 					return
 				# Found! A squeal and a hop, and she is off again.
 				pony.call("play_action", &"hop")
-				_sound(&"sparkle", pony.global_position)
+				_scene_sound(&"pop_up", -4.0)
 				st["phase"] = &"seek_run"
 				_hide(pony, st)
 
@@ -349,6 +414,8 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 			if not bool(pony.call("is_dashing")):
 				pony.set(&"scene_hold", true)
 				pony.call("face", Vector3(st["spot"]) - pony.global_position)
+			if _dist_to(Vector3(st["spot"])) <= 12.0:
+				_say_once(st, &"how", "Buck the tree for her!")
 			# Now and then she rears up at the branches, and drops back with a sigh.
 			if fmod(t, 4.0) < 0.02 and t > 1.0:
 				pony.call("play_action", &"rear")
@@ -385,11 +452,20 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 ## The interact offer while the player stands at a glutton's tree.
 func offer(key: String) -> String:
 	var st := _buck_here()
-	return "" if st.is_empty() else "%s Buck the tree" % key
+	if not st.is_empty():
+		return "%s Buck the tree" % key
+	var f := _flower_offer()
+	if not f.is_empty():
+		return "%s %s" % [key, "Give her the flower" if f["give"] else "Pick the flower"]
+	return ""
 
 
 func work(fresh: bool) -> void:
 	if not fresh:
+		return
+	var f := _flower_offer()
+	if not f.is_empty():
+		_flower_work(f)
 		return
 	var st := _buck_here()
 	if st.is_empty():
@@ -400,6 +476,10 @@ func work(fresh: bool) -> void:
 		player.call("play_once", &"rear")
 	_sound(&"delivery_thud", tree)
 	_shake_camera(0.35)
+	# Look up at the tree she is under: the apples fall into view, and she runs to them.
+	if rig != null and is_instance_valid(rig) and rig.has_method("reset_look"):
+		var to: Vector3 = pony.global_position.lerp(tree, 0.5) - player.global_position
+		rig.call("reset_look", atan2(-to.x, -to.z) + 0.3)
 	_drop_apples(st, tree, pony)
 	st["phase"] = &"buck_eat"
 	st["t"] = 0.0
@@ -466,6 +546,667 @@ func _drop_apples(st: Dictionary, tree: Vector3, pony: Node3D) -> void:
 	st["apples"] = apples
 
 
+# --- CREEP (Skittish) --------------------------------------------------------------------
+# She peeks out from behind a tree. Turn your back and keep still: she tiptoes up while you
+# are not looking. Look round and she freezes and pretends to graze; walk at her and she
+# skitters back a way (not all the way: each time she is a little braver).
+
+const CREEP_CALL_RADIUS := 16.0
+const CREEP_LOOK_DOT := 0.45
+const CREEP_STILL := 0.5
+const CREEP_SPEED_FAR := 1.9
+const CREEP_SPEED_NEAR := 1.1
+const CREEP_ARRIVE := 2.3
+const CREEP_SCARE_SPEED := 1.2
+const CREEP_RETREAT := 5.0
+
+
+func _begin_creep(pony: Node3D, st: Dictionary) -> void:
+	st["phase"] = &"creep_peek"
+	var tree: Vector3 = world.call("tree_near", pony.global_position, BUCK_TREE_RADIUS) \
+		if world != null and world.has_method("tree_near") else Vector3.INF
+	if tree != Vector3.INF:
+		# Behind the trunk from you, peeking round it.
+		var back: Vector3 = tree - player.global_position
+		back.y = 0.0
+		# Half out beside the trunk (not hidden behind it, and not straight past your shoulder).
+		var peek := tree + back.normalized() * 0.4 + back.normalized().cross(Vector3.UP) * 1.3
+		var g := _ground(peek)
+		if g != Vector3.INF:
+			pony.set(&"scene_hold", false)
+			pony.call("dash_to", g, 3.0)
+	pony.set(&"scene_pose", &"look")
+
+
+func _looking_at(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return true
+	# From the player, not the camera: with your back turned the camera hangs on her side of
+	# you, and a pony creeping up behind you is between the two.
+	var to := at - player.global_position
+	var fwd := -cam.global_transform.basis.z
+	to.y = 0.0
+	fwd.y = 0.0
+	return to.normalized().dot(fwd.normalized()) > CREEP_LOOK_DOT
+
+
+func _player_speed() -> float:
+	var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
+	return Vector2(v.x, v.z).length()
+
+
+func _tick_creep(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void:
+	var phase := StringName(st["phase"])
+	var speed := _player_speed()
+	var looking := _looking_at(pony.global_position)
+	st["still"] = float(st["still"]) + delta if speed < 0.3 else 0.0
+	# Standing still in her scene, you turn with your view: look away and your back is to her.
+	if speed < 0.3 and dist <= CREEP_CALL_RADIUS and phase != &"creep_flee":
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam != null and "_visual_yaw" in player:
+			var f := -cam.global_transform.basis.z
+			player.set(&"_visual_yaw", atan2(-f.x, -f.z))
+	match phase:
+		&"creep_peek", &"creep_freeze":
+			if not bool(pony.call("is_dashing")):
+				pony.set(&"scene_hold", true)
+				pony.call("face", player.global_position - pony.global_position)
+			if dist > CREEP_CALL_RADIUS:
+				# A peek out every so often, to be found.
+				if fmod(float(st["t"]), 3.0) < delta and float(st["t"]) > 0.5:
+					pony.call("play_action", &"look")
+				return
+			_say_once(st, &"how", "Turn your back. Keep still.")
+			if not looking and float(st["still"]) >= CREEP_STILL:
+				st["phase"] = &"creep_step"
+				pony.set(&"scene_pose", &"")
+		&"creep_step":
+			if looking:
+				# Caught mid-step: freeze, and graze as if nothing happened.
+				pony.call("dash_to", pony.global_position, 1.0)
+				pony.set(&"scene_hold", true)
+				pony.set(&"scene_pose", &"graze")
+				pony.call("play_action", &"startle")
+				_scene_sound(&"whoosh_by", -10.0, 1.4)
+				st["phase"] = &"creep_freeze"
+				return
+			if speed >= 0.3:
+				st["phase"] = &"creep_freeze"
+				pony.call("dash_to", pony.global_position, 1.0)
+				pony.set(&"scene_hold", true)
+				return
+			if dist <= CREEP_ARRIVE:
+				pony.call("dash_to", pony.global_position, 1.0)
+				pony.set(&"scene_hold", true)
+				pony.set(&"scene_pose", &"")
+				pony.call("face", player.global_position - pony.global_position)
+				pony.call("play_action", &"hop")
+				_scene_sound(&"okay_sparkle", -4.0)
+				_sound(&"sparkle", pony.global_position)
+				# Turn round to her: the happy beat is in front of you.
+				var to_her: Vector3 = pony.global_position - player.global_position
+				if rig != null and is_instance_valid(rig) and rig.has_method("reset_look"):
+					rig.call("reset_look", atan2(-to_her.x, -to_her.z) + 0.5)
+				if player.has_method("face"):
+					player.call("face", atan2(-to_her.x, -to_her.z))
+				_won(pony)
+				return
+			var back: Vector3 = pony.global_position - player.global_position
+			back.y = 0.0
+			# Up beside you rather than square behind you, so a look round finds her in view.
+			var target := player.global_position + back.normalized().rotated(Vector3.UP, 0.7) * (CREEP_ARRIVE - 0.6)
+			var brave := 1.0 + 0.15 * float(st["n"])
+			if not bool(pony.call("is_dashing")) or fmod(float(st["t"]), 0.5) < delta:
+				pony.set(&"scene_hold", false)
+				pony.call("dash_to", target, (CREEP_SPEED_FAR if dist > 6.0 else CREEP_SPEED_NEAR) * brave)
+	# Walked at her: she skitters back, then (a little braver) peeks again.
+	if phase != &"creep_flee" and dist < 10.0 and speed > CREEP_SCARE_SPEED and dist > CREEP_ARRIVE:
+		var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
+		var to_her: Vector3 = pony.global_position - player.global_position
+		to_her.y = 0.0
+		if Vector3(v.x, 0, v.z).normalized().dot(to_her.normalized()) > 0.5:
+			st["n"] = int(st["n"]) + 1
+			st["phase"] = &"creep_flee"
+			st["t"] = 0.0
+			pony.set(&"scene_pose", &"")
+			pony.call("play_action", &"startle")
+			_scene_sound(&"spin_swish", -6.0)
+			var away := _ground(pony.global_position + to_her.normalized() * CREEP_RETREAT)
+			pony.set(&"scene_hold", false)
+			pony.call("dash_to", away if away != Vector3.INF else pony.global_position, 5.5)
+			_say_once(st, &"flee", "Too fast! Back turned, keep still.")
+			return
+	if phase == &"creep_flee" and float(st["t"]) > 1.6:
+		st["phase"] = &"creep_peek"
+		pony.set(&"scene_pose", &"look")
+
+
+# --- TIPTOE (Sleepyhead) -----------------------------------------------------------------
+# Asleep under a tree, Zs rising. Tiptoe (sneak) up to her: walking or hopping near her, or a
+# twig snapping underhoof, stirs her. She lifts her head once as a warning; stirred right
+# awake she huffs off to another tree and falls asleep again. Reach her and she wakes softly.
+
+const TIPTOE_HEAR := 10.0
+const TIPTOE_ARRIVE := 1.8
+const TIPTOE_TWIGS := 5
+const TIPTOE_TWIG_RADIUS := 0.55
+const TIPTOE_STIR_WALK := 0.55
+const TIPTOE_STIR_TWIG := 0.6
+const TIPTOE_STIR_DECAY := 0.12
+
+
+func _begin_tiptoe(pony: Node3D, st: Dictionary) -> void:
+	st["phase"] = &"tiptoe_settle"
+	var tree: Vector3 = world.call("tree_near", pony.global_position, BUCK_TREE_RADIUS)
+	_tiptoe_bed(pony, st, tree)
+
+
+## Off to the foot of `tree` to sleep, with twigs strewn on the way in.
+func _tiptoe_bed(pony: Node3D, st: Dictionary, tree: Vector3) -> void:
+	for a: Variant in st["props"]:
+		if a != null and is_instance_valid(a):
+			(a as Node).queue_free()
+	st["props"] = []
+	var side: Vector3 = player.global_position - tree
+	side.y = 0.0
+	side = side.normalized() if side.length_squared() > 0.01 else Vector3.FORWARD
+	var bed := _ground(tree + side * 1.3)
+	if bed == Vector3.INF:
+		bed = tree + side * 1.3
+	st["spot"] = bed
+	pony.set(&"scene_hold", false)
+	pony.set(&"scene_pose", &"")
+	pony.call("dash_to", bed, 3.0)
+	# Twigs on the ground between her and the way you come.
+	for i in TIPTOE_TWIGS:
+		var ang := (float(i) - 2.0) * 0.42 + randf_range(-0.12, 0.12)
+		var at := _ground(bed + side.rotated(Vector3.UP, ang) * randf_range(2.6, 5.5))
+		if at != Vector3.INF:
+			st["props"].append(_twig(at))
+	var zzz := _zzz()
+	pony.add_child(zzz)
+	zzz.position = Vector3(0, 1.3, 0.3)
+	zzz.visible = false
+	st["props"].append(zzz)
+	st["zzz"] = zzz
+	st["stir"] = 0.0
+
+
+func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void:
+	var phase := StringName(st["phase"])
+	var zzz: Node3D = st.get("zzz") as Node3D
+	match phase:
+		&"tiptoe_settle":
+			var at_bed := _flat(pony.global_position, Vector3(st["spot"])) < 1.3
+			if not bool(pony.call("is_dashing")) or at_bed or float(st["t"]) > 7.0:
+				pony.call("dash_to", pony.global_position, 1.0)
+				pony.set(&"scene_hold", true)
+				pony.set(&"scene_pose", &"sleep")
+				pony.call("face", player.global_position - pony.global_position)
+				if zzz != null and is_instance_valid(zzz):
+					zzz.visible = true
+				st["phase"] = &"tiptoe_sleep"
+				st["t"] = 0.0
+		&"tiptoe_sleep", &"tiptoe_stir":
+			var stir := maxf(0.0, float(st["stir"]) - TIPTOE_STIR_DECAY * delta)
+			var sneaking := bool(player.call("is_sneaking")) if player.has_method("is_sneaking") else false
+			var speed := _player_speed()
+			if dist <= TIPTOE_HEAR + 8.0:
+				_say_once(st, &"how", "Shh! Hold %s to tiptoe." % InputDeviceScript.hint(&"sneak"))
+			if dist <= TIPTOE_HEAR:
+				if speed > 0.3 and not sneaking:
+					stir += TIPTOE_STIR_WALK * delta * (2.0 if speed > 4.0 else 1.0)
+				var on_floor: bool = player.is_on_floor() if player is CharacterBody3D else true
+				if not on_floor:
+					stir += 1.5 * delta
+			for tw: Variant in st["props"]:
+				var twig := tw as Node3D
+				if twig == null or not is_instance_valid(twig) or twig == zzz or bool(twig.get_meta(&"snapped", false)):
+					continue
+				var d := Vector2(player.global_position.x - twig.global_position.x,
+					player.global_position.z - twig.global_position.z).length()
+				if d <= TIPTOE_TWIG_RADIUS:
+					twig.set_meta(&"snapped", true)
+					_snap_twig(twig)
+					stir += TIPTOE_STIR_TWIG
+			st["stir"] = stir
+			if stir >= 1.0:
+				# Awake, and cross about it: a huff, and off to sleep somewhere else.
+				st["n"] = int(st["n"]) + 1
+				pony.set(&"scene_pose", &"")
+				pony.call("face", player.global_position - pony.global_position)
+				pony.call("play_action", &"shake")
+				_scene_sound(&"head_shake", -3.0)
+				if zzz != null and is_instance_valid(zzz):
+					zzz.visible = false
+				st["phase"] = &"tiptoe_huff"
+				st["t"] = 0.0
+				_say_once(st, &"woke", "She woke! Try again, quieter.")
+				return
+			if stir >= 0.45 and phase == &"tiptoe_sleep":
+				# Warning: her head comes up, she looks about.
+				st["phase"] = &"tiptoe_stir"
+				pony.set(&"scene_pose", &"look")
+				if zzz != null and is_instance_valid(zzz):
+					zzz.visible = false
+			elif stir < 0.3 and phase == &"tiptoe_stir":
+				st["phase"] = &"tiptoe_sleep"
+				pony.set(&"scene_pose", &"sleep")
+				if zzz != null and is_instance_valid(zzz):
+					zzz.visible = true
+			if dist <= TIPTOE_ARRIVE:
+				# A soft wake: a yawn of a stretch, then she nuzzles up.
+				pony.set(&"scene_pose", &"")
+				pony.call("face", player.global_position - pony.global_position)
+				pony.call("play_action", &"nod")
+				_scene_sound(&"okay_sparkle", -4.0)
+				_sound(&"sparkle", pony.global_position)
+				_won(pony)
+		&"tiptoe_huff":
+			if float(st["t"]) >= 1.3:
+				var here: Vector3 = st["spot"]
+				# Another tree 10 to 30 m off, on the far side from you.
+				var next := Vector3.INF
+				var best := INF
+				var spots: PackedVector3Array = world.get(&"tree_spots") if world != null and &"tree_spots" in world else PackedVector3Array()
+				for t2: Vector3 in spots:
+					var d := _flat(t2, here)
+					if d < 10.0 or d > 30.0:
+						continue
+					var off := Vector2(t2.x - here.x, t2.z - here.z).normalized()
+					var from_you := Vector2(here.x - player.global_position.x, here.z - player.global_position.z).normalized()
+					if off.dot(from_you) < 0.3:
+						continue
+					if RnlLayout.active and not RnlLayout.BOUNDS.grow(-15.0).has_point(Vector2(t2.x, t2.z)):
+						continue
+					if d < best:
+						best = d
+						next = t2
+				if next == Vector3.INF:
+					next = here
+				_tiptoe_bed(pony, st, next)
+				st["phase"] = &"tiptoe_settle"
+				st["t"] = 0.0
+
+
+func _twig(at: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Twig"
+	get_parent().add_child(root)
+	root.global_position = at + Vector3(0, 0.03, 0)
+	root.rotation.y = randf() * TAU
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.42, 0.27, 0.14)
+	m.roughness = 0.9
+	for i in 2:
+		var stick := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.025
+		cm.bottom_radius = 0.035
+		cm.height = 0.7 if i == 0 else 0.32
+		cm.radial_segments = 6
+		stick.mesh = cm
+		stick.material_override = m
+		stick.rotation_degrees = Vector3(0, 0 if i == 0 else 35, 90)
+		stick.position = Vector3(0, 0.02, 0) if i == 0 else Vector3(0.12, 0.02, 0.08)
+		root.add_child(stick)
+	return root
+
+
+func _snap_twig(twig: Node3D) -> void:
+	_scene_sound(&"rock_plonk", -2.0, 1.6)
+	_sound(&"forage_pick", twig.global_position)
+	var tw := twig.create_tween()
+	tw.tween_property(twig, "scale", Vector3(1.0, 0.4, 1.0), 0.08)
+	if twig.get_child_count() > 0:
+		var stick := twig.get_child(0) as Node3D
+		tw.parallel().tween_property(stick, "rotation_degrees:y", 25.0, 0.08)
+
+
+## Rising Zs over a sleeping pony: drawn shapes on billboards, not text (owner: no floating
+## text), soft blue with a dark rim like the show's.
+func _zzz() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Zzz"
+	var tex := _z_texture()
+	for i in 3:
+		var z := Sprite3D.new()
+		z.texture = tex
+		z.pixel_size = 0.009 + 0.004 * float(i)
+		z.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		z.shaded = false
+		z.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+		root.add_child(z)
+		var tw := z.create_tween().set_loops()
+		tw.tween_interval(float(i) * 0.7)
+		tw.tween_callback(func() -> void:
+			z.position = Vector3.ZERO
+			z.modulate.a = 0.0)
+		tw.tween_property(z, "modulate:a", 1.0, 0.3)
+		tw.parallel().tween_property(z, "position", Vector3(0.25, 0.7, 0), 2.1)
+		tw.tween_property(z, "modulate:a", 0.0, 0.3)
+	return root
+
+
+static var _z_tex: Texture2D = null
+
+
+static func _z_texture() -> Texture2D:
+	if _z_tex != null:
+		return _z_tex
+	var n := 48
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rim := Color(0.18, 0.22, 0.48)
+	var fill := Color(0.86, 0.92, 1.0)
+	# The Z's spine: top bar, diagonal, bottom bar; drawn twice, rim then fill.
+	for pass_i in 2:
+		var r := 6 if pass_i == 0 else 3
+		var c := rim if pass_i == 0 else fill
+		var pts: Array[Vector2] = []
+		for t in 40:
+			var f := float(t) / 39.0
+			pts.append(Vector2(lerpf(10, 38, f), 10))
+			pts.append(Vector2(lerpf(38, 10, f), lerpf(10, 38, f)))
+			pts.append(Vector2(lerpf(10, 38, f), 38))
+		for p in pts:
+			for dx in range(-r, r + 1):
+				for dy in range(-r, r + 1):
+					if dx * dx + dy * dy <= r * r:
+						var x := int(p.x) + dx
+						var y := int(p.y) + dy
+						if x >= 0 and y >= 0 and x < n and y < n:
+							img.set_pixel(x, y, c)
+	_z_tex = ImageTexture.create_from_image(img)
+	return _z_tex
+
+
+# --- FLOWER (Loner) ----------------------------------------------------------------------
+# Sitting on her own, looking out. Walk up empty-hoofed and she turns her head away; run at
+# her and she gets up and sits again further along. Flowers glint nearby: pick one, give it
+# to her, then stay beside her a moment and she leans on you.
+
+const FLOWER_COUNT := 3
+const FLOWER_REACH := 1.7
+const FLOWER_GIVE_REACH := 2.6
+const FLOWER_SIT_SECONDS := 2.5
+const FLOWER_NOTICE := 9.0
+
+
+func _begin_flower(pony: Node3D, st: Dictionary) -> void:
+	st["phase"] = &"flower_alone"
+	pony.call("dash_to", pony.global_position, 1.0)
+	pony.set(&"scene_hold", true)
+	pony.set(&"scene_pose", &"sit")
+	# Looking out at the view, away from whoever comes.
+	pony.call("face", pony.global_position - player.global_position)
+	_flower_patch(pony, st)
+
+
+## Glinting flowers round about, out of her reach but in yours.
+func _flower_patch(pony: Node3D, st: Dictionary) -> void:
+	var base := randf() * TAU
+	var tries := 0
+	while st["props"].size() < FLOWER_COUNT and tries < 24:
+		tries += 1
+		var ang := base + TAU * float(tries) / 7.0
+		var p := pony.global_position + Vector3(cos(ang), 0, sin(ang)) * randf_range(6.0, 11.0)
+		var g := _ground(p)
+		if g == Vector3.INF or absf(g.y - pony.global_position.y) > 1.0:
+			continue
+		if _blocked(g + Vector3(0, 1.5, 0), g + Vector3(0, 0.1, 0), []):
+			continue
+		st["props"].append(_flower(g, tries))
+
+
+func _tick_flower(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void:
+	var phase := StringName(st["phase"])
+	var speed := _player_speed()
+	match phase:
+		&"flower_alone":
+			# She looks away from you, out at the view.
+			if dist <= FLOWER_NOTICE:
+				_say_once(st, &"how", "She looks lonely. A flower?")
+			if dist < 3.5 and speed > 4.5 and not bool(st["held"]) and _toward(pony.global_position) > 0.5:
+				# Rushed: up she gets, and sits down again a little way off.
+				st["phase"] = &"flower_move"
+				st["t"] = 0.0
+				pony.set(&"scene_pose", &"")
+				pony.call("play_action", &"shake")
+				_scene_sound(&"head_shake", -4.0)
+				var away: Vector3 = pony.global_position - player.global_position
+				away.y = 0.0
+				var to := _ground(pony.global_position + away.normalized() * 7.0)
+				pony.set(&"scene_hold", false)
+				pony.call("dash_to", to if to != Vector3.INF else pony.global_position, 2.4)
+				_say_once(st, &"rush", "Easy. She likes it quiet.")
+				return
+			if dist < 3.0 and not bool(st["held"]) and float(st.get("snub", 0.0)) <= 0.0:
+				# Empty-hoofed: a turn of the head, away.
+				st["snub"] = 4.0
+				pony.call("face", pony.global_position - player.global_position)
+				pony.call("play_action", &"sad")
+			st["snub"] = maxf(0.0, float(st.get("snub", 0.0)) - delta)
+		&"flower_move":
+			if (not bool(pony.call("is_dashing")) and float(st["t"]) > 0.6) or float(st["t"]) > 3.5:
+				pony.call("dash_to", pony.global_position, 1.0)
+				pony.set(&"scene_hold", true)
+				pony.set(&"scene_pose", &"sit")
+				st["phase"] = &"flower_alone"
+		&"flower_given":
+			# Stay a moment beside her.
+			if dist <= 3.2 and speed < 0.4:
+				st["still"] = float(st["still"]) + delta
+			elif dist > 3.2 or speed > 2.0:
+				st["still"] = 0.0
+			if float(st["still"]) >= FLOWER_SIT_SECONDS:
+				pony.set(&"scene_pose", &"")
+				pony.call("face", player.global_position - pony.global_position)
+				pony.call("play_action", &"hop")
+				_scene_sound(&"okay_sparkle", -4.0)
+				_sound(&"sparkle", pony.global_position)
+				_won(pony)
+
+
+## A flower in reach of the player: {st, node, give: false} to pick it, or {st, give: true}
+## when she carries one and stands by its pony.
+func _flower_offer() -> Dictionary:
+	if player == null:
+		return {}
+	for key in _state:
+		var st: Dictionary = _state[key]
+		if int(st["kind"]) != Kind.FLOWER or not is_instance_valid(st["node"]):
+			continue
+		var pony: Node3D = st["node"]
+		if StringName(st["phase"]) != &"flower_alone":
+			continue
+		if bool(st["held"]):
+			if true and _flat(player.global_position, pony.global_position) <= FLOWER_GIVE_REACH:
+				return {"st": st, "give": true}
+			continue
+		for f: Variant in st["props"]:
+			var fl := f as Node3D
+			if fl != null and is_instance_valid(fl) and _flat(player.global_position, fl.global_position) <= FLOWER_REACH:
+				return {"st": st, "node": fl, "give": false}
+	return {}
+
+
+func _flower_work(f: Dictionary) -> void:
+	var st: Dictionary = f["st"]
+	var pony: Node3D = st["node"]
+	if not bool(f["give"]):
+		# Picked: it rides along in her mouth.
+		var fl: Node3D = f["node"]
+		st["props"].erase(fl)
+		for other: Variant in st["props"]:
+			if other != null and is_instance_valid(other):
+				(other as Node).queue_free()
+		st["props"] = []
+		var holder: Node3D = player.get(&"visuals") as Node3D
+		if holder == null:
+			holder = player
+		fl.reparent(holder, false)
+		fl.position = Vector3(0, 0.85, -0.75)
+		fl.rotation = Vector3(deg_to_rad(-70), 0, 0)
+		var bob: Variant = fl.get_meta(&"bob", null)
+		if bob is Tween:
+			(bob as Tween).kill()
+		fl.scale = Vector3.ONE * 1.1
+		var glint := fl.get_node_or_null(^"Glint")
+		if glint != null:
+			glint.queue_free()
+		st["held"] = true
+		st["carried"] = fl
+		_sound(&"forage_pick", player.global_position)
+		pony.call("play_action", &"look")
+		return
+	# Given: it goes in front of her; she looks at it, then at you, and moves over.
+	var carried: Node3D = st.get("carried") as Node3D
+	if carried != null and is_instance_valid(carried):
+		var front: Vector3 = player.global_position.lerp(pony.global_position, 0.5)
+		carried.reparent(get_parent(), true)
+		var land := _ground(front)
+		var tw := carried.create_tween()
+		tw.tween_property(carried, "global_position", (land if land != Vector3.INF else front) + Vector3(0, 0.02, 0), 0.35).set_trans(Tween.TRANS_QUAD)
+		tw.parallel().tween_property(carried, "rotation", Vector3(0, carried.rotation.y, 0), 0.35)
+		tw.parallel().tween_property(carried, "scale", Vector3.ONE * 1.6, 0.35)
+		st["props"] = [carried]
+	st["held"] = false
+	st["phase"] = &"flower_given"
+	st["still"] = 0.0
+	# She stays sat, turns to you, and nods at it.
+	pony.set(&"scene_pose", &"sit")
+	pony.call("face", player.global_position - pony.global_position)
+	pony.call("play_action", &"nod")
+	_scene_sound(&"chirps", -6.0)
+	if player.has_method("play_once"):
+		player.call("play_once", &"nod")
+	_say_once(st, &"sit", "Stay with her a moment.")
+
+
+func _flower(at: Vector3, i: int) -> Node3D:
+	var colors := [Color(1, 0.55, 0.75), Color(1, 0.92, 0.3), Color(0.7, 0.6, 1.0), Color(1, 1, 1)]
+	var petal := colors[i % colors.size()] as Color
+	var root := Node3D.new()
+	root.name = "LonerFlower"
+	get_parent().add_child(root)
+	root.global_position = at
+	var stem := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.015
+	cm.bottom_radius = 0.02
+	cm.height = 0.42
+	cm.radial_segments = 6
+	stem.mesh = cm
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.3, 0.6, 0.22)
+	stem.material_override = sm
+	stem.position = Vector3(0, 0.21, 0)
+	root.add_child(stem)
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = petal
+	pm.emission_enabled = true
+	pm.emission = petal * 0.25
+	for k in 6:
+		var p := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.06
+		s.height = 0.05
+		s.radial_segments = 8
+		s.rings = 4
+		p.mesh = s
+		p.material_override = pm
+		var a := TAU * float(k) / 6.0
+		p.position = Vector3(cos(a) * 0.07, 0.43, sin(a) * 0.07)
+		root.add_child(p)
+	var c := MeshInstance3D.new()
+	var cs := SphereMesh.new()
+	cs.radius = 0.04
+	cs.height = 0.06
+	c.mesh = cs
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color(1.0, 0.75, 0.15)
+	c.material_override = cmat
+	c.position = Vector3(0, 0.45, 0)
+	root.add_child(c)
+	# A glint, so it is found by looking.
+	var g := CPUParticles3D.new()
+	g.name = "Glint"
+	g.amount = 4
+	g.lifetime = 1.2
+	g.direction = Vector3.UP
+	g.spread = 30.0
+	g.initial_velocity_min = 0.2
+	g.initial_velocity_max = 0.5
+	g.gravity = Vector3.ZERO
+	g.scale_amount_min = 0.6
+	g.scale_amount_max = 1.2
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1, 1, 0.85)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = gm
+	g.mesh = q
+	g.position = Vector3(0, 0.5, 0)
+	root.add_child(g)
+	var bob := root.create_tween().set_loops()
+	# Big enough to spot from where she sits, and nodding in the breeze.
+	bob.tween_property(root, "scale", Vector3.ONE * 2.1, 0.6).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(root, "scale", Vector3.ONE * 1.8, 0.6).set_trans(Tween.TRANS_SINE)
+	root.set_meta(&"bob", bob)
+	return root
+
+
+## How straight at `p` the player is moving (cosine; 0 when still).
+func _toward(p: Vector3) -> float:
+	var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
+	var to := p - player.global_position
+	v.y = 0.0
+	to.y = 0.0
+	if v.length() < 0.1 or to.length() < 0.01:
+		return 0.0
+	return v.normalized().dot(to.normalized())
+
+
+func _dist_to(p: Vector3) -> float:
+	return _flat(player.global_position, p)
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## A short line on the toast, once per scene per key; and each line only the first
+## SAY_TIMES scenes of that kind (the third show-off of the day needs no telling).
+const SAY_TIMES := 2
+var _said_times := {}
+
+
+func _say_once(st: Dictionary, key: StringName, text: String) -> void:
+	var said: Dictionary = st["said"]
+	if said.has(key):
+		return
+	said[key] = true
+	var tally := "%d/%s" % [int(st["kind"]), key]
+	if int(_said_times.get(tally, 0)) >= SAY_TIMES:
+		return
+	_said_times[tally] = int(_said_times.get(tally, 0)) + 1
+	var hunt := get_parent()
+	if hunt != null and "say" in hunt:
+		var s: Callable = hunt.get(&"say")
+		if s.is_valid():
+			s.call(text)
+
+
+## A cue from the cutscene kit (SceneSound), on the Effects bus.
+func _scene_sound(cue: StringName, db := 0.0, pitch := 1.0) -> void:
+	if is_inside_tree() and SceneSound.has(cue):
+		SceneSound.play(self, cue, db, pitch)
+
+
 # --- bits -------------------------------------------------------------------------------
 
 var _finish_marker: Node3D = null
@@ -478,42 +1219,84 @@ func _marker(at: Vector3, show: bool) -> void:
 	_finish_marker = null
 	if not show or not is_inside_tree():
 		return
+	# A finish arch you can see from the start line over her shoulder: striped posts, a gold
+	# banner, a row of pennants, and a sparkle on top.
 	var root := Node3D.new()
 	root.name = "RaceFinish"
 	get_parent().add_child(root)
 	root.global_position = at
-	for side: float in [-1.6, 1.6]:
-		var post := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.07
-		cm.height = 1.9
-		post.mesh = cm
-		var pm := StandardMaterial3D.new()
-		pm.albedo_color = Color(0.98, 0.96, 0.9)
-		post.material_override = pm
-		post.position = Vector3(side, 0.95, 0)
-		root.add_child(post)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.98, 0.96, 0.92)
+	var pink := StandardMaterial3D.new()
+	pink.albedo_color = Color(0.96, 0.38, 0.62)
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.36, 0.62, 0.98)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.84, 0.28)
+	gold.emission_enabled = true
+	gold.emission = Color(0.5, 0.35, 0.05)
+	const HALF := 2.2
+	const TALL := 3.4
+	for side: float in [-HALF, HALF]:
+		for k in 6:
+			var seg := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.11
+			cm.bottom_radius = 0.11
+			cm.height = TALL / 6.0
+			cm.radial_segments = 10
+			seg.mesh = cm
+			seg.material_override = white if k % 2 == 0 else (pink if side < 0.0 else blue)
+			seg.position = Vector3(side, TALL / 6.0 * (float(k) + 0.5), 0)
+			root.add_child(seg)
+		var knob := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.2
+		sm.height = 0.4
+		knob.mesh = sm
+		knob.material_override = gold
+		knob.position = Vector3(side, TALL + 0.15, 0)
+		root.add_child(knob)
+	var banner := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(HALF * 2.0, 0.55, 0.06)
+	banner.mesh = bm
+	banner.material_override = gold
+	banner.position = Vector3(0, TALL - 0.35, 0)
+	root.add_child(banner)
+	for k in 9:
 		var flag := MeshInstance3D.new()
 		var pr := PrismMesh.new()
-		pr.size = Vector3(0.5, 0.36, 0.02)
+		pr.size = Vector3(0.34, 0.42, 0.02)
 		flag.mesh = pr
-		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.95, 0.35, 0.6) if side < 0.0 else Color(0.35, 0.65, 0.98)
+		var fm := (pink if k % 3 == 0 else (blue if k % 3 == 1 else white)).duplicate() as StandardMaterial3D
 		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		flag.material_override = fm
-		flag.rotation_degrees = Vector3(0, 0, -90)
-		flag.position = Vector3(side + 0.26, 1.7, 0)
+		flag.rotation_degrees = Vector3(0, 0, 180)
+		flag.position = Vector3(lerpf(-HALF + 0.3, HALF - 0.3, float(k) / 8.0), TALL - 0.85, 0)
 		root.add_child(flag)
-	var ribbon := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(3.2, 0.12, 0.03)
-	ribbon.mesh = bm
-	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.85, 0.3)
-	ribbon.material_override = rm
-	ribbon.position = Vector3(0, 1.55, 0)
-	root.add_child(ribbon)
+	var glint := CPUParticles3D.new()
+	glint.amount = 14
+	glint.lifetime = 1.4
+	glint.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	glint.emission_box_extents = Vector3(HALF, 0.2, 0.1)
+	glint.direction = Vector3.UP
+	glint.spread = 25.0
+	glint.initial_velocity_min = 0.4
+	glint.initial_velocity_max = 0.9
+	glint.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1, 0.95, 0.7)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = gm
+	glint.mesh = q
+	glint.position = Vector3(0, TALL, 0)
+	root.add_child(glint)
+	root.scale = Vector3(1, 0.05, 1)
+	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var to: Vector3 = player.global_position - at
 	to.y = 0.0
 	if to.length_squared() > 0.01:
