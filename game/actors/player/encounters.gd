@@ -734,7 +734,8 @@ func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> vo
 	var zzz: Node3D = st.get("zzz") as Node3D
 	match phase:
 		&"tiptoe_settle":
-			if not bool(pony.call("is_dashing")) or float(st["t"]) > 9.0:
+			var at_bed := _flat(pony.global_position, Vector3(st["spot"])) < 1.3
+			if not bool(pony.call("is_dashing")) or at_bed or float(st["t"]) > 7.0:
 				pony.call("dash_to", pony.global_position, 1.0)
 				pony.set(&"scene_hold", true)
 				pony.set(&"scene_pose", &"sleep")
@@ -747,8 +748,9 @@ func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> vo
 			var stir := maxf(0.0, float(st["stir"]) - TIPTOE_STIR_DECAY * delta)
 			var sneaking := bool(player.call("is_sneaking")) if player.has_method("is_sneaking") else false
 			var speed := _player_speed()
-			if dist <= TIPTOE_HEAR:
+			if dist <= TIPTOE_HEAR + 8.0:
 				_say_once(st, &"how", "Shh! Hold %s to tiptoe." % InputDeviceScript.hint(&"sneak"))
+			if dist <= TIPTOE_HEAR:
 				if speed > 0.3 and not sneaking:
 					stir += TIPTOE_STIR_WALK * delta * (2.0 if speed > 4.0 else 1.0)
 				var on_floor: bool = player.is_on_floor() if player is CharacterBody3D else true
@@ -933,6 +935,8 @@ func _begin_flower(pony: Node3D, st: Dictionary) -> void:
 	pony.call("dash_to", pony.global_position, 1.0)
 	pony.set(&"scene_hold", true)
 	pony.set(&"scene_pose", &"sit")
+	# Looking out at the view, away from whoever comes.
+	pony.call("face", pony.global_position - player.global_position)
 	_flower_patch(pony, st)
 
 
@@ -1011,8 +1015,10 @@ func _flower_offer() -> Dictionary:
 		if int(st["kind"]) != Kind.FLOWER or not is_instance_valid(st["node"]):
 			continue
 		var pony: Node3D = st["node"]
+		if StringName(st["phase"]) != &"flower_alone":
+			continue
 		if bool(st["held"]):
-			if StringName(st["phase"]) == &"flower_alone" and _flat(player.global_position, pony.global_position) <= FLOWER_GIVE_REACH:
+			if true and _flat(player.global_position, pony.global_position) <= FLOWER_GIVE_REACH:
 				return {"st": st, "give": true}
 			continue
 		for f: Variant in st["props"]:
@@ -1039,7 +1045,10 @@ func _flower_work(f: Dictionary) -> void:
 		fl.reparent(holder, false)
 		fl.position = Vector3(0, 0.85, -0.75)
 		fl.rotation = Vector3(deg_to_rad(-70), 0, 0)
-		fl.scale = Vector3.ONE * 0.8
+		var bob: Variant = fl.get_meta(&"bob", null)
+		if bob is Tween:
+			(bob as Tween).kill()
+		fl.scale = Vector3.ONE * 1.1
 		var glint := fl.get_node_or_null(^"Glint")
 		if glint != null:
 			glint.queue_free()
@@ -1057,11 +1066,13 @@ func _flower_work(f: Dictionary) -> void:
 		var tw := carried.create_tween()
 		tw.tween_property(carried, "global_position", (land if land != Vector3.INF else front) + Vector3(0, 0.02, 0), 0.35).set_trans(Tween.TRANS_QUAD)
 		tw.parallel().tween_property(carried, "rotation", Vector3(0, carried.rotation.y, 0), 0.35)
+		tw.parallel().tween_property(carried, "scale", Vector3.ONE * 1.6, 0.35)
 		st["props"] = [carried]
 	st["held"] = false
 	st["phase"] = &"flower_given"
 	st["still"] = 0.0
-	pony.set(&"scene_pose", &"")
+	# She stays sat, turns to you, and nods at it.
+	pony.set(&"scene_pose", &"sit")
 	pony.call("face", player.global_position - pony.global_position)
 	pony.call("play_action", &"nod")
 	_scene_sound(&"chirps", -6.0)
@@ -1138,8 +1149,10 @@ func _flower(at: Vector3, i: int) -> Node3D:
 	g.position = Vector3(0, 0.5, 0)
 	root.add_child(g)
 	var bob := root.create_tween().set_loops()
-	bob.tween_property(root, "scale", Vector3.ONE * 1.12, 0.6).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(root, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_SINE)
+	# Big enough to spot from where she sits, and nodding in the breeze.
+	bob.tween_property(root, "scale", Vector3.ONE * 2.1, 0.6).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(root, "scale", Vector3.ONE * 1.8, 0.6).set_trans(Tween.TRANS_SINE)
+	root.set_meta(&"bob", bob)
 	return root
 
 
@@ -1162,12 +1175,21 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## A short line on the toast, once per scene per key.
+## A short line on the toast, once per scene per key; and each line only the first
+## SAY_TIMES scenes of that kind (the third show-off of the day needs no telling).
+const SAY_TIMES := 2
+var _said_times := {}
+
+
 func _say_once(st: Dictionary, key: StringName, text: String) -> void:
 	var said: Dictionary = st["said"]
 	if said.has(key):
 		return
 	said[key] = true
+	var tally := "%d/%s" % [int(st["kind"]), key]
+	if int(_said_times.get(tally, 0)) >= SAY_TIMES:
+		return
+	_said_times[tally] = int(_said_times.get(tally, 0)) + 1
 	var hunt := get_parent()
 	if hunt != null and "say" in hunt:
 		var s: Callable = hunt.get(&"say")

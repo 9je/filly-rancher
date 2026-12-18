@@ -161,9 +161,9 @@ func _run() -> void:
 	hunt.won_over.connect(func(_p: Node3D, _i: PonyInstance) -> void: won[0] = true)
 
 	if scene == "probe":
-		for zi in range(-70, -10, 3):
+		for zi in range(20, 116, 4):
 			var row := "z=%4d " % zi
-			for xi in range(30, 90, 3):
+			for xi in range(-24, 40, 3):
 				row += "%5.1f" % _ground(Vector3(xi, 0, zi)).y
 			print(row)
 		quit(0)
@@ -172,7 +172,8 @@ func _run() -> void:
 	var start: Vector3
 	match scene:
 		"race":
-			start = _ground(Vector3(-34, 0, -92))
+			# The open grass east of the orchard (the North Meadow is undressed: 2026-12-18 clip).
+			start = _ground(Vector3(-14, 0, 58))
 			pony = _spawn(5101, &"stock_bold", start + Vector3(0, 0, -16), &"showoff")
 		"seek":
 			start = _ground(Vector3(80, 0, -80))
@@ -196,8 +197,9 @@ func _run() -> void:
 			pony = _spawn(5505, &"stock_bold", tree + Vector3(1, 0, 1.5), &"sleepy")
 			start = _ground(tree + Vector3(2, 0, 17))
 		"flower":
-			start = _ground(Vector3(-30, 0, -84))
-			pony = _spawn(5606, &"stock_bold", Vector3(-24, 0, -98), &"loner")
+			# On the river's west bank, south of town.
+			start = _ground(Vector3(-9, 0, 98))
+			pony = _spawn(5606, &"stock_bold", Vector3(-4, 0, 84), &"loner")
 	player.global_position = start + Vector3(0, 0.3, 0)
 	player.set("velocity", Vector3.ZERO)
 	var face := pony.global_position - start
