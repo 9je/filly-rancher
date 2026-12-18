@@ -4752,11 +4752,20 @@ const SunnyDressingScript := preload("res://world/sunny_dressing.gd")
 
 func _refresh_yard() -> void:
 	var want := {}
+	var empty := false
 	if _game_state != null and _world != null:
 		var first: Dictionary = _game_state.story.get_var("first_placed", {})
 		if not first.is_empty() and SunnyAcresScript.yard_shows(_world.cycle_index(),
 				int(first.get("cycle", -1))):
 			want = first
+		elif not first.is_empty() and SunnyAcresScript.yard_empty(_world.cycle_index(),
+				int(first.get("cycle", -1))):
+			want = first
+			empty = true
+	if not want.is_empty() and _yard != null and is_instance_valid(_yard) \
+			and bool(_yard.get_meta(&"empty", false)) != empty:
+		_yard.queue_free()
+		_yard = null
 	if want.is_empty():
 		if _yard != null and is_instance_valid(_yard):
 			_yard.queue_free()
@@ -4764,7 +4773,7 @@ func _refresh_yard() -> void:
 		return
 	if _yard != null and is_instance_valid(_yard):
 		return
-	var inst := PonyInstance.from_dict(want.get("inst", {}))
+	var inst: PonyInstance = null if empty else PonyInstance.from_dict(want.get("inst", {}))
 	_yard = FamilyYardScript.new()
 	_yard.name = "FamilyYard"
 	_yard.set("height_at", func(x: float, z: float) -> float:
@@ -4772,6 +4781,47 @@ func _refresh_yard() -> void:
 	add_child(_yard)
 	_yard.call("build", _ground_point(SunnyAcresScript.yard_spot()), SunnyAcresScript.YARD_FACING,
 		inst)
+	_yard.set_meta(&"empty", empty)
+	if empty and not _game_state.story.has_flag("yard_empty_seen"):
+		var tick := Timer.new()
+		tick.wait_time = 0.5
+		tick.autostart = true
+		tick.timeout.connect(_yard_empty_beat)
+		_yard.add_child(tick)
+
+
+## DAY 3'S FIRST CRACK (docs/FIRST_HOUR.md): the family's yard, empty. Nopony says a word; the
+## first time she walks by, the camera drifts to the empty grass and holds a beat, the music
+## gone quiet. Emphasized, never explained (memory: story cracks subtle).
+const YARD_BEAT_RADIUS := 14.0
+
+
+func _yard_empty_beat() -> void:
+	if _yard == null or not is_instance_valid(_yard) or player == null or not _interactive:
+		return
+	if _game_state.story.has_flag("yard_empty_seen"):
+		return
+	var at: Vector3 = _yard.global_position
+	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > YARD_BEAT_RADIUS:
+		return
+	if people.is_talking() or not _no_other_menu_open() or Cinematic.shared(get_tree()).playing or _in_palace:
+		return
+	_game_state.story.set_flag("yard_empty_seen")
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var from: Vector3 = cam.global_position
+	var to: Vector3 = from.lerp(at + Vector3.UP * 2.2, 0.35)
+	var score := get_tree().root.get_node_or_null(^"Music")
+	if score != null and score.has_method("scene_dip"):
+		score.call("scene_dip", true)
+	await Cinematic.shared(get_tree()).play([
+		{"from": from, "to": to, "look": player.global_position + Vector3.UP,
+			"look_to": at + Vector3.UP * 0.4, "time": 3.6},
+		{"from": to, "to": to, "look": at + Vector3.UP * 0.4, "time": 1.6},
+	], {"freeze": [player], "host": self})
+	if score != null and is_instance_valid(score) and score.has_method("scene_dip"):
+		score.call("scene_dip", false)
 
 
 ## The yard pony on Day 2, or null (for the render probe and the gates).

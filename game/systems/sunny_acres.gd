@@ -74,6 +74,11 @@ static func gift_toast(count: int, gift: int, family: String) -> String:
 
 ## Should the yard pony stand in her yard on `cycle`? From the dawn after she was placed, and
 ## at once if she was placed on Day 2, but only in Act One (Act Two's empty yard is Phase 5's).
+## Day 3 on (Act One over): the yard still stands, and nopony is in it.
+static func yard_empty(cycle: int, placed_cycle: int) -> bool:
+	return placed_cycle >= 0 and placed_cycle < cycle and not is_act_one(cycle)
+
+
 static func yard_shows(cycle: int, placed_cycle: int) -> bool:
 	if placed_cycle < 0 or not is_act_one(cycle):
 		return false
