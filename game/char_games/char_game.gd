@@ -1,0 +1,259 @@
+extends Node3D
+## ONE CHARACTER'S OWN CATCHING GAME (owner decisions 2026-12-18, docs/ROSTER_GAMES.md).
+## Subclass with: extends "res://char_games/char_game.gd" (path-based, no class_name).
+##
+## THE SHAPE EVERY GAME HAS (owner: "all 33 must feel like one game"), enforced here:
+##   1. SHOW: she does the thing first (demo(), show_seconds, the player cannot fail).
+##   2. PLAY: the player copies (step()). Controls: MOVE (and look) plus ONE action button (E),
+##      offered through can_act()/act(); the host shows only the button icon, never words.
+##   3. WIN: win() plays the same flourish for everyone (hop, hearts, chime); she follows you.
+## 20 to 40 seconds. Failing is soft: fail() counts a miss, plays a small "aw", and calls
+## reset_round() at once: no fail screen, no penalty. Past `timeout` make_easier() runs once.
+## NO TEXT: no hints, no instructions. say() is one short bark (<= 32 chars) in her bubble,
+## flavor only; marker() puts a glowing ring in the world where to go. The game must read with
+## every word hidden.
+## Lifecycle: the host adds the game under the world, sets pony/player/world, calls begin(),
+## then _process_game(delta, dist) every frame. TEST: bot(want_win) plays it (harness).
+
+signal finished(won: bool)
+
+var pony: Node3D
+var player: Node3D
+## RnlWorld in the game (tree_near, height_at), the harness ground in tests. May be null.
+var world: Node
+## Says a bark in her speech bubble (Callable(text)); set by the host.
+var say_fn: Callable
+
+var t := 0.0
+## Seconds of PLAY before make_easier().
+var timeout := 30.0
+## Seconds she demonstrates before play starts.
+var show_seconds := 3.0
+var phase: StringName = &"show"
+var play_t := 0.0
+var eased := false
+var misses := 0
+var done := false
+var won := false
+
+
+## Set up props. Override. (Called once, then the SHOW phase runs.)
+func begin() -> void:
+	pass
+
+
+## SHOW: she demonstrates. `st` is seconds into the show. Override.
+func demo(_delta: float, _st: float) -> void:
+	pass
+
+
+## PLAY starts (after the show). Override.
+func start_play() -> void:
+	pass
+
+
+## One PLAY frame. `dist` is flat metres from the player to her. Override.
+func step(_delta: float, _dist: float) -> void:
+	pass
+
+
+## May the action button do something right now (the host shows the E icon)? Override.
+func can_act() -> bool:
+	return false
+
+
+## The action button was pressed while can_act(). Override.
+func act() -> void:
+	pass
+
+
+## After a fail(): put the round back at once (props, her spot). Override.
+func reset_round() -> void:
+	pass
+
+
+## Past the timeout: make it easier (bigger ring, slower pony). Override.
+func make_easier() -> void:
+	pass
+
+
+## THE BOT (harness only). Called every frame; return what the player does:
+## {"to": Vector3 (walk toward, INF = stand still), "act": bool (E), "look": Vector3 (aim the
+## camera at, INF = behind the player), "speed": float (optional, m/s; the default run is 5.2)}.
+## want_win false: play it WRONG, so the game must count a fail and must not be won. Override.
+func bot(_want_win: bool) -> Dictionary:
+	return {}
+
+
+# --- for subclasses ----------------------------------------------------------------------
+
+func _process_game(delta: float, dist: float) -> void:
+	if done:
+		return
+	t += delta
+	if phase == &"show":
+		demo(delta, t)
+		if t >= show_seconds:
+			phase = &"play"
+			start_play()
+		return
+	play_t += delta
+	if not eased and play_t >= timeout:
+		eased = true
+		make_easier()
+	step(delta, dist)
+
+
+## THE SAME WIN FOR EVERYONE: a hop, a burst of hearts, the chime.
+func win() -> void:
+	if done:
+		return
+	done = true
+	won = true
+	pony_act(&"hop")
+	if pony != null:
+		pony_face(player.global_position)
+		for i in 6:
+			var h := prop(&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.45, 0.7),
+				pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)), 1.5)
+			var tw := h.create_tween()
+			tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
+			tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
+	sound(&"ui_confirm")
+	finished.emit(true)
+
+
+## A SOFT FAIL: counted, a small "aw", the round put back at once. Never a fail screen.
+func fail() -> void:
+	misses += 1
+	sound(&"ui_back")
+	reset_round()
+
+
+## Kept for older code: a miss is a fail.
+func miss() -> void:
+	fail()
+
+
+## One short bark in her bubble (flavor only; nothing the player needs).
+func say(text: String) -> void:
+	assert(text.length() <= 32, "a bark is one short line: %s" % text)
+	if say_fn.is_valid():
+		say_fn.call(text)
+
+
+## A glowing ring on the ground: where to go. Returns it (free it or move it yourself).
+func marker(at: Vector3, color := Color(1.0, 0.85, 0.3)) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.75
+	tor.outer_radius = 0.95
+	m.mesh = tor
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	add_child(m)
+	m.global_position = on_ground(at) + Vector3(0, 0.05, 0)
+	return m
+
+
+func sound(id: StringName, at: Vector3 = Vector3.INF) -> void:
+	if not is_inside_tree():
+		return
+	var node: Node = get_node_or_null(^"/root/Sound")
+	if node != null and node.has_method("play_at"):
+		node.call("play_at", id, at if at != Vector3.INF else (pony.global_position if pony != null else Vector3.ZERO))
+
+
+func ground(x: float, z: float) -> float:
+	if world != null and world.has_method("height_at"):
+		return float(world.call("height_at", x, z))
+	return 0.0
+
+
+func on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, ground(p.x, p.z), p.z)
+
+
+## Flat distance.
+static func flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func player_speed() -> float:
+	var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
+	return Vector2(v.x, v.z).length()
+
+
+## Is she standing still (the "freeze" a game may ask for: no input, no extra button)?
+func player_still() -> bool:
+	return player_speed() < 0.3
+
+
+## The camera's flat forward (where the player is looking).
+func look_dir() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return Vector3.FORWARD
+	var f := -cam.global_basis.z
+	return f.normalized()
+
+
+## Is the camera aimed at `p` within `deg` degrees?
+func looking_at(p: Vector3, deg: float = 12.0) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return false
+	var to := (p - cam.global_position).normalized()
+	return (-cam.global_basis.z).dot(to) >= cos(deg_to_rad(deg))
+
+
+## A plain coloured prop (box or sphere) for quick game pieces.
+func prop(shape: StringName, size: Vector3, color: Color, at: Vector3, glow := 0.0) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	match shape:
+		&"sphere":
+			var s := SphereMesh.new()
+			s.radius = size.x * 0.5
+			s.height = size.y
+			m.mesh = s
+		&"cylinder":
+			var c := CylinderMesh.new()
+			c.top_radius = size.x * 0.5
+			c.bottom_radius = size.x * 0.5
+			c.height = size.y
+			m.mesh = c
+		_:
+			var b := BoxMesh.new()
+			b.size = size
+			m.mesh = b
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	if glow > 0.0:
+		mat.emission_enabled = true
+		mat.emission = color
+		mat.emission_energy_multiplier = glow
+	m.material_override = mat
+	add_child(m)
+	m.global_position = at
+	return m
+
+
+## Walk her somewhere (her own pathing in the game, a straight slide in the harness).
+func pony_to(at: Vector3, speed := 3.0) -> void:
+	if pony != null and pony.has_method("dash_to"):
+		pony.call("dash_to", at, speed)
+
+
+func pony_face(at: Vector3) -> void:
+	if pony != null and pony.has_method("face"):
+		pony.call("face", at - pony.global_position)
+
+
+func pony_act(action: StringName) -> void:
+	if pony != null and pony.has_method("play_action"):
+		pony.call("play_action", action)

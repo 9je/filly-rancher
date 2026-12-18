@@ -258,3 +258,7 @@ func _play_stages() -> void:
 	_rig_camera()
 	await _shot("sunny_day3_hud", 30)
 	print("DAY3 debt ", ranch.get_node("HUD").call("debt_state"), " yard ", ranch.call("yard_pony"))
+	# Day 3's crack: the yard stands empty (FIRST_HOUR Day 3).
+	_frame(yard + face * 7.0 + face.cross(Vector3.UP) * 2.5 + Vector3(0, 2.6, 0), yard + Vector3(0, 0.7, 0), 55.0)
+	await _shot("sunny_yard_day3_empty", 6)
+	print("YARD3 node ", ranch.get_node_or_null("FamilyYard"), " pony ", ranch.call("yard_pony"))

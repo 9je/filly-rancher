@@ -26,8 +26,12 @@ case "$BOT" in
   *) echo "unknown bot $BOT"; exit 2 ;;
 esac
 LIMIT=$(( ${MIN%.*} * 60 + 900 ))
+# MOVIE=<abs path.avi> records the run with sound (Godot movie maker, MJPEG + PCM) at
+# MOVIE_FPS (30); it runs slower than real time, so the limit is doubled.
+EXTRA=(); FPS=60
+if [ -n "${MOVIE:-}" ]; then FPS=${MOVIE_FPS:-30}; EXTRA=(--write-movie "$MOVIE"); LIMIT=$(( LIMIT * 3 )); fi
 timeout "$LIMIT" tools/bin/godot --display-driver wayland --audio-driver Dummy --resolution 1600x900 \
-  --fixed-fps 60 --log-file "$OUT/godot.log" --path game -s "$SCRIPT" -- "${ARGS[@]}" \
+  "${EXTRA[@]}" --fixed-fps "$FPS" --log-file "$OUT/godot.log" --path game -s "$SCRIPT" -- "${ARGS[@]}" \
   --session-log="$OUT/session.jsonl" "$@" > "$OUT/stdout.txt" 2>&1 9>&-
 RC=$?
 rm -rf "$SB"

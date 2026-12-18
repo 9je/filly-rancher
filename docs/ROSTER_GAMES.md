@@ -1,0 +1,61 @@
+# Friends build: one game per character (owner decisions 2026-12-18 18:45)
+
+Each game: one clear mechanic, 20-40 s, in the open world with the normal camera (no cinematic).
+THE SHAPE (enforced by game/char_games/char_game.gd): she SHOWS it first, you COPY it, the same win
+flourish, she follows you. Controls: MOVE (and look) plus ONE action button (E). No text: no hints,
+no instructions; one short bark max; a glowing ring marks where to go. Fail is soft: instant retry,
+no screen, no penalty. Test: tools/char_game_test.sh <pony> (win + fail bots, ~4 s).
+Owner rule: if the game could be handed to another pony unchanged, it fails.
+
+THE LOOP: explore, spot a pony, win her with her game, she follows you home, Sunny Acres places
+her, paid plus a gift, the payment opens the next zone gate. Zones in order: ranch, orchard, lake,
+night meadow (the Everfree ponies live in the night meadow for this build). Always 2-3 ponies
+visible across the next locked gate.
+
+BIG FINDS (a cutscene the first time you find her, then her game), spaced out:
+Day 1 applejack (orchard), fluttershy (ranch, dusk); Day 2 derpyhooves (crashes into the Market
+wall when you first reach town), rarity, pinkiepie, rainbowdash (dusk); Day 3 maudpie, octavia,
+trixie (night meadow).
+
+## Kept (34 of 43; 9 cut = 21%)
+| pony | show trait | what the player does | owner (agent) |
+|---|---|---|---|
+| rainbowdash | "20% cooler", speed | race her to a landmark; she taunts, gives a head start | A |
+| fluttershy | gentle with animals, shy | she peeks from her bush at a hurt bunny; pick it up (E) and bring it to her; get close without it and she hides | A |
+| pinkiepie | pops up everywhere | she pops out of 3 props in turn; press E on her before she ducks | A |
+| rarity | finds gems with her horn | 3 gems in the grass, hot/cold sparkle, bring them back | A |
+| twilight | astronomy, her telescope | aim the camera at the 3 stars she names, in order (dusk/night) | A |
+| derpyhooves | mail mishaps | letters slip from her bag overhead; stand under 3 shadows to catch | A |
+| scootaloo | wants to be cool | she hops each log; you press E at each of the 3 logs to hop it too, she cheers | A |
+| sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
+| starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
+| aloeblossom | spa: relax! | stand perfectly still in the steam for 3 breaths | A |
+| lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
+| redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |
+| applejack | bucking apples | buck the tree, the apples fall, she eats | B |
+| applebloom | crusading for a mark | push the crate under the branch so she can reach it | B |
+| braeburn | "Welcome to Appleloosa!" tour guide | stay close while he gives his whole tour | B |
+| berrypunch | grapes | she stomps the grape tub; press E in time with her stomps, 5 times | B |
+| caramel | farmhand | herd 3 loose chickens into the coop | B |
+| carrottop | carrot farmer | hold E and let go in the sweet spot to pull 3 carrots | B |
+| cheerilee | teacher | pop quiz: 3 questions about the valley, pick answers | B |
+| trixie | Great and Powerful magician | shell game: watch the hats shuffle, pick the one with the ball | B |
+| drwhooves | time | reach 3 hourglass posts before each runs out | B |
+| sunsetshimmer | the mirror portal | she steps into a mirror and out of another; of 3 mirrors, walk into the one that ripples | B |
+| bonbon | secret agent | tail her without entering her view cone | C |
+| lyra | lyre | she plucks a note; walk to the reed that hums the same note | C |
+| cloudchaser | weather pegasus | she bucks a little rain cloud away; stand under each of 3 clouds and press E | C |
+| minuette | Canterlot friend, lost | lead her back to the path; she follows if you stay in lantern range | C |
+| soarin | "My pie!" | carry a hot pie from the stand to him before it cools | C |
+| spitfire | drill sergeant | she runs to a cone and freezes; you copy: run to the cone she points at and freeze, 3 drills | C |
+| maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
+| marblepie | painfully shy, "mm-hmm" | she only steps closer while you look away | C |
+| limestonepie | guards her rock rows | cross her rock field to her without touching a rock | C |
+| octavia | cellist | press E on her bow's beat, 8 beats | C |
+| vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
+| cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
+
+## Cut (9): not in this build (Sunset Shimmer kept: owner's favorite)
+shiningarmor, pinkamena (legendary / Act Two material); lightningdust, kerfuffle,
+pokeypierce (Everfree extras); milkyway, flitter (lake extras); nightlight, mane_allgood (night
+meadow extras). Why: time; these are the least known and the furthest out.

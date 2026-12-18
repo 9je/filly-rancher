@@ -1,0 +1,218 @@
+extends SceneTree
+## ONE CHARACTER GAME, ALONE (owner test loop 2026-12-18). A flat meadow, a tree, her real body,
+## a simple stand-in player driven by the game's own bot(). No ranch, no story, no cinematics.
+##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/char_game_harness.gd \
+##     -- --pony=fluttershy --mode=win|fail [--limit=60] [--shot=/abs/out.png --shot-t=6]
+## Prints CHARGAME_PASS or CHARGAME_FAIL <why> and quits with 0 / 1.
+## win: the bot plays it right; PASS = won before the limit.
+## fail: the bot plays it wrong for the whole limit; PASS = not won, misses >= 1, no errors.
+## --fixed-fps makes each frame 1/60 s however fast the machine runs it: a 60 s game takes a
+## few seconds. --shot (rendered runs only) saves one PNG at --shot-t game seconds.
+
+const PonyScene := preload("res://actors/pony/pony.tscn")
+const CharGames := preload("res://char_games/registry.gd")
+const CharGame := preload("res://char_games/char_game.gd")
+
+class HarnessWorld extends Node3D:
+	var tree_at := Vector3(7.0, 0.0, 5.0)
+	func height_at(_x: float, _z: float) -> float:
+		return 0.0
+	func tree_near(p: Vector3, r: float) -> Vector3:
+		return tree_at if Vector2(p.x - tree_at.x, p.z - tree_at.z).length() <= r else Vector3.INF
+
+
+class BotPlayer extends CharacterBody3D:
+	func play_once(_c: StringName) -> void:
+		pass
+
+
+var _args := {}
+var _world: HarnessWorld
+var _player: BotPlayer
+var _cam: Camera3D
+var _pony: Node3D
+var _game: CharGame
+var _t := 0.0
+var _limit := 90.0
+var _mode := "win"
+var _shot := ""
+var _shot_t := 6.0
+var _shot_done := false
+var _last_interact := false
+var _ended := false
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	var pid := StringName(_args.get("pony", ""))
+	_mode = String(_args.get("mode", "win"))
+	_limit = float(_args.get("limit", "60"))
+	_shot = String(_args.get("shot", ""))
+	_shot_t = float(_args.get("shot-t", "6"))
+	if not CharGames.has_game(pid):
+		_end(false, "no game file for %s" % pid)
+		return
+	_world = HarnessWorld.new()
+	root.add_child(_world)
+	_build_meadow()
+	_player = BotPlayer.new()
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.4
+	cs.shape = cap
+	cs.position.y = 0.7
+	_player.add_child(cs)
+	var body := MeshInstance3D.new()
+	var bm := CapsuleMesh.new()
+	bm.radius = 0.35
+	bm.height = 1.3
+	body.mesh = bm
+	body.position.y = 0.65
+	_player.add_child(body)
+	_world.add_child(_player)
+	_player.global_position = Vector3(0, 0.05, 8.0)
+	_cam = Camera3D.new()
+	_world.add_child(_cam)
+	_cam.current = true
+	var data: PonyData = load("res://data/ponies/%s.tres" % pid)
+	_pony = PonyScene.instantiate()
+	_pony.position = Vector3(0, 0.0, -4.0)
+	_world.add_child(_pony)
+	_pony.call("setup", data)
+	_game = CharGames.make(pid)
+	_game.pony = _pony
+	_game.player = _player
+	_game.world = _world
+	_game.say_fn = func(s: String) -> void: print("SAY ", s)
+	_world.add_child(_game)
+	_game.begin()
+	print("CHARGAME_START %s mode=%s" % [pid, _mode])
+
+
+func _build_meadow() -> void:
+	var ground := StaticBody3D.new()
+	var gs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(200, 1, 200)
+	gs.shape = box
+	gs.position.y = -0.5
+	ground.add_child(gs)
+	var gm := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(200, 200)
+	gm.mesh = plane
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.42, 0.62, 0.3)
+	gm.material_override = mat
+	ground.add_child(gm)
+	_world.add_child(ground)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	_world.add_child(sun)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.6, 0.8, 1.0)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.7, 0.7, 0.75)
+	env.environment = e
+	_world.add_child(env)
+	# The tree tree_near() reports.
+	var trunk := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.3
+	cyl.bottom_radius = 0.4
+	cyl.height = 3.0
+	trunk.mesh = cyl
+	_world.add_child(trunk)
+	trunk.global_position = _world.tree_at + Vector3(0, 1.5, 0)
+	var crown := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 2.0
+	sm.height = 3.2
+	crown.mesh = sm
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.25, 0.55, 0.2)
+	crown.material_override = cm
+	_world.add_child(crown)
+	crown.global_position = _world.tree_at + Vector3(0, 3.8, 0)
+
+
+func _process(delta: float) -> bool:
+	if _ended:
+		return true
+	_t += delta
+	_drive(delta)
+	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
+	_game._process_game(delta, d)
+	_follow_cam()
+	if _shot != "" and not _shot_done and _t >= _shot_t:
+		_shot_done = true
+		var img := root.get_viewport().get_texture().get_image()
+		if img != null:
+			img.save_png(_shot)
+			print("CHARGAME_SHOT ", _shot)
+	if _game.won:
+		if _mode == "win" and _t > 45.0 + _game.show_seconds:
+			_end(false, "won, but took %.0f s (target 20-40)" % _t)
+		elif _mode == "win":
+			_end(true, "won at %.1f s, misses %d" % [_t, _game.misses])
+		else:
+			_end(false, "won while playing it wrong (at %.1f s)" % _t)
+		return _ended
+	if _t >= _limit:
+		if _mode == "win":
+			_end(false, "not won in %.0f s (misses %d)" % [_limit, _game.misses])
+		elif _game.done:
+			_end(false, "the game ended without a win (a hard fail is not allowed)")
+		elif _game.misses < 1:
+			_end(false, "played wrong but no miss was counted")
+		else:
+			_end(true, "not won, misses %d, eased %s" % [_game.misses, _game.eased])
+	return _ended
+
+
+var _look_target := Vector3.INF
+var _yaw := 0.0
+
+
+func _drive(delta: float) -> void:
+	var b: Dictionary = _game.bot(_mode == "win")
+	var to: Vector3 = b.get("to", Vector3.INF)
+	var v := Vector3.ZERO
+	if to != Vector3.INF:
+		var d := to - _player.global_position
+		d.y = 0.0
+		if d.length() > 0.25:
+			var speed := clampf(float(b.get("speed", 5.2)), 0.0, 5.2)
+			v = d.normalized() * minf(speed, d.length() / maxf(delta, 0.001))
+			_yaw = atan2(-d.x, -d.z)
+	var vy := _player.velocity.y - 18.0 * delta
+	_player.velocity = Vector3(v.x, vy, v.z)
+	_player.move_and_slide()
+	var inter := bool(b.get("act", false)) and _game.phase == &"play"
+	if inter and not _last_interact and _game.phase == &"play" and _game.can_act():
+		_game.act()
+	_last_interact = inter
+	_look_target = b.get("look", Vector3.INF)
+
+
+func _follow_cam() -> void:
+	var p := _player.global_position
+	if _look_target != Vector3.INF:
+		var d := _look_target - p
+		_cam.global_position = p + Vector3(0, 1.6, 0) - Vector3(d.x, 0, d.z).normalized() * 3.0
+		_cam.look_at(_look_target, Vector3.UP)
+	else:
+		var back := Vector3(sin(_yaw), 0, cos(_yaw))
+		_cam.global_position = p + back * 5.0 + Vector3(0, 2.6, 0)
+		_cam.look_at(p + Vector3(0, 1.0, 0) - back * 3.0, Vector3.UP)
+
+
+func _end(ok: bool, why: String) -> void:
+	_ended = true
+	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
+	quit(0 if ok else 1)
