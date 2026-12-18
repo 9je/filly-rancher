@@ -160,4 +160,5 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Take 9 merged (c2e6cb3): Trixie toon smoke + working trick, Fluttershy tail clear of the hedge, AJ redo (no leg/tear/APPLE.MOV), Rarity gust insert, Maud boulder, Rainbow fluff blanket, Pinkie cartoon sounds + captions. Owner page: https://claude.ai/artifact/PxwpzDbTHHqrkYb4AFccse
 - [x] Won pony no longer vanishes beside the player: she trots 30 m before the yard set-down (6b1e728, test_won_pony_stays).
 - [x] Ranch track dips 12 dB under every cutscene (fef57d2).
-- [ ] Running: map round 2 (fb-map2), later-visit scenes (fb-visit), F9 tuning menu (fb-tune).
+- [x] Map round 2 merged (fb-map2): painted grass on every meadow (was washed pale), North Meadow fixed (old rim + pastel skybox hills), south-bank canopy cut, skybox houses/trees given colliders (camera and player went through them), Night Meadow fence follows the hill, perf measured (73-219 fps, dressing ~0.1-0.4 ms). Open: M16 pale teal sheet at the north edge, a thin blue seam near (-50,-110). Details docs/MAP_AUDIT.md.
+- [ ] Running: later-visit scenes (fb-visit), F9 tuning menu (fb-tune).
