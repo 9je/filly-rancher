@@ -143,6 +143,8 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] d179184 race / seek / buck encounters committed (were uncommitted WIP; parse OK, tests pass).
 - [x] 032d49c "To be continued" card at Day 4's dawn (ui/preview_end_card.gd), first-hour script.
 - [ ] Map audit and fix: helper on branch fb-map (worktree ../fr-wt-map), docs/MAP_AUDIT.md.
-- [ ] Dialogue and sound pass: helper on branch fb-audio (../fr-wt-audio).
+- [x] Dialogue and sound pass merged (c2feba5): area ambience beds, footsteps by ground material (every valley step was wood), UI/market/gate/mail sounds, first-meeting talks cut to 3 boxes.
 - [ ] Cutscenes in the game: helper on branch fb-cine (../fr-wt-cine).
-- [ ] Naive real-input bot, 12 min, on the current core-loop (run_bot.sh now takes the GPU lock).
+- [x] Encounters merged (fb-enc): race arch, seek, buck + new creep (skittish), tiptoe (sleepyhead), flower (loner); a happy beat before every catch.
+- [x] Naive real-input runs (seeds 1-3) found and fixed: no hint after a spook; first pony could need a treat with an empty pouch (first pony now easy); a townspony falling through the valley (compass 118 km, 4 min stall). Bot now wins ponies by the hints (beam catch is gone).
+- [ ] Known: camera through buildings in some clips; a won pony vanishes ~2 s after the catch (teleports home); North Meadow untextured; toast queue delays how-to lines.
