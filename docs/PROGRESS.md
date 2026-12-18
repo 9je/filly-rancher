@@ -168,3 +168,8 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Map round 3 merged (fb-map3, 7a96d33): see-through tube so trees never hide the player, Night Meadow shards gone (underlay), M16 teal fixed, edge tufts/shadows softened, wide signs step aside, toned trunks/hay. Left: plain rim slopes at the west/SW edges, Depot lawn shadow line, rough skybox houses up close, dusk NPC brightness. Details docs/MAP_AUDIT.md Round 3.
 - [x] Release candidate from 7a96d33: build/friends-2026-12-19/ (FillyRancher.exe, FillyRancher.x86_64, README.txt). Linux export boots to RANCH_OK; Windows export boots to RANCH_OK on the real Windows VM (exit 0). FillyRancher-windows.zip (552 MB) zipped.
 - [x] 20-minute chaos run (seed 7, 372 actions incl. 6 loads, 3 saves, 11 resizes): no crash; its one 'softlock' was the new-game flyover + Derpy opening running past its 30 s limit (it never holds a skip key). 137 'ss is null' errors are the headless compositor having no pointer seat (cursor capture), not a game bug.
+
+### 2026-12-18 evening
+- [x] Day 3's first crack (05d91cf): the family yard stands empty from Day 3; the first walk-by holds the camera on it (music dipped, no words). Render: playtest/2026-12-18/yard3/sunny_yard_day3_empty.png (beat letterbox visible).
+- [ ] Running: every personality gets a game (fb-enc2: Night Owl stargazing, Social bring-a-friend, Sparkler catch sparks, Glutton treat fallback, Sleepy anywhere); map round 4 (fb-map4: edge tree lines, dusk lighting, lamps); cutscene polish (fb-polish).
+- [ ] Morning gate for the owner: a recorded real-input 20-minute playthrough with sound (run_bot.sh MOVIE=), then the owner plays 20 min before deciding to show friends. Fallback: show the cutscene reel.
