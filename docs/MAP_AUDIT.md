@@ -27,4 +27,19 @@ The owner's bar: "I want the map to be spotless ... good scenery ... whatever it
 | M7 | Night Meadow slope | The camera sinks into the hill: see-through hill faces. | nightmeadow_day.png | | OPEN. Still faint in map_after3/nightmeadow_day.png. This pose stands the player on a 25 m slope with the camera pitched into it. From the meadow's foot (map_after4/nightmeadow2_day.png) it is clean. |
 | M8 | Fluttershy's cottage fence | The fence collider pins the camera against the pony's face. | cottage_day.png | The pose put the player's back to the fence, and the camera correctly refuses to pass through it. Normal play turns the camera away. | WON'T FIX (pose artifact) |
 | M9 | North-west hill (air view) | Dark scratch marks and fence stubs on the hillside. | air_north_day.png | | OPEN (minor, only seen from the air: grass decals and a broken fence in the source map). |
-| M10 | South-east, past the river (x 0 to 138, z over 100) | Walking south of the river puts the player under the backdrop's Everfree canopy. That shows its black underside and a pale wall. | map_after4/edge_south2_day.png (pose at z 104) | Two more boundary walls stop the player at the river's south bank and the Strip's rim (`terrain.gd SOUTH_EAST_WALLS`). The belt trees stand beyond. | see map_after5/edge_south2_day.png |
+| M10 | South-east, past the river (x 0 to 138, z over 100) | Walking south of the river puts the player under the backdrop's Everfree canopy. That shows its black underside and a pale wall. | map_after4/edge_south2_day.png (pose at z 104) | Two more boundary walls stop the player at the river's south bank and the Strip's rim (`terrain.gd SOUTH_EAST_WALLS`). The belt trees stand beyond. | PARTLY. The walls are in, but map_after5/edge_south2_day.png (posed at z 100, south bank) still shows the canopy's black underside and its pale skirt close by. The audit pose turned the camera to face the pony, so the lens was south of her; in play the wall keeps the lens north. Next step if it still shows in play: extend `rnl_world.gd _clear_canopy` to cut the canopy over Rect2(0, 95, 140, 30), as it already does over the clearings. That needs a render to confirm what the cut exposes. |
+
+## Rounds
+- **map_before**: the audit, 74 frames.
+- **map_after1**: first paving (pale, large stones) and a sparse dressing.
+- **map_after2**: darker, warmer, smaller paving, and canopy balls. The dressing crashed on a chunk-key bug, fixed in 8c6ceeb.
+- **map_after3**: the full dressing (1198 items).
+- **map_after4**: no lone crates, bale stacks, a tree ring at the Strip, denser meadows (1234 items), and six more viewpoints.
+- **map_after5**: the south-east walls, re-checked.
+
+## Left for the next pass
+- M10: the canopy underside south of the river (see the row above).
+- M2: the east cliff at the river mouth, and the pale hill face behind the homestead (`hollow2`).
+- M7: the camera on the Night Meadow's steep slope.
+- M9: decals and a broken fence on the north-west hill, seen only from the air.
+- An independent reviewer pass on fresh renders. Not done here: the shared GPU queue held each render for 30 to 60 minutes.
