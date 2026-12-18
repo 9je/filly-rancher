@@ -262,3 +262,14 @@ func _play_stages() -> void:
 	_frame(yard + face * 7.0 + face.cross(Vector3.UP) * 2.5 + Vector3(0, 2.6, 0), yard + Vector3(0, 0.7, 0), 55.0)
 	await _shot("sunny_yard_day3_empty", 6)
 	print("YARD3 node ", ranch.get_node_or_null("FamilyYard"), " pony ", ranch.call("yard_pony"))
+	# --- Day 4's dawn: the twist (world/twist_cart.gd) ------------------------------------
+	var cart: Node3D = ranch.call("twist_cart")
+	await _wait_physics(30)
+	var fp: Vector3 = cart.call("face_point")
+	var cp: Vector3 = cart.global_position
+	print("TWIST cart ", cp, " pony ", cart.get("pony"))
+	_frame(cp + Vector3(6.0, 3.0, 6.0), cp + Vector3(0, 1.0, 0), 50.0)
+	await _shot("twist_wide", 8)
+	var fwd: Vector3 = -(cart.get("pony") as Node3D).global_basis.z if cart.get("pony") != null else Vector3.FORWARD
+	_frame(fp + fwd * 2.2 + Vector3(0, 0.15, 0), fp, 45.0)
+	await _shot("twist_close", 8)

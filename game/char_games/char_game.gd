@@ -138,7 +138,9 @@ func miss() -> void:
 ## One short bark in her bubble (flavor only; nothing the player needs).
 func say(text: String) -> void:
 	assert(text.length() <= 32, "a bark is one short line: %s" % text)
-	if say_fn.is_valid():
+	if pony != null and is_instance_valid(pony) and pony.is_inside_tree():
+		(load("res://ui/bark.gd")).pop(pony, text)
+	elif say_fn.is_valid():
 		say_fn.call(text)
 
 

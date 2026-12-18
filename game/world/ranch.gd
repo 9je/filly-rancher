@@ -3269,6 +3269,58 @@ func unstick() -> void:
 	_toast("Back on solid ground.")
 
 
+## THE TWIST (docs/STORY_SPINE.md, world/twist_cart.gd): Day 4's dawn, behind Sunny Acres, the
+## Company's cart, and in it the first pony you placed, grey, still wearing your tag. Pictures
+## only. The camera starts on the player, drifts to the cart, and holds on her face.
+const TwistCartScript := preload("res://world/twist_cart.gd")
+const BarkScript := preload("res://ui/bark.gd")
+var _twist: Node3D = null
+
+
+func twist_cart() -> Node3D:
+	if _twist != null and is_instance_valid(_twist):
+		return _twist
+	var first: Dictionary = _game_state.story.get_var("first_placed", {}) if _game_state != null else {}
+	var inst: PonyInstance = PonyInstance.from_dict(first.get("inst", {})) if not first.is_empty() else null
+	var crate := crate_position()
+	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	var out := Vector3(1, 0, 0)
+	if depot != null:
+		out = crate - depot.global_position
+		out.y = 0.0
+		out = out.normalized() if out.length() > 0.1 else Vector3(1, 0, 0)
+	var side := out.cross(Vector3.UP)
+	var at := _ground_point(crate + side * 5.0 + out * 2.0)
+	_twist = TwistCartScript.new()
+	_twist.name = "TwistCart"
+	add_child(_twist)
+	_twist.global_position = at
+	_twist.look_at(at + side, Vector3.UP)
+	_twist.call("build", inst)
+	return _twist
+
+
+func play_twist() -> void:
+	if player == null:
+		return
+	var cart := twist_cart()
+	var face: Vector3 = cart.call("face_point")
+	var cam := get_viewport().get_camera_3d()
+	var from: Vector3 = cam.global_position if cam != null else player.global_position + Vector3(0, 2.5, 4)
+	var to_her := face - from
+	to_her.y = 0.0
+	var close := face - to_her.normalized() * 2.2 + Vector3(0, 0.15, 0)
+	var score := get_tree().root.get_node_or_null(^"Music")
+	if score != null and score.has_method("scene_dip"):
+		score.call("scene_dip", true)
+	await Cinematic.shared(get_tree()).play([
+		{"from": from, "to": from.lerp(close, 0.5), "look": player.global_position + Vector3.UP,
+			"look_to": face, "time": 4.0},
+		{"from": from.lerp(close, 0.5), "to": close, "look": face, "time": 4.5},
+		{"from": close, "to": close, "look": face, "time": 2.5},
+	], {"freeze": [player], "host": self})
+
+
 ## THE FRIENDS PREVIEW ENDS AT DAY 4'S DAWN (ui/preview_end_card.gd, docs/FIRST_HOUR.md).
 var _preview_end: PreviewEndCard = null
 
@@ -3281,6 +3333,7 @@ func _maybe_end_preview() -> void:
 		return
 	_game_state.story.set_flag("preview_end")
 	save_game()
+	await play_twist()
 	if _preview_end == null:
 		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
 		add_child(_preview_end)
@@ -10864,6 +10917,18 @@ func _arrival(_delta: float) -> void:
 		m.set_mode_walk_to(stop)
 	if m.global_position.distance_to(player.global_position) < 3.4 \
 			and GreetPathScript.in_front(m.global_position, player.global_position, eye):
+		# NO CLICK-THROUGH (owner 2026-12-18: "one short line per bark, never a box the player
+		# has to click through"): she waves, says one line, and the ranch is yours.
+		if RnlLayout.active:
+			# The old intros (Fennel, Bramble, Pip, Tumble, the Depot talk) were click-through
+			# boxes: the friends build starts with all of them behind it.
+			for f in ["has_scoop", "tumble_joined", "met_fennel", "met_bramble", "met_pip",
+					"depot_explained"]:
+				_game_state.story.set_flag(f)
+			BarkScript.pop(m, "Welcome home, neighbor!")
+			if m.has_method("play_action"):
+				m.call("play_action", &"rear")
+			return
 		people.talk("marigold")
 
 
