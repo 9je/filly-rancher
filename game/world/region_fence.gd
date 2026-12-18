@@ -147,7 +147,7 @@ func build() -> void:
 		if i == gate_index:
 			_gate_segment(p0, p1, rail_mat, post_mat)
 		else:
-			_rail_segment(p0, p1, rail_mat)
+			_follow_ground(p0, p1, rail_mat, post_mat, 0)
 	_commit_mesh(post_mat, rail_mat)
 	set_open(was_open)
 
@@ -168,6 +168,31 @@ func _commit_mesh(post_mat: StandardMaterial3D, rail_mat: StandardMaterial3D) ->
 	ToonStyler.style(mi, &"prop", {})
 	_post_st = null
 	_rail_st = null
+
+
+## A STRAIGHT RAIL ACROSS A ROUND HILL (docs/MAP_AUDIT.md M9): a segment is 5 to 8 m long, and
+## on the Night Meadow's steep crown the ground between two posts bulged up through the rails
+## or fell away under them, which read from the valley as a broken fence. A segment whose
+## middle is off the ground by more than FOLLOW_TOLERANCE is split at an extra post, up to
+## FOLLOW_DEPTH times, so the ring hugs the hill. Flat ground keeps one rail per segment.
+const FOLLOW_TOLERANCE := 0.22
+const FOLLOW_DEPTH := 3
+
+
+func _follow_ground(p0: Vector3, p1: Vector3, rail_mat: StandardMaterial3D,
+		post_mat: StandardMaterial3D, depth: int) -> void:
+	var mid := (p0 + p1) * 0.5
+	var gy := _y(mid.x, mid.z)
+	var q0 := (p0 * 3.0 + p1) * 0.25
+	var q1 := (p0 + p1 * 3.0) * 0.25
+	var off := maxf(absf(gy - mid.y), maxf(absf(_y(q0.x, q0.z) - q0.y), absf(_y(q1.x, q1.z) - q1.y)))
+	if depth >= FOLLOW_DEPTH or off <= FOLLOW_TOLERANCE:
+		_rail_segment(p0, p1, rail_mat)
+		return
+	mid.y = gy
+	_post(mid, post_mat)
+	_follow_ground(p0, mid, rail_mat, post_mat, depth + 1)
+	_follow_ground(mid, p1, rail_mat, post_mat, depth + 1)
 
 
 ## One post, sunk POST_BURY into the ground so a slope never shows daylight under it, the
