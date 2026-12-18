@@ -164,5 +164,6 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] F9 tuning menu merged (fb-tune): 17 bounded sliders (player, camera, wild-pony trust/spook, encounters, day clock, Drifter wait, music/ambience trim), saved to user://tuning.cfg, defaults = old constants (test_tuning).
 - [x] Later visits merged (fb-visit, 55fd9d6): Fluttershy's bunnies, Maud+Pinkie "Flock of Seagulls", AJ APPLE.MOV; clips playtest/2026-12-18/visits, on the owner page.
 - [x] Compass skips locked regions (4f3288d); pen build while standing on the plot steps her off (1b2ea74). Naive seed 6: 3 catches + first delivery by 9:26 game time.
+- [x] Windows VM (Server 2022, real Windows): the 13:21 export boots headless to RANCH_OK, exit 0 (winvm run). Final build gets the same check plus a windowed pass.
 - [ ] Map round 3 (fb-map3) on the independent review docs/MAP_REVIEW_R2.md.
 - [x] 20-minute chaos run (seed 7, 372 actions incl. 6 loads, 3 saves, 11 resizes): no crash; its one 'softlock' was the new-game flyover + Derpy opening running past its 30 s limit (it never holds a skip key). 137 'ss is null' errors are the headless compositor having no pointer seat (cursor capture), not a game bug.
