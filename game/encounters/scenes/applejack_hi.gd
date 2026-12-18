@@ -1,10 +1,11 @@
 extends RefCounted
 ## APPLEJACK, THE FIND (docs/encounter_roster.json, "Applebuck Showdown").
-## Built from ENCOUNTER BLOCKS. Applejack alone at an apple tree, bucking it far too fast:
-## apples drum into the bucket. Close: worn out, a drop of sweat, and a grin she has to hold
-## up by hand. "Ah'm fine. Just fine." She squares up to the tree again, the kick is half a
-## kick, and one last apple drops on her hat.
-## Show reference: "Applebuck Season" (S1), the sleepless harvest.
+## Built from ENCOUNTER BLOCKS. Applejack at an apple tree, bucking it: apples drum into the
+## bucket. One more buck, one last apple, and it drops right on top of the pile. She turns to
+## you, sure of herself: "Howdy! Ah'm Applejack. Best apples in all of Equestria, right here."
+## (Take 8, owner "redo": the hurt-leg beat and the tear read as dumb and are gone; APPLE.MOV
+## moves to a later scene: its cue applemov_cant and voice applejack/applemov are kept.)
+## Show reference: "Applebuck Season" (S1), her bucking; "The Ticket Master", her howdy.
 
 const BuckPoseScript := preload("res://encounters/buck_pose.gd")
 const APPLE := Color(0.86, 0.15, 0.17)
@@ -153,29 +154,30 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.08)
 		tw.tween_property(buck, "influence", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
 
-	var close := st.close(4.0, "applejack/1", "Ah'm fine. Just fine.", 1.5, 36.0, 2.5, 30.0)
+	# Her first meeting: a confident howdy. No take of hers fits it (her only proof take is
+	# the APPLE.MOV line), so it plays as a caption with her mouth moving.
+	var close := st.close(4.6, "applejack/howdy", "Howdy! Ah'm Applejack. Best apples in all of Equestria, right here.", 0.9, 36.0, 2.5, 30.0)
 	var shots := [
-		# 1. The row: her at the near tree, bucking it twice, far too fast. Apples drum down.
+		# 1. The row: her at the near tree, bucking it, easy and sure. Apples drum down.
 		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0, "ease": "linear"},
 		# 2. The bucket, low: apples thunking in, the pile rising.
-		st.insert(2.4, bucket_at + Vector3(0, 0.15, 0), 1.6, 0.35, 36.0),
-		# 3. Her, close: puffing, sweat, the grin held up. "Ah'm fine. Just fine."
+		# Higher than take 8's (0.35): it looks down into the bucket at the pile, over her legs.
+		st.insert(2.4, bucket_at + Vector3(0, 0.1, 0), 1.5, 0.85, 36.0),
+		# 3. Wider: one more big buck; the last apple drops, right on top of the pile. A nod.
+		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.0, "fov": 42.0},
+		# 4. Her, close, to you: the howdy, a grin.
 		close,
-		# 4. Wider: she squares up again; half a kick; one apple, on her hat.
-		{"from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "time": 3.8, "fov": 42.0},
-		# 5. APPLE.MOV (owner, take 7): an apple in her teeth; off, "Applejack, what are you
-		# doing? You can't eat all those fucking apples!" She turns to you: "Fuck you, I can eat
-		# all these apples." Chomp.
-		st.close(6.4, "", "", 0.0, 30.0, 2.3, 30.0),
 	]
 	# The wides: the tree, her and you in a row across the frame, from the side.
 	var row_mid: Vector3 = (tree_spots[0] as Vector3).lerp(st.talk, 0.42)
 	shots[0]["from"] = st._cam(row_mid + st.cam_side * 6.6 + Vector3(0, 1.6, 0))
 	shots[0]["to"] = st._cam(row_mid + st.cam_side * 5.6 + Vector3(0, 1.45, 0))
 	shots[0]["look"] = row_mid + Vector3(0, 1.0, 0)
-	shots[3]["from"] = st._cam(row_mid + st.cam_side * 5.8 + Vector3(0, 1.3, 0))
-	shots[3]["to"] = st._cam(row_mid + st.cam_side * 6.1 + Vector3(0, 1.35, 0))
-	shots[3]["look"] = row_mid + Vector3(0, 0.95, 0)
+	shots[2]["from"] = st._cam(row_mid + st.cam_side * 5.8 + Vector3(0, 1.3, 0))
+	shots[2]["to"] = st._cam(row_mid + st.cam_side * 5.3 + Vector3(0, 1.3, 0))
+	# Up a little, so the crown the last apple falls from is in the frame (t9b cut it off).
+	shots[2]["look"] = row_mid + Vector3(0, 1.3, 0)
+	shots[2]["fov"] = 46.0
 	# MEASURED over the bucking: the nearest her hind hooves come to the trunk's surface (want
 	# about 0: a touch) and the nearest any other bone of hers comes (want well above 0).
 	var trunk_at: Vector3 = trees[0].global_position
@@ -202,119 +204,39 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
 			drop_apples.call(3, true))
-		tw.tween_interval(0.75)
+		tw.tween_interval(0.85)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
 			drop_apples.call(2, true))
-		tw.tween_interval(0.7)
+		tw.tween_interval(0.85)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(1, true))
+			drop_apples.call(2, true))
 	shots[1]["call"] = func() -> void:
+		aj.express(&"happy", 0.2)
 		var tw := aj.create_tween()
 		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(2, true))
-	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
-		buck.influence = 0.0
-		aj.express(&"dazed", 0.0)
-		# Puffing: a slow heave, 1.4 Hz.
-		var rest_y := aj.global_position.y
-		var pf := aj.create_tween().set_loops(4)
-		pf.tween_property(aj, "global_position:y", rest_y - 0.015, 0.36).set_trans(Tween.TRANS_SINE)
-		pf.tween_property(aj, "global_position:y", rest_y, 0.36).set_trans(Tween.TRANS_SINE)
-		# A drop of sweat off her brow, then the grin, put on.
+			drop_apples.call(1, true))
+	# 3. One more, a big one: the last apple lands square on the pile. She looks: perfect.
+	shots[2]["call"] = func() -> void:
+		aj.express(&"determined", 0.1)
 		var tw := aj.create_tween()
 		tw.tween_interval(0.5)
 		tw.tween_callback(func() -> void:
-			var drop := MeshInstance3D.new()
-			var dm := SphereMesh.new()
-			dm.radius = 0.022
-			dm.height = 0.05
-			drop.mesh = dm
-			var wm := StandardMaterial3D.new()
-			wm.albedo_color = Color(0.7, 0.88, 1.0, 0.9)
-			wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			drop.material_override = wm
-			world.add_child(drop)
-			var fp := aj.face_point()
-			var side := st.cam_side * 0.12
-			drop.global_position = fp + Vector3(0, 0.16, 0) + side
-			var dt := drop.create_tween()
-			dt.tween_property(drop, "global_position", fp + Vector3(0, -0.35, 0) + side * 2.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			dt.parallel().tween_property(wm, "albedo_color:a", 0.0, 0.6).set_delay(0.3)
-			dt.tween_callback(drop.queue_free))
-		tw.tween_interval(0.6)
-		tw.tween_callback(func() -> void: aj.express(&"grin", 0.12)))
-	shots[3]["call"] = func() -> void:
-		aj.express(&"determined", 0.1)
-		var last: MeshInstance3D = apples[apples.size() - 1] if fallen[0] < apples.size() else null
+			do_buck.call(1.0)
+			drop_apples.call(apples.size(), true))
+		tw.tween_interval(0.9)
+		tw.tween_callback(func() -> void:
+			aj.express(&"smug", 0.2)
+			aj.squash(Vector3(0, 1, 0), 0.04, 0.3))
+	shots[3]["call"] = Staging.both(shots[3]["call"], func() -> void:
+		buck.influence = 0.0
+		aj.express(&"grin", 0.15)
 		var tw := aj.create_tween()
-		tw.tween_interval(0.8)
-		tw.tween_callback(func() -> void: do_buck.call(0.4))
-		tw.tween_interval(0.7)
-		tw.tween_callback(func() -> void:
-			if last == null:
-				return
-			var from := last.global_position
-			last.top_level = true
-			last.global_position = from
-			var hat := aj.face_point() + Vector3(0, 0.3, 0) - st.to_you * 0.1
-			var ft := last.create_tween()
-			ft.tween_property(last, "global_position", hat, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			ft.tween_callback(func() -> void:
-				SceneSound.play(world, &"bonk", -6.0)
-				aj.express(&"wince", 0.0)
-				aj.squash(Vector3(0, 1, 0), 0.08, 0.35))
-			# It bounces off the hat and rolls away on the ground.
-			ft.tween_property(last, "global_position", st.on_ground(hat + st.cam_side * 0.7) + Vector3(0, 0.07, 0), 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT))
-		tw.tween_interval(1.0)
-		tw.tween_callback(func() -> void: aj.express(&"deadpan", 0.25))
-	# Her muzzle: forward of her eyes along her facing, and down.
-	var muzzle := func() -> Vector3:
-		var fwd := -aj.global_transform.basis.z
-		fwd.y = 0.0
-		if fwd.dot(st.to_you) < 0.0:
-			fwd = -fwd
-		# Her mouth, not her nose (take 8 stage: at -0.13 the apple sat on her muzzle tip
-		# like a clown's nose).
-		return aj.face_point() + fwd.normalized() * 0.26 + Vector3(0, -0.27, 0)
-	shots[4]["call"] = func() -> void:
-		aj.express(&"determined", 0.0)
-		var ap := MeshInstance3D.new()
-		var asp := SphereMesh.new()
-		asp.radius = 0.075
-		asp.height = 0.15
-		ap.mesh = asp
-		ap.material_override = red
-		set_root.add_child(ap)
-		ap.global_position = muzzle.call()
-		var tw := aj.create_tween()
-		tw.tween_interval(0.3)
-		tw.tween_callback(func() -> void:
-			SceneSound.play(world, &"applemov_cant")
-			cin.line("Applejack, what are you doing? You can't eat all those fucking apples!"))
-		tw.tween_interval(1.6)
-		tw.tween_callback(func() -> void: aj.express(&"deadpan", 0.2))
-		tw.tween_interval(1.6)
-		tw.tween_callback(func() -> void:
-			ap.visible = false
-			aj.express(&"determined", 0.1)
-			aj.speak("applejack/applemov", "Fuck you, I can eat all these apples.", cin))
-		tw.tween_interval(2.1)
-		tw.tween_callback(func() -> void:
-			ap.global_position = muzzle.call()
-			ap.visible = true
-			ap.scale = Vector3.ONE * 0.3
-			var ct := ap.create_tween()
-			ct.tween_property(ap, "scale", Vector3.ONE, 0.12)
-			ct.tween_callback(func() -> void:
-				ap.visible = false
-				SceneSound.play(world, &"rock_plonk", -10.0, 1.4)
-				aj.squash(Vector3(0, 1, 0), 0.06, 0.3)
-				aj.express(&"grin", 0.1)))
+		tw.tween_interval(3.4)
+		tw.tween_callback(func() -> void: aj.express(&"happy", 0.3)))
 	await st.play(shots, [set_root])
 	set_root.queue_free()
 	buck.queue_free()

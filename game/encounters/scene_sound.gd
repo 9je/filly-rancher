@@ -63,7 +63,7 @@ const CUES := {
 	&"pop_up": {"path": "pinkie/pop_up.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"pinkie_tag": {"path": "pinkie/pinkie_tag.ogg", "bus": BUS_MUSIC, "db": -3.0, "loop": false},
 	# Pinkie has no voice model yet (take 8: "feels weird with no voice"): cartoon sounds,
-	# synthesized (scratchpad-free: tools in docs), no realistic pony vocals.
+	# synthesized by tools/synth/pinkie_sfx.py, no realistic pony vocals.
 	&"pinkie_boing": {"path": "pinkie/boing.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	&"pinkie_giggle": {"path": "pinkie/giggle.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
 	&"pinkie_squeak": {"path": "pinkie/squeak.wav", "bus": BUS_EFFECTS, "db": -10.0, "loop": false},
