@@ -161,4 +161,5 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Won pony no longer vanishes beside the player: she trots 30 m before the yard set-down (6b1e728, test_won_pony_stays).
 - [x] Ranch track dips 12 dB under every cutscene (fef57d2).
 - [x] Map round 2 merged (fb-map2): painted grass on every meadow (was washed pale), North Meadow fixed (old rim + pastel skybox hills), south-bank canopy cut, skybox houses/trees given colliders (camera and player went through them), Night Meadow fence follows the hill, perf measured (73-219 fps, dressing ~0.1-0.4 ms). Open: M16 pale teal sheet at the north edge, a thin blue seam near (-50,-110). Details docs/MAP_AUDIT.md.
-- [ ] Running: later-visit scenes (fb-visit), F9 tuning menu (fb-tune).
+- [x] F9 tuning menu merged (fb-tune): 17 bounded sliders (player, camera, wild-pony trust/spook, encounters, day clock, Drifter wait, music/ambience trim), saved to user://tuning.cfg, defaults = old constants (test_tuning).
+- [ ] Running: later-visit scenes (fb-visit).
