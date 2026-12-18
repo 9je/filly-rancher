@@ -244,7 +244,13 @@ func _build() -> void:
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override(&"separation", 4)
-	scroll.add_child(list)
+	# Room on the right for the scroll bar, so it never sits over the Reset buttons.
+	var gutter := MarginContainer.new()
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gutter.add_theme_constant_override(&"margin_right", 16)
+	gutter.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(gutter)
+	gutter.add_child(list)
 
 	var group := ""
 	for d: Dictionary in TuningScript.defs():
