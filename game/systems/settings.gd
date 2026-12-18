@@ -16,6 +16,7 @@ extends RefCounted
 ## Where the settings file lives when nothing has been redirected. Kept as the literal it has
 ## always been: it is the path bug reports and docs name.
 const PATH := "user://settings.cfg"
+const TuningScript := preload("res://systems/tuning.gd")
 
 ## The file name on its own, for the redirected case below.
 const FILE_NAME := "settings.cfg"
@@ -621,4 +622,5 @@ func _apply_bus(name: String, level: float) -> void:
 		AudioServer.set_bus_mute(index, true)
 		return
 	AudioServer.set_bus_mute(index, false)
-	AudioServer.set_bus_volume_db(index, linear_to_db(level))
+	# Plus the F9 tuning panel's mix trim for this bus (0 dB unless somebody moved it).
+	AudioServer.set_bus_volume_db(index, TuningScript.bus_db(name, linear_to_db(level)))

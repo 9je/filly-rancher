@@ -42,6 +42,7 @@ Sound="*res://systems/sound.gd"
 Events="*res://systems/events.gd"
 Music="*res://systems/music.gd"
 SessionLog="*res://systems/session_log.gd"
+TuningPanel="*res://ui/tuning_panel.gd"
 
 [audio]
 

@@ -24,6 +24,9 @@ extends RefCounted
 ## the thing, never a wait.
 
 const PonyDataScript := preload("res://systems/pony_data.gd")
+## Playtest tuning (F9). The consts below stay the defaults (game/test/test_tuning.gd checks
+## the table against them); the rules read the live values through the funcs after them.
+const TuningScript := preload("res://systems/tuning.gd")
 
 enum Temper { DEFAULT, SHY, SKITTISH, SHOWOFF, SLEEPY, SOCIAL }
 
@@ -82,6 +85,19 @@ const DRAIN_AWAY := 0.02
 const RARITY_TIME: Array[float] = [1.0, 1.25, 1.6, 2.0]
 
 
+## The tuned stand-ins for ENGAGE_RADIUS, SPOOK_RADIUS and ALARM_SPOOK (defaults equal).
+static func engage_radius() -> float:
+	return TuningScript.f(&"trust.engage_radius")
+
+
+static func spook_radius() -> float:
+	return TuningScript.f(&"trust.spook_radius")
+
+
+static func alarm_spook() -> float:
+	return TuningScript.f(&"trust.alarm_spook")
+
+
 ## Her temperament from her quirk (game/systems/pony_traits.gd) and, failing that, her
 ## personality. The quirks that carry a hunt win over the personality.
 static func temper_for(quirk: StringName, personality: int) -> int:
@@ -125,7 +141,7 @@ static func loud(ctx: Dictionary) -> bool:
 	if bool(ctx.get("racing", false)):
 		return false
 	var dist: float = float(ctx.get("dist", INF))
-	if dist > SPOOK_RADIUS:
+	if dist > spook_radius():
 		return false
 	var speed: float = float(ctx.get("speed", 0.0))
 	if speed > SPRINT_SPEED:
@@ -174,7 +190,7 @@ static func fill_rate(temper: int, rarity: int, followers: int = 0) -> float:
 			seconds = SOCIAL_FILL / (SOCIAL_FRIEND_MULT if followers > 0 else 1.0)
 		Temper.SHOWOFF:
 			return 0.0
-	return 1.0 / (seconds * rarity_time(rarity))
+	return TuningScript.f(&"trust.fill_mult") / (seconds * rarity_time(rarity))
 
 
 ## Whether she can be won at all right now: a sleepy pony only after dark.
@@ -193,16 +209,17 @@ static func step(temper: int, rarity: int, trust: float, alarm: float, ctx: Dict
 		alarm += delta
 	else:
 		alarm = maxf(0.0, alarm - ALARM_DECAY * delta)
-	if bool(ctx.get("hopped", false)) and dist <= SPOOK_RADIUS and not bool(ctx.get("racing", false)):
+	if bool(ctx.get("hopped", false)) and dist <= spook_radius() and not bool(ctx.get("racing", false)):
 		alarm += ALARM_HOP
-	if alarm >= ALARM_SPOOK:
+	if alarm >= alarm_spook():
 		return {"trust": 0.0, "alarm": 0.0, "spooked": true}
-	if dist > ENGAGE_RADIUS:
-		trust -= DRAIN_AWAY * delta
+	var drain := TuningScript.f(&"trust.drain_mult")
+	if dist > engage_radius():
+		trust -= DRAIN_AWAY * drain * delta
 	elif open(temper, ctx) and pleased(temper, ctx):
 		trust += fill_rate(temper, rarity, int(ctx.get("followers", 0))) * delta
 	elif temper != Temper.SHOWOFF:
-		trust -= DRAIN_NEAR * delta
+		trust -= DRAIN_NEAR * drain * delta
 	return {"trust": clampf(trust, 0.0, 1.0), "alarm": alarm, "spooked": false}
 
 

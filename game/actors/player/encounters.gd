@@ -33,6 +33,9 @@ const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const InputDeviceScript := preload("res://systems/input_device.gd")
+## Playtest tuning (F9): race speed, the seek range and the creep thresholds read through it;
+## the consts below are the defaults.
+const TuningScript := preload("res://systems/tuning.gd")
 
 enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
 
@@ -257,7 +260,7 @@ func _tick_race(pony: Node3D, st: Dictionary, dist: float) -> void:
 				pony.set(&"scene_hold", false)
 				var finish: Vector3 = st["spot"]
 				var run := Vector2(finish.x - pony.global_position.x, finish.z - pony.global_position.z).length()
-				var speed := RACE_SPEED * (1.12 if _rare(pony) else 1.0)
+				var speed := TuningScript.f(&"enc.race_speed") * (1.12 if _rare(pony) else 1.0)
 				st["her_t"] = run / speed + 0.35
 				pony.call("dash_to", finish, speed)
 				_sound(&"race_gallop", pony.global_position)
@@ -374,7 +377,7 @@ func _hide(pony: Node3D, st: Dictionary) -> void:
 	var base_angle := randf() * TAU
 	for i in 14:
 		var ang := base_angle + TAU * float(i) / 14.0
-		var r := lerpf(SEEK_HIDE_MIN, SEEK_HIDE_MAX, randf())
+		var r := lerpf(SEEK_HIDE_MIN, TuningScript.f(&"enc.seek_hide_max"), randf())
 		var p: Vector3 = pony.global_position + Vector3(cos(ang), 0.0, sin(ang)) * r
 		if RnlLayout.active and not RnlLayout.BOUNDS.grow(-10.0).has_point(Vector2(p.x, p.z)):
 			continue
@@ -618,7 +621,7 @@ func _tick_creep(pony: Node3D, st: Dictionary, dist: float, delta: float) -> voi
 					pony.call("play_action", &"look")
 				return
 			_say_once(st, &"how", "Turn your back. Keep still.")
-			if not looking and float(st["still"]) >= CREEP_STILL:
+			if not looking and float(st["still"]) >= TuningScript.f(&"enc.creep_still"):
 				st["phase"] = &"creep_step"
 				pony.set(&"scene_pose", &"")
 		&"creep_step":
@@ -661,7 +664,7 @@ func _tick_creep(pony: Node3D, st: Dictionary, dist: float, delta: float) -> voi
 				pony.set(&"scene_hold", false)
 				pony.call("dash_to", target, (CREEP_SPEED_FAR if dist > 6.0 else CREEP_SPEED_NEAR) * brave)
 	# Walked at her: she skitters back, then (a little braver) peeks again.
-	if phase != &"creep_flee" and dist < 10.0 and speed > CREEP_SCARE_SPEED and dist > CREEP_ARRIVE:
+	if phase != &"creep_flee" and dist < 10.0 and speed > TuningScript.f(&"enc.creep_scare_speed") and dist > CREEP_ARRIVE:
 		var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
 		var to_her: Vector3 = pony.global_position - player.global_position
 		to_her.y = 0.0
