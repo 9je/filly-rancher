@@ -64,7 +64,8 @@ func step(delta: float, dist: float) -> void:
 		# Too much: she ducks behind her bush.
 		pony.set(&"scene_pose", &"cower")
 		pony_act(&"startle")
-		say("Eep!")
+		if misses < 2:
+			say("Eep!")
 		hide_t = 2.0
 		fail()
 
@@ -106,6 +107,6 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	var target := bunny.global_position if not held else pony.global_position
 	if want_win:
-		return {"to": target, "act": can_act()}
+		return {"to": target, "act": can_act(), "look": pony.global_position + Vector3(0, 0.8, 0)}
 	# Wrong: straight up to her, empty-hoofed.
 	return {"to": pony.global_position}

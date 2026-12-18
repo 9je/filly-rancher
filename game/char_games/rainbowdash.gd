@@ -80,7 +80,8 @@ func step(delta: float, _dist: float) -> void:
 		win()
 	elif her_time > HEAD_START + her_run + GRACE:
 		running = false
-		say("Too slow!")
+		if misses < 2:
+			say("Too slow!")
 		pony_act(&"laugh")
 		fail()
 

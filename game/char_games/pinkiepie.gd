@@ -128,4 +128,4 @@ func bot(want_win: bool) -> Dictionary:
 	if not want_win:
 		return {"to": Vector3.INF}
 	var next: Vector3 = spots[(at + (0 if up else 1)) % spots.size()]
-	return {"to": pony.global_position if up else next, "act": can_act()}
+	return {"to": pony.global_position if up else next, "act": can_act(), "look": pony.global_position + Vector3(0, 1.0, 0) if up else next}
