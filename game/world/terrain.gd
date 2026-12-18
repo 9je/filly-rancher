@@ -765,6 +765,10 @@ func _path_uniform() -> PackedVector2Array:
 	return out
 
 
+## The south-east walls (see _build_rnl_boundary): [x from, x to, z of the north face].
+const SOUTH_EAST_WALLS := [Vector3(0.0, 56.0, 107.0), Vector3(56.0, 140.0, 103.0)]
+
+
 ## Four invisible slabs standing just outside the mesh edge. On TERRAIN rather than
 ## PROPS so the camera treats the edge of the world the same way it treats the
 ## ground: something to stop against, not something to frame a shot through.
@@ -780,6 +784,12 @@ func _build_rnl_boundary() -> void:
 		[Vector3(r.position.x - t * 0.5, 0.0, r.get_center().y), Vector3(t, h, r.size.y + t * 2.0)],
 		[Vector3(r.end.x + t * 0.5, 0.0, r.get_center().y), Vector3(t, h, r.size.y + t * 2.0)],
 	]
+	# THE SOUTH-EAST STOPS AT THE RIVER (docs/MAP_AUDIT.md M10): past the Strip and the river's
+	# south bank the backdrop's Everfree canopy hangs 5 to 15 m over the grass, and walking under
+	# it showed its black underside and a pale wall (map_after4/edge_south2). Two more walls keep
+	# the player north of it; the edge tree belt stands on the far side.
+	for seg: Vector3 in SOUTH_EAST_WALLS:
+		walls.append([Vector3((seg.x + seg.y) * 0.5, 0.0, seg.z + t * 0.5), Vector3(seg.y - seg.x, h, t)])
 	for i in walls.size():
 		var shape := BoxShape3D.new()
 		shape.size = walls[i][1]

@@ -40,7 +40,7 @@ const EYE := [
 	["nightmeadow2", Vector2(-66, -46), Vector2(-90, -80), 0.0, 0.0],
 	["meadow_ne", Vector2(20, -100), Vector2(60, -124), 0.0, 0.0],
 	["edge_east2", Vector2(108, -40), Vector2(140, -40), 0.0, 0.0],
-	["edge_south2", Vector2(60, 104), Vector2(60, 130), 0.0, 0.0],
+	["edge_south2", Vector2(60, 100), Vector2(60, 130), 0.0, 0.0],
 	["hollow2", Vector2(-108, 20), Vector2(-128, 44), 0.0, 0.0],
 	["strip_ring", Vector2(28, 40), Vector2(0, 80), 0.0, 1.0],
 ]

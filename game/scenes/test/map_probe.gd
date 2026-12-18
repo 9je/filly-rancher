@@ -46,7 +46,7 @@ func _run() -> void:
 					print("  prop %s #%d at %s size %s cleared=%s" % [key, i, xf.origin, box.size, RnlLayout.cleared(xf.origin.x, xf.origin.z)])
 		for mi: MeshInstance3D in rnl.find_children("*", "MeshInstance3D", true, false):
 			var box := mi.global_transform * mi.get_aabb()
-			if box.size.x > 150.0 and box.size.z > 150.0:
+			if box.size.x > 150.0 and box.size.z > 150.0 and not OS.get_cmdline_user_args().has("--big"):
 				continue
 			var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 			if r.has_point(p):
