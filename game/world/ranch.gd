@@ -3411,7 +3411,7 @@ func run_collection_day() -> Dictionary:
 		# Not in Act One: the bill runs underneath, unseen, till Day 3's reveal.
 		_toast("%s. Balance: %d bits." % [letter["title"], int(summary["balance"])])
 	if not bool(summary["quota_met"]) and (summary.get("taken", []) as Array).is_empty():
-		_toast("Colour %d/%d. An associate calls at dawn."
+		_toast("Color %d/%d. An associate calls at dawn."
 			% [int(summary.get("yield", 0.0)), int(summary["quota"])])
 	_push_balance()
 	return summary
@@ -3495,7 +3495,7 @@ func serve_collector() -> int:
 			var cycle: int = _world.cycle_index() if _world != null else 0
 			ledger.beam_recalled_until = cycle + LedgerScript.BEAM_RECALL_CYCLES
 			_apply_beam_recall()
-			_toast("Horn licence suspended. One cycle.")
+			_toast("Horn license suspended. One cycle.")
 	if served != LedgerScript.Punishment.NONE:
 		var letter: Dictionary = LettersScript.render(LettersScript.Id.COLLECTOR_VISIT, {
 			"name": _player_name(), "punishment": _punishment_phrase(served)})
@@ -12239,7 +12239,8 @@ func _on_forage_picked(_i: int, food: StringName, count: int) -> void:
 	story.set_var("forage_day", _world.cycle_index() if _world != null else 0)
 	story.set_var("forage_picked", forage.picked_today())
 	_novelty("mechanic", "forage", "Picked wild food")
-	_toast("Picked %s x%d" % [String(food).capitalize(), count])
+	var fname := String(food).capitalize().to_lower()
+	_toast("Picked %s!" % ((("an " if "aeiou".contains(fname.left(1)) else "a ") + fname) if count == 1 else ("%d %ss" % [count, fname.trim_suffix("s")])))
 
 
 ## THE MEADOWS THIN (OVERHAUL M6): each dawn from Day 4, a tenth fewer wild Drifters, to 60%.
