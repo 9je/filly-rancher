@@ -43,6 +43,12 @@ const EYE := [
 	["edge_south2", Vector2(60, 100), Vector2(60, 130), 0.0, 0.0],
 	["hollow2", Vector2(-108, 20), Vector2(-128, 44), 0.0, 0.0],
 	["strip_ring", Vector2(28, 40), Vector2(0, 80), 0.0, 1.0],
+	# Round 2 (docs/MAP_AUDIT.md M11 to M16).
+	["north_meadow2", Vector2(-18, -84), Vector2(-34, -106), 0.0, 0.0],
+	["north_meadow3", Vector2(-44, -112), Vector2(-24, -92), 0.0, 0.0],
+	["meadow_valley", Vector2(-60, -70), Vector2(10, -10), 0.0, 1.0],
+	["southbank", Vector2(40, 98), Vector2(60, 70), 0.0, 0.0],
+	["southbank2", Vector2(90, 100), Vector2(60, 120), 0.0, 0.0],
 ]
 ## [label, camera (x, y above ground at look, z), look-at (x, z), fov]
 const AIR := [
@@ -58,6 +64,10 @@ const RI := preload("res://test_input/real_input.gd")
 
 var only: Array = []
 var phases := ["day", "dusk"]
+## --grass=r,g,b,var,marks;... : shoot every view once per grass setting (suffix _g<i>).
+var grass_sets: Array = []
+## --perf: at each eye view, also time 120 frames (vsync off) and print MAP_PERF lines.
+var perf := false
 
 
 func _initialize() -> void:
@@ -66,6 +76,11 @@ func _initialize() -> void:
 			only = a.substr(7).split(",")
 		if a.begins_with("--phases="):
 			phases = Array(a.substr(9).split(","))
+		if a == "--perf":
+			perf = true
+		if a.begins_with("--grass="):
+			for g: String in a.substr(8).split(";"):
+				grass_sets.append(Array(g.split_floats(",")))
 	super()
 
 
@@ -113,6 +128,27 @@ func _run() -> void:
 	var free := Camera3D.new()
 	free.far = 3000.0
 	ranch.add_child(free)
+	var sets: Array = grass_sets if not grass_sets.is_empty() else [[]]
+	for gi in sets.size():
+		var gs: Array = sets[gi]
+		var suffix := "" if gs.is_empty() else "_g%d" % gi
+		if not gs.is_empty():
+			var rw: Object = ranch.get("rnl_world")
+			for m: ShaderMaterial in rw.get("grass_mats"):
+				m.set_shader_parameter(&"ground_tint", Color(gs[0], gs[1], gs[2]))
+				m.set_shader_parameter(&"ground_var", gs[3])
+				m.set_shader_parameter(&"ground_marks", gs[4])
+		await _shoot_all(hud, player, rig, game_cam, free, suffix)
+	if game_cam != null:
+		game_cam.make_current()
+	await _frames(5)
+	await _save(out.path_join("zz_done.png"))
+	print("MAP_AUDIT_OK %d" % shots)
+	quit(0)
+
+
+func _shoot_all(hud: CanvasLayer, player: CharacterBody3D, rig: Node3D, game_cam: Camera3D,
+		free: Camera3D, suffix: String) -> void:
 	for ph: String in phases:
 		var phase := WorldStateScript.Phase.DAY if ph == "day" else WorldStateScript.Phase.DUSK
 		var w: Object = ranch.get("_world")
@@ -141,7 +177,9 @@ func _run() -> void:
 					rig.call("add_look_delta", 0.0, deg_to_rad(-float(s[3])))
 			player.get("visuals").global_rotation.y = heading + PI
 			await _frames(40)
-			await _save(out.path_join("%s_%s.png" % [s[0], ph]))
+			if perf:
+				await _measure("%s_%s" % [s[0], ph])
+			await _save(out.path_join("%s_%s%s.png" % [s[0], ph, suffix]))
 			print("MAP_EYE %s %s at %s" % [s[0], ph, player.global_position])
 			if rig != null and float(s[4]) != 0.0:
 				rig.call("add_zoom_delta", -float(s[4]))
@@ -156,7 +194,7 @@ func _run() -> void:
 			free.look_at(Vector3(lk.x, gy, lk.y))
 			free.make_current()
 			await _frames(30)
-			await _save(out.path_join("%s_%s.png" % [s[0], ph]))
+			await _save(out.path_join("%s_%s%s.png" % [s[0], ph, suffix]))
 		if only.is_empty() or only.has("top"):
 			# The whole valley straight down, orthographic, at noon only.
 			if ph == "day":
@@ -166,14 +204,26 @@ func _run() -> void:
 				free.look_at(Vector3(5, 0, -6), Vector3(0, 0, -1))
 				free.make_current()
 				await _frames(30)
-				await _save(out.path_join("top_day.png"))
+				await _save(out.path_join("top_day%s.png" % suffix))
 				free.projection = Camera3D.PROJECTION_PERSPECTIVE
-	if game_cam != null:
-		game_cam.make_current()
-	await _frames(5)
-	await _save(out.path_join("zz_done.png"))
-	print("MAP_AUDIT_OK %d" % shots)
-	quit(0)
+
+
+func _measure(label: String) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var vp := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	await _frames(20)
+	var t0 := Time.get_ticks_usec()
+	var gpu := 0.0
+	var n := 120
+	for i in n:
+		await process_frame
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / n
+	print("MAP_PERF %s frame_ms=%.2f fps=%.0f gpu_ms=%.2f draws=%d prims=%d" % [label, ms, 1000.0 / ms, gpu / n,
+		int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))])
 
 
 func _save(file: String) -> void:

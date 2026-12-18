@@ -30,9 +30,33 @@ var _rainbow_mat: ShaderMaterial
 
 func _ready() -> void:
 	_stand(RIM, Vector3(0, -3.0, 0), 1.0, &"building")
+	_paint_rim()
 	_stand(WORKS, WORKS_AT, WORKS_SCALE, &"building")
 	_build_rainbow()
 	_plant_ridges()
+
+
+## THE RIM IS MEADOW, NOT MINT (docs/MAP_AUDIT.md M11, M12). Its flat leaf greens, lit by the
+## noon sun and hazed by the depth fog, read as pale mint domes rising behind the RnL hills
+## and over the north meadows. They take the meadow's own paint (toon.gdshader ground_paint):
+## a deeper green with large patches.
+const RIM_TINT := Color(0.66, 0.64, 0.50)
+var rim_mats: Array[ShaderMaterial] = []
+
+
+func _paint_rim() -> void:
+	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
+	if rim == null:
+		return
+	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
+		for si in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(si) as ShaderMaterial
+			if m == null or rim_mats.has(m):
+				continue
+			m.set_shader_parameter(&"ground_var", 1.0)
+			m.set_shader_parameter(&"ground_tint", RIM_TINT)
+			m.set_shader_parameter(&"ground_marks", 1.0)
+			rim_mats.append(m)
 
 
 ## TREE LINES ON THE RIDGES (Fable AAA round 3, #2 and #10: "the far hills are bald pale

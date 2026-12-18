@@ -64,6 +64,7 @@ func build() -> void:
 	ToonStyler.style(ground, &"prop", null, 1.0)
 	_wear_blends(ground)
 	_pave_town(ground)
+	_paint_grass(ground)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		_level_mesh(mi)
 		var body := StaticBody3D.new()
@@ -85,6 +86,8 @@ func build() -> void:
 		for mi: MeshInstance3D in backdrop.find_children("*", "MeshInstance3D", true, false):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_clear_canopy(mi)
+			_solid_backdrop(mi)
+			_green_near_mountain(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	_build_props()
@@ -351,12 +354,128 @@ func _pave_town(root: Node) -> void:
 	print("RNL_PAVED %d" % done.size())
 
 
+## THE MEADOW'S GRASS (docs/MAP_AUDIT.md M11). RnL's grass textures are flat fills, so the
+## open ground read as one pale lime wash under the noon sun, and the far hills as mint. Every
+## grass brush (the valley floor, the town's verges, the hills that ring it) takes a deeper
+## base and world-space patches and tufts (toon.gdshader ground_paint).
+const GRASS_TINT := Color(0.76, 0.83, 0.69)
+const GRASS_VAR := 1.0
+const GRASS_MARKS := 1.0
+var grass_mats: Array[ShaderMaterial] = []
+
+
+func _paint_grass(root: Node) -> void:
+	var done := {}
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if src == null or m == null or done.has(m) or not String(src.resource_name).contains("grass"):
+				continue
+			m.set_shader_parameter(&"ground_var", GRASS_VAR)
+			m.set_shader_parameter(&"ground_tint", GRASS_TINT)
+			m.set_shader_parameter(&"ground_marks", GRASS_MARKS)
+			grass_mats.append(m)
+			done[m] = true
+	print("RNL_GRASS %d" % done.size())
+
+
+## THE BACKDROP INSIDE THE VALLEY IS SOLID (docs/MAP_AUDIT.md M13). RnL's 3D skybox was
+## converted at full scale, and part of it stands inside the walls: a row of skybox houses along
+## the north meadows and some fifty small trees. None had a collider, so the player walked through
+## them and the third-person lens swung inside a house. Each gets one: a house its own mesh, a
+## tree a trunk and a crown ball (the lens only), as the map's own props have.
+const BACKDROP_SOLID_RECT := Rect2(-150.0, -150.0, 300.0, 300.0)
+var _backdrop_body: StaticBody3D
+var backdrop_solids := 0
+
+
+func _solid_backdrop(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or not RnlLayout.active:
+		return
+	var box := mi.global_transform * mi.get_aabb()
+	var c := box.get_center()
+	if not BACKDROP_SOLID_RECT.has_point(Vector2(c.x, c.z)) or maxf(box.size.x, box.size.z) > 20.0 \
+			or box.size.y < 1.5 or box.position.y > height_at(c.x, c.z) + 2.0:
+		return
+	if _backdrop_body == null:
+		_backdrop_body = StaticBody3D.new()
+		_backdrop_body.name = "BackdropSolids"
+		_backdrop_body.collision_layer = LayersScript.PROPS
+		_backdrop_body.collision_mask = 0
+		add_child(_backdrop_body)
+	var tree := false
+	for si in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(si)
+		if m != null and String(m.resource_name).contains("tree"):
+			tree = true
+	var shape := CollisionShape3D.new()
+	if tree:
+		var cyl := CylinderShape3D.new()
+		cyl.radius = TRUNK_RADIUS
+		cyl.height = 2.5
+		shape.shape = cyl
+		shape.position = Vector3(c.x, box.position.y + 1.25, c.z)
+		_canopy(mi.global_transform, mi.mesh)
+	else:
+		shape.shape = _trimesh(mi.mesh)
+		shape.transform = mi.global_transform
+	_backdrop_body.add_child(shape)
+	backdrop_solids += 1
+
+
+## THE PURPLE PEAKS STAY ON THE HORIZON (docs/MAP_AUDIT.md M12). The skybox's lavender
+## snow-capped mountain is right for the far ring, but three small copies of it stand just past
+## the north meadows, 45 m tall and 40 m off: a pastel pink cone beside the grass. Those three
+## become green hills painted like the meadow (toon.gdshader ground_paint).
+const NEAR_MOUNTAIN := "skybox_mountain_02"
+const NEAR_MOUNTAIN_RANGE := 260.0
+const NEAR_MOUNTAIN_GREEN := Color(0.50, 0.70, 0.30)
+
+
+func _green_near_mountain(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or not RnlLayout.active:
+		return
+	var box := mi.global_transform * mi.get_aabb()
+	var c := box.get_center()
+	if Vector2(c.x, c.z).length() > NEAR_MOUNTAIN_RANGE or box.size.x > 150.0:
+		return
+	for si in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(si)
+		var m := mi.get_active_material(si) as ShaderMaterial
+		if src == null or m == null or not String(src.resource_name).contains(NEAR_MOUNTAIN):
+			continue
+		var g := m.duplicate() as ShaderMaterial
+		g.set_shader_parameter(&"use_texture", false)
+		g.set_shader_parameter(&"albedo", NEAR_MOUNTAIN_GREEN)
+		g.set_shader_parameter(&"ground_var", GRASS_VAR)
+		g.set_shader_parameter(&"ground_tint", GRASS_TINT)
+		mi.set_surface_override_material(si, g)
+		grass_mats.append(g)
+
+
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
-## homestead stands there, so the triangles over a clearing are taken out.
+## homestead stands there, so the triangles over a clearing are taken out. So are those over the
+## river's south bank (docs/MAP_AUDIT.md M10): from there the lens looked up into the canopy's
+## black underside and its pale skirt.
+const CANOPY_CUTS := [Rect2(0.0, 95.0, 140.0, 30.0)]
+
+
+static func _canopy_cut(x: float, z: float, canopy: bool) -> bool:
+	if RnlLayout.cleared(x, z):
+		return true
+	if not canopy:
+		return false
+	for r: Rect2 in CANOPY_CUTS:
+		if r.has_point(Vector2(x, z)):
+			return true
+	return false
+
+
 func _clear_canopy(mi: MeshInstance3D) -> void:
 	var box := mi.global_transform * mi.get_aabb()
 	var hit := false
-	for r: Rect2 in RnlLayout.CLEARINGS:
+	for r: Rect2 in RnlLayout.CLEARINGS + CANOPY_CUTS:
 		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(r):
 			hit = true
 	if not hit or not RnlLayout.active:
@@ -364,6 +483,11 @@ func _clear_canopy(mi: MeshInstance3D) -> void:
 	var src := mi.mesh as ArrayMesh
 	if src == null:
 		return
+	var canopy := false
+	for si in src.get_surface_count():
+		var sm := src.surface_get_material(si)
+		if sm != null and String(sm.resource_name).contains("everfree_canopy"):
+			canopy = true
 	var out := ArrayMesh.new()
 	var xf := mi.global_transform
 	var removed := 0
@@ -377,7 +501,7 @@ func _clear_canopy(mi: MeshInstance3D) -> void:
 		var keep := PackedInt32Array()
 		for t in range(0, idx.size(), 3):
 			var c := xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0)
-			if RnlLayout.cleared(c.x, c.z) and c.y > 0.5:
+			if _canopy_cut(c.x, c.z, canopy) and c.y > 0.5:
 				removed += 1
 				continue
 			keep.append(idx[t])

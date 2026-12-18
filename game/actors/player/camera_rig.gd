@@ -865,6 +865,12 @@ func _resolve_arm() -> void:
 const LENS_OVER_HOOVES := 0.95
 
 
+## Where the lens guard also samples the ground, and how much lower than the lens that ground
+## may stand (a gentle rise half a metre off is not in the near plane; a 40 degree slope is).
+const SLOPE_PROBES: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.5), Vector2(0.0, -0.5)]
+const SLOPE_SLACK := 0.2
+
+
 func _keep_above_ground() -> void:
 	var at := _camera.global_position
 	var floor_y := -INF
@@ -875,7 +881,13 @@ func _keep_above_ground() -> void:
 		if _terrain == null or not is_instance_valid(_terrain):
 			_terrain = get_tree().get_first_node_in_group(&"terrain") if is_inside_tree() else null
 		if _terrain != null:
-			floor_y = maxf(floor_y, float(_terrain.call("surface_height_at", at.x, at.z)) + LENS_RADIUS)
+			# The ground round the lens as well as under it (docs/MAP_AUDIT.md M7): on the Night
+			# Meadow's steep slope the hill a step uphill stood higher than the lens and filled
+			# the near plane.
+			var top := float(_terrain.call("surface_height_at", at.x, at.z))
+			for o: Vector2 in SLOPE_PROBES:
+				top = maxf(top, float(_terrain.call("surface_height_at", at.x + o.x, at.z + o.y)) - SLOPE_SLACK)
+			floor_y = maxf(floor_y, top + LENS_RADIUS)
 	if at.y < floor_y:
 		_camera.global_position = Vector3(at.x, floor_y, at.z)
 

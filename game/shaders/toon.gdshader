@@ -79,6 +79,74 @@ uniform vec4 marking_color : source_color = vec4(0.98, 0.97, 0.94, 1.0);
 varying vec3 rest_pos;
 varying vec3 hair_mid_view;
 
+// THE MEADOW'S GRASS (map round 2, owner 2026-12-18: "I want the map to be spotless"). The RnL
+// grass textures are flat fills, so under the noon sun the open ground read as one pale lime
+// wash. A ground surface with ground_var > 0 paints its green texels (paving and dirt are left
+// alone) in world space: a deeper base (ground_tint), large crisp-edged patches of a darker and
+// a sunnier green, and near the lens small ink tufts like the RnL trees' sketch marks.
+uniform float ground_var : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 ground_tint : source_color = vec3(1.0);
+uniform float ground_marks : hint_range(0.0, 1.0) = 0.0;
+varying vec3 ground_pos;
+
+float g_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float g_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(g_hash(i), g_hash(i + vec2(1.0, 0.0)), u.x),
+		mix(g_hash(i + vec2(0.0, 1.0)), g_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// The distance from p to a blade from a to b, thinned toward its tip b.
+float g_blade(vec2 p, vec2 a, vec2 b, float w) {
+	vec2 pa = p - a;
+	vec2 ba = b - a;
+	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return length(pa - ba * h) - w * (1.0 - 0.75 * h);
+}
+
+// A tuft of three splayed blades, about two cells in five (1.4 m cells): < 0 on a blade.
+float g_tuft(vec2 xz, float w) {
+	vec2 id = floor(xz / 1.4);
+	vec2 f = fract(xz / 1.4) * 1.4;
+	if (g_hash(id + 3.1) > 0.42) {
+		return 9.0;
+	}
+	vec2 q = f - vec2(0.4 + 0.6 * g_hash(id + 7.7), 0.4 + 0.6 * g_hash(id + 1.3));
+	float s = 0.22 + 0.12 * g_hash(id + 5.5);
+	float a = g_hash(id + 9.2) * 6.2831853;
+	q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * q / s;
+	float d = g_blade(q, vec2(-0.3, 0.0), vec2(-0.75, -0.85), w / s);
+	d = min(d, g_blade(q, vec2(0.0, 0.08), vec2(0.08, -1.15), w / s));
+	d = min(d, g_blade(q, vec2(0.3, 0.0), vec2(0.8, -0.75), w / s));
+	return d * s;
+}
+
+vec3 ground_paint(vec3 rgb, vec3 wp, float dist) {
+	float green = smoothstep(0.015, 0.08, rgb.g - max(rgb.r, rgb.b) * 0.97);
+	vec2 xz = wp.xz;
+	float big = g_noise(xz / 21.0) * 0.6 + g_noise(xz / 7.0 + 17.0) * 0.4;
+	float aw = max(0.01, fwidth(big));
+	float dark = smoothstep(0.56 - aw, 0.56 + aw, big);
+	float sunny = 1.0 - smoothstep(0.42 - aw, 0.42 + aw, big);
+	float drift = g_noise(xz / 70.0 + 41.0);
+	vec3 base = rgb * ground_tint * mix(0.94, 1.05, drift);
+	vec3 painted = mix(base, base * vec3(0.74, 0.86, 0.76), dark * ground_var);
+	painted = mix(painted, base * vec3(1.12, 1.08, 0.80), sunny * ground_var);
+	float lw = 0.035;
+	float d = g_tuft(xz, lw);
+	float aa = max(fwidth(d), 0.003);
+	float ink = (1.0 - smoothstep(-aa, aa, d)) * (1.0 - smoothstep(12.0, 26.0, dist));
+	// A stroke thinner than its own pixel would only shimmer: fade it where it is that thin.
+	ink *= 1.0 - smoothstep(0.5, 1.2, aa / lw);
+	painted = mix(painted, base * vec3(0.62, 0.74, 0.60), ink * ground_marks);
+	return mix(rgb, painted, green);
+}
+
 float marking_hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
@@ -140,12 +208,15 @@ void vertex() {
 	rest_pos = CUSTOM0.xyz;
 	VERTEX += bounce_offset(VERTEX);
 	hair_mid_view = (MODELVIEW_MATRIX * vec4(hair_center.xyz, 1.0)).xyz;
+	ground_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	// Never in the shadow map (P9 item 57): a faded pony still casts her whole shadow, and the
 	// near-lens test read the LIGHT's depth there, so a faded body cast a checkerboard.
-	if (!IN_SHADOW_PASS) {
+	// Not the ground (docs/MAP_AUDIT.md M7): a slope the lens rests against screen-doored
+	// into a see-through hill face. The lens guard keeps it off the grass instead.
+	if (!IN_SHADOW_PASS && ground_var <= 0.0) {
 		dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
 	}
 	vec4 c = albedo;
@@ -191,6 +262,9 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = alpha_scissor > 0.0 ? alpha_scissor * 0.85 : 0.0;
 	if (marking > 0) {
 		c.rgb = mix(c.rgb, marking_color.rgb, marking_mask(rest_pos));
+	}
+	if (ground_var > 0.0) {
+		c.rgb = ground_paint(c.rgb, ground_pos, -VERTEX.z);
 	}
 	vec3 rgb = c.rgb;
 	if (use_ao) {
