@@ -20,6 +20,7 @@ const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const TrustRingScript := preload("res://actors/player/trust_ring.gd")
+const EncountersScript := preload("res://actors/player/encounters.gd")
 
 signal won_over(pony: Node3D, instance: PonyInstance)
 signal spooked(pony: Node3D)
@@ -43,6 +44,8 @@ const RACE_WINDUP := 0.75
 const RACE_COOLDOWN := 2.5
 
 var ring: TrustRing
+## The personality scenes (docs/ENCOUNTERS.md); ponies they handle skip the trust rules.
+var encounters: Encounters
 var _state: Dictionary = {}
 var _focus: Node3D = null
 var _was_on_floor := true
@@ -53,6 +56,10 @@ var _full_said := false
 func _ready() -> void:
 	ring = TrustRingScript.new()
 	add_child(ring)
+	encounters = EncountersScript.new()
+	encounters.name = "Encounters"
+	add_child(encounters)
+	encounters.win = _scene_won
 
 
 ## Her running record: {trust, alarm, wary, race, ...}. Public for the probes and the tests.
@@ -127,6 +134,13 @@ func tick(base: Dictionary, delta: float) -> void:
 		var dist := to.length()
 		var st := state_of(pony)
 		seen[pony.get_instance_id()] = true
+		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
+		if encounters != null and encounters.handles(pony):
+			encounters.player = player
+			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
+				continue
+			encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
+			continue
 		var engaged := dist <= TrustRulesScript.ENGAGE_RADIUS
 		pony.set(&"trust_engaged", engaged)
 		if not engaged and float(st["trust"]) <= 0.0:
@@ -327,6 +341,14 @@ func _pick_finish(pony: Node3D) -> Vector3:
 
 
 # --- the catch -----------------------------------------------------------------------
+
+## A scene ended well: she is won over, if there is room (a full line waits for the pen).
+func _scene_won(pony: Node3D) -> void:
+	if beam != null and beam.call("has_follow_room"):
+		_win(pony)
+	elif say.is_valid():
+		say.call("Your line is full. Pen them first.")
+
 
 func _win(pony: Node3D) -> void:
 	var instance: PonyInstance = beam.call("mint_for", pony)

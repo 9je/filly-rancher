@@ -1357,6 +1357,9 @@ func is_coy() -> bool:
 
 ## Pause for a beat, then pick the next routine state.
 func _state_idle() -> Vector3:
+	# In an encounter (actors/player/encounters.gd) she stays where the scene put her.
+	if scene_hold:
+		return Vector3.ZERO
 	# A treat still waiting and the calm not yet worn off: back to it (a bump on the way, a
 	# slope read as a wall, must not cost the player the bait).
 	if _treat_at != Vector3.INF and calm > 0.0:
@@ -2195,6 +2198,8 @@ func _on_action_finished(clip: StringName) -> void:
 ## What she does while standing still: grazes in GRAZE, otherwise idles. A body exported
 ## before the v1 clips (no `graze`) idles either way.
 func _standing_clip() -> StringName:
+	if scene_pose != &"" and _anim.has_animation(scene_pose):
+		return scene_pose
 	if state == State.GRAZE and _anim.has_animation(&"graze"):
 		return &"graze"
 	return &"idle"
@@ -2329,6 +2334,11 @@ func favorite_food() -> StringName:
 
 ## Set by the hunt while the player is inside her ring: her flee reaction is handed over.
 var trust_engaged := false
+## AN ENCOUNTER HOLDS HER (docs/ENCOUNTERS.md): she stays put between the scene's own moves
+## (no wandering off between hide-and-seek spots), standing in `scene_pose` (sit, sleep, look,
+## lie...) when that is set.
+var scene_hold := false
+var scene_pose: StringName = &""
 var _bolt_left := 0.0
 var _bolt_origin := Vector3.ZERO
 const BOLT_SECONDS := 2.6

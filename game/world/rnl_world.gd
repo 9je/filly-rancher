@@ -36,6 +36,8 @@ var h_step := 1.0
 var h_nx := 0
 var h_ny := 0
 var placements := {}
+## Where every tree stands (its foot), for encounters that need one (the glutton's apples).
+var tree_spots: PackedVector3Array = PackedVector3Array()
 
 
 static func available() -> bool:
@@ -145,6 +147,8 @@ func _build_props() -> void:
 				_terraform(holder, solids, mesh, gx, key)
 				continue
 			kept.append(raw)
+			if is_tree:
+				tree_spots.append(gx * _trunk_offset(mesh, key))
 		xfs = kept
 		mm.instance_count = xfs.size()
 		for i in xfs.size():
@@ -179,7 +183,7 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 		cyl.radius = TRUNK_RADIUS * maxf(scale.x, 1.0)
 		cyl.height = 2.5
 		shape.shape = cyl
-		shape.transform = Transform3D(Basis(), t.origin + Vector3(0, 1.25, 0))
+		shape.transform = Transform3D(Basis(), t * _trunk_offset(mesh, key) + Vector3(0, 1.25, 0))
 	else:
 		var box := BoxShape3D.new()
 		# The local AABB in Godot axes: (x, z, -y) of Blender's.
@@ -444,6 +448,49 @@ func _padded(x: float, z: float, y: float) -> float:
 		if d < PAD_FALLOFF:
 			return lerpf(float(pad[1]), y, smoothstep(0.0, PAD_FALLOFF, d))
 	return y
+
+
+var _trunks: Dictionary = {}
+
+
+## WHERE THE TRUNK IS, in the mesh's own space. The map's trees are not modelled round their
+## origin (the Sweet Apple trees' trunks stand a metre or more off it), so a collider or a spot
+## at the origin was in the wrong place: you bumped into air and walked through the bark. The
+## middle of the mesh's lowest fifth is the trunk.
+func _trunk_offset(mesh: Mesh, key: String) -> Vector3:
+	if _trunks.has(key):
+		return _trunks[key]
+	var lo := INF
+	var hi := -INF
+	var all := PackedVector3Array()
+	for si in mesh.get_surface_count():
+		var v: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		all.append_array(v)
+	for v in all:
+		lo = minf(lo, v.y)
+		hi = maxf(hi, v.y)
+	var cut := lo + (hi - lo) * 0.2
+	var sum := Vector3.ZERO
+	var n := 0
+	for v in all:
+		if v.y <= cut:
+			sum += Vector3(v.x, 0.0, v.z)
+			n += 1
+	var off := sum / n if n > 0 else Vector3.ZERO
+	_trunks[key] = off
+	return off
+
+
+## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
+func tree_near(p: Vector3, radius: float) -> Vector3:
+	var best := Vector3.INF
+	var bd := radius * radius
+	for t in tree_spots:
+		var d := Vector2(t.x - p.x, t.z - p.z).length_squared()
+		if d < bd:
+			bd = d
+			best = t
+	return best
 
 
 ## 0 inside a clearing, easing to 1 at PAD_FALLOFF and beyond.

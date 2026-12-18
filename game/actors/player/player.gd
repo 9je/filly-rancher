@@ -1011,6 +1011,8 @@ func face(yaw: float) -> void:
 func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
 	if _anim == null:
 		return
+	if _once != &"":
+		return
 	# Her legs show a speed that settles down through the trot and the walk when she stops
 	# (FS4.2, systems/gait_blend.gd); Gait still names the clip for it.
 	speed = _gait_blend.shown_speed(speed, delta)
@@ -1027,6 +1029,26 @@ func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
 
 const GaitBlendScript := preload("res://systems/gait_blend.gd")
 var _gait_blend: GaitBlend = GaitBlendScript.new()
+
+## A one-shot over her gait (an encounter's buck, a sit beside a shy pony); empty when none.
+var _once: StringName = &""
+
+
+## Play `clip` once; the gait takes over again when it ends. False if her body has no such clip.
+func play_once(clip: StringName) -> bool:
+	if _anim == null or not _anim.has_animation(clip):
+		return false
+	_once = clip
+	_anim.play(clip, 0.12)
+	_anim.speed_scale = 1.0
+	if not _anim.animation_finished.is_connected(_on_once_finished):
+		_anim.animation_finished.connect(_on_once_finished)
+	return true
+
+
+func _on_once_finished(clip: StringName) -> void:
+	if clip == _once:
+		_once = &""
 
 
 ## play() only when the clip actually changes -- calling it every frame would restart

@@ -5243,6 +5243,19 @@ func _bind_hunt() -> void:
 	hunt.ponies = _hunt_candidates
 	hunt.say = _toast
 	hunt.won_over.connect(_on_won_over)
+	hunt.encounters.world = rnl_world
+	hunt.encounters.rig = beam.get(&"_aim_source")
+	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
+	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
+	follower_line.home_at = _pen_yard_spot()
+
+
+## Where won-over ponies wait for you: beside the first pen plot, on the lane side.
+func _pen_yard_spot() -> Vector3:
+	var slot := get_node_or_null(^"Plots/Slot1") as Node3D
+	if slot == null:
+		return Vector3.INF
+	return slot.global_position + Vector3(6.0, 0.0, -3.0)
 
 
 ## Every pony the hunt may work on: the spawner's herd and any Escape Artist out of her pen.
@@ -6112,6 +6125,14 @@ func _update_interaction() -> void:
 		if not action.is_empty() and fresh and not _palace_moving:
 			perform_interaction(action)
 		return
+	# An encounter's own verb (the glutton's tree: docs/ENCOUNTERS.md) wins while it is on offer.
+	if hunt != null and hunt.encounters != null and _no_other_menu_open():
+		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"))
+		if scene_offer != "":
+			if hud != null and hud.has_method("set_prompt"):
+				hud.set_prompt(scene_offer)
+			hunt.encounters.work(fresh)
+			return
 	if action.is_empty() and tools != null and _no_other_menu_open():
 		var launch := tools.offer(InputDeviceScript.hint(&"interact"))
 		if launch != "":

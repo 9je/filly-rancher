@@ -36,6 +36,12 @@ var storage: Storage
 var host: Node3D
 ## Set while the player is somewhere they cannot follow (the Palace hall): they wait.
 var waiting := false
+## HOME MODE (docs/ENCOUNTERS.md): set to the pen yard, a won-over pony does not trail the
+## player; she makes her own way there and waits in a little huddle, and only once the player
+## comes within HOME_MEET of it do they all trot over and follow him (to a pen's gate).
+var home_at := Vector3.INF
+const HOME_MEET := 16.0
+const HOME_HUDDLE := 1.8
 
 ## uid -> Pony body.
 var _bodies: Dictionary = {}
@@ -159,6 +165,17 @@ func _physics_process(delta: float) -> void:
 		if not b.call("is_following"):
 			b.call("start_following", player)
 		var spot := _spot(index)
+		if home_at != Vector3.INF and player.global_position.distance_to(home_at) > HOME_MEET:
+			spot = home_at + Vector3(cos(index * 2.1), 0.0, sin(index * 2.1)) * HOME_HUDDLE * (1.0 if index > 0 else 0.3)
+			# Out of sight and far from home: she is already on her way, set her down there.
+			if b.global_position.distance_to(spot) > 25.0 \
+					and (cam == null or not cam.is_position_in_frustum(b.global_position)) \
+					and (cam == null or not cam.is_position_in_frustum(spot)):
+				b.global_position = _grounded(spot) + Vector3(0.0, 0.15, 0.0)
+				b.set("velocity", Vector3.ZERO)
+			b.call("follow_point", spot, 3.0)
+			index += 1
+			continue
 		if waiting:
 			spot = b.global_position
 		elif b.global_position.distance_to(player.global_position) > CATCH_UP_DISTANCE \
