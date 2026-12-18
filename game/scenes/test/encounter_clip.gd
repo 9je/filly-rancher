@@ -36,9 +36,10 @@ func _process(_delta: float) -> bool:
 	frame += 1
 	if watch != null and is_instance_valid(watch) and frame % 30 == 0 and hunt != null:
 		var st: Dictionary = hunt.encounters._state.get(watch.get_instance_id(), {})
-		print("ENC_T f=%d phase=%s n=%s pony=%s player=%s dash=%s" % [frame, st.get("phase", "-"),
+		print("ENC_T f=%d phase=%s stir=%.2f n=%s pony=%s player=%s dash=%s" % [frame, st.get("phase", "-"), float(st.get("stir", 0.0)),
 			st.get("n", "-"), watch.global_position.snapped(Vector3.ONE * 0.1),
-			player.global_position.snapped(Vector3.ONE * 0.1), watch.call("is_dashing")])
+			player.global_position.snapped(Vector3.ONE * 0.1), watch.call("is_dashing")],
+			" look=", hunt.encounters._looking_at(watch.global_position), " rig=", snappedf((ranch.get("_rig") as Node3D).rotation.y, 0.01))
 	return false
 
 
@@ -71,17 +72,45 @@ func _aim(dir: Vector3) -> void:
 func _go(target_of: Callable, near: float, cap: int, run := false) -> void:
 	if run:
 		Input.action_press(&"sprint")
+	var best := INF
+	var stuck := 0
+	var side := 0
 	for i in cap:
 		var t: Vector3 = target_of.call()
 		var to := t - player.global_position
 		to.y = 0.0
 		if to.length() <= near:
 			break
-		_aim(to)
+		# Blocked (a fence, a hedge): walk round it, sidestepping as a player would.
+		if to.length() < best - 0.05:
+			best = to.length()
+			stuck = 0
+		else:
+			stuck += 1
+		if stuck > 25 and side == 0:
+			side = 50
+		if side > 0:
+			side -= 1
+			_aim(to.rotated(Vector3.UP, -1.2))
+			if side == 0:
+				stuck = 0
+				best = INF
+		else:
+			_aim(to)
 		Input.action_press(&"move_forward")
 		await physics_frame
 	Input.action_release(&"move_forward")
 	Input.action_release(&"sprint")
+
+
+func _press_interact() -> void:
+	var ev := InputEventAction.new()
+	ev.action = &"interact"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.action_press(&"interact")
+	await _idle(3)
+	Input.action_release(&"interact")
 
 
 func _idle(n: int) -> void:
@@ -92,6 +121,9 @@ func _idle(n: int) -> void:
 func _run() -> void:
 	root.get_window().size = Vector2i(1600, 900)
 	BootIntentScript.driven = true
+	# Headless (a logic check, no frames): still a played game, so the interact verb runs.
+	if DisplayServer.get_name() == "headless":
+		BootIntentScript.bot = true
 	BootIntentScript.request_new_game()
 	change_scene_to_file("res://world/ranch.tscn")
 	for i in 1200:
@@ -128,6 +160,14 @@ func _run() -> void:
 	var won := [false]
 	hunt.won_over.connect(func(_p: Node3D, _i: PonyInstance) -> void: won[0] = true)
 
+	if scene == "probe":
+		for zi in range(-70, -10, 3):
+			var row := "z=%4d " % zi
+			for xi in range(30, 90, 3):
+				row += "%5.1f" % _ground(Vector3(xi, 0, zi)).y
+			print(row)
+		quit(0)
+		return
 	var pony: Node3D
 	var start: Vector3
 	match scene:
@@ -143,6 +183,21 @@ func _run() -> void:
 			print("BUCK tree ", tree)
 			pony = _spawn(5303, &"stock_bold", tree + Vector3(3, 0, 2), &"glutton")
 			start = _ground(tree + Vector3(3, 0, 17))
+		"creep":
+			var world: Node = ranch.get("rnl_world")
+			var tree: Vector3 = world.call("tree_near", Vector3(-52, 0, 30), 30.0)
+			print("CREEP tree ", tree)
+			pony = _spawn(5404, &"stock_bold", tree + Vector3(1.5, 0, -1.5), &"skittish")
+			start = _ground(tree + Vector3(2, 0, 16))
+		"tiptoe":
+			var world: Node = ranch.get("rnl_world")
+			var tree: Vector3 = world.call("tree_near", Vector3(-48, 0, 80), 30.0)
+			print("TIPTOE tree ", tree)
+			pony = _spawn(5505, &"stock_bold", tree + Vector3(2, 0, 1), &"sleepy")
+			start = _ground(tree + Vector3(-4, 0, 18))
+		"flower":
+			start = _ground(Vector3(-30, 0, -84))
+			pony = _spawn(5606, &"stock_bold", Vector3(-24, 0, -98), &"loner")
 	player.global_position = start + Vector3(0, 0.3, 0)
 	player.set("velocity", Vector3.ZERO)
 	var face := pony.global_position - start
@@ -207,10 +262,72 @@ func _run() -> void:
 				await physics_frame
 				if won[0]:
 					break
+		"creep":
+			# Walk up till she is in the game, then turn your back and wait; glance back once.
+			await _go(func() -> Vector3: return pony.global_position, 12.0, 300)
+			await _idle(30)
+			var rc := ranch.get("_rig") as Node3D
+			var face_away := rc.rotation.y + PI
+			for i in 50:
+				rc.rotation.y = lerp_angle(rc.rotation.y, face_away, 0.12)
+				await physics_frame
+			for i in 150:
+				await physics_frame
+			# A look back: she freezes.
+			var back_at := rc.rotation.y + PI
+			for i in 40:
+				rc.rotation.y = lerp_angle(rc.rotation.y, back_at, 0.14)
+				await physics_frame
+			await _idle(50)
+			for i in 40:
+				rc.rotation.y = lerp_angle(rc.rotation.y, back_at + PI, 0.14)
+				await physics_frame
+			for i in 600:
+				await physics_frame
+				if won[0]:
+					break
+		"tiptoe":
+			# Walk up loud (she stirs), then tiptoe the rest.
+			for round in 3:
+				await _go(func() -> Vector3: return pony.global_position, 8.5, 400)
+				Input.action_press(&"sneak")
+				await _go(func() -> Vector3: return pony.global_position, 1.4, 700)
+				Input.action_release(&"sneak")
+				await _idle(30)
+				if won[0]:
+					break
+				await _idle(90)
+		"flower":
+			# A calm walk up (sneak held): empty-hoofed, she turns away.
+			Input.action_press(&"sneak")
+			await _go(func() -> Vector3: return pony.global_position, 2.6, 1200)
+			Input.action_release(&"sneak")
+			await _idle(70)
+			var fl: Node3D = null
+			for f: Variant in enc.state_of(pony)["props"]:
+				if f != null and is_instance_valid(f) and (fl == null or (f as Node3D).global_position.distance_to(player.global_position) < fl.global_position.distance_to(player.global_position)):
+					fl = f
+			if fl != null:
+				var at := fl.global_position
+				await _go(func() -> Vector3: return at, 0.8, 900)
+				print("FLOWER at ", at, " player ", player.global_position, " offer=", enc.offer("E"), " menus_ok=", ranch.call("_no_other_menu_open"), " act=", ranch.call("current_interaction"), " palace=", ranch.get("_in_palace"), " inter=", ranch.get("_interactive"))
+				await _press_interact()
+				print("FLOWER held=", enc.state_of(pony)["held"])
+				await _idle(30)
+				await _go(func() -> Vector3: return pony.global_position, 2.0, 900)
+				await _idle(10)
+				print("FLOWER give offer=", enc.offer("E"))
+				await _press_interact()
+				for i in 300:
+					await physics_frame
+					if won[0]:
+						break
 	print("ENC won=", won[0], " phase=", enc.state_of(pony)["phase"] if is_instance_valid(pony) else "-")
 	# A few seconds of her setting off home.
 	await _idle(150)
 	print("CLIP_END ", frame)
-	root.get_texture().get_image().save_png(out.path_join("done.png"))
+	var img := root.get_texture().get_image()
+	if img != null:
+		img.save_png(out.path_join("done.png"))
 	print("CLIP_OK")
 	quit(0)
