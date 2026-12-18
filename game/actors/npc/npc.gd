@@ -402,12 +402,35 @@ var _rescue_check := 0.5
 var hold_still := false
 
 
+## FELL THROUGH THE WORLD (naive run 2026-12-18, seed 3: a townspony dropped through a gap in
+## the valley mesh, and the compass to her read 118 km by the time she was needed). Below this
+## she is set back on the ground at her spot (or, following, beside who she follows).
+const FALL_RESCUE_Y := -25.0
+
+
+func _fall_rescue() -> void:
+	if global_position.y > FALL_RESCUE_Y or not is_inside_tree():
+		return
+	var at := home
+	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target):
+		at = (follow_target as Node3D).global_position
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 80, 0), at + Vector3(0, -120, 0))
+	q.exclude = [get_rid()]
+	var hit := space.intersect_ray(q)
+	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else at.y
+	global_position = Vector3(at.x, y + 0.3, at.z)
+	velocity = Vector3.ZERO
+	push_warning("NPC_FALL_RESCUE %s -> %s" % [name, global_position])
+
+
 func _physics_process(delta: float) -> void:
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
 	if _rescue_check <= 0.0:
 		_rescue_check = 0.5
 		Building.rescue_body(self)
+		_fall_rescue()
 	# Far from the camera her face and mane springs rest (see _update_far).
 	_far_t -= delta
 	if _far_t <= 0.0:
