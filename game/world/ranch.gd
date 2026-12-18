@@ -676,6 +676,17 @@ var _world: WorldState = null
 var _arg_phase := -1
 var _arg_weather := -1
 var _arg_world_time := -1.0
+## DEBUG starts (--spot=x,z, --open-all): see _apply_debug_start().
+var _arg_spot := Vector2.INF
+var _arg_open_all := false
+
+
+func _apply_debug_start() -> void:
+	if _arg_open_all:
+		for fence in get_region_fences():
+			fence.set_open(true)
+	if _arg_spot != Vector2.INF and player != null:
+		_place_player(_ground_point(Vector3(_arg_spot.x, 0.0, _arg_spot.y)) + Vector3(0, 0.3, 0), 0.0)
 
 ## How many owned ponies were put back into the saddlebag at boot. Printed rather than
 ## only counted: "the save loaded" and "the ponies in it reached the bag" are two different
@@ -1020,6 +1031,15 @@ func _ready() -> void:
 			_arg_phase = _parse_named_value(arg, WorldStateScript.PHASE_NAMES, "phase")
 		elif arg.begins_with("--weather="):
 			_arg_weather = _parse_named_value(arg, WorldStateScript.WEATHER_NAMES, "weather")
+		elif arg.begins_with("--day="):
+			# DEBUG: start on Day N, mid-morning (owner test loop 2026-12-18).
+			_arg_world_time = maxf(0.0, (float(arg.split("=", true, 1)[1]) - 1.0) * 1200.0 + 400.0)
+		elif arg.begins_with("--spot="):
+			var xz := arg.split("=", true, 1)[1].split(",")
+			if xz.size() == 2:
+				_arg_spot = Vector2(float(xz[0]), float(xz[1]))
+		elif arg == "--open-all":
+			_arg_open_all = true
 		elif arg.begins_with("--world-time="):
 			var seconds := arg.split("=", true, 1)[1]
 			if seconds.is_valid_float():
@@ -1286,6 +1306,7 @@ func _ready() -> void:
 	_apply_player_look()
 	_quiet_tiny_shadows(self)
 	_maybe_open_creation()
+	_apply_debug_start()
 	boot_done = true
 	LoadingScreenScript.release()
 
