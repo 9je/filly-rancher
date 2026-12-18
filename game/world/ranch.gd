@@ -131,6 +131,8 @@ signal race_settled(payout: int, winner: int)
 
 const LayersScript := preload("res://world/collision_layers.gd")
 const HuntScript := preload("res://actors/player/hunt.gd")
+## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
+const TuningScript := preload("res://systems/tuning.gd")
 const FollowerLineScript := preload("res://actors/player/follower_line.gd")
 const HuntMagicBeamScript := preload("res://actors/player/magic_beam.gd")
 const PropsScript := preload("res://world/props.gd")
@@ -6473,7 +6475,7 @@ func _physics_process(delta: float) -> void:
 	# above is the deliberate way to move it instead. (advance() is itself a no-op on a
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
 	if _interactive and _world != null:
-		_world.advance(delta)
+		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
 	if player != null:

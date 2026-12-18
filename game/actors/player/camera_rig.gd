@@ -68,6 +68,9 @@ extends Node3D
 ## `get_aim_ray()` is Task 8's contract (see its own doc comment) -- do not rename it.
 
 const CollisionLayersScript := preload("res://world/collision_layers.gd")
+## Playtest tuning (F9): the camera distance row. See _apply_tuned_distance().
+const TuningScript := preload("res://systems/tuning.gd")
+var _tuned_distance := -1.0
 
 ## Pitch clamp, in the "intuitive" sense: positive = looking up, negative = looking
 ## down. The task brief suggests roughly -60/+70; DOWN uses that suggestion as-is, but
@@ -488,6 +491,7 @@ func _ready() -> void:
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
 	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
 	_spring_arm.spring_length = SPRING_DEFAULT
+	_apply_tuned_distance()
 	_spring_arm.collision_mask = probe_mask
 	_spring_arm.margin = SPRING_ARM_MARGIN
 
@@ -537,6 +541,7 @@ func _process(delta: float) -> void:
 	if stick != Vector2.ZERO:
 		add_look_delta(stick.x * stick_sensitivity * delta, stick.y * stick_sensitivity * delta)
 
+	_apply_tuned_distance()
 	if Input.is_action_just_pressed("zoom_in"):
 		add_zoom_delta(-ZOOM_STEP)
 	if Input.is_action_just_pressed("zoom_out"):
@@ -554,6 +559,16 @@ func _process(delta: float) -> void:
 	_update_near_fade()
 	_apply_shake(delta)
 	_apply_speed_fov(delta)
+
+
+## The F9 tuning row moved (or this is the first frame): the arm goes to that distance. Only
+## on a change, so the mouse wheel keeps working between moves of the slider.
+func _apply_tuned_distance() -> void:
+	var want := TuningScript.f(&"camera.distance")
+	if want == _tuned_distance:
+		return
+	_tuned_distance = want
+	_spring_arm.spring_length = clampf(want, SPRING_MIN, SPRING_MAX)
 
 
 ## Extra degrees of fov at horizontal `speed` (m/s): 0 up to her sprint, SPEED_FOV_DEG at

@@ -110,6 +110,8 @@ const CutieMarkScript := preload("res://systems/cutie_mark.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
 const DonorTableScript := preload("res://systems/donor_table.gd")
 const TerrainScript := preload("res://world/terrain.gd")
+## Playtest tuning (F9): run speed, sprint boost and jump height read through it.
+const TuningScript := preload("res://systems/tuning.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 ## The input action held to WALK instead of running. Named `sneak` rather than `walk`
@@ -860,7 +862,7 @@ func _physics_process(delta: float) -> void:
 	var hop_jump := false
 	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump")
 	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
-		velocity.y = sqrt(2.0 * absf(get_gravity().y) * JUMP_HEIGHT)
+		velocity.y = sqrt(2.0 * absf(get_gravity().y) * TuningScript.f(&"player.jump_height"))
 		_jump_buffered = 0.0
 		_coyote_left = 0.0
 		hop_jump = hopping and on_floor
@@ -879,9 +881,9 @@ func _physics_process(delta: float) -> void:
 	# between a standstill and the top speed rather than an on/off dash.
 	if InputMap.has_action(SPRINT_ACTION) and Input.is_action_just_pressed(SPRINT_ACTION):
 		toggle_sprint()
-	var top_speed := (SNEAK_SPEED if is_sneaking() else RUN_SPEED) * speed_mult
+	var top_speed := (SNEAK_SPEED if is_sneaking() else TuningScript.f(&"player.run_speed")) * speed_mult
 	if is_sprinting():
-		top_speed *= SPRINT_MULT
+		top_speed *= TuningScript.f(&"player.sprint_mult")
 	top_speed *= stumble_slow()
 	_stumble_left = maxf(0.0, _stumble_left - delta)
 	var target_velocity := direction * (top_speed * wish_magnitude)

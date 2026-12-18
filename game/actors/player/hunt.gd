@@ -156,7 +156,7 @@ func tick(base: Dictionary, delta: float) -> void:
 				continue
 			encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
 			continue
-		var engaged := dist <= TrustRulesScript.ENGAGE_RADIUS
+		var engaged := dist <= TrustRulesScript.engage_radius()
 		pony.set(&"trust_engaged", engaged)
 		if not engaged and float(st["trust"]) <= 0.0:
 			continue
@@ -280,7 +280,7 @@ func _draw_ring() -> void:
 	var color := TrustRulesScript.color_for(temper)
 	var locked := not TrustRulesScript.open(temper, {"dark": is_dark()})
 	# Square-rooted, so the first nerves already show: the warning has to be seen to be fair.
-	var alarm := sqrt(clampf(float(st["alarm"]) / TrustRulesScript.ALARM_SPOOK, 0.0, 1.0))
+	var alarm := sqrt(clampf(float(st["alarm"]) / TrustRulesScript.alarm_spook(), 0.0, 1.0))
 	if int(st["race"]) != 0 and Vector3(st["finish"]) != Vector3.INF:
 		# THE RACE: the ring stands on her finish line. Get here.
 		ring.visible = true

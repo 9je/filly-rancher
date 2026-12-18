@@ -54,6 +54,8 @@ const StockPaletteScript := preload("res://systems/stock_palette.gd")
 const PonyGeneratorScript := preload("res://systems/pony_generator.gd")
 const DonorTableScript := preload("res://systems/donor_table.gd")
 const RegionRegistryScript := preload("res://systems/region_registry.gd")
+## Playtest tuning (F9): the Drifter return wait (STOCK_RESPAWN_SECONDS is the default).
+const TuningScript := preload("res://systems/tuning.gd")
 
 ## Real seconds a marker waits before standing a replacement for a stock pony who was
 ## caught, delivered or otherwise left. Long enough that emptying a field feels like an
@@ -826,7 +828,7 @@ func tick_stock(delta: float) -> int:
 			_stock_wait[key] = 0.0
 			continue
 		var waited: float = float(_stock_wait.get(key, 0.0)) + delta
-		if waited < STOCK_RESPAWN_SECONDS:
+		if waited < TuningScript.f(&"world.drifter_respawn"):
 			_stock_wait[key] = waited
 			continue
 		_stock_wait[key] = 0.0
