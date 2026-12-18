@@ -137,3 +137,8 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
 - New scenes pinkie_hi, applejack_hi, rarity_hi: stage takes n3_pinkie_hi, n2_applejack_hi, n3_rarity_hi look right;
   not yet final-rendered, flicker-checked or on a page. Pinkie reconverted with face flexes.
 - Next: finals rainbow_v11 + three new scenes, checkclip each, add a "new scenes" section to the take-6 page.
+
+## 2026-12-18: canon cutscenes in the game (branch fb-cine)
+- Eight canon ponies pinned at valley spots from Day 1 (game/encounters/canon_spots.gd); walk up facing her and her scene plays (game/actors/player/canon_scenes.gd); she is won over after; played-once is story flag cine_<id>; hold Esc/Space/E to skip.
+- Derpy's opening plays after the arrival flyover on a new game.
+- Harness game/scenes/test/cine_ingame.gd: real-input walk-ups, CHECK lines for control/HUD/leftovers, spot search, stills, ray and ASCII probes. Clips: playtest/2026-12-18/cine_ingame/.

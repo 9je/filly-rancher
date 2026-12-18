@@ -227,9 +227,32 @@ func _play(pony: Node3D) -> void:
 	var story := _story()
 	if story != null:
 		story.set_flag(CanonSpots.flag(id))
+	# THE SET IS CLEAR even if dressing has since landed on it: anything standing within a
+	# couple of metres of her spot or yours is folded away for the scene (the scene's own
+	# sight-line clear handles what stands between the cameras and her).
+	var terrain: Object = r.get("terrain")
+	var gy := func(x: float, z: float) -> float:
+		return float(terrain.call("height_at", x, z)) if terrain != null else 0.0
+	var at := CanonSpots.spot_of(id, gy)
+	var talk := at + CanonSpots.you_dir(id) * 3.6
+	var ring: Array[Vector3] = []
+	for c: Vector3 in [at, talk]:
+		for k in 8:
+			var a := TAU * k / 8.0
+			ring.append(c + Vector3(cos(a) * 2.4, 0.8, sin(a) * 2.4))
+	var keep: Array = [player, pony]
+	for path: NodePath in [^"Rnl/Ground", ^"Rnl/Backdrop", ^"Terrain"]:
+		var n := r.get_node_or_null(path)
+		if n != null:
+			keep.append(n)
+	var set_hidden := []
+	for c: Vector3 in [at, talk]:
+		set_hidden.append_array(StageActor.clear_view(world, ring.slice(0 if c == at else 8, 8 if c == at else 16),
+			c + Vector3(0, 0.8, 0), keep, 0.2, 12.0))
 	Staging.skippable = true
 	await CanonSpots.play(id, r, player)
 	Staging.skippable = false
+	StageActor.restore_set(set_hidden)
 	var cleaned := sweep(world, before)
 	_lures.erase(id)
 	_hand_back(pony, id)
