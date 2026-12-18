@@ -61,6 +61,7 @@ func build() -> void:
 	add_child(ground)
 	ToonStyler.style(ground, &"prop", null, 1.0)
 	_wear_blends(ground)
+	_pave_town(ground)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		_level_mesh(mi)
 		var body := StaticBody3D.new()
@@ -152,11 +153,99 @@ func _build_props() -> void:
 			xf.origin.y += pad_delta(xf.origin.x, xf.origin.z)
 			mm.set_instance_transform(i, xf)
 			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
+			if is_tree:
+				_canopy(xf, mesh)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key
 		mmi.multimesh = mm
 		holder.add_child(mmi)
+	_dress(meshes, holder, solids)
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
+
+
+## THE VALLEY'S EXTRA SCENERY (docs/MAP_AUDIT.md): more copies of the map's own trees, bushes,
+## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
+## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
+const DRESSING := "res://world/data/valley_dressing.json"
+const DRESS_CHUNK := 48.0
+const DRESS_RANGE := 190.0
+
+
+func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
+	if not FileAccess.file_exists(DRESSING) or not RnlLayout.active \
+			or OS.get_cmdline_user_args().has("--no-dressing"):
+		return
+	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
+	if not rows is Array:
+		return
+	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
+	# hundreds of belt trees are only drawn near the player.
+	var by_key := {}
+	for r: Array in rows:
+		var ck := "%s@%d,%d" % [r[0], floori(float(r[1]) / DRESS_CHUNK), floori(float(r[2]) / DRESS_CHUNK)]
+		if not by_key.has(ck):
+			by_key[ck] = []
+		by_key[ck].append(r)
+	var n := 0
+	for ck: String in by_key:
+		var key := ck.get_slice("@", 0)
+		var mesh: Mesh = meshes.get(key)
+		if mesh == null or not placements.has(key):
+			continue
+		var entry: Dictionary = placements[key]
+		var lo := _vec(entry.aabb[0])
+		var hi := _vec(entry.aabb[1])
+		var size := (hi - lo).abs()
+		var list: Array = by_key[ck]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			var r: Array = list[i]
+			var x := float(r[1])
+			var z := float(r[2])
+			var sc := float(r[5])
+			var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * sc),
+				Vector3(x, height_at(x, z) + float(r[3]), z))
+			mm.set_instance_transform(i, xf)
+			_collider(solids, xf, lo, hi, size, key.to_lower().contains("tree"), mesh, key)
+			if key.to_lower().contains("tree"):
+				_canopy(xf, mesh)
+			n += 1
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = key + "_dressing"
+		mmi.multimesh = mm
+		mmi.visibility_range_end = DRESS_RANGE
+		holder.add_child(mmi)
+	print("RNL_DRESSING %d in %d chunks" % [n, by_key.size()])
+
+
+## THE LENS STOPS AT THE LEAVES (docs/MAP_AUDIT.md): the trees only stop the player at the
+## trunk, so the camera swung through their crowns and filled the screen with one giant leaf and
+## a branch (the square, the orchard). Each crown gets a ball on the CANOPY layer, which only the
+## camera probes (camera_rig.gd probe_mask), the way the old map's trees had theirs.
+var _canopy_body: StaticBody3D
+
+
+func _canopy(xf: Transform3D, mesh: Mesh) -> void:
+	if _canopy_body == null:
+		_canopy_body = StaticBody3D.new()
+		_canopy_body.name = "PropCanopy"
+		_canopy_body.collision_layer = LayersScript.CANOPY
+		_canopy_body.collision_mask = 0
+		add_child(_canopy_body)
+	var box := xf * mesh.get_aabb()
+	if box.size.y < 2.0:
+		return  # a sapling or a stump: nothing to sink into
+	var r := minf(minf(box.size.x, box.size.z) * 0.5, box.size.y * 0.4) * 0.85
+	var ball := SphereShape3D.new()
+	ball.radius = r
+	var shape := CollisionShape3D.new()
+	shape.shape = ball
+	var c := box.get_center()
+	shape.position = Vector3(c.x, box.end.y - r * 1.05, c.z)
+	_canopy_body.add_child(shape)
 
 
 func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, size: Vector3,
@@ -218,6 +307,44 @@ func _wear_blends(root: Node) -> void:
 					m.set_shader_parameter(&"blend_texture", tex)
 				done[m] = true
 	print("RNL_BLENDS applied=%d ground_mats=%s" % [done.size(), names])
+
+
+## THE TOWN'S PAVING (docs/MAP_AUDIT.md M1). RnL paves the square and the streets with a
+## "cartoon concrete" that is a flat mint grey; under the game's light it read as a washed-out
+## pale green sheet with a few white blots (owner 2026-12-17: "why does the floor look weird like
+## that"). Both places it shows, the concrete brush itself and the grass brushes that blend into
+## it, take warm toon flagstones instead (tools/textures/town_paving.py), at one stone size.
+const PAVING := "res://assets/ground/town_paving.png"
+const CONCRETE := "rnl_ponyville_cartoon_concrete"
+## Stones about 0.7 m across (the concrete's UVs repeat every ~10 m; 1.6 repeats there).
+const PAVING_REPEAT := 1.6
+
+
+func _pave_town(root: Node) -> void:
+	var tex := load(PAVING) as Texture2D
+	if tex == null:
+		return
+	var blends: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "blends.json"))
+	var done := {}
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if src == null or m == null or done.has(m):
+				continue
+			var name := String(src.resource_name)
+			if name.contains(CONCRETE):
+				m.set_shader_parameter(&"albedo_texture", tex)
+				m.set_shader_parameter(&"albedo", Color.WHITE)
+				m.set_shader_parameter(&"albedo_uv_scale", PAVING_REPEAT)
+				done[m] = true
+			elif blends is Dictionary and (blends as Dictionary).has(name) \
+					and String(blends[name].b).contains(CONCRETE):
+				m.set_shader_parameter(&"blend_texture", tex)
+				# The grass brushes repeat every ~5 m, the concrete every ~10 m.
+				m.set_shader_parameter(&"blend_uv_scale", 0.5 * PAVING_REPEAT)
+				done[m] = true
+	print("RNL_PAVED %d" % done.size())
 
 
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the

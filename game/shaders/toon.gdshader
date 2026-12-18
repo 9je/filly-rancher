@@ -25,6 +25,10 @@ uniform bool use_texture = false;
 uniform bool use_blend = false;
 uniform bool blend_crisp = false;
 uniform sampler2D blend_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// The blend texture's own tiling (town paving: one stone size whether it is the brush's own
+// texture or blended into the grass, whose UVs repeat twice as often).
+uniform float blend_uv_scale = 1.0;
+uniform float albedo_uv_scale = 1.0;
 uniform vec3 shadow_tint : source_color = vec3(0.72, 0.74, 0.92);
 // How much of the sun still reaches the shadow side, before the tint. Ambient sky light
 // adds on top, so this stays low.
@@ -146,13 +150,13 @@ void fragment() {
 	}
 	vec4 c = albedo;
 	if (use_texture) {
-		vec4 tc = texture(albedo_texture, UV);
+		vec4 tc = texture(albedo_texture, UV * albedo_uv_scale);
 		if (use_blend) {
 			float bw = clamp((COLOR.r + COLOR.g + COLOR.b) / 3.0, 0.0, 1.0);
 			if (blend_crisp) {
 				bw = smoothstep(0.42, 0.58, bw);
 			}
-			tc = mix(tc, texture(blend_texture, UV), bw);
+			tc = mix(tc, texture(blend_texture, UV * blend_uv_scale), bw);
 		}
 		if (mark_sides_only) {
 			float side = smoothstep(0.35, 0.6, abs(normalize(model_normal).x));
