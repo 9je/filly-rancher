@@ -137,3 +137,12 @@ Done 2026-12-16 ~00:15 (df4525e on core-loop; page https://claude.ai/artifact/8i
 - New scenes pinkie_hi, applejack_hi, rarity_hi: stage takes n3_pinkie_hi, n2_applejack_hi, n3_rarity_hi look right;
   not yet final-rendered, flicker-checked or on a page. Pinkie reconverted with face flexes.
 - Next: finals rainbow_v11 + three new scenes, checkclip each, add a "new scenes" section to the take-6 page.
+
+## 2026-12-18 friends build, day run (night 1 was lost: I stopped instead of starting)
+Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked with `claude -p "/usage"`.
+- [x] d179184 race / seek / buck encounters committed (were uncommitted WIP; parse OK, tests pass).
+- [x] 032d49c "To be continued" card at Day 4's dawn (ui/preview_end_card.gd), first-hour script.
+- [ ] Map audit and fix: helper on branch fb-map (worktree ../fr-wt-map), docs/MAP_AUDIT.md.
+- [ ] Dialogue and sound pass: helper on branch fb-audio (../fr-wt-audio).
+- [ ] Cutscenes in the game: helper on branch fb-cine (../fr-wt-cine).
+- [ ] Naive real-input bot, 12 min, on the current core-loop (run_bot.sh now takes the GPU lock).

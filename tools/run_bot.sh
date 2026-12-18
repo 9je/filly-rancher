@@ -11,8 +11,11 @@ BOT=$1; MIN=$2; SEED=${3:-1}; shift; shift; [ $# -gt 0 ] && shift
 DATE=$(date +%F)
 OUT="$(pwd)/playtest/$DATE/${BOT}_$SEED"
 mkdir -p "$OUT/shots"
+# Shares the one GPU with renders: take the same lock gpu_run.sh takes (fd 9 closed for children).
+exec 9>"$(pwd)/scratchpad/gpu_run2.lock"
+flock 9
 source scratchpad/gpu_env.sh
-bash scratchpad/weston_up.sh || exit 1
+bash scratchpad/weston_up.sh 9>&- || exit 1
 SB=$(mktemp -d)
 export XDG_DATA_HOME="$SB/data" XDG_CONFIG_HOME="$SB/config" FILLY_TEST_SAVE_DIR="$SB/saves"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$FILLY_TEST_SAVE_DIR"
@@ -25,7 +28,7 @@ esac
 LIMIT=$(( ${MIN%.*} * 60 + 900 ))
 timeout "$LIMIT" tools/bin/godot --display-driver wayland --audio-driver Dummy --resolution 1600x900 \
   --fixed-fps 60 --log-file "$OUT/godot.log" --path game -s "$SCRIPT" -- "${ARGS[@]}" \
-  --session-log="$OUT/session.jsonl" "$@" > "$OUT/stdout.txt" 2>&1
+  --session-log="$OUT/session.jsonl" "$@" > "$OUT/stdout.txt" 2>&1 9>&-
 RC=$?
 rm -rf "$SB"
 grep -E "_DONE|_BUG|_OK|_FAILED|SCRIPT ERROR|PLAYTHROUGH_STEP" "$OUT/stdout.txt" | tail -40
