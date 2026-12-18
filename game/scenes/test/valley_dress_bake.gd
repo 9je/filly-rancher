@@ -26,8 +26,11 @@ const EVERFREE := ["rnl_everfree_tree_medium_multicolor", "rnl_everfree_tree2_bi
 const SMALL_GENERIC := ["rnl_ponyville_bush1_small", "rnl_ponyville_bush3_big", "rnl_ponyville_bush4_big",
 	"rnl_ponyville_flower_cluster_01_medium", "rnl_ponyville_flower_cluster_01_large",
 	"rnl_ponyville_boulder_small", "rnl_ponyville_boulder_medium", "rnl_ponyville_flower_cluster_01_medium"]
-const SMALL_FARM := ["rnl_haybale", "rnl_haypile", "rnl_ponyville_hay_pile_small", "rnl_ponyville_bush3_big",
-	"rnl_ponyville_flower_cluster_01_medium", "rnl_ponyville_boulder_small", "rnl_ponyville_crate_small"]
+## No lone crates or bales in a field (map_after3/south_orchard: they read as litter): hay
+## comes as a heap, bales in a stack of three (see _bales).
+const SMALL_FARM := ["rnl_haypile", "rnl_ponyville_hay_pile_small", "rnl_ponyville_bush3_big",
+	"rnl_ponyville_flower_cluster_01_medium", "rnl_ponyville_flower_cluster_01_large",
+	"rnl_ponyville_boulder_small", "bales"]
 const SMALL_NIGHT := ["rnl_ponyville_flower_cluster_01_large", "rnl_ponyville_flower_cluster_01_medium",
 	"rosecluster_3", "rosecluster_2", "rnl_ponyville_boulder_medium", "rnl_ponyville_boulder_small",
 	"rnl_ponyville_flower_cluster_01_large"]
@@ -115,10 +118,10 @@ func _run() -> void:
 			elif edge < BELT_DEPTH:
 				if rng.randf() < lerpf(0.9, 0.3, edge / BELT_DEPTH):
 					kind = "belt"
-			elif n > 0.16:
-				if rng.randf() < 0.6:
+			elif n > 0.1:
+				if rng.randf() < 0.65:
 					kind = "copse"
-			elif n > -0.12 and rng.randf() < 0.3:
+			elif n > -0.15 and rng.randf() < 0.4:
 				kind = "small"
 			if kind == "" or not _free(p, kind):
 				continue
@@ -145,6 +148,10 @@ func _run() -> void:
 			else:
 				var set: Array = SMALL_GENERIC if look.is_empty() else look[4]
 				key = set[rng.randi() % set.size()]
+			if key == "bales":
+				_bales(rows, p, y - ground, pl)
+				counts[kind] += 1
+				continue
 			if not pl.has(key):
 				continue
 			var s := _scale_of(pl[key]) * rng.randf_range(0.85, 1.3 if kind == "belt" else 1.15)
@@ -159,8 +166,8 @@ func _run() -> void:
 	# Hedges with the odd tree round its rim, open toward town (north) where the street comes in.
 	var sc := RnlLayout.strip(Vector3(0.0, 0.0, 74.0))
 	var ring := 0
-	for i in 64:
-		var a := TAU * i / 64.0
+	for i in 44:
+		var a := TAU * i / 44.0
 		var dirv := Vector2(cos(a), sin(a))
 		if dirv.dot(Vector2(0, -1)) > 0.8:
 			continue
@@ -176,7 +183,8 @@ func _run() -> void:
 				bad = true
 		if bad:
 			continue
-		var key: String = "rnl_tree5_revamp" if i % 5 == 0 else ("rnl_ponyville_bush3_big" if i % 2 == 0 else "rnl_ponyville_bush4_big")
+		# Trees, not hedges: from the air the low bushes read as pale stepping stones.
+		var key: String = ["rnl_tree5_revamp", "rnl_jaketree2_revamp", "rnl_tree1_revamp", "rnl_jaketree2_revamp"][i % 4]
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 250.0, p.y),
 			Vector3(p.x, -50.0, p.y), LayersScript.TERRAIN | LayersScript.PROPS))
 		if hit.is_empty():
@@ -194,6 +202,19 @@ func _run() -> void:
 	f.close()
 	print("VALLEY_DRESS_OK %d %s" % [rows.size(), counts])
 	quit(0)
+
+
+## Three bales stacked two and one, turned together.
+func _bales(rows: Array, p: Vector2, dy: float, pl: Dictionary) -> void:
+	var yaw := rng.randf() * TAU
+	var s := _scale_of(pl["rnl_haybale"])
+	# Side by side across their short side (local z; 41 source units), the third on top.
+	var across := Vector2(sin(yaw), cos(yaw))
+	var w := 41.4 * s * 1.03
+	for off: Vector2 in [Vector2(-0.5, 0.0), Vector2(0.5, 0.0), Vector2(0.0, 1.0)]:
+		var q := p + across * off.x * w
+		rows.append(["rnl_haybale", snappedf(q.x, 0.01), snappedf(q.y, 0.01), snappedf(dy - 0.04 + off.y * 41.4 * s, 0.01),
+			snappedf(yaw + rng.randf_range(-0.08, 0.08), 0.01), snappedf(s, 0.0001)])
 
 
 func _free(p: Vector2, kind: String) -> bool:
