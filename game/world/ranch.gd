@@ -7744,7 +7744,12 @@ func _report(pony_count: int, prop_count: int) -> void:
 			or absf(barn_ridge - PropsScript.MLP_TARGET_BARN_RIDGE) <= MLP_RIDGE_TOLERANCE)
 
 	# --- ponies -----------------------------------------------------------------
-	var ponies: Array[CharacterBody3D] = spawner.get_spawned()
+	var ponies: Array[CharacterBody3D] = []
+	# Canon ponies stand at their scenes' spots (actors/player/canon_scenes.gd): outside the
+	# zones, Rainbow on a cloud. The wild-crowd checks below are not about them.
+	for sp: CharacterBody3D in spawner.get_spawned():
+		if not sp.has_meta(&"canon_id"):
+			ponies.append(sp)
 	var on_ground := true
 	var in_zone := true
 	var max_relief := 0.0
