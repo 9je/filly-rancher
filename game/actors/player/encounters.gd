@@ -36,6 +36,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 ## Playtest tuning (F9): race speed, the seek range and the creep thresholds read through it;
 ## the consts below are the defaults.
 const TuningScript := preload("res://systems/tuning.gd")
+const CharGamesScript := preload("res://char_games/registry.gd")
 
 enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
 
@@ -99,8 +100,80 @@ static func kind_for(pony: Node3D) -> int:
 	return Kind.NONE
 
 
+## HER OWN GAME (docs/ROSTER_GAMES.md, char_games/): {pony instance id: game node}.
+var _games: Dictionary = {}
+
+
+static func _pony_id(pony: Node3D) -> StringName:
+	var data: PonyData = pony.get_data() if pony.has_method("get_data") else null
+	return data.id if data != null else &""
+
+
+static func has_char_game(pony: Node3D) -> bool:
+	return CharGamesScript.has_game(_pony_id(pony))
+
+
+func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
+	var key := pony.get_instance_id()
+	var g: Node3D = _games.get(key)
+	if g == null or not is_instance_valid(g):
+		if dist > START_RADIUS:
+			return
+		g = CharGamesScript.make(_pony_id(pony))
+		g.set(&"pony", pony)
+		g.set(&"player", player)
+		g.set(&"world", world)
+		var hunt := get_parent()
+		if hunt != null and "say" in hunt:
+			g.set(&"say_fn", hunt.get(&"say"))
+		var host: Node = world if world != null else get_tree().current_scene
+		host.add_child(g)
+		_games[key] = g
+		pony.set(&"trust_engaged", true)
+		pony.set(&"scene_hold", true)
+		g.call("begin")
+		return
+	if bool(g.get(&"won")):
+		# The shared flourish has played; her catch moment next (Hunt._win).
+		if float(g.get(&"t")) - float(g.get_meta(&"won_t", float(g.get(&"t")))) >= CHEER_SECONDS:
+			_char_end(pony)
+			if win.is_valid():
+				win.call(pony)
+		elif not g.has_meta(&"won_t"):
+			g.set_meta(&"won_t", float(g.get(&"t")))
+		g.set(&"t", float(g.get(&"t")) + delta)
+		return
+	if dist > DROP_RADIUS:
+		_char_end(pony)
+		return
+	g.call("_process_game", delta, dist)
+
+
+func _char_end(pony: Node3D) -> void:
+	var key := pony.get_instance_id()
+	var g: Node3D = _games.get(key)
+	_games.erase(key)
+	if g != null and is_instance_valid(g):
+		g.queue_free()
+	if is_instance_valid(pony):
+		pony.set(&"scene_hold", false)
+		pony.set(&"scene_pose", &"")
+		pony.set(&"trust_engaged", false)
+
+
+## The game the player is standing in, if its action button is live.
+func _char_offer() -> Node3D:
+	for g: Node3D in _games.values():
+		if g != null and is_instance_valid(g) and not bool(g.get(&"done")) \
+				and StringName(g.get(&"phase")) == &"play" and bool(g.call("can_act")):
+			return g
+	return null
+
+
 ## Does this pony get a scene (rather than the trust ring) here?
 func handles(pony: Node3D) -> bool:
+	if has_char_game(pony):
+		return true
 	var k := kind_for(pony)
 	if k == Kind.BUCK or k == Kind.TIPTOE:
 		return world != null and world.has_method("tree_near") \
@@ -124,6 +197,9 @@ static func _rare(pony: Node3D) -> bool:
 
 ## One tick of her scene. `dist` is flat metres to the player.
 func tick(pony: Node3D, dist: float, delta: float) -> void:
+	if has_char_game(pony):
+		_char_tick(pony, dist, delta)
+		return
 	var st := state_of(pony)
 	st["t"] = float(st["t"]) + delta
 	if StringName(st["phase"]) == &"":
@@ -155,6 +231,8 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 
 ## Is a scene under way with her (the Hunt leaves her alone otherwise)?
 func active(pony: Node3D) -> bool:
+	if _games.has(pony.get_instance_id()):
+		return true
 	var key := pony.get_instance_id()
 	return _state.has(key) and StringName(_state[key]["phase"]) != &""
 
@@ -454,6 +532,9 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 
 ## The interact offer while the player stands at a glutton's tree.
 func offer(key: String) -> String:
+	# A character game shows the button alone: no words (owner: read nothing).
+	if _char_offer() != null:
+		return key
 	var st := _buck_here()
 	if not st.is_empty():
 		return "%s Buck the tree" % key
@@ -465,6 +546,10 @@ func offer(key: String) -> String:
 
 func work(fresh: bool) -> void:
 	if not fresh:
+		return
+	var g := _char_offer()
+	if g != null:
+		g.call("act")
 		return
 	var f := _flower_offer()
 	if not f.is_empty():
