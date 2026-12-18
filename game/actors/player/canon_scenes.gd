@@ -252,9 +252,14 @@ func _play(pony: Node3D) -> void:
 	for c: Vector3 in [at, talk]:
 		set_hidden.append_array(StageActor.clear_view(world, ring.slice(0 if c == at else 8, 8 if c == at else 16),
 			c + Vector3(0, 0.8, 0), keep, 0.2, 12.0))
+	var score := get_tree().root.get_node_or_null(^"Music")
+	if score != null and score.has_method("scene_dip"):
+		score.call("scene_dip", true)
 	Staging.skippable = true
 	await CanonSpots.play(id, r, player)
 	Staging.skippable = false
+	if score != null and is_instance_valid(score) and score.has_method("scene_dip"):
+		score.call("scene_dip", false)
 	StageActor.restore_set(set_hidden)
 	var cleaned := sweep(world, before)
 	_lures.erase(id)

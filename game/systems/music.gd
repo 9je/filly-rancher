@@ -48,6 +48,14 @@ var duck_db := 0.0:
 		duck_db = v
 		if _current != null and _current.playing and (_tween == null or not _tween.is_running()):
 			_current.volume_db = _track_db()
+## How far the bed is dipped under a cutscene, in dB (0 at rest): the ranch track stays
+## faintly under the scene instead of competing with its lines.
+var scene_dip_db := 0.0:
+	set(v):
+		scene_dip_db = v
+		if _current != null and _current.playing and (_tween == null or not _tween.is_running()):
+			_current.volume_db = _track_db()
+const SCENE_DIP_DB := -12.0
 var _sting: AudioStreamPlayer
 var _duck_tween: Tween
 
@@ -189,7 +197,12 @@ func muffled() -> bool:
 ## The cozy track's level: full at dread 0, sinking under the drone as it climbs, and dipped
 ## under a sting.
 func _track_db() -> float:
-	return linear_to_db(maxf(0.0001, 1.0 - 0.75 * dread)) + duck_db
+	return linear_to_db(maxf(0.0001, 1.0 - 0.75 * dread)) + duck_db + scene_dip_db
+
+
+## Dip the bed for a cutscene (on) or bring it back (off).
+func scene_dip(on: bool) -> void:
+	create_tween().tween_property(self, ^"scene_dip_db", SCENE_DIP_DB if on else 0.0, 0.6 if on else 1.5)
 
 
 ## Play the sting `id` over the bed. False for one this build does not have.
