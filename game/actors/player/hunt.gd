@@ -32,6 +32,8 @@ var line: FollowerLine
 var ponies: Callable
 ## (text: String) -> void, for the one line said when the follow line is full.
 var say: Callable
+## True while the player has caught nopony yet (set by the ranch).
+var first_easy: Callable
 ## Tests and probes: drive the rules without a player's Input (see ctx_override).
 var enabled := true
 
@@ -156,6 +158,11 @@ func tick(base: Dictionary, delta: float) -> void:
 		ctx["facing"] = _facing(to_dir)
 		ctx["eating_fav"] = bool(pony.call("is_eating_favorite")) if pony.has_method("is_eating_favorite") else false
 		var temper := temper_of(pony)
+		# THE FIRST PONY IS EASY (naive run 2026-12-18, seed 3: the nearest Drifter was skittish,
+		# the pouch was empty, and a new player tried for six minutes). Until the first catch
+		# every pony only wants a calm approach.
+		if first_easy.is_valid() and bool(first_easy.call()):
+			temper = TrustRulesScript.Temper.DEFAULT
 		st["wary"] = maxf(0.0, float(st["wary"]) - delta)
 		st["race_cd"] = maxf(0.0, float(st["race_cd"]) - delta)
 		if temper == TrustRulesScript.Temper.SHOWOFF:
@@ -209,7 +216,7 @@ func tick(base: Dictionary, delta: float) -> void:
 const SPOOK_HINTS := {
 	TrustRulesScript.Temper.DEFAULT: "Too fast! Walk up calmly and stay near her.",
 	TrustRulesScript.Temper.SHY: "Too fast! Hold C to sneak up, facing her.",
-	TrustRulesScript.Temper.SKITTISH: "Too close! Toss her favorite food (F) and step back.",
+	TrustRulesScript.Temper.SKITTISH: "Too close! Toss her a treat (F) and step back. No treats? Try another pony.",
 	TrustRulesScript.Temper.SHOWOFF: "She wants a race: run after her to her finish!",
 	TrustRulesScript.Temper.SLEEPY: "Shh! Come back at dusk and sneak up (C).",
 	TrustRulesScript.Temper.SOCIAL: "Easy! Walk up calmly. Friends following you help.",

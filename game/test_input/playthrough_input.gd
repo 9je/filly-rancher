@@ -1182,7 +1182,7 @@ func _hunt(target: Node3D = null, filter := Callable(), radius := 80.0) -> bool:
 			_hold(&"treat", false)
 			tossed = true
 			await _walk(player.global_position + (player.global_position - pony.global_position).normalized() * 3.0, 0.8, 2.0)
-		elif d2 > 4.0:
+		elif d2 > 4.0 and not tossed:
 			await _walk(pony.global_position, 3.5, 2.0)
 		else:
 			await _face(pony.global_position, 0.5)
@@ -1193,6 +1193,9 @@ func _hunt(target: Node3D = null, filter := Callable(), radius := 80.0) -> bool:
 		_say("caught one (bag %d)" % bag.count())
 	else:
 		_say("she got away (hint '%s')" % _toast())
+		# A person tries somepony else after a miss.
+		if is_instance_valid(pony):
+			_gave_up_on[pony.get_instance_id()] = _t() + 120.0
 	return true
 
 
