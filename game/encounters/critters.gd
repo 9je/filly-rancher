@@ -220,3 +220,71 @@ static func release_butterflies(bs: Array, away: Vector3, secs := 2.2) -> void:
 		tw.parallel().tween_property(b, "scale", Vector3.ONE * 0.5, secs).set_delay(secs * 0.4)
 		tw.tween_callback(func() -> void: b.visible = false)
 		i += 1
+
+
+## A CARTOON SMOKE PUFF (Trixie, take 8: "the second plume still looks bad"; flat see-through
+## gray balls sorted badly and read as blobs). Opaque toon balls with an outline, the show's
+## look: they pop out from `at`, billow up and out along `drift`, then shrink to nothing (no
+## alpha, so no sorting flicker). Returns the puff's root (freed when done).
+static func smoke(world: Node3D, at: Vector3, n: int, size: float, c: Color, drift := Vector3.UP,
+		secs := 1.1, seed_ := 1) -> Node3D:
+	var root := Node3D.new()
+	root.name = "ToonSmoke"
+	world.add_child(root)
+	root.global_position = at
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var mats: Array[Material] = []
+	for k in 2:
+		# Two tones: the lit side and a lavender shade, so the cluster has depth.
+		var src := _mat(c.lightened(0.18) if k == 0 else c.darkened(0.12))
+		mats.append(ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"]))
+	for i in n:
+		var r := size * rng.randf_range(0.7, 1.25)
+		var b := _ball(root, r, mats[i % 2], Vector3.ZERO, Vector3.ONE * 0.05)
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var dir := (Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.8), rng.randf_range(-1, 1)).normalized()
+			+ drift * 0.6).normalized()
+		var to := dir * size * rng.randf_range(1.2, 2.2) + drift * size * 1.5
+		var delay := rng.randf_range(0.0, 0.12)
+		var tw := b.create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(b, "position", to, 0.3).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(b, "scale", Vector3.ONE * rng.randf_range(0.9, 1.15), 0.3) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		# Billow: keep drifting slowly while it hangs, then shrink away.
+		var hang := maxf(secs - 0.3 - 0.35 - delay, 0.05)
+		tw.tween_property(b, "position", to + drift * size * 1.2, hang + 0.35).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(b, "scale", Vector3.ONE * 0.02, 0.35).set_delay(hang) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	var life := root.create_tween()
+	life.tween_interval(secs + 0.2)
+	life.tween_callback(root.queue_free)
+	return root
+
+
+## A little firework of stars (Trixie's comeback flourish): gold and blue sparks that fly out
+## from `at` and wink out. Emissive, unshaded, opaque.
+static func sparks(world: Node3D, at: Vector3, n: int, reach: float, seed_ := 5) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	for i in n:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.86, 0.35) if i % 2 == 0 else Color(0.45, 0.8, 1.0)
+		var mi := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.17, 0.17, 0.04)
+		mi.mesh = pm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(mi)
+		mi.global_position = at
+		var a := TAU * float(i) / float(n) + rng.randf_range(-0.2, 0.2)
+		var dir := Vector3(cos(a), sin(a) * 0.8 + 0.5, rng.randf_range(-0.4, 0.4)).normalized()
+		var tw := mi.create_tween().set_parallel(true)
+		tw.tween_property(mi, "global_position", at + dir * reach * rng.randf_range(0.8, 1.1), 0.55) \
+			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(mi, "rotation:z", rng.randf_range(-6.0, 6.0), 0.8)
+		tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.3).set_delay(0.5)
+		tw.chain().tween_callback(mi.queue_free)

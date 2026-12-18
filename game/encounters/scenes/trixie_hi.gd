@@ -6,6 +6,7 @@ extends RefCounted
 ## magic duel!"
 ## Show reference: Trixie's entrances (S1 "Boast Busters"), her smoke and fireworks.
 
+const Critters := preload("res://encounters/critters.gd")
 const SMOKE := Color(0.62, 0.55, 0.78)
 const SPARK := Color(0.25, 0.7, 1.0)
 
@@ -72,34 +73,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var horn := func() -> Vector3:
 		var now := sk.get_bone_global_pose(hb) * sk.get_bone_global_rest(hb).affine_inverse()
 		return sk.global_transform * (now * tip_rest)
+	# Her muzzle, the same way (take 8: the cough came from beside her chin, not her mouth).
+	var muzzle_rest := eye_mid + Vector3(0, -0.15, 0.2)
+	var muzzle := func() -> Vector3:
+		var now := sk.get_bone_global_pose(hb) * sk.get_bone_global_rest(hb).affine_inverse()
+		return sk.global_transform * (now * muzzle_rest)
 	var close1 := st.close(3.6, "trixie/1", "The Great and Powerful Trixie!", 0.5, 38.0, 3.2, 32.0)
 	# 24 degrees, not 14: at 14 your head crept into the right edge (t5).
 	var close2 := st.close(5.0, "", "", 0.0, 24.0, 3.0, 30.0)
 	tx.visible = false
-	var puff := func(at: Vector3, n: int, size: float, color: Color) -> void:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = n * 7 + 3
-		for i in n:
-			var mi := MeshInstance3D.new()
-			var s := SphereMesh.new()
-			s.radius = size
-			s.height = size * 2.0
-			mi.mesh = s
-			var m := StandardMaterial3D.new()
-			m.albedo_color = color
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mi.material_override = m
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			world.add_child(mi)
-			var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.2, 1.0), rng.randf_range(-1, 1)).normalized()
-			mi.global_position = at
-			mi.scale = Vector3.ONE * 0.3
-			var tw := mi.create_tween().set_parallel(true)
-			tw.tween_property(mi, "global_position", at + dir * size * 4.0, 0.7).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-			tw.tween_property(mi, "scale", Vector3.ONE * rng.randf_range(1.0, 1.6), 0.7).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-			tw.tween_property(m, "albedo_color:a", 0.0, 0.9).set_delay(0.3)
-			tw.chain().tween_callback(mi.queue_free)
 	# The horn's glow: a small bright ball at the tip, swelling for the flourish.
 	var glow := MeshInstance3D.new()
 	var gs := SphereMesh.new()
@@ -120,7 +102,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# 2. Close, posed: the introduction.
 		close1,
 		# 3. Close on her horn: it winds up, swells... and fizzles with a sad little pop.
-		{"from": Vector3.ZERO, "ease": "hold", "time": 3.3, "fov": 30.0, "dof": "look"},
+		{"from": Vector3.ZERO, "ease": "hold", "time": 3.6, "fov": 34.0, "dof": "look"},
 		# 4. Her face, a frontal: a wince, then smug again as if nothing happened. The challenge.
 		close2,
 		# 5. The stage and you, square on.
@@ -130,13 +112,20 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var hp: Vector3 = horn.call()
 	# Her head and horn together, the horn in the top third (t1: 1.3 m off framed her ear).
 	var hf := tx.face_point()
-	shots[2]["from"] = hf.lerp(hp, 0.5) + (st.to_you * 0.85 + st.cam_side * 0.5).normalized() * 3.4 + Vector3(0, -0.1, 0)
-	shots[2]["look"] = hf.lerp(hp, 0.55)
+	# Take 8: the backfire cloud went out of the top of the frame ("horn smoke cut out of
+	# frame, wider might read"): further back and a wider lens, aimed just above the horn so
+	# her face sits low and the cloud has the top half of the frame.
+	shots[2]["from"] = hf.lerp(hp, 0.5) + (st.to_you * 0.55 + st.cam_side * 0.85).normalized() * 4.3 + Vector3(0, -0.15, 0)
+	shots[2]["look"] = hf.lerp(hp, 0.75) + Vector3(0, 0.08, 0)
+	# The rear lifts her head 2 m over the boards: the two-shot looks higher and wider so her
+	# horn and its firework stay in frame (t9a cropped her head).
+	shots[4]["look"] = (shots[4]["look"] as Vector3) + Vector3(0, 0.5, 0)
+	shots[4]["fov"] = 46.0
 	shots[0]["call"] = func() -> void:
 		var tw := tx.create_tween()
 		tw.tween_interval(1.1)
 		tw.tween_callback(func() -> void:
-			puff.call(st.at + Vector3(0, TOP + 0.6, 0), 14, 0.32, SMOKE)
+			Critters.smoke(world, st.at + Vector3(0, TOP + 0.75, 0), 22, 0.4, SMOKE, Vector3.UP, 1.3, 3)
 			SceneSound.play(world, &"okay_sparkle")
 			tx.visible = true
 			tx.squash(Vector3(0, 1, 0), 0.15, 0.5))
@@ -201,7 +190,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			# Soot gray, not black blobs over her whole close-up (take 5).
 			# Take 6: no soot (darkened, she read as dim, not blown up). The burst is the blowup:
 			# bigger, and it swallows her head for a beat.
-			puff.call(hp + Vector3(0, -0.1, 0), 20, 0.17, Color(0.4, 0.39, 0.44, 0.9))
+			# Take 8: one opaque toon cloud with an outline, billowing up off the horn.
+			Critters.smoke(world, hp + Vector3(0, 0.04, 0), 16, 0.17, Color(0.55, 0.53, 0.6), Vector3.UP, 1.6, 9)
 			SceneSound.play(world, &"bonk", 0.0)
 			cin.kick(0.04)
 			tx.express(&"wince", 0.0)
@@ -214,17 +204,35 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# Take 7: no horn wisp while she brags (it read as a buggy second cloud).
 		var tw := tx.create_tween()
 		tw.tween_interval(0.6)
-		tw.tween_callback(func() -> void:
-			# From her muzzle, not her eyes (t7 put the cough on her eye).
-			puff.call(tx.face_point() + st.to_you * 0.5 + Vector3(0, -0.3, 0), 6, 0.05, Color(0.42, 0.41, 0.45))
-			SceneSound.play(world, &"head_shake", -4.0))
-		tw.tween_interval(0.7)
+		# Take 8: "the second plume still looks bad". Rebuilt: two little coughs, each a
+		# small toon puff ring out of her mouth that drifts forward and up and pops.
+		for k in 2:
+			tw.tween_callback(func() -> void:
+				var m: Vector3 = muzzle.call()
+				# Light puffs (dark ones read as a smudge on her coat), out and only a little up.
+				Critters.smoke(world, m + st.to_you * 0.08 + Vector3(0, -0.04, 0), 5, 0.05 + 0.015 * k,
+					Color(0.8, 0.79, 0.85), (st.to_you + Vector3.UP * 0.3).normalized(), 0.8, 20 + k)
+				tx.squash(Vector3(0, 1, 0), 0.04, 0.25)
+				SceneSound.play(world, &"head_shake", -6.0 - 2.0 * k))
+			tw.tween_interval(0.32)
+		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void: tx.express(&"smug", 0.2))
 		tw.tween_interval(0.35)
 		tw.tween_callback(func() -> void: tx.speak("trixie/2", "I hereby challenge you, Ponyvillians.", st.cin))
+	# 5. Polish (take 8, "make it shine"): this time the trick WORKS. She rears and her horn
+	# throws a little firework of gold and blue stars over the stage. Ta-da.
 	shots[4]["call"] = func() -> void:
 		tx.express(&"grin", 0.2)
 		tx.clip(&"rear", 0.2)
+		var tw := tx.create_tween()
+		tw.tween_interval(0.55)
+		tw.tween_callback(func() -> void:
+			var h: Vector3 = horn.call()
+			Critters.sparks(world, h, 18, 1.4, 11)
+			SceneSound.play(world, &"okay_sparkle", -1.0))
+		tw.tween_interval(0.5)
+		tw.tween_callback(func() -> void:
+			Critters.sparks(world, horn.call() + Vector3(0, 0.3, 0), 14, 1.1, 12))
 	await st.play(shots, [stage, glow])
 	stage.queue_free()
 	glow.queue_free()
