@@ -72,7 +72,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var fx: Array = []
 	# The hedge: between you, just in front of her, so from your side it hides all of her
 	# but the top of her mane while she crouches.
-	var hedge_at := st.on_ground(st.at + st.to_you * 0.75)
+	# Take 9: 0.2 m nearer her and shallower (below), so there is room between it and you for
+	# her to stand with her tail clear of it.
+	var hedge_at := st.on_ground(st.at + st.to_you * 0.55)
 	# A show hedge: soft clumps of leaf green, 2.2 m across and 1.2 m high, toon-shaded like
 	# the world (the pack's bush was 0.37 m, teal and spiky).
 	var hedge := Node3D.new()
@@ -99,7 +101,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
 	ToonStyler.style(hedge, &"prop", {})
 	# Wider and a touch taller (take 4: her tail showed past its end, sunk into the grass).
-	hedge.scale = Vector3(1.4, 1.1, 1.25)
+	# Take 8 ("her tail still clips the bush while she stands in front of it"): 0.8 deep, not
+	# 1.25: its face toward you was 1.69 m out from her mark, so standing between it and you
+	# put her tail in it or her nose on yours. Now the face is 1.15 m out.
+	hedge.scale = Vector3(1.4, 1.1, 0.8)
 	_trim_lashes(fl)
 	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
 	# Shallower than take 4's -0.75, which put her mane and tail through the floor.
@@ -242,17 +247,23 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# Take 7 (her tail through the hedge): the hedge's end clump reaches 1.93 m out from its
 		# middle (1.38 m x its 1.4 scale) and 0.94 m to each face; the turn was at 1.8 m, inside
 		# it. Now round it with her body 0.5 m clear of the clumps.
-		var behind := st.on_ground(hedge_at - st.cam_side * 2.5 - st.to_you * 0.55)
+		# (Take 9: the hedge's back face is now just 0.1 m behind her mark, so she walks a
+		# further 0.3 m back of it; t9c put her wing 0.3 m into its top.)
+		var behind := st.on_ground(hedge_at - st.cam_side * 2.5 - st.to_you * 0.85)
 		var round := st.on_ground(hedge_at - st.cam_side * 2.45 + st.to_you * 0.95)
 		# Far enough out that her rear end clears the hedge once she turns to you (f10).
 		# On the line between you, side-on to the camera, her rear clear of the hedge and her
 		# nose clear of yours (r5: she ended nose to nose, her back to the camera).
-		var front := st.on_ground(st.at + st.to_you * 2.15 - st.cam_side * 0.25)
+		# Take 8 ("her tail still clips the bush while she stands in front of it"): the hedge's
+		# near face was 1.69 m out from st.at and her tail reaches about 0.9 m behind her; at
+		# 2.15 it sat in it, at 2.6 she stood nose to nose with you (t9b). Now the hedge is
+		# shallower (face 1.15 m out) and she stands at 2.25 (PATH_HEDGE stand/tail/wing below).
+		var front := st.on_ground(st.at + st.to_you * 2.25 - st.cam_side * 0.3)
 		# From behind the hedge's end, so the whole walk round is in the shot (r5: it was
 		# mostly over at the cut).
 		# A step back from the hedge first: from st.at her tail swept through its top as she
 		# turned (fluttershy_v7).
-		var start := st.on_ground(st.at - st.to_you * 0.4)
+		var start := st.on_ground(st.at - st.to_you * 0.65)
 		fl.global_position = start
 		fl.face(behind)
 		fl.clip(&"walk", 0.1)
@@ -265,22 +276,33 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# MEASURED: the nearest any of her bones (tail and mane tips included) comes to the
 		# hedge's clumps over the walk, in metres; negative is inside a clump.
 		var sk := fl.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		var worst := {"d": 99.0, "bone": "", "t": 0.0, "pos": Vector3.ZERO}
+		# Take 8 ("her tail still clips the bush while she stands in front of it"): measured
+		# through the walk AND the standing that follows (shots 6 and 7), tail and wing bones
+		# reported on their own.
+		var worst := {}
+		for k in ["walk", "stand", "tail", "wing"]:
+			worst[k] = {"d": 99.0, "bone": "", "t": 0.0, "pos": Vector3.ZERO}
 		var probe := fl.create_tween()
 		probe.tween_method(func(tt: float) -> void:
 			for bi in sk.get_bone_count():
+				var bn := sk.get_bone_name(bi)
 				var p := hedge.to_local(sk.global_transform * sk.get_bone_global_pose(bi).origin)
 				for c: Array in clumps:
 					var r := float(c[3])
 					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[2]))) / Vector3(r, r * 0.85, r)
-					var d := (q.length() - 1.0) * r * 1.25
-					if d < float(worst["d"]):
-						worst["d"] = d
-						worst["bone"] = sk.get_bone_name(bi)
-						worst["t"] = tt
-						worst["pos"] = p, 0.0, 4.2, 4.2)
+					var d := (q.length() - 1.0) * r * 0.8
+					var keys := ["walk" if tt < 4.2 else "stand"]
+					if tt >= 4.2 and "tail" in bn.to_lower():
+						keys.append("tail")
+					if tt >= 4.2 and "wing" in bn.to_lower():
+						keys.append("wing")
+					for k: String in keys:
+						if d < float(worst[k]["d"]):
+							worst[k] = {"d": d, "bone": bn, "t": tt, "pos": p}, 0.0, 11.0, 11.0)
 		probe.tween_callback(func() -> void:
-			print("PATH_HEDGE nearest bone to hedge %.2f m (%s at %.2f s, hedge-local %s)" % [worst["d"], worst["bone"], worst["t"], str(worst["pos"])]))
+			for k: String in worst:
+				var w: Dictionary = worst[k]
+				print("PATH_HEDGE %s nearest bone to hedge %.2f m (%s at %.2f s, hedge-local %s)" % [k, w["d"], w["bone"], w["t"], str(w["pos"])]))
 		tw.tween_callback(func() -> void: fl.clip(&"idle", 0.25))
 		# Before she is by you, her butterflies go off up and away (an orbit 1.15 m round her
 		# went through your head once she stood 1.25 m from you).
