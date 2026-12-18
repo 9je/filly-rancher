@@ -103,8 +103,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# Wider and a touch taller (take 4: her tail showed past its end, sunk into the grass).
 	# Take 8 ("her tail still clips the bush while she stands in front of it"): 0.8 deep, not
 	# 1.25: its face toward you was 1.69 m out from her mark, so standing between it and you
-	# put her tail in it or her nose on yours. Now the face is 1.15 m out.
-	hedge.scale = Vector3(1.4, 1.1, 0.8)
+	# put her tail in it or her nose on yours. Now the face is 1.1 m out (0.72: in-game t9 the
+	# tail tip still grazed its lower bulge at 0.8).
+	hedge.scale = Vector3(1.4, 1.1, 0.72)
 	_trim_lashes(fl)
 	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
 	# Shallower than take 4's -0.75, which put her mane and tail through the floor.
@@ -290,7 +291,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				for c: Array in clumps:
 					var r := float(c[3])
 					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[2]))) / Vector3(r, r * 0.85, r)
-					var d := (q.length() - 1.0) * r * 0.8
+					var d := (q.length() - 1.0) * r * 0.72
 					var keys := ["walk" if tt < 4.2 else "stand"]
 					if tt >= 4.2 and "tail" in bn.to_lower():
 						keys.append("tail")

@@ -190,8 +190,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			# Soot gray, not black blobs over her whole close-up (take 5).
 			# Take 6: no soot (darkened, she read as dim, not blown up). The burst is the blowup:
 			# bigger, and it swallows her head for a beat.
-			# Take 8: one opaque toon cloud with an outline, billowing up off the horn.
-			Critters.smoke(world, hp + Vector3(0, 0.04, 0), 16, 0.17, Color(0.55, 0.53, 0.6), Vector3.UP, 1.6, 9)
+			# Take 8: one opaque toon cloud with an outline, billowing up off the horn, gone
+			# before the cut (a cloud left over her horn in the next shot read as a bug, take 7).
+			Critters.smoke(world, hp + Vector3(0, 0.04, 0), 16, 0.17, Color(0.55, 0.53, 0.6), Vector3.UP, 0.85, 9)
 			SceneSound.play(world, &"bonk", 0.0)
 			cin.kick(0.04)
 			tx.express(&"wince", 0.0)
@@ -225,12 +226,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tx.express(&"grin", 0.2)
 		tx.clip(&"rear", 0.2)
 		var tw := tx.create_tween()
-		tw.tween_interval(0.55)
+		# At the top of the rear (in-game t9: at 0.55 s she was already coming down).
+		tw.tween_interval(0.3)
 		tw.tween_callback(func() -> void:
 			var h: Vector3 = horn.call()
 			Critters.sparks(world, h, 18, 1.4, 11)
 			SceneSound.play(world, &"okay_sparkle", -1.0))
-		tw.tween_interval(0.5)
+		tw.tween_interval(0.45)
 		tw.tween_callback(func() -> void:
 			Critters.sparks(world, horn.call() + Vector3(0, 0.3, 0), 14, 1.1, 12))
 	await st.play(shots, [stage, glow])

@@ -153,8 +153,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# opened with them already in the air and the cart cut off).
 	var cart_look := cart_at + Vector3(0, 0.85, 0)
 	# Turned a little away from her (t9c: her mane filled the left edge).
-	shots[1]["from"] = st._cam(cart_look + st.cam_side * 2.2 - st.to_you * 0.6 + Vector3(0, 0.35, 0))
-	shots[1]["look"] = cart_look - st.to_you * 0.45
+	# (in-game t9: still the couch's end and her at the left edge: swung further.)
+	shots[1]["from"] = st._cam(cart_look + st.cam_side * 2.2 - st.to_you * 1.3 + Vector3(0, 0.35, 0))
+	shots[1]["look"] = cart_look - st.to_you * 0.9
 	shots[0]["call"] = func() -> void:
 		var tw := ra.create_tween()
 		tw.tween_interval(1.5)
