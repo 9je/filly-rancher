@@ -166,6 +166,8 @@ const PonyShowScript := preload("res://systems/pony_show.gd")
 const INVITE_DAY := 5
 const COLOR_DAY := 7
 const LettersScript := preload("res://systems/letters.gd")
+const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
+const CanonSpotsScript := preload("res://encounters/canon_spots.gd")
 const StockPaletteScript := preload("res://systems/stock_palette.gd")
 const PlayerLookScript := preload("res://systems/player_look.gd")
 const StripScript := preload("res://world/strip.gd")
@@ -1258,6 +1260,7 @@ func _ready() -> void:
 	# A save quit at night with an Escape Artist out: her body did not survive the quit, so
 	# she is home already (PT3).
 	_escapees_come_home()
+	_place_canon_ponies()
 
 	await _boot_beat(0.91, "Unpacking your saddlebag")
 	_bind_build_menu()
@@ -5250,6 +5253,17 @@ func _bind_hunt() -> void:
 	follower_line.home_at = _pen_yard_spot()
 
 
+## The canon ponies at their scenes' spots, one of each not yet hers
+## (actors/player/canon_scenes.gd).
+func _place_canon_ponies() -> void:
+	if hunt == null or hunt.canon == null or spawner == null:
+		return
+	var owned := {}
+	for id: Variant in _owned_named_ids():
+		owned[StringName(id)] = true
+	hunt.canon.place_all(spawner, owned)
+
+
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.
 func _pen_yard_spot() -> Vector3:
 	var slot := get_node_or_null(^"Plots/Slot1") as Node3D
@@ -5383,6 +5397,10 @@ const RareGateScript := preload("res://systems/rare_gate.gd")
 
 
 func rare_allowed(data: PonyData) -> bool:
+	# A canon pony with a staged scene is found at her own spot, never drawn at random
+	# (actors/player/canon_scenes.gd, encounters/canon_spots.gd).
+	if data != null and RnlLayout.active and CanonSpotsScript.has(data.id):
+		return false
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
@@ -10624,6 +10642,20 @@ func _valley_flyover(behind: Vector3) -> Array:
 	]
 
 
+var _derpy_opening_on := false
+
+
+## Derpy's opening, skippable, and everything it threw about (the letters) swept up after.
+func _play_derpy_opening() -> void:
+	_derpy_opening_on = true
+	var before := CanonScenesScript.snapshot(self)
+	Staging.skippable = true
+	await DerpyOpening.run(self, player)
+	Staging.skippable = false
+	CanonScenesScript.sweep(self, before)
+	_derpy_opening_on = false
+
+
 func _arrival(_delta: float) -> void:
 	if _game_state.story.has_flag("has_scoop") or people.is_talking() or not _no_other_menu_open():
 		return
@@ -10649,7 +10681,14 @@ func _arrival(_delta: float) -> void:
 				"look_to": player.global_position + Vector3.UP * 1.2, "time": 3.0},
 		], {"freeze": [player], "host": self})
 		return
-	if Cinematic.shared(get_tree()).playing:
+	if Cinematic.shared(get_tree()).playing or _derpy_opening_on:
+		return
+	# DERPY'S OPENING (encounters/scenes/derpy_opening.gd): straight after the flyover, the
+	# mail arrives, at speed, into the Market's wall. Once a save (story flag cine_derpyhooves).
+	if _interactive and RnlLayout.active \
+			and not _game_state.story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)):
+		_game_state.story.set_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY))
+		_play_derpy_opening()
 		return
 	var m := people.npc(&"marigold")
 	if m == null:

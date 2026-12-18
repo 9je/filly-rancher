@@ -50,11 +50,19 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = _rng.randf_range(EVENT_GAP.x, EVENT_GAP.y)
-	if _next == 0:
+	if _next == 0 and not _opening_seen():
 		derpy_crash()
 	else:
 		sonic_rainboom()
 	_next = 1 - _next
+
+
+## Derpy's opening already brought her down into the Market's wall (ranch.gd, the arrival):
+## a second Derpy crash a few minutes later is the same joke twice, so the Rainboom plays.
+func _opening_seen() -> bool:
+	var gs: Object = _ranch().get("_game_state")
+	var story: Object = gs.get("story") if gs != null else null
+	return story != null and bool(story.call("has_flag", "cine_derpyhooves"))
 
 
 func _ranch() -> Node:

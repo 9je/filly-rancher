@@ -30,6 +30,9 @@ var cam_side: Vector3
 ## Every camera position a block has handed out, for the sight-line clear.
 var _cams: Array[Vector3] = []
 var _hidden: Array = []
+## Hold-to-skip on (Cinematic's pill): the game turns it on for scenes it plays
+## (actors/player/canon_scenes.gd, ranch.gd's Derpy opening); the test stage leaves it off.
+static var skippable := false
 
 
 ## `at` is her spot; `you_dir` the way from her to where you stand; `gap` how far apart.
@@ -168,7 +171,7 @@ func play(shots: Array, keep: Array = []) -> void:
 	var k := [actor, player]
 	k.append_array(keep)
 	_hidden.append_array(StageActor.clear_view(world, _cams, at + Vector3(0, 0.7, 0), k))
-	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	StageActor.restore_set(_hidden)
 
 

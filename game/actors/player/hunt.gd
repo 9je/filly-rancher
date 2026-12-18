@@ -21,6 +21,7 @@ const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const TrustRingScript := preload("res://actors/player/trust_ring.gd")
 const EncountersScript := preload("res://actors/player/encounters.gd")
+const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
 
 signal won_over(pony: Node3D, instance: PonyInstance)
 signal spooked(pony: Node3D)
@@ -46,6 +47,8 @@ const RACE_COOLDOWN := 2.5
 var ring: TrustRing
 ## The personality scenes (docs/ENCOUNTERS.md); ponies they handle skip the trust rules.
 var encounters: Encounters
+## The canon ponies' staged scenes (actors/player/canon_scenes.gd): walk up, her scene plays.
+var canon: CanonScenesScript
 var _state: Dictionary = {}
 var _focus: Node3D = null
 var _was_on_floor := true
@@ -60,6 +63,10 @@ func _ready() -> void:
 	encounters.name = "Encounters"
 	add_child(encounters)
 	encounters.win = _scene_won
+	canon = CanonScenesScript.new()
+	canon.name = "CanonScenes"
+	add_child(canon)
+	canon.win = _scene_won
 
 
 ## Her running record: {trust, alarm, wary, race, ...}. Public for the probes and the tests.
@@ -101,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	if not enabled or player == null or not is_instance_valid(player) or not ponies.is_valid():
 		ring.hide_ring()
 		return
-	if bool(player.get(&"hop_blocked")):
+	if bool(player.get(&"hop_blocked")) or (canon != null and canon.busy):
 		ring.hide_ring()
 		return
 	var on_floor: bool = player.is_on_floor() if player is CharacterBody3D else true
@@ -134,6 +141,11 @@ func tick(base: Dictionary, delta: float) -> void:
 		var dist := to.length()
 		var st := state_of(pony)
 		seen[pony.get_instance_id()] = true
+		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
+		if canon != null and canon.handles(pony):
+			canon.player = player
+			canon.tick(pony, dist)
+			continue
 		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
 		if encounters != null and encounters.handles(pony):
 			encounters.player = player

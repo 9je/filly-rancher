@@ -245,7 +245,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	hidden.append_array(StageActor.clear_view(world, looks, at + Vector3(0, 0.7, 0), [maud, player, plain_rock]))
 	fx["river"] = SceneSound.bed(world, &"river", 0.0, 1.5)
 	fx["breeze"] = SceneSound.bed(world, &"breeze", 0.0, 2.0)
-	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	player.visible = true
 	SceneSound.stop(fx["river"], 1.5)
 	SceneSound.stop(fx["breeze"], 1.5)
