@@ -3046,7 +3046,10 @@ func _on_creation_confirmed(look: PlayerLook) -> void:
 	_game_state.player = look
 	_apply_player_look()
 	save_game()
-	_show_welcome_letter(look)
+	# NO LETTER UP FRONT (owner 2026-12-18: "read nothing"; letters are optional flavor and
+	# never carry what the player needs). _show_welcome_letter() stays for the old map only.
+	if not RnlLayout.active:
+		_show_welcome_letter(look)
 
 
 ## THE ONE LETTER A NEW RANCH OPENS ON, drawn rather than thrown away.
@@ -7867,7 +7870,10 @@ func _report(pony_count: int, prop_count: int) -> void:
 			% [pony.name, home.x, home.y, home.z, pos.x, pos.y, pos.z, offset,
 				marker.zone_id if marker != null else "<none>", from_marker,
 				pony.state_name(pony.state)])
-	_set_check(checks, "every pony spawned", ponies.size() == expected_ponies)
+	# Without the Drifters a zone may hold fewer characters than its markers have room for at
+	# this hour (her phases); what matters is that the valley is not empty.
+	_set_check(checks, "every pony spawned", ponies.size() == expected_ponies
+		or (not spawner.DRIFTERS and ponies.size() >= 8 and ponies.size() <= expected_ponies))
 	print("RANCH crowd named=%d stock=%d budget=%d" % [
 		spawner.named_standing(), spawner.stock_standing(), spawner.WORLD_PONY_BUDGET])
 	_set_check(checks, "the world stays inside its pony budget",
@@ -7881,14 +7887,15 @@ func _report(pony_count: int, prop_count: int) -> void:
 			continue
 		ranch_named += marker.spawn_count
 		ranch_stock += spawner.stock_budget(marker)
+	# (The one-in-five rule went with the Drifters: every pony is a character now.)
 	_set_check(checks, "named ponies are at most one in five of the homestead crowd",
-		ranch_stock >= ranch_named * 4)
+		ranch_stock >= ranch_named * 4 or not spawner.DRIFTERS)
 	_set_check(checks, "every pony is standing on the ground", on_ground)
 	_set_check(checks, "every pony was spawned inside her zone", in_zone)
 	_set_check(checks, "no pony needed a fallback placement",
 		spawner.get_fallback_placements() == 0)
 	_set_check(checks, "no zone came back with an empty roster",
-		spawner.get_empty_zones().is_empty())
+		spawner.get_empty_zones().filter(func(z: StringName) -> bool: return z != &"everfree").is_empty())
 	# See the class comment: this is what stops the raycast check above going hollow.
 	_set_check(checks, "the spawn zones sit on sloped ground",
 		max_relief >= MIN_ZONE_RELIEF if ponies.size() > 0 else true)
@@ -8241,7 +8248,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if not fenced.has(region.id):
 			every_region_fenced = false
 			push_error("ranch: region '%s' has no fence" % region.id)
-		if roster.by_zone(region.id).is_empty():
+		# The Everfree is out of the friends build: its ponies live in the night meadow.
+		if roster.by_zone(region.id).is_empty() and region.id != &"everfree":
 			residents_everywhere = false
 			push_error("ranch: region '%s' has no residents in the roster" % region.id)
 	print("RANCH regions=%d priced=%d fences=%d open=%d"
@@ -10661,6 +10669,7 @@ func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
 	_arrival(delta)
+	_derpy_find()
 	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
@@ -10750,15 +10759,46 @@ func _valley_flyover(behind: Vector3) -> Array:
 var _derpy_opening_on := false
 
 
-## Derpy's opening, skippable, and everything it threw about (the letters) swept up after.
+## Derpy's crash, skippable, and everything it threw about (the letters) swept up after.
 func _play_derpy_opening() -> void:
 	_derpy_opening_on = true
 	var before := CanonScenesScript.snapshot(self)
+	var score := get_node_or_null(^"/root/Music")
+	if score != null:
+		score.call("scene_dip", true)
 	Staging.skippable = true
 	await DerpyOpening.run(self, player)
 	Staging.skippable = false
+	if score != null and is_instance_valid(score):
+		score.call("scene_dip", false)
 	CanonScenesScript.sweep(self, before)
 	_derpy_opening_on = false
+	# She stays, dazed and sorry, by the wall: her own game wins her (char_games/derpyhooves).
+	var data: PonyData = load("res://data/ponies/derpyhooves.tres")
+	if spawner != null and data != null:
+		spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
+
+
+## DERPY IS A BIG FIND (owner 2026-12-18): from Day 2, the first time the player walks up to
+## the Market, the mail arrives at speed into its wall. Once a save (story flag cine_derpyhooves).
+const DERPY_FIND_AT := Vector2(-59.0, 22.0)
+const DERPY_FIND_RADIUS := 16.0
+
+
+func _derpy_find() -> void:
+	if not _interactive or not RnlLayout.active or _derpy_opening_on or _world == null:
+		return
+	if _world.cycle_index() < 1:
+		return
+	var flag := CanonSpotsScript.flag(CanonSpotsScript.DERPY)
+	if _game_state.story.has_flag(flag):
+		return
+	if Vector2(player.global_position.x, player.global_position.z).distance_to(DERPY_FIND_AT) > DERPY_FIND_RADIUS:
+		return
+	if Cinematic.shared(get_tree()).playing or people.is_talking() or not _no_other_menu_open():
+		return
+	_game_state.story.set_flag(flag)
+	_play_derpy_opening()
 
 
 func _arrival(_delta: float) -> void:
@@ -10770,6 +10810,10 @@ func _arrival(_delta: float) -> void:
 		return
 	# THE VALLEY FIRST (P8 idea F1): a new steward's first sight of the ranch is the camera
 	# coming over the hills to the plaza and down behind her, before Marigold walks up.
+	# MOVING WITHIN SECONDS (owner 2026-12-18): no flyover in the valley; the player starts
+	# on her own hooves. Derpy flies over and is gone (sky_events), no stop in play.
+	if RnlLayout.active and not _game_state.story.has_flag("arrival_flyover"):
+		_game_state.story.set_flag("arrival_flyover")
 	if _interactive and not _game_state.story.has_flag("arrival_flyover"):
 		_game_state.story.set_flag("arrival_flyover")
 		var behind := player.global_position + player.global_basis.z * 4.0 + Vector3.UP * 2.4
@@ -10790,11 +10834,7 @@ func _arrival(_delta: float) -> void:
 		return
 	# DERPY'S OPENING (encounters/scenes/derpy_opening.gd): straight after the flyover, the
 	# mail arrives, at speed, into the Market's wall. Once a save (story flag cine_derpyhooves).
-	if _interactive and RnlLayout.active \
-			and not _game_state.story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)):
-		_game_state.story.set_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY))
-		_play_derpy_opening()
-		return
+	# (Derpy's crash is a BIG FIND now, not the opening: _derpy_find(), Day 2 at the Market.)
 	var m := people.npc(&"marigold")
 	if m == null:
 		return
@@ -12262,7 +12302,9 @@ func _update_guide(delta: float) -> void:
 			if where != null and player != null:
 				d = Vector2(where.global_position.x - player.global_position.x,
 					where.global_position.z - player.global_position.z).length()
-			card.call("show_objective", o, d)
+			# GOALS LIVE IN THE WORLD (owner 2026-12-18: "not in a quest line"): the compass,
+			# the trail and the ponies themselves; the card stays hidden.
+			card.call("show_objective", {}, d)
 			_explain_once(String(o.get("words", "")))
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
