@@ -1,0 +1,18 @@
+# Story spine (friends build, owner decisions 2026-12-18)
+
+1. You arrive at a run-down ranch in the valley. Marigold of Sunny Acres Homes waves you in.
+2. The valley is full of characters, each with her own wish; you win each over with her own game.
+3. She follows you home, Sunny Acres "places" her with a family, and you are paid plus a gift.
+4. The pay opens the next gate: orchard, then lake, then night meadow.
+5. Day 2: your first pony is happy in her family's yard in town (you walk past it).
+6. Small wrongs, readable in hindsight: the Depot has no windows; its cart leaves before dawn;
+   Derpy delivers the families' thank-you letters, and they all look the same.
+7. Day 3: the family's yard is empty. Nopony says a word; the camera holds a beat.
+8. Day 4's dawn: behind Sunny Acres, the Company's cart. In it is your first pony, her color
+   and her mark gone, still wearing the tag you tied on her, and the bundle of thank-you
+   letters, never sent. She doesn't know you.
+9. What the ranch is for: Sunny Acres takes the color out of ponies; the color is the money.
+10. "To be continued." Act Two: whether you keep sending them.
+
+Rule: the twist lands from pictures alone (the happy yard, the empty yard, the cart, the grey
+pony with your tag). No required text anywhere.
