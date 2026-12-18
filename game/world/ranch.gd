@@ -2014,6 +2014,7 @@ func _build_world_state() -> WorldState:
 func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.DAWN:
 		_post_pending_postcards()
+		_maybe_end_preview()
 		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
 		# Jubilee (OVERHAUL M3: the week plays out; meeting quotas early ends nothing).
 		if _game_state != null and _game_state.story.has_flag("invited") \
@@ -3258,6 +3259,27 @@ func unstick() -> void:
 	at.y = float(terrain.call("height_at", at.x, at.z)) + 0.2 if terrain != null else 0.2
 	_place_player(at, 0.0)
 	_toast("Back on solid ground.")
+
+
+## THE FRIENDS PREVIEW ENDS AT DAY 4'S DAWN (ui/preview_end_card.gd, docs/FIRST_HOUR.md).
+var _preview_end: PreviewEndCard = null
+
+
+func _maybe_end_preview() -> void:
+	# Not in headless test runs: the suite sleeps ranches through many days.
+	if _game_state == null or _world == null or DisplayServer.get_name() == "headless":
+		return
+	if not PreviewEndCard.due(_world.cycle_index() + 1, _game_state.story.has_flag("preview_end")):
+		return
+	_game_state.story.set_flag("preview_end")
+	save_game()
+	if _preview_end == null:
+		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
+		add_child(_preview_end)
+		_preview_end.keep_playing.connect(func() -> void: get_tree().paused = false)
+		_preview_end.quit_game.connect(_on_pause_quit)
+	get_tree().paused = true
+	_preview_end.open()
 
 
 func _on_pause_quit() -> void:
