@@ -152,8 +152,6 @@ func tick(base: Dictionary, delta: float) -> void:
 		var first := first_easy.is_valid() and bool(first_easy.call())
 		if encounters != null and not (first and not encounters.active(pony)) and encounters.handles(pony):
 			encounters.player = player
-			encounters.line = line
-			encounters.others = ponies
 			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
 				continue
 			encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
