@@ -103,11 +103,14 @@ Never cut: the map, the first hour, stability, shipping.
   sound, the stability run. I review and cherry-pick each one. Fable only for the independent
   render review. GPU work stays serialized through gpu_run.sh: agents queue their renders and
   never run their own weston.
-- **Usage watch:**
-  - Log each agent's token total from its transcript's usage fields after it finishes.
-  - Read the session's token rate every hour.
-  - If any call reports a usage limit, or the rate looks set to run out before morning, drop to
-    one agent. Keep enough in reserve for the morning page and a working build.
+- **Usage watch** (tested 2026-12-17):
+  - Run `claude -p "/usage"` from $CLAUDE_JOB_DIR/tmp (prints the session and week percentages),
+    or read `~/.claude/usage/latest.json` (written by the status line on every reply).
+  - Check before each agent launch and every hour.
+  - Keep the 5-hour window under 85%: at 70%, drop to one agent; at 85%, no agents, and I finish
+    the item in hand.
+  - Keep the week under 60% by the end of night 1, so night 2 and the ship day have room. At
+    7 pm on 2026-12-17 it stood at 25%.
 - **Look at renders:**
   - look at renders and clips, not only tests
   - batch GPU renders
