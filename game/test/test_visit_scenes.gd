@@ -49,6 +49,25 @@ func test_fluttershy_waits_a_day_then_fires_once() -> void:
 	assert_eq(_ticks(v, story, gates, 2, 120.0), [], "never again")
 
 
+func test_seagulls_need_both_sisters_and_a_settle() -> void:
+	var v := _visits()
+	var story := Story.new()
+	assert_eq(_ticks(v, story, {&"pinkiepie": GATE}, 0, 120.0), [], "Pinkie alone: no")
+	var both := {&"pinkiepie": GATE, &"maudpie": Vector3(30, 0, 10)}
+	assert_eq(_ticks(v, story, both, 0, 20.0), [], "not the moment the second is penned")
+	assert_eq(_ticks(v, story, both, 0, 60.0), [&"seagulls"], "both, settled, by Pinkie's pen")
+	assert_eq(_ticks(v, story, both, 0, 120.0), [], "once")
+
+
+func test_a_pony_leaving_the_pen_resets_the_settle() -> void:
+	var v := _visits()
+	var story := Story.new()
+	var both := {&"pinkiepie": GATE, &"maudpie": GATE}
+	_ticks(v, story, both, 0, 30.0)
+	_ticks(v, story, {&"pinkiepie": GATE}, 0, 1.0)
+	assert_eq(_ticks(v, story, both, 0, 30.0), [], "the clock starts again")
+
+
 func test_the_seen_day_survives_a_save() -> void:
 	var v := _visits()
 	var story := Story.new()

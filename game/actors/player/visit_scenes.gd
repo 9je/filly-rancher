@@ -25,6 +25,9 @@ const VISITS := [
 	# nowhere. A day later she brings them.
 	{"id": &"fluttershy_bunnies", "who": [&"fluttershy"], "host": &"fluttershy",
 		"scene": "fluttershy_bunnies", "days": 1, "settle": 20.0},
+	# PLAN.md: needs both sisters on the ranch; Maud comes to Pinkie's pen.
+	{"id": &"seagulls", "who": [&"pinkiepie", &"maudpie"], "host": &"pinkiepie",
+		"scene": "maud_pinkie_seagulls", "days": 0, "settle": 45.0},
 ]
 ## How near her pen's gate you must be (flat meters).
 const NEAR := 10.0
