@@ -1144,3 +1144,6 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 
 - 2026-12-18: Exports ship `assets/converted/rnl/height.bin` and `assets/audio/voice/*` via include_filter; rnl_world pushes an error when height.bin is missing, so a silent flat-pad loss cannot recur.
 - Take 9 cinema (2026-12-18): Applejack's first scene is a short confident howdy after a clean harvest (no hurt leg, no tear, no APPLE.MOV); her line plays as a caption since her only proof take is the APPLE.MOV line, which stays (with the applemov_cant cue) for a later-visit scene. Pinkie has no voice model, so her scene gets synthesized cartoon sounds (toy-squeak giggle, boings, a squeak) and captioned lines, no pony vocals. Scene smoke is opaque outlined toon puffs that shrink away (no alpha), shared in critters.gd.
+- 2026-12-18: The "catch" compass skips ponies inside a shut region and canon ponies at their scene spots. A new player follows the compass; it must never lead to a fence she cannot pass.
+- 2026-12-18: A won pony is set down at the pen yard only once she is 30 m from the player and off camera (was: off camera at any distance, so she vanished beside him).
+- 2026-12-18: Every cutscene dips the ranch track 12 dB (Music.scene_dip); scene music cues still hush it fully.
