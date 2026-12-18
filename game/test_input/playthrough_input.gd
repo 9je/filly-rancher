@@ -1151,7 +1151,7 @@ func _hunt(target: Node3D = null, filter := Callable(), radius := 80.0) -> bool:
 			break
 		_sneak = d < SNEAK_RANGE
 		_hold(&"gallop", d > 25.0 and not _sneak)
-		await _walk(pony.global_position, CATCH_RANGE - 0.5, 3.0)
+		await _walk(pony.global_position, CATCH_RANGE - 0.5, 1.0 if d < 14.0 else 3.0)
 		if _menu() != "" and _menu() != "talk":
 			break
 	_hold(&"gallop", false)
@@ -1164,41 +1164,35 @@ func _hunt(target: Node3D = null, filter := Callable(), radius := 80.0) -> bool:
 				player.global_position.snapped(Vector3.ONE * 0.1), _path_to(pony.global_position).size()])
 			_say_stuck()
 		return true
-	_aim = true
-	_look_at = pony.global_position + Vector3(0, 0.6, 0)
-	var beam := _beam()
-	var aim_t := 0.0
-	while aim_t < 2.5 and is_instance_valid(pony):
-		_look_at = pony.global_position + Vector3(0, 0.6, 0)
-		await physics_frame
-		aim_t += 1.0 / 60.0
-		if bool(beam.call("has_target")) and aim_t > 0.35:
-			break
-	if not is_instance_valid(pony):
-		_aim = false
-		_look_at = Vector3.INF
-		return true
+	# WIN HER OVER (the hunt, 2026-12-18): the beam no longer catches. A player who reads does
+	# what the last hint said: stays calm and near, facing her; sneaks if told to; tosses her
+	# food if told to; runs after her if she wants a race. Up to 30 s, then gives up.
 	var before := bag.count()
-	_hold(&"beam", true)
-	var hold := 0.0
-	while hold < 5.0:
-		await physics_frame
-		hold += 1.0 / 60.0
-		if is_instance_valid(pony):
-			_look_at = pony.global_position + Vector3(0, 0.6, 0)
-		if bool(beam.call("is_holding")) and bool(beam.call("is_secured")):
-			await _wait(rng.randf_range(0.08, 0.2))
-			break
-		if not bool(beam.call("is_holding")) and hold > 1.2:
-			break
-	_hold(&"beam", false)
-	_aim = false
-	_look_at = Vector3.INF
+	var t1 := _t()
+	var tossed := false
+	while _t() - t1 < 30.0 and is_instance_valid(pony) and bag.count() <= before:
+		var hint := _toast().to_lower()
+		var d2 := pony.global_position.distance_to(player.global_position)
+		_sneak = hint.contains("(c)") or hint.contains("sneak")
+		if hint.contains("race"):
+			await _walk(pony.global_position, 2.5, 2.0)
+		elif hint.contains("(f)") and not tossed and d2 < 7.0:
+			_hold(&"treat", true)
+			await _wait(0.15)
+			_hold(&"treat", false)
+			tossed = true
+			await _walk(player.global_position + (player.global_position - pony.global_position).normalized() * 3.0, 0.8, 2.0)
+		elif d2 > 4.0:
+			await _walk(pony.global_position, 3.5, 2.0)
+		else:
+			await _face(pony.global_position, 0.5)
+		await _wait(0.2)
+	_sneak = false
 	await _wait(0.5)
 	if bag.count() > before:
 		_say("caught one (bag %d)" % bag.count())
 	else:
-		_say("she got away")
+		_say("she got away (hint '%s')" % _toast())
 	return true
 
 

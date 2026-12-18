@@ -175,6 +175,7 @@ func tick(base: Dictionary, delta: float) -> void:
 			pony.call("bolt_from", player.global_position)
 			_sound(&"race_gallop", pony.global_position)
 			spooked.emit(pony)
+			_spook_hint(temper)
 			continue
 		st["trust"] = rules["trust"]
 		if float(st["trust"]) >= 1.0 and int(st["race"]) == 0:
@@ -201,6 +202,30 @@ func tick(base: Dictionary, delta: float) -> void:
 		_full_said = false
 	_focus = best
 	_draw_ring()
+
+
+## WHY SHE RAN, said the first few times (naive real-input run 2026-12-18: a new player chased
+## pony after pony for four minutes with nothing saying what she wanted). Short, in her terms.
+const SPOOK_HINTS := {
+	TrustRulesScript.Temper.DEFAULT: "Too fast! Walk up calmly and stay near her.",
+	TrustRulesScript.Temper.SHY: "Too fast! Hold C to sneak up, facing her.",
+	TrustRulesScript.Temper.SKITTISH: "Too close! Toss her favorite food (F) and step back.",
+	TrustRulesScript.Temper.SHOWOFF: "She wants a race: run after her to her finish!",
+	TrustRulesScript.Temper.SLEEPY: "Shh! Come back at dusk and sneak up (C).",
+	TrustRulesScript.Temper.SOCIAL: "Easy! Walk up calmly. Friends following you help.",
+}
+const SPOOK_HINT_TIMES := 3
+var _spook_hints_said := {}
+
+
+func _spook_hint(temper: int) -> void:
+	if not say.is_valid():
+		return
+	var n := int(_spook_hints_said.get(temper, 0))
+	if n >= SPOOK_HINT_TIMES:
+		return
+	_spook_hints_said[temper] = n + 1
+	say.call(String(SPOOK_HINTS.get(temper, SPOOK_HINTS[TrustRulesScript.Temper.DEFAULT])))
 
 
 func _huntable(pony: Node3D) -> bool:
