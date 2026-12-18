@@ -97,7 +97,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var bucket_at := st.on_ground(tree_spots[0] + st.cam_side * 0.75 + st.to_you * 0.25)
 	bucket.global_position = bucket_at + Vector3(0, 0.15, 0)
 	ToonStyler.style(set_root, &"prop", {})
-	# The pile in the bucket rises as apples land: a red disc inside it.
+	# The pile: the bucket is a capped cylinder, so anything inside it never showed (in-game t9:
+	# an empty-looking bucket). Red fill on its top, shown with the first apple; the apples heap
+	# on it and stay.
 	var pile := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.19
@@ -106,7 +108,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	pile.mesh = pm
 	pile.material_override = red
 	set_root.add_child(pile)
-	pile.global_position = bucket_at + Vector3(0, 0.05, 0)
+	pile.global_position = bucket_at + Vector3(0, 0.305, 0)
+	pile.visible = false
 
 	aj.face(st.talk)
 	var sk := aj.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -124,15 +127,16 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			var from := ap.global_position
 			ap.top_level = true
 			ap.global_position = from
-			var to := bucket_at + Vector3(randf_range(-0.08, 0.08), 0.12 + fallen[0] * 0.012, randf_range(-0.08, 0.08))
+			var n: int = fallen[0]
+			var ring := 0.11 if n <= 6 else 0.04
+			var to := bucket_at + Vector3(cos(n * 2.4) * ring, 0.37 + (0.07 if n > 6 else 0.0), sin(n * 2.4) * ring)
 			var tw := ap.create_tween()
 			tw.tween_interval(k * 0.09)
 			tw.tween_property(ap, "global_position", to, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tw.tween_callback(func() -> void:
 				SceneSound.play(world, &"rock_plonk", -16.0, 1.6)
 				if into_bucket:
-					pile.global_position.y = bucket_at.y + 0.05 + fallen[0] * 0.012
-					ap.visible = false)
+					pile.visible = true)
 	var shake_tree := func(t: Node3D, amt: float) -> void:
 		var crown := t.get_node("Crown") as Node3D
 		var tw := crown.create_tween()
