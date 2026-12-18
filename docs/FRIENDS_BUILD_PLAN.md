@@ -98,9 +98,16 @@ on a "to be continued" card.
 Never cut: the map, the first hour, stability, shipping.
 
 ## Working rules
-- **Agents:** one Opus 5.5 worktree subagent next to me at most, on an independent item. Good
-  fits: the dialogue pass, or sound, while I do the map. Fable only for the independent render
-  review.
+- **Agents (owner, 2026-12-17: "use subagents, speed up, just monitor usage"):** up to 3 Opus
+  5.5 worktree subagents at once on independent items, e.g. map fixes by area, the dialogue pass,
+  sound, the stability run. I review and cherry-pick each one. Fable only for the independent
+  render review. GPU work stays serialized through gpu_run.sh: agents queue their renders and
+  never run their own weston.
+- **Usage watch:**
+  - Log each agent's token total from its transcript's usage fields after it finishes.
+  - Read the session's token rate every hour.
+  - If any call reports a usage limit, or the rate looks set to run out before morning, drop to
+    one agent. Keep enough in reserve for the morning page and a working build.
 - **Look at renders:**
   - look at renders and clips, not only tests
   - batch GPU renders
