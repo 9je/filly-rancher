@@ -109,6 +109,8 @@ func _build_props() -> void:
 		for i in mesh.get_surface_count():
 			var mat := mi.get_active_material(i)
 			if mat != null:
+				_retint(mi.mesh.surface_get_material(i), mat)
+				_mark_foliage(key, mi.mesh.surface_get_material(i), mat)
 				mesh.surface_set_material(i, mat)
 		meshes[key] = mesh
 	lib.free()
@@ -170,12 +172,52 @@ func _build_props() -> void:
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
 
 
+## PROP COLORS THAT READ WRONG UNDER THE TOON SUN (docs/MAP_AUDIT.md round 3): the trunks'
+## sunlit root flares went a flat bright orange, and the hay bales read as near-white boxes at
+## noon. Each source material named here has its toon albedo multiplied by its color, once (the
+## materials are shared).
+const RETINT := {
+	"tree_trunk": Color(0.74, 0.64, 0.64),
+	"rnl_haybale": Color(0.86, 0.80, 0.66),
+	"rnl_haypile": Color(0.90, 0.84, 0.70),
+	"treestump": Color(0.84, 0.76, 0.72),
+}
+var _retinted := {}
+
+
+func _retint(src: Material, mat: Material) -> void:
+	var sm := mat as ShaderMaterial
+	if src == null or sm == null or _retinted.has(sm):
+		return
+	for key: String in RETINT:
+		if String(src.resource_name).contains(key):
+			var a: Variant = sm.get_shader_parameter(&"albedo")
+			var base: Color = a if a is Color else Color.WHITE
+			sm.set_shader_parameter(&"albedo", base * (RETINT[key] as Color))
+			_retinted[sm] = true
+			return
+
+
+## A tree (leaves and its branches too: with the lens inside an apple tree's crown its bare
+## boughs filled the frame, the orchard) is foliage: see toon.gdshader.
+func _mark_foliage(key: String, src: Material, mat: Material) -> void:
+	var k := key.to_lower()
+	if src == null or not mat is ShaderMaterial or not k.contains("tree") \
+			or k.contains("stump") or k.contains("log"):
+		return
+	(mat as ShaderMaterial).set_shader_parameter(&"foliage", true)
+
+
 ## THE VALLEY'S EXTRA SCENERY (docs/MAP_AUDIT.md): more copies of the map's own trees, bushes,
 ## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
 const DRESS_CHUNK := 48.0
 const DRESS_RANGE := 190.0
+## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
+## north_meadow2) and the Everfree ground plants, which read as heaps of jagged low-poly shards
+## in the open meadow (hollow2).
+const DRESS_SKIP := ["rnl_bigtreelog", "ss_everfree_plant"]
 
 
 func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
@@ -196,6 +238,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 	var n := 0
 	for ck: String in by_key:
 		var key := ck.get_slice("@", 0)
+		if DRESS_SKIP.any(func(k: String) -> bool: return key.begins_with(k)):
+			continue
 		var mesh: Mesh = meshes.get(key)
 		if mesh == null or not placements.has(key):
 			continue
@@ -241,6 +285,10 @@ func _canopy(xf: Transform3D, mesh: Mesh) -> void:
 		_canopy_body.name = "PropCanopy"
 		_canopy_body.collision_layer = LayersScript.CANOPY
 		_canopy_body.collision_mask = 0
+		# Round 3: the lens passes the crowns too (see _trunks_body): stopped at a small tree's
+		# crown ball right behind her, it pulled in to her head and she vanished (square_s).
+		# The leaves near the lens screen-door away instead (toon.gdshader foliage).
+		_canopy_body.add_to_group(&"lens_passes")
 		add_child(_canopy_body)
 	var box := xf * mesh.get_aabb()
 	if box.size.y < 2.0:
@@ -267,15 +315,20 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 		tri.transform = t
 		solids.add_child(tri)
 		return
-	if size.z * scale.y < SOLID_MIN_HEIGHT or minf(size.x * scale.x, size.y * scale.z) < SOLID_MIN_FOOT:
+	# A fallen log is low but long: without a box she walked into it and the lens met a flat
+	# brown slab (docs/MAP_AUDIT.md round 3, north_meadow2).
+	var is_log := key.contains("treelog")
+	if not is_log and (size.z * scale.y < SOLID_MIN_HEIGHT or minf(size.x * scale.x, size.y * scale.z) < SOLID_MIN_FOOT):
 		return
 	var shape := CollisionShape3D.new()
-	if is_tree:
+	if is_tree and not is_log:
 		var cyl := CylinderShape3D.new()
 		cyl.radius = TRUNK_RADIUS * maxf(scale.x, 1.0)
 		cyl.height = 2.5
 		shape.shape = cyl
 		shape.transform = Transform3D(Basis(), t * _trunk_offset(mesh, key) + Vector3(0, 1.25, 0))
+		_trunks_body().add_child(shape)
+		return
 	else:
 		var box := BoxShape3D.new()
 		# The local AABB in Godot axes: (x, z, -y) of Blender's.
@@ -286,6 +339,24 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 		var centre := (glo + ghi) * 0.5
 		shape.transform = Transform3D(t.basis.orthonormalized(), t * centre)
 	solids.add_child(shape)
+
+
+## THE LENS PASSES A TRUNK (docs/MAP_AUDIT.md round 3, square_s): with her back to a tree the
+## lens stopped at the bark, pulled in to her head and hid her. The trunks stop her as before
+## (PROPS), but sit on a body of their own in the `lens_passes` group, which the camera rig
+## leaves out of its sweeps; toon.gdshader's see-through tube then cuts the bark between them.
+var _trunk_body: StaticBody3D
+
+
+func _trunks_body() -> StaticBody3D:
+	if _trunk_body == null:
+		_trunk_body = StaticBody3D.new()
+		_trunk_body.name = "TreeTrunks"
+		_trunk_body.collision_layer = LayersScript.PROPS
+		_trunk_body.collision_mask = 0
+		_trunk_body.add_to_group(&"lens_passes")
+		add_child(_trunk_body)
+	return _trunk_body
 
 
 ## Source blend brushes: the second texture, mixed in by the vertex weight (toon.gdshader use_blend).
@@ -365,6 +436,8 @@ const GRASS_MARKS := 1.0
 ## dusk fill went a muddy olive across every shadowed meadow.
 const GRASS_SHADOW_FILL := 0.48
 var grass_mats: Array[ShaderMaterial] = []
+## [from hue, reach, to hue, unused]: see toon.gdshader hue_remap.
+const GRASS_TEAL_REMAP := Vector4(0.54, 0.085, 0.25, 0.0)
 
 
 func _paint_grass(root: Node) -> void:
@@ -379,6 +452,11 @@ func _paint_grass(root: Node) -> void:
 			m.set_shader_parameter(&"ground_tint", GRASS_TINT)
 			m.set_shader_parameter(&"ground_marks", GRASS_MARKS)
 			m.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
+			# The blue-teal grass brush (grass_noise_04, hue 0.55) blends into the north and edge
+			# meadows as a pale teal sheet that read as shallow water (M16), and the paint's green
+			# mask skipped it. Its texels turn to the meadow's own yellow green.
+			m.set_shader_parameter(&"hue_remap", GRASS_TEAL_REMAP)
+			m.set_shader_parameter(&"hue_remap_sv", Vector2(1.3, 1.0))
 			grass_mats.append(m)
 			done[m] = true
 	print("RNL_GRASS %d" % done.size())
@@ -786,7 +864,18 @@ func _pad_underlay() -> void:
 					Vector3(x0 + step, 0, z0 + step), Vector3(x0, 0, z0 + step)]
 				for k: int in [0, 1, 2, 0, 2, 3]:
 					var v: Vector3 = c[k]
-					v.y = height_at(v.x, v.z) - 0.06
+					# Sunk by the bank's own relief: on a steep crumpled bank the height grid's
+					# smooth sample stands above the brush's big flat triangles, and this pale
+					# sheet broke through them in giant jagged shards (docs/MAP_AUDIT.md round 3,
+					# the Night Meadow). A level pad has no relief and keeps the 6 cm.
+					var hc := height_at(v.x, v.z)
+					var lo_h := hc
+					var hi_h := hc
+					for o: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
+						var hh := height_at(v.x + o.x, v.z + o.y)
+						lo_h = minf(lo_h, hh)
+						hi_h = maxf(hi_h, hh)
+					v.y = hc - 0.06 - 1.5 * (hi_h - lo_h)
 					st.set_normal(Vector3.UP)
 					st.add_vertex(v)
 	var mi := MeshInstance3D.new()

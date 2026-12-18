@@ -7009,6 +7009,7 @@ func _stand_sign_post(label: String, icon_kind: int, at: Vector3, out_dir: Vecto
 		width: float, height: float, post_h: float) -> void:
 	var post := _sign_post_body("Sign" + label.replace(" ", ""), at, post_h)
 	var arm := MeshInstance3D.new()
+	arm.name = "SignArm"
 	var am := BoxMesh.new()
 	am.size = Vector3(width * 0.6, 0.1, 0.1)
 	arm.mesh = am

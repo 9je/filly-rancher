@@ -55,6 +55,8 @@ const HIDE_AT := 0.85
 ## it now steps aside within 1.3 m and comes back past 2.0.
 const HIDE_M := 1.3
 const SHOW_M := 2.0
+## Half the width past which a board counts as wide and steps aside by its size (round 3).
+const WIDE_HALF := 1.6
 ## The sine of how far off edge-on the lens must look through a board before it counts as
 ## in the way (0.5: thirty degrees).
 const FACE_ON := 0.5
@@ -177,10 +179,13 @@ func update_fade(cam: Camera3D) -> void:
 		var through := (aim - local).normalized()
 		blocking = absf(through.z) >= FACE_ON and _segment_hits_box(local, aim,
 			Vector3(_half.x + 0.05, _half.y + 0.05, _half.z))
+	# A wide board (the Depot's 4.4 m Sunny Acres Homes) filled a third of the screen from 2 m
+	# (docs/MAP_AUDIT.md round 3, the spawn view): it steps aside sooner, by its size.
+	var hide_m := HIDE_M if _half.x < WIDE_HALF else maxf(HIDE_M, _half.x * 1.2)
 	var gone := _fade >= 1.0
-	if blocking or d < HIDE_M:
+	if blocking or d < hide_m:
 		gone = true
-	elif d > SHOW_M - 0.001:
+	elif d > hide_m + (SHOW_M - HIDE_M) - 0.001:
 		gone = false
 	var f := 1.0 if gone else 0.0
 	if f == _fade:
@@ -189,6 +194,10 @@ func update_fade(cam: Camera3D) -> void:
 	for g: Node in find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).transparency = 0.0
 		(g as GeometryInstance3D).visible = not gone
+	# The arm it hangs from goes with it: alone it was a black bar across the sky.
+	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
+	if arm != null:
+		arm.visible = not gone
 
 
 ## Does the segment a..b pass through the box of half extents `h` at the origin? (Slabs.)
