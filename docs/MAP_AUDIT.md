@@ -31,6 +31,34 @@ The owner's bar: "I want the map to be spotless ... good scenery ... whatever it
 | M11 | Every open meadow, the town verges, the far hills | Washed out: the RnL grass textures are flat fills, so under the noon sun the open ground read as one pale lime wash (204, 231, 122), and the far hills as mint. | map_after4/meadow_ne_day.png, north_meadow_day.png | `toon.gdshader ground_paint`, on every grass material (`rnl_world.gd _paint_grass`): a deeper base (GRASS_TINT), world-space patches of a darker and a sunnier green with crisp toon edges, and near the lens small ink tufts like the RnL trees' sketch marks. Paving and dirt texels are left alone. Tuned on three settings side by side (r2_grass1, suffix _g0 = old, _g1, _g2). | FIXED. After: r2_grid/meadow_ne_day.png, meadow_ne_dusk.png, square_e_day.png, orchard_day.png |
 | M12 | North Meadow, (-30, -100) | Flat pastel and pink, no texture (encounters agent). It was three things: the old rim's pale slope reaching over the north edge, three small copies of the skybox's lavender snow-capped mountain 40 m past the meadow (45 m tall), and an undressed skyline. | r2_grass1/north_meadow2_day_g0.png, map_after4/air_north_day.png | The rim takes the meadow paint (M2). The three near mountains become green hills painted like the meadow (`rnl_world.gd _green_near_mountain`); the far purple peaks stay on the horizon. | FIXED. After: r2_b2/north_meadow2_day_g0.png, air_north_day_g0.png, r2_grid/north_meadow_day.png |
 | M13 | North meadows, East Field, valley edges | The camera (and the player) passed through houses and big bushes. RnL's 3D skybox was converted at full scale and part of it stands inside the walls: a row of 11 skybox houses along the north meadows and about 45 small trees, none with a collider. | (reported from clips) | Each backdrop mesh inside the valley gets a collider: a house its own mesh on PROPS, a tree a trunk and a CANOPY crown ball (`rnl_world.gd _solid_backdrop`). Checked with a new headless sweep, `scenes/test/cam_solid_probe.gd`: lens-height rays from 8 sides at 3 heights against the camera's probe mask, for all 1729 tall things. | FIXED. Open before: 81 (55 inside the walls). After: 29, all outside the walls or a pinned banner and boulder. |
+| M14 | South-west corner, and wherever the old rim rose inside the walls | The screen went one flat green: at the corner the rim's surface stood above the RnL walkable ground, so the player was under the hill and the lens started inside it. Round 1 hid it behind the near-lens dither as a see-through smear. | r2_grid/edge_sw_day.png (and map_after3/edge_sw_day.png) | Every rim vertex inside RnlLayout.BOUNDS is pressed 0.6 m under the RnL ground (`valley_frame.gd _press_rim`, 13345 vertices), so the rim begins at the wall; ridge trees skip the pressed faces. The rim is also solid to the lens alone (CANOPY, RimLensStop). Checked headless with `scenes/test/lens_probe.gd`: before, the forward ray hit the rim 0.30 m from the lens; after, 7.2 m. | FIXED. After: r2_final2/edge_sw_day.png, edge_sw_dusk.png. This also took away the last pale face behind the homestead (M2; r2_final2/hollow2_day.png). |
+| M15 | Every meadow at dusk | With the deeper grass base, ground in shadow under the low dusk fill read as muddy olive. | r2_grid/north_meadow_dusk.png, orchard_dusk.png | Grass and rim take a lighter shadow fill (0.48 against a prop's 0.34; `GRASS_SHADOW_FILL`). | PARTLY. The shadowed patches lift (r2_final/meadow_ne_dusk.png), but most of the olive is the lit dusk color on the deeper green (r2_final/orchard_dusk.png barely changed). It reads as evening; left as it is. |
+| M16 | North edge, about (0 to 30, -130) | A flat pale teal sheet under the belt trees reads as shallow water. Present since round 1. | r2_final2/edge_north_day.png, map_after4/edge_north_day.png | Tried: pulling teal grass texels toward green in ground_paint. No change (r2_final3/edge_north_day.png), so it is not a grass brush; most likely the RnL water plane where the ground dips below it. Reverted. | OPEN. Next: probe the material under (10, -130) and either drop the water plane there or raise the ground. |
+
+## Performance (round 2, item 6)
+Measured by `map_audit.gd --perf`: 120 frames per view with vsync off, at 1600x900 on the RX 9070. GPU time comes from the viewport's measured render time. Wall-clock frame time is CPU-noisy (other agents share the machine), so the GPU column is the comparison.
+
+| view (noon) | GPU ms, no dressing | GPU ms, with the round-1 dressing | draws, without / with |
+|---|---|---|---|
+| square_s | 6.45 | 6.58 | 2796 / 3166 |
+| square_e (town square) | 7.10 | 7.27 | 3147 / 3466 |
+| orchard | 5.57 | 5.66 | 1193 / 1497 |
+| home_spawn | 5.23 | 5.62 | 2198 / 2577 |
+| north_meadow | 3.77 | 4.00 | 893 / 1195 |
+| edge_west | 4.35 | 4.63 | 513 / 729 |
+| meadow_ne (across the valley) | 4.24 | 4.68 | 1067 / 1419 |
+
+The 1234 placements in 317 chunks cost 0.1 to 0.45 ms of GPU time per frame and 300 to 400 draw calls. Left as they are. With everything on, the whole grid (r2_grid) ran at 97 to 219 fps at noon, and the slowest view was the town square at dusk at 73 fps (13.6 ms; shadows are longer at dusk).
+
+## Fresh-eyes grid (round 2, item 7)
+`r2_grid/` (16 eye views and 2 aerials, noon and dusk). This was my own pass on fresh renders, not an independent reviewer. What still looked cheap:
+- edge_sw: the lens inside the rim. Fixed (M14).
+- Every meadow at dusk: muddy olive shadows. Fixed (M15).
+- home_spawn: the pose stands her against the Depot wall, and the "Sunny Acres Home" sign board fills the right third. A pose artifact (the lens is correctly stopped by the wall).
+- meadow_valley (r2_b2): the lens pinned against her face by the Night Meadow fence behind her. A pose artifact, like M8.
+- north_meadow3 (r2_b2): a thin blue seam line in the grass near (-50, -110). The source map's dev_blue1 brush. Not fixed (minor).
+- Everfree: very saturated flat purple crowns. That is the show's Everfree palette. Left as it is.
+- River bridge: M6, won't fix.
 
 ## Rounds
 - **map_before**: the audit, 74 frames.
@@ -43,8 +71,17 @@ The owner's bar: "I want the map to be spotless ... good scenery ... whatever it
   - **r2_grass1**: the grass paint at three settings (_g0 off, _g1, _g2), noon and dusk.
   - **r2_b2**: the rim and near mountains repainted, backdrop solids, the south-bank cut, the fence that follows the hill.
   - **r2_grid**: the fresh-eyes grid with frame timing; **r2_perf_nodress**: the same views timed without the round-1 dressing.
+  - **r2_final**: the dusk fill, re-checked (the rim lens stop alone did not fix edge_sw).
+  - **r2_final2**: the rim pressed under the valley floor (edge_sw, hollow2, north meadows, aerials).
+  - **r2_final3**: a try at pulling teal grass to green (no effect, reverted), plus everfree, cottage, river_bridge and air_strip re-checked after the rim press.
 
-## Left for the next pass
+## Left for the next pass (after round 2)
+- M2: the east cliff at the river mouth (unchanged).
+- The dev_blue1 seam line near (-50, -110).
+- M16: the teal sheet at the north edge.
+- An independent reviewer on fresh renders (round 2's grid was reviewed only by its author).
+
+## Left for the next pass (round 1, kept for the record)
 - M10: the canopy underside south of the river (see the row above).
 - M2: the east cliff at the river mouth, and the pale hill face behind the homestead (`hollow2`).
 - M7: the camera on the Night Meadow's steep slope.
