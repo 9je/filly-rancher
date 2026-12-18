@@ -150,7 +150,9 @@ func tick(base: Dictionary, delta: float) -> void:
 			continue
 		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
 		var first := first_easy.is_valid() and bool(first_easy.call())
-		if encounters != null and not (first and not encounters.active(pony)) and encounters.handles(pony):
+		# Every character has her own game (owner 2026-12-18): no tutorial ring in front of it.
+		if encounters != null and (encounters.has_char_game(pony) or not (first and not encounters.active(pony))) \
+				and encounters.handles(pony):
 			encounters.player = player
 			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
 				continue
