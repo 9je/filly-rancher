@@ -125,3 +125,18 @@ Page: https://claude.ai/artifact/BSVbSpS5ewLDSqqe3gGTfP (finals in playtest/2026
 | T8Y2 | Rarity | fix | lying flat is right, but her head clips through the sofa back wall: "god awful" | fixed in take 9 prep: back rail removed (see below) |
 
 Second-cutscene slot: Fluttershy's bunnies, Applejack's APPLE.MOV and the Maud/Pinkie seagulls bit (PLAN.md) all want a "later visit" scene type. Build that slot once, then the three scenes.
+
+## Take 9 (2026-12-18, branch fb-take9): status of the take-8 notes
+| id | scene | status |
+|---|---|---|
+| T8T1 | Trixie | rebuilt: every smoke is now an opaque outlined toon puff that billows and shrinks away (critters.gd `smoke`, no alpha). The horn insert is wider (4.3 m, 34 deg, aimed above the horn) so the backfire cloud is whole and your head is out of it. The cough is two small light puffs out of her mouth (muzzle measured off her head bone). The backfire cloud is gone before the cut (no leftover cloud over her horn in the next shot). Polish: on the closing rear her horn finally works, two bursts of gold and blue star sparks (critters.gd `sparks`); the two-shot looks higher so the rear stays in frame |
+| T8F1 | Fluttershy | fixed: PATH_HEDGE now measures walk and standing, tail and wing apart. Hedge 0.72 deep (was 1.25) and 0.2 m nearer her mark, she stands at 2.25 m; the tail bone stays 0.10 m off the hedge's lower bulge (in-game frames: tail hangs in front of it, not in it; borderline at the tip). Walk round starts further back (wing was 0.3 m into the hedge top) |
+| T8A1 | Applejack | redone: bucking (the bucket now shows its heap of apples; it was a capped cylinder that hid them), the last apple lands on the pile, a smug nod, then "Howdy! Ah'm Applejack. Best apples in all of Equestria, right here." (caption; her only proof take is the APPLE.MOV line). No hurt leg, tear or APPLE.MOV; applemov_cant and applejack/applemov kept for the later-visit scene |
+| T8Y1 | Rarity | the gust has its own insert on the cart: bigger bolts (0.12 x 0.72) lift off one by one and sail up and away through the air (no ground to clip) |
+| T8Y2 | Rarity | confirmed: lying, her head rests on the bolster, no back rail to go through (t9b frames) |
+| T8M1 | Maud | fixed: boulder spot kept 1.9 m off the opening sight lines and 6 m from the pan camera; the boulder is a round layered toon rock (wide base, sunk off-center top stone, flank lump, pebbles) |
+| T8R1 | Rainbow | fixed: a roll of cloud fluff along her belly hides the folded legs; she sits 6 cm deeper in the cloud |
+| T8P1 | Pinkie | for now: synthesized cartoon sounds (boing on the pop-out and the exit bounce, a toy-squeak giggle captioned "(giggles)", a squeak on "Ooh!"); line now "Ooh! A new pony! Follow me!" as a caption. A real Pinkie voice still needs a voice model |
+
+Finals (in-game walk-ups via cine_ingame.gd, 1920 wide, crf 18): playtest/2026-12-18/take9/<pony>.mp4 for trixie, fluttershy, applejack, rarity, maudpie, rainbowdash, pinkiepie.
+Still open: T8F2 (Fluttershy's second scene, bunnies), the later-visit scene slot (APPLE.MOV, seagulls), T8D1 square floor (map), a real Pinkie voice.

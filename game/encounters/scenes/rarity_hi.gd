@@ -1,7 +1,7 @@
 extends RefCounted
 ## RARITY, THE FIND (docs/encounter_roster.json, "The Fabric Emergency").
 ## Built from ENCOUNTER BLOCKS. Rarity beside her fainting couch and a cart of fabric bolts.
-## A gust: the bolts tumble off down the square. "This is the worst. Possible. Thing." She
+## A gust: an insert on the cart, the bolts lift off and sail away. "This is the worst. Possible. Thing." She
 ## throws her head back and swoons, rolling smoothly onto her side along the chaise, her head
 ## on its bolster, legs out over the edge. One eye opens a crack: are you watching?
 ## (Take 7: the 84-degree tip put her feet at the seat's middle, so her body hung off it and
@@ -80,15 +80,16 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	for i in BOLT_COLORS.size():
 		var b := MeshInstance3D.new()
 		var cy := CylinderMesh.new()
-		cy.top_radius = 0.09
-		cy.bottom_radius = 0.09
-		cy.height = 0.6
+		# Bigger than take 8's (0.09 x 0.6: "too small a detail"), and they get their own insert.
+		cy.top_radius = 0.12
+		cy.bottom_radius = 0.12
+		cy.height = 0.72
 		b.mesh = cy
 		var cl := StandardMaterial3D.new()
 		cl.albedo_color = BOLT_COLORS[i]
 		b.material_override = cl
 		set_root.add_child(b)
-		b.global_position = cart_at + Vector3(0, 0.5 + (0.17 if i >= 2 else 0.0), 0) + along * (-0.1 + (i % 2) * 0.2) * 1.0
+		b.global_position = cart_at + Vector3(0, 0.52 + (0.22 if i >= 2 else 0.0), 0) + along * (-0.13 + (i % 2) * 0.26) * 1.0
 		b.rotation = Vector3(PI * 0.5, cart.rotation.y, 0)
 		bolts.append(b)
 	ToonStyler.style(set_root, &"prop", {})
@@ -129,8 +130,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var t := torso_stand.lerp(torso_lie, k) + Vector3(0, sin(k * PI) * 0.12, 0)
 		return Transform3D(b, t - b * chest)
 	var shots := [
-		# 1. Her, the couch, the cart of bolts. A gust: the bolts tumble away down the square.
-		st.establish(3.6, 6.4, 1.4, 40.0),
+		# 1. Her, the couch, the cart of bolts. A gust: the bolts shudder.
+		st.establish(2.6, 6.4, 1.4, 40.0),
+		# 1b. Take 8 ("the flying-away bolts can't be read and clip"): an insert on the cart, side
+		# on, and the bolts lift off one by one and sail away through the air (no ground to clip).
+		{"from": Vector3.ZERO, "look": Vector3.ZERO, "ease": "hold", "time": 2.3, "fov": 40.0},
 		# 2. Close: the gasp, the line.
 		close,
 		# 3. Wider, side-on: head thrown back, a sway... and a smooth swoon onto the chaise.
@@ -142,37 +146,55 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# her side the right way up (take 7's square-on close turned her face sideways).
 	# Framed on her face where it actually lies once she has landed (t8j: a guessed point
 	# cropped her face to a corner and filled the frame with belly).
-	shots[3]["setup"] = func() -> Dictionary:
+	shots[4]["setup"] = func() -> Dictionary:
 		var f := ra.face_point()
 		return {"from": st._cam(f + st.cam_side * 1.7 + st.to_you * 0.9 + Vector3(0, 0.45, 0)), "look": f}
+	# The whole cart in the frame's lower third, sky over it for the bolts to sail into (t9b
+	# opened with them already in the air and the cart cut off).
+	var cart_look := cart_at + Vector3(0, 0.85, 0)
+	# Turned a little away from her (t9c: her mane filled the left edge).
+	# (in-game t9: still the couch's end and her at the left edge: swung further.)
+	shots[1]["from"] = st._cam(cart_look + st.cam_side * 2.2 - st.to_you * 1.3 + Vector3(0, 0.35, 0))
+	shots[1]["look"] = cart_look - st.to_you * 0.9
 	shots[0]["call"] = func() -> void:
 		var tw := ra.create_tween()
-		tw.tween_interval(1.0)
+		tw.tween_interval(1.5)
 		tw.tween_callback(func() -> void:
 			SceneSound.play(world, &"whoosh_by", -2.0)
 			cin.kick(0.01)
 			ra.express(&"gasp", 0.08)
-			# Each bolt rolls off the cart, bounces once and tumbles away out of frame.
-			var away := (-st.cam_side * 0.7 - st.to_you).normalized()
-			for i in bolts.size():
-				var b := bolts[i]
-				var p0 := b.global_position
-				var land := st.on_ground(p0 + away * 1.2 + st.cam_side * (0.2 * i)) + Vector3(0, 0.09, 0)
-				var gone := st.on_ground(p0 + away * (7.0 + i)) + Vector3(0, 0.09, 0)
+			# The bolts shudder on the cart as the gust hits.
+			for b in bolts:
+				var r0 := b.rotation
 				var bt := b.create_tween()
-				bt.tween_interval(i * 0.12)
-				bt.tween_property(b, "global_position", land, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-				bt.parallel().tween_property(b, "rotation:z", b.rotation.z + 2.5, 0.35)
-				bt.tween_property(b, "global_position", gone, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-				bt.parallel().tween_property(b, "rotation:z", b.rotation.z + 12.0, 1.4))
-	shots[1]["call"] = Staging.both(shots[1]["call"], func() -> void:
+				for k in 3:
+					bt.tween_property(b, "rotation:y", r0.y + 0.08, 0.1)
+					bt.tween_property(b, "rotation:y", r0.y - 0.08, 0.1)
+				bt.tween_property(b, "rotation:y", r0.y, 0.1))
+	shots[1]["call"] = func() -> void:
+		SceneSound.play(world, &"letters_flutter", -2.0)
+		# Each bolt lifts, tumbling end over end, and sails up and away out of the frame, away
+		# from her (frame left), one after another.
+		var away := (-st.to_you * 1.0 - st.cam_side * 0.35).normalized()
+		for i in bolts.size():
+			var b := bolts[i]
+			var p0 := b.global_position
+			var mid := p0 + away * 0.9 + Vector3(0, 0.9 + 0.15 * i, 0)
+			var gone := p0 + away * 3.6 + Vector3(0, 2.4 + 0.3 * i, 0)
+			var bt := b.create_tween()
+			bt.tween_interval(0.45 + i * 0.18)
+			bt.tween_property(b, "global_position", mid, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			bt.parallel().tween_property(b, "rotation:z", b.rotation.z + 3.0, 0.45)
+			bt.tween_property(b, "global_position", gone, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			bt.parallel().tween_property(b, "rotation:z", b.rotation.z + 8.0, 0.7)
+	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
 		for b in bolts:
 			b.visible = false
 		ra.express(&"gasp", 0.0)
 		var tw := ra.create_tween()
 		tw.tween_interval(1.0)
 		tw.tween_callback(func() -> void: ra.express(&"worried", 0.2)))
-	shots[2]["call"] = func() -> void:
+	shots[3]["call"] = func() -> void:
 		for b in bolts:
 			b.visible = false
 		var tw := ra.create_tween()
@@ -199,7 +221,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			SceneSound.play(world, &"rump_thud", -10.0)
 			ra.squash(Vector3(0, 1, 0), 0.04, 0.35))
-	shots[3]["call"] = func() -> void:
+	shots[4]["call"] = func() -> void:
 		var tw := ra.create_tween()
 		tw.tween_interval(1.0)
 		tw.tween_callback(func() -> void:

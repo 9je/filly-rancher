@@ -47,11 +47,29 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	# Searched, not guessed: the first spot, near the wanted one, with bank under it and all
 	# round it (t8b: the wanted spot was over the river).
 	var land0 := _body_under(world, at)
-	var rp := at + cam_side * 5.0 + to_you * 1.2
+	var rp := at + cam_side * 7.4 + to_you * 2.8
 	var found := false
-	for tries: Array in [[5.0, 1.2], [4.6, 2.0], [5.4, 2.4], [4.2, 2.8], [5.0, 3.2], [3.8, 1.8], [4.4, 3.6]]:
+	# Take 8 ("the opening camera gets stuck behind the boulder"): at cam_side 5, to_you 1.2
+	# it stood 0.6 m off the opening shot's sight line to her. Now every spot is also kept
+	# 1.9 m (its radius and a margin) off each sight line from the opening and the close-ups.
+	var sights: Array = [[at + cam_side * 6.4 + to_you * 0.4 + Vector3(0, 1.5, 0), at + to_you * 1.3],
+		[at + cam_side * 4.9 + to_you * 0.2 + Vector3(0, 1.3, 0), at + to_you * 1.1],
+		[at + cam_side * 6.4 + to_you * 0.4, at], [at + cam_side * 4.9 + to_you * 0.2, at]]
+	var off_sight := func(c: Vector3) -> float:
+		var best := 99.0
+		for sl: Array in sights:
+			var a2 := Vector2((sl[0] as Vector3).x, (sl[0] as Vector3).z)
+			var b2 := Vector2((sl[1] as Vector3).x, (sl[1] as Vector3).z)
+			var c2 := Vector2(c.x, c.z)
+			var t := clampf((c2 - a2).dot(b2 - a2) / maxf((b2 - a2).length_squared(), 0.001), 0.0, 1.0)
+			best = minf(best, c2.distance_to(a2.lerp(b2, t)))
+		return best
+	# Far enough along the bank that the pan finds it whole, 6 m or more from its camera (t9b at
+	# cam_side 5 it filled the frame).
+	for tries: Array in [[7.4, 2.8], [7.0, 3.6], [8.0, 2.2], [6.6, 4.2], [7.8, 3.8], [6.4, 2.8],
+			[8.4, 3.0], [6.0, 4.6], [5.4, 3.2]]:
 		var c := at + cam_side * float(tries[0]) + to_you * float(tries[1])
-		var ok := true
+		var ok: bool = float(off_sight.call(c)) > 1.9
 		for k in 8:
 			var e := c + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * 1.6
 			if _body_under(world, e) != land0:
@@ -60,7 +78,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 			rp = c
 			found = true
 			break
-	print("PATH_BOULDER spot found: %s" % str(found))
+	print("PATH_BOULDER spot found: %s, %.2f m off the opening sight lines" % [str(found), float(off_sight.call(rp))])
 	rp.y = float(ground.call(rp.x, rp.z))
 	# THE INSERT: low by the rock, looking at it, her forehooves standing behind it (take 3:
 	# looking past it at her legs left the rock small in a corner and out of focus).
@@ -276,47 +294,43 @@ static func _rock(world: Node3D, at: Vector3, size: float, kind: int, yaw: float
 	return r
 
 
-## THE BOULDER: built, one of a kind: a tall rounded crag `h` tall, about 1.6 m across, its
-## surface knocked about with a fixed noise and flat-shaded into facets, warmer and lighter
-## than the bank's little gray rocks (t8b: the pack's large rock was an 8 m slab).
+## THE BOULDER: built, one of a kind, about `h` tall. Take 8 ("the boulder looks bad": a
+## faceted lumpy crag): a toon boulder like the show's, plain gray and ROUND: a big smooth
+## rounded base, a smaller round stone stacked on it a little off center, two pebbles at its
+## foot. Smooth shading, two grays so the layers read, outlined like every prop.
 static func _boulder(world: Node3D, at: Vector3, h: float) -> Node3D:
 	var r := Node3D.new()
 	r.name = "TheBoulder"
 	world.add_child(r)
 	r.global_position = at
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.64, 0.6, 0.56)
-	mat.roughness = 1.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	# Main body and two shoulders, each a lumpy sphere.
-	for part: Array in [[Vector3(0, h * 0.48, 0), Vector3(0.82, h * 0.5, 0.74)],
-			[Vector3(0.45, h * 0.22, 0.25), Vector3(0.5, h * 0.24, 0.45)],
-			[Vector3(-0.4, h * 0.18, -0.3), Vector3(0.45, h * 0.2, 0.4)]]:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.56, 0.56, 0.6)
+	dark.roughness = 1.0
+	var light := StandardMaterial3D.new()
+	light.albedo_color = Color(0.66, 0.66, 0.7)
+	light.roughness = 1.0
+	# [centre, radii, material]: base, top stone, two pebbles.
+	# Wide and low, the top stone sunk well into the base and off to one side, a third lump
+	# against its flank (t9b: two equal balls stacked read as a snowman).
+	for part: Array in [[Vector3(0, h * 0.3, 0), Vector3(1.25, h * 0.33, 1.05), dark],
+			[Vector3(0.25, h * 0.62, -0.1), Vector3(0.9, h * 0.3, 0.8), light],
+			[Vector3(-0.75, h * 0.28, 0.35), Vector3(0.62, h * 0.24, 0.6), light],
+			[Vector3(1.2, 0.12, 0.55), Vector3(0.3, 0.2, 0.26), light],
+			[Vector3(-1.1, 0.09, 0.75), Vector3(0.22, 0.14, 0.2), dark]]:
 		var sm := SphereMesh.new()
-		sm.radial_segments = 14
-		sm.rings = 9
-		var arr := sm.get_mesh_arrays()
-		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var bump := {}
-		var stool := SurfaceTool.new()
-		stool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		for i in idx:
-			var v: Vector3 = verts[i]
-			var key := "%d,%d,%d" % [roundi(v.x * 1000), roundi(v.y * 1000), roundi(v.z * 1000)]
-			if not bump.has(key):
-				bump[key] = rng.randf_range(0.86, 1.1)
-			var q: Vector3 = v * 2.0 * float(bump[key])
-			stool.add_vertex(Vector3(q.x * part[1].x, q.y * part[1].y, q.z * part[1].z) + part[0])
-		stool.generate_normals()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = 32
+		sm.rings = 16
 		var mi := MeshInstance3D.new()
-		mi.mesh = stool.commit()
-		mi.material_override = mat
+		mi.mesh = sm
+		mi.material_override = part[2]
 		r.add_child(mi)
+		mi.position = part[0]
+		mi.scale = part[1]
 	r.rotation.y = 0.5
 	# Sunk a touch so it sits in the ground, not on it.
-	r.global_position = at - Vector3(0, 0.1, 0)
+	r.global_position = at - Vector3(0, 0.08, 0)
 	ToonStyler.style(r, &"prop", {})
 	print("BOULDER %.2f m tall" % h)
 	return r

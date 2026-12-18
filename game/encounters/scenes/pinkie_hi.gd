@@ -146,7 +146,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var door_at := mb.global_transform * Vector3(0, BOX_Y, 0.3)
 	pk.face(st.talk)
 	pk.express(&"grin", 0.0)
-	var close := st.close(2.8, "pinkie/1", "Follow me!", 0.35, 34.0, 2.6, 30.0)
+	# Take 8 ("feels weird with no voice"): no Pinkie voice model exists yet, so her lines are
+	# captions with her mouth moving, and her sound is cartoon: a toy-squeak giggle, boings.
+	var close := st.close(3.6, "pinkie/1", "Ooh! A new pony! Follow me!", 0.55, 34.0, 2.6, 30.0)
 	pk.visible = false
 	var cin := Cinematic.shared(ranch.get_tree())
 
@@ -214,6 +216,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# ...and she springs out in an arc, tiny at the door, full size by the time she lands.
 		tw.tween_callback(func() -> void:
 			SceneSound.play(world, &"pop_up")
+			SceneSound.play(world, &"pinkie_boing")
 			pk.express(&"laugh", 0.0)
 			var land := st.at
 			var from := door_at
@@ -234,18 +237,28 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				pk.global_position = land
 				pk.squash(Vector3(0, 1, 0), 0.12, 0.4)
 				SceneSound.play(world, &"rump_thud", -8.0)
-				pk.express(&"grin", 0.15)))
+				pk.express(&"grin", 0.15)
+				SceneSound.play(world, &"pinkie_giggle")
+				cin.line("(giggles)", &"pinkiepie")))
 	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
 		pk.visible = true
 		pk.scale = Vector3.ONE
 		pk.global_position = st.at
-		pk.express(&"grin", 0.0))
+		pk.express(&"grin", 0.0)
+		# A little hop on "Ooh!", with a squeak.
+		var tw := pk.create_tween()
+		tw.tween_interval(0.3)
+		tw.tween_callback(func() -> void:
+			SceneSound.play(world, &"pinkie_squeak")
+			pk.squash(Vector3(0, 1, 0), 0.08, 0.3)))
 	shots[3]["call"] = func() -> void:
 		pk.visible = true
 		hinge.rotation.x = deg_to_rad(100.0)
 		var tw := pk.create_tween()
 		tw.tween_interval(0.5)
-		tw.tween_callback(func() -> void: pk.squash(Vector3(0, 1, 0), 0.12, 0.3))
+		tw.tween_callback(func() -> void:
+			pk.squash(Vector3(0, 1, 0), 0.12, 0.3)
+			SceneSound.play(world, &"pinkie_boing", -2.0, 1.15))
 		tw.tween_interval(0.35)
 		tw.tween_callback(func() -> void:
 			confetti.call(pk.global_position + Vector3(0, 0.7, 0), 46)
