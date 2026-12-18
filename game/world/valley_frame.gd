@@ -40,8 +40,11 @@ func _ready() -> void:
 ## noon sun and hazed by the depth fog, read as pale mint domes rising behind the RnL hills
 ## and over the north meadows. They take the meadow's own paint (toon.gdshader ground_paint):
 ## a deeper green with large patches.
-const RIM_TINT := Color(0.66, 0.64, 0.50)
+const RIM_TINT := Color(0.60, 0.60, 0.46)
 var rim_mats: Array[ShaderMaterial] = []
+
+
+const RIM_SHADOW := 0.35
 
 
 func _paint_rim() -> void:
@@ -58,6 +61,9 @@ func _paint_rim() -> void:
 			m.set_shader_parameter(&"ground_tint", RIM_TINT)
 			m.set_shader_parameter(&"ground_marks", 1.0)
 			m.set_shader_parameter(&"shadow_fill", 0.48)
+			# The belt trees' shadows fell on the far hill faces as hard dark blocks (the far
+			# shadow cascade is coarse): there they are a light wash (docs/MAP_AUDIT.md round 3).
+			m.set_shader_parameter(&"cast_shadow", RIM_SHADOW)
 			rim_mats.append(m)
 	# THE LENS STOPS AT THE RIM (docs/MAP_AUDIT.md M14). At the valley's corners the rim rises
 	# inside the walls, and with nothing to stop it the lens swung into the hill and the screen
@@ -81,6 +87,9 @@ func _paint_rim() -> void:
 ## the screen went one flat green. Every rim vertex inside the walls is pressed below the RnL
 ## ground, so the rim begins at the wall.
 const RIM_PRESS_UNDER := 0.6
+const RIM_PRESS_RING: Array[Vector2] = [Vector2(6, 0), Vector2(-6, 0), Vector2(0, 6), Vector2(0, -6),
+	Vector2(4.2, 4.2), Vector2(-4.2, 4.2), Vector2(4.2, -4.2), Vector2(-4.2, -4.2),
+	Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]
 var _rnl_bounds := Rect2()
 
 
@@ -103,7 +112,14 @@ func _press_rim(rim: Node3D) -> void:
 			for i in verts.size():
 				var w := xf * verts[i]
 				if _rnl_bounds.has_point(Vector2(w.x, w.z)):
-					var floor_y := float(rnl.call("height_at", w.x, w.z)) - RIM_PRESS_UNDER
+					# The lowest ground within RIM_PRESS_REACH, not just the ground under the
+					# vertex: the rim's big triangles span a bank's hollows, and pressed only at
+					# their corners they rose through the Night Meadow's bank in pale jagged
+					# shards (docs/MAP_AUDIT.md round 3).
+					var gy := float(rnl.call("height_at", w.x, w.z))
+					for o: Vector2 in RIM_PRESS_RING:
+						gy = minf(gy, float(rnl.call("height_at", w.x + o.x, w.z + o.y)))
+					var floor_y := gy - RIM_PRESS_UNDER
 					if w.y > floor_y:
 						w.y = floor_y
 						verts[i] = inv * w

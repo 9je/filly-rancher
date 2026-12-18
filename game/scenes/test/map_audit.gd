@@ -128,6 +128,15 @@ func _run() -> void:
 	var free := Camera3D.new()
 	free.far = 3000.0
 	ranch.add_child(free)
+	if only.is_empty() or only.has("first"):
+		# Round 3: the very first gameplay view of a new game, as the boot leaves it (no pose).
+		if hud != null:
+			hud.visible = false
+		await _frames(30)
+		await _save(out.path_join("first_view.png"))
+		print("MAP_EYE first at %s yaw %.2f" % [player.global_position, rig.global_rotation.y if rig != null else 0.0])
+		if hud != null:
+			hud.visible = true
 	var sets: Array = grass_sets if not grass_sets.is_empty() else [[]]
 	for gi in sets.size():
 		var gs: Array = sets[gi]

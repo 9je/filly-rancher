@@ -17,10 +17,20 @@ global uniform float dread;
 // 0 by day, 1 after dark: set by NightLights. Lights the windows painted into a house's
 // texture (window_mask, from tools/window_masks.py) so a night street has warm panes.
 global uniform float night_glow;
+// THE PLAYER IS NEVER BEHIND A LEAF (docs/MAP_AUDIT.md round 3, review top fix 1): xyz is her
+// chest in world space, w is 1 while the gameplay lens is live (camera_rig.gd). Anything that
+// is not ground and stands between the lens and her, inside a narrow tube along that line,
+// screen-doors away, so a tree crown, an eave or a sign over her never hides her.
+global uniform vec4 see_through;
+// 1 on the player's own meshes (camera_rig.gd): she is what the tube keeps in view.
+instance uniform float see_exempt = 0.0;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_texture = false;
+// Trees (rnl_world.gd): they screen-door away within 3.4 m of the lens, not 1 m,
+// so a lens that passes through a crown looks out of a hollow, not into one big leaf.
+uniform bool foliage = false;
 // RnL ground (core-loop): Source "blend" brushes mix two textures by a painted vertex weight.
 uniform bool use_blend = false;
 uniform bool blend_crisp = false;
@@ -126,7 +136,7 @@ float g_tuft(vec2 xz, float w) {
 	return d * s;
 }
 
-vec3 ground_paint(vec3 rgb, vec3 wp, float dist) {
+vec3 ground_paint(vec3 rgb, vec3 wp, float dist, float up_y) {
 	float green = smoothstep(0.015, 0.08, rgb.g - max(rgb.r, rgb.b) * 0.97);
 	vec2 xz = wp.xz;
 	float big = g_noise(xz / 21.0) * 0.6 + g_noise(xz / 7.0 + 17.0) * 0.4;
@@ -143,8 +153,19 @@ vec3 ground_paint(vec3 rgb, vec3 wp, float dist) {
 	float ink = (1.0 - smoothstep(-aa, aa, d)) * (1.0 - smoothstep(12.0, 26.0, dist));
 	// A stroke thinner than its own pixel would only shimmer: fade it where it is that thin.
 	ink *= 1.0 - smoothstep(0.5, 1.2, aa / lw);
+	// The tufts are laid out flat in x and z, so on a steep face they stretch into long pale
+	// shards (docs/MAP_AUDIT.md round 3, the Night Meadow): only on ground flat enough to stand on.
+	ink *= smoothstep(0.72, 0.86, up_y);
 	painted = mix(painted, base * vec3(0.62, 0.74, 0.60), ink * ground_marks);
 	return mix(rgb, painted, green);
+}
+
+// How flat the ground is here, from the triangle itself (screen derivatives), not the vertex
+// normal: the RnL brushes carry smoothed normals that point up across a 60 degree bank.
+float ground_up(vec3 view_vertex, mat4 inv_view) {
+	vec3 wp = (inv_view * vec4(view_vertex, 1.0)).xyz;
+	vec3 gn = cross(dFdx(wp), dFdy(wp));
+	return abs(gn.y) / max(length(gn), 1e-6);
 }
 
 float marking_hash(vec3 p) {
@@ -218,6 +239,25 @@ void fragment() {
 	// into a see-through hill face. The lens guard keeps it off the grass instead.
 	if (!IN_SHADOW_PASS && ground_var <= 0.0) {
 		dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
+		if (foliage) {
+			dither_clip_by(FRAGCOORD.xy, smoothstep(3.0, 3.4, -VERTEX.z));
+		}
+		if (see_through.w > 0.5 && see_exempt < 0.5) {
+			vec3 cam = CAMERA_POSITION_WORLD;
+			vec3 seg = see_through.xyz - cam;
+			float len2 = max(dot(seg, seg), 0.01);
+			vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			float t = dot(wp - cam, seg) / len2;
+			// Only in front of her by more than half a body: what stands right at her stays.
+			float stop = 1.0 - 0.5 / sqrt(len2);
+			if (t > 0.0 && t < stop) {
+				float r = length(wp - cam - seg * t);
+				float tube = mix(0.45, 1.15, clamp(t, 0.0, 1.0));
+				float keep = smoothstep(tube * 0.75, tube, r);
+				keep = max(keep, smoothstep(stop - 0.12, stop, t));
+				dither_clip_by(FRAGCOORD.xy, keep);
+			}
+		}
 	}
 	vec4 c = albedo;
 	if (use_texture) {
@@ -264,7 +304,7 @@ void fragment() {
 		c.rgb = mix(c.rgb, marking_color.rgb, marking_mask(rest_pos));
 	}
 	if (ground_var > 0.0) {
-		c.rgb = ground_paint(c.rgb, ground_pos, -VERTEX.z);
+		c.rgb = ground_paint(c.rgb, ground_pos, -VERTEX.z, ground_up(VERTEX, INV_VIEW_MATRIX));
 	}
 	vec3 rgb = c.rgb;
 	if (use_ao) {

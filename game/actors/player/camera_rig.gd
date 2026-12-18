@@ -547,6 +547,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("zoom_out"):
 		add_zoom_delta(ZOOM_STEP)
 
+	_exclude_lens_passes()
 	# Places the mount for THIS frame's look, not the last physics tick's (see LENS_RADIUS),
 	# and clamps it (see MOUNT_MIN_Z), BEFORE anything below reads it.
 	_resolve_arm()
@@ -557,6 +558,7 @@ func _process(delta: float) -> void:
 	_keep_above_ground()
 	_update_subject_fade()
 	_update_near_fade()
+	_update_see_through()
 	_apply_shake(delta)
 	_apply_speed_fov(delta)
 
@@ -1017,6 +1019,52 @@ func _update_near_fade() -> void:
 			_near_faded.erase(body)
 
 
+## Bodies in the `lens_passes` group (the map's tree trunks, rnl_world.gd) are left out of the
+## arm's sweeps: the lens passes through them and the see-through tube cuts them away.
+var _passes_seen := -1
+
+
+func _exclude_lens_passes() -> void:
+	if not is_inside_tree():
+		return
+	var passes := get_tree().get_nodes_in_group(&"lens_passes")
+	if passes.size() == _passes_seen:
+		return
+	_passes_seen = passes.size()
+	var ex: Array[RID] = []
+	if is_instance_valid(_speed_body) and _speed_body is CollisionObject3D:
+		ex.append((_speed_body as CollisionObject3D).get_rid())
+	for n: Node in passes:
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+			_spring_arm.add_excluded_object((n as CollisionObject3D).get_rid())
+	_sweep_query.exclude = ex
+
+
+## THE PLAYER IS NEVER BEHIND A LEAF (docs/MAP_AUDIT.md round 3): toon.gdshader screen-doors
+## whatever stands on the line from the lens to her chest, so a crown, an eave or a sign between
+## them never hides her. Off while another camera has the screen.
+const SEE_THROUGH_CHEST := 0.9
+var _see_through_on := false
+
+
+func _update_see_through() -> void:
+	var body: Node3D = _speed_body as Node3D if is_instance_valid(_speed_body) else null
+	var live := body != null and is_inside_tree() and _lens_live()
+	if live:
+		var p := body.global_position + Vector3.UP * SEE_THROUGH_CHEST
+		RenderingServer.global_shader_parameter_set(&"see_through", Vector4(p.x, p.y, p.z, 1.0))
+	elif _see_through_on:
+		RenderingServer.global_shader_parameter_set(&"see_through", Vector4.ZERO)
+	_see_through_on = live
+
+
+func _exit_tree() -> void:
+	if _see_through_on:
+		RenderingServer.global_shader_parameter_set(&"see_through", Vector4.ZERO)
+		_see_through_on = false
+
+
 ## True while this rig's camera is the one on screen. The fades are about what stands at
 ## THIS lens (Fable AAA round 2, #4: a cut-in close-up showed Spike and a follower stippled
 ## because they stood by the gameplay camera, which was not even drawing).
@@ -1057,6 +1105,7 @@ func _collect_subject_meshes() -> void:
 		root = body
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		_subject_meshes.append(mesh)
+		mesh.set_instance_shader_parameter(&"see_exempt", 1.0)
 
 
 ## The ancestor CollisionObject3D this rig is mounted under (the Player body), or null
