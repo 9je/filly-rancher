@@ -159,13 +159,16 @@ func _run() -> void:
 func _shoot_all(hud: CanvasLayer, player: CharacterBody3D, rig: Node3D, game_cam: Camera3D,
 		free: Camera3D, suffix: String) -> void:
 	for ph: String in phases:
-		var phase := WorldStateScript.Phase.DAY if ph == "day" else WorldStateScript.Phase.DUSK
+		var phase: int = {"day": WorldStateScript.Phase.DAY, "dusk": WorldStateScript.Phase.DUSK, "night": WorldStateScript.Phase.NIGHT}.get(ph, WorldStateScript.Phase.DAY)
 		var w: Object = ranch.get("_world")
 		if w != null:
 			w.call("pin", phase, WorldStateScript.Weather.CLEAR)
 			var sky: Node = ranch.get("sky_rig")
 			if sky != null and sky.has_method("apply_immediately"):
 				sky.call("apply_immediately", w)
+		var lamps: Node = ranch.get_node_or_null(^"NightLights")
+		if lamps != null:
+			lamps.call("set_level", {"day": 0.0, "dusk": 0.6, "night": 1.0}.get(ph, 0.0))
 		for s: Array in EYE:
 			if not only.is_empty() and not only.has(s[0]):
 				continue
@@ -186,6 +189,10 @@ func _shoot_all(hud: CanvasLayer, player: CharacterBody3D, rig: Node3D, game_cam
 					rig.call("add_look_delta", 0.0, deg_to_rad(-float(s[3])))
 			player.get("visuals").global_rotation.y = heading + PI
 			await _frames(40)
+			var shade_node: Node = ranch.get_node_or_null(^"CharacterShade")
+			if shade_node != null:
+				shade_node.call("settle")
+			await _frames(2)
 			if perf:
 				await _measure("%s_%s" % [s[0], ph])
 			await _save(out.path_join("%s_%s%s.png" % [s[0], ph, suffix]))

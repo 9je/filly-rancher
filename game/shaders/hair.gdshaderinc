@@ -7,3 +7,11 @@
 // Declared right after dither.gdshaderinc in every shader that shares a pony's mesh, so the
 // instance slots line up.
 instance uniform vec4 hair_center = vec4(0.0);
+// IN THE SHADE AS A WHOLE (docs/MAP_AUDIT.md round 4: at dusk the white ponies stayed full
+// bright while the ground round them lay in a building's or a tree's long shadow). A pony takes
+// no cast shadow from the sun's map (cast_shadow 0: it stair-stepped across her own neck), so
+// world/character_shade.gd casts one ray toward the sun from her back and eases this between
+// 0 (in the sun) and 1 (in the shade); toon.gdshader takes the sun's share of her light with
+// it, like the ground's under the same shadow. Declared here, after hair_center, so the slot is
+// the same on the toon, outline and eye materials sharing her mesh (slots match by index).
+instance uniform float world_shade = 0.0;

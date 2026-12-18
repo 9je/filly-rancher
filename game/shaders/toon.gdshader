@@ -24,6 +24,8 @@ global uniform float night_glow;
 global uniform vec4 see_through;
 // 1 on the player's own meshes (camera_rig.gd): she is what the tube keeps in view.
 instance uniform float see_exempt = 0.0;
+// world_shade (in the shade as a whole) is declared in hair.gdshaderinc, for the slots.
+varying float v_world_shade;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -225,6 +227,7 @@ float marking_mask(vec3 p) {
 }
 
 void vertex() {
+	v_world_shade = world_shade;
 	model_normal = NORMAL;
 	rest_pos = CUSTOM0.xyz;
 	VERTEX += bounce_offset(VERTEX);
@@ -359,6 +362,7 @@ void light() {
 		// noise to hide and the ramp only smeared every shadow edge.
 		float aw = max(0.3, fwidth(ATTENUATION) * 0.6);
 		lit = min(lit, mix(1.0, smoothstep(0.5 - aw, 0.5 + aw, ATTENUATION), cast_shadow));
+		lit = min(lit, 1.0 - v_world_shade);
 	} else {
 		// Omni and spot lights keep a soft distance falloff but still band the surface.
 		falloff = ATTENUATION;

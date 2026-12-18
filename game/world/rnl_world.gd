@@ -38,6 +38,18 @@ var h_ny := 0
 var placements := {}
 ## Where every tree stands (its foot), for encounters that need one (the glutton's apples).
 var tree_spots: PackedVector3Array = PackedVector3Array()
+## The props library's styled meshes by key, kept for valley_frame.gd's foot-of-the-rim woods
+## (docs/MAP_AUDIT.md round 4).
+var lib_meshes := {}
+## STREET LAMPS LIT AFTER DARK (docs/MAP_AUDIT.md round 4): where each lamppost's lantern
+## hangs, and the lanterns' glass, which night_lights.gd lights at dusk and night.
+var lamp_heads: PackedVector3Array = PackedVector3Array()
+var lamp_glass: Array[ShaderMaterial] = []
+## The lantern's glass in the lamppost mesh's own frame (rnl_yellow_light, y 173 to 194).
+const LAMP_HEAD_LOCAL := Vector3(0, 183.9, 0)
+## Props whose cast shadow is a long thin line on the lawn (round 4: the strings of the town's
+## banners and the wire arch drew one across the Depot lawn); their own flags lose theirs too.
+const NO_SHADOW_KEYS := ["rnl_ponyville_banner", "rnl_wirearch"]
 
 
 static func available() -> bool:
@@ -111,9 +123,18 @@ func _build_props() -> void:
 			if mat != null:
 				_retint(mi.mesh.surface_get_material(i), mat)
 				_mark_foliage(key, mi.mesh.surface_get_material(i), mat)
+				var src_name := String(mi.mesh.surface_get_material(i).resource_name) \
+					if mi.mesh.surface_get_material(i) != null else ""
+				if key == "rnl_lamppost" and src_name.ends_with("yellow_light") and mat is ShaderMaterial:
+					var glass := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+					glass.set_shader_parameter(&"emission", Color(1.0, 0.78, 0.45))
+					glass.set_shader_parameter(&"emission_energy", 0.0)
+					lamp_glass.append(glass)
+					mat = glass
 				mesh.surface_set_material(i, mat)
 		meshes[key] = mesh
 	lib.free()
+	lib_meshes = meshes
 	var holder := Node3D.new()
 	holder.name = "Props"
 	add_child(holder)
@@ -167,6 +188,11 @@ func _build_props() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key
 		mmi.multimesh = mm
+		if NO_SHADOW_KEYS.any(func(k: String) -> bool: return key.begins_with(k)):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if key == "rnl_lamppost":
+			for i in xfs.size():
+				lamp_heads.append(mm.get_instance_transform(i) * LAMP_HEAD_LOCAL)
 		holder.add_child(mmi)
 	_dress(meshes, holder, solids)
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])

@@ -34,6 +34,7 @@ func _ready() -> void:
 	_stand(WORKS, WORKS_AT, WORKS_SCALE, &"building")
 	_build_rainbow()
 	_plant_ridges()
+	_plant_foot()
 
 
 ## THE RIM IS MEADOW, NOT MINT (docs/MAP_AUDIT.md M11, M12). Its flat leaf greens, lit by the
@@ -313,6 +314,105 @@ static func _ridge_finish(st: SurfaceTool) -> Mesh:
 	m.roughness = 1.0
 	mesh.surface_set_material(0, m)
 	return mesh
+
+
+## WOODED HILLS, NOT A GREEN WALL (docs/MAP_AUDIT.md round 4). Past the west and south-west
+## walls the rim rose as large plain slopes (edge_west, edge_sw) that read as the end of the map.
+## The valley's own RnL trees and big bushes stand along the foot of the rim: bushes and a thick
+## line of trees at the wall, thinning up the slope. Random points over the rim's faces outside
+## the walls, seeded so they never move; one MultiMesh per model per FOOT_CHUNK square, culled
+## past FOOT_RANGE like the valley's dressing, no shadows (the far cascade drew blocks).
+const FOOT_KEYS: Array[String] = ["rnl_jaketree2_revamp", "rnl_talltree1_revamp",
+	"rnl_talltree2_revamp", "rnl_tree5_revamp"]
+const FOOT_BUSH := "rnl_ponyville_bush3_big"
+## Metres outside the walls the woods reach, and one tree per this many square metres at the wall.
+const FOOT_DEPTH := 46.0
+const FOOT_AREA := 70.0
+const FOOT_CHUNK := 48.0
+const FOOT_RANGE := 190.0
+var foot_count := 0
+
+
+## The west side and the south-west, the stretches the audit found bare.
+static func _foot_side(p: Vector2) -> bool:
+	return p.x < -100.0 or (p.y > 90.0 and p.x < -10.0)
+
+
+func _plant_foot() -> void:
+	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
+	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
+	if rim == null or rnl == null or not RnlLayout.active or not _rnl_bounds.has_area():
+		return
+	var meshes: Dictionary = rnl.get("lib_meshes")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261218
+	var chunks := {}
+	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+				else PackedInt32Array()
+			var tri_count := idx.size() / 3 if idx.size() > 0 else verts.size() / 3
+			for t in tri_count:
+				var a := mi.global_transform * verts[idx[t * 3] if idx.size() > 0 else t * 3]
+				var b := mi.global_transform * verts[idx[t * 3 + 1] if idx.size() > 0 else t * 3 + 1]
+				var c := mi.global_transform * verts[idx[t * 3 + 2] if idx.size() > 0 else t * 3 + 2]
+				var cross := (b - a).cross(c - a)
+				if cross.normalized().y < 0.35:
+					continue
+				var mid := (a + b + c) / 3.0
+				var mid2 := Vector2(mid.x, mid.z)
+				if not _foot_side(mid2) or RnlLayout.BOUNDS.has_point(mid2):
+					continue
+				if RnlWorld._rect_distance(RnlLayout.BOUNDS, mid2) > FOOT_DEPTH + 20.0:
+					continue
+				var want := cross.length() * 0.5 / FOOT_AREA
+				var count := int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0)
+				for k in count:
+					var u := rng.randf()
+					var v := rng.randf()
+					if u + v > 1.0:
+						u = 1.0 - u
+						v = 1.0 - v
+					var p := a + (b - a) * u + (c - a) * v
+					var p2 := Vector2(p.x, p.z)
+					var d := RnlWorld._rect_distance(RnlLayout.BOUNDS, p2)
+					if RnlLayout.BOUNDS.has_point(p2) or d < 1.5 or d > FOOT_DEPTH:
+						continue
+					# Thick at the wall, thinning up the slope.
+					if rng.randf() > lerpf(1.0, 0.35, d / FOOT_DEPTH):
+						continue
+					var key: String = FOOT_BUSH if d < 7.0 and rng.randf() < 0.55 \
+						else FOOT_KEYS[rng.randi() % FOOT_KEYS.size()]
+					var sc := rng.randf_range(0.0088, 0.0128) * (1.25 if key == FOOT_BUSH else 1.0)
+					var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
+						p + Vector3(0, -0.5, 0))
+					var ck := "%s@%d,%d" % [key, floori(p.x / FOOT_CHUNK), floori(p.z / FOOT_CHUNK)]
+					if not chunks.has(ck):
+						chunks[ck] = []
+					(chunks[ck] as Array).append(xf)
+	for ck: String in chunks:
+		var mesh: Mesh = meshes.get(ck.get_slice("@", 0))
+		if mesh == null:
+			continue
+		var list: Array = chunks[ck]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		foot_count += list.size()
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Foot_" + ck.replace("@", "_").replace(",", "_")
+		mmi.multimesh = mm
+		mmi.visibility_range_end = FOOT_RANGE
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+	print("VALLEY_FOOT %d trees and bushes in %d chunks" % [foot_count, chunks.size()])
 
 
 ## One show tree: a short trunk under a round canopy, flat-shaded in the toon band.
