@@ -23,7 +23,7 @@ func _init(slot_name: StringName = &"") -> void:
 	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_NONE
 	flat = true
-	tooltip_text = "Any colour"
+	tooltip_text = "Any color"
 	name = "AnyColour_%s" % slot_name
 
 

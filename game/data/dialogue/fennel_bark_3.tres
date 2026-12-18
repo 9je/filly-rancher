@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Dialogue" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/dialogue.gd" id="1_dlg"]
+
+[resource]
+script = ExtResource("1_dlg")
+id = &"fennel_bark_3"
+speaker = &"fennel"
+priority = 0
+once = false
+bark = true
+when = {
+"chapters": [0, 1],
+"flags_none": ["color_day"]
+}
+nodes = Array[Dictionary]([{
+"id": "start",
+"text": "Pens are for keeping. Don't let anypony tell you different.",
+"who": "fennel",
+"mood": "neutral",
+"anim": "look"
+}])

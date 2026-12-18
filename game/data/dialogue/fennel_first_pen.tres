@@ -15,7 +15,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "two",
-"text": "Fennel. Over the hill. Catch a Drifter, she'll need a pen. Build on that plot by your porch.",
+"text": "Fennel. Over the hill. You catch a Drifter, she'll want a pen. That plot by your porch'll do.",
 "who": "fennel",
 "mood": "neutral",
 "flag": "met_fennel",
@@ -23,7 +23,7 @@ nodes = Array[Dictionary]([{
 "next": "three"
 }, {
 "id": "three",
-"text": "Then feed her. No two like the same. My old treat pouch. Toss one, watch her ears.",
+"text": "Here. My old treat pouch. Toss one, watch her ears. No two like the same thing.",
 "who": "fennel",
 "mood": "happy",
 "event": "gift_treat_pouch",
@@ -36,13 +36,12 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "likes",
-"text": "Try things. One who loves it comes trotting. Hay's safe.",
+"text": "Try things. The right one, she comes trotting. Hay's never wrong. Happy ones make gems.",
 "who": "fennel",
-"mood": "neutral",
-"next": "else"
+"mood": "neutral"
 }, {
 "id": "else",
-"text": "Fed and settled, she makes gems. Keep her happy. That's the whole job.",
+"text": "Fed and settled, she makes gems. Keep her happy. That's the whole job. Was for me, anyhow.",
 "who": "fennel",
 "mood": "happy"
 }])

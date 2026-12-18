@@ -529,7 +529,7 @@ func test_marigold_states_the_quota_at_the_counter() -> void:
 	_menu.quota_provider = func() -> Dictionary:
 		return {"quota": 2, "day": 7, "delivered": 0, "balance": 25000}
 	_menu.open()
-	assert_eq(_menu.clerk_line(), "I need 2 colour by dawn. You've brought 0!")
+	assert_eq(_menu.clerk_line(), "I need 2 color by dawn. You've brought 0!")
 	_menu.rows_provider = func() -> Array[Dictionary]: return []
 	_menu.refresh()
-	assert_string_contains(_menu.clerk_line(), "I need 2 colour by dawn")
+	assert_string_contains(_menu.clerk_line(), "I need 2 color by dawn")

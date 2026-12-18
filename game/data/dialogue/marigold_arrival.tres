@@ -15,13 +15,13 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Welcome, {name}! Marigold Mayfair, Cloudsdale Weather! Sunny Acres is all yours!",
+"text": "Welcome, {name}! Marigold Mayfair, Cloudsdale Weather. The ranch is yours, and the weather's included!",
 "who": "marigold",
 "mood": "happy",
 "next": "three"
 }, {
 "id": "three",
-"text": "You've joined our Wayward Pony Program! The meadows are full of Drifters. Blank flanks, sweet heads.",
+"text": "The meadows are full of Drifters. Lost little ponies, blank flanks, sweet heads. They just need somepony!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
@@ -34,13 +34,14 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "lost",
-"text": "A little forgetful! A good home fixes that.",
+"text": "Forgetful, that's all! I was a Drifter once. Now look: a sash! Walk softly, stay close. One's by the gate!",
 "who": "marigold",
 "mood": "happy",
-"next": "how"
+"flag": "has_scoop",
+"event": "give_scoop"
 }, {
 "id": "how",
-"text": "Your Scoop! Ponies come by trust: walk softly and stay close. One's grazing past the gate!",
+"text": "Win her trust! Walk softly and stay close till she's sure of you. One's grazing past the gate!",
 "who": "marigold",
 "mood": "happy",
 "flag": "has_scoop",

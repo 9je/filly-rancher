@@ -12,11 +12,8 @@ two [fennel happy look] Mind the cards. My Clover's. Six years at the Academy. W
 three [fennel neutral] "Having a wonderful time. I found my talent." Never says what.
   * Can I read one? -> read
   * You miss her. -> miss
-read [fennel neutral] Go on. They're all the same.
-  -> end
-miss [fennel sad] Every morning.
-  -> end
-end [fennel neutral look] She used to write me whole novels.
+read [fennel neutral look] Go on. They're all the same. She used to write me whole novels.
+miss [fennel sad] Every morning. She used to write me whole novels.
 
 === pip_cloud_line
 speaker: pip
@@ -177,7 +174,7 @@ bark: true
 once: false
 when: {"flags_all": ["invited"], "flags_none": ["reveal_done"]}
 
-start [tumble sad] I practised the hoof-shake. In case.
+start [tumble sad] I practiced the hoof-shake. In case.
 
 # ----- Color Day barks (P8, playtest 2026-11-08 item 16) ---------------------------------
 # The town on the morning of the lift. Innocent words; the unease is in the face and the beat

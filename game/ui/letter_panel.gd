@@ -267,6 +267,8 @@ func open(letter: Dictionary) -> bool:
 	_open = true
 	visible = true
 	refresh()
+	# A LETTER IS HEARD (friends build): the envelope tearing open, as the pause menu's does.
+	MenuStyleScript._sound_call(&"play", [&"mail_open"])
 	opened.emit()
 	return true
 
@@ -276,6 +278,7 @@ func close() -> void:
 		return
 	_open = false
 	visible = false
+	MenuStyleScript.tick_back()
 	# A pager belongs to the one mailbox visit that set it.
 	clear_pager()
 	closed.emit()

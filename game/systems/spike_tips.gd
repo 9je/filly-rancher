@@ -20,11 +20,11 @@ extends RefCounted
 
 ## [icon, head, hint] for the general tips, in turn.
 const GENERAL: Array = [
-	["catch", "Hold right mouse to scoop", "Sneak behind skittish ones"],
-	["apple", "Each has a favourite food", "Toss it: she glows"],
-	["social", "A friend in the pen", "Happier ponies, more gems"],
+	["catch", "Walk softly, win her over", "Sneak up on the skittish ones"],
+	["apple", "Each has a favorite food", "Toss it: she glows"],
+	["social", "A friend in the pen", "Happy ponies, shinier gems"],
 	["market", "Sell gems at the Market", "Bits buy bigger pens"],
-	["sighting", "Tumble spots rare ones", "Follow the sparkles"],
+	["sighting", "Tumble spots the rare ones", "Follow the sparkles"],
 	["rain", "Rain and night bring others", "Look after dark"],
 	["pen_grand", "Grand Pen holds eight", "Big Pen holds six"],
 	["depot_cart", "Every family sends thanks", "Named ponies ask first"],

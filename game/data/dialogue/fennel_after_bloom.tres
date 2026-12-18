@@ -17,7 +17,7 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Heard the fuss. One of yours found her mark. Best thing can happen to a pony.",
+"text": "Heard the fuss. One of yours found her mark. Best thing can happen to a pony. My Clover glowed like that.",
 "who": "fennel",
 "mood": "happy",
 "flag": "fennel_saw_bloom"

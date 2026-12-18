@@ -15,14 +15,14 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "Hee! You missed! I'm too wiggly.",
+"text": "Hee! You walked right past me! I'm too wiggly to catch. Everypony says.",
 "who": "tumble",
 "mood": "happy",
 "anim": "hop",
 "next": "three"
 }, {
 "id": "three",
-"text": "You live in the big empty house? Can I come? I know where ALL the ponies hide!",
+"text": "You live in the big empty house? Can I live there too? I know where ALL the ponies hide!",
 "who": "tumble",
 "mood": "happy",
 "anim": "look",
@@ -35,13 +35,14 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "home",
-"text": "The meadow. The others forget my name.",
+"text": "The meadow. The other Drifters forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!",
 "who": "tumble",
 "mood": "neutral",
-"next": "yes"
+"flag": "tumble_joined",
+"event": "tumble_join"
 }, {
 "id": "yes",
-"text": "Yay! I'm Tumble! I point, you scoop!",
+"text": "Yay! I'm Tumble! I point, you sneak. Best team in the whole valley!",
 "who": "tumble",
 "mood": "happy",
 "anim": "hop",

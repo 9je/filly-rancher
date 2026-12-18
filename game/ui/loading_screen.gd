@@ -57,7 +57,7 @@ const ART := {
 }
 const TIPS: Array[String] = [
 	"A happy pony Blooms sooner. A full pen is not a happy pen.",
-	"Every pony has a favourite food. Her card says which.",
+	"Every pony has a favorite food. Her card says which.",
 	"Skittish ponies bolt if they see you coming. Walk up behind them.",
 	"Bramble buys gems at the Market. Sunny Acres Homes finds ponies families.",
 	"Sleep at the house to end the day. It saves, too.",

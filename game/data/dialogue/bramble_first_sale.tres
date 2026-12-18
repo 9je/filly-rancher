@@ -14,14 +14,14 @@ when = {
 }
 nodes = Array[Dictionary]([{
 "id": "start",
-"text": "A new face! Bramble Butterworth, best stall in Ponyville. Only stall, too.",
+"text": "A new face! Bramble Butterworth, best stall in Ponyville. Also the only stall. Still counts!",
 "who": "bramble",
 "mood": "happy",
 "flag": "met_bramble",
 "next": "two"
 }, {
 "id": "two",
-"text": "Gems in, bits out! Shinier ponies, shinier gems!",
+"text": "Gems in, bits out! Happy ponies make the shiny ones. Cloudy gems I can't sell. Nopony wants cloudy.",
 "who": "bramble",
 "mood": "happy",
 "anim": "nod"

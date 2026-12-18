@@ -99,11 +99,11 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 			if int(s.get("bag", 0)) > 0:
 				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Pen Drifters to Bloom them")
 			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Catch Drifters to Bloom")
-		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's colour")
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's color")
 	if have >= need:
 		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")
 	return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
-		"Colour %d/%d: Bloomed ponies count more" % [have, need])
+		"Color %d/%d: Bloomed ponies count more" % [have, need])
 
 
 ## Act One (Days 1 and 2, Sunny Acres Homes): the Depot's words are kind ones.
@@ -227,7 +227,7 @@ const EXPLAIN := {
 	# AS CARDS, NOT SENTENCES (P9 item 33): "Tip[icon]: head | hint", drawn by hud.gd's toast
 	# rules with the icon, the head in the pill and the hint on a chip.
 	"explained_drifter": ["Drifter", "Tip[drifter]: Drifter: a pony with no mark yet | Catch, pen, look after her"],
-	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play at her pen (E); favourite food and a friend help"],
+	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play at her pen (E); favorite food and a friend help"],
 }
 
 

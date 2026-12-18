@@ -225,4 +225,4 @@ func test_colour_card_says_catch_or_pen_when_nothing_to_bloom() -> void:
 	s["bag"] = 2
 	assert_eq(Objective._requisition_card(s).get("words"), "Pen Drifters to Bloom them")
 	s["drifters"] = 1
-	assert_eq(Objective._requisition_card(s).get("words"), "Bloom ponies for tomorrow's colour")
+	assert_eq(Objective._requisition_card(s).get("words"), "Bloom ponies for tomorrow's color")
