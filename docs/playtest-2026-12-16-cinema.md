@@ -140,3 +140,13 @@ Second-cutscene slot: Fluttershy's bunnies, Applejack's APPLE.MOV and the Maud/P
 
 Finals (in-game walk-ups via cine_ingame.gd, 1920 wide, crf 18): playtest/2026-12-18/take9/<pony>.mp4 for trixie, fluttershy, applejack, rarity, maudpie, rainbowdash, pinkiepie.
 Still open: T8F2 (Fluttershy's second scene, bunnies), the later-visit scene slot (APPLE.MOV, seagulls), T8D1 square floor (map), a real Pinkie voice.
+
+## Polish pass (2026-12-18, branch fb-polish, before the friends build)
+| scene | fix |
+|---|---|
+| Fluttershy's bunnies (visit) | bunnies read gray: Kit.brighten had never run (the balls' plain material_override hid the styler's toon surface overrides). Now toon with a warm shade lift, cream-white in her shade. The bunny on your head is 1.4x and the closing shot is past her shoulder onto you |
+| Maud's rock (seagulls visit) | hoof_offer.gd is a held-up hoof now (upper leg forward, forearm folded up, hoof sole-up) on the camera-side leg; the rock rides the modifier's own hoof pose, toon slate gray; the gift shot is side-on, close on rock and both faces |
+| Applejack (first meeting) | the bucket insert has no close-focus depth of field: apples sharp |
+| Fluttershy (first meeting) | the apology close-up is 26 degrees off her eye-line (was 12): your head is out of the left edge |
+
+Clips: playtest/2026-12-18/polish/ (in-game walk-ups). Left: the bucket's apple heap reads as one red lump with bumps (sharp, but not clearly separate apples); the rock is small in the side-on standoff wide.
