@@ -1138,3 +1138,6 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 - Anything a scene adds to the world is swept after it (skipped scenes leave effects in flight); the player is set facing her with the camera behind.
 - Derpy's opening plays straight after the arrival flyover on a new game, before Marigold; it does not win Derpy over (she stays a wild pony). The sky event's first Derpy crash is replaced by the Rainboom once the opening has played (same joke twice).
 - Lures: Rainbow naps on a cloud (with a body she stands on) where the scene's cloud is; Pinkie is hidden and three balloons on a post mark her spot.
+- Spots moved after in-game walk-up clips: Fluttershy to the Everfree edge trees east of her cottage's hill (the hill's step blocked the walk), Applejack clear of the orchard's wire arch, Trixie to the open west side of the square (her first two spots shared Rarity's approach and then stood in the river). Anything standing within 2.4 m of her spot or yours is folded away for the scene, since the map is dressed in parallel.
+- Rainbow and Pinkie leave the shot at the end of their scenes, so afterwards they wait at the pen yard rather than reappear where they left.
+- The hold-to-skip pill moved to the top letterbox bar: long subtitles ran under it in the bottom one.

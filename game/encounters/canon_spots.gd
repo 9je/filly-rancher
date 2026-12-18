@@ -25,8 +25,8 @@ const SCENES := {
 	&"rainbowdash": {"scene": "rainbow_hi", "spot": Vector2(6.0, -6.0), "you": Vector2(-0.71, 0.71)},
 	# The quiet lakeshore under the castle, away from town.
 	&"octavia": {"scene": "octavia_hi", "spot": Vector2(80.0, -37.0), "you": Vector2(1.0, 0.0)},
-	# The open east end of the square, room for her stage and a crowd.
-	&"trixie": {"scene": "trixie_hi", "spot": Vector2(22.0, -4.0), "you": Vector2(-1.0, 0.0)},
+	# The open west side of the square by the fountain, room for her stage and a crowd.
+	&"trixie": {"scene": "trixie_hi", "spot": Vector2(-8.0, -3.0), "you": Vector2(1.0, 0.0)},
 	# Just up the lane from Sugarcube Corner.
 	&"pinkiepie": {"scene": "pinkie_hi", "spot": Vector2(-12.0, -18.0), "you": Vector2(0.6, 0.8)},
 	# Outside the Carousel Boutique.
