@@ -42,8 +42,27 @@ plays shown, and the follow-home line ("looks a little funny").
 ## Built (2026-12-18, game/actors/player/encounters.gd)
 Race (Show-off), Seek (Escape Artist), Buck (Glutton), Creep (Skittish), Tiptoe (Sleepyhead),
 Flower (Loner). Each ends on her own happy beat (a hop, nod or laugh) before the catch moment;
-a one-line toast of under 8 words says the verb the first time. Night Owl, Social and Sparkler
-still use the trust ring. Clips: game/scenes/test/encounter_clip.gd --scene=<name>.
+a one-line toast of under 8 words says the verb the first time.
+Clips: game/scenes/test/encounter_clip.gd --scene=<name>.
+
+## Every pony has a game (2026-12-18, second pass)
+The trust ring is now only the first catch's tutorial (hunt.gd first_easy). After that:
+- Night Owl, STARS: by day she dozes ("Come back at dusk"). After dark she lies looking up; sit
+  within 2.6 m and keep still, and shooting stars cross the sky. She gasps at each and a little
+  star lights over her head; three and she is won. Moving breaks the moment, not the count.
+- Social, FRIENDS: arrive with a pony of yours within 10 m and the two touch noses. Alone, she
+  says she wants to meet your friends; after two lonely visits (or 6 s hanging about) she tags
+  along, and walking her within 4 m of any other pony does it.
+- Sparkler, SPARKLE: she flicks sparkles up; a gold ring on the grass (tightening as it falls)
+  shows where each lands. Be under three. Twelve flicks without three catches and she is bored.
+- Glutton with no tree near, TREATS: she trots after you sniffing your pouch; toss her three
+  treats (F) while she is within 5 m. Outrun her and the count restarts. Pouch empty: a flower
+  glints nearby; pick it and give it to her.
+- Sleepyhead with no tree: she naps on the open grass; tiptoe works anywhere.
+- No quirk: a stable pick (by her name) of FLOWER, SPARKLE or CREEP.
+Progress in the new games is a row of little stars over her head, never text. Any of the new
+games left unfinished for 150 s lets her go ("She wandered off") and she rests 20 s before it
+can start again. Tuning (F9): enc.star_every, enc.sparkle_fall, enc.treat_reach.
 
 ## Why it serves the story
 You learn who each pony is by playing her scene, which is exactly what makes the Depot hurt

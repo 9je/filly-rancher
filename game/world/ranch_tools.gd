@@ -71,6 +71,9 @@ func _free_to_act() -> bool:
 func _physics_process(delta: float) -> void:
 	if ranch == null or _gs() == null or not bool(ranch.get("_interactive")):
 		return
+	var enc := _encounters()
+	if enc != null and not enc.pantry.is_valid():
+		enc.pantry = _treats_in_pantry
 	_treat_cd = maxf(0.0, _treat_cd - delta)
 	_whistle_cd = maxf(0.0, _whistle_cd - delta)
 	_gallop_cd = maxf(0.0, _gallop_cd - delta)
@@ -145,12 +148,25 @@ func toss_treat() -> int:
 	var pouch := owns(&"treat_pouch")
 	var pantry: Inventory = _gs().get("inventory")
 	var target := _aimed_pony()
+	# A GLUTTON BEGGING AT YOUR POUCH (Encounters TREATS): the treat goes straight to her.
+	var enc := _encounters()
+	var beggar: Node3D = enc.treat_target() if enc != null else null
+	if beggar != null:
+		target = beggar
 	var food := _pick_food(pantry, target)
 	if food == &"":
+		if beggar != null:
+			enc.pouch_empty(beggar)
+			return 0
 		ranch.call("_toast", "Pouch empty. Feed at the Market.")
 		return 0
 	_treat_cd = TREAT_COOLDOWN
 	pantry.remove(food, 1)
+	if beggar != null:
+		_fly(food, beggar.global_position + Vector3(0, 1.1, 0))
+		enc.fed(beggar)
+		used.emit(&"treat_pouch")
+		return 1
 	var at := _landing() if pouch else _drop_point()
 	_fly(food, at)
 	var came := 0
@@ -171,6 +187,22 @@ func toss_treat() -> int:
 	ranch.call("_novelty", "mechanic", "first_treat", "Tossed a treat from the Treat Pouch" if pouch else "Dropped a treat for a pony")
 	used.emit(&"treat_pouch")
 	return came
+
+
+func _encounters() -> Encounters:
+	var hunt: Node = ranch.get("hunt") if ranch != null else null
+	return hunt.get("encounters") as Encounters if hunt != null else null
+
+
+## Treats in the pantry (for a glutton begging at the pouch).
+func _treats_in_pantry() -> int:
+	var pantry: Inventory = _gs().get("inventory") if _gs() != null else null
+	if pantry == null:
+		return 0
+	var n := 0
+	for f in PonyTraitsScript.FOODS:
+		n += pantry.count(f)
+	return n
 
 
 func _pick_food(pantry: Inventory, target: Node3D) -> StringName:
