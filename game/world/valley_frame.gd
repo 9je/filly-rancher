@@ -48,6 +48,7 @@ func _paint_rim() -> void:
 	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
 	if rim == null:
 		return
+	_press_rim(rim)
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
 		for si in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(si) as ShaderMaterial
@@ -56,7 +57,64 @@ func _paint_rim() -> void:
 			m.set_shader_parameter(&"ground_var", 1.0)
 			m.set_shader_parameter(&"ground_tint", RIM_TINT)
 			m.set_shader_parameter(&"ground_marks", 1.0)
+			m.set_shader_parameter(&"shadow_fill", 0.48)
 			rim_mats.append(m)
+	# THE LENS STOPS AT THE RIM (docs/MAP_AUDIT.md M14). At the valley's corners the rim rises
+	# inside the walls, and with nothing to stop it the lens swung into the hill and the screen
+	# went one flat green. It is solid to the camera only (CANOPY): the walls still say where
+	# the player may go.
+	var body := StaticBody3D.new()
+	body.name = "RimLensStop"
+	body.collision_layer = preload("res://world/collision_layers.gd").CANOPY
+	body.collision_mask = 0
+	rim.add_child(body)
+	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
+		var shape := CollisionShape3D.new()
+		shape.shape = mi.mesh.create_trimesh_shape()
+		shape.transform = rim.global_transform.affine_inverse() * mi.global_transform
+		body.add_child(shape)
+
+
+## THE RIM STAYS OUTSIDE THE WALLS (docs/MAP_AUDIT.md M14). The rim was laid out for the old,
+## smaller map. Inside the RnL valley's walls it rose above the walkable ground at the corners,
+## so at the south-west corner the player stood under the hill: the lens started inside it and
+## the screen went one flat green. Every rim vertex inside the walls is pressed below the RnL
+## ground, so the rim begins at the wall.
+const RIM_PRESS_UNDER := 0.6
+var _rnl_bounds := Rect2()
+
+
+func _press_rim(rim: Node3D) -> void:
+	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
+	if rnl == null or not RnlLayout.active:
+		return
+	_rnl_bounds = RnlLayout.BOUNDS
+	var moved := 0
+	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
+		var src := mi.mesh as ArrayMesh
+		if src == null:
+			continue
+		var out := ArrayMesh.new()
+		var xf := mi.global_transform
+		var inv := xf.affine_inverse()
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in verts.size():
+				var w := xf * verts[i]
+				if _rnl_bounds.has_point(Vector2(w.x, w.z)):
+					var floor_y := float(rnl.call("height_at", w.x, w.z)) - RIM_PRESS_UNDER
+					if w.y > floor_y:
+						w.y = floor_y
+						verts[i] = inv * w
+						moved += 1
+			arr[Mesh.ARRAY_VERTEX] = verts
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(si, mi.get_active_material(si))
+		mi.mesh = out
+		for si in out.get_surface_count():
+			mi.set_surface_override_material(si, null)
+	print("VALLEY_RIM pressed %d vertices under the RnL ground" % moved)
 
 
 ## TREE LINES ON THE RIDGES (Fable AAA round 3, #2 and #10: "the far hills are bald pale
@@ -99,6 +157,8 @@ func _plant_ridges() -> void:
 				var mid := (a + b + c) / 3.0
 				if mid.y < 3.0 or maxf(absf(mid.x), absf(mid.z)) < 114.0:
 					continue
+				if _rnl_bounds.has_area() and _rnl_bounds.grow(4.0).has_point(Vector2(mid.x, mid.z)):
+					continue  # a pressed-down face inside the RnL walls (_press_rim)
 				var want := area / 260.0
 				var count := int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0)
 				for k in count:
