@@ -33,7 +33,53 @@ The owner's bar: "I want the map to be spotless ... good scenery ... whatever it
 | M13 | North meadows, East Field, valley edges | The camera (and the player) passed through houses and big bushes. RnL's 3D skybox was converted at full scale and part of it stands inside the walls: a row of 11 skybox houses along the north meadows and about 45 small trees, none with a collider. | (reported from clips) | Each backdrop mesh inside the valley gets a collider: a house its own mesh on PROPS, a tree a trunk and a CANOPY crown ball (`rnl_world.gd _solid_backdrop`). Checked with a new headless sweep, `scenes/test/cam_solid_probe.gd`: lens-height rays from 8 sides at 3 heights against the camera's probe mask, for all 1729 tall things. | FIXED. Open before: 81 (55 inside the walls). After: 29, all outside the walls or a pinned banner and boulder. |
 | M14 | South-west corner, and wherever the old rim rose inside the walls | The screen went one flat green: at the corner the rim's surface stood above the RnL walkable ground, so the player was under the hill and the lens started inside it. Round 1 hid it behind the near-lens dither as a see-through smear. | r2_grid/edge_sw_day.png (and map_after3/edge_sw_day.png) | Every rim vertex inside RnlLayout.BOUNDS is pressed 0.6 m under the RnL ground (`valley_frame.gd _press_rim`, 13345 vertices), so the rim begins at the wall; ridge trees skip the pressed faces. The rim is also solid to the lens alone (CANOPY, RimLensStop). Checked headless with `scenes/test/lens_probe.gd`: before, the forward ray hit the rim 0.30 m from the lens; after, 7.2 m. | FIXED. After: r2_final2/edge_sw_day.png, edge_sw_dusk.png. This also took away the last pale face behind the homestead (M2; r2_final2/hollow2_day.png). |
 | M15 | Every meadow at dusk | With the deeper grass base, ground in shadow under the low dusk fill read as muddy olive. | r2_grid/north_meadow_dusk.png, orchard_dusk.png | Grass and rim take a lighter shadow fill (0.48 against a prop's 0.34; `GRASS_SHADOW_FILL`). | PARTLY. The shadowed patches lift (r2_final/meadow_ne_dusk.png), but most of the olive is the lit dusk color on the deeper green (r2_final/orchard_dusk.png barely changed). It reads as evening; left as it is. |
-| M16 | North edge, about (0 to 30, -130) | A flat pale teal sheet under the belt trees reads as shallow water. Present since round 1. | r2_final2/edge_north_day.png, map_after4/edge_north_day.png | Tried: pulling teal grass texels toward green in ground_paint. No change (r2_final3/edge_north_day.png), so it is not a grass brush; most likely the RnL water plane where the ground dips below it. Reverted. | OPEN. Next: probe the material under (10, -130) and either drop the water plane there or raise the ground. |
+| M16 | North edge, about (0 to 30, -130) | A flat pale teal sheet under the belt trees reads as shallow water. Present since round 1. | r2_final2/edge_north_day.png, map_after4/edge_north_day.png | Round 3 found it with `scenes/test/ray_material_probe.gd`: the ground there is the brush `rnl_ponyville_grass_noise_01_04_blend_nosprite`, which blends into `grass_noise_04`, a blue teal fill (82, 131, 154, hue 0.55). The paint's green mask skipped it. Every grass material now remaps that hue to the meadow's yellow green (`rnl_world.gd GRASS_TEAL_REMAP`, toon.gdshader `hue_remap`). | FIXED (round 3). Before: r3/before_edge_north_day.png. After: r3/after_edge_north_day.png (pixel (1000, 600) went from (87, 141, 142) to (92, 131, 75)). |
+
+## Round 3 (branch fb-map3, 2026-12-18): the independent review (docs/MAP_REVIEW_R2.md)
+Frames: `playtest/2026-12-18/r3/` (local). `triage/` is the review's grid re-shot on this build before any round 3 change (from a clean checkout of e596cf7), with the real gameplay camera: the CameraRig with its collision on, and the player placed and turned by `map_audit.gd`. `first_view.png` is new: the first frame of a new game as the boot leaves it, no pose. The pairs are `r3/before_<view>.png` / `r3/after_<view>.png`, 1280 wide.
+
+### Triage: real or artifact
+| review item | verdict on this build | why |
+|---|---|---|
+| square_s: camera in a tree, player not visible | REAL | Not a canopy pose: a small tree stands right behind her, its crown ball stopped the lens, the arm pulled in to her head and her own close-up fade hid her. Any tree behind her in play does the same. |
+| strip_gate: head in a canopy | POSE, with a real part | The pose stands her inside a 2.8 m tree. The real part: the crown and trunk between the lens and her hid her. |
+| strip_gate: tan square decal under her | POSE | The square bed of the small tree she is posed inside. |
+| north_meadow2: brown slab, floating roof | POSE | She is posed against one of the skybox houses inside the north meadow (solid since M13); the slab is its roof eave at the lens. |
+| home_spawn: sign in the lens, camera on a wall, door halo | POSE for the wall and the halo; REAL for the sign | The real first view (`triage/first_view.png`, at (-75, 11)) is clean: signpost, two ponies, the street. The pose stands her against the Depot wall. But the 4.4 m Sunny Acres Homes board stayed solid 2 m from the lens. |
+| nightmeadow: giant pale jagged shapes | REAL | Not the grass texture: the pale lime `PadUnderlay` sheet (`rnl_world.gd _pad_underlay`, a StandardMaterial at the height grid minus 6 cm) broke through the bank, where the grid's smooth sample stands above the brush's big flat triangles. |
+| edge_north/edge_sw/edge_west: flat green wall, block shadows, big strokes | REAL | The rim faces are plain and pale; belt-tree shadows land on them as hard dark blocks; the ink tufts are laid out flat in x and z, so on a bank they stretch into long strokes. |
+| edge_north: pale teal sheet (M16) | REAL | See M16. |
+| lake: flat teal, blurry shore | NOT REPRODUCED | `triage/lake_day.png` and `a4/air_lake_day.png` show the lake and the river in the same crisp toon water with a hard bank. |
+| river_bridge: flat purple slab | DESIGN | It is the glazed skybridge of the `rnl_bridged_b_revamp` house, not a bridge deck. Left as it is. |
+| "Spectra Palace" twice | DESIGN, LEFT | The dome's own lettering plus the marquee board (`strip.gd`). The board's headline and sponsor lines are pinned by test_strip.gd and casino_test.gd. |
+| everfree: pony in a trunk, square decal | POSE/AI | A wild pony walking past a trunk. Not on this build's frame. |
+| everfree: bright orange stump, root flares | REAL | The sunlit faces of the brown bark read flat orange. |
+| hollow2: jagged foliage shards | DESIGN | The weeds on the unbought plot (Slot 4, the "290" marker). |
+| hollow2: floating purple leaf and cube | REAL, LEFT | Far backdrop pieces, a few pixels. |
+| Dusk: NPCs bright, lamps unlit | LEFT | Not map geometry. |
+| Hay bales near white | REAL (mild) | The bale texture averages (209, 189, 125); at noon it washed out. |
+| air_town: gray apartment block | LEFT | Severity 1/2, aerial only. |
+
+### Fixes
+| id | what | fix | before / after |
+|---|---|---|---|
+| R3-1 | Nothing between the lens and her | toon.gdshader `see_through` (a global, set by camera_rig.gd every frame while the gameplay lens is live): anything that is not ground and stands in a tube along the line from the lens to her chest screen-doors away. Her own meshes are exempt (`see_exempt`). | before/after_strip_gate_day.png |
+| R3-2 | The lens passes trees | Tree trunks moved to their own body (`TreeTrunks`, still PROPS for her) and, with the crown balls, joined the `lens_passes` group, which the rig's sweeps leave out. Tree materials (leaves and boughs) are `foliage`: they screen-door away within 3.4 m of the lens (not 1 m), so a lens inside a crown looks out of a hollow, not into a leaf or a bough. | before/after_square_s_day.png, _dusk.png, before/after_orchard_day.png, _dusk.png |
+| R3-3 | Night Meadow shards | The pad underlay sinks by the local relief of the height grid (1.5x the spread over one cell), so it stays under a bank; a level pad keeps its 6 cm. The rim is also pressed under the lowest ground within 12 m, not just under its own vertex. | before/after_nightmeadow_day.png, _dusk.png |
+| R3-4 | Wide signs | A board wider than 3.2 m steps aside within 1.2x its half width (the Depot's 2.7 m), and its hanging arm goes with it (it was a black bar across the sky). | before/after_home_spawn_day.png |
+| R3-5 | World edges | Ink tufts fade out on ground steeper than about 40 degrees (slope from the triangle itself: the brushes carry smoothed normals); belt-tree shadows on the rim are a light wash (`RIM_SHADOW` 0.35); the rim tint is a little deeper. | before/after_edge_north_day.png, edge_west_day.png, edge_sw_day.png |
+| R3-6 | M16 teal | See M16. | before/after_edge_north_day.png |
+| R3-7 | Orange bark, white hay | `rnl_world.gd RETINT`: trunk, stump and hay albedo multiplied down once per shared material. | before/after_everfree_day.png |
+| R3-8 | Fallen logs | A big fallen log gets a box (it was under SOLID_MIN_HEIGHT, so she walked into it); the two baked dressing logs are dropped. | (no frame) |
+
+Probes added: `scenes/test/ray_material_probe.gd` (which mesh surface a fan of rays meets), `scenes/test/mat_probe.gd` (an RnL prop's materials), `scenes/test/water_probe.gd` (where a ground surface stands over the walkable ground).
+
+Performance (`--perf`, after all fixes, RX 9070, 1600x900): the town square at dusk is still the slowest view at 110 fps (7.5 ms GPU); square_s 129 to 145 fps, home_spawn 172, orchard 206 to 212, every edge view over 260. No geometry was added (about 380 fewer dressing draws; trunks only moved body).
+
+### Left after round 3
+- The rim faces behind the belt (edge_west, edge_sw) are still large plain slopes: softer and deeper in tone now, but no extra tree lines on them.
+- A long thin shadow line on the Depot lawn (a rope or pole), the skybox houses inside the north meadow seen up close, the floating far leaf and cube at hollow2, the duplicated Spectra Palace name, the gray apartment block from the air, NPC brightness at dusk.
+- The review's top 5 item 4 (lake toon water) did not reproduce on this build.
 
 ## Performance (round 2, item 6)
 Measured by `map_audit.gd --perf`: 120 frames per view with vsync off, at 1600x900 on the RX 9070. GPU time comes from the viewport's measured render time. Wall-clock frame time is CPU-noisy (other agents share the machine), so the GPU column is the comparison.
