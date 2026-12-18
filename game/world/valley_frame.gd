@@ -325,10 +325,11 @@ static func _ridge_finish(st: SurfaceTool) -> Mesh:
 const FOOT_KEYS: Array[String] = ["rnl_jaketree2_revamp", "rnl_talltree1_revamp",
 	"rnl_talltree2_revamp", "rnl_tree5_revamp"]
 const FOOT_BUSH := "rnl_ponyville_bush3_big"
+const LayersScript := preload("res://world/collision_layers.gd")
 ## Metres outside the walls the woods reach, and one tree per this many square metres at the wall.
 const FOOT_DEPTH := 46.0
-const FOOT_AREA := 70.0
-const FOOT_CHUNK := 48.0
+const FOOT_AREA := 30.0
+const FOOT_CHUNK := 96.0
 const FOOT_RANGE := 190.0
 var foot_count := 0
 
@@ -339,61 +340,61 @@ static func _foot_side(p: Vector2) -> bool:
 
 
 func _plant_foot() -> void:
-	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
 	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
-	if rim == null or rnl == null or not RnlLayout.active or not _rnl_bounds.has_area():
+	if rnl == null or not RnlLayout.active or not _rnl_bounds.has_area():
 		return
+	# Seated by a ray down onto whatever is the surface there: the RnL hills past the walls
+	# (PROPS), the ground, or the rim (its lens stop). Colliders are in the space a physics
+	# frame after they are built.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	for n: Node in get_tree().get_nodes_in_group(&"lens_passes"):
+		if n is CollisionObject3D:
+			skip.append((n as CollisionObject3D).get_rid())
+	# Not the invisible boundary walls (terrain.gd, 80 m tall): their tops are not ground.
+	var terrain: Variant = get_parent().get("terrain")
+	if terrain is CollisionObject3D:
+		skip.append((terrain as CollisionObject3D).get_rid())
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = LayersScript.TERRAIN | LayersScript.PROPS | LayersScript.CANOPY
+	q.exclude = skip
 	var meshes: Dictionary = rnl.get("lib_meshes")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261218
 	var chunks := {}
-	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null:
-			continue
-		for si in mi.mesh.get_surface_count():
-			var arrays := mi.mesh.surface_get_arrays(si)
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
-				else PackedInt32Array()
-			var tri_count := idx.size() / 3 if idx.size() > 0 else verts.size() / 3
-			for t in tri_count:
-				var a := mi.global_transform * verts[idx[t * 3] if idx.size() > 0 else t * 3]
-				var b := mi.global_transform * verts[idx[t * 3 + 1] if idx.size() > 0 else t * 3 + 1]
-				var c := mi.global_transform * verts[idx[t * 3 + 2] if idx.size() > 0 else t * 3 + 2]
-				var cross := (b - a).cross(c - a)
-				if cross.normalized().y < 0.35:
-					continue
-				var mid := (a + b + c) / 3.0
-				var mid2 := Vector2(mid.x, mid.z)
-				if not _foot_side(mid2) or RnlLayout.BOUNDS.has_point(mid2):
-					continue
-				if RnlWorld._rect_distance(RnlLayout.BOUNDS, mid2) > FOOT_DEPTH + 20.0:
-					continue
-				var want := cross.length() * 0.5 / FOOT_AREA
-				var count := int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0)
-				for k in count:
-					var u := rng.randf()
-					var v := rng.randf()
-					if u + v > 1.0:
-						u = 1.0 - u
-						v = 1.0 - v
-					var p := a + (b - a) * u + (c - a) * v
-					var p2 := Vector2(p.x, p.z)
-					var d := RnlWorld._rect_distance(RnlLayout.BOUNDS, p2)
-					if RnlLayout.BOUNDS.has_point(p2) or d < 1.5 or d > FOOT_DEPTH:
-						continue
-					# Thick at the wall, thinning up the slope.
-					if rng.randf() > lerpf(1.0, 0.35, d / FOOT_DEPTH):
-						continue
-					var key: String = FOOT_BUSH if d < 7.0 and rng.randf() < 0.55 \
-						else FOOT_KEYS[rng.randi() % FOOT_KEYS.size()]
-					var sc := rng.randf_range(0.0088, 0.0128) * (1.25 if key == FOOT_BUSH else 1.0)
-					var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
-						p + Vector3(0, -0.5, 0))
-					var ck := "%s@%d,%d" % [key, floori(p.x / FOOT_CHUNK), floori(p.z / FOOT_CHUNK)]
-					if not chunks.has(ck):
-						chunks[ck] = []
-					(chunks[ck] as Array).append(xf)
+	var b := RnlLayout.BOUNDS.grow(FOOT_DEPTH)
+	var step := sqrt(FOOT_AREA)
+	var x := b.position.x
+	while x < b.end.x:
+		var z := b.position.y
+		while z < b.end.y:
+			var p2 := Vector2(x + rng.randf_range(-0.45, 0.45) * step, z + rng.randf_range(-0.45, 0.45) * step)
+			z += step
+			var d := RnlWorld._rect_distance(RnlLayout.BOUNDS, p2)
+			var roll := rng.randf()
+			if not _foot_side(p2) or RnlLayout.BOUNDS.has_point(p2) or d < 1.5 or d > FOOT_DEPTH:
+				continue
+			# Thick at the wall, thinning up the slope.
+			if roll > lerpf(1.0, 0.35, d / FOOT_DEPTH):
+				continue
+			q.from = Vector3(p2.x, 260.0, p2.y)
+			q.to = Vector3(p2.x, -60.0, p2.y)
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.35 or (hit.position as Vector3).y > 66.0:
+				continue
+			var p: Vector3 = hit.position
+			var key: String = FOOT_BUSH if d < 7.0 and rng.randf() < 0.55 \
+				else FOOT_KEYS[rng.randi() % FOOT_KEYS.size()]
+			var sc := rng.randf_range(0.0088, 0.0128) * (1.25 if key == FOOT_BUSH else 1.0)
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
+				p + Vector3(0, -0.5, 0))
+			var ck := "%s@%d,%d" % [key, floori(p.x / FOOT_CHUNK), floori(p.z / FOOT_CHUNK)]
+			if not chunks.has(ck):
+				chunks[ck] = []
+			(chunks[ck] as Array).append(xf)
+		x += step
 	for ck: String in chunks:
 		var mesh: Mesh = meshes.get(ck.get_slice("@", 0))
 		if mesh == null:

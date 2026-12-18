@@ -34,8 +34,8 @@ var _poll := 0.0
 ## every lantern's glass glows (one shared material), and a small pool of warm shadowless lights,
 ## each with its halo, sits in the lanterns nearest the camera, so the count stays capped.
 const STREET_POOL := 10
-const STREET_ENERGY := 2.2
-const STREET_RANGE := 7.0
+const STREET_ENERGY := 1.5
+const STREET_RANGE := 6.0
 const GLASS_EMISSION := 3.2
 var _street_heads := PackedVector3Array()
 var _street_glass: Array[ShaderMaterial] = []
