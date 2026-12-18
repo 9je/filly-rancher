@@ -131,8 +131,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# the close-ups stand further back than the blocks' defaults.
 	var peek_close := st.close(4.6, "fluttershy/1", "Um... hi.", 1.9, 40.0, 3.9, 34.0)
 	fl.body.position.y = PEEK2
-	# The other side of her eye-line from the first, so it is not the same frame again (r5).
-	var again_close := st.close(5.0, "fluttershy/2", "Oh! I'm sorry, I didn't mean to scare you.", 1.2, 12.0, 3.3, 30.0)
+	# Nearer her eye-line than the first, tighter, so it is not the same frame again (r5). At 12
+	# degrees your head sat at the frame's left edge, a dark out-of-focus blur (polish 12-18): at
+	# 26 it is ~50 degrees off the lens axis, well out of a 30-degree frame.
+	var again_close := st.close(5.0, "fluttershy/2", "Oh! I'm sorry, I didn't mean to scare you.", 1.2, 26.0, 3.0, 30.0)
 	fl.body.position.y = HIDE
 	var shots := [
 		# 1. The place: a hedge, a little too pink on top. You, waiting.

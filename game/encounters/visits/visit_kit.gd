@@ -152,14 +152,35 @@ static func head_top(player: Node3D) -> Vector3:
 ## White fur reads white in the sun and in shade (toon-shaded white went gray): every pale
 ## surface under `n` gets a lighter shadow band and a soft rim.
 static func brighten(n: Node) -> void:
+	# The styler hands each surface an override (set_surface_override_material), not a
+	# material_override: read both.
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		var m := mi.material_override as ShaderMaterial
-		if m == null:
-			continue
-		var c: Color = m.get_shader_parameter(&"albedo")
-		if c.v > 0.9 and c.s < 0.1:
-			m.set_shader_parameter(&"shadow_fill", 0.78)
-			m.set_shader_parameter(&"rim_strength", 0.35)
+		var mats: Array[ShaderMaterial] = []
+		# Kit and critter balls carry their plain material as material_override, which wins
+		# over the styler's surface overrides: the bunnies rendered as plain lit white (gray in
+		# shade) and never got their toon look. Hand the surfaces the toon material.
+		if mi.material_override is StandardMaterial3D and mi.mesh != null \
+				and mi.get_surface_override_material(0) is ShaderMaterial:
+			mi.material_override = null
+		if mi.material_override is ShaderMaterial:
+			mats.append(mi.material_override as ShaderMaterial)
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var o := mi.get_surface_override_material(i) as ShaderMaterial
+				if o != null and not mats.has(o):
+					mats.append(o)
+		for m: ShaderMaterial in mats:
+			var c: Color = m.get_shader_parameter(&"albedo")
+			if c.v > 0.9 and c.s < 0.1:
+				# Shade lift: the shadow side and the cast shadow stay near-white (a warm cream),
+				# so the bunnies read white in her shade, not gray.
+				m.set_shader_parameter(&"albedo", Color(1.0, 0.98, 0.93))
+				m.set_shader_parameter(&"shadow_fill", 0.84)
+				m.set_shader_parameter(&"shadow_tint", Color(1.0, 0.95, 0.9))
+				m.set_shader_parameter(&"cast_shadow", 0.35)
+				m.set_shader_parameter(&"rim_strength", 0.2)
+				m.set_shader_parameter(&"emission", Color(1.0, 0.97, 0.9))
+				m.set_shader_parameter(&"emission_energy", 0.1)
 
 
 ## The highest point of the player's drawn body (mane, ears, horn) over her head: the top of

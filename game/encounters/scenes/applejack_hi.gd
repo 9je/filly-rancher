@@ -176,6 +176,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# not between it and the lens (in-game t9: her flank filled half the frame).
 	shots[1]["from"] = st._cam(bucket_at + st.cam_side * 1.15 + st.to_you * 0.35 + Vector3(0, 1.0, 0))
 	shots[1]["look"] = bucket_at + Vector3(0, 0.12, 0) - st.cam_side * 0.1
+	# No close-focus depth of field here: at 1.5 m its far blur began a meter behind the look
+	# point and the apples read soft. The default (only the far background softened) keeps them sharp.
+	shots[1].erase("dof")
 	# The wides: the tree, her and you in a row across the frame, from the side.
 	var row_mid: Vector3 = (tree_spots[0] as Vector3).lerp(st.talk, 0.42)
 	shots[0]["from"] = st._cam(row_mid + st.cam_side * 6.6 + Vector3(0, 1.6, 0))

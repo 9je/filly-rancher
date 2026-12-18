@@ -64,7 +64,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	fx.append(stow)
 	stow.visible = false
 	Kit.brighten(stow)
-	stow.scale = Vector3.ONE * 1.05
+	# Bigger than the ring bunnies: the gag has to read in the closing two-shot.
+	stow.scale = Vector3.ONE * 1.4
 	# The way round her: out from behind her, past her camera-side flank, down the line to you.
 	var behind := st.floor_at(st.at - u * 0.9 + c * 0.15)
 	var flank := st.floor_at(st.at + c * 0.85 - u * 0.1)
@@ -161,7 +162,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			return {"from": from, "look": st.talk + Vector3(0, 0.75, 0), "look_to": top + Vector3(0, 0.38, 0)},
 		"time": 5.2, "fov": 34.0}
 	var melt := st.close(5.4, "", "She doesn't like anypony. She must really like you.", 0.7, 34.0, 3.0, 30.0)
-	var bites := st.two_shot(5.0, 5.4, 1.2, 42.0)
+	# The closing shot: past her shoulder onto you, the bunny on your head the subject (the
+	# two of you stand ~5 m apart, so a two-shot left it a white speck). Her "She bites,
+	# though." plays over it, her mane soft at the frame's edge.
+	var bites := {"setup": func() -> Dictionary:
+			var top := Vector3(st.talk.x, Kit.crown_y(player) - 0.1, st.talk.z)
+			return {"from": st.at + c * 1.9 - u * 0.7 + Vector3(0, 1.75, 0),
+				"to": st.at + c * 1.9 - u * 0.2 + Vector3(0, 1.72, 0),
+				"look": top + Vector3(0, -0.35, 0)},
+		"time": 5.0, "fov": 28.0, "ease": "linear"}
 	var shots := [est, hi, ask, whisper, peek, line, hello, proud, count, nine, reveal, melt, bites]
 	est["call"] = func() -> void:
 		fl.acting.gaze(Vector2(0.0, 0.06))
@@ -211,7 +220,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var top: Vector3 = crown.call()
 		# The head bone sits at her eyes: the crown is 0.4 m up, a little back of the horn.
 		var cy := Kit.crown_y(player)
-		stow.global_position = Vector3(top.x, cy - 0.24, top.z) + u * 0.12
+		stow.global_position = Vector3(top.x, cy - 0.3, top.z) + u * 0.12
 		var d := st.at - st.talk
 		stow.rotation.y = atan2(-d.x, -d.z)
 		var tw := stow.create_tween()

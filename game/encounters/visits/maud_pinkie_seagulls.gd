@@ -69,9 +69,11 @@ static func _rock(parent: Node3D) -> Node3D:
 	var r := Node3D.new()
 	r.name = "TheRock"
 	parent.add_child(r)
-	var gray := Kit.mat(Color(0.6, 0.58, 0.57))
-	Kit.ball(r, 0.11, gray, Vector3.ZERO, Vector3(1.15, 0.8, 1.0))
-	Kit.ball(r, 0.065, Kit.mat(Color(0.52, 0.5, 0.5)), Vector3(0.05, 0.03, 0.02), Vector3(1.0, 0.8, 1.1))
+	# A mid slate gray, darker than her coat so it reads against her chest (it is toon-shaded
+	# below: plain-lit in her shade it read as a black lump).
+	var gray := Kit.mat(Color(0.5, 0.48, 0.5))
+	Kit.ball(r, 0.12, gray, Vector3.ZERO, Vector3(1.15, 0.8, 1.0))
+	Kit.ball(r, 0.07, Kit.mat(Color(0.42, 0.4, 0.43)), Vector3(0.05, 0.035, 0.02), Vector3(1.0, 0.8, 1.1))
 	return r
 
 
@@ -126,26 +128,35 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	md.express(&"deadpan", 0.0)
 	md.acting.talk_size = 0.4
 	md.acting.blink_interval = Vector2(40.0, 60.0)
-	var offer: SkeletonModifier3D = HoofOffer.attach(md.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, true)
+	# The camera-side forehoof (the far one came up behind her chest and hid the rock). She
+	# faces Pinkie at the end: her right side is facing x up.
+	var md_fwd := st.at - maud_at
+	md_fwd.y = 0.0
+	var near_right := md_fwd.normalized().cross(Vector3.UP).dot(c) > 0.0
+	var offer: SkeletonModifier3D = HoofOffer.attach(md.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, near_right)
 	# The rock rides on her hoof: where the hoof is, worked out from the leg's rest pose turned
 	# as the offer turns it (a BoneAttachment did not see the modifier's pose: take 1).
 	var rock := _rock(world)
 	fx.append(rock)
 	rock.visible = false
 	var sk := offer.get_skeleton() as Skeleton3D
-	var sh_i := sk.find_bone(String(sk.get_bone_name(int(offer.get("_shoulder")))))
-	var hoof_i := sk.find_bone(String(offer.call("hoof_bone")))
-	var sh_rest := sk.get_bone_global_rest(sh_i).origin
-	var hoof_rest := sk.get_bone_global_rest(hoof_i).origin
+	# The rock sits on the sole of the held-up hoof: the hoof bone points up the hoof, its far
+	# end is the sole (the modifier keeps the pose it last set: a BoneAttachment did not see it).
 	var hoof_at := func() -> Vector3:
-		var k := float(offer.influence)
-		var leg := Basis(Vector3.RIGHT, float(offer.get("lift")) * k) * (hoof_rest - sh_rest)
-		return sk.global_transform * (sh_rest + leg) + Vector3(0, 0.1, 0)
+		var hp: Transform3D = sk.global_transform * (offer.get("hoof_pose") as Transform3D)
+		return hp.origin + hp.basis.y.normalized() * 0.13 * sk.global_transform.basis.get_scale().y \
+			+ Vector3(0, 0.07, 0)
 	var ride := func(_t: float) -> void:
 		if rock.visible:
 			rock.global_position = hoof_at.call()
 	rock.create_tween().set_loops().tween_method(ride, 0.0, 1.0, 1.0)
 	ToonStyler.style(rock, &"prop", {})
+	# The styler sets surface overrides, which a ball's own material_override would hide: let
+	# the toon one show (outlined, banded, its shade lifted like the rest of the props).
+	for mi: MeshInstance3D in rock.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_surface_override_material(0) is ShaderMaterial:
+			mi.material_override = null
+			(mi.get_surface_override_material(0) as ShaderMaterial).set_shader_parameter(&"shadow_fill", 0.62)
 	# Where faces are once the two face each other.
 	var pk_face := pk.face_point()
 	md.global_position = maud_at
@@ -187,10 +198,12 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 8. The hoof, the rock on it, Pinkie's face soft behind: "Brought you a rock."
 	var gift := {"setup": func() -> Dictionary:
 			var rp: Vector3 = hoof_at.call()
-			# Square on, the two faces over the rock between them (from her side, Pinkie's own
-			# body hid the rock: take 3).
-			return {"from": two + c * 3.3 + Vector3(0, 1.05, 0), "look": rp.lerp(two + Vector3(0, 1.15, 0), 0.62)},
-		"ease": "hold", "time": 3.8, "fov": 40.0, "dof": "look"}
+			# Side-on and close, the rock on her held-up hoof under her deadpan face (square on
+			# from far, the hoof read as a leg reaching out; nearer than 2 m, Pinkie's body or
+			# Maud's mane filled half the frame).
+			var from := rp + c * 2.6 + line * 0.35 + Vector3(0, 0.3, 0)
+			return {"from": from, "look": rp.lerp(md_face, 0.45)},
+		"ease": "hold", "time": 3.8, "fov": 32.0}
 	# 9. Pinkie: "AWW!"
 	var aww := {"from": pk_face + c * 2.4 + u * 0.5 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.05, 0), "time": 3.0, "fov": 36.0, "dof": "look"}
