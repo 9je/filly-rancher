@@ -788,6 +788,8 @@ func confirm() -> bool:
 		return false
 	_armed = null
 	if _paying(func() -> void: buy_requested.emit(item)) < 0:
+		# A PURCHASE IS HEARD (friends build): coins on the counter and the shop bell.
+		MenuStyleScript._sound_call(&"play", [&"buy_ching"])
 		purchased.emit(item)
 	return true
 
@@ -805,6 +807,9 @@ func _paying(request: Callable) -> int:
 	_pop_delay = MenuStyleScript.COIN_SECONDS
 	request.call()
 	var moved := shop.bits() - before
+	# A SALE IS HEARD (friends build): bits coming in ring like every other payout.
+	if moved > 0:
+		MenuStyleScript._sound_call(&"play", [&"coins_grant"])
 	if moved != 0 and _open:
 		_coins_due = {"index": _selected, "count": 1 if moved < 0 else clampi(1 + moved / 60, 1, 4)}
 	refresh()
@@ -1226,6 +1231,7 @@ static func _price_amount(price: String) -> int:
 
 
 func _refuse(text: String) -> void:
+	MenuStyleScript.tick_denied()
 	_footer.text = "  " + text
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE,
 		MenuStyleScript.COLOR_UNAFFORDABLE)

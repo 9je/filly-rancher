@@ -6,11 +6,18 @@ PASS  ambient/bed_casino_room.ogg         dur=45.00     I=-24.1     TP=-11.2    
 PASS  ambient/bed_dawn_chorus.ogg         dur=45.00     I=-24.3     TP=-11.7    target=-24
 PASS  ambient/bed_day_meadow.ogg          dur=45.00     I=-24.1     TP=-11.3    target=-24
 PASS  ambient/bed_dusk_calm.ogg           dur=45.00     I=-24.1     TP=-7.1     target=-24
+PASS  ambient/bed_lake_lap.ogg            dur=45.00     I=-24.2     TP=-1.5     target=-24
+PASS  ambient/bed_meadow_larks.ogg        dur=27.00     I=-24.2     TP=-12.3    target=-24
 PASS  ambient/bed_night_insects.ogg       dur=45.00     I=-24.3     TP=-11.9    target=-24
 PASS  ambient/bed_night_owl.ogg           dur=45.00     I=-30.4     TP=-3.8     target=-30
+PASS  ambient/bed_orchard_midday.ogg      dur=45.00     I=-24.1     TP=-11.2    target=-24
+PASS  ambient/bed_ranch_farmyard.ogg      dur=45.00     I=-24.2     TP=-1.7     target=-24
+PASS  ambient/bed_river_brook.ogg         dur=45.00     I=-24.2     TP=-2.8     target=-24
 PASS  ambient/bed_strip_crowd.ogg         dur=45.00     I=-24.1     TP=-9.1     target=-24
 PASS  ambient/bed_strip_hum.ogg           dur=30.00     I=-24.0     TP=-14.6    target=-24
+PASS  ambient/bed_town_fete.ogg           dur=45.00     I=-24.1     TP=-4.0     target=-24
 PASS  ambient/bed_wind_soft.ogg           dur=45.00     I=-24.1     TP=-5.3     target=-24
+PASS  ambient/bed_woods_summer.ogg        dur=45.00     I=-24.2     TP=-8.0     target=-24
 PASS  casino/card_flip.wav                dur=0.69      I=-28.3     TP=-4.6     target=none
 PASS  casino/card_slide_1.wav             dur=0.60      I=-29.2     TP=-5.5     target=none
 PASS  casino/card_slide_2.wav             dur=0.58      I=-29.2     TP=-4.7     target=none
@@ -30,6 +37,7 @@ PASS  music/day_morning.ogg               dur=153.31    I=-20.0     TP=-6.2     
 PASS  music/dread_ossuary.ogg             dur=250.07    I=-22.0     TP=-5.9     target=-22
 PASS  music/ending_lost_time.ogg          dur=227.40    I=-20.0     TP=-6.4     target=-20
 PASS  music/ending_promises.ogg           dur=304.07    I=-23.0     TP=-3.3     target=-23
+PASS  music/market_stalls.ogg             dur=76.80     I=-20.8     TP=-7.7     target=none
 PASS  music/night_evening.ogg             dur=186.25    I=-20.9     TP=-8.7     target=-21
 PASS  music/stealth_stay_the_course.ogg   dur=272.07    I=-21.0     TP=-9.5     target=-21
 PASS  music/town_carefree.ogg             dur=205.14    I=-21.0     TP=-3.9     target=-21
@@ -41,31 +49,34 @@ PASS  ui/ui_move.wav                      dur=0.01      I=-70.0     TP=-6.9     
 PASS  ui/ui_open.wav                      dur=0.18      I=-70.0     TP=-11.6    target=M-25  M=-25.0
 PASS  ui/ui_page.wav                      dur=0.12      I=-70.0     TP=-9.1     target=none
 PASS  world/bloom_fanfare.wav             dur=3.92      I=-18.0     TP=-6.6     target=-18
+PASS  world/buy_ching.wav                 dur=0.89      I=-18.2     TP=-6.0     target=none
 PASS  world/capture_charge.ogg            dur=1.19      I=-21.0     TP=-10.1    target=-21
 PASS  world/capture_success.wav           dur=0.29      I=-70.0     TP=-7.1     target=none
 PASS  world/coins_grant.wav               dur=0.62      I=-29.2     TP=-3.0     target=M-18  M=-27.6
 PASS  world/delivery_thud.wav             dur=0.54      I=-24.7     TP=-4.1     target=M-22  M=-22.0
+PASS  world/forage_pick.wav               dur=0.46      I=-19.0     TP=-5.7     target=none
+PASS  world/gate_latch.wav                dur=0.44      I=-24.1     TP=-6.0     target=none
 PASS  world/gate_open.wav                 dur=0.66      I=-21.3     TP=-6.6     target=M-20  M=-20.0
-PASS  world/hoof_dirt_1.wav               dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_dirt_2.wav               dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_dirt_3.wav               dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_dirt_4.wav               dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_grass_1.wav              dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_grass_2.wav              dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_grass_3.wav              dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_grass_4.wav              dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_metal_1.wav              dur=0.26      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_metal_2.wav              dur=0.26      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_metal_3.wav              dur=0.26      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_metal_4.wav              dur=0.26      I=-70.0     TP=-5.8     target=none
-PASS  world/hoof_stone_1.wav              dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_stone_2.wav              dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_stone_3.wav              dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_stone_4.wav              dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_wood_1.wav               dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_wood_2.wav               dur=0.16      I=-70.0     TP=-6.0     target=none
-PASS  world/hoof_wood_3.wav               dur=0.16      I=-70.0     TP=-5.9     target=none
-PASS  world/hoof_wood_4.wav               dur=0.16      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_dirt_1.wav               dur=0.07      I=-70.0     TP=-8.9     target=none
+PASS  world/hoof_dirt_2.wav               dur=0.06      I=-70.0     TP=-7.0     target=none
+PASS  world/hoof_dirt_3.wav               dur=0.06      I=-70.0     TP=-8.5     target=none
+PASS  world/hoof_dirt_4.wav               dur=0.07      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_grass_1.wav              dur=0.17      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_grass_2.wav              dur=0.20      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_grass_3.wav              dur=0.20      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_grass_4.wav              dur=0.17      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_metal_1.wav              dur=0.08      I=-70.0     TP=-7.5     target=none
+PASS  world/hoof_metal_2.wav              dur=0.07      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_metal_3.wav              dur=0.06      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_metal_4.wav              dur=0.08      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_stone_1.wav              dur=0.06      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_stone_2.wav              dur=0.07      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_stone_3.wav              dur=0.08      I=-70.0     TP=-6.4     target=none
+PASS  world/hoof_stone_4.wav              dur=0.07      I=-70.0     TP=-7.8     target=none
+PASS  world/hoof_wood_1.wav               dur=0.07      I=-70.0     TP=-5.9     target=none
+PASS  world/hoof_wood_2.wav               dur=0.08      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_wood_3.wav               dur=0.08      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_wood_4.wav               dur=0.07      I=-70.0     TP=-6.0     target=none
 PASS  world/mail_arrive.wav               dur=0.45      I=-26.6     TP=-3.0     target=M-24  M=-26.6
 PASS  world/mail_open.wav                 dur=0.77      I=-27.7     TP=-3.0     target=M-24  M=-27.6
 PASS  world/mail_stamp.wav                dur=0.16      I=-70.0     TP=-3.0     target=M-26  M=-27.8
@@ -73,4 +84,3 @@ PASS  world/neigh_real.wav                dur=2.05      I=-19.2     TP=-8.0     
 PASS  world/pen_in.wav                    dur=0.94      I=-18.5     TP=-6.0     target=none
 PASS  world/scoop_pop.wav                 dur=0.28      I=-70.0     TP=-4.8     target=none
 PASS  world/sparkle.wav                   dur=0.28      I=-70.0     TP=-7.0     target=none
-PASS  music/market_stalls.ogg             dur=76.80     I=-20.90  TP=-7.74  target=-21

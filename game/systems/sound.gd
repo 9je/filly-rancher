@@ -152,6 +152,28 @@ const LIBRARY: Dictionary = {
 	&"bed_casino_room": {
 		"paths": ["res://assets/audio/ambient/bed_casino_room.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	# --- the valley's places (mixed by distance in systems/area_ambience.gd, AREA_BEDS) ---
+	&"bed_town_fete": {
+		"paths": ["res://assets/audio/ambient/bed_town_fete.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_river_brook": {
+		"paths": ["res://assets/audio/ambient/bed_river_brook.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_orchard_midday": {
+		"paths": ["res://assets/audio/ambient/bed_orchard_midday.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_ranch_farmyard": {
+		"paths": ["res://assets/audio/ambient/bed_ranch_farmyard.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_woods_summer": {
+		"paths": ["res://assets/audio/ambient/bed_woods_summer.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_lake_lap": {
+		"paths": ["res://assets/audio/ambient/bed_lake_lap.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_meadow_larks": {
+		"paths": ["res://assets/audio/ambient/bed_meadow_larks.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	# --- world ---
 	# AUDIO AUDIT 2026-10-24: gate_open, mail_open, mail_stamp, coins_grant, reel_tick,
 	# reel_stop and wheel_settle are new, clean recordings (tools/sound_manifest.txt), and the
@@ -253,6 +275,19 @@ const LIBRARY: Dictionary = {
 	&"coins_grant": {
 		"paths": ["res://assets/audio/world/coins_grant.wav"],
 		"bus": BUS_EFFECTS, "volume_db": 6.0, "pitch_min": 0.97, "pitch_max": 1.05, "loop": false},
+	# THE VALLEY'S SMALL MOMENTS (tools/make_valley_sounds.py, friends build 2026-12-18).
+	# forage_pick: a wild-food bush picked (world/forage.gd). buy_ching: a Market purchase
+	# (ui/market_menu.gd). gate_latch: a pen gate swinging shut behind her (world/pen.gd),
+	# with gate_open's creak under it, quiet, as it swings open.
+	&"forage_pick": {
+		"paths": ["res://assets/audio/world/forage_pick.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 0.93, "pitch_max": 1.08, "loop": false},
+	&"buy_ching": {
+		"paths": ["res://assets/audio/world/buy_ching.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -6.0, "pitch_min": 0.98, "pitch_max": 1.03, "loop": false},
+	&"gate_latch": {
+		"paths": ["res://assets/audio/world/gate_latch.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.92, "pitch_max": 1.06, "loop": false},
 	&"neigh_real": {
 		"paths": ["res://assets/audio/world/neigh_real.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -9.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
@@ -393,6 +428,9 @@ var _bed_release_tweens: Dictionary = {}
 var _bed_wanted_db: Dictionary = {}
 var _phase := -1
 var _zone: StringName = ZONE_NONE
+const AreaAmbienceScript := preload("res://systems/area_ambience.gd")
+## The place-bed mixer (systems/area_ambience.gd); null only before _ready().
+var area: Node = null
 var _rng: RandomNumberGenerator = null
 var _rng_seed := 0
 
@@ -403,6 +441,10 @@ func _ready() -> void:
 	_rng_seed = _rng.seed
 	_build_pools()
 	_load_streams()
+	# THE VALLEY'S PLACES (friends build): one bed per place, by distance, over the phase's.
+	area = AreaAmbienceScript.new()
+	area.name = "AreaAmbience"
+	add_child(area)
 
 
 # --- construction -------------------------------------------------------------------------
@@ -623,6 +665,8 @@ func stop_all() -> void:
 	_bed_wanted_db.clear()
 	_phase = -1
 	_zone = ZONE_NONE
+	if area != null:
+		area.call("silence")
 
 
 # --- readers, for callers and for the gate ------------------------------------------------
