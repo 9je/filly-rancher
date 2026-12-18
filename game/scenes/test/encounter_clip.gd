@@ -176,7 +176,7 @@ func _run() -> void:
 			pony = _spawn(5101, &"stock_bold", start + Vector3(0, 0, -16), &"showoff")
 		"seek":
 			start = _ground(Vector3(80, 0, -80))
-			pony = _spawn(5202, &"stock_bold", start + Vector3(2, 0, -11), &"escapee")
+			pony = _spawn(5202, &"stock_bold", start + Vector3(2, 0, -18), &"escapee")
 		"buck":
 			var world: Node = ranch.get("rnl_world")
 			var tree: Vector3 = world.call("tree_near", Vector3(-52, 0, 44), 30.0)
@@ -191,10 +191,10 @@ func _run() -> void:
 			start = _ground(tree + Vector3(2, 0, 16))
 		"tiptoe":
 			var world: Node = ranch.get("rnl_world")
-			var tree: Vector3 = world.call("tree_near", Vector3(-48, 0, 80), 30.0)
+			var tree: Vector3 = world.call("tree_near", Vector3(-52, 0, 30), 30.0)
 			print("TIPTOE tree ", tree)
-			pony = _spawn(5505, &"stock_bold", tree + Vector3(2, 0, 1), &"sleepy")
-			start = _ground(tree + Vector3(-4, 0, 18))
+			pony = _spawn(5505, &"stock_bold", tree + Vector3(1, 0, 1.5), &"sleepy")
+			start = _ground(tree + Vector3(2, 0, 17))
 		"flower":
 			start = _ground(Vector3(-30, 0, -84))
 			pony = _spawn(5606, &"stock_bold", Vector3(-24, 0, -98), &"loner")
@@ -287,7 +287,9 @@ func _run() -> void:
 				if won[0]:
 					break
 		"tiptoe":
-			# Walk up loud (she stirs), then tiptoe the rest.
+			# First trot straight up (she wakes and huffs off to another tree), then tiptoe.
+			await _go(func() -> Vector3: return pony.global_position, 3.0, 400)
+			await _idle(150)
 			for round in 3:
 				await _go(func() -> Vector3: return pony.global_position, 8.5, 400)
 				Input.action_press(&"sneak")

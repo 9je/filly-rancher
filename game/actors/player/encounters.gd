@@ -47,7 +47,7 @@ const DROP_RADIUS := 45.0
 
 ## RACE
 const RACE_INVITE_RADIUS := 7.0
-const RACE_DISTANCE := 22.0
+const RACE_DISTANCE := 30.0
 const RACE_SPEED := 6.4
 const RACE_WINDUP := 1.1
 const RACE_FINISH_RADIUS := 2.6
@@ -65,7 +65,7 @@ const SEEK_GIGGLE_EVERY := 3.2
 
 ## BUCK
 const BUCK_TREE_RADIUS := 30.0
-const BUCK_REACH := 2.8
+const BUCK_REACH := 3.6
 const BUCK_APPLES := 4
 const BUCK_EAT_SECONDS := 1.4
 
@@ -294,12 +294,18 @@ func _pick_finish(pony: Node3D) -> Vector3:
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD
 	var space := get_viewport().world_3d.direct_space_state if is_inside_tree() else null
-	for turn: float in [0.4, -0.4, 0.9, -0.9, 0.0, 1.4, -1.4, 2.0, -2.0]:
+	for turn: float in [0.0, 0.4, -0.4, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6, PI]:
 		var end: Vector3 = pony.global_position + away.rotated(Vector3.UP, turn) * RACE_DISTANCE
 		if space == null:
 			return end
+		# Well inside the valley (not up the hills at its rim), on a run without a climb.
+		if RnlLayout.active and not RnlLayout.BOUNDS.grow(-22.0).has_point(Vector2(end.x, end.z)):
+			continue
 		var g := _ground(end)
-		if g == Vector3.INF or absf(g.y - pony.global_position.y) > 3.0:
+		if g == Vector3.INF or absf(g.y - pony.global_position.y) > 2.0:
+			continue
+		var mid := _ground(pony.global_position.lerp(end, 0.5))
+		if mid == Vector3.INF or absf(mid.y - pony.global_position.y) > 2.0:
 			continue
 		if _blocked(pony.global_position + Vector3(0, 0.7, 0), g + Vector3(0, 0.7, 0), [pony.get_rid()]):
 			continue
@@ -559,7 +565,8 @@ func _begin_creep(pony: Node3D, st: Dictionary) -> void:
 		# Behind the trunk from you, peeking round it.
 		var back: Vector3 = tree - player.global_position
 		back.y = 0.0
-		var peek := tree + back.normalized() * 1.1 + back.normalized().cross(Vector3.UP) * 0.7
+		# Half out beside the trunk (not hidden behind it, and not straight past your shoulder).
+		var peek := tree + back.normalized() * 0.4 + back.normalized().cross(Vector3.UP) * 1.3
 		var g := _ground(peek)
 		if g != Vector3.INF:
 			pony.set(&"scene_hold", false)
@@ -590,6 +597,12 @@ func _tick_creep(pony: Node3D, st: Dictionary, dist: float, delta: float) -> voi
 	var speed := _player_speed()
 	var looking := _looking_at(pony.global_position)
 	st["still"] = float(st["still"]) + delta if speed < 0.3 else 0.0
+	# Standing still in her scene, you turn with your view: look away and your back is to her.
+	if speed < 0.3 and dist <= CREEP_CALL_RADIUS and phase != &"creep_flee":
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam != null and "_visual_yaw" in player:
+			var f := -cam.global_transform.basis.z
+			player.set(&"_visual_yaw", atan2(-f.x, -f.z))
 	match phase:
 		&"creep_peek", &"creep_freeze":
 			if not bool(pony.call("is_dashing")):
@@ -628,14 +641,17 @@ func _tick_creep(pony: Node3D, st: Dictionary, dist: float, delta: float) -> voi
 				_scene_sound(&"okay_sparkle", -4.0)
 				_sound(&"sparkle", pony.global_position)
 				# Turn round to her: the happy beat is in front of you.
+				var to_her: Vector3 = pony.global_position - player.global_position
 				if rig != null and is_instance_valid(rig) and rig.has_method("reset_look"):
-					var to_her: Vector3 = pony.global_position - player.global_position
-					rig.call("reset_look", atan2(-to_her.x, -to_her.z))
+					rig.call("reset_look", atan2(-to_her.x, -to_her.z) + 0.5)
+				if player.has_method("face"):
+					player.call("face", atan2(-to_her.x, -to_her.z))
 				_won(pony)
 				return
 			var back: Vector3 = pony.global_position - player.global_position
 			back.y = 0.0
-			var target := player.global_position + back.normalized() * (CREEP_ARRIVE - 0.6)
+			# Up beside you rather than square behind you, so a look round finds her in view.
+			var target := player.global_position + back.normalized().rotated(Vector3.UP, 0.7) * (CREEP_ARRIVE - 0.6)
 			var brave := 1.0 + 0.15 * float(st["n"])
 			if not bool(pony.call("is_dashing")) or fmod(float(st["t"]), 0.5) < delta:
 				pony.set(&"scene_hold", false)
@@ -697,7 +713,7 @@ func _tiptoe_bed(pony: Node3D, st: Dictionary, tree: Vector3) -> void:
 	st["spot"] = bed
 	pony.set(&"scene_hold", false)
 	pony.set(&"scene_pose", &"")
-	pony.call("dash_to", bed, 2.2)
+	pony.call("dash_to", bed, 3.0)
 	# Twigs on the ground between her and the way you come.
 	for i in TIPTOE_TWIGS:
 		var ang := (float(i) - 2.0) * 0.42 + randf_range(-0.12, 0.12)
@@ -718,7 +734,8 @@ func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> vo
 	var zzz: Node3D = st.get("zzz") as Node3D
 	match phase:
 		&"tiptoe_settle":
-			if not bool(pony.call("is_dashing")):
+			if not bool(pony.call("is_dashing")) or float(st["t"]) > 9.0:
+				pony.call("dash_to", pony.global_position, 1.0)
 				pony.set(&"scene_hold", true)
 				pony.set(&"scene_pose", &"sleep")
 				pony.call("face", player.global_position - pony.global_position)
@@ -783,18 +800,28 @@ func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> vo
 		&"tiptoe_huff":
 			if float(st["t"]) >= 1.3:
 				var here: Vector3 = st["spot"]
-				var away: Vector3 = here - player.global_position
-				away.y = 0.0
+				# Another tree 10 to 30 m off, on the far side from you.
 				var next := Vector3.INF
-				for r: float in [18.0, 26.0, 12.0]:
-					var t2: Vector3 = world.call("tree_near", here + away.normalized() * r, 9.0)
-					if t2 != Vector3.INF and Vector2(t2.x - here.x, t2.z - here.z).length() > 6.0:
+				var best := INF
+				var spots: PackedVector3Array = world.get(&"tree_spots") if world != null and &"tree_spots" in world else PackedVector3Array()
+				for t2: Vector3 in spots:
+					var d := _flat(t2, here)
+					if d < 10.0 or d > 30.0:
+						continue
+					var off := Vector2(t2.x - here.x, t2.z - here.z).normalized()
+					var from_you := Vector2(here.x - player.global_position.x, here.z - player.global_position.z).normalized()
+					if off.dot(from_you) < 0.3:
+						continue
+					if RnlLayout.active and not RnlLayout.BOUNDS.grow(-15.0).has_point(Vector2(t2.x, t2.z)):
+						continue
+					if d < best:
+						best = d
 						next = t2
-						break
 				if next == Vector3.INF:
 					next = here
 				_tiptoe_bed(pony, st, next)
 				st["phase"] = &"tiptoe_settle"
+				st["t"] = 0.0
 
 
 func _twig(at: Vector3) -> Node3D:
@@ -840,7 +867,7 @@ func _zzz() -> Node3D:
 	for i in 3:
 		var z := Sprite3D.new()
 		z.texture = tex
-		z.pixel_size = 0.006 + 0.0025 * float(i)
+		z.pixel_size = 0.009 + 0.004 * float(i)
 		z.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		z.shaded = false
 		z.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
@@ -1166,42 +1193,84 @@ func _marker(at: Vector3, show: bool) -> void:
 	_finish_marker = null
 	if not show or not is_inside_tree():
 		return
+	# A finish arch you can see from the start line over her shoulder: striped posts, a gold
+	# banner, a row of pennants, and a sparkle on top.
 	var root := Node3D.new()
 	root.name = "RaceFinish"
 	get_parent().add_child(root)
 	root.global_position = at
-	for side: float in [-1.6, 1.6]:
-		var post := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.07
-		cm.height = 1.9
-		post.mesh = cm
-		var pm := StandardMaterial3D.new()
-		pm.albedo_color = Color(0.98, 0.96, 0.9)
-		post.material_override = pm
-		post.position = Vector3(side, 0.95, 0)
-		root.add_child(post)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.98, 0.96, 0.92)
+	var pink := StandardMaterial3D.new()
+	pink.albedo_color = Color(0.96, 0.38, 0.62)
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.36, 0.62, 0.98)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.84, 0.28)
+	gold.emission_enabled = true
+	gold.emission = Color(0.5, 0.35, 0.05)
+	const HALF := 2.2
+	const TALL := 3.4
+	for side: float in [-HALF, HALF]:
+		for k in 6:
+			var seg := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.11
+			cm.bottom_radius = 0.11
+			cm.height = TALL / 6.0
+			cm.radial_segments = 10
+			seg.mesh = cm
+			seg.material_override = white if k % 2 == 0 else (pink if side < 0.0 else blue)
+			seg.position = Vector3(side, TALL / 6.0 * (float(k) + 0.5), 0)
+			root.add_child(seg)
+		var knob := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.2
+		sm.height = 0.4
+		knob.mesh = sm
+		knob.material_override = gold
+		knob.position = Vector3(side, TALL + 0.15, 0)
+		root.add_child(knob)
+	var banner := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(HALF * 2.0, 0.55, 0.06)
+	banner.mesh = bm
+	banner.material_override = gold
+	banner.position = Vector3(0, TALL - 0.35, 0)
+	root.add_child(banner)
+	for k in 9:
 		var flag := MeshInstance3D.new()
 		var pr := PrismMesh.new()
-		pr.size = Vector3(0.5, 0.36, 0.02)
+		pr.size = Vector3(0.34, 0.42, 0.02)
 		flag.mesh = pr
-		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.95, 0.35, 0.6) if side < 0.0 else Color(0.35, 0.65, 0.98)
+		var fm := (pink if k % 3 == 0 else (blue if k % 3 == 1 else white)).duplicate() as StandardMaterial3D
 		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		flag.material_override = fm
-		flag.rotation_degrees = Vector3(0, 0, -90)
-		flag.position = Vector3(side + 0.26, 1.7, 0)
+		flag.rotation_degrees = Vector3(0, 0, 180)
+		flag.position = Vector3(lerpf(-HALF + 0.3, HALF - 0.3, float(k) / 8.0), TALL - 0.85, 0)
 		root.add_child(flag)
-	var ribbon := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(3.2, 0.12, 0.03)
-	ribbon.mesh = bm
-	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.85, 0.3)
-	ribbon.material_override = rm
-	ribbon.position = Vector3(0, 1.55, 0)
-	root.add_child(ribbon)
+	var glint := CPUParticles3D.new()
+	glint.amount = 14
+	glint.lifetime = 1.4
+	glint.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	glint.emission_box_extents = Vector3(HALF, 0.2, 0.1)
+	glint.direction = Vector3.UP
+	glint.spread = 25.0
+	glint.initial_velocity_min = 0.4
+	glint.initial_velocity_max = 0.9
+	glint.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1, 0.95, 0.7)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = gm
+	glint.mesh = q
+	glint.position = Vector3(0, TALL, 0)
+	root.add_child(glint)
+	root.scale = Vector3(1, 0.05, 1)
+	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var to: Vector3 = player.global_position - at
 	to.y = 0.0
 	if to.length_squared() > 0.01:
