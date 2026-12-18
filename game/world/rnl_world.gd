@@ -533,6 +533,10 @@ func _load_heights() -> void:
 	h_nx = int(meta.nx)
 	h_ny = int(meta.ny)
 	heights = FileAccess.get_file_as_bytes(DIR + "height.bin").to_float32_array()
+	if heights.is_empty():
+		# An export without height.bin (export_presets include_filter) has a valley with no
+		# level pads: the homestead on a slope, the pens tilted. Loud, not silent.
+		push_error("RNL: height.bin missing or empty; the ground will not be leveled")
 
 
 ## Ground height at Godot (x, z), bilinear over the baked grid.
