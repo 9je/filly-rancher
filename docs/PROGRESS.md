@@ -157,3 +157,7 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - Trial exports (Windows and Linux) failed the boot checks: `height.bin` was not in the export (only .json/.glb are packed by default), so exported valleys had no level pads and the homestead sat on a slope. Fixed by adding `height.bin` and the voice takes to `include_filter` (4b78eba). Proton smoke: RANCH_OK, PASS.
 - Boot checks no longer count canon ponies at their scene spots as wild-crowd ponies (5bccb40).
 - Hunt: the first pony is never an encounter scene (90634bc).
+- [x] Take 9 merged (c2e6cb3): Trixie toon smoke + working trick, Fluttershy tail clear of the hedge, AJ redo (no leg/tear/APPLE.MOV), Rarity gust insert, Maud boulder, Rainbow fluff blanket, Pinkie cartoon sounds + captions. Owner page: https://claude.ai/artifact/PxwpzDbTHHqrkYb4AFccse
+- [x] Won pony no longer vanishes beside the player: she trots 30 m before the yard set-down (6b1e728, test_won_pony_stays).
+- [x] Ranch track dips 12 dB under every cutscene (fef57d2).
+- [ ] Running: map round 2 (fb-map2), later-visit scenes (fb-visit), F9 tuning menu (fb-tune).
