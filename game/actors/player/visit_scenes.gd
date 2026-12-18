@@ -28,6 +28,9 @@ const VISITS := [
 	# PLAN.md: needs both sisters on the ranch; Maud comes to Pinkie's pen.
 	{"id": &"seagulls", "who": [&"pinkiepie", &"maudpie"], "host": &"pinkiepie",
 		"scene": "maud_pinkie_seagulls", "days": 0, "settle": 45.0},
+	# T8A1: APPLE.MOV is its own scene, at her pen, a day after she moves in.
+	{"id": &"applemov", "who": [&"applejack"], "host": &"applejack",
+		"scene": "applejack_applemov", "days": 1, "settle": 20.0},
 ]
 ## How near her pen's gate you must be (flat meters).
 const NEAR := 10.0

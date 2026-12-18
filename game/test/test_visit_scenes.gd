@@ -49,6 +49,17 @@ func test_fluttershy_waits_a_day_then_fires_once() -> void:
 	assert_eq(_ticks(v, story, gates, 2, 120.0), [], "never again")
 
 
+func test_it_waits_for_daylight_the_pen_and_a_quiet_screen() -> void:
+	var v := _visits()
+	var story := Story.new()
+	var gates := {&"applejack": GATE}
+	_ticks(v, story, gates, 0, 5.0)
+	assert_eq(_ticks(v, story, gates, 1, 60.0, BY_GATE, false), [], "not at night")
+	assert_eq(_ticks(v, story, gates, 1, 60.0, FAR), [], "not away from her pen")
+	assert_eq(_ticks(v, story, gates, 1, 60.0, BY_GATE, true, false), [], "not under a menu or scene")
+	assert_eq(_ticks(v, story, gates, 1, 1.0), [&"applemov"], "then, by her pen")
+
+
 func test_seagulls_need_both_sisters_and_a_settle() -> void:
 	var v := _visits()
 	var story := Story.new()
