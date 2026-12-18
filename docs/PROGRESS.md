@@ -162,4 +162,7 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Ranch track dips 12 dB under every cutscene (fef57d2).
 - [x] Map round 2 merged (fb-map2): painted grass on every meadow (was washed pale), North Meadow fixed (old rim + pastel skybox hills), south-bank canopy cut, skybox houses/trees given colliders (camera and player went through them), Night Meadow fence follows the hill, perf measured (73-219 fps, dressing ~0.1-0.4 ms). Open: M16 pale teal sheet at the north edge, a thin blue seam near (-50,-110). Details docs/MAP_AUDIT.md.
 - [x] F9 tuning menu merged (fb-tune): 17 bounded sliders (player, camera, wild-pony trust/spook, encounters, day clock, Drifter wait, music/ambience trim), saved to user://tuning.cfg, defaults = old constants (test_tuning).
-- [ ] Running: later-visit scenes (fb-visit).
+- [x] Later visits merged (fb-visit, 55fd9d6): Fluttershy's bunnies, Maud+Pinkie "Flock of Seagulls", AJ APPLE.MOV; clips playtest/2026-12-18/visits, on the owner page.
+- [x] Compass skips locked regions (4f3288d); pen build while standing on the plot steps her off (1b2ea74). Naive seed 6: 3 catches + first delivery by 9:26 game time.
+- [ ] Map round 3 (fb-map3) on the independent review docs/MAP_REVIEW_R2.md.
+- [ ] 20-minute chaos run (seed 7) queued on the GPU.
