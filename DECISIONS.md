@@ -1141,3 +1141,5 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 - Spots moved after in-game walk-up clips: Fluttershy to the Everfree edge trees east of her cottage's hill (the hill's step blocked the walk), Applejack clear of the orchard's wire arch, Trixie to the open west side of the square (her first two spots shared Rarity's approach and then stood in the river). Anything standing within 2.4 m of her spot or yours is folded away for the scene, since the map is dressed in parallel.
 - Rainbow and Pinkie leave the shot at the end of their scenes, so afterwards they wait at the pen yard rather than reappear where they left.
 - The hold-to-skip pill moved to the top letterbox bar: long subtitles ran under it in the bottom one.
+
+- 2026-12-18: Exports ship `assets/converted/rnl/height.bin` and `assets/audio/voice/*` via include_filter; rnl_world pushes an error when height.bin is missing, so a silent flat-pad loss cannot recur.

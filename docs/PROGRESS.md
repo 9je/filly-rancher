@@ -152,3 +152,8 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - Eight canon ponies pinned at valley spots from Day 1 (game/encounters/canon_spots.gd); walk up facing her and her scene plays (game/actors/player/canon_scenes.gd); she is won over after; played-once is story flag cine_<id>; hold Esc/Space/E to skip.
 - Derpy's opening plays after the arrival flyover on a new game.
 - Harness game/scenes/test/cine_ingame.gd: real-input walk-ups, CHECK lines for control/HUD/leftovers, spot search, stills, ray and ASCII probes. Clips: playtest/2026-12-18/cine_ingame/.
+
+### 2026-12-18 afternoon: export check
+- Trial exports (Windows and Linux) failed the boot checks: `height.bin` was not in the export (only .json/.glb are packed by default), so exported valleys had no level pads and the homestead sat on a slope. Fixed by adding `height.bin` and the voice takes to `include_filter` (4b78eba). Proton smoke: RANCH_OK, PASS.
+- Boot checks no longer count canon ponies at their scene spots as wild-crowd ponies (5bccb40).
+- Hunt: the first pony is never an encounter scene (90634bc).
