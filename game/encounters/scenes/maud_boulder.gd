@@ -139,7 +139,13 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	var plain_rock := _boulder(world, rp, BOULDER_H)
 	player.global_position = Vector3(talk.x, talk.y, talk.z)
 	var pd := at - talk
+	# As Staging.make: the walk-up's own yaw and drawn pose reset (the game plays this one).
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	if vis != null:
+		vis.rotation.y = 0.0
 	player.rotation.y = atan2(-pd.x, -pd.z)
+	if player.has_method("reset_tick_blend"):
+		player.call("reset_tick_blend")
 	var cin := Cinematic.shared(ranch.get_tree())
 	# Things one beat makes and a later beat clears (lambdas capture values, so share a dict).
 	var fx := {}
@@ -245,7 +251,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 	hidden.append_array(StageActor.clear_view(world, looks, at + Vector3(0, 0.7, 0), [maud, player, plain_rock]))
 	fx["river"] = SceneSound.bed(world, &"river", 0.0, 1.5)
 	fx["breeze"] = SceneSound.bed(world, &"breeze", 0.0, 2.0)
-	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	player.visible = true
 	SceneSound.stop(fx["river"], 1.5)
 	SceneSound.stop(fx["breeze"], 1.5)

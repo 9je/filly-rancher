@@ -148,3 +148,7 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Encounters merged (fb-enc): race arch, seek, buck + new creep (skittish), tiptoe (sleepyhead), flower (loner); a happy beat before every catch.
 - [x] Naive real-input runs (seeds 1-3) found and fixed: no hint after a spook; first pony could need a treat with an empty pouch (first pony now easy); a townspony falling through the valley (compass 118 km, 4 min stall). Bot now wins ponies by the hints (beam catch is gone).
 - [ ] Known: camera through buildings in some clips; a won pony vanishes ~2 s after the catch (teleports home); North Meadow untextured; toast queue delays how-to lines.
+## 2026-12-18: canon cutscenes in the game (branch fb-cine)
+- Eight canon ponies pinned at valley spots from Day 1 (game/encounters/canon_spots.gd); walk up facing her and her scene plays (game/actors/player/canon_scenes.gd); she is won over after; played-once is story flag cine_<id>; hold Esc/Space/E to skip.
+- Derpy's opening plays after the arrival flyover on a new game.
+- Harness game/scenes/test/cine_ingame.gd: real-input walk-ups, CHECK lines for control/HUD/leftovers, spot search, stills, ray and ASCII probes. Clips: playtest/2026-12-18/cine_ingame/.

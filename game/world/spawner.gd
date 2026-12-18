@@ -424,6 +424,9 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 	for pony in get_spawned():
 		if pony.is_leaving():
 			continue
+		# A canon pony pinned to her scene's spot keeps no hours (actors/player/canon_scenes.gd).
+		if pony.has_meta(&"pinned"):
+			continue
 		var data: PonyData = pony.get_data()
 		if data != null and data.available(phase, weather):
 			continue

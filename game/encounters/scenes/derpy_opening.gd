@@ -313,7 +313,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 	hidden.append_array(StageActor.clear_view(world, [W.call(3.4, -0.4, 5.4), W.call(0.35, 0.3, 2.6),
 		W.call(0.6, 0.1, -3.6)], hit + n * 0.6 + Vector3(0, -1.2, 0), [derpy, player]))
 	var amb := SceneSound.bed(world, &"homestead_day", 0.0, 1.0)
-	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	SceneSound.stop(amb, 1.0)
 	StageActor.restore_set(hidden)
 	ranch.get_tree().process_frame.disconnect(watch)

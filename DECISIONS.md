@@ -1128,3 +1128,16 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 - Applejack's APPLE.MOV opener plays off-screen as audio with a caption; only her reply is lip-synced.
 - Bit ideas logged, not built: the Maud/Pinkie "flock of seagulls" ranch visit (fires only when both are on the ranch), and a playtest tuning menu for constants. The owner withdrew the stallion-resize request.
 - Disk cleanup (owner-authorized): old stage frames, superseded builds, merged agent worktrees, old voice checkpoints and models. tools/econ_sim stays: CORE_LOOP phase 4 re-tunes the economy with it.
+
+## 2026-12-18 -- The canon cutscenes in the game (friends build, branch fb-cine)
+- Eight canon ponies stand at fixed spots from Day 1 (encounters/canon_spots.gd), one each; the random draw, Tumble's sightings and the hourly refresh all leave them out on the valley map (ranch.rare_allowed, Spawner.refresh skips `pinned`). Spots were found by a clearance search (scenes/test/cine_ingame.gd --search) near the place that is hers, then checked in renders.
+- Walk up within 6 m, facing her (cos >= 0.45), and her scene plays (actors/player/canon_scenes.gd via Hunt). Only once she has the Scoop (has_scoop), so Marigold's tutorial stays first; a full line says so and does not play.
+- After the scene she is won over through the hunt's own win (she trots to the pen yard); all scenes, including Maud's and Rainbow's "goes off" endings, end that way for now.
+- Played-once is the story flag cine_<id>, saved with the story at the next house save. No extra save mid-field: the house stays the save point, and a quit before it replays the scene with the pony still wild, which is consistent.
+- Skip: Cinematic's existing hold-to-skip (Esc, Space or E held 0.6 s, pill in the corner), switched on via Staging.skippable for game-played scenes only (the test stage keeps it off). The pause menu no longer opens over a cinematic (Esc was opening it under the skip).
+- Anything a scene adds to the world is swept after it (skipped scenes leave effects in flight); the player is set facing her with the camera behind.
+- Derpy's opening plays straight after the arrival flyover on a new game, before Marigold; it does not win Derpy over (she stays a wild pony). The sky event's first Derpy crash is replaced by the Rainboom once the opening has played (same joke twice).
+- Lures: Rainbow naps on a cloud (with a body she stands on) where the scene's cloud is; Pinkie is hidden and three balloons on a post mark her spot.
+- Spots moved after in-game walk-up clips: Fluttershy to the Everfree edge trees east of her cottage's hill (the hill's step blocked the walk), Applejack clear of the orchard's wire arch, Trixie to the open west side of the square (her first two spots shared Rarity's approach and then stood in the river). Anything standing within 2.4 m of her spot or yours is folded away for the scene, since the map is dressed in parallel.
+- Rainbow and Pinkie leave the shot at the end of their scenes, so afterwards they wait at the pen yard rather than reappear where they left.
+- The hold-to-skip pill moved to the top letterbox bar: long subtitles ran under it in the bottom one.

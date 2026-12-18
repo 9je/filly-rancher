@@ -30,6 +30,9 @@ var cam_side: Vector3
 ## Every camera position a block has handed out, for the sight-line clear.
 var _cams: Array[Vector3] = []
 var _hidden: Array = []
+## Hold-to-skip on (Cinematic's pill): the game turns it on for scenes it plays
+## (actors/player/canon_scenes.gd, ranch.gd's Derpy opening); the test stage leaves it off.
+static var skippable := false
 
 
 ## `at` is her spot; `you_dir` the way from her to where you stand; `gap` how far apart.
@@ -58,7 +61,14 @@ static func make(ranch_: Node, player_: Node3D, pony_id: StringName, at_: Vector
 	# Fluttershy: "player seems to be floating?"; physics does not settle them in a scene).
 	player_.global_position = st.floor_at(st.talk)
 	var pd := st.at - st.talk
+	# Her body turns to face her; her own Visuals yaw (left over from walking up, in the game)
+	# would add to it, and her drawn pose would lag at the walk-up spot: both reset.
+	var vis := player_.get_node_or_null(^"Visuals") as Node3D
+	if vis != null:
+		vis.rotation.y = 0.0
 	player_.rotation.y = atan2(-pd.x, -pd.z)
+	if player_.has_method("reset_tick_blend"):
+		player_.call("reset_tick_blend")
 	return st
 
 
@@ -168,7 +178,7 @@ func play(shots: Array, keep: Array = []) -> void:
 	var k := [actor, player]
 	k.append_array(keep)
 	_hidden.append_array(StageActor.clear_view(world, _cams, at + Vector3(0, 0.7, 0), k))
-	await cin.play(shots, {"freeze": [player], "skippable": false, "host": world})
+	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	StageActor.restore_set(_hidden)
 
 

@@ -331,6 +331,9 @@ func _sound_call(method: StringName, args: Array) -> void:
 func open() -> bool:
 	if _open:
 		return false
+	# Escape held over a scene is its skip (Cinematic's pill), not a pause.
+	if Cinematic.is_playing():
+		return false
 	if can_open.is_valid() and not bool(can_open.call()):
 		return false
 	if settings == null:
