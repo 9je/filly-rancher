@@ -12246,7 +12246,9 @@ func _on_forage_picked(_i: int, food: StringName, count: int) -> void:
 	story.set_var("forage_picked", forage.picked_today())
 	_novelty("mechanic", "forage", "Picked wild food")
 	var fname := String(food).capitalize().to_lower()
-	_toast("Picked %s!" % ((("an " if "aeiou".contains(fname.left(1)) else "a ") + fname) if count == 1 else ("%d %ss" % [count, fname.trim_suffix("s").trim_suffix("y") + ("ie" if fname.ends_with("y") else "")]))
+	var article := "an " if "aeiou".contains(fname.left(1)) else "a "
+	var plural := fname.trim_suffix("y") + "ies" if fname.ends_with("y") else fname.trim_suffix("s") + "s"
+	_toast("Picked %s!" % ((article + fname) if count == 1 else "%d %s" % [count, plural]))
 
 
 ## THE MEADOWS THIN (OVERHAUL M6): each dawn from Day 4, a tenth fewer wild Drifters, to 60%.
