@@ -40,9 +40,21 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		mi.material_override = fluff
 		cloud.add_child(mi)
 		mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
-	ToonStyler.style(cloud, &"prop", {})
 	# Asleep on top: lying along the cloud, side-on to you, sunk a little into the fluff.
-	var nap := cloud_at + Vector3(0, 0.42, 0)
+	# Take 8 ("asleep, her legs have no cel shading: one mush"): her folded legs are her coat's
+	# blue against her coat's blue with no line between. Sunk 6 cm more and tucked in: a roll
+	# of fluff along her belly on your side hides the folded legs, like a blanket.
+	var nap := cloud_at + Vector3(0, 0.36, 0)
+	for k in 4:
+		var tuft := MeshInstance3D.new()
+		var tm := SphereMesh.new()
+		tm.radius = 0.24 if k % 2 == 0 else 0.2
+		tm.height = tm.radius * 1.5
+		tuft.mesh = tm
+		tuft.material_override = fluff
+		cloud.add_child(tuft)
+		tuft.global_position = nap + st.to_you * 0.3 + st.cam_side * (-0.45 + 0.27 * k) + Vector3(0, 0.08, 0)
+	ToonStyler.style(cloud, &"prop", {})
 	rd.global_position = nap
 	rd.face(nap + st.cam_side)
 	rd.clip(&"sleep", 0.0)
