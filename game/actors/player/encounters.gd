@@ -476,6 +476,10 @@ func work(fresh: bool) -> void:
 		player.call("play_once", &"rear")
 	_sound(&"delivery_thud", tree)
 	_shake_camera(0.35)
+	# Look up at the tree she is under: the apples fall into view, and she runs to them.
+	if rig != null and is_instance_valid(rig) and rig.has_method("reset_look"):
+		var to: Vector3 = pony.global_position.lerp(tree, 0.5) - player.global_position
+		rig.call("reset_look", atan2(-to.x, -to.z) + 0.3)
 	_drop_apples(st, tree, pony)
 	st["phase"] = &"buck_eat"
 	st["t"] = 0.0
