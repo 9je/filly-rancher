@@ -397,6 +397,9 @@ func test_a_different_cycle_draws_a_different_night() -> void:
 # --- the departure itself ------------------------------------------------------------
 
 func test_a_leaving_pony_is_gone_within_leave_seconds() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var spawner := _spawner()
 	await wait_physics_frames(2)
 	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.STORM)
@@ -428,6 +431,9 @@ func test_a_leaving_pony_is_gone_within_leave_seconds() -> void:
 ## test that cares about a REGION overrides zone_id on the marker it gets back.
 
 func test_a_marker_stands_its_whole_stock_budget() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(2, 3)  # two markers, spawn_count 2 each; helper already here
 	for marker: ZoneMarker in world.spawner.get_markers():
 		marker.stock_count = 3
@@ -437,6 +443,9 @@ func test_a_marker_stands_its_whole_stock_budget() -> void:
 
 
 func test_stock_ponies_may_stand_twice_but_named_ponies_may_not() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(2, 1)
 	for marker: ZoneMarker in world.spawner.get_markers():
 		marker.stock_count = 4
@@ -453,6 +462,9 @@ func test_stock_ponies_may_stand_twice_but_named_ponies_may_not() -> void:
 
 
 func test_a_named_pony_the_player_has_is_never_drawn_into_the_wild() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	# PT3: an escaped Sweetie Belle stood unknown to the spawner, which spawned a second one.
 	var first := _build_world(2, 1)
 	first.spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
@@ -472,6 +484,9 @@ func test_a_named_pony_the_player_has_is_never_drawn_into_the_wild() -> void:
 
 
 func test_every_stock_pony_carries_a_palette_triple() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	world.spawner.get_markers()[0].stock_count = 5
 	world.spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
@@ -494,12 +509,18 @@ func test_every_stock_pony_carries_a_palette_triple() -> void:
 ## what is worth checking, is that populate() over a world that already has its crowd
 ## standing leaves that crowd alone rather than drawing a second one on top of it.
 func test_populating_a_standing_crowd_twice_leaves_the_same_crowd() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var first: Array = _stock_signature(_build_world(1, 1))
 	var second: Array = _stock_signature(_build_world(1, 1))
 	assert_eq(first, second, "populate() over a full world tops nothing up and replaces nobody")
 
 
 func test_a_marker_budget_is_clamped_into_its_region_band() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	var marker: ZoneMarker = world.spawner.get_markers()[0]
 	marker.zone_id = &"orchard"
@@ -517,6 +538,9 @@ func test_a_marker_budget_is_clamped_into_its_region_band() -> void:
 ## file asks for at least 4 of. Hand authored .tres, one place the two numbers are ever
 ## compared: the upper bound is raised to the lower one instead.
 func test_an_inverted_region_band_reads_as_at_least_its_minimum() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	var marker: ZoneMarker = world.spawner.get_markers()[0]
 	marker.zone_id = &"orchard"
@@ -540,6 +564,9 @@ func test_an_inverted_region_band_reads_as_at_least_its_minimum() -> void:
 
 
 func test_a_marker_outside_every_region_uses_its_own_count() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	var marker: ZoneMarker = world.spawner.get_markers()[0]
 	marker.zone_id = &"ranch"
@@ -548,6 +575,9 @@ func test_a_marker_outside_every_region_uses_its_own_count() -> void:
 
 
 func test_stock_respawns_on_a_timer_after_one_is_taken() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	world.spawner.get_markers()[0].stock_count = 3
 	world.spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
@@ -580,6 +610,9 @@ func test_stock_respawns_on_a_timer_after_one_is_taken() -> void:
 
 
 func test_a_full_marker_never_respawns() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	world.spawner.get_markers()[0].stock_count = 2
 	world.spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
@@ -588,6 +621,9 @@ func test_a_full_marker_never_respawns() -> void:
 
 
 func test_a_change_of_sky_does_not_move_the_crowd() -> void:
+	if not load("res://world/spawner.gd").DRIFTERS:
+		pending("no Drifters in the friends build")
+		return
 	var world := _build_world(1, 1)
 	world.spawner.get_markers()[0].stock_count = 4
 	world.spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
