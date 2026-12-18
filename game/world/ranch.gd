@@ -12120,6 +12120,13 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	for p: Node3D in spawner.call("get_spawned"):
 		if not is_instance_valid(p) or p.is_in_group(&"penned"):
 			continue
+		# Never across a shut fence: the compass sent new players (and the bot, 5 min) to
+		# Drifters inside the locked Orchard. Canon ponies at their spots have their scenes.
+		if p.has_meta(&"canon_id"):
+			continue
+		var reg: RegionData = _regions_registry().region_at(Vector2(p.global_position.x, p.global_position.z))
+		if reg != null and not is_region_open(reg.id):
+			continue
 		if drifter:
 			var data: PonyData = p.call("get_data") if p.has_method("get_data") else null
 			if data == null or not StockPaletteScript.is_stock_id(data.id):

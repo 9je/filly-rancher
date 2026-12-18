@@ -1110,6 +1110,12 @@ func _wild_near(radius: float, filter := Callable()) -> Node3D:
 			continue
 		if filter.is_valid() and not bool(filter.call(p)):
 			continue
+		# A player sees the fence: ponies inside a shut region are not hers to chase yet.
+		if p.has_meta(&"canon_id"):
+			continue
+		var reg: RegionData = ranch.call("_regions_registry").region_at(Vector2(p.global_position.x, p.global_position.z))
+		if reg != null and not bool(ranch.call("is_region_open", reg.id)):
+			continue
 		if _t() < float(_gave_up_on.get(p.get_instance_id(), -1.0)):
 			continue
 		var d := p.global_position.distance_to(player.global_position)
