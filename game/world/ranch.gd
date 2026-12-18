@@ -5263,7 +5263,12 @@ func _bind_hunt() -> void:
 	hunt.beam = beam
 	hunt.line = follower_line
 	hunt.ponies = _hunt_candidates
-	hunt.say = _toast
+	hunt.say = func(text: String) -> void:
+		var hud := get_node_or_null(^"HUD")
+		if hud != null and hud.has_method("toast_now"):
+			hud.toast_now(text)
+		else:
+			_toast(text)
 	hunt.first_easy = func() -> bool: return _game_state != null and int(_game_state.story.get_var("catches", 0)) == 0
 	hunt.won_over.connect(_on_won_over)
 	hunt.encounters.world = rnl_world

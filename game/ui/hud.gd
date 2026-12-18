@@ -426,6 +426,15 @@ func toast(text: String) -> void:
 	_show_toast(text)
 
 
+## A how-to line that matters NOW (a hunt hint, an encounter's "Shh! Hold C"): shown at once,
+## the line it displaces goes back to the front of the queue (2026-12-18: "Post! The flag is
+## up" held the slot and "Shh! Hold C to tiptoe" arrived after she had woken).
+func toast_now(text: String) -> void:
+	if _toast_left > 0.0 and _toast_full != "" and _toast_full != text:
+		_toast_queue.push_front(_toast_full)
+	_show_toast(text)
+
+
 func _show_toast(text: String) -> void:
 	var card := toast_card_for(text)
 	_toast_full = text
