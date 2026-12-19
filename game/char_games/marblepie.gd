@@ -47,7 +47,9 @@ func _build() -> void:
 	prop(&"sphere", Vector3(2.4, 1.9, 1.8), Color(0.55, 0.52, 0.55), rock + Vector3(0, 0.8, 0))
 	prop(&"sphere", Vector3(1.2, 0.9, 1.0), Color(0.5, 0.48, 0.52), rock + right * 1.2 + Vector3(0, 0.35, 0))
 	home = o
-	spot = open_spot(o + dir * 10.0, 1.2, 4.0)
+	# The waiting ring between her and you (never behind you), 5 to 10 m from her.
+	var gap := clampf(flat(o, player.global_position) * 0.7, 5.0, 10.0)
+	spot = open_spot(o + dir * gap, 1.2, 4.0)
 	pony_face(o + dir)
 
 
