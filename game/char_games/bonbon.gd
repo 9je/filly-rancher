@@ -48,15 +48,17 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var o := on_ground(pony.global_position)
+	var o := arena(6.0)
+	if flat(o, pony.global_position) > 0.5:
+		pony.global_position = o
 	var to_p := player.global_position - o
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
-	route = [o, on_ground(o - dir * 6.0 + right * 3.0), on_ground(o - dir * 12.0 - right * 2.0),
-		on_ground(o - dir * 18.0 + right * 1.5), on_ground(o - dir * 23.0)]
+	route = _route(o)
 	# The dead drop: a mailbox on a post, a little purple flag.
-	var end: Vector3 = route[route.size() - 1] - dir * 1.2
+	var last: Vector3 = route[route.size() - 1]
+	var end: Vector3 = last + (last - route[route.size() - 2]).normalized() * 1.2
 	prop(&"box", Vector3(0.12, 1.1, 0.12), Color(0.35, 0.25, 0.18), end + Vector3(0, 0.55, 0))
 	prop(&"box", Vector3(0.45, 0.35, 0.6), Color(0.3, 0.35, 0.6), end + Vector3(0, 1.25, 0))
 	prop(&"box", Vector3(0.04, 0.25, 0.16), Color(0.75, 0.3, 0.85), end + Vector3(0.26, 1.45, 0), 1.0)
@@ -76,6 +78,29 @@ func _build() -> void:
 	cone_yaw = _yaw_of(-dir)
 	heading = -dir
 	_place_cone()
+
+
+## Her walk: away from you, zig-zagging; turned to another bearing if a leg would run through
+## a tree or a wall (open_line), every stop on open ground (open_spot).
+func _route(o: Vector3) -> Array[Vector3]:
+	var shape := [Vector2(0, 0), Vector2(3.0, 6.0), Vector2(-2.0, 12.0), Vector2(1.5, 18.0), Vector2(0, 23.0)]
+	var best: Array[Vector3] = []
+	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
+		var fwd := (-dir).rotated(Vector3.UP, a)
+		var side := Vector3(-fwd.z, 0, fwd.x)
+		var pts: Array[Vector3] = []
+		for sp: Vector2 in shape:
+			pts.append(open_spot(o + fwd * sp.y + side * sp.x, 1.0, 2.0) if sp.y > 0.0 else on_ground(o))
+		var ok := true
+		for i in pts.size() - 1:
+			if not open_line(pts[i], pts[i + 1]):
+				ok = false
+				break
+		if best.is_empty():
+			best = pts
+		if ok:
+			return pts
+	return best
 
 
 func _wedge() -> ArrayMesh:

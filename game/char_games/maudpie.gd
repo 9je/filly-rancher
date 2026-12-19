@@ -51,7 +51,10 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var o := pony.global_position
+	# The whole layout centred on open ground (pond behind, post to her side).
+	var o := arena(9.0)
+	if flat(o, pony.global_position) > 0.5:
+		pony_to(o, 6.0)
 	var to_p := player.global_position - o
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
@@ -62,12 +65,12 @@ func _build() -> void:
 	pond.look_at(pond.global_position + dir, Vector3.UP)
 	var shore := prop(&"box", Vector3(7.6, 0.04, 10.6), Color(0.55, 0.5, 0.42), pond_c + Vector3(0, 0.01, 0))
 	shore.look_at(shore.global_position + dir, Vector3.UP)
-	spot = on_ground(o + right * 2.4)
+	spot = open_spot(o + right * 2.4, 1.0, 3.0)
 	# Your three stones, in a row beside the ring: one goes per good skip.
 	for i in 3:
 		pile.append(prop(&"sphere", Vector3(0.3, 0.18, 0.3), Color(0.55, 0.53, 0.5),
 			on_ground(spot - right * 1.3 + dir * (0.45 * (i - 1))) + Vector3(0, 0.09, 0)))
-	bar_base = on_ground(spot + right * 1.3)
+	bar_base = open_spot(spot + right * 1.3, 0.5, 2.0)
 	prop(&"box", Vector3(0.22, BAR_H, 0.22), Color(0.3, 0.24, 0.2), bar_base + Vector3(0, BAR_H * 0.5, 0))
 	band = prop(&"box", Vector3(0.3, 1.0, 0.3), Color(0.35, 0.95, 0.4), bar_base, 1.6)
 	_place_band()

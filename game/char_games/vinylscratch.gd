@@ -48,7 +48,11 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = on_ground(pony.global_position)
+	# Booth and floor centred on open ground: the floor middle sits ~3 m from her.
+	home = arena(8.0)
+	var o := home
+	if flat(o, pony.global_position) > 0.5:
+		pony_to(o, 6.0)
 	var to_p := player.global_position - home
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)

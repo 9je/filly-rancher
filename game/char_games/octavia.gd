@@ -45,14 +45,16 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var o := pony.global_position
+	var o := arena(5.0)
+	if flat(o, pony.global_position) > 0.5:
+		pony_to(o, 6.0)
 	var to_p := player.global_position - o
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
 	pony_face(o + dir)
 	# Her cello, upright at her side: body, neck, scroll, the bow across it.
-	cello_at = on_ground(o + right * 1.1 + dir * 0.3)
+	cello_at = open_spot(o + right * 1.1 + dir * 0.3, 0.5, 2.0)
 	var body := prop(&"sphere", Vector3(0.75, 1.1, 0.4), Color(0.55, 0.27, 0.12), cello_at + Vector3(0, 0.6, 0))
 	body.look_at(body.global_position + dir, Vector3.UP)
 	prop(&"box", Vector3(0.1, 0.9, 0.1), Color(0.15, 0.1, 0.08), cello_at + Vector3(0, 1.5, 0))
@@ -73,7 +75,7 @@ func _build() -> void:
 		flash.append(0.0)
 		tones.append(_tone(float(PITCH[i])))
 	head = prop(&"box", Vector3(0.08, 1.4, 0.08), Color(1.0, 0.95, 0.8), staff_c, 2.5)
-	spot = on_ground(o + dir * 3.2)
+	spot = open_spot(o + dir * 3.2, 1.0, 3.0)
 	player_3d = AudioStreamPlayer3D.new()
 	add_child(player_3d)
 	player_3d.global_position = cello_at + Vector3(0, 1, 0)

@@ -44,14 +44,17 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = on_ground(pony.global_position)
+	home = arena(7.0)
+	var o := home
+	if flat(o, pony.global_position) > 0.5:
+		pony_to(o, 6.0)
 	var to_p := player.global_position - home
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
 	pony_face(home + dir)
 	# Her lyre: a golden U on a little stand beside her.
-	lyre_at = on_ground(home + right * 1.0 + dir * 0.4)
+	lyre_at = open_spot(home + right * 1.0 + dir * 0.4, 0.5, 2.0)
 	var gold := Color(1.0, 0.8, 0.3)
 	prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.5, 0.35, 0.2), lyre_at + Vector3(0, 0.35, 0))
 	for sgn in [-1.0, 1.0]:
@@ -68,7 +71,7 @@ func _build() -> void:
 	lyre_audio.global_position = lyre_at + Vector3(0, 1, 0)
 	# The reeds, in a row toward the player.
 	for i in 4:
-		var at := on_ground(home + dir * 4.5 + right * (-3.9 + 2.6 * i))
+		var at := open_spot(home + dir * 4.5 + right * (-3.9 + 2.6 * i), 0.9, 1.5)
 		reeds.append(at)
 		prop(&"cylinder", Vector3(0.07, 1.6, 0.07), Color(0.3, 0.6, 0.25), at + Vector3(0, 0.8, 0))
 		var top := prop(&"cylinder", Vector3(0.24, 0.5, 0.24), COLORS[i], at + Vector3(0, 1.7, 0), 1.2)
