@@ -14,7 +14,14 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 - [x] Twist: Day 4 dawn cart behind the Depot, grey first pony with your tag + unsent letters (twist4 renders).
 - [x] Stale text: H card, loading tips, Spike tips, welcome letter; Act One mail from Sunny Acres Homes.
 - [x] --day/--spot/--open-all/--no-text; bookmarks first_view, yard, day3.
-- [ ] Full suite (10pm); final Windows Day 1-3 playthrough after the 11pm freeze; zip; push at midnight.
+- [x] Day 1-3 playthrough (scenes/test/playthrough_d13.gd): GPU Linux run D13_OK with the twist cart and the
+      end card (playtest/2026-12-18/d13_linux5); the shipped FillyRancher.exe on real Windows (winvm, headless,
+      override.cfg makes the script the main loop) D13_OK: 6 won and placed, 3 permits, Day 4 dawn
+      (playtest/2026-12-18/d13_winvm). Fixed on the way: a big find stood back at her spot after being placed.
+- [x] Zip: build/friends-2026-12-19-final/FillyRancher-windows.zip (the exe tested above + README).
+- [ ] Known: the bot cannot reach Pinkie Pie / Rainbow Dash after their scenes (not checked by eye); old saves
+      do not load cleanly (test_old_save_loads, pre-existing); Proton on this PC cannot run the Windows exe
+      on the GPU (vkd3d aborts, the 16:20 RC too). Full suite timed out at 50 min under load: not run green.
 
 ## NEEDS JORDAN
 (nothing)
