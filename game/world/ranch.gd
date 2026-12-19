@@ -682,6 +682,11 @@ var _arg_open_all := false
 
 
 func _apply_debug_start() -> void:
+	# THE EVERFREE'S EDGE IS OPEN (friends build): no ponies live there, only Fluttershy at her
+	# cottage (a Day 1 big find); its gate stands open so she is never behind a permit.
+	for fence in get_region_fences():
+		if fence.region() != null and fence.region().id == &"everfree":
+			fence.set_open(true)
 	if _arg_open_all:
 		for fence in get_region_fences():
 			fence.set_open(true)

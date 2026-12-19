@@ -188,6 +188,14 @@ func tick(pony: Node3D, dist: float) -> void:
 	var story := _story()
 	if story != null and not story.has_flag("has_scoop"):
 		return
+	# A big find behind a locked gate waits for the gate (naive run 19:30: Applejack's scene
+	# played from outside the orchard's fence).
+	var r0 := _ranch()
+	if r0 != null and r0.has_method("_regions_registry") and r0.has_method("is_region_open"):
+		var reg: Variant = r0.call("_regions_registry").call("region_at",
+			Vector2(pony.global_position.x, pony.global_position.z))
+		if reg != null and not bool(r0.call("is_region_open", reg.id)):
+			return
 	var to := pony.global_position - player.global_position
 	to.y = 0.0
 	if to.length() > 0.5 and _facing(to.normalized()) < CanonSpots.TRIGGER_FACING:

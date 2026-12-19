@@ -133,6 +133,17 @@ func _build_meadow() -> void:
 	trunk.mesh = cyl
 	_world.add_child(trunk)
 	trunk.global_position = _world.tree_at + Vector3(0, 1.5, 0)
+	# Solid, on the props layer like the valley's trees: open_spot() must route round it.
+	var tb := StaticBody3D.new()
+	tb.collision_layer = 1 << 1
+	var tcs := CollisionShape3D.new()
+	var tcyl := CylinderShape3D.new()
+	tcyl.radius = 0.5
+	tcyl.height = 3.0
+	tcs.shape = tcyl
+	tb.add_child(tcs)
+	_world.add_child(tb)
+	tb.global_position = _world.tree_at + Vector3(0, 1.5, 0)
 	var crown := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 2.0
