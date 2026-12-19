@@ -8,6 +8,18 @@ const PonyScene := preload("res://actors/pony/pony.tscn")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 var pony: Node3D
+var _drain_left := 0.0
+var _drain_tick := 0.0
+
+
+func _process(delta: float) -> void:
+	if _drain_left <= 0.0 or pony == null:
+		return
+	_drain_left -= delta
+	_drain_tick -= delta
+	if _drain_tick <= 0.0:
+		_drain_tick = 0.2
+		_drain(pony)
 
 
 func build(inst: PonyInstance) -> void:
@@ -36,14 +48,14 @@ func build(inst: PonyInstance) -> void:
 	for z in [-0.45, 0.45]:
 		_box(Vector3(1.8, 0.08, 0.08), Vector3(2.1, 0.75, z), wood)
 	# The letters: a tied bundle on the bed, cream envelopes with the same red seal.
-	for k in 7:
-		var e := _box(Vector3(0.42, 0.03, 0.3), Vector3(-0.85 + randf_range(-0.03, 0.03),
-			0.83 + k * 0.035, 0.45 + randf_range(-0.03, 0.03)), _mat(Color(0.97, 0.93, 0.82)))
+	for k in 10:
+		var e := _box(Vector3(0.5, 0.04, 0.36), Vector3(-0.8 + randf_range(-0.04, 0.04),
+			0.84 + k * 0.045, -0.35 + randf_range(-0.04, 0.04)), _mat(Color(0.98, 0.95, 0.86), 0.25))
 		e.rotation.y = randf_range(-0.12, 0.12)
 		var seal := _box(Vector3(0.07, 0.012, 0.07), Vector3(0, 0.02, 0), _mat(Color(0.8, 0.12, 0.2)))
 		seal.reparent(e, false)
 		seal.position = Vector3(0, 0.02, 0)
-	_box(Vector3(0.05, 0.3, 0.32), Vector3(-0.85, 0.95, 0.45), _mat(Color(0.55, 0.4, 0.25)))
+	_box(Vector3(0.05, 0.5, 0.38), Vector3(-0.8, 1.05, -0.35), _mat(Color(0.75, 0.15, 0.2)))
 	if inst == null:
 		return
 	# Her: the same pony, colour gone.
@@ -63,22 +75,37 @@ func build(inst: PonyInstance) -> void:
 	p.set_physics_process(false)
 	pony = p
 	_drain(p)
-	# The tag you tied on her, still on: the one bright thing in the cart.
-	var tag := _box(Vector3(0.16, 0.2, 0.02), Vector3.ZERO, _mat(Color(1.0, 0.82, 0.3), 0.6))
+	# Her body is (re)built a moment after adopt(): keep draining for the first seconds.
+	_drain_left = 3.0
+	# The tag you tied on her, still on: the one bright thing in the cart. A sunny card with a
+	# red heart, on a string round her neck, hanging over her chest toward us.
+	var tag := Node3D.new()
 	tag.name = "Tag"
-	var neck := _neck_point(p)
-	tag.reparent(p, false)
-	tag.position = neck
-	tag.rotation.y = PI * 0.5
+	p.add_child(tag)
+	tag.position = Vector3(0, 0.82, -0.66)
+	var card := _box(Vector3(0.3, 0.36, 0.025), Vector3.ZERO, _mat(Color(1.0, 0.84, 0.25), 0.9))
+	card.reparent(tag, false)
+	card.position = Vector3.ZERO
+	var heart := _box(Vector3(0.12, 0.12, 0.03), Vector3(0, 0.02, -0.01), _mat(Color(0.95, 0.2, 0.35), 0.8))
+	heart.reparent(tag, false)
+	heart.position = Vector3(0, 0.02, -0.012)
+	heart.rotation.z = PI * 0.25
+	for x in [-0.1, 0.1]:
+		var cord := _box(Vector3(0.015, 0.3, 0.015), Vector3.ZERO, _mat(Color(0.9, 0.2, 0.3)))
+		cord.reparent(tag, false)
+		cord.position = Vector3(x, 0.3, 0.05)
+		cord.rotation.z = -x * 2.5
 
 
 ## The colour taken out: every surface of her gets a grey overlay, eyes and all.
 func _drain(p: Node3D) -> void:
 	var grey := StandardMaterial3D.new()
-	grey.albedo_color = Color(0.58, 0.58, 0.6, 0.86)
+	grey.albedo_color = Color(0.6, 0.6, 0.62, 0.97)
 	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	grey.roughness = 1.0
 	for m: Node in p.find_children("*", "MeshInstance3D", true, false):
+		if m.get_parent() != null and m.get_parent().name == "Tag" or m.get_parent() is Node3D and (m.get_parent() as Node3D).name == "Tag":
+			continue
 		(m as MeshInstance3D).material_overlay = grey
 
 

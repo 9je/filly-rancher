@@ -3311,7 +3311,9 @@ func twist_cart() -> Node3D:
 		out.y = 0.0
 		out = out.normalized() if out.length() > 0.1 else Vector3(1, 0, 0)
 	var side := out.cross(Vector3.UP)
-	var at := _ground_point(crate + side * 5.0 + out * 2.0)
+	# BEHIND Sunny Acres, away from the lane: the side nobody walks past.
+	var back: Vector3 = depot.global_position - out * 9.0 if depot != null else crate + side * 5.0
+	var at := _ground_point(back)
 	_twist = TwistCartScript.new()
 	_twist.name = "TwistCart"
 	add_child(_twist)
