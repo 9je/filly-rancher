@@ -181,6 +181,81 @@ func on_ground(p: Vector3) -> Vector3:
 	return Vector3(p.x, ground(p.x, p.z), p.z)
 
 
+## OPEN GROUND IN THE REAL VALLEY (naive run 2026-12-18 19:30: Lotus's stepping stones ran
+## through apple trunks). Every prop, ring and target a game lays out goes through open_spot();
+## a game's whole layout is centred on arena(). The test meadow has a solid tree to prove it.
+const PROPS_MASK := 1 << 1
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	return get_world_3d().direct_space_state if is_inside_tree() else null
+
+
+## Nothing solid within `need` metres of `p` (trees, houses, fences, rocks).
+func is_open(p: Vector3, need := 1.0) -> bool:
+	var space := _space()
+	if space == null:
+		return true
+	var sh := SphereShape3D.new()
+	sh.radius = need
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.2, 0))
+	q.collision_mask = PROPS_MASK
+	return space.intersect_shape(q, 1).is_empty()
+
+
+## The nearest open spot to `p` (on the ground), searching rings out to `reach` metres.
+func open_spot(p: Vector3, need := 1.0, reach := 10.0) -> Vector3:
+	if is_open(p, need):
+		return on_ground(p)
+	var r := 1.0
+	while r <= reach:
+		for k in 12:
+			var a := TAU * k / 12.0
+			var c: Vector3 = p + Vector3(cos(a), 0, sin(a)) * r
+			if is_open(c, need):
+				return on_ground(c)
+		r += 1.0
+	return on_ground(p)
+
+
+## Can she walk straight from a to b (nothing solid on the line, knee to head height)?
+func open_line(a: Vector3, b: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return true
+	for h in [0.6, 1.4]:
+		var q := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, h, 0), on_ground(b) + Vector3(0, h, 0), PROPS_MASK)
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## The middle of the game: the most open ground near her, a clear circle of `radius` metres if
+## one is near (its rim checked at 12 points), else the best found.
+func arena(radius := 7.0) -> Vector3:
+	var best := on_ground(pony.global_position)
+	var best_n := -1
+	for ring in [0.0, 4.0, 8.0, 12.0]:
+		for k in (1 if ring == 0.0 else 8):
+			var a := TAU * k / 8.0
+			var c: Vector3 = pony.global_position + Vector3(cos(a), 0, sin(a)) * ring
+			if not is_open(c, 1.2):
+				continue
+			var n := 0
+			for j in 12:
+				var b := TAU * j / 12.0
+				if is_open(c + Vector3(cos(b), 0, sin(b)) * radius, 0.8):
+					n += 1
+			if n > best_n:
+				best_n = n
+				best = on_ground(c)
+			if n == 12:
+				return best
+	return best
+
+
 ## Flat distance.
 static func flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
