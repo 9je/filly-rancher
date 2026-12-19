@@ -2,6 +2,17 @@
 
 Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c44db), pushed daily to master (fast-forward). Decisions: docs/DECISIONS.md.
 
+## FRIENDS BUILD 2026-12-18 (branch core-loop; owner decisions in docs/DECISIONS.md, roster in docs/ROSTER_GAMES.md)
+- [x] Char game kit + harness (tools/char_game_test.sh <pony>); open_spot/arena so layouts avoid trees.
+- [x] 12 games (helper A) merged, all CHAR_GAME_OK after merge; B (10) and C (12) in progress.
+- [x] Drifters out (spawner DRIFTERS=false); 9 ponies cut (25% cap); Bloom out of Days 1-3.
+- [x] Opening: no long cutscene; Marigold barks; Derpy crash scene moved to a Day 2+ find by the Market.
+- [x] Big finds by day (CanonSpots.DAYS); scene then her own game (bigfind_probe: Rarity scene -> game at 0.7 s).
+- [x] Twist: Day 4 dawn cart behind the Depot, grey first pony with your tag + unsent letters (twist4 renders).
+- [x] Stale text: H card, loading tips, Spike tips, welcome letter; Act One mail from Sunny Acres Homes.
+- [x] --day/--spot/--open-all/--no-text; bookmarks first_view, yard, day3.
+- [ ] B + C merges; naive bot wins a game in the real valley; Windows export + boot (~9pm); text-hidden Day 1-3 run.
+
 ## NEEDS JORDAN
 (nothing)
 
