@@ -99,6 +99,6 @@ func test_the_welcome_letter_names_catch_pen_bloom_deliver_and_sleep() -> void:
 	var l: Dictionary = LettersScript.render(LettersScript.Id.WELCOME,
 		{"name": "Ash", "balance": 25000, "quota": 2})
 	var body: String = "\n".join(l["body"])
-	for word in ["CATCH", "PEN", "BLOOM", "PLACE", "sleep", "ring fills"]:
+	for word in ["CATCH", "PEN", "BLOOM", "PLACE", "sleep", "copy"]:
 		assert_string_contains(body, word)
 	assert_false(body.contains("beam"), "the catch is trust now, not a beam hold")

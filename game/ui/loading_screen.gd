@@ -56,13 +56,12 @@ const ART := {
 	Look.FACTORY: "res://assets/ui/loading_factory.png",
 }
 const TIPS: Array[String] = [
-	"A happy pony Blooms sooner. A full pen is not a happy pen.",
+	"Every pony has her own little game. Watch her first, then copy her.",
 	"Every pony has a favorite food. Her card says which.",
-	"Skittish ponies bolt if they see you coming. Walk up behind them.",
-	"Bramble buys gems at the Market. Sunny Acres Homes finds ponies families.",
+	"Sunny Acres Homes finds every pony a family.",
 	"Sleep at the house to end the day. It saves, too.",
-	"A Bloomed pony settles in best with a family.",
-	"Walk softly near a wild pony. Win her trust and she follows you home.",
+	"Each pony you place opens more of the valley.",
+	"Somepony is always waving from behind the next gate.",
 ]
 const BAR_WOOD := Color(0.31, 0.20, 0.13, 1.0)
 const BAR_TRACK := Color(1.0, 0.98, 0.93, 0.95)
