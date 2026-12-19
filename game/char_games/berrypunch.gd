@@ -55,8 +55,8 @@ func _setup() -> void:
 	my_tub = open_spot(mid + across * 1.4, 1.0)
 	for at in [her_tub, my_tub]:
 		_tub(at)
-	her_jug = _jug(her_tub - across * 1.3)
-	my_jug = _jug(my_tub + across * 1.3)
+	her_jug = _jug(open_spot(her_tub - toward * 1.4, 0.4))
+	my_jug = _jug(open_spot(my_tub - toward * 1.4, 0.4))
 	ring = marker(my_tub, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(1.0, 1.0, 1.0)
 	# The beat cue: a purple ring that shrinks onto your tub's rim right on her stomp.
