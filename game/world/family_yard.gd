@@ -8,8 +8,12 @@ extends Node3D
 const LayersScript := preload("res://world/collision_layers.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const SunnyAcresScript := preload("res://systems/sunny_acres.gd")
+const GroundCoverScript := preload("res://world/ground_cover.gd")
 
 const PICKET := Color(0.97, 0.96, 0.92)
+## The border's colors, deeper than FLOWERS: under the noon sun the toon ramp pales them.
+const BORDER: Array[Color] = [Color(0.95, 0.25, 0.45), Color(1.0, 0.68, 0.08), Color(0.55, 0.32, 0.95),
+	Color(1.0, 0.42, 0.12), Color(0.9, 0.9, 0.95)]
 const FLOWERS: Array[Color] = [Color(1.0, 0.55, 0.68), Color(1.0, 0.86, 0.35),
 	Color(0.72, 0.6, 1.0), Color(1.0, 0.68, 0.4), Color(0.98, 0.98, 1.0)]
 
@@ -94,8 +98,85 @@ func _fence(size: float) -> void:
 		add_child(body)
 
 
+## THE VALLEY'S OWN FLOWERS ALONG HER FENCE (owner, 2026-12-18: the round "lollipop" flowers
+## "look like shit"). The RnL rose bushes and flower clusters the town's beds use, with a low
+## bush in each back corner; the stem-and-ball flowers below stay only as the fallback for a
+## build without the RnL props.
+const BED_KEY := "rnl_ponyville_flower_cluster_01_medium"
+const CORNER_KEY := "rnl_ponyville_bush3_small"
+
+
+func _rnl_meshes() -> Dictionary:
+	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
+	if rnl == null:
+		return {}
+	var m: Variant = rnl.get("lib_meshes")
+	return m if m is Dictionary else {}
+
+
+## A bush in each back corner, a border of flowers along the back and side fences, and a few
+## of the town's flower-cluster patches.
+func _bed(size: float, meshes: Dictionary) -> bool:
+	for k in [BED_KEY, CORNER_KEY]:
+		if not meshes.has(k):
+			return false
+	var half := size * 0.5 - 0.45
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7151
+	# [position, yaw, key, scale]
+	var items: Array = []
+	items.append([Vector3(-half + 0.2, 0, -half + 0.2), 0.0, CORNER_KEY, 0.009])
+	items.append([Vector3(half - 0.2, 0, -half + 0.2), 1.3, CORNER_KEY, 0.009])
+	for i in 3:
+		items.append([Vector3(lerpf(-half + 1.5, half - 1.5, float(i) / 2.0), 0, -half + 0.45), rng.randf() * TAU, BED_KEY, 0.0055])
+	for sx in [-1.0, 1.0]:
+		for i in 2:
+			items.append([Vector3(sx * (half - 0.45), 0, lerpf(-half + 1.7, half - 1.2, float(i))), rng.randf() * TAU, BED_KEY, 0.0055])
+	# A cottage border of the meadow's own five-petal flowers (ground_cover.gd) along the back
+	# and side fences, in small mixed drifts.
+	var spots: Array[Vector3] = []
+	var t := -half + 0.7
+	while t < half - 0.6:
+		spots.append(Vector3(t, 0, -half + 0.25))
+		t += 0.32
+	for sx in [-1.0, 1.0]:
+		t = -half + 0.7
+		while t < half - 0.5:
+			spots.append(Vector3(sx * (half - 0.25), 0, t))
+			t += 0.32
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = GroundCoverScript._flower_mesh()
+	mm.instance_count = spots.size() * 2
+	for i in spots.size():
+		var colour: Color = BORDER[int(float(i) / 3.0) % BORDER.size()]
+		for j in 2:
+			var p: Vector3 = spots[i] + Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+			var sc := rng.randf_range(1.15, 1.5)
+			mm.set_instance_transform(i * 2 + j, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc),
+				p + Vector3(0, _ground(p) - 0.01, 0)))
+			mm.set_instance_color(i * 2 + j, colour)
+	var bed := MultiMeshInstance3D.new()
+	bed.name = "FlowerBorder"
+	bed.multimesh = mm
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bed)
+	for e: Array in items:
+		var p: Vector3 = e[0] + Vector3(rng.randf_range(-0.06, 0.06), 0, rng.randf_range(-0.06, 0.06))
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[e[2]]
+		mi.scale = Vector3.ONE * float(e[3]) * rng.randf_range(0.92, 1.08)
+		mi.rotation.y = float(e[1]) + rng.randf_range(-0.08, 0.08)
+		mi.position = p + Vector3(0, _ground(p) - 0.03, 0)
+		add_child(mi)
+	return true
+
+
 ## Flowers along the inside of the back and side fences: a stem and a round head each.
 func _flowers(size: float) -> void:
+	if _bed(size, _rnl_meshes()):
+		return
 	var half := size * 0.5 - 0.45
 	var stem := CylinderMesh.new()
 	stem.top_radius = 0.02

@@ -514,6 +514,7 @@ func body_footprint() -> Dictionary:
 
 
 func _ready() -> void:
+	add_to_group(&"shaded")  # world/character_shade.gd
 	_visual_yaw = visuals.rotation.y
 	_home = global_position
 	BlobShadow.attach(self, 2.1, 1.1)

@@ -91,6 +91,8 @@ func _run() -> void:
 		await _shot("sunny_topdown_near", 8)
 	if stage in ["all", "play"]:
 		await _play_stages()
+	if stage == "twist":
+		await _twist_only()
 	print("SHOT_OK")
 	quit(0)
 
@@ -121,6 +123,26 @@ func _aim_rig(dir: Vector3) -> void:
 func _wait_physics(n: int) -> void:
 	for i in n:
 		await physics_frame
+
+
+## The twist alone (owner test loop: no full run for one shot). A pony record stands in for
+## the first one placed.
+func _twist_only() -> void:
+	var gs: Object = ranch.get("_game_state")
+	var data: PonyData = load("res://data/ponies/caramel.tres")
+	var inst := PonyInstance.new()
+	inst.data_id = data.id
+	gs.get("story").call("set_var", "first_placed", {"inst": inst.to_dict(), "cycle": 0, "family": "the Buttercups"})
+	var cart: Node3D = ranch.call("twist_cart")
+	await _wait_physics(30)
+	var fp: Vector3 = cart.call("face_point")
+	var cp: Vector3 = cart.global_position
+	print("TWIST cart ", cp, " pony ", cart.get("pony"))
+	var fwd: Vector3 = -(cart.get("pony") as Node3D).global_basis.z
+	_frame(cp + fwd * 7.0 + fwd.cross(Vector3.UP) * 4.0 + Vector3(0, 2.5, 0), cp + Vector3(0, 1.0, 0), 50.0)
+	await _shot("twist_wide", 8)
+	_frame(fp + fwd * 2.2 + Vector3(0, 0.1, 0), fp + Vector3(0, -0.25, 0), 45.0)
+	await _shot("twist_close", 8)
 
 
 func _play_stages() -> void:

@@ -1097,6 +1097,11 @@ func _ready() -> void:
 	# rather than a lid over 220 metres of map, so it travels with the player.
 	if sky_rig != null and sky_rig.has_method("follow"):
 		sky_rig.follow(player)
+	# Characters in a building's or a tree's shadow go into the shade with the ground
+	# (docs/MAP_AUDIT.md round 4; world/character_shade.gd).
+	var shade := CharacterShadeScript.new()
+	shade.name = "CharacterShade"
+	add_child(shade)
 
 	# IMMEDIATELY AFTER the save is read, and long before the ponies in it are put back.
 	# The gear a save records changes how much the world can hold: the saddlebag the player
@@ -3311,7 +3316,9 @@ func twist_cart() -> Node3D:
 		out.y = 0.0
 		out = out.normalized() if out.length() > 0.1 else Vector3(1, 0, 0)
 	var side := out.cross(Vector3.UP)
-	var at := _ground_point(crate + side * 5.0 + out * 2.0)
+	# BEHIND Sunny Acres, away from the lane: the side nobody walks past.
+	var back: Vector3 = depot.global_position - out * 9.0 if depot != null else crate + side * 5.0
+	var at := _ground_point(back)
 	_twist = TwistCartScript.new()
 	_twist.name = "TwistCart"
 	add_child(_twist)
@@ -10266,6 +10273,7 @@ var world_tone: WorldTone
 
 
 const ValleyFrameScript := preload("res://world/valley_frame.gd")
+const CharacterShadeScript := preload("res://world/character_shade.gd")
 var valley_frame: ValleyFrame
 const NightCartsScript := preload("res://world/night_carts.gd")
 ## The cable to the Works, and its carts at night from NIGHT_CARTS_DAY (OVERHAUL M4).
