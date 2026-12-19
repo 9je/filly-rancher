@@ -676,6 +676,17 @@ var _world: WorldState = null
 var _arg_phase := -1
 var _arg_weather := -1
 var _arg_world_time := -1.0
+## DEBUG starts (--spot=x,z, --open-all): see _apply_debug_start().
+var _arg_spot := Vector2.INF
+var _arg_open_all := false
+
+
+func _apply_debug_start() -> void:
+	if _arg_open_all:
+		for fence in get_region_fences():
+			fence.set_open(true)
+	if _arg_spot != Vector2.INF and player != null:
+		_place_player(_ground_point(Vector3(_arg_spot.x, 0.0, _arg_spot.y)) + Vector3(0, 0.3, 0), 0.0)
 
 ## How many owned ponies were put back into the saddlebag at boot. Printed rather than
 ## only counted: "the save loaded" and "the ponies in it reached the bag" are two different
@@ -1020,6 +1031,15 @@ func _ready() -> void:
 			_arg_phase = _parse_named_value(arg, WorldStateScript.PHASE_NAMES, "phase")
 		elif arg.begins_with("--weather="):
 			_arg_weather = _parse_named_value(arg, WorldStateScript.WEATHER_NAMES, "weather")
+		elif arg.begins_with("--day="):
+			# DEBUG: start on Day N, mid-morning (owner test loop 2026-12-18).
+			_arg_world_time = maxf(0.0, (float(arg.split("=", true, 1)[1]) - 1.0) * 1200.0 + 400.0)
+		elif arg.begins_with("--spot="):
+			var xz := arg.split("=", true, 1)[1].split(",")
+			if xz.size() == 2:
+				_arg_spot = Vector2(float(xz[0]), float(xz[1]))
+		elif arg == "--open-all":
+			_arg_open_all = true
 		elif arg.begins_with("--world-time="):
 			var seconds := arg.split("=", true, 1)[1]
 			if seconds.is_valid_float():
@@ -1077,6 +1097,11 @@ func _ready() -> void:
 	# rather than a lid over 220 metres of map, so it travels with the player.
 	if sky_rig != null and sky_rig.has_method("follow"):
 		sky_rig.follow(player)
+	# Characters in a building's or a tree's shadow go into the shade with the ground
+	# (docs/MAP_AUDIT.md round 4; world/character_shade.gd).
+	var shade := CharacterShadeScript.new()
+	shade.name = "CharacterShade"
+	add_child(shade)
 
 	# IMMEDIATELY AFTER the save is read, and long before the ponies in it are put back.
 	# The gear a save records changes how much the world can hold: the saddlebag the player
@@ -1286,6 +1311,7 @@ func _ready() -> void:
 	_apply_player_look()
 	_quiet_tiny_shadows(self)
 	_maybe_open_creation()
+	_apply_debug_start()
 	boot_done = true
 	LoadingScreenScript.release()
 
@@ -3290,7 +3316,9 @@ func twist_cart() -> Node3D:
 		out.y = 0.0
 		out = out.normalized() if out.length() > 0.1 else Vector3(1, 0, 0)
 	var side := out.cross(Vector3.UP)
-	var at := _ground_point(crate + side * 5.0 + out * 2.0)
+	# BEHIND Sunny Acres, away from the lane: the side nobody walks past.
+	var back: Vector3 = depot.global_position - out * 9.0 if depot != null else crate + side * 5.0
+	var at := _ground_point(back)
 	_twist = TwistCartScript.new()
 	_twist.name = "TwistCart"
 	add_child(_twist)
@@ -4757,6 +4785,9 @@ var _yard: Node3D = null
 func _refresh_sunny() -> void:
 	if not is_inside_tree():
 		return
+	# The day's big finds come out (CanonSpots.DAYS).
+	if boot_done:
+		_place_canon_ponies()
 	var on := act_one()
 	if int(on) != _sunny_shown:
 		_sunny_shown = int(on)
@@ -10242,6 +10273,7 @@ var world_tone: WorldTone
 
 
 const ValleyFrameScript := preload("res://world/valley_frame.gd")
+const CharacterShadeScript := preload("res://world/character_shade.gd")
 var valley_frame: ValleyFrame
 const NightCartsScript := preload("res://world/night_carts.gd")
 ## The cable to the Works, and its carts at night from NIGHT_CARTS_DAY (OVERHAUL M4).
@@ -10723,6 +10755,7 @@ func _v1_tick(delta: float) -> void:
 		return
 	_arrival(delta)
 	_derpy_find()
+	_gate_lures(delta)
 	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
@@ -10830,6 +10863,50 @@ func _play_derpy_opening() -> void:
 	var data: PonyData = load("res://data/ponies/derpyhooves.tres")
 	if spawner != null and data != null:
 		spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
+
+
+## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
+## or hear but can't reach yet"): behind each locked gate, two of that zone's characters graze
+## within sight of it. Checked every few seconds; a pony already near the gate stays.
+const LURE_COUNT := 2
+const LURE_NEAR := 14.0
+var _lure_t := 0.0
+
+
+func _gate_lures(delta: float) -> void:
+	_lure_t -= delta
+	if _lure_t > 0.0 or spawner == null:
+		return
+	_lure_t = 4.0
+	for fence in get_region_fences():
+		if fence.is_open() or fence.region() == null:
+			continue
+		var zone: StringName = fence.region().id
+		var gate: Vector3 = fence.gate_point(-6.0)
+		var near := 0
+		var far: Array[Node3D] = []
+		for p: CharacterBody3D in spawner.get_spawned():
+			if not is_instance_valid(p) or p.has_meta(&"canon_id"):
+				continue
+			var d: PonyData = p.get_data() if p.has_method("get_data") else null
+			if d == null or not d.spawn_zones.has(zone):
+				continue
+			if Vector2(p.global_position.x - gate.x, p.global_position.z - gate.z).length() <= LURE_NEAR:
+				near += 1
+			elif not bool(p.get(&"trust_engaged")) and player != null \
+					and player.global_position.distance_to(p.global_position) > 30.0 \
+					and player.global_position.distance_to(gate) > 22.0:
+				# Never popped in or out where the player is looking from close by.
+				far.append(p)
+		var side := (fence.gate_point(0.0) - gate).cross(Vector3.UP).normalized()
+		var k := 0
+		while near < LURE_COUNT and k < far.size():
+			var p: Node3D = far[k]
+			var at := _ground_point(gate + side * (3.0 if (near % 2) == 0 else -3.0))
+			p.global_position = at + Vector3(0, 0.1, 0)
+			p.set(&"_home", at)
+			near += 1
+			k += 1
 
 
 ## DERPY IS A BIG FIND (owner 2026-12-18): from Day 2, the first time the player walks up to

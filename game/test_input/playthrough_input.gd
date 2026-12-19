@@ -1174,6 +1174,41 @@ func _hunt(target: Node3D = null, filter := Callable(), radius := 80.0) -> bool:
 	# what the last hint said: stays calm and near, facing her; sneaks if told to; tosses her
 	# food if told to; runs after her if she wants a race. Up to 30 s, then gives up.
 	var before := bag.count()
+	# HER OWN GAME (char_games/): a player who watches her copies her. The bot plays it the way
+	# the game's own bot() does, through real input.
+	var enc: Node = ranch.get("hunt").get("encounters") if ranch.get("hunt") != null else null
+	if enc != null and enc.has_method("has_char_game") and bool(enc.call("has_char_game", pony)):
+		var tg := _t()
+		var won := false
+		while _t() - tg < 75.0 and is_instance_valid(pony):
+			var games: Dictionary = enc.get("_games")
+			var g: Node = games.get(pony.get_instance_id())
+			if g == null or not is_instance_valid(g):
+				if won:
+					break
+				await _walk(pony.global_position, 3.0, 1.0)
+				await _wait(0.1)
+				continue
+			if bool(g.get("won")):
+				won = true
+				await _wait(0.3)
+				continue
+			var b: Dictionary = g.call("bot", true)
+			var to: Vector3 = b.get("to", Vector3.INF)
+			if to != Vector3.INF and to.distance_to(player.global_position) > 0.6:
+				await _walk(to, 0.5, 0.35)
+			else:
+				_stop()
+			var look: Vector3 = b.get("look", Vector3.INF)
+			if look != Vector3.INF:
+				await _face(look, 0.2)
+			if bool(b.get("act", false)) and StringName(g.get("phase")) == &"play":
+				await _press(&"interact")
+			await _wait(0.05)
+		_say("her game: %s in %.0f s" % ["WON" if won else "not won", _t() - tg])
+		if not won and is_instance_valid(pony):
+			_gave_up_on[pony.get_instance_id()] = _t() + 120.0
+		return true
 	var t1 := _t()
 	var tossed := false
 	while _t() - t1 < 30.0 and is_instance_valid(pony) and bag.count() <= before:

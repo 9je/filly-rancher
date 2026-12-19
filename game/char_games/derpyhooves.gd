@@ -1,0 +1,109 @@
+extends "res://char_games/char_game.gd"
+## DERPY HOOVES: mail mishaps. Letters slip from her bag high overhead and flutter down; each
+## one's shadow on the grass shows where it lands. Stand in the shadow to catch it. Three.
+
+const NEED := 3
+const FALL := 3.0
+const HIGH := 9.0
+const CATCH := 1.3
+
+var letter: Node3D
+var shadow: MeshInstance3D
+var land := Vector3.ZERO
+var from := Vector3.ZERO
+var ft := 0.0
+var fall := FALL
+var caught := 0
+var _set := false
+
+
+func _process_game(delta: float, dist: float) -> void:
+	if not _set:
+		_set = true
+		_setup()
+	super(delta, dist)
+
+
+func _setup() -> void:
+	timeout = 25.0
+	show_seconds = 2.5
+	letter = prop(&"box", Vector3(0.45, 0.04, 0.32), Color(0.98, 0.94, 0.84), Vector3(0, -50, 0))
+	var seal := prop(&"cylinder", Vector3(0.1, 0.05, 0.1), Color(0.85, 0.15, 0.2), Vector3.ZERO)
+	seal.reparent(letter, false)
+	seal.position = Vector3(0, 0.02, 0)
+	shadow = prop(&"cylinder", Vector3(1.5, 0.02, 1.5), Color(0.08, 0.08, 0.15), Vector3(0, -50, 0))
+	var m := shadow.material_override as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.05, 0.05, 0.12, 0.5)
+
+
+func demo(_d: float, st: float) -> void:
+	if st < 0.05:
+		pony_act(&"startle")
+		say("Oops! My letters!")
+	# A burst of letters out of her bag, up into the sky.
+	if absf(st - 0.4) < 0.02:
+		for i in 5:
+			var l := prop(&"box", Vector3(0.4, 0.04, 0.3), Color(0.98, 0.94, 0.84), pony.global_position + Vector3(0, 1.4, 0))
+			var tw := l.create_tween()
+			tw.tween_property(l, "global_position", pony.global_position + Vector3(randf_range(-3, 3), HIGH + 3.0, randf_range(-3, 3)), 1.2)
+			tw.tween_callback(l.queue_free)
+
+
+func start_play() -> void:
+	_drop()
+
+
+func _drop() -> void:
+	var a := randf() * TAU
+	land = on_ground(player.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 5.0))
+	from = land + Vector3(randf_range(-1.5, 1.5), HIGH, randf_range(-1.5, 1.5))
+	ft = 0.0
+	letter.global_position = from
+	shadow.global_position = land + Vector3(0, 0.03, 0)
+	pony_face(land)
+	if is_inside_tree() and SceneSound.has(&"letters_flutter"):
+		SceneSound.play(self, &"letters_flutter", -8.0)
+
+
+func step(delta: float, _dist: float) -> void:
+	ft += delta
+	var u := clampf(ft / fall, 0.0, 1.0)
+	letter.global_position = from.lerp(land + Vector3(0, 1.2, 0), u) + Vector3(sin(u * 10.0) * 0.5 * (1.0 - u), 0, 0)
+	letter.rotation.z = sin(ft * 8.0) * 0.5
+	# The shadow sharpens as it comes down.
+	var k := lerpf(0.6, 1.0, u) * (1.5 if eased else 1.0)
+	shadow.scale = Vector3(k, 1.0, k)
+	if u < 1.0:
+		return
+	if flat(player.global_position, land) <= CATCH * (1.5 if eased else 1.0):
+		caught += 1
+		sound(&"forage_pick", player.global_position)
+		pony_act(&"hop")
+		if caught >= NEED:
+			say("All of them! Muffin?")
+			letter.global_position = Vector3(0, -50, 0)
+			shadow.global_position = Vector3(0, -50, 0)
+			win()
+			return
+		_drop()
+	else:
+		if misses < 2:
+			say("I don't know what went wrong!")
+		fail()
+
+
+func reset_round() -> void:
+	_drop()
+
+
+func make_easier() -> void:
+	fall = FALL * 1.4
+
+
+func bot(want_win: bool) -> Dictionary:
+	if not _set:
+		return {}
+	if want_win and phase == &"play":
+		return {"to": land, "look": letter.global_position.lerp(pony.global_position + Vector3(0, 1, 0), 0.5)}
+	return {"to": Vector3.INF}

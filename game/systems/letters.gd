@@ -58,7 +58,7 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 			var w := _letter("Welcome to Sunny Acres!", [
 				"Dear %s," % who,
 				# The hunt is trust now (CORE_LOOP "Catching"): no beam hold.
-				"1. CATCH her. Walk softly, stay close till her ring fills.",
+				"1. CATCH her: watch her little game, then copy her.",
 				"2. PEN her. She follows you home: walk her to the gate.",
 				"3. BLOOM her. Feed her, then sleep: she finds her mark.",
 				"4. PLACE her. Sunny Acres Homes finds her a family.",

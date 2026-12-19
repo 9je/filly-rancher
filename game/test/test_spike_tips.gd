@@ -18,8 +18,9 @@ func test_an_escape_artist_in_a_paddock_is_named() -> void:
 
 
 func test_only_drifters_bloom_when_that_is_what_she_is_stuck_on() -> void:
+	# The friends build has no Drifters: no tip about them.
 	var tip: String = SpikeTipsScript.pick({"bloom_goal": true, "drifters": 0}, 0)
-	assert_string_contains(tip, "Drifter")
+	assert_false(tip.contains("Drifter"))
 
 
 func test_a_rare_she_has_not_seen_says_when_to_look() -> void:

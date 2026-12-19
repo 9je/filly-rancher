@@ -48,6 +48,9 @@ static func _swag(root: Node3D, a: Vector3, b: Vector3, sag: float) -> void:
 		cm.size = Vector3(p0.distance_to(p1), 0.025, 0.025)
 		seg.mesh = cm
 		seg.material_override = cord_mat
+		# No shadow: at noon the cord laid one long thin dark line down the lawn beside the
+		# Depot (docs/MAP_AUDIT.md round 4); the pennants keep theirs.
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		seg.position = (p0 + p1) * 0.5
 		seg.rotation.z = atan2(p1.y - p0.y, p1.x - p0.x)
 		root.add_child(seg)

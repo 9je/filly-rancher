@@ -39,6 +39,7 @@ var _shot := ""
 var _shot_t := 6.0
 var _shot_done := false
 var _last_interact := false
+var _since_press := 0.0
 var _ended := false
 
 
@@ -82,6 +83,9 @@ func _initialize() -> void:
 	_pony.position = Vector3(0, 0.0, -4.0)
 	_world.add_child(_pony)
 	_pony.call("setup", data)
+	# As Encounters does in the game: her scene holds her (no wandering off mid-game).
+	_pony.set(&"trust_engaged", true)
+	_pony.set(&"scene_hold", true)
 	_game = CharGames.make(pid)
 	_game.pony = _pony
 	_game.player = _player
@@ -165,6 +169,8 @@ func _process(delta: float) -> bool:
 		return _ended
 	if _t >= _limit:
 		if _mode == "win":
+			print("CHARGAME_STATE held %s call %s player %s pony %s bot %s" % [_game.get("held"), _game.get("call_i"), _player.global_position.snapped(Vector3.ONE * 0.1),
+				_pony.global_position.snapped(Vector3.ONE * 0.1), _game.bot(true)])
 			_end(false, "not won in %.0f s (misses %d)" % [_limit, _game.misses])
 		elif _game.done:
 			_end(false, "the game ended without a win (a hard fail is not allowed)")
@@ -194,7 +200,11 @@ func _drive(delta: float) -> void:
 	_player.velocity = Vector3(v.x, vy, v.z)
 	_player.move_and_slide()
 	var inter := bool(b.get("act", false)) and _game.phase == &"play"
-	if inter and not _last_interact and _game.phase == &"play" and _game.can_act():
+	# Held down, the button is pressed again every 0.3 s (a player taps it again when nothing
+	# happened), so a press spent a frame early never strands the bot.
+	_since_press += delta
+	if inter and (not _last_interact or _since_press >= 0.3) and _game.phase == &"play" and _game.can_act():
+		_since_press = 0.0
 		_game.act()
 	_last_interact = inter
 	_look_target = b.get("look", Vector3.INF)

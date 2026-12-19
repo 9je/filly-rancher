@@ -81,6 +81,27 @@ Performance (`--perf`, after all fixes, RX 9070, 1600x900): the town square at d
 - A long thin shadow line on the Depot lawn (a rope or pole), the skybox houses inside the north meadow seen up close, the floating far leaf and cube at hollow2, the duplicated Spectra Palace name, the gray apartment block from the air, NPC brightness at dusk.
 - The review's top 5 item 4 (lake toon water) did not reproduce on this build.
 
+## Round 4 (branch fb-map4, 2026-12-18): first view floor, yard border, dusk light, lamps
+
+Bookmarks: `tools/shots.sh [first_view,yard] [out]` (scenes/test/bookmark_shots.gd) shoots the same two frames every time, on the shared GPU lock, into `playtest/<date>/shots/`. `FR_ROOT=<checkout>` shoots another checkout with the same script (the before tree here was a13927d's shader and yard). Pairs: `playtest/2026-12-18/r4/shots/first_view_before_after.png`, `yard_before_after.png` (local).
+
+| # | What | Fix | Frames |
+|---|------|-----|--------|
+| R4-1 | Owner: "the floor in the first view still looks like shit": the lawn at her hooves in the first frame of a new game was one flat smeared fill. | `toon.gdshader ground_near` (every painted grass material, within 26 m of the lens, on ground flat enough to stand on): crisp-edged darker tussock clumps about a metre across, a two-scale mottle, three layers of fine blades (deep, mid, sunlit) at 0.27 to 0.55 m cells, three-leaf clover with the odd white bloom, and small stones. All world space and toon flat; every stroke fades before it is thinner than a pixel, using one pixel width taken before any per-cell branch (a derivative inside the branch drew dotted lines along cell edges). | `shots/first_view_before_after.png` |
+| R4-2 | Owner: the round "lollipop" flowers round the family yard "look like shit". | `family_yard.gd _bed`: a cottage border of the meadow's own five-petal flowers (`ground_cover.gd _flower_mesh`, one MultiMesh) in deeper colors along the back and side fences, a low RnL bush in each back corner and a few RnL flower-cluster patches. The stem-and-ball flowers remain only as the fallback for a build without the RnL props. | `shots/yard_before_after.png` |
+| R4-3 | Dusk: white and pale ponies stayed full bright in a building's or tree's shadow while the ground round them darkened. Cause: pony materials take no cast shadow from the sun's map (`toon_styler.gd` pony `cast_shadow` 0). | `world/character_shade.gd`: one ray toward the sun from each character's back (group `shaded`: player, ponies, townsfolk) five times a second within 90 m of the lens; the instance uniform `world_shade` (declared in `hair.gdshaderinc`, so its slot lines up on the toon, outline and eye materials sharing her mesh) eases 0 to 1 and caps the sun's lit term in `toon.gdshader`. The rim's lens stop is left out of the ray. | r4/after1 `orchard_dusk.png`, `edge_sw_day.png` against r4/before |
+| R4-4 | Street lamps unlit at dusk and night. | `rnl_world.gd`: the 67 lampposts' lantern glass is one shared emissive material, lit by `night_lights.gd` with the porch lamps (0.6 at dusk, 1 at night); a pool of 10 shadowless warm OmniLights with halos follows the lanterns nearest the camera. Energy lowered 2.2 to 1.5 after after1 (not re-rendered). | r4/after1 `square_e_dusk.png`, `square_e_night.png` |
+| R4-5 | The thin shadow line on the Depot lawn. | The Day 1 and 2 bunting cord (`sunny_dressing.gd`) casts no shadow now; the RnL banner strings and wire arch neither (`NO_SHADOW_KEYS`). Not re-rendered after the cord fix (after1 still shows the line: it was the cord, not the banners). | r4/before `home_spawn_day.png` |
+| R4-6 | West and south-west edges: plain green slopes past the walls. | `valley_frame.gd _plant_foot` (RnL trees and bushes seated by ray on the hills past the west and south-west walls, 454 in 25 chunks) is written but switched OFF: its first version showed nothing (the trees sat on the rim, under the hills) and the ray version was never seen in a render. | none |
+
+Performance, GPU ms at 1600x900 (before / after1; other agents shared the machine): edge_west day 3.65 / 4.51, edge_sw day 3.22 / 4.13, square_e dusk 8.07 / 8.87, orchard dusk 4.62 / 6.88, home_spawn dusk 6.03 / 6.99. after1 had the foot woods on (now off); the near-ground paint was added after and not timed.
+
+### Left after round 4
+- Re-render and judge the foot woods (R4-6), then turn them on if they read right.
+- Re-render home_spawn_day for the bunting line and square_e for the softer street lamps.
+- The pony eyes keep their own near-flat light by design; in deep shade the eye whites stay a touch bright.
+- From round 3: the skybox houses in the north meadow seen up close, the floating far leaf and cube at hollow2, the duplicated Spectra Palace name, the gray apartment block from the air.
+
 ## Performance (round 2, item 6)
 Measured by `map_audit.gd --perf`: 120 frames per view with vsync off, at 1600x900 on the RX 9070. GPU time comes from the viewport's measured render time. Wall-clock frame time is CPU-noisy (other agents share the machine), so the GPU column is the comparison.
 

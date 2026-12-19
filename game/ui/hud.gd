@@ -417,7 +417,14 @@ func _unhandled_input(event: InputEvent) -> void:
 ## TOAST_HOLD_BUSY: rapid play can raise more than anyone reads in time, and nine seconds of
 ## stale news is worse than a line nobody saw, so past the cap the OLDEST waiting line goes,
 ## never the newest.
+## THE READ-NOTHING TEST (owner 2026-12-18): --no-text hides every toast and bark, so a run
+## shows whether the game reads from pictures alone.
+static var no_text: bool = OS.get_cmdline_user_args().has("--no-text")
+
+
 func toast(text: String) -> void:
+	if no_text:
+		return
 	if _toast_left > 0.0:
 		_toast_queue.append(text)
 		while _toast_queue.size() > TOAST_QUEUE_MAX:
@@ -430,6 +437,8 @@ func toast(text: String) -> void:
 ## the line it displaces goes back to the front of the queue (2026-12-18: "Post! The flag is
 ## up" held the slot and "Shh! Hold C to tiptoe" arrived after she had woken).
 func toast_now(text: String) -> void:
+	if no_text:
+		return
 	if _toast_left > 0.0 and _toast_full != "" and _toast_full != text:
 		_toast_queue.push_front(_toast_full)
 	_show_toast(text)
@@ -2125,16 +2134,13 @@ const HINTS := [
 	["MOVE (run)", "W A S D", "Left stick"],
 	["SPRINT", "Shift (hold)", "Left stick click (hold)"],
 	["WALK / SNEAK", "C (hold)", "LB (hold)"],
-	["", "walk up behind a pony and she will not notice you", ""],
 	["JUMP", "Space", "A"],
 	["INTERACT", "E", "X"],
 	["", "the line under the crosshair says what it will do", ""],
 	["LOOK", "Mouse", "Right stick"],
 	["ZOOM", "Scroll / = -", "D-pad up down"],
-	["MAGIC BEAM", "Right mouse (hold)", "Right trigger (hold)"],
-	["", "hold on her until the ring fills and she is yours", ""],
-	["TREAT", "F", "Y"],
-	["", "drop her favorite food: she comes to eat, and eating she is easy", ""],
+	["WIN A PONY", "Walk up to her", "Walk up to her"],
+	["", "every pony has her own little game: watch her, then copy her", ""],
 	["SELL GEMS", "E at the Market", "X at the Market"],
 	["PAUSE", "Esc", "Start"],
 	["THIS CARD", "H", "Back"],

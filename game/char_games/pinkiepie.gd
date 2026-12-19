@@ -1,0 +1,131 @@
+extends "res://char_games/char_game.gd"
+## PINKIE PIE: pops up everywhere. Three props round about; she pops out of one (boing,
+## confetti) and ducks again a moment later. Reach her and press E before she ducks. The
+## third time is a party cannon.
+
+const NEED := 3
+const UP_TIME := 3.2
+const DOWN_TIME := 0.8
+const TAG := 2.3
+
+var spots: Array = []
+var at := 0
+var up := false
+var up_t := 0.0
+var down_t := 0.0
+var hits := 0
+var up_time := UP_TIME
+
+
+var _set := false
+
+
+## Set up on the first frame, once everything is in the tree (positions are real then).
+func _process_game(delta: float, dist: float) -> void:
+	if not _set:
+		_set = true
+		_setup()
+	super(delta, dist)
+
+
+func _setup() -> void:
+	timeout = 25.0
+	show_seconds = 2.0
+	var base := pony.global_position
+	var colors := [Color(0.62, 0.4, 0.22), Color(0.3, 0.58, 0.26), Color(0.95, 0.55, 0.75)]
+	var shapes := [&"cylinder", &"sphere", &"box"]
+	for k in 3:
+		var a := PI * 0.5 + TAU * float(k) / 3.0
+		var p := on_ground(base + Vector3(cos(a), 0, sin(a)) * 6.5)
+		prop(shapes[k], Vector3(1.1, 1.2, 1.1), colors[k], p + Vector3(0, 0.6, 0))
+		spots.append(p)
+
+
+func demo(_d: float, st: float) -> void:
+	if st < 0.05:
+		pony_act(&"hop")
+		say("Peek-a-boo! Tag me!")
+
+
+func start_play() -> void:
+	_pop(0)
+
+
+func _pop(k: int) -> void:
+	at = k % spots.size()
+	var p: Vector3 = spots[at]
+	var out := p + (player.global_position - p).normalized() * 1.0
+	out.y = p.y
+	pony.global_position = out
+	pony_to(out, 1.0)
+	pony.visible = true
+	pony_face(player.global_position)
+	pony_act(&"hop")
+	_confetti(out + Vector3(0, 1.3, 0), 10)
+	SceneSound.play(self, &"pinkie_boing", -4.0, 1.0) if is_inside_tree() and SceneSound.has(&"pinkie_boing") else null
+	up = true
+	up_t = 0.0
+
+
+func _confetti(p: Vector3, n: int) -> void:
+	for i in n:
+		var c := Color.from_hsv(randf(), 0.7, 1.0)
+		var bit := prop(&"box", Vector3(0.08, 0.08, 0.02), c, p, 0.4)
+		var tw := bit.create_tween()
+		tw.tween_property(bit, "global_position", p + Vector3(randf_range(-1.2, 1.2), randf_range(0.3, 1.4), randf_range(-1.2, 1.2)), 0.6)
+		tw.tween_property(bit, "global_position:y", p.y - 1.2, 0.8)
+		tw.tween_callback(bit.queue_free)
+
+
+func step(delta: float, _dist: float) -> void:
+	if up:
+		up_t += delta
+		if up_t >= up_time:
+			# Ducked before you got her.
+			up = false
+			pony.visible = false
+			fail()
+	else:
+		down_t -= delta
+		if down_t <= 0.0:
+			_pop(at + 1)
+
+
+func can_act() -> bool:
+	return up and flat(player.global_position, pony.global_position) <= TAG
+
+
+func act() -> void:
+	hits += 1
+	up = false
+	sound(&"sparkle")
+	if hits >= NEED:
+		# The party cannon.
+		_confetti(pony.global_position + Vector3(0, 1.5, 0), 30)
+		if is_inside_tree() and SceneSound.has(&"party_pop"):
+			SceneSound.play(self, &"party_pop", -2.0)
+		say("PARTY!!!")
+		win()
+		return
+	say("Found me!" if hits == 1 else "Hee! You're good!")
+	pony.visible = false
+	down_t = DOWN_TIME
+
+
+func reset_round() -> void:
+	if is_inside_tree() and SceneSound.has(&"pinkie_giggle"):
+		SceneSound.play(self, &"pinkie_giggle", -6.0)
+	down_t = DOWN_TIME
+
+
+func make_easier() -> void:
+	up_time = UP_TIME * 1.8
+
+
+func bot(want_win: bool) -> Dictionary:
+	if not _set:
+		return {}
+	if not want_win:
+		return {"to": Vector3.INF}
+	var next: Vector3 = spots[(at + (0 if up else 1)) % spots.size()]
+	return {"to": pony.global_position if up else next, "act": can_act(), "look": pony.global_position + Vector3(0, 1.0, 0) if up else next}

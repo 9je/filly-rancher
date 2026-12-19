@@ -20,7 +20,7 @@ extends RefCounted
 
 ## [icon, head, hint] for the general tips, in turn.
 const GENERAL: Array = [
-	["catch", "Walk softly, win her over", "Sneak up on the skittish ones"],
+	["catch", "Every pony has her own game", "Watch her first, then copy her"],
 	["apple", "Each has a favorite food", "Toss it: she glows"],
 	["social", "A friend in the pen", "Happy ponies, shinier gems"],
 	["market", "Sell gems at the Market", "Bits buy bigger pens"],
@@ -42,7 +42,7 @@ static func pick(s: Dictionary, nth: int) -> String:
 	if not escapee.is_empty():
 		return line("escapee", "%s: Escape Artist" % escapee, "Hops Paddocks. Big Pen holds her")
 	if bool(s.get("bloom_goal", false)) and int(s.get("drifters", 1)) <= 0:
-		return line("drifter_bloom", "Only Drifters Bloom", "Pen one, fed, with a friend")
+		return ""
 	if bool(s.get("bag_full", false)):
 		return line("bag", "Saddlebag full", "Pen some, or find them homes")
 	var rare: Dictionary = s.get("rare_hint", {})

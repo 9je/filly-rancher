@@ -1149,3 +1149,17 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 - 2026-12-18: Every cutscene dips the ranch track 12 dB (Music.scene_dip); scene music cues still hush it fully.
 - 2026-12-18: Later visits (game/actors/player/visit_scenes.gd): a visit plays once (story flag visit_<id>, set at start) when its ponies are penned, have lived on the ranch long enough (Fluttershy/AJ from the day after first penned, Maud+Pinkie the same day), have been penned together 20 s (45 s for the sisters) this session, in daylight, with the player within 10 m of the host's pen gate. Staged 3.2 m outside the gate.
 - 2026-12-18: Fluttershy's bunny visit ends on a tenth bunny on the player's head and "She bites, though."; APPLE.MOV plays as a shaky phone video with a REC overlay. New visit sounds are synthesized (tools/make_visit_sfx.py), no recordings.
+
+## 2026-12-18 evening: owner's friends-build decisions (acted on, not re-asked)
+- Every character has her own game (docs/ROSTER_GAMES.md, game/char_games/); 34 kept, 9 cut
+  (Sunset Shimmer kept as the owner's favorite). One shape for all: she shows, you copy, the
+  same win, she follows; move plus one button; no text; soft fail. Test: tools/char_game_test.sh.
+- Drifters removed (spawner.DRIFTERS = false). What broke: Bloom has nobody to work on, so Bloom
+  is out of Days 1-3 and the characters you win are the ones Sunny Acres places.
+- Opening: no flyover, no letter up front, Marigold waves and barks one line; Derpy's crash is a
+  Day 2 big find at the Market, then her game.
+- Goal card hidden: goals live in the world (compass, trail, ponies behind gates).
+- Zones: ranch, orchard (175), lake (345), night meadow (805); the Everfree is out of this build
+  and its ponies live in the night meadow. Two characters graze behind each locked gate.
+- Story spine: docs/STORY_SPINE.md. Twist at Day 4's dawn: the cart, your first pony grey with
+  your tag (world/twist_cart.gd), then "To be continued".

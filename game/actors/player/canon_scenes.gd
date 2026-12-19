@@ -72,6 +72,11 @@ func place_all(spawner: Node, owned: Dictionary) -> int:
 	for id: StringName in CanonSpots.ids():
 		if owned.has(id) or (story != null and story.has_flag(CanonSpots.flag(id))):
 			continue
+		var w: Object = r.get("_world")
+		if w != null and not CanonSpots.out_on(id, int(w.call("cycle_index"))):
+			continue
+		if r.get_node_or_null(NodePath("Spawner")) != null and _standing(spawner, id):
+			continue
 		var data := load("res://data/ponies/%s.tres" % String(id)) as PonyData
 		if data == null:
 			continue
@@ -96,6 +101,13 @@ func place_all(spawner: Node, owned: Dictionary) -> int:
 		placed += 1
 	print("CANON_PLACED %d" % placed)
 	return placed
+
+
+static func _standing(spawner: Node, id: StringName) -> bool:
+	for p: Node in spawner.call("get_spawned"):
+		if is_instance_valid(p) and p.has_meta(&"canon_id") and StringName(p.get_meta(&"canon_id")) == id:
+			return true
+	return false
 
 
 ## Rainbow naps on a cloud over the square: a soft white cloud she stands on (it has a body,
