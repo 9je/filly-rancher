@@ -50,8 +50,12 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	across = toward.cross(Vector3.UP)
+	# Her classroom on open ground: she stands at the back, the pads out front.
+	var c := arena(7.0)
+	her_spot = open_spot(c - toward * 2.5, 0.8)
+	pony_to(her_spot, 3.5)
 	# Her chalkboard on an easel behind her.
-	board_at = on_ground(her_spot - toward * 1.2 + across * 2.6)
+	board_at = open_spot(her_spot - toward * 1.2 + across * 2.6, 1.2)
 	var board := prop(&"box", Vector3(2.0, 1.6, 0.08), Color(0.15, 0.32, 0.22), board_at + Vector3(0, 1.9, 0))
 	board.basis = Basis.looking_at(toward, Vector3.UP)
 	var frame := prop(&"box", Vector3(2.2, 1.8, 0.05), Color(0.55, 0.35, 0.2), board_at + Vector3(0, 1.9, 0) - toward * 0.04)
@@ -59,7 +63,7 @@ func _setup() -> void:
 	for s in [-0.7, 0.7]:
 		prop(&"box", Vector3(0.1, 1.2, 0.1), Color(0.55, 0.35, 0.2), board_at + across * s + Vector3(0, 0.6, 0))
 	for i in 3:
-		var at := on_ground(her_spot + toward * 5.0 + across * float(i - 1) * 2.8)
+		var at := open_spot(c + toward * 2.5 + across * float(i - 1) * 2.8, 0.9)
 		pads.append(at)
 		prop(&"cylinder", Vector3(1.4, 0.06, 1.4), Color(0.95, 0.9, 0.78), at + Vector3(0, 0.03, 0))
 		prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.55, 0.35, 0.2), at + Vector3(0, 0.35, 0))

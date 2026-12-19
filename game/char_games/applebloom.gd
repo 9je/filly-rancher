@@ -45,14 +45,14 @@ func _setup() -> void:
 	if world != null and world.has_method("tree_near"):
 		tree = world.call("tree_near", her, 40.0)
 	if tree == Vector3.INF:
-		tree = on_ground(her + Vector3(4, 0, 3))
+		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
 		prop(&"cylinder", Vector3(0.7, 3.0, 0.7), Color(0.45, 0.3, 0.18), tree + Vector3(0, 1.5, 0))
 		prop(&"sphere", Vector3(4.0, 3.2, 4.0), Color(0.25, 0.55, 0.2), tree + Vector3(0, 3.8, 0))
 	var side := player.global_position - tree
 	side.y = 0.0
 	side = side.normalized() if side.length() > 0.1 else Vector3(-1, 0, 0)
 	var across := side.cross(Vector3.UP)
-	target = on_ground(tree + side * 2.4)
+	target = open_spot(tree + side * 2.4, 0.6, 3.0)
 	# The low branch reaching out over the ring, her bow hanging off its tip.
 	var branch := prop(&"cylinder", Vector3(0.22, 2.6, 0.22), Color(0.45, 0.3, 0.18),
 		tree + side * 1.3 + Vector3(0, 2.3, 0))
@@ -70,7 +70,10 @@ func _setup() -> void:
 	l.position = across * 0.2
 	r.position = -across * 0.2
 	ring = marker(target, Color(1.0, 0.85, 0.3))
-	crate_home = on_ground(target + across * 5.0 + side * 2.5)
+	# The crate starts off to one side, with a clear shove line to the branch.
+	crate_home = open_spot(target + across * 5.0 + side * 2.5, 0.7)
+	if not open_line(crate_home, target):
+		crate_home = open_spot(target - across * 5.0 + side * 2.5, 0.7)
 	crate = prop(&"box", Vector3(0.9, 0.8, 0.9), CRATE, crate_home + Vector3(0, 0.4, 0), 0.25)
 	# Slats so it reads as a crate, not a block.
 	for y in [0.2, 0.6]:

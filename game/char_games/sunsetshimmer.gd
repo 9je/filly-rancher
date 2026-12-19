@@ -53,11 +53,12 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var mid := her + toward * 3.0
+	# The mirrors stand on open ground (never through a trunk).
+	var mid := arena(6.0)
 	for i in 3:
 		var off := float(i - 1)
 		# A shallow arc, the middle one set back, all facing the player.
-		var at := on_ground(mid + across * off * 3.6 - toward * (0.8 if i == 1 else 0.0))
+		var at := open_spot(mid + across * off * 3.6 - toward * (0.8 if i == 1 else 0.0), 1.0)
 		var face := (toward - across * off * 0.25).normalized()
 		mirrors.append(at)
 		faces.append(face)

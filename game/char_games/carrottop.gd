@@ -51,7 +51,7 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var mid := her + toward * 3.0
+	var mid := arena(5.0)
 	var bed := prop(&"box", Vector3(6.2, 0.1, 1.4), Color(0.42, 0.27, 0.15), on_ground(mid) + Vector3(0, 0.03, 0))
 	bed.basis = Basis.looking_at(toward, Vector3.UP)
 	for i in 4:
@@ -59,7 +59,7 @@ func _setup() -> void:
 		spots.append(at)
 		_make_carrot(at)
 		pulled.append(false)
-	basket = on_ground(mid + across * 3.9)
+	basket = open_spot(mid + across * 3.9, 0.6)
 	prop(&"cylinder", Vector3(0.9, 0.55, 0.9), Color(0.7, 0.55, 0.3), basket + Vector3(0, 0.28, 0))
 	prop(&"cylinder", Vector3(0.78, 0.05, 0.78), Color(0.35, 0.22, 0.1), basket + Vector3(0, 0.54, 0))
 	ring = marker(spots[0], GOLD)

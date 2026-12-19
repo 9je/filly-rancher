@@ -51,15 +51,15 @@ func _setup() -> void:
 		tree = world.call("tree_near", her, 40.0)
 	if tree == Vector3.INF:
 		# No orchard tree here: plant one of her own beside her.
-		tree = on_ground(her + Vector3(4, 0, 3))
+		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
 		prop(&"cylinder", Vector3(0.7, 3.0, 0.7), Color(0.45, 0.3, 0.18), tree + Vector3(0, 1.5, 0))
 		prop(&"sphere", Vector3(4.0, 3.2, 4.0), Color(0.25, 0.55, 0.2), tree + Vector3(0, 3.8, 0))
 	# Her bucking spot is on the side of the trunk the player comes from.
 	var side := player.global_position - tree if player != null else Vector3(-1, 0, 0)
 	side.y = 0.0
 	side = side.normalized() if side.length() > 0.1 else Vector3(-1, 0, 0)
-	ring_at = on_ground(tree + side * 1.5)
-	watch_at = on_ground(tree + side * 2.6 + side.cross(Vector3.UP) * 2.4)
+	ring_at = open_spot(tree + side * 1.5, 0.5, 3.0)
+	watch_at = open_spot(tree + side * 2.6 + side.cross(Vector3.UP) * 2.4, 0.6)
 	ring = marker(ring_at, Color(1.0, 0.85, 0.3))
 	# Five apples hang on the near side of the crown, low enough to see from the ring.
 	for i in 5:

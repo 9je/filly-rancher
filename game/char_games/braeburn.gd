@@ -48,11 +48,11 @@ func _setup() -> void:
 	var across := toward.cross(Vector3.UP)
 	var plan := [[-5.0, 1.0], [-6.0, 7.0], [5.0, 7.0], [5.0, 1.0]]
 	for i in STOPS:
-		var at := on_ground(her_start + across * plan[i][0] + toward * plan[i][1])
+		var at := open_spot(her_start + across * plan[i][0] + toward * plan[i][1], 0.8)
 		stops.append(at)
 		var out := (at - her_start - toward * 4.0)
 		out.y = 0.0
-		marks.append(_landmark(i, on_ground(at + out.normalized() * 1.8)))
+		marks.append(_landmark(i, open_spot(at + out.normalized() * 1.8, 1.0)))
 	ring = marker(her_start, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(3.5, 1.0, 3.5)
 	_go(0)

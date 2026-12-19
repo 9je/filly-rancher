@@ -53,7 +53,8 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	coop = on_ground(her - toward * 1.5 + across * 3.0)
+	# The yard: open ground round the coop, the chickens never start inside a trunk.
+	coop = open_spot(arena(8.0) - toward * 3.0, 1.8)
 	door = on_ground(coop + toward * 1.6)
 	_build_coop()
 	ring = marker(door, Color(1.0, 0.85, 0.3))
@@ -61,7 +62,7 @@ func _setup() -> void:
 	var spots := [door + toward * 2.6 - across * 0.4, door + toward * 4.5 - across * 3.5,
 		door + toward * 5.0 + across * 1.5, door + toward * 3.0 - across * 6.0]
 	for s: Vector3 in spots:
-		var at := on_ground(s)
+		var at := open_spot(s, 0.5)
 		homes.append(at)
 		chicks.append(_chicken(at))
 		penned.append(false)

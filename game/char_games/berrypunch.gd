@@ -50,8 +50,9 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	her_tub = on_ground(her + toward * 1.5 - across * 1.4)
-	my_tub = on_ground(her + toward * 1.5 + across * 1.4)
+	var mid := arena(3.5)
+	her_tub = open_spot(mid - across * 1.4, 1.0)
+	my_tub = open_spot(mid + across * 1.4, 1.0)
 	for at in [her_tub, my_tub]:
 		_tub(at)
 	her_jug = _jug(her_tub - across * 1.3)

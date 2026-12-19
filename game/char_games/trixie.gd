@@ -52,7 +52,8 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var mid := her + toward * 2.0
+	# Her show cloth needs a clear patch (the hats slide along it).
+	var mid := arena(4.5)
 	# Her little show table: a starry blue cloth on the grass.
 	var cloth := prop(&"box", Vector3(6.6, 0.04, 1.6), Color(0.2, 0.22, 0.55), on_ground(mid) + Vector3(0, 0.02, 0))
 	cloth.basis = Basis.looking_at(toward, Vector3.UP)

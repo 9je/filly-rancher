@@ -50,7 +50,7 @@ func _setup() -> void:
 	var across := toward.cross(Vector3.UP)
 	var plan := [[4.5, 1.0], [-6.0, 6.0], [5.5, 10.0], [-4.0, 15.0]]
 	for p in plan:
-		var at := on_ground(her + across * p[0] + toward * p[1])
+		var at := open_spot(her + across * p[0] + toward * p[1], 0.9)
 		posts.append(at)
 		prop(&"cylinder", Vector3(0.3, 1.0, 0.3), Color(0.4, 0.28, 0.18), at + Vector3(0, 0.5, 0))
 		_hourglass(at + Vector3(0, 1.0, 0))
