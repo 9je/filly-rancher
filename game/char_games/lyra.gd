@@ -1,0 +1,217 @@
+extends "res://char_games/char_game.gd"
+## LYRA: her lyre. Four reeds stand in a row, each with a colored cattail and its own note.
+## She plucks a note: a bubble in that note's color floats up from her lyre, it sounds, and
+## the matching reed ripples in that color (so it reads with the sound off). She shows it:
+## plucks, trots to the matching reed, and it hums back. Then you: walk to the reed that
+## matches her note and press E; it hums. Right = both glow, next note. Wrong = a sour buzz
+## and she plucks the note again (soft fail). Three notes = win.
+
+const COLORS := [Color(1.0, 0.35, 0.35), Color(1.0, 0.85, 0.25), Color(0.3, 0.9, 0.8), Color(0.7, 0.45, 1.0)]
+const PITCH := [392.0, 440.0, 523.3, 659.3]
+const ORDER := [2, 0, 3, 1]
+
+var _built := false
+var dir := Vector3(0, 0, 1)
+var right := Vector3(1, 0, 0)
+var home := Vector3.ZERO
+var lyre_at := Vector3.ZERO
+var reeds: Array[Vector3] = []
+var tops: Array[MeshInstance3D] = []
+var tones: Array[AudioStreamWAV] = []
+var players: Array[AudioStreamPlayer3D] = []
+var lyre_audio: AudioStreamPlayer3D
+var round_i := 1
+var want := 2
+var replay_t := 0.0
+var replay_every := 4.0
+var sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var demo_stage := 0
+var cool := 0.0
+
+
+func begin() -> void:
+	timeout = 30.0
+	show_seconds = 5.0
+
+
+func _process_game(delta: float, dist: float) -> void:
+	if not _built:
+		_built = true
+		_build()
+	super(delta, dist)
+
+
+func _build() -> void:
+	if pony != null:
+		pony.set(&"scene_hold", true)
+	home = on_ground(pony.global_position)
+	var to_p := player.global_position - home
+	to_p.y = 0.0
+	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
+	right = Vector3(-dir.z, 0, dir.x)
+	pony_face(home + dir)
+	# Her lyre: a golden U on a little stand beside her.
+	lyre_at = on_ground(home + right * 1.0 + dir * 0.4)
+	var gold := Color(1.0, 0.8, 0.3)
+	prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.5, 0.35, 0.2), lyre_at + Vector3(0, 0.35, 0))
+	for sgn in [-1.0, 1.0]:
+		var arm := prop(&"cylinder", Vector3(0.07, 0.7, 0.07), gold, lyre_at + Vector3(0, 1.05, 0) + right * (0.22 * sgn), 0.6)
+		arm.rotate_object_local(Vector3(0, 0, 1), -0.25 * sgn)
+	var bar := prop(&"box", Vector3(0.6, 0.06, 0.06), gold, lyre_at + Vector3(0, 1.42, 0), 0.6)
+	bar.look_at(bar.global_position + dir, Vector3.UP)
+	var base := prop(&"box", Vector3(0.5, 0.08, 0.1), gold, lyre_at + Vector3(0, 0.72, 0), 0.6)
+	base.look_at(base.global_position + dir, Vector3.UP)
+	for k in 3:
+		prop(&"box", Vector3(0.015, 0.65, 0.015), Color(1, 1, 1), lyre_at + Vector3(0, 1.06, 0) + right * (-0.1 + 0.1 * k))
+	lyre_audio = AudioStreamPlayer3D.new()
+	add_child(lyre_audio)
+	lyre_audio.global_position = lyre_at + Vector3(0, 1, 0)
+	# The reeds, in a row toward the player.
+	for i in 4:
+		var at := on_ground(home + dir * 4.5 + right * (-3.9 + 2.6 * i))
+		reeds.append(at)
+		prop(&"cylinder", Vector3(0.07, 1.6, 0.07), Color(0.3, 0.6, 0.25), at + Vector3(0, 0.8, 0))
+		var top := prop(&"cylinder", Vector3(0.24, 0.5, 0.24), COLORS[i], at + Vector3(0, 1.7, 0), 1.2)
+		tops.append(top)
+		prop(&"cylinder", Vector3(1.0, 0.03, 1.0), Color(0.35, 0.5, 0.3), at + Vector3(0, 0.015, 0))
+		tones.append(_tone(float(PITCH[i])))
+		var ap := AudioStreamPlayer3D.new()
+		add_child(ap)
+		ap.global_position = at + Vector3(0, 1.5, 0)
+		players.append(ap)
+
+
+## A plucked string: bright attack, quick decay.
+func _tone(hz: float) -> AudioStreamWAV:
+	var rate := 22050
+	var n := int(rate * 0.8)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for s in n:
+		var tt := float(s) / rate
+		var env := minf(tt / 0.005, 1.0) * exp(-tt * 5.0)
+		var w := sin(TAU * hz * tt) + 0.3 * sin(TAU * hz * 2.0 * tt) + 0.12 * sin(TAU * hz * 3.0 * tt)
+		data.encode_s16(s * 2, int(clampf(w * env * 0.4, -1.0, 1.0) * 32000))
+	var st := AudioStreamWAV.new()
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = rate
+	st.data = data
+	return st
+
+
+func _play(ap: AudioStreamPlayer3D, i: int) -> void:
+	if ap != null and ap.is_inside_tree():
+		ap.stream = tones[i]
+		ap.play()
+
+
+## Her note: a bubble of its color rises from the lyre, and the matching reed ripples.
+func _pluck(i: int) -> void:
+	_play(lyre_audio, i)
+	var b := prop(&"sphere", Vector3(0.3, 0.3, 0.3), COLORS[i], lyre_at + Vector3(0, 1.5, 0), 2.0)
+	var tw := b.create_tween()
+	tw.tween_property(b, "global_position", b.global_position + Vector3(0, 1.4, 0), 1.2)
+	tw.parallel().tween_property(b, "scale", Vector3(1.6, 1.6, 1.6), 1.2)
+	tw.tween_callback(b.queue_free)
+	_ripple(i)
+
+
+func _ripple(i: int) -> void:
+	sway[i] = 1.0
+	for k in 2:
+		var r := marker(reeds[i], COLORS[i])
+		r.scale = Vector3(0.3, 1, 0.3)
+		var tw := r.create_tween()
+		tw.tween_interval(0.3 * k)
+		tw.tween_property(r, "scale", Vector3(1.6, 1, 1.6), 0.9)
+		tw.tween_callback(r.queue_free)
+
+
+func _sway(delta: float) -> void:
+	for i in 4:
+		sway[i] = maxf(sway[i] - delta * 0.8, 0.0)
+		tops[i].global_position = reeds[i] + Vector3(0, 1.7, 0) + right * sin(t * 14.0) * 0.18 * sway[i]
+		tops[i].scale = Vector3.ONE * (1.0 + 0.35 * sway[i])
+
+
+func demo(delta: float, st: float) -> void:
+	_sway(delta)
+	var first: int = ORDER[0]
+	if demo_stage == 0 and st > 0.3:
+		demo_stage = 1
+		pony_act(&"nod")
+		_pluck(first)
+	elif demo_stage == 1 and st > 1.3:
+		demo_stage = 2
+		pony_to(reeds[first] - dir * 0.9, 4.0)
+	elif demo_stage == 2 and st > 3.0:
+		demo_stage = 3
+		_play(players[first], first)
+		_ripple(first)
+		pony_act(&"hop")
+	elif demo_stage == 3 and st > 3.8:
+		demo_stage = 4
+		pony_to(home, 4.5)
+
+
+func start_play() -> void:
+	round_i = 1
+	want = ORDER[round_i]
+	replay_t = 0.6
+
+
+func step(delta: float, _dist: float) -> void:
+	_sway(delta)
+	cool = maxf(cool - delta, 0.0)
+	replay_t -= delta
+	if replay_t <= 0.0:
+		replay_t = replay_every
+		pony_face(lyre_at)
+		_pluck(want)
+
+
+func _reed_near() -> int:
+	for i in 4:
+		if flat(player.global_position, reeds[i]) < 1.4:
+			return i
+	return -1
+
+
+func can_act() -> bool:
+	return cool <= 0.0 and _reed_near() >= 0
+
+
+func act() -> void:
+	var i := _reed_near()
+	cool = 0.6
+	_play(players[i], i)
+	_ripple(i)
+	if i != want:
+		fail()
+		return
+	sound(&"sparkle", reeds[i])
+	pony_act(&"hop")
+	round_i += 1
+	if round_i > 3:
+		win()
+		return
+	want = ORDER[round_i]
+	replay_t = 1.4
+
+
+func reset_round() -> void:
+	sound(&"ui_denied")
+	pony_act(&"shake")
+	replay_t = 1.0
+
+
+func make_easier() -> void:
+	replay_every = 2.5
+
+
+func bot(want_win: bool) -> Dictionary:
+	if reeds.is_empty():
+		return {}
+	var i := want if want_win else (want + 1) % 4
+	var at: Vector3 = reeds[i] + dir * 0.6
+	return {"to": at, "act": flat(player.global_position, reeds[i]) < 1.2 and cool <= 0.0 and int(t * 2.0) % 2 == 0}
