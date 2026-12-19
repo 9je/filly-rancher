@@ -97,16 +97,38 @@ func build(inst: PonyInstance) -> void:
 		cord.rotation.z = -x * 2.5
 
 
-## The colour taken out: every surface of her gets a grey overlay, eyes and all.
+## The colour taken out: every toon surface goes flat grey (texture and mark gone), and the
+## eyes get a grey film. (A plain overlay did not reach the toon coat: owner render 19:20.)
 func _drain(p: Node3D) -> void:
-	var grey := StandardMaterial3D.new()
-	grey.albedo_color = Color(0.6, 0.6, 0.62, 0.97)
-	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	grey.roughness = 1.0
-	for m: Node in p.find_children("*", "MeshInstance3D", true, false):
-		if m.get_parent() != null and m.get_parent().name == "Tag" or m.get_parent() is Node3D and (m.get_parent() as Node3D).name == "Tag":
+	var film := StandardMaterial3D.new()
+	film.albedo_color = Color(0.6, 0.6, 0.62, 0.9)
+	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for n: Node in p.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.get_parent() is Node3D and (m.get_parent() as Node3D).name == "Tag":
 			continue
-		(m as MeshInstance3D).material_overlay = grey
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.get_active_material(i)
+			if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null \
+					and (mat as ShaderMaterial).shader.resource_path.contains("toon"):
+				if mat.has_meta(&"drained"):
+					continue
+				var d := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+				d.set_meta(&"drained", true)
+				d.set_shader_parameter("use_texture", false)
+				d.set_shader_parameter("use_blend", false)
+				d.set_shader_parameter("albedo", Color(0.62, 0.62, 0.64, 1.0))
+				d.set_shader_parameter("hair_shine", 0.0)
+				m.set_surface_override_material(i, d)
+			elif mat is StandardMaterial3D:
+				var sd := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				sd.albedo_color = Color(0.62, 0.62, 0.64, sd.albedo_color.a)
+				sd.albedo_texture = null
+				m.set_surface_override_material(i, sd)
+			else:
+				m.material_overlay = film
 
 
 func _neck_point(_p: Node3D) -> Vector3:
