@@ -41,7 +41,7 @@ func begin() -> void:
 	# The low branch reaching out over the ring, her bow hanging off its tip.
 	var branch := prop(&"cylinder", Vector3(0.22, 2.6, 0.22), Color(0.45, 0.3, 0.18),
 		tree + side * 1.3 + Vector3(0, 2.3, 0))
-	branch.look_at(branch.global_position + side, Vector3.UP)
+	branch.basis = Basis.looking_at(side, Vector3.UP)
 	branch.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 	bow = Node3D.new()
 	add_child(bow)
