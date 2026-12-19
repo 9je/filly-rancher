@@ -28,12 +28,22 @@ func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 3.6
 	her_start = pony.global_position
-	dir = player.global_position - pony.global_position
-	dir.y = 0.0
-	dir = dir.normalized() if dir.length_squared() > 0.01 else Vector3.BACK
-	# A short course beside her, running toward you: three logs a run-up apart.
-	var side := dir.cross(Vector3.UP).normalized()
-	var start := pony.global_position + side * 2.5 + dir * 2.0
+	var c := arena(8.0)
+	var dir0 := player.global_position - c
+	dir0.y = 0.0
+	dir0 = dir0.normalized() if dir0.length_squared() > 0.01 else Vector3.BACK
+	# A short course on open ground, running toward you: three logs a run-up apart. The whole
+	# lane (run-up to run-out, log ends included) must be clear; else another bearing.
+	var start := Vector3.ZERO
+	for k in 12:
+		var ang := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+		dir = dir0.rotated(Vector3.UP, ang)
+		var side := dir.cross(Vector3.UP).normalized()
+		start = c + side * 2.5 + dir * 2.0
+		var a := start - dir * 2.0
+		var b := start + dir * (GAP * float(LOGS - 1) + 3.5)
+		if open_line(a, b) and open_line(a + side * HALF, b + side * HALF) and open_line(a - side * HALF, b - side * HALF):
+			break
 	for i in LOGS:
 		var at := on_ground(start + dir * GAP * float(i))
 		var l := prop(&"cylinder", Vector3(0.4, HALF * 2.0, 0.4), Color(0.55, 0.36, 0.2), at + Vector3(0, 0.2, 0))

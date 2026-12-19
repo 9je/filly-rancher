@@ -26,10 +26,12 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 3.5
-	var to := player.global_position - pony.global_position
+	var c := arena(4.5)
+	pony_to(c, 3.0)
+	var to := player.global_position - c
 	to.y = 0.0
 	to = to.normalized() if to.length_squared() > 0.01 else Vector3.BACK
-	spot = on_ground(pony.global_position + to * 2.6)
+	spot = open_spot(c + to * 2.6, RING + 0.3, 3.0)
 	ring = marker(spot, Color(0.75, 0.95, 0.95))
 	ring.scale = Vector3.ONE * (RING / 0.95)
 	for i in 6:

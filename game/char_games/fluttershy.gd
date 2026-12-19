@@ -27,14 +27,25 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 2.5
-	var away := pony.global_position - player.global_position
+	# Her corner of open ground: she settles there behind her bush.
+	var c := arena(7.0)
+	pony_to(c, 3.5)
+	var away := c - player.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD
 	# Her bush, between you and her.
-	var bush := prop(&"sphere", Vector3(1.3, 1.0, 1.3), Color(0.3, 0.58, 0.26), on_ground(pony.global_position - away * 1.1) + Vector3(0, 0.45, 0))
+	var bush := prop(&"sphere", Vector3(1.3, 1.0, 1.3), Color(0.3, 0.58, 0.26), open_spot(c - away * 1.1, 0.6, 3.0) + Vector3(0, 0.45, 0))
 	bush.name = "ShyBush"
 	var side := away.cross(Vector3.UP).normalized()
-	bunny_home = on_ground(pony.global_position.lerp(player.global_position, 0.45) + side * 6.0)
+	# The bunny off to one side, in the open, with a clear walk from it to her.
+	bunny_home = Vector3.INF
+	for sgn: float in [1.0, -1.0, 0.6, -0.6]:
+		var b := open_spot(c.lerp(player.global_position, 0.45) + side * 6.0 * sgn, 0.8, 4.0)
+		if open_line(b, c):
+			bunny_home = b
+			break
+	if bunny_home == Vector3.INF:
+		bunny_home = open_spot(c.lerp(player.global_position, 0.45) + side * 6.0, 0.8, 4.0)
 	bunny = CrittersScript.bunny()
 	add_child(bunny)
 	bunny.global_position = bunny_home

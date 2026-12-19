@@ -39,12 +39,14 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 3.6
-	var to := pony.global_position - player.global_position
+	var c := arena(3.0)
+	pony_to(c, 3.0)
+	var to := c - player.global_position
 	to.y = 0.0
 	to = to.normalized() if to.length_squared() > 0.01 else Vector3.FORWARD
 	# Her telescope beside her, pointing at the sky.
 	var side := to.cross(Vector3.UP).normalized()
-	var base := on_ground(pony.global_position + side * 1.2)
+	var base := open_spot(c + side * 1.2, 0.4, 3.0)
 	for k in 3:
 		var a := TAU * k / 3.0
 		prop(&"cylinder", Vector3(0.05, 1.0, 0.05), Color(0.45, 0.3, 0.18), base + Vector3(cos(a) * 0.15, 0.5, sin(a) * 0.15))

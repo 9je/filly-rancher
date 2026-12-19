@@ -55,8 +55,16 @@ func start_play() -> void:
 
 
 func _drop() -> void:
+	# Somewhere open within a few steps, with nothing in the way.
 	var a := randf() * TAU
-	land = on_ground(player.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 5.0))
+	land = Vector3.INF
+	for k in 8:
+		var q := open_spot(player.global_position + Vector3(cos(a + k * 0.8), 0, sin(a + k * 0.8)) * randf_range(3.0, 5.0), 1.0, 2.0)
+		if open_line(player.global_position, q):
+			land = q
+			break
+	if land == Vector3.INF:
+		land = open_spot(player.global_position + Vector3(cos(a), 0, sin(a)) * 3.0, 1.0, 4.0)
 	from = land + Vector3(randf_range(-1.5, 1.5), HIGH, randf_range(-1.5, 1.5))
 	ft = 0.0
 	letter.global_position = from
