@@ -233,3 +233,13 @@ Older decisions (v1 and before) are in /DECISIONS.md.
   rim. The shot's camera is 25 cm higher (her mane hung over her eye from below) and she is turned a third toward it.
 - Painted-lid ponies (Octavia, Trixie): a fully shut lid now draws the show's closed-eye arc across the lower eye;
   the lash band alone sat on the bottom rim and the blink read as a blank disc.
+
+## 2026-12-18 23:10 -- The Windows playthrough runs on real Windows (winvm), headless
+Every GPU route through Proton on this PC fails tonight, and the 16:20 RC (which booted on real
+Windows) fails the same way, so the cause is the Proton/vkd3d stack here, not the game: D3D12 aborts
+(exit 3), Vulkan on Xvfb cannot present and falls back to D3D12, Vulkan on a rootful Xwayland hangs,
+and llvmpipe runs under 3 fps (two hours for the run). Headless under Proton stopped right after boot.
+So the gate is playthrough_d13.gd inside the exported FillyRancher.exe, headless, on the winvm
+Windows Server VM. Headless skips the twist and end card (ranch._maybe_end_preview needs a display),
+so those are proven by the GPU Linux run of the same script (d13_linux5, with the card shot after
+its fade), and the Windows build gets a plain boot check for D3D12.

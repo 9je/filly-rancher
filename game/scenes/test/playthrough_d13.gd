@@ -88,7 +88,12 @@ func _run() -> void:
 			var who := _name(pony)
 			won.append(who)
 			if not await _win(pony):
-				return _fail("day %d: could not win %s" % [day, who])
+				var h: Object = r.get("hunt")
+				return _fail("day %d: could not win %s (hop_blocked %s, canon busy %s, menus free %s, talking %s, cinematic %s, has_canon_id %s, dist %.1f)" % [day, who,
+					player.get(&"hop_blocked"), h.get("canon").get("busy") if h != null and h.get("canon") != null else "?",
+					r.call("_no_other_menu_open"), r.get("people").call("is_talking") if r.get("people") != null else "?",
+					Cinematic.is_playing(), pony.has_meta(&"canon_id") if is_instance_valid(pony) else "freed",
+					pony.global_position.distance_to(player.global_position) if is_instance_valid(pony) else -1.0])
 			if not await _home(who):
 				return _fail("day %d: %s never reached the pen" % [day, who])
 			var paid := _deliver()
@@ -107,6 +112,12 @@ func _run() -> void:
 			await _skip_scenes(20.0)
 			await _shot("day%d_morning" % (day + 1))
 	# Day 4's dawn: the twist, then the end card.
+	if DisplayServer.get_name() == "headless":
+		# The game skips the twist and the end card without a display (ranch._maybe_end_preview):
+		# a headless run proves Days 1-3 and the dawn of Day 4, and says so.
+		printerr("D13_OK twist=headless-skipped day=%d bits=%d" % [_day(), _bits()])
+		quit(0)
+		return
 	var waited := 0.0
 	var saw_twist := false
 	while waited < 60.0:
@@ -119,6 +130,11 @@ func _run() -> void:
 			await _shot("twist")
 		var card: Node = r.get("_preview_end")
 		if card != null and is_instance_valid(card) and bool(card.get("visible")):
+			# The card fades in over two seconds: look at it once it is all there.
+			await _frames(180)
+			var box: CanvasItem = card.get("_box")
+			if box != null and box.modulate.a < 0.95:
+				return _fail("end card open but not shown (alpha %.2f)" % box.modulate.a)
 			await _shot("end_card")
 			_say("day 4 dawn: twist %s, end card open" % ("seen" if saw_twist else "NOT SEEN"))
 			printerr("D13_OK twist=%s bits=%d" % [saw_twist, _bits()])
