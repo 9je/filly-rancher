@@ -4,14 +4,17 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
 
 ## FRIENDS BUILD 2026-12-18 (branch core-loop; owner decisions in docs/DECISIONS.md, roster in docs/ROSTER_GAMES.md)
 - [x] Char game kit + harness (tools/char_game_test.sh <pony>); open_spot/arena so layouts avoid trees.
-- [x] 12 games (helper A) merged, all CHAR_GAME_OK after merge; B (10) and C (12) in progress.
+- [x] All 34 games merged (A 12, B 10, C 12), every one CHAR_GAME_OK in the main checkout; contact sheets looked at.
+- [x] Real map (bigfind_probe): all 9 big finds play scene -> game -> win -> follow -> pen at the gate -> Depot places -> paid.
+- [x] Real input (naive_13): a char game won in 13 s. Lotus was too strict on the hill path (naive_12): widened.
+- [x] Fences hold (fence_walk_probe 0/24); starter pen; Windows export boots on real Windows (winvm RANCH_OK).
 - [x] Drifters out (spawner DRIFTERS=false); 9 ponies cut (25% cap); Bloom out of Days 1-3.
 - [x] Opening: no long cutscene; Marigold barks; Derpy crash scene moved to a Day 2+ find by the Market.
 - [x] Big finds by day (CanonSpots.DAYS); scene then her own game (bigfind_probe: Rarity scene -> game at 0.7 s).
 - [x] Twist: Day 4 dawn cart behind the Depot, grey first pony with your tag + unsent letters (twist4 renders).
 - [x] Stale text: H card, loading tips, Spike tips, welcome letter; Act One mail from Sunny Acres Homes.
 - [x] --day/--spot/--open-all/--no-text; bookmarks first_view, yard, day3.
-- [ ] B + C merges; naive bot wins a game in the real valley; Windows export + boot (~9pm); text-hidden Day 1-3 run.
+- [ ] Full suite (10pm); final Windows Day 1-3 playthrough after the 11pm freeze; zip; push at midnight.
 
 ## NEEDS JORDAN
 (nothing)
