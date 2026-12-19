@@ -3,7 +3,7 @@ extends "res://char_games/char_game.gd"
 ## the way to the spa bench. Carry it along the stones without stepping off: off the path and
 ## the stack topples (back to her for a fresh one). Set it on the bench (E).
 
-const OFF := 1.5
+const OFF := 2.4
 const TAKE := 2.4
 const SET_DOWN := 1.8
 
@@ -153,7 +153,7 @@ func reset_round() -> void:
 
 
 func make_easier() -> void:
-	off = OFF * 1.6
+	off = OFF * 1.6  # 3.8 m
 
 
 func bot(want_win: bool) -> Dictionary:
