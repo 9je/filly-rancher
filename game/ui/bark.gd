@@ -3,7 +3,8 @@ extends RefCounted
 ## the player has to click through"). A Label3D bubble that rises a little and fades.
 
 static func pop(over: Node3D, text: String, secs := 2.6) -> Label3D:
-	if over == null or not is_instance_valid(over) or not over.is_inside_tree():
+	if over == null or not is_instance_valid(over) or not over.is_inside_tree() \
+			or OS.get_cmdline_user_args().has("--no-text"):
 		return null
 	for c in over.get_children():
 		if c is Label3D and c.has_meta(&"bark"):

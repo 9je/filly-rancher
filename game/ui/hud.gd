@@ -417,7 +417,14 @@ func _unhandled_input(event: InputEvent) -> void:
 ## TOAST_HOLD_BUSY: rapid play can raise more than anyone reads in time, and nine seconds of
 ## stale news is worse than a line nobody saw, so past the cap the OLDEST waiting line goes,
 ## never the newest.
+## THE READ-NOTHING TEST (owner 2026-12-18): --no-text hides every toast and bark, so a run
+## shows whether the game reads from pictures alone.
+static var no_text: bool = OS.get_cmdline_user_args().has("--no-text")
+
+
 func toast(text: String) -> void:
+	if no_text:
+		return
 	if _toast_left > 0.0:
 		_toast_queue.append(text)
 		while _toast_queue.size() > TOAST_QUEUE_MAX:
@@ -430,6 +437,8 @@ func toast(text: String) -> void:
 ## the line it displaces goes back to the front of the queue (2026-12-18: "Post! The flag is
 ## up" held the slot and "Shh! Hold C to tiptoe" arrived after she had woken).
 func toast_now(text: String) -> void:
+	if no_text:
+		return
 	if _toast_left > 0.0 and _toast_full != "" and _toast_full != text:
 		_toast_queue.push_front(_toast_full)
 	_show_toast(text)
