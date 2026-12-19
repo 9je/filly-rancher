@@ -28,6 +28,21 @@ func _run() -> void:
 	for p in r.find_children("*", "Node3D", true, false):
 		if p.has_meta(&"canon_id") and StringName(p.get_meta(&"canon_id")) == id:
 			pony = p
+	if pony == null and id == &"derpyhooves":
+		# Her find is the crash scene by the Market (ranch._derpy_find, interactive only).
+		r.get("player").global_position = Vector3(-59, 3, 22)
+		r.call("_play_derpy_opening")
+		for i in 2400:
+			await physics_frame
+			var cin := Cinematic.shared(self)
+			if cin != null and cin.playing:
+				cin.skip()
+			if i % 60 == 0:
+				for p in r.find_children("*", "CharacterBody3D", true, false):
+					if p.has_method("get_data") and p.call("get_data") != null and StringName(p.call("get_data").id) == id:
+						pony = p
+			if pony != null and i > 300:
+				break
 	if pony == null:
 		print("BIGFIND_FAIL %s not in the world" % id); quit(1); return
 	print("BIGFIND_PONY ", pony)
