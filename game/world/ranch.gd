@@ -11030,14 +11030,23 @@ func _arrival(_delta: float) -> void:
 		if RnlLayout.active:
 			# The old intros (Fennel, Bramble, Pip, Tumble, the Depot talk) were click-through
 			# boxes: the friends build starts with all of them behind it.
-			for f in ["has_scoop", "tumble_joined", "met_fennel", "met_bramble", "met_pip",
-					"depot_explained"]:
-				_game_state.story.set_flag(f)
+			finish_arrival()
 			BarkScript.pop(m, "Welcome home, neighbor!")
 			if m.has_method("play_action"):
 				m.call("play_action", &"rear")
 			return
 		people.talk("marigold")
+
+
+## The welcome's flags, all at once: Marigold's bark gives them, and so does a big find a
+## steward reached before she did (playthrough 2026-12-19: Applejack would not start for a
+## player Marigold had not caught up with yet, and nothing said why).
+func finish_arrival() -> void:
+	if _game_state == null:
+		return
+	for f in ["has_scoop", "tumble_joined", "met_fennel", "met_bramble", "met_pip",
+			"depot_explained"]:
+		_game_state.story.set_flag(f)
 
 
 ## When a wild pony was last under the crosshair in reach, for the Scoop tip (seconds).

@@ -187,7 +187,12 @@ func tick(pony: Node3D, dist: float) -> void:
 		return
 	var story := _story()
 	if story != null and not story.has_flag("has_scoop"):
-		return
+		# The welcome is one bark now and gates nothing: she walked up to a big find before
+		# Marigold caught up with her, so the welcome counts as done.
+		var rr := _ranch()
+		if rr == null or not rr.has_method("finish_arrival"):
+			return
+		rr.call("finish_arrival")
 	# A big find behind a locked gate waits for the gate (naive run 19:30: Applejack's scene
 	# played from outside the orchard's fence).
 	var r0 := _ranch()

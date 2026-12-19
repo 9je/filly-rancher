@@ -38,6 +38,9 @@ var _mode := "win"
 var _shot := ""
 var _shot_t := 6.0
 var _shot_done := false
+var _shots_dir := ""
+var _shot_ts: Array[float] = []
+var _no_text := false
 var _last_interact := false
 var _since_press := 0.0
 var _ended := false
@@ -52,6 +55,12 @@ func _initialize() -> void:
 	_limit = float(_args.get("limit", "60"))
 	_shot = String(_args.get("shot", ""))
 	_shot_t = float(_args.get("shot-t", "6"))
+	# --shots-dir=/abs --shot-ts=1.5,4,8 : a strip of frames (plus one at the win), for the
+	# read-nothing review; --no-text hides every word first.
+	_shots_dir = String(_args.get("shots-dir", ""))
+	for v in String(_args.get("shot-ts", "1.5,4,8,12")).split(","):
+		_shot_ts.append(float(v))
+	_no_text = _args.has("no-text")
 	if not CharGames.has_game(pid):
 		_end(false, "no game file for %s" % pid)
 		return
@@ -164,6 +173,13 @@ func _process(delta: float) -> bool:
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
 	_game._process_game(delta, d)
 	_follow_cam()
+	if _no_text and Engine.get_physics_frames() % 10 == 0:
+		NoText.hide_all(root)
+	if _shots_dir != "" and not _shot_ts.is_empty() and _t >= _shot_ts[0]:
+		_strip_shot("t%04.1f" % _shot_ts.pop_front())
+	if _shots_dir != "" and _game.won and not _shot_done:
+		_shot_done = true
+		_strip_shot("win")
 	if _shot != "" and not _shot_done and _t >= _shot_t:
 		_shot_done = true
 		var img := root.get_viewport().get_texture().get_image()
@@ -237,3 +253,12 @@ func _end(ok: bool, why: String) -> void:
 	_ended = true
 	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
 	quit(0 if ok else 1)
+
+
+func _strip_shot(tag: String) -> void:
+	var img := root.get_viewport().get_texture().get_image()
+	if img != null:
+		DirAccess.make_dir_recursive_absolute(_shots_dir)
+		var path := "%s/%s_%s.png" % [_shots_dir, String(_args.get("pony", "")), tag]
+		img.save_png(path)
+		print("CHARGAME_SHOT ", path)

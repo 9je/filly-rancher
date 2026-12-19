@@ -14,6 +14,10 @@ const PERMITS := ["permit_orchard", "permit_lake", "permit_nightmeadow"]
 var r: Node = null
 var player: CharacterBody3D = null
 var shots := ""
+var no_text := false
+var find_dark := false
+var game_t0 := 0.0
+var shot_play := ""
 var n_shot := 0
 var t0 := 0
 var won: Array[String] = []
@@ -23,7 +27,18 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots = a.substr(8)
+		if a == "--no-text":
+			no_text = true
+		if a == "--find-dark":
+			find_dark = true
 	_run.call_deferred()
+
+
+## The read-nothing test: every word on screen hidden, all run long (NoText).
+func _process(_delta: float) -> bool:
+	if no_text and Engine.get_process_frames() % 6 == 0 and root != null:
+		NoText.hide_all(root)
+	return false
 
 
 func _say(s: String) -> void:
@@ -75,12 +90,6 @@ func _run() -> void:
 		lp.call("close")
 	paused = false
 	player = r.get("player") as CharacterBody3D
-	var story: Object = r.get("_game_state").get("story")
-	if DisplayServer.get_name() == "headless" and not bool(story.call("has_flag", "has_scoop")):
-		# Headless, the ranch is not interactive and the arrival (ranch._arrival, where Marigold
-		# hands over the Scoop) never runs; a big find waits for that flag. Set it as she would.
-		story.call("set_flag", "has_scoop")
-		_say("headless: has_scoop set, as the arrival would")
 	await _frames(120)
 	_say("new game, day %d, bits %d" % [_day(), _bits()])
 	await _shot("start")
@@ -103,6 +112,8 @@ func _run() -> void:
 				var enc0 := _enc()
 				if is_instance_valid(pony) and enc0 != null and enc0.get("_games").has(pony.get_instance_id()):
 					enc0.call("_char_end", pony)
+				if is_instance_valid(pony):
+					printerr("D13_DIAG " + _canon_diag(pony))
 				printerr("D13_SKIP day %d: could not win %s (dist %.1f, canon_id %s)" % [day, who,
 					pony.global_position.distance_to(player.global_position) if is_instance_valid(pony) else -1.0,
 					pony.has_meta(&"canon_id") if is_instance_valid(pony) else "freed"])
@@ -235,6 +246,7 @@ func _win(pony: Node3D) -> bool:
 		if not is_instance_valid(pony):
 			return false
 		if bool(pony.call("is_following")):
+			await _shot("won_" + who)
 			_say("won %s in %.0f s" % [who, t])
 			return true
 		var g: Variant = enc.get("_games").get(pony.get_instance_id())
@@ -253,7 +265,14 @@ func _win(pony: Node3D) -> bool:
 			continue
 		if not started:
 			started = true
+			game_t0 = t
 			await _shot("game_" + who)
+			if find_dark:
+				find_dark = false
+				_find_dark()
+		if t - game_t0 >= 3.0 and shot_play != who:
+			shot_play = who
+			await _shot("play_" + who)
 		var b: Dictionary = g.call("bot", true)
 		var to2: Vector3 = b.get("to", Vector3.INF)
 		if to2 != Vector3.INF:
@@ -360,3 +379,76 @@ func _skip_scenes(secs: float) -> void:
 			cin.skip()
 		elif t > 3.0:
 			return
+
+
+## Why a big find's scene would not start: each of canon_scenes.tick's conditions, as it sees them.
+func _canon_diag(pony: Node3D) -> String:
+	var h: Object = r.get("hunt")
+	var c: Object = h.get("canon") if h != null else null
+	var to := pony.global_position - player.global_position
+	to.y = 0.0
+	var reg: Variant = r.call("_regions_registry").call("region_at", Vector2(pony.global_position.x, pony.global_position.z))
+	var beam: Node = player.call("get_magic_beam")
+	return "huntable=%s handles=%s busy=%s dist=%.1f hop_blocked=%s cin=%s scoop=%s region=%s open=%s facing=%.2f follow_room=%s at=%s" % [
+		h.call("_huntable", pony) if h != null else "?", c.call("handles", pony) if c != null else "?",
+		c.get("busy") if c != null else "?", to.length(), player.get(&"hop_blocked"), Cinematic.is_playing(),
+		r.get("_game_state").get("story").call("has_flag", "has_scoop"),
+		reg.id if reg != null else "none", r.call("is_region_open", reg.id) if reg != null else "-",
+		c.call("_facing", to.normalized()) if c != null and to.length() > 0.01 else 1.0,
+		beam.call("has_follow_room") if beam != null else "?", pony.global_position]
+
+
+## What the dark navy lumps past the orchard are (2026-12-19 review): the frame's dark pixels,
+## then every visible mesh whose screen box covers their middle, nearest first.
+func _find_dark() -> void:
+	var img := root.get_viewport().get_texture().get_image()
+	var cam := root.get_viewport().get_camera_3d()
+	if img == null or cam == null:
+		return
+	var sx := 0.0
+	var sy := 0.0
+	var n := 0
+	for y in range(100, img.get_height() - 150, 4):
+		for x in range(0, img.get_width(), 4):
+			var c := img.get_pixel(x, y)
+			if c.r < 0.16 and c.g < 0.16 and c.b < 0.30 and c.b > c.r:
+				sx += x
+				sy += y
+				n += 1
+	if n == 0:
+		printerr("DARK none")
+		return
+	var at := Vector2(sx / n, sy / n)
+	printerr("DARK pixels=%d centre=%s cam=%s" % [n, at, cam.global_position])
+	var hits: Array = []
+	_dark_walk(r, cam, at, hits)
+	hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for h in hits.slice(0, 12):
+		printerr("DARK_HIT %.0f m %s" % [h[0], h[1]])
+
+
+func _dark_walk(n: Node, cam: Camera3D, at: Vector2, hits: Array) -> void:
+	if n is GeometryInstance3D and (n as Node3D).is_visible_in_tree():
+		var g := n as GeometryInstance3D
+		var bb := g.global_transform * g.get_aabb()
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var front := false
+		for i in 8:
+			var p := bb.get_endpoint(i)
+			if cam.is_position_behind(p):
+				continue
+			front = true
+			var q := cam.unproject_position(p)
+			lo = lo.min(q)
+			hi = hi.max(q)
+		if front and Rect2(lo, hi - lo).has_point(at) and bb.size.length() < 400.0:
+			var path := str(g.get_path())
+			var mesh := ""
+			if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+				mesh = (g as MeshInstance3D).mesh.resource_path
+			elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null and (g as MultiMeshInstance3D).multimesh.mesh != null:
+				mesh = "multimesh:" + (g as MultiMeshInstance3D).multimesh.mesh.resource_path
+			hits.append([cam.global_position.distance_to(bb.get_center()), "%s %s size=%s" % [path, mesh, bb.size.snapped(Vector3.ONE)]])
+	for c in n.get_children():
+		_dark_walk(c, cam, at, hits)
