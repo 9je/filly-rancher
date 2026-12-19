@@ -34,7 +34,8 @@ func _ready() -> void:
 	_stand(WORKS, WORKS_AT, WORKS_SCALE, &"building")
 	_build_rainbow()
 	_plant_ridges()
-	_plant_foot()
+	# _plant_foot() (round 4, the woods at the foot of the west rim) is off: not yet seen in a
+	# render on the friends build, so it does not ship unverified (docs/MAP_AUDIT.md round 4).
 
 
 ## THE RIM IS MEADOW, NOT MINT (docs/MAP_AUDIT.md M11, M12). Its flat leaf greens, lit by the

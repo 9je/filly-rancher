@@ -121,11 +121,10 @@ float g_blade(vec2 p, vec2 a, vec2 b, float w) {
 	return length(pa - ba * h) - w * (1.0 - 0.75 * h);
 }
 
-// A tuft of three splayed blades, about two cells in five (1.4 m cells): < 0 on a blade.
-float g_tuft(vec2 xz, float w) {
+float g_tuft_d(vec2 xz, float w, float dens) {
 	vec2 id = floor(xz / 1.4);
 	vec2 f = fract(xz / 1.4) * 1.4;
-	if (g_hash(id + 3.1) > 0.42) {
+	if (g_hash(id + 3.1) > dens) {
 		return 9.0;
 	}
 	vec2 q = f - vec2(0.4 + 0.6 * g_hash(id + 7.7), 0.4 + 0.6 * g_hash(id + 1.3));
@@ -137,6 +136,83 @@ float g_tuft(vec2 xz, float w) {
 	d = min(d, g_blade(q, vec2(0.3, 0.0), vec2(0.8, -0.75), w / s));
 	return d * s;
 }
+
+// A tuft of three splayed blades, about two cells in five (1.4 m cells): < 0 on a blade.
+float g_tuft(vec2 xz, float w) {
+	return g_tuft_d(xz, w, 0.42);
+}
+
+// The same tuft at `cell` metres a cell, `dens` of the cells holding one, offset by `seed`.
+float g_tuft_c(vec2 xz, float w, float cell, float dens, float seed) {
+	float k = 1.4 / cell;
+	return g_tuft_d(xz * k + vec2(seed * 31.7, seed * 17.3), w * k, dens) / k;
+}
+
+// THE GROUND AT HER HOOVES (owner, 2026-12-18: "the floor in the first view still looks like
+// shit": a flat smear right in front of the player). Near the lens only: fine grass strokes in a
+// darker and a lighter green, three-leaf clover and the odd pebble, all world space and toon flat,
+// each faded out before it is thinner than a pixel. Returns the painted color.
+vec3 ground_near(vec3 painted, vec3 base, vec2 xz, float dist, float up_y) {
+	// One pixel's width in metres here, taken before any branch (a derivative inside a
+	// per-cell branch is undefined at the cell's edge and drew dotted lines).
+	float px = max(length(fwidth(xz)) * 0.7, 0.001);
+	float near = (1.0 - smoothstep(14.0, 26.0, dist)) * smoothstep(0.72, 0.86, up_y);
+	// A mottle at two scales, so the near ground is never one flat fill.
+	float m = g_noise(xz / 0.9 + 5.0) * 0.6 + g_noise(xz / 2.6 + 11.0) * 0.4;
+	painted *= mix(1.0, mix(0.9, 1.08, m), near);
+	// Crisp-edged darker clumps about a metre across, the toon way to draw a lawn's tussocks.
+	float cl = g_noise(xz / 1.1 + 23.0) * 0.7 + g_noise(xz / 0.45 + 3.0) * 0.3;
+	float cw = max(0.01, fwidth(cl));
+	painted *= mix(1.0, 0.86, smoothstep(0.6 - cw, 0.6 + cw, cl) * near);
+	float lw = 0.021;
+	// Three layers of blades: deep, mid and sunlit, dense enough to read as a lawn.
+	float da = g_tuft_c(xz, lw, 0.30, 0.85, 1.0);
+	float aa = px;
+	float fa = (1.0 - smoothstep(-aa, aa, da)) * (1.0 - smoothstep(0.6, 1.4, aa / lw));
+	float db = g_tuft_c(xz, lw, 0.27, 0.75, 2.0);
+	float ab = px;
+	float fb = (1.0 - smoothstep(-ab, ab, db)) * (1.0 - smoothstep(0.6, 1.4, ab / lw));
+	float dm = g_tuft_c(xz, lw * 1.3, 0.55, 0.6, 3.0);
+	float am = px;
+	float fm = (1.0 - smoothstep(-am, am, dm)) * (1.0 - smoothstep(0.6, 1.4, am / (lw * 1.3)));
+	painted = mix(painted, base * vec3(0.66, 0.80, 0.60), fa * near * 0.85);
+	painted = mix(painted, base * vec3(0.82, 0.94, 0.74), fm * near * 0.6);
+	painted = mix(painted, base * vec3(1.18, 1.16, 0.88), fb * near * 0.9);
+	// Clover: three round leaves round a point, in one cell of eight (0.9 m cells).
+	vec2 cid = floor(xz / 0.9);
+	if (g_hash(cid + 4.4) < 0.22) {
+		vec2 c = (cid + vec2(0.3 + 0.4 * g_hash(cid + 2.2), 0.3 + 0.4 * g_hash(cid + 6.6))) * 0.9;
+		float a0 = g_hash(cid + 8.8) * 6.2831853;
+		float dc = 9.0;
+		for (int i = 0; i < 3; i++) {
+			float a = a0 + float(i) * 2.0943951;
+			dc = min(dc, length(xz - c - vec2(cos(a), sin(a)) * 0.055) - 0.05);
+		}
+		float ac = px;
+		float leaf = (1.0 - smoothstep(-ac, ac, dc)) * (1.0 - smoothstep(0.6, 1.4, ac / 0.05));
+		painted = mix(painted, base * vec3(0.66, 0.92, 0.70), leaf * near);
+		// One in three wears a little white bloom.
+		if (g_hash(cid + 1.9) < 0.33) {
+			float dw = length(xz - c) - 0.022;
+			float bloom = 1.0 - smoothstep(-ac, ac, dw);
+			painted = mix(painted, vec3(0.97, 0.96, 0.90), bloom * near);
+		}
+	}
+	// Pebbles: a small warm-grey oval in one cell of fourteen (1.7 m cells), with a shaded lip.
+	vec2 pid = floor(xz / 1.7);
+	if (g_hash(pid + 9.9) < 0.10) {
+		vec2 c = (pid + vec2(0.25 + 0.5 * g_hash(pid + 3.3), 0.25 + 0.5 * g_hash(pid + 7.1))) * 1.7;
+		float r = 0.025 + 0.02 * g_hash(pid + 5.2);
+		vec2 q = (xz - c) / vec2(r * 1.45, r);
+		float dp = (length(q) - 1.0) * r;
+		float ap = px;
+		float peb = (1.0 - smoothstep(-ap, ap, dp)) * (1.0 - smoothstep(0.6, 1.4, ap / r));
+		vec3 stone = base * mix(vec3(0.95, 0.90, 0.95), vec3(1.25, 1.18, 1.15), smoothstep(-0.3, 0.6, -q.y));
+		painted = mix(painted, stone, peb * near);
+	}
+	return painted;
+}
+
 
 vec3 ground_paint(vec3 rgb, vec3 wp, float dist, float up_y) {
 	float green = smoothstep(0.015, 0.08, rgb.g - max(rgb.r, rgb.b) * 0.97);
@@ -159,6 +235,9 @@ vec3 ground_paint(vec3 rgb, vec3 wp, float dist, float up_y) {
 	// shards (docs/MAP_AUDIT.md round 3, the Night Meadow): only on ground flat enough to stand on.
 	ink *= smoothstep(0.72, 0.86, up_y);
 	painted = mix(painted, base * vec3(0.62, 0.74, 0.60), ink * ground_marks);
+	if (ground_marks > 0.0) {
+		painted = ground_near(painted, base, xz, dist, up_y);
+	}
 	return mix(rgb, painted, green);
 }
 
