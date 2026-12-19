@@ -12228,7 +12228,41 @@ func current_objective() -> Dictionary:
 		"pens": built, "bag": storage.count() if storage != null else 0,
 		"pylons": PathRulesScript.pylons_cut(story), "contract": PathRulesScript.contract(story),
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
+		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
+		# whether her purse reaches it.
+		"friends": RnlLayout.active, "bits": _game_state.ledger.balance,
+		"permit_cost": _next_permit_cost(),
 	})
+
+
+## The cheapest gate still shut (its permit's price), or 0 when every gate is open.
+func _next_permit_cost() -> int:
+	var f := _next_permit_fence()
+	return f.region().permit_cost if f != null else 0
+
+
+func _next_permit_fence() -> RegionFence:
+	var best: RegionFence = null
+	for fence in _region_fence_cache:
+		if fence == null or fence.is_open() or fence.region() == null or fence.region().permit_cost <= 0:
+			continue
+		if best == null or fence.region().permit_cost < best.region().permit_cost:
+			best = fence
+	return best
+
+
+## Where the guide points for the next permit: that gate's opening.
+func _gate_marker() -> Node3D:
+	var f := _next_permit_fence()
+	if f == null:
+		return null
+	var m := f.get_node_or_null(^"GuideGate") as Node3D
+	if m == null:
+		m = Marker3D.new()
+		m.name = "GuideGate"
+		f.add_child(m)
+	m.global_position = f.gate_position()
+	return m
 
 
 func _guide_news_npc() -> Node3D:
@@ -12283,6 +12317,8 @@ func _guide_place(goal: StringName) -> Array:
 			# skipper_3: the trail stopped at the origin by a pen fence and the bot pressed E on
 			# the pen plot for minutes).
 			return [_depot_door_marker(), PlaceSign.Icon.CRATE]
+		&"gate":
+			return [_gate_marker(), PlaceSign.Icon.COIN]
 		&"marigold", &"static":
 			var who: Node3D = people.npcs.get(goal) as Node3D if people != null else null
 			return [who if who != null and is_instance_valid(who) and who.visible else null, PlaceSign.Icon.STAR]

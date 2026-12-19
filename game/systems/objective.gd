@@ -42,6 +42,8 @@ static func current(s: Dictionary) -> Dictionary:
 	var path := String(s.get("path", ""))
 	if not flags.has("has_scoop"):
 		return _o(&"meet", &"marigold", PlaceSign.Icon.STAR, "Talk to Marigold")
+	if bool(s.get("friends", false)) and path == "":
+		return _friends_loop(s)
 	if not flags.has("reveal_done"):
 		return _acts_one_two(s, flags)
 	match path:
@@ -138,6 +140,23 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 		&"bloomed":
 			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark")
 	return story
+
+
+## THE FRIENDS BUILD'S LOOP (owner 2026-12-18): spot a pony, win her with her game, she follows
+## home, pen her, Sunny Acres places her, the pay opens the next gate. One step, four words.
+## The goals are the guide's places (ranch._guide_place): the nearest wild pony, a pen with
+## room, the Depot's door, the next shut gate.
+static func _friends_loop(s: Dictionary) -> Dictionary:
+	if int(s.get("bag", 0)) > 0:
+		if int(s.get("pens", 0)) == 0:
+			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
+		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
+	if int(s.get("penned", 0)) > 0:
+		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
+	var cost := int(s.get("permit_cost", 0))
+	if cost > 0 and int(s.get("bits", 0)) >= cost:
+		return _o(&"permit", &"gate", PlaceSign.Icon.COIN, "Open the next gate")
+	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 
 
 static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
