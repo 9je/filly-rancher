@@ -19,6 +19,16 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
       override.cfg makes the script the main loop) D13_OK: 6 won and placed, 3 permits, Day 4 dawn
       (playtest/2026-12-18/d13_winvm). Fixed on the way: a big find stood back at her spot after being placed.
 - [x] Zip: build/friends-2026-12-19-final/FillyRancher-windows.zip (the exe tested above + README).
+- [x] 2026-12-19 (owner: "we never played", hours more before tonight's play):
+      - A big find waited on Marigold's welcome (the Scoop flag) and said nothing: Applejack did not
+        start for a steward Marigold had not caught (GPU diag: every other trigger condition true).
+        Now reaching a big find completes the welcome (ranch.finish_arrival). Headless run with no
+        welcome at all: Applejack won and placed.
+      - --no-text really hides every word (scenes/test/no_text.gd); all 32 roster games won in the
+        harness with text hidden (playtest/2026-12-19/notext_games, frame strips).
+      - Open: dark navy lumps with white specks past the orchard fence, seen only from 40-80 m
+        (playtest/2026-12-19/trees_before, d13_notext/02); not the tree variant, not the underlay,
+        not the sky dome; up close (dark_spot_*.png) nothing is there. In the 12-18 build too.
 - [ ] Known: the playthrough bot cannot reach Pinkie Pie / Rainbow Dash after their scenes, but bigfind_probe
       on 904d2aa wins and places both (scene -> game 0.7 s -> won 4-6 s -> +300): a bot gap, not the game. Old saves
       do not load cleanly (test_old_save_loads, pre-existing); Proton on this PC cannot run the Windows exe

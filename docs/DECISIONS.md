@@ -243,3 +243,10 @@ So the gate is playthrough_d13.gd inside the exported FillyRancher.exe, headless
 Windows Server VM. Headless skips the twist and end card (ranch._maybe_end_preview needs a display),
 so those are proven by the GPU Linux run of the same script (d13_linux5, with the card shot after
 its fade), and the Windows build gets a plain boot check for D3D12.
+
+## 2026-12-19 15:30 -- The welcome gates nothing
+Marigold's welcome is one bark now (owner 2026-12-18), but it still set the has_scoop flag that every
+big find's scene waited for. A steward who walked off before she caught up could stand at Applejack
+and get nothing, with no word why. Call: reaching a big find completes the welcome on the spot
+(ranch.finish_arrival); the bark still plays if Marigold arrives. Kept the flag rather than
+deleting it, because saves and other code read it.
