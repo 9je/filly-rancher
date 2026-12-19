@@ -4778,6 +4778,9 @@ var _yard: Node3D = null
 func _refresh_sunny() -> void:
 	if not is_inside_tree():
 		return
+	# The day's big finds come out (CanonSpots.DAYS).
+	if boot_done:
+		_place_canon_ponies()
 	var on := act_one()
 	if int(on) != _sunny_shown:
 		_sunny_shown = int(on)

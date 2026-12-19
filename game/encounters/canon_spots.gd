@@ -34,6 +34,18 @@ const SCENES := {
 }
 const DERPY := &"derpyhooves"
 
+## BIG FINDS, SPACED OUT (owner 2026-12-18): the first day (1-based) each is out in the valley.
+## Derpy's is ranch.gd's _derpy_find() (Day 2, the Market).
+const DAYS := {
+	&"applejack": 1, &"fluttershy": 1,
+	&"rarity": 2, &"pinkiepie": 2, &"rainbowdash": 2,
+	&"maudpie": 3, &"octavia": 3, &"trixie": 3,
+}
+
+
+static func out_on(id: StringName, cycle: int) -> bool:
+	return cycle + 1 >= int(DAYS.get(id, 1))
+
 ## Walk up to her inside this (flat metres) and face her, and her scene plays.
 const TRIGGER_RADIUS := 6.0
 ## How square to her you must be: the cosine between your heading and the way to her.
