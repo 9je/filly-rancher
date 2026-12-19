@@ -200,8 +200,10 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 	sh.radius = need
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = sh
-	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.2, 0))
-	q.collision_mask = PROPS_MASK
+	# Lifted clear of the ground, so the ground's own layer can count too: the valley's
+	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
+	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.45, 0))
+	q.collision_mask = PROPS_MASK | 1
 	return space.intersect_shape(q, 1).is_empty()
 
 
@@ -226,7 +228,7 @@ func open_line(a: Vector3, b: Vector3) -> bool:
 	if space == null:
 		return true
 	for h in [0.6, 1.4]:
-		var q := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, h, 0), on_ground(b) + Vector3(0, h, 0), PROPS_MASK)
+		var q := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, h, 0), on_ground(b) + Vector3(0, h, 0), PROPS_MASK | (1 if h > 1.0 else 0))
 		if not space.intersect_ray(q).is_empty():
 			return false
 	return true

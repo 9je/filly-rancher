@@ -28,15 +28,26 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 3.0
-	var to := player.global_position - pony.global_position
-	to.y = 0.0
-	to = to.normalized() if to.length_squared() > 0.01 else Vector3.BACK
-	var side := to.cross(Vector3.UP).normalized()
-	# A winding path from her side to the bench, about 14 m.
-	var start := pony.global_position + side * 1.5
-	path = [start, start + side * 4.0 + to * 2.5, start + side * 6.5 - to * 2.0, start + side * 11.0 + to * 0.5, start + side * 14.0]
-	for i in path.size():
-		path[i] = on_ground(path[i])
+	var c := arena(9.0)
+	pony_to(c, 3.5)
+	var to0 := player.global_position - c
+	to0.y = 0.0
+	to0 = to0.normalized() if to0.length_squared() > 0.01 else Vector3.BACK
+	# A winding path from her side to the bench, about 14 m: every stretch clear of trees and
+	# houses (and the bench on open ground), else the whole path turns to another bearing.
+	for k in 16:
+		var ang := 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+		var side := to0.cross(Vector3.UP).normalized().rotated(Vector3.UP, ang)
+		var to := side.cross(Vector3.DOWN).normalized()
+		var start := c + side * 1.5
+		path = [start, start + side * 4.0 + to * 2.5, start + side * 6.5 - to * 2.0, start + side * 11.0 + to * 0.5, start + side * 14.0]
+		for i in path.size():
+			path[i] = on_ground(path[i])
+		var ok := is_open(path[path.size() - 1], 1.2)
+		for i in path.size() - 1:
+			ok = ok and open_line(path[i], path[i + 1])
+		if ok:
+			break
 	for i in path.size() - 1:
 		var a: Vector3 = path[i]
 		var b: Vector3 = path[i + 1]

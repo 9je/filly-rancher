@@ -1285,6 +1285,7 @@ func _ready() -> void:
 	_restored_plots = _restore_plots()
 	# Then the brambles, over every rule-overgrown plot she has neither cleared nor built on.
 	_apply_overgrowth()
+	_starter_pen()
 
 	# After the beam exists and the world has settled: put the ponies the player owned when
 	# she quit back where they live -- pens first, saddlebag for everyone else.
@@ -1631,6 +1632,23 @@ func _restore_plots() -> int:
 		if slot.build(plot):
 			built += 1
 	return built
+
+
+## HOME HAS A PEN (friends build 2026-12-18: the naive run won a pony and then stood stuck at
+## "pen the ponies you carry" with no pen anywhere). A new ranch starts with the free small
+## pen on the first open plot, once: its gate is where a pony you win walks in.
+func _starter_pen() -> void:
+	if _game_state == null or _game_state.story.has_flag("starter_pen"):
+		return
+	_game_state.story.set_flag("starter_pen")
+	for slot in _plot_slots():
+		if not slot.is_empty():
+			return
+	var plot: PlotData = _plots_catalogue().by_id(&"pen_small")
+	for slot in _plot_slots():
+		if slot.is_empty() and not slot.is_overgrown() and plot != null and slot.build(plot):
+			_restored_plots += 1
+			return
 
 
 ## Grow the brambles back over every plot PLOT_CLEAR_COSTS names that the player has not

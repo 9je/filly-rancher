@@ -33,8 +33,16 @@ func _flash(at: Vector3) -> void:
 
 func _blink(r: float) -> void:
 	_flash(pony.global_position)
+	# Open ground she can be reached on in a straight run.
 	var a := randf() * TAU
-	var to := on_ground(player.global_position + Vector3(cos(a), 0, sin(a)) * r)
+	var to := Vector3.INF
+	for k in 8:
+		var q := open_spot(player.global_position + Vector3(cos(a + k * 0.8), 0, sin(a + k * 0.8)) * r, 1.0, 2.0)
+		if open_line(player.global_position, q):
+			to = q
+			break
+	if to == Vector3.INF:
+		to = open_spot(player.global_position + Vector3(cos(a), 0, sin(a)) * r, 1.0, 5.0)
 	pony.global_position = to
 	pony_to(to, 1.0)
 	pony_face(player.global_position)
