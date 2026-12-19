@@ -19,7 +19,8 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
       override.cfg makes the script the main loop) D13_OK: 6 won and placed, 3 permits, Day 4 dawn
       (playtest/2026-12-18/d13_winvm). Fixed on the way: a big find stood back at her spot after being placed.
 - [x] Zip: build/friends-2026-12-19-final/FillyRancher-windows.zip (the exe tested above + README).
-- [ ] Known: the bot cannot reach Pinkie Pie / Rainbow Dash after their scenes (not checked by eye); old saves
+- [ ] Known: the playthrough bot cannot reach Pinkie Pie / Rainbow Dash after their scenes, but bigfind_probe
+      on 904d2aa wins and places both (scene -> game 0.7 s -> won 4-6 s -> +300): a bot gap, not the game. Old saves
       do not load cleanly (test_old_save_loads, pre-existing); Proton on this PC cannot run the Windows exe
       on the GPU (vkd3d aborts, the 16:20 RC too). Full suite timed out at 50 min under load: not run green.
 
