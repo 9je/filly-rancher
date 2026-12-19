@@ -18,6 +18,7 @@ extends Node
 
 const LayersScript := preload("res://world/collision_layers.gd")
 const CanonSpots := preload("res://encounters/canon_spots.gd")
+const CharGamesScript := preload("res://char_games/registry.gd")
 
 ## Whose scene ends with her leaving the shot for good.
 const GONE_AHEAD := [&"rainbowdash", &"pinkiepie"]
@@ -281,6 +282,10 @@ func _play(pony: Node3D) -> void:
 	pony.remove_meta(&"pinned")
 	pony.set(&"scene_hold", false)
 	pony.set(&"trust_engaged", false)
+	# A BIG FIND (owner 2026-12-18): the scene is how you meet her; her own game is how you win
+	# her. With no canon_id left, the hunt hands her to her char_games game next frame.
+	if CharGamesScript.has_game(id):
+		return
 	if win.is_valid():
 		win.call(pony)
 

@@ -308,7 +308,8 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 		# ranch's gate counts every slot ("every pony spawned"), and an old save that owns
 		# much of the roster leaves some zones nobody else.
 		var fresh := _without(pool, taken)
-		pool = fresh if not fresh.is_empty() else _without(pool, _owned())
+		# Never a second of anybody: every pony is a character now (no Drifters to fill in).
+		pool = fresh if not fresh.is_empty() or not DRIFTERS else _without(pool, _owned())
 		if pool.is_empty():
 			continue
 		var drawn_here := {}
@@ -684,8 +685,13 @@ var thinning := 1.0
 const THIN_FLOOR := 1
 
 
+## NO DRIFTERS IN THE FRIENDS BUILD (owner 2026-12-18: "Renaming them is not removing them.
+## Take them out."). Every pony in the valley is a character with her own game.
+const DRIFTERS := false
+
+
 func _stock_budget_full(marker: ZoneMarker) -> int:
-	if marker == null:
+	if marker == null or not DRIFTERS:
 		return 0
 	if _regions == null:
 		_regions = RegionRegistryScript.new()
@@ -1094,6 +1100,9 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 			continue
 
 		var point: Vector3 = hit["position"]
+		# Not on a steep bank: she slides down it and stands off the ground (night meadow rim).
+		if (hit["normal"] as Vector3).y < 0.88:
+			continue
 		if _too_close(point):
 			continue
 		# A trunk or a standing stone beside the spot (a ray straight down misses one that
