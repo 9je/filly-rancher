@@ -28,7 +28,22 @@ var _bot_stage := 0
 var _bot_k := -1
 
 
+var _set_up := false
+
+
 func begin() -> void:
+	pass
+
+
+## Setup waits for the first frame: by then everything is in the tree and positions are real.
+func _process_game(delta: float, dist: float) -> void:
+	if not _set_up:
+		_set_up = true
+		_setup()
+	super(delta, dist)
+
+
+func _setup() -> void:
 	show_seconds = 7.0
 	timeout = 30.0
 	if pony != null:
@@ -124,6 +139,8 @@ func make_easier() -> void:
 
 
 func bot(want_win: bool) -> Dictionary:
+	if not _set_up:
+		return {}
 	if phase != &"play" or out_k < 0 or hidden_t > 0.0:
 		return {"to": player.global_position}
 	var k := out_k if want_win else (out_k + 1) % 3

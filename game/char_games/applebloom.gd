@@ -21,7 +21,22 @@ var _shown := 0
 var _tries := 0
 
 
+var _set_up := false
+
+
 func begin() -> void:
+	pass
+
+
+## Setup waits for the first frame: by then everything is in the tree and positions are real.
+func _process_game(delta: float, dist: float) -> void:
+	if not _set_up:
+		_set_up = true
+		_setup()
+	super(delta, dist)
+
+
+func _setup() -> void:
 	show_seconds = 7.0
 	timeout = 30.0
 	if pony != null:
@@ -106,6 +121,8 @@ func step(delta: float, _dist: float) -> void:
 
 
 func can_act() -> bool:
+	if not _set_up:
+		return false
 	return cool <= 0.0 and player != null and flat(player.global_position, crate.global_position) < 1.7
 
 
@@ -125,6 +142,8 @@ func make_easier() -> void:
 
 
 func bot(want_win: bool) -> Dictionary:
+	if not _set_up:
+		return {}
 	var c := crate.global_position
 	var aim := target if want_win else c + (c - target)
 	var behind := on_ground(c - _flat_dir(aim - c) * 1.15)
