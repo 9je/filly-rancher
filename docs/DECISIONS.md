@@ -250,3 +250,10 @@ big find's scene waited for. A steward who walked off before she caught up could
 and get nothing, with no word why. Call: reaching a big find completes the welcome on the spot
 (ranch.finish_arrival); the bark still plays if Marigold arrives. Kept the flag rather than
 deleting it, because saves and other code read it.
+
+## 2026-12-19 18:05 -- Calls made for the owner before the first play (owner: "can't answer without seeing it")
+- Game lengths left as they are; tonight's play decides (bot wins in 6-16 s, people are slower).
+- No goal card on the HUD; the compass now follows the friends loop (find, home, Sunny Acres, next gate).
+- Twist left as it is; judged from the friends' faces tonight.
+- Build released on GitHub (owner: "get build on github"): tag friends-2026-12-19, zip from the exe
+  that passed the real-Windows Day 1-3 run and the GPU Linux run with the twist.
