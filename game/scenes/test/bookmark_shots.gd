@@ -59,6 +59,8 @@ func _run() -> void:
 		print("SHOT first_view")
 	if names.has("yard"):
 		await _yard()
+	if names.has("day3"):
+		await _day3()
 	print("SHOTS_OK %d" % shots)
 	quit(0)
 
@@ -87,3 +89,26 @@ func _yard() -> void:
 	await _frames(30)
 	await _save(out.path_join("yard.png"))
 	print("SHOT yard")
+
+
+## Day 3 as the player sees it, HUD on: the yard is empty, the meter is up (friends build).
+func _day3() -> void:
+	var story: Object = ranch.call("get_story")
+	story.call("set_var", "first_placed", {"inst": {}, "cycle": 0, "family": "yard"})
+	ranch.set("_arg_world_time", 2.0 * 1200.0 + 400.0)
+	ranch.call("_rebuild_world_state")
+	ranch.call("_refresh_yard")
+	var hud := ranch.get_node_or_null(^"HUD") as CanvasLayer
+	if hud != null:
+		hud.visible = true
+	for i in 180:
+		await physics_frame
+	var player := ranch.get("player") as Node3D
+	var at := SunnyAcresScript.yard_spot()
+	if player != null:
+		player.global_position = at + SunnyAcresScript.YARD_FACING * 8.0 + Vector3(0, 3, 0)
+	for i in 120:
+		await physics_frame
+	await _frames(30)
+	await _save(out.path_join("day3.png"))
+	print("SHOT day3")
