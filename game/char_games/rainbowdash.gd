@@ -34,7 +34,28 @@ func _setup() -> void:
 	var side := (player.global_position - pony.global_position).cross(Vector3.UP)
 	side.y = 0.0
 	side = side.normalized() if side.length_squared() > 0.01 else Vector3.RIGHT
-	finish = on_ground(mid + side * FINISH_OUT)
+	# The finish on open ground with a clear run from her start (and from you); another
+	# bearing if a tree or house is in the way.
+	var want := mid + side * FINISH_OUT - her_start
+	want.y = 0.0
+	var run := want.length()
+	var first := Vector3.INF
+	finish = Vector3.INF
+	for k in 16:
+		var ang := 0.35 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+		var f := open_spot(her_start + want.normalized().rotated(Vector3.UP, ang) * run, 2.0, 3.0)
+		if not open_line(her_start, f):
+			continue
+		if first == Vector3.INF:
+			first = f
+		if open_line(player.global_position, f):
+			finish = f
+			break
+	if finish == Vector3.INF:
+		finish = first if first != Vector3.INF else on_ground(mid + side * FINISH_OUT)
+	side = finish - her_start
+	side.y = 0.0
+	side = side.normalized()
 	# A finish arch: two striped posts and a gold bar, and the ring where to stand.
 	for s: float in [-1.6, 1.6]:
 		var post_at := finish + side.cross(Vector3.UP).normalized() * s

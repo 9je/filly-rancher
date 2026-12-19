@@ -48,11 +48,21 @@ func _item(k: int, at: Vector3) -> Node3D:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 2.5
-	var to := player.global_position - pony.global_position
+	var c := arena(6.0)
+	pony_to(c, 3.0)
+	var to := player.global_position - c
 	to.y = 0.0
 	to = to.normalized() if to.length_squared() > 0.01 else Vector3.BACK
 	var side := to.cross(Vector3.UP).normalized()
-	var tray_at := on_ground(pony.global_position + side * 4.0 + to * 1.5)
+	var tray_at := Vector3.INF
+	for sgn: float in [1.0, -1.0]:
+		var q := open_spot(c + side * 4.0 * sgn + to * 1.5, 1.5, 3.0)
+		if open_line(q, c):
+			tray_at = q
+			side *= sgn
+			break
+	if tray_at == Vector3.INF:
+		tray_at = open_spot(c + side * 4.0 + to * 1.5, 1.5, 4.0)
 	prop(&"box", Vector3(2.4, 0.7, 0.8), Color(0.9, 0.9, 0.92), tray_at + Vector3(0, 0.35, 0))
 	for k in 3:
 		var at := tray_at + side * (float(k) - 1.0) * 0.75 + Vector3(0, 0.78, 0)

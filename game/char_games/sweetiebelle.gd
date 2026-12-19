@@ -26,12 +26,14 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 3.2
-	var to := player.global_position - pony.global_position
+	var c := arena(5.0)
+	pony_to(c, 3.0)
+	var to := player.global_position - c
 	to.y = 0.0
 	to = to.normalized() if to.length_squared() > 0.01 else Vector3.BACK
 	for k in 3:
 		var d := to.rotated(Vector3.UP, (float(k) - 1.0) * 0.9)
-		var at := on_ground(pony.global_position + d * 3.6)
+		var at := open_spot(c + d * 3.6, 1.0, 2.0)
 		var p := prop(&"cylinder", Vector3(1.6, 0.08, 1.6), COLORS[k], at + Vector3(0, 0.04, 0), 0.3)
 		pads.append(p)
 	tune = [0, 1, 2]

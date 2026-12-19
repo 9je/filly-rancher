@@ -31,12 +31,12 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 2.0
-	var base := pony.global_position
+	var base := arena(8.0)
 	var colors := [Color(0.62, 0.4, 0.22), Color(0.3, 0.58, 0.26), Color(0.95, 0.55, 0.75)]
 	var shapes := [&"cylinder", &"sphere", &"box"]
 	for k in 3:
 		var a := PI * 0.5 + TAU * float(k) / 3.0
-		var p := on_ground(base + Vector3(cos(a), 0, sin(a)) * 6.5)
+		var p := open_spot(base + Vector3(cos(a), 0, sin(a)) * 6.5, 1.6, 3.0)
 		prop(shapes[k], Vector3(1.1, 1.2, 1.1), colors[k], p + Vector3(0, 0.6, 0))
 		spots.append(p)
 

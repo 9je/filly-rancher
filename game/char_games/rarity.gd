@@ -26,10 +26,12 @@ func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 2.5
 	var colors := [Color(0.35, 0.55, 1.0), Color(0.75, 0.4, 1.0), Color(0.95, 0.95, 1.0)]
+	var c := arena(9.0)
+	pony_to(c, 3.5)
 	var base := randf() * TAU
 	for k in NEED:
 		var a := base + TAU * float(k) / float(NEED) + randf_range(-0.3, 0.3)
-		var at := on_ground(pony.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(6.0, 9.0))
+		var at := open_spot(c + Vector3(cos(a), 0, sin(a)) * randf_range(6.0, 9.0), 0.7, 3.0)
 		var g := prop(&"sphere", Vector3(0.3, 0.36, 0.3), colors[k], at + Vector3(0, 0.25, 0), 1.2)
 		(g.mesh as SphereMesh).radial_segments = 4
 		(g.mesh as SphereMesh).rings = 2
