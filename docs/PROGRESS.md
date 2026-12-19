@@ -26,9 +26,12 @@ Read OVERHAUL.md first, then this file. Branch: `overhaul` (from v1-overhaul 36c
         welcome at all: Applejack won and placed.
       - --no-text really hides every word (scenes/test/no_text.gd); all 32 roster games won in the
         harness with text hidden (playtest/2026-12-19/notext_games, frame strips).
-      - Open: dark navy lumps with white specks past the orchard fence, seen only from 40-80 m
-        (playtest/2026-12-19/trees_before, d13_notext/02); not the tree variant, not the underlay,
-        not the sky dome; up close (dark_spot_*.png) nothing is there. In the 12-18 build too.
+      - The dark lumps past the orchard are RnL's zap-apple trees (rnl_zaptree, dark canopy with
+        lightning, as in the show): canon, not a bug (naive_31 t03_45 up close).
+      - naive_31 (real input, 15 min): no crash; the bot stalls because systems/objective.gd still
+        names the Drifter loop ("Catch and pen a Drifter"). The card is not on the friends HUD, so
+        a player never sees it; the bot follows it. Gems are still live (pens make them, the Market
+        buys), so "Market, sell gems" is true, not stale.
 - [ ] Known: the playthrough bot cannot reach Pinkie Pie / Rainbow Dash after their scenes, but bigfind_probe
       on 904d2aa wins and places both (scene -> game 0.7 s -> won 4-6 s -> +300): a bot gap, not the game. Old saves
       do not load cleanly (test_old_save_loads, pre-existing); Proton on this PC cannot run the Windows exe
