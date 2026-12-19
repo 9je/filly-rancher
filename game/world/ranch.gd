@@ -3384,7 +3384,9 @@ func _maybe_end_preview() -> void:
 		return
 	_game_state.story.set_flag("preview_end")
 	save_game()
+	print("PREVIEW_TWIST day %d" % (_world.cycle_index() + 1))
 	await play_twist()
+	print("PREVIEW_END_CARD")
 	if _preview_end == null:
 		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
 		add_child(_preview_end)
