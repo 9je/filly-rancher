@@ -161,7 +161,7 @@ func make_easier() -> void:
 
 
 func bot(want_win: bool) -> Dictionary:
-	if not _set or phase != &"play":
+	if not _set or phase != &"play" or call_i >= calls.size():
 		return {"to": Vector3.INF}
 	if held < 0:
 		var want: int = calls[call_i] if want_win else (int(calls[call_i]) + 1) % 3

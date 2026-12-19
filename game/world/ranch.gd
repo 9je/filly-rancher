@@ -5478,6 +5478,12 @@ func _hunt_candidates() -> Array:
 func _on_won_over(pony: Node3D, _instance: PonyInstance) -> void:
 	if spawner != null and spawner.has_method("forget"):
 		spawner.forget(pony)
+	# A BIG FIND IS FOUND ONCE (friends build playthrough, Day 3: Applejack, won and placed,
+	# stood back at her spot to be won again). Her own game wins her now, not the old scene
+	# path that set this flag, so it is set here for every way she can be won.
+	var d: PonyData = pony.get_data() if pony != null and pony.has_method("get_data") else null
+	if d != null and _game_state != null and StringName(d.id) in CanonSpotsScript.ids():
+		_game_state.story.set_flag(CanonSpotsScript.flag(StringName(d.id)))
 	if pony.has_meta(&"escaped"):
 		pony.remove_meta(&"escaped")
 
