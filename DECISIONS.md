@@ -1163,3 +1163,11 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
   and its ponies live in the night meadow. Two characters graze behind each locked gate.
 - Story spine: docs/STORY_SPINE.md. Twist at Day 4's dawn: the cart, your first pony grey with
   your tag (world/twist_cart.gd), then "To be continued".
+
+### Friends build, evening calls (2026-12-18, logged by Claude)
+- The Everfree's edge stands open (no ponies there; Fluttershy's cottage is a Day 1 big find, never behind a permit).
+- A big find inside a locked zone waits until its gate is bought (Applejack is the orchard's reason to buy it).
+- Locked-zone fences get an unseen wall on the pony layer (player and ponies collide, the camera does not): a gallop and a hop used to clear the rails.
+- A new ranch starts with the free small pen: the loop is win her, she follows, she walks in at the pen gate, the Depot places her.
+- Char game kit: open_spot/open_line/arena treat houses on the ground layer as solid (Fluttershy's bunny landed behind her cottage).
+- Old-save loading test fails on pony ground placement (pre-existing since Drifters went out); friends start fresh, left for after tonight.
