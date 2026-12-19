@@ -30,6 +30,17 @@ var _want := 0.0
 var _wet := 0.0
 var _wet_want := 0.0
 var _poll := 0.0
+## STREET LAMPS (docs/MAP_AUDIT.md round 4: "dusk: lamps unlit"). The RnL town's 67 lampposts:
+## every lantern's glass glows (one shared material), and a small pool of warm shadowless lights,
+## each with its halo, sits in the lanterns nearest the camera, so the count stays capped.
+const STREET_POOL := 10
+const STREET_ENERGY := 1.5
+const STREET_RANGE := 6.0
+const GLASS_EMISSION := 3.2
+var _street_heads := PackedVector3Array()
+var _street_glass: Array[ShaderMaterial] = []
+var _street_lights: Array[OmniLight3D] = []
+var _street_halos: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -76,6 +87,7 @@ func _build() -> void:
 		_bulb_nodes.append(bulb)
 		add_child(halo(LAMP_COLOR, HALO_SIZE, 0.9))
 		get_child(get_child_count() - 1).global_position = at
+	_build_street()
 	_poll = 0.0
 	_read_phase()
 	_level = _want
@@ -89,6 +101,7 @@ func _process(delta: float) -> void:
 	if _poll <= 0.0:
 		_poll = POLL_SECONDS
 		_read_phase()
+		_place_street()
 	if not is_equal_approx(_wet, _wet_want):
 		_wet = move_toward(_wet, _wet_want, delta / (FADE_SECONDS * 3.0))
 		RenderingServer.global_shader_parameter_set(&"wet", _wet)
@@ -96,6 +109,47 @@ func _process(delta: float) -> void:
 		return
 	_level = move_toward(_level, _want, delta / FADE_SECONDS)
 	_write()
+
+
+func _build_street() -> void:
+	var rnl: Object = get_parent().get("rnl_world")
+	if rnl == null:
+		return
+	_street_heads = rnl.get("lamp_heads")
+	_street_glass.assign(rnl.get("lamp_glass"))
+	for i in mini(STREET_POOL, _street_heads.size()):
+		var l := OmniLight3D.new()
+		l.name = "StreetLamp%d" % i
+		l.light_color = LAMP_COLOR
+		l.omni_range = STREET_RANGE
+		l.omni_attenuation = 1.8
+		l.shadow_enabled = false
+		l.light_energy = 0.0
+		l.visible = false
+		add_child(l)
+		_street_lights.append(l)
+		var h := halo(LAMP_COLOR, 1.1, 0.8)
+		h.visible = false
+		add_child(h)
+		_street_halos.append(h)
+
+
+## The pool moves to the lanterns nearest the camera (on the phase poll; a phase lasts minutes).
+func _place_street() -> void:
+	if _street_lights.is_empty() or _level <= 0.001:
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var at := cam.global_position
+	var order: Array = []
+	for i in _street_heads.size():
+		order.append([at.distance_squared_to(_street_heads[i]), i])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for k in _street_lights.size():
+		var p := _street_heads[int(order[k][1])]
+		_street_lights[k].global_position = p
+		_street_halos[k].global_position = p
 
 
 func _read_phase() -> void:
@@ -153,6 +207,14 @@ func _write() -> void:
 		l.visible = _level > 0.001
 	for b in _bulb_nodes:
 		b.visible = _level > 0.02
+	for m in _street_glass:
+		m.set_shader_parameter(&"emission_energy", GLASS_EMISSION * _level)
+	for l in _street_lights:
+		l.light_energy = STREET_ENERGY * _level
+		l.visible = _level > 0.001
+	for h in _street_halos:
+		h.visible = _level > 0.02
+	_place_street()
 	for m in _bulbs:
 		m.emission_energy_multiplier = BULB_EMISSION * _level
 		m.albedo_color = Color(0.55, 0.5, 0.45).lerp(Color(1.0, 0.9, 0.7), _level)
