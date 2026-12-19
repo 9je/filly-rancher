@@ -54,7 +54,7 @@ func _setup() -> void:
 	for k in plan.size():
 		var d := to.rotated(Vector3.UP, float(plan[k][0]))
 		var at := player.global_position + d * 60.0 + Vector3.UP * 60.0 * tan(float(plan[k][1]))
-		var s := prop(&"sphere", Vector3(1.6, 1.6, 1.6), Color(0.55, 0.6, 0.8), at, 0.6)
+		var s := prop(&"sphere", Vector3(4.0, 4.0, 4.0), Color(0.55, 0.6, 0.8), at, 0.6)
 		stars.append(s)
 
 
@@ -68,7 +68,7 @@ func _light(k: int, on: bool) -> void:
 func _line(a: int, b: int) -> void:
 	var pa: Vector3 = (stars[a] as Node3D).global_position
 	var pb: Vector3 = (stars[b] as Node3D).global_position
-	var l := prop(&"box", Vector3(0.3, 0.3, pa.distance_to(pb)), Color(0.7, 0.8, 1.0), pa.lerp(pb, 0.5), 2.0)
+	var l := prop(&"box", Vector3(0.6, 0.6, pa.distance_to(pb)), Color(0.7, 0.8, 1.0), pa.lerp(pb, 0.5), 2.0)
 	l.look_at(pb, Vector3.UP)
 	lines.append(l)
 

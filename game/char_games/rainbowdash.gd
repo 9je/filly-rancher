@@ -102,5 +102,5 @@ func bot(want_win: bool) -> Dictionary:
 	if not _set:
 		return {}
 	if want_win:
-		return {"to": finish}
+		return {"to": finish, "look": pony.global_position + Vector3(0, 1, 0) if her_time < HEAD_START + 0.6 else finish}
 	return {"to": Vector3.INF}
