@@ -60,6 +60,9 @@ var _gate_yaw := 0.0
 var _gate_local := Vector3.ZERO
 
 
+var _hop_wall: StaticBody3D
+
+
 func configure(region: RegionData, ground_sampler: Callable) -> void:
 	_region = region
 	_ground = ground_sampler
@@ -110,6 +113,11 @@ func build() -> void:
 	_rails.collision_layer = LayersScript.PROPS
 	_rails.collision_mask = 0
 	add_child(_rails)
+	_hop_wall = StaticBody3D.new()
+	_hop_wall.name = "HopWall"
+	_hop_wall.collision_layer = LayersScript.PONY
+	_hop_wall.collision_mask = 0
+	add_child(_hop_wall)
 	_gate = StaticBody3D.new()
 	_gate.name = "Gate"
 	_gate.collision_mask = 0
@@ -237,6 +245,16 @@ func _rail_segment(p0: Vector3, p1: Vector3, mat: StandardMaterial3D) -> void:
 		shape.shape = col
 		shape.transform = xf
 		_rails.add_child(shape)
+	# NO HOPPING THE RING (friends build 2026-12-18: a gallop and a hop cleared the orchard's
+	# rails on its downhill side). An unseen wall along the segment, on its own body on the
+	# PONY layer: the player and ponies collide with it, the camera arm does not (it probes
+	# WORLD | CANOPY), so walking along a fence never pulls the camera in.
+	var wall := CollisionShape3D.new()
+	var wb := BoxShape3D.new()
+	wb.size = Vector3(length, 10.0, 0.3)
+	wall.shape = wb
+	wall.transform = Transform3D(Basis.from_euler(Vector3(0.0, yaw, pitch)), mid + Vector3(0.0, 4.0, 0.0))
+	_hop_wall.add_child(wall)
 
 
 ## The gateway. The leaf hangs on the hinge at `p0` and is GATE_WIDTH wide at most; whatever
