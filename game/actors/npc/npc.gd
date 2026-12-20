@@ -440,7 +440,9 @@ func _physics_process(delta: float) -> void:
 	var desired := Vector3.ZERO
 	match mode:
 		Mode.FOLLOW:
-			if follow_target != null and is_instance_valid(follow_target):
+			if follow_target != null and is_instance_valid(follow_target) and _waiting_outside(delta):
+				pass
+			elif follow_target != null and is_instance_valid(follow_target):
 				var heel := _heel_point()
 				var shunning := shun_radius > 0.0 and _flat(heel - shun_at).length() < shun_radius
 				if shunning:
@@ -509,6 +511,38 @@ func _physics_process(delta: float) -> void:
 	_turn(desired, delta)
 	_animate()
 
+
+
+## SHE WAITS OUTSIDE (owner playtest 2026-12-20: Tumble "in the way"). A companion with
+## `waits_outdoors` does not follow the player in under a roof (a house, a tent, a shop): while
+## there is a roof over the player she stands where she is, and picks up following again when
+## the player comes back out. Checked a few times a second (a ray straight up from the player
+## hitting PROPS; tree crowns are CANOPY, so a tree is not a roof).
+var waits_outdoors := false
+const ROOF_CHECK_S := 0.3
+const ROOF_REACH := 9.0
+var _roof_t := 0.0
+var _roofed := false
+
+
+func _waiting_outside(delta: float) -> bool:
+	if not waits_outdoors:
+		return false
+	_roof_t -= delta
+	if _roof_t <= 0.0:
+		_roof_t = ROOF_CHECK_S
+		var at := (follow_target as Node3D).global_position
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.UP * ROOF_REACH)
+		q.collision_mask = LayersScript.PROPS
+		var ex: Array[RID] = [get_rid()]
+		if follow_target is CollisionObject3D:
+			ex.append((follow_target as CollisionObject3D).get_rid())
+		q.exclude = ex
+		_roofed = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	if _roofed:
+		_best_gap = INF
+		_stalled = 0.0
+	return _roofed
 
 
 ## FALLEN BEHIND AND GAINING NOTHING, SHE CATCHES UP (PT2; playtest 2026-11-05 item 58: Tumble

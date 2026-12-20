@@ -11211,6 +11211,13 @@ func _arrival(_delta: float) -> void:
 		people.talk("marigold")
 
 
+## TUMBLE IS WITH YOU: she has been introduced (the Mayor's welcome, or the welcome's flags)
+## and is standing in the valley. Her name goes on screen only then (D5, 2026-12-20).
+func tumble_with_you() -> bool:
+	return _game_state != null and _game_state.story.has_flag("tumble_joined") \
+		and people != null and people.npc(&"tumble") != null
+
+
 ## The welcome's flags, all at once: Marigold's bark gives them, and so does a big find a
 ## steward reached before she did (playthrough 2026-12-19: Applejack would not start for a
 ## player Marigold had not caught up with yet, and nothing said why).
@@ -11220,6 +11227,11 @@ func finish_arrival() -> void:
 	for f in ["has_scoop", "tumble_joined", "met_fennel", "met_bramble", "met_pip",
 			"depot_explained"]:
 		_game_state.story.set_flag(f)
+	# TUMBLE IS THERE FROM DAY 1 (owner playtest 2026-12-20, D5): she is present from the
+	# welcome on (_is_present) and following (tumble_waits), so she is stood up now, not at the
+	# next load. Before, the welcome set her flags and nothing ever brought her in.
+	if people != null:
+		people.populate()
 
 
 ## When a wild pony was last under the crosshair in reach, for the Scoop tip (seconds).
@@ -11826,7 +11838,9 @@ func _welcome_rare(region: RegionData) -> Node3D:
 		var live: Node3D = Alive.or_null(happenings.get("sighting")) as Node3D
 		if live == null or not is_instance_valid(live) or not live.is_inside_tree():
 			happenings.set("sighting", guest)
-		_toast("%s lives in there! Follow the sparkles!" % pick.display_name)
+		# Tumble's line once she is with you (D5, 2026-12-20), plain before.
+		_toast(("Tumble: \"%s lives in there! Follow the sparkles!\"" if tumble_with_you()
+			else "%s lives in there! Follow the sparkles!") % pick.display_name)
 	return guest
 
 
@@ -12689,8 +12703,10 @@ func _update_guide(delta: float) -> void:
 				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
 				var sd := seen.call("get_data") as PonyData
 				var who := "a rare Drifter" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
-				# No Tumble (D5, 2026-12-20), and no catching: she is found and won.
-				o["words"] = "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
+				# Tumble's sighting once she is with you (D5, 2026-12-20); no catching: she is
+				# found and won.
+				o["words"] = ("Tumble saw %s: find her!" % who) if tumble_with_you() \
+					else "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
 			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
 			# news", which says neither who nor where).
 			if StringName(o.get("id", &"")) == &"talk":

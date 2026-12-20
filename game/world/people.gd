@@ -140,7 +140,57 @@ func _spawn(id: StringName) -> void:
 		# waits by the gate and the ranch brings her over to say hello (ranch _tumble_intro).
 		if not tumble_waits.is_valid() or not bool(tumble_waits.call()):
 			n.set_mode_follow(player)
+		_out_of_the_way(n)
 	npcs[id] = n
+
+
+## TUMBLE IS NEVER IN THE WAY (owner playtest 2026-12-20: "annoying and in the way"). She never
+## body-blocks the player (no collision between them either way: the player walks through her
+## and she through the player), follows a little wider than a heel, and waits outside wherever
+## the player goes under a roof (npc.gd waits_outdoors). Out of cutscenes: _park_for_scenes().
+const TUMBLE_FOLLOW_M := 3.2
+
+
+func _out_of_the_way(n: Npc) -> void:
+	n.waits_outdoors = true
+	n.follow_distance = TUMBLE_FOLLOW_M
+	var body := player as PhysicsBody3D
+	if body != null:
+		n.add_collision_exception_with(body)
+		body.add_collision_exception_with(n)
+
+
+## OUT OF EVERY SCENE (owner playtest 2026-12-20): while a cutscene plays she is put away
+## (hidden, still, no body), unless the scene itself casts her (meta in_scene: the Mayor's
+## welcome); after it she is set down at the player's heel behind the camera, never in a shot.
+var _scene_parked := false
+
+
+static func parks_for_scene(scene_playing: bool, cast_in_scene: bool) -> bool:
+	return scene_playing and not cast_in_scene
+
+
+func _park_for_scenes() -> void:
+	var t := npc(&"tumble")
+	if t == null:
+		_scene_parked = false
+		return
+	var park := parks_for_scene(Cinematic.is_playing(), t.has_meta(&"in_scene"))
+	if park == _scene_parked:
+		return
+	_scene_parked = park
+	if park:
+		t.visible = false
+		t.process_mode = Node.PROCESS_MODE_DISABLED
+		t.set_meta(&"parked_layer", t.collision_layer)
+		t.collision_layer = 0
+		return
+	t.visible = true
+	t.process_mode = Node.PROCESS_MODE_INHERIT
+	t.collision_layer = int(t.get_meta(&"parked_layer", t.collision_layer))
+	if player != null and t.mode == NpcScript.Mode.FOLLOW:
+		t.global_position = _entry_point().lerp(player.global_position, 0.6) + Vector3(0, 0.3, 0)
+		t.velocity = Vector3.ZERO
 
 
 ## TUMBLE WAITS AT THE DOOR. Her follow is a walk across the XZ plane toward the player, and
@@ -410,6 +460,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(n):
 			# The one talking and anyone at the player's heels; the rest of town walks on.
 			n.hold_still = talking and (id == _speaker or n.mode == NpcScript.Mode.FOLLOW)
+	_park_for_scenes()
 	_tumble_finder(delta)
 	_update_news(delta)
 	_keep_talk_clear()
