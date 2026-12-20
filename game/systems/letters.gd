@@ -63,6 +63,11 @@ static func render(id: int, params: Dictionary) -> Dictionary:
 				"3. BLOOM her. Feed her, then sleep: she finds her mark.",
 				"4. PLACE her. Sunny Acres Homes finds her a family.",
 				"Gems sell at the Market. Families send thank-you gifts!",
+				# THE COMPANY, NAMED ONCE AND KINDLY (owner, playtest 2026-12-20 D4: "no Rainbow
+				# Factory / Weather Corp references seen"; the old build's were too on the nose).
+				# A sponsor line in the small print: innocent words, there to be remembered later.
+				"",
+				"Proudly sponsored by the Cloudsdale Weather Corporation.",
 			])
 			w["sender"] = SUNNY_SENDER
 			return w
