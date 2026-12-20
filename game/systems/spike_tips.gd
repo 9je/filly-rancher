@@ -24,7 +24,7 @@ const GENERAL: Array = [
 	["apple", "Each has a favorite food", "Toss it: she glows"],
 	["social", "A friend in the pen", "Happy ponies, shinier gems"],
 	["market", "Sell gems at the Market", "Bits buy bigger pens"],
-	["sighting", "Tumble spots the rare ones", "Follow the sparkles"],
+	["sighting", "Rare ponies wander in", "Follow the sparkles"],
 	["rain", "Rain and night bring others", "Look after dark"],
 	["pen_grand", "Grand Pen holds eight", "Big Pen holds six"],
 	["depot_cart", "Every family sends thanks", "Named ponies ask first"],

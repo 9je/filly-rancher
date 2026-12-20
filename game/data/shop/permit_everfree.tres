@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_shop")
 id = &"permit_everfree"
-display_name = "Permit: The Everfree Edge"
+display_name = "Everfree Edge Permit"
 description = "Opens the gate to the dark woods in the west. Strange ponies keep to the trees."
 cost = 1380
 kind = 1

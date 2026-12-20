@@ -278,3 +278,46 @@ func test_it_stands_down_while_sneaking_carrying_or_blocked() -> void:
 		await wait_physics_frames(1)
 		hopped = hopped or p.velocity.y > 1.0
 	assert_true(hopped, "unblocked, the held jump hops again")
+
+
+## U3 (owner playtest 2026-12-20): "a bit too fast", "Tarkov inertia". Tuned, not killed.
+func test_the_cap_is_twice_her_run_and_still_past_her_sprint() -> void:
+	assert_almost_eq(PlayerScript.HOP_MAX, 2.0 * PlayerScript.RUN_SPEED, 0.001)
+	assert_gt(PlayerScript.HOP_MAX, SPRINT + 2.0, "a strafed chain still beats her sprint")
+	assert_almost_eq(PlayerScript.hop_max(), PlayerScript.HOP_MAX, 0.001, "the F9 default is the constant")
+
+
+func test_a_key_ahead_steers_the_flight_and_a_strafe_key_does_not() -> void:
+	var v := Vector3(0.0, 0.0, -10.0)
+	var turned := v
+	var wish := Vector3(-1.0, 0.0, -1.0).normalized()  # W after the camera turned 45 degrees
+	for i in 30:  # half a second
+		turned = PlayerScript.air_steer(turned, wish, deg_to_rad(PlayerScript.AIR_STEER_DEG) * DT)
+	assert_almost_eq(turned.length(), 10.0, 0.001, "steering never changes her speed")
+	assert_gt(turned.normalized().dot(wish), 0.999, "within half a second she flies where she looks")
+	var strafe := PlayerScript.air_steer(v, Vector3.RIGHT, deg_to_rad(PlayerScript.AIR_STEER_DEG) * DT)
+	assert_eq(strafe, v, "a strafe key is not a steer")
+	assert_eq(PlayerScript.air_steer(v, -v.normalized(), 1.0), v, "nor is S")
+
+
+func test_the_strafe_chain_gains_as_before_with_steer_on() -> void:
+	var vel := Vector3(0.0, 0.0, -SPRINT)
+	var yaw := 0.0
+	for h in 4:
+		var side := 1.0 if h % 2 == 0 else -1.0
+		for t in AIR_TICKS + 1:
+			yaw -= side * TURN_RATE * DT
+			var wish := _right(yaw) * side
+			vel = PlayerScript.air_accelerate(vel, wish, SPRINT, DT)
+			vel = PlayerScript.air_steer(vel, wish, deg_to_rad(PlayerScript.AIR_STEER_DEG) * DT)
+	assert_gt(vel.length(), SPRINT + 2.0, "four strafed hops still gain over two m/s")
+
+
+func test_with_no_key_held_a_hop_sheds_speed() -> void:
+	var v := Vector3(0.0, 0.0, -10.0)
+	var after := v
+	for i in 60:
+		after = PlayerScript.air_drag(after, Vector3.ZERO, PlayerScript.AIR_DRAG, DT)
+	assert_almost_eq(after.length(), 10.0 - PlayerScript.AIR_DRAG, 0.01, "AIR_DRAG m/s a second")
+	assert_eq(PlayerScript.air_drag(v, Vector3.RIGHT, PlayerScript.AIR_DRAG, DT), v,
+		"a key held is not drag (strafing keeps every bit)")

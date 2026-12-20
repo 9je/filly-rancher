@@ -6,7 +6,7 @@
 script = ExtResource("1_shop")
 id = &"yield_lens"
 display_name = "Yield Lens"
-description = "For the Scoop. Shows a pony's spectral grade before you catch her. Vivid ponies pay three times as much."
+description = "Shows how vivid a pony is at a glance, before you win her over. Vivid ponies pay three times as much."
 cost = 860
 kind = 0
 gear_id = &"yield_lens"

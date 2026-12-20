@@ -95,6 +95,8 @@ var decor_provider: Callable = func(_id: StringName) -> bool: return false
 func listed(item: ShopItem) -> bool:
 	if item == null:
 		return false
+	if item.retired:
+		return false
 	if not item.requires_path.is_empty() and item.requires_path != str(path_provider.call()):
 		return false
 	if item.kind == ShopItemScript.Kind.DECOR and bool(decor_provider.call(item.decor_id)):
@@ -108,6 +110,8 @@ func refusal(item: ShopItem) -> String:
 	if item.kind == ShopItemScript.Kind.DECOR and bool(decor_provider.call(item.decor_id)):
 		return "You already have that."
 	if not listed(item):
+		if item.retired:
+			return "No longer sold."
 		if not item.requires_flag.is_empty():
 			return "Not in stock yet."
 		return "Cloudsdale Supply Desk: Senior Stewards only."

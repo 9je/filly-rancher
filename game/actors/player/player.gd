@@ -284,14 +284,31 @@ func stumble_slow() -> float:
 ##   adds nothing: the velocity already points along the wish, the projection is past the cap.
 ## - BUNNY HOPPING. A jump on the landing tick skips the ground's friction, so the speed
 ##   carries from hop to hop. Holding jump re-hops on every landing (autohop, a setting).
-## - The air never brakes on its own: no input in the air keeps the velocity.
-## Air-gained speed stops at HOP_MAX. Switched off (the old air control, the old landing)
+## - AIR DRAG AND AIR STEER (U3, owner playtest 2026-12-20: "a bit too fast", "Tarkov
+##   inertia"; the friend loves it, so tuned, not killed). With no key held she sheds
+##   AIR_DRAG m/s a second in a hop (it used to keep every bit, so a hop chain coasted on);
+##   and a key held within 60 degrees of where she is flying turns the flight toward it at
+##   AIR_STEER_DEG a second, so W after a camera turn goes where she looks instead of
+##   sliding on sideways. A strafe key (about 90 degrees off) is not steered: strafing
+##   still gains speed exactly as before. All three numbers are F9 sliders.
+## Air-gained speed stops at hop_max() (HOP_MAX by default: was 2.5x her run, now 2x). Switched off (the old air control, the old landing)
 ## while she carries a pony in the beam, sneaks, or the ranch says so (the Palace hall, a
 ## menu, a conversation: hop_blocked).
 const AIR_WISH_CAP := 0.6
 ## Source's sv_airaccelerate (CS:GO 12): per second, times the wish speed.
 const AIR_ACCEL := 12.0
-const HOP_MAX := 2.5 * RUN_SPEED
+const HOP_MAX := 2.0 * RUN_SPEED
+## Degrees a second her flight turns toward a key held within AIR_STEER_CONE of it.
+const AIR_STEER_DEG := 150.0
+## cos(60 degrees): a held key further off her flight than this is a strafe, not a steer.
+const AIR_STEER_CONE := 0.5
+## Metres a second she loses each second of a hop with no key held.
+const AIR_DRAG := 1.5
+
+
+## The live hop cap (F9 "Hop speed cap"; HOP_MAX by default).
+static func hop_max() -> float:
+	return TuningScript.f(&"player.hop_max")
 ## Hold jump to hop on every landing (Settings, "Autohop"; the ranch copies it in).
 var autohop := true
 ## Set by the ranch every tick: true in the Palace hall, under a menu or in a conversation.
@@ -314,7 +331,7 @@ static func air_accelerate(vel_h: Vector3, wishdir: Vector3, wishspeed: float, d
 	var out := vel_h + wishdir * accel
 	var before := vel_h.length()
 	var after := out.length()
-	var limit := maxf(HOP_MAX, before)
+	var limit := maxf(hop_max(), before)
 	if after > limit:
 		out *= limit / after
 	return out
@@ -330,6 +347,27 @@ static func take_off(vel_h: Vector3, wishdir: Vector3, wishspeed: float) -> Vect
 	if along >= wishspeed:
 		return vel_h
 	return (vel_h + wishdir * (wishspeed - along)).limit_length(wishspeed)
+
+
+## One tick of air steer (U3): `vel_h` turned toward `wishdir` by at most `max_angle` radians,
+## only when the key is within AIR_STEER_CONE of the flight (a strafe key is left alone).
+## Speed is kept: this changes where she goes, never how fast.
+static func air_steer(vel_h: Vector3, wishdir: Vector3, max_angle: float) -> Vector3:
+	var speed := vel_h.length()
+	if max_angle <= 0.0 or speed < 0.1 or wishdir.length_squared() < 1e-6:
+		return vel_h
+	var along := vel_h / speed
+	if along.dot(wishdir) <= AIR_STEER_CONE:
+		return vel_h
+	var angle := along.signed_angle_to(wishdir, Vector3.UP)
+	return vel_h.rotated(Vector3.UP, clampf(angle, -max_angle, max_angle))
+
+
+## One tick of air drag (U3): with no key held she slows by `drag` m/s a second.
+static func air_drag(vel_h: Vector3, wishdir: Vector3, drag: float, delta: float) -> Vector3:
+	if drag <= 0.0 or wishdir.length_squared() > 1e-6:
+		return vel_h
+	return vel_h.move_toward(Vector3.ZERO, drag * delta)
 
 
 ## Whether Hoof Hop's movement applies now (see AIR_WISH_CAP).
@@ -348,7 +386,14 @@ func is_carrying() -> bool:
 func _will_hop() -> bool:
 	if not hop_active():
 		return false
-	return _jump_buffered > 0.0 or (autohop and Input.is_action_pressed("jump"))
+	return _jump_buffered > 0.0 or (autohop and Input.is_action_pressed("jump") and not _jump_swallowed)
+
+
+## A cinematic handed control back (Cinematic._thaw): forget any jump pressed before or during
+## it, and ignore the key until it is let go, so Space held over a scene never hops her after.
+func swallow_jump() -> void:
+	_jump_buffered = 0.0
+	_jump_swallowed = Input.is_action_pressed("jump")
 
 @export_group("Character")
 ## The base record the player's body is built from. A HIDDEN record
@@ -372,6 +417,9 @@ const TailCarryScript := preload("res://actors/pony/tail_carry.gd")
 var _visual_yaw := 0.0
 var _coyote_left := 0.0
 var _jump_buffered := 0.0
+## True from a cinematic's end until the jump key is let go (U2): Space held through a scene
+## must not hop her the moment it hands control back.
+var _jump_swallowed := false
 var _step_clip: StringName = &""
 var _step_position := 0.0
 ## The surface for open ground (the Terrain off the path): grass, or stone on the Strip.
@@ -846,7 +894,9 @@ func _physics_process(delta: float) -> void:
 
 	# --- timers -----------------------------------------------------------------
 	_coyote_left = coyote_time if on_floor else maxf(0.0, _coyote_left - delta)
-	if Input.is_action_just_pressed("jump"):
+	if _jump_swallowed and not Input.is_action_pressed("jump"):
+		_jump_swallowed = false
+	if Input.is_action_just_pressed("jump") and not _jump_swallowed:
 		_jump_buffered = jump_buffer
 	else:
 		_jump_buffered = maxf(0.0, _jump_buffered - delta)
@@ -861,7 +911,8 @@ func _physics_process(delta: float) -> void:
 	# skips this tick's friction below so the speed carries.
 	var hopping := hop_active()
 	var hop_jump := false
-	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump")
+	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump") \
+		and not _jump_swallowed
 	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
 		velocity.y = sqrt(2.0 * absf(get_gravity().y) * TuningScript.f(&"player.jump_height"))
 		_jump_buffered = 0.0
@@ -900,6 +951,10 @@ func _physics_process(delta: float) -> void:
 		# Source air movement (AIR_WISH_CAP); the take-off tick counts as air, which is what
 		# skips the ground's friction on a hop.
 		horizontal = air_accelerate(horizontal, direction, top_speed * wish_magnitude, delta)
+		if not hop_jump:
+			horizontal = air_steer(horizontal, direction,
+				deg_to_rad(TuningScript.f(&"player.air_steer")) * delta)
+			horizontal = air_drag(horizontal, direction, TuningScript.f(&"player.air_drag"), delta)
 	else:
 		var rate := acceleration if wish_magnitude > 0.0 else deceleration
 		if not on_floor:
@@ -1099,7 +1154,9 @@ func _build_visuals(mane_style: int = 0, donor: StringName = &"") -> void:
 	# for the player too.
 	visuals.move_child(pony, 0)
 	_place_beam_origin(pony)
-	_mount_scoop(pony)
+	# NO SCOOP ON HER ANY MORE (owner playtest 2026-12-20, D7): ponies are won by their games,
+	# the beam never comes out, and the capture lantern stowed on her back read as a gun she
+	# never got to use. _mount_scoop() stays for the old capture probes that call it.
 	_anim = pony.get_node_or_null(PonyVisualsScript.ANIMATION_PLAYER_PATH)
 	_footfall_cache.clear()
 	if _anim == null:

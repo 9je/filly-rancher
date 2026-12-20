@@ -231,3 +231,16 @@ func test_wild_ponies_are_not_beamable_with_the_flag_off() -> void:
 	pony.start_following(beam)
 	assert_false(beam._is_grabbable(pony), "a follower is never beamable")
 	MagicBeamScript.pony_beam_catch = was
+
+
+## D7 (owner playtest 2026-12-20): in the friends loop (follow mode) the beam never switches on
+## and never offers a target, so no reticle ring or outline promises a catch.
+func test_the_beam_is_retired_in_follow_mode() -> void:
+	var MagicBeamScript: GDScript = load("res://actors/player/magic_beam.gd")
+	var beam: Node3D = MagicBeamScript.new()
+	add_child_autofree(beam)
+	beam.set_follow_mode(true)
+	beam.grab()
+	await wait_physics_frames(2)
+	assert_false(beam.is_active(), "a beam press does nothing")
+	assert_false(beam.has_target(), "and nothing is ever in its range")

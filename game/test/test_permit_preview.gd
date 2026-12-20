@@ -67,7 +67,7 @@ func test_a_pony_who_keeps_night_hours_says_so() -> void:
 
 
 func test_a_tile_that_is_not_a_permit_shows_no_ponies() -> void:
-	_select(&"long_beam")
+	_select(&"gallop_shoes")
 	await wait_frames(2)
 	assert_eq(_menu.detail_state().get("ponies", []), [])
 	assert_eq(_menu.preview_chips().size(), 0)

@@ -136,7 +136,7 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 				return _o(&"full", &"depot", PlaceSign.Icon.HOUSE, "Pens full: find some homes")
 			return _o(&"full", &"depot", PlaceSign.Icon.CRATE, "Pens full: deliver for bits")
 		&"sighting":
-			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony Tumble saw")
+			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony out in the grass")
 		&"bloomed":
 			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark")
 	return story

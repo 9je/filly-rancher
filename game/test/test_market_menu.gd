@@ -99,7 +99,7 @@ func test_the_buy_tab_lists_the_catalogue_cheapest_first() -> void:
 	_menu.set_tab(MarketMenu.Tab.BUY)
 	var rows := _menu.buy_rows()
 	# Off the Factory path the Supply Desk's gear is not on the shelf (ShopItem.requires_path).
-	var shelf: Array = reg.all().filter(func(it: ShopItem) -> bool: return it.requires_path.is_empty())
+	var shelf: Array = reg.all().filter(func(it: ShopItem) -> bool: return it.requires_path.is_empty() and not it.retired)
 	assert_eq(rows.size(), shelf.size())
 	for i in range(rows.size()):
 		assert_eq(rows[i].id, shelf[i].id)
@@ -113,7 +113,7 @@ func test_the_factory_path_puts_the_supply_desk_on_the_shelf() -> void:
 	_menu.open()
 	_menu.set_tab(MarketMenu.Tab.BUY)
 	var ids: Array = _menu.buy_rows().map(func(it: ShopItem) -> StringName: return it.id)
-	assert_eq(ids.size(), reg.all().size())
+	assert_eq(ids.size(), reg.all().filter(func(it: ShopItem) -> bool: return not it.retired).size())
 	for g in [&"calm_lamp", &"express_chute", &"yield_lens", &"lure_post"]:
 		assert_has(ids, g)
 

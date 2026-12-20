@@ -206,3 +206,32 @@ func test_the_buy_tab_opens_with_its_first_row_in_view() -> void:
 	var r := first.get_global_rect()
 	assert_true(r.position.y >= view.position.y - 1.0 and r.end.y <= view.end.y + 1.0,
 		"row 0 (the pick) is in view: tile %s, view %s, scrolled %d" % [r, view, scroll.scroll_vertical])
+
+
+## U1 (owner playtest 2026-12-20): a permit's tile read only "Permit", the rest of its name cut
+## off. Every name on the shelf shows whole: every wrapped line visible, inside its card.
+func test_every_shelf_name_shows_whole(size: int = use_parameters([100, 125, 150])) -> void:
+	var was := MenuStyle.text_scale
+	MenuStyle.text_scale = float(size) / 100.0
+	await _every_shelf_name_shows_whole()
+	MenuStyle.text_scale = was
+
+
+func _every_shelf_name_shows_whole() -> void:
+	_menu.open()
+	_menu.set_tab(1)
+	await wait_frames(3)
+	var names := 0
+	for card: Node in _menu.find_children("*", "PanelContainer", true, false):
+		var title := card.find_child("Name", true, false) as Label
+		if title == null or not card.is_visible_in_tree():
+			continue
+		names += 1
+		var lines := title.get_line_count()
+		assert_lte(lines, 2, "%s fits in two lines" % title.text)
+		assert_eq(title.get_visible_line_count(), lines, "%s: every line shows" % title.text)
+		var need := title.get_line_height() * lines
+		assert_gte(title.size.y + 0.5, float(need), "%s: its label is tall enough (%.0f < %d)" % [title.text, title.size.y, need])
+		var inside := (card as Control).get_global_rect().grow(1.0)
+		assert_true(inside.encloses(title.get_global_rect()), "%s stays inside its card" % title.text)
+	assert_gt(names, 20, "the whole catalogue was checked")

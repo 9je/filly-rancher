@@ -48,6 +48,13 @@ const SEEK_SPOT_RADIUS := 12.0
 const CHEER_SECONDS := 1.3
 ## Past this with nothing done, the scene lets her go back to her day.
 const DROP_RADIUS := 45.0
+## ONE GAME AT A TIME IN ONE PLACE (G2, owner playtest 2026-12-20: two ponies stood in one
+## spot ran their games on top of each other). No game starts within this many flat metres
+## of a pony whose game is already under way: about two game arenas (CharGame.arena() is 7 m
+## across its middle), so their props and rings never share ground. She waits her turn.
+const GAME_SPACING := 16.0
+## A waiting pony this close to one at play steps out of her way, to GAME_SPACING off.
+const STEP_AWAY_RADIUS := 6.0
 
 ## RACE
 const RACE_INVITE_RADIUS := 7.0
@@ -118,6 +125,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	var g: Node3D = _games.get(key)
 	if g == null or not is_instance_valid(g):
 		if dist > START_RADIUS:
+			return
+		if wait_turn(pony):
 			return
 		g = CharGamesScript.make(_pony_id(pony))
 		g.set(&"pony", pony)
@@ -205,6 +214,8 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 	if StringName(st["phase"]) == &"":
 		if dist > START_RADIUS:
 			return
+		if wait_turn(pony):
+			return
 		_begin(pony, st)
 		return
 	if StringName(st["phase"]) == &"cheer":
@@ -227,6 +238,53 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 			_tick_tiptoe(pony, st, dist, delta)
 		Kind.FLOWER:
 			_tick_flower(pony, st, dist, delta)
+
+
+## The ponies whose game or scene is under way now.
+func busy_ponies() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for g: Node3D in _games.values():
+		if g != null and is_instance_valid(g):
+			var p: Node3D = g.get(&"pony")
+			if p != null and is_instance_valid(p):
+				out.append(p)
+	for st: Dictionary in _state.values():
+		var p: Node3D = st.get("node")
+		if StringName(st["phase"]) != &"" and p != null and is_instance_valid(p) and not (p in out):
+			out.append(p)
+	return out
+
+
+## G2: the nearest pony at play within GAME_SPACING of `pony` (not herself), or null.
+func busy_near(pony: Node3D) -> Node3D:
+	var best: Node3D = null
+	var best_d := GAME_SPACING
+	for other: Node3D in busy_ponies():
+		if other == pony:
+			continue
+		var d := Vector2(other.global_position.x - pony.global_position.x,
+			other.global_position.z - pony.global_position.z).length()
+		if d < best_d:
+			best_d = d
+			best = other
+	return best
+
+
+## Should `pony` hold off starting her game (G2)? True while another game is under way close
+## by. One standing right on top of it also trots out of its way (never a pinned canon pony:
+## her spot is her scene's).
+func wait_turn(pony: Node3D) -> bool:
+	var other := busy_near(pony)
+	if other == null:
+		return false
+	var away := pony.global_position - other.global_position
+	away.y = 0.0
+	if away.length() < STEP_AWAY_RADIUS and not pony.has_meta(&"pinned") and pony.has_method("dash_to") \
+			and not (pony.has_method("is_dashing") and bool(pony.call("is_dashing"))):
+		if away.length() < 0.1:
+			away = Vector3(1, 0, 0).rotated(Vector3.UP, float(pony.get_instance_id() % 628) / 100.0)
+		pony.call("dash_to", other.global_position + away.normalized() * GAME_SPACING, 3.0)
+	return true
 
 
 ## Is a scene under way with her (the Hunt leaves her alone otherwise)?

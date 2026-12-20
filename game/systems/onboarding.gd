@@ -19,7 +19,8 @@ const TIPS := {
 	&"talk": [&"talk", 95, "Press {interact} to talk", "npc_has_news"],
 	# Owner playtest 2026-10-24: these two named keys that do not exist. A full bag empties
 	# into a pen; running is already the default gait.
-	&"launch": [&"launch", 50, "Scoop full: {interact} at a pen", "bag_full"],
+	# D7 (2026-12-20): the Scoop is gone; the bag is the line of ponies following her.
+	&"launch": [&"launch", 50, "Your line is full: walk them through a pen gate", "bag_full"],
 }
 const RETIRE_AFTER := 2
 

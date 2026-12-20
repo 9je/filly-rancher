@@ -58,6 +58,11 @@ enum Kind { GEAR, PERMIT, BUILD, CARE, DECOR }
 ## from the first day.
 @export var requires_flag: String = ""
 
+## RETIRED (owner playtest 2026-12-20, D7): no longer on the shelf. The record stays so an old
+## save that bought it still names it, and nothing it unlocked has to be unwound; the game
+## simply never offers it again.
+@export var retired: bool = false
+
 ## Changes HOW the player plays (a new verb, movement, option or automation) rather than a
 ## number: the MISSION.md fun rules ask for at least half of all upgrades to be this, and
 ## game/test/test_shop.gd counts them.

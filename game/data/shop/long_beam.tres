@@ -10,3 +10,4 @@ description = "A steadier horn. Your magic reaches half a metre further."
 cost = 230
 kind = 0
 gear_id = &"long_beam"
+retired = true

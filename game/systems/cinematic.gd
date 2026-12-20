@@ -23,8 +23,8 @@ extends CanvasLayer
 ## Callable run as the shot starts that returns keys overriding the shot's (frame an actor
 ## wherever it has ended up). Mid-shot, kick() jolts the camera and line() raises a subtitle.
 ##
-## THE RULES (ideas doc F): short, letterboxed, always skippable (hold Skip, the hint says
-## which key, for SKIP_HOLD seconds), never ambushing: `can_start` is polled until it says yes,
+## THE RULES (ideas doc F): short, letterboxed, always skippable (hold Esc, the pill says
+## so and its ring fills, for SKIP_HOLD seconds), never ambushing: `can_start` is polled until it says yes,
 ## so a scene raised while a menu is up waits for the menu to close. While it plays, the bodies
 ## in `freeze` stop processing input and physics and get them back after.
 
@@ -40,8 +40,12 @@ const SPEAKER_COLORS := {
 	&"trixie": Color(0.45, 0.62, 0.92), &"octavia": Color(0.42, 0.39, 0.47),
 }
 const DEFAULT_SPEAKER := Color(0.36, 0.27, 0.46)
-const SKIP_HOLD := 0.6
-const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel", &"jump", &"interact"]
+## HOLD ESC ONLY, FOR A FULL SECOND (owner playtest 2026-12-20, U2: Space skipped scenes, so
+## jumping skipped many by accident). Space and E do nothing over a scene now; the player is
+## frozen, the ranch's E is swallowed (ranch.gd _fresh_interact), and a jump still held when
+## the scene ends waits for its release (player.gd swallow_jump, called from _thaw).
+const SKIP_HOLD := 1.0
+const SKIP_ACTIONS: Array[StringName] = [&"ui_cancel"]
 
 static var _shared: Cinematic
 ## Review probes set this: each shot's start is printed with the frame it starts on.
@@ -57,6 +61,7 @@ var _bottom: ColorRect
 var _caption: Label
 var _skip_hint: Label
 var _skip_fill: ColorRect
+var _skip_ring: HoldRing
 var _flash: ColorRect
 var _skip_held := 0.0
 ## A jolt raised mid-shot (an impact the scene times itself), dying away fast.
@@ -121,7 +126,8 @@ func _ready() -> void:
 	pill.border_color = Color(0.98, 0.78, 0.36, 0.8)
 	pill.set_border_width_all(2)
 	pill.set_corner_radius_all(20)
-	pill.content_margin_left = 20.0
+	# Room on the left for the hold ring.
+	pill.content_margin_left = 20.0 + RING_PX + 10.0
 	pill.content_margin_right = 20.0
 	pill.content_margin_top = 5.0
 	pill.content_margin_bottom = 7.0
@@ -131,6 +137,11 @@ func _ready() -> void:
 	_skip_fill.color = Color(0.98, 0.78, 0.36)
 	_skip_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skip_hint.add_child(_skip_fill)
+	# THE HOLD RING: a gold arc that sweeps round as Esc is held, so a hold reads as a hold.
+	_skip_ring = HoldRing.new()
+	_skip_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_ring.size = Vector2(RING_PX, RING_PX)
+	_skip_hint.add_child(_skip_ring)
 	_skip_hint.visible = false
 	add_child(_skip_hint)
 	# The flash goes UNDER the bars (Fable round 4: a boom's white flash turned the letterbox
@@ -339,6 +350,10 @@ func _process(delta: float) -> void:
 	var inset := 18.0
 	_skip_fill.position = Vector2(inset, _skip_hint.size.y - 6.0)
 	_skip_fill.size = Vector2((_skip_hint.size.x - inset * 2.0) * held_k, 3.0)
+	_skip_ring.position = Vector2(18.0, (_skip_hint.size.y - RING_PX) * 0.5)
+	if not is_equal_approx(_skip_ring.k, held_k):
+		_skip_ring.k = held_k
+		_skip_ring.queue_redraw()
 	if _skip_held >= SKIP_HOLD:
 		_skip = true
 
@@ -433,4 +448,24 @@ func _thaw() -> void:
 	for n: Node in _frozen:
 		if is_instance_valid(n):
 			n.process_mode = n.get_meta(&"cine_mode", Node.PROCESS_MODE_INHERIT)
+			# A jump key held through the scene is not a jump after it (U2).
+			if n.has_method(&"swallow_jump"):
+				n.call(&"swallow_jump")
 	_frozen.clear()
+
+
+const RING_PX := 30.0
+
+
+## The skip pill's hold ring: a faint full circle, and a gold arc over it from twelve
+## o'clock round to `k` (0..1) of the way.
+class HoldRing extends Control:
+	var k := 0.0
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 3.0
+		draw_arc(c, r, 0.0, TAU, 40, Color(1.0, 0.95, 0.82, 0.3), 4.0, true)
+		if k > 0.001:
+			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * k, maxi(4, int(40.0 * k)),
+				Color(0.98, 0.78, 0.36), 5.0, true)

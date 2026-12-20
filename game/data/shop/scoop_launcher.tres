@@ -12,3 +12,4 @@ kind = 0
 gear_id = &"scoop_launcher"
 requires_flag = "fennel_saw_bloom"
 verb = true
+retired = true

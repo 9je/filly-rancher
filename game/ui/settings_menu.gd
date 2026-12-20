@@ -357,7 +357,7 @@ func _specs() -> Array:
 			[&"master_volume", "Master", Kind.SLIDER, "Everything at once."],
 			[&"music_volume", "Music", Kind.SLIDER, "The score and the songs."],
 			[&"ambient_volume", "Ambience", Kind.SLIDER, "Wind, birds, the creek, the crowd on the Strip."],
-			[&"effects_volume", "Effects", Kind.SLIDER, "Hoofsteps, the beam, the market, the casino tables."],
+			[&"effects_volume", "Effects", Kind.SLIDER, "Hoofsteps, the pony games, the market, the casino tables."],
 			[&"ui_volume", "Menus", Kind.SLIDER, "The ticks and chimes of every menu, this one included."],
 			[&"voice_volume", "Voices", Kind.SLIDER, "Everypony who talks to you."],
 			[&"pony_chatter", "Pony chatter", Kind.TOGGLE,
@@ -378,7 +378,7 @@ func _specs() -> Array:
 			[&"show_guide", "Show the way", Kind.TOGGLE,
 				"A trail of sparkles on the ground toward whatever is waiting for you next."],
 			[&"camera_shake", "Camera shake", Kind.TOGGLE,
-				"The camera's little kick when a pony lands in the Scoop."],
+				"The camera's little kick in the big moments: a crash, a stomp, a boom."],
 			[&"autohop", "Autohop", Kind.TOGGLE,
 				"Hold jump to hop again the moment you land. Strafe with the mouse in the air to go faster."],
 			[&"pause_on_focus_loss", "Pause when you switch away", Kind.TOGGLE,
@@ -393,7 +393,8 @@ func _specs() -> Array:
 			"Select it, then press the new key or controller button. Backspace puts the originals back; Esc or B leaves it as it is."
 			if SettingsScript.pad_rebindable(action) else
 			"Select it, then press the new key. Backspace puts the original back; Esc leaves it as it is. The stick moves her either way."])
-	for pair in [[&"beam", "Magic beam"], [&"look", "Look around"], [&"zoom", "Camera distance"]]:
+	# No "Magic beam" row (D7, 2026-12-20): the beam is gone from the game.
+	for pair in [[&"look", "Look around"], [&"zoom", "Camera distance"]]:
 		(out[2] as Array).append([StringName("info_" + String(pair[0])), String(pair[1]), Kind.INFO,
 			"Fixed: the mouse and the sticks are not rebound."])
 	return out

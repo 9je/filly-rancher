@@ -574,10 +574,10 @@ func _apply_tuned_distance() -> void:
 
 
 ## Extra degrees of fov at horizontal `speed` (m/s): 0 up to her sprint, SPEED_FOV_DEG at
-## Player.HOP_MAX, linear between.
+## Player.hop_max() (the F9 cap), linear between.
 static func speed_fov_extra(speed: float) -> float:
 	var from := Player.RUN_SPEED * Player.SPRINT_MULT
-	return clampf((speed - from) / (Player.HOP_MAX - from), 0.0, 1.0) * SPEED_FOV_DEG
+	return clampf((speed - from) / (maxf(Player.hop_max(), from + 0.5) - from), 0.0, 1.0) * SPEED_FOV_DEG
 
 
 func _apply_speed_fov(delta: float) -> void:
