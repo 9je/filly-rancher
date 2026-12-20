@@ -5,6 +5,7 @@ extends "res://char_games/char_game.gd"
 
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const AIM_DEG := 9.0
+const AIM_LIFT := 7.0
 ## The stars stand this far from her, this high (radians above the horizon) at least.
 const STAR_DIST := 70.0
 const STAR_LIFT := 0.62
@@ -127,6 +128,17 @@ func _sky_clear(from: Vector3, to: Vector3) -> bool:
 	return true
 
 
+## AIMED AT A STAR: the star sits just above the middle of the screen. Dead centre is behind
+## the player's own head (the lens looks over her), so the aim is lifted AIM_LIFT degrees;
+## a star held in the middle still counts (the tolerance is wider than the lift).
+func _aimed(p: Vector3, deg: float) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return false
+	var fwd := (-cam.global_basis.z).rotated(cam.global_basis.x.normalized(), deg_to_rad(AIM_LIFT))
+	return fwd.dot((p - cam.global_position).normalized()) >= cos(deg_to_rad(deg + 2.0))
+
+
 func _light(k: int, on: bool) -> void:
 	(stars[k] as Sprite3D).modulate = LIT if on else DIM
 
@@ -173,14 +185,14 @@ func step(delta: float, _dist: float) -> void:
 	# The one to find twinkles.
 	s.scale = Vector3.ONE * (1.0 + 0.3 * sin(play_t * 7.0)) * (1.6 if eased else 1.0)
 	(s as Sprite3D).modulate = DIM.lerp(LIT, 0.5 + 0.5 * sin(play_t * 7.0))
-	if looking_at(s.global_position, aim_deg):
+	if _aimed(s.global_position, aim_deg):
 		hold += delta
 		wrong = 0.0
 	else:
 		hold = 0.0
 		var off := false
 		for k in range(next + 1, stars.size()):
-			if looking_at((stars[k] as Node3D).global_position, AIM_DEG):
+			if _aimed((stars[k] as Node3D).global_position, AIM_DEG):
 				off = true
 		wrong = wrong + delta if off else 0.0
 	if hold >= hold_need:
@@ -216,8 +228,14 @@ func bot(want_win: bool) -> Dictionary:
 	if not _set or stars.is_empty():
 		return {}
 	if want_win:
-		return {"to": Vector3.INF, "look": (stars[mini(next, stars.size() - 1)] as Node3D).global_position}
-	return {"to": Vector3.INF, "look": (stars[stars.size() - 1] as Node3D).global_position}
+		return {"to": Vector3.INF, "look": _bot_look(stars[mini(next, stars.size() - 1)] as Node3D)}
+	return {"to": Vector3.INF, "look": _bot_look(stars[stars.size() - 1] as Node3D)}
+
+
+## The bot aims a little under the star, so it sits where _aimed() wants it.
+func _bot_look(s: Node3D) -> Vector3:
+	var d := s.global_position.distance_to(player.global_position)
+	return s.global_position - Vector3.UP * d * tan(deg_to_rad(AIM_LIFT))
 
 
 func demo_reset() -> void:
