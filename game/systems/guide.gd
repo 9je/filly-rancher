@@ -24,6 +24,10 @@ static func pick(s: Dictionary) -> StringName:
 	if not bool(s.get("has_scoop", false)):
 		# The first minutes are people: whoever hands her the Scoop has the "!".
 		return &"talk" if news else story
+	# THE TOUR LEADS (owner playtest 2026-12-20, D2; systems/tour.gd): while Tumble is showing
+	# the new steward round, the compass goes to the place she is showing, nothing else.
+	if bool(s.get("tour", false)) and story != &"":
+		return story
 	var bag := int(s.get("bag", 0))
 	# PENS FULL, BAG FULL: THE DEPOT, NOT THE PENS (owner 2026-12-13: "idk what you're supposed
 	# to do when you fill your pens and have no money except sleep"). With no room anywhere, the

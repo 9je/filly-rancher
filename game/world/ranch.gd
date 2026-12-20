@@ -10923,6 +10923,7 @@ func _v1_tick(delta: float) -> void:
 	if _tip_t > 0.0:
 		return
 	_tip_t = 0.4
+	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
 	_town_stares()
@@ -11026,6 +11027,117 @@ func _play_derpy_opening() -> void:
 		spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
 
 
+const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
+const TourScript := preload("res://systems/tour.gd")
+## Set once the Mayor's welcome has started (a skip or a quit mid-scene never replays it).
+const INTRO_FLAG := "intro_mayor"
+var _intro_on := false
+
+
+## The Mayor's welcome (encounters/scenes/mayor_intro.gd), then the tour (systems/tour.gd).
+## The welcome's flags are set first, so Tumble is stood up to walk into it and nothing else
+## (Marigold's walk-up, a big find) starts underneath it.
+func _play_mayor_intro() -> void:
+	_intro_on = true
+	var story: Story = _game_state.story
+	story.set_flag(INTRO_FLAG)
+	story.set_flag(TourScript.ON)
+	finish_arrival()
+	var t: Npc = people.npc(&"tumble") if people != null else null
+	var before := CanonScenesScript.snapshot(self)
+	var score := get_node_or_null(^"/root/Music")
+	if score != null:
+		score.call("scene_dip", true)
+	Staging.skippable = true
+	await MayorIntroScript.run(self, player, t)
+	Staging.skippable = false
+	if score != null and is_instance_valid(score):
+		score.call("scene_dip", false)
+	CanonScenesScript.sweep(self, before)
+	_intro_on = false
+	_tour_said = &""
+
+
+## THE TOUR (systems/tour.gd): Tumble names each place as its step starts, and arriving there
+## plays a three-second beat on it with her line; then the next. After the places, she points
+## out the first pony when the steward is close; the first pony placed ends the tour.
+var _tour_said: StringName = &"-"
+
+
+func _tour_tick() -> void:
+	var story: Story = _game_state.story
+	if not TourScript.active(story.flags.keys()) or _intro_on or player == null:
+		return
+	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open():
+		return
+	var t: Npc = people.npc(&"tumble")
+	if TourScript.finished_by(story.deliveries):
+		story.set_flag(TourScript.DONE)
+		BarkScript.pop(t, TourScript.FINISHED, 3.2)
+		return
+	var step := TourScript.step(story.flags.keys())
+	var id: StringName = StringName(step.get("id", &"tour_find"))
+	if id != _tour_said:
+		_tour_said = id
+		BarkScript.pop(t, String(step.get("go", TourScript.FIND_GO)), 3.0)
+	if step.is_empty():
+		if story.has_flag(TourScript.PONY_SEEN):
+			return
+		var pony := _guide_wild_pony()
+		if pony != null and pony.global_position.distance_to(player.global_position) <= TourScript.PONY_NEAR_M:
+			story.set_flag(TourScript.PONY_SEEN)
+			BarkScript.pop(t, TourScript.FIND_NEAR, 3.0)
+		return
+	var where: Node3D = _guide_place(StringName(step["goal"]))[0] as Node3D
+	if where == null:
+		return
+	var d := Vector2(where.global_position.x - player.global_position.x,
+		where.global_position.z - player.global_position.z).length()
+	if d > TourScript.ARRIVE_M:
+		return
+	story.set_flag(String(step["flag"]))
+	# DERPY AT THE MARKET (owner playtest 2026-12-20, C2: the wall smash was never seen; it
+	# waited for a Day 2 walk-up). Arriving at the Market on the tour, the mail arrives first.
+	if StringName(step["id"]) == &"tour_market" and RnlLayout.active \
+			and not story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)):
+		_tour_derpy(String(step["beat"]))
+		return
+	_tour_beat(where.global_position, String(step["beat"]))
+
+
+## Where the steward stands for Derpy's crash: south-west of the Market's south wall, facing it,
+## so she is in the scene's wide shots and Derpy waves at her on the way in.
+const TOUR_DERPY_MARK := Vector3(-64.0, 0.0, 20.0)
+
+
+func _tour_derpy(beat: String) -> void:
+	_game_state.story.set_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY))
+	var at := _ground_point(TOUR_DERPY_MARK) + Vector3(0, 0.1, 0)
+	var to_wall := Vector3(-59.0, at.y, 16.0) - at
+	_place_player(at, atan2(-to_wall.x, -to_wall.z))
+	await _play_derpy_opening()
+	BarkScript.pop(people.npc(&"tumble") if people != null else null, beat, 3.0)
+
+
+## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
+## the bottom bar. Hold Esc skips it like any scene.
+func _tour_beat(place: Vector3, line: String) -> void:
+	var p := player.global_position
+	var to := place - p
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.5 else -player.global_basis.z
+	var side := dir.cross(Vector3.UP).normalized()
+	# Wide enough that the player is small in the corner and the place fills the frame
+	# (render 2026-12-20: 1.6 m off her shoulder, her head filled the shot).
+	var eye := p - dir * 5.5 + side * 3.2 + Vector3(0, 4.4, 0)
+	var eye2 := p - dir * 4.6 + side * 2.8 + Vector3(0, 3.8, 0)
+	Cinematic.shared(get_tree()).play([
+		{"from": "here", "to": eye, "look": place + Vector3(0, 1.0, 0), "time": 0.9},
+		{"from": eye, "to": eye2, "look": place + Vector3(0, 1.0, 0), "time": 2.8,
+			"caption": line, "speaker": &"tumble"},
+	], {"freeze": [player], "host": self})
+
+
 ## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
 ## or hear but can't reach yet"): behind each locked gate, two of that zone's characters graze
 ## within sight of it. Checked every few seconds; a pony already near the gate stays.
@@ -11105,6 +11217,13 @@ func _arrival(_delta: float) -> void:
 	# on her own hooves. Derpy flies over and is gone (sky_events), no stop in play.
 	if RnlLayout.active and not _game_state.story.has_flag("arrival_flyover"):
 		_game_state.story.set_flag("arrival_flyover")
+	# THE MAYOR'S WELCOME (owner playtest 2026-12-20, D1, D3): a new steward in the valley is
+	# met by Mayor Mare, told why she is here, and handed to Tumble for the tour.
+	if RnlLayout.active and _interactive and _new_game \
+			and not _game_state.story.has_flag(INTRO_FLAG):
+		if not Cinematic.shared(get_tree()).playing and not _intro_on:
+			_play_mayor_intro()
+		return
 	if _interactive and not _game_state.story.has_flag("arrival_flyover"):
 		_game_state.story.set_flag("arrival_flyover")
 		var behind := player.global_position + player.global_basis.z * 4.0 + Vector3.UP * 2.4
@@ -11164,6 +11283,13 @@ func _arrival(_delta: float) -> void:
 		people.talk("marigold")
 
 
+## TUMBLE IS WITH YOU: she has been introduced (the Mayor's welcome, or the welcome's flags)
+## and is standing in the valley. Her name goes on screen only then (D5, 2026-12-20).
+func tumble_with_you() -> bool:
+	return _game_state != null and _game_state.story.has_flag("tumble_joined") \
+		and people != null and people.npc(&"tumble") != null
+
+
 ## The welcome's flags, all at once: Marigold's bark gives them, and so does a big find a
 ## steward reached before she did (playthrough 2026-12-19: Applejack would not start for a
 ## player Marigold had not caught up with yet, and nothing said why).
@@ -11173,6 +11299,11 @@ func finish_arrival() -> void:
 	for f in ["has_scoop", "tumble_joined", "met_fennel", "met_bramble", "met_pip",
 			"depot_explained"]:
 		_game_state.story.set_flag(f)
+	# TUMBLE IS THERE FROM DAY 1 (owner playtest 2026-12-20, D5): she is present from the
+	# welcome on (_is_present) and following (tumble_waits), so she is stood up now, not at the
+	# next load. Before, the welcome set her flags and nothing ever brought her in.
+	if people != null:
+		people.populate()
 
 
 ## When a wild pony was last under the crosshair in reach, for the Scoop tip (seconds).
@@ -11779,7 +11910,9 @@ func _welcome_rare(region: RegionData) -> Node3D:
 		var live: Node3D = Alive.or_null(happenings.get("sighting")) as Node3D
 		if live == null or not is_instance_valid(live) or not live.is_inside_tree():
 			happenings.set("sighting", guest)
-		_toast("%s lives in there! Follow the sparkles!" % pick.display_name)
+		# Tumble's line once she is with you (D5, 2026-12-20), plain before.
+		_toast(("Tumble: \"%s lives in there! Follow the sparkles!\"" if tumble_with_you()
+			else "%s lives in there! Follow the sparkles!") % pick.display_name)
 	return guest
 
 
@@ -12329,7 +12462,10 @@ func _guide_state() -> Dictionary:
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
-	s["objective_goal"] = StringName(current_objective().get("goal", &""))
+	var obj := current_objective()
+	s["objective_goal"] = StringName(obj.get("goal", &""))
+	# Showing the new steward round (systems/tour.gd): the place steps lead the compass.
+	s["tour"] = String(obj.get("id", "")).begins_with("tour_")
 	s["sighting"] = _guide_sighting() != null and bool(happenings.call("sighting_leads"))
 	s["bloomed"] = _bloom_call_place() != null
 	return s
@@ -12639,8 +12775,10 @@ func _update_guide(delta: float) -> void:
 				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
 				var sd := seen.call("get_data") as PonyData
 				var who := "a rare Drifter" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
-				# No Tumble (D5, 2026-12-20), and no catching: she is found and won.
-				o["words"] = "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
+				# Tumble's sighting once she is with you (D5, 2026-12-20); no catching: she is
+				# found and won.
+				o["words"] = ("Tumble saw %s: find her!" % who) if tumble_with_you() \
+					else "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
 			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
 			# news", which says neither who nor where).
 			if StringName(o.get("id", &"")) == &"talk":
