@@ -15,6 +15,7 @@ extends CanvasLayer
 ## camera by that many metres, dying away over the shot; `flash` whites the frame out and
 ## fades it over that many seconds (a boom, a crash); `caption` puts one line low in the frame, the way a
 ## title card does; `call` runs as the shot starts (start an actor's move, a sound, a burst).
+## `speaker` outlines the caption in that pony's color (SPEAKER_COLORS).
 ## `from` may be "here" to start from wherever the game camera is, so the cut is a move.
 ## Cinema proof (2026-12-15) adds: `ease` ("inout" default, "out" to start fast and settle,
 ## "linear", "hold" for a locked-off frame at `from`); `follow` a Node3D the camera rides with,
@@ -38,6 +39,8 @@ const SPEAKER_COLORS := {
 	&"derpyhooves": Color(0.96, 0.86, 0.45), &"maudpie": Color(0.64, 0.58, 0.79),
 	&"fluttershy": Color(0.96, 0.62, 0.78), &"rainbowdash": Color(0.36, 0.72, 0.95),
 	&"trixie": Color(0.45, 0.62, 0.92), &"octavia": Color(0.42, 0.39, 0.47),
+	# The intro's two (2026-12-20): Mayor Mare's silver mane, Tumble's sky-blue one.
+	&"mayor": Color(0.55, 0.53, 0.66), &"tumble": Color(0.30, 0.62, 0.92),
 }
 const DEFAULT_SPEAKER := Color(0.36, 0.27, 0.46)
 ## HOLD ESC ONLY, FOR A FULL SECOND (owner playtest 2026-12-20, U2: Space skipped scenes, so
@@ -170,6 +173,9 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	playing = true
 	_skip = false
 	_skip_held = 0.0
+	# The game camera's see-through tube and fades off for the scene (camera_rig.gd
+	# release_lens: a frozen rig would leave them cutting through the scene's own shots).
+	get_tree().call_group(CameraRig.LENS_GROUP, &"release_lens")
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
 	# Temporal AA while a scene plays: its slow, smooth cameras are where TAA is at its best,
@@ -265,6 +271,10 @@ func _shot(shot: Dictionary) -> void:
 	if call.is_valid():
 		call.call()
 	var caption := String(shot.get("caption", ""))
+	# `speaker` colors a shot's caption the way line() does; without it, the house plum.
+	if caption != "":
+		_caption.add_theme_color_override(&"font_outline_color",
+			SPEAKER_COLORS.get(StringName(shot.get("speaker", &"")), DEFAULT_SPEAKER))
 	# An empty caption fades out what was showing rather than flashing an empty box.
 	if caption != "":
 		_caption.text = caption
