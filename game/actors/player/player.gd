@@ -284,14 +284,31 @@ func stumble_slow() -> float:
 ##   adds nothing: the velocity already points along the wish, the projection is past the cap.
 ## - BUNNY HOPPING. A jump on the landing tick skips the ground's friction, so the speed
 ##   carries from hop to hop. Holding jump re-hops on every landing (autohop, a setting).
-## - The air never brakes on its own: no input in the air keeps the velocity.
-## Air-gained speed stops at HOP_MAX. Switched off (the old air control, the old landing)
+## - AIR DRAG AND AIR STEER (U3, owner playtest 2026-12-20: "a bit too fast", "Tarkov
+##   inertia"; the friend loves it, so tuned, not killed). With no key held she sheds
+##   AIR_DRAG m/s a second in a hop (it used to keep every bit, so a hop chain coasted on);
+##   and a key held within 60 degrees of where she is flying turns the flight toward it at
+##   AIR_STEER_DEG a second, so W after a camera turn goes where she looks instead of
+##   sliding on sideways. A strafe key (about 90 degrees off) is not steered: strafing
+##   still gains speed exactly as before. All three numbers are F9 sliders.
+## Air-gained speed stops at hop_max() (HOP_MAX by default: was 2.5x her run, now 2x). Switched off (the old air control, the old landing)
 ## while she carries a pony in the beam, sneaks, or the ranch says so (the Palace hall, a
 ## menu, a conversation: hop_blocked).
 const AIR_WISH_CAP := 0.6
 ## Source's sv_airaccelerate (CS:GO 12): per second, times the wish speed.
 const AIR_ACCEL := 12.0
-const HOP_MAX := 2.5 * RUN_SPEED
+const HOP_MAX := 2.0 * RUN_SPEED
+## Degrees a second her flight turns toward a key held within AIR_STEER_CONE of it.
+const AIR_STEER_DEG := 150.0
+## cos(60 degrees): a held key further off her flight than this is a strafe, not a steer.
+const AIR_STEER_CONE := 0.5
+## Metres a second she loses each second of a hop with no key held.
+const AIR_DRAG := 1.5
+
+
+## The live hop cap (F9 "Hop speed cap"; HOP_MAX by default).
+static func hop_max() -> float:
+	return TuningScript.f(&"player.hop_max")
 ## Hold jump to hop on every landing (Settings, "Autohop"; the ranch copies it in).
 var autohop := true
 ## Set by the ranch every tick: true in the Palace hall, under a menu or in a conversation.
@@ -314,7 +331,7 @@ static func air_accelerate(vel_h: Vector3, wishdir: Vector3, wishspeed: float, d
 	var out := vel_h + wishdir * accel
 	var before := vel_h.length()
 	var after := out.length()
-	var limit := maxf(HOP_MAX, before)
+	var limit := maxf(hop_max(), before)
 	if after > limit:
 		out *= limit / after
 	return out
@@ -330,6 +347,27 @@ static func take_off(vel_h: Vector3, wishdir: Vector3, wishspeed: float) -> Vect
 	if along >= wishspeed:
 		return vel_h
 	return (vel_h + wishdir * (wishspeed - along)).limit_length(wishspeed)
+
+
+## One tick of air steer (U3): `vel_h` turned toward `wishdir` by at most `max_angle` radians,
+## only when the key is within AIR_STEER_CONE of the flight (a strafe key is left alone).
+## Speed is kept: this changes where she goes, never how fast.
+static func air_steer(vel_h: Vector3, wishdir: Vector3, max_angle: float) -> Vector3:
+	var speed := vel_h.length()
+	if max_angle <= 0.0 or speed < 0.1 or wishdir.length_squared() < 1e-6:
+		return vel_h
+	var along := vel_h / speed
+	if along.dot(wishdir) <= AIR_STEER_CONE:
+		return vel_h
+	var angle := along.signed_angle_to(wishdir, Vector3.UP)
+	return vel_h.rotated(Vector3.UP, clampf(angle, -max_angle, max_angle))
+
+
+## One tick of air drag (U3): with no key held she slows by `drag` m/s a second.
+static func air_drag(vel_h: Vector3, wishdir: Vector3, drag: float, delta: float) -> Vector3:
+	if drag <= 0.0 or wishdir.length_squared() > 1e-6:
+		return vel_h
+	return vel_h.move_toward(Vector3.ZERO, drag * delta)
 
 
 ## Whether Hoof Hop's movement applies now (see AIR_WISH_CAP).
@@ -913,6 +951,10 @@ func _physics_process(delta: float) -> void:
 		# Source air movement (AIR_WISH_CAP); the take-off tick counts as air, which is what
 		# skips the ground's friction on a hop.
 		horizontal = air_accelerate(horizontal, direction, top_speed * wish_magnitude, delta)
+		if not hop_jump:
+			horizontal = air_steer(horizontal, direction,
+				deg_to_rad(TuningScript.f(&"player.air_steer")) * delta)
+			horizontal = air_drag(horizontal, direction, TuningScript.f(&"player.air_drag"), delta)
 	else:
 		var rate := acceleration if wish_magnitude > 0.0 else deceleration
 		if not on_floor:

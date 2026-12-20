@@ -31,6 +31,16 @@ const DEFS: Array[Dictionary] = [
 	{"id": &"player.jump_height", "group": "Player", "label": "Jump height", "min": 0.4, "max": 2.0,
 		"step": 0.05, "default": 0.9, "when": "next", "unit": "m",
 		"tip": "Peak of a standing jump (Player.JUMP_HEIGHT). Takes effect on the next jump."},
+	# Hoof Hop (U3, owner playtest 2026-12-20: "a bit too fast", "Tarkov inertia").
+	{"id": &"player.hop_max", "group": "Player", "label": "Hop speed cap", "min": 6.0, "max": 16.0,
+		"step": 0.1, "default": 10.4, "when": "live", "unit": "m/s",
+		"tip": "The most a strafed hop chain can reach (Player.HOP_MAX, 2x her run). Her sprint is 7.8."},
+	{"id": &"player.air_steer", "group": "Player", "label": "Hop air steer", "min": 0.0, "max": 360.0,
+		"step": 5.0, "default": 150.0, "when": "live", "unit": "deg/s",
+		"tip": "How fast her flight turns to follow a key held within 60 degrees of it (Player.AIR_STEER_DEG). 0 = the old slide."},
+	{"id": &"player.air_drag", "group": "Player", "label": "Hop air drag", "min": 0.0, "max": 6.0,
+		"step": 0.1, "default": 1.5, "when": "live", "unit": "m/s2",
+		"tip": "How much speed she sheds a second in a hop with no key held (Player.AIR_DRAG). 0 = she never slows."},
 	# --- Camera (actors/player/camera_rig.gd) ---
 	{"id": &"camera.distance", "group": "Camera", "label": "Camera distance", "min": 1.2, "max": 6.5,
 		"step": 0.1, "default": 3.5, "when": "live", "unit": "m",
