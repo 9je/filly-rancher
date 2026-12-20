@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_shop")
 id = &"permit_nightmeadow"
-display_name = "Permit: The Night Meadow"
+display_name = "Night Meadow Permit"
 description = "Opens the far gate in the south. Quiet ponies, pale grass, and a rare song."
 cost = 805
 kind = 1

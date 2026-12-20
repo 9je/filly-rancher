@@ -1103,7 +1103,7 @@ func _add_row(index: int, row_name: String, blurb: String, price: String, enable
 	var title := Label.new()
 	title.text = row_name
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Wraps rather than clipping: "Permit: The Night Meadow" is the longest name in the shop.
+	# Wraps rather than clipping: "Night Meadow Permit" is among the longest names in the shop.
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.max_lines_visible = 2
 	title.custom_minimum_size = Vector2(140.0, 0.0)
@@ -1214,6 +1214,13 @@ func _shelf_card(row: PanelContainer, index: int, row_name: String, price: Strin
 	MenuStyleScript.style_label(title, 21,
 		MenuStyleScript.COLOR_TITLE if enabled else MenuStyleScript.COLOR_DIM)
 	title.add_theme_font_override(&"font", MenuStyleScript.title_font())
+	# THE WHOLE NAME, ALWAYS (owner playtest 2026-12-20, U1: a permit read only "Permit"). At
+	# a bigger text size a long name wrapped to three or four lines and only the first showed:
+	# the size steps down until it fits two lines, and the label keeps room for both.
+	var px := shelf_name_px(row_name, MenuStyleScript.font_px(21))
+	title.add_theme_font_size_override(&"font_size", px)
+	title.custom_minimum_size = Vector2(0.0,
+		MenuStyleScript.title_font().get_height(px) * float(_shelf_name_lines(row_name, px)))
 	body.add_child(title)
 	var foot := HBoxContainer.new()
 	foot.name = "Foot"
@@ -1222,6 +1229,28 @@ func _shelf_card(row: PanelContainer, index: int, row_name: String, price: Strin
 	body.add_child(foot)
 	foot.add_child(TileStyleScript.price_tag(_price_amount(price), price, 24, enabled))
 	_rows.add_child(row)
+
+
+## The width a shelf card's name wraps in: the card less its margins and the outline.
+const SHELF_NAME_W := BUY_TILE.x - 16.0 - 8.0
+## The smallest a shelf name is set, however long it is.
+const SHELF_NAME_MIN_PX := 14
+
+
+## How many lines `text` wraps to on a shelf card at `px`.
+static func _shelf_name_lines(text: String, px: int) -> int:
+	var font := MenuStyleScript.title_font()
+	var h := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, SHELF_NAME_W, px,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+	return maxi(1, int(round(h / font.get_height(px))))
+
+
+## The font size a shelf name is set at: `want`, stepped down until it wraps to two lines.
+static func shelf_name_px(text: String, want: int) -> int:
+	var px := want
+	while px > SHELF_NAME_MIN_PX and _shelf_name_lines(text, px) > 2:
+		px -= 1
+	return px
 
 
 ## The number on a price string ("140 bits", "40 bits each"), or -1 for a word (OWNED, FREE).
