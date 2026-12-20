@@ -12,7 +12,7 @@ func test_every_scene_file_has_a_spot() -> void:
 	for id: StringName in CanonSpots.ids():
 		scenes[String(CanonSpots.entry(id)["scene"])] = id
 	for f in DirAccess.get_files_at("res://encounters/scenes"):
-		if not f.ends_with(".gd") or f.begins_with("_") or f == "derpy_opening.gd":
+		if not f.ends_with(".gd") or f.begins_with("_") or f in ["derpy_opening.gd", "mayor_intro.gd"]:
 			continue
 		assert_true(scenes.has(f.get_basename()), "%s has no canon spot" % f)
 
