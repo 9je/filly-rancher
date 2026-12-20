@@ -230,6 +230,28 @@ static func _rare(pony: Node3D) -> bool:
 	return data != null and int(data.rarity) >= PonyDataScript.Rarity.RARE
 
 
+## Games and scenes whose pony is gone (freed: she left the map, was caught, the save
+## reloaded) are put away, props and all, so nothing is left standing in the grass.
+func sweep_gone() -> void:
+	for key: Variant in _games.keys():
+		var g: Variant = _games[key]
+		var p: Variant = (g as Node).get(&"pony") if g != null and is_instance_valid(g) else null
+		if g == null or not is_instance_valid(g) or p == null or not is_instance_valid(p):
+			_games.erase(key)
+			if g != null and is_instance_valid(g):
+				(g as Node).queue_free()
+	for key: Variant in _state.keys():
+		var n: Variant = _state[key].get("node")
+		if n == null or not is_instance_valid(n):
+			var st: Dictionary = _state[key]
+			_state.erase(key)
+			_clear_props(st)
+
+
+func _physics_process(_delta: float) -> void:
+	sweep_gone()
+
+
 ## One tick of her scene. `dist` is flat metres to the player.
 func tick(pony: Node3D, dist: float, delta: float) -> void:
 	if has_char_game(pony):
@@ -269,15 +291,17 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 ## The ponies whose game or scene is under way now.
 func busy_ponies() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for g: Node3D in _games.values():
+	# Untyped first: a pony freed mid-game (she left with the hour) must not be assigned to a
+	# typed variable (G8: that error stopped every game from starting after one left).
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g):
-			var p: Node3D = g.get(&"pony")
+			var p: Variant = (g as Node).get(&"pony")
 			if p != null and is_instance_valid(p):
-				out.append(p)
+				out.append(p as Node3D)
 	for st: Dictionary in _state.values():
-		var p: Node3D = st.get("node")
+		var p: Variant = st.get("node")
 		if StringName(st["phase"]) != &"" and p != null and is_instance_valid(p) and not (p in out):
-			out.append(p)
+			out.append(p as Node3D)
 	return out
 
 

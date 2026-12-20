@@ -96,6 +96,19 @@ func _find_slope(c: Vector2) -> Vector2:
 	return best
 
 
+## Story scenes, letters and cards out of the way: this probe is about one game.
+func _skip_scenes() -> void:
+	for c in root.get_children():
+		if c.has_method("skip") and c.has_method("play"):
+			c.call("skip")
+	for c in ranch.find_children("*", "", true, false):
+		if c.has_method("skip") and c.has_method("play") and c.has_method("is_playing") and bool(c.call("is_playing")):
+			c.call("skip")
+	var lp: Node = ranch.get("letter_panel")
+	if lp != null and bool(lp.call("is_open")):
+		lp.call("close")
+
+
 func _run() -> void:
 	root.get_window().size = Vector2i(1600, 900)
 	BootIntentScript.driven = true
@@ -135,9 +148,11 @@ func _run() -> void:
 		for i in 30:
 			await process_frame
 		world.call("pin", phase, WorldStateScript.Weather.CLEAR)
-		# The sky eases into the hour.
+		# The sky eases into the hour (and any story scene the new day starts is skipped).
 		for i in 240:
 			await process_frame
+			if i % 20 == 0:
+				_skip_scenes()
 	PonyTraitsScript.night = phase == WorldStateScript.Phase.NIGHT
 	PonyTraitsScript.dusk = phase == WorldStateScript.Phase.DUSK
 	var nl: Node = ranch.get_node_or_null(^"NightLights")
@@ -189,6 +204,8 @@ func _run() -> void:
 	var game: Node3D = null
 	for i in 600:
 		await physics_frame
+		if i % 20 == 0:
+			_skip_scenes()
 		var games: Dictionary = enc.get("_games")
 		if games.has(pony.get_instance_id()):
 			game = games[pony.get_instance_id()]
@@ -197,6 +214,7 @@ func _run() -> void:
 		print("WORLDSHOT no game started for ", pid)
 		quit(1)
 		return
+	_skip_scenes()
 	var t0 := Time.get_ticks_msec()
 	var left := ts.duplicate()
 	var last := Time.get_ticks_msec()

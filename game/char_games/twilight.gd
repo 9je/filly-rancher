@@ -20,7 +20,7 @@ var hold := 0.0
 var wrong := 0.0
 var aim_deg := AIM_DEG
 var _set := false
-var _day_said := false
+var _day_wait := 0.0
 
 
 static func dark() -> bool:
@@ -38,11 +38,16 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
 		_setup()
-	if not dark():
+	# Once her show has begun she sees it through, even if dawn comes (G7: a game must never
+	# be dropped because the hour changed).
+	if not dark() and not _show_live:
 		# Daytime: she reads by her telescope; nothing runs until dusk.
 		pony.set(&"scene_pose", &"sit")
-		if not _day_said and dist < 8.0:
-			_day_said = true
+		# G8: said again whenever you come back to her, not only the first time.
+		_day_wait -= delta
+		if dist < 8.0 and _day_wait <= 0.0:
+			_day_wait = 20.0
+			pony_face(player.global_position)
 			say("Stars come out at dusk!")
 		return
 	pony.set(&"scene_pose", &"")
