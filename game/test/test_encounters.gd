@@ -38,3 +38,54 @@ func test_tree_scenes_need_the_valley() -> void:
 	assert_true(enc.handles(_pony(&"loner")))
 	assert_true(enc.handles(_pony(&"showoff")))
 	assert_false(enc.handles(_pony(&"social")))
+
+
+class DashPony:
+	extends Node3D
+	var quirk: StringName = &"escapee"
+	var dashed_to := Vector3.INF
+
+	func dash_to(at: Vector3, _speed: float) -> void:
+		dashed_to = at
+
+
+func _at(where: Vector3, pinned := false) -> DashPony:
+	var p := DashPony.new()
+	add_child_autofree(p)
+	p.global_position = where
+	if pinned:
+		p.set_meta(&"pinned", true)
+	return p
+
+
+## G2 (owner playtest 2026-12-20): two ponies in one spot ran their games on top of each
+## other. One game at a time within GAME_SPACING: the second waits, and steps out of the way.
+func test_no_two_games_start_on_top_of_each_other() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var a := _at(Vector3.ZERO)
+	var b := _at(Vector3(3.0, 0.0, 0.0))
+	var far := _at(Vector3(EncountersScript.GAME_SPACING + 4.0, 0.0, 0.0))
+	enc.tick(a, 5.0, 0.1)
+	assert_true(enc.active(a), "the first pony's game starts")
+	enc.tick(b, 5.0, 0.1)
+	assert_false(enc.active(b), "the one beside her waits her turn")
+	assert_ne(b.dashed_to, Vector3.INF, "and steps out of the way")
+	var off := Vector2(b.dashed_to.x - a.global_position.x, b.dashed_to.z - a.global_position.z).length()
+	assert_almost_eq(off, EncountersScript.GAME_SPACING, 0.01, "to a game's spacing off")
+	enc.tick(far, 5.0, 0.1)
+	assert_true(enc.active(far), "a pony a game's spacing away starts hers")
+	enc.call("_release", a)
+	enc.tick(b, 5.0, 0.1)
+	assert_true(enc.active(b), "with the first game over, the waiting pony starts hers")
+
+
+func test_a_pinned_pony_waits_but_never_moves() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var a := _at(Vector3.ZERO)
+	var pinned := _at(Vector3(2.0, 0.0, 0.0), true)
+	enc.tick(a, 5.0, 0.1)
+	enc.tick(pinned, 5.0, 0.1)
+	assert_false(enc.active(pinned))
+	assert_eq(pinned.dashed_to, Vector3.INF, "her spot is her scene's")
