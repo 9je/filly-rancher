@@ -223,3 +223,24 @@ func test_at_least_half_the_upgrades_are_verb_changing() -> void:
 	assert_gt(total, 0)
 	assert_true(float(verbs) / float(total) >= 0.5,
 		"%d of %d upgrades are verb-changing; the rule is at least half" % [verbs, total])
+
+
+## D7 (owner playtest 2026-12-20): the beam and its shooting gear are gone. Nothing on the
+## shelf is beam gear, nothing says "Scoop" or "beam", and an old save that owns the Long Beam
+## or the Scoop Launcher still loads them by id (the records stay, retired).
+func test_no_beam_gear_on_the_shelf_and_no_beam_words() -> void:
+	var registry = load("res://systems/shop_registry.gd").new()
+	registry.load_all()
+	for id: StringName in [&"long_beam", &"scoop_launcher"]:
+		var item: ShopItem = registry.by_id(id)
+		assert_not_null(item, "%s still loads for an old save" % id)
+		assert_true(item.retired, "%s is retired" % id)
+		assert_false(_shop.listed(item), "%s is not on the shelf" % id)
+		assert_eq(_shop.refusal(item), "No longer sold.")
+	_shop.path_provider = func() -> String: return "factory"
+	for item: ShopItem in registry.all():
+		if not _shop.listed(item):
+			continue
+		var words := (item.display_name + " " + item.description).to_lower()
+		assert_false(words.contains("scoop") or words.contains("beam"),
+			"%s on the shelf mentions the beam: %s" % [item.id, words])

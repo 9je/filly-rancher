@@ -1112,7 +1112,9 @@ func _build_visuals(mane_style: int = 0, donor: StringName = &"") -> void:
 	# for the player too.
 	visuals.move_child(pony, 0)
 	_place_beam_origin(pony)
-	_mount_scoop(pony)
+	# NO SCOOP ON HER ANY MORE (owner playtest 2026-12-20, D7): ponies are won by their games,
+	# the beam never comes out, and the capture lantern stowed on her back read as a gun she
+	# never got to use. _mount_scoop() stays for the old capture probes that call it.
 	_anim = pony.get_node_or_null(PonyVisualsScript.ANIMATION_PLAYER_PATH)
 	_footfall_cache.clear()
 	if _anim == null:

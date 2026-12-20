@@ -214,7 +214,9 @@ func _feed_pen_at(at: Vector3, food: StringName) -> String:
 ## What the launcher would do right now (the ranch shows it when it has nothing of its own).
 func offer(key: String) -> String:
 	_launch_slot = null
-	if not owns(&"scoop_launcher"):
+	# RETIRED (owner playtest 2026-12-20, D7): a save that bought it before keeps the record,
+	# but the launcher is a shooting tool and the game no longer has one. Followers walk in.
+	if not owns(&"scoop_launcher") or _launcher_retired():
 		return ""
 	var bag: Storage = _bag()
 	if bag == null or bag.count() == 0:
@@ -231,6 +233,12 @@ func offer(key: String) -> String:
 			var top: PonyInstance = bag.peek()
 			return "%s: launch %s into the pen" % [key, top.display_name() if top != null else "her"]
 	return ""
+
+
+## The launcher is off the shelf and off the player (data/shop/scoop_launcher.tres retired).
+func _launcher_retired() -> bool:
+	var item: Resource = load("res://data/shop/scoop_launcher.tres")
+	return item == null or bool(item.get(&"retired"))
 
 
 func work(just_pressed: bool) -> void:

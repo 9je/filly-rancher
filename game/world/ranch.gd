@@ -11011,12 +11011,8 @@ func _arrival(_delta: float) -> void:
 	var m := people.npc(&"marigold")
 	if m == null:
 		return
-	# Owner playtest 2026-10-24, "i cant get the beam to work": the horn is dead until
-	# Marigold hands the Scoop over, and a press used to do nothing and say nothing. Now it
-	# says why, and she walks back over (the player may have left her mid-welcome).
-	if _interactive and Input.is_action_just_pressed(&"beam"):
-		_toast("No Scoop yet. Find Marigold's gold bubble.")
-		_arrival_started = false
+	# (The "No Scoop yet" toast on a beam press is gone with the beam: owner playtest
+	# 2026-12-20, D7.)
 	# She follows a steward who walks off before the welcome is done.
 	if _arrival_started and not m.is_walking_to() \
 			and m.global_position.distance_to(player.global_position) > 6.0:

@@ -824,7 +824,10 @@ func grab() -> void:
 ## outside this file should call this directly except a test that wants to check the
 ## guard without going through Input.
 func _start_beam() -> void:
-	if _recalled:
+	# THE BEAM IS RETIRED IN THE FRIENDS LOOP (owner playtest 2026-12-20, D7): ponies are won by
+	# their games and follow on their own, so it never switches on (follow_mode is the live
+	# game; the old capture tests run without it).
+	if _recalled or follow_mode:
 		return
 	_beaming = true
 
@@ -1409,7 +1412,16 @@ func _physics_process(delta: float) -> void:
 	# which is nothing next to what the rest of the frame is doing; the mark and the ribbon
 	# are still only DRAWN while the beam is on (see has_mark(), and _hide_effect below).
 	if _held == null:
-		_scan(_beaming and _cooldown <= 0.0)
+		if follow_mode:
+			# Retired (see _start_beam): nothing is in range of a beam that never fires, so the
+			# reticle and the outline never offer one.
+			if _target != null:
+				_light(_target, false)
+				_target = null
+			_has_target = false
+			_mark_valid = false
+		else:
+			_scan(_beaming and _cooldown <= 0.0)
 
 	if not _beaming:
 		_hide_effect()

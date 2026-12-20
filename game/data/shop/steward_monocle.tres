@@ -6,7 +6,7 @@
 script = ExtResource("1_shop")
 id = &"steward_monocle"
 display_name = "Steward's Monocle"
-description = "Look at a wild pony through the Scoop and see what she is like: her quirk and her favorite food."
+description = "Look at a wild pony and see what she is like: her quirk and her favorite food."
 cost = 125
 kind = 0
 gear_id = &"steward_monocle"
