@@ -50,7 +50,10 @@ func _process_game(delta: float, dist: float) -> void:
 		_set = true
 		_setup()
 	if scooter != null and pony != null:
-		scooter.global_position = pony.global_position + Vector3(0, 0.02, 0)
+		# Under her hooves, up in the air with her on a jump (her body rides up, not her feet).
+		var body: Node3D = pony.get(&"visuals")
+		var lift := body.position.y if body != null else 0.0
+		scooter.global_position = pony.global_position + Vector3(0, 0.02 + lift, 0)
 		scooter.global_basis = Basis.looking_at(_her_heading(), Vector3.UP)
 	super(delta, dist)
 

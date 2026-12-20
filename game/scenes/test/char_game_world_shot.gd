@@ -224,6 +224,8 @@ func _run() -> void:
 		var dt := (now - last) / 1000.0
 		last = now
 		var el := (now - t0) / 1000.0
+		if Engine.get_process_frames() % 15 == 0:
+			_skip_scenes()
 		if bot and is_instance_valid(game) and StringName(game.get(&"phase")) == &"play":
 			var b: Dictionary = game.call("bot", true)
 			var go: Vector3 = b.get("to", Vector3.INF)
