@@ -61,6 +61,11 @@ var _show_from := 0.0
 var _beckon_t := 0.0
 ## The middle of her game, from arena() (the default demo_focus()).
 var _arena_c := Vector3.INF
+## A game played in the sky (Twilight's stars): while it runs the camera may look higher
+## than normal play allows (CameraRig.set_sky_look; playtest 2026-12-20 M11), eased in when
+## her show starts and back out when the game ends or is put away.
+var sky_game := false
+var _sky_on := false
 ## How hard: 0 the first pony / early days, 1 Day 2+, 2 Day 3+ or a rare pony (G5). Set by
 ## the host before begin(); games read it in their setup.
 var tier := 0
@@ -154,6 +159,7 @@ func _process_game(delta: float, dist: float) -> void:
 			return
 		_show_live = true
 		_show_from = t
+		_sky(sky_game)
 		frame_camera(FRAME_SECONDS)
 	t += delta
 	if phase == &"show":
@@ -190,6 +196,19 @@ func _find_rig() -> Object:
 	return null
 
 
+func _sky(on: bool) -> void:
+	if on == _sky_on:
+		return
+	var r := _find_rig() if (is_inside_tree() or rig != null) else null
+	if r != null and is_instance_valid(r) and r.has_method("set_sky_look"):
+		r.call("set_sky_look", on)
+		_sky_on = on
+
+
+func _exit_tree() -> void:
+	_sky(false)
+
+
 ## Walk up to her mid-game and press E: may she show it again now?
 func can_ask() -> bool:
 	return phase == &"play" and not done and pony != null and player != null \
@@ -217,6 +236,7 @@ func win() -> void:
 		return
 	done = true
 	won = true
+	_sky(false)
 	pony_act(&"hop")
 	if pony != null:
 		pony_face(player.global_position)
