@@ -39,15 +39,14 @@ func _setup() -> void:
 	for k in 3:
 		var d := to.rotated(Vector3.UP, (float(k) - 1.0) * 0.9)
 		var at := open_spot(c + d * 3.6, 1.0, 2.0)
-		var p := prop(&"cylinder", Vector3(1.6, 0.08, 1.6), COLORS[k], at + Vector3(0, 0.04, 0), 0.3)
+		var p := ground_cue(at, COLORS[k], 0.85, 0.3)
 		pads.append(p)
 	tune = [0, 1, 2]
 	tune.shuffle()
 
 
 func _lit(k: int, on: bool) -> void:
-	var m := (pads[k] as MeshInstance3D).material_override as StandardMaterial3D
-	m.emission_energy_multiplier = 3.0 if on else 0.3
+	(pads[k] as Decal).emission_energy = 3.0 if on else 0.3
 	(pads[k] as Node3D).scale = Vector3(1.15, 1.0, 1.15) if on else Vector3.ONE
 
 

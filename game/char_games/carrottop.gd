@@ -16,7 +16,7 @@ var bodies: Array[MeshInstance3D] = []
 var pulled: Array[bool] = []
 var basket := Vector3.ZERO
 var toward := Vector3.BACK
-var ring: MeshInstance3D
+var ring: Node3D
 var cur := -1
 var pull_t := 0.0
 var sweet_from := 1.1

@@ -10,7 +10,7 @@ const PERIOD := 1.7
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var spot := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var bar_base := Vector3.ZERO
 var band: MeshInstance3D
 var slider: MeshInstance3D

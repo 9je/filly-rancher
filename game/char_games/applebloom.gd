@@ -13,7 +13,7 @@ var target := Vector3.ZERO
 var crate_home := Vector3.ZERO
 var crate: MeshInstance3D
 var bow: Node3D
-var ring: MeshInstance3D
+var ring: Node3D
 var snap := 0.8
 var shove := 1.1
 var cool := 0.0

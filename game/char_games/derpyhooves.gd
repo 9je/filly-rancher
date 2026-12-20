@@ -8,7 +8,7 @@ const HIGH := 9.0
 const CATCH := 1.3
 
 var letter: Node3D
-var shadow: MeshInstance3D
+var shadow: Node3D
 var land := Vector3.ZERO
 var from := Vector3.ZERO
 var ft := 0.0
@@ -31,10 +31,8 @@ func _setup() -> void:
 	var seal := prop(&"cylinder", Vector3(0.1, 0.05, 0.1), Color(0.85, 0.15, 0.2), Vector3.ZERO)
 	seal.reparent(letter, false)
 	seal.position = Vector3(0, 0.02, 0)
-	shadow = prop(&"cylinder", Vector3(1.5, 0.02, 1.5), Color(0.08, 0.08, 0.15), Vector3(0, -50, 0))
-	var m := shadow.material_override as StandardMaterial3D
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.05, 0.05, 0.12, 0.5)
+	shadow = ground_paint(Vector3.ZERO, Color(0.05, 0.05, 0.12, 0.6), 0.8)
+	shadow.global_position = Vector3(0, -50, 0)
 
 
 func demo(_d: float, st: float) -> void:

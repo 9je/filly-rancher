@@ -19,7 +19,7 @@ var burst: Array[float] = []
 var wander: Array[Vector3] = []
 var flee_speed := 2.8
 var pen_r := 1.4
-var ring: MeshInstance3D
+var ring: Node3D
 var cool := 0.0
 var got := 0
 var _shown := 0

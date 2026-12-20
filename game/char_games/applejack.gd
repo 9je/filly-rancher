@@ -12,7 +12,7 @@ const RED := Color(0.95, 0.12, 0.1)
 var tree := Vector3.INF
 var ring_at := Vector3.ZERO
 var watch_at := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var apples: Array[MeshInstance3D] = []
 var homes: Array[Vector3] = []
 var ripe := -1

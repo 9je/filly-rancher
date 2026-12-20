@@ -10,12 +10,15 @@ extends Node3D
 ## 20 to 40 seconds. Failing is soft: fail() counts a miss, plays a small "aw", and calls
 ## reset_round() at once: no fail screen, no penalty. Past `timeout` make_easier() runs once.
 ## NO TEXT: no hints, no instructions. say() is one short bark (<= 32 chars) in her bubble,
-## flavor only; marker() puts a glowing ring in the world where to go. The game must read with
-## every word hidden.
+## flavor only; marker() paints a soft pool of light on the ground where to go (a decal: it
+## lies on the grass and slope, never floats or sinks; playtest 2026-12-20 M10). The game must
+## read with every word hidden.
 ## Lifecycle: the host adds the game under the world, sets pony/player/world, calls begin(),
 ## then _process_game(delta, dist) every frame. TEST: bot(want_win) plays it (harness).
 
 signal finished(won: bool)
+
+const GroundCueScript := preload("res://world/ground_cue.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -218,8 +221,9 @@ func win() -> void:
 	if pony != null:
 		pony_face(player.global_position)
 		for i in 6:
-			var h := prop(&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.45, 0.7),
-				pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)), 1.5)
+			# Little hearts (M10: they were pink balls).
+			var h := glow_sprite(&"heart", pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)),
+				0.32, Color(1.0, 0.45, 0.7))
 			var tw := h.create_tween()
 			tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
 			tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
@@ -250,23 +254,38 @@ func say(text: String) -> void:
 		say_fn.call(text)
 
 
-## A glowing ring on the ground: where to go. Returns it (free it or move it yourself).
-func marker(at: Vector3, color := Color(1.0, 0.85, 0.3)) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.75
-	tor.outer_radius = 0.95
-	m.mesh = tor
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 2.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material_override = mat
-	add_child(m)
-	m.global_position = on_ground(at) + Vector3(0, 0.05, 0)
-	return m
+## Where to go: a soft pool of light painted on the ground (M10: it used to be a glowing
+## torus, half sunk in the grass). Returns it (a Decal; free it, move it or scale it yourself).
+func marker(at: Vector3, color := Color(1.0, 0.85, 0.3)) -> Node3D:
+	return ground_cue(at, color, 0.95)
+
+
+## A lit patch of ground, `radius` metres: projected onto the terrain, so it hugs any slope.
+func ground_cue(at: Vector3, color: Color, radius: float, glow := 1.4) -> Decal:
+	var d := GroundCueScript.make(color, radius, glow)
+	add_child(d)
+	d.global_position = on_ground(at)
+	return d
+
+
+## Paint on the ground with no glow of its own: a pad, a shadow, a patch of reeds.
+func ground_paint(at: Vector3, color: Color, radius: float) -> Decal:
+	return ground_cue(at, color, radius, 0.0)
+
+
+## A soft glowing billboard picture (no ball, no disc): &"heart", &"star". `size` in metres.
+func glow_sprite(kind: StringName, at: Vector3, size: float, color: Color) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = GroundCueScript.picture(kind)
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.transparent = true
+	s.modulate = color
+	s.pixel_size = size / float(GroundCueScript.SIZE)
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(s)
+	s.global_position = at
+	return s
 
 
 func sound(id: StringName, at: Vector3 = Vector3.INF) -> void:

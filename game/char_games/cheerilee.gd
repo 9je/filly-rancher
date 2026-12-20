@@ -14,7 +14,7 @@ var board_at := Vector3.ZERO
 var pads: Array[Vector3] = []
 var pad_kind: Array[StringName] = []
 var pad_items: Array[Node3D] = []
-var pad_rings: Array[MeshInstance3D] = []
+var pad_rings: Array[Node3D] = []
 var shown: Node3D
 var answer: StringName = &"apple"
 var asked: Array[StringName] = []
@@ -65,7 +65,7 @@ func _setup() -> void:
 	for i in 3:
 		var at := open_spot(c + toward * 2.5 + across * float(i - 1) * 2.8, 0.9)
 		pads.append(at)
-		prop(&"cylinder", Vector3(1.4, 0.06, 1.4), Color(0.95, 0.9, 0.78), at + Vector3(0, 0.03, 0))
+		ground_paint(at, Color(0.95, 0.9, 0.78), 0.75)
 		prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.55, 0.35, 0.2), at + Vector3(0, 0.35, 0))
 		var r := marker(at, Color(1.0, 0.85, 0.3))
 		r.scale = Vector3(0.75, 1.0, 0.75)

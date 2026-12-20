@@ -13,7 +13,7 @@ var posts: Array[Vector3] = []
 var glasses: Array[Node3D] = []
 var tops: Array[Node3D] = []
 var bots: Array[Node3D] = []
-var ring: MeshInstance3D
+var ring: Node3D
 var active := -1
 var left := 0.0
 var full := 1.0

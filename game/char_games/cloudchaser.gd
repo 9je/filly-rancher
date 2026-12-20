@@ -77,7 +77,7 @@ func _make_cloud(from: Vector3, wait: float) -> Dictionary:
 		d.reparent(n)
 		d.position = Vector3(randf_range(-0.5, 0.5), -0.5 - randf() * 1.0, randf_range(-0.4, 0.4))
 		drops.append(d)
-	var sh := prop(&"cylinder", Vector3(1.4, 0.02, 1.4), Color(0.25, 0.35, 0.25), on_ground(from) + Vector3(0, 0.02, 0))
+	var sh := ground_paint(from, Color(0.1, 0.16, 0.12, 0.55), 0.75)
 	n.visible = wait <= 0.0
 	sh.visible = n.visible
 	return {"node": n, "shadow": sh, "from": from, "on": true, "drops": drops, "wait": wait}

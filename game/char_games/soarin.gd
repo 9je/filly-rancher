@@ -14,7 +14,7 @@ var stand := Vector3.ZERO
 var pie: MeshInstance3D
 var pie_mat: StandardMaterial3D
 var filling: MeshInstance3D
-var ring: MeshInstance3D
+var ring: Node3D
 ## counter, carried (by player), his (in the show), gone
 var where: StringName = &"counter"
 var heat := 1.0

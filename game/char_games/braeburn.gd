@@ -10,7 +10,7 @@ const STOPS := 4
 var her_start := Vector3.ZERO
 var stops: Array[Vector3] = []
 var marks: Array[Node3D] = []
-var ring: MeshInstance3D
+var ring: Node3D
 var ring_r := 3.3
 var speed := 3.0
 var leg := 0
@@ -74,10 +74,8 @@ func start_play() -> void:
 func step(delta: float, _dist: float) -> void:
 	_follow_ring()
 	var inside := flat(player.global_position, pony.global_position) < ring_r
-	var mat := ring.material_override as StandardMaterial3D
 	var c := Color(1.0, 0.85, 0.3) if inside or not walking else Color(1.0, 0.35, 0.25)
-	mat.albedo_color = c
-	mat.emission = c
+	GroundCueScript.set_color(ring as Decal, c)
 	if presenting > 0.0:
 		presenting -= delta
 		return

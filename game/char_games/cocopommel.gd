@@ -17,7 +17,7 @@ var home := Vector3.ZERO
 var wind := Vector3(1, 0, 0)
 var scarf: Node3D
 var segs: Array[MeshInstance3D] = []
-var rest_ring: MeshInstance3D
+var rest_ring: Node3D
 var streaks: Array[MeshInstance3D] = []
 ## worn, rest, warn, fly, caught
 var st: StringName = &"worn"

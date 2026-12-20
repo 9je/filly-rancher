@@ -8,7 +8,7 @@ const NEED := 3
 const RING := 1.3
 
 var spot := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var steam: Array = []
 var breath := 0.0
 var breaths := 0

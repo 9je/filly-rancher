@@ -21,7 +21,7 @@ var cone_mat: StandardMaterial3D
 var cone_yaw := 0.0
 var cone_k := 1.0
 var heading := Vector3(0, 0, -1)
-var trail: MeshInstance3D
+var trail: Node3D
 var decoy: MeshInstance3D
 var decoy_gone := false
 ## walk, wind (folding the forward wedge), turn (opening behind), hold, back, wait

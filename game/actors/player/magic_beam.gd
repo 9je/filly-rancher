@@ -83,6 +83,7 @@ extends Node3D
 ## fresh clone has not built it yet.
 
 const LayersScript := preload("res://world/collision_layers.gd")
+const GroundCueScript := preload("res://world/ground_cue.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const PonyScript := preload("res://actors/pony/pony.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
@@ -1596,7 +1597,9 @@ func get_target() -> Node3D:
 
 
 var _target: Node3D = null
-var _target_ring: MeshInstance3D = null
+var _target_ring: Decal = null
+## The aim mark's ring, painted on the ground (M10).
+var _mark_decal: Decal = null
 ## A small chevron over her head, drawn over everything: the pick still reads when your own
 ## pony or a fence stands between the lens and her (the first evidence shot hid the ring).
 var _target_marker: MeshInstance3D = null
@@ -1669,21 +1672,10 @@ func _place_target_ring() -> void:
 			_target_marker.visible = false
 		return
 	if _target_ring == null:
-		_target_ring = MeshInstance3D.new()
+		# A soft pool of light painted on the ground at her hooves (M10: it was a torus that
+		# sank into a slope on one side and floated on the other).
+		_target_ring = GroundCueScript.make(Color(TARGET_COLOR, 0.9), 0.7, 1.6)
 		_target_ring.name = "BeamTargetRing"
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.55
-		torus.outer_radius = 0.68
-		torus.rings = 32
-		torus.ring_segments = 6
-		_target_ring.mesh = torus
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = TARGET_COLOR
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color.a = 0.85
-		_target_ring.material_override = mat
-		_target_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_target_ring.top_level = true
 		add_child(_target_ring)
 		_target_marker = MeshInstance3D.new()
@@ -1710,8 +1702,8 @@ func _place_target_ring() -> void:
 	_target_marker.global_transform = Transform3D(Basis(Vector3.UP, _elapsed * 2.0),
 		t.global_position + Vector3(0, 2.05 + bob, 0))
 	var pulse := 1.0 + 0.08 * sin(_elapsed * 6.0)
-	_target_ring.global_transform = Transform3D(Basis().scaled(Vector3(pulse, 0.25, pulse)),
-		t.global_position + Vector3(0, 0.04, 0))
+	_target_ring.global_transform = Transform3D(Basis().scaled(Vector3(pulse, 1.0, pulse)),
+		t.global_position)
 
 
 ## A wild pony, or any loose rigid body. The rigid bodies cost almost nothing to support
@@ -2330,6 +2322,8 @@ func _draw_effect() -> void:
 func _draw_mark() -> void:
 	if not has_mark():
 		_mark_mesh.visible = false
+		if _mark_decal != null:
+			_mark_decal.visible = false
 		return
 
 	# Two axes spanning the marked surface, so the ring lies flat ON a slope rather than
@@ -2345,20 +2339,23 @@ func _draw_mark() -> void:
 	var outer: float = MARK_LOCKED_RADIUS if locked else MARK_RADIUS
 	# The same slow pulse the tip glow uses, so the two read as one effect.
 	outer *= 1.0 + 0.06 * sin(_elapsed * 9.0)
-	var inner: float = maxf(outer - MARK_THICKNESS, 0.01)
 	var color: Color = MARK_LOCKED_COLOR if locked else beam_color
 
 	var mesh: ImmediateMesh = _mark_mesh.mesh
 	mesh.clear_surfaces()
 	_mark_material.albedo_color = Color(color.r, color.g, color.b, 0.9 if locked else 0.55)
 	_mark_material.emission = color
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _mark_material)
-	for i in range(MARK_SEGMENTS + 1):
-		var angle := TAU * float(i) / float(MARK_SEGMENTS)
-		var dir := right * cos(angle) + forward * sin(angle)
-		mesh.surface_add_vertex(_mark_point + dir * inner)
-		mesh.surface_add_vertex(_mark_point + dir * outer)
-	mesh.surface_end()
+	# The ring itself is painted onto the ground (M10): it drew through the terrain before
+	# (no depth test), so on a hillside it hung in the air. A decal lies on the slope.
+	if _mark_decal == null:
+		_mark_decal = GroundCueScript.make(color, outer, 1.4)
+		_mark_decal.name = "BeamMarkCue"
+		_mark_decal.top_level = true
+		add_child(_mark_decal)
+	GroundCueScript.set_color(_mark_decal, Color(color.r, color.g, color.b, 0.9 if locked else 0.6))
+	GroundCueScript.set_radius(_mark_decal, outer)
+	_mark_decal.global_transform = Transform3D(Basis(right, _mark_normal, forward), _mark_point)
+	_mark_decal.visible = true
 
 	# The drop line, when the beam ran out in mid-air above the ground it marked.
 	var drop := _ray_end - _mark_point
@@ -2393,6 +2390,8 @@ func _hide_effect() -> void:
 		_glow_mesh.visible = false
 	if _mark_mesh != null:
 		_mark_mesh.visible = false
+	if _mark_decal != null:
+		_mark_decal.visible = false
 
 
 # --- mounting -------------------------------------------------------------------------
