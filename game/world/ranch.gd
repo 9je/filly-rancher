@@ -135,6 +135,7 @@ const HuntScript := preload("res://actors/player/hunt.gd")
 ## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
 const TuningScript := preload("res://systems/tuning.gd")
 const FollowerLineScript := preload("res://actors/player/follower_line.gd")
+const PonyNavScript := preload("res://world/pony_nav.gd")
 const HuntMagicBeamScript := preload("res://actors/player/magic_beam.gd")
 const PropsScript := preload("res://world/props.gd")
 const GateWatchdogScript := preload("res://scripts/gate_watchdog.gd")
@@ -1319,6 +1320,7 @@ func _ready() -> void:
 	_quiet_tiny_shadows(self)
 	_maybe_open_creation()
 	_apply_debug_start()
+	_setup_pony_nav()
 	boot_done = true
 	LoadingScreenScript.release()
 
@@ -3271,6 +3273,7 @@ func _build_decor() -> void:
 		_decor.height_at = func(x: float, z: float) -> float: return terrain.height_at(x, z)
 	add_child(_decor)
 	_decor.build(_game_state.story)
+	_nav_changed()
 
 
 func _on_buy_requested(item: ShopItem) -> void:
@@ -3766,10 +3769,16 @@ func _apply_unlocks() -> void:
 func _apply_permits() -> void:
 	if _game_state == null:
 		return
+	var changed := false
 	for fence in get_region_fences():
 		if fence.region() == null:
 			continue
-		fence.set_open(_game_state.unlocks.has(String(fence.region().permit_id())))
+		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
+		changed = changed or open != fence.is_open()
+		fence.set_open(open)
+	# A gate that swung is a way through (or not) for a pony walking home (world/pony_nav.gd).
+	if changed:
+		_nav_changed()
 
 
 ## Every RegionFence under $Regions, in scene order. Empty before _ready() has built them.
@@ -5415,6 +5424,36 @@ func _pay_survey(who: String) -> void:
 ## count of carried ponies stays true. Walking a follower through a pen's gate pens her.
 var hunt: Hunt = null
 var follower_line: FollowerLine = null
+## The valley's navigation mesh for ponies walking somewhere far (world/pony_nav.gd; G9).
+var pony_nav: Node = null
+
+
+## Bake it once the world stands, and again whenever what stands in a pony's way changes: a
+## pen built or taken down (a slot's children), a region gate opened (_apply_permits), a
+## decoration put up (_build_decor).
+func _setup_pony_nav() -> void:
+	if pony_nav != null:
+		return
+	pony_nav = PonyNavScript.new()
+	pony_nav.name = "PonyNav"
+	add_child(pony_nav)
+	pony_nav.call("setup", self)
+	if plots_root != null:
+		for slot in plots_root.get_children():
+			slot.child_entered_tree.connect(_nav_slot_changed)
+			slot.child_exiting_tree.connect(_nav_slot_changed)
+
+
+## Only a solid coming or going counts: a placement ghost or a sign is not in a pony's way, and
+## a rebake for every hover would keep a worker thread busy for nothing.
+func _nav_slot_changed(node: Node) -> void:
+	if node is CollisionObject3D and not (node is Area3D):
+		_nav_changed()
+
+
+func _nav_changed() -> void:
+	if pony_nav != null and is_instance_valid(pony_nav):
+		pony_nav.call("request_rebake")
 
 
 func _bind_hunt() -> void:
