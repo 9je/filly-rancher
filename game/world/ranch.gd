@@ -129,6 +129,7 @@ signal gate_report_finished(all_ok: bool)
 ## (0 for a loser) and which lane won. A gate hangs off this rather than polling the track.
 signal race_settled(payout: int, winner: int)
 
+const AutoQualityScript := preload("res://systems/auto_quality.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const HuntScript := preload("res://actors/player/hunt.gd")
 ## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
@@ -2971,6 +2972,11 @@ func _bind_pause_menu() -> void:
 	_settings = SettingsScript.new()
 	_settings.load_from()
 	_apply_settings()
+	var aq := Node.new()
+	aq.name = "AutoQuality"
+	aq.set_script(AutoQualityScript)
+	aq.set("settings", _settings)
+	add_child(aq)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.

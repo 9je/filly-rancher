@@ -49,6 +49,10 @@ var lamp_glass: Array[ShaderMaterial] = []
 const LAMP_HEAD_LOCAL := Vector3(0, 183.9, 0)
 ## Props whose cast shadow is a long thin line on the lawn (round 4: the strings of the town's
 ## banners and the wire arch drew one across the Depot lawn); their own flags lose theirs too.
+## Prop chunking (see the placement loop): the square side, and small props' draw distance.
+const PROP_CHUNK := 32.0
+const SMALL_PROP := 3.5
+const SMALL_RANGE := 70.0
 const NO_SHADOW_KEYS := ["rnl_ponyville_banner", "rnl_wirearch"]
 
 
@@ -151,10 +155,6 @@ func _build_props() -> void:
 			missing += 1
 			continue
 		var xfs: Array = entry.xf
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = xfs.size()
 		var lo := _vec(entry.aabb[0])
 		var hi := _vec(entry.aabb[1])
 		var size := (hi - lo).abs()  # Blender local: x, y footprint, z height
@@ -177,23 +177,48 @@ func _build_props() -> void:
 			if is_tree:
 				tree_spots.append(gx * _trunk_offset(mesh, key))
 		xfs = kept
-		mm.instance_count = xfs.size()
+		# ONE MULTIMESH PER PROP PER PROP_CHUNK SQUARE (owner playtest 2026-12-19: "pretty freaking
+		# laggy"). A single MultiMesh spanning the map is never culled: every pool-table chair and
+		# apple tree on the map was drawn every frame, about 6 M triangles. Chunked, the ones
+		# behind the camera are skipped, and small props (a world size under SMALL_PROP m) stop
+		# drawing past SMALL_RANGE.
+		var cells := {}
+		var small := true
 		for i in xfs.size():
 			var xf := to_godot(xfs[i])
 			xf.origin.y += pad_delta(xf.origin.x, xf.origin.z)
-			mm.set_instance_transform(i, xf)
 			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
 			if is_tree:
 				_canopy(xf, mesh)
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = key
-		mmi.multimesh = mm
-		if NO_SHADOW_KEYS.any(func(k: String) -> bool: return key.begins_with(k)):
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if key == "rnl_lamppost":
-			for i in xfs.size():
-				lamp_heads.append(mm.get_instance_transform(i) * LAMP_HEAD_LOCAL)
-		holder.add_child(mmi)
+			if key == "rnl_lamppost":
+				lamp_heads.append(xf * LAMP_HEAD_LOCAL)
+			var wsz := (xf * _local_aabb(lo, hi)).size
+			if maxf(wsz.x, maxf(wsz.y, wsz.z)) > SMALL_PROP:
+				small = false
+			var ck := Vector2i(floori(xf.origin.x / PROP_CHUNK), floori(xf.origin.z / PROP_CHUNK))
+			if not cells.has(ck):
+				cells[ck] = []
+			cells[ck].append(xf)
+		var first := true
+		for ck: Vector2i in cells:
+			var list: Array = cells[ck]
+			var cm := MultiMesh.new()
+			cm.transform_format = MultiMesh.TRANSFORM_3D
+			cm.mesh = mesh
+			cm.instance_count = list.size()
+			for i in list.size():
+				cm.set_instance_transform(i, list[i])
+			var mmi := MultiMeshInstance3D.new()
+			# The first chunk keeps the bare key (tests and probes look props up by it).
+			mmi.name = key if first else "%s@%d_%d" % [key, ck.x, ck.y]
+			first = false
+			mmi.multimesh = cm
+			if NO_SHADOW_KEYS.any(func(k: String) -> bool: return key.begins_with(k)):
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if small and key != "rnl_lamppost":
+				mmi.visibility_range_end = SMALL_RANGE
+				mmi.visibility_range_end_margin = 6.0
+			holder.add_child(mmi)
 	_dress(meshes, holder, solids)
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
 

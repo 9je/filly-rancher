@@ -206,23 +206,39 @@ func _plant_ridges() -> void:
 		var spots: Array = kinds[k][1]
 		if spots.is_empty():
 			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = kinds[k][0]
-		mm.instance_count = spots.size()
+		# CHUNKED (owner playtest 2026-12-19, lag): one MultiMesh per RIDGE_CHUNK square, so the
+		# ridge behind the camera is culled; one per shape drew all ~2.4 M triangles each frame.
+		# The rng is drawn in the same order as before, so every tree stands where it stood.
+		var cells := {}
 		for i in spots.size():
 			var sz := rng.randf_range(3.2, 5.6)
 			var tall := rng.randf_range(0.9, 1.25) * (1.5 if k == 1 else 1.0)
 			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sz, sz * tall, sz)), spots[i])
-			mm.set_instance_transform(i, xf)
 			var green: Color = RIDGE_GREENS[rng.randi() % RIDGE_GREENS.size()]
-			mm.set_instance_color(i, green.darkened(0.22) if k == 1 else green)
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "RidgeTrees%d" % k
-		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
+			var ck := Vector2i(floori(xf.origin.x / RIDGE_CHUNK), floori(xf.origin.z / RIDGE_CHUNK))
+			if not cells.has(ck):
+				cells[ck] = []
+			cells[ck].append([xf, green.darkened(0.22) if k == 1 else green])
+		var first := true
+		for ck: Vector2i in cells:
+			var list: Array = cells[ck]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = kinds[k][0]
+			mm.instance_count = list.size()
+			for i in list.size():
+				mm.set_instance_transform(i, list[i][0])
+				mm.set_instance_color(i, list[i][1])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = ("RidgeTrees%d" % k) if first else ("RidgeTrees%d@%d_%d" % [k, ck.x, ck.y])
+			first = false
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
+
+
+const RIDGE_CHUNK := 60.0
 
 
 ## The show-style trunk colour of the valley's own trees (saa_tree_*), a dusky lavender.

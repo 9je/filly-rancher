@@ -79,6 +79,10 @@ var voice_volume := 1.0
 enum Quality { LOW, MEDIUM, HIGH }
 const QUALITY_NAMES: Array[String] = ["Low", "Medium", "High"]
 var quality: int = Quality.HIGH
+## THE GAME PICKS THE PRESET until the player does (owner playtest 2026-12-19, a friend's PC
+## "pretty freaking laggy"): first run, an integrated GPU starts Low; in play, a run of slow
+## frames steps the preset down (systems/auto_quality.gd). Choosing a preset in the menu ends it.
+var quality_auto := true
 var vsync := true
 
 ## THE WINDOW. Windowed at `resolution`, borderless fullscreen at the desktop's own size, or
@@ -154,7 +158,7 @@ var session_log := false
 ## Every field the settings menu edits, in one list, so a draft can be copied and compared
 ## without each caller naming them all. `fullscreen` is not here: it is a view of window_mode.
 const FIELDS: Array[StringName] = [&"master_volume", &"music_volume", &"ambient_volume",
-	&"effects_volume", &"ui_volume", &"voice_volume", &"quality", &"vsync", &"window_mode",
+	&"effects_volume", &"ui_volume", &"voice_volume", &"quality", &"quality_auto", &"vsync", &"window_mode",
 	&"resolution", &"fov", &"max_fps", &"mouse_sensitivity", &"stick_sensitivity",
 	&"invert_look", &"bindings", &"pad_bindings", &"show_controls_chip", &"show_checklist", &"pause_on_focus_loss",
 	&"pony_chatter", &"show_guide", &"camera_shake", &"text_size", &"autohop", &"session_log"]
@@ -194,6 +198,7 @@ func load_from(path: String = "") -> void:
 	var target := settings_path if path.is_empty() else path
 	var cfg := ConfigFile.new()
 	if cfg.load(target) != OK:
+		quality = first_run_quality()
 		return
 	master_volume = clampf(float(cfg.get_value(SECTION, "master_volume", master_volume)), 0.0, 1.0)
 	ambient_volume = clampf(float(cfg.get_value(SECTION, "ambient_volume", ambient_volume)), 0.0, 1.0)
@@ -205,6 +210,7 @@ func load_from(path: String = "") -> void:
 	music_volume = clampf(float(cfg.get_value(SECTION, "music_volume", music_volume)), 0.0, 1.0)
 	voice_volume = clampf(float(cfg.get_value(SECTION, "voice_volume", voice_volume)), 0.0, 1.0)
 	quality = clampi(int(cfg.get_value(SECTION, "quality", quality)), 0, Quality.HIGH)
+	quality_auto = bool(cfg.get_value(SECTION, "quality_auto", true))
 	fullscreen = bool(cfg.get_value(SECTION, "fullscreen", fullscreen))
 	window_mode = clampi(int(cfg.get_value(SECTION, "window_mode", window_mode)), 0, WindowMode.EXCLUSIVE)
 	vsync = bool(cfg.get_value(SECTION, "vsync", vsync))
@@ -261,6 +267,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "music_volume", music_volume)
 	cfg.set_value(SECTION, "voice_volume", voice_volume)
 	cfg.set_value(SECTION, "quality", quality)
+	cfg.set_value(SECTION, "quality_auto", quality_auto)
 	cfg.set_value(SECTION, "fullscreen", fullscreen)
 	cfg.set_value(SECTION, "vsync", vsync)
 	cfg.set_value(SECTION, "window_mode", window_mode)
@@ -340,6 +347,16 @@ func step_quality(direction: int) -> bool:
 	quality = next
 	changed.emit()
 	return true
+
+
+## The preset a first run starts on: Low on an integrated or software GPU, High otherwise.
+static func first_run_quality() -> int:
+	if DisplayServer.get_name() == "headless":
+		return Quality.HIGH
+	var t := RenderingServer.get_video_adapter_type()
+	if t == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or t == RenderingDevice.DEVICE_TYPE_CPU:
+		return Quality.LOW
+	return Quality.HIGH
 
 
 ## Take every FIELDS value from `other` (the settings menu's draft and its snapshot).
@@ -523,6 +540,9 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	if viewport == null:
 		return
 	viewport.scaling_3d_scale = [0.67, 0.85, 1.0][quality]
+	# Mesh LODs drop detail sooner on the lower presets (the props have LOD chains since the
+	# 2026-12-20 lag pass).
+	viewport.mesh_lod_threshold = [4.0, 2.0, 1.0][quality]
 	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == Quality.LOW else Viewport.SCREEN_SPACE_AA_DISABLED
 	# P9 item 57: High is the project's own 8192 (P8 S4 chose it for clean hard edges); this

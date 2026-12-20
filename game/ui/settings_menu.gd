@@ -415,7 +415,11 @@ func _step(key: StringName, dir: int) -> bool:
 			d.resolution = list[next]
 			return true
 		&"quality":
-			return _set_int(&"quality", clampi(d.quality + dir, 0, SettingsScript.Quality.HIGH))
+			# The player's own pick: the game stops choosing for her (systems/auto_quality.gd).
+			var moved := _set_int(&"quality", clampi(d.quality + dir, 0, SettingsScript.Quality.HIGH))
+			if moved:
+				d.quality_auto = false
+			return moved
 		&"text_size":
 			var at := maxi(SettingsScript.TEXT_SIZES.find(d.text_size), 0)
 			return _set_int(&"text_size", SettingsScript.TEXT_SIZES[clampi(at + dir, 0, SettingsScript.TEXT_SIZES.size() - 1)])
