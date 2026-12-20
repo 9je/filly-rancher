@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CharacterDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/character_def.gd" id="1_char"]
+
+[resource]
+script = ExtResource("1_char")
+id = &"mayor"
+display_name = "Mayor Mare"
+char_seed = 303
+gen = {"race": &"earth", "marked": true, "talent": &"reading"}
+look = {"donor": "cheerilee", "coat": "d9c39a", "mane": "b4b3c2", "mane2": "cfcedb", "tail": "b4b3c2", "eyes": "6f93b8"}
+voice_pitch = 0.95
+voice_timbre = 3
+never_blinks = false
+blurb = "Mayor of Ponyville. She hired you."

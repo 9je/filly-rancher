@@ -1,0 +1,93 @@
+extends SceneTree
+## THE NEW-GAME INTRO, IN THE GAME (2026-12-20, D1-D3): boots a new game as a player does
+## (creator confirmed), lets the Mayor's welcome play, and saves a still every 0.5 s of it
+## (and of the first tour beat, with --tour) to <out>/s<frame>.png. Prints INTRO_* lines.
+##   gpu_run.sh intro "<out>/done.txt" --fixed-fps 30 -s res://scenes/test/intro_probe.gd -- --out=<dir> [--tour]
+const BootIntentScript := preload("res://world/boot_intent.gd")
+const WorldStateScript := preload("res://systems/world_state.gd")
+
+var out := "/tmp/intro_probe"
+var tour := false
+var ranch: Node
+var player: Node3D
+var _grab_on := false
+var _n := 0
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a == "--tour":
+			tour = true
+	DirAccess.make_dir_recursive_absolute(out)
+	process_frame.connect(_grab)
+	_run.call_deferred()
+
+
+func _grab() -> void:
+	if not _grab_on:
+		return
+	_n += 1
+	if _n % 15 == 0:
+		root.get_viewport().get_texture().get_image().save_png(out.path_join("s%05d.png" % _n))
+
+
+func _run() -> void:
+	root.get_window().size = Vector2i(1280, 720)
+	BootIntentScript.driven = true
+	BootIntentScript.request_new_game()
+	change_scene_to_file("res://world/ranch.tscn")
+	for i in 3000:
+		await process_frame
+		ranch = current_scene
+		if ranch != null and ranch.get("people") != null and i > 30:
+			break
+	var w: Object = null
+	for i in 3000:
+		await process_frame
+		var cs: Node = ranch.get("creation_screen")
+		if cs != null and bool(cs.call("is_open")):
+			cs.call("confirm")
+		w = ranch.get("_world")
+		if w != null and i > 10:
+			w.call("pin", WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
+		if Cinematic.is_playing():
+			break
+	player = ranch.get("player") as Node3D
+	print("INTRO_START player=%s" % str(player.global_position))
+	var depot := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
+	var market := ranch.get_node_or_null(^"Buildings/Market") as Node3D
+	print("INTRO_PLACES depot=%s market=%s" % [str(depot.global_position), str(market.global_position)])
+	_grab_on = true
+	var t0 := Engine.get_process_frames()
+	while Cinematic.is_playing():
+		await process_frame
+	print("INTRO_END frames=%d" % (Engine.get_process_frames() - t0))
+	for i in 45:
+		await process_frame
+	var tumble: Node3D = ranch.get("people").call("npc", &"tumble")
+	print("INTRO_AFTER tumble=%s following=%s flags=%s" % [str(tumble.global_position) if tumble != null else "none",
+		str(tumble.get("mode")) if tumble != null else "-", str(ranch.call("get_story").flags.keys())])
+	print("INTRO_OBJECTIVE %s" % str(ranch.call("current_objective")))
+	if tour:
+		# Walk-free: set her down near the pens and let the beat play.
+		var place: Array = ranch.call("_guide_place", &"pens")
+		var at: Vector3 = (place[0] as Node3D).global_position
+		player.global_position = at + Vector3(6.0, 1.0, 0.0)
+		for i in 120:
+			await process_frame
+			if Cinematic.is_playing():
+				break
+		print("INTRO_TOUR_BEAT playing=%s" % str(Cinematic.is_playing()))
+		while Cinematic.is_playing():
+			await process_frame
+		for i in 30:
+			await process_frame
+		print("INTRO_TOUR_NEXT %s" % str(ranch.call("current_objective")))
+	_grab_on = false
+	var f := FileAccess.open(out.path_join("done.txt"), FileAccess.WRITE)
+	f.store_string("done")
+	f.close()
+	print("INTRO_OK")
+	quit()
