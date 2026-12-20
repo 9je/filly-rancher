@@ -619,6 +619,8 @@ func present_ids() -> Dictionary:
 			var d: PonyData = n.call("get_data")
 			if d != null and not StockPaletteScript.is_stock_id(d.id):
 				out[d.id] = true
+	for q: Dictionary in _arrivals:
+		out[(q["data"] as PonyData).id] = true
 	if gone_ids.is_valid():
 		for id in gone_ids.call():
 			if not StockPaletteScript.is_stock_id(StringName(id)):
