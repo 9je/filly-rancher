@@ -132,6 +132,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		g.set(&"pony", pony)
 		g.set(&"player", player)
 		g.set(&"world", world)
+		g.set(&"rig", rig)
+		g.set(&"tier", game_tier(pony))
 		var hunt := get_parent()
 		if hunt != null and "say" in hunt:
 			g.set(&"say_fn", hunt.get(&"say"))
@@ -168,6 +170,30 @@ func _char_end(pony: Node3D) -> void:
 		pony.set(&"scene_hold", false)
 		pony.set(&"scene_pose", &"")
 		pony.set(&"trust_engaged", false)
+
+
+## HARDER LATER (playtest 2026-12-20 G5): 0 for the first pony and Day 1, 1 from Day 2,
+## 2 from Day 3; a rare pony asks one step more. The first pony is always 0.
+var day_fn: Callable
+var first_fn: Callable
+
+
+func game_tier(pony: Node3D) -> int:
+	if first_fn.is_valid() and bool(first_fn.call()):
+		return 0
+	var day := int(day_fn.call()) if day_fn.is_valid() else 1
+	var t := 0 if day <= 1 else (1 if day == 2 else 2)
+	if _rare(pony):
+		t += 1
+	return clampi(t, 0, 2)
+
+
+## The game whose pony the player has walked up to mid-game (E: she shows it again).
+func _char_ask() -> Node3D:
+	for g: Node3D in _games.values():
+		if g != null and is_instance_valid(g) and g.has_method("can_ask") and bool(g.call("can_ask")):
+			return g
+	return null
 
 
 ## The game the player is standing in, if its action button is live.
@@ -591,7 +617,7 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 ## The interact offer while the player stands at a glutton's tree.
 func offer(key: String) -> String:
 	# A character game shows the button alone: no words (owner: read nothing).
-	if _char_offer() != null:
+	if _char_offer() != null or _char_ask() != null:
 		return key
 	var st := _buck_here()
 	if not st.is_empty():
@@ -608,6 +634,10 @@ func work(fresh: bool) -> void:
 	var g := _char_offer()
 	if g != null:
 		g.call("act")
+		return
+	var asked := _char_ask()
+	if asked != null:
+		asked.call("ask")
 		return
 	var f := _flower_offer()
 	if not f.is_empty():

@@ -21,6 +21,11 @@ static func dark() -> bool:
 	return PonyTraitsScript.night or PonyTraitsScript.dusk
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -153,3 +158,12 @@ func bot(want_win: bool) -> Dictionary:
 	if want_win:
 		return {"to": Vector3.INF, "look": (stars[mini(next, stars.size() - 1)] as Node3D).global_position}
 	return {"to": Vector3.INF, "look": (stars[stars.size() - 1] as Node3D).global_position}
+
+
+func demo_reset() -> void:
+	_clear()
+
+
+## Her show is in the sky: the lens looks up at the middle star.
+func demo_focus() -> Vector3:
+	return (stars[1] as Node3D).global_position if stars.size() > 1 else super()

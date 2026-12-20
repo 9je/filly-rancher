@@ -464,6 +464,22 @@ var ground_guard := true
 ## one place.
 var _look_pitch := 0.0
 
+## THE "WATCH ME" BEAT (playtest 2026-12-20 G1): a character game's show eases the lens round
+## to frame her and her target for a couple of seconds, then hands the lens back. The look
+## input is ignored while it frames, so the player cannot fight it.
+var _frame_point := Vector3.INF
+var _frame_left := 0.0
+## How fast the lens turns to the framed point (per second, exponential).
+const FRAME_RATE := 4.5
+
+## SKY LOOK (playtest 2026-12-20 M11): the owner does not want a full range of look, but a sky
+## game (Twilight's stars) widens the upward limit while it runs. The limit eases between the
+## two so the lens never snaps; set_sky_look(false) brings it (and the lens) back down.
+const SKY_PITCH_MAX_DEG := 58.0
+const PITCH_EASE_DEG_PER_S := 50.0
+var _pitch_max := PITCH_MAX_DEG
+var _pitch_max_want := PITCH_MAX_DEG
+
 ## Every MeshInstance3D belonging to the body this rig is mounted on, collected once in
 ## _ready(). See FADE_START.
 var _subject_meshes: Array[MeshInstance3D] = []
@@ -541,6 +557,7 @@ func _process(delta: float) -> void:
 	if stick != Vector2.ZERO:
 		add_look_delta(stick.x * stick_sensitivity * delta, stick.y * stick_sensitivity * delta)
 
+	_ease_frame_and_limit(delta)
 	_apply_tuned_distance()
 	if Input.is_action_just_pressed("zoom_in"):
 		add_zoom_delta(-ZOOM_STEP)
@@ -629,9 +646,11 @@ func _apply_shake(delta: float) -> void:
 ## tests can drive the clamp and the yaw/pitch math directly without constructing
 ## InputEventMouseMotion objects or a live viewport.
 func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
+	if _frame_left > 0.0:
+		return
 	rotation.y -= delta_yaw
 	var pitch := -delta_pitch if invert_look else delta_pitch
-	_look_pitch = clampf(_look_pitch - rad_to_deg(pitch), PITCH_MIN_DEG, PITCH_MAX_DEG)
+	_look_pitch = clampf(_look_pitch - rad_to_deg(pitch), PITCH_MIN_DEG, _pitch_max)
 	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
 
 
@@ -642,6 +661,47 @@ func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 func reset_look(yaw: float) -> void:
 	global_rotation.y = yaw
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+
+
+## Ease the lens round to look at `point` for `seconds`, then hand it back (G1).
+func frame_point(point: Vector3, seconds: float) -> void:
+	_frame_point = point
+	_frame_left = seconds
+
+
+func is_framing() -> bool:
+	return _frame_left > 0.0
+
+
+## Widen (true) or restore (false) the upward look limit, eased (M11).
+func set_sky_look(on: bool) -> void:
+	_pitch_max_want = SKY_PITCH_MAX_DEG if on else PITCH_MAX_DEG
+
+
+func get_pitch_max_degrees() -> float:
+	return _pitch_max
+
+
+func _ease_frame_and_limit(delta: float) -> void:
+	if not is_equal_approx(_pitch_max, _pitch_max_want):
+		_pitch_max = move_toward(_pitch_max, _pitch_max_want, PITCH_EASE_DEG_PER_S * delta)
+		if _look_pitch > _pitch_max:
+			_look_pitch = _pitch_max
+			_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+	if _frame_left <= 0.0:
+		return
+	_frame_left -= delta
+	var to := _frame_point - global_position
+	var flat_len := Vector2(to.x, to.z).length()
+	if flat_len < 0.2:
+		return
+	var k := 1.0 - exp(-FRAME_RATE * delta)
+	global_rotation.y = lerp_angle(global_rotation.y, atan2(-to.x, -to.z), k)
+	# The lens sits behind and above the pivot: aim a touch under the true angle so the
+	# point lands mid-frame rather than at the top edge.
+	var want := clampf(rad_to_deg(atan2(to.y, flat_len)) - 6.0, PITCH_MIN_DEG, _pitch_max)
+	_look_pitch = lerpf(_look_pitch, want, k)
 	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
 
 

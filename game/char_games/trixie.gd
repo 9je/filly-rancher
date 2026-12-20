@@ -30,6 +30,11 @@ var _next: StringName = &""
 var _set_up := false
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func begin() -> void:
 	pass
 
@@ -251,3 +256,15 @@ func _swaps_for_round() -> int:
 	if eased:
 		return 2
 	return 3 + found
+
+
+func demo_reset() -> void:
+	_shown = 0
+	state = &"idle"
+	for h in 3:
+		hats[h].global_position = slots[slot_of[h]]
+
+
+## Her table: the middle hat, between her and you.
+func demo_focus() -> Vector3:
+	return slots[1] + Vector3(0, 0.6, 0) if slots.size() > 1 else super()

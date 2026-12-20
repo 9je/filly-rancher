@@ -36,6 +36,32 @@ var misses := 0
 var done := false
 var won := false
 
+## SHOW, DON'T TELL (playtest 2026-12-20 G1: "if you weren't looking in their direction when
+## they'd have that text, then you're just completely lost"). Her show waits until you are
+## close enough to see it (SHOW_RADIUS); she beckons till then. When it starts the camera eases
+## round to frame her and her target (demo_focus()) for FRAME_SECONDS, then hands back, so a
+## player who was looking elsewhere still sees it. Mid-game, walk up to her and press E (the
+## button shows when nothing else is on offer): she shows it again (ask()).
+const SHOW_RADIUS := 14.0
+const FRAME_SECONDS := 2.8
+const ASK_RADIUS := 2.6
+## The camera rig (set by the host; else found from the active camera).
+var rig: Object = null
+## True for a game whose show can run again mid-game (demo() keyed on its show time, or put
+## back by demo_reset(), and start_play() sets the round up afresh). Otherwise ask() frames
+## her game, and she looks at you, nods and says her line again (remind()).
+var replayable := false
+## Her first line of the show (say() keeps it): what remind() says again.
+var line := ""
+var _show_live := false
+var _show_from := 0.0
+var _beckon_t := 0.0
+## The middle of her game, from arena() (the default demo_focus()).
+var _arena_c := Vector3.INF
+## How hard: 0 the first pony / early days, 1 Day 2+, 2 Day 3+ or a rare pony (G5). Set by
+## the host before begin(); games read it in their setup.
+var tier := 0
+
 
 ## Set up props. Override. (Called once, then the SHOW phase runs.)
 func begin() -> void:
@@ -77,6 +103,30 @@ func make_easier() -> void:
 	pass
 
 
+## Where the camera looks during her show: her and her target. Override for a game whose
+## target is not near her middle (Twilight's sky, a course of logs).
+func demo_focus() -> Vector3:
+	if pony == null:
+		return Vector3.INF
+	var her := pony.global_position + Vector3(0, 0.9, 0)
+	if _arena_c == Vector3.INF:
+		return her
+	return her.lerp(_arena_c + Vector3(0, 0.6, 0), 0.5)
+
+
+## Put a stateful show back to its start, for ask(). Override where demo() keeps counters.
+func demo_reset() -> void:
+	pass
+
+
+## Shown again without the full show (replayable false): she looks at you, nods, her line.
+func remind() -> void:
+	pony_face(player.global_position)
+	pony_act(&"nod")
+	if line != "":
+		say(line)
+
+
 ## THE BOT (harness only). Called every frame; return what the player does:
 ## {"to": Vector3 (walk toward, INF = stand still), "act": bool (E), "look": Vector3 (aim the
 ## camera at, INF = behind the player), "speed": float (optional, m/s; the default run is 5.2)}.
@@ -90,10 +140,22 @@ func bot(_want_win: bool) -> Dictionary:
 func _process_game(delta: float, dist: float) -> void:
 	if done:
 		return
+	if phase == &"show" and not _show_live:
+		if dist > SHOW_RADIUS:
+			# Too far to see it: she waves you over now and then, and the show waits.
+			_beckon_t -= delta
+			if _beckon_t <= 0.0 and pony != null:
+				_beckon_t = 4.0
+				pony_face(player.global_position)
+				pony_act(&"rear")
+			return
+		_show_live = true
+		_show_from = t
+		frame_camera(FRAME_SECONDS)
 	t += delta
 	if phase == &"show":
-		demo(delta, t)
-		if t >= show_seconds:
+		demo(delta, t - _show_from)
+		if t - _show_from >= show_seconds:
 			phase = &"play"
 			start_play()
 		return
@@ -102,6 +164,48 @@ func _process_game(delta: float, dist: float) -> void:
 		eased = true
 		make_easier()
 	step(delta, dist)
+
+
+## The camera eases round to her show for `seconds`, then hands back.
+func frame_camera(seconds: float) -> void:
+	var r := _find_rig()
+	var at := demo_focus()
+	if r != null and at != Vector3.INF and r.has_method("frame_point"):
+		r.call("frame_point", at, minf(seconds, show_seconds + 0.4))
+
+
+func _find_rig() -> Object:
+	if rig != null and is_instance_valid(rig):
+		return rig
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var n: Node = cam
+	while n != null:
+		if n.has_method("frame_point"):
+			rig = n
+			return n
+		n = n.get_parent()
+	return null
+
+
+## Walk up to her mid-game and press E: may she show it again now?
+func can_ask() -> bool:
+	return phase == &"play" and not done and pony != null and player != null \
+		and flat(player.global_position, pony.global_position) <= ASK_RADIUS and not can_act()
+
+
+## She shows it again: the whole show (the round put back first), or, for a game whose show
+## cannot run twice, a look, a nod and her line, with the camera framing her game.
+func ask() -> void:
+	if done:
+		return
+	if replayable:
+		demo_reset()
+		phase = &"show"
+		_show_live = true
+		_show_from = t
+	else:
+		remind()
+	frame_camera(FRAME_SECONDS)
 
 
 ## THE SAME WIN FOR EVERYONE: a hop, a burst of hearts, the chime.
@@ -138,6 +242,8 @@ func miss() -> void:
 ## One short bark in her bubble (flavor only; nothing the player needs).
 func say(text: String) -> void:
 	assert(text.length() <= 32, "a bark is one short line: %s" % text)
+	if phase == &"show" and line == "":
+		line = text
 	if pony != null and is_instance_valid(pony) and pony.is_inside_tree():
 		(load("res://ui/bark.gd")).pop(pony, text)
 	elif say_fn.is_valid():
@@ -254,7 +360,9 @@ func arena(radius := 7.0) -> Vector3:
 				best_n = n
 				best = on_ground(c)
 			if n == 12:
+				_arena_c = best
 				return best
+	_arena_c = best
 	return best
 
 

@@ -17,6 +17,11 @@ var _set := false
 var _bot_lined := false
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -150,3 +155,8 @@ func bot(want_win: bool) -> Dictionary:
 	if flat(player.global_position, before) > 0.5 and float(sides[i]) <= 0.0:
 		return {"to": before}
 	return {"to": at + dir * 1.2, "act": can_act(), "look": pony.global_position + Vector3(0, 0.8, 0)}
+
+
+## Her course: the middle log.
+func demo_focus() -> Vector3:
+	return _log_at(LOGS / 2) + Vector3(0, 0.6, 0) if logs.size() == LOGS else super()
