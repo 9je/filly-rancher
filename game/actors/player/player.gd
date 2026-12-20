@@ -348,7 +348,14 @@ func is_carrying() -> bool:
 func _will_hop() -> bool:
 	if not hop_active():
 		return false
-	return _jump_buffered > 0.0 or (autohop and Input.is_action_pressed("jump"))
+	return _jump_buffered > 0.0 or (autohop and Input.is_action_pressed("jump") and not _jump_swallowed)
+
+
+## A cinematic handed control back (Cinematic._thaw): forget any jump pressed before or during
+## it, and ignore the key until it is let go, so Space held over a scene never hops her after.
+func swallow_jump() -> void:
+	_jump_buffered = 0.0
+	_jump_swallowed = Input.is_action_pressed("jump")
 
 @export_group("Character")
 ## The base record the player's body is built from. A HIDDEN record
@@ -372,6 +379,9 @@ const TailCarryScript := preload("res://actors/pony/tail_carry.gd")
 var _visual_yaw := 0.0
 var _coyote_left := 0.0
 var _jump_buffered := 0.0
+## True from a cinematic's end until the jump key is let go (U2): Space held through a scene
+## must not hop her the moment it hands control back.
+var _jump_swallowed := false
 var _step_clip: StringName = &""
 var _step_position := 0.0
 ## The surface for open ground (the Terrain off the path): grass, or stone on the Strip.
@@ -846,7 +856,9 @@ func _physics_process(delta: float) -> void:
 
 	# --- timers -----------------------------------------------------------------
 	_coyote_left = coyote_time if on_floor else maxf(0.0, _coyote_left - delta)
-	if Input.is_action_just_pressed("jump"):
+	if _jump_swallowed and not Input.is_action_pressed("jump"):
+		_jump_swallowed = false
+	if Input.is_action_just_pressed("jump") and not _jump_swallowed:
 		_jump_buffered = jump_buffer
 	else:
 		_jump_buffered = maxf(0.0, _jump_buffered - delta)
@@ -861,7 +873,8 @@ func _physics_process(delta: float) -> void:
 	# skips this tick's friction below so the speed carries.
 	var hopping := hop_active()
 	var hop_jump := false
-	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump")
+	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump") \
+		and not _jump_swallowed
 	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
 		velocity.y = sqrt(2.0 * absf(get_gravity().y) * TuningScript.f(&"player.jump_height"))
 		_jump_buffered = 0.0

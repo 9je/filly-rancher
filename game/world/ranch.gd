@@ -6401,6 +6401,12 @@ func _on_letter_spent_interact() -> void:
 
 
 func _fresh_interact() -> bool:
+	# E OVER A SCENE DOES NOTHING (U2): the press is spent, so neither it nor the key still
+	# held when the scene ends talks to anypony.
+	if Cinematic.is_playing():
+		if Input.is_action_pressed(&"interact"):
+			_interact_spent = true
+		return false
 	if _interact_spent:
 		if Input.is_action_pressed(&"interact"):
 			return false

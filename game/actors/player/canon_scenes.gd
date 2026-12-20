@@ -13,8 +13,8 @@ extends Node
 ##                the next save), and the player, camera, HUD and world are handed back clean:
 ##                anything the scene left in the world is freed, the player stands where the
 ##                scene put her, facing the pony, with the camera behind her.
-## Skipping: Cinematic's own hold-to-skip (Esc, Space or E held; the pill in the corner says
-## which), switched on for scenes played here (Staging.skippable).
+## Skipping: Cinematic's own hold-to-skip (Esc held 1 s, never Space or E; the pill in the corner
+## says so), switched on for scenes played here (Staging.skippable).
 
 const LayersScript := preload("res://world/collision_layers.gd")
 const CanonSpots := preload("res://encounters/canon_spots.gd")

@@ -43,3 +43,43 @@ func test_it_waits_for_can_start_and_can_be_skipped() -> void:
 	assert_true(skipped, "a long shot ends early when skipped")
 	assert_gte(Time.get_ticks_msec() - t0, 300, "it waited for can_start")
 	assert_lt(Time.get_ticks_msec() - t0, 5000)
+
+
+class JumpFake extends Node:
+	var swallowed := 0
+
+	func swallow_jump() -> void:
+		swallowed += 1
+
+
+## U2 (owner playtest 2026-12-20): Space skipped scenes, so jumping skipped them by accident.
+## Only Esc (ui_cancel) held for SKIP_HOLD skips; Space and E held longer do nothing.
+func test_only_a_held_esc_skips_and_space_or_e_never_do() -> void:
+	assert_eq(Cinematic.SKIP_ACTIONS, [&"ui_cancel"] as Array[StringName])
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var body := JumpFake.new()
+	world.add_child(body)
+	var t0 := Time.get_ticks_msec()
+	var done := [false, false]
+	c.finished.connect(func(s: bool) -> void: done[0] = true; done[1] = s, CONNECT_ONE_SHOT)
+	c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 4.0}],
+		{"host": world, "freeze": [body]})
+	await wait_seconds(0.5)
+	Input.action_press(&"jump")
+	Input.action_press(&"interact")
+	await wait_seconds(Cinematic.SKIP_HOLD + 0.4)
+	assert_true(c.playing, "Space and E held past the hold time do not skip")
+	assert_false(done[0])
+	Input.action_release(&"jump")
+	Input.action_release(&"interact")
+	Input.action_press(&"ui_cancel")
+	await wait_seconds(Cinematic.SKIP_HOLD * 0.5)
+	assert_true(c.playing, "half a hold is not a skip")
+	await wait_seconds(Cinematic.SKIP_HOLD * 0.5 + 0.8)
+	Input.action_release(&"ui_cancel")
+	assert_true(done[0], "a full Esc hold skips")
+	assert_true(done[1], "and says it was skipped")
+	assert_lt(Time.get_ticks_msec() - t0, 3900, "before the shot ran out")
+	assert_eq(body.swallowed, 1, "a frozen body is told to forget the jump key on thaw")
+	assert_false(c.playing)
