@@ -58,6 +58,8 @@ PALETTE = {
     "cello_wood": (0.5, 0.17, 0.035), "cello_rim": (0.3, 0.08, 0.02), "ebony": (0.03, 0.025, 0.025),
     "maple": (0.85, 0.62, 0.32), "string": (0.85, 0.85, 0.8), "bow_hair": (0.95, 0.93, 0.85),
     "silver": (0.75, 0.75, 0.78),
+    # The Company cart: unpainted grey-brown boards, dark iron.
+    "cart_wood": (0.28, 0.2, 0.16), "cart_wood_dark": (0.2, 0.14, 0.11), "cart_iron": (0.16, 0.16, 0.18),
 }
 
 BUILDERS = {}
@@ -819,6 +821,78 @@ def cello_bow():
     parts.append(box("tip", (0.02, 0.012, 0.03), (0.375, 0, 0.004), "maple", bevel=0.004))
     join(parts, "Bow")
     export("cello_bow")
+
+
+# --- the Company cart ----------------------------------------------------------------------
+
+def wheel(name, centre, r, color, rim_color, spokes=10, width=0.1):
+    """A spoked cart wheel in the XZ plane (axle along Y): an iron-shod rim, a hub, spokes."""
+    cx, cy, cz = centre
+    bpy.ops.mesh.primitive_torus_add(major_radius=r - 0.04, minor_radius=0.045, location=centre,
+                                     rotation=(math.radians(90), 0, 0), major_segments=32, minor_segments=8)
+    rim = smooth(paint(bpy.context.active_object, color))
+    rim.scale = (1, 1, width / 0.09)
+    activate(rim)
+    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r - 0.005, minor_radius=0.022, location=centre,
+                                     rotation=(math.radians(90), 0, 0), major_segments=32, minor_segments=6)
+    tyre = smooth(paint(bpy.context.active_object, rim_color))
+    tyre.scale = (1, 1, 1.9)
+    activate(tyre)
+    bpy.ops.object.transform_apply(scale=True)
+    parts = [rim, tyre]
+    parts.append(rod("hub", (cx, cy - width * 0.9, cz), (cx, cy + width * 0.9, cz), 0.09, color, verts=12))
+    parts.append(rod("cap", (cx, cy - width * 1.0, cz), (cx, cy + width * 1.0, cz), 0.05, rim_color, verts=12))
+    for k in range(spokes):
+        a = k * math.tau / spokes
+        parts.append(rod("spoke", (cx, cy, cz), (cx + math.cos(a) * (r - 0.06), cy, cz + math.sin(a) * (r - 0.06)),
+                         0.022, color, verts=6, r2=0.016))
+    return join(parts, name)
+
+
+@prop("company_cart")
+def company_cart():
+    """The Company's cart for the twist (world/twist_cart.gd): a plain, unpainted grey-brown
+    farm cart. Plank bed on two beams, slatted sides held by stakes with iron caps, a low
+    tailboard, four spoked iron-shod wheels, two shafts out front, iron straps. Length along
+    +X (shafts at +X), 2.6 m bed, the bed floor 0.81 m up. No paint, no flowers."""
+    W, D = 2.6, 1.7
+    parts = []
+    # Beams and the plank floor (gaps between planks).
+    for y in (-0.55, 0.55):
+        parts.append(box("beam", (W + 0.2, 0.12, 0.14), (0.05, y, 0.68), "cart_wood_dark", bevel=0.015))
+    n = 7
+    for i in range(n):
+        y = -D / 2 + D / n * (i + 0.5)
+        parts.append(box("plank", (W, D / n - 0.015, 0.06), (0, y, 0.78), "cart_wood" if i % 2 else "cart_wood_dark",
+                         bevel=0.01))
+    # Long sides: four horizontal slats each, stakes through them.
+    for y in (-0.8, 0.8):
+        for k in range(4):
+            parts.append(box("slat", (W, 0.06, 0.12), (0, y, 0.9 + k * 0.22), "cart_wood", bevel=0.012))
+        for x in (-1.25, -0.42, 0.42, 1.25):
+            parts.append(box("stake", (0.09, 0.09, 1.0), (x, y * 1.04, 1.12), "cart_wood_dark", bevel=0.015))
+            parts.append(box("cap", (0.11, 0.11, 0.05), (x, y * 1.04, 1.63), "cart_iron", bevel=0.01))
+    # Ends: a tailboard at the back, a front board, both slatted.
+    for x in (-1.25, 1.25):
+        for k in range(3):
+            parts.append(box("endslat", (0.06, D - 0.1, 0.12), (x, 0, 0.9 + k * 0.22), "cart_wood", bevel=0.012))
+    # Iron straps round the bed's corners.
+    for x in (-1.0, 1.0):
+        for y in (-0.82, 0.82):
+            parts.append(box("strap", (0.16, 0.02, 0.5), (x, y * 1.01, 1.0), "cart_iron", bevel=0.004))
+    # Axles and the four wheels.
+    for x in (-0.9, 0.9):
+        parts.append(rod("axle", (x, -1.0, 0.42), (x, 1.0, 0.42), 0.04, "cart_iron", verts=10))
+        for y in (-0.92, 0.92):
+            parts.append(wheel("wheel", (x, y, 0.42), 0.42, "cart_wood_dark", "cart_iron"))
+    # The shafts, out front, tipped down a touch toward the ground.
+    for y in (-0.45, 0.45):
+        parts.append(rod("shaft", (1.2, y, 0.68), (3.0, y * 0.95, 0.6), 0.045, "cart_wood", verts=10, r2=0.035))
+        parts.append(box("shaft_ring", (0.05, 0.11, 0.11), (2.85, y * 0.95, 0.61), "cart_iron", bevel=0.01))
+    parts.append(rod("crossbar", (1.35, -0.47, 0.67), (1.35, 0.47, 0.67), 0.04, "cart_wood_dark", verts=10))
+    join(parts, "Cart")
+    export("company_cart")
 
 
 def main():

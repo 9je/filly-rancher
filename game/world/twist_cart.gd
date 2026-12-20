@@ -5,6 +5,7 @@ extends Node3D
 ## her; beside her the bundle of thank-you letters, never sent, all in one hand. No words.
 
 const PonyScene := preload("res://actors/pony/pony.tscn")
+const CART := preload("res://assets/models/company_cart.glb")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 var pony: Node3D
@@ -23,30 +24,14 @@ func _process(delta: float) -> void:
 
 
 func build(inst: PonyInstance) -> void:
-	var wood := _mat(Color(0.28, 0.2, 0.16))
-	var iron := _mat(Color(0.18, 0.18, 0.2))
-	# The bed and its slatted sides: a plain grey-brown box, no paint, no flowers.
-	_box(Vector3(2.6, 0.18, 1.7), Vector3(0, 0.72, 0), wood)
-	for x in [-1.25, 1.25]:
-		_box(Vector3(0.1, 0.8, 1.7), Vector3(x, 1.2, 0), wood)
-	for z in [-0.8, 0.8]:
-		for k in 4:
-			_box(Vector3(2.6, 0.1, 0.08), Vector3(0, 0.9 + k * 0.22, z), wood)
-	for x in [-0.9, 0.9]:
-		for z in [-0.92, 0.92]:
-			var w := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.42
-			c.bottom_radius = 0.42
-			c.height = 0.1
-			w.mesh = c
-			w.material_override = iron
-			w.rotation.x = PI * 0.5
-			w.position = Vector3(x, 0.42, z)
-			add_child(w)
-	# The shafts, no pony between them yet.
-	for z in [-0.45, 0.45]:
-		_box(Vector3(1.8, 0.08, 0.08), Vector3(2.1, 0.75, z), wood)
+	# The cart itself: modelled (tools/blender_props/build_critters.py company_cart; boxes and
+	# flat discs before, playtest 2026-12-20 G11): a plain unpainted grey-brown farm cart,
+	# slatted sides, spoked iron-shod wheels, the shafts out along +X with no pony between them.
+	# Its bed floor is 0.81 m up, where the letters and she sit.
+	var cart := CART.instantiate() as Node3D
+	cart.name = "CartModel"
+	add_child(cart)
+	ToonStyler.style(cart, &"prop", {})
 	# The letters: a tied bundle on the bed, cream envelopes with the same red seal.
 	for k in 10:
 		var e := _box(Vector3(0.5, 0.04, 0.36), Vector3(-0.8 + randf_range(-0.04, 0.04),

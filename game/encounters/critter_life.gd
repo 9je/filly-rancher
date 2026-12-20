@@ -85,16 +85,18 @@ func _set_rot(n: String, r: Vector3, rate: float, delta: float) -> void:
 
 
 func _chicken(delta: float) -> void:
-	var moving := _speed > 0.35
+	var walking := _speed > 0.2
+	var running := _speed > 0.8
 	var bob := 0.0
 	var head := Vector3.ZERO
 	var wing := 0.0
 	var tail := 0.0
 	var legs := 0.0
-	if moving:
+	if walking:
 		_run += delta * (7.0 + _speed * 3.5)
 		legs = sin(_run) * clampf(0.35 + _speed * 0.25, 0.0, 0.9)
-		bob = absf(sin(_run)) * 0.025 * clampf(_speed, 0.0, 2.0)
+		bob = absf(sin(_run)) * 0.025 * clampf(_speed, 0.3, 2.0)
+	if running:
 		head = Vector3(-0.3 + sin(_run * 2.0) * 0.12, 0.0, 0.0)
 		if _speed > 1.6:
 			# A sprint: wings out and beating, the way a hen runs from you.
@@ -103,6 +105,7 @@ func _chicken(delta: float) -> void:
 		_beat = &""
 		_next = _rng.randf_range(0.2, 0.8)
 	else:
+		# Pottering or standing: she pecks and looks about as she goes.
 		_pick(delta, [&"peck", &"peck", &"look", &"fluff", &"scratch", &"look"])
 		match _beat:
 			&"peck":
@@ -119,20 +122,21 @@ func _chicken(delta: float) -> void:
 				wing = 0.35 * f * (0.6 + 0.4 * sin(_t * 30.0))
 				tail = -0.25 * f
 			&"scratch":
-				legs = -0.7 * absf(sin(clampf(_beat_t / 0.8, 0.0, 1.0) * PI * 2.0))
+				if not walking:
+					legs = -0.7 * absf(sin(clampf(_beat_t / 0.8, 0.0, 1.0) * PI * 2.0))
 	_set_rot("Head", head, 22.0 if _beat == &"peck" else 10.0, delta)
 	_set_rot("Tail", Vector3(tail, 0, 0), 12.0, delta)
 	_set_rot("WingR", Vector3(0, 0, wing), 30.0, delta)
 	_set_rot("WingL", Vector3(0, 0, -wing), 30.0, delta)
-	if moving:
+	if walking:
 		_set_rot("LegL", Vector3(legs, 0, 0), 40.0, delta)
 		_set_rot("LegR", Vector3(-legs, 0, 0), 40.0, delta)
 	else:
 		_set_rot("LegL", Vector3(0, 0, 0), 14.0, delta)
 		_set_rot("LegR", Vector3(legs, 0, 0), 20.0, delta)
 	for n: String in _rest:
-		(_parts[n] as Node3D).position = (_rest[n] as Vector3) + Vector3(0, bob, 0) if n not in ["LegL", "LegR"] \
-			else (_rest[n] as Vector3) + Vector3(0, bob * 0.5, 0)
+		var lift := bob * (0.5 if n in ["LegL", "LegR"] else 1.0)
+		(_parts[n] as Node3D).position = (_rest[n] as Vector3) + Vector3(0, lift, 0)
 
 
 func _bird(delta: float) -> void:

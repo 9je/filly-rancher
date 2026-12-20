@@ -208,7 +208,10 @@ func _move_chicks(delta: float, scarer: Vector3) -> void:
 			v = _flat(c.global_position - scarer) * 5.0 if scarer != Vector3.INF else v
 		if v == Vector3.ZERO:
 			if rng.randf() < delta * 0.6:
+				# Potter somewhere, or stop and peck a while (her life script pecks).
 				wander[i] = Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * 0.4
+				if rng.randf() < 0.4:
+					wander[i] = Vector3.ZERO
 			v = wander[i]
 		var p := c.global_position + v * delta
 		c.global_position = on_ground(p)
