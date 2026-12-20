@@ -301,3 +301,10 @@ deleting it, because saves and other code read it.
   set down south-west of the wall first, so she is in the wide shots); the old sky landing
   never plays in the valley (sky_events.derpy_allowed), only the Rainboom. The Day 2 walk-up
   find stays as the fallback for saves without the tour.
+
+### 2026-12-20 -- Tumble in the pony games (owner request)
+Owner: "integrate tumble into some of the mini games somehow if she's there". Call: when Tumble
+is following (ranch.tumble_with_you()), she joins a pony game as a helper, never a player:
+watches beside you and cheers a win; in hunt games (Rarity's gems, Fluttershy's bunny) she
+sniffs toward the target after a few seconds as the show-don't-tell hint; in Dash's race she
+runs too and is left behind. Built after fb-games merges (same files).
