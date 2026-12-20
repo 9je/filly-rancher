@@ -15,6 +15,7 @@ var held := -1
 var icon: Node3D
 var _set := false
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
+var need := NEED
 
 
 func _init() -> void:
@@ -75,6 +76,9 @@ func _setup() -> void:
 		homes.append(at)
 	calls = [0, 1, 2]
 	calls.shuffle()
+	need = by_tier(NEED, 4, 5)
+	while calls.size() < need:
+		calls.append(randi() % 3)
 
 
 func _show_call() -> void:
@@ -175,7 +179,7 @@ func act() -> void:
 		held = -1
 		call_i += 1
 		sound(&"sparkle")
-		if call_i >= NEED:
+		if call_i >= need:
 			if icon != null:
 				icon.queue_free()
 				icon = null
@@ -198,7 +202,7 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	# The right one glows on the tray.
-	var it := items[int(calls[mini(call_i, NEED - 1)])] as MeshInstance3D
+	var it := items[int(calls[mini(call_i, need - 1)])] as MeshInstance3D
 	var m := it.material_override as StandardMaterial3D
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.9, 0.4)

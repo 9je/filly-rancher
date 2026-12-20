@@ -43,6 +43,12 @@ func _setup() -> void:
 		pads.append(p)
 	tune = [0, 1, 2]
 	tune.shuffle()
+	while tune.size() < int(by_tier(3, 4, 5)):
+		var n := randi() % 3
+		if n == tune[tune.size() - 1]:
+			n = (n + 1) % 3
+		tune.append(n)
+	show_seconds = maxf(show_seconds, 0.8 + 0.8 * tune.size())
 
 
 func _lit(k: int, on: bool) -> void:

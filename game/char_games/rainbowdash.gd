@@ -4,13 +4,15 @@ extends "res://char_games/char_game.gd"
 
 const FINISH_OUT := 24.0
 const HEAD_START := 1.2
-const HER_SPEED := 7.0
+## Her top speed: DASH_TOP, the fastest of every pony (G10).
+const HER_SPEED := DASH_TOP
 const GRACE := 0.5
 
 var finish := Vector3.INF
 var her_start := Vector3.ZERO
 var her_time := 0.0
 var her_speed := HER_SPEED
+var head_start := HEAD_START
 var arch: Array = []
 var running := false
 
@@ -29,6 +31,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 2.5
+	head_start = by_tier(2.1, 1.7, 1.4)
 	her_start = pony.global_position
 	var mid := pony.global_position.lerp(player.global_position, 0.5)
 	var side := (player.global_position - pony.global_position).cross(Vector3.UP)
@@ -92,14 +95,14 @@ func step(delta: float, _dist: float) -> void:
 		return
 	her_time += delta
 	var her_run := flat(her_start, finish) / her_speed
-	if her_time >= HEAD_START and her_time - delta < HEAD_START:
+	if her_time >= head_start and her_time - delta < head_start:
 		pony_to(finish, her_speed)
 		pony_act(&"hop")
-	if flat(player.global_position, finish) <= 1.6 and her_time <= HEAD_START + her_run + GRACE:
+	if flat(player.global_position, finish) <= 1.6 and her_time <= head_start + her_run + GRACE:
 		running = false
 		say("Okay, that was kinda awesome.")
 		win()
-	elif her_time > HEAD_START + her_run + GRACE:
+	elif her_time > head_start + her_run + GRACE:
 		running = false
 		if misses < 2:
 			say("Too slow!")
@@ -123,5 +126,5 @@ func bot(want_win: bool) -> Dictionary:
 	if not _set:
 		return {}
 	if want_win:
-		return {"to": finish, "look": pony.global_position + Vector3(0, 1, 0) if her_time < HEAD_START + 0.6 else finish}
+		return {"to": finish, "look": pony.global_position + Vector3(0, 1, 0) if her_time < head_start + 0.6 else finish}
 	return {"to": Vector3.INF}

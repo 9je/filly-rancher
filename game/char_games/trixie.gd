@@ -50,6 +50,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	show_seconds = 9.0
 	timeout = 30.0
+	swap_len = by_tier(0.55, 0.45, 0.36)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
@@ -74,7 +75,7 @@ func demo(_d: float, st: float) -> void:
 	if _shown == 0:
 		_shown = 1
 		pony_act(&"rear")
-		say("Behold!")
+		say("Behold, the Great and Powerful!")
 		_start_reveal(&"shuffle", 3)
 	elif _shown == 1 and state == &"pick":
 		_shown = 2
@@ -116,6 +117,7 @@ func act() -> void:
 		sound(&"sparkle", ball.global_position)
 		pony_act(&"startle")
 		if found >= ROUNDS:
+			say("Impossible! Trixie is amazed!")
 			win()
 			return
 		state = &"wait"
@@ -255,7 +257,7 @@ func _run(delta: float) -> void:
 func _swaps_for_round() -> int:
 	if eased:
 		return 2
-	return 3 + found
+	return 3 + found + int(by_tier(0, 1, 3))
 
 
 func demo_reset() -> void:

@@ -37,6 +37,10 @@ var period := PERIOD
 func begin() -> void:
 	timeout = 30.0
 	show_seconds = 4.2
+	period = by_tier(PERIOD, 1.4, 1.15)
+	var half: float = by_tier(0.1, 0.08, 0.06)
+	band_lo = 0.72 - half
+	band_hi = 0.72 + half
 
 
 ## Built on the first frame, not in begin(): the harness calls begin() before the world is in
@@ -198,6 +202,7 @@ func _land() -> void:
 		if good <= pile.size():
 			pile[good - 1].visible = false
 		if good >= 3:
+			say("Boulder approves.")
 			win()
 			return
 		period *= 0.85

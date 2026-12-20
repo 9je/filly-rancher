@@ -111,6 +111,26 @@ func make_easier() -> void:
 	pass
 
 
+## One of three by how hard this game is (tier 0, 1, 2): by_tier(3, 4, 5).
+func by_tier(easy: Variant, mid: Variant, hard: Variant) -> Variant:
+	return easy if tier <= 0 else (mid if tier == 1 else hard)
+
+
+## HOW FAST SHE CAN RUN IN HER GAME (playtest 2026-12-20 G10: "Why is Applejack faster than
+## Rainbow Dash? That makes no sense."). Games ask for a speed; it is capped by her show self:
+## Rainbow Dash is the fastest pony there is (DASH_TOP m/s), every other pony a share of it by
+## her base_speed (data/ponies/*.tres: Dash 6.5, Spitfire 6.2, Soarin 6.0, Applejack 4.6...).
+## speed_boost lifts the cap for a game that gives her wheels (Scootaloo's scooter).
+const DASH_TOP := 8.2
+var speed_boost := 1.0
+
+
+func top_speed() -> float:
+	var data: PonyData = pony.get_data() if pony != null and pony.has_method("get_data") else null
+	var b := float(data.base_speed) if data != null else 4.0
+	return DASH_TOP * clampf(b / 6.5, 0.45, 1.0) * speed_boost
+
+
 ## Where the camera looks during her show: her and her target. Override for a game whose
 ## target is not near her middle (Twilight's sky, a course of logs).
 func demo_focus() -> Vector3:
@@ -472,7 +492,7 @@ func prop(shape: StringName, size: Vector3, color: Color, at: Vector3, glow := 0
 ## Walk her somewhere (her own pathing in the game, a straight slide in the harness).
 func pony_to(at: Vector3, speed := 3.0) -> void:
 	if pony != null and pony.has_method("dash_to"):
-		pony.call("dash_to", at, speed)
+		pony.call("dash_to", at, minf(speed, top_speed()))
 
 
 func pony_face(at: Vector3) -> void:

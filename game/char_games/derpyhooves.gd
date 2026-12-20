@@ -13,6 +13,7 @@ var land := Vector3.ZERO
 var from := Vector3.ZERO
 var ft := 0.0
 var fall := FALL
+var need := NEED
 var caught := 0
 var _set := false
 
@@ -27,6 +28,8 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 2.5
+	fall = by_tier(FALL, 2.4, 2.0)
+	need = by_tier(NEED, 4, 5)
 	letter = prop(&"box", Vector3(0.45, 0.04, 0.32), Color(0.98, 0.94, 0.84), Vector3(0, -50, 0))
 	var seal := prop(&"cylinder", Vector3(0.1, 0.05, 0.1), Color(0.85, 0.15, 0.2), Vector3.ZERO)
 	seal.reparent(letter, false)
@@ -86,7 +89,7 @@ func step(delta: float, _dist: float) -> void:
 		caught += 1
 		sound(&"forage_pick", player.global_position)
 		pony_act(&"hop")
-		if caught >= NEED:
+		if caught >= need:
 			say("All of them! Muffin?")
 			letter.global_position = Vector3(0, -50, 0)
 			shadow.global_position = Vector3(0, -50, 0)

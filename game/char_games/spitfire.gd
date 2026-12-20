@@ -159,6 +159,7 @@ func step(delta: float, _dist: float) -> void:
 			ring.visible = false
 			drill += 1
 			if drill >= ORDER.size():
+				say("Not bad. Wonderbolt material.")
 				win()
 				return
 			_her_drill()

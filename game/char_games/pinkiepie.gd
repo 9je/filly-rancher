@@ -15,6 +15,7 @@ var up_t := 0.0
 var down_t := 0.0
 var hits := 0
 var up_time := UP_TIME
+var need := NEED
 
 
 var _set := false
@@ -36,6 +37,8 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 2.0
+	up_time = by_tier(UP_TIME, 2.6, 2.1)
+	need = by_tier(NEED, 4, 5)
 	var base := arena(8.0)
 	var colors := [Color(0.62, 0.4, 0.22), Color(0.3, 0.58, 0.26), Color(0.95, 0.55, 0.75)]
 	var shapes := [&"cylinder", &"sphere", &"box"]
@@ -104,7 +107,7 @@ func act() -> void:
 	hits += 1
 	up = false
 	sound(&"sparkle")
-	if hits >= NEED:
+	if hits >= need:
 		# The party cannon.
 		_confetti(pony.global_position + Vector3(0, 1.5, 0), 30)
 		if is_inside_tree() and SceneSound.has(&"party_pop"):
@@ -124,7 +127,7 @@ func reset_round() -> void:
 
 
 func make_easier() -> void:
-	up_time = UP_TIME * 1.8
+	up_time = maxf(up_time, UP_TIME) * 1.8
 
 
 func bot(want_win: bool) -> Dictionary:

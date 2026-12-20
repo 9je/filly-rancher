@@ -18,6 +18,7 @@ func _process_game(delta: float, dist: float) -> void:
 		_set = true
 		timeout = 25.0
 		show_seconds = 2.2
+		wait = by_tier(WAIT, 5.5, 4.5)
 	super(delta, dist)
 
 

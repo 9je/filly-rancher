@@ -19,6 +19,7 @@ var next := 0
 var hold := 0.0
 var wrong := 0.0
 var aim_deg := AIM_DEG
+var hold_need := HOLD
 var _set := false
 var _day_wait := 0.0
 
@@ -57,6 +58,8 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 3.6
+	aim_deg = by_tier(AIM_DEG, 7.0, 5.5)
+	hold_need = by_tier(HOLD, 0.6, 0.8)
 	var c := arena(3.0)
 	pony_to(c, 3.0)
 	var to := c - player.global_position
@@ -180,7 +183,7 @@ func step(delta: float, _dist: float) -> void:
 			if looking_at((stars[k] as Node3D).global_position, AIM_DEG):
 				off = true
 		wrong = wrong + delta if off else 0.0
-	if hold >= HOLD:
+	if hold >= hold_need:
 		hold = 0.0
 		_light(next, true)
 		if next > 0:

@@ -186,4 +186,5 @@ func _climb() -> void:
 	tw.tween_property(bow, "global_position", target + Vector3(0, 1.3, 0), 0.3)
 	tw.tween_property(bow, "global_position", head, 0.4)
 	sound(&"sparkle", target)
+	say("Cutie Mark Crusaders, YAY!")
 	win()
