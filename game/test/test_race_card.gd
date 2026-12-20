@@ -231,3 +231,22 @@ func test_a_kept_pony_runs_better() -> void:
 	var ea := RaceCard.entrant_from(a)
 	var eb := RaceCard.entrant_from(b)
 	assert_almost_eq(float(eb["speed"]), float(ea["speed"]) * (1.0 + 5.0 * RaceCard.LEVEL_FORM), 0.001)
+
+
+## Owner 2026-12-20: any pony can win, a fast one much more often.
+func test_speed_shows_in_the_odds_but_nobody_is_hopeless() -> void:
+	var RaceCard := load("res://systems/race_card.gd")
+	var fast: Array[Dictionary] = [{"rating": 6.3}]
+	var slow: Array[Dictionary] = [{"rating": 3.9}]
+	for i in 5:
+		fast.append({"rating": 4.6})
+		slow.append({"rating": 4.6})
+	var pf: float = RaceCard.win_chances(fast)[0]
+	var ps: float = RaceCard.win_chances(slow)[0]
+	assert_between(pf, 0.25, 0.5, "a fast pony wins about a third of her races (%.2f)" % pf)
+	assert_between(ps, 0.06, 0.15, "a slow one still wins some (%.2f)" % ps)
+	var wins := 0
+	for s in 2000:
+		if int(RaceCard.run(fast, s)["winner"]) == 0:
+			wins += 1
+	assert_almost_eq(wins / 2000.0, pf, 0.04, "the race runs at the shown odds")
