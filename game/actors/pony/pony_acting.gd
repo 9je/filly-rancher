@@ -292,7 +292,7 @@ func _collect_eyes() -> void:
 					_eye_mats.append(m)
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if src != null and src.resource_name == "body" and src.albedo_texture != null:
-				_coat = ToonStyler._dominant(src.albedo_texture, src.albedo_color)
+				_coat = ToonStyler.coat_of(src.albedo_texture, src.albedo_color)
 	if coat_override.a > 0.0:
 		_coat = coat_override
 	for m in _eye_mats:

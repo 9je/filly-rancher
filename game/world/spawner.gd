@@ -422,6 +422,62 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 ## get_spawned() and checks that same condition without caring whether a pony is stock or
 ## named, so a stock pony is never told to leave by a change of sky and is never touched
 ## here at all. Her field refills on its own timer instead; see tick_stock().
+## ONE ARRIVAL AT A TIME (playtest 2026-12-20 P1: "it always stopped pretty hard" at every
+## day/night switch). refresh() used to build every newcomer in the one frame the phase
+## turned: five to seven ponies at 110-160 ms each (load, instance, rig), a 0.8-2 s freeze on
+## a fast PC. With this on (the live game turns it on; tests keep the old all-at-once draw),
+## refresh() draws exactly as before but queues the newcomers; their models load on a worker
+## thread and they walk on one every ARRIVAL_GAP seconds from tick_stock(). A queued arrival
+## already counts as standing at her marker and as present, so a second refresh cannot draw
+## her twice or overfill the marker.
+var stagger_arrivals := false
+const ARRIVAL_GAP := 0.3
+var _arrivals: Array[Dictionary] = []
+var _arrival_wait := 0.0
+
+
+func _queue_arrival(data: PonyData, marker: ZoneMarker, slot: int) -> void:
+	if not data.model_path.is_empty() and ResourceLoader.exists(data.model_path) \
+			and not ResourceLoader.has_cached(data.model_path):
+		ResourceLoader.load_threaded_request(data.model_path, "", true)
+	_arrivals.append({"data": data, "marker": marker, "slot": slot})
+
+
+func pending_arrivals() -> int:
+	return _arrivals.size()
+
+
+func _tick_arrivals(delta: float) -> void:
+	if _arrivals.is_empty():
+		return
+	_arrival_wait -= delta
+	if _arrival_wait > 0.0:
+		return
+	var q: Dictionary = _arrivals[0]
+	var data: PonyData = q["data"]
+	var marker: ZoneMarker = q["marker"]
+	if not is_instance_valid(marker):
+		_arrivals.pop_front()
+		return
+	var path := data.model_path
+	var held: Resource = null
+	if not path.is_empty() and not ResourceLoader.has_cached(path):
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			# Held through the build, so its load() finds it in the cache; the pony keeps
+			# it alive after that, and lets it go when she leaves.
+			held = ResourceLoader.load_threaded_get(path)
+	_arrivals.pop_front()
+	_arrival_wait = ARRIVAL_GAP
+	var pony := _spawn_one(data, marker, int(q["slot"]))
+	if pony != null:
+		_spawned.append(pony)
+		_marker_by_pony[pony.get_instance_id()] = marker
+	held = null
+
+
 func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> Dictionary:
 	var left := 0
 	for pony in get_spawned():
@@ -496,11 +552,15 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 						% [marker.zone_id, i])
 					continue
 			taken[data.id] = true
-			var pony := _spawn_one(data, marker, slot)
-			if pony != null:
-				_spawned.append(pony)
-				_marker_by_pony[pony.get_instance_id()] = marker
+			if stagger_arrivals:
+				_queue_arrival(data, marker, slot)
 				arrived += 1
+			else:
+				var pony := _spawn_one(data, marker, slot)
+				if pony != null:
+					_spawned.append(pony)
+					_marker_by_pony[pony.get_instance_id()] = marker
+					arrived += 1
 			slot += 1
 
 	_next_slot = slot
@@ -543,6 +603,8 @@ func _owned() -> Dictionary:
 ## the grass at once (a seeded ten-night run drew a second Bon Bon this way).
 func _standing_ids() -> Dictionary:
 	var ids := _owned()
+	for q: Dictionary in _arrivals:
+		ids[(q["data"] as PonyData).id] = true
 	for pony in get_spawned():
 		var data: PonyData = pony.get_data()
 		if data != null:
@@ -650,6 +712,10 @@ func _leaving_by_marker() -> Dictionary:
 ## {marker instance id: how many of its ponies are alive and NOT on their way out}.
 func _staying_by_marker() -> Dictionary:
 	var counts := {}
+	for q: Dictionary in _arrivals:
+		var qm: ZoneMarker = q["marker"]
+		if is_instance_valid(qm):
+			counts[qm.get_instance_id()] = int(counts.get(qm.get_instance_id(), 0)) + 1
 	for pony in get_spawned():
 		if pony.is_leaving():
 			continue
@@ -824,6 +890,7 @@ func _stock_at(marker: ZoneMarker) -> int:
 ##
 ## Returns how many arrived, which is what a caller puts in a report line.
 func tick_stock(delta: float) -> int:
+	_tick_arrivals(delta)
 	if delta <= 0.0 or not restock:
 		return 0
 	var arrived := 0
@@ -1149,7 +1216,8 @@ var _clearance_shape: SphereShape3D
 
 
 func _too_close(point: Vector3) -> bool:
-	for other in _spawned:
+	# get_spawned() drops freed ponies: a staggered arrival can land after a leaver is gone.
+	for other in get_spawned():
 		var d := Vector2(other.global_position.x - point.x, other.global_position.z - point.z)
 		if d.length() < MIN_SEPARATION:
 			return true

@@ -147,7 +147,15 @@ func build(pony_dir: String = "res://data/ponies") -> void:
 
 ## Whether the wheel idles round. On while she is inside, off while she is not, so a hall
 ## nobody is in costs nothing.
+##
+## OFF MEANS OFF (playtest 2026-12-20 P2: "after he left the casino the game was like 10 frames
+## worse", for good). Hiding the hall stopped its own _process only; the staff and regulars
+## under it are ponies whose AnimationPlayers, spring bones and face modifiers run on the
+## engine's internal process, which neither visibility nor set_process touches, so every pony
+## in the hall went on animating 60 m under the Strip after the first visit. Disabling the
+## subtree stops all of it; entering turns it back on where it left off.
 func set_active(on: bool) -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	set_process(on and _wheel != null)
 
 

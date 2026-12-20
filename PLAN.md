@@ -7,6 +7,9 @@ Conventions:
 - **Gates:** scenes under `game/scenes/test/` print `<NAME>_OK` / `<NAME>_FAILED`.
 - **Shots:** `tools/capture_shots.sh` (added in M0) renders the key-scene list into `build/shots/`.
 
+## Now: playtest 2026-12-20 round (docs/playtest-2026-12-20.md, 46 items)
+Order: (1) perf P1-P2 (day/night stalls, post-casino slowdown); (2) quick wins U1-U3, D5, D7, G2, G3 (helper fb-pt1); won-pony pathing G9 (helper fb-walk); (3) onboarding D1-D3 (intro scene, guided first steps through the main places, Mayor hires you); (4) game readability G1/G6-G8 + harder games G5, M10-M11 (circles, pitch); (5) primitives G11 (chickens, birds, bunny) as real models; (6) map M1-M9; (7) cutscenes C1-C7; (8) racetrack G10, Drifters D6, show references D4/G4.
+
 ## Next up (owner, 2026-12-17)
 - **Playtest tuning menu:** a debug-build-only panel the owner opens during a playtest to adjust gameplay constants live (hunt/trust, speeds, economy numbers), each slider bounded, with reset and a "copy values" button so tuned numbers can be written back. After the take-8 cinema round. (Not a stallion resize: the owner withdrew that.)
 - **Bit idea (owner): the Pulp Fiction "flock of seagulls" bit.** Maud, dead flat, to Pinkie (the curly hair): "You. Flock of Seagulls. You know why we're here?" Pinkie, mid-snack, frozen. Maud over Trixie: the menace in a monotone is the joke, and sisters make it stranger. Home: a ranch "visit" scene that fires only once both are on your ranch (owner: it needs both characters). Maud walks up to Pinkie's pen, the line, a beat, then Maud hands her a rock: "Brought you a rock." Pinkie: "AWW!" Needs a voice take for each. After take 8.

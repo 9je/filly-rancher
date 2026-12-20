@@ -206,7 +206,7 @@ func _collect_eyes(sk: Skeleton3D) -> void:
 		for i in range(mi.mesh.get_surface_count()):
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if src != null and src.resource_name == "body":
-				coat = ToonStyler._dominant(src.albedo_texture, src.albedo_color) if src.albedo_texture != null else src.albedo_color
+				coat = ToonStyler.coat_of(src.albedo_texture, src.albedo_color)
 				break
 	# Shut, the lid's edge (and its lash line) sits on the eye: the eye's UVs end at v 0.889,
 	# so the default 0.92 put the closed lash line off it and a blink was a blank lid.

@@ -283,11 +283,8 @@ static func _mark_body(meshes: Array[Node]) -> MeshInstance3D:
 static func _plain_coat(src: StandardMaterial3D) -> StandardMaterial3D:
 	var out := src.duplicate() as StandardMaterial3D
 	var tex := src.albedo_texture
-	var key := tex.get_rid().get_id()
-	if not _coat_cache.has(key):
-		_coat_cache[key] = _dominant(tex, src.albedo_color)
 	out.albedo_texture = null
-	out.albedo_color = _coat_cache[key]
+	out.albedo_color = coat_of(tex, src.albedo_color)
 	return out
 
 
@@ -380,7 +377,6 @@ static func _with_sibling_texture(src: StandardMaterial3D, root: Node) -> Standa
 	return out
 
 
-static var _coat_cache: Dictionary = {}
 
 
 ## Her coat colour: the commonest colour of her `body` texture (the barrel covers most of it),
@@ -397,11 +393,41 @@ static func coat_color(root: Node) -> Color:
 			var tex := m.albedo_texture
 			if tex == null:
 				return m.albedo_color
-			var key := tex.get_rid().get_id()
-			if not _coat_cache.has(key):
-				_coat_cache[key] = _dominant(tex, m.albedo_color)
-			return _coat_cache[key]
+			return coat_of(tex, m.albedo_color)
 	return Color(0.5, 0.45, 0.5)
+
+
+## THE COAT A BODY TEXTURE IS MOSTLY PAINTED, LOOKED UP RATHER THAN MEASURED (playtest
+## 2026-12-20 P1: every phase change froze the game 0.6-2.4 s). _dominant() reads the texture
+## back from the GPU, decompresses it and walks it in script: 150-240 ms a pony, paid by every
+## pony built, so each herd turnover stalled for as many ponies as walked on. The answers are
+## baked once into COAT_TABLE (scenes/test/bake_coat_colors.gd, on the GPU) by the texture's
+## path; a texture missing from it is measured once and remembered for the session.
+const COAT_TABLE := "res://data/coat_colors.json"
+static var _coat_by_path: Dictionary = {}
+static var _coat_table_read := false
+
+
+static func coat_of(tex: Texture2D, fallback: Color) -> Color:
+	if tex == null:
+		return fallback
+	if not _coat_table_read:
+		_coat_table_read = true
+		if FileAccess.file_exists(COAT_TABLE):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(COAT_TABLE))
+			if parsed is Dictionary:
+				for k: String in parsed:
+					var c: Array = parsed[k]
+					_coat_by_path[k] = Color(float(c[0]), float(c[1]), float(c[2]), 1.0)
+	var key: String = tex.resource_path if not tex.resource_path.is_empty() \
+		else "rid:%d" % tex.get_rid().get_id()
+	if not _coat_by_path.has(key):
+		_coat_by_path[key] = _dominant(tex, fallback)
+	return _coat_by_path[key]
+
+
+static func coat_table() -> Dictionary:
+	return _coat_by_path
 
 
 static func _dominant(tex: Texture2D, fallback: Color) -> Color:

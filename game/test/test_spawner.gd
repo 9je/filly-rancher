@@ -137,6 +137,42 @@ func test_refresh_sends_away_whoever_no_longer_belongs_and_draws_who_does() -> v
 				"%s is staying, so her conditions must hold" % data.id)
 
 
+## Playtest 2026-12-20 P1: newcomers are built one at a time, not all in the frame the
+## phase turns; a queued arrival counts as standing, so a second refresh cannot overfill.
+func test_staggered_arrivals_walk_on_one_at_a_time_and_count_as_standing() -> void:
+	var spawner := _spawner()
+	await wait_physics_frames(2)
+	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.STORM)
+	spawner.stagger_arrivals = true
+	var before := spawner.get_spawned().size()
+	var result: Dictionary = spawner.refresh(WorldStateScript.Phase.NIGHT,
+		WorldStateScript.Weather.CLEAR, 0, _far_away())
+	assert_eq(result["arrived"], 2, "the draw is the same as before")
+	assert_eq(spawner.get_spawned().size(), before, "nobody is built in the refresh itself")
+	assert_eq(spawner.pending_arrivals(), 2)
+	var again: Dictionary = spawner.refresh(WorldStateScript.Phase.NIGHT,
+		WorldStateScript.Weather.CLEAR, 0, _far_away())
+	assert_eq(again["arrived"], 0, "queued newcomers already fill their marker")
+	# Her model loads on a worker first; then she walks on.
+	for i in 240:
+		spawner.tick_stock(0.016)
+		if spawner.get_spawned().size() > before:
+			break
+		await get_tree().process_frame
+	assert_eq(spawner.get_spawned().size(), before + 1, "one walks on")
+	spawner.tick_stock(0.016)
+	assert_eq(spawner.get_spawned().size(), before + 1, "the next waits her gap")
+	for i in 240:
+		spawner.tick_stock(0.05)
+		if spawner.pending_arrivals() == 0:
+			break
+		await get_tree().process_frame
+	assert_eq(spawner.pending_arrivals(), 0)
+	# (The storm pony may have walked off the map meanwhile, so count who is staying.)
+	assert_eq(_staying_ids(spawner).size(), 4, "both are out: two in the meadow, two in the hollow")
+	_assert_no_duplicates(spawner, "after the staggered arrivals")
+
+
 func test_refresh_leaves_a_pony_whose_conditions_still_hold_alone() -> void:
 	var spawner := _spawner()
 	await wait_physics_frames(2)

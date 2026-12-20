@@ -6682,6 +6682,8 @@ func _physics_process(delta: float) -> void:
 	# scene: a gate that teleports the player about for two hundred frames would otherwise
 	# stand a fresh crowd behind it, and the pony count it is asserting on would move under
 	# it. The gates call spawner.tick_stock() themselves, deliberately, where they mean to.
+	# Newcomers walk on one at a time while somebody plays (Spawner.stagger_arrivals).
+	spawner.stagger_arrivals = true
 	spawner.tick_stock(delta)
 	_pen_followers_at_gates(delta)
 	_update_interaction()
@@ -7398,6 +7400,7 @@ func ensure_palace_interior() -> PalaceInterior:
 				out.append(String(f.get("name", "")))
 			return out)
 	palace_interior.visible = false
+	palace_interior.set_active(false)
 	palace_interior.exit_walked_into.connect(func() -> void:
 		if _in_palace and not _palace_moving and _no_other_menu_open():
 			exit_palace())

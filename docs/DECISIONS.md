@@ -271,3 +271,10 @@ deleting it, because saves and other code read it.
   stretch (median < 40 fps for 8 s) steps it down. Never steps up.
 - game/assets/converted is untracked: the generate_lods change lives in this machine's import
   files only; re-set it if the RnL import is ever regenerated.
+
+## 2026-12-20 -- playtest round calls (docs/playtest-2026-12-20.md)
+- **Racetrack (owner):** any pony can win; faster ponies get better odds. Speed follows the character (Rainbow Dash fastest).
+- **Tumble was never removed:** her intro waited on met_fennel + has_scoop, which the friends loop no longer sets, so she never joined while her UI lines stayed. Call: bring her back from Day 1 (meets you in the intro, gives leads), out of the way (no body-blocking, waits outside buildings and cutscenes), so the Day 6 Lottery (owner liked it) lands.
+- **Backstory:** Mayor Mare hires you; lost ponies across the valley go to Sunny Acres Homes families. Short skippable intro at the gate, then a guided first loop through the main places, then free roam.
+- **Drifters** cut from the friends loop; **Weather Corp hints** light and deniable from Day 1; **camera pitch** opens wider only during sky games.
+- **Perf:** coat colors baked (data/coat_colors.json) instead of read back per pony build; casino hall disabled when outside; herd arrivals staggered one per 0.3 s with threaded model loads.
