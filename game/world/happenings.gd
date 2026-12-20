@@ -69,6 +69,9 @@ func _mark(id: String) -> void:
 	_story().set_var("happening_at", _t())
 
 
+const SpawnerDrifters := preload("res://world/spawner.gd")
+
+
 func _physics_process(delta: float) -> void:
 	if ranch == null or _gs() == null or not bool(ranch.get("_interactive")):
 		return
@@ -91,6 +94,13 @@ func _physics_process(delta: float) -> void:
 	if t - float(story.get_var("happening_at", -INF)) < EVENT_GAP:
 		return
 	var catches := int(story.get_var("catches", 0))
+	# NO DRIFTERS IN THIS BUILD (owner 2026-12-20, D6: "we did keep drifters, even though I
+	# really thought we removed them"): the shower and the starry night were the two events
+	# still standing generated ponies on the map. Struck off the ladder, not skipped silently.
+	if not SpawnerDrifters.DRIFTERS:
+		for id in ["sun_shower", "starry"]:
+			if not _done(id):
+				_mark(id)
 	if not _done("sun_shower") and t >= 9.0 * 60.0 and catches >= 2:
 		_sun_shower()
 	elif not _done("palace_flyer") and t >= 17.0 * 60.0:

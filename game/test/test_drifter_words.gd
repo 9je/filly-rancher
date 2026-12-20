@@ -17,8 +17,13 @@ func test_the_crosshair_word_tells_the_three_apart() -> void:
 	named.data_id = &"fluttershy"
 	var data := PonyData.new()
 	data.display_name = "Fluttershy"
-	assert_eq(RanchToolsScript.kind_word(blank, null), "Drifter")
-	assert_eq(RanchToolsScript.kind_word(bloomed, null), "Bloomed Drifter")
+	if load("res://world/spawner.gd").DRIFTERS:
+		assert_eq(RanchToolsScript.kind_word(blank, null), "Drifter")
+		assert_eq(RanchToolsScript.kind_word(bloomed, null), "Bloomed Drifter")
+	else:
+		# The friends build has no Drifters (owner 2026-12-20, D6): a generated pony (Pip's
+		# lost foal) is just a lost pony.
+		assert_eq(RanchToolsScript.kind_word(blank, null), "Lost pony")
 	assert_eq(RanchToolsScript.kind_word(named, data), "Fluttershy")
 
 

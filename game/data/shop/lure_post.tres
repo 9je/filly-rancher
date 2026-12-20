@@ -12,3 +12,4 @@ kind = 0
 gear_id = &"lure_post"
 requires_path = "factory"
 verb = true
+retired = true
