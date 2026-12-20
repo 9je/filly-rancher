@@ -781,3 +781,47 @@ func test_the_meadows_thin_by_day() -> void:
 	assert_eq(RanchScript.meadow_share(3), 1.0)
 	assert_almost_eq(RanchScript.meadow_share(5), 0.8, 0.001)
 	assert_almost_eq(RanchScript.meadow_share(20), 0.6, 0.001)
+
+
+# --- G3: one of each, wherever she is ----------------------------------------------------
+## Owner playtest 2026-12-20: "same unique pony seen twice". A named pony with a body that is
+## not the spawner's (a pen, the follow line, a yard, a canon spot made elsewhere) or who was
+## delivered to a home is never stood up again, by the draw or by a guest.
+
+func _body_of(id: StringName) -> Node3D:
+	var pony: Node3D = (load("res://actors/pony/pony.tscn") as PackedScene).instantiate()
+	_world.add_child(pony)
+	pony.setup(load("%s/%s.tres" % [FIXTURE_DIR, String(id)]))
+	return pony
+
+
+func test_a_named_pony_with_a_body_elsewhere_is_never_drawn_or_guested() -> void:
+	var spawner := _spawner([[MEADOW, 2]])
+	var penned := _body_of(&"fixture_any_a")
+	await wait_physics_frames(2)
+	assert_true(penned.is_in_group(&"pony_body"))
+	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
+	assert_does_not_have(_ids(spawner), &"fixture_any_a", "her body stands elsewhere: not drawn")
+	assert_null(spawner.spawn_guest(load("%s/fixture_any_a.tres" % FIXTURE_DIR), {}, Vector3(2, 0, 2)),
+		"nor stood up as a guest")
+	penned.queue_free()
+	await wait_physics_frames(1)
+	assert_false(spawner.present_ids().has(&"fixture_any_a"), "gone, she may come back")
+
+
+func test_a_delivered_named_pony_is_never_stood_up_again() -> void:
+	var spawner := _spawner([[MEADOW, 2]])
+	spawner.gone_ids = func() -> Array: return [&"fixture_any_b"]
+	await wait_physics_frames(2)
+	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
+	assert_does_not_have(_ids(spawner), &"fixture_any_b")
+	assert_null(spawner.spawn_guest(load("%s/fixture_any_b.tres" % FIXTURE_DIR), {}, Vector3(2, 0, 2)))
+
+
+func test_a_guest_never_doubles_a_pony_already_in_the_herd() -> void:
+	var spawner := _spawner([[MEADOW, 2]])
+	await wait_physics_frames(2)
+	spawner.populate(WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
+	for id: StringName in _ids(spawner):
+		assert_null(spawner.spawn_guest(load("%s/%s.tres" % [FIXTURE_DIR, String(id)]), {}, Vector3(2, 0, 2)),
+			"%s is already out" % id)

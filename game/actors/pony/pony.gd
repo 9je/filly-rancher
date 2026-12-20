@@ -515,6 +515,10 @@ func body_footprint() -> Dictionary:
 
 func _ready() -> void:
 	add_to_group(&"shaded")  # world/character_shade.gd
+	# EVERY PONY BODY, WHOEVER MADE IT (G3, owner playtest 2026-12-20: the same named pony
+	# seen twice). The spawner counts this group, not only its own list, before it stands a
+	# named pony anywhere: pens, the follow line, a yard, a cart, a canon spot.
+	add_to_group(BODY_GROUP)
 	_visual_yaw = visuals.rotation.y
 	_home = global_position
 	BlobShadow.attach(self, 2.1, 1.1)
@@ -626,6 +630,10 @@ func set_rng(rng: RandomNumberGenerator) -> void:
 
 
 ## The PonyData this pony was set up from, or null if setup() has not been called.
+## The group every pony body joins (see _ready): Spawner.present_ids() reads it.
+const BODY_GROUP := &"pony_body"
+
+
 func get_data() -> PonyData:
 	return _data
 

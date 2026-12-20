@@ -1438,6 +1438,9 @@ func _bind_game_state() -> void:
 		_game_state.world_seed = spawner.spawn_seed
 	# Never a second of a named pony she already has (PT3): see Spawner.owned_ids.
 	spawner.owned_ids = _owned_named_ids
+	# Nor of one already delivered to a home (G3); every pony body elsewhere in the world is
+	# the spawner's own count (Spawner.present_ids).
+	spawner.gone_ids = _delivered_named_ids
 	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
 	# own registry, never twice.
 	spawner.unique_look = func(opts: Dictionary) -> PonyLook:
@@ -3966,6 +3969,13 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	# does. A named pony's display name and her character id travel into the story here
 	# because the letter that lists her beside a colour is written long after she has gone.
 	_game_state.story.note_delivery(named, inst.display_name(), inst.data_id)
+	# ONE OF EACH, EVEN GONE (G3, owner playtest 2026-12-20: the same named pony seen twice):
+	# a named pony sent to a home is struck out of every later draw (Spawner.gone_ids).
+	if named and not StockPaletteScript.is_stock_id(inst.data_id):
+		var gone: Array = _game_state.story.get_var(DELIVERED_IDS_VAR, [])
+		if not gone.has(String(inst.data_id)):
+			gone.append(String(inst.data_id))
+			_game_state.story.set_var(DELIVERED_IDS_VAR, gone)
 	# THE TUTORIAL ENDS HERE (A6): the first pony that counts toward the quota.
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
@@ -11394,6 +11404,16 @@ func _announce_stock() -> void:
 
 
 ## Every named pony the player has: penned, in the saddlebag, or out of a Paddock tonight.
+## Story var: the character ids of named ponies delivered to a home (G3; Spawner.gone_ids).
+const DELIVERED_IDS_VAR := "delivered_ids"
+
+
+func _delivered_named_ids() -> Array:
+	if _game_state == null:
+		return []
+	return _game_state.story.get_var(DELIVERED_IDS_VAR, [])
+
+
 func _owned_named_ids() -> Array:
 	# ONE ENTRY PER PONY, by uid (OVERHAUL M4): the roster, the pens and the saddlebag overlap
 	# once a save has written the roster, and counting the same Rarity from two lists read as

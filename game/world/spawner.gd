@@ -523,6 +523,9 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 ## a Deliver list of one-of-a-kinds with two Scootaloos: an escaped pony stood unknown to this
 ## spawner, so it spawned her again).
 var owned_ids: Callable
+## Named ponies delivered to a home (the ranch sets it from the story's "delivered_ids"): gone
+## from the save's roster, still nopony to meet a second of (G3).
+var gone_ids: Callable
 ## Hands out a never-seen look for a new Drifter (GameState.uniqueness.next_look); unset in
 ## bare spawner tests, which fall back to the stream.
 var unique_look: Callable
@@ -532,6 +535,32 @@ func _owned() -> Dictionary:
 	var out := {}
 	if owned_ids.is_valid():
 		for id in owned_ids.call():
+			if not StockPaletteScript.is_stock_id(StringName(id)):
+				out[StringName(id)] = true
+	out.merge(present_ids())
+	return out
+
+
+## ONE OF EACH, WHEREVER SHE IS (G3, owner playtest 2026-12-20: "same unique pony seen twice").
+## Every named pony with a body anywhere in the tree (the wild, a canon spot, a pen, the
+## follow line, a family yard, a cart: every Pony joins Pony.BODY_GROUP), and every named
+## pony already delivered to a home (`gone_ids`, the ranch's), as a set of ids. None of them
+## is ever stood up again by a draw or a guest.
+func present_ids() -> Dictionary:
+	var out := {}
+	if is_inside_tree():
+		for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+			if n.is_queued_for_deletion() or not n.has_method("get_data"):
+				continue
+			# Another spawner's herd is its own business (two side by side in the tests);
+			# the game has one.
+			if n.get_parent() is Spawner and n.get_parent() != self:
+				continue
+			var d: PonyData = n.call("get_data")
+			if d != null and not StockPaletteScript.is_stock_id(d.id):
+				out[d.id] = true
+	if gone_ids.is_valid():
+		for id in gone_ids.call():
 			if not StockPaletteScript.is_stock_id(StringName(id)):
 				out[StringName(id)] = true
 	return out
