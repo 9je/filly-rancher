@@ -208,3 +208,11 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [x] Day 3's first crack (05d91cf): the family yard stands empty from Day 3; the first walk-by holds the camera on it (music dipped, no words). Render: playtest/2026-12-18/yard3/sunny_yard_day3_empty.png (beat letterbox visible).
 - [ ] Running: every personality gets a game (fb-enc2: Night Owl stargazing, Social bring-a-friend, Sparkler catch sparks, Glutton treat fallback, Sleepy anywhere); map round 4 (fb-map4: edge tree lines, dusk lighting, lamps); cutscene polish (fb-polish).
 - [ ] Morning gate for the owner: a recorded real-input 20-minute playthrough with sound (run_bot.sh MOVIE=), then the owner plays 20 min before deciding to show friends. Fallback: show the cutscene reel.
+
+## 2026-12-20 -- Lag pass (commit 4a3c2ac)
+- Owner + friend played the preview to "To be continued"; laggy on the friend's PC, worst with
+  full pens; some pony games hard to read (more feedback coming).
+- Triangles from the pens 9.7 M -> 3.0 M (prop/ridge chunking, draw distance, LODs); GPU
+  3.1 -> 2.1 ms on the RX 9070. Auto quality preset (systems/auto_quality.gd).
+- Checks: focused tests ok (settings, settings_menu, import_settings, objective); GPU d13 run
+  D13_OK twist=true (playtest/2026-12-20/d13_lag); LOD pairs in playtest/2026-12-20/lod_pairs.

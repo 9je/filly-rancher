@@ -257,3 +257,17 @@ deleting it, because saves and other code read it.
 - Twist left as it is; judged from the friends' faces tonight.
 - Build released on GitHub (owner: "get build on github"): tag friends-2026-12-19, zip from the exe
   that passed the real-Windows Day 1-3 run and the GPU Linux run with the twist.
+
+## 2026-12-20 -- Lag pass after the first friends play (owner: "pretty freaking laggy ... especially when you got pens full of ponies")
+- Measured first (scenes/test/perf_pens.gd, perf_groups.gd): from the pens the map drew ~10 M
+  triangles a frame, ~6 M of them RnL props that were one map-wide MultiMesh each (never culled,
+  no LODs). Fix: chunk props and ridge trees per square, 70 m draw distance on small props,
+  mesh LODs on props_lib/backdrop imports. 9.7 M -> 3.0 M; renders compared ref/lod/low by eye.
+- Pens full: 24 penned ponies add ~5 ms CPU on this machine, spread across rendering, skeleton
+  modifiers and physics; the existing pony detail tiers already cover far/off-screen ponies.
+  Not changed further tonight: the remaining big levers (Jolt physics, threaded rendering) risk
+  new crashes on friends' Windows PCs.
+- Graphics preset picks itself until the player picks one: integrated GPU starts Low; a slow
+  stretch (median < 40 fps for 8 s) steps it down. Never steps up.
+- game/assets/converted is untracked: the generate_lods change lives in this machine's import
+  files only; re-set it if the RnL import is ever regenerated.
