@@ -160,7 +160,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 1. Wide: a sunny pen gate, Pinkie and her cupcakes. Bliss.
 	var est := {"from": st.at + c * 5.4 + u * 1.4 + Vector3(0, 1.35, 0),
 		"to": st.at + c * 4.7 + u * 1.2 + Vector3(0, 1.25, 0),
-		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.6, 0), "time": 4.0, "fov": 36.0, "ease": "linear"}
+		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.6, 0), "time": 4.6, "fov": 36.0, "ease": "linear"}
 	# 2. Close: cheeks full, happy as anything.
 	var snack := {"from": pk_face + c * 2.6 + u * 0.7 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.12, 0), "time": 3.0, "fov": 34.0, "dof": "look"}
@@ -202,10 +202,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		for k: String in ["from", "to"]:
 			if s.has(k):
 				st._cam(s[k])
+	# THE SETUP (owner, playtest 2026-12-20 C6: "the joke landed, but the scene was random and
+	# did not make sense"): Pinkie says who is coming and why, so the menace reads as her big
+	# sister's deadpan and the rock as the present she promised.
 	est["call"] = func() -> void:
-		chew.call()
+		Kit.say(pk, "", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin)
 		var tw := pk.create_tween()
-		tw.tween_interval(2.0)
+		tw.tween_interval(2.6)
 		tw.tween_callback(chew)
 	snack["call"] = func() -> void:
 		pk.express(&"grin", 0.2)
@@ -288,8 +291,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			tw.tween_property(pk.body, "position:y", 0.22, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(pk.body, "position:y", 0.0, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		var mt := md.create_tween()
-		mt.tween_interval(2.4)
-		mt.tween_callback(func() -> void: md.express(&"deadpan_warm", 0.8))
+		mt.tween_interval(1.4)
+		mt.tween_callback(func() -> void:
+			md.express(&"deadpan_warm", 0.8)
+			Kit.say(md, "", "Missed you, Pinkie.", st.cin))
 	await st.play(shots, [md, crate])
 	SceneSound.stop(breeze, 0.6)
 	for n: Node in fx:

@@ -365,6 +365,8 @@ func _wild() -> Array:
 ## "Drifter" (blank), "Bloomed Drifter", or a named pony's name: what she is to the ranch.
 static func kind_word(inst: PonyInstance, data: PonyData) -> String:
 	if inst != null and inst.is_stock():
+		if not preload("res://world/spawner.gd").DRIFTERS:
+			return "Lost pony"
 		return "Bloomed Drifter" if inst.is_marked() else "Drifter"
 	return data.display_name if data != null else "A pony"
 

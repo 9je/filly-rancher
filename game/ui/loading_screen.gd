@@ -62,6 +62,9 @@ const TIPS: Array[String] = [
 	"Sleep at the house to end the day. It saves, too.",
 	"Each pony you place opens more of the valley.",
 	"Somepony is always waving from behind the next gate.",
+	# Light hints of the Company (playtest 2026-12-20 D4): cheerful, and true.
+	"Every rainbow in the valley is made fresh in Cloudsdale. The brighter the pony, the brighter the rainbow!",
+	"Sunny Acres Homes is a proud partner of the Cloudsdale Weather Corporation.",
 ]
 const BAR_WOOD := Color(0.31, 0.20, 0.13, 1.0)
 const BAR_TRACK := Color(1.0, 0.98, 0.93, 0.95)

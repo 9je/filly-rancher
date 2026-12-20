@@ -503,6 +503,7 @@ var _subject_fade := -1.0
 
 func _ready() -> void:
 	_camera.current = true
+	add_to_group(LENS_GROUP)
 
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
 	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
@@ -1117,6 +1118,32 @@ func _update_see_through() -> void:
 	elif _see_through_on:
 		RenderingServer.global_shader_parameter_set(&"see_through", Vector4.ZERO)
 	_see_through_on = live
+
+
+## EVERY RIG HANDS THE PICTURE BACK WHEN A SCENE STARTS (owner playtest 2026-12-20, C3, C4,
+## M9: "the scenes in front of the Depot never showed the pony"; Fluttershy "talking to the
+## air"). A cutscene freezes the player, and this rig rides on her, so it stopped running with
+## its last frame's state still applied: the see-through tube still cut from the lens toward
+## where she HAD stood (now from the scene's camera, through whoever was in front of it), and
+## the player herself stayed faded out if the arm had been pulled in close. Cinematic.play()
+## calls this on every rig in LENS_GROUP before its first shot: nothing is see-through, nobody
+## is faded, and the next live frame works it all out again from scratch.
+const LENS_GROUP := &"camera_rigs"
+
+
+func release_lens() -> void:
+	RenderingServer.global_shader_parameter_set(&"see_through", Vector4.ZERO)
+	_see_through_on = false
+	for body: Variant in _near_faded.keys():
+		if is_instance_valid(body):
+			_fade_body(body as Node3D, 1.0)
+	_near_faded.clear()
+	for mesh in _subject_meshes:
+		if is_instance_valid(mesh):
+			mesh.set_instance_shader_parameter(&"dither_fade", 1.0)
+			mesh.visible = true
+	# Unknown, so the first live frame after the scene sets it again whatever it is.
+	_subject_fade = -1.0
 
 
 func _exit_tree() -> void:

@@ -50,11 +50,18 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = _rng.randf_range(EVENT_GAP.x, EVENT_GAP.y)
-	if _next == 0 and not _opening_seen():
+	# NEVER IN THE VALLEY (owner playtest 2026-12-20, C2: "I just saw the old one from before
+	# where she lands down from the sky"). In the RnL valley Derpy's scene is the wall smash at
+	# the Market (the tour plays it on Day 1, ranch.gd _tour_derpy); only the Rainboom is here.
+	if _next == 0 and derpy_allowed(_opening_seen(), RnlLayout.active):
 		derpy_crash()
 	else:
 		sonic_rainboom()
 	_next = 1 - _next
+
+
+static func derpy_allowed(opening_seen: bool, valley: bool) -> bool:
+	return not opening_seen and not valley
 
 
 ## Derpy's opening already brought her down into the Market's wall (ranch.gd, the arrival):

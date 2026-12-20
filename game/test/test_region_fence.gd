@@ -216,15 +216,32 @@ func test_the_rails_stop_the_player_away_from_the_gate() -> void:
 	# far side of the ring: she has to be stopped cold there whether the permit is bought or
 	# not, because a border you can walk around is not a border. A 28-gon is centrally
 	# symmetric, so the antipode of a point on the fence line is also on the fence line.
+	# (Owner 2026-12-20, M7: a BOUGHT region has no fence at all, so this holds for a shut one.)
 	for radius: float in RADII:
 		await _build(radius)
-		_fence.set_open(true)
+		_fence.set_open(false)
 		var opposite := -_flat(_fence.gate_position())
 		var line: float = opposite.length()
 		var reached: float = await _walk_at(opposite)
 		assert_gt(reached, line,
-			("region radius %.0f: a plain segment is a fence, open gate or not (line "
+			("region radius %.0f: a plain segment of a shut ring is a fence (line "
 				+ "%.2f m); she reached %.2f m") % [radius, line, reached])
+
+
+## Owner 2026-12-20 (M6/M7): once bought, the fence is gone: hidden, and she walks in anywhere.
+func test_a_bought_region_has_no_fence_at_all() -> void:
+	for radius: float in RADII:
+		await _build(radius)
+		_fence.set_open(true)
+		assert_false(_fence.visible, "region radius %.0f: no fence to see" % radius)
+		var opposite := -_flat(_fence.gate_position())
+		var line: float = opposite.length()
+		var reached: float = await _walk_at(opposite)
+		assert_lt(reached, line - 1.0,
+			"region radius %.0f: she walks straight in across the old line; reached %.2f m"
+				% [radius, reached])
+		_fence.set_open(false)
+		assert_true(_fence.visible, "a ring shut again stands again")
 
 
 func test_a_shipped_size_gateway_is_capped_and_the_rest_of_that_segment_is_fence() -> void:
@@ -246,12 +263,13 @@ func test_a_shipped_size_gateway_is_capped_and_the_rest_of_that_segment_is_fence
 	var along := leaf.global_transform.basis.x.normalized()
 	var leaf_centre := _flat(leaf.global_position)
 	var on_the_rail := leaf_centre + along * (box.size.x * 0.5 + 1.0)
-	_fence.set_open(true)
+	# (A shut ring: a bought one has no fence at all, owner 2026-12-20.)
+	_fence.set_open(false)
 	var line: float = _flat(on_the_rail).length()
 	var reached: float = await _walk_at(on_the_rail)
 	assert_gt(reached, line,
-		("the part of the gate segment that is NOT the leaf is fence, and stays fence with "
-			+ "the gate open (line %.2f m); she reached %.2f m") % [line, reached])
+		("the part of the gate segment that is NOT the leaf is fence (line %.2f m); she "
+			+ "reached %.2f m") % [line, reached])
 
 
 func test_a_rebuild_does_not_take_a_bought_permit_away() -> void:

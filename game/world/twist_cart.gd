@@ -119,8 +119,16 @@ func _drain(p: Node3D) -> void:
 				d.set_meta(&"drained", true)
 				d.set_shader_parameter("use_texture", false)
 				d.set_shader_parameter("use_blend", false)
-				d.set_shader_parameter("albedo", Color(0.62, 0.62, 0.64, 1.0))
+				d.set_shader_parameter("albedo", Color(0.7, 0.7, 0.72, 1.0))
 				d.set_shader_parameter("hair_shine", 0.0)
+				# Her face's baked shading, a marking and a hue remap all outlived the drain:
+				# the head came out a dark smear against a grey body (owner, playtest
+				# 2026-12-20 C5: "glitched and dark"). One even grey, and a faint rim so she
+				# reads against the dawn haze.
+				d.set_shader_parameter("use_ao", false)
+				d.set_shader_parameter("marking", 0)
+				d.set_shader_parameter("hue_remap", Vector4(-1.0, 0.0, 0.0, 0.0))
+				d.set_shader_parameter("rim_strength", 0.25)
 				m.set_surface_override_material(i, d)
 			elif mat is StandardMaterial3D:
 				var sd := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D

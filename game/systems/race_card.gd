@@ -208,17 +208,31 @@ static func build_house_field(runners: CompanyRunners) -> Array[Dictionary]:
 
 ## Each lane's chance of winning. These are the REAL chances, not a display approximation:
 ## see the class comment on the Gumbel identity.
+## SPEED SHOWS (owner, playtest 2026-12-20: "never won... our pony is usually in last place,
+## even when using a fast pony"; "any pony has a chance to win, increased odds with faster
+## ones"). A lane's chance was rating over the sum, and the roster's ratings sit within 2x of
+## each other, so Rainbow Dash barely beat Fluttershy's odds. The chance is now rating^SHARPNESS
+## over the sum of the same: a fast pony against a typical field wins about a third of the
+## time, a slow one about one race in eight, nobody never. run() draws SHARPNESS * ln(rating)
+## plus the Gumbel deviate, so the identity below (shown odds == the race) still holds.
+const SHARPNESS := 3.0
+
+
+static func _weight(entry: Dictionary) -> float:
+	return pow(maxf(float(entry["rating"]), MIN_RATING), SHARPNESS)
+
+
 static func win_chances(field: Array[Dictionary]) -> Array[float]:
 	var total := 0.0
 	for entry in field:
-		total += float(entry["rating"])
+		total += _weight(entry)
 	var out: Array[float] = []
 	if total <= 0.0:
 		for entry in field:
 			out.append(0.0)
 		return out
 	for entry in field:
-		out.append(float(entry["rating"]) / total)
+		out.append(_weight(entry) / total)
 	return out
 
 
@@ -262,7 +276,7 @@ static func run(field: Array[Dictionary], seed_value: int) -> Dictionary:
 		# exactly 0 would be an infinite score and a u of exactly 1 a negative infinite one.
 		var u: float = clampf(rng.randf(), 1e-9, 1.0 - 1e-9)
 		var gumbel: float = -log(-log(u))
-		scores.append(log(maxf(float(entry["rating"]), MIN_RATING)) + gumbel)
+		scores.append(SHARPNESS * log(maxf(float(entry["rating"]), MIN_RATING)) + gumbel)
 		times.append(0.0)
 
 	var order: Array[int] = []
@@ -274,7 +288,8 @@ static func run(field: Array[Dictionary], seed_value: int) -> Dictionary:
 		return scores[a] > scores[b])
 
 	for lane in field.size():
-		times[lane] = TRACK_LENGTH / speed_for_score(scores[lane])
+		# Back on the old scale for the track's pace (any increasing map keeps the order).
+		times[lane] = TRACK_LENGTH / speed_for_score(scores[lane] / SHARPNESS)
 	# The squash is strictly increasing, so this only ever fires on a float coincidence; it
 	# is here so that "the race you watch finishes in the order the arithmetic decided" is a
 	# property of the data rather than of the floating point unit.

@@ -19,6 +19,7 @@ extends RefCounted
 
 ## The invitation's gate (data/dialogue_src/act2.txt, marigold_invitation).
 const EndingsScript := preload("res://systems/endings.gd")
+const TourScript := preload("res://systems/tour.gd")
 const INVITE_DELIVERIES := 6
 ## Mirrors ranch.gd INVITE_DAY: Marigold's invitation waits for Day 5.
 const INVITE_DAY := 5
@@ -147,6 +148,11 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 ## The goals are the guide's places (ranch._guide_place): the nearest wild pony, a pen with
 ## room, the Depot's door, the next shut gate.
 static func _friends_loop(s: Dictionary) -> Dictionary:
+	# THE TOUR FIRST (owner playtest 2026-12-20, D2; systems/tour.gd): after the Mayor's welcome
+	# Tumble shows the pens, Sunny Acres and the Market, one at a time, before the first pony.
+	var step := TourScript.step(s.get("flags", []))
+	if not step.is_empty():
+		return _o(step["id"], step["goal"], int(step["icon"]), String(step["words"]))
 	if int(s.get("bag", 0)) > 0:
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
