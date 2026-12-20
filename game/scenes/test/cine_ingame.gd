@@ -44,6 +44,8 @@ const AREAS := {
 var ranch: Node
 var player: Node3D
 var saving := ""
+## --day=N: start on that day (1-based), so ponies who come out later are there (canon_spots DAYS).
+var day := 1
 
 
 func _initialize() -> void:
@@ -54,6 +56,8 @@ func _initialize() -> void:
 			only = Array(a.substr(7).split(","))
 		elif a == "--frames":
 			frames = true
+		elif a.begins_with("--day="):
+			day = int(a.substr(6))
 		elif a.begins_with("--skip="):
 			skip_ids = Array(a.substr(7).split(","))
 		elif a == "--probe":
@@ -126,6 +130,13 @@ func _boot() -> void:
 			break
 	paused = false
 	var w: Object = ranch.get("_world")
+	if w != null and day > 1:
+		w.call("set_elapsed", (day - 1) * 1200.0 + 200.0)
+		for k in 30:
+			await process_frame
+		ranch.call("_place_canon_ponies")
+		for k in 30:
+			await process_frame
 	if w != null:
 		w.call("pin", WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
 		var sky: Node = ranch.get("sky_rig")

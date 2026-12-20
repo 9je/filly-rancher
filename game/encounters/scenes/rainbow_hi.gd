@@ -87,7 +87,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# The close-up is measured with her at the hover, facing you.
 	rd.global_position = hover
 	rd.face(st.talk)
-	var dare := st.close(3.8, "rainbowdash/1", "Bet you can't beat me to the castle.", 0.7, 38.0, 3.2, 30.0)
+	var dare := st.close(3.2, "rainbowdash/dare", "Bet you can't beat me!", 0.7, 38.0, 3.2, 30.0)
 	rd.global_position = nap
 	rd.face(nap + st.cam_side)
 	# Her flight (owner, take 4: "straight lines, no flight like Derpy"): off the cloud, a dive
@@ -136,8 +136,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			"look_node": rd, "look_height": 0.35, "time": 3.6, "fov": 58.0},
 		# 4. Close: hovering, wings going, the grin. The dare.
 		dare,
-		# 5. Off toward the castle; the trail fades over the square.
-		st.two_shot(3.2, 6.2, 1.4, 46.0),
+		# 5. "Come on, keep up!" and she is off; the trail fades over the square.
+		# (Owner, playtest 2026-12-20 C1: her scene did not relate to what she does. The dare
+		# was a race "to the castle" that never happened; now it is the race her game IS, the
+		# finish arch she points you at when you talk to her.)
+		st.two_shot(3.8, 6.2, 1.4, 46.0),
 	]
 
 	# Eyes shut again as each shot starts: set right after the spawn, before her face was
@@ -276,8 +279,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		PonyWings.set_spread(rd.body, true)
 		fly_pose.influence = 0.4
 		rd.express(&"determined", 0.1)
+		rd.speak("rainbowdash/keepup", "Come on, keep up!", st.cin)
 		var tw := rd.create_tween()
-		tw.tween_interval(0.7)
+		tw.tween_interval(1.15)
 		tw.tween_callback(func() -> void:
 			trail.set("on", true)
 			fly_pose.create_tween().tween_property(fly_pose, "influence", 1.0, 0.2)

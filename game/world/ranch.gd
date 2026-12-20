@@ -3368,20 +3368,31 @@ func play_twist() -> void:
 		return
 	var cart := twist_cart()
 	var face: Vector3 = cart.call("face_point")
-	var cam := get_viewport().get_camera_3d()
-	var from: Vector3 = cam.global_position if cam != null else player.global_position + Vector3(0, 2.5, 4)
-	var to_her := face - from
-	to_her.y = 0.0
-	var close := face - to_her.normalized() * 2.2 + Vector3(0, 0.15, 0)
+	# FRAMED ON HER, NOT FLOWN IN (owner, playtest 2026-12-20 C5: "glitched and dark"): the
+	# old shot flew from wherever the game camera was, straight through Sunny Acres' wall. Now
+	# it opens wide on the cart from in front of her, pushes in to her face and holds; anything
+	# of the world's between those cameras and her is folded away for the scene.
+	var her := cart.get("pony") as Node3D
+	var fwd: Vector3 = -her.global_basis.z if her != null else Vector3.FORWARD
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var side := fwd.cross(Vector3.UP)
+	var cp := cart.global_position
+	var wide_from := cp + fwd * 7.0 + side * 4.0 + Vector3(0, 2.5, 0)
+	var wide_to := cp + fwd * 5.0 + side * 2.6 + Vector3(0, 2.0, 0)
+	var close := face + fwd * 2.2 + side * 0.4 + Vector3(0, 0.1, 0)
+	var look_close := face + Vector3(0, -0.25, 0)
+	var hidden := StageActor.clear_view(self, [wide_from, wide_to, close], face, [cart, player])
 	var score := get_tree().root.get_node_or_null(^"Music")
 	if score != null and score.has_method("scene_dip"):
 		score.call("scene_dip", true)
 	await Cinematic.shared(get_tree()).play([
-		{"from": from, "to": from.lerp(close, 0.5), "look": player.global_position + Vector3.UP,
-			"look_to": face, "time": 4.0},
-		{"from": from.lerp(close, 0.5), "to": close, "look": face, "time": 4.5},
-		{"from": close, "to": close, "look": face, "time": 2.5},
+		{"from": wide_from, "to": wide_to, "look": cp + Vector3(0, 1.0, 0),
+			"look_to": face, "time": 4.0, "fov": 50.0},
+		{"from": wide_to, "to": close, "look": face, "look_to": look_close, "time": 4.5, "fov": 45.0},
+		{"from": close, "to": close, "look": look_close, "time": 2.5, "fov": 45.0},
 	], {"freeze": [player], "host": self})
+	StageActor.restore_set(hidden)
 
 
 ## THE FRIENDS PREVIEW ENDS AT DAY 4'S DAWN (ui/preview_end_card.gd, docs/FIRST_HOUR.md).
