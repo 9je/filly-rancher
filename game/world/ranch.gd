@@ -3777,11 +3777,51 @@ func _apply_permits() -> void:
 		if fence.region() == null:
 			continue
 		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
+		var newly := open and not fence.is_open()
 		changed = changed or open != fence.is_open()
-		fence.set_open(open)
+		# Bought just now, in play: the ring sinks away under a short reveal shot (M7).
+		if newly and boot_done and _interactive:
+			_region_reveals.append(fence)
+			fence.set_open(true, true)
+			# The ring's colliders go off when it has sunk: route ponies through again then.
+			get_tree().create_timer(RegionFenceScript.SINK_SECONDS + 0.2).timeout.connect(_nav_changed)
+		else:
+			fence.set_open(open)
 	# A gate that swung is a way through (or not) for a pony walking home (world/pony_nav.gd).
 	if changed:
 		_nav_changed()
+
+
+## THE AREA YOU BOUGHT, SHOWN (owner, playtest 2026-12-20 M7: "some sort of cutscene around
+## it, so you know what area you actually unlocked"). Once the Market is closed: the camera
+## rises over the old gate and looks into the region while its fence sinks into the grass,
+## a caption names it, and play resumes. Hold Esc skips it like any scene.
+var _region_reveals: Array = []
+
+
+func _tick_region_reveal() -> void:
+	if _region_reveals.is_empty() or player == null or not _no_other_menu_open():
+		return
+	var cine := Cinematic.shared(get_tree())
+	if cine.playing:
+		return
+	var fence: RegionFence = _region_reveals.pop_front()
+	if not is_instance_valid(fence) or fence.region() == null:
+		return
+	var r := fence.region()
+	var centre := Vector3(r.centre.x, 0.0, r.centre.y)
+	centre = _ground_point(centre)
+	var gate := fence.gate_position()
+	var out := Vector3(gate.x - centre.x, 0.0, gate.z - centre.z).normalized()
+	if out == Vector3.ZERO:
+		out = Vector3.BACK
+	var side := out.cross(Vector3.UP).normalized()
+	cine.play([
+		{"from": gate + out * 14.0 + side * 6.0 + Vector3.UP * 9.0,
+			"to": gate + out * 12.0 + side * 4.0 + Vector3.UP * 21.0,
+			"look": gate + Vector3.UP * 1.0, "look_to": centre + Vector3.UP * 2.0,
+			"time": 4.2, "caption": "%s is yours to roam!" % r.display_name},
+	], {"freeze": [player], "host": self})
 
 
 ## Every RegionFence under $Regions, in scene order. Empty before _ready() has built them.
@@ -6754,6 +6794,7 @@ func _physics_process(delta: float) -> void:
 	# Newcomers walk on one at a time while somebody plays (Spawner.stagger_arrivals).
 	spawner.stagger_arrivals = true
 	spawner.tick_stock(delta)
+	_tick_region_reveal()
 	_pen_followers_at_gates(delta)
 	_update_interaction()
 	_tick_bloom_call(delta)

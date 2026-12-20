@@ -304,8 +304,42 @@ func _gate_segment(p0: Vector3, p1: Vector3, mat: StandardMaterial3D,
 
 ## Unlock or lock the border. The layer IS the lock: see the header on why the collider does
 ## not move and why an open gate is open to ponies as well.
-func set_open(open: bool) -> void:
+## BOUGHT MEANS GONE (owner, playtest 2026-12-20 M6/M7: "the gated areas we built kind of
+## suck, especially there's one that's on a hill and it's impossible to find the entrance... get
+## rid of the fences completely after they buy the area with some sort of cutscene"). An open
+## region has no fence at all: posts, rails, gate and the ponies' hop wall are all switched off.
+## `sink` lowers the whole ring into the ground over SINK_SECONDS first (the reveal shot).
+const SINK_SECONDS := 2.4
+const SINK_DEPTH := 3.2
+
+
+func set_open(open: bool, sink: bool = false) -> void:
+	var was := _open
 	_open = open
+	if open and not was and sink and is_inside_tree():
+		var tw := create_tween()
+		tw.tween_property(self, "position:y", position.y - SINK_DEPTH, SINK_SECONDS) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(_gone.bind(true))
+	else:
+		_gone(open)
+	_open_gate_leaf(open)
+
+
+func _gone(open: bool) -> void:
+	visible = not open
+	for body: StaticBody3D in [_rails, _hop_wall]:
+		if body != null:
+			for c in body.get_children():
+				if c is CollisionShape3D:
+					(c as CollisionShape3D).disabled = open
+	if _gate != null:
+		for c in _gate.get_children():
+			if c is CollisionShape3D:
+				(c as CollisionShape3D).disabled = open
+
+
+func _open_gate_leaf(open: bool) -> void:
 	if _gate != null:
 		_gate.collision_layer = 0 if open else (LayersScript.PEN_GATE | LayersScript.PROPS)
 	# A swing just started (or the target moved out from under a finished one): wake
