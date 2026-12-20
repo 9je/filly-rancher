@@ -52,8 +52,7 @@ func _setup() -> void:
 	if tree == Vector3.INF:
 		# No orchard tree here: plant one of her own beside her.
 		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
-		prop(&"cylinder", Vector3(0.7, 3.0, 0.7), Color(0.45, 0.3, 0.18), tree + Vector3(0, 1.5, 0))
-		prop(&"sphere", Vector3(4.0, 3.2, 4.0), Color(0.25, 0.55, 0.2), tree + Vector3(0, 3.8, 0))
+		plant_tree(tree)
 	# Her bucking spot is on the side of the trunk the player comes from.
 	var side := player.global_position - tree if player != null else Vector3(-1, 0, 0)
 	side.y = 0.0

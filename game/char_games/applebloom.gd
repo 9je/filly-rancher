@@ -46,8 +46,7 @@ func _setup() -> void:
 		tree = world.call("tree_near", her, 40.0)
 	if tree == Vector3.INF:
 		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
-		prop(&"cylinder", Vector3(0.7, 3.0, 0.7), Color(0.45, 0.3, 0.18), tree + Vector3(0, 1.5, 0))
-		prop(&"sphere", Vector3(4.0, 3.2, 4.0), Color(0.25, 0.55, 0.2), tree + Vector3(0, 3.8, 0))
+		plant_tree(tree)
 	var side := player.global_position - tree
 	side.y = 0.0
 	side = side.normalized() if side.length() > 0.1 else Vector3(-1, 0, 0)

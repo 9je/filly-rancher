@@ -322,6 +322,18 @@ func prop(shape: StringName, size: Vector3, color: Color, at: Vector3, glow := 0
 	return m
 
 
+## A modelled apple tree (game/assets/models/tree_apple.glb) standing at `at`, for a game that
+## needs one where the map has none: about 4.6 m tall, its crown from 2 m up (playtest
+## 2026-12-20 G11: no trunk-and-ball trees).
+func plant_tree(at: Vector3) -> Node3D:
+	var t := (load("res://assets/models/tree_apple.glb") as PackedScene).instantiate() as Node3D
+	add_child(t)
+	t.global_position = on_ground(at)
+	t.scale = Vector3.ONE * 0.85
+	ToonStyler.style(t, &"foliage", {})
+	return t
+
+
 ## Walk her somewhere (her own pathing in the game, a straight slide in the harness).
 func pony_to(at: Vector3, speed := 3.0) -> void:
 	if pony != null and pony.has_method("dash_to"):
