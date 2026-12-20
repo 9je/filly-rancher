@@ -4837,7 +4837,7 @@ func _refresh_sunny() -> void:
 		return
 	# The day's big finds come out (CanonSpots.DAYS).
 	if boot_done:
-		_place_canon_ponies()
+		_canon_drip()
 	var on := act_one()
 	if int(on) != _sunny_shown:
 		_sunny_shown = int(on)
@@ -5502,13 +5502,27 @@ func _bind_hunt() -> void:
 
 ## The canon ponies at their scenes' spots, one of each not yet hers
 ## (actors/player/canon_scenes.gd).
-func _place_canon_ponies() -> void:
+func _place_canon_ponies(limit: int = 0) -> int:
 	if hunt == null or hunt.canon == null or spawner == null:
-		return
+		return 0
 	var owned := {}
 	for id: Variant in _owned_named_ids():
 		owned[StringName(id)] = true
-	hunt.canon.place_all(spawner, owned)
+	return int(hunt.canon.place_all(spawner, owned, limit))
+
+
+## One canon pony now, the next in CANON_DRIP seconds, until all the day's are out.
+const CANON_DRIP := 0.4
+var _canon_dripping := false
+
+
+func _canon_drip() -> void:
+	if _canon_dripping or not is_inside_tree():
+		return
+	_canon_dripping = true
+	while is_inside_tree() and _place_canon_ponies(1) > 0:
+		await get_tree().create_timer(CANON_DRIP).timeout
+	_canon_dripping = false
 
 
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.

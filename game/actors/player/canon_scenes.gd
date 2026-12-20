@@ -60,7 +60,9 @@ func handles(pony: Node3D) -> bool:
 
 
 ## Stand every canon pony who is not yet yours at her spot. Called once the herd is placed.
-func place_all(spawner: Node, owned: Dictionary) -> int:
+## `limit` above 0 stops after that many (the day's new arrivals come out one at a time:
+## playtest 2026-12-20 P1, three Mane Six built in the dawn frame froze it for half a second).
+func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 	var r := _ranch()
 	if r == null or spawner == null or not RnlLayout.active:
 		return 0
@@ -99,6 +101,8 @@ func place_all(spawner: Node, owned: Dictionary) -> int:
 			pony.visible = false
 			pony.collision_layer = 0
 		placed += 1
+		if limit > 0 and placed >= limit:
+			break
 	print("CANON_PLACED %d" % placed)
 	return placed
 

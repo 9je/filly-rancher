@@ -222,12 +222,38 @@ static func bake(donor: Node3D, target: Node3D, map: Dictionary = MANE_SIX_MAP) 
 	return out
 
 
+## BAKED AHEAD (playtest 2026-12-20 P1): bake() costs 0.35-0.4 s a Mane Six model, paid the
+## first time she walked on, as a freeze at dusk or dawn. scenes/test/bake_retarget.gd saves
+## each model's clips here as an AnimationLibrary; dress() reads that instead. Re-run the bake
+## after changing a Mane Six model, the donor's clips, or bake() itself.
+const BAKED_DIR := "res://data/retarget/"
+
+
+static func baked_path(model_path: String) -> String:
+	return BAKED_DIR + model_path.get_file().get_basename() + ".res"
+
+
+static func _cache_from_disk(model_path: String) -> void:
+	var p := baked_path(model_path)
+	if not ResourceLoader.exists(p):
+		return
+	var lib := load(p) as AnimationLibrary
+	if lib == null:
+		return
+	var clips := {}
+	for clip: StringName in lib.get_animation_list():
+		clips[clip] = lib.get_animation(clip)
+	_cache[model_path] = clips
+
+
 ## Give a Mane Six body the clips it lacks (built once per model, then shared).
 static func dress(target: Node3D, model_path: String) -> int:
 	var tgt_sk: Array = target.find_children("*", "Skeleton3D", true, false)
 	var tgt_anim: Array = target.find_children("*", "AnimationPlayer", true, false)
 	if tgt_sk.is_empty() or tgt_anim.is_empty() or (tgt_sk[0] as Skeleton3D).find_bone("DEF_Hip") < 0:
 		return 0
+	if not _cache.has(model_path):
+		_cache_from_disk(model_path)
 	if not _cache.has(model_path):
 		var donor_data: PonyData = load(DONOR)
 		if donor_data == null or not ResourceLoader.exists(donor_data.model_path):

@@ -29,7 +29,7 @@ extends RefCounted
 
 const KEEP_FULL: Array[String] = ["eye", "iris", "pupil", "sclera", "lash", "lid", "brow", "teeth", "tongue"]
 
-## Finished LOD'd meshes, by _key(), as WeakRefs (see the header): _cached() reads one.
+## Finished LOD'd meshes, by _key(): held for a model's path, weak for a runtime mesh.
 static var _cache: Dictionary = {}
 ## Chains being built on a worker, by _key(): {task, mesh, arrays, keep, result, users}.
 static var _pending: Dictionary = {}
@@ -67,19 +67,24 @@ static func lodded(mesh: ArrayMesh) -> ArrayMesh:
 		return out
 	var arrays := _surface_arrays(mesh)
 	out = _assemble(mesh, arrays, _lod_indices(_shape_of(mesh), arrays))
-	_cache[key] = weakref(out)
+	_cache[key] = out if key.begins_with("res://") else weakref(out)
 	return out
 
 
 ## The live LOD'd mesh for `key`, or null (never built, or every pony wearing it is gone).
+## HELD, NOT WEAK (playtest 2026-12-20 P1): a weak entry died with the last pony wearing it,
+## so a character who walked off and came back paid the main-thread read of her arrays again
+## (70-130 ms for a Mane Six model) on every visit. One chain per model, for the session.
+## (A mesh made at runtime, keyed by instance id, stays weak: a generated Drifter's is hers
+## alone and would otherwise pile up.)
 static func _cached(key: String) -> ArrayMesh:
-	var ref: WeakRef = _cache.get(key)
-	if ref == null:
-		return null
-	var out := ref.get_ref() as ArrayMesh
-	if out == null:
-		_cache.erase(key)
-	return out
+	var v: Variant = _cache.get(key)
+	if v is WeakRef:
+		var out := (v as WeakRef).get_ref() as ArrayMesh
+		if out == null:
+			_cache.erase(key)
+		return out
+	return v as ArrayMesh
 
 
 static func _key(mesh: ArrayMesh) -> String:
@@ -119,7 +124,7 @@ static func _poll() -> void:
 			continue
 		WorkerThreadPool.wait_for_task_completion(job.task)
 		var out := _assemble(job.mesh, job.arrays, job.result)
-		_cache[key] = weakref(out)
+		_cache[key] = out if key.begins_with("res://") else weakref(out)
 		for ref: WeakRef in job.users:
 			var mi := ref.get_ref() as MeshInstance3D
 			if mi != null and mi.mesh == job.mesh:

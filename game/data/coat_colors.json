@@ -4,189 +4,1689 @@
 		0.6902,
 		0.8157
 	],
+	"res://assets/converted/ponies/aloeblossom_hair.png": [
+		0.4706,
+		0.8314,
+		0.9725
+	],
+	"res://assets/converted/ponies/aloeblossom_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/aloeblossom_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/aloeblossom_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/aloeblossom_tail.png": [
+		0.4706,
+		0.8314,
+		0.9725
+	],
+	"res://assets/converted/ponies/aloeblossom_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/aloeblossom_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/applebloom_body.png": [
 		0.9294,
 		0.9451,
 		0.5961
+	],
+	"res://assets/converted/ponies/applebloom_hair_Core.png": [
+		0.9295,
+		0.251,
+		0.3648
+	],
+	"res://assets/converted/ponies/applebloom_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/applebloom_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/applebloom_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/applebloom_tail_core.png": [
+		0.9295,
+		0.251,
+		0.3648
+	],
+	"res://assets/converted/ponies/applebloom_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/applebloom_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/applejack_CutieMark_baked.png": [
+		0.9608,
+		0.498,
+		0.1216
+	],
+	"res://assets/converted/ponies/applejack_Eye.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/applejack_Leather_baked.png": [
+		0.6249,
+		0.3999,
+		0.2005
 	],
 	"res://assets/converted/ponies/berrypunch_body.png": [
 		0.8667,
 		0.5843,
 		0.9412
 	],
+	"res://assets/converted/ponies/berrypunch_hair.png": [
+		0.7255,
+		0.2078,
+		0.5294
+	],
+	"res://assets/converted/ponies/berrypunch_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/berrypunch_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/berrypunch_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/berrypunch_tail.png": [
+		0.7255,
+		0.2078,
+		0.5294
+	],
+	"res://assets/converted/ponies/berrypunch_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/berrypunch_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/bonbon_body.png": [
 		0.9412,
 		0.9725,
 		0.7843
+	],
+	"res://assets/converted/ponies/bonbon_hairback.png": [
+		0.2118,
+		0.3529,
+		0.5765
+	],
+	"res://assets/converted/ponies/bonbon_hairfront.png": [
+		0.2118,
+		0.3529,
+		0.5765
+	],
+	"res://assets/converted/ponies/bonbon_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/bonbon_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/bonbon_pupil_r.png": [
+		0.0001,
+		0.0007,
+		0.0007
+	],
+	"res://assets/converted/ponies/bonbon_tail.png": [
+		0.2118,
+		0.3529,
+		0.5765
+	],
+	"res://assets/converted/ponies/bonbon_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/bonbon_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/braeburn_body.png": [
 		0.898,
 		0.8902,
 		0.5451
 	],
+	"res://assets/converted/ponies/braeburn_clothes.png": [
+		0.6902,
+		0.4,
+		0.1569
+	],
+	"res://assets/converted/ponies/braeburn_hair.png": [
+		0.9647,
+		0.6432,
+		0.1961
+	],
+	"res://assets/converted/ponies/braeburn_pupil_l.png": [
+		0.0002,
+		0.0002,
+		0.0002
+	],
+	"res://assets/converted/ponies/braeburn_pupil_r.png": [
+		0.0006,
+		0.0014,
+		0.0
+	],
+	"res://assets/converted/ponies/braeburn_tail.png": [
+		0.9647,
+		0.6431,
+		0.1961
+	],
+	"res://assets/converted/ponies/braeburn_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/braeburn_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/caramel_body.png": [
 		0.9725,
 		0.7843,
 		0.3765
+	],
+	"res://assets/converted/ponies/caramel_hair.png": [
+		0.3843,
+		0.2667,
+		0.1882
+	],
+	"res://assets/converted/ponies/caramel_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/caramel_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/caramel_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/caramel_tail.png": [
+		0.3845,
+		0.2668,
+		0.1884
+	],
+	"res://assets/converted/ponies/caramel_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/caramel_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/carrottop_body.png": [
 		0.9725,
 		0.9882,
 		0.5804
 	],
+	"res://assets/converted/ponies/carrottop_hair.png": [
+		1.0,
+		0.6941,
+		0.2392
+	],
+	"res://assets/converted/ponies/carrottop_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/carrottop_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/carrottop_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/carrottop_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/carrottop_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/cheerilee_body.png": [
 		0.7333,
 		0.3569,
 		0.553
+	],
+	"res://assets/converted/ponies/cheerilee_hairback.png": [
+		0.9296,
+		0.7022,
+		0.7844
+	],
+	"res://assets/converted/ponies/cheerilee_hairfront.png": [
+		0.9296,
+		0.702,
+		0.7843
+	],
+	"res://assets/converted/ponies/cheerilee_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/cheerilee_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/cheerilee_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/cheerilee_tail.png": [
+		0.9296,
+		0.7022,
+		0.7845
+	],
+	"res://assets/converted/ponies/cheerilee_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/cheerilee_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/cloudchaser_body.png": [
 		0.7294,
 		0.7059,
 		0.9255
 	],
+	"res://assets/converted/ponies/cloudchaser_hairbacklower.png": [
+		0.706,
+		0.9098,
+		0.9725
+	],
+	"res://assets/converted/ponies/cloudchaser_hairbackupper.png": [
+		0.7061,
+		0.9098,
+		0.9725
+	],
+	"res://assets/converted/ponies/cloudchaser_hairfront.png": [
+		0.706,
+		0.9098,
+		0.9725
+	],
+	"res://assets/converted/ponies/cloudchaser_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/cloudchaser_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/cloudchaser_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/cloudchaser_tail.png": [
+		0.706,
+		0.9098,
+		0.9725
+	],
+	"res://assets/converted/ponies/cloudchaser_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/cloudchaser_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/cloudchaser_wings.png": [
+		0.7529,
+		0.7137,
+		0.949
+	],
 	"res://assets/converted/ponies/cocopommel_body.png": [
 		0.9607,
 		0.9451,
 		0.8471
+	],
+	"res://assets/converted/ponies/cocopommel_hair.png": [
+		0.5843,
+		0.898,
+		0.9373
+	],
+	"res://assets/converted/ponies/cocopommel_hair_clip.png": [
+		0.8275,
+		0.6118,
+		0.8078
+	],
+	"res://assets/converted/ponies/cocopommel_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/cocopommel_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/cocopommel_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/cocopommel_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/cocopommel_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/derpyhooves_body.png": [
 		0.7412,
 		0.7647,
 		0.8157
 	],
+	"res://assets/converted/ponies/derpyhooves_hair.png": [
+		0.9765,
+		0.9765,
+		0.7294
+	],
+	"res://assets/converted/ponies/derpyhooves_pupil_l.png": [
+		0.0002,
+		0.0002,
+		0.0001
+	],
+	"res://assets/converted/ponies/derpyhooves_pupil_r.png": [
+		0.0005,
+		0.0005,
+		0.0003
+	],
+	"res://assets/converted/ponies/derpyhooves_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/derpyhooves_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/derpyhooves_wings.png": [
+		0.7569,
+		0.7726,
+		0.8353
+	],
 	"res://assets/converted/ponies/drwhooves_body.png": [
 		0.7294,
 		0.6588,
 		0.4706
+	],
+	"res://assets/converted/ponies/drwhooves_hair-tail.png": [
+		0.3216,
+		0.2588,
+		0.149
+	],
+	"res://assets/converted/ponies/drwhooves_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/drwhooves_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/drwhooves_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/drwhooves_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/drwhooves_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/flitter_body.png": [
 		0.7686,
 		0.7529,
 		0.9255
 	],
+	"res://assets/converted/ponies/flitter_hair.png": [
+		0.3452,
+		0.7844,
+		0.7607
+	],
+	"res://assets/converted/ponies/flitter_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/flitter_pupil_l.png": [
+		0.8274,
+		0.5921,
+		0.7686
+	],
+	"res://assets/converted/ponies/flitter_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/flitter_tail.png": [
+		0.7372,
+		0.9412,
+		0.8941
+	],
+	"res://assets/converted/ponies/flitter_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/flitter_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/flitter_wings.png": [
+		0.7957,
+		0.7641,
+		0.952
+	],
+	"res://assets/converted/ponies/fluttershy_CutieMark_baked.png": [
+		1.0,
+		0.9373,
+		0.4196
+	],
+	"res://assets/converted/ponies/fluttershy_Eye.png": [
+		0.0,
+		0.0,
+		0.0
+	],
 	"res://assets/converted/ponies/kerfuffle_body.png": [
 		0.7529,
 		0.9255,
 		0.9098
+	],
+	"res://assets/converted/ponies/kerfuffle_clothes.png": [
+		0.6314,
+		0.5843,
+		0.9098
+	],
+	"res://assets/converted/ponies/kerfuffle_hair.png": [
+		0.9843,
+		0.702,
+		0.8549
+	],
+	"res://assets/converted/ponies/kerfuffle_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/kerfuffle_pupil_l.png": [
+		0.0225,
+		0.0066,
+		0.0204
+	],
+	"res://assets/converted/ponies/kerfuffle_pupil_r.png": [
+		0.0216,
+		0.0059,
+		0.0194
+	],
+	"res://assets/converted/ponies/kerfuffle_tail.png": [
+		0.9842,
+		0.7018,
+		0.8548
+	],
+	"res://assets/converted/ponies/kerfuffle_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/kerfuffle_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/kerfuffle_wings.png": [
+		0.7804,
+		0.9373,
+		0.9333
 	],
 	"res://assets/converted/ponies/lightningdust_body.png": [
 		0.5137,
 		0.898,
 		0.8157
 	],
+	"res://assets/converted/ponies/lightningdust_hair.png": [
+		0.753,
+		0.4393,
+		0.0391
+	],
+	"res://assets/converted/ponies/lightningdust_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/lightningdust_pupil_l.png": [
+		0.0002,
+		0.0002,
+		0.0002
+	],
+	"res://assets/converted/ponies/lightningdust_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/lightningdust_tail.png": [
+		0.753,
+		0.4394,
+		0.039
+	],
+	"res://assets/converted/ponies/lightningdust_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/lightningdust_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/lightningdust_wings.png": [
+		0.5248,
+		0.9092,
+		0.8311
+	],
 	"res://assets/converted/ponies/limestonepie_body.png": [
 		0.5647,
 		0.5804,
 		0.7059
+	],
+	"res://assets/converted/ponies/limestonepie_hair.png": [
+		0.7529,
+		0.8,
+		0.7843
+	],
+	"res://assets/converted/ponies/limestonepie_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/limestonepie_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/limestonepie_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/limestonepie_tail.png": [
+		0.7529,
+		0.8,
+		0.7843
+	],
+	"res://assets/converted/ponies/limestonepie_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/limestonepie_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/lotusblossom_body.png": [
 		0.4706,
 		0.8314,
 		0.9725
 	],
+	"res://assets/converted/ponies/lotusblossom_hair.png": [
+		0.9725,
+		0.6902,
+		0.8157
+	],
+	"res://assets/converted/ponies/lotusblossom_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/lotusblossom_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/lotusblossom_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/lotusblossom_tail.png": [
+		0.9725,
+		0.6902,
+		0.8157
+	],
+	"res://assets/converted/ponies/lotusblossom_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/lotusblossom_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/lyra_body.png": [
 		0.5333,
 		0.9882,
 		0.8314
+	],
+	"res://assets/converted/ponies/lyra_hairback.png": [
+		0.6784,
+		0.9137,
+		0.9137
+	],
+	"res://assets/converted/ponies/lyra_hairfront.png": [
+		0.6784,
+		0.9137,
+		0.9137
+	],
+	"res://assets/converted/ponies/lyra_horn.png": [
+		0.5489,
+		1.0,
+		0.8588
+	],
+	"res://assets/converted/ponies/lyra_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/lyra_pupil_l.png": [
+		0.0012,
+		0.0012,
+		0.0009
+	],
+	"res://assets/converted/ponies/lyra_pupil_r.png": [
+		0.0003,
+		0.0003,
+		0.0
+	],
+	"res://assets/converted/ponies/lyra_tail.png": [
+		0.6784,
+		0.9137,
+		0.9137
+	],
+	"res://assets/converted/ponies/lyra_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/lyra_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/mane_allgood_body.png": [
 		0.9373,
 		0.6706,
 		0.4824
 	],
+	"res://assets/converted/ponies/mane_allgood_hair.png": [
+		0.9568,
+		0.9255,
+		0.6434
+	],
+	"res://assets/converted/ponies/mane_allgood_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/mane_allgood_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/mane_allgood_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/mane_allgood_tail.png": [
+		0.9725,
+		0.9725,
+		0.9098
+	],
+	"res://assets/converted/ponies/mane_allgood_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/mane_allgood_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/mane_allgood_wings.png": [
+		0.9682,
+		0.678,
+		0.4975
+	],
 	"res://assets/converted/ponies/marblepie_body.png": [
 		0.7412,
 		0.7961,
 		0.7843
+	],
+	"res://assets/converted/ponies/marblepie_maneside.png": [
+		0.3647,
+		0.4667,
+		0.4588
+	],
+	"res://assets/converted/ponies/marblepie_missing_manetop.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/marblepie_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/marblepie_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/marblepie_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/marblepie_tail.png": [
+		0.3648,
+		0.4667,
+		0.4589
+	],
+	"res://assets/converted/ponies/marblepie_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/marblepie_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/maudpie_body.png": [
 		0.702,
 		0.7098,
 		0.7216
 	],
+	"res://assets/converted/ponies/maudpie_hair.png": [
+		0.5801,
+		0.5176,
+		0.6979
+	],
+	"res://assets/converted/ponies/maudpie_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/maudpie_pupil_r.png": [
+		0.0002,
+		0.0012,
+		0.001
+	],
+	"res://assets/converted/ponies/maudpie_tail_straight.png": [
+		0.5802,
+		0.5175,
+		0.6979
+	],
+	"res://assets/converted/ponies/maudpie_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/maudpie_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/milkyway_body.png": [
 		0.9686,
 		0.9059,
 		0.5643
+	],
+	"res://assets/converted/ponies/milkyway_hair.png": [
+		0.2392,
+		0.4588,
+		0.7725
+	],
+	"res://assets/converted/ponies/milkyway_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/milkyway_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/milkyway_tail.png": [
+		0.2392,
+		0.4666,
+		0.7961
 	],
 	"res://assets/converted/ponies/minuette_body.png": [
 		0.502,
 		0.7686,
 		0.8941
 	],
+	"res://assets/converted/ponies/minuette_hairback.png": [
+		0.8118,
+		0.8196,
+		0.9255
+	],
+	"res://assets/converted/ponies/minuette_hairfront.png": [
+		0.8117,
+		0.8196,
+		0.9255
+	],
+	"res://assets/converted/ponies/minuette_horn.png": [
+		0.5133,
+		0.772,
+		0.9212
+	],
+	"res://assets/converted/ponies/minuette_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/minuette_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/minuette_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/minuette_tail.png": [
+		0.8118,
+		0.8196,
+		0.9255
+	],
+	"res://assets/converted/ponies/minuette_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/minuette_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/nightlight_body.png": [
 		0.3765,
 		0.5922,
 		0.7647
+	],
+	"res://assets/converted/ponies/nightlight_hair.png": [
+		0.1331,
+		0.2196,
+		0.4278
+	],
+	"res://assets/converted/ponies/nightlight_horn.png": [
+		0.3841,
+		0.5952,
+		0.7839
+	],
+	"res://assets/converted/ponies/nightlight_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/nightlight_pupil_l.png": [
+		0.0002,
+		0.0002,
+		0.0002
+	],
+	"res://assets/converted/ponies/nightlight_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/nightlight_tail.png": [
+		0.1333,
+		0.2196,
+		0.4275
+	],
+	"res://assets/converted/ponies/nightlight_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/nightlight_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/octavia_body.png": [
 		0.7098,
 		0.7098,
 		0.6706
 	],
+	"res://assets/converted/ponies/octavia_hair.png": [
+		0.196,
+		0.204,
+		0.1999
+	],
+	"res://assets/converted/ponies/octavia_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/octavia_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/octavia_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/octavia_tail.png": [
+		0.1961,
+		0.2039,
+		0.2
+	],
+	"res://assets/converted/ponies/octavia_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/octavia_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/pinkamena_body.png": [
 		0.9294,
 		0.7098,
 		0.7961
+	],
+	"res://assets/converted/ponies/pinkamena_hair_straight.png": [
+		0.8981,
+		0.4197,
+		0.5609
+	],
+	"res://assets/converted/ponies/pinkamena_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/pinkamena_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/pinkamena_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/pinkamena_tail_straight.png": [
+		0.8981,
+		0.4197,
+		0.5608
+	],
+	"res://assets/converted/ponies/pinkamena_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/pinkamena_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/pinkiepie_body.png": [
 		0.9294,
 		0.7098,
 		0.7961
 	],
+	"res://assets/converted/ponies/pinkiepie_hair.png": [
+		0.9216,
+		0.2706,
+		0.5451
+	],
+	"res://assets/converted/ponies/pinkiepie_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/pinkiepie_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/pinkiepie_tail.png": [
+		0.9216,
+		0.2706,
+		0.5451
+	],
+	"res://assets/converted/ponies/pinkiepie_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/pinkiepie_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/pokeypierce_body.png": [
 		0.3765,
 		0.5804,
 		0.7686
+	],
+	"res://assets/converted/ponies/pokeypierce_hair.png": [
+		0.6,
+		0.7255,
+		0.8668
+	],
+	"res://assets/converted/ponies/pokeypierce_horn.png": [
+		0.3918,
+		0.5879,
+		0.7917
+	],
+	"res://assets/converted/ponies/pokeypierce_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/pokeypierce_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/pokeypierce_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/pokeypierce_tail.png": [
+		0.6,
+		0.7255,
+		0.8667
+	],
+	"res://assets/converted/ponies/pokeypierce_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/pokeypierce_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/rainbowdash_CutieMark_baked.png": [
+		0.3412,
+		0.7098,
+		0.9372
+	],
+	"res://assets/converted/ponies/rainbowdash_Eye_R.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/rarity_CutieMark_baked.png": [
+		0.8471,
+		0.8549,
+		0.8863
+	],
+	"res://assets/converted/ponies/rarity_Eye.png": [
+		0.0,
+		0.0,
+		0.0
 	],
 	"res://assets/converted/ponies/redheart_body.png": [
 		0.9725,
 		0.9882,
 		0.9725
 	],
+	"res://assets/converted/ponies/redheart_hairback.png": [
+		0.9412,
+		0.8156,
+		0.8156
+	],
+	"res://assets/converted/ponies/redheart_hairfront.png": [
+		0.9136,
+		0.6784,
+		0.6787
+	],
+	"res://assets/converted/ponies/redheart_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/redheart_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/redheart_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/redheart_tail.png": [
+		0.9412,
+		0.8157,
+		0.8157
+	],
+	"res://assets/converted/ponies/redheart_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/redheart_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/scootaloo_body.png": [
 		0.9529,
 		0.7098,
 		0.3765
+	],
+	"res://assets/converted/ponies/scootaloo_hair_core.png": [
+		0.749,
+		0.3647,
+		0.5765
+	],
+	"res://assets/converted/ponies/scootaloo_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/scootaloo_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/scootaloo_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/scootaloo_tail_core.png": [
+		0.749,
+		0.3647,
+		0.5765
+	],
+	"res://assets/converted/ponies/scootaloo_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/scootaloo_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/scootaloo_wings.png": [
+		0.9762,
+		0.7149,
+		0.3901
 	],
 	"res://assets/converted/ponies/shiningarmor_body.png": [
 		0.9725,
 		0.9882,
 		0.9725
 	],
+	"res://assets/converted/ponies/shiningarmor_hair.png": [
+		0.1882,
+		0.3254,
+		0.5763
+	],
+	"res://assets/converted/ponies/shiningarmor_horn.png": [
+		1.0,
+		1.0,
+		1.0
+	],
+	"res://assets/converted/ponies/shiningarmor_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/shiningarmor_pupil_l.png": [
+		0.0002,
+		0.0002,
+		0.0002
+	],
+	"res://assets/converted/ponies/shiningarmor_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/shiningarmor_tail.png": [
+		0.1882,
+		0.3254,
+		0.5763
+	],
+	"res://assets/converted/ponies/shiningarmor_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/shiningarmor_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/soarin_body.png": [
 		0.8235,
 		0.8941,
 		0.9255
+	],
+	"res://assets/converted/ponies/soarin_hair.png": [
+		0.2196,
+		0.6707,
+		0.9297
+	],
+	"res://assets/converted/ponies/soarin_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/soarin_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/soarin_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/soarin_tail.png": [
+		0.2196,
+		0.6707,
+		0.9297
+	],
+	"res://assets/converted/ponies/soarin_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/soarin_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/soarin_wings.png": [
+		0.8667,
+		0.9216,
+		0.9725
 	],
 	"res://assets/converted/ponies/spitfire_body.png": [
 		0.9412,
 		0.9098,
 		0.3765
 	],
+	"res://assets/converted/ponies/spitfire_hair.png": [
+		0.8981,
+		0.4746,
+		0.0039
+	],
+	"res://assets/converted/ponies/spitfire_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/spitfire_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/spitfire_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/spitfire_tail.png": [
+		0.8981,
+		0.4746,
+		0.0039
+	],
+	"res://assets/converted/ponies/spitfire_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/spitfire_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/spitfire_wings.png": [
+		0.9725,
+		0.9176,
+		0.3843
+	],
 	"res://assets/converted/ponies/starlightglimmer_body.png": [
 		0.9177,
 		0.7686,
 		0.9412
+	],
+	"res://assets/converted/ponies/starlightglimmer_hairback.png": [
+		0.4157,
+		0.1961,
+		0.5608
+	],
+	"res://assets/converted/ponies/starlightglimmer_hairfront.png": [
+		0.4157,
+		0.1961,
+		0.5608
+	],
+	"res://assets/converted/ponies/starlightglimmer_horn.png": [
+		0.9435,
+		0.7782,
+		0.9708
+	],
+	"res://assets/converted/ponies/starlightglimmer_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/starlightglimmer_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/starlightglimmer_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/starlightglimmer_tail.png": [
+		0.3961,
+		0.1999,
+		0.545
+	],
+	"res://assets/converted/ponies/starlightglimmer_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/starlightglimmer_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/sunsetshimmer_SS_HairR.png": [
+		0.8667,
+		0.2784,
+		0.2941
+	],
+	"res://assets/converted/ponies/sunsetshimmer_SS_HairY.png": [
+		0.9686,
+		0.9216,
+		0.5451
 	],
 	"res://assets/converted/ponies/sunsetshimmer_body.png": [
 		0.9725,
 		0.7843,
 		0.3216
 	],
+	"res://assets/converted/ponies/sunsetshimmer_hair.png": [
+		0.8588,
+		0.2706,
+		0.2784
+	],
+	"res://assets/converted/ponies/sunsetshimmer_horn.png": [
+		0.9951,
+		0.7889,
+		0.3262
+	],
+	"res://assets/converted/ponies/sunsetshimmer_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/sunsetshimmer_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/sunsetshimmer_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/sunsetshimmer_tail.png": [
+		0.8588,
+		0.2706,
+		0.2785
+	],
+	"res://assets/converted/ponies/sunsetshimmer_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/sunsetshimmer_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
 	"res://assets/converted/ponies/sweetiebelle_body.png": [
 		0.9059,
 		0.9216,
 		0.898
+	],
+	"res://assets/converted/ponies/sweetiebelle_hair_core.png": [
+		0.6785,
+		0.549,
+		0.7294
+	],
+	"res://assets/converted/ponies/sweetiebelle_horn.png": [
+		0.9363,
+		0.9284,
+		0.9285
+	],
+	"res://assets/converted/ponies/sweetiebelle_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/sweetiebelle_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/sweetiebelle_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/sweetiebelle_tail_core.png": [
+		0.6785,
+		0.5451,
+		0.7333
+	],
+	"res://assets/converted/ponies/sweetiebelle_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/sweetiebelle_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	],
 	"res://assets/converted/ponies/trixie_body.png": [
 		0.4078,
 		0.6902,
 		0.8863
 	],
+	"res://assets/converted/ponies/trixie_hairback.png": [
+		0.702,
+		0.8667,
+		0.9529
+	],
+	"res://assets/converted/ponies/trixie_hairfront.png": [
+		0.7019,
+		0.8667,
+		0.9529
+	],
+	"res://assets/converted/ponies/trixie_horn.png": [
+		0.4234,
+		0.698,
+		0.9176
+	],
+	"res://assets/converted/ponies/trixie_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/trixie_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/trixie_pupil_r.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/trixie_tail.png": [
+		0.8234,
+		0.9255,
+		0.9569
+	],
+	"res://assets/converted/ponies/trixie_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/trixie_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
+	],
+	"res://assets/converted/ponies/twilight_CutieMark_baked.png": [
+		0.6392,
+		0.3451,
+		0.7686
+	],
+	"res://assets/converted/ponies/twilight_Eye.png": [
+		0.0,
+		0.0,
+		0.0
+	],
 	"res://assets/converted/ponies/vinylscratch_body.png": [
 		0.9725,
 		0.9882,
 		0.8549
+	],
+	"res://assets/converted/ponies/vinylscratch_hair.png": [
+		0.1844,
+		0.4039,
+		0.7727
+	],
+	"res://assets/converted/ponies/vinylscratch_horn.png": [
+		1.0,
+		1.0,
+		0.8863
+	],
+	"res://assets/converted/ponies/vinylscratch_missing_white.png": [
+		0.298,
+		0.0,
+		0.302
+	],
+	"res://assets/converted/ponies/vinylscratch_pupil_l.png": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"res://assets/converted/ponies/vinylscratch_pupil_r.png": [
+		0.0001,
+		0.0001,
+		0.0001
+	],
+	"res://assets/converted/ponies/vinylscratch_tail.png": [
+		0.1843,
+		0.4039,
+		0.7726
+	],
+	"res://assets/converted/ponies/vinylscratch_teeth.png": [
+		0.9718,
+		0.9875,
+		0.9718
+	],
+	"res://assets/converted/ponies/vinylscratch_tongue.png": [
+		0.9216,
+		0.5137,
+		0.2314
 	]
 }

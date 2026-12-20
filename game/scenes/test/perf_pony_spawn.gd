@@ -23,12 +23,16 @@ func _run() -> void:
 	for data: PonyData in sp.call("_spawnable_entries"):
 		if here.has(data.id) or data.model_path.is_empty() or ResourceLoader.has_cached(data.model_path):
 			continue
+		if "--mane" in OS.get_cmdline_user_args() and not data.id in [&"twilight", &"rainbowdash", &"rarity", &"pinkiepie", &"applejack", &"fluttershy"]:
+			continue
 		var at := player.global_position + Vector3(4.0 + n * 2.0, 0.5, -6.0)
 		var t0 := Time.get_ticks_usec()
 		var res := load(data.model_path)
 		var t1 := Time.get_ticks_usec()
 		var pony: Node = sp.call("spawn_guest", data, {}, at)
 		var t2 := Time.get_ticks_usec()
+		if "--mane" in OS.get_cmdline_user_args():
+			print("PSPAWN   (inst-only pass) ", data.id)
 		var worst := 0.0
 		var last := t2
 		for i in 10:

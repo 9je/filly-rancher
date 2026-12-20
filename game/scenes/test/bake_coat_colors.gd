@@ -29,8 +29,8 @@ func _run() -> void:
 					var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 					if m == null or m.albedo_texture == null:
 						continue
-					if m.resource_name.get_slice(".", 0) != "body":
-						continue
+					# Every texture: a body that wears its mark (the Mane Six's Base_Body) is
+					# asked for its coat too (ToonStyler._plain_coat).
 					var p := m.albedo_texture.resource_path
 					if p.is_empty() or out.has(p):
 						continue
@@ -47,5 +47,6 @@ func _run() -> void:
 	fa.store_string(JSON.stringify(sorted, "\t") + "\n")
 	fa.close()
 	print("COAT_BAKE textures=%d" % n)
+	print("COAT_BAKE_DONE")
 	FileAccess.open("/home/admin/Documents/filly-rancher/scratchpad/coat.done", FileAccess.WRITE).store_string("ok")
 	quit(0)
