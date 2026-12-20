@@ -295,15 +295,15 @@ func _sighting() -> bool:
 	# THE TRAIL TAKES YOU TO HER, not a compass word (PT8; the owner could not tell which way
 	# was north-east and never found Octavia). Ranch.guide picks her up as &"sighting".
 	if lure != "":
-		ranch.call("_toast", "Tumble: \"It's %s! Your %s brought her! Follow the sparkles!\""
+		ranch.call("_toast", "%s is out! Your %s brought her. Follow the sparkles!"
 			% [pick.display_name, lure])
 	else:
-		ranch.call("_toast", "Tumble: \"It's %s! Follow the sparkles!\"" % pick.display_name)
+		ranch.call("_toast", "%s is out in the grass! Follow the sparkles!" % pick.display_name)
 	# A RARE ONE IS SHOWN, NOT ONLY NAMED (P8 idea F11): three seconds of where she is, from
 	# over the player's shoulder, then the trail.
 	if pick.rarity >= PonyData.Rarity.RARE and bool(ranch.get("_interactive")):
 		film_sighting(pick, at, lure)
-	ranch.call("_novelty", "event", "sighting_" + String(pick.id), "Tumble spots %s out in the grass" % pick.display_name)
+	ranch.call("_novelty", "event", "sighting_" + String(pick.id), "%s spotted out in the grass" % pick.display_name)
 	return true
 
 
@@ -329,9 +329,10 @@ func film_sighting(pick: PonyData, at: Vector3, lure: String) -> void:
 				break
 		if near == Vector3.INF:
 			near = _clear_height(cam_space, eye, eye.lerp(at, 0.35) + Vector3.UP, at)
-		var caption := "Tumble: \"Look! It's %s!\"" % pick.display_name
+		# No Tumble (D5, 2026-12-20: he is gone from the game; the line said his name).
+		var caption := "Look! It's %s!" % pick.display_name
 		if lure != "":
-			caption = "Tumble: \"It's %s! Your %s brought her!\"" % [pick.display_name, lure]
+			caption = "It's %s! Your %s brought her!" % [pick.display_name, lure]
 		Cinematic.shared(ranch.get_tree()).play([
 			{"from": "here", "to": eye, "look_node": sighting, "look_height": 1.0, "time": 1.2},
 			{"from": eye, "to": near, "look_node": sighting,
@@ -493,7 +494,7 @@ func _starry() -> void:
 		var look := GeneratorScript.generate(55500 + i * 3, {"variant": &"starry"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at, 6.0) != null:
 			made += 1
-	ranch.call("_toast", "Tumble: \"STARS in their coats!\" %d starry Drifters." % made)
+	ranch.call("_toast", "Stars in their coats! %d starry Drifters wander in." % made)
 	ranch.call("_novelty", "pony", "starry_drifters", "Starry Drifters, the rarest coat, wander in")
 
 

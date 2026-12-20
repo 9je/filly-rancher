@@ -11651,7 +11651,7 @@ func _welcome_rare(region: RegionData) -> Node3D:
 		var live: Node3D = Alive.or_null(happenings.get("sighting")) as Node3D
 		if live == null or not is_instance_valid(live) or not live.is_inside_tree():
 			happenings.set("sighting", guest)
-		_toast("Tumble: \"%s lives in there! Follow the sparkles!\"" % pick.display_name)
+		_toast("%s lives in there! Follow the sparkles!" % pick.display_name)
 	return guest
 
 
@@ -12511,7 +12511,8 @@ func _update_guide(delta: float) -> void:
 				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
 				var sd := seen.call("get_data") as PonyData
 				var who := "a rare Drifter" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
-				o["words"] = "Tumble saw %s: catch her!" % who
+				# No Tumble (D5, 2026-12-20), and no catching: she is found and won.
+				o["words"] = "%s spotted: find her!" % (who.left(1).to_upper() + who.substr(1))
 			# WHO HAS NEWS, BY NAME (OVERHAUL M2: the naive bot stood 94 s under "Somepony has
 			# news", which says neither who nor where).
 			if StringName(o.get("id", &"")) == &"talk":
