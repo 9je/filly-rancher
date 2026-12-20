@@ -1547,6 +1547,13 @@ func _state_leaving(delta: float) -> Vector3:
 			queue_free()
 			return Vector3.ZERO
 		_leave_direction = _toward_target()
+		# The Depot crate: out of her pen by its gate and round the buildings (G9).
+		var aim := _nav_aim(_leave_target, delta)
+		if aim != _leave_target:
+			var leg := aim - global_position
+			leg.y = 0.0
+			if leg.length_squared() > 0.0001:
+				_leave_direction = leg.normalized()
 		return _leave_direction * _flee_speed
 	if _leave_distance() > LEAVE_DISTANCE or _leave_elapsed >= LEAVE_SECONDS:
 		queue_free()
@@ -2435,6 +2442,14 @@ func _state_follow() -> Vector3:
 	# would trail a fixed lag behind her spot (pace / gain, three metres at a run).
 	var speed := clampf(_follow_lead * 0.95 + gap * FOLLOW_GAIN, NOMINAL_WANDER_SPEED, FOLLOW_TOP_SPEED)
 	var heading := to / gap
+	# Far from her spot (walking home to the pen yard, catching up), she takes the valley's
+	# route round whatever stands between, not the straight line into it (G9; see _nav_aim).
+	var aim := _nav_aim(_follow_point, get_physics_process_delta_time())
+	if aim != _follow_point:
+		var leg := aim - global_position
+		leg.y = 0.0
+		if leg.length_squared() > 0.0001:
+			heading = leg.normalized()
 	# ROUND HIM, NEVER THROUGH HIM: won over in front of the player, her spot is behind him,
 	# and the straight line walked her into his body. Near him, the part of her step toward
 	# him is dropped and turned into a step round him, on the side she is already on.
@@ -2452,6 +2467,107 @@ func _state_follow() -> Vector3:
 				heading = (heading + out * into + around * into).normalized()
 			heading = (heading + out * (FOLLOW_CLEAR - d) / FOLLOW_CLEAR).normalized()
 	return heading * speed
+
+
+## ROUND THINGS, NOT INTO THEM (owner playtest 2026-12-20, G9: a won pony walking home "will
+## just get stuck on the wall and run in place, or run along the side of a wall until she gets
+## off of it and then runs in a line"). Further than NAV_FROM from where she is going, she asks
+## the valley's navigation mesh (world/pony_nav.gd) for a route and walks it corner to corner;
+## nearer, or with no mesh (a test floor, the first seconds after boot), the straight line as
+## before. Returns the point to steer at this tick: the next corner, or `goal` itself.
+##
+## A ROUTE IS ASKED FOR ONCE, not every tick: again only when her goal has moved on by a fair
+## part of the way (the line's spot walks with the player) and never more often than every
+## NAV_REPATH_SECONDS. Getting nowhere toward a corner for NAV_STUCK_SECONDS (another pony in
+## the way, a corner shaved too fine) asks again from where she stands; NAV_GIVE_UP of those in
+## a row, and out of the camera's sight, she is set down at the corner (never in view).
+const PonyNavScript := preload("res://world/pony_nav.gd")
+const NAV_FROM := 4.0
+const NAV_CORNER := 0.7
+const NAV_REPATH_SECONDS := 0.5
+const NAV_STUCK_SECONDS := 1.0
+const NAV_STUCK_GAIN := 0.3
+const NAV_GIVE_UP := 3
+var _route := PackedVector3Array()
+var _route_i := 0
+var _route_goal := Vector3.INF
+var _route_wait := 0.0
+var _route_best := INF
+var _route_stall := 0.0
+var _route_stuck := 0
+## Routes asked for, for the tests and the cost check.
+var routes_planned := 0
+
+
+func _nav_aim(goal: Vector3, delta: float) -> Vector3:
+	_route_wait -= delta
+	var here := global_position
+	var gap := Vector2(goal.x - here.x, goal.z - here.z).length()
+	if gap < NAV_FROM or not PonyNavScript.is_ready():
+		if not _route.is_empty():
+			_route = PackedVector3Array()
+		_route_goal = Vector3.INF
+		return goal
+	var moved := INF if _route_goal == Vector3.INF \
+		else Vector2(goal.x - _route_goal.x, goal.z - _route_goal.z).length()
+	if _route_wait <= 0.0 and (_route.is_empty() or moved > maxf(1.0, gap * 0.15)):
+		_plan_route(goal)
+	if _route.is_empty():
+		return goal
+	# Past a corner (or as good as: a big tick carries her well past), on to the next.
+	var reach := maxf(NAV_CORNER, Vector2(velocity.x, velocity.z).length() * delta * 1.5)
+	while _route_i < _route.size():
+		var c := _route[_route_i]
+		if Vector2(c.x - here.x, c.z - here.z).length() > reach:
+			break
+		_route_i += 1
+		_route_best = INF
+		_route_stall = 0.0
+	if _route_i >= _route.size():
+		# The route is walked; what is left (a goal just off the mesh) is the straight line.
+		return goal
+	var corner := _route[_route_i]
+	var left := Vector2(corner.x - here.x, corner.z - here.z).length()
+	if _route_best == INF:
+		_route_best = left
+	elif left < _route_best - NAV_STUCK_GAIN:
+		_route_best = left
+		_route_stall = 0.0
+		_route_stuck = 0
+	else:
+		_route_stall += delta
+		if _route_stall > NAV_STUCK_SECONDS:
+			_route_stuck += 1
+			if _route_stuck >= NAV_GIVE_UP and _set_down_at(corner):
+				_route_stuck = 0
+			_plan_route(goal)
+			if _route.is_empty() or _route_i >= _route.size():
+				return goal
+			corner = _route[_route_i]
+	return corner
+
+
+func _plan_route(goal: Vector3) -> void:
+	# A little of the global generator's jitter (never her own _rng, see _physics_process), so a
+	# line of followers that all fell behind together do not all ask in the same tick.
+	_route_wait = NAV_REPATH_SECONDS + randf() * 0.25
+	_route_goal = goal
+	_route_best = INF
+	_route_stall = 0.0
+	routes_planned += 1
+	_route = PonyNavScript.route(global_position, goal)
+	# Corner 0 is where she stands (on the mesh); skip any she is already on.
+	_route_i = 1 if _route.size() > 1 else _route.size()
+
+
+## Set her down at `at` if nobody can see either end of the hop. True if she moved.
+func _set_down_at(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and (cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(at)):
+		return false
+	global_position = at + Vector3(0.0, 0.15, 0.0)
+	velocity = Vector3.ZERO
+	return true
 
 
 ## THE SHOW-OFF'S RACE: she dashes to `point` at `speed` and stops there, watching him.
