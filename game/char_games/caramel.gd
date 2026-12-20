@@ -214,8 +214,7 @@ func _move_chicks(delta: float, scarer: Vector3) -> void:
 		c.global_position = on_ground(p)
 		if v.length() > 0.05:
 			c.look_at(c.global_position + v, Vector3.UP)
-		# A little bob while she runs.
-		c.get_child(0).position.y = 0.25 + absf(sin(t * 18.0)) * (0.06 if v.length() > 1.0 else 0.0)
+		# (Her bob, legs, wings and pecking: her own life script, critter_life.gd.)
 		if flat(c.global_position, door) < pen_r:
 			_pen(i)
 
@@ -236,42 +235,24 @@ func _pen(i: int) -> void:
 		pony_act(&"hop")
 
 
+## A hen (encounters/critters.gd: a modelled show hen that pecks about, and runs with her legs
+## and wings going when chased; playtest 2026-12-20 G11, "literally 2 spheres and 2
+## rectangles"). White, brown, white, gold.
 func _chicken(at: Vector3) -> Node3D:
-	var root := Node3D.new()
+	var cols := [Color(0.97, 0.95, 0.9), Color(0.62, 0.34, 0.16), Color(0.97, 0.95, 0.9), Color(0.93, 0.68, 0.3)]
+	var root := Critters.chicken(cols[chicks.size() % cols.size()])
 	add_child(root)
 	root.global_position = at
-	root.scale = Vector3(1.6, 1.6, 1.6)
-	var body := prop(&"sphere", Vector3(0.45, 0.4, 0.55), Color(0.98, 0.96, 0.9), Vector3.ZERO)
-	body.reparent(root, false)
-	body.position = Vector3(0, 0.25, 0)
-	var head := prop(&"sphere", Vector3(0.24, 0.24, 0.24), Color(0.98, 0.96, 0.9), Vector3.ZERO)
-	head.reparent(body, false)
-	head.position = Vector3(0, 0.2, -0.24)
-	var comb := prop(&"box", Vector3(0.04, 0.1, 0.14), Color(0.9, 0.1, 0.1), Vector3.ZERO)
-	comb.reparent(head, false)
-	comb.position = Vector3(0, 0.14, 0)
-	var beak := prop(&"box", Vector3(0.07, 0.06, 0.1), Color(1.0, 0.7, 0.1), Vector3.ZERO)
-	beak.reparent(head, false)
-	beak.position = Vector3(0, 0, -0.14)
+	root.scale = Vector3.ONE * 1.35
 	return root
 
 
+const Critters := preload("res://encounters/critters.gd")
+
+
+## The hen house (modelled: critters.gd coop()), its open front toward the yard.
 func _build_coop() -> void:
-	var root := Node3D.new()
+	var root := Critters.coop()
 	add_child(root)
 	root.global_position = coop
 	root.basis = Basis.looking_at(-toward, Vector3.UP)
-	var red := Color(0.75, 0.2, 0.15)
-	var parts := [
-		[Vector3(2.2, 1.3, 0.1), Vector3(0, 0.65, -0.95), red],
-		[Vector3(0.1, 1.3, 2.0), Vector3(-1.05, 0.65, 0), red],
-		[Vector3(0.1, 1.3, 2.0), Vector3(1.05, 0.65, 0), red],
-		[Vector3(0.6, 1.3, 0.1), Vector3(-0.8, 0.65, 0.95), red],
-		[Vector3(0.6, 1.3, 0.1), Vector3(0.8, 0.65, 0.95), red],
-		[Vector3(2.5, 0.12, 2.4), Vector3(0, 1.4, 0), Color(0.45, 0.3, 0.2)],
-		[Vector3(1.0, 0.1, 0.12), Vector3(0, 1.25, 0.95), Color.WHITE],
-	]
-	for p in parts:
-		var m := prop(&"box", p[0], p[2], Vector3.ZERO)
-		m.reparent(root, false)
-		m.position = p[1]

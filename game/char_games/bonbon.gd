@@ -8,6 +8,8 @@ extends "res://char_games/char_game.gd"
 ## fall far behind. She reaches the mailbox unseen = win.
 
 const R := 7.0
+const Critters := preload("res://encounters/critters.gd")
+const POSTBOX := preload("res://assets/models/postbox.glb")
 const HALF := deg_to_rad(30.0)
 const WALK := 2.2
 
@@ -22,7 +24,7 @@ var cone_yaw := 0.0
 var cone_k := 1.0
 var heading := Vector3(0, 0, -1)
 var trail: MeshInstance3D
-var decoy: MeshInstance3D
+var decoy: Node3D
 var decoy_gone := false
 ## walk, wind (folding the forward wedge), turn (opening behind), hold, back, wait
 var st: StringName = &"walk"
@@ -59,9 +61,13 @@ func _build() -> void:
 	# The dead drop: a mailbox on a post, a little purple flag.
 	var last: Vector3 = route[route.size() - 1]
 	var end: Vector3 = last + (last - route[route.size() - 2]).normalized() * 1.2
-	prop(&"box", Vector3(0.12, 1.1, 0.12), Color(0.35, 0.25, 0.18), end + Vector3(0, 0.55, 0))
-	prop(&"box", Vector3(0.45, 0.35, 0.6), Color(0.3, 0.35, 0.6), end + Vector3(0, 1.25, 0))
-	prop(&"box", Vector3(0.04, 0.25, 0.16), Color(0.75, 0.3, 0.85), end + Vector3(0.26, 1.45, 0), 1.0)
+	# (The modelled ranch postbox, game/assets/models/postbox.glb: playtest 2026-12-20 G11.)
+	var box := POSTBOX.instantiate() as Node3D
+	add_child(box)
+	box.global_position = end
+	# Its door (+Z) back toward the route.
+	box.look_at(end + (last - route[route.size() - 2]).normalized(), Vector3.UP)
+	ToonStyler.style(box, &"prop", {})
 	# Her view wedge.
 	cone = MeshInstance3D.new()
 	cone.mesh = _wedge()
@@ -73,8 +79,12 @@ func _build() -> void:
 	cone.material_override = cone_mat
 	add_child(cone)
 	# The bird her wedge will catch in the show.
-	decoy = prop(&"sphere", Vector3(0.35, 0.3, 0.35), Color(0.95, 0.75, 0.3), o + right * 4.0 + Vector3(0, 0.18, 0))
-	prop(&"sphere", Vector3(0.12, 0.12, 0.12), Color(0.95, 0.5, 0.2), decoy.global_position + Vector3(0, 0.18, 0)).reparent(decoy)
+	# (A modelled songbird, encounters/critters.gd, not a ball: playtest 2026-12-20 G11.)
+	decoy = Critters.bird(Color(0.98, 0.78, 0.2))
+	add_child(decoy)
+	decoy.global_position = on_ground(o + right * 4.0)
+	decoy.scale = Vector3.ONE * 2.2
+	decoy.look_at(decoy.global_position - right, Vector3.UP)
 	cone_yaw = _yaw_of(-dir)
 	heading = -dir
 	_place_cone()
@@ -156,6 +166,8 @@ func demo(delta: float, s: float) -> void:
 		pony_act(&"startle")
 		sound(&"ui_denied")
 		var tw := decoy.create_tween()
+		decoy.look_at(decoy.global_position + Vector3(0, 4, 0) + right * 3.0, Vector3.UP)
+		Critters.flap(decoy, 1.1, 5.5, 0.9)
 		tw.tween_property(decoy, "global_position", decoy.global_position + Vector3(0, 4, 0) + right * 3.0, 0.9)
 		tw.tween_callback(decoy.hide)
 	_place_cone()

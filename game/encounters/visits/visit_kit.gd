@@ -153,13 +153,19 @@ static func head_top(player: Node3D) -> Vector3:
 ## surface under `n` gets a lighter shadow band and a soft rim.
 static func brighten(n: Node) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		var m := mi.material_override as ShaderMaterial
-		if m == null:
-			continue
-		var c: Color = m.get_shader_parameter(&"albedo")
-		if c.v > 0.9 and c.s < 0.1:
-			m.set_shader_parameter(&"shadow_fill", 0.78)
-			m.set_shader_parameter(&"rim_strength", 0.35)
+		# The override, or (a modelled critter, encounters/critters.gd) each surface's own.
+		var mats: Array[ShaderMaterial] = []
+		if mi.material_override is ShaderMaterial:
+			mats.append(mi.material_override)
+		elif mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				if mi.get_surface_override_material(i) is ShaderMaterial:
+					mats.append(mi.get_surface_override_material(i))
+		for m in mats:
+			var c: Color = m.get_shader_parameter(&"albedo")
+			if c.v > 0.9 and c.s < 0.1:
+				m.set_shader_parameter(&"shadow_fill", 0.78)
+				m.set_shader_parameter(&"rim_strength", 0.35)
 
 
 ## The highest point of the player's drawn body (mane, ears, horn) over her head: the top of

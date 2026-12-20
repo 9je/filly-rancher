@@ -28,6 +28,10 @@ const PRESETS := {
 	&"pony": {"outline_px": 2.6, "rim": 0.0, "shadow_fill": 0.46, "fade_end": 42.0,
 		"band_softness": 0.022, "cast_shadow": 0.0, "line_value": 0.36},
 	&"prop": {"outline_px": 1.1, "rim": 0.0, "shadow_fill": 0.34, "fade_end": 60.0},
+	# The little animals (encounters/critters.gd): a pony's soft lit side and firm line, so a
+	# hen or a bunny beside a pony reads as drawn by the same hand; no cast self-shadow.
+	&"critter": {"outline_px": 1.8, "rim": 0.0, "shadow_fill": 0.5, "fade_end": 40.0,
+		"band_softness": 0.03, "cast_shadow": 0.0, "line_value": 0.4},
 	&"building": {"outline_px": 1.3, "rim": 0.0, "shadow_fill": 0.34, "fade_end": 90.0},
 	&"foliage": {"outline_px": 0.9, "rim": 0.0, "shadow_fill": 0.42, "fade_end": 50.0},
 	&"flat": {"outline_px": 0.0, "rim": 0.0, "shadow_fill": 0.38, "fade_end": 0.0},
