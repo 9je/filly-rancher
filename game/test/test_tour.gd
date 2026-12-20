@@ -63,3 +63,14 @@ func test_the_words_are_few() -> void:
 			var w := String(st[k])
 			assert_lte(w.split(" ").size(), 10, w)
 			assert_false(w.contains("—"), "no em dash: " + w)
+
+
+## C2 (owner playtest 2026-12-20): the old sky landing played instead of the wall smash. In
+## the valley sky_events never drops Derpy; the tour's Market stop plays the wall smash.
+func test_no_sky_landing_in_the_valley() -> void:
+	var sky := preload("res://world/sky_events.gd")
+	assert_false(sky.derpy_allowed(false, true), "never in the valley")
+	assert_true(sky.derpy_allowed(false, false), "the old map keeps it")
+	assert_false(sky.derpy_allowed(true, false))
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	assert_true(src.contains("&\"tour_market\" and RnlLayout.active"), "the tour's Market stop plays Derpy")

@@ -8,6 +8,9 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 
 var out := "/tmp/intro_probe"
 var tour := false
+## --market: skip the welcome, mark the pens and Sunny Acres seen, walk-free to the Market:
+## the tour's Market stop plays Derpy's wall smash (C2); stills of it.
+var market := false
 var ranch: Node
 var player: Node3D
 var _grab_on := false
@@ -20,6 +23,8 @@ func _initialize() -> void:
 			out = a.substr(6)
 		elif a == "--tour":
 			tour = true
+		elif a == "--market":
+			market = true
 	DirAccess.make_dir_recursive_absolute(out)
 	process_frame.connect(_grab)
 	_run.call_deferred()
@@ -57,8 +62,34 @@ func _run() -> void:
 	player = ranch.get("player") as Node3D
 	print("INTRO_START player=%s" % str(player.global_position))
 	var depot := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
-	var market := ranch.get_node_or_null(^"Buildings/Market") as Node3D
-	print("INTRO_PLACES depot=%s market=%s" % [str(depot.global_position), str(market.global_position)])
+	var market_node := ranch.get_node_or_null(^"Buildings/Market") as Node3D
+	print("INTRO_PLACES depot=%s market=%s" % [str(depot.global_position), str(market_node.global_position)])
+	if market:
+		Cinematic.shared(self).skip()
+		while Cinematic.is_playing():
+			await process_frame
+		for i in 60:
+			await process_frame
+		var story: Object = ranch.call("get_story")
+		story.call("set_flag", "tour_pens")
+		story.call("set_flag", "tour_depot")
+		player.global_position = market_node.global_position + Vector3(-6.0, 1.0, 4.0)
+		for i in 120:
+			await process_frame
+			if Cinematic.is_playing():
+				break
+		print("INTRO_DERPY playing=%s" % str(Cinematic.is_playing()))
+		_grab_on = true
+		while Cinematic.is_playing() or bool(ranch.get("_derpy_opening_on")):
+			await process_frame
+		for i in 60:
+			await process_frame
+		print("INTRO_DERPY_END flag=%s next=%s" % [str(story.call("has_flag", "cine_derpyhooves")), str(ranch.call("current_objective"))])
+		_grab_on = false
+		FileAccess.open(out.path_join("done.txt"), FileAccess.WRITE).store_string("done")
+		print("INTRO_OK")
+		quit()
+		return
 	_grab_on = true
 	var t0 := Engine.get_process_frames()
 	while Cinematic.is_playing():

@@ -278,3 +278,26 @@ deleting it, because saves and other code read it.
 - **Backstory:** Mayor Mare hires you; lost ponies across the valley go to Sunny Acres Homes families. Short skippable intro at the gate, then a guided first loop through the main places, then free roam.
 - **Drifters** cut from the friends loop; **Weather Corp hints** light and deniable from Day 1; **camera pitch** opens wider only during sky games.
 - **Perf:** coat colors baked (data/coat_colors.json) instead of read back per pony build; casino hall disabled when outside; herd arrivals staggered one per 0.3 s with threaded model loads.
+
+## 2026-12-20 -- the new-game onboarding (fb-intro: D1, D2, D3, D5, C3, C4, M9)
+- **Mayor Mare has no model.** None in data/ponies or the converted ponies, so she is a story
+  character (data/characters/mayor.tres) built the way Marigold is: the Carrot Top body (the
+  curled bouffant is closest to hers, picked from a six-donor lineup) in her canon colors (tan
+  coat, silver mane, blue eyes), a book mark (no scroll mark exists). No glasses or collar yet.
+  She is a scene actor only: she walks back to town after the welcome and is freed.
+- **The welcome** (encounters/scenes/mayor_intro.gd, about 28 s, hold Esc): eight short lines.
+  The off note is "Not one pony has ever come back!", said proudly. Derpy is a crash off-screen
+  ("...That'll be the mail."), so her own Day 2 crash at the Market stays a big find.
+- **The tour** (systems/tour.gd): pens, Sunny Acres, the Market, then the first pony; each place
+  gets Tumble's bark when the step starts and a 3.7 s camera beat with her line on arrival. The
+  objective card stays hidden (owner 2026-12-18); the compass and Tumble carry it. The first
+  pony placed ends it. Old saves never get it (tour_on is set by the intro only).
+- **Tumble** joins in the welcome (or whenever the welcome's flags are set), never collides with
+  the player, follows at 3.2 m, waits outside under a roof, and is hidden while any cutscene
+  plays unless the scene casts her. Her name is on screen only once she is with you.
+- **C4/M9 root cause:** a frozen camera rig left the see-through tube and fades applied through
+  the scene; Cinematic now releases every rig at the start of a scene.
+- **C2 (Derpy):** the wall smash plays on Day 1 when the tour reaches the Market (the player is
+  set down south-west of the wall first, so she is in the wide shots); the old sky landing
+  never plays in the valley (sky_events.derpy_allowed), only the Rainboom. The Day 2 walk-up
+  find stays as the fallback for saves without the tour.

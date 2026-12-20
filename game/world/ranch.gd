@@ -11044,7 +11044,27 @@ func _tour_tick() -> void:
 	if d > TourScript.ARRIVE_M:
 		return
 	story.set_flag(String(step["flag"]))
+	# DERPY AT THE MARKET (owner playtest 2026-12-20, C2: the wall smash was never seen; it
+	# waited for a Day 2 walk-up). Arriving at the Market on the tour, the mail arrives first.
+	if StringName(step["id"]) == &"tour_market" and RnlLayout.active \
+			and not story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)):
+		_tour_derpy(String(step["beat"]))
+		return
 	_tour_beat(where.global_position, String(step["beat"]))
+
+
+## Where the steward stands for Derpy's crash: south-west of the Market's south wall, facing it,
+## so she is in the scene's wide shots and Derpy waves at her on the way in.
+const TOUR_DERPY_MARK := Vector3(-64.0, 0.0, 20.0)
+
+
+func _tour_derpy(beat: String) -> void:
+	_game_state.story.set_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY))
+	var at := _ground_point(TOUR_DERPY_MARK) + Vector3(0, 0.1, 0)
+	var to_wall := Vector3(-59.0, at.y, 16.0) - at
+	_place_player(at, atan2(-to_wall.x, -to_wall.z))
+	await _play_derpy_opening()
+	BarkScript.pop(people.npc(&"tumble") if people != null else null, beat, 3.0)
 
 
 ## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
