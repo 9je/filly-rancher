@@ -130,6 +130,7 @@ signal gate_report_finished(all_ok: bool)
 signal race_settled(payout: int, winner: int)
 
 const AutoQualityScript := preload("res://systems/auto_quality.gd")
+const RenderBudgetScript := preload("res://systems/render_budget.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const HuntScript := preload("res://actors/player/hunt.gd")
 ## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
@@ -2982,6 +2983,12 @@ func _bind_pause_menu() -> void:
 	aq.set_script(AutoQualityScript)
 	aq.set("settings", _settings)
 	add_child(aq)
+	# THE DRAW BUDGET (playtest 2026-12-21 N5): view distances by size, no shadows on small
+	# things, for everything in the world now and added later (systems/render_budget.gd).
+	var rb := Node.new()
+	rb.name = "RenderBudget"
+	rb.set_script(RenderBudgetScript)
+	add_child(rb)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.

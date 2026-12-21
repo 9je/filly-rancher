@@ -383,7 +383,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Show the screen on `look` and pause the world behind it.
+## The turntable's own little 3D world draws only while the screen is up (playtest
+## 2026-12-21 N5: it sat in the scene all game).
+func _stage_view(on: bool) -> void:
+	var sv := get_node_or_null(^"Layout/Stage/Viewport/SubViewport") as SubViewport
+	if sv != null:
+		sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if on else SubViewport.UPDATE_DISABLED
+
+
 func open(look: PlayerLook) -> void:
+	_stage_view(true)
 	_look = look if look != null else PlayerLookScript.default_look()
 	_open = true
 	visible = true
@@ -823,6 +832,7 @@ func confirm() -> bool:
 	_open = false
 	visible = false
 	_backdrop_only = false
+	_stage_view(false)
 	get_tree().paused = false
 	confirmed.emit(_look)
 	return true

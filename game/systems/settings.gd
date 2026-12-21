@@ -561,6 +561,15 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	var tree := viewport.get_tree()
 	var scene := tree.current_scene if tree != null else null
 	if scene != null:
+		# SHADOW PASSES BY PRESET (playtest 2026-12-21 N5, 15 fps): every shadow-casting thing
+		# near the camera is drawn once per sun shadow split. High keeps the four splits; Medium
+		# draws two, Low one (orthogonal: blurrier far shadows, a quarter of the shadow draws).
+		for l in scene.find_children("*", "DirectionalLight3D", true, false):
+			var sun := l as DirectionalLight3D
+			if sun.shadow_enabled:
+				sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
+					DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+					DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
 		for we in scene.find_children("*", "WorldEnvironment", true, false):
 			var env := (we as WorldEnvironment).environment
 			if env != null:
