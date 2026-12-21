@@ -224,7 +224,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# 2. Her face. A long hold. One slow blink. "I have lost Boulder." Then nothing.
 		# (Owner, playtest 2026-12-20 C7: "still has that really long pause" -- ~9 s of nothing
 		# between her two lines. The beats stay; the dead air goes: ~4 s now.)
-		{"from": close_from, "ease": "hold", "look": close_look, "time": 2.9, "fov": 30.0, "dof": "look",
+		{"from": close_from, "ease": "hold", "look": close_look, "time": 4.2, "fov": 30.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(0.7)
@@ -235,7 +235,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				tw.tween_callback(func() -> void: maud.speak("maudpie/1_a", "I have lost Boulder.", cin))},
 		# 3. A slow pan off her, along the bank, to a gray rock about Boulder's size. Is that him?
 		{"from": pan_from, "look": fp + Vector3(0, -0.1, 0), "look_to": giant_look,
-			"time": 1.9, "fov": 30.0, "fov_to": 36.0, "ease": "inout", "dof": "look",
+			"time": 1.2, "fov": 30.0, "fov_to": 36.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				# The camera stands where you do: your legs filled the frame (take 8).
 				player.visible = false
@@ -246,10 +246,10 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# 3b. Then just as slowly back to her, deadpan: "That's a rock. It's not Boulder."
 		# (take 6: pan off to the side slow, then back to her).
 		{"from": pan_from, "look": giant_look, "look_to": fp + Vector3(0, -0.1, 0),
-			"time": 2.6, "fov": 36.0, "fov_to": 30.0, "ease": "inout", "dof": "look",
+			"time": 1.6, "fov": 36.0, "fov_to": 30.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
-				tw.tween_interval(0.5)
+				tw.tween_interval(1.5)
 				tw.tween_callback(func() -> void: maud.speak("maudpie/2_a", "That's a rock. It's not Boulder.", cin))},
 		# 5. She looks back up at you. One slow blink. Nothing else. (Help her find him.)
 		{"from": close2_from, "ease": "hold", "look": close_look, "time": 3.4, "fov": 27.0, "dof": "look",

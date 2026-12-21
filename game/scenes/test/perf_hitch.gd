@@ -28,6 +28,10 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var spawner: Node = ranch.get("spawner")
+	var added: Array[String] = []
+	node_added.connect(func(n: Node) -> void:
+		if added.size() < 400:
+			added.append(String(n.name) + ":" + (n.get_script().resource_path.get_file() if n.get_script() != null else n.get_class())))
 	var t0 := Time.get_ticks_usec()
 	var last := t0
 	var sec_frames := 0
@@ -41,7 +45,8 @@ func _run() -> void:
 		var t := (now - t0) / 1e6
 		var herd := int((spawner.call("get_spawned") as Array).size()) if spawner.has_method("get_spawned") else -1
 		if ms > 40.0:
-			print("HITCH t=%.1f ms=%.0f herd=%d nodes=%d" % [t, ms, herd, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+			print("HITCH t=%.1f ms=%.0f herd=%d nodes=%d pipe_draw=%d pipe_spec=%d pipe_mesh=%d added=%s" % [t, ms, herd, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH), ",".join(added.slice(0, 12))])
+		added.clear()
 		sec_frames += 1
 		sec_worst = maxf(sec_worst, ms)
 		if t >= sec_mark:

@@ -131,6 +131,7 @@ signal race_settled(payout: int, winner: int)
 
 const AutoQualityScript := preload("res://systems/auto_quality.gd")
 const RenderBudgetScript := preload("res://systems/render_budget.gd")
+const ShaderWarmupScript := preload("res://systems/shader_warmup.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const HuntScript := preload("res://actors/player/hunt.gd")
 ## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
@@ -2989,6 +2990,12 @@ func _bind_pause_menu() -> void:
 	rb.name = "RenderBudget"
 	rb.set_script(RenderBudgetScript)
 	add_child(rb)
+	# THE GAME PROPS' SHADERS COMPILE NOW, behind the fade, not 20 s in on the first game you
+	# walk near (systems/shader_warmup.gd).
+	var sw := Node.new()
+	sw.name = "ShaderWarmup"
+	sw.set_script(ShaderWarmupScript)
+	add_child(sw)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.
