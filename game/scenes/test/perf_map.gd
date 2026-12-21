@@ -33,6 +33,13 @@ func _run() -> void:
 	await Boot.frames(self, 60)
 	while Cinematic.shared(self).playing:
 		await process_frame
+	# Daylight, not the dawn: the sun's shadows only start at sunrise, about 90 s in, and every
+	# sweep before 2026-12-21 measured the shadowless dawn.
+	var sun := root.find_children("*", "DirectionalLight3D", true, false)[0] as DirectionalLight3D
+	var t_sun := Time.get_ticks_msec()
+	while not sun.shadow_enabled and Time.get_ticks_msec() - t_sun < 150000:
+		await process_frame
+	print("MAP_SUNRISE after %.0f s" % ((Time.get_ticks_msec() - t_sun) / 1000.0))
 	if quality >= 0:
 		var st: Object = ranch.get("_settings")
 		st.set("quality_auto", false)

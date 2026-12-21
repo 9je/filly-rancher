@@ -53,9 +53,91 @@ static func apply(root: Node) -> int:
 				mi.mesh = out
 				n += 1
 			continue
+		if _request_baked(key, mesh, mi):
+			n += 1
+			continue
 		_request(key, mesh, mi)
 		n += 1
 	return n
+
+
+## BAKED CHAINS (dawn freeze 2026-12-21: a model's first pony read its arrays back from the GPU
+## on the main thread, 14 to 120 ms a model, every time a new character walked on). bake() saves
+## each model mesh's chain once, without materials, under BAKE_DIR (beside the converted models
+## it is made from, untracked like them: scenes/test/bake_pony_lods.gd); a pony then loads it on
+## a worker thread and is moved onto it, as with a chain built at runtime. No file: the old path.
+const BAKE_DIR := "res://assets/converted/pony_lods/"
+const BAKE_VERSION := 2
+static var no_baked := OS.get_cmdline_user_args().has("--no-baked-lods")
+
+
+static func baked_path(key: String) -> String:
+	if not key.begins_with("res://"):
+		return ""
+	return BAKE_DIR + "%s_v%d.res" % [key.md5_text(), BAKE_VERSION]
+
+
+static func _request_baked(key: String, mesh: ArrayMesh, mi: MeshInstance3D) -> bool:
+	var path := baked_path(key)
+	if path.is_empty() or no_baked or not ResourceLoader.exists(path):
+		return false
+	if not _pending.has(key):
+		ResourceLoader.load_threaded_request(path, "", false)
+		_pending[key] = {"mesh": mesh, "baked": path, "users": []}
+	(_pending[key].users as Array).append(weakref(mi))
+	if not _polling:
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null:
+			tree.process_frame.connect(_poll)
+			_polling = true
+	return true
+
+
+## The baked chain for `job`, its materials taken from the live mesh; null while loading.
+static func _take_baked(job: Dictionary) -> Variant:
+	var st := ResourceLoader.load_threaded_get_status(job.baked)
+	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return null
+	var out := ResourceLoader.load_threaded_get(job.baked) as ArrayMesh \
+		if st == ResourceLoader.THREAD_LOAD_LOADED else null
+	var mesh: ArrayMesh = job.mesh
+	if out == null or out.get_meta(&"source", "") != _fingerprint(mesh):
+		# A model re-exported since the bake keeps its mesh path: a stale chain would carry the
+		# old vertices, so it is ignored and the chain is built at runtime as before.
+		if out != null:
+			push_warning("PonyLod: baked chain for %s is stale; re-run scenes/test/bake_pony_lods.gd" % mesh.resource_path)
+		_cache.erase(_key(mesh))
+		return mesh
+	for s in mesh.get_surface_count():
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
+
+
+## What the baked chain was made from: surfaces, their vertex and index counts, the box.
+static func _fingerprint(mesh: ArrayMesh) -> String:
+	var parts: Array[String] = [str(mesh.get_aabb())]
+	for s in mesh.get_surface_count():
+		parts.append("%d/%d" % [mesh.surface_get_array_len(s), mesh.surface_get_array_index_len(s)])
+	return ",".join(parts)
+
+
+## Build `mesh`'s chain here and save it without materials. False if it could not be read
+## (the headless renderer has no arrays) or saved.
+static func bake(mesh: ArrayMesh) -> bool:
+	var path := baked_path(_key(mesh))
+	if path.is_empty():
+		return false
+	var arrays := _surface_arrays(mesh)
+	if arrays.is_empty() or (arrays[0][0] as Array).is_empty():
+		return false
+	var out := _assemble(mesh, arrays, _lod_indices(_shape_of(mesh), arrays))
+	if out == mesh:
+		return false
+	for s in out.get_surface_count():
+		out.surface_set_material(s, null)
+	out.set_meta(&"source", _fingerprint(mesh))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BAKE_DIR))
+	return ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS) == OK
 
 
 ## The same chain, built here and now on the calling thread (the probes, which want it at
@@ -120,10 +202,17 @@ static func _work(job: Dictionary) -> void:
 static func _poll() -> void:
 	for key: String in _pending.keys():
 		var job: Dictionary = _pending[key]
-		if not WorkerThreadPool.is_task_completed(job.task):
-			continue
-		WorkerThreadPool.wait_for_task_completion(job.task)
-		var out := _assemble(job.mesh, job.arrays, job.result)
+		var out: ArrayMesh = null
+		if job.has("baked"):
+			var got: Variant = _take_baked(job)
+			if got == null:
+				continue
+			out = got as ArrayMesh
+		else:
+			if not WorkerThreadPool.is_task_completed(job.task):
+				continue
+			WorkerThreadPool.wait_for_task_completion(job.task)
+			out = _assemble(job.mesh, job.arrays, job.result)
 		_cache[key] = out if key.begins_with("res://") else weakref(out)
 		for ref: WeakRef in job.users:
 			var mi := ref.get_ref() as MeshInstance3D
@@ -143,7 +232,10 @@ static func _poll() -> void:
 ## will finish; waiting here, while everything is still alive, costs a second at most.
 static func drain() -> void:
 	for key: String in _pending.keys():
-		WorkerThreadPool.wait_for_task_completion(_pending[key].task)
+		if _pending[key].has("task"):
+			WorkerThreadPool.wait_for_task_completion(_pending[key].task)
+		else:
+			ResourceLoader.load_threaded_get(_pending[key].baked)
 	_pending.clear()
 	var tree := Engine.get_main_loop() as SceneTree
 	if _polling and tree != null and tree.process_frame.is_connected(_poll):

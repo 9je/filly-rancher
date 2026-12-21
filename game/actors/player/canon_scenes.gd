@@ -62,6 +62,32 @@ func handles(pony: Node3D) -> bool:
 ## Stand every canon pony who is not yet yours at her spot. Called once the herd is placed.
 ## `limit` above 0 stops after that many (the day's new arrivals come out one at a time:
 ## playtest 2026-12-20 P1, three Mane Six built in the dawn frame froze it for half a second).
+## Out today, not won, not standing yet: place_all() places her, next_out() names her.
+func _due(r: Node, spawner: Node, owned: Dictionary, story: Object, id: StringName) -> bool:
+	if owned.has(id) or (story != null and story.has_flag(CanonSpots.flag(id))):
+		return false
+	var w: Object = r.get("_world")
+	if w != null and not CanonSpots.out_on(id, int(w.call("cycle_index"))):
+		return false
+	if r.get_node_or_null(NodePath("Spawner")) != null and _standing(spawner, id):
+		return false
+	return true
+
+
+## The model of the next pony place_all() would put out, or "" (ranch.gd _canon_drip loads it
+## on a worker thread first: built in the dawn's own frame she was a 118 ms freeze).
+func next_model(spawner: Node, owned: Dictionary) -> String:
+	var r := _ranch()
+	if r == null or spawner == null or not RnlLayout.active:
+		return ""
+	var story := _story()
+	for id: StringName in CanonSpots.ids():
+		if _due(r, spawner, owned, story, id):
+			var data := load("res://data/ponies/%s.tres" % String(id)) as PonyData
+			return data.model_path if data != null else ""
+	return ""
+
+
 func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 	var r := _ranch()
 	if r == null or spawner == null or not RnlLayout.active:
@@ -72,12 +98,7 @@ func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 	var placed := 0
 	var story := _story()
 	for id: StringName in CanonSpots.ids():
-		if owned.has(id) or (story != null and story.has_flag(CanonSpots.flag(id))):
-			continue
-		var w: Object = r.get("_world")
-		if w != null and not CanonSpots.out_on(id, int(w.call("cycle_index"))):
-			continue
-		if r.get_node_or_null(NodePath("Spawner")) != null and _standing(spawner, id):
+		if not _due(r, spawner, owned, story, id):
 			continue
 		var data := load("res://data/ponies/%s.tres" % String(id)) as PonyData
 		if data == null:

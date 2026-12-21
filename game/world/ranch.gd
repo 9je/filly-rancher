@@ -5597,9 +5597,33 @@ func _canon_drip() -> void:
 	if _canon_dripping or not is_inside_tree():
 		return
 	_canon_dripping = true
-	while is_inside_tree() and _place_canon_ponies(1) > 0:
+	while is_inside_tree():
+		# Her model loads on a worker thread first (dawn freeze 2026-12-21: built in the phase
+		# change's own frame, the first of the day's finds was 118 ms).
+		var held := await _canon_model_ready()
+		if _place_canon_ponies(1) <= 0:
+			break
+		held = null
 		await get_tree().create_timer(CANON_DRIP).timeout
 	_canon_dripping = false
+
+
+func _canon_model_ready() -> Resource:
+	if hunt == null or hunt.canon == null or spawner == null:
+		return null
+	var owned := {}
+	for id: Variant in _owned_named_ids():
+		owned[StringName(id)] = true
+	var path := String(hunt.canon.call("next_model", spawner, owned))
+	if path.is_empty() or not ResourceLoader.exists(path) or ResourceLoader.has_cached(path):
+		return null
+	ResourceLoader.load_threaded_request(path, "", true)
+	while is_inside_tree() and ResourceLoader.load_threaded_get_status(path) \
+			== ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+		return ResourceLoader.load_threaded_get(path)
+	return null
 
 
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.
