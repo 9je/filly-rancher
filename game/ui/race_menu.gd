@@ -163,7 +163,29 @@ func switch_tab(step: int) -> void:
 	MenuStyleScript.tick_page()
 
 
+## ONE BUILD A FRAME (lag pass, 2026-12-21: the racing screen sat at 38 fps on the dev PC with
+## nothing moving). entrants() and cards() each ask the ranch to rebuild the field, and the
+## screen asks a dozen times a frame; the answer is kept for the frame it was built in.
+var _memo_frame := -1
+var _memo_entrants: Array[Dictionary] = []
+var _memo_cards: Array[Dictionary] = []
+var _memo_cards_uid: StringName = &"<none>"
+
+
+func _memo_fresh() -> void:
+	var f := Engine.get_process_frames()
+	if f != _memo_frame:
+		_memo_frame = f
+		_memo_entrants = _build_entrants()
+		_memo_cards_uid = &"<none>"
+
+
 func entrants() -> Array[Dictionary]:
+	_memo_fresh()
+	return _memo_entrants.duplicate()
+
+
+func _build_entrants() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not entrants_provider.is_valid():
 		return out
@@ -191,6 +213,7 @@ func can_swap_entry() -> bool:
 ## Swap the pony on the rail to the next (or previous) of hers. The field's prices move with
 ## her; the lane she backed stays picked.
 func step_entry(step: int) -> void:
+	_memo_frame = -1
 	var n: int = entrants().size()
 	if n <= 1:
 		return
@@ -201,12 +224,15 @@ func step_entry(step: int) -> void:
 
 ## THE FIELD ON THE CARD: six lanes, lane order, from ranch.gd's field_provider.
 func cards() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if not field_provider.is_valid():
-		return out
-	for entry in field_provider.call(entry_uid()):
-		out.append(entry as Dictionary)
-	return out
+	_memo_fresh()
+	var uid := entry_uid()
+	if uid != _memo_cards_uid:
+		_memo_cards_uid = uid
+		_memo_cards = []
+		if field_provider.is_valid():
+			for entry in field_provider.call(uid):
+				_memo_cards.append(entry as Dictionary)
+	return _memo_cards.duplicate()
 
 
 func selected_entrant_uid() -> StringName:
@@ -829,6 +855,7 @@ func picked_lane() -> int:
 
 
 func open() -> bool:
+	_memo_frame = -1
 	_picked = -1
 	_scroll = 0
 	_entry = clampi(_entry, 0, maxi(0, entrants().size() - 1))

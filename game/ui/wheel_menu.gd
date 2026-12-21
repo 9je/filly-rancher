@@ -375,8 +375,28 @@ func show_result(lines: Array[String]) -> void:
 ## super(delta) FIRST: TableMenu's _process advances anim_time() and queues the redraw. The
 ## ratchet's crossing detection lives here and not in paint(), for the reason the old wheel
 ## recorded: a draw pass is not a frame tick.
+var _face: Control = null
+var _face_sig := ""
+
+
+func _ready() -> void:
+	super._ready()
+	if _stage != null:
+		_face = Control.new()
+		_face.name = "WheelFace"
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_face.size = stage_size()
+		_face.draw.connect(func() -> void: _paint_face(_face))
+		_stage.add_child(_face)
+
+
 func _process(delta: float) -> void:
 	super(delta)
+	if _face != null:
+		var sig := "%f|%d|%d|%s|%d" % [_angle, _landed, _won, _spinning, shown_chips()]
+		if sig != _face_sig or _flash > 0.0:
+			_face_sig = sig
+			_face.queue_redraw()
 	var now: int = segment_under_pointer()
 	if now != _last_segment:
 		_last_segment = now
@@ -419,21 +439,53 @@ func paint(ci: Control) -> void:
 	paint_focus(ci)
 
 
-func _paint_wheel(ci: Control, t: float, title_font: Font) -> void:
-	var per: float = _per()
-	var landed_tier: int = WheelScript.tier_of(_landed)
+## GEOMETRY KEPT BETWEEN FRAMES (lag pass 2026-12-21: the wheel screen idled at 69 fps on the
+## dev PC). The backdrop rays' clipped pieces are rebuilt only once they have turned a visible
+## step; the slices' shapes only when the wheel's angle changes.
+var _ray_step := -1
+var _ray_pieces: Array[PackedVector2Array] = []
+var _seg_angle := INF
+var _seg_outer: Array[PackedVector2Array] = []
+var _seg_inner: Array[PackedVector2Array] = []
+
+
+func _rays(t: float, board: PackedVector2Array) -> Array[PackedVector2Array]:
+	var step := int(t * 0.05 / 0.003)
+	if step != _ray_step:
+		_ray_step = step
+		_ray_pieces.clear()
+		var rays := 24
+		for ray: int in rays:
+			var a: float = TAU * float(ray) / float(rays) + float(step) * 0.003
+			var wedge := PaintScript.sector_points(WHEEL_CENTRE, WHEEL_OUTER, 640.0,
+				a - PI / float(rays) * 0.5, a + PI / float(rays) * 0.5)
+			for piece: PackedVector2Array in Geometry2D.intersect_polygons(wedge, board):
+				_ray_pieces.append(piece)
+	return _ray_pieces
+
+
+func _segments(per: float) -> void:
+	if _angle == _seg_angle:
+		return
+	_seg_angle = _angle
+	_seg_outer.clear()
+	_seg_inner.clear()
+	for segment: int in WheelScript.SEGMENTS:
+		var mid: float = _angle + per * float(segment)
+		_seg_outer.append(PaintScript.sector_points(WHEEL_CENTRE, WHEEL_INNER, WHEEL_OUTER,
+			mid - per * 0.5, mid + per * 0.5))
+		_seg_inner.append(PaintScript.sector_points(WHEEL_CENTRE, WHEEL_INNER, WHEEL_INNER + 22.0,
+			mid - per * 0.5, mid + per * 0.5))
+
+
+func _paint_wheel(ci: Control, t: float, _title_font: Font) -> void:
 	# The backboard: a sunburst of plum rays round the wheel, turning slowly, as a show set's is.
 	PaintScript.rounded(ci, BACKBOARD, 26.0, Color(0.24, 0.08, 0.26), PaintScript.GOLD_DIM, 3.0)
 	var board := PackedVector2Array([BACKBOARD.position + Vector2(6, 6),
 		Vector2(BACKBOARD.end.x - 6.0, BACKBOARD.position.y + 6.0), BACKBOARD.end - Vector2(6, 6),
 		Vector2(BACKBOARD.position.x + 6.0, BACKBOARD.end.y - 6.0)])
-	var rays := 24
-	for ray: int in rays:
-		var a: float = TAU * float(ray) / float(rays) + t * 0.05
-		var wedge := PaintScript.sector_points(WHEEL_CENTRE, WHEEL_OUTER, 640.0,
-			a - PI / float(rays) * 0.5, a + PI / float(rays) * 0.5)
-		for piece: PackedVector2Array in Geometry2D.intersect_polygons(wedge, board):
-			ci.draw_colored_polygon(piece, Color(0.40, 0.15, 0.38))
+	for piece: PackedVector2Array in _rays(t, board):
+		ci.draw_colored_polygon(piece, Color(0.40, 0.15, 0.38))
 	ci.draw_circle(WHEEL_CENTRE, WHEEL_OUTER + RIM_WIDTH + 30.0, Color(1.0, 0.85, 0.5, 0.06))
 	ci.draw_circle(WHEEL_CENTRE, WHEEL_OUTER + RIM_WIDTH + 16.0, Color(1.0, 0.85, 0.5, 0.07))
 	# The drop shadow and the rim: a dark disc a little low, then a wide wooden rim between two
@@ -444,8 +496,30 @@ func _paint_wheel(ci: Control, t: float, title_font: Font) -> void:
 	ci.draw_circle(WHEEL_CENTRE, WHEEL_OUTER + RIM_WIDTH, Color(0.40, 0.17, 0.12))
 	ci.draw_arc(WHEEL_CENTRE, WHEEL_OUTER + RIM_WIDTH * 0.72, PI * 1.05, PI * 1.7, 48,
 		Color(1.0, 0.8, 0.6, 0.18), 8.0, true)
+	# The rim's bulbs CHASE: every third one lit, the pattern stepping round, faster while the
+	# wheel spins, and the whole ring flashing together on a win.
+	var speed: float = 9.0 if _spinning else 3.0
+	var step: int = int(floor(t * speed))
+	for bulb: int in BULBS:
+		var a: float = TAU * float(bulb) / float(BULBS) - PI * 0.5
+		var at: Vector2 = WHEEL_CENTRE + Vector2(cos(a), sin(a)) * (WHEEL_OUTER + RIM_WIDTH * 0.52)
+		var lit: float = 1.0 if (bulb + step) % 3 == 0 else 0.18
+		if _flash > 0.0 and _won > 0:
+			lit = 1.0 if int(floor(t * 8.0)) % 2 == 0 else 0.25
+		PaintScript.bulb(ci, at, 7.0, lit)
+
+
+## THE WHEEL'S FACE ON ITS OWN LAYER (lag pass 2026-12-21): the slices, their labels, the pegs,
+## the hub and the pointer. Repainted only when the wheel turns, flashes or lands; the stage
+## under it (backdrop, rim, chasing bulbs) repaints every frame.
+func _paint_face(ci: Control) -> void:
+	var t: float = anim_time()
+	var per: float = _per()
+	var landed_tier: int = WheelScript.tier_of(_landed)
+	var title_font: Font = MenuStyleScript.title_font()
 	ci.draw_circle(WHEEL_CENTRE, WHEEL_OUTER + 5.0, PaintScript.GOLD)
 	ci.draw_circle(WHEEL_CENTRE, WHEEL_OUTER + 1.0, PaintScript.PLUM_DARK)
+	_segments(per)
 	for segment: int in WheelScript.SEGMENTS:
 		var tier: int = WheelScript.tier_of(segment)
 		var mid: float = _angle + per * float(segment)
@@ -456,11 +530,9 @@ func _paint_wheel(ci: Control, t: float, title_font: Font) -> void:
 			colour = colour.darkened(0.10)
 		if segment == _landed and _flash > 0.0:
 			colour = colour.lerp(Color.WHITE, 0.55 * _flash * (0.6 + 0.4 * sin(t * 18.0)))
-		ci.draw_colored_polygon(PaintScript.sector_points(WHEEL_CENTRE, WHEEL_INNER,
-			WHEEL_OUTER, mid - per * 0.5, mid + per * 0.5), colour)
+		ci.draw_colored_polygon(_seg_outer[segment], colour)
 		# An inner band in the tier's deep shade gives each slice a lip.
-		ci.draw_colored_polygon(PaintScript.sector_points(WHEEL_CENTRE, WHEEL_INNER,
-			WHEEL_INNER + 22.0, mid - per * 0.5, mid + per * 0.5), colour.darkened(0.30))
+		ci.draw_colored_polygon(_seg_inner[segment], colour.darkened(0.30))
 		var edge: float = mid - per * 0.5
 		ci.draw_line(WHEEL_CENTRE + Vector2(cos(edge), sin(edge)) * WHEEL_INNER,
 			WHEEL_CENTRE + Vector2(cos(edge), sin(edge)) * WHEEL_OUTER,
@@ -474,17 +546,6 @@ func _paint_wheel(ci: Control, t: float, title_font: Font) -> void:
 		ci.draw_circle(peg + Vector2(0.0, 1.5), 4.5, Color(0.0, 0.0, 0.0, 0.35))
 		ci.draw_circle(peg, 4.0, PaintScript.GOLD)
 		ci.draw_circle(peg - Vector2(1.2, 1.2), 1.5, Color(1.0, 1.0, 0.9, 0.9))
-	# The rim's bulbs CHASE: every third one lit, the pattern stepping round, faster while the
-	# wheel spins, and the whole ring flashing together on a win.
-	var speed: float = 9.0 if _spinning else 3.0
-	var step: int = int(floor(t * speed))
-	for bulb: int in BULBS:
-		var a: float = TAU * float(bulb) / float(BULBS) - PI * 0.5
-		var at: Vector2 = WHEEL_CENTRE + Vector2(cos(a), sin(a)) * (WHEEL_OUTER + RIM_WIDTH * 0.52)
-		var lit: float = 1.0 if (bulb + step) % 3 == 0 else 0.18
-		if _flash > 0.0 and _won > 0:
-			lit = 1.0 if int(floor(t * 8.0)) % 2 == 0 else 0.25
-		PaintScript.bulb(ci, at, 7.0, lit)
 	# The hub, with a burst of light behind it on a win.
 	if _won > 0 and _flash > 0.0:
 		for ray: int in 16:

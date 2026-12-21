@@ -31,11 +31,24 @@ func _run() -> void:
 		await process_frame
 	await _phase("menu_idle", false)
 	await _phase("menu_dropping", true)
+	# Every other casino screen open and idle (they share casino_menu.gd's per-frame paint).
+	(menu as Object).call("close")
+	for id in ["slots", "slots_rush", "wheel", "blackjack", "racing", "rainboom"]:
+		for i in 20:
+			await process_frame
+		ranch.call("_open_palace_station", id)
+		for i in 30:
+			await process_frame
+		await _phase(id + "_idle", false, 3000)
+		for m in ["slots_menu", "slots_rush_menu", "wheel_menu", "blackjack_menu", "race_menu", "rainboom_menu"]:
+			var mm: Variant = ranch.get(m)
+			if mm is Object and (mm as Object).has_method("is_open") and (mm as Object).call("is_open"):
+				(mm as Object).call("close")
 	print("PLINKO_DONE")
 	quit(0)
 
 
-func _phase(name: String, dropping: bool) -> void:
+func _phase(name: String, dropping: bool, ms := 5000) -> void:
 	var vp := root.get_viewport().get_viewport_rid()
 	var c0 := _main_cpu_ms()
 	var n := 0
@@ -43,7 +56,7 @@ func _phase(name: String, dropping: bool) -> void:
 	var draws := 0.0
 	var t0 := Time.get_ticks_msec()
 	var next_drop := 0
-	while Time.get_ticks_msec() - t0 < 5000:
+	while Time.get_ticks_msec() - t0 < ms:
 		if dropping and Time.get_ticks_msec() >= next_drop:
 			ranch.call("play_cloud_drop", 10)
 			next_drop = Time.get_ticks_msec() + 350
