@@ -137,6 +137,13 @@ func _boot() -> void:
 		ranch.call("_place_canon_ponies")
 		for k in 30:
 			await process_frame
+	# Every region open (bought), quietly: a big find inside a paid region waits for its gate
+	# (canon_scenes.gd tick), and Maud's spot is in the Lake. No reveal shot: fences set direct.
+	var gs0: Object = ranch.get("_game_state")
+	for fence in ranch.call("get_region_fences"):
+		if fence.region() != null:
+			gs0.get("unlocks").append(String(fence.region().permit_id()))
+			fence.set_open(true)
 	if w != null:
 		w.call("pin", WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR)
 		var sky: Node = ranch.get("sky_rig")
