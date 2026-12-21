@@ -6,7 +6,7 @@ extends SceneTree
 ##   SCR script=<path> nodes=N proc=P phys=Q avg_ms=<with it off> saved_ms=<base - off>
 ## sorted by saved_ms, after a BASE line. Quits after --deadline (default 600) with SCR_TIMEOUT.
 const Boot := preload("res://scenes/test/ps_boot.gd")
-const HOLD_S := 1.5
+const HOLD_S := 4.0
 
 var ranch: Node
 
@@ -29,8 +29,13 @@ func _run() -> void:
 	while Cinematic.shared(self).playing:
 		await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
-	await Boot.frames(self, 240)
+	# 20 fps exactly: every frame carries 3 physics ticks, so main-thread CPU per frame compares
+	# run to run whatever else the machine is doing.
+	Engine.max_fps = 20
+	var st: Object = ranch.get("_settings")
+	if st != null:
+		st.set("quality_auto", false)
+	await Boot.frames(self, 120)
 	var groups := {}
 	for n in root.find_children("*", "", true, false):
 		var s: Script = n.get_script()
@@ -41,7 +46,7 @@ func _run() -> void:
 			groups[key] = []
 		groups[key].append(n)
 	var base := await _measure()
-	print("SCR_BASE avg_ms=%.2f proc_ms=%.2f phys_ms=%.2f groups=%d ticks_per_s=%d bodies=%d" % [
+	print("SCR_BASE cpu_ms=%.2f proc_ms=%.2f phys_ms=%.2f groups=%d ticks_per_s=%d bodies=%d" % [
 		base[0], base[1], base[2], groups.size(), Engine.physics_ticks_per_second,
 		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)])
 	var rows: Array = []
@@ -65,7 +70,8 @@ func _run() -> void:
 			if is_instance_valid(nodes[i]):
 				(nodes[i] as Node).set_process(was[i][0])
 				(nodes[i] as Node).set_physics_process(was[i][1])
-		rows.append([base[0] - off[0], "script=%s nodes=%d proc=%d phys=%d avg_ms=%.2f saved_ms=%.2f" % [
+		print("SCR_ROW %s saved_ms=%.2f" % [key.get_file(), base[0] - off[0]])
+		rows.append([base[0] - off[0], "script=%s nodes=%d proc=%d phys=%d cpu_ms=%.2f saved_ms=%.2f" % [
 			key, nodes.size(), np, nq, off[0], base[0] - off[0]]])
 		await Boot.frames(self, 10)
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
@@ -75,9 +81,10 @@ func _run() -> void:
 	quit(0)
 
 
-## [avg frame ms, avg process ms, avg physics ms] over HOLD_S.
+## [main-thread CPU ms per frame, avg process ms, avg physics ms] over HOLD_S.
 func _measure() -> Array:
 	await Boot.frames(self, 8)
+	var cpu0 := _main_cpu_ms()
 	var n := 0
 	var proc := 0.0
 	var phys := 0.0
@@ -87,4 +94,14 @@ func _measure() -> Array:
 		n += 1
 		proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-	return [(Time.get_ticks_usec() - t0) / 1000.0 / n, proc / n, phys / n]
+	return [(_main_cpu_ms() - cpu0) / n, proc / n, phys / n]
+
+
+func _main_cpu_ms() -> float:
+	var pid := OS.get_process_id()
+	var f := FileAccess.open("/proc/%d/task/%d/stat" % [pid, pid], FileAccess.READ)
+	if f == null:
+		return 0.0
+	var txt := f.get_line()
+	var parts := txt.substr(txt.rfind(")") + 2).split(" ")
+	return (float(parts[11]) + float(parts[12])) * 10.0

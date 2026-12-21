@@ -1171,3 +1171,11 @@ The mark is now 128 px (was 64; old marks load scaled up, brushes scale so they 
 - A new ranch starts with the free small pen: the loop is win her, she follows, she walks in at the pen gate, the Depot places her.
 - Char game kit: open_spot/open_line/arena treat houses on the ground layer as solid (Fluttershy's bunny landed behind her cottage).
 - Old-save loading test fails on pony ground placement (pre-existing since Drifters went out); friends start fresh, left for after tonight.
+
+## 2026-12-21 Lag 1A, pass 2: the game is CPU-bound, not GPU-bound
+Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew it): 20.9 ms a frame at 3 physics ticks, 20.5 ms even with almost nothing drawn (622 draws). Draw counts were never the main problem. Changes, all measured:
+- char_games/registry.gd caches has_game(): the hunt asked the file system ~3,000 times a second (hunt.gd 4.9 ms -> <0.5 ms a frame).
+- body_space.gd solves every other physics tick (270 us a tick).
+- physics/common/max_physics_steps_per_frame = 3 (was 8): a slow frame no longer piles catch-up ticks onto the next one; a very slow PC runs the game clock a touch slow instead of spiralling.
+- Result: 13.6 ms a frame (-35%). pony.gd 8.4 -> 2.1 ms.
+- Also: props are trimmed to a size budget at load (systems/prop_detail.gd, -30% prop triangles, apples kept); Low/Medium scale view distances (0.55/0.75) and Low drops shadows under 4 m; ponies stop drawing past 110 m (Low 77 m); shader warm-up at load (first game freeze 625 -> ~120 ms).

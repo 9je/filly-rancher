@@ -13,6 +13,8 @@ extends RefCounted
 ## in DECISIONS.md 2026-11-05).
 
 ## How fast an overlap is undone, per second, and the fastest a body is ever slid.
+## Physics ticks between two solves (push_on).
+const SOLVE_EVERY := 2
 const STIFFNESS := 10.0
 const MAX_PUSH := 2.0
 ## An adult pony's segment half-length and radius at body scale 1 (from the roster's bodies:
@@ -244,8 +246,10 @@ static func push_between(a: Dictionary, b: Dictionary) -> Vector3:
 
 ## The slide `n` makes this physics frame (every member's is worked out once a frame).
 static func push_on(n: Node3D) -> Vector3:
+	# Solved every other physics tick (lag pass 2026-12-21: the solve was 270 us of each tick
+	# with the herd out); a push a tick old moves a body the same way.
 	var frame := Engine.get_physics_frames()
-	if frame != _frame:
+	if frame - _frame >= SOLVE_EVERY or frame < _frame:
 		_frame = frame
 		_solve()
 	return _pushes.get(n.get_instance_id(), Vector3.ZERO)

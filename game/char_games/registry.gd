@@ -5,8 +5,17 @@ extends RefCounted
 const DIR := "res://char_games/%s.gd"
 
 
+## Remembered per pony: the hunt asks this several times per pony every physics tick, and
+## ResourceLoader.exists() goes to the file system each time (lag pass, playtest 2026-12-21).
+static var _has: Dictionary = {}
+
+
 static func has_game(pony_id: StringName) -> bool:
-	return pony_id != &"" and ResourceLoader.exists(DIR % pony_id)
+	if pony_id == &"":
+		return false
+	if not _has.has(pony_id):
+		_has[pony_id] = ResourceLoader.exists(DIR % pony_id)
+	return _has[pony_id]
 
 
 static func make(pony_id: StringName) -> Node3D:

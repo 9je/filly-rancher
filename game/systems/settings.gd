@@ -570,6 +570,10 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 				sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
 					DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 					DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+		# View distances and small shadows follow the preset (systems/render_budget.gd).
+		var rb := scene.find_child("RenderBudget", true, false)
+		if rb != null and rb.has_method(&"set_quality"):
+			rb.call(&"set_quality", quality)
 		for we in scene.find_children("*", "WorldEnvironment", true, false):
 			var env := (we as WorldEnvironment).environment
 			if env != null:

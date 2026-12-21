@@ -9,6 +9,7 @@ extends Node3D
 ## Coordinates: Blender is Z-up, Godot Y-up; Godot (x, y, z) = Blender (x, z, -y). Meshes in
 ## the glbs are already converted; the placement matrices are not, so `to_godot` conjugates them.
 
+const PropDetailScript := preload("res://systems/prop_detail.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const DIR := "res://assets/converted/rnl/"
 
@@ -156,8 +157,11 @@ func _build_props() -> void:
 				if _is_two_sided(key, src_name):
 					mat = two_sided(mat)
 				mesh.surface_set_material(i, mat)
-		meshes[key] = mesh
+		# Detail by size: the props were authored far denser than they read on screen
+		# (systems/prop_detail.gd; playtest 2026-12-21 N5).
+		meshes[key] = PropDetailScript.trim(mesh, _placed_scale(key))
 	lib.free()
+	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
 	var holder := Node3D.new()
 	holder.name = "Props"
@@ -358,6 +362,17 @@ func _hide_tool_faces(mi: MeshInstance3D) -> void:
 ## every prop and dressing row that touches them; the hills and long fences have rules of their own.
 const KEEP_OUT_MARGIN := 0.6
 var _keep_out: Array[Rect2] = []
+
+
+## How much a prop is scaled where it stands (the library is authored at 100x): the first
+## placement's, or 0.01 when it has none.
+func _placed_scale(key: String) -> float:
+	var xfs: Array = (placements.get(key, {}) as Dictionary).get("xf", [])
+	if xfs.is_empty():
+		return 0.01
+	var r: Array = xfs[0]
+	var row: Array = r[0]
+	return Vector3(float(row[0]), float(row[1]), float(row[2])).length()
 
 
 func _find_keep_out() -> void:

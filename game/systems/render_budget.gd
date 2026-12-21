@@ -23,6 +23,41 @@ var _skip: Array[Node] = []
 var budgeted := 0
 
 
+## Low draws things a little over half as far and drops shadows under 4 m; Medium three
+## quarters (playtest 2026-12-21: Low drew about as much as High). settings.gd's
+## apply_graphics() calls set_quality() on every change, the auto-quality's included.
+const REACH_SCALE := [0.55, 0.75, 1.0]
+const GROUP := &"render_budgeted"
+## Ponies (wild, penned) stop drawing past PONY_REACH (a pony far off is still one draw per
+## body part per pass); scaled gentler than props so the herd stays spottable for catching.
+const PONY_REACH := 110.0
+const PONY_SCALE := [0.7, 0.85, 1.0]
+var quality := 2
+
+
+func set_quality(q: int) -> void:
+	quality = clampi(q, 0, 2)
+	for g in get_tree().get_nodes_in_group(GROUP):
+		_apply(g as GeometryInstance3D)
+
+
+func _apply(g: GeometryInstance3D) -> void:
+	if g == null or not is_instance_valid(g):
+		return
+	var reach: float = g.get_meta(&"rb_reach", 0.0)
+	if g.has_meta(&"rb_pony"):
+		g.visibility_range_end = PONY_REACH * PONY_SCALE[quality]
+		return
+	if reach > 0.0:
+		g.visibility_range_end = reach * REACH_SCALE[quality] + float(g.get_meta(&"rb_spread", 0.0)) * 0.5
+	var size: float = g.get_meta(&"rb_size", 0.0)
+	var cast: int = g.get_meta(&"rb_cast", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	if size < 1.5 or (quality == 0 and size < 4.0):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		g.cast_shadow = cast as GeometryInstance3D.ShadowCastingSetting
+
+
 func _ready() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
@@ -45,16 +80,29 @@ func _on_node_added(n: Node) -> void:
 func _skipped(g: Node) -> bool:
 	if g.get_viewport() != get_viewport():
 		return true
+	# Ponies and people are found by what they are, wherever they stand (the herd is under
+	# the skipped Spawner, so this comes first).
+	var p := g.get_parent()
+	while p != null and p != get_tree().current_scene:
+		if p is StageActor or p is Npc:
+			return true
+		if p is Pony:
+			_pony(g)
+			return true
+		p = p.get_parent()
 	for s in _skip:
 		if is_instance_valid(s) and (s == g or s.is_ancestor_of(g)):
 			return true
-	# Ponies and people are found by what they are, wherever they stand.
-	var p := g.get_parent()
-	while p != null and p != get_tree().current_scene:
-		if p is StageActor or p is Pony or p is Npc:
-			return true
-		p = p.get_parent()
 	return false
+
+
+func _pony(g: GeometryInstance3D) -> void:
+	if g.is_in_group(GROUP) or g.visibility_range_end > 0.0:
+		return
+	g.set_meta(&"rb_pony", true)
+	g.visibility_range_end_margin = 6.0
+	g.add_to_group(GROUP)
+	_apply(g)
 
 
 func _budget(g: GeometryInstance3D) -> void:
@@ -71,9 +119,13 @@ func _budget(g: GeometryInstance3D) -> void:
 			return
 		spread = size
 		size = mm.mesh.get_aabb().size.length() * scl
-	if size < 1.5:
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if g.is_in_group(GROUP):
+		return
+	g.set_meta(&"rb_size", size)
+	g.set_meta(&"rb_cast", g.cast_shadow)
+	g.add_to_group(GROUP)
 	if g.visibility_range_end > 0.0:
+		_apply(g)
 		return
 	var reach := 0.0
 	if size < 0.5:
@@ -89,6 +141,8 @@ func _budget(g: GeometryInstance3D) -> void:
 		# frame carry the skyline past this.
 		reach = 230.0
 	if reach > 0.0:
-		g.visibility_range_end = reach + spread * 0.5
+		g.set_meta(&"rb_reach", reach)
+		g.set_meta(&"rb_spread", spread)
 		g.visibility_range_end_margin = 4.0
 		budgeted += 1
+	_apply(g)

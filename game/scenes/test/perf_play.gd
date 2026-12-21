@@ -73,6 +73,8 @@ func _phase(name: String, walk: bool) -> void:
 	var draws := 0.0
 	var t0 := Time.get_ticks_usec()
 	var last := t0
+	var cpu0 := _main_cpu_ms()
+	var pf0 := Engine.get_physics_frames()
 	while (Time.get_ticks_usec() - t0) < PHASE_S * 1e6:
 		if walk and _rig.has_method("add_look_delta"):
 			_rig.call("add_look_delta", 0.012, 0.0)  # a slow circle: the view keeps changing
@@ -87,6 +89,8 @@ func _phase(name: String, walk: bool) -> void:
 		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	var n := times.size()
+	var cpu_ms := (_main_cpu_ms() - cpu0) / float(n)
+	var ticks := float(Engine.get_physics_frames() - pf0) / float(n)
 	var sorted := times.duplicate()
 	sorted.sort()
 	var total := 0.0
@@ -103,7 +107,20 @@ func _phase(name: String, walk: bool) -> void:
 			j += 1
 		if acc >= 900.0:
 			worst = minf(worst, (i - j + 1) * 1000.0 / acc)
-	print("PLAY phase=%s frames=%d avg_ms=%.2f p95_ms=%.2f worst_1s_fps=%.0f proc_ms=%.2f phys_ms=%.2f draws=%.0f" % [
-		name, n, total / n, sorted[int(n * 0.95)], worst, proc / n, phys / n, draws / n])
+	print("PLAY phase=%s frames=%d avg_ms=%.2f p95_ms=%.2f worst_1s_fps=%.0f proc_ms=%.2f phys_ms=%.2f draws=%.0f main_cpu_ms=%.2f phys_ticks_per_frame=%.2f" % [
+		name, n, total / n, sorted[int(n * 0.95)], worst, proc / n, phys / n, draws / n, cpu_ms, ticks])
 	if walk:
 		Input.action_release("move_forward")
+
+
+## The main thread's own CPU time so far, in ms (/proc: utime + stime of the thread whose id
+## is the process id). Unlike wall time it does not grow when other programs load the machine.
+func _main_cpu_ms() -> float:
+	var pid := OS.get_process_id()
+	var f := FileAccess.open("/proc/%d/task/%d/stat" % [pid, pid], FileAccess.READ)
+	if f == null:
+		return 0.0
+	var txt := f.get_line()
+	var parts := txt.substr(txt.rfind(")") + 2).split(" ")
+	# After the ")": state is field 3, so utime (14) and stime (15) are at 11 and 12.
+	return (float(parts[11]) + float(parts[12])) * 10.0

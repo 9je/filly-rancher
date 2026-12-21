@@ -55,6 +55,9 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 ; about 13 ms to about 7 with Godot Physics' own solver, and a slide against the ground from
 ; 141 us to 38. The 99th-percentile frame is a frame with a tick in it.
 3d/physics_engine="Jolt Physics"
+; Lag pass 2026-12-21: a slow frame no longer piles up to 8 catch-up physics ticks (each one
+; making the next frame slower still); past 3 the game clock slows a touch instead.
+common/max_physics_steps_per_frame=3
 
 [rendering]
 

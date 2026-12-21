@@ -901,7 +901,25 @@ func is_being_delivered() -> bool:
 var _rescue_check := 0.5
 
 
+## PROFILE (lag work 2026-12-21): per-section main-thread microseconds, summed over every
+## pony tick while PROF_ON (scenes/test/perf_pony_tick.gd). Slots: 0 ticks run, 1 ticks
+## skipped by stride, 2 head (rescue, detail), 3 think (react + state), 4 body space,
+## 5 move_and_slide, 6 tail (walls, facing, animation), 7 total of ticks run.
+static var PROF_ON := false
+static var PROF: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0]
+var _pt := 0
+
+
+func _pmark(slot: int) -> void:
+	if PROF_ON:
+		var now := Time.get_ticks_usec()
+		PROF[slot] += float(now - _pt)
+		_pt = now
+
+
 func _physics_process(delta: float) -> void:
+	var _p0 := Time.get_ticks_usec() if PROF_ON else 0
+	_pt = _p0
 	if state == State.HELD:
 		# Everything below -- gravity, steering, move_and_slide -- is exactly what the
 		# beam must not have fighting it, so HELD returns before any of it.
@@ -936,6 +954,8 @@ func _physics_process(delta: float) -> void:
 		_tick_accum += delta
 		_tick_count += 1
 		if _tick_count < stride:
+			if PROF_ON:
+				PROF[1] += 1
 			return
 		_tick_count = 0
 		delta = _tick_accum
@@ -943,6 +963,7 @@ func _physics_process(delta: float) -> void:
 		if _anim != null:
 			_anim.advance(delta)
 
+	_pmark(2)
 	_state_timer -= delta
 	calm = maxf(0.0, calm - delta)
 	_wary = maxf(0.0, _wary - delta)
@@ -976,6 +997,7 @@ func _physics_process(delta: float) -> void:
 			push_error("Pony '%s': invalid state %d" % [_id(), state])
 			_transition_to(State.IDLE)
 
+	_pmark(3)
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 		velocity.y = maxf(velocity.y, -TERMINAL_VELOCITY)
@@ -1025,6 +1047,7 @@ func _physics_process(delta: float) -> void:
 	# (Player.LAND_BOUNCE_FROM), on her.
 	var was_airborne := not is_on_floor()
 	var fall_speed := -velocity.y
+	_pmark(4)
 	if not resting:
 		# (A collision-free glide for FAR ponies was tried and dropped: it walked them through
 		# trunks and standing stones, which the ranch's own gate rightly refuses.)
@@ -1037,6 +1060,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			move_and_slide()
 	velocity -= room
+	_pmark(5)
 	if was_airborne and is_on_floor() and fall_speed > LAND_BOUNCE_FROM:
 		# A touch softer than the player's own (P9, playtest 2026-11-10 item 31: "flank jiggle
 		# slightly too strong on ponies dropped from the beam"): a beam drop lands at 5 to 7 m/s,
@@ -1083,6 +1107,10 @@ func _physics_process(delta: float) -> void:
 
 	_update_facing(_facing_direction(desired), delta)
 	_update_animation(get_ground_speed(), delta)
+	if PROF_ON:
+		_pmark(6)
+		PROF[0] += 1
+		PROF[7] += float(Time.get_ticks_usec() - _p0)
 
 
 func _update_detail() -> void:

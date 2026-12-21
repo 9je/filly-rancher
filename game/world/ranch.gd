@@ -2990,6 +2990,7 @@ func _bind_pause_menu() -> void:
 	rb.name = "RenderBudget"
 	rb.set_script(RenderBudgetScript)
 	add_child(rb)
+	rb.call(&"set_quality", int(_settings.get("quality")))
 	# THE GAME PROPS' SHADERS COMPILE NOW, behind the fade, not 20 s in on the first game you
 	# walk near (systems/shader_warmup.gd).
 	var sw := Node.new()
