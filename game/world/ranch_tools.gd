@@ -17,6 +17,7 @@ extends Node
 ##   Lure Post             (Factory path) wild ponies drift in toward the ranch
 ##   Yield Lens            (Factory path) the Monocle shows how vivid she is, and what she pays
 
+const GroundCueScript := preload("res://world/ground_cue.gd")
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const NeedsScript := preload("res://systems/needs.gd")
 const GeneratorScript := preload("res://systems/pony_generator.gd")
@@ -494,23 +495,14 @@ func _arc(node: Node3D, from: Vector3, to: Vector3, seconds: float, free_after: 
 
 
 func _pulse(at: Vector3, color: Color, radius: float) -> void:
-	var m := MeshInstance3D.new()
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.92
-	mesh.outer_radius = 1.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(color, 0.8)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material = mat
-	m.mesh = mesh
-	ranch.add_child(m)
-	m.global_position = at + Vector3(0, 0.3, 0)
-	m.scale = Vector3.ONE * 0.5
-	var t := m.create_tween().set_parallel(true)
-	t.tween_property(m, "scale", Vector3(radius, 1.0, radius), 0.6).set_ease(Tween.EASE_OUT)
-	t.tween_property(mat, "albedo_color:a", 0.0, 0.6)
-	t.chain().tween_callback(m.queue_free)
+	# A ripple of light across the ground (M10: it was a torus floating 30 cm up).
+	var d := GroundCueScript.make(Color(color, 0.8), 0.5, 1.6)
+	ranch.add_child(d)
+	d.global_position = at
+	var t := d.create_tween().set_parallel(true)
+	t.tween_property(d, "size", Vector3(radius * 2.0, GroundCueScript.REACH * 2.0, radius * 2.0), 0.6).set_ease(Tween.EASE_OUT)
+	t.tween_property(d, "modulate:a", 0.0, 0.6)
+	t.chain().tween_callback(d.queue_free)
 
 
 func _sound(id: StringName) -> void:

@@ -486,6 +486,11 @@ func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> 
 		# A canon pony pinned to her scene's spot keeps no hours (actors/player/canon_scenes.gd).
 		if pony.has_meta(&"pinned"):
 			continue
+		# A PONY MID-GAME FINISHES IT (playtest 2026-12-20 G7: "Trixie walked away in the
+		# middle of her game when it turned to day... hard to get it again"). Her game or the
+		# player winning her over holds her; she keeps her hours at the next change instead.
+		if bool(pony.get(&"trust_engaged")) or bool(pony.get(&"scene_hold")):
+			continue
 		var data: PonyData = pony.get_data()
 		if data != null and data.available(phase, weather):
 			continue

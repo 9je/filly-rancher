@@ -18,6 +18,11 @@ var _wp := 0
 var on_path := false
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true

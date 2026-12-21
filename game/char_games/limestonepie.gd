@@ -20,8 +20,8 @@ var home := Vector3.ZERO
 var start := Vector3.ZERO
 var rocks: Array[MeshInstance3D] = []
 var path: Array[Vector3] = []
-var start_ring: MeshInstance3D
-var her_ring: MeshInstance3D
+var start_ring: Node3D
+var her_ring: Node3D
 var armed := false
 var demo_i := 0
 var demo_back := false

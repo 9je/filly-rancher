@@ -12,7 +12,7 @@ const RED := Color(0.95, 0.12, 0.1)
 var tree := Vector3.INF
 var ring_at := Vector3.ZERO
 var watch_at := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var apples: Array[MeshInstance3D] = []
 var homes: Array[Vector3] = []
 var ripe := -1
@@ -48,7 +48,8 @@ func _setup() -> void:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
 	if world != null and world.has_method("tree_near"):
-		tree = world.call("tree_near", her, 40.0)
+		# Near enough to see from where you met her (G8: a tree 40 m off took her out of sight).
+		tree = world.call("tree_near", her, 16.0)
 	if tree == Vector3.INF:
 		# No orchard tree here: plant one of her own beside her.
 		tree = open_spot(her + Vector3(4, 0, 3), 2.0)

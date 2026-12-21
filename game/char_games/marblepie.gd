@@ -13,7 +13,7 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var spot := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var step_t := 0.0
 var step_every := 0.8
 var demo_stage := 0

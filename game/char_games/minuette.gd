@@ -14,10 +14,9 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var goal := Vector3.ZERO
-var lantern: MeshInstance3D
-var pool: MeshInstance3D
-var pool_mat: StandardMaterial3D
-var ring: MeshInstance3D
+var lantern: OmniLight3D
+var pool: Decal
+var ring: Node3D
 var lost := true
 ## She has stood in your light once (before that she just waits; nothing to fail yet).
 var met := false
@@ -60,19 +59,15 @@ func _build() -> void:
 	prop(&"sphere", Vector3(0.5, 0.5, 0.5), Color(1.0, 0.85, 0.45), post + Vector3(0, 3.1, 0), 3.0)
 	prop(&"box", Vector3(0.6, 0.08, 0.6), Color(0.2, 0.2, 0.25), post + Vector3(0, 3.4, 0))
 	# The lantern and its pool of light.
-	lantern = prop(&"sphere", Vector3(0.3, 0.36, 0.3), Color(1.0, 0.8, 0.4), home + right * 3.0 + Vector3(0, 1.6, 0), 3.0)
-	pool = MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.0
-	cm.bottom_radius = 1.0
-	cm.height = 0.02
-	pool.mesh = cm
-	pool_mat = StandardMaterial3D.new()
-	pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pool_mat.albedo_color = Color(1.0, 0.85, 0.4, 0.28)
-	pool.material_override = pool_mat
-	add_child(pool)
+	# No lamp to see: the warm light itself, and its pool on the grass.
+	lantern = OmniLight3D.new()
+	lantern.light_color = Color(1.0, 0.8, 0.45)
+	lantern.light_energy = 2.2
+	lantern.omni_range = LIGHT * 1.6
+	lantern.shadow_enabled = false
+	add_child(lantern)
+	lantern.global_position = home + right * 3.0 + Vector3(0, 1.6, 0)
+	pool = ground_cue(lantern.global_position, Color(1.0, 0.85, 0.4, 0.55), 1.0, 0.9)
 	pool.visible = false
 
 
@@ -88,7 +83,7 @@ func _goal_spot() -> Vector3:
 
 func _place_pool(at: Vector3) -> void:
 	pool.visible = true
-	pool.global_position = on_ground(at) + Vector3(0, 0.04, 0)
+	pool.global_position = on_ground(at)
 	pool.scale = Vector3(light, 1, light)
 
 
@@ -128,9 +123,9 @@ func step(delta: float, _dist: float) -> void:
 			pony_act(&"sit")
 			if met:
 				fail()
-		pool_mat.albedo_color.a = 0.18
+		pool.modulate.a = 0.35
 		return
-	pool_mat.albedo_color.a = 0.28
+	pool.modulate.a = 0.55
 	if lost:
 		lost = false
 		met = true

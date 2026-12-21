@@ -155,6 +155,11 @@ func tick(base: Dictionary, delta: float) -> void:
 				and encounters.handles(pony):
 			encounters.player = player
 			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
+				# G8 ("it felt like it wasn't triggering"): her game will not start while your
+				# line is full. Say so once when you walk up to her, rather than nothing at all.
+				if dist < 8.0 and not _full_said and say.is_valid():
+					_full_said = true
+					say.call("Your line is full. Pen them first.")
 				continue
 			encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
 			continue

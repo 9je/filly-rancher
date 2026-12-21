@@ -8,13 +8,18 @@ const NEED := 3
 const RING := 1.3
 
 var spot := Vector3.ZERO
-var ring: MeshInstance3D
+var ring: Node3D
 var steam: Array = []
 var breath := 0.0
 var breaths := 0
 var breath_len := BREATH
 var _set := false
 
+
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:

@@ -16,6 +16,11 @@ var shy_radius := SHY_RADIUS
 var _set := false
 
 
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
+
 ## Set up on the first frame, once everything is in the tree (positions are real then).
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:

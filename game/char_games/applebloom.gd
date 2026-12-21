@@ -13,7 +13,7 @@ var target := Vector3.ZERO
 var crate_home := Vector3.ZERO
 var crate: MeshInstance3D
 var bow: Node3D
-var ring: MeshInstance3D
+var ring: Node3D
 var snap := 0.8
 var shove := 1.1
 var cool := 0.0
@@ -43,7 +43,8 @@ func _setup() -> void:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
 	if world != null and world.has_method("tree_near"):
-		tree = world.call("tree_near", her, 40.0)
+		# Near enough to see from where you met her (G8: a tree 40 m off took her out of sight).
+		tree = world.call("tree_near", her, 16.0)
 	if tree == Vector3.INF:
 		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
 		prop(&"cylinder", Vector3(0.7, 3.0, 0.7), Color(0.45, 0.3, 0.18), tree + Vector3(0, 1.5, 0))
@@ -185,4 +186,5 @@ func _climb() -> void:
 	tw.tween_property(bow, "global_position", target + Vector3(0, 1.3, 0), 0.3)
 	tw.tween_property(bow, "global_position", head, 0.4)
 	sound(&"sparkle", target)
+	say("Cutie Mark Crusaders, YAY!")
 	win()

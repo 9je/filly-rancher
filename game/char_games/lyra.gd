@@ -76,7 +76,7 @@ func _build() -> void:
 		prop(&"cylinder", Vector3(0.07, 1.6, 0.07), Color(0.3, 0.6, 0.25), at + Vector3(0, 0.8, 0))
 		var top := prop(&"cylinder", Vector3(0.24, 0.5, 0.24), COLORS[i], at + Vector3(0, 1.7, 0), 1.2)
 		tops.append(top)
-		prop(&"cylinder", Vector3(1.0, 0.03, 1.0), Color(0.35, 0.5, 0.3), at + Vector3(0, 0.015, 0))
+		ground_paint(at, Color(0.3, 0.45, 0.25, 0.7), 0.55)
 		tones.append(_tone(float(PITCH[i])))
 		var ap := AudioStreamPlayer3D.new()
 		add_child(ap)

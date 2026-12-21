@@ -15,6 +15,12 @@ var held := -1
 var icon: Node3D
 var _set := false
 const NAMES := ["Bandage!", "Medicine!", "Splint!"]
+var need := NEED
+
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -47,7 +53,7 @@ func _item(k: int, at: Vector3) -> Node3D:
 
 func _setup() -> void:
 	timeout = 30.0
-	show_seconds = 2.5
+	show_seconds = 5.2
 	var c := arena(6.0)
 	pony_to(c, 3.0)
 	var to := player.global_position - c
@@ -70,26 +76,69 @@ func _setup() -> void:
 		homes.append(at)
 	calls = [0, 1, 2]
 	calls.shuffle()
+	need = by_tier(NEED, 4, 5)
+	while calls.size() < need:
+		calls.append(randi() % 3)
 
 
 func _show_call() -> void:
-	if icon != null:
-		icon.queue_free()
+	_call_icon(calls[call_i])
 	var k: int = calls[call_i]
-	icon = _item(k, pony.global_position + Vector3(0, 2.6, 0))
-	icon.scale = Vector3.ONE * 1.8
 	say(NAMES[k])
 	pony_act(&"nod")
 
 
+func _call_icon(k: int) -> void:
+	if icon != null:
+		icon.queue_free()
+	icon = _item(k, pony.global_position + Vector3(0, 2.6, 0))
+	icon.scale = Vector3.ONE * 1.8
+
+
+
+## SHOW (G1): she calls for one (its picture over her head), trots to the tray, takes it,
+## brings it back. Then it is your turn.
+var _demo_stage := 0
+
+
 func demo(_d: float, st: float) -> void:
-	if st < 0.05:
+	var k := int(calls[NEED - 1])
+	if _demo_stage == 0:
+		_demo_stage = 1
+		_call_icon(k)
 		say("Quickly now, nurse!")
+		pony_act(&"nod")
+	elif _demo_stage == 1 and st >= 0.8:
+		_demo_stage = 2
+		pony_to(homes[k] + (_arena_c - homes[k]).normalized() * 0.9, 4.0)
+	elif _demo_stage == 2 and flat(pony.global_position, homes[k]) < 1.3:
+		_demo_stage = 3
+		sound(&"forage_pick", homes[k])
+		pony_to(_arena_c, 4.0)
+	elif _demo_stage == 3 and st >= show_seconds - 0.3:
+		_demo_stage = 4
+		(items[k] as Node3D).global_position = homes[k]
+		sound(&"sparkle")
+		pony_act(&"hop")
+	if _demo_stage == 3:
+		(items[k] as Node3D).global_position = pony.global_position + Vector3(0, 1.5, 0)
 	if icon != null:
 		icon.rotation.y += 0.05
+		icon.global_position = pony.global_position + Vector3(0, 2.6, 0)
+
+
+func demo_reset() -> void:
+	_demo_stage = 0
+	held = -1
+	for k in items.size():
+		(items[k] as Node3D).global_position = homes[k]
 
 
 func start_play() -> void:
+	call_i = 0
+	held = -1
+	for k in items.size():
+		(items[k] as Node3D).global_position = homes[k]
 	_show_call()
 
 
@@ -130,7 +179,7 @@ func act() -> void:
 		held = -1
 		call_i += 1
 		sound(&"sparkle")
-		if call_i >= NEED:
+		if call_i >= need:
 			if icon != null:
 				icon.queue_free()
 				icon = null
@@ -153,7 +202,7 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	# The right one glows on the tray.
-	var it := items[int(calls[mini(call_i, NEED - 1)])] as MeshInstance3D
+	var it := items[int(calls[mini(call_i, need - 1)])] as MeshInstance3D
 	var m := it.material_override as StandardMaterial3D
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.9, 0.4)

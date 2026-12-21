@@ -132,6 +132,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		g.set(&"pony", pony)
 		g.set(&"player", player)
 		g.set(&"world", world)
+		g.set(&"rig", rig)
+		g.set(&"tier", game_tier(pony))
 		var hunt := get_parent()
 		if hunt != null and "say" in hunt:
 			g.set(&"say_fn", hunt.get(&"say"))
@@ -170,6 +172,30 @@ func _char_end(pony: Node3D) -> void:
 		pony.set(&"trust_engaged", false)
 
 
+## HARDER LATER (playtest 2026-12-20 G5): 0 for the first pony and Day 1, 1 from Day 2,
+## 2 from Day 3; a rare pony asks one step more. The first pony is always 0.
+var day_fn: Callable
+var first_fn: Callable
+
+
+func game_tier(pony: Node3D) -> int:
+	if first_fn.is_valid() and bool(first_fn.call()):
+		return 0
+	var day := int(day_fn.call()) if day_fn.is_valid() else 1
+	var t := 0 if day <= 1 else (1 if day == 2 else 2)
+	if _rare(pony):
+		t += 1
+	return clampi(t, 0, 2)
+
+
+## The game whose pony the player has walked up to mid-game (E: she shows it again).
+func _char_ask() -> Node3D:
+	for g: Node3D in _games.values():
+		if g != null and is_instance_valid(g) and g.has_method("can_ask") and bool(g.call("can_ask")):
+			return g
+	return null
+
+
 ## The game the player is standing in, if its action button is live.
 func _char_offer() -> Node3D:
 	for g: Node3D in _games.values():
@@ -202,6 +228,28 @@ func state_of(pony: Node3D) -> Dictionary:
 static func _rare(pony: Node3D) -> bool:
 	var data: PonyData = pony.get_data() if pony.has_method("get_data") else null
 	return data != null and int(data.rarity) >= PonyDataScript.Rarity.RARE
+
+
+## Games and scenes whose pony is gone (freed: she left the map, was caught, the save
+## reloaded) are put away, props and all, so nothing is left standing in the grass.
+func sweep_gone() -> void:
+	for key: Variant in _games.keys():
+		var g: Variant = _games[key]
+		var p: Variant = (g as Node).get(&"pony") if g != null and is_instance_valid(g) else null
+		if g == null or not is_instance_valid(g) or p == null or not is_instance_valid(p):
+			_games.erase(key)
+			if g != null and is_instance_valid(g):
+				(g as Node).queue_free()
+	for key: Variant in _state.keys():
+		var n: Variant = _state[key].get("node")
+		if n == null or not is_instance_valid(n):
+			var st: Dictionary = _state[key]
+			_state.erase(key)
+			_clear_props(st)
+
+
+func _physics_process(_delta: float) -> void:
+	sweep_gone()
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
@@ -243,15 +291,17 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 ## The ponies whose game or scene is under way now.
 func busy_ponies() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for g: Node3D in _games.values():
+	# Untyped first: a pony freed mid-game (she left with the hour) must not be assigned to a
+	# typed variable (G8: that error stopped every game from starting after one left).
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g):
-			var p: Node3D = g.get(&"pony")
+			var p: Variant = (g as Node).get(&"pony")
 			if p != null and is_instance_valid(p):
-				out.append(p)
+				out.append(p as Node3D)
 	for st: Dictionary in _state.values():
-		var p: Node3D = st.get("node")
+		var p: Variant = st.get("node")
 		if StringName(st["phase"]) != &"" and p != null and is_instance_valid(p) and not (p in out):
-			out.append(p)
+			out.append(p as Node3D)
 	return out
 
 
@@ -591,7 +641,7 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 ## The interact offer while the player stands at a glutton's tree.
 func offer(key: String) -> String:
 	# A character game shows the button alone: no words (owner: read nothing).
-	if _char_offer() != null:
+	if _char_offer() != null or _char_ask() != null:
 		return key
 	var st := _buck_here()
 	if not st.is_empty():
@@ -608,6 +658,10 @@ func work(fresh: bool) -> void:
 	var g := _char_offer()
 	if g != null:
 		g.call("act")
+		return
+	var asked := _char_ask()
+	if asked != null:
+		asked.call("ask")
 		return
 	var f := _flower_offer()
 	if not f.is_empty():

@@ -16,6 +16,11 @@ var pad_r := PAD_R
 var _set := false
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -34,15 +39,20 @@ func _setup() -> void:
 	for k in 3:
 		var d := to.rotated(Vector3.UP, (float(k) - 1.0) * 0.9)
 		var at := open_spot(c + d * 3.6, 1.0, 2.0)
-		var p := prop(&"cylinder", Vector3(1.6, 0.08, 1.6), COLORS[k], at + Vector3(0, 0.04, 0), 0.3)
+		var p := ground_cue(at, COLORS[k], 0.85, 0.3)
 		pads.append(p)
 	tune = [0, 1, 2]
 	tune.shuffle()
+	while tune.size() < int(by_tier(3, 4, 5)):
+		var n := randi() % 3
+		if n == tune[tune.size() - 1]:
+			n = (n + 1) % 3
+		tune.append(n)
+	show_seconds = maxf(show_seconds, 0.8 + 0.8 * tune.size())
 
 
 func _lit(k: int, on: bool) -> void:
-	var m := (pads[k] as MeshInstance3D).material_override as StandardMaterial3D
-	m.emission_energy_multiplier = 3.0 if on else 0.3
+	(pads[k] as Decal).emission_energy = 3.0 if on else 0.3
 	(pads[k] as Node3D).scale = Vector3(1.15, 1.0, 1.15) if on else Vector3.ONE
 
 

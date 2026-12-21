@@ -3,6 +3,8 @@ extends SceneTree
 ## a simple stand-in player driven by the game's own bot(). No ranch, no story, no cinematics.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/char_game_harness.gd \
 ##     -- --pony=fluttershy --mode=win|fail [--limit=60] [--shot=/abs/out.png --shot-t=6]
+##        [--tier=0|1|2] (how hard: G5) [--ask-at=S] (E at her S seconds into play: she shows
+##        it again, G1; the win bot must still win after it)
 ## Prints CHARGAME_PASS or CHARGAME_FAIL <why> and quits with 0 / 1.
 ## win: the bot plays it right; PASS = won before the limit.
 ## fail: the bot plays it wrong for the whole limit; PASS = not won, misses >= 1, no errors.
@@ -44,6 +46,8 @@ var _no_text := false
 var _last_interact := false
 var _since_press := 0.0
 var _ended := false
+var _ask_at := -1.0
+var _asked := false
 
 
 func _initialize() -> void:
@@ -100,6 +104,8 @@ func _initialize() -> void:
 	_game.player = _player
 	_game.world = _world
 	_game.say_fn = func(s: String) -> void: print("SAY ", s)
+	_game.tier = int(_args.get("tier", "0"))
+	_ask_at = float(_args.get("ask-at", "-1"))
 	_world.add_child(_game)
 	_game.begin()
 	print("CHARGAME_START %s mode=%s" % [pid, _mode])
@@ -172,6 +178,11 @@ func _process(delta: float) -> bool:
 	_drive(delta)
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
 	_game._process_game(delta, d)
+	if _ask_at >= 0.0 and _game.phase == &"play" and _game.play_t >= _ask_at and not _game.done:
+		_ask_at = -1.0
+		_asked = true
+		print("CHARGAME_ASK at play %.1f s" % _game.play_t)
+		_game.ask()
 	_follow_cam()
 	if _no_text and Engine.get_physics_frames() % 10 == 0:
 		NoText.hide_all(root)
@@ -187,7 +198,7 @@ func _process(delta: float) -> bool:
 			img.save_png(_shot)
 			print("CHARGAME_SHOT ", _shot)
 	if _game.won:
-		if _mode == "win" and _t > 45.0 + _game.show_seconds:
+		if _mode == "win" and _t > 45.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
 			_end(false, "won, but took %.0f s (target 20-40)" % _t)
 		elif _mode == "win":
 			_end(true, "won at %.1f s, misses %d" % [_t, _game.misses])

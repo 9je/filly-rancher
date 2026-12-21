@@ -15,8 +15,8 @@ var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var cones: Array[Vector3] = []
 var tips: Array[MeshInstance3D] = []
-var disc: MeshInstance3D
-var ring: MeshInstance3D
+var disc: Node3D
+var ring: Node3D
 var drill := 0
 ## her: run, freeze, back; you: go
 var st: StringName = &"run"
@@ -52,7 +52,7 @@ func _build() -> void:
 	for off: Vector2 in offs:
 		var c := open_spot(home + right * off.x + dir * off.y, 1.2, 3.0)
 		cones.append(c)
-		prop(&"cylinder", Vector3(0.6, 0.06, 0.6), Color(0.95, 0.45, 0.1), c + Vector3(0, 0.03, 0))
+		ground_paint(c, Color(0.95, 0.45, 0.1), 0.35)
 		var body := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.06
@@ -66,7 +66,7 @@ func _build() -> void:
 		body.global_position = c + Vector3(0, 0.38, 0)
 		prop(&"cylinder", Vector3(0.36, 0.1, 0.36), Color(1, 1, 1), c + Vector3(0, 0.3, 0))
 		tips.append(prop(&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.95, 0.4), c + Vector3(0, 0.78, 0), 0.0))
-	disc = prop(&"cylinder", Vector3(1.6, 0.03, 1.6), Color(1.0, 0.8, 0.2), Vector3.ZERO, 2.0)
+	disc = ground_cue(Vector3.ZERO, Color(1.0, 0.8, 0.2), 0.8, 2.0)
 	disc.visible = false
 	_her_drill()
 
@@ -159,6 +159,7 @@ func step(delta: float, _dist: float) -> void:
 			ring.visible = false
 			drill += 1
 			if drill >= ORDER.size():
+				say("Not bad. Wonderbolt material.")
 				win()
 				return
 			_her_drill()

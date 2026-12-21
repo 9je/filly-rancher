@@ -30,6 +30,11 @@ var _next: StringName = &""
 var _set_up := false
 
 
+
+func _init() -> void:
+	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
+	replayable = true
+
 func begin() -> void:
 	pass
 
@@ -45,6 +50,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	show_seconds = 9.0
 	timeout = 30.0
+	swap_len = by_tier(0.55, 0.45, 0.36)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
@@ -69,7 +75,7 @@ func demo(_d: float, st: float) -> void:
 	if _shown == 0:
 		_shown = 1
 		pony_act(&"rear")
-		say("Behold!")
+		say("Behold, the Great and Powerful!")
 		_start_reveal(&"shuffle", 3)
 	elif _shown == 1 and state == &"pick":
 		_shown = 2
@@ -111,6 +117,7 @@ func act() -> void:
 		sound(&"sparkle", ball.global_position)
 		pony_act(&"startle")
 		if found >= ROUNDS:
+			say("Impossible! Trixie is amazed!")
 			win()
 			return
 		state = &"wait"
@@ -250,4 +257,16 @@ func _run(delta: float) -> void:
 func _swaps_for_round() -> int:
 	if eased:
 		return 2
-	return 3 + found
+	return 3 + found + int(by_tier(0, 1, 3))
+
+
+func demo_reset() -> void:
+	_shown = 0
+	state = &"idle"
+	for h in 3:
+		hats[h].global_position = slots[slot_of[h]]
+
+
+## Her table: the middle hat, between her and you.
+func demo_focus() -> Vector3:
+	return slots[1] + Vector3(0, 0.6, 0) if slots.size() > 1 else super()

@@ -5546,6 +5546,9 @@ func _bind_hunt() -> void:
 	hunt.won_over.connect(_on_won_over)
 	hunt.encounters.world = rnl_world
 	hunt.encounters.rig = beam.get(&"_aim_source")
+	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
+	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
+	hunt.encounters.first_fn = hunt.first_easy
 	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
 	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
 	follower_line.home_at = _pen_yard_spot()

@@ -1,0 +1,107 @@
+extends RefCounted
+## A CUE PAINTED ON THE GROUND, NOT A HOOP STOOD ON IT (playtest 2026-12-20 M10: "circles
+## appearing on the floor that are clipping through the ground, like it just looks like shit...
+## It felt like Roblox"). A Decal projects straight down onto whatever ground is in its box, so
+## the cue lies ON the grass, a slope or a bump and can never float over it or sink into it.
+## Its picture is a soft pool of light with a faint brighter rim: a lit patch of grass (a
+## spotlight on a stage), not a geometric ring. normal_fade keeps it off legs, fence posts and
+## walls (anything not facing up).
+##   var cue := GroundCue.make(Color(1, 0.85, 0.3), 1.0)   # radius in metres
+##   parent.add_child(cue); cue.global_position = spot     # the ground point
+## Move it like any node; set_radius()/set_color() restyle it; it is a Decal.
+
+const SIZE := 128
+## The box reaches this far above and below the spot, so a cue on a slope still meets the
+## ground across its whole width.
+const REACH := 1.6
+
+static var _tex: ImageTexture = null
+static var _glow: ImageTexture = null
+
+
+## The shared picture: white, alpha falls off from a soft rim to a gentle middle.
+static func texture() -> ImageTexture:
+	if _tex != null:
+		return _tex
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var c := (SIZE - 1) * 0.5
+	for y in SIZE:
+		for x in SIZE:
+			var r := Vector2(x - c, y - c).length() / c
+			# A soft middle (0.35) rising to a feathered rim at 0.85, nothing past 1.
+			var middle := 0.35 * (1.0 - smoothstep(0.75, 1.0, r))
+			var rim := exp(-pow((r - 0.84) / 0.07, 2.0)) * 0.75
+			var a := clampf(middle + rim, 0.0, 1.0) * (1.0 - smoothstep(0.93, 1.0, r))
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	_tex = ImageTexture.create_from_image(img)
+	# Emission ignores alpha: its own copy carries the falloff in the colour (premultiplied),
+	# or the glow would light the decal's whole square box.
+	var glow := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var a := img.get_pixel(x, y).a
+			glow.set_pixel(x, y, Color(a, a, a, a))
+	_glow = ImageTexture.create_from_image(glow)
+	return _tex
+
+
+static func glow_texture() -> ImageTexture:
+	texture()
+	return _glow
+
+
+static func make(color: Color, radius: float, glow := 1.2) -> Decal:
+	var d := Decal.new()
+	d.name = "GroundCue"
+	d.texture_albedo = texture()
+	d.texture_emission = glow_texture()
+	d.emission_energy = glow
+	d.albedo_mix = 1.0
+	d.normal_fade = 0.55
+	d.upper_fade = 0.3
+	d.lower_fade = 0.3
+	set_color(d, color)
+	set_radius(d, radius)
+	return d
+
+
+static func set_radius(d: Decal, radius: float) -> void:
+	d.size = Vector3(radius * 2.0, REACH * 2.0, radius * 2.0)
+
+
+static func set_color(d: Decal, color: Color) -> void:
+	d.modulate = color
+
+
+static var _pictures: Dictionary = {}
+
+
+## A soft white picture for a glowing billboard: &"heart" or &"star" (a four-point twinkle).
+## Tinted by the sprite's modulate. Never a ball or a disc (M10).
+static func picture(kind: StringName) -> ImageTexture:
+	if _pictures.has(kind):
+		return _pictures[kind]
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var c := (SIZE - 1) * 0.5
+	for y in SIZE:
+		for x in SIZE:
+			var u := (x - c) / c
+			var v := (c - y) / c
+			var a := 0.0
+			if kind == &"heart":
+				# The classic implicit heart, feathered at its edge.
+				var hx := u * 1.25
+				var hy := v * 1.25 + 0.25
+				var f := pow(hx * hx + hy * hy - 1.0, 3.0) - hx * hx * hy * hy * hy
+				a = 1.0 - smoothstep(-0.02, 0.02, f)
+			else:
+				# A twinkle: a bright core and four tapering rays.
+				var r := sqrt(u * u + v * v)
+				var core := exp(-r * r / 0.02)
+				var rays := exp(-absf(u) * 22.0) * (1.0 - absf(v)) + exp(-absf(v) * 22.0) * (1.0 - absf(u))
+				var halo := exp(-r * r / 0.12) * 0.35
+				a = clampf(core + rays * 0.9 + halo, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r))
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	var tex := ImageTexture.create_from_image(img)
+	_pictures[kind] = tex
+	return tex

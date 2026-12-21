@@ -10,12 +10,15 @@ extends Node3D
 ## 20 to 40 seconds. Failing is soft: fail() counts a miss, plays a small "aw", and calls
 ## reset_round() at once: no fail screen, no penalty. Past `timeout` make_easier() runs once.
 ## NO TEXT: no hints, no instructions. say() is one short bark (<= 32 chars) in her bubble,
-## flavor only; marker() puts a glowing ring in the world where to go. The game must read with
-## every word hidden.
+## flavor only; marker() paints a soft pool of light on the ground where to go (a decal: it
+## lies on the grass and slope, never floats or sinks; playtest 2026-12-20 M10). The game must
+## read with every word hidden.
 ## Lifecycle: the host adds the game under the world, sets pony/player/world, calls begin(),
 ## then _process_game(delta, dist) every frame. TEST: bot(want_win) plays it (harness).
 
 signal finished(won: bool)
+
+const GroundCueScript := preload("res://world/ground_cue.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -35,6 +38,37 @@ var eased := false
 var misses := 0
 var done := false
 var won := false
+
+## SHOW, DON'T TELL (playtest 2026-12-20 G1: "if you weren't looking in their direction when
+## they'd have that text, then you're just completely lost"). Her show waits until you are
+## close enough to see it (SHOW_RADIUS); she beckons till then. When it starts the camera eases
+## round to frame her and her target (demo_focus()) for FRAME_SECONDS, then hands back, so a
+## player who was looking elsewhere still sees it. Mid-game, walk up to her and press E (the
+## button shows when nothing else is on offer): she shows it again (ask()).
+const SHOW_RADIUS := 14.0
+const FRAME_SECONDS := 2.8
+const ASK_RADIUS := 2.6
+## The camera rig (set by the host; else found from the active camera).
+var rig: Object = null
+## True for a game whose show can run again mid-game (demo() keyed on its show time, or put
+## back by demo_reset(), and start_play() sets the round up afresh). Otherwise ask() frames
+## her game, and she looks at you, nods and says her line again (remind()).
+var replayable := false
+## Her first line of the show (say() keeps it): what remind() says again.
+var line := ""
+var _show_live := false
+var _show_from := 0.0
+var _beckon_t := 0.0
+## The middle of her game, from arena() (the default demo_focus()).
+var _arena_c := Vector3.INF
+## A game played in the sky (Twilight's stars): while it runs the camera may look higher
+## than normal play allows (CameraRig.set_sky_look; playtest 2026-12-20 M11), eased in when
+## her show starts and back out when the game ends or is put away.
+var sky_game := false
+var _sky_on := false
+## How hard: 0 the first pony / early days, 1 Day 2+, 2 Day 3+ or a rare pony (G5). Set by
+## the host before begin(); games read it in their setup.
+var tier := 0
 
 
 ## Set up props. Override. (Called once, then the SHOW phase runs.)
@@ -77,6 +111,50 @@ func make_easier() -> void:
 	pass
 
 
+## One of three by how hard this game is (tier 0, 1, 2): by_tier(3, 4, 5).
+func by_tier(easy: Variant, mid: Variant, hard: Variant) -> Variant:
+	return easy if tier <= 0 else (mid if tier == 1 else hard)
+
+
+## HOW FAST SHE CAN RUN IN HER GAME (playtest 2026-12-20 G10: "Why is Applejack faster than
+## Rainbow Dash? That makes no sense."). Games ask for a speed; it is capped by her show self:
+## Rainbow Dash is the fastest pony there is (DASH_TOP m/s), every other pony a share of it by
+## her base_speed (data/ponies/*.tres: Dash 6.5, Spitfire 6.2, Soarin 6.0, Applejack 4.6...).
+## speed_boost lifts the cap for a game that gives her wheels (Scootaloo's scooter).
+const DASH_TOP := 8.2
+var speed_boost := 1.0
+
+
+func top_speed() -> float:
+	var data: PonyData = pony.get_data() if pony != null and pony.has_method("get_data") else null
+	var b := float(data.base_speed) if data != null else 4.0
+	return DASH_TOP * clampf(b / 6.5, 0.45, 1.0) * speed_boost
+
+
+## Where the camera looks during her show: her and her target. Override for a game whose
+## target is not near her middle (Twilight's sky, a course of logs).
+func demo_focus() -> Vector3:
+	if pony == null:
+		return Vector3.INF
+	var her := pony.global_position + Vector3(0, 0.9, 0)
+	if _arena_c == Vector3.INF:
+		return her
+	return her.lerp(_arena_c + Vector3(0, 0.6, 0), 0.5)
+
+
+## Put a stateful show back to its start, for ask(). Override where demo() keeps counters.
+func demo_reset() -> void:
+	pass
+
+
+## Shown again without the full show (replayable false): she looks at you, nods, her line.
+func remind() -> void:
+	pony_face(player.global_position)
+	pony_act(&"nod")
+	if line != "":
+		say(line)
+
+
 ## THE BOT (harness only). Called every frame; return what the player does:
 ## {"to": Vector3 (walk toward, INF = stand still), "act": bool (E), "look": Vector3 (aim the
 ## camera at, INF = behind the player), "speed": float (optional, m/s; the default run is 5.2)}.
@@ -90,10 +168,23 @@ func bot(_want_win: bool) -> Dictionary:
 func _process_game(delta: float, dist: float) -> void:
 	if done:
 		return
+	if phase == &"show" and not _show_live:
+		if dist > SHOW_RADIUS:
+			# Too far to see it: she waves you over now and then, and the show waits.
+			_beckon_t -= delta
+			if _beckon_t <= 0.0 and pony != null:
+				_beckon_t = 4.0
+				pony_face(player.global_position)
+				pony_act(&"rear")
+			return
+		_show_live = true
+		_show_from = t
+		_sky(sky_game)
+		frame_camera(FRAME_SECONDS)
 	t += delta
 	if phase == &"show":
-		demo(delta, t)
-		if t >= show_seconds:
+		demo(delta, t - _show_from)
+		if t - _show_from >= show_seconds:
 			phase = &"play"
 			start_play()
 		return
@@ -104,18 +195,75 @@ func _process_game(delta: float, dist: float) -> void:
 	step(delta, dist)
 
 
+## The camera eases round to her show for `seconds`, then hands back.
+func frame_camera(seconds: float) -> void:
+	var r := _find_rig()
+	var at := demo_focus()
+	if r != null and at != Vector3.INF and r.has_method("frame_point"):
+		r.call("frame_point", at, minf(seconds, show_seconds + 0.4))
+
+
+func _find_rig() -> Object:
+	if rig != null and is_instance_valid(rig):
+		return rig
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var n: Node = cam
+	while n != null:
+		if n.has_method("frame_point"):
+			rig = n
+			return n
+		n = n.get_parent()
+	return null
+
+
+func _sky(on: bool) -> void:
+	if on == _sky_on:
+		return
+	var r := _find_rig() if (is_inside_tree() or rig != null) else null
+	if r != null and is_instance_valid(r) and r.has_method("set_sky_look"):
+		r.call("set_sky_look", on)
+		_sky_on = on
+
+
+func _exit_tree() -> void:
+	_sky(false)
+
+
+## Walk up to her mid-game and press E: may she show it again now?
+func can_ask() -> bool:
+	return phase == &"play" and not done and pony != null and player != null \
+		and flat(player.global_position, pony.global_position) <= ASK_RADIUS and not can_act()
+
+
+## She shows it again: the whole show (the round put back first), or, for a game whose show
+## cannot run twice, a look, a nod and her line, with the camera framing her game.
+func ask() -> void:
+	if done:
+		return
+	if replayable:
+		demo_reset()
+		phase = &"show"
+		_show_live = true
+		_show_from = t
+	else:
+		remind()
+	frame_camera(FRAME_SECONDS)
+
+
 ## THE SAME WIN FOR EVERYONE: a hop, a burst of hearts, the chime.
 func win() -> void:
 	if done:
 		return
 	done = true
 	won = true
+	_sky(false)
 	pony_act(&"hop")
 	if pony != null:
 		pony_face(player.global_position)
 		for i in 6:
-			var h := prop(&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.45, 0.7),
-				pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)), 1.5)
+			# Little hearts (M10: they were pink balls).
+			var h := glow_sprite(&"heart", pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)),
+				0.32, Color(1.0, 0.45, 0.7))
 			var tw := h.create_tween()
 			tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
 			tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
@@ -138,29 +286,46 @@ func miss() -> void:
 ## One short bark in her bubble (flavor only; nothing the player needs).
 func say(text: String) -> void:
 	assert(text.length() <= 32, "a bark is one short line: %s" % text)
+	if phase == &"show" and line == "":
+		line = text
 	if pony != null and is_instance_valid(pony) and pony.is_inside_tree():
 		(load("res://ui/bark.gd")).pop(pony, text)
 	elif say_fn.is_valid():
 		say_fn.call(text)
 
 
-## A glowing ring on the ground: where to go. Returns it (free it or move it yourself).
-func marker(at: Vector3, color := Color(1.0, 0.85, 0.3)) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.75
-	tor.outer_radius = 0.95
-	m.mesh = tor
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 2.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material_override = mat
-	add_child(m)
-	m.global_position = on_ground(at) + Vector3(0, 0.05, 0)
-	return m
+## Where to go: a soft pool of light painted on the ground (M10: it used to be a glowing
+## torus, half sunk in the grass). Returns it (a Decal; free it, move it or scale it yourself).
+func marker(at: Vector3, color := Color(1.0, 0.85, 0.3)) -> Node3D:
+	return ground_cue(at, color, 0.95)
+
+
+## A lit patch of ground, `radius` metres: projected onto the terrain, so it hugs any slope.
+func ground_cue(at: Vector3, color: Color, radius: float, glow := 1.4) -> Decal:
+	var d := GroundCueScript.make(color, radius, glow)
+	add_child(d)
+	d.global_position = on_ground(at)
+	return d
+
+
+## Paint on the ground with no glow of its own: a pad, a shadow, a patch of reeds.
+func ground_paint(at: Vector3, color: Color, radius: float) -> Decal:
+	return ground_cue(at, color, radius, 0.0)
+
+
+## A soft glowing billboard picture (no ball, no disc): &"heart", &"star". `size` in metres.
+func glow_sprite(kind: StringName, at: Vector3, size: float, color: Color) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = GroundCueScript.picture(kind)
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.transparent = true
+	s.modulate = color
+	s.pixel_size = size / float(GroundCueScript.SIZE)
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(s)
+	s.global_position = at
+	return s
 
 
 func sound(id: StringName, at: Vector3 = Vector3.INF) -> void:
@@ -254,7 +419,9 @@ func arena(radius := 7.0) -> Vector3:
 				best_n = n
 				best = on_ground(c)
 			if n == 12:
+				_arena_c = best
 				return best
+	_arena_c = best
 	return best
 
 
@@ -325,7 +492,7 @@ func prop(shape: StringName, size: Vector3, color: Color, at: Vector3, glow := 0
 ## Walk her somewhere (her own pathing in the game, a straight slide in the harness).
 func pony_to(at: Vector3, speed := 3.0) -> void:
 	if pony != null and pony.has_method("dash_to"):
-		pony.call("dash_to", at, speed)
+		pony.call("dash_to", at, minf(speed, top_speed()))
 
 
 func pony_face(at: Vector3) -> void:

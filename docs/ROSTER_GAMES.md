@@ -7,6 +7,15 @@ no instructions; one short bark max; a glowing ring marks where to go. Fail is s
 no screen, no penalty. Test: tools/char_game_test.sh <pony> (win + fail bots, ~4 s).
 Owner rule: if the game could be handed to another pony unchanged, it fails.
 
+PLAYTEST 2026-12-20 (G1, G5, G10): every show waits till you are close and the camera frames
+it; E beside her mid-game shows it again. Games ask more later (char_game.gd `tier`: 0 Day 1
+and always the first pony, 1 Day 2, 2 Day 3+, a rare pony one step up): Trixie swaps more and
+faster, Pinkie ducks sooner and pops more, Starlight blinks sooner, Derpy's letters fall faster
+and more of them, Redheart calls more, Sweetie Belle's tune is longer, Maud's band narrower,
+Twilight's aim steadier, Rainbow Dash's head start shorter, Scootaloo's lip shorter. Speeds
+follow the show: Rainbow Dash is the fastest pony in any game (char_game.gd DASH_TOP), every
+other pony a share of it by her base_speed.
+
 THE LOOP: explore, spot a pony, win her with her game, she follows you home, Sunny Acres places
 her, paid plus a gift, the payment opens the next zone gate. Zones in order: ranch, orchard, lake,
 night meadow (the Everfree ponies live in the night meadow for this build). Always 2-3 ponies
@@ -26,7 +35,7 @@ trixie (night meadow).
 | rarity | finds gems with her horn | 3 gems in the grass, hot/cold sparkle, bring them back | A |
 | twilight | astronomy, her telescope | aim the camera at the 3 stars she names, in order (dusk/night) | A |
 | derpyhooves | mail mishaps | letters slip from her bag overhead; stand under 3 shadows to catch | A |
-| scootaloo | wants to be cool | she hops each log; you press E at each of the 3 logs to hop it too, she cheers | A |
+| scootaloo | scooter stunts, CMC | she scoots off her plank ramp over the crates, wings buzzing; you gallop up it and press E at the lip to launch; each clean jump she adds a crate (3 jumps) | A |
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
 | starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
 | aloeblossom | spa: relax! | stand perfectly still in the steam for 3 breaths | A |

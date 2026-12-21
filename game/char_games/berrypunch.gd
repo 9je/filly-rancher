@@ -19,8 +19,8 @@ var got := 0
 var her_fill := 0
 var my_jug: MeshInstance3D
 var her_jug: MeshInstance3D
-var cue: MeshInstance3D
-var ring: MeshInstance3D
+var cue: Node3D
+var ring: Node3D
 var _started := false
 var _last_press := -1
 
