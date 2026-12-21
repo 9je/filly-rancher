@@ -75,6 +75,11 @@ var _touched: Dictionary = {}
 
 ## THE BOARD IS ITS OWN CLIPPED LAYER, so a coin's sparkle and a win's rays stop at the frame.
 var _board: Control = null
+## THE STILL BOARD (lag pass, playtest 2026-12-21 N49: opening Plinko took the dev PC from 122
+## to 46 fps). The sky, the pegs at rest, the chute and the buckets are painted once into this
+## layer under _board and repainted only when asked (open, redraw()); _board paints only what
+## moves each frame: stars, drifting clouds, a peg being hit, a lit bucket, coins, wins.
+var _board_still: Control = null
 
 
 func _ready() -> void:
@@ -87,6 +92,14 @@ func _ready() -> void:
 		_board.position = BOARD.position
 		_board.size = BOARD.size
 		_board.draw.connect(func() -> void: _paint_board_layer(_board))
+		_board_still = Control.new()
+		_board_still.name = "BoardStill"
+		_board_still.clip_contents = true
+		_board_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board_still.position = BOARD.position
+		_board_still.size = BOARD.size
+		_board_still.draw.connect(func() -> void: _paint_still_layer(_board_still))
+		_stage.add_child(_board_still)
 		_stage.add_child(_board)
 
 
@@ -95,6 +108,8 @@ func redraw() -> void:
 		_stage.queue_redraw()
 	if _board != null:
 		_board.queue_redraw()
+	if _board_still != null:
+		_board_still.queue_redraw()
 
 
 func title_text() -> String:
@@ -398,25 +413,36 @@ func paint(ci: Control) -> void:
 	paint_focus(ci)
 
 
+func _paint_still_layer(ci: Control) -> void:
+	_paint_sky_bands(ci)
+	_paint_buckets(ci, 0.0, false)
+	_paint_pegs(ci, 0.0, false)
+	_paint_chute(ci, 0.0, false)
+
+
 func _paint_board_layer(ci: Control) -> void:
 	var t: float = anim_time()
 	_paint_sky(ci, t)
-	_paint_buckets(ci, t)
-	_paint_pegs(ci, t)
-	_paint_chute(ci, t)
+	_paint_buckets(ci, t, true)
+	_paint_pegs(ci, t, true)
+	_paint_chute(ci, t, true)
 	for b: Dictionary in _balls:
 		_paint_ball(ci, b, t)
 	_paint_wins(ci, t)
 	_paint_headline(ci)
 
 
-func _paint_sky(ci: Control, t: float) -> void:
+func _paint_sky_bands(ci: Control) -> void:
 	# Dusk over Cloudsdale: violet at the top to a warm rose at the foot, in soft bands.
 	var bands := 12
 	for i: int in bands:
 		var f: float = float(i) / float(bands)
 		ci.draw_rect(Rect2(0.0, BOARD.size.y * f, BOARD.size.x, BOARD.size.y / float(bands) + 1.0),
 			Color(0.16, 0.10, 0.34).lerp(Color(0.46, 0.20, 0.44), f))
+
+
+## The moving sky over the still bands: twinkling stars and drifting clouds.
+func _paint_sky(ci: Control, t: float) -> void:
 	# Faint stars and far clouds drifting behind the pegs.
 	for s: int in 30:
 		var sx: float = 16.0 + fposmod(float(s) * 173.3, BOARD.size.x - 32.0)
@@ -437,22 +463,21 @@ static func _cloud(ci: CanvasItem, at: Vector2, r: float, colour: Color) -> void
 	ci.draw_rect(Rect2(at + Vector2(-r * 0.7, 0.0), Vector2(r * 1.4, r * 0.76)), colour)
 
 
-func _paint_pegs(ci: Control, t: float) -> void:
-	for r: int in CloudDropScript.ROWS:
-		for j: int in range(-1, r + 2):
-			var p: Vector2 = peg_point(r, float(j))
-			if p.x < 18.0 or p.x > BOARD.size.x - 18.0:
-				continue
-			var key := "%d:%d" % [r, j]
-			var squash := 0.0
-			var glow := 0.0
-			if _touched.has(key):
-				var since: float = float(_touched[key])
-				if since < 0.35:
-					squash = sin(PI * since / 0.35) * 0.18
-					glow = 1.0 - since / 0.35
-			var bob: float = sin(t * 1.6 + float(r * 3 + j)) * 1.2
-			_peg(ci, p + Vector2(0.0, bob), squash, glow)
+func _paint_pegs(ci: Control, t: float, moving: bool) -> void:
+	if not moving:
+		for r: int in CloudDropScript.ROWS:
+			for j: int in range(-1, r + 2):
+				var q: Vector2 = peg_point(r, float(j))
+				if q.x >= 18.0 and q.x <= BOARD.size.x - 18.0:
+					_peg(ci, q, 0.0, 0.0)
+		return
+	for key: Variant in _touched.keys():
+		var since: float = float(_touched[key])
+		if since >= 0.35:
+			continue
+		var rj := String(key).split(":")
+		var q: Vector2 = peg_point(int(rj[0]), float(rj[1]))
+		_peg(ci, q, sin(PI * since / 0.35) * 0.18, 1.0 - since / 0.35)
 
 
 ## ONE CLOUD PEG: a little puff with a lilac shadow under it and a white top, squashed for a
@@ -474,8 +499,13 @@ static func _peg(ci: CanvasItem, at: Vector2, squash: float, glow: float) -> voi
 	ci.draw_circle(at + Vector2(-PEG_R * 0.3, -PEG_R * 0.35), PEG_R * 0.22, Color(1, 1, 1, 0.9))
 
 
-func _paint_chute(ci: Control, t: float) -> void:
+func _paint_chute(ci: Control, t: float, moving: bool) -> void:
 	var top := Vector2(MID_X, CHUTE_Y)
+	if moving:
+		if can_drop() and in_flight() == 0:
+			var w: Vector2 = top + Vector2(0.0, -24.0 + sin(t * 3.0) * 2.0)
+			PaintScript.draw_bit(ci, Rect2(w - Vector2(BALL_R, BALL_R), Vector2(BALL_R, BALL_R) * 2.0))
+		return
 	ci.draw_colored_polygon(PackedVector2Array([top + Vector2(-40.0, -40.0),
 		top + Vector2(40.0, -40.0), top + Vector2(16.0, 4.0), top + Vector2(-16.0, 4.0)]),
 		PaintScript.GOLD_DIM)
@@ -483,13 +513,9 @@ func _paint_chute(ci: Control, t: float) -> void:
 		top + Vector2(34.0, -40.0), top + Vector2(12.0, 0.0), top + Vector2(-12.0, 0.0)]),
 		PaintScript.GOLD)
 	ci.draw_rect(Rect2(top + Vector2(-46.0, -48.0), Vector2(92.0, 10.0)), PaintScript.GOLD_DIM)
-	# A coin waiting in the chute while there is room for another drop.
-	if can_drop() and in_flight() == 0:
-		var wait: Vector2 = top + Vector2(0.0, -24.0 + sin(t * 3.0) * 2.0)
-		PaintScript.draw_bit(ci, Rect2(wait - Vector2(BALL_R, BALL_R), Vector2(BALL_R, BALL_R) * 2.0))
 
 
-func _paint_buckets(ci: Control, t: float) -> void:
+func _paint_buckets(ci: Control, t: float, moving: bool) -> void:
 	var font: Font = MenuStyleScript.numeral_font()
 	for k: int in CloudDropScript.bucket_count():
 		var box: Rect2 = bucket_rect(k)
@@ -499,6 +525,13 @@ func _paint_buckets(ci: Control, t: float) -> void:
 			var since: float = float(_flash[k])
 			if since < AFTER_SECONDS:
 				lit = (1.0 - since / AFTER_SECONDS) * (0.6 + 0.4 * absf(sin(since * 14.0)))
+		# The still layer holds every bucket at rest; the moving one only a lit bucket, over it.
+		if moving == (lit <= 0.0):
+			continue
+		if moving:
+			# Cover the resting bucket under the dropped, lit one.
+			ci.draw_rect(Rect2(box.position - Vector2(2, 2), box.size + Vector2(4, 12)),
+				Color(0.42, 0.19, 0.43))
 		var drop_y: float = 6.0 * lit
 		var body := Rect2(box.position + Vector2(0.0, drop_y), box.size)
 		PaintScript.rounded(ci, Rect2(body.position + Vector2(0.0, 4.0), body.size), 8.0,
@@ -510,6 +543,8 @@ func _paint_buckets(ci: Control, t: float) -> void:
 		var m: float = CloudDropScript.multiplier(k)
 		var ink := Color.WHITE if colour.get_luminance() < 0.6 else PaintScript.CARD_INK
 		PaintScript.label(ci, font, body.grow(-3.0), _mult_text(m), 22 if m < 10.0 else 24, ink)
+	if moving:
+		return
 	# The edge, printed small along the foot of the board.
 	PaintScript.label(ci, font, Rect2(16.0, BOARD.size.y - 34.0, BOARD.size.x - 32.0, 26.0),
 		_edge_text(), 16, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_RIGHT)
