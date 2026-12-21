@@ -216,3 +216,10 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
   3.1 -> 2.1 ms on the RX 9070. Auto quality preset (systems/auto_quality.gd).
 - Checks: focused tests ok (settings, settings_menu, import_settings, objective); GPU d13 run
   D13_OK twist=true (playtest/2026-12-20/d13_lag); LOD pairs in playtest/2026-12-20/lod_pairs.
+
+## 2026-12-21 afternoon: Lag 1A continued (paused at 90% weekly usage)
+- Casino: racing 38 -> 93 fps, wheel 69 -> 107 fps, Plinko 46 -> 184 fps (d745d25a, 6fab0b4e).
+- Derpy opening left its star ring and wing-flap loop running after it ended (ad1e47e8).
+- Day lag: Low/Medium shadow presets never reached the dawn sun, so new games ran four shadow splits all day; fixed, Low daylight -28% draws, -37% triangles (ad58c228). Render checked (Low, daylight).
+- Checked, not reproduced: full pen, post-casino ranch, five minutes standing.
+- Next: the owner's perf CSV from the 15 fps machine (F3 / %APPDATA%\Godot\app_userdata\Filly Rancher\perf\) decides whether GPU (shadows, triangles) or CPU is the wall there.
