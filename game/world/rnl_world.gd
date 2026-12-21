@@ -406,7 +406,7 @@ func _in_keep_out(box: AABB) -> bool:
 ## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
-const DRESS_CHUNK := 48.0
+const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
 ## north_meadow2) and the Everfree ground plants, which read as heaps of jagged low-poly shards
