@@ -34,6 +34,7 @@ func _ready() -> void:
 	_stand(WORKS, WORKS_AT, WORKS_SCALE, &"building")
 	_build_rainbow()
 	_plant_ridges()
+	_split_rim()
 	# _plant_foot() (round 4, the woods at the foot of the west rim) is off: not yet seen in a
 	# render on the friends build, so it does not ship unverified (docs/MAP_AUDIT.md round 4).
 
@@ -583,3 +584,125 @@ func send_up(from: Vector3, color: Color, brightness: float) -> void:
 	t.tween_callback(func() -> void:
 		set_brightness(brightness)
 		orb.queue_free())
+
+
+## THE RIM IN SECTORS (lag pass 2026-12-21). The rim came in as one 221k-triangle mesh round
+## the whole valley: the camera is always inside its box, so it was never culled and never
+## dropped detail, every frame. Cut into SECTORS wedges round its centre (after the ridge trees
+## and the lens stop have read the whole mesh), each wedge is culled behind the camera and
+## takes generated LODs with distance. Same vertices, same materials.
+const RIM_SECTORS := 16
+const RIM_SPLIT_SLOTS := [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT,
+	Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
+
+
+func _split_rim() -> void:
+	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
+	if rim == null or OS.get_cmdline_user_args().has("--no-rim-split"):
+		return
+	var t0 := Time.get_ticks_msec()
+	var made := 0
+	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var centre := mi.global_transform * mi.get_aabb().get_center()
+		var sectors: Array[ImporterMesh] = []
+		for k in RIM_SECTORS:
+			sectors.append(ImporterMesh.new())
+		var ok := true
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			for slot in Mesh.ARRAY_MAX:
+				if arr[slot] != null and slot != Mesh.ARRAY_INDEX and not RIM_SPLIT_SLOTS.has(slot):
+					ok = false
+			if not ok or arr[Mesh.ARRAY_INDEX] == null:
+				ok = false
+				break
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var tris: Array[PackedInt32Array] = []
+			for k in RIM_SECTORS:
+				tris.append(PackedInt32Array())
+			var xf := mi.global_transform
+			for t in idx.size() / 3:
+				var mid := xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
+				var ang := atan2(mid.z - centre.z, mid.x - centre.x) + PI
+				var k := clampi(int(ang / TAU * RIM_SECTORS), 0, RIM_SECTORS - 1)
+				tris[k].append(t)
+			var remap := PackedInt32Array()
+			remap.resize(verts.size())
+			for k in RIM_SECTORS:
+				if tris[k].is_empty():
+					continue
+				remap.fill(-1)
+				var used := PackedInt32Array()
+				var nidx := PackedInt32Array()
+				nidx.resize(tris[k].size() * 3)
+				var w := 0
+				for t in tris[k]:
+					for c in 3:
+						var v := idx[t * 3 + c]
+						if remap[v] < 0:
+							remap[v] = used.size()
+							used.append(v)
+						nidx[w] = remap[v]
+						w += 1
+				var out := []
+				out.resize(Mesh.ARRAY_MAX)
+				out[Mesh.ARRAY_INDEX] = nidx
+				out[Mesh.ARRAY_VERTEX] = _pick3(verts, used)
+				if arr[Mesh.ARRAY_NORMAL] != null:
+					out[Mesh.ARRAY_NORMAL] = _pick3(arr[Mesh.ARRAY_NORMAL], used)
+				if arr[Mesh.ARRAY_TANGENT] != null:
+					var src: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
+					var dst := PackedFloat32Array()
+					dst.resize(used.size() * 4)
+					for i in used.size():
+						for c in 4:
+							dst[i * 4 + c] = src[used[i] * 4 + c]
+					out[Mesh.ARRAY_TANGENT] = dst
+				if arr[Mesh.ARRAY_COLOR] != null:
+					var srcc: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+					var dstc := PackedColorArray()
+					dstc.resize(used.size())
+					for i in used.size():
+						dstc[i] = srcc[used[i]]
+					out[Mesh.ARRAY_COLOR] = dstc
+				for uv_slot in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+					if arr[uv_slot] != null:
+						var srcu: PackedVector2Array = arr[uv_slot]
+						var dstu := PackedVector2Array()
+						dstu.resize(used.size())
+						for i in used.size():
+							dstu[i] = srcu[used[i]]
+						out[uv_slot] = dstu
+				sectors[k].add_surface(Mesh.PRIMITIVE_TRIANGLES, out, [], {},
+					mi.get_active_material(si))
+		if not ok:
+			print("VALLEY_RIM split skipped: arrays it does not copy")
+			continue
+		for k in RIM_SECTORS:
+			if sectors[k].get_surface_count() == 0:
+				continue
+			sectors[k].generate_lods(25.0, 60.0, [])
+			var part := MeshInstance3D.new()
+			part.name = "%s_sector%02d" % [mi.name, k]
+			part.mesh = sectors[k].get_mesh()
+			part.transform = mi.transform
+			part.cast_shadow = mi.cast_shadow
+			part.layers = mi.layers
+			part.material_overlay = mi.material_overlay
+			part.gi_mode = mi.gi_mode
+			mi.get_parent().add_child(part)
+			made += 1
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+	print("VALLEY_RIM split into %d sectors with LODs in %d ms" % [made, Time.get_ticks_msec() - t0])
+
+
+static func _pick3(src: PackedVector3Array, used: PackedInt32Array) -> PackedVector3Array:
+	var dst := PackedVector3Array()
+	dst.resize(used.size())
+	for i in used.size():
+		dst[i] = src[used[i]]
+	return dst

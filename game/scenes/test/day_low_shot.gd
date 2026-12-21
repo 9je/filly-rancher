@@ -27,6 +27,19 @@ func _run() -> void:
 	while not sun.shadow_enabled:
 		await process_frame
 	await Boot.frames(self, 60)
+	for yaw: float in [0.0, 90.0, 180.0, 270.0]:
+		var pl: Node3D = ranch.get("player")
+		ranch.call("_place_player", pl.global_position, deg_to_rad(yaw))
+		await Boot.frames(self, 20)
+		var d := 0.0
+		var pr := 0.0
+		for i in 10:
+			await process_frame
+			d += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			pr += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		print("DAYSHOT yaw=%.0f draws=%.0f prims=%.0fk" % [yaw, d / 10.0, pr / 10000.0])
+		if yaw < 360.0 and out != "":
+			root.get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%d.png" % int(yaw)))
 	root.get_viewport().get_texture().get_image().save_png(out)
 	print("DAYSHOT mode=%d reach=%.0f saved" % [sun.directional_shadow_mode, sun.directional_shadow_max_distance])
 	quit(0)

@@ -40,10 +40,11 @@ func _run() -> void:
 		print("SHCAST_DONE")
 		quit(0)
 		return
+	var hide := OS.get_cmdline_user_args().has("--hide")
 	var groups := {}
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
-		if not g.is_visible_in_tree() or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		if not g.is_visible_in_tree() or (not hide and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):
 			continue
 		var parts := String(g.get_path()).split("/")
 		var key := "/".join(parts.slice(2, mini(5 if parts.size() > 3 and parts[3] == "Rnl" else 4, parts.size())))
@@ -58,17 +59,27 @@ func _run() -> void:
 	for key: String in groups:
 		var list: Array = groups[key]
 		for e in list:
-			(e[0] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if hide:
+				(e[0] as GeometryInstance3D).visible = false
+			else:
+				(e[0] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		await Boot.frames(self, 6)
 		var s := await _sample()
 		for e in list:
 			if is_instance_valid(e[0]):
-				(e[0] as GeometryInstance3D).cast_shadow = e[1]
+				if hide:
+					(e[0] as GeometryInstance3D).visible = true
+				else:
+					(e[0] as GeometryInstance3D).cast_shadow = e[1]
 		await Boot.frames(self, 4)
 		rows.append([base[0] - s[0], key, list.size(), base[1] - s[1]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for r in rows:
 		print("SHCAST group=%s casters=%d draws_saved=%.0f prims_saved=%.0fk" % [r[1], r[2], r[0], r[3] / 1000.0])
+	if hide:
+		print("SHCAST_DONE")
+		quit(0)
+		return
 	Engine.max_fps = 20
 	var on := await _cpu()
 	sun.shadow_enabled = false
