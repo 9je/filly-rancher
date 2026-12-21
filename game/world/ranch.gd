@@ -132,6 +132,7 @@ signal race_settled(payout: int, winner: int)
 const AutoQualityScript := preload("res://systems/auto_quality.gd")
 const RenderBudgetScript := preload("res://systems/render_budget.gd")
 const ShaderWarmupScript := preload("res://systems/shader_warmup.gd")
+const PerfLogScript := preload("res://systems/perf_log.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const HuntScript := preload("res://actors/player/hunt.gd")
 ## Playtest tuning (F9, game/systems/tuning.gd): the day clock speed in _physics_process().
@@ -2997,6 +2998,13 @@ func _bind_pause_menu() -> void:
 	sw.name = "ShaderWarmup"
 	sw.set_script(ShaderWarmupScript)
 	add_child(sw)
+	# THE GAME MEASURES ITSELF where it is played (systems/perf_log.gd): user://perf/*.csv,
+	# F3 on screen.
+	var pl := Node.new()
+	pl.name = "PerfLog"
+	pl.set_script(PerfLogScript)
+	pl.set("ranch", self)
+	add_child(pl)
 	pause_menu.set("settings", _settings)
 	# PAUSE WORKS MID CONVERSATION (PT11; playtest 2026-11-05: "i cant pause in convo"). The
 	# talk box steps aside while the pause menu is up and the line waits where it was.

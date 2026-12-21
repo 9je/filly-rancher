@@ -71,6 +71,9 @@ func _measure(name: String, at: Vector3, dir: int) -> void:
 	var draws := 0.0
 	var prims := 0.0
 	var objs := 0.0
+	var gpu := 0.0
+	var vp := root.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var t0 := Time.get_ticks_usec()
 	var last := t0
 	while Time.get_ticks_usec() - t0 < HOLD_S * 1e6:
@@ -81,13 +84,14 @@ func _measure(name: String, at: Vector3, dir: int) -> void:
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 		objs += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 	var n := times.size()
 	var total := 0.0
 	for t in times:
 		total += t
 	var sorted := times.duplicate()
 	sorted.sort()
-	var line := "at=%s x=%.0f z=%.0f dir=%d avg_ms=%.2f p95_ms=%.2f draws=%.0f prims=%.0f objs=%.0f" % [
-		name, at.x, at.z, dir, total / n, sorted[int(n * 0.95)], draws / n, prims / n, objs / n]
+	var line := "at=%s x=%.0f z=%.0f dir=%d avg_ms=%.2f p95_ms=%.2f draws=%.0f prims=%.0f objs=%.0f gpu_ms=%.2f" % [
+		name, at.x, at.z, dir, total / n, sorted[int(n * 0.95)], draws / n, prims / n, objs / n, gpu / n]
 	print("MAP ", line)
 	_rows.append([total / n, line])
