@@ -101,7 +101,7 @@ func build(inst: PonyInstance) -> void:
 ## eyes get a grey film. (A plain overlay did not reach the toon coat: owner render 19:20.)
 func _drain(p: Node3D) -> void:
 	var film := StandardMaterial3D.new()
-	film.albedo_color = Color(0.6, 0.6, 0.62, 0.9)
+	film.albedo_color = Color(0.6, 0.6, 0.62, 0.45)
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for n: Node in p.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
@@ -129,6 +129,8 @@ func _drain(p: Node3D) -> void:
 				d.set_shader_parameter("marking", 0)
 				d.set_shader_parameter("hue_remap", Vector4(-1.0, 0.0, 0.0, 0.0))
 				d.set_shader_parameter("rim_strength", 0.25)
+				# Neutral shade, not the toon's lavender: the lavender over grey read as a filter.
+				d.set_shader_parameter("shadow_tint", Color(0.8, 0.8, 0.82))
 				m.set_surface_override_material(i, d)
 			elif mat is StandardMaterial3D:
 				var sd := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D

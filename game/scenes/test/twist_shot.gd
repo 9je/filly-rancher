@@ -10,8 +10,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var ranch: Node = await Boot.boot(self)
-	await Boot.frames(self, 60)
 	var gs: Object = ranch.get("_game_state")
+	# No Mayor's welcome first (fb-intro): it would play over the cart.
+	gs.get("story").call("set_flag", "intro_mayor")
+	await Boot.frames(self, 60)
+	while Cinematic.shared(self).playing:
+		await process_frame
 	var data: PonyData = load("res://data/ponies/caramel.tres")
 	var inst := PonyInstance.new()
 	inst.data_id = data.id

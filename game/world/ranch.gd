@@ -3380,8 +3380,8 @@ func play_twist() -> void:
 	var cp := cart.global_position
 	var wide_from := cp + fwd * 7.0 + side * 4.0 + Vector3(0, 2.5, 0)
 	var wide_to := cp + fwd * 5.0 + side * 2.6 + Vector3(0, 2.0, 0)
-	var close := face + fwd * 2.2 + side * 0.4 + Vector3(0, 0.1, 0)
-	var look_close := face + Vector3(0, -0.25, 0)
+	var close := face + fwd * 2.7 + side * 0.5 + Vector3(0, 0.2, 0)
+	var look_close := face + Vector3(0, -0.05, 0)
 	var hidden := StageActor.clear_view(self, [wide_from, wide_to, close], face, [cart, player])
 	var score := get_tree().root.get_node_or_null(^"Music")
 	if score != null and score.has_method("scene_dip"):
