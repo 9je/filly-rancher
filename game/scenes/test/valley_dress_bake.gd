@@ -55,6 +55,7 @@ var cells := {}
 var occupied: Array = []  # Rect2 footprints of the map's own props, grown
 var buildings: Array = []
 var rnl: Node3D
+var walls: Array[RID] = []
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 
@@ -84,6 +85,10 @@ func _run() -> void:
 	for i in 10:
 		await physics_frame
 	rnl = ranch.get("rnl_world")
+	# THE VALLEY'S INVISIBLE EDGE IS NOT GROUND (playtest 2026-12-20 M4, "floating trees in the
+	# sky"): the four boundary walls are on TERRAIN and stand 70 m tall, so a belt tree whose
+	# spot fell on one was seated on its top. The rays leave the terrain body (the walls) out.
+	walls.append((ranch.get("terrain") as CollisionObject3D).get_rid())
 	for n: Node in ranch.get_node(^"Buildings").get_children():
 		if n is Node3D:
 			buildings.append(Vector2((n as Node3D).global_position.x, (n as Node3D).global_position.z))
@@ -126,7 +131,7 @@ func _run() -> void:
 			if kind == "" or not _free(p, kind):
 				continue
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 250.0, p.y),
-				Vector3(p.x, -50.0, p.y), LayersScript.TERRAIN | LayersScript.PROPS))
+				Vector3(p.x, -50.0, p.y), LayersScript.TERRAIN | LayersScript.PROPS, walls))
 			if hit.is_empty():
 				continue
 			var nrm: Vector3 = hit.normal
@@ -186,7 +191,7 @@ func _run() -> void:
 		# Trees, not hedges: from the air the low bushes read as pale stepping stones.
 		var key: String = ["rnl_tree5_revamp", "rnl_jaketree2_revamp", "rnl_tree1_revamp", "rnl_jaketree2_revamp"][i % 4]
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 250.0, p.y),
-			Vector3(p.x, -50.0, p.y), LayersScript.TERRAIN | LayersScript.PROPS))
+			Vector3(p.x, -50.0, p.y), LayersScript.TERRAIN | LayersScript.PROPS, walls))
 		if hit.is_empty():
 			continue
 		var ground := float(rnl.call("height_at", p.x, p.y))
