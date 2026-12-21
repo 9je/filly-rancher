@@ -16,6 +16,7 @@ const SIZE := 128
 const REACH := 1.6
 
 static var _tex: ImageTexture = null
+static var _glow: ImageTexture = null
 
 
 ## The shared picture: white, alpha falls off from a soft rim to a gentle middle.
@@ -33,14 +34,27 @@ static func texture() -> ImageTexture:
 			var a := clampf(middle + rim, 0.0, 1.0) * (1.0 - smoothstep(0.93, 1.0, r))
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	_tex = ImageTexture.create_from_image(img)
+	# Emission ignores alpha: its own copy carries the falloff in the colour (premultiplied),
+	# or the glow would light the decal's whole square box.
+	var glow := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var a := img.get_pixel(x, y).a
+			glow.set_pixel(x, y, Color(a, a, a, a))
+	_glow = ImageTexture.create_from_image(glow)
 	return _tex
+
+
+static func glow_texture() -> ImageTexture:
+	texture()
+	return _glow
 
 
 static func make(color: Color, radius: float, glow := 1.2) -> Decal:
 	var d := Decal.new()
 	d.name = "GroundCue"
 	d.texture_albedo = texture()
-	d.texture_emission = texture()
+	d.texture_emission = glow_texture()
 	d.emission_energy = glow
 	d.albedo_mix = 1.0
 	d.normal_fade = 0.55
