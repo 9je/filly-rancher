@@ -25,9 +25,14 @@ const MESH_SOLID_FOOT := 12.0
 var _trimeshes := {}
 
 
-func _trimesh(mesh: Mesh) -> Shape3D:
+func _trimesh(mesh: Mesh, both_faces: bool = false) -> Shape3D:
 	if not _trimeshes.has(mesh):
-		_trimeshes[mesh] = mesh.create_trimesh_shape()
+		var shape := mesh.create_trimesh_shape()
+		# A TENT IS A SHEET YOU STAND INSIDE (playtest 2026-12-20 M3): a trimesh stops only what
+		# meets its faces from the front, so from inside the canvas her lens swung straight out
+		# through the wall (and she could walk out the same way). Its back faces collide too.
+		shape.backface_collision = both_faces
+		_trimeshes[mesh] = shape
 	return _trimeshes[mesh]
 
 var heights := PackedFloat32Array()
@@ -83,6 +88,7 @@ func build() -> void:
 	_paint_grass(ground)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		_level_mesh(mi)
+		_hide_tool_faces(mi)
 		var body := StaticBody3D.new()
 		body.collision_layer = LayersScript.TERRAIN
 		body.collision_mask = 0
@@ -104,6 +110,7 @@ func build() -> void:
 			_clear_canopy(mi)
 			_solid_backdrop(mi)
 			_green_near_mountain(mi)
+			_hide_tool_faces(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	_build_props()
@@ -119,11 +126,22 @@ func _build_props() -> void:
 	ToonStyler.style(lib, &"prop", null, 1.0)
 	print("RNL_T lib_style %d" % (Time.get_ticks_msec() - t))
 	var meshes := {}
+	# Each source material's styled twin, by name, for TEXTURE_DONOR.
+	var by_src := {}
+	for mi: MeshInstance3D in lib.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			if src != null and mi.get_active_material(i) != null:
+				by_src[String(src.resource_name)] = mi.get_active_material(i)
 	for mi: MeshInstance3D in lib.find_children("*", "MeshInstance3D", true, false):
 		var key := String(mi.name) if not String(mi.name).begins_with("Mesh") else String(mi.get_parent().name)
 		var mesh := mi.mesh.duplicate() as Mesh
 		for i in mesh.get_surface_count():
 			var mat := mi.get_active_material(i)
+			var src_mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src_mat != null and src_mat.albedo_texture == null and TEXTURE_DONOR.has(key) \
+					and by_src.has(TEXTURE_DONOR[key]):
+				mat = by_src[TEXTURE_DONOR[key]]
 			if mat != null:
 				_retint(mi.mesh.surface_get_material(i), mat)
 				_mark_foliage(key, mi.mesh.surface_get_material(i), mat)
@@ -135,6 +153,8 @@ func _build_props() -> void:
 					glass.set_shader_parameter(&"emission_energy", 0.0)
 					lamp_glass.append(glass)
 					mat = glass
+				if _is_two_sided(key, src_name):
+					mat = two_sided(mat)
 				mesh.surface_set_material(i, mat)
 		meshes[key] = mesh
 	lib.free()
@@ -148,6 +168,7 @@ func _build_props() -> void:
 	solids.collision_mask = 0
 	add_child(solids)
 	var missing := 0
+	_find_keep_out()
 	for key: String in placements:
 		var entry: Dictionary = placements[key]
 		var mesh: Mesh = meshes.get(key)
@@ -172,6 +193,9 @@ func _build_props() -> void:
 			if key.contains("hill") and size.x * size.y * gx.basis.get_scale().x * gx.basis.get_scale().z > 300.0 \
 					and _over_clearing(gx * _local_aabb(lo, hi)):
 				_terraform(holder, solids, mesh, gx, key)
+				continue
+			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
+			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
 				continue
 			kept.append(raw)
 			if is_tree:
@@ -259,6 +283,110 @@ func _mark_foliage(key: String, src: Material, mat: Material) -> void:
 	(mat as ShaderMaterial).set_shader_parameter(&"foliage", true)
 
 
+## A SURFACE WITH NO TEXTURE TAKES ITS TWIN'S (playtest 2026-12-20 M2, "broken/wrong textures,
+## trees specially"). The medium purple Everfree tree's crown came out of the converter with no
+## material at all ("?.vmt"): a flat pale grey crown on a purple-trunked tree, beside its big
+## twin, the same mesh with its leaves. Key -> the source material whose styled copy it wears
+## (scenes/test/map5_lib_probe.gd lists every untextured surface: the rest are slivers of trim).
+const TEXTURE_DONOR := {
+	"rnl_everfree_tree3_medium_multicolor": "materials/rnl_everfree_tree3_15_multicolor_leave_purple",
+}
+
+
+## SHEETS SEEN FROM BOTH SIDES (playtest 2026-12-20 M3, "tents: from inside you see through to
+## the outside despite the walls"). Every RnL material is two-sided at the source (all 614
+## surfaces, map5_lib_probe.gd: cull disabled) and the toon shader culls back faces, so a
+## single sheet vanished from behind: a tent's canvas from inside, a banner or a flag from its
+## back, the apple cards on the orchard trees. These keep
+## both faces (lit from the side the lens sees). By key or by source material name.
+const TWO_SIDED_KEYS := ["rnl_ponyville_tent_friagram", "rnl_ponyville_banner", "teatherpoll",
+	"rnl_wirearch", "rosecluster", "cloudsdale_hotdogstand", "partyballoons",
+	"rnl_ponyville_flower_cluster", "rnl_ponyville_airballoon"]
+const TWO_SIDED_MATS := ["rnl_appleacres_tree_new13", "rnl_appleleaf", "flutter_cabin_leaf",
+	"flutter_cabin_flower", "pool_table_blueumbrella", "townhall_revamp_banner", "hotdogstand_awning"]
+static var _two_sided_shader: Shader
+var _two_sided_mats := {}
+
+
+static func _is_two_sided(key: String, src_name: String) -> bool:
+	return TWO_SIDED_KEYS.any(func(k: String) -> bool: return key.begins_with(k)) \
+		or TWO_SIDED_MATS.any(func(k: String) -> bool: return src_name.contains(k))
+
+
+## The toon shader with back faces drawn (Godot flips the normal of a back face itself).
+static func two_sided_shader() -> Shader:
+	if _two_sided_shader == null:
+		var base := load("res://shaders/toon.gdshader") as Shader
+		_two_sided_shader = Shader.new()
+		_two_sided_shader.code = base.code.replace("render_mode cull_back,", "render_mode cull_disabled,")
+	return _two_sided_shader
+
+
+## A two-sided copy of a styled material, made once per material.
+func two_sided(mat: Material) -> Material:
+	var sm := mat as ShaderMaterial
+	if sm == null or sm.shader == null or not sm.shader.code.contains("render_mode cull_back,"):
+		return mat
+	if not _two_sided_mats.has(sm):
+		var copy := sm.duplicate() as ShaderMaterial
+		copy.shader = two_sided_shader()
+		_two_sided_mats[sm] = copy
+	return _two_sided_mats[sm]
+
+
+## SOURCE TOOL FACES DRAW NOTHING (M2): "toolsnodraw" and its kin mark faces Source never
+## renders; converted, the valley's one such face came out as a flat white sheet.
+const HIDDEN := preload("res://shaders/hidden.gdshader")
+static var _hidden_mat: ShaderMaterial
+
+
+func _hide_tool_faces(mi: MeshInstance3D) -> void:
+	for si in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(si)
+		if src != null and String(src.resource_name).contains("materials/tools/"):
+			if _hidden_mat == null:
+				_hidden_mat = ShaderMaterial.new()
+				_hidden_mat.shader = HIDDEN
+			mi.set_surface_override_material(si, _hidden_mat)
+
+
+## NOTHING OF THE MAP'S STANDS INSIDE THE GAME'S OWN BUILDINGS (playtest 2026-12-20 M8, "fix the
+## jank"). A clearing keeps out every prop whose ORIGIN is in it, but the Market is 29 m long and
+## runs 4 m past its clearing's east edge: a lamppost and a flower bed stood inside its walls and
+## a tall tree and a boulder through its side (map5_world_probe.gd --overlaps). The footprints of
+## the ranch's Buildings (seated before the valley is built), grown by KEEP_OUT_MARGIN, keep out
+## every prop and dressing row that touches them; the hills and long fences have rules of their own.
+const KEEP_OUT_MARGIN := 0.6
+var _keep_out: Array[Rect2] = []
+
+
+func _find_keep_out() -> void:
+	_keep_out.clear()
+	var buildings := get_parent().get_node_or_null(^"Buildings") if get_parent() != null else null
+	if buildings == null or not RnlLayout.active:
+		return
+	for b: Node in buildings.get_children():
+		var n := b as Node3D
+		if n == null or n.get("width") == null or n.get("depth") == null:
+			continue
+		var hw := float(n.get("width")) * 0.5
+		var hd := float(n.get("depth")) * 0.5
+		var o := n.global_transform * Vector3.ZERO
+		var box := Rect2(o.x, o.z, 0, 0)
+		for c: Vector3 in [Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd), Vector3(-hw, 0, hd), Vector3(hw, 0, hd)]:
+			var w := n.global_transform * c
+			box = box.expand(Vector2(w.x, w.z))
+		_keep_out.append(box.grow(KEEP_OUT_MARGIN))
+
+
+func _in_keep_out(box: AABB) -> bool:
+	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	for k: Rect2 in _keep_out:
+		if k.intersects(r, true):
+			return true
+	return false
+
+
 ## THE VALLEY'S EXTRA SCENERY (docs/MAP_AUDIT.md): more copies of the map's own trees, bushes,
 ## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
@@ -298,7 +426,10 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var lo := _vec(entry.aabb[0])
 		var hi := _vec(entry.aabb[1])
 		var size := (hi - lo).abs()
-		var list: Array = by_key[ck]
+		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
+			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)))
+		if list.is_empty():
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -362,7 +493,7 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	# (330 x 290 m each), the floating Cloudominium, the long L-shaped orchard fence.
 	if (foot > MESH_SOLID_FOOT and not is_tree) or foot > 300.0 or (key.contains("fence") and foot > 20.0):
 		var tri := CollisionShape3D.new()
-		tri.shape = _trimesh(mesh)
+		tri.shape = _trimesh(mesh, key.contains("tent"))
 		tri.transform = t
 		solids.add_child(tri)
 		return
