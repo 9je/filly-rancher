@@ -90,6 +90,11 @@ func _go() -> void:
 	sound(&"race_gallop")
 
 
+## Tumble races for the arch too, and loses (tumble_helper.gd).
+func race_point() -> Vector3:
+	return finish
+
+
 func step(delta: float, _dist: float) -> void:
 	if not running:
 		return

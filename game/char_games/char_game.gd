@@ -69,6 +69,8 @@ var _sky_on := false
 ## How hard: 0 the first pony / early days, 1 Day 2+, 2 Day 3+ or a rare pony (G5). Set by
 ## the host before begin(); games read it in their setup.
 var tier := 0
+## Tumble watching, hinting, racing (char_games/tumble_helper.gd); null when she is not with you.
+var _tumble: Object = null
 
 
 ## Set up props. Override. (Called once, then the SHOW phase runs.)
@@ -179,6 +181,10 @@ func _process_game(delta: float, dist: float) -> void:
 			return
 		_show_live = true
 		_show_from = t
+		if _tumble == null:
+			_tumble = load("res://char_games/tumble_helper.gd").make(self)
+		if _tumble != null:
+			_tumble.show_started()
 		_sky(sky_game)
 		frame_camera(FRAME_SECONDS)
 	t += delta
@@ -193,6 +199,14 @@ func _process_game(delta: float, dist: float) -> void:
 		eased = true
 		make_easier()
 	step(delta, dist)
+	if _tumble != null:
+		_tumble.step(delta)
+
+
+## Where Tumble sniffs to hint at what you are looking for, or INF (nothing to find, or found).
+## Override in a hunt game.
+func hint_point() -> Vector3:
+	return Vector3.INF
 
 
 ## The camera eases round to her show for `seconds`, then hands back.
@@ -227,6 +241,9 @@ func _sky(on: bool) -> void:
 
 func _exit_tree() -> void:
 	_sky(false)
+	# Put away unwon: Tumble stops watching and follows you again.
+	if _tumble != null and not won:
+		_tumble.finished(false)
 
 
 ## Walk up to her mid-game and press E: may she show it again now?
@@ -245,6 +262,10 @@ func ask() -> void:
 		phase = &"show"
 		_show_live = true
 		_show_from = t
+		if _tumble == null:
+			_tumble = load("res://char_games/tumble_helper.gd").make(self)
+		if _tumble != null:
+			_tumble.show_started()
 	else:
 		remind()
 	frame_camera(FRAME_SECONDS)
@@ -268,6 +289,8 @@ func win() -> void:
 			tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
 			tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
 	sound(&"ui_confirm")
+	if _tumble != null:
+		_tumble.finished(true)
 	finished.emit(true)
 
 

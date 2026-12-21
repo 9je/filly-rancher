@@ -76,6 +76,11 @@ func demo(_d: float, st: float) -> void:
 	pony.set(&"scene_pose", &"look")
 
 
+## Tumble sniffs at the hurt bunny until you carry it (tumble_helper.gd).
+func hint_point() -> Vector3:
+	return bunny.global_position if bunny != null and not held else Vector3.INF
+
+
 func step(delta: float, dist: float) -> void:
 	if hide_t > 0.0:
 		hide_t -= delta

@@ -78,6 +78,16 @@ func can_act() -> bool:
 	return _near_gem() != null
 
 
+## Tumble sniffs at a lost gem you have not picked up yet (tumble_helper.gd).
+func hint_point() -> Vector3:
+	if not carried.is_empty():
+		return Vector3.INF
+	for g: Node3D in gems:
+		if g.visible and not carried.has(g):
+			return g.global_position
+	return Vector3.INF
+
+
 func _near_gem() -> Node3D:
 	for g: Node3D in gems:
 		if g.visible and not carried.has(g) and flat(player.global_position, g.global_position) <= PICK:
