@@ -206,8 +206,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# did not make sense"): Pinkie says who is coming and why, so the menace reads as her big
 	# sister's deadpan and the rock as the present she promised.
 	est["call"] = func() -> void:
-		Kit.say(pk, "", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin)
+		# A beat in, not at the scene's first instant: said then, the caption never showed (r1).
 		var tw := pk.create_tween()
+		tw.tween_interval(0.4)
+		tw.tween_callback(func() -> void:
+			Kit.say(pk, "", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
 		tw.tween_interval(2.6)
 		tw.tween_callback(chew)
 	snack["call"] = func() -> void:
