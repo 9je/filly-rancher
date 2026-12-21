@@ -1,7 +1,8 @@
 extends RefCounted
-## FLUTTERSHY'S FRIENDS, built from primitives in the show's toon style: little birds that burst
-## out of a hedge, bunnies that pop up beside her, butterflies that follow her about (owner,
-## cinema take 4: "can be more epic"; her animals are her power in the show).
+## THE LITTLE ANIMALS, in the show's toon style: Fluttershy's birds that burst out of a hedge,
+## her bunnies, the butterflies that follow her about (owner, cinema take 4: "can be more
+## epic"; her animals are her power in the show), Caramel's hens and their coop, all modelled
+## (see THE MODELS below); and the cartoon smoke and sparks of Trixie's scene, built here.
 
 
 static func _mat(c: Color) -> StandardMaterial3D:
@@ -26,111 +27,101 @@ static func _ball(parent: Node3D, r: float, mat: Material, at: Vector3, s := Vec
 	return mi
 
 
-## A round little songbird in the show's style, facing -Z: one soft egg of a body with the
-## head grown out of it, big eyes (white, black pupil, a glint), a short tail fanned up, wings
-## folded at its sides that flap (children "WingL"/"WingR"), two twig legs. Its origin is at
-## its feet, so it sits ON whatever it is placed on (take 7: "birds look bad": lumpy balls,
-## pin-dot eyes, wings left up, bodies sunk into the hedge).
+## THE MODELS (playtest 2026-12-20, G11, owner: "chickens ... were literally 2 spheres and 2
+## rectangles", "those bird models are rudimentary", "the bunny was a terrible model"). Built
+## in Blender by tools/blender_props/build_critters.py: soft fused show-style forms, each
+## moving part its own node with its origin at its pivot and no rest rotation, so the code
+## below (and flap(), and the visits' ear tweens) set rotations absolutely, 0 meaning rest.
+const BIRD := preload("res://assets/models/critter_bird.glb")
+const BUNNY := preload("res://assets/models/critter_bunny.glb")
+const CHICKEN := preload("res://assets/models/critter_chicken.glb")
+const COOP := preload("res://assets/models/critter_coop.glb")
+const BUTTERFLY := preload("res://assets/models/critter_butterfly.glb")
+const Life := preload("res://encounters/critter_life.gd")
+
+## Tinted copies of the models' own materials, one per role and colour, kept so a flock of
+## blue birds shares one material.
+static var _tints := {}
+
+
+## A copy of `src` in colour `c` (and a little glow of its own, `glow` > 0: toon-shaded plain
+## white otherwise reads grey, f20).
+static func _tint(src: Material, c: Color, glow := 0.0) -> Material:
+	var key := "%d:%s:%.2f" % [src.get_instance_id(), c.to_html(), glow]
+	if _tints.has(key):
+		return _tints[key]
+	var m := (src as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.albedo_color = c
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	_tints[key] = m
+	return m
+
+
+## The model, its colour roles (the m_<role> materials the Blender script names) retinted
+## per `tints` (role -> Color), glow per `glow` (role -> energy), in the show's toon, and
+## alive (`kind` picks the idle: critter_life.gd).
+static func _model(scene: PackedScene, node_name: String, kind: StringName, tints := {}, glow := {}) -> Node3D:
+	var b := scene.instantiate() as Node3D
+	b.name = node_name
+	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			if src == null:
+				continue
+			var role := src.resource_name.trim_prefix("m_")
+			if tints.has(role) or glow.has(role):
+				var c: Color = tints.get(role, (src as StandardMaterial3D).albedo_color)
+				mi.set_surface_override_material(i, _tint(src, c, float(glow.get(role, 0.0))))
+	ToonStyler.style(b, &"critter", {})
+	if kind != &"none":
+		var life := Life.new()
+		life.name = "Life"
+		life.kind = kind
+		b.add_child(life)
+	return b
+
+
+## A round little songbird in the show's style, facing -Z, in colour `c` (a paler breast and
+## face, darker wings and tail): parts "Head", "Tail", "WingL", "WingR" (flap() flaps the
+## wings). Its origin is at its feet, so it sits ON whatever it is placed on. About 0.17 m
+## tall; the scenes scale it up 1.5 to 1.9.
 static func bird(c: Color) -> Node3D:
-	var b := Node3D.new()
-	b.name = "Bird"
-	var body := _mat(c)
-	var belly := _mat(c.lightened(0.6))
-	var dark := _mat(c.darkened(0.25))
-	var orange := _mat(Color(1.0, 0.62, 0.18))
-	var white := _mat(Color(1, 1, 1))
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var black := _mat(Color(0.04, 0.04, 0.07))
-	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# Lifted so the feet are at y 0.
-	const UP := 0.092
-	_ball(b, 0.072, body, Vector3(0, UP, 0.005), Vector3(1.0, 0.96, 1.12))
-	_ball(b, 0.058, body, Vector3(0, UP + 0.06, -0.045))
-	_ball(b, 0.056, belly, Vector3(0, UP - 0.012, -0.03), Vector3(0.86, 0.85, 0.9))
-	# Tail: a flat fan, tipped up behind.
-	var tail := _ball(b, 0.05, dark, Vector3(0, UP + 0.03, 0.095), Vector3(0.75, 0.16, 1.5))
-	tail.rotation.x = -0.55
-	var beak := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.016
-	cone.height = 0.04
-	cone.radial_segments = 12
-	beak.mesh = cone
-	beak.material_override = orange
-	b.add_child(beak)
-	beak.position = Vector3(0, UP + 0.05, -0.112)
-	beak.rotation.x = -PI / 2.0 - 0.15
-	for s: float in [-1.0, 1.0]:
-		# Eyes: big, set to the front of the head, the show's tall ovals.
-		var eye := _ball(b, 0.021, white, Vector3(s * 0.027, UP + 0.075, -0.088), Vector3(0.85, 1.2, 0.55))
-		eye.rotation.y = s * 0.35
-		_ball(b, 0.0135, black, Vector3(s * 0.026, UP + 0.073, -0.098), Vector3(0.85, 1.15, 0.5))
-		_ball(b, 0.0045, white, Vector3(s * 0.022, UP + 0.083, -0.104))
-		# A wing folded flat along its side, pivoting at the shoulder.
-		var pivot := Node3D.new()
-		pivot.name = "WingL" if s < 0 else "WingR"
-		b.add_child(pivot)
-		pivot.position = Vector3(s * 0.058, UP + 0.03, -0.01)
-		_ball(pivot, 0.05, dark, Vector3(s * 0.008, -0.022, 0.035), Vector3(0.3, 0.72, 1.3))
-		# Twig legs.
-		var leg := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.006
-		lm.bottom_radius = 0.006
-		lm.height = 0.036
-		lm.radial_segments = 6
-		leg.mesh = lm
-		leg.material_override = orange
-		b.add_child(leg)
-		leg.position = Vector3(s * 0.022, 0.018, 0.0)
-		_ball(b, 0.011, orange, Vector3(s * 0.022, 0.004, -0.01), Vector3(1.0, 0.4, 1.6))
-	ToonStyler.style(b, &"prop", {})
-	return b
+	return _model(BIRD, "Bird", &"bird", {"body": c, "belly": c.lerp(Color(1, 0.98, 0.92), 0.65),
+		"wing": c.darkened(0.3), "tail": c.darkened(0.3)})
 
 
-## A white bunny sitting up, facing -Z, ears up.
+## A white bunny sitting up (Angel's kind), facing -Z, ears up: parts "Head", "EarL", "EarR"
+## (the ears pivot at their roots: rotation.x lays them back). About 0.6 m to the ear tips.
 static func bunny() -> Node3D:
-	var b := Node3D.new()
-	b.name = "Bunny"
-	var fur := _mat(Color(1.0, 1.0, 1.0))
-	# A little glow of its own: toon-shaded plain white read gray (f20).
-	fur.emission_enabled = true
-	fur.emission = Color(1, 1, 1)
-	fur.emission_energy_multiplier = 0.35
-	var pink := _mat(Color(1.0, 0.72, 0.8))
-	_ball(b, 0.13, fur, Vector3(0, 0.13, 0), Vector3(1.0, 1.05, 1.0))
-	_ball(b, 0.095, fur, Vector3(0, 0.3, -0.05))
-	_ball(b, 0.05, fur, Vector3(0, 0.1, 0.13))
-	for s: float in [-1.0, 1.0]:
-		var ear := Node3D.new()
-		ear.name = "EarL" if s < 0 else "EarR"
-		b.add_child(ear)
-		ear.position = Vector3(s * 0.04, 0.37, -0.04)
-		ear.rotation.z = -s * 0.15
-		_ball(ear, 0.03, fur, Vector3(0, 0.08, 0), Vector3(1.0, 3.0, 0.6))
-		_ball(ear, 0.018, pink, Vector3(0, 0.08, -0.012), Vector3(1.0, 3.6, 0.4))
-		_ball(b, 0.016, _mat(Color(0.08, 0.06, 0.1)), Vector3(s * 0.04, 0.32, -0.125))
-	_ball(b, 0.014, pink, Vector3(0, 0.29, -0.142))
+	return _model(BUNNY, "Bunny", &"bunny")
+
+
+## A plump hen, facing -Z, feet at the origin: parts "Head" (pecks), "Tail", "WingL", "WingR",
+## "LegL", "LegR" (her life script runs her legs when she moves). `c` is her feathers: white,
+## or a brown or gold hen. About 0.62 m to the top of her comb.
+static func chicken(c := Color(0.97, 0.95, 0.9)) -> Node3D:
+	var white := c.v > 0.85 and c.s < 0.15
+	return _model(CHICKEN, "Chicken", &"chicken", {"body": c, "belly": c.lightened(0.35),
+		"wing": c.darkened(0.14), "tail": c.darkened(0.08 if white else 0.25)},
+		{"body": 0.18, "belly": 0.18} if white else {})
+
+
+## Caramel's hen house: 2.2 m wide, 2 m deep, open-fronted along +Z, the ridge 2 m up.
+static func coop() -> Node3D:
+	var b := COOP.instantiate() as Node3D
+	b.name = "Coop"
 	ToonStyler.style(b, &"prop", {})
 	return b
 
 
-## A butterfly: two pairs of coloured wings that clap, facing -Z.
+## A butterfly (modelled, critters.gd THE MODELS): a slim dark body and antennae, rounded fore-
+## and hindwings in colour `c` with a dark border and white spots, facing -Z, wings ("WingL",
+## "WingR") spread flat and pivoting at the body for flap(). About 0.12 m across.
 static func butterfly(c: Color) -> Node3D:
-	var b := Node3D.new()
-	b.name = "Butterfly"
-	var wing := _mat(c)
-	wing.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_ball(b, 0.008, _mat(Color(0.15, 0.1, 0.1)), Vector3.ZERO, Vector3(1, 1, 4))
-	for s: float in [-1.0, 1.0]:
-		var p := Node3D.new()
-		p.name = "WingL" if s < 0 else "WingR"
-		b.add_child(p)
-		_ball(p, 0.03, wing, Vector3(s * 0.03, 0, -0.012), Vector3(1.0, 0.12, 0.9))
-		_ball(p, 0.022, wing, Vector3(s * 0.024, 0, 0.022), Vector3(1.0, 0.12, 0.9))
-	ToonStyler.style(b, &"prop", {})
-	return b
+	return _model(BUTTERFLY, "Butterfly", &"none", {"fly_wing": c})
 
 
 ## Flap a critter's two wings: `angle` up and down, `hz` beats a second, for `secs`.

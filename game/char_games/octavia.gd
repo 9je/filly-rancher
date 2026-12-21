@@ -5,6 +5,9 @@ extends "res://char_games/char_game.gd"
 ## crosses a lamp and that note lights gold for good. A press on no note is a soft fail: the
 ## lamps go dark and the phrase starts over. All eight gold wins.
 
+const CELLO := preload("res://assets/models/cello.glb")
+const BOW := preload("res://assets/models/cello_bow.glb")
+
 ## Note times in one bar (seconds at the normal tempo); an uneven, cello-ish rhythm.
 const TIMES := [0.3, 0.8, 1.05, 1.3, 2.3, 2.8, 3.05, 3.3]
 const PITCH := [130.8, 164.8, 196.0, 164.8, 174.6, 220.0, 261.6, 196.0]
@@ -19,7 +22,7 @@ var spot := Vector3.ZERO
 var lamps: Array[MeshInstance3D] = []
 var lit: Array[bool] = []
 var head: MeshInstance3D
-var bow: MeshInstance3D
+var bow: Node3D
 var cello_at := Vector3.ZERO
 var tempo := 1.0
 var window := 0.15
@@ -55,13 +58,20 @@ func _build() -> void:
 	pony_face(o + dir)
 	# Her cello, upright at her side: body, neck, scroll, the bow across it.
 	cello_at = open_spot(o + right * 1.1 + dir * 0.3, 0.5, 2.0)
-	var body := prop(&"sphere", Vector3(0.75, 1.1, 0.4), Color(0.55, 0.27, 0.12), cello_at + Vector3(0, 0.6, 0))
-	body.look_at(body.global_position + dir, Vector3.UP)
-	prop(&"box", Vector3(0.1, 0.9, 0.1), Color(0.15, 0.1, 0.08), cello_at + Vector3(0, 1.5, 0))
-	prop(&"sphere", Vector3(0.16, 0.16, 0.16), Color(0.15, 0.1, 0.08), cello_at + Vector3(0, 1.98, 0))
-	prop(&"cylinder", Vector3(0.04, 0.7, 0.04), Color(0.3, 0.3, 0.3), cello_at + Vector3(0, 0.0, 0) + Vector3(0, 0.12, 0))
-	bow = prop(&"box", Vector3(1.0, 0.04, 0.04), Color(0.9, 0.85, 0.7), cello_at + Vector3(0, 0.75, 0) + dir * 0.25)
+	# (Modelled, tools/blender_props/build_critters.py: playtest 2026-12-20 G11.) Big, for a
+	# game piece read from the yard; its front toward you.
+	var body := (CELLO.instantiate() as Node3D)
+	add_child(body)
+	body.global_position = cello_at
+	body.look_at(cello_at - dir, Vector3.UP)
+	body.scale = Vector3.ONE * 1.6
+	ToonStyler.style(body, &"prop", {})
+	bow = (BOW.instantiate() as Node3D)
+	add_child(bow)
+	bow.global_position = cello_at + Vector3(0, 0.75, 0) + dir * 0.25
 	bow.look_at(bow.global_position + dir, Vector3.UP)
+	bow.scale = Vector3.ONE * 1.4
+	ToonStyler.style(bow, &"prop", {})
 	# The score: a dark staff with eight note lamps on it, high behind her.
 	staff_c = on_ground(o - dir * 0.8) + Vector3(0, 2.7, 0)
 	for k in 3:

@@ -29,37 +29,11 @@ static func _mat(c: Color) -> StandardMaterial3D:
 	return m
 
 
-## A cello standing on its spike, about her height: a waisted body, neck, scroll and strings.
+## A cello standing on its spike, about her height (modelled: tools/blender_props/
+## build_critters.py, playtest 2026-12-20 G11, no primitive props): its front along +Z.
 static func _cello() -> Node3D:
-	var c := Node3D.new()
+	var c := (load("res://assets/models/cello.glb") as PackedScene).instantiate() as Node3D
 	c.name = "Cello"
-	var wood := _mat(WOOD)
-	var dark := _mat(DARK)
-	var sphere := SphereMesh.new()
-	# Low on a short spike (take 5: "the cello kinda floats" on a 21 cm pin).
-	_part(c, sphere, wood, Vector3(0, 0.29, 0), Vector3(0.46, 0.42, 0.2))
-	_part(c, sphere, wood, Vector3(0, 0.61, 0), Vector3(0.38, 0.34, 0.19))
-	var neck := BoxMesh.new()
-	neck.size = Vector3(0.05, 0.42, 0.04)
-	_part(c, neck, dark, Vector3(0, 0.92, 0.04))
-	_part(c, sphere, wood, Vector3(0, 1.15, 0.03), Vector3(0.07, 0.09, 0.06))
-	var spike := CylinderMesh.new()
-	spike.top_radius = 0.01
-	spike.bottom_radius = 0.004
-	spike.height = 0.09
-	_part(c, spike, dark, Vector3(0, 0.045, 0))
-	var bridge := BoxMesh.new()
-	bridge.size = Vector3(0.1, 0.05, 0.015)
-	_part(c, bridge, _mat(Color(0.85, 0.7, 0.45)), Vector3(0, 0.33, 0.105))
-	var string := BoxMesh.new()
-	string.size = Vector3(0.004, 0.78, 0.004)
-	var silver := _mat(Color(0.85, 0.85, 0.82))
-	for i in 4:
-		_part(c, string, silver, Vector3(-0.024 + i * 0.016, 0.72, 0.07))
-	for s: float in [-1.0, 1.0]:
-		var f := BoxMesh.new()
-		f.size = Vector3(0.012, 0.13, 0.004)
-		_part(c, f, dark, Vector3(s * 0.08, 0.45, 0.1))
 	return c
 
 

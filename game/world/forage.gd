@@ -9,6 +9,7 @@ extends Node3D
 
 signal picked(index: int, food: StringName, count: int)
 
+const BUSH_MODEL := preload("res://assets/models/bush.glb")
 const PER_CENTRE := 3
 const RING_MIN := 9.0
 const RING_MAX := 17.0
@@ -50,37 +51,40 @@ func food_of(i: int) -> StringName:
 	return FOODS[i % FOODS.size()]
 
 
+## A wild bush: the modelled leafy bush (game/assets/models/bush.glb; a green ball before,
+## playtest 2026-12-20 G11) with a ring of glossy berries tucked into its crown.
 func _add_bush(at: Vector3, i: int) -> void:
-	var bush := MeshInstance3D.new()
+	var bush := (BUSH_MODEL.instantiate() as Node3D)
 	bush.name = "Bush%d" % i
-	var sm := SphereMesh.new()
-	sm.radius = 0.75
-	sm.height = 1.1
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.24, 0.55, 0.22)
-	mat.roughness = 0.9
-	sm.material = mat
-	bush.mesh = sm
 	add_child(bush)
-	bush.global_position = at + Vector3(0, 0.45, 0)
+	bush.global_position = at
+	bush.scale = Vector3.ONE * 0.8
+	bush.rotation.y = float(i) * 2.1
+	ToonStyler.style(bush, &"foliage", {})
 	var fruit := Node3D.new()
 	fruit.name = "Fruit"
 	bush.add_child(fruit)
 	var berry := SphereMesh.new()
-	berry.radius = 0.12
-	berry.height = 0.24
+	berry.radius = 0.11
+	berry.height = 0.22
+	berry.radial_segments = 16
+	berry.rings = 8
 	var bm := StandardMaterial3D.new()
 	bm.albedo_color = BERRY_COLOURS.get(food_of(i), Color.RED)
 	bm.emission_enabled = true
 	bm.emission = bm.albedo_color
 	bm.emission_energy_multiplier = 0.25
-	berry.material = bm
+	var berry_mat := ToonStyler.to_toon(bm, ToonStyler.PRESETS[&"prop"])
+	# Clusters of three, sat on the crown's surface (the bush's local metres, before the 0.8).
 	for k in 6:
-		var b := MeshInstance3D.new()
-		b.mesh = berry
-		var ang := TAU * k / 6.0
-		b.position = Vector3(cos(ang) * 0.62, 0.15 + 0.12 * (k % 2), sin(ang) * 0.62)
-		fruit.add_child(b)
+		var ang := TAU * k / 6.0 + 0.3
+		var c := Vector3(cos(ang) * 0.86, 0.55 + 0.16 * (k % 2), sin(ang) * 0.68)
+		for j in 3:
+			var b := MeshInstance3D.new()
+			b.mesh = berry
+			b.material_override = berry_mat
+			b.position = c + Vector3(0.09 * cos(j * 2.1), 0.08 * (j % 2), 0.09 * sin(j * 2.1))
+			fruit.add_child(b)
 	_fruit.append(fruit)
 
 
