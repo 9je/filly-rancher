@@ -56,6 +56,8 @@ var _now := {}
 var _t := 1.0
 var _snap := SNAP
 var _blink_left := 3.0
+## Off: no auto blinks (an unblinking stare); a blink() still blinks.
+var blinks := true
 var _blink_phase := -1.0
 var _talk_left := 0.0
 ## How wide her mouth goes when she talks: 1 for most ponies, small for a mumbler (Maud).
@@ -239,7 +241,7 @@ func _process(delta: float) -> void:
 	var shut := float(_now.get(&"CloseEyes", 0.0))
 	if _blink_phase < 0.0:
 		_blink_left -= delta
-		if _blink_left <= 0.0 and shut < 0.5:
+		if _blink_left <= 0.0 and shut < 0.5 and blinks:
 			_blink_phase = 0.0
 	if _blink_phase >= 0.0:
 		_blink_phase += delta / BLINK_TIME
