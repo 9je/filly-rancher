@@ -96,7 +96,7 @@ static func bird(c: Color) -> Node3D:
 ## A white bunny sitting up (Angel's kind), facing -Z, ears up: parts "Head", "EarL", "EarR"
 ## (the ears pivot at their roots: rotation.x lays them back). About 0.6 m to the ear tips.
 static func bunny() -> Node3D:
-	return _model(BUNNY, "Bunny", &"bunny", {}, {"fur": 0.12})
+	return _model(BUNNY, "Bunny", &"bunny")
 
 
 ## A plump hen, facing -Z, feet at the origin: parts "Head" (pecks), "Tail", "WingL", "WingR",

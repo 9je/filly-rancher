@@ -38,6 +38,15 @@ func _build() -> void:
 	ground.material_override = gm
 	w.add_child(ground)
 	ToonStyler.style(ground, &"flat", {})
+	# Solid ground, or she falls through it.
+	var floor_body := StaticBody3D.new()
+	var fs := CollisionShape3D.new()
+	var fb := BoxShape3D.new()
+	fb.size = Vector3(80, 1, 80)
+	fs.shape = fb
+	fs.position.y = -0.5
+	floor_body.add_child(fs)
+	w.add_child(floor_body)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, 35, 0)
 	sun.shadow_enabled = true

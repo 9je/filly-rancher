@@ -26,6 +26,11 @@ var skip_ids: Array = []
 var ranch: Node
 var player: Node3D
 var saving := ""
+## Seconds before the watchdog gives up on the run (--deadline=, wall seconds): it still writes done.txt and
+## prints VISIT_TIMEOUT and VISIT_DONE_ALL, so a stuck run frees the shared GPU instead of
+## holding it until the runner's own timeout.
+var deadline := 600.0
+var stage := "start"
 
 
 func _initialize() -> void:
@@ -38,11 +43,28 @@ func _initialize() -> void:
 			frames = true
 		elif a.begins_with("--skip="):
 			skip_ids = Array(a.substr(7).split(","))
+		elif a.begins_with("--deadline="):
+			deadline = float(a.substr(11))
+	if out.is_relative_path():
+		out = ProjectSettings.globalize_path("res://").path_join("..").path_join(out).simplify_path()
 	DirAccess.make_dir_recursive_absolute(out)
+	print("VISIT_OUT %s" % out)
+	_watchdog.call_deferred()
 	# Every sound a visit plays, logged with its frame (scratchpad mux lays them back in).
 	Kit.log_sounds = true
 	process_frame.connect(_grab)
 	_run.call_deferred()
+
+
+## Wall clock, not game time: under --fixed-fps with frames saved a game second is far longer.
+func _watchdog() -> void:
+	var start := Time.get_ticks_msec()
+	while not _finished:
+		await process_frame
+		if Time.get_ticks_msec() - start > deadline * 1000.0:
+			print("VISIT_TIMEOUT stage=%s after %.0f s" % [stage, deadline])
+			_finish()
+			return
 
 
 func _grab() -> void:
@@ -128,7 +150,9 @@ func _pen() -> Pen:
 
 
 func _run() -> void:
+	stage = "boot"
 	await _boot()
+	stage = "pen"
 	var pen := _pen()
 	await _wait(0.5)
 	if pen == null:
@@ -159,7 +183,9 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	story.call("set_var", VisitScenesScript.SEEN_VAR, seen)
 	story.call("set_flag", VisitScenesScript.flag(id), false)
 	var vs := _visits()
+	stage = "clear_screen %s" % id
 	await _clear_screen()
+	stage = "walk %s" % id
 	# Walk up from 14 m out of the gate, facing it.
 	var st: Array = VisitScenesScript.stage_of(pen)
 	var gate := pen.gate_point()
@@ -204,6 +230,7 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 		RealInputScript.press(&"ui_cancel")
 		await _wait(1.2)
 		RealInputScript.release(&"ui_cancel")
+	stage = "scene %s" % id
 	while vs.busy:
 		await process_frame
 	print("VISIT_SCENE %s frames=%d" % [id, Engine.get_process_frames() - t0])
@@ -276,7 +303,13 @@ func _check(id: StringName, before: Dictionary, again: bool) -> void:
 		Cinematic.is_playing(), _story().call("has_flag", VisitScenesScript.flag(id)), str(left), again])
 
 
+var _finished := false
+
+
 func _finish() -> void:
+	if _finished:
+		return
+	_finished = true
 	FileAccess.open(out.path_join("done.txt"), FileAccess.WRITE).store_string("done")
 	print("VISIT_DONE_ALL")
 	quit(0)
