@@ -320,6 +320,15 @@ static func run(ranch: Node, player: Node3D) -> void:
 	ranch.get_tree().process_frame.disconnect(lie_lock)
 	print("WALL_DEPTH %.3f at frame %d (%s) over %d frames" % [float(depth["max"]), int(depth["at"]), depth["bone"], int(depth["frames"])])
 	derpy.queue_free()
+	# SKIPPED BEFORE THE STARS WERE CLEARED (playtest 2026-12-21 N10, "laggy after"): the dizzy
+	# ring hangs off the world, not off her, and its looping tween ran for the rest of the session.
+	var stars: Variant = fx.get("stars")
+	if is_instance_valid(stars) and stars is Node and not (stars as Node).is_queued_for_deletion():
+		(stars as Node).queue_free()
+	for k: String in ["flaps", "music", "stars_snd"]:
+		var snd: Variant = fx.get(k)
+		if is_instance_valid(snd) and snd is Node and not (snd as Node).is_queued_for_deletion():
+			SceneSound.stop(snd, 0.3)
 
 
 ## The first wall along a line, or the line's end.
