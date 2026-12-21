@@ -56,7 +56,7 @@ const LAMP_HEAD_LOCAL := Vector3(0, 183.9, 0)
 ## Props whose cast shadow is a long thin line on the lawn (round 4: the strings of the town's
 ## banners and the wire arch drew one across the Depot lawn); their own flags lose theirs too.
 ## Prop chunking (see the placement loop): the square side, and small props' draw distance.
-const PROP_CHUNK := 32.0
+const PROP_CHUNK := 64.0
 const SMALL_PROP := 3.5
 const SMALL_RANGE := 70.0
 const NO_SHADOW_KEYS := ["rnl_ponyville_banner", "rnl_wirearch"]
