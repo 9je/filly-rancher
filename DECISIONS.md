@@ -1179,3 +1179,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - physics/common/max_physics_steps_per_frame = 3 (was 8): a slow frame no longer piles catch-up ticks onto the next one; a very slow PC runs the game clock a touch slow instead of spiralling.
 - Result: 13.6 ms a frame (-35%). pony.gd 8.4 -> 2.1 ms.
 - Also: props are trimmed to a size budget at load (systems/prop_detail.gd, -30% prop triangles, apples kept); Low/Medium scale view distances (0.55/0.75) and Low drops shadows under 4 m; ponies stop drawing past 110 m (Low 77 m); shader warm-up at load (first game freeze 625 -> ~120 ms).
+
+## 2026-12-21 Lag 1A: shadow presets at dawn, Low shadow reach
+- The shadow-split preset is now set on every sun whether or not it casts at that moment (the old test skipped the dawn sun, so Low/Medium ran four splits all day). Low also caps the sun's shadow reach at 45 m (scene authors 60). Measured, not rendered: the single-split Low look is the one already chosen in pass 1.
+- Every CPU measure taken in a game's first 90 s is a dawn frame without sun shadows; daytime probes wait for sunrise (perf_shadow_casters.gd, perf_jump.gd).

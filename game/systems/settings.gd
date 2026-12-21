@@ -564,12 +564,20 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 		# SHADOW PASSES BY PRESET (playtest 2026-12-21 N5, 15 fps): every shadow-casting thing
 		# near the camera is drawn once per sun shadow split. High keeps the four splits; Medium
 		# draws two, Low one (orthogonal: blurrier far shadows, a quarter of the shadow draws).
+		# Set whether or not the sun casts right now: a new game opens at dawn with the sun's
+		# shadows off, and the old `if sun.shadow_enabled` test left Low and Medium on four
+		# splits for the whole day (perf_shadow_casters.gd, 2026-12-21).
 		for l in scene.find_children("*", "DirectionalLight3D", true, false):
 			var sun := l as DirectionalLight3D
-			if sun.shadow_enabled:
-				sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
-					DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
-					DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+			sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
+				DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+				DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+			# Low also keeps its sun shadows nearer (45 m of the scene's 60): 220 fewer draws
+			# and a quarter million fewer triangles in daylight. The scene's reach is the ceiling.
+			if not sun.has_meta(&"authored_shadow_reach"):
+				sun.set_meta(&"authored_shadow_reach", sun.directional_shadow_max_distance)
+			var reach := float(sun.get_meta(&"authored_shadow_reach"))
+			sun.directional_shadow_max_distance = minf(reach, 45.0) if quality == Quality.LOW else reach
 		# View distances and small shadows follow the preset (systems/render_budget.gd).
 		var rb := scene.find_child("RenderBudget", true, false)
 		if rb != null and rb.has_method(&"set_quality"):

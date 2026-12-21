@@ -57,6 +57,29 @@ func _run() -> void:
 		else:
 			cam.set_meta(&"rx", cam.rotation_degrees.x)
 			cam.rotation_degrees.x = 80.0)
+	var suns := root.find_children("*", "DirectionalLight3D", true, false)
+	await _try("sun_shadow_off", base, func(on: bool) -> void:
+		for l in suns:
+			(l as DirectionalLight3D).shadow_enabled = on)
+	var props: Array = []
+	var rnl := root.find_child("Rnl", true, false)
+	if rnl != null:
+		var pr := rnl.get_node_or_null(^"Props")
+		if pr != null:
+			for g in pr.find_children("*", "GeometryInstance3D", true, false):
+				props.append([g, (g as GeometryInstance3D).cast_shadow])
+	await _try("props_shadow_off", base, func(on: bool) -> void:
+		for g in props:
+			if is_instance_valid(g[0]):
+				(g[0] as GeometryInstance3D).cast_shadow = (g[1] if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+	await _try("props_hidden", base, func(on: bool) -> void:
+		for g in props:
+			if is_instance_valid(g[0]):
+				(g[0] as Node3D).visible = on)
+	var back: Node3D = rnl.get_node_or_null(^"Backdrop") if rnl != null else null
+	await _try("backdrop_hidden", base, func(on: bool) -> void:
+		if back != null:
+			back.visible = on)
 	await _try("all_off", base, func(on: bool) -> void:
 		for a in anims:
 			if is_instance_valid(a[0]):
