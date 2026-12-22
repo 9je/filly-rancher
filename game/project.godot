@@ -35,6 +35,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 ; have muted Master before this one's _ready() builds a single player.
 [autoload]
 
+Updater="*res://systems/updater.gd"
 AudioSafety="*res://systems/audio_safety.gd"
 GameState="*res://systems/game_state.gd"
 InputDevice="*res://systems/input_device.gd"

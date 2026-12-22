@@ -117,6 +117,24 @@ func _ready() -> void:
 		call_deferred("_enter_world")
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_check_for_update()
+
+
+## A NEWER VERSION, OFFERED ON THE TITLE (systems/updater.gd, ui/update_card.gd): asked once a
+## session, quietly; nothing shows offline or when this is the newest.
+const UpdateCardScript := preload("res://ui/update_card.gd")
+static var _update_checked := false
+
+
+func _check_for_update() -> void:
+	var up := get_node_or_null(^"/root/Updater")
+	if up == null or _update_checked:
+		return
+	_update_checked = true
+	up.connect(&"update_found", func(info: Dictionary) -> void:
+		if is_inside_tree():
+			UpdateCardScript.show_for(self, up, info), CONNECT_ONE_SHOT)
+	up.call(&"check")
 
 
 ## THE KEY ART BEHIND THE TITLE (P8 S10; the loading screen's picture, LoadingScreen.ART): the
