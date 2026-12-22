@@ -7705,12 +7705,6 @@ func _stand_request_board() -> void:
 ## bronze either side) under a red and gold banner on two posts, "Pony Show" and the
 ## sponsor's name on it. Built in code like the signs. E at it opens the show (ShowMenu).
 const SHOW_FACING := Vector3(0.0, 0.0, 1.0)
-const SHOW_STEPS := [
-	# [x offset, height, colour]
-	[0.0, 0.85, Color(0.98, 0.80, 0.22)],
-	[-1.15, 0.58, Color(0.80, 0.84, 0.92)],
-	[1.15, 0.40, Color(0.86, 0.52, 0.26)],
-]
 
 
 func _stand_show_stand() -> void:
@@ -7726,46 +7720,15 @@ func _stand_show_stand() -> void:
 	body.global_position = Vector3(RnlLayout.home(SHOW_STAND_AT).x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
 	body.add_to_group(&"lens_hide")
-	for step: Array in SHOW_STEPS:
-		var h: float = step[1]
-		var block := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.1, h, 1.0)
-		block.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = step[2]
-		block.material_override = mat
-		block.position = Vector3(float(step[0]), h * 0.5, 0.0)
-		body.add_child(block)
-		# A white cap on each step, so the three read as a podium and not as crates.
-		var cap := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		cm.size = Vector3(1.16, 0.06, 1.06)
-		cap.mesh = cm
-		var cap_mat := StandardMaterial3D.new()
-		cap_mat.albedo_color = Color(1.0, 0.97, 0.9)
-		cap.material_override = cap_mat
-		cap.position = Vector3(float(step[0]), h + 0.03, 0.0)
-		body.add_child(cap)
+	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
+	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(3.4, 0.85, 1.0)
 	cs.shape = shape
 	cs.position = Vector3(0.0, 0.425, 0.0)
 	body.add_child(cs)
-	# The banner behind the podium, on two posts.
-	for side: float in [-1.6, 1.6]:
-		var post := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.07
-		pm.bottom_radius = 0.09
-		pm.height = 3.0
-		post.mesh = pm
-		var post_mat := StandardMaterial3D.new()
-		post_mat.albedo_color = PlaceSign.WOOD
-		post.material_override = post_mat
-		post.position = Vector3(side, 1.5, -0.75)
-		body.add_child(post)
+	# The banner behind the podium, between the model's two posts.
 	var banner := LobbySignScript.new()
 	banner.name = "Banner"
 	body.add_child(banner)

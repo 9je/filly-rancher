@@ -4121,6 +4121,55 @@ def _():
     return [b, p]
 
 
+@model("show_stand")
+def _():
+    """The Pony Show's winners' stand (ranch.gd _stand_show_stand; it was three bare boxes): three
+    planked steps under one white lip, a medal on each with its stars, bunting along the foot, two
+    turned posts for the banner. A cup waits on the first step. 3.6 wide, the front toward +z."""
+    p = Part("stand")
+    steps = [(0.0, .85, "gold", "gold_d", "gold_l", 1), (-1.15, .58, "steel", "stone", "white", 2),
+             (1.15, .40, "orange_d", "crust_d", "orange", 3)]
+    for x, h, k, kd, kl, stars in steps:
+        p.box("wood_d", (1.06, h - .06, .92), (x, (h - .06) / 2, 0), bevel=.03)
+        for i in range(4):
+            p.box(("wood", "wood_l")[i % 2], (.24, h - .1, .05), (x - .39 + .26 * i, (h - .1) / 2 + .02, .47), bevel=.015)
+        for sx in (-1, 1):
+            p.box("wood_l", (.07, h - .04, .98), (x + sx * .52, (h - .04) / 2, .01), bevel=.02)
+        p.box("cream", (1.18, .09, 1.08), (x, h - .045, .01), bevel=.035, seg=2)
+        p.box("red", (.86, .025, .84), (x, h + .008, .0), bevel=.012)
+        r = min(.2, h * .33)
+        y = (h - .08) / 2 + .02
+        for sx in (-1, 1):
+            p.plate("red" if sx < 0 else "red_d", [(-.05, 0), (.05, 0), (.06, -r * 1.35), (0, -r * 1.1), (-.06, -r * 1.35)], .02,
+                    (x + sx * .06, y - .04, .505), (0, 0, sx * 14), bevel=.006)
+        p.disc(kd, r, .045, (x, y, .5), (90, 0, 0), seg=20, bevel=.015)
+        p.disc(k, r * .84, .03, (x, y, .535), (90, 0, 0), seg=20, bevel=.01)
+        for i in range(stars):
+            q = (i - (stars - 1) / 2) * r * .5
+            p.plate(kl, star_pts(r * (.5, .3, .25)[stars - 1], r * (.22, .13, .11)[stars - 1]), .025, (x + q, y, .572), bevel=.006)
+    # Bunting along the foot.
+    cols = ["pink", "gold", "teal", "violet_l", "white"]
+    for i in range(13):
+        x = -1.68 + i * .28
+        p.plate(cols[i % 5], [(-.12, .0), (.12, .0), (0, -.17)], .018, (x, .2 - .02 * (i % 2), .56), (8, 0, 0), bevel=.005)
+    p.tube("red_d", [(-1.84, .21, .55), (-.9, .19, .57), (0, .2, .57), (.9, .19, .57), (1.84, .21, .55)], .014, seg=5)
+    # The posts the banner hangs between.
+    for sx in (-1, 1):
+        p.lathe("wood", [(.16, 0), (.16, .16), (.1, .24), (.075, .5), (.09, 1.2), (.07, 2.7), (.11, 2.84), (.11, 2.92), (.0, 2.94)],
+                12, (sx * 1.78, 0, -.75))
+        p.ring("gold", .095, .03, (sx * 1.78, 2.8, -.75), seg=14)
+        p.ball("gold", .13, (sx * 1.78, 3.04, -.75), seg=12, rings=8)
+    # The cup.
+    c = (0.0, .87, -.22)
+    p.disc("black_l", .13, .1, c, seg=14, bevel=.02)
+    p.lathe("gold", [(.09, 0), (.08, .03), (.03, .08), (.03, .15), (.08, .2), (.16, .3), (.18, .44), (.19, .46), (.16, .45), (.0, .3)],
+            16, (c[0], c[1] + .1, c[2]))
+    for sx in (-1, 1):
+        p.tube("gold_d", [(sx * .15, c[1] + .5, c[2]), (sx * .28, c[1] + .5, c[2]), (sx * .27, c[1] + .36, c[2]), (sx * .1, c[1] + .32, c[2])],
+               .02, seg=6)
+    return [p]
+
+
 @model("cord_loop")
 def _():
     """The far end of the line out of Spike: a loop knotted in the cord, just wide enough for a hoof,

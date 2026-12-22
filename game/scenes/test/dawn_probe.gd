@@ -3,7 +3,7 @@ extends SceneTree
 ## dawn>, each setting photographed.   -- --out=<abs> [--phase=0] [--at=0.5]    DAWN_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const SPOTS := [[Vector3(-79, 0, 4), 300.0], [Vector3(-90, 0, 8), 200.0]]
-var _o := {"out": "", "phase": "0", "at": "0.5", "only": "", "hills": ""}
+var _o := {"out": "", "phase": "0", "at": "0.5", "only": "", "hills": "", "spot": ""}
 
 
 func _initialize() -> void:
@@ -86,6 +86,9 @@ func _asis(ranch: Node, w: Object) -> void:
 	var rig: Node = (ranch.get("hunt").get("encounters") as Node).get("rig")
 	var spots: Array = SPOTS if _o.hills == "" else [[Vector3(-31, 0, -85), 90.0], [Vector3(-56, 0, -48), 70.0],
 		[Vector3(-80, 0, 20), 120.0], [Vector3(20, 0, -94), 10.0]]
+	if _o.spot != "":
+		var q: PackedStringArray = _o.spot.split(",")
+		spots = [[Vector3(float(q[0]), 0, float(q[1])), float(q[2])]]
 	for at: float in ([0.5, 60.0, 115.0, 330.0] if _o.hills == "" else [100.0, 400.0]):
 		w.call("set_elapsed", at)
 		ranch.get("sky_rig").call("apply_immediately", w)
