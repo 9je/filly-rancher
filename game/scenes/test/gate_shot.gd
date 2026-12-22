@@ -62,5 +62,8 @@ func _run() -> void:
 				img.resize(960, 540)
 				img.save_jpg(out.path_join("z_open_%03d.jpg" % i), 0.9)
 		print("GATE opened=%s bits=%s" % [f.is_open(), ranch.call("_current_bits")])
+		# A bought permit must not shut what was already open (the Everfree, 2026-12-22).
+		for g: RegionFence in ranch.call("get_region_fences"):
+			print("GATE after: %s open=%s" % [g.region().id, g.is_open()])
 	print("GATE_DONE")
 	quit()

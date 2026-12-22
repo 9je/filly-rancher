@@ -10,3 +10,4 @@ description = "Opens the gate to the dark woods in the west. Strange ponies keep
 cost = 1380
 kind = 1
 permit_zone = &"everfree"
+retired = true

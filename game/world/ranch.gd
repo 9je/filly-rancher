@@ -690,11 +690,6 @@ var _arg_open_all := false
 
 
 func _apply_debug_start() -> void:
-	# THE EVERFREE'S EDGE IS OPEN (friends build): no ponies live there, only Fluttershy at her
-	# cottage (a Day 1 big find); its gate stands open so she is never behind a permit.
-	for fence in get_region_fences():
-		if fence.region() != null and fence.region().id == &"everfree":
-			fence.set_open(true)
 	if _arg_open_all:
 		for fence in get_region_fences():
 			fence.set_open(true)
@@ -4051,7 +4046,7 @@ func _dearest_open_permit() -> StringName:
 	var best: StringName = &""
 	var best_cost := -1
 	for region: RegionData in _regions_registry().all():
-		if region.permit_cost <= 0:
+		if region.permit_cost <= 0 or region.id in ShopScript.FREE_ZONES:
 			continue
 		if not is_region_open(region.id):
 			continue
@@ -4137,7 +4132,8 @@ func _apply_permits() -> void:
 	for fence in get_region_fences():
 		if fence.region() == null:
 			continue
-		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
+		var open: bool = fence.region().id in ShopScript.FREE_ZONES \
+				or _game_state.unlocks.has(String(fence.region().permit_id()))
 		var newly := open and not fence.is_open()
 		changed = changed or open != fence.is_open()
 		# Bought just now, in play: the ring sinks away under a short reveal shot (M7).

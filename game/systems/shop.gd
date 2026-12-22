@@ -80,8 +80,14 @@ static func permit_id_for(zone: StringName) -> StringName:
 	return StringName("permit_" + String(zone))
 
 
+## Open to everypony from Day 1, whatever its .tres costs: the Everfree's edge has no ponies to
+## catch, only Fluttershy at her cottage. Everything that asks about permits asks here: until
+## 2026-12-22 it was opened once at boot, and buying any other permit shut it behind 1380 bits.
+const FREE_ZONES: Array[StringName] = [&"everfree"]
+
+
 func owns_permit(zone: StringName) -> bool:
-	return _unlocks.has(String(permit_id_for(zone)))
+	return zone in FREE_ZONES or _unlocks.has(String(permit_id_for(zone)))
 
 
 ## Why `item` cannot be bought right now, as a line for the menu footer, or "" if it can.
