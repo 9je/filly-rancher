@@ -156,3 +156,180 @@ def _():
                 else:
                     p.beam("sand", (x0 + .05, y0 - .07, -.014), (x0 - .28, y0 + .07, -.014), .02, .014, .004)
     return [p]
+
+
+@model("big_stamp")
+def _():
+    """A postage stamp as big as a saucer, .46 by .54, lying flat, picture up: a heart, and Derpy's bubbles.
+    It glows a little, so you can find whoever it is on."""
+    p = Part("Stamp", sharp=60)
+    o = []
+    for (x0, y0), (x1, y1), n in (((-.23, -.27), (.23, -.27), 8), ((.23, -.27), (.23, .27), 9), ((.23, .27), (-.23, .27), 8), ((-.23, .27), (-.23, -.27), 9)):
+        nx, ny = (y0 - y1), (x1 - x0)
+        l = math.hypot(nx, ny)
+        for i in range(n):
+            for f, d in ((0, 0), (.35, 0), (.5, .018), (.65, .018)):
+                t = (i + f) / n
+                o.append((x0 + (x1 - x0) * t + nx / l * d, y0 + (y1 - y0) * t + ny / l * d))
+    M = xf((0, .012, 0), (-90, 0, 0))
+    p.plate("white", o, .012, M=M, bevel=.002)
+    p.plate("tint", [(-.18, -.22), (.18, -.22), (.18, .22), (-.18, .22)], .016, M=M, bevel=.002)
+    p.plate("pink", heart_pts(.1), .022, M=M @ xf((0, -.02, 0)), bevel=.003)
+    for x, y, r in ((-.1, .14, .035), (.02, .17, .025), (.11, .13, .03)):
+        p.plate("sky", disc(r), .021, M=M @ xf((x, y, 0)), bevel=.002)
+    return [p]
+
+
+@model("cake_slab")
+def _():
+    """One slice of a very long cake layer: .2 wide (x), 1.3 deep, .5 high, origin at the bottom middle.
+    Sponge with a line of jam, frosting on top that runs down front and back. Slices set side by side are
+    one cake; a cut end shows the sponge."""
+    p = Part("Slab", sharp=50)
+    p.box("straw", (.2, .2, 1.24), at=(0, .1, 0), bevel=0)
+    p.box("red", (.2, .05, 1.255), at=(0, .215, 0), bevel=0)
+    p.box("straw", (.2, .17, 1.24), at=(0, .325, 0), bevel=0)
+    # The frosting: a rounded loaf across the depth.
+    prof = [(-.65, .33), (-.68, .4), (-.66, .47), (-.59, .515), (0, .53), (.59, .515), (.66, .47), (.68, .4), (.65, .33)]
+    v = [(x, y, z) for x in (-.1, .1) for z, y in prof]
+    n = len(prof)
+    f = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n)), (0, n, 2 * n - 1, n - 1)]
+    p.add(v, f, "tint")
+    for z, l in ((.655, .2), (-.655, .14)):
+        p.ball("tint", (.062, l * .8, .045), at=(0, .36, z), seg=10, rings=8)
+    return [p]
+
+
+@model("cake_stand")
+def _():
+    """What the cake stands on: a long round-ended board on a red and white cart, 4.0 wide, top at .8."""
+    p = Part("Stand", sharp=50)
+    p.box("white", (4.0, .09, 1.7), at=(0, .755, 0), bevel=.03)
+    p.box("red", (4.06, .05, 1.76), at=(0, .69, 0), bevel=.02)
+    for i in range(10):
+        x = -1.71 + .38 * i
+        p.box("red" if i % 2 else "white", (.38, .42, .04), at=(x, .46, .8), bevel=.01)
+        p.box("red" if i % 2 else "white", (.38, .42, .04), at=(x, .46, -.8), bevel=.01)
+        for s in (1, -1):
+            p.ball("red" if i % 2 else "white", (.19, .1, .02), at=(x, .25, .8 * s), seg=12, rings=6)
+    for x in (-1.6, 1.6):
+        for z in (-.62, .62):
+            p.disc("wood_d", .24, .08, at=(x, .24, z), rot=(90, 0, 0), seg=18, bevel=.02)
+            p.disc("gold", .07, .11, at=(x, .24, z), rot=(90, 0, 0), seg=12, bevel=.01)
+    return [p]
+
+
+@model("cake_cherry")
+def _():
+    """The top of it: a swirl of cream, a cherry as big as your head, .6 high."""
+    p = Part("Cherry", sharp=60)
+    p.lathe("white", [(0, 0), (.34, 0), (.38, .07), (.3, .14), (.31, .19), (.21, .25), (.21, .29), (.1, .33), (0, .34)], 16, wave=.05, waves=6)
+    p.ball("red", (.2, .19, .2), at=(0, .46, 0), seg=16, rings=10)
+    p.ball("white", (.035, .05, .02), at=(-.08, .55, .15), seg=8, rings=6)
+    p.tube("leaf_d", [(0, .63, 0), (.03, .78, .02), (.12, .92, 0)], .016, 6, 3)
+    return [p]
+
+
+@model("sprinkle_jar")
+def _():
+    """A shaker of sprinkles, .34 high, a smiling sun on the label. What is in it is tinted."""
+    p = Part("Jar", sharp=50)
+    p.lathe("tint", [(0, 0), (.1, 0), (.115, .02), (.115, .2), (.1, .23), (0, .23)], 16)
+    p.lathe("gold", [(0, .23), (.095, .23), (.1, .25), (.1, .29), (.07, .33), (0, .34)], 16)
+    for i in range(6):
+        a = math.tau * i / 6
+        p.disc("wood_d", .01, .01, at=(.045 * math.cos(a), .335, .045 * math.sin(a)), seg=6, bevel=0)
+    p.box("white", (.13, .13, .02), at=(0, .11, .108), bevel=.008)
+    p.disc("gold", .034, .012, at=(0, .11, .12), rot=(90, 0, 0), seg=14, bevel=.002)
+    for i in range(8):
+        a = math.tau * i / 8
+        p.box("gold", (.012, .02, .008), at=(.047 * math.cos(a), .11 + .047 * math.sin(a), .12), rot=(0, 0, math.degrees(a) - 90), bevel=0)
+    for x in (-.012, .012):
+        p.ball("wood_d", (.004, .006, .004), at=(x, .117, .127), seg=6, rings=4)
+    p.tube("wood_d", [(-.015, .103, .127), (0, .096, .127), (.015, .103, .127)], .003, 5, 3)
+    return [p]
+
+
+@model("cello_brick")
+def _():
+    """One brick of the wall, .62 by .34, .2 thick, its face at z = 0 looking +z, the middle at the origin."""
+    p = Part("Brick", sharp=50)
+    p.box("tint", (.6, .32, .2), at=(0, 0, -.1), bevel=.035)
+    p.box("tint_l", (.44, .035, .012), at=(-.03, .1, .001), bevel=.004)
+    return [p]
+
+
+@model("cello_gap")
+def _():
+    """What is behind the bricks: the dark, 1.98 by 1.5, and the torn plaster round it. Face at z = 0."""
+    p = Part("Gap", sharp=50)
+    p.box("wood_d", (1.94, 1.46, .02), at=(0, 0, .012), bevel=0)
+    rng = random.Random(11)
+    n = 34
+    for i in range(n):
+        a = math.tau * i / n
+        c, s = math.cos(a), math.sin(a)
+        k = 1.0 / max(abs(c) / 1.02, abs(s) / .78)
+        p.box("white", (.2 + .08 * rng.random(), .15 + .06 * rng.random(), .07), at=(c * k, s * k, .03), rot=(0, 0, math.degrees(a) + rng.uniform(-14, 14)), bevel=.02)
+    return [p]
+
+
+@model("applause_sign")
+def _():
+    """A lit sign on two chains, 1.5 wide: two hooves clapping. The face is tinted. Origin at its middle."""
+    p = Part("Sign", sharp=50)
+    p.box("wood_d", (1.6, .74, .14), bevel=.04)
+    p.box("tint", (1.44, .58, .03), at=(0, 0, .075), bevel=.02)
+    for x, r in ((-.17, -18), (.17, 18)):
+        p.box("white", (.2, .3, .03), at=(x, -.03, .1), rot=(0, 0, r), bevel=.05)
+        p.box("wood_d", (.21, .07, .032), at=(x + .05 * (1 if x > 0 else -1), -.17, .1), rot=(0, 0, r), bevel=.02)
+    for x, y, r in ((0, .22, 0), (-.13, .2, 30), (.13, .2, -30)):
+        p.box("white", (.035, .11, .03), at=(x, y, .1), rot=(0, 0, r), bevel=.01)
+    for x in (-.6, .6):
+        p.beam("wood_d", (x, .36, 0), (x, 1.9, 0), .035)
+    return [p]
+
+
+@model("roof_vent")
+def _():
+    """A fat brass vent for a roof, 1.6 across, 1.3 high, open on top with a rim; dark inside, so what comes up it
+    shows. Origin at the foot."""
+    p = Part("Vent", sharp=50)
+    p.lathe("gold", [(.95, 0), (.95, .1), (.74, .16), (.72, 1.0), (.84, 1.08), (.88, 1.2), (.82, 1.3), (.7, 1.28), (.66, 1.1), (.64, .3)], 24)
+    p.disc("wood_d", .66, .04, at=(0, .3, 0), seg=24, bevel=0)
+    for i in range(10):
+        a = math.tau * i / 10
+        p.ball("gold", (.045, .045, .045), at=(.9 * math.cos(a), .1, .9 * math.sin(a)), seg=8, rings=6)
+    for i in range(3):
+        p.box("red", (.03, .3, .3), at=(.735, .55, 0), rot=(0, 120 * i, 0), bevel=.01) if i == 0 else None
+    return [p]
+
+
+@model("lookout_basket")
+def _():
+    """A wicker basket for one lookout, 1.5 across, .95 high, a rope to each side up to (0, 3.2, 0). Origin at its foot."""
+    p = Part("Basket", sharp=50)
+    p.weave("straw", "straw_d", .6, .74, .85, rows=6, cols=20)
+    p.disc("wood_d", .6, .06, at=(0, .03, 0), seg=20, bevel=.01)
+    p.ring("red", .74, .06, at=(0, .88, 0), seg=24, rs=6)
+    for i in range(4):
+        a = math.tau * (i + .5) / 4
+        p.beam("straw_d", (.72 * math.cos(a), .88, .72 * math.sin(a)), (.3 * math.cos(a), 3.2, .3 * math.sin(a)), .035)
+    return [p]
+
+
+@model("lone_feather")
+def _():
+    """One wing feather, .5 long, lying along +x, flat; tinted."""
+    p = Part("Feather", sharp=60)
+    p.leaf("tint", .46, .13, at=(.05, 0, 0), rot=(0, 90, 0), bend=.2, fold=.15)
+    p.tube("white", [(-.05, 0, 0), (.1, .008, 0), (.3, .02, 0)], .007, 5, 3)
+    return [p]
+
+
+@model("puff")
+def _():
+    """A round puff of dust or warm air, about 1 across, its middle at the origin; tinted."""
+    p = Part("Puff", sharp=80)
+    p.puffs("tint", [((0, 0, 0), .36), ((.26, .04, .08), .24), ((-.24, .08, -.05), .26), ((.04, .24, 0), .25), ((-.05, -.18, .14), .24), ((.02, .02, -.26), .24)], seg=12, rings=8)
+    return [p]

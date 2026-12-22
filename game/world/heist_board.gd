@@ -42,8 +42,16 @@ var _call_spot: Marker3D
 ## The jobs that are built, by the name of their card.
 const KeyJob := preload("res://world/job_key.gd")
 const HoleJob := preload("res://world/job_hole.gd")
+const LanternJob := preload("res://world/job_lantern.gd")
+const CakeJob := preload("res://world/job_cake.gd")
+const CloudJob := preload("res://world/job_cloud.gd")
+const CelloJob := preload("res://world/job_cello.gd")
 var key_job: Node3D
 var hole_job: Node3D
+var lantern_job: Node3D
+var cake_job: Node3D
+var cello_job: Node3D
+var cloud_job: Node3D
 var _jobs: Array[Node3D] = []
 var _phase := -1
 var _way: Marker3D
@@ -154,7 +162,11 @@ func _hang() -> void:
 	add_child(_way)
 	key_job = KeyJob.new()
 	hole_job = HoleJob.new()
-	_jobs = [key_job, hole_job]
+	lantern_job = LanternJob.new()
+	cake_job = CakeJob.new()
+	cello_job = CelloJob.new()
+	cloud_job = CloudJob.new()
+	_jobs = [key_job, hole_job, lantern_job, cake_job, cello_job, cloud_job]
 	for j in _jobs:
 		add_child(j)
 		j.call("setup", self)
@@ -249,6 +261,33 @@ func _process(delta: float) -> void:
 				_after(0.34 * i, func() -> void: _snd("hammer_%d" % (i + 1), _b(STAND), 2.0))
 		if far < NEAR and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
 			_meet()
+
+
+## Where a line from `from` along `way` first meets Sunny Acres as it LOOKS (its body is wider than that), or
+## `from` itself if it does not.
+func house_hit(from: Vector3, way: Vector3) -> Vector3:
+	var house := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
+	var best := INF
+	for m: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var back := m.global_transform.affine_inverse()
+		var a := back * from
+		var d := (back.basis * way).normalized()
+		if m.get_aabb().intersects_ray(a, d) == null:
+			continue
+		var f := m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(a, d, f[i], f[i + 1], f[i + 2])
+			if hit != null:
+				best = minf(best, from.distance_to(m.global_transform * (hit as Vector3)))
+	return from if best == INF else from + way.normalized() * best
+
+
+## The ranch's own music, out of the way of a job's.
+func _quiet(on: bool) -> void:
+	if ranch != null and ranch.has_method("_music_dip"):
+		ranch.call("_music_dip", on)
 
 
 func _after(secs: float, f: Callable) -> void:

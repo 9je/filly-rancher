@@ -60,6 +60,7 @@ const CUES := {
 	# Fluttershy: cartoon chirps, synthesized (FM sweeps, no recordings).
 	&"chirps": {"path": "fluttershy/chirps.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	# Pinkie Pie (tools/make_scene_sounds.py, synthesised).
+	&"hush": {"path": "rainbow/hush.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"party_horn": {"path": "pinkie/party_horn.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"party_pop": {"path": "pinkie/party_pop.wav", "bus": BUS_EFFECTS, "db": 2.0, "loop": false},
 	&"pop_up": {"path": "pinkie/pop_up.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},

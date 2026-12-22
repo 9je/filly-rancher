@@ -247,7 +247,8 @@ NEWEST, 2026-12-22 18:45 (trust this first):
 - Built since 17:10: first sight of the factory, the gray valley, the heist board, Trixie's key (job_key.gd), Maud's hole (job_hole.gd). **Maud's hole has never been seen rendered**: run `hole_probe.gd` with a screen first. Both jobs also play to the end with the pony sent away (headless), those endings unseen.
 - Playing headless: set `BootIntent.bot` true or the ranch does not tick (hole_probe.gd, key_probe.gd do).
 - The owner's picks page: artifact 9c330f0c-744e-49bb-aac4-f83baaeb53f6, `db_list` collection `answers` (ids: cloudsdale, canterlot, beach, gates, tunnel, night, save, boss, bits, run, end, shy, friend, casino, see-*). Read it before building any of those.
-- Next: the four other jobs (docs/HEIST.md), the night, what the Steward's bits buy.
+- All six heist jobs are written (docs/HEIST.md has the table); five have never been seen rendered: run hole, lantern, cake, cello and cloud probes with a screen first thing.
+- Next: look at those, the night, what the Steward's bits buy.
 
 Earlier, 2026-12-22 17:10:
 - Pushed at e4cba084. The owner answered the whole review page; their words are in DECISIONS.md and docs/REVEAL.md. Focus: map design, then the reveal. Goal: five hours of play (docs/FIVE_HOURS.md). No build until they ask.

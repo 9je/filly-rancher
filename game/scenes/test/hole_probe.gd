@@ -46,6 +46,8 @@ func _run() -> void:
 	while w < 15.0 and (job == null or int(job.get("state")) != 1):
 		await process_frame
 		w += root.get_process_delta_time()
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
 		job = (ranch.call("heist_board") as Node3D).get("hole_job")
 	if job == null or int(job.get("state")) != 1:
 		var hb: Node = ranch.call("heist_board")

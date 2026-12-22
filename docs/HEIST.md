@@ -22,6 +22,17 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 ## The night
 One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.
 
+## The jobs as built (2026-12-22; world/job_*.gd, each with a scenes/test/*_probe.gd that plays it with real keys)
+| Job | When | What you do | Alone |
+|---|---|---|---|
+| key | dusk | tiptoe behind the Mayor while Trixie has the stage, swap her keys for a carrot | no show to hide behind |
+| hole | night | knock on three stones, count the rings, kick when the press lands | one kick more a stone |
+| lantern | night, after the hole | hang from Derpy, drop stamps on six guards; their rounds light up on the grass | on hoof, from behind |
+| cake | day | drop nine swinging layers on each other; heist_party 0 to 3 is how good a party it was | smaller and faster |
+| cello | day, after the cake and her recital | kick bricks on her notes, left and right | the music is behind the wall, so is she |
+| cloud | dusk, after the key | sneak a cloud over the roof while the lookout whistles | slower |
+
+**None of hole, lantern, cake, cello, cloud has been seen rendered yet.** They have only been played headless.
+
 ## Order of building
-1. The board (world/heist_board.gd) and what is on it.
-2. Trixie's key: BUILT (world/job_key.gd, played in the front rows, not in the box). 3. Maud's hole: BUILT, not yet seen rendered (world/job_hole.gd). 4. The others. 5. The night.
+1. The board. 2. The six jobs. Both done. 3. Look at all of it rendered. 4. The night (needs the factory place, .worktrees/factory).
