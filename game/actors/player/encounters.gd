@@ -126,7 +126,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if g == null or not is_instance_valid(g):
 		if dist > START_RADIUS:
 			return
-		if wait_turn(pony):
+		if wait_turn(pony) and (_other_live(pony) == null or _hold_for_other(pony, dist, delta)):
 			return
 		g = CharGamesScript.make(&"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony))
 		g.set(&"pony", pony)
@@ -159,7 +159,56 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if dist > DROP_RADIUS:
 		_char_end(pony)
 		return
+	if bool(g.call("waiting")) and _hold_for_other(pony, dist, delta):
+		return
 	g.call("_process_game", delta, dist)
+
+
+## ONE GAME AT A TIME (days_film.gd, 2026-12-22: Sweetie Belle's notes began among Nurse Redheart's
+## patients, two games on the same grass). A pony who is only waving holds her show while another's
+## game is on; stand beside her, well away from the other, and it is her turn.
+const TURN_NEAR := 6.0
+const TURN_FAR := 10.0
+const TURN_SECONDS := 1.5
+var _turn_t := {}
+
+
+func _hold_for_other(pony: Node3D, dist: float, delta: float) -> bool:
+	var other := _other_live(pony)
+	var key := pony.get_instance_id()
+	if other == null:
+		_turn_t.erase(key)
+		return false
+	var other_d := _flat_to(other)
+	if dist > TURN_NEAR or other_d < TURN_FAR:
+		_turn_t.erase(key)
+		return true
+	# (Standing with her, not running past with one of the other's rabbits.)
+	var v: Variant = player.get(&"velocity") if player != null and is_instance_valid(player) else null
+	if v is Vector3 and (v as Vector3).length() > 0.6:
+		return true
+	_turn_t[key] = float(_turn_t.get(key, 0.0)) + delta
+	if float(_turn_t[key]) < TURN_SECONDS:
+		return true
+	_turn_t.erase(key)
+	_char_end(other)
+	return false
+
+
+## Another pony whose game is on (shown or being played), or null.
+func _other_live(pony: Node3D) -> Node3D:
+	for g: Variant in _games.values():
+		if g == null or not is_instance_valid(g) or bool((g as Node).call("waiting")) or bool((g as Node).get(&"done")):
+			continue
+		var p: Variant = (g as Node).get(&"pony")
+		if p != null and is_instance_valid(p) and p != pony:
+			return p as Node3D
+	return null
+
+
+func _flat_to(pony: Node3D) -> float:
+	var at: Vector3 = (player as Node3D).global_position if player != null and is_instance_valid(player) else pony.global_position
+	return Vector2(at.x - pony.global_position.x, at.z - pony.global_position.z).length()
 
 
 func _char_end(pony: Node3D) -> void:

@@ -161,7 +161,9 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))
 	if cost > 0 and int(s.get("bits", 0)) >= cost:
-		return _o(&"permit", &"gate", PlaceSign.Icon.COIN, "Open the next gate")
+		# To the Market, where the permit is sold: it led to the gate itself, where E does nothing and
+		# a toast sent her back across the map (days_film.gd, 2026-12-22).
+		return _o(&"permit", &"market", PlaceSign.Icon.COIN, "Open the next gate")
 	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 
 

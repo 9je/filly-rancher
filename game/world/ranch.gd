@@ -13096,6 +13096,7 @@ func _guide_state() -> Dictionary:
 			pen_gems += pen.gems()
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
+	s["friends"] = RnlLayout.active
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
@@ -13277,7 +13278,8 @@ func _update_person_aim() -> void:
 ## objective card, a toast says what it means, and a story flag keeps it from saying it again.
 func _explain_once(words: String) -> void:
 	var story: Story = get_story()
-	if story == null or words.is_empty():
+	# (Nor a word about Drifters where there are none: the friends build.)
+	if story == null or words.is_empty() or not preload("res://world/spawner.gd").DRIFTERS:
 		return
 	var e := ObjectiveScript.explainer_for(words, story.flags.keys())
 	if e.is_empty():

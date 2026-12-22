@@ -96,6 +96,8 @@ class WavingGame:
 	var pony: Node3D
 	var begun := false
 
+	var done := false
+
 	func waiting() -> bool:
 		return not begun
 
@@ -119,3 +121,25 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	g.begun = false
 	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
 	assert_false(enc.active(waving))
+
+
+## Filmed 2026-12-22 (days_film.gd): two ponies' games ran on the same grass. The second holds hers
+## until the first is over, or until you stand with her, well away from the other.
+func test_a_second_game_waits_for_the_first() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var playing := _at(Vector3(9.0, 0.0, 0.0))
+	var next := _at(Vector3(-4.0, 0.0, 0.0))
+	var g := WavingGame.new()
+	g.pony = playing
+	g.begun = true
+	add_child(g)
+	(enc.get("_games") as Dictionary)[playing.get_instance_id()] = g
+	assert_true(enc._hold_for_other(next, 4.0, 5.0), "still beside the first: hers goes on")
+	playing.global_position = Vector3(20.0, 0.0, 0.0)
+	assert_true(enc._hold_for_other(next, 4.0, 0.5), "a moment is not a choice")
+	assert_false(enc._hold_for_other(next, 4.0, 2.0), "you stood with her: her turn")
+	assert_false(enc.active(playing), "and the first is put away")
