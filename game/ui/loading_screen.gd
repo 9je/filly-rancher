@@ -81,6 +81,8 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 const StagedLoaderScript := preload("res://ui/staged_loader.gd")
 const HouseStyleScript := preload("res://ui/house_style.gd")
 const LogotypeScript := preload("res://ui/logotype.gd")
+const SettingsScript := preload("res://systems/settings.gd")
+const ValleyBakeScript := preload("res://world/valley_bake.gd")
 ## Milliseconds of each frame the staged load may spend before the screen draws again. A
 ## single resource can take longer (ranch.gd compiles in about 0.6 s); the bar moves after it.
 const LOAD_BUDGET_MS := 12.0
@@ -193,8 +195,11 @@ func _ready() -> void:
 	_last_step_ms = _t0
 	_build()
 	_set_world_drawn(false)
+	SettingsScript.hurry(true)
 	_caption = "Saddling up" if look == Look.RANCH else "Riding the lift up"
 	_refresh_text()
+	if look == Look.RANCH:
+		ValleyBakeScript.fetch_ahead(ValleyBakeScript.BIG_FILES)
 	# Already in memory (Load game reloads the scene that is running): nothing to stage.
 	if not ResourceLoader.has_cached(scene_path):
 		_loader = StagedLoaderScript.take(scene_path)
@@ -202,6 +207,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_set_world_drawn(true)
+	SettingsScript.hurry(false)
 	if _current == self:
 		_current = null
 
@@ -211,6 +217,7 @@ func _lift() -> void:
 	_released = true
 	_state = State.FADING
 	_set_world_drawn(true)
+	SettingsScript.hurry(false)
 	# A click on what is underneath (the creator's "This is me") goes through the fade.
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -496,6 +503,9 @@ func _poll_load() -> void:
 
 
 func _poll_instance() -> void:
+	# Her own body is one of the files read ahead: let it land first (it was 0.6 s in one piece).
+	if look == Look.RANCH and ValleyBakeScript.waiting(ValleyBakeScript.BODY):
+		return
 	var instance: Node = _packed.instantiate() if _packed != null else null
 	_target = maxf(_target, LOAD_SHARE)
 	_print_trace("scene instanced")

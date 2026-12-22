@@ -183,11 +183,11 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	speaking = ""
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
-	# Temporal AA while a scene plays: its slow, smooth cameras are where TAA is at its best,
-	# and without it thin things (sign lettering, rails, posts) shimmer as the camera moves
-	# (owner, 2026-12-15: "flickering assets in the back").
-	var had_taa := vp.use_taa
-	vp.use_taa = true
+	# NO TEMPORAL AA (it was on for scenes from 2026-12-15 to 12-22): the first picture that uses
+	# it needs a second build of every material, all in one frame. The first scene of a session
+	# froze for 11 to 27 s, and built behind the loading screen instead it cost every start 10 s
+	# and more (scenes/test/cine_cost.gd). The soft far background (_set_dof) costs nothing and
+	# does most of the work against thin things shimmering behind her.
 	_was_current = vp.get_camera_3d()
 	_camera = Camera3D.new()
 	_camera.name = "CinematicCamera"
@@ -236,7 +236,6 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			sun.directional_shadow_max_distance = float(sun_was[sun][0])
 			sun.shadow_blur = float(sun_was[sun][1])
 	_thaw()
-	vp.use_taa = had_taa
 	playing = false
 	finished.emit(_skip)
 	return _skip
@@ -338,7 +337,7 @@ func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
 	if dof == null:
 		# EVERY SHOT softens its far background a little (flicker root cause, 2026-12-15:
 		# thin distant edges -- fence rails, bunting, tree crowns -- crawl a pixel as the
-		# camera moves; TAA removes ~85% of it, nothing else helped). The show's backgrounds
+		# camera moves; this halves it). The show's backgrounds
 		# are soft paintings anyway. Starts well behind the subject, so they stay crisp.
 		a.dof_blur_far_enabled = true
 		a.dof_blur_far_distance = maxf(focus * 1.8, focus + 8.0)

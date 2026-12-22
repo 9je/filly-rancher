@@ -39,6 +39,9 @@ var _found := 1
 var _result: Resource = null
 var _done := false
 var _re := RegEx.create_from_string(PRELOAD_PATTERN)
+var _names_re := RegEx.create_from_string("\\b[A-Z]\\w+\\b")
+var _comment_re := RegEx.create_from_string("(?m)^\\s*#.*$")
+static var _classes := {}
 
 
 func _init(path: String) -> void:
@@ -128,27 +131,49 @@ func _advance() -> void:
 			_stack.append([dep, false])
 		return
 	_stack.pop_back()
+	var c := BootClock.now()
 	if path == _path:
 		_result = load(path)
+		BootClock.big("load " + path, c)
 		_order.append(path)
 		_finish()
 		return
 	var res: Resource = load(path)
+	BootClock.big("load " + path, c)
 	if res != null:
 		_held.append(res)
 	_order.append(path)
 
 
 ## What `path` needs loaded before it: the dependencies its file names, and for a script the
-## files it preload()s. Anything already in the cache is skipped, with everything under it.
+## files it preload()s and the classes it calls by name (compiling a script compiles those with
+## it: world/sky_events.gd alone was 1 s in one piece, 2026-12-22). Anything already in the cache is skipped, with everything under it.
 func _needs(path: String) -> Array[String]:
 	var out: Array[String] = []
 	for d: String in ResourceLoader.get_dependencies(path):
 		_add(out, d.get_slice("::", d.get_slice_count("::") - 1))
 	if path.ends_with(".gd"):
-		for m: RegExMatch in _re.search_all(FileAccess.get_file_as_string(path)):
+		var text := FileAccess.get_file_as_string(path)
+		for m: RegExMatch in _re.search_all(text):
 			_add(out, m.get_string(1))
+		var named := {}
+		for m: RegExMatch in _names_re.search_all(_comment_re.sub(text, "", true)):
+			named[m.get_string()] = true
+		var classes := _class_paths()
+		for n: String in named:
+			if classes.has(n) and classes[n] != path:
+				_add(out, classes[n])
 	return out
+
+
+## Every class_name in the game and its script (not the add-ons' or the tests').
+static func _class_paths() -> Dictionary:
+	if _classes.is_empty():
+		for c: Dictionary in ProjectSettings.get_global_class_list():
+			var at := String(c["path"])
+			if not at.begins_with("res://addons/") and not at.begins_with("res://test/"):
+				_classes[String(c["class"])] = at
+	return _classes
 
 
 func _add(out: Array[String], p: String) -> void:

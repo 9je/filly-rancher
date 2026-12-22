@@ -2496,10 +2496,13 @@ func _apply_data() -> void:
 		push_error("Pony: PonyVisuals.build failed for '%s'" % _id())
 		return
 
+	var c := BootClock.now()
 	visuals.add_child(body)
+	c = BootClock.lap("pony add body", c)
 	# Mesh LODs, eyes excluded (actors/pony/pony_lod.gd): a far pony costs a fraction of a
 	# near one on the GPU.
 	PonyLodScript.apply(body)
+	c = BootClock.lap("pony lod", c)
 	_anim = body.get_node_or_null(PonyVisualsScript.ANIMATION_PLAYER_PATH)
 	if _anim == null:
 		# build() refuses to return an instance without one, so this is unreachable
@@ -2507,8 +2510,11 @@ func _apply_data() -> void:
 		push_error("Pony: no AnimationPlayer at %s" % PonyVisualsScript.ANIMATION_PLAYER_PATH)
 		return
 	_play(&"idle")
+	c = BootClock.lap("pony play", c)
 	_apply_stock_tint()
+	c = BootClock.lap("pony toon", c)
 	_apply_traits()
+	BootClock.lap("pony traits", c)
 
 
 # --- traits (game/systems/pony_traits.gd) ---------------------------------------------

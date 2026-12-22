@@ -553,14 +553,35 @@ static var _filter_now := -1
 const FULL_DETAIL_AT := [12.0, 16.0, 24.0]
 static var full_detail_at := 12.0
 
+## LOADING DOES NOT WAIT FOR THE SCREEN (lag 1A, 2026-12-22). The ranch hands back some two hundred
+## frames while it builds, and each waited for the monitor's next refresh: 2 to 3 s of every
+## start at 60 Hz, spent doing nothing. ui/loading_screen.gd turns this on while it is up; the
+## player's own VSync and frame cap come back with the first frame of the valley.
+static var _hurrying := false
+static var _pace := [true, 0]
+
+
+static func hurry(on: bool) -> void:
+	if on == _hurrying or DisplayServer.get_name() == "headless":
+		return
+	if on:
+		_pace = [DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED, Engine.max_fps]
+	_hurrying = on
+	_apply_pace(_pace[0], _pace[1])
+
+
+static func _apply_pace(sync: bool, cap: int) -> void:
+	_pace = [sync, cap]
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if sync and not _hurrying else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0 if _hurrying else cap
+
 
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	full_detail_at = FULL_DETAIL_AT[quality]
 	if DisplayServer.get_name() == "headless":
 		return
-	DisplayServer.window_set_vsync_mode(
-		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = max_fps
+	_apply_pace(vsync, max_fps)
 	if with_window:
 		apply_window()
 	if viewport == null:

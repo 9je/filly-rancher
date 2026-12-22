@@ -28,13 +28,48 @@ var rainbow: MeshInstance3D
 var _rainbow_mat: ShaderMaterial
 
 
+## WORKED OUT ONCE, NOT EVERY START (world/valley_bake.gd): the pressed rim in its sectors, its
+## lens stop and its trees.
+const BAKE := "rim"
+const BakeScript := preload("res://world/valley_bake.gd")
+const BAKED_BY := {
+	"res://world/valley_frame.gd": ["_press_rim", "_lens_faces", "_ridge_rows", "_rim_sectors", "_pick3"],
+	"res://world/rnl_world.gd": ["_grid_at", "_padded", "_level_pads", "height_at"],
+}
+
+
+static func bake_files() -> Array[String]:
+	return [RIM, RnlWorld.DIR + "height.bin", RnlWorld.DIR + "height.json", Wade.MAP]
+
+
+static func bake_mark() -> String:
+	return BakeScript.mark(bake_files(), [RnlLayout.active, RnlLayout.BOUNDS, RnlLayout.CLEARINGS,
+		RnlWorld.PAD_FALLOFF, RIM_PRESS_UNDER, RIM_PRESS_RING, RIDGE_GREENS, RIDGE_CHUNK, RIM_SECTORS,
+		LENS_REACH, Wade.DEPTH])
+
+
+func _keep(part: String, key: String, make: Callable) -> Variant:
+	return BakeScript.keep(BAKE, part, key, make)
+
+
 func _ready() -> void:
+	var c := BootClock.now()
+	BakeScript.open(BAKE, bake_mark(), BakeScript.code(BAKED_BY))
+	c = BootClock.lap("rim bake open", c)
 	_stand(RIM, Vector3(0, -3.0, 0), 1.0, &"building")
+	c = BootClock.lap("rim stand", c)
 	_paint_rim()
+	c = BootClock.lap("rim paint+press", c)
 	_stand(WORKS, WORKS_AT, WORKS_SCALE, &"building")
 	_build_rainbow()
+	c = BootClock.lap("works+rainbow", c)
 	_plant_ridges()
+	c = BootClock.lap("rim ridges", c)
 	_split_rim()
+	BootClock.lap("rim split", c)
+	if BakeScript.baking:
+		print("RIM_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
+	BakeScript.close(BAKE)
 	# _plant_foot() (round 4, the woods at the foot of the west rim) is off: not yet seen in a
 	# render on the friends build, so it does not ship unverified (docs/MAP_AUDIT.md round 4).
 
@@ -54,7 +89,8 @@ func _paint_rim() -> void:
 	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
 	if rim == null:
 		return
-	_press_rim(rim)
+	if RnlLayout.active:
+		_rnl_bounds = RnlLayout.BOUNDS
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
 		for si in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(si) as ShaderMaterial
@@ -79,9 +115,36 @@ func _paint_rim() -> void:
 	rim.add_child(body)
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
 		var shape := CollisionShape3D.new()
-		shape.shape = mi.mesh.create_trimesh_shape()
+		var solid := ConcavePolygonShape3D.new()
+		solid.set_faces(_keep("lens", mi.name, func() -> PackedVector3Array:
+			_press_rim(rim)
+			return _lens_faces(mi)))
+		shape.shape = solid
 		shape.transform = rim.global_transform.affine_inverse() * mi.global_transform
 		body.add_child(shape)
+
+
+## Only what the lens can come to: it hangs a few metres behind her, and she stays inside the
+## walls. All 221k triangles of hills made a collider that took longer to build than the ranch.
+const LENS_REACH := 30.0
+
+
+func _lens_faces(mi: MeshInstance3D) -> PackedVector3Array:
+	var all := mi.mesh.get_faces()
+	if not _rnl_bounds.has_area():
+		return all
+	var near := _rnl_bounds.grow(LENS_REACH)
+	var xf := mi.global_transform
+	var out := PackedVector3Array()
+	for t in range(0, all.size(), 3):
+		var a := xf * all[t]
+		var b := xf * all[t + 1]
+		var c := xf * all[t + 2]
+		var box := Rect2(a.x, a.z, 0, 0).expand(Vector2(b.x, b.z)).expand(Vector2(c.x, c.z))
+		# Wholly inside the walls it is pressed under the ground, which stops the lens first.
+		if near.intersects(box, true) and not _rnl_bounds.encloses(box):
+			out.append_array([all[t], all[t + 1], all[t + 2]])
+	return out
 
 
 ## THE RIM STAYS OUTSIDE THE WALLS (docs/MAP_AUDIT.md M14). The rim was laid out for the old,
@@ -94,13 +157,17 @@ const RIM_PRESS_RING: Array[Vector2] = [Vector2(6, 0), Vector2(-6, 0), Vector2(0
 	Vector2(4.2, 4.2), Vector2(-4.2, 4.2), Vector2(4.2, -4.2), Vector2(-4.2, -4.2),
 	Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]
 var _rnl_bounds := Rect2()
+var _pressed := false
 
 
+## Once, and only if something not in the bake asks for the rim's shape.
 func _press_rim(rim: Node3D) -> void:
+	if _pressed:
+		return
+	_pressed = true
 	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
 	if rnl == null or not RnlLayout.active:
 		return
-	_rnl_bounds = RnlLayout.BOUNDS
 	var moved := 0
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
 		var src := mi.mesh as ArrayMesh
@@ -147,6 +214,24 @@ func _plant_ridges() -> void:
 	var rim: Node3D = get_node_or_null(^"Rim") as Node3D
 	if rim == null:
 		return
+	var kinds: Array[Mesh] = [_ridge_cloud_mesh(false), _ridge_cloud_mesh(true), _ridge_double_mesh()]
+	for row: Array in _keep("ridges", "rows", _ridge_rows.bind(rim)):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = kinds[row[0]]
+		mm.instance_count = row[2]
+		mm.buffer = row[3]
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = row[1]
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+
+
+## [shape, node name, how many, their MultiMesh buffer] for each square of ridge trees.
+func _ridge_rows(rim: Node3D) -> Array:
+	_press_rim(rim)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261109
 	# Random points over the rim's up-facing triangles, as many per triangle as its area
@@ -190,8 +275,9 @@ func _plant_ridges() -> void:
 					# A clump of one to three round the spot.
 					for j in rng.randi_range(1, 3):
 						picks.append(base + Vector3(rng.randf_range(-3.0, 3.0), -0.4, rng.randf_range(-3.0, 3.0)))
+	var rows := []
 	if picks.is_empty():
-		return
+		return rows
 	# THREE SHAPES, NOT ONE (Fable AAA round 4, #6: "one lollipop tree duplicated across every
 	# hill"): round puffs, tall cone pines (the darker greens) and double-puff broadleaves,
 	# one MultiMesh per shape.
@@ -199,12 +285,12 @@ func _plant_ridges() -> void:
 	# ones): every ridge tree is now a lumpy cloud of puffs on a lavender trunk, as the Sweet
 	# Apple Acres trees in the valley are drawn; the round, the tall and the double keep their
 	# share of the hills and their draws.
-	var kinds: Array = [[_ridge_cloud_mesh(false), []], [_ridge_cloud_mesh(true), []], [_ridge_double_mesh(), []]]
+	var kinds: Array = [[], [], []]
 	for p in picks:
 		var k := 0 if rng.randf() < 0.45 else (1 if rng.randf() < 0.55 else 2)
-		(kinds[k][1] as Array).append(p)
+		(kinds[k] as Array).append(p)
 	for k in kinds.size():
-		var spots: Array = kinds[k][1]
+		var spots: Array = kinds[k]
 		if spots.is_empty():
 			continue
 		# CHUNKED (owner playtest 2026-12-19, lag): one MultiMesh per RIDGE_CHUNK square, so the
@@ -223,20 +309,18 @@ func _plant_ridges() -> void:
 		var first := true
 		for ck: Vector2i in cells:
 			var list: Array = cells[ck]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = kinds[k][0]
-			mm.instance_count = list.size()
-			for i in list.size():
-				mm.set_instance_transform(i, list[i][0])
-				mm.set_instance_color(i, list[i][1])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.name = ("RidgeTrees%d" % k) if first else ("RidgeTrees%d@%d_%d" % [k, ck.x, ck.y])
+			# The MultiMesh's own layout: three rows of basis and origin, then the colour.
+			var buf := PackedFloat32Array()
+			for e: Array in list:
+				var xf: Transform3D = e[0]
+				var col: Color = e[1]
+				buf.append_array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x,
+					xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
+					xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, col.r, col.g, col.b, col.a])
+			rows.append([k, ("RidgeTrees%d" % k) if first else ("RidgeTrees%d@%d_%d" % [k, ck.x, ck.y]),
+				list.size(), buf])
 			first = false
-			mmi.multimesh = mm
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mmi)
+	return rows
 
 
 const RIDGE_CHUNK := 60.0
@@ -477,7 +561,7 @@ static func _ridge_tree_mesh() -> Mesh:
 func _stand(path: String, at: Vector3, s: float, category: StringName) -> void:
 	if not ResourceLoader.exists(path):
 		return
-	var inst: Node3D = (load(path) as PackedScene).instantiate()
+	var inst: Node3D = (BakeScript.grab(path) as PackedScene).instantiate()
 	inst.position = at
 	inst.scale = Vector3.ONE * s
 	if path == RIM:
@@ -605,89 +689,16 @@ func _split_rim() -> void:
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
-		var centre := mi.global_transform * mi.get_aabb().get_center()
-		var sectors: Array[ImporterMesh] = []
-		for k in RIM_SECTORS:
-			sectors.append(ImporterMesh.new())
-		var ok := true
-		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
-			for slot in Mesh.ARRAY_MAX:
-				if arr[slot] != null and slot != Mesh.ARRAY_INDEX and not RIM_SPLIT_SLOTS.has(slot):
-					ok = false
-			if not ok or arr[Mesh.ARRAY_INDEX] == null:
-				ok = false
-				break
-			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			var tris: Array[PackedInt32Array] = []
-			for k in RIM_SECTORS:
-				tris.append(PackedInt32Array())
-			var xf := mi.global_transform
-			for t in idx.size() / 3:
-				var mid := xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
-				var ang := atan2(mid.z - centre.z, mid.x - centre.x) + PI
-				var k := clampi(int(ang / TAU * RIM_SECTORS), 0, RIM_SECTORS - 1)
-				tris[k].append(t)
-			var remap := PackedInt32Array()
-			remap.resize(verts.size())
-			for k in RIM_SECTORS:
-				if tris[k].is_empty():
-					continue
-				remap.fill(-1)
-				var used := PackedInt32Array()
-				var nidx := PackedInt32Array()
-				nidx.resize(tris[k].size() * 3)
-				var w := 0
-				for t in tris[k]:
-					for c in 3:
-						var v := idx[t * 3 + c]
-						if remap[v] < 0:
-							remap[v] = used.size()
-							used.append(v)
-						nidx[w] = remap[v]
-						w += 1
-				var out := []
-				out.resize(Mesh.ARRAY_MAX)
-				out[Mesh.ARRAY_INDEX] = nidx
-				out[Mesh.ARRAY_VERTEX] = _pick3(verts, used)
-				if arr[Mesh.ARRAY_NORMAL] != null:
-					out[Mesh.ARRAY_NORMAL] = _pick3(arr[Mesh.ARRAY_NORMAL], used)
-				if arr[Mesh.ARRAY_TANGENT] != null:
-					var src: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
-					var dst := PackedFloat32Array()
-					dst.resize(used.size() * 4)
-					for i in used.size():
-						for c in 4:
-							dst[i * 4 + c] = src[used[i] * 4 + c]
-					out[Mesh.ARRAY_TANGENT] = dst
-				if arr[Mesh.ARRAY_COLOR] != null:
-					var srcc: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-					var dstc := PackedColorArray()
-					dstc.resize(used.size())
-					for i in used.size():
-						dstc[i] = srcc[used[i]]
-					out[Mesh.ARRAY_COLOR] = dstc
-				for uv_slot in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-					if arr[uv_slot] != null:
-						var srcu: PackedVector2Array = arr[uv_slot]
-						var dstu := PackedVector2Array()
-						dstu.resize(used.size())
-						for i in used.size():
-							dstu[i] = srcu[used[i]]
-						out[uv_slot] = dstu
-				sectors[k].add_surface(Mesh.PRIMITIVE_TRIANGLES, out, [], {},
-					mi.get_active_material(si))
-		if not ok:
-			print("VALLEY_RIM split skipped: arrays it does not copy")
+		var rows: Array = _keep("sectors", mi.name, _rim_sectors.bind(rim, mi))
+		if rows.is_empty():
 			continue
-		for k in RIM_SECTORS:
-			if sectors[k].get_surface_count() == 0:
-				continue
-			sectors[k].generate_lods(25.0, 60.0, [])
+		for row: Array in rows:
+			var mesh: ArrayMesh = row[1]
+			for s in mesh.get_surface_count():
+				mesh.surface_set_material(s, mi.get_active_material(row[2][s]))
 			var part := MeshInstance3D.new()
-			part.name = "%s_sector%02d" % [mi.name, k]
-			part.mesh = sectors[k].get_mesh()
+			part.name = "%s_sector%02d" % [mi.name, row[0]]
+			part.mesh = mesh
 			part.transform = mi.transform
 			part.cast_shadow = mi.cast_shadow
 			part.layers = mi.layers
@@ -698,6 +709,98 @@ func _split_rim() -> void:
 		mi.get_parent().remove_child(mi)
 		mi.queue_free()
 	print("VALLEY_RIM split into %d sectors with LODs in %d ms" % [made, Time.get_ticks_msec() - t0])
+
+
+## [sector, its mesh, which of `mi`'s surfaces each of its own came from] for every wedge with
+## anything in it; nothing when `mi` carries arrays this does not copy.
+func _rim_sectors(rim: Node3D, mi: MeshInstance3D) -> Array:
+	_press_rim(rim)
+	var centre := mi.global_transform * mi.get_aabb().get_center()
+	var sectors: Array[ImporterMesh] = []
+	for k in RIM_SECTORS:
+		sectors.append(ImporterMesh.new())
+	var from: Array[PackedInt32Array] = []
+	for k in RIM_SECTORS:
+		from.append(PackedInt32Array())
+	var ok := true
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		for slot in Mesh.ARRAY_MAX:
+			if arr[slot] != null and slot != Mesh.ARRAY_INDEX and not RIM_SPLIT_SLOTS.has(slot):
+				ok = false
+		if not ok or arr[Mesh.ARRAY_INDEX] == null:
+			ok = false
+			break
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var tris: Array[PackedInt32Array] = []
+		for k in RIM_SECTORS:
+			tris.append(PackedInt32Array())
+		var xf := mi.global_transform
+		for t in idx.size() / 3:
+			var mid := xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
+			var ang := atan2(mid.z - centre.z, mid.x - centre.x) + PI
+			var k := clampi(int(ang / TAU * RIM_SECTORS), 0, RIM_SECTORS - 1)
+			tris[k].append(t)
+		var remap := PackedInt32Array()
+		remap.resize(verts.size())
+		for k in RIM_SECTORS:
+			if tris[k].is_empty():
+				continue
+			remap.fill(-1)
+			var used := PackedInt32Array()
+			var nidx := PackedInt32Array()
+			nidx.resize(tris[k].size() * 3)
+			var w := 0
+			for t in tris[k]:
+				for c in 3:
+					var v := idx[t * 3 + c]
+					if remap[v] < 0:
+						remap[v] = used.size()
+						used.append(v)
+					nidx[w] = remap[v]
+					w += 1
+			var out := []
+			out.resize(Mesh.ARRAY_MAX)
+			out[Mesh.ARRAY_INDEX] = nidx
+			out[Mesh.ARRAY_VERTEX] = _pick3(verts, used)
+			if arr[Mesh.ARRAY_NORMAL] != null:
+				out[Mesh.ARRAY_NORMAL] = _pick3(arr[Mesh.ARRAY_NORMAL], used)
+			if arr[Mesh.ARRAY_TANGENT] != null:
+				var src: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
+				var dst := PackedFloat32Array()
+				dst.resize(used.size() * 4)
+				for i in used.size():
+					for c in 4:
+						dst[i * 4 + c] = src[used[i] * 4 + c]
+				out[Mesh.ARRAY_TANGENT] = dst
+			if arr[Mesh.ARRAY_COLOR] != null:
+				var srcc: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+				var dstc := PackedColorArray()
+				dstc.resize(used.size())
+				for i in used.size():
+					dstc[i] = srcc[used[i]]
+				out[Mesh.ARRAY_COLOR] = dstc
+			for uv_slot in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+				if arr[uv_slot] != null:
+					var srcu: PackedVector2Array = arr[uv_slot]
+					var dstu := PackedVector2Array()
+					dstu.resize(used.size())
+					for i in used.size():
+						dstu[i] = srcu[used[i]]
+					out[uv_slot] = dstu
+			sectors[k].add_surface(Mesh.PRIMITIVE_TRIANGLES, out)
+			from[k].append(si)
+	if not ok:
+		print("VALLEY_RIM split skipped: arrays it does not copy")
+		return []
+	var rows := []
+	for k in RIM_SECTORS:
+		if sectors[k].get_surface_count() == 0:
+			continue
+		sectors[k].generate_lods(25.0, 60.0, [])
+		rows.append([k, sectors[k].get_mesh(), from[k]])
+	return rows
 
 
 static func _pick3(src: PackedVector3Array, used: PackedInt32Array) -> PackedVector3Array:

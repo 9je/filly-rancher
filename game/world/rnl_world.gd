@@ -32,13 +32,47 @@ var _trimeshes := {}
 
 func _trimesh(mesh: Mesh, both_faces: bool = false) -> Shape3D:
 	if not _trimeshes.has(mesh):
-		var shape := mesh.create_trimesh_shape()
+		var shape: ConcavePolygonShape3D = _keep("solid", _name_of(mesh), mesh.create_trimesh_shape)
 		# A TENT IS A SHEET YOU STAND INSIDE (playtest 2026-12-20 M3): a trimesh stops only what
 		# meets its faces from the front, so from inside the canvas her lens swung straight out
 		# through the wall (and she could walk out the same way). Its back faces collide too.
 		shape.backface_collision = both_faces
 		_trimeshes[mesh] = shape
 	return _trimeshes[mesh]
+
+
+## WORKED OUT ONCE, NOT EVERY START (world/valley_bake.gd): what the build below derives from the
+## map's own meshes. `_mesh_names` is how a piece is called between starts.
+const BAKE := "rnl"
+const BakeScript := preload("res://world/valley_bake.gd")
+## The functions whose answers are baked: change one and the bake is refused until it is run again.
+const BAKED_BY := {
+	"res://world/rnl_world.gd": ["_trimesh", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
+		"_canopy_kept", "_canopy_cut", "_pressed_hill", "_subdivided", "_mid", "_rect_distance",
+		"_find_trunk_offset", "_bark", "_measure_trunk", "_underlay_sheet"],
+	"res://systems/prop_detail.gd": ["budget", "trim", "_lod_index_count", "_lod_indices", "_all_lods"],
+}
+var _mesh_names := {}
+
+
+static func bake_files() -> Array[String]:
+	return [DIR + "ground.glb", DIR + "backdrop.glb", DIR + "props_lib.glb", DIR + "height.bin",
+		DIR + "height.json", DIR + "placements.json"]
+
+
+static func bake_mark() -> String:
+	return BakeScript.mark(bake_files(), [RnlLayout.CLEARINGS, RnlLayout.active, PAD_FALLOFF, CANOPY_CUTS,
+		TERRAFORM_FALLOFF, FIT_STEP, PropDetailScript.TRIS_PER_M, PropDetailScript.MIN_TRIS,
+		PropDetailScript.KEEP_PART, PropDetailScript.enabled])
+
+
+func _keep(part: String, key: String, make: Callable) -> Variant:
+	return BakeScript.keep(BAKE, part, key, make)
+
+
+func _name_of(mesh: Mesh) -> String:
+	return str(_mesh_names.get(mesh, "?%d" % mesh.get_instance_id()))
+
 
 var heights := PackedFloat32Array()
 var h_origin := Vector2.ZERO
@@ -86,22 +120,30 @@ var wade_off := false
 
 func build() -> void:
 	var t := Time.get_ticks_msec()
+	var c := BootClock.now()
+	BakeScript.open(BAKE, bake_mark(), BakeScript.code(BAKED_BY))
+	c = BootClock.lap("rnl bake open", c)
 	_load_heights()
 	_level_pads()
-	var gs := load(DIR + "ground.glb") as PackedScene
+	c = BootClock.lap("rnl heights", c)
+	var gs := BakeScript.grab(DIR + "ground.glb") as PackedScene
 	var ground := gs.instantiate() as Node3D
 	ground.name = "Ground"
 	add_child(ground)
+	c = BootClock.lap("rnl ground load", c)
 	ToonStyler.style(ground, &"prop", null, 1.0)
 	_wear_blends(ground)
 	_pave_town(ground)
 	_paint_grass(ground)
+	c = BootClock.lap("rnl ground style", c)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		c = BootClock.now()
 		_level_mesh(mi)
 		_hide_tool_faces(mi)
 		# The hills cast no shadow (2026-12-22): from the west one covered the whole farm for all
 		# of dusk. Houses, trees and ponies still do, and a slope still has its own dark side.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c = BootClock.lap("rnl ground level", c)
 		if not wade_off and Wade.is_water(mi):
 			# The see-through tube (toon.gdshader) would cut a hole in the water over her hooves.
 			mi.set_instance_shader_parameter(&"see_exempt", 1.0)
@@ -110,42 +152,60 @@ func build() -> void:
 		body.collision_layer = LayersScript.TERRAIN
 		body.collision_mask = 0
 		var shape := CollisionShape3D.new()
-		shape.shape = mi.mesh.create_trimesh_shape()
+		shape.shape = _keep("ground solid", mi.name, mi.mesh.create_trimesh_shape)
 		body.add_child(shape)
 		mi.add_child(body)
+		c = BootClock.lap("rnl ground collider", c)
+	c = BootClock.now()
 	if not wade_off:
 		wade = Wade.new()
 		wade.name = "Wade"
 		add_child(wade)
+	c = BootClock.lap("rnl wade", c)
 	_pad_underlay()
+	c = BootClock.lap("rnl underlay", c)
 	print("RNL_T ground %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
-	var bs := load(DIR + "backdrop.glb") as PackedScene
+	# The bodies join the world whole, at the end: a shape added to one already in it makes the
+	# engine rebuild the body, and there are thousands (3 s of every boot).
+	_loose = true
+	c = BootClock.now()
+	var bs := BakeScript.grab(DIR + "backdrop.glb") as PackedScene
 	if bs != null:
 		var backdrop := bs.instantiate() as Node3D
 		backdrop.name = "Backdrop"
 		add_child(backdrop)
+		c = BootClock.lap("rnl backdrop load", c)
 		ToonStyler.style(backdrop, &"prop", null, 1.0)
+		c = BootClock.lap("rnl backdrop style", c)
 		for mi: MeshInstance3D in backdrop.find_children("*", "MeshInstance3D", true, false):
+			_mesh_names[mi.mesh] = "backdrop " + str(mi.name)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			c = BootClock.now()
 			_clear_canopy(mi)
+			c = BootClock.lap("rnl canopy cut", c)
 			_solid_backdrop(mi)
+			c = BootClock.lap("rnl backdrop solids", c)
 			_green_near_mountain(mi)
 			_hide_tool_faces(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	_build_props()
 	print("RNL_T props %d" % (Time.get_ticks_msec() - t))
+	if BakeScript.baking:
+		print("RNL_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
+	BakeScript.close(BAKE)
 
 
 func _build_props() -> void:
 	var f := FileAccess.open(DIR + "placements.json", FileAccess.READ)
+	var c := BootClock.now()
 	placements = JSON.parse_string(f.get_as_text())
-	var t := Time.get_ticks_msec()
-	var lib := (load(DIR + "props_lib.glb") as PackedScene).instantiate() as Node3D
-	print("RNL_T lib_load %d" % (Time.get_ticks_msec() - t))
+	c = BootClock.lap("props placements json", c)
+	var lib := (BakeScript.grab(DIR + "props_lib.glb") as PackedScene).instantiate() as Node3D
+	c = BootClock.lap("props lib load", c)
 	ToonStyler.style(lib, &"prop", null, 1.0)
-	print("RNL_T lib_style %d" % (Time.get_ticks_msec() - t))
+	c = BootClock.lap("props lib style", c)
 	var meshes := {}
 	# Each source material's styled twin, by name, for TEXTURE_DONOR.
 	var by_src := {}
@@ -156,7 +216,14 @@ func _build_props() -> void:
 				by_src[String(src.resource_name)] = mi.get_active_material(i)
 	for mi: MeshInstance3D in lib.find_children("*", "MeshInstance3D", true, false):
 		var key := String(mi.name) if not String(mi.name).begins_with("Mesh") else String(mi.get_parent().name)
-		var mesh := mi.mesh.duplicate() as Mesh
+		# A copy of our own to dress, with its detail by size: the props were authored far denser
+		# than they read on screen (systems/prop_detail.gd; playtest 2026-12-21 N5).
+		var tc := BootClock.now()
+		var mesh: Mesh = _keep("prop", key, func() -> Mesh:
+			return PropDetailScript.trim(mi.mesh.duplicate() as Mesh, _placed_scale(key)))
+		BootClock.lap("props (in lib dress) copy+trim", tc)
+		meshes[key] = mesh
+		_mesh_names[mesh] = key
 		for i in mesh.get_surface_count():
 			var mat := mi.get_active_material(i)
 			var src_mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
@@ -176,11 +243,9 @@ func _build_props() -> void:
 					mat = glass
 				if _is_two_sided(key, src_name):
 					mat = two_sided(mat)
-				mesh.surface_set_material(i, mat)
-		# Detail by size: the props were authored far denser than they read on screen
-		# (systems/prop_detail.gd; playtest 2026-12-21 N5).
-		meshes[key] = PropDetailScript.trim(mesh, _placed_scale(key))
+			mesh.surface_set_material(i, mat if mat != null else mi.mesh.surface_get_material(i))
 	lib.free()
+	c = BootClock.lap("props lib dress", c)
 	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
 	var holder := Node3D.new()
@@ -190,11 +255,9 @@ func _build_props() -> void:
 	solids.name = "PropSolids"
 	solids.collision_layer = LayersScript.PROPS
 	solids.collision_mask = 0
-	# The bodies join the world whole, at the end: a shape added to one already in it makes the
-	# engine rebuild the body, and there are thousands (3 s of every boot).
-	_loose = true
 	var missing := 0
 	_find_keep_out()
+	c = BootClock.now()
 	for key: String in placements:
 		var entry: Dictionary = placements[key]
 		var mesh: Mesh = meshes.get(key)
@@ -218,14 +281,18 @@ func _build_props() -> void:
 				continue
 			if key.contains("hill") and size.x * size.y * gx.basis.get_scale().x * gx.basis.get_scale().z > 300.0 \
 					and _over_clearing(gx * _local_aabb(lo, hi)):
+				var kc := BootClock.now()
 				_terraform(holder, solids, mesh, gx, key)
+				BootClock.lap("props (in place) terraform", kc)
 				continue
 			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
 			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
 				continue
 			kept.append(raw)
 			if is_tree:
+				var oc := BootClock.now()
 				tree_spots.append(gx * _trunk_offset(mesh, key))
+				BootClock.lap("props (in place) trunk offset", oc)
 		xfs = kept
 		# ONE MULTIMESH PER PROP PER PROP_CHUNK SQUARE (owner playtest 2026-12-19: "pretty freaking
 		# laggy"). A single MultiMesh spanning the map is never culled: every pool-table chair and
@@ -243,9 +310,12 @@ func _build_props() -> void:
 				catapult.setup(mesh, xf, _trimesh)
 				holder.add_child(catapult)
 				continue
+			var sc := BootClock.now()
 			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
+			sc = BootClock.lap("props (in place) collider", sc)
 			if is_tree:
 				_canopy(xf, mesh)
+				BootClock.lap("props (in place) canopy", sc)
 			if key == "rnl_lamppost":
 				lamp_heads.append(xf * LAMP_HEAD_LOCAL)
 			var wsz := (xf * _local_aabb(lo, hi)).size
@@ -275,11 +345,14 @@ func _build_props() -> void:
 				mmi.visibility_range_end = SMALL_RANGE
 				mmi.visibility_range_end_margin = 6.0
 			holder.add_child(mmi)
+	c = BootClock.lap("props place", c)
 	_dress(meshes, holder, solids)
+	c = BootClock.lap("props dressing", c)
 	_loose = false
-	for body: StaticBody3D in [solids, _trunk_body, _canopy_body]:
+	for body: StaticBody3D in [solids, _trunk_body, _canopy_body, _backdrop_body]:
 		if body != null and body.get_parent() == null:
 			add_child(body)
+	c = BootClock.lap("props bodies join", c)
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
 
 
@@ -448,12 +521,14 @@ const DRESS_SKIP := ["rnl_bigtreelog", "ss_everfree_plant"]
 
 
 func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
+	var c := BootClock.now()
 	if not FileAccess.file_exists(DRESSING) or not RnlLayout.active \
 			or OS.get_cmdline_user_args().has("--no-dressing"):
 		return
 	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
 	if not rows is Array:
 		return
+	c = BootClock.lap("dress (in) json", c)
 	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
 	# hundreds of belt trees are only drawn near the player.
 	var by_key := {}
@@ -478,6 +553,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)))
 		if list.is_empty():
 			continue
+		c = BootClock.now()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -490,15 +566,19 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 			var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * sc),
 				Vector3(x, surface_at(x, z) + float(r[3]), z))
 			mm.set_instance_transform(i, xf)
+			c = BootClock.lap("dress (in) place", c)
 			_collider(solids, xf, lo, hi, size, key.to_lower().contains("tree"), mesh, key)
+			c = BootClock.lap("dress (in) collider", c)
 			if key.to_lower().contains("tree"):
 				_canopy(xf, mesh)
+				c = BootClock.lap("dress (in) canopy", c)
 			n += 1
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key + "_dressing"
 		mmi.multimesh = mm
 		mmi.visibility_range_end = DRESS_RANGE
 		holder.add_child(mmi)
+		c = BootClock.lap("dress (in) add", c)
 	print("RNL_DRESSING %d in %d chunks" % [n, by_key.size()])
 
 
@@ -719,7 +799,6 @@ func _solid_backdrop(mi: MeshInstance3D) -> void:
 		_backdrop_body.name = "BackdropSolids"
 		_backdrop_body.collision_layer = LayersScript.PROPS
 		_backdrop_body.collision_mask = 0
-		add_child(_backdrop_body)
 	var tree := false
 	for si in mi.mesh.get_surface_count():
 		var m := mi.mesh.surface_get_material(si)
@@ -808,16 +887,32 @@ func _clear_canopy(mi: MeshInstance3D) -> void:
 			hit = true
 	if not hit or not RnlLayout.active:
 		return
-	var src := mi.mesh as ArrayMesh
-	if src == null:
+	if not mi.mesh is ArrayMesh:
 		return
+	var xf := mi.global_transform
+	var cut: Dictionary = _keep("canopy", mi.name, _canopy_kept.bind(mi.mesh, xf))
+	if cut.is_empty():
+		return
+	var out: ArrayMesh = cut.mesh
+	for si in out.get_surface_count():
+		out.surface_set_material(si, mi.get_active_material(cut.from[si]))
+	_mesh_names[out] = "backdrop " + str(mi.name)
+	mi.mesh = out
+	for si in out.get_surface_count():
+		mi.set_surface_override_material(si, null)
+	print("RNL_CANOPY cut %d triangles from %s" % [cut.removed, mi.name])
+
+
+## `src` without the triangles _canopy_cut() takes: {mesh, from: the surface each of its own came
+## from, removed}, or nothing when it loses none.
+static func _canopy_kept(src: ArrayMesh, xf: Transform3D) -> Dictionary:
 	var canopy := false
 	for si in src.get_surface_count():
 		var sm := src.surface_get_material(si)
 		if sm != null and String(sm.resource_name).contains("everfree_canopy"):
 			canopy = true
 	var out := ArrayMesh.new()
-	var xf := mi.global_transform
+	var from := PackedInt32Array()
 	var removed := 0
 	for si in src.get_surface_count():
 		var arr := src.surface_get_arrays(si)
@@ -839,12 +934,8 @@ func _clear_canopy(mi: MeshInstance3D) -> void:
 		if keep.is_empty():
 			continue
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(si))
-	if removed > 0:
-		mi.mesh = out
-		for si in out.get_surface_count():
-			mi.set_surface_override_material(si, null)
-		print("RNL_CANOPY cut %d triangles from %s" % [removed, mi.name])
+		from.append(si)
+	return {"mesh": out, "from": from, "removed": removed} if removed > 0 else {}
 
 
 ## The local bounds in Godot axes ((x, z, -y) of Blender's).
@@ -883,6 +974,24 @@ func _over_clearing(box: AABB) -> bool:
 ## subdivided (the source is ~220 triangles) and pressed down to the floor inside each clearing,
 ## easing back up over TERRAFORM_FALLOFF metres. Only ever lowered, never raised.
 func _terraform(holder: Node3D, solids: StaticBody3D, mesh: Mesh, xf: Transform3D, key: String) -> void:
+	var made: Dictionary = _keep("hill", "%s %s" % [key, xf.origin], _pressed_hill.bind(mesh, xf))
+	var out: ArrayMesh = made.mesh
+	for si in out.get_surface_count():
+		out.surface_set_material(si, mesh.surface_get_material(si))
+	var mi := MeshInstance3D.new()
+	mi.name = key + "_terraformed"
+	mi.mesh = out
+	mi.transform = xf
+	holder.add_child(mi)
+	var tri := CollisionShape3D.new()
+	tri.shape = made.solid
+	tri.transform = xf
+	solids.add_child(tri)
+	print("RNL_TERRAFORM %s at %s lowered %d vertices" % [key, xf.origin, made.moved])
+
+
+## {mesh, solid, moved}: `mesh` standing at `xf`, split finer and pressed down in the clearings.
+func _pressed_hill(mesh: Mesh, xf: Transform3D) -> Dictionary:
 	var inv := xf.affine_inverse()
 	var out := ArrayMesh.new()
 	var moved := 0
@@ -910,17 +1019,7 @@ func _terraform(holder: Node3D, solids: StaticBody3D, mesh: Mesh, xf: Transform3
 			st.add_vertex(inv * w)
 		st.generate_normals()
 		st.commit(out)
-		out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(si))
-	var mi := MeshInstance3D.new()
-	mi.name = key + "_terraformed"
-	mi.mesh = out
-	mi.transform = xf
-	holder.add_child(mi)
-	var tri := CollisionShape3D.new()
-	tri.shape = out.create_trimesh_shape()
-	tri.transform = xf
-	solids.add_child(tri)
-	print("RNL_TERRAFORM %s at %s lowered %d vertices" % [key, xf.origin, moved])
+	return {"mesh": out, "solid": out.create_trimesh_shape(), "moved": moved}
 
 
 static func _rect_distance(r: Rect2, p: Vector2) -> float:
@@ -1046,8 +1145,12 @@ var _trunks: Dictionary = {}
 ## at the origin was in the wrong place: you bumped into air and walked through the bark. The
 ## middle of the mesh's lowest fifth is the trunk.
 func _trunk_offset(mesh: Mesh, key: String) -> Vector3:
-	if _trunks.has(key):
-		return _trunks[key]
+	if not _trunks.has(key):
+		_trunks[key] = _keep("trunk offset", key, _find_trunk_offset.bind(mesh))
+	return _trunks[key]
+
+
+static func _find_trunk_offset(mesh: Mesh) -> Vector3:
 	var lo := INF
 	var hi := -INF
 	var all := PackedVector3Array()
@@ -1064,9 +1167,7 @@ func _trunk_offset(mesh: Mesh, key: String) -> Vector3:
 		if v.y <= cut:
 			sum += Vector3(v.x, 0.0, v.z)
 			n += 1
-	var off := sum / n if n > 0 else Vector3.ZERO
-	_trunks[key] = off
-	return off
+	return sum / n if n > 0 else Vector3.ZERO
 
 
 ## The trunk at her height, for a tree standing at `scale`: [its middle in the mesh's own space,
@@ -1085,7 +1186,8 @@ func _trunk_fit(mesh: Mesh, scale: float) -> Array:
 	var step := roundi(log(maxf(scale, 0.0001)) / log(FIT_STEP))
 	var key := [mesh, step]
 	if not _trunk_fits.has(key):
-		_trunk_fits[key] = _measure_trunk(_bark(mesh), pow(FIT_STEP, step))
+		_trunk_fits[key] = _keep("trunk fit", "%s:%d" % [_name_of(mesh), step], func() -> Array:
+			return _measure_trunk(_bark(mesh), pow(FIT_STEP, step)))
 	var fit: Array = _trunk_fits[key]
 	return [fit[0], clampf(float(fit[1]) * scale, TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
 
@@ -1168,6 +1270,19 @@ const UNDERLAY_GREEN := Color(0.8, 0.86, 0.38)
 func _pad_underlay() -> void:
 	if _pads.is_empty():
 		return
+	var mi := MeshInstance3D.new()
+	mi.name = "PadUnderlay"
+	mi.mesh = _keep("underlay", "sheet", _underlay_sheet)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = UNDERLAY_GREEN
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _underlay_sheet() -> ArrayMesh:
 	var step := maxf(h_step, 1.0)
 	var verts := PackedVector3Array()
 	var index := PackedInt32Array()
@@ -1208,16 +1323,7 @@ func _pad_underlay() -> void:
 	arrays[Mesh.ARRAY_INDEX] = index
 	var sheet := ArrayMesh.new()
 	sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mi := MeshInstance3D.new()
-	mi.name = "PadUnderlay"
-	mi.mesh = sheet
-	var m := StandardMaterial3D.new()
-	m.albedo_color = UNDERLAY_GREEN
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	return sheet
 
 
 ## How far the pads moved the ground at (x, z): 0 away from every clearing.
@@ -1238,7 +1344,18 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 			hit = true
 	if src == null or not hit:
 		return
-	var xf := mi.global_transform
+	var out: ArrayMesh = _keep("level", mi.name, _levelled.bind(src, mi.global_transform, mi.name))
+	if out == null:
+		return
+	for si in out.get_surface_count():
+		out.surface_set_material(si, mi.get_active_material(si))
+	mi.mesh = out
+	for si in out.get_surface_count():
+		mi.set_surface_override_material(si, null)
+
+
+## `src` with its corners moved onto the pads, or null when none moves.
+func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 	var inv := xf.affine_inverse()
 	var out := ArrayMesh.new()
 	var moved := 0
@@ -1259,12 +1376,10 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 				moved += 1
 		arr[Mesh.ARRAY_VERTEX] = verts
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(si, mi.get_active_material(si))
-	if moved > 0:
-		mi.mesh = out
-		for si in out.get_surface_count():
-			mi.set_surface_override_material(si, null)
-		print("RNL_PAD_MESH %s moved %d" % [mi.name, moved])
+	if moved == 0:
+		return null
+	print("RNL_PAD_MESH %s moved %d" % [called, moved])
+	return out
 
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).

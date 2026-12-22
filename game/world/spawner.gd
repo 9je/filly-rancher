@@ -280,18 +280,35 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 	# it was booted into rather than claiming DAWN forever.
 	_last_phase = phase
 	_last_weather = weather
+	var slot := 0
+	for pick: Array in draw_herd(phase, weather):
+		var pony := _spawn_one(pick[0], pick[1], slot)
+		if pony != null:
+			_spawned.append(pony)
+			_marker_by_pony[pony.get_instance_id()] = pick[1]
+		slot += 1
+		if pace.is_valid():
+			await pace.call(_spawned.size(), WORLD_PONY_BUDGET)
+	slot = int(await _fill_stock_paced(slot, pace)) if pace.is_valid() else _fill_stock(slot)
+	_next_slot = slot
+	return _spawned.size()
 
+
+## WHO STANDS WHERE AT THIS HOUR, as [PonyData, ZoneMarker] in slot order; nobody is built. The
+## same answer every time until somebody is, so the boot asks early and has their models read on
+## worker threads while the valley goes up (lag 1A: 2 s of every start).
+func draw_herd(phase: int, weather: int) -> Array[Array]:
+	var picks: Array[Array] = []
 	var markers := get_markers()
 	if markers.is_empty():
 		push_error("Spawner: no ZoneMarker found under '%s' -- nothing to populate" % zones_path)
-		return 0
+		return picks
 
 	var entries := _spawnable_entries()
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = spawn_seed
 
-	var slot := 0
 	var taken := _owned()
 	for marker: ZoneMarker in markers:
 		var pool := _pool_for(marker, entries, phase, weather)
@@ -339,18 +356,9 @@ func populate_paced(phase: int, weather: int, pace: Callable) -> int:
 				push_error("Spawner: SpawnTable.draw() returned null for zone '%s' slot %d"
 					% [marker.zone_id, i])
 				continue
-			var pony := _spawn_one(data, marker, slot)
-			if pony != null:
-				_spawned.append(pony)
-				_marker_by_pony[pony.get_instance_id()] = marker
-			slot += 1
-			if pace.is_valid():
-				await pace.call(_spawned.size(), WORLD_PONY_BUDGET)
+			picks.append([data, marker])
 		taken.merge(drawn_here)
-
-	slot = int(await _fill_stock_paced(slot, pace)) if pace.is_valid() else _fill_stock(slot)
-	_next_slot = slot
-	return _spawned.size()
+	return picks
 
 
 ## THE SKY CHANGED, so the herd changes with it. Every wild pony whose conditions no
@@ -1088,7 +1096,9 @@ func _spawnable_entries() -> Array[PonyData]:
 ## her palette triple plus her base model, or {} for a named pony whose look is her model.
 func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 		look: Dictionary = {}) -> CharacterBody3D:
+	var c := BootClock.now()
 	var pony: CharacterBody3D = PonyScene.instantiate()
+	c = BootClock.lap("spawn scene", c)
 	pony.name = "Pony%02d_%s" % [slot, data.id]
 	pony.roam_radius = marker.roam_radius
 
@@ -1114,17 +1124,23 @@ func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 	# that moment as her roaming anchor, and a pony added at the origin and moved
 	# afterwards spends the rest of her life being leashed back to the origin
 	# (pony.gd's setup() doc says so explicitly).
+	c = BootClock.now()
 	pony.position = to_local(_ground_point(marker, slot))
+	c = BootClock.lap("spawn ground point", c)
 	add_child(pony)
+	c = BootClock.lap("spawn add", c)
 	# BEFORE setup(), and that ordering is now load bearing. setup() is what builds the
 	# body, and which base model it builds is a property of her look; set_stock() after the
 	# fact could only re-tint a body that had already been built from the wrong mesh. It is
 	# a no op for a named pony, who passes an empty look.
 	if not look.is_empty():
 		pony.set_stock(look)
+	c = BootClock.now()
 	pony.setup(data)
+	c = BootClock.lap("spawn setup (all pony)", c)
 	# AFTER setup(), so a listener may read get_data() straight off the signal's argument.
 	pony_spawned.emit(pony)
+	BootClock.lap("spawn signal", c)
 	return pony
 
 
