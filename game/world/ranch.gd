@@ -13103,6 +13103,9 @@ func guide_target() -> Node3D:
 	return _guide_node if _guide_node != null and is_instance_valid(_guide_node) else null
 
 
+const GUIDE_WITH_HER := 30.0
+
+
 func _guide_state() -> Dictionary:
 	var story: Story = get_story()
 	var s := {"has_scoop": story != null and story.has_flag("has_scoop"), "mail": false, "news": false, "bag": 0,
@@ -13134,7 +13137,11 @@ func _guide_state() -> Dictionary:
 	s["objective_goal"] = StringName(obj.get("goal", &""))
 	# Showing the new steward round (systems/tour.gd): the place steps lead the compass.
 	s["tour"] = String(obj.get("id", "")).begins_with("tour_")
-	s["sighting"] = _guide_sighting() != null and bool(happenings.call("sighting_leads"))
+	# (And for as long as you are with her: the trail turned for home in the middle of Braeburn's
+	# game, days_film.gd 2026-12-22.)
+	var seen := _guide_sighting()
+	s["sighting"] = seen != null and (bool(happenings.call("sighting_leads"))
+		or player != null and seen.global_position.distance_to(player.global_position) < GUIDE_WITH_HER)
 	s["bloomed"] = _bloom_call_place() != null
 	return s
 
