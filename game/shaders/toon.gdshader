@@ -77,6 +77,9 @@ uniform vec3 window_tint = vec3(1.0, 0.80, 0.46);
 uniform sampler2D window_mask : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
+// 1 where the glow comes from a picture (a lit sign): its own colors shine, a little by day and
+// more after dark. Without it the sign was one white board (the burger joint, 2026-12-22).
+uniform float emission_pictured = 0.0;
 
 // A Mane Six body whose cutie mark the export stretched over its whole texture: the texture is
 // drawn only where she faces sideways (her flanks), and her plain coat everywhere else, so the
@@ -467,7 +470,8 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.38, 0.68, 0.92), 0.85 * (1.0 - smoothstep(0.06, 0.24, up)));
 		ALBEDO = mix(ALBEDO, vec3(0.94, 0.98, 1.0), 1.0 - smoothstep(lap, lap + 0.012, up));
 	}
-	EMISSION = emission * emission_energy + window_tint * vec3(1.0, 0.9, 0.83) * lit_window * window_energy;
+	EMISSION = emission * emission_energy * mix(vec3(1.0), ALBEDO * (0.12 + 0.55 * clamp(night_glow, 0.0, 1.0)), emission_pictured)
+		+ window_tint * vec3(1.0, 0.9, 0.83) * lit_window * window_energy;
 	ROUGHNESS = 1.0;
 	// No sky reflection: the engine's default 0.5 specular laid a Fresnel sheen of the sky
 	// round every silhouette, the glossy plastic look (Fable AAA round 2, #3).

@@ -112,6 +112,14 @@ func _asis(ranch: Node, w: Object) -> void:
 				var dir := cam.project_ray_normal(px)
 				var rows := []
 				for id in RenderingServer.instances_cull_ray(from, from + dir * 900.0, cam.get_world_3d().scenario):
+					# Batched props are only named with their box: their triangles are many copies.
+					var mm := instance_from_id(id) as MultiMeshInstance3D
+					if mm != null and mm.is_visible_in_tree() and mm.multimesh != null and mm.multimesh.mesh != null:
+						for c in mm.multimesh.instance_count:
+							var tb: AABB = mm.global_transform * mm.multimesh.get_instance_transform(c) * mm.multimesh.mesh.get_aabb()
+							if tb.intersects_ray(from, dir) != null and tb.get_center().distance_to(from) < 90.0:
+								print("DAWN batch %.0f m %s box=%s" % [tb.get_center().distance_to(from), mm.get_path(), tb])
+						continue
 					var g := instance_from_id(id) as MeshInstance3D
 					if g == null or g.mesh == null or not g.is_visible_in_tree():
 						continue
