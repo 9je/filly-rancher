@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque, specular_disabled;
 
+#include "res://shaders/gray.gdshaderinc"
 global uniform float dread;
 
 uniform int pattern = 0;
@@ -60,7 +61,7 @@ void fragment() {
 	}
 	float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
 	rgb = mix(rgb, vec3(lum) * vec3(0.96, 0.99, 1.02), clamp(dread, 0.0, 1.0) * 0.62);
-	ALBEDO = rgb;
+	ALBEDO = drained(rgb, wpos);
 	ROUGHNESS = 1.0;
 }
 
