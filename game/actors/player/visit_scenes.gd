@@ -19,6 +19,7 @@ extends Node
 
 const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
+const LayersScript := preload("res://world/collision_layers.gd")
 
 const VISITS := [
 	# T8F2: "Would you like to meet my bunnies?" was said in her first meeting and went
@@ -33,7 +34,9 @@ const VISITS := [
 		"scene": "applejack_applemov", "days": 1, "settle": 20.0},
 ]
 ## How near her pen's gate you must be (flat meters).
-const NEAR := 10.0
+## (6, was 10: N67, "triggered random af": it fired as you passed two pens away. You also have to
+## be looking at her pen, _looking_at().)
+const NEAR := 6.0
 ## How often the conditions are read (seconds).
 const POLL := 0.5
 ## Where the scene stands her: this far out of the gate.
@@ -97,7 +100,9 @@ func _physics_process(delta: float) -> void:
 	var pens := _penned_now(r)
 	var gates := {}
 	for id: StringName in pens:
-		gates[id] = (pens[id] as Pen).gate_point()
+		var pen := pens[id] as Pen
+		# A pen you are not looking at is out of reach: nothing starts behind your back.
+		gates[id] = pen.gate_point() if _looking_at(pen) else pen.gate_point() + Vector3(0, 0, 9999.0)
 	var v := check(gs.get("story"), gates, int(world.call("cycle_index")),
 		int(world.call("phase")) == WorldStateScript.Phase.DAY, player.global_position, dt, _quiet(r, player))
 	if not v.is_empty():
@@ -167,13 +172,57 @@ func _quiet(r: Node, player: Node3D) -> bool:
 	return player.process_mode != Node.PROCESS_MODE_DISABLED
 
 
-## Where a visit at `pen` is staged: her spot just out of the gate, and the way out (to you).
+## Where a visit at `pen` is staged: her spot just out of the gate, and the way out (to you). If
+## the ground there climbs or something stands on it, the pen's next side round that is level and
+## clear (N67: "player is halfway in a mountain"; south of the second pen the hill starts).
 static func stage_of(pen: Pen) -> Array:
 	var g := pen.gate_point()
 	var out := g - pen.global_position
 	out.y = 0.0
-	out = out.normalized() if out.length() > 0.1 else Vector3(0, 0, 1)
-	return [g + out * OUT_OF_GATE, out]
+	var reach := out.length()
+	out = out.normalized() if reach > 0.1 else Vector3(0, 0, 1)
+	var best := [g + out * OUT_OF_GATE, out]
+	if not pen.is_inside_tree():
+		return best
+	var low := INF
+	for turn: float in [0.0, PI * 0.5, -PI * 0.5, PI]:
+		var o := out.rotated(Vector3.UP, turn)
+		var spot := pen.global_position + o * (reach + OUT_OF_GATE)
+		var off := _roughness(pen, spot, o)
+		if off < low - 0.01:
+			low = off
+			best = [Vector3(spot.x, g.y, spot.z), o]
+		if low < 0.35:
+			break
+	return best
+
+
+## How unfit the ground is for a scene at `spot` facing `out`: the most any point her actors and
+## cameras use stands off the pen's own level, plus a lot for anything solid on it.
+static func _roughness(pen: Pen, spot: Vector3, out: Vector3) -> float:
+	var space := pen.get_world_3d().direct_space_state
+	var side := Vector3(-out.z, 0.0, out.x)
+	var most := 0.0
+	for p: Vector2 in [Vector2.ZERO, Vector2(2.2, 0), Vector2(4.4, 0), Vector2(6.5, 0),
+			Vector2(1, 3.5), Vector2(4, 3.5), Vector2(1, -3.5), Vector2(4, -3.5)]:
+		var at := spot + out * p.x + side * p.y
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0),
+			at - Vector3(0, 30, 0), LayersScript.TERRAIN | LayersScript.PROPS))
+		if not hit.is_empty():
+			most = maxf(most, absf((hit["position"] as Vector3).y - pen.global_position.y))
+	return most
+
+
+## The lens is on her pen (or near enough), so the scene starts from what you were looking at.
+static func _looking_at(pen: Pen) -> bool:
+	var cam := pen.get_viewport().get_camera_3d() if pen.is_inside_tree() else null
+	if cam == null:
+		return true
+	var to := pen.global_position - cam.global_position
+	var fwd := -cam.global_basis.z
+	to.y = 0.0
+	fwd.y = 0.0
+	return fwd.normalized().dot(to.normalized()) > 0.6
 
 
 func _play(v: Dictionary, pen: Pen) -> void:
