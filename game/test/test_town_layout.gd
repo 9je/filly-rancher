@@ -188,3 +188,13 @@ func test_the_trail_goes_round_a_shut_ring() -> void:
 		assert_gt(at.distance_to(c), 17.5, "never through it")
 		steps += 1
 	assert_lt(steps, 100, "past it")
+
+
+## --visit film, 2026-12-22: 1.6 m in front of the request board E did nothing.
+func test_the_board_answers_from_in_front_of_it() -> void:
+	var board: Node3D = _ranch.get_node(^"Buildings/Board")
+	var you: Node3D = _ranch.get("player")
+	var was := you.global_position
+	you.global_position = board.global_position + board.global_basis.z.normalized() * (float(board.get("depth")) * 0.5 + 2.0)
+	assert_true(_ranch.call("is_near_board"))
+	you.global_position = was

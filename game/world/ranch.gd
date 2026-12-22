@@ -6449,12 +6449,9 @@ func get_compendium() -> Compendium:
 ## game beside it; a predicate that answers "am I at the board" should answer that and not
 ## also arbitrate.
 func is_near_board() -> bool:
-	var board := get_node_or_null(^"Buildings/Board") as Node3D
-	if board == null:
-		return false
-	var gap := Vector2(player.global_position.x - board.global_position.x,
-		player.global_position.z - board.global_position.z).length()
-	return gap <= BOARD_RADIUS
+	# From the board on the wall, not the middle of the house behind it: that left one step in front of
+	# it where E answered (days_film.gd --visit, 2026-12-22).
+	return get_node_or_null(^"Buildings/Board") != null and _door_gap(^"Buildings/Board") <= BOARD_RADIUS
 
 
 ## Show her what the board is asking for.
@@ -6747,7 +6744,7 @@ func interaction_candidates() -> Array[Dictionary]:
 			InteractionScript.Kind.MARKET, _door_gap(^"Buildings/Market")))
 	if is_near_board():
 		out.append(InteractionScript.candidate(
-			InteractionScript.Kind.BOARD, _flat_gap_to(^"Buildings/Board")))
+			InteractionScript.Kind.BOARD, _door_gap(^"Buildings/Board")))
 	if is_near_mailbox():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MAILBOX, _flat_gap_to(^"Buildings/Mailbox"), str(_unread_count())))
@@ -10077,8 +10074,8 @@ func _interaction_doors() -> Array[Dictionary]:
 		if node == null:
 			continue
 		var at := Vector2(node.global_position.x, node.global_position.z)
-		# The Market and the Depot open from the middle of their front walls (_door_gap).
-		if path == "Buildings/Market" or path == "Buildings/Depot":
+		# These open from the middle of their front walls (_door_gap).
+		if path in ["Buildings/Market", "Buildings/Depot", "Buildings/Board"]:
 			var door: Vector3 = node.global_position \
 				+ node.global_transform.basis.z * (float(node.get("depth")) * 0.5)
 			at = Vector2(door.x, door.z)
