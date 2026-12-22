@@ -77,7 +77,7 @@ func _setup() -> void:
 		gems.append({"at": at, "node": g, "beam": beam, "cue": cue, "st": &"in", "t": 0.0})
 	bird = CrittersScript.bird(Color(0.16, 0.17, 0.24))
 	add_child(bird)
-	bird.scale = Vector3.ONE * 2.6
+	bird.scale = Vector3.ONE * 2.0
 	bird.visible = false
 	bird_cue = ground_cue(c, COLORS[2], 0.9, 2.2)
 	bird_cue.visible = false

@@ -72,7 +72,7 @@ func _bunny(at: Vector3) -> void:
 	add_child(n)
 	GameProps.no_cues(n)
 	n.global_position = at
-	n.scale = Vector3.ONE * 1.35
+	n.scale = Vector3.ONE * 1.1
 	n.rotation.y = rng.randf() * TAU
 	bunnies.append({"node": n, "cue": ground_cue(at, CALM, 0.7, 0.9), "st": &"nibble", "t": rng.randf(), "len": 1.0,
 		"from": at, "to": at, "who": null, "seat": 0})
@@ -153,7 +153,7 @@ func _climb_on(b: Dictionary, who: Node3D, seat: int) -> void:
 	b.from = (b.node as Node3D).global_position
 	b.who = who
 	b.seat = seat
-	(b.node as Node3D).scale = Vector3.ONE * SEAT * 1.35
+	(b.node as Node3D).scale = Vector3.ONE * SEAT * 1.1
 	(b.cue as Node3D).visible = false
 	scene_cue(&"pinkie_boing", -6.0, 1.5)
 	burst((b.from as Vector3) + Vector3(0, 0.5, 0), CALM, 7, 0.0)

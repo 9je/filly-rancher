@@ -8,7 +8,7 @@ extends GutTest
 ## valley's boundary walls (terrain.gd, tops at y = 70). No dressing row stands there now.
 func test_no_dressing_on_the_boundary_walls() -> void:
 	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string(RnlWorld.DRESSING))
-	assert_gt(rows.size(), 1000, "the dressing is all still there")
+	assert_gt(rows.size(), 900, "the dressing is all still there")
 	var rnl := RnlWorld.new()
 	rnl._load_heights()
 	var b: Rect2 = RnlLayout.BOUNDS

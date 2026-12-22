@@ -74,7 +74,7 @@ func _build() -> void:
 		var perch := stand + side * (float(i) - 1.5) * 0.62 + face_d * 0.55 + Vector3(0, 2.3, 0)
 		var b := CrittersScript.bird([Color(0.35, 0.6, 1.0), Color(1.0, 0.5, 0.35), Color(0.98, 0.8, 0.3), Color(0.5, 0.8, 0.45)][i])
 		add_child(b)
-		b.scale = Vector3.ONE * 3.0
+		b.scale = Vector3.ONE * 2.0
 		b.global_position = perch
 		b.rotation.y = atan2(-face_d.x, -face_d.z)
 		var cue_n := ground_paint(stand, PATCH, 1.2)

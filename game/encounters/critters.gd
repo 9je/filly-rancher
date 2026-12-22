@@ -178,7 +178,7 @@ static func orbit_butterflies(world: Node3D, target: Node3D, n: int, height := 1
 	for i in n:
 		var b := butterfly(cols[i % cols.size()])
 		world.add_child(b)
-		b.scale = Vector3.ONE * 4.0
+		b.scale = Vector3.ONE * 3.0
 		var phase := TAU * float(i) / float(n)
 		var speed := 1.1 + 0.25 * float(i)
 		var tw := b.create_tween().set_loops()
