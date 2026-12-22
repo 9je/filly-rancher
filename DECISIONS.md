@@ -1256,3 +1256,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Kerfuffle (cut) and Pinkamena left the compendium: 41 pages, all of them catchable. Old saves that own one still load her.
 - Maud's last line in "Flock of Seagulls" is now "Your hair came back." (was "Missed you, Pinkie.").
 - The catch card's portrait uses the Compendium's light: pale coats were burning to white.
+- **Ponies near you have real expressions** (within 9 m): they smile when penned or following you, look sad when hungry, worried when chased, half-lidded when they notice you, and shut their eyes to sleep.
+- **Trixie wears her hat and cape everywhere**; Octavia wears her collar and pink bow tie; the Doctor a green one (fan canon). Random ponies built on Trixie's body do not get the cape.
+- **Twelve ponies no longer have a gaping dark mouth at rest** (Aloe, Berry Punch, Braeburn, Caramel, Cheerilee, the Doctor, Mane Allgood, Milky Way, Scootaloo, Spitfire, Sunset Shimmer and others partly): the toon shader painted their lip line and coat as mouth. It now matches the mouth's own paint (toon.gdshader mouth_paint).

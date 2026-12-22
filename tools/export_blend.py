@@ -1012,7 +1012,7 @@ def _face_part(name):
 FACE_LITE = {
     "CloseEyes", "LidLowerer", "Sad", "Angry", "MouthGrin", "MouthFrown", "MouthSmirk",
     "MouthO", "JawOpen", "MouthWorry", "MouthCurve", "Cheeks",
-    "JawOpen_MouthGrin", "JawOpen_MouthO", "LidLowerer_CloseEyes", "Sad_CloseEyes", "Angry_CloseEyes",
+    "JawOpen_MouthGrin", "JawOpen_MouthO", "LidLowerer_CloseEyes", "Sad_CloseEyes", "Angry_CloseEyes", "CloseEyes_Cheeks",
 }
 
 

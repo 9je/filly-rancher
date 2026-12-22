@@ -154,11 +154,24 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 
 ## TRIXIE'S HAT AND CAPE (2026-12-22): never seen without them. The cape is part of her model
 ## (tools/pony_cape.py), and her body is a donor too, so on anypony else it goes.
+## Octavia and the Doctor have their bow ties. [piece in Accessories.KIT, its color or white].
+const OWN_CLOTHES := {
+	&"trixie": [&"wizard_hat", Color.WHITE],
+	&"octavia": [&"collar_bow", Color(0.96, 0.55, 0.72)],
+	&"drwhooves": [&"collar_bow", Color(0.3, 0.55, 0.42)],
+}
+
+
 static func _own_clothes(pony: Node3D, id: StringName) -> void:
+	if OWN_CLOTHES.has(id):
+		const Props := preload("res://world/game_props.gd")
+		var own: Array = OWN_CLOTHES[id]
+		var piece: Node3D = preload("res://systems/accessories.gd").wear_kit(pony, own[0])
+		if piece != null:
+			Props.dress(piece)
+			if own[1] != Color.WHITE:
+				Props.tint(piece, own[1])
 	if id == &"trixie":
-		var hat: Node3D = preload("res://systems/accessories.gd").wear_kit(pony, &"wizard_hat")
-		if hat != null:
-			preload("res://world/game_props.gd").dress(hat)
 		return
 	for mi: MeshInstance3D in pony.find_children("Cape*", "MeshInstance3D", true, false):
 		mi.get_parent().remove_child(mi)

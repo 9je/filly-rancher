@@ -80,9 +80,12 @@ uniform vec4 hue_remap = vec4(-1.0, 0.0, 0.0, 0.0);
 uniform vec2 hue_remap_sv = vec2(1.0, 1.0);
 uniform vec4 mark_coat : source_color = vec4(1.0);
 // THE INSIDE OF THE MOUTH (cinema proof 2026-12-15): every ReVAmped head paints it hot magenta
-// in the same UV box, which the grade turns neon. Saturated texels in mouth_rect (u0, v0, u1, v1;
-// off while u1 <= u0) become the show's dark red, keeping their shading.
+// in the same UV box, which the grade turns neon. Texels of that paint in mouth_rect (u0, v0, u1,
+// v1; off while u1 <= u0) become the show's dark red. Matched on the paint itself, the same on
+// all 38 textures: "any warm saturated texel" also took the lip line and coat of a dozen purple,
+// pink and tan ponies, who stood about with a gaping red mouth (2026-12-22).
 uniform vec4 mouth_rect = vec4(0.0);
+uniform vec3 mouth_paint : source_color = vec3(0.71, 0.11, 0.451);
 uniform vec3 mouth_color : source_color = vec3(0.19, 0.035, 0.07);
 varying vec3 model_normal;
 
@@ -361,8 +364,7 @@ void fragment() {
 		if (mouth_rect.z > mouth_rect.x && UV.x > mouth_rect.x && UV.x < mouth_rect.z
 				&& UV.y > mouth_rect.y && UV.y < mouth_rect.w) {
 			float mx = max(tc.r, max(tc.g, tc.b));
-			float sat = (mx - min(tc.r, min(tc.g, tc.b))) / (mx + 1e-5);
-			float k = smoothstep(0.35, 0.6, sat) * step(tc.g, tc.r);
+			float k = 1.0 - smoothstep(0.08, 0.14, distance(tc.rgb, mouth_paint));
 			tc.rgb = mix(tc.rgb, mouth_color * (0.55 + 0.45 * mx / 0.72), k);
 		}
 		if (hue_remap.x >= 0.0) {

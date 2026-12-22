@@ -2035,6 +2035,22 @@ def _():
     return [p]
 
 
+@model("collar_bow")
+def _():
+    """A white shirt collar with a bow tie at the front (Octavia's pink one; tint() for others').
+    The ring's middle at the origin, the front toward +z. Neck radius .22."""
+    p = Part("Collar", sharp=50)
+    p.lathe("white", [(.222, -.05), (.262, -.055), (.268, -.04), (.25, .03), (.236, .05), (.222, .045), (.222, -.05)], seg=20)
+    for sg in (-1, 1):
+        p.plate("white", [(0, .06), (.15 * sg, .045), (.12 * sg, -.09)], .022, bevel=.006,
+                M=xf((.015 * sg, -.005, .262), (-10, 14 * sg, 0)))
+    b = Part("Bow")
+    bow_shape(b, s=.42, tails=False)
+    q = Matrix.Translation((0, -.02, .315))
+    b.v = [q @ v for v in b.v]
+    return [p, b]
+
+
 @model("wizard_hat")
 def _():
     """The Great and Powerful hat: a crumpled cone 1.25 high on a wide wavy brim, gold and

@@ -44,6 +44,9 @@ const KIT: Dictionary = {
 	# Trixie's own hat (PonyVisuals._own_clothes).
 	&"wizard_hat": {"id": &"wizard_hat", "model": "res://assets/models/games/wizard_hat.glb",
 		"bone": "Head", "at": Vector3(0.02, 1.95, -0.44), "rot": Vector3(16, 0, 8), "scale": 0.62},
+	# A shirt collar and bow tie: Octavia's, the Doctor's.
+	&"collar_bow": {"id": &"collar_bow", "model": "res://assets/models/games/collar_bow.glb",
+		"bone": "Neck", "at": Vector3(0.0, 1.2, -0.46), "rot": Vector3(32, 180, 0), "scale": 0.92},
 	&"collector_coat": {"id": &"collector_coat", "model": "res://assets/models/collector_coat.glb",
 		"bone": "Chest1", "at": Vector3(0.0, 0.83, -0.06), "rot": Vector3.ZERO, "scale": 1.0},
 	&"clipboard": {"id": &"clipboard", "model": "res://assets/models/clipboard.glb",
