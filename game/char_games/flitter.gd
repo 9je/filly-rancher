@@ -228,6 +228,8 @@ func _gold(on: bool) -> void:
 		var n: Node3D = train[i]["node"]
 		var last := on and i >= train.size() - 3
 		n.scale = Vector3.ONE * (1.7 if last else 1.0)
+		if last:
+			_gild(train[i], true)
 	if on:
 		for p in perches:
 			for f in p["flies"]:
@@ -237,7 +239,26 @@ func _gold(on: bool) -> void:
 				(p["cue"] as Node3D).visible = false
 
 
+static var _gold_mat: ShaderMaterial = null
+
+
+## Gold wings (one shared material), or her own again.
+func _gild(f: Dictionary, on: bool) -> void:
+	if on and _gold_mat == null and ToonStyler.shading_enabled:
+		var src := StandardMaterial3D.new()
+		src.resource_name = "m_tint"
+		src.albedo_color = GOLD
+		_gold_mat = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+		_gold_mat.set_shader_parameter(&"emission", GOLD)
+		_gold_mat.set_shader_parameter(&"emission_energy", 0.8)
+	for w: Node3D in [f["wl"], f["wr"]]:
+		if w is MeshInstance3D:
+			(w as MeshInstance3D).material_override = _gold_mat if on else null
+
+
 var _tail_cue: Decal
+## How long you have been after it: it is seen before it can be caught.
+var _after := 0.0
 var _spark := 0.0
 
 
@@ -313,6 +334,8 @@ func step(delta: float, _dist: float) -> void:
 	if pony != null and not pony.call("is_dashing"):
 		pony_face(player.global_position)
 	_safe = maxf(0.0, _safe - delta)
+	if closing:
+		_after += delta
 	var p := player.global_position
 	for q in perches:
 		if not (q["flies"] as Array).is_empty() and flat(p, q["at"]) < 1.25 and up_by() < 1.6:
@@ -331,7 +354,7 @@ func step(delta: float, _dist: float) -> void:
 	for i in range(NECK, train.size()):
 		var at: Vector3 = (train[i]["node"] as Node3D).global_position
 		if closing:
-			if i >= train.size() - 7 and flat(p, at) < 0.95:
+			if _after > 1.0 and i >= train.size() - 5 and flat(p, at) < 0.95:
 				_close()
 				return
 		elif _safe <= 0.0 and flat(p, at) < bite and not _along(i):

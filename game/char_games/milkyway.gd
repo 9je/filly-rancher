@@ -462,17 +462,20 @@ func _blow(delta: float) -> void:
 		# A fountain of it, and hearts in the fountain.
 		var neck := at + Vector3(0, 3.1, 0)
 		var a := randf() * TAU
-		var d: Node3D = model(&"drop", neck, randf_range(0.9, 1.7))
-		tint(d, BERRY, 0.25)
+		var d: Node3D = model(&"drop", neck, randf_range(1.4, 2.6))
+		tint(d, BERRY, 0.3)
 		var out := Vector3(cos(a), 0, sin(a)) * randf_range(1.0, 3.8)
+		# It goes up as high as you do, round you.
+		var lift := maxf(0.0, player.global_position.y - neck.y) * randf_range(0.6, 1.15) + randf_range(1.2, 2.4)
+		puff(neck + Vector3(0, lift * randf_range(0.3, 0.8), 0), 1.5, Color(1.0, 0.68, 0.8, 0.8), 0.5, 0.5)
 		var tw := d.create_tween()
-		tw.tween_property(d, "global_position", neck + out * 0.5 + Vector3(0, randf_range(1.8, 3.6), 0), 0.4).set_ease(Tween.EASE_OUT)
+		tw.tween_property(d, "global_position", neck + out * 0.5 + Vector3(0, lift, 0), 0.4).set_ease(Tween.EASE_OUT)
 		tw.tween_property(d, "global_position", on_ground(at + out), 0.5).set_ease(Tween.EASE_IN)
 		tw.tween_callback(d.queue_free)
 		if randf() < 0.4:
 			var h := glow_sprite(&"heart", neck, 0.6, Color(1.0, 0.45, 0.65))
 			var t2 := h.create_tween()
-			t2.tween_property(h, "global_position", neck + out * 0.7 + Vector3(0, 3.4, 0), 1.0).set_ease(Tween.EASE_OUT)
+			t2.tween_property(h, "global_position", neck + out * 0.5 + Vector3(0, lift + 1.0, 0), 1.0).set_ease(Tween.EASE_OUT)
 			t2.parallel().tween_property(h, "scale", Vector3.ONE * 0.05, 1.1)
 			t2.tween_callback(h.queue_free)
 	# One slow somersault on the way.

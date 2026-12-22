@@ -25,7 +25,13 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	paused = false
-	(ranch.get("hunt").get("encounters") as Node).set_physics_process(false)
+	# Nobody else's game: not in the running, and any already laid out put away.
+	var others := ranch.get("hunt").get("encounters") as Node
+	(ranch.get("hunt") as Node).set_physics_process(false)
+	for o: Node in (others.get("_games") as Dictionary).values():
+		if is_instance_valid(o):
+			o.queue_free()
+	(others.get("_games") as Dictionary).clear()
 	var world: Object = ranch.get("_world")
 	if world != null:
 		world.call("set_elapsed", float(arg.get("elapsed", "200")))
