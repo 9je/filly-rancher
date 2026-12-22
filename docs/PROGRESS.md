@@ -241,7 +241,15 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 14:45 (trust this first):
+NEWEST, 2026-12-22 17:10 (trust this first):
+- Pushed at e4cba084. The owner answered the whole review page; their words are in DECISIONS.md and docs/REVEAL.md. Focus: map design, then the reveal. Goal: five hours of play (docs/FIVE_HOURS.md). No build until they ask.
+- **The deep Everfree is playable start to finish** (docs/AREA_EVERFREE.md; world/deep_everfree.gd the place, everfree_story.gd the story, timber_wolf.gd). It opens by story the morning after Fluttershy's house falls; Angel fetches you. Probes: everfree_probe.gd (stills), everfree_story_probe.gd (`--hall`), everfree_follow.gd (a bot from home to the hall; `--wood` starts at the roots). Never played by a person: difficulty of the leaves, the bog's pads and the bridge run is a guess. A bot that knows the way takes 95 s from roots to hall, 2 min from home, scenes apart: far short of the 15 to 25 minutes wanted. Missing: her six lines voiced (DECISIONS.md), night sounds of the wood, what you can do there after she is found, real community models in place of the stand-ins (assets_raw/incoming is empty, waiting on the owner's downloads: docs/MODEL_SOURCES.md).
+- Merged today after it: strays and cabinet (wt-story), eight ponies' games (wt-games2), seagulls and APPLE.MOV (wt-scenes), sizes and floating things (wt-size; docs/SIZES.md; any change there needs scenes/test/bake_valley.gd).
+- Helpers at work: wt-factory (the Rainbow Factory place, docs/REVEAL.md step 1), wt-apple (Appleloosa by train), wt-scenes (flaws in the two reworked scenes), wt-voice (community voices in place of ours).
+- Waiting on the owner: gate style for locked areas (arch, overgrown, hedge); model downloads; rotate the vast.ai key; `claude auth login` before 12-25.
+- Known: test_ranch_penning has one failure, a bone warning ("Bone index -1") that was there before today's merges.
+
+2026-12-22 14:45:
 - Pushed at 427c38d1: gates that open where they stand (E pays), one catching game at a time, wt-lag3 merged (dusk, dawn, after casino), Spike's hiccups (Day 6, world/spike_hoard.gd), sunlit mornings from the south (sky_rig.gd, dawn_probe.gd photographs any spot and hour: --only=asis --hills=1 --t=<elapsed s> --spot=x,z,yaw;... and --ray=px,py names the mesh under a pixel), painted hillsides, no seams, no green slab mountain, a modelled Pony Show stand.
 - Helpers in worktrees: wt-games2 (games round 3 and the layout cost), wt-story (Rainbow Dash's story, Day 7+), wt-flow (days 2 to 5 dead ends). After merging one that adds models: run `--import` or tests and probes fail on null models.
 - Voices: tools/voice/vast/ds.sh trains Derpy (done) and Spike and makes Derpy's mail lines. Then to make: tools/voice/vast/derpybarks.tsv, spike.tsv, rainbow_story.tsv (when it comes).
