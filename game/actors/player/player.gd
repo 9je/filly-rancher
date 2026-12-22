@@ -388,6 +388,58 @@ static func air_drag(vel_h: Vector3, wishdir: Vector3, drag: float, delta: float
 	return vel_h.move_toward(Vector3.ZERO, drag * delta)
 
 
+## SHE STEPS OVER LOW THINGS (playtest 2026-12-21 N45, "random circle behind a house fucking up
+## momentum"; Source's sv_stepsize). Every house plinth, doorstep and flagstone in the valley is
+## 0.2 to 0.4 m of wall to a capsule, and running or hopping into one stopped her dead (measured
+## with scenes/test/lip_probe.gd: hundreds of them). Up to this high, she goes up and over with
+## her speed.
+const STEP_MAX := 0.42
+
+
+## A wall stopped this tick's move from `from` at `wanted` velocity. If it is only a low lip with
+## ground to stand on behind it, put her on top of it, still going. True if she stepped.
+func _step_over(from: Transform3D, wanted: Vector3, delta: float) -> bool:
+	var flat := Vector3(wanted.x, 0.0, wanted.z)
+	if flat.length() < 0.5 or wanted.y > 1.5:
+		return false
+	# Mid-hop only down by the ground: a step on top of a jump would clear fences.
+	var feet := from.origin + Vector3(0, 0.1, 0)
+	if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			feet, feet - Vector3(0, 0.4, 0), collision_mask, [get_rid()])).is_empty():
+		return false
+	var way := flat.normalized()
+	var ahead := way * maxf(flat.length() * delta, 0.12)
+	var up := Vector3.UP * STEP_MAX
+	if test_move(from, up) or test_move(from.translated(up), ahead):
+		return false
+	# Ground to stand on past the lip, and not a slope: a bank too steep to walk stays too steep.
+	var toe := from.origin + ahead + way * (_body_radius() + 0.05)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		toe + up, toe - Vector3(0, 0.1, 0), collision_mask, [get_rid()]))
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.8:
+		return false
+	var over := from.translated(up + ahead)
+	var down := KinematicCollision3D.new()
+	var drop := -up
+	if test_move(over, -up, down):
+		drop = down.get_travel()
+	global_position = over.origin + drop
+	velocity = Vector3(wanted.x, maxf(wanted.y, 0.0), wanted.z)
+	return true
+
+
+var _radius := 0.0
+
+
+func _body_radius() -> float:
+	if _radius <= 0.0:
+		_radius = 0.42
+		for cs: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+			if cs.shape is CapsuleShape3D:
+				_radius = (cs.shape as CapsuleShape3D).radius
+	return _radius
+
+
 ## Whether Hoof Hop's movement applies now (see AIR_WISH_CAP).
 func hop_active() -> bool:
 	return not hop_blocked and not is_sneaking() and not is_carrying()
@@ -985,7 +1037,11 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 
 	var fall_speed := -velocity.y
+	var from := global_transform
+	var wanted := velocity
 	move_and_slide()
+	if is_on_wall():
+		_step_over(from, wanted, delta)
 	# A hard landing is slapstick: her hindquarters bounce (actors/pony/rump_bounce.gd). Not
 	# on a hop: she is off again next tick, and a bounce every hop would be a stutter.
 	if not on_floor and is_on_floor():

@@ -25,6 +25,10 @@ const REGION_CENTRES := {
 	# field between the North Meadow and the East Field.
 	&"nightmeadow": Vector2(20.0, -94.0),
 }
+## Gates that stand somewhere else on their ring here. The Everfree's ring crosses the inner end of
+## the footbridge from town (playtest 2026-12-21 N16, "fence blocking off a bridge your walking on
+## feels unnatural"): that bridge is the way in now, not the far side of the wood.
+const GATE_BEARINGS := {&"everfree": 116.0}
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {
 	&"NorthMeadow": Vector2(-30.0, -96.0),
@@ -101,6 +105,8 @@ static func move_regions(all: Array) -> void:
 			continue
 		_regions_moved[r] = true
 		var id: StringName = r.id
+		if GATE_BEARINGS.has(id):
+			r.gate_yaw_degrees = GATE_BEARINGS[id]
 		if REGION_CENTRES.has(id):
 			r.centre = REGION_CENTRES[id]
 		elif id == &"strip":

@@ -138,6 +138,9 @@ func build() -> void:
 			best = diff
 			gate_index = i
 
+	# The whole ring turned (half a side at most) so its gate stands exactly on its bearing, which
+	# may be a bridge (N16).
+	var turn := angle_difference((float(gate_index) + 0.5) * TAU / float(SEGMENTS), gate_bearing)
 	var post_mat := PenScript._material_static(PenScript.POST_COLOR)
 	var rail_mat := PenScript._material_static(PenScript.RAIL_COLOR)
 	_post_st = SurfaceTool.new()
@@ -145,8 +148,8 @@ func build() -> void:
 	_rail_st = SurfaceTool.new()
 	_rail_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(SEGMENTS):
-		var a0 := float(i) * TAU / float(SEGMENTS)
-		var a1 := float(i + 1) * TAU / float(SEGMENTS)
+		var a0 := float(i) * TAU / float(SEGMENTS) + turn
+		var a1 := float(i + 1) * TAU / float(SEGMENTS) + turn
 		var p0 := centre + Vector3(cos(a0), 0.0, -sin(a0)) * ring
 		var p1 := centre + Vector3(cos(a1), 0.0, -sin(a1)) * ring
 		p0.y = _y(p0.x, p0.z)

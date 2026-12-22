@@ -334,3 +334,54 @@ func test_with_no_key_held_a_hop_sheds_speed() -> void:
 	assert_eq(PlayerScript.AIR_DRAG, 0.0, "and none as shipped (N11: never made to hold W)")
 	assert_eq(PlayerScript.air_drag(v, Vector3.RIGHT, PlayerScript.AIR_DRAG, DT), v,
 		"a key held is not drag (strafing keeps every bit)")
+
+
+# --- low lips (N45) -----------------------------------------------------------------------
+
+func _lip(height: float) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(20.0, height, 6.0)
+	shape.shape = box
+	body.collision_layer = 1
+	body.add_child(shape)
+	_world.add_child(body)
+	body.global_position = Vector3(0.0, height * 0.5, -8.0)
+
+
+func _run_at_lip(height: float, hop: bool) -> Array:
+	_stand_up()
+	_lip(height)
+	await wait_physics_frames(5)
+	Input.action_press("move_forward")
+	if hop:
+		Input.action_press("jump")
+	var least := INF
+	for i in 150:
+		await wait_physics_frames(1)
+		if i > 40 and _player_node.global_position.z > -9.0:
+			least = minf(least, _h_speed())
+	return [_player_node.global_position.z, least]
+
+
+func test_a_low_lip_does_not_stop_her_running() -> void:
+	var got: Array = await _run_at_lip(0.32, false)
+	assert_lt(float(got[0]), -9.0, "over the plinth")
+	assert_gt(float(got[1]), PlayerScript.RUN_SPEED * 0.8, "at her run")
+
+
+func test_a_low_lip_does_not_stop_her_hopping() -> void:
+	var got: Array = await _run_at_lip(0.32, true)
+	assert_lt(float(got[0]), -9.0, "over the plinth")
+	assert_gt(float(got[1]), PlayerScript.RUN_SPEED * 0.8, "with her speed")
+
+
+func test_a_real_wall_still_stops_her() -> void:
+	var got: Array = await _run_at_lip(0.6, false)
+	assert_gt(float(got[0]), -5.0, "past knee height is a wall")
+
+
+func test_a_hop_does_not_step_up_a_fence() -> void:
+	var got: Array = await _run_at_lip(1.15, true)
+	assert_gt(float(got[0]), -5.0, "a jump and a step together do not clear a fence")
