@@ -89,7 +89,8 @@ func test_ten_nights_upgraded_pens_a_recatch_and_a_save_make_no_second_of_anyone
 	var catalogue: PlotRegistry = ranch.call("_plots_catalogue")
 	var slots: Array[PlotSlot] = ranch.call("plot_slots")
 	# The owner's case: a Paddock upgraded all the way, the two CMC Escape Artists in it.
-	assert_true(slots[0].build(catalogue.by_id(&"pen_small")))
+	# (A new game already stands a Paddock on the first plot.)
+	assert_true(slots[0].get_built() != null or slots[0].build(catalogue.by_id(&"pen_small")))
 	assert_true(slots[0].upgrade(catalogue.by_id(&"pen_large")))
 	assert_true(slots[0].upgrade(catalogue.by_id(&"pen_grand")))
 	var grand := slots[0].get_built() as Pen

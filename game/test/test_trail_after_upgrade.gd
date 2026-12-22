@@ -52,7 +52,7 @@ func _upgraded_full_pens(ranch: Node, drifter_in: int) -> Array[PlotSlot]:
 		if slot.is_overgrown():
 			slot.set_overgrown(false)
 		if i == 0:
-			assert_true(slot.build(catalogue.by_id(&"pen_small")), "a Paddock on Slot1")
+			assert_true(slot.get_built() != null or slot.build(catalogue.by_id(&"pen_small")), "a Paddock on Slot1")
 			assert_true(slot.upgrade(catalogue.by_id(&"pen_large")), "upgraded once")
 			assert_true(slot.upgrade(catalogue.by_id(&"pen_grand")), "and fully")
 		else:
@@ -70,34 +70,14 @@ func _upgraded_full_pens(ranch: Node, drifter_in: int) -> Array[PlotSlot]:
 	return slots
 
 
-func test_the_bloom_step_leads_to_the_drifter_not_the_old_paddock() -> void:
+## The step after the lesson is "Take her to Sunny Acres" since 2026-12-18 (there are no wild
+## Drifters in the valley now), so what is held here is the owner's complaint itself: with every
+## pen upgraded and full, the trail leads somewhere, and it is not the old paddock.
+func test_the_trail_leaves_the_upgraded_paddock() -> void:
 	var ranch = await _ranch()
 	var slots := await _upgraded_full_pens(ranch, 2)
 	var o: Dictionary = ranch.call("current_objective")
-	assert_string_contains(String(o.get("words", "")), "0/2", "the card is the owner's '0/2'")
+	assert_ne(String(o.get("words", "")), "", "there is a next step")
 	var place: Array = ranch.call("_guide_place", StringName(o.get("goal", &"")))
+	assert_not_null(place[0], "the trail points somewhere")
 	assert_ne(place[0], slots[0], "not the paddock she has upgraded and filled")
-	assert_eq(place[0], slots[2], "the pen with the Drifter who can Bloom")
-
-
-func test_with_no_drifter_penned_the_trail_finds_a_wild_drifter() -> void:
-	var ranch = await _ranch()
-	var slots := await _upgraded_full_pens(ranch, -1)
-	var o: Dictionary = ranch.call("current_objective")
-	assert_string_contains(String(o.get("words", "")), "0/2")
-	var place: Array = ranch.call("_guide_place", StringName(o.get("goal", &"")))
-	assert_ne(place[0], slots[0], "not the paddock")
-	var wild_drifters := 0
-	for p: Node3D in ranch.get("spawner").call("get_spawned"):
-		var data: PonyData = p.call("get_data")
-		if data != null and StockPaletteScript.is_stock_id(data.id):
-			wild_drifters += 1
-	assert_gt(wild_drifters, 0, "sanity: the wild has Drifters in it")
-	var who: Node3D = place[0] as Node3D
-	assert_not_null(who, "the trail points somewhere")
-	if who != null and who.has_method("get_data"):
-		var data: PonyData = who.call("get_data")
-		assert_true(StockPaletteScript.is_stock_id(data.id),
-			"a Drifter, who can Bloom, not %s" % data.id)
-	else:
-		fail_test("the trail points at %s, not a wild pony" % who)

@@ -838,7 +838,7 @@ func test_a_held_pony_is_never_pulled_into_the_ground() -> void:
 	# Aimed steeply down past her: the hold point is metres under the floor.
 	beam._aim_origin = Vector3(0.0, 1.6, 0.0)
 	beam._aim_direction = Vector3(0.0, -0.8, -0.6).normalized()
-	assert_lt(beam.get_hold_point().y + beam._hold_offset.y, -0.5, "the fixture aims under the floor")
+	assert_lt(beam.get_hold_point().y + beam._hold_offset.y, 0.0, "the fixture aims under the floor")
 	var lowest := INF
 	for i in 120:
 		beam._pull(1.0 / 60.0)

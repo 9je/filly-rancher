@@ -2413,6 +2413,155 @@ def _():
     return [p]
 
 
+# --- the Strip's race track (world/race_track.gd) ------------------------------------------
+
+@model("track_rail")
+def _():
+    """Four metres of racing rail along x: a fat round white rail on goose-neck posts that lean in
+    from the grass side (-z), as real ones do, and a low board. Its middle is the origin."""
+    p = Part("Rail")
+    p.tube("white", [(-2.02, 1.02, 0), (0, 1.02, 0), (2.02, 1.02, 0)], .075, 9, 2)
+    p.tube("cream", [(-2.0, .5, -.16), (2.0, .5, -.16)], .045, 7, 1)
+    for x in (-1, 1):
+        p.tube("white", [(x, 0, -.34), (x, .5, -.33), (x, .84, -.22), (x, 1.0, -.02)], .05, 7, 3)
+        p.lathe("steel", [(.11, 0), (.11, .05), (.06, .09), (0, .09)], 9, (x, 0, -.34))
+        p.ball("gold", .062, (x, 1.1, 0), seg=8, rings=5)
+    return [p]
+
+
+@model("track_gate")
+def _():
+    """One starting stall, 2.2 wide, she runs out along +z: padded pillars, a rounded hood in the
+    lane's silks (tint) with a white star, and its two little doors swung open."""
+    p = Part("Stall", sharp=45)
+    for sg in (-1, 1):
+        x = 1.02 * sg
+        p.box("white", (.16, 2.2, .3), (x, 1.1, .75), bevel=.04)
+        p.box("white", (.12, 1.9, .24), (x, .95, -.75), bevel=.04)
+        p.box("tint", (.13, .75, 1.3), (x, .62, 0), bevel=.05)
+        p.beam("white", (x, 1.25, -.75), (x, 1.25, .75), .1)
+        p.box("tint_d", (.22, .14, .4), (x, .07, .75), bevel=.03)
+        # The doors, open.
+        p.box("tint_l", (.07, .8, .82), (x - .13 * sg, .95, 1.26), (0, 14 * sg, 0), bevel=.03)
+        p.box("white", (.085, .1, .7), (x - .13 * sg, .95, 1.26), (0, 14 * sg, 0), bevel=.02)
+    hood = [(-1.12, 0)] + [(math.cos(math.pi - math.pi * i / 10) * 1.12, .12 + math.sin(math.pi * i / 10) * .5) for i in range(11)] + [(1.12, 0)]
+    hood = hood[::-1]
+    p.plate("tint", hood, .2, (0, 2.1, .75), bevel=.03)
+    star = [(math.sin(math.pi * k / 5) * (.2 if k % 2 == 0 else .09), math.cos(math.pi * k / 5) * (.2 if k % 2 == 0 else .09)) for k in range(10)][::-1]
+    p.plate("white", star, .05, (0, 2.4, .87), bevel=.012)
+    p.beam("white", (-1.02, 1.88, -.75), (1.02, 1.88, -.75), .12)
+    return [p]
+
+
+@model("track_finish")
+def _():
+    """The finish: two tall barber posts 16 apart (along x) with gold balls, a deep checkered
+    banner that sags between them, a rosette in the middle and pennants off its foot."""
+    p = Part("Finish", sharp=50)
+    W, H = 8.0, 5.0
+    for sg in (-1, 1):
+        x = W * sg
+        p.lathe("slab_d", [(.0, 0), (.5, 0), (.5, .22), (.36, .34), (.24, .4), (0, .4)], 14, (x, 0, 0))
+        seg, rows = 12, 26
+        verts, faces, ks = [], [], []
+        for j in range(rows + 1):
+            for i in range(seg):
+                a = math.tau * (i / seg) + j * .3 * sg
+                verts.append((x + math.sin(a) * .17, .38 + (H - .1) * j / rows, math.cos(a) * .17))
+        for j in range(rows):
+            for i in range(seg):
+                a, b = j * seg + i, j * seg + (i + 1) % seg
+                faces.append([a, b, b + seg, a + seg])
+                ks.append("grape_l" if i % 6 < 3 else "white")
+        p.add(verts, faces, ks)
+        p.ball("gold", .3, (x, H + .5, 0), seg=12, rings=8)
+        p.ring("gold", .22, .05, (x, H - .9, 0), seg=14, rs=6)
+        # A long pennant off the top.
+        p.plate("gold", [(sg * a, b) for a, b in (((0, 0), (0, .5), (1.3, .2)) if sg < 0 else ((0, 0), (1.3, .2), (0, .5)))], .04, (x + .1 * sg, H + .75, 0), bevel=.01)
+        p.tube("steel", [(x, H + .7, 0), (x, H + 1.35, 0)], .035, 6, 1)
+    n, m = 44, 3
+    f = lambda t: H + .1 - .55 * (1 - t * t)
+    for i in range(n):
+        for j in range(m):
+            t0, t1 = -1 + 2 * i / n, -1 + 2 * (i + 1) / n
+            y0 = lambda t, q: f(t) - .34 * q
+            v = []
+            for z in (.05, -.05):
+                v += [(t0 * (W - .15), y0(t0, j + 1), z), (t1 * (W - .15), y0(t1, j + 1), z), (t1 * (W - .15), y0(t1, j), z), (t0 * (W - .15), y0(t0, j), z)]
+            p.add(v, [[0, 1, 2, 3], [5, 4, 7, 6], [1, 0, 4, 5], [3, 2, 6, 7]], "white" if (i + j) % 2 else "black")
+    for q in (0, 3):
+        p.tube("gold", [(t * (W - .15), f(t) - .34 * q, 0) for t in [-1 + 2 * i / 16 for i in range(17)]], .07, 7, 1)
+    cols = ["red", "gold", "leaf_l", "sky", "violet", "pink"]
+    for i in range(24):
+        t = -1 + 2 * (i + .5) / 24
+        x, y = t * (W - .3), f(t) - 1.06
+        p.plate(cols[i % 6], [(-.2, 0), (0, -.42), (.2, 0)], .03, (x, y, 0), bevel=.006)
+    for z, turn in ((.12, 0), (-.12, 180)):
+        for k in range(12):
+            p.plate("grape_l" if k % 2 else "pink", [(-.13, .3), (.13, .3), (.17, .72), (0, .78), (-.17, .72)], .05, (0, f(0) - .5, z), (0, turn, 30 * k), bevel=.012)
+        p.plate("gold", [(math.cos(math.tau * k / 16) * .42, math.sin(math.tau * k / 16) * .42) for k in range(16)], .1, (0, f(0) - .5, z * 1.4), (0, turn, 0), bevel=.03)
+        p.plate("white", heart_pts(.26), .06, (0, f(0) - .56, z * 2.0), (0, turn, 0), bevel=.02)
+    return [p]
+
+
+@model("track_stand")
+def _():
+    """A little grandstand, 6 wide, facing +z: three stepped benches on a painted plinth, posts and
+    a scalloped awning in stripes."""
+    p = Part("Stand", sharp=45)
+    for r in range(3):
+        z, y = 1.0 - r * .95, .42 + r * .5
+        p.box("grape_l" if r % 2 == 0 else "violet_l", (6.0, y, .95), (0, y / 2, z), bevel=.03)
+        p.box("wood_l", (5.8, .1, .5), (0, y + .05, z - .12), bevel=.03)
+        p.box("white", (6.04, .08, .06), (0, y - .02, z + .48), bevel=.015)
+    for sg in (-1, 1):
+        p.lathe("white", [(.09, 0), (.09, 3.3), (0, 3.3)], 10, (2.95 * sg, 0, 1.35))
+        p.lathe("white", [(.09, 0), (.09, 4.0), (0, 4.0)], 10, (2.95 * sg, 0, -1.35))
+        p.ball("gold", .15, (2.95 * sg, 3.42, 1.35), seg=9, rings=6)
+        p.ball("gold", .15, (2.95 * sg, 4.12, -1.35), seg=9, rings=6)
+    n = 12
+    for i in range(n):
+        x0, x1 = -3.3 + 6.6 * i / n, -3.3 + 6.6 * (i + 1) / n
+        key = "white" if i % 2 else "pink_d"
+        top = []
+        for z, y in ((-1.7, 4.05), (-.6, 3.92), (.5, 3.66), (1.6, 3.28)):
+            top += [(x0, y, z), (x1, y, z), (x1, y - .06, z), (x0, y - .06, z)]
+        faces = []
+        for k in range(3):
+            a, b = k * 4, k * 4 + 4
+            faces += [[a, b, b + 1, a + 1], [a + 3, a + 2, b + 2, b + 3]]
+        p.add(top, faces, key)
+        # The scallop.
+        w = (x1 - x0) / 2
+        sc = [(-w, 0)] + [(-w * math.cos(math.pi * q / 6), -.16 - .16 * math.sin(math.pi * q / 6)) for q in range(7)] + [(w, 0)]
+        p.plate(key, sc, .04, ((x0 + x1) / 2, 3.28, 1.6), bevel=.008)
+    p.tube("gold", [(-3.3, 3.28, 1.62), (3.3, 3.28, 1.62)], .045, 7, 1)
+    return [p]
+
+
+@model("track_flag")
+def _():
+    """A pennant on a tall white pole; the cloth is the tint."""
+    p = Part("Flag")
+    p.lathe("slab_d", [(0, 0), (.2, 0), (.18, .12), (.07, .18), (0, .18)], 10)
+    p.lathe("white", [(.05, .1), (.035, 3.4), (0, 3.4)], 8)
+    p.ball("gold", .09, (0, 3.46, 0), seg=8, rings=5)
+    v = []
+    L = 7
+    for i in range(L + 1):
+        t = i / L
+        x, z = .04 + 1.25 * t, math.sin(t * 5.2) * .13 * t
+        h = .36 * (1 - t) + .02
+        for dz in (.018, -.018):
+            v += [(x, 3.05 + h, z + dz), (x, 3.05 - h, z + dz)]
+    f = []
+    for i in range(L):
+        a, b = i * 4, i * 4 + 4
+        f += [[a, a + 1, b + 1, b], [a + 2, b + 2, b + 3, a + 3], [a, b, b + 2, a + 2], [a + 1, a + 3, b + 3, b + 1]]
+    p.add(v, f, "tint")
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

@@ -12,6 +12,8 @@ extends Node
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GamePropsScript := preload("res://world/game_props.gd")
+const CrittersScript := preload("res://encounters/critters.gd")
+const GuideTrailScript := preload("res://world/guide_trail.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
 ## with the last material that uses it, so freeing the warm-up's copies threw the compiles away
@@ -101,6 +103,29 @@ func _build() -> void:
 		s.shaded = shaded
 		s.pixel_size = 0.0001
 		holder.add_child(s)
+		i += 1
+	# The little pictures and sparkles that face you (people.gd's cue, the puffs, the stars), and
+	# the guide trail's own two looks.
+	var faces: Array[Material] = [GuideTrailScript._mote_material(), GuideTrailScript._beacon_material()]
+	for mode in [BaseMaterial3D.BILLBOARD_ENABLED, BaseMaterial3D.BILLBOARD_PARTICLES]:
+		for alpha in [false, true]:
+			for kind in 3:
+				var m := StandardMaterial3D.new()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.billboard_mode = mode
+				if alpha:
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				if kind > 0:
+					m.albedo_texture = GroundCueScript.picture(&"star")
+				m.vertex_color_use_as_albedo = kind == 2
+				faces.append(m)
+	for m in faces:
+		_keep.append(m)
+		var q := MeshInstance3D.new()
+		q.mesh = QuadMesh.new()
+		q.material_override = m
+		q.scale = Vector3.ONE * 0.004
+		holder.add_child(q)
 		i += 1
 	# The glowing ground rings (ground_cue.gd decals): the first decal texture on screen
 	# rebuilds the decal atlas, so one ring is projected just ahead of the player's feet.
@@ -200,6 +225,38 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 			var x := bounds.position.x + bounds.size.x * (i + 0.5) / TOUR_GRID
 			var z := bounds.position.y + bounds.size.y * (j + 0.5) / TOUR_GRID
 			spots.append(Vector3(x, float(height_at.call(x, z)), z))
+	# The games' props, all laid out on the lawn at once: the first pony to set her game up cost
+	# a second (1.1 s cold). And one lamp that throws shadows (the buildings' own, off until you
+	# are near): the first of those makes Godot build a set of pipelines for every surface.
+	var lamp := OmniLight3D.new()
+	lamp.shadow_enabled = true
+	lamp.omni_range = 14.0
+	ranch.add_child(lamp)
+	lamp.global_position = home + Vector3(0, 3.0, 0)
+	var stall := Node3D.new()
+	ranch.add_child(stall)
+	stall.global_position = home
+	var ids := GamePropsScript.all_ids()
+	for i in ids.size():
+		GamePropsScript.keep(ids[i])
+		var prop := GamePropsScript.make(ids[i])
+		stall.add_child(prop)
+		prop.position = Vector3((i % 12 - 5.5) * 0.9, 0.4, -4.0 - (i / 12) * 0.9)
+		if i % 12 == 11:
+			await RenderingServer.frame_post_draw
+	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
+	# 1.1 s on a cold PC the moment he set his game up).
+	for k in 5:
+		var pet: Node3D = [CrittersScript.chicken(), CrittersScript.bunny(), CrittersScript.bird(Color.SKY_BLUE),
+			CrittersScript.butterfly(Color.ORANGE), CrittersScript.coop()][k]
+		stall.add_child(pet)
+		pet.position = Vector3(-3.0 + k * 1.2, 0.0, -2.6)
+	for shaded in 3:
+		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
+		cam.look_at(home + Vector3(0, 0.3, -7.0))
+		await RenderingServer.frame_post_draw
+	stall.queue_free()
+	lamp.queue_free()
 	# Up close too: small parts are only drawn within a few metres (render_budget.gd), so the
 	# grid never met the pens' own (0.5 s the first time you turned to one).
 	for path: NodePath in [^"Plots", ^"PenPlots", ^"Buildings", ^"Attendants", ^"Strip"]:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## The Day 4 dawn cart (playtest 2026-12-20 C5), played as in the game: stills every 0.75 s.
 const Boot := preload("res://scenes/test/ps_boot.gd")
-const OUT := "/home/admin/Documents/filly-rancher/playtest/2026-12-20/twist"
+var OUT := OS.get_cmdline_user_args()[0].trim_prefix("--out=")
 
 
 func _initialize() -> void:

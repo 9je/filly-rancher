@@ -23,6 +23,8 @@ const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PaintScript := preload("res://ui/casino_paint.gd")
 
+const GameProps := preload("res://world/game_props.gd")
+
 const LANES := 6
 const LANE_WIDTH := 2.2
 
@@ -94,6 +96,7 @@ func build() -> void:
 	_rail(lane_z(LANES - 1) + LANE_WIDTH * 0.5 + RAIL_MARGIN, "RailNorth")
 	_wire()
 	_gate_posts()
+	_dressing()
 
 
 func runner_count() -> int:
@@ -227,7 +230,7 @@ func _paddock_point(lane: int) -> Vector3:
 
 
 func _y(x: float, z: float) -> float:
-	return float(_ground.call(x, z)) if _ground.is_valid() else 0.0
+	return RnlLayout.ground_y(self, _ground, x, z)
 
 
 ## One rail along the whole length, in segments so it follows the ground. Solid, on the PROPS
@@ -258,12 +261,10 @@ func _surface() -> void:
 
 
 func _sheet(xa: float, xb: float, za: float, zb: float, lift: float, colour: Color, part: String) -> void:
-	var nx := maxi(1, int(ceil((xb - xa) / 1.0)))
-	var nz := maxi(1, int(ceil((zb - za) / 1.0)))
+	var nx := maxi(1, int(ceil((xb - xa) / 0.6)))
+	var nz := maxi(1, int(ceil((zb - za) / 0.6)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if RnlLayout.active:
-		lift += 0.22  # the valley grid is coarser than its ground mesh
 	st.set_normal(Vector3.UP)
 	for i in nx:
 		for j in nz:
@@ -296,14 +297,18 @@ func _rail(z: float, rail_name: String) -> void:
 	body.collision_mask = 0
 	add_child(body)
 	var step: float = (FINISH_X - START_X) / float(RAIL_SEGMENTS)
+	# Posts on the grass side, the smooth rail to the runners.
+	var turn := 0.0 if z < CENTRE.y else PI
 	for i in RAIL_SEGMENTS:
 		var x: float = START_X + step * (float(i) + 0.5)
-		var y: float = _y(x, z) + RAIL_HEIGHT * 0.5
-		_slab(body, "%s_%d" % [rail_name, i],
-			Vector3(step, RAIL_THICKNESS, RAIL_THICKNESS), Vector3(x, y, z), RAIL_COLOR)
-		_slab(body, "%sPost_%d" % [rail_name, i],
-			Vector3(RAIL_THICKNESS, RAIL_HEIGHT, RAIL_THICKNESS),
-			Vector3(x - step * 0.5, _y(x, z) + RAIL_HEIGHT * 0.5, z), POST_COLOR)
+		var ya := _y(x - step * 0.5, z)
+		var yb := _y(x + step * 0.5, z)
+		var piece := GameProps.make(&"track_rail")
+		piece.name = "%s_%d" % [rail_name, i]
+		body.add_child(piece)
+		piece.global_position = Vector3(x, (ya + yb) * 0.5, z)
+		piece.rotation = Vector3(0, turn, atan2(yb - ya, step) * (1.0 if turn == 0.0 else -1.0))
+		_solid(body, Vector3(step, RAIL_HEIGHT, RAIL_THICKNESS), piece.global_position + Vector3(0, RAIL_HEIGHT * 0.5, 0))
 
 
 ## The wire: a bright post at each end of the finish line, so the eye knows where to look.
@@ -315,16 +320,19 @@ func _wire() -> void:
 	add_child(body)
 	for side in [-1.0, 1.0]:
 		var z: float = CENTRE.y + side * (float(LANES) * LANE_WIDTH * 0.5 + RAIL_MARGIN)
-		_slab(body, "WirePost%s" % ("N" if side > 0.0 else "S"),
-			Vector3(0.22, 3.0, 0.22), Vector3(FINISH_X, _y(FINISH_X, z) + 1.5, z),
-			FINISH_COLOR)
+		_solid(body, Vector3(0.6, 3.0, 0.6), Vector3(FINISH_X, _y(FINISH_X, z) + 1.5, z))
+	var arch := GameProps.make(&"track_finish")
+	body.add_child(arch)
+	arch.global_position = Vector3(FINISH_X, _y(FINISH_X, CENTRE.y), CENTRE.y)
+	arch.rotation.y = PI / 2.0
+	# Its posts stand 16 apart; the track's are where the rails end.
+	arch.scale.x = (float(LANES) * LANE_WIDTH + RAIL_MARGIN * 2.0) / 16.0
 
 
-## SIX STARTING POSTS, ONE PER LANE, EACH IN ITS LANE'S COLOUR. The colour on the pony matches
+## SIX STARTING STALLS, ONE PER LANE, EACH IN ITS LANE'S COLOUR. The colour on the pony matches
 ## the colour on the gate she left and the colour on her card in the form guide, which is the
 ## whole of what the six removed nameplates were carrying. See game/world/race_runner.gd.
-const GATE_POST_SIZE := Vector3(0.18, 1.6, 0.18)
-const GATE_POST_OFFSET := 0.9
+const STALL_BACK := 1.9
 
 
 func _gate_posts() -> void:
@@ -338,32 +346,53 @@ func _gate_posts() -> void:
 	add_child(body)
 	for lane in LANES:
 		var z: float = lane_z(lane)
-		var x: float = START_X - GATE_POST_OFFSET
-		_slab(body, "GatePost%d" % lane, GATE_POST_SIZE,
-			Vector3(x, _y(x, z) + GATE_POST_SIZE.y * 0.5, z),
-			PaintScript.race_silks(lane))
+		var x: float = START_X - STALL_BACK
+		var stall := GameProps.make(&"track_gate")
+		stall.name = "Stall%d" % lane
+		body.add_child(stall)
+		stall.global_position = Vector3(x, _y(x, z), z)
+		stall.rotation.y = PI / 2.0
+		_silks(stall, PaintScript.race_silks(lane))
+		if lane == 0:
+			_solid(body, Vector3(1.8, 2.2, 0.2), stall.global_position + Vector3(0, 1.1, -LANE_WIDTH * 0.5))
+		_solid(body, Vector3(1.8, 2.2, 0.2), stall.global_position + Vector3(0, 1.1, LANE_WIDTH * 0.5))
 
 
-## One box with a matching collider, the same shape game/world/building.gd's _slab() has, so
-## what you see and what you bump into cannot drift apart.
-func _slab(parent: StaticBody3D, slab_name: String, size: Vector3, at: Vector3,
-		colour: Color) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = colour
-	mat.roughness = 0.85
-	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var box := BoxMesh.new()
-	box.size = size
-	box.material = mat
-	var mesh := MeshInstance3D.new()
-	mesh.name = slab_name
-	mesh.mesh = box
-	parent.add_child(mesh)
-	mesh.global_position = at
+## The crowd's side: two awninged stands and pennants in the six silks, along the rail away from
+## the Palace.
+func _dressing() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Stands"
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	add_child(body)
+	var rail := lane_z(LANES - 1) + LANE_WIDTH * 0.5 + RAIL_MARGIN
+	for k in 2:
+		var x := lerpf(START_X, FINISH_X, [0.55, 0.8][k])
+		var z := rail + 4.6
+		var stand := GameProps.make(&"track_stand")
+		body.add_child(stand)
+		stand.global_position = Vector3(x, _y(x, z), z)
+		stand.rotation.y = PI
+		_solid(body, Vector3(6.0, 1.4, 2.9), stand.global_position + Vector3(0, 0.7, 0))
+	for lane in LANES:
+		var x := lerpf(START_X, FINISH_X, 0.02 + 0.07 * lane)
+		var z := rail + 1.1
+		var flag := GameProps.make(&"track_flag")
+		body.add_child(flag)
+		flag.global_position = Vector3(x, _y(x, z), z)
+		_silks(flag, PaintScript.race_silks(lane))
+
+
+static func _silks(n: Node3D, c: Color) -> void:
+	GameProps.tint(n, c, 0.0)
+
+
+## Something to bump into, with nothing drawn: the models above are the look.
+func _solid(parent: StaticBody3D, size: Vector3, at: Vector3) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
-	var collider := CollisionShape3D.new()
-	collider.name = slab_name + "Col"
-	collider.shape = shape
-	parent.add_child(collider)
-	collider.global_position = at
+	var c := CollisionShape3D.new()
+	c.shape = shape
+	parent.add_child(c)
+	c.global_position = at

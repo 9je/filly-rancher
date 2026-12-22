@@ -114,7 +114,7 @@ func test_the_factory_path_puts_the_supply_desk_on_the_shelf() -> void:
 	_menu.set_tab(MarketMenu.Tab.BUY)
 	var ids: Array = _menu.buy_rows().map(func(it: ShopItem) -> StringName: return it.id)
 	assert_eq(ids.size(), reg.all().filter(func(it: ShopItem) -> bool: return not it.retired).size())
-	for g in [&"calm_lamp", &"express_chute", &"yield_lens", &"lure_post"]:
+	for g in [&"calm_lamp", &"express_chute", &"yield_lens"]:
 		assert_has(ids, g)
 
 

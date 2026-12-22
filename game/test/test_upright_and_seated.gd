@@ -53,9 +53,14 @@ func test_the_race_track_lies_on_the_ground() -> void:
 	assert_not_null(dirt, "the track's surface")
 	if dirt == null:
 		return
-	var terrain: Node = _ranch.get("terrain")
+	# Measured from the drawn ground (its collider), not the coarser height grid.
+	var space := dirt.get_world_3d().direct_space_state
 	var worst := 0.0
 	for v: Vector3 in dirt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		var w: Vector3 = dirt.global_transform * v
-		worst = maxf(worst, absf(w.y - float(terrain.call("height_at", w.x, w.z))))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3.UP * 2.0, w - Vector3.UP * 2.0, 1))
+		assert_false(hit.is_empty(), "ground under the track at %s" % w)
+		if hit.is_empty():
+			return
+		worst = maxf(worst, absf(w.y - (hit["position"] as Vector3).y))
 	assert_lt(worst, 0.12, "no corner of the track stands off the ground (worst %.2f m)" % worst)

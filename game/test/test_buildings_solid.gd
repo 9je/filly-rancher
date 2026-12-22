@@ -102,6 +102,9 @@ func test_walls_stand_on_the_model_and_leaning_on_one_is_outside() -> void:
 ## THE LAKE IS WADED, NOT WALKED UNDER (item 61): a floor a little under every lake's surface,
 ## and water you cannot see the basin's grass through.
 func test_every_lake_holds_a_walker_at_wading_depth() -> void:
+	if RnlLayout.active:
+		pending("the old generated map only: the RnL valley has its own town and water")
+		return
 	var ranch = RanchScene.instantiate()
 	add_child_autofree(ranch)
 	await wait_physics_frames(4)
@@ -130,6 +133,9 @@ func test_every_lake_holds_a_walker_at_wading_depth() -> void:
 ## the water could not be reached). From the dry shore to the middle, along every heading, the
 ## ground under her never rises faster than a slope she climbs.
 func test_every_lake_is_walked_into_from_its_shore() -> void:
+	if RnlLayout.active:
+		pending("the old generated map only: the RnL valley has its own town and water")
+		return
 	var ranch = RanchScene.instantiate()
 	add_child_autofree(ranch)
 	await wait_physics_frames(4)
@@ -171,6 +177,9 @@ func test_every_lake_is_walked_into_from_its_shore() -> void:
 ## inside a haystack). Every whole prop scene in the regions taller than a pony's knee is solid
 ## where it stands, so nothing walks or spawns inside one.
 func test_every_standing_region_prop_is_solid() -> void:
+	if RnlLayout.active:
+		pending("the old generated map only: the RnL valley has its own town and water")
+		return
 	var ranch = RanchScene.instantiate()
 	add_child_autofree(ranch)
 	await wait_physics_frames(4)

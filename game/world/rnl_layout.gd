@@ -61,6 +61,19 @@ static func strip(v: Vector3) -> Vector3:
 	return v + STRIP_SHIFT if active else v
 
 
+## The drawn ground's height (its collider). The valley's height grid is coarser than its mesh, up
+## to 0.2 m on the Strip, so flat things laid by the grid either sank or were lifted till they
+## floated (paving and track, 2026-12-22). `grid` answers where there is no ground to hit.
+static func ground_y(on: Node3D, grid: Callable, x: float, z: float) -> float:
+	var y := float(grid.call(x, z)) if grid.is_valid() else 0.0
+	if active and on.is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, y + 1.5, z), Vector3(x, y - 1.5, z), 1)
+		var hit := on.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			return (hit["position"] as Vector3).y
+	return y
+
+
 static func cleared(x: float, z: float) -> bool:
 	for r: Rect2 in CLEARINGS:
 		if r.has_point(Vector2(x, z)):
@@ -87,7 +100,9 @@ static func relayout(ranch: Node) -> void:
 			if n == null:
 				continue
 			if n.name == &"HomePasture":
-				n.position += HOME_SHIFT
+				# West of its old place: the orchard is close on that side here, and its fence ring
+				# ran through her roaming ground (a home pony could end up locked in there).
+				n.position += HOME_SHIFT + Vector3(-12.0, 0.0, -3.0)
 			elif ZONE_CENTRES.has(n.name):
 				var c: Vector2 = ZONE_CENTRES[n.name]
 				n.position = Vector3(c.x, n.position.y, c.y)

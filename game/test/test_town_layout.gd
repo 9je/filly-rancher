@@ -34,6 +34,9 @@ func _door(who: String) -> Vector2:
 
 
 func test_the_market_and_the_depot_face_each_other_close_across_the_plaza() -> void:
+	if RnlLayout.active:
+		pending("the old generated map only: the RnL valley has its own town and water")
+		return
 	var m := _door("Market")
 	var d := _door("Depot")
 	assert_lt(m.distance_to(d), 22.0, "the owner: Market to Depot far would be annoying")
@@ -126,6 +129,9 @@ func test_the_trail_goes_through_the_gate_not_over_the_fence() -> void:
 
 
 func test_the_lake_has_a_plank_jetty_and_reed_cards() -> void:
+	if RnlLayout.active:
+		pending("the old generated map only: the RnL valley has its own town and water")
+		return
 	var dressing := _ranch.get_node_or_null(^"Regions/Dressing")
 	assert_not_null(dressing)
 	if dressing == null:

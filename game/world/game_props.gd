@@ -21,6 +21,23 @@ static func make(id: StringName) -> Node3D:
 	return n
 
 
+## Every prop there is, for the shader tour (systems/shader_warmup.gd). Their scenes stay loaded,
+## so a game's props also come out without a read from the disk.
+static var _scenes: Array[Resource] = []
+
+
+static func all_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for f in ResourceLoader.list_directory(DIR):
+		if f.ends_with(".glb"):
+			out.append(StringName(f.get_basename()))
+	return out
+
+
+static func keep(id: StringName) -> void:
+	_scenes.append(load(DIR + id + ".glb"))
+
+
 static func dress(root: Node3D) -> void:
 	if not ToonStyler.shading_enabled:
 		return

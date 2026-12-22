@@ -342,6 +342,10 @@ func build() -> void:
 		var angle: float = TAU * float(i) / float(LIGHT_COUNT)
 		var x: float = _region.centre.x + cos(angle) * LIGHT_RING_RADIUS
 		var z: float = _region.centre.y + sin(angle) * LIGHT_RING_RADIUS
+		var track := _track_rect()
+		if RnlLayout.active and track.grow(0.5).has_point(Vector2(x, z)):
+			# Beside the lanes, not in them.
+			z = track.position.y - 0.7 if z < track.get_center().y else track.end.y + 0.7
 		var blocked := false
 		for rect: Rect2 in _avoid_rects:
 			if rect.has_point(Vector2(x, z)):
@@ -364,21 +368,31 @@ const PAVING_STEP := 1.5
 const PAVING_TRACK := Rect2(-25.0, 72.0, 50.0, 16.0)
 
 
+## The track's oval, where the track is (in the valley the whole Strip stands elsewhere, and this
+## hole stayed 28 m behind: paving, kerb and two lamps lay across the lanes).
+static func _track_rect() -> Rect2:
+	var d := RnlLayout.STRIP_SHIFT if RnlLayout.active else Vector3.ZERO
+	return Rect2(PAVING_TRACK.position + Vector2(d.x, d.z), PAVING_TRACK.size)
+
+
 func _paving() -> void:
 	var r: float = _region.radius * 0.97
 	var c := Vector2(_region.centre.x, _region.centre.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := int(ceil(r * 2.0 / PAVING_STEP)) + 1
+	# The valley's own ground is a mesh of uneven facets: squares half the size lie on it closely.
+	var step := PAVING_STEP * (0.5 if RnlLayout.active else 1.0)
+	var track := _track_rect()
+	var n := int(ceil(r * 2.0 / step)) + 1
 	for ix in n:
 		for iz in n:
-			var x0 := c.x - r + float(ix) * PAVING_STEP
-			var z0 := c.y - r + float(iz) * PAVING_STEP
-			var mid := Vector2(x0 + PAVING_STEP * 0.5, z0 + PAVING_STEP * 0.5)
-			if PAVING_TRACK.has_point(mid) or _avoided(mid):
+			var x0 := c.x - r + float(ix) * step
+			var z0 := c.y - r + float(iz) * step
+			var mid := Vector2(x0 + step * 0.5, z0 + step * 0.5)
+			if track.has_point(mid) or _avoided(mid):
 				continue
-			var cell: Array[Vector2] = [Vector2(x0, z0), Vector2(x0 + PAVING_STEP, z0),
-				Vector2(x0 + PAVING_STEP, z0 + PAVING_STEP), Vector2(x0, z0 + PAVING_STEP)]
+			var cell: Array[Vector2] = [Vector2(x0, z0), Vector2(x0 + step, z0),
+				Vector2(x0 + step, z0 + step), Vector2(x0, z0 + step)]
 			var outside := 0
 			for p: Vector2 in cell:
 				if p.distance_to(c) > r:
@@ -393,7 +407,7 @@ func _paving() -> void:
 			for i in range(1, poly.size() - 1):
 				for p: Vector2 in [poly[0], poly[i], poly[i + 1]]:
 					st.set_normal(Vector3.UP)
-					st.add_vertex(Vector3(p.x, _y(p.x, p.y) + PAVING_LIFT + (0.22 if RnlLayout.active else 0.0), p.y))
+					st.add_vertex(Vector3(p.x, _y(p.x, p.y) + PAVING_LIFT, p.y))
 	st.generate_normals()
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
@@ -434,9 +448,9 @@ func _paving_kerb(c: Vector2, r: float) -> void:
 		var p0 := c + Vector2.from_angle(a0) * r
 		var p1 := c + Vector2.from_angle(a1) * r
 		var mid := (p0 + p1) * 0.5
-		if PAVING_TRACK.grow(0.5).has_point(mid) or _avoided(mid):
+		if _track_rect().grow(0.5).has_point(mid) or _avoided(mid):
 			continue
-		if absf(mid.x - STREET_MOUTH.x) < STREET_MOUTH.y and mid.y < c.y:
+		if absf(mid.x - STREET_MOUTH.x - (RnlLayout.STRIP_SHIFT.x if RnlLayout.active else 0.0)) < STREET_MOUTH.y and mid.y < c.y:
 			continue
 		street.call("kerb_run", st, p0, p1, (mid - c).normalized(), KERB_WIDTH, KERB_HEIGHT)
 	var mesh := st.commit()
@@ -523,7 +537,7 @@ func light_positions() -> Array[Vector3]:
 
 
 func _y(x: float, z: float) -> float:
-	return float(_ground.call(x, z)) if _ground.is_valid() else 0.0
+	return RnlLayout.ground_y(self, _ground, x, z)
 
 
 ## One post with a lamp on top. The post has collision so the player cannot stand inside it;
