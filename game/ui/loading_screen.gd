@@ -81,6 +81,7 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 const StagedLoaderScript := preload("res://ui/staged_loader.gd")
 const HouseStyleScript := preload("res://ui/house_style.gd")
 const LogotypeScript := preload("res://ui/logotype.gd")
+const SettingsScript := preload("res://systems/settings.gd")
 ## Milliseconds of each frame the staged load may spend before the screen draws again. A
 ## single resource can take longer (ranch.gd compiles in about 0.6 s); the bar moves after it.
 const LOAD_BUDGET_MS := 12.0
@@ -193,6 +194,7 @@ func _ready() -> void:
 	_last_step_ms = _t0
 	_build()
 	_set_world_drawn(false)
+	SettingsScript.hurry(true)
 	_caption = "Saddling up" if look == Look.RANCH else "Riding the lift up"
 	_refresh_text()
 	# Already in memory (Load game reloads the scene that is running): nothing to stage.
@@ -202,6 +204,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_set_world_drawn(true)
+	SettingsScript.hurry(false)
 	if _current == self:
 		_current = null
 
@@ -211,6 +214,7 @@ func _lift() -> void:
 	_released = true
 	_state = State.FADING
 	_set_world_drawn(true)
+	SettingsScript.hurry(false)
 	# A click on what is underneath (the creator's "This is me") goes through the fade.
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
