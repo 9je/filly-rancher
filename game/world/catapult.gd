@@ -131,6 +131,15 @@ func gap(p: Vector3) -> float:
 	return Vector2(p.x - s.x, p.z - s.z).length()
 
 
+## Nothing to aim at while somepony is aiming at something else (mail_round.gd, over town).
+func rest(on: bool) -> void:
+	set_process(not on)
+	if on and target != Vector3.INF:
+		target = Vector3.INF
+		_mark.visible = false
+		_star.visible = false
+
+
 ## Lay the bullseye once somepony comes near.
 func _process(delta: float) -> void:
 	if _star != null and _star.visible:

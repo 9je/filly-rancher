@@ -2556,6 +2556,22 @@ func recital() -> Node3D:
 	return _recital
 
 
+## DERPY'S ROUND (world/mail_round.gd): the road into town and Sunny Acres' north wall, from Day 5.
+const MailRoundScript := preload("res://world/mail_round.gd")
+var _mail_round: Node3D = null
+
+
+func mail_round() -> Node3D:
+	if _mail_round == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_mail_round = MailRoundScript.new()
+		add_child(_mail_round)
+		_mail_round.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_mail_round.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _mail_round
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -6719,6 +6735,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	var door: String = _strays.call("offer", player.global_position) if _strays != null and player != null else ""
 	if door == "" and _recital != null and player != null:
 		door = _recital.call("offer", player.global_position)
+	if door == "" and _mail_round != null and player != null:
+		door = _mail_round.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -6913,7 +6931,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use"))
+			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+				or _mail_round != null and bool(_mail_round.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11467,6 +11486,8 @@ func _v1_tick(delta: float) -> void:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
 			_recital.call("tick", _world.phase(), _world.cycle_index())
+		if mail_round() != null:
+			_mail_round.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
