@@ -51,6 +51,8 @@ const CLIP_CARRY := {&"graze": 0.5}
 const OURS: Array[StringName] = [&"graze", &"sleep"]
 
 static var _cache := {}
+## The cache is filled from workers too (warm()).
+static var _lock := Mutex.new()
 
 
 static func _q(b: Basis) -> Quaternion:
@@ -238,6 +240,10 @@ static func baked_path(model_path: String) -> String:
 	return BAKED_DIR + model_path.get_file().get_basename() + ".res"
 
 
+static func is_baked(model_path: String) -> bool:
+	return _kept(model_path) != null or ResourceLoader.has_cached(baked_path(model_path))
+
+
 static func _cache_from_disk(model_path: String) -> void:
 	var p := baked_path(model_path)
 	if not ResourceLoader.exists(p):
@@ -248,29 +254,57 @@ static func _cache_from_disk(model_path: String) -> void:
 	var clips := {}
 	for clip: StringName in lib.get_animation_list():
 		clips[clip] = lib.get_animation(clip)
-	_cache[model_path] = clips
+	_keep(model_path, clips)
+
+
+static func _keep(model_path: String, clips: Dictionary) -> void:
+	_lock.lock()
+	if not _cache.has(model_path):
+		_cache[model_path] = clips
+	_lock.unlock()
+
+
+static func _kept(model_path: String) -> Variant:
+	_lock.lock()
+	var out: Variant = _cache.get(model_path)
+	_lock.unlock()
+	return out
+
+
+static func _needs_clips(target: Node3D) -> bool:
+	var tgt_sk: Array = target.find_children("*", "Skeleton3D", true, false)
+	var tgt_anim: Array = target.find_children("*", "AnimationPlayer", true, false)
+	return not (tgt_sk.is_empty() or tgt_anim.is_empty() or (tgt_sk[0] as Skeleton3D).find_bone("DEF_Hip") < 0)
+
+
+## Have the clips `target` will need read (or worked out) and kept: the slow half of dress(). It
+## changes nothing she or any other pony wears, so a worker may do it (PonyVisuals.order).
+static func warm(target: Node3D, model_path: String) -> void:
+	if not _needs_clips(target) or _kept(model_path) != null:
+		return
+	_cache_from_disk(model_path)
+	if _kept(model_path) != null:
+		return
+	var donor_data: PonyData = load(DONOR)
+	if donor_data == null or not ResourceLoader.exists(donor_data.model_path):
+		_keep(model_path, {})
+	else:
+		var donor: Node3D = (load(donor_data.model_path) as PackedScene).instantiate()
+		_keep(model_path, bake(donor, target))
+		donor.free()
 
 
 ## Give a Mane Six body the clips it lacks (built once per model, then shared).
 static func dress(target: Node3D, model_path: String) -> int:
-	var tgt_sk: Array = target.find_children("*", "Skeleton3D", true, false)
-	var tgt_anim: Array = target.find_children("*", "AnimationPlayer", true, false)
-	if tgt_sk.is_empty() or tgt_anim.is_empty() or (tgt_sk[0] as Skeleton3D).find_bone("DEF_Hip") < 0:
+	if not _needs_clips(target):
 		return 0
-	if not _cache.has(model_path):
-		_cache_from_disk(model_path)
-	if not _cache.has(model_path):
-		var donor_data: PonyData = load(DONOR)
-		if donor_data == null or not ResourceLoader.exists(donor_data.model_path):
-			_cache[model_path] = {}
-		else:
-			var donor: Node3D = (load(donor_data.model_path) as PackedScene).instantiate()
-			_cache[model_path] = bake(donor, target)
-			donor.free()
+	warm(target, model_path)
+	var tgt_anim: Array = target.find_children("*", "AnimationPlayer", true, false)
+	var ours_all: Dictionary = _kept(model_path)
 	var lib := (tgt_anim[0] as AnimationPlayer).get_animation_library(&"")
 	var added := 0
-	for clip: StringName in _cache[model_path]:
-		var ours: Animation = _cache[model_path][clip]
+	for clip: StringName in ours_all:
+		var ours: Animation = ours_all[clip]
 		if clip in OURS and lib.has_animation(clip) and lib.get_animation(clip) != ours:
 			lib.remove_animation(clip)
 		if not lib.has_animation(clip):

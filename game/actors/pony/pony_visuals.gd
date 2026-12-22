@@ -51,6 +51,8 @@ const PonyWingsScript := preload("res://actors/pony/pony_wings.gd")
 const RumpBounceScript := preload("res://actors/pony/rump_bounce.gd")
 const PonyRigScript := preload("res://scripts/pony_rig.gd")
 const PartGraftScript := preload("res://systems/part_graft.gd")
+const GallopStretch := preload("res://systems/gallop_stretch.gd")
+const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 
 ## Documented, stable path to the AnimationPlayer on any instance build() returns.
 ## See the class doc comment above for the per-character verification.
@@ -76,7 +78,200 @@ const ANIMATION_PLAYER_PATH := ^"AnimationPlayer"
 ##   - a model that loads but has no AnimationPlayer at ANIMATION_PLAYER_PATH
 ##     (later tasks depend on that path to play idle/walk; a model without one
 ##     is not something anything downstream can use)
+##
+## A body ordered ahead (order()) is handed over as it is, already put together.
 static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}) -> Node3D:
+	var job: Dictionary = _collect(_order_key(data, model_path_override)) \
+		if parts.is_empty() and data != null and not _orders.is_empty() else {}
+	var pony: Node3D = job.get("body")
+	if pony == null:
+		pony = _put_together(data, model_path_override, parts)
+	if pony != null:
+		var c := BootClock.now()
+		Retarget.dress(pony, _model_of(data, model_path_override))
+		c = BootClock.lap("pony retarget", c)
+		GallopStretch.apply(pony, job.get("gallop", {}))
+		c = BootClock.lap("pony gallop", c)
+		_own_clothes(pony, data.id)
+		BootClock.lap("pony clothes", c)
+	return pony
+
+
+## BODIES PUT TOGETHER AHEAD, ON WORKERS (lag 1A, 2026-12-22). One body is 8 to 30 ms of
+## instancing, hair springs and clip work, and a change of day stands five to seven of them, each
+## a dropped frame. None of it needs the scene tree, so whoever knows a pony is coming orders her
+## body here, waits until ordered_ready(), and the build() that follows takes it.
+##
+## THREE STEPS, looked at once a frame: her files are read (the loader's threads), her body is put
+## together (one worker task), and the distance chains it will ask for are read one by one.
+## - The task never reads a file: a read on a worker needs the main thread's help to finish, and a
+##   main thread that waited for the task would wait for ever (test_body_ordered_ahead.gd).
+## - It only LOOKS at what is shared. A model's clips are worn by every copy of it, townsfolk in
+##   the scene too, so it works out the clip changes and build() makes them.
+## Taken before it is ready, an order is finished on the spot, or dropped if she is not begun.
+static var _orders := {}
+static var _polling := false
+
+
+static func _model_of(data: PonyData, model_path_override: String) -> String:
+	return model_path_override if not model_path_override.is_empty() else data.model_path
+
+
+static func _order_key(data: PonyData, model_path_override: String) -> String:
+	return "%s|%s" % [data.id, _model_of(data, model_path_override)]
+
+
+static func order(data: PonyData, model_path_override: String = "") -> void:
+	if data != null:
+		_order(_order_key(data, model_path_override), _model_of(data, model_path_override), data)
+
+
+## Is her ordered body finished? True as well if none was ordered: nothing to wait for.
+static func ordered_ready(data: PonyData, model_path_override: String = "") -> bool:
+	var job: Variant = _orders.get(_order_key(data, model_path_override))
+	return job == null or job["step"] == &"done"
+
+
+## A TOWNSPONY'S BODY (npc.gd): her model and its hair springs, nothing else. order_plain() has it
+## put together ahead; plain() hands it over, or makes it.
+static func order_plain(model_path: String) -> void:
+	_order("plain|" + model_path, model_path, null)
+
+
+static func plain(model_path: String) -> Node3D:
+	var body: Node3D = _collect("plain|" + model_path).get("body")
+	return body if body != null else _plain(model_path)
+
+
+static func _plain(model_path: String) -> Node3D:
+	var body: Node3D = (load(model_path) as PackedScene).instantiate()
+	PonyRigScript.attach_hair_simulation(body)
+	return body
+
+
+## `data` null: a plain body.
+static func _order(key: String, model_path: String, data: PonyData) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or _orders.has(key) or model_path.is_empty() or not ResourceLoader.exists(model_path):
+		return
+	var job := {"step": &"files", "path": model_path, "data": data, "body": null, "held": [], "asked": []}
+	var files: Array[String] = [model_path]
+	if data != null and ResourceLoader.exists(Retarget.baked_path(model_path)):
+		files.append(Retarget.baked_path(model_path))
+	for f in files:
+		if ResourceLoader.load_threaded_request(f) == OK:
+			job["asked"].append(f)
+	_orders[key] = job
+	if not _polling:
+		tree.process_frame.connect(_poll)
+		_polling = true
+
+
+static func _poll() -> void:
+	var busy := false
+	for job: Dictionary in _orders.values():
+		if job["step"] != &"done":
+			_advance(job)
+			busy = busy or job["step"] != &"done"
+	if not busy:
+		_stop_polling()
+
+
+static func _stop_polling() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if _polling and tree != null and tree.process_frame.is_connected(_poll):
+		tree.process_frame.disconnect(_poll)
+	_polling = false
+
+
+static func _advance(job: Dictionary) -> void:
+	match job["step"]:
+		&"files":
+			for f: String in job["asked"]:
+				if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					return
+			_receive(job)
+			job["step"] = &"body"
+			job["task"] = WorkerThreadPool.add_task(_make.bind(job), false, "Pony body")
+		&"body":
+			if WorkerThreadPool.is_task_completed(job["task"]):
+				_finish_body(job)
+		&"chains":
+			var asked: Array = job["asked"]
+			if not asked.is_empty():
+				if ResourceLoader.load_threaded_get_status(asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					return
+				_receive(job)
+			var left: Array = job["chains"]
+			if left.is_empty():
+				# Hers till PonyLod.apply() has asked for them.
+				(job["body"] as Node).set_meta(PonyLodScript.HELD, job["held"])
+				job["step"] = &"done"
+				return
+			var next: String = left.pop_back()
+			if ResourceLoader.load_threaded_request(next) == OK:
+				asked.append(next)
+
+
+static func _receive(job: Dictionary) -> void:
+	for f: String in job["asked"]:
+		job["held"].append(ResourceLoader.load_threaded_get(f))
+	job["asked"].clear()
+
+
+## WORKER THREAD.
+static func _make(job: Dictionary) -> void:
+	var path: String = job["path"]
+	if job["data"] == null:
+		job["body"] = _plain(path)
+		return
+	var body := _put_together(job["data"], path, {})
+	if body != null and Retarget.is_baked(path):
+		Retarget.warm(body, path)
+	if body != null:
+		job["gallop"] = GallopStretch.plan(body)
+	job["body"] = body
+
+
+static func _finish_body(job: Dictionary) -> void:
+	WorkerThreadPool.wait_for_task_completion(job["task"])
+	job["chains"] = PonyLodScript.chains_for(job["body"]) if job["body"] != null else []
+	job["step"] = &"chains" if job["body"] != null else &"done"
+
+
+## The job under `key`, off the list, its body made or not ({} if there is no such order).
+static func _collect(key: String) -> Dictionary:
+	if not _orders.has(key):
+		return {}
+	var job: Dictionary = _orders[key]
+	_orders.erase(key)
+	if job["step"] == &"body":
+		_finish_body(job)
+	_receive(job)
+	return job
+
+
+## She is not coming after all.
+static func cancel_order(data: PonyData, model_path_override: String = "") -> void:
+	if data != null:
+		_throw_away(_order_key(data, model_path_override))
+
+
+static func _throw_away(key: String) -> void:
+	var body: Node3D = _collect(key).get("body")
+	if body != null:
+		body.free()
+
+
+## On the way out: every order finished and thrown away (GameState, beside PonyLod.drain()).
+static func drain() -> void:
+	for key: String in _orders.keys():
+		_throw_away(key)
+	_stop_polling()
+
+
+## build() without her clips and her own clothes, off the scene tree: may run on a worker.
+static func _put_together(data: PonyData, model_path_override: String, parts: Dictionary) -> Node3D:
 	if data == null:
 		push_error("PonyVisuals.build: data is null")
 		return null
@@ -136,12 +331,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 	_fold_wings(pony)
 	# Pegasi carry a spread pair for flight too (PonyWings); on the ground it stays hidden.
 	PonyWingsScript.set_spread(pony, false)
-	# The Mane Six's rig ships three clips; carry the PonySFM cast's across (FS4.1).
+	# (The Mane Six's rig ships three clips; build() carries the PonySFM cast's across, FS4.1.)
 	c = BootClock.lap("pony wings", c)
-	Retarget.dress(pony, model_path)
-	c = BootClock.lap("pony retarget", c)
-	preload("res://systems/gallop_stretch.gd").apply(pony)
-	c = BootClock.lap("pony gallop", c)
 	# The owner's slapstick bounce (actors/pony/rump_bounce.gd).
 	var bounce := RumpBounceScript.new()
 	bounce.name = "RumpBounce"
@@ -158,8 +349,6 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 
 	c = BootClock.lap("pony bounce", c)
 	_hide_teeth(pony)
-	_own_clothes(pony, data.id)
-	BootClock.lap("pony clothes", c)
 	return pony
 
 
