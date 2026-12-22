@@ -53,7 +53,7 @@ class FakeTrack:
 	func is_running() -> bool:
 		return running
 
-	func dress(_field: Array) -> int:
+	func dress(_field: Array, _backed := 0) -> int:
 		return 6
 
 	func start(_field: Array, _result: Dictionary) -> bool:

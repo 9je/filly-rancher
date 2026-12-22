@@ -14,7 +14,6 @@ func test_the_shipped_card_loads_and_holds_five_runners() -> void:
 
 func test_every_column_is_filled_in_and_in_range() -> void:
 	var runners: CompanyRunners = CompanyRunnersScript.load_shipped()
-	var palette: StockPalette = StockPaletteScript.load_stock()
 	for i in runners.count():
 		var entry: Dictionary = runners.entry(i)
 		assert_false(String(entry["name"]).is_empty())
@@ -23,10 +22,7 @@ func test_every_column_is_filled_in_and_in_range() -> void:
 		assert_between(float(entry["spirit"]), 4.0, 8.5)
 		assert_true(StockPaletteScript.is_stock_id(entry["base_id"]),
 			"a Company runner is built on a hidden stock record")
-		var triple: Dictionary = entry["stock"]
-		assert_between(int(triple["coat"]), 0, palette.coats.size() - 1)
-		assert_between(int(triple["mane"]), 0, palette.manes.size() - 1)
-		assert_between(int(triple["eyes"]), 0, palette.eyes.size() - 1)
+		assert_true(PonyLook.is_look_dict(entry["stock"]), "a whole look, not a palette triple")
 
 
 func test_no_two_runners_share_a_name() -> void:
@@ -55,3 +51,14 @@ func test_a_half_authored_card_is_not_valid() -> void:
 	var runners: CompanyRunners = CompanyRunnersScript.new()
 	runners.runner_names = ["Only One"]
 	assert_false(runners.is_valid(), "a name with no stats behind it is a broken card")
+
+
+## N47: "The ponies in the race all have same hair style".
+func test_every_runner_and_the_house_wear_a_different_mane() -> void:
+	var donors := {}
+	var field: Array[Dictionary] = RaceCard.build_house_field(CompanyRunnersScript.load_shipped())
+	for e in field:
+		var look := PonyLook.from_stock(e["stock"])
+		assert_true(ResourceLoader.exists(DonorTable.model_path(look.donor)), String(look.donor))
+		donors[look.donor] = true
+	assert_eq(donors.size(), RaceCard.LANES)

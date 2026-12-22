@@ -9,6 +9,64 @@ speeds = Array[float]([5.4, 4.6, 6.0, 3.8, 4.2])
 staminas = Array[float]([6.0, 5.0, 4.5, 6.5, 5.5])
 spirits = Array[float]([5.5, 6.0, 4.5, 5.0, 7.0])
 base_ids = Array[StringName]([&"stock_bold", &"stock_curious", &"stock_bold", &"stock_shy", &"stock_curious"])
-coats = Array[int]([2, 6, 0, 5, 3])
-manes = Array[int]([4, 1, 2, 7, 5])
-eyes = Array[int]([1, 4, 0, 3, 2])
+looks = Array[Dictionary]([{
+"v": 2,
+"donor": "lyra",
+"race": "unicorn",
+"coat": "9fc7eb",
+"mane": "2f4f8f",
+"mane2": "dfeaf7",
+"tail": "2f4f8f",
+"eyes": "3a6fb0",
+"build": 1.0,
+"size": 1.0,
+"marking": 0
+}, {
+"v": 2,
+"donor": "lightningdust",
+"race": "pegasus",
+"coat": "f1e8d8",
+"mane": "c4394a",
+"mane2": "f0a040",
+"tail": "c4394a",
+"eyes": "3f8f60",
+"build": 0.94,
+"size": 0.96,
+"marking": 0
+}, {
+"v": 2,
+"donor": "spitfire",
+"race": "pegasus",
+"coat": "f5d489",
+"mane": "3a8f7a",
+"mane2": "8fd6bf",
+"tail": "3a8f7a",
+"eyes": "7a4fa0",
+"build": 1.0,
+"size": 1.05,
+"marking": 0
+}, {
+"v": 2,
+"donor": "maudpie",
+"race": "earth",
+"coat": "a9d9a6",
+"mane": "6b3f7f",
+"mane2": "6b3f7f",
+"tail": "6b3f7f",
+"eyes": "4a7fb0",
+"build": 1.1,
+"size": 1.0,
+"marking": 0
+}, {
+"v": 2,
+"donor": "cloudchaser",
+"race": "pegasus",
+"coat": "c9b6e8",
+"mane": "f08a3c",
+"mane2": "ffd27a",
+"tail": "f08a3c",
+"eyes": "2f7f8f",
+"build": 0.95,
+"size": 1.03,
+"marking": 0
+}])

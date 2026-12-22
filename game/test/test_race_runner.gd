@@ -88,8 +88,12 @@ func test_a_lane_gets_a_saddlecloth_in_its_colour_and_no_nameplate() -> void:
 	var cloth := _runner.get_node_or_null(^"Saddlecloth") as MeshInstance3D
 	assert_not_null(cloth)
 	var mat := (cloth.mesh as CylinderMesh).material as StandardMaterial3D
-	assert_eq(Color(mat.albedo_color, 1.0), PaintScript.BAND_COLORS[3], "P9 item 49: a disc at her hooves in her lane colour")
+	assert_eq(Color(mat.albedo_color, 1.0), PaintScript.RACE_SILKS[3], "P9 item 49: a disc at her hooves in her lane colour")
 	assert_null(_runner.get_node_or_null(^"Nameplate"),
 		"the last billboarded text in the game is gone")
 	assert_null(_runner.get_node_or_null(^"Chevron"),
-		"only the player's own lane gets a chevron")
+		"nobody wears the pointer until she is backed")
+	_runner.set_backed(true)
+	assert_not_null(_runner.get_node_or_null(^"Chevron"))
+	_runner.set_backed(false)
+	assert_null(_runner.get_node_or_null(^"Chevron"))

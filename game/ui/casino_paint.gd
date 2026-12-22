@@ -61,6 +61,18 @@ const BAND_COLORS: Array[Color] = [
 	Color(0.60, 0.38, 0.82),
 ]
 
+## THE SIX RACING SILKS, by lane: the form guide, the gate, the ground under each runner and
+## the finish card all read these (N59, 2026-12-21: the track wore the wheel's bands while the
+## card wore silks of its own, so runner 2 was blue on paper and orange on the dirt).
+const RACE_SILKS: Array[Color] = [Color(0.86, 0.20, 0.26), Color(0.22, 0.46, 0.90),
+	Color(0.98, 0.78, 0.18), Color(0.22, 0.66, 0.40), Color(0.62, 0.30, 0.82),
+	Color(0.96, 0.52, 0.18)]
+
+
+static func race_silks(lane: int) -> Color:
+	return RACE_SILKS[posmod(lane, RACE_SILKS.size())]
+
+
 ## THE BIG WHEEL'S FIVE TIER COLOURS, indexed by Wheel.Tier (1x, 3x, 5x, 10x, 20x), the way
 ## the Rust wheel colours its own: the common tier a warm gold, the jackpot a red you can see
 ## across the room. Here rather than on the wheel's felt so the lobby tile paints the same
