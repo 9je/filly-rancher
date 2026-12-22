@@ -227,12 +227,97 @@ func test_all_home_then_told_then_the_way_there() -> void:
 	assert_eq(it.offer(it.camp_at()), "")
 
 
+## Walks along, and behind any that stray, as somepony who has the hang of it would.
 func _walk_there() -> void:
-	for i in 4000:
+	for i in 12000:
 		if it.state != Strays.LEAD:
 			break
-		player.global_position = it._lead.at + Vector3(2, 0, 2)
+		if it._astray.is_empty():
+			player.global_position = it._lead.at + Vector3(2, 0, 2)
+		else:
+			var s: Object = it._astray[0]
+			var out: Vector3 = (s.at - it._fold()) * Vector3(1, 0, 1)
+			player.global_position = s.at + out.normalized() * 2.6
 		it._leading(0.016)
+
+
+func _set_out_with(there: Vector3) -> void:
+	_met()
+	_story().set_var("stray_got", 7)
+	_story().set_flag("stray_told")
+	it.tick(DAY, 1)
+	_cast()
+	it._set_out()
+	player.global_position = there
+
+
+func test_standing_about_does_not_bring_them_back() -> void:
+	_set_out_with(it.camp_at() + Vector3(0, 0, -5))
+	for i in 60 * 120:
+		it._leading(0.016)
+	assert_eq(it.state, Strays.LEAD)
+	assert_eq(it._stop, 1, "still at the first one")
+	assert_eq(it._astray.size(), 1)
+
+
+func test_following_along_does_not_bring_them_back_either() -> void:
+	_set_out_with(it.camp_at())
+	for i in 60 * 120:
+		player.global_position = it._lead.at + Vector3(1.5, 0, 1.5)
+		player.velocity = Vector3(3, 0, 0)
+		it._leading(0.016)
+	assert_eq(it.state, Strays.LEAD)
+	assert_eq(it._stop, 1)
+
+
+func test_four_stray_and_every_one_is_walked_back() -> void:
+	_set_out_with(it.camp_at())
+	_walk_there()
+	assert_eq(it.state, Strays.DOOR)
+	assert_eq(it._stop, Strays.STOPS.size())
+	assert_eq(it._astray.size(), 0)
+
+
+func test_run_at_it_and_it_darts_but_never_out_of_reach() -> void:
+	_set_out_with(it.camp_at())
+	while it._astray.is_empty():
+		player.global_position = it._lead.at
+		it._leading(0.016)
+	var s: Object = it._astray[0]
+	player.velocity = Vector3(5.2, 0, 0)
+	var most := 0.0
+	for i in 60 * 40:
+		if it._astray.is_empty():
+			break
+		player.global_position = s.at + (it._fold() - s.at).normalized() * 1.5
+		it._leading(0.016)
+		most = maxf(most, it._flat(s.at, it._fold()))
+	assert_gt(s.bolts, 0)
+	assert_lt(most, Strays.ASTRAY + 0.6)
+
+
+func test_there_is_one_front_and_nothing_behind_it() -> void:
+	_story().set_flag("stray_down")
+	it.tick(DAY, 3)
+	var fronts := 0
+	for n: Node in it._root.find_children("*", "Node3D", true, false):
+		fronts += 1 if n.name == &"Front" else 0
+	assert_eq(fronts, 1)
+
+
+func test_the_last_tag_goes_up_on_the_line_even_if_you_skip() -> void:
+	_met()
+	_story().set_var("stray_got", 3)
+	it.tick(DAY, 1)
+	_cast()
+	_bring(Strays.OTHER)
+	it._told()
+	assert_true(await _skip_until(func() -> bool: return it.state == Strays.READY, 6.0))
+	await wait_process_frames(2)
+	assert_eq(it._tags_there().find_children("Tag*", "Node3D", false, false).size(), 4)
+	for b: Node3D in it.homed:
+		assert_null(b.get_node_or_null(^"Tag"))
+		assert_not_null(b.get_node_or_null(^"Ribbon"))
 
 
 func test_it_waits_for_you() -> void:
