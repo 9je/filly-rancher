@@ -24,4 +24,4 @@ One place, one go, 15 minutes or more, every job you did is something you use. P
 
 ## Order of building
 1. The board (world/heist_board.gd) and what is on it.
-2. Trixie's key. 3. Maud's hole. 4. The others. 5. The night.
+2. Trixie's key: BUILT (world/job_key.gd, played in the front rows, not in the box). 3. Maud's hole: BUILT, not yet seen rendered (world/job_hole.gd). 4. The others. 5. The night.

@@ -41,7 +41,10 @@ var _faces := {}
 var _call_spot: Marker3D
 ## The jobs that are built, by the name of their card.
 const KeyJob := preload("res://world/job_key.gd")
+const HoleJob := preload("res://world/job_hole.gd")
 var key_job: Node3D
+var hole_job: Node3D
+var _jobs: Array[Node3D] = []
 var _phase := -1
 var _way: Marker3D
 
@@ -96,7 +99,11 @@ func calling() -> bool:
 
 ## The job that is on at this hour.
 func _job_now() -> Node3D:
-	return key_job if key_job != null and _flag(SEEN) and bool(key_job.call("due", _phase)) else null
+	if _flag(SEEN):
+		for j in _jobs:
+			if bool(j.call("due", _phase)):
+				return j
+	return null
 
 
 ## Where the hammering is, for the trail (ranch.gd _guide_place).
@@ -111,8 +118,9 @@ func tick(phase: int, day: int) -> void:
 	if not on():
 		return
 	_phase = phase
-	if key_job != null and _flag(SEEN):
-		key_job.call("tick", phase)
+	if _flag(SEEN):
+		for j in _jobs:
+			j.call("tick", phase)
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -145,8 +153,11 @@ func _hang() -> void:
 	_way = Marker3D.new()
 	add_child(_way)
 	key_job = KeyJob.new()
-	add_child(key_job)
-	key_job.call("setup", self)
+	hole_job = HoleJob.new()
+	_jobs = [key_job, hole_job]
+	for j in _jobs:
+		add_child(j)
+		j.call("setup", self)
 	_call_spot = Marker3D.new()
 	add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
@@ -335,8 +346,10 @@ static func _hide(n: Node3D, on: bool) -> void:
 # --- E ------------------------------------------------------------------------------------------
 
 func offer(p: Vector3) -> String:
-	if key_job != null and str(key_job.call("offer", p)) != "":
-		return key_job.call("offer", p)
+	for j in _jobs:
+		var said := str(j.call("offer", p))
+		if said != "":
+			return said
 	if not up or _busy or Cinematic.is_playing() or not _flag(SEEN) or _flag(JAR):
 		return ""
 	if _story().call("get_var", "her_jar", null) == null:
@@ -347,9 +360,10 @@ func offer(p: Vector3) -> String:
 func use() -> bool:
 	if offer(player.global_position) == "":
 		return false
-	if key_job != null and str(key_job.call("offer", player.global_position)) != "":
-		key_job.call("use")
-		return true
+	for j in _jobs:
+		if str(j.call("offer", player.global_position)) != "":
+			j.call("use")
+			return true
 	_story().call("set_flag", JAR)
 	_put_jar()
 	_snd("jar_down", _jar.global_position, 0.0)

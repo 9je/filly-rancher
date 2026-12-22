@@ -241,7 +241,15 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 17:10 (trust this first):
+NEWEST, 2026-12-22 18:45 (trust this first):
+- **Owner is playing a game on this PC** (since 18:15): no renders, no helpers, one low-priority job at a time (`nice -n19 ionice -c3`) until they say "done playing". Then at most two helpers at once; five made their terminal lag and filled the video memory.
+- Helpers were STOPPED mid-work, files on disk, nothing merged. Resume with SendMessage or a new helper, in `.worktrees/<name>`: apple (docs/AREA_APPLELOOSA.md, playable to the train's end, unreviewed), caves (docs/AREA_CAVES.md, place stands), factory (sounds, back wall, frame rate), ways (break-in works, framing and light faults listed by its last sheets), voice (community voices). Worktrees now live inside the repo.
+- Built since 17:10: first sight of the factory, the gray valley, the heist board, Trixie's key (job_key.gd), Maud's hole (job_hole.gd). **Maud's hole has never been seen rendered**: run `hole_probe.gd` with a screen first. Both jobs also play to the end with the pony sent away (headless), those endings unseen.
+- Playing headless: set `BootIntent.bot` true or the ranch does not tick (hole_probe.gd, key_probe.gd do).
+- The owner's picks page: artifact 9c330f0c-744e-49bb-aac4-f83baaeb53f6, `db_list` collection `answers` (ids: cloudsdale, canterlot, beach, gates, tunnel, night, save, boss, bits, run, end, shy, friend, casino, see-*). Read it before building any of those.
+- Next: the four other jobs (docs/HEIST.md), the night, what the Steward's bits buy.
+
+Earlier, 2026-12-22 17:10:
 - Pushed at e4cba084. The owner answered the whole review page; their words are in DECISIONS.md and docs/REVEAL.md. Focus: map design, then the reveal. Goal: five hours of play (docs/FIVE_HOURS.md). No build until they ask.
 - **The deep Everfree is playable start to finish** (docs/AREA_EVERFREE.md; world/deep_everfree.gd the place, everfree_story.gd the story, timber_wolf.gd). It opens by story the morning after Fluttershy's house falls; Angel fetches you. Probes: everfree_probe.gd (stills), everfree_story_probe.gd (`--hall`), everfree_follow.gd (a bot from home to the hall; `--wood` starts at the roots). Never played by a person: difficulty of the leaves, the bog's pads and the bridge run is a guess. A bot that knows the way takes 95 s from roots to hall, 2 min from home, scenes apart: far short of the 15 to 25 minutes wanted. Missing: her six lines voiced (DECISIONS.md), night sounds of the wood, what you can do there after she is found, real community models in place of the stand-ins (assets_raw/incoming is empty, waiting on the owner's downloads: docs/MODEL_SOURCES.md).
 - Merged today after it: strays and cabinet (wt-story), eight ponies' games (wt-games2), seagulls and APPLE.MOV (wt-scenes), sizes and floating things (wt-size; docs/SIZES.md; any change there needs scenes/test/bake_valley.gd).

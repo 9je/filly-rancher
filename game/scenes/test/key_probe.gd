@@ -20,7 +20,11 @@ func _run() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--sent="):
 			sent = Array(a.substr(7).split(",", false))
-	DirAccess.make_dir_recursive_absolute(out)
+	if DisplayServer.get_name() == "headless":
+		out = ""
+	if out != "":
+		DirAccess.make_dir_recursive_absolute(out)
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
@@ -134,6 +138,8 @@ func _film_out(called: String, most: float) -> void:
 
 
 func _snap(called: String) -> void:
+	if out == "":
+		return
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
