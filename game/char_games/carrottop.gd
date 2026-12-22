@@ -459,11 +459,11 @@ func _thieves() -> void:
 		_hops(tw, b, basket + side, basket + away * 8.0 + side, 9, 0.16)
 		tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.15)
 		tw.tween_callback(b.hide)
-	var load: Array[Node3D] = [basket_node]
+	var haul_off: Array[Node3D] = [basket_node]
 	for i in carrots.size():
 		if pulled[i]:
-			load.append(carrots[i])
-	for n in load:
+			haul_off.append(carrots[i])
+	for n in haul_off:
 		var lift := n.global_position - basket
 		var tw := n.create_tween()
 		tw.tween_interval(1.15)
