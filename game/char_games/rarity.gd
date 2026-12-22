@@ -30,16 +30,17 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 2.5
-	var colors := [Color(0.35, 0.55, 1.0), Color(0.75, 0.4, 1.0), Color(0.95, 0.95, 1.0)]
+	# Her cutie mark's blue diamond, an amethyst, a fire ruby.
+	var colors := [Color(0.2, 0.55, 1.0), Color(0.66, 0.32, 0.95), Color(1.0, 0.2, 0.42)]
+	var cuts: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart"]
 	var c := arena(9.0)
 	pony_to(c, 3.5)
 	var base := randf() * TAU
 	for k in NEED:
 		var a := base + TAU * float(k) / float(NEED) + randf_range(-0.3, 0.3)
 		var at := open_spot(c + Vector3(cos(a), 0, sin(a)) * randf_range(6.0, 9.0), 0.7, 3.0)
-		var g := prop(&"sphere", Vector3(0.3, 0.36, 0.3), colors[k], at + Vector3(0, 0.25, 0), 1.2)
-		(g.mesh as SphereMesh).radial_segments = 4
-		(g.mesh as SphereMesh).rings = 2
+		var g := model(cuts[k % 3], at + Vector3(0, 0.3, 0), 1.0, player.global_position - at)
+		tint(g, colors[k % 3], 0.3)
 		gems.append(g)
 		homes.append(g.global_position)
 

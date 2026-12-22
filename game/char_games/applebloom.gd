@@ -5,13 +5,12 @@ extends "res://char_games/char_game.gd"
 ## she climbs up and gets her bow. Shove it off into the long grass and it is fetched back
 ## (a soft miss).
 
-const CRATE := Color(0.72, 0.5, 0.28)
-const BOW := Color(1.0, 0.42, 0.62)
+const BOW := Color(0.98, 0.32, 0.5)
 
 var tree := Vector3.INF
 var target := Vector3.ZERO
 var crate_home := Vector3.ZERO
-var crate: MeshInstance3D
+var crate: Node3D
 var bow: Node3D
 var ring: Node3D
 var snap := 0.8
@@ -53,33 +52,23 @@ func _setup() -> void:
 	side = side.normalized() if side.length() > 0.1 else Vector3(-1, 0, 0)
 	var across := side.cross(Vector3.UP)
 	target = open_spot(tree + side * 2.4, 0.6, 3.0)
-	# The low branch reaching out over the ring, her bow hanging off its tip.
-	var branch := prop(&"cylinder", Vector3(0.22, 2.6, 0.22), Color(0.45, 0.3, 0.18),
-		tree + side * 1.3 + Vector3(0, 2.3, 0))
-	branch.basis = Basis.looking_at(side, Vector3.UP)
-	branch.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-	bow = Node3D.new()
-	add_child(bow)
-	bow.global_position = target + Vector3(0, 1.95, 0)
-	bow.scale = Vector3(1.7, 1.7, 1.7)
-	var l := prop(&"sphere", Vector3(0.34, 0.26, 0.2), BOW, Vector3.ZERO, 0.8)
-	var r := prop(&"sphere", Vector3(0.34, 0.26, 0.2), BOW, Vector3.ZERO, 0.8)
-	var k := prop(&"sphere", Vector3(0.14, 0.14, 0.14), BOW.darkened(0.2), Vector3.ZERO, 0.8)
-	for p: MeshInstance3D in [l, r, k]:
-		p.reparent(bow, false)
-	l.position = across * 0.2
-	r.position = -across * 0.2
+	# A leafy low bough reaching out over the ring, her ribbon bow caught in the leaves at its tip.
+	var reach := _flat_dir(target - tree)
+	var bough_at := on_ground(tree) + Vector3(0, 2.2, 0)
+	model(&"bough", bough_at, 1.0, reach)
+	bow = model(&"ribbon_bow", bough_at + reach * 2.78 + Vector3(0, 0.3, 0), 1.0, reach)
+	tint(bow, BOW, 0.12)
 	ring = marker(target, Color(1.0, 0.85, 0.3))
 	# The crate starts off to one side, with a clear shove line to the branch.
 	crate_home = open_spot(target + across * 5.0 + side * 2.5, 0.7)
 	if not open_line(crate_home, target):
 		crate_home = open_spot(target - across * 5.0 + side * 2.5, 0.7)
-	crate = prop(&"box", Vector3(0.9, 0.8, 0.9), CRATE, crate_home + Vector3(0, 0.4, 0), 0.25)
-	# Slats so it reads as a crate, not a block.
-	for y in [0.2, 0.6]:
-		var s := prop(&"box", Vector3(0.94, 0.08, 0.94), CRATE.darkened(0.35), Vector3.ZERO)
-		s.reparent(crate, false)
-		s.position = Vector3(0, y - 0.4, 0)
+	crate = model(&"crate", crate_home + Vector3(0, 0.4, 0), 1.0, side)
+	GameProps.no_cues(crate)
+	# It is the crate she wants moved: light under it, as well as where it goes (N24: standing in
+	# the ring by the tree did nothing, and nothing said "the crate").
+	var glow := ground_cue(crate_home, Color(1.0, 0.7, 0.8), 1.1)
+	glow.reparent(crate)
 	pony_to(target, 4.0)
 
 

@@ -13,7 +13,7 @@ var tree := Vector3.INF
 var ring_at := Vector3.ZERO
 var watch_at := Vector3.ZERO
 var ring: Node3D
-var apples: Array[MeshInstance3D] = []
+var apples: Array[Node3D] = []
 var homes: Array[Vector3] = []
 var ripe := -1
 var ripe_left := 0.0
@@ -68,7 +68,9 @@ func _setup() -> void:
 		var h := 2.65 + 0.35 * float(i % 2)
 		var p := tree + dir * 1.75 + Vector3(0, h, 0)
 		homes.append(p)
-		apples.append(prop(&"sphere", Vector3(0.36, 0.36, 0.36), GREEN, p, 0.4))
+		var ap := model(&"apple", p, 1.15, dir)
+		tint(ap, GREEN)
+		apples.append(ap)
 	pony_to(ring_at, 4.0)
 
 
@@ -112,7 +114,7 @@ func step(delta: float, _dist: float) -> void:
 			_ripen(randi() % apples.size())
 	# The red one pulses so it is hard to miss.
 	if ripe >= 0:
-		var s := 1.35 + 0.12 * sin(play_t * 12.0)
+		var s := 1.6 + 0.14 * sin(play_t * 12.0)
 		apples[ripe].scale = Vector3(s, s, s)
 
 
@@ -141,8 +143,9 @@ func act() -> void:
 		return
 	# All green: only leaves rain down.
 	for k in 6:
-		var leaf := prop(&"box", Vector3(0.12, 0.03, 0.18), Color(0.3, 0.6, 0.2),
-			tree + Vector3(randf_range(-1.6, 1.6), 2.6, randf_range(-1.6, 1.6)))
+		var leaf := model(&"leaf", tree + Vector3(randf_range(-1.6, 1.6), 2.6, randf_range(-1.6, 1.6)), 1.1)
+		tint(leaf, Color(0.36, 0.66, 0.24))
+		leaf.rotation = Vector3(randf_range(1.0, 2.0), randf() * TAU, 0)
 		var tw := leaf.create_tween()
 		tw.tween_property(leaf, "global_position:y", ground(leaf.global_position.x, leaf.global_position.z) + 0.05, 1.2)
 		tw.tween_callback(leaf.queue_free)
@@ -181,24 +184,16 @@ func bot(want_win: bool) -> Dictionary:
 func _ripen(i: int) -> void:
 	ripe = i
 	ripe_left = ripe_len
-	_tint(apples[i], RED, 2.2)
+	tint(apples[i], RED, 0.55)
 	sound(&"sparkle", apples[i].global_position)
 
 
 func _unripen() -> void:
 	if ripe < 0:
 		return
-	_tint(apples[ripe], GREEN, 0.4)
-	apples[ripe].scale = Vector3.ONE
+	tint(apples[ripe], GREEN)
+	apples[ripe].scale = Vector3.ONE * 1.15
 	ripe = -1
-
-
-func _tint(m: MeshInstance3D, c: Color, glow: float) -> void:
-	var mat := m.material_override as StandardMaterial3D
-	mat.albedo_color = c
-	mat.emission_enabled = true
-	mat.emission = c
-	mat.emission_energy_multiplier = glow
 
 
 ## The whole crown shivers: every apple jiggles.
@@ -216,15 +211,17 @@ func _buck_fx() -> void:
 func _drop(i: int, to: Vector3) -> void:
 	var a := apples[i]
 	var home := homes[i]
-	var fallen := prop(&"sphere", Vector3(0.36, 0.36, 0.36), RED, home, 1.0)
+	var fallen := model(&"apple", home, 1.15)
+	tint(fallen, RED, 0.2)
 	a.visible = false
-	_tint(a, GREEN, 0.4)
-	a.scale = Vector3.ONE
+	tint(a, GREEN)
+	a.scale = Vector3.ONE * 1.15
 	var g := on_ground(home) + Vector3(0, 0.18, 0)
 	var feet := on_ground(to) + Vector3(0, 0.18, 0)
 	var tw := fallen.create_tween()
 	tw.tween_property(fallen, "global_position", g, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(fallen, "global_position", feet, 0.5)
+	tw.parallel().tween_property(fallen, "rotation", Vector3(0.0, 0.0, TAU), 0.5)
 	tw.tween_property(fallen, "scale", Vector3.ZERO, 0.5)
 	tw.tween_callback(fallen.queue_free)
 	tw.tween_callback(func() -> void:

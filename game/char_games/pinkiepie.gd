@@ -44,12 +44,17 @@ func _setup() -> void:
 	leeway = by_tier(LEEWAY, 1.1, 0.8)
 	need = by_tier(NEED, 5, 6)
 	var base := arena(8.0)
-	var colors := [Color(0.62, 0.4, 0.22), Color(0.3, 0.58, 0.26), Color(0.95, 0.55, 0.75)]
-	var shapes := [&"cylinder", &"sphere", &"box"]
+	# A cider barrel, a bush, a party present: any of them could hold a Pinkie.
 	for k in 3:
 		var a := PI * 0.5 + TAU * float(k) / 3.0
 		var p := open_spot(base + Vector3(cos(a), 0, sin(a)) * 6.5, 1.6, 3.0)
-		prop(shapes[k], Vector3(1.1, 1.2, 1.1), colors[k], p + Vector3(0, 0.6, 0))
+		match k:
+			0:
+				model(&"barrel", p, 1.05)
+			1:
+				model(&"wild_bush", p, 1.1)
+			_:
+				tint(model(&"present", p, 1.0, player.global_position - p), Color(1.0, 0.55, 0.78))
 		spots.append(p)
 
 
@@ -99,10 +104,13 @@ func _pop(k: int) -> void:
 func _confetti(p: Vector3, n: int) -> void:
 	for i in n:
 		var c := Color.from_hsv(randf(), 0.7, 1.0)
-		var bit := prop(&"box", Vector3(0.08, 0.08, 0.02), c, p, 0.4)
+		var bit := model(&"confetti", p, 1.1)
+		tint(bit, c, 0.2)
+		bit.rotation = Vector3(randf(), randf(), randf()) * TAU
 		var tw := bit.create_tween()
 		tw.tween_property(bit, "global_position", p + Vector3(randf_range(-1.2, 1.2), randf_range(0.3, 1.4), randf_range(-1.2, 1.2)), 0.6)
 		tw.tween_property(bit, "global_position:y", p.y - 1.2, 0.8)
+		tw.parallel().tween_property(bit, "rotation:x", bit.rotation.x + 7.0, 0.8)
 		tw.tween_callback(bit.queue_free)
 
 

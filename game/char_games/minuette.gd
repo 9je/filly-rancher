@@ -52,12 +52,9 @@ func _build() -> void:
 	var road := (goal - home).normalized()
 	var rside := Vector3(-road.z, 0, road.x)
 	for k in 5:
-		var st := prop(&"box", Vector3(1.6, 0.05, 0.9), Color(0.92, 0.9, 0.85), goal + road * (k * 1.0) + Vector3(0, 0.03, 0))
-		st.look_at(st.global_position + road, Vector3.UP)
+		model(&"flagstones", goal + road * (k * 1.0), 1.0, road * (1.0 if k % 2 == 0 else -1.0))
 	var post := goal + rside * 1.4
-	prop(&"cylinder", Vector3(0.12, 3.0, 0.12), Color(0.2, 0.2, 0.25), post + Vector3(0, 1.5, 0))
-	prop(&"sphere", Vector3(0.5, 0.5, 0.5), Color(1.0, 0.85, 0.45), post + Vector3(0, 3.1, 0), 3.0)
-	prop(&"box", Vector3(0.6, 0.08, 0.6), Color(0.2, 0.2, 0.25), post + Vector3(0, 3.4, 0))
+	model(&"lamp_post", on_ground(post), 1.0, -road)
 	# The lantern and its pool of light.
 	# No lamp to see: the warm light itself, and its pool on the grass.
 	lantern = OmniLight3D.new()

@@ -7,6 +7,9 @@ const OFF := 2.4
 const TAKE := 2.4
 const SET_DOWN := 1.8
 
+const STONE := Color(0.88, 0.85, 0.78)
+const LIT := Color(0.66, 0.98, 0.9)
+
 var path: Array = []
 var stones: Array = []
 var bench := Vector3.ZERO
@@ -59,34 +62,46 @@ func _setup() -> void:
 		var n := int(a.distance_to(b) / 1.1)
 		for k in n:
 			var p := a.lerp(b, float(k) / float(n))
-			stones.append(prop(&"cylinder", Vector3(0.7, 0.06, 0.7), Color(0.85, 0.82, 0.75), p + Vector3(0, 0.03, 0), 0.0))
+			var st := model(&"step_stone", p, 1.1)
+			st.rotation.y = float(stones.size()) * 2.4
+			tint(st, STONE)
+			stones.append(st)
 	bench = path[path.size() - 1]
-	prop(&"box", Vector3(1.6, 0.45, 0.6), Color(0.6, 0.85, 0.8), bench + Vector3(0, 0.22, 0))
-	var colors := [Color(1, 1, 1), Color(0.75, 0.95, 0.9), Color(1.0, 0.85, 0.9), Color(1, 1, 1)]
+	model(&"spa_bench", bench, 1.1, c - bench)
+	var colors := [Color(0.98, 0.98, 1.0), Color(0.6, 0.9, 0.86), Color(1.0, 0.75, 0.86), Color(0.98, 0.98, 1.0)]
 	for k in 4:
-		towels.append(prop(&"box", Vector3(0.6, 0.16, 0.45), colors[k], Vector3.ZERO))
+		var tl := model(&"towel", Vector3.ZERO)
+		tint(tl, colors[k])
+		towels.append(tl)
 	_stack_on_her()
 
 
 func _stack_on_her() -> void:
 	held = false
+	_carry(pony, 0.0)
+
+
+## The stack ON somepony's back, turned with her (playtest 2026-12-21 N22, "floating cube by
+## Lotus": it hung in the air half a metre in front of her nose, and stayed there when she moved).
+func _carry(who: Node3D, sway: float) -> void:
+	var f := way_of(who)
 	for k in towels.size():
-		(towels[k] as Node3D).global_position = pony.global_position + Vector3(0, 1.45 + 0.17 * k, 0) + (path[0] - pony.global_position).normalized() * 0.6
-		(towels[k] as Node3D).rotation = Vector3.ZERO
+		var tw := towels[k] as Node3D
+		tw.global_basis = Basis.looking_at(f.cross(Vector3.UP), Vector3.UP)
+		tw.global_position = who.global_position + f * -0.12 + Vector3(0, BACK + 0.1 + 0.165 * k, 0) \
+			+ f.cross(Vector3.UP) * sway * k
 
 
 func _stone_fx(lit: int) -> void:
 	for i in stones.size():
-		var m := (stones[i] as MeshInstance3D).material_override as StandardMaterial3D
-		m.emission_enabled = i <= lit
-		m.emission = Color(0.6, 1.0, 0.9)
-		m.emission_energy_multiplier = 1.2
+		tint(stones[i], LIT if i <= lit else STONE, 0.3 if i <= lit else 0.0)
 
 
 func demo(_d: float, st: float) -> void:
 	if st < 0.05:
 		say("Towels, please! Careful!")
 		pony_face(path[1])
+	_carry(pony, 0.0)
 	# The stones light up one by one to the bench.
 	_stone_fx(int(st / 2.6 * stones.size()))
 
@@ -110,11 +125,10 @@ func _off_path(p: Vector3) -> float:
 
 func step(_delta: float, _dist: float) -> void:
 	if not held:
+		_carry(pony, 0.0)
 		return
 	var sway := sin(play_t * 4.0) * 0.04
-	for k in towels.size():
-		var tw := towels[k] as Node3D
-		tw.global_position = player.global_position + Vector3(sway * k, 1.6 + 0.17 * k, 0)
+	_carry(player, sway)
 	# Only once you are on the stones does stepping off count.
 	if not on_path:
 		on_path = _off_path(player.global_position) <= off * 0.6
@@ -146,7 +160,7 @@ func act() -> void:
 		return
 	held = false
 	for k in towels.size():
-		(towels[k] as Node3D).global_position = bench + Vector3(0, 0.55 + 0.17 * k, 0)
+		(towels[k] as Node3D).global_position = bench + Vector3(0, 0.64 + 0.165 * k, 0)
 	pony_face(bench)
 	say("Perfect! So fluffy!")
 	win()

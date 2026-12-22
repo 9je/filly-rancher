@@ -44,8 +44,7 @@ func _build() -> void:
 	right = Vector3(-dir.z, 0, dir.x)
 	# Her boulder, between her and you; she hides behind it.
 	var rock := open_spot(o + dir * 0.9 - right * 1.1, 0.8, 2.0)
-	prop(&"sphere", Vector3(2.4, 1.9, 1.8), Color(0.55, 0.52, 0.55), rock + Vector3(0, 0.8, 0))
-	prop(&"sphere", Vector3(1.2, 0.9, 1.0), Color(0.5, 0.48, 0.52), rock + right * 1.2 + Vector3(0, 0.35, 0))
+	model(&"boulder", rock, 1.0, dir)
 	home = o
 	# The waiting ring between her and you (never behind you), 5 to 10 m from her.
 	var gap := clampf(flat(o, player.global_position) * 0.7, 5.0, 10.0)
@@ -110,7 +109,11 @@ func step(delta: float, _dist: float) -> void:
 		pony_to(pp + to.normalized() * (STEP + 0.6), 1.6)
 		sound(&"hoof_grass", pp)
 		prints += 1
-		var hp := prop(&"cylinder", Vector3(0.16, 0.01, 0.2), Color(0.85, 0.7, 1.0), on_ground(pp) + right * (0.12 if prints % 2 == 0 else -0.12) + Vector3(0, 0.02, 0), 1.2)
+		# A hoofprint pressed into the grass, pointing the way she came.
+		var hp := ground_cue(pp + to.cross(Vector3.UP).normalized() * (0.13 if prints % 2 == 0 else -0.13), Color(0.9, 0.78, 1.0), 0.2, 0.7)
+		hp.texture_albedo = GroundCueScript.picture(&"hoof")
+		hp.texture_emission = hp.texture_albedo
+		hp.rotation.y = atan2(-to.x, -to.z)
 		var tw := hp.create_tween()
 		tw.tween_interval(4.0)
 		tw.tween_property(hp, "scale", Vector3.ZERO, 0.6)

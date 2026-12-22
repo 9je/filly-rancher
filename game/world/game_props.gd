@@ -1,0 +1,100 @@
+extends RefCounted
+## THE GAMES' MODELLED PROPS (playtest 2026-12-21 N25: "a circle red isn't an apple"). Every
+## prop a pony's catching game lays out, and the wild food's fruit, is a small model built by
+## tools/blender_props/build_game_props.py. make(&"apple") stands one up in the toon look.
+##
+## ONE DRAW CALL A PROP: all of them wear the same material (their colours are swatches of one
+## little palette picture), so nothing new compiles when a game sets itself out. Only the parts a
+## game recolours (m_tint, m_tint_l, m_tint_d) get their own copy, and a copied material keeps
+## its shader.
+
+const DIR := "res://assets/models/games/"
+
+static var _shared: Dictionary = {}
+static var _glass: StandardMaterial3D = null
+static var _pal: ShaderMaterial = null
+
+
+static func make(id: StringName) -> Node3D:
+	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
+	dress(n)
+	return n
+
+
+static func dress(root: Node3D) -> void:
+	if not ToonStyler.shading_enabled:
+		return
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src == null:
+				continue
+			if src.resource_name == "m_pal":
+				mi.set_surface_override_material(i, palette())
+			elif src.resource_name == "m_glass":
+				mi.set_surface_override_material(i, glass())
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			else:
+				if not _shared.has(src.resource_name):
+					_shared[src.resource_name] = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+				mi.set_surface_override_material(i, _shared[src.resource_name])
+
+
+## Ground cues (world/ground_cue.gd decals) shine on the grass round this prop, not on it.
+const UNCUED := 1 << 18
+
+
+static func no_cues(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = UNCUED
+
+
+static func palette() -> ShaderMaterial:
+	if _pal == null:
+		var src := StandardMaterial3D.new()
+		src.resource_name = "m_pal"
+		src.albedo_texture = load(DIR + "palette.png")
+		_pal = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+	return _pal
+
+
+## One flat-lit see-through material for every jug and hourglass (the shader warm-up draws the
+## same kind at load).
+static func glass() -> StandardMaterial3D:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.albedo_color = Color(0.82, 0.94, 1.0, 0.3)
+	return _glass
+
+
+## Colour a prop's tintable parts, with `glow` light of its own. Cheap to call every frame: the
+## first call gives the node its own copies, later ones only set their colours.
+static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
+	if root == null or not ToonStyler.shading_enabled:
+		return
+	var mine: Array = root.get_meta(&"tints", [])
+	if mine.is_empty():
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(i) as ShaderMaterial
+				if m == null or not m.resource_name.begins_with("m_tint"):
+					continue
+				var own := m.duplicate() as ShaderMaterial
+				if m.next_pass != null:
+					own.next_pass = m.next_pass.duplicate()
+				mi.set_surface_override_material(i, own)
+				mine.append(own)
+		root.set_meta(&"tints", mine)
+	for m: ShaderMaterial in mine:
+		var c := color
+		if m.resource_name == "m_tint_l":
+			c = color.lerp(Color.WHITE, 0.45)
+		elif m.resource_name == "m_tint_d":
+			c = Color.from_hsv(color.h, minf(color.s * 1.12 + 0.03, 1.0), color.v * 0.76)
+		m.set_shader_parameter(&"albedo", c)
+		m.set_shader_parameter(&"emission", c)
+		m.set_shader_parameter(&"emission_energy", glow)
+		if m.next_pass != null:
+			(m.next_pass as ShaderMaterial).set_shader_parameter(&"albedo", color)

@@ -6,6 +6,7 @@ extends "res://char_games/char_game.gd"
 const BREATH := 3.0
 const NEED := 3
 const RING := 1.3
+const PUFFS := 12
 
 var spot := Vector3.ZERO
 var ring: Node3D
@@ -39,19 +40,25 @@ func _setup() -> void:
 	spot = open_spot(c + to * 2.6, RING + 0.3, 3.0)
 	ring = marker(spot, Color(0.75, 0.95, 0.95))
 	ring.scale = Vector3.ONE * (RING / 0.95)
-	for i in 6:
-		var a := TAU * i / 6.0
-		steam.append(prop(&"sphere", Vector3(0.5, 0.5, 0.5), Color(1, 1, 1),
-			spot + Vector3(cos(a) * RING, 0.3, sin(a) * RING), 0.5))
+	# Warm stones in a ring, steam curling up between them.
+	GameProps.no_cues(model(&"spa_stones", spot, 0.9, to))
+	for i in PUFFS:
+		steam.append(glow_sprite(&"puff", spot, 0.95, Color(1.5, 1.55, 1.6, 0.0)))
 
 
 func _breathe_fx(u: float) -> void:
 	# The ring and its steam swell as a breath fills.
 	var k := (RING / 0.95) * (1.0 + 0.3 * u)
 	ring.scale = Vector3(k, 1.0, k)
+	# Each wisp rises, widens and thins out, over and over; higher and thicker as a breath fills.
 	for i in steam.size():
-		var s := steam[i] as Node3D
-		s.global_position.y = spot.y + 0.3 + 0.9 * u + 0.1 * sin(t * 2.0 + i)
+		var s := steam[i] as Sprite3D
+		var life := fmod(t * 0.35 + float(i) * 0.618, 1.0)
+		var a := TAU * float(i) / PUFFS + 0.25 * sin(t * 0.7 + i)
+		var r := RING * (0.98 - 0.3 * life)
+		s.global_position = spot + Vector3(cos(a) * r, 0.2 + life * (0.9 + 1.0 * u), sin(a) * r)
+		s.scale = Vector3.ONE * (0.45 + 0.75 * life)
+		s.modulate.a = sin(life * PI) * (0.4 + 0.35 * u)
 
 
 func demo(_d: float, st: float) -> void:

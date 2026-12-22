@@ -25,7 +25,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _flash(at: Vector3) -> void:
 	for i in 10:
 		var c := Color(0.85, 0.45, 1.0) if i % 2 == 0 else Color(0.5, 0.85, 1.0)
-		var s := prop(&"sphere", Vector3(0.14, 0.14, 0.14), c, at + Vector3(0, 1.0, 0), 3.0)
+		var s := glow_sprite(&"star", at + Vector3(0, 1.0, 0), randf_range(0.45, 0.8), c)
 		var tw := s.create_tween()
 		tw.tween_property(s, "global_position", at + Vector3(randf_range(-1, 1), randf_range(0.4, 2.0), randf_range(-1, 1)), 0.4)
 		tw.parallel().tween_property(s, "scale", Vector3.ZERO, 0.45)

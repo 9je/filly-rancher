@@ -8,6 +8,8 @@ extends "res://char_games/char_game.gd"
 
 const TILE := 2.0
 const PARTY := [Color(1.0, 0.3, 0.6), Color(0.3, 0.8, 1.0), Color(0.6, 0.3, 1.0), Color(1.0, 0.8, 0.2), Color(0.3, 1.0, 0.5)]
+## A tile at rest.
+const OFF := Color(0.3, 0.27, 0.42)
 const TARGETS := [2, 6, 0, 8, 1, 5, 3, 7]
 
 var _built := false
@@ -15,9 +17,9 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var floor_c := Vector3.ZERO
-var tiles: Array[MeshInstance3D] = []
-var decks: Array[MeshInstance3D] = []
-var cones: Array[MeshInstance3D] = []
+var tiles: Array[Node3D] = []
+var decks: Array[Node3D] = []
+var cones: Array[Node3D] = []
 var bass: AudioStreamWAV
 var audio: AudioStreamPlayer3D
 ## build, drop, rest
@@ -60,28 +62,23 @@ func _build() -> void:
 	pony_face(home + dir)
 	# Her booth, between her and the floor.
 	var bc := on_ground(home + dir * 1.1)
-	var desk := prop(&"box", Vector3(2.6, 0.95, 0.8), Color(0.12, 0.12, 0.16), bc + Vector3(0, 0.48, 0))
-	desk.look_at(desk.global_position + dir, Vector3.UP)
-	var stripe := prop(&"box", Vector3(2.62, 0.08, 0.82), Color(0.3, 0.8, 1.0), bc + Vector3(0, 0.75, 0), 2.0)
-	stripe.look_at(stripe.global_position + dir, Vector3.UP)
+	model(&"dj_desk", bc, 1.0, dir)
 	for sgn in [-1.0, 1.0]:
-		var d := prop(&"cylinder", Vector3(0.7, 0.05, 0.7), Color(0.05, 0.05, 0.05), bc + Vector3(0, 0.98, 0) + right * (0.65 * sgn))
-		prop(&"box", Vector3(0.2, 0.02, 0.08), Color(0.3, 0.8, 1.0), d.global_position + Vector3(0, 0.035, 0), 1.5).reparent(d)
+		var at: Vector3 = bc + Vector3(0, 0.97, 0) + right * (0.72 * sgn)
+		var d := model(&"turntable", at)
+		model(&"tonearm", at, 1.0, dir)
 		decks.append(d)
 		# Speaker stacks either side.
 		var sp := on_ground(home + dir * 1.1 + right * (2.2 * sgn))
-		var box := prop(&"box", Vector3(0.9, 1.8, 0.8), Color(0.1, 0.1, 0.12), sp + Vector3(0, 0.9, 0))
-		box.look_at(box.global_position + dir, Vector3.UP)
-		var cone := prop(&"sphere", Vector3(0.6, 0.6, 0.2), Color(0.25, 0.25, 0.3), sp + Vector3(0, 1.0, 0) + dir * 0.42)
-		cone.look_at(cone.global_position + dir, Vector3.UP)
+		model(&"speaker", sp, 1.0, dir)
+		var cone := model(&"speaker_cone", sp + Vector3(0, 0.72, 0) + dir * 0.44, 1.0, dir)
 		cones.append(cone)
 	# The floor: 3x3 tiles, a dark frame.
 	floor_c = on_ground(home + dir * 5.6)
-	var frame := prop(&"box", Vector3(TILE * 3 + 0.4, 0.06, TILE * 3 + 0.4), Color(0.08, 0.08, 0.1), floor_c + Vector3(0, 0.03, 0))
-	frame.look_at(frame.global_position + dir, Vector3.UP)
+	model(&"dance_floor", floor_c, 1.0, dir)
 	for i in 9:
-		var tl := prop(&"box", Vector3(TILE - 0.12, 0.08, TILE - 0.12), Color(0.2, 0.2, 0.25), _tile_pos(i) + Vector3(0, 0.05, 0), 0.5)
-		tl.look_at(tl.global_position + dir, Vector3.UP)
+		var tl := model(&"dance_tile", _tile_pos(i) + Vector3(0, 0.07, 0), 1.0, dir)
+		tint(tl, OFF)
 		tiles.append(tl)
 	audio = AudioStreamPlayer3D.new()
 	add_child(audio)
@@ -125,10 +122,7 @@ func _boom() -> AudioStreamWAV:
 
 
 func _paint(i: int, c: Color, glow: float) -> void:
-	var m := tiles[i].material_override as StandardMaterial3D
-	m.albedo_color = c
-	m.emission = c
-	m.emission_energy_multiplier = glow
+	tint(tiles[i], c, glow)
 
 
 func _start_build() -> void:
@@ -157,7 +151,7 @@ func _party(delta: float) -> bool:
 				pump = 1.0
 				for i in 9:
 					var on := randf() < 0.45
-					_paint(i, PARTY[randi() % PARTY.size()] if on else Color(0.2, 0.2, 0.25), 1.5 if on else 0.3)
+					_paint(i, PARTY[randi() % PARTY.size()] if on else OFF, 0.6 if on else 0.0)
 				sound(&"reel_tick", floor_c)
 			if st_t >= build_len:
 				st = &"drop"
@@ -165,13 +159,13 @@ func _party(delta: float) -> bool:
 				pump = 1.5
 				for i in 9:
 					_paint(i, Color(0.06, 0.06, 0.08), 0.0)
-				_paint(target, Color(1, 1, 1), 4.0)
+				_paint(target, Color(1, 1, 1), 1.0)
 				if audio != null and audio.is_inside_tree():
 					audio.stream = bass
 					audio.play()
 		&"drop":
 			var f := 1.0 - st_t / window
-			_paint(target, Color(1, 1, 1).lerp(Color(0.3, 0.8, 1.0), 1.0 - f), 4.0 * f + 0.5)
+			_paint(target, Color(1, 1, 1).lerp(Color(0.3, 0.8, 1.0), 1.0 - f), 0.9 * f + 0.2)
 			if st_t >= window:
 				st = &"rest"
 				st_t = 0.0

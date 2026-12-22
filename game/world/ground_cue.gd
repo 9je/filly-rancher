@@ -60,6 +60,7 @@ static func make(color: Color, radius: float, glow := 1.2) -> Decal:
 	d.normal_fade = 0.55
 	d.upper_fade = 0.3
 	d.lower_fade = 0.3
+	d.cull_mask &= ~(1 << 18)  # Not on game_props.gd no_cues() props.
 	set_color(d, color)
 	set_radius(d, radius)
 	return d
@@ -76,7 +77,9 @@ static func set_color(d: Decal, color: Color) -> void:
 static var _pictures: Dictionary = {}
 
 
-## A soft white picture for a glowing billboard: &"heart" or &"star" (a four-point twinkle).
+## A soft white picture for a glowing billboard: &"heart", &"star" (a four-point twinkle), &"puff"
+## (a lumpy little cloud of steam or dust), &"ring", and &"hoof" (a horseshoe print for a Decal:
+## its colour carries the falloff too, so it can be the decal's glow as well).
 ## Tinted by the sprite's modulate. Never a ball or a disc (M10).
 static func picture(kind: StringName) -> ImageTexture:
 	if _pictures.has(kind):
@@ -94,6 +97,19 @@ static func picture(kind: StringName) -> ImageTexture:
 				var hy := v * 1.25 + 0.25
 				var f := pow(hx * hx + hy * hy - 1.0, 3.0) - hx * hx * hy * hy * hy
 				a = 1.0 - smoothstep(-0.02, 0.02, f)
+			elif kind == &"puff":
+				# Five soft lobes melted together.
+				for b: Vector3 in [Vector3(0, -0.12, 0.5), Vector3(-0.38, -0.1, 0.36), Vector3(0.38, -0.14, 0.38), Vector3(-0.14, 0.28, 0.38), Vector3(0.24, 0.22, 0.34)]:
+					var d := Vector2(u - b.x, v - b.y).length() / b.z
+					a = maxf(a, 1.0 - smoothstep(0.55, 1.15, d))
+			elif kind == &"ring":
+				var rr := sqrt(u * u + v * v)
+				a = exp(-pow((rr - 0.78) / 0.09, 2.0)) + 0.35 * exp(-pow((rr - 0.45) / 0.07, 2.0))
+			elif kind == &"hoof":
+				# A horseshoe, open at the heel (toward +z on the ground, behind her).
+				var q := Vector2(u * 1.1, v - 0.05)
+				var arc := absf(q.length() - 0.62)
+				a = (1.0 - smoothstep(0.13, 0.2, arc)) * smoothstep(-0.62, -0.5, v)
 			else:
 				# A twinkle: a bright core and four tapering rays.
 				var r := sqrt(u * u + v * v)
@@ -101,7 +117,7 @@ static func picture(kind: StringName) -> ImageTexture:
 				var rays := exp(-absf(u) * 22.0) * (1.0 - absf(v)) + exp(-absf(v) * 22.0) * (1.0 - absf(u))
 				var halo := exp(-r * r / 0.12) * 0.35
 				a = clampf(core + rays * 0.9 + halo, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r))
-			img.set_pixel(x, y, Color(1, 1, 1, a))
+			img.set_pixel(x, y, Color(a, a, a, a) if kind == &"hoof" else Color(1, 1, 1, a))
 	var tex := ImageTexture.create_from_image(img)
 	_pictures[kind] = tex
 	return tex

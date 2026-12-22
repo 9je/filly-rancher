@@ -9,7 +9,6 @@ extends Node3D
 
 signal picked(index: int, food: StringName, count: int)
 
-const BUSH_MODEL := preload("res://assets/models/bush.glb")
 const PER_CENTRE := 3
 const RING_MIN := 9.0
 const RING_MAX := 17.0
@@ -17,8 +16,11 @@ const PICK_RADIUS := 1.7
 ## What each bush grows, by index, and how many per picking.
 const FOODS: Array[StringName] = [&"apple", &"daisy", &"carrot", &"daffodil"]
 const COUNT := 2
-const BERRY_COLOURS := {&"apple": Color(0.9, 0.2, 0.2), &"daisy": Color(1, 1, 1),
-	&"carrot": Color(1.0, 0.55, 0.15), &"daffodil": Color(1.0, 0.9, 0.2)}
+const GameProps := preload("res://world/game_props.gd")
+## How many a ripe one shows, what each food grows on, and how big that is worn.
+const FRUIT := 8
+const GROWS_ON := {&"apple": &"wild_bush", &"daisy": &"wild_tuft", &"carrot": &"wild_mound", &"daffodil": &"wild_tuft"}
+const BUSH_SIZE := {&"apple": 0.85, &"daisy": 1.1, &"carrot": 1.0, &"daffodil": 1.1}
 
 ## Centres to scatter bushes around (meadow zone origins). Set before adding.
 var centres: Array[Vector3] = []
@@ -51,40 +53,45 @@ func food_of(i: int) -> StringName:
 	return FOODS[i % FOODS.size()]
 
 
-## A wild bush: the modelled leafy bush (game/assets/models/bush.glb; a green ball before,
-## playtest 2026-12-20 G11) with a ring of glossy berries tucked into its crown.
+## The food as it grows (N39: "it just looks like shit", plain balls on a green lump before): an
+## apple bush, daisies or daffodils standing in a clump of blades, carrots shouldering up out of
+## a patch of soil. The plant stays when it is picked; what you picked is gone till morning.
 func _add_bush(at: Vector3, i: int) -> void:
-	var bush := (BUSH_MODEL.instantiate() as Node3D)
+	var food := food_of(i)
+	var bush := GameProps.make(GROWS_ON[food])
 	bush.name = "Bush%d" % i
 	add_child(bush)
 	bush.global_position = at
-	bush.scale = Vector3.ONE * 0.8
+	bush.scale = Vector3.ONE * float(BUSH_SIZE[food])
 	bush.rotation.y = float(i) * 2.1
-	ToonStyler.style(bush, &"foliage", {})
 	var fruit := Node3D.new()
 	fruit.name = "Fruit"
 	bush.add_child(fruit)
-	var berry := SphereMesh.new()
-	berry.radius = 0.11
-	berry.height = 0.22
-	berry.radial_segments = 16
-	berry.rings = 8
-	var bm := StandardMaterial3D.new()
-	bm.albedo_color = BERRY_COLOURS.get(food_of(i), Color.RED)
-	bm.emission_enabled = true
-	bm.emission = bm.albedo_color
-	bm.emission_energy_multiplier = 0.25
-	var berry_mat := ToonStyler.to_toon(bm, ToonStyler.PRESETS[&"prop"])
-	# Clusters of three, sat on the crown's surface (the bush's local metres, before the 0.8).
-	for k in 6:
-		var ang := TAU * k / 6.0 + 0.3
-		var c := Vector3(cos(ang) * 0.86, 0.55 + 0.16 * (k % 2), sin(ang) * 0.68)
-		for j in 3:
-			var b := MeshInstance3D.new()
-			b.mesh = berry
-			b.material_override = berry_mat
-			b.position = c + Vector3(0.09 * cos(j * 2.1), 0.08 * (j % 2), 0.09 * sin(j * 2.1))
-			fruit.add_child(b)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = i + 7
+	for k in FRUIT:
+		var n := GameProps.make(food)
+		fruit.add_child(n)
+		var yaw := TAU * (k + rng.randf_range(-0.2, 0.2)) / float(FRUIT)
+		var out := Vector3(sin(yaw), 0, cos(yaw))
+		var inner := k % 2 == 1
+		match food:
+			&"apple":
+				# Hung on the crown's skin (the bush is about a flat-bottomed egg 2.1 x 1.25).
+				var up := 0.82 if inner else 0.42
+				n.position = Vector3(out.x * 1.06, 0, out.z * 0.92) * (0.62 if inner else 0.96) + Vector3(0, up + 0.1, 0)
+				n.rotation = Vector3(0.3, yaw, 0)
+				n.scale = Vector3.ONE * 0.85
+				GameProps.tint(n, Color(0.93, 0.17, 0.14), 0.1)
+			&"carrot":
+				n.position = out * (0.2 if inner else 0.52) + Vector3(0, -0.04, 0)
+				n.rotation = Vector3(0.28 if not inner else 0.1, yaw, 0)
+				n.scale = Vector3.ONE * rng.randf_range(0.8, 1.0)
+				GameProps.tint(n, Color(1.0, 0.52, 0.12), 0.1)
+			_:
+				n.position = out * (0.2 if inner else 0.5) + Vector3(0, 0.82 if inner else rng.randf_range(0.55, 0.68), 0)
+				n.rotation = Vector3(0.35 if inner else 0.7, yaw, 0)
+				n.scale = Vector3.ONE * (1.25 if inner else 1.1)
 	_fruit.append(fruit)
 
 

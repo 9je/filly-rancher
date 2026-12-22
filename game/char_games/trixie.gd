@@ -7,14 +7,12 @@ extends "res://char_games/char_game.gd"
 const ROUNDS := 3
 ## Seconds you have to walk to a hat before she shuffles once more.
 const DAWDLE := 5.0
-const HAT := Color(0.33, 0.3, 0.78)
-const STAR := Color(1.0, 0.85, 0.25)
 const BALL := Color(0.45, 0.85, 1.0)
 
 var slots: Array[Vector3] = []
 var hats: Array[Node3D] = []
 var slot_of: Array[int] = [0, 1, 2]
-var ball: MeshInstance3D
+var ball: Node3D
 var ball_hat := 1
 var toward := Vector3.BACK
 var state: StringName = &"idle"
@@ -63,12 +61,12 @@ func _setup() -> void:
 	# Her show cloth needs a clear patch (the hats slide along it).
 	var mid := arena(4.5)
 	# Her little show table: a starry blue cloth on the grass.
-	var cloth := prop(&"box", Vector3(6.6, 0.04, 1.6), Color(0.2, 0.22, 0.55), on_ground(mid) + Vector3(0, 0.02, 0))
-	cloth.basis = Basis.looking_at(toward, Vector3.UP)
+	model(&"magic_cloth", on_ground(mid), 1.0, toward)
 	for i in 3:
 		slots.append(on_ground(mid + across * float(i - 1) * 2.2) + Vector3(0, 0.04, 0))
 		hats.append(_make_hat(slots[i]))
-	ball = prop(&"sphere", Vector3(0.36, 0.36, 0.36), BALL, slots[1] + Vector3(0, 0.18, 0), 2.5)
+	ball = model(&"magic_ball", slots[1] + Vector3(0, 0.18, 0), 1.0, toward)
+	tint(ball, BALL, 0.5)
 	ball_hat = 1
 	pony_face(player.global_position)
 
@@ -162,31 +160,7 @@ func bot(want_win: bool) -> Dictionary:
 # --- pieces ---------------------------------------------------------------------------
 
 func _make_hat(at: Vector3) -> Node3D:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = at
-	var cone := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.04
-	cm.bottom_radius = 0.42
-	cm.height = 1.1
-	cone.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = HAT
-	cone.material_override = mat
-	root.add_child(cone)
-	cone.position = Vector3(0, 0.62, 0)
-	var brim := prop(&"cylinder", Vector3(1.05, 0.06, 1.05), HAT.darkened(0.25), Vector3.ZERO)
-	brim.reparent(root, false)
-	brim.position = Vector3(0, 0.06, 0)
-	for k in 4:
-		var s := prop(&"sphere", Vector3(0.12, 0.12, 0.12), STAR, Vector3.ZERO, 1.5)
-		s.reparent(root, false)
-		var a := k * TAU / 4.0 + 0.4
-		var y := 0.35 + 0.15 * float(k % 2) + 0.12 * k
-		var r := 0.42 * (1.0 - (y - 0.07) / 1.1) + 0.03
-		s.position = Vector3(cos(a) * r, y, sin(a) * r)
-	return root
+	return model(&"wizard_hat", at, 1.0, toward)
 
 
 func _hat_pos(h: int) -> Vector3:

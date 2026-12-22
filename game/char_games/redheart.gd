@@ -31,24 +31,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _item(k: int, at: Vector3) -> Node3D:
-	match k:
-		0:
-			var b := prop(&"box", Vector3(0.36, 0.14, 0.26), Color(0.98, 0.98, 0.98), at)
-			var c1 := prop(&"box", Vector3(0.2, 0.03, 0.06), Color(0.9, 0.15, 0.2), Vector3.ZERO)
-			c1.reparent(b, false)
-			c1.position = Vector3(0, 0.08, 0)
-			var c2 := prop(&"box", Vector3(0.06, 0.03, 0.2), Color(0.9, 0.15, 0.2), Vector3.ZERO)
-			c2.reparent(b, false)
-			c2.position = Vector3(0, 0.08, 0)
-			return b
-		1:
-			var bo := prop(&"cylinder", Vector3(0.18, 0.34, 0.18), Color(0.35, 0.55, 0.95), at + Vector3(0, 0.1, 0), 0.4)
-			var cap := prop(&"cylinder", Vector3(0.1, 0.08, 0.1), Color(0.95, 0.95, 0.95), Vector3.ZERO)
-			cap.reparent(bo, false)
-			cap.position = Vector3(0, 0.2, 0)
-			return bo
-	var sp := prop(&"box", Vector3(0.7, 0.08, 0.12), Color(0.7, 0.5, 0.28), at)
-	return sp
+	return model([&"bandage", &"medicine", &"splint"][k], at, 1.15)
 
 
 func _setup() -> void:
@@ -69,9 +52,10 @@ func _setup() -> void:
 			break
 	if tray_at == Vector3.INF:
 		tray_at = open_spot(c + side * 4.0 + to * 1.5, 1.5, 4.0)
-	prop(&"box", Vector3(2.4, 0.7, 0.8), Color(0.9, 0.9, 0.92), tray_at + Vector3(0, 0.35, 0))
+	var out := side.cross(Vector3.UP)
+	model(&"nurse_cart", tray_at, 1.0, out if out.dot(c - tray_at) > 0.0 else -out)
 	for k in 3:
-		var at := tray_at + side * (float(k) - 1.0) * 0.75 + Vector3(0, 0.78, 0)
+		var at := tray_at + side * (float(k) - 1.0) * 0.75 + Vector3(0, [0.9, 0.94, 0.76][k], 0)
 		items.append(_item(k, at))
 		homes.append(at)
 	calls = [0, 1, 2]
@@ -83,6 +67,7 @@ func _setup() -> void:
 
 func _show_call() -> void:
 	_call_icon(calls[call_i])
+	_place_star()
 	var k: int = calls[call_i]
 	say(NAMES[k])
 	pony_act(&"nod")
@@ -202,11 +187,17 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	# The right one glows on the tray.
-	var it := items[int(calls[mini(call_i, need - 1)])] as MeshInstance3D
-	var m := it.material_override as StandardMaterial3D
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.9, 0.4)
-	m.emission_energy_multiplier = 1.5
+	_star = glow_sprite(&"star", Vector3.ZERO, 0.8, Color(1.0, 0.9, 0.45))
+	_place_star()
+
+
+## Past the timeout: a twinkle over the one she is asking for (it moves on with each call).
+var _star: Sprite3D = null
+
+
+func _place_star() -> void:
+	if _star != null:
+		_star.global_position = homes[int(calls[mini(call_i, need - 1)])] + Vector3(0, 0.5, 0)
 
 
 func bot(want_win: bool) -> Dictionary:
