@@ -4828,7 +4828,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		# THE GAMEPLAY TAB'S "Pause when the window loses focus": alt-tab away and the ranch
 		# waits under the pause menu instead of running on without her.
-		if _interactive and _settings != null and _settings.pause_on_focus_loss \
+		if _interactive and not BootIntentScript.driven and _settings != null and _settings.pause_on_focus_loss \
 				and pause_menu != null and not bool(pause_menu.call("is_open")):
 			pause_menu.call("open")
 
