@@ -25,14 +25,12 @@ func _run() -> void:
 	if out != "":
 		DirAccess.make_dir_recursive_absolute(out)
 	root.get_window().size = Vector2i(1280, 720)
-	preload("res://world/boot_intent.gd").driven = true
-	change_scene_to_file("res://world/ranch.tscn")
-	var ranch: Node = null
-	for i in 3000:
-		await process_frame
-		ranch = current_scene
-		if ranch != null and bool(ranch.get("boot_done")):
+	var ranch: Node = await preload("res://scenes/test/ps_boot.gd").boot(self)
+	for i in 1500:
+		if bool(ranch.get("boot_done")):
 			break
+		await process_frame
+	root.get_window().size = Vector2i(1280, 720)
 	var cfg: Object = ranch.get("_settings")
 	if cfg != null:
 		cfg.set("pause_on_focus_loss", false)

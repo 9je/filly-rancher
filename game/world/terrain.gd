@@ -766,6 +766,9 @@ func _path_uniform() -> PackedVector2Array:
 
 
 ## The south-east walls (see _build_rnl_boundary): [x from, x to, z of the north face].
+## The foot of the north-east mountain (x, z): inside BOUNDS, and a hop chain climbed it into the
+## backdrop (playtest 2026-12-21 N68, "you can behop into the north eastern mountains").
+const NORTH_EAST_FOOT := [Vector2(110, -134), Vector2(110, -107), Vector2(116, -96), Vector2(124, -86), Vector2(140, -79)]
 const SOUTH_EAST_WALLS := [Vector3(0.0, 56.0, 107.0), Vector3(56.0, 140.0, 103.0)]
 
 
@@ -797,6 +800,22 @@ func _build_rnl_boundary() -> void:
 		node.name = "Boundary%d" % i
 		node.shape = shape
 		node.position = (walls[i][0] as Vector3) + Vector3(0.0, h * 0.5 - 10.0, 0.0)
+		add_child(node)
+	for i in NORTH_EAST_FOOT.size() - 1:
+		var a: Vector2 = NORTH_EAST_FOOT[i]
+		var b: Vector2 = NORTH_EAST_FOOT[i + 1]
+		var along := (b - a).normalized()
+		var past := Vector2(-along.y, along.x)  # toward the mountain (east and north)
+		if past.x < 0.0:
+			past = -past
+		var mid := (a + b) * 0.5 + past * t * 0.5
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(a.distance_to(b) + 0.4, h, t)
+		var node := CollisionShape3D.new()
+		node.name = "NorthEastFoot%d" % i
+		node.shape = shape
+		node.position = Vector3(mid.x, h * 0.5 - 10.0, mid.y)
+		node.rotation.y = -along.angle()
 		add_child(node)
 
 
