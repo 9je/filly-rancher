@@ -130,10 +130,35 @@ func can_double() -> bool:
 	return phase == Phase.PLAYER and _cur().size() == 2 and not bool(_hand_doubled[_active])
 
 
-## A pair on her first two cards, before anything else, once.
+## Two cards of one VALUE as her first two, before anything else, once. A king and a queen are
+## both tens, so they split like two kings (playtest 2026-12-21 N50: only matching ranks did,
+## which read as Split working some of the time).
 func can_split() -> bool:
-	return phase == Phase.PLAYER and not _split and player.size() == 2 and not doubled \
-		and player[0] % BlackjackScript.RANKS == player[1] % BlackjackScript.RANKS
+	return split_block() == Block.NONE
+
+
+## WHY AN ACTION IS REFUSED, so the table can say it on the button instead of going dead.
+enum Block { NONE, OVER, FIRST_TWO, NO_PAIR, SPLIT_ONCE }
+
+
+func double_block() -> int:
+	if phase != Phase.PLAYER:
+		return Block.OVER
+	return Block.NONE if can_double() else Block.FIRST_TWO
+
+
+func split_block() -> int:
+	if phase != Phase.PLAYER:
+		return Block.OVER
+	if _split:
+		return Block.SPLIT_ONCE
+	if player.size() != 2 or doubled:
+		return Block.FIRST_TWO
+	return Block.NONE if _value(player[0]) == _value(player[1]) else Block.NO_PAIR
+
+
+static func _value(card: int) -> int:
+	return mini(card % BlackjackScript.RANKS, 9)
 
 
 func hand_count() -> int:
@@ -330,6 +355,8 @@ func view() -> Dictionary:
 		"stake": stake,
 		"can_double": can_double(),
 		"can_split": can_split(),
+		"double_block": double_block(),
+		"split_block": split_block(),
 		"split": _split,
 		"active": _active,
 		"hands": _hands_view(),

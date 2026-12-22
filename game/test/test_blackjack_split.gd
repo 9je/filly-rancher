@@ -122,3 +122,15 @@ func test_act_routes_split() -> void:
 	var hand := _find(_pair_not_aces)
 	assert_true(hand.act(RoundScript.Action.SPLIT))
 	assert_eq(hand.hand_count(), 2)
+
+
+func test_any_two_ten_value_cards_split() -> void:
+	# N50: a king and a queen are both tens; Split was dead on them.
+	var hand := _find(func(h: RoundScript) -> bool:
+		var a: int = h.player[0] % BlackjackScript.RANKS
+		var b: int = h.player[1] % BlackjackScript.RANKS
+		return not h.is_settled() and a >= 9 and b >= 9 and a != b)
+	assert_true(hand.can_split())
+	assert_true(hand.split())
+	assert_eq(hand.hand_count(), 2)
+	assert_eq(hand.split_block(), RoundScript.Block.SPLIT_ONCE)
