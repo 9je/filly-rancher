@@ -246,10 +246,9 @@ func test_no_beam_gear_on_the_shelf_and_no_beam_words() -> void:
 			"%s on the shelf mentions the beam: %s" % [item.id, words])
 
 
-## 2026-12-22: the Everfree stood open at boot and shut itself at the next purchase, with
-## Fluttershy inside, and the Market sold a permit for it.
-func test_the_everfree_is_free_and_not_for_sale() -> void:
-	assert_true(_shop.owns_permit(&"everfree"))
+## The Everfree is opened by a story, never sold (owner, 2026-12-22).
+func test_the_everfree_is_earned_and_not_for_sale() -> void:
+	assert_false(_shop.owns_permit(&"everfree"))
 	assert_false(_shop.owns_permit(&"orchard"))
 	assert_false(_shop.listed(load("res://data/shop/permit_everfree.tres")))
 	assert_true(_shop.listed(load("res://data/shop/permit_orchard.tres")))

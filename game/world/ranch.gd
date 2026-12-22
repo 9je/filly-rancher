@@ -4098,7 +4098,7 @@ func _dearest_open_permit() -> StringName:
 	var best: StringName = &""
 	var best_cost := -1
 	for region: RegionData in _regions_registry().all():
-		if region.permit_cost <= 0 or region.id in ShopScript.FREE_ZONES:
+		if region.permit_cost <= 0 or region.id in ShopScript.STORY_ZONES:
 			continue
 		if not is_region_open(region.id):
 			continue
@@ -4184,12 +4184,11 @@ func _apply_permits() -> void:
 	for fence in get_region_fences():
 		if fence.region() == null:
 			continue
-		var open: bool = fence.region().id in ShopScript.FREE_ZONES \
-				or _game_state.unlocks.has(String(fence.region().permit_id()))
+		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
 		var newly := open and not fence.is_open()
 		changed = changed or open != fence.is_open()
 		# Bought just now, in play: the ring sinks away under a short reveal shot (M7).
-		if newly and boot_done and _interactive:
+		if newly and boot_done and _interactive and not fence.region().id in ShopScript.STORY_ZONES:
 			_region_reveals.append(fence)
 			fence.set_open(true, true)
 			# The ring's colliders go off when it has sunk: route ponies through again then.
@@ -4231,6 +4230,15 @@ func _tick_region_reveal() -> void:
 			"look": gate + Vector3.UP * 1.0, "look_to": centre + Vector3.UP * 2.0,
 			"time": 4.2, "caption": "%s is yours to roam!" % r.display_name},
 	], {"freeze": [player], "host": self})
+
+
+## A story opens an area: the same record a sale leaves, and no caption (the story shows it).
+func open_story_zone(zone: StringName) -> void:
+	var id := String(ShopScript.permit_id_for(zone))
+	if _game_state == null or _game_state.unlocks.has(id):
+		return
+	_game_state.unlocks.append(id)
+	_apply_permits()
 
 
 ## Every RegionFence under $Regions, in scene order. Empty before _ready() has built them.
@@ -13298,6 +13306,8 @@ func _next_permit_fence() -> RegionFence:
 	var best: RegionFence = null
 	for fence in _region_fence_cache:
 		if fence == null or fence.is_open() or fence.region() == null or fence.region().permit_cost <= 0:
+			continue
+		if fence.region().id in ShopScript.STORY_ZONES:
 			continue
 		if best == null or fence.region().permit_cost < best.region().permit_cost:
 			best = fence

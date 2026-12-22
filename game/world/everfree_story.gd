@@ -14,6 +14,7 @@ const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const Bunnies := preload("res://encounters/visits/fluttershy_bunnies.gd")
 const WolfScript := preload("res://world/timber_wolf.gd")
+const PonyNavScript := preload("res://world/pony_nav.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"fluttershy"
@@ -86,9 +87,17 @@ func is_open() -> bool:
 var _day := 0
 func tick(_phase: int, day: int) -> void:
 	_day = day
-	if is_open() and _bars != null:
+	if not is_open():
+		return
+	ranch.call("open_story_zone", &"everfree")
+	var p := player.global_position
+	if _bars != null and (found() or p.distance_to(_bars.global_position) < 34.0 or bool(deep.get("inside"))):
 		_part()
-	if is_open() and not found() and angel == null:
+	if found() or bool(deep.get("inside")) or Cinematic.is_playing():
+		return
+	# He comes for you wherever you are, and comes again if you have wandered off.
+	_lost = 0.0 if angel != null and angel.global_position.distance_to(p) < 40.0 else _lost + 0.4
+	if angel == null or _lost > 12.0 and _s < -31.0:
 		_call_angel()
 
 
@@ -167,11 +176,38 @@ static func _bunny(c: Color) -> Node3D:
 	return Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": c})
 
 
+## The road from you to the roots, and Angel on it, a little ahead.
+var _road := PackedVector3Array()
+var _road_len := 0.0
+var _lost := 0.0
 func _call_angel() -> void:
-	angel = Bunnies._angel()
-	add_child(angel)
-	angel.scale = Vector3.ONE * 1.7
-	_s = -34.0
+	var foot: Vector3 = deep.get("MOUTH")
+	var end := Vector3(foot.x + 1.6, 0, foot.z - 2.4)
+	end.y = float(deep.call("ground", end.x, end.z))
+	var from := player.global_position
+	if from.y < -20.0 or absf(from.x) > 200.0:
+		return
+	if from.distance_to(end) > 14.0:
+		if not PonyNavScript.is_ready():
+			return
+		_road = PonyNavScript.route(from, end)
+		if _road.size() < 2:
+			return
+	else:
+		_road = PackedVector3Array([from, end])
+	_road_len = 0.0
+	for i in _road.size() - 1:
+		_road_len += _flat(_road[i], _road[i + 1])
+	if angel == null:
+		angel = Bunnies._angel()
+		add_child(angel)
+		angel.scale = Vector3.ONE * 1.7
+	_lost = 0.0
+	_s = -31.0 - maxf(_road_len - 6.5, 0.0)
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## A place along the way by its length from the tunnel's end; before 0 is the tunnel and its mouth.
@@ -181,8 +217,15 @@ func along(s: float) -> Vector3:
 		var u := s + 31.0
 		var foot: Vector3 = deep.get("MOUTH")
 		if u < 0.0:
-			var p := Vector2(foot.x + 1.6, foot.z - 2.4)
-			return Vector3(p.x, float(deep.call("ground", p.x, p.y)), p.y)
+			var left := -u
+			for i in range(_road.size() - 1, 0, -1):
+				var l := _flat(_road[i], _road[i - 1])
+				if left <= l or i == 1:
+					var r := _road[i].lerp(_road[i - 1], clampf(left / maxf(l, 0.01), 0.0, 1.0))
+					r.y = float(ranch.get("rnl_world").call("surface_at", r.x, r.z))
+					return r
+				left -= l
+			return foot
 		for i in t.size() - 1:
 			var d: float = (t[i] as Vector2).distance_to(t[i + 1])
 			if u <= d:
@@ -239,12 +282,9 @@ func _lead(delta: float, p: Vector3) -> void:
 	var here := along(_s)
 	var far := Vector2(here.x - p.x, here.z - p.z).length()
 	var going := far < 7.5 and _s < _len - 24.0
-	if _s < -31.0:
-		going = far < 5.0
 	if going:
-		if _s < -31.0:
-			_s = -31.0
-		_s += delta * 4.4
+		# A little quicker than you, whatever you do.
+		_s += delta * maxf(4.4, Vector2(player.velocity.x, player.velocity.z).length() * 1.08)
 		_beat += delta * 3.4
 		if fposmod(_beat, 1.0) < delta * 3.4:
 			_snd("strays/pat", angel.global_position, -13.0)
