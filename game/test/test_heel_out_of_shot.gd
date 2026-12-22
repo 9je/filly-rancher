@@ -106,3 +106,26 @@ func test_at_catch_time_e_is_not_hers() -> void:
 	wild.global_position = player.global_position + Vector3(0, 0, -6.0)
 	people.wild_provider = func() -> Array: return [wild]
 	assert_eq(people.candidates(at).size(), 0, "a wild pony in the aim: no prompt for her, news or none")
+
+
+## A hopping player touches down every six metres; the way he went between is his path too, or she
+## cuts the corner through the house he hopped round (tumble_chase.gd, 2026-12-22).
+func test_a_hop_leaves_a_whole_path() -> void:
+	var f := FollowScript.new()
+	f.land(Vector3.ZERO)
+	for i in 10:
+		f.mark_air(Vector3(0.7 * (i + 1), 1.2, 0))
+	f.land(Vector3(7.7, 1.0, 0))
+	assert_gt(f.trail.size(), 9, "the air is part of the path")
+	for i in range(1, f.trail.size()):
+		assert_lt(FollowScript.flat(f.trail[i] - f.trail[i - 1]).length(), 1.5)
+		assert_between(f.trail[i].y, 0.0, 1.0, "laid on the ground, not in the air")
+
+
+func test_a_blocked_landing_tries_the_next() -> void:
+	var f := FollowScript.new()
+	for i in 12:
+		f.land(Vector3(i * 0.8, 0, 0))
+	var past_wall := func(p: Vector3) -> bool: return p.x > 5.0
+	assert_gt(f.leap_to(Vector3.ZERO, Vector3(20, 0, 0), past_wall).x, 5.0)
+	assert_eq(f.leap_to(Vector3.ZERO, Vector3(20, 0, 0), func(_p: Vector3) -> bool: return false), Vector3.INF)

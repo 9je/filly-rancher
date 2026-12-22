@@ -45,6 +45,29 @@ func mark(at: Vector3) -> void:
 			trail = trail.slice(trail.size() - CRUMBS_MAX)
 
 
+## HE IS IN THE AIR (tumble_chase.gd, 2026-12-22): a hopping player touches the ground every 6 m,
+## and with a crumb only there she cut from one to the next but one, straight through the houses
+## he had gone round, and stuck. His way through the air is kept too, and laid on the ground
+## between take-off and landing once he is down.
+var _air := PackedVector3Array()
+
+
+func mark_air(at: Vector3) -> void:
+	if _air.is_empty() or flat(at - _air[-1]).length() > CRUMB:
+		_air.append(at)
+		if _air.size() > 60:
+			_air.clear()
+
+
+func land(at: Vector3) -> void:
+	if not _air.is_empty() and not trail.is_empty() and flat(_air[0] - trail[-1]).length() < 4.0:
+		var from := trail[-1].y
+		for i in _air.size():
+			mark(Vector3(_air[i].x, lerpf(from, at.y, float(i + 1) / (_air.size() + 1)), _air[i].z))
+	_air.clear()
+	mark(at)
+
+
 ## Where she makes for from `me`, following a player at `at` moving at `vel`. INF: stay put.
 func aim(me: Vector3, at: Vector3, vel: Vector3) -> Vector3:
 	var gap := flat(at - me).length()
@@ -106,8 +129,9 @@ func stalled(gap_to_aim: float, moved: float, wanted: float, delta: float) -> bo
 	return true
 
 
-## Where her jump lands: the breadcrumb 3 to 5 m on along his path, or beside him.
-func leap_to(me: Vector3, at: Vector3) -> Vector3:
+## Where her jump lands: the first breadcrumb 3 to 9 m on along his path that is `clear`, or
+## beside him when that is as near; INF with nowhere to land.
+func leap_to(me: Vector3, at: Vector3, clear: Callable) -> Vector3:
 	var from := 0
 	var near_d := INF
 	for i in trail.size():
@@ -116,9 +140,12 @@ func leap_to(me: Vector3, at: Vector3) -> Vector3:
 			near_d = d
 			from = i
 	for i in range(from, trail.size()):
-		if flat(trail[i] - me).length() >= 3.0:
+		var d := flat(trail[i] - me).length()
+		if d > 9.0:
+			break
+		if d >= 3.0 and bool(clear.call(trail[i])):
 			return trail[i]
-	return at
+	return at if flat(at - me).length() <= 9.0 and bool(clear.call(at)) else Vector3.INF
 
 
 ## A breadcrumb to be set down on when she is lost: the newest one between 12 and 26 m from

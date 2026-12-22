@@ -537,6 +537,8 @@ var _leap_from := Vector3.ZERO
 var _leap_at := Vector3.ZERO
 var _follow_was := Vector3.INF
 var _lost_t := 0.0
+var _lost_best := INF
+const LOST_SECONDS := 4.0
 
 
 ## Is somepony trying to look at or talk to her: near, not rushing, and she is on the screen.
@@ -552,9 +554,10 @@ func _follow_step(delta: float) -> Vector3:
 	var at := follow_target.global_position
 	var body := follow_target as CharacterBody3D
 	var vel := _flat(body.velocity) if body != null else Vector3.ZERO
-	# Only where he stood on the ground: a crumb in mid-hop is no place for her hooves.
 	if body == null or body.is_on_floor():
-		_follow.mark(at)
+		_follow.land(at)
+	else:
+		_follow.mark_air(at)
 	var me := global_position
 	var gap := _flat(at - me).length()
 	if shun_radius > 0.0 and _flat(at - shun_at).length() < shun_radius + 1.0:
@@ -562,16 +565,19 @@ func _follow_step(delta: float) -> Vector3:
 		var out := _flat(edge - me)
 		return out.normalized() * minf(walk_speed * 1.4, out.length() * 2.0) if out.length() > 0.4 else Vector3.ZERO
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if gap > FollowScript.FAR:
+	# Lost: far behind, or some way behind and no nearer for a while.
+	if gap < _lost_best - 1.0 or gap < 10.0:
+		_lost_best = gap
+		_lost_t = 0.0
+	if gap > 12.0:
 		_lost_t += delta
-		if _lost_t > 0.5 and not _seen(me):
+		if _lost_t > (0.5 if gap > FollowScript.FAR else LOST_SECONDS) and not _seen(me):
 			var on := _follow.rejoin(at, _seen)
 			if on != Vector3.INF and _clear_at(on):
 				global_position = on + Vector3(0, 0.1, 0)
 				_lost_t = 0.0
+				_lost_best = INF
 				_follow_was = Vector3.INF
-	else:
-		_lost_t = 0.0
 	var aim := _follow.aim(me, at, vel)
 	if aim == Vector3.INF:
 		_follow_was = Vector3.INF
@@ -585,7 +591,9 @@ func _follow_step(delta: float) -> Vector3:
 	var moved := _flat(me - _follow_was).length() / maxf(delta, 0.0001) if _follow_was != Vector3.INF else speed
 	_follow_was = me
 	if _follow.stalled(to.length(), moved, speed, delta):
-		_start_leap(_follow.leap_to(me, at))
+		var land := _follow.leap_to(me, at, func(p: Vector3) -> bool: return _clear_at(p + Vector3(0, 0.1, 0)))
+		if land != Vector3.INF:
+			_start_leap(land)
 	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
 
 
