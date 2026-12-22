@@ -11,16 +11,20 @@ extends RefCounted
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
-const RED := Color(0.86, 0.12, 0.14)
 const PILE := Vector2(-0.95, 0.15)
-const HER := Vector2(-0.95, -1.35)
+const HER := Vector2(-0.95, -1.12)
 const CARROT := Vector2(3.35, 0.55)
 const R_APPLE := 0.085
 const BITE := 0.95
+## Lying down, how far in front of her middle her lips come to the ground (measured on her rig),
+## and how far her head tips to get there.
+const REACH := 0.64
+const DOWN := 1.0
 
 
-## The pile: rings of apples in a cone, drawn as one batch, bottom first (so fewer of them is a
-## lower pile), a red core in each ring so no gap shows through.
+## The pile: a cone of apples, solid, drawn as one batch in the order they go, last to go first:
+## so fewer of them is a pile eaten down from the top, a little sooner on her side. The bottom
+## layer thins out here and there, and the very last one is the one that lies under her nose.
 static func _pile(s: VisitSet, radius: float, h: float) -> void:
 	var one := GameProps.make(&"heap_apple")
 	var src := one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -29,84 +33,55 @@ static func _pile(s: VisitSet, radius: float, h: float) -> void:
 	one.free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	var red := Kit.mat(RED, 0.08)
-	var spots: Array[Transform3D] = []
-	var cores := []
+	var size := (s.pony.get(&"visuals") as Node3D).global_basis.get_scale().x
+	var last := s.at(HER.x, HER.y + REACH * size) - s.at(PILE.x, PILE.y) + Vector3(0, R_APPLE, 0)
+	var spots := [[-20.0, Transform3D(Basis.from_euler(Vector3(0.1, 0.8, 0.0)), last)]]
 	var layers := int(h / (R_APPLE * 1.55))
+	var bottom := 1
 	for L in layers:
 		var y := R_APPLE + L * R_APPLE * 1.55
-		var rr := radius * (1.0 - float(L) / float(layers)) + 0.01
-		var n := maxi(1, int(TAU * rr / (R_APPLE * 2.05)))
-		if rr > R_APPLE * 2.0:
-			var core := Kit.ball(s, rr * 0.9, red, Vector3.ZERO, Vector3(1, minf(0.5, R_APPLE * 0.9 / (rr * 0.9)), 1))
-			core.global_position = s.at(PILE.x, PILE.y, y)
-			ToonStyler.style(core, &"prop", {})
-			cores.append([spots.size() + n, core])
-		for i in n:
-			var a := TAU * float(i) / n + L * 0.37
-			var turn := Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
-			spots.append(Transform3D(turn, Vector3(cos(a) * rr, y, sin(a) * rr)))
+		var rr := radius * (1.0 - float(L) / float(layers))
+		var rings := int(rr / (R_APPLE * 1.85))
+		for q in rings + 1:
+			var r := rr - q * R_APPLE * 1.85
+			var n := maxi(1, int(TAU * r / (R_APPLE * 2.05)))
+			for i in n:
+				var a := TAU * float(i) / n + L * 0.37 + q * 0.5
+				var p := Vector3(cos(a) * r, y, sin(a) * r)
+				if p.distance_to(last) < R_APPLE * 1.7:
+					continue
+				var turn := Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
+				var key := y - p.dot(s.side) * 0.12 + rng.randf_range(0.0, 0.08)
+				if L == 0:
+					key = -10.0 + rng.randf()
+					bottom += 1
+				spots.append([key, Transform3D(turn, p)])
+	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = spots.size()
 	for i in spots.size():
-		mm.set_instance_transform(i, spots[i])
+		mm.set_instance_transform(i, spots[i][1])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "ApplePile"
 	mmi.multimesh = mm
 	s.add_child(mmi)
 	mmi.global_position = s.at(PILE.x, PILE.y)
-	# What you see on top once she has eaten the point off it: a loose layer that rides down with
-	# the pile, from the middle out (the cores were a red dome).
-	var disc: Array[Transform3D] = []
-	for k in 7:
-		var rr := k * R_APPLE * 1.75
-		var n := maxi(1, int(TAU * rr / (R_APPLE * 1.95)))
-		for i in n:
-			var a := TAU * float(i) / n + k * 0.6
-			disc.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))),
-				Vector3(cos(a) * rr, rng.randf_range(-0.02, 0.03), sin(a) * rr)))
-	var top := MultiMesh.new()
-	top.transform_format = MultiMesh.TRANSFORM_3D
-	top.mesh = mesh
-	top.instance_count = disc.size()
-	for i in disc.size():
-		top.set_instance_transform(i, disc[i])
-	top.visible_instance_count = 0
-	var tmi := MultiMeshInstance3D.new()
-	tmi.name = "PileTop"
-	tmi.multimesh = top
-	s.add_child(tmi)
-	tmi.global_position = mmi.global_position
-	s.things["top"] = tmi
-	s.things["spots"] = spots
 	s.things["pile"] = mm
-	s.things["cores"] = cores
+	s.things["bottom"] = bottom
 	s.things["body"] = s.block(PILE.x, PILE.y, radius, h)
 
 
-## `k` of the pile is left (1 all, 0 none).
-static func _left(s: VisitSet, k: float) -> void:
+## The pile at `t` of the way through her eating it (0 all of it, 1 the last one). Its height
+## goes evenly down to the bottom layer; then that thins out.
+static func _eaten(s: VisitSet, t: float) -> void:
 	var mm: MultiMesh = s.things["pile"]
-	var n := int(round(mm.instance_count * k))
-	mm.visible_instance_count = n
-	for c: Array in s.things["cores"]:
-		(c[1] as Node3D).visible = n > int(c[0])
-	var tmi: MultiMeshInstance3D = s.things["top"]
-	var on_top := 0
-	if n > 0 and n < mm.instance_count:
-		var last: Vector3 = (s.things["spots"][n - 1] as Transform3D).origin
-		var rim := Vector2(last.x, last.z).length() - R_APPLE
-		tmi.position.y = s.to_local(s.at(0, 0, last.y + 0.01)).y
-		for i in tmi.multimesh.instance_count:
-			var o := tmi.multimesh.get_instance_transform(i).origin
-			if Vector2(o.x, o.z).length() > rim:
-				break
-			on_top = i + 1
-		# The bottom layer goes with its ring, not all at once after it.
-		on_top = mini(on_top, n * 2)
-	tmi.multimesh.visible_instance_count = on_top
+	var low: int = s.things["bottom"]
+	if t < 0.7:
+		mm.visible_instance_count = low + int((mm.instance_count - low) * pow(1.0 - t / 0.7, 2.5))
+	else:
+		mm.visible_instance_count = 1 + int((low - 1) * (1.0 - (t - 0.7) / 0.3))
 
 
 static func dress(s: VisitSet) -> void:
@@ -141,7 +116,7 @@ static func _bite(h: SkeletonModifier3D, crunch: Callable, speed := 1.0) -> void
 
 ## However it ends: she ate them.
 static func finish(s: VisitSet) -> void:
-	_left(s, 0.0)
+	(s.things["pile"] as MultiMesh).visible_instance_count = 0
 	if is_instance_valid(s.things["body"]):
 		(s.things["body"] as Node).queue_free()
 	if is_instance_valid(s.pony):
@@ -170,16 +145,6 @@ static func run(s: VisitSet, player: Node3D) -> void:
 	var to_gate := s.at(CARROT.x, CARROT.y) - aj.global_position
 	var y_gate := y_pile + wrapf(atan2(-to_gate.x, -to_gate.z) - y_pile, -PI, PI)
 	hd.set("pitch", 0.0)
-	# Where her muzzle comes down when she eats off the ground: the last apple lies there.
-	var was_at := aj.anim.current_animation_position
-	aj.anim.play(&"graze", 0.0)
-	aj.anim.seek(aj.anim.current_animation_length * 0.5, true)
-	var sk := aj.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var low := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("DEF_Head")) * Vector3.ZERO
-	low += s.side * 0.42
-	low.y = s.pen.global_position.y + 0.07
-	aj.anim.play(&"idle", 0.0)
-	aj.anim.seek(was_at, true)
 	var eat_face := aj.face_point()
 	aj.rotation.y = y_gate
 	var turned := aj.face_point()
@@ -204,7 +169,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 	# 3. Carrot Top puts her head in at the gate.
 	var what := {"from": ct_face - s.out * 2.75 + s.side * 0.65 + Vector3(0, -0.05, 0),
 		"to": ct_face - s.out * 2.6 + s.side * 0.6 + Vector3(0, -0.05, 0), "ease": "linear",
-		"look": ct_face + Vector3(0, -0.02, 0), "time": 4.6, "fov": 38.0, "dof": "look"}
+		"look": ct_face + Vector3(0, -0.02, 0), "time": 4.6, "fov": 38.0}
 	# 4. She stops. Looks round. The line.
 	var line := {"from": turned + (ct_face - turned).normalized() * 2.35 + s.side * 0.5 + Vector3(0, -0.05, 0),
 		"to": turned + (ct_face - turned).normalized() * 1.95 + s.side * 0.4 + Vector3(0, -0.05, 0), "ease": "linear",
@@ -215,7 +180,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 	# 6. Locked off, speeded up: all of them.
 	var all := {"from": s.at(-3.3, 2.7, 1.9), "ease": "hold", "look": s.at(-0.35, -0.35, 0.72), "time": 5.6, "fov": 50.0}
 	# 7. One left. She looks at it.
-	var last := {"from": s.at(1.9, 0.35, 1.0), "ease": "hold", "look": s.at(-0.95, -0.55, 0.78), "time": 4.0, "fov": 48.0}
+	var last := {"from": s.at(1.45, 0.3, 0.8), "ease": "hold", "look": s.at(-0.95, -0.8, 0.45), "time": 4.2, "fov": 42.0}
 	# 8. From the gate again: her, her pen, not one apple.
 	var end := {"from": s.at(2.5, 1.7, 1.7), "to": s.at(3.0, 1.9, 1.85), "look": s.at(-0.9, -0.7, 0.8), "time": 2.6, "fov": 44.0}
 	var shots := [arrive, eat, what, line, oh, all, last, end]
@@ -263,14 +228,17 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		aj.rotation.y = y_pile
 		chewing["on"] = true
 		var tw := aj.create_tween()
-		for i in 15:
+		for i in 13:
 			tw.tween_callback(func() -> void:
 				_bite(hd, func() -> void:
 					Kit.sfx(world, "apple_crunch", -5.0, randf_range(1.1, 1.5)), 3.0))
 			tw.tween_interval(0.33)
 		var down := aj.create_tween()
 		down.tween_interval(0.35)
-		down.tween_method(func(k: float) -> void: _left(s, k), 1.0, 0.0, 4.3)
+		down.tween_method(func(k: float) -> void: _eaten(s, k), 0.0, 1.0, 4.2)
+		# Down with it: head lower, then flat on her belly for the last of them.
+		after.call(1.7, func() -> void: aj.clip(&"graze", 0.25))
+		after.call(3.0, func() -> void: aj.clip(&"lie", 0.3))
 		# Carrot Top stands it for a while, then goes: speeded up, as everything is.
 		var ctw := ct.create_tween()
 		ctw.tween_interval(1.9)
@@ -280,23 +248,19 @@ static func run(s: VisitSet, player: Node3D) -> void:
 			ct.anim.speed_scale = 3.0
 			ct.glide([s.floor_at(9.5, 2.6)], 1.3).tween_callback(ct.hide))
 	last["call"] = func() -> void:
-		_left(s, 0.0)
+		_eaten(s, 1.0)
 		ct.hide()
 		aj.rotation.y = y_pile
-		var one := s.prop(&"heap_apple", 0.0, 0.0)
-		one.global_position = low
-		fx.append(one)
+		aj.clip(&"lie", 0.0)
 		hd.set("pitch", 0.0)
-		hd.call("move", "pitch", 0.45, 0.5, 0.6)
-		after.call(1.7, func() -> void:
-			hd.call("move", "pitch", 0.0, 0.4)
-			aj.clip(&"graze", 0.4))
-		after.call(2.35, func() -> void:
-			one.hide()
+		# She looks at it. It looks at her.
+		hd.call("move", "pitch", 0.4, 0.5, 0.5)
+		hd.call("move", "pitch", DOWN, 0.4, 1.7)
+		after.call(2.08, func() -> void:
+			(s.things["pile"] as MultiMesh).visible_instance_count = 0
 			Kit.sfx(world, "apple_crunch", 0.0, 0.9))
-		after.call(2.6, func() -> void:
-			aj.clip(&"idle", 0.45)
-			aj.acting.say(1.0))
+		hd.call("move", "pitch", 0.0, 0.5, 2.4)
+		after.call(2.5, func() -> void: aj.acting.say(1.2))
 	end["call"] = func() -> void:
 		hd.set("pitch", 0.0)
 		aj.clip(&"idle", 0.0)
