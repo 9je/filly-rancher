@@ -1324,6 +1324,10 @@ func _ready() -> void:
 	_maybe_open_creation()
 	_apply_debug_start()
 	_setup_pony_nav()
+	if _interactive and player != null:
+		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
+			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
+			func(u: float) -> void: LoadingScreenScript.report(0.99 + 0.01 * u, "Painting the valley"))
 	boot_done = true
 	LoadingScreenScript.release()
 

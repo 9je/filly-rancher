@@ -126,3 +126,69 @@ func _process(_delta: float) -> void:
 	_nodes.clear()
 	print("SHADER_WARMUP done %d ms" % (Time.get_ticks_msec() - _t0))
 	queue_free()
+
+
+## THE TOUR (lag 1A, 2026-12-21). Godot builds a pipeline the first time a thing is drawn in a
+## way it did not foresee (a multimesh, a shadow pass, a decal). On a PC that has never run the
+## game each of those stops play: 5 s walking into the north meadow, 0.5 s on the ranch's own
+## lawn (scenes/test/perf_cold.gd). So while the loading screen is still up, a camera looks
+## round from a grid of spots over the whole valley, with the sun's shadows on (a new game
+## opens at dawn with them off), and everything is built where nobody is playing. `beat` is
+## called with 0..1 between spots. Caches warm: well under a second. --no-shader-tour skips it.
+const TOUR_GRID := 3
+
+
+static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callable, beat: Callable) -> void:
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--no-shader-tour"):
+		return
+	var tree := ranch.get_tree()
+	var vp := ranch.get_viewport()
+	var was_cam := vp.get_camera_3d()
+	var was_off := vp.disable_3d
+	var was_paused := tree.paused
+	var t0 := Time.get_ticks_msec()
+	var before := _built()
+	var cam := Camera3D.new()
+	cam.fov = 80.0
+	cam.far = was_cam.far if was_cam != null else 400.0
+	cam.near = was_cam.near if was_cam != null else 0.05
+	if was_cam != null:
+		cam.cull_mask = was_cam.cull_mask
+	ranch.add_child(cam)
+	var suns: Array[DirectionalLight3D] = []
+	for l in ranch.find_children("*", "DirectionalLight3D", true, false):
+		var sun := l as DirectionalLight3D
+		if sun.is_visible_in_tree() and not sun.shadow_enabled:
+			sun.shadow_enabled = true
+			suns.append(sun)
+	tree.paused = true
+	vp.disable_3d = false
+	cam.make_current()
+	var spots: Array[Vector3] = [home]
+	for i in TOUR_GRID:
+		for j in TOUR_GRID:
+			var x := bounds.position.x + bounds.size.x * (i + 0.5) / TOUR_GRID
+			var z := bounds.position.y + bounds.size.y * (j + 0.5) / TOUR_GRID
+			spots.append(Vector3(x, float(height_at.call(x, z)), z))
+	for k in spots.size():
+		for yaw in 4:
+			cam.global_position = spots[k] + Vector3(0, 3.0, 0)
+			cam.rotation = Vector3(-0.12, yaw * PI / 2.0 + 0.4, 0.0)
+			await RenderingServer.frame_post_draw
+		if beat.is_valid():
+			beat.call(float(k + 1) / spots.size())
+	for sun in suns:
+		if is_instance_valid(sun):
+			sun.shadow_enabled = false
+	if was_cam != null and is_instance_valid(was_cam):
+		was_cam.make_current()
+	cam.queue_free()
+	vp.disable_3d = was_off
+	tree.paused = was_paused
+	print("SHADER_TOUR %d ms, %d pipelines built" % [Time.get_ticks_msec() - t0, _built() - before])
+
+
+static func _built() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH))

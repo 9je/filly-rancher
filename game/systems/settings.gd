@@ -529,6 +529,16 @@ func apply_bindings() -> void:
 ## during the load "went small when it loaded in"). The ranch applies the rest of the
 ## graphics on load, but the window is set at boot and by the Settings menu, never by a scene
 ## arriving.
+##
+## ANTI-ALIASING ONLY CHANGES WHEN THE PLAYER ASKS (lag 1A, 2026-12-21). A new MSAA mode makes
+## Godot rebuild every render pipeline in the game: with cold shader caches the auto-quality's
+## High to Medium step froze play for 8.2 s and Medium to Low cost another round, on exactly
+## the slow PCs it is there to help (scenes/test/perf_cold.gd). So the preset the session
+## started with keeps its MSAA (_msaa_from) until she picks a preset herself; a step the game
+## took applies its MSAA at the next launch.
+static var _msaa_from := -1
+
+
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -543,7 +553,8 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	# Mesh LODs drop detail sooner on the lower presets (the props have LOD chains since the
 	# 2026-12-20 lag pass).
 	viewport.mesh_lod_threshold = [4.0, 2.0, 1.0][quality]
-	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	_msaa_from = msaa_preset(_msaa_from, quality, quality_auto)
+	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][_msaa_from]
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == Quality.LOW else Viewport.SCREEN_SPACE_AA_DISABLED
 	# P9 item 57: High is the project's own 8192 (P8 S4 chose it for clean hard edges); this
 	# preset used to cut it to 4096, which doubled every stair on a shadow's edge at 1440p.
@@ -592,6 +603,11 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 					env.set_meta(&"authored_glow", env.glow_enabled)
 				env.ssao_enabled = bool(env.get_meta(&"authored_ssao")) and quality >= Quality.MEDIUM
 				env.glow_enabled = bool(env.get_meta(&"authored_glow")) and quality >= Quality.MEDIUM
+
+
+## The preset whose MSAA is in force: the session's first one while the game picks the preset.
+static func msaa_preset(held: int, now: int, auto: bool) -> int:
+	return held if auto and held >= 0 else now
 
 
 ## The window mode and, windowed, the window's size, centred on its screen.

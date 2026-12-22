@@ -399,3 +399,12 @@ func test_the_run_follows_the_gallop_button() -> void:
 		if e is InputEventJoypadButton:
 			buttons.append(int((e as InputEventJoypadButton).button_index))
 	assert_eq(buttons, [JOY_BUTTON_LEFT_STICK] as Array[int], "and back on L3 with the default")
+
+
+## Lag 1A (2026-12-21): the auto-quality stepping down froze play for 8 s, because a new MSAA
+## mode rebuilds every pipeline. The game's own steps keep the session's MSAA; hers change it.
+func test_auto_steps_keep_the_sessions_antialiasing() -> void:
+	assert_eq(SettingsScript.msaa_preset(-1, 2, true), 2, "the first preset sets it")
+	assert_eq(SettingsScript.msaa_preset(2, 1, true), 2, "an auto step keeps it")
+	assert_eq(SettingsScript.msaa_preset(2, 0, true), 2)
+	assert_eq(SettingsScript.msaa_preset(2, 0, false), 0, "her own pick changes it")
