@@ -613,7 +613,7 @@ func _tea() -> void:
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"grin")
 				say.call(0.5, "You brought most of this one in.", 2.2)},
-		{"from": _w(2.6, 9.9, 66.9), "look": _w(-0.1, 8.95, 69.1), "time": 3.4, "fov": 48.0, "ease": "hold",
+		{"from": _w(-2.0, 9.7, 66.9), "look": _w(0.15, 8.95, 68.75), "time": 3.4, "fov": 38.0, "ease": "hold",
 			"call": func() -> void: say.call(0.3, "Sit. It's getting cold.", 1.6)},
 	]
 	await cin.play(shots, {"freeze": [player], "host": ranch})

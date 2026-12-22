@@ -2560,6 +2560,19 @@ func first_sight() -> Node3D:
 	return _first_sight
 
 
+## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
+const GrayValleyScript := preload("res://world/gray_valley.gd")
+var _gray_valley: Node = null
+
+
+func gray_valley() -> Node:
+	if _gray_valley == null and _game_state != null and _interactive:
+		_gray_valley = GrayValleyScript.new()
+		add_child(_gray_valley)
+		_gray_valley.call("setup", self)
+	return _gray_valley
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and _no_other_menu_open() and (people == null or not people.is_talking()) \
@@ -4480,6 +4493,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
+	if not blank and gray_valley() != null:
+		var share: int = _gray_valley.call("sent", rarity)
+		if share > 0:
+			_economy.grant(share)
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice
 	# carries a data_id the moment she answers the Survey, long before anyone has been
@@ -11601,6 +11618,8 @@ func _v1_tick(delta: float) -> void:
 			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
 		if first_sight() != null:
 			_first_sight.call("tick", _world.phase(), _world.cycle_index())
+		if gray_valley() != null:
+			_gray_valley.call("tick")
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()

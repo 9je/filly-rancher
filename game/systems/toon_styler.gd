@@ -26,12 +26,12 @@ const PRESETS := {
 	# in the coat's own deep shade, and no cast self-shadow (the sun's shadow map stair-stepped
 	# across necks and flanks in hard steps; the show never draws a pony shadowing herself).
 	&"pony": {"outline_px": 2.6, "rim": 0.0, "shadow_fill": 0.55, "fade_end": 42.0,
-		"band_softness": 0.022, "cast_shadow": 0.0, "line_value": 0.36},
+		"band_softness": 0.022, "cast_shadow": 0.0, "line_value": 0.36, "keeps_color": true},
 	&"prop": {"outline_px": 1.1, "rim": 0.0, "shadow_fill": 0.34, "fade_end": 60.0},
 	# The little animals (encounters/critters.gd): a pony's soft lit side and firm line, so a
 	# hen or a bunny beside a pony reads as drawn by the same hand; no cast self-shadow.
 	&"critter": {"outline_px": 1.8, "rim": 0.0, "shadow_fill": 0.5, "fade_end": 40.0,
-		"band_softness": 0.03, "cast_shadow": 0.0, "line_value": 0.4},
+		"band_softness": 0.03, "cast_shadow": 0.0, "line_value": 0.4, "keeps_color": true},
 	&"building": {"outline_px": 1.3, "rim": 0.0, "shadow_fill": 0.34, "fade_end": 90.0},
 	&"foliage": {"outline_px": 0.9, "rim": 0.0, "shadow_fill": 0.42, "fade_end": 50.0},
 	&"flat": {"outline_px": 0.0, "rim": 0.0, "shadow_fill": 0.38, "fade_end": 0.0},
@@ -598,6 +598,8 @@ static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMat
 		m.set_shader_parameter(&"albedo_texture", tex)
 	m.set_shader_parameter(&"shadow_fill", float(preset.get("shadow_fill", 0.34)))
 	m.set_shader_parameter(&"rim_strength", float(preset.get("rim", 0.0)))
+	if preset.has("keeps_color"):
+		m.set_shader_parameter(&"keeps_color", true)
 	if preset.has("band_softness"):
 		m.set_shader_parameter(&"band_softness", float(preset.band_softness))
 	if preset.has("cast_shadow"):

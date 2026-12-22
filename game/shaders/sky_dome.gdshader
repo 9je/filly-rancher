@@ -5,6 +5,7 @@
 // world/sky_dome.gd lights and hazes them from the sky rig every frame.
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;
+#include "res://shaders/gray.gdshaderinc"
 
 uniform sampler2D band : source_color, filter_linear, repeat_enable;
 uniform sampler2D clouds : source_color, filter_linear, repeat_enable;
@@ -90,6 +91,7 @@ void fragment() {
 		mb.rgb = mix(mb.rgb * light, horizon, haze);
 		col = over(mb, col);
 	}
-	ALBEDO = col.rgb;
+	// The sky goes last, and never all the way.
+	ALBEDO = grayed(col.rgb, smoothstep(0.25, 1.0, color_gone) * 0.85);
 	ALPHA = col.a;
 }
