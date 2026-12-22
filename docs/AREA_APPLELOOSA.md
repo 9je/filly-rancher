@@ -1,0 +1,21 @@
+# Appleloosa (area 2, bought with bits)
+
+Pattern: docs/AREA_EVERFREE.md. Target 15 to 25 min, to be timed.
+
+**How you get in.** From Day 4 a pink train stands at Ponyville's old station. A ticket is bought once (600 bits), then every ride is free. You take a window seat: the valley really slides past, the hill's tunnel goes over you, and it is orange when it ends. About 30 s, skippable. The town goes up a piece a frame as you come near the station. Same way home.
+
+**The place.** One street, false fronts, a saloon with a salt lick, a clock tower that is right to the second, an orchard in red dirt, mesas, one railway line. It has its own light: noon when you come, evening when the freight has gone, whatever the valley's clock says.
+
+**The dark thread.** The freight to Sunny Acres comes through at 4:10 and does not stop. It is painted yellow, with a smiling sun. Small things fall out of its windows: bows, tags. The station keeps them on a shelf. Braeburn thinks they are presents, and is so proud of how punctual it is: "Goes up full. Comes back empty."
+
+**The way through** (four different things, no two alike)
+1. *Hello.* Braeburn, his town, his clock. He leads you up the street.
+2. *High noon.* A pie duel: stand still, wait for the bell, throw first. The tumbleweed, the sneeze and the wrong bell are not the bell. Best of three. Loser wears it.
+3. *The 4:10.* The train comes through at a trot. Run beside it and catch what falls out. The last thing is a scooter. There is a small orange hoof between the slats. **(the turn)**
+4. *The handcar.* Two pairs of rails, a pump with him on the other end (push when your end is up), and a hop from one pair to the other round what comes off the train.
+5. *The roofs.* From the caboose forward, ten cars: gaps, a load of small luggage, tank cars, striped bars to jump, water spouts to go round, steam to wait for. Somepony is knocking. Pull the pin ahead of her car.
+6. *The end.* It rolls home by itself. The door slides. Scootaloo, all packed: "Which house is mine?" Braeburn has nothing cheerful to say, for once. She rides home beside you.
+
+**After.** Scootaloo is found nowhere else. What you do with her is the game: Sunny Acres still wants her. Braeburn has started to count the bows. The town stays open: the freight still passes every evening, and somepony has to pick up what falls.
+
+**How it is built.** world/appleloosa.gd: the place, and the ride. world/apple_line.gd: one stretch of railway where the train stands still and the desert goes by; the ride's second half, the handcar and the roofs are all played on it. world/apple_story.gd: who says what, and when, up to the scooter. world/apple_chase.gd: the handcar, the roofs, the door. Flags: apple_ticket, apple_met, apple_duel, apple_tags, apple_done, apple_hers. scenes/test/apple_play.gd plays it all with keys; the ground's picture is painted by scenes/test/paint_apple_ground.gd from the same function the hooves use.

@@ -2533,15 +2533,28 @@ func deep_everfree() -> Node3D:
 	return _deep
 
 
-## She has walked through the root tunnel, one way or the other: the compass and those who follow
-## her stay in the valley.
-func in_the_wood(on: bool) -> void:
+## APPLELOOSA (world/appleloosa.gd): the train at Ponyville's old station, from Day 4.
+const AppleloosaScript := preload("res://world/appleloosa.gd")
+var _apple: Node3D = null
+
+
+func appleloosa() -> Node3D:
+	if _apple == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_apple = AppleloosaScript.new()
+		add_child(_apple)
+		_apple.call("setup", self, player, rnl_world)
+	return _apple
+
+
+## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
+## those who follow her stay in the valley, at `wait`.
+func in_the_wood(on: bool, wait := Vector2(86.0, 100.0)) -> void:
 	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
 	if compass != null:
 		compass.visible = not on
 	if people != null:
 		if on:
-			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+			people.park_companions(Vector3(wait.x, float(rnl_world.call("height_at", wait.x, wait.y)), wait.y))
 		else:
 			people.unpark_companions()
 
@@ -6306,6 +6319,10 @@ func rare_allowed(data: PonyData) -> bool:
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
+	# These two are in Appleloosa until its story is over (world/apple_story.gd): she is found
+	# nowhere else, and he lives there.
+	if RnlLayout.active and (data.id == &"scootaloo" or data.id == &"braeburn" and not story.has_flag("apple_done")):
+		return false
 	var caught: bool = _game_state.compendium.state_of(data.id) >= CompendiumScript.State.CAUGHT
 	return RareGateScript.allowed(data, Decor.owned(story),
 		int(story.get_var(RareGateScript.LEGEND_DAY, -1)),
@@ -6829,6 +6846,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null:
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _apple != null and player != null:
+		door = _apple.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7029,7 +7048,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.KNOCK:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
-				or _spike_hoard != null and bool(_spike_hoard.call("use"))
+				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
+				or _apple != null and bool(_apple.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11545,6 +11565,8 @@ func _v1_tick(delta: float) -> void:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 		if deep_everfree() != null:
 			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
+		if appleloosa() != null:
+			_apple.call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
