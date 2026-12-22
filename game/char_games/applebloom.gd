@@ -60,9 +60,7 @@ func _setup() -> void:
 	tint(bow, BOW, 0.12)
 	ring = marker(target, Color(1.0, 0.85, 0.3))
 	# The crate starts off to one side, with a clear shove line to the branch.
-	crate_home = open_spot(target + across * 5.0 + side * 2.5, 0.7)
-	if not open_line(crate_home, target):
-		crate_home = open_spot(target - across * 5.0 + side * 2.5, 0.7)
+	crate_home = _crate_spot(side, across)
 	crate = model(&"crate", crate_home + Vector3(0, 0.4, 0), 1.0, side)
 	GameProps.no_cues(crate)
 	# It is the crate she wants moved: light under it, as well as where it goes (N24: standing in
@@ -70,6 +68,22 @@ func _setup() -> void:
 	var glow := ground_cue(crate_home, Color(1.0, 0.7, 0.8), 1.1)
 	glow.reparent(crate)
 	pony_to(target, 4.0)
+
+
+## Where the crate waits: a clear shove to the branch, and room for you behind it (reel 2026-12-22:
+## it was set down against an apple tree, on the very side you push from).
+func _crate_spot(side: Vector3, across: Vector3) -> Vector3:
+	var first := Vector3.INF
+	for far: float in [1.0, 0.8, 0.62]:
+		for way: Vector3 in [across * 5.0 + side * 2.5, across * -5.0 + side * 2.5, side * 5.5, across * 5.5, across * -5.5]:
+			var at := open_spot(target + way * far, 0.7, 2.0)
+			if not open_line(at, target) or flat(at, target) < 2.6:
+				continue
+			if first == Vector3.INF:
+				first = at
+			if is_open(at + _away(at) * 1.3, 0.55):
+				return at
+	return first if first != Vector3.INF else open_spot(target + across * 5.0 + side * 2.5, 0.7)
 
 
 func demo(_d: float, st: float) -> void:
@@ -104,6 +118,7 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(crate.global_position)
 	if done:
 		return
+	make_way()
 	var c := on_ground(crate.global_position)
 	if flat(c, target) < snap and cool <= 0.0:
 		_climb()

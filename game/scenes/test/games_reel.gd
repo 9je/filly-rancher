@@ -160,6 +160,8 @@ func _play(id: StringName, where: String) -> void:
 			Input.action_release(&"move_forward")
 			continue
 		g.call("_process_game", DT, player.global_position.distance_to(pony.global_position))
+		if bool(g.get(&"won")):
+			continue
 		if not beside:
 			# Her game is laid out on open ground up to 17 m off: start beside it, as she is met.
 			beside = true
