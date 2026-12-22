@@ -1,7 +1,8 @@
 extends SceneTree
 ## WHY THE FIRST CUTSCENE OF A SESSION FREEZES (lag 1A, 2026-12-22). In a ready valley, turns on
 ## one thing a cutscene turns on at a time, and prints the worst frame and the render pipelines
-## built in the 40 frames after; then plays a real scene of three shots, twice.
+## built in the 40 frames after (temporal AA was the one: 27 s cold, so scenes no longer use it);
+## then plays a real scene of three shots, twice.
 ##   --real-first   the scene first, so its own cost is seen whole.      CINE_COST_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const KINDS := [Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,

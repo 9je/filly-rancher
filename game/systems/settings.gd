@@ -577,44 +577,6 @@ static func _apply_pace(sync: bool, cap: int) -> void:
 	Engine.max_fps = 0 if _hurrying else cap
 
 
-## THE FIRST CUTSCENE OF A SESSION FROZE THE GAME, 27 s with no shader cache (lag 1A, 2026-12-22;
-## scenes/test/cine_cost.gd). A scene plays with temporal anti-aliasing (systems/cinematic.gd),
-## which needs a second build of every material, and Godot makes those only once some picture has
-## used it, all in that one frame. So one tiny picture nobody sees uses it at the title: every
-## material read after that gets both builds on Godot's own worker threads.
-## NOT IN THE FIRST FRAMES: Godot 4.7.2 crashes if this picture is there before the title has
-## been drawn once (every start; found the same day by scenes/test/title_boot.gd).
-static var _expected := false
-const EXPECT_AFTER := 20
-
-
-static func _expect_scenes(viewport: Viewport) -> void:
-	if _expected or not viewport.is_inside_tree() or OS.get_cmdline_user_args().has("--no-expect-scenes"):
-		return
-	_expected = true
-	var tree := viewport.get_tree()
-	for i in EXPECT_AFTER:
-		await tree.process_frame
-	if not is_instance_valid(viewport) or not viewport.is_inside_tree():
-		return
-	var small := SubViewport.new()
-	small.name = "ExpectScenes"
-	small.size = Vector2i(64, 64)
-	small.own_world_3d = true
-	small.msaa_3d = viewport.msaa_3d
-	small.use_taa = true
-	small.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	small.process_mode = Node.PROCESS_MODE_ALWAYS
-	var cam := Camera3D.new()
-	small.add_child(cam)
-	var dot := MeshInstance3D.new()
-	dot.mesh = QuadMesh.new()
-	dot.position.z = -2.0
-	small.add_child(dot)
-	viewport.add_child(small)
-	tree.create_timer(0.5, true, false, true).timeout.connect(small.queue_free)
-
-
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	full_detail_at = FULL_DETAIL_AT[quality]
 	if DisplayServer.get_name() == "headless":
@@ -645,7 +607,6 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	if soft >= 0:
 		_filter_now = soft
 		RenderingServer.directional_soft_shadow_filter_set_quality(soft as RenderingServer.ShadowQuality)
-	_expect_scenes(viewport)
 	var tree := viewport.get_tree()
 	var scene := tree.current_scene if tree != null else null
 	if scene != null:

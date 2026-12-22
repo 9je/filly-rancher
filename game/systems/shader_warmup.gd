@@ -276,15 +276,6 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 			await RenderingServer.frame_post_draw
 		if beat.is_valid():
 			beat.call(float(k + 1) / spots.size())
-	# And as a cutscene looks at it (settings.gd _expect_scenes).
-	var had_taa := vp.use_taa
-	vp.use_taa = true
-	for k in mini(3, spots.size()):
-		for yaw in 4:
-			cam.global_position = spots[k] + Vector3(0, 2.0, 0)
-			cam.rotation = Vector3(-0.12, yaw * PI / 2.0 + 0.4, 0.0)
-			await RenderingServer.frame_post_draw
-	vp.use_taa = had_taa
 	for sun in suns:
 		if is_instance_valid(sun):
 			sun.shadow_enabled = false
