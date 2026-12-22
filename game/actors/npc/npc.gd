@@ -178,6 +178,27 @@ func act(mood: StringName, anim: StringName = &"") -> void:
 		_anim.speed_scale = 1.0
 
 
+## Her mouth says a recorded line (ui/bark.gd), with her real lips if her body has them; then her
+## everyday face is back.
+func talk(env: PackedFloat32Array) -> void:
+	var body := _visuals.get_child(0) if _visuals != null and _visuals.get_child_count() > 0 else null
+	if body == null or env.is_empty():
+		return
+	var act := PonyActing.attach(body)
+	if not act.has_face():
+		act.drop()
+		return
+	act.express(&"happy")
+	act.say_line(env)
+	_talk_until = Time.get_ticks_msec() + int(env.size() * 1000.0 / PonyActing.ENV_RATE) + 500
+	get_tree().create_timer(env.size() / PonyActing.ENV_RATE + 0.6).timeout.connect(func() -> void:
+		if is_instance_valid(act) and Time.get_ticks_msec() >= _talk_until and not has_meta(&"in_scene"):
+			act.drop())
+
+
+var _talk_until := 0
+
+
 ## Talking: the jaw follows `amount` (0..1) from the babble voice.
 func set_talking(on: bool, amount: float = 0.0) -> void:
 	if _face != null:

@@ -62,6 +62,21 @@ static func take_for(id: StringName, text: String) -> String:
 	return "res://assets/audio/voice/proof/%s/say_%s.wav" % [id, slug.trim_suffix("_")]
 
 
+## A caption's line, heard wherever the camera is: plays `id`'s take of `text` under `host` and
+## returns its path, or "" when there is none.
+static func narrate(host: Node, id: StringName, text: String) -> String:
+	var path := take_for(id, text)
+	if not ResourceLoader.exists(path):
+		return ""
+	var v := AudioStreamPlayer.new()
+	v.stream = load(path) as AudioStream
+	v.bus = &"Voice"
+	host.add_child(v)
+	v.play()
+	v.finished.connect(v.queue_free)
+	return path
+
+
 static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 	var id := who
 	if id != &"":
@@ -71,6 +86,8 @@ static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 		id = data.get("id") if data != null else &""
 	elif over.get("acting") != null:
 		id = over.get("id")
+	elif over.get("character_id") != null:
+		id = over.get("character_id")
 	if id == &"":
 		return
 	var path := take_for(id, text)

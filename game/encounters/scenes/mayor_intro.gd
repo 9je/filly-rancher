@@ -73,14 +73,8 @@ static func say(cin: Cinematic, who: Npc, key: StringName, secs: float) -> void:
 	var row: Array = LINES[key]
 	cin.line(String(row[1]), StringName(row[0]))
 	# Their own voices where there is a take (voice/proof/<who>/say_<the words>.wav), lips and all.
-	var path := BarkScript.take_for(StringName(row[0]), String(row[1]))
-	if ResourceLoader.exists(path):
-		var voice := AudioStreamPlayer.new()
-		voice.stream = load(path) as AudioStream
-		voice.bus = &"Voice"
-		cin.add_child(voice)
-		voice.play()
-		voice.finished.connect(voice.queue_free)
+	var path := BarkScript.narrate(cin, StringName(row[0]), String(row[1]))
+	if path != "":
 		var act := face(who)
 		if act != null:
 			act.say_line(PonyActing.envelope_of(path))
@@ -215,6 +209,8 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 				mayor.queue_free())
 	if tumble != null and is_instance_valid(tumble):
 		tumble.remove_meta(&"in_scene")
+		if face(tumble) != null:
+			face(tumble).drop()  # her everyday moods are PonyFace's again
 		tumble.visible = true
 		tumble.walk_speed = 1.1
 		tumble.run_speed = 3.4

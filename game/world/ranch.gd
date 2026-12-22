@@ -11570,7 +11570,8 @@ func _tour_beat(place: Vector3, line: String) -> void:
 	Cinematic.shared(get_tree()).play([
 		{"from": "here", "to": eye, "look": place + Vector3(0, 1.0, 0), "time": 0.9},
 		{"from": eye, "to": eye2, "look": place + Vector3(0, 1.0, 0), "time": 2.8,
-			"caption": line, "speaker": &"tumble"},
+			"caption": line, "speaker": &"tumble",
+			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})
 
 
