@@ -3437,9 +3437,7 @@ func play_twist() -> void:
 	var close := face + fwd * 2.7 + side * 0.5 + Vector3(0, 0.2, 0)
 	var look_close := face + Vector3(0, -0.05, 0)
 	var hidden := StageActor.clear_view(self, [wide_from, wide_to, close], face, [cart, player])
-	var score := get_tree().root.get_node_or_null(^"Music")
-	if score != null and score.has_method("scene_dip"):
-		score.call("scene_dip", true)
+	_music_dip(true)
 	await Cinematic.shared(get_tree()).play([
 		{"from": wide_from, "to": wide_to, "look": cp + Vector3(0, 1.0, 0),
 			"look_to": face, "time": 4.0, "fov": 50.0},
@@ -3457,7 +3455,8 @@ func _maybe_end_preview() -> void:
 	# Not in headless test runs: the suite sleeps ranches through many days.
 	if _game_state == null or _world == null or DisplayServer.get_name() == "headless":
 		return
-	if not PreviewEndCard.due(_world.cycle_index() + 1, _game_state.story.has_flag("preview_end")):
+	if _preview_end_waiting \
+			or not PreviewEndCard.due(_world.cycle_index() + 1, _game_state.story.has_flag("preview_end")):
 		return
 	_game_state.story.set_flag("preview_end")
 	save_game()
@@ -3467,7 +3466,9 @@ func _maybe_end_preview() -> void:
 	if _preview_end == null:
 		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
 		add_child(_preview_end)
-		_preview_end.keep_playing.connect(func() -> void: get_tree().paused = false)
+		_preview_end.keep_playing.connect(func() -> void:
+			get_tree().paused = false
+			_music_dip(false))
 		_preview_end.quit_game.connect(_on_pause_quit)
 	get_tree().paused = true
 	_preview_end.open()
@@ -3481,6 +3482,23 @@ func _on_pause_quit() -> void:
 	get_tree().quit()
 
 
+	_preview_end_waiting = true
+	print("PREVIEW_END_DUE")
+	var wait := PreviewEndCard.Wait.new()
+	while true:
+		await get_tree().create_timer(0.25, false).timeout
+		if not wait.tick(0.25, _free_for_the_end()):
+			continue
+		# A small lead-up: the music sinks and a cart rolls up. Walk into a door now and it waits.
+		_music_dip(true)
+		_sound_call(&"play", [&"hoof_wood"])
+		_toast("A cart, behind Sunny Acres...")
+		await get_tree().create_timer(3.5, false).timeout
+		if _free_for_the_end():
+			break
+		_music_dip(false)
+		wait.held = 0.0
+	_preview_end_waiting = false
 ## IS THERE ANYTHING ON DISK TO GO BACK TO? Split out of _on_load_requested() so a test can
 ## drive the decision without a scene reload taking the test runner's own tree with it.
 func _can_load() -> bool:
@@ -3495,6 +3513,24 @@ func _can_load() -> bool:
 ## THE TREE IS UNPAUSED FIRST. The pause menu paused it; a scene reloaded into a paused tree
 ## comes back frozen, with nothing left on screen able to unfreeze it.
 func _on_load_requested() -> void:
+var _preview_end_waiting := false
+
+
+## Outside, awake, no menu, talk, film, race or pony's game round her (N58).
+func _free_for_the_end() -> bool:
+	if player == null or happenings == null or _sleeping or not happenings.out_and_free():
+		return false
+	if race_track != null and bool(race_track.call("is_running")):
+		return false
+	return hunt == null or hunt.encounters == null or hunt.encounters.busy_near(player) == null
+
+
+func _music_dip(on: bool) -> void:
+	var score := get_tree().root.get_node_or_null(^"Music")
+	if score != null and score.has_method("scene_dip"):
+		score.call("scene_dip", on)
+
+
 	if not _interactive or not _can_load():
 		return
 	if pause_menu != null and pause_menu.has_method("close"):

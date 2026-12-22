@@ -71,6 +71,19 @@ func open() -> void:
 		first.grab_focus())
 
 
+## THE END WAITS FOR HER (playtest 2026-12-21 N58: "We got to be continued randomly in the
+## casino"). Day 4's dawn only makes the end DUE; it comes once she has been outside and free
+## for HOLD seconds on end. Fed by ranch.gd; true on the tick it may start.
+class Wait:
+	extends RefCounted
+	const HOLD := 4.0
+	var held := 0.0
+
+	func tick(delta: float, free: bool) -> bool:
+		held = held + delta if free else 0.0
+		return held >= HOLD
+
+
 func _close() -> void:
 	visible = false
 	_dim.color.a = 0.0
