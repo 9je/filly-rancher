@@ -295,6 +295,8 @@ func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	_wag += delta
 	var at := player.global_position
+	if st == &"hid" or st == &"run":
+		make_way()
 	match st:
 		&"run":
 			if _run(delta):

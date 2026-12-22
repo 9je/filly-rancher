@@ -310,7 +310,7 @@ func outro_step(delta: float) -> void:
 	var d := flat(pony.global_position, you)
 	if _out_t == 0.0 and d > 3.6 and _over_t < OVER_MAX:
 		if _over_t == 0.0:
-			pony_to(you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4, maxf(7.0, d / 1.1))
+			pony_to(_beside_spot(you), maxf(7.0, d / 1.1))
 			pony.set(&"_dash_speed", maxf(7.0, d / 1.1))
 		_over_t += delta
 		_look_at_her()
@@ -327,6 +327,17 @@ func outro_step(delta: float) -> void:
 	# (Not while she runs rings round you: the view would go round with her.)
 	if _lens == null and not (_ending == &"lap" and _out_t < 1.5):
 		_look_at_her()
+
+
+## Where she pulls up by you: on her own side, unless something stands in her way there (Rainbow
+## Dash stopped behind the post of her arch, reel 2026-12-22).
+func _beside_spot(you: Vector3) -> Vector3:
+	var out := ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
+	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3, 1.9, -1.9]:
+		var p := you + out.rotated(Vector3.UP, turn)
+		if is_open(p, 0.6) and clear_view(pony.global_position, p) and clear_view(you, p):
+			return p
+	return you + out
 
 
 func _look_at_her() -> void:
@@ -1220,6 +1231,26 @@ func plant_tree(at: Vector3) -> Node3D:
 func pony_to(at: Vector3, speed := 3.0) -> void:
 	if pony != null and pony.has_method("dash_to"):
 		pony.call("dash_to", at, minf(speed, top_speed()))
+
+
+## In your way in the middle of her own game, she steps out of it (2026-12-22: Mane Allgood stood
+## between two of her bushes, and a straight walk from one to the other ended against her).
+func make_way() -> void:
+	if pony == null or not pony.has_method("is_dashing") or pony.call("is_dashing"):
+		return
+	var to := (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+	if to.length() > 1.5 or to.length() < 0.05:
+		return
+	var body := player as CharacterBody3D
+	var way := (body.velocity if body != null else Vector3.ZERO) * Vector3(1, 0, 1)
+	if way.length() > 0.5 and way.normalized().dot(to.normalized()) < 0.3:
+		return
+	var side := to.normalized().cross(Vector3.UP)
+	for s: float in [1.0, -1.0]:
+		var p := on_ground(pony.global_position + side * 2.2 * s)
+		if is_open(p, 0.6):
+			pony_to(p, 5.0)
+			return
 
 
 func pony_face(at: Vector3) -> void:

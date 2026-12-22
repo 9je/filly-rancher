@@ -73,7 +73,7 @@ func _snap(k: int) -> void:
 	# The face she has on in this shot, and why not if she has none.
 	if is_instance_valid(shown):
 		var a: Object = shown.get("_acting")
-		faces.append("%d:%s" % [k, a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
+		faces.append("%d:%.0fm:%s" % [k, player.global_position.distance_to(shown.global_position), a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
 
 
 func _play(id: StringName, where: String) -> void:
