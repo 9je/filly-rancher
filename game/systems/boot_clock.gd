@@ -12,7 +12,8 @@ static func now() -> int:
 
 ## `since` (from now()) to here belongs to `part`. Returns the time, for the next lap.
 static func lap(part: String, since: int) -> int:
-	if not on:
+	# The main thread's seconds only: bodies are also put together on workers (PonyVisuals.order).
+	if not on or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return 0
 	var t := Time.get_ticks_usec()
 	var had: Array = _parts.get(part, [0, 0])

@@ -107,6 +107,7 @@ func populate() -> void:
 ## total)` (the ranch's boot behind the loading screen, docs/playtest_fixes/loading.md).
 func populate_paced(pace: Callable) -> void:
 	var done := 0
+	_sparkle_look()  # its shader is built behind the loading screen, not over the first pony
 	for id in CAST:
 		var want: bool = presence.call(id)
 		if want and not npcs.has(id):
@@ -122,7 +123,8 @@ func populate_paced(pace: Callable) -> void:
 
 
 ## Whoever is not here yet has her model loaded on a worker thread, so the day she walks on it
-## is not loaded in that frame (Tumble's first evening: a 63 ms hitch, 2026-12-22).
+## is not loaded in that frame (Tumble's first evening: a 63 ms hitch, 2026-12-22), and her body
+## put together there too (another 10 of what was left).
 var _fetched := {}
 
 
@@ -134,8 +136,8 @@ func _fetch_ahead(id: StringName) -> void:
 	if def == null:
 		return
 	var path: String = preload("res://systems/donor_table.gd").model_path(def.build_look().donor)
-	if ResourceLoader.exists(path) and not ResourceLoader.has_cached(path):
-		ResourceLoader.load_threaded_request(path, "", true)
+	if ResourceLoader.exists(path):
+		PonyVisuals.order_plain(path)
 
 
 func npc(id: StringName) -> Npc:
@@ -150,7 +152,9 @@ func _spawn(id: StringName) -> void:
 	spot = [RnlLayout.home(spot[0]), spot[1]]
 	n.position = spot[0]
 	n.rotation.y = deg_to_rad(float(spot[1]))
+	var c := BootClock.now()
 	add_child(n)
+	c = BootClock.lap("person built", c)
 	n.watch = player
 	if id == &"tumble" and player != null:
 		n.global_position = _entry_point()
@@ -161,6 +165,7 @@ func _spawn(id: StringName) -> void:
 			n.set_mode_follow(player)
 		_out_of_the_way(n)
 	npcs[id] = n
+	BootClock.lap("person placed", c)
 
 
 ## TUMBLE IS NEVER IN THE WAY (owner playtest 2026-12-20: "annoying and in the way"). She never
@@ -655,6 +660,19 @@ func _sparkle_marker() -> Node3D:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.7, 0.7)
 	q.mesh = quad
+	q.material_override = _sparkle_look()
+	root.add_child(q)
+	return root
+
+
+## One material for every star, kept: Godot drops a material's shader with the last one that
+## uses it, so each star Tumble hung up built it again, 11 ms (lag 1A, 2026-12-22).
+static var _sparkle_mat: StandardMaterial3D
+
+
+static func _sparkle_look() -> StandardMaterial3D:
+	if _sparkle_mat != null:
+		return _sparkle_mat
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -663,9 +681,8 @@ func _sparkle_marker() -> Node3D:
 	m.albedo_color = Color(0.55, 0.85, 1.0)
 	m.no_depth_test = true
 	m.render_priority = 10
-	q.material_override = m
-	root.add_child(q)
-	return root
+	_sparkle_mat = m
+	return m
 
 
 func _update_news(delta: float) -> void:

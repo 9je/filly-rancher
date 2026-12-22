@@ -119,3 +119,39 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	g.begun = false
 	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
 	assert_false(enc.active(waving))
+
+
+class FakeHunt:
+	extends Node
+	var ponies: Callable
+
+
+class NamedPony:
+	extends Node3D
+	var data: PonyData
+
+	func get_data() -> PonyData:
+		return data
+
+
+## Her game's script is read on a worker while you are still far off (lag 1A, 2026-12-22: it was
+## compiled in the frame you walked up to her, 40 to 115 ms).
+func test_the_games_of_standing_ponies_are_read_ahead() -> void:
+	EncountersScript._scripts.clear()
+	var herd: Array[Node3D] = []
+	for id in ["milkyway", "berrypunch"]:
+		var p := NamedPony.new()
+		p.data = load("res://data/ponies/%s.tres" % id)
+		herd.append(add_child_autofree(p))
+	var hunt := FakeHunt.new()
+	hunt.ponies = func() -> Array: return herd
+	add_child_autofree(hunt)
+	var enc: Encounters = EncountersScript.new()
+	hunt.add_child(enc)
+	for i in 600:
+		enc._read_ahead(1.0)
+		if EncountersScript._scripts.size() == 2:
+			break
+		await get_tree().process_frame
+	for id: StringName in [&"milkyway", &"berrypunch"]:
+		assert_true(EncountersScript._scripts.get(id) is GDScript, "%s's game is in memory" % id)

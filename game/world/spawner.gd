@@ -446,10 +446,9 @@ var _arrivals: Array[Dictionary] = []
 var _arrival_wait := 0.0
 
 
+## Her model is read when her turn comes (_tick_arrivals), not here: five to seven models read
+## at once reached the graphics card in one frame, 55 MB of it (lag 1A, 2026-12-22).
 func _queue_arrival(data: PonyData, marker: ZoneMarker, slot: int) -> void:
-	if not data.model_path.is_empty() and ResourceLoader.exists(data.model_path) \
-			and not ResourceLoader.has_cached(data.model_path):
-		ResourceLoader.load_threaded_request(data.model_path, "", true)
 	_arrivals.append({"data": data, "marker": marker, "slot": slot})
 
 
@@ -467,25 +466,23 @@ func _tick_arrivals(delta: float) -> void:
 	var data: PonyData = q["data"]
 	var marker: ZoneMarker = q["marker"]
 	if not is_instance_valid(marker):
+		PonyVisuals.cancel_order(data)
 		_arrivals.pop_front()
 		return
-	var path := data.model_path
-	var held: Resource = null
-	if not path.is_empty() and not ResourceLoader.has_cached(path):
-		var st := ResourceLoader.load_threaded_get_status(path)
-		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			# Held through the build, so its load() finds it in the cache; the pony keeps
-			# it alive after that, and lets it go when she leaves.
-			held = ResourceLoader.load_threaded_get(path)
+	# Her model is read and her body put together on workers (PonyVisuals.order); only her
+	# standing there is this frame's.
+	if not q.has("ordered"):
+		q["ordered"] = true
+		PonyVisuals.order(data)
+		return
+	if not PonyVisuals.ordered_ready(data):
+		return
 	_arrivals.pop_front()
 	_arrival_wait = ARRIVAL_GAP
 	var pony := _spawn_one(data, marker, int(q["slot"]))
 	if pony != null:
 		_spawned.append(pony)
 		_marker_by_pony[pony.get_instance_id()] = marker
-	held = null
 
 
 func refresh(phase: int, weather: int, cycle: int, player_position: Vector3) -> Dictionary:

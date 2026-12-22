@@ -37,9 +37,34 @@ static var enabled := DisplayServer.get_name() != "headless"
 static var _polling := false
 
 
+## The files of the baked chains `root`'s meshes will ask for. PonyVisuals.order() reads them ahead
+## and leaves them on her under HELD until apply(): asking for them there took 4 to 12 ms of the
+## frame she stood in (lag 1A, 2026-12-22).
+const HELD := &"lods_held"
+
+
+static func chains_for(root: Node) -> Array[String]:
+	var out: Array[String] = []
+	if not enabled or no_baked:
+		return out
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is ArrayMesh:
+			var path := baked_path(_key(mi.mesh as ArrayMesh))
+			if not path.is_empty() and not path in out and ResourceLoader.exists(path):
+				out.append(path)
+	return out
+
+
 static func apply(root: Node) -> int:
 	if not enabled or root == null:
 		return 0
+	var n := _apply(root)
+	if root.has_meta(HELD):
+		root.remove_meta(HELD)
+	return n
+
+
+static func _apply(root: Node) -> int:
 	var n := 0
 	for m in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D

@@ -11,7 +11,6 @@ extends CharacterBody3D
 const BodySpaceScript := preload("res://systems/body_space.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
-const PonyRigScript := preload("res://scripts/pony_rig.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
 const DonorTableScript := preload("res://systems/donor_table.gd")
 const GaitScript := preload("res://systems/gait.gd")
@@ -89,13 +88,16 @@ func setup(d: CharacterDef) -> void:
 		return
 	for c in _visuals.get_children():
 		c.free()
+	var c := BootClock.now()
 	var look := def.build_look()
+	c = BootClock.lap("npc look", c)
 	var path := DonorTableScript.model_path(look.donor)
 	if not ResourceLoader.exists(path):
 		return
-	var body: Node3D = (load(path) as PackedScene).instantiate()
-	PonyRigScript.attach_hair_simulation(body)
+	var body := PonyVisuals.plain(path)
+	c = BootClock.lap("npc instantiate + hair", c)
 	_visuals.add_child(body)
+	c = BootClock.lap("npc add body", c)
 	# HER HEAD IS PART OF HER (PS8 item 34): the capsule stops at 1.6 m and her head stands
 	# higher and forward of it, so a crosshair on her face found nothing. An aim-only box
 	# round her head and neck, in her body's own space so it turns and scales with her;
@@ -113,7 +115,9 @@ func setup(d: CharacterDef) -> void:
 	aim.add_child(box)
 	body.add_child(aim)
 	PonyLodScript.apply(body)
+	c = BootClock.lap("npc lod", c)
 	PonyPaintScript.apply(body, look)
+	BootClock.lap("npc paint", c)
 	_visuals.scale = PonyPaintScript.body_shape(look)
 	_anim = body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if _anim != null:

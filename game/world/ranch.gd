@@ -6035,35 +6035,47 @@ func _canon_drip() -> void:
 	while is_inside_tree():
 		# Her model loads on a worker thread first (dawn freeze 2026-12-21: built in the phase
 		# change's own frame, the first of the day's finds was 118 ms).
-		var held := await _canon_model_ready()
+		await _canon_body_ready()
 		# Not in the same moment as the herd's own newcomers (dawn 2026-12-22: 129 ms).
 		while is_inside_tree() and spawner != null and int(spawner.call("pending_arrivals")) > 0:
 			await get_tree().create_timer(CANON_DRIP).timeout
 		if not is_inside_tree():
 			break
-		if _place_canon_ponies(1) <= 0:
+		var placed := _place_canon_ponies(1)
+		if _canon_next != null:
+			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
+		if placed <= 0:
 			break
-		held = null
 		await get_tree().create_timer(CANON_DRIP).timeout
 	_canon_dripping = false
 
 
-func _canon_model_ready() -> Resource:
+## The next find's record and model, her body put together on a worker (PonyVisuals.order).
+var _canon_next: PonyData = null
+var _canon_next_model := ""
+
+
+func _canon_body_ready() -> void:
+	_canon_next = null
 	if hunt == null or hunt.canon == null or spawner == null:
-		return null
+		return
 	var owned := {}
 	for id: Variant in _owned_named_ids():
 		owned[StringName(id)] = true
 	var path := String(hunt.canon.call("next_model", spawner, owned))
-	if path.is_empty() or not ResourceLoader.exists(path) or ResourceLoader.has_cached(path):
-		return null
-	ResourceLoader.load_threaded_request(path, "", true)
-	while is_inside_tree() and ResourceLoader.load_threaded_get_status(path) \
-			== ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-		return ResourceLoader.load_threaded_get(path)
-	return null
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	# The same first one that next_model() answered for.
+	var story: Variant = hunt.canon.call("_story")
+	for id: StringName in CanonSpots.ids():
+		if hunt.canon.call("_due", self, spawner, owned, story, id):
+			_canon_next = load("res://data/ponies/%s.tres" % String(id)) as PonyData
+			break
+	_canon_next_model = path
+	if _canon_next != null:
+		PonyVisuals.order(_canon_next, path)
+		while is_inside_tree() and not PonyVisuals.ordered_ready(_canon_next, path):
+			await get_tree().process_frame
 
 
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.

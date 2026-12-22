@@ -128,7 +128,9 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 			return
 		if wait_turn(pony):
 			return
-		g = CharGamesScript.make(&"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony))
+		var c := BootClock.now()
+		g = CharGamesScript.make(_game_id(pony))
+		c = BootClock.lap("game script", c)
 		g.set(&"pony", pony)
 		g.set(&"player", player)
 		g.set(&"world", world)
@@ -142,7 +144,9 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		_games[key] = g
 		pony.set(&"trust_engaged", true)
 		pony.set(&"scene_hold", true)
+		c = BootClock.lap("game node", c)
 		g.call("begin")
+		BootClock.lap("game begin", c)
 		return
 	if bool(g.get(&"won")):
 		# Her own ending plays out (CharGame.ending()); her catch moment next (Hunt._win).
@@ -159,7 +163,52 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if dist > DROP_RADIUS:
 		_char_end(pony)
 		return
+	var lap := BootClock.now()
 	g.call("_process_game", delta, dist)
+	BootClock.lap("game tick", lap)
+
+
+static func _game_id(pony: Node3D) -> StringName:
+	return &"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony)
+
+
+## HER GAME'S SCRIPT IS READ BEFORE YOU REACH HER (lag 1A, 2026-12-22). It was compiled in the
+## frame you walked up to a pony: 40 to 50 ms, and 115 for the first of a session. Every pony
+## standing on the map has hers read on a worker thread, one at a time, and kept.
+const GAMES_DIR := "res://char_games/%s.gd"
+const READ_EVERY := 0.25
+static var _scripts := {}
+var _reading: StringName = &""
+var _read_wait := 0.0
+
+
+func _read_ahead(delta: float) -> void:
+	_read_wait -= delta
+	if _read_wait > 0.0:
+		return
+	_read_wait = READ_EVERY
+	if _reading != &"":
+		var path := GAMES_DIR % _reading
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		_scripts[_reading] = ResourceLoader.load_threaded_get(path) if st == ResourceLoader.THREAD_LOAD_LOADED else null
+		_reading = &""
+	var hunt := get_parent()
+	var herd: Variant = hunt.get(&"ponies") if hunt != null else null
+	if not (herd is Callable) or not (herd as Callable).is_valid():
+		return
+	for p: Variant in (herd as Callable).call():
+		if not (p is Node3D) or not is_instance_valid(p):
+			continue
+		var id := _game_id(p)
+		if _scripts.has(id) or not CharGamesScript.has_game(id):
+			continue
+		if ResourceLoader.load_threaded_request(GAMES_DIR % id) == OK:
+			_reading = id
+		else:
+			_scripts[id] = null
+		return
 
 
 func _char_end(pony: Node3D) -> void:
@@ -250,8 +299,9 @@ func sweep_gone() -> void:
 			_clear_props(st)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	sweep_gone()
+	_read_ahead(delta)
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
