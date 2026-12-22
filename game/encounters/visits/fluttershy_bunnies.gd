@@ -432,8 +432,18 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	pyr_hidden.append_array(StageActor.clear_view(world, cams, st.talk + Vector3(0, 0.9, 0), keep))
 	# And just behind them (a signpost stood right behind the pyramid in every side shot).
 	pyr_hidden.append_array(StageActor.clear_view(world, cams, pb - c * 2.2 + Vector3(0, 0.6, 0), keep, 0.3))
+	# The yard's own "Pens" signpost grew out of the pyramid's top in every side shot.
+	var signs: Array[Node3D] = []
+	for n: Node in world.find_children("Sign*", "Node3D", true, false):
+		var post := n as Node3D
+		if post.visible and post.global_position.distance_to(pb) < 14.0:
+			post.visible = false
+			signs.append(post)
 	var vis := player.get_node_or_null(^"Visuals") as Node3D
 	await st.play(shots, fx)
+	for post in signs:
+		if is_instance_valid(post):
+			post.visible = true
 	# Put back what the scene changed outside itself.
 	if amb_bus >= 0:
 		AudioServer.set_bus_volume_db(amb_bus, amb_db)
@@ -459,11 +469,19 @@ static func _face(b: Node3D, d: Vector3) -> void:
 static func _angel() -> Node3D:
 	var a := Critters._model(Critters.BUNNY, "Angel", &"none")
 	var head := a.get_node(^"Head") as Node3D
-	var white := Kit.mat(Color(1, 1, 1), 0.7)
-	# The tuft: three little puffs between his ears, leaning forward.
-	Kit.ball(head, 0.032, white, Vector3(0.0, 0.175, -0.06))
-	Kit.ball(head, 0.026, white, Vector3(0.022, 0.165, -0.085))
-	Kit.ball(head, 0.024, white, Vector3(-0.02, 0.168, -0.09))
+	# The tuft: three locks between his ears in his own fur, swept forward (three plain balls in a
+	# grey of their own read as pebbles on his head, 2026-12-21).
+	var fur: Material = null
+	for mi: MeshInstance3D in head.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var m := mi.mesh.surface_get_material(i)
+			if fur == null and m != null and m.resource_name.ends_with("fur"):
+				fur = mi.get_active_material(i)
+	for lock: Array in [[Vector3(0.0, 0.172, -0.062), 0.036, 0.0], [Vector3(0.022, 0.163, -0.07), 0.028, -28.0],
+			[Vector3(-0.022, 0.163, -0.07), 0.028, 28.0]]:
+		var l := Kit.ball(head, float(lock[1]), fur if fur != null else Kit.mat(Color(1, 1, 1), 0.7),
+			lock[0], Vector3(0.5, 1.35, 0.5))
+		l.rotation = Vector3(deg_to_rad(-48.0), 0.0, deg_to_rad(float(lock[2])))
 	# Grumpy brows: two short dark bars over the eyes, slanted down to the middle.
 	var dark := Kit.mat(Color(0.18, 0.15, 0.2))
 	for s: float in [-1.0, 1.0]:
