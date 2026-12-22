@@ -1,18 +1,41 @@
 extends "res://char_games/char_game.gd"
 ## BERRY PUNCH: grape stomping. Two tubs of grapes side by side; she stomps hers to a steady
-## beat (a purple splash every stomp). Climb in yours and press E on her stomp: a ring shrinks
-## onto your tub rim to land exactly on the beat. On the beat, your jug fills a notch; off it,
-## a sad squelch (soft miss). Five good stomps.
+## beat (a purple splash every stomp). Climb in yours.
+##   1. STOMP: E on her stomp; a ring shrinks onto your tub rim to land exactly on the beat. On the
+##      beat, your jug fills a notch; off it, a sad squelch (soft miss).
+##   2. HIC: she drinks hers. It is only juice. Now the beat staggers, early and late, and some of
+##      them are not stomps at all: a green bubble swells where the ring should be, and that beat is
+##      hers alone. Stomp on a hiccup and you get the tub in your face.
+##   3. THE BIG ONE: one long gold ring. Land it together and the tubs go up, with you on top.
 ## SHOW: she hops in and stomps four beats, her jug filling.
+## (2026-12-22: it was five stomps to one steady beat and no more.)
 
-const NEED := 5
+const SOBER := 5
+const TIPSY := 6
+const BEATS: Array[StringName] = [&"stomp", &"hic", &"stomp", &"stomp", &"hic", &"stomp", &"hic", &"stomp", &"stomp", &"hic"]
+## (Against the beat length: she is late, early, late...)
+const STAGGER: Array[float] = [1.0, 1.25, 0.85, 1.3, 1.05, 0.8, 1.2, 0.95, 1.35, 1.0]
+const JUICE := Color(0.72, 0.22, 0.78)
 
 var her_tub := Vector3.ZERO
 var my_tub := Vector3.ZERO
 var beat := 0.9
 var window := 0.2
-var clock := 0.0
-var last_beat := -1
+## The beat now running: what it is, how long, how far in, and if you have stomped for it; and the
+## one before it (you may be a hair late).
+var kind: StringName = &"stomp"
+var beat_len := 0.9
+var beat_t := 0.0
+var pressed := false
+var was_kind: StringName = &""
+var was_pressed := true
+var tipsy := false
+var beat_i := 0
+var sober_need := SOBER
+var tipsy_need := TIPSY
+var bub: Node3D
+var gold: Node3D
+var geyser := -1.0
 var got := 0
 var her_fill := 0
 var my_jug: Node3D
@@ -20,7 +43,6 @@ var her_jug: Node3D
 var cue: Node3D
 var ring: Node3D
 var _started := false
-var _last_press := -1
 
 
 var _set_up := false
@@ -44,7 +66,12 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 6.0
-	timeout = 30.0
+	timeout = 45.0
+	beat = by_tier(0.9, 0.82, 0.74)
+	window = by_tier(0.2, 0.17, 0.14)
+	sober_need = by_tier(SOBER, 4, 4)
+	tipsy_need = by_tier(TIPSY, 7, 8)
+	beat_len = beat
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
@@ -64,13 +91,17 @@ func _setup() -> void:
 	# The beat cue: a purple ring that shrinks onto your tub's rim right on her stomp.
 	cue = marker(my_tub, Color(0.85, 0.4, 1.0))
 	cue.visible = false
+	gold = marker(my_tub, Color(1.0, 0.75, 0.1))
+	gold.visible = false
+	bub = model(&"bubble", my_tub, 0.1)
+	tint(bub, Color(0.45, 0.95, 0.4), 0.3)
+	bub.visible = false
 	pony_to(her_tub, 3.0)
 
 
 func demo(delta: float, st: float) -> void:
 	if not _started and (st > 2.2 or (pony != null and flat(pony.global_position, her_tub) < 0.7)):
 		_started = true
-		clock = 0.0
 		pony_face(player.global_position)
 		say("Stomp with me!")
 	if _started:
@@ -82,11 +113,22 @@ func start_play() -> void:
 
 
 func step(delta: float, _dist: float) -> void:
+	if geyser >= 0.0:
+		_up_we_go(delta)
+		return
 	_tick(delta)
-	var into := fmod(clock, beat) / beat
-	var s := lerpf(2.6, 0.85, into)
-	cue.scale = Vector3(s, 1.0, s)
-	cue.global_position = my_tub + Vector3(0, 0.6, 0)
+	var into := clampf(beat_t / beat_len, 0.0, 1.0)
+	cue.visible = kind == &"stomp"
+	gold.visible = kind == &"big"
+	bub.visible = kind == &"hic"
+	if kind == &"hic":
+		bub.scale = Vector3.ONE * lerpf(0.15, 1.7, into)
+		bub.global_position = my_tub + Vector3(0.05 * sin(t * 13.0), 1.0 + 1.0 * into, 0)
+	else:
+		var s := lerpf(3.4 if kind == &"big" else 2.6, 0.85, into)
+		for c: Node3D in [cue, gold]:
+			c.scale = Vector3(s, 1.0, s)
+			c.global_position = my_tub + Vector3(0, 0.6, 0)
 	# In the tub, only the beat is painted on it.
 	ring.visible = flat(player.global_position, my_tub) > 1.0
 
@@ -94,25 +136,40 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return flat(player.global_position, my_tub) < 1.0
+	return geyser < 0.0 and flat(player.global_position, my_tub) < 1.0
 
 
 func act() -> void:
 	if player.has_method("play_once"):
 		player.call("play_once", &"hop")
-	var n := int(round(clock / beat))
-	var off := absf(clock - n * beat)
-	if off <= window and n != _last_press:
-		_last_press = n
-		got += 1
-		_splash(my_tub)
-		_fill(my_jug, got)
-		sound(&"scoop_pop", my_tub)
-		if got >= NEED:
-			win()
-		return
-	sound(&"ui_denied", my_tub)
-	fail()
+	# Which beat was that for: this one a hair early, the last a hair late, or neither.
+	var what := &""
+	if beat_len - beat_t <= window and not pressed:
+		what = kind
+		pressed = true
+	elif beat_t <= window and not was_pressed:
+		what = was_kind
+		was_pressed = true
+	match what:
+		&"stomp":
+			got += 1
+			_splash(my_tub)
+			_fill(my_jug, got)
+			sound(&"scoop_pop", my_tub)
+		&"big":
+			geyser = 0.0
+			_blow()
+		&"hic":
+			# In the face.
+			_splash(my_tub, 12)
+			puff(player.global_position + Vector3(0, 1.1, 0), 1.6, Color(0.72, 0.3, 0.8, 0.9), 0.2, 0.7)
+			scene_cue(&"pinkie_squeak", -4.0, 0.7)
+			if player.has_method("stumble"):
+				player.call("stumble", 0.7)
+			fail()
+		_:
+			sound(&"ui_denied", my_tub)
+			fail()
 
 
 func reset_round() -> void:
@@ -120,11 +177,8 @@ func reset_round() -> void:
 
 
 func make_easier() -> void:
-	beat = 1.2
-	window = 0.35
-	clock = 0.0
-	last_beat = -1
-	_last_press = -1
+	beat = 1.15
+	window = 0.32
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -134,28 +188,127 @@ func bot(want_win: bool) -> Dictionary:
 	var there := flat(player.global_position, at) < 0.3
 	var press := false
 	if there and phase == &"play":
-		var ph := fmod(clock, beat)
 		if want_win:
-			press = ph < 0.05 and int(round(clock / beat)) != _last_press
+			press = kind != &"hic" and not pressed and beat_len - beat_t < 0.05
 		else:
-			press = absf(ph - beat * 0.5) < 0.02
+			press = absf(beat_t - beat_len * 0.5) < 0.02
 	return {"to": at, "act": press, "look": her_tub if there else Vector3.INF}
 
 
-# --- pieces ---------------------------------------------------------------------------
-
-## Her stomp on every beat: a hop, a squelch, a splash, her jug fills.
+## Her stomp on every beat: a hop, a squelch, a splash, her jug fills. Or a hiccup.
 func _tick(delta: float) -> void:
-	clock += delta
-	var n := int(floor(clock / beat))
-	if n != last_beat:
-		last_beat = n
+	beat_t += delta
+	if beat_t < beat_len:
+		return
+	beat_t -= beat_len
+	if kind == &"hic":
+		pony_act(&"startle")
+		show_mood(&"dazed_goofy", 0.8)
+		scene_cue(&"pinkie_squeak", -2.0, 1.3)
+		_bubbles(pony.global_position + Vector3(0, 1.5, 0), 3)
+		puff(bub.global_position, 1.6, Color(0.6, 1.0, 0.5, 0.7), 0.4, 0.4)
+	else:
 		pony_act(&"hop")
 		sound(&"hoof_wood", her_tub)
 		_splash(her_tub)
-		her_fill = mini(her_fill + 1, 8)
+		her_fill = mini(her_fill + 1, sober_need + tipsy_need)
 		_fill(her_jug, her_fill)
+	was_kind = kind
+	was_pressed = pressed
+	pressed = false
+	_next_beat()
 
+
+func _next_beat() -> void:
+	kind = &"stomp"
+	beat_len = beat
+	if phase != &"play":
+		return
+	if not tipsy:
+		if got >= sober_need:
+			_drink()
+		return
+	if got >= sober_need + tipsy_need:
+		kind = &"big"
+		beat_len = beat * 2.2
+		pony_act(&"rear")
+		return
+	kind = BEATS[beat_i % BEATS.size()]
+	beat_len = beat * STAGGER[beat_i % STAGGER.size()] * 1.08
+	beat_i += 1
+
+
+## Down in one.
+func _drink() -> void:
+	tipsy = true
+	kind = &"hic"
+	beat_len = 1.7
+	say("Hic! It's only juice!")
+	show_mood(&"dazed_goofy", 2.5)
+	var full := her_jug.scale.y
+	var tw := her_jug.create_tween()
+	tw.tween_method(func(k: float) -> void: _fill(her_jug, k), full * (sober_need + tipsy_need), 0.0, 1.0)
+	her_fill = 0
+	_bubbles(her_jug.global_position + Vector3(0, 0.8, 0), 6)
+
+
+func _bubbles(at: Vector3, n: int) -> void:
+	for i in n:
+		var b := model(&"bubble", at, 0.12 + 0.12 * randf())
+		tint(b, Color(0.6, 1.0, 0.55), 0.2)
+		var tw := b.create_tween()
+		tw.tween_interval(0.1 * i)
+		tw.tween_property(b, "global_position", at + Vector3(randf_range(-0.5, 0.5), 1.2 + randf(), randf_range(-0.5, 0.5)), 1.1)
+		tw.tween_callback(b.queue_free)
+
+
+# --- the big one --------------------------------------------------------------------------
+
+const RISE := 2.3
+
+
+func _blow() -> void:
+	gold.visible = false
+	cue.visible = false
+	bub.visible = false
+	ring.visible = false
+	jolt(0.5)
+	scene_cue(&"boulder_plonk", 0.0, 0.8)
+	scene_cue(&"party_pop", -2.0, 0.6)
+	show_mood(&"dazed_goofy", RISE)
+	pony_act(&"rear")
+
+
+## Two fountains of it, and the pair of you on top, over once, and down.
+func _up_we_go(delta: float) -> void:
+	geyser += delta
+	var k := clampf(geyser / RISE, 0.0, 1.0)
+	var y := 4.2 * sin(k * PI)
+	ride(my_tub + Vector3(0, y, 0), true)
+	set_flip(TAU * smoothstep(0.25, 0.75, k))
+	pony.global_position = her_tub + Vector3(0, y * 0.9, 0)
+	if "velocity" in pony:
+		pony.set(&"velocity", Vector3.ZERO)
+	if int(geyser / 0.05) != int((geyser - delta) / 0.05) and k < 0.8:
+		for at: Vector3 in [my_tub, her_tub]:
+			puff(at + Vector3(randf_range(-0.2, 0.2), 0.7 + randf() * maxf(0.0, y - 0.6), randf_range(-0.2, 0.2)), 1.3, Color(0.7, 0.25, 0.8, 0.95), 0.9, 0.5)
+		_splash(my_tub, 3, y)
+		_splash(her_tub, 3, y)
+	if k >= 1.0:
+		set_flip(0.0)
+		ride_end()
+		_splash(my_tub, 10)
+		_splash(her_tub, 10)
+		win()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(player):
+		set_flip(0.0)
+	super()
+
+
+# --- pieces ---------------------------------------------------------------------------
 
 func _tub(at: Vector3) -> void:
 	model(&"grape_tub", at)
@@ -171,18 +324,18 @@ func _jug(at: Vector3) -> Node3D:
 	return juice
 
 
-func _fill(j: Node3D, n: int) -> void:
-	var k := clampf(float(n) / float(NEED), 0.02, 1.0)
+func _fill(j: Node3D, n: float) -> void:
+	var k := clampf(n / float(sober_need + tipsy_need), 0.02, 1.0)
 	j.scale = Vector3(1, k, 1)
 	var base: Vector3 = j.get_meta(&"base")
 	j.global_position = base + Vector3(0, 0.4 * k + 0.02, 0)
 
 
-func _splash(at: Vector3) -> void:
-	for k in 5:
-		var d := model(&"drop", at + Vector3(0, 0.7, 0), 1.1)
-		tint(d, Color(0.72, 0.22, 0.78), 0.2)
-		var to := at + Vector3(randf_range(-1.0, 1.0), 1.4 + randf() * 0.5, randf_range(-1.0, 1.0))
+func _splash(at: Vector3, n := 5, up := 0.0) -> void:
+	for k in n:
+		var d := model(&"drop", at + Vector3(0, 0.7 + up, 0), 1.1)
+		tint(d, JUICE, 0.2)
+		var to := at + Vector3(randf_range(-1.0, 1.0), 1.4 + up + randf() * 0.5, randf_range(-1.0, 1.0))
 		var tw := d.create_tween()
 		tw.tween_property(d, "global_position", to, 0.25).set_ease(Tween.EASE_OUT)
 		tw.tween_property(d, "scale", Vector3.ZERO, 0.2)
