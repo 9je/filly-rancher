@@ -281,7 +281,7 @@ static func from_dict(d: Dictionary) -> PlayerLook:
 	var table := DonorTable.load_table()
 	for f in ["mane_part", "tail_part", "head_part"]:
 		var id := StringName(str(d.get(f, "")))
-		if id != &"" and not table.find(id).is_empty():
+		if id != &"" and not table.part_row(id).is_empty():
 			out.set(f, id)
 	var saved_custom: Variant = d.get("custom", {})
 	if saved_custom is Dictionary:

@@ -88,3 +88,75 @@ func test_the_creator_gallery_puts_the_mane_on_her() -> void:
 	if want != screen.get("_look").to_pony_look(StockPalette.load_player()).donor:
 		assert_eq(StringName(manes[0].get_meta(&"grafted_from", &"")), want)
 	assert_eq(grid.selected(), 3)
+
+
+## N2, "more hair in customization": the Crusaders, Kerfuffle and the Mane Six.
+func test_the_new_hair_is_offered_with_a_picture_each() -> void:
+	for kind: StringName in [&"mane", &"tail"]:
+		var ids := PartGraftScript.catalog(kind)
+		for id: StringName in DonorTable.HAIR_ONLY + ([&"applebloom", &"scootaloo", &"sweetiebelle",
+				&"kerfuffle"] as Array[StringName]):
+			assert_has(ids, id)
+			assert_true(ResourceLoader.exists("res://assets/ui/style_icons/part_%s_%s.png" % [kind, id]),
+				"%s %s has a picture" % [id, kind])
+
+
+func test_mane_six_hair_sits_on_the_donor_rig() -> void:
+	for id: StringName in DonorTable.HAIR_ONLY:
+		var hair: Node = autofree((load(DonorTable.part_path(id)) as PackedScene).instantiate())
+		var b := _body(&"bonbon")
+		var sk: Skeleton3D = b.find_children("*", "Skeleton3D", true, false)[0]
+		var from: Skeleton3D = hair.find_children("*", "Skeleton3D", true, false)[0]
+		for bone: String in ["Head", "Neck", "Pelvis"]:
+			# The file's bind poses were taken against its own rests: they must be the donor's.
+			var want := sk.get_bone_global_rest(sk.find_bone(bone))
+			var got := from.get_bone_global_rest(from.find_bone(bone))
+			for p: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.UP]:
+				assert_lt((got * p).distance_to(want * p), 0.002, "%s keeps %s's rest" % [id, bone])
+		for kind: StringName in [&"mane", &"tail"]:
+			assert_true(PartGraftScript.graft(b, kind, id), "%s %s" % [id, kind])
+			var part := PartGraftScript.parts_of(b, kind)[0]
+			for i in part.skin.get_bind_count():
+				assert_gte(sk.find_bone(part.skin.get_bind_name(i)), 0)
+
+
+## Hair is all they lend: a body built on one would be a canon pony, and a longer list would
+## move every saved and seeded body index.
+func test_hair_only_donors_are_never_bodies() -> void:
+	var table := DonorTable.load_table()
+	for id: StringName in DonorTable.HAIR_ONLY:
+		assert_true(table.find(id).is_empty())
+		assert_false(id in table.for_race(&"earth"))
+	var look: PlayerLook = PlayerLookScript.default_look()
+	look.mane_part = &"rarity"
+	assert_eq(PlayerLookScript.from_dict(look.to_dict()).mane_part, &"rarity", "but her hair is saved")
+
+
+## The second mane color's row follows the mane she wears, not the body under it.
+func test_the_streak_row_follows_the_worn_mane() -> void:
+	var screen: Node = ScreenScene.instantiate()
+	add_child_autofree(screen)
+	await get_tree().process_frame
+	screen.call("open", PlayerLookScript.default_look())
+	await get_tree().process_frame
+	screen.call("set_part", &"tail", &"rarity")
+	for pair: Array in [[&"twilight", true], [&"rarity", false], [&"trixie", true], [&"applebloom", false]]:
+		screen.call("set_part", &"mane", pair[0])
+		assert_eq(screen.call("style_has_streak"), pair[1], String(pair[0]))
+	screen.call("set_part", &"tail", &"rainbowdash")
+	assert_true(screen.call("style_has_streak"), "her tail's stripes take it too")
+
+
+## The step ran off the bottom of the screen, "This is me" with it, whenever a mane had streaks.
+func test_the_hair_step_fits_the_screen_with_the_streak_row() -> void:
+	var screen: Node = ScreenScene.instantiate()
+	add_child_autofree(screen)
+	await get_tree().process_frame
+	screen.call("open", PlayerLookScript.default_look())
+	screen.call("set_step", CreationScreen.Step.HAIR)
+	screen.call("set_part", &"mane", &"twilight")
+	for i in 3:
+		await get_tree().process_frame
+	var panel := screen.get_node(^"Layout/Panel") as Control
+	assert_true((screen.find_child("Mane2Grid", true, false) as Control).visible)
+	assert_lte(panel.get_combined_minimum_size().y, 1080.0)

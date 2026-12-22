@@ -74,5 +74,28 @@ func for_race(race: StringName, foal: bool = false) -> Array[StringName]:
 	return out
 
 
+## HAIR WITHOUT A BODY (N2): the Mane Six's own manes and tails, refitted to the donor rig by
+## tools/hair/build_hair.py. Never in `donors`, so no pony is ever built on one and every saved
+## or seeded index into that list keeps its place. All five name their materials alike; the
+## streaked ones have locks (Applejack, her hair ties) in the second mane color, tail included.
+const HAIR_DIR := "res://assets/models/hair/"
+const HAIR_ONLY: Array[StringName] = [&"twilight", &"rainbowdash", &"fluttershy", &"rarity",
+	&"applejack"]
+const HAIR_STREAKED: Array[StringName] = [&"twilight", &"rainbowdash", &"applejack"]
+
+
+## The row for a grafted part's donor: a body's, or a hair-only one's. {} if there is none.
+func part_row(id: StringName) -> Dictionary:
+	if id in HAIR_ONLY:
+		return {"id": id, "mane": PackedStringArray(["mane"]), "tail": PackedStringArray(["tail"]),
+			"mane2": PackedStringArray(["mane2", "tail2"] if id in HAIR_STREAKED else [])}
+	return find(id)
+
+
+## The file a part comes from.
+static func part_path(id: StringName) -> String:
+	return HAIR_DIR + String(id) + ".glb" if id in HAIR_ONLY else model_path(id)
+
+
 static func model_path(id: StringName) -> String:
 	return MODEL_DIR + String(id) + ".glb"

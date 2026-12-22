@@ -456,6 +456,7 @@ func _build_grids() -> void:
 		_coat_grid.set_swatches(_palette.coats, [] as Array[String])
 		_coat_grid.picked.connect(set_coat)
 	if _mane_grid != null:
+		_mane_grid.cell_side = HAIR_CELL
 		_mane_grid.set_swatches(_palette.manes, [] as Array[String])
 		_mane_grid.picked.connect(set_mane)
 	if _eyes_grid != null:
@@ -479,6 +480,7 @@ func _build_grids() -> void:
 	for grid: SwatchGrid in [_mane2_grid, _tail_grid]:
 		if grid == null:
 			continue
+		grid.cell_side = HAIR_CELL
 		var sw: Array[Color] = [Color(0.95, 0.93, 0.9)]
 		sw.append_array(_palette.manes)
 		var lab: Array[String] = [SAME_AS_MANE]
@@ -882,6 +884,9 @@ func set_step(value: int) -> void:
 	_lock_panel_width()
 	_show_step_nodes(_step)
 	_show_streak()
+	var col := get_node_or_null(^"Layout/Panel/Margin/Column") as VBoxContainer
+	if col != null:
+		col.add_theme_constant_override(&"separation", HAIR_GAP if _step == Step.HAIR else STEP_GAP)
 	_style_steps()
 	if _step == Step.STYLE:
 		_tint_style_cards()
@@ -1345,10 +1350,10 @@ func _show_streak() -> void:
 
 
 func style_has_streak() -> bool:
-	var donor: StringName = _look.to_pony_look(_palette).donor
-	if donor == &"":
-		return false
-	var entry: Dictionary = DonorTableScript.load_table().find(donor)
+	# The mane she wears, which may be another model's (N2), and the few tails with streaks.
+	if worn_part(&"tail") in DonorTableScript.HAIR_STREAKED:
+		return true
+	var entry: Dictionary = DonorTableScript.load_table().part_row(worn_part(&"mane"))
 	return not (entry.get("mane2", PackedStringArray()) as PackedStringArray).is_empty()
 
 
@@ -2146,6 +2151,8 @@ func _add_pots() -> void:
 			continue
 		var pot: Button = ColourPotScript.new(slot)
 		pot.pressed.connect(open_colour_picker.bind(slot))
+		if grid.cell_side == HAIR_CELL:
+			pot.custom_minimum_size = HAIR_CELL
 		grid.add_child(pot)
 		_pots[slot] = pot
 	var inks := get_node_or_null(^"Layout/Panel/Margin/Column/InkRow") as HBoxContainer
@@ -2244,7 +2251,13 @@ func _refresh_pots() -> void:
 const PartGraftScript := preload("res://systems/part_graft.gd")
 const PART_ROWS := {&"mane": 2, &"tail": 1}
 ## A shade smaller than the style cards so the hair step still fits 1080 with both strips.
-const PART_CARD := Vector2(80.0, 80.0)
+const PART_CARD := Vector2(72.0, 72.0)
+## THE STEP FITS WITH THE STREAK ROW TOO (N2): the whole column ran 200 px past the bottom of
+## the screen whenever a mane had streaks, "This is me" with it. Tighter only on this step.
+const HAIR_CELL := Vector2(48.0, 48.0)
+const HAIR_GAP := 8
+## Every other step's gap (creation_screen.tscn's Column).
+const STEP_GAP := 14
 const PART_TITLES := {&"mane": "Mane style", &"tail": "Tail style"}
 var _part_grids := {}
 
@@ -2313,6 +2326,7 @@ func set_part(kind: StringName, donor: StringName) -> void:
 		_look.tail_part = donor
 	_restyle()
 	_refresh_swatches()
+	_show_streak()
 	react()
 
 
