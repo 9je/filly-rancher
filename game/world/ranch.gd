@@ -6291,6 +6291,9 @@ func interaction_candidates() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if player == null:
 		return out
+	# Nothing is in reach from the air over the rooftops (the catapult).
+	if _catapult != null and (_catapult.flying or player.process_mode == Node.PROCESS_MODE_DISABLED):
+		return out
 	var at: Vector3 = player.global_position
 	# INSIDE THE PALACE ONLY THE HALL IS OFFERED. Everything else on the map is measured in the
 	# XZ plane, and the hall is under the Strip, so the Palace's own door, the townsfolk and

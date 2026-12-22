@@ -5,6 +5,14 @@ extends SceneTree
 ## within 0.5 m of it is a ghost. Clusters by 3 m.
 ##   GHOST (<x>,<z>) n=<rays> <mesh node>          GHOSTS_DONE <clusters>
 ## Args: --rect=x0,z0,x1,z1 --grid=1.0 --h=0.6
+## Leaves are meant to be walked through, and are most of the triangles.
+const LEAFY := ["bush", "grass", "flower", "plant", "leaf", "reed", "vine"]
+
+
+static func _leafy(n: String) -> bool:
+	return LEAFY.any(func(w: String) -> bool: return n.to_lower().contains(w))
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -38,11 +46,11 @@ func _run() -> void:
 	var names := []
 	var tris := 0
 	for mi: MeshInstance3D in r.get_node("Rnl").find_children("*", "MeshInstance3D", true, false):
-		if mi.is_visible_in_tree() and mi.mesh != null and (mi.global_transform * mi.get_aabb()).intersects(box):
+		if not _leafy(mi.name) and mi.is_visible_in_tree() and mi.mesh != null and (mi.global_transform * mi.get_aabb()).intersects(box):
 			names.append(String(r.get_path_to(mi)).right(50))
 			tris += _soup(mi.mesh, [mi.global_transform], names.size() - 1, cells, box)
 	for mm: MultiMeshInstance3D in r.get_node("Rnl").find_children("*", "MultiMeshInstance3D", true, false):
-		if not mm.is_visible_in_tree() or mm.multimesh == null or mm.multimesh.mesh == null:
+		if _leafy(mm.name) or not mm.is_visible_in_tree() or mm.multimesh == null or mm.multimesh.mesh == null:
 			continue
 		var xfs := []
 		for i in mm.multimesh.instance_count:
@@ -79,6 +87,7 @@ func _run() -> void:
 						found[key] = [0, at]
 					found[key][0] += 1
 			z += grid
+		print("GHOST_AT %.0f" % x)
 		x += grid
 	var keys := found.keys()
 	keys.sort_custom(func(a: Array, b: Array) -> bool: return found[a][0] > found[b][0])
@@ -100,6 +109,8 @@ func _soup(mesh: Mesh, xfs: Array, tag: int, cells: Dictionary, box: AABB) -> in
 			var lo := a.min(b).min(c)
 			var hi := a.max(b).max(c)
 			if not AABB(lo, hi - lo).grow(0.01).intersects(box) or absf((b - a).cross(c - a).normalized().y) > 0.85:
+				continue
+			if hi.y - lo.y < 0.05:
 				continue
 			n += 1
 			for cx in range(floori(lo.x / 4.0), floori(hi.x / 4.0) + 1):

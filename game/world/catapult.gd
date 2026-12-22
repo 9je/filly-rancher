@@ -28,6 +28,8 @@ const BULLSEYE_R := 2.6
 const BITS := 5
 ## Bullseyes that pay in a day.
 const PAID_A_DAY := 5
+const FLIPS := 2.0
+const FLIP_SECONDS := 1.9
 
 var player: CharacterBody3D
 ## Pays `n` bits (ranch.gd). Called on a paid bullseye.
@@ -212,11 +214,11 @@ func use() -> bool:
 	player.velocity = Vector3.ZERO
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", seat_point() + Vector3(0, 0.05, 0), 0.2)
-	tw.parallel().tween_property(_boulder, "position", Vector3(-0.72, TOP.y, 0.0), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.parallel().tween_property(_boulder, "rotation:z", -1.6, 0.45)
-	tw.tween_property(_boulder, "position:x", HIGH_PLATE.x, 0.72)
-	tw.parallel().tween_property(_boulder, "position:y", HIGH_PLATE.y, 0.72).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.parallel().tween_property(_boulder, "rotation:z", -4.4, 0.72)
+	tw.parallel().tween_property(_boulder, "position", Vector3(-0.72, TOP.y, 0.0), 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(_boulder, "rotation:z", -1.6, 0.3)
+	tw.tween_property(_boulder, "position:x", HIGH_PLATE.x, 0.5)
+	tw.parallel().tween_property(_boulder, "position:y", HIGH_PLATE.y, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(_boulder, "rotation:z", -4.4, 0.5)
 	tw.tween_callback(_throw.bind(mode))
 	tw.tween_property(_arm, "rotation:z", SWING, 0.1)
 	tw.parallel().tween_property(_boulder, "position:y", 0.15, 0.1)
@@ -253,10 +255,17 @@ func _physics_process(delta: float) -> void:
 	if not flying:
 		return
 	_air += delta
+	if player != null:
+		# Two somersaults on the way over, upright again well before she lands.
+		var k := clampf((_air - 0.25) / FLIP_SECONDS, 0.0, 1.0)
+		player.set(&"flip", 0.0 if k >= 1.0 else -TAU * FLIPS * smoothstep(0.0, 1.0, k))
 	if player == null or _air > 12.0:
 		flying = false
+		if player != null:
+			player.set(&"flip", 0.0)
 	elif _air > 0.4 and player.is_on_floor():
 		flying = false
+		player.set(&"flip", 0.0)
 		_landed()
 
 

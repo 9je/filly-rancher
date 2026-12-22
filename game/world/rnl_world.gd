@@ -19,6 +19,8 @@ const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
+## The widest old tree's.
+const TRUNK_RADIUS_MAX := 1.4
 ## Props with a footprint over this (m^2) collide with their own mesh instead of a box: every
 ## building (a box from the bounds let the player and the camera into the burger joint's walls),
 ## the hills, the long fences. Trees keep a trunk cylinder; small props keep a box.
@@ -528,10 +530,11 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	var shape := CollisionShape3D.new()
 	if is_tree and not is_log:
 		var cyl := CylinderShape3D.new()
-		cyl.radius = TRUNK_RADIUS * maxf(scale.x, 1.0)
+		var fit := _trunk_fit(mesh, scale.x)
+		cyl.radius = float(fit[1])
 		cyl.height = 2.5
 		shape.shape = cyl
-		shape.transform = Transform3D(Basis(), t * _trunk_offset(mesh, key) + Vector3(0, 1.25, 0))
+		shape.transform = Transform3D(Basis(), t * (fit[0] as Vector3) + Vector3(0, 1.25, 0))
 		_trunks_body().add_child(shape)
 		return
 	else:
@@ -699,10 +702,14 @@ func _solid_backdrop(mi: MeshInstance3D) -> void:
 	var shape := CollisionShape3D.new()
 	if tree:
 		var cyl := CylinderShape3D.new()
-		cyl.radius = TRUNK_RADIUS
-		cyl.height = 2.5
+		var fit := _trunk_fit(mi.mesh, mi.global_basis.get_scale().x)
+		cyl.radius = float(fit[1])
+		cyl.height = 3.5
 		shape.shape = cyl
-		shape.position = Vector3(c.x, box.position.y + 1.25, c.z)
+		var foot := mi.global_transform * (fit[0] as Vector3)
+		shape.position = Vector3(foot.x, height_at(foot.x, foot.z) + 1.25, foot.z)
+		if absf(foot.x - c.x) + absf(foot.z - c.z) > 0.6:
+			print("RNL_TRUNK moved %.1f m at (%.0f,%.0f) r %.2f" % [Vector2(foot.x - c.x, foot.z - c.z).length(), foot.x, foot.z, cyl.radius])
 		_canopy(mi.global_transform, mi.mesh)
 	else:
 		shape.shape = _trimesh(mi.mesh)
@@ -1029,6 +1036,60 @@ func _trunk_offset(mesh: Mesh, key: String) -> Vector3:
 	var off := sum / n if n > 0 else Vector3.ZERO
 	_trunks[key] = off
 	return off
+
+
+## The trunk at her height, for a tree standing at `scale`: [its middle in the mesh's own space,
+## its radius in metres]. Taken from the bark (the "trunk" material) in the first 1.4 m, so a
+## leaning or wide old tree is solid where it is drawn (playtest 2026-12-21 N20: "east side of the
+## map ... you can walk through the bottom": the backdrop's Everfree trees had a thin post under
+## the middle of their crowns, metres from the trunk).
+var _trunk_fits := {}
+
+
+func _trunk_fit(mesh: Mesh, scale: float) -> Array:
+	var key := [mesh, snappedf(scale, 0.02)]
+	if _trunk_fits.has(key):
+		return _trunk_fits[key]
+	var bark := PackedVector3Array()
+	var all := PackedVector3Array()
+	for si in mesh.get_surface_count():
+		var v: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		var m := mesh.surface_get_material(si)
+		all.append_array(v)
+		if m != null and String(m.resource_name).contains("trunk"):
+			bark.append_array(v)
+	if bark.is_empty():
+		bark = all
+	var lo := INF
+	for v in bark:
+		lo = minf(lo, v.y)
+	# The band she walks into; a low-poly trunk may have no ring there, so it widens.
+	var xs := []
+	var zs := []
+	for top: float in [1.4, 3.0, 6.0]:
+		xs.clear()
+		zs.clear()
+		for v in bark:
+			if (v.y - lo) * scale <= top:
+				xs.append(v.x)
+				zs.append(v.z)
+		if xs.size() >= 6:
+			break
+	if xs.is_empty():
+		return [Vector3.ZERO, TRUNK_RADIUS]
+	var mid := Vector3(_median(xs), 0.0, _median(zs))
+	var off := []
+	for i in xs.size():
+		off.append(Vector2(xs[i] - mid.x, zs[i] - mid.z).length() * scale)
+	var fit := [mid, clampf(_median(off), TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
+	_trunk_fits[key] = fit
+	return fit
+
+
+static func _median(a: Array) -> float:
+	var b := a.duplicate()
+	b.sort()
+	return b[b.size() / 2]
 
 
 ## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.

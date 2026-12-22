@@ -906,7 +906,7 @@ func _restore_tick_pose() -> void:
 	if not _tick_seeded:
 		reset_tick_blend()
 		return
-	visuals.position = _visuals_rest
+	visuals.position = _visuals_rest + _flip_shift()
 	camera_pivot.position = _pivot_rest
 	if absf(angle_difference(visuals.rotation.y, _yaw_expected)) > 1e-5:
 		_yaw_prev = visuals.rotation.y
@@ -917,6 +917,18 @@ func _restore_tick_pose() -> void:
 	if global_position.distance_squared_to(_tick_curr) > 1e-8:
 		_tick_prev = global_position
 		_tick_curr = global_position
+
+
+## A somersault, radians nose-down, turned about her middle and not her hooves (the town's
+## catapult drives it; 0 is upright).
+var flip := 0.0
+
+
+func _flip_shift() -> Vector3:
+	if flip == 0.0:
+		return Vector3.ZERO
+	const MIDDLE := Vector3(0, 0.9, 0)
+	return MIDDLE - Basis.from_euler(Vector3(flip, visuals.rotation.y, 0.0)) * MIDDLE
 
 
 ## End of her tick: the step just taken becomes the one drawn frames blend across.
@@ -944,7 +956,7 @@ func _draw_between_ticks(fraction: float) -> void:
 	if not draw_between_ticks:
 		fraction = 1.0
 	var offset := global_basis.inverse() * drawn_offset(_tick_prev, _tick_curr, fraction)
-	visuals.position = _visuals_rest + offset
+	visuals.position = _visuals_rest + offset + _flip_shift()
 	camera_pivot.position = _pivot_rest + offset
 	var yaw := _yaw_curr
 	if _tick_prev.distance_to(_tick_curr) <= TELEPORT_STEP:
@@ -1125,7 +1137,7 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		visuals.rotation.z = _gait_blend.lean(angle_difference(before, visuals.rotation.y) / delta,
 			get_ground_speed(), delta)
 	# A hard landing's stumble (G4).
-	visuals.rotation.x = stumble_pitch(_stumble_left, _stumble_strength)
+	visuals.rotation.x = stumble_pitch(_stumble_left, _stumble_strength) + flip
 
 
 ## Turn her to face world heading `yaw` (radians, -Z forward) at once, with no smoothing: for
