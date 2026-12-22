@@ -1249,3 +1249,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Tumble can be talked to on purpose.** Stand still half a second and look straight at her: E works even when she has nothing new. Her "..." bubble shows only then.
 - **Ponies keep their ink and shadow further out** on Medium (16 m) and High (24 m); Low is as it was.
 - **Marigold, Fennel and Bramble have deeper manes and, for Marigold, a deeper gold coat.** Their near-white hair bleached in the sun.
+- **Pinkamena lives in the night meadow, at night only, and is rare.** Her game is her tea party: the guests sneak off whenever you look away, and the last chair is yours.

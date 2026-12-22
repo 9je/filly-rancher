@@ -3291,6 +3291,150 @@ def _():
     return [m, t]
 
 
+# --- Pinkamena's tea party ("Party of One"): four guests who never blink, her table, a chair ---
+
+def stare(p, z, y, dx=.075, r=.052, tilt=0.0, pupil=.021):
+    """Two round white eyes with pinprick pupils, looking +z."""
+    for s in (-1, 1):
+        k = r * (1.12 if s > 0 else .94)
+        p.ball("white", (k, k * 1.1, k * .5), (s * dx, y + s * tilt, z), seg=14, rings=9)
+        p.ball("black", (pupil, pupil, pupil * .6), (s * dx * .93, y + s * tilt, z + k * .47), seg=10, rings=6)
+
+
+def party_hat(p, at, h=.24, r=.095, rot=(0, 0, 0), a="pink", b="gold"):
+    M = xf(at, rot)
+    for i in range(4):
+        q0, q1 = i / 4, (i + 1) / 4
+        p.lathe(a if i % 2 == 0 else b, [(r * (1 - q0) + .004, h * q0), (max(r * (1 - q1), .012) + .004, h * q1)], 14, M=M)
+    p.ball("white", .034, tuple(M @ Vector((0, h + .012, 0))), seg=10, rings=6)
+    p.lathe("white", [(r + .002, -.012), (r + .02, 0), (r + .002, .014)], 14, M=M)
+
+
+@model("guest_flour")
+def _():
+    """Madame le Flour: a sack of flour .72 high, slumped, tied at the neck, lipstick on."""
+    p = Part("Sack", sharp=60)
+    p.lathe("paper", [(0, 0), (.2, 0), (.235, .04), (.245, .16), (.225, .32), (.19, .42), (.12, .485), (.085, .51)], 24, wave=.035, waves=5)
+    p.lathe("paper_d", [(.085, .51), (.075, .53), (.13, .6), (.15, .615), (.12, .6), (.03, .54)], 24, wave=.12, waves=7)
+    p.ring("red_d", .088, .017, (0, .517, 0), seg=16, rs=6)
+    p.plate("pink_l", round_rect(.27, .13, .03), .02, (0, .13, .236), (-3, 0, 0), .006)
+    p.plate("pink_d", heart_pts(.042), .02, (0, .13, .25), (-3, 0, 0), .005)
+    stare(p, .213, .335, .075, .05, .006)
+    for s in (-1, 1):
+        for k in range(3):
+            a = math.radians(20 + 30 * k)
+            x, y = s * (.075 + math.sin(a) * .05), .345 + math.cos(a) * .055
+            p.tube("black", [(x, y, .222), (x + s * math.sin(a) * .035, y + .03, .235)], .0055, 5, 1)
+    p.tube("red", [(-.034, .247, .236), (0, .236, .246), (.034, .247, .236)], [.008, .016, .008], 8, 2)
+    p.tube("red", [(-.03, .255, .236), (-.012, .262, .243), (0, .256, .245), (.012, .262, .243), (.03, .255, .236)], .009, 8, 2)
+    party_hat(p, (.05, .57, 0), rot=(0, 0, -14))
+    return [p]
+
+
+@model("guest_lint")
+def _():
+    """Sir Lintsalot: a ball of lint .5 across with a bow tie. Bits of what he was are still in him."""
+    p = Part("Lint", sharp=70)
+    c = Vector((0, .25, 0))
+    p.puffs("night_l", [(tuple(c), .2)], 18, 11)
+    rng = random.Random(31)
+    for i in range(120):
+        y = 1 - 2 * (i + .5) / 120
+        a = i * 2.39996
+        r = math.sqrt(1 - y * y)
+        d = Vector((math.cos(a) * r, y, math.sin(a) * r))
+        if d.y < -.8 or (d.z > .72 and d.y > -.25):
+            continue
+        q = c + d * .185
+        s = Vector((rng.uniform(-.6, .6), rng.uniform(-.6, .6), rng.uniform(-.6, .6)))
+        e = q + (d + s * .8).normalized() * rng.uniform(.05, .085)
+        p.tube(("night_l", "violet_l", "night_l", "stone")[i % 4], [tuple(q), tuple(q.lerp(e, .6) + d * .02), tuple(e)], [.026, .02, .004], 5, 1)
+    p.ring("teal", .05, .007, (.15, .37, .09), (50, 30, 20), seg=12, rs=5)
+    p.disc("red", .026, .012, (-.16, .15, .13), (70, -40, 0), 10, .004)
+    stare(p, .185, .29, .068, .056, -.008)
+    for s in (-1, 1):
+        p.plate("red", [(0, 0), (s * .085, .048), (s * .085, -.048)], .03, (0, .13, .2), bevel=.01)
+    p.ball("red_d", .02, (0, .13, .215), seg=10, rings=6)
+    party_hat(p, (-.04, .43, 0), rot=(0, 0, 12), a="teal", b="white")
+    return [p]
+
+
+@model("guest_rocks")
+def _():
+    """Rocky: three rocks, .62 high. He has heard worse."""
+    p = Part("Rocks", sharp=30)
+    p.rock("stone", (.5, .27, .42), (0, .125, 0), seed=5, n=20, top="stone_l", bevel=.04)
+    p.rock("stone_d", (.4, .25, .35), (.02, .335, 0), (0, 40, 4), seed=9, n=20, top="stone", bevel=.04)
+    p.rock("stone", (.28, .19, .26), (-.01, .51, 0), (0, 100, -6), seed=14, n=18, top="stone_l", bevel=.03)
+    stare(p, .17, .365, .068, .05, .012)
+    p.tube("stone_dd", [(-.055, .272, .172), (.055, .266, .172)], .009, 6, 1)
+    party_hat(p, (-.01, .585, 0), rot=(-6, 0, 8), a="grape_l", b="gold")
+    return [p]
+
+
+@model("guest_turnips")
+def _():
+    """Mr. Turnip: a pail of turnips .68 high; the one in front does the looking."""
+    p = Part("Pail", sharp=45)
+    p.staves(["steel", "steel"], [(.17, 0), (.225, .27)], 14, .004, .03)
+    for r, y in ((.18, .03), (.228, .265)):
+        p.ring("iron", r, .013, (0, y, 0), seg=20, rs=5)
+    p.lathe("soil", [(.21, .22), (0, .235)], 14)
+    p.tube("iron", [(-.23, .25, 0), (-.2, .4, -.16), (0, .45, -.22), (.2, .4, -.16), (.23, .25, 0)], .011, 6, 3)
+    def turnip(at, r, rot=(0, 0, 0), n=4):
+        M = xf(at, rot)
+        p.lathe("cream", [(0, -r * 1.25), (r * .2, -r * .95), (r * .75, -r * .5), (r, 0)], 16, M=M)
+        p.lathe("grape_l", [(r, 0), (r * .97, r * .3), (r * .7, r * .68), (r * .22, r * .82), (0, r * .78)], 16, M=M)
+        for k in range(n):
+            a = 360 * k / n + 20
+            p.leaf(["leaf", "leaf_l"][k % 2], r * 1.9, r * .8, rot=(16, a, 0), bend=.25, rows=5, M=M @ xf((0, r * .72, 0)))
+    turnip((0, .37, .09), .15, (6, 0, 0), 5)
+    turnip((-.13, .3, -.08), .1, (-10, 0, 20))
+    turnip((.13, .3, -.08), .105, (-10, 40, -20))
+    stare(p, .222, .395, .06, .046, -.01)
+    p.tube("grape_d", [(-.035, .318, .222), (0, .306, .23), (.035, .318, .222)], .007, 6, 2)
+    party_hat(p, (.05, .47, .04), .21, .08, (8, 0, -16), "sky", "white")
+    return [p]
+
+
+@model("tea_table")
+def _():
+    """A round table 1.9 across and .56 high under a cloth to the ground: a teapot, six cups."""
+    p = Part("Cloth", sharp=60)
+    p.lathe("pink_l", [(.99, .015), (.95, .2), (.9, .42), (.88, .53), (.85, .555), (0, .56)], 48, wave=.03, waves=12)
+    p.lathe("white", [(1.0, .012), (.985, .05), (.975, .09)], 48, wave=.03, waves=12)
+    p.disc("white", .62, .008, (0, .557, 0), seg=30, bevel=.003)
+    q = Part("Tea", sharp=50)
+    pot = xf((.3, .565, -.28), (0, 35, 0))
+    q.lathe("teal_l", [(0, 0), (.07, 0), (.12, .04), (.135, .1), (.11, .16), (.055, .185)], 18, M=pot)
+    q.lathe("teal", [(.06, .185), (.045, .205), (.012, .215), (.022, .232), (0, .245)], 14, M=pot)
+    q.tube("teal", [tuple(pot @ Vector(v)) for v in ((.12, .07, 0), (.18, .09, 0), (.2, .15, 0), (.235, .175, 0))], [.03, .024, .017, .015], 8, 3)
+    q.tube("teal", [tuple(pot @ Vector(v)) for v in ((-.12, .14, 0), (-.2, .14, 0), (-.2, .06, 0), (-.125, .05, 0))], .013, 7, 3)
+    for k in range(6):
+        a = math.tau * k / 6
+        x, z = math.sin(a) * .72, math.cos(a) * .72
+        q.disc("white", .078, .012, (x, .558, z), seg=16, bevel=.005)
+        q.lathe("teal_l" if k % 2 else "pink", [(0, .57), (.028, .57), (.048, .605), (.052, .63), (.046, .628), (0, .612)], 14, (x, 0, z))
+        q.ring("white", .017, .005, (x + .06, .605, z), (90, 0, 0), seg=10, rs=5)
+    return [p, q]
+
+
+@model("tea_chair")
+def _():
+    """A little chair, seat at .34, facing +z, a heart cut in its back."""
+    p = Part("Chair", sharp=40)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.tube("wood_l", [(sx * .16, .31, sz * .16), (sx * .175, .16, sz * .175), (sx * .19, 0, sz * .19)], [.026, .032, .02], 8, 2)
+        p.tube("wood_l", [(sx * .16, .32, -.17), (sx * .165, .55, -.2), (sx * .15, .74, -.235)], .024, 8, 2)
+        p.ball("gold", .032, (sx * .15, .76, -.237), seg=10, rings=6)
+    p.plate("wood", round_rect(.44, .44, .08), .045, (0, .31, 0), (90, 0, 0), .014)
+    p.puffs("pink", [((0, .335, .005), (.19, .04, .19))], 18, 9)
+    p.plate("wood_l", round_rect(.31, .2, .06), .03, (0, .62, -.213), (-8, 0, 0), .01)
+    p.plate("pink_d", heart_pts(.075), .016, (0, .625, -.193), (-8, 0, 0), .005)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
