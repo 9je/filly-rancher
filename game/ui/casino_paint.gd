@@ -730,6 +730,19 @@ static func _screen_scale(ci: CanvasItem) -> float:
 	return maxf(1.0, xf.get_scale().x)
 
 
+static var _marks := {}
+
+
+## A cutie mark symbol in its own colours (systems/mark_art.gd), as a picture.
+static func _mark_picture(shape: StringName) -> Texture2D:
+	if not _marks.has(shape):
+		var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+		var ink: Array = MarkComposer.palette(String(shape))
+		MarkArt.lay(img, String(shape), Vector2(0.5, 0.5), 1.0, 0.0, ink[0], ink[1])
+		_marks[shape] = ImageTexture.create_from_image(img)
+	return _marks[shape]
+
+
 ## ONE PER CasinoMenu.Row: CAGE, SLOTS, WHEEL, BLACKJACK, RACING, RULES. Works at 60 px on a
 ## lobby tile and at 300 px as a table's own headboard, so the picker and the room agree with
 ## each other by construction rather than by somebody remembering to update both.
@@ -768,13 +781,32 @@ static func draw_room(ci: CanvasItem, box: Rect2, row: int) -> void:
 				rounded(ci, card, 6.0, CARD_FACE, CARD_INK, 1.0)
 				draw_suit(ci, card.grow(-card.size.x * 0.28), i)
 		4:
-			ci.draw_line(_at(box, 0.05, 0.74), _at(box, 0.95, 0.74), GOLD_DIM, 4.0, true)
-			ci.draw_line(_at(box, 0.86, 0.74), _at(box, 0.86, 0.22), GOLD, 5.0, true)
-			for part: Array in [[0.24, 0.50, 0.26, 0.14], [0.30, 0.64, 0.08, 0.14],
-					[0.44, 0.64, 0.08, 0.14]]:
-				rounded(ci, Rect2(_at(box, float(part[0]), float(part[1])),
-					box.size * Vector2(float(part[2]), float(part[3]))),
-					4.0, BAND_COLORS[0], BAND_COLORS[0], 0.0)
+			# RACING: three runners by their cutie marks, stretched out down a dirt track to the
+			# checkered line (it was a red box on two legs).
+			var track := Rect2(_at(box, 0.08, 0.08), box.size * Vector2(0.84, 0.84))
+			rounded(ci, track, 8.0, Color(0.62, 0.38, 0.24), GOLD, 2.0)
+			for i: int in 2:
+				var y := track.position.y + track.size.y * float(i + 1) / 3.0
+				ci.draw_line(Vector2(track.position.x + 3.0, y), Vector2(track.end.x - 3.0, y),
+					Color(1.0, 0.96, 0.88, 0.75), 2.0, true)
+			var sq := (track.size.y - 6.0) / 9.0
+			for r: int in 9:
+				for c: int in 2:
+					ci.draw_rect(Rect2(track.end.x - 12.0 - sq * float(c + 1), track.position.y + 3.0 + sq * float(r),
+						sq, sq), Color(0.98, 0.97, 0.94) if (r + c) % 2 == 0 else Color(0.14, 0.12, 0.18))
+			var radius := track.size.y * 0.17
+			for i: int in 3:
+				var at := Vector2(track.position.x + track.size.x * [0.40, 0.62, 0.24][i],
+					track.position.y + track.size.y * (float(i) + 0.5) / 3.0)
+				for d: int in 3:
+					ci.draw_line(at + Vector2(-radius - 5.0, (float(d) - 1.0) * radius * 0.6),
+						at + Vector2(-radius * (1.9 + 0.5 * float(d % 2)), (float(d) - 1.0) * radius * 0.6),
+						Color(1.0, 0.96, 0.88, 0.6), 2.0, true)
+				ci.draw_circle(at, radius + 2.5, race_silks(i))
+				ci.draw_circle(at, radius, Color(1.0, 0.97, 0.90))
+				var big := radius * 1.7
+				ci.draw_texture_rect(_mark_picture([&"apple", &"bolt", &"balloons"][i]),
+					Rect2(at - Vector2(big, big) * 0.5, Vector2(big, big)), false)
 		5:
 			rounded(ci, Rect2(_at(box, 0.16, 0.14), box.size * Vector2(0.68, 0.72)),
 				6.0, FELT_DARK, GOLD, 2.0)

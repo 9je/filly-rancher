@@ -152,8 +152,8 @@ func test_the_ink_buttons_exist_and_are_wired_to_the_canvas() -> void:
 			"the pot is named what the const says")
 		button.pressed.emit()
 		canvas.clear_all()
-		canvas.paint_at(Vector2.ZERO)
-		assert_true(_same_colour(_first_ink(canvas.image()), CreationScreen.ink_at(index)),
+		canvas.paint_at(canvas.size * 0.5)
+		assert_true(_same_colour(canvas.image().get_pixel(64, 64), CreationScreen.ink_at(index)),
 			"pressing ink %d has to reach the canvas, not only the swatch" % index)
 
 
@@ -161,11 +161,11 @@ func test_two_different_inks_leave_two_different_colours() -> void:
 	var canvas: MarkCanvas = _screen.canvas()
 	_screen.set_ink(0)
 	canvas.clear_all()
-	canvas.paint_at(Vector2.ZERO)
+	canvas.paint_at(canvas.size * 0.5)
 	var first: Color = _first_ink(canvas.image())
 	_screen.set_ink(1)
 	canvas.clear_all()
-	canvas.paint_at(Vector2.ZERO)
+	canvas.paint_at(canvas.size * 0.5)
 	var second: Color = _first_ink(canvas.image())
 	assert_false(_same_colour(first, second),
 		"two inks that paint the same colour are one ink and a lie")

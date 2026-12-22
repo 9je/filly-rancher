@@ -51,7 +51,7 @@ enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, CLOUD_DROP, GEM_DIG, RULES
 ## a panel that genuinely needs them should reach for.
 const LOBBY_ROWS: Array[String] = [
 	"Slots: three reels, one lever, the fast one",
-	"The Wheel: back a colour or back a number",
+	"The Wheel: back a color or back a number",
 	"Blackjack: get closer to 21 than the dealer",
 	"Racing: back any runner to win",
 	"Rainboom: cash out before she booms",

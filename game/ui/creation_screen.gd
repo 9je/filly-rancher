@@ -67,7 +67,7 @@ const MANE_STYLE_LABEL := "Mane style"
 const EYES_LABEL := "Eyes"
 const MARK_LABEL := "Your cutie mark; draw it yourself"
 const CONFIRM_LABEL := "This is me"
-const HINT := "Left click to draw. Click a symbol to stamp it, up to six: drag it to move it, its corner to size it, its top knob to turn it; an ink recolours it."
+const HINT := "Left click to draw. Click a symbol to stamp it, up to six: drag it to move it, its corner to size it, its top knob to turn it; an ink recolors it."
 
 ## HAIR is appended (not inserted) so LOOK and MARK keep their values; the tabs show it
 ## between them: Your pony, Mane and tail, Your cutie mark.
