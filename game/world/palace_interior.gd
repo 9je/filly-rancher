@@ -61,7 +61,7 @@ const ARRIVAL_YAW := 0.0
 
 ## The games, in the order the old lobby listed them. Ids, not menu rows: ranch.gd maps them.
 const STATIONS: Array[StringName] = [&"cage", &"slots", &"slots_rush", &"wheel", &"blackjack", &"racing",
-	&"rainboom", &"cloud_drop"]
+	&"rainboom", &"cloud_drop", &"gem_dig"]
 ## THE RAINBOOM CABINET (plan 2026-12-08 C3): back left of the hall, between the slot wall and
 ## the wheel stage, facing down the room. Built from primitives here (there is no pc_* model
 ## for it yet): a plum console, a screen with a rainbow climbing it, and a rainbow arch on top.
@@ -73,6 +73,9 @@ const RAINBOOM_YAW := 20.0
 ## jackpot sign on the opposite wall.
 const CLOUD_DROP_AT := Vector3(11.25, 0.0, 0.0)
 const CLOUD_DROP_YAW := -90.0
+## THE GEM DIG GARDEN (playtest 2026-12-21 N60): on the same wall, between the board and the cage.
+const GEM_DIG_AT := Vector3(11.25, 0.0, 4.8)
+const GEM_DIG_YAW := -90.0
 ## The island's machines (SLOT_ROW from here on) are Rainbow Rush, the second machine
 ## (owner 2026-11-11); the wall row is the classic one.
 const RUSH_FROM := 8
@@ -573,6 +576,9 @@ func _furniture() -> void:
 	_box_body(LayersScript.PROPS, Vector3(1.7, 3.4, 1.0), CLOUD_DROP_AT + Vector3(0, 1.7, 0),
 		CLOUD_DROP_YAW)
 	_spots[&"cloud_drop"] = [CLOUD_DROP_AT + _facing(CLOUD_DROP_YAW) * 1.6] as Array[Vector3]
+	_gem_dig_cabinet()
+	_box_body(LayersScript.PROPS, Vector3(1.7, 2.6, 1.0), GEM_DIG_AT + Vector3(0, 1.3, 0), GEM_DIG_YAW)
+	_spots[&"gem_dig"] = [GEM_DIG_AT + _facing(GEM_DIG_YAW) * 1.6] as Array[Vector3]
 	# The doors back out, and the rope lane up to them.
 	_piece("pc_exit_door", EXIT_AT, 180.0)
 	_exit_spot = EXIT_AT + Vector3(0, 0, -1.4)
@@ -761,6 +767,90 @@ func _cloud_drop_cabinet() -> void:
 	lamp.light_energy = 1.3
 	lamp.omni_range = 4.5
 	lamp.position = Vector3(0, 2.6, 1.3)
+	root.add_child(lamp)
+
+
+## GEM DIG'S TABLE: a planter of raked beds tipped toward her with gems shining out of it, a
+## garden sign behind it, and one parasprite sitting on top. Primitives, like the two above.
+func _gem_dig_cabinet() -> void:
+	var root := Node3D.new()
+	root.name = "GemDigCabinet"
+	root.position = GEM_DIG_AT
+	root.rotation.y = deg_to_rad(GEM_DIG_YAW)
+	_pieces.add_child(root)
+	var solid := Node3D.new()
+	solid.name = "Body"
+	root.add_child(solid)
+	_cab_box(solid, Vector3(1.5, 0.9, 0.8), Vector3(0, 0.45, 0), Color(0.36, 0.16, 0.42))
+	_cab_box(solid, Vector3(1.56, 0.08, 0.86), Vector3(0, 0.92, 0), Color(0.98, 0.80, 0.36))
+	_cab_box(solid, Vector3(1.66, 1.5, 0.2), Vector3(0, 1.75, -0.34), Color(0.16, 0.08, 0.22))
+	_cab_box(solid, Vector3(1.74, 0.08, 0.28), Vector3(0, 2.52, -0.34), Color(0.98, 0.80, 0.36))
+	for x in [-0.83, 0.83]:
+		_cab_box(solid, Vector3(0.08, 1.5, 0.26), Vector3(x, 1.75, -0.34), Color(0.98, 0.80, 0.36))
+	ToonStylerScript.style(solid, &"building")
+	var lawn := _glow_quad(Vector2(1.5, 1.4), Color(0.20, 0.42, 0.32))
+	lawn.position = Vector3(0, 1.75, -0.235)
+	root.add_child(lawn)
+	var pitch := 0.27
+	var gems := {1: 0, 3: 4, 7: 2, 10: 5, 13: 3, 16: 1, 19: 4, 22: 0}
+	for b in 25:
+		var at := Vector3((float(b % 5) - 2.0) * pitch, 1.75 + (2.0 - float(b / 5)) * pitch, -0.225)
+		var bed := _glow_quad(Vector2(0.235, 0.235), Color(0.20, 0.11, 0.17) if gems.has(b) else Color(0.50, 0.31, 0.29))
+		bed.position = at
+		root.add_child(bed)
+		if not gems.has(b):
+			continue
+		var stone := MeshInstance3D.new()
+		var cut := SphereMesh.new()
+		cut.radius = 0.08
+		cut.height = 0.18
+		cut.radial_segments = 6
+		cut.rings = 1
+		stone.mesh = cut
+		stone.material_override = _glow_material(RAINBOW[int(gems[b])], 1.7)
+		stone.position = at + Vector3(0, 0, 0.05)
+		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(stone)
+	# The parasprite on the crown: a ball of fluff, two big eyes, two pairs of wings.
+	for part: Array in [[Vector3(0, 2.78, -0.32), 0.22, Color(0.98, 0.66, 0.36), 1.0],
+			[Vector3(-0.09, 2.82, -0.15), 0.085, Color(1, 1, 0.96), 1.2], [Vector3(0.09, 2.82, -0.15), 0.085, Color(1, 1, 0.96), 1.2],
+			[Vector3(-0.075, 2.82, -0.075), 0.045, Color(0.12, 0.07, 0.17), 1.0], [Vector3(0.075, 2.82, -0.075), 0.045, Color(0.12, 0.07, 0.17), 1.0]]:
+		var ball := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = float(part[1])
+		mesh.height = float(part[1]) * 2.0
+		ball.mesh = mesh
+		ball.material_override = _glow_material(part[2], float(part[3]))
+		ball.position = part[0]
+		root.add_child(ball)
+	for side in [-1.0, 1.0]:
+		for w in 2:
+			var wing := MeshInstance3D.new()
+			var leaf := SphereMesh.new()
+			leaf.radius = 0.15
+			leaf.height = 0.10
+			wing.mesh = leaf
+			wing.material_override = _glow_material(Color(0.86, 0.95, 1.0), 1.1)
+			wing.position = Vector3(side * 0.31, 2.92 - 0.14 * float(w), -0.36)
+			wing.rotation.z = side * (0.5 - 0.7 * float(w))
+			wing.scale = Vector3(1.2, 1.0, 0.5)
+			root.add_child(wing)
+	var plate := Label3D.new()
+	plate.name = "GemDigSign"
+	plate.text = "GEM DIG"
+	plate.font_size = 64
+	plate.pixel_size = 0.004
+	plate.outline_size = 12
+	plate.modulate = Color(1.0, 0.88, 0.42)
+	plate.outline_modulate = Color(0.2, 0.05, 0.25)
+	plate.position = Vector3(0, 0.62, 0.406)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(plate)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(0.85, 1.0, 0.85)
+	lamp.light_energy = 1.3
+	lamp.omni_range = 4.5
+	lamp.position = Vector3(0, 2.3, 1.3)
 	root.add_child(lamp)
 
 

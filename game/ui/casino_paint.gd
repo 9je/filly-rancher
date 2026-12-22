@@ -831,6 +831,64 @@ static func draw_room(ci: CanvasItem, box: Rect2, row: int) -> void:
 				ci.draw_circle(coin + Vector2(-pitch * 0.12 * float(k + 1), -pitch * 0.3 * float(k + 1)),
 					pitch * (0.24 - 0.05 * float(k)), Color(1.0, 0.88, 0.46, 0.3 - 0.08 * float(k)))
 			draw_bit(ci, Rect2(coin - Vector2(pitch * 0.32, pitch * 0.32), Vector2(pitch, pitch) * 0.64))
+		8:
+			# GEM DIG: a patch of raked beds, two of them open on gems and a parasprite over one.
+			var garden := Rect2(_at(box, 0.10, 0.04), box.size * Vector2(0.80, 0.92))
+			rounded(ci, garden, 10.0, Color(0.24, 0.46, 0.36), GOLD, 2.0)
+			var bed := Vector2((garden.size.x - 16.0) / 4.0, (garden.size.y - 12.0) / 2.0)
+			for i: int in 8:
+				var r := Rect2(garden.position + Vector2(8.0, 6.0) + bed * Vector2(float(i % 4), float(i / 4)), bed).grow(-3.0)
+				var open: bool = i in [1, 4, 6]
+				rounded(ci, r, 9.0, Color(0.20, 0.11, 0.17) if open else Color(0.45, 0.28, 0.27), Color(0.28, 0.16, 0.18), 2.0)
+				if not open:
+					for f: int in 2:
+						var y: float = r.position.y + r.size.y * (0.38 + 0.28 * float(f))
+						ci.draw_line(Vector2(r.position.x + 7.0, y), Vector2(r.end.x - 7.0, y), Color(0.62, 0.42, 0.38), 3.0, true)
+			for g: Array in [[1, 4], [4, 0]]:
+				var at := garden.position + Vector2(8.0, 6.0) + bed * (Vector2(float(int(g[0]) % 4), float(int(g[0]) / 4)) + Vector2(0.5, 0.5))
+				ci.draw_circle(at, bed.y * 0.42, Color(RAINBOW_BANDS[int(g[1])], 0.25))
+				gem(ci, at, bed.y * 0.34, RAINBOW_BANDS[int(g[1])])
+			parasprite(ci, garden.position + Vector2(8.0, 6.0) + bed * Vector2(2.5, 1.42), bed.y * 0.34, Color(0.98, 0.66, 0.36))
+
+
+## A cut gem: a crown, a girdle and a point, each facet its own light.
+static func gem(ci: CanvasItem, c: Vector2, s: float, colour: Color) -> void:
+	if s < 1.0:
+		return
+	var a := colour.a
+	var top: Array[Vector2] = [Vector2(-0.52, -0.72), Vector2(0.0, -0.80), Vector2(0.52, -0.72)]
+	var mid: Array[Vector2] = [Vector2(-0.98, -0.16), Vector2(-0.38, -0.10), Vector2(0.38, -0.10), Vector2(0.98, -0.16)]
+	var tip := Vector2(0.0, 0.98)
+	var facets: Array = [
+		[[top[0], mid[0], mid[1]], 0.22], [[top[0], mid[1], top[1]], 0.42], [[top[1], mid[1], mid[2]], 0.62],
+		[[top[1], mid[2], top[2]], 0.30], [[top[2], mid[2], mid[3]], 0.10],
+		[[mid[0], tip, mid[1]], 0.02], [[mid[1], tip, mid[2]], 0.16], [[mid[2], tip, mid[3]], -0.20]]
+	var rim := PackedVector2Array()
+	for p: Vector2 in [top[0], top[1], top[2], mid[3], tip, mid[0], top[0]]:
+		rim.append(c + p * s)
+	for f: Array in facets:
+		var pts := PackedVector2Array()
+		for p: Vector2 in f[0]:
+			pts.append(c + p * s)
+		var tone: float = f[1]
+		var shade := colour.lightened(tone) if tone >= 0.0 else colour.darkened(-tone)
+		ci.draw_colored_polygon(pts, Color(shade, a))
+	ci.draw_polyline(rim, Color(colour.darkened(0.55), a), maxf(2.0, s * 0.09), true)
+
+
+## A parasprite's face, small: the ball, the wings, the big eyes (the Gem Dig tile).
+static func parasprite(ci: CanvasItem, c: Vector2, s: float, coat: Color) -> void:
+	for side: float in [-1.0, 1.0]:
+		for w: int in 2:
+			ellipse(ci, c + Vector2(side * s * 1.25, s * (-0.75 + 0.7 * float(w))), s * 0.62, s * 0.30, Color(0.90, 0.97, 1.0, 0.7), Color(0, 0, 0, 0))
+	for i: int in 14:
+		ci.draw_circle(c + Vector2.from_angle(TAU * float(i) / 14.0) * s * 0.9, s * 0.18, coat.darkened(0.12))
+	ci.draw_circle(c, s * 0.95, coat)
+	for side: float in [-1.0, 1.0]:
+		var e := c + Vector2(side * s * 0.36, -s * 0.12)
+		ci.draw_circle(e, s * 0.36, Color(0.98, 1.0, 0.96))
+		ci.draw_circle(e + Vector2(-side * s * 0.06, s * 0.03), s * 0.21, Color(0.16, 0.10, 0.22))
+	ci.draw_arc(c + Vector2(0.0, s * 0.34), s * 0.18, 0.25, PI - 0.25, 8, coat.darkened(0.6), 1.8, true)
 
 
 ## The wallet icons: a bit is a gold coin with a notch cut out of its rim, a chip is a chip.
