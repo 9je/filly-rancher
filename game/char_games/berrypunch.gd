@@ -30,6 +30,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return 3.5
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -48,7 +52,7 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var mid := arena(3.5)
+	var mid := arena(arena_size())
 	her_tub = open_spot(mid - across * 1.4, 1.0)
 	my_tub = open_spot(mid + across * 1.4, 1.0)
 	for at in [her_tub, my_tub]:

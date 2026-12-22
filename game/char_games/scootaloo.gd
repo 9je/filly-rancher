@@ -43,6 +43,10 @@ func _init() -> void:
 	speed_boost = 1.15
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true

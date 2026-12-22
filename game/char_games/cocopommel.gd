@@ -48,6 +48,10 @@ func begin() -> void:
 	show_seconds = 3.6
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -61,7 +65,7 @@ func _build() -> void:
 	rng.seed = 1077
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = arena(8.0)
+	home = arena(arena_size())
 	if flat(home, pony.global_position) > 0.5:
 		pony_to(home, 4.0)
 	var to_p := player.global_position - home

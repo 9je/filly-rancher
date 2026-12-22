@@ -39,6 +39,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return 4.5
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -59,7 +63,7 @@ func _setup() -> void:
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
 	# Her show cloth needs a clear patch (the hats slide along it).
-	var mid := arena(4.5)
+	var mid := arena(arena_size())
 	# Her little show table: a starry blue cloth on the grass.
 	model(&"magic_cloth", on_ground(mid), 1.0, toward)
 	for i in 3:

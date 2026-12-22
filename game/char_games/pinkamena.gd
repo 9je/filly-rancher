@@ -54,6 +54,10 @@ func begin() -> void:
 	out_max = by_tier(2, 2, 3)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -66,7 +70,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _build() -> void:
-	c = arena(6.5)
+	c = arena(arena_size())
 	var to := player.global_position - c
 	to.y = 0.0
 	dir = to.normalized() if to.length() > 0.5 else Vector3(0, 0, 1)

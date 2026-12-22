@@ -33,6 +33,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return RING + 1.0
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -48,7 +52,7 @@ func _setup() -> void:
 	need = by_tier(4, 5, 6)
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var mid := arena(RING + 1.0)
+	var mid := arena(arena_size())
 	var toward := player.global_position - mid
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK

@@ -34,6 +34,10 @@ func _init() -> void:
 	# Her show can run again when you ask her (E beside her mid-game; char_game.gd G1).
 	replayable = true
 
+func arena_size() -> float:
+	return 9.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -44,7 +48,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 30.0
 	show_seconds = 3.0
-	var c := arena(9.0)
+	var c := arena(arena_size())
 	pony_to(c, 3.5)
 	var to0 := player.global_position - c
 	to0.y = 0.0

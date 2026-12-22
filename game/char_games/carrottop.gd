@@ -32,6 +32,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return 5.0
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -50,7 +54,7 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var mid := arena(5.0)
+	var mid := arena(arena_size())
 	model(&"veg_bed", on_ground(mid), 1.0, toward)
 	for i in 4:
 		var at := on_ground(mid + across * (float(i) - 1.5) * 1.5)

@@ -30,6 +30,10 @@ func _init() -> void:
 	replayable = true
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 ## Set up on the first frame, once everything is in the tree (positions are real then).
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
@@ -43,7 +47,7 @@ func _setup() -> void:
 	show_seconds = 2.0
 	leeway = by_tier(LEEWAY, 1.1, 0.8)
 	need = by_tier(NEED, 5, 6)
-	var base := arena(8.0)
+	var base := arena(arena_size())
 	# A cider barrel, a bush, a party present: any of them could hold a Pinkie.
 	for k in 3:
 		var a := PI * 0.5 + TAU * float(k) / 3.0

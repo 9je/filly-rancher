@@ -55,6 +55,10 @@ func _init() -> void:
 	# Up in the sky: the camera may look higher while it runs (M11).
 	sky_game = true
 
+func arena_size() -> float:
+	return 3.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -81,7 +85,7 @@ func _setup() -> void:
 	show_lens = false
 	aim_deg = by_tier(AIM_DEG, 5.8, 5.0)
 	hold_need = by_tier(HOLD, 0.6, 0.8)
-	var c := arena(3.0)
+	var c := arena(arena_size())
 	pony_to(c, 3.0)
 	var to := c - player.global_position
 	to.y = 0.0

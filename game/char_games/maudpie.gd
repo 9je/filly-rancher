@@ -43,6 +43,10 @@ func begin() -> void:
 	band_hi = 0.72 + half
 
 
+func arena_size() -> float:
+	return 9.0
+
+
 ## Built on the first frame, not in begin(): the harness calls begin() before the world is in
 ## the tree, where global positions do not stick.
 func _process_game(delta: float, dist: float) -> void:
@@ -56,7 +60,7 @@ func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	# The whole layout centred on open ground (pond behind, post to her side).
-	var o := arena(9.0)
+	var o := arena(arena_size())
 	if flat(o, pony.global_position) > 0.5:
 		pony_to(o, 6.0)
 	var to_p := player.global_position - o

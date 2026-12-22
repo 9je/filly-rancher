@@ -34,6 +34,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -54,7 +58,7 @@ func _setup() -> void:
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
 	# The yard: open ground round the coop, the chickens never start inside a trunk.
-	coop = open_spot(arena(8.0) - toward * 3.0, 1.8)
+	coop = open_spot(arena(arena_size()) - toward * 3.0, 1.8)
 	door = on_ground(coop + toward * 1.6)
 	_build_coop()
 	ring = marker(door, Color(1.0, 0.85, 0.3))

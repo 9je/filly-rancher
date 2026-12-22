@@ -45,6 +45,10 @@ func begin() -> void:
 	speed = by_tier(4.8, 5.4, 6.0)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -54,7 +58,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _build() -> void:
 	pony.set(&"scene_hold", true)
-	var c := arena(6.5)
+	var c := arena(arena_size())
 	var to_p := (player.global_position - c) * Vector3(1, 0, 1)
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	# The way with the most open ground in front of her.

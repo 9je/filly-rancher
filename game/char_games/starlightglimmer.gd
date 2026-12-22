@@ -36,10 +36,14 @@ func begin() -> void:
 	slack = by_tier(1.05, 0.8, 0.62)
 
 
+func arena_size() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
-		c = arena(7.0)
+		c = arena(arena_size())
 		pony_to(c, 5.0)
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.4

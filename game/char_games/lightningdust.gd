@@ -58,6 +58,10 @@ func _angle(p: Vector3) -> float:
 	return atan2(p.z - home.z, p.x - home.x)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -69,7 +73,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _lay() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = arena(6.5)
+	home = arena(arena_size())
 	_her_a = _angle(pony.global_position)
 	funnel = MeshInstance3D.new()
 	funnel.mesh = _funnel_mesh()

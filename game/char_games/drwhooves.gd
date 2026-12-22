@@ -35,6 +35,10 @@ func begin() -> void:
 	hold = by_tier(17.0, 19.0, 21.0)
 
 
+func arena_size() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -43,7 +47,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	c = arena(7.0)
+	c = arena(arena_size())
 	big = _glass(c, 2.5, 0.35)
 	big.left = 1.0
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z) + PI * 0.25
