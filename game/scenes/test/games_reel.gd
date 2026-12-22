@@ -4,6 +4,7 @@ extends SceneTree
 ##   --fixed-fps 60 -s res://scenes/test/games_reel.gd -- --ponies=soarin,trixie@60,-40 --out=<abs dir>
 ##      [--shots=8] [--every=2.5] [--limit=45] [--wide=640] [--tier=0]  [--late] (all stills spread
 ##      over play and the ending)   [--wrong=6] (plays it wrong for the first 6 s of play)
+##      [--last] (only her last look, one still each)   [--homes=2] (that many of her spots each)
 ##   files <out>/<nn>_<k>.jpg     REEL <pony> won <s> misses <n> | lost ...      REEL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
@@ -41,13 +42,20 @@ func _run() -> void:
 		if is_instance_valid(o):
 			o.queue_free()
 	(enc.get("_games") as Dictionary).clear()
+	# (No rainboom over the meadow in the middle of a still.)
+	for n in root.find_children("*", "", true, false):
+		if n.get_script() != null and String((n.get_script() as Script).resource_path).ends_with("sky_events.gd"):
+			n.set_process(false)
 	player = ranch.get("player")
 	rnl = enc.get("world")
 	rig = enc.get("rig")
 	var list := String(arg.ponies).replace("@", "=").split(";" if String(arg.ponies).contains(";") else ",")
 	for p in list:
-		await _play(StringName(p.get_slice("=", 0)), p.get_slice("=", 1) if p.contains("=") else "")
-		row += 1
+		for h in int(arg.get("homes", "1")):
+			if arg.has("homes"):
+				arg["nth"] = str(h)
+			await _play(StringName(p.get_slice("=", 0)), p.get_slice("=", 1) if p.contains("=") else "")
+			row += 1
 	print("REEL_DONE")
 	quit(0)
 
@@ -76,6 +84,44 @@ func _snap(k: int) -> void:
 		faces.append("%d:%.0fm:%s" % [k, player.global_position.distance_to(shown.global_position), a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
 
 
+## HER LAST LOOK ALONE (--last): laid out, won at once, and photographed at its height.
+func _last_look(g: Node3D, pony: Node3D, id: StringName, at: Vector3) -> void:
+	# (Nothing is drawn till it matters: a pony took eight seconds.)
+	RenderingServer.render_loop_enabled = false
+	for i in 40:
+		await physics_frame
+		g.call("_process_game", DT, player.global_position.distance_to(pony.global_position))
+	var mid: Vector3 = g.call("open_spot", (g.get(&"_arena_c") if g.get(&"_arena_c") != Vector3.INF else at), 1.0, 5.0)
+	player.global_position = mid + Vector3(0, 0.2, 0)
+	for i in 10:
+		await physics_frame
+	g.set(&"own_faces", false)
+	g.call("win")
+	var t := 0.0
+	var snapped := false
+	while t < float(g.call("outro_seconds")):
+		await physics_frame
+		t += DT
+		g.call("outro_step", DT)
+		if not snapped and float(g.get(&"_out_t")) >= float(g.call("_outro_len")) - 0.75:
+			snapped = true
+			RenderingServer.render_loop_enabled = true
+			for i in 3:
+				await process_frame
+			await _snap(0)
+			var cam := root.get_camera_3d()
+			var fwd: Vector3 = g.call("way_of", pony)
+			var to_cam := ((cam.global_position - pony.global_position) * Vector3(1, 0, 1)).normalized()
+			faces.append("lens %.2f shot %.2f you %.2f k %.2f" % [fwd.dot(to_cam), fwd.dot(g.get(&"_shot_way")), fwd.dot(g.call("_to_you")), float(g.get(&"_lens_k"))])
+			RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = true
+	print("LAST %02d %s at %.0f,%.0f way %s hide %s h %.2f faces %s" % [row, id, at.x, at.z, "none" if bool(g.get(&"_no_shot")) else "ok", g.get(&"_shot_hide"), g.get(&"_shot_h"), " ".join(faces)] + "  turned %.2f state %s out %.2f shot %.2f" % [(g.call("way_of", g.get(&"pony")) as Vector3).dot(g.call("_to_you")), (g.get(&"pony") as Node).get(&"state"), float(g.get(&"_out_t")), (g.get(&"_shot_way") as Vector3).dot(g.call("way_of", g.get(&"pony")))])
+	g.free()
+	pony.queue_free()
+	for i in 5:
+		await physics_frame
+
+
 func _play(id: StringName, where: String) -> void:
 	# (Pinkamena is Pinkie, met sad: her own game, the same pony.)
 	var data: PonyData = load("res://data/ponies/%s.tres" % ("pinkiepie" if id == &"pinkamena" else String(id)))
@@ -93,7 +139,7 @@ func _play(id: StringName, where: String) -> void:
 			if data.spawn_zones.is_empty() or StringName(m.get("zone_id")) in data.spawn_zones:
 				homes.append(m)
 		seed(hash(id))
-		at = sp.call("_ground_point", homes[int(arg.get("home", "0")) % homes.size()], 900 + absi(hash(id)) % 97)
+		at = sp.call("_ground_point", homes[(int(arg.get("home", "0")) + int(arg.get("nth", "0")) * maxi(1, homes.size() / 2)) % homes.size()], 900 + absi(hash(id)) % 97 + 131 * int(arg.get("nth", "0")))
 	var pony: CharacterBody3D = PonyScene.instantiate()
 	pony.collision_layer = LayersScript.PONY
 	pony.collision_mask = LayersScript.PONY_WALKABLE
@@ -124,6 +170,9 @@ func _play(id: StringName, where: String) -> void:
 		await physics_frame
 	_clear_herd(pony)
 	g.call("begin")
+	if arg.has("last"):
+		await _last_look(g, pony, id, at)
+		return
 	var t := 0.0
 	var tapped := 0.0
 	var beside := false
@@ -178,7 +227,24 @@ func _play(id: StringName, where: String) -> void:
 		var look: Vector3 = b.get("look", Vector3.INF)
 		var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO
 		d.y = 0.0
-		if d.length() > 0.2 and (waiting or g.get(&"phase") == &"play"):
+		# "eyes": what a player keeps in view while stepping any way he likes.
+		var eyes: Vector3 = b.get("eyes", Vector3.INF)
+		for key: StringName in [&"move_back", &"move_left", &"move_right"]:
+			Input.action_release(key)
+		if eyes != Vector3.INF and not waiting and g.get(&"phase") == &"play":
+			var e := eyes - player.global_position
+			if not bool(rig.call("is_framing")):
+				rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-e.x, -e.z), minf(1.0, DT * 8.0))
+			var mv := d.rotated(Vector3.UP, -rig.global_rotation.y)
+			if d.length() < 0.25:
+				mv = Vector3.ZERO
+			mv = mv.limit_length(1.0)
+			for pair: Array in [[&"move_forward", -mv.z], [&"move_back", mv.z], [&"move_left", -mv.x], [&"move_right", mv.x]]:
+				if float(pair[1]) > 0.08:
+					Input.action_press(pair[0], float(pair[1]))
+				else:
+					Input.action_release(pair[0])
+		elif d.length() > 0.2 and (waiting or g.get(&"phase") == &"play"):
 			# Something in the way: round it, one side and then the other, as anypony would.
 			if stood > 0.7 and round_t <= 0.0:
 				round_t = 1.1
@@ -212,8 +278,8 @@ func _play(id: StringName, where: String) -> void:
 			if t >= when:
 				await _snap(k)
 				k += 1
-	Input.action_release(&"move_forward")
-	Input.action_release(&"jump")
+	for key: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right", &"jump"]:
+		Input.action_release(key)
 	print("REEL %d %s at %.0f,%.0f %s %.1f s misses %d stuck %.1f" % [row, id, at.x, at.z, "won" if won_t >= 0.0 else "LOST", won_t if won_t >= 0.0 else t, int(g.get(&"misses")), stood])
 	print("REEL   faces ", " ".join(faces))
 	if won_t < 0.0:

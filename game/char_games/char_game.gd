@@ -293,14 +293,15 @@ func outro_seconds() -> float:
 
 
 func _outro_len() -> float:
-	return OUTRO + (0.9 if _ending == &"lap" else 0.0)
+	return OUTRO + (1.5 if _ending == &"lap" else 0.0)
 
 
-const OUTRO := 2.3
+const OUTRO := 2.7
 ## She comes over first if she is off across the meadow (her face is what you are to see): the
 ## seconds that has taken.
 var _over_t := 0.0
 const OVER_MAX := 1.6
+var _comes := false
 
 
 func outro_step(delta: float) -> void:
@@ -308,14 +309,22 @@ func outro_step(delta: float) -> void:
 		return
 	var you := player.global_position
 	var d := flat(pony.global_position, you)
-	if _out_t == 0.0 and d > 3.6 and _over_t < OVER_MAX:
+	if _out_t == 0.0 and _over_t == 0.0:
+		_comes = d > 3.6 or not own_faces and _measure_head() \
+			and _shot_from(pony.global_position, ((you - pony.global_position) * Vector3(1, 0, 1)).normalized()) == Vector3.ZERO
+	if _out_t == 0.0 and _comes and _over_t < OVER_MAX and (_over_t < 0.2 or pony.call("is_dashing")):
 		if _over_t == 0.0:
-			pony_to(_beside_spot(you), maxf(7.0, d / 1.1))
-			pony.set(&"_dash_speed", maxf(7.0, d / 1.1))
+			var to := _beside_spot(you)
+			var far := flat(pony.global_position, to)
+			pony_to(to, maxf(6.0, far / 1.1))
+			pony.set(&"_dash_speed", maxf(6.0, far / 1.1))
 		_over_t += delta
 		_look_at_her()
 		return
 	if _out_t == 0.0:
+		# (Whatever she was in the middle of running to: here is where she stops.)
+		if pony.has_method("is_dashing") and pony.call("is_dashing"):
+			pony_to(pony.global_position, 1.0)
 		pony_face(you)
 		ending(0.0, 0.0)
 	_out_t += delta
@@ -324,6 +333,9 @@ func outro_step(delta: float) -> void:
 	if int(_out_t / 0.4) != int((_out_t - delta) / 0.4):
 		show_mood(manner(&"end"), 1.5)
 	_run_lens(delta)
+	# (She looks at you, whatever her game last had her look at.)
+	if _shot_way != Vector3.ZERO and not pony.call("is_dashing") and way_of(pony).dot(_to_you()) < 0.94:
+		pony_face(you)
 	# (Not while she runs rings round you: the view would go round with her.)
 	if _lens == null and not (_ending == &"lap" and _out_t < 1.5):
 		_look_at_her()
@@ -331,13 +343,21 @@ func outro_step(delta: float) -> void:
 
 ## Where she pulls up by you: on her own side, unless something stands in her way there (Rainbow
 ## Dash stopped behind the post of her arch, reel 2026-12-22).
+## (And somewhere her face can be filmed from, before anything.)
 func _beside_spot(you: Vector3) -> Vector3:
-	var out := ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
-	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3, 1.9, -1.9]:
-		var p := you + out.rotated(Vector3.UP, turn)
-		if is_open(p, 0.6) and clear_view(pony.global_position, p) and clear_view(you, p):
-			return p
-	return you + out
+	var out := ((pony.global_position - you) * Vector3(1, 0, 1)).normalized()
+	var fair := Vector3.INF
+	var measured := _measure_head()
+	for far: float in [2.5, 3.3, 4.2]:
+		for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6]:
+			var p := on_ground(you + out.rotated(Vector3.UP, turn) * far)
+			if not is_open(p, 0.6) or not clear_view(pony.global_position, p) or not clear_view(you, p):
+				continue
+			if fair == Vector3.INF:
+				fair = p
+			if measured and _shot_from(p, ((you - p) * Vector3(1, 0, 1)).normalized()) != Vector3.ZERO:
+				return p
+	return fair if fair != Vector3.INF else you + out * 2.4
 
 
 func _look_at_her() -> void:
@@ -362,8 +382,262 @@ const SHOW_FOV := 52.0
 var show_lens := true
 
 
-func _lens_spot(side: float) -> Vector3:
-	return pony.global_position + Vector3(0, 1.25, 0) + way_of(pony).rotated(Vector3.UP, deg_to_rad(42.0) * side) * 3.0
+# --- her last look: the whole of her head, and nobody else's ---------------------------------
+## The box round her head in her Head bone's own space (hat, horn, ears, mane; not what hangs
+## below her chin), and her eyes in it. Measured once from what she wears.
+var _head_box := AABB()
+var _head_eye := Vector3.ZERO
+var _head_sk: Skeleton3D
+var _head_bone := -1
+const HEAD_PARTS: Array[String] = ["head", "mane", "hair", "ear", "horn", "hat", "glasses", "goggles", "band"]
+## How the shot is taken: which way from her it stands, and how it is framed (eased, so that a nod
+## does not rock the picture).
+var _shot_way := Vector3.ZERO
+var _shot_mid := Vector3.INF
+var _shot_h := 2.4
+## Your own pony is in the picture whichever way it is taken: she fades out of it.
+var _shot_hide := false
+var _faded: Array[GeometryInstance3D] = []
+var _put_by: Array[Node3D] = []
+
+
+func _measure_head() -> bool:
+	if _head_bone >= 0 and is_instance_valid(_head_sk):
+		return true
+	for k: Node in pony.find_children("*", "Skeleton3D", true, false):
+		var b := (k as Skeleton3D).find_bone("Head")
+		if b < 0:
+			b = (k as Skeleton3D).find_bone("DEF_Head")
+		if b >= 0:
+			_head_sk = k
+			_head_bone = b
+			break
+	if _head_bone < 0:
+		return false
+	var rest := _head_sk.get_bone_global_rest(_head_bone)
+	var from_rest := rest.affine_inverse()
+	var eye := Vector3.ZERO
+	var eyes := 0
+	for n: String in ["LeftEye", "RightEye"]:
+		var e := _head_sk.find_bone(n)
+		if e >= 0:
+			eye += _head_sk.get_bone_global_rest(e).origin
+			eyes += 1
+	eye = eye / eyes if eyes > 0 else rest.origin + Vector3(0, 0.25, 0)
+	var chin := rest.origin.y - 0.02
+	var box := AABB(eye, Vector3.ZERO)
+	for m: MeshInstance3D in pony.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var own := String(m.name).to_lower()
+		var part := false
+		for w in HEAD_PARTS:
+			part = part or own.contains(w)
+		if not part or own.contains("tail"):
+			continue
+		var bb: AABB
+		if m.get_parent() == _head_sk:
+			bb = m.transform * m.get_aabb()
+		else:
+			# (A hat on a bone of its own: from where it sits now, by way of the head it sits on.)
+			var live := _head_sk.global_transform * _head_sk.get_bone_global_pose(_head_bone)
+			bb = (rest * live.affine_inverse() * m.global_transform) * m.get_aabb()
+		if bb.end.y < chin:
+			continue
+		var low := maxf(bb.position.y, chin)
+		bb = AABB(Vector3(bb.position.x, low, bb.position.z), Vector3(bb.size.x, bb.end.y - low, bb.size.z))
+		box = box.merge(bb)
+	# (Hair down her back is not her head: no farther than this from her eyes.)
+	var reach := AABB(eye - Vector3(0.95, 1.0, 0.95), Vector3(1.9, 3.0, 1.9))
+	_head_box = box.intersection(reach)
+	_head_eye = from_rest * eye
+	_head_rest = rest
+	return true
+
+
+var _head_rest := Transform3D.IDENTITY
+
+
+## Her head as it is held now: [eyes, the corners of the box round it], in the world.
+func _head_now() -> Array:
+	var live := _head_sk.global_transform * _head_sk.get_bone_global_pose(_head_bone)
+	var pts: Array[Vector3] = []
+	var back := live * _head_rest.affine_inverse()
+	for k in 8:
+		pts.append(back * _head_box.get_endpoint(k))
+	return [live * _head_eye, pts]
+
+
+## The frame for a lens standing `way` from her: [what its middle is on, how many metres high].
+## Her eyes on the upper third, or lower if she wears something tall; air over the top of her.
+func _head_frame(way: Vector3) -> Array:
+	var now := _head_now()
+	var eye: Vector3 = now[0]
+	var right := Vector3.UP.cross(way).normalized()
+	var top := 0.0
+	var lo := 0.0
+	var hi := 0.0
+	for p: Vector3 in now[1]:
+		var d := p - eye
+		top = maxf(top, d.y)
+		lo = minf(lo, d.dot(right))
+		hi = maxf(hi, d.dot(right))
+	var h := maxf(maxf(top / 0.29, 1.75), (hi - lo) / (0.62 * 16.0 / 9.0))
+	h = minf(h, maxf(2.7, top / 0.38))
+	var over := minf(0.14, 0.42 - top / h)
+	return [eye + right * (lo + hi) * 0.5 - Vector3(0, over * h, 0), h]
+
+
+## How far off the lens stands: nearer where there is no room.
+var _shot_back := 3.5
+
+
+## A lens with that much height in the picture, `back` metres off.
+func _shot_fov(h: float) -> float:
+	return rad_to_deg(2.0 * atan(h * 0.5 / _shot_back))
+
+
+## Is any of your own pony in a picture taken from `at` of `mid`, `h` high?
+func _in_shot(at: Vector3, mid: Vector3, h: float) -> bool:
+	var basis := Basis.looking_at(mid - at, Vector3.UP)
+	var f := way_of(player)
+	for along: float in [-1.0, -0.5, 0.0, 0.5, 0.9]:
+		for up: float in [0.4, 1.2, 1.9]:
+			var p := basis.inverse() * (player.global_position + f * along + Vector3(0, up, 0) - at)
+			if p.z > -0.15:
+				if p.length() < 0.7:
+					return true
+				continue
+			var half := -p.z / _shot_back * h * 0.5
+			if absf(p.y) < half + 0.2 and absf(p.x) < half * 16.0 / 9.0 + 0.3:
+				return true
+	return false
+
+
+## Nothing between the lens and her head, nor hard by it: walls, trunks, the crowns of trees.
+func _shot_room(at: Vector3, eye: Vector3) -> bool:
+	if at.y < ground(at.x, at.z) + 0.5 or not _lens_room(at, eye):
+		return false
+	var space := _space()
+	var side := Vector3.UP.cross(at - eye).normalized() * 0.55
+	for box in _prop_boxes():
+		if box.has_point(at) or box.intersects_segment(eye, at) or box.intersects_segment(eye - Vector3(0, 0.35, 0), at) \
+				or box.intersects_segment(eye + side, at) or box.intersects_segment(eye - side, at):
+			return false
+	for off: Vector3 in [side, -side, side * 1.7, side * -1.7, Vector3(0, 0.5, 0), Vector3(0, -0.6, 0)]:
+		var q := PhysicsRayQueryParameters3D.create(eye + off, at, PROPS_MASK | 1 | CollisionLayers.CANOPY)
+		q.exclude = [(player as CollisionObject3D).get_rid(), (pony as CollisionObject3D).get_rid()] if player is CollisionObject3D else []
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## What this game has standing about, boxed: none of it is solid to a ray (Cheerilee's apple
+## filled the picture).
+func _prop_boxes() -> Array[AABB]:
+	if _past_props:
+		return []
+	if _boxed_at == t and _boxed_at >= 0.0:
+		return _boxes
+	_boxed_at = t
+	_boxes.clear()
+	for m: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var bb := mi.global_transform * mi.get_aabb()
+		if bb.size.y > 0.25 and bb.size.length() < 12.0:
+			_boxes.append(bb.grow(0.12))
+	return _boxes
+
+
+var _boxes: Array[AABB] = []
+var _boxed_at := -1.0
+## Look for a shot as if her game's own things were not there.
+var _past_props := false
+
+
+## Whatever of her game stands between the lens and her, put away in a puff.
+func _clear_props() -> void:
+	var fr := _head_frame(_shot_way)
+	var eye := pony.global_position + Vector3(0, 1.45, 0)
+	var at: Vector3 = (fr[0] as Vector3) + _shot_way * _shot_back + Vector3(0, 0.12, 0)
+	var side := Vector3.UP.cross(_shot_way).normalized()
+	for n in get_children():
+		var c := n as Node3D
+		if c == null or c == _lens or not c.visible or c is Decal:
+			continue
+		for m: Node in c.find_children("*", "MeshInstance3D", true, false):
+			var bb := ((m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()).grow(0.12)
+			var hit := bb.has_point(at) or bb.has_point(eye)
+			for off: Vector3 in [Vector3.ZERO, side * 0.7, side * -0.7, Vector3(0, -0.7, 0)]:
+				hit = hit or bb.intersects_segment(eye + off, at + off * 0.5) != null
+			if hit:
+				c.visible = false
+				puff(bb.get_center(), 1.0, Color(1, 1, 1, 0.7))
+				break
+
+
+## Her left side first, all of it: manes fall over the other eye (Marble, Fluttershy, Rarity and
+## Milky Way had no face at all from the right). Then from the front, and only then the right.
+const SHOT_TURNS: Array[float] = [48.0, 36.0, 62.0, 24.0, 12.0, -12.0, -24.0, -36.0, -48.0, -62.0]
+
+
+## The best way to stand for her last look, were she at `at` and facing `facing`; ZERO if there is
+## none. Clear of you if it can be (`_shot_hide` says it could not).
+func _shot_from(at: Vector3, facing: Vector3) -> Vector3:
+	var shift := at - pony.global_position
+	var second := Vector3.ZERO
+	for i in SHOT_TURNS.size() * 2:
+		_shot_back = 3.5 if i < SHOT_TURNS.size() else 2.6
+		if second != Vector3.ZERO and (i == 5 or i >= SHOT_TURNS.size()):
+			break
+		var way := facing.rotated(Vector3.UP, deg_to_rad(SHOT_TURNS[i % SHOT_TURNS.size()]))
+		var fr := _head_frame(way)
+		var mid: Vector3 = (fr[0] as Vector3) + shift
+		var lens := mid + way * _shot_back + Vector3(0, 0.12, 0)
+		if not _shot_room(lens, at + Vector3(0, 1.45, 0)):
+			continue
+		if not _in_shot(lens, mid, float(fr[1])):
+			_shot_hide = false
+			return way
+		if second == Vector3.ZERO:
+			second = way
+	if second != Vector3.ZERO and _shot_back < 3.0 and _shot_far(at, second):
+		_shot_back = 3.5
+	_shot_hide = second != Vector3.ZERO
+	return second
+
+
+## (Found while the lens was still at its full distance?)
+func _shot_far(at: Vector3, way: Vector3) -> bool:
+	var fr := _head_frame(way)
+	return _shot_room((fr[0] as Vector3) + at - pony.global_position + way * 3.5 + Vector3(0, 0.12, 0), at + Vector3(0, 1.45, 0))
+
+
+## You out of the picture and back: the screen-door the camera uses when it is close behind you.
+func _fade_you(k: float, and_load := true) -> void:
+	if _faded.is_empty():
+		if k <= 0.0:
+			return
+		var root: Node = player.get_node_or_null(^"Visuals")
+		for g: GeometryInstance3D in (root if root != null else player).find_children("*", "GeometryInstance3D", true, false):
+			_faded.append(g)
+		# What you carry goes with you: it hung in the air alone.
+		for n in get_children() if and_load else []:
+			var c := n as Node3D
+			if c != null and c != _lens and c.visible and not c is Decal and flat(c.global_position, player.global_position) < 1.1 \
+					and c.global_position.y > ground(c.global_position.x, c.global_position.z) + 0.6:
+				_put_by.append(c)
+	for g in _faded:
+		if is_instance_valid(g):
+			g.set_instance_shader_parameter(&"dither_fade", 1.0 - k)
+	for c in _put_by:
+		if is_instance_valid(c):
+			c.visible = k < 0.5
+	if k <= 0.0:
+		_faded.clear()
+		_put_by.clear()
 
 
 ## Room for the lens at `at`, looking at `to`.
@@ -376,12 +650,39 @@ func _lens_room(at: Vector3, to: Vector3) -> bool:
 		q.exclude = [(player as CollisionObject3D).get_rid(), (pony as CollisionObject3D).get_rid()]
 	if not space.intersect_ray(q).is_empty():
 		return false
-	# (A crown has nothing solid in it.)
-	if world != null and world.has_method("tree_near"):
-		for k: float in [0.5, 1.0]:
-			if (world.call("tree_near", to.lerp(at, k), 2.3) as Vector3) != Vector3.INF:
-				return false
+	# (A crown has nothing solid in it.) Hers to stand under, not the lens's to look through.
+	for tr in _trees():
+		var near := Geometry2D.get_closest_point_to_segment(Vector2(tr.x, tr.z), Vector2(at.x, at.z), Vector2(to.x, to.z).lerp(Vector2(at.x, at.z), 0.25))
+		if near.distance_to(Vector2(tr.x, tr.z)) < CROWN and at.y < tr.y + 6.0:
+			return false
 	return true
+
+
+## How far a tree's leaves reach, near enough.
+const CROWN := 1.9
+var _near_trees: Array[Vector3] = []
+var _trees_at := Vector3.INF
+
+
+## The trees round about (the world has thousands: asked for once).
+func _trees() -> Array[Vector3]:
+	var here := pony.global_position
+	if _trees_at == Vector3.INF or flat(_trees_at, here) > 12.0:
+		_trees_at = here
+		_near_trees.clear()
+		if world != null and "tree_spots" in world:
+			for tr: Vector3 in world.get("tree_spots"):
+				if absf(tr.x - here.x) < 40.0 and absf(tr.z - here.z) < 40.0:
+					_near_trees.append(tr)
+	return _near_trees
+
+
+## Under the leaves of a tree?
+func under_tree(p: Vector3, reach := CROWN) -> bool:
+	for tr in _trees():
+		if flat(tr, p) < reach:
+			return true
+	return false
 
 
 func _lens_open() -> bool:
@@ -420,6 +721,12 @@ func _lens_move(delta: float, into: bool, fov: float, secs: float) -> void:
 		_put_lens_away()
 
 
+## A show that is seen best from one place (Rainbow Dash's lap, from up over the meadow): where the
+## lens stands for it. INF: it stands nearer in, on your side, and follows demo_focus().
+func show_from() -> Vector3:
+	return Vector3.INF
+
+
 ## The show, from near enough to see what she does.
 func _show_shot(delta: float) -> void:
 	var into := false
@@ -427,37 +734,144 @@ func _show_shot(delta: float) -> void:
 		var want := demo_focus()
 		if want != Vector3.INF:
 			_lens_focus = want if _lens_focus == Vector3.INF else _lens_focus.lerp(want, 1.0 - exp(-delta * 5.0))
-			var from := (_lens_was if _lens != null else get_viewport().get_camera_3d() as Camera3D)
-			if from != null:
-				var back := (from.global_position - _lens_focus) * Vector3(1, 0, 1)
-				var at := _lens_focus + back.normalized() * clampf(back.length() * 0.6, 4.6, 7.5) + Vector3(0, 0.7, 0)
+			var at := show_from()
+			if at == Vector3.INF:
+				if _show_off == Vector3.INF:
+					_show_off = _pick_show_off()
+				at = _lens_focus + _show_off
 				at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
-				if back.length() > 5.0 and _lens_room(at, _lens_focus) and _lens_open():
+				if _show_off != Vector3.ZERO and flat(pony.global_position, at) < 2.6:
+					# She has walked up to it: it goes and stands somewhere else.
+					_show_off = _pick_show_off()
+					at = _lens_focus + _show_off
+				# (Glides there.)
+				_show_at = at if _show_at == Vector3.INF else _show_at.lerp(at, 1.0 - exp(-4.0 * delta))
+				at = _show_at
+			if _show_off != Vector3.ZERO:
+				if _lens_open():
 					into = true
 					_lens_at = Transform3D(Basis.looking_at(_lens_focus - at, Vector3.UP), at)
 	else:
 		_lens_focus = Vector3.INF
+		_show_off = Vector3.INF
+		_show_at = Vector3.INF
 	_lens_move(delta, into, SHOW_FOV, 0.7)
+	# Backed up against something, your own shoulder was the whole of the show: see through it.
+	var cam := get_viewport().get_camera_3d()
+	var close := phase == &"show" and _show_live and cam != null and flat(cam.global_position, player.global_position) < 3.0
+	if close or _show_hide > 0.0:
+		_show_hide = move_toward(_show_hide, 1.0 if close else 0.0, delta / 0.3)
+		_fade_you(_show_hide, false)
+
+
+## Where the lens stands for the show, from what it looks at, kept to for all of it: your side if
+## it can, round and up from there till nothing is in the way. (It was measured from your own camera
+## every frame, and with that squeezed up against a tree there was no shot at all: Sweetie Belle's
+## first notes were watched past your own legs.) ZERO: nowhere.
+var _show_off := Vector3.INF
+var _show_at := Vector3.INF
+var _show_hide := 0.0
+
+
+func _pick_show_off() -> Vector3:
+	var back := (player.global_position - _lens_focus) * Vector3(1, 0, 1)
+	var dir := back.normalized() if back.length() > 0.5 else Vector3.BACK
+	var far := clampf(back.length() * 0.75, 5.0, 7.5)
+	for up: float in [0.9, 2.6, 4.2, 7.2]:
+		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]:
+			var off := dir.rotated(Vector3.UP, turn) * far + Vector3(0, up, 0)
+			var at := _lens_focus + off
+			at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
+			var you := Geometry3D.get_closest_point_to_segment(player.global_position + Vector3(0, 1, 0), _lens_focus, at)
+			if you.distance_to(player.global_position + Vector3(0, 1, 0)) < 1.5 or not _lens_room(at, _lens_focus):
+				continue
+			# (Nor your own face filling half of it, nor a barrel.)
+			var from_lens := (player.global_position - at) * Vector3(1, 0, 1)
+			if from_lens.length() < 4.0 and from_lens.dot(-off * Vector3(1, 0, 1)) > 0.0:
+				continue
+			# (Nor hers: Minuette walked up to it and looked in.)
+			var shut := flat(pony.global_position, at) < 3.0
+			for box in _prop_boxes():
+				shut = shut or box.has_point(at) or box.intersects_segment(at, at.lerp(_lens_focus, 0.6)) != null
+			if not shut:
+				return off
+	return Vector3.ZERO
 
 
 func _run_lens(delta: float) -> void:
-	if _out_t < (1.5 if _ending == &"lap" else 0.2):
+	if _out_t < (1.4 if _ending == &"lap" else 0.15):
 		return
-	var into := _out_t < _outro_len() - 0.5
-	if into:
-		if _lens_k == 0.0 or _lens == null:
-			for side: float in [_lens_side, -_lens_side]:
-				if _lens_room(_lens_spot(side), pony.global_position + Vector3(0, 1.25, 0)):
-					_lens_side = side
-					break
-		var at := _lens_spot(_lens_side)
-		into = _lens_room(at, pony.global_position + Vector3(0, 1.25, 0)) and _lens_open()
+	var into := _out_t < _outro_len() - 0.45
+	if into and _measure_head():
+		if pony.call("is_dashing") and _out_t > _outro_len() * 0.45:
+			# (Up against something, still running: that is far enough. Milky Way kept her back to you.)
+			pony_to(pony.global_position, 1.0)
+			pony_face(player.global_position)
+		if _shot_way == Vector3.ZERO and not _no_shot and (not pony.call("is_dashing") or _out_t > _outro_len() * 0.5):
+			_shot_way = _shot_from(pony.global_position, _to_you())
+			if _shot_way == Vector3.ZERO:
+				# Only her own game is in the way (an hourglass, a balloon): it is over, so out it goes.
+				_past_props = true
+				_shot_way = _shot_from(pony.global_position, _to_you())
+				_past_props = false
+				if _shot_way != Vector3.ZERO:
+					_clear_props()
+			if _shot_way == Vector3.ZERO and not _hopped and flat(pony.global_position, player.global_position) > 4.6:
+				# She could not get to you (a house between: Pokey Pierce, ten metres off in a corner):
+				# a puff there, a puff here, and here she is.
+				_hopped = true
+				var to := _beside_spot(player.global_position)
+				puff(pony.global_position + Vector3(0, 0.8, 0), 2.4, Color(1, 1, 1, 0.9))
+				pony_to(to, 1.0)
+				pony.global_position = to + Vector3(0, 0.05, 0)
+				pony_face(player.global_position)
+				puff(to + Vector3(0, 0.8, 0), 2.4, Color(1, 1, 1, 0.9))
+				_shot_way = _shot_from(pony.global_position, _to_you())
+			_no_shot = _shot_way == Vector3.ZERO
+		elif _shot_way != Vector3.ZERO and _shot_way.dot(_to_you()) < 0.4:
+			# (She came round you after it was chosen, and her back was to it: Milky Way, Marble.)
+			_shot_way = _shot_from(pony.global_position, _to_you())
+			_shot_mid = Vector3.INF
+			_no_shot = _shot_way == Vector3.ZERO
+		into = _shot_way != Vector3.ZERO and _lens_open()
 		if into:
-			_lens_at = Transform3D(Basis.looking_at(pony.global_position + Vector3(0, 1.12, 0) - at, Vector3.UP), at)
-	_lens_move(delta, into, LENS_FOV, 0.5)
+			var fr := _head_frame(_shot_way)
+			if _shot_mid == Vector3.INF:
+				_shot_mid = fr[0]
+				_shot_h = fr[1]
+			else:
+				var k := 1.0 - exp(-(12.0 if pony.call("is_dashing") else 4.0) * delta)
+				_shot_mid = _shot_mid.lerp(fr[0], k)
+				_shot_h = lerpf(_shot_h, maxf(float(fr[1]), _shot_h - 0.2), k)
+			var at := _shot_mid + _shot_way * _shot_back + Vector3(0, 0.12, 0)
+			_lens_at = Transform3D(Basis.looking_at(_shot_mid - at, Vector3.UP), at)
+			_shot_hide = _shot_hide or _in_shot(at, _shot_mid, _shot_h)
+			# What she says is read across the foot of the picture: over her head it was cut off.
+			for c in pony.get_children():
+				if c is Label3D and c.has_meta(&"bark"):
+					var up := pony.global_position + Vector3(0, 2.55, 0)
+					(c as Label3D).global_position = up.lerp(_shot_mid - Vector3(0, _shot_h * 0.36, 0) + _shot_way * 0.7, smoothstep(0.0, 1.0, _lens_k))
+	else:
+		into = false
+	_lens_move(delta, into, _shot_fov(_shot_h), 0.5)
+	if _shot_hide:
+		_hide_k = move_toward(_hide_k, 1.0 if into and _lens_k > 0.3 else 0.0, delta / 0.25)
+		_fade_you(_hide_k)
+
+
+var _no_shot := false
+var _hopped := false
+var _hide_k := 0.0
+
+
+## From her to you, flat: the way she faces for it.
+func _to_you() -> Vector3:
+	var d := (player.global_position - pony.global_position) * Vector3(1, 0, 1)
+	return d.normalized() if d.length() > 0.2 else way_of(pony)
 
 
 func _put_lens_away() -> void:
+	_fade_you(0.0)
 	if _lens != null and is_instance_valid(_lens):
 		if _lens.current and is_instance_valid(_lens_was):
 			_lens_was.make_current()
@@ -482,7 +896,7 @@ func ending(s: float, _d: float) -> void:
 			# Straight over to you, and up she goes.
 			if _on_beat(0, s, 0.0):
 				pony_act(&"hop")
-			if _on_beat(1, s, 0.5) and flat(pony.global_position, you) > 3.1:
+			if _on_beat(1, s, 0.5) and flat(pony.global_position, you) > 4.8:
 				pony_to(near, 7.0)
 			if _on_beat(2, s, 1.35):
 				pony_face(you)
@@ -493,10 +907,12 @@ func ending(s: float, _d: float) -> void:
 			if _on_beat(0, s, 0.0):
 				sound(&"race_gallop")
 				set_meta(&"lap", atan2(pony.global_position.x - you.x, pony.global_position.z - you.z))
-			if s < 1.5:
-				var a := float(get_meta(&"lap")) + s * TAU / 1.5 + 0.5
+			if s < 1.3:
+				_shot_way = Vector3.ZERO
+				var a := float(get_meta(&"lap")) + s * TAU / 1.3 + 0.5
 				pony_to(you + Vector3(sin(a), 0, cos(a)) * 2.4, 9.0)
-			if _on_beat(1, s, 1.55):
+			if _on_beat(1, s, 1.35):
+				pony_to(pony.global_position, 1.0)
 				pony_face(you)
 				pony_act(&"rear")
 				hearts(4)
@@ -509,7 +925,7 @@ func ending(s: float, _d: float) -> void:
 				hearts(5)
 		&"creep":
 			# A step, another, and she is beside you.
-			if _on_beat(0, s, 0.3):
+			if _on_beat(0, s, 0.3) and flat(pony.global_position, you) > 3.0:
 				pony_to(near, 2.4)
 			if _on_beat(1, s, 1.6):
 				pony_face(you)
@@ -535,7 +951,6 @@ func ending(s: float, _d: float) -> void:
 				pony_act(&"rear")
 				burst(pony.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.85, 0.35), 8)
 			if _on_beat(1, s, 1.3):
-				pony_to(near, 5.0)
 				hearts(4)
 		&"sparkle":
 			# Her magic, in a ring round the two of you.
@@ -1001,15 +1416,16 @@ func arena(radius := 7.0) -> Vector3:
 				var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
 				var rim := c + Vector3(cos(b), 0, sin(b)) * out
 				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
-					n += 1
+					# (Ground under leaves is half as good: the camera has to see it.)
+					n += 1 if under_tree(rim) else 2
 			# She walks there in a straight line, and so do you: not round a house (reel
 			# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
 			if ring > 0.0 and not open_line(pony.global_position, c):
-				n -= 9
+				n -= 18
 			if n > best_n:
 				best_n = n
 				best = on_ground(c)
-			if n == 24:
+			if n == 48:
 				_arena_c = best
 				return best
 	_arena_c = best

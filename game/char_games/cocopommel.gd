@@ -1,14 +1,18 @@
 extends "res://char_games/char_game.gd"
-## COCO POMMEL: her scarf, Rarity's gift. White wind streaks blow steadily one way across the
-## meadow. She shows it: a gust snatches the scarf from her neck and it tumbles off downwind;
-## she reaches after it. Then you: chase it. It rests on the grass a moment (a soft ring
-## under it), then the next gust lifts it and it flutters on downwind; get near and it may
-## skip away. Press E when it is right by you (on the grass or in the air) to catch it.
-## A grab from too far away (or at it sailing high overhead) swipes at air (soft fail). Caught = win; she gets it back.
+## COCO POMMEL: her scarf, Rarity's gift. White wind streaks blow one way across the meadow, and a
+## gust has it off her neck. Run it down (no button): the first three times you are nearly on it, it
+## slips off again downwind. Then the big gust: up it goes, high as a kite, and comes down slowly,
+## swinging from side to side over its own shadow. Be under it when it lands and it comes down round
+## your own neck; anywhere else and the next gust has it up again (soft fail). Then walk it home to
+## her, and she winds it on.
+## SHOW: the gust, the scarf, and she reaches after it.
+## (2026-12-22: it was run up and press E, nine seconds.)
 
-const GRAB := 1.6
-const SWIPE := 4.2
+const NEARLY := 2.6
+const UNDER := 1.35
 const SCARF := Color(0.35, 0.8, 0.85)
+const UP_HIGH := 9.0
+const RISE := 1.1
 
 var _built := false
 var dir := Vector3(0, 0, 1)
@@ -19,9 +23,10 @@ var scarf: Node3D
 var segs: Array[Node3D] = []
 var worn: Node3D
 var _sk: Skeleton3D
+var _sk_of: Node3D
 var rest_ring: Node3D
 var streaks: Array[Node3D] = []
-## worn, rest, warn, fly, caught
+## worn, rest, warn, fly, kite (up and coming down), yours, caught
 var st: StringName = &"worn"
 var st_t := 0.0
 var fly_from := Vector3.ZERO
@@ -29,11 +34,17 @@ var fly_to := Vector3.ZERO
 var fly_len := 0.9
 var rest_len := 1.8
 var teases := 3
+var fall_len := 4.6
+var drift_from := Vector3.ZERO
+var drift_to := Vector3.ZERO
+var shadow: Decal
+var _swing := 1.0
 var rng := RandomNumberGenerator.new()
 
 
 func begin() -> void:
-	timeout = 30.0
+	timeout = 40.0
+	fall_len = by_tier(4.6, 4.2, 3.8)
 	show_seconds = 3.6
 
 
@@ -81,6 +92,8 @@ func _build() -> void:
 	rest_ring = marker(home, Color(0.6, 0.95, 1.0))
 	rest_ring.scale = Vector3(1.2, 1, 1.2)
 	rest_ring.visible = false
+	shadow = ground_paint(home, Color(0.05, 0.12, 0.2, 0.75), 1.0)
+	shadow.visible = false
 	_wear()
 
 
@@ -126,27 +139,34 @@ func _joint(k: int, flap: float) -> Vector3:
 
 ## The wound scarf on her neck, following it as she nods and hops.
 func _wrap_neck() -> void:
-	var at := pony.global_position + way_of(pony) * 0.3 + Vector3(0, 1.15, 0)
+	var who := player if st == &"yours" else pony
+	if who != _sk_of:
+		_sk = null
+		_sk_of = who
+	var at := who.global_position + way_of(who) * 0.3 + Vector3(0, 1.15, 0)
 	var up := Vector3.UP
 	if _sk == null:
-		var found := pony.find_children("*", "Skeleton3D", true, false)
-		_sk = found[0] as Skeleton3D if not found.is_empty() else null
+		var all := who.find_children("*", "Skeleton3D", true, false)
+		_sk = all[0] as Skeleton3D if not all.is_empty() else null
 	if _sk != null:
 		var lo := _sk.find_bone("DEF_Neck")
 		var hi := _sk.find_bone("DEF_Head")
+		if lo < 0 or hi < 0:
+			lo = _sk.find_bone("Neck")
+			hi = _sk.find_bone("Head")
 		if lo >= 0 and hi >= 0:
 			var a := _sk.global_transform * _sk.get_bone_global_pose(lo).origin
 			var b := _sk.global_transform * _sk.get_bone_global_pose(hi).origin
 			at = a.lerp(b, 0.4)
 			up = (b - a).normalized()
-	var x := up.cross(way_of(pony)).normalized()
+	var x := up.cross(way_of(who)).normalized()
 	worn.global_transform = Transform3D(Basis(x, up, x.cross(up)), at)
 
 
 func _scarf(delta: float) -> void:
 	st_t += delta
 	# Round her neck it is the wound scarf; loose, one strip of knit bending through its joints.
-	var on_her := st == &"worn" or st == &"caught"
+	var on_her := st == &"worn" or st == &"caught" or st == &"yours"
 	worn.visible = on_her
 	scarf.visible = not on_her
 	var flap := 1.0 if st == &"fly" or st == &"warn" else 0.08
@@ -171,6 +191,10 @@ func _scarf(delta: float) -> void:
 				rest_ring.visible = true
 				rest_ring.global_position = on_ground(scarf.global_position) + Vector3(0, 0.05, 0) + scarf.global_basis.z * 0.9
 		&"rest":
+			pass
+		&"kite":
+			_kiting()
+		&"yours":
 			pass
 		&"warn":
 			scarf.global_position.y = ground(scarf.global_position.x, scarf.global_position.z) + 0.1 + absf(sin(st_t * 20.0)) * 0.15
@@ -198,62 +222,156 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	_scarf(delta)
-	var d := flat(player.global_position, scarf.global_position)
-	if st == &"rest" or st == &"warn":
-		# Get close and it skips away from you on a puff (three times); otherwise the next
-		# gust (a flutter first) takes it after a rest.
-		if teases > 0 and d < 2.8:
-			teases -= 1
-			var away := scarf.global_position - player.global_position
-			away.y = 0.0
-			_lift(rng.randf_range(4.5, 6.0), away.normalized() * 0.8)
-		elif st == &"rest" and st_t >= rest_len:
-			st = &"warn"
-			st_t = 0.0
-		elif st == &"warn" and st_t >= 0.45:
-			_lift(rng.randf_range(4.0, 5.5))
+	match st:
+		&"rest", &"warn":
+			var d := flat(player.global_position, scarf.global_position)
+			if teases <= 0:
+				_up()
+			elif d < NEARLY and st_t > 0.15:
+				# All but on it, and it is off again.
+				teases -= 1
+				found += 1
+				var away := (scarf.global_position - player.global_position) * Vector3(1, 0, 1)
+				_lift(rng.randf_range(4.5, 6.0), away.normalized() * 0.8)
+				puff(on_ground(scarf.global_position) + Vector3(0, 0.3, 0), 1.2, Color(1, 1, 1, 0.8))
+				scene_cue(&"whoosh_by", -10.0, 1.5)
+				pony_act(&"startle")
+			elif st == &"rest" and st_t >= rest_len * 2.0:
+				st = &"warn"
+				st_t = 0.0
+			elif st == &"warn" and st_t >= 0.45:
+				_lift(rng.randf_range(3.0, 4.0))
+		&"yours":
+			# Round your neck, till you are home with it.
+			var home_way := flat(player.global_position, pony.global_position)
+			if home_way < 2.7:
+				_give()
+			elif home_way > 30.0:
+				fail()
+		&"caught":
+			if st_t > 0.9:
+				win()
+
+
+## How often it has slipped you (and a good face for each).
+var found := 0
+
+
+# --- high as a kite -----------------------------------------------------------------------
+
+func _up() -> void:
+	st = &"kite"
+	st_t = 0.0
+	rest_ring.visible = false
+	fly_from = scarf.global_position
+	drift_from = on_ground(scarf.global_position)
+	# Never down on top of you: somewhere else in the meadow, in the open.
+	var best := home
+	var most := -INF
+	for k in 12:
+		var a := TAU * k / 12.0 + rng.randf() * 0.4
+		var p := home + Vector3(sin(a), 0, cos(a)) * rng.randf_range(3.6, 6.6)
+		if not is_open(p, 0.9) or not open_line(home, p):
+			continue
+		var far := flat(p, player.global_position)
+		var v := (minf(far, 8.0) if far > 4.6 else -9.0) - (4.0 if under_tree(p, 2.6) else 0.0)
+		if v > most:
+			most = v
+			best = p
+	drift_to = on_ground(best)
+	_swing = 1.0 if rng.randf() < 0.5 else -1.0
+	shadow.visible = true
+	sound(&"boom_launch", fly_from)
+	burst(fly_from + Vector3(0, 0.4, 0), Color(0.9, 0.98, 1.0), 12, 0.2)
+	pony_act(&"startle")
+	show_mood(&"oh", 2.0)
+
+
+## Where its shadow is `k` of the way down: it swings out to one side, then the other, less each time.
+func _drift(k: float) -> Vector3:
+	var way := (drift_to - drift_from) * Vector3(1, 0, 1)
+	var side := way.normalized().cross(Vector3.UP) if way.length() > 0.1 else right
+	return on_ground(drift_from.lerp(drift_to, smoothstep(0.0, 0.85, k)) + side * _swing * sin(k * TAU * 1.5) * 2.3 * (1.0 - k))
+
+
+func _kiting() -> void:
+	if st_t < RISE:
+		var u := st_t / RISE
+		scarf.global_position = fly_from + Vector3(0, UP_HIGH * sin(u * PI * 0.5), 0)
+		shadow.global_position = on_ground(scarf.global_position)
+		shadow.scale = Vector3.ONE * lerpf(1.0, 0.45, u)
+		return
+	var k := clampf((st_t - RISE) / (fall_len * (1.35 if eased else 1.0)), 0.0, 1.0)
+	var at := _drift(k)
+	scarf.global_position = at + Vector3(0, lerpf(UP_HIGH, 1.35, k), 0)
+	scarf.rotation.z = sin(k * TAU * 1.5) * 0.5 * (1.0 - k)
+	# The nearer the ground, the wider and brighter where it will be.
+	shadow.global_position = at
+	shadow.scale = Vector3.ONE * lerpf(0.45, 1.25, k)
+	rest_ring.visible = k > 0.35
+	rest_ring.global_position = on_ground(drift_to) + Vector3(0, 0.05, 0)
+	if k < 1.0:
+		return
+	shadow.visible = false
+	rest_ring.visible = false
+	if flat(player.global_position, at) <= UNDER * (1.4 if eased else 1.0):
+		st = &"yours"
+		st_t = 0.0
+		found += 2
+		sound(&"sparkle", at)
+		sound(&"dig_gem_7", at)
+		burst(at + Vector3(0, 1.4, 0), SCARF, 14, 0.12)
+		if player.has_method("play_once"):
+			player.call("play_once", &"jump")
+		pony_act(&"hop")
+		pony_face(player.global_position)
+		ground_cue(pony.global_position, Color(1.0, 0.85, 0.4), 1.7, 2.6)
+	else:
+		puff(at + Vector3(0, 0.3, 0), 1.2, Color(1, 1, 1, 0.8))
+		fail()
+
+
+## Off your neck and onto hers.
+func _give() -> void:
+	st = &"caught"
+	st_t = 0.0
+	pony_face(player.global_position)
+	pony_act(&"nod")
+	sound(&"sparkle", pony.global_position)
+	for i in 5:
+		glint(pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.5 + 0.15 * i, randf_range(-0.5, 0.5)), SCARF)
 
 
 func can_act() -> bool:
-	return st != &"caught" and st != &"worn" and flat(player.global_position, scarf.global_position) < SWIPE
-
-
-## Within reach: close, and low enough to grab (high in a gust it sails over you); not out of the
-## air until it has given you the slip three times (reel 2026-12-22: caught in five seconds).
-func _reachable() -> bool:
-	return (teases <= 0 or st != &"fly") and flat(player.global_position, scarf.global_position) <= GRAB \
-		and scarf.global_position.y - ground(scarf.global_position.x, scarf.global_position.z) < 1.0
+	return false
 
 
 func act() -> void:
-	if not _reachable():
-		fail()
-		return
-	st = &"caught"
-	rest_ring.visible = false
-	_scarf(0.0)
-	scarf.global_position = pony.global_position + Vector3(0, 1.05, 0)
-	sound(&"sparkle", pony.global_position)
-	win()
+	pass
 
 
+## The next gust has it up again, from where it lies.
 func reset_round() -> void:
-	# A swipe at air: the scarf flutters on, a little gust puff.
 	pony_act(&"shake")
+	scarf.global_position = on_ground(scarf.global_position) + Vector3(0, 0.1, 0)
+	teases = 0
+	st = &"rest"
+	st_t = 0.0
 
 
 func make_easier() -> void:
 	rest_len = 3.0
-	teases = 0
+	teases = mini(teases, 1)
 	fly_len = 1.5
 
 
 func bot(want_win: bool) -> Dictionary:
 	if scarf == null or phase == &"show":
 		return {}
-	var at := scarf.global_position
-	if want_win:
-		return {"to": at, "act": _reachable() and flat(player.global_position, at) < 1.2 and int(t * 4.0) % 2 == 0}
-	# Wrong: grab from too far away, never closing in.
-	var d := flat(player.global_position, at)
-	return {"to": at if d > 3.4 else Vector3.INF, "act": d > 2.2 and int(t * 2.0) % 2 == 0}
+	if st == &"yours":
+		return {"to": pony.global_position}
+	if st == &"kite":
+		if want_win:
+			return {"to": shadow.global_position if st_t < RISE + fall_len * 0.5 else drift_to}
+		return {"to": drift_to + (drift_to - home).normalized() * 4.0}
+	return {"to": scarf.global_position}

@@ -1,11 +1,18 @@
 extends "res://char_games/char_game.gd"
-## CHEERILEE: pop quiz, all pictures. She puts a picture up on her chalkboard (an apple, a
-## cloud, a rock, a flower); three pads hold three pictures; stand on the one that matches and
-## press E. Right: a gold star on the board. Wrong: that picture wobbles, she shakes her head
-## (soft miss), same question. Three questions.
-## SHOW: she puts up an apple, trots to the apple pad, taps it, a gold star.
+## CHEERILEE: pop quiz, all pictures. She puts one up on her chalkboard, three stools hold three
+## answers; stand by the right one and press E. Four questions, each its own kind:
+##   the same    an apple on the board, and one of the three is an apple
+##   its shadow  only the dark shape of it is up there
+##   how many    two flowers on the board: which stool has two?
+##   remember    you see all three, presents drop over them, and only then does she ask
+## Right: a gold star along the board, and her pupils (two hens and a bunny) hop. Wrong: that one
+## wobbles and she shakes her head (soft miss), same question.
+## SHOW: she puts up an apple, trots to the apple, taps it, a gold star.
+## (2026-12-22: it was the first kind, three times.)
 
-const ROUNDS := 3
+const CrittersScript := preload("res://encounters/critters.gd")
+const QUIZ: Array[StringName] = [&"same", &"shadow", &"count", &"memory"]
+const PEEK := 2.0
 const KINDS: Array[StringName] = [&"apple", &"cloud", &"rock", &"flower"]
 
 var toward := Vector3.BACK
@@ -23,6 +30,12 @@ var stars := 0
 var cool := 0.0
 var her_spot := Vector3.ZERO
 var _shown := 0
+var question := -1
+var lids: Array[Node3D] = []
+var peek := 0.0
+## Right, and the star going up: the next question after it.
+var _then := 0.0
+var pupils: Array[Node3D] = []
 
 
 var _set_up := false
@@ -67,6 +80,12 @@ func _setup() -> void:
 		pad_rings.append(r)
 		pad_kind.append(&"")
 		pad_items.append(null)
+	for k in 3:
+		var p: Node3D = CrittersScript.bunny() if k == 1 else CrittersScript.chicken(Color(1.0, 0.95, 0.85) if k == 0 else Color(0.8, 0.45, 0.25))
+		add_child(p)
+		p.global_position = on_ground(her_spot + toward * (1.4 + 0.5 * k) - across * (2.2 + 0.55 * k))
+		p.look_at(Vector3(board_at.x, p.global_position.y, board_at.z), Vector3.UP)
+		pupils.append(p)
 	_ask(&"apple")
 
 
@@ -86,15 +105,30 @@ func demo(_d: float, st: float) -> void:
 
 
 func start_play() -> void:
+	question = 0
 	_ask(_pick_new())
 
 
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
-	if shown != null:
+	if _then > 0.0:
+		_then -= delta
+		if _then <= 0.0:
+			if stars >= QUIZ.size() + 1:
+				win()
+				return
+			question += 1
+			_ask(_pick_new())
+		return
+	if peek > 0.0:
+		peek -= delta
+		if peek <= 0.0:
+			_cover()
+	var still := question >= 0 and QUIZ[question] == &"count"
+	if shown != null and not still:
 		shown.rotation.y += delta * 1.2
 	for i in 3:
-		if pad_items[i] != null:
+		if pad_items[i] != null and not still:
 			pad_items[i].rotation.y += delta * 1.2
 	if pony != null and not pony.call("is_dashing"):
 		pony_face(player.global_position)
@@ -103,21 +137,23 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return cool <= 0.0 and _on_pad() >= 0
+	return cool <= 0.0 and _then <= 0.0 and peek <= 0.0 and _on_pad() >= 0
 
 
 func act() -> void:
 	var i := _on_pad()
 	cool = 0.6
 	if pad_kind[i] == answer:
+		_uncover(i)
 		_star()
 		pony_act(&"hop")
-		if stars >= ROUNDS + 1:
-			win()
-			return
-		_ask(_pick_new())
+		burst(pad_items[i].global_position, Color(1.0, 0.82, 0.2), 10, 0.0)
+		var up := pad_items[i].create_tween()
+		up.tween_property(pad_items[i], "position:y", pad_items[i].position.y + 0.6, 0.18).set_ease(Tween.EASE_OUT)
+		up.tween_property(pad_items[i], "position:y", pad_items[i].position.y, 0.2).set_ease(Tween.EASE_IN)
+		_then = 0.75
 		return
-	var it := pad_items[i]
+	var it := lids[i] if lids.size() == 3 else pad_items[i]
 	var tw := it.create_tween()
 	for k in 3:
 		tw.tween_property(it, "position:x", it.position.x + 0.15, 0.05)
@@ -127,8 +163,13 @@ func act() -> void:
 	fail()
 
 
+## (Forgot which? All three again.)
 func reset_round() -> void:
-	pass
+	if QUIZ[question] == &"memory":
+		for i in 3:
+			_uncover(i)
+		lids.clear()
+		peek = PEEK
 
 
 func make_easier() -> void:
@@ -163,6 +204,9 @@ func _pick_new() -> StringName:
 	for k in KINDS:
 		if not asked.has(k):
 			left.append(k)
+	# (Counted: flowers or apples, which stand well in a row.)
+	if question == 2:
+		left = [&"apple", &"flower"]
 	if left.is_empty():
 		left = KINDS.duplicate()
 	return left[randi() % left.size()]
@@ -174,9 +218,22 @@ func _ask(kind: StringName) -> void:
 	asked.append(kind)
 	if shown != null:
 		shown.queue_free()
+	for l in lids:
+		if is_instance_valid(l):
+			l.queue_free()
+	lids.clear()
+	var q: StringName = QUIZ[question] if question >= 0 else &"same"
+	if q == &"count":
+		_ask_count(kind)
+		return
 	shown = _item(kind)
 	shown.global_position = board_at + Vector3(0, 1.8, 0) + toward * 0.4
 	shown.scale = Vector3(1.6, 1.6, 1.6)
+	if q == &"shadow":
+		tint(shown, Color(0.05, 0.04, 0.12), 0.0)
+	elif q == &"memory":
+		shown.visible = false
+		peek = PEEK
 	var others: Array[StringName] = []
 	for k in KINDS:
 		if k != kind:
@@ -197,12 +254,74 @@ func _ask(kind: StringName) -> void:
 	sound(&"ui_page", board_at)
 
 
+## How many: one, two and three of it, on the stools in any order.
+func _ask_count(kind: StringName) -> void:
+	var n := 1 + randi() % 3
+	shown = _few(kind, n)
+	shown.global_position = board_at + Vector3(0, 1.8, 0) + toward * 0.4
+	shown.scale = Vector3.ONE * 1.25
+	var all := [1, 2, 3]
+	all.shuffle()
+	for i in 3:
+		if pad_items[i] != null:
+			pad_items[i].queue_free()
+		pad_items[i] = _few(kind, all[i])
+		pad_items[i].global_position = pads[i] + Vector3(0, 1.05, 0)
+		pad_kind[i] = kind if int(all[i]) == n else &""
+		if int(all[i]) == n:
+			right = i
+		pad_rings[i].scale = Vector3(0.75, 1.0, 0.75)
+	sound(&"ui_page", board_at)
+
+
+## `n` of a thing in a row (three: one on top), facing the class.
+func _few(kind: StringName, n: int) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	for k in n:
+		var it := _item(kind)
+		it.reparent(root, false)
+		it.scale = Vector3.ONE * 0.75
+		it.position = Vector3(0, 0.5, 0) if k == 2 else Vector3((k - 0.5) * 0.56 if n > 1 else 0.0, 0, 0)
+	root.rotation.y = atan2(toward.x, toward.z)
+	return root
+
+
+## Presents over all three, and up goes the question.
+func _cover() -> void:
+	lids.clear()
+	for i in 3:
+		var l := model(&"present", pads[i] + Vector3(0, 2.6, 0), 0.6, toward)
+		lids.append(l)
+		var it := pad_items[i]
+		var tw := l.create_tween()
+		tw.tween_property(l, "global_position", pads[i] + Vector3(0, 0.62, 0), 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(it.hide)
+	sound(&"delivery_thud", board_at)
+	shown.visible = true
+	shown.scale = Vector3.ONE * 0.2
+	shown.create_tween().tween_property(shown, "scale", Vector3.ONE * 1.6, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.25)
+	cool = 0.5
+
+
+func _uncover(i: int) -> void:
+	if lids.size() == 3 and is_instance_valid(lids[i]):
+		puff(lids[i].global_position + Vector3(0, 0.4, 0), 1.0, Color(1, 1, 1, 0.8))
+		lids[i].queue_free()
+		pad_items[i].visible = true
+
+
 ## A gold star appears in the row along the top of the board.
 func _star() -> void:
 	var s := _star_mesh()
-	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.45)
+	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.35)
 	stars += 1
 	sound(&"sparkle", board_at)
+	for p in pupils:
+		var y := ground(p.global_position.x, p.global_position.z)
+		var tw := p.create_tween()
+		tw.tween_property(p, "position:y", y + 0.45, 0.15).set_ease(Tween.EASE_OUT).set_delay(randf() * 0.15)
+		tw.tween_property(p, "position:y", y, 0.17).set_ease(Tween.EASE_IN)
 
 
 func _star_mesh() -> Node3D:

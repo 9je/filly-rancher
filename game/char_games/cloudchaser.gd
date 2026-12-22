@@ -4,7 +4,8 @@ extends "res://char_games/char_game.gd"
 ## She shows it: trots up to the first cloud and bucks it; it puffs white and sails off.
 ## Then you: run to each cloud and press E beside it to buck it away. A cloud that reaches
 ## the blanket rains on the cake (soft fail: it splashes, the cloud drifts back to where it
-## came from and tries again). Three clouds bucked = win.
+## came from and tries again). Two of those, and then the big dark one: buck it and it breaks in
+## two, one going round each side. See both off and the sun is out on the picnic.
 
 const SPEED := 1.25
 const LOW := 1.5
@@ -51,10 +52,19 @@ func _build() -> void:
 	blanket = open_spot(home + dir * 3.5, 1.5, 3.0)
 	model(&"picnic_blanket", blanket, 1.0, dir)
 	cake = model(&"cake", blanket + Vector3(0, 0.05, 0), 1.0, dir)
-	var sides := [right, -right, -dir]
+	# In over open grass (they came across the lake, and you waded out to meet them).
+	var ways: Array[Vector3] = []
+	for turn: float in [1.4, -1.4, 0.7, -0.7, 2.1, -2.1, 0.0, 2.8, 0.35, -0.35]:
+		var p := blanket + dir.rotated(Vector3.UP, turn) * 9.5
+		if is_open(p, 1.2) and open_line(blanket, p):
+			ways.append(on_ground(p))
+	while ways.size() < 3:
+		ways.append(open_spot(blanket + dir.rotated(Vector3.UP, 1.4 - 1.4 * ways.size()) * 7.0, 1.2, 4.0))
 	for i in 3:
-		var from := open_spot(blanket + (sides[i] as Vector3) * 12.0, 1.5, 4.0)
-		clouds.append(_make_cloud(from, 3.5 * i + 1.0))
+		clouds.append(_make_cloud(ways[i], [0.6, 3.4, 7.5][i]))
+	clouds[2]["big"] = true
+	(clouds[2]["node"] as Node3D).scale = Vector3.ONE * 1.8
+	tint(clouds[2]["body"], RAIN.darkened(0.45))
 	demo_cloud = _make_cloud(open_spot(home - right * 4.0 + dir * 1.5, 1.2, 3.0), 0.0)
 	pony_face(demo_cloud["node"].global_position)
 
@@ -88,6 +98,14 @@ func _drift(c: Dictionary, delta: float, to: Vector3) -> bool:
 			(c["shadow"] as Node3D).visible = true
 		return false
 	var p := n.global_position
+	if c.has("fling"):
+		# (Off the burst: fast, and only then in toward the cake.)
+		var f := (c["fling"] as Vector3) - p
+		f.y = 0.0
+		p += f.limit_length(9.0 * delta)
+		if f.length() < 0.3:
+			c.erase("fling")
+		to = p
 	var d := to - p
 	d.y = 0.0
 	if d.length() > 0.05:
@@ -162,7 +180,7 @@ func _rained(c: Dictionary) -> void:
 
 func _near_cloud() -> Dictionary:
 	for c in clouds:
-		if c["on"] and c["wait"] <= 0.0 and flat(player.global_position, (c["node"] as Node3D).global_position) < 2.0:
+		if c["on"] and c["wait"] <= 0.0 and not c.has("fling") and flat(player.global_position, (c["node"] as Node3D).global_position) < (2.6 if c.has("big") else 2.0):
 			return c
 	return {}
 
@@ -173,11 +191,36 @@ func can_act() -> bool:
 
 func act() -> void:
 	var c := _near_cloud()
+	if c.has("big"):
+		_split(c)
+		return
 	_buck(c, player.global_position)
 	pony_act(&"hop")
 	cleared += 1
 	if cleared >= clouds.size():
 		win()
+
+
+## Crack: two of it, flung out to either side, and round they come.
+func _split(c: Dictionary) -> void:
+	c["on"] = false
+	var n: Node3D = c["node"]
+	n.visible = false
+	(c["shadow"] as Node3D).visible = false
+	var at := on_ground(n.global_position)
+	puff(n.global_position, 3.0, Color(0.8, 0.84, 0.95, 0.9))
+	sound(&"boom_launch", at)
+	jolt(0.25)
+	clouds.erase(c)
+	show_mood(&"oh", 1.5)
+	pony_act(&"startle")
+	var out := ((at - blanket) * Vector3(1, 0, 1)).normalized()
+	for side: float in [-1.0, 1.0]:
+		var to := open_spot(blanket + out.rotated(Vector3.UP, side * 1.0) * 7.5, 1.0, 3.0)
+		var h := _make_cloud(at, 0.0)
+		h["from"] = to
+		h["fling"] = to
+		clouds.append(h)
 
 
 func reset_round() -> void:
@@ -206,7 +249,7 @@ func bot(want_win: bool) -> Dictionary:
 	var best: Dictionary = {}
 	var bd := 1e9
 	for c in clouds:
-		if c["on"] and c["wait"] <= 0.0:
+		if c["on"] and c["wait"] <= 0.0 and not c.has("fling"):
 			var d := flat(player.global_position, (c["node"] as Node3D).global_position)
 			if d < bd:
 				bd = d

@@ -4,7 +4,9 @@ extends "res://char_games/char_game.gd"
 ## she trails after it, then it floats over to you and becomes YOUR lantern, a warm pool of
 ## light on the ground around you. Then you: lead her to the lamppost. She follows while she
 ## stands in your light; walk too fast and she drops out of it, sits down lost (soft fail)
-## and waits for the light to come back to her. Bring her onto the road = win.
+## and waits for the light to come back to her. Halfway the lantern takes it into its head to go
+## off by itself: she stops where she is, in the dark, and you run it down (touch it and it is
+## yours again) and bring it back to her. Onto the road = win.
 
 const LIGHT := 4.5
 const HER_SPEED := 2.4
@@ -27,6 +29,13 @@ var met := false
 var follow_t := 0.0
 var light := LIGHT
 var her_speed := HER_SPEED
+
+
+## Off by itself: 0 not yet, 1 flying, 2 back with you.
+var stray := 0
+var stray_t := 0.0
+var stray_from := Vector3.ZERO
+var stray_to := Vector3.ZERO
 
 
 func begin() -> void:
@@ -123,8 +132,15 @@ func start_play() -> void:
 
 
 func step(delta: float, _dist: float) -> void:
-	lantern.global_position = player.global_position + Vector3(0, 2.2 + sin(t * 3.0) * 0.06, 0)
+	if stray == 1:
+		_strayed(delta)
+		return
+	var over := player.global_position + Vector3(0, 2.2 + sin(t * 3.0) * 0.06, 0)
+	lantern.global_position = lantern.global_position.lerp(over, 1.0 - exp(-14.0 * delta))
 	_place_pool(player.global_position)
+	if stray == 0 and met and not lost and flat(pony.global_position, goal) < flat(home, goal) * 0.55:
+		_off_it_goes()
+		return
 	var d := flat(player.global_position, pony.global_position)
 	if flat(pony.global_position, goal) < 1.8:
 		win()
@@ -157,6 +173,45 @@ func step(delta: float, _dist: float) -> void:
 			pony_to(at + (at - pony.global_position).normalized() * 0.5, her_speed)
 
 
+func _off_it_goes() -> void:
+	stray = 1
+	stray_t = 0.0
+	stray_from = lantern.global_position
+	var way := ((goal - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	stray_to = Vector3.INF
+	for turn: float in [1.3, -1.3, 1.8, -1.8, 0.8, -0.8, 2.6]:
+		var p := player.global_position + way.rotated(Vector3.UP, turn) * 8.0
+		if is_open(p, 1.0) and open_line(player.global_position, p) and not under_tree(p, 2.4):
+			stray_to = on_ground(p)
+			break
+	if stray_to == Vector3.INF:
+		stray_to = open_spot(player.global_position + way * 6.0, 1.0, 4.0)
+	lost = true
+	met = false
+	pony_to(pony.global_position, 1.0)
+	pony_act(&"startle")
+	show_mood(&"oh", 2.0)
+	scene_cue(&"fall_whistle", -8.0, 1.6)
+	her_ring.global_position = on_ground(pony.global_position)
+
+
+## Bobbing off over the grass like a firefly, and round and round where it stops.
+func _strayed(delta: float) -> void:
+	stray_t += delta
+	var k := smoothstep(0.0, 1.0, minf(stray_t / 1.3, 1.0))
+	var ring_at := Vector3(cos(stray_t * 2.6), 0, sin(stray_t * 2.6)) * 0.9 * k
+	lantern.global_position = stray_from.lerp(stray_to + Vector3(0, 1.7, 0), k) + ring_at + Vector3(0, 0.25 * sin(stray_t * 7.0), 0)
+	_place_pool(lantern.global_position)
+	if int(stray_t / 0.2) != int((stray_t - delta) / 0.2):
+		glint(lantern.global_position, Color(1.0, 0.85, 0.4))
+	if stray_t > 0.9 and flat(player.global_position, lantern.global_position) < 1.7:
+		stray = 2
+		her_ring.visible = true
+		sound(&"sparkle", lantern.global_position)
+		burst(lantern.global_position, Color(1.0, 0.85, 0.4), 12, 0.0)
+		jolt(0.08)
+
+
 func reset_round() -> void:
 	sound(&"ui_back")
 
@@ -171,6 +226,8 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if phase == &"show":
 		return {}
+	if stray == 1 and want_win:
+		return {"to": stray_to}
 	var past := goal + (goal - home).normalized() * 2.0
 	if not want_win:
 		if not met:
