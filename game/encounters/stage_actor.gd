@@ -108,9 +108,13 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 	acting.say_line(env)
 	if cin != null:
 		cin.line(text, id)
+		cin.speaking = text
 		get_tree().create_timer(seconds + 0.35).timeout.connect(func() -> void:
-			if cin.playing:
-				cin.line(""))
+			# Only her own line: a later one is not hers to clear.
+			if cin.speaking == text:
+				cin.speaking = ""
+				if cin.playing:
+					cin.line(""))
 	return seconds
 
 

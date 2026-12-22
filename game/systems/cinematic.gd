@@ -62,6 +62,8 @@ var _was_current: Camera3D
 var _top: ColorRect
 var _bottom: ColorRect
 var _caption: Label
+## The spoken line on screen (StageActor.speak), "" when she has finished it.
+var speaking := ""
 var _skip_hint: Label
 var _skip_fill: ColorRect
 var _skip_ring: HoldRing
@@ -178,6 +180,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	# The game camera's see-through tube and fades off for the scene (camera_rig.gd
 	# release_lens: a frozen rig would leave them cutting through the scene's own shots).
 	get_tree().call_group(CameraRig.LENS_GROUP, &"release_lens")
+	speaking = ""
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
 	# Temporal AA while a scene plays: its slow, smooth cameras are where TAA is at its best,
@@ -282,7 +285,11 @@ func _shot(shot: Dictionary) -> void:
 		_cap_scale = 1.0
 		_caption.text = caption
 		_place_caption()
-	_cap_target = 1.0 if caption != "" else 0.0
+	# But never a line still being said: a cut in the middle of it wiped it (Maud's "That's a
+	# rock. It's not Boulder." starts a tenth of a second before one, and was never seen).
+	if caption != "":
+		speaking = ""
+	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
 	var e := 0.0
 	while e < t and not _skip:
 		var dt := get_process_delta_time()
@@ -374,6 +381,7 @@ func _process(delta: float) -> void:
 ## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it). `size`
 ## scales its type (a whisper's tiny "yay." is 0.6); the next line is full size again.
 func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
+	speaking = ""
 	if text != "":
 		_cap_scale = size
 		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))

@@ -83,3 +83,50 @@ func test_only_a_held_esc_skips_and_space_or_e_never_do() -> void:
 	assert_lt(Time.get_ticks_msec() - t0, 3900, "before the shot ran out")
 	assert_eq(body.swallowed, 1, "a frozen body is told to forget the jump key on thaw")
 	assert_false(c.playing)
+
+
+## Maud's punchline starts a tenth of a second before a cut, and the cut wiped it (2026-12-22).
+func test_a_line_being_said_keeps_its_caption_over_a_cut() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var after := []
+	await c.play([
+		{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 0.2, "call": func() -> void:
+			c.line("That's a rock.")
+			c.speaking = "That's a rock."},
+		{"from": Vector3(1, 2, 5), "look": Vector3.ZERO, "time": 0.3, "call": func() -> void:
+			after.append(c.get("_cap_target"))
+			c.line("")},
+		{"from": Vector3(2, 2, 5), "look": Vector3.ZERO, "time": 0.2, "call": func() -> void:
+			after.append(c.get("_cap_target"))}], {"host": world})
+	assert_eq(after, [1.0, 0.0], "kept while she says it, gone once she has")
+
+
+class RunnerFake extends Node3D:
+	var ap := AnimationPlayer.new()
+
+	func _init() -> void:
+		var lib := AnimationLibrary.new()
+		for id in ["idle", "gallop"]:
+			var a := Animation.new()
+			a.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(id, a)
+		ap.add_animation_library(&"", lib)
+		add_child(ap)
+
+	func get_animation_player() -> AnimationPlayer:
+		return ap
+
+
+func test_a_player_caught_running_stands_through_the_scene() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var r := RunnerFake.new()
+	world.add_child(r)
+	r.ap.play(&"gallop")
+	var seen := []
+	await c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 0.2, "call": func() -> void:
+		seen.append(String(r.ap.current_animation))
+		seen.append(r.ap.can_process())}], {"host": world, "freeze": [r]})
+	assert_eq(seen, ["idle", true], "she stands, and breathes")
+	assert_eq(r.ap.process_mode, Node.PROCESS_MODE_INHERIT, "handed back as it was")
