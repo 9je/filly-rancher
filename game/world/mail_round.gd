@@ -328,7 +328,8 @@ func _lay() -> void:
 	if not _flag("mail_met") and not _at_wall():
 		for i in LITTER.size():
 			_lie(_root, letters_to()[i % 4], false, _g(LITTER[i].x, LITTER[i].y), i * 1.9)
-	if _flag("mail_dent"):
+	# If she is in there now, it comes out the other way (below).
+	if _flag("mail_dent") and not _alone:
 		_put(_root, &"derpy_dent", _w(DENT), 1.0, PI)
 	if _alone and (posted() > 0 or _flag("mail_met") or done()):
 		_bulge(1.0 if done() else 0.35 + 0.22 * posted())
