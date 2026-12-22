@@ -9,9 +9,13 @@ extends Node3D
 signal caught
 signal rose
 
+## What she is standing on, set by the place (everfree_story.gd): leaves and water are loud however
+## softly she goes (above 0, how loud), a lily pad is quiet however hard she lands (-1).
+static var underhoof := 0.0
+
 const GameProps := preload("res://world/game_props.gd")
 const TuningScript := preload("res://systems/tuning.gd")
-enum { HEAP, UP, SEEK, FALL }
+enum { HEAP, UP, SEEK, FALL, GONE }
 const HEARS := 11.0
 const REACH := 1.5
 ## The order it puts itself together in.
@@ -24,12 +28,17 @@ var wake := 0.0
 var home := Vector3.ZERO
 ## Set false once the wood is safe.
 var hears := true
+## A hunt: it is not listening any more, it is coming. Set by the bridge.
+var hunting := false
+## Where to put its feet next on the way to her (the bridge is narrow); empty: straight at her.
+var steer: Callable
 var parts := {}
 var _stand := {}
 var _heap := {}
 var _quiet := 0.0
 var _chase := 0.0
 var _stride := 0.0
+var pace := 1.0
 var _speed := 0.0
 var _rattle := 0.0
 var _was_air := false
@@ -74,6 +83,10 @@ func _noise(delta: float) -> float:
 		n = clampf(v / 6.0, 0.35, 1.0) * (1.6 if bool(player.call("is_sprinting")) else 1.0)
 	if _hop_left > 0.0:
 		n = maxf(n, 1.5)
+	if underhoof < 0.0:
+		return 0.0
+	if underhoof > 0.0 and v > 0.3 and not air:
+		n = maxf(n, underhoof)
 	return n
 
 
@@ -106,17 +119,21 @@ func _physics_process(delta: float) -> void:
 		UP:
 			_chase += delta
 			var run := TuningScript.f(&"player.run_speed")
-			var to := Vector3(d.x, 0, d.z).normalized()
+			var to := Vector3(d.x, 0, d.z)
+			if steer.is_valid():
+				to = (steer.call(global_position) as Vector3) - global_position
+				to.y = 0.0
+			to = to.normalized()
 			if _chase < 0.45:
 				_speed = 0.0
 			else:
-				_speed = lerpf(_speed, run * 1.1, delta * 3.0)
+				_speed = lerpf(_speed, run * (pace if hunting else 1.1), delta * 3.0)
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0.0, 1.0))
 			_go(delta)
 			if far < REACH:
 				state = FALL
 				caught.emit()
-			elif _quiet > 0.8 and far > REACH + 0.3 or _chase > 9.0 or far > 26.0 or home.distance_to(global_position) > 34.0:
+			elif not hunting and (_quiet > 0.8 and far > REACH + 0.3 or _chase > 9.0 or far > 26.0 or home.distance_to(global_position) > 34.0):
 				state = SEEK
 				_chase = 0.0
 		SEEK:
@@ -140,8 +157,33 @@ func _physics_process(delta: float) -> void:
 				state = HEAP
 
 
+## Up, now, whatever she does.
+func hunt(pace_: float) -> void:
+	hunting = true
+	pace = pace_
+	wake = 1.0
+	state = UP
+	_chase = 0.0
+	_wood(0.45, 3.0)
+
+
+## Flung off the bridge, in pieces.
+func fling() -> void:
+	state = GONE
+	hunting = false
+	_wood(0.6, 3.0)
+	for id in ORDER:
+		var n: Node3D = parts[id]
+		var tw := n.create_tween().set_parallel()
+		var side := randf_range(-1.0, 1.0)
+		tw.tween_property(n, "position", n.position + Vector3(side * 5.0, -26.0, randf_range(-4.0, 4.0)), 2.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_property(n, "rotation", n.rotation + Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)), 2.1)
+	create_tween().tween_callback(func() -> void: visible = false).set_delay(2.2)
+
+
 ## Straight back to where it lay.
 func reset() -> void:
+	hunting = false
 	state = HEAP
 	wake = 0.0
 	_speed = 0.0

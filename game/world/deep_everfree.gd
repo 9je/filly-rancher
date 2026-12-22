@@ -146,7 +146,10 @@ func _toon(c: Color, rough := 0.0) -> Material:
 	return ToonStyler.to_toon(m, ToonStyler.PRESETS[&"prop"])
 
 
-func _build_ground() -> void:
+## The ground's sums, about a quarter second of them, on a worker while she is still on the road.
+var _sums: Array = []
+var _sums_task := -1
+func _sum_ground() -> void:
 	var nx := int(SIZE.size.x / STEP) + 1
 	var nz := int(SIZE.size.y / STEP) + 1
 	var vs := PackedVector3Array()
@@ -166,10 +169,9 @@ func _build_ground() -> void:
 			var d := vs[mini(j + 1, nz - 1) * nx + i]
 			ns[j * nx + i] = (d - u).cross(r - l).normalized()
 	# 0 moss, 1 the trodden way, 2 bank, 3 rock, 4 the bog's bed.
-	var mats: Array = [_toon(Color(0.13, 0.34, 0.27)), _toon(Color(0.33, 0.30, 0.30)), _toon(Color(0.09, 0.24, 0.22)),
-		_toon(Color(0.27, 0.27, 0.36)), _toon(Color(0.10, 0.20, 0.24))]
+	var kinds := 5
 	var idx: Array[PackedInt32Array] = []
-	for k in mats.size():
+	for k in kinds:
 		idx.append(PackedInt32Array())
 	var faces := PackedVector3Array()
 	for j in nz - 1:
@@ -194,6 +196,22 @@ func _build_ground() -> void:
 				for v: int in t:
 					idx[k].append(v)
 					faces.append(vs[v])
+	_sums = [vs, ns, idx, faces]
+
+
+func _build_ground() -> void:
+	if _sums_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_sums_task)
+		_sums_task = -1
+	else:
+		_sum_ground()
+	var vs: PackedVector3Array = _sums[0]
+	var ns: PackedVector3Array = _sums[1]
+	var idx: Array[PackedInt32Array] = _sums[2]
+	var faces: PackedVector3Array = _sums[3]
+	_sums = []
+	var mats: Array = [_toon(Color(0.13, 0.34, 0.27)), _toon(Color(0.33, 0.30, 0.30)), _toon(Color(0.09, 0.24, 0.22)),
+		_toon(Color(0.27, 0.27, 0.36)), _toon(Color(0.10, 0.20, 0.24))]
 	var mesh := ArrayMesh.new()
 	for k in mats.size():
 		if idx[k].is_empty():
@@ -271,6 +289,10 @@ func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
 	var p := player.global_position
+	if _root == null and absf(p.x - MOUTH.x) < 48.0 and absf(p.z - MOUTH.z) < 48.0 and bool(story.call("is_open")):
+		_begin()
+	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+		_step()
 	var a := MOUTH + (AWAY if p.x > PAST_X else Vector3.ZERO)
 	var q := Vector2(p.x - a.x, p.z - a.z)
 	if q.x > -4.0 and q.x < 20.0 and q.y > 3.0 and q.y < 25.0 and absf(p.y - a.y) < 6.0:
@@ -349,21 +371,36 @@ func _look(p: Vector3) -> void:
 
 # --- the wood -------------------------------------------------------------------------------
 
-func _build() -> void:
-	_built = true
-	var t0 := Time.get_ticks_msec()
+## Put up a piece a frame while she comes along the road to it; whatever is left when she is in the
+## tunnel goes up at once, in the dark.
+var _steps: Array[Callable] = []
+var _step_ms := PackedInt32Array()
+func _begin() -> void:
+	if _root != null:
+		return
 	_root = Node3D.new()
 	_root.name = "Wood"
 	add_child(_root)
 	_root.global_position = o
-	_build_ground()
-	_stand_tunnel(MOUTH + AWAY, _root)
-	_stand_mouth(o, PI, _root)
-	_plant()
-	_bridge()
-	_castle()
-	story.call("lay")
-	print("DEEP_EVERFREE built in %d ms" % (Time.get_ticks_msec() - t0))
+	_sums_task = WorkerThreadPool.add_task(_sum_ground)
+	_steps = [_build_ground, _stand_tunnel.bind(MOUTH + AWAY, _root), _stand_mouth.bind(o, PI, _root), _trunks, _trees,
+		_small.bind(&"ef_fern", 190), _small.bind(&"ef_cap", 60), _small.bind(&"ef_joke", 16), _jars, _bridge, _castle]
+	_steps.append_array(story.call("pieces"))
+
+
+func _step() -> void:
+	var t0 := Time.get_ticks_msec()
+	(_steps.pop_front() as Callable).call()
+	_step_ms.append(Time.get_ticks_msec() - t0)
+	if _steps.is_empty():
+		_built = true
+		print("DEEP_EVERFREE built, ms a piece: ", _step_ms)
+
+
+func _build() -> void:
+	_begin()
+	while not _steps.is_empty():
+		_step()
 
 
 func _put(id: StringName, x: float, z: float, yaw := 0.0, s := 1.0, solid := true, up := 0.0) -> Node3D:
@@ -401,8 +438,11 @@ func _many(mesh: Mesh, mat_from: MeshInstance3D, xfs: Array, reach := 75.0) -> v
 		_root.add_child(mmi)
 
 
-func _plant() -> void:
-	var rng := RandomNumberGenerator.new()
+var _rng := RandomNumberGenerator.new()
+
+
+func _trunks() -> void:
+	var rng := _rng
 	rng.seed = 1212
 	# Giant trunks: on the banks' feet, close enough to walk between.
 	var trunks: Array[Vector2] = []
@@ -431,7 +471,11 @@ func _plant() -> void:
 		cs.position.y = 7.0
 		body.add_child(cs)
 		n.add_child(body)
-	# The valley's own Everfree trees over and behind them.
+
+
+## The valley's own Everfree trees over and behind them.
+func _trees() -> void:
+	var rng := _rng
 	var lib: Dictionary = rnl.get("lib_meshes")
 	var keys := ["rnl_everfree_tree_big_multicolor", "rnl_everfree_tree2_big_multicolor", "rnl_everfree_tree_medium_multicolor"]
 	var lots := {}
@@ -452,26 +496,32 @@ func _plant() -> void:
 			(lots[key] as Array).append(Transform3D(b, Vector3(p.x, h(p.x, p.y) - 0.6, p.y)))
 	for key: String in lots:
 		_many(lib[key], null, lots[key], 95.0)
-	# Ferns, caps, and blue flowers nopony should step in.
-	var small := {&"ef_fern": 190, &"ef_cap": 60, &"ef_joke": 16}
-	for id: StringName in small:
-		var xfs := []
-		tries = 0
-		while xfs.size() < int(small[id]) and tries < 9000:
-			tries += 1
-			var p := Vector2(rng.randf_range(-22, 26), rng.randf_range(4, 140))
-			var w := way_at(p.x, p.y)
-			var out := w.x - w.y
-			if out < -2.8 or out > 0.9 or p.y > GORGE.x - 3.0 and p.y < GORGE.y + 3.0:
-				continue
-			if Vector2(p.x - BOG.x, p.y - BOG.y).length() < BOG.z + 1.5:
-				continue
-			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.5)),
-				Vector3(p.x, h(p.x, p.y) - 0.03, p.y)))
-		var src := GameProps.make(id)
-		for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
-			_many(mi.mesh, mi, xfs, 55.0)
-		src.free()
+
+
+## Ferns, caps, and blue flowers nopony should step in.
+func _small(id: StringName, n: int) -> void:
+	var rng := _rng
+	var xfs := []
+	var tries := 0
+	while xfs.size() < n and tries < 9000:
+		tries += 1
+		var p := Vector2(rng.randf_range(-22, 26), rng.randf_range(4, 140))
+		var w := way_at(p.x, p.y)
+		var out := w.x - w.y
+		if out < -2.8 or out > 0.9 or p.y > GORGE.x - 3.0 and p.y < GORGE.y + 3.0:
+			continue
+		if Vector2(p.x - BOG.x, p.y - BOG.y).length() < BOG.z + 1.5:
+			continue
+		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.5)),
+			Vector3(p.x, h(p.x, p.y) - 0.03, p.y)))
+	var src := GameProps.make(id)
+	for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
+		_many(mi.mesh, mi, xfs, 55.0)
+	src.free()
+
+
+func _jars() -> void:
+	var rng := _rng
 	# Light from the caps, and firefly jars along the way.
 	for p: Vector2 in [Vector2(3.4, 9), Vector2(-9, 27), Vector2(-1, 43), Vector2(3, 58), Vector2(-1.5, 70), Vector2(8.5, 92), Vector2(-7, 107)]:
 		_put(&"ef_lantern", p.x, p.y, rng.randf() * TAU, 1.0, false)
@@ -514,6 +564,7 @@ func _bridge() -> void:
 		if i != 17 and i != 29:
 			var pl := GameProps.make(&"ef_plank")
 			_root.add_child(pl)
+			planks.append(pl)
 			pl.position = p
 			pl.rotation = Vector3(cos(PI * t) * 0.2, sin(i * 2.3) * 0.05, sin(i * 1.7) * 0.03)
 		if i > 0:
@@ -556,6 +607,19 @@ func _bridge() -> void:
 			w.position = Vector3(BRIDGE_X + s * 16.3, 2, z)
 
 
+var planks: Array[Node3D] = []
+
+
+## The bridge's boards under (x, z), in the wood's own measure; NAN off it.
+func board(x: float, z: float) -> float:
+	var z0 := GORGE.x - 1.5
+	var z1 := GORGE.y + 1.5
+	if z < z0 or z > z1 or absf(x - BRIDGE_X) > 1.7:
+		return NAN
+	var t := (z - z0) / (z1 - z0)
+	return lerpf(h(BRIDGE_X, z0 - 1.5), h(BRIDGE_X, z1 + 1.5), t) + 0.05 - 1.5 * sin(PI * t)
+
+
 var _rope_mat: Material
 func _rope(a: Vector3, b: Vector3) -> void:
 	if _rope_mat == null:
@@ -578,16 +642,23 @@ func _rope(a: Vector3, b: Vector3) -> void:
 
 ## STAND-INS (docs/MODEL_SOURCES.md): the real Castle of the Two Sisters goes here when it is fetched.
 func _castle() -> void:
+	# A stone or two a frame: whole, it took a quarter of a second.
 	var cx := BRIDGE_X
-	_put(&"ef_gate", cx, 143.0, PI)
-	_put(&"ef_tower", cx - 12.5, 170.0, 0.3)
-	_put(&"ef_tower", cx + 12.0, 176.0, 1.9, 0.8)
+	var todo: Array[Callable] = [_put.bind(&"ef_gate", cx, 143.0, PI), _put.bind(&"ef_tower", cx - 12.5, 170.0, 0.3),
+		_put.bind(&"ef_tower", cx + 12.0, 176.0, 1.9, 0.8)]
 	for i in 3:
 		for s: float in [-1.0, 1.0]:
-			_put(&"ef_wall" if (i + int(s)) % 2 == 0 else &"ef_wall_low", cx + s * 9.5, 149.0 + i * 6.6, -s * PI * 0.5)
-			_put(&"ef_column" if (i * 2 + int(s)) % 3 != 0 else &"ef_column_broken", cx + s * 5.4, 149.5 + i * 6.0, 0.0)
-	_put(&"ef_wall", cx - 3.2, 171.0, PI)
-	_put(&"ef_wall", cx + 3.2, 171.0, PI)
+			todo.append(_put.bind(&"ef_wall" if (i + int(s)) % 2 == 0 else &"ef_wall_low", cx + s * 9.5, 149.0 + i * 6.6, -s * PI * 0.5))
+			todo.append(_put.bind(&"ef_column" if (i * 2 + int(s)) % 3 != 0 else &"ef_column_broken", cx + s * 5.4, 149.5 + i * 6.0, 0.0))
+	todo.append(_put.bind(&"ef_wall", cx - 3.2, 171.0, PI))
+	todo.append(_put.bind(&"ef_wall", cx + 3.2, 171.0, PI))
+	todo.append(_castle_floor)
+	todo.append_array(_steps)
+	_steps = todo
+
+
+func _castle_floor() -> void:
+	var cx := BRIDGE_X
 	for i in 3:
 		for j in 6:
 			_put(&"ef_flags", cx - 4.0 + i * 4.0, 146.5 + j * 4.0, float((i + j) % 4) * PI * 0.5, 1.0, false, 0.05)

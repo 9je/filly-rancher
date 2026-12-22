@@ -469,3 +469,19 @@ def _():
     for y in (.8, 1.7, 2.6):
         p.tube("bark_d", [(-2.0, y, .05), (-.6, y + rng.uniform(-.3, .3), -.12), (.8, y + rng.uniform(-.3, .3), .14), (2.0, y + .1, .05)], .11, 6, 3)
     return [p]
+
+
+@model("ef_leaves")
+def _():
+    """A drift of dry leaves, 1.7 across, low: it crunches however softly you step."""
+    p = Part("leaves", sharp=30)
+    rng = random.Random(9)
+    p.lathe("wood_dd", [(0, .1), (.5, .08), (.8, .0)], 12)
+    leaf = [(0, -.2), (.1, -.08), (.13, .05), (.05, .16), (0, .22), (-.05, .16), (-.13, .05), (-.1, -.08)]
+    for k in range(44):
+        a = rng.random() * math.tau
+        r = math.sqrt(rng.random()) * .85
+        up = .13 * (1 - r) + rng.uniform(.03, .09)
+        p.plate(["orange_d", "crust_d", "red_d", "gold_d", "orange"][k % 5], [(x * 1.25, y * 1.25) for x, y in leaf], .015,
+                (r * math.cos(a), up, r * math.sin(a)), (90 + rng.uniform(-35, 35), rng.uniform(-30, 30), rng.uniform(0, 360)), bevel=.0)
+    return [p]
