@@ -1,8 +1,8 @@
 extends Node
 ## SHADER WARM-UP (playtest 2026-12-21 N4/N5: "first frames laggy", a 600 ms freeze ~20 s in).
-## The pony games build their props from plain StandardMaterial3D variants (char_game.gd's
-## prop(): plain, glowing; plus see-through, flat-lit, two-sided ones and the billboard
-## sprites) that nothing else in the world draws. Each variant's shader compiles the first
+## The pony games draw things nothing else in the world does: their modelled props
+## (world/game_props.gd: one shared toon palette, and glass), plain StandardMaterial3D variants
+## (see-through, flat-lit, two-sided, glowing) and billboard sprites. Each variant's shader compiles the first
 ## frame it is seen, and the first game you walk near froze the game for 150-700 ms while they
 ## did (perf_hitch: Berry Punch's setup took 15 ms, the next frame 625 ms).
 ##
@@ -11,6 +11,7 @@ extends Node
 ## player cannot see or play. Prints SHADER_WARMUP <n> variants <ms>.
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
+const GamePropsScript := preload("res://world/game_props.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
 ## with the last material that uses it, so freeing the warm-up's copies threw the compiles away
@@ -75,6 +76,12 @@ func _build() -> void:
 			mi.position = Vector3((i % 8 - 4) * 0.01, (i / 8 - 2) * 0.01, 0.0)
 			holder.add_child(mi)
 			i += 1
+	# The games' modelled props: one with solid parts, one with glass (materials are shared).
+	for id: StringName in [&"apple", &"juice_jug"]:
+		var prop := GamePropsScript.make(id)
+		prop.scale = Vector3.ONE * 0.01
+		holder.add_child(prop)
+		i += 1
 	# The billboard sprites the games float over props (glow_sprite()).
 	for shaded in [false, true]:
 		var s := Sprite3D.new()

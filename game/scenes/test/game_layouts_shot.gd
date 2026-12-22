@@ -2,7 +2,7 @@ extends SceneTree
 ## SEVERAL PONIES' GAMES, ONE BOOT: each game is set out on open ground in the real valley and
 ## played by its own bot, and photographed from behind the player (N25: "use real graphics").
 ##   gpu run: -s res://scenes/test/game_layouts_shot.gd -- --out=/abs/dir --ponies=lyra,maudpie
-##     [--ts=2,9] (game seconds of the stills) [--at=x,z] [--forage] (the four wild food bushes)
+##     [--ts=2,9] (game seconds of the stills) [--at=x,z] [--side] (from beside the player) [--face] (the pony, from in front) [--forage] (the four wild food bushes)
 ## Writes <pony>_<n>.png. Prints LAYOUTS_DONE, or LAYOUTS_FAIL <why>.
 const BootIntentScript := preload("res://world/boot_intent.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -24,6 +24,8 @@ var ts: Array[float] = [2.0, 9.0]
 var at := Vector2.INF
 var forage := false
 var ranch: Node
+var side := false
+var face := false
 var cam: Camera3D
 var born := Time.get_ticks_msec()
 
@@ -43,6 +45,8 @@ func _initialize() -> void:
 			"out": out = v
 			"ponies": ponies = v.split(",", false)
 			"forage": forage = true
+			"side": side = true
+			"face": face = true
 			"at": at = Vector2(float(v.split(",")[0]), float(v.split(",")[1]))
 			"ts":
 				ts.clear()
@@ -229,6 +233,17 @@ func _one(pid: StringName, ground: Node3D, player: Node3D) -> void:
 			eye.y = maxf(ground.call("height_at", eye.x, eye.z), look.y) + 3.4
 			cam.global_position = eye
 			cam.look_at(look + Vector3(0, 0.9, 0))
+			if side:
+				# From beside the player, close: what she carries and what falls by her.
+				var s := player.global_position + back.cross(Vector3.UP) * 4.6 - back * 2.2
+				s.y = player.global_position.y + 2.1
+				cam.global_position = s
+				cam.look_at(player.global_position + Vector3(0, 1.4, 0) - back * 0.5)
+			if face:
+				var f := game.way_of(pony)
+				var e := pony.global_position + f * 3.4 + f.cross(Vector3.UP) * 1.6
+				cam.global_position = Vector3(e.x, pony.global_position.y + 1.8, e.z)
+				cam.look_at(pony.global_position + Vector3(0, 1.1, 0))
 			await _shoot("%s_%d" % [pid, n])
 	game.queue_free()
 	pony.queue_free()

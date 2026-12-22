@@ -17,6 +17,8 @@ var home := Vector3.ZERO
 var wind := Vector3(1, 0, 0)
 var scarf: Node3D
 var segs: Array[Node3D] = []
+var worn: Node3D
+var _sk: Skeleton3D
 var rest_ring: Node3D
 var streaks: Array[Node3D] = []
 ## worn, rest, warn, fly, caught
@@ -40,6 +42,8 @@ func _process_game(delta: float, dist: float) -> void:
 		_built = true
 		_build()
 	super(delta, dist)
+	if worn.visible:
+		_wrap_neck()
 
 
 func _build() -> void:
@@ -56,6 +60,8 @@ func _build() -> void:
 	wind = _wind_dir()
 	scarf = Node3D.new()
 	add_child(scarf)
+	worn = model(&"scarf_worn", pony.global_position)
+	tint(worn, SCARF, 0.12)
 	for k in 5:
 		var c := SCARF if k % 4 != 0 else Color(1.0, 0.55, 0.7)
 		var sg := part(&"scarf_seg", scarf, Vector3(0, 0, 0.46 * k))
@@ -114,16 +120,41 @@ func _lift(dist_m: float, shy := Vector3.ZERO) -> void:
 	sound(&"ui_move", fly_from)
 
 
+func _joint(k: int, flap: float) -> Vector3:
+	return Vector3(0, sin(t * 12.0 + k * 1.2) * 0.1 * flap * k, 0.46 * k - 0.23)
+
+
+## The wound scarf on her neck, following it as she nods and hops.
+func _wrap_neck() -> void:
+	var at := pony.global_position + way_of(pony) * 0.3 + Vector3(0, 1.15, 0)
+	var up := Vector3.UP
+	if _sk == null:
+		var found := pony.find_children("*", "Skeleton3D", true, false)
+		_sk = found[0] as Skeleton3D if not found.is_empty() else null
+	if _sk != null:
+		var lo := _sk.find_bone("DEF_Neck")
+		var hi := _sk.find_bone("DEF_Head")
+		if lo >= 0 and hi >= 0:
+			var a := _sk.global_transform * _sk.get_bone_global_pose(lo).origin
+			var b := _sk.global_transform * _sk.get_bone_global_pose(hi).origin
+			at = a.lerp(b, 0.4)
+			up = (b - a).normalized()
+	var x := up.cross(way_of(pony)).normalized()
+	worn.global_transform = Transform3D(Basis(x, up, x.cross(up)), at)
+
+
 func _scarf(delta: float) -> void:
 	st_t += delta
+	# Round her neck it is the wound scarf; loose, one strip of knit bending through its joints.
+	var on_her := st == &"worn" or st == &"caught"
+	worn.visible = on_her
+	scarf.visible = not on_her
+	var flap := 1.0 if st == &"fly" or st == &"warn" else 0.08
 	for k in segs.size():
-		var flap := 1.0 if st == &"fly" or st == &"warn" else (0.25 if st == &"worn" else 0.08)
-		segs[k].position.y = sin(t * 12.0 + k * 1.2) * 0.1 * flap * k
-		# Worn, its end hangs down with its own weight instead of standing out like a plank.
-		var sag := 0.055 if st == &"worn" else 0.0
-		segs[k].position.y -= sag * k * k
-		segs[k].position.z = 0.46 * k - sag * 0.35 * k * k
-		segs[k].rotation.x = atan2(sag * 2.0 * k, 0.46)
+		var a := _joint(k, flap)
+		var b := _joint(k + 1, flap)
+		segs[k].position = (a + b) * 0.5
+		segs[k].rotation.x = -atan2(b.y - a.y, b.z - a.z)
 	scarf.look_at(scarf.global_position + wind, Vector3.UP)
 	match st:
 		&"worn":
@@ -199,6 +230,7 @@ func act() -> void:
 		return
 	st = &"caught"
 	rest_ring.visible = false
+	_scarf(0.0)
 	scarf.global_position = pony.global_position + Vector3(0, 1.05, 0)
 	sound(&"sparkle", pony.global_position)
 	win()
