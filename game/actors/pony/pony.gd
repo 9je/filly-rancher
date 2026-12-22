@@ -2841,15 +2841,42 @@ func dash_to(point: Vector3, speed: float) -> void:
 	_bolt_left = 0.0
 	_transition_to(State.DASH)
 	_state_timer = 12.0
+	_dash_from = global_position
+	_dash_look = DASH_LOOK
+	_dash_round = 0.0
+	_dash_stuck = 0
 
 
 func is_dashing() -> bool:
 	return state == State.DASH
 
 
+## AGAINST A TRUNK, NOT FOR TWELVE SECONDS (days_film.gd, 2026-12-22: Braeburn ran on the spot
+## behind a tree in the middle of his tour, and his game stood still with him). No ground made in
+## half a second: round it on one side, then the other; five times over, and where she is will do.
+const DASH_LOOK := 0.5
+const DASH_TRIES := 5
+var _dash_from := Vector3.INF
+var _dash_look := 0.0
+var _dash_round := 0.0  # which way round she is going, radians off the straight line
+var _dash_stuck := 0
+
+
 func _state_dash() -> Vector3:
 	var to := _dash_point - global_position
 	to.y = 0.0
+	_dash_look -= get_physics_process_delta_time()
+	if _dash_look <= 0.0:
+		_dash_look = DASH_LOOK
+		var made := (global_position - _dash_from) * Vector3(1, 0, 1)
+		_dash_from = global_position
+		if made.length() < minf(_dash_speed, 2.0) * DASH_LOOK * 0.35:
+			_dash_stuck += 1
+			_dash_round = 1.25 if _dash_stuck % 2 == 1 else -1.25
+			if _dash_stuck >= DASH_TRIES:
+				_state_timer = 0.0
+		else:
+			_dash_round *= 0.5
 	if to.length() < 0.6 or _state_timer <= 0.0:
 		# Her new ground is where she stopped: the leash does not drag her back to the start.
 		_home = global_position
@@ -2861,7 +2888,7 @@ func _state_dash() -> Vector3:
 		return Vector3.ZERO
 	# Into the last two metres she eases off, so she pulls up rather than stopping dead.
 	var speed := _dash_speed if to.length() > 2.0 else maxf(_dash_speed * to.length() / 2.0, 2.0)
-	return to.normalized() * speed
+	return to.normalized().rotated(Vector3.UP, _dash_round) * speed
 
 
 func _personality() -> int:

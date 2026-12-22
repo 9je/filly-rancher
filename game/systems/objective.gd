@@ -161,6 +161,7 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))
 	if cost > 0 and int(s.get("bits", 0)) >= cost:
+		# To the gate itself: E opens it there (ranch.gd open_gate_here).
 		return _o(&"permit", &"gate", PlaceSign.Icon.COIN, "Open the next gate")
 	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 

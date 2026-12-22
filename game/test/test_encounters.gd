@@ -96,6 +96,8 @@ class WavingGame:
 	var pony: Node3D
 	var begun := false
 
+	var done := false
+
 	func waiting() -> bool:
 		return not begun
 
@@ -116,7 +118,9 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	(enc.get("_games") as Dictionary)[waving.get_instance_id()] = g
 	g.begun = true
 	assert_true(enc.wait_turn(here), "a game under way is not cut off")
+	assert_true(enc.under_way(waving))
 	g.begun = false
+	assert_false(enc.under_way(waving), "waving is not playing: a full line still stops her")
 	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
 	assert_false(enc.active(waving))
 
@@ -203,3 +207,38 @@ func test_a_show_does_not_begin_through_a_shut_fence() -> void:
 	assert_false(enc._may_begin(her, 3.0, 5.0), "rails between you")
 	g.fenced = false
 	assert_true(enc._may_begin(her, 3.0, 0.1), "round the fence, she plays")
+
+
+## Filmed 2026-12-22: with one game on, a second pony waving and a third nearer than her, the second
+## one's game was torn down and made again every frame.
+func test_a_waving_pony_is_not_put_away_for_one_who_must_wait_anyway() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var on := _at(Vector3(-8.0, 0.0, 0.0))
+	var waving := _at(Vector3(12.0, 0.0, 0.0))
+	var third := _at(Vector3(4.0, 0.0, 0.0))
+	for p in [on, waving]:
+		var g := WavingGame.new()
+		g.pony = p
+		g.begun = p == on
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_true(enc.wait_turn(third))
+	assert_true(enc.active(waving), "left alone")
+
+
+## Filmed 2026-12-22: a ray went through the Orchard's gateway and Caramel set out his things behind it.
+func test_nothing_is_set_out_behind_a_shut_gate() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(3.0, 0.0, 0.0))
+	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return true
+	assert_false(enc._may_begin(her, 3.0, 5.0), "asked before she has a game at all")
+	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return false
+	assert_true(enc._may_begin(her, 3.0, 0.1))

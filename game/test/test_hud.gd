@@ -788,7 +788,7 @@ func test_the_requisition_has_its_own_plaque_that_warns_at_dusk() -> void:
 
 func test_the_dawn_and_dusk_calls() -> void:
 	var ranch := load("res://world/ranch.gd") as GDScript
-	assert_eq(ranch.quota_call({"quota": 90, "delivered": 0}, false), "Today they want 90. Due by dawn.")
-	assert_eq(ranch.quota_call({"quota": 90, "delivered": 60}, true), "30 short. At dawn they take a pony.")
+	assert_eq(ranch.quota_call({"quota": 90, "delivered": 0}, false), "Today they want 90 color. Due by dawn.")
+	assert_eq(ranch.quota_call({"quota": 90, "delivered": 60}, true), "30 color short. At dawn they take a pony.")
 	assert_eq(ranch.quota_call({"quota": 90, "delivered": 90}, true), "")
 	assert_eq(ranch.quota_call({"quota": 0, "delivered": 0}, false), "")

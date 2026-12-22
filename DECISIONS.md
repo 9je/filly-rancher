@@ -1320,3 +1320,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Morning light**: likes the ponies in the newer one, but "the green trees looking so bright look bad".
 - **Next story**: "it should fit and flow nicely"; no pony named.
 - **The rainbow is made of the ponies who were sent** (story helper's idea, 2026-12-22, not yet judged by the owner): Rainbow Dash's Day 7 thread.
+- **Clips, the owner's notes** (2026-12-22): Derpy hits a sign now, not a hop barrier (NO FLYING, stays crooked for the rest of the game); nopony stands on the Mayor's path; the depot shot cuts instead of flying through Marigold. Still to do: the seagulls scene ("we were gonna do something with pinkamena sad model", "flock of seagulls should be to get someone's attention", the rock looks bad, her faces are weird, it must not start outside the pen when she is in the pen); Applejack's movie ("reads random af when she's in the pen", prefers the show's own audio clip).
+- **Casino sounds**: all six approved by the owner's ear. Do not change them.
+- **Voices** (owner): "There's so many pony ai voices out there bro we don't need to make these ourself". Fluttershy and Octavia approved, keep. No more training of our own.
+- **Places** (owner): deep Everfree with the castle ruins, Cloudsdale, Canterlot streets, crystal caves, Appleloosa, a beach: "I like all of these as long as they read well and transition seamlessly not janky".
