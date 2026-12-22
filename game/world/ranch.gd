@@ -6678,7 +6678,9 @@ func interaction_candidates() -> Array[Dictionary]:
 			out.append(InteractionScript.candidate(
 				InteractionScript.Kind.PLOT_BUILD, gap, String(slot.name), why))
 		else:
-			out.append(_pen_candidate(slot, gap))
+			var pen_does := _pen_candidate(slot, gap)
+			if not pen_does.is_empty():
+				out.append(pen_does)
 	if is_near_market():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MARKET, _door_gap(^"Buildings/Market")))
@@ -6766,7 +6768,8 @@ func _pen_candidate(slot: PlotSlot, gap: float) -> Dictionary:
 		return c
 	# No price tag on the tour (first_minutes.gd, 2026-12-22): a bigger pen she cannot buy hung in
 	# front of the place Tumble was showing her.
-	if bigger != null and not upgrade_ready and TourScript.active(_game_state.story.flags.keys()):
+	if bigger != null and next_pony.is_empty() and not upgrade_ready \
+			and TourScript.active(_game_state.story.flags.keys()):
 		return {}
 	if bigger != null and (next_pony.is_empty() or full):
 		var price: int = slot.contents.upgrade_price(bigger)

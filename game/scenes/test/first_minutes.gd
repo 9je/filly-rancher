@@ -2,9 +2,12 @@ extends SceneTree
 ## THE FIRST MINUTES, FILMED (2026-12-22): a new game as a player starts it (creator confirmed), the
 ## Mayor's welcome, then a bot that walks after Tumble from one tour stop to the next and on to the
 ## first pony. A still a second, and a line for everything that changes.
+## Past the first pony it plays on by the goal card: her game (game.bot), home to the pens, Sunny
+## Acres (E at each place, E again on whatever menu opens), until two ponies have been sent.
 ##   run with --fixed-fps 30   -- --out=<abs> [--secs=200] [--skip]     FIRST <t> <what>    FIRST_DONE
 ## --skip leaves the welcome out.
 const BootIntentScript := preload("res://world/boot_intent.gd")
+const RealInputScript := preload("res://test_input/real_input.gd")
 var out := ""
 var secs := 200.0
 var skip := false
@@ -43,6 +46,13 @@ func _frame() -> void:
 		img.save_jpg(out.path_join("%04d.jpg" % (_n / 30)), 0.88)
 
 
+func _tap(action: StringName) -> void:
+	RealInputScript.press(action)
+	await process_frame
+	await process_frame
+	RealInputScript.release(action)
+
+
 func _say(what: String) -> void:
 	print("FIRST %.1f %s" % [_now(), what])
 
@@ -74,6 +84,10 @@ func _run() -> void:
 	var scene := true
 	var stuck := 0.0
 	var last := player.global_position
+	var sent := 0
+	var idle := 0.0
+	var idle_at := Vector3.INF
+	var tap := 0.0
 	var dodge := 0.0  # wedged: another way for a second, hopping
 	var dodge_yaw := 0.0
 	while _now() < secs:
@@ -81,6 +95,18 @@ func _run() -> void:
 		if Cinematic.is_playing() != scene:
 			scene = Cinematic.is_playing()
 			_say("scene %s" % ("on" if scene else "off"))
+		if _n % 90 == 0 and not scene:
+			idle = idle + 3.0 if player.global_position.distance_to(idle_at) < 1.0 else 0.0
+			idle_at = player.global_position
+			var gs := ""
+			var en: Node = ranch.find_child("Encounters", true, false)
+			for g: Node3D in (en.get("_games") as Dictionary).values():
+				if is_instance_valid(g) and is_instance_valid(g.pony):
+					gs += " %s %s d=%.1f" % [String(g.get_script().resource_path).get_file(), g.phase, g.pony.global_position.distance_to(player.global_position)]
+			_say("at %s%s" % [player.global_position.round(), gs])
+			if idle >= 27.0:
+				_say("STANDING STILL, giving up")
+				break
 		if scene:
 			Input.action_release(&"move_forward")
 			continue
@@ -89,9 +115,45 @@ func _run() -> void:
 		if words != was:
 			was = words
 			_say("goal '%s'" % words)
-		if story.call("has_flag", "tour_pony"):
-			_say("first pony")
-			break
+		if int(story.get("deliveries")) != sent:
+			sent = int(story.get("deliveries"))
+			_say("SENT %d, bits %s" % [sent, ranch.call("_current_bits")])
+			if sent >= 2:
+				break
+		tap -= 1.0 / 30.0
+		var enc: Node = ranch.find_child("Encounters", true, false)
+		var game: Node3D = null
+		if String(o.get("goal", "")) == "catch" and enc != null:
+			for g: Node3D in (enc.get("_games") as Dictionary).values():
+				if is_instance_valid(g) and is_instance_valid(g.pony) \
+						and g.pony.global_position.distance_to(player.global_position) < 26.0 and not g.won \
+						and (game == null or g.pony.global_position.distance_to(player.global_position) < game.pony.global_position.distance_to(player.global_position)):
+					game = g
+		if not bool(ranch.call("_no_other_menu_open")) or bool(ranch.get("people").call("is_talking")):
+			Input.action_release(&"move_forward")
+			if tap <= 0.0:
+				tap = 1.6
+				_say("menu or talk: E")
+				_tap(&"interact")
+			continue
+		if game != null and game.phase == &"play":
+			var b: Dictionary = game.bot(true)
+			var to: Vector3 = b.get("to", Vector3.INF)
+			if game.waiting():
+				to = game.pony.global_position
+			if bool(b.get("act", false)) and tap <= 0.0 and game.can_act():
+				tap = 0.3
+				_tap(&"interact")
+			var g2 := (to - player.global_position) * Vector3(1, 0, 1) if to != Vector3.INF else Vector3.ZERO
+			if g2.length() > 0.25:
+				rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-g2.x, -g2.z), 0.3)
+				Input.action_press(&"move_forward", clampf(g2.length() / 1.5, 0.35, 1.0))
+			else:
+				Input.action_release(&"move_forward")
+			continue
+		if game != null and game.phase == &"show" and game.pony.global_position.distance_to(player.global_position) < 11.0:
+			Input.action_release(&"move_forward")
+			continue
 		var place: Array = ranch.call("_guide_place", StringName(o.get("goal", &"catch")))
 		var n := place[0] as Node3D if not place.is_empty() else null
 		if n == null:
@@ -103,6 +165,14 @@ func _run() -> void:
 						p.global_position.round(), p.get_meta(&"canon_id", ""), reg.id if reg != null else &"-", ranch.call("is_region_open", reg.id) if reg != null else true])
 			continue
 		var d := n.global_position - player.global_position
+		if (d * Vector3(1, 0, 1)).length() < 2.2 or (stuck > 0.4 and d.length() < 5.0):
+			if tap <= 0.0:
+				tap = 1.2
+				_say("E at %s (%s)" % [o.get("goal", ""), ranch.get("_prompt_text") if ranch.get("_prompt_text") != null else ""])
+				_tap(&"interact")
+			if (d * Vector3(1, 0, 1)).length() < 1.2:
+				Input.action_release(&"move_forward")
+				continue
 		dodge -= 1.0 / 30.0
 		var want := atan2(-d.x, -d.z) + (dodge_yaw if dodge > 0.0 else 0.0)
 		rig.global_rotation.y = lerp_angle(rig.global_rotation.y, want, 0.2)
@@ -120,7 +190,7 @@ func _run() -> void:
 				dodge_yaw = (1.6 + randf()) * (1.0 if randf() > 0.5 else -1.0)
 				_say("stuck at %s" % last)
 	Input.action_release(&"move_forward")
-	for i in 750:
+	for i in 150:
 		await _frame()
 	_say("end at %s" % player.global_position)
 	print("FIRST_DONE")
