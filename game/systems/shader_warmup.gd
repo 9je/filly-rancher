@@ -12,6 +12,12 @@ extends Node
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const FRAMES := 4
+## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
+## with the last material that uses it, so freeing the warm-up's copies threw the compiles away
+## and the first pony game built them again mid-play (perf_hitch --verbose: a "Shader cache
+## miss" and a 470 ms frame as Berry Punch set out her tubs). The materials stay referenced
+## here, and the sprites (each holds its generated material) stay hidden in the ranch.
+static var _keep: Array = []
 var _nodes: Array[Node3D] = []
 var _frames := 0
 var _t0 := 0
@@ -58,7 +64,9 @@ func _build() -> void:
 	_nodes.append(holder)
 	var meshes: Array[Mesh] = [BoxMesh.new(), SphereMesh.new(), CylinderMesh.new()]
 	var i := 0
-	for mat in _variants():
+	var mats := _variants()
+	_keep.append_array(mats)
+	for mat in mats:
 		for mesh in meshes:
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
@@ -102,9 +110,19 @@ func _process(_delta: float) -> void:
 	_frames += 1
 	if _frames < FRAMES:
 		return
+	# The sprites stay, hidden, in a holder the ranch frees with itself (each holds its
+	# generated material: see _keep); everything else is freed.
+	var hold := Node3D.new()
+	hold.name = "ShaderWarmupKeep"
+	hold.visible = false
+	get_parent().add_child(hold)
 	for n in _nodes:
-		if is_instance_valid(n):
-			n.queue_free()
+		if not is_instance_valid(n):
+			continue
+		for c in n.get_children():
+			if c is Sprite3D:
+				c.reparent(hold, false)
+		n.queue_free()
 	_nodes.clear()
 	print("SHADER_WARMUP done %d ms" % (Time.get_ticks_msec() - _t0))
 	queue_free()
