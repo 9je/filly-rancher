@@ -29,11 +29,19 @@ func _lamps() -> String:
 func _watch(what: String, frames := 25) -> void:
 	var a := _now()
 	var worst := 0.0
+	var fresh: Array[String] = []
+	var note := func(n: Node) -> void:
+		if n is GeometryInstance3D and fresh.size() < 40:
+			fresh.append("%s/%s" % [n.get_parent().name if n.get_parent() != null else &"", n.name])
+	node_added.connect(note)
 	for i in frames:
 		var t := Time.get_ticks_usec()
 		await process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 	var b := _now()
+	node_added.disconnect(note)
+	if b != a:
+		print("PIPE_NEW ", " ".join(fresh))
 	print("PIPE %s surface=+%d draw=+%d mesh=+%d worst=%.0f lights=%s" % [what, b[0] - a[0], b[1] - a[1], b[2] - a[2], worst, _lamps()])
 
 

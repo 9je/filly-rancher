@@ -408,3 +408,14 @@ func test_auto_steps_keep_the_sessions_antialiasing() -> void:
 	assert_eq(SettingsScript.msaa_preset(2, 1, true), 2, "an auto step keeps it")
 	assert_eq(SettingsScript.msaa_preset(2, 0, true), 2)
 	assert_eq(SettingsScript.msaa_preset(2, 0, false), 0, "her own pick changes it")
+
+
+## Lag 1A (2026-12-22): Godot drops every compiled pipeline each time the sun's filter is set, the
+## same value included, so it is set only when it changes.
+func test_the_shadow_filter_is_only_set_when_it_changes() -> void:
+	var soft := RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+	var hard := RenderingServer.SHADOW_QUALITY_HARD
+	assert_eq(SettingsScript.filter_change(-1, 2), soft, "the first time")
+	assert_eq(SettingsScript.filter_change(soft, 2), -1, "never again for the same one")
+	assert_eq(SettingsScript.filter_change(soft, 1), hard, "her own pick of Medium")
+	assert_eq(SettingsScript.filter_change(hard, 0), -1, "Medium and Low share theirs")

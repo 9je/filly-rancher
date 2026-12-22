@@ -126,7 +126,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var snack := {"from": pk_face + c * 2.6 + u * 0.7 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.12, 0), "time": 3.0, "fov": 34.0, "dof": "look"}
 	# 3. Low behind the crate, past Pinkie: Maud walking in, unhurried, filling the frame.
-	var walk := {"from": crate_at + c * 0.7 - u * 0.3 + Vector3(0, 0.32, 0),
+	# (Over 1 m clear of the crate: nearer, the lens fades what it touches and the crate went to
+	# a see-through screen, filmed 2026-12-22.)
+	var walk := {"from": crate_at + c * 1.75 - u * 0.75 + Vector3(0, 0.5, 0),
 		"look": maud_from.lerp(maud_at, 0.5) + Vector3(0, 0.9, 0),
 		"look_to": maud_at + Vector3(0, 0.85, 0), "time": 5.2, "fov": 46.0, "ease": "linear"}
 	# 4. Pinkie, mid-chew: stops. Her eyes slide over.

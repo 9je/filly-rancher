@@ -253,11 +253,12 @@ func _run() -> void:
 	# Derpy's crash plays at the first walk past the Market (N10), which is on the way to others.
 	if not only.has("derpyfind"):
 		_story().call("set_flag", CanonSpots.flag(CanonSpots.DERPY))
-	# With --only, the others' scenes are done: walking up to Trixie set off Rainbow Dash's.
+	# With --only, the others are just ponies: walking up to Trixie set off Rainbow Dash's scene.
 	if not only.is_empty():
 		for id: StringName in CanonSpots.ids():
-			if not only.has(String(id)):
-				_story().call("set_flag", CanonSpots.flag(id))
+			var other := _pony(id)
+			if other != null and not only.has(String(id)):
+				other.remove_meta(&"canon_id")
 	var beam: Node = player.call("get_magic_beam")
 	beam.set("_follow_cap", 20)
 	beam.call("_reclamp_follow_cap")

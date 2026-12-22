@@ -537,7 +537,14 @@ func apply_bindings() -> void:
 ## the slow PCs it is there to help (scenes/test/perf_cold.gd). So the preset the session
 ## started with keeps its MSAA (_msaa_from) until she picks a preset herself; a step the game
 ## took applies its MSAA at the next launch.
+## THE SUN'S SHADOW FILTER IS HELD WITH IT, AND SET ONLY WHEN IT CHANGES (2026-12-22): Godot throws
+## away every compiled pipeline each time that setter is CALLED, the same value included
+## (renderer_scene_render_rd.cpp: its update stands outside the "did it change" test), so
+## nothing built behind the loading screen survived a step (scenes/test/step_probe.gd). It cost
+## a cold PC 654 ms, then ten seconds at 15 fps, not 39.
 static var _msaa_from := -1
+## The filter in force (RenderingServer.ShadowQuality), or -1 before the first.
+static var _filter_now := -1
 
 
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
@@ -567,9 +574,10 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 	# the edge comes out a clean 2 px ramp, not the salt-and-pepper the VERY LOW filter gave
 	# in P8 S4 (project.godot keeps 0 for Low and Medium). The ranch's sun sets the radius
 	# (shadow_blur); a light that keeps blur 0 stays hard.
-	RenderingServer.directional_soft_shadow_filter_set_quality(
-		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD,
-		RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
+	var soft := filter_change(_filter_now, _msaa_from)
+	if soft >= 0:
+		_filter_now = soft
+		RenderingServer.directional_soft_shadow_filter_set_quality(soft as RenderingServer.ShadowQuality)
 	var tree := viewport.get_tree()
 	var scene := tree.current_scene if tree != null else null
 	if scene != null:
@@ -609,6 +617,13 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 ## The preset whose MSAA is in force: the session's first one while the game picks the preset.
 static func msaa_preset(held: int, now: int, auto: bool) -> int:
 	return held if auto and held >= 0 else now
+
+
+## The sun's shadow filter to set for `preset`, or -1 when `now` is already it (see _msaa_from).
+static func filter_change(now: int, preset: int) -> int:
+	var want: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD,
+		RenderingServer.SHADOW_QUALITY_SOFT_HIGH][preset]
+	return -1 if want == now else want
 
 
 ## The window mode and, windowed, the window's size, centred on its screen.
