@@ -7,7 +7,7 @@ extends RefCounted
 ##   grass south of town, between the two arms of the river;
 ## - the Strip and the Palace (the casino) to the open plateau east of the castle;
 ## - each wild region to the part of the valley that is that place: the orchard rows south-west,
-##   the Everfree woods round Fluttershy's cottage, the north lake shore, the north-west hills.
+##   the Everfree woods round Fluttershy's cottage, the north lake shore, the north field.
 ## `active` is set at boot when the valley's assets are present; everything else reads through
 ## home()/strip() so the old map keeps working untouched when they are not.
 
@@ -20,7 +20,10 @@ const REGION_CENTRES := {
 	&"orchard": Vector2(-52.0, 44.0),
 	&"everfree": Vector2(74.0, 56.0),
 	&"lake": Vector2(64.0, -30.0),
-	&"nightmeadow": Vector2(-88.0, -74.0),
+	# Down off the north-west mountain (playtest 2026-12-21 N40): there, no spot in the region
+	# was level enough for a game and 84% of it could not be walked to. This is the open level
+	# field between the North Meadow and the East Field.
+	&"nightmeadow": Vector2(20.0, -94.0),
 }
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {

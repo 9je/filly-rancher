@@ -4,7 +4,8 @@ extends "res://char_games/char_game.gd"
 ## meadow and the wedge catches a little bird, which flees. Then she sets off; a glowing ring
 ## trails behind her (where a good tail walks). Every few steps she stops, her wedge folds
 ## away and opens again BEHIND her: step out of it. Inside the wedge = spotted: the wedge
-## flashes red, she rears and starts the route over (soft fail). She waits for you if you
+## flashes red, she rears, folds it away and will not move on until you have slipped round
+## behind her again; from then on she looks back sooner (soft fail). She waits for you if you
 ## fall far behind. She reaches the mailbox unseen = win.
 
 const R := 7.0
@@ -26,7 +27,7 @@ var heading := Vector3(0, 0, -1)
 var trail: Node3D
 var decoy: Node3D
 var decoy_gone := false
-## walk, wind (folding the forward wedge), turn (opening behind), hold, back, wait
+## walk, wind (folding the forward wedge), turn (opening behind), hold, back, wait, wary
 var st: StringName = &"walk"
 var st_t := 0.0
 var next_look := 3.0
@@ -216,6 +217,15 @@ func step(delta: float, _dist: float) -> void:
 			if not far:
 				_to_state(&"walk")
 				_go()
+		&"wary":
+			cone_k = maxf(cone_k - delta * 3.0, 0.0) if red_t <= 0.6 else cone_k
+			# Behind her, and not on her tail: she lets it go and walks on.
+			var off := player.global_position - pp
+			off.y = 0.0
+			if st_t >= 1.4 and off.length() > 2.0 and heading.dot(off.normalized()) < 0.2:
+				cone_yaw = _yaw_of(heading)
+				pony_face(pp + heading)
+				_to_state(&"back")
 		&"wind":
 			cone_k = 1.0 - clampf(st_t / 0.5, 0.0, 1.0)
 			if st_t >= 0.6:
@@ -238,13 +248,15 @@ func step(delta: float, _dist: float) -> void:
 			cone_k = clampf(st_t / 0.3, 0.0, 1.0)
 			if st_t >= 0.3:
 				looks += 1
-				next_look = [2.6, 3.4, 2.2, 3.0][looks % 4]
+				next_look = maxf([2.6, 3.4, 2.2, 3.0][looks % 4] - 0.3 * minf(misses, 3), 1.6)
 				_to_state(&"walk")
 				_go()
 	_place_cone()
 	if trail != null:
 		trail.global_position = on_ground(pp - heading * 5.0) + Vector3(0, 0.05, 0)
-	if red_t <= 0.0 and _in_cone(player.global_position):
+		# Gone while she looks back: the good place to walk is not a good place to stand.
+		trail.visible = st in [&"walk", &"wait", &"back", &"wary"]
+	if red_t <= 0.0 and st != &"wary" and _in_cone(player.global_position):
 		fail()
 
 
@@ -253,18 +265,16 @@ func _to_state(s: StringName) -> void:
 	st_t = 0.0
 
 
+## SHE CARRIES ON FROM WHERE SHE IS (playtest 2026-12-21 N32, "bonbon was broken and impossible
+## to catch"). She used to jump back to the start of her walk, facing along it: you, some way
+## down it behind where she had been, now stood in front of her and were seen again at once.
 func reset_round() -> void:
 	red_t = 1.2
+	pony_to(pony.global_position, WALK)
+	pony_face(player.global_position)
 	pony_act(&"rear")
-	pony.global_position = route[0]
-	pony_to(route[0], WALK)
-	wp = 1
-	heading = (route[1] - route[0]).normalized()
-	cone_yaw = _yaw_of(heading)
-	cone_k = 1.0
-	_to_state(&"walk")
-	next_look = 2.0
-	_place_cone()
+	looks += 1
+	_to_state(&"wary")
 
 
 func make_easier() -> void:
@@ -277,7 +287,7 @@ func bot(want_win: bool) -> Dictionary:
 	var pp := pony.global_position
 	if not want_win:
 		return {"to": pp + _cone_dir() * 3.0}
-	if st == &"walk" or st == &"wait" or st == &"back":
+	if st == &"walk" or st == &"wait" or st == &"back" or st == &"wary":
 		return {"to": pp - heading * 5.0}
 	var side := Vector3(-heading.z, 0, heading.x)
 	return {"to": pp - heading * 4.0 + side * 6.0}

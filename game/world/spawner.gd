@@ -84,7 +84,9 @@ const RAY_DOWN := 60.0
 ## Re-rolls allowed per pony before giving up on finding clear ground. Each reroll
 ## is rejected for one of two reasons: the ray hit a prop (she would be inside a
 ## tree) or she landed on top of a pony already placed.
-const PLACEMENT_ATTEMPTS := 12
+const PLACEMENT_ATTEMPTS := 40
+## The first this many draws also want ground level enough for her game (_level_round).
+const LEVEL_ATTEMPTS := 28
 
 ## Minimum ground distance between two freshly-spawned ponies, in metres. Two 0.42 m
 ## capsules need 0.84 m not to interpenetrate; 1.4 m leaves them visibly separate on
@@ -1206,6 +1208,8 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 		# Not on a steep bank: she slides down it and stands off the ground (night meadow rim).
 		if (hit["normal"] as Vector3).y < 0.88:
 			continue
+		if attempt < LEVEL_ATTEMPTS and not _level_round(point):
+			continue
 		if _too_close(point):
 			continue
 		# A trunk or a standing stone beside the spot (a ray straight down misses one that
@@ -1219,6 +1223,25 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 	# count, so this can never quietly become the normal path.
 	_fallback_placements += 1
 	return Vector3(last.x, centre.y, last.z)
+
+
+## LEVEL ENOUGH TO PLAY HER GAME ON (playtest 2026-12-21 N40, "game spawns on a mountain"): the
+## ground 4 and 7 m round `point` stays near its height, 14 looks out of 16. A preference, not a
+## rule: past LEVEL_ATTEMPTS draws any dry, gentle spot will do.
+func _level_round(point: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var off := 0
+	for j in 16:
+		var a := TAU * j / 16.0
+		var r := 7.0 if j % 2 == 0 else 4.0
+		var q := point + Vector3(cos(a), 0.0, sin(a)) * r
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			q + Vector3.UP * RAY_UP, q + Vector3.DOWN * RAY_DOWN, LayersScript.TERRAIN))
+		if not hit.is_empty() and absf((hit["position"] as Vector3).y - point.y) > 0.2 * r + 0.25:
+			off += 1
+			if off > 2:
+				return false
+	return true
 
 
 ## NO PONY IS SET DOWN IN A LAKE (playtest 2026-11-05 item 61). 0 if `point` is out of every

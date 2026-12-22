@@ -395,19 +395,34 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 	return space.intersect_shape(q, 1).is_empty()
 
 
-## The nearest open spot to `p` (on the ground), searching rings out to `reach` metres.
+## Gentle ground: nowhere `r` metres round `p` stands more than a shallow slope off it.
+func is_level(p: Vector3, r := 1.5) -> bool:
+	var y := ground(p.x, p.z)
+	for k in 8:
+		var a := TAU * k / 8.0
+		if absf(ground(p.x + cos(a) * r, p.z + sin(a) * r) - y) > 0.36 * r + 0.1:
+			return false
+	return true
+
+
+## The nearest open spot to `p` (on the ground), searching rings out to `reach` metres: on
+## gentle ground if there is any (N40: hourglasses and rings lay up a mountainside).
 func open_spot(p: Vector3, need := 1.0, reach := 10.0) -> Vector3:
-	if is_open(p, need):
+	if is_open(p, need) and is_level(p):
 		return on_ground(p)
+	var steep := on_ground(p) if is_open(p, need) else Vector3.INF
 	var r := 1.0
 	while r <= reach:
 		for k in 12:
 			var a := TAU * k / 12.0
 			var c: Vector3 = p + Vector3(cos(a), 0, sin(a)) * r
 			if is_open(c, need):
-				return on_ground(c)
+				if is_level(c):
+					return on_ground(c)
+				if steep == Vector3.INF:
+					steep = on_ground(c)
 		r += 1.0
-	return on_ground(p)
+	return steep if steep != Vector3.INF else on_ground(p)
 
 
 ## Can she walk straight from a to b (nothing solid on the line, knee to head height)?
@@ -423,11 +438,12 @@ func open_line(a: Vector3, b: Vector3) -> bool:
 
 
 ## The middle of the game: the most open ground near her, a clear circle of `radius` metres if
-## one is near (its rim checked at 12 points), else the best found.
+## one is near (its rim checked at 12 points: open, and level with the middle), else the best
+## found. A hillside is no arena (N40, N41: the DJ's floor went into the hill).
 func arena(radius := 7.0) -> Vector3:
 	var best := on_ground(pony.global_position)
 	var best_n := -1
-	for ring in [0.0, 4.0, 8.0, 12.0]:
+	for ring in [0.0, 4.0, 8.0, 12.0, 17.0]:
 		for k in (1 if ring == 0.0 else 8):
 			var a := TAU * k / 8.0
 			var c: Vector3 = pony.global_position + Vector3(cos(a), 0, sin(a)) * ring
@@ -436,7 +452,8 @@ func arena(radius := 7.0) -> Vector3:
 			var n := 0
 			for j in 12:
 				var b := TAU * j / 12.0
-				if is_open(c + Vector3(cos(b), 0, sin(b)) * radius, 0.8):
+				var rim := c + Vector3(cos(b), 0, sin(b)) * radius
+				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * radius + 0.1 and is_open(rim, 0.8):
 					n += 1
 			if n > best_n:
 				best_n = n

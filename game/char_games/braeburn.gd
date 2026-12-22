@@ -121,7 +121,7 @@ func bot(want_win: bool) -> Dictionary:
 	var p: Vector3 = pony.global_position
 	if not want_win and walking and flat(player.global_position, p) < ring_r:
 		_bot_seen_walk = true
-	if _bot_seen_walk:
+	if _bot_seen_walk and not want_win:
 		return {"to": her_start + Vector3(0, 0, -20)}
 	if flat(player.global_position, p) < 1.6:
 		return {"to": Vector3.INF, "look": p + Vector3(0, 1.0, 0)}
