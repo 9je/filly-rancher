@@ -25,6 +25,8 @@ const PaintScript := preload("res://ui/casino_paint.gd")
 
 const GameProps := preload("res://world/game_props.gd")
 
+const RaceCrowdScript := preload("res://world/race_crowd.gd")
+
 const LANES := 6
 const LANE_WIDTH := 2.2
 
@@ -60,6 +62,7 @@ var _ground := Callable()
 var _runners: Array[RaceRunner] = []
 var _built := false
 var _winner_told := false
+var _crowd: Node3D = null
 var _running := false
 var _elapsed := 0.0
 var _times: Array[float] = []
@@ -97,6 +100,12 @@ func build() -> void:
 	_wire()
 	_gate_posts()
 	_dressing()
+
+
+## Fill the stands, but for the ponies in `away` (character ids) and the six running.
+func seat_crowd(away: Array) -> void:
+	if _crowd != null:
+		_crowd.call("seat", away)
 
 
 func runner_count() -> int:
@@ -212,6 +221,11 @@ func _process(delta: float) -> void:
 		body.set_pose(at, Vector3(1.0, 0.0, 0.0), speed * left)
 		if speed * left < 0.35:
 			body.rest()
+	if _crowd != null:
+		var lead := 0.0
+		for t in progress():
+			lead = maxf(lead, t)
+		_crowd.call("watch", lerpf(START_X, FINISH_X, lead), lead)
 	if not _winner_told and not _order.is_empty() and _elapsed >= _times[int(_order[0])]:
 		_winner_told = true
 		winner_home.emit(int(_order[0]))
@@ -220,6 +234,8 @@ func _process(delta: float) -> void:
 			if runner(lane) != null:
 				runner(lane).rest()
 		_running = false
+		if _crowd != null:
+			_crowd.call("race_over")
 		# The card's own order, not one measured off the screen: see the class comment.
 		race_finished.emit(_order.duplicate(), int(_order[0]) if not _order.is_empty() else -1)
 
@@ -367,6 +383,9 @@ func _dressing() -> void:
 	body.collision_mask = 0
 	add_child(body)
 	var rail := lane_z(LANES - 1) + LANE_WIDTH * 0.5 + RAIL_MARGIN
+	_crowd = RaceCrowdScript.new()
+	_crowd.name = "Crowd"
+	add_child(_crowd)
 	for k in 2:
 		var x := lerpf(START_X, FINISH_X, [0.55, 0.8][k])
 		var z := rail + 4.6
@@ -374,6 +393,7 @@ func _dressing() -> void:
 		body.add_child(stand)
 		stand.global_position = Vector3(x, _y(x, z), z)
 		stand.rotation.y = PI
+		_crowd.call("add_stand", stand)
 		_solid(body, Vector3(6.0, 1.4, 2.9), stand.global_position + Vector3(0, 0.7, 0))
 	for lane in LANES:
 		var x := lerpf(START_X, FINISH_X, 0.02 + 0.07 * lane)

@@ -33,7 +33,9 @@ func _run() -> void:
 	bj.call("close")
 	ranch.get("_economy").set("bits", 900)
 	var menu: Node = ranch.get("race_menu")
-	print("OPEN ", menu.call("open"))
+	for i in 30:
+		await process_frame
+	print("OPEN ", menu.call("open"), " can ", ranch.call("casino_can_enter"), " alone ", ranch.call("_no_menu_but", menu), " bj ", bj.visible)
 	for i in 120:
 		await process_frame
 	await Boot.shot(self, out.path_join("guide.png"), 5)
@@ -56,5 +58,18 @@ func _run() -> void:
 				await process_frame
 		await Boot.shot(self, out.path_join("run_%d.png" % n), 0)
 		n += 1
+		# The stands, close, twice: mid race and at the wire.
+		if n == 4 or n == 7:
+			var was := root.get_camera_3d()
+			var cam := Camera3D.new()
+			cam.fov = 50.0
+			ranch.add_child(cam)
+			cam.global_position = track.call("lane_point", 4, 0.67) + Vector3(0, 2.6, -3.0)
+			cam.look_at(track.call("lane_point", 5, 0.67) + Vector3(0, 1.5, 6.0))
+			cam.make_current()
+			await Boot.shot(self, out.path_join("stands_%d.png" % n), 2)
+			cam.queue_free()
+			if is_instance_valid(was):
+				was.make_current()
 	print("CASINO2_RACE_DONE")
 	quit(0)

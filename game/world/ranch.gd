@@ -2530,7 +2530,7 @@ func _bind_casino_menus() -> void:
 		race_menu.set("field_provider",
 			func(uid: StringName) -> Array[Dictionary]: return race_field_rows(uid))
 		for pair in [["opened", _on_menu_opened_any], ["closed", _on_menu_closed],
-				["race_requested", _on_race_requested]]:
+				["race_requested", _on_race_requested], ["opened", _fill_race_stands]]:
 			if not race_menu.is_connected(pair[0], pair[1]):
 				race_menu.connect(pair[0], pair[1])
 	_bind_prize_menu()
@@ -4844,6 +4844,7 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 	# the stake spent and her body hidden with nothing ever going to put either back:
 	# race_finished is the only other unhide site, and the bet's own bookkeeping below is
 	# only set once start() has actually said yes.
+	_fill_race_stands()
 	var dressed: int = int(race_track.call("dress", field, lane))
 	var started: bool = bool(race_track.call("start", field, result))
 	if not started:
@@ -4878,6 +4879,16 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 		RaceCinematic.play(self, race_track, result, String(field[lane]["name"]), lane)
 	return {"ok": true, "field": field, "result": result,
 		"odds": RaceCardScript.decimal_odds(field, lane)}
+
+
+## The regulars take their seats while she reads the form guide. A pony she has, or has sent
+## away, is not among them, and nopony takes her place (world/race_crowd.gd).
+func _fill_race_stands() -> void:
+	if race_track == null or _game_state == null:
+		return
+	var away: Array = _owned_named_ids()
+	away.append_array(_delivered_named_ids())
+	race_track.call("seat_crowd", away)
 
 
 ## The race on the track, as RaceCard.run() answered it: what the finish card reads.
