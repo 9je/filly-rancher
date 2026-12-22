@@ -1225,3 +1225,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The preview's end waits (N58)** until you are outside with nothing open; a cart is heard first.
 - **The creator shows the color you picked.** The stage lights used to wash a plum coat to pale pink; now each channel is within 0.05.
 - **Shining Armor is back in the wild** (Night Meadow, legendary, nights): he had been cut for having no game.
+- **Pokey Pierce is back, with a new kind of game** (lake): run and jump into his balloons; each pop bounces you up to the next. No E button. Shining Armor and he are the first of the nine cut ponies to return; the rest wait for games.
+- **Scootaloo's jump is snappier** (it hung for 1.5 s) and her ramp and Pokey's strings now look farther for a clear lane.

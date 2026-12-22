@@ -483,6 +483,49 @@ func arena(radius := 7.0) -> Vector3:
 	return best
 
 
+## THE STRAIGHT GAMES' LANE (a ramp and crates, a string of balloons): `back` metres behind
+## and `ahead` in front of its middle, all of it open, level and walkable. Looks along `first`
+## and round from there at the arena, then beside it, farther and farther out; the first clean
+## one wins, else the least bad. Returns [middle, heading].
+func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
+	var c := arena(8.0)
+	var best := [c, first]
+	var least := INF
+	for ring: float in [0.0, 4.0, 8.0, 13.0, 18.0]:
+		for j in (1 if ring == 0.0 else 8):
+			var m := c + Vector3(cos(TAU * j / 8.0), 0, sin(TAU * j / 8.0)) * ring
+			if ring > 0.0 and not is_open(m, 1.0):
+				continue
+			for k in 8:
+				var d := first.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
+				var n := _in_the_way(m, d, back, ahead) + ring * 0.01
+				if n < least:
+					least = n
+					best = [on_ground(m), d]
+				if n < 0.9:
+					return best
+	return best
+
+
+## How much stands in a lane through `c` along `d`: under 1 is clear and level all the way.
+func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float) -> float:
+	var s := d.cross(Vector3.UP).normalized()
+	var a := c - d * back
+	var b := c + d * ahead
+	var n := 0.0
+	for off: float in [0.0, 1.0, -1.0]:
+		n += 0.0 if open_line(a + s * off, b + s * off) else 1.0
+	# And room to walk back beside it, on one side at least.
+	for off: float in [2.1, -2.1]:
+		n += 0.0 if open_line(a + s * off, b + s * off) else 0.45
+	# You get to its start without going round a fence or a grove.
+	n += 0.0 if open_line(player.global_position, a) else 1.0
+	for i in 6:
+		var p := a.lerp(b, i / 5.0)
+		n += 0.0 if absf(ground(p.x, p.z) - ground(c.x, c.z)) < 1.1 else 1.0
+	return n
+
+
 ## Flat distance.
 static func flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

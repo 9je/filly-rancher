@@ -255,7 +255,9 @@ func _drive(delta: float) -> void:
 			var speed := clampf(float(b.get("speed", 5.2)), 0.0, 5.2)
 			v = d.normalized() * minf(speed, d.length() / maxf(delta, 0.001))
 			_yaw = atan2(-d.x, -d.z)
-	var vy := _player.velocity.y - 18.0 * delta
+	var vy := _player.velocity.y - 9.8 * delta
+	if bool(b.get("jump", false)) and _player.is_on_floor():
+		vy = sqrt(2.0 * 9.8 * 0.9)
 	_player.velocity = Vector3(v.x, vy, v.z)
 	_player.move_and_slide()
 	var inter := bool(b.get("act", false)) and _game.phase == &"play"

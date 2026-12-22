@@ -2367,6 +2367,36 @@ def _():
     return [p]
 
 
+@model("balloon")
+def _():
+    """A party balloon about .9 tall, its middle at the origin, the knot below."""
+    p = Part("Balloon", sharp=70)
+    prof = [(0, -.47), (.05, -.45), (.17, -.36), (.29, -.2), (.355, -.02), (.37, .1), (.34, .24), (.26, .36), (.14, .44), (0, .47)]
+    p.lathe("tint", prof, 20)
+    p.lathe("tint_d", [(0, -.45), (.035, -.46), (.075, -.54), (.05, -.53), (0, -.5)], 10)
+    # The shine: a long one and a dot, sitting on the skin up and to her left.
+    p.ball("white", (.05, .1, .02), (-.2, .22, .235), rot=(-28, -40, 20), seg=10, rings=6)
+    p.ball("white", .026, (-.235, .07, .27), seg=8, rings=5)
+    return [p]
+
+
+@model("balloon_string")
+def _():
+    """A curly ribbon 1 long, hanging down from the origin (scale y to the ground)."""
+    p = Part("String")
+    p.tube("tint_d", [(.03 * math.sin(k * 1.9), -k / 12, .03 * math.cos(k * 1.9) - .03) for k in range(13)], .011, 5, 2)
+    return [p]
+
+
+@model("balloon_weight")
+def _():
+    """The little wrapped weight a balloon is tied to, standing on y = 0."""
+    p = Part("Weight")
+    p.lathe("tint", [(0, 0), (.13, 0), (.15, .05), (.13, .15), (.05, .18), (0, .18)], 12)
+    p.lathe("tint_l", [(.04, .16), (.12, .27), (.1, .26), (.02, .18)], 10, wave=.18, waves=5)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

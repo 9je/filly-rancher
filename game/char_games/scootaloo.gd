@@ -33,6 +33,7 @@ var _cue: Node3D
 var _set := false
 var _demo := 0
 var _bot_stage := 0
+var _bot_side := 1.0
 
 
 func _init() -> void:
@@ -68,30 +69,12 @@ func _setup() -> void:
 		_:
 			lip_len = 0.7
 			min_speed = 4.2
-	var c := arena(8.0)
-	var dir0 := player.global_position - c
-	dir0.y = 0.0
-	dir0 = dir0.normalized() if dir0.length_squared() > 0.01 else Vector3.BACK
-	dir0 = dir0.rotated(Vector3.UP, PI * 0.5)
-	# The whole lane (run-up, ramp, crates, landing) on open ground; else another bearing.
-	# No clear lane through the middle: one beside it (2026-12-21: the last bearing tried was
-	# taken blocked or not, and her crates stood behind a tree).
-	var mid := c
-	var least := INF
-	var best := [c, dir0]
-	for off: Vector2 in [Vector2.ZERO, Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5), Vector2(8, 8), Vector2(-8, 8), Vector2(8, -8), Vector2(-8, -8)]:
-		for k in 12:
-			var ang := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
-			var blocked := _blocked(mid + Vector3(off.x, 0, off.y), dir0.rotated(Vector3.UP, ang))
-			if blocked < least:
-				least = blocked
-				best = [mid + Vector3(off.x, 0, off.y), dir0.rotated(Vector3.UP, ang)]
-			if least <= 0.0:
-				break
-		if least <= 0.0:
-			break
-	c = best[0]
-	dir = best[1]
+	var across := player.global_position - pony.global_position
+	across.y = 0.0
+	across = across.normalized() if across.length_squared() > 0.01 else Vector3.BACK
+	var lane := clear_lane(across.rotated(Vector3.UP, PI * 0.5), 9.5, 9.0)
+	var c: Vector3 = lane[0]
+	dir = lane[1]
 	side = dir.cross(Vector3.UP).normalized()
 	ramp_at = on_ground(c - dir * 1.5)
 	lip = on_ground(ramp_at + dir * RAMP_LEN * 0.5)
@@ -101,20 +84,6 @@ func _setup() -> void:
 		_add_crate()
 	scooter = _make_scooter()
 	_cue = ground_cue(start, Color(1.0, 0.7, 0.3), 0.9)
-
-
-## How much stands in a lane through `c` along `d`: 0 is clear and level all the way.
-func _blocked(c: Vector3, d: Vector3) -> float:
-	var s := d.cross(Vector3.UP).normalized()
-	var a := c - d * 9.5
-	var b := c + d * 9.0
-	var n := 0.0
-	for off: float in [0.0, 1.0, -1.0]:
-		n += 0.0 if open_line(a + s * off, b + s * off) else 1.0
-	for i in 6:
-		var p := a.lerp(b, i / 5.0)
-		n += 0.0 if absf(ground(p.x, p.z) - ground(c.x, c.z)) < 1.2 else 1.0
-	return n
 
 
 func _her_heading() -> Vector3:
@@ -287,7 +256,7 @@ func act() -> void:
 	air_t = 0.0
 	if player is CharacterBody3D:
 		var body := player as CharacterBody3D
-		body.velocity.y = 6.4 + 0.35 * crates.size()
+		body.velocity.y = 4.9 + 0.35 * crates.size()
 	if player.has_method("play_once"):
 		player.call("play_once", &"jump")
 	sound(&"scoop_pop", player.global_position)
@@ -330,14 +299,19 @@ func bot(want_win: bool) -> Dictionary:
 	var p := player.global_position
 	var a := _along(p)
 	if _bot_stage == 0:
+		if a < 0.0 and not launched and misses == 0 and cleared == 0:
+			_bot_side = 1.0 if open_line(start - side * 2.1, _beyond() - side * 2.1) else -1.0
 		# Round to the run-up start (off the lane while coming back past the crates).
 		var back := start - dir * 1.5
-		var via := back if absf((p - lip).dot(side)) > 1.4 or a < -RAMP_LEN - 0.5 else p - side * 2.0
+		var via := back if absf((p - lip).dot(side)) > 1.4 or a < -RAMP_LEN - 0.5 else p - side * _bot_side * 2.0
 		if flat(p, back) < 0.5:
 			_bot_stage = 1
 		return {"to": via if flat(p, back) > 0.5 else back}
 	# The run: straight up the ramp and on past the crates.
 	var end := _beyond() + dir * 2.0
+	if launched:
+		return {"to": p + dir * 2.0}
 	if flat(p, end) < 0.8 or a > crates.size() * CRATE + GAP + 1.0:
 		_bot_stage = 0
+		_bot_side = 1.0 if open_line(start - side * 2.1, _beyond() - side * 2.1) else -1.0
 	return {"to": end, "act": want_win and can_act() and a > -0.9, "look": pony.global_position + Vector3(0, 0.8, 0)}

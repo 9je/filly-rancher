@@ -157,7 +157,10 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 				tries += 1
 				side_t = minf(0.5 + 0.35 * tries, 3.5) * (0.7 + 0.6 * randf())
 		was = player.global_position
-		player.velocity = Vector3(v.x, player.velocity.y - 18.0 * dt, v.z)
+		var vy := player.velocity.y - 9.8 * dt
+		if bool(b.get("jump", false)) and player.is_on_floor():
+			vy = sqrt(2.0 * 9.8 * 0.9)
+		player.velocity = Vector3(v.x, vy, v.z)
 		player.move_and_slide()
 		for ci in player.get_slide_collision_count():
 			var col := player.get_slide_collision(ci)
