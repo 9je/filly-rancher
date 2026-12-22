@@ -86,6 +86,8 @@ static var lines_weighed := 0
 static func join(n: Node3D) -> void:
 	if not _members.has(n):
 		_members.append(n)
+		# Weighed from this very tick, not at the next solve.
+		_frame = -1
 
 
 static func leave(n: Node3D) -> void:
@@ -287,7 +289,7 @@ static func _gap_within(n: Node3D, fp: Dictionary, limit: float) -> float:
 	# footprint is built: every pony asks this on every turn, and weighing the whole herd was
 	# 4.5 times the physics cost at 60 ponies (PS11 G11).
 	var frame := Engine.get_physics_frames()
-	if frame != _frame:
+	if frame - _frame >= SOLVE_EVERY or frame < _frame:
 		_frame = frame
 		_solve()
 	var near: Array = _near.get(n.get_instance_id(), [])
@@ -312,7 +314,7 @@ static func _gap_within(n: Node3D, fp: Dictionary, limit: float) -> float:
 ## nothing to weigh (PS11 G11).
 static func has_near(n: Node3D) -> bool:
 	var frame := Engine.get_physics_frames()
-	if frame != _frame:
+	if frame - _frame >= SOLVE_EVERY or frame < _frame:
 		_frame = frame
 		_solve()
 	return _near.has(n.get_instance_id())
@@ -364,7 +366,7 @@ static func turn_too_small(step: float, body_scale: float) -> bool:
 ## footprint built to turn (PS11 G11's second pass: most turning ponies have nobody that close).
 static func turn_is_free(n: Node3D) -> bool:
 	var frame := Engine.get_physics_frames()
-	if frame != _frame:
+	if frame - _frame >= SOLVE_EVERY or frame < _frame:
 		_frame = frame
 		_solve()
 	var near: Array = _near.get(n.get_instance_id(), [])

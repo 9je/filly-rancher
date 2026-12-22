@@ -1008,11 +1008,19 @@ func _physics_process(delta: float) -> void:
 	# And not up to one she is about to touch (PS1 item 17b): the step toward a body within
 	# BodySpace.CLEARANCE is dropped too, so a walker turns aside rather than nosing in.
 	var touching := BodySpaceScript.push_on(self) + BodySpaceScript.aside_on(self)
+	var wished := desired.length()
 	if touching != Vector3.ZERO and desired != Vector3.ZERO:
 		var out_of := touching.normalized()
 		var into := desired.dot(-out_of)
 		if into > 0.0:
 			desired += out_of * into
+			# Somepony square in her way: she stops for a moment, rather than starting and
+			# stopping on alternate ticks (N35), and if it lasts picks somewhere else to go.
+			if desired.length() < wished * 0.35:
+				_blocked = BLOCKED_SECONDS
+	_blocked = maxf(0.0, _blocked - delta)
+	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH):
+		desired = Vector3.ZERO
 	# Held from turning (_update_facing), she does not walk off backwards or sideways: she
 	# waits for the room to turn, which the push gives her.
 	if _turn_held and desired != Vector3.ZERO:
@@ -1078,7 +1086,7 @@ func _physics_process(delta: float) -> void:
 	# A stall counts as a wall too (item 69): a building's rescue pushes a pony back out of it, so
 	# one whose home lies behind a house walked into its wall, was put back, and walked in again
 	# without move_and_slide ever reporting the wall.
-	var stalled := state == State.WANDER and desired.length() > 0.1 \
+	var stalled := state == State.WANDER and wished > 0.1 \
 		and Vector2(velocity.x, velocity.z).length() < _wander_speed * 0.25
 	if state == State.WANDER and (is_on_wall() or stalled):
 		_wall_time += delta
@@ -1235,8 +1243,11 @@ func _update_gaze_target() -> void:
 	if calm and _player != null and is_instance_valid(_player) \
 			and (is_coy() or _player.global_position.distance_to(global_position) < GAZE_RADIUS):
 		face.gaze_at = _player.global_position + Vector3(0, 1.2, 0)
+		face.look_target = face.gaze_at
+		face.look_weight = move_toward(face.look_weight, 0.8, 0.05)
 	else:
 		face.gaze_at = Vector3.INF
+		face.look_weight = move_toward(face.look_weight, 0.0, 0.05)
 
 
 ## Within this many metres a calm pony who has noticed the player gives her the coy look.
@@ -1519,15 +1530,27 @@ func _flee_blocked(heading: Vector3) -> bool:
 
 ## Walk toward the player and stop APPROACH_STOP_DISTANCE short, watching them. Ends
 ## when the player leaves DetectionArea.
+var _approach_there := false
+
+
 func _state_approach() -> Vector3:
 	if not _sees_player():
 		_transition_to(State.IDLE)
 		return Vector3.ZERO
 	var toward := _player.global_position - global_position
 	toward.y = 0.0
-	if toward.length() <= APPROACH_STOP_DISTANCE:
+	# She stops short of you, and sets off again only once you are a good step further: one
+	# distance for both had her start and stop on the spot.
+	if toward.length() <= APPROACH_STOP_DISTANCE + (1.2 if _approach_there else 0.0):
+		_approach_there = true
 		return Vector3.ZERO
-	return _leash(toward.normalized()) * _wander_speed
+	var way := _leash(toward.normalized())
+	# At the end of her ground: she waits there, watching, rather than edging back and forth.
+	if way.dot(toward.normalized()) < (0.45 if _approach_there else 0.2):
+		_approach_there = true
+		return Vector3.ZERO
+	_approach_there = false
+	return way * _wander_speed
 
 
 ## The beam owns her transform. All this does is count how long the hold has lasted, for
@@ -1662,8 +1685,7 @@ func _react_to_player() -> void:
 	# past the leash into the fence. At home she turns where she stands to watch him.
 	if reaction == State.APPROACH and is_in_group(&"penned"):
 		if state != State.WANDER:
-			var toward := _player.global_position - global_position
-			_visual_yaw = atan2(-toward.x, -toward.z)
+			_watch(_player.global_position)
 		return
 	# Wary (see _settle_wary): she has already run, and she holds her ground watching unless
 	# the player comes on at her.
@@ -1674,12 +1696,38 @@ func _react_to_player() -> void:
 	# player"). Most of the crowd is curious, and every curious pony who noticed the player
 	# walked straight at him. Past MAX_APPROACHING the rest turn where they stand and watch.
 	if reaction == State.APPROACH and approaching_count() >= MAX_APPROACHING:
-		var look := _player.global_position - global_position
-		_visual_yaw = atan2(-look.x, -look.z)
+		_watch(_player.global_position)
 		return
 	if reaction != NO_REACTION:
 		_transition_to(reaction)
 
+
+## WATCHING YOU IS A GLANCE, NOT A LOCK (playtest 2026-12-21 N8: "ponies in the fence are
+## locking their camera or some shit"). Every penned pony swivelled her whole body to track
+## the farmer on every tick. Now her eyes and head follow (PonyFace); her body comes round
+## only once you are well off to one side of her and have stayed there, and then settles.
+const WATCH_OFF := 1.25
+const WATCH_WAIT := 1.4
+var _watch_t := 0.0
+
+
+func _watch(at: Vector3) -> void:
+	var to := at - global_position
+	to.y = 0.0
+	if to.length_squared() < 0.04:
+		return
+	var yaw := atan2(-to.x, -to.z)
+	if absf(angle_difference(_visual_yaw, yaw)) < WATCH_OFF:
+		_watch_t = 0.0
+		return
+	_watch_t += get_physics_process_delta_time()
+	if _watch_t > WATCH_WAIT + float(get_instance_id() % 7) * 0.25:
+		_watch_t = 0.0
+		_visual_yaw = yaw
+
+
+const BLOCKED_SECONDS := 0.45
+var _blocked := 0.0
 
 const MAX_APPROACHING := 2
 
@@ -2102,9 +2150,18 @@ static func _is_routine_state(value: int) -> bool:
 
 ## Which way to point the model. Normally her direction of travel; a CURIOUS pony who
 ## has stopped short faces the player instead, which is the whole point of her stopping.
+var _steer := Vector3.ZERO
+const STEER_EASE := 7.0
+
+
 func _facing_direction(desired: Vector3) -> Vector3:
 	if desired.length_squared() > 0.0:
-		return desired
+		# Brushing past somepony, her step is trimmed on one tick and not on the next: she
+		# faces the way she is going on the whole, not each tick's step (N35).
+		var ease := 1.0 - exp(-STEER_EASE * get_physics_process_delta_time())
+		_steer = desired if _steer == Vector3.ZERO else _steer.lerp(desired, ease)
+		return _steer if _steer.length_squared() > 0.01 else desired
+	_steer = Vector3.ZERO
 	if state == State.FOLLOW and _follow_watch != null and is_instance_valid(_follow_watch):
 		# Standing in the line she keeps an eye on whoever she follows.
 		var watch := _follow_watch.global_position - global_position
@@ -2140,6 +2197,9 @@ func face(direction: Vector3) -> void:
 var _turn_held := false
 ## The way round she committed to when the short way was blocked (+1, -1; 0 for none).
 var _turn_latch := 0.0
+## Seconds she has been held from turning, and how long before she lets the turn go.
+var _held_for := 0.0
+const TURN_GIVE_UP := 0.7
 
 
 func _update_facing(direction: Vector3, delta: float) -> void:
@@ -2172,12 +2232,30 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		step = -step
 	if not room_before.is_empty() and absf(step) > 1e-4 \
 			and not BodySpaceScript.turn_allowed(self, room_before, body_footprint()):
-		visuals.rotation.y = before - step
-		if not BodySpaceScript.turn_allowed(self, room_before, body_footprint()):
+		# COMMITTED, AND THAT WAY IS BLOCKED TOO: SHE WAITS (playtest 2026-12-21 N35, "ponies
+		# shaking back and forth"). Trying the other way again here swung her between the two
+		# every tick, up to 180 reversals in 8 s (scenes/test/pony_shake_probe.gd).
+		if _turn_latch != 0.0:
 			visuals.rotation.y = before
 			_turn_held = true
 		else:
-			_turn_latch = signf(-step)
+			visuals.rotation.y = before - step
+			if not BodySpaceScript.turn_allowed(self, room_before, body_footprint()):
+				visuals.rotation.y = before
+				_turn_held = true
+			else:
+				_turn_latch = signf(-step)
+	if _turn_held:
+		_held_for += delta
+		if _held_for > TURN_GIVE_UP:
+			# No room either way: standing, she is content facing as she is; walking, she may
+			# try the other way round now.
+			_held_for = 0.0
+			_turn_latch = 0.0
+			if direction.length_squared() == 0.0 or get_ground_speed() < 0.05:
+				_visual_yaw = before
+	else:
+		_held_for = maxf(0.0, _held_for - delta * 0.5)
 	if absf(angle_difference(visuals.rotation.y, _visual_yaw)) < 0.12:
 		_turn_latch = 0.0
 	# Into a sharp turn she banks (FS4.2, systems/gait_blend.gd).
