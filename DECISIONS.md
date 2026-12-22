@@ -1360,3 +1360,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The heist board hangs in the barn, and the barn is a real room** (world/heist_board.gd, docs/HEIST.md, building.gd `walk_in`, 2026-12-22): the barn model always had an inside, but an invisible wall shut its open doors. The player can walk in now; ponies can not (they would get lost in the stalls). No rain inside.
 - **Spike knows because you talk in your sleep** (you never speak in the story). Ponies you sent hang face to the wall with no string; their job stays, done alone and harder.
 - Six jobs: Trixie's key, Derpy's lantern (guards' rounds), Maud's hole, Dash's cloud (roof), Pinkie's cake (empty hall), Octavia's cello (noise). Three are enough to go.
+
+- 2026-12-22 -- **Helper worktrees live inside the repo.** Owner: "i dont want projects to escape bounds". `tools/agent_worktree.sh` now makes `.worktrees/<name>` (gitignored); 18 merged ones deleted, the rest moved in. Remove each once its branch is merged.
