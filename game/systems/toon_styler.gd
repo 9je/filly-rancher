@@ -25,7 +25,7 @@ const PRESETS := {
 	# make the 3D pony match its own card"): a hard terminator, a line you can see at a glance
 	# in the coat's own deep shade, and no cast self-shadow (the sun's shadow map stair-stepped
 	# across necks and flanks in hard steps; the show never draws a pony shadowing herself).
-	&"pony": {"outline_px": 2.6, "rim": 0.0, "shadow_fill": 0.46, "fade_end": 42.0,
+	&"pony": {"outline_px": 2.6, "rim": 0.0, "shadow_fill": 0.55, "fade_end": 42.0,
 		"band_softness": 0.022, "cast_shadow": 0.0, "line_value": 0.36},
 	&"prop": {"outline_px": 1.1, "rim": 0.0, "shadow_fill": 0.34, "fade_end": 60.0},
 	# The little animals (encounters/critters.gd): a pony's soft lit side and firm line, so a
