@@ -2443,6 +2443,22 @@ func late_cart() -> Node3D:
 	return _late_cart
 
 
+## TRIXIE'S VANISHING CABINET (world/vanishing_cabinet.gd): the field by the ranch, from Day 3.
+const VanishingCabinetScript := preload("res://world/vanishing_cabinet.gd")
+var _cabinet: Node3D = null
+
+
+func vanishing_cabinet() -> Node3D:
+	if _cabinet == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_cabinet = VanishingCabinetScript.new()
+		add_child(_cabinet)
+		_cabinet.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_cabinet.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _cabinet
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -6594,6 +6610,9 @@ func interaction_candidates() -> Array[Dictionary]:
 		out.append(InteractionScript.candidate(InteractionScript.Kind.GIVE, 0.5, left))
 	if _late_cart != null and player != null and bool(_late_cart.call("can_take", player.global_position)):
 		out.append(InteractionScript.candidate(InteractionScript.Kind.TAKE, 0.4))
+	var trick: String = _cabinet.call("offer", player.global_position) if _cabinet != null and player != null else ""
+	if trick != "":
+		out.append(InteractionScript.candidate(InteractionScript.Kind.TRICK, 0.4, trick))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -6778,6 +6797,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				if _gray != null:
 					_gray.call("jar_changed")
 			return took
+		InteractionScript.Kind.TRICK:
+			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11321,6 +11342,8 @@ func _v1_tick(delta: float) -> void:
 	_tip_t = 0.4
 	if _interactive and _world != null and late_cart() != null:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
+		if vanishing_cabinet() != null:
+			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
