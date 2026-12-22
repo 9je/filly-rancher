@@ -2,9 +2,11 @@ extends "res://char_games/char_game.gd"
 ## THE GREAT AND POWERFUL TRIXIE: the shell game, with her own starry wizard hats.
 ## SHOW: a glowing ball goes under a hat, she shuffles, then taps the right hat herself: ta-da.
 ## PLAY: she shows the ball, shuffles (faster each round); walk to a hat, E lifts it. The ball:
-## a point. Empty: she laughs (soft miss), shows the ball and shuffles again. Three finds.
+## a point. Empty: she laughs and takes a point back (soft miss), shows the ball and shuffles again. Three finds.
 
 const ROUNDS := 3
+## Seconds you have to walk to a hat before she shuffles once more.
+const DAWDLE := 5.0
 const HAT := Color(0.33, 0.3, 0.78)
 const STAR := Color(1.0, 0.85, 0.25)
 const BALL := Color(0.45, 0.85, 1.0)
@@ -50,7 +52,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	show_seconds = 9.0
 	timeout = 30.0
-	swap_len = by_tier(0.55, 0.45, 0.36)
+	swap_len = by_tier(0.5, 0.42, 0.34)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
@@ -125,6 +127,10 @@ func act() -> void:
 		_next = &"shuffle"
 	else:
 		pony_act(&"laugh")
+		# Guessing does not pay: a wrong hat loses you one you had (camping one hat and
+		# tapping E won it inside a minute; char_game_harness.gd --mode=camp).
+		if found > 0:
+			found -= 1
 		if randf() < 0.5:
 			say("Trixie wins again!")
 		fail()
@@ -230,6 +236,7 @@ func _run(delta: float) -> void:
 		&"swap_next":
 			if swaps_left <= 0:
 				state = &"pick"
+				state_t = 0.0
 				return
 			swaps_left -= 1
 			swap_a = randi() % 3
@@ -238,7 +245,8 @@ func _run(delta: float) -> void:
 			state_t = 0.0
 			sound(&"card_slide", slots[1])
 		&"swap":
-			var k := clampf(state_t / swap_len, 0.0, 1.0)
+			# A little quicker after each one you find.
+			var k := clampf(state_t / (swap_len * (1.0 - 0.1 * found)), 0.0, 1.0)
 			var pa := slots[slot_of[swap_a]]
 			var pb := slots[slot_of[swap_b]]
 			var bulge := toward * sin(k * PI) * 0.7
@@ -249,6 +257,13 @@ func _run(delta: float) -> void:
 				slot_of[swap_a] = slot_of[swap_b]
 				slot_of[swap_b] = s
 				state = &"swap_next"
+		&"pick":
+			# NO TIME TO THINK IT OVER (playtest 2026-12-21 N54, "too easy when you get it and
+			# have time"): dawdle and she shuffles again, the ball still under the same hat.
+			if phase == &"play" and not eased and state_t >= DAWDLE:
+				pony_act(&"laugh")
+				swaps_left = 2
+				state = &"swap_next"
 		&"wait":
 			if state_t >= 1.2:
 				_start_reveal(&"shuffle", _swaps_for_round())
@@ -257,7 +272,7 @@ func _run(delta: float) -> void:
 func _swaps_for_round() -> int:
 	if eased:
 		return 2
-	return 3 + found + int(by_tier(0, 1, 3))
+	return 4 + found + int(by_tier(0, 1, 3))
 
 
 func demo_reset() -> void:

@@ -149,7 +149,9 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	var c := crate.global_position
 	var aim := target if want_win else c + (c - target)
-	var behind := on_ground(c - _flat_dir(aim - c) * 1.15)
+	# As a player lines it up: roughly, up to 30 degrees out, not to the hair.
+	var off := sin(c.x * 12.9 + c.z * 78.2) * 0.52 if want_win else 0.0
+	var behind := on_ground(c - _flat_dir(aim - c).rotated(Vector3.UP, off) * 1.15)
 	var there := flat(player.global_position, behind) < 0.35
 	return {"to": behind, "act": there and cool <= 0.0 and phase == &"play" and Engine.get_process_frames() % 2 == 0}
 
@@ -166,9 +168,23 @@ func _away(p: Vector3) -> Vector3:
 	return _flat_dir(p - target)
 
 
+## A SHOVE THAT MEANS WHAT YOU MEANT (playtest 2026-12-21 N44, "apple bloom impossible???"):
+## every shove was the same 1.1 m dead away from you, so near the ring the crate hopped over it
+## and back for good. Pushed roughly at the ring (within AIM_HELP) it turns toward it, and it
+## never slides past. Pushed any other way it goes where you pushed it.
+const AIM_HELP := 0.7
+
+
 func _slide(dir: Vector3) -> void:
 	cool = 0.35
-	var to := crate.global_position + dir * shove
+	var from := crate.global_position
+	var way := target - from
+	way.y = 0.0
+	var step_m := shove
+	if way.length() > 0.05 and dir.angle_to(way.normalized()) < AIM_HELP:
+		dir = dir.slerp(way.normalized(), 0.75).normalized()
+		step_m = minf(shove, way.length())
+	var to := from + dir * step_m
 	to.y = ground(to.x, to.z) + 0.4
 	var tw := crate.create_tween()
 	tw.tween_property(crate, "global_position", to, 0.25).set_ease(Tween.EASE_OUT)

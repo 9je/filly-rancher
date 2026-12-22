@@ -10,6 +10,7 @@ extends SceneTree
 ## recover: wrong until the first miss is counted, then right; PASS = still won before the limit
 ##   (playtest 2026-12-21 N32: one mistake must never make a game unwinnable).
 ## idle: the player never moves or presses anything; PASS = not won (N34, N54, N55).
+## camp: walks to where she is when play starts, then stands there tapping E; PASS = not won.
 ## fail: the bot plays it wrong for the whole limit; PASS = not won, misses >= 1, no errors.
 ## --fixed-fps makes each frame 1/60 s however fast the machine runs it: a 60 s game takes a
 ## few seconds. --shot (rendered runs only) saves one PNG at --shot-t game seconds.
@@ -211,7 +212,7 @@ func _process(delta: float) -> bool:
 			_end(false, "won while playing it wrong (at %.1f s)" % _t)
 		return _ended
 	if _t >= _limit:
-		if _mode == "idle" and not _game.done:
+		if (_mode == "idle" or _mode == "camp") and not _game.done:
 			_end(true, "standing still did not win it")
 		elif _mode == "win" or _mode == "recover":
 			print("CHARGAME_STATE held %s call %s player %s pony %s bot %s" % [_game.get("held"), _game.get("call_i"), _player.global_position.snapped(Vector3.ONE * 0.1),
@@ -228,6 +229,7 @@ func _process(delta: float) -> bool:
 
 var _look_target := Vector3.INF
 var _yaw := 0.0
+var _camp := Vector3.INF
 
 
 func _drive(delta: float) -> void:
@@ -235,6 +237,11 @@ func _drive(delta: float) -> void:
 	match _mode:
 		"idle":
 			pass
+		"camp":
+			# To where she first is, then planted there, tapping E (N55).
+			if _game.phase == &"play" and _camp == Vector3.INF:
+				_camp = _pony.global_position
+			b = {"to": _camp, "act": _game.phase == &"play" and _game.can_act()}
 		"recover":
 			b = _game.bot(_game.misses > 0)
 		_:

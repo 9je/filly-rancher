@@ -3,8 +3,11 @@ extends "res://char_games/char_game.gd"
 ## confetti) and ducks again a moment later. Reach her and press E before she ducks. The
 ## third time is a party cannon.
 
-const NEED := 3
-const UP_TIME := 3.2
+const NEED := 4
+## What she leaves you over the run to her (N55): she used to stay out 3.2 s wherever she was
+## and go round her three props in order, so you could wait at the next one and never move.
+const RUN := 5.2
+const LEEWAY := 1.5
 const DOWN_TIME := 0.8
 const TAG := 2.3
 
@@ -14,7 +17,8 @@ var up := false
 var up_t := 0.0
 var down_t := 0.0
 var hits := 0
-var up_time := UP_TIME
+var up_time := 3.0
+var leeway := LEEWAY
 var need := NEED
 
 
@@ -37,8 +41,8 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 2.0
-	up_time = by_tier(UP_TIME, 2.6, 2.1)
-	need = by_tier(NEED, 4, 5)
+	leeway = by_tier(LEEWAY, 1.1, 0.8)
+	need = by_tier(NEED, 5, 6)
 	var base := arena(8.0)
 	var colors := [Color(0.62, 0.4, 0.22), Color(0.3, 0.58, 0.26), Color(0.95, 0.55, 0.75)]
 	var shapes := [&"cylinder", &"sphere", &"box"]
@@ -56,11 +60,26 @@ func demo(_d: float, st: float) -> void:
 
 
 func start_play() -> void:
-	_pop(0)
+	_pop(_next_spot())
+
+
+## Never where she just was, nor beside you: one of the far ones, picked at random.
+func _next_spot() -> int:
+	var far: Array[int] = []
+	var best := 0
+	for k in spots.size():
+		if k == at and up_t > 0.0:
+			continue
+		var d := flat(player.global_position, spots[k])
+		if d > 5.0:
+			far.append(k)
+		if d > flat(player.global_position, spots[best]):
+			best = k
+	return far[randi() % far.size()] if not far.is_empty() else best
 
 
 func _pop(k: int) -> void:
-	at = k % spots.size()
+	at = k
 	var p: Vector3 = spots[at]
 	var out := p + (player.global_position - p).normalized() * 1.0
 	out.y = p.y
@@ -73,6 +92,8 @@ func _pop(k: int) -> void:
 	SceneSound.play(self, &"pinkie_boing", -4.0, 1.0) if is_inside_tree() and SceneSound.has(&"pinkie_boing") else null
 	up = true
 	up_t = 0.0
+	# The run to her, and a little over; a little less over each time you get her.
+	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits)
 
 
 func _confetti(p: Vector3, n: int) -> void:
@@ -96,7 +117,7 @@ func step(delta: float, _dist: float) -> void:
 	else:
 		down_t -= delta
 		if down_t <= 0.0:
-			_pop(at + 1)
+			_pop(_next_spot())
 
 
 func can_act() -> bool:
@@ -127,7 +148,7 @@ func reset_round() -> void:
 
 
 func make_easier() -> void:
-	up_time = maxf(up_time, UP_TIME) * 1.8
+	leeway = maxf(leeway, LEEWAY) * 1.8
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -135,5 +156,6 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if not want_win:
 		return {"to": Vector3.INF}
-	var next: Vector3 = spots[(at + (0 if up else 1)) % spots.size()]
-	return {"to": pony.global_position if up else next, "act": can_act(), "look": pony.global_position + Vector3(0, 1.0, 0) if up else next}
+	if not up:
+		return {"to": Vector3.INF}
+	return {"to": pony.global_position, "act": can_act(), "look": pony.global_position + Vector3(0, 1.0, 0)}

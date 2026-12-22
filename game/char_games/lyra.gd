@@ -3,12 +3,18 @@ extends "res://char_games/char_game.gd"
 ## She plucks a note: a bubble in that note's color floats up from her lyre, it sounds, and
 ## the matching reed ripples in that color (so it reads with the sound off). She shows it:
 ## plucks, trots to the matching reed, and it hums back. Then you: walk to the reed that
-## matches her note and press E; it hums. Right = both glow, next note. Wrong = a sour buzz
-## and she plucks the note again (soft fail). Three notes = win.
+## matches her note and press E; it hums.
+## HER TUNE, PLAYED BACK (playtest 2026-12-21 N34, "Lyra too easy": it was one note at a time,
+## with the answer lit). She plays a short phrase, the reeds rippling in turn; you play it back
+## in order from memory. Each phrase you get adds a note. Wrong = a sour buzz and she plays the
+## phrase again (soft fail). Three phrases = win.
 
 const COLORS := [Color(1.0, 0.35, 0.35), Color(1.0, 0.85, 0.25), Color(0.3, 0.9, 0.8), Color(0.7, 0.45, 1.0)]
 const PITCH := [392.0, 440.0, 523.3, 659.3]
 const ORDER := [2, 0, 3, 1]
+const PHRASES := 3
+## Seconds between two notes of a phrase.
+const BEAT := 0.62
 
 var _built := false
 var dir := Vector3(0, 0, 1)
@@ -23,7 +29,13 @@ var lyre_audio: AudioStreamPlayer3D
 var round_i := 1
 var want := 2
 var replay_t := 0.0
-var replay_every := 4.0
+## How long you may stand about before she plays the phrase again for you.
+var replay_every := 9.0
+var phrase: Array[int] = []
+## Notes of the phrase you have played back, and the next one she is still to play (-1: done).
+var got := 0
+var playing := -1
+var beat_t := 0.0
 var sway: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var demo_stage := 0
 var cool := 0.0
@@ -159,18 +171,45 @@ func demo(delta: float, st: float) -> void:
 
 func start_play() -> void:
 	round_i = 1
-	want = ORDER[round_i]
-	replay_t = 0.6
+	_new_phrase()
+
+
+## 2, 3, 4 notes on the first day; 3, 4, 5 later on. Never the same note twice running.
+func _new_phrase() -> void:
+	var n: int = round_i + int(by_tier(1, 1, 2))
+	phrase.clear()
+	while phrase.size() < n:
+		var i := randi() % 4
+		if phrase.is_empty() or phrase[-1] != i:
+			phrase.append(i)
+	_play_phrase(0.8)
+
+
+func _play_phrase(wait: float) -> void:
+	got = 0
+	want = phrase[0]
+	playing = 0
+	beat_t = wait
+	pony_face(lyre_at)
 
 
 func step(delta: float, _dist: float) -> void:
 	_sway(delta)
 	cool = maxf(cool - delta, 0.0)
+	if playing >= 0:
+		beat_t -= delta
+		if beat_t <= 0.0:
+			_pluck(phrase[playing])
+			playing += 1
+			beat_t = BEAT * (1.5 if eased else 1.0)
+			if playing >= phrase.size():
+				playing = -1
+				replay_t = replay_every
+				pony_face(player.global_position)
+		return
 	replay_t -= delta
 	if replay_t <= 0.0:
-		replay_t = replay_every
-		pony_face(lyre_at)
-		_pluck(want)
+		_play_phrase(0.2)
 
 
 func _reed_near() -> int:
@@ -181,7 +220,7 @@ func _reed_near() -> int:
 
 
 func can_act() -> bool:
-	return cool <= 0.0 and _reed_near() >= 0
+	return playing < 0 and not phrase.is_empty() and cool <= 0.0 and _reed_near() >= 0
 
 
 func act() -> void:
@@ -192,28 +231,33 @@ func act() -> void:
 	if i != want:
 		fail()
 		return
+	replay_t = replay_every
+	got += 1
+	if got < phrase.size():
+		want = phrase[got]
+		return
 	sound(&"sparkle", reeds[i])
 	pony_act(&"hop")
 	round_i += 1
-	if round_i > 3:
+	if round_i > PHRASES:
 		win()
 		return
-	want = ORDER[round_i]
-	replay_t = 1.4
+	_new_phrase()
 
 
 func reset_round() -> void:
 	sound(&"ui_denied")
 	pony_act(&"shake")
-	replay_t = 1.0
+	_play_phrase(1.2)
 
 
+## Slower, and shown again sooner.
 func make_easier() -> void:
-	replay_every = 2.5
+	replay_every = 6.0
 
 
 func bot(want_win: bool) -> Dictionary:
-	if reeds.is_empty():
+	if reeds.is_empty() or phrase.is_empty():
 		return {}
 	var i := want if want_win else (want + 1) % 4
 	var at: Vector3 = reeds[i] + dir * 0.6

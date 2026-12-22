@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 modes="${1:-win recover idle}"
-ponies="${2:-$(ls game/char_games/*.gd | xargs -n1 basename | sed 's/\.gd$//' | grep -vE '^(char_game|registry|tumble_helper)$')}"
+ponies="${2:-$(ls game/char_games/*.gd | xargs -n1 basename | sed 's/\.gd$//' | grep -vE '^(char_game|registry|tumble_helper|kerfuffle)$')}"
 run() {
   local m=$1 p=$2 tmp out
   tmp=$(mktemp -d)
