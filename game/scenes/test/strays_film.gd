@@ -2,7 +2,7 @@ extends SceneTree
 ## FLUTTERSHY'S STRAYS, FILMED IN THE REAL GAME (world/strays.gd). A bot at the keys: it walks
 ## softly up to one, jumps for another, turns its back on the third, brings them home, follows the
 ## smallest up the lawn and knocks.
-##   -- --out=<abs dir> --part=see|find|three|told|lead|knock|alone|after|penned [--every=0.2]  (run with --fixed-fps 30)   STRAY <what>   STRAY_DONE
+##   -- --out=<abs dir> --part=see|find|three|told|lead|knock|walk|idle|alone|after|penned [--every=0.2]  (run with --fixed-fps 30)   STRAY <what>   STRAY_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 var out := ""
 var part := "find"
@@ -130,10 +130,10 @@ func _run() -> void:
 	var day := 1
 	if part == "penned":
 		story.call("set_flag", "stray_met")
-	if part in ["three", "told", "lead", "knock", "alone", "after"]:
+	if part in ["three", "told", "lead", "knock", "walk", "idle", "alone", "after"]:
 		story.call("set_flag", "stray_met")
 		story.call("set_var", "stray_got", {"told": 3, "three": 0}.get(part, 7))
-	if part in ["lead", "knock", "after"]:
+	if part in ["lead", "knock", "walk", "idle", "after"]:
 		story.call("set_flag", "stray_told")
 	if part == "after":
 		story.call("set_flag", "stray_down")
@@ -262,6 +262,9 @@ func _lead() -> void:
 	for i in 30:
 		if int(it.get("state")) != 3:
 			break
+		if not (it.get("_astray") as Array).is_empty():
+			await _herd()
+			continue
 		await _to((it.get("_lead") as Object).get("at"), 4.0, 2.5)
 		await _wait(0.4)
 	if not await _until(func() -> bool: return int(it.get("state")) == 4, 12.0):
@@ -285,10 +288,62 @@ func _lead() -> void:
 	_end()
 
 
+## Round behind it, wide, then softly toward her.
+func _herd() -> void:
+	var t := _now()
+	var tries := (it.get("_astray") as Array).size()
+	while not (it.get("_astray") as Array).is_empty() and _now() - t < 60.0:
+		var s: Object = (it.get("_astray") as Array)[0]
+		var fold: Vector3 = it.call("_fold")
+		var at: Vector3 = s.get("at")
+		var out := ((at - fold) * Vector3(1, 0, 1)).normalized()
+		var me := ((player.global_position - at) * Vector3(1, 0, 1))
+		var goal := at + out * 2.4
+		var behind := me.normalized().dot(out)
+		if behind < 0.75:
+			var turn := signf(out.cross(me).y)
+			goal = at + me.normalized().rotated(Vector3.UP, -turn * 0.7 if turn != 0.0 else 0.7) * 4.6
+		_look(goal if behind < 0.75 else at, 0.35)
+		Input.action_press(&"move_forward")
+		if behind >= 0.75 and me.length() < 3.4:
+			Input.action_press(&"sneak")
+		else:
+			Input.action_release(&"sneak")
+		await _frame()
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sneak")
+	print("STRAY herded %d in %.1f s" % [tries, _now() - t])
+
+
+func _walk() -> void:
+	part = "lead"
+	await _lead()
+
+
+## Goes along with them, and when one strays does nothing about it.
+func _idle() -> void:
+	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+		return _fail("no lead")
+	for i in 8:
+		if (it.get("_astray") as Array).is_empty():
+			await _to((it.get("_lead") as Object).get("at"), 4.0, 2.0)
+			await _wait(0.4)
+	if (it.get("_astray") as Array).is_empty():
+		return _fail("none strayed")
+	_say("one is off")
+	# Stands with them, then by the clover's side of her, and waits.
+	await _wait(25.0)
+	await _to(it.call("_fold"), 1.5, 3.0)
+	await _wait(25.0)
+	print("STRAY idle: stop %d, %d astray, %.1f along" % [it.get("_stop"), (it.get("_astray") as Array).size(), it.get("_lead_s")])
+	_end()
+
+
 ## Straight to the step.
 func _knock() -> void:
 	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
 		return _fail("no lead")
+	it.set("_stop", 99)
 	it.set("_lead_s", 99.0)
 	_put(Vector2(-110, -26), it.call("house_at"))
 	await _lead()
