@@ -13,9 +13,10 @@ func _aim_at(ranch: Node, who: Node3D, dist: float, height: float = 1.0) -> void
 	var cam := ranch.get_viewport().get_camera_3d()
 	var dir := -cam.global_transform.basis.z
 	var at := cam.global_position + dir * dist
-	# Slide along the ray until it is `height` above the ground.
+	# Slide along the ray until it is `height` above the ground (the valley's floor is not at 0).
+	var ground := float(ranch.get("rnl_world").call("height_at", at.x, at.z))
 	if absf(dir.y) > 0.01:
-		at = cam.global_position + dir * ((height - cam.global_position.y) / dir.y)
+		at = cam.global_position + dir * ((ground + height - cam.global_position.y) / dir.y)
 	who.global_position = Vector3(at.x, cam.global_position.y + (at.y - cam.global_position.y) - height, at.z)
 	if who is Npc:
 		(who as Npc).set_mode_stand(who.global_position)

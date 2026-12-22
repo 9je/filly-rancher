@@ -103,7 +103,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		# up both read.
 		# A little above her eye line: from below, her mane hung over her waking eye (take 6).
 		{"from": nap + st.to_you * 2.9 + st.cam_side * 0.5 + Vector3(0, 0.5, 0), "ease": "hold",
-			"look": nap + st.cam_side * 0.25 + Vector3(0, 0.15, 0), "time": 2.8, "fov": 36.0, "dof": "look"},
+			"look": nap + st.cam_side * 0.25 + Vector3(0, 0.38, 0), "time": 2.8, "fov": 42.0, "dof": "look"},
 		# 3. Wide: she is gone in a streak, a loop for no reason, and stops dead in front of you.
 		# (Close in and wide-angle: r1's camera stood 10 m out, behind a house beam.)
 		# Low on your side, looking up, the camera on her the whole way (take 5: a fixed wide

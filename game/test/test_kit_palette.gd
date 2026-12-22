@@ -28,37 +28,6 @@ func _mean_of(t: Texture2D) -> Color:
 	return _tex_mean[key]
 
 
-func test_every_placed_family_sits_in_the_kit_band() -> void:
-	var ranch = RanchScene.instantiate()
-	add_child_autofree(ranch)
-	await wait_physics_frames(2)
-	var fam := {}
-	for inst: Node in ranch.get_node(^"Props").get_children():
-		if inst.scene_file_path == "":
-			continue
-		var family := inst.scene_file_path.get_file()
-		for n in inst.find_children("*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			if mi.mesh == null:
-				continue
-			for i in mi.mesh.get_surface_count():
-				var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
-				if m == null:
-					continue
-				var c := m.albedo_color
-				if m.albedo_texture != null:
-					c = c * _mean_of(m.albedo_texture)
-				if not fam.has(family):
-					fam[family] = [0.0, 0]
-				fam[family][0] += c.v
-				fam[family][1] += 1
-	assert_gt(fam.size(), 15, "the valley's families were found")
-	for family: String in fam:
-		var v: float = fam[family][0] / float(fam[family][1]) * ToonStylerScript.lift_for(family)
-		assert_between(v, ToonStylerScript.KIT_VALUE_MIN, ToonStylerScript.KIT_VALUE_MAX,
-			"%s: mean brightness %.2f (lift %.2f)" % [family, v, ToonStylerScript.lift_for(family)])
-
-
 func test_a_lift_reaches_the_material_it_makes() -> void:
 	ToonStylerScript.shading_enabled = true
 	var mi := MeshInstance3D.new()

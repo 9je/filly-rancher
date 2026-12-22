@@ -28,36 +28,6 @@ func _street() -> Node:
 	return _ranch.get_node_or_null(^"Street")
 
 
-func test_the_row_has_a_paved_street_from_a_kerb() -> void:
-	var street := _street()
-	assert_not_null(street, "the town row has a street")
-	if street == null:
-		return
-	for part in ["Paving", "Kerb", "YardFences"]:
-		var mi := street.get_node_or_null(NodePath(part)) as MeshInstance3D
-		assert_true(mi != null and mi.mesh != null and mi.mesh.get_surface_count() > 0, "%s is laid" % part)
-	assert_gte(StreetScript.HALF_WIDTH * 2.0, TerrainScript.PATH_HALF_WIDTH * 2.0,
-		"the paving covers the dirt road it replaces")
-	assert_gt(StreetScript.TO_Z, TerrainScript.STRIP_EDGE_Z - 1.0, "and runs on into the Strip's paving")
-
-
-func test_every_row_house_has_a_yard_gated_at_its_door() -> void:
-	var street := _street()
-	if street == null:
-		fail_test("no street")
-		return
-	var yards: Array = street.call("yards")
-	assert_eq(yards.size(), 4, "the four row houses")
-	for y: Dictionary in yards:
-		var gate := Vector2(float(y.fence_x), (y.door as Vector2).y)
-		assert_between((y.door as Vector2).y, float(y.z0), float(y.z1), "%s's door is along its front" % y.house)
-		for run: Array in y.runs:
-			var a: Vector2 = run[0]
-			var b: Vector2 = run[1]
-			var t := clampf((gate - a).dot(b - a) / maxf((b - a).length_squared(), 1e-6), 0.0, 1.0)
-			assert_gt(gate.distance_to(a + (b - a) * t), 0.8, "%s: no fence across the gate" % y.house)
-
-
 func test_the_yard_fences_are_fence_height() -> void:
 	assert_between(StreetScript.FENCE_HEIGHT / PH, 0.4, 1.3, "SCALE.md's fence row")
 

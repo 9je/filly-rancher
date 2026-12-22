@@ -45,6 +45,11 @@ const SKIP: Array[StringName] = [&"trot"]
 ## still goes down to the grass, the body stays a standing pony's.
 const CLIP_CARRY := {&"graze": 0.5}
 
+## CLIPS CARRIED EVEN WHEN SHE HAS HER OWN. Rarity, Rainbow Dash and Applejack were exported again on
+## 2026-12-17 with a graze inside the model, and what she had was never replaced: 61 degrees at
+## the skull joint, her face folded into her chest, and 53 asleep (graze_shot.gd, 2026-12-22).
+const OURS: Array[StringName] = [&"graze", &"sleep"]
+
 static var _cache := {}
 
 
@@ -165,7 +170,7 @@ static func bake(donor: Node3D, target: Node3D, map: Dictionary = MANE_SIX_MAP) 
 		ratio = (tgt_xf * tgt_ref[tgt_hip].origin).y / maxf(0.01, (src_xf * src_ref[src_hip].origin).y)
 	var out := {}
 	for clip: StringName in src_anim.get_animation_list():
-		if tgt_anim.has_animation(clip) or String(clip).begins_with("RESET") or clip in SKIP:
+		if (tgt_anim.has_animation(clip) and not clip in OURS) or String(clip).begins_with("RESET") or clip in SKIP:
 			continue
 		var src_clip := src_anim.get_animation(clip)
 		var carry := float(CLIP_CARRY.get(clip, 1.0))
@@ -265,7 +270,10 @@ static func dress(target: Node3D, model_path: String) -> int:
 	var lib := (tgt_anim[0] as AnimationPlayer).get_animation_library(&"")
 	var added := 0
 	for clip: StringName in _cache[model_path]:
+		var ours: Animation = _cache[model_path][clip]
+		if clip in OURS and lib.has_animation(clip) and lib.get_animation(clip) != ours:
+			lib.remove_animation(clip)
 		if not lib.has_animation(clip):
-			lib.add_animation(clip, _cache[model_path][clip])
+			lib.add_animation(clip, ours)
 			added += 1
 	return added

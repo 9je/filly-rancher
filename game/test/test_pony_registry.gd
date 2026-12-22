@@ -71,7 +71,9 @@ func test_by_zone_partitions_the_roster_across_the_places_it_names() -> void:
 	# .tres files carry: one zone each. A character in two zones would make this a sum
 	# larger than the roster, and that is the point at which this assertion should be
 	# rewritten rather than deleted.
-	assert_eq(total, ponies.size(), "every pony is zoned to exactly one place")
+	# The few cut until they have a game (test_roster_data.gd names them) live nowhere.
+	var housed := ponies.values().filter(func(p: PonyData) -> bool: return not p.spawn_zones.is_empty()).size()
+	assert_eq(total, housed, "every pony with a home is zoned to exactly one place")
 	assert_gt(registry.by_zone(&"ranch").size(), 0, "the homestead still has residents")
 	# Prove by_zone actually filters (not just returning everything): a zone
 	# nothing is assigned to must come back empty.

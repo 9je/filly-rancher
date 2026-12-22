@@ -5,6 +5,12 @@ const NpcScript := preload("res://actors/npc/npc.gd")
 
 
 func test_a_staring_npc_turns_to_the_works_and_back_to_you_up_close() -> void:
+	# Something to stand on: without it she falls and is rescued, which warns.
+	var floor_body := StaticBody3D.new()
+	var slab := CollisionShape3D.new()
+	slab.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(slab)
+	add_child_autofree(floor_body)
 	var n: Npc = NpcScript.new()
 	add_child_autofree(n)
 	var player := Node3D.new()
