@@ -241,7 +241,12 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 14:00 (trust this over the lines below):
+NEWEST, 2026-12-22 14:45 (trust this first):
+- Pushed at 427c38d1: gates that open where they stand (E pays), one catching game at a time, wt-lag3 merged (dusk, dawn, after casino), Spike's hiccups (Day 6, world/spike_hoard.gd), sunlit mornings from the south (sky_rig.gd, dawn_probe.gd photographs any spot and hour: --only=asis --hills=1 --t=<elapsed s> --spot=x,z,yaw;... and --ray=px,py names the mesh under a pixel), painted hillsides, no seams, no green slab mountain, a modelled Pony Show stand.
+- Helpers in worktrees: wt-games2 (games round 3 and the layout cost), wt-story (Rainbow Dash's story, Day 7+), wt-flow (days 2 to 5 dead ends). After merging one that adds models: run `--import` or tests and probes fail on null models.
+- Voices: tools/voice/vast/ds.sh trains Derpy (done) and Spike and makes Derpy's mail lines. Then to make: tools/voice/vast/derpybarks.tsv, spike.tsv, rainbow_story.tsv (when it comes).
+
+2026-12-22 14:00:
 - Pushed at e742db60: games polish round 1, loading 48 -> 22 s, Octavia's recital, the opening rebuilt (first_minutes.gd plays it: welcome, tour with Tumble, Carrot Top placed as the first pony, two ponies sent home), the goodbye at Sunny Acres (sendoff_film.gd), her face over the question, the Mayor's and Tumble's voices.
 - Helpers in their own worktrees: wt-games2 (games round 2), wt-lag3 (dusk, dawn and after-casino stutter), wt-story (Derpy's mail thread). Review, merge from the main checkout, test, push. The owner wants hard work with subagents until Wednesday 2026-12-23 20:00 EST.
 - Waiting on the owner: a verdict by ear on the voices; the vast.ai key should be rotated; `claude auth login` before 12-25.
