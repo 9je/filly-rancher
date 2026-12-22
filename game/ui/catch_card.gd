@@ -537,15 +537,18 @@ func _ensure_viewport() -> void:
 	_viewport.add_child(_camera)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35.0, 150.0, 0.0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.85
 	_viewport.add_child(sun)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.92, 0.90, 1.0)
-	e.ambient_light_energy = 0.45
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.ambient_light_energy = 0.32
+	# The Compendium's studio (portrait_baker.gd): linear at 0.45 ambient burned Pinkie's coat white.
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_white = 4.5
+	e.tonemap_exposure = 0.72
 	env.environment = e
 	_viewport.add_child(env)
 

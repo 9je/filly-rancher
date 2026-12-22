@@ -361,11 +361,48 @@ func _take_tea(delta: float) -> void:
 		sound(&"hoof_wood", c)
 		pony_face(player.global_position)
 		say("Now nopony has to go.")
-	if was < 2.4 and _sat >= 2.4:
+	if was < 1.2 and _sat >= 1.2 and pony != null and pony.has_meta(&"sad_pinkie"):
+		_close_up(true)
+	if was < 2.9 and _sat >= 2.9:
 		_poof()
-	if _sat >= 4.2:
+	if _sat >= 5.0:
+		_close_up(false)
 		ride_end()
 		win()
+
+
+## Across the table at her, low and near: her hair comes back in this shot, not behind your head.
+var _cam: Camera3D
+var _cam_was: Camera3D
+
+
+func _close_up(on: bool) -> void:
+	if not on:
+		if _cam != null and is_instance_valid(_cam):
+			if is_instance_valid(_cam_was):
+				_cam_was.make_current()
+			_cam.queue_free()
+		_cam = null
+		return
+	_cam_was = get_viewport().get_camera_3d()
+	if _cam_was == null:
+		return
+	_cam = Camera3D.new()
+	_cam.fov = 36.0
+	_cam.attributes = _cam_was.attributes
+	_cam.cull_mask = _cam_was.cull_mask
+	add_child(_cam)
+	var face := pony.global_position + Vector3(0, 1.3, 0)
+	var from := face + dir.rotated(Vector3.UP, deg_to_rad(24.0)) * 3.0 + Vector3(0, 0.12, 0)
+	_cam.look_at_from_position(from, face)
+	_cam.make_current()
+	# A slow push in on her, sad, until it goes.
+	_cam.create_tween().tween_property(_cam, "global_position", from.lerp(face, 0.14), 3.6).set_trans(Tween.TRANS_SINE)
+
+
+func _exit_tree() -> void:
+	_close_up(false)
+	super()
 
 
 ## Her hair comes back all at once.

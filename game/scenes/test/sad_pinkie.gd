@@ -73,10 +73,10 @@ func _run() -> void:
 			poof = t
 			next = t
 			print("SAD poof at %.1f s, body '%s', flag=%s" % [t, pk.get("body_path"), story.call("has_flag", "cine_pinkiepie")])
-		if t >= next and n < 24:
-			next = t + (0.45 if poof >= 0.0 else 2.2)
+		if t >= next and n < 28:
+			next = t + (0.45 if poof >= 0.0 or t > 14.5 else 4.0)
 			await _shoot()
-		if poof >= 0.0 and t > poof + 5.0:
+		if poof >= 0.0 and t > poof + 5.5:
 			break
 	print("SAD end t=%.1f state=%s id=%s following=%s" % [t, pk.get("state"), pk.call("get_data").id, int(pk.get("state")) == 7])
 	print("SAD_DONE")
