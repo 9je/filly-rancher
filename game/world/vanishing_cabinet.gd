@@ -791,14 +791,16 @@ func _twinkle(at: Vector3, n: int, reach: float, c: Color) -> void:
 func rocket(from: Vector3, high := 15.0) -> void:
 	_snd(&"rocket", from, 4.0, 26.0)
 	var top := from + Vector3(randf_range(-2.0, 2.0), high, randf_range(-2.0, 1.0))
-	var head := _star(from, 1.1, Color(1.0, 0.9, 0.55))
+	# The further you are, the bigger it is: from across the ranch it has to be seen.
+	var big := clampf(_flat(player.global_position, from) / 16.0, 1.3, 3.2)
+	var head := _star(from, 1.1 * big, Color(1.0, 0.9, 0.55))
 	var tw := head.create_tween()
 	tw.tween_property(head, "global_position", top, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	for k in 9:
 		get_tree().create_timer(0.09 * k + 0.05, false).timeout.connect(func() -> void:
 			if not is_instance_valid(head):
 				return
-			var t := _star(head.global_position, 0.55, Color(1.0, 0.75, 0.35))
+			var t := _star(head.global_position, 0.55 * big, Color(1.0, 0.75, 0.35))
 			var t2 := t.create_tween()
 			t2.tween_property(t, "scale", Vector3.ONE * 0.05, 0.5)
 			t2.parallel().tween_property(t, "global_position:y", t.global_position.y - 0.8, 0.5)
@@ -811,10 +813,11 @@ func rocket(from: Vector3, high := 15.0) -> void:
 				var a := TAU * i / n + ring * 0.3
 				var b := (0.9 - ring * 0.7)
 				var way := Vector3(cos(a) * cos(b), sin(b) * 0.8 + 0.1 * sin(a * 3.0), sin(a) * cos(b))
-				var s := _star(top, 1.5, cols[ring])
-				var r := 5.6 - ring * 0.8
+				var s := _star(top, 1.6 * big, cols[ring])
+				var r := (5.6 - ring * 1.1) * lerpf(1.0, big, 0.45)
 				var st := s.create_tween()
 				st.tween_property(s, "global_position", top + way * r, 0.8).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+				st.tween_interval(0.35)
 				st.tween_property(s, "global_position", top + way * (r + 0.4) - Vector3(0, 1.8, 0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				st.parallel().tween_property(s, "scale", Vector3.ONE * 0.05, 0.9)
 				st.tween_callback(s.queue_free)
@@ -1531,12 +1534,13 @@ func _calling(delta: float) -> void:
 		return
 	var far := _flat(player.global_position, stage_at())
 	_rocket_t -= delta
-	if far < 17.0 or far > 190.0 or _rocket_t > 0.0:
+	if far < 13.0 or far > 190.0 or _rocket_t > 0.0:
 		return
 	_rocket_t = ROCKET_EVERY
 	if ranch.has_method("_free_for_the_end") and bool(ranch.get("_in_palace")):
 		return
-	rocket(stage_at() + Vector3(-1.5, 0.6, -0.8), 17.0)
+	# In the picture from where you are, not over the top of it.
+	rocket(stage_at() + Vector3(-1.5, 0.6, -0.8), clampf(far * 0.3, 7.5, 17.0))
 
 
 ## Through the spill, and your hooves are wet with it.

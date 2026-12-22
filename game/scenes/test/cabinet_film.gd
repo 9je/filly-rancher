@@ -1,7 +1,7 @@
 extends SceneTree
 ## TRIXIE'S VANISHING CABINET, FILMED IN THE REAL GAME (world/vanishing_cabinet.gd). A bot at the
 ## keys: it walks up, presses E, gallops into the cabinet.
-##   -- --out=<abs dir> --part=one|two|late|alone|after [--every=0.2]    CAB <what> ...   CAB_DONE
+##   -- --out=<abs dir> --part=one|two|late|alone|after|call [--every=0.2]    CAB <what> ...   CAB_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 var out := ""
 var part := "one"
@@ -98,7 +98,7 @@ func _run() -> void:
 	story = ranch.get("_game_state").get("story")
 	for f in ["has_scoop", "met_fennel", "cine_trixie"]:
 		story.call("set_flag", f)
-	var day := 2 if part == "one" else 3
+	var day := 2 if part in ["one", "call"] else 3
 	if part in ["two", "late", "after"]:
 		story.call("set_var", "cab_items", 3)
 		story.call("set_var", "cab_day", 2)
@@ -219,6 +219,18 @@ func _alone() -> void:
 	await _to(cab.call("stage_at") + Vector3(1.5, 0, 6.0), 1.0, 8.0)
 	await _wait(1.0)
 	await _ram_it()
+
+
+## What you see of it from your own plots, and from the way to town: nothing but play.
+func _call() -> void:
+	for at: Vector2 in [Vector2(-76, -23), Vector2(-71, -4), Vector2(-88, -14), Vector2(-38, -20)]:
+		player.global_position = Vector3(at.x, float(ranch.get("rnl_world").call("height_at", at.x, at.y)) + 0.6, at.y)
+		var d: Vector3 = cab.call("stage_at") - player.global_position
+		rig.call("reset_look", atan2(-d.x, -d.z))
+		await _wait(1.0)
+		cab.set("_rocket_t", 0.0)
+		await _wait(4.0)
+	_end()
 
 
 func _after() -> void:
