@@ -48,7 +48,7 @@ func _run() -> void:
 	print("ORDER ", result["order"], " TIMES ", result["times"])
 	var track: Node = ranch.get("race_track")
 	var n := 0
-	for at in [1.0, home * 0.5, home * 0.93, home + 0.15, home + 1.2, home + 3.2]:
+	for at in [1.0, 2.6, home * 0.35, home * 0.6, home * 0.8, home * 0.93, home + 0.5, home + 1.2, home + 3.2]:
 		while bool(track.call("is_running")) and float(track.get("_elapsed")) < at:
 			await process_frame
 		if not bool(track.call("is_running")):

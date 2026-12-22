@@ -1190,3 +1190,13 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Dawn after a night froze 260-310 ms (perf_daycycle.gd). 118 ms was the day's first canon find built inside the phase change; _canon_drip now loads her model on a worker thread first (canon_scenes.gd next_model). Phase change itself: 120 ms -> 2 ms.
 - Every new character's first pony read her meshes back from the GPU to build LOD chains on the main thread (14-120 ms a model; Twilight's first frame 2.4 s in the probe). The chains are now BAKED once (scenes/test/bake_pony_lods.gd through the GPU runner) to game/assets/converted/pony_lods/, untracked beside the converted models, ~175 MB for 43 models; loaded on a worker. Each bake carries its source mesh's fingerprint (box, vertex and index counts): a re-exported model falls back to the runtime build with a warning. Re-run the bake after re-importing ponies. Renders at 6/12/22 m on Low match the runtime chains, eyes included.
 - Cost to know: an exported build carries the baked chains (adds to the download).
+
+## 2026-12-21 (overnight, playtest N-list)
+
+- **Auto-quality never changes anti-aliasing mid-session.** Each change rebuilt every render pipeline (8 s freeze cold). Only the player's own pick changes it.
+- **The valley is toured behind the loading screen** (ShaderWarmup.tour) so pipelines compile there and not mid-play. Costs loading time on the first cold boot; `--no-shader-tour` skips it.
+- **Tumble follows your own path** (companion_follow.gd): settled until you are 5 m off, then gallops your breadcrumbs up to 13 m/s, leaps what stalls her, and only ever rejoins unseen past 32 m. She moves aside only when she blocks the lens.
+- **Penned ponies watch with their eyes and head.** Their bodies turn only when you have stood well to one side for a moment.
+- **A pony blocked both ways stops trying to turn** after 0.7 s and is content as she stands.
+- **The race film clears its sight lines** (trees, lamps folded away while it runs) and the pick's outline is quiet. The beam's target line is the same quiet style, with no chevron.
+- **Test runner:** tools/focused_tests.sh runs four files at a time; FAST=1 steps physics faster than real time (same frames).

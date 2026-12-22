@@ -9,7 +9,10 @@ extends RefCounted
 ## the winner crosses the line.
 
 const RaceCardScript := preload("res://systems/race_card.gd")
-const PICK_RING := Color(1.0, 0.82, 0.25, 1.0)
+## A quiet line (outline.gdshader: the alpha is how loud). At full strength it was a thick
+## yellow wire round every lock of her hair (playtest 2026-12-21 N31, "gross and annoying");
+## her silks, the pointer over her and the caption already say who is yours.
+const PICK_RING := Color(1.0, 0.93, 0.7, 0.2)
 
 
 ## `lane` is the runner she BACKED (plan 2026-12-08 C1: any runner in the field), and the one
@@ -52,25 +55,55 @@ static func play(ranch: Node, track: Node3D, result: Dictionary, pick_name: Stri
 			"to": p.call(mid_lane, 0.0) + Vector3(11.5, 2.2, -4.0),
 			"look": p.call(mid_lane, 0.04) + Vector3.UP, "time": 1.8,
 			"caption": "And they're off!  %s" % caption},
-		{"from": p.call(lane, 1.8 / own) + stands * 6.0 + Vector3.UP * 2.2,
-			"to": p.call(lane, (1.8 + ride) / own) + stands * 6.0 + Vector3.UP * 2.2, "ease": "linear",
-			"look_node": runner, "look_height": 1.0, "time": ride, "fov": 50.0,
+		# Ahead of the field and over it, looking back: every face is toward you and nopony
+		# in a nearer lane fills the frame (alongside, two rivals hid the one you backed).
+		{"from": p.call(lane, 1.8 / own) + Vector3(7.5, 3.6, 0.0) + stands * 4.5,
+			"to": p.call(lane, (1.8 + ride) / own) + Vector3(7.5, 3.2, 0.0) + stands * 4.5, "ease": "linear",
+			"look_node": runner, "look_height": 0.9, "time": ride, "fov": 46.0,
 			"caption": caption},
 		{"from": p.call(mid_lane, 1.0) + Vector3(6.4, 4.4, -4.6),
 			"to": p.call(mid_lane, 1.0) + Vector3(5.8, 3.9, -4.2),
 			"look": p.call(mid_lane, 0.96) + Vector3.UP * 0.8, "time": maxf(0.6, home * 0.16 + 0.35),
 			"caption": "Down to the wire!"},
 		# And on to the winner by name while the others come in (the finish card says the rest).
-		{"from": p.call(first, 1.0) + Vector3(9.0, 2.0, -4.4),
-			"to": p.call(first, 1.0) + Vector3(9.4, 1.8, -3.8), "look_node": winner,
+		{"from": p.call(first, 1.0) + Vector3(11.0, 1.9, -1.6),
+			"to": p.call(first, 1.0) + Vector3(10.2, 1.6, -1.2), "look_node": winner,
 			"look_height": 1.0, "time": maxf(2.6, total - home + 2.0), "fov": 48.0,
 			"caption": "%s wins!" % winner_name},
 	]
 	var player: Node = ranch.get("player")
+	# NOTHING STANDS BETWEEN THE CAMERA AND THE RACE (N30, raised twice: "it goes behind a tree
+	# and you can't see shit"): any tree, lamp or bush on a shot's sight line is folded away
+	# while the film runs.
+	var hidden := []
+	var keep: Array = [track]
+	if player != null:
+		keep.append(player)
+	for sight: Array in sight_lines(shots, p, first):
+		hidden.append_array(StageActor.clear_view(ranch, sight[0], sight[1], keep, 1.1))
 	await Cinematic.shared(ranch.get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	StageActor.restore_set(hidden)
 	if was_indoors and sky != null and bool(ranch.call("is_in_palace")):
 		sky.call("set_indoors", true)
 	_ring(runner, Color(0, 0, 0, 0))
+
+
+## Each shot's cameras and what they must see: [[camera, ...], target]. The tracking shot is
+## walked along its length; the others look across the whole field.
+static func sight_lines(shots: Array, p: Callable, first: int) -> Array:
+	var out := []
+	for k in shots.size():
+		var from: Vector3 = shots[k]["from"]
+		var to: Vector3 = shots[k]["to"]
+		if k == 1:
+			for i in 7:
+				var cam := from.lerp(to, i / 6.0)
+				out.append([[cam], cam + Vector3(-7.5, -2.5, 4.5)])
+			continue
+		var along: float = [0.04, 0.0, 0.96, 1.0][k]
+		for l: int in ([0, 2, 5] if k != 3 else [first]):
+			out.append([[from, from.lerp(to, 0.5), to], p.call(l, along) + Vector3.UP * 0.9])
+	return out
 
 
 static func _ring(runner: Node3D, colour: Color) -> void:
