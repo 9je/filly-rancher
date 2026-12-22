@@ -549,6 +549,59 @@ func attended() -> bool:
 	return _follow.settled and gap < FollowScript.START
 
 
+## "FOLLOW ME!" (2026-12-22: Tumble called it and then stood still). While `lead_to` is set she
+## runs LEAD_AHEAD in front of the player toward it, and waits there, hopping, until he comes.
+## Left behind (LEAD_LOST) she comes back for him first; blocked, she follows like always for a bit.
+var lead_to := Vector3.INF
+const LEAD_AHEAD := 5.5
+const LEAD_LOST := 11.0
+const LEAD_NEAR := 5.0
+const LEAD_HOP_SECONDS := 3.5
+var _lead_back := false
+var _lead_off := 0.0
+var _lead_stall := 0.0
+var _lead_hop := 0.0
+
+
+## Where she leads from here: her spot in front of a player at `at`, or INF (he is as good as there).
+func lead_spot(at: Vector3) -> Vector3:
+	if lead_to == Vector3.INF:
+		return Vector3.INF
+	var to := _flat(lead_to - at)
+	var stop := 1.5
+	if shun_radius > 0.0 and _flat(lead_to - shun_at).length() < shun_radius:
+		stop = shun_radius + 1.0
+	if to.length() < maxf(LEAD_NEAR, stop + 1.5):
+		return Vector3.INF
+	return at + to.normalized() * minf(LEAD_AHEAD, to.length() - stop)
+
+
+func _lead_step(me: Vector3, at: Vector3, vel: Vector3, delta: float) -> Vector3:
+	_lead_off -= delta
+	var spot := lead_spot(at)
+	if spot == Vector3.INF or _lead_off > 0.0:
+		return Vector3.INF
+	var gap := _flat(at - me).length()
+	_lead_back = gap > LEAD_LOST or (_lead_back and gap > 3.0)
+	if _lead_back:
+		return Vector3.INF
+	var to := _flat(spot - me)
+	if to.length() < 0.6 or (vel.length() < 0.5 and to.length() < 1.2):
+		_lead_stall = 0.0
+		_lead_hop -= delta
+		if _lead_hop <= 0.0:
+			_lead_hop = LEAD_HOP_SECONDS
+			act(&"happy", &"jump")
+		return Vector3.ZERO
+	_lead_hop = minf(_lead_hop, 1.0)
+	var speed := minf(clampf(vel.length() + 1.4, 3.0, FollowScript.TOP), to.length() * 3.0)
+	_lead_stall = _lead_stall + delta if _flat(velocity).length() < speed * 0.25 else 0.0
+	if _lead_stall > 1.2:
+		_lead_stall = 0.0
+		_lead_off = 4.0
+	return to.normalized() * speed
+
+
 ## One tick of following (actors/npc/companion_follow.gd has the rules). Returns her velocity.
 func _follow_step(delta: float) -> Vector3:
 	var at := follow_target.global_position
@@ -578,6 +631,9 @@ func _follow_step(delta: float) -> Vector3:
 				_lost_t = 0.0
 				_lost_best = INF
 				_follow_was = Vector3.INF
+	var lead := _lead_step(me, at, vel, delta)
+	if lead != Vector3.INF:
+		return lead
 	var aim := _follow.aim(me, at, vel)
 	if aim == Vector3.INF:
 		_follow_was = Vector3.INF

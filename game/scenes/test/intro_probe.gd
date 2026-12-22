@@ -52,7 +52,7 @@ func _run() -> void:
 	for i in 3000:
 		await process_frame
 		var cs: Node = ranch.get("creation_screen")
-		if cs != null and bool(cs.call("is_open")):
+		if cs != null and bool(cs.call("is_open")) and bool(ranch.get("boot_done")):
 			cs.call("confirm")
 		w = ranch.get("_world")
 		if w != null and i > 10:
@@ -102,7 +102,20 @@ func _run() -> void:
 		str(tumble.get("mode")) if tumble != null else "-", str(ranch.call("get_story").flags.keys())])
 	print("INTRO_OBJECTIVE %s" % str(ranch.call("current_objective")))
 	if tour:
-		# Walk-free: set her down near the pens and let the beat play.
+		# Stand a moment (does Tumble lead?), then walk after her toward the pens.
+		for i in 120:
+			await process_frame
+		var goal: Vector3 = (ranch.call("_guide_place", &"pens")[0] as Node3D).global_position
+		var rig: Node3D = ranch.get("_rig")
+		for i in 240:
+			var d := goal - player.global_position
+			if Vector2(d.x, d.z).length() < 10.0 or Cinematic.is_playing():
+				break
+			rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-d.x, -d.z), 0.1)
+			Input.action_press(&"move_forward")
+			await process_frame
+		Input.action_release(&"move_forward")
+		print("INTRO_LEAD tumble=%s player=%s pens=%s" % [str(tumble.global_position), str(player.global_position), str(goal)])
 		var place: Array = ranch.call("_guide_place", &"pens")
 		var at: Vector3 = (place[0] as Node3D).global_position
 		player.global_position = at + Vector3(6.0, 1.0, 0.0)

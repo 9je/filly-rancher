@@ -11511,12 +11511,14 @@ var _tour_said: StringName = &"-"
 func _tour_tick() -> void:
 	var story: Story = _game_state.story
 	if not TourScript.active(story.flags.keys()) or _intro_on or player == null:
+		_tour_lead(null)
 		return
 	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open():
 		return
 	var t: Npc = people.npc(&"tumble")
 	if TourScript.finished_by(story.deliveries):
 		story.set_flag(TourScript.DONE)
+		_tour_lead(null)
 		BarkScript.pop(t, TourScript.FINISHED, 3.2)
 		return
 	var step := TourScript.step(story.flags.keys())
@@ -11526,13 +11528,16 @@ func _tour_tick() -> void:
 		BarkScript.pop(t, String(step.get("go", TourScript.FIND_GO)), 3.0)
 	if step.is_empty():
 		if story.has_flag(TourScript.PONY_SEEN):
+			_tour_lead(null)
 			return
 		var pony := _guide_wild_pony()
+		_tour_lead(pony)
 		if pony != null and pony.global_position.distance_to(player.global_position) <= TourScript.PONY_NEAR_M:
 			story.set_flag(TourScript.PONY_SEEN)
 			BarkScript.pop(t, TourScript.FIND_NEAR, 3.0)
 		return
 	var where: Node3D = _guide_place(StringName(step["goal"]))[0] as Node3D
+	_tour_lead(where)
 	if where == null:
 		return
 	var d := Vector2(where.global_position.x - player.global_position.x,
@@ -11541,6 +11546,13 @@ func _tour_tick() -> void:
 		return
 	story.set_flag(String(step["flag"]))
 	_tour_beat(where.global_position, String(step["beat"]))
+
+
+## Tumble runs ahead to `where` and waits for you there (npc.gd lead_to); null: she follows again.
+func _tour_lead(where: Node3D) -> void:
+	var t: Npc = people.npc(&"tumble") if people != null else null
+	if t != null:
+		t.lead_to = where.global_position if where != null else Vector3.INF
 
 
 ## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
@@ -11642,6 +11654,10 @@ func _arrival(_delta: float) -> void:
 	# Not while she is still making her pony: the creator opens a moment after the ranch,
 	# and Marigold used to start talking underneath it.
 	if _new_game and not _creation_done:
+		return
+	# Nor before the loading screen lets go: the shader tour behind it hands the camera back to
+	# the player when it ends, which cut the Mayor's welcome down to its first shot (2026-12-22).
+	if _interactive and not boot_done:
 		return
 	# THE VALLEY FIRST (P8 idea F1): a new steward's first sight of the ranch is the camera
 	# coming over the hills to the plaza and down behind her, before Marigold walks up.

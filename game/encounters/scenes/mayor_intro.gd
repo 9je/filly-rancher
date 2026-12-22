@@ -15,6 +15,7 @@ extends RefCounted
 ## data/characters/mayor.tres) and leaves for town after; Tumble is the real companion.
 
 const NpcScript := preload("res://actors/npc/npc.gd")
+const BarkScript := preload("res://ui/bark.gd")
 
 ## [speaker, words]. Short and spoken; the test keeps them short and dash-free.
 const LINES := {
@@ -50,10 +51,40 @@ static func make_mayor(world: Node, at: Vector3, watch: Node3D) -> Npc:
 	return m
 
 
+## Her real face (pony_acting.gd), or null on a body without one.
+static func face(who: Npc) -> PonyActing:
+	if who == null or not is_instance_valid(who):
+		return null
+	var vis := who.get_node_or_null(^"Visuals")
+	if vis == null or vis.get_child_count() == 0:
+		return null
+	var act := PonyActing.attach(vis.get_child(0))
+	return act if act.has_face() else null
+
+
+static func wear(who: Npc, look: StringName) -> void:
+	var act := face(who)
+	if act != null:
+		act.express(look)
+
+
 ## Say a line: her mouth moves for `secs` and the caption shows in her color.
 static func say(cin: Cinematic, who: Npc, key: StringName, secs: float) -> void:
 	var row: Array = LINES[key]
 	cin.line(String(row[1]), StringName(row[0]))
+	# Their own voices where there is a take (voice/proof/<who>/say_<the words>.wav), lips and all.
+	var path := BarkScript.take_for(StringName(row[0]), String(row[1]))
+	if ResourceLoader.exists(path):
+		var voice := AudioStreamPlayer.new()
+		voice.stream = load(path) as AudioStream
+		voice.bus = &"Voice"
+		cin.add_child(voice)
+		voice.play()
+		voice.finished.connect(voice.queue_free)
+		var act := face(who)
+		if act != null:
+			act.say_line(PonyActing.envelope_of(path))
+			return
 	if who != null and is_instance_valid(who):
 		who.set_talking(true, 0.55)
 		who.get_tree().create_timer(secs).timeout.connect(func() -> void:
@@ -87,6 +118,10 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 	var start: Vector3 = ground.call(p + fwd * 9.5 + side * 3.5)
 	var mayor := make_mayor(world, start + Vector3(0, 0.3, 0), player)
 	mayor.set_mode_walk_to(stop)
+	wear(mayor, &"happy")
+	wear(tumble, &"happy")
+	# Spike sits where the side shots are taken from: he steps out of the scene after the first.
+	var spike := ranch.get("spike") as Node3D
 	var mid := p.lerp(stop, 0.5)
 	var tumble_to: Vector3 = ground.call(p + fwd * TUMBLE_AT.x - side * TUMBLE_AT.y)
 	if tumble != null:
@@ -116,8 +151,11 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 			"to": mid + side * 5.0 - fwd * 0.4 + Vector3(0, 1.3, 0),
 			"look": mid + Vector3(0, 0.85, 0), "time": 4.6, "fov": 40.0,
 			"call": func() -> void:
+				if spike != null:
+					spike.visible = false
 				mayor.global_position = stop + Vector3(0, 0.1, 0)
 				mayor.set_mode_stand(stop)
+				wear(mayor, &"worried")
 				say_after(cin, mayor, &"lost", 0.4, 3.0).call()},
 		# 3. Sunny Acres Homes in its bunting, a slow push in.
 		{"from": dg + out * 13.0 + across * 4.0 + Vector3(0, 3.4, 0),
@@ -128,18 +166,20 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 				say_after(cin, mayor, &"adore", 3.0, 2.0).call()},
 		# 4. Her, close and proud. The smile holds a beat too long.
 		{"setup": func() -> Dictionary:
-				var face := stop + Vector3(0, 1.45, 0) - fwd * 0.35
-				var cam := face - fwd * 2.5 + side * 1.5 + Vector3(0, -0.1, 0)
-				return {"from": cam, "look": face + Vector3(0, -0.1, 0)},
-			"ease": "hold", "time": 3.6, "fov": 32.0,
+				var head := stop + Vector3(0, 1.62, 0) - fwd * 0.35
+				var cam := head - fwd * 2.9 + side * 1.0 + Vector3(0, -0.1, 0)
+				return {"from": cam, "to": cam + (head - cam) * 0.12, "look": head},
+			"time": 4.4, "fov": 34.0,
 			"call": func() -> void:
 				mayor.act(&"happy")
+				wear(mayor, &"grin")
 				say_after(cin, mayor, &"never", 0.3, 2.0).call()},
 		# 5. A crash off past the Market. She does not turn round.
 		{"from": mid + side * 4.6 + fwd * 0.4 + Vector3(0, 1.4, 0),
 			"look": mid + Vector3(0, 0.9, 0), "ease": "hold", "time": 3.2, "fov": 40.0,
 			"call": func() -> void:
 				cin.line("")
+				wear(mayor, &"happy")
 				cin.get_tree().create_timer(0.35).timeout.connect(func() -> void:
 					if cin.playing:
 						SceneSound.play(world, &"bonk", -6.0)
@@ -163,6 +203,8 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 						tumble.act(&"happy", &"jump"))},
 	]
 	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
+	if spike != null and is_instance_valid(spike):
+		spike.visible = true
 	# After: the Mayor heads back to town and is gone once out of sight; Tumble is yours.
 	if is_instance_valid(mayor):
 		mayor.set_talking(false)
