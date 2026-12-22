@@ -1250,3 +1250,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Ponies keep their ink and shadow further out** on Medium (16 m) and High (24 m); Low is as it was.
 - **Marigold, Fennel and Bramble have deeper manes and, for Marigold, a deeper gold coat.** Their near-white hair bleached in the sun.
 - **Pinkamena lives in the night meadow, at night only, and is rare.** Her game is her tea party: the guests sneak off whenever you look away, and the last chair is yours.
+- **Mane Allgood lives in the night meadow, at any hour.** Her game is tracking the bushbeast (an invented creature: a bush with a face) and riding it.

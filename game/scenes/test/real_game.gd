@@ -3,6 +3,7 @@ extends SceneTree
 ## valley_games.gd walk a plain capsule). The game's own bot steers: the look is turned to where
 ## it wants to go, W is held, Space and E pressed.
 ##   -- --pony=pokeypierce --at=20,-94 --out=<abs dir> [--every=0.7] [--shots=16] [--tier=0]
+##      [--beside=1] (you start 6 m from the middle of her game)
 ##      [--elapsed=950]  (the clock: 200 day, 700 dusk, 950 night)  [--start=8,3] (you, metres from her)
 ##   REAL <pony> won <s> misses <n> | lost          REAL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -80,12 +81,20 @@ func _run() -> void:
 	var every := float(arg.get("every", "0.7"))
 	var from := float(arg.get("from", "0"))
 	var tapped := 0.0
+	var beside := false
 	while t < float(arg.get("limit", "60")) and not bool(g.get(&"won")):
 		await physics_frame
 		var dt := 1.0 / Engine.physics_ticks_per_second
 		t += dt
 		tapped -= dt
 		g.call("_process_game", dt, player.global_position.distance_to(pony.global_position))
+		if arg.has("beside") and not beside:
+			# Her game is laid out on open ground up to 17 m off: start beside it, as she is met.
+			beside = true
+			var mid: Vector3 = g.get(&"_arena_c")
+			var way := ((player.global_position - mid) * Vector3(1, 0, 1)).normalized()
+			player.global_position = (g.call("open_spot", mid + way * 6.0, 1.0, 5.0, [] as Array[Vector3]) as Vector3) + Vector3(0, 0.2, 0)
+			rig.call("reset_look", atan2(way.x, way.z))
 		var b: Dictionary = g.call("bot", true)
 		var to: Vector3 = b.get("to", Vector3.INF)
 		var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO

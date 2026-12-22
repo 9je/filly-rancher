@@ -67,10 +67,11 @@ trixie (night meadow).
 | milkyway | the winged milk bottle on her flank | climb onto a bottle as big as you and run: it rolls under you and does not stop when you do. Squash the strawberries laid out in a heart, then the ones that hop away; the milk goes pink, a rock throws you off, and at the end the cap blows and takes you with it | C |
 | nightlight | Twilight and Shining's dad, the moon on his flank | he pushes you on a moon hung from a star: lean with the swing to go higher, hop off at the top and sail through the stars, 1 / 2 / 3 in a leap; they hang over the swing like a cradle mobile | C |
 | pinkamena | "Party of One": her guests are a sack of flour, a ball of lint, rocks and a pail of turnips | night: look at a guest and it is only a sack; look away and it scoots for the dark. Touch one and it rides home on your back, facing you; with all four in their chairs the last chair is yours | C |
+| mane_allgood | Scootaloo's mom, an explorer who studies strange creatures | track the bushbeast: it cannot be seen when it runs, only its prints landing one by one; follow them to the right bush, and the third time it comes up under you: lean against its bucking till it sits down and flowers | C |
 | octavia | cellist | press E on her bow's beat, 8 beats | C |
 | vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
 
 ## Cut: not in this build (Sunset Shimmer kept: owner's favorite). Shining Armor and Pokey Pierce came back 2026-12-21 with games of their own,
-Flitter (lake), Milky Way (orchard), Night Light (night meadow, dusk and night) and Pinkamena (night meadow, night only, rare) 2026-12-22.
-kerfuffle (Everfree extra); mane_allgood (night meadow extra). Why: time; these are the least known and the furthest out.
+Flitter (lake), Milky Way (orchard), Night Light (night meadow, dusk and night) and Pinkamena (night meadow, night only, rare) and Mane Allgood (night meadow, any hour) 2026-12-22.
+kerfuffle (Everfree extra). Why: time; these are the least known and the furthest out.
