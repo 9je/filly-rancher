@@ -392,6 +392,7 @@ func _stage_view(on: bool) -> void:
 
 
 func open(look: PlayerLook) -> void:
+	var c := BootClock.now()
 	_stage_view(true)
 	_look = look if look != null else PlayerLookScript.default_look()
 	_open = true
@@ -401,15 +402,22 @@ func open(look: PlayerLook) -> void:
 		_layout.visible = true
 	_drag_rest = 0.0
 	set_step(Step.LOOK)
+	c = BootClock.lap("creator set_step", c)
 	get_tree().paused = true
 	_name_box.text = _look.player_name
 	_fit_name.call_deferred()
 	_canvas.set_image(_look.mark())
+	c = BootClock.lap("creator _canvas.set_image", c)
 	_build_model()
+	c = BootClock.lap("creator _build_model", c)
 	_restyle()
+	c = BootClock.lap("creator _restyle", c)
 	_refresh_swatches()
+	c = BootClock.lap("creator _refresh_swatches", c)
 	_retint_presets()
+	c = BootClock.lap("creator _retint_presets", c)
 	_retint_mane_style_grid()
+	c = BootClock.lap("creator _retint_mane_style_grid", c)
 	_enter_kb_region(0)
 
 
@@ -633,7 +641,7 @@ func _tint_style_cards() -> void:
 	for pair: Array in _style_sources:
 		var tinted: Array[Texture2D] = []
 		for tex: Texture2D in pair[1]:
-			tinted.append(StyleIconTintScript.tinted(tex, coat, mane))
+			tinted.append(StyleIconTintScript.tinted(tex, coat, mane, "touches"))
 		(pair[0] as SwatchGrid).set_icons(tinted)
 
 
@@ -664,7 +672,7 @@ func _retint_mane_style_grid() -> void:
 	for i in count:
 		var path := STYLE_ICONS + "mane_%d_%d.png" % [race, i]
 		if ResourceLoader.exists(path):
-			icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, mane))
+			icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, mane, "styles"))
 	var pictures := icons.size() == count
 	for i in count:
 		swatches.append(Color(0.97, 0.94, 0.88) if pictures else mane)
@@ -2359,7 +2367,7 @@ func _retint_parts() -> void:
 			labels.append("")
 			var path := STYLE_ICONS + "part_%s_%s.png" % [kind, id]
 			if ResourceLoader.exists(path):
-				icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, hair))
+				icons.append(StyleIconTintScript.tinted(load(path) as Texture2D, coat, hair, String(kind)))
 		grid.set_swatches(sw, labels)
 		if icons.size() == ids.size():
 			grid.set_icons(icons, PART_CARD)
