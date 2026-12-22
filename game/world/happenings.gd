@@ -105,7 +105,9 @@ func _physics_process(delta: float) -> void:
 		_sun_shower()
 	elif not _done("palace_flyer") and t >= 17.0 * 60.0:
 		_palace_flyer()
-	elif not _done("newsletter") and t >= 26.0 * 60.0:
+	# Not before there is something to celebrate (playtest 2026-12-21 N21: "smile pony of the
+	# week 0 ponies").
+	elif not _done("newsletter") and t >= 26.0 * 60.0 and int(story.deliveries) >= NEWSLETTER_PONIES:
 		_newsletter()
 	elif not _done("race_day") and t >= 30.0 * 60.0 and story.has_flag("palace_open"):
 		_race_day()
@@ -526,9 +528,14 @@ func _starry() -> void:
 
 ## STEWARD OF THE WEEK. Pip takes a picture of you and your pens for the Corporation's
 ## newsletter; the caption under it is all yield. (A clue, and a smile for the camera.)
+const NEWSLETTER_PONIES := 2
+
+
 func _newsletter() -> void:
-	_mark("newsletter")
 	var n := int(_story().deliveries)
+	if n < NEWSLETTER_PONIES:
+		return
+	_mark("newsletter")
 	# THE CAPTION IS JUST A CAPTION NOW (PT10; owner: the clues were "a little too on the
 	# nose a little too early"): the yield figure waits for later in the story.
 	ranch.call("_toast", "Pip: \"Smile! Steward of the Week!\" %d ponies placed." % n)

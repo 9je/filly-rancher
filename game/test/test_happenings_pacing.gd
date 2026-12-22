@@ -93,6 +93,9 @@ func test_a_backlog_of_events_comes_one_at_a_time_not_all_at_once() -> void:
 
 
 func test_nothing_fires_while_she_stands_idle() -> void:
+	# The two Drifter events are struck off the ladder at once (no Drifters); not an event.
+	for id in ["sun_shower", "starry"]:
+		_ranch._game_state.story.set_var("happened", _happened() + [id])
 	# She walks away from the keyboard before anything is due ...
 	_ranch._game_state.play_seconds = 60.0
 	_run(int(HappeningsScript.IDLE_HOLD) + 5, true)
@@ -100,9 +103,9 @@ func test_nothing_fires_while_she_stands_idle() -> void:
 	_ranch._game_state.play_seconds = 64.0 * 60.0
 	_ranch._game_state.story.set_flag("palace_open")
 	_run(30, true)
-	assert_eq(_happened().size(), 0, "fired while she was away: %s" % str(_happened()))
+	assert_eq(_happened().size(), 2, "fired while she was away: %s" % str(_happened()))
 	_run(3)
-	assert_gt(_happened().size(), 0, "she is back: the world goes on")
+	assert_gt(_happened().size(), 2, "she is back: the world goes on")
 
 
 func test_race_day_is_quiet_if_she_has_raced_already() -> void:
@@ -110,3 +113,19 @@ func test_race_day_is_quiet_if_she_has_raced_already() -> void:
 	_h._race_day()
 	assert_eq(_ranch.toasts.size(), 0, "no invitation to what she has done: %s" % str(_ranch.toasts))
 	assert_true("race_day" in _happened())
+
+
+## N21 (playtest 2026-12-21): "smile pony of the week 0 ponies".
+func test_steward_of_the_week_waits_for_ponies_to_celebrate() -> void:
+	_ranch._game_state.play_seconds = 27.0 * 60.0
+	for id in ["sun_shower", "starry", "palace_flyer"]:
+		_ranch._game_state.story.set_var("happened", _happened() + [id])
+	_h._newsletter()
+	assert_eq(_ranch.toasts.size(), 0)
+	assert_false("newsletter" in _happened(), "still to come")
+	_run(5)
+	assert_false("newsletter" in _happened())
+	_ranch._game_state.story.deliveries = 3
+	_run(5)
+	assert_true("newsletter" in _happened())
+	assert_string_contains(_ranch.toasts[-1], "3 ponies")
