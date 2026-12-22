@@ -13,12 +13,27 @@ var anim: AnimationPlayer
 var _move: Tween
 
 
-static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0) -> StageActor:
+static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,
+		body_path := "") -> StageActor:
 	var a := StageActor.new()
 	a.name = "Actor_%s" % pony_id
 	a.id = pony_id
 	parent.add_child(a)
-	a.body = PonyVisuals.build(load("res://data/ponies/%s.tres" % pony_id))
+	a.wear(body_path)
+	a.global_position = at
+	a.set_yaw(yaw_deg)
+	return a
+
+
+## Put a body on her: her own ("") or another model of her (Pinkie with her hair flat). Called
+## again, it changes the one she has.
+func wear(body_path := "") -> void:
+	var a := self
+	if a.body != null:
+		a.remove_child(a.body)
+		a.body.queue_free()
+	var pony_id := id
+	a.body = PonyVisuals.build(load("res://data/ponies/%s.tres" % pony_id), body_path)
 	a.add_child(a.body)
 	ToonStyler.style(a.body, &"pony", {})
 	ToonStyler.cross_eyes(a.body, pony_id)
@@ -40,9 +55,6 @@ static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float
 				var w := m.duplicate() as ShaderMaterial
 				w.set_shader_parameter(&"band_softness", 0.3)
 				mi.set_surface_override_material(i, w)
-	a.global_position = at
-	a.set_yaw(yaw_deg)
-	return a
 
 
 ## The rigs face -Z; yaw 0 faces -Z, 90 faces -X.

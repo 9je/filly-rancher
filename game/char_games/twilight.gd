@@ -55,10 +55,17 @@ func _init() -> void:
 	# Up in the sky: the camera may look higher while it runs (M11).
 	sky_game = true
 
+func arena_size() -> float:
+	return 3.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
+		if not _open_sky(_spots[0] if not _spots.is_empty() else arena(arena_size())):
+			return
+		if not _look_up():
+			return
 		_set = true
-		_setup()
 	# Once her show has begun she sees it through, even if dawn comes (G7: a game must never
 	# be dropped because the hour changed).
 	if not dark() and not _show_live:
@@ -72,54 +79,85 @@ func _process_game(delta: float, dist: float) -> void:
 			say("Stars come out at dusk!")
 		return
 	pony.set(&"scene_pose", &"")
-	super(delta, dist)
+	# (Her show waits till you have come over to her: from back there a house stood in it.)
+	super(delta, dist if _show_live or flat(player.global_position, _desk) < 5.5 else INF)
 
 
-func _setup() -> void:
-	timeout = 32.0
-	show_seconds = 3.6
-	show_lens = false
-	aim_deg = by_tier(AIM_DEG, 5.8, 5.0)
-	hold_need = by_tier(HOLD, 0.6, 0.8)
-	var c := arena(3.0)
-	pony_to(c, 3.0)
-	var to := c - player.global_position
-	to.y = 0.0
-	to = to.normalized() if to.length_squared() > 0.01 else Vector3.FORWARD
+var _desk := Vector3.ZERO
+
+
+## Her telescope goes where there is sky to see: the widest run of it within a short walk of `c`.
+## Looked for a little each tick, like the bearing after it (all at once the two were 150 ms).
+const BUDGET := 1500
+var _spots: Array[Vector3] = []
+var _spot_i := 0
+var _spot_most := -INF
+
+
+func _open_sky(c: Vector3) -> bool:
+	if _spots.is_empty():
+		_desk = c
+		_spots.append(c)
+		for r: float in [6.0, 10.0, 14.0]:
+			for k in 8:
+				_spots.append(c + Vector3(sin(TAU * k / 8.0), 0, cos(TAU * k / 8.0)) * r)
+	var from := Time.get_ticks_usec()
+	while _spot_i < _spots.size() and Time.get_ticks_usec() - from < BUDGET:
+		var p := on_ground(_spots[_spot_i])
+		_spot_i += 1
+		if _spot_i > 1 and (not is_open(p, 1.2) or not open_line(c, p) or under_tree(p, 3.0)):
+			continue
+		var open: Array[float] = []
+		for j in 12:
+			var d := Vector3(sin(TAU * j / 12.0), 0, cos(TAU * j / 12.0))
+			var n := 0.0
+			for up: float in [0.2, 0.45, 0.8]:
+				n += 1.0 if _sky_clear(p + Vector3(0, 1.2, 0), _in_sky(p, d, 0.0, up - STAR_LIFT), 0.0) else 0.0
+			open.append(n)
+		var wide := 0.0
+		for j in 12:
+			var n := 0.0
+			for o in 5:
+				n += open[(j + o) % 12]
+			wide = maxf(wide, n)
+		wide -= 0.12 * flat(p, c)
+		if wide > _spot_most:
+			_spot_most = wide
+			_desk = p
+	return _spot_i >= _spots.size()
+
+
+var _to := Vector3.ZERO
+var _turn_i := 0
+var _plan_most := -INF
+var _plan_best: Array = []
+
+
+## Where in the sky, a bearing or so a tick; then everything is put up. True when it is.
+func _look_up() -> bool:
+	var c := _desk
+	if _to == Vector3.ZERO:
+		timeout = 32.0
+		show_seconds = 3.6
+		show_lens = false
+		aim_deg = by_tier(AIM_DEG, 5.8, 5.0)
+		hold_need = by_tier(HOLD, 0.6, 0.8)
+		pony_to(c, 3.5)
+		_to = (c - player.global_position) * Vector3(1, 0, 1)
+		_to = _to.normalized() if _to.length_squared() > 0.01 else Vector3.FORWARD
+	var to := _to
+	var eye := on_ground(c) + Vector3(0, 1.6, 0)
+	var from := Time.get_ticks_usec()
+	while _turn_i < 39 and Time.get_ticks_usec() - from < BUDGET:
+		_try_bearing(eye, c, _turn_i / 3, [0.0, 0.12, 0.23][_turn_i % 3])
+		_turn_i += 1
+	if _turn_i < 39:
+		return false
+	var best := _plan_best
 	# Her telescope beside her, pointing at the sky.
 	var side := to.cross(Vector3.UP).normalized()
 	var base := open_spot(c + side * 1.2, 0.4, 3.0)
 	model(&"telescope", base, 1.0, to)
-	# THE OPEN SKY (playtest 2026-12-20 G6: "we were on the side of the mountain, so the
-	# constellation things were in the mountain"). From her spot, the first bearing (her way
-	# first, then round both sides) on which every star clears the ground, the trees and the
-	# houses; high enough to be sky from anywhere near her, low enough to reach with the sky
-	# look (the camera's upward limit widens while her game runs).
-	var eye := on_ground(c) + Vector3(0, 1.6, 0)
-	var best: Array = []
-	var most := -INF
-	for k in 13:
-		var turn := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
-		var d := to.rotated(Vector3.UP, turn)
-		for lift: float in [0.0, 0.12, 0.23]:
-			var pts := _plan(eye, d, lift)
-			var ok := true
-			for p: Vector3 in pts:
-				if not _sky_clear(eye, p) or not _sky_clear(player.global_position + Vector3(0, 1.6, 0), p):
-					ok = false
-					break
-			if not ok:
-				continue
-			# The most sky round about it, as you will see it: a house filled half the picture.
-			var v := -0.35 * absf(turn) - lift * 2.0
-			for x: float in [-0.95, -0.7, -0.35, 0.0, 0.35, 0.7, 0.95]:
-				for y: float in [-0.3, -0.12, 0.3]:
-					v += 1.0 if _sky_clear(player.global_position + Vector3(0, 2.0, 0), _in_sky(eye, d, x, lift + y)) else 0.0
-			if v > most:
-				most = v
-				best = pts
-				_bearing = d
-				_lifted = lift
 	if best.is_empty():
 		# Boxed in everywhere: as high as you can look (58 degrees; at 0.55 more it was past that, and
 		# the game could not be won there).
@@ -133,6 +171,37 @@ func _setup() -> void:
 		(stars[-1] as Node3D).visible = stars.size() <= COMET
 	comet = glow_sprite(&"star", eye, STAR_SIZE * 1.5, LIT)
 	comet.visible = false
+	return true
+
+
+## THE OPEN SKY (playtest 2026-12-20 G6: "we were on the side of the mountain, so the
+## constellation things were in the mountain"). From her spot, the first bearing (her way
+## first, then round both sides) on which every star clears the ground, the trees and the
+## houses; high enough to be sky from anywhere near her, low enough to reach with the sky
+## look (the camera's upward limit widens while her game runs).
+func _try_bearing(eye: Vector3, c: Vector3, k: int, lift: float) -> void:
+	var turn := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+	var d := _to.rotated(Vector3.UP, turn)
+	var pts := _plan(eye, d, lift)
+	for p: Vector3 in pts:
+		if not _sky_clear(eye, p) or not _sky_clear(eye - d * 2.0, p):
+			return
+	# The most sky round about it, as you will see it: a house filled half the picture. (From where
+	# the camera will be: behind you, and low, looking up.)
+	var v := -0.35 * absf(turn) - lift * 2.0
+	var you := on_ground(c) + Vector3(0, 1.3, 0)
+	var cam := you
+	for back: float in [3.6, 2.4, 1.2]:
+		if cam == you and _sky_clear(you, you - d * back, 0.0):
+			cam = you - d * back - Vector3(0, 0.5, 0)
+	for x: float in [-0.95, -0.7, -0.35, 0.0, 0.35, 0.7, 0.95]:
+		for y: float in [-0.48, -0.38, -0.25, -0.12, 0.3]:
+			v += 1.0 if _sky_clear(cam, _in_sky(eye, d, x, lift + y), 0.0) else 0.0
+	if v > _plan_most:
+		_plan_most = v
+		_plan_best = pts
+		_bearing = d
+		_lifted = lift
 
 
 ## The seven along bearing `d` from `eye`.
@@ -152,15 +221,15 @@ func _in_sky(eye: Vector3, d: Vector3, round: float, up: float) -> Vector3:
 
 ## Nothing solid (a hill, a tree, a house) between `from` and the star at `to`, and the
 ## ground's own height under the line stays below it all the way.
-func _sky_clear(from: Vector3, to: Vector3) -> bool:
+func _sky_clear(from: Vector3, to: Vector3, over := 3.0) -> bool:
 	var space := _space()
 	if space != null:
 		var q := PhysicsRayQueryParameters3D.create(from, to)
 		if not space.intersect_ray(q).is_empty():
 			return false
-	for i in range(1, 25):
-		var p := from.lerp(to, float(i) / 24.0)
-		if ground(p.x, p.z) > p.y - 3.0:
+	for i in range(1, 13):
+		var p := from.lerp(to, float(i) / 12.0)
+		if ground(p.x, p.z) > p.y - over:
 			return false
 	return true
 
@@ -213,6 +282,8 @@ func demo(_d: float, st: float) -> void:
 
 
 func start_play() -> void:
+	# She steps up beside you: behind you, her head was in every picture.
+	pony_to(on_ground(player.global_position + _bearing.cross(Vector3.UP) * 3.4 + _bearing * 2.6), 3.0)
 	_clear()
 	next = 0
 

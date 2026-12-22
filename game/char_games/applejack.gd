@@ -52,6 +52,10 @@ func begin() -> void:
 	flight = by_tier(1.7, 1.5, 1.35)
 
 
+func arena_size() -> float:
+	return 5.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -63,7 +67,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	c = arena(5.5)
+	c = arena(arena_size())
 	var away := c - player.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.5 else Vector3.FORWARD

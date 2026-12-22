@@ -36,10 +36,14 @@ func begin() -> void:
 	fall = by_tier(2.6, 2.25, 1.95)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
-		c = arena(6.5)
+		c = arena(arena_size())
 		var to := ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
 		pony_to(open_spot(c - to * 4.6, 0.9, 3.0), 5.0)
 		box = open_spot(c - to * 4.4 + to.cross(Vector3.UP) * 2.0, 0.7, 3.0)

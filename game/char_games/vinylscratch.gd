@@ -38,6 +38,11 @@ var shown := false
 func begin() -> void:
 	timeout = 32.0
 	show_seconds = 6.0
+	work_ahead(func() -> void: bass = _boom())
+
+
+func arena_size() -> float:
+	return 8.0
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -51,7 +56,7 @@ func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	# Booth and floor centred on open ground: the floor middle sits ~3 m from her.
-	home = arena(8.0)
+	home = arena(arena_size())
 	var o := home
 	if flat(o, pony.global_position) > 0.5:
 		pony_to(o, 6.0)
@@ -83,7 +88,7 @@ func _build() -> void:
 	audio = AudioStreamPlayer3D.new()
 	add_child(audio)
 	audio.global_position = bc + Vector3(0, 1.2, 0)
-	bass = _boom()
+	worked_ahead()
 
 
 func _tile_pos(i: int) -> Vector3:

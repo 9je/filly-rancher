@@ -4,6 +4,7 @@ extends SceneTree
 ##   --fixed-fps 60 -s res://scenes/test/games_reel.gd -- --ponies=soarin,trixie@60,-40 --out=<abs dir>
 ##      [--shots=8] [--every=2.5] [--limit=45] [--wide=640] [--tier=0]  [--late] (all stills spread
 ##      over play and the ending)   [--wrong=6] (plays it wrong for the first 6 s of play)
+##      [--from=20] (with --late: the first still that long into play)
 ##      [--last] (only her last look, one still each)   [--homes=2] (that many of her spots each)
 ##   files <out>/<nn>_<k>.jpg     REEL <pony> won <s> misses <n> | lost ...      REEL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -231,11 +232,15 @@ func _play(id: StringName, where: String) -> void:
 		var eyes: Vector3 = b.get("eyes", Vector3.INF)
 		for key: StringName in [&"move_back", &"move_left", &"move_right"]:
 			Input.action_release(key)
-		if eyes != Vector3.INF and not waiting and g.get(&"phase") == &"play":
-			var e := eyes - player.global_position
-			if not bool(rig.call("is_framing")):
+		# (Under a game's own lens the stick goes by what is seen.)
+		var lens: Variant = g.get(&"_lens")
+		var lensed := lens != null and is_instance_valid(lens)
+		if (eyes != Vector3.INF or lensed) and not waiting and g.get(&"phase") == &"play":
+			var e := (eyes if eyes != Vector3.INF else pony.global_position) - player.global_position
+			if not bool(rig.call("is_framing")) and not lensed:
 				rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-e.x, -e.z), minf(1.0, DT * 8.0))
-			var mv := d.rotated(Vector3.UP, -rig.global_rotation.y)
+			var f := -(root.get_camera_3d() as Camera3D).global_basis.z
+			var mv := d.rotated(Vector3.UP, -(atan2(-f.x, -f.z) if lensed else rig.global_rotation.y))
 			if d.length() < 0.25:
 				mv = Vector3.ZERO
 			mv = mv.limit_length(1.0)
@@ -272,7 +277,7 @@ func _play(id: StringName, where: String) -> void:
 		if k < shots - 3:
 			var when: float
 			if late:
-				when = show_s + 0.5 + k * float(arg.get("every", "2.5"))
+				when = show_s + 0.5 + float(arg.get("from", "0")) + k * float(arg.get("every", "2.5"))
 			else:
 				when = [1.0, show_s * 0.65][k] if k < 2 else show_s + 0.8 + (k - 2) * float(arg.get("every", "2.5"))
 			if t >= when:

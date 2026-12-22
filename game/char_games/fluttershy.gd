@@ -36,6 +36,10 @@ func begin() -> void:
 	grace = by_tier(0.42, 0.34, 0.27)
 
 
+func arena_size() -> float:
+	return 7.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -47,7 +51,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	rng.seed = 41
-	var c := arena(7.5)
+	var c := arena(arena_size())
 	dir = (player.global_position - c) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
 	home = open_spot(c - dir * 3.0, 0.8, 4.0)

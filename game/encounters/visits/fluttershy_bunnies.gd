@@ -48,11 +48,35 @@ const STARE_PUPILS := 0.42
 const BROW_COLOR := Color(0.22, 0.13, 0.1)
 
 
-static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
+## She is in the far half of her pen, facing the gate, with room between for a pyramid and you.
+const HER := Vector2(-2.4, -0.6)
+
+
+static func dress(s: VisitSet) -> void:
+	# Off to the far side from her scene's cameras, which need the room.
+	var c := Vector3(s.out.z, 0, -s.out.x)
+	s.hold(HER.x, HER.y * signf(s.side.dot(c)), s.out)
+
+
+static func finish(_s: VisitSet) -> void:
+	pass
+
+
+## In her pen (visit_set.gd). You come in and stand with her for this one.
+static func run(s: VisitSet, player: Node3D) -> void:
+	s.pen.gate_hold = -1
+	await stage(s.ranch, player, s.pony.global_position, s.out, s)
+	s.pen.gate_hold = 0
+
+
+static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
+		s: VisitSet = null) -> void:
 	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
 	# Her open side (her mane falls over the other): the side her first meeting's cameras keep.
 	var st := Staging.make(ranch, player, &"fluttershy", spot, you_dir, 4.4, Vector3(yd.z, 0, -yd.x))
 	var fl := st.actor
+	if s != null:
+		s.take_over(fl)
 	var world := st.world
 	var u := st.to_you
 	var c := st.cam_side
@@ -454,6 +478,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	for n: Variant in fx:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
+	if s != null:
+		s.step_out()
 	st.done()
 
 

@@ -1,270 +1,228 @@
 extends RefCounted
-## "FLOCK OF SEAGULLS" (later visit; PLAN.md, the owner's bit: Pulp Fiction, Maud over Pinkie).
-## Both sisters live on the ranch. Pinkie is at her pen gate, mid-snack, a crate of cupcakes.
-## Maud walks up. The menace is the monotone and the camera: low, slow, a long silence, Pinkie
-## frozen with her cheeks full. "You. Flock of Seagulls." Nothing. A
-## hoof comes up, slowly... with a rock on it. "Brought you a rock." "I LOVE it!"
+## "FLOCK OF SEAGULLS" (later visit; PLAN.md, the owner's bit: Pulp Fiction, Maud over Pinkie;
+## reworked 2026-12-22 on his notes: she is in her own pen, sad, her hair flat, and the line is
+## said to get her attention).
+##
+## Pinkie threw a party in her pen and nopony came. Her hair has gone flat again. She sits with
+## her back to the gate, having it anyway, with a sack of flour and a pail of turnips. Maud comes
+## in. "Pinkie." Nothing. "Pinkie Pie." Nothing. "You. Flock of Seagulls." Her head comes round.
+## POOF. "Seagulls?! Where?!" ... "On your head."
 
-const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
-const HoofOffer := preload("res://encounters/visits/hoof_offer.gd")
-const CONFETTI := [Color(1.0, 0.45, 0.75), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35),
-	Color(0.55, 0.9, 0.5)]
+const Critters := preload("res://encounters/critters.gd")
+const SAD_BODY := "res://assets/converted/ponies/pinkamena.glb"
+const BITS := [Color(1.0, 0.45, 0.75), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.55, 0.9, 0.5)]
+## Her mark, and Maud's, in the pen (visit_set.gd's a and b).
+const HER := Vector2(-0.45, 0.0)
+const MAUD := Vector2(2.6, 0.3)
+const TABLE := -2.15
+const LOW := 0.42
 
 
-static func _cupcake(parent: Node3D, at: Vector3, icing: Color) -> Node3D:
-	var c := GameProps.make(&"cupcake")
-	GameProps.tint(c, icing, 0.15)
-	c.name = "Cupcake"
-	parent.add_child(c)
-	c.position = at
-	return c
+static func dress(s: VisitSet) -> void:
+	s.pony.set_meta(&"flat_again", true)
+	s.pony.call("wear_body", SAD_BODY)
+	s.hold(HER.x, HER.y, -s.out, &"sit", LOW)
+	s.pony.call("show_face", &"sad", 86400.0)
+	s.prop(&"tea_table", TABLE, 0.0, 0.0, 0.72, s.out)
+	s.prop(&"cake", TABLE, -0.1, 0.4, 0.62, s.out)
+	for g: Array in [[&"guest_flour", -1.12], [&"guest_turnips", 1.12]]:
+		var way := s.side * -signf(g[1])
+		s.prop(&"tea_chair", TABLE - 0.1, g[1], 0.0, 1.0, way)
+		s.prop(g[0], TABLE - 0.1, g[1], 0.36, 0.9, way)
+	# Two balloons that gave up.
+	for k: Array in [[-0.9, 2.2, Color(1.0, 0.5, 0.75), 80.0], [-2.9, -2.3, Color(0.5, 0.78, 1.0), 100.0]]:
+		var b := s.prop(&"balloon", k[0], k[1], 0.16, 0.42, s.out)
+		s.GameProps.tint(b, k[2])
+		b.rotation.z = deg_to_rad(k[3])
+	s.block(TABLE, 0.0, 0.8, 1.0)
 
 
-static func _crate(world: Node3D, at: Vector3, yaw: float) -> Node3D:
-	var k := GameProps.make(&"snack_crate")
-	k.name = "SnackCrate"
-	world.add_child(k)
-	k.global_position = at
-	k.rotation.y = yaw
-	return k
+## However the scene ends (played out, or skipped): her hair is back.
+static func finish(s: VisitSet) -> void:
+	if is_instance_valid(s.pony) and s.pony.has_meta(&"flat_again"):
+		s.pony.remove_meta(&"flat_again")
+		s.pony.call("wear_body", "")
+		s.pony.call("show_face", &"grin", 5.0)
 
 
-static func _rock(parent: Node3D) -> Node3D:
-	var r := GameProps.make(&"pet_rock")
-	# Darker and bigger than life: gray on a gray hoof, nopony could see the present.
-	r.scale = Vector3.ONE * 1.5
-	r.name = "TheRock"
-	parent.add_child(r)
-	return r
-
-
-static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	# You stand well back: a witness to this, not in it.
-	var st := Staging.make(ranch, player, &"pinkiepie", spot, you_dir, 6.2)
-	var pk := st.actor
-	var world := st.world
-	var u := st.to_you
-	var c := st.cam_side
-	var fx: Array = []
-	fx.append(Kit.hush(world))
-	var breeze := SceneSound.bed(world, &"breeze", -6.0, 2.0)
+static func run(s: VisitSet, player: Node3D) -> void:
+	var world := s.ranch
+	var pk := s.step_in(SAD_BODY)
+	pk.express(&"sad", 0.0)
+	var hd := s.actor_head
+	var fx: Array = [Kit.hush(world)]
+	var breeze := SceneSound.bed(world, &"breeze", -6.0, 1.5)
 	Kit._log(SceneSound.ROOT + "maud/breeze.ogg", -9.0, 1.0)
 	fx.append(breeze)
-	# PINKIE faces the cameras' side, her snack crate in front of her.
-	var crate_at := st.on_ground(st.at + c * 0.95)
-	var crate := _crate(world, crate_at, atan2(-c.x, -c.z))
-	fx.append(crate)
-	var cakes: Array[Node3D] = []
-	for i in 3:
-		var cols := [[Color(0.55, 0.8, 1.0), Color(1.0, 0.6, 0.8)], [Color(1.0, 0.85, 0.4), Color(0.75, 0.55, 0.35)],
-			[Color(0.7, 0.95, 0.6), Color(1.0, 0.95, 0.97)]]
-		cakes.append(_cupcake(crate, Vector3(-0.15 + 0.15 * i, 0.47, 0.05 * (i % 2)), cols[i][1]))
-	pk.face(crate_at)
-	pk.express(&"happy", 0.0)
-	# Her head goes down to the crate and up again as she eats (the neck of the splat pose).
-	var bow: SkeletonModifier3D = (load("res://encounters/splat_pose.gd") as GDScript).call("attach",
-		pk.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
-	for k: String in ["front", "hind", "splay", "tail"]:
-		bow.set(k, 0.0)
-	bow.set("neck", deg_to_rad(38.0))
-	var munching := {"on": true}
-	var chew := func() -> void:
-		var tw := pk.create_tween()
-		tw.tween_property(bow, "influence", 1.0, 0.35).set_trans(Tween.TRANS_SINE)
-		tw.tween_callback(func() -> void:
-			if munching["on"]:
-				Kit.sfx(world, "cupcake_nom", -4.0, 1.1))
-		tw.tween_interval(0.25)
-		tw.tween_property(bow, "influence", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
-		tw.tween_callback(func() -> void:
-			if munching["on"]:
-				pk.acting.say(0.6))
-	# MAUD walks up from your side to stand over her.
-	var maud_at := st.on_ground(st.at + u * 1.55 + c * 0.35)
-	# Wide of where you stand: straight up your side, you hid her whole entrance (film 2026-12-22).
-	var maud_from := st.on_ground(st.at + u * 7.0 - c * 3.2)
+	var pk_face := pk.face_point()
+	# MAUD: out of her own spot if she lives in this pen; in at the gate if she lives elsewhere.
+	var maud_at := s.at(MAUD.x, MAUD.y)
+	var maud_body: Node3D = null
+	for inst: PonyInstance in s.pen.ponies():
+		if inst.data_id == &"maudpie":
+			maud_body = s.pen.body_for(inst.uid)
+	var maud_from := s.floor_at(7.6, 0.9)
+	if maud_body != null:
+		maud_from = maud_body.global_position
+		maud_from.y = s.pen.global_position.y
+		s.things["maud"] = maud_body
 	var md := StageActor.spawn(world, &"maudpie", maud_from)
+	md.visible = false
 	fx.append(md)
-	md.face(maud_at)
 	md.express(&"deadpan", 0.0)
 	md.acting.talk_size = 0.4
 	md.acting.blink_interval = Vector2(40.0, 60.0)
-	var offer: SkeletonModifier3D = HoofOffer.attach(md.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D, true)
-	# The rock rides on her hoof: where the hoof is, worked out from the leg's rest pose turned
-	# as the offer turns it (a BoneAttachment did not see the modifier's pose: take 1).
-	var rock := _rock(world)
-	fx.append(rock)
-	rock.visible = false
-	var sk := offer.get_skeleton() as Skeleton3D
-	var sh_i := sk.find_bone(String(sk.get_bone_name(int(offer.get("_shoulder")))))
-	var hoof_i := sk.find_bone(String(offer.call("hoof_bone")))
-	var sh_rest := sk.get_bone_global_rest(sh_i).origin
-	var hoof_rest := sk.get_bone_global_rest(hoof_i).origin
-	var hoof_at := func() -> Vector3:
-		var k := float(offer.influence)
-		var leg := Basis(Vector3.RIGHT, float(offer.get("lift")) * k) * (hoof_rest - sh_rest)
-		# Back from the hoof bone's tip, or it hung in the air in front of her hoof (film 2026-12-22).
-		return sk.global_transform * (sh_rest + leg) + Vector3(0, -0.11, 0) + md.global_basis.z * 0.07
-	var ride := func(_t: float) -> void:
-		if rock.visible:
-			rock.global_position = hoof_at.call()
-	rock.create_tween().set_loops().tween_method(ride, 0.0, 1.0, 1.0)
-	# Where faces are once the two face each other.
-	var pk_face := pk.face_point()
+	s.pen.gate_hold = 1
+	# Where her face will be.
 	md.global_position = maud_at
-	md.face(st.at)
+	md.face(s.at(HER.x, HER.y))
 	var md_face := md.face_point()
 	md.global_position = maud_from
 	md.face(maud_at)
-	var line := (md_face - pk_face)
-	line.y = 0.0
-	line = line.normalized()
-	# THE SHOTS.
-	# 1. Wide: a sunny pen gate, Pinkie and her cupcakes. Bliss.
-	var est := {"from": st.at + c * 5.4 + u * 1.4 + Vector3(0, 1.35, 0),
-		"to": st.at + c * 4.7 + u * 1.2 + Vector3(0, 1.25, 0),
-		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.78, 0), "time": 4.6, "fov": 40.0, "ease": "linear"}
-	# 2. Close: cheeks full, happy as anything.
-	var snack := {"from": pk_face + c * 2.6 + u * 0.7 + Vector3(0, -0.05, 0), "ease": "hold",
-		"look": pk_face + Vector3(0, -0.12, 0), "time": 3.0, "fov": 34.0, "dof": "look"}
-	# 3. Low behind the crate, past Pinkie: Maud walking in, unhurried, filling the frame.
-	# (Over 1 m clear of the crate: nearer, the lens fades what it touches and the crate went to
-	# a see-through screen, filmed 2026-12-22.)
-	var walk := {"from": crate_at + c * 1.75 - u * 0.75 + Vector3(0, 0.5, 0),
-		"look": maud_from.lerp(maud_at, 0.5) + Vector3(0, 0.9, 0),
-		"look_to": maud_at + Vector3(0, 0.85, 0), "time": 5.2, "fov": 46.0, "ease": "linear"}
-	# 4. Pinkie, mid-chew: stops. Her eyes slide over.
-	var freeze := {"from": pk_face + c * 2.5 + u * 0.35 + Vector3(0, 0.0, 0), "ease": "hold",
-		"look": pk_face + Vector3(0, -0.08, 0), "time": 2.8, "fov": 32.0, "dof": "look"}
-	# 5. Maud from below Pinkie's eye line, a slow push in: the line.
-	var m_side := (c * 0.8 - line * 0.6).normalized()
-	var menace := {"from": md_face + m_side * 3.1 + Vector3(0, -0.45, 0),
-		"to": md_face + m_side * 2.5 + Vector3(0, -0.35, 0),
-		"look": md_face + Vector3(0, -0.06, 0), "time": 4.4, "fov": 30.0, "ease": "linear", "dof": "look"}
-	# 6. Pinkie, closer: nothing. A crumb. One blink.
-	var crumb := {"from": pk_face + c * 2.1 + u * 0.1 + Vector3(0, 0.0, 0),
-		"to": pk_face + c * 1.85 + u * 0.1 + Vector3(0, 0.0, 0),
-		"look": pk_face + Vector3(0, -0.06, 0), "time": 3.8, "fov": 30.0, "ease": "linear", "dof": "look"}
-	# 7. Side-on, the two of them. Silence. Maud's hoof comes up, slowly.
-	var two := st.at.lerp(maud_at, 0.5)
-	var standoff := {"from": two + c * 4.2 + Vector3(0, 0.85, 0), "ease": "hold",
-		"look": two + Vector3(0, 0.92, 0), "time": 3.6, "fov": 44.0}
-	# 8. The hoof, the rock on it, Pinkie's face soft behind: "Brought you a rock."
-	var gift := {"setup": func() -> Dictionary:
-			var rp: Vector3 = hoof_at.call()
-			# Square on, the two faces over the rock between them (from her side, Pinkie's own
-			# body hid the rock: take 3).
-			return {"from": two + c * 3.6 + Vector3(0, 1.1, 0), "look": rp.lerp(two + Vector3(0, 1.25, 0), 0.7)},
-		"ease": "hold", "time": 3.8, "fov": 40.0, "dof": "look"}
-	# 9. Pinkie: "I LOVE it!"
-	var aww := {"from": pk_face + c * 2.4 + u * 0.5 + Vector3(0, -0.05, 0), "ease": "hold",
-		"look": pk_face + Vector3(0, -0.05, 0), "time": 3.0, "fov": 36.0, "dof": "look"}
-	# 10. Wide: Pinkie bouncing, Maud as she was.
-	var after := {"from": two + c * 5.0 + Vector3(0, 1.0, 0), "to": two + c * 5.4 + Vector3(0, 1.05, 0),
-		"look": two + Vector3(0, 0.8, 0), "time": 4.4, "fov": 40.0}
-	var shots := [est, snack, walk, freeze, menace, crumb, standoff, gift, aww, after]
-	for s: Dictionary in shots:
-		for k: String in ["from", "to"]:
-			if s.has(k):
-				st._cam(s[k])
-	# THE SETUP (owner, playtest 2026-12-20 C6: "the joke landed, but the scene was random and
-	# did not make sense"): Pinkie says who is coming and why, so the menace reads as her big
-	# sister's deadpan and the rock as the present she promised.
-	est["call"] = func() -> void:
-		# A beat in, not at the scene's first instant: said then, the caption never showed (r1).
+	var stand := s.at(HER.x, HER.y, 0.0)
+
+	# 1. From where you were looking, over the gate: a party for one. Her back, her flat hair.
+	var arrive := s.glide_in(s.at(2.3, 2.6, 1.95), s.at(-1.1, 0.0, 0.75), 3.4, 44.0)
+	# 2. Across the table: her face. Somepony comes in behind her. "Pinkie."
+	var alone := {"from": pk_face - s.out * 2.35 + s.side * 0.55 + Vector3(0, 0.1, 0),
+		"to": pk_face - s.out * 2.15 + s.side * 0.5 + Vector3(0, 0.08, 0),
+		"look": pk_face + s.side * 0.12 + Vector3(0, -0.02, 0), "time": 5.0, "fov": 40.0, "ease": "linear", "dof_amount": 0.05}
+	# 3. Maud, over Pinkie's shoulder: "Pinkie Pie."
+	var again := {"from": md_face - s.out * 2.2 + s.side * 1.0 + Vector3(0, 0.05, 0), "ease": "hold",
+		"look": md_face + Vector3(0, -0.12, 0), "time": 2.6, "fov": 34.0, "dof": "look"}
+	# 4. Nothing. One slow blink.
+	var nothing := {"from": pk_face - s.out * 1.85 + s.side * 0.3, "ease": "hold",
+		"look": pk_face + Vector3(0, -0.04, 0), "time": 2.4, "fov": 34.0, "dof": "look"}
+	# 5. Low, slow, closer: the line.
+	var menace := {"from": md_face - s.out * 2.5 + s.side * 0.75 + Vector3(0, -0.5, 0),
+		"to": md_face - s.out * 1.95 + s.side * 0.6 + Vector3(0, -0.38, 0),
+		"look": md_face + Vector3(0, -0.05, 0), "time": 4.0, "fov": 30.0, "ease": "linear", "dof": "look"}
+	# 6. A beat. Her eyes open. Her head comes round.
+	var heard := {"from": nothing["from"], "to": pk_face - s.out * 1.7 + s.side * 0.35, "ease": "linear",
+		"look": pk_face + Vector3(0, 0.0, 0), "time": 3.2, "fov": 34.0, "dof": "look"}
+	# 7. Side-on, both of them, and the room it needs: POOF.
+	var mid := s.at(0.95, 0.1)
+	var poof := {"from": mid + s.side * 3.6 + Vector3(0, 1.25, 0), "to": mid + s.side * 3.75 + Vector3(0, 1.3, 0),
+		"look": mid + Vector3(0, 1.0, 0), "time": 2.6, "fov": 52.0, "ease": "out"}
+	# 8. "Seagulls?! Where?!"
+	var where := {"setup": func() -> Dictionary:
+			var f := pk.face_point()
+			return {"from": f + s.out * 1.35 + s.side * 2.2 + Vector3(0, -0.05, 0), "look": f + Vector3(0, 0.12, 0)},
+		"ease": "hold", "time": 2.9, "fov": 42.0, "dof": "look"}
+	# 9. "On your head."
+	var head_shot := {"from": md_face - s.out * 1.75 + s.side * 1.6 + Vector3(0, -0.05, 0), "ease": "hold",
+		"look": md_face + Vector3(0, -0.05, 0), "time": 2.6, "fov": 32.0, "dof": "look"}
+	# 10. She looks up. It is all back. Maud goes home.
+	var both := {"from": mid + s.side * 3.75 + Vector3(0, 1.3, 0), "ease": "hold",
+		"look": mid + Vector3(0, 1.0, 0), "time": 3.8, "fov": 52.0}
+	var shots := [arrive, alone, again, nothing, menace, heard, poof, where, head_shot, both]
+
+	var after := func(secs: float, f: Callable) -> void:
 		var tw := pk.create_tween()
-		tw.tween_interval(0.4)
-		tw.tween_callback(func() -> void:
-			Kit.say(pk, "pinkiepie/sister", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
-		tw.tween_interval(2.6)
-		tw.tween_callback(chew)
-	snack["call"] = func() -> void:
-		pk.express(&"grin", 0.2)
-		var tw := pk.create_tween()
-		tw.tween_interval(0.5)
-		tw.tween_callback(func() -> void:
-			chew.call()
-			if is_instance_valid(cakes[0]):
-				cakes[0].visible = false)
-		tw.tween_interval(1.4)
-		tw.tween_callback(func() -> void: pk.acting.set_weights({&"Cheeks": 1.0, &"MouthCurve": 0.6, &"DelightBrows": 0.6}, 0.2))
-	walk["call"] = func() -> void:
+		tw.tween_interval(secs)
+		tw.tween_callback(f)
+	alone["call"] = func() -> void:
+		md.visible = true
 		md.clip(&"walk", 0.1)
-		var tw := md.glide([maud_at], 4.6)
+		var tw := md.glide([maud_at], clampf(maud_from.distance_to(maud_at) / 1.9, 0.8, 3.0))
 		tw.tween_callback(func() -> void:
 			md.clip(&"idle", 0.3)
 			var y0 := md.rotation.y
-			var d := st.at - md.global_position
-			md.create_tween().tween_property(md, "rotation:y", y0 + wrapf(atan2(-d.x, -d.z) - y0, -PI, PI), 0.5) \
+			var d := stand - md.global_position
+			md.create_tween().tween_property(md, "rotation:y", y0 + wrapf(atan2(-d.x, -d.z) - y0, -PI, PI), 0.4) \
 				.set_trans(Tween.TRANS_SINE))
-		# Pinkie chews on, happily, through all of it.
-		var pt := pk.create_tween()
-		pt.tween_interval(0.8)
-		pt.tween_callback(chew)
-		pt.tween_interval(1.6)
-		pt.tween_callback(chew)
-	freeze["call"] = func() -> void:
-		munching["on"] = false
+		after.call(3.5, func() -> void: Kit.say(md, "maudpie/pinkie", "Pinkie.", s.cin))
+	again["call"] = func() -> void:
+		md.stop()
 		md.global_position = maud_at
-		md.face(st.at)
+		md.face(stand)
 		md.clip(&"idle", 0.0)
-		# Stopped dead, cheeks full: then only her eyes move, to Maud.
-		pk.acting.set_weights({&"Cheeks": 1.0, &"MouthPuckerer": 0.5, &"SurpriseBrows": 0.7}, 0.08)
-		var tw := pk.create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: pk.acting.gaze(Vector2(0.07, 0.0)))
+		after.call(0.6, func() -> void: Kit.say(md, "maudpie/pinkie_pie", "Pinkie Pie.", s.cin))
+	nothing["call"] = func() -> void:
+		hd.call("move", "pitch", LOW + 0.1, 1.2, 0.4)
+		after.call(1.2, pk.acting.blink)
 	menace["call"] = func() -> void:
-		md.express(&"deadpan", 0.0)
-		var tw := md.create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", st.cin))
-	crumb["call"] = func() -> void:
-		var cr := Kit.ball(world, 0.014, Kit.mat(Color(0.75, 0.55, 0.35)), pk_face + Vector3(0, -0.32, 0) + c * 0.12)
-		fx.append(cr)
-		var tw := cr.create_tween()
-		tw.tween_interval(1.2)
-		tw.tween_property(cr, "global_position", st.on_ground(cr.global_position) + Vector3(0, 0.01, 0), 0.5) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		var bt := pk.create_tween()
-		bt.tween_interval(2.4)
-		bt.tween_callback(pk.acting.blink)
-	standoff["call"] = func() -> void:
-		var tw := md.create_tween()
-		tw.tween_interval(1.4)
-		tw.tween_callback(func() -> void: rock.visible = true)
-		tw.tween_property(offer, "influence", 1.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	gift["call"] = func() -> void:
-		offer.influence = 1.0
-		rock.visible = true
-		var tw := md.create_tween()
-		tw.tween_interval(0.7)
-		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/rock", "Brought you a rock.", st.cin))
-	aww["call"] = func() -> void:
-		var tw := pk.create_tween()
-		tw.tween_interval(0.55)
-		tw.tween_callback(func() -> void:
+		after.call(0.9, func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", s.cin))
+	heard["call"] = func() -> void:
+		after.call(0.6, func() -> void:
+			pk.acting.set_weights({&"SurpriseBrows": 0.7}, 0.15)
+			hd.call("move", "pitch", 0.0, 0.35))
+		# Her open side leads: the other way her hair would be all there was to see.
+		var left := Vector3.UP.cross(-s.out).dot(s.side) > 0.0
+		hd.call("move", "yaw", -0.9 if left else 0.9, 0.5, 1.15)
+		# And back: wait.
+		hd.call("move", "yaw", 0.0, 0.3, 2.45)
+	poof["call"] = func() -> void:
+		hd.set("yaw", 0.0)
+		hd.set("pitch", 0.0)
+		after.call(0.35, func() -> void: _poof(s, world))
+	where["call"] = func() -> void:
+		after.call(0.3, func() -> void:
+			pk.express(&"happy", 0.1)
+			Kit.say(pk, "pinkiepie/seagulls_where", "Seagulls?! Where?!", s.cin))
+		var h := s.actor_head
+		h.call("move", "yaw", 0.5, 0.25, 0.9)
+		h.call("move", "yaw", -0.5, 0.4, 1.45)
+		h.call("move", "yaw", 0.0, 0.3, 2.2)
+	head_shot["call"] = func() -> void:
+		after.call(0.6, func() -> void: Kit.say(md, "maudpie/on_your_head", "On your head.", s.cin))
+	both["call"] = func() -> void:
+		var h := s.actor_head
+		h.call("move", "pitch", -0.45, 0.3, 0.3)
+		after.call(0.9, func() -> void:
 			pk.express(&"laugh", 0.12)
-			Kit.say(pk, "pinkiepie/aww", "I LOVE it!", st.cin)
-			pk.squash(Vector3(0, 1, 0), 0.12, 0.5)
-			Kit.cue(world, &"party_pop", -6.0, 1.1))
-	after["call"] = func() -> void:
-		pk.express(&"grin", 0.0)
-		pk.acting.gaze(Vector2.ZERO)
-		# Little hops on the spot; Maud lowers the hoof (the rock is Pinkie's now: it stays up,
-		# she has not taken it yet; Maud waits).
-		var tw := pk.create_tween()
-		for k in 3:
-			tw.tween_property(pk.body, "position:y", 0.22, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.tween_property(pk.body, "position:y", 0.0, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		var mt := md.create_tween()
-		mt.tween_interval(1.4)
-		mt.tween_callback(func() -> void:
-			md.express(&"deadpan_warm", 0.8)
-			Kit.say(md, "maudpie/hair", "Your hair came back.", st.cin))
-	await st.play(shots, [md, crate])
+			Kit.cue(world, &"pinkie_giggle"))
+		h.call("move", "pitch", 0.0, 0.3, 1.5)
+		after.call(1.5, func() -> void:
+			pk.express(&"grin", 0.2)
+			pk.clip(&"hop", 0.1))
+		if maud_body == null:
+			var tw := md.create_tween()
+			tw.tween_interval(0.7)
+			tw.tween_property(md, "rotation:y", md.rotation.y + PI, 0.5).set_trans(Tween.TRANS_SINE)
+			tw.tween_callback(func() -> void:
+				md.clip(&"walk", 0.15)
+				md.glide([s.floor_at(8.6, 0.9)], 3.4))
+	await s.play(shots, player, [md])
+	s.pen.gate_hold = 0
 	SceneSound.stop(breeze, 0.6)
+	if maud_body != null and is_instance_valid(maud_body):
+		# She stays where she walked to.
+		maud_body.global_position = Vector3(md.global_position.x, maud_body.global_position.y, md.global_position.z)
+		maud_body.call("face", -md.global_basis.z)
+		maud_body.set(&"_home_gone", false)
 	for n: Node in fx:
 		if is_instance_valid(n):
 			n.queue_free()
-	st.done()
+
+
+## Her hair comes back, all at once: puffs over the change, confetti out of it, up on her hooves
+## and round to face Maud.
+static func _poof(s: VisitSet, world: Node3D) -> void:
+	var pk := s.actor
+	var head := pk.face_point() + Vector3(0, 0.1, 0)
+	Critters.smoke(world, head, 12, 0.3, Color(1.0, 0.66, 0.85), Vector3(0, 0.35, 0), 0.75, 7)
+	Critters.smoke(world, pk.global_position + pk.global_basis.z * 0.7 + Vector3(0, 0.6, 0), 7, 0.24, Color(1.0, 0.66, 0.85), Vector3(0, 0.2, 0), 0.7, 9)
+	pk.create_tween().tween_callback(func() -> void:
+		s.change_body()
+		pk.clip(&"hop", 0.0)
+		pk.express(&"grin", 0.0)
+		var y0 := pk.rotation.y
+		var way := atan2(-s.out.x, -s.out.z)
+		pk.create_tween().tween_property(pk, "rotation:y", y0 + wrapf(way - y0, -PI, PI), 0.4).set_trans(Tween.TRANS_SINE)
+		pk.squash(Vector3(0, 1, 0), 0.14, 0.6)
+		pk.anim.animation_finished.connect(func(_n: StringName) -> void: pk.clip(&"idle", 0.15))).set_delay(0.2)
+	Kit.cue(world, &"party_pop")
+	Kit.cue(world, &"pinkie_boing")
+	s.cin.kick(0.03)
+	for i in 26:
+		var bit := s.GameProps.make(&"confetti")
+		world.add_child(bit)
+		bit.global_position = head
+		s.GameProps.tint(bit, BITS[i % 4])
+		var to := head + Vector3(randf_range(-1.7, 1.7), randf_range(0.2, 1.3), randf_range(-1.7, 1.7))
+		var tw := bit.create_tween()
+		tw.tween_property(bit, "global_position", to, 0.35).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(bit, "rotation", Vector3(randf() * 9.0, randf() * 9.0, 0), 1.8)
+		tw.tween_property(bit, "global_position", Vector3(to.x, s.pen.global_position.y + 0.05, to.z), 1.3)

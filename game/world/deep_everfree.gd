@@ -12,6 +12,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const StoryScript := preload("res://world/everfree_story.gd")
 
 ## The valley mouth's foot, and how far from the valley's tunnel this one is.
 const MOUTH := Vector3(86.0, 2.12, 108.0)
@@ -43,6 +44,15 @@ var player: CharacterBody3D
 var rnl: Object
 ## 0 in the valley, 1 in the wood.
 var inside := false
+## A scene can put the lights down (0 to 1), and the hall's own moonlight with them.
+var gloom := 0.0:
+	set(v):
+		gloom = v
+		if hall_light != null:
+			hall_light.light_energy = 1.5 * (1.0 - v)
+var hall_light: OmniLight3D
+## Who is in it, and why (world/everfree_story.gd).
+var story: Node3D
 var o := Vector3.ZERO
 var _noise := FastNoiseLite.new()
 var _built := false
@@ -65,6 +75,9 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, rnl_: Object) -> void:
 	rnl.set("beyond", self)
 	_stand_mouth(MOUTH, 0.0, self)
 	_stand_tunnel(MOUTH, self)
+	story = StoryScript.new()
+	add_child(story)
+	story.call("setup", self, ranch, player)
 	# The valley's painted hill stands across the tunnel 9 m in. From outside you see only the dark
 	# in front of it; by the time that has cleared, the hill is not drawn (_look()).
 	_plug = MeshInstance3D.new()
@@ -109,7 +122,7 @@ func h(x: float, z: float) -> float:
 		var k := clampf(out / 7.0, 0.0, 1.0)
 		y += 13.0 * k * k * (3.0 - 2.0 * k) + maxf(0.0, out - 7.0) * 0.12 + _noise.get_noise_2d(x * 2.0 + 90.0, z * 2.0) * 1.4 * k
 	var b := Vector2(x - BOG.x, z - BOG.y).length()
-	y -= 1.9 * (1.0 - smoothstep(BOG.z - 3.0, BOG.z + 2.2, b))
+	y -= 1.05 * (1.0 - smoothstep(BOG.z - 3.0, BOG.z + 2.2, b))
 	# The castle's hill, a little over the far edge.
 	y += 1.2 * smoothstep(134.0, 142.0, z)
 	var g := smoothstep(GORGE.x - 1.0, GORGE.x + 3.0, z) * (1.0 - smoothstep(GORGE.y - 3.0, GORGE.y + 1.0, z))
@@ -322,11 +335,13 @@ func _look(p: Vector3) -> void:
 		_plug.visible = _plug_mat.albedo_color.a > 0.01
 		if in_deep != _hill_open:
 			_open_hill(in_deep)
+	var deep_dark := dark
+	dark = maxf(dark, gloom)
 	var now := Vector2(wood, dark)
 	if now.distance_to(_last_look) > 0.004:
 		_last_look = now
 		for n in _outs:
-			n.visible = dark <= 0.0
+			n.visible = deep_dark <= 0.0
 		var sky: Object = ranch.get("sky_rig")
 		if sky != null:
 			sky.call("set_wood", wood, dark)
@@ -347,6 +362,7 @@ func _build() -> void:
 	_plant()
 	_bridge()
 	_castle()
+	story.call("lay")
 	print("DEEP_EVERFREE built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
@@ -470,7 +486,7 @@ func _plant() -> void:
 		_solid(n, LayersScript.TERRAIN)
 
 
-func _lamp(p: Vector3, c: Color, r: float, e: float) -> void:
+func _lamp(p: Vector3, c: Color, r: float, e: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.light_color = c
 	l.omni_range = r
@@ -481,6 +497,7 @@ func _lamp(p: Vector3, c: Color, r: float, e: float) -> void:
 	l.distance_fade_length = 15.0
 	_root.add_child(l)
 	l.position = p
+	return l
 
 
 func _bridge() -> void:
@@ -577,4 +594,4 @@ func _castle() -> void:
 	for s: float in [-1.0, 1.0]:
 		var t := _put(&"ef_throne", cx + s * 1.7, 168.0, PI)
 		GameProps.tint(t, Color(1.0, 0.86, 0.5) if s < 0 else Color(0.36, 0.34, 0.72))
-	_lamp(Vector3(cx, h(cx, 158.0) + 6.0, 158.0), Color(0.6, 0.75, 1.0), 22.0, 1.5)
+	hall_light = _lamp(Vector3(cx, h(cx, 158.0) + 6.0, 158.0), Color(0.6, 0.75, 1.0), 22.0, 1.5)

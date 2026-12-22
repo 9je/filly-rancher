@@ -12,10 +12,12 @@ extends Node
 ## scene), and you are within NEAR meters of the host's pen gate. It plays once: the story flag
 ## "visit_<id>" is set as it starts, so a crash or a skip never replays it.
 ##
-## The scene stands its own actors just outside the host's pen gate, facing out; the game's
-## ponies round it are folded away for it (Staging.play's clear_set) and come back after. Held
-## Skip skips it as it skips a first meeting; whatever it left in the world is swept up, and you
-## get control back where it stood you, facing her pen, the camera behind you.
+## IN HER OWN PEN (owner 2026-12-22): a visit that is due is set up in her pen while you are not
+## looking (encounters/visits/visit_set.gd: her props, and her at her mark), so there is something
+## to see from across the yard, and walking up to it starts the scene. It starts from the game's
+## own picture and from her exactly as she stands, and leaves her where she ends. What was set up
+## goes when you next look away. Held Skip skips it as it skips a first meeting; whatever it left
+## in the world is swept up, and you get control back facing her pen, the camera behind you.
 
 const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -39,8 +41,8 @@ const VISITS := [
 const NEAR := 6.0
 ## How often the conditions are read (seconds).
 const POLL := 0.5
-## Where the scene stands her: this far out of the gate.
-const OUT_OF_GATE := 3.2
+## A set is put up or taken down only from further off than this, however your back is turned.
+const UNSEEN_FROM := 5.0
 const SEEN_VAR := "visit_seen"
 
 ## A visit is playing.
@@ -48,6 +50,8 @@ var busy := false
 var _poll := 0.0
 ## Seconds each visit's ponies have been penned together this session, by visit id.
 var _together := {}
+## The sets that are up, by visit id (VisitSet).
+var _sets := {}
 
 
 static func flag(id: StringName) -> String:
@@ -103,6 +107,13 @@ func _physics_process(delta: float) -> void:
 		var pen := pens[id] as Pen
 		# A pen you are not looking at is out of reach: nothing starts behind your back.
 		gates[id] = pen.gate_point() if _looking_at(pen) else pen.gate_point() + Vector3(0, 0, 9999.0)
+	_tend(r, gs.get("story"), pens, int(world.call("cycle_index")),
+		int(world.call("phase")) == WorldStateScript.Phase.DAY, player)
+	# And one whose set is not up yet has nothing to show you.
+	for e: Dictionary in VISITS:
+		var up := _sets.get(e["id"]) as VisitSet
+		if gates.has(e["host"]) and (up == null or up.played):
+			gates[e["host"]] = pens[e["host"]].gate_point() + Vector3(0, 0, 9999.0)
 	var v := check(gs.get("story"), gates, int(world.call("cycle_index")),
 		int(world.call("phase")) == WorldStateScript.Phase.DAY, player.global_position, dt, _quiet(r, player))
 	if not v.is_empty():
@@ -172,45 +183,80 @@ func _quiet(r: Node, player: Node3D) -> bool:
 	return player.process_mode != Node.PROCESS_MODE_DISABLED
 
 
-## Where a visit at `pen` is staged: her spot just out of the gate, and the way out (to you). If
-## the ground there climbs or something stands on it, the pen's next side round that is level and
-## clear (N67: "player is halfway in a mountain"; south of the second pen the hill starts).
-static func stage_of(pen: Pen) -> Array:
-	var g := pen.gate_point()
-	var out := g - pen.global_position
-	out.y = 0.0
-	var reach := out.length()
-	out = out.normalized() if reach > 0.1 else Vector3(0, 0, 1)
-	var best := [g + out * OUT_OF_GATE, out]
+## SETS UP AND DOWN, out of your sight: each visit that is due but for you being there gets its
+## set; one that has played, or whose pony is gone from the pen, loses it. One to a pen.
+func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, player: Node3D) -> void:
+	if story == null or Cinematic.is_playing():
+		return
+	for id: StringName in _sets.keys():
+		var s := _sets[id] as VisitSet
+		if not is_instance_valid(s):
+			_sets.erase(id)
+			continue
+		var there := is_instance_valid(s.pen) and is_instance_valid(s.pony) and s.pen.body_for(s.uid) == s.pony
+		var over := s.played or not there
+		for who: StringName in entry(id)["who"]:
+			over = over or not pens.has(who)
+		if over and (not is_instance_valid(s.pen) or unseen(s.pen, player.global_position)):
+			if not s.played and there:
+				_script_of(entry(id)).call("finish", s)
+				s.let_go()
+			s.queue_free()
+			_sets.erase(id)
+	var seen: Dictionary = story.get_var(SEEN_VAR, {})
+	for v: Dictionary in VISITS:
+		var id: StringName = v["id"]
+		if _sets.has(id) or not due(v, pens, seen, today, float(_together.get(id, 0.0)), day, true, story.has_flag(flag(id))):
+			continue
+		var pen := pens[v["host"]] as Pen
+		var taken := false
+		for s: VisitSet in _sets.values():
+			taken = taken or s.pen == pen
+		if taken or not unseen(pen, player.global_position):
+			continue
+		var body: Node3D = null
+		var uid: StringName = &""
+		for inst: PonyInstance in pen.ponies():
+			if inst.data_id == v["host"]:
+				body = pen.body_for(inst.uid)
+				uid = inst.uid
+		if body == null or bool(body.get(&"scene_hold")) or not _loaded(v):
+			continue
+		_sets[id] = VisitSet.put_up(v, r as Node3D, pen, body, uid)
+		print("VISIT_SET %s %d" % [String(id), Engine.get_process_frames()])
+		return
+
+
+static func _script_of(v: Dictionary) -> GDScript:
+	return load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript
+
+
+## Pinkie's other body is read on a worker first: read in the frame it is worn, it is a freeze.
+static func _loaded(v: Dictionary) -> bool:
+	if v["host"] != &"pinkiepie" or ResourceLoader.has_cached(CanonScenesScript.SAD_BODY):
+		return true
+	var st := ResourceLoader.load_threaded_get_status(CanonScenesScript.SAD_BODY)
+	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(CanonScenesScript.SAD_BODY)
+		return false
+	return st != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+## Nothing of `pen` is in the picture, and you are not on top of it.
+static func unseen(pen: Pen, you: Vector3) -> bool:
 	if not pen.is_inside_tree():
-		return best
-	var low := INF
-	for turn: float in [0.0, PI * 0.5, -PI * 0.5, PI]:
-		var o := out.rotated(Vector3.UP, turn)
-		var spot := pen.global_position + o * (reach + OUT_OF_GATE)
-		var off := _roughness(pen, spot, o)
-		if off < low - 0.01:
-			low = off
-			best = [Vector3(spot.x, g.y, spot.z), o]
-		if low < 0.35:
-			break
-	return best
-
-
-## How unfit the ground is for a scene at `spot` facing `out`: the most any point her actors and
-## cameras use stands off the pen's own level, plus a lot for anything solid on it.
-static func _roughness(pen: Pen, spot: Vector3, out: Vector3) -> float:
-	var space := pen.get_world_3d().direct_space_state
-	var side := Vector3(-out.z, 0.0, out.x)
-	var most := 0.0
-	for p: Vector2 in [Vector2.ZERO, Vector2(2.2, 0), Vector2(4.4, 0), Vector2(6.5, 0),
-			Vector2(1, 3.5), Vector2(4, 3.5), Vector2(1, -3.5), Vector2(4, -3.5)]:
-		var at := spot + out * p.x + side * p.y
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0),
-			at - Vector3(0, 30, 0), LayersScript.TERRAIN | LayersScript.PROPS))
-		if not hit.is_empty():
-			most = maxf(most, absf((hit["position"] as Vector3).y - pen.global_position.y))
-	return most
+		return true
+	if Vector2(pen.global_position.x - you.x, pen.global_position.z - you.z).length() < UNSEEN_FROM:
+		return false
+	var cam := pen.get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	for x: float in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+		for z: float in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+			for h: float in [0.0, 1.8]:
+				if cam.is_position_in_frustum(pen.global_position + Vector3(x, h, z)):
+					return false
+	return true
 
 
 ## The lens is on her pen (or near enough), so the scene starts from what you were looking at.
@@ -235,14 +281,14 @@ func _play(v: Dictionary, pen: Pen) -> void:
 	var player := r.get("player") as Node3D
 	print("VISIT_TRIGGER %s %d" % [String(v["id"]), Engine.get_process_frames()])
 	var before := CanonScenesScript.snapshot(r)
-	var st: Array = stage_of(pen)
-	var spot: Vector3 = st[0]
-	var out: Vector3 = st[1]
-	var script := load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript
+	var s := _sets[v["id"]] as VisitSet
+	var script := _script_of(v)
 	Staging.skippable = true
-	if script != null:
-		await script.call("run", r, player, spot, out)
+	await script.call("run", s, player)
 	Staging.skippable = false
+	script.call("finish", s)
+	s.step_out()
+	s.played = true
 	var cleaned := CanonScenesScript.sweep(r, before)
 	_hand_back(r, player, pen)
 	print("VISIT_DONE %s cleaned=%d %d" % [String(v["id"]), cleaned, Engine.get_process_frames()])

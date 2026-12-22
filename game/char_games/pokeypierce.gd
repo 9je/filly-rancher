@@ -42,6 +42,10 @@ func begin() -> void:
 	assist = by_tier(0.8, 0.6, 0.45)
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
