@@ -396,7 +396,7 @@ func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
 	_tween.tween_callback(func() -> void:
 		_held_chips = -1
 		if _won > 0 or bonus_won > 0:
-			_sound_call(&"play", [&"slots_win"])
+			_sound_call(&"play", [&"slots_win" if _won >= stake_now * 3 or bonus_won > 0 else &"reel_bell"])
 		if _won >= stake_now * JACKPOT_TIMES:
 			_jackpot())
 	if _won > 0 or bonus_won > 0:
@@ -631,15 +631,15 @@ func _paint_paytable(ci: Control, title_font: Font, numeral_font: Font) -> void:
 		PaintScript.GOLD_DIM, 2.0)
 	PaintScript.label(ci, title_font, Rect2(PAYTABLE.position + Vector2(16.0, 10.0),
 		Vector2(PAYTABLE.size.x - 32.0, 40.0)), "Paid per bit staked", 22, PaintScript.GOLD)
-	var row_h := 56.0
-	var top: float = PAYTABLE.position.y + 60.0
-	# A machine that pays nothing on one Rainbow (Rainbow Rush) shows no "x0" row.
-	var one_row: bool = int(rules.ONE_RAINBOW_PAY) > 0
-	var rows: int = rules.SYMBOL_NAMES.size() + (3 if one_row else 2)
+	var pairs: Array[int] = _pair_rows()
+	var rows: int = rules.SYMBOL_NAMES.size() + pairs.size() + 1
+	var top: float = PAYTABLE.position.y + 56.0
+	var row_h: float = minf(56.0, (PAYTABLE.size.y - 62.0) / float(rows))
+	var pic: float = minf(46.0, row_h - 6.0)
 	var winning_row: int = _winning_row()
 	for row: int in rows:
 		var y: float = top + row_h * float(row)
-		var band := Rect2(PAYTABLE.position.x + 10.0, y, PAYTABLE.size.x - 20.0, row_h - 8.0)
+		var band := Rect2(PAYTABLE.position.x + 10.0, y, PAYTABLE.size.x - 20.0, row_h - 4.0)
 		if row == winning_row and _flash > 0.0:
 			PaintScript.rounded(ci, band, 10.0, Color(PaintScript.GOLD, 0.35 * _flash + 0.1),
 				PaintScript.GOLD, 2.0)
@@ -651,19 +651,17 @@ func _paint_paytable(ci: Control, title_font: Font, numeral_font: Font) -> void:
 		if row < rules.SYMBOL_NAMES.size():
 			icons = [row, row, row]
 			pay = rules.TRIPLE_PAYS[row]
-		elif row == rules.SYMBOL_NAMES.size():
-			icons = [rules.Symbol.RAINBOW, rules.Symbol.RAINBOW, -1]
-			pay = rules.TWO_RAINBOW_PAY
-		elif row == rules.SYMBOL_NAMES.size() + 1 and one_row:
-			icons = [rules.Symbol.RAINBOW, -1, -1]
-			pay = rules.ONE_RAINBOW_PAY
+		elif row < rules.SYMBOL_NAMES.size() + pairs.size():
+			var pair: int = pairs[row - rules.SYMBOL_NAMES.size()]
+			icons = [pair, pair, -1]
+			pay = rules.PAIR_PAYS[pair]
 		else:
 			# THE STAR BONUS (P9 item 50): two Stars, free spins.
 			icons = [rules.Symbol.STAR, rules.Symbol.STAR, -1]
 			pay = -rules.FREE_SPINS
 		for i: int in 3:
-			var box := Rect2(band.position + Vector2(8.0 + 50.0 * float(i), 4.0),
-				Vector2(46.0, 46.0))
+			var box := Rect2(band.position + Vector2(8.0 + 50.0 * float(i), (band.size.y - pic) * 0.5),
+				Vector2(pic, pic))
 			if icons[i] >= 0:
 				PaintScript.draw_symbol(ci, box, icons[i])
 			else:
@@ -680,17 +678,25 @@ func _paint_paytable(ci: Control, title_font: Font, numeral_font: Font) -> void:
 
 ## Which paytable row the last spin hit, or -1.
 func _winning_row() -> int:
-	if _won <= 0 or _spinning and _flash <= 0.0:
+	if _won <= 0 and bonus_won <= 0 or _spinning and _flash <= 0.0:
 		return -1
 	var line: Array[int] = payline_symbols()
 	if line[0] == line[1] and line[1] == line[2]:
 		return line[0]
-	var rainbows: int = line.count(rules.Symbol.RAINBOW)
-	if rainbows == 2:
-		return rules.SYMBOL_NAMES.size()
-	if rainbows == 1:
-		return rules.SYMBOL_NAMES.size() + 1
-	return -1
+	var pairs: Array[int] = _pair_rows()
+	for i: int in pairs.size():
+		if line.count(pairs[i]) == 2:
+			return rules.SYMBOL_NAMES.size() + i
+	return rules.SYMBOL_NAMES.size() + pairs.size() if line.count(rules.Symbol.STAR) == 2 else -1
+
+
+## The symbols that pay on two of a kind, in paytable order.
+func _pair_rows() -> Array[int]:
+	var out: Array[int] = []
+	for symbol: int in rules.PAIR_PAYS.size():
+		if int(rules.PAIR_PAYS[symbol]) > 0:
+			out.append(symbol)
+	return out
 
 
 ## ONE REEL, drawn into its own clipped window. Symbols on a cream drum, the payline cell

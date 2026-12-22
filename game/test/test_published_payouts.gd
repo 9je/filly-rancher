@@ -92,14 +92,11 @@ func _slots_outcome(clause: String) -> Array[int]:
 		if clause.begins_with("%s %s %s" % [who, who, who]):
 			out = [symbol, symbol, symbol]
 			return out
-	if clause.begins_with("Two Rainbows"):
-		out = [SlotsScript.Symbol.RAINBOW, SlotsScript.Symbol.RAINBOW,
-			SlotsScript.Symbol.APPLE]
-		return out
-	if clause.begins_with("One Rainbow"):
-		out = [SlotsScript.Symbol.RAINBOW, SlotsScript.Symbol.APPLE,
-			SlotsScript.Symbol.HORSESHOE]
-		return out
+	for symbol in SlotsScript.SYMBOL_NAMES.size():
+		if clause.begins_with("Two %ss" % String(SlotsScript.SYMBOL_NAMES[symbol])):
+			# The third reel is anything else: an Apple beside every pair that pays.
+			out = [symbol, SlotsScript.Symbol.APPLE, symbol]
+			return out
 	return out
 
 
@@ -121,8 +118,8 @@ func test_every_price_on_the_slot_machine_s_paytable_is_what_the_reels_actually_
 				"'%s' promises %.2f x %d chips back; %s actually pays %d"
 					% [clause, quoted, STAKE, SlotsScript.line_text(reels), paid])
 			checked += 1
-	assert_eq(checked, SlotsScript.SYMBOL_NAMES.size() + 2,
-		"one priced line per triple, plus the two rainbow lines")
+	assert_eq(checked, SlotsScript.SYMBOL_NAMES.size() + 4,
+		"one priced line per triple, plus one per pair that pays")
 
 
 func test_every_price_on_the_wheel_s_rules_is_what_the_segment_actually_pays() -> void:
