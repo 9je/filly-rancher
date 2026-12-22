@@ -3935,6 +3935,161 @@ def _():
     return [p]
 
 
+# --- Derpy's round (world/mail_round.gd) ------------------------------------------------------
+
+@model("mail_slot")
+def _():
+    """A brass letter slot for a wall: a plate .74 x .34, a dark mouth, and its Flap, hinged along
+    the top, which swings in. Front +z, the wall at z 0, its middle the origin."""
+    p = Part("Plate", sharp=50)
+    p.plate("gold_d", round_rect(.78, .38, .05), .03, (0, 0, .012), bevel=.012)
+    p.plate("gold", round_rect(.74, .34, .045), .03, (0, 0, .026), bevel=.012)
+    p.plate("black", round_rect(.56, .15, .02), .012, (0, -.01, .038), bevel=.002)
+    for k in (-1, 1):
+        p.tube("gold_l", [(-.29, -.01 + .088 * k, .044), (.29, -.01 + .088 * k, .044)], .012, 6, 1)
+        p.tube("gold_l", [(.29 * k, -.098, .044), (.29 * k, .078, .044)], .012, 6, 1)
+        p.ball("gold_l", (.022, .022, .014), (.335 * k, 0, .042), seg=8, rings=5)
+    f = Part("Flap", (0, .066, .05), sharp=50)
+    f.plate("gold", round_rect(.55, .145, .016), .014, (0, -.008, .052), bevel=.005)
+    f.plate("red", heart_pts(.1), .014, (0, -.008, .06), bevel=.005)
+    return [p, f]
+
+
+@model("mail_sack")
+def _():
+    """A post sack as big as the pony who carries it, 1.0 high, slumped open with letters in the
+    mouth of it, a red horseshoe on the front. Front +z, origin on the ground."""
+    p = Part("Sack", sharp=70)
+    p.lathe("straw", [(0, 0), (.36, .0), (.5, .08), (.56, .28), (.52, .5), (.4, .7), (.3, .8), (.34, .9), (.38, .94), (.33, .93), (.27, .82), (0, .78)], 18,
+            wave=.035, waves=6, keys=["straw_d", "straw_d", "straw", "straw", "straw", "straw", "straw", "straw", "straw_d", "straw_d", "straw_d"])
+    p.ring("red", .315, .03, (0, .79, 0), seg=16, rs=6)
+    p.tube("red", [(.3, .79, .1), (.42, .7, .16), (.44, .58, .2)], .022, 6, 3)
+    shoe = [(.13 * math.cos(a), .02 + .15 * math.sin(a), 0) for a in [math.radians(-50 + 28 * i) for i in range(11)]]
+    p.tube("red", [(x, .34 + y, .565 - .5 * (x * x) - .1 * abs(y)) for x, y, _z in shoe], .03, 6, 1)
+    rng = random.Random(3)
+    for k in range(7):
+        a = math.tau * k / 7
+        r = .13 if k else 0
+        M = xf((r * math.cos(a), .93 + .05 * (k % 3), r * math.sin(a)), (rng.uniform(-22, 22), rng.uniform(0, 180), rng.uniform(-25, 25)))
+        p.plate("paper" if k % 2 else "white", round_rect(.36, .26, .015, 1), .016, bevel=.004, M=M)
+        p.plate("red", heart_pts(.08), .024, M=M @ xf((0, .01, 0)), bevel=.004)
+    return [p]
+
+
+@model("street_box")
+def _():
+    """A letter box on a post as they stand in town, 1.35 high, front +z: Post, a round-topped teal
+    Box, its Door hinged at the bottom, and the red Flag, hinged at its foot (up as built)."""
+    o = Part("Post")
+    o.box("wood", (.11, 1.0, .11), (0, .5, 0), bevel=.02)
+    o.box("wood_d", (.26, .05, .36), (0, .985, 0), bevel=.015)
+    o.beam("wood_d", (0, .75, .05), (0, .97, .2), .055)
+    grass_tuft(o, (.09, -.02, .07), .22, 5, 2)
+    grass_tuft(o, (-.1, -.02, -.03), .18, 4, 6, "leaf_l")
+
+    def arch(w, h, k=9):
+        r = w / 2
+        return [(-r, 0), (r, 0)] + [(math.cos(math.pi * i / k) * r, h - r + math.sin(math.pi * i / k) * r) for i in range(k + 1)]
+    p = Part("Box", (0, 1.01, 0))
+    p.plate("teal", arch(.36, .38), .56, (0, 1.01, 0), bevel=.012)
+    p.plate("night_d", arch(.29, .32), .012, (0, 1.03, .281), bevel=.002)
+    for z in (-.27, .27):
+        p.tube("white", [(x * 1.05, 1.005 + y * 1.03, z) for x, y in arch(.36, .38)], .016, 6, 1, close=True)
+    d = Part("Door", (0, 1.01, .292))
+    d.plate("teal_l", arch(.36, .385), .022, (0, 1.01, .302), bevel=.008)
+    d.plate("red", heart_pts(.13), .014, (0, 1.2, .318), bevel=.004)
+    d.ball("gold", .02, (0, 1.345, .322), seg=8, rings=5)
+    f = Part("Flag", (.2, 1.14, .06))
+    f.ball("gold", .028, (.2, 1.14, .06), seg=8, rings=5)
+    f.box("red", (.02, .3, .03), (.2, 1.29, .06), bevel=.004)
+    f.box("red", (.02, .11, .17), (.2, 1.39, .125), bevel=.008)
+    return [o, p, d, f]
+
+
+def pony_splat():
+    """A pony flat against a wall, legs and wings out, as (x, y) outlines round her middle."""
+    def oval(cx, cy, rx, ry, turn=0.0, n=14):
+        t = math.radians(turn)
+        return [(cx + rx * math.cos(a) * math.cos(t) - ry * math.sin(a) * math.sin(t), cy + rx * math.cos(a) * math.sin(t) + ry * math.sin(a) * math.cos(t))
+                for a in [math.tau * i / n for i in range(n)]]
+    out = [oval(0, -.1, .25, .32), oval(0, .34, .27, .25)]
+    for s in (-1, 1):
+        out += [oval(.19 * s, .6, .065, .15, -22 * s, 10), oval(.33 * s, .02, .24, .085, 32 * s), oval(.28 * s, -.42, .22, .09, -52 * s)]
+        for k, (L, a) in enumerate(((.33, 38), (.3, 18), (.24, -2))):
+            c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+            out.append(oval((.2 + L * c) * s, .08 + L * d, L, .075, a * s, 14))
+    out.append(oval(.12, .57, .17, .1, 30))
+    out.append(oval(-.13, -.5, .09, .22, -25))
+    return out
+
+
+@model("derpy_dent")
+def _():
+    """The mark a pegasus leaves in plaster, 1.3 x 1.4: a cracked white rim and the lath-dark
+    inside. Front +z, the wall at z 0, her middle the origin."""
+    p = Part("Dent", sharp=50)
+    shapes = pony_splat()
+    for i, o in enumerate(shapes):
+        cx, cy = sum(x for x, y in o) / len(o), sum(y for x, y in o) / len(o)
+        big = [(x + .035 * (x - cx) / max(.01, math.hypot(x - cx, y - cy)), y + .035 * (y - cy) / max(.01, math.hypot(x - cx, y - cy))) for x, y in o]
+        p.plate("white", big, .02, (0, 0, .006 + .0004 * i), bevel=.004)
+        p.plate("stone_d", o, .02, (0, 0, .013 + .0004 * i), bevel=0.0)
+    rng = random.Random(8)
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-.2, .2)
+        r, q, pts = .52, a, []
+        for j in range(4):
+            pts.append((r * math.cos(q), r * math.sin(q) * .95, .012))
+            r += rng.uniform(.06, .11)
+            q += rng.uniform(-.14, .14)
+        p.tube("stone_d", pts, (.014, .003), 5, 1)
+    return [p]
+
+
+@model("derpy_bump")
+def _():
+    """The same pony from the other side of the wall: the plaster (tint) pushed out toward +z in the
+    shape of her, cracked round the edge."""
+    p = Part("Bump", sharp=60)
+    for i, o in enumerate(pony_splat()):
+        cx, cy = sum(x for x, y in o) / len(o), sum(y for x, y in o) / len(o)
+        verts, faces = [], []
+        n = len(o)
+        H = (.17, .2)[i] if i < 2 else .075
+        for j, (f, h) in enumerate(((1.0, 0.0), (.93, .4), (.74, .75), (.42, .96))):
+            verts += [(cx + (x - cx) * f, cy + (y - cy) * f, H * h) for x, y in o]
+        verts.append((cx, cy, H))
+        for j in range(3):
+            for k in range(n):
+                a, b = j * n + k, j * n + (k + 1) % n
+                faces.append([a, b, b + n, a + n])
+        for k in range(n):
+            faces.append([3 * n + k, 3 * n + (k + 1) % n, 4 * n])
+        p.add(verts, faces, "tint")
+    rng = random.Random(5)
+    for k in range(11):
+        a = math.tau * k / 11 + rng.uniform(-.2, .2)
+        r, q, pts = .5, a, []
+        for j in range(4):
+            pts.append((r * math.cos(q), r * math.sin(q) * .95, .01))
+            r += rng.uniform(.06, .1)
+            q += rng.uniform(-.14, .14)
+        p.tube("stone_d", pts, (.014, .003), 5, 1)
+    return [p]
+
+
+@model("muffin")
+def _():
+    """A blueberry muffin, .2 high, one bite gone."""
+    p = Part("Muffin", sharp=60)
+    p.lathe("pink", [(0, 0), (.065, 0), (.09, .1), (.075, .1), (0, .09)], 14, wave=.06, waves=14)
+    p.ball("crust", (.115, .07, .115), (0, .125, 0), seg=14, rings=8)
+    p.ball("crust_l", (.05, .045, .035), (.045, .15, .085), seg=9, rings=5)
+    for x, y, z in ((.03, .19, 0), (-.05, .18, .03), (-.02, .175, -.06), (.07, .165, -.03), (-.08, .15, -.03), (-.03, .16, .085)):
+        p.ball("night", .017, (x, y, z), seg=7, rings=4)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

@@ -27,6 +27,9 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	paused = false
+	# Nopony's story starts while it looks.
+	for f in ["stray_met", "stray_told", "stray_down", "rec_met", "rec_done", "cine_fluttershy", "cine_octavia", "cine_trixie", "cine_pinkiepie", "mail_met"]:
+		ranch.get("_game_state").get("story").call("set_flag", f)
 	ranch.get("_world").call("set_elapsed", 1200.0 * day + at)
 	(ranch.get_node(^"HUD") as CanvasLayer).visible = false
 	var w: Node3D = ranch.get("rnl_world")

@@ -22,7 +22,8 @@ extends CanvasLayer
 ## `from`/`to` then being offsets from it (a tracking shot); `dof` the focus distance in metres
 ## (or "look" to focus on whatever it looks at), blurring what is far and near of it; `setup` a
 ## Callable run as the shot starts that returns keys overriding the shot's (frame an actor
-## wherever it has ended up). Mid-shot, kick() jolts the camera and line() raises a subtitle.
+## wherever it has ended up); `until` a Callable that ends the shot early once it says yes.
+## Mid-shot, kick() jolts the camera and line() raises a subtitle.
 ##
 ## THE RULES (ideas doc F): short, letterboxed, always skippable (hold Esc, the pill says
 ## so and its ring fills, for SKIP_HOLD seconds), never ambushing: `can_start` is polled until it says yes,
@@ -290,7 +291,9 @@ func _shot(shot: Dictionary) -> void:
 		speaking = ""
 	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
 	var e := 0.0
-	while e < t and not _skip:
+	# A scene you play in (Derpy's round) is over when it is over, not at a time.
+	var until: Callable = shot.get("until", Callable())
+	while e < t and not _skip and not (until.is_valid() and bool(until.call())):
 		var dt := get_process_delta_time()
 		e += dt
 		var u := clampf(e / t, 0.0, 1.0)

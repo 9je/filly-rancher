@@ -211,20 +211,25 @@ static func note_sent(story: Object, inst: Object) -> void:
 		story.call("set_var", "sent_looks", all)
 
 
-## The ribbons there are, oldest first. A game from before they were kept has the named ones and
-## the first pony it placed.
-func ribbons() -> Array:
-	var out: Array = (_story().call("get_var", "sent_looks", []) as Array).duplicate()
-	for id: Variant in _sent():
+## The colors of everypony sent, oldest first. A game from before they were kept has the named ones
+## and the first pony it placed.
+static func sent_colors(story: Object, named: Array) -> Array:
+	var out: Array = (story.call("get_var", "sent_looks", []) as Array).duplicate()
+	for id: Variant in named:
 		var c: Array = COLORS.get(str(id), [])
 		if not c.is_empty() and not out.any(func(o: Variant) -> bool: return o is Array and str(o[0]) == c[0] and str(o[1]) == c[1]):
 			out.append(c)
-	var first: Variant = _story().call("get_var", "first_placed", {})
+	var first: Variant = story.call("get_var", "first_placed", {})
 	if out.is_empty() and first is Dictionary and (first as Dictionary).get("inst") is Dictionary and not (first["inst"] as Dictionary).is_empty():
 		var inst := PonyInstance.from_dict(first["inst"])
 		if inst != null and not colors_of(inst).is_empty():
 			out.append(colors_of(inst))
-	return out.slice(0, EMPTY.size())
+	return out
+
+
+## The ribbons there are.
+func ribbons() -> Array:
+	return sent_colors(_story(), _sent()).slice(0, EMPTY.size())
 
 
 ## By daylight, and at dusk; once it is over, at dusk.
