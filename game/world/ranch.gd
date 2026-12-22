@@ -5635,6 +5635,8 @@ func _update_sound_zone() -> void:
 	if _in_palace or (casino_menu != null and casino_menu.has_method("is_open")
 			and bool(casino_menu.is_open())):
 		zone = SoundScript.ZONE_CASINO
+	elif _deep != null and bool(_deep.get("inside")):
+		zone = SoundScript.ZONE_WOOD
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -11452,6 +11454,9 @@ func _update_music(zone: StringName) -> void:
 	if music == null:
 		return
 	_music_zone = zone
+	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
+		music.call("play_context", _deep.get("story").get("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11467,6 +11472,9 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 		return &"depot"
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
+	# The wood listens: no tune in there, until something runs (everfree_story.gd).
+	if zone == SoundScript.ZONE_WOOD:
+		return &"hush"
 	return &"night" if night else &"day"
 
 
