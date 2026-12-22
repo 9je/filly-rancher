@@ -114,9 +114,28 @@ func populate_paced(pace: Callable) -> void:
 		elif not want and npcs.has(id):
 			(npcs[id] as Node).queue_free()
 			npcs.erase(id)
+		if not want:
+			_fetch_ahead(id)
 		done += 1
 		if pace.is_valid():
 			await pace.call(done, CAST.size())
+
+
+## Whoever is not here yet has her model loaded on a worker thread, so the day she walks on it
+## is not loaded in that frame (Tumble's first evening: a 63 ms hitch, 2026-12-22).
+var _fetched := {}
+
+
+func _fetch_ahead(id: StringName) -> void:
+	if _fetched.has(id) or DisplayServer.get_name() == "headless":
+		return
+	_fetched[id] = true
+	var def := load("res://data/characters/%s.tres" % id) as CharacterDef
+	if def == null:
+		return
+	var path: String = preload("res://systems/donor_table.gd").model_path(def.build_look().donor)
+	if ResourceLoader.exists(path) and not ResourceLoader.has_cached(path):
+		ResourceLoader.load_threaded_request(path, "", true)
 
 
 func npc(id: StringName) -> Npc:

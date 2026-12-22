@@ -1136,13 +1136,16 @@ func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 ## NEVER A SECOND OF ANYBODY (playtest 2026-11-05 item 39): a named guest the player already
 ## owns, or who is already standing on the map, is refused (null), the same rule the herd's
 ## own draw keeps. Drifters (stock) repeat freely, as the crowd always has.
-func spawn_guest(data: PonyData, look: Dictionary, at: Vector3, roam: float = 7.0) -> CharacterBody3D:
+## `body`: another model for her (Pony.wear_body), built once instead of swapped after.
+func spawn_guest(data: PonyData, look: Dictionary, at: Vector3, roam: float = 7.0, body := "") -> CharacterBody3D:
 	if data == null:
 		return null
 	if not StockPaletteScript.is_stock_id(data.id) and _standing_ids().has(data.id):
 		return null
 	var pony: CharacterBody3D = PonyScene.instantiate()
 	_guest_count += 1
+	if body != "":
+		pony.body_path = body
 	pony.name = "Guest%02d_%s" % [_guest_count, data.id]
 	pony.roam_radius = roam
 	var pony_rng := RandomNumberGenerator.new()

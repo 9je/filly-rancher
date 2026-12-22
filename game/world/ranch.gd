@@ -5910,6 +5910,11 @@ func _canon_drip() -> void:
 		# Her model loads on a worker thread first (dawn freeze 2026-12-21: built in the phase
 		# change's own frame, the first of the day's finds was 118 ms).
 		var held := await _canon_model_ready()
+		# Not in the same moment as the herd's own newcomers (dawn 2026-12-22: 129 ms).
+		while is_inside_tree() and spawner != null and int(spawner.call("pending_arrivals")) > 0:
+			await get_tree().create_timer(CANON_DRIP).timeout
+		if not is_inside_tree():
+			break
 		if _place_canon_ponies(1) <= 0:
 			break
 		held = null

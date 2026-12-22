@@ -114,7 +114,8 @@ func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 		var at := CanonSpots.spot_of(id, ground)
 		if id == &"rainbowdash":
 			at = _cloud(id, at)
-		var pony: CharacterBody3D = spawner.call("spawn_guest", data, {}, at + Vector3(0, 0.3, 0), 0.0)
+		var pony: CharacterBody3D = spawner.call("spawn_guest", data, {}, at + Vector3(0, 0.3, 0), 0.0,
+			SAD_BODY if id == SAD else "")
 		if pony == null:
 			continue
 		pony.name = "Canon_%s" % String(id)
@@ -125,7 +126,6 @@ func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 		pony.call("face", CanonSpots.you_dir(id))
 		if id == SAD:
 			pony.set_meta(&"sad_pinkie", true)
-			pony.call("wear_body", SAD_BODY)
 		placed += 1
 		if limit > 0 and placed >= limit:
 			break
