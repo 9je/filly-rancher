@@ -3,7 +3,7 @@ extends RefCounted
 ## Both sisters live on the ranch. Pinkie is at her pen gate, mid-snack, a crate of cupcakes.
 ## Maud walks up. The menace is the monotone and the camera: low, slow, a long silence, Pinkie
 ## frozen with her cheeks full. "You. Flock of Seagulls." Nothing. A
-## hoof comes up, slowly... with a rock on it. "Brought you a rock." "AWW!"
+## hoof comes up, slowly... with a rock on it. "Brought you a rock." "Aww, MAUD!"
 
 const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -32,6 +32,8 @@ static func _crate(world: Node3D, at: Vector3, yaw: float) -> Node3D:
 
 static func _rock(parent: Node3D) -> Node3D:
 	var r := GameProps.make(&"pet_rock")
+	# Darker and bigger than life: gray on a gray hoof, nopony could see the present.
+	r.scale = Vector3.ONE * 1.5
 	r.name = "TheRock"
 	parent.add_child(r)
 	return r
@@ -122,7 +124,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 1. Wide: a sunny pen gate, Pinkie and her cupcakes. Bliss.
 	var est := {"from": st.at + c * 5.4 + u * 1.4 + Vector3(0, 1.35, 0),
 		"to": st.at + c * 4.7 + u * 1.2 + Vector3(0, 1.25, 0),
-		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.6, 0), "time": 4.6, "fov": 36.0, "ease": "linear"}
+		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.78, 0), "time": 4.6, "fov": 40.0, "ease": "linear"}
 	# 2. Close: cheeks full, happy as anything.
 	var snack := {"from": pk_face + c * 2.6 + u * 0.7 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.12, 0), "time": 3.0, "fov": 34.0, "dof": "look"}
@@ -147,15 +149,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 7. Side-on, the two of them. Silence. Maud's hoof comes up, slowly.
 	var two := st.at.lerp(maud_at, 0.5)
 	var standoff := {"from": two + c * 4.2 + Vector3(0, 0.85, 0), "ease": "hold",
-		"look": two + Vector3(0, 0.75, 0), "time": 3.6, "fov": 38.0}
+		"look": two + Vector3(0, 0.92, 0), "time": 3.6, "fov": 44.0}
 	# 8. The hoof, the rock on it, Pinkie's face soft behind: "Brought you a rock."
 	var gift := {"setup": func() -> Dictionary:
 			var rp: Vector3 = hoof_at.call()
 			# Square on, the two faces over the rock between them (from her side, Pinkie's own
 			# body hid the rock: take 3).
-			return {"from": two + c * 3.3 + Vector3(0, 1.05, 0), "look": rp.lerp(two + Vector3(0, 1.15, 0), 0.62)},
+			return {"from": two + c * 3.6 + Vector3(0, 1.1, 0), "look": rp.lerp(two + Vector3(0, 1.25, 0), 0.7)},
 		"ease": "hold", "time": 3.8, "fov": 40.0, "dof": "look"}
-	# 9. Pinkie: "AWW!"
+	# 9. Pinkie: "Aww, MAUD!"
 	var aww := {"from": pk_face + c * 2.4 + u * 0.5 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.05, 0), "time": 3.0, "fov": 36.0, "dof": "look"}
 	# 10. Wide: Pinkie bouncing, Maud as she was.
@@ -243,7 +245,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.55)
 		tw.tween_callback(func() -> void:
 			pk.express(&"laugh", 0.12)
-			Kit.say(pk, "pinkiepie/aww", "AWW!", st.cin)
+			Kit.say(pk, "pinkiepie/aww", "Aww, MAUD!", st.cin)
 			pk.squash(Vector3(0, 1, 0), 0.12, 0.5)
 			Kit.cue(world, &"party_pop", -6.0, 1.1))
 	after["call"] = func() -> void:

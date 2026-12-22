@@ -64,9 +64,10 @@ const GRAY := Color(0.62, 0.62, 0.64)
 const MAGIC := Color(0.75, 0.5, 1.0)
 const ITEMS: Array = [[&"apple", "the apple", RED], [&"daffodil", "the daffodil", YELLOW], [&"bird", "the bluebird", BLUE]]
 
-const HITS := 4
-const FILL_SECONDS := 34.0
-const HIT_SPILLS := 0.1
+const HITS := 6
+## Six charges back to back take about 9 s and end with the jar two thirds full; it runs over at 24.
+const START_LEVEL := 0.4
+const FILL_SECONDS := 40.0
 const RAM_SPEED := 3.4
 const RAM_REACH := 0.85
 
@@ -693,6 +694,30 @@ func _crowd(clip: StringName, secs := 0.0) -> void:
 
 
 ## They clap the way ponies do.
+## She meant it to be a trick. The crowd gets out of the way of whoever is going to do something:
+## they were a wall between you and the doors.
+func _scatter() -> void:
+	for i in crowd.size():
+		var n := crowd[i]
+		var to := _p(CROWD[i] + Vector2(-3.4, 1.0 - 0.5 * (i % 3)))
+		for b in n.find_children("*", "CollisionShape3D", true, false):
+			(b as CollisionShape3D).disabled = true
+		var d := to - n.global_position
+		n.rotation.y = atan2(-d.x, -d.z)
+		_act(n, &"gallop")
+		var tw := n.create_tween()
+		tw.tween_interval(0.08 * i)
+		tw.tween_property(n, "global_position", to, 0.75)
+		tw.tween_callback(func() -> void:
+			var c := cabinet_at() - n.global_position
+			n.rotation.y = atan2(-c.x, -c.z)
+			_act(n, &"startle")
+			for b in n.find_children("*", "CollisionShape3D", true, false):
+				(b as CollisionShape3D).disabled = false)
+		tw.tween_interval(1.2)
+		tw.tween_callback(func() -> void: _act(n, &"idle"))
+
+
 func _applaud() -> void:
 	_crowd(&"hop", 2.3)
 	_snd(&"stomps", _p(CROWD[2]), 0.0)
@@ -1166,7 +1191,7 @@ func _finale() -> void:
 			"call": func() -> void:
 				_snd(&"drain", cab, -3.0)
 				_rattle(3.0, 0.015)
-				_big.create_tween().tween_method(func(k: float) -> void: _big_jar(k), 0.0, 0.12, 3.0)
+				_big.create_tween().tween_method(func(k: float) -> void: _big_jar(k), 0.0, START_LEVEL, 3.0)
 				_after(0.9, func() -> void:
 					_line("out", "Trixie would like to come out now."))},
 	]
@@ -1182,13 +1207,16 @@ func _finale() -> void:
 func _ram_on() -> void:
 	state = RAM
 	hits = 0
-	level = 0.12 if not _alone else level
+	level = START_LEVEL if not _alone else level
 	_cool = 0.4
 	_bark_t = 0.3
 	_said = 0
 	_speeds.clear()
 	_hum_on(2.0)
-	_applaud()
+	_scatter()
+	if not _alone:
+		# A clear run at it, and looking the right way.
+		_stand_player(cabinet_at() + _front() * 7.0, cabinet_at())
 	_ring = GroundCue.make(Color(1.0, 0.8, 0.35), 2.3, 1.1)
 	_set.add_child(_ring)
 	_ring.global_position = _p(CAB)
@@ -1241,7 +1269,6 @@ func ram(way: Vector3) -> void:
 	hits += 1
 	_cool = 0.55
 	_speeds.clear()
-	level = maxf(level - HIT_SPILLS, 0.02)
 	var at := cabinet_at() - way * 0.8 + Vector3(0, 1.0, 0)
 	_kit(&"bonk", -2.0)
 	_sound(&"delivery_thud", at)
@@ -1250,7 +1277,7 @@ func ram(way: Vector3) -> void:
 	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
 	if rig != null and rig.has_method("add_trauma"):
 		rig.call("add_trauma", 0.45)
-	player.velocity = -way * 4.6 + Vector3(0, 2.6, 0)
+	player.velocity = -way * 7.5 + Vector3(0, 3.0, 0)
 	if player.has_method("stumble"):
 		player.call("stumble", 0.5)
 	# It rocks away from you and back.
@@ -1262,10 +1289,11 @@ func ram(way: Vector3) -> void:
 		var a := 0.2 * exp(-4.0 * k) * cos(k * 13.0) if k > 0.0 else 0.0
 		_cab.global_transform = Transform3D(Basis(axis, a) * _cab_home.basis, _cab_home.origin + way * 0.12 * exp(-5.0 * k)), 0.0, 1.0, 0.8)
 	_rock.tween_callback(func() -> void: _cab.global_transform = _cab_home)
-	for k in 2:
-		var i := (hits - 1) * 2 + k
+	# The planks go evenly over the hits; _burst takes the last ones.
+	var order := [0, 5, 1, 6, 2, 7, 3, 4]
+	for i in range(ceili(8.0 * (hits - 1) / HITS), ceili(8.0 * hits / HITS)):
 		if i < _boards.size():
-			_shed(_boards[[0, 5, 1, 6, 2, 7, 3, 4][i]], k)
+			_shed(_boards[order[i]], i % 2)
 	if hits >= HITS:
 		_break()
 	elif hits == 1 and not crowd.is_empty():
@@ -1304,9 +1332,9 @@ func _rocking(delta: float) -> void:
 		_bark_t = 5.5
 		var said: Array[String] = ["Get Trixie OUT!", "Run at it! HARD!", "It is very GRAY in here!"]
 		# Over the star on the roof, where it reads against the sky.
-		var bark := BarkScript.pop(_cab, said[_said % 3])
+		var bark := BarkScript.pop(_cab, said[_said % 3], 3.4, TRIXIE)
 		if bark != null:
-			bark.offset.y = 95.0
+			bark.offset.y = 230.0
 		_said += 1
 		if _cool <= 0.0:
 			_rattle(0.6, 0.03)
@@ -1321,6 +1349,7 @@ func _rocking(delta: float) -> void:
 
 func _too_late(watch: bool) -> void:
 	state = BUSY
+	BarkScript.hush(_cab)
 	_story().call("set_var", "cab_fail", _day)
 	_story().call("set_var", "cab_gray", _var("cab_gray", 0) + 1)
 	_big_jar(1.0)
@@ -1370,6 +1399,7 @@ func _too_late(watch: bool) -> void:
 
 func _break() -> void:
 	state = BUSY
+	BarkScript.hush(_cab)
 	_story().call("set_flag", "cab_broken")
 	_hum_off(0.1)
 	if _ring != null:

@@ -3078,7 +3078,7 @@ def _():
 def _():
     """THE rock (Maud brings it to Pinkie): .24 across, on its middle. Unremarkable."""
     p = Part("Rock", sharp=30)
-    p.rock("stone", (.25, .18, .22), seed=12, n=22, top="stone_l", bevel=.06)
+    p.rock("stone_dd", (.25, .18, .22), seed=12, n=22, top="stone_d", bevel=.06)
     return [p]
 
 

@@ -8,7 +8,7 @@ class Mare extends Node3D:
 	var heard := 0
 	func get_data() -> Resource:
 		var d := PonyData.new()
-		d.id = &"trixie"
+		d.id = &"pinkiepie"
 		return d
 	func talk(env: PackedFloat32Array) -> void:
 		heard = env.size()
@@ -24,6 +24,6 @@ func test_she_says_what_she_has_a_take_for() -> void:
 	var her: Mare = add_child_autofree(Mare.new())
 	Bark.pop(her, "Nopony recorded this.")
 	assert_null(her.get_node_or_null(^"BarkVoice"))
-	Bark.pop(her, "Trixie wins again!")
+	Bark.pop(her, "Peek-a-boo! Tag me!")
 	assert_not_null(her.get_node_or_null(^"BarkVoice"))
 	assert_gt(her.heard, 20, "her mouth has the line")
