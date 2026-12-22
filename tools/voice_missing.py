@@ -4,7 +4,7 @@ Prints: pony <tab> key <tab> text <tab> where"""
 import os, re, sys
 G = sys.argv[1] if len(sys.argv) > 1 else "game"
 P = "game/assets/audio/voice/proof"
-V = ["applejack", "derpy", "fluttershy", "maudpie", "octavia", "pinkiepie", "rainbowdash", "rarity", "trixie", "twilight"]
+V = ["applejack", "derpyhooves", "fluttershy", "maudpie", "octavia", "pinkiepie", "rainbowdash", "rarity", "trixie", "twilight"]
 seen = set()
 def out(p, k, t, w):
     if (p, k) in seen or any(os.path.exists(f"{P}/{p}/{k}{e}") for e in (".wav", ".ogg", ".mp3")): return

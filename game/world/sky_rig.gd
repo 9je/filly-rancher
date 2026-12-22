@@ -50,6 +50,9 @@ const ELEVATION_HORIZON_DIP := -4.0
 const ELEVATION_DAY_EDGE := 20.0
 const ELEVATION_NOON := 60.0
 const ELEVATION_NIGHT := -12.0
+## Dawn starts with the sun just up. It started at the dip, so for its first 20 s, and for the whole
+## of the opening tour (which holds the clock), a new game was lit by the moon, without a shadow.
+const ELEVATION_DAWN := 0.5
 ## THE MOON (P8 S4; docs/aaa-review-2026-11-08.md 2.1). The sun's arc above still dips under
 ## the ground at night, but the light does not follow it there: a light under the horizon
 ## raked up the walls and threw tree shadows sideways across house fronts (playtest
@@ -68,14 +71,17 @@ const MOON_AZIMUTH := 35.0
 ## THE BEARING, IN DEGREES OF YAW. It sweeps one way across DAWN, DAY and DUSK (east to
 ## west) and is parked at the western value all night, because there is no sun up there to
 ## move and a rotating moonlight would read as a bug.
-const AZIMUTH_EAST := 90.0
-const AZIMUTH_DAY_START := 45.0
+## (2026-12-22) From 90 and 45: with the sun low in the east the Market threw its shadow over the
+## whole yard, so every new day began on dark olive grass (scenes/test/dawn_probe.gd). From the
+## south it lights the fronts of the houses and the ground before them.
+const AZIMUTH_EAST := -8.0
+const AZIMUTH_DAY_START := -14.0
 const AZIMUTH_DAY_END := -45.0
 const AZIMUTH_WEST := -90.0
 
 ## Indexed by WorldState.Phase.
 const PHASE_LIGHT_COLORS: Array[Color] = [
-	Color(1.0, 0.84, 0.68),
+	Color(1.0, 0.89, 0.76),
 	Color(1.0, 0.97, 0.91),
 	# Gold-pink, not orange (Fable round 5: "at dusk every pixel, white plaster and grass
 	# alike, goes the same orange-mauve"): white walls stay near white in the low sun.
@@ -94,9 +100,9 @@ const PHASE_LIGHT_COLORS: Array[Color] = [
 ## look at the valley, and in their playtest it read as an overcast purple haze over olive
 ## grass ("starting area is terrible"). Now a show sunrise: a soft periwinkle zenith over the
 ## same peach horizon, a gentler sun, and enough of it that the plaza reads at once.
-const PHASE_LIGHT_ENERGY: Array[float] = [0.85, 1.15, 0.98, 0.38]
+const PHASE_LIGHT_ENERGY: Array[float] = [1.0, 1.15, 0.98, 0.38]
 const PHASE_SKY_TOP: Array[Color] = [
-	Color(0.50, 0.62, 0.88),
+	Color(0.40, 0.62, 0.95),
 	# A saturated show blue (Fable round 7: "the sky is a grey-blue flat gradient").
 	Color(0.24, 0.52, 0.90),
 	# A cool violet zenith over a warm horizon (Fable AAA round 3, #1: "the sky is one flat
@@ -127,7 +133,7 @@ const AMBIENT_SKY_CONTRIBUTION := 0.0
 ##
 ## IT IS THE NIGHT'S BASE, NOT A FLOOR UNDER IT, and the night is the one phase whose
 ## ordering against the day is NOT defined here: see the note on NIGHT_WEATHER_FLOOR.
-const PHASE_AMBIENT_ENERGY: Array[float] = [0.28, 0.32, 0.22, 0.48]
+const PHASE_AMBIENT_ENERGY: Array[float] = [0.30, 0.32, 0.22, 0.48]
 
 ## THE COLOUR OF THE FILL LIGHT, which is a separate question from how much of it there is.
 ## ranch.tscn's Environment now takes only 35% of its ambient colour off the sky and 65% off
@@ -153,7 +159,7 @@ const PHASE_AMBIENT_COLORS: Array[Color] = [
 ## be its best. This is added to every shaded face instead (toon.gdshader shade_air), as a painter
 ## lays violet into evening shadows. None by day or night; half as much under cloud.
 const PHASE_SHADE_AIR: Array[Color] = [
-	Color(0.008, 0.008, 0.02),
+	Color(0.02, 0.02, 0.05),
 	Color(0.0, 0.0, 0.0),
 	Color(0.026, 0.014, 0.056),
 	Color(0.0, 0.0, 0.0),
@@ -177,7 +183,7 @@ const WEATHER_AMBIENT_MIX: Array[float] = [0.0, 0.4, 0.4, 0.4]
 ## A tint the sky is LERPED toward cannot leave the gamut, so nothing clamps, every phase
 ## keeps its own hour at the horizon, and CLEAR stays the cleanest sky there is.
 const HORIZON_TINT: Array[Color] = [
-	Color(0.96, 0.80, 0.66),
+	Color(1.0, 0.83, 0.77),
 	Color(0.68, 0.85, 1.0),
 	Color(1.0, 0.72, 0.42),
 	Color(0.10, 0.12, 0.22),
@@ -378,7 +384,7 @@ func _ready() -> void:
 static func sun_elevation_degrees(phase: int, progress: float) -> float:
 	var p := clampf(progress, 0.0, 1.0)
 	if phase == WorldStateScript.Phase.DAWN:
-		return lerpf(ELEVATION_HORIZON_DIP, ELEVATION_DAY_EDGE, p)
+		return lerpf(ELEVATION_DAWN, ELEVATION_DAY_EDGE, p)
 	if phase == WorldStateScript.Phase.DAY:
 		if p <= 0.5:
 			return lerpf(ELEVATION_DAY_EDGE, ELEVATION_NOON, p * 2.0)
