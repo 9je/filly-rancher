@@ -681,6 +681,18 @@ func set_tab(next: int) -> void:
 	MenuStyleScript.tick_page()
 
 
+## The Buy shelf with `zone`'s permit picked out, if it is for sale.
+func show_permit(zone: StringName) -> void:
+	for i in _catalogue.size():
+		if _catalogue[i].kind == ShopItemScript.Kind.PERMIT and _catalogue[i].permit_zone == zone:
+			_tab = Tab.BUY
+			_selected = i
+			_armed = null
+			_keyed = true
+			refresh()
+			return
+
+
 func selected_index() -> int:
 	return _selected
 
