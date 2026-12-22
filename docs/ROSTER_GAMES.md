@@ -26,7 +26,7 @@ Day 1 applejack (orchard), fluttershy (ranch, dusk); Day 2 derpyhooves (crashes 
 wall when you first reach town), rarity, pinkiepie, rainbowdash (dusk); Day 3 maudpie, octavia,
 trixie (night meadow).
 
-## Kept (34 of 43; 9 cut = 21%)
+## Kept (40 of 43; 3 cut = 7%)
 | pony | show trait | what the player does | owner (agent) |
 |---|---|---|---|
 | rainbowdash | "20% cooler", speed | race her to a landmark; she taunts, gives a head start | A |
@@ -63,10 +63,13 @@ trixie (night meadow).
 | maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
 | marblepie | painfully shy, "mm-hmm" | she only steps closer while you look away | C |
 | limestonepie | rock farm, Holder's Boulder | gallop into the round boulder and bowl it through her stacks, the last ones racked like pins; ram the roped-off Holder's Boulder and she stomps | C |
+| flitter | dragonflies (three on her flank), a weather pegasus | run through the cattails and the dragonflies fall in behind you in a ribbon that gets longer and longer; hop over it where it crosses your way, or its end breaks off; when it is long enough its tail turns gold: loop round and catch it, and the ring of them lifts you into the air | C |
+| milkyway | the winged milk bottle on her flank | climb onto a bottle as big as you and run: it rolls under you and does not stop when you do. Squash the strawberries laid out in a heart, then the ones that hop away; the milk goes pink, a rock throws you off, and at the end the cap blows and takes you with it | C |
+| nightlight | Twilight and Shining's dad, the moon on his flank | he pushes you on a moon hung from a star: lean with the swing to go higher, hop off at the top and sail through the stars, 1 / 2 / 3 in a leap; they hang over the swing like a cradle mobile | C |
 | octavia | cellist | press E on her bow's beat, 8 beats | C |
 | vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
 
-## Cut: not in this build (Sunset Shimmer kept: owner's favorite). Shining Armor and Pokey Pierce came back 2026-12-21 with games of their own.
-pinkamena (legendary / Act Two material); kerfuffle (Everfree extra); milkyway, flitter (lake extras); nightlight, mane_allgood (night
-meadow extras). Why: time; these are the least known and the furthest out.
+## Cut: not in this build (Sunset Shimmer kept: owner's favorite). Shining Armor and Pokey Pierce came back 2026-12-21 with games of their own,
+Flitter (lake), Milky Way (orchard) and Night Light (night meadow, dusk and night) 2026-12-22.
+pinkamena (legendary / Act Two material); kerfuffle (Everfree extra); mane_allgood (night meadow extra). Why: time; these are the least known and the furthest out.

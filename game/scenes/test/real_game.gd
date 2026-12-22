@@ -3,6 +3,7 @@ extends SceneTree
 ## valley_games.gd walk a plain capsule). The game's own bot steers: the look is turned to where
 ## it wants to go, W is held, Space and E pressed.
 ##   -- --pony=pokeypierce --at=20,-94 --out=<abs dir> [--every=0.7] [--shots=16] [--tier=0]
+##      [--elapsed=950]  (the clock: 200 day, 700 dusk, 950 night)  [--start=8,3] (you, metres from her)
 ##   REAL <pony> won <s> misses <n> | lost          REAL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
@@ -24,9 +25,10 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	paused = false
+	(ranch.get("hunt").get("encounters") as Node).set_physics_process(false)
 	var world: Object = ranch.get("_world")
 	if world != null:
-		world.call("set_elapsed", 200.0)
+		world.call("set_elapsed", float(arg.get("elapsed", "200")))
 	var sp: Node = ranch.get("spawner")
 	for p: Node3D in sp.call("get_spawned"):
 		sp.call("forget", p)
@@ -55,11 +57,17 @@ func _run() -> void:
 	if "say" in hunt:
 		g.set(&"say_fn", hunt.get(&"say"))
 	rnl.add_child(g)
-	player.global_position = (g.call("open_spot", at + Vector3(8, 0, 3), 1.0, 6.0) as Vector3) + Vector3(0, 0.3, 0)
+	var off: PackedStringArray = String(arg.get("start", "8,3")).split(",")
+	player.global_position = (g.call("open_spot", at + Vector3(float(off[0]), 0, float(off[1])), 1.0, 6.0) as Vector3) + Vector3(0, 0.3, 0)
 	player.velocity = Vector3.ZERO
 	var face := at - player.global_position
 	rig.call("reset_look", atan2(-face.x, -face.z))
 	await Boot.frames(self, 40)
+	# The hour just set brings the herd back: out again, or a neighbour's show takes the camera.
+	for p: Node3D in sp.call("get_spawned"):
+		if p != pony:
+			sp.call("forget", p)
+			p.queue_free()
 	g.call("begin")
 	var t := 0.0
 	var n := 0
@@ -98,5 +106,7 @@ func _run() -> void:
 			n += 1
 	Input.action_release(&"move_forward")
 	print("REAL %s %s %.1f s misses %d shots %d" % [arg.pony, "won" if bool(g.get(&"won")) else "lost", t, int(g.get(&"misses")), n])
+	if not bool(g.get(&"won")):
+		print("REAL lost at %s phase %s on wall %s bot %s" % [player.global_position.snapped(Vector3.ONE * 0.1), g.get(&"phase"), player.is_on_wall(), g.call("bot", true)])
 	print("REAL_DONE")
 	quit(0)
