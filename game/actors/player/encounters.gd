@@ -128,7 +128,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 			return
 		if wait_turn(pony):
 			return
-		g = CharGamesScript.make(_pony_id(pony))
+		g = CharGamesScript.make(&"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony))
 		g.set(&"pony", pony)
 		g.set(&"player", player)
 		g.set(&"world", world)

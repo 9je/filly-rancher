@@ -110,7 +110,7 @@ func test_every_zone_a_character_names_has_a_marker_and_every_marker_has_residen
 		# An empty list is the same bug as a typo: a character with nowhere to spawn. These few
 		# were taken out of the wild on purpose (2026-12-18: no game of their own, or, like
 		# Derpy, met another way). Give one a home only together with a game.
-		if id in [&"kerfuffle", &"derpyhooves"]:
+		if id in [&"kerfuffle", &"pinkamena", &"derpyhooves"]:
 			continue
 		assert_false(_roster()[id].spawn_zones.is_empty(), "%s must live somewhere" % id)
 		for zone in _roster()[id].spawn_zones:

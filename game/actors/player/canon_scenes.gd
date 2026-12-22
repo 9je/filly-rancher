@@ -23,6 +23,12 @@ const CharGamesScript := preload("res://char_games/registry.gd")
 ## Whose scene ends with her leaving the shot for good. With a game of her own still to play she
 ## turns up again close by, in front of you (playtest 2026-12-21 N51/N52: "scene triggers no idea
 ## where she is": she was put at the pen yard, across the valley, and her game was there).
+## PINKIE IS MET SAD (owner 2026-12-22: Pinkamena is not a second pony, she is Pinkie when she is
+## sad). She stands at her spot with her hair flat; her tea party (char_games/pinkamena.gd) is how
+## you meet her and how you win her; then it poofs. Her mailbox scene is not played.
+const SAD := &"pinkiepie"
+const SAD_BODY := "res://assets/converted/ponies/pinkamena.glb"
+
 const GONE_AHEAD := [&"rainbowdash", &"pinkiepie"]
 
 ## (pony: Node3D) -> void, the hunt's win.
@@ -86,7 +92,7 @@ func next_model(spawner: Node, owned: Dictionary) -> String:
 	for id: StringName in CanonSpots.ids():
 		if _due(r, spawner, owned, story, id):
 			var data := load("res://data/ponies/%s.tres" % String(id)) as PonyData
-			return data.model_path if data != null else ""
+			return SAD_BODY if id == SAD else (data.model_path if data != null else "")
 	return ""
 
 
@@ -117,12 +123,9 @@ func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
 		pony.set(&"scene_hold", true)
 		pony.set(&"trust_engaged", true)
 		pony.call("face", CanonSpots.you_dir(id))
-		if id == &"pinkiepie":
-			# She is hiding (in the mailbox the scene springs her out of): what you find is her
-			# balloons tied to a post, bobbing, where the mailbox will stand.
-			_balloons(id, at)
-			pony.visible = false
-			pony.collision_layer = 0
+		if id == SAD:
+			pony.set_meta(&"sad_pinkie", true)
+			pony.call("wear_body", SAD_BODY)
 		placed += 1
 		if limit > 0 and placed >= limit:
 			break
@@ -275,8 +278,15 @@ func _facing(to_dir: Vector3) -> float:
 
 
 func _play(pony: Node3D) -> void:
-	busy = true
 	var id: StringName = pony.get_meta(&"canon_id")
+	if id == SAD:
+		# Straight to her table: the hunt starts her game next frame. The met flag waits for the
+		# win (pinkamena.gd): walk off, reload, and she is still sitting there.
+		pony.remove_meta(&"canon_id")
+		pony.set_meta(&"first_turn", true)
+		print("CANON_SAD %s" % String(id))
+		return
+	busy = true
 	var r := _ranch()
 	var world := r as Node
 	print("CANON_TRIGGER %s %d" % [String(id), Engine.get_process_frames()])

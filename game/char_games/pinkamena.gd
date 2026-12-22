@@ -7,6 +7,8 @@ extends "res://char_games/char_game.gd"
 ## One gets out of the lamplight = it is back at the edge of the table's light, still out (soft fail).
 ## SHOW: one sneaks off behind her; she whips round; it was never moving; she carries it back.
 ## No button: looking, and walking.
+## SHE IS PINKIE (owner 2026-12-22): sad, her hair gone flat. You sit down, somepony came after all,
+## and it poofs: she is Pinkie from then on.
 
 const GUESTS: Array[StringName] = [&"guest_flour", &"guest_rocks", &"guest_turnips", &"guest_lint"]
 ## Round the table from your chair (0), her at the far side (180).
@@ -54,9 +56,11 @@ func begin() -> void:
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
+		if pony != null and pony.has_meta(&"sad_pinkie"):
+			ResourceLoader.load_threaded_request(pony.get_data().model_path)
 		_build()
 	super(delta, dist)
-	if not done:
+	if not done and _sat < 0.0:
 		lamp.light_energy = 2.2 + 0.25 * sin(t * 7.0) * sin(t * 2.3)
 
 
@@ -357,10 +361,47 @@ func _take_tea(delta: float) -> void:
 		sound(&"hoof_wood", c)
 		pony_face(player.global_position)
 		say("Now nopony has to go.")
-	if _sat >= 2.6:
-		lamp.light_energy = 2.4
+	if was < 2.4 and _sat >= 2.4:
+		_poof()
+	if _sat >= 4.2:
 		ride_end()
 		win()
+
+
+## Her hair comes back all at once.
+const Confetti := [Color(1.0, 0.4, 0.7), Color(0.4, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.55, 0.9, 0.45)]
+
+
+func _poof() -> void:
+	if pony == null or not pony.has_meta(&"sad_pinkie"):
+		return
+	var data: PonyData = pony.get_data()
+	ResourceLoader.load_threaded_get(data.model_path)
+	var head := pony.global_position + Vector3(0, 1.5, 0)
+	for i in 6:
+		puff(head + Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.3), randf_range(-0.5, 0.5)), 1.5, Color(1.0, 0.6, 0.82, 0.95), 0.6, 0.8)
+	pony.remove_meta(&"sad_pinkie")
+	pony.call("wear_body", "")
+	pony_face(player.global_position)
+	pony_act(&"hop")
+	var host := pony.get_parent()
+	SceneSound.play(host, &"party_pop")
+	SceneSound.play(host, &"pinkie_boing")
+	for i in 26:
+		var bit := model(&"confetti", head, 1.1)
+		tint(bit, Confetti[i % 4])
+		var to := head + Vector3(randf_range(-2.0, 2.0), randf_range(0.2, 1.6), randf_range(-2.0, 2.0))
+		var tw := bit.create_tween()
+		tw.tween_property(bit, "global_position", to, 0.35).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(bit, "rotation", Vector3(randf() * 9.0, randf() * 9.0, 0), 1.8)
+		tw.tween_property(bit, "global_position", on_ground(to) + Vector3(0, 0.03, 0), 1.4)
+		tw.tween_callback(bit.queue_free)
+	lamp.light_color = Color(1.0, 0.9, 0.75)
+	say("You came! You came!")
+	var r := get_tree().current_scene
+	var gs: Object = r.get("_game_state") if r != null else null
+	if gs != null and gs.get("story") != null:
+		gs.get("story").call("set_flag", "cine_pinkiepie")
 
 
 func reset_round() -> void:

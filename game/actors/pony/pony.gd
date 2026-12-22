@@ -597,7 +597,31 @@ func look() -> PonyLook:
 
 ## Which donor body her look is built on, or "" for a named record (her own model).
 ## READ BEFORE THE BODY IS BUILT, which is why set_stock() must be called before add_child.
+## ANOTHER BODY FOR THE SAME PONY: Pinkie flat-haired and sad until her tea party (canon_scenes.gd,
+## char_games/pinkamena.gd). Only what is drawn: her id, her record and her save are her own. Set
+## before she joins the tree, or wear_body() after; "" is her own.
+var body_path := ""
+
+
+func wear_body(path: String) -> void:
+	body_path = path
+	if visuals == null or _data == null:
+		return
+	for old in visuals.get_children():
+		visuals.remove_child(old)
+		old.queue_free()
+	_meshes_cache.clear()
+	_springs_cache.clear()
+	_worn_bare.clear()
+	_face_node = null
+	_anim = null
+	_action = &""
+	_apply_data()
+
+
 func _base_model_path() -> String:
+	if body_path != "":
+		return body_path
 	if _stock.is_empty():
 		return ""
 	return DonorTableScript.model_path(look().donor)
