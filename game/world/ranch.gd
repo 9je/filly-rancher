@@ -5308,6 +5308,14 @@ func _on_deliver_requested(uid: StringName) -> void:
 	if bool(placed.get("ok", false)) and act_one() and depot_menu != null \
 			and depot_menu.has_method("close"):
 		depot_menu.call_deferred("close")
+	elif bool(placed.get("ok", false)) and _penned_count() == 0 and is_inside_tree() \
+			and depot_menu != null and depot_menu.has_method("close"):
+		# Nopony left to send: a breath to read the counter, and it closes by itself, as it does in
+		# Act One, not on an empty table (days_film.gd, 2026-12-22).
+		await get_tree().create_timer(1.2).timeout
+		if _penned_count() == 0 and is_instance_valid(depot_menu) and depot_menu.is_open() \
+				and depot_menu.has_method("tab") and int(depot_menu.call("tab")) == 0:
+			depot_menu.close()
 
 
 # --- Sunny Acres Homes (Act One) -------------------------------------------------------------

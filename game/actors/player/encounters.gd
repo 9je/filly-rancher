@@ -458,6 +458,16 @@ func active(pony: Node3D) -> bool:
 	return _state.has(key) and StringName(_state[key]["phase"]) != &""
 
 
+## Has her game or scene really begun (not only her waving you over)?
+func under_way(pony: Node3D) -> bool:
+	return active(pony) and not _not_begun(pony)
+
+
+func put_away_waving(pony: Node3D) -> void:
+	if _not_begun(pony):
+		_char_end(pony)
+
+
 func _begin(pony: Node3D, st: Dictionary) -> void:
 	pony.set(&"trust_engaged", true)
 	pony.set(&"scene_hold", true)

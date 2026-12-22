@@ -118,7 +118,9 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	(enc.get("_games") as Dictionary)[waving.get_instance_id()] = g
 	g.begun = true
 	assert_true(enc.wait_turn(here), "a game under way is not cut off")
+	assert_true(enc.under_way(waving))
 	g.begun = false
+	assert_false(enc.under_way(waving), "waving is not playing: a full line still stops her")
 	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
 	assert_false(enc.active(waving))
 
