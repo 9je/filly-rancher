@@ -51,3 +51,30 @@ func test_rooms() -> void:
 	assert_eq(Works.room_at(Vector3(9, 0, 40)), "press")
 	assert_eq(Works.room_at(Vector3(9, 0, 75)), "jars")
 	assert_eq(Works.room_at(Vector3(0, 8.2, 70)), "office")
+
+
+func test_the_factory_has_its_own_zone_and_no_tune() -> void:
+	var sound: GDScript = load("res://systems/sound.gd")
+	var ranch: GDScript = load("res://world/ranch.gd")
+	var zones: Dictionary = sound.get("ZONE_BEDS")
+	assert_true(zones.has(&"factory"))
+	assert_eq(ranch.call("music_context", &"factory", false, false, false), &"hush")
+	assert_eq(ranch.call("music_context", &"factory", true, false, false), &"hush")
+
+
+func test_every_room_has_a_bed_level_and_every_sound_is_there() -> void:
+	var snd: GDScript = load("res://world/factory_sound.gd")
+	var node: Node3D = snd.new()
+	add_child_autofree(node)
+	node.setup(Works.PRESS_Z, Works.GUTTER_X)
+	for room: String in Works.AIR:
+		assert_true(snd.BEDS.has(room), room)
+		node.tick(0.1, room, Vector3(0, 0, 40), 0.5)
+		node.slam(0, room)
+		node.lift(0, room)
+	for p in node.get_children():
+		assert_not_null(p.stream, "%s has a stream" % p.name)
+	for id: String in node._beds:
+		var s := (node._beds[id] as AudioStreamPlayer).stream as AudioStreamWAV
+		assert_eq(s.loop_mode, AudioStreamWAV.LOOP_FORWARD, id)
+	node.hush()

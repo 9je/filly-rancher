@@ -36,6 +36,7 @@ The same place, the same machine, a different first sight of it. Each one ends o
 ## Order of building
 1. The place: outside (what is behind Sunny Acres' back wall), the hall of presses, the belt, the jar room, the Mayor's office. Built good enough for a screenshot before any play goes in.
    BUILT 2026-12-22 (world/rainbow_factory.gd; ranch.rainbow_factory().enter() / leave(); pictures and a film: scenes/test/factory_place_probe.gd). In order: the sunny hallway that is only a front, the coat room, a balcony over the hall of presses, the jar room, the stairs, the Mayor's office over it all. What is left for it: what Sunny Acres' back wall looks like from outside, and its own sounds.
+   Its own sounds (world/factory_sound.gd, tools/synth/factory_sfx.py) and the back wall in the valley (world/sunny_back.gd) followed the same day.
 2. First sight, three ways (invited, followed, broke in).
 3. The valley going gray (shader, one dial), and the Steward's pay.
 4. The board, and two heist pieces that work end to end.

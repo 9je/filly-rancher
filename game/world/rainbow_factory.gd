@@ -27,7 +27,7 @@ const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const DIR := "res://assets/models/games/"
 const TEX := "res://assets/textures/factory/"
-const SND := "res://assets/audio/scenes/"
+const SoundScript := preload("res://world/factory_sound.gd")
 
 const ORIGIN := Vector3(0, -160, 0)
 ## The line of the way in, and how high it lies over the hall's floor.
@@ -80,11 +80,13 @@ var _belt_mat: ShaderMaterial
 var _window_mats: Array[ShaderMaterial] = []
 var _riders: Array[Node3D] = []
 var _flap: Node3D
+## The jars as they are, and as they look from the hall (_process).
+var _near_jars: Array[Node3D] = []
+var _far_jars: Array[Node3D] = []
 var _t := 0.0
 var _last_beat := -1
-var _voice: AudioStreamPlayer3D
-var _groan: AudioStreamPlayer3D
-var _hum: AudioStreamPlayer
+var _sound: Node3D
+var _lifted := -1
 static var _parts_of: Dictionary = {}
 static var _boxes: Dictionary = {}
 
@@ -123,7 +125,7 @@ func leave() -> void:
 	inside = false
 	visible = false
 	set_process(false)
-	_hum.stop()
+	_sound.call("hush")
 	(ranch.get("rnl_world") as Node3D).visible = true
 	(ranch.get("sky_rig") as Node).call("set_room_air", {})
 	ranch.call("_palace_indoors", false)
@@ -162,28 +164,10 @@ func build() -> void:
 		_rooms[id] = room
 		call("_build_" + id, room)
 		cost[id] = (Time.get_ticks_usec() - t0) / 1000.0
-	_voice = _speaker(SND + "strays/slam.wav", 6.0)
-	_groan = _speaker(SND + "strays/groan.wav", -4.0)
-	_hum = AudioStreamPlayer.new()
-	_hum.stream = load(SND + "mail/machine.wav")
-	_hum.bus = _voice.bus
-	_hum.pitch_scale = 0.55
-	_hum.volume_db = -80.0
-	_hum.finished.connect(func() -> void: _hum.play())
-	add_child(_hum)
+	_sound = SoundScript.new()
+	add_child(_sound)
+	_sound.call("setup", PRESS_Z, GUTTER_X)
 	print("RAINBOW_FACTORY built ", cost)
-
-
-func _speaker(path: String, db: float) -> AudioStreamPlayer3D:
-	var p := AudioStreamPlayer3D.new()
-	p.stream = load(path)
-	p.pitch_scale = 0.6
-	p.volume_db = db
-	p.unit_size = 10.0
-	p.max_distance = 70.0
-	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
-	add_child(p)
-	return p
 
 
 # --- the kit ----------------------------------------------------------------------------------
@@ -345,7 +329,8 @@ static func _xf(x: float, y: float, z: float, yaw := 0.0, s := 1.0) -> Transform
 
 
 ## Many of one thing.
-func _many(on: Node3D, id: String, xfs: Array, swatch := "", shadows := false, only := "") -> void:
+func _many(on: Node3D, id: String, xfs: Array, swatch := "", shadows := false, only := "") -> GeometryInstance3D:
+	var last: GeometryInstance3D = null
 	for p: Array in _parts(id):
 		if only != "" and p[0] != only:
 			continue
@@ -359,7 +344,13 @@ func _many(on: Node3D, id: String, xfs: Array, swatch := "", shadows := false, o
 			var one := ArrayMesh.new()
 			one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, (_kept(mesh, surface) as Kept).arrays)
 			mesh = one
-		_scatter(on, mesh, xfs.map(func(t: Transform3D) -> Transform3D: return t * (p[4] as Transform3D)), _mat_for(n), shadows)
+		last = _scatter(on, mesh, xfs.map(func(t: Transform3D) -> Transform3D: return t * (p[4] as Transform3D)), _mat_for(n), shadows)
+		last.name = "%s_%s_%d" % [id, p[0], on.get_child_count()]
+	return last
+
+
+static func _shade_only(g: GeometryInstance3D) -> void:
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func _scatter(on: Node3D, mesh: Mesh, xfs: Array, mat: Material, shadows := false, tints: Array = [], customs: Array = []) -> MultiMeshInstance3D:
@@ -428,11 +419,11 @@ static func _aim(on: Node3D, light: Node3D, from: Vector3, to: Vector3) -> void:
 
 
 ## Name cards: where, and which card (0 is blank).
-func _cards(on: Node3D, size: Vector2, xfs: Array, which: Array) -> void:
+func _cards(on: Node3D, size: Vector2, xfs: Array, which: Array) -> Node3D:
 	var q := QuadMesh.new()
 	q.size = size
 	var mat := _shade("tag", {"sheet": load(TEX + "tags.png")})
-	_scatter(on, q, xfs, mat, false, [], which.map(func(i: int) -> Color: return Color(i % 16, i / 16, 0, 0)))
+	return _scatter(on, q, xfs, mat, false, [], which.map(func(i: int) -> Color: return Color(i % 16, i / 16, 0, 0)))
 
 
 ## A wall across the way with one door in it, `door` its middle: plain slabs round the hole.
@@ -613,7 +604,7 @@ func _build_press(on: Node3D) -> void:
 	pour.put("fac_portal", _xf(IN_X, IN_Y, 23.5))
 	_many(on, "fac_truss", [27.3, 34.3, 41.3, 48.3, 55.3].map(func(z: float) -> Transform3D: return _xf(0, 13.6, z + 0.2)))
 	# You come out on a balcony. Under it comes the belt; the way in for those who do not walk is a slide.
-	_many(on, "fac_deck", [_xf(0, 0, 25.4)], "", true)
+	_many(on, "fac_deck", [_xf(0, 0, 25.4)])
 	_many(on, "fac_slide", [_xf(0, 0, 25.4)])
 	_many(on, "fac_steps", [_xf(9.4, 0, 27.4)])
 	_many(on, "fac_rail", [-1.75, 1.75, 5.25].map(func(x: float) -> Transform3D: return _xf(x, IN_Y, 27.25, PI * 0.5)))
@@ -665,7 +656,10 @@ func _build_press(on: Node3D) -> void:
 	on.add_child(pool)
 	# THE FIVE.
 	var stood := PRESS_Z.map(func(z: float) -> Transform3D: return _xf(0, PRESS_FOOT, z, 0.0, PRESS_S))
-	_many(on, "fac_press", stood, "maroon", true, "Frame")
+	_many(on, "fac_press", stood, "maroon", false, "Frame")
+	# Their shadows come from a simple stand-in: the whole castings, six times over, cost half a million.
+	_shade_only(_many(on, "fac_press_shade", stood, "", true, "Frame"))
+	var ram_shade: Mesh = _parts("fac_press_shade")[1][1]
 	_many(on, "fac_press", stood, "", false, "Beacon")
 	for z in PRESS_Z:
 		pour.box("gun_d", Vector3(6.9, PRESS_FOOT, 4.0), Vector3(0, PRESS_FOOT * 0.5, z))
@@ -682,6 +676,11 @@ func _build_press(on: Node3D) -> void:
 		on.add_child(ram)
 		ram.scale = Vector3.ONE * PRESS_S
 		ram.position = Vector3(0, FACE_UP, z)
+		ram.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var below := MeshInstance3D.new()
+		below.mesh = ram_shade
+		below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		ram.add_child(below)
 		_rams.append(ram)
 		var chute := MeshInstance3D.new()
 		var cm := PlaneMesh.new()
@@ -696,7 +695,7 @@ func _build_press(on: Node3D) -> void:
 		chute.position = Vector3(2.86, 0.68, z)
 		chute.rotation.z = -atan2(0.8, 4.25)
 		_chutes.append(mat)
-		_steam.append([_puffs(on, Vector3(1.5, 1.6, z), 1.0), _puffs(on, Vector3(-1.5, 1.6, z), -1.0), _drops(on, Vector3(0, FACE_UP, z))])
+		_steam.append([_puffs(on, Vector3(-1.5, 1.6, z), -1.0), _puffs(on, Vector3(2.35, 9.7, z), 0.35), _drops(on, Vector3(0, FACE_UP, z))])
 		_block(Vector3(7.0, 8, 4.0), Vector3(0, 4, z))
 	_block(Vector3(3.0, 1.6, 38), Vector3(0, 0.8, 46))
 	# The tanks, and what is in them.
@@ -780,14 +779,15 @@ func _build_press(on: Node3D) -> void:
 
 func _puffs(on: Node3D, where: Vector3, side: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = 22
-	p.lifetime = 1.3
+	# A jet that thins out, not a bunch of balloons: small, many, one after another.
+	p.amount = 34
+	p.lifetime = 1.15
 	p.one_shot = true
-	p.explosiveness = 0.85
+	p.explosiveness = 0.5
 	p.emitting = false
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(0.1, 0.1, 1.5)
+	m.emission_box_extents = Vector3(0.1, 0.1, 1.3 if side < 0.0 else 0.12)
 	m.direction = Vector3(side, 0.35, 0)
 	m.spread = 24.0
 	m.initial_velocity_min = 2.0
@@ -795,8 +795,8 @@ func _puffs(on: Node3D, where: Vector3, side: float) -> GPUParticles3D:
 	m.damping_min = 2.2
 	m.damping_max = 3.0
 	m.gravity = Vector3(0, 0.9, 0)
-	m.scale_min = 0.8
-	m.scale_max = 1.7
+	m.scale_min = 0.35
+	m.scale_max = 0.95
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.35))
 	c.add_point(Vector2(0.35, 1.0))
@@ -824,7 +824,7 @@ static func _steam_mat() -> Material:
 	if _steam_m == null:
 		var m := StandardMaterial3D.new()
 		m.resource_name = "steam"
-		m.albedo_color = Color(0.80, 0.78, 0.86)
+		m.albedo_color = Color(0.66, 0.64, 0.72)
 		_steam_m = ToonStyler.to_toon(m, ToonStyler.PRESETS[&"flat"])
 	return _steam_m
 
@@ -935,13 +935,17 @@ func _build_jars(on: Node3D) -> void:
 					n += 1
 	for p: Array in _parts("fac_jar"):
 		if p[0] == "Liquid":
-			_scatter(on, p[1], spots, _shade("jar", {}), false, tints)
+			_near_jars.append(_scatter(on, p[1], spots, _shade("jar", {}), false, tints))
 			# The same again under the floor, which lets them through.
 			var under := spots.map(func(t: Transform3D) -> Transform3D: return Transform3D(Basis.from_scale(Vector3(1, -1, 1)) * t.basis, Vector3(t.origin.x, -t.origin.y, t.origin.z)))
-			_scatter(on, p[1], under, _shade("jar", {"mirror": 1.0}), false, tints)
+			_near_jars.append(_scatter(on, p[1], under, _shade("jar", {"mirror": 1.0}), false, tints))
+			var far: Mesh = _parts("fac_jar_far")[1][1]
+			_far_jars.append(_scatter(on, far, spots, _shade("jar", {}), false, tints))
+			_far_jars.append(_scatter(on, far, under, _shade("jar", {"mirror": 1.0}), false, tints))
 		else:
-			_scatter(on, p[1], spots, _mat_for(p[3]))
-	_cards(on, Vector2(0.21, 0.079), cards, which)
+			_near_jars.append(_scatter(on, p[1], spots, _mat_for(p[3])))
+	_far_jars.append(_scatter(on, _parts("fac_jar_far")[0][1], spots, _mat_for("m_pal")))
+	_near_jars.append(_cards(on, Vector2(0.21, 0.079), cards, which))
 	var floor_ := MeshInstance3D.new()
 	var fm := PlaneMesh.new()
 	fm.size = Vector2(9.0, 16.0)
@@ -1132,16 +1136,25 @@ func _process(delta: float) -> void:
 	var here := room_at(p)
 	# Only what can be seen from here is drawn.
 	(_rooms["hall"] as Node3D).visible = here in ["hall", "coats"]
-	(_rooms["coats"] as Node3D).visible = here != "office" and p.z < 84.0
-	(_rooms["press"] as Node3D).visible = here != "jars" or p.z < 84.0
-	(_rooms["jars"] as Node3D).visible = here in ["press", "jars"] or p.z > 83.0
 	(_rooms["office"] as Node3D).visible = here == "office" or p.z > 30.0
 	_t += delta
-	# When she is through and the camera is not yet, the strips would hang right before the lens.
-	var cam := get_viewport().get_camera_3d()
-	_flap.visible = cam == null or p.z < 23.2 or to_local(cam.global_position).z > 22.9
-	# The strips are pushed the way she is going, and fall back behind her.
 	var off := Vector2(p.x - IN_X, p.z - 22.5)
+	var cam := get_viewport().get_camera_3d()
+	# The strips hang shut between the coats and the hall: neither is drawn from the other's side, until
+	# they are pushed or the camera is in the doorway.
+	var eye := to_local(cam.global_position) if cam != null else p
+	var open := absf(_flap.rotation.x) > 0.02 or absf(eye.z - 22.5) < 1.2 or not _flap.visible \
+			or off.length() < 1.8 and p.y > 1.5
+	(_rooms["coats"] as Node3D).visible = here != "office" and p.z < 84.0 and (eye.z < 23.5 or open)
+	(_rooms["press"] as Node3D).visible = p.z < 84.0 and (eye.z > 21.5 or open)
+	(_rooms["jars"] as Node3D).visible = here in ["press", "jars"] or p.z > 83.0 and eye.y < 6.6
+	for g in _near_jars:
+		g.visible = eye.z > 57.0
+	for g in _far_jars:
+		g.visible = eye.z <= 57.0
+	# When she is through and the camera is not yet, the strips would hang right before the lens.
+	_flap.visible = cam == null or p.z < 23.2 or eye.z > 22.9
+	# The strips are pushed the way she is going, and fall back behind her.
 	var push := (1.0 - smoothstep(0.5, 1.7, off.length())) if p.y > 1.5 else 0.0
 	var going := signf(player.velocity.z) if absf(player.velocity.z) > 0.3 else signf(_flap.rotation.x + 0.001) * -1.0
 	_flap.rotation.x = lerpf(_flap.rotation.x, -1.35 * push * going, 1.0 - exp(-delta * (9.0 if push > 0.1 else 3.5)))
@@ -1165,7 +1178,13 @@ func _process(delta: float) -> void:
 	if beat != _last_beat:
 		_last_beat = beat
 		_slam(beat % 5, p, hall)
-	_hum_to(p)
+		_sound.call("slam", beat % 5, here)
+	# One lets go of the belt 1.15 s after it bit.
+	if into > 1.15 and _lifted != beat:
+		_lifted = beat
+		_sound.call("lift", beat % 5, here)
+	var u := clampf((into - 0.35) / 0.85, 0.0, 1.0)
+	_sound.call("tick", delta, here, p, 4.0 * u * (1.0 - u))
 
 
 func _slam(i: int, p: Vector3, heard: bool) -> void:
@@ -1177,23 +1196,10 @@ func _slam(i: int, p: Vector3, heard: bool) -> void:
 	if not heard:
 		return
 	var where := Vector3(0, 2, PRESS_Z[i])
-	_voice.position = where
-	_voice.pitch_scale = 0.58 + 0.02 * i
-	_voice.play()
-	_groan.position = Vector3(0, 6, PRESS_Z[(i + 3) % 5])
-	_groan.play()
 	var rig: Node = ranch.get("_rig")
 	var near := 1.0 - clampf(p.distance_to(where) / 26.0, 0.0, 1.0)
 	if rig != null and rig.has_method("add_trauma") and near > 0.0 and p.y < 6.0:
 		rig.call("add_trauma", 0.24 * near * near)
-
-
-## The hum of it: nothing in the sunny hallway, under the floor in the coat room, everywhere in the hall.
-func _hum_to(p: Vector3) -> void:
-	var db := lerpf(-46.0, -9.0, smoothstep(5.0, 25.0, p.z)) if p.z < 60.0 else lerpf(-9.0, -26.0, smoothstep(64.0, 72.0, p.z))
-	_hum.volume_db = db
-	if not _hum.playing:
-		_hum.play()
 
 
 ## The air of the room she is in, a little at a time.

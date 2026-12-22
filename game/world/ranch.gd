@@ -1366,6 +1366,8 @@ func _ready() -> void:
 	c = BootClock.lap("end creation", c)
 	_apply_debug_start()
 	c = BootClock.lap("end debug start", c)
+	# Before the mesh: what never moves is read for it once.
+	_stand_sunny_back()
 	_setup_pony_nav()
 	c = BootClock.lap("end pony nav", c)
 	if _interactive and player != null:
@@ -5443,6 +5445,7 @@ var _yard: Node3D = null
 func _refresh_sunny() -> void:
 	if not is_inside_tree():
 		return
+	_stand_sunny_back()
 	# The day's big finds come out (CanonSpots.DAYS).
 	if boot_done:
 		_canon_drip()
@@ -5452,6 +5455,20 @@ func _refresh_sunny() -> void:
 		_stand_depot_sign(on)
 		_dress_depot(on)
 	_refresh_yard()
+
+
+## THE BACK OF IT (world/sunny_back.gd): always there, for anypony who walks round.
+const SunnyBackScript := preload("res://world/sunny_back.gd")
+var _sunny_back: Node3D = null
+
+
+func _stand_sunny_back() -> void:
+	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	if _sunny_back != null or depot == null or rnl_world == null or not is_instance_valid(rnl_world):
+		return
+	_sunny_back = SunnyBackScript.new()
+	add_child(_sunny_back)
+	_sunny_back.call("setup", depot, Callable(rnl_world, "height_at"))
 
 
 func _stand_depot_sign(sunny: bool) -> void:
@@ -5651,6 +5668,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_CASINO
 	elif _deep != null and bool(_deep.get("inside")):
 		zone = SoundScript.ZONE_WOOD
+	elif _rainbow_factory != null and bool(_rainbow_factory.get("inside")):
+		zone = SoundScript.ZONE_FACTORY
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -11487,7 +11506,7 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
 	# The wood listens: no tune in there, until something runs (everfree_story.gd).
-	if zone == SoundScript.ZONE_WOOD:
+	if zone == SoundScript.ZONE_WOOD or zone == SoundScript.ZONE_FACTORY:
 		return &"hush"
 	return &"night" if night else &"day"
 

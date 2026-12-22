@@ -37,6 +37,7 @@ func _run() -> void:
 	var walk := false
 	var views := false
 	var fps := 12.0
+	var weigh := OS.get_cmdline_user_args().has("--weigh")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -88,7 +89,10 @@ func _run() -> void:
 			cam.make_current()
 			for i in 60:
 				await process_frame
-			print("FPP %s draws=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			print("FPP %s draws=%d prims=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			if weigh:
+				await _weigh(works)
 			await _shot(out.path_join(id + ".jpg"), 1600)
 		old.make_current()
 		cam.queue_free()
@@ -103,11 +107,35 @@ func _run() -> void:
 	quit()
 
 
+## What each thing in the picture costs: hide it, and count again.
+func _weigh(works: Node3D) -> void:
+	var all := func() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var rows := []
+	for g: GeometryInstance3D in works.find_children("*", "GeometryInstance3D", true, false):
+		if not g.is_visible_in_tree():
+			continue
+		var was: int = all.call()
+		g.visible = false
+		for i in 3:
+			await process_frame
+		var less: int = was - int(all.call())
+		g.visible = true
+		for i in 3:
+			await process_frame
+		if less > 9000:
+			rows.append([less, String(works.get_path_to(g))])
+	rows.sort()
+	rows.reverse()
+	for r: Array in rows:
+		print("FPP   %7d %s" % r)
+
+
 func _walk(out: String, works: Node3D, player: CharacterBody3D, rig: Node3D, fps: float) -> void:
 	works.call("enter")
 	var o: Vector3 = works.get("ORIGIN")
 	for i in 40:
 		await process_frame
+	print("FPP film from frame ", Engine.get_process_frames())
 	Input.action_press(&"move_forward", 0.6)
 	# The film's clock is the game's own, slowed so that every picture can be written.
 	Engine.max_fps = 0
@@ -146,13 +174,18 @@ func _walk(out: String, works: Node3D, player: CharacterBody3D, rig: Node3D, fps
 		if stuck > 3.0:
 			print("FPP STUCK at ", p, " leg ", leg)
 			break
-		if clock >= 1.0 / fps:
+		if fps > 0.0 and clock >= 1.0 / fps:
 			clock = 0.0
 			worst = maxi(worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 			await _shot(out.path_join("walk_%04d.jpg" % shot), 960)
 			shot += 1
 	Input.action_release(&"move_forward")
 	# At her window: let it run.
+	if fps <= 0.0:
+		for i in 5 * Engine.physics_ticks_per_second:
+			await physics_frame
+			rig.global_rotation.y = lerp_angle(rig.global_rotation.y, 0.0, 0.05)
+		print("FPP film to frame ", Engine.get_process_frames())
 	for i in int(5.0 * fps):
 		for k in int(Engine.physics_ticks_per_second / fps):
 			await physics_frame
