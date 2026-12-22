@@ -144,6 +144,8 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 		since += dt
 		var b: Dictionary = g.bot(true)
 		var to: Vector3 = b.get("to", Vector3.INF)
+		if g.waiting():
+			to = pony.global_position
 		var v := Vector3.ZERO
 		if to != Vector3.INF:
 			var d := to - player.global_position

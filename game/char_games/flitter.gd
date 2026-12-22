@@ -160,7 +160,7 @@ func _fly(delta: float) -> void:
 			# Run back along your own ribbon and it parts for you.
 			if i >= NECK and not closing and flat(leader.global_position, to) < 1.1 and _along(i):
 				to += _heading(i).cross(Vector3.UP) * (0.85 if i % 2 == 0 else -0.85)
-		_wing(train[i], to, delta, 11.0)
+		_wing(train[i], to, delta, _keen(i))
 	for p in perches:
 		var fl: Array = p["flies"]
 		for k in fl.size():
@@ -364,6 +364,14 @@ func step(delta: float, _dist: float) -> void:
 			say(["Eep! Hop OVER them!", "Tangled! Hop it!"].pick_random())
 			fail()
 			return
+
+
+## The gold end of it tires: it flies just as fast as you run, so straight after it you went round
+## and round for good (reel 2026-12-22). After a few seconds it hangs back, and there it is.
+func _keen(i: int) -> float:
+	if not closing or _lift >= 0.0 or i < train.size() - 5:
+		return 11.0
+	return lerpf(11.0, 0.2, smoothstep(4.0, 8.0, _after))
 
 
 func reset_round() -> void:

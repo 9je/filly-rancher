@@ -56,6 +56,7 @@ var _wait := 0.0
 func begin() -> void:
 	timeout = 40.0
 	show_seconds = 6.0
+	show_lens = false
 	pump = by_tier(0.95, 0.85, 0.78)
 	reach = by_tier(1.45, 1.3, 1.2)
 	strings = [[Vector2(4.6, 3.7)], [Vector2(4.3, 3.9), Vector2(6.0, 4.6)], [Vector2(4.4, 4.3), Vector2(5.8, 5.5), Vector2(7.5, 5.2)]]

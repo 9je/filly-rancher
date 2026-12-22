@@ -1,176 +1,226 @@
 extends "res://char_games/char_game.gd"
-## SPITFIRE: the Wonderbolts drill sergeant. Five orange training cones stand in a spread.
-## Each drill she SHOWS: sprints to one cone and snaps to a dead-still freeze while a gold
-## disc fills under her, then jogs back. Then that cone's tip blinks and a ring circles it:
-## sprint there and FREEZE (no input) until the gold disc fills. Fidget inside the ring
-## before it is full = soft fail (the disc empties, try again). Three drills = win. Every
-## drill she shows first; there is no clock.
+## SPITFIRE: the Wonderbolts' drill sergeant. Two rows of three cones, hers and yours, face to face,
+## and you are her reflection. She gallops to a cone: gallop to yours across from it. She jumps:
+## jump. She stops dead: stop dead, not a hair. The ring under you closes: be done before it does.
+## Each order comes a little quicker than the last. Late, or twitching, and she blows it dead and
+## gives the same one again (soft fail).
+## (Rewritten 2026-12-22: it was "run to the cone and stand still", three times.)
+## SHOW: she runs through one of each. No button but jump: everything you do is something she did.
 
-const FILL := 1.6
-const ORDER := [1, 4, 0]
+const APART := 3.6
+const NEED := 8
+const GOLD := Color(1.0, 0.8, 0.2)
+const RED := Color(1.0, 0.25, 0.2)
+const ORDERS: Array[StringName] = [&"run", &"jump", &"run", &"halt", &"jump", &"run", &"halt", &"run", &"jump", &"run"]
 
-var _built := false
-var dir := Vector3(0, 0, 1)
-var right := Vector3(1, 0, 0)
-var home := Vector3.ZERO
-var cones: Array[Vector3] = []
+var dir := Vector3.BACK
+var right := Vector3.RIGHT
+var hers: Array[Vector3] = []
+var yours: Array[Vector3] = []
 var tips: Array[Node3D] = []
-var disc: Node3D
-var ring: Node3D
+var at_i := 1
 var drill := 0
-## her: run, freeze, back; you: go
-var st: StringName = &"run"
+var need := NEED
+var order: StringName = &""
+## "ready" (a breath), "go" (your time), "well" (done right)
+var st: StringName = &"ready"
 var st_t := 0.0
-var fill := 0.0
-var fill_need := FILL
+var span := 1.6
+var still := 0.0
+var ring: Decal
+var mark: Decal
+var pace := 1.0
+var _set := false
+var _demo := 0
 
 
 func begin() -> void:
-	timeout = 34.0
-	show_seconds = 4.2
+	timeout = 40.0
+	show_seconds = 5.0
+	need = by_tier(8, 9, 10)
+	pace = by_tier(1.0, 0.86, 0.75)
 
 
 func _process_game(delta: float, dist: float) -> void:
-	if not _built:
-		_built = true
-		_build()
+	if not _set:
+		_set = true
+		_setup()
 	super(delta, dist)
 
 
-func _build() -> void:
-	if pony != null:
-		pony.set(&"scene_hold", true)
-	home = arena(8.0)
-	var o := home
-	if flat(o, pony.global_position) > 0.5:
-		pony_to(o, 6.0)
-	var to_p := player.global_position - home
-	to_p.y = 0.0
-	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
+func _setup() -> void:
+	var c := arena(6.5)
+	dir = (player.global_position - c) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
+	# A bearing with room for both rows.
+	for k in 8:
+		var d := dir.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
+		var s := Vector3(-d.z, 0, d.x)
+		var ok := true
+		for x: float in [-1.0, 0.0, 1.0]:
+			ok = ok and is_open(c + s * APART * x + d * 2.6, 0.8) and is_open(c + s * APART * x - d * 2.6, 0.8)
+		if ok:
+			dir = d
+			break
 	right = Vector3(-dir.z, 0, dir.x)
-	var offs := [Vector2(-7, 3), Vector2(-3.5, 7), Vector2(0, 4), Vector2(3.5, 7.5), Vector2(7, 3.5)]
-	for off: Vector2 in offs:
-		var c := open_spot(home + right * off.x + dir * off.y, 1.2, 3.0)
-		cones.append(c)
-		ground_paint(c, Color(0.95, 0.45, 0.1), 0.35)
-		model(&"cone", c, 1.0, dir)
-		tips.append(model(&"cone_lamp", c + Vector3(0, 0.84, 0), 1.0, dir))
-	disc = ground_cue(Vector3.ZERO, Color(1.0, 0.8, 0.2), 0.8, 2.0)
-	disc.visible = false
-	_her_drill()
+	for x: float in [-1.0, 0.0, 1.0]:
+		for row: Array in [[hers, -2.6], [yours, 2.6]]:
+			var at := on_ground(c + right * APART * x + dir * float(row[1]))
+			(row[0] as Array[Vector3]).append(at)
+			# The cone stands behind the mark, out of the way of your hooves.
+			var cone := at + dir * (0.95 if float(row[1]) > 0.0 else -0.95)
+			model(&"cone", on_ground(cone), 1.15, dir)
+			if float(row[1]) > 0.0:
+				tips.append(model(&"cone_lamp", on_ground(cone) + Vector3(0, 0.97, 0), 1.15, dir))
+	ring = ground_cue(yours[1], GOLD, 1.0, 2.2)
+	ring.visible = false
+	mark = ground_cue(yours[1], Color(1.0, 0.55, 0.15), 0.85, 1.2)
+	pony_to(hers[1], 7.0)
 
 
-func _target() -> Vector3:
-	return cones[int(ORDER[drill])]
-
-
-func _her_drill() -> void:
-	st = &"run"
-	st_t = 0.0
-	pony_to(_target(), 7.5)
-	sound(&"race_gallop", home)
-
-
-func _show_disc(at: Vector3, k: float) -> void:
-	disc.visible = k > 0.0
-	disc.global_position = at + Vector3(0, 0.05, 0)
-	disc.scale = Vector3(maxf(k, 0.01), 1, maxf(k, 0.01))
-
-
-func _blink(on: bool) -> void:
+func _lamps(on: int) -> void:
 	for i in tips.size():
-		var lit: bool = on and i == int(ORDER[drill]) and int(t * 4.0) % 2 == 0
-		tint(tips[i], Color(1.0, 0.86, 0.25) if lit else Color(0.8, 0.78, 0.66), 1.0 if lit else 0.0)
-		tips[i].scale = Vector3.ONE * (1.6 if lit else 1.0)
+		var lit := i == on
+		tint(tips[i], GOLD if lit else Color(0.8, 0.78, 0.66), 1.2 if lit else 0.0)
+		tips[i].scale = Vector3.ONE * (1.7 if lit else 1.15)
 
 
-## Her half of a drill: run, freeze while the disc fills, jog back. True when she is back.
-func _her(delta: float) -> bool:
-	st_t += delta
-	_blink(true)
-	match st:
+## She does it; `on` is the cone for a run.
+func _she_does(what: StringName) -> void:
+	match what:
 		&"run":
-			if flat(pony.global_position, _target()) < 0.9 or st_t > 3.0:
-				st = &"freeze"
-				st_t = 0.0
-				pony_face(home)
-				pony_act(&"rear")
-		&"freeze":
-			_show_disc(_target(), st_t / 1.2)
-			if st_t >= 1.2:
-				sound(&"ui_confirm", _target())
-				_show_disc(_target(), 0.0)
-				st = &"back"
-				st_t = 0.0
-				pony_to(home, 6.0)
-		&"back":
-			if flat(pony.global_position, home) < 1.0 or st_t > 3.0:
-				pony_face(player.global_position)
-				st = &"go"
-				st_t = 0.0
-				fill = 0.0
-				if ring == null:
-					ring = marker(_target(), Color(1.0, 0.55, 0.15))
-				ring.visible = true
-				ring.global_position = _target() + Vector3(0, 0.05, 0)
-				return true
-	return false
+			pony_to(hers[at_i] + (hers[at_i] - pony.global_position).normalized() * 0.5, 8.0)
+			sound(&"race_gallop", pony.global_position)
+		&"jump":
+			pony_face(player.global_position)
+			pony_act(&"jump")
+			scene_cue(&"pinkie_boing", -8.0, 1.2)
+		&"halt":
+			pony_face(player.global_position)
+			pony_act(&"rear")
+			sound(&"gate_latch", pony.global_position)
 
 
-func demo(delta: float, _s: float) -> void:
-	_her(delta)
+func demo(_d: float, s: float) -> void:
+	if _demo == 0 and s >= 0.6:
+		_demo = 1
+		say("Do what I do, rookie!")
+		at_i = 2
+		_she_does(&"run")
+	elif _demo == 1 and s >= 1.9:
+		_demo = 2
+		_she_does(&"jump")
+	elif _demo == 2 and s >= 3.1:
+		_demo = 3
+		_she_does(&"halt")
+	elif _demo == 3 and s >= 4.2:
+		_demo = 4
+		at_i = 1
+		_she_does(&"run")
+
+
+func demo_focus() -> Vector3:
+	return hers[1].lerp(pony.global_position, 0.6) + Vector3(0, 0.9, 0) if not hers.is_empty() else super()
 
 
 func start_play() -> void:
-	say("Move it, rookie!")
+	at_i = 1
+	st = &"ready"
+	st_t = -0.4
+
+
+func _give() -> void:
+	order = ORDERS[drill % ORDERS.size()]
+	st = &"go"
+	st_t = 0.0
+	still = 0.0
+	var quick := pace * (1.0 - 0.035 * drill) * (1.5 if eased else 1.0)
+	match order:
+		&"run":
+			span = 1.0 * quick + flat(player.global_position, yours[at_i]) / 5.2
+		&"jump":
+			span = 1.35 * quick
+		&"halt":
+			span = 1.7
+	ring.visible = true
+	GroundCueScript.set_color(ring, GOLD if order != &"halt" else RED)
+	_lamps(at_i)
+	mark.global_position = yours[at_i]
+	_she_does(order)
 
 
 func step(delta: float, _dist: float) -> void:
-	if st != &"go":
-		_her(delta)
-		return
-	_blink(true)
-	var inside := flat(player.global_position, _target()) < 1.2
-	if not inside:
-		fill = 0.0
-		_show_disc(_target(), 0.0)
-		return
-	if player_still():
-		fill += delta
-		_show_disc(_target(), fill / fill_need)
-		if fill >= fill_need:
-			sound(&"ui_confirm", _target())
-			pony_act(&"nod")
-			_show_disc(_target(), 0.0)
-			ring.visible = false
-			drill += 1
-			if drill >= ORDER.size():
-				say("Not bad. Wonderbolt material.")
-				win()
+	st_t += delta
+	ring.global_position = on_ground(player.global_position)
+	match st:
+		&"ready", &"well":
+			if st_t < 0.45:
 				return
-			_her_drill()
-	elif fill > 0.1:
-		fail()
+			if st == &"well" or order == &"":
+				var what := ORDERS[drill % ORDERS.size()]
+				if what == &"run":
+					at_i = (at_i + (1 if (drill * 7 + int(at_i)) % 2 == 0 else 2)) % 3
+			_give()
+		&"go":
+			var k := clampf(st_t / span, 0.0, 1.0)
+			ring.scale = Vector3(lerpf(2.1, 0.55, k), 1, lerpf(2.1, 0.55, k))
+			match order:
+				&"run":
+					if flat(player.global_position, yours[at_i]) < 1.15:
+						_well()
+				&"jump":
+					if up_by() > 0.3:
+						_well()
+				&"halt":
+					# A moment to pull up; after that, not a hoof.
+					if st_t > 0.65 and (player_speed() > 0.7 or up_by() > 0.4):
+						_wrong()
+						return
+					if k >= 1.0:
+						_well()
+			if st == &"go" and k >= 1.0:
+				_wrong()
+
+
+func _well() -> void:
+	drill += 1
+	st = &"well"
+	st_t = 0.0
+	ring.visible = false
+	_lamps(-1)
+	burst(player.global_position + Vector3(0, 0.7, 0), GOLD, 8, 0.05)
+	scene_cue(&"okay_sparkle", -3.0, 0.8 + 0.06 * drill)
+	if drill >= need:
+		pony_act(&"rear")
+		say("Not bad. Wonderbolt material.")
+		win()
+
+
+func _wrong() -> void:
+	pony_face(player.global_position)
+	pony_act(&"shake")
+	scene_cue(&"party_horn", -8.0, 0.7)
+	if misses < 2:
+		say("Again!")
+	fail()
 
 
 func reset_round() -> void:
-	fill = 0.0
-	_show_disc(_target(), 0.0)
-	pony_act(&"shake")
+	st = &"ready"
+	st_t = -0.5
+	ring.visible = false
 
 
 func make_easier() -> void:
-	fill_need = 1.0
+	pass  # `eased`: half as long again for each.
 
 
 func bot(want_win: bool) -> Dictionary:
-	if cones.is_empty():
+	if not _set or phase != &"play" or not want_win or st != &"go":
 		return {}
-	if st != &"go":
-		return {"to": home + dir * 4.0}
-	var c := _target()
-	if want_win:
-		return {"to": c if flat(player.global_position, c) > 0.4 else Vector3.INF}
-	# Fidget: hop between two spots inside the ring.
-	var side := 0.6 if int(t * 1.5) % 2 == 0 else -0.6
-	return {"to": c + right * side}
+	match order:
+		&"run":
+			return {"to": yours[at_i]}
+		&"jump":
+			return {"jump": st_t > 0.2}
+	return {}

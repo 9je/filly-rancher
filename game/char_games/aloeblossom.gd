@@ -47,6 +47,7 @@ var _her_down := 0.0
 func begin() -> void:
 	timeout = 34.0
 	show_seconds = 5.2
+	show_lens = false
 	goal = by_tier(0.74, 0.78, 0.81)
 	sink = by_tier(0.010, 0.014, 0.017)
 	splash = by_tier(2.1, 2.05, 1.95)

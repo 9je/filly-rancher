@@ -97,6 +97,8 @@ func _run() -> void:
 			rig.call("reset_look", atan2(way.x, way.z))
 		var b: Dictionary = g.call("bot", true)
 		var to: Vector3 = b.get("to", Vector3.INF)
+		if bool(g.call("waiting")):
+			to = pony.global_position
 		var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO
 		d.y = 0.0
 		if d.length() > 0.35:

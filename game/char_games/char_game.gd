@@ -6,7 +6,8 @@ extends Node3D
 ##   1. SHOW: she does the thing first (demo(), show_seconds, the player cannot fail).
 ##   2. PLAY: the player copies (step()). Controls: MOVE (and look) plus ONE action button (E),
 ##      offered through can_act()/act(); the host shows only the button icon, never words.
-##   3. WIN: win() plays the same flourish for everyone (hop, hearts, chime); she follows you.
+##   3. WIN: win(): the chime, the camera on her, and an ending in her own manner (MANNERS: she
+##      gallops to you, laps you, bows, creeps up shyly...), OUTRO seconds; she follows you.
 ## 20 to 40 seconds. Failing is soft: fail() counts a miss, plays a small "aw", and calls
 ## reset_round() at once: no fail screen, no penalty. Past `timeout` make_easier() runs once.
 ## NO TEXT: no hints, no instructions. say() is one short bark (<= 32 chars) in her bubble,
@@ -72,6 +73,9 @@ var _sky_on := false
 var tier := 0
 ## Tumble watching, hinting, racing (char_games/tumble_helper.gd); null when she is not with you.
 var _tumble: Object = null
+## Seconds the show has waited for a clear sight of her.
+const UNSEEN_MAX := 5.0
+var _unseen_t := 0.0
 
 
 ## Set up props. Override. (Called once, then the SHOW phase runs.)
@@ -166,13 +170,450 @@ func bot(_want_win: bool) -> Dictionary:
 	return {}
 
 
+# --- how she takes it --------------------------------------------------------------------
+
+## HER MANNERS: the face she shows you with, watches you with, wears when you do well, when it goes
+## wrong, when it drags on, and at the end; and how she comes over once you have won her
+## (ending()). Faces: PonyActing.FACES. Anypony not listed, or a missing key, is DEFAULT_MANNER.
+const DEFAULT_MANNER := {&"show": &"happy", &"watch": &"happy", &"good": &"grin", &"bad": &"worried",
+	&"drag": &"worried", &"end": &"grin", &"ending": &"gallop"}
+const MANNERS := {
+	&"aloeblossom": {&"ending": &"laugh"},
+	&"applebloom": {&"show": &"worried", &"watch": &"worried", &"ending": &"lap"},
+	&"applejack": {&"show": &"determined", &"watch": &"determined", &"ending": &"nod"},
+	&"berrypunch": {&"show": &"grin", &"bad": &"laugh", &"ending": &"laugh"},
+	&"bonbon": {&"show": &"determined", &"watch": &"determined", &"good": &"smug", &"bad": &"angry", &"end": &"coy", &"ending": &"nod"},
+	&"braeburn": {&"show": &"grin", &"watch": &"grin", &"ending": &"rear"},
+	&"caramel": {&"show": &"worried", &"watch": &"worried", &"ending": &"laugh"},
+	&"cheerilee": {&"ending": &"nod", &"end": &"happy"},
+	&"cloudchaser": {&"show": &"determined", &"watch": &"determined", &"ending": &"lap"},
+	&"cocopommel": {&"show": &"worried", &"watch": &"worried", &"good": &"oh", &"end": &"shy", &"ending": &"creep"},
+	&"derpyhooves": {&"bad": &"dazed_goofy", &"drag": &"dazed_goofy", &"ending": &"laugh"},
+	&"drwhooves": {&"show": &"oh", &"watch": &"determined", &"ending": &"gallop"},
+	&"flitter": {&"ending": &"lap"},
+	&"fluttershy": {&"show": &"worried", &"watch": &"shy", &"good": &"happy", &"end": &"happy", &"ending": &"creep"},
+	&"lightningdust": {&"show": &"cocky", &"watch": &"cocky", &"bad": &"laugh", &"drag": &"smug", &"ending": &"lap"},
+	&"limestonepie": {&"show": &"angry", &"watch": &"deadpan", &"good": &"smug", &"bad": &"angry", &"drag": &"angry", &"end": &"deadpan_warm", &"ending": &"nod"},
+	&"lyra": {&"show": &"grin", &"good": &"grin", &"ending": &"sparkle"},
+	&"mane_allgood": {&"show": &"determined", &"watch": &"determined", &"good": &"oh", &"ending": &"rear"},
+	&"marblepie": {&"show": &"shy", &"watch": &"shy", &"good": &"shy", &"end": &"shy", &"ending": &"creep"},
+	&"maudpie": {&"show": &"deadpan", &"watch": &"deadpan", &"good": &"deadpan", &"bad": &"deadpan", &"drag": &"deadpan", &"end": &"deadpan_warm", &"ending": &"nod"},
+	&"milkyway": {&"show": &"grin", &"ending": &"laugh"},
+	&"minuette": {&"show": &"worried", &"watch": &"happy", &"ending": &"sparkle"},
+	&"octavia": {&"show": &"deadpan", &"watch": &"deadpan", &"good": &"deadpan_warm", &"bad": &"wince", &"drag": &"deadpan", &"end": &"deadpan_warm", &"ending": &"bow"},
+	&"pinkiepie": {&"show": &"grin", &"watch": &"grin", &"good": &"laugh", &"bad": &"laugh", &"drag": &"oh", &"ending": &"laugh"},
+	&"pokeypierce": {&"show": &"grin", &"bad": &"oh", &"ending": &"rear"},
+	&"rainbowdash": {&"show": &"cocky", &"watch": &"cocky", &"good": &"oh", &"bad": &"laugh", &"drag": &"cocky", &"ending": &"lap"},
+	&"rarity": {&"show": &"sad", &"watch": &"worried", &"ending": &"bow"},
+	&"redheart": {&"show": &"determined", &"end": &"happy", &"ending": &"nod"},
+	&"scootaloo": {&"show": &"cocky", &"watch": &"grin", &"good": &"oh", &"ending": &"lap"},
+	&"shiningarmor": {&"show": &"determined", &"watch": &"determined", &"ending": &"rear"},
+	&"soarin": {&"show": &"grin", &"watch": &"worried", &"good": &"grin", &"bad": &"sad", &"ending": &"laugh"},
+	&"spitfire": {&"show": &"determined", &"watch": &"determined", &"good": &"smug", &"bad": &"angry", &"drag": &"angry", &"end": &"smug", &"ending": &"rear"},
+	&"starlightglimmer": {&"show": &"smug", &"watch": &"smug", &"good": &"oh", &"bad": &"laugh", &"drag": &"smug", &"ending": &"sparkle"},
+	&"sunsetshimmer": {&"show": &"cocky", &"watch": &"smug", &"good": &"oh", &"bad": &"laugh", &"drag": &"cocky", &"end": &"grin", &"ending": &"gallop"},
+	&"sweetiebelle": {&"show": &"grin", &"bad": &"laugh", &"ending": &"gallop"},
+	&"trixie": {&"show": &"smug", &"watch": &"smug", &"good": &"oh", &"bad": &"laugh", &"drag": &"cocky", &"end": &"coy", &"ending": &"bow"},
+	&"twilight": {&"ending": &"sparkle"},
+	&"vinylscratch": {&"show": &"cocky", &"watch": &"grin", &"ending": &"rear"},
+}
+## A game with a face of its own to play (pinkamena.gd) turns all this off.
+var own_faces := false
+var _id := &""
+
+
+func manner(what: StringName) -> StringName:
+	if _id == &"" and pony != null and pony.has_method("get_data") and pony.get_data() != null:
+		_id = pony.get_data().id
+	return (MANNERS.get(_id, {}) as Dictionary).get(what, DEFAULT_MANNER[what])
+
+
+## A face for `secs`, over the one she watches you with.
+func show_mood(face: StringName, secs: float) -> void:
+	if own_faces or pony == null or not pony.has_method("show_face"):
+		return
+	_mood_t = secs
+	pony.call("show_face", face, secs * face_time)
+
+
+## Faces are kept by the clock on the wall: a probe filming slower than that stretches them.
+var face_time := 1.0
+var _mood_t := 0.0
+var _best := 0
+var _since_good := 0.0
+## What the games count your doing well in: one of these going up is a good moment.
+const TALLIES: Array[StringName] = [&"got", &"lit", &"found", &"hits", &"tags", &"given", &"stars", &"good",
+	&"cleared", &"eaten", &"drill", &"caught", &"_caught", &"call_i", &"next", &"blocks", &"hops", &"finds",
+	&"round_i", &"leg", &"wave_i"]
+
+
+func _tally() -> int:
+	var n := 0
+	for k in TALLIES:
+		if k in self and get(k) is int:
+			n += int(get(k))
+	return n
+
+
+## The face between the big moments: hers as she shows you, then the one she watches you with;
+## a grin (or a "how did you do that?") each time you do well; and it slips when nothing goes
+## right for a while.
+func _wear_mood(delta: float) -> void:
+	if own_faces:
+		return
+	var n := _tally() if phase == &"play" else 0
+	_since_good += delta
+	if n > _best and phase == &"play":
+		_since_good = 0.0
+		show_mood(manner(&"good"), 1.6)
+	_best = n
+	_mood_t -= delta
+	if _mood_t > 0.0 or pony == null or not pony.has_method("show_face"):
+		return
+	# (`asked` false: a one-shot she plays, a laugh or a hop, still brings its own face.)
+	_mood_t = 0.5
+	if pony.get(&"_action") != &"":
+		return
+	var want := manner(&"show") if phase == &"show" else manner(&"drag" if _since_good > 14.0 else &"watch")
+	pony.call("show_face", want, 0.8 * face_time, false)
+
+
+# --- how it ends -------------------------------------------------------------------------
+
+## HER ENDING, not everypony's (forty games all finished on the same hop and hearts). The host
+## calls outro_step() for outro_seconds(), then she joins you. Override ending() for one of her own:
+## called once with d = 0, then every frame, `s` seconds in.
+var _ending: StringName = &"gallop"
+var _out_t := 0.0
+var _beat := 0
+
+
+func outro_seconds() -> float:
+	return _outro_len() + _over_t
+
+
+func _outro_len() -> float:
+	return OUTRO + (0.9 if _ending == &"lap" else 0.0)
+
+
+const OUTRO := 2.3
+## She comes over first if she is off across the meadow (her face is what you are to see): the
+## seconds that has taken.
+var _over_t := 0.0
+const OVER_MAX := 1.6
+
+
+func outro_step(delta: float) -> void:
+	if not won or pony == null or not is_instance_valid(pony):
+		return
+	var you := player.global_position
+	var d := flat(pony.global_position, you)
+	if _out_t == 0.0 and d > 3.6 and _over_t < OVER_MAX:
+		if _over_t == 0.0:
+			pony_to(_beside_spot(you), maxf(7.0, d / 1.1))
+			pony.set(&"_dash_speed", maxf(7.0, d / 1.1))
+		_over_t += delta
+		_look_at_her()
+		return
+	if _out_t == 0.0:
+		pony_face(you)
+		ending(0.0, 0.0)
+	_out_t += delta
+	ending(_out_t, delta)
+	# (Her face is kept by the clock on the wall, this by the game's: worn afresh as it goes.)
+	if int(_out_t / 0.4) != int((_out_t - delta) / 0.4):
+		show_mood(manner(&"end"), 1.5)
+	_run_lens(delta)
+	# (Not while she runs rings round you: the view would go round with her.)
+	if _lens == null and not (_ending == &"lap" and _out_t < 1.5):
+		_look_at_her()
+
+
+## Where she pulls up by you: on her own side, unless something stands in her way there (Rainbow
+## Dash stopped behind the post of her arch, reel 2026-12-22).
+func _beside_spot(you: Vector3) -> Vector3:
+	var out := ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
+	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3, 1.9, -1.9]:
+		var p := you + out.rotated(Vector3.UP, turn)
+		if is_open(p, 0.6) and clear_view(pony.global_position, p) and clear_view(you, p):
+			return p
+	return you + out
+
+
+func _look_at_her() -> void:
+	var r := _find_rig()
+	if r != null and r.has_method("frame_point"):
+		r.call("frame_point", _beside_you(pony.global_position + Vector3(0, 0.95, 0)), 0.1)
+
+
+## A LENS OF HER OWN, for the two moments you must see her: the show, and her face when you have won.
+## It glides off your shoulder to its shot and back again (never a cut), and only where nothing
+## stands in the way, a wall or the crown of a tree.
+var _lens: Camera3D = null
+var _lens_was: Camera3D = null
+var _lens_side := 1.0
+## 0 on your own camera, 1 in the shot.
+var _lens_k := 0.0
+var _lens_at := Transform3D.IDENTITY
+var _lens_focus := Vector3.INF
+const LENS_FOV := 38.0
+const SHOW_FOV := 52.0
+## A show that needs the whole view, not her close to (a lap, a swing under the stars): false.
+var show_lens := true
+
+
+func _lens_spot(side: float) -> Vector3:
+	return pony.global_position + Vector3(0, 1.25, 0) + way_of(pony).rotated(Vector3.UP, deg_to_rad(42.0) * side) * 3.0
+
+
+## Room for the lens at `at`, looking at `to`.
+func _lens_room(at: Vector3, to: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(to, at, PROPS_MASK | 1)
+	if player is CollisionObject3D and pony is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid(), (pony as CollisionObject3D).get_rid()]
+	if not space.intersect_ray(q).is_empty():
+		return false
+	# (A crown has nothing solid in it.)
+	if world != null and world.has_method("tree_near"):
+		for k: float in [0.5, 1.0]:
+			if (world.call("tree_near", to.lerp(at, k), 2.3) as Vector3) != Vector3.INF:
+				return false
+	return true
+
+
+func _lens_open() -> bool:
+	if _lens != null:
+		return true
+	var was := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if was == null or own_faces or _find_rig() == null:
+		return false
+	_lens_was = was
+	_lens_k = 0.0
+	_lens = Camera3D.new()
+	_lens.attributes = was.attributes
+	_lens.environment = was.environment
+	_lens.cull_mask = was.cull_mask
+	_lens.near = was.near
+	_lens.far = was.far
+	add_child(_lens)
+	_lens.global_transform = was.global_transform
+	_lens.fov = was.fov
+	_lens.make_current()
+	return true
+
+
+## Toward its shot (`into`) or home, over `secs`.
+func _lens_move(delta: float, into: bool, fov: float, secs: float) -> void:
+	if _lens == null:
+		return
+	if not is_instance_valid(_lens_was):
+		_put_lens_away()
+		return
+	_lens_k = move_toward(_lens_k, 1.0 if into else 0.0, delta / secs)
+	var k := smoothstep(0.0, 1.0, _lens_k)
+	_lens.global_transform = _lens_was.global_transform.interpolate_with(_lens_at, k)
+	_lens.fov = lerpf(_lens_was.fov, fov, k)
+	if _lens_k <= 0.0 and not into:
+		_put_lens_away()
+
+
+## The show, from near enough to see what she does.
+func _show_shot(delta: float) -> void:
+	var into := false
+	if show_lens and phase == &"show" and _show_live and t - _show_from < show_seconds - 0.7:
+		var want := demo_focus()
+		if want != Vector3.INF:
+			_lens_focus = want if _lens_focus == Vector3.INF else _lens_focus.lerp(want, 1.0 - exp(-delta * 5.0))
+			var from := (_lens_was if _lens != null else get_viewport().get_camera_3d() as Camera3D)
+			if from != null:
+				var back := (from.global_position - _lens_focus) * Vector3(1, 0, 1)
+				var at := _lens_focus + back.normalized() * clampf(back.length() * 0.6, 4.6, 7.5) + Vector3(0, 0.7, 0)
+				at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
+				if back.length() > 5.0 and _lens_room(at, _lens_focus) and _lens_open():
+					into = true
+					_lens_at = Transform3D(Basis.looking_at(_lens_focus - at, Vector3.UP), at)
+	else:
+		_lens_focus = Vector3.INF
+	_lens_move(delta, into, SHOW_FOV, 0.7)
+
+
+func _run_lens(delta: float) -> void:
+	if _out_t < (1.5 if _ending == &"lap" else 0.2):
+		return
+	var into := _out_t < _outro_len() - 0.5
+	if into:
+		if _lens_k == 0.0 or _lens == null:
+			for side: float in [_lens_side, -_lens_side]:
+				if _lens_room(_lens_spot(side), pony.global_position + Vector3(0, 1.25, 0)):
+					_lens_side = side
+					break
+		var at := _lens_spot(_lens_side)
+		into = _lens_room(at, pony.global_position + Vector3(0, 1.25, 0)) and _lens_open()
+		if into:
+			_lens_at = Transform3D(Basis.looking_at(pony.global_position + Vector3(0, 1.12, 0) - at, Vector3.UP), at)
+	_lens_move(delta, into, LENS_FOV, 0.5)
+
+
+func _put_lens_away() -> void:
+	if _lens != null and is_instance_valid(_lens):
+		if _lens.current and is_instance_valid(_lens_was):
+			_lens_was.make_current()
+		_lens.queue_free()
+	_lens = null
+	_lens_k = 0.0
+
+
+## True once, when the ending reaches `at` seconds: beats in order.
+func _on_beat(i: int, s: float, at: float) -> bool:
+	if _beat != i or s < at:
+		return false
+	_beat += 1
+	return true
+
+
+func ending(s: float, _d: float) -> void:
+	var you := player.global_position
+	var near := you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
+	match _ending:
+		&"gallop":
+			# Straight over to you, and up she goes.
+			if _on_beat(0, s, 0.0):
+				pony_act(&"hop")
+			if _on_beat(1, s, 0.5) and flat(pony.global_position, you) > 3.1:
+				pony_to(near, 7.0)
+			if _on_beat(2, s, 1.35):
+				pony_face(you)
+				pony_act(&"hop")
+				hearts(6)
+		&"lap":
+			# Once round you, flat out.
+			if _on_beat(0, s, 0.0):
+				sound(&"race_gallop")
+				set_meta(&"lap", atan2(pony.global_position.x - you.x, pony.global_position.z - you.z))
+			if s < 1.5:
+				var a := float(get_meta(&"lap")) + s * TAU / 1.5 + 0.5
+				pony_to(you + Vector3(sin(a), 0, cos(a)) * 2.4, 9.0)
+			if _on_beat(1, s, 1.55):
+				pony_face(you)
+				pony_act(&"rear")
+				hearts(4)
+		&"laugh":
+			if _on_beat(0, s, 0.0):
+				pony_act(&"laugh")
+				hearts(3)
+			if _on_beat(1, s, 1.2):
+				pony_act(&"hop")
+				hearts(5)
+		&"creep":
+			# A step, another, and she is beside you.
+			if _on_beat(0, s, 0.3):
+				pony_to(near, 2.4)
+			if _on_beat(1, s, 1.6):
+				pony_face(you)
+				pony_act(&"nod")
+				hearts(1)
+		&"nod":
+			# That will do. No more is needed.
+			if _on_beat(0, s, 0.5):
+				pony_act(&"nod")
+			if _on_beat(1, s, 1.2):
+				hearts(1)
+		&"bow":
+			# (The droop of the head, with a pleased face on it, is a bow.)
+			if _on_beat(0, s, 0.25):
+				pony_act(&"sad")
+				for i in 7:
+					glint(pony.global_position + Vector3(0, 2.6, 0), Color(1.0, 0.9, 0.55))
+			if _on_beat(1, s, 1.5):
+				pony_act(&"nod")
+				hearts(3)
+		&"rear":
+			if _on_beat(0, s, 0.15):
+				pony_act(&"rear")
+				burst(pony.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.85, 0.35), 8)
+			if _on_beat(1, s, 1.3):
+				pony_to(near, 5.0)
+				hearts(4)
+		&"sparkle":
+			# Her magic, in a ring round the two of you.
+			if _on_beat(0, s, 0.0):
+				pony_act(&"hop")
+			if s < 1.4 and int(s / 0.07) != int((s - _d) / 0.07):
+				var a := s * TAU / 0.7
+				glint(you.lerp(pony.global_position, 0.5) + Vector3(sin(a) * 2.2, 0.3 + s, cos(a) * 2.2),
+					Color.from_hsv(0.75 + 0.15 * sin(a), 0.45, 1.0))
+			if _on_beat(1, s, 1.4):
+				pony_act(&"nod")
+				hearts(4)
+
+
+## Little hearts off her, one after another (M10: they were pink balls).
+func hearts(n: int) -> void:
+	for i in n:
+		var h := glow_sprite(&"heart", pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)) * Vector3(1.0 if n > 1 else 0.0, 1, 1.0 if n > 1 else 0.0),
+			0.32, Color(1.0, 0.45, 0.7))
+		var tw := h.create_tween()
+		tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
+		tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
+		tw.tween_callback(h.queue_free)
+
+
+## One star that drifts down and goes out.
+func glint(at: Vector3, color: Color) -> void:
+	var st := glow_sprite(&"star", at + Vector3(randf_range(-0.7, 0.7), randf_range(-0.2, 0.3), randf_range(-0.7, 0.7)), randf_range(0.2, 0.4), color)
+	var tw := st.create_tween()
+	tw.tween_property(st, "global_position:y", at.y - 1.6, 1.1)
+	tw.parallel().tween_property(st, "scale", Vector3.ZERO, 1.1).set_ease(Tween.EASE_IN)
+	tw.tween_callback(st.queue_free)
+
+
+## A HIT: stars thrown out from `at`, all round, and the ground gives a little.
+func burst(at: Vector3, color: Color, n := 10, kick := 0.12) -> void:
+	for i in n:
+		var a := TAU * i / n + randf() * 0.4
+		var st := glow_sprite(&"star", at, randf_range(0.28, 0.55), color.lightened(0.35 * (i % 2)))
+		var tw := st.create_tween()
+		tw.tween_property(st, "global_position", at + Vector3(sin(a) * 1.5, randf_range(-0.3, 1.1), cos(a) * 1.5), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(st, "scale", Vector3.ZERO, 0.22)
+		tw.tween_callback(st.queue_free)
+	jolt(kick)
+
+
+func jolt(amount: float) -> void:
+	var r := _find_rig() if amount > 0.0 and is_inside_tree() else null
+	if r != null and r.has_method("add_trauma"):
+		r.call("add_trauma", amount)
+
+
+## One of the cutscene kit's sounds, if it is there.
+func scene_cue(id: StringName, db := -4.0, pitch := 1.0) -> void:
+	if is_inside_tree() and SceneSound.has(id):
+		SceneSound.play(self, id, db, pitch)
+
+
+## Her show has not begun: you are too far off, or something stands between you (the bots walk
+## up to her, as you would).
+func waiting() -> bool:
+	return phase == &"show" and not _show_live
+
+
 # --- for subclasses ----------------------------------------------------------------------
 
 func _process_game(delta: float, dist: float) -> void:
 	if done:
 		return
+	_wear_mood(delta)
 	if phase == &"show" and not _show_live:
-		if dist > SHOW_RADIUS:
+		# Nor through a house (the town is all corners): she waits till you can see her, or a
+		# few seconds if something will not get out of the way.
+		var hidden := false
+		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
+			hidden = not clear_view(player.global_position, pony.global_position)
+			_unseen_t += delta
+		if dist > SHOW_RADIUS or hidden:
 			# Too far to see it: she waves you over now and then, and the show waits.
 			_beckon_t -= delta
 			if _beckon_t <= 0.0 and pony != null:
@@ -189,6 +630,9 @@ func _process_game(delta: float, dist: float) -> void:
 		_sky(sky_game)
 		frame_camera(FRAME_SECONDS)
 	t += delta
+	_keep_framed(delta)
+	if _find_rig() != null:
+		_show_shot(delta)
 	if phase == &"show":
 		demo(delta, t - _show_from)
 		if t - _show_from >= show_seconds:
@@ -210,12 +654,45 @@ func hint_point() -> Vector3:
 	return Vector3.INF
 
 
-## The camera eases round to her show for `seconds`, then hands back.
+## The camera eases round to her show for `seconds` and stays with it as she moves, then hands back.
 func frame_camera(seconds: float) -> void:
 	var r := _find_rig()
+	if r != null and demo_focus() != Vector3.INF and r.has_method("frame_point"):
+		_framed = minf(seconds, show_seconds + 0.4)
+		_frame_side = 0.0
+		_keep_framed(0.0)
+
+
+var _framed := 0.0
+var _frame_side := 0.0
+
+
+func _keep_framed(delta: float) -> void:
+	if _framed <= 0.0:
+		return
+	_framed -= delta
+	var r := _find_rig()
 	var at := demo_focus()
-	if r != null and at != Vector3.INF and r.has_method("frame_point"):
-		r.call("frame_point", at, minf(seconds, show_seconds + 0.4))
+	if r != null and at != Vector3.INF:
+		r.call("frame_point", _beside_you(at), maxf(_framed, 0.05))
+
+
+## Look a little past `at`, so it stands beside your own pony in the picture: the lens is right
+## behind you, and aimed dead at her it filmed the back of your head (reel 2026-12-22: in 14 of
+## 14 shows she was behind it).
+func _beside_you(at: Vector3) -> Vector3:
+	var off := at - player.global_position
+	var up := off.y
+	off.y = 0.0
+	var d := off.length()
+	if d < 0.8:
+		return at
+	var turn := asin(clampf(0.24 * (4.5 + d) / d, 0.0, 0.72))
+	if _frame_side == 0.0:
+		# The way that turns the camera least.
+		var f := look_dir()
+		_frame_side = 1.0 if Vector3(f.x, 0, f.z).signed_angle_to(off, Vector3.UP) < 0.0 else -1.0
+	return player.global_position + off.rotated(Vector3.UP, turn * _frame_side) + Vector3(0, up, 0)
 
 
 func _find_rig() -> Object:
@@ -242,6 +719,7 @@ func _sky(on: bool) -> void:
 
 func _exit_tree() -> void:
 	_sky(false)
+	_put_lens_away()
 	ride_end()
 	# Put away unwon: Tumble stops watching and follows you again.
 	if _tumble != null and not won:
@@ -273,24 +751,20 @@ func ask() -> void:
 	frame_camera(FRAME_SECONDS)
 
 
-## THE SAME WIN FOR EVERYONE: a hop, a burst of hearts, the chime.
+## WON: the chime, her face, the camera on her, and her own way of coming over to you (ending()).
 func win() -> void:
 	if done:
 		return
 	done = true
 	won = true
 	_sky(false)
-	pony_act(&"hop")
+	sound(&"ui_confirm")
 	if pony != null:
 		pony_face(player.global_position)
-		for i in 6:
-			# Little hearts (M10: they were pink balls).
-			var h := glow_sprite(&"heart", pony.global_position + Vector3(randf_range(-0.5, 0.5), 1.6 + i * 0.12, randf_range(-0.5, 0.5)),
-				0.32, Color(1.0, 0.45, 0.7))
-			var tw := h.create_tween()
-			tw.tween_property(h, "global_position:y", h.global_position.y + 1.4, 1.0)
-			tw.parallel().tween_property(h, "scale", Vector3.ZERO, 1.0)
-	sound(&"ui_confirm")
+		show_mood(manner(&"end"), OUTRO + OVER_MAX + 1.0)
+		_ending = manner(&"ending")
+		_framed = 0.0
+		_frame_side = 0.0
 	if _tumble != null:
 		_tumble.finished(true)
 	finished.emit(true)
@@ -300,6 +774,7 @@ func win() -> void:
 func fail() -> void:
 	misses += 1
 	sound(&"ui_back")
+	show_mood(manner(&"bad"), 1.8)
 	reset_round()
 
 
@@ -423,32 +898,62 @@ func is_level(p: Vector3, r := 1.5) -> bool:
 ## The nearest open spot to `p` (on the ground), searching rings out to `reach` metres: on
 ## gentle ground if there is any (N40: hourglasses and rings lay up a mountainside).
 ## `apart` keeps it that far from every spot in `from` (N43: two rings pushed off the same tree
-## landed on top of each other).
+## landed on top of each other). Best of all it can be walked to straight from the middle of her
+## game; and it is never the inside of a house for want of anything nearer (reel 2026-12-22:
+## Rarity's gem lay in a parlour with no door).
 func open_spot(p: Vector3, need := 1.0, reach := 10.0, from: Array[Vector3] = [], apart := 0.0) -> Vector3:
 	var crowded := func(c: Vector3) -> bool:
 		for f in from:
 			if flat(c, f) < apart:
 				return true
 		return false
-	if is_open(p, need) and is_level(p) and not crowded.call(p):
-		return on_ground(p)
-	var steep := on_ground(p) if is_open(p, need) else Vector3.INF
-	var r := 1.0
-	while r <= reach:
-		for k in 12:
+	var mid := _arena_c if _arena_c != Vector3.INF and flat(p, _arena_c) < 24.0 else Vector3.INF
+	var steep := Vector3.INF
+	var cut_off := Vector3.INF
+	var r := 0.0
+	while r <= maxf(reach, 14.0):
+		if r > reach and (cut_off != Vector3.INF or steep != Vector3.INF):
+			break
+		for k in (1 if r == 0.0 else 12):
 			var a := TAU * k / 12.0
 			var c: Vector3 = p + Vector3(cos(a), 0, sin(a)) * r
-			if is_open(c, need) and not crowded.call(c):
-				if is_level(c):
-					return on_ground(c)
+			if not is_open(c, need) or crowded.call(c):
+				continue
+			if not is_level(c):
 				if steep == Vector3.INF:
 					steep = on_ground(c)
+			elif mid != Vector3.INF and not open_line(mid, c):
+				if cut_off == Vector3.INF:
+					cut_off = on_ground(c)
+			else:
+				return on_ground(c)
 		r += 1.0
+	# Everything near was round the back of a house: nearer the middle, where you can walk to it
+	# (reel 2026-12-22: Rarity's gem lay behind one, and nothing said so).
+	if cut_off != Vector3.INF:
+		for k: float in [0.8, 0.65, 0.5, 0.35]:
+			for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]:
+				var c := mid + ((p - mid) * Vector3(1, 0, 1)).rotated(Vector3.UP, turn) * k
+				if is_open(c, need) and is_level(c) and not crowded.call(c) and open_line(mid, c):
+					return on_ground(c)
+		return cut_off
 	return steep if steep != Vector3.INF else on_ground(p)
 
 
-## Can she walk straight from a to b (nothing solid on the line, knee to head height)?
+## Can somepony walk straight from a to b: nothing solid on the line, and no wade across the lake
+## (reel 2026-12-22: Soarin's pie stand stood on the far shore)?
 func open_line(a: Vector3, b: Vector3) -> bool:
+	if RnlLayout.active:
+		var n := ceili(flat(a, b) / 1.5)
+		for i in range(1, n):
+			var p := a.lerp(b, float(i) / n)
+			if Wade.wet_at(p.x, p.z):
+				return false
+	return clear_view(a, b)
+
+
+## Nothing solid between a and b, knee to head height.
+func clear_view(a: Vector3, b: Vector3) -> bool:
 	var space := _space()
 	if space == null:
 		return true
@@ -481,7 +986,7 @@ func walled_off(a: Vector3, b: Vector3) -> bool:
 ## found. A hillside is no arena (N40, N41: the DJ's floor went into the hill).
 func arena(radius := 7.0) -> Vector3:
 	var best := on_ground(pony.global_position)
-	var best_n := -1
+	var best_n := -100
 	for ring in [0.0, 4.0, 8.0, 12.0, 17.0]:
 		for k in (1 if ring == 0.0 else 8):
 			var a := TAU * k / 8.0
@@ -497,6 +1002,10 @@ func arena(radius := 7.0) -> Vector3:
 				var rim := c + Vector3(cos(b), 0, sin(b)) * out
 				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
 					n += 1
+			# She walks there in a straight line, and so do you: not round a house (reel
+			# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
+			if ring > 0.0 and not open_line(pony.global_position, c):
+				n -= 9
 			if n > best_n:
 				best_n = n
 				best = on_ground(c)
@@ -722,6 +1231,26 @@ func plant_tree(at: Vector3) -> Node3D:
 func pony_to(at: Vector3, speed := 3.0) -> void:
 	if pony != null and pony.has_method("dash_to"):
 		pony.call("dash_to", at, minf(speed, top_speed()))
+
+
+## In your way in the middle of her own game, she steps out of it (2026-12-22: Mane Allgood stood
+## between two of her bushes, and a straight walk from one to the other ended against her).
+func make_way() -> void:
+	if pony == null or not pony.has_method("is_dashing") or pony.call("is_dashing"):
+		return
+	var to := (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+	if to.length() > 1.5 or to.length() < 0.05:
+		return
+	var body := player as CharacterBody3D
+	var way := (body.velocity if body != null else Vector3.ZERO) * Vector3(1, 0, 1)
+	if way.length() > 0.5 and way.normalized().dot(to.normalized()) < 0.3:
+		return
+	var side := to.normalized().cross(Vector3.UP)
+	for s: float in [1.0, -1.0]:
+		var p := on_ground(pony.global_position + side * 2.2 * s)
+		if is_open(p, 0.6):
+			pony_to(p, 5.0)
+			return
 
 
 func pony_face(at: Vector3) -> void:

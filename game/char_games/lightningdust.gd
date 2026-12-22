@@ -42,6 +42,7 @@ var _fling := -1.0
 func begin() -> void:
 	timeout = 40.0
 	show_seconds = 4.8
+	show_lens = false
 	laps = by_tier(2.6, 3.4, 4.2)
 
 

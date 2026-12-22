@@ -218,9 +218,10 @@ func can_act() -> bool:
 	return st != &"caught" and st != &"worn" and flat(player.global_position, scarf.global_position) < SWIPE
 
 
-## Within reach: close, and low enough to grab (high in a gust it sails over you).
+## Within reach: close, and low enough to grab (high in a gust it sails over you); not out of the
+## air until it has given you the slip three times (reel 2026-12-22: caught in five seconds).
 func _reachable() -> bool:
-	return flat(player.global_position, scarf.global_position) <= GRAB \
+	return (teases <= 0 or st != &"fly") and flat(player.global_position, scarf.global_position) <= GRAB \
 		and scarf.global_position.y - ground(scarf.global_position.x, scarf.global_position.z) < 1.0
 
 

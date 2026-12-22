@@ -189,6 +189,7 @@ func act() -> void:
 	lit[i] = true
 	_paint()
 	if not lit.has(false):
+		say("Oh, well played!")
 		win()
 
 
