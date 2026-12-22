@@ -1,6 +1,7 @@
 extends SceneTree
 ## BAKES THE MIX-AND-MATCH GALLERIES (character customization 2026-12-11). For every adult
-## donor and each part kind (mane, tail, head), the part grafted onto one plain body in the
+## donor (and each hair-only one) and each part kind (mane, tail, head), the part grafted onto
+## one plain body in the
 ## tint keys (ui/style_icon_tint.gd recolours them to hers), into
 ## res://assets/ui/style_icons/part_<kind>_<donor>.png, and the list of donors offering a
 ## distinct part into res://data/part_catalog.json. Run again when the donor list changes:
@@ -20,12 +21,16 @@ const VIEWS := {
 	&"head": [Vector3(0.45, 0.05, -1.0), Vector3(0, 1.68, -0.55), 0.42],
 }
 var only := ""
+## --new: leave the pictures that exist alone.
+var only_new := false
 
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
+		elif a == "--new":
+			only_new = true
 	_run.call_deferred()
 
 
@@ -33,12 +38,18 @@ func _initialize() -> void:
 func _distinct(kind: StringName) -> Array[StringName]:
 	var table := DonorTable.load_table()
 	var seen := {}
+	# The Mane Six's own hair leads the strip: it is what most players look for first (N2).
 	var out: Array[StringName] = []
+	var ids: Array[StringName] = DonorTable.HAIR_ONLY.duplicate()
 	for d: Dictionary in table.donors:
 		var id := StringName(d.get("id", ""))
-		if bool(d.get("foal", false)) or id in DonorTable.NOT_WHOLE:
+		# A filly's head, or one off a body that is not whole, stays out. Their hair is fine: the
+		# Crusaders and Kerfuffle wear adult manes on the shared rig (left out until N2).
+		if kind == &"head" and (bool(d.get("foal", false)) or id in DonorTable.NOT_WHOLE):
 			continue
-		var ps := load(DonorTable.model_path(id)) as PackedScene
+		ids.append(id)
+	for id in ids:
+		var ps := load(DonorTable.part_path(id)) as PackedScene
 		if ps == null:
 			continue
 		var inst: Node = ps.instantiate()
@@ -79,6 +90,8 @@ func _run() -> void:
 		if only != "" and only != String(kind):
 			continue
 		for id in ids:
+			if only_new and FileAccess.file_exists(OUT.path_join("part_%s_%s.png" % [kind, id])):
+				continue
 			var body: Node3D = PonyVisualsScript.build(reg.by_id(StockPaletteScript.IDS[0]),
 				DonorTable.model_path(BASE), {kind: id} if id != BASE else {})
 			if body == null:

@@ -152,7 +152,7 @@ layout_mode = 2
 
 [node name="ManeGrid" type="GridContainer" parent="Layout/Panel/Margin/Column"]
 layout_mode = 2
-columns = 8
+columns = 9
 script = ExtResource("4")
 
 [node name="Mane2Label" type="Label" parent="Layout/Panel/Margin/Column"]

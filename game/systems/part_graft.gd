@@ -48,7 +48,7 @@ static func parts_of(root: Node, kind: StringName) -> Array[MeshInstance3D]:
 ## paint and rig setup. Returns false (body untouched) when the donor or its part is missing.
 static func graft(body: Node3D, kind: StringName, donor_id: StringName) -> bool:
 	var target := _skeleton(body)
-	var path := DonorTable.model_path(donor_id)
+	var path := DonorTable.part_path(donor_id)
 	if target == null or not ResourceLoader.exists(path):
 		return false
 	var donor: Node = (load(path) as PackedScene).instantiate()

@@ -56,6 +56,11 @@ var _round := false
 var _picture_side := PICTURE_SIZE
 
 
+## The side a plain color cell takes, CELL_SIZE unless a crowded step asks for less (set it
+## before set_swatches).
+var cell_side := CELL_SIZE
+
+
 func set_round(on: bool) -> void:
 	_round = on
 	_restyle()
@@ -121,7 +126,7 @@ func set_swatches(colours: Array[Color], labels: Array[String]) -> void:
 		# ("=" for "same as the mane") stays a plain swatch, so one labelled cell does not
 		# blow every swatch in its row up to card size.
 		var worded: bool = not _labels.is_empty() and _labels[i].length() > 2
-		cell.custom_minimum_size = CARD_SIZE if worded else CELL_SIZE
+		cell.custom_minimum_size = CARD_SIZE if worded else cell_side
 		cell.text = _labels[i] if not _labels.is_empty() else ""
 		cell.clip_text = true
 		var index := i
