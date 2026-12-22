@@ -12,6 +12,7 @@
    From Day 2's night, a covered cart leaves Sunny Acres by lantern (world/late_cart.gd). Tail
    it and a warm jar falls off. It is hers: her color comes back and stays, the tag comes off.
    From Day 3, Trixie's cabinet by the farmhouse (`world/vanishing_cabinet.gd`): what goes in comes out gray, and under its paint it is a Sunny Acres crate. That evening you break her out, and the color stays on the grass.
+   From Day 2, Fluttershy's strays on the lawn by the barn (`world/strays.gd`): bunnies keep turning up in Sunny Acres tags, you bring them, and the smallest leads you home to a cottage that is only a painted front with more fronts behind it. The bunnies move in, and there is one more of them every morning.
 7. Day 3: the family's yard is empty. Nopony says a word; the camera holds a beat.
 8. Day 4's dawn: behind Sunny Acres, the Company's cart. In it is your first pony, her color
    and her mark gone, still wearing the tag you tied on her, and the bundle of thank-you

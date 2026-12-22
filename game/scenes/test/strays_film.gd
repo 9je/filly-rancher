@@ -1,0 +1,306 @@
+extends SceneTree
+## FLUTTERSHY'S STRAYS, FILMED IN THE REAL GAME (world/strays.gd). A bot at the keys: it walks
+## softly up to one, jumps for another, turns its back on the third, brings them home, follows the
+## smallest up the lawn and knocks.
+##   -- --out=<abs dir> --part=see|find|three|told|lead|knock|alone|after [--every=0.2]  (run with --fixed-fps 30)   STRAY <what>   STRAY_DONE
+const Boot := preload("res://scenes/test/ps_boot.gd")
+var out := ""
+var part := "find"
+var every := 0.2
+var n := 0
+var next := 0.0
+var ranch: Node3D
+var player: CharacterBody3D
+var rig: Node3D
+var it: Node3D
+var story: Object
+var t0 := 0
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--part="):
+			part = a.substr(7)
+		elif a.begins_with("--every="):
+			every = float(a.substr(8))
+	DirAccess.make_dir_recursive_absolute(out)
+	_run.call_deferred()
+
+
+func _now() -> float:
+	return (Engine.get_process_frames() - t0) / 30.0
+
+
+## A frame of play, filmed when it is due.
+func _frame() -> void:
+	await process_frame
+	if _now() >= next:
+		next = _now() + every
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.resize(800, 450)
+		img.save_jpg(out.path_join("%04d.jpg" % n), 0.88)
+		n += 1
+
+
+func _look(p: Vector3, k := 0.2) -> void:
+	var d := p - player.global_position
+	rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-d.x, -d.z), k)
+
+
+func _to(p: Vector3, near: float, secs: float, soft := false, until := Callable()) -> bool:
+	var end := _now() + secs
+	var ok := false
+	if soft:
+		Input.action_press(&"sneak")
+	while _now() < end and not Cinematic.is_playing():
+		var d := p - player.global_position
+		d.y = 0.0
+		if d.length() < near or until.is_valid() and until.call():
+			ok = true
+			break
+		_look(p)
+		Input.action_press(&"move_forward")
+		await _frame()
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sneak")
+	return ok
+
+
+func _wait(secs: float) -> void:
+	var end := _now() + secs
+	while _now() < end:
+		await _frame()
+
+
+func _until(f: Callable, secs: float) -> bool:
+	var end := _now() + secs
+	while _now() < end:
+		if f.call():
+			return true
+		await _frame()
+	return false
+
+
+func _say(what: String) -> void:
+	print("STRAY %.1f f%d %s state=%s got=%d line=%d down=%s" % [_now(), n, what, it.get("state"), it.call("got"),
+		(it.get("line") as Array).size(), it.call("down")])
+
+
+func _fail(why: String) -> void:
+	_say(why)
+	print("STRAY_FAIL ", why)
+	quit(1)
+
+
+func _end() -> void:
+	_say("end")
+	print("STRAY_DONE %d frames" % n)
+	quit()
+
+
+func _press(a: StringName) -> void:
+	Input.action_press(a)
+	await _wait(0.1)
+	Input.action_release(a)
+
+
+func _at(p: Vector2) -> Vector3:
+	return Vector3(p.x, float(ranch.get("rnl_world").call("height_at", p.x, p.y)) + 0.4, p.y)
+
+
+func _put(p: Vector2, toward: Vector3) -> void:
+	player.global_position = _at(p)
+	var d := toward - player.global_position
+	rig.call("reset_look", atan2(-d.x, -d.z))
+
+
+func _run() -> void:
+	ranch = await Boot.boot(self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	paused = false
+	player = ranch.get("player")
+	rig = (ranch.get("hunt").get("encounters") as Node).get("rig")
+	story = ranch.get("_game_state").get("story")
+	for f in ["has_scoop", "met_fennel", "cine_fluttershy"]:
+		story.call("set_flag", f)
+	var day := 1
+	if part in ["three", "told", "lead", "knock", "alone", "after"]:
+		story.call("set_flag", "stray_met")
+		story.call("set_var", "stray_got", {"told": 3, "three": 0}.get(part, 7))
+	if part in ["lead", "knock", "after"]:
+		story.call("set_flag", "stray_told")
+	if part == "after":
+		story.call("set_flag", "stray_down")
+		story.call("set_var", "stray_day", 1)
+		day = 3
+	if part == "alone":
+		story.call("set_flag", "stray_told")
+		story.call("set_var", "delivered_named_ids", ["fluttershy"])
+		story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["fluttershy"])
+	ranch.get("_world").call("set_elapsed", 1200.0 * day + (690.0 if part == "after" else 330.0))
+	ranch.get("_world").call("pin", 2 if part == "after" else 1, 0)
+	it = ranch.call("strays")
+	_put(Vector2(-84, -26) if part in ["see", "find"] else Vector2(-104, -2), it.call("camp_at"))
+	t0 = Engine.get_process_frames()
+	await call("_" + part)
+
+
+## What there is to see from the farmhouse door, the yard, the mailbox and the pens; both sides of
+## the house.
+func _see() -> void:
+	await _wait(1.0)
+	var h: Vector3 = it.call("house_at")
+	for e: Array in [[Vector2(-80, -24), Vector3(-109, 0, -9)], [Vector2(-88, -12), h], [Vector2(-104, 0), h], [Vector2(-108, -26), h],
+			[Vector2(-104, -42), h], [Vector2(-78, -8), Vector3(-86, 0, -17)], [Vector2(-76, 9), Vector3(-72, 0, 3)], [Vector2(-80, 14), Vector3(-73, 0, 18)]]:
+		_put(e[0], e[1])
+		await _wait(1.4)
+	_end()
+
+
+func _find() -> void:
+	await _wait(1.5)
+	await _to(it.call("camp_at"), 7.0, 14.0)
+	if not await _until(func() -> bool: return story.call("has_flag", "stray_met"), 6.0):
+		return _fail("no hello")
+	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
+	_say("met")
+	await _others()
+
+
+func _others() -> void:
+	# The one on the balloon.
+	_put(Vector2(-92, -14), Vector3(-86, 0, -17))
+	await _wait(1.0)
+	for i in 12:
+		var s: Object = (it.get("strays") as Dictionary).get(1)
+		if s == null or int(s.get("mode")) != 0:
+			break
+		await _to(s.get("at"), 0.7, 4.0)
+		await _press(&"jump")
+		await _wait(0.5)
+	_say("lucky")
+	if (it.get("line") as Array).is_empty():
+		return _fail("no balloon")
+	# The shy one: at a run, then softly.
+	_put(Vector2(-79, 1), Vector3(-72, 0, 3.5))
+	var shy: Object = (it.get("strays") as Dictionary).get(0)
+	if shy == null:
+		await _until(func() -> bool: return (it.get("strays") as Dictionary).has(0), 3.0)
+		shy = (it.get("strays") as Dictionary).get(0)
+	await _to(shy.get("at"), 0.8, 3.0, false, func() -> bool: return int(shy.get("bolts")) > 0)
+	await _wait(1.5)
+	_say("bolted")
+	for i in 6:
+		if int(shy.get("mode")) != 0:
+			break
+		await _to(shy.get("at"), 2.6, 8.0, true, func() -> bool: return int(shy.get("mode")) != 0)
+		await _wait(1.5)
+	_say("shy")
+	if int(shy.get("mode")) == 0:
+		return _fail("never calm")
+	# The other one: look, turn away, look.
+	_put(Vector2(-79, 12), Vector3(-73, 0, 18))
+	var other: Object = (it.get("strays") as Dictionary).get(2)
+	await _wait(1.5)
+	for i in 8:
+		if other == null or int(other.get("mode")) != 0:
+			break
+		var away: Vector3 = player.global_position * 2.0 - (other.get("at") as Vector3)
+		var end := _now() + 0.9
+		while _now() < end:
+			_look(away, 0.3)
+			await _frame()
+		end = _now() + 0.8
+		while _now() < end and int(other.get("mode")) == 0:
+			_look(other.get("at"), 0.3)
+			await _frame()
+		print("STRAY other far=%.1f near=%.1f at=%s me=%s" % [player.global_position.distance_to(other.get("at")), other.get("near"), other.get("at"), player.global_position])
+	_say("other")
+	if other == null or int(other.get("mode")) == 0:
+		return _fail("never came")
+	await _to(_at(Vector2(-90, 6)), 1.5, 8.0)
+	await _wait(3.0)
+	await _to(it.call("camp_at"), 5.0, 9.0)
+	await _until(func() -> bool: return story.call("has_flag", "stray_told"), 8.0)
+	_say("home")
+	if not bool(it.call("all_home")):
+		return _fail("not all home")
+	_end()
+
+
+## The three of them, without the hello.
+func _three() -> void:
+	await _until(func() -> bool: return int(it.get("state")) == 1 and (it.get("_queue") as Array).is_empty(), 10.0)
+	await _others()
+
+
+func _told() -> void:
+	var s: Object = null
+	await _until(func() -> bool: return int(it.get("state")) == 1 and (it.get("_queue") as Array).is_empty(), 10.0)
+	s = it.call("_loose", 2) if not (it.get("strays") as Dictionary).has(2) else (it.get("strays") as Dictionary).get(2)
+	s.set("at", player.global_position + Vector3(1.5, 0, 0))
+	it.call("_join", s)
+	await _to(it.call("camp_at"), 5.0, 9.0)
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 10.0):
+		return _fail("never told")
+	await _until(func() -> bool: return not Cinematic.is_playing(), 40.0)
+	_say("told")
+	await _lead()
+
+
+func _lead() -> void:
+	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+		return _fail("no lead")
+	_say("lead")
+	await _wait(5.0)
+	for i in 30:
+		if int(it.get("state")) != 3:
+			break
+		await _to((it.get("_lead") as Object).get("at"), 4.0, 2.5)
+		await _wait(0.4)
+	if not await _until(func() -> bool: return int(it.get("state")) == 4, 12.0):
+		return _fail("never there")
+	_say("door")
+	await _to(it.call("door_mark"), 1.2, 6.0)
+	await _wait(1.2)
+	print("STRAY offer '%s'" % it.call("offer", player.global_position))
+	if part == "lead":
+		return _end()
+	await _press(&"interact")
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 4.0):
+		return _fail("no knock")
+	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
+	_say("over")
+	await _wait(2.5)
+	await _to(it.call("_h", Vector3(0, 0, 2.5)), 0.6, 5.0)
+	await _to(it.call("_h", Vector3(-3.5, 0, 9.5)), 0.6, 5.0)
+	_look(it.call("house_at"), 1.0)
+	await _wait(2.0)
+	_end()
+
+
+## Straight to the step.
+func _knock() -> void:
+	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+		return _fail("no lead")
+	it.set("_lead_s", 99.0)
+	_put(Vector2(-110, -26), it.call("house_at"))
+	await _lead()
+
+
+func _alone() -> void:
+	await _until(func() -> bool: return int(it.get("state")) == 3, 14.0)
+	await _wait(1.0)
+	await _knock()
+
+
+func _after() -> void:
+	_put(Vector2(-106, -22), it.call("house_at"))
+	await _wait(6.0)
+	await _to(it.call("_h", Vector3(2.5, 0, 8.0)), 1.0, 8.0)
+	await _wait(3.0)
+	_end()
