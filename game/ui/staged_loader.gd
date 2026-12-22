@@ -23,6 +23,11 @@ extends RefCounted
 
 const PRELOAD_PATTERN := "preload\\(\"(res://[^\"]+)\"\\)"
 
+## AHEAD OF THE PLAYER (lag 1A, 2026-12-22: 6 s of every start was reading the ranch's 200 files).
+## The title screen steps one of these while nobody is touching anything, and the loading screen
+## takes it over, wherever it has got to, through take().
+static var _ahead: RefCounted = null
+
 var _path := ""
 var _seen := {}
 ## The walk: [path, expanded] pairs. A path is expanded (its dependencies pushed) once, and
@@ -43,6 +48,34 @@ func _init(path: String) -> void:
 		return
 	_seen[path] = true
 	_stack.append([path, false])
+
+
+## The walk for `path` started ahead (made on the first call).
+static func ahead(path: String) -> RefCounted:
+	if _ahead == null or _ahead._path != path:
+		_ahead = new(path)
+	return _ahead
+
+
+## Hand over the walk for `path`: the one started ahead if there is one, else a new one.
+static func take(path: String) -> RefCounted:
+	var out: RefCounted = _ahead if _ahead != null and _ahead._path == path and not _ahead._done else new(path)
+	_ahead = null
+	return out
+
+
+## One load, unless the next is `stop_at` (too long to hide behind a menu). False when there is
+## nothing more to do ahead.
+func step_ahead(stop_at: String) -> bool:
+	while not _done and not _stack.is_empty():
+		var top: Array = _stack.back()
+		if bool(top[1]) and (top[0] == stop_at or top[0] == _path):
+			return false
+		var had := _order.size()
+		_advance()
+		if _order.size() > had:
+			return true
+	return false
 
 
 func is_done() -> bool:

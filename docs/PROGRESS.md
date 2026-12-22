@@ -246,7 +246,7 @@ On core-loop, all committed. New behavior for the owner to judge: end of DECISIO
 Done since the section below: the late cart and the gray pony's color (N62), cutscene props modelled (N25), Maud's caption (N66), games for Flitter, Milky Way and Night Light, Tumble keeps up (N38), and the automatic quality step's freeze (lag: read the 2026-12-22 06:05 line in the ledger before touching apply_graphics).
 
 OPEN, in order:
-1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); boot on a cold PC is about a minute (perf_cold.gd boot_ms).
+1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); loading is 16 s on the dev PC, 41 s on a simulated first start (title_boot.gd; next biggest: valley_frame.gd _paint_rim 1.1 s and _split_rim 0.7 s, rnl_world props 4 s, the shader tour 3 s warm).
 2. Ponies without a game: mane_allgood, pinkamena.
 3. Unseen in motion: N17, N8, N35; the Everfree gate; Aloe's steam. A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.

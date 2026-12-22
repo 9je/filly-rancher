@@ -50,3 +50,18 @@ func test_a_missing_scene_finishes_with_nothing() -> void:
 	_run(loader, 0.0)
 	assert_true(loader.is_done())
 	assert_null(loader.result())
+
+
+## The title works ahead and the loading screen takes over from where it got to.
+func test_the_loading_screen_takes_over_what_the_title_loaded_ahead() -> void:
+	var ahead = StagedLoaderScript.ahead(FIXTURE)
+	for i in 50:
+		if not ahead.step_ahead(ROOT):
+			break
+	assert_false(ahead.is_done(), "the scene itself is left for the loading screen")
+	assert_false(ahead.loaded_order().has(ROOT), "and so is the big script")
+	var taken = StagedLoaderScript.take(FIXTURE)
+	assert_same(taken, ahead)
+	_run(taken, 0.0)
+	assert_true(taken.result() is PackedScene)
+	assert_not_same(StagedLoaderScript.take(FIXTURE), taken, "handed over once")

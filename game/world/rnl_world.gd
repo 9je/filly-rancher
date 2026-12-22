@@ -187,7 +187,9 @@ func _build_props() -> void:
 	solids.name = "PropSolids"
 	solids.collision_layer = LayersScript.PROPS
 	solids.collision_mask = 0
-	add_child(solids)
+	# The bodies join the world whole, at the end: a shape added to one already in it makes the
+	# engine rebuild the body, and there are thousands (3 s of every boot).
+	_loose = true
 	var missing := 0
 	_find_keep_out()
 	for key: String in placements:
@@ -271,6 +273,10 @@ func _build_props() -> void:
 				mmi.visibility_range_end_margin = 6.0
 			holder.add_child(mmi)
 	_dress(meshes, holder, solids)
+	_loose = false
+	for body: StaticBody3D in [solids, _trunk_body, _canopy_body]:
+		if body != null and body.get_parent() == null:
+			add_child(body)
 	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
 
 
@@ -497,6 +503,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 ## a branch (the square, the orchard). Each crown gets a ball on the CANOPY layer, which only the
 ## camera probes (camera_rig.gd probe_mask), the way the old map's trees had theirs.
 var _canopy_body: StaticBody3D
+var _loose := false
 
 
 func _canopy(xf: Transform3D, mesh: Mesh) -> void:
@@ -509,18 +516,19 @@ func _canopy(xf: Transform3D, mesh: Mesh) -> void:
 		# crown ball right behind her, it pulled in to her head and she vanished (square_s).
 		# The leaves near the lens screen-door away instead (toon.gdshader foliage).
 		_canopy_body.add_to_group(&"lens_passes")
-		add_child(_canopy_body)
+		if not _loose:
+			add_child(_canopy_body)
 	var box := xf * mesh.get_aabb()
 	if box.size.y < 2.0:
 		return  # a sapling or a stump: nothing to sink into
 	var r := minf(minf(box.size.x, box.size.z) * 0.5, box.size.y * 0.4) * 0.85
 	var ball := SphereShape3D.new()
 	ball.radius = r
-	var shape := CollisionShape3D.new()
-	shape.shape = ball
 	var c := box.get_center()
-	shape.position = Vector3(c.x, box.end.y - r * 1.05, c.z)
-	_canopy_body.add_child(shape)
+	# Straight onto the body, no node each: 1,665 of them took a second of every boot.
+	var owner_id := _canopy_body.create_shape_owner(_canopy_body)
+	_canopy_body.shape_owner_set_transform(owner_id, Transform3D(Basis(), Vector3(c.x, box.end.y - r * 1.05, c.z)))
+	_canopy_body.shape_owner_add_shape(owner_id, ball)
 
 
 func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, size: Vector3,
@@ -576,7 +584,8 @@ func _trunks_body() -> StaticBody3D:
 		_trunk_body.collision_layer = LayersScript.PROPS
 		_trunk_body.collision_mask = 0
 		_trunk_body.add_to_group(&"lens_passes")
-		add_child(_trunk_body)
+		if not _loose:
+			add_child(_trunk_body)
 	return _trunk_body
 
 
@@ -1003,12 +1012,17 @@ func _level_pads() -> void:
 		hs.sort()
 		_pads.append([c, float(hs[hs.size() / 2])])
 	_raw_heights = heights.duplicate()
-	for j in h_ny:
-		for i in h_nx:
-			var x := h_origin.x + i * h_step
-			var z := -(h_origin.y + j * h_step)
-			var k := j * h_nx + i
-			heights[k] = _padded(x, z, heights[k])
+	# Only the grid under a pad and its falloff: the rest of the map stays as it is.
+	for pad: Array in _pads:
+		var r := (pad[0] as Rect2).grow(PAD_FALLOFF + h_step)
+		var i0 := clampi(int(floor((r.position.x - h_origin.x) / h_step)), 0, h_nx)
+		var i1 := clampi(int(ceil((r.end.x - h_origin.x) / h_step)) + 1, 0, h_nx)
+		var j0 := clampi(int(floor((-r.end.y - h_origin.y) / h_step)), 0, h_ny)
+		var j1 := clampi(int(ceil((-r.position.y - h_origin.y) / h_step)) + 1, 0, h_ny)
+		for j in range(j0, j1):
+			for i in range(i0, i1):
+				var k := j * h_nx + i
+				heights[k] = _padded(h_origin.x + i * h_step, -(h_origin.y + j * h_step), _raw_heights[k])
 	print("RNL_PADS ", _pads)
 
 
@@ -1057,12 +1071,25 @@ func _trunk_offset(mesh: Mesh, key: String) -> Vector3:
 ## map ... you can walk through the bottom": the backdrop's Everfree trees had a thin post under
 ## the middle of their crowns, metres from the trunk).
 var _trunk_fits := {}
+var _barks := {}
+## Sizes within this of each other share one measurement. Every belt tree has a size of its own,
+## and measuring each one anew (its mesh read back from the graphics card) was 3 s of every boot.
+const FIT_STEP := 1.06
 
 
 func _trunk_fit(mesh: Mesh, scale: float) -> Array:
-	var key := [mesh, snappedf(scale, 0.02)]
-	if _trunk_fits.has(key):
-		return _trunk_fits[key]
+	var step := roundi(log(maxf(scale, 0.0001)) / log(FIT_STEP))
+	var key := [mesh, step]
+	if not _trunk_fits.has(key):
+		_trunk_fits[key] = _measure_trunk(_bark(mesh), pow(FIT_STEP, step))
+	var fit: Array = _trunk_fits[key]
+	return [fit[0], clampf(float(fit[1]) * scale, TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
+
+
+## The mesh's trunk vertices (all of them if none is called a trunk), read once.
+func _bark(mesh: Mesh) -> PackedVector3Array:
+	if _barks.has(mesh):
+		return _barks[mesh]
 	var bark := PackedVector3Array()
 	var all := PackedVector3Array()
 	for si in mesh.get_surface_count():
@@ -1071,8 +1098,12 @@ func _trunk_fit(mesh: Mesh, scale: float) -> Array:
 		all.append_array(v)
 		if m != null and String(m.resource_name).contains("trunk"):
 			bark.append_array(v)
-	if bark.is_empty():
-		bark = all
+	_barks[mesh] = all if bark.is_empty() else bark
+	return _barks[mesh]
+
+
+## [middle, radius per unit of scale].
+func _measure_trunk(bark: PackedVector3Array, scale: float) -> Array:
 	var lo := INF
 	for v in bark:
 		lo = minf(lo, v.y)
@@ -1089,14 +1120,12 @@ func _trunk_fit(mesh: Mesh, scale: float) -> Array:
 		if xs.size() >= 6:
 			break
 	if xs.is_empty():
-		return [Vector3.ZERO, TRUNK_RADIUS]
+		return [Vector3.ZERO, 0.0]
 	var mid := Vector3(_median(xs), 0.0, _median(zs))
 	var off := []
 	for i in xs.size():
-		off.append(Vector2(xs[i] - mid.x, zs[i] - mid.z).length() * scale)
-	var fit := [mid, clampf(_median(off), TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
-	_trunk_fits[key] = fit
-	return fit
+		off.append(Vector2(xs[i] - mid.x, zs[i] - mid.z).length())
+	return [mid, _median(off)]
 
 
 static func _median(a: Array) -> float:
@@ -1135,38 +1164,49 @@ const UNDERLAY_GREEN := Color(0.8, 0.86, 0.38)
 func _pad_underlay() -> void:
 	if _pads.is_empty():
 		return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var step := maxf(h_step, 1.0)
+	var verts := PackedVector3Array()
+	var index := PackedInt32Array()
 	for pad: Array in _pads:
 		var r := (pad[0] as Rect2).grow(PAD_FALLOFF)
 		var nx := int(ceil(r.size.x / step))
 		var nz := int(ceil(r.size.y / step))
-		for i in nx:
-			for j in nz:
-				var x0 := r.position.x + i * step
-				var z0 := r.position.y + j * step
-				var c := [Vector3(x0, 0, z0), Vector3(x0 + step, 0, z0),
-					Vector3(x0 + step, 0, z0 + step), Vector3(x0, 0, z0 + step)]
-				for k: int in [0, 1, 2, 0, 2, 3]:
-					var v: Vector3 = c[k]
-					# Sunk by the bank's own relief: on a steep crumpled bank the height grid's
-					# smooth sample stands above the brush's big flat triangles, and this pale
-					# sheet broke through them in giant jagged shards (docs/MAP_AUDIT.md round 3,
-					# the Night Meadow). A level pad has no relief and keeps the 6 cm.
-					var hc := surface_at(v.x, v.z)
-					var lo_h := hc
-					var hi_h := hc
-					for o: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
-						var hh := surface_at(v.x + o.x, v.z + o.y)
-						lo_h = minf(lo_h, hh)
-						hi_h = maxf(hi_h, hh)
-					v.y = hc - 0.06 - 1.5 * (hi_h - lo_h)
-					st.set_normal(Vector3.UP)
-					st.add_vertex(v)
+		# The heights once, with a rim of one more all round for the relief below.
+		var w := nz + 3
+		var hs := PackedFloat32Array()
+		hs.resize((nx + 3) * w)
+		for i in nx + 3:
+			for j in w:
+				hs[i * w + j] = surface_at(r.position.x + (i - 1) * step, r.position.y + (j - 1) * step)
+		var base := verts.size()
+		for i in nx + 1:
+			for j in nz + 1:
+				# Sunk by the bank's own relief: on a steep crumpled bank the height grid's
+				# smooth sample stands above the brush's big flat triangles, and this pale
+				# sheet broke through them in giant jagged shards (docs/MAP_AUDIT.md round 3,
+				# the Night Meadow). A level pad has no relief and keeps the 6 cm.
+				var at := (i + 1) * w + j + 1
+				var hc := hs[at]
+				var lo_h := minf(minf(minf(hs[at - 1], hs[at + 1]), minf(hs[at - w], hs[at + w])), hc)
+				var hi_h := maxf(maxf(maxf(hs[at - 1], hs[at + 1]), maxf(hs[at - w], hs[at + w])), hc)
+				verts.append(Vector3(r.position.x + i * step, hc - 0.06 - 1.5 * (hi_h - lo_h), r.position.y + j * step))
+				if i < nx and j < nz:
+					var a := base + i * (nz + 1) + j
+					var b := a + nz + 1
+					index.append_array(PackedInt32Array([a, b, b + 1, a, b + 1, a + 1]))
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = index
+	var sheet := ArrayMesh.new()
+	sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mi := MeshInstance3D.new()
 	mi.name = "PadUnderlay"
-	mi.mesh = st.commit()
+	mi.mesh = sheet
 	var m := StandardMaterial3D.new()
 	m.albedo_color = UNDERLAY_GREEN
 	m.roughness = 1.0

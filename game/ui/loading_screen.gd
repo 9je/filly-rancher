@@ -197,7 +197,7 @@ func _ready() -> void:
 	_refresh_text()
 	# Already in memory (Load game reloads the scene that is running): nothing to stage.
 	if not ResourceLoader.has_cached(scene_path):
-		_loader = StagedLoaderScript.new(scene_path)
+		_loader = StagedLoaderScript.take(scene_path)
 
 
 func _exit_tree() -> void:

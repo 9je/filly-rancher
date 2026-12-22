@@ -1245,3 +1245,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Old-map tests retired:** the town row's street and yards, the old round lake's spawn ring, and the old prop families. Nothing in the valley uses them.
 - **Bon Bon picks her own way** (N32): four legs over open ground, never round a house corner, and she waits if you lose sight of her.
 - **No pony's game is laid out in water or across a region's fence** (char_game.gd is_open, walled_off). Soarin's pie stand used to stand outside the Lake's locked fence.
+- **Loading is about half as long.** The title screen loads the ranch's files while you are not touching anything, and the pen self-check no longer runs while a player waits (every test run still does it).

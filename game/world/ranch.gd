@@ -1242,12 +1242,14 @@ func _ready() -> void:
 		prop_count += props.build()
 	if not RnlLayout.active:
 		_lay_street()
-	# The grass darkens at the foot of everything now standing on it (PS10 gap G2).
-	var contact_t := Time.get_ticks_usec()
-	terrain.paint_contact(self)
-	print("RANCH contact painted in %.0f ms, mean %.3f" % [(Time.get_ticks_usec() - contact_t) / 1000.0,
-		terrain.contact_mean()])
-	_lay_ground_cover()
+	# Both are the old map's ground, which the valley does not draw: 1.8 s of every boot for nothing.
+	if not RnlLayout.active:
+		# The grass darkens at the foot of everything now standing on it (PS10 gap G2).
+		var contact_t := Time.get_ticks_usec()
+		terrain.paint_contact(self)
+		print("RANCH contact painted in %.0f ms, mean %.3f" % [(Time.get_ticks_usec() - contact_t) / 1000.0,
+			terrain.contact_mean()])
+		_lay_ground_cover()
 
 	# THE BEAM'S CATCHES, BEFORE THERE IS ANYTHING ON THE MAP TO CATCH. The beam is a child
 	# of the player scene and so has existed since the first line of this function; the
@@ -1287,8 +1289,12 @@ func _ready() -> void:
 	# pen up, drop ponies in it, watch whether they stay, and take it down again. See
 	# _probe_pen_containment() for why this happens at boot in every mode rather than only
 	# in a gate run.
-	await _boot_beat(0.86, "Testing the pen gates")
-	_pen_probe = await _probe_pen_containment()
+	# Not while somebody waits at the loading screen, though: it was 2.5 s of every start (lag 1A).
+	# Every gate and test run, which has no loading screen, still does it.
+	if _paced and not OS.get_cmdline_user_args().has("--pen-probe"):
+		_pen_probe = {"skipped": true}
+	else:
+		_pen_probe = await _probe_pen_containment()
 	await _boot_beat(0.89, "Unpacking your saddlebag")
 
 	# Now the player's actual ranch: what she built, then who lives in it.
@@ -1357,7 +1363,16 @@ var _boot_beat_ms := 0
 ## built ranch gets a _process or a _physics_process from it (the player does not fall, the
 ## clock does not run), and the loading screen, PROCESS_MODE_ALWAYS, is the only thing that
 ## moves. The physics frames the boot already awaits below run unpaused, exactly as before.
+var _boot_times := OS.get_cmdline_user_args().has("--boot-times")
+var _boot_last_ms := 0
+
+
 func _boot_beat(fraction: float, caption: String = "") -> void:
+	# Where loading goes, step by step: -- --boot-times (each line is the step that just ended).
+	if _boot_times:
+		var now := Time.get_ticks_msec()
+		print("BOOT_AT %.3f %5d ms +%d" % [fraction, now, now - _boot_last_ms])
+		_boot_last_ms = now
 	if not _paced:
 		return
 	LoadingScreenScript.report(fraction, caption)
@@ -8716,29 +8731,32 @@ func _report(pony_count: int, prop_count: int) -> void:
 	# and why an empty result is a failure rather than a skip -- the four slots are in
 	# ranch.tscn on every checkout, assetless or not, so a probe that did not run means a
 	# slot that could not be built on.
-	print(("RANCH pen probe ran=%s ponies=%d inside=%s no_clip=%s solid=%s travelled=%.2f " +
-		"worst=(%.2f, %.2f) half=%.2f leash=%.2f")
-		% [_pen_probe.get("ran", false), _pen_probe.get("ponies", 0),
-			_pen_probe.get("inside", false), _pen_probe.get("no_clip", false),
-			_pen_probe.get("solid", false), _pen_probe.get("travelled", 0.0),
-			_pen_probe.get("worst_x", 0.0), _pen_probe.get("worst_z", 0.0),
-			_pen_probe.get("half", 0.0), _pen_probe.get("roam", 0.0)])
-	_set_check(checks, "a pen could be built on a slot and stocked with ponies",
-		bool(_pen_probe.get("ran", false)) and int(_pen_probe.get("ponies", 0)) == PEN_PROBE_PONIES)
-	# THE ANTI-VACUITY GUARD, checked BEFORE the containment result it guards: "everybody is
-	# inside the fence" is trivially true of ponies who never moved at all.
-	_set_check(checks, "the pen probe actually moved its ponies",
-		bool(_pen_probe.get("stressed", false)))
-	_set_check(checks, "every penned pony is still inside her fence after being driven at it",
-		bool(_pen_probe.get("inside", false)))
-	_set_check(checks, "no penned pony is standing inside the fence itself",
-		bool(_pen_probe.get("no_clip", false)))
-	# See _fence_is_solid(): without this one, deleting the pen's colliders outright still
-	# printed RANCH_OK, because the leash alone kept the ponies in.
-	_set_check(checks, "a pen's fence is solid all the way round at pony height",
-		bool(_pen_probe.get("solid", false)))
-	_set_check(checks, "the probe pen was taken back down",
-		bool(_pen_probe.get("torn_down", false)))
+	if _pen_probe.has("skipped"):
+		print("RANCH pen probe skipped (a player is loading)")
+	else:
+		print(("RANCH pen probe ran=%s ponies=%d inside=%s no_clip=%s solid=%s travelled=%.2f " +
+			"worst=(%.2f, %.2f) half=%.2f leash=%.2f")
+			% [_pen_probe.get("ran", false), _pen_probe.get("ponies", 0),
+				_pen_probe.get("inside", false), _pen_probe.get("no_clip", false),
+				_pen_probe.get("solid", false), _pen_probe.get("travelled", 0.0),
+				_pen_probe.get("worst_x", 0.0), _pen_probe.get("worst_z", 0.0),
+				_pen_probe.get("half", 0.0), _pen_probe.get("roam", 0.0)])
+		_set_check(checks, "a pen could be built on a slot and stocked with ponies",
+			bool(_pen_probe.get("ran", false)) and int(_pen_probe.get("ponies", 0)) == PEN_PROBE_PONIES)
+		# THE ANTI-VACUITY GUARD, checked BEFORE the containment result it guards: "everybody is
+		# inside the fence" is trivially true of ponies who never moved at all.
+		_set_check(checks, "the pen probe actually moved its ponies",
+			bool(_pen_probe.get("stressed", false)))
+		_set_check(checks, "every penned pony is still inside her fence after being driven at it",
+			bool(_pen_probe.get("inside", false)))
+		_set_check(checks, "no penned pony is standing inside the fence itself",
+			bool(_pen_probe.get("no_clip", false)))
+		# See _fence_is_solid(): without this one, deleting the pen's colliders outright still
+		# printed RANCH_OK, because the leash alone kept the ponies in.
+		_set_check(checks, "a pen's fence is solid all the way round at pony height",
+			bool(_pen_probe.get("solid", false)))
+		_set_check(checks, "the probe pen was taken back down",
+			bool(_pen_probe.get("torn_down", false)))
 
 	# --- the market ----------------------------------------------------------------------
 	# The building is hand-built like the barn and the farmhouse, so it stands on an

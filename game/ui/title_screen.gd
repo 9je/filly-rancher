@@ -354,7 +354,31 @@ static func _draw_gear(ci: CanvasItem, c: Vector2, r: float) -> void:
 	ci.draw_circle(c, r * 0.32, HouseStyleScript.KEY_FACE)
 
 
+## THE RANCH LOADS WHILE YOU LOOK AT THE TITLE (lag 1A): one small file at a time, only once
+## nothing has been touched for IDLE_BEFORE s, and never the ranch's own script (over a second in
+## one piece), which is left for the loading screen.
+const StagedLoaderScript := preload("res://ui/staged_loader.gd")
+const IDLE_BEFORE := 0.7
+const BIG_SCRIPT := "res://world/ranch.gd"
+var _idle := 0.0
+var _load_ahead := true
+
+
+func _input(_event: InputEvent) -> void:
+	_idle = 0.0
+
+
+func _work_ahead(delta: float) -> void:
+	_idle += minf(delta, 0.1)
+	if not _load_ahead or _idle < IDLE_BEFORE or get_tree().current_scene != self \
+			or LoadingScreenScript.active() or ResourceLoader.has_cached(WORLD_SCENE):
+		return
+	_load_ahead = StagedLoaderScript.ahead(WORLD_SCENE).step_ahead(BIG_SCRIPT)
+
+
 func _process(delta: float) -> void:
+	if is_interactive():
+		_work_ahead(delta)
 	if _art == null:
 		return
 	_art_t += delta
