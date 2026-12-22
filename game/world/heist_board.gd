@@ -39,6 +39,11 @@ var _jar: Node3D
 var _knock := 0.0
 var _faces := {}
 var _call_spot: Marker3D
+## The jobs that are built, by the name of their card.
+const KeyJob := preload("res://world/job_key.gd")
+var key_job: Node3D
+var _phase := -1
+var _way: Marker3D
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -86,17 +91,28 @@ func finish(job: StringName) -> void:
 
 
 func calling() -> bool:
-	return up and not _flag(SEEN)
+	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2)
+
+
+## The job that is on at this hour.
+func _job_now() -> Node3D:
+	return key_job if key_job != null and _flag(SEEN) and bool(key_job.call("due", _phase)) else null
 
 
 ## Where the hammering is, for the trail (ranch.gd _guide_place).
 func spot() -> Node3D:
+	if _flag(SEEN) and _job_now() != null and (_job_now().call("spot") as Vector3) != Vector3.INF:
+		_way.global_position = _job_now().call("spot")
+		return _way
 	return _call_spot
 
 
 func tick(phase: int, day: int) -> void:
 	if not on():
 		return
+	_phase = phase
+	if key_job != null and _flag(SEEN):
+		key_job.call("tick", phase)
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -126,6 +142,11 @@ func _hang() -> void:
 	_board = GameProps.make(&"heist_board")
 	add_child(_board)
 	_board.global_transform = _frame().scaled_local(Vector3.ONE * SIZE)
+	_way = Marker3D.new()
+	add_child(_way)
+	key_job = KeyJob.new()
+	add_child(key_job)
+	key_job.call("setup", self)
 	_call_spot = Marker3D.new()
 	add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
@@ -208,7 +229,7 @@ func _picture(id: StringName, t: Texture2D) -> void:
 func _process(delta: float) -> void:
 	if not up or _busy or player == null:
 		return
-	if calling():
+	if not _flag(SEEN):
 		_knock -= delta
 		var far := player.global_position.distance_to(_b(STAND))
 		if _knock <= 0.0 and far < 70.0 and not Cinematic.is_playing():
@@ -314,6 +335,8 @@ static func _hide(n: Node3D, on: bool) -> void:
 # --- E ------------------------------------------------------------------------------------------
 
 func offer(p: Vector3) -> String:
+	if key_job != null and str(key_job.call("offer", p)) != "":
+		return key_job.call("offer", p)
 	if not up or _busy or Cinematic.is_playing() or not _flag(SEEN) or _flag(JAR):
 		return ""
 	if _story().call("get_var", "her_jar", null) == null:
@@ -324,6 +347,9 @@ func offer(p: Vector3) -> String:
 func use() -> bool:
 	if offer(player.global_position) == "":
 		return false
+	if key_job != null and str(key_job.call("offer", player.global_position)) != "":
+		key_job.call("use")
+		return true
 	_story().call("set_flag", JAR)
 	_put_jar()
 	_snd("jar_down", _jar.global_position, 0.0)

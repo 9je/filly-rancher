@@ -235,3 +235,32 @@ def _c_cello(p):
 for _n, _k, _d in (("key", "gold", _c_key), ("lantern", "sun", _c_lantern), ("hole", "wood_l", _c_hole),
                    ("cloud", "sky", _c_cloud), ("cake", "pink", _c_cake), ("cello", "violet", _c_cello)):
     _card(_n, _k, _d)
+
+
+@model("heist_ring")
+def _():
+    """The Mayor's keys, hung by the ring from the back of her chair: origin where it hangs, .5 long, flat
+    on x and y. Key: the one with the heart, which comes off. Carrot: what goes on instead. Two small ones stay."""
+    def key(p, key_, at, ang, s, heart):
+        M = xf(at, (0, 0, ang))
+        if heart:
+            p.plate("pink", heart_pts(.075 * s), .03, M=M @ xf((0, -.09 * s, 0)), bevel=.006)
+            p.plate("pink_l", heart_pts(.035 * s), .036, M=M @ xf((0, -.085 * s, 0)), bevel=.004)
+        else:
+            p.plate(key_, disc(.05 * s), .022, M=M @ xf((0, -.06 * s, 0)), bevel=.005)
+        p.plate(key_, [(-.014 * s, -.3 * s), (.014 * s, -.3 * s), (.014 * s, -.12 * s), (-.014 * s, -.12 * s)], .024, M=M, bevel=.004)
+        for y in (-.29, -.24):
+            p.plate(key_, [(.01 * s, (y - .014) * s), (.062 * s, (y - .014) * s), (.062 * s, (y + .014) * s), (.01 * s, (y + .014) * s)], .024, M=M, bevel=.003)
+    p = Part("Ring", sharp=50)
+    p.ring("steel", .085, .011, (0, -.08, 0), rot=(90, 0, 0), seg=16, rs=6)
+    key(p, "steel", (-.05, -.15, .012), -24, .8, False)
+    key(p, "wood_d", (.055, -.15, -.012), 26, .7, False)
+    q = Part("Key", pivot=(0, -.155, .02), sharp=50)
+    key(q, "gold", (0, -.155, .02), 0, 1.25, True)
+    c = Part("Carrot", pivot=(0, -.155, .02), sharp=60)
+    c.lathe("carrot", [(0, -.36), (.012, -.33), (.03, -.25), (.046, -.14), (.05, -.07), (.034, -.03), (0, -.025)], 12, at=(0, -.155, .02))
+    for y, w in ((-.12, .1), (-.2, .078), (-.28, .05)):
+        c.box("carrot_d", (w * .55, .008, .01), (.01, -.155 + y, .02 + w * .48), bevel=.002)
+    for a in (-28, 0, 28):
+        c.leaf("leaf_l", .15, .05, at=(0, -.185, .02), rot=(0, 0, a))
+    return [p, q, c]

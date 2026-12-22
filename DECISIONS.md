@@ -1362,3 +1362,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Six jobs: Trixie's key, Derpy's lantern (guards' rounds), Maud's hole, Dash's cloud (roof), Pinkie's cake (empty hall), Octavia's cello (noise). Three are enough to go.
 
 - 2026-12-22 -- **Helper worktrees live inside the repo.** Owner: "i dont want projects to escape bounds". `tools/agent_worktree.sh` now makes `.worktrees/<name>` (gitignored); 18 merged ones deleted, the rest moved in. Remove each once its branch is merged.
+- 2026-12-22 -- **Trixie's key is a stealth game at her own stage** (world/job_key.gd), not the box trick first written in docs/HEIST.md: the Mayor's keys hang on the chair beside her, tricks hold her eyes, she looks round between them. Tiptoe during a trick, stand still when she looks, or be behind the hedge. Caught costs only the walk from the back row, and tricks get longer each time. If you sent Trixie the Mayor hums at an empty stage; stop when she stops. She goes home with a carrot on her ring.
+- Only real running (over 4.2 m/s) is loud: letting go of tiptoe while still sliding to a stop used to count.
