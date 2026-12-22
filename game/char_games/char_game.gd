@@ -393,7 +393,14 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
 	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.45, 0))
 	q.collision_mask = PROPS_MASK | 1
-	return space.intersect_shape(q, 1).is_empty()
+	if not space.intersect_shape(q, 1).is_empty():
+		return false
+	# A roof overhead: houses are hollow shells, so the middle of a room touched no wall and
+	# read as open ground (2026-12-21: hats, hourglasses and rocks were laid out indoors).
+	var g := on_ground(p) + Vector3(0, 0.5, 0)
+	var up := PhysicsRayQueryParameters3D.create(g, g + Vector3(0, 16.0, 0), PROPS_MASK | 1)
+	up.hit_back_faces = true
+	return space.intersect_ray(up).is_empty()
 
 
 ## Gentle ground: nowhere `r` metres round `p` stands more than a shallow slope off it.
@@ -457,16 +464,19 @@ func arena(radius := 7.0) -> Vector3:
 			var c: Vector3 = pony.global_position + Vector3(cos(a), 0, sin(a)) * ring
 			if not is_open(c, 1.2):
 				continue
+			# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
+			# middle of the ring went unseen, and walls of rocks were laid round it).
 			var n := 0
-			for j in 12:
-				var b := TAU * j / 12.0
-				var rim := c + Vector3(cos(b), 0, sin(b)) * radius
-				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * radius + 0.1 and is_open(rim, 0.8):
+			for j in 24:
+				var out: float = [1.0, 0.7, 0.4][0 if j < 12 else (1 if j < 19 else 2)] * radius
+				var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
+				var rim := c + Vector3(cos(b), 0, sin(b)) * out
+				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
 					n += 1
 			if n > best_n:
 				best_n = n
 				best = on_ground(c)
-			if n == 12:
+			if n == 24:
 				_arena_c = best
 				return best
 	_arena_c = best

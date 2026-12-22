@@ -47,9 +47,12 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
-	var plan := [[4.5, 1.0], [-6.0, 6.0], [5.5, 10.0], [-4.0, 15.0]]
+	# Round one open middle, so every dash is a clear run (N40: they stood behind houses and up
+	# the hill). His own is the nearest to him.
+	var mid := arena(8.0)
+	var plan := [[4.5, -5.5], [-6.0, -1.5], [5.5, 2.5], [-4.0, 6.5]]
 	for p in plan:
-		var at := open_spot(her + across * p[0] + toward * p[1], 0.9)
+		var at := open_spot(mid + across * p[0] + toward * p[1], 0.9, 6.0, posts, 3.0)
 		posts.append(at)
 		model(&"pedestal", at)
 		_hourglass(at + Vector3(0, 1.0, 0))

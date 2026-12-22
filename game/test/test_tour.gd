@@ -66,11 +66,13 @@ func test_the_words_are_few() -> void:
 
 
 ## C2 (owner playtest 2026-12-20): the old sky landing played instead of the wall smash. In
-## the valley sky_events never drops Derpy; the tour's Market stop plays the wall smash.
+## the valley sky_events never drops Derpy; the Market plays the wall smash, but not on
+## the tour itself (N10, 2026-12-21: "happened really early"): after it.
 func test_no_sky_landing_in_the_valley() -> void:
 	var sky := preload("res://world/sky_events.gd")
 	assert_false(sky.derpy_allowed(false, true), "never in the valley")
 	assert_true(sky.derpy_allowed(false, false), "the old map keeps it")
 	assert_false(sky.derpy_allowed(true, false))
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
-	assert_true(src.contains("&\"tour_market\" and RnlLayout.active"), "the tour's Market stop plays Derpy")
+	assert_false(src.contains("_tour_derpy"), "the tour's Market stop does not play Derpy")
+	assert_true(src.contains("not _game_state.story.has_flag(TourScript.DONE)"), "she waits for the tour to end")

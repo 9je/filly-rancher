@@ -13,9 +13,10 @@ extends Node3D
 ## Never during a menu, a talk, the Palace or another cinematic; at most one per EVENT_GAP.
 
 const DERPY := "res://data/ponies/derpyhooves.tres"
-const DASH := "res://data/ponies/rainbowdash.tres"
 const RAINBOW_SHADER := preload("res://shaders/rainbow.gdshader")
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
+const FlyPoseScript := preload("res://encounters/fly_pose.gd")
+const WingOpenScript := preload("res://encounters/wing_open.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 ## The Rainboom's cutaway: a lens on the open slope south of the plaza (metres over the
@@ -52,7 +53,7 @@ func _process(delta: float) -> void:
 	_wait = _rng.randf_range(EVENT_GAP.x, EVENT_GAP.y)
 	# NEVER IN THE VALLEY (owner playtest 2026-12-20, C2: "I just saw the old one from before
 	# where she lands down from the sky"). In the RnL valley Derpy's scene is the wall smash at
-	# the Market (the tour plays it on Day 1, ranch.gd _tour_derpy); only the Rainboom is here.
+	# the Market (ranch.gd _derpy_find); only the Rainboom is here.
 	if _next == 0 and derpy_allowed(_opening_seen(), RnlLayout.active):
 		derpy_crash()
 	else:
@@ -334,14 +335,7 @@ func sonic_rainboom() -> void:
 	var mid := eye + fwd * 42.0 + Vector3.UP * 18.0
 	var a := mid - side * 55.0 + Vector3.UP * 5.0
 	var b := mid + side * 55.0 - Vector3.UP * 3.0
-	var dash := _body(DASH)
-	if dash == null:
-		_busy = false
-		return
-	dash.scale = Vector3.ONE * 2.2
-	dash.global_position = a
-	dash.look_at(b, Vector3.UP)
-	_play(dash, &"gallop")
+	var dash := _flying_dash(a, b)
 	var trail := _trail()
 	var streak := 2.6
 	# A LONG LENS ON HER, THEN THE BOOM (Fable AAA round 1, #10: "Rainbow Dash is a 30 px
@@ -367,6 +361,20 @@ func sonic_rainboom() -> void:
 		0.9, 0.0, 6.0)
 	fade.tween_callback(trail.queue_free)
 	_busy = false
+
+
+## Rainbow Dash as her own scene flies her: nose first, forelegs out, hind legs trailing, the
+## spread wings beating (N15: she was built for the ground, tail first, and galloping on air).
+func _flying_dash(a: Vector3, b: Vector3) -> Node3D:
+	var dash := StageActor.spawn(self, &"rainbowdash", a)
+	dash.scale = Vector3.ONE * 2.2
+	dash.look_at(b, Vector3.UP)
+	var sk := dash.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	PonyWings.set_spread(dash.body, true)
+	for pose: SkeletonModifier3D in [WingOpenScript.attach(sk), FlyPoseScript.attach(sk)]:
+		pose.influence = 1.0
+	dash.express(&"grin", 0.1)
+	return dash
 
 
 func _trail() -> MeshInstance3D:

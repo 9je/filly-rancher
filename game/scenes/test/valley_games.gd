@@ -32,9 +32,10 @@ func _ids() -> Array[StringName]:
 	if args.has("ponies"):
 		for p in String(args["ponies"]).split(","):
 			out.append(StringName(p))
-		return out
 	for f in DirAccess.get_files_at("res://char_games"):
 		var id := f.get_basename()
+		if args.has("ponies"):
+			break
 		if f.ends_with(".gd") and id not in ["char_game", "registry", "tumble_helper", "kerfuffle"]:
 			out.append(StringName(id))
 	if args.has("part"):
@@ -122,10 +123,12 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 	var t := 0.0
 	var dt := 1.0 / 60.0
 	var since := 0.0
+	var bumps := {}
 	var was := Vector3.INF
 	var stuck := 0.0
 	var side := 1.0
 	var side_t := 0.0
+	var tries := 0
 	var cam := Camera3D.new()
 	holder.add_child(cam)
 	cam.make_current()
@@ -151,10 +154,16 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 			if stuck > 0.35:
 				stuck = 0.0
 				side = -side
-				side_t = 0.7 + 0.5 * randf()
+				tries += 1
+				side_t = minf(0.5 + 0.35 * tries, 3.5) * (0.7 + 0.6 * randf())
 		was = player.global_position
 		player.velocity = Vector3(v.x, player.velocity.y - 18.0 * dt, v.z)
 		player.move_and_slide()
+		for ci in player.get_slide_collision_count():
+			var col := player.get_slide_collision(ci)
+			if absf(col.get_normal().y) < 0.5 and col.get_collider() is Node:
+				var nm := String((col.get_collider() as Node).get_path()).right(70)
+				bumps[nm] = int(bumps.get(nm, 0)) + 1
 		var look: Vector3 = b.get("look", pony.global_position)
 		if look == Vector3.INF:
 			look = pony.global_position
@@ -169,8 +178,8 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 	if ok:
 		print("VALLEY %s spot %d (%.0f,%.0f) WON %.0f s misses %d" % [id, n, at.x, at.z, t, g.misses])
 	else:
-		print("VALLEY %s spot %d (%.0f,%.0f) LOST misses %d player %s pony %s bot %s" % [id, n, at.x, at.z,
-			g.misses, player.global_position.snapped(Vector3.ONE * 0.1), pony.global_position.snapped(Vector3.ONE * 0.1), g.bot(true)])
+		print("VALLEY %s spot %d (%.0f,%.0f) LOST misses %d player %s pony %s BUMPS %s" % [id, n, at.x, at.z,
+			g.misses, player.global_position.snapped(Vector3.ONE * 0.1), pony.global_position.snapped(Vector3.ONE * 0.1), "%s bumps %s" % [g.bot(true), bumps]])
 	cam.current = false
 	holder.queue_free()
 	await process_frame

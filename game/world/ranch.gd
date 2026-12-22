@@ -11201,27 +11201,7 @@ func _tour_tick() -> void:
 	if d > TourScript.ARRIVE_M:
 		return
 	story.set_flag(String(step["flag"]))
-	# DERPY AT THE MARKET (owner playtest 2026-12-20, C2: the wall smash was never seen; it
-	# waited for a Day 2 walk-up). Arriving at the Market on the tour, the mail arrives first.
-	if StringName(step["id"]) == &"tour_market" and RnlLayout.active \
-			and not story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)):
-		_tour_derpy(String(step["beat"]))
-		return
 	_tour_beat(where.global_position, String(step["beat"]))
-
-
-## Where the steward stands for Derpy's crash: south-west of the Market's south wall, facing it,
-## so she is in the scene's wide shots and Derpy waves at her on the way in.
-const TOUR_DERPY_MARK := Vector3(-64.0, 0.0, 20.0)
-
-
-func _tour_derpy(beat: String) -> void:
-	_game_state.story.set_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY))
-	var at := _ground_point(TOUR_DERPY_MARK) + Vector3(0, 0.1, 0)
-	var to_wall := Vector3(-59.0, at.y, 16.0) - at
-	_place_player(at, atan2(-to_wall.x, -to_wall.z))
-	await _play_derpy_opening()
-	BarkScript.pop(people.npc(&"tumble") if people != null else null, beat, 3.0)
 
 
 ## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
@@ -11287,16 +11267,19 @@ func _gate_lures(delta: float) -> void:
 			k += 1
 
 
-## DERPY IS A BIG FIND (owner 2026-12-18): from Day 2, the first time the player walks up to
+## DERPY IS A BIG FIND (owner 2026-12-18): after the tour, the first time the player walks up to
 ## the Market, the mail arrives at speed into its wall. Once a save (story flag cine_derpyhooves).
 const DERPY_FIND_AT := Vector2(-59.0, 22.0)
 const DERPY_FIND_RADIUS := 16.0
+const DERPY_MARK := Vector3(-64.0, 0.0, 20.0)
 
 
 func _derpy_find() -> void:
 	if not _interactive or not RnlLayout.active or _derpy_opening_on or _world == null:
 		return
-	if _world.cycle_index() < 1:
+	# Not on the tour (N10: "happened really early", two minutes in): the first walk back to the
+	# Market once your first pony has a home, or any walk there from Day 2.
+	if _world.cycle_index() < 1 and not _game_state.story.has_flag(TourScript.DONE):
 		return
 	var flag := CanonSpotsScript.flag(CanonSpotsScript.DERPY)
 	if _game_state.story.has_flag(flag):
@@ -11306,6 +11289,11 @@ func _derpy_find() -> void:
 	if Cinematic.shared(get_tree()).playing or people.is_talking() or not _no_other_menu_open():
 		return
 	_game_state.story.set_flag(flag)
+	# South-west of the Market's south wall, facing it: in the scene's wide shots, and Derpy
+	# waves at her on the way in. (The scene opens on a cut, so the step is never seen.)
+	var at := _ground_point(DERPY_MARK) + Vector3(0, 0.1, 0)
+	var to_wall := Vector3(-59.0, at.y, 16.0) - at
+	_place_player(at, atan2(-to_wall.x, -to_wall.z))
 	_play_derpy_opening()
 
 
