@@ -55,6 +55,8 @@ const CUES := {
 	&"boulder_plonk": {"path": "maud/boulder_plonk.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
 	&"maud_open": {"path": "maud/maud_open.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
 	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
+	# The valley losing a patch of its color (world/gray_valley.gd; tools/synth/gray_sfx.py).
+	&"color_drain": {"path": "gray/color_drain.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	# Fluttershy: cartoon chirps, synthesized (FM sweeps, no recordings).
 	&"chirps": {"path": "fluttershy/chirps.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	# Pinkie Pie (tools/make_scene_sounds.py, synthesised).

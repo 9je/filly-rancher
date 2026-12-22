@@ -12,6 +12,7 @@ render_mode cull_back, depth_draw_opaque, specular_disabled, alpha_to_coverage;
 #include "res://shaders/bounce.gdshaderinc"
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
+#include "res://shaders/gray.gdshaderinc"
 
 global uniform float dread;
 // 0 by day, 1 after dark: set by NightLights. Lights the windows painted into a house's
@@ -63,6 +64,8 @@ uniform float hair_shine : hint_range(0.0, 1.0) = 0.0;
 uniform float rim_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float rim_width : hint_range(0.0, 1.0) = 0.22;
 uniform bool spectral = false;
+// Ponies and little animals: they still have theirs when the valley has not (gray.gdshaderinc).
+uniform bool keeps_color = false;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.0;
 // BAKED AO (P8; tools/blender_props/bake_ao.py): the props and buildings carry a Cycles ambient
 // occlusion map on their second UV set, beside the model as <name>_ao.png; ToonStyler hands it
@@ -441,6 +444,9 @@ void fragment() {
 		// Toward a slightly cool grey, not neutral: dread reads as damp, not as sepia.
 		vec3 grey = vec3(lum) * vec3(0.96, 0.99, 1.02);
 		rgb = mix(rgb, grey, clamp(dread, 0.0, 1.0) * 0.62);
+	}
+	if (!spectral && !keeps_color) {
+		rgb = drained(rgb, ground_pos);
 	}
 	float lit_window = 0.0;
 	if (use_windows && night_glow > 0.0) {

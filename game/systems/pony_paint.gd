@@ -287,8 +287,10 @@ static func _material_for(r: int, src: Material, look: PonyLook, donor: Dictiona
 			return _eye(src, look, donor)
 		Role.MOUTH, Role.NONE:
 			if src is StandardMaterial3D:
-				return ToonStylerScript.to_toon(src as StandardMaterial3D,
+				var mouth := ToonStylerScript.to_toon(src as StandardMaterial3D,
 					ToonStylerScript.PRESETS[&"flat"])
+				mouth.set_shader_parameter(&"keeps_color", true)
+				return mouth
 	return null
 
 
@@ -297,6 +299,7 @@ static func _toon(c: Color, r: int) -> ShaderMaterial:
 	var px: float = float(OUTLINE_PX.get(r, 0.0)) * ToonStylerScript.outline_scale
 	if px > 0.0:
 		m.next_pass = ToonStylerScript.make_outline(c, null, px, 42.0)
+		(m.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
 		(m.next_pass as ShaderMaterial).set_shader_parameter(&"darken",
 			float(PONY.get("line_value", 0.45)))
 		# Her far-off twin, without the pass (ToonStyler.BARE_META).
@@ -308,6 +311,7 @@ static func _flat_toon(c: Color, r: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TOON
 	m.set_shader_parameter(&"albedo", c)
+	m.set_shader_parameter(&"keeps_color", true)
 	# The same cel as every other pony (ToonStyler's pony preset; Fable round 4 zoom: the
 	# player and the crowd, painted here, kept the soft band, the stair-stepped self-shadow
 	# and the faint line after the canon ponies had lost them).

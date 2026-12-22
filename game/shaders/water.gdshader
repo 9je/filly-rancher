@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_back, depth_draw_opaque, specular_disabled;
 
+#include "res://shaders/gray.gdshaderinc"
 global uniform float dread;
 
 uniform vec3 centre = vec3(0.0);
@@ -35,7 +36,7 @@ void fragment() {
 	c += vec3(0.12) * smoothstep(0.82, 0.98, band) * (1.0 - edge);
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum) * vec3(0.92, 0.95, 1.0), clamp(dread, 0.0, 1.0) * 0.6);
-	ALBEDO = c;
+	ALBEDO = drained(c, world_pos);
 	ROUGHNESS = 0.9;
 	ALPHA = opacity;
 }

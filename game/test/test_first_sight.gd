@@ -1,0 +1,73 @@
+extends GutTest
+## THE FIRST SIGHT (world/first_sight.gd): who it is, and when the door is open.
+
+const Sight := preload("res://world/first_sight.gd")
+
+
+class FakeStory extends RefCounted:
+	var vars := {}
+	var flags := {}
+	func get_var(k: String, d: Variant = null) -> Variant:
+		return vars.get(k, d)
+	func set_var(k: String, v: Variant) -> void:
+		vars[k] = v
+	func has_flag(k: String) -> bool:
+		return flags.has(k)
+	func set_flag(k: String, on := true) -> void:
+		flags[k] = on
+
+
+class FakeState extends RefCounted:
+	var story := FakeStory.new()
+
+
+class FakeRecital extends Node:
+	var sent: Array = []
+	func _sent() -> Array:
+		return sent
+
+
+class FakeRanch extends Node3D:
+	var _game_state := FakeState.new()
+	var r := FakeRecital.new()
+	func recital() -> Node:
+		return r
+
+
+var ranch: FakeRanch
+var sight: Node3D
+
+
+func before_each() -> void:
+	ranch = add_child_autofree(FakeRanch.new())
+	ranch.add_child(ranch.r)
+	sight = Sight.new()
+	ranch.add_child(sight)
+	sight.setup(ranch, null)
+
+
+func test_the_last_one_with_a_name_goes_in_and_never_the_gray_one() -> void:
+	ranch.r.sent = ["bonbon", "lyra"]
+	assert_eq(sight.pick(), &"lyra")
+	ranch._game_state.story.vars["first_placed"] = {"inst": {"data_id": "lyra"}}
+	assert_eq(sight.pick(), &"bonbon")
+
+
+func test_with_nopony_named_it_is_one_from_the_road_and_she_stays_the_same() -> void:
+	assert_eq(sight.pick(), &"carrottop")
+	ranch._game_state.story.vars["fs_her"] = "trixie"
+	ranch.r.sent = ["lyra"]
+	assert_eq(sight.pick(), &"trixie")
+
+
+func test_not_before_day_six_not_if_you_sent_nopony_and_only_once() -> void:
+	sight._day = 5
+	assert_false(sight.due(), "nopony sent")
+	ranch._game_state.story.vars["sent_looks"] = [["ffffff", "000000"]]
+	assert_true(sight.due())
+	sight._day = 4
+	assert_false(sight.due())
+	sight._day = 9
+	sight._done("heist")
+	assert_false(sight.due())
+	assert_eq(ranch._game_state.story.vars["reveal_route"], "heist")

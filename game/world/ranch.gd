@@ -2549,6 +2549,38 @@ func rainbow_factory() -> Node3D:
 	return _rainbow_factory
 
 
+## WHAT IS BEHIND SUNNY ACRES' DOOR (world/first_sight.gd, docs/REVEAL.md): from Day 6's night.
+const FirstSightScript := preload("res://world/first_sight.gd")
+var _first_sight: Node3D = null
+
+
+func first_sight() -> Node3D:
+	if _first_sight == null and player != null:
+		_first_sight = FirstSightScript.new()
+		add_child(_first_sight)
+		_first_sight.call("setup", self, player)
+	return _first_sight
+
+
+## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
+const GrayValleyScript := preload("res://world/gray_valley.gd")
+var _gray_valley: Node = null
+
+
+func gray_valley() -> Node:
+	if _gray_valley == null and _game_state != null and _interactive:
+		_gray_valley = GrayValleyScript.new()
+		add_child(_gray_valley)
+		_gray_valley.call("setup", self)
+	return _gray_valley
+
+
+## Nothing open, nopony talking, and she is out in the valley: a scene may start.
+func scene_free() -> bool:
+	return not _in_palace and _no_other_menu_open() and (people == null or not people.is_talking()) \
+		and not (_deep != null and bool(_deep.get("inside")))
+
+
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
 ## her stay in the valley.
 func in_the_wood(on: bool) -> void:
@@ -4463,6 +4495,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
+	if not blank and gray_valley() != null:
+		var share: int = _gray_valley.call("sent", rarity)
+		if share > 0:
+			_economy.grant(share)
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice
 	# carries a data_id the moment she answers the Survey, long before anyone has been
@@ -6864,6 +6900,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null:
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _first_sight != null and player != null:
+		door = _first_sight.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7064,7 +7102,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.KNOCK:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
-				or _spike_hoard != null and bool(_spike_hoard.call("use"))
+				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
+				or _first_sight != null and bool(_first_sight.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11596,6 +11635,10 @@ func _v1_tick(delta: float) -> void:
 			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 		if rainbow_run() != null:
 			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
+		if first_sight() != null:
+			_first_sight.call("tick", _world.phase(), _world.cycle_index())
+		if gray_valley() != null:
+			_gray_valley.call("tick")
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
