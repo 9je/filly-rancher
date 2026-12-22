@@ -2533,6 +2533,20 @@ func deep_everfree() -> Node3D:
 	return _deep
 
 
+## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
+## the story opens it yet: enter() stands her in it, leave() puts her back.
+const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
+var _rainbow_factory: Node3D = null
+
+
+func rainbow_factory() -> Node3D:
+	if _rainbow_factory == null and player != null:
+		_rainbow_factory = RainbowFactoryScript.new()
+		add_child(_rainbow_factory)
+		_rainbow_factory.call("setup", self, player)
+	return _rainbow_factory
+
+
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
 ## her stay in the valley.
 func in_the_wood(on: bool) -> void:
