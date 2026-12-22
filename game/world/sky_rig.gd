@@ -183,7 +183,7 @@ const WEATHER_AMBIENT_MIX: Array[float] = [0.0, 0.4, 0.4, 0.4]
 ## A tint the sky is LERPED toward cannot leave the gamut, so nothing clamps, every phase
 ## keeps its own hour at the horizon, and CLEAR stays the cleanest sky there is.
 const HORIZON_TINT: Array[Color] = [
-	Color(1.0, 0.83, 0.77),
+	Color(1.0, 0.77, 0.80),
 	Color(0.68, 0.85, 1.0),
 	Color(1.0, 0.72, 0.42),
 	Color(0.10, 0.12, 0.22),
