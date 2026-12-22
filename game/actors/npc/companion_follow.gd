@@ -145,7 +145,7 @@ func leap_to(me: Vector3, at: Vector3, clear: Callable) -> Vector3:
 			break
 		if d >= 3.0 and bool(clear.call(trail[i])):
 			return trail[i]
-	return at if flat(at - me).length() <= 9.0 and bool(clear.call(at)) else Vector3.INF
+	return at if flat(at - me).length() <= 14.0 and bool(clear.call(at)) else Vector3.INF
 
 
 ## A breadcrumb to be set down on when she is lost: the newest one between 12 and 26 m from

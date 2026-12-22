@@ -1,7 +1,7 @@
 extends SceneTree
 ## TUMBLE BEHIND A HOPPING PLAYER (playtest 2026-12-21 N38: "a teleporting mess ... as you bhop
-## around looks like shit"), then stopped beside her (N17). A camera ahead of the player looks
-## back at both. JUMP lines: she moved further in one tick than her top speed allows.
+## around looks like shit"), then stopped beside her (N17). A camera to the side holds
+## them both. JUMP lines: she moved further in one tick than her top speed allows.
 ##   -s res://scenes/test/tumble_chase.gd -- --out=<dir>    CHASE_DONE jumps=<n> seen=<n> far=<m>
 const Boot := preload("res://scenes/test/ps_boot.gd")
 
@@ -63,8 +63,10 @@ func _run() -> void:
 		v.y = 0
 		if v.length() > 1.0:
 			dir = dir.slerp(v.normalized(), 0.05).normalized()
-		cam.global_position = player.global_position + dir * 4.5 + Vector3(0, 2.2, 0)
-		cam.look_at(player.global_position - dir * 2.0 + Vector3(0, 0.8, 0))
+		# From above and to the side, both of them in it.
+		var mid := (player.global_position + t.global_position) * 0.5
+		cam.global_position = mid + dir.cross(Vector3.UP) * (4.0 + gap * 0.6) + Vector3(0, 3.5 + gap * 0.4, 0)
+		cam.look_at(mid + Vector3(0, 0.6, 0))
 		if ticks == 540:
 			Input.action_release(&"move_forward")
 			Input.action_release(&"jump")
