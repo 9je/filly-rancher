@@ -53,6 +53,9 @@ static func boot(tree: SceneTree) -> Node:
 	var story: Object = ranch.call("get_story")
 	if story != null:
 		story.call("set_flag", "arrival_flyover")
+		# Nor the Mayor's welcome and tour, nor Derpy's scene after it.
+		for f: String in ["intro_mayor", "tour_done", "cine_derpyhooves"]:
+			story.call("set_flag", f)
 	var cs: Node = ranch.get("creation_screen")
 	if cs != null and bool(cs.call("is_open")):
 		cs.call("confirm")

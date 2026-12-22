@@ -224,7 +224,7 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - Checked, not reproduced: full pen, post-casino ranch, five minutes standing.
 - Next: the owner's perf CSV from the 15 fps machine (F3 / %APPDATA%\Godot\app_userdata\Filly Rancher\perf\) decides whether GPU (shadows, triangles) or CPU is the wall there.
 
-## 2026-12-21 night: RESUME HERE (handoff for a fresh session)
+## 2026-12-21 night: earlier handoff (superseded below)
 Owner: "continue dev overnight until you hit usage limit". Weekly usage: do not pause early; work until the limit actually stops you. Lag is issue 1A. No builds unless asked. Playtest notes N1-N69 (docs/playtest-2026-12-21.md) are log-only.
 
 Done tonight (all pushed to core-loop and master, last 855c2005):
@@ -238,3 +238,16 @@ NEXT (in order):
 2. Remaining unexplained draw spikes (~126 ms, no compile logged) -- maybe the shared GPU; check only if they repeat.
 3. Main-thread CPU ~13-17 ms a frame on Low (perf_daycycle CYCLE lines) -- the next big lever after hitches.
 Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scripts vs engine), HITCH_TAIL; shader_miss_hunt.gd (--verbose) names a material that compiles. Port 8765 on this PC is someone else's server: use 18931 for local test servers.
+
+## 2026-12-21 late night: RESUME HERE
+
+Work is on core-loop. Statuses with evidence: docs/playtest-2026-12-21.md. New behavior: end of DECISIONS.md.
+
+OPEN, in order:
+1. N20 (east side, "bull"): game/scenes/test/ghost_probe.gd lists drawn things with nothing solid behind them. It needs the GPU runner (headless has no MultiMesh transforms).
+2. Films to review: Fluttershy's bunny visit (visit_ingame.gd), the catapult (catapult_probe.gd), Everfree gate on its bridge, Aloe's steam.
+3. N33 Minuette confusing; N51/N52 no game after the Trixie and Pinkie scenes; N53 too many hide/chase games; N56 statue reward moment; N57 hop across water; N2 hair; N3 cutie stamps; N62 more gameplay; N27 Rarity clipping; N66 Maud render check.
+4. Lag: re-measure the cold hitch at 3 s; trim the warm-up after the props merge; main-thread CPU 13-17 ms on Low.
+5. Worktree fr-wt-casino2 (branch ov-casino2): casino and UI notes, not merged until reviewed.
+
+Tools: tools/valley_games.sh [spots] (PONIES=), tools/char_game_modes.sh, lip_probe.gd (low ledges), ghost_probe.gd. Probes boot with ps_boot.gd, which skips the welcome, tour and Derpy.

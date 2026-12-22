@@ -1200,3 +1200,17 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **A pony blocked both ways stops trying to turn** after 0.7 s and is content as she stands.
 - **The race film clears its sight lines** (trees, lamps folded away while it runs) and the pick's outline is quiet. The beam's target line is the same quiet style, with no chevron.
 - **Test runner:** tools/focused_tests.sh runs four files at a time; FAST=1 steps physics faster than real time (same frames).
+
+## 2026-12-21 (night, playtest N-list, second half) -- NEW BEHAVIOR FOR THE OWNER TO JUDGE
+
+- **Hopping is timed.** Hold-Space autohop is off by default (Settings turns it on). No air drag; a hop on landing keeps your speed, a late one costs some.
+- **She steps over low things** up to 0.42 m (player.gd `_step_over`), running or hopping. A 0.6 m wall or a fence still stops her.
+- **Derpy's crash is no longer in the opening tour.** You find her afterwards, or from Day 2.
+- **The Sonic Rainboom takes the camera once.** After that it happens overhead while you play.
+- **The town's catapult is a real toy:** E on its plate, land on the bullseye, 5 bits, five paid hits a day.
+- **Night Meadow moved** off the north-west mountain to the level field at (20,-94). Pony games only start on level, open ground with no roof over it.
+- **Sunset Shimmer's game is new:** chase her through a ring of mirrors. Lyra, Pinkie Pie, Trixie, Apple Bloom and Bon Bon had rule changes (too easy, won standing still, or got stuck).
+- **Visit scenes start when you walk up to the pen and look at her,** and stage on its level side.
+- **The Everfree gate stands on the footbridge from town,** not on the far side of the wood.
+- **The north-east mountain is walled at its foot.**
+- **Driven test runs ignore the focus-loss pause** (ranch.gd): a hidden window froze the films.
