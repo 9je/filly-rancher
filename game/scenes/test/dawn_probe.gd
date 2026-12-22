@@ -3,7 +3,7 @@ extends SceneTree
 ## dawn>, each setting photographed.   -- --out=<abs> [--phase=0] [--at=0.5]    DAWN_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const SPOTS := [[Vector3(-79, 0, 4), 300.0], [Vector3(-90, 0, 8), 200.0]]
-var _o := {"out": "", "phase": "0", "at": "0.5", "only": "", "hills": "", "spot": "", "t": ""}
+var _o := {"out": "", "phase": "0", "at": "0.5", "only": "", "hills": "", "spot": "", "t": "", "ray": ""}
 
 
 func _initialize() -> void:
@@ -103,6 +103,34 @@ func _asis(ranch: Node, w: Object) -> void:
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
 			img.resize(960, 540)
+			if _o.ray != "":
+				# What is under this pixel (of 960x540)? Every mesh whose triangles the ray meets, near to far.
+				var cam := root.get_camera_3d()
+				var px := Vector2(float(_o.ray.get_slice(",", 0)), float(_o.ray.get_slice(",", 1))) * Vector2(root.size) / Vector2(960, 540)
+				px *= root.get_visible_rect().size / Vector2(root.size)
+				var from := cam.project_ray_origin(px)
+				var dir := cam.project_ray_normal(px)
+				var rows := []
+				for id in RenderingServer.instances_cull_ray(from, from + dir * 900.0, cam.get_world_3d().scenario):
+					var g := instance_from_id(id) as MeshInstance3D
+					if g == null or g.mesh == null or not g.is_visible_in_tree():
+						continue
+					var inv := g.global_transform.affine_inverse()
+					var a := inv * from
+					var d := (inv.basis * dir).normalized()
+					var faces := g.mesh.get_faces()
+					var best := INF
+					for k in range(0, faces.size(), 3):
+						var h: Variant = Geometry3D.ray_intersects_triangle(a, d, faces[k], faces[k + 1], faces[k + 2])
+						if h != null:
+							best = minf(best, (g.global_transform * (h as Vector3)).distance_to(from))
+					if best < INF:
+						rows.append([best, g])
+				rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+				for r: Array in rows.slice(0, 7):
+					var g: MeshInstance3D = r[1]
+					var m := g.get_active_material(0)
+					print("DAWN ray %.0f m %s box=%s mat=%s" % [r[0], g.get_path(), (g.global_transform * g.get_aabb()), g.mesh.surface_get_material(0).resource_name if g.mesh.surface_get_material(0) else str(m)])
 			img.save_jpg("%s/m%03d_%d.jpg" % [_o.out, int(at), i], 0.92)
 	print("DAWN_DONE")
 	quit()
