@@ -2697,6 +2697,59 @@ def _():
     return [p, h]
 
 
+@model("no_fly_frame")
+def _():
+    """Two posts and a crossbar 3.75 up for the NO FLYING board (world/no_fly_sign.gd)."""
+    p = Part("Frame")
+    for x in (-1.75, 1.75):
+        p.beam("wood_d", (x, -.3, 0), (x, 4.05, 0), .2, bevel=.035)
+        p.lathe("wood_dd", [(.17, 4.04), (.17, 4.1), (0, 4.28)], 4, (x, 0, 0), (0, 45, 0))
+        p.beam("wood", (x, 3.05, 0), (x * .66, 3.72, 0), .11, bevel=.02)
+        for k in range(3):
+            p.rock("sand_d", (.34, .24, .3), (x + (-.17, .14, .02)[k], .05, (.1, .12, -.18)[k]), seed=int(x * 10) + 31 + k, n=9)
+    p.box("wood_d", (4.1, .2, .19), (0, 3.78, 0), bevel=.035)
+    for x in (-.8, .8):
+        p.ring("iron", .07, .02, (x, 3.67, 0), (90, 0, 0), 10, 5)
+    return [p]
+
+
+def _links(p, x, y0, n):
+    for k in range(n):
+        p.ring("iron", .062, .018, (x, y0 - .095 * k, 0), (90, 90 * (k % 2), 0), 10, 5, 1.0)
+
+
+@model("no_fly_chain")
+def _():
+    """One chain of the NO FLYING board, hanging .4 from its top."""
+    p = Part("Chain")
+    _links(p, 0, -.05, 5)
+    return [p]
+
+
+@model("no_fly_board")
+def _():
+    """NO FLYING: a wing struck through, no words. 2.3 by 1.7, y 0 is the hook line; its right
+    chain is on it, its left one is no_fly_chain (it snaps)."""
+    p = Part("Board")
+    _links(p, .8, -.05, 5)
+    for x in (-.8, .8):
+        p.ring("iron", .06, .02, (x, -.47, 0), (90, 0, 0), 10, 5)
+    out = [(-1.05, -.85), (1.05, -.85), (1.15, -.72), (1.15, .72), (1.05, .85), (-1.05, .85), (-1.15, .72), (-1.15, -.72)]
+    c = (0, -1.35, 0)
+    p.plate("wood", out, .12, c, bevel=.03)
+    p.plate("cream", [(x * .9, y * .87) for x, y in out], .15, c, bevel=.015)
+    # A pegasus wing: a rounded shoulder, three feathers.
+    wing = [(-.42, .2), (-.3, .36), (-.08, .4), (.2, .34), (.5, .3), (.46, .16), (.3, .1), (.38, .04), (.33, -.08), (.14, -.1),
+            (.2, -.17), (.12, -.28), (-.08, -.26), (-.28, -.14), (-.4, .02)]
+    for sg in (1, -1):
+        z = .085 * sg
+        w = [(x * 1.12, y * 1.12 - .04) for x, y in wing]
+        p.plate("sky", w[::-1], .03, (0, -1.35, z), bevel=.008)
+        p.ring("red", .6, .06, (0, -1.35, z * 1.1), (90, 0, 0), 30, 6, .5)
+        p.box("red", (1.14, .12, .035), (0, -1.35, z * 1.3), (0, 0, -38 if sg > 0 else -38), bevel=.01)
+    return [p]
+
+
 @model("bubble")
 def _():
     """A soap bubble 1 across, centred: see-through, a lick of light on its shoulder."""

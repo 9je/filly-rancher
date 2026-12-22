@@ -10877,6 +10877,7 @@ func _setup_people() -> void:
 	if not _people_enabled() or people != null:
 		return
 	_migrate_intro_flags()
+	_stand_no_fly_sign()
 	people = PeopleScript.new()
 	people.name = "People"
 	people.player = player
@@ -11606,7 +11607,7 @@ func _play_derpy_opening() -> void:
 	# She stays, dazed and sorry, by the wall: her own game wins her (char_games/derpyhooves).
 	var data: PonyData = load("res://data/ponies/derpyhooves.tres")
 	if spawner != null and data != null:
-		var derpy: Node3D = spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
+		var derpy: Node3D = spawner.spawn_guest(data, {}, _ground_point(NO_FLY_AT + Vector3(0, 0, 2.2)), 5.0)
 		if derpy != null:
 			derpy.set_meta(&"first_turn", true)
 
@@ -11774,8 +11775,18 @@ func _tour_beat(place: Vector3, line: String) -> void:
 	# As long as she talks: her next line used to cut this one off.
 	var said := BarkScript.take_for(&"tumble", line)
 	var hold := maxf(2.8, (load(said) as AudioStream).get_length() + 0.35) if ResourceLoader.exists(said) else 2.8
-	await Cinematic.shared(get_tree()).play([
-		{"from": "here", "to": eye, "look": look, "time": 0.9},
+	# A sweep from the player to the place, but only through open air: at Sunny Acres it went round
+	# the building's corner and through Marigold, who seemed to jump (owner, 2026-12-22). There,
+	# a clean cut.
+	var here := get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() != null else eye
+	var ray := PhysicsRayQueryParameters3D.create(here, eye)
+	var sweep := here.distance_to(eye) < 9.0 and get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	for n: Node3D in get_tree().get_nodes_in_group(Npc.GROUP):
+		var by := Geometry3D.get_closest_point_to_segment(n.global_position + Vector3(0, 1.0, 0), here, eye)
+		if n.visible and by.distance_to(n.global_position + Vector3(0, 1.0, 0)) < 1.6:
+			sweep = false
+	var shots: Array = [{"from": "here", "to": eye, "look": look, "time": 0.9}] if sweep else []
+	await Cinematic.shared(get_tree()).play(shots + [
 		{"from": eye, "to": eye2, "look": look, "time": hold,
 			"caption": line, "speaker": &"tumble",
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
@@ -11838,6 +11849,20 @@ func _gate_lures(delta: float) -> void:
 const DERPY_FIND_AT := Vector2(-59.0, 22.0)
 const DERPY_FIND_RADIUS := 16.0
 const DERPY_MARK := Vector3(-64.0, 0.0, 20.0)
+
+
+## The sign she flies into, on the open grass this side of the pen fence.
+const NO_FLY_AT := Vector3(-59.0, 0.0, 23.6)
+
+
+func _stand_no_fly_sign() -> void:
+	if not RnlLayout.active or get_tree().get_first_node_in_group(NoFlySign.GROUP) != null:
+		return
+	var s := NoFlySign.new()
+	s.name = "NoFlySign"
+	add_child(s)
+	s.global_position = _ground_point(NO_FLY_AT)
+	s.set_broken(_game_state.story.has_flag(CanonSpotsScript.flag(CanonSpotsScript.DERPY)))
 
 
 func _derpy_find() -> void:

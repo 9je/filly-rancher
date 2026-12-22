@@ -179,6 +179,8 @@ func build() -> void:
 		ToonStyler.style(backdrop, &"prop", null, 1.0)
 		c = BootClock.lap("rnl backdrop style", c)
 		for mi: MeshInstance3D in backdrop.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				_retint(mi.mesh.surface_get_material(i), mi.get_active_material(i))
 			_mesh_names[mi.mesh] = "backdrop " + str(mi.name)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			c = BootClock.now()
@@ -363,6 +365,10 @@ func _build_props() -> void:
 const RETINT := {
 	# Brown, not maroon: at (0.74, 0.64, 0.64) a sunlit stump was brick red (2026-12-22).
 	"tree_trunk": Color(0.66, 0.92, 0.84),
+	# Leaves a shade deeper: at full strength the crowns glared beside the ponies (owner,
+	# 2026-12-22: "the green trees looking so bright look bad").
+	"tree_brightgreen": Color(0.92, 0.78, 0.78),
+	"appleacres_tree_new1": Color(0.90, 0.80, 0.80),
 	"rnl_haybale": Color(0.86, 0.80, 0.66),
 	"rnl_haypile": Color(0.90, 0.84, 0.70),
 	"treestump": Color(0.84, 0.76, 0.72),
