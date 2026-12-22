@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 	var median := sorted[sorted.size() / 2]
 	_t = 0.0
 	_frames.clear()
-	if median <= 0.0 or 1.0 / median >= SLOW_FPS:
+	if median <= 0.0 or 1.0 / median >= slow_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps):
 		return
 	settings.quality -= 1
 	settings.apply_graphics(get_viewport(), false)
@@ -43,3 +43,14 @@ func _process(delta: float) -> void:
 		Settings.QUALITY_NAMES[settings.quality]])
 	# The new preset gets a fresh warm-up before it is judged.
 	_warm = 4.0
+
+
+## Slower than this is slow HERE: SLOW_FPS, unless the screen or the frame cap allows no more
+## (a 40 Hz handheld at a steady 39.7 was stepped down for nothing).
+static func slow_fps(refresh: float, cap: int) -> float:
+	var top := INF
+	if refresh > 0.0:
+		top = refresh
+	if cap > 0:
+		top = minf(top, cap)
+	return minf(SLOW_FPS, top * 0.85)

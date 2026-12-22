@@ -419,3 +419,11 @@ func test_the_shadow_filter_is_only_set_when_it_changes() -> void:
 	assert_eq(SettingsScript.filter_change(soft, 2), -1, "never again for the same one")
 	assert_eq(SettingsScript.filter_change(soft, 1), hard, "her own pick of Medium")
 	assert_eq(SettingsScript.filter_change(hard, 0), -1, "Medium and Low share theirs")
+
+
+func test_a_forty_hertz_screen_is_not_a_slow_pc() -> void:
+	var aq: GDScript = load("res://systems/auto_quality.gd")
+	assert_eq(aq.slow_fps(144.0, 0), 40.0)
+	assert_eq(aq.slow_fps(-1.0, 0), 40.0, "a screen that does not say")
+	assert_almost_eq(aq.slow_fps(40.0, 0), 34.0, 0.01)
+	assert_almost_eq(aq.slow_fps(144.0, 30), 25.5, 0.01, "her own frame cap")
