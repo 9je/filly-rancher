@@ -3,7 +3,7 @@ extends SceneTree
 ## lights, the coat asked for and the coat on screen (the lit side of her barrel).
 ##   STAGE <light set> want (r, g, b) got (r, g, b)     STAGE_DONE
 const COATS := [Color(0.80, 0.74, 0.92), Color(0.45, 0.62, 0.90), Color(0.90, 0.35, 0.40), Color(0.35, 0.30, 0.45)]
-const SETS := {"now": [], "a": [0.0, 0.9, 0.6], "b": [0.5, 0.75, 0.5], "c": [0.0, 0.7, 0.5], "d": [0.0, 1.1, 0.6]}  # spot, key, ambient
+const SETS := {"now": [], "brighter": [0, 1.0, 0.3, 0.22]}  # tonemap, exposure, key, ambient
 
 
 func _initialize() -> void:
@@ -30,9 +30,10 @@ func _run() -> void:
 	for name: String in SETS:
 		var s: Array = SETS[name]
 		if not s.is_empty():
-			(vp.find_children("*", "SpotLight3D", true, false)[0] as SpotLight3D).light_energy = s[0]
-			key.light_energy = s[1]
-			env.ambient_light_energy = s[2]
+			env.tonemap_mode = s[0]
+			env.tonemap_exposure = s[1]
+			key.light_energy = s[2]
+			env.ambient_light_energy = s[3]
 		for c: Color in COATS:
 			screen.call("set_custom_colour", &"coat", c)
 			for i in 14:

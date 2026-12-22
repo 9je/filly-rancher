@@ -1223,3 +1223,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Casino sounds (N61)** are synthesized and nobody has listened to them yet.
 - **The quota has its own plaque (N36)** and a call at dawn and at dusk.
 - **The preview's end waits (N58)** until you are outside with nothing open; a cart is heard first.
+- **The creator shows the color you picked.** The stage lights used to wash a plum coat to pale pink; now each channel is within 0.05.
+- **Shining Armor is back in the wild** (Night Meadow, legendary, nights): he had been cut for having no game.

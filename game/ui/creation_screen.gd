@@ -1329,8 +1329,15 @@ func _stand_stage() -> void:
 		env.background_color = ROOM_AIR
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(1.0, 0.92, 0.94)
-		env.ambient_light_energy = 0.6
+		# THE COAT ON THE STAGE IS THE COAT YOU PICKED: no film curve, and lights that add up to
+		# one on her (within 0.03 a channel, stage_light_probe.gd). The room has its own lamps.
+		env.ambient_light_energy = 0.2
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
 		world.environment = env
+	var key := _turntable.get_parent().get_node_or_null(^"DirectionalLight3D") as DirectionalLight3D
+	if key != null:
+		key.light_energy = 0.25
 
 
 ## THE STREAK ROW ONLY WHERE THERE IS A STREAK (PT11; playtest 2026-11-05: "mane streak is

@@ -391,7 +391,14 @@ func _valance() -> void:
 	_mesh(rod, mat(GOLD), Vector3(0.0, top, DRAPE_Z + 0.05), Vector3(0.0, 0.0, PI * 0.5))
 
 
+## THE ROOM'S LAMPS LIGHT THE ROOM, NEVER HER (2026-12-21): added to the key light they washed
+## a plum coat to pale pink, so nobody saw the colors they were picking (stage_light_probe.gd).
+const ROOM_LAYER := 1 << 11
+
+
 func _lights() -> void:
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).layers = ROOM_LAYER
 	var spot := SpotLight3D.new()
 	spot.position = Vector3(0.0, 4.2, 1.2)
 	spot.rotation = Vector3(deg_to_rad(-76.0), 0.0, 0.0)
@@ -401,12 +408,23 @@ func _lights() -> void:
 	spot.spot_angle = 30.0
 	spot.spot_attenuation = 0.6
 	spot.shadow_enabled = true
+	spot.light_cull_mask = ROOM_LAYER
 	add_child(spot)
 	# A warm lamp glow on the back wall, left and right of the mirror.
 	for x: float in [-2.4, 2.4]:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(x, 2.4, -1.8)
 		lamp.light_color = Color(1.0, 0.82, 0.6)
-		lamp.light_energy = 1.4
+		lamp.light_energy = 0.8
 		lamp.omni_range = 4.5
+		lamp.light_cull_mask = ROOM_LAYER
 		add_child(lamp)
+	# The rest of the room, from the front.
+	var front := OmniLight3D.new()
+	front.position = Vector3(0.0, 2.6, 2.6)
+	front.light_color = Color(1.0, 0.93, 0.9)
+	front.light_energy = 0.7
+	front.omni_range = 9.0
+	front.omni_attenuation = 0.5
+	front.light_cull_mask = ROOM_LAYER
+	add_child(front)
