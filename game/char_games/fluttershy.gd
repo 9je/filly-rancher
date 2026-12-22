@@ -279,7 +279,7 @@ func _bolt(b: Dictionary) -> void:
 	scene_cue(&"pinkie_squeak", -6.0, 1.7)
 	puff(n.global_position + Vector3(0, 0.2, 0), 0.9, Color(0.85, 0.95, 0.7, 0.7))
 	if misses < 2:
-		say("Eep!")
+		say("Oh! Careful...")
 	fail()
 
 

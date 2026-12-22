@@ -417,7 +417,7 @@ func _heaped() -> void:
 	for a: Dictionary in flying.duplicate():
 		_splat(a)
 	queue.clear()
-	say("Yee-haw!")
+	say("Now that's how it's done!")
 	win()
 
 

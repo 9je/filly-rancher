@@ -144,7 +144,7 @@ func act() -> void:
 		say("PARTY!!!")
 		win()
 		return
-	say("Found me!" if hits == 1 else "Hee! You're good!")
+	say("You found me!" if hits == 1 else "Hee! You're good!")
 	pony.visible = false
 	down_t = DOWN_TIME
 
