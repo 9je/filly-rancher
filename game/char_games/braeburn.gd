@@ -3,6 +3,7 @@ extends "res://char_games/char_game.gd"
 ## cart, the town sign. A ring travels with him; stay inside it while he trots between stops.
 ## At each stop he shows off the landmark and waits for you before going on. Drift out of his
 ## ring for long, or be outside it when he arrives, and he loses you: back to the last stop (soft miss).
+## The first two at a trot; the last two he gallops, and so must you.
 ## SHOW: he trots to the first landmark, ring and all, and presents it.
 
 const STOPS := 4
@@ -125,7 +126,7 @@ func bot(want_win: bool) -> Dictionary:
 		return {"to": her_start + Vector3(0, 0, -20)}
 	if flat(player.global_position, p) < 1.6:
 		return {"to": Vector3.INF, "look": p + Vector3(0, 1.0, 0)}
-	return {"to": p, "speed": 4.0, "look": p + Vector3(0, 1.0, 0)}
+	return {"to": p, "speed": 6.0, "look": p + Vector3(0, 1.0, 0)}
 
 
 # --- pieces ---------------------------------------------------------------------------
@@ -140,7 +141,13 @@ func _lost() -> void:
 func _go(i: int) -> void:
 	walking = true
 	out_t = 0.0
-	pony_to(stops[i], speed)
+	var fast := i >= 2
+	if fast:
+		# He cannot wait to show you the rest: up he rears, and he gallops it.
+		scene_cue(&"whoosh_by", -8.0, 1.2)
+		puff(on_ground(pony.global_position) + Vector3(0, 0.2, 0), 1.6, Color(0.85, 0.72, 0.5, 0.9))
+		show_mood(&"grin", 3.0)
+	pony_to(stops[i], speed * (1.75 if fast else 1.0))
 
 
 func _arrive() -> void:

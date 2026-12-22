@@ -40,7 +40,6 @@ var _keep := 0.0
 func begin() -> void:
 	timeout = 45.0
 	show_seconds = 6.2
-	show_lens = false
 	head_start = by_tier(1.6, 1.2, 0.9)
 	floor_speed = by_tier(4.2, 4.5, 4.75)
 
@@ -58,7 +57,8 @@ func _setup() -> void:
 	c = arena(R)
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
 	for i in GATES:
-		var a := a0 + TAU * (i + 1) / GATES
+		# (Her arch to one side of you: right over you, its post stood in front of everything.)
+		var a := a0 + TAU * (i + 0.45) / GATES
 		gates.append(open_spot(c + Vector3(sin(a), 0, cos(a)) * R, 1.6, 3.5, gates, 5.0))
 	for i in GATES:
 		var on := _on(i)
@@ -149,7 +149,27 @@ func demo(delta: float, st: float) -> void:
 
 
 func demo_focus() -> Vector3:
-	return pony.global_position + Vector3(0, 0.8, 0)
+	# Leaning after her as she goes, with the whole ring of flags in the picture.
+	return c.lerp(pony.global_position, 0.45) + Vector3(0, 0.6, 0)
+
+
+## The lap from over the meadow, above the trees: on your side of it, or the nearest clear way in.
+func show_from() -> Vector3:
+	if _over == Vector3.INF:
+		var you := ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+			var at := c + you.rotated(Vector3.UP, turn) * 11.5 + Vector3(0, 7.5, 0)
+			if _over == Vector3.INF:
+				_over = at
+			var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.0, 0), at, PROPS_MASK | 1 | CollisionLayers.CANOPY)
+			var space := _space()
+			if space != null and space.intersect_ray(q).is_empty() and not under_tree(at, 3.2):
+				_over = at
+				break
+	return _over
+
+
+var _over := Vector3.INF
 
 
 ## She makes for her next gate; true as she goes through the last.

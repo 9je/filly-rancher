@@ -1,7 +1,10 @@
 extends "res://char_games/char_game.gd"
 ## LOTUS: spa, towels. She hands you a tall stack of towels (E) and the stepping stones light
 ## the way to the spa bench. Carry it along the stones without stepping off: off the path and
-## the stack topples (back to her for a fresh one). Set it on the bench (E).
+## the stack topples (back to her for a fresh one). Halfway a gust has the top three off it: up they
+## go, and float down one after another onto the stones ahead, each over its own ring. Be under them
+## and they drop back on the pile (one on the grass you can still walk over and pick up). Then set
+## it on the bench (E).
 
 const OFF := 2.4
 const TAKE := 2.4
@@ -19,6 +22,11 @@ var off := OFF
 var _set := false
 var _wp := 0
 var on_path := false
+## The ones the wind took: {"k" which towel, "from", "to", "t", "hold", "ring", "down"}
+var loose: Array[Dictionary] = []
+var blown := false
+var caught := 0
+const FALL := 1.9
 
 
 
@@ -43,6 +51,8 @@ func _setup() -> void:
 	to0 = to0.normalized() if to0.length_squared() > 0.01 else Vector3.BACK
 	# A winding path from her side to the bench, about 14 m: every stretch clear of trees and
 	# houses (and the bench on open ground), else the whole path turns to another bearing.
+	var most := -INF
+	var chosen: Array = []
 	for k in 16:
 		var ang := 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
 		var side := to0.cross(Vector3.UP).normalized().rotated(Vector3.UP, ang)
@@ -54,8 +64,15 @@ func _setup() -> void:
 		var ok := is_open(path[path.size() - 1], 1.2)
 		for i in path.size() - 1:
 			ok = ok and open_line(path[i], path[i + 1])
-		if ok:
-			break
+		# The one with the most of it out from under the trees.
+		var v := 0.0 if ok else -30.0
+		for j in 11:
+			v -= 1.0 if under_tree(path_at(0.1 * j), 2.6) else 0.0
+		v -= 0.1 * absf(ang)
+		if v > most:
+			most = v
+			chosen = path
+	path = chosen
 	for i in path.size() - 1:
 		var a: Vector3 = path[i]
 		var b: Vector3 = path[i + 1]
@@ -78,6 +95,11 @@ func _setup() -> void:
 
 func _stack_on_her() -> void:
 	held = false
+	for l in loose:
+		(l["ring"] as Node3D).queue_free()
+	loose.clear()
+	blown = false
+	caught = 0
 	_carry(pony, 0.0)
 
 
@@ -85,11 +107,79 @@ func _stack_on_her() -> void:
 ## Lotus": it hung in the air half a metre in front of her nose, and stayed there when she moved).
 func _carry(who: Node3D, sway: float) -> void:
 	var f := way_of(who)
+	var up := 0
 	for k in towels.size():
+		if _is_loose(k):
+			continue
 		var tw := towels[k] as Node3D
 		tw.global_basis = Basis.looking_at(f.cross(Vector3.UP), Vector3.UP)
-		tw.global_position = who.global_position + f * -0.12 + Vector3(0, BACK + 0.1 + 0.165 * k, 0) \
-			+ f.cross(Vector3.UP) * sway * k
+		tw.global_position = who.global_position + f * -0.12 + Vector3(0, BACK + 0.1 + 0.165 * up, 0) \
+			+ f.cross(Vector3.UP) * sway * up
+		up += 1
+
+
+func _is_loose(k: int) -> bool:
+	for l in loose:
+		if int(l["k"]) == k:
+			return true
+	return false
+
+
+## Whoosh: the top three, up and along to the stones ahead.
+func _blow() -> void:
+	blown = true
+	scene_cue(&"whoosh_by", -4.0, 1.0)
+	pony_act(&"startle")
+	show_mood(&"oh", 2.0)
+	for i in 3:
+		var u := 0.56 + 0.16 * i
+		var at := path_at(u)
+		var cue := ground_cue(at, LIT, 1.0, 2.4)
+		loose.append({"k": towels.size() - 1 - i, "from": (towels[towels.size() - 1 - i] as Node3D).global_position,
+			"to": at, "t": 0.0, "hold": 1.15 * i, "ring": cue, "down": false})
+	puff(player.global_position + Vector3(0, 1.6, 0), 1.6, Color(1, 1, 1, 0.8))
+
+
+## A place along the stones, 0 at her end, 1 at the bench.
+func path_at(u: float) -> Vector3:
+	var all := 0.0
+	for i in path.size() - 1:
+		all += (path[i] as Vector3).distance_to(path[i + 1])
+	var left := all * u
+	for i in path.size() - 1:
+		var d := (path[i] as Vector3).distance_to(path[i + 1])
+		if left <= d:
+			return on_ground((path[i] as Vector3).lerp(path[i + 1], left / d))
+		left -= d
+	return path[path.size() - 1]
+
+
+func _floating(delta: float) -> void:
+	for l in loose.duplicate():
+		l["t"] = float(l["t"]) + delta
+		var tw := towels[int(l["k"])] as Node3D
+		var to: Vector3 = l["to"]
+		var k := clampf(float(l["t"]) / (FALL + float(l["hold"])), 0.0, 1.0)
+		if not l["down"]:
+			# Up, along, and swinging down like a leaf.
+			var flat_at := (l["from"] as Vector3).lerp(to, smoothstep(0.0, 0.45, k))
+			var high := lerpf((l["from"] as Vector3).y, to.y + 4.6, smoothstep(0.0, 0.3, k)) if k < 0.3 \
+				else lerpf(to.y + 4.6, to.y + 0.12, (k - 0.3) / 0.7)
+			var side := dir_side() * sin(k * 14.0) * 0.5 * (1.0 - k)
+			tw.global_position = Vector3(flat_at.x, high, flat_at.z) + side
+			tw.rotation = Vector3(0, k * 5.0, sin(k * 14.0) * 0.5 * (1.0 - k))
+			l["down"] = k >= 1.0
+		var by := flat(player.global_position, to)
+		if by < 1.25 and k > 0.45 and tw.global_position.y < player.global_position.y + 2.2:
+			(l["ring"] as Node3D).queue_free()
+			loose.erase(l)
+			caught += 1
+			sound(StringName("dig_gem_%d" % (caught * 2 + 1)), to)
+			burst(to + Vector3(0, 1.4, 0), LIT, 8, 0.0)
+
+
+func dir_side() -> Vector3:
+	return ((path[path.size() - 1] as Vector3) - (path[0] as Vector3)).normalized().cross(Vector3.UP)
 
 
 func _stone_fx(lit: int) -> void:
@@ -123,7 +213,7 @@ func _off_path(p: Vector3) -> float:
 	return best
 
 
-func step(_delta: float, _dist: float) -> void:
+func step(delta: float, _dist: float) -> void:
 	if not held:
 		_carry(pony, 0.0)
 		return
@@ -133,6 +223,9 @@ func step(_delta: float, _dist: float) -> void:
 	if not on_path:
 		on_path = _off_path(player.global_position) <= off * 0.6
 		return
+	if not blown and flat(player.global_position, path_at(0.36)) < 1.6:
+		_blow()
+	_floating(delta)
 	if _off_path(player.global_position) > off:
 		# Off the stones: the stack topples.
 		for k in towels.size():
@@ -148,7 +241,7 @@ func step(_delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not held:
 		return flat(player.global_position, pony.global_position) <= TAKE
-	return flat(player.global_position, bench) <= SET_DOWN
+	return blown and loose.is_empty() and flat(player.global_position, bench) <= SET_DOWN
 
 
 func act() -> void:
@@ -187,4 +280,7 @@ func bot(want_win: bool) -> Dictionary:
 	if _wp < path.size() and flat(player.global_position, path[_wp]) < 0.5:
 		_wp += 1
 	var target: Vector3 = path[mini(_wp, path.size() - 1)]
+	if not loose.is_empty():
+		target = loose[0]["to"]
+		_wp = path.size() - 1
 	return {"to": target, "act": can_act(), "look": bench}

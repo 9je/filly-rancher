@@ -1,19 +1,38 @@
 extends "res://char_games/char_game.gd"
-## TWILIGHT: astronomy, her telescope. At dusk or night she shows you a constellation: three
-## stars light up in turn and a line joins them. Then aim the camera at each, in her order.
+## TWILIGHT: astronomy, her telescope. At dusk or night she shows you the handle of the Little
+## Dipper: three stars light up in turn and a line joins them. Then aim the camera at each, in her
+## order. Halfway a shooting star comes over: keep your eyes on it all the way, and where it stops it
+## is the next star of the picture. Then the bowl, quicker, and the whole Dipper shines and pours.
 ## By day she sits reading by the telescope: the stars come out at dusk.
+## (2026-12-22: it was the three stars and no more, five seconds.)
 
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
-const AIM_DEG := 9.0
+const AIM_DEG := 6.5
 const AIM_LIFT := 7.0
 ## The stars stand this far from her, this high (radians above the horizon) at least.
 const STAR_DIST := 70.0
 const STAR_LIFT := 0.62
-const STAR_SIZE := 7.0
+const STAR_SIZE := 6.0
 const DIM := Color(0.62, 0.68, 0.9, 0.75)
 const LIT := Color(1.0, 0.93, 0.55, 1.0)
 const HOLD := 0.45
 
+## Round from the middle and up from STAR_LIFT, in radians: the handle, then the bowl.
+const DIPPER := [[-0.56, 0.18], [-0.33, 0.25], [-0.09, 0.19], [0.14, 0.15], [0.19, -0.03], [0.47, -0.03], [0.45, 0.17]]
+## The one that comes as a shooting star.
+const COMET := 3
+## How long you must follow it, and how long it takes to cross.
+const FOLLOW := 1.3
+const CROSS := 3.6
+
+var comet: Sprite3D
+var comet_t := 0.0
+var followed := 0.0
+var _pour := -1.0
+var _faint := 0.0
+var _eye := Vector3.ZERO
+var _bearing := Vector3.FORWARD
+var _lifted := 0.0
 var stars: Array = []
 var lines: Array = []
 var next := 0
@@ -57,10 +76,10 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	timeout = 25.0
+	timeout = 32.0
 	show_seconds = 3.6
 	show_lens = false
-	aim_deg = by_tier(AIM_DEG, 7.0, 5.5)
+	aim_deg = by_tier(AIM_DEG, 5.8, 5.0)
 	hold_need = by_tier(HOLD, 0.6, 0.8)
 	var c := arena(3.0)
 	pony_to(c, 3.0)
@@ -78,36 +97,57 @@ func _setup() -> void:
 	# look (the camera's upward limit widens while her game runs).
 	var eye := on_ground(c) + Vector3(0, 1.6, 0)
 	var best: Array = []
+	var most := -INF
 	for k in 13:
 		var turn := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
 		var d := to.rotated(Vector3.UP, turn)
-		for lift: float in [0.0, 0.12, 0.24]:
+		for lift: float in [0.0, 0.12, 0.23]:
 			var pts := _plan(eye, d, lift)
 			var ok := true
 			for p: Vector3 in pts:
 				if not _sky_clear(eye, p) or not _sky_clear(player.global_position + Vector3(0, 1.6, 0), p):
 					ok = false
 					break
-			if ok:
+			if not ok:
+				continue
+			# The most sky round about it, as you will see it: a house filled half the picture.
+			var v := -0.35 * absf(turn) - lift * 2.0
+			for x: float in [-0.95, -0.7, -0.35, 0.0, 0.35, 0.7, 0.95]:
+				for y: float in [-0.3, -0.12, 0.3]:
+					v += 1.0 if _sky_clear(player.global_position + Vector3(0, 2.0, 0), _in_sky(eye, d, x, lift + y)) else 0.0
+			if v > most:
+				most = v
 				best = pts
-				break
-		if not best.is_empty():
-			break
+				_bearing = d
+				_lifted = lift
 	if best.is_empty():
-		# Boxed in everywhere: straight up over her, where nothing can stand.
-		best = _plan(eye, to, 0.55)
+		# Boxed in everywhere: as high as you can look (58 degrees; at 0.55 more it was past that, and
+		# the game could not be won there).
+		best = _plan(eye, to, 0.23)
+		_bearing = to
+		_lifted = 0.23
+	_eye = eye
 	for p: Vector3 in best:
 		stars.append(glow_sprite(&"star", p, STAR_SIZE, DIM))
+		# (The bowl is hers to know: it is not up there until its turn.)
+		(stars[-1] as Node3D).visible = stars.size() <= COMET
+	comet = glow_sprite(&"star", eye, STAR_SIZE * 1.5, LIT)
+	comet.visible = false
 
 
-## Three stars along bearing `d` from `eye`: the Little Dipper's handle, a gentle arc.
+## The seven along bearing `d` from `eye`.
 func _plan(eye: Vector3, d: Vector3, lift: float) -> Array:
 	var out: Array = []
-	for o: Array in [[-0.3, 0.0], [0.0, 0.1], [0.3, 0.03]]:
-		var dd := d.rotated(Vector3.UP, float(o[0]))
-		var el := STAR_LIFT + lift + float(o[1])
-		out.append(eye + dd * STAR_DIST * cos(el) + Vector3.UP * STAR_DIST * sin(el))
+	for o: Array in DIPPER:
+		out.append(_in_sky(eye, d, float(o[0]), lift + float(o[1])))
 	return out
+
+
+## (Turned the way you read it, handle on the left.)
+func _in_sky(eye: Vector3, d: Vector3, round: float, up: float) -> Vector3:
+	var dd := d.rotated(Vector3.UP, -round)
+	var el := STAR_LIFT + up
+	return eye + dd * STAR_DIST * cos(el) + Vector3.UP * STAR_DIST * sin(el)
 
 
 ## Nothing solid (a hill, a tree, a house) between `from` and the star at `to`, and the
@@ -165,7 +205,7 @@ func demo(_d: float, st: float) -> void:
 		say("Look! The Little Dipper!")
 	# She traces it: each star lights, a line joins it to the last.
 	var k := int((st - 0.3) / 0.8)
-	if k >= 0 and k < stars.size() and lines.size() < k:
+	if k >= 0 and k < COMET and lines.size() < k:
 		_light(k, true)
 		_line(k - 1, k)
 	elif k == 0 and lines.is_empty():
@@ -177,48 +217,147 @@ func start_play() -> void:
 	next = 0
 
 
+## The star to look for next beats, and calls out if you are a while about it.
 func step(delta: float, _dist: float) -> void:
-	if next >= stars.size():
+	# Looking up from under your own chin, your head was half the sky.
+	var cam := get_viewport().get_camera_3d()
+	var up := cam != null and -cam.global_basis.z.y > 0.12 and _pour < 1.0
+	_faint = move_toward(_faint, 1.0 if up else 0.0, delta / 0.3)
+	_fade_you(_faint)
+	if _pour >= 0.0:
+		_pouring(delta)
+		return
+	if next == COMET and not (stars[COMET] as Node3D).visible:
+		_shooting(delta)
 		return
 	var s := stars[next] as Node3D
-	# The one to find twinkles.
 	s.scale = Vector3.ONE * (1.0 + 0.3 * sin(play_t * 7.0)) * (1.6 if eased else 1.0)
 	(s as Sprite3D).modulate = DIM.lerp(LIT, 0.5 + 0.5 * sin(play_t * 7.0))
 	if _aimed(s.global_position, aim_deg):
+		# Held: it swells till it catches.
 		hold += delta
+		s.scale = Vector3.ONE * (1.3 + 0.9 * hold / hold_need)
 		wrong = 0.0
 	else:
 		hold = 0.0
 		var off := false
 		for k in range(next + 1, stars.size()):
-			if _aimed((stars[k] as Node3D).global_position, AIM_DEG):
+			if (stars[k] as Node3D).visible and _aimed((stars[k] as Node3D).global_position, aim_deg - 1.5):
 				off = true
 		wrong = wrong + delta if off else 0.0
 	if hold >= hold_need:
 		hold = 0.0
-		_light(next, true)
-		if next > 0:
-			_line(next - 1, next)
-		sound(&"sparkle")
-		next += 1
-		if next >= stars.size():
-			say("Ursa Minor! You're a natural!")
-			win()
-	elif wrong >= 0.6:
+		_catch()
+	elif wrong >= 0.8:
 		wrong = 0.0
 		if misses < 2:
 			say("Hmm, not that one.")
 		fail()
 
 
+## The one you were on is lit, and joined to the last.
+func _catch() -> void:
+	var s := stars[next] as Node3D
+	_light(next, true)
+	s.scale = Vector3.ONE * 2.2
+	s.create_tween().tween_property(s, "scale", Vector3.ONE * 1.25, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if next > 0:
+		_line(next - 1, next)
+	sound(StringName("dig_gem_%d" % clampi(next + 2, 1, 9)))
+	sound(&"sparkle")
+	next += 1
+	if next == COMET:
+		comet_t = -0.7
+		followed = 0.0
+		pony_act(&"startle")
+		show_mood(&"oh", 2.0)
+	if next >= stars.size():
+		# The bowl is closed, and the whole of it shines.
+		_line(stars.size() - 1, COMET)
+		_pour = 0.0
+		sound(&"bloom_fanfare")
+		pony_act(&"hop")
+
+
+# --- the shooting star --------------------------------------------------------------------
+
+## Over from the left, high, and down to its own place in the picture.
+func _comet_at(k: float) -> Vector3:
+	var to: Array = DIPPER[COMET]
+	var from := -1.15
+	return _in_sky(_eye, _bearing, lerpf(from, float(to[0]), k), _lifted + float(to[1]) + 0.2 * sin(k * PI) - 0.12 * (1.0 - k))
+
+
+func _shooting(delta: float) -> void:
+	comet_t += delta * (0.65 if eased else 1.0)
+	if comet_t < 0.0:
+		return
+	if not comet.visible:
+		comet.visible = true
+		scene_cue(&"whoosh_by", -8.0, 1.4)
+	var k := clampf(comet_t / CROSS, 0.0, 1.0)
+	var at := _comet_at(smoothstep(0.0, 1.0, k))
+	var was := comet.global_position
+	comet.global_position = at
+	var on := _aimed(at, aim_deg + 3.0)
+	if on:
+		followed += delta
+	comet.scale = Vector3.ONE * (1.0 + 0.7 * clampf(followed / FOLLOW, 0.0, 1.0) + 0.15 * sin(comet_t * 20.0))
+	comet.modulate = Color(0.8, 0.9, 1.0).lerp(LIT, clampf(followed / FOLLOW, 0.0, 1.0))
+	if int(comet_t / 0.05) != int((comet_t - delta) / 0.05) and k < 1.0:
+		var g := glow_sprite(&"star", was, STAR_SIZE * 0.7, Color(0.75, 0.88, 1.0, 0.9))
+		var tw := g.create_tween().set_parallel()
+		tw.tween_property(g, "scale", Vector3.ONE * 0.1, 0.8)
+		tw.tween_property(g, "modulate:a", 0.0, 0.8)
+		tw.chain().tween_callback(g.queue_free)
+	if k < 1.0:
+		return
+	if followed < FOLLOW:
+		# You lost it: here it comes again.
+		comet.visible = false
+		comet_t = -1.0
+		followed = 0.0
+		fail()
+		return
+	comet.visible = false
+	for i in range(COMET, stars.size()):
+		var s := stars[i] as Node3D
+		s.visible = true
+		s.scale = Vector3.ONE * 0.1
+		s.create_tween().tween_property(s, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	hold_need *= 0.75
+	_catch()
+
+
+## All seven, and out of the bowl comes a little starlight, down to the two of you.
+func _pouring(delta: float) -> void:
+	_pour += delta
+	for i in stars.size():
+		var s := stars[i] as Node3D
+		s.scale = Vector3.ONE * (1.5 + 0.35 * sin(_pour * 9.0 - i * 0.8))
+	if int(_pour / 0.08) != int((_pour - delta) / 0.08) and _pour < 1.1:
+		var from := (stars[6] as Node3D).global_position
+		var to := player.global_position.lerp(pony.global_position, randf()) + Vector3(randf_range(-1, 1), 1.6, randf_range(-1, 1))
+		var g := glow_sprite(&"star", from, 3.0, LIT)
+		var tw := g.create_tween()
+		tw.tween_property(g, "global_position", to, 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.parallel().tween_property(g, "scale", Vector3.ONE * 0.12, 0.8)
+		tw.tween_callback(g.queue_free)
+	if _pour >= 1.5:
+		say("Ursa Minor! You're a natural!")
+		win()
+
+
+## Back to the first star of the bit you were on: what you have drawn stays drawn.
 func reset_round() -> void:
-	_clear()
-	next = 0
 	hold = 0.0
+	if next < COMET:
+		_clear()
+		next = 0
 
 
 func make_easier() -> void:
-	aim_deg = AIM_DEG * 2.0
+	aim_deg = AIM_DEG * 1.6
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -227,8 +366,8 @@ func bot(want_win: bool) -> Dictionary:
 	if not _set or stars.is_empty():
 		return {}
 	if want_win:
-		return {"to": Vector3.INF, "look": _bot_look(stars[mini(next, stars.size() - 1)] as Node3D)}
-	return {"to": Vector3.INF, "look": _bot_look(stars[stars.size() - 1] as Node3D)}
+		return {"to": Vector3.INF, "look": _bot_look(comet if comet.visible else stars[mini(next, stars.size() - 1)] as Node3D)}
+	return {"to": Vector3.INF, "look": _bot_look(stars[2 if next < 2 else 0] as Node3D)}
 
 
 ## The bot aims a little under the star, so it sits where _aimed() wants it.
