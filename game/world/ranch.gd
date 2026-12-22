@@ -2587,6 +2587,22 @@ func spike_hoard() -> Node3D:
 	return _spike_hoard
 
 
+## RAINBOW DASH'S PRACTICE (world/rainbow_run.gd): the long grass behind the farmhouse, from Day 7.
+const RainbowRunScript := preload("res://world/rainbow_run.gd")
+var _rainbow_run: Node3D = null
+
+
+func rainbow_run() -> Node3D:
+	if _rainbow_run == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_rainbow_run = RainbowRunScript.new()
+		add_child(_rainbow_run)
+		_rainbow_run.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_rainbow_run.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _rainbow_run
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -11521,6 +11537,8 @@ func _v1_tick(delta: float) -> void:
 			_mail_round.call("tick", _world.phase(), _world.cycle_index())
 		if spike_hoard() != null:
 			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
+		if rainbow_run() != null:
+			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()

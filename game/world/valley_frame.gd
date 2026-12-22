@@ -627,6 +627,41 @@ func set_bands(n: int) -> void:
 		rainbow.visible = n > 0
 
 
+## WHO IS UP THERE (world/rainbow_run.gd): a stripe more for each of `looks` ([coat, mane, row],
+## world/herd.gd; four at most), and somepony running in every one.
+func set_herd(looks: Array, on := true) -> void:
+	if _rainbow_mat == null:
+		return
+	var coats := PackedVector4Array()
+	var manes := PackedVector4Array()
+	var rows := PackedFloat32Array()
+	for i in 4:
+		var l: Array = looks[i] if i < looks.size() else [Color.WHITE, Color.WHITE, 4]
+		coats.append(Vector4(l[0].r, l[0].g, l[0].b, 1.0))
+		manes.append(Vector4(l[1].r, l[1].g, l[1].b, 1.0))
+		rows.append(l[2])
+	var herd := load("res://world/herd.gd") as GDScript
+	var long := 0.0
+	for i in 60:
+		long += _arc(i / 60.0).distance_to(_arc((i + 1) / 60.0))
+	for e: Array in [[&"more", mini(looks.size(), 4) if on else 0], [&"more_coat", coats], [&"more_mane", manes], [&"more_row", rows], [&"plain", herd.call("plain")],
+			[&"herd", herd.get("SHEET")], [&"arc_len", long], [&"arc_wide", RAINBOW_WIDTH], [&"herd_on", 1.0 if on else 0.0]]:
+		_rainbow_mat.set_shader_parameter(e[0], e[1])
+
+
+## The herd's own clock (below 0: always running), whether it has stopped, and standing how.
+func herd_moment(clock: float, stopped := false, stand := 8.0) -> void:
+	if _rainbow_mat != null:
+		_rainbow_mat.set_shader_parameter(&"herd_clock", clock)
+		_rainbow_mat.set_shader_parameter(&"herd_stop", 1.0 if stopped else 0.0)
+		_rainbow_mat.set_shader_parameter(&"herd_stand", stand)
+
+
+## A point on the rainbow, `t` of the way from the Works (0) to the hills (1), in the world.
+func on_arc(t: float) -> Vector3:
+	return to_global(_arc(t))
+
+
 ## Brightness for `deliveries` ponies sent up so far.
 static func brightness_for(deliveries: int) -> float:
 	return 1.0 + 0.06 * float(deliveries)
