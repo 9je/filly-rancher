@@ -2571,6 +2571,22 @@ func mail_round() -> Node3D:
 	return _mail_round
 
 
+## SPIKE'S HICCUPS (world/spike_hoard.gd): where he stands, from Day 6.
+const SpikeHoardScript := preload("res://world/spike_hoard.gd")
+var _spike_hoard: Node3D = null
+
+
+func spike_hoard() -> Node3D:
+	if _spike_hoard == null and rnl_world != null and is_instance_valid(rnl_world) and player != null and spike != null:
+		_spike_hoard = SpikeHoardScript.new()
+		add_child(_spike_hoard)
+		_spike_hoard.call("setup", self, player, Callable(rnl_world, "height_at"), spike)
+		_spike_hoard.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _spike_hoard
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -6748,6 +6764,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _recital.call("offer", player.global_position)
 	if door == "" and _mail_round != null and player != null:
 		door = _mail_round.call("offer", player.global_position)
+	if door == "" and _spike_hoard != null and player != null:
+		door = _spike_hoard.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -6945,7 +6963,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
-				or _mail_round != null and bool(_mail_round.call("use"))
+				or _mail_round != null and bool(_mail_round.call("use")) \
+				or _spike_hoard != null and bool(_spike_hoard.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11500,6 +11519,8 @@ func _v1_tick(delta: float) -> void:
 			_recital.call("tick", _world.phase(), _world.cycle_index())
 		if mail_round() != null:
 			_mail_round.call("tick", _world.phase(), _world.cycle_index())
+		if spike_hoard() != null:
+			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()

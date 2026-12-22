@@ -42,6 +42,8 @@ const SPEAKER_COLORS := {
 	&"trixie": Color(0.45, 0.62, 0.92), &"octavia": Color(0.42, 0.39, 0.47),
 	# The intro's two (2026-12-20): Mayor Mare's silver mane, Tumble's sky-blue one.
 	&"mayor": Color(0.55, 0.53, 0.66), &"tumble": Color(0.30, 0.62, 0.92),
+	# His fins.
+	&"spike": Color(0.36, 0.70, 0.30),
 }
 const DEFAULT_SPEAKER := Color(0.36, 0.27, 0.46)
 ## HOLD ESC ONLY, FOR A FULL SECOND (owner playtest 2026-12-20, U2: Space skipped scenes, so

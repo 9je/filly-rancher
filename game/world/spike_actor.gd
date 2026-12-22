@@ -221,6 +221,7 @@ func _clear() -> StandardMaterial3D:
 
 func _process(delta: float) -> void:
 	_fin_scale()
+	_act(delta)
 	_t += delta
 	if _body == null:
 		return
@@ -615,3 +616,91 @@ func _sound_file(path: String, db: float) -> void:
 	a.position = _lips
 	a.play()
 	a.finished.connect(a.queue_free)
+
+
+# --- his face (world/spike_hoard.gd) -------------------------------------------------------------
+# The animated model's own shape keys, looked at one by one (scenes/test/burp_look.gd).
+
+const FACES := {
+	&"calm": {}, &"grin": {"big_grin": 0.8, "l_wide": 0.2, "r_wide": 0.2}, &"glad": {"grin": 0.8, "l_happy": 1.0, "r_happy": 1.0},
+	&"oh": {"mouth_O": 0.7, "l_wide": 1.0, "r_wide": 1.0}, &"full": {"mouth_full": 1.0, "lip_bite": 0.7, "l_wide": 1.0, "r_wide": 1.0},
+	&"sad": {"l_sad": 0.8, "r_sad": 0.8, "l_frown": 0.5, "r_frown": 0.5}, &"smirk": {"l_smirk": 1.0}, &"burp": {"jaw_open": 1.0, "l_happy": 0.4, "r_happy": 0.4},
+}
+var _face := {}
+var _face_now := {}
+var _env := PackedFloat32Array()
+var _env_at := -1.0
+var _blink_in := 2.0
+var _belly := 0.0
+var _gaze := Vector2.ZERO
+var _gaze_now := Vector2.ZERO
+var _mesh: MeshInstance3D
+
+
+func express(face: StringName) -> void:
+	_face = FACES.get(face, {})
+
+
+## His mouth to a line's loudness (PonyActing.envelope_of).
+func talk(env: PackedFloat32Array) -> void:
+	_env = env
+	_env_at = 0.0
+
+
+## How full he is, 0 to 1: his belly and then his cheeks.
+func swell(k: float) -> void:
+	_belly = k
+
+
+## Where his eyes go: + is his left, and up.
+func gaze(at: Vector2) -> void:
+	_gaze = at
+
+
+## Where things come out of him.
+func mouth() -> Vector3:
+	return global_transform * _lips_now()
+
+
+func _act(delta: float) -> void:
+	if _mesh == null:
+		_mesh = _body.find_child("spike_body", true, false) as MeshInstance3D if _body != null else null
+		if _mesh == null:
+			return
+	var want: Dictionary = _face.duplicate()
+	if _env_at >= 0.0:
+		_env_at += delta
+		var i := int(_env_at * PonyActing.ENV_RATE)
+		if i >= _env.size():
+			_env_at = -1.0
+		else:
+			want["jaw_open"] = clampf(_env[i] * 1.1, 0.0, 0.75)
+	if _belly > 0.0:
+		want["mouth_full"] = maxf(float(want.get("mouth_full", 0.0)), _belly)
+	if staged:
+		_blink_in -= delta
+		if _blink_in < 0.0:
+			_blink_in = randf_range(2.2, 4.5)
+		if _blink_in < 0.12 and not want.has("l_happy"):
+			want["eye_closer_left"] = 1.0
+			want["eye_closer_right"] = 1.0
+	for key: String in want:
+		if not _face_now.has(key):
+			_face_now[key] = 0.0
+	for key: String in _face_now.keys():
+		var quick := 40.0 if key.begins_with("eye_closer") or key == "jaw_open" else 14.0
+		var v := lerpf(_face_now[key], float(want.get(key, 0.0)), 1.0 - exp(-quick * delta))
+		_face_now[key] = v
+		var at := _mesh.find_blend_shape_by_name(key)
+		if at >= 0:
+			_mesh.set_blend_shape_value(at, v)
+	_gaze_now = _gaze_now.lerp(_gaze, 1.0 - exp(-12.0 * delta))
+	for m in _eye_mats:
+		m.set_shader_parameter(&"gaze", _gaze_now)
+	if _skeleton != null:
+		var a := _skeleton.find_bone("Spine1")
+		var b := _skeleton.find_bone("Spine2")
+		if a >= 0 and b >= 0:
+			var k := 1.0 + 0.42 * _belly
+			_skeleton.set_bone_pose_scale(a, Vector3.ONE * k)
+			_skeleton.set_bone_pose_scale(b, Vector3.ONE / k)
