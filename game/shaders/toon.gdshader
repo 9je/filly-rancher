@@ -17,6 +17,9 @@ global uniform float dread;
 // 0 by day, 1 after dark: set by NightLights. Lights the windows painted into a house's
 // texture (window_mask, from tools/window_masks.py) so a night street has warm panes.
 global uniform float night_glow;
+// The violet a low sun leaves in the shade (world/sky_rig.gd PHASE_SHADE_AIR). Added, not multiplied:
+// no light color turns the shade of green grass violet, it only goes olive.
+global uniform vec3 shade_air;
 // THE PLAYER IS NEVER BEHIND A LEAF (docs/MAP_AUDIT.md round 3, review top fix 1): xyz is her
 // chest in world space, w is 1 while the gameplay lens is live (camera_rig.gd). Anything that
 // is not ground and stands between the lens and her, inside a narrow tube along that line,
@@ -467,6 +470,7 @@ void light() {
 		float aw = max(0.3, fwidth(ATTENUATION) * 0.6);
 		lit = min(lit, mix(1.0, smoothstep(0.5 - aw, 0.5 + aw, ATTENUATION), cast_shadow));
 		lit = min(lit, 1.0 - v_world_shade);
+		SPECULAR_LIGHT += shade_air * (1.0 - lit);
 	} else {
 		// Omni and spot lights keep a soft distance falloff but still band the surface.
 		falloff = ATTENUATION;

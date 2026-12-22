@@ -99,6 +99,9 @@ func build() -> void:
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		_level_mesh(mi)
 		_hide_tool_faces(mi)
+		# The hills cast no shadow (2026-12-22): from the west one covered the whole farm for all
+		# of dusk. Houses, trees and ponies still do, and a slope still has its own dark side.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not wade_off and Wade.is_water(mi):
 			# The see-through tube (toon.gdshader) would cut a hole in the water over her hooves.
 			mi.set_instance_shader_parameter(&"see_exempt", 1.0)

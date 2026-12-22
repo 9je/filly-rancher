@@ -56,6 +56,10 @@ const ELEVATION_NIGHT := -12.0
 ## 2026-11-08 items 49 and 51). Whenever the sun is down, the one directional light stands
 ## where the moon is instead, high in the east, so night casts its own short hard shadows
 ## from above in the moonlight's colour and energy (PHASE_LIGHT_COLORS / ENERGY at NIGHT).
+## THE LOW SUN NEVER SHINES FROM LOWER THAN THIS (2026-12-22). Flat shading lights a face or it
+## does not: under about 20 degrees level ground fell wholly on the dark side, so every meadow was
+## in shade from the first minute of dusk to the last. The arc above still sets on time.
+const LIGHT_ELEVATION_MIN := 27.0
 const MOON_ELEVATION := 38.0
 const MOON_AZIMUTH := 35.0
 
@@ -73,7 +77,7 @@ const PHASE_LIGHT_COLORS: Array[Color] = [
 	Color(1.0, 0.97, 0.91),
 	# Gold-pink, not orange (Fable round 5: "at dusk every pixel, white plaster and grass
 	# alike, goes the same orange-mauve"): white walls stay near white in the low sun.
-	Color(1.0, 0.82, 0.70),
+	Color(1.0, 0.80, 0.60),
 	# A little nearer neutral than it was (Fable AAA round 3, #8: "night strips character
 	# identity ... everyone converges on one blue"): still moonlight, but Spike stays purple.
 	Color(0.64, 0.69, 0.88),
@@ -88,7 +92,7 @@ const PHASE_LIGHT_COLORS: Array[Color] = [
 ## look at the valley, and in their playtest it read as an overcast purple haze over olive
 ## grass ("starting area is terrible"). Now a show sunrise: a soft periwinkle zenith over the
 ## same peach horizon, a gentler sun, and enough of it that the plaza reads at once.
-const PHASE_LIGHT_ENERGY: Array[float] = [0.85, 1.15, 0.85, 0.38]
+const PHASE_LIGHT_ENERGY: Array[float] = [0.85, 1.15, 0.98, 0.38]
 const PHASE_SKY_TOP: Array[Color] = [
 	Color(0.50, 0.62, 0.88),
 	# A saturated show blue (Fable round 7: "the sky is a grey-blue flat gradient").
@@ -142,6 +146,17 @@ const PHASE_AMBIENT_COLORS: Array[Color] = [
 	Color(0.64, 0.62, 0.88),
 	Color(0.54, 0.58, 0.78),
 ]
+## VIOLET IN THE SHADE (2026-12-22). Light multiplies, so at dusk the shade of green grass could only
+## go olive, and a valley mostly in the hills' shade was a mud brown for the whole hour that should
+## be its best. This is added to every shaded face instead (toon.gdshader shade_air), as a painter
+## lays violet into evening shadows. None by day or night; half as much under cloud.
+const PHASE_SHADE_AIR: Array[Color] = [
+	Color(0.008, 0.008, 0.02),
+	Color(0.0, 0.0, 0.0),
+	Color(0.026, 0.014, 0.056),
+	Color(0.0, 0.0, 0.0),
+]
+const KEY_SHADE_AIR := "shade_air"
 ## How far the fill light is dragged toward the same cloud the sky is mixed with, so an
 ## overcast hour fills its shadows with cloud light rather than with its own clear sky. It is
 ## the sky's cloud, phase scaled by _cloud_light(), not the raw grey. CLEAR is zero for the
@@ -481,6 +496,12 @@ static func ambient_light_color(phase: int, weather: int) -> Color:
 	return PHASE_AMBIENT_COLORS[p].lerp(cloud_colour(phase, weather), mix)
 
 
+static func shade_air(phase: int, weather: int) -> Color:
+	var c := PHASE_SHADE_AIR[_phase_index(phase)]
+	var k := 1.0 if _weather_index(weather) == WorldStateScript.Weather.CLEAR else 0.5
+	return Color(c.r * k, c.g * k, c.b * k)
+
+
 static func fog_density(weather: int, phase: int = -1) -> float:
 	var d: float = WEATHER_FOG_DENSITY[_weather_index(weather)]
 	# Rain's haze at night is half its day's: at night it only greys the dark (PS4 item 40).
@@ -661,6 +682,7 @@ func _set_targets_from(state: WorldState) -> void:
 		KEY_FOG_BEGIN: WEATHER_FOG_BEGIN[_weather_index(weather)],
 		KEY_FOG_END: WEATHER_FOG_END[_weather_index(weather)],
 		KEY_SHADOW_OPACITY: WEATHER_SHADOW_OPACITY[_weather_index(weather)],
+		KEY_SHADE_AIR: shade_air(phase, weather),
 		KEY_RAIN_AMOUNT: rain_amount(weather),
 	}
 	_has_targets = true
@@ -713,6 +735,8 @@ func _write_to_scene() -> void:
 		if _environment == null:
 			push_error(("SkyRig '%s' found no WorldEnvironment; the sky, the ambient fill "
 				+ "and the fog will not be written.") % [name])
+	var air: Color = _current.get(KEY_SHADE_AIR, Color.BLACK) if not _indoors else Color.BLACK
+	RenderingServer.global_shader_parameter_set(&"shade_air", Vector3(air.r, air.g, air.b))
 	if _sun != null:
 		var elevation := float(_current.get(KEY_SUN_ELEVATION, ELEVATION_DAY_EDGE))
 		var azimuth := float(_current.get(KEY_SUN_AZIMUTH, AZIMUTH_DAY_START))
@@ -723,6 +747,8 @@ func _write_to_scene() -> void:
 		if elevation < 0.0:
 			elevation = MOON_ELEVATION
 			azimuth = MOON_AZIMUTH
+		else:
+			elevation = maxf(elevation, LIGHT_ELEVATION_MIN)
 		_sun.rotation_degrees = Vector3(-elevation, azimuth, 0.0)
 		_sun.light_energy = float(_current.get(KEY_LIGHT_ENERGY, 1.0))
 		_sun.shadow_opacity = float(_current.get(KEY_SHADOW_OPACITY, 1.0))

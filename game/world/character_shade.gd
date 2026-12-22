@@ -97,7 +97,8 @@ func _cast(refresh: bool) -> void:
 			for b in vf.find_children("RimLensStop", "CollisionObject3D", true, false):
 				_skip.append((b as CollisionObject3D).get_rid())
 	var to_sun := _sun.global_basis.z.normalized()
-	var mask := LayersScript.TERRAIN | LayersScript.PROPS | LayersScript.CANOPY
+	# Not the terrain: the hills cast no shadow (rnl_world.gd build).
+	var mask := LayersScript.PROPS | LayersScript.CANOPY
 	var q := PhysicsRayQueryParameters3D.new()
 	q.collision_mask = mask
 	q.hit_back_faces = false

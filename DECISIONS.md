@@ -1277,3 +1277,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Foam where a wading pony meets the water**, and a wet blue tint just above it (toon.gdshader water_line, set by character_shade.gd): ponies in the river read as standing on glass.
 - **Windows are one amber everywhere**; the general store's curtains show as silhouettes at night (tools/curtain_mask.sh).
 - **Rainbow Dash greets you at her pen too** (eight ponies do).
+- **Dusk is a golden hour** (sky_rig.gd): a more golden sun, violet added to every shadow (shade_air), and the light never comes from lower than 27 degrees, because flat shading put all level ground in the dark for the whole of dusk. The hills cast no shadow on the valley floor; houses, trees and ponies still do.
