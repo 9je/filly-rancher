@@ -57,6 +57,7 @@ trixie (night meadow).
 | minuette | Canterlot friend, lost | lead her back to the path; she follows if you stay in lantern range | C |
 | soarin | "My pie!" | carry a hot pie from the stand to him before it cools | C |
 | shiningarmor | the shield | green bolts fly in at him from the edges; you wear his bubble: get in between and they bounce off, 6 / 8 / 10 stars, then the great dome | C |
+| lightningdust | whips up tornadoes | rain and storms only: run rings round her twister with the wind to wind it up, hop the barrels it rolls at you, and it flings you both into the sky | C |
 | pokeypierce | pops balloons with his horn | run and jump into the first balloon: it pops and bounces you up to the next; clear the string without touching the grass, then a longer one back | C |
 | spitfire | drill sergeant | she runs to a cone and freezes; you copy: run to the cone she points at and freeze, 3 drills | C |
 | maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
@@ -67,5 +68,5 @@ trixie (night meadow).
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
 
 ## Cut: not in this build (Sunset Shimmer kept: owner's favorite). Shining Armor and Pokey Pierce came back 2026-12-21 with games of their own.
-pinkamena (legendary / Act Two material); lightningdust, kerfuffle, (Everfree extras); milkyway, flitter (lake extras); nightlight, mane_allgood (night
+pinkamena (legendary / Act Two material); kerfuffle (Everfree extra); milkyway, flitter (lake extras); nightlight, mane_allgood (night
 meadow extras). Why: time; these are the least known and the furthest out.
