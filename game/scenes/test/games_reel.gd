@@ -232,11 +232,15 @@ func _play(id: StringName, where: String) -> void:
 		var eyes: Vector3 = b.get("eyes", Vector3.INF)
 		for key: StringName in [&"move_back", &"move_left", &"move_right"]:
 			Input.action_release(key)
-		if eyes != Vector3.INF and not waiting and g.get(&"phase") == &"play":
-			var e := eyes - player.global_position
-			if not bool(rig.call("is_framing")):
+		# (Under a game's own lens the stick goes by what is seen.)
+		var lens: Variant = g.get(&"_lens")
+		var lensed := lens != null and is_instance_valid(lens)
+		if (eyes != Vector3.INF or lensed) and not waiting and g.get(&"phase") == &"play":
+			var e := (eyes if eyes != Vector3.INF else pony.global_position) - player.global_position
+			if not bool(rig.call("is_framing")) and not lensed:
 				rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-e.x, -e.z), minf(1.0, DT * 8.0))
-			var mv := d.rotated(Vector3.UP, -rig.global_rotation.y)
+			var f := -(root.get_camera_3d() as Camera3D).global_basis.z
+			var mv := d.rotated(Vector3.UP, -(atan2(-f.x, -f.z) if lensed else rig.global_rotation.y))
 			if d.length() < 0.25:
 				mv = Vector3.ZERO
 			mv = mv.limit_length(1.0)
