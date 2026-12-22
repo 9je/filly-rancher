@@ -248,7 +248,7 @@ Done since the section below: the late cart and the gray pony's color (N62), cut
 OPEN, in order:
 1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); loading is 16 s on the dev PC, 41 s on a simulated first start (title_boot.gd; next biggest: valley_frame.gd _paint_rim 1.1 s and _split_rim 0.7 s, rnl_world props 4 s, the shader tour 3 s warm).
 2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
-3. Unseen in motion: N17, N8, N35; the Everfree gate; Aloe's steam. A straw hat clips Rarity's curl.
+3. Unseen in motion: N35 (measured only) and Aloe's steam. N8, N16, N17 were filmed 12-22 (notes_film.gd). A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.
 5. N62 wants still more gameplay and story.
 
