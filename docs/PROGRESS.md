@@ -255,3 +255,5 @@ OPEN, in order:
 Tools: tools/valley_games.sh [spots] (PONIES=), tools/char_game_modes.sh, lip_probe.gd (low ledges), ghost_probe.gd. Probes boot with ps_boot.gd, which skips the welcome, tour and Derpy.
 
 Lag, measured 2026-12-21 23:30 (perf_hold.gd, daylight Day 1, 18 ponies, default quality): main thread 9.7 ms a frame (was 13-17). 80% inside the engine, 13% in the driver; about a third is GDScript, a third is rendering setup (2,000 draw calls), and no 256-byte block is over 2%: nothing single left to remove. To go lower: fewer ticking scripts, fewer draw calls.
+
+Lag, 2026-12-22 04:45 (perf_hide.gd, vsync off, median frame): 6 to 7 ms a frame at home on Day 1. Props 1-1.5 ms, Buildings 0.4-1.2, Backdrop 0.6-0.8, People 0.5. TRIED AND REVERTED: grouping the backdrop's 132 repeated trees into MultiMeshes changed nothing (Godot already batches identical trees); do not try it again. What is left is stutter (first-time work), not frame rate.

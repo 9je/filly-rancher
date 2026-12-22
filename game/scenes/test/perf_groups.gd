@@ -35,9 +35,9 @@ func _sweep(parent: Node, base: Array, depth: int) -> void:
 		(c as Node3D).visible = true
 		var dp := int(base[0]) - int(r[0])
 		var dd := int(base[1]) - int(r[1])
-		if dp > 200000 or dd > 60:
+		if dp > 200000 or dd > 40:
 			print("PERFGRP %s%-30s prims=-%d draws=-%d gpu_ms=-%.2f" % ["  ".repeat(depth), c.name, dp, dd, base[2] - r[2]])
-			if dp > 1500000 and depth < 2:
+			if (dp > 1500000 or dd > 250) and depth < 3:
 				heavy.append(c)
 	for c in heavy:
 		await _sweep(c, base, depth + 1)
