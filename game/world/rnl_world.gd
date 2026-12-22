@@ -770,6 +770,10 @@ func _paint_grass(root: Node) -> void:
 			# meadows as a pale teal sheet that read as shallow water (M16), and the paint's green
 			# mask skipped it. Its texels turn to the meadow's own yellow green.
 			m.set_shader_parameter(&"hue_remap", GRASS_TEAL_REMAP)
+			# No ink round the pieces the meadow is laid from: every seam drew a hairline crack
+			# across open grass (2026-12-22). The hills keep their skyline.
+			if root.name == &"Ground":
+				m.next_pass = null
 			m.set_shader_parameter(&"hue_remap_sv", Vector2(1.3, 1.0))
 			grass_mats.append(m)
 			done[m] = true
