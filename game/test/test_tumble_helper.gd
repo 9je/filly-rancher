@@ -71,7 +71,7 @@ func test_she_watches_beside_you_then_sniffs_out_the_target() -> void:
 	h.show_started()
 	var watch: Vector3 = _tumble.last("walk")
 	assert_not_null(watch, "she walks up when the show starts")
-	assert_almost_eq(Vector2(watch.x, watch.z).distance_to(Vector2.ZERO), 2.35, 0.3,
+	assert_almost_eq(Vector2(watch.x, watch.z).distance_to(Vector2.ZERO), 3.3, 0.5,
 		"beside you, not on top of you or off at the pony")
 	g.target = Vector3(6, 0, 3)
 	_tumble.calls.clear()

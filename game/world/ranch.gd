@@ -6680,6 +6680,10 @@ func _pen_candidate(slot: PlotSlot, gap: float) -> Dictionary:
 		c["wait"] = int(ceilf(pen.play_cooldown_left()))
 		c["bloom"] = int(roundf(pen.best_bloom() * 100.0))
 		return c
+	# No price tag on the tour (first_minutes.gd, 2026-12-22): a bigger pen she cannot buy hung in
+	# front of the place Tumble was showing her.
+	if bigger != null and not upgrade_ready and TourScript.active(_game_state.story.flags.keys()):
+		return {}
 	if bigger != null and (next_pony.is_empty() or full):
 		var price: int = slot.contents.upgrade_price(bigger)
 		return InteractionScript.priced(InteractionScript.Kind.PEN_UPGRADE, gap,
@@ -11510,6 +11514,9 @@ var _tour_said: StringName = &"-"
 
 func _tour_tick() -> void:
 	var story: Story = _game_state.story
+	if TourScript.active(story.flags.keys()) and TourScript.step(story.flags.keys()).is_empty() \
+			and player != null:
+		_first_pony()
 	if not TourScript.active(story.flags.keys()) or _intro_on or player == null:
 		_tour_lead(null)
 		return
@@ -11548,6 +11555,41 @@ func _tour_tick() -> void:
 	_tour_beat(where.global_position, String(step["beat"]))
 
 
+## THE FIRST PONY IS NEVER FAR (first_minutes.gd, 2026-12-22: after the Market every pony in open
+## country was 95 m off, past the guide's reach, so "Find a pony" pointed nowhere). While the tour
+## runs, Carrot Top grazes in the home pasture between the pens and the Market. She comes with the
+## Market's beat, behind the camera: earlier, her game took the player off the walk to the pens.
+const FIRST_PONY := &"carrottop"
+const FIRST_PONY_AT := Vector3(-81, 0, 20)
+var _first_pony_at_ms := -10000
+
+
+func _first_pony() -> void:
+	if spawner == null or Time.get_ticks_msec() - _first_pony_at_ms < 2000:
+		return
+	_first_pony_at_ms = Time.get_ticks_msec()
+	var her: CharacterBody3D = null
+	for p: CharacterBody3D in spawner.get_spawned():
+		if not is_instance_valid(p):
+			continue
+		if Vector2(p.global_position.x - FIRST_PONY_AT.x, p.global_position.z - FIRST_PONY_AT.z).length() < 20.0 \
+				and not p.is_in_group(&"penned"):
+			return  # somepony is there already
+		var d: PonyData = p.get_data()
+		if d != null and d.id == FIRST_PONY and not p.is_in_group(&"penned"):
+			her = p
+	var at := _ground_point(FIRST_PONY_AT)
+	if her == null:
+		var data: PonyData = load("res://data/ponies/%s.tres" % FIRST_PONY) as PonyData
+		if data != null and spawner.spawn_guest(data, {}, at + Vector3(0, 0.1, 0), 4.0) != null:
+			print("FIRST_PONY spawned")
+	elif not bool(her.get(&"trust_engaged")):
+		her.global_position = at + Vector3(0, 0.1, 0)
+		her.set(&"_home", at)
+		her.roam_radius = 4.0
+		print("FIRST_PONY moved")
+
+
 ## Tumble runs ahead to `where` and waits for you there (npc.gd lead_to); null: she follows again.
 func _tour_lead(where: Node3D) -> void:
 	var t: Npc = people.npc(&"tumble") if people != null else null
@@ -11567,12 +11609,33 @@ func _tour_beat(place: Vector3, line: String) -> void:
 	# (render 2026-12-20: 1.6 m off her shoulder, her head filled the shot).
 	var eye := p - dir * 5.5 + side * 3.2 + Vector3(0, 4.4, 0)
 	var eye2 := p - dir * 4.6 + side * 2.8 + Vector3(0, 3.8, 0)
-	Cinematic.shared(get_tree()).play([
-		{"from": "here", "to": eye, "look": place + Vector3(0, 1.0, 0), "time": 0.9},
-		{"from": eye, "to": eye2, "look": place + Vector3(0, 1.0, 0), "time": 2.8,
+	var look := place + Vector3(0, 1.0, 0)
+	# Sunny Acres is always shown from the front, bunting and red door: coming from the pens she
+	# arrives at its blank back wall (first_minutes.gd, 2026-12-22).
+	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	if depot != null and place.distance_to(_depot_door_marker().global_position) < 0.5:
+		var out := depot.global_basis.z
+		var door := depot.global_position + out * (float(depot.get("depth")) * 0.5)
+		var along := out.cross(Vector3.UP)
+		eye = door + out * 11.5 + along * 3.0 + Vector3(0, 2.6, 0)
+		eye2 = door + out * 9.5 + along * 2.4 + Vector3(0, 2.4, 0)
+		look = door + Vector3(0, 2.4, 0)
+	# Nopony's back in front of the place she is being shown (Old Fennel's was, 2026-12-22).
+	var aside: Array[Node3D] = []
+	for n: Node3D in get_tree().get_nodes_in_group(Npc.GROUP):
+		var near := Geometry3D.get_closest_point_to_segment(n.global_position, eye2, eye2.lerp(look, 0.8))
+		if n.visible and Vector2(near.x - n.global_position.x, near.z - n.global_position.z).length() < 2.6:
+			n.visible = false
+			aside.append(n)
+	await Cinematic.shared(get_tree()).play([
+		{"from": "here", "to": eye, "look": look, "time": 0.9},
+		{"from": eye, "to": eye2, "look": look, "time": 2.8,
 			"caption": line, "speaker": &"tumble",
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})
+	for n in aside:
+		if is_instance_valid(n):
+			n.visible = true
 
 
 ## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
