@@ -66,10 +66,24 @@ func _run() -> void:
 			if moving != bool(l.get("moving", false)):
 				l["starts"] = int(l.get("starts", 0)) + 1
 			l["moving"] = moving
+			if not l.has("log"):
+				l["log"] = []
+			l.log.append("%d:%s v%.2f yaw%.2f bl%.2f th%s tm%.1f near%.1f" % [t, l.pony.get("state"), v.length(), vis.rotation.y, float(l.pony.get("_blocked")), int(l.pony.get("_approach_there")), float(l.pony.get("_state_timer")), _nearest(l.pony)])
 			l.seen[int(l.pony.get("state"))] = true
 	for l in lanes:
 		var n: int = l.yf + l.vf + int(l.get("starts", 0))
 		worst = maxi(worst, n)
 		print("SHAKE d=%.1f states=%s yaw_flips=%d step_flips=%d start_stops=%d end_gap=%.1f" % [l.d, l.seen.keys(), l.yf, l.vf, int(l.get("starts", 0)), l.pony.global_position.distance_to(l.man.global_position)])
+	lanes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("starts", 0)) > int(b.get("starts", 0)))
+	for i in range(0, 480, 5):
+		print("SHAKELOG d=%.1f %s" % [lanes[0].d, lanes[0].log[i]])
 	print("SHAKE_DONE worst=%d" % worst)
 	quit(0)
+
+
+func _nearest(p: Node3D) -> float:
+	var out := 99.0
+	for o: Node in root.get_children():
+		if o != p and o is CharacterBody3D and not o.is_in_group(&"player"):
+			out = minf(out, (o as Node3D).global_position.distance_to(p.global_position))
+	return out

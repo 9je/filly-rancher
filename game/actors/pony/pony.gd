@@ -1017,7 +1017,8 @@ func _physics_process(delta: float) -> void:
 			# Somepony square in her way: she stops for a moment, rather than starting and
 			# stopping on alternate ticks (N35), and if it lasts picks somewhere else to go.
 			if desired.length() < wished * 0.35:
-				_blocked = BLOCKED_SECONDS
+				_blocked = BLOCKED_SECONDS if state != State.APPROACH else BLOCKED_APPROACH
+				_give_up_wander()
 	_blocked = maxf(0.0, _blocked - delta)
 	if _blocked > 0.0 and (state == State.WANDER or state == State.APPROACH):
 		desired = Vector3.ZERO
@@ -1028,6 +1029,11 @@ func _physics_process(delta: float) -> void:
 		facing.y = 0.0
 		if facing.normalized().dot(desired.normalized()) < 0.0:
 			desired = Vector3.ZERO
+			_no_room += delta
+			if _no_room > BLOCKED_SECONDS:
+				_give_up_wander()
+	else:
+		_no_room = 0.0
 	var rate := ACCELERATION if desired.length_squared() > 0.0 else DECELERATION
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(desired, rate * delta)
 	# The speed she already carries is trimmed the same way: easing toward a trimmed wish
@@ -1727,7 +1733,20 @@ func _watch(at: Vector3) -> void:
 
 
 const BLOCKED_SECONDS := 0.45
+## Walking up to you with somepony in the way she waits this long, watching, between tries.
+const BLOCKED_APPROACH := 2.5
 var _blocked := 0.0
+## How long a wander has waited for room to turn.
+var _no_room := 0.0
+
+
+## NO WAY PAST HER NEIGHBOR: she drops this walk and stands, and picks another in her own time.
+## She used to try the same step again every half second for the six seconds the walk lasted: a
+## twitch and a turn, over and over (N35, "ponies shaking back and forth"). Never off a treat.
+func _give_up_wander() -> void:
+	_no_room = 0.0
+	if state == State.WANDER and _treat_at == Vector3.INF:
+		_transition_to(State.IDLE)
 
 const MAX_APPROACHING := 2
 
