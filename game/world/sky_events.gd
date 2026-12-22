@@ -318,10 +318,20 @@ func _clear_line(from: Vector3, to: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## Rainbow Dash breaks the sound barrier across the sky.
+## Rainbow Dash breaks the sound barrier across the sky. The first one is a scene; after that it
+## happens in the sky ahead of you and play goes on (N15: it "just happened", over and over, and
+## took the camera every time).
 func sonic_rainboom() -> void:
 	_busy = true
 	var player: Node3D = _ranch().get("player")
+	var gs: Object = _ranch().get("_game_state")
+	var story: Object = gs.get("story") if gs != null else null
+	if story != null and bool(story.call("has_flag", "sky_rainboom")):
+		await _rainboom_overhead(player)
+		_busy = false
+		return
+	if story != null:
+		story.call("set_flag", "sky_rainboom")
 	# A CUTAWAY TO THE MEADOW, NOT A LENS AT HER SHOULDER (two render checks: from wherever she
 	# stood, a cottage wall or an awning filled the frame; their trims have no collision, so no
 	# sightline test can see them). The lens cuts to the open slope south of the plaza, looking
@@ -342,7 +352,7 @@ func sonic_rainboom() -> void:
 	# sprite ... no bloom, flash, shake"). The streak is followed on a telephoto so she is the
 	# size of a hand in the frame; the boom whites the screen out and kicks the camera.
 	var shots := [
-		{"from": eye, "to": eye + side * 0.6, "look_node": dash, "look_height": 0.0,
+		{"from": eye, "to": eye + side * 0.6, "look_node": dash, "look_height": 1.3,
 			"time": streak * 0.5, "fov": 16.0, "fov_to": 11.0,
 			"call": func() -> void: _streak(dash, trail, a, b, streak)},
 		{"from": eye, "to": eye + Vector3.UP * 0.5, "look": mid, "time": 1.8,
@@ -352,6 +362,33 @@ func sonic_rainboom() -> void:
 			"look_to": b, "time": 2.4, "caption": "A Sonic Rainboom!"},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": _ranch()})
+	_wind_up(dash, trail)
+	_busy = false
+
+
+## The same boom, high in the sky ahead of you, with no lens taken.
+func _rainboom_overhead(player: Node3D) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or player == null:
+		return
+	var fwd := -cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var side := fwd.cross(Vector3.UP).normalized()
+	var mid := player.global_position + fwd * 70.0 + Vector3.UP * 36.0
+	var a := mid - side * 70.0 + Vector3.UP * 5.0
+	var b := mid + side * 70.0 - Vector3.UP * 3.0
+	var dash := _flying_dash(a, b)
+	var trail := _trail()
+	_streak(dash, trail, a, b, 2.6)
+	await get_tree().create_timer(1.3).timeout
+	_ring(mid, fwd)
+	await get_tree().create_timer(3.2).timeout
+	_wind_up(dash, trail)
+
+
+## She is gone and her trail fades out of the sky.
+func _wind_up(dash: Node3D, trail: MeshInstance3D) -> void:
 	if is_instance_valid(dash):
 		dash.queue_free()
 	var fade := create_tween()
@@ -360,7 +397,6 @@ func sonic_rainboom() -> void:
 			(trail.material_override as ShaderMaterial).set_shader_parameter(&"alpha", v),
 		0.9, 0.0, 6.0)
 	fade.tween_callback(trail.queue_free)
-	_busy = false
 
 
 ## Rainbow Dash as her own scene flies her: nose first, forelegs out, hind legs trailing, the
@@ -400,7 +436,9 @@ func _streak(dash: Node3D, trail: MeshInstance3D, a: Vector3, b: Vector3, secs: 
 			return
 		var p := a.lerp(b, k)
 		dash.global_position = p
-		# The trail runs from where she started to where she is, its face to the camera.
+		# The trail runs from where she started to where she is, its face to the camera, level
+		# with the middle of her (her origin is at her hooves).
+		p += Vector3(0, 1.3, 0)
 		var length := a.distance_to(p)
 		if length > 0.5 and is_instance_valid(trail):
 			trail.visible = true
@@ -412,6 +450,9 @@ func _streak(dash: Node3D, trail: MeshInstance3D, a: Vector3, b: Vector3, secs: 
 			var up := along.cross(to_cam).normalized()
 			trail.global_transform = Transform3D(Basis(along, up, along.cross(up)), midp),
 		0.0, 1.0, secs)
+	# And away over the hills: she never hangs parked at the end of it.
+	tw.tween_property(dash, "global_position", b + (b - a).normalized() * 90.0 + Vector3(0, 30.0, 0), 1.7) \
+		.set_ease(Tween.EASE_IN)
 
 
 func _ring(at: Vector3, fwd: Vector3) -> void:

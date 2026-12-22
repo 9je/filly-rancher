@@ -60,5 +60,17 @@ func _run() -> void:
 			k -= 1
 			root.get_texture().get_image().save_jpg(out.path_join("%02d.jpg" % k), 0.9)
 			k += 1
+	# And the second one, from play (no cutaway).
+	sky.call("sonic_rainboom")
+	t = 0.0
+	next = 0.7
+	while bool(sky.get("_busy")) and t < 8.0:
+		await process_frame
+		t += root.get_process_delta_time()
+		if t >= next:
+			next += 0.7
+			if DisplayServer.get_name() != "headless":
+				root.get_texture().get_image().save_jpg(out.path_join("%02d.jpg" % k), 0.9)
+			k += 1
 	print("RAINBOOM_DONE %d frames %.1f s" % [k, t])
 	quit(0)
