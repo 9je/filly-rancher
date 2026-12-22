@@ -63,6 +63,12 @@ PAL = {
     "orange": "ff7a22", "orange_d": "d4570f", "rubber": "33323f", "rubber_l": "55546a",
     "black": "22222e", "black_l": "3a3a4c",
     "lamp": ("ffdf8a", 1.6), "neon": ("55d6ff", 1.6), "neon_pink": ("ff5fae", 1.4),
+    # Only ever add at the END: a color's place in this list is its place in palette.png.
+    # The Rainbow Factory (props_factory.py).
+    "cloud_g": "93979e", "cloud_gd": "6b6f77", "cloud_gl": "bdc1c6", "gun": "525861", "gun_d": "30343c", "gun_l": "777d87",
+    "maroon": "8a2740", "maroon_d": "571a2e", "blood": "8e0f1f", "blood_d": "5c0916",
+    "sun": "ffd75e", "sun_l": "ffeaa2", "sun_d": "e8b23a", "tile": "9fc3cc", "tile_d": "7ba2b0", "tile_l": "c3dee2",
+    "pine": "2a6a5c", "pine_d": "1b4a43", "mahog": "7a3829", "mahog_d": "50231d", "lamp_red": ("ff3a2e", 2.2),
 }
 
 BUILDERS = {}
@@ -4422,7 +4428,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py",):
+for extra in ("props_everfree.py", "props_factory.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 
