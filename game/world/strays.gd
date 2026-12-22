@@ -392,6 +392,12 @@ func _build_house() -> void:
 		GameProps.tint(h, STACK[k])
 		for n: String in ["StrutL", "StrutR"]:
 			(h.get_node(n) as Node3D).visible = k == STACK.size() - 1
+		# Only the edges of the middle ones ever show, and the ends' shadows cover theirs.
+		if k > 0 and k < STACK.size() - 1:
+			for n: String in ["Door", "WinL", "WinR"]:
+				(h.get_node(n) as Node3D).visible = false
+			for g: GeometryInstance3D in h.find_children("*", "GeometryInstance3D", true, false):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var at := _h(Vector3(0.55 + 0.6 * k, 0.0, -2.75 - 0.42 * k))
 		h.global_transform = Transform3D(Basis(Vector3.UP, HOUSE_YAW) * Basis(Vector3.RIGHT, deg_to_rad(-7.0)), at)
 		h.name = "Another%d" % k
