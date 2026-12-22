@@ -11,6 +11,7 @@ render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, fog_disab
 #include "res://shaders/hair.gdshaderinc"
 
 global uniform float dread;
+global uniform float night_glow;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
@@ -74,6 +75,9 @@ void fragment() {
 	}
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum), clamp(dread, 0.0, 1.0) * 0.5);
+	// The ink darkens with the night: it is unlit, and at its day's color every far hill was ringed
+	// by a pale wire (2026-12-22).
+	c *= mix(1.0, 0.36, clamp(night_glow, 0.0, 1.0));
 	if (highlight.a > 0.0) {
 		vec3 quiet = mix(base, highlight.rgb, 0.6);
 		c = mix(c, mix(quiet, highlight.rgb, smoothstep(0.3, 1.0, highlight.a)), smoothstep(0.0, 0.2, highlight.a));

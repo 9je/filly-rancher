@@ -285,7 +285,8 @@ func _build_props() -> void:
 ## noon. Each source material named here has its toon albedo multiplied by its color, once (the
 ## materials are shared).
 const RETINT := {
-	"tree_trunk": Color(0.74, 0.64, 0.64),
+	# Brown, not maroon: at (0.74, 0.64, 0.64) a sunlit stump was brick red (2026-12-22).
+	"tree_trunk": Color(0.66, 0.92, 0.84),
 	"rnl_haybale": Color(0.86, 0.80, 0.66),
 	"rnl_haypile": Color(0.90, 0.84, 0.70),
 	"treestump": Color(0.84, 0.76, 0.72),

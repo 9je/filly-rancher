@@ -1271,3 +1271,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **N62's new thread is Trixie's Vanishing Cabinet** (`world/vanishing_cabinet.gd`): what vanishes is the color. It stands east of the farmhouse, found by sight and rockets, no letter. Day 3 if you have met Trixie, else Day 4. You put things in by day and she vanishes herself that SAME evening (it was the next day, which fell past the preview's end). Galloping breaks it, not a button. Failing costs her hat and cape their color until you win; it never ends the thread. Sunny Acres is only the heart on the crate.
 - **Barks are spoken** when there is a take for the exact words (`ui/bark.gd`, `voice/proof/<id>/say_<words>.wav`), from where she stands, on the Voice slider. Scene lines are on that slider now too (they ignored it).
 - **At home, seven ponies greet you at their pens** (`actors/pony/home_talk.gd`): two everyday lines, then one that is a little off. One per visit, one pony at a time.
+- **Pinkie loves the rock.** Her line in "Flock of Seagulls" is now "I LOVE it!" (the voice cannot say "Aww").
+- **Ink darkens at night** (outline.gdshader): it is unlit, so every far hill was ringed by a pale wire and ponies had light outlines after dark.
+- **Tree bark is brown, not maroon**, and bare earth no longer paints steep banks (tan diamonds hung on the hills).

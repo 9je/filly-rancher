@@ -389,7 +389,8 @@ func _paving() -> void:
 			var x0 := c.x - r + float(ix) * step
 			var z0 := c.y - r + float(iz) * step
 			var mid := Vector2(x0 + step * 0.5, z0 + step * 0.5)
-			if track.has_point(mid) or _built_over(mid):
+			# The paving runs in under the rail: it stopped at the oval box and left a green sliver.
+			if track.grow(-0.75).has_point(mid) or _built_over(mid):
 				continue
 			var cell: Array[Vector2] = [Vector2(x0, z0), Vector2(x0 + step, z0),
 				Vector2(x0 + step, z0 + step), Vector2(x0, z0 + step)]
