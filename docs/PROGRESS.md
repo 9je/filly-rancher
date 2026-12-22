@@ -241,6 +241,12 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
+NEWEST, 2026-12-22 noon (trust this over the lines below):
+- Merged and filmed: Trixie's Vanishing Cabinet, Fluttershy's strays (world/strays.gd). Being built by helpers in their own worktrees: Octavia's canceled recital (wt-story), the catching games' polish (wt-games2), loading time and stutter (wt-lag2). Review, merge from the main checkout, test, push.
+- Look: dusk is a golden hour, night has ink-dark outlines and amber windows, foam where a pony wades, no bloom haze by day (sky_rig.gd, glow_probe.gd).
+- Voices: nine ponies have trained voices. New lines: tools/voice_say.py, then tools/voice_pick.py, then --import. tools/voice_missing.py lists what is missing. After wt-games2 merges: Applejack's "Yee-haw!" becomes "Now that's how it's done!", Pinkie's "Found me!" becomes "You found me!" (both takes exist). Clips with sound were sent to the owner 12-22 for a verdict by ear; none yet.
+- Recording with sound: --write-movie (see scenes/test/strays_film.gd and visit_ingame.gd). A slow recording lets the automatic preset drop to Low mid-film.
+
 On core-loop, all committed. New behavior for the owner to judge: end of DECISIONS.md. Evidence: docs/playtest-2026-12-21.md.
 
 Done since the section below: the late cart and the gray pony's color (N62), cutscene props modelled (N25), Maud's caption (N66), games for Flitter, Milky Way and Night Light, Tumble keeps up (N38), and the automatic quality step's freeze (lag: read the 2026-12-22 06:05 line in the ledger before touching apply_graphics).
