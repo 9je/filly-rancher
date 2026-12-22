@@ -3719,7 +3719,10 @@ func _maybe_end_preview() -> void:
 		# A small lead-up: the music sinks and a cart rolls up. Walk into a door now and it waits.
 		_music_dip(true)
 		_sound_call(&"play", [&"hoof_wood"])
-		_toast("A cart, behind Sunny Acres...")
+		# Now, not behind dawn's other lines: it came up after "To be continued" (2026-12-22).
+		var hud := get_node_or_null(^"HUD")
+		if hud != null and hud.has_method("toast_now"):
+			hud.toast_now("A cart, behind Sunny Acres...")
 		await get_tree().create_timer(3.5, false).timeout
 		if _free_for_the_end():
 			break

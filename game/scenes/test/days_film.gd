@@ -309,8 +309,15 @@ func _play() -> void:
 				if k in ["scene", "menu", "talk", "bits", "sent", "flags"]:
 					did = t
 				was[k] = now[k]
-		if menu == "_preview_end":
-			paused = false
+		# "To be continued": keep wandering, as the player would, with accept on the lit button.
+		var over := ranch.get("_preview_end") as CanvasLayer
+		if over != null and over.visible:
+			tap -= 1.0 / 30.0
+			if tap <= 0.0:
+				tap = 1.4
+				_say("END CARD")
+				_tap(&"ui_accept")
+			continue
 		# Did that E do anything?
 		if e_at >= 0.0 and t - e_at > 1.2:
 			if e_state == "%s|%s|%s|%s|%s|%s" % [scene, menu, talking, bits, prompt, toast] and int(player.velocity.length()) == 0:
