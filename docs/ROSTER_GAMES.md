@@ -56,6 +56,7 @@ trixie (night meadow).
 | cloudchaser | weather pegasus | she bucks a little rain cloud away; stand under each of 3 clouds and press E | C |
 | minuette | Canterlot friend, lost | lead her back to the path; she follows if you stay in lantern range | C |
 | soarin | "My pie!" | carry a hot pie from the stand to him before it cools | C |
+| shiningarmor | the shield | green bolts fly in at him from the edges; you wear his bubble: get in between and they bounce off, 6 / 8 / 10 stars, then the great dome | C |
 | spitfire | drill sergeant | she runs to a cone and freezes; you copy: run to the cone she points at and freeze, 3 drills | C |
 | maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
 | marblepie | painfully shy, "mm-hmm" | she only steps closer while you look away | C |

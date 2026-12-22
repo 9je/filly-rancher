@@ -82,6 +82,16 @@ func _build() -> void:
 		prop.scale = Vector3.ONE * 0.01
 		holder.add_child(prop)
 		i += 1
+	# Shining Armor's shield.
+	var dome := MeshInstance3D.new()
+	dome.mesh = SphereMesh.new()
+	var dome_mat := ShaderMaterial.new()
+	dome_mat.shader = preload("res://shaders/shield_dome.gdshader")
+	_keep.append(dome_mat)
+	dome.material_override = dome_mat
+	dome.scale = Vector3.ONE * 0.004
+	holder.add_child(dome)
+	i += 1
 	# The billboard sprites the games float over props (glow_sprite()).
 	for shaded in [false, true]:
 		var s := Sprite3D.new()
