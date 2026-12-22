@@ -223,3 +223,18 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - Day lag: Low/Medium shadow presets never reached the dawn sun, so new games ran four shadow splits all day; fixed, Low daylight -28% draws, -37% triangles (ad58c228). Render checked (Low, daylight).
 - Checked, not reproduced: full pen, post-casino ranch, five minutes standing.
 - Next: the owner's perf CSV from the 15 fps machine (F3 / %APPDATA%\Godot\app_userdata\Filly Rancher\perf\) decides whether GPU (shadows, triangles) or CPU is the wall there.
+
+## 2026-12-21 night: RESUME HERE (handoff for a fresh session)
+Owner: "continue dev overnight until you hit usage limit". Weekly usage: do not pause early; work until the limit actually stops you. Lag is issue 1A. No builds unless asked. Playtest notes N1-N69 (docs/playtest-2026-12-21.md) are log-only.
+
+Done tonight (all pushed to core-loop and master, last 855c2005):
+- Installer cuter, no sound (322f8477): pony renders via game/scenes/test/installer_portraits.gd + tools/installer/make_art.py. Compiled and silently install-tested in winvm (ALL_OK); the page layouts have NOT been seen on Windows yet. Copy: build/installer-preview/.
+- In-game updater (24e69de6): game/systems/updater.gd (first autoload), ui/update_card.gd, title_screen hook, game/build_info.json (0.1.3/0.1.3), tools/release_update.sh (base | patch --upload). Proven end to end on an exported Linux build. Nothing uploaded yet; tf2sex.com/fillyrancher/latest.json does not exist (the check is quiet on 404). v0.1.3 full release = first self-updating build; needs the owner's go.
+- Dawn freeze 309 -> 78 ms (664e1d79, b64bcf8b).
+- Pony-game start stall 125-616 -> 42 ms (855c2005): systems/shader_warmup.gd keeps its materials alive (Godot freed the warmed shaders with them).
+
+NEXT (in order):
+1. Pony arrival first frame. scenes/test/perf_pony_build.gd (GPU runner) shows: twilight frame1=2385 ms (!), pinkiepie lod=120 ms frame1=178 ms, every guest_frame1 22-56 ms. Was about to rerun with `--verbose` (bash scratchpad/gpu_run.sh ppbv "<expect>" --verbose -s res://scenes/test/perf_pony_build.gd) to see "Shader cache miss" lines after each BUILD line. Suspect a shader variant compile (Twilight: dress/horn/wings? eye shader state?) and for Pinkie a stale or missing baked LOD (check the PonyLod "stale bake" warning; re-run bake_pony_lods.gd if her bake is stale).
+2. Remaining unexplained draw spikes (~126 ms, no compile logged) -- maybe the shared GPU; check only if they repeat.
+3. Main-thread CPU ~13-17 ms a frame on Low (perf_daycycle CYCLE lines) -- the next big lever after hitches.
+Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scripts vs engine), HITCH_TAIL; shader_miss_hunt.gd (--verbose) names a material that compiles. Port 8765 on this PC is someone else's server: use 18931 for local test servers.
