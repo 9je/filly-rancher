@@ -2459,6 +2459,22 @@ func vanishing_cabinet() -> Node3D:
 	return _cabinet
 
 
+## FLUTTERSHY'S STRAYS (world/strays.gd): the lawn west of Sunny Acres, from Day 2.
+const StraysScript := preload("res://world/strays.gd")
+var _strays: Node3D = null
+
+
+func strays() -> Node3D:
+	if _strays == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_strays = StraysScript.new()
+		add_child(_strays)
+		_strays.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_strays.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _strays
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -6613,6 +6629,9 @@ func interaction_candidates() -> Array[Dictionary]:
 	var trick: String = _cabinet.call("offer", player.global_position) if _cabinet != null and player != null else ""
 	if trick != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.TRICK, 0.4, trick))
+	var door: String = _strays.call("offer", player.global_position) if _strays != null and player != null else ""
+	if door != "":
+		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -6799,6 +6818,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			return took
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
+		InteractionScript.Kind.KNOCK:
+			return bool(_strays.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11344,6 +11365,8 @@ func _v1_tick(delta: float) -> void:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
+		if strays() != null:
+			_strays.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
