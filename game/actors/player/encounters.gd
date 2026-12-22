@@ -163,6 +163,10 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if dist > DROP_RADIUS:
 		_char_end(pony)
 		return
+	# ONE SHOW AT A TIME (filmed 2026-12-22: Berry Punch's began 10 m off while Carrot Top's was
+	# being played; both had been set up, too far apart to count as near each other).
+	if _not_begun(pony) and not _may_begin(pony, dist, delta):
+		return
 	var lap := BootClock.now()
 	g.call("_process_game", delta, dist)
 	BootClock.lap("game tick", lap)
@@ -413,6 +417,49 @@ func wait_turn(pony: Node3D) -> bool:
 func _not_begun(pony: Node3D) -> bool:
 	var g: Variant = _games.get(pony.get_instance_id())
 	return g != null and is_instance_valid(g) and (g as Node).has_method("waiting") and bool((g as Node).call("waiting"))
+
+
+## The ponies whose games are really going on (show begun, not only waving), besides `pony`.
+func live_others(pony: Node3D) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for key: int in _games:
+		var g: Variant = _games[key]
+		if g == null or not is_instance_valid(g) or key == pony.get_instance_id():
+			continue
+		var other: Variant = (g as Node).get(&"pony")
+		if other != null and is_instance_valid(other) and not _not_begun(other):
+			out.append(other as Node3D)
+	return out
+
+
+## May the show of `pony`, who has only been waving, begin now? Not while you are at another's game.
+## One you have left behind (LIVE_NEAR) ends when you stop beside this one; galloping past her in a
+## race or a chase is not stopping.
+const LIVE_NEAR := 20.0
+const STOP_BY := 9.0
+const STOP_SECONDS := 2.0
+var _stopped := {}
+
+
+func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
+	var key := pony.get_instance_id()
+	var others := live_others(pony)
+	if others.is_empty():
+		_stopped.erase(key)
+		return true
+	for other in others:
+		if (player as Node3D).global_position.distance_to(other.global_position) < LIVE_NEAR:
+			_stopped.erase(key)
+			return false
+	var t := float(_stopped.get(key, 0.0)) + delta if dist < STOP_BY else 0.0
+	_stopped[key] = t
+	if t < STOP_SECONDS:
+		return false
+	_stopped.erase(key)
+	for other in others:
+		_char_end(other)
+		_release(other)
+	return true
 
 
 ## Is `pony` clearly nearer the player than `other` (by enough that they do not trade turns)?

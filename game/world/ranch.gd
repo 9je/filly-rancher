@@ -11592,7 +11592,10 @@ func _play_derpy_opening() -> void:
 	if score != null:
 		score.call("scene_dip", true)
 	Staging.skippable = true
+	# The Orchard's sign stood across her close-ups, its words cut in half (filmed 2026-12-22).
+	get_tree().call_group(&"gate_arch", &"hide")
 	await DerpyOpening.run(self, player)
+	get_tree().call_group(&"gate_arch", &"show")
 	Staging.skippable = false
 	if score != null and is_instance_valid(score):
 		score.call("scene_dip", false)

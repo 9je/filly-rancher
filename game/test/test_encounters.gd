@@ -121,6 +121,29 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	assert_false(enc.active(waving))
 
 
+func test_a_waiting_show_does_not_begin_during_another_game() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var at_play := _at(Vector3(12.0, 0.0, 0.0))
+	var waving := _at(Vector3(-8.0, 0.0, 0.0))
+	for p: Node3D in [at_play, waving]:
+		var g := WavingGame.new()
+		g.pony = p
+		g.begun = p == at_play
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_false(enc._may_begin(waving, 8.0, 5.0), "one is being played: hers waits")
+	assert_true(enc._may_begin(at_play, 12.0, 0.1), "a pony who only waves holds up nobody")
+	you.position = Vector3(-14.0, 0.0, 0.0)
+	assert_false(enc._may_begin(waving, 6.0, 0.5), "galloping past is not stopping")
+	assert_true(enc.active(at_play))
+	assert_true(enc._may_begin(waving, 6.0, 2.0), "you stopped here")
+	assert_false(enc.active(at_play), "the one you left behind is over")
+
+
 class FakeHunt:
 	extends Node
 	var ponies: Callable

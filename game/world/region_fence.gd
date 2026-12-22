@@ -319,6 +319,7 @@ func _gate_arch() -> void:
 		return
 	var arch := Node3D.new()
 	arch.name = "GateArch"
+	arch.add_to_group(&"gate_arch")
 	add_child(arch)
 	arch.position = _gate_local
 	# Its own +Z looks out of the region, at whoever walks up.
