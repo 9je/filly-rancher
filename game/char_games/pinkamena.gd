@@ -382,13 +382,12 @@ func _close_up(on: bool) -> void:
 			if is_instance_valid(_cam_was):
 				_cam_was.make_current()
 			_cam.queue_free()
-			_drop_face()
 		_cam = null
 		return
 	_cam_was = get_viewport().get_camera_3d()
 	if _cam_was == null:
 		return
-	_wear_face(&"sad", 0.0)
+	pony.call("show_face", &"sad", 6.0)
 	_cam = Camera3D.new()
 	_cam.fov = 36.0
 	_cam.attributes = _cam_was.attributes
@@ -404,23 +403,6 @@ func _close_up(on: bool) -> void:
 
 
 var _push: Tween
-
-
-## The cutscenes' face rig, on the body she wears now, for this shot only.
-func _wear_face(face: StringName, snap: float) -> void:
-	var vis := pony.get("visuals") as Node3D
-	if vis == null or vis.get_child_count() == 0:
-		return
-	PonyActing.attach(vis.get_child(0)).express(face, snap)
-
-
-func _drop_face() -> void:
-	if pony == null or not is_instance_valid(pony):
-		return
-	var vis := pony.get("visuals") as Node3D
-	for a: Node in vis.find_children("Acting", "", true, false) if vis != null else []:
-		(a as PonyActing).express(&"neutral", 0.0)
-		(a as PonyActing).drop()
 
 
 func _exit_tree() -> void:
@@ -444,7 +426,7 @@ func _poof() -> void:
 	pony.call("wear_body", "")
 	pony_face(player.global_position)
 	if _cam != null:
-		_wear_face(&"grin", 0.1)
+		pony.call("show_face", &"grin", 4.0)
 		# Back, all at once: the hair needs the room.
 		_push.kill()
 		var back := _cam.global_position - _cam.global_basis.z * -1.0 + Vector3(0, 0.25, 0)

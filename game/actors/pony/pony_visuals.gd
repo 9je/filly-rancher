@@ -148,7 +148,21 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		return null
 
 	_hide_teeth(pony)
+	_own_clothes(pony, data.id)
 	return pony
+
+
+## TRIXIE'S HAT AND CAPE (2026-12-22): never seen without them. The cape is part of her model
+## (tools/pony_cape.py), and her body is a donor too, so on anypony else it goes.
+static func _own_clothes(pony: Node3D, id: StringName) -> void:
+	if id == &"trixie":
+		var hat: Node3D = preload("res://systems/accessories.gd").wear_kit(pony, &"wizard_hat")
+		if hat != null:
+			preload("res://world/game_props.gd").dress(hat)
+		return
+	for mi: MeshInstance3D in pony.find_children("Cape*", "MeshInstance3D", true, false):
+		mi.get_parent().remove_child(mi)
+		mi.free()
 
 
 ## NO TEETH ON A RESTING SMILE (Fable round 7: "the mouth is a toothy grimace"): the donors'

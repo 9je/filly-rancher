@@ -41,6 +41,9 @@ const PRIZE_FROM := 6
 ## STORY KIT, never offered in the creator (PS8 item 56a): the Collector's grey coat, round
 ## her barrel, and the clipboard he carries at the shoulder.
 const KIT: Dictionary = {
+	# Trixie's own hat (PonyVisuals._own_clothes).
+	&"wizard_hat": {"id": &"wizard_hat", "model": "res://assets/models/games/wizard_hat.glb",
+		"bone": "Head", "at": Vector3(0.02, 1.95, -0.44), "rot": Vector3(16, 0, 8), "scale": 0.62},
 	&"collector_coat": {"id": &"collector_coat", "model": "res://assets/models/collector_coat.glb",
 		"bone": "Chest1", "at": Vector3(0.0, 0.83, -0.06), "rot": Vector3.ZERO, "scale": 1.0},
 	&"clipboard": {"id": &"clipboard", "model": "res://assets/models/clipboard.glb",

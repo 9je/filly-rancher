@@ -209,7 +209,7 @@ func _run() -> void:
 	for id in ponies:
 		holder = Node3D.new()
 		root.add_child(holder)
-		var pony := PonyVisuals.build(load("res://data/ponies/%s.tres" % id))
+		var pony := PonyVisuals.build(load(("res://data/ponies/%s.tres" if ResourceLoader.exists("res://data/ponies/%s.tres" % id) else "res://data/hidden/%s.tres").replace("%s", id)))
 		holder.add_child(pony)
 		# The game's own look (Pony._apply_stock_tint): toon coat, eye shader, Derpy's eyes.
 		ToonStyler.style(pony, &"pony", {})

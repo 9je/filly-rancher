@@ -40,6 +40,10 @@ p.add_argument("--unhide", default="", metavar="NAME,NAME",
                     "spread wings, Base_Wings, hidden in favor of the folded pair)")
 p.add_argument("--morphs", action="store_true",
                help="with --mdl-in: keep the facial flexes as glTF morph targets (no clips)")
+p.add_argument("--morphs-lite", action="store_true",
+               help="with --morphs: only the flexes the field faces use (Pony._field_face); a full "
+                    "set is about 30 MB of video memory a model, this one about 6")
+p.add_argument("--cape", action="store_true", help="Trixie's show cape (tools/pony_cape.py)")
 p.add_argument("--mdl-in", default=None, metavar="PATH",
                help="import this Source-engine .mdl (SourceIO) into an empty scene, "
                     "prune its bodygroup variants and build the canonical animation "
@@ -917,6 +921,14 @@ if args.scale != 1.0:
 # first. --anims builds an idle sway plus the walk and gallop loops in-script; see
 # tools/author_anims.py for why it drives the IK hoof targets rather than the DEF_ or
 # FK_ bones, and why authoring beats hand-posing a .blend.
+if args.cape:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import pony_cape
+    cape = pony_cape.add_cape(list(keep))
+    keep.add(cape)
+    if use_selection:
+        cape.select_set(True)
+
 if args.anims:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import author_anims
@@ -997,7 +1009,16 @@ def _face_part(name):
     return name[:-1] if name[-1:] in ("L", "R") and name[:-1] in FACE_KEEP else name
 
 
+FACE_LITE = {
+    "CloseEyes", "LidLowerer", "Sad", "Angry", "MouthGrin", "MouthFrown", "MouthSmirk",
+    "MouthO", "JawOpen", "MouthWorry", "MouthCurve", "Cheeks",
+    "JawOpen_MouthGrin", "JawOpen_MouthO", "LidLowerer_CloseEyes", "Sad_CloseEyes", "Angry_CloseEyes",
+}
+
+
 def _keep_flex(name):
+    if args.morphs_lite and "Brows" not in name:
+        return "_".join(_face_part(part) for part in name.split("_")) in FACE_LITE
     return all(_face_part(part) in FACE_KEEP for part in name.split("_"))
 
 

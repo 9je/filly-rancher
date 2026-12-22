@@ -614,6 +614,7 @@ func wear_body(path: String) -> void:
 	_springs_cache.clear()
 	_worn_bare.clear()
 	_face_node = null
+	_acting = null
 	_anim = null
 	_action = &""
 	_apply_data()
@@ -1302,9 +1303,73 @@ func _update_mood() -> void:
 	# Hungry in her pen, she looks it (PS9 item 64; FS3.1's missing part). Not over a fright.
 	if state != State.FLEE and state != State.HELD and looks_hungry():
 		face.mood = PonyFace.Mood.SAD
+	_field_face(face)
 	# A resting face (Detail past FULL) is told once, rather than left where it stopped.
 	if face.mood != was and not face.active:
 		face.settle()
+
+
+## A REAL FACE UP CLOSE (2026-12-22). The cutscenes' face shapes (pony_acting.gd), out in the
+## valley: near you she smiles, sulks, gasps and shuts her eyes with her own mouth and lids. Only
+## within FACE_NEAR of you, so a herd costs nothing; past it, and on a body exported without the
+## shapes, PonyFace's ears and painted lids carry the mood as before.
+const FACE_NEAR := 9.0
+const FACE_FAR := 11.0
+const MOOD_FACES := {
+	PonyFace.Mood.NEUTRAL: &"neutral", PonyFace.Mood.HAPPY: &"happy", PonyFace.Mood.SAD: &"sad",
+	PonyFace.Mood.SCARED: &"worried", PonyFace.Mood.ANGRY: &"angry", PonyFace.Mood.COY: &"coy",
+}
+## The face that goes with a one-shot (play_action), for as long as it lasts.
+const ACTION_FACES := {
+	&"hop": &"grin", &"jump": &"grin", &"laugh": &"laugh", &"nod": &"happy", &"sad": &"sad",
+	&"startle": &"oh", &"rear": &"oh", &"shake": &"worried", &"cower": &"worried",
+}
+var _acting: PonyActing
+var _shown_face: StringName = &""
+var _shown_until := 0
+var _shown_asked := false
+
+
+## Wear `face` (a PonyActing one) for `seconds`, over whatever her mood is.
+func show_face(face: StringName, seconds: float, asked := true) -> void:
+	_shown_asked = asked
+	_shown_face = face
+	_shown_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	var f := _face_ref()
+	if f != null:
+		_field_face(f)
+
+
+func _field_face(face: PonyFace) -> void:
+	var worn := _acting != null and is_instance_valid(_acting)
+	var near := detail == Detail.FULL and _player != null and is_instance_valid(_player) \
+		and _player.global_position.distance_to(global_position) < (FACE_FAR if worn else FACE_NEAR)
+	if not near:
+		if worn:
+			_acting.drop()
+		_acting = null
+		return
+	if not worn:
+		if visuals.get_child_count() == 0 or not _has_face_shapes():
+			return
+		_acting = PonyActing.attach(visuals.get_child(0))
+		_acting.own_lid_color = true
+	var want: StringName = MOOD_FACES.get(face.mood, &"neutral")
+	if want == &"neutral" and state == State.FOLLOW:
+		want = &"happy"
+	if _anim != null and _anim.current_animation == "sleep":
+		want = &"asleep"
+	if Time.get_ticks_msec() < _shown_until:
+		want = _shown_face
+	if _acting.face_name != want:
+		_acting.express(want)
+
+
+func _has_face_shapes() -> bool:
+	for mi in _detail_meshes():
+		if is_instance_valid(mi) and mi.mesh != null and mi.get_blend_shape_count() > 4:
+			return true
+	return false
 
 
 ## THE HUNGER BUBBLE (PS9 item 64): her face alone said too little from across a pen (renders,
@@ -2344,6 +2409,9 @@ func play_action(clip: StringName) -> bool:
 	if _anim == null or not _anim.has_animation(clip):
 		return false
 	_action = clip
+	# (Not over a face a scene or a game asked for by name.)
+	if ACTION_FACES.has(clip) and (Time.get_ticks_msec() >= _shown_until or not _shown_asked):
+		show_face(ACTION_FACES[clip], _anim.get_animation(clip).length + 0.5, false)
 	_anim.play(clip, 0.15)
 	_anim.speed_scale = 1.0
 	# Every hop lands rump first (items 19/23): her spring takes the kick as her hooves land.

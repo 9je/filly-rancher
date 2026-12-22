@@ -47,10 +47,14 @@ export_one() {
   local src="assets_raw/$source"
   case "$kind" in
     sfm)
+      # The ponies with cutscenes keep every face shape; the rest the ones the valley uses.
+      local lite=(--morphs-lite)
+      case "$id" in pinkiepie|pinkamena|maudpie|derpyhooves|trixie|octavia) lite=() ;; esac
+      [ "$id" = trixie ] && lite+=(--cape)
       if [ -n "${FILLY_EXPORTER:-}" ]; then
         "$FILLY_EXPORTER" --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0
       else
-        "$BLENDER" -b -P tools/export_blend.py -- --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0 --morphs --spread-wings
+        "$BLENDER" -b -P tools/export_blend.py -- --mdl-in "$src" --out "$out" --anims --rotate-z 180 --scale 2.0 --morphs "${lite[@]}" --spread-wings
       fi ;;
     blend)
       if [ -n "${FILLY_EXPORTER:-}" ]; then
@@ -82,6 +86,10 @@ while IFS='|' read -r id kind source rig face unhide; do
   # never converted at all. Blender reads stdin.
   if ! export_one "$id" "$kind" "$source" "$rig" "$out" "$face" "$unhide" > "$log" 2>&1 < /dev/null; then
     echo "FAILED $id: export failed, see $log"; failed=$((failed + 1)); rm -f "$out"; continue
+  fi
+  # Blender ends with 0 even after a Python error, and with --force an older file is still there.
+  if [ -z "${FILLY_EXPORTER:-}" ] && ! grep -q "^EXPORT_OK" "$log"; then
+    echo "FAILED $id: export stopped early, see $log"; failed=$((failed + 1)); continue
   fi
   if ! $VALIDATOR "$out" --require-anims >> "$log" 2>&1 < /dev/null; then
     echo "FAILED $id: validation failed, see $log"; failed=$((failed + 1)); rm -f "$out"; continue

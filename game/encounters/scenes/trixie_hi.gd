@@ -13,7 +13,9 @@ const SPARK := Color(0.25, 0.7, 1.0)
 
 
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	var st := Staging.make(ranch, player, &"trixie", spot, you_dir, 3.8)
+	# From her left: her forelock hangs over her right eye, and every close-up was of the curl.
+	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
+	var st := Staging.make(ranch, player, &"trixie", spot, you_dir, 3.8, -Vector3(-yd.z, 0, yd.x))
 	var tx := st.actor
 	var world := st.world
 	# THE STAGE: a low boards box with a purple skirt, her on top of it.

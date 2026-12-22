@@ -38,6 +38,9 @@ const FACES := {
 	&"dazed_goofy": {&"LidLowerer": 0.3, &"MouthCurve": 0.55, &"ConfusedBrows": 0.8},
 	&"oh": {&"MouthO": 0.45, &"JawOpen": 0.12, &"SurpriseBrows": 1.0},
 	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
+	## Out in the valley (Pony._field_face): the half-lidded look, and asleep.
+	&"coy": {&"LidLowerer": 0.6, &"MouthSmirk": 0.7, &"SarcasmBrows": 0.5},
+	&"asleep": {&"CloseEyes": 1.0, &"MouthCurve": 0.3},
 	&"determined": {&"LidLowerer": 0.25, &"MouthSmirk": 0.5, &"FocusedBrows": 1.0},
 }
 
@@ -84,6 +87,15 @@ var coat_override := Color(0, 0, 0, 0)
 ## painted lid then only drew a gray half-lid over a white eye (cinema take 6).
 var painted_lid := true
 var _eye_lid_written := -1.0
+## Leave the painted lid its own color (a dyed pony's coat is not her texture's).
+var own_lid_color := false
+## What was last written, and how long ago: 90 shapes are set only when the face moves. Set again
+## now and then anyway, since her mesh may be swapped for its LOD'd copy (pony_lod.gd).
+var _irises: Array[MeshInstance3D] = []
+var _irises_hidden := false
+var _written := {}
+var _written_ago := 0.0
+const REWRITE := 0.5
 
 
 ## Find or add the acting node on a built pony body (PonyVisuals.build's root).
@@ -102,6 +114,8 @@ func _ready() -> void:
 	_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
 	var root := get_parent()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).begins_with("Base_Iris") and mi.visible:
+			_irises.append(mi)
 		if mi.mesh == null or mi.get_blend_shape_count() == 0:
 			continue
 		var idx := {}
@@ -130,6 +144,9 @@ func drop() -> void:
 	for mi in _meshes:
 		for i in mi.get_blend_shape_count():
 			mi.set_blend_shape_value(i, 0.0)
+	for iris in _irises:
+		if _irises_hidden and is_instance_valid(iris):
+			iris.visible = true
 	if _face != null:
 		_face.flex_face = false
 	queue_free()
@@ -284,6 +301,11 @@ func _process(delta: float) -> void:
 		if _now.has(&"MouthGrin"):
 			_now[&"MouthGrin"] = float(_now[&"MouthGrin"]) * (1.0 - 0.5 * flap)
 		_now[&"MouthO"] = maxf(float(_now.get(&"MouthO", 0.0)), 0.25 * (1.0 - flap) * talk_size)
+	_written_ago += delta
+	if _written_ago < REWRITE and _now == _written:
+		return
+	_written_ago = 0.0
+	_written = _now.duplicate()
 	_write()
 
 
@@ -307,6 +329,8 @@ func _collect_eyes() -> void:
 				_coat = ToonStyler.coat_of(src.albedo_texture, src.albedo_color)
 	if coat_override.a > 0.0:
 		_coat = coat_override
+	if own_lid_color:
+		return
 	for m in _eye_mats:
 		m.set_shader_parameter(&"lid_color", _coat)
 
@@ -319,6 +343,14 @@ func _write() -> void:
 		_eye_lid_written = shut
 		for m in _eye_mats:
 			m.set_shader_parameter(&"lid", shut)
+	# The Blender ponies' irises are meshes of their own, floating off the eyeball: a sliver of
+	# them showed at the corner of a shut lid.
+	var hide := float(_now.get(&"CloseEyes", 0.0)) > 0.7
+	if hide != _irises_hidden:
+		_irises_hidden = hide
+		for iris in _irises:
+			if is_instance_valid(iris):
+				iris.visible = not hide
 	for m in _meshes.size():
 		var mi := _meshes[m]
 		var idx: Dictionary = _index[m]
