@@ -1246,3 +1246,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Bon Bon picks her own way** (N32): four legs over open ground, never round a house corner, and she waits if you lose sight of her.
 - **No pony's game is laid out in water or across a region's fence** (char_game.gd is_open, walled_off). Soarin's pie stand used to stand outside the Lake's locked fence.
 - **Loading is about half as long.** The title screen loads the ranch's files while you are not touching anything, and the pen self-check no longer runs while a player waits (every test run still does it).
+- **Tumble can be talked to on purpose.** Stand still half a second and look straight at her: E works even when she has nothing new. Her "..." bubble shows only then.
+- **Ponies keep their ink and shadow further out** on Medium (16 m) and High (24 m); Low is as it was.
+- **Marigold, Fennel and Bramble have deeper manes and, for Marigold, a deeper gold coat.** Their near-white hair bleached in the sun.

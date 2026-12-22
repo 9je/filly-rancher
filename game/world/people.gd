@@ -314,7 +314,7 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		# companion now takes E only with news (her gold bubble) AND looked at; her small talk
 		# comes on its own.
 		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW \
-				and (not has_news(id) or not _looked_at(n)):
+				and (not _looked_at(n) or not (has_news(id) or _on_purpose(n))):
 			continue
 		# A wild pony in the aim: a companion is not offered at all, news or none.
 		if d < best_d and (n as Npc).mode == NpcScript.Mode.FOLLOW and _wild_in_aim(at):
@@ -362,6 +362,29 @@ func _wild_in_aim(at: Vector3) -> bool:
 const LOOK_CONE := 0.9
 
 
+## ON PURPOSE (playtest 2026-12-21 N17, "better and not happening accidentally but legit
+## impossible"): with no news she took E from nobody, under a bubble that said she would. Stand
+## still a moment and look straight at her and she does. Never on the move, so never by accident.
+const STILL_S := 0.5
+const STILL_SPEED := 0.4
+const LOOK_STRAIGHT := 0.95
+var _still := 0.0
+var _still_at := Vector3.INF
+
+
+func _track_still(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or delta <= 0.0:
+		return
+	var at: Vector3 = (player as Node3D).global_position
+	var moved := INF if _still_at == Vector3.INF else at.distance_to(_still_at) / delta
+	_still_at = at
+	_still = _still + delta if moved < STILL_SPEED else 0.0
+
+
+func _on_purpose(n: Node3D) -> bool:
+	return _still >= STILL_S and _looked_at(n, LOOK_STRAIGHT)
+
+
 func _on_screen(n: Node3D) -> bool:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null:
@@ -369,7 +392,7 @@ func _on_screen(n: Node3D) -> bool:
 	return cam.is_position_in_frustum(n.global_position + Vector3(0, 1.0, 0))
 
 
-func _looked_at(n: Node3D) -> bool:
+func _looked_at(n: Node3D, cone := LOOK_CONE) -> bool:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null:
 		return true
@@ -379,7 +402,7 @@ func _looked_at(n: Node3D) -> bool:
 	fwd.y = 0.0
 	if to.length_squared() < 1e-6 or fwd.length_squared() < 1e-6:
 		return true
-	return to.normalized().dot(fwd.normalized()) > LOOK_CONE
+	return to.normalized().dot(fwd.normalized()) > cone
 
 
 ## Start talking to `id` (or the character called `display`). Returns false if she has
@@ -454,6 +477,7 @@ func _show() -> void:
 
 
 func _process(delta: float) -> void:
+	_track_still(delta)
 	var talking := is_talking()
 	for id: StringName in npcs:
 		var n: Npc = npcs[id]
@@ -662,6 +686,11 @@ func _update_news(delta: float) -> void:
 		var near := player != null and is_instance_valid(player) \
 			and n.global_position.distance_to(player.global_position) <= TALK_CUE_M
 		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking()
+		# At your heels her bubble shows only while E would answer it (N17).
+		if cue_on and n.mode == NpcScript.Mode.FOLLOW:
+			var at: Vector3 = player.global_position
+			cue_on = Vector2(at.x - n.global_position.x, at.z - n.global_position.z).length() < TALK_RADIUS \
+				and _on_purpose(n) and _on_screen(n) and not _wild_in_aim(at) and library.pick(id, ctx) != null
 		var c: Node3D = _talk_cue.get(id)
 		if cue_on and (c == null or not is_instance_valid(c)):
 			c = talk_marker()

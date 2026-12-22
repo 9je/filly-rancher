@@ -547,7 +547,15 @@ static var _msaa_from := -1
 static var _filter_now := -1
 
 
+## HOW FAR FROM THE LENS A PONY IS DRAWN IN FULL (ink line, shadow, every frame of her stride), by
+## preset. It was 12 m for everyone, and the lens hangs 4 m behind her: 8 m from you, ponies lost
+## their outline and shadow and stepped at half rate (seen 2026-12-22). pony.gd, npc.gd read it.
+const FULL_DETAIL_AT := [12.0, 16.0, 24.0]
+static var full_detail_at := 12.0
+
+
 func apply_graphics(viewport: Viewport, with_window := true) -> void:
+	full_detail_at = FULL_DETAIL_AT[quality]
 	if DisplayServer.get_name() == "headless":
 		return
 	DisplayServer.window_set_vsync_mode(

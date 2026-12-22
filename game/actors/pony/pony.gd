@@ -462,13 +462,13 @@ var _noticed := false
 
 # --- detail tiers (performance) -----------------------------------------------------
 ## How much of her runs, from how far the camera is. FULL near the camera (everything,
-## every tick); MID past DETAIL_MID_AT (moves on every second tick, no mane or tail spring,
+## every tick); MID past Settings' full_detail_at (moves on every second tick, no mane or tail spring,
 ## the small parts cast no shadow); FAR past DETAIL_FAR_AT or off screen past
 ## DETAIL_OFFSCREEN_AT (every fourth tick, no shadow). Past FULL her animation is advanced
 ## by hand on the ticks she runs. A held
 ## pony is always FULL. Headless runs never leave FULL, so no test or gate sees a tier.
 enum Detail { FULL, MID, FAR }
-const DETAIL_MID_AT := 12.0
+const DetailSettings := preload("res://systems/settings.gd")
 const DETAIL_FAR_AT := 40.0
 const DETAIL_OFFSCREEN_AT := 12.0
 const DETAIL_CHECK_SECONDS := 0.3
@@ -1140,7 +1140,7 @@ func _update_detail() -> void:
 		_offscreen = not seen and d > DETAIL_OFFSCREEN_AT
 		if d > DETAIL_FAR_AT + slack_far or _offscreen:
 			want = Detail.FAR
-		elif d > DETAIL_MID_AT + slack:
+		elif d > DetailSettings.full_detail_at + slack:
 			want = Detail.MID
 	if want != detail:
 		_set_detail(want)

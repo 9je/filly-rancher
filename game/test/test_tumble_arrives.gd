@@ -18,6 +18,11 @@ func _people(player: Node3D) -> People:
 
 
 func test_she_joins_from_behind_the_camera_well_away_and_comes_in() -> void:
+	var floor_body := StaticBody3D.new()
+	var slab := CollisionShape3D.new()
+	slab.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(slab)
+	add_child_autofree(floor_body)
 	for yaw_deg in [0, 90, 200]:
 		var player := Node3D.new()
 		add_child_autofree(player)
@@ -35,7 +40,6 @@ func test_she_joins_from_behind_the_camera_well_away_and_comes_in() -> void:
 			"she comes from behind the camera")
 		assert_eq(Building.rescue_point(t.global_position), Vector3.INF, "never inside a building")
 		await wait_physics_frames(240)
-		# Along the ground: there is no floor in a test, so she falls as she goes.
 		var flat := Vector2(t.global_position.x - player.global_position.x,
 			t.global_position.z - player.global_position.z).length()
 		assert_lt(flat, 4.0, "and she trots in")

@@ -642,6 +642,7 @@ func _clear_at(at: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
+const DetailSettings := preload("res://systems/settings.gd")
 var _far := false
 var _settled := false
 var _far_t := 0.0
@@ -653,10 +654,10 @@ func _update_far() -> void:
 		return
 	var cam := get_viewport().get_camera_3d()
 	var d := cam.global_position.distance_to(global_position) if cam != null else 0.0
-	# PAST A DOZEN METRES SHE DRAWS LIKE A PONY THERE: no outline pass, no shadow (pony.gd's MID
+	# PAST THE PRESET'S FULL DETAIL SHE DRAWS LIKE A PONY THERE: no outline pass, no shadow (pony.gd's MID
 	# tier). Each of the six was about fifty draws a frame wherever she stood, 360 of the
 	# 60-pony check's 2,400 (scenes/test/perf.gd exp=groups). Two metres of hysteresis.
-	var mid := d > (14.0 if not _mid else 10.0)
+	var mid := d > DetailSettings.full_detail_at + (2.0 if not _mid else -2.0)
 	if mid != _mid:
 		_mid = mid
 		var meshes := _visuals.find_children("*", "MeshInstance3D", true, false)

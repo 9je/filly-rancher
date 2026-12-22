@@ -108,6 +108,44 @@ func test_at_catch_time_e_is_not_hers() -> void:
 	assert_eq(people.candidates(at).size(), 0, "a wild pony in the aim: no prompt for her, news or none")
 
 
+## N17 ("not happening accidentally but legit impossible"): with no news she takes E from someone
+## who stands still and looks straight at her, and from nobody walking by or looking elsewhere.
+func test_she_is_talked_to_on_purpose_only() -> void:
+	var player := Node3D.new()
+	add_child_autofree(player)
+	var people: People = PeopleScript.new()
+	people.player = player
+	var flags := {}
+	people.context_provider = func() -> Dictionary:
+		return {"chapter": 0, "path": "", "flags": flags, "counts": {}, "name": "Juniper", "tumble": "Tumble"}
+	people.presence = func(id: StringName) -> bool: return id == &"tumble"
+	add_child_autofree(people)
+	people.set_process(false)
+	people.populate()
+	var tumble := people.npc(&"tumble")
+	tumble.set_physics_process(false)
+	tumble.global_position = Vector3(0, 0, -1.8)
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.make_current()
+	cam.look_at_from_position(Vector3(0, 1.6, 4.0), Vector3(0, 1.0, -1.8))
+	# Hear whatever she has to say first, so that nothing is news.
+	for i in 30:
+		if not people.has_news(&"tumble"):
+			break
+		people.library.mark_heard(people.library.pick(&"tumble", people.context_provider.call()).id)
+	assert_false(people.has_news(&"tumble"), "nothing new to say")
+	for i in 60:
+		player.global_position.x = 0.1 * (i % 2)
+		people._track_still(1.0 / 60.0)
+	assert_eq(people.candidates(player.global_position).size(), 0, "on the move: never by accident")
+	for i in 60:
+		people._track_still(1.0 / 60.0)
+	assert_eq(people.candidates(player.global_position).size(), 1, "stood still, looking at her: she takes E")
+	cam.look_at_from_position(Vector3(0, 1.6, 4.0), Vector3(4.0, 1.0, -1.8))
+	assert_eq(people.candidates(player.global_position).size(), 0, "looking past her: E is not hers")
+
+
 ## A hopping player touches down every six metres; the way he went between is his path too, or she
 ## cuts the corner through the house he hopped round (tumble_chase.gd, 2026-12-22).
 func test_a_hop_leaves_a_whole_path() -> void:
