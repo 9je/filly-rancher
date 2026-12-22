@@ -3,7 +3,7 @@ extends SceneTree
 ## dawn>, each setting photographed.   -- --out=<abs> [--phase=0] [--at=0.5]    DAWN_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const SPOTS := [[Vector3(-79, 0, 4), 300.0], [Vector3(-90, 0, 8), 200.0]]
-var _o := {"out": "", "phase": "0", "at": "0.5", "only": ""}
+var _o := {"out": "", "phase": "0", "at": "0.5", "only": "", "hills": ""}
 
 
 func _initialize() -> void:
@@ -84,14 +84,16 @@ func _asis(ranch: Node, w: Object) -> void:
 	(ranch.get("sky_rig") as Node).set_process(true)
 	var player: Node3D = ranch.get("player")
 	var rig: Node = (ranch.get("hunt").get("encounters") as Node).get("rig")
-	for at: float in [0.5, 60.0, 115.0, 330.0]:
+	var spots: Array = SPOTS if _o.hills == "" else [[Vector3(-31, 0, -85), 90.0], [Vector3(-56, 0, -48), 70.0],
+		[Vector3(-80, 0, 20), 120.0], [Vector3(20, 0, -94), 10.0]]
+	for at: float in ([0.5, 60.0, 115.0, 330.0] if _o.hills == "" else [100.0, 400.0]):
 		w.call("set_elapsed", at)
 		ranch.get("sky_rig").call("apply_immediately", w)
-		for i in SPOTS.size():
-			var p: Vector3 = SPOTS[i][0]
+		for i in spots.size():
+			var p: Vector3 = spots[i][0]
 			p.y = float(ranch.get("terrain").call("height_at", p.x, p.z)) + 0.2
 			player.global_position = p
-			rig.call("reset_look", deg_to_rad(SPOTS[i][1]))
+			rig.call("reset_look", deg_to_rad(spots[i][1]))
 			await Boot.frames(self, 25)
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
