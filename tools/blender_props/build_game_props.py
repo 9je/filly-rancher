@@ -3177,6 +3177,120 @@ def _():
     return [p, s]
 
 
+# --- dragonflies, strawberry milk, the moon swing (2026-12-22) -------------------------------
+
+@model("dragonfly")
+def _():
+    """Flitter's mark come alive: a fat little dragonfly 0.75 long, nose to -z, centred on her
+    shoulders. WingL and WingR flap about their roots."""
+    p = Part("Body", sharp=80)
+    for i in range(6):
+        t = i / 5
+        p.ball("teal_d" if i % 2 else "teal_l", (.062 - .022 * t, .058 - .02 * t, .07), (0, .02 * math.sin(t * 3), .1 + .085 * i), seg=9, rings=6)
+    p.ball("teal", (.085, .085, .11), (0, 0, 0), seg=10, rings=7)
+    p.ball("teal_d", .085, (0, .015, -.14), seg=10, rings=7)
+    for s in (-1, 1):
+        p.ball("white", (.06, .07, .06), (s * .055, .05, -.175), seg=10, rings=7)
+        p.ball("black", (.032, .042, .03), (s * .06, .055, -.212), seg=8, rings=6)
+    out = [p]
+    pet = [(0, .0), (.045, .07), (.085, .2), (.08, .33), (.035, .42), (-.03, .4), (-.065, .28), (-.05, .12)]
+    for s, name in ((1, "WingL"), (-1, "WingR")):
+        w = Part(name, (s * .03, .07, 0), sharp=60)
+        for yaw, k in ((78, 1.0), (112, .86)):
+            w.plate("white", pet, .018, (s * .03, .07, -.03 if k == 1.0 else .05), (90, s * yaw + 180, 0), .006, k)
+            w.plate("water_ll", pet, .02, (s * .045, .072, -.03 if k == 1.0 else .05), (90, s * yaw + 180, 0), .006, k * .6)
+        out.append(w)
+    return out
+
+
+@model("cattail")
+def _():
+    """A clump of cattails 1.3 high: long blades and four brown velvet heads to sit on."""
+    p = Part("Cattail", sharp=60)
+    for a, r, L in ((10, 6, 1.0), (95, 13, .82), (190, 8, 1.12), (285, 15, .74)):
+        M = xf((0, 0, 0), (0, a, 0)) @ xf((.07, 0, 0), (0, 0, -r))
+        p.lathe("leaf", [(.022, 0), (.018, L)], 6, M=M)
+        p.lathe("bark", [(0, L - .02), (.05, L), (.062, L + .05), (.062, L + .2), (.045, L + .25), (0, L + .27)], 10, M=M)
+        p.lathe("straw", [(.012, L + .24), (.004, L + .36), (0, L + .37)], 5, M=M)
+    for k in range(9):
+        p.leaf("leaf_l" if k % 3 == 0 else "leaf" if k % 3 == 1 else "leaf_d", .7 + .13 * (k % 4), .1, (0, 0, 0), (12 + 7 * (k % 4), k * 40, 0), .4)
+    return [p]
+
+
+@model("milk_bottle")
+def _():
+    """A great fat milk bottle on its side, 2.5 long down x, 0.75 round, centred: rolls about x.
+    The milk inside is the tint; a cream label, a gold cap, two stubby white wings on the label."""
+    p = Part("Bottle", sharp=50)
+    side = (0, 0, -90)
+    prof = [(0, -1.12), (.6, -1.12), (.72, -1.05), (.75, -.92), (.75, .28), (.71, .46), (.56, .66), (.36, .82), (.31, .92), (.31, 1.02)]
+    p.lathe("tint", prof, 28, rot=side, keys=["tint_d", "tint_d", "tint_l"] + ["tint"] * 6)
+    p.lathe("water_l", [(.31, 1.0), (.38, 1.0), (.4, 1.06), (.38, 1.12), (.31, 1.12)], 20, rot=side)
+    p.lathe("gold", [(.35, 1.1), (.37, 1.14), (.37, 1.27), (.33, 1.33), (0, 1.34)], 20, rot=side, keys=["gold_d", "gold", "gold_l", "gold_l"])
+    for x in (-.84, .2):
+        p.lathe("water_l", [(.745, x - .045), (.775, x - .03), (.775, x + .03), (.745, x + .045)], 28, rot=side)
+    # On four sides, so it shows the way it rolls.
+    for k in range(4):
+        a = k * 90
+        M = xf((0, 0, 0), (a, 0, 0)) @ xf((-.32, 0, .755), (0, 0, 0))
+        p.plate("pink_d" if k % 2 == 0 else "blue", heart_pts(.42) if k % 2 == 0 else star_pts(.26, .13), .05, M=M, bevel=.015)
+        if k % 2 == 0:
+            for s in (-1, 1):
+                for j in range(3):
+                    p.leaf("water_ll", .3 - .05 * j, .12, M=M @ xf((s * .2, .06 - .09 * j, .0), (0, 0, -s * (62 + 16 * j))), bend=0.0, rows=3)
+    return [p]
+
+
+@model("strawberry")
+def _():
+    """A big ripe strawberry 0.62 high standing on its point, gold seeds, a leafy cap."""
+    p = Part("Berry", sharp=80)
+    prof = [(0, 0), (.09, .02), (.17, .11), (.24, .25), (.27, .38), (.24, .48), (.13, .53), (0, .53)]
+    p.lathe("red", prof, 18)
+    for row, (r, y, n) in enumerate(((.145, .1, 5), (.22, .22, 7), (.262, .34, 8), (.258, .44, 8))):
+        for k in range(n):
+            a = math.tau * (k + .5 * (row % 2)) / n
+            p.ball("gold_l", (.014, .026, .012), (math.sin(a) * r, y, math.cos(a) * r), (0, math.degrees(a), 0), seg=6, rings=4)
+    for k in range(7):
+        p.leaf("leaf" if k % 2 else "leaf_l", .24, .12, (0, .52, 0), (78, k * 51.4, 0), -.25)
+    p.tube("leaf_d", [(0, .5, 0), (.02, .6, 0), (.06, .68, .02)], (.028, .02), 6, 2)
+    return [p]
+
+
+def crescent(r, inner, off, n=16):
+    """An (x, y) crescent, its horns up: the disc `r`, less a disc `inner` raised by `off`."""
+    y = (r * r - inner * inner + off * off) / (2 * off)
+    x = math.sqrt(max(0.0, r * r - y * y))
+    a0, a1 = math.atan2(y, x), math.atan2(y, -x)
+    lo = [(math.cos(a0 - t * (math.tau - (a1 - a0)) / n) * r, math.sin(a0 - t * (math.tau - (a1 - a0)) / n) * r) for t in range(n + 1)]
+    b0, b1 = math.atan2(y - off, -x), math.atan2(y - off, x)
+    b0 = b0 - math.tau if b0 > 0 else b0
+    b1 = b1 if b1 > b0 else b1 + math.tau
+    hi = [(math.cos(b0 + t * (b1 - b0) / n) * inner, off + math.sin(b0 + t * (b1 - b0) / n) * inner) for t in range(1, n)]
+    return lo + hi
+
+
+@model("moon_swing")
+def _():
+    """Night Light's swing: a crescent moon 3 across, horns up, hung on two silver threads from
+    y 0. The seat (the inside of the crescent) is at y -5.2; it swings toward z, a horn to each side."""
+    m = Part("Moon", sharp=40)
+    base = -5.2 + 1.02
+    pts = [(x, y + base) for x, y in crescent(1.5, 1.32, .46)]
+    m.plate("tint", pts, 1.6, bevel=.13)  # a pony is 1.5 long: at .9 her hooves hung out behind
+    for x, y, r in ((-.75, -1.0, .15), (.1, -1.32 + .08, .1), (.85, -.98, .12)):
+        for s in (-1, 1):
+            m.disc("tint_d", r, .04, (x, y + base, s * .78), (s * 90, 0, 0), 14, .015)
+    t = Part("Threads")
+    for s in (-1, 1):
+        a, b = (s * 1.42, base + .52, 0), (s * .08, 0, 0)
+        t.tube("tint_l", [a, b], .022, 6, 1)
+        for k in range(1, 5):
+            q = k / 5
+            t.plate("gold_l", star_pts(.11, .05), .05, (a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 0), (0, 0, 20 * k), .012)
+    return [m, t]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

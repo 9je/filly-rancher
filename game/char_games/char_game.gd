@@ -242,6 +242,7 @@ func _sky(on: bool) -> void:
 
 func _exit_tree() -> void:
 	_sky(false)
+	ride_end()
 	# Put away unwon: Tumble stops watching and follows you again.
 	if _tumble != null and not won:
 		_tumble.finished(false)
@@ -393,6 +394,8 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
 	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.45, 0))
 	q.collision_mask = PROPS_MASK | 1
+	if _seat != null:
+		q.exclude = [_seat.get_rid()]
 	if not space.intersect_shape(q, 1).is_empty():
 		return false
 	# A roof overhead: houses are hollow shells, so the middle of a room touched no wall and
@@ -400,6 +403,8 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 	var g := on_ground(p) + Vector3(0, 0.5, 0)
 	var up := PhysicsRayQueryParameters3D.create(g, g + Vector3(0, 16.0, 0), PROPS_MASK | 1)
 	up.hit_back_faces = true
+	if _seat != null:
+		up.exclude = [_seat.get_rid()]
 	return space.intersect_ray(up).is_empty()
 
 
@@ -536,6 +541,71 @@ func show_dist(dist: float) -> float:
 	if phase != &"show" or _show_live or _arena_c == Vector3.INF:
 		return dist
 	return dist if flat(player.global_position, _arena_c) <= SEE_ARENA else INF
+
+
+## YOU RIDE SOMETHING (Milky Way's bottle, Night Light's moon): call ride() every frame with where
+## your hooves are; ride_wish() is how you lean (flat, 0 to 1 long); hopped_off() is a jump. `still`:
+## you stand on it instead of galloping. ride_end() lets you go.
+var riding := false
+var _seat: StaticBody3D
+
+
+func ride(at: Vector3, still := false) -> void:
+	riding = true
+	if player.has_method("carry_to"):
+		player.call("carry_to", at, still)
+		return
+	# The test stand-in: a little solid seat under it, so it can stand and jump.
+	if _seat == null:
+		_seat = StaticBody3D.new()
+		_seat.collision_layer = PROPS_MASK | 1
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.6, 0.1, 1.6)
+		cs.shape = box
+		_seat.add_child(cs)
+		add_child(_seat)
+	_seat.global_position = at - Vector3(0, 0.06, 0)
+	player.global_position = at
+	player.set(&"velocity", Vector3(player.velocity.x, 0.0, player.velocity.z))
+
+
+func ride_end() -> void:
+	if not riding:
+		return
+	riding = false
+	if is_instance_valid(player) and player.has_method("let_go"):
+		player.call("let_go")
+	if _seat != null and is_instance_valid(_seat):
+		_seat.free()
+	_seat = null
+
+
+func ride_wish() -> Vector3:
+	var v: Vector3 = player.get(&"velocity")
+	v.y = 0.0
+	return (v / 5.2).limit_length(1.0)
+
+
+func hopped_off() -> bool:
+	return (player.get(&"velocity") as Vector3).y > 1.5
+
+
+## Your nose-down turn in the air or on a ride, radians (nothing on the test stand-in).
+func set_flip(a: float) -> void:
+	if "flip" in player:
+		player.set(&"flip", a)
+
+
+## Your hooves over the ground, metres.
+func up_by() -> float:
+	return player.global_position.y - ground(player.global_position.x, player.global_position.z)
+
+
+## Down from a flight: on the ground, or on anything that holds you up (a stage, a doorstep, a
+## dance floor: the terrain alone does not know those).
+func landed() -> bool:
+	return up_by() < 0.12 or player is CharacterBody3D and (player as CharacterBody3D).is_on_floor()
 
 
 ## Flat distance.

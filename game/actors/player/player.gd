@@ -889,6 +889,29 @@ static func drawn_offset(prev: Vector3, curr: Vector3, fraction: float) -> Vecto
 	return prev.lerp(curr, clampf(fraction, 0.0, 1.0)) - curr
 
 
+## RIDING SOMETHING (a pony's game: the rolling milk bottle, the moon swing). While she is
+## carried her hooves are at `carried`, set every tick by what carries her; the stick still turns
+## her and still fills `velocity` (what the ride reads as the way she leans), and a jump still
+## shows there as velocity.y. let_go() hands her back to her own hooves.
+var carried := Vector3.INF
+## Standing or sitting still on it, rather than galloping on top.
+var carried_still := false
+
+
+func carry_to(at: Vector3, still := false) -> void:
+	_tick_prev = global_position if carried == Vector3.INF else _tick_curr
+	_tick_curr = at
+	carried = at
+	carried_still = still
+	global_position = at
+	velocity.y = 0.0
+
+
+func let_go() -> void:
+	carried = Vector3.INF
+	flip = 0.0
+
+
 ## Forget the last tick: she is drawn where she is now, with no blend from where she was.
 func reset_tick_blend() -> void:
 	_tick_prev = global_position
@@ -933,8 +956,10 @@ func _flip_shift() -> Vector3:
 
 ## End of her tick: the step just taken becomes the one drawn frames blend across.
 func _record_tick() -> void:
-	_tick_prev = _tick_curr
-	_tick_curr = global_position
+	# Carried: carry_to() keeps the two places, whichever of the two ran first this tick.
+	if carried == Vector3.INF:
+		_tick_prev = _tick_curr
+		_tick_curr = global_position
 	_yaw_prev = _yaw_curr
 	_yaw_curr = visuals.rotation.y
 	_yaw_expected = _yaw_curr
@@ -972,7 +997,7 @@ func _physics_process(delta: float) -> void:
 	if _rescue_check <= 0.0:
 		_rescue_check = 0.5
 		Building.rescue_body(self)
-	var on_floor := is_on_floor()
+	var on_floor := is_on_floor() or carried != Vector3.INF
 
 	# --- timers -----------------------------------------------------------------
 	_coyote_left = coyote_time if on_floor else maxf(0.0, _coyote_left - delta)
@@ -1052,7 +1077,9 @@ func _physics_process(delta: float) -> void:
 	var from := global_transform
 	var wanted := velocity
 	move_and_slide()
-	if is_on_wall():
+	if carried != Vector3.INF:
+		global_position = carried
+	elif is_on_wall():
 		_step_over(from, wanted, delta)
 	# A hard landing is slapstick: her hindquarters bounce (actors/pony/rump_bounce.gd). Not
 	# on a hop: she is off again next tick, and a bounce every hop would be a stutter.
@@ -1063,7 +1090,7 @@ func _physics_process(delta: float) -> void:
 			RumpBounce.kick_on(visuals, clampf(fall_speed / 7.0, 0.3, 1.2))
 			stumble(stumble_for(fall_speed))
 
-	var ground_speed := get_ground_speed()
+	var ground_speed := 0.0 if carried != Vector3.INF and carried_still else get_ground_speed()
 	_update_facing(direction, delta)
 	_update_animation(ground_speed, delta)
 	if _hair != null:
