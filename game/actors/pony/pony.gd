@@ -1355,7 +1355,8 @@ var _home_said := 0
 
 ## A word when you come by her pen (home_talk.gd), from the few who have a voice.
 func _talk_at_home() -> void:
-	if _data == null or not HomeTalkScript.has_lines(_data.id) or not is_in_group(&"penned") \
+	# (Not when a scene has her at its mark: she is busy with that, visit_set.gd.)
+	if scene_hold or _data == null or not HomeTalkScript.has_lines(_data.id) or not is_in_group(&"penned") \
 			or _player == null or not is_instance_valid(_player):
 		return
 	if state != State.IDLE and state != State.GRAZE and state != State.APPROACH:
@@ -2427,7 +2428,8 @@ var _gait_blend: GaitBlend = GaitBlendScript.new()
 
 ## She has just seen the player for the first time: a startle (FS4.3).
 func _on_noticed_player() -> void:
-	if state != State.HELD:
+	# (At her mark for a visit she was expecting nopony and looks up for nopony: visit_set.gd.)
+	if state != State.HELD and not has_meta(&"at_mark"):
 		play_action(&"startle")
 
 

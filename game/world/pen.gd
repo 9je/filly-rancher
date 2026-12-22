@@ -891,10 +891,14 @@ func clear_lens(lens: Vector3) -> void:
 ## depends on this function having run, or on it having run at the right time, or on it
 ## having run at all -- which is exactly the property that lets the ranch's containment probe
 ## measure a fence rather than an animation. See the class comment.
+## (`gate_hold`: a scene keeps it open, 1, or shut, -1, whoever is standing there.)
+var gate_hold := 0
+
+
 func _swing_gate(delta: float) -> void:
 	if _gate_hinge == null or not is_instance_valid(_gate_hinge):
 		return
-	var wants_open: bool = _gate_sensor != null and is_instance_valid(_gate_sensor) \
+	var wants_open: bool = gate_hold > 0 or gate_hold == 0 and _gate_sensor != null and is_instance_valid(_gate_sensor) \
 		and not _gate_sensor.get_overlapping_bodies().is_empty()
 	var target: float = GATE_OPEN_DEGREES if wants_open else 0.0
 	if is_equal_approx(_gate_angle, target):
