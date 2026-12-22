@@ -2395,6 +2395,25 @@ func show_stand_gap() -> float:
 		player.global_position.z - stand.global_position.z).length()
 
 
+## THE ONE WHO GOT AWAY (world/gray_pony.gd): gray hoofprints into the Everfree from Day 2.
+const GrayPonyScript := preload("res://world/gray_pony.gd")
+var _gray: Node3D = null
+
+
+func gray_pony() -> Node3D:
+	return _gray
+
+
+func _refresh_gray() -> void:
+	if _gray == null:
+		if rnl_world == null or not is_instance_valid(rnl_world) or player == null:
+			return
+		_gray = GrayPonyScript.new()
+		add_child(_gray)
+		_gray.call("setup", self, player, Callable(rnl_world, "height_at"))
+	_gray.call("new_day", _world.cycle_index() if _world != null else 0)
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -5211,6 +5230,7 @@ const SunnyDressingScript := preload("res://world/sunny_dressing.gd")
 
 
 func _refresh_yard() -> void:
+	_refresh_gray()
 	var want := {}
 	var empty := false
 	if _game_state != null and _world != null:
@@ -6524,6 +6544,9 @@ func interaction_candidates() -> Array[Dictionary]:
 	if cata != null and player != null and cata.gap(player.global_position) <= CatapultScript.USE_RADIUS \
 			and not bool(player.call("is_carrying")):
 		out.append(InteractionScript.candidate(InteractionScript.Kind.LAUNCH, cata.gap(player.global_position)))
+	var left: String = _gray.call("offer", player.global_position, _current_inventory()) if _gray != null and player != null else ""
+	if left != "":
+		out.append(InteractionScript.candidate(InteractionScript.Kind.GIVE, 0.5, left))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -6697,6 +6720,10 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(show_menu.open())
 		InteractionScript.Kind.LAUNCH:
 			return town_catapult().use()
+		InteractionScript.Kind.GIVE:
+			return bool(_gray.call("give", _current_inventory(), func(n: int) -> void:
+				_economy.grant(n)
+				_toast("+%d bits" % n)))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:

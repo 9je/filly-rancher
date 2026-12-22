@@ -1,0 +1,471 @@
+extends Node3D
+## THE ONE WHO GOT AWAY (N62 "MORE GAMEPLAY, MORE STORY"; docs/STORY_SPINE.md). From Day 2 there
+## are gray places in the Everfree's grass: hoofprints, leading off the footbridge into the wood.
+## They end in a hollow where somepony has laid out bright things in a rainbow row. One of them has
+## gone gray. She is there: gray herself, no mark, off into the trees if you come at her.
+## Leave a fresh one in the gap (E, from your pantry) and she comes back for it. For a moment her
+## own colors climb up her, hooves to ears, and you see who she was, and the tag round her neck:
+## the same sunny tag you tie on yours. Then they drain away.
+## One gift a day. Nopony says a word about any of it, here or anywhere.
+
+const PonyScene := preload("res://actors/pony/pony.tscn")
+const GameProps := preload("res://world/game_props.gd")
+const LayersScript := preload("res://world/collision_layers.gd")
+const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
+
+## From the gate to the hollow, by open ground (a walk grid of the valley, 2026-12-21).
+const TRAIL: Array[Vector2] = [Vector2(66.5, 31.5), Vector2(65, 34), Vector2(63.9, 37), Vector2(63.9, 41), Vector2(65.4, 44.2),
+	Vector2(67.4, 47), Vector2(69, 50.5), Vector2(70, 54), Vector2(73, 56), Vector2(75.5, 58)]
+const HOLLOW := Vector2(79.0, 59.5)
+## Where she stands by the trees when you are near, and where she goes when you come at her.
+const LOOKOUT := Vector2(83.5, 58.0)
+const DEEP: Array[Vector2] = [Vector2(83.0, 53.0), Vector2(80.5, 66.0)]
+const FIRST_DAY := 1
+const NEAR := 15.0
+const TOO_NEAR := 5.0
+const GIVE_RADIUS := 2.6
+const ROW_R := 1.9
+const COLOR_H := 2.7
+const PAY := 40
+## The rainbow row: [model, tint or no tint, size].
+const ROW: Array = [[&"apple", Color(0.93, 0.2, 0.22), 1.5], [&"carrot", Color(1.0, 0.52, 0.12), 1.1],
+	[&"daffodil", Color(0, 0, 0, 0), 1.5], [&"gem_long", Color(0.3, 0.8, 0.4), 1.5],
+	[&"flower", Color(0.3, 0.6, 1.0), 1.5], [&"gem_heart", Color(0.66, 0.42, 0.95), 1.5]]
+## Which one has gone gray, by how many gifts she has had: [place in the row, food, its words].
+const WANTS: Array = [[2, &"daffodil", "a daffodil"], [0, &"apple", "an apple"], [1, &"carrot", "a carrot"]]
+const LOOK := {"v": 2, "donor": "berrypunch", "race": "earth", "coat": "f6ae8c", "mane": "2fb0ab", "mane2": "8fe3d3",
+	"tail": "2fb0ab", "eyes": "7a4fb0", "mark": {"talent": "painting", "motif": 0, "a": "4f8df0", "b": "f2c14e"}, "seed": 7}
+
+enum { AWAY, WATCHING, GONE, GIFT }
+
+var ranch: Node3D
+var player: CharacterBody3D
+## The valley's ground (RnlWorld.height_at).
+var ground_fn: Callable
+var state := AWAY
+var her: Node3D
+var row: Array[Node3D] = []
+var _tag: Node3D
+var _day := -1
+var _color := -100.0
+var _think := 0.0
+var _hide := 0
+var _still := 0.0
+var _busy := false
+
+
+func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
+	name = "GrayPony"
+	ranch = ranch_
+	player = player_
+	ground_fn = ground_
+
+
+func _at(p: Vector2) -> Vector3:
+	return Vector3(p.x, float(ground_fn.call(p.x, p.y)), p.y)
+
+
+func hollow() -> Vector3:
+	return _at(HOLLOW)
+
+
+func _story() -> Object:
+	var gs: Object = ranch.get("_game_state")
+	return gs.get("story") if gs != null else null
+
+
+func gifts() -> int:
+	return int(_story().call("get_var", "gray_gifts", 0))
+
+
+func want() -> Array:
+	return WANTS[gifts() % WANTS.size()]
+
+
+## A gift was taken today: she has gone, the row is whole till tomorrow.
+func fed_today() -> bool:
+	return int(_story().call("get_var", "gray_day", -1)) == _day
+
+
+## The day has turned (or the game has loaded): lay the place out as it stands now.
+func new_day(day: int) -> void:
+	if day == _day or _busy:
+		return
+	_day = day
+	for c in get_children():
+		c.queue_free()
+	row.clear()
+	her = null
+	state = AWAY
+	if day < FIRST_DAY or _story() == null:
+		return
+	_lay_trail()
+	_lay_row()
+
+
+# --- the place ----------------------------------------------------------------------------
+
+func _lay_trail() -> void:
+	var line := PackedVector2Array(TRAIL)
+	var step := 0
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var n := maxi(1, roundi(a.distance_to(b) / 1.5))
+		for k in n:
+			var p := a.lerp(b, float(k) / n)
+			var way := (b - a).normalized()
+			var d := _print_decal(1.3, step)
+			add_child(d)
+			d.global_position = _at(p + way.orthogonal() * (0.22 if step % 2 == 0 else -0.22))
+			d.rotation.y = atan2(-way.x, -way.y)
+			step += 1
+
+
+static var _print_tex: ImageTexture
+
+
+## A patch of grass with the color gone out of it, and in it the marks of two hooves.
+static func _print_picture() -> ImageTexture:
+	if _print_tex != null:
+		return _print_tex
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 5
+	noise.frequency = 0.055
+	for y in n:
+		for x in n:
+			var p := Vector2(x, y) / float(n) * 2.0 - Vector2.ONE
+			var edge := p.length() + noise.get_noise_2d(x, y) * 0.35
+			var a := (1.0 - smoothstep(0.35, 0.95, edge)) * 0.95
+			var v := 0.52 + noise.get_noise_2d(x * 1.5, y * 1.5) * 0.05
+			for c: Vector2 in [Vector2(-0.2, -0.28), Vector2(0.2, 0.26)]:
+				var q := (p - c) / Vector2(0.17, 0.2)
+				# A hoof: a round print, open at the heel.
+				var hoof := 1.0 - smoothstep(0.86, 1.06, q.length())
+				var heel := smoothstep(0.35, 0.6, q.length()) if q.y < 0.3 else 0.35
+				v = lerpf(v, 0.3, hoof * heel)
+				a = maxf(a, hoof * heel * 0.9)
+			img.set_pixel(x, y, Color(v, v, v * 1.03, a))
+	img.generate_mipmaps()
+	_print_tex = ImageTexture.create_from_image(img)
+	return _print_tex
+
+
+func _print_decal(size: float, i: int) -> Decal:
+	var d := Decal.new()
+	d.texture_albedo = _print_picture()
+	d.size = Vector3(size, 2.4, size * 1.15) * (1.0 + 0.12 * sin(i * 2.4))
+	d.albedo_mix = 1.0
+	d.normal_fade = 0.5
+	d.cull_mask = 1
+	d.distance_fade_enabled = true
+	d.distance_fade_begin = 34.0
+	d.distance_fade_length = 8.0
+	return d
+
+
+func _place(i: int) -> Vector3:
+	# An arc open toward the trail, so the row faces you as you come.
+	var from := (TRAIL[-1] - HOLLOW).normalized()
+	var a := lerpf(-1.05, 1.05, i / float(ROW.size() - 1))
+	var d := (-from).rotated(a)
+	return _at(HOLLOW + d * ROW_R)
+
+
+func _lay_row() -> void:
+	var gap: int = -1 if fed_today() else int(want()[0])
+	for i in ROW.size():
+		row.append(_thing(i, i == gap))
+
+
+func _thing(i: int, gray: bool) -> Node3D:
+	var spec: Array = ROW[i]
+	var t := GameProps.make(spec[0])
+	add_child(t)
+	t.scale = Vector3.ONE * float(spec[2])
+	var lift := 0.02
+	match spec[0]:
+		&"apple":
+			lift = 0.2
+		&"gem_long", &"gem_heart":
+			lift = 0.3
+			t.rotation.y = atan2(HOLLOW.x - TRAIL[-1].x, HOLLOW.y - TRAIL[-1].y)
+		&"flower":
+			lift = 0.88
+			t.rotation.y = atan2(TRAIL[-1].x - HOLLOW.x, TRAIL[-1].y - HOLLOW.y)
+		&"carrot":
+			t.rotation = Vector3(PI * 0.5, i, 0)
+			lift = 0.1
+	t.global_position = _place(i) + Vector3(0, lift, 0)
+	if (spec[1] as Color).a > 0.0:
+		GameProps.tint(t, spec[1], 0.15)
+	if gray:
+		_gray(t, -1000.0)
+		if spec[0] == &"daffodil":
+			t.rotation.x = 1.1
+	return t
+
+
+static func _gray(n: Node, above: float) -> void:
+	var tag := n.find_child("Tag", true, false)
+	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		if tag != null and tag.is_ancestor_of(m):
+			continue
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"color_to", above)
+
+
+# --- her ----------------------------------------------------------------------------------
+
+func _spawn(at: Vector2) -> void:
+	if her != null and is_instance_valid(her):
+		her.queue_free()
+	var p: Node3D = PonyScene.instantiate()
+	p.name = "Her"
+	p.set_meta(&"display_only", true)
+	p.collision_layer = 0
+	p.collision_mask = LayersScript.PONY_WALKABLE
+	var det := p.get_node_or_null("DetectionArea") as Area3D
+	if det != null:
+		det.collision_layer = 0
+		det.collision_mask = 0
+	p.position = _at(at) + Vector3(0, 0.15, 0)
+	var inst := PonyInstance.new()
+	inst.data_id = &"stock_shy"
+	inst.stock = LOOK.duplicate(true)
+	add_child(p)
+	p.call("adopt", inst)
+	p.set(&"scene_hold", true)
+	her = p
+	_tag = _make_tag()
+	var body := p.get(&"visuals") as Node3D
+	(body if body != null else p).add_child(_tag)
+	_color = -100.0
+	_paint()
+	# Her body is put together over a few frames.
+	for i in 12:
+		get_tree().create_timer(0.08 * i).timeout.connect(_paint)
+
+
+## The same card and heart as the one you tie on yours (twist_cart.gd), a year in the weather.
+func _make_tag() -> Node3D:
+	var tag := Node3D.new()
+	tag.name = "Tag"
+	tag.position = Vector3(0, 0.82, -0.66)
+	var card := GameProps.make(&"home_tag")
+	tag.add_child(card)
+	card.rotation.y = PI
+	return tag
+
+
+## Color up her to `_color` metres over her hooves.
+func _paint() -> void:
+	if her != null and is_instance_valid(her):
+		_gray(her, her.global_position.y + _color)
+		# No mark on her while she is gray: it comes in as the color passes it.
+		for d: Decal in her.find_children("*", "Decal", true, false):
+			d.modulate.a = smoothstep(0.75, 1.3, _color)
+
+
+func _set_color(h: float) -> void:
+	_color = h
+	_paint()
+
+
+func _face(p: Vector3) -> void:
+	var d := p - her.global_position
+	d.y = 0.0
+	if d.length() > 0.1:
+		her.call("face", d)
+
+
+func _process(delta: float) -> void:
+	if _busy or player == null or _day < FIRST_DAY or not is_instance_valid(player):
+		return
+	_think -= delta
+	if _think > 0.0:
+		return
+	_think = 0.2
+	var far := player.global_position.distance_to(hollow())
+	if fed_today():
+		return
+	match state:
+		AWAY:
+			if far < NEAR and _free():
+				_meet()
+		WATCHING:
+			if far > NEAR * 2.2:
+				_leave()
+				state = AWAY
+			elif her != null and player.global_position.distance_to(her.global_position) < TOO_NEAR:
+				# Too close: off to the other side of the trees, and she watches from there.
+				her.call("dash_to", _at(DEEP[_hide]), 7.0)
+				_hide = 1 - _hide
+				_think = 1.4
+			elif her != null and not bool(her.call("is_dashing")):
+				_face(player.global_position if _still < 2.0 else hollow())
+				_still = fmod(_still + 0.2, 5.0)
+
+
+func _free() -> bool:
+	if ranch.has_method("_no_other_menu_open") and not bool(ranch.call("_no_other_menu_open")):
+		return false
+	return not Cinematic.shared(get_tree()).playing and player.is_on_floor()
+
+
+func _leave() -> void:
+	if her != null and is_instance_valid(her):
+		her.queue_free()
+	her = null
+
+
+## You come on the place. The first time, the camera shows you what you are looking at.
+func _meet() -> void:
+	_spawn(LOOKOUT if bool(_story().call("has_flag", "gray_seen")) else HOLLOW + (LOOKOUT - HOLLOW) * 0.72)
+	state = WATCHING
+	_hide = 0
+	if bool(_story().call("has_flag", "gray_seen")):
+		_face(player.global_position)
+		return
+	_busy = true
+	_story().call("set_flag", "gray_seen")
+	await get_tree().create_timer(0.7).timeout
+	var h := hollow()
+	var back := _at(TRAIL[-1])
+	var way := (h - back).normalized()
+	var side := way.cross(Vector3.UP)
+	var gap := _place(int(want()[0]))
+	var wide := back - way * 3.0 + side * 1.4 + Vector3(0, 1.9, 0)
+	var low := gap - way * 2.6 + side * 1.2 + Vector3(0, 0.95, 0)
+	_face(gap)
+	_dip(true)
+	var hidden := StageActor.clear_view(ranch, [wide, low], h + Vector3(0, 0.8, 0), [player, self])
+	await Cinematic.shared(get_tree()).play([
+		{"from": wide, "to": wide + way * 1.3, "look": h + Vector3(0, 0.7, 0), "time": 3.4, "fov": 46.0},
+		# The gray one in the row, and her past it; she looks up, and sees you.
+		{"from": low, "to": low + side * 0.3, "look": gap + Vector3(0, 0.35, 0), "look_to": her.global_position + Vector3(0, 1.1, 0),
+			"time": 3.6, "fov": 40.0, "call": func() -> void:
+				get_tree().create_timer(1.7).timeout.connect(func() -> void:
+					if her != null:
+						_face(player.global_position))},
+		{"from": wide + way * 1.3, "to": wide + way * 1.3, "look": h + Vector3(0, 0.8, 0), "look_to": _at(LOOKOUT) + Vector3(0, 0.8, 0),
+			"time": 2.2, "fov": 46.0, "call": func() -> void:
+				if her != null:
+					her.call("dash_to", _at(LOOKOUT), 7.0)},
+	], {"freeze": [player], "host": ranch})
+	StageActor.restore_set(hidden)
+	_dip(false)
+	_busy = false
+
+
+func _dip(on: bool) -> void:
+	if ranch.has_method("_music_dip"):
+		ranch.call("_music_dip", on)
+
+
+# --- the gift -----------------------------------------------------------------------------
+
+## What E would leave here, or "" (nothing missing, not close enough, or none in the pantry).
+func offer(from: Vector3, inv: Object) -> String:
+	if _busy or _day < FIRST_DAY or state != WATCHING or fed_today() or inv == null:
+		return ""
+	if from.distance_to(hollow()) > GIVE_RADIUS + ROW_R or int(inv.call("count", want()[1])) <= 0:
+		return ""
+	return String(want()[2])
+
+
+func give(inv: Object, pay: Callable) -> bool:
+	if offer(player.global_position, inv) == "" or not bool(inv.call("remove", want()[1], 1)):
+		return false
+	var i: int = want()[0]
+	var n := gifts()
+	_story().call("set_var", "gray_gifts", n + 1)
+	_story().call("set_var", "gray_day", _day)
+	row[i].queue_free()
+	row[i] = _thing(i, false)
+	var full := row[i].scale
+	row[i].scale = full * 0.1
+	row[i].create_tween().tween_property(row[i], "scale", full, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_sound(&"scoop_pop", row[i].global_position)
+	_thank(i, n, pay)
+	return true
+
+
+func _thank(i: int, n: int, pay: Callable) -> void:
+	_busy = true
+	state = GIFT
+	var gift := _place(i)
+	var h := hollow()
+	var out := (_at(LOOKOUT) - h)
+	out.y = 0.0
+	out = out.normalized()
+	# She stands over the row on its far side, facing you across it.
+	var stand := gift + (gift - h).normalized() * 0.95
+	var way := (h - stand)
+	way.y = 0.0
+	way = way.normalized()
+	var side := way.cross(Vector3.UP)
+	# You step back from the row, so the shot is hers.
+	var you := h + way * 2.4 - side * 1.6
+	you.y = float(ground_fn.call(you.x, you.z)) + 0.05
+	her.global_position = stand - way * 4.2
+	her.global_position.y = float(ground_fn.call(her.global_position.x, her.global_position.z)) + 0.1
+	_face(gift)
+	var chest := stand + Vector3(0, 1.05, 0)
+	var wide := stand + way * 5.2 + side * 2.2 + Vector3(0, 1.5, 0)
+	var near := stand + way * 3.9 + side * 1.7 + Vector3(0, 1.3, 0)
+	var tag_at := stand + Vector3(0, 0.85, 0) + way * 0.66
+	var tag_cam := tag_at + way * 1.3 + side * 0.5 + Vector3(0, 0.12, 0)
+	var hidden := StageActor.clear_view(ranch, [wide, near, tag_cam], chest, [player, self])
+	var hold := 1.6 + 0.8 * n
+	_dip(true)
+	var shots := [
+		{"from": wide, "to": wide - way * 0.5, "look": chest - way * 1.6, "look_to": chest, "time": 3.6, "fov": 42.0, "call": func() -> void:
+			player.global_position = you
+			player.velocity = Vector3.ZERO
+			her.call("dash_to", stand, 1.5)},
+		{"from": near, "to": near - way * 0.3 - side * 0.5, "look": stand + Vector3(0, 0.85, 0), "look_to": chest + Vector3(0, 0.3, 0),
+			"time": 3.4 + hold, "fov": 40.0, "call": func() -> void: _bloom(hold)},
+	]
+	if n == 0:
+		shots.append({"from": tag_cam, "to": tag_cam - side * 0.12, "look": tag_at, "time": 2.6, "fov": 32.0})
+	shots.append({"from": near - way * 0.3 - side * 0.5, "to": near - side * 0.4, "look": chest + Vector3(0, 0.3, 0), "time": 3.4, "fov": 40.0,
+		"call": func() -> void: _fade_out(2.0)})
+	shots.append({"from": wide, "to": wide + Vector3(0, 0.3, 0), "look": chest, "look_to": _at(DEEP[0]) + Vector3(0, 0.8, 0), "time": 2.6, "fov": 44.0,
+		"call": func() -> void: her.call("dash_to", _at(DEEP[0]), 2.6)})
+	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	StageActor.restore_set(hidden)
+	_dip(false)
+	_leave()
+	state = GONE
+	_busy = false
+	if pay.is_valid():
+		pay.call(PAY)
+
+
+## Her colors come up her from the grass, with a little light, and stay a moment.
+func _bloom(hold: float) -> void:
+	her.call("play_action", &"hop") if hold > 2.0 else her.set(&"scene_pose", &"")
+	_sound(&"sparkle", her.global_position)
+	var tw := create_tween()
+	tw.tween_method(_set_color, 0.0, COLOR_H, 2.2).set_trans(Tween.TRANS_SINE)
+	var c := Color(String(LOOK["coat"]))
+	var p := BloomCeremonyScript.sparkles([c, Color(String(LOOK["mane"]))] as Array[Color])
+	p.amount = 20
+	add_child(p)
+	p.global_position = her.global_position + Vector3(0, 0.5, 0)
+	p.emitting = true
+	get_tree().create_timer(3.5).timeout.connect(p.queue_free)
+
+
+## And drain away again, from her ears down.
+func _fade_out(secs: float) -> void:
+	_set_color(COLOR_H)
+	create_tween().tween_method(_set_color, COLOR_H, -0.3, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+func _sound(id: StringName, at: Vector3) -> void:
+	var s := get_node_or_null(^"/root/Sound")
+	if s != null and s.has_method("play_at"):
+		s.call("play_at", id, at)

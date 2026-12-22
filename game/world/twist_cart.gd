@@ -5,6 +5,7 @@ extends Node3D
 ## her; beside her the bundle of thank-you letters, never sent, all in one hand. No words.
 
 const PonyScene := preload("res://actors/pony/pony.tscn")
+const GameProps := preload("res://world/game_props.gd")
 const CART := preload("res://assets/models/company_cart.glb")
 const LayersScript := preload("res://world/collision_layers.gd")
 
@@ -68,18 +69,9 @@ func build(inst: PonyInstance) -> void:
 	tag.name = "Tag"
 	p.add_child(tag)
 	tag.position = Vector3(0, 0.82, -0.66)
-	var card := _box(Vector3(0.3, 0.36, 0.025), Vector3.ZERO, _mat(Color(1.0, 0.84, 0.25), 0.9))
-	card.reparent(tag, false)
-	card.position = Vector3.ZERO
-	var heart := _box(Vector3(0.12, 0.12, 0.03), Vector3(0, 0.02, -0.01), _mat(Color(0.95, 0.2, 0.35), 0.8))
-	heart.reparent(tag, false)
-	heart.position = Vector3(0, 0.02, -0.012)
-	heart.rotation.z = PI * 0.25
-	for x in [-0.1, 0.1]:
-		var cord := _box(Vector3(0.015, 0.3, 0.015), Vector3.ZERO, _mat(Color(0.9, 0.2, 0.3)))
-		cord.reparent(tag, false)
-		cord.position = Vector3(x, 0.3, 0.05)
-		cord.rotation.z = -x * 2.5
+	var card := GameProps.make(&"home_tag")
+	tag.add_child(card)
+	card.rotation.y = PI
 
 
 ## The colour taken out: every toon surface goes flat grey (texture and mark gone), and the
@@ -90,7 +82,8 @@ func _drain(p: Node3D) -> void:
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for n: Node in p.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
-		if m.get_parent() is Node3D and (m.get_parent() as Node3D).name == "Tag":
+		var tag := p.find_child("Tag", true, false)
+		if tag != null and tag.is_ancestor_of(m):
 			continue
 		if m.mesh == null:
 			continue

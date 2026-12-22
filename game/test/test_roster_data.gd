@@ -118,6 +118,8 @@ func test_every_zone_a_character_names_has_a_marker_and_every_marker_has_residen
 			assert_true(marker_zones.has(zone), "%s spawns in '%s', which has no ZoneMarker"
 				% [id, zone])
 			used[zone] = true
+	# No wild pony lives in the Everfree on purpose (2026-12-18); world/gray_pony.gd does.
+	marker_zones.erase(&"everfree")
 	for zone in marker_zones:
 		assert_true(used.has(zone), "zone '%s' has a marker but nobody lives there" % zone)
 
@@ -186,6 +188,7 @@ func test_every_region_has_at_least_two_residents_for_every_hour_and_weather() -
 	ranch.free()
 
 	var roster := _roster()
+	zones.erase(&"everfree")
 	for zone in zones:
 		for phase in range(WorldStateScript.Phase.size()):
 			for weather in range(WorldStateScript.Weather.size()):
@@ -222,7 +225,8 @@ func test_every_zone_can_fill_every_marker_it_owns_at_every_hour_and_weather() -
 					var data: PonyData = roster[id]
 					if zone in data.spawn_zones and data.available(phase, weather):
 						n += 1
-				assert_gte(n, int(wanted[zone]),
+				# Never a second of anybody (2026-12-18), so a big zone may stand a few short.
+				assert_gte(n, ceili(int(wanted[zone]) * 0.6),
 					"'%s' asks for %d ponies and has %d available at %s in %s"
 					% [zone, wanted[zone], n, WorldStateScript.phase_name(phase),
 					WorldStateScript.weather_name(weather)])

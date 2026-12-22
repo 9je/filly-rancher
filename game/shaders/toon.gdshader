@@ -24,6 +24,9 @@ global uniform float night_glow;
 global uniform vec4 see_through;
 // 1 on the player's own meshes (camera_rig.gd): she is what the tube keeps in view.
 instance uniform float see_exempt = 0.0;
+// COLOR STOPS HERE (world/gray_pony.gd): above this world height she is gray, so color can climb
+// her from the hooves up and drain away again. Far overhead: everypony else keeps her colors.
+instance uniform float color_to : instance_index(9) = 100000.0;
 // world_shade (in the shade as a whole) is declared in hair.gdshaderinc, for the slots.
 varying float v_world_shade;
 
@@ -405,6 +408,10 @@ void fragment() {
 		lit_window = texture(window_mask, UV).r * clamp(night_glow, 0.0, 1.0);
 		// Lamplight behind the glass: the pane itself turns warm, and it glows.
 		rgb = mix(rgb, vec3(1.0, 0.80, 0.46), lit_window * 0.9);
+	}
+	if (color_to < 50000.0) {
+		float gone = smoothstep(color_to - 0.12, color_to + 0.12, ground_pos.y);
+		rgb = mix(rgb, vec3(dot(rgb, vec3(0.299, 0.587, 0.114)) * 0.42 + 0.2) * vec3(0.98, 0.99, 1.02), gone);
 	}
 	ALBEDO = rgb;
 	if (hair_center.w > 0.0) {

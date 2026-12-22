@@ -2397,6 +2397,22 @@ def _():
     return [p]
 
 
+@model("home_tag")
+def _():
+    """The sunny card Sunny Acres ties on every pony it places: a luggage label with a heart on it
+    and a red cord up round her neck. Its middle is the origin, its face +z."""
+    p = Part("Card", sharp=50)
+    card = [(-.17, -.2), (-.13, -.235), (.13, -.235), (.17, -.2), (.17, .13), (.09, .235), (-.09, .235), (-.17, .13)]
+    p.plate("gold", card, .034, bevel=.01)
+    p.plate("paper", [(x * .86, y * .88) for x, y in card], .04, bevel=.006)
+    for z, turn in ((.024, 0), (-.024, 180)):
+        p.plate("red", heart_pts(.105), .022, (0, -.045, z), (0, turn, 0), bevel=.01)
+    p.ring("gold_d", .032, .011, (0, .165, .024), (90, 0, 0), 12, 5)
+    for sx in (-1, 1):
+        p.tube("red", [(0, .165, .028), (sx * .05, .27, .02), (sx * .14, .44, -.05), (sx * .2, .56, -.16)], .012, 6, 3)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

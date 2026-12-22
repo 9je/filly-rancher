@@ -48,12 +48,16 @@ uniform vec3 eye_right = vec3(1.0, 0.0, 0.0);
 uniform vec3 eye_up = vec3(0.0, 1.0, 0.0);
 uniform vec2 eye_size = vec2(0.1);
 varying vec2 planar_uv;
+// As the toon shader's: her eyes go gray with her (world/gray_pony.gd).
+instance uniform float color_to : instance_index(9) = 100000.0;
+varying float world_y;
 // Where this eye looks, as a shift of the iris across the eyeball (texture UV). Zero for
 // everyone but Derpy, whose eyes each go their own way (ToonStyler.CROSS_EYED).
 uniform vec2 gaze = vec2(0.0);
 
 void vertex() {
 	vec3 d = VERTEX - eye_origin;
+	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	planar_uv = vec2(dot(d, eye_right) / eye_size.x, -dot(d, eye_up) / eye_size.y) + vec2(0.5);
 }
 
@@ -92,6 +96,9 @@ void fragment() {
 	lash = max(lash, arc);
 	vec3 lc = mix(lid_color, vec3(0.03, 0.025, 0.04), lash);
 	c = mix(c, lc, lidded);
+	if (color_to < 50000.0) {
+		c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), smoothstep(color_to - 0.12, color_to + 0.12, world_y));
+	}
 	ALBEDO = c;
 	EMISSION = c * white * highlight_boost * (1.0 - lidded);
 	ROUGHNESS = 1.0;
