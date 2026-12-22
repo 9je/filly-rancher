@@ -188,6 +188,22 @@ func _go() -> void:
 	pony_to(route[wp], WALK)
 
 
+var _stuck_t := 0.0
+var _held_up := 0
+var _last_at := Vector3.INF
+
+
+## Walking and getting nowhere for a second.
+func _stuck(delta: float) -> bool:
+	var at := pony.global_position
+	if _last_at != Vector3.INF and flat(at, _last_at) < WALK * delta * 0.25:
+		_stuck_t += delta
+	else:
+		_stuck_t = maxf(0.0, _stuck_t - delta)
+	_last_at = at
+	return _stuck_t > 1.0
+
+
 func step(delta: float, _dist: float) -> void:
 	red_t = maxf(red_t - delta, 0.0)
 	st_t += delta
@@ -205,6 +221,15 @@ func step(delta: float, _dist: float) -> void:
 				if wp >= route.size():
 					win()
 					return
+				_go()
+			elif not pony.call("is_dashing") or _stuck(delta):
+				# Her walk gave out short of the corner (a trunk, a rise, twelve seconds): on she
+				# goes; held up for good, she cuts to the next corner (N32: she stood there for ever).
+				_stuck_t = 0.0
+				if _held_up >= 2 and wp < route.size() - 1:
+					wp += 1
+					_held_up = 0
+				_held_up += 1
 				_go()
 			elif far:
 				_to_state(&"wait")

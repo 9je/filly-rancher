@@ -407,8 +407,15 @@ func is_level(p: Vector3, r := 1.5) -> bool:
 
 ## The nearest open spot to `p` (on the ground), searching rings out to `reach` metres: on
 ## gentle ground if there is any (N40: hourglasses and rings lay up a mountainside).
-func open_spot(p: Vector3, need := 1.0, reach := 10.0) -> Vector3:
-	if is_open(p, need) and is_level(p):
+## `apart` keeps it that far from every spot in `from` (N43: two rings pushed off the same tree
+## landed on top of each other).
+func open_spot(p: Vector3, need := 1.0, reach := 10.0, from: Array[Vector3] = [], apart := 0.0) -> Vector3:
+	var crowded := func(c: Vector3) -> bool:
+		for f in from:
+			if flat(c, f) < apart:
+				return true
+		return false
+	if is_open(p, need) and is_level(p) and not crowded.call(p):
 		return on_ground(p)
 	var steep := on_ground(p) if is_open(p, need) else Vector3.INF
 	var r := 1.0
@@ -416,7 +423,7 @@ func open_spot(p: Vector3, need := 1.0, reach := 10.0) -> Vector3:
 		for k in 12:
 			var a := TAU * k / 12.0
 			var c: Vector3 = p + Vector3(cos(a), 0, sin(a)) * r
-			if is_open(c, need):
+			if is_open(c, need) and not crowded.call(c):
 				if is_level(c):
 					return on_ground(c)
 				if steep == Vector3.INF:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## WHAT IS THAT ON THE HORIZON. From --at=x,z, eight looks round by day and by night, and for a
-## night look (--yaw=deg) which backdrop mesh, hidden, changes the middle-right of the picture.
+## night look (--yaw=deg, with --who; the world must hold still) which backdrop mesh, hidden, changes the middle-right of the picture.
 ##   -s res://scenes/test/horizon_probe.gd -- --out=<dir> --at=20,-94 --yaw=60 ; HORIZON_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -47,11 +47,17 @@ func _run() -> void:
 		for k in 8:
 			cam.rotation = Vector3(deg_to_rad(4.0), TAU * k / 8.0, 0)
 			var im := await _img()
+			if args.has("only") and k not in [0, 1, 7]:
+				continue
 			im.resize(800, 450)
 			im.save_jpg(out.path_join("p%d_%03d.jpg" % [phase, k * 45]))
 	cam.rotation = Vector3(deg_to_rad(4.0), deg_to_rad(float(args.get("yaw", "45"))), 0)
 	var base := await _img()
 	base.save_jpg(out.path_join("base.jpg"))
+	if not args.has("who"):
+		print("HORIZON_DONE")
+		quit(0)
+		return
 	for mi: MeshInstance3D in ranch.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree() or (mi.global_transform * mi.get_aabb()).get_longest_axis_size() < 60.0:
 			continue

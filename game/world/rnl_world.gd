@@ -707,7 +707,9 @@ func _solid_backdrop(mi: MeshInstance3D) -> void:
 ## snow-capped mountain is right for the far ring, but three small copies of it stand just past
 ## the north meadows, 45 m tall and 40 m off: a pastel pink cone beside the grass. Those three
 ## become green hills painted like the meadow (toon.gdshader ground_paint).
-const NEAR_MOUNTAIN := "skybox_mountain_02"
+## And the snow mountain whose bare foot starts just past the north field's fence: from the Night
+## Meadow it filled the north sky as one flat pale blue slab, bright even at night (2026-12-21).
+const NEAR_MOUNTAINS := {"skybox_mountain_02": 150.0, "skybox_mountain_01": 250.0}
 const NEAR_MOUNTAIN_RANGE := 260.0
 const NEAR_MOUNTAIN_GREEN := Color(0.50, 0.70, 0.30)
 
@@ -717,12 +719,17 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 		return
 	var box := mi.global_transform * mi.get_aabb()
 	var c := box.get_center()
-	if Vector2(c.x, c.z).length() > NEAR_MOUNTAIN_RANGE or box.size.x > 150.0:
+	if Vector2(c.x, c.z).length() > NEAR_MOUNTAIN_RANGE:
 		return
 	for si in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(si)
 		var m := mi.get_active_material(si) as ShaderMaterial
-		if src == null or m == null or not String(src.resource_name).contains(NEAR_MOUNTAIN):
+		if src == null or m == null:
+			continue
+		var near := false
+		for kind: String in NEAR_MOUNTAINS:
+			near = near or (String(src.resource_name).contains(kind) and box.size.x <= float(NEAR_MOUNTAINS[kind]))
+		if not near:
 			continue
 		var g := m.duplicate() as ShaderMaterial
 		g.set_shader_parameter(&"use_texture", false)

@@ -83,7 +83,7 @@ func _build() -> void:
 	lyre_audio.global_position = lyre_at + Vector3(0, 1, 0)
 	# The reeds, in a row toward the player.
 	for i in 4:
-		var at := open_spot(home + dir * 4.5 + right * (-3.9 + 2.6 * i), 0.9, 1.5)
+		var at := open_spot(home + dir * 4.5 + right * (-3.9 + 2.6 * i), 0.9, 6.0, reeds, 2.2)
 		reeds.append(at)
 		prop(&"cylinder", Vector3(0.07, 1.6, 0.07), Color(0.3, 0.6, 0.25), at + Vector3(0, 0.8, 0))
 		var top := prop(&"cylinder", Vector3(0.24, 0.5, 0.24), COLORS[i], at + Vector3(0, 1.7, 0), 1.2)
@@ -212,11 +212,17 @@ func step(delta: float, _dist: float) -> void:
 		_play_phrase(0.2)
 
 
+## The NEAREST reed in reach (N43: it was the first one in reach, so where trees had crowded two
+## together the one you stood at could be answered for by its neighbour, wrong every time).
 func _reed_near() -> int:
+	var best := -1
+	var bd := 1.4
 	for i in 4:
-		if flat(player.global_position, reeds[i]) < 1.4:
-			return i
-	return -1
+		var d := flat(player.global_position, reeds[i])
+		if d < bd:
+			bd = d
+			best = i
+	return best
 
 
 func can_act() -> bool:
