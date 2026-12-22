@@ -11789,6 +11789,10 @@ func _gate_lures(delta: float) -> void:
 			var d: PonyData = p.get_data() if p.has_method("get_data") else null
 			if d == null or not d.spawn_zones.has(zone):
 				continue
+			# Not the tour's first pony: this rule and _first_pony() pulled Carrot Top in and out
+			# of the Orchard every few seconds, and she ended up inside (2026-12-22).
+			if d.id == FIRST_PONY and not _game_state.story.has_flag(TourScript.DONE):
+				continue
 			if Vector2(p.global_position.x - gate.x, p.global_position.z - gate.z).length() <= LURE_NEAR:
 				near += 1
 			elif not bool(p.get(&"trust_engaged")) and player != null \
