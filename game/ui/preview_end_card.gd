@@ -9,6 +9,10 @@ signal quit_game()
 
 ## The last day the preview plays (Day 4's dawn shows this card). 0 turns the card off.
 const LAST_DAY := 3
+## THE GAME GOES ON (owner, 2026-12-22, asked where the preview should end: "We have plenty of dev
+## time to build a full game bruh"). Day 4's scene behind Sunny Acres still plays; no card stops
+## the game after it. True brings the card back for a cut-down build.
+const SHOW_CARD := false
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 

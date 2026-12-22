@@ -3702,7 +3702,8 @@ func play_twist() -> void:
 	StageActor.restore_set(hidden)
 
 
-## THE FRIENDS PREVIEW ENDS AT DAY 4'S DAWN (ui/preview_end_card.gd, docs/FIRST_HOUR.md).
+## DAY 4'S DAWN: THE CART BEHIND SUNNY ACRES. It ended the friends' preview with a card
+## (ui/preview_end_card.gd); since 2026-12-22 the game goes on.
 var _preview_end: PreviewEndCard = null
 
 
@@ -3734,6 +3735,9 @@ func _maybe_end_preview() -> void:
 	save_game()
 	print("PREVIEW_TWIST day %d" % (_world.cycle_index() + 1))
 	await play_twist()
+	if not PreviewEndCard.SHOW_CARD:
+		_music_dip(false)
+		return
 	print("PREVIEW_END_CARD")
 	if _preview_end == null:
 		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
