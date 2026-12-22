@@ -42,9 +42,8 @@ static func run(ranch: Node, _player: Node3D, _spot: Vector3, _you: Vector3) -> 
 	var story: Story = (ranch.get("_game_state") as Object).get("story")
 	for v: Dictionary in VisitScenesScript.VISITS:
 		story.set_flag(VisitScenesScript.flag(v["id"]))
-	var st: Array = VisitScenesScript.stage_of(pen)
-	var sp: Vector3 = st[0]
-	var o: Vector3 = st[1]
+	var o := VisitSet.way_out(pen)
+	var sp := pen.global_position - o * 2.4
 	print("VISIT_STAGE spot=%.2f,%.2f you=%.3f,%.3f pen=%s gate=%s" % [sp.x, sp.z, o.x, o.z,
 		str(pen.global_position), str(pen.gate_point())])
 	for i in 30:

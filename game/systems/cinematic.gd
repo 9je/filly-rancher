@@ -23,6 +23,7 @@ extends CanvasLayer
 ## (or "look" to focus on whatever it looks at), blurring what is far and near of it; `setup` a
 ## Callable run as the shot starts that returns keys overriding the shot's (frame an actor
 ## wherever it has ended up); `until` a Callable that ends the shot early once it says yes.
+## `arc` bows the move out by that much at its middle (round somepony standing in the way).
 ## Mid-shot, kick() jolts the camera and line() raises a subtitle.
 ##
 ## THE RULES (ideas doc F): short, letterboxed, always skippable (hold Esc, the pill says
@@ -304,7 +305,7 @@ func _shot(shot: Dictionary) -> void:
 			k = 1.0 - pow(1.0 - u, 3.0)
 		elif ease_kind == "linear":
 			k = u
-		_camera.global_position = start.lerp(end, k)
+		_camera.global_position = start.lerp(end, k) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * k)
 		if follow != null and is_instance_valid(follow):
 			_camera.global_position += follow.global_position
 		if _kick > 0.0005:
