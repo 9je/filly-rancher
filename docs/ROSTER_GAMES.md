@@ -38,10 +38,10 @@ trixie (night meadow).
 | scootaloo | scooter stunts, CMC | she scoots off her plank ramp over the crates, wings buzzing; you gallop up it and press E at the lip to launch; each clean jump she adds a crate (3 jumps) | A |
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
 | starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
-| aloeblossom | spa: relax! | stand perfectly still in the steam for 3 breaths | A |
+| aloeblossom | spa: bubble bath | gallop onto the warm jet: it throws you sky high, steer in the air and cannonball into the bare patches; every splash whips up suds, 8 lotus candles light as the bath fills. Land on the grass and some foam goes flat | A |
 | lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
 | redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |
-| applejack | bucking apples | buck the tree, the apples fall, she eats | B |
+| applejack | bucking apples | her basket is on your back: she kicks the tree in a beat and the apples come down in a line across the grass; gallop along under it and back, 14 / 17 / 20 to heap it. The gold one is worth 3, the wormy one tips 2 out | B |
 | applebloom | crusading for a mark | push the crate under the branch so she can reach it | B |
 | braeburn | "Welcome to Appleloosa!" tour guide | stay close while he gives his whole tour | B |
 | berrypunch | grapes | she stomps the grape tub; press E in time with her stomps, 5 times | B |
@@ -62,7 +62,7 @@ trixie (night meadow).
 | spitfire | drill sergeant | she runs to a cone and freezes; you copy: run to the cone she points at and freeze, 3 drills | C |
 | maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
 | marblepie | painfully shy, "mm-hmm" | she only steps closer while you look away | C |
-| limestonepie | guards her rock rows | cross her rock field to her without touching a rock | C |
+| limestonepie | rock farm, Holder's Boulder | gallop into the round boulder and bowl it through her stacks, the last ones racked like pins; ram the roped-off Holder's Boulder and she stomps | C |
 | octavia | cellist | press E on her bow's beat, 8 beats | C |
 | vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |

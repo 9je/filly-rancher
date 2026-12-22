@@ -526,6 +526,18 @@ func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float) -> float:
 	return n
 
 
+## For a game laid out at its arena(), which can be 17 m from where you met her (round a house):
+## how far you are from seeing her show, counting the way to the arena. Pass it on to
+## _process_game() and the show waits for you to follow her there.
+const SEE_ARENA := 11.0
+
+
+func show_dist(dist: float) -> float:
+	if phase != &"show" or _show_live or _arena_c == Vector3.INF:
+		return dist
+	return dist if flat(player.global_position, _arena_c) <= SEE_ARENA else INF
+
+
 ## Flat distance.
 static func flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
