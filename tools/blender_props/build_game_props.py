@@ -4238,6 +4238,11 @@ def _():
     return [p]
 
 
+# The areas' own models, one file each.
+for extra in ("props_everfree.py",):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
+    exec(compile(open(path).read(), path, "exec"))
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

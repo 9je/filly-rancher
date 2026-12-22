@@ -39,3 +39,6 @@ The same place, the same machine, a different first sight of it. Each one ends o
 3. The valley going gray (shader, one dial), and the Steward's pay.
 4. The board, and two heist pieces that work end to end.
 5. The night.
+
+## Length (owner, 2026-12-22: "I want to try and get more time out of this game right now we can beat it in an hour or less (before rework) and it made me sad")
+A day is 20 minutes, about 11 of them daylight. Day 7 starts after about 1 h 10 (sleeping every dusk) to 2 h (never sleeping). So the reveal is the MIDDLE of the game, not the end: Act One and Two up to it, then as long again on the route you chose. Target: 2 hours to the reveal, 3 hours or more after it. More places, each with a story and its own ponies, come before the reveal and pace it; no filler days.

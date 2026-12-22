@@ -2520,7 +2520,30 @@ func vanishing_cabinet() -> Node3D:
 
 ## FLUTTERSHY'S STRAYS (world/strays.gd): the lawn west of Sunny Acres, from Day 2.
 const StraysScript := preload("res://world/strays.gd")
+const DeepEverfreeScript := preload("res://world/deep_everfree.gd")
+var _deep: Node3D = null
 var _strays: Node3D = null
+
+
+func deep_everfree() -> Node3D:
+	if _deep == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_deep = DeepEverfreeScript.new()
+		add_child(_deep)
+		_deep.call("setup", self, player, rnl_world)
+	return _deep
+
+
+## She has walked through the root tunnel, one way or the other: the compass and those who follow
+## her stay in the valley.
+func in_the_wood(on: bool) -> void:
+	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
+	if compass != null:
+		compass.visible = not on
+	if people != null:
+		if on:
+			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+		else:
+			people.unpark_companions()
 
 
 func strays() -> Node3D:
@@ -11512,6 +11535,7 @@ func _v1_tick(delta: float) -> void:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
+		deep_everfree()
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
