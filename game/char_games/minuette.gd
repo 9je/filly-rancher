@@ -43,6 +43,10 @@ func begin() -> void:
 	show_seconds = 4.5
 
 
+func arena_size() -> float:
+	return 6.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -53,7 +57,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = arena(6.0)
+	home = arena(arena_size())
 	if flat(home, pony.global_position) > 0.5:
 		pony_to(home, 4.0)
 	var to_p := player.global_position - home
@@ -118,11 +122,18 @@ func demo(_delta: float, s: float) -> void:
 	else:
 		var k := clampf((s - 2.6) / 1.6, 0.0, 1.0)
 		var from := home + right * 4.5 + Vector3(0, 1.6, 0)
-		lantern.global_position = from.lerp(player.global_position + Vector3(0, 2.2, 0), k)
+		# (Up and over: straight across, it went through the lens.)
+		lantern.global_position = from.lerp(player.global_position + Vector3(0, 2.2, 0), k) + Vector3(0, 3.4 * sin(k * PI), 0)
 		_place_pool(lantern.global_position)
 		# And she looks to where she wants to go.
 		if k >= 1.0:
 			pony_face(goal)
+
+
+## Won: home to the lamp with it (over your head it was all there was to see of her).
+func outro_step(delta: float) -> void:
+	lantern.global_position = lantern.global_position.lerp(goal + Vector3(0, 4.4, 0), 1.0 - exp(-4.0 * delta))
+	super(delta)
 
 
 func start_play() -> void:

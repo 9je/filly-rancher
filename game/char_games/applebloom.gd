@@ -1,10 +1,18 @@
 extends "res://char_games/char_game.gd"
 ## APPLE BLOOM: her big pink bow blew up onto a branch and she is too little to reach it.
 ## SHOW: she hops under the branch (not even close), then butts the crate one shove toward it.
-## PLAY: E by the crate shoves it a step away from you; get it into the ring under the branch,
-## she climbs up and gets her bow. Shove it off into the long grass and it is fetched back
-## (a soft miss).
+##   1. THE CRATE: E by it shoves it a step away from you; get it into the ring under the branch.
+##      Shove it off into the long grass and it is fetched back (a soft miss).
+##   2. HIGHER: up she goes, gets a hoof to it, and it springs up to the next branch. So she needs
+##      another crate. And another. The tower leans: get under the side it is leaning to and it comes
+##      back up; stay there and it goes over the other way. Hold her steady and she reaches it. Let
+##      it go and down it all comes, and she lands on her head, delighted, and starts again.
+## (2026-12-22: it was the one crate and no more.)
 
+const CRATE_H := 0.8
+## How far over it can lean, and how far is steady enough for her to go on up.
+const OVER := 0.6
+const STEADY := 0.32
 const BOW := Color(0.98, 0.32, 0.5)
 
 var tree := Vector3.INF
@@ -17,7 +25,20 @@ var snap := 0.8
 var shove := 1.1
 var cool := 0.0
 var _shown := 0
-var _tries := 0
+## The tower: how it leans (toward `lean_way`, radians) and how fast; its crates; how long she has
+## been steady on it; and what she is at: "" no tower yet, up, stand, fall, got.
+var tower: Array[Node3D] = []
+var lean := 0.0
+var lean_v := 0.0
+var lean_way := Vector3.RIGHT
+var steady_t := 0.0
+var steady_need := 3.0
+var tall := 4
+var stand: StringName = &""
+var stand_t := 0.0
+var unruly := 1.0
+var _bow_to := Vector3.ZERO
+var _pop_t := 9.0
 
 
 var _set_up := false
@@ -25,6 +46,10 @@ var _set_up := false
 
 func begin() -> void:
 	pass
+
+
+func arena_size() -> float:
+	return 6.0
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
@@ -37,17 +62,19 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 7.0
-	timeout = 30.0
+	timeout = 42.0
+	shot_fades = false
+	tall = by_tier(4, 4, 5)
+	unruly = by_tier(0.4, 0.55, 0.7)
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
-	if world != null and world.has_method("tree_near"):
-		# Near enough to see from where you met her (G8: a tree 40 m off took her out of sight).
-		tree = world.call("tree_near", her, 16.0)
-	if tree == Vector3.INF:
-		tree = open_spot(her + Vector3(4, 0, 3), 2.0)
-		plant_tree(tree)
-	var side := player.global_position - tree
+	# A tree of its own, on open ground: in the thick of the orchard there was nowhere to see the
+	# tower from (reel 2026-12-22).
+	var c := arena(arena_size())
+	var to := _flat_dir(player.global_position - c)
+	tree = open_spot(c - to * 4.2, 1.6, 4.0)
+	plant_tree(tree)
+	var side := (c - tree)
 	side.y = 0.0
 	side = side.normalized() if side.length() > 0.1 else Vector3(-1, 0, 0)
 	var across := side.cross(Vector3.UP)
@@ -56,6 +83,11 @@ func _setup() -> void:
 	var reach := _flat_dir(target - tree)
 	var bough_at := on_ground(tree) + Vector3(0, 2.2, 0)
 	model(&"bough", bough_at, 1.0, reach)
+	# And the next branch up: over the first, a little back.
+	var above := bough_at + Vector3(0, CRATE_H * (tall - 1) - 0.15, 0)
+	model(&"bough", above, 1.0, reach)
+	_bow_to = above + reach * 2.62 + Vector3(0, 0.3, 0)
+	lean_way = reach.cross(Vector3.UP)
 	bow = model(&"ribbon_bow", bough_at + reach * 2.78 + Vector3(0, 0.3, 0), 1.0, reach)
 	tint(bow, BOW, 0.12)
 	ring = marker(target, Color(1.0, 0.85, 0.3))
@@ -114,9 +146,12 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
-	if pony != null and not pony.call("is_dashing"):
+	if pony != null and stand == &"" and not pony.call("is_dashing"):
 		pony_face(crate.global_position)
 	if done:
+		return
+	if stand != &"":
+		_tower(delta)
 		return
 	make_way()
 	var c := on_ground(crate.global_position)
@@ -130,7 +165,7 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return cool <= 0.0 and player != null and flat(player.global_position, crate.global_position) < 1.7
+	return stand == &"" and cool <= 0.0 and player != null and flat(player.global_position, crate.global_position) < 1.7
 
 
 func act() -> void:
@@ -138,6 +173,8 @@ func act() -> void:
 
 
 func reset_round() -> void:
+	if stand != &"":
+		return
 	crate.global_position = crate_home + Vector3(0, 0.4, 0)
 	cool = 0.3
 
@@ -146,11 +183,21 @@ func make_easier() -> void:
 	snap = 1.5
 	shove = 1.6
 	ring.scale = Vector3(1.5, 1.0, 1.5)
+	unruly *= 0.6
 
 
 func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
+	if stand != &"":
+		# Under the side it leans to, and out to the other before it goes that way.
+		# (Between, she stands out in front of it, touching nothing.)
+		var going := lean + 0.8 * lean_v
+		var x := signf(going) if absf(going) > 0.08 else 0.0
+		if not want_win:
+			x = 5.0
+		var out := _flat_dir(target - tree)
+		return {"to": target + lean_way * x + out * 1.2, "eyes": target - out * 0.3 + Vector3(0, 1.6, 0)}
 	var c := crate.global_position
 	var aim := target if want_win else c + (c - target)
 	# As a player lines it up: roughly, up to 30 degrees out, not to the hair.
@@ -195,15 +242,222 @@ func _slide(dir: Vector3) -> void:
 	sound(&"hoof_wood", crate.global_position)
 
 
-## The crate is under the branch: she bounds up, knocks the bow loose, it lands in her mane.
+## The crate is under the branch: up she bounds, a hoof to the bow, and it springs away.
 func _climb() -> void:
 	crate.global_position = target + Vector3(0, 0.4, 0)
-	var head := target + Vector3(0, 1.3, 0)
-	if pony != null:
-		head = pony.global_position + Vector3(0, 1.25, 0)
-	var tw := bow.create_tween()
-	tw.tween_property(bow, "global_position", target + Vector3(0, 1.3, 0), 0.3)
-	tw.tween_property(bow, "global_position", head, 0.4)
+	for d: Node in crate.find_children("*", "Decal", true, false):
+		(d as Decal).visible = false
+	ring.visible = false
 	sound(&"sparkle", target)
-	say("Cutie Mark Crusaders, YAY!")
-	win()
+	burst(target + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.3), 8, 0.05)
+	tower = [crate]
+	stand = &"up"
+	stand_t = 0.0
+	_jump_from = pony.global_position
+
+
+var _jump_from := Vector3.ZERO
+
+
+func _top() -> Vector3:
+	return _crate_at(tower.size()) - Vector3(0, CRATE_H * 0.5, 0)
+
+
+## The middle of crate `i`, the tower bending more the higher it goes.
+func _crate_at(i: int) -> Vector3:
+	var h := (float(i) + 0.5) * CRATE_H
+	return target + lean_way * lean * pow(float(i), 1.25) * 0.62 + Vector3(0, h, 0)
+
+
+## The whole of the tower and her on it, from far enough back: her head was out of the picture.
+func play_shot() -> Array:
+	if stand == &"":
+		return []
+	var mid := target + Vector3(0, 2.1, 0)
+	var pts: Array[Vector3] = [mid]
+	for x: float in [-1.7, 1.7]:
+		for y: float in [-1.4, 0.2, 1.4]:
+			pts.append(mid + lean_way * x + Vector3(0, y, 0))
+	var at := seen_from(mid, _flat_dir(target - tree), pts, [7.5, 6.3, 5.4], [0.1], [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, PI, 2.6, -2.6])
+	return [at, mid] if at != Vector3.INF else []
+
+
+func _put_tower() -> void:
+	for i in tower.size():
+		var c := tower[i]
+		var squash := 1.0
+		if i == tower.size() - 1 and _pop_t < 0.35:
+			squash = 1.0 + 0.25 * sin(_pop_t / 0.35 * PI)
+		c.global_position = _crate_at(i)
+		c.global_basis = Basis(_axis(), lean * (0.25 + 0.2 * i)) * Basis.looking_at(_flat_dir(tree - target), Vector3.UP) * Basis.from_scale(Vector3(squash, 2.0 - squash, squash))
+
+
+func _axis() -> Vector3:
+	return Vector3.UP.cross(lean_way).normalized()
+
+
+## She is where you put her: on top of it.
+func _hold_her(at: Vector3) -> void:
+	pony.global_position = at
+	if "velocity" in pony:
+		pony.set(&"velocity", Vector3.ZERO)
+
+
+func _tower(delta: float) -> void:
+	stand_t += delta
+	_pop_t += delta
+	match stand:
+		&"up":
+			# From the grass onto the top of it.
+			var k := clampf(stand_t / 0.45, 0.0, 1.0)
+			_hold_her(_jump_from.lerp(_top(), k) + Vector3(0, sin(k * PI) * 0.8, 0))
+			if stand_t - delta <= 0.0:
+				pony_act(&"hop")
+			if k >= 1.0 and bow.global_position.distance_to(_bow_to) > 0.3 and stand_t > 0.6:
+				# Got it! ...No.
+				pony_act(&"rear")
+				sound(&"scoop_pop", bow.global_position)
+				burst(bow.global_position, BOW, 8, 0.05)
+				var tw := bow.create_tween()
+				tw.tween_property(bow, "global_position", _bow_to + Vector3(0, 0.7, 0), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+				tw.tween_property(bow, "global_position", _bow_to, 0.2)
+				say("Higher! Granny says Ah bounce!")
+				stand = &"more"
+				stand_t = 0.0
+			elif k >= 1.0 and stand_t > 0.6:
+				stand = &"more"
+				stand_t = 0.0
+		&"more":
+			_put_tower()
+			_hold_her(_top())
+			if stand_t > 0.7:
+				_another()
+		&"stand":
+			_balance(delta)
+		&"fall":
+			_falling(delta)
+		&"got":
+			lean = lerpf(lean, 0.0, 1.0 - exp(-6.0 * delta))
+			_put_tower()
+			_hold_her(_top())
+			if stand_t > 0.7:
+				say("Cutie Mark Crusaders, YAY!")
+				pony_to(pony.global_position, 1.0)
+				pony.global_position = on_ground(target + _flat_dir(target - tree) * 1.6) + Vector3(0, 0.05, 0)
+				puff(pony.global_position + Vector3(0, 0.3, 0), 1.6, Color(0.95, 0.9, 0.75, 0.8))
+				win()
+
+
+## Another crate, kicked in under her: up a storey, and it all rocks.
+func _another() -> void:
+	var c := model(&"crate", _crate_at(tower.size()), 1.0)
+	GameProps.no_cues(c)
+	tower.append(c)
+	_pop_t = 0.0
+	lean_v += 0.35 * (1.0 if randf() < 0.5 else -1.0)
+	pony_act(&"hop")
+	sound(&"hoof_wood", c.global_position)
+	puff(c.global_position, 1.3, Color(0.9, 0.8, 0.6, 0.7), 0.3, 0.5)
+	stand = &"stand"
+	stand_t = 0.0
+	steady_t = 0.0
+	show_mood(&"grin", 1.5)
+
+
+func _balance(delta: float) -> void:
+	var off := player.global_position - target
+	var x := off.dot(lean_way)
+	var deep := absf(off.dot(_flat_dir(target - tree)))
+	var prop := signf(x) if absf(x) > 0.45 and absf(x) < 2.3 and deep < 2.0 else 0.0
+	var h := float(tower.size())
+	# It wants to go over; a gust now and then; and your shoulder.
+	lean_v += (unruly * (0.3 + 0.22 * h) * lean + 0.22 * sin(t * 1.3) + 0.12 * sin(t * 3.1) - 0.75 * prop) * delta
+	lean_v *= exp(-1.5 * delta)
+	lean += lean_v * delta
+	if prop != 0.0 and signf(lean) == prop and int(t / 0.3) != int((t - delta) / 0.3):
+		puff(target + lean_way * prop * 0.6 + Vector3(0, 0.6, 0), 0.6, Color(1.0, 0.95, 0.7, 0.8), 0.3, 0.4)
+	_put_tower()
+	_hold_her(_top())
+	if absf(lean) > OVER:
+		_topple()
+		return
+	show_mood(&"oh" if absf(lean) > STEADY else &"determined", 0.4)
+	if absf(lean) < STEADY:
+		steady_t += delta
+	elif int(t / 0.4) != int((t - delta) / 0.4):
+		sound(&"hoof_wood", _top())
+	# (The bow shivers when she is nearly there.)
+	bow.rotation.z = 0.25 * sin(t * 14.0) * clampf(steady_t / steady_need, 0.0, 1.0)
+	if steady_t >= steady_need:
+		if tower.size() < tall:
+			_another()
+		else:
+			_got_it()
+
+
+var _spins: Array[Vector3] = []
+
+
+func _topple() -> void:
+	stand = &"fall"
+	stand_t = 0.0
+	_jump_from = pony.global_position
+	_spins.clear()
+	for i in tower.size():
+		_spins.append(Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)))
+	pony_act(&"startle")
+	scene_cue(&"fall_whistle", -6.0)
+
+
+func _falling(delta: float) -> void:
+	var way := lean_way * signf(lean)
+	var land := on_ground(target + way * 3.0)
+	for i in tower.size():
+		var c := tower[i]
+		var gone := c.global_position + (way * (0.8 + 1.1 * i) - Vector3(0, 9.0 * stand_t, 0)) * delta
+		if gone.y > ground(gone.x, gone.z) + 0.35:
+			c.global_position = gone
+			c.rotation += _spins[i] * delta
+	var k := clampf(stand_t / 0.65, 0.0, 1.0)
+	_hold_her(_jump_from.lerp(land, k) + Vector3(0, sin(k * PI) * 0.7, 0))
+	if k >= 1.0 and stand_t - delta < 0.65:
+		puff(land + Vector3(0, 0.3, 0), 2.2, Color(0.85, 0.95, 0.65, 0.9))
+		scene_cue(&"rump_thud", -2.0)
+		jolt(0.25)
+		pony_act(&"laugh")
+		fail()
+	if stand_t > 1.9:
+		# The crates out of the way, and from the bottom again.
+		for i in range(1, tower.size()):
+			puff(tower[i].global_position, 1.2, Color(0.9, 0.8, 0.6, 0.7), 0.3, 0.5)
+			tower[i].queue_free()
+		tower = [crate]
+		lean = 0.0
+		lean_v = 0.0
+		_put_tower()
+		_jump_from = pony.global_position
+		stand = &"up"
+		stand_t = 0.0
+
+
+func _got_it() -> void:
+	stand = &"got"
+	stand_t = 0.0
+	pony_act(&"rear")
+	bow.reparent(pony)
+	var tw := bow.create_tween()
+	tw.tween_property(bow, "position", Vector3(0, 1.75, 0), 0.35)
+	tw.parallel().tween_property(bow, "scale", Vector3.ONE * 0.6, 0.35)
+	burst(_bow_to, BOW, 14, 0.15)
+	sound(&"bloom_fanfare", _bow_to)
+	show_mood(&"laugh", 1.5)
+
+
+func hint_point() -> Vector3:
+	return crate.global_position if stand == &"" and phase == &"play" else Vector3.INF
+
+
+func _exit_tree() -> void:
+	super()
+	if is_instance_valid(bow) and not is_ancestor_of(bow):
+		bow.queue_free()

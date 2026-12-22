@@ -171,7 +171,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
 	var lap := BootClock.now()
-	g.call("_process_game", delta, dist)
+	if bool(g.call("survey")):
+		g.call("_process_game", delta, dist)
 	BootClock.lap("game tick", lap)
 
 

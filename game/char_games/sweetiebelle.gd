@@ -42,6 +42,10 @@ func _init() -> void:
 	replayable = true
 
 
+func arena_size() -> float:
+	return 5.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -58,7 +62,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 40.0
 	beat_len = by_tier(2.1, 1.9, 1.7)
-	var c := arena(5.0)
+	var c := arena(arena_size())
 	pony_to(c, 3.0)
 	var to := player.global_position - c
 	to.y = 0.0

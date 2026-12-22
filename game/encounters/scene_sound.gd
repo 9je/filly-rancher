@@ -67,6 +67,9 @@ const CUES := {
 	&"pinkie_boing": {"path": "pinkie/boing.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	&"pinkie_giggle": {"path": "pinkie/giggle.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
 	&"pinkie_squeak": {"path": "pinkie/squeak.wav", "bus": BUS_EFFECTS, "db": -10.0, "loop": false},
+	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
+	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"applause": {"path": "recital/applause.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	# Applejack: the APPLE.MOV nod (owner's pick, fan audio, private use). The other voice's line;
 	# her reply is her voice take, voice/proof/applejack/applemov.wav.
 	&"applemov_cant": {"path": "applejack/applemov_cant.ogg", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},

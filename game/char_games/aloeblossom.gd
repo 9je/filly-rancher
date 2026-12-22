@@ -54,6 +54,10 @@ func begin() -> void:
 	jet_life = by_tier(7.0, 5.0, 3.8)
 
 
+func arena_size() -> float:
+	return R + 1.2
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -65,7 +69,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	c = arena(R + 1.2)
+	c = arena(arena_size())
 	base = c.y
 	for k in 24:
 		var a := TAU * k / 24.0

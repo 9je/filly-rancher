@@ -41,6 +41,10 @@ func begin() -> void:
 	pace = by_tier(1.0, 0.86, 0.75)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -49,7 +53,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	var c := arena(6.5)
+	var c := arena(arena_size())
 	dir = (player.global_position - c) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
 	# A bearing with room for both rows.

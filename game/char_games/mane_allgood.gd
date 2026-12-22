@@ -54,6 +54,10 @@ func begin() -> void:
 	tip = by_tier(0.55, 0.75, 0.95)
 
 
+func arena_size() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -62,7 +66,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _build() -> void:
-	c = arena(7.0)
+	c = arena(arena_size())
 	var to := player.global_position - c
 	to.y = 0.0
 	dir = to.normalized() if to.length() > 0.5 else Vector3(0, 0, 1)

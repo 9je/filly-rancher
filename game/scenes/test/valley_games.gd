@@ -154,7 +154,8 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 				v = d.normalized() * minf(clampf(float(b.get("speed", 5.2)), 0.0, 5.2), d.length() / dt)
 		# Up against a trunk or a wall she goes round it, as anyone would: a turn to one side for
 		# a moment, the other side if that did not free her.
-		if v.length() > 1.0:
+		# (Not on a ride: what carries her sets the pace.)
+		if v.length() > 1.0 and not g.riding:
 			if side_t > 0.0:
 				side_t -= dt
 				v = v.rotated(Vector3.UP, 1.35 * side)
