@@ -40,7 +40,8 @@ The same place, the same machine, a different first sight of it. Each one ends o
    FOLLOWED BUILT 2026-12-22 (world/first_sight.gd; probe scenes/test/first_sight_probe.gd). Left: invited, broke in, voices.
 3. The valley going gray (shader, one dial), and the Steward's pay.
    BUILT 2026-12-22 (world/gray_valley.gd; probe scenes/test/gray_probe.gd). Left: what the bits buy, the runaways, the end of the route.
-4. The board, and two heist pieces that work end to end.
+4. The board, and two heist pieces that work end to end (docs/HEIST.md).
+   THE BOARD BUILT 2026-12-22 (world/heist_board.gd; probe scenes/test/heist_probe.gd). Left: the six jobs.
 5. The night.
 
 ## Length (owner, 2026-12-22: "I want to try and get more time out of this game right now we can beat it in an hour or less (before rework) and it made me sad")

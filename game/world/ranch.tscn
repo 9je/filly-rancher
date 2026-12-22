@@ -147,6 +147,7 @@ wall_color = Color(0.556863, 0.231373, 0.192157, 1)
 roof_color = Color(0.278431, 0.243137, 0.223529, 1)
 trim_color = Color(0.309804, 0.219608, 0.176471, 1)
 model_file = "saa_barn.glb"
+walk_in = true
 model_scale = 2.78
 model_door_height = 2.0
 model_yaw = 0.0

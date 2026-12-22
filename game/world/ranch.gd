@@ -2560,6 +2560,19 @@ func first_sight() -> Node3D:
 	return _first_sight
 
 
+## THE BOARD IN THE BARN (world/heist_board.gd, docs/HEIST.md): the morning after you walked out.
+const HeistBoardScript := preload("res://world/heist_board.gd")
+var _heist: Node3D = null
+
+
+func heist_board() -> Node3D:
+	if _heist == null and player != null and _game_state != null:
+		_heist = HeistBoardScript.new()
+		add_child(_heist)
+		_heist.call("setup", self, player)
+	return _heist
+
+
 ## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
 const GrayValleyScript := preload("res://world/gray_valley.gd")
 var _gray_valley: Node = null
@@ -6883,6 +6896,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _spike_hoard.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
+	if door == "" and _heist != null and player != null:
+		door = _heist.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7084,7 +7099,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
-				or _first_sight != null and bool(_first_sight.call("use"))
+				or _first_sight != null and bool(_first_sight.call("use")) \
+				or _heist != null and bool(_heist.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11620,6 +11636,11 @@ func _v1_tick(delta: float) -> void:
 			_first_sight.call("tick", _world.phase(), _world.cycle_index())
 		if gray_valley() != null:
 			_gray_valley.call("tick")
+		var barn := get_node_or_null(^"Buildings/Barn") as Building
+		if barn != null and sky_rig != null and player != null:
+			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
+		if heist_board() != null:
+			_heist.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
@@ -13322,6 +13343,7 @@ func _guide_state() -> Dictionary:
 	s["sighting"] = seen != null and (bool(happenings.call("sighting_leads"))
 		or player != null and seen.global_position.distance_to(player.global_position) < GUIDE_WITH_HER)
 	s["bloomed"] = _bloom_call_place() != null
+	s["barn"] = _heist != null and bool(_heist.call("calling"))
 	return s
 
 
@@ -13454,6 +13476,8 @@ func _guide_place(goal: StringName) -> Array:
 			return [_guide_sighting(), PlaceSign.Icon.STAR]
 		&"bloomed":
 			return [_bloom_call_place(), PlaceSign.Icon.FENCE]
+		&"barn":
+			return [_heist.call("spot") if _heist != null else null, PlaceSign.Icon.STAR]
 	return [null, 0]
 
 
