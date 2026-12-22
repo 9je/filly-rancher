@@ -3457,6 +3457,12 @@ func _on_market_opened() -> void:
 	collect_gems()
 	if market_menu.has_method("refresh"):
 		market_menu.refresh()
+	# Sent here for the next gate: its permit is on the counter, not two pages down.
+	var o := current_objective()
+	if StringName(o.get("id", &"")) == &"permit" and market_menu.has_method("show_permit"):
+		var f := _next_permit_fence()
+		if f != null:
+			market_menu.show_permit(f.region().id)
 	_on_menu_opened(null)
 
 
@@ -6085,11 +6091,27 @@ func _pen_yard_spot() -> Vector3:
 func _hunt_candidates() -> Array:
 	var out: Array = []
 	if spawner != null:
-		out.append_array(spawner.get_spawned())
+		for p: CharacterBody3D in spawner.get_spawned():
+			if not _behind_shut_gate(p):
+				out.append(p)
 	for n in get_children():
 		if n is CharacterBody3D and n.has_meta(&"escaped") and not (n in out):
 			out.append(n)
 	return out
+
+
+## NOBODY WAVES FROM BEHIND A SHUT GATE (days_film.gd, 2026-12-22): Caramel called you over through
+## the Orchard's fence and began his game on the far side of it, where you could not follow. She
+## grazes there, to be seen; her game waits until you can get in. One already under way goes on.
+func _behind_shut_gate(p: Node3D) -> bool:
+	if player == null or not is_instance_valid(p):
+		return false
+	var reg: RegionData = _regions_registry().region_at(Vector2(p.global_position.x, p.global_position.z))
+	if reg == null or is_region_open(reg.id):
+		return false
+	if _regions_registry().region_at(Vector2(player.global_position.x, player.global_position.z)) == reg:
+		return false
+	return not (hunt != null and hunt.encounters != null and hunt.encounters.active(p))
 
 
 func _on_won_over(pony: Node3D, _instance: PonyInstance) -> void:

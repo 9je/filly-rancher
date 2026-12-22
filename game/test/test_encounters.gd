@@ -143,3 +143,24 @@ func test_a_second_game_waits_for_the_first() -> void:
 	assert_true(enc._hold_for_other(next, 4.0, 0.5), "a moment is not a choice")
 	assert_false(enc._hold_for_other(next, 4.0, 2.0), "you stood with her: her turn")
 	assert_false(enc.active(playing), "and the first is put away")
+
+
+## Filmed 2026-12-22: with one game on, a second pony waving and a third nearer than her, the second
+## one's game was torn down and made again every frame.
+func test_a_waving_pony_is_not_put_away_for_one_who_must_wait_anyway() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var on := _at(Vector3(-8.0, 0.0, 0.0))
+	var waving := _at(Vector3(12.0, 0.0, 0.0))
+	var third := _at(Vector3(4.0, 0.0, 0.0))
+	for p in [on, waving]:
+		var g := WavingGame.new()
+		g.pony = p
+		g.begun = p == on
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_true(enc.wait_turn(third))
+	assert_true(enc.active(waving), "left alone")

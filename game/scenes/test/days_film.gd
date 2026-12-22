@@ -115,6 +115,11 @@ func _save() -> void:
 		if String(r.id) in s[2]:
 			gs.get("unlocks").append(String(r.permit_id()))
 			fence.call("set_open", true)
+	# Whoever has gone is not standing about.
+	for p: Node3D in ranch.get("spawner").call("get_spawned").duplicate():
+		if String((p.call("get_data") as PonyData).id) in s[0]:
+			ranch.get("spawner").call("forget", p)
+			p.queue_free()
 	# The free pen, already up.
 	for slot: Node in ranch.call("plot_slots"):
 		if slot.call("is_empty") and not slot.call("is_overgrown"):
@@ -255,6 +260,10 @@ func _play() -> void:
 					for k in 8:
 						await _frame()
 					_tap(&"ui_accept")
+				elif menu == "market_menu" and int(ranch.get("market_menu").call("tab")) == 1 \
+						and StringName(o.get("id", &"")) == &"permit":
+					_say("market shows row %d" % ranch.get("market_menu").call("selected_index"))
+					_tap(&"ui_accept")
 				elif menu in ["letter_panel", "market_menu", "morning_card"]:
 					_tap(&"ui_cancel")
 				else:
@@ -281,8 +290,9 @@ func _play() -> void:
 		for g: Node3D in _games():
 			var reg: RegionData = ranch.call("_regions_registry").region_at(Vector2(g.pony.global_position.x, g.pony.global_position.z))
 			if reg != null and not ranch.call("is_region_open", reg.id):
-				if not fenced.has(g):
-					fenced[g] = true
+				var fid := String((g.pony.call("get_data") as PonyData).id)
+				if t - float(fenced.get(fid, -99.0)) > 20.0:
+					fenced[fid] = t
 					_say("FENCED %s waves from shut %s, %.0f m off" % [String(g.get_script().resource_path).get_file(), reg.id, _flat(g.pony.global_position, player.global_position)])
 				continue
 			if g == chosen and not g.won and _flat(g.pony.global_position, player.global_position) < 40.0:

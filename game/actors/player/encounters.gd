@@ -126,7 +126,11 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if g == null or not is_instance_valid(g):
 		if dist > START_RADIUS:
 			return
-		if wait_turn(pony) and (_other_live(pony) == null or _hold_for_other(pony, dist, delta)):
+		# Nobody new sets out her things while another's game is on.
+		if not pony.has_meta(FIRST_TURN) and _other_live(pony) != null:
+			if _hold_for_other(pony, dist, delta):
+				return
+		elif wait_turn(pony):
 			return
 		g = CharGamesScript.make(&"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony))
 		g.set(&"pony", pony)
@@ -393,7 +397,7 @@ func wait_turn(pony: Node3D) -> bool:
 			_release(other)
 			other = busy_near(pony)
 		return false
-	if _not_begun(other) and _nearer(pony, other):
+	if _not_begun(other) and _nearer(pony, other) and not _begun_near(pony):
 		# She has only been waving from over there, her show not begun; you are here. (Milky Way,
 		# 15 m off, kept Derpy silent beside you after her crash: filmed 2026-12-22.)
 		_char_end(other)
@@ -407,6 +411,17 @@ func wait_turn(pony: Node3D) -> bool:
 			away = Vector3(1, 0, 0).rotated(Vector3.UP, float(pony.get_instance_id() % 628) / 100.0)
 		pony.call("dash_to", other.global_position + away.normalized() * GAME_SPACING, 3.0)
 	return true
+
+
+## Is a game that HAS begun within GAME_SPACING of her? Then she has to wait anyway, and putting the
+## waving one away as well only had that one made anew, props and all, on every single frame
+## (days_film.gd, 2026-12-22: Cheerilee's, between Caramel's and Milky Way).
+func _begun_near(pony: Node3D) -> bool:
+	for other: Node3D in busy_ponies():
+		if other != pony and not _not_begun(other) and Vector2(other.global_position.x - pony.global_position.x,
+				other.global_position.z - pony.global_position.z).length() < GAME_SPACING:
+			return true
+	return false
 
 
 func _not_begun(pony: Node3D) -> bool:
