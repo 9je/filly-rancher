@@ -280,5 +280,6 @@ Lag, 2026-12-22 04:45 (perf_hide.gd, vsync off, median frame): 6 to 7 ms a frame
 
 ### Voices (2026-12-22, owner offered about $8 of vast.ai credit)
 - Plan: train Trixie, Pinkie, Applejack, Rarity, Twilight and Maud with the recipe that gave Fluttershy and Rainbow Dash theirs, then make their cutscene lines (tools/voice/vast/: clips.tsv, lines.tsv, extract.py, setup.sh, all.sh, gen.py; gitignored).
-- The first rental (RTX 4090, $0.45/h) was destroyed after about 3 minutes, during setup, by the owner's own kill switch (`vast-guard`, a user timer: ends every rental when SwarmUI is closed, after 2 h, or under $0.50). Do not rent again, edit the guard or fake SwarmUI until the owner says yes. Cost about $0.06.
-- If the answer is no: train on this PC, about 1 h a pony.
+- Done the same morning on ONE rental the owner said yes to (he had the `voice` label excepted in `vast-guard`; its 2 h and $0.50 cutoffs still stand). A second rental needs a new yes. Trained: Maud, Trixie, Pinkie, Applejack, Octavia; Rarity and Twilight last. Fluttershy and Rainbow Dash were trained before.
+- Takes: tools/voice/vast/home/out/<pony>*; `python3 tools/voice_pick.py <dir> <pony> [keys]` installs the best by Whisper word match. Nobody has judged them by ear yet: ask the owner. Cries ("Aww", "Eep", "Yee-haw", "Ta-da, another") do not come out; write words instead.
+- New lines on this PC: copy weights into tools/voice/src/GPT-SoVITS and run gen.py there.

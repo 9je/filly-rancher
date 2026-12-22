@@ -269,9 +269,9 @@ static func _wear_windows(m: ShaderMaterial, mask: Texture2D) -> void:
 		if each is ShaderMaterial:
 			(each as ShaderMaterial).set_shader_parameter(&"use_windows", true)
 			(each as ShaderMaterial).set_shader_parameter(&"window_mask", mask)
-			if mask == _all_window:
-				(each as ShaderMaterial).set_shader_parameter(&"window_energy", 0.45)
-				(each as ShaderMaterial).set_shader_parameter(&"window_tint", Vector3(1.0, 0.56, 0.16))
+			# One amber for every window: the farm's masked panes burned nearly white beside the town's.
+			(each as ShaderMaterial).set_shader_parameter(&"window_energy", 0.45 if mask == _all_window else 0.6)
+			(each as ShaderMaterial).set_shader_parameter(&"window_tint", Vector3(1.0, 0.56, 0.16))
 
 
 ## A TEXTURE WITH HER CUTIE MARK BAKED IN (the Mane Six's exports: CutieMark_baked). Those
