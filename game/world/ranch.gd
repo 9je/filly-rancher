@@ -2520,7 +2520,30 @@ func vanishing_cabinet() -> Node3D:
 
 ## FLUTTERSHY'S STRAYS (world/strays.gd): the lawn west of Sunny Acres, from Day 2.
 const StraysScript := preload("res://world/strays.gd")
+const DeepEverfreeScript := preload("res://world/deep_everfree.gd")
+var _deep: Node3D = null
 var _strays: Node3D = null
+
+
+func deep_everfree() -> Node3D:
+	if _deep == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_deep = DeepEverfreeScript.new()
+		add_child(_deep)
+		_deep.call("setup", self, player, rnl_world)
+	return _deep
+
+
+## She has walked through the root tunnel, one way or the other: the compass and those who follow
+## her stay in the valley.
+func in_the_wood(on: bool) -> void:
+	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
+	if compass != null:
+		compass.visible = not on
+	if people != null:
+		if on:
+			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+		else:
+			people.unpark_companions()
 
 
 func strays() -> Node3D:
@@ -11501,6 +11524,7 @@ func _v1_tick(delta: float) -> void:
 	_arrival(delta)
 	_derpy_find()
 	_gate_lures(delta)
+	_tick_shut_ponies(delta)
 	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
@@ -11511,6 +11535,8 @@ func _v1_tick(delta: float) -> void:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
+		if deep_everfree() != null:
+			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -11825,6 +11851,35 @@ func _tour_beat(place: Vector3, line: String) -> void:
 ## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
 ## or hear but can't reach yet"): behind each locked gate, two of that zone's characters graze
 ## within sight of it. Checked every few seconds; a pony already near the gate stays.
+## THE PONIES OF A SHUT AREA STAY OUT OF SIGHT (2026-12-22, when the fence rings went): you can walk
+## in, but nopony lives there yet except the two by its arch. Opening it brings them out.
+const ASLEEP := &"area_asleep"
+var _asleep_t := 0.0
+
+
+func _tick_shut_ponies(delta: float) -> void:
+	_asleep_t -= delta
+	if _asleep_t > 0.0 or spawner == null or Cinematic.is_playing():
+		return
+	_asleep_t = 0.5
+	for p: CharacterBody3D in spawner.get_spawned():
+		if not is_instance_valid(p) or p.is_in_group(&"penned"):
+			continue
+		var out := not _behind_shut_gate(p.global_position)
+		if not out:
+			for fence in _region_fence_cache:
+				if not fence.is_open() and fence.gate_point(-6.0).distance_to(p.global_position) < LURE_NEAR:
+					out = true
+		if out and p.has_meta(ASLEEP):
+			p.remove_meta(ASLEEP)
+			p.visible = true
+			p.process_mode = Node.PROCESS_MODE_INHERIT
+		elif not out and p.visible and not p.has_meta(ASLEEP):
+			p.set_meta(ASLEEP, true)
+			p.visible = false
+			p.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 const LURE_COUNT := 2
 const LURE_NEAR := 14.0
 var _lure_t := 0.0

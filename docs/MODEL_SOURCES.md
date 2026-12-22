@@ -1,0 +1,13 @@
+# Models to fetch (owner downloads; PonySFM's robots.txt keeps Claude's bots and scripted downloads out)
+
+Drop zips in assets_raw/incoming. Convert .mdl with tools/convert_mdl.py; .bsp with SourceIO. Found by web search 2026-12-22, files not opened yet.
+
+- Castle of the Two Sisters: steamcommunity.com/sharedfiles/filedetails/?id=544500798 (or 536877165). Has sfm_castle_of_the_everfree.bsp; needs L4D content for some textures.
+- Timberwolf: deviantart.com/sindroom/art/SFM-Gmod-TimberWolf-725517899 ; deviantart.com/dracagon/art/DL-SFM-GMOD-Timber-Wolf-Puppet-513722972
+- Cloudsdale with weather factory: ponysfm.com/cloudsdale-map
+- Canterlot: ponysfm.com/canterlot-mlp_canterlot_a2_sfm
+- Crystal Empire: ponysfm.com/crystal-empire-map-base (scale 0.2, no houses)
+- Celestia, Luna: ponysfm.com/mlp-source-files-pack-2
+- Stallions: deviantart.com/jimmythepony/art/SFM-revamped-More-Male-Ponies-model-Pack-1308209508
+- Rainbow Factory: deviantart srick91 409252846 is TF2 and HL2 parts, not worth it.
+- Not found yet: Appleloosa, beach, Everfree animals.

@@ -8,11 +8,15 @@ extends Node3D
 ##   the lucky one    came with a balloon, and it is off the ground. Jump.
 ##   the other one    does not move. It has never moved. It is only nearer when you look back.
 ## They hop home behind you to Fluttershy's blanket, where their tags go up on a line. All the same
-## tag. So they are all from the same home, and somepony must miss them so much; every ear goes
-## down. The smallest shows the way, Fluttershy walks with it, and you go too: to the sweet little
-## cottage that has stood by the barn since this morning. Knock (E). The door opens on another
-## door. Then the whole front of it comes down over the two of you, door hole and all. It was only
-## a front. Behind it lean four more.
+## picture on it: a yellow roof, a purple door, a heart. So they are all from the same home, and
+## somepony must miss them so much; every ear goes down. The smallest looks up the lawn, and there
+## it stands, the house on the tag. It shows the way, and Fluttershy walks with it.
+## THE WALK HOME is yours to do: they stray. One is off to the clover; then a gust takes two; then
+## the little one itself, and it is quick. A bunny goes away from you, so get round behind it and
+## walk it back to her. Run at it and it darts. Nobody goes on till all of them are back.
+## Knock (E). The door opens on daylight. Then the whole front comes down over the two of you, door
+## hole and all. It was only a front: behind it is grass, and the two planks that held it up, and on
+## its bare back the stencil of who made it.
 ## AFTER  It lies where it fell for the rest of the game and the bunnies live in its windows. The
 ##        tags hang beside it, and most days there is one more. At dusk she comes to say goodnight.
 ## If you have sent Fluttershy to Sunny Acres, her blanket is there, and Angel waits on it.
@@ -68,15 +72,21 @@ const TAG_LINE := Vector2(-2.6, -1.6)
 const HOLES: Array[Vector3] = [Vector3(-2.32, 0.0, 2.0), Vector3(-0.35, 0.0, 1.2), Vector3(2.32, 0.0, 2.0), Vector3(0.45, 0.0, 2.1),
 	Vector3(3.9, 0.0, 4.4), Vector3(-4.2, 0.0, 3.1), Vector3(1.6, 0.0, 6.7), Vector3(-1.9, 0.0, 6.9)]
 const MOST := 8
-## The other houses.
-const STACK: Array[Color] = [Color(1.0, 0.66, 0.78), Color(0.6, 0.8, 1.0), Color(0.68, 0.92, 0.66), Color(1.0, 0.86, 0.45)]
 const PLASTER := Color(0.95, 0.87, 0.72)
 const FALL := 1.05
+## The walk home: how far along it they stray, and to where (along the way, and to the side of it).
+const STOPS: Array = [[5.0, [Vector2(1.5, 6.6)]], [11.5, [Vector2(3.0, -6.2), Vector2(-1.0, 6.8)]], [18.0, [Vector2(-3.0, -7.0)]]]
+## It minds you from this near, darts if you run at it from this near, and is back this near to her.
+const MINDS := 3.6
+const DARTS := 2.2
+const BACK := 2.3
+## As far as one will go.
+const ASTRAY := 9.0
 ## What came off it, and where that lies: [part, place, turn].
 const LANDS: Array = [["WinL", Vector3(-4.9, 0.05, 0.6), 0.5], ["WinR", Vector3(4.7, 0.05, 2.0), -0.8], ["Door", Vector3(3.6, 0.09, 8.0), 0.55]]
 
 enum { CLOSED, READY, BUSY, LEAD, DOOR, HOME }
-enum { WILD, COMING, FOLLOW, IN }
+enum { WILD, COMING, FOLLOW, IN, AWAY }
 
 
 class Stray:
@@ -128,6 +138,11 @@ var _alone := false
 var _lead: Stray
 var _angel_s: Stray
 var _lead_s := 0.0
+var _stop := 0
+var _astray: Array[Stray] = []
+var _clover: Array[Node3D] = []
+var _tried := 0.0
+var _last: Node3D
 var _said_wait := 0.0
 var _told_t := -1.0
 var _still := 0.0
@@ -343,7 +358,7 @@ func _lay() -> void:
 	_root.add_child(_camp)
 	_put(_camp, &"picnic_blanket", camp_at(), 1.15, 0.2)
 	_put(_camp, &"basket", _c(Vector2(1.35, -0.95)), 0.62, 0.5)
-	_tag_line(_camp, _c(TAG_LINE), 0.35, 1 + _home_count())
+	_tag_line(_camp, _c(TAG_LINE), 0.35, 1 + _home_count(), 4)
 
 
 func _home_count() -> int:
@@ -353,23 +368,27 @@ func _home_count() -> int:
 	return n
 
 
-## The line, and `n` tags on it.
-func _tag_line(on: Node3D, at: Vector3, yaw: float, n: int) -> void:
+## The line, and `n` tags on it, with room for `room`.
+func _tag_line(on: Node3D, at: Vector3, yaw: float, n: int, room: int) -> void:
 	var l := _put(on, &"tag_line", at, 1.0, yaw)
 	l.name = "TagLine"
+	l.set_meta(&"room", room)
 	for k in n:
 		_hang(l, k)
 
 
+## Its picture faces you, as big as there is room for.
 func _hang(l: Node3D, k: int) -> Node3D:
-	var t := GameProps.make(&"home_tag")
+	var t := GameProps.make(&"house_tag")
 	l.add_child(t)
 	t.name = "Tag%d" % k
-	t.scale = Vector3.ONE * 0.62
-	var x := -1.4 + 0.4 * k
+	var few := int(l.get_meta(&"room", 4)) <= 4
+	var size := 1.0 if few else 0.78
+	t.scale = Vector3.ONE * size
+	var x := -1.2 + 0.8 * k if few else -1.47 + 0.42 * k
 	var y := 1.5 + 0.25 * (x / 1.71) ** 2
-	t.position = Vector3(x, y - 0.27, 0.06)
-	t.rotation = Vector3(0, 0.1 * sin(k * 2.3), 0.08 * sin(k * 1.7 + 1.0))
+	t.position = Vector3(x, y - 0.385 * size, 0.03)
+	t.rotation = Vector3(0, 0.07 * sin(k * 2.3), 0.05 * sin(k * 1.7 + 1.0))
 	return t
 
 
@@ -385,23 +404,9 @@ func _build_house() -> void:
 	_front = _house.get_node(^"Front") as Node3D
 	for n: String in ["Door", "WinL", "WinR"]:
 		(_house.get_node(n) as Node3D).reparent(_front)
-	# The others lean behind it, each a little further along.
-	for k in STACK.size():
-		var h := GameProps.make(&"home_front")
-		_root.add_child(h)
-		GameProps.tint(h, STACK[k])
-		for n: String in ["StrutL", "StrutR"]:
-			(h.get_node(n) as Node3D).visible = k == STACK.size() - 1
-		# Only the edges of the middle ones ever show, and the ends' shadows cover theirs.
-		if k > 0 and k < STACK.size() - 1:
-			for n: String in ["Door", "WinL", "WinR"]:
-				(h.get_node(n) as Node3D).visible = false
-			for g: GeometryInstance3D in h.find_children("*", "GeometryInstance3D", true, false):
-				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var at := _h(Vector3(0.55 + 0.6 * k, 0.0, -2.75 - 0.42 * k))
-		h.global_transform = Transform3D(Basis(Vector3.UP, HOUSE_YAW) * Basis(Vector3.RIGHT, deg_to_rad(-7.0)), at)
-		h.name = "Another%d" % k
-	_solid(_root, _h(Vector3(1.45, 0, -3.6)), Vector3(9.0, 4.0, 2.0), HOUSE_YAW).name = "StackSolid"
+	# What holds it up, and goes on standing there.
+	for x: float in [-2.45, 2.45]:
+		_solid(_root, _h(Vector3(x, 0, -1.7)), Vector3(0.2, 1.6, 1.4), HOUSE_YAW)
 	if not down():
 		_solid(_root, house_at(), Vector3(7.4, 4.0, 0.5), HOUSE_YAW).name = "FrontSolid"
 		for s: float in [-1.0, 1.0]:
@@ -415,8 +420,6 @@ func _flatten() -> void:
 		old.free()
 	_front.position = Vector3(0, 0.02, 0)
 	_front.rotation = Vector3(PI * 0.5, 0, 0)
-	(_house.get_node(^"StrutL") as Node3D).rotation = Vector3(deg_to_rad(-62.0), 0.3, 0)
-	(_house.get_node(^"StrutR") as Node3D).visible = false
 	# The painted panes, where they landed.
 	for e: Array in LANDS:
 		var w := _front.get_node(e[0] as String) as Node3D
@@ -442,7 +445,7 @@ func _move_in() -> void:
 		var f := _put(_root, kinds[i], _h(at), 0.85, i * 1.3)
 		if kinds[i] == &"flower":
 			GameProps.tint(f, tints[i], 0.1)
-	_tag_line(_root, _h(Vector3(-5.6, 0, 4.6)), HOUSE_YAW + 0.75, residents())
+	_tag_line(_root, _h(Vector3(-5.6, 0, 4.6)), HOUSE_YAW + 0.75, residents(), MOST)
 	_put(_root, &"basket", _h(Vector3(-4.4, 0, 5.9)), 0.62, 0.5)
 	for i in residents():
 		var fur: Color = FIRST_FUR if i == 3 else (LOOSE[i][0] if i < 3 else LOOSE[i % 3][0])
@@ -462,17 +465,21 @@ static func _bunny(fur: Color, size: float) -> Node3D:
 	var b := Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": fur})
 	b.scale = Vector3.ONE * size
 	b.set_meta(&"size", size)
+	# Somepony tied a bow on every one.
+	var r := GameProps.make(&"bunny_ribbon")
+	b.add_child(r)
+	r.name = "Ribbon"
 	return b
 
 
-## The sunny card, round its neck.
+## The tag, on its ribbon.
 static func _wear_tag(b: Node3D) -> Node3D:
-	var t := GameProps.make(&"home_tag")
+	var t := GameProps.make(&"house_tag")
 	b.add_child(t)
 	t.name = "Tag"
-	t.scale = Vector3.ONE * 0.42
-	t.position = Vector3(0, 0.125, -0.175)
-	t.rotation = Vector3(0.12, PI, 0)
+	t.scale = Vector3.ONE * 0.36
+	t.position = Vector3(0, 0.1, -0.165)
+	t.rotation = Vector3(0.14, PI, 0)
 	return t
 
 
@@ -530,8 +537,8 @@ func _hop(s: Stray, to: Vector3, speed: float, delta: float, high := 0.24) -> bo
 		s.beat += delta * clampf(speed / 1.1, 2.2, 4.6)
 		if there and floorf(s.beat) > was:
 			s.beat = floorf(s.beat)
-		elif floorf(s.beat) > was and int(s.beat) % 2 == 0:
-			_bell(s, -14.0)
+		if floorf(s.beat) > was:
+			_pat(s.node.global_position)
 	if not there:
 		var step := minf(speed * delta, d.length())
 		s.at += d.normalized() * step
@@ -553,6 +560,23 @@ func _turn(n: Node3D, to: Vector3, delta: float, rate := 7.0) -> void:
 static func _ears(b: Node3D, back: float, secs := 0.2) -> void:
 	if is_instance_valid(b) and b.has_node(^"EarL"):
 		Bunnies._ears(b, back, secs)
+
+
+## Two small feet, down on the grass.
+func _pat(at: Vector3) -> void:
+	if at.distance_squared_to(player.global_position) < 400.0 or Cinematic.is_playing():
+		_snd(&"pat", at, -13.0, 4.0)
+
+
+## Along `points` in hops, a pat for each.
+func _hop_to(tw: Tween, b: Node3D, points: Array, step: float, secs: float, high: float, wait := 0.0) -> void:
+	var n := Kit.hop_path(tw, b, points, step, secs, high)
+	var pats := b.create_tween()
+	if wait > 0.0:
+		pats.tween_interval(wait)
+	for k in n:
+		pats.tween_interval(secs)
+		pats.tween_callback(func() -> void: _pat(b.global_position))
 
 
 func _bell(s: Stray, db := -2.0) -> void:
@@ -690,7 +714,6 @@ func _join(s: Stray) -> void:
 	line.append(s)
 	_ears(s.node, 0.0)
 	_bell(s, 0.0)
-	Kit.sfx(self, "bunny_hop", -4.0, 1.2)
 	var h := _star(s.node.global_position + Vector3(0, 1.3, 0), 0.5, Color(1.0, 0.45, 0.6), &"heart", 1.3)
 	h.create_tween().tween_property(h, "global_position:y", h.global_position.y + 0.7, 1.2)
 
@@ -795,6 +818,11 @@ func _send_home() -> void:
 			s.balloon.queue_free()
 	strays.clear()
 	line.clear()
+	_astray.clear()
+	for c in _clover:
+		if is_instance_valid(c):
+			c.queue_free()
+	_clover.clear()
 	_trail.clear()
 	if _ring != null:
 		_ring.queue_free()
@@ -889,6 +917,7 @@ func _circle() -> void:
 func _bring_in() -> void:
 	var came := line.duplicate()
 	line.clear()
+	_last = null
 	for k in came.size():
 		var s: Stray = came[k]
 		s.mode = IN
@@ -900,10 +929,14 @@ func _bring_in() -> void:
 		s.node.set_meta(&"size", s.size)
 		var tw := s.node.create_tween()
 		tw.tween_interval(0.3 * k)
-		Kit.hop_path(tw, s.node, [_c(BLANKET[s.i], 0.05)], 0.8, 0.2, 0.25, self, 2, 1.1)
+		_hop_to(tw, s.node, [_c(BLANKET[s.i], 0.05)], 0.8, 0.2, 0.25, 0.3 * k)
 		tw.tween_callback(func() -> void:
 			s.node.rotation.y = _yaw_to(s.node.global_position, _c(Vector2(0.4, 5.0)))
-			_untie(s.node, n))
+			if s.node != _last:
+				_untie(s.node, n))
+	# The last one's comes off where you can see it (_told).
+	if all_home() and not came.is_empty():
+		_last = (came[-1] as Stray).node
 	if her != null:
 		her.clip(&"idle")
 		her.express(&"happy")
@@ -1077,28 +1110,77 @@ func _told() -> void:
 	var out := l.global_basis.z
 	var along := l.global_basis.x
 	var seat := _c(Vector2(0.15, 0.4), 0.5)
-	var shots: Array = [
-		# Four, in a row. The bells, and no other sound.
-		{"from": mid - along * 1.1 + out * 1.9, "to": mid + along * 0.15 + out * 1.8, "look": mid - along * 1.15, "look_to": mid - along * 0.1, "time": 4.4, "fov": 38.0, "ease": "linear",
+	var shots: Array = []
+	# One still has his on. It comes off his neck and goes up with the others.
+	var mine := _last if _last != null and is_instance_valid(_last) else null
+	var slot := along * 1.2
+	var sat := l.global_position + along * 1.05 + out * 0.5
+	sat.y = float(ground_fn.call(sat.x, sat.z))
+	var worn: Node3D = null
+	var hung: Node3D = null
+	if mine != null:
+		var was := l.get_node_or_null(^"Tag3") as Node3D
+		if was != null:
+			was.free()
+		worn = mine.get_node_or_null(^"Tag") as Node3D
+		if worn == null:
+			worn = _wear_tag(mine)
+		hung = _hang(l, 3)
+		hung.visible = false
+		var mark := sat + along * 1.35 + out * 0.1
+		shots.append({"from": sat + out * 3.9 - along * 0.35 + Vector3(0, 1.15, 0), "to": sat + out * 3.4 - along * 0.25 + Vector3(0, 1.1, 0), "look": sat + Vector3(0, 0.92, 0) + along * 0.3, "time": 4.8, "fov": 44.0, "ease": "linear",
 			"call": func() -> void:
-				for k in 4:
-					_after(0.5 + 0.75 * k, func() -> void: _snd(&"jingle", mid, -7.0, 9.0))
-				_after(1.2, func() -> void: _line("same", "They're all from the same home."))}]
+				# Just the two of them.
+				for b: Node3D in homed + [angel]:
+					if b != null and is_instance_valid(b):
+						b.visible = b == mine
+				mine.global_position = sat
+				mine.rotation.y = _yaw_to(sat, sat + out * 3.0 - along * 0.6)
+				if her != null:
+					her.stop()
+					her.global_position = Vector3(mark.x, float(ground_fn.call(mark.x, mark.z)), mark.z)
+					her.face(sat)
+					her.clip(&"graze", 0.5)
+					her.express(&"happy", 0.0)
+				_after(1.5, func() -> void: _take_off(worn, hung)),
+			})
+	# Four, in a row: the same little house on every one. The bells, and no other sound.
+	shots.append({"from": mid - along * 1.2 + out * 1.75 - Vector3(0, 0.1, 0), "to": mid + along * 0.55 + out * 1.75 - Vector3(0, 0.1, 0), "look": mid - along * 1.2 - Vector3(0, 0.2, 0), "look_to": mid + along * 0.55 - Vector3(0, 0.2, 0), "time": 4.6, "fov": 40.0, "ease": "linear", "dof_amount": 0.0,
+		"call": func() -> void:
+			if hung != null:
+				hung.visible = true
+			if mine != null:
+				mine.visible = false
+			if her != null:
+				her.visible = false
+			for k in 4:
+				_after(0.4 + 0.9 * k, func() -> void: _snd(&"jingle", mid, -9.0, 9.0))
+			_after(1.2, func() -> void: _line("same", "They're all from the same home."))})
 	if her != null:
-		shots.append({"time": 3.6, "fov": 34.0, "dof": "look", "ease": "hold",
+		# Beside the last of them, looking at him.
+		shots.append({"time": 3.6, "fov": 36.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
+				her.visible = true
+				if angel != null:
+					angel.visible = true
+				if mine != null:
+					mine.visible = true
 				her.stop()
-				her.global_position = _c(Vector2(0.1, -1.5))
-				her.clip(&"idle")
-				her.face(_c(Vector2(0.9, 5.0)))
+				var on := l.global_position + along * 1.95 + out * 0.75
+				her.global_position = Vector3(on.x, float(ground_fn.call(on.x, on.z)), on.z)
+				her.clip(&"idle", 0.0)
+				her.anim.seek(0.0, true)
+				her.face(on + out * 3.0 - along * 1.6)
 				var face := her.face_point()
-				return {"from": face + Vector3(0.9, 0.05, 2.9), "look": face + Vector3(-0.05, 0.12, 0)},
+				return {"from": face + out * 2.7 + along * 0.75 + Vector3(0, 0.05, 0), "look": face - along * 0.42 + Vector3(0, 0.02, 0)},
 			"call": func() -> void:
 				her.express(&"happy", 0.1)
-				_after(0.4, func() -> void: _line("miss", "Somepony must miss them so much."))})
+				_after(0.4, func() -> void: _line("miss", "Somepony must miss them so much."))
+				_after(2.6, func() -> void: her.express(&"worried", 0.5))})
 	# Every ear goes down.
 	shots.append({"from": seat + Vector3(0.6, 0.7, 4.7), "to": seat + Vector3(0.5, 0.6, 4.2), "look": seat + Vector3(0, 0.45, 0), "time": 3.4, "fov": 40.0, "ease": "linear",
 		"call": func() -> void:
+			_sit_down()
 			for b in homed:
 				b.rotation.y = _yaw_to(b.global_position, _c(Vector2(0.4, 5.0)))
 			_after(1.1, func() -> void:
@@ -1125,12 +1207,63 @@ func _told() -> void:
 				_after(1.9, func() -> void:
 					for b in homed:
 						b.rotation.y = _yaw_to(b.global_position, h))})
+	# There it is: the picture on the tag.
+	shots.append({"from": _h(Vector3(0, 2.5, 16.0)), "to": _h(Vector3(0, 2.6, 14.0)), "look": _h(Vector3(0, 3.1, 0)), "time": 3.4, "fov": 38.0, "ease": "linear", "dof_amount": 0.0,
+		"call": func() -> void: _after(0.4, func() -> void: _snd(&"jingle", house_at(), 2.0, 14.0))})
 	await _film(shots, camp_at())
+	# However it ended: everybunny on the blanket, and four tags on the line.
+	if worn != null and is_instance_valid(worn):
+		worn.queue_free()
+	if hung != null and is_instance_valid(hung):
+		hung.visible = true
+	_last = null
+	_sit_down()
 	if her != null:
 		her.visible = true
 	if angel != null:
 		angel.visible = true
 	state = READY
+
+
+## Each in its place on the blanket.
+func _sit_down() -> void:
+	for b in homed:
+		if is_instance_valid(b):
+			b.visible = true
+			b.global_position = _c(BLANKET[int(String(b.name).right(1))], 0.05)
+	if her != null:
+		var at := _c(Vector2(0.1, -1.5))
+		her.global_position = at
+		her.clip(&"idle")
+		her.face(_c(Vector2(0.9, 5.0)))
+
+
+## She has it by the loop: off his neck, up as she lifts her head, and over the line.
+func _take_off(worn: Node3D, hung: Node3D) -> void:
+	if not is_instance_valid(worn) or not is_instance_valid(hung):
+		return
+	var from := worn.global_transform
+	var to := hung.global_transform
+	worn.queue_free()
+	hung.visible = true
+	hung.global_transform = from
+	_snd(&"jingle", from.origin, -2.0, 9.0)
+	if her != null:
+		her.clip(&"idle", 0.7)
+	var held := her
+	hung.create_tween().tween_method(func(k: float) -> void:
+		var x := from.interpolate_with(to, smoothstep(0.0, 1.0, k))
+		if held != null and is_instance_valid(held):
+			# By her lips for the middle of it.
+			var lips := held.face_point() - held.global_basis.z * 0.3 - Vector3(0, 0.45, 0)
+			x.origin = x.origin.lerp(lips, 0.75 * sin(PI * k))
+		else:
+			x.origin.y += 0.5 * sin(PI * k)
+		hung.global_transform = x, 0.0, 1.0, 1.5)
+	_after(1.55, func() -> void:
+		_snd(&"jingle", to.origin, -5.0, 9.0)
+		if her != null:
+			her.express(&"happy", 0.2))
 
 
 func _small() -> Node3D:
@@ -1159,6 +1292,8 @@ func _set_out() -> void:
 	_lead.size = SMALL
 	_lead.at = small.global_position
 	_lead_s = 1.5
+	_stop = 0
+	_new_cues()
 	_said_wait = 0.0
 	strays.clear()
 	for b in homed:
@@ -1186,15 +1321,19 @@ func _leading(delta: float) -> void:
 	var side := way.cross(Vector3.UP)
 	var gap := _flat(player.global_position, _lead.at)
 	var mine := (player.global_position - a).dot(way)
-	if gap < 9.0 or mine > _lead_s - 3.0:
+	if _astray.is_empty() and _stop < STOPS.size() and _lead_s >= float(STOPS[_stop][0]):
+		_stray_off(way, side)
+	if not _astray.is_empty():
+		_herding(delta)
+	elif gap < 9.0 or mine > _lead_s - 3.0:
 		_lead_s = minf(_lead_s + delta * 3.3, whole)
 		_said_wait = 0.0
 	else:
 		_said_wait += delta
-	var there := _hop(_lead, _path(_lead_s), 4.4, delta)
+	var there := _lead.mode != AWAY and _hop(_lead, _path(_lead_s), 4.4, delta)
 	if there and _lead_s < whole:
 		_turn(_lead.node, player.global_position, delta)
-		if _said_wait > 3.0 and gap < 40.0:
+		if _said_wait > 3.0 and gap < 40.0 and _astray.is_empty():
 			_said_wait = -6.0
 			_bell(_lead, 0.0)
 	var k := 0
@@ -1225,6 +1364,140 @@ func _leading(delta: float) -> void:
 		walked = _walk(her, to, delta)
 	if _lead_s >= whole and there and walked:
 		_arrive()
+
+
+## Off they go: to the clover, or wherever the wind takes them, or just off.
+func _stray_off(way: Vector3, side: Vector3) -> void:
+	var to: Array = STOPS[_stop][1]
+	_stop += 1
+	_tried = 0.0
+	var who: Array[Stray] = []
+	if _stop == STOPS.size():
+		who = [_lead]
+	else:
+		var rest := strays.values()
+		for k in to.size():
+			who.append(rest[(_stop - 1 + k) % rest.size()])
+	for k in who.size():
+		var s := who[k]
+		var off: Vector2 = to[k]
+		var at := _path(_lead_s) + way * off.x + side * off.y
+		s.home = _g(at.x, at.z)
+		s.goal = s.home
+		s.mode = AWAY
+		s.calm = 0.0
+		s.bolts = 0
+		_astray.append(s)
+		_ears(s.node, 60.0, 0.12)
+		_bell(s, 0.0)
+		_star(s.node.global_position + Vector3(0, 1.3, 0), 0.5, Color(1.0, 0.95, 0.7))
+		_clover.append(_put(_camp, &"clover_patch", s.home, 1.0, k * 1.3 + _stop))
+	if _stop == 2:
+		_gust(way, side)
+	if her != null:
+		her.express(&"gasp", 0.1)
+		_after(1.6, func() -> void:
+			if her != null:
+				her.express(&"worried", 0.3))
+		BarkScript.pop(her, ["Oh! Get behind it. Softly!", "Oh my, that wind! Both of them!", "Little one! Not that way!"][_stop - 1])
+	if _ring == null:
+		_ring = GroundCue.make(Color(1.0, 0.8, 0.35), BACK, 0.8)
+		_camp.add_child(_ring)
+	_ring.global_position = _fold()
+
+
+## A gust across the lawn, white and quick.
+func _gust(way: Vector3, side: Vector3) -> void:
+	_breeze()
+	for k in 14:
+		var from := _path(_lead_s - 5.0 + 0.9 * k) - side * (5.0 + (k % 4)) + Vector3(0, 0.4 + 0.35 * (k % 5), 0)
+		_after(0.05 * k, func() -> void: _dust(from, side * 8.0 + way * 1.5, k))
+
+
+## Where they are to come back to: her, or where she would be.
+func _fold() -> Vector3:
+	if her != null:
+		return her.global_position
+	var p := _path(_lead_s - 1.0)
+	return _g(p.x, p.z)
+
+
+## A bunny goes away from you. So get behind it, and walk it home; run at it and it darts.
+func _herding(delta: float) -> void:
+	var fold := _fold()
+	var you := player.global_position
+	var fast := _speed()
+	if _ring != null:
+		_ring.global_position = fold
+	# Trying counts: the longer you have been at it, the nearer is near enough. Standing does not.
+	if fast > 0.5 and _astray.any(func(s: Stray) -> bool: return _flat(s.at, you) < 7.0):
+		_tried += delta
+	var near := BACK + clampf((_tried - 25.0) * 0.12, 0.0, 3.2)
+	for s: Stray in _astray.duplicate():
+		s.calm -= delta
+		s.bell -= delta
+		if s.bell <= 0.0:
+			s.bell = randf_range(3.0, 5.0)
+			_bell(s, -5.0)
+		if s.goal != Vector3.INF:
+			if _hop(s, s.goal, 6.0, delta, 0.32):
+				s.goal = Vector3.INF
+				_ears(s.node, 0.0)
+			continue
+		if _flat(s.at, fold) < near:
+			_came_back(s)
+			continue
+		var from := (s.at - you) * Vector3(1, 0, 1)
+		var far := from.length()
+		if far > MINDS:
+			# Nobody is minding it: back to the clover, and its head down in it.
+			if far > MINDS + 1.0 and s.calm < -1.5:
+				_hop(s, s.home, 1.4, delta, 0.14)
+			else:
+				_hop(s, s.at, 1.4, delta)
+			continue
+		s.calm = maxf(s.calm, 0.0)
+		var away := from.normalized() if far > 0.05 else Vector3.RIGHT
+		var quick := 1.25 if s == _lead else 1.0
+		if far < DARTS and fast > RUNS and s.bolts < 6 and s.near <= 0.0:
+			# Off to whichever side is further from home.
+			s.bolts += 1
+			s.near = 1.6
+			var a := away.rotated(Vector3.UP, 1.2)
+			var b := away.rotated(Vector3.UP, -1.2)
+			var go := a if _flat(s.at + a, fold) > _flat(s.at + b, fold) else b
+			s.goal = _keep(s.at + go * 3.4 * quick, fold)
+			_ears(s.node, 75.0, 0.12)
+			_bell(s, 0.0)
+			continue
+		s.near -= delta
+		# It does not go quite straight, and the little one less than the others.
+		away = away.rotated(Vector3.UP, sin(s.beat * 0.9 + s.size * 9.0) * (0.55 if s == _lead else 0.3))
+		_hop(s, _keep(s.at + away * 1.4, fold), lerpf(3.7, 1.3, far / MINDS) * quick, delta, 0.2)
+
+
+## Never further than this: along the edge of it, then.
+func _keep(p: Vector3, fold: Vector3) -> Vector3:
+	var d := (p - fold) * Vector3(1, 0, 1)
+	if d.length() > ASTRAY:
+		p = fold + d.normalized() * ASTRAY
+	return _g(p.x, p.z)
+
+
+func _came_back(s: Stray) -> void:
+	_astray.erase(s)
+	s.mode = IN
+	s.goal = Vector3.INF
+	_ears(s.node, 0.0)
+	_bell(s, 0.0)
+	var h := _star(s.node.global_position + Vector3(0, 1.3, 0), 0.5, Color(1.0, 0.45, 0.6), &"heart", 1.3)
+	h.create_tween().tween_property(h, "global_position:y", h.global_position.y + 0.7, 1.2)
+	if _astray.is_empty() and _ring != null:
+		_ring.queue_free()
+		_ring = null
+	if her != null:
+		her.express(&"happy", 0.2)
+		BarkScript.pop(her, "That's it. Good bunny." if not _astray.is_empty() or _stop < 2 else "All here. On we go.")
 
 
 ## Her own legs. True once she is there.
@@ -1305,8 +1578,8 @@ func _knock() -> void:
 					_snd(&"knock", door_mark() + up, 3.0, 9.0)
 					_tremble(1.0, 0.004))
 				_after(1.9, func() -> void: _line("hello", "Um... hello? We found your bunnies."))},
-		# It opens. There is a door behind it.
-		{"from": _h(Vector3(0.35, 2.35, 4.4)), "to": _h(Vector3(0.2, 2.15, 3.5)), "look": _h(Vector3(0.05, 1.75, -1.0)), "time": 4.2, "fov": 44.0,
+		# It opens. There is no room behind it: there is the lawn.
+		{"from": _h(Vector3(0.35, 2.35, 4.4)), "to": _h(Vector3(0.2, 2.15, 3.5)), "look": _h(Vector3(0.05, 1.6, -1.0)), "time": 4.4, "fov": 44.0,
 			"call": func() -> void:
 				_snd(&"creak", house_at() + up, 0.0, 9.0)
 				door.create_tween().tween_property(door, "rotation:y", 1.75, 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1330,12 +1603,27 @@ func _knock() -> void:
 				her.acting.blinks = false
 				_after(1.5, func() -> void: her.acting.blink())
 				_after(2.0, func() -> void: her.express(&"worried", 0.4))})
-	# What was behind it.
-	shots.append({"from": _h(Vector3(6.6, 2.3, 6.6)), "to": _h(Vector3(6.4, 2.4, 4.6)), "look": _h(Vector3(1.2, 2.5, -2.6)), "time": 5.0, "fov": 52.0, "ease": "linear",
+	# What was behind it. All of them stand on the back of it and look at where the rest should be.
+	shots.append({"from": _h(Vector3(0.0, 4.9, 11.0)), "to": _h(Vector3(0.0, 4.6, 10.2)), "look": _h(Vector3(0, 0.5, -0.6)), "time": 4.0, "fov": 48.0, "ease": "linear", "dof_amount": 0.0,
 		"call": func() -> void:
+			_look_at_it()
 			_breeze()
+			_after(2.2, func() -> void:
+				for b in homed:
+					_ears(b, 80.0, 0.5))})
+	# And from where the rest of it should be: two planks, bare grass, and all of them looking at it.
+	shots.append({"from": _h(Vector3(0.0, 2.0, -8.6)), "to": _h(Vector3(0.0, 1.9, -7.4)), "look": _h(Vector3(0, 1.0, 0.5)), "time": 5.4, "fov": 48.0, "ease": "linear", "dof_amount": 0.0,
+		"call": func() -> void:
 			if her != null:
-				_after(1.6, func() -> void: _line("nopony", "...Nopony's home."))})
+				her.express(&"worried", 0.0)
+				_after(1.8, func() -> void: _line("nopony", "...Nopony's home."))})
+	# Who made it: the stencil on the back, and the smallest beside it.
+	shots.append({"from": _h(Vector3(0.25, 4.3, 2.2)), "to": _h(Vector3(0.2, 4.0, 2.35)), "look": _h(Vector3(0.0, 0.1, 4.4)), "time": 3.4, "fov": 42.0, "ease": "linear", "dof_amount": 0.0,
+		"call": func() -> void:
+			_after(0.5, func() -> void:
+				if is_instance_valid(small):
+					small.rotation.y = _yaw_to(small.global_position, _h(Vector3(0, 0, 4.3)))
+					_snd(&"jingle", small.global_position, -6.0, 9.0))})
 	# And one of them moves in.
 	var hole := _h(HOLES[0])
 	shots.append({"from": hole + Basis(Vector3.UP, HOUSE_YAW) * Vector3(-1.2, 0.75, 2.9), "to": hole + Basis(Vector3.UP, HOUSE_YAW) * Vector3(-1.0, 0.7, 2.5), "look": hole + Vector3(0, 0.35, 0), "time": 2.8, "fov": 38.0, "dof": "look",
@@ -1364,7 +1652,7 @@ func _knock() -> void:
 				_after(0.5, func() -> void: _line("somebunny", "Well... somebunny is, now."))
 				_after(1.6, func() -> void: her.express(&"happy", 0.5))})
 	else:
-		# He looks behind every one of them.
+		# He looks behind it.
 		shots.append({"from": _h(Vector3(-2.2, 0.9, 3.6)), "to": _h(Vector3(-1.9, 0.85, 3.0)), "look": _h(Vector3(-0.5, 0.75, 0.2)), "time": 5.0, "fov": 40.0, "dof": "look",
 			"call": func() -> void:
 				player.visible = false
@@ -1372,13 +1660,23 @@ func _knock() -> void:
 					return
 				angel.global_position = _h(Vector3(-1.4, 0.12, 0.9))
 				var tw := angel.create_tween()
-				Kit.hop_path(tw, angel, [_h(Vector3(-0.4, 0, -0.9))], 0.7, 0.24, 0.25, self, 1, 0.9)
+				_hop_to(tw, angel, [_h(Vector3(-0.4, 0, -0.9))], 0.7, 0.24, 0.25)
 				tw.tween_interval(0.7)
 				tw.tween_callback(func() -> void:
 					_ears(angel, 80.0, 0.5)
 					_angel_to(_h(Vector3(-1.9, 0, 3.0))))})
 	await _film(shots, _h(Vector3(0, 0, 1.0)), true)
 	_settle()
+
+
+## The four of them on the bare boards, two each side of the mark, their backs to you.
+func _look_at_it() -> void:
+	var k := 0
+	for b in homed:
+		if is_instance_valid(b):
+			b.global_position = _h(Vector3([-1.3, 1.35, -2.0, 2.0][k % 4], 0.14, [4.55, 4.4, 4.2, 4.5][k % 4]))
+			b.rotation.y = _yaw_to(b.global_position, _h(Vector3(0, 0, -6.0)))
+			k += 1
 
 
 ## The front lets go, slowly and then all at once.
@@ -1389,8 +1687,10 @@ func _come_down(tubs: Array[Node]) -> void:
 	for n: String in ["StrutL", "StrutR"]:
 		var s := _house.get_node(n) as Node3D
 		var st := s.create_tween()
+		# They rock, and stand there holding nothing.
 		st.tween_interval(0.35)
-		st.tween_property(s, "rotation:x", deg_to_rad(-62.0), 0.8).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		st.tween_property(s, "rotation:x", deg_to_rad(-7.0), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		st.tween_property(s, "rotation:x", 0.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		var cin := Cinematic.shared(get_tree())
 		if cin.has_method("kick"):

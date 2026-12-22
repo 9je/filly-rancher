@@ -769,7 +769,9 @@ func _path_uniform() -> PackedVector2Array:
 ## The foot of the north-east mountain (x, z): inside BOUNDS, and a hop chain climbed it into the
 ## backdrop (playtest 2026-12-21 N68, "you can behop into the north eastern mountains").
 const NORTH_EAST_FOOT := [Vector2(110, -134), Vector2(110, -107), Vector2(116, -96), Vector2(124, -86), Vector2(140, -79)]
-const SOUTH_EAST_WALLS := [Vector3(0.0, 56.0, 107.0), Vector3(56.0, 140.0, 103.0)]
+const SOUTH_EAST_WALLS := [Vector3(0.0, 56.0, 107.0), Vector3(56.0, 83.4, 103.0), Vector3(88.6, 140.0, 103.0)]
+## Its one gap, x from and to: the way to the root mouth (world/deep_everfree.gd), walled either side.
+const ROOT_GAP := Vector2(83.4, 88.6)
 
 
 ## Four invisible slabs standing just outside the mesh edge. On TERRAIN rather than
@@ -793,6 +795,8 @@ func _build_rnl_boundary() -> void:
 	# the player north of it; the edge tree belt stands on the far side.
 	for seg: Vector3 in SOUTH_EAST_WALLS:
 		walls.append([Vector3((seg.x + seg.y) * 0.5, 0.0, seg.z + t * 0.5), Vector3(seg.y - seg.x, h, t)])
+	for x: float in [ROOT_GAP.x - t * 0.5, ROOT_GAP.y + t * 0.5]:
+		walls.append([Vector3(x, 0.0, 105.5 + t * 0.5), Vector3(t, h, 5.0 + t)])
 	for i in walls.size():
 		var shape := BoxShape3D.new()
 		shape.size = walls[i][1]

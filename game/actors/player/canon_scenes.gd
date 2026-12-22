@@ -74,6 +74,10 @@ func handles(pony: Node3D) -> bool:
 func _due(r: Node, spawner: Node, owned: Dictionary, story: Object, id: StringName) -> bool:
 	if owned.has(id) or (story != null and story.has_flag(CanonSpots.flag(id))):
 		return false
+	# FLUTTERSHY IS EARNED (owner, 2026-12-22: "it shouldn't be unlocked from the statt"): she comes
+	# back to her trees once you have found her in the deep Everfree (world/everfree_story.gd).
+	if id == &"fluttershy" and (story == null or not story.has_flag("wood_found")):
+		return false
 	var w: Object = r.get("_world")
 	if w != null and not CanonSpots.out_on(id, int(w.call("cycle_index"))):
 		return false

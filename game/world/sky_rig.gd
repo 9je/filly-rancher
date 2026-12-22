@@ -725,6 +725,37 @@ func set_indoors(on: bool) -> void:
 	_write_to_scene()
 
 
+## THE DEEP EVERFREE (world/deep_everfree.gd). wood: 0 the valley's own sky, 1 the wood, where it is
+## always the same blue-green dusk whatever the clock says. dark: how black the root tunnel is.
+const WOOD_FOG := Color(0.10, 0.23, 0.30)
+const WOOD_FILL := Color(0.50, 0.72, 0.86)
+const WOOD_SUN := Color(0.62, 0.80, 1.0)
+var _wood := 0.0
+## fog_sky_affect as the scene has it.
+var _sky_fog := 0.35
+var _dark := 0.0
+
+
+func set_wood(wood: float, dark: float) -> void:
+	_wood = wood
+	_dark = dark
+	_write_to_scene()
+
+
+func _write_wood() -> void:
+	var fog := (_environment.fog_light_color).lerp(WOOD_FOG, _wood).lerp(Color(0.01, 0.015, 0.02), _dark)
+	_environment.fog_light_color = fog
+	_environment.fog_depth_begin = lerpf(lerpf(_environment.fog_depth_begin, 6.0, _wood), 2.0, _dark)
+	_environment.fog_depth_end = lerpf(lerpf(_environment.fog_depth_end, 80.0, _wood), 26.0, _dark)
+	_environment.fog_density = lerpf(lerpf(_environment.fog_density, 0.92, _wood), 1.0, _dark)
+	_environment.fog_sky_affect = maxf(_wood, _dark)
+	_environment.ambient_light_color = _environment.ambient_light_color.lerp(WOOD_FILL, _wood)
+	_environment.ambient_light_energy = lerpf(lerpf(_environment.ambient_light_energy, 0.62, _wood), 0.16, _dark)
+	if _sun != null:
+		_sun.light_color = _sun.light_color.lerp(WOOD_SUN, _wood)
+		_sun.light_energy = lerpf(_sun.light_energy, 0.5, _wood) * (1.0 - _dark)
+
+
 func is_indoors() -> bool:
 	return _indoors
 
@@ -801,6 +832,11 @@ func _write_to_scene() -> void:
 			_environment.fog_density = 0.0
 	if _sun != null and _indoors:
 		_sun.light_energy = 0.0
+	if _environment != null and not _indoors:
+		if _wood > 0.0 or _dark > 0.0:
+			_write_wood()
+		else:
+			_environment.fog_sky_affect = _sky_fog
 	if _sky_material != null:
 		_sky_material.sky_top_color = _current.get(KEY_SKY_TOP, _sky_material.sky_top_color)
 		_sky_material.sky_horizon_color = horizon

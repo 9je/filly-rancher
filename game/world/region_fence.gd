@@ -58,6 +58,8 @@ var _angle := 0.0
 var _gate_yaw := 0.0
 ## The middle of the gateway, in this node's own space.
 var _gate_local := Vector3.ZERO
+## The rail ring of old. Off in the game; tests of the ring itself turn it on.
+var walls := false
 
 
 var _hop_wall: StaticBody3D
@@ -139,6 +141,17 @@ func build() -> void:
 			best = diff
 			gate_index = i
 
+	# NO RING ANY MORE (owner, 2026-12-22: "so many fences and bullshit read janky"): three rings of
+	# rail cut straight through streets and houses. A shut region keeps its named arch on the road
+	# and nothing else; its ponies stay out of sight until it is opened (ranch.gd _tick_shut_ponies).
+	if not walls:
+		var at := centre + Vector3(cos(gate_bearing), 0.0, -sin(gate_bearing)) * ring
+		at.y = _y(at.x, at.z)
+		_gate_yaw = gate_bearing
+		_gate_local = at
+		_gate_arch()
+		set_open(was_open)
+		return
 	# The whole ring turned (half a side at most) so its gate stands exactly on its bearing, which
 	# may be a bridge (N16).
 	var turn := angle_difference((float(gate_index) + 0.5) * TAU / float(SEGMENTS), gate_bearing)
@@ -430,6 +443,7 @@ func gate_body() -> StaticBody3D:
 
 func _process(delta: float) -> void:
 	if _hinge == null:
+		set_process(false)
 		return
 	var target: float = GATE_OPEN_DEGREES if _open else 0.0
 	if is_equal_approx(_angle, target):

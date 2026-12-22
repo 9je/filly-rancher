@@ -85,6 +85,8 @@ var tree_spots: PackedVector3Array = PackedVector3Array()
 ## The props library's styled meshes by key, kept for valley_frame.gd's foot-of-the-rim woods
 ## (docs/MAP_AUDIT.md round 4).
 var lib_meshes := {}
+## The deep Everfree (world/deep_everfree.gd): it answers for the ground past x 500.
+var beyond: Object = null
 ## STREET LAMPS LIT AFTER DARK (docs/MAP_AUDIT.md round 4): where each lamppost's lantern
 ## hangs, and the lanterns' glass, which night_lights.gd lights at dusk and night.
 var lamp_heads: PackedVector3Array = PackedVector3Array()
@@ -506,8 +508,14 @@ func _find_keep_out() -> void:
 		_keep_out.append(box.grow(KEEP_OUT_MARGIN))
 
 
+## The root tunnel to the deep Everfree (world/deep_everfree.gd): nothing grows in it.
+const ROOTS := [Rect2(82.0, 104.0, 10.0, 16.0), Rect2(89.0, 116.0, 17.0, 23.0)]
+
+
 func _in_keep_out(box: AABB) -> bool:
 	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	if RnlLayout.active and ROOTS.any(func(k: Rect2) -> bool: return k.intersects(r, true)):
+		return true
 	for k: Rect2 in _keep_out:
 		if k.intersects(r, true):
 			return true
@@ -851,7 +859,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	var c := box.get_center()
 	# The two widest lavender peaks reach right over the valley's west: their foot is 160 m off, and
 	# they stood in every sky as one flat purple wedge with a ruled edge (Derpy's film, 2026-12-22).
-	var skin := mi.mesh.surface_get_material(0)
+	var skin: Material = mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null
 	if skin != null and String(skin.resource_name).contains("skybox_mountain_02") and box.size.x > 600.0 \
 			and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(60.0).has_point(Vector2(-60, 0)):
 		print("RNL_WORLD wide peak hidden: ", mi.name)
@@ -862,7 +870,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	# The snow mountain behind the north field is a peak drawn to be seen from kilometres off: up
 	# close it is a wall 136 m high with upright sides, whatever its color. Gone (2026-12-22).
 	# So is the one behind the south hills, 137 m from the Market.
-	var first := mi.mesh.surface_get_material(0)
+	var first := skin
 	if first != null and ((String(first.resource_name).contains("skybox_mountain_01") \
 			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"])) \
 			or (String(first.resource_name).contains("skybox_mountain_03") and box.size.x <= 310.0)):
@@ -1411,11 +1419,15 @@ func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
+	if x > 500.0 and beyond != null:
+		return beyond.call("ground", x, z)
 	return surface_at(x, z) - (0.0 if wade_off else Wade.depth_at(x, z))
 
 
 ## What the eye sees there: the ground or the water's surface.
 func surface_at(x: float, z: float) -> float:
+	if x > 500.0 and beyond != null:
+		return beyond.call("ground", x, z)
 	return _grid_at(heights, x, z)
 
 
