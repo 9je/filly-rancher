@@ -101,6 +101,19 @@ func _build() -> void:
 		g.pixel_size = 0.00001
 		holder.add_child(g)
 		i += 2
+	# The painted signs' lettering (world/place_sign.gd, lobby_sign.gd, bark.gd): the first
+	# sign you turned to cost 0.5 s.
+	for two_sided in [false, true]:
+		for board in [false, true]:
+			var l := Label3D.new()
+			l.text = "Aa"
+			l.outline_size = 10
+			l.shaded = false
+			l.double_sided = two_sided
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED if board else BaseMaterial3D.BILLBOARD_DISABLED
+			l.pixel_size = 0.0001
+			holder.add_child(l)
+			i += 2
 	print("SHADER_WARMUP %d variants" % i)
 
 
@@ -120,7 +133,7 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(n):
 			continue
 		for c in n.get_children():
-			if c is Sprite3D:
+			if c is Sprite3D or c is Label3D:
 				c.reparent(hold, false)
 		n.queue_free()
 	_nodes.clear()

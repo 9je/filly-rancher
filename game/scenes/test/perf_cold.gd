@@ -55,7 +55,7 @@ func _run() -> void:
 			if ms > 45.0:
 				print("COLD_SPIKE s=%d %.0f ms pipes=%s added=%s" % [s, ms, _counts(), " ".join(added.slice(-12))])
 				var vis := _in_view()
-				print("COLD_VIEW new: ", " ".join(vis.keys().filter(func(k: String) -> bool: return not view.has(k)).slice(0, 30)))
+				print("COLD_VIEW new: ", " ".join(vis.keys().filter(func(k: String) -> bool: return not view.has(k) and not "pen_small" in k and not "PlotMarks" in k).slice(0, 60)))
 				view = vis
 			elif s < 5:
 				view = _in_view()

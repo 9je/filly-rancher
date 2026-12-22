@@ -236,6 +236,10 @@ func _room_push() -> Vector3:
 	if not is_inside_tree():
 		return Vector3.ZERO
 	var push := Vector3.ZERO
+	# Standing beside you, she is not shoved off as you step up to talk (N17), short of being
+	# walked right into.
+	if attended():
+		return _player_keep_out(0.75)
 	if not _far:
 		push += _space_push()
 	# Following (Tumble at her heels): she makes room like a pony does (systems/body_space.gd).
@@ -256,18 +260,18 @@ const PLAYER_KEEP_OUT := 1.4
 const PLAYER_KEEP_OUT_PUSH := 4.0
 
 
-func _player_keep_out() -> Vector3:
+func _player_keep_out(keep := PLAYER_KEEP_OUT) -> Vector3:
 	if watch == null or not is_instance_valid(watch):
 		return Vector3.ZERO
 	var away := global_position - watch.global_position
 	away.y = 0.0
 	var d := away.length()
-	if d >= PLAYER_KEEP_OUT:
+	if d >= keep:
 		return Vector3.ZERO
 	if d < 0.01:
 		away = Vector3(1, 0, 0).rotated(Vector3.UP, float(hash(name) % 628) / 100.0)
 		d = 0.01
-	return away.normalized() * (1.0 - d / PLAYER_KEEP_OUT) * PLAYER_KEEP_OUT_PUSH
+	return away.normalized() * (1.0 - d / keep) * PLAYER_KEEP_OUT_PUSH
 
 
 ## How far the player or a wild pony has moved her off her spot. It grows while someone stands
@@ -397,7 +401,7 @@ var _rescue_check := 0.5
 
 ## SHE HOLDS STILL WHILE SHE IS TALKED TO (playtest 2026-12-07 item 22: "Tumble moving too
 ## much while reading it, at one point just spinning around and can't read"). Following, her
-## heel spot is placed off the camera, and in a conversation the camera keeps the speaker in
+## heel spot was placed off the camera, and in a conversation the camera keeps the speaker in
 ## frame: she moved, the camera reframed, the spot moved, round and round, with her line
 ## riding on her. Set by People for the length of a talk; she stands and faces the player.
 var hold_still := false
@@ -437,32 +441,15 @@ func _physics_process(delta: float) -> void:
 	if _far_t <= 0.0:
 		_far_t = 0.5
 		_update_far()
+	if _leaping(delta):
+		return
 	var desired := Vector3.ZERO
 	match mode:
 		Mode.FOLLOW:
 			if follow_target != null and is_instance_valid(follow_target) and _waiting_outside(delta):
 				pass
 			elif follow_target != null and is_instance_valid(follow_target):
-				var heel := _heel_point()
-				var shunning := shun_radius > 0.0 and _flat(heel - shun_at).length() < shun_radius
-				if shunning:
-					heel = shun_edge(global_position, shun_at, shun_radius)
-				var to := heel - global_position
-				to.y = 0.0
-				var d := to.length()
-				# At a heel spot she settles on it; following the player herself she keeps off.
-				var stop := HEEL_STOP if heel != follow_target.global_position else follow_distance
-				if shunning:
-					stop = 0.4
-				if d > stop:
-					var speed := run_speed if d > follow_distance * 3.0 else walk_speed * 1.4
-					var cam_back := _heel_back()
-					if cam_back != Vector3.ZERO:
-						speed = maxf(speed, heel_speed(global_position,
-							follow_target.global_position, cam_back, walk_speed, run_speed))
-					desired = to.normalized() * minf(speed, (d - stop) * 2.0 + 0.4)
-				if not shunning:
-					_catch_up(d, delta)
+				desired = _follow_step(delta)
 		Mode.WALK_TO:
 			var to2 := walk_target - global_position
 			to2.y = 0.0
@@ -496,11 +483,8 @@ func _physics_process(delta: float) -> void:
 	if hold_still:
 		# In a conversation: nothing moves her (see hold_still).
 		desired = Vector3.ZERO
-	var accel := ACCEL
-	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target):
-		var cam_b := _heel_back()
-		if cam_b != Vector3.ZERO:
-			accel = heel_accel(global_position, follow_target.global_position, cam_b)
+	# Quick off the mark when she is keeping up with somepony fast.
+	var accel := maxf(ACCEL, desired.length() * 3.0)
 	var h := Vector3(velocity.x, 0, velocity.z).move_toward(desired, accel * delta)
 	velocity.x = h.x
 	velocity.z = h.z
@@ -539,118 +523,102 @@ func _waiting_outside(delta: float) -> bool:
 			ex.append((follow_target as CollisionObject3D).get_rid())
 		q.exclude = ex
 		_roofed = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-	if _roofed:
-		_best_gap = INF
-		_stalled = 0.0
 	return _roofed
 
 
-## FALLEN BEHIND AND GAINING NOTHING, SHE CATCHES UP (PT2; playtest 2026-11-05 item 58: Tumble
-## "stuck outside of apple area running into fence"). Her follow is a straight line, and a
-## fence across it held her for good. Past CATCH_UP_FAR and not CATCH_UP_GAIN closer in
-## CATCH_UP_SECONDS, she is set down CATCH_UP_BEHIND behind the player.
-const CATCH_UP_FAR := 6.0
-const CATCH_UP_GAIN := 0.6
-const CATCH_UP_SECONDS := 2.5
-const CATCH_UP_BEHIND := 2.2
-var _best_gap := INF
-var _stalled := 0.0
-
-
-func _catch_up(gap: float, delta: float) -> void:
-	if gap < CATCH_UP_FAR:
-		_best_gap = INF
-		_stalled = 0.0
-		return
-	if gap < _best_gap - CATCH_UP_GAIN:
-		_best_gap = gap
-		_stalled = 0.0
-		return
-	_stalled += delta
-	if _stalled < CATCH_UP_SECONDS:
-		return
-	var t := follow_target.global_transform
-	var face := follow_target.get_node_or_null(^"Visuals") as Node3D
-	var back := (face.global_transform.basis.z if face != null else t.basis.z)
-	back.y = 0.0
-	back = back.normalized() if back.length_squared() > 1e-6 else Vector3.BACK
-	# Behind her if that spot is clear, else beside her, else in front: never inside a prop.
-	for turn: float in [0.0, PI * 0.5, -PI * 0.5, PI]:
-		var at := t.origin + back.rotated(Vector3.UP, turn) * CATCH_UP_BEHIND + Vector3(0, 0.2, 0)
-		if _clear_at(at):
-			global_position = at
-			velocity = Vector3.ZERO
-			break
-	_best_gap = INF
-	_stalled = 0.0
-
-
-## AT HER HEEL, NOT IN THE SHOT (PT4; playtest 2026-11-05 item 18: "tumble gets in the way
-## when i catch ponies"). Following, she makes for a spot level with the player and well to one
-## side (2 m: at 1.5 m and a metre behind she filled a corner of the screen; render 2026-11-07),
-## as the camera sees it, so she is never between the lens and what the player aims at. The
-## side is whichever she is already on. With no camera (a test) it is the player herself.
-const HEEL_BACK := 0.3
-const HEEL_SIDE := 2.0
-const HEEL_STOP := 0.6
-
-
-## Where a companion at `x` makes for, following the player at `at`, with the camera's ground
-## `back` (player toward camera). Behind the player, her heel spot behind and to her side; but
-## AHEAD of the player (the camera has just swung round, as it does when aiming at a pony;
-## PS8 item 18) she first scoots out of the shot to her own side, wide of the edge of the
-## view, mostly sideways and drifting back, and only then comes in to the heel: the straight line to the heel
-## went right across what the player was aiming at.
-static func heel_route(x: Vector3, at: Vector3, back: Vector3) -> Vector3:
-	var side := back.cross(Vector3.UP)
-	if (x - at).dot(side) < 0.0:
-		side = -side
-	var along := (x - at).dot(-back)
-	if along > HEEL_AHEAD:
-		# Past the view's edge at her depth (the camera sits about HEEL_CAM_BACK behind).
-		var clear := (along + HEEL_CAM_BACK) * 0.5 + 0.6
-		# Mostly sideways, the quickest way out of the view, drifting back as she goes.
-		return at + side * maxf(clear, HEEL_SIDE + 0.9) - back * (along - 1.2)
-	return at + back * HEEL_BACK + side * HEEL_SIDE
-
-
-## How fast she goes: a filly's dash while she is ahead of the player, else her follow pace.
-static func heel_speed(x: Vector3, at: Vector3, back: Vector3, walk: float, run: float) -> float:
-	return run * 1.3 if (x - at).dot(-back) > HEEL_AHEAD else walk * 1.4
-
-
-## How quickly she gets going: a dart while she is ahead of the player (a second matters:
-## at the usual 6 she spent most of it just getting up to speed), else her usual pick-up.
-static func heel_accel(x: Vector3, at: Vector3, back: Vector3) -> float:
-	return HEEL_DART_ACCEL if (x - at).dot(-back) > HEEL_AHEAD else ACCEL
-
-
+const FollowScript := preload("res://actors/npc/companion_follow.gd")
+var _follow := FollowScript.new()
 const ACCEL := 6.0
-const HEEL_DART_ACCEL := 14.0
+## A jump over what is in her way (a fence, a kerb): seconds and height of the arc.
+const LEAP_SECONDS := 0.55
+const LEAP_HEIGHT := 1.5
+var _leap_t := -1.0
+var _leap_from := Vector3.ZERO
+var _leap_at := Vector3.ZERO
+var _follow_was := Vector3.INF
+var _lost_t := 0.0
 
 
-## Ahead of the player by more than this, she is in the shot.
-const HEEL_AHEAD := 0.3
-## About where the camera sits behind the player (camera_rig.gd's arm at its usual length).
-const HEEL_CAM_BACK := 4.5
+## Is somepony trying to look at or talk to her: near, not rushing, and she is on the screen.
+func attended() -> bool:
+	if mode != Mode.FOLLOW or follow_target == null or not is_instance_valid(follow_target):
+		return false
+	var gap := _flat(follow_target.global_position - global_position).length()
+	return _follow.settled and gap < FollowScript.START
 
 
-func _heel_point() -> Vector3:
-	var back := _heel_back()
-	if back == Vector3.ZERO:
-		return follow_target.global_position
-	return heel_route(global_position, follow_target.global_position, back)
-
-
-## The camera's ground direction toward itself from ahead (its basis z, flat), or ZERO with no
-## camera (a test, headless), when she simply follows the player.
-func _heel_back() -> Vector3:
+## One tick of following (actors/npc/companion_follow.gd has the rules). Returns her velocity.
+func _follow_step(delta: float) -> Vector3:
+	var at := follow_target.global_position
+	var body := follow_target as CharacterBody3D
+	var vel := _flat(body.velocity) if body != null else Vector3.ZERO
+	# Only where he stood on the ground: a crumb in mid-hop is no place for her hooves.
+	if body == null or body.is_on_floor():
+		_follow.mark(at)
+	var me := global_position
+	var gap := _flat(at - me).length()
+	if shun_radius > 0.0 and _flat(at - shun_at).length() < shun_radius + 1.0:
+		var edge := shun_edge(me, shun_at, shun_radius)
+		var out := _flat(edge - me)
+		return out.normalized() * minf(walk_speed * 1.4, out.length() * 2.0) if out.length() > 0.4 else Vector3.ZERO
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam == null or DisplayServer.get_name() == "headless":
+	if gap > FollowScript.FAR:
+		_lost_t += delta
+		if _lost_t > 0.5 and not _seen(me):
+			var on := _follow.rejoin(at, _seen)
+			if on != Vector3.INF and _clear_at(on):
+				global_position = on + Vector3(0, 0.1, 0)
+				_lost_t = 0.0
+				_follow_was = Vector3.INF
+	else:
+		_lost_t = 0.0
+	var aim := _follow.aim(me, at, vel)
+	if aim == Vector3.INF:
+		_follow_was = Vector3.INF
+		if cam != null and FollowScript.blocks(me, cam.global_position, at):
+			return FollowScript.aside(me, cam.global_position, at) * walk_speed * 1.6
 		return Vector3.ZERO
-	var back := cam.global_transform.basis.z
-	back.y = 0.0
-	return back.normalized() if back.length_squared() > 1e-6 else Vector3.ZERO
+	var to := _flat(aim - me)
+	var speed := FollowScript.pace(gap, vel.length())
+	if gap < FollowScript.START:
+		speed = minf(speed, to.length() * 3.0)
+	var moved := _flat(me - _follow_was).length() / maxf(delta, 0.0001) if _follow_was != Vector3.INF else speed
+	_follow_was = me
+	if _follow.stalled(to.length(), moved, speed, delta):
+		_start_leap(_follow.leap_to(me, at))
+	return to.normalized() * speed if to.length() > 0.05 else Vector3.ZERO
+
+
+## Is `p` in the camera's view (her whole height)?
+func _seen(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam != null and (cam.is_position_in_frustum(p + Vector3(0, 0.3, 0))
+		or cam.is_position_in_frustum(p + Vector3(0, 1.5, 0)))
+
+
+func _start_leap(to: Vector3) -> void:
+	if _flat(to - global_position).length() < 0.5 or not _clear_at(to + Vector3(0, 0.1, 0)):
+		return
+	_leap_from = global_position
+	_leap_at = to + Vector3(0, 0.05, 0)
+	_leap_t = 0.0
+	if _anim != null and _anim.has_animation(&"jump"):
+		_anim.play(&"jump", 0.08)
+
+
+## Carry her along the arc; true while she is in the air.
+func _leaping(delta: float) -> bool:
+	if _leap_t < 0.0:
+		return false
+	_leap_t += delta / LEAP_SECONDS
+	var u := clampf(_leap_t, 0.0, 1.0)
+	global_position = _leap_from.lerp(_leap_at, u) + Vector3(0, LEAP_HEIGHT * 4.0 * u * (1.0 - u), 0)
+	_turn(_flat(_leap_at - _leap_from), delta)
+	if u >= 1.0:
+		_leap_t = -1.0
+		velocity = _flat(_leap_at - _leap_from).normalized() * 3.0
+		_follow_was = Vector3.INF
+	return true
 
 
 func _clear_at(at: Vector3) -> bool:

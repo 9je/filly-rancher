@@ -1,64 +1,87 @@
 extends GutTest
-## TUMBLE AT YOUR HEEL, NOT IN THE SHOT (PS8, playtest 2026-11-05 item 18: "Tumble gets in the
-## way at catch time: in front of the camera, and her talk prompt steals E"). When the camera
-## swings round (aiming at a pony), her old heel spot is suddenly ahead of the player. From
-## anywhere ahead she leaves the aim cone within a second, never walks through the line from
-## the camera to the player, and settles at her heel. A companion is never offered on E while
-## a wild pony is in the aim.
+## TUMBLE KEEPS UP AND HOLDS STILL (playtest 2026-12-21 N17: talking to her was impossible,
+## "they dodge and move so much"; N38: "a teleporting mess" as you bhop). Beside you she stays
+## put however you turn or step up to her; behind you she gallops your own path at your speed,
+## jumps a fence in her way, and never jumps across the screen. A companion is never offered
+## on E while a wild pony is in the aim.
 
 const NpcScript := preload("res://actors/npc/npc.gd")
 const PeopleScript := preload("res://world/people.gd")
-
-const PLAYER := Vector3(1.0, 0.0, 2.0)
-const STEP := 1.0 / 60.0
+const FollowScript := preload("res://actors/npc/companion_follow.gd")
 
 
-func _seg_dist(x: Vector3, a: Vector3, b: Vector3) -> float:
-	var ab := Vector2(b.x - a.x, b.z - a.z)
-	var ax := Vector2(x.x - a.x, x.z - a.z)
-	var t := clampf(ax.dot(ab) / ab.length_squared(), 0.0, 1.0)
-	return (ax - ab * t).length()
+func _box(size: Vector3, at: Vector3, layer: int) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = layer
+	var c := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	c.shape = sh
+	b.add_child(c)
+	add_child_autofree(b)
+	b.global_position = at
 
 
-## Inside the aim cone: ahead of the player and within LOOK_CONE of the camera's line.
-func _in_aim(x: Vector3, cam: Vector3, fwd: Vector3) -> bool:
-	var to := Vector3(x.x - cam.x, 0.0, x.z - cam.z)
-	return (x - PLAYER).dot(fwd) > 0.0 and to.normalized().dot(fwd) > PeopleScript.LOOK_CONE
+## A Tumble following `player` on a wide floor.
+func _tumble(player: CharacterBody3D) -> CharacterBody3D:
+	_box(Vector3(200, 1, 200), Vector3(0, -0.5, 0), 1)
+	add_child_autofree(player)
+	var people: People = PeopleScript.new()
+	people.player = player
+	people.presence = func(id: StringName) -> bool: return id == &"tumble"
+	add_child_autofree(people)
+	people.populate()
+	await wait_physics_frames(2)
+	var t: CharacterBody3D = people.npc(&"tumble")
+	t.global_position = player.global_position + Vector3(2.0, 0.05, 0.6)
+	t.call("set_mode_follow", player)
+	return t
 
 
-func test_after_a_camera_swing_she_clears_the_aim_and_settles_behind() -> void:
-	for yaw_deg in range(0, 360, 45):
-		var back := Vector3(sin(deg_to_rad(yaw_deg)), 0.0, cos(deg_to_rad(yaw_deg)))
-		var fwd := -back
-		var cam := PLAYER + back * 4.5
-		# Everywhere a swing of the view can leave her: her heel is about 2 m from the player,
-		# so a turn puts her at most that far ahead, anywhere across.
-		for lateral: float in [-2.0, -1.0, -0.4, 0.0, 0.5, 1.0, 2.0]:
-			for ahead: float in [0.5, 1.0, 1.5, 2.0]:
-				var x := PLAYER + fwd * ahead + fwd.cross(Vector3.UP) * lateral
-				var start_d := _seg_dist(x, cam, PLAYER)
-				var in_aim_for := 0.0
-				var worst := INF
-				# As the Npc moves: aim at the stop, ease in near it, pick up speed at heel_accel.
-				var v := Vector3.ZERO
-				for i in 900:
-					var stop: Vector3 = NpcScript.heel_route(x, PLAYER, back)
-					var to := Vector3(stop.x - x.x, 0.0, stop.z - x.z)
-					var speed: float = NpcScript.heel_speed(x, PLAYER, back, 1.1, 3.4)
-					if to.length() < 0.6 and v.length() < 0.2:
-						break
-					var desired := Vector3.ZERO
-					if to.length() > NpcScript.HEEL_STOP:
-						desired = to.normalized() * minf(speed, (to.length() - NpcScript.HEEL_STOP) * 2.0 + 0.4)
-					v = v.move_toward(desired, NpcScript.heel_accel(x, PLAYER, back) * STEP)
-					x += v * STEP
-					if _in_aim(x, cam, fwd):
-						in_aim_for += STEP
-					worst = minf(worst, _seg_dist(x, cam, PLAYER))
-				assert_lt(in_aim_for, 1.0, "yaw %d, from %.1f ahead %.1f across: out of the aim in a second" % [yaw_deg, ahead, lateral])
-				# Never closer to the camera's line than she started (or 0.8 m, whichever is less).
-				assert_gt(worst, minf(0.8, start_d) - 0.05, "yaw %d: never through the camera's line" % yaw_deg)
-				assert_lt((x - PLAYER).dot(fwd), NpcScript.HEEL_AHEAD, "and she settles at her heel, not ahead of the player")
+func test_you_can_walk_up_to_her_and_she_stays() -> void:
+	var player := CharacterBody3D.new()
+	var t := await _tumble(player)
+	await wait_physics_frames(20)
+	var was := t.global_position
+	# Step up to her from 2 m to talking distance, and stand there.
+	for i in 60:
+		player.global_position = player.global_position.move_toward(was + Vector3(-1.1, 0, 0), 0.03)
+		await wait_physics_frames(1)
+	await wait_physics_frames(30)
+	assert_lt(t.global_position.distance_to(was), 0.25, "she holds still to be talked to")
+
+
+func test_she_keeps_up_with_a_hop_and_never_teleports() -> void:
+	var player := CharacterBody3D.new()
+	var t := await _tumble(player)
+	# A fence right across the way, too high to walk over.
+	_box(Vector3(60, 1.1, 0.2), Vector3(0, 0.55, -12.0), 2)
+	await wait_physics_frames(10)
+	var last := t.global_position
+	var biggest := 0.0
+	var worst_gap := 0.0
+	for i in 420:
+		# 10 m/s for four seconds, then he stops.
+		if i < 240:
+			player.velocity = Vector3(0, 0, -10)
+			player.global_position += player.velocity / 60.0
+		else:
+			player.velocity = Vector3.ZERO
+		await wait_physics_frames(1)
+		biggest = maxf(biggest, t.global_position.distance_to(last))
+		last = t.global_position
+		worst_gap = maxf(worst_gap, t.global_position.distance_to(player.global_position))
+	assert_lt(biggest, 0.6, "no step of hers is a teleport")
+	assert_lt(worst_gap, 22.0, "she keeps up with a 10 m/s hop, fence and all")
+	assert_lt(t.global_position.distance_to(player.global_position), 5.0, "and is beside him when he stops")
+
+
+func test_only_blocking_the_lens_moves_her_when_settled() -> void:
+	var at := Vector3.ZERO
+	var lens := Vector3(0, 2, 4.5)
+	assert_true(FollowScript.blocks(Vector3(0.2, 0, 2.0), lens, at))
+	assert_false(FollowScript.blocks(Vector3(2.0, 0, 0.6), lens, at))
+	assert_false(FollowScript.blocks(Vector3(0, 0, -2.0), lens, at), "in front of you is fine: you may be looking at her")
 
 
 func test_at_catch_time_e_is_not_hers() -> void:
