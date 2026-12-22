@@ -292,7 +292,11 @@ const ASSIST_CONE_DEG := 12.0
 ## Past this many metres beside the crosshair a pony is not "the one I meant", however
 ## small the angle (a pony far down the line).
 const ASSIST_LATERAL := 1.6
-const TARGET_COLOR := Color(1.0, 0.86, 0.35, 1.0)
+const TARGET_COLOR := Color(1.0, 0.95, 0.78, 1.0)
+## How loud her line is (outline.gdshader `highlight` alpha) and how fast it comes and goes:
+## a quiet lift of her own drawing, eased, not a yellow wire snapping on (N31).
+const TARGET_LINE := 0.2
+const TARGET_EASE := 8.0
 
 ## Height above a pony's origin that the hold point should line up with, in metres.
 ## Exactly the centre of her collision capsule (pony.tscn: height 1.30, centred at 0.65),
@@ -1438,6 +1442,7 @@ func _physics_process(delta: float) -> void:
 ## after the player and the camera rig have been placed for this frame (both come earlier in the
 ## tree), from this frame's aim; the struggle's clock and the scan stay on the tick.
 func _process(delta: float) -> void:
+	_ease_lines(delta)
 	if not _beaming:
 		return
 	if _held != null and not is_instance_valid(_held):
@@ -1600,9 +1605,6 @@ var _target: Node3D = null
 var _target_ring: Decal = null
 ## The aim mark's ring, painted on the ground (M10).
 var _mark_decal: Decal = null
-## A small chevron over her head, drawn over everything: the pick still reads when your own
-## pony or a fence stands between the lens and her (the first evidence shot hid the ring).
-var _target_marker: MeshInstance3D = null
 
 
 func _set_target(body: Node3D) -> void:
@@ -1654,13 +1656,37 @@ func _assist_target(space: PhysicsDirectSpaceState3D) -> Node3D:
 	return best
 
 
-## Light (or unlight) a pony as the beam's target: her outline in TARGET_COLOR, thicker.
+## Ponies whose line is easing in or out: body -> [now, want] (0 to 1).
+var _lines := {}
+
+
+## Light (or unlight) a pony as the beam's target: her own outline a shade heavier and
+## lighter, eased (_ease_lines).
 func _light(body: Node3D, on: bool) -> void:
 	if body == null or not is_instance_valid(body) or not (body is PonyScript):
 		return
+	var now: float = _lines[body][0] if _lines.has(body) else (0.0 if on else 1.0)
+	_lines[body] = [now, 1.0 if on else 0.0]
+
+
+func _ease_lines(delta: float) -> void:
+	for body: Variant in _lines.keys():
+		if not is_instance_valid(body):
+			_lines.erase(body)
+			continue
+		var line: Array = _lines[body]
+		if is_equal_approx(line[0], line[1]):
+			if line[1] == 0.0:
+				_lines.erase(body)
+			continue
+		line[0] = move_toward(line[0], line[1], delta * TARGET_EASE)
+		_draw_line(body as Node3D, line[0])
+
+
+static func _draw_line(body: Node3D, amount: float) -> void:
 	for m in body.find_children("*", "GeometryInstance3D", true, false):
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"highlight",
-			TARGET_COLOR if on else Color(0, 0, 0, 0))
+			Color(TARGET_COLOR, TARGET_LINE * amount))
 
 
 ## A soft ring at the target's hooves, so the pick reads from any angle.
@@ -1669,41 +1695,16 @@ func _place_target_ring() -> void:
 	if t == null or _held != null:
 		if _target_ring != null:
 			_target_ring.visible = false
-			_target_marker.visible = false
 		return
 	if _target_ring == null:
 		# A soft pool of light painted on the ground at her hooves (M10: it was a torus that
 		# sank into a slope on one side and floated on the other).
-		_target_ring = GroundCueScript.make(Color(TARGET_COLOR, 0.9), 0.7, 1.6)
+		_target_ring = GroundCueScript.make(Color(TARGET_COLOR, 0.4), 0.7, 1.6)
 		_target_ring.name = "BeamTargetRing"
 		_target_ring.top_level = true
 		add_child(_target_ring)
-		_target_marker = MeshInstance3D.new()
-		_target_marker.name = "BeamTargetMarker"
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.2
-		cone.bottom_radius = 0.0
-		cone.height = 0.32
-		cone.radial_segments = 3
-		cone.rings = 1
-		_target_marker.mesh = cone
-		var mm := StandardMaterial3D.new()
-		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mm.albedo_color = TARGET_COLOR
-		mm.no_depth_test = true
-		mm.render_priority = 10
-		_target_marker.material_override = mm
-		_target_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_target_marker.top_level = true
-		add_child(_target_marker)
 	_target_ring.visible = true
-	_target_marker.visible = true
-	var bob := 0.06 * sin(_elapsed * 4.0)
-	_target_marker.global_transform = Transform3D(Basis(Vector3.UP, _elapsed * 2.0),
-		t.global_position + Vector3(0, 2.05 + bob, 0))
-	var pulse := 1.0 + 0.08 * sin(_elapsed * 6.0)
-	_target_ring.global_transform = Transform3D(Basis().scaled(Vector3(pulse, 1.0, pulse)),
-		t.global_position)
+	_target_ring.global_transform = Transform3D(Basis(), t.global_position)
 
 
 ## A wild pony, or any loose rigid body. The rigid bodies cost almost nothing to support

@@ -24,8 +24,10 @@ uniform vec4 line_color : source_color = vec4(0.0, 0.0, 0.0, 0.0);
 // Per INSTANCE, not per material: a far pony turns her line off without her materials being
 // swapped (a swap rebuilds her render instance, which is what made tier changes hitch).
 instance uniform float outline_on = 1.0;
-// The beam's target (MagicBeam.TARGET_COLOR): a thick line in that colour, never faded, so
-// the pony the beam would take reads at a glance (owner playtest 2026-10-24).
+// Picked out (the beam's target, the runner you backed): a line in this colour, never faded.
+// The alpha is how loud: 1 a thick solid line, a fifth of that only a shade heavier than her
+// own drawing and tinted from her own coat (playtest 2026-12-21 N31: the thick yellow line
+// round every lock of hair was "gross and annoying").
 instance uniform vec4 highlight : source_color = vec4(0.0);
 
 void vertex() {
@@ -47,7 +49,7 @@ void vertex() {
 	float w = width_px;
 	if (highlight.a > 0.0) {
 		fade = 1.0;
-		w = max(width_px, 1.6) * 2.4;
+		w = max(width_px, 1.6) * mix(1.0, 2.4, highlight.a);
 	}
 	clip.xy += dir * w * fade * 2.0 / VIEWPORT_SIZE * clip.w;
 	POSITION = clip;
@@ -73,7 +75,8 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum), clamp(dread, 0.0, 1.0) * 0.5);
 	if (highlight.a > 0.0) {
-		c = highlight.rgb;
+		vec3 quiet = mix(base, highlight.rgb, 0.6);
+		c = mix(c, mix(quiet, highlight.rgb, smoothstep(0.3, 1.0, highlight.a)), smoothstep(0.0, 0.2, highlight.a));
 	}
 	ALBEDO = c;
 }
