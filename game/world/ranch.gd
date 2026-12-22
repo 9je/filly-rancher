@@ -2082,6 +2082,14 @@ func _build_world_state() -> WorldState:
 ## bends the light rather than fighting over it.
 func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.DAWN:
+static func quota_call(status: Dictionary, dusk: bool) -> String:
+	var need := int(status.get("quota", 0))
+	var left := need - int(status.get("delivered", 0))
+	if need <= 0 or left <= 0 or bool(status.get("closed", false)):
+		return ""
+	return "%d short. At dawn they take a pony." % left if dusk else "Today they want %d. Due by dawn." % need
+
+
 		_post_pending_postcards()
 		_maybe_end_preview()
 		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
@@ -2098,6 +2106,13 @@ func _on_world_phase_changed(_phase: int) -> void:
 	_on_world_changed()
 	if _phase == WorldStateScript.Phase.DAWN and _game_state != null:
 		_escapees_come_home()
+	# WHAT IS OWED TODAY, SAID WHEN IT MATTERS (N36): at dawn what they want, at dusk what is
+	# missing and what it costs. After the night's reckoning, which sets the new day's.
+	if _phase == WorldStateScript.Phase.DAWN or _phase == WorldStateScript.Phase.DUSK:
+		var says := quota_call(_game_state.ledger.quota_status(_world.cycle_index()),
+			_phase == WorldStateScript.Phase.DUSK) if _game_state != null and _world != null and not act_one() else ""
+		if not says.is_empty():
+			_toast(says)
 		_depot_cart()
 	# After _on_world_changed(), so a collection day that falls on this dawn reads the Heat
 	# the night left, before the dawn cools it (STORY.md: "stays there through a collection day").
@@ -11593,7 +11608,10 @@ func _update_pantry_chip(delta: float) -> void:
 	# (Sunny Acres Homes, docs/CORE_LOOP.md): Days 1 and 2 show no debt and no Requisition;
 	# the ledger keeps both underneath for Day 3 to reveal.
 	if hud.has_method("set_debt") and _game_state != null and _world != null:
-		hud.set_debt({} if act_one() else _game_state.ledger.quota_status(_world.cycle_index()))
+		var status: Dictionary = {} if act_one() else _game_state.ledger.quota_status(_world.cycle_index())
+		if not status.is_empty():
+			status["day_part"] = fposmod(_world.elapsed(), WorldStateScript.CYCLE_SECONDS) / WorldStateScript.CYCLE_SECONDS
+		hud.set_debt(status)
 
 
 ## ACT ONE (Days 1 and 2): the Depot is Sunny Acres Homes and nothing menacing is on screen

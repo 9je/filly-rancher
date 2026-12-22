@@ -766,3 +766,29 @@ func test_the_debt_row_shows_what_is_owed_and_the_collection_count() -> void:
 func test_the_requisition_word_turns_to_yield_on_day_six() -> void:
 	assert_eq(HUD.debt_quota_text({"quota": 90, "delivered": 3}), "3/90 color by dawn")
 	assert_eq(HUD.debt_quota_text({"quota": 140, "delivered": 3}), "3/140 yield by dawn")
+
+
+## N36 (playtest 2026-12-21): "Quota isn't seen as a big deal at all something. To be missed".
+func test_the_requisition_has_its_own_plaque_that_warns_at_dusk() -> void:
+	var plaque: Control = _hud._quota_plaque
+	assert_false(plaque.visible)
+	_hud.set_debt({"balance": 900, "delivered": 30, "quota": 90, "days_left": 1, "day_part": 0.2})
+	assert_true(plaque.visible)
+	assert_false(plaque.alarm(), "the morning is no alarm")
+	_hud.set_debt({"balance": 900, "delivered": 30, "quota": 90, "days_left": 1, "day_part": 0.7})
+	assert_true(plaque.alarm(), "short at dusk")
+	_hud.set_debt({"balance": 900, "delivered": 95, "quota": 90, "days_left": 1, "day_part": 0.7})
+	assert_true(plaque.met())
+	assert_false(plaque.alarm())
+	_hud.set_debt({"balance": 900, "delivered": 0, "quota": 0, "days_left": 1})
+	assert_false(plaque.visible, "a day that asks nothing shows nothing")
+	_hud.set_debt({})
+	assert_false(plaque.visible)
+
+
+func test_the_dawn_and_dusk_calls() -> void:
+	var ranch := load("res://world/ranch.gd") as GDScript
+	assert_eq(ranch.quota_call({"quota": 90, "delivered": 0}, false), "Today they want 90. Due by dawn.")
+	assert_eq(ranch.quota_call({"quota": 90, "delivered": 60}, true), "30 short. At dawn they take a pony.")
+	assert_eq(ranch.quota_call({"quota": 90, "delivered": 90}, true), "")
+	assert_eq(ranch.quota_call({"quota": 0, "delivered": 0}, false), "")

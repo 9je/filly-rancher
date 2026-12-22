@@ -1518,12 +1518,14 @@ func _build_pantry() -> void:
 
 ## THE DEBT AND THE QUOTA, ALWAYS IN VIEW (overnight 2026-12-09, A4; owner 2026-12-08: his
 ## friend did not get why the Depot mattered). A row under the pantry: what is owed (a rose
-## coin) and the collection's count (a gold star: Bloomed ponies delivered of the quota, and
-## the day it is due). Warm red when the collection is a day off and the quota is short.
+## coin), and under it today's Requisition on its plaque.
 const DEBT_ROSE := Color(1.0, 0.62, 0.62)
 var _debt_row: HBoxContainer
 var _debt_owed: Label
-var _debt_quota: Label
+## Today's Requisition, on its own plaque (N36: ui/quota_plaque.gd).
+const QuotaPlaqueScript := preload("res://ui/quota_plaque.gd")
+var _quota_plaque: Control
+var _quota_text := ""
 var _debt_warn := false
 
 
@@ -1548,16 +1550,11 @@ func _build_debt_chip() -> void:
 	_debt_owed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	HouseStyleScript.numeral_label(_debt_owed, 24, DEBT_ROSE)
 	_debt_row.add_child(_debt_owed)
-	var star := Control.new()
-	star.custom_minimum_size = Vector2(22, 22)
-	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	star.draw.connect(func() -> void:
-		CatchIconScript.star(star, star.size * 0.5, 10.0, HouseStyleScript.GOLD, HouseStyleScript.PLUM_DARK))
-	_debt_row.add_child(star)
-	_debt_quota = Label.new()
-	_debt_quota.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	HouseStyleScript.numeral_label(_debt_quota, 24, HouseStyleScript.CREAM)
-	_debt_row.add_child(_debt_quota)
+	_quota_plaque = QuotaPlaqueScript.new()
+	_quota_plaque.name = "Quota"
+	_quota_plaque.visible = false
+	$Bag.add_child(_quota_plaque)
+	$Bag.move_child(_quota_plaque, _debt_row.get_index() + 1)
 
 
 ## Ledger.quota_status() as the row shows it; an empty dictionary hides it.
@@ -1566,13 +1563,14 @@ func set_debt(status: Dictionary) -> void:
 		return
 	_debt_row.visible = not status.is_empty() and not bool(status.get("closed", false))
 	if not _debt_row.visible:
+		_quota_plaque.visible = false
 		return
 	_debt_owed.text = "%s owed" % grouped(maxi(0, int(status.get("balance", 0))))
-	_debt_quota.text = debt_quota_text(status)
+	_quota_text = debt_quota_text(status)
 	var short := int(status.get("delivered", 0)) < int(status.get("quota", 0))
 	_debt_warn = short and int(status.get("days_left", 99)) <= 1
-	_debt_quota.add_theme_color_override(&"font_color",
-		PANTRY_WARN if _debt_warn else HouseStyleScript.CREAM)
+	_quota_plaque.call("show_quota", int(status.get("delivered", 0)), int(status.get("quota", 0)),
+		quota_word(int(status.get("quota", 0))), float(status.get("day_part", 0.0)))
 
 
 ## 25607 as "25,607".
@@ -1591,8 +1589,11 @@ static func debt_quota_text(status: Dictionary) -> String:
 		return "No Requisition today"
 	# THE WORD TURNS (OVERHAUL M6, docs/ROT.md): from Day 6's Requisition it is "yield".
 	var q := int(status.get("quota", 0))
-	var word := "yield" if q >= ROT_YIELD_QUOTA else "color"
-	return "%d/%d %s by dawn" % [int(status.get("delivered", 0)), q, word]
+	return "%d/%d %s by dawn" % [int(status.get("delivered", 0)), q, quota_word(q)]
+
+
+static func quota_word(quota: int) -> String:
+	return "yield" if quota >= ROT_YIELD_QUOTA else "color"
 
 
 ## Day 6's Requisition (systems/ledger.gd QUOTA_BY_DAY): from here the HUD says "yield".
@@ -1603,7 +1604,7 @@ const ROT_YIELD_QUOTA := 140
 func debt_state() -> Dictionary:
 	if _debt_row == null:
 		return {"visible": false, "owed": "", "quota": "", "warn": false}
-	return {"visible": _debt_row.visible, "owed": _debt_owed.text, "quota": _debt_quota.text,
+	return {"visible": _debt_row.visible, "owed": _debt_owed.text, "quota": _quota_text,
 		"warn": _debt_warn}
 
 
