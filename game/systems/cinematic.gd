@@ -71,6 +71,8 @@ var _skip_held := 0.0
 var _kick := 0.0
 var _kick_t := 0.0
 var _cap_target := 0.0
+## The caption's type size, as a share of its usual (line()'s `size`).
+var _cap_scale := 1.0
 var _skip := false
 var _frozen: Array[Node] = []
 ## The game's own screen layers hidden for the scene (the HUD, a talk box), to show again after.
@@ -277,6 +279,7 @@ func _shot(shot: Dictionary) -> void:
 			SPEAKER_COLORS.get(StringName(shot.get("speaker", &"")), DEFAULT_SPEAKER))
 	# An empty caption fades out what was showing rather than flashing an empty box.
 	if caption != "":
+		_cap_scale = 1.0
 		_caption.text = caption
 		_place_caption()
 	_cap_target = 1.0 if caption != "" else 0.0
@@ -368,9 +371,11 @@ func _process(delta: float) -> void:
 		_skip = true
 
 
-## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it).
-func line(text: String, speaker: StringName = &"") -> void:
+## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it). `size`
+## scales its type (a whisper's tiny "yay." is 0.6); the next line is full size again.
+func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
 	if text != "":
+		_cap_scale = size
 		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))
 		_caption.text = text
 		_place_caption()
@@ -415,7 +420,7 @@ func _place_caption() -> void:
 	var h := size.y * BAR_FRACTION
 	# Sized from the screen, not the menu text scale (take 5: at 720p the menu scale made
 	# them half the size of the style the owner picked). Fills about half the bar.
-	var px := int(round(size.y * 0.05))
+	var px := int(round(size.y * 0.05 * _cap_scale))
 	_caption.add_theme_font_size_override(&"font_size", px)
 	_caption.add_theme_constant_override(&"outline_size", int(round(px * 0.34)))
 	_caption.add_theme_constant_override(&"shadow_outline_size", int(round(px * 0.46)))

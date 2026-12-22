@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_watchdog.call_deferred()
 	# Every sound a visit plays, logged with its frame (scratchpad mux lays them back in).
 	Kit.log_sounds = true
+	Cinematic.log_shots = true
 	process_frame.connect(_grab)
 	_run.call_deferred()
 
@@ -93,6 +94,10 @@ func _boot() -> void:
 			break
 	for i in 3000:
 		await process_frame
+		# No Mayor's welcome (it plays before anything else in a new game, then the tour).
+		var gs: Object = ranch.get("_game_state")
+		if gs != null and gs.get("story") != null:
+			(gs.get("story") as Object).call("set_flag", "intro_mayor")
 		var cs: Node = ranch.get("creation_screen")
 		if cs != null and bool(cs.call("is_open")):
 			cs.call("confirm")
