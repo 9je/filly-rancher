@@ -1986,6 +1986,8 @@ func _patch_spot() -> Vector3:
 func _in_lake(p: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
+	if RnlLayout.active and Wade.wet_at(p.x, p.z):
+		return true
 	for water: Node in get_tree().get_nodes_in_group(&"lake_water"):
 		var at := (water as Node3D).global_position
 		if Vector2(p.x - at.x, p.z - at.z).length() < float(water.get_meta(&"pony_keep_out", 0.0)):

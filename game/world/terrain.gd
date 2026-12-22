@@ -311,7 +311,7 @@ func height_at(x: float, z: float) -> float:
 ## quad cut along the (x0, z1)-(x1, z0) diagonal into [i01, i00, i10] and [i11, i01, i10].
 func surface_height_at(x: float, z: float) -> float:
 	if rnl != null:
-		return rnl.height_at(x, z)
+		return rnl.surface_at(x, z)
 	var gx := (clampf(x, -HALF, HALF) + HALF) / CELL
 	var gz := (clampf(z, -HALF, HALF) + HALF) / CELL
 	var last := int(round((HALF * 2.0) / CELL)) - 1

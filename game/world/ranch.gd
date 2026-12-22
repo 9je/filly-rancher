@@ -879,6 +879,7 @@ func _ready() -> void:
 		rnl_world.name = "Rnl"
 		add_child(rnl_world)
 		rnl_world.build()
+		rnl_world.wade.watch(player)
 		terrain.rnl = rnl_world
 		# The old map's spawn height (0.3 m) is under the valley floor (about 1.5 m there):
 		# seat it, and her, on the valley's ground before physics drops her through.

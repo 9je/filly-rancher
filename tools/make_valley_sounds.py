@@ -7,6 +7,7 @@ tools/make_pen_sounds.py: soft, short, warm, nothing that reads as a stock "game
 Writes (44.1 kHz, 16 bit, mono, silence at both ends):
   world/forage_pick.wav  a wild-food bush picked: a leafy rustle and a little round "pip".
   world/buy_ching.wav    a purchase at the Market: two coins on a counter and a small bell.
+  world/hoof_water_1-4.wav  a hoof into knee-deep water: a soft slosh and two or three bubbles.
   world/gate_latch.wav   a pen gate swinging shut: a wooden knock and a latch click.
 """
 import os
@@ -108,7 +109,27 @@ def gate_latch():
     return tail_fade(x)
 
 
+def hoof_water(take):
+    rng = np.random.default_rng(40 + take)
+    n = int(SR * 0.3)
+    t = np.arange(n) / SR
+    # The slosh: noise that opens bright and closes dull, no hard front edge.
+    bright = bandnoise(rng, n, 900, 4200) * env(t, 0.035)
+    dull = bandnoise(rng, n, 220, 1100) * env(t, 0.085)
+    x = (0.5 * bright / np.abs(bright).max() + 0.8 * dull / np.abs(dull).max()) * np.clip(t / 0.008, 0, 1)
+    # The bubbles: short sines that slide up in pitch as they close.
+    for _ in range(2 + take % 2):
+        s = int(rng.uniform(0.03, 0.14) * SR)
+        m = int(0.07 * SR)
+        tt = np.arange(m) / SR
+        f = rng.uniform(380, 760)
+        x[s:s + m] += 0.35 * np.sin(2 * np.pi * (f * tt + f * 3.0 * tt ** 2)) * np.clip(tt / 0.004, 0, 1) * env(tt, 0.02)
+    return tail_fade(x)
+
+
 if __name__ == "__main__":
+    for k in (1, 2, 3, 4):
+        write("hoof_water_%d.wav" % k, hoof_water(k), -6.0)
     write("forage_pick.wav", forage_pick(), -6.0)
     write("buy_ching.wav", buy_ching(), -6.0)
     write("gate_latch.wav", gate_latch(), -6.0)

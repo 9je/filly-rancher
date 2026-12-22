@@ -182,8 +182,9 @@ const SURFACE_DIRT := &"hoof_dirt"
 const SURFACE_WOOD := &"hoof_wood"
 const SURFACE_STONE := &"hoof_stone"
 const SURFACE_METAL := &"hoof_metal"
+const SURFACE_WATER := &"hoof_water"
 const SURFACES: Array[StringName] = [SURFACE_GRASS, SURFACE_DIRT, SURFACE_WOOD, SURFACE_STONE,
-	SURFACE_METAL]
+	SURFACE_METAL, SURFACE_WATER]
 ## A collider (or one of its first few ancestors) carrying this meta names its own surface:
 ## building.gd tags itself wood, factory_interior.gd tags its floors metal or stone.
 const SURFACE_META := &"step_surface"

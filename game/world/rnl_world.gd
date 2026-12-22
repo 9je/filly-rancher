@@ -79,6 +79,11 @@ static func to_godot(m: Array) -> Transform3D:
 	return Transform3D(c * b * c.inverse(), c * o)
 
 
+## The water's hidden floor and its splashes, and the bake's way of building without them.
+var wade: Wade = null
+var wade_off := false
+
+
 func build() -> void:
 	var t := Time.get_ticks_msec()
 	_load_heights()
@@ -94,6 +99,10 @@ func build() -> void:
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		_level_mesh(mi)
 		_hide_tool_faces(mi)
+		if not wade_off and Wade.is_water(mi):
+			# The see-through tube (toon.gdshader) would cut a hole in the water over her hooves.
+			mi.set_instance_shader_parameter(&"see_exempt", 1.0)
+			continue
 		var body := StaticBody3D.new()
 		body.collision_layer = LayersScript.TERRAIN
 		body.collision_mask = 0
@@ -101,6 +110,10 @@ func build() -> void:
 		shape.shape = mi.mesh.create_trimesh_shape()
 		body.add_child(shape)
 		mi.add_child(body)
+	if not wade_off:
+		wade = Wade.new()
+		wade.name = "Wade"
+		add_child(wade)
 	_pad_underlay()
 	print("RNL_T ground %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
@@ -465,7 +478,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 			var z := float(r[2])
 			var sc := float(r[5])
 			var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * sc),
-				Vector3(x, height_at(x, z) + float(r[3]), z))
+				Vector3(x, surface_at(x, z) + float(r[3]), z))
 			mm.set_instance_transform(i, xf)
 			_collider(solids, xf, lo, hi, size, key.to_lower().contains("tree"), mesh, key)
 			if key.to_lower().contains("tree"):
@@ -686,7 +699,7 @@ func _solid_backdrop(mi: MeshInstance3D) -> void:
 	var box := mi.global_transform * mi.get_aabb()
 	var c := box.get_center()
 	if not BACKDROP_SOLID_RECT.has_point(Vector2(c.x, c.z)) or maxf(box.size.x, box.size.z) > 20.0 \
-			or box.size.y < 1.5 or box.position.y > height_at(c.x, c.z) + 2.0:
+			or box.size.y < 1.5 or box.position.y > surface_at(c.x, c.z) + 2.0:
 		return
 	if _backdrop_body == null:
 		_backdrop_body = StaticBody3D.new()
@@ -707,7 +720,7 @@ func _solid_backdrop(mi: MeshInstance3D) -> void:
 		cyl.height = 3.5
 		shape.shape = cyl
 		var foot := mi.global_transform * (fit[0] as Vector3)
-		shape.position = Vector3(foot.x, height_at(foot.x, foot.z) + 1.25, foot.z)
+		shape.position = Vector3(foot.x, surface_at(foot.x, foot.z) + 1.25, foot.z)
 		if absf(foot.x - c.x) + absf(foot.z - c.z) > 0.6:
 			print("RNL_TRUNK moved %.1f m at (%.0f,%.0f) r %.2f" % [Vector2(foot.x - c.x, foot.z - c.z).length(), foot.x, foot.z, cyl.radius])
 		_canopy(mi.global_transform, mi.mesh)
@@ -872,7 +885,7 @@ func _terraform(holder: Node3D, solids: StaticBody3D, mesh: Mesh, xf: Transform3
 				var d := _rect_distance(c, Vector2(w.x, w.z))
 				t = minf(t, smoothstep(0.0, TERRAFORM_FALLOFF, d))
 			if t < 1.0:
-				var floor_y := height_at(w.x, w.z) - 0.25
+				var floor_y := surface_at(w.x, w.z) - 0.25
 				var y := lerpf(floor_y, w.y, t)
 				if y < w.y:
 					w.y = y
@@ -986,7 +999,7 @@ func _level_pads() -> void:
 		var hs: Array = []
 		for x in range(int(c.position.x), int(c.end.x), 2):
 			for z in range(int(c.position.y), int(c.end.y), 2):
-				hs.append(height_at(x, z))
+				hs.append(surface_at(x, z))
 		hs.sort()
 		_pads.append([c, float(hs[hs.size() / 2])])
 	_raw_heights = heights.duplicate()
@@ -1141,11 +1154,11 @@ func _pad_underlay() -> void:
 					# smooth sample stands above the brush's big flat triangles, and this pale
 					# sheet broke through them in giant jagged shards (docs/MAP_AUDIT.md round 3,
 					# the Night Meadow). A level pad has no relief and keeps the 6 cm.
-					var hc := height_at(v.x, v.z)
+					var hc := surface_at(v.x, v.z)
 					var lo_h := hc
 					var hi_h := hc
 					for o: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
-						var hh := height_at(v.x + o.x, v.z + o.y)
+						var hh := surface_at(v.x + o.x, v.z + o.y)
 						lo_h = minf(lo_h, hh)
 						hi_h = maxf(hi_h, hh)
 					v.y = hc - 0.06 - 1.5 * (hi_h - lo_h)
@@ -1195,7 +1208,7 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 			# but the map's bumps cannot poke up through the pens and paving.
 			var res := w.y - _grid_at(_raw_heights, w.x, w.z)
 			var t := _pad_weight(w.x, w.z)
-			var y := height_at(w.x, w.z) + lerpf(clampf(res, -0.05, 0.015), res, t)
+			var y := surface_at(w.x, w.z) + lerpf(clampf(res, -0.05, 0.015), res, t)
 			if absf(y - w.y) > 0.001:
 				w.y = y
 				verts[v] = inv * w
@@ -1210,7 +1223,13 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 		print("RNL_PAD_MESH %s moved %d" % [mi.name, moved])
 
 
+## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
+	return surface_at(x, z) - (0.0 if wade_off else Wade.depth_at(x, z))
+
+
+## What the eye sees there: the ground or the water's surface.
+func surface_at(x: float, z: float) -> float:
 	return _grid_at(heights, x, z)
 
 

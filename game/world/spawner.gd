@@ -1251,6 +1251,9 @@ func _level_round(point: Vector3) -> bool:
 func _dry_from(point: Vector3) -> float:
 	if not is_inside_tree():
 		return 0.0
+	# The valley's river and Lake have a depth map, not a middle and a radius.
+	if RnlLayout.active and Wade.wet_at(point.x, point.z):
+		return 0.75
 	for water: Node in get_tree().get_nodes_in_group(&"lake_water"):
 		var at := (water as Node3D).global_position
 		var keep_out := float(water.get_meta(&"pony_keep_out", 0.0))

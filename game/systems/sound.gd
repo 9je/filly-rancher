@@ -269,6 +269,15 @@ const LIBRARY: Dictionary = {
 			"res://assets/audio/world/hoof_metal_4.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -15.0, "pitch_min": 0.94, "pitch_max": 1.07, "loop": false,
 		"volume_jitter_db": 1.5, "no_repeat": true},
+	# Wading (world/wade.gd): a small splash under the hoof.
+	&"hoof_water": {
+		"paths": [
+			"res://assets/audio/world/hoof_water_1.wav",
+			"res://assets/audio/world/hoof_water_2.wav",
+			"res://assets/audio/world/hoof_water_3.wav",
+			"res://assets/audio/world/hoof_water_4.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -14.0, "pitch_min": 0.92, "pitch_max": 1.1, "loop": false,
+		"volume_jitter_db": 1.5, "no_repeat": true},
 	&"delivery_thud": {
 		"paths": ["res://assets/audio/world/delivery_thud.wav"],
 		"bus": BUS_EFFECTS, "volume_db": 0.0, "pitch_min": 0.94, "pitch_max": 1.06, "loop": false},
