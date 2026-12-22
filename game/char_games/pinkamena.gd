@@ -46,6 +46,7 @@ var _said := false
 func begin() -> void:
 	timeout = 38.0
 	show_seconds = 6.4
+	own_faces = true  # Her guests' faces, and hers at the end, are played by hand (_close_up()).
 	replayable = true
 	pace = by_tier(0.5, 0.6, 0.68)
 	grace = by_tier(3.2, 2.5, 2.0)
@@ -368,6 +369,7 @@ func _take_tea(delta: float) -> void:
 	if _sat >= 5.0:
 		_close_up(false)
 		ride_end()
+		own_faces = false
 		win()
 
 

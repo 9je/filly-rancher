@@ -15,7 +15,7 @@ var toward := Vector3.BACK
 var chicks: Array[Node3D] = []
 var homes: Array[Vector3] = []
 var penned: Array[bool] = []
-var burst: Array[float] = []
+var bolt: Array[float] = []
 var wander: Array[Vector3] = []
 var flee_speed := 2.8
 var pen_r := 1.4
@@ -66,7 +66,7 @@ func _setup() -> void:
 		homes.append(at)
 		chicks.append(_chicken(at))
 		penned.append(false)
-		burst.append(0.0)
+		bolt.append(0.0)
 		wander.append(Vector3.ZERO)
 	pony_to(_behind(0, 1.4) + _side_of(0) * 2.5, 4.0)
 
@@ -102,7 +102,7 @@ func step(delta: float, _dist: float) -> void:
 		if flat(chicks[i].global_position, coop) > YARD:
 			# Run off the farm: she flutters back home.
 			chicks[i].global_position = homes[i]
-			burst[i] = 0.0
+			bolt[i] = 0.0
 			pony_act(&"shake")
 			fail()
 			return
@@ -121,7 +121,7 @@ func act() -> void:
 	sound(&"hoof_dirt", player.global_position)
 	for i in chicks.size():
 		if not penned[i] and flat(chicks[i].global_position, player.global_position) < 3.5:
-			burst[i] = 0.5
+			bolt[i] = 0.5
 
 
 func reset_round() -> void:
@@ -203,8 +203,8 @@ func _move_chicks(delta: float, scarer: Vector3) -> void:
 		var v := Vector3.ZERO
 		if scarer != Vector3.INF and flat(c.global_position, scarer) < FLEE_R:
 			v = _flat(c.global_position - scarer) * flee_speed
-		if burst[i] > 0.0:
-			burst[i] -= delta
+		if bolt[i] > 0.0:
+			bolt[i] -= delta
 			v = _flat(c.global_position - scarer) * 5.0 if scarer != Vector3.INF else v
 		if v == Vector3.ZERO:
 			if rng.randf() < delta * 0.6:

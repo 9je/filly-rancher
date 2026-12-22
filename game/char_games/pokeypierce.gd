@@ -37,6 +37,7 @@ var _rest := 0.0
 func begin() -> void:
 	timeout = 34.0
 	show_seconds = 4.6
+	show_lens = false
 	rounds = by_tier([3, 3], [3, 4], [4, 5])
 	assist = by_tier(0.8, 0.6, 0.45)
 

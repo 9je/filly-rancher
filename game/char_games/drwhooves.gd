@@ -1,211 +1,248 @@
 extends "res://char_games/char_game.gd"
-## DOCTOR WHOOVES: hourglasses (his mark), and never enough time. One hourglass at a time
-## glows and starts to drain; run to it and press E to flip it before the sand runs out. Then
-## the next one starts, further off. Run out and it just refills and starts again (soft miss).
-## Three hourglasses.
-## SHOW: his own hourglass starts draining, he dashes over and flips it with sand to spare.
+## DOCTOR WHOOVES: hourglasses (his mark), and never enough time. Four of them stand round the big
+## one, and all four are running out at once. Turn a small one over (E) before its last grain
+## falls; the big one in the middle only fills while all four are running. Which is lowest? The one
+## that shakes. Let one run dry and time stops: some of the big one runs back (soft fail). Fill it.
+## (Rewritten 2026-12-22: it was one lit hourglass after another, run to it, press E.)
+## SHOW: he turns the first two himself, at a gallop.
 
-const NEED := 3
-const SAND := Color(1.0, 0.8, 0.35)
+const SAND := Color(0.98, 0.78, 0.35)
+const LOW := Color(1.0, 0.35, 0.2)
+const REACH := 1.6
 
+var c := Vector3.ZERO
 var posts: Array[Vector3] = []
-var glasses: Array[Node3D] = []
-var tops: Array[Node3D] = []
-var bots: Array[Node3D] = []
-var ring: Node3D
-var active := -1
-var left := 0.0
-var full := 1.0
-var slack := 1.0
-var got := 0
+## {"root", "top", "bot", "left": 0 to 1, "turn"}
+var glasses: Array[Dictionary] = []
+var big: Dictionary = {}
+var full := 0.0
+## Seconds a glass lasts, and seconds to fill the big one.
+var life := 10.5
+var hold := 17.0
 var cool := 0.0
-var _shown := 0
-
-
-var _set_up := false
+var low := -1
+var stopped := 0.0
+var cues: Array[Decal] = []
+var _tick := 0.0
+var _demo := 0
+var _set := false
 
 
 func begin() -> void:
-	pass
+	timeout = 40.0
+	show_seconds = 5.2
+	life = by_tier(10.5, 9.0, 7.8)
+	hold = by_tier(17.0, 19.0, 21.0)
 
 
-## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
-	if not _set_up:
-		_set_up = true
+	if not _set:
+		_set = true
 		_setup()
 	super(delta, dist)
 
 
 func _setup() -> void:
-	show_seconds = 6.0
-	timeout = 30.0
-	if pony != null:
-		pony.set(&"scene_hold", true)
-	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
-	var toward := player.global_position - her
-	toward.y = 0.0
-	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
-	var across := toward.cross(Vector3.UP)
-	# Round one open middle, so every dash is a clear run (N40: they stood behind houses and up
-	# the hill). His own is the nearest to him.
-	var mid := arena(8.0)
-	var plan := [[4.5, -5.5], [-6.0, -1.5], [5.5, 2.5], [-4.0, 6.5]]
-	for p in plan:
-		var at := open_spot(mid + across * p[0] + toward * p[1], 0.9, 6.0, posts, 3.0)
+	c = arena(7.0)
+	big = _glass(c, 2.5, 0.35)
+	big.left = 1.0
+	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z) + PI * 0.25
+	for i in 4:
+		var a := a0 + TAU * i / 4.0
+		var at := open_spot(c + Vector3(sin(a), 0, cos(a)) * 4.7, 0.9, 4.0, posts, 3.6)
 		posts.append(at)
-		model(&"pedestal", at)
-		_hourglass(at + Vector3(0, 1.0, 0))
-	ring = marker(posts[0], Color(1.0, 0.85, 0.3))
-	_start(0)
+		model(&"pedestal", at, 0.8)
+		glasses.append(_glass(at, 1.25, 0.8))
+		var q := ground_cue(at, SAND, 1.15, 1.2)
+		q.visible = false
+		cues.append(q)
+	for i in 4:
+		glasses[i].left = [0.45, 0.62, 0.95, 0.8][i]
+		_sand(glasses[i])
+	_sand(big)
+	pony_to(posts[0].lerp(c, 0.3), 5.0)
+
+
+func _glass(at: Vector3, size: float, up: float) -> Dictionary:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = on_ground(at) + Vector3(0, up + 0.64 * size, 0)
+	root.scale = Vector3.ONE * size
+	part(&"hourglass", root)
+	# The sand: scaled about the neck above, about the floor below.
+	var top := Node3D.new()
+	root.add_child(top)
+	top.position = Vector3(0, 0.02, 0)
+	part(&"sand_top", top)
+	var bot_n := Node3D.new()
+	root.add_child(bot_n)
+	bot_n.position = Vector3(0, -0.52, 0)
+	part(&"sand_bottom", bot_n)
+	tint(top, SAND, 0.25)
+	tint(bot_n, SAND, 0.25)
+	return {"root": root, "top": top, "bot": bot_n, "left": 1.0, "turn": 0.0, "hot": false}
+
+
+func _sand(g: Dictionary) -> void:
+	var a := maxf(float(g.left), 0.02)
+	var b := maxf(1.0 - float(g.left), 0.02)
+	(g.top as Node3D).scale = Vector3.ONE * a
+	(g.bot as Node3D).scale = Vector3.ONE * b
+	(g.top as Node3D).visible = g.left > 0.01
+	(g.bot as Node3D).visible = g.left < 0.99
+
+
+## The four, `delta` seconds on. The lowest shakes, and glows red as it goes.
+func _run(delta: float) -> void:
+	low = 0
+	for i in 4:
+		var g := glasses[i]
+		var r: Node3D = g.root
+		if g.turn > 0.0:
+			# Going over: it swings past and settles.
+			g.turn = maxf(0.0, g.turn - delta / 0.32)
+			r.rotation.z = PI * ease(1.0 - float(g.turn), 0.35) if g.turn > 0.0 else 0.0
+			if g.turn <= 0.0:
+				g.left = 1.0
+				_sand(g)
+			continue
+		g.left = maxf(0.0, float(g.left) - delta / life)
+		_sand(g)
+		var bad := clampf((0.36 - float(g.left)) / 0.3, 0.0, 1.0)
+		r.rotation.z = sin(t * 34.0 + i) * 0.13 * bad
+		cues[i].visible = bad > 0.0
+		cues[i].scale = Vector3.ONE * (1.0 + 0.2 * bad * absf(sin(t * 8.0)))
+		if (bad > 0.0) != bool(g.hot):
+			g.hot = bad > 0.0
+			var col := LOW if g.hot else SAND
+			tint(g.top, col, 0.7 if g.hot else 0.25)
+			tint(g.bot, col, 0.7 if g.hot else 0.25)
+			GroundCueScript.set_color(cues[i], LOW)
+		if g.left < glasses[low].left:
+			low = i
+	# The clock you can hear: quicker as the lowest runs down.
+	_tick -= delta
+	if _tick <= 0.0:
+		_tick = lerpf(0.16, 0.7, clampf(float(glasses[low].left) * 2.0, 0.0, 1.0))
+		sound(&"reel_tick", posts[low])
+
+
+func _turn(i: int) -> void:
+	var g := glasses[i]
+	g.turn = 1.0
+	g.hot = false
+	tint(g.top, SAND, 0.25)
+	tint(g.bot, SAND, 0.25)
+	cues[i].visible = false
+	scene_cue(&"spin_swish", -6.0, 1.2)
+	sound(&"sparkle", posts[i])
+	burst(posts[i] + Vector3(0, 1.7, 0), SAND, 8, 0.06)
 
 
 func demo(delta: float, st: float) -> void:
-	_drain(delta)
-	if _shown == 0 and st >= 0.6:
-		_shown = 1
+	if _demo == 0 and st >= 0.5:
+		_demo = 1
 		say("Allons-y!")
-		pony_to(posts[0] - (posts[0] - pony.global_position).normalized() * 0.8, 4.5)
-	elif _shown == 1 and not pony.call("is_dashing") and st > 1.2:
-		_shown = 2
-		pony_face(posts[0])
+		pony_to(posts[0], 7.0)
+	elif _demo == 1 and (flat(pony.global_position, posts[0]) < 1.4 or st >= 2.0):
+		_demo = 2
 		pony_act(&"rear")
-		_flip(0)
-		active = -1
-		ring.visible = false
+		_turn(0)
+	elif _demo == 2 and st >= 2.7:
+		_demo = 3
+		pony_to(posts[1], 7.5)
+	elif _demo == 3 and (flat(pony.global_position, posts[1]) < 1.4 or st >= 4.4):
+		_demo = 4
+		pony_act(&"rear")
+		_turn(1)
+	_run(delta * 0.6)
+
+
+func demo_focus() -> Vector3:
+	return pony.global_position.lerp(c, 0.35) + Vector3(0, 1.2, 0)
 
 
 func start_play() -> void:
-	_start(1)
+	pony_to(open_spot(c + (posts[0] - c).normalized().rotated(Vector3.UP, 0.8) * 2.3, 0.6, 2.0), 5.0)
 
 
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
-	if pony != null and not pony.call("is_dashing"):
-		pony_face(player.global_position)
-	if active < 0:
+	stopped = maxf(0.0, stopped - delta)
+	if stopped > 0.0:
 		return
-	_drain(delta)
-	if left <= 0.0:
-		sound(&"ui_back", posts[active])
-		pony_act(&"sad")
-		fail()
+	_run(delta)
+	if not pony.call("is_dashing"):
+		pony_face(posts[low])
+	for i in 4:
+		if glasses[i].left <= 0.0 and glasses[i].turn <= 0.0:
+			_dry(i)
+			return
+	var was := int(full * 4.0)
+	full = minf(1.0, full + delta / hold)
+	big.left = 1.0 - full
+	_sand(big)
+	if int(full * 4.0) != was and full < 1.0:
+		# A quarter gone: he can hardly stand it.
+		burst(c + Vector3(0, 2.2, 0), SAND, 12, 0.05)
+		scene_cue(&"okay_sparkle", -4.0, 0.8 + full * 0.5)
+		pony_act(&"hop")
+		show_mood(&"grin", 1.5)
+	if full >= 1.0:
+		burst(c + Vector3(0, 2.4, 0), SAND, 18, 0.25)
+		say("Brilliant! Just in time!")
+		win()
+
+
+func _dry(i: int) -> void:
+	stopped = 0.9
+	full = maxf(0.0, full - 0.25)
+	jolt(0.25)
+	puff(posts[i] + Vector3(0, 1.5, 0), 1.3, Color(1.0, 0.7, 0.4, 0.8))
+	pony_act(&"startle")
+	if misses < 2:
+		say("No no no no no!")
+	fail()
+	_turn(i)
 
 
 func can_act() -> bool:
-	if not _set_up:
-		return false
-	return cool <= 0.0 and active >= 0 and flat(player.global_position, posts[active]) < 1.3
+	return cool <= 0.0 and stopped <= 0.0 and _near() >= 0
+
+
+func _near() -> int:
+	for i in posts.size():
+		if flat(player.global_position, posts[i]) < REACH and glasses[i].turn <= 0.0 and glasses[i].left < 0.85:
+			return i
+	return -1
 
 
 func act() -> void:
-	cool = 0.4
-	var i := active
-	_flip(i)
-	got += 1
+	cool = 0.25
+	_turn(_near())
 	if player.has_method("play_once"):
 		player.call("play_once", &"rear")
-	if got >= NEED:
-		active = -1
-		win()
-		return
-	pony_act(&"hop")
-	_start(i + 1)
 
 
 func reset_round() -> void:
-	# The same glass refills and starts again.
-	if active >= 0:
-		_start(active)
+	for g in glasses:
+		g.left = maxf(float(g.left), 0.3)
 
 
 func make_easier() -> void:
-	slack = 1.7
-	if active >= 0:
-		left *= 1.7
-		full *= 1.7
+	life *= 1.5
 
 
 func bot(want_win: bool) -> Dictionary:
-	if not _set_up:
+	if not _set or phase != &"play" or not want_win:
 		return {}
-	if phase != &"play" or active < 0 or not want_win:
-		return {"to": player.global_position}
-	var at := posts[active]
-	var there := flat(player.global_position, at) < 1.0
-	return {"to": at, "act": there and Engine.get_process_frames() % 2 == 0}
+	var to := posts[low]
+	var way := (player.global_position - to) * Vector3(1, 0, 1)
+	return {"to": to + (way.normalized() if way.length() > 0.1 else Vector3.BACK) * 1.1, "act": can_act() and _near() == low}
 
 
-# --- pieces ---------------------------------------------------------------------------
-
-## Start glass `i` draining: time for a brisk run from where you stand.
-func _start(i: int) -> void:
-	active = i
-	var from: Vector3 = player.global_position if phase == &"play" else pony.global_position
-	full = (1.8 + flat(from, posts[i]) / 3.2) * slack
-	left = full
-	ring.visible = true
-	ring.global_position = posts[i] + Vector3(0, 0.05, 0)
-	for k in glasses.size():
-		_glow(k, k == i)
-	_set_sand(i, 1.0)
-	sound(&"reel_tick", posts[i])
-
-
-func _drain(delta: float) -> void:
-	if active < 0:
-		return
-	left -= delta
-	_set_sand(active, clampf(left / full, 0.0, 1.0))
-	# The ring pulses faster as time runs short.
-	var k := clampf(left / full, 0.0, 1.0)
-	var s := 1.0 + 0.12 * sin(t * lerpf(18.0, 5.0, k))
-	ring.scale = Vector3(s, 1.0, s)
-
-
-func _set_sand(i: int, frac: float) -> void:
-	var a := maxf(frac, 0.02)
-	var b := maxf(1.0 - frac, 0.02)
-	tops[i].scale = Vector3(a, a, a)
-	bots[i].scale = Vector3(b, b, b)
-	tops[i].visible = frac > 0.01
-	bots[i].visible = frac < 0.99
-
-
-func _glow(i: int, on: bool) -> void:
-	for m: Node3D in [tops[i], bots[i]]:
-		tint(m, SAND, 0.6 if on else 0.0)
-
-
-## Turn it over: the sand is all back on top, frozen.
-func _flip(i: int) -> void:
-	var g := glasses[i]
-	var tw := g.create_tween()
-	tw.tween_property(g, "rotation:z", PI, 0.3)
-	tw.tween_callback(func() -> void:
-		g.rotation.z = 0.0
-		_set_sand(i, 1.0)
-		_glow(i, false))
-	sound(&"sparkle", posts[i])
-
-
-func _hourglass(at: Vector3) -> void:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = at + Vector3(0, 0.95, 0)
-	root.scale = Vector3(1.5, 1.5, 1.5)
-	part(&"hourglass", root)
-	# The sand: scaled about the neck above, about the floor below.
-	var pivot_t := Node3D.new()
-	root.add_child(pivot_t)
-	pivot_t.position = Vector3(0, 0.02, 0)
-	part(&"sand_top", pivot_t)
-	var pivot_b := Node3D.new()
-	root.add_child(pivot_b)
-	pivot_b.position = Vector3(0, -0.52, 0)
-	part(&"sand_bottom", pivot_b)
-	tint(pivot_t, SAND)
-	tint(pivot_b, SAND)
-	glasses.append(root)
-	tops.append(pivot_t)
-	bots.append(pivot_b)
+## He runs once round his own good time.
+func ending(s: float, d: float) -> void:
+	super(s, d)
+	var r: Node3D = big.root
+	r.rotation.y += d * 9.0 * maxf(0.0, 1.0 - s)

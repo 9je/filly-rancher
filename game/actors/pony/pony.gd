@@ -1315,6 +1315,8 @@ func _update_mood() -> void:
 ## shapes, PonyFace's ears and painted lids carry the mood as before.
 const FACE_NEAR := 9.0
 const FACE_FAR := 11.0
+## Farther while you play her game: she is one pony, and her face is how you know it is going well.
+const GAME_FACE := 1.8
 const MOOD_FACES := {
 	PonyFace.Mood.NEUTRAL: &"neutral", PonyFace.Mood.HAPPY: &"happy", PonyFace.Mood.SAD: &"sad",
 	PonyFace.Mood.SCARED: &"worried", PonyFace.Mood.ANGRY: &"angry", PonyFace.Mood.COY: &"coy",
@@ -1343,7 +1345,7 @@ func show_face(face: StringName, seconds: float, asked := true) -> void:
 func _field_face(face: PonyFace) -> void:
 	var worn := _acting != null and is_instance_valid(_acting)
 	var near := detail == Detail.FULL and _player != null and is_instance_valid(_player) \
-		and _player.global_position.distance_to(global_position) < (FACE_FAR if worn else FACE_NEAR)
+		and _player.global_position.distance_to(global_position) < (FACE_FAR if worn else FACE_NEAR) * (GAME_FACE if scene_hold else 1.0)
 	if not near:
 		if worn:
 			_acting.drop()

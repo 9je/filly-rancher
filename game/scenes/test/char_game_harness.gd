@@ -52,6 +52,7 @@ var _since_press := 0.0
 var _ended := false
 var _ask_at := -1.0
 var _asked := false
+var _outro := 0.0
 
 
 func _initialize() -> void:
@@ -179,7 +180,8 @@ func _process(delta: float) -> bool:
 	if _ended:
 		return true
 	_t += delta
-	_drive(delta)
+	if not _game.won:
+		_drive(delta)
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
 	_game._process_game(delta, d)
 	if _ask_at >= 0.0 and _game.phase == &"play" and _game.play_t >= _ask_at and not _game.done:
@@ -201,6 +203,12 @@ func _process(delta: float) -> bool:
 		if img != null:
 			img.save_png(_shot)
 			print("CHARGAME_SHOT ", _shot)
+	if _game.won and _mode == "win" and _outro < _game.outro_seconds():
+		# Her ending, played out as the host does (encounters.gd).
+		_outro += delta
+		_t -= delta
+		_game.outro_step(delta)
+		return false
 	if _game.won:
 		if _mode == "win" and _t > 45.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
 			_end(false, "won, but took %.0f s (target 20-40)" % _t)
@@ -247,6 +255,8 @@ func _drive(delta: float) -> void:
 		_:
 			b = _game.bot(_mode == "win")
 	var to: Vector3 = b.get("to", Vector3.INF)
+	if _game.waiting() and _mode != "idle":
+		to = _pony.global_position
 	var v := Vector3.ZERO
 	if to != Vector3.INF:
 		var d := to - _player.global_position

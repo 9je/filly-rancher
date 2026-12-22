@@ -59,6 +59,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 25.0
 	show_seconds = 3.6
+	show_lens = false
 	aim_deg = by_tier(AIM_DEG, 7.0, 5.5)
 	hold_need = by_tier(HOLD, 0.6, 0.8)
 	var c := arena(3.0)

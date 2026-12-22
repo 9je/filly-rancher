@@ -145,8 +145,10 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		g.call("begin")
 		return
 	if bool(g.get(&"won")):
-		# The shared flourish has played; her catch moment next (Hunt._win).
-		if float(g.get(&"t")) - float(g.get_meta(&"won_t", float(g.get(&"t")))) >= CHEER_SECONDS:
+		# Her own ending plays out (CharGame.ending()); her catch moment next (Hunt._win).
+		if g.has_meta(&"won_t"):
+			g.call("outro_step", delta)
+		if float(g.get(&"t")) - float(g.get_meta(&"won_t", float(g.get(&"t")))) >= float(g.call("outro_seconds")):
 			_char_end(pony)
 			if win.is_valid():
 				win.call(pony)
