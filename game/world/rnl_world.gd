@@ -851,7 +851,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	var c := box.get_center()
 	# The two widest lavender peaks reach right over the valley's west: their foot is 160 m off, and
 	# they stood in every sky as one flat purple wedge with a ruled edge (Derpy's film, 2026-12-22).
-	var skin := mi.mesh.surface_get_material(0)
+	var skin: Material = mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null
 	if skin != null and String(skin.resource_name).contains("skybox_mountain_02") and box.size.x > 600.0 \
 			and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(60.0).has_point(Vector2(-60, 0)):
 		print("RNL_WORLD wide peak hidden: ", mi.name)
@@ -862,7 +862,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	# The snow mountain behind the north field is a peak drawn to be seen from kilometres off: up
 	# close it is a wall 136 m high with upright sides, whatever its color. Gone (2026-12-22).
 	# So is the one behind the south hills, 137 m from the Market.
-	var first := mi.mesh.surface_get_material(0)
+	var first := skin
 	if first != null and ((String(first.resource_name).contains("skybox_mountain_01") \
 			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"])) \
 			or (String(first.resource_name).contains("skybox_mountain_03") and box.size.x <= 310.0)):

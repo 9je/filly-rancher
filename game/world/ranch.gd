@@ -11501,6 +11501,7 @@ func _v1_tick(delta: float) -> void:
 	_arrival(delta)
 	_derpy_find()
 	_gate_lures(delta)
+	_tick_shut_ponies(delta)
 	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
@@ -11825,6 +11826,35 @@ func _tour_beat(place: Vector3, line: String) -> void:
 ## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
 ## or hear but can't reach yet"): behind each locked gate, two of that zone's characters graze
 ## within sight of it. Checked every few seconds; a pony already near the gate stays.
+## THE PONIES OF A SHUT AREA STAY OUT OF SIGHT (2026-12-22, when the fence rings went): you can walk
+## in, but nopony lives there yet except the two by its arch. Opening it brings them out.
+const ASLEEP := &"area_asleep"
+var _asleep_t := 0.0
+
+
+func _tick_shut_ponies(delta: float) -> void:
+	_asleep_t -= delta
+	if _asleep_t > 0.0 or spawner == null or Cinematic.is_playing():
+		return
+	_asleep_t = 0.5
+	for p: CharacterBody3D in spawner.get_spawned():
+		if not is_instance_valid(p) or p.is_in_group(&"penned"):
+			continue
+		var out := not _behind_shut_gate(p.global_position)
+		if not out:
+			for fence in _region_fence_cache:
+				if not fence.is_open() and fence.gate_point(-6.0).distance_to(p.global_position) < LURE_NEAR:
+					out = true
+		if out and p.has_meta(ASLEEP):
+			p.remove_meta(ASLEEP)
+			p.visible = true
+			p.process_mode = Node.PROCESS_MODE_INHERIT
+		elif not out and p.visible and not p.has_meta(ASLEEP):
+			p.set_meta(ASLEEP, true)
+			p.visible = false
+			p.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 const LURE_COUNT := 2
 const LURE_NEAR := 14.0
 var _lure_t := 0.0
