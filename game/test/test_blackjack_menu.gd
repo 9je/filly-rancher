@@ -147,13 +147,15 @@ func test_a_dealer_who_busts_is_said_to_bust() -> void:
 		assert_false(line.to_lower().contains("stand"), line)
 
 
-func test_the_deal_animates_card_by_card_and_refuses_actions_meanwhile() -> void:
+func test_the_deal_animates_card_by_card_and_holds_actions_meanwhile() -> void:
 	_menu.show_hand(_live().view(), 0, 50)
 	assert_true(_menu.animating())
 	assert_lt(_menu.shown_player_cards().size(), 2, "the cards arrive one at a time")
-	for b: Dictionary in _menu.stage_buttons():
-		assert_false(bool(b["enabled"]), "%s waits for the deal" % b["id"])
+	watch_signals(_menu)
+	_menu.on_stage_hit(_menu.button_index(&"stand"))
+	assert_signal_not_emitted(_menu, "action_requested", "the press waits for the deal")
 	_menu.finish_animation()
+	assert_signal_emitted_with_parameters(_menu, "action_requested", [RoundScript.Action.STAND])
 	assert_false(_menu.animating())
 	assert_eq(_menu.shown_player_cards().size(), 2)
 
@@ -309,3 +311,60 @@ func test_hit_stays_live_through_both_hands_of_a_split() -> void:
 	if not hand.is_settled():
 		assert_eq(hand.active_hand(), 1, "on to the second hand")
 		assert_true(_menu.activate(&"hit"), "Hit on the second hand of a split")
+
+
+# --- N50: Double and Split, every time ----------------------------------------------------------
+
+func _live_plain() -> RoundScript:
+	return _find(func(h) -> bool: return not h.is_settled() \
+		and not h.can_split() and BlackjackScript.hand_total(h.player) < 10)
+
+
+func test_a_dead_double_or_split_says_why() -> void:
+	var hand := _live_plain()
+	_push(hand)
+	assert_eq(_menu.blocked_reason(&"double"), "")
+	assert_eq(_menu.blocked_reason(&"split"), "Needs a pair")
+	_chips = 10
+	assert_false(_menu.button_enabled(&"double"))
+	assert_eq(_menu.blocked_reason(&"double"), "Needs 50 bits")
+	_chips = 500
+	hand.hit()
+	_push(hand)
+	assert_false(_menu.button_enabled(&"double"))
+	assert_eq(_menu.blocked_reason(&"double"), "First 2 cards only")
+
+
+func test_a_double_pressed_while_the_cards_slide_is_played_when_they_land() -> void:
+	var hand := _live_plain()
+	watch_signals(_menu)
+	_menu.show_hand(hand.view(), 0, hand.total_staked())
+	assert_true(_menu.animating())
+	_menu.on_stage_hit(_menu.button_index(&"double"))
+	assert_signal_not_emitted(_menu, "action_requested")
+	_menu.finish_animation()
+	assert_signal_emitted_with_parameters(_menu, "action_requested", [RoundScript.Action.DOUBLE])
+
+
+func test_the_cursor_stays_on_double_when_the_cards_land() -> void:
+	var hand := _live_plain()
+	_menu.show_hand(hand.view(), 0, hand.total_staked())
+	_menu.focus_on(&"double")
+	_menu.finish_animation()
+	assert_eq(String(_menu.focused_id()), "double")
+
+
+func test_double_works_on_each_split_hand() -> void:
+	var hand := _find(func(h) -> bool:
+		if not h.can_split():
+			return false
+		h.split()
+		return h.active_hand() == 0 and not h.is_settled() \
+			and BlackjackScript.hand_total(h.hand_cards(1)) < 21)
+	hand.split()
+	_push(hand)
+	assert_true(_menu.button_enabled(&"double"), "hand one")
+	hand.double_down()
+	_push(hand)
+	assert_eq(_menu.active_hand(), 1)
+	assert_true(_menu.button_enabled(&"double"), "hand two")

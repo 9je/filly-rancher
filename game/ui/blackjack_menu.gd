@@ -114,6 +114,8 @@ var _hole_up := false
 var _banner := 0.0
 var _dealing := false
 var _held_chips := -1
+## The move pressed while a card was still sliding: played the moment it lands.
+var _queued: StringName = &""
 var _tween: Tween = null
 
 
@@ -229,13 +231,47 @@ func can_deal() -> bool:
 
 
 func can_double() -> bool:
-	return hand_live() and not _dealing and bool(_view.get("can_double", false)) \
-		and _purse() >= int(_view.get("stake", 0))
+	return not _dealing and _double_open()
 
 
 func can_split() -> bool:
-	return hand_live() and not _dealing and bool(_view.get("can_split", false)) \
-		and _purse() >= int(_view.get("stake", 0))
+	return not _dealing and _split_open()
+
+
+## What the hand and the purse allow, whatever is still sliding across the felt.
+func _double_open() -> bool:
+	return hand_live() and bool(_view.get("can_double", false)) and _covers_stake()
+
+
+func _split_open() -> bool:
+	return hand_live() and bool(_view.get("can_split", false)) and _covers_stake()
+
+
+func _covers_stake() -> bool:
+	return _purse() >= int(_view.get("stake", 0))
+
+
+## THE REASON ON A DEAD BUTTON (playtest 2026-12-21 N50): two or three words, or "" when the
+## move is open.
+func blocked_reason(id: StringName) -> String:
+	if not hand_live():
+		return ""
+	var block: int = RoundScript.Block.NONE
+	match id:
+		&"double":
+			block = int(_view.get("double_block", RoundScript.Block.NONE))
+		&"split":
+			block = int(_view.get("split_block", RoundScript.Block.NONE))
+		_:
+			return ""
+	match block:
+		RoundScript.Block.FIRST_TWO:
+			return "First 2 cards only"
+		RoundScript.Block.NO_PAIR:
+			return "Needs a pair"
+		RoundScript.Block.SPLIT_ONCE:
+			return "Already split"
+	return "" if _covers_stake() else "Needs %d bits" % int(_view.get("stake", 0))
 
 
 ## The hand she is playing in a split round (0 otherwise).
@@ -376,10 +412,10 @@ func stage_buttons() -> Array[Dictionary]:
 	if _tab != Tab.TABLE:
 		return out
 	if hand_live():
-		out.append({"id": &"hit", "rect": HIT, "enabled": not _dealing})
-		out.append({"id": &"stand", "rect": STAND, "enabled": not _dealing})
-		out.append({"id": &"double", "rect": DOUBLE, "enabled": can_double()})
-		out.append({"id": &"split", "rect": SPLIT, "enabled": can_split()})
+		out.append({"id": &"hit", "rect": HIT, "enabled": true})
+		out.append({"id": &"stand", "rect": STAND, "enabled": true})
+		out.append({"id": &"double", "rect": DOUBLE, "enabled": _double_open()})
+		out.append({"id": &"split", "rect": SPLIT, "enabled": _split_open()})
 		return out
 	for i: int in CHIPS.size():
 		out.append({"id": StringName("stake:%d" % i), "rect": stake_chip_rect(i),
@@ -392,6 +428,13 @@ func stage_buttons() -> Array[Dictionary]:
 
 func activate(id: StringName) -> bool:
 	var name: String = String(id)
+	# A MOVE PRESSED WHILE A CARD IS STILL SLIDING IS HELD, not thrown away: it plays the
+	# moment the card lands.
+	if _dealing and hand_live() and id in [&"hit", &"stand", &"double", &"split"]:
+		if not button_enabled(id):
+			return false
+		_queued = id
+		return true
 	if name.begins_with("stake:"):
 		var index: int = int(name.substr(6))
 		if index < 0 or index >= CHIPS.size() or not can_add(CHIPS[index]):
@@ -467,6 +510,9 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 	_won = maxi(0, won)
 	_dealing = true
 	_held_chips = maxi(0, _purse() - _won)
+	_queued = &""
+	if fresh:
+		_selected = maxi(0, button_index(_default_focus()))
 	_tween = create_tween()
 	if fresh:
 		_shown_player = 0
@@ -508,8 +554,15 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 		_dealing = false
 		_held_chips = -1
 		_fit_stake()
-		_selected = maxi(0, button_index(_default_focus()))
-		refresh())
+		# HER CURSOR STAYS WHERE SHE PUT IT while the hand goes on (N50: it jumped back to
+		# Hit as each card landed, so a Double pressed on the beat dealt a Hit instead).
+		if not hand_live() or not button_enabled(focused_id()):
+			_selected = maxi(0, button_index(_default_focus()))
+		refresh()
+		var next: StringName = _queued
+		_queued = &""
+		if next != &"" and hand_live() and button_enabled(next):
+			activate(next))
 	# A PUSH INTO A CLOSED TABLE LANDS AT ONCE: nobody is watching, and a felt left mid
 	# animation would refuse the next bet when it is opened.
 	if not is_open():
@@ -720,10 +773,8 @@ func paint(ci: Control) -> void:
 		PaintScript.kit_button(ci, HIT, "Hit", true, button_enabled(&"hit"), is_lit(&"hit"))
 		PaintScript.kit_button(ci, STAND, "Stand", false, button_enabled(&"stand"),
 			is_lit(&"stand"))
-		PaintScript.kit_button(ci, DOUBLE, "Double", false, button_enabled(&"double"),
-			is_lit(&"double"))
-		PaintScript.kit_button(ci, SPLIT, "Split", false, button_enabled(&"split"),
-			is_lit(&"split"))
+		_paint_move(ci, numeral_font, DOUBLE, "Double", &"double")
+		_paint_move(ci, numeral_font, SPLIT, "Split", &"split")
 	else:
 		for i: int in CHIPS.size():
 			var box: Rect2 = stake_chip_rect(i)
@@ -753,6 +804,19 @@ func paint(ci: Control) -> void:
 	if banner_up():
 		_paint_banner(ci, title_font, numeral_font, t)
 	paint_focus(ci)
+
+
+## Double or Split: the kit's button, and when it is dead, why, in two words under its name.
+func _paint_move(ci: Control, font: Font, rect: Rect2, caption: String, id: StringName) -> void:
+	var why: String = blocked_reason(id)
+	if why.is_empty():
+		PaintScript.kit_button(ci, rect, caption, false, button_enabled(id), is_lit(id))
+		return
+	PaintScript.kit_button(ci, rect, "", false, false, is_lit(id))
+	PaintScript.label(ci, MenuStyleScript.title_font(), Rect2(rect.position + Vector2(12.0, 8.0),
+		Vector2(rect.size.x - 24.0, 38.0)), caption, 26, Color(1.0, 1.0, 1.0, 0.5))
+	PaintScript.label(ci, font, Rect2(rect.position + Vector2(10.0, 46.0),
+		Vector2(rect.size.x - 20.0, 28.0)), why, 20, PaintScript.GOLD)
 
 
 ## The wall behind the dealer: a velvet drape in the hall's plum with gold-lit folds, so he
