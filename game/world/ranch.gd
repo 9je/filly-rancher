@@ -11948,12 +11948,11 @@ func _onboarding_state() -> Dictionary:
 	st["bag_has_pony_no_pen"] = bagged > 0 and pens == 0
 	st["gems_in_pouch"] = _game_state.gems.total() > 0 if _game_state.gems.has_method("total") else false
 	st["bag_full"] = storage != null and storage.is_full()
-	var news := false
-	for id: StringName in people.npcs:
-		var n: Node3D = people.npcs[id]
-		if n.global_position.distance_to(player.global_position) < 9.0 and people.has_news(id):
-			news = true
-	st["npc_has_news"] = news and has_scoop
+	# ONLY WHEN E WOULD TALK (2026-12-22, filmed: "Press E to talk" under "Pen Sweetie Belle").
+	# It used to show for anypony with news within 9 m, whatever E did there.
+	var e_does: Dictionary = current_interaction()
+	st["npc_has_news"] = has_scoop and int(e_does.get("kind", -1)) == InteractionScript.Kind.TALK \
+		and not bool(e_does.get("companion", false))
 	return st
 
 

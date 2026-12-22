@@ -241,8 +241,10 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 noon (trust this over the lines below):
-- Merged and filmed: Trixie's Vanishing Cabinet, Fluttershy's strays (world/strays.gd). Being built by helpers in their own worktrees: Octavia's canceled recital (wt-story), the catching games' polish (wt-games2), loading time and stutter (wt-lag2). Review, merge from the main checkout, test, push.
+NEWEST, 2026-12-22 14:00 (trust this over the lines below):
+- Pushed at e742db60: games polish round 1, loading 48 -> 22 s, Octavia's recital, the opening rebuilt (first_minutes.gd plays it: welcome, tour with Tumble, Carrot Top placed as the first pony, two ponies sent home), the goodbye at Sunny Acres (sendoff_film.gd), her face over the question, the Mayor's and Tumble's voices.
+- Helpers in their own worktrees: wt-games2 (games round 2), wt-lag3 (dusk, dawn and after-casino stutter), wt-story (Derpy's mail thread). Review, merge from the main checkout, test, push. The owner wants hard work with subagents until Wednesday 2026-12-23 20:00 EST.
+- Waiting on the owner: a verdict by ear on the voices; the vast.ai key should be rotated; `claude auth login` before 12-25.
 - Look: dusk is a golden hour, night has ink-dark outlines and amber windows, foam where a pony wades, no bloom haze by day (sky_rig.gd, glow_probe.gd).
 - Voices: nine ponies have trained voices. New lines: tools/voice_say.py, then tools/voice_pick.py, then --import. tools/voice_missing.py lists what is missing. After wt-games2 merges: Applejack's "Yee-haw!" becomes "Now that's how it's done!", Pinkie's "Found me!" becomes "You found me!" (both takes exist). Clips with sound were sent to the owner 12-22 for a verdict by ear; none yet.
 - Recording with sound: --write-movie (see scenes/test/strays_film.gd and visit_ingame.gd). A slow recording lets the automatic preset drop to Low mid-film.

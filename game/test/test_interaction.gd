@@ -343,6 +343,10 @@ func test_at_a_built_pen_s_gate_the_ranch_offers_the_pen() -> void:
 	var chosen: Dictionary = ranch.current_interaction()
 	assert_eq(int(chosen.get("kind", -1)), InteractionScript.Kind.PEN_MOVE_IN,
 		"the nearer square of ground she is standing in is the one E means")
+	# 2026-12-22, filmed: "Press E to talk" stood under "Pen Sweetie Belle", Tumble near with news.
+	ranch.get("_game_state").story.set_flag("has_scoop")
+	assert_false(bool(ranch.call("_onboarding_state")["npc_has_news"]),
+		"no tip says E talks while E pens a pony")
 	# FINAL REVIEW F2. A built pen offers PEN_MOVE_IN, never PLOT_BUILD, so no slot should
 	# wear a ghost here at all -- least of all the empty neighbour 4.60 m away, which used to
 	# green a build footprint under a press that would pen a pony instead.
@@ -464,3 +468,5 @@ func test_a_companion_steps_aside_for_the_dye_vat() -> void:
 	vat.global_position.x += 40.0
 	assert_eq(int(ranch.current_interaction().get("kind", InteractionScript.Kind.NONE)),
 		InteractionScript.Kind.TALK, "with no site in reach, she can still be talked to")
+	ranch.get("_game_state").story.set_flag("has_scoop")
+	assert_false(bool(ranch.call("_onboarding_state")["npc_has_news"]), "small talk needs no teaching")
