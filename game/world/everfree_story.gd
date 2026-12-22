@@ -23,7 +23,7 @@ const FOUND := "wood_found"
 const WOLVES: Array[Vector2] = [Vector2(4.4, 17), Vector2(-8.6, 29), Vector2(-1.4, 39), Vector2(-7.6, 49), Vector2(4.6, 57.5),
 	Vector2(0.4, 71.5), Vector2(19.6, 81.5), Vector2(12.0, 89.5), Vector2(1.2, 93)]
 ## The three that lie by the bridge and do not wait to be woken.
-const PACK: Array[Vector2] = [Vector2(-7.4, 96.5), Vector2(3.4, 97.5), Vector2(-2.6, 93.0)]
+const PACK: Array[Vector2] = [Vector2(-5.0, 98.6), Vector2(3.4, 97.5), Vector2(-2.6, 93.0)]
 ## Dry leaves over the middle of the wood: there is a way through them, not a straight one.
 const LEAVES: Array[Vector2] = [Vector2(-3.4, 33.6), Vector2(-5.0, 33.9), Vector2(-6.6, 33.5), Vector2(-8.2, 36.8), Vector2(-6.6, 37.2),
 	Vector2(-5.0, 37.0), Vector2(-3.6, 40.8), Vector2(-2.2, 40.4), Vector2(-5.2, 41.0), Vector2(-7.8, 44.2), Vector2(-6.2, 44.6), Vector2(-4.6, 44.4),
@@ -376,6 +376,7 @@ func _they_come() -> void:
 	_busy = true
 	for i in _pack.size():
 		_pack[i].call("reset")
+		_pack[i].set_physics_process(false)
 	var o: Vector3 = deep.get("o")
 	var p := player.global_position
 	var tw := create_tween()
@@ -390,6 +391,7 @@ func _they_come() -> void:
 		{"freeze": [player], "host": ranch})
 	_busy = false
 	for i in _pack.size():
+		_pack[i].set_physics_process(true)
 		_pack[i].call("hunt", [0.98, 0.94, 1.03][i])
 	# And he runs.
 	_s = maxf(_s, _s_at(p.z - o.z + 5.0))
@@ -470,7 +472,8 @@ func _stamp() -> void:
 	for w in _pack:
 		w.visible = false
 		w.set_process(false)
-	_s = maxf(_s, _s_at(137.0))
+	_s = maxf(_s, _s_at(140.0))
+	ranch.call("_place_player", _at(HALL.x, 136.4, 0.1), PI)
 	_busy = false
 
 

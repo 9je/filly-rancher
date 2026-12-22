@@ -126,6 +126,8 @@ func h(x: float, z: float) -> float:
 	# The castle's hill, a little over the far edge.
 	y += 1.2 * smoothstep(134.0, 142.0, z)
 	var g := smoothstep(GORGE.x - 1.0, GORGE.x + 3.0, z) * (1.0 - smoothstep(GORGE.y - 3.0, GORGE.y + 1.0, z))
+	# It closes at both ends, out of the way: open, the end of the ground showed.
+	g *= 1.0 - smoothstep(24.0, 38.0, absf(x - BRIDGE_X))
 	return lerpf(y, -GORGE_DEEP, g)
 
 
