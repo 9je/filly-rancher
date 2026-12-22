@@ -209,7 +209,13 @@ func _build_mirror(at: Vector3, face: Vector3) -> void:
 
 ## An open glass burns bright and its ring of light draws in as it closes; the rest are glass.
 func _animate() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for i in MIRRORS:
+		# The one you just flew out of stands between you and the lens: it steps aside until the
+		# lens has come round its front.
+		if cam != null:
+			var rel := cam.global_position - mirrors[i]
+			(glass[i].get_parent() as Node3D).visible = not (rel.dot(faces[i]) < 0.3 and flat(cam.global_position, mirrors[i]) < 4.0)
 		var on := i == cur and st == &"open" and phase == &"play"
 		var w := waves[i]
 		w.visible = on

@@ -149,7 +149,8 @@ var pause_on_focus_loss := true
 var pony_chatter := false
 ## HOOF HOP: hold jump to hop again on every landing (CS:GO bhop servers' autohop). Off, each
 ## hop needs its own press, timed to the landing (game/actors/player/player.gd AIR_WISH_CAP).
-var autohop := true
+## Off by default since 2026-12-21 (N19); saved under a new key, so every install starts off.
+var autohop := false
 ## SESSION LOG (OVERHAUL 4f): opt-in. On, the game writes what happened in play (day, area,
 ## money, ponies caught and delivered, dialogue read or skipped, errors) to a local file in
 ## user://session_logs/, so a playtest leaves data to read. Nothing leaves the computer.
@@ -232,7 +233,7 @@ func load_from(path: String = "") -> void:
 	if not text_size in TEXT_SIZES:
 		text_size = 100
 	camera_shake = bool(cfg.get_value(SECTION, "camera_shake", camera_shake))
-	autohop = bool(cfg.get_value(SECTION, "autohop", autohop))
+	autohop = bool(cfg.get_value(SECTION, "autohop_hold", autohop))
 	session_log = bool(cfg.get_value(SECTION, "session_log", session_log))
 	pony_chatter = bool(cfg.get_value(SECTION, "pony_chatter", pony_chatter))
 	pause_on_focus_loss = bool(cfg.get_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss))
@@ -281,7 +282,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "show_guide", show_guide)
 	cfg.set_value(SECTION, "text_size", text_size)
 	cfg.set_value(SECTION, "camera_shake", camera_shake)
-	cfg.set_value(SECTION, "autohop", autohop)
+	cfg.set_value(SECTION, "autohop_hold", autohop)
 	cfg.set_value(SECTION, "session_log", session_log)
 	cfg.set_value(SECTION, "pony_chatter", pony_chatter)
 	cfg.set_value(SECTION, "pause_on_focus_loss", pause_on_focus_loss)

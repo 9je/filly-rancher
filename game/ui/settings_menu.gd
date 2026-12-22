@@ -380,7 +380,7 @@ func _specs() -> Array:
 			[&"camera_shake", "Camera shake", Kind.TOGGLE,
 				"The camera's little kick in the big moments: a crash, a stomp, a boom."],
 			[&"autohop", "Autohop", Kind.TOGGLE,
-				"Hold jump to hop again the moment you land. Strafe with the mouse in the air to go faster."],
+				"Hold jump to hop again the moment you land. Off: tap it as you land to keep your speed."],
 			[&"pause_on_focus_loss", "Pause when you switch away", Kind.TOGGLE,
 				"Switch to another window and the ranch waits for you under the pause menu."],
 			[&"session_log", "Session log", Kind.TOGGLE,

@@ -303,18 +303,36 @@ const AIR_STEER_DEG := 150.0
 ## cos(60 degrees): a held key further off her flight than this is a strafe, not a steer.
 const AIR_STEER_CONE := 0.5
 ## Metres a second she loses each second of a hop with no key held.
-const AIR_DRAG := 1.5
+## 0 since 2026-12-21 (N11: "he has to hold w and that doesn't feel source like"): a hop keeps
+## its speed whatever is held, as Source's does. The F9 slider stays.
+const AIR_DRAG := 0.0
+## THE TAP IS TIMED (N19: "make bhopping harder like hit space like csgo"; autohop is off by
+## default now). A press this close before the landing is clean and keeps every bit of speed;
+## earlier ones still hop, down to HOP_SLOPPY of what she had above her run. A late press has
+## already met the ground's friction.
+const HOP_CLEAN := 0.06
+const HOP_SLOPPY := 0.6
 
 
 ## The live hop cap (F9 "Hop speed cap"; HOP_MAX by default).
 static func hop_max() -> float:
 	return TuningScript.f(&"player.hop_max")
 ## Hold jump to hop on every landing (Settings, "Autohop"; the ranch copies it in).
-var autohop := true
+var autohop := false
 ## Set by the ranch every tick: true in the Palace hall, under a menu or in a conversation.
 var hop_blocked := false
 ## Hop landings so far (each landing she leaves again at once), for the probe and the tests.
 var hop_count := 0
+
+
+## Her speed through a landing whose jump was pressed `age` seconds before it: what she has over
+## `run` is kept whole inside HOP_CLEAN, less the earlier the press.
+static func hop_landing(vel_h: Vector3, run: float, age: float, buffer: float) -> Vector3:
+	var speed := vel_h.length()
+	if speed <= run or age <= HOP_CLEAN or buffer <= HOP_CLEAN:
+		return vel_h
+	var keep := lerpf(1.0, HOP_SLOPPY, clampf((age - HOP_CLEAN) / (buffer - HOP_CLEAN), 0.0, 1.0))
+	return vel_h * ((run + (speed - run) * keep) / speed)
 
 
 ## One tick of Source air acceleration: `vel_h` (horizontal) accelerated toward unit
@@ -911,10 +929,12 @@ func _physics_process(delta: float) -> void:
 	# skips this tick's friction below so the speed carries.
 	var hopping := hop_active()
 	var hop_jump := false
+	var press_age := 0.0
 	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump") \
 		and not _jump_swallowed
 	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
 		velocity.y = sqrt(2.0 * absf(get_gravity().y) * TuningScript.f(&"player.jump_height"))
+		press_age = 0.0 if autohop_now else jump_buffer - _jump_buffered
 		_jump_buffered = 0.0
 		_coyote_left = 0.0
 		hop_jump = hopping and on_floor
@@ -947,6 +967,7 @@ func _physics_process(delta: float) -> void:
 		# adds AIR_WISH_CAP. The take-off is still on the ground, so it brings her up to her
 		# ground speed in the held direction; anything faster (a hop chain) is kept.
 		if hop_jump:
+			horizontal = hop_landing(horizontal, top_speed, press_age, jump_buffer)
 			horizontal = take_off(horizontal, direction, top_speed * wish_magnitude)
 		# Source air movement (AIR_WISH_CAP); the take-off tick counts as air, which is what
 		# skips the ground's friction on a hop.

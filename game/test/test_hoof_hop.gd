@@ -119,7 +119,7 @@ func _stand_up(floor_size := 400.0) -> void:
 	_world.add_child(_player_node)
 	# The player's own rig made its camera current in its _ready; the test's camera steers.
 	_camera.current = true
-	# The ranch is not here to copy the setting in, so this is the default.
+	# Held jump hops for these (the setting); a timed tap has its own test.
 	_player_node.set("autohop", true)
 
 
@@ -313,11 +313,24 @@ func test_the_strafe_chain_gains_as_before_with_steer_on() -> void:
 	assert_gt(vel.length(), SPRINT + 2.0, "four strafed hops still gain over two m/s")
 
 
+## N19: a tap close to the landing keeps every bit of speed, an early one loses some of what she
+## had over her run, never the run itself.
+func test_a_clean_tap_keeps_the_speed_and_a_sloppy_one_does_not() -> void:
+	var fast := Vector3(0.0, 0.0, -12.0)
+	assert_eq(PlayerScript.hop_landing(fast, 6.0, 0.0, 0.12), fast, "on the landing")
+	assert_eq(PlayerScript.hop_landing(fast, 6.0, PlayerScript.HOP_CLEAN, 0.12), fast, "just before it")
+	assert_almost_eq(PlayerScript.hop_landing(fast, 6.0, 0.12, 0.12).length(),
+		6.0 + 6.0 * PlayerScript.HOP_SLOPPY, 0.01, "as early as a press can be")
+	var slow := Vector3(0.0, 0.0, -5.0)
+	assert_eq(PlayerScript.hop_landing(slow, 6.0, 0.12, 0.12), slow, "a plain run's jump is untouched")
+
+
 func test_with_no_key_held_a_hop_sheds_speed() -> void:
 	var v := Vector3(0.0, 0.0, -10.0)
 	var after := v
 	for i in 60:
-		after = PlayerScript.air_drag(after, Vector3.ZERO, PlayerScript.AIR_DRAG, DT)
-	assert_almost_eq(after.length(), 10.0 - PlayerScript.AIR_DRAG, 0.01, "AIR_DRAG m/s a second")
+		after = PlayerScript.air_drag(after, Vector3.ZERO, 1.5, DT)
+	assert_almost_eq(after.length(), 10.0 - 1.5, 0.01, "the drag slider's m/s a second")
+	assert_eq(PlayerScript.AIR_DRAG, 0.0, "and none as shipped (N11: never made to hold W)")
 	assert_eq(PlayerScript.air_drag(v, Vector3.RIGHT, PlayerScript.AIR_DRAG, DT), v,
 		"a key held is not drag (strafing keeps every bit)")
