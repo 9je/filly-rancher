@@ -93,7 +93,10 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		])
 		return null
 
+	var c := BootClock.now()
 	var scene: Resource = load(model_path)
+	BootClock.big("pony model " + model_path, c)
+	c = BootClock.lap("pony load", c)
 	if scene == null or not (scene is PackedScene):
 		push_error("PonyVisuals.build: pony '%s' model_path '%s' did not load as a PackedScene" % [
 			data.id, model_path
@@ -116,7 +119,9 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 	for kind in parts:
 		if parts[kind] != &"":
 			PartGraftScript.graft(pony, kind, parts[kind])
+	c = BootClock.lap("pony instantiate", c)
 	PonyRigScript.attach_hair_simulation(pony)
+	c = BootClock.lap("pony hair", c)
 	# Hooves on the ground under them, not on the flat floor the clips were authored on.
 	for sk: Skeleton3D in pony.find_children("*", "Skeleton3D", true, false):
 		var planter := HoofPlanterScript.new()
@@ -127,12 +132,16 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		face.name = "Face"
 		sk.add_child(face)
 		break
+	c = BootClock.lap("pony planter+face", c)
 	_fold_wings(pony)
 	# Pegasi carry a spread pair for flight too (PonyWings); on the ground it stays hidden.
 	PonyWingsScript.set_spread(pony, false)
 	# The Mane Six's rig ships three clips; carry the PonySFM cast's across (FS4.1).
+	c = BootClock.lap("pony wings", c)
 	Retarget.dress(pony, model_path)
+	c = BootClock.lap("pony retarget", c)
 	preload("res://systems/gallop_stretch.gd").apply(pony)
+	c = BootClock.lap("pony gallop", c)
 	# The owner's slapstick bounce (actors/pony/rump_bounce.gd).
 	var bounce := RumpBounceScript.new()
 	bounce.name = "RumpBounce"
@@ -147,8 +156,10 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		pony.free()
 		return null
 
+	c = BootClock.lap("pony bounce", c)
 	_hide_teeth(pony)
 	_own_clothes(pony, data.id)
+	BootClock.lap("pony clothes", c)
 	return pony
 
 

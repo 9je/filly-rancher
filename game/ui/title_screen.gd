@@ -358,6 +358,7 @@ static func _draw_gear(ci: CanvasItem, c: Vector2, r: float) -> void:
 ## nothing has been touched for IDLE_BEFORE s, and never the ranch's own script (over a second in
 ## one piece), which is left for the loading screen.
 const StagedLoaderScript := preload("res://ui/staged_loader.gd")
+const ValleyBakeScript := preload("res://world/valley_bake.gd")
 const IDLE_BEFORE := 0.7
 const BIG_SCRIPT := "res://world/ranch.gd"
 var _idle := 0.0
@@ -373,6 +374,7 @@ func _work_ahead(delta: float) -> void:
 	if not _load_ahead or _idle < IDLE_BEFORE or get_tree().current_scene != self \
 			or LoadingScreenScript.active() or ResourceLoader.has_cached(WORLD_SCENE):
 		return
+	ValleyBakeScript.fetch_ahead(ValleyBakeScript.BIG_FILES)
 	_load_ahead = StagedLoaderScript.ahead(WORLD_SCENE).step_ahead(BIG_SCRIPT)
 
 

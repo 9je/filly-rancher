@@ -226,6 +226,7 @@ const PHYSICS_WARMUP_FRAMES := 2
 ## herd have settled onto the ground under gravity instead of being sampled in
 ## mid-drop.
 const SETTLE_FRAMES := 40
+const SETTLE_FRAMES_PLAYER := 20
 
 ## Frames allowed for SpringArm3D's collision probe to settle after the player and
 ## the rig are moved for the camera-vs-building check (the arm casts once per
@@ -878,6 +879,10 @@ func _ready() -> void:
 		rnl_world = RnlWorld.new()
 		rnl_world.name = "Rnl"
 		add_child(rnl_world)
+		# The map's files, on their way since the title (world/valley_bake.gd).
+		var wc := BootClock.now()
+		await _until_read(ValleyBake.BIG_FILES)
+		BootClock.lap("wait for the map's files", wc)
 		rnl_world.build()
 		rnl_world.wade.watch(player)
 		terrain.rnl = rnl_world
@@ -1094,6 +1099,12 @@ func _ready() -> void:
 	# from, and applying it afterwards would mean the herd you come back to is not the herd
 	# you left.
 	_bind_game_state()
+	# Who will be standing out there is settled now: her model can be on its way.
+	var herd_models: Array[String] = []
+	var canon_models: Array[String] = []
+	if _paced:
+		herd_models = _herd_models()
+		ValleyBake.fetch_ahead(herd_models)
 
 	# NO FRAME OF RAW WORLD ON A NEW GAME. Acceptance item 1. Boot takes about two and a half
 	# seconds from here (the physics warmup, the settle frames, the pen containment probe) and
@@ -1257,6 +1268,12 @@ func _ready() -> void:
 	# records (the compendium, the board) is about the ponies populate() is about to place.
 	_bind_capture()
 	_bind_hunt()
+	if _paced and hunt != null and hunt.canon != null:
+		var owned := {}
+		for id: Variant in _owned_named_ids():
+			owned[StringName(id)] = true
+		canon_models = hunt.canon.due_models(spawner, owned)
+		ValleyBake.fetch_ahead(canon_models)
 
 	for i in range(PHYSICS_WARMUP_FRAMES):
 		await get_tree().physics_frame
@@ -1267,10 +1284,14 @@ func _ready() -> void:
 	# than into the DAWN default and then a correction on the next phase flip.
 	var pony_count := 0
 	if _paced:
+		var hc := BootClock.now()
+		await _until_read(herd_models)
+		BootClock.lap("wait for the herd's models", hc)
 		pony_count = await spawner.populate_paced(
 			_world.phase() if _world != null else WorldStateScript.Phase.DAWN,
 			_world.weather() if _world != null else WorldStateScript.Weather.CLEAR,
 			_boot_pace(0.54, 0.82, "Waking the herd"))
+		ValleyBake.let_go(herd_models)
 	else:
 		pony_count = spawner.populate(_world.phase(), _world.weather()) if _world != null \
 			else spawner.populate()
@@ -1282,7 +1303,9 @@ func _ready() -> void:
 	# for itself.
 	_seat_plot_slots()
 
-	for i in range(SETTLE_FRAMES):
+	# Behind the loading screen nobody measures the herd's feet, only waits: each of these is
+	# a sixtieth of a second of every start, however fast the PC.
+	for i in range(SETTLE_FRAMES_PLAYER if _paced else SETTLE_FRAMES):
 		await get_tree().physics_frame
 
 	# BEFORE the save's own plots are restored, while every slot is guaranteed empty: put a
@@ -1309,36 +1332,55 @@ func _ready() -> void:
 	# A save quit at night with an Escape Artist out: her body did not survive the quit, so
 	# she is home already (PT3).
 	_escapees_come_home()
+	await _until_read(canon_models)
 	_place_canon_ponies()
+	ValleyBake.let_go(canon_models)
 
 	await _boot_beat(0.91, "Unpacking your saddlebag")
 	_bind_build_menu()
 	await _boot_beat(0.94, "Calling on the neighbours")
 
+	var c := BootClock.now()
 	_setup_people()
+	c = BootClock.lap("people setup", c)
 	if _paced and people != null:
 		await people.populate_paced(_boot_pace(0.94, 0.96, "Calling on the neighbours"))
+	c = BootClock.lap("people populate", c)
 	await _boot_beat(0.96, "Calling on the neighbours")
+	c = BootClock.now()
 	_setup_tone()
+	c = BootClock.lap("tone + valley frame", c)
 
 	# THE FIRST POST, before the gate reports. A brand new ranch has a letter waiting in the
 	# mailbox by the time the player takes her first step, which is what makes the flag mean
 	# something on the very first frame.
 	advance_story()
+	c = BootClock.lap("advance story", c)
 
 	await _boot_beat(0.97, "Checking the mail")
+	c = BootClock.now()
 	await _report(pony_count, prop_count)
+	c = BootClock.lap("report", c)
 	await _boot_beat(0.99, "Putting the kettle on")
 
+	c = BootClock.now()
 	_apply_player_look()
+	c = BootClock.lap("end player look", c)
 	_quiet_tiny_shadows(self)
+	c = BootClock.lap("end tiny shadows", c)
 	_maybe_open_creation()
+	c = BootClock.lap("end creation", c)
 	_apply_debug_start()
+	c = BootClock.lap("end debug start", c)
 	_setup_pony_nav()
+	c = BootClock.lap("end pony nav", c)
 	if _interactive and player != null:
 		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
 			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
 			func(u: float) -> void: LoadingScreenScript.report(0.99 + 0.01 * u, "Painting the valley"))
+	BootClock.lap("end shader tour", c)
+	ValleyBake.let_go(ValleyBake.BIG_FILES)
+	BootClock.report()
 	boot_done = true
 	LoadingScreenScript.release()
 
@@ -1381,13 +1423,36 @@ func _boot_beat(fraction: float, caption: String = "") -> void:
 	var tree := get_tree()
 	var was := tree.paused
 	tree.paused = true
+	var c := BootClock.now()
 	await tree.process_frame
+	BootClock.big("frame after " + caption, c)
+	BootClock.lap("frames between steps", c)
 	tree.paused = was
 	_boot_beat_ms = Time.get_ticks_msec()
 
 
 ## A pace for a long loop in another file (Props, RegionDressing, Spawner): called as
 ## `await pace.call(done, total)`, it is a _boot_beat() between `from` and `to`.
+## Behind the loading screen: hold still until these are off their worker threads.
+func _until_read(paths: Array[String]) -> void:
+	while _paced and ValleyBake.waiting(paths):
+		get_tree().paused = true
+		await get_tree().process_frame
+		get_tree().paused = false
+
+
+## The models of everypony who will be standing in the valley (Spawner.draw_herd).
+func _herd_models() -> Array[String]:
+	var out: Array[String] = []
+	if _world == null:
+		return out
+	for pick: Array in spawner.draw_herd(_world.phase(), _world.weather()):
+		var path := (pick[0] as PonyData).model_path
+		if not out.has(path):
+			out.append(path)
+	return out
+
+
 func _boot_pace(from: float, to: float, caption: String) -> Callable:
 	return func(done: int, total: int) -> void:
 		await _boot_beat(lerpf(from, to, float(done) / float(maxi(1, total))), caption)
@@ -9041,37 +9106,40 @@ func _report(pony_count: int, prop_count: int) -> void:
 	_set_check(checks, "every Strip lamp clears the Palace footprint and its door apron by their own margin",
 		lamps_clear)
 
-	var gate_probe: Dictionary = await _probe_region_gate()
-	print("RANCH region gate ran=%s solid=%s opened=%s hit=%s"
-		% [gate_probe.get("ran", false), gate_probe.get("solid", false),
-			gate_probe.get("opened", false), gate_probe.get("hit", "<none>")])
-	# An empty probe is a FAILED check and not a skip, for the reason the camera block
-	# below spells out at length: the regions and their fences exist on every checkout,
-	# assetless or not, so "there was nothing to probe" can only mean the thing that was
-	# supposed to be probed is not there.
-	_set_check(checks, "a locked region's gate is solid to the player",
-		bool(gate_probe.get("solid", false)))
-	_set_check(checks, "a permit in the unlocks opens its gate",
-		bool(gate_probe.get("opened", false)))
+	# None of the walked-out probes while a player is loading (the pen probe's own rule, above):
+	# they are self-checks, and every gate and test run still does them.
+	if not _pen_probe.has("skipped"):
+		var gate_probe: Dictionary = await _probe_region_gate()
+		print("RANCH region gate ran=%s solid=%s opened=%s hit=%s"
+			% [gate_probe.get("ran", false), gate_probe.get("solid", false),
+				gate_probe.get("opened", false), gate_probe.get("hit", "<none>")])
+		# An empty probe is a FAILED check and not a skip, for the reason the camera block
+		# below spells out at length: the regions and their fences exist on every checkout,
+		# assetless or not, so "there was nothing to probe" can only mean the thing that was
+		# supposed to be probed is not there.
+		_set_check(checks, "a locked region's gate is solid to the player",
+			bool(gate_probe.get("solid", false)))
+		_set_check(checks, "a permit in the unlocks opens its gate",
+			bool(gate_probe.get("opened", false)))
 
-	# --- THE GATE IS A GATE -----------------------------------------------------------------
-	# "i also trapped myself inside the pen and couldnt leave" (owner playtest). The gateway
-	# has to be a doorway to the player and a wall to a pony, and since the two are the same
-	# capsule at the same height that can only be true by layer. Four checks, because any one
-	# of them alone can pass while the feature is broken: a gateway open to BOTH is a leaky
-	# pen, a gateway shut to both is the cage that was reported, and either of the two mask
-	# facts on its own is a policy nobody applied.
-	print("RANCH pen gate player_reached=%.3f pony_reached=%.3f player_mask=%d pony_mask=%d"
-		% [_pen_probe.get("gate_player", 0.0), _pen_probe.get("gate_pony", 1.0),
-			player.collision_mask, _pen_probe.get("pony_mask", 0)])
-	_set_check(checks, "a player-sized body can walk out through a pen's gateway",
-		float(_pen_probe.get("gate_player", 0.0)) >= 0.999)
-	_set_check(checks, "a pony-sized body is stopped in the same gateway",
-		float(_pen_probe.get("gate_pony", 1.0)) < 0.999)
-	_set_check(checks, "the player's mask does not include a pen's gate leaf",
-		player.collision_mask & LayersScript.PEN_GATE == 0)
-	_set_check(checks, "a penned pony's mask does include a pen's gate leaf",
-		int(_pen_probe.get("pony_mask", 0)) & LayersScript.PEN_GATE != 0)
+		# --- THE GATE IS A GATE -----------------------------------------------------------------
+		# "i also trapped myself inside the pen and couldnt leave" (owner playtest). The gateway
+		# has to be a doorway to the player and a wall to a pony, and since the two are the same
+		# capsule at the same height that can only be true by layer. Four checks, because any one
+		# of them alone can pass while the feature is broken: a gateway open to BOTH is a leaky
+		# pen, a gateway shut to both is the cage that was reported, and either of the two mask
+		# facts on its own is a policy nobody applied.
+		print("RANCH pen gate player_reached=%.3f pony_reached=%.3f player_mask=%d pony_mask=%d"
+			% [_pen_probe.get("gate_player", 0.0), _pen_probe.get("gate_pony", 1.0),
+				player.collision_mask, _pen_probe.get("pony_mask", 0)])
+		_set_check(checks, "a player-sized body can walk out through a pen's gateway",
+			float(_pen_probe.get("gate_player", 0.0)) >= 0.999)
+		_set_check(checks, "a pony-sized body is stopped in the same gateway",
+			float(_pen_probe.get("gate_pony", 1.0)) < 0.999)
+		_set_check(checks, "the player's mask does not include a pen's gate leaf",
+			player.collision_mask & LayersScript.PEN_GATE == 0)
+		_set_check(checks, "a penned pony's mask does include a pen's gate leaf",
+			int(_pen_probe.get("pony_mask", 0)) & LayersScript.PEN_GATE != 0)
 
 	# --- the build menu ------------------------------------------------------------------
 	# Same argument as the HUD block below: a build menu that failed to load its script is
@@ -9263,7 +9331,8 @@ func _report(pony_count: int, prop_count: int) -> void:
 	# --- the camera ---------------------------------------------------------------
 	_set_check(checks, "the camera probes the world, not just layer 1",
 		_spring_arm.collision_mask == LayersScript.WORLD | LayersScript.CANOPY)
-	var pull_in: Dictionary = await _probe_camera_against_building()
+	var pull_in: Dictionary = {"player_waits": true} if _pen_probe.has("skipped") \
+		else await _probe_camera_against_building()
 	if pull_in.get("ran", false):
 		# `hit` is the spring arm's own bookkeeping; `actual` is where the lens really
 		# ended up, measured off its transform, and `fade` is what CameraRig does about
@@ -9284,7 +9353,7 @@ func _report(pony_count: int, prop_count: int) -> void:
 			pull_in["opacity"] <= 0.01)
 		_set_check(checks, "the camera pulls in against a building",
 			pull_in["pull_in"] >= MIN_CAMERA_PULL_IN)
-	else:
+	elif not pull_in.has("player_waits"):
 		# The barn and farmhouse are hand-built in building.gd and exist on EVERY
 		# checkout, assetless or not -- they are not gated on assets_state. So a probe
 		# that comes back empty means _find_wall_stand_point()'s raycast found no wall

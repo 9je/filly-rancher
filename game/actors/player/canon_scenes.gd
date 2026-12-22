@@ -85,15 +85,24 @@ func _due(r: Node, spawner: Node, owned: Dictionary, story: Object, id: StringNa
 ## The model of the next pony place_all() would put out, or "" (ranch.gd _canon_drip loads it
 ## on a worker thread first: built in the dawn's own frame she was a 118 ms freeze).
 func next_model(spawner: Node, owned: Dictionary) -> String:
+	var all := due_models(spawner, owned, 1)
+	return "" if all.is_empty() else all[0]
+
+
+## The models of everypony place_all() would put out now (the first `limit` of them; 0 is all).
+func due_models(spawner: Node, owned: Dictionary, limit := 0) -> Array[String]:
+	var out: Array[String] = []
 	var r := _ranch()
 	if r == null or spawner == null or not RnlLayout.active:
-		return ""
+		return out
 	var story := _story()
 	for id: StringName in CanonSpots.ids():
 		if _due(r, spawner, owned, story, id):
 			var data := load("res://data/ponies/%s.tres" % String(id)) as PonyData
-			return SAD_BODY if id == SAD else (data.model_path if data != null else "")
-	return ""
+			out.append(SAD_BODY if id == SAD else (data.model_path if data != null else ""))
+			if limit > 0 and out.size() >= limit:
+				break
+	return out
 
 
 func place_all(spawner: Node, owned: Dictionary, limit: int = 0) -> int:
