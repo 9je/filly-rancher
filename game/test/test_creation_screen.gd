@@ -599,3 +599,20 @@ func test_a_ready_made_look_puts_on_a_whole_look_in_one_click() -> void:
 	assert_eq(grid.selected(), 1)
 	_screen.set_step(CreationScreen.Step.HAIR)
 	assert_false(grid.visible, "only on the first step")
+
+
+## N1 (playtest 2026-12-21): "Name entry too short longer names".
+func test_a_long_name_is_kept_whole_and_shown_whole() -> void:
+	var name_ := "Princess Moonwhisper Wwo"
+	assert_eq(name_.length(), 24)
+	assert_eq(PlayerLook.sanitize_name(name_), name_)
+	_screen.open(PlayerLook.new())
+	await wait_process_frames(3)
+	var box: LineEdit = _screen.get_node("Layout/Panel/Margin/Column/NameBox")
+	assert_eq(box.max_length, 24)
+	for text: String in [name_, "W".repeat(24)]:
+		box.text = text
+		_screen.set_name_text(text)
+		var px := box.get_theme_font_size(&"font_size")
+		var wide := box.get_theme_font(&"font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		assert_lte(wide, maxf(box.size.x, 420.0) - 40.0, text)

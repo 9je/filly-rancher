@@ -403,6 +403,7 @@ func open(look: PlayerLook) -> void:
 	set_step(Step.LOOK)
 	get_tree().paused = true
 	_name_box.text = _look.player_name
+	_fit_name.call_deferred()
 	_canvas.set_image(_look.mark())
 	_build_model()
 	_restyle()
@@ -431,6 +432,20 @@ func canvas() -> MarkCanvas:
 
 func set_name_text(text: String) -> void:
 	_look.player_name = PlayerLookScript.sanitize_name(text)
+	_fit_name()
+
+
+## A long name is set smaller, so all of it shows in the box (playtest 2026-12-21 N1).
+func _fit_name() -> void:
+	if _name_box == null:
+		return
+	var px: int = MenuStyle.font_px(30)
+	var room: float = (_name_box.size.x if _name_box.size.x > 1.0 else 420.0) - 48.0
+	var wide: float = MenuStyleScript.title_font().get_string_size(_name_box.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if wide > room:
+		px = maxi(14, floori(float(px) * room / wide))
+	_name_box.add_theme_font_size_override(&"font_size", px)
 
 
 ## THE PALETTE, ALL OF IT, ON SCREEN AT ONCE. This is the whole of what "industry standard"

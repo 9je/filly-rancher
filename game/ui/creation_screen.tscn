@@ -129,7 +129,7 @@ layout_mode = 2
 
 [node name="NameBox" type="LineEdit" parent="Layout/Panel/Margin/Column"]
 layout_mode = 2
-max_length = 16
+max_length = 24
 
 [node name="RaceLabel" type="Label" parent="Layout/Panel/Margin/Column"]
 layout_mode = 2
