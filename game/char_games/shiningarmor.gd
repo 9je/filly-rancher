@@ -65,11 +65,11 @@ func _build() -> void:
 	for i in need:
 		var a := lerpf(-0.75, 0.75, float(i) / (need - 1))
 		var side := Vector3(-dir.z, 0, dir.x)
-		stars.append(glow_sprite(&"star", home + side * sin(a) * 1.5 + Vector3(0, 2.2 + cos(a) * 0.75, 0), 0.3, _star_color(false)))
+		stars.append(glow_sprite(&"star", home + side * sin(a) * 1.5 + Vector3(0, 2.2 + cos(a) * 0.75, 0), 0.42, _star_color(false)))
 
 
 func _star_color(lit: bool) -> Color:
-	return Color(1.0, 0.55, 0.9) if lit else Color(0.75, 0.75, 0.85, 0.45)
+	return Color(1.0, 0.35, 0.8) if lit else Color(0.45, 0.42, 0.62, 0.85)
 
 
 func _dome(r: float) -> MeshInstance3D:

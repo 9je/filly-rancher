@@ -74,14 +74,25 @@ func _setup() -> void:
 	dir0 = dir0.normalized() if dir0.length_squared() > 0.01 else Vector3.BACK
 	dir0 = dir0.rotated(Vector3.UP, PI * 0.5)
 	# The whole lane (run-up, ramp, crates, landing) on open ground; else another bearing.
-	for k in 12:
-		var ang := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
-		dir = dir0.rotated(Vector3.UP, ang)
-		side = dir.cross(Vector3.UP).normalized()
-		var a := c - dir * 8.0
-		var b := c + dir * 9.0
-		if open_line(a, b) and open_line(a + side, b + side) and open_line(a - side, b - side):
+	# No clear lane through the middle: one beside it (2026-12-21: the last bearing tried was
+	# taken blocked or not, and her crates stood behind a tree).
+	var mid := c
+	var least := INF
+	var best := [c, dir0]
+	for off: Vector2 in [Vector2.ZERO, Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5), Vector2(8, 8), Vector2(-8, 8), Vector2(8, -8), Vector2(-8, -8)]:
+		for k in 12:
+			var ang := 0.5 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+			var blocked := _blocked(mid + Vector3(off.x, 0, off.y), dir0.rotated(Vector3.UP, ang))
+			if blocked < least:
+				least = blocked
+				best = [mid + Vector3(off.x, 0, off.y), dir0.rotated(Vector3.UP, ang)]
+			if least <= 0.0:
+				break
+		if least <= 0.0:
 			break
+	c = best[0]
+	dir = best[1]
+	side = dir.cross(Vector3.UP).normalized()
 	ramp_at = on_ground(c - dir * 1.5)
 	lip = on_ground(ramp_at + dir * RAMP_LEN * 0.5)
 	start = on_ground(ramp_at - dir * 7.0)
@@ -90,6 +101,20 @@ func _setup() -> void:
 		_add_crate()
 	scooter = _make_scooter()
 	_cue = ground_cue(start, Color(1.0, 0.7, 0.3), 0.9)
+
+
+## How much stands in a lane through `c` along `d`: 0 is clear and level all the way.
+func _blocked(c: Vector3, d: Vector3) -> float:
+	var s := d.cross(Vector3.UP).normalized()
+	var a := c - d * 9.5
+	var b := c + d * 9.0
+	var n := 0.0
+	for off: float in [0.0, 1.0, -1.0]:
+		n += 0.0 if open_line(a + s * off, b + s * off) else 1.0
+	for i in 6:
+		var p := a.lerp(b, i / 5.0)
+		n += 0.0 if absf(ground(p.x, p.z) - ground(c.x, c.z)) < 1.2 else 1.0
+	return n
 
 
 func _her_heading() -> Vector3:
