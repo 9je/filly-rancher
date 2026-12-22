@@ -41,6 +41,7 @@ var _last_x := 0.0
 
 func begin() -> void:
 	timeout = 40.0
+	shot_fades = false
 	show_seconds = 5.6
 	speed = by_tier(4.8, 5.4, 6.0)
 
@@ -287,6 +288,21 @@ func demo(delta: float, st: float) -> void:
 		for i in 3:
 			tw.tween_property(bunny, "global_position", bunny.global_position + right * (1.4 * (i + 1)) + Vector3(0, 0.35, 0), 0.16)
 			tw.tween_property(bunny, "global_position", on_ground(bunny.global_position + right * (1.4 * (i + 1) + 0.5)), 0.16)
+
+
+## All of it from one place, over your shoulder and up: her, the stones and where they are going.
+## (With a stall behind you your own head was the whole picture.)
+func play_shot() -> Array:
+	var mid := home + dir * 3.4 + Vector3(0, 0.6, 0)
+	var at := _look_for(mid)
+	return [at, mid] if at != Vector3.INF else []
+
+
+func _look_for(mid: Vector3) -> Vector3:
+	var pts: Array[Vector3] = [home + Vector3(0, 1.2, 0), home + Vector3(0, 1.2, 0), mid]
+	for x: float in [-2.6, 0.0, 2.6]:
+		pts.append(home + dir * REACH + right * x + Vector3(0, 0.8, 0))
+	return seen_from(mid, dir, pts, [9.0, 7.5], [3.2, 4.6, 6.4], [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9])
 
 
 func demo_focus() -> Vector3:

@@ -42,6 +42,8 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
 		_setup()
+	elif not seen_done and _find_rig() != null:
+		show_from()
 	super(delta, dist)
 
 
@@ -50,6 +52,7 @@ func _setup() -> void:
 	show_seconds = 3.0
 	var c := arena(arena_size())
 	pony_to(c, 3.5)
+	_home = c
 	var to0 := player.global_position - c
 	to0.y = 0.0
 	to0 = to0.normalized() if to0.length_squared() > 0.01 else Vector3.BACK
@@ -189,6 +192,27 @@ func dir_side() -> Vector3:
 func _stone_fx(lit: int) -> void:
 	for i in stones.size():
 		tint(stones[i], LIT if i <= lit else STONE, 0.3 if i <= lit else 0.0)
+
+
+var _home := Vector3.ZERO
+
+
+func _show_mid() -> Vector3:
+	return path_at(0.22) + Vector3(0, 0.6, 0)
+
+
+## The path and her at the start of it: from out in the open (it stood in a crown).
+func show_from() -> Vector3:
+	var mid := _show_mid()
+	var pts: Array[Vector3] = [_home + Vector3(0, 1.2, 0), _home + Vector3(0, 1.2, 0), _home + Vector3(0, 0.6, 0)]
+	for u: float in [0.0, 0.25, 0.5, 0.7]:
+		pts.append(path_at(u) + Vector3(0, 0.6, 0))
+	var back := ((player.global_position - mid) * Vector3(1, 0, 1)).normalized()
+	return seen_from(mid, back, pts, [8.0, 10.5], [2.4, 4.0, 6.5], [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI])
+
+
+func demo_focus() -> Vector3:
+	return super() if show_from() == Vector3.INF else _show_mid()
 
 
 func demo(_d: float, st: float) -> void:

@@ -658,6 +658,72 @@ func _lens_room(at: Vector3, to: Vector3) -> bool:
 	return true
 
 
+## Something DRAWN between two points that is not solid to a ray (a garden arch, a bush).
+func drawn_between(a: Vector3, b: Vector3) -> bool:
+	for id in RenderingServer.instances_cull_ray(a, b, get_world_3d().scenario):
+		var o := instance_from_id(id) as GeometryInstance3D
+		if o == null or is_ancestor_of(o) or player.is_ancestor_of(o) or pony.is_ancestor_of(o):
+			continue
+		var many := (o as MultiMeshInstance3D).multimesh if o is MultiMeshInstance3D else null
+		for i in mini(many.instance_count, 300) if many != null else 1:
+			var box := o.global_transform * o.get_aabb()
+			if many != null:
+				box = o.global_transform * many.get_instance_transform(i) * many.mesh.get_aabb()
+			if box.get_longest_axis_size() < 7.0 and box.size.y > 1.2 and box.intersects_segment(a, b) != null:
+				return true
+	return false
+
+
+## The place round `mid` that sees the most of `points`, nothing standing or growing in the way (a
+## crown counts): tried the way `first` points first, then round and up from there. Asked for every
+## frame: it looks a little at a time (all in one it was 20 to 60 ms), INF till it knows
+## (`seen_done`), and INF for good if nowhere sees half of them. One such place to a game.
+func seen_from(mid: Vector3, first: Vector3, points: Array[Vector3], fars: Array[float], ups: Array[float], turns: Array[float]) -> Vector3:
+	var space := _space()
+	if seen_done or space == null:
+		return _seen
+	if _seek.is_empty():
+		_seen_most = points.size() * 0.5
+		for up in ups:
+			for far in fars:
+				for turn in turns:
+					var at := mid + first.rotated(Vector3.UP, turn) * far
+					at.y = maxf(mid.y, ground(at.x, at.z)) + up
+					_seek.append(Vector4(at.x, at.y, at.z, turn))
+	var from := Time.get_ticks_usec()
+	while _seek_i < _seek.size() and Time.get_ticks_usec() - from < 1200:
+		var c := _seek[_seek_i]
+		_seek_i += 1
+		var at := Vector3(c.x, c.y, c.z)
+		var shut := false
+		for tr in _trees():
+			# (Nor stood in one.)
+			shut = shut or flat(tr, at) < 3.4 and at.y < tr.y + 7.0
+		if shut:
+			continue
+		var n := points.size() - 0.3 * absf(c.w)
+		var look := (mid - at).normalized()
+		for p in points:
+			# (In the picture, and not behind something.)
+			var q := PhysicsRayQueryParameters3D.create(p, at, CollisionLayers.CANOPY)
+			if look.angle_to(p - at) > 0.52 or not _lens_room(at, p) or not space.intersect_ray(q).is_empty() or drawn_between(p, at):
+				n -= 1.0
+			if n <= _seen_most:
+				break
+		if n > _seen_most:
+			_seen_most = n
+			_seen = at
+	seen_done = _seek_i >= _seek.size()
+	return _seen if seen_done else Vector3.INF
+
+
+var seen_done := false
+var _seen := Vector3.INF
+var _seen_most := 0.0
+var _seek: Array[Vector4] = []
+var _seek_i := 0
+
+
 ## How far a tree's leaves reach, near enough.
 const CROWN := 1.9
 var _near_trees: Array[Vector3] = []
@@ -734,6 +800,8 @@ func play_shot() -> Array:
 	return []
 
 
+## A game seen from one place for long keeps you solid: you are half of what there is to see.
+var shot_fades := true
 var _shot_fade := 0.0
 var _shot_faded := false
 
@@ -775,7 +843,7 @@ func _show_shot(delta: float) -> void:
 		if not shot.is_empty() and _lens_room(shot[0], shot[1]) and _lens_open():
 			into = true
 			_lens_at = Transform3D(Basis.looking_at((shot[1] as Vector3) - (shot[0] as Vector3), Vector3.UP), shot[0])
-		_shot_fade = move_toward(_shot_fade, 0.75 if into and _in_way(shot[0], shot[1]) else 0.0, delta / 0.25)
+		_shot_fade = move_toward(_shot_fade, 0.75 if into and shot_fades and _in_way(shot[0], shot[1]) else 0.0, delta / 0.25)
 		if _shot_fade > 0.0 or _shot_faded:
 			_shot_faded = _shot_fade > 0.0
 			_fade_you(_shot_fade, false)

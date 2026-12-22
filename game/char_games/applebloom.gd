@@ -63,6 +63,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	show_seconds = 7.0
 	timeout = 42.0
+	shot_fades = false
 	tall = by_tier(4, 4, 5)
 	unruly = by_tier(0.4, 0.55, 0.7)
 	if pony != null:
@@ -269,46 +270,16 @@ func _crate_at(i: int) -> Vector3:
 
 
 ## The whole of the tower and her on it, from far enough back: her head was out of the picture.
-var _view := Vector3.INF
-
-
 func play_shot() -> Array:
 	if stand == &"":
 		return []
 	var mid := target + Vector3(0, 2.1, 0)
-	if _view == Vector3.INF:
-		_view = Vector3.ZERO
-		var out := _flat_dir(target - tree)
-		for far: float in [7.5, 6.3, 5.2]:
-			for turn: float in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, PI, 2.6, -2.6]:
-				var p := target + out.rotated(Vector3.UP, turn) * far + Vector3(0, 2.2, 0)
-				if _view == Vector3.ZERO and _lens_sees(p, mid):
-					_view = p
-	return [_view, mid] if _view != Vector3.ZERO else []
-
-
-## Room for the lens there, and nothing standing across any of the picture (an arch it looked
-## straight through, reel 2026-12-22).
-func _lens_sees(p: Vector3, mid: Vector3) -> bool:
-	if under_tree(p, 2.6) or not _lens_room(p, mid):
-		return false
-	for s: float in [-1.7, 1.7]:
+	var pts: Array[Vector3] = [mid]
+	for x: float in [-1.7, 1.7]:
 		for y: float in [-1.4, 0.2, 1.4]:
-			if not _lens_room(p, mid + lean_way * s + Vector3(0, y, 0)):
-				return false
-	# (The garden arch has nothing solid in it: what is DRAWN between here and there.)
-	for id in RenderingServer.instances_cull_ray(p, mid, get_world_3d().scenario):
-		var o := instance_from_id(id) as GeometryInstance3D
-		if o == null or is_ancestor_of(o) or player.is_ancestor_of(o) or pony.is_ancestor_of(o):
-			continue
-		var many := (o as MultiMeshInstance3D).multimesh if o is MultiMeshInstance3D else null
-		for i in mini(many.instance_count, 300) if many != null else 1:
-			var box := o.global_transform * o.get_aabb()
-			if many != null:
-				box = o.global_transform * many.get_instance_transform(i) * many.mesh.get_aabb()
-			if box.get_longest_axis_size() < 7.0 and box.size.y > 1.2 and box.intersects_segment(p, mid) != null:
-				return false
-	return true
+			pts.append(mid + lean_way * x + Vector3(0, y, 0))
+	var at := seen_from(mid, _flat_dir(target - tree), pts, [7.5, 6.3, 5.4], [0.1], [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, PI, 2.6, -2.6])
+	return [at, mid] if at != Vector3.INF else []
 
 
 func _put_tower() -> void:
