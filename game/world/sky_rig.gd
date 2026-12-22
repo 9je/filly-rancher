@@ -60,6 +60,8 @@ const ELEVATION_NIGHT := -12.0
 ## does not: under about 20 degrees level ground fell wholly on the dark side, so every meadow was
 ## in shade from the first minute of dusk to the last. The arc above still sets on time.
 const LIGHT_ELEVATION_MIN := 27.0
+const GLOW_THRESHOLD_DAY := 3.0
+const GLOW_THRESHOLD_NIGHT := 1.8
 const MOON_ELEVATION := 38.0
 const MOON_AZIMUTH := 35.0
 
@@ -763,6 +765,11 @@ func _write_to_scene() -> void:
 			_ambient_contract_written = true
 			_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			_environment.ambient_light_sky_contribution = AMBIENT_SKY_CONTRIBUTION
+		# BLOOM IS FOR LAMPS (2026-12-22). At one threshold for all hours a sunlit white coat, tag
+		# or picnic cloth passed it, and a haze washed over every face near it on High and Medium
+		# (glow_probe.gd). By day only real lights pass; as the sun goes, the lamps' threshold is back.
+		_environment.glow_hdr_threshold = lerpf(GLOW_THRESHOLD_NIGHT, GLOW_THRESHOLD_DAY,
+			clampf(inverse_lerp(0.38, 0.85, float(_current.get(KEY_LIGHT_ENERGY, 1.0))), 0.0, 1.0))
 		_environment.ambient_light_energy = float(_current.get(KEY_AMBIENT_ENERGY, 0.32)) \
 			* float(_tone.get("ambient_mult", 1.0))
 		# The fill light's own colour, which is most of the ambient: the scene asks the sky

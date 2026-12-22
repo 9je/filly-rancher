@@ -14,6 +14,7 @@ const VIEWS := {
 	"pens": [Vector3(-14, 3.2, 4), Vector3(-29, 0.6, 16)],
 }
 const TIMES := {
+	"dawn": [WorldStateScript.Phase.DAWN, WorldStateScript.Weather.CLEAR],
 	"day": [WorldStateScript.Phase.DAY, WorldStateScript.Weather.CLEAR],
 	"dusk": [WorldStateScript.Phase.DUSK, WorldStateScript.Weather.CLEAR],
 	"night": [WorldStateScript.Phase.NIGHT, WorldStateScript.Weather.CLEAR],
@@ -21,7 +22,7 @@ const TIMES := {
 }
 var out := ""
 var views: Array = VIEWS.keys() + ["pony"]
-var times: Array = TIMES.keys()
+var times: Array = ["day", "dusk", "night", "nightrain"]
 ## --small: 960x540, about a third of the cost on the software renderer.
 var small := false
 var _extra := {}

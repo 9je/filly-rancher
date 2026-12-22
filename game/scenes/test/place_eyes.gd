@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE VALLEY AS A PLAYER SEES IT: stands her at each landmark and shoots through her own camera,
 ## four ways round. The art pass's list of ugly things comes from this (2026-12-22).
-##   --out=/abs [--time=day|dusk|night|nightrain] [--at=name:x,z;name:x,z]      EYES_DONE
+##   --out=/abs [--time=dawn|day|dusk|night|nightrain] [--at=name:x,z;name:x,z]      EYES_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Look := preload("res://scenes/test/look_world.gd")
 const RnlLayout := preload("res://world/rnl_layout.gd")
@@ -24,7 +24,7 @@ func _run() -> void:
 	ranch.get("sky_rig").call("apply_immediately", w)
 	var lamps: Node = ranch.get_node_or_null(^"NightLights")
 	if lamps != null:
-		lamps.call("set_level", 0.0 if o.time == "day" else 0.6 if o.time == "dusk" else 1.0)
+		lamps.call("set_level", 0.0 if o.time == "day" else 0.6 if o.time in ["dusk", "dawn"] else 1.0)
 	var places := {}
 	if o.at != "":
 		for c: String in str(o.at).split(";"):
