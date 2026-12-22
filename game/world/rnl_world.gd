@@ -57,7 +57,7 @@ var _mesh_names := {}
 
 static func bake_files() -> Array[String]:
 	return [DIR + "ground.glb", DIR + "backdrop.glb", DIR + "props_lib.glb", DIR + "height.bin",
-		DIR + "height.json", DIR + "placements.json"]
+		DIR + "height.json", DIR + "placements.json", SIZES]
 
 
 static func bake_mark() -> String:
@@ -197,10 +197,79 @@ func build() -> void:
 	BakeScript.close(BAKE)
 
 
+## THE MAP AT PONY SIZE (docs/SIZES.md, 2026-12-22). The valley came out of its converter at about half
+## a pony's scale: front doors reached her knees, lampposts her ears. tools/valley_sizes.py grows every
+## house about its own front door (so each still opens onto its street), slides it clear of its
+## neighbors, the water and the fences, takes along what stands against it, and writes the result:
+##   rows   {key: {copy number: [x, z, y, times]}} in Godot metres; the copy's turn stays
+##   drop   {key: [copy numbers]}   what would have stood inside a grown house
+##   trees  {key: times}            every copy, dressing too, about its own trunk
+##   houses [[x, z] x 4]            the grown walls: no dressing inside
+const SIZES := "res://world/data/valley_sizes.json"
+var tree_grow := {}
+var _houses: Array[PackedVector2Array] = []
+
+
+func _load_sizes() -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SIZES))
+	if not d is Dictionary:
+		push_error("RnlWorld: no %s, the valley stands at half size" % SIZES)
+		return
+	for key: String in d.rows:
+		for i: String in d.rows[key]:
+			var to: Array = d.rows[key][i]
+			var m: Array = placements[key].xf[int(i)]
+			for r in 3:
+				for c in 3:
+					m[r][c] = float(m[r][c]) * float(to[3])
+			m[0][3] = to[0]
+			m[1][3] = -float(to[1])
+			m[2][3] = to[2]
+	for key: String in d.drop:
+		var gone: Array = d.drop[key]
+		var kept := []
+		for i in (placements[key].xf as Array).size():
+			if not gone.has(float(i)):
+				kept.append(placements[key].xf[i])
+		placements[key].xf = kept
+	tree_grow = d.trees
+	for h: Array in d.houses:
+		var poly := PackedVector2Array()
+		for q: Array in h:
+			poly.append(Vector2(float(q[0]), float(q[1])))
+		_houses.append(poly)
+
+
+func in_house(p: Vector2) -> bool:
+	return _houses.any(func(h: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, h))
+
+
+## `xf` made `times` bigger with the point `about` staying where it is.
+static func _grown(xf: Transform3D, about: Vector3, times: float) -> Transform3D:
+	return Transform3D(xf.basis.scaled(Vector3.ONE * times), about + (xf.origin - about) * times)
+
+
+func _grow_trees() -> void:
+	for key: String in tree_grow:
+		if not lib_meshes.has(key) or not placements.has(key):
+			continue
+		var k := float(tree_grow[key])
+		for m: Array in placements[key].xf:
+			var xf := to_godot(m)
+			var o := _grown(xf, xf * _trunk_offset(lib_meshes[key], key), k).origin
+			for r in 3:
+				for c in 3:
+					m[r][c] = float(m[r][c]) * k
+			m[0][3] = o.x
+			m[1][3] = -o.z
+			m[2][3] = o.y
+
+
 func _build_props() -> void:
 	var f := FileAccess.open(DIR + "placements.json", FileAccess.READ)
 	var c := BootClock.now()
 	placements = JSON.parse_string(f.get_as_text())
+	_load_sizes()
 	c = BootClock.lap("props placements json", c)
 	var lib := (BakeScript.grab(DIR + "props_lib.glb") as PackedScene).instantiate() as Node3D
 	c = BootClock.lap("props lib load", c)
@@ -248,6 +317,7 @@ func _build_props() -> void:
 	c = BootClock.lap("props lib dress", c)
 	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
+	_grow_trees()
 	var holder := Node3D.new()
 	holder.name = "Props"
 	add_child(holder)
@@ -550,7 +620,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var hi := _vec(entry.aabb[1])
 		var size := (hi - lo).abs()
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
-			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)))
+			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
+				and not in_house(Vector2(float(r[1]), float(r[2]))))
 		if list.is_empty():
 			continue
 		c = BootClock.now()
@@ -565,6 +636,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 			var sc := float(r[5])
 			var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * sc),
 				Vector3(x, surface_at(x, z) + float(r[3]), z))
+			if tree_grow.has(key):
+				xf = _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key]))
 			mm.set_instance_transform(i, xf)
 			c = BootClock.lap("dress (in) place", c)
 			_collider(solids, xf, lo, hi, size, key.to_lower().contains("tree"), mesh, key)
