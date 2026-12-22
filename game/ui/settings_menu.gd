@@ -903,9 +903,14 @@ func _set_how(how: Array) -> void:
 		_info_how.remove_child(c)
 		c.queue_free()
 	for pair: Array in how:
-		_info_how.add_child(_keycap(String(pair[0]), false))
+		# A key and its word wrap as one.
+		var both := HBoxContainer.new()
+		both.add_theme_constant_override("separation", 8)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.add_child(_keycap(String(pair[0]), false))
 		if not String(pair[1]).is_empty():
-			_info_how.add_child(_label(String(pair[1]) + "   ", SMALL_PX, CREAM_DIM))
+			both.add_child(_label(String(pair[1]) + "   ", SMALL_PX, CREAM_DIM))
+		_info_how.add_child(both)
 
 
 func _show_info_for_tab() -> void:
