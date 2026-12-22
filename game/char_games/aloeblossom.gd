@@ -41,9 +41,9 @@ func _setup() -> void:
 	ring = marker(spot, Color(0.75, 0.95, 0.95))
 	ring.scale = Vector3.ONE * (RING / 0.95)
 	# Warm stones in a ring, steam curling up between them.
-	model(&"spa_stones", spot, 0.9, to)
+	GameProps.no_cues(model(&"spa_stones", spot, 0.9, to))
 	for i in PUFFS:
-		steam.append(glow_sprite(&"puff", spot, 0.95, Color(1, 1, 1, 0.0)))
+		steam.append(glow_sprite(&"puff", spot, 0.95, Color(1.5, 1.55, 1.6, 0.0)))
 
 
 func _breathe_fx(u: float) -> void:

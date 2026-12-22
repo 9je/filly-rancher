@@ -39,15 +39,13 @@ func _setup() -> void:
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD
 	# Her bush, between you and her.
-	# (The modelled leafy bush, game/assets/models/bush.glb, not a green ball: playtest
-	# 2026-12-20 G11.)
-	var bush := (BUSH.instantiate() as Node3D)
+	# (All leaves now: the last model came out a smooth pale lump.)
+	var bush := GameProps.make(&"wild_bush")
 	bush.name = "ShyBush"
 	add_child(bush)
 	bush.global_position = open_spot(c - away * 1.1, 0.6, 3.0)
 	bush.scale = Vector3.ONE * 0.95
 	bush.look_at(bush.global_position + away.cross(Vector3.UP), Vector3.UP)
-	ToonStyler.style(bush, &"foliage", {})
 	var side := away.cross(Vector3.UP).normalized()
 	# The bunny off to one side, in the open, with a clear walk from it to her.
 	bunny_home = Vector3.INF
@@ -65,7 +63,6 @@ func _setup() -> void:
 
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const BUSH := preload("res://assets/models/bush.glb")
 
 
 func demo(_d: float, st: float) -> void:

@@ -534,16 +534,10 @@ func puff(at: Vector3, size: float, color: Color, rise := 0.8, secs := 0.9) -> v
 	tw.chain().tween_callback(s.queue_free)
 
 
-## A modelled apple tree (game/assets/models/tree_apple.glb) standing at `at`, for a game that
-## needs one where the map has none: about 4.6 m tall, its crown from 2 m up (playtest
-## 2026-12-20 G11: no trunk-and-ball trees).
+## An apple tree standing at `at`, for a game that needs one where the map has none: 4.7 m tall,
+## its crown from 2 m up (playtest 2026-12-20 G11: no trunk-and-ball trees).
 func plant_tree(at: Vector3) -> Node3D:
-	var t := (load("res://assets/models/tree_apple.glb") as PackedScene).instantiate() as Node3D
-	add_child(t)
-	t.global_position = on_ground(at)
-	t.scale = Vector3.ONE * 0.85
-	ToonStyler.style(t, &"foliage", {})
-	return t
+	return model(&"apple_tree", on_ground(at))
 
 
 ## Walk her somewhere (her own pathing in the game, a straight slide in the harness).

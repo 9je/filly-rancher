@@ -64,6 +64,7 @@ func _setup() -> void:
 	if not open_line(crate_home, target):
 		crate_home = open_spot(target - across * 5.0 + side * 2.5, 0.7)
 	crate = model(&"crate", crate_home + Vector3(0, 0.4, 0), 1.0, side)
+	GameProps.no_cues(crate)
 	# It is the crate she wants moved: light under it, as well as where it goes (N24: standing in
 	# the ring by the tree did nothing, and nothing said "the crate").
 	var glow := ground_cue(crate_home, Color(1.0, 0.7, 0.8), 1.1)

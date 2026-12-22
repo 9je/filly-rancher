@@ -40,6 +40,15 @@ static func dress(root: Node3D) -> void:
 				mi.set_surface_override_material(i, _shared[src.resource_name])
 
 
+## Ground cues (world/ground_cue.gd decals) shine on the grass round this prop, not on it.
+const UNCUED := 1 << 18
+
+
+static func no_cues(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = UNCUED
+
+
 static func palette() -> ShaderMaterial:
 	if _pal == null:
 		var src := StandardMaterial3D.new()

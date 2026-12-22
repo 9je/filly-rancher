@@ -48,11 +48,7 @@ func _setup() -> void:
 			0:
 				model(&"barrel", p, 1.05)
 			1:
-				var bush := (load("res://assets/models/bush.glb") as PackedScene).instantiate() as Node3D
-				add_child(bush)
-				bush.global_position = p
-				bush.scale = Vector3.ONE * 1.1
-				ToonStyler.style(bush, &"foliage", {})
+				model(&"wild_bush", p, 1.1)
 			_:
 				tint(model(&"present", p, 1.0, player.global_position - p), Color(1.0, 0.55, 0.78))
 		spots.append(p)

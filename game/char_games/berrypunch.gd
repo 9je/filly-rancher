@@ -83,6 +83,8 @@ func step(delta: float, _dist: float) -> void:
 	var s := lerpf(2.6, 0.85, into)
 	cue.scale = Vector3(s, 1.0, s)
 	cue.global_position = my_tub + Vector3(0, 0.6, 0)
+	# In the tub, only the beat is painted on it.
+	ring.visible = flat(player.global_position, my_tub) > 1.0
 
 
 func can_act() -> bool:

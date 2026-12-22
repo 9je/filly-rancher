@@ -119,6 +119,11 @@ func _scarf(delta: float) -> void:
 	for k in segs.size():
 		var flap := 1.0 if st == &"fly" or st == &"warn" else (0.25 if st == &"worn" else 0.08)
 		segs[k].position.y = sin(t * 12.0 + k * 1.2) * 0.1 * flap * k
+		# Worn, its end hangs down with its own weight instead of standing out like a plank.
+		var sag := 0.055 if st == &"worn" else 0.0
+		segs[k].position.y -= sag * k * k
+		segs[k].position.z = 0.46 * k - sag * 0.35 * k * k
+		segs[k].rotation.x = atan2(sag * 2.0 * k, 0.46)
 	scarf.look_at(scarf.global_position + wind, Vector3.UP)
 	match st:
 		&"worn":

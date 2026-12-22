@@ -330,10 +330,10 @@ class Part:
                 faces.append([L * n + i, L * n + j, (L + 1) * n + j, (L + 1) * n + i])
         return self.add(verts, faces, key, M if M is not None else xf(at, rot))
 
-    def leaf(self, key, L, W, at=(0, 0, 0), rot=(0, 0, 0), bend=0.25, fold=0.25, M=None):
-        """A pointed leaf growing along +y from its stalk, bending toward +z."""
+    def leaf(self, key, L, W, at=(0, 0, 0), rot=(0, 0, 0), bend=0.25, fold=0.25, M=None, rows=5):
+        """A pointed leaf growing along +y from its stalk, bending toward +z. rows=3: a cheap one
+        (16 triangles) for a bush's worth of them."""
         verts, faces = [], []
-        rows = 5
         for side in (0, 1):
             for i in range(rows):
                 t = i / (rows - 1)
@@ -346,6 +346,8 @@ class Part:
                 a = i * 3 + k
                 faces.append([a, a + 1, a + 4, a + 3])
                 faces.append([off + a, off + a + 3, off + a + 4, off + a + 1])
+            if rows < 4:
+                continue
             a = i * 3
             faces.append([a, a + 3, off + a + 3, off + a])
             faces.append([a + 2, off + a + 2, off + a + 5, a + 5])
@@ -535,7 +537,7 @@ def _():
                 out = r * (.62, .55, .34, .1)[ring_]
                 key = k if (j + ring_) % 3 else ("leaf_l" if k != "leaf_l" else "leaf")
                 p.leaf(key, r * .82, r * .46, (c[0] + math.sin(A) * out, c[1] + r * up, c[2] + math.cos(A) * out),
-                       (tilt + rng.uniform(-8, 8), a, 0), .2)
+                       (tilt + rng.uniform(-8, 8), a, 0), .2, rows=3)
     for at in ((.42, .2, 2.25), (-.42, .22, 1.7)):
         apple(p, at, .13, "red", lod=1)
     return [p]
@@ -642,14 +644,15 @@ def _():
                      (.12, .3), (0, .29)], 11)
     g = Part("Greens")
     for i in range(6):
-        a = i * 60
-        tilt = 28 if i % 2 else 12
-        M = xf((0, -.02, 0), (tilt, a, 0))
-        g.tube("leaf_d", [M @ Vector(q) for q in ((0, 0, 0), (0, .16, .01), (0, .32, .04))], (.02, .01), 5, 1)
-        for y, s in ((.1, .1), (.19, .13), (.28, .15)):
+        a = i * 60 + 15
+        tilt = 30 if i % 2 else 11
+        k = 1.0 if i % 2 else 1.2
+        M = xf((0, .27, 0), (tilt, a, 0), (k, k, k))
+        g.tube("leaf_d", [M @ Vector(q) for q in ((0, 0, .02), (0, .2, .03), (0, .4, .08))], (.02, .009), 5, 1)
+        for y, s in ((.14, .09), (.23, .12), (.32, .11)):
             for sg in (-1, 1):
-                g.leaf("leaf" if i % 2 else "leaf_l", s, s * .55, M=M @ xf((0, y, .01), (0, 0, -48 * sg)))
-        g.leaf("leaf_l", .15, .085, M=M @ xf((0, .3, .03)))
+                g.leaf("leaf" if i % 2 else "leaf_l", s, s * .5, M=M @ xf((0, y, .03 + y * .08), (0, 0, -52 * sg)), rows=3)
+        g.leaf("leaf_l", .14, .07, M=M @ xf((0, .38, .07)), rows=3)
     return [b, g]
 
 
@@ -2099,12 +2102,12 @@ def _():
 
 @model("daisy")
 def _():
-    """A daisy head facing up, 0.3 across, on a short stalk; its face's middle is the origin."""
+    """A daisy head facing up, 0.3 across, on a 0.6 stalk; its face's middle is the origin."""
     p = Part("Daisy")
     for k in range(9):
         p.leaf("white", .15, .075, (0, 0, 0), (82, k * 40, 0), .12, .1)
     p.lathe("gold", [(.055, -.005), (.05, .025), (0, .04)], 9)
-    p.tube("leaf_d", [(0, -.01, 0), (.01, -.12, 0)], .012, 4, 1)
+    p.tube("leaf_d", [(0, -.01, 0), (.02, -.3, 0), (0, -.62, 0)], .014, 5, 2)
     return [p]
 
 
@@ -2116,7 +2119,93 @@ def _():
         p.leaf("gold_l", .16, .11, (0, 0, 0), (76, k * 60, 0), .1, .15)
     p.lathe("orange", [(.03, 0), (.045, .04), (.045, .08), (.075, .12), (.06, .11), (.03, .04), (0, .03)], 12, wave=.08, waves=6,
             keys=["gold"] * 3 + ["orange"] * 3)
-    p.tube("leaf_d", [(0, -.01, 0), (.01, -.12, 0)], .013, 4, 1)
+    p.tube("leaf_d", [(0, -.01, 0), (.02, -.3, 0), (0, -.62, 0)], .016, 5, 2)
+    return [p]
+
+
+@model("wild_bush")
+def _():
+    """A round bush all in leaves, 2.1 wide, 1.25 high: rings of leaves over a dark heart."""
+    p = Part("Bush")
+    rng = random.Random(9)
+    lumps = [((0, .5, 0), .72), ((.55, .34, .1), .5), ((-.56, .36, -.05), .52), ((.08, .32, .45), .48), ((-.1, .3, -.42), .46)]
+    p.puffs("leaf_d", [(c, (r * .86, r * .82, r * .86)) for c, r in lumps], 9, 5)
+    for i, (c, r) in enumerate(lumps):
+        for tilt, up, out, n in ((128, .0, .84, 9), (100, .38, .74, 8), (66, .66, .5, 6), (24, .8, .18, 4)):
+            for j in range(n):
+                a = 360 * (j + rng.random() * .5) / n
+                A = math.radians(a)
+                q = (c[0] + math.sin(A) * r * out, c[1] + r * up, c[2] + math.cos(A) * r * out)
+                # Not the ones buried in a neighbour.
+                if any(k != i and (Vector(q) - Vector(d)).length < e * .7 for k, (d, e) in enumerate(lumps)):
+                    continue
+                key = ["leaf", "leaf_l", "leaf", "leaf_d"][(j + i) % 4] if tilt > 30 else "leaf_l"
+                p.leaf(key, .36, .2, q, (tilt + rng.uniform(-10, 10), a, 0), .25, .2, rows=3)
+    return [p]
+
+
+@model("apple_tree")
+def _():
+    """An orchard tree 4.7 m tall, its crown from 2 m up and 1.9 m out: a flared, forked trunk
+    and six heads of leaves, leaf points all round their edges."""
+    p = Part("Tree", sharp=50)
+    p.tube("bark", [(0, -.1, 0), (.03, .5, 0), (-.04, 1.3, .02), (.02, 2.3, 0), (0, 3.0, 0)], [.36, .25, .21, .2, .12], 10, 3)
+    for a in (20, 140, 255):
+        A = math.radians(a)
+        x, z = math.sin(A), math.cos(A)
+        p.tube("bark", [(x * .1, .4, z * .1), (x * .36, .1, z * .36), (x * .62, -.05, z * .62)], [.14, .12, .05], 7, 2)
+        p.tube("bark", [(x * .05, 1.75, z * .05), (x * .5, 2.35, z * .5), (x * .95, 2.75, z * .95)], [.14, .11, .07], 7, 2)
+    for y, a in ((.8, 10), (1.35, 60), (1.1, -50)):
+        A = math.radians(a)
+        p.tube("bark_d", [(math.sin(A - .3) * .235, y, math.cos(A - .3) * .235), (math.sin(A) * .25, y + .03, math.cos(A) * .25), (math.sin(A + .3) * .235, y, math.cos(A + .3) * .235)], (.018, .012), 5, 2)
+    lumps = [((0, 3.75, 0), 1.0)]
+    for i in range(5):
+        A = math.tau * i / 5 + .3
+        lumps.append(((math.sin(A) * .98, 2.95 + .16 * (i % 2), math.cos(A) * .98), .86))
+    p.puffs("leaf", [(c, (r, r * .86, r)) for c, r in lumps], 16, 9)
+    rng = random.Random(3)
+    for i, (c, r) in enumerate(lumps):
+        for j in range(46):
+            y = 1 - 2 * (j + .5) / 46
+            a = j * 2.39996 + rng.uniform(-.2, .2)
+            q = math.sqrt(1 - y * y)
+            n = Vector((math.sin(a) * q, y, math.cos(a) * q))
+            at = Vector(c) + Vector((n.x * r, n.y * r * .86, n.z * r)) * .97
+            if any(k != i and (at - Vector(d)).length < e * .95 for k, (d, e) in enumerate(lumps)):
+                continue
+            key = "leaf_l" if y > .25 and j % 3 else ("leaf_d" if y < -.1 else "leaf")
+            # Lying on the crown, points down and out like roof tiles.
+            tilt = math.degrees(math.acos(max(-1, min(1, y)))) + 62
+            p.leaf(key, .46, .27, at, (tilt, math.degrees(a), 0), .12, .2, rows=3)
+    return [p]
+
+
+@model("wild_mound")
+def _():
+    """A wild patch of soil 1.7 across with grass at its edge (carrots grow in it)."""
+    p = Part("Mound", sharp=50)
+    p.lathe("soil", [(.86, -.06), (.8, .05), (.6, .13), (.3, .17), (0, .18)], 16, keys=["soil_d", "soil", "soil", "soil_l"], wave=.06, waves=5)
+    for i in range(9):
+        a = math.tau * i / 9 + .2
+        if i % 3 == 2:
+            p.rock("stone", (.2, .14, .17), (math.sin(a) * .8, .04, math.cos(a) * .8), (0, i * 40, 0), i + 3, 10, "stone_l")
+        else:
+            grass_tuft(p, (math.sin(a) * .8, .0, math.cos(a) * .8), .34, 5, i, "leaf" if i % 2 else "leaf_l")
+    return [p]
+
+
+@model("wild_tuft")
+def _():
+    """A clump of blades 1.4 across, 0.6 high (daisies and daffodils stand in it)."""
+    p = Part("Tuft")
+    rng = random.Random(4)
+    for ring_, (n, L, tilt) in enumerate(((13, .62, 58), (11, .6, 38), (7, .55, 16))):
+        for j in range(n):
+            a = 360 * (j + .5 * (ring_ % 2)) / n + rng.uniform(-9, 9)
+            A = math.radians(a)
+            q = .22 - .07 * ring_
+            p.leaf(["leaf_d", "leaf", "leaf_l"][(ring_ + j % 2) % 3], L * rng.uniform(.85, 1.1), .13, (math.sin(A) * q, -.03, math.cos(A) * q),
+                   (tilt + rng.uniform(-6, 6), a, 0), .35, rows=4)
     return [p]
 
 

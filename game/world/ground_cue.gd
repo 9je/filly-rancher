@@ -60,6 +60,7 @@ static func make(color: Color, radius: float, glow := 1.2) -> Decal:
 	d.normal_fade = 0.55
 	d.upper_fade = 0.3
 	d.lower_fade = 0.3
+	d.cull_mask &= ~(1 << 18)  # Not on game_props.gd no_cues() props.
 	set_color(d, color)
 	set_radius(d, radius)
 	return d
