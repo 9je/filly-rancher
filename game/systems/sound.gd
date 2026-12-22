@@ -330,6 +330,92 @@ const LIBRARY: Dictionary = {
 	&"race_cheer": {
 		"paths": ["res://assets/audio/casino/race_cheer.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -2.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	# EACH GAME ITS OWN VOICE (N61, 2026-12-21; tools/make_casino_sounds.py): the crowd's cheer is
+	# kept for the really big wins. dig_gem_1 to 9 climb a scale, one step a gem.
+	&"bj_win": {
+		"paths": ["res://assets/audio/casino/bj_win.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"bj_blackjack": {
+		"paths": ["res://assets/audio/casino/bj_blackjack.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -3.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"bj_lose": {
+		"paths": ["res://assets/audio/casino/bj_lose.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -6.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"bj_push": {
+		"paths": ["res://assets/audio/casino/bj_push.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -7.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"boom_count": {
+		"paths": ["res://assets/audio/casino/boom_count.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -9.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"boom_launch": {
+		"paths": ["res://assets/audio/casino/boom_launch.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -6.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"boom_cash": {
+		"paths": ["res://assets/audio/casino/boom_cash.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"boom_big": {
+		"paths": ["res://assets/audio/casino/boom_big.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -2.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"boom_fall": {
+		"paths": ["res://assets/audio/casino/boom_fall.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -7.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"cloud_soft": {
+		"paths": ["res://assets/audio/casino/cloud_soft.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -8.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"cloud_win": {
+		"paths": ["res://assets/audio/casino/cloud_win.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"cloud_big": {
+		"paths": ["res://assets/audio/casino/cloud_big.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -3.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"wheel_win": {
+		"paths": ["res://assets/audio/casino/wheel_win.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"reel_bell": {
+		"paths": ["res://assets/audio/casino/reel_bell.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"race_win": {
+		"paths": ["res://assets/audio/casino/race_win.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"race_wire": {
+		"paths": ["res://assets/audio/casino/race_wire.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"dig_tile": {
+		"paths": ["res://assets/audio/casino/dig_tile.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"dig_bug": {
+		"paths": ["res://assets/audio/casino/dig_bug.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"dig_cash": {
+		"paths": ["res://assets/audio/casino/dig_cash.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+	&"dig_gem_1": {
+		"paths": ["res://assets/audio/casino/dig_gem_1.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_2": {
+		"paths": ["res://assets/audio/casino/dig_gem_2.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_3": {
+		"paths": ["res://assets/audio/casino/dig_gem_3.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_4": {
+		"paths": ["res://assets/audio/casino/dig_gem_4.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_5": {
+		"paths": ["res://assets/audio/casino/dig_gem_5.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_6": {
+		"paths": ["res://assets/audio/casino/dig_gem_6.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_7": {
+		"paths": ["res://assets/audio/casino/dig_gem_7.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_8": {
+		"paths": ["res://assets/audio/casino/dig_gem_8.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
+	&"dig_gem_9": {
+		"paths": ["res://assets/audio/casino/dig_gem_9.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -5.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": false},
 	# --- ui ---
 	&"ui_move": {
 		"paths": ["res://assets/audio/ui/ui_move.wav"],

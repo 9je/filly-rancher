@@ -18,20 +18,48 @@ PASS  ambient/bed_strip_hum.ogg           dur=30.00     I=-24.0     TP=-14.6    
 PASS  ambient/bed_town_fete.ogg           dur=45.00     I=-24.1     TP=-4.0     target=-24
 PASS  ambient/bed_wind_soft.ogg           dur=45.00     I=-24.1     TP=-5.3     target=-24
 PASS  ambient/bed_woods_summer.ogg        dur=45.00     I=-24.2     TP=-8.0     target=-24
+PASS  casino/bj_blackjack.wav             dur=1.75      I=-17.6     TP=-3.7     target=none
+PASS  casino/bj_lose.wav                  dur=0.95      I=-21.7     TP=-6.9     target=none
+PASS  casino/bj_push.wav                  dur=0.75      I=-20.8     TP=-7.5     target=none
+PASS  casino/bj_win.wav                   dur=1.25      I=-19.8     TP=-4.4     target=none
+PASS  casino/boom_big.wav                 dur=2.00      I=-22.3     TP=-3.0     target=none
+PASS  casino/boom_cash.wav                dur=1.25      I=-18.7     TP=-4.4     target=none
+PASS  casino/boom_count.wav               dur=0.90      I=-20.2     TP=-6.0     target=none
+PASS  casino/boom_fall.wav                dur=1.80      I=-13.9     TP=-6.0     target=none
+PASS  casino/boom_launch.wav              dur=0.90      I=-18.4     TP=-5.1     target=none
 PASS  casino/card_flip.wav                dur=0.69      I=-28.3     TP=-4.6     target=none
 PASS  casino/card_slide_1.wav             dur=0.60      I=-29.2     TP=-5.5     target=none
 PASS  casino/card_slide_2.wav             dur=0.58      I=-29.2     TP=-4.7     target=none
 PASS  casino/chip_clink_1.wav             dur=0.17      I=-70.0     TP=-4.9     target=none
 PASS  casino/chip_clink_2.wav             dur=0.23      I=-70.0     TP=-4.7     target=none
 PASS  casino/chip_clink_3.wav             dur=0.27      I=-70.0     TP=-5.7     target=none
+PASS  casino/cloud_big.wav                dur=1.75      I=-16.3     TP=-3.7     target=none
+PASS  casino/cloud_soft.wav               dur=0.30      I=-70.0     TP=-7.9     target=none
+PASS  casino/cloud_win.wav                dur=0.95      I=-20.6     TP=-5.2     target=none
+PASS  casino/dig_bug.wav                  dur=0.95      I=-21.9     TP=-4.4     target=none
+PASS  casino/dig_cash.wav                 dur=1.45      I=-17.7     TP=-4.3     target=none
+PASS  casino/dig_gem_1.wav                dur=0.85      I=-23.3     TP=-6.0     target=none
+PASS  casino/dig_gem_2.wav                dur=0.85      I=-22.2     TP=-6.0     target=none
+PASS  casino/dig_gem_3.wav                dur=0.85      I=-23.3     TP=-6.0     target=none
+PASS  casino/dig_gem_4.wav                dur=0.85      I=-23.7     TP=-6.0     target=none
+PASS  casino/dig_gem_5.wav                dur=0.85      I=-22.0     TP=-6.0     target=none
+PASS  casino/dig_gem_6.wav                dur=0.85      I=-22.3     TP=-5.9     target=none
+PASS  casino/dig_gem_7.wav                dur=0.85      I=-22.3     TP=-6.0     target=none
+PASS  casino/dig_gem_8.wav                dur=0.85      I=-20.5     TP=-6.0     target=none
+PASS  casino/dig_gem_9.wav                dur=0.85      I=-20.4     TP=-5.9     target=none
+PASS  casino/dig_tile.wav                 dur=0.16      I=-70.0     TP=-7.5     target=none
 PASS  casino/race_cheer.wav               dur=5.50      I=-18.0     TP=-6.7     target=-18
 PASS  casino/race_crowd_loop.ogg          dur=30.00     I=-22.1     TP=-9.1     target=-22
 PASS  casino/race_gallop.ogg              dur=20.00     I=-22.0     TP=-11.5    target=-22
+PASS  casino/race_win.wav                 dur=1.95      I=-17.8     TP=-5.2     target=none
+PASS  casino/race_wire.wav                dur=1.25      I=-17.6     TP=-6.0     target=none
+PASS  casino/reel_bell.wav                dur=0.75      I=-21.3     TP=-6.0     target=none
 PASS  casino/reel_stop.wav                dur=0.16      I=-70.0     TP=-3.0     target=M-21  M=-28.9
 PASS  casino/reel_tick.wav                dur=0.10      I=-70.0     TP=-3.0     target=M-26  M=-33.7
 PASS  casino/slots_win.wav                dur=0.54      I=-19.3     TP=-7.2     target=none
 PASS  casino/wheel_ratchet.wav            dur=0.01      I=-70.0     TP=-3.0     target=M-27  M=-31.5
 PASS  casino/wheel_settle.wav             dur=0.53      I=-32.6     TP=-3.0     target=M-20  M=-32.6
+PASS  casino/wheel_win.wav                dur=1.55      I=-17.8     TP=-4.7     target=none
 PASS  music/casino_backbay.ogg            dur=266.55    I=-22.0     TP=-6.5     target=-22
 PASS  music/day_morning.ogg               dur=153.31    I=-20.0     TP=-6.2     target=-20
 PASS  music/dread_ossuary.ogg             dur=250.07    I=-22.0     TP=-5.9     target=-22

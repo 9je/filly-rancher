@@ -956,6 +956,9 @@ func _stand_staff(pony_dir: String) -> void:
 ## stake, BIG_STAKE). Only the regulars within REACT_RANGE of her react, and the room reacts at
 ## most once every REACT_COOLDOWN seconds, so it is a moment and not every spin.
 const CHEER_AT := 5.0
+## The regulars turn and call out at CHEER_AT; the whole crowd's recorded roar is kept for this
+## (N61, playtest 2026-12-21: "casino cheer happens at too many other points").
+const ROAR_AT := 10.0
 const GROAN_AT := 3.0
 const JACKPOT_BITS := 2000
 const BIG_STAKE := 200
@@ -973,14 +976,14 @@ var _babble: Node = null
 var _react_rng := RandomNumberGenerator.new()
 
 
-## How big a win is, in stakes: won / stake, lifted to CHEER_AT when the pot alone is a
+## How big a win is, in stakes: won / stake, lifted to ROAR_AT when the pot alone is a
 ## jackpot's worth.
 static func win_size(won: int, stake: int) -> float:
 	if won <= 0:
 		return 0.0
 	var size: float = float(won) / float(maxi(1, stake))
 	if won >= JACKPOT_BITS:
-		size = maxf(size, CHEER_AT)
+		size = maxf(size, ROAR_AT)
 	return size
 
 
@@ -1117,13 +1120,13 @@ func react(kind: StringName, size: float, player_at: Vector3) -> int:
 	_last_react = now
 	for i in who.size():
 		who[i].react(kind, here, 0.12 * float(i))
-	_say(kind)
+	_say(kind, size)
 	return who.size()
 
 
 ## One voice for the room (Babble is heard only with Settings' pony chatter on); a crowd's cheer
 ## under it on a big win.
-func _say(kind: StringName) -> void:
+func _say(kind: StringName, size := 0.0) -> void:
 	if _babble == null:
 		_babble = BabbleScript.new()
 		_babble.name = "CrowdBabble"
@@ -1135,7 +1138,7 @@ func _say(kind: StringName) -> void:
 		_react_rng.randf_range(0.8, 0.95), _react_rng.randi_range(0, 2))
 	_babble.call("stop")
 	_babble.call("say", lines[_react_rng.randi_range(0, lines.size() - 1)])
-	if kind == &"cheer" and is_inside_tree():
+	if kind == &"cheer" and size >= ROAR_AT and is_inside_tree():
 		var sound: Node = get_node_or_null(^"/root/Sound")
 		if sound != null:
 			sound.call("play", &"race_cheer")

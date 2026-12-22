@@ -310,7 +310,7 @@ func show_launch(crash: float, stake: int) -> void:
 	_phase = Phase.LIFTOFF
 	_has_flown = true
 	_flyer.set_mode(FlyerScript.Mode.STAND)
-	_sound_call(&"play", [&"wheel_ratchet"])
+	_sound_call(&"play", [&"boom_count"])
 	refresh()
 
 
@@ -319,7 +319,7 @@ func show_launch(crash: float, stake: int) -> void:
 func show_cash_out(at: float, won: int) -> void:
 	_cashed_at = at
 	_won = won
-	_sound_call(&"play", [&"slots_win"])
+	_sound_call(&"play", [&"boom_cash"])
 	refresh()
 
 
@@ -339,6 +339,7 @@ func advance(dt: float) -> void:
 			if _pad_t >= LIFTOFF_SECONDS:
 				_phase = Phase.FLYING
 				_flyer.set_mode(FlyerScript.Mode.FLY)
+				_sound_call(&"play", [&"boom_launch"])
 				if _crash <= RainboomScript.START:
 					_boom()
 		Phase.FLYING:
@@ -368,7 +369,9 @@ func _boom() -> void:
 	_history.push_front(_crash)
 	while _history.size() > HISTORY_MAX:
 		_history.pop_back()
-	_sound_call(&"play", [&"race_cheer"] if _cashed_at > 0.0 else [&"wheel_settle"])
+	_sound_call(&"play", [&"boom_big"])
+	if _cashed_at <= 0.0:
+		_sound_call(&"play", [&"boom_fall"])
 	if _cashed_at <= 0.0:
 		crash_seen.emit()
 	refresh()

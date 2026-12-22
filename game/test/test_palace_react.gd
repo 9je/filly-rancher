@@ -36,7 +36,7 @@ func test_the_hall_has_regulars() -> void:
 func test_how_big_a_moment_is() -> void:
 	assert_eq(PalaceInteriorScript.win_size(1000, 200), 5.0)
 	assert_eq(PalaceInteriorScript.win_size(300, 200), 1.5)
-	assert_eq(PalaceInteriorScript.win_size(2000, 1000), PalaceInteriorScript.CHEER_AT,
+	assert_eq(PalaceInteriorScript.win_size(2000, 1000), PalaceInteriorScript.ROAR_AT,
 		"a jackpot-sized pot is big whatever the stake")
 	assert_eq(PalaceInteriorScript.win_size(0, 200), 0.0)
 	assert_eq(PalaceInteriorScript.loss_size(200), PalaceInteriorScript.GROAN_AT)

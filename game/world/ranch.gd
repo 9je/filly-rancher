@@ -4725,7 +4725,10 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	_refresh_casino_menus()
 	_sound_call(&"stop_loop", [&"race_gallop"])
 	_sound_call(&"stop_loop", [&"race_crowd_loop"])
-	_sound_call(&"play", [&"race_cheer"])
+	# The crowd roars for HER winner; anyone else's gets the bell at the wire (N61).
+	_sound_call(&"play", [&"race_win" if won > 0 else &"race_wire"])
+	if won > 0:
+		_sound_call(&"play", [&"race_cheer"])
 	race_settled.emit(won, winner)
 	_clear_race_bet()
 
