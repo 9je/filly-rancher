@@ -616,7 +616,7 @@ func _shot_far(at: Vector3, way: Vector3) -> bool:
 
 
 ## You out of the picture and back: the screen-door the camera uses when it is close behind you.
-func _fade_you(k: float) -> void:
+func _fade_you(k: float, and_load := true) -> void:
 	if _faded.is_empty():
 		if k <= 0.0:
 			return
@@ -624,7 +624,7 @@ func _fade_you(k: float) -> void:
 		for g: GeometryInstance3D in (root if root != null else player).find_children("*", "GeometryInstance3D", true, false):
 			_faded.append(g)
 		# What you carry goes with you: it hung in the air alone.
-		for n in get_children():
+		for n in get_children() if and_load else []:
 			var c := n as Node3D
 			if c != null and c != _lens and c.visible and not c is Decal and flat(c.global_position, player.global_position) < 1.1 \
 					and c.global_position.y > ground(c.global_position.x, c.global_position.z) + 0.6:
@@ -740,6 +740,13 @@ func _show_shot(delta: float) -> void:
 					_show_off = _pick_show_off()
 				at = _lens_focus + _show_off
 				at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
+				if _show_off != Vector3.ZERO and flat(pony.global_position, at) < 2.6:
+					# She has walked up to it: it goes and stands somewhere else.
+					_show_off = _pick_show_off()
+					at = _lens_focus + _show_off
+				# (Glides there.)
+				_show_at = at if _show_at == Vector3.INF else _show_at.lerp(at, 1.0 - exp(-4.0 * delta))
+				at = _show_at
 			if _show_off != Vector3.ZERO:
 				if _lens_open():
 					into = true
@@ -747,7 +754,14 @@ func _show_shot(delta: float) -> void:
 	else:
 		_lens_focus = Vector3.INF
 		_show_off = Vector3.INF
+		_show_at = Vector3.INF
 	_lens_move(delta, into, SHOW_FOV, 0.7)
+	# Backed up against something, your own shoulder was the whole of the show: see through it.
+	var cam := get_viewport().get_camera_3d()
+	var close := phase == &"show" and _show_live and cam != null and flat(cam.global_position, player.global_position) < 3.0
+	if close or _show_hide > 0.0:
+		_show_hide = move_toward(_show_hide, 1.0 if close else 0.0, delta / 0.3)
+		_fade_you(_show_hide, false)
 
 
 ## Where the lens stands for the show, from what it looks at, kept to for all of it: your side if
@@ -755,13 +769,15 @@ func _show_shot(delta: float) -> void:
 ## every frame, and with that squeezed up against a tree there was no shot at all: Sweetie Belle's
 ## first notes were watched past your own legs.) ZERO: nowhere.
 var _show_off := Vector3.INF
+var _show_at := Vector3.INF
+var _show_hide := 0.0
 
 
 func _pick_show_off() -> Vector3:
 	var back := (player.global_position - _lens_focus) * Vector3(1, 0, 1)
 	var dir := back.normalized() if back.length() > 0.5 else Vector3.BACK
 	var far := clampf(back.length() * 0.75, 5.0, 7.5)
-	for up: float in [0.9, 2.6, 4.2]:
+	for up: float in [0.9, 2.6, 4.2, 7.2]:
 		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]:
 			var off := dir.rotated(Vector3.UP, turn) * far + Vector3(0, up, 0)
 			var at := _lens_focus + off

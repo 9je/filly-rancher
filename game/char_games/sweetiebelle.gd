@@ -34,6 +34,7 @@ var _set := false
 var _swell: Array[float] = [0.0, 0.0, 0.0]
 var _sung := -1
 var _over := -1.0
+var _over_wrong := 0.0
 
 
 func _init() -> void:
@@ -62,9 +63,11 @@ func _setup() -> void:
 	var to := player.global_position - c
 	to.y = 0.0
 	to = to.normalized() if to.length_squared() > 0.01 else Vector3.BACK
+	var taken: Array[Vector3] = []
 	for k in 3:
 		var d := to.rotated(Vector3.UP, (float(k) - 1.0) * 0.85)
-		var at := open_spot(c + d * 3.1, 1.0, 2.0)
+		var at := open_spot(c + d * 3.1, 1.0, 3.0, taken, 2.5)
+		taken.append(at)
 		pads.append(ground_cue(at, COLORS[k], 1.15, 0.6))
 		var n := model(&"note", at + Vector3(0, NOTE_UP, 0), NOTE_SIZE, to)
 		tint(n, COLORS[k], 0.35)
@@ -171,7 +174,14 @@ func step(delta: float, _dist: float) -> void:
 		return
 	var now := _pad_under()
 	if now == inside:
+		_over_wrong = 0.0
 		return
+	# (Cutting across the edge of one on the way to another is not a wrong note.)
+	if now >= 0 and now != int(tune[next]):
+		_over_wrong += delta
+		if _over_wrong < 0.45:
+			return
+	_over_wrong = 0.0
 	if inside >= 0:
 		_lit(inside, false)
 	inside = now
