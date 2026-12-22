@@ -231,7 +231,17 @@ static func _keep_pastel(m: ShaderMaterial, src: StandardMaterial3D) -> void:
 static var _win_maps := {}
 
 
+## A material named lit_* (m_lit_* as exported) (our own models: the Palace's panes and bulbs) is a window all over.
+static var _all_window: ImageTexture
+
+
 static func window_mask(mi: Node, src: StandardMaterial3D) -> Texture2D:
+	if src != null and src.resource_name.trim_prefix("m_").begins_with("lit_"):
+		if _all_window == null:
+			var white := Image.create(2, 2, false, Image.FORMAT_L8)
+			white.fill(Color(0.42, 0.42, 0.42))  # full, the panes burned out to white
+			_all_window = ImageTexture.create_from_image(white)
+		return _all_window
 	if src == null or src.albedo_texture == null:
 		return null
 	var n: Node = mi

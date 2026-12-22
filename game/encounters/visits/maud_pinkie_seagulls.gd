@@ -4,7 +4,6 @@ extends RefCounted
 ## Maud walks up. The menace is the monotone and the camera: low, slow, a long silence, Pinkie
 ## frozen with her cheeks full. "You. Flock of Seagulls." Nothing. A
 ## hoof comes up, slowly... with a rock on it. "Brought you a rock." "AWW!"
-## Captions only (no voice takes for either of them yet).
 
 const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -175,7 +174,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := pk.create_tween()
 		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void:
-			Kit.say(pk, "", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
+			Kit.say(pk, "pinkiepie/sister", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
 		tw.tween_interval(2.6)
 		tw.tween_callback(chew)
 	snack["call"] = func() -> void:
@@ -217,7 +216,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		md.express(&"deadpan", 0.0)
 		var tw := md.create_tween()
 		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: Kit.say(md, "", "You. Flock of Seagulls.", st.cin))
+		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", st.cin))
 	crumb["call"] = func() -> void:
 		var cr := Kit.ball(world, 0.014, Kit.mat(Color(0.75, 0.55, 0.35)), pk_face + Vector3(0, -0.32, 0) + c * 0.12)
 		fx.append(cr)
@@ -238,13 +237,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		rock.visible = true
 		var tw := md.create_tween()
 		tw.tween_interval(0.7)
-		tw.tween_callback(func() -> void: Kit.say(md, "", "Brought you a rock.", st.cin))
+		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/rock", "Brought you a rock.", st.cin))
 	aww["call"] = func() -> void:
 		var tw := pk.create_tween()
 		tw.tween_interval(0.55)
 		tw.tween_callback(func() -> void:
 			pk.express(&"laugh", 0.12)
-			Kit.say(pk, "", "AWW!", st.cin)
+			Kit.say(pk, "pinkiepie/aww", "AWW!", st.cin)
 			pk.squash(Vector3(0, 1, 0), 0.12, 0.5)
 			Kit.cue(world, &"party_pop", -6.0, 1.1))
 	after["call"] = func() -> void:
@@ -260,7 +259,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		mt.tween_interval(1.4)
 		mt.tween_callback(func() -> void:
 			md.express(&"deadpan_warm", 0.8)
-			Kit.say(md, "", "Your hair came back.", st.cin))
+			Kit.say(md, "maudpie/hair", "Your hair came back.", st.cin))
 	await st.play(shots, [md, crate])
 	SceneSound.stop(breeze, 0.6)
 	for n: Node in fx:

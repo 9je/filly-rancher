@@ -39,6 +39,8 @@ PALETTE = {
     "eye_green": (0.04, 0.45, 0.1), "eye_white": (1.0, 1.0, 1.0), "pupil": (0.01, 0.02, 0.01),
     "palace_purple": (0.24, 0.08, 0.36), "palace_pink": (0.85, 0.2, 0.55), "palace_red": (0.6, 0.06, 0.12),
     "palace_dark": (0.08, 0.03, 0.12), "bulb": (1.0, 0.92, 0.55),
+    # lit_*: dull by day, lit warm by night_glow after dark (toon_styler.gd window_mask).
+    "lit_pane": (0.96, 0.58, 0.16), "lit_bulb": (1.0, 0.78, 0.34),
     "company": (0.62, 0.64, 0.68), "company_dark": (0.32, 0.34, 0.4),
     "cloud": (0.98, 0.98, 1.0), "cloud_shade": (0.86, 0.88, 0.96), "cream": (0.99, 0.95, 0.86),
     # The Spectra Palace's hall (pc_*): the facade's own purple, pink and gold carried indoors,
@@ -1110,9 +1112,47 @@ def spectra_palace():
     parts.append(text_mesh("name", "SPECTRA PALACE", 0.72, (0, front - 1.25, 5.25), "gold"))
     for k in range(18):
         a = math.pi * k / 17.0
-        parts.append(ball("bulb%d" % k, 0.09, (math.cos(a) * 3.3, front - 1.23, 5.8 + math.sin(a) * 1.2 - 0.05), "bulb", subdiv=1))
+        parts.append(ball("bulb%d" % k, 0.09, (math.cos(a) * 3.3, front - 1.23, 5.8 + math.sin(a) * 1.2 - 0.05), "lit_bulb", subdiv=1))
     for k in range(9):
-        parts.append(ball("lbulb%d" % k, 0.08, (-3.1 + k * 0.775, front - 1.23, 4.42), "bulb", subdiv=1))
+        parts.append(ball("lbulb%d" % k, 0.08, (-3.1 + k * 0.775, front - 1.23, 4.42), "lit_bulb", subdiv=1))
+    # THE SIDES AND BACK (2026-12-22: from the track they were three blank purple slabs):
+    # arched windows lit gold inside a gold frame, a scalloped pink awning over each, gold
+    # pilasters between them, a string of bulbs under the cornice.
+    def wall(px, py, yaw, spots, posts, half):
+        c, sn = math.cos(yaw), math.sin(yaw)
+
+        def put(u, out):  # u along the wall, out from it
+            return px + u * c + out * sn, py + u * sn - out * c
+
+        flat = (math.radians(90), 0, yaw)
+        for u in spots:
+            for (w, h, out, col) in ((1.24, 1.75, 0.04, "gold"), (1.0, 1.6, 0.08, "lit_pane")):
+                x, y = put(u, out)
+                parts.append(box("win", (w, 0.1, h), (x, y, 1.05 + h / 2 - (0.12 if col == "gold" else 0.0)), col, bevel=0.0, rot=(0, 0, yaw)))
+                parts.append(cyl("winarch", w / 2, 0.1, (x, y, 2.65), col, verts=24, rot=flat))
+            x, y = put(u, 0.14)
+            parts.append(box("mullion", (0.07, 0.06, 2.0), (x, y, 2.05), "gold", bevel=0.0, rot=(0, 0, yaw)))
+            parts.append(box("transom", (1.0, 0.06, 0.07), (x, y, 2.1), "gold", bevel=0.0, rot=(0, 0, yaw)))
+            x, y = put(u, 0.2)
+            parts.append(box("sill", (1.5, 0.4, 0.14), (x, y, 0.95), "gold", bevel=0.03, rot=(0, 0, yaw)))
+            for k in range(5):
+                x, y = put(u - 0.68 + k * 0.34, 0.3)
+                parts.append(ball("scallop", 0.2, (x, y, 3.32), "palace_pink" if k % 2 == 0 else "white", scale=(1, 1, 0.8), subdiv=2))
+            x, y = put(u, 0.2)
+            parts.append(box("awning", (1.75, 0.42, 0.2), (x, y, 3.45), "palace_pink", bevel=0.06, rot=(0, 0, yaw)))
+        for u in posts:
+            x, y = put(u, 0.05)
+            parts.append(box("pilaster", (0.34, 0.24, 3.9), (x, y, 2.3), "gold", bevel=0.04, rot=(0, 0, yaw)))
+            x, y = put(u, 0.1)
+            parts.append(box("pilcap", (0.54, 0.4, 0.22), (x, y, 4.2), "gold", bevel=0.04, rot=(0, 0, yaw)))
+        n = int(half * 2 / 0.6)
+        for k in range(n + 1):
+            x, y = put(-half + k * half * 2 / n, 0.24)
+            parts.append(ball("sbulb", 0.08, (x, y, 4.3), "lit_bulb", subdiv=1))
+
+    wall(W / 2, 0, math.radians(90), (-1.3, 1.3), (0.0,), 2.5)
+    wall(-W / 2, 0, math.radians(-90), (-1.3, 1.3), (0.0,), 2.5)
+    wall(0, D / 2, math.radians(180), (-3.6, -1.2, 1.2, 3.6), (-2.4, 0.0, 2.4), 4.6)
     # Gold stars on the facade either side of the door.
     for x in (-5.0, 5.0):
         parts.append(cyl("star", 0.55, 0.12, (x, front - 0.08, 3.0), "gold", verts=5, rot=(math.radians(90), 0, 0)))

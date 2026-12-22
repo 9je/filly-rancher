@@ -1265,3 +1265,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Half-moved things put right (2026-12-22):** Spike and the Pony Show stand kept their old x when the homestead moved to the valley, so he hung over the river in town and the stand was inside the town hall. Both are home now; the stand is beside the farmhouse, clear of its door.
 - **Blinks:** repainted ponies (yours, townsfolk, Drifters) blink in the coat they wear, not the donor model's.
 - **Strip:** the paving runs up to the Palace wall; the hard green band is gone. The plaza's red flags are a softer red.
+- **Spectra Palace:** its sides and back have arched amber windows with gold frames, striped awnings and pilasters; panes and bulbs light up at night (any material named lit_* in our own models does). Paving runs up to its steps.
+- **Surprise faces:** Rarity's and Fluttershy's first scenes use the small "oh" mouth, not the wide gasp.
