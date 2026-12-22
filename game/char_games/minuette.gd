@@ -15,6 +15,10 @@ var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var goal := Vector3.ZERO
 var lantern: OmniLight3D
+var lamp: Node3D
+## Round her when she has lost your light: come back here (playtest 2026-12-21 N33, "Minuet is
+## confusing": the light had no lantern, and nothing said where she was wanted or waited).
+var her_ring: Node3D
 var pool: Decal
 var ring: Node3D
 var lost := true
@@ -53,16 +57,24 @@ func _build() -> void:
 	var rside := Vector3(-road.z, 0, road.x)
 	for k in 5:
 		model(&"flagstones", goal + road * (k * 1.0), 1.0, road * (1.0 if k % 2 == 0 else -1.0))
+	# Stepping stones all the way from her to the lamp: this way.
+	var k2 := 2.4
+	var far := flat(home, goal)
+	while k2 < far - 1.6:
+		model(&"step_stone", on_ground(home + road * k2 + rside * (0.25 if int(k2 / 1.9) % 2 == 0 else -0.25)), 1.0, road)
+		k2 += 1.9
 	var post := goal + rside * 1.4
 	model(&"lamp_post", on_ground(post), 1.0, -road)
 	# The lantern and its pool of light.
-	# No lamp to see: the warm light itself, and its pool on the grass.
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.8, 0.45)
 	lantern.light_energy = 2.2
 	lantern.omni_range = LIGHT * 1.6
 	lantern.shadow_enabled = false
 	add_child(lantern)
+	lamp = model(&"lantern", home, 1.0)
+	lamp.reparent(lantern)
+	lamp.position = Vector3(0, -0.35, 0)
 	lantern.global_position = home + right * 3.0 + Vector3(0, 1.6, 0)
 	pool = ground_cue(lantern.global_position, Color(1.0, 0.85, 0.4, 0.55), 1.0, 0.9)
 	pool.visible = false
@@ -99,11 +111,15 @@ func demo(_delta: float, s: float) -> void:
 		var from := home + right * 4.5 + Vector3(0, 1.6, 0)
 		lantern.global_position = from.lerp(player.global_position + Vector3(0, 2.2, 0), k)
 		_place_pool(lantern.global_position)
+		# And she looks to where she wants to go.
+		if k >= 1.0:
+			pony_face(goal)
 
 
 func start_play() -> void:
 	ring = marker(goal, Color(1.0, 0.85, 0.45))
-	say("Which way is Canterlot?")
+	her_ring = marker(pony.global_position, Color(1.0, 0.95, 0.75))
+	say("Light my way to the lamp!")
 
 
 func step(delta: float, _dist: float) -> void:
@@ -121,8 +137,11 @@ func step(delta: float, _dist: float) -> void:
 			if met:
 				fail()
 		pool.modulate.a = 0.35
+		her_ring.visible = true
+		her_ring.global_position = on_ground(pony.global_position)
 		return
 	pool.modulate.a = 0.55
+	her_ring.visible = false
 	if lost:
 		lost = false
 		met = true

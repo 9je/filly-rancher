@@ -1446,6 +1446,22 @@ def _():
     return [p]
 
 
+@model("lantern")
+def _():
+    """The lantern you light Minuette home with: 0.75 high, hung from its ring at the origin's top."""
+    p = Part("Lantern")
+    p.lathe("gold_d", [(0, 0), (.2, 0), (.22, .04), (.18, .09), (0, .09)], 8)
+    p.lathe("lamp", [(.13, .09), (.17, .22), (.13, .42), (0, .42)], 8)
+    for k in range(4):
+        a = math.tau * (k + .5) / 4
+        s, c = math.sin(a), math.cos(a)
+        p.tube("gold", [(s * .17, .06, c * .17), (s * .205, .24, c * .205), (s * .17, .44, c * .17)], .018, 5, 3)
+    p.lathe("gold", [(.21, .42), (.22, .46), (.12, .56), (.05, .6), (.04, .63), (0, .63)], 8)
+    ring = [(math.sin(math.tau * k / 10) * .075, .7 + math.cos(math.tau * k / 10) * .075, 0) for k in range(11)]
+    p.tube("gold_d", ring, .014, 5, 1)
+    return [p]
+
+
 @model("staff")
 def _():
     """Octavia's three-line stave, 7.0 wide, centred: gold ribbons, a clef at the left."""
