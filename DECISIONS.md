@@ -1251,4 +1251,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Marigold, Fennel and Bramble have deeper manes and, for Marigold, a deeper gold coat.** Their near-white hair bleached in the sun.
 - **Pinkamena lives in the night meadow, at night only, and is rare.** Her game is her tea party: the guests sneak off whenever you look away, and the last chair is yours.
 - **Mane Allgood lives in the night meadow, at any hour.** Her game is tracking the bushbeast (an invented creature: a bush with a face) and riding it.
-- **OWNER 2026-12-22: Pinkamena is sad Pinkie, one pony.** You meet her flat-haired, the tea party cheers her up, her hair poofs back, then the "flock of seagulls" bit. Replaces "Pinkamena lives in the night meadow" above. Not built yet.
+- **OWNER 2026-12-22: Pinkamena is sad Pinkie, one pony.** You meet her flat-haired, the tea party cheers her up, her hair poofs back, then the "flock of seagulls" bit. Replaces "Pinkamena lives in the night meadow" above. Built the same morning.
+- Pinkie's mailbox scene no longer plays: the tea party is the meeting. The scene file is kept.
+- Kerfuffle (cut) and Pinkamena left the compendium: 41 pages, all of them catchable. Old saves that own one still load her.
+- Maud's last line in "Flock of Seagulls" is now "Your hair came back." (was "Missed you, Pinkie.").
+- The catch card's portrait uses the Compendium's light: pale coats were burning to white.

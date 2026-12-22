@@ -78,6 +78,7 @@ func _run() -> void:
 			await _shoot()
 		if poof >= 0.0 and t > poof + 5.5:
 			break
+	print("SAD acting_left=%d" % pk.find_children("Acting", "", true, false).size())
 	print("SAD end t=%.1f state=%s id=%s following=%s" % [t, pk.get("state"), pk.call("get_data").id, int(pk.get("state")) == 7])
 	print("SAD_DONE")
 	quit()

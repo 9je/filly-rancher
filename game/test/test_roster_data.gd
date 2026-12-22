@@ -9,11 +9,11 @@ const PonyDataScript := preload("res://systems/pony_data.gd")
 const FoodRegistryScript := preload("res://systems/food_registry.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 
-const MIN_ROSTER := 43
+const MIN_ROSTER := 41
 const EXPECTED_TIERS := {
-	PonyDataScript.Rarity.COMMON: 16,  # Derpy went RARE (playtest 2026-12-07 item 10)
+	PonyDataScript.Rarity.COMMON: 15,  # Derpy went RARE (playtest 2026-12-07 item 10)
 	PonyDataScript.Rarity.UNCOMMON: 13,
-	PonyDataScript.Rarity.RARE: 11,  # P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six; Derpy
+	PonyDataScript.Rarity.RARE: 10,  # P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six; Derpy
 	PonyDataScript.Rarity.LEGENDARY: 3,
 }
 

@@ -125,6 +125,16 @@ func _ready() -> void:
 		_face.flex_face = true
 
 
+## Off again: the shapes back to rest and her own small face (blinks, moods) in charge.
+func drop() -> void:
+	for mi in _meshes:
+		for i in mi.get_blend_shape_count():
+			mi.set_blend_shape_value(i, 0.0)
+	if _face != null:
+		_face.flex_face = false
+	queue_free()
+
+
 func has_face() -> bool:
 	return not _meshes.is_empty()
 

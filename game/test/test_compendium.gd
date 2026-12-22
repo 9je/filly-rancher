@@ -1,5 +1,5 @@
 extends GutTest
-## Tests for game/systems/compendium.gd: what the player knows of the 43-character roster.
+## Tests for game/systems/compendium.gd: what the player knows of the 41-character roster.
 ## Pure logic, no scene, same discipline as test_gem_pouch.gd and test_inventory.gd.
 
 const CompendiumScript := preload("res://systems/compendium.gd")
@@ -81,12 +81,12 @@ func test_different_characters_are_tracked_independently() -> void:
 
 func test_total_is_the_whole_roster() -> void:
 	var c = CompendiumScript.new()
-	assert_eq(c.total(registry), 43, "the shipped roster")
+	assert_eq(c.total(registry), 41, "the shipped roster")
 
 
 func test_a_fresh_compendium_counts_the_whole_roster_as_unseen() -> void:
 	var c = CompendiumScript.new()
-	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 43)
+	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 41)
 	assert_eq(c.count(CompendiumScript.State.SEEN, registry), 0)
 	assert_eq(c.count(CompendiumScript.State.CAUGHT, registry), 0)
 
@@ -101,7 +101,7 @@ func test_counts_reflect_a_hand_marked_set() -> void:
 
 	assert_eq(c.count(CompendiumScript.State.CAUGHT, registry), 3)
 	assert_eq(c.count(CompendiumScript.State.SEEN, registry), 2)
-	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 43 - 5)
+	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 41 - 5)
 	assert_eq(
 		c.count(CompendiumScript.State.CAUGHT, registry)
 			+ c.count(CompendiumScript.State.SEEN, registry)
@@ -165,7 +165,7 @@ func test_round_trips_through_a_json_safe_dictionary() -> void:
 
 func test_from_dict_of_an_empty_dictionary_is_a_fresh_compendium() -> void:
 	var c = CompendiumScript.from_dict({})
-	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 43)
+	assert_eq(c.count(CompendiumScript.State.UNSEEN, registry), 41)
 
 
 func test_from_dict_drops_junk() -> void:

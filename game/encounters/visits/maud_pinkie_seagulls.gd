@@ -260,7 +260,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		mt.tween_interval(1.4)
 		mt.tween_callback(func() -> void:
 			md.express(&"deadpan_warm", 0.8)
-			Kit.say(md, "", "Missed you, Pinkie.", st.cin))
+			Kit.say(md, "", "Your hair came back.", st.cin))
 	await st.play(shots, [md, crate])
 	SceneSound.stop(breeze, 0.6)
 	for n: Node in fx:
