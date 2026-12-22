@@ -11535,7 +11535,8 @@ func _v1_tick(delta: float) -> void:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
-		deep_everfree()
+		if deep_everfree() != null:
+			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:

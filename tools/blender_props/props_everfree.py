@@ -455,3 +455,17 @@ def _():
     for s in (-1, 1):
         p.ball("lamp", (.055, .075, .03), (s * .11, 0, 0), seg=9, rings=6)
     return [p]
+
+
+@model("ef_bars")
+def _():
+    """Roots grown shut over the way in. Parts: Bars. They part when it opens."""
+    p = Part("Bars", sharp=50)
+    rng = random.Random(77)
+    for k in range(6):
+        x = -1.7 + .68 * k
+        p.tube(["bark", "bark_d", "wood_dd"][k % 3], [(x, -.2, 0), (x + rng.uniform(-.5, .5), 1.2, .15 * (k % 2)), (x + rng.uniform(-.5, .5), 2.4, 0),
+               (x * .7, 3.7, .1)], [.2, .17, .14, .16], 7, 3)
+    for y in (.8, 1.7, 2.6):
+        p.tube("bark_d", [(-2.0, y, .05), (-.6, y + rng.uniform(-.3, .3), -.12), (.8, y + rng.uniform(-.3, .3), .14), (2.0, y + .1, .05)], .11, 6, 3)
+    return [p]
