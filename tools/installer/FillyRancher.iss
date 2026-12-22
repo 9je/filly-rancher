@@ -43,7 +43,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 [Messages]
 WelcomeLabel1=Welcome to Filly Rancher!
-WelcomeLabel2=This little installer fetches the ranch (about [size] MB) from tf2sex.com and sets it up for you.%n%nPonyville is expecting you. Grab a snack while the ponies pack.
+WelcomeLabel2=This little installer fetches the ranch (about [size] MB) and sets it up for you.%n%nThe whole herd came to say hi!
 SelectDirDesc=Where should the ranch be built?
 SelectDirLabel3=The ranch will be set up in this folder.
 ReadyLabel1=Saddled up and ready to ride.
@@ -58,7 +58,13 @@ ExitSetupMessage=Leave now? The ponies will be so disappointed.%n%nYou can run t
 Name: desktopicon; Description: "Put a pony on my desktop (shortcut)"; GroupDescription: "Extras:"
 
 [Files]
-Source: "jingle.wav"; Flags: dontcopy
+; The page pictures (tools/installer/make_art.py), one per display scale.
+Source: "herd_100.bmp"; Flags: dontcopy
+Source: "herd_150.bmp"; Flags: dontcopy
+Source: "herd_200.bmp"; Flags: dontcopy
+Source: "photo_100.bmp"; Flags: dontcopy
+Source: "photo_150.bmp"; Flags: dontcopy
+Source: "photo_200.bmp"; Flags: dontcopy
 Source: "{tmp}\FillyRancher.7z"; DestDir: "{app}"; ExternalSize: {#PackSize}; \
   Flags: external extractarchive recursesubdirs createallsubdirs ignoreversion
 
@@ -75,35 +81,56 @@ Filename: "{app}\FillyRancher.exe"; Description: "Gallop into Filly Rancher now"
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-function PlayJingle(Name: String; Flags: Cardinal): Integer;
-  external 'sndPlaySoundW@winmm.dll stdcall';
-function StopJingle(Name: Integer; Flags: Cardinal): Integer;
-  external 'sndPlaySoundW@winmm.dll stdcall';
-
-const
-  SND_ASYNC = $0001;
-  SND_NODEFAULT = $0002;
-
+// No sound (owner 2026-12-21: "no sound"). More ponies instead: the friends on the welcome
+// page and a group photo on the finish page, under the text.
 var
   DownloadPage: TDownloadWizardPage;
-  MusicButton: TNewButton;
-  MusicOn: Boolean;
+  HerdImage, PhotoImage: TBitmapImage;
 
-procedure StartMusic;
+// The picture made for this display's scale: 100, 150 or 200 percent.
+function ScaleSuffix: String;
 begin
-  PlayJingle(ExpandConstant('{tmp}\jingle.wav'), SND_ASYNC or SND_NODEFAULT);
+  if ScaleX(100) >= 175 then
+    Result := '200'
+  else if ScaleX(100) >= 125 then
+    Result := '150'
+  else
+    Result := '100';
 end;
 
-procedure MusicClick(Sender: TObject);
+function AddPicture(Page: TNewNotebookPage; Name: String): TBitmapImage;
+var
+  FileName: String;
 begin
-  MusicOn := not MusicOn;
-  if MusicOn then begin
-    StartMusic;
-    MusicButton.Caption := 'Music: on';
-  end else begin
-    StopJingle(0, 0);
-    MusicButton.Caption := 'Music: off';
+  FileName := Name + '_' + ScaleSuffix + '.bmp';
+  ExtractTemporaryFile(FileName);
+  Result := TBitmapImage.Create(WizardForm);
+  Result.Parent := Page;
+  Result.Stretch := True;
+  Result.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + FileName);
+end;
+
+// At its own size, centered in [Left, Left + Width), its bottom on Bottom; shrunk (keeping its
+// shape) if it would be wider than Width or reach above MinTop.
+procedure PlacePicture(Img: TBitmapImage; Left, Width, MinTop, Bottom: Integer);
+var
+  W, H: Integer;
+begin
+  W := Img.Bitmap.Width;
+  H := Img.Bitmap.Height;
+  if W > Width then begin
+    H := H * Width div W;
+    W := Width;
   end;
+  if (Bottom - H < MinTop) and (Bottom - MinTop > 0) then begin
+    W := W * (Bottom - MinTop) div H;
+    H := Bottom - MinTop;
+  end;
+  Img.Left := Left + (Width - W) div 2;
+  Img.Top := Bottom - H;
+  Img.Width := W;
+  Img.Height := H;
+  Img.Visible := H >= ScaleY(40);
 end;
 
 procedure InitializeWizard;
@@ -117,20 +144,27 @@ begin
     'Downloading the ranch from tf2sex.com. Every byte is checked on arrival.', nil);
   DownloadPage.ShowBaseNameInsteadOfUrl := True;
 
-  MusicButton := TNewButton.Create(WizardForm);
-  MusicButton.Parent := WizardForm;
-  MusicButton.Left := ScaleX(12);
-  MusicButton.Top := WizardForm.CancelButton.Top;
-  MusicButton.Width := ScaleX(90);
-  MusicButton.Height := WizardForm.CancelButton.Height;
-  MusicButton.OnClick := @MusicClick;
-  ExtractTemporaryFile('jingle.wav');
-  MusicOn := not WizardSilent;
-  if MusicOn then begin
-    StartMusic;
-    MusicButton.Caption := 'Music: on';
-  end else
-    MusicButton.Caption := 'Music: off';
+  HerdImage := AddPicture(WizardForm.WelcomePage, 'herd');
+  PhotoImage := AddPicture(WizardForm.FinishedPage, 'photo');
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Below: Integer;
+begin
+  if CurPageID = wpWelcome then begin
+    // The welcome text is three short lines; the herd stands under it.
+    PlacePicture(HerdImage, WizardForm.WelcomeLabel2.Left, WizardForm.WelcomeLabel2.Width,
+      WizardForm.WelcomeLabel2.Top + ScaleY(76), WizardForm.WelcomePage.Height - ScaleY(16));
+    if HerdImage.Visible then
+      WizardForm.WelcomeLabel2.Height := HerdImage.Top - WizardForm.WelcomeLabel2.Top - ScaleY(4);
+  end else if CurPageID = wpFinished then begin
+    Below := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height;
+    if WizardForm.RunList.Visible then
+      Below := WizardForm.RunList.Top + WizardForm.RunList.Height;
+    PlacePicture(PhotoImage, WizardForm.FinishedLabel.Left, WizardForm.FinishedLabel.Width,
+      Below + ScaleY(8), WizardForm.FinishedPage.Height - ScaleY(16));
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -158,9 +192,4 @@ begin
       DownloadPage.Hide;
     end;
   end;
-end;
-
-procedure DeinitializeSetup;
-begin
-  StopJingle(0, 0);
 end;
