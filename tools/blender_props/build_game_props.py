@@ -4090,6 +4090,52 @@ def _():
     return [p]
 
 
+# --- Spike's hiccups (world/spike_hoard.gd) ----------------------------------------------------
+
+@model("stove_pipe")
+def _():
+    """Sunny Acres' stove pipe, 5.4 high: a brick foot that goes down into the thatch, a crooked tin
+    pipe with a patch on it, and a tin hat. Smoke comes out at (.42, 5.0, 0)."""
+    b = Part("Foot", sharp=40)
+    b.box("stone_d", (1.1, 2.4, 1.1), (0, 1.2, 0), bevel=.05)
+    for r in range(6):
+        for k in range(4):
+            a = math.pi / 2 * k
+            for j in (-1, 0, 1):
+                x = j * .36 + (.18 if r % 2 else 0)
+                if abs(x) > .45:
+                    continue
+                b.box("cherry" if (r + j + k) % 3 else "red_d", (.32, .3, .1), (x * math.cos(a) + .54 * math.sin(a), .55 + r * .34, -x * math.sin(a) + .54 * math.cos(a)), rot=(0, math.degrees(a), 0), bevel=.03)
+    b.box("stone_l", (1.34, .2, 1.34), (0, 2.5, 0), bevel=.05)
+    p = Part("Pipe", sharp=50)
+    p.tube("iron", [(0, 2.5, 0), (0, 3.25, 0), (.1, 3.6, 0), (.36, 3.95, 0), (.42, 4.3, 0), (.42, 4.75, 0)], .27, 12, 3)
+    for y, x in ((2.72, 0), (3.2, 0), (4.3, .41), (4.72, .42)):
+        p.ring("iron_d", .28, .045, (x, y, 0), seg=14, rs=5)
+    p.box("steel", (.3, .34, .03), (-.02, 2.98, .272), rot=(0, 0, 9), bevel=.012)
+    for x, y in ((-.13, 2.86), (.1, 2.85), (-.13, 3.1), (.1, 3.11)):
+        p.ball("iron_d", .022, (x, y, .292), seg=6, rings=4)
+    for k in range(3):
+        a = math.tau * k / 3
+        p.tube("iron_d", [(.42 + .24 * math.cos(a), 4.7, .24 * math.sin(a)), (.42 + .26 * math.cos(a), 5.12, .26 * math.sin(a))], .025, 5, 1)
+    p.lathe("iron_d", [(0, 5.36), (.2, 5.27), (.5, 5.08), (.48, 5.05), (.18, 5.18), (0, 5.22)], 14, at=(.42, 0, 0))
+    return [b, p]
+
+
+@model("cord_loop")
+def _():
+    """The far end of the line out of Spike: a loop knotted in the cord, just wide enough for a hoof,
+    lying flat, .5 long down -z from the knot at the origin, black and frayed at the tip."""
+    p = Part("Loop", sharp=60)
+    pts = [(.17 * math.sin(math.tau * i / 16), .03, -.24 + .21 * math.cos(math.tau * i / 16)) for i in range(17)]
+    p.tube("red", pts, .026, 7, 2)
+    p.ball("red_d", (.055, .045, .05), (0, .035, 0), seg=9, rings=6)
+    p.tube("red", [(0, .035, 0), (.09, .04, .02), (.16, .025, .09)], .026, 7, 2)
+    p.tube("black", [(.15, .028, .075), (.19, .025, .13)], (.03, .02), 7, 1)
+    for k in range(4):
+        p.tube("black", [(.185, .025, .125), (.19 + .03 * math.cos(k * 1.4), .03 + .012 * k, .17 + .01 * k)], .008, 4, 1)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
