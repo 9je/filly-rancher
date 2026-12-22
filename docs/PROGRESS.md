@@ -239,7 +239,22 @@ NEXT (in order):
 3. Main-thread CPU ~13-17 ms a frame on Low (perf_daycycle CYCLE lines) -- the next big lever after hitches.
 Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scripts vs engine), HITCH_TAIL; shader_miss_hunt.gd (--verbose) names a material that compiles. Port 8765 on this PC is someone else's server: use 18931 for local test servers.
 
-## 2026-12-21 late night: RESUME HERE
+## 2026-12-22 morning: RESUME HERE
+
+On core-loop, all committed. New behavior for the owner to judge: end of DECISIONS.md. Evidence: docs/playtest-2026-12-21.md.
+
+Done since the section below: the late cart and the gray pony's color (N62), cutscene props modelled (N25), Maud's caption (N66), games for Flitter, Milky Way and Night Light, Tumble keeps up (N38), and the automatic quality step's freeze (lag: read the 2026-12-22 06:05 line in the ledger before touching apply_graphics).
+
+OPEN, in order:
+1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); boot on a cold PC is about a minute (perf_cold.gd boot_ms).
+2. Ponies without a game: mane_allgood, pinkamena.
+3. Unseen in motion: N17, N8, N35; the Everfree gate; Aloe's steam. A straw hat clips Rarity's curl.
+4. Bots lose in the valley: limestonepie (16,-91), soarin, scootaloo (-21,-100). valley_dress_bake.gd:43 still has the old Night Meadow belt.
+5. N62 wants still more gameplay and story.
+
+New tools: parse_sweep.sh now takes 25 s (one engine). step_probe.gd and pipe_probe.gd count shader rebuilds. cine_ingame.gd and visit_ingame.gd --only=<id> --every=12 film one scene. late_cart_film.gd --part=road|gray.
+
+## 2026-12-21 late night (older)
 
 Work is on core-loop. Statuses with evidence: docs/playtest-2026-12-21.md. New behavior: end of DECISIONS.md.
 
