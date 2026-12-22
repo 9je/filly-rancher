@@ -3779,6 +3779,162 @@ def _():
     return [p]
 
 
+# --- Octavia's recital (world/recital.gd) ----------------------------------------------------
+
+@model("band_shell")
+def _():
+    """A little bandstand, 6.2 wide and 4 deep: a round deck .4 high with a step at the front, and a
+    scallop shell of painted boards behind it, 3.5 to its lip. Front +z, origin on the grass under
+    the middle of the deck."""
+    p = Part("Shell", sharp=34)
+    H = .4
+    n = 24
+    rim = [(3.05 * math.cos(math.tau * k / n), 1.95 * math.sin(math.tau * k / n)) for k in range(n)]
+    # Deck boards, cut to the round, on a floor that is round.
+    p.add([(x, H - .02, z) for x, z in rim], [list(range(n))[::-1]], "wood")
+    m = 15
+    for i in range(m):
+        x0, x1 = -3.05 + 6.1 * i / m, -3.05 + 6.1 * (i + 1) / m
+        x = max(abs(x0), abs(x1)) if (x0 + x1) else x1
+        d = 1.95 * math.sqrt(max(.0, 1 - (max(abs(x0), abs(x1)) / 3.05) ** 2))
+        if d < .1:
+            continue
+        p.box(("wood", "wood_l", "wood", "straw_d")[(i * 3) % 4], (x1 - x0 - .02, .07, 2 * d), ((x0 + x1) / 2, H - .035, 0), bevel=0.0)
+    # The skirt round it, in folds, with a gold edge.
+    N = 96
+    verts, faces, ks = [], [], []
+    for k in range(N + 1):
+        a = math.tau * k / N
+        w = 1 + .012 * math.sin(k * math.tau / 4)
+        for y, r in ((H - .01, 1.0), (.0, 1.0), (-.25, 1.0)):
+            verts.append((3.08 * r * w * math.cos(a), y, 1.98 * r * w * math.sin(a)))
+    for k in range(N):
+        for q in range(2):
+            a = k * 3 + q
+            faces.append([a, a + 3, a + 4, a + 1])
+            ks.append("grape" if k % 4 < 2 else "grape_d")
+    p.add(verts, faces, ks)
+    p.tube("gold", [(x * 1.02, H, z * 1.02) for x, z in rim], .05, 6, 1, close=True)
+    # A step.
+    p.box("wood_d", (1.7, .2, .5), (0, .1, 2.15), bevel=.02)
+    p.box("wood_l", (1.76, .05, .56), (0, .215, 2.15), bevel=.015)
+    # The shell: eleven flutes fanned out of the back of the deck, leaning over her.
+    F, V = 11, 7
+    R = 3.0
+
+    def at(u, v, bulge=0.0, back=0.0):
+        a = math.pi * (-.06 + 1.12 * u)
+        r = R * v * (1.0 + .05 * abs(math.sin(math.pi * u * F)))
+        z = -1.35 - 1.0 * math.sin(math.pi * min(v, .86) * .62) + 1.55 * v ** 3 - bulge - back
+        return (r * math.cos(a), H + .02 + max(-.02, r * math.sin(a) * 1.02), z)
+    for side in (0, 1):
+        for i in range(F):
+            verts, faces, ks = [], [], []
+            for k in range(5):
+                u = (i + k / 4) / F
+                b = .16 * math.sin(math.pi * k / 4)
+                for q in range(V + 1):
+                    v = .1 + .9 * q / V
+                    verts.append(at(u, v, b * v, .09 * side))
+            for k in range(4):
+                for q in range(V):
+                    a = k * (V + 1) + q
+                    fc = [a, a + 1, a + V + 2, a + V + 1]
+                    faces.append(fc if side else fc[::-1])
+                    ks.append("wood_d" if side and i % 2 else "wood" if side else ("cream" if i % 2 else "pink_l"))
+            p.add(verts, faces, ks)
+    for i in range(F + 1):
+        p.tube("gold_d", [at(i / F, .1 + .9 * q / 5, -.02) for q in range(6)], [.03, .035, .04, .045, .05, .055], 5, 1)
+    lip = []
+    for i in range(F):
+        for k in range(4):
+            u = (i + k / 4) / F
+            lip.append(at(u, 1.0, .16 * math.sin(math.pi * k / 4) - .02))
+    lip.append(at(1.0, 1.0))
+    p.tube("gold", lip, .085, 7, 1)
+    for i in range(F + 1):
+        x, y, z = at(i / F, 1.0)
+        p.ball("gold_l", .15, (x, y, z), seg=10, rings=7)
+    p.ball("gold", (.42, .3, .2), (0, H + .16, -1.62), seg=14, rings=8)
+    return [p]
+
+
+@model("recital_chair")
+def _():
+    """A white garden chair, .58 wide, its seat .46 up and its back 1.12, a heart in the back. Front
+    +z. Parts: Chair, Cushion (tint) and Bow (tint): a wide ribbon tied over the top rail, the same
+    from both sides."""
+    p = Part("Chair", sharp=40)
+    W = "white"
+    p.disc(W, .3, .05, (0, .43, 0), seg=16, bevel=.012)
+    for x, z in ((-.2, .18), (.2, .18), (-.2, -.2), (.2, -.2)):
+        p.tube(W, [(x, .42, z), (x * 1.12, .2, z * 1.12), (x * 1.35, 0, z * 1.35)], (.026, .02), 6, 2)
+    p.ring(W, .22, .014, (0, .2, 0), seg=14, rs=5)
+    p.tube(W, [(-.24, .43, -.2), (-.29, .75, -.26), (-.24, 1.02, -.31), (0, 1.12, -.335), (.24, 1.02, -.31), (.29, .75, -.26), (.24, .43, -.2)], .027, 7, 3)
+    h = [(x * .34, y * .34) for x, y in heart_pts(1.0, 14)]
+    p.tube(W, [(x, .76 + y, -.262 - .16 * (y + .1)) for x, y in h], .017, 5, 1, close=True)
+    c = Part("Cushion", sharp=60)
+    c.disc("tint", .27, .1, (0, .495, .01), seg=16, bevel=.04)
+    c.ball("tint_d", .03, (0, .545, .01), seg=8, rings=4)
+    b = Part("Bow", pivot=(0, 1.08, -.32), sharp=50)
+    for yaw in (0, 180):
+        q = Part("t")
+        bow_shape(q, s=.62, z=.03)
+        M = xf((0, 1.08, -.33), (0, yaw, 0))
+        for f0, k0 in ((fc, q.mats[q.m[i]]) for i, fc in enumerate(q.f)):
+            b.add([q.v[v] for v in f0], [list(range(len(f0)))], k0, M)
+    return [p, c, b]
+
+
+@model("score_page")
+def _():
+    """A page of her music, .52 x .7, standing, bent by the wind, printed on both sides. Centered on
+    the origin, front +z."""
+    p = Part("Page", sharp=60)
+    WD, HT = .52, .7
+
+    def bend(x, y, off=0.0):
+        z = .05 * math.sin(y * 7.5 + x * 2.0) + .03 * math.sin(x * 9.0)
+        return (x, y, z + off)
+    nx, ny = 6, 9
+    for side in (1, -1):
+        verts = [bend(-WD / 2 + WD * i / nx, -HT / 2 + HT * j / ny, .004 * side) for i in range(nx + 1) for j in range(ny + 1)]
+        faces = []
+        for i in range(nx):
+            for j in range(ny):
+                a = i * (ny + 1) + j
+                f = [a, a + ny + 1, a + ny + 2, a + 1]
+                faces.append(f if side > 0 else f[::-1])
+        p.add(verts, faces, "paper")
+
+        def strip(x0, y0, x1, y1, w, key):
+            k = 6 if abs(x1 - x0) > .2 else 1
+            vv, ff = [], []
+            for i in range(k + 1):
+                x, y = x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k
+                dx, dy = (0, w / 2) if abs(x1 - x0) > abs(y1 - y0) else (w / 2, 0)
+                vv += [bend(x - dx, y - dy, .007 * side), bend(x + dx, y + dy, .007 * side)]
+            for i in range(k):
+                a = i * 2
+                f = [a, a + 2, a + 3, a + 1]
+                up = (Vector(vv[f[1]]) - Vector(vv[f[0]])).cross(Vector(vv[f[2]]) - Vector(vv[f[0]])).z
+                ff.append(f if up * side > 0 else f[::-1])
+            p.add(vv, ff, key)
+        rng = random.Random(4)
+        for row in range(3):
+            y = .22 - row * .21
+            for li in range(5):
+                strip(-.22, y - li * .02, .22, y - li * .02, .004, "black_l")
+            for k in range(7):
+                x = -.17 + k * .058
+                ny_ = y - .08 + .02 * rng.randint(0, 6) * .5
+                r = .0155
+                vv = [bend(x + r * 1.25 * math.cos(math.tau * q / 8), ny_ + r * math.sin(math.tau * q / 8), .01 * side) for q in range(8)]
+                p.add(vv, [list(range(8)) if side > 0 else list(range(8))[::-1]], "black")
+                strip(x + .017, ny_, x + .017, ny_ + .07, .006, "black")
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
