@@ -17,6 +17,7 @@ extends "res://ui/casino_table.gd"
 ## only draws what it is told back (show_cash_out()). test_casino_paint.gd forbids a generator
 ## anywhere under game/ui/; the stars and feathers here are functions of their index.
 
+const FlyerScript := preload("res://ui/rainboom_flyer.gd")
 const RainboomScript := preload("res://systems/rainboom.gd")
 
 const TITLE := "Rainboom"
@@ -27,25 +28,35 @@ enum Phase { IDLE, LIFTOFF, FLYING, BOOM }
 ## holds the screen before Launch is offered again.
 const LIFTOFF_SECONDS := 0.9
 const BOOM_SECONDS := 2.4
-const HISTORY_MAX := 8
+const HISTORY_MAX := 9
 
 # --- the stage, in stage local pixels ---------------------------------------------------------
 const STAGE_HEIGHT := 640.0
 const SKY := Rect2(0.0, 0.0, 760.0, 640.0)
 ## Where the flight is plotted inside the sky; the left margin carries the multiplier lines'
 ## labels.
-const PLOT := Rect2(78.0, 196.0, 620.0, 380.0)
+const PLOT := Rect2(78.0, 226.0, 600.0, 350.0)
 const COLUMN_X := 780.0
 const COLUMN_W := 340.0
 const PURSE := Rect2(780.0, 0.0, 340.0, 56.0)
-const HISTORY := Rect2(780.0, 70.0, 340.0, 84.0)
-const STAKE_Y := 232.0
+## THE LAST BOOMS RUN ACROSS THE TOP OF THE SKY (N65: "idk if rigged"), newest at the left: every
+## round goes up there, whether she was on it or not.
+const HISTORY := Rect2(10.0, 10.0, 740.0, 38.0)
+const STAKE_Y := 138.0
+## AUTO CASH OUT (N63): the switch, and the number between a minus and a plus.
+const AUTO := Rect2(780.0, 196.0, 340.0, 110.0)
+const AUTO_SWITCH := Rect2(1036.0, 204.0, 72.0, 34.0)
+const AUTO_LESS := Rect2(792.0, 246.0, 52.0, 48.0)
+const AUTO_MORE := Rect2(1056.0, 246.0, 52.0, 48.0)
+const AUTO_FIELD := Rect2(852.0, 246.0, 196.0, 48.0)
+const AUTO_MIN := 1.01
+const AUTO_MAX := 100.0
 const CHIP_RADIUS := 36.0
 const CHIP_PITCH := 112.0
-const PAYS := Rect2(780.0, 296.0, 340.0, 150.0)
+const PAYS := Rect2(780.0, 326.0, 340.0, 150.0)
 const GO := Rect2(780.0, 500.0, 340.0, 120.0)
 ## The multiplier, big, in the middle of the sky.
-const BIG := Rect2(80.0, 26.0, 600.0, 118.0)
+const BIG := Rect2(80.0, 58.0, 600.0, 112.0)
 
 signal launch_requested(stake: int)
 signal cash_out_requested(at: float)
@@ -67,6 +78,11 @@ var _won := 0
 var _history: Array[float] = []
 ## Set while a round has been flown at least once, so the sky keeps the last curve on show.
 var _has_flown := false
+var _auto_on := false
+var _auto_at := 2.0
+## Digits she is typing into the auto field; "" when she is not.
+var _typed := ""
+var _flyer: FlyerScript = null
 
 
 ## THE SKY IS ITS OWN CLIPPED LAYER on the stage, so the boom's rings and the clouds stop at
@@ -85,6 +101,9 @@ func _ready() -> void:
 		_sky.size = SKY.size
 		_sky.draw.connect(func() -> void: _paint_sky_layer(_sky))
 		_stage.add_child(_sky)
+	_flyer = FlyerScript.new()
+	add_child(_flyer)
+	_flyer.set_process(false)
 
 
 ## Redraw the stage and the sky now (the renders call it with the clock stopped).
@@ -154,6 +173,7 @@ func open() -> bool:
 		return false
 	if chip_value() > _purse():
 		_chip = 0
+	_flyer.start()
 	return true
 
 
@@ -169,7 +189,82 @@ func close() -> void:
 			if not cash_out():
 				round_abandoned.emit()
 			_phase = Phase.IDLE
+		_flyer.stop()
 	super.close()
+
+
+# --- auto cash out -------------------------------------------------------------------------------
+
+func auto_on() -> bool:
+	return _auto_on
+
+
+func auto_at() -> float:
+	return _auto_at
+
+
+func set_auto(on: bool, at: float = -1.0) -> void:
+	if animating():
+		return
+	_auto_on = on
+	if at > 0.0:
+		_auto_at = snappedf(clampf(at, AUTO_MIN, AUTO_MAX), 0.01)
+	refresh()
+
+
+## One press of the plus or the minus: a tenth under 2x, a half to 5x, one to 10x, five to 50x.
+func step_auto(direction: int) -> void:
+	var probe: float = _auto_at + 0.001 * float(direction)
+	var step: float = 0.1 if probe < 2.0 else (0.5 if probe < 5.0 else (1.0 if probe < 10.0
+		else (5.0 if probe < 50.0 else 10.0)))
+	_typed = ""
+	set_auto(true, maxf(1.1, snappedf(_auto_at + step * float(direction), step)))
+
+
+## A number typed on the keyboard goes straight into the field ("2.75").
+func type_auto(glyph: String) -> bool:
+	if animating():
+		return false
+	if glyph == "<":
+		_typed = _typed.left(-1)
+	elif glyph == "." and not _typed.contains(".") or glyph.is_valid_int():
+		if _typed.length() >= 5:
+			return false
+		_typed += glyph
+	else:
+		return false
+	if _typed.to_float() >= AUTO_MIN:
+		set_auto(true, _typed.to_float())
+	else:
+		redraw()
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if _open and key != null and key.pressed and not key.ctrl_pressed and not key.alt_pressed:
+		var glyph := "<" if key.keycode == KEY_BACKSPACE else char(key.unicode)
+		if key.unicode == 44:
+			glyph = "."
+		if (glyph == "<" and _typed != "") or glyph == "." or glyph.is_valid_int():
+			if type_auto(glyph):
+				get_viewport().set_input_as_handled()
+				return
+	super._unhandled_input(event)
+
+
+## The wheel over the field steps the number.
+func stage_pointer(event: InputEvent) -> bool:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed or not AUTO.has_point(button.position):
+		return false
+	if button.button_index == MOUSE_BUTTON_WHEEL_UP:
+		step_auto(1)
+		return true
+	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		step_auto(-1)
+		return true
+	return false
 
 
 # --- the round ---------------------------------------------------------------------------------
@@ -188,6 +283,7 @@ func launch() -> bool:
 		return false
 	MenuStyleScript.tick_confirm()
 	_sound_call(&"play", [&"chip_clink"])
+	_typed = ""
 	launch_requested.emit(chip_value())
 	return true
 
@@ -213,6 +309,7 @@ func show_launch(crash: float, stake: int) -> void:
 	_won = 0
 	_phase = Phase.LIFTOFF
 	_has_flown = true
+	_flyer.set_mode(FlyerScript.Mode.STAND)
 	_sound_call(&"play", [&"wheel_ratchet"])
 	refresh()
 
@@ -241,24 +338,33 @@ func advance(dt: float) -> void:
 			_pad_t += dt
 			if _pad_t >= LIFTOFF_SECONDS:
 				_phase = Phase.FLYING
+				_flyer.set_mode(FlyerScript.Mode.FLY)
 				if _crash <= RainboomScript.START:
 					_boom()
 		Phase.FLYING:
 			_flight_t += dt
 			_m = RainboomScript.multiplier_at(_flight_t)
+			_flyer.set_speed(log(_m) / log(10.0))
+			# THE AUTO CASH OUT SETTLES AT EXACTLY THE NUMBER SHE SET, whatever the frame rate,
+			# and only when the boom is not before it.
+			if _auto_on and _cashed_at <= 0.0 and _m >= _auto_at and _auto_at <= _crash:
+				cash_out_requested.emit(_auto_at)
 			if _m >= _crash:
 				_m = _crash
+				_flight_t = RainboomScript.time_to(_crash)
 				_boom()
 		Phase.BOOM:
 			_boom_t += dt
 			if _boom_t >= BOOM_SECONDS:
 				_phase = Phase.IDLE
+				_flyer.set_mode(FlyerScript.Mode.STAND)
 				refresh()
 
 
 func _boom() -> void:
 	_phase = Phase.BOOM
 	_boom_t = 0.0
+	_flyer.set_mode(FlyerScript.Mode.FLY if _cashed_at > 0.0 else FlyerScript.Mode.TUMBLE)
 	_history.push_front(_crash)
 	while _history.size() > HISTORY_MAX:
 		_history.pop_back()
@@ -291,6 +397,10 @@ func stage_buttons() -> Array[Dictionary]:
 	for i: int in STAKES.size():
 		out.append({"id": StringName("chip:%d" % i), "rect": chip_rect(i),
 			"enabled": not animating() and STAKES[i] <= _purse()})
+	var idle: bool = not animating()
+	out.append({"id": &"auto", "rect": AUTO_SWITCH, "enabled": idle})
+	out.append({"id": &"auto_less", "rect": AUTO_LESS, "enabled": idle and _auto_at > 1.1})
+	out.append({"id": &"auto_more", "rect": AUTO_MORE, "enabled": idle and _auto_at < AUTO_MAX})
 	out.append({"id": &"go", "rect": GO, "enabled": can_launch() or can_cash_out()})
 	return out
 
@@ -302,6 +412,19 @@ func activate(id: StringName) -> bool:
 		if ok:
 			MenuStyleScript.tick_confirm()
 		return ok
+	match id:
+		&"auto":
+			if animating():
+				return false
+			set_auto(not _auto_on)
+			MenuStyleScript.tick_confirm()
+			return true
+		&"auto_less", &"auto_more":
+			if animating():
+				return false
+			step_auto(1 if id == &"auto_more" else -1)
+			MenuStyleScript.tick_move()
+			return true
 	if id == &"go":
 		return cash_out() if _phase == Phase.FLYING else launch()
 	return false
@@ -335,7 +458,7 @@ func headline() -> String:
 
 ## Every word this screen draws, for the dash sweep.
 func drawn_lines() -> Array[String]:
-	return [title_text(), headline(), go_caption(), "Stake", "Last booms", "Cash out pays",
+	return [title_text(), headline(), go_caption(), "Stake", "Last booms", "Auto cash out", "Cash out pays",
 		"You won", "Lost in the boom",
 		_edge_text(), "%.2fx" % _m]
 
@@ -389,7 +512,59 @@ func _paint_sky_layer(ci: Control) -> void:
 	var t: float = anim_time()
 	_paint_sky(ci, t)
 	_paint_flight(ci, t)
+	_paint_history(ci)
 	_paint_big(ci, t, MenuStyleScript.title_font(), MenuStyleScript.numeral_font())
+
+
+## The last booms: red under 2x, gold under 10x, green past it. A fresh one slides in on the
+## left and pushes the row along.
+func _paint_history(ci: Control) -> void:
+	var numeral: Font = MenuStyleScript.numeral_font()
+	PaintScript.rounded(ci, HISTORY, 19.0, Color(0.0, 0.0, 0.05, 0.45), Color(1, 1, 1, 0.12), 1.0)
+	PaintScript.label(ci, MenuStyleScript.title_font(), Rect2(HISTORY.position + Vector2(14.0, 2.0),
+		Vector2(100.0, 34.0)), "Last booms", 18, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+	var slide: float = 0.0
+	if _phase == Phase.BOOM:
+		slide = pow(1.0 - clampf(_boom_t / 0.35, 0.0, 1.0), 2.0)
+	for i: int in HISTORY_MAX:
+		var pill := Rect2(HISTORY.position + Vector2(122.0 + (float(i) - slide) * 68.0, 5.0), Vector2(62.0, 28.0))
+		if i >= _history.size():
+			PaintScript.rounded(ci, pill, 14.0, Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.10), 1.0)
+			continue
+		var c: float = _history[i]
+		var tint: Color = Color(0.85, 0.30, 0.32) if c < 2.0 else (
+			Color(0.88, 0.62, 0.16) if c < 10.0 else Color(0.28, 0.72, 0.40))
+		if i == 0 and slide > 0.0:
+			tint.a = 1.0 - slide
+		PaintScript.rounded(ci, pill, 14.0, tint, Color(1, 1, 1, 0.9) if i == 0 else tint.darkened(0.3),
+			2.0 if i == 0 else 1.0)
+		PaintScript.label(ci, numeral, pill.grow(-3.0), "%.2fx" % c, 17, Color(1, 1, 1, tint.a))
+
+
+## AUTO CASH OUT: a switch, a minus, the number, a plus. Lit gold while it is on.
+func _paint_auto(ci: Control, t: float, title_font: Font, numeral_font: Font) -> void:
+	var fired: bool = _auto_on and _cashed_at > 0.0 and is_equal_approx(_cashed_at, _auto_at)
+	PaintScript.rounded(ci, AUTO, 18.0, Color(0.0, 0.0, 0.0, 0.32),
+		PaintScript.GOLD if _auto_on else PaintScript.GOLD_DIM, 3.0 if _auto_on else 2.0)
+	PaintScript.label(ci, title_font, Rect2(AUTO.position + Vector2(16.0, 6.0), Vector2(230.0, 34.0)),
+		"Auto cash out", 22, MenuStyleScript.COLOR_TITLE if _auto_on else MenuStyleScript.COLOR_DIM,
+		HORIZONTAL_ALIGNMENT_LEFT)
+	PaintScript.rounded(ci, AUTO_SWITCH, 17.0, Color(0.36, 0.78, 0.40) if _auto_on else Color(0.22, 0.18, 0.28),
+		Color(1, 1, 1, 0.55 if is_lit(&"auto") else 0.25), 2.0)
+	ci.draw_circle(AUTO_SWITCH.position + Vector2(55.0 if _auto_on else 17.0, 17.0), 13.0, Color.WHITE)
+	for id: StringName in [&"auto_less", &"auto_more"]:
+		var box: Rect2 = AUTO_LESS if id == &"auto_less" else AUTO_MORE
+		PaintScript.kit_button(ci, box, "", false, button_enabled(id), is_lit(id))
+		var c: Vector2 = box.get_center()
+		var ink := Color(1, 1, 1, 0.95 if button_enabled(id) else 0.35)
+		ci.draw_line(c - Vector2(9, 0), c + Vector2(9, 0), ink, 5.0, true)
+		if id == &"auto_more":
+			ci.draw_line(c - Vector2(0, 9), c + Vector2(0, 9), ink, 5.0, true)
+	PaintScript.rounded(ci, AUTO_FIELD, 14.0, Color(0.05, 0.04, 0.10, 0.75),
+		Color(0.55, 0.95, 0.55) if fired else Color(1, 1, 1, 0.25), 3.0 if fired else 1.5)
+	var words: String = "%.2fx" % _auto_at if _typed == "" else _typed + ("|" if fmod(t, 0.8) < 0.4 else " ")
+	PaintScript.label(ci, numeral_font, AUTO_FIELD.grow(-4.0), words, 32,
+		PaintScript.GOLD if _auto_on else Color(1, 1, 1, 0.45))
 
 
 func _paint_sky(ci: Control, t: float) -> void:
@@ -435,6 +610,17 @@ func _paint_sky(ci: Control, t: float) -> void:
 		PaintScript.label(ci, font, Rect2(SKY.position.x + 8.0, y - 14.0, 64.0, 28.0),
 			("%dx" % int(line)) if line >= 2.0 else "%.1fx" % line, 20, Color(1.0, 1.0, 1.0, 0.55),
 			HORIZONTAL_ALIGNMENT_RIGHT)
+	# Where her auto cash out waits: a green line across the climb.
+	if _auto_on and _auto_at <= _view_m():
+		var ay: float = plot_point(0.0, _auto_at).y
+		var ax := PLOT.position.x
+		var done: bool = _cashed_at > 0.0
+		while ax < SKY.end.x - 74.0:
+			ci.draw_line(Vector2(ax, ay), Vector2(ax + 14.0, ay), Color(0.55, 0.95, 0.55, 0.35 if done else 0.85), 3.0)
+			ax += 22.0
+		var flag := Rect2(SKY.end.x - 74.0, ay - 15.0, 66.0, 30.0)
+		PaintScript.rounded(ci, flag, 15.0, Color(0.22, 0.60, 0.32), Color.WHITE, 1.5)
+		PaintScript.label(ci, font, flag.grow(-3.0), "%.2fx" % _auto_at, 17, Color.WHITE)
 	# The launch pad: a gold cloud stand at the foot of the plot.
 	var pad: Vector2 = plot_point(0.0, 1.0)
 	PaintScript.ellipse(ci, pad + Vector2(0.0, 26.0), 46.0, 12.0, Color(0.98, 0.86, 0.45, 0.85),
@@ -477,13 +663,102 @@ func _paint_flight(ci: Control, t: float) -> void:
 			dir = (tip - behind).normalized()
 	if _phase == Phase.BOOM:
 		_paint_boom(ci, tip, t)
+		if _cashed_at > 0.0:
+			_paint_away(ci, tip, t)
+		else:
+			_paint_fall(ci, tip, t)
+		return
+	if _phase == Phase.IDLE and _has_flown:
+		tip = plot_point(0.0, 1.0)
+		dir = Vector2.RIGHT
+	if _flyer != null and _flyer.texture() != null:
+		if _phase == Phase.FLYING:
+			_paint_wind(ci, tip, dir, t)
+		# Half the slope: her body leans into the climb, she does not stand on her tail.
+		var lift: float = 0.0 if _phase == Phase.FLYING else -36.0
+		_draw_dash(ci, tip + Vector2(0.0, lift), dir.angle() * 0.6 if _phase == Phase.FLYING else 0.0, DASH_PX)
 		return
 	var flap: float = sin(t * (14.0 if _phase == Phase.FLYING else 5.0))
 	_paint_pony(ci, tip + Vector2(0.0, -8.0), dir.angle(), 1.6, flap, t)
 
 
+## How big her stage is drawn on the sky.
+const DASH_PX := 236.0
+
+
+func _draw_dash(ci: Control, at: Vector2, angle: float, px: float, alpha := 1.0) -> void:
+	ci.draw_set_transform(at, angle, Vector2.ONE)
+	ci.draw_texture_rect(_flyer.texture(), Rect2(Vector2(px, px) * -0.5, Vector2(px, px)), false,
+		Color(1, 1, 1, alpha))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Air tearing past her, longer and thicker the faster she goes.
+func _paint_wind(ci: Control, at: Vector2, dir: Vector2, t: float) -> void:
+	var k: float = clampf(log(_m) / log(8.0), 0.0, 1.0)
+	var side := Vector2(-dir.y, dir.x)
+	for i: int in 9:
+		var u: float = fposmod(t * (1.6 + k * 1.6) + float(i) * 0.37, 1.0)
+		var off: float = (fposmod(float(i) * 0.618, 1.0) - 0.5) * 150.0
+		var p: Vector2 = at + side * off + dir * (110.0 - 260.0 * u)
+		var fade: float = sin(u * PI) * (0.18 + 0.45 * k)
+		ci.draw_line(p, p - dir * (24.0 + 50.0 * k), Color(1, 1, 1, fade), 2.0 + k, true)
+
+
+## SHE BOOMED WITH THE STAKE ON BOARD: knocked end over end out of the flash, down through the
+## clouds with stars round her head, and a puff where she lands.
+func _paint_fall(ci: Control, from: Vector2, t: float) -> void:
+	if _flyer == null or _flyer.texture() == null:
+		return
+	var s: float = maxf(0.0, _boom_t - 0.12)
+	var floor_y: float = SKY.end.y - 34.0
+	# Up a touch, then down: solved so she always meets the clouds about a second and a half in.
+	var land := 1.35
+	var g: float = 2.0 * (floor_y - from.y + 170.0 * land) / (land * land)
+	var fall: float = minf(s, land)
+	var at := Vector2(clampf(from.x - 60.0 * fall, 90.0, SKY.end.x - 90.0), from.y - 170.0 * fall + 0.5 * g * fall * fall)
+	if s < land:
+		for i: int in 5:
+			var back: float = float(i + 1) * 0.05
+			var bt: float = maxf(0.0, fall - back)
+			var p := Vector2(clampf(from.x - 60.0 * bt, 90.0, SKY.end.x - 90.0), from.y - 170.0 * bt + 0.5 * g * bt * bt)
+			ci.draw_circle(p, 16.0 - float(i) * 2.0, Color(0.85, 0.85, 0.95, 0.28 - 0.05 * float(i)))
+		_draw_dash(ci, at, -s * 7.5, DASH_PX * 0.92)
+		for i: int in 4:
+			var a: float = t * 6.0 + TAU * float(i) / 4.0
+			_star(ci, at + Vector2(cos(a) * 62.0, sin(a) * 20.0 - 58.0), 9.0, PaintScript.GOLD)
+	var since: float = s - land
+	if since > -0.02:
+		var k: float = clampf(since / 0.7, 0.0, 1.0)
+		for i: int in 9:
+			var a: float = PI + PI * float(i) / 8.0
+			ci.draw_circle(Vector2(at.x, floor_y) + Vector2(cos(a) * (30.0 + 90.0 * sqrt(k)), sin(a) * (14.0 + 40.0 * sqrt(k))),
+				(30.0 - 12.0 * absf(float(i) - 4.0) / 4.0) * (1.0 - k * 0.5), Color(1.0, 0.97, 1.0, 0.85 * (1.0 - k)))
+
+
+## SHE BOOMED AND THE BITS WERE ALREADY SAFE: she comes through the ring and streaks away.
+func _paint_away(ci: Control, from: Vector2, _t: float) -> void:
+	if _flyer == null or _flyer.texture() == null:
+		return
+	var k: float = clampf(_boom_t / 0.9, 0.0, 1.0)
+	var dir := Vector2(0.86, -0.5)
+	var at: Vector2 = from + dir * 900.0 * k * k
+	for b: int in PaintScript.RAINBOW_BANDS.size():
+		var off := Vector2(-dir.y, dir.x) * (float(b) - 2.5) * 5.2
+		ci.draw_line(from + off, at + off, Color(PaintScript.RAINBOW_BANDS[b], 0.9 * (1.0 - k)), 5.6, true)
+	_draw_dash(ci, at, dir.angle(), DASH_PX * (1.0 - 0.3 * k))
+
+
+static func _star(ci: Control, at: Vector2, r: float, colour: Color) -> void:
+	var pts := PackedVector2Array()
+	for i: int in 10:
+		var a: float = -PI * 0.5 + PI * float(i) / 5.0
+		pts.append(at + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
+	ci.draw_colored_polygon(pts, colour)
+
+
 ## THE SONIC RAINBOOM: a white flash, six rainbow rings racing out from where she was, light
-## streaks, and her feathers drifting down. She is not on the screen any more.
+## streaks, and her feathers drifting down. What becomes of her is _paint_fall()'s or _paint_away()'s.
 func _paint_boom(ci: Control, at: Vector2, t: float) -> void:
 	var k: float = clampf(_boom_t / BOOM_SECONDS, 0.0, 1.0)
 	var grow: float = 1.0 - pow(1.0 - k, 3.0)
@@ -627,21 +902,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 	PaintScript.label(ci, numeral_font, Rect2(PURSE.position + Vector2(56.0, 4.0),
 		PURSE.size - Vector2(70.0, 8.0)), "%d" % _purse(), 30, PaintScript.GOLD,
 		HORIZONTAL_ALIGNMENT_LEFT)
-	# The last booms, newest first: red under 2x, gold under 10x, green past it.
-	PaintScript.label(ci, MenuStyleScript.title_font(), Rect2(HISTORY.position, Vector2(COLUMN_W, 22.0)),
-		"Last booms", 18, MenuStyleScript.COLOR_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	for i: int in HISTORY_MAX:
-		var pill := Rect2(HISTORY.position + Vector2(float(i % 4) * 86.0, 26.0 + float(i / 4) * 30.0),
-			Vector2(80.0, 26.0))
-		if i >= _history.size():
-			PaintScript.rounded(ci, pill, 13.0, Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.12), 1.0)
-			continue
-		var c: float = _history[i]
-		var tint: Color = Color(0.85, 0.30, 0.32) if c < 2.0 else (
-			Color(0.88, 0.66, 0.22) if c < 10.0 else Color(0.32, 0.72, 0.40))
-		PaintScript.rounded(ci, pill, 13.0, tint, PaintScript.GOLD if i == 0 else tint.darkened(0.3),
-			2.0 if i == 0 else 1.0)
-		PaintScript.label(ci, numeral_font, pill.grow(-3.0), "%.2fx" % c, 17, Color.WHITE)
+	_paint_auto(ci, t, title_font, numeral_font)
 	# The stake.
 	PaintScript.label(ci, title_font, Rect2(COLUMN_X, STAKE_Y - CHIP_RADIUS - 40.0, COLUMN_W, 28.0),
 		"Stake", 22, MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT)
