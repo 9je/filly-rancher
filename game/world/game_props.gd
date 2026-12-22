@@ -93,7 +93,10 @@ static func tint(root: Node3D, color: Color, glow := 0.0) -> void:
 		return
 	var mine: Array = root.get_meta(&"tints", [])
 	if mine.is_empty():
-		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var parts := root.find_children("*", "MeshInstance3D", true, false)
+		if root is MeshInstance3D:
+			parts.append(root)
+		for mi: MeshInstance3D in parts:
 			for i in mi.mesh.get_surface_count():
 				var m := mi.get_surface_override_material(i) as ShaderMaterial
 				if m == null or not m.resource_name.begins_with("m_tint"):

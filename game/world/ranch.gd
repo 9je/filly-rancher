@@ -2475,6 +2475,22 @@ func strays() -> Node3D:
 	return _strays
 
 
+## OCTAVIA'S CANCELED RECITAL (world/recital.gd): the green across from Sunny Acres, from Day 4.
+const RecitalScript := preload("res://world/recital.gd")
+var _recital: Node3D = null
+
+
+func recital() -> Node3D:
+	if _recital == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_recital = RecitalScript.new()
+		add_child(_recital)
+		_recital.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_recital.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _recital
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -4234,6 +4250,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if pen.release_body(uid, self) == null:
 		return refused
 	_game_state.remove_pony(uid)
+	RecitalScript.note_sent(_game_state.story, inst)
 	var sunny := act_one()
 	var family := SunnyAcresScript.family_for(String(uid))
 	if sunny:
@@ -6630,6 +6647,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	if trick != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.TRICK, 0.4, trick))
 	var door: String = _strays.call("offer", player.global_position) if _strays != null and player != null else ""
+	if door == "" and _recital != null and player != null:
+		door = _recital.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -6819,7 +6838,7 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return bool(_strays.call("use"))
+			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11367,6 +11386,8 @@ func _v1_tick(delta: float) -> void:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
+		if recital() != null:
+			_recital.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
