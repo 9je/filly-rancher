@@ -121,3 +121,39 @@ static func picture(kind: StringName) -> ImageTexture:
 	var tex := ImageTexture.create_from_image(img)
 	_pictures[kind] = tex
 	return tex
+
+
+static var _beams: Dictionary = {}
+
+
+## What somepony sees, painted on the grass like a searchlight's sweep, `half` radians to each
+## side of straight ahead (up in the picture, -z on the ground): crisp sides, a bright far edge,
+## faint range arcs. `lit`: the copy for a decal's glow (light has no alpha: its falloff is in the
+## color). Bon Bon's game, and the late cart's lantern.
+static func beam(half: float, lit := false) -> ImageTexture:
+	var key := roundi(half * 1000.0)
+	if not _beams.has(key):
+		var n := 256
+		var paint := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var glow := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var c := (n - 1) * 0.5
+		for y in n:
+			for x in n:
+				var u := (x - c) / c
+				var v := (c - y) / c
+				var r := sqrt(u * u + v * v)
+				# Distance in from the nearer side, so the edge line is one width all along.
+				var off := (half - absf(atan2(u, v))) * r
+				if off <= -0.02 or r > 1.0:
+					continue
+				var fade := smoothstep(-0.012, 0.012, off) * (1.0 - smoothstep(0.97, 1.0, r))
+				var g := 0.3 + 0.3 * r * r
+				g = maxf(g, 0.8 * exp(-pow(off / 0.018, 2.0)))
+				g = maxf(g, 0.95 * exp(-pow((r - 0.955) / 0.022, 2.0)))
+				for arc: float in [0.35, 0.65]:
+					g = maxf(g, 0.45 * exp(-pow((r - arc) / 0.01, 2.0)))
+				g = clampf(g, 0.0, 1.0) * fade
+				paint.set_pixel(x, y, Color(1, 1, 1, g))
+				glow.set_pixel(x, y, Color(g, g, g, g))
+		_beams[key] = [ImageTexture.create_from_image(paint), ImageTexture.create_from_image(glow)]
+	return _beams[key][1 if lit else 0]

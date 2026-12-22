@@ -1,6 +1,6 @@
 extends "res://char_games/char_game.gd"
 ## BON BON: the secret agent. Tail her to her dead drop without being seen. Her view is a
-## translucent wedge on the ground in front of her. She shows it first: she scans the
+## searchlight's wedge painted on the ground in front of her. She shows it first: she scans the
 ## meadow and the wedge catches a little bird, which flees. Then she sets off; a glowing ring
 ## trails behind her (where a good tail walks). Every few steps she stops, her wedge folds
 ## away and opens again BEHIND her: step out of it. Inside the wedge = spotted: the wedge
@@ -13,14 +13,15 @@ const Critters := preload("res://encounters/critters.gd")
 const POSTBOX := preload("res://assets/models/postbox.glb")
 const HALF := deg_to_rad(30.0)
 const WALK := 2.2
+const SEES := Color(0.5, 0.3, 1.0)
+const SPOTTED := Color(1.0, 0.16, 0.2)
 
 var _built := false
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var route: Array[Vector3] = []
 var wp := 1
-var cone: MeshInstance3D
-var cone_mat: StandardMaterial3D
+var cone: Decal
 var cone_yaw := 0.0
 var cone_k := 1.0
 var heading := Vector3(0, 0, -1)
@@ -70,15 +71,9 @@ func _build() -> void:
 	box.look_at(end + (last - route[route.size() - 2]).normalized(), Vector3.UP)
 	ToonStyler.style(box, &"prop", {})
 	# Her view wedge.
-	cone = MeshInstance3D.new()
-	cone.mesh = _wedge()
-	cone_mat = StandardMaterial3D.new()
-	cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cone_mat.albedo_color = Color(0.55, 0.55, 1.0, 0.38)
-	cone.material_override = cone_mat
-	add_child(cone)
+	cone = ground_cue(o, SEES, R, 1.6)
+	cone.texture_albedo = GroundCueScript.beam(HALF)
+	cone.texture_emission = GroundCueScript.beam(HALF, true)
 	# The bird her wedge will catch in the show.
 	# (A modelled songbird, encounters/critters.gd, not a ball: playtest 2026-12-20 G11.)
 	decoy = Critters.bird(Color(0.98, 0.78, 0.2))
@@ -96,39 +91,38 @@ func _build() -> void:
 func _route(o: Vector3) -> Array[Vector3]:
 	var shape := [Vector2(0, 0), Vector2(3.0, 6.0), Vector2(-2.0, 12.0), Vector2(1.5, 18.0), Vector2(0, 23.0)]
 	var best: Array[Vector3] = []
-	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
+	var best_climb := INF
+	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, 3.1]:
 		var fwd := (-dir).rotated(Vector3.UP, a)
 		var side := Vector3(-fwd.z, 0, fwd.x)
 		var pts: Array[Vector3] = []
 		for sp: Vector2 in shape:
 			pts.append(open_spot(o + fwd * sp.y + side * sp.x, 1.0, 2.0) if sp.y > 0.0 else on_ground(o))
 		var ok := true
+		var climb := 0.0
 		for i in pts.size() - 1:
-			if not open_line(pts[i], pts[i + 1]):
-				ok = false
-				break
-		if best.is_empty():
-			best = pts
-		if ok:
+			ok = ok and open_line(pts[i], pts[i + 1])
+			climb = maxf(climb, _steepest(pts[i], pts[i + 1]))
+		# Never up a hillside: her tail lost her with his nose in the slope (filmed 2026-12-22).
+		if ok and climb < 0.35:
 			return pts
+		var bad := climb + (0.0 if ok else 0.4)
+		if bad < best_climb:
+			best_climb = bad
+			best = pts
 	return best
 
 
-func _wedge() -> ArrayMesh:
-	var v := PackedVector3Array()
-	var n := 18
+## The steepest metre between two points: rise over run.
+func _steepest(a: Vector3, b: Vector3) -> float:
+	var n := maxi(int(Vector2(b.x - a.x, b.z - a.z).length()), 1)
+	var out := 0.0
+	var prev := on_ground(a)
 	for i in n:
-		var a0 := -HALF + 2.0 * HALF * float(i) / n
-		var a1 := -HALF + 2.0 * HALF * float(i + 1) / n
-		v.append(Vector3.ZERO)
-		v.append(Vector3(sin(a0), 0, -cos(a0)))
-		v.append(Vector3(sin(a1), 0, -cos(a1)))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
+		var p := on_ground(a.lerp(b, float(i + 1) / n))
+		out = maxf(out, absf(p.y - prev.y) / maxf(Vector2(p.x - prev.x, p.z - prev.z).length(), 0.1))
+		prev = p
+	return out
 
 
 static func _yaw_of(d: Vector3) -> float:
@@ -140,11 +134,12 @@ func _cone_dir() -> Vector3:
 
 
 func _place_cone() -> void:
-	cone.global_position = on_ground(pony.global_position) + Vector3(0, 0.06, 0)
+	cone.global_position = on_ground(pony.global_position)
 	cone.rotation = Vector3(0, cone_yaw, 0)
-	var r := maxf(R * cone_k, 0.01)
-	cone.scale = Vector3(r, 1, r)
-	cone_mat.albedo_color = Color(1.0, 0.25, 0.25, 0.5) if red_t > 0.0 else Color(0.55, 0.55, 1.0, 0.38)
+	var r := maxf(R * cone_k, 0.05)
+	cone.size = Vector3(r * 2.0, 5.0, r * 2.0)
+	# Red pulses, so it cannot be taken for the calm color.
+	cone.modulate = SPOTTED * (0.8 + 0.4 * absf(sin(red_t * 14.0))) if red_t > 0.0 else SEES
 
 
 func _in_cone(p: Vector3) -> bool:

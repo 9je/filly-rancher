@@ -6,6 +6,7 @@ extends RefCounted
 ## those fucking apples!" She stops. Lifts her head. Turns to the lens, cheeks full. "Fuck you,
 ## I can eat all these apples." Back in. CHOMP.
 
+const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
 const RED := Color(0.86, 0.12, 0.14)
 
@@ -16,9 +17,7 @@ static func _pile(world: Node3D, at: Vector3, radius: float, h: float) -> Array:
 	pile.name = "ApplePile"
 	world.add_child(pile)
 	pile.global_position = at
-	var reds := [Kit.mat(RED, 0.08), Kit.mat(Color(0.95, 0.22, 0.18), 0.08), Kit.mat(Color(0.78, 0.1, 0.16), 0.08)]
-	var stem := Kit.mat(Color(0.4, 0.26, 0.14))
-	var leaf := Kit.mat(Color(0.35, 0.7, 0.28))
+	var red := Kit.mat(RED, 0.08)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var r_apple := 0.085
@@ -30,29 +29,17 @@ static func _pile(world: Node3D, at: Vector3, radius: float, h: float) -> Array:
 		var n := maxi(1, int(TAU * rr / (r_apple * 2.05)))
 		for i in n:
 			var a := TAU * float(i) / n + L * 0.37
-			var apple := Node3D.new()
+			var apple := GameProps.make(&"heap_apple")
 			pile.add_child(apple)
 			apple.position = Vector3(cos(a) * rr, y, sin(a) * rr)
 			apple.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))
-			Kit.ball(apple, r_apple, reds[rng.randi() % reds.size()], Vector3.ZERO, Vector3(1.0, 0.9, 1.0))
-			var s := MeshInstance3D.new()
-			var sm := CylinderMesh.new()
-			sm.top_radius = 0.006
-			sm.bottom_radius = 0.008
-			sm.height = 0.05
-			s.mesh = sm
-			s.material_override = stem
-			apple.add_child(s)
-			s.position.y = r_apple * 0.95
-			if rng.randf() < 0.3:
-				Kit.ball(apple, 0.022, leaf, Vector3(0.025, r_apple * 0.95, 0), Vector3(1.6, 0.3, 0.8))
 			if L >= layers - 2:
 				top.append(apple)
 		# Fill the inside of each ring so no gap shows through.
 		if rr > r_apple * 2.0:
-			var core := Kit.ball(pile, rr * 0.9, reds[0], Vector3(0, y, 0), Vector3(1, 0.5, 1))
+			var core := Kit.ball(pile, rr * 0.9, red, Vector3(0, y, 0), Vector3(1, 0.5, 1))
 			core.name = "Core"
-	ToonStyler.style(pile, &"prop", {})
+			ToonStyler.style(core, &"prop", {})
 	return [pile, top]
 
 

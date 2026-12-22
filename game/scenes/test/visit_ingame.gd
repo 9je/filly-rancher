@@ -22,6 +22,7 @@ const Kit := preload("res://encounters/visits/visit_kit.gd")
 var out := "/tmp/visit_ingame"
 var only: Array = []
 var frames := false
+var every := 1
 var skip_ids: Array = []
 var ranch: Node
 var player: Node3D
@@ -41,6 +42,9 @@ func _initialize() -> void:
 			only = Array(a.substr(7).split(","))
 		elif a == "--frames":
 			frames = true
+		elif a.begins_with("--every="):
+			frames = true
+			every = int(a.trim_prefix("--every="))
 		elif a.begins_with("--skip="):
 			skip_ids = Array(a.substr(7).split(","))
 		elif a.begins_with("--deadline="):
@@ -70,6 +74,13 @@ func _watchdog() -> void:
 
 func _grab() -> void:
 	if saving == "" or not frames:
+		return
+	if every > 1:
+		# --every=N: a small JPG of each Nth frame, to look a visit over quickly.
+		if Engine.get_process_frames() % every == 0:
+			var img := root.get_viewport().get_texture().get_image()
+			img.resize(640, 360)
+			img.save_jpg(saving.path_join("f%08d.jpg" % Engine.get_process_frames()), 0.85)
 		return
 	root.get_viewport().get_texture().get_image().save_png(
 		saving.path_join("f%08d.png" % Engine.get_process_frames()))

@@ -8,6 +8,7 @@ extends RefCounted
 ## to follow the bow's trail, so the scene must not find it.)
 ## Show reference: Octavia's poise (S5 "Slice of Life"), the straight mare to chaos.
 
+const GameProps := preload("res://world/game_props.gd")
 const WOOD := Color(0.55, 0.24, 0.09)
 const DARK := Color(0.1, 0.08, 0.07)
 
@@ -44,7 +45,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var black := _mat(Color(0.12, 0.12, 0.14))
 	# Her music stand, in front of her on the camera side, turned to HER (take 4: it faced
 	# the camera), with a page of real notes on it.
-	var stand := Node3D.new()
+	var stand := GameProps.make(&"music_stand")
 	stand.name = "MusicStand"
 	world.add_child(stand)
 	# On her far side from the close-up cameras (v2: its black back filled half her close-ups).
@@ -52,15 +53,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	stand.global_position = sp
 	var to_her := st.at - sp
 	stand.rotation.y = atan2(to_her.x, to_her.z)
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.015
-	pole.bottom_radius = 0.015
-	pole.height = 1.1
-	_part(stand, pole, black, Vector3(0, 0.55, 0))
-	var dm := BoxMesh.new()
-	dm.size = Vector3(0.5, 0.36, 0.02)
-	var desk := _part(stand, dm, black, Vector3(0, 1.15, 0))
-	desk.rotation.x = -0.35
+	# Its desk's face, for the sheet (the model's own tilt).
+	var desk := Node3D.new()
+	stand.add_child(desk)
+	desk.position = Vector3(0, 1.15, 0)
+	desk.rotation.x = deg_to_rad(-20.0)
 	var paper := _mat(Color(0.97, 0.95, 0.88))
 	paper.emission_enabled = true
 	paper.emission = Color(0.97, 0.95, 0.88)
@@ -104,7 +101,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	cello.rotation.y = atan2(st.to_you.x, st.to_you.z)
 	cello.rotate_object_local(Vector3.FORWARD, -0.12)
 	var props := [stand, cello]
-	ToonStyler.style(stand, &"prop", {})
+	ToonStyler.style(desk, &"prop", {})
 	ToonStyler.style(cello, &"prop", {})
 	oc.express(&"deadpan", 0.0)
 	oc.acting.talk_size = 0.35

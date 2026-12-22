@@ -2414,6 +2414,19 @@ func _refresh_gray() -> void:
 	_gray.call("new_day", _world.cycle_index() if _world != null else 0)
 
 
+## THE LATE CART (world/late_cart.gd): from Day 2's night, off up the valley from Sunny Acres.
+const LateCartScript := preload("res://world/late_cart.gd")
+var _late_cart: Node3D = null
+
+
+func late_cart() -> Node3D:
+	if _late_cart == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_late_cart = LateCartScript.new()
+		add_child(_late_cart)
+		_late_cart.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _late_cart
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -6558,6 +6571,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	var left: String = _gray.call("offer", player.global_position, _current_inventory()) if _gray != null and player != null else ""
 	if left != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.GIVE, 0.5, left))
+	if _late_cart != null and player != null and bool(_late_cart.call("can_take", player.global_position)):
+		out.append(InteractionScript.candidate(InteractionScript.Kind.TAKE, 0.4))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -6735,6 +6750,13 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_gray.call("give", _current_inventory(), func(n: int) -> void:
 				_economy.grant(n)
 				_toast("+%d bits" % n)))
+		InteractionScript.Kind.TAKE:
+			var took := bool(_late_cart.call("take"))
+			if took:
+				_toast("A warm jar. It hums.")
+				if _gray != null:
+					_gray.call("jar_changed")
+			return took
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11272,6 +11294,8 @@ func _v1_tick(delta: float) -> void:
 	if _tip_t > 0.0:
 		return
 	_tip_t = 0.4
+	if _interactive and _world != null and late_cart() != null:
+		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()

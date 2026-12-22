@@ -7,6 +7,7 @@ extends RefCounted
 ## moves to a later scene: its cue applemov_cant and voice applejack/applemov are kept.)
 ## Show reference: "Applebuck Season" (S1), her bucking; "The Ticket Master", her howdy.
 
+const GameProps := preload("res://world/game_props.gd")
 const BuckPoseScript := preload("res://encounters/buck_pose.gd")
 const APPLE := Color(0.86, 0.15, 0.17)
 const LEAF := Color(0.36, 0.66, 0.28)
@@ -23,12 +24,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var set_root := Node3D.new()
 	set_root.name = "AppleRow"
 	world.add_child(set_root)
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.5, 0.33, 0.2)
-	var leaf := StandardMaterial3D.new()
-	leaf.albedo_color = LEAF
-	var red := StandardMaterial3D.new()
-	red.albedo_color = APPLE
 	var trees: Array[Node3D] = []
 	var apples: Array = []
 	# Take 7: at 1.05 m her rump went into the trunk; at 1.55 m (take 8 stage) the kick fell
@@ -38,78 +33,40 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.at - st.to_you * 3.2 + st.cam_side * 2.6,
 		st.at - st.to_you * 3.6 - st.cam_side * 2.4]
 	for ti in tree_spots.size():
-		var t := Node3D.new()
+		# (buck_tree in build_game_props.py: 0.15 m of trunk where her hooves land, and a Crown
+		# of leaves that shakes.)
+		var t := GameProps.make(&"buck_tree")
 		set_root.add_child(t)
 		t.global_position = st.on_ground(tree_spots[ti])
-		var trunk := MeshInstance3D.new()
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.11
-		tm.bottom_radius = 0.16
-		tm.height = 1.9
-		trunk.mesh = tm
-		trunk.material_override = bark
-		t.add_child(trunk)
-		trunk.position.y = 0.95
-		var crown := Node3D.new()
-		crown.name = "Crown"
-		t.add_child(crown)
-		crown.position.y = 1.9
-		crown.scale = Vector3.ONE * 1.3
-		for k in 4:
-			var blob := MeshInstance3D.new()
-			var bs := SphereMesh.new()
-			bs.radius = 0.62 if k == 0 else 0.45
-			bs.height = bs.radius * 1.8
-			blob.mesh = bs
-			blob.material_override = leaf
-			crown.add_child(blob)
-			var a := k * TAU / 3.0
-			blob.position = Vector3(0, 0.55, 0) if k == 0 else Vector3(cos(a) * 0.5, 0.35, sin(a) * 0.5)
-		# Apples on the near tree only (the ones that fall); a few on the others for color.
-		var n := 9 if ti == 0 else 5
+		t.rotation.y = ti * 2.1
+		var crown := t.get_node("Crown") as Node3D
+		# Apples in the leaves, on its four low heads.
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 40 + ti
-		for k in n:
-			var ap := MeshInstance3D.new()
-			var asp := SphereMesh.new()
-			asp.radius = 0.075
-			asp.height = 0.15
-			ap.mesh = asp
-			ap.material_override = red
+		for k in 9:
+			var ap := GameProps.make(&"apple")
+			# Three reds, so a basketful still reads as apples.
+			GameProps.tint(ap, [APPLE, APPLE.lightened(0.16), APPLE.darkened(0.2)][k % 3])
 			crown.add_child(ap)
-			var a := rng.randf() * TAU
-			var r := rng.randf_range(0.55, 0.75)
-			ap.position = Vector3(cos(a) * r, rng.randf_range(0.0, 0.55), sin(a) * r)
+			ap.scale = Vector3.ONE * 0.6
+			var i := k % 4
+			var around := i * TAU / 4.0 + 0.4
+			var head := Vector3(sin(around) * 0.72, 0.4 + 0.1 * (i % 2), cos(around) * 0.72)
+			var a := around + rng.randf_range(-0.9, 0.9)
+			var y := rng.randf_range(-0.45, 0.3)
+			var q := sqrt(1.0 - y * y)
+			ap.position = head + Vector3(sin(a) * q, y * 0.86, cos(a) * q) * 0.68
 			if ti == 0:
 				apples.append(ap)
 		trees.append(t)
 	# The bucket, beside the near tree on the camera side, where the apples land.
-	var bucket := MeshInstance3D.new()
-	var bkm := CylinderMesh.new()
-	bkm.top_radius = 0.22
-	bkm.bottom_radius = 0.18
-	bkm.height = 0.3
-	bucket.mesh = bkm
-	var bucket_wood := StandardMaterial3D.new()
-	bucket_wood.albedo_color = Color(0.78, 0.58, 0.36)
-	bucket.material_override = bucket_wood
+	var bucket := GameProps.make(&"basket")
+	bucket.scale = Vector3.ONE * 0.62
 	set_root.add_child(bucket)
 	var bucket_at := st.on_ground(tree_spots[0] + st.cam_side * 0.75 + st.to_you * 0.25)
-	bucket.global_position = bucket_at + Vector3(0, 0.15, 0)
-	ToonStyler.style(set_root, &"prop", {})
-	# The pile: the bucket is a capped cylinder, so anything inside it never showed (in-game t9:
-	# an empty-looking bucket). Red fill on its top, shown with the first apple; the apples heap
-	# on it and stay.
-	var pile := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.19
-	pm.bottom_radius = 0.17
-	pm.height = 0.02
-	pile.mesh = pm
-	pile.material_override = red
-	set_root.add_child(pile)
-	pile.global_position = bucket_at + Vector3(0, 0.305, 0)
-	pile.visible = false
+	bucket.global_position = bucket_at
+	# Its handle across the insert's frame, over the apples.
+	bucket.rotation.y = atan2(st.cam_side.x, st.cam_side.z)
 
 	aj.face(st.talk)
 	var sk := aj.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -118,25 +75,23 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	buck.set("hind_kick", deg_to_rad(95.0))
 	var cin := Cinematic.shared(ranch.get_tree())
 	var fallen := [0]
-	var drop_apples := func(count: int, into_bucket: bool) -> void:
+	var drop_apples := func(count: int) -> void:
 		for k in count:
 			if fallen[0] >= apples.size():
 				return
-			var ap: MeshInstance3D = apples[fallen[0]]
+			var ap: Node3D = apples[fallen[0]]
 			fallen[0] += 1
 			var from := ap.global_position
 			ap.top_level = true
 			ap.global_position = from
 			var n: int = fallen[0]
-			var ring := 0.11 if n <= 6 else 0.04
-			var to := bucket_at + Vector3(cos(n * 2.4) * ring, 0.37 + (0.07 if n > 6 else 0.0), sin(n * 2.4) * ring)
+			var ring := 0.15 if n <= 6 else 0.05
+			var to := bucket_at + Vector3(cos(n * 2.4) * ring, 0.33 + (0.12 if n > 6 else 0.0), sin(n * 2.4) * ring)
 			var tw := ap.create_tween()
 			tw.tween_interval(k * 0.09)
 			tw.tween_property(ap, "global_position", to, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tw.tween_callback(func() -> void:
-				SceneSound.play(world, &"rock_plonk", -16.0, 1.6)
-				if into_bucket:
-					pile.visible = true)
+				SceneSound.play(world, &"rock_plonk", -16.0, 1.6))
 	var shake_tree := func(t: Node3D, amt: float) -> void:
 		var crown := t.get_node("Crown") as Node3D
 		var tw := crown.create_tween()
@@ -211,22 +166,22 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.5)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(3, true))
+			drop_apples.call(3))
 		tw.tween_interval(0.85)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(2, true))
+			drop_apples.call(2))
 		tw.tween_interval(0.85)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(2, true))
+			drop_apples.call(2))
 	shots[1]["call"] = func() -> void:
 		aj.express(&"happy", 0.2)
 		var tw := aj.create_tween()
 		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(1, true))
+			drop_apples.call(1))
 	# 3. One more, a big one: the last apple lands square on the pile. She looks: perfect.
 	shots[2]["call"] = func() -> void:
 		aj.express(&"determined", 0.1)
@@ -234,7 +189,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.5)
 		tw.tween_callback(func() -> void:
 			do_buck.call(1.0)
-			drop_apples.call(apples.size(), true))
+			drop_apples.call(apples.size()))
 		tw.tween_interval(0.9)
 		tw.tween_callback(func() -> void:
 			aj.express(&"smug", 0.2)

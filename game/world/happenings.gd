@@ -449,13 +449,6 @@ func _check_lost_foal() -> void:
 ## while, writes something down, and goes. Nopony says anything about it. (A clue.)
 func _collector_visit() -> void:
 	_mark("collector_visit")
-	var def := CharacterDef.new()
-	def.id = &"collector_visit"
-	def.display_name = "Collector"
-	def.char_seed = 4401
-	def.look = {"coat": "8a8f99", "mane": "4d525c", "mane2": "5f6470", "tail": "4d525c"}
-	var n: Npc = (load("res://actors/npc/npc.gd") as Script).new()
-	ranch.add_child(n)
 	# A WALK BY, NOT A VISIT (PT10; owner, 2026-11-05: "it should have been just more of a
 	# mysterious walk by than a slow shuffle to me then walk away", and the line named a coat
 	# he was not wearing). He comes along the lane at a walk, stops by the fence for a few
@@ -463,9 +456,7 @@ func _collector_visit() -> void:
 	var start := _ground(34.0, 30.0)
 	var by_fence := _ground(-2.0, 18.0)
 	var gone := _ground(-38.0, 26.0)
-	n.global_position = start
-	n.setup(def)
-	_dress_collector(n)
+	var n := collector(ranch, start)
 	n.walk_speed = COLLECTOR_SPEED
 	n.set_mode_walk_to(by_fence)
 	# NO NARRATION (PS8 item 56a): the walk-by is shown, never told. The toasts named a coat
@@ -484,6 +475,21 @@ func _collector_visit() -> void:
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
 			n.queue_free())
+
+
+## One of the Company's Collectors, dressed, standing at `at`.
+static func collector(parent: Node, at: Vector3) -> Npc:
+	var def := CharacterDef.new()
+	def.id = &"collector_visit"
+	def.display_name = "Collector"
+	def.char_seed = 4401
+	def.look = {"coat": "8a8f99", "mane": "4d525c", "mane2": "5f6470", "tail": "4d525c"}
+	var n: Npc = (load("res://actors/npc/npc.gd") as Script).new()
+	parent.add_child(n)
+	n.global_position = at
+	n.setup(def)
+	_dress_collector(n)
+	return n
 
 
 ## His grey coat and his clipboard, on his rig, in his own toon.

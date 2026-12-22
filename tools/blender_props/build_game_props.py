@@ -2792,6 +2792,391 @@ def _():
     return [p]
 
 
+# --- the cutscenes' own sets (game/encounters/scenes) ---------------------------------------
+
+def leafy(p, lumps, n, L, W, squash=.86, seed=3, floor=None, body="leaf", soft=False):
+    """Heads of leaves: each lump a round heart shingled in leaf points, none where a neighbour
+    covers them, none below `floor`. soft: round, broad leaves lying close, in deeper greens (for
+    a close-up)."""
+    rng = random.Random(seed)
+    p.puffs(body, [(c, (r, r * squash, r)) for c, r in lumps], 16, 9)
+    for i, (c, r) in enumerate(lumps):
+        for j in range(n):
+            y = 1 - 2 * (j + .5) / n
+            a = j * 2.39996 + rng.uniform(-.2, .2)
+            q = math.sqrt(1 - y * y)
+            at = Vector(c) + Vector((math.sin(a) * q * r, y * r * squash, math.cos(a) * q * r)) * .97
+            if floor is not None and at.y < floor:
+                continue
+            if any(k != i and Vector((at.x - d[0], (at.y - d[1]) / squash, at.z - d[2])).length < e * .93 for k, (d, e) in enumerate(lumps)):
+                continue
+            key = "leaf_l" if y > .25 and j % 3 else ("leaf_d" if y < -.1 else "leaf")
+            tilt = math.degrees(math.acos(max(-1, min(1, y)))) + 62
+            if soft:
+                key = ("leaf", "leaf", "leaf_l", "leaf")[j % 4] if y > .1 else ("leaf_d", "leaf")[j % 2]
+                p.leaf(key, L * rng.uniform(.85, 1.1), W, at, (tilt + 14 + rng.uniform(-6, 6), math.degrees(a) + rng.uniform(-25, 25), 0), .3, .12, rows=6)
+            else:
+                p.leaf(key, L * rng.uniform(.85, 1.1), W, at, (tilt, math.degrees(a), 0), .12, .2, rows=3)
+
+
+@model("show_hedge")
+def _():
+    """The bush Fluttershy hides behind: 3.1 wide, 1.45 high, .95 deep, its foot 0.35 below the
+    origin so it stands IN a slope. White blossoms on top. Its foot is set back on the -z side,
+    where she stands with her tail to it."""
+    p = Part("Hedge", sharp=50)
+    # Built round, then pressed to its depth: she stands close on both sides of it.
+    q = Part("t")
+    lumps = [((-1.02, .5, 0), .62), ((0, .62, 0), .74), ((1.02, .5, 0), .62), ((-.52, 1.0, 0), .46), ((.55, 1.03, 0), .48),
+             ((-1.35, .12, .1), .45), ((-.5, .1, .24), .52), ((.5, .1, .24), .52), ((1.35, .12, .1), .45)]
+    leafy(q, lumps, 64, .27, .21, .9, 5, -.3, "leaf_d", True)
+    p.add(q.v, q.f, [q.mats[m] for m in q.m], xf(scale=(1, 1, .7)))
+    rng = random.Random(4)
+    for x, y, z in ((-.62, 1.4, .1), (.3, 1.42, -.12), (.78, 1.42, .08), (-1.2, 1.02, .16), (1.3, .98, -.16), (-1.0, .75, -.42), (.9, .8, -.44), (.62, .7, .46), (-.7, .62, .45)):
+        d = Vector((x * .15, y - .6, z)).normalized()
+        M = aim((x, y, z), Vector((x, y, z)) + d) @ xf(rot=(0, rng.uniform(0, 72), 0))
+        for k in range(5):
+            p.leaf("white", .085, .075, M=M @ xf((0, .015, 0), (68, k * 72, 0)), bend=.1, fold=.1, rows=3)
+        p.ball("gold", (.022, .016, .022), M @ Vector((0, .025, 0)), seg=6, rings=4)
+    return [p]
+
+
+@model("buck_tree")
+def _():
+    """The tree Applejack bucks: a slim trunk (hooves reach it at 0.16), and a Crown that shakes."""
+    t = Part("Trunk", sharp=50)
+    t.tube("bark", [(0, -.25, 0), (.01, .1, 0), (-.01, .9, .01), (.01, 1.6, 0), (0, 2.3, 0)], [.25, .185, .15, .145, .1], 10, 3)
+    for a in (30, 150, 265):
+        A = math.radians(a)
+        x, z = math.sin(A), math.cos(A)
+        t.tube("bark", [(x * .06, .22, z * .06), (x * .22, .03, z * .22), (x * .38, -.12, z * .38)], [.09, .075, .03], 7, 2)
+        t.tube("bark", [(x * .03, 1.45, z * .03), (x * .3, 1.85, z * .3), (x * .5, 2.15, z * .5)], [.09, .07, .05], 7, 2)
+    for y, a in ((.55, 200), (.95, 40), (1.25, 130)):
+        A = math.radians(a)
+        t.tube("bark_d", [(math.sin(A - .35) * .158, y, math.cos(A - .35) * .158), (math.sin(A) * .168, y + .025, math.cos(A) * .168), (math.sin(A + .35) * .158, y, math.cos(A + .35) * .158)], (.013, .008), 5, 2)
+    c = Part("Crown", (0, 1.9, 0), sharp=50)
+    lumps = [((0, 2.75, 0), .82)]
+    for i in range(4):
+        A = math.tau * i / 4 + .4
+        lumps.append(((math.sin(A) * .72, 2.3 + .1 * (i % 2), math.cos(A) * .72), .62))
+    leafy(c, lumps, 44, .36, .22)
+    return [t, c]
+
+
+@model("show_stage")
+def _():
+    """Trixie's stage, 2.6 x 1.8, its boards' top at .45: planks, a purple cloth swagged round
+    it with gold trim and stars, gold knobs on the corners. Front +z."""
+    p = Part("Stage")
+    H = .45
+    for i in range(9):
+        p.box(("wood", "wood_l", "wood")[i % 3], (.28, .07, 1.8), (-1.16 + i * .29, H - .035, 0), bevel=.012)
+    p.box("wood_dd", (2.5, .1, 1.7), (0, H - .11, 0), bevel=.01)
+    # The cloth: folds hanging from the edge down into the grass.
+    def cloth(w, M):
+        n = int(w / .05)
+        verts, faces, ks = [], [], []
+        for i in range(n + 1):
+            x = -w / 2 + w * i / n
+            f = math.sin(x * 21.0)
+            for y, out, amp in ((H - .06, .0, .008), (H - .2, .012, .02), (.05, .035, .034), (-.25, .04, .036)):
+                verts.append((x, y, out + amp * f))
+        for i in range(n):
+            for k in range(3):
+                a = i * 4 + k
+                faces.append([a, a + 1, a + 5, a + 4])
+                ks.append("violet_d" if math.sin((-w / 2 + w * (i + .5) / n) * 21.0) < -.35 else "violet")
+        p.add(verts, faces, ks, M)
+        # Swags along the top with a gold edge, a star at each join.
+        m = max(2, round(w / .62))
+        s = w / m
+        for i in range(m):
+            cx = -w / 2 + s * (i + .5)
+            top, bot = [], []
+            for k in range(9):
+                t = -1 + k / 4
+                top.append((cx + t * s / 2, H - .02))
+                bot.append((cx + t * s / 2, H - .07 - .13 * (1 - t * t)))
+            q = Part("t")
+            q.plate("violet_l", bot + top[::-1], .03, (0, 0, .065), bevel=.008)
+            p.add(q.v, q.f, "violet_l", M)
+            p.tube("gold", [M @ Vector((x, y, .075)) for x, y in bot], .014, 6, 1)
+        for i in range(m + 1):
+            q = Part("t")
+            q.plate("gold", star_pts(.085, .04), .03, (-w / 2 + s * i, H - .09, .095), bevel=.008)
+            p.add(q.v, q.f, "gold", M)
+    cloth(2.56, xf((0, 0, .87)))
+    cloth(2.56, xf((0, 0, -.87), (0, 180, 0)))
+    cloth(1.74, xf((1.27, 0, 0), (0, 90, 0)))
+    cloth(1.74, xf((-1.27, 0, 0), (0, -90, 0)))
+    for x in (-.55, .55):
+        p.plate("gold_l", star_pts(.15, .07), .035, (x, .15, .955), (0, 0, 8 if x < 0 else -8), .012)
+    p.plate("sky", [(math.cos(math.radians(a)) * .15, math.sin(math.radians(a)) * .15) for a in range(60, 301, 24)]
+            + [(math.cos(math.radians(a)) * .12 + .055, math.sin(math.radians(a)) * .12) for a in range(290, 69, -22)], .035, (0, .15, .955), (0, 0, 20), .008)
+    for x in (-1.24, 1.24):
+        for z in (-.84, .84):
+            p.disc("gold_d", .06, .04, (x, H, z), seg=10)
+            p.ball("gold", .06, (x, H + .085, z), seg=10, rings=6)
+    return [p]
+
+
+@model("nap_cloud")
+def _():
+    """Rainbow Dash's bed: 3.3 wide, a flat-bottomed bank of round puffs with curls, a dip
+    along the middle (at y .36) and a roll of fluff along the front (+x is along her)."""
+    p = Part("Cloud", sharp=60)
+    p.puffs("tint", [((0, -.1, 0), (1.25, .34, .62)), ((-.72, .02, 0), (.6, .44, .56)), ((.02, .06, 0), (.72, .42, .62)), ((.76, 0, .05), (.6, .42, .56)),
+                     ((1.25, -.1, 0), (.42, .3, .4)), ((-1.27, -.1, 0), (.44, .31, .42)), ((-.3, .02, .46), (.5, .36, .42)), ((.38, .0, .44), (.48, .34, .4)),
+                     ((-.35, .02, -.46), (.5, .36, .42)), ((.35, .04, -.44), (.5, .36, .42))], 22, 13)
+    p.puffs("tint", [((-.5 + .25 * k, .44, .31), (.22 if k % 2 else .25, .17, .19)) for k in range(5)]
+            + [((-.5 + .25 * k, .44, -.31), (.22 if k % 2 == 0 else .25, .17, .19)) for k in range(5)], 14, 9)
+    for s in (1, -1):
+        for x, y, z, r in ((-.72, .05, .6, .15), (.72, .0, .62, .13), (.05, -.08, .86, .12)):
+            p.tube("tint_d", [(x + math.cos(a) * r * k, y + math.sin(a) * r * k, (z + .02 - abs(math.sin(a)) * .02) * s)
+                              for a, k in ((3.3, 1.25), (2.4, 1.1), (1.5, 1.0), (.5, .85), (-.6, .7), (-1.7, .55), (-2.8, .42))], (.022, .008), 6, 3)
+    return [p]
+
+
+@model("party_mailbox")
+def _():
+    """Pinkie's mailbox, front +z: a Post, a round-topped Box striped like candy (it hops), its
+    Door hinged at the bottom (it opens toward +z), a red flag."""
+    o = Part("Post")
+    o.box("wood", (.1, 1.2, .1), (0, .35, 0), bevel=.02)
+    o.box("wood_d", (.22, .05, .3), (0, .925, 0), bevel=.015)
+    o.beam("wood_d", (0, .72, .04), (0, .93, .17), .05)
+    grass_tuft(o, (.08, -.02, .06), .2, 5, 2)
+    grass_tuft(o, (-.09, -.02, -.02), .16, 4, 6, "leaf_l")
+    p = Part("Box", (0, .95, 0))
+    def arch(w, h, k=9):
+        r = w / 2
+        return [(-r, 0), (r, 0)] + [(math.cos(math.pi * i / k) * r, h - r + math.sin(math.pi * i / k) * r) for i in range(k + 1)]
+    for i in range(5):
+        p.plate("pink" if i % 2 else "pink_l", arch(.3, .33), .1, (0, .95, -.2 + i * .1), bevel=.006)
+    p.plate("violet_d", arch(.25, .28), .012, (0, .97, .252), bevel=.003)
+    for z in (-.25, .24):
+        rim = [(x * 1.06, y * 1.03) for x, y in arch(.3, .33)]
+        p.tube("gold", [(x, .95 + y, z) for x, y in rim], .014, 6, 1, close=True)
+    d = Part("Door", (0, .95, .262))
+    d.plate("pink", arch(.31, .335), .022, (0, .95, .272), bevel=.008)
+    d.plate("gold", star_pts(.06, .028), .014, (0, 1.09, .288), bevel=.004)
+    d.ball("gold", .016, (0, 1.235, .292), seg=8, rings=5)
+    p.ball("gold", .022, (.165, 1.05, .05), seg=8, rings=5)
+    p.box("red", (.016, .2, .025), (.17, 1.15, .05), bevel=.004)
+    p.box("red", (.016, .08, .12), (.17, 1.22, .1), bevel=.006)
+    return [o, p, d]
+
+
+@model("music_stand")
+def _():
+    """A concert stand, 1.3 high, its desk (tilted back 20 degrees) facing +z: three curled
+    feet, a brass collar and thumbscrew, a scrolled back."""
+    p = Part("Stand")
+    for a in (0, 120, 240):
+        A = math.radians(a)
+        x, z = math.sin(A), math.cos(A)
+        p.tube("black_l", [(0, .2, 0), (x * .12, .15, z * .12), (x * .24, .03, z * .24), (x * .3, .015, z * .3), (x * .31, .045, z * .31)], (.014, .011), 6, 3)
+    p.tube("black_l", [(0, .12, 0), (0, .62, 0)], .017, 8, 1)
+    p.tube("black", [(0, .6, 0), (0, 1.12, -.02)], .011, 8, 1)
+    p.disc("gold", .026, .05, (0, .58, 0), seg=10, bevel=.008)
+    p.ball("gold", (.016, .016, .01), (.045, .605, 0), seg=8, rings=5)
+    M = xf((0, 1.15, 0), (-20, 0, 0))
+    q = Part("t")
+    outline = [(-.27, -.18), (.27, -.18), (.27, .13), (.2, .18), (.1, .19), (0, .22), (-.1, .19), (-.2, .18), (-.27, .13)]
+    q.plate("black_l", outline, .018, bevel=.006)
+    q.box("black", (.54, .02, .06), (0, -.185, .03), bevel=.006)
+    q.box("black", (.54, .03, .012), (0, -.172, .058), bevel=.004)
+    q.tube("gold", [(x * .96, y * .94, .011) for x, y in outline], .004, 5, 1, close=True)
+    q.disc("gold", .03, .04, (0, 0, -.045), (90, 0, 0), 10, .008)
+    p.add(q.v, q.f, [q.mats[m] for m in q.m], M)
+    return [p]
+
+
+@model("heap_apple")
+def _():
+    """A small apple for heaps of them, .17 across, on its middle: one shared red."""
+    p = Part("Apple", sharp=60)
+    apple(p, (0, 0, 0), .085, "red", lod=1)
+    return [p]
+
+
+@model("cupcake")
+def _():
+    """A cupcake .17 across and .22 high on its foot: a pleated paper, a piped swirl (tinted),
+    sprinkles, a cherry."""
+    p = Part("Cupcake", sharp=50)
+    p.lathe("paper", [(0, 0), (.056, 0), (.077, .08), (.07, .084), (0, .084)], 28, wave=.045, waves=14)
+    pts, rad = [], []
+    for i in range(34):
+        t = i / 33
+        a = t * math.tau * 3.1
+        r = .058 * (1 - t) ** .8
+        pts.append((math.sin(a) * r, .092 + .085 * t, math.cos(a) * r))
+        rad.append(.027 - .013 * t)
+    p.tube("tint", pts, rad, 8, 1)
+    p.ball("tint", (.058, .04, .058), (0, .1, 0), seg=14, rings=7)
+    rng = random.Random(8)
+    for i in range(16):
+        a, y = rng.uniform(0, math.tau), rng.uniform(.095, .14)
+        r = .087 - (y - .095) * .75
+        p.box(("gold", "sky", "white", "teal")[i % 4], (.014, .005, .005), (math.sin(a) * r, y, math.cos(a) * r), (0, rng.uniform(0, 180), rng.uniform(-40, 40)), .001)
+    p.ball("cherry", .019, (0, .19, 0), seg=10, rings=7)
+    p.tube("leaf_d", [(0, .205, 0), (.008, .225, 0), (.022, .238, 0)], .0028, 4, 2)
+    return [p]
+
+
+@model("snack_crate")
+def _():
+    """Pinkie's snack crate, .64 x .47 x .52, a checked cloth draped over its top (top at .47)."""
+    p = Part("Crate")
+    for z in (-.24, .24):
+        for k in range(3):
+            p.box("wood" if k % 2 else "wood_l", (.6, .135, .025), (0, .08 + k * .15, z), bevel=.008)
+    for x in (-.295, .295):
+        for k in range(3):
+            p.box("wood_l" if k % 2 else "wood", (.025, .135, .46), (x, .08 + k * .15, 0), bevel=.008)
+        for z in (-.245, .245):
+            p.box("wood_d", (.055, .42, .055), (x, .21, z), bevel=.01)
+    p.box("wood_dd", (.57, .03, .46), (0, .02, 0), bevel=.004)
+    # The cloth: a grid over the top, its edges hanging in soft points.
+    n, m, w, d = 14, 12, .8, .7
+    verts, faces, ks = [], [], []
+    for j in range(m + 1):
+        for i in range(n + 1):
+            x, z = -w / 2 + w * i / n, -d / 2 + d * j / m
+            ox, oz = max(0, abs(x) - .325), max(0, abs(z) - .275)
+            drop = ox + oz
+            y = .472 - drop * 1.35 - .012 * (1 if drop else 0) * math.sin((x + z) * 30)
+            verts.append((math.copysign(min(abs(x), .325 + ox * .22), x), y, math.copysign(min(abs(z), .275 + oz * .22), z)))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            faces.append([a, a + n + 1, a + n + 2, a + 1])
+            ks.append(("pink", "pink_l", "white")[(i % 2) + (j % 2)])
+    p.add(verts, faces, ks)
+    p.add([(x, y - .008, z) for x, y, z in verts], [f[::-1] for f in faces], ks)
+    return [p]
+
+
+@model("pet_rock")
+def _():
+    """THE rock (Maud brings it to Pinkie): .24 across, on its middle. Unremarkable."""
+    p = Part("Rock", sharp=30)
+    p.rock("stone", (.25, .18, .22), seed=12, n=22, top="stone_l", bevel=.06)
+    return [p]
+
+
+@model("flower_tub")
+def _():
+    """A half-barrel of flowers, .95 wide and 1.1 high, for either side of a door."""
+    p = Part("Tub", sharp=50)
+    p.staves(["wood", "wood_l", "wood"], [(.33, 0), (.4, .22), (.42, .5)], 14, .012, .07)
+    for r, y in ((.365, .1), (.42, .4)):
+        p.ring("iron", r, .018, (0, y, 0), seg=20, rs=5, squash=1.5)
+    p.lathe("soil", [(.4, .44), (0, .49)], 14)
+    rng = random.Random(21)
+    leafy(p, [((0, .58, 0), .3), ((.22, .52, .1), .2), ((-.2, .53, -.1), .21), ((-.08, .52, .22), .19), ((.08, .53, -.22), .19)], 26, .2, .11, .8, 6, .46)
+    heads = [(0, 1.02, 0), (.2, .93, .14), (-.2, .95, .08), (.06, .9, -.24), (-.12, .86, .27), (.33, .78, -.08), (-.34, .77, -.12), (.2, .75, .33), (-.33, .72, .2), (.17, .74, -.33)]
+    for i, (x, y, z) in enumerate(heads):
+        d = Vector((x * 1.1, .45, z * 1.1 + .12)).normalized()
+        c = Vector((x, y, z))
+        p.tube("leaf_d", [(x * .5, .55, z * .5), (x * .85, y - .12, z * .85), tuple(c - d * .01)], .009, 5, 2)
+        M = aim(c, c + d) @ xf(rot=(0, rng.uniform(0, 72), 0))
+        a, b = (("pink", "pink_l"), ("gold", "gold_l"), ("white", "cream"), ("violet_l", "violet"))[i % 4]
+        for k in range(7):
+            p.leaf(a if k % 2 else b, .1, .062, M=M @ xf((0, .008, 0), (72, k * 360 / 7, 0)), bend=.12, fold=.15, rows=3)
+        p.ball("orange" if i % 4 == 1 else "gold", (.028, .02, .028), M @ Vector((0, .018, 0)), seg=8, rings=5)
+    return [p]
+
+
+# --- the late cart (game/world/late_cart.gd) -------------------------------------------------
+
+@model("late_cart")
+def _():
+    """The Company's night cart: a plain gray-brown bed under a tied-down canvas, round lids
+    showing through it. Front (shafts) +z, bed 2.4 long, 1.5 wide, floor at .8. Its four wheels
+    are their own parts, so they turn (about x)."""
+    p = Part("Cart", sharp=40)
+    for x in (-.5, .5):
+        p.box("wood_dd", (.13, .13, 2.6), (x, .69, 0), bevel=.015)
+    for i in range(6):
+        p.box("bark" if i % 2 else "wood_d", (.24, .06, 2.4), (-.625 + i * .25, .78, 0), bevel=.01)
+    for s in (-1, 1):
+        for k in range(2):
+            p.box("wood_d", (.06, .17, 2.4), (.75 * s, .9 + k * .2, 0), bevel=.012)
+        for z in (-1.12, -.38, .38, 1.12):
+            p.box("wood_dd", (.09, .6, .09), (.79 * s, .98, z), bevel=.012)
+            p.box("iron", (.11, .05, .11), (.79 * s, 1.29, z), bevel=.01)
+        p.box("wood_d", (1.44, .37, .06), (0, 1.0, 1.18 * s), bevel=.012)
+    for z in (-.82, .82):
+        p.tube("iron", [(-.98, .46, z), (.98, .46, z)], .038, 8, 1)
+        for x in (-.5, .5):
+            p.box("wood_dd", (.12, .24, .16), (x, .56, z), bevel=.01)
+    for x in (-.46, .46):
+        p.tube("wood_d", [(x, .72, 1.2), (x * .98, .82, 2.1), (x * .9, .9, 3.1)], (.05, .036), 8, 3)
+        p.ring("iron", .045, .014, (x * .91, .895, 2.95), (90, 0, 0), 10, 5)
+    p.tube("wood_dd", [(-.46, .73, 1.36), (.46, .73, 1.36)], .04, 8, 1)
+    # The canvas: taut over what stands under it, sagging between, its hem over the sides.
+    lids = [(x, z) for z in (-.84, -.28, .28, .84) for x in (-.45, 0, .45)]
+    n, m, w, d = 26, 40, 2.0, 2.86
+    verts, faces, ks = [], [], []
+    for j in range(m + 1):
+        for i in range(n + 1):
+            x, z = -w / 2 + w * i / n, -d / 2 + d * j / m
+            near = min(math.hypot(x - a, z - b) for a, b in lids)
+            y = 1.34 + .085 * (1 - min(1, max(0, near - .13) / .16) ** 2 * (3 - 2 * min(1, max(0, near - .13) / .16)))
+            ox, oz = max(0, abs(x) - .8), max(0, abs(z) - 1.22)
+            o = max(ox, oz)
+            y -= o * 1.9 + (.02 * math.sin((x + z) * 16) if o > .03 else 0)
+            verts.append((math.copysign(min(abs(x), .82 + ox * .3), x), y, math.copysign(min(abs(z), 1.24 + oz * .3), z)))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            faces.append([a, a + n + 1, a + n + 2, a + 1])
+            ks.append("lime_d")
+    p.add(verts, faces, ks)
+    p.add([(x * .99, y - .012, z * .99) for x, y, z in verts], [f[::-1] for f in faces], "stone_dd")
+    for z in (-.56, 0, .56):
+        p.tube("straw_d", [(-.88, 1.05, z), (-.83, 1.37, z), (-.4, 1.405, z), (0, 1.4, z), (.4, 1.405, z), (.83, 1.37, z), (.88, 1.05, z)], .016, 6, 3)
+    out = [p]
+    for i, (x, z) in enumerate(((-.9, .82), (.9, .82), (-.9, -.82), (.9, -.82))):
+        q = Part("Wheel%d" % i, (x, .46, z))
+        q.ring("wood_dd", .405, .045, (x, .46, z), (0, 0, 90), 24, 6)
+        q.ring("iron", .445, .02, (x, .46, z), (0, 0, 90), 24, 5, 1.6)
+        q.tube("iron", [(x - .09, .46, z), (x + .09, .46, z)], .06, 10, 1)
+        for k in range(8):
+            a = math.tau * k / 8
+            q.tube("wood_d", [(x, .46 + math.cos(a) * .05, z + math.sin(a) * .05), (x, .46 + math.cos(a) * .39, z + math.sin(a) * .39)], .024, 6, 1)
+        out.append(q)
+    return out
+
+
+@model("color_jar")
+def _():
+    """A jar of somepony's color, .46 high, on its foot: glass, a cork under a waxed cloth tied
+    with string, a plain label with nothing on it but a number. Swirl is what is in it."""
+    p = Part("Jar", sharp=60)
+    p.lathe("glass", [(0, 0), (.13, 0), (.158, .03), (.16, .24), (.14, .31), (.1, .345), (.1, .375)], 20)
+    p.lathe("wood_l", [(0, .33), (.094, .33), (.1, .4), (0, .41)], 16)
+    p.lathe("cream", [(.128, .345), (.112, .375), (.112, .415), (.09, .43), (0, .435)], 24, wave=.05, waves=9)
+    p.ring("straw_d", .115, .01, (0, .378, 0), seg=18, rs=5)
+    q = Part("t")
+    q.plate("paper", round_rect(.15, .11, .015), .006, (0, .15, .163), bevel=.002)
+    for k in range(3):
+        q.box("black_l", (.012, .04, .004), (-.03 + k * .03, .15, .168), (0, 0, 8 * k), .001)
+    p.add(q.v, q.f, [q.mats[i] for i in q.m])
+    s = Part("Swirl", (0, .015, 0), sharp=80)
+    s.lathe("tint", [(0, .015), (.12, .02), (.145, .045), (.146, .22), (.125, .27), (0, .28)], 20)
+    for k in range(3):
+        pts = []
+        for i in range(12):
+            t = i / 11
+            a = math.tau * (k / 3 + t * .85)
+            pts.append((math.sin(a) * .143, .04 + t * .2, math.cos(a) * .143))
+        s.tube("tint_l", pts, [.004 + .016 * math.sin(math.pi * i / 11) for i in range(12)], 6, 1)
+    return [p, s]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():

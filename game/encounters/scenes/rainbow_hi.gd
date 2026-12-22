@@ -6,6 +6,7 @@ extends RefCounted
 ## dare. Then she is off toward the castle and the trail fades.
 ## Show reference: Rainbow Dash napping on clouds (S1 "Winter Wrap Up", "Sonic Rainboom").
 
+const GameProps := preload("res://world/game_props.gd")
 const TrailScript := preload("res://encounters/rainbow_trail.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
 const FlyPath := preload("res://encounters/flight_path.gd")
@@ -18,43 +19,19 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var world := st.world
 	# The cloud: a little behind where she will hover, 3 m up. Show clouds: white soft clumps.
 	var cloud_at := st.at - st.to_you * 0.6 + Vector3(0, 3.0, 0)
-	var cloud := Node3D.new()
+	# (nap_cloud in build_game_props.py: a dip to lie in, a roll of fluff along each side.)
+	var cloud := GameProps.make(&"nap_cloud")
 	cloud.name = "NapCloud"
 	world.add_child(cloud)
 	cloud.global_position = cloud_at
 	cloud.rotation.y = atan2(-st.to_you.x, -st.to_you.z)
-	var fluff := StandardMaterial3D.new()
-	# Lit from inside a little: the toon shading alone turned it storm grey (r1).
-	fluff.albedo_color = Color(0.97, 0.98, 1.0)
-	fluff.roughness = 1.0
-	fluff.emission_enabled = true
-	fluff.emission = Color(0.8, 0.84, 0.92)
-	fluff.emission_energy_multiplier = 0.55
-	for c: Array in [[-0.7, 0.0, 0.0, 0.6], [0.0, 0.12, 0.0, 0.75], [0.75, 0.0, 0.05, 0.6],
-			[-0.3, 0.05, 0.45, 0.5], [0.35, 0.05, -0.4, 0.5], [1.25, -0.1, 0.0, 0.4], [-1.25, -0.1, 0.0, 0.42]]:
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = float(c[3])
-		sm.height = float(c[3]) * 1.25
-		mi.mesh = sm
-		mi.material_override = fluff
-		cloud.add_child(mi)
-		mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
+	# Lit from inside a little: the toon shading alone turned it storm gray (r1).
+	GameProps.tint(cloud, Color(0.97, 0.98, 1.0), 0.35)
 	# Asleep on top: lying along the cloud, side-on to you, sunk a little into the fluff.
 	# Take 8 ("asleep, her legs have no cel shading: one mush"): her folded legs are her coat's
 	# blue against her coat's blue with no line between. Sunk 6 cm more and tucked in: a roll
 	# of fluff along her belly on your side hides the folded legs, like a blanket.
 	var nap := cloud_at + Vector3(0, 0.36, 0)
-	for k in 4:
-		var tuft := MeshInstance3D.new()
-		var tm := SphereMesh.new()
-		tm.radius = 0.24 if k % 2 == 0 else 0.2
-		tm.height = tm.radius * 1.5
-		tuft.mesh = tm
-		tuft.material_override = fluff
-		cloud.add_child(tuft)
-		tuft.global_position = nap + st.to_you * 0.3 + st.cam_side * (-0.45 + 0.27 * k) + Vector3(0, 0.08, 0)
-	ToonStyler.style(cloud, &"prop", {})
 	rd.global_position = nap
 	rd.face(nap + st.cam_side)
 	rd.clip(&"sleep", 0.0)

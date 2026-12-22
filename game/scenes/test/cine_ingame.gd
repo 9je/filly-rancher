@@ -22,6 +22,7 @@ const LayersScript := preload("res://world/collision_layers.gd")
 var out := "/tmp/cine_ingame"
 var only: Array = []
 var frames := false
+var every := 1
 var skip_ids: Array = []
 var probe := false
 var search := false
@@ -56,6 +57,9 @@ func _initialize() -> void:
 			only = Array(a.substr(7).split(","))
 		elif a == "--frames":
 			frames = true
+		elif a.begins_with("--every="):
+			frames = true
+			every = int(a.trim_prefix("--every="))
 		elif a.begins_with("--day="):
 			day = int(a.substr(6))
 		elif a.begins_with("--skip="):
@@ -96,6 +100,13 @@ func _initialize() -> void:
 
 func _grab() -> void:
 	if saving == "" or not frames:
+		return
+	if every > 1:
+		# --every=N: a small JPG of each Nth frame, to look the scenes over quickly.
+		if Engine.get_process_frames() % every == 0:
+			var img := root.get_viewport().get_texture().get_image()
+			img.resize(640, 360)
+			img.save_jpg(saving.path_join("f%08d.jpg" % Engine.get_process_frames()), 0.85)
 		return
 	root.get_viewport().get_texture().get_image().save_png(
 		saving.path_join("f%08d.png" % Engine.get_process_frames()))
@@ -239,6 +250,14 @@ func _run() -> void:
 	_check("derpyhooves", before)
 	# Past the tutorial: the Scoop in hoof, and room in the line for all of them.
 	_story().call("set_flag", "has_scoop")
+	# Derpy's crash plays at the first walk past the Market (N10), which is on the way to others.
+	if not only.has("derpyfind"):
+		_story().call("set_flag", CanonSpots.flag(CanonSpots.DERPY))
+	# With --only, the others' scenes are done: walking up to Trixie set off Rainbow Dash's.
+	if not only.is_empty():
+		for id: StringName in CanonSpots.ids():
+			if not only.has(String(id)):
+				_story().call("set_flag", CanonSpots.flag(id))
 	var beam: Node = player.call("get_magic_beam")
 	beam.set("_follow_cap", 20)
 	beam.call("_reclamp_follow_cap")

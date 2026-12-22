@@ -9,6 +9,8 @@
    Derpy delivers the families' thank-you letters, and they all look the same.
    From Day 2, if you follow the gray hoofprints into the Everfree: one who got away
    (world/gray_pony.gd), gray, still wearing her tag, keeping a row of bright things.
+   From Day 2's night, a covered cart leaves Sunny Acres by lantern (world/late_cart.gd). Tail
+   it and a warm jar falls off. It is hers: her color comes back and stays, the tag comes off.
 7. Day 3: the family's yard is empty. Nopony says a word; the camera holds a beat.
 8. Day 4's dawn: behind Sunny Acres, the Company's cart. In it is your first pony, her color
    and her mark gone, still wearing the tag you tied on her, and the bundle of thank-you

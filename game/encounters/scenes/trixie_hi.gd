@@ -6,6 +6,7 @@ extends RefCounted
 ## magic duel!"
 ## Show reference: Trixie's entrances (S1 "Boast Busters"), her smoke and fireworks.
 
+const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const SMOKE := Color(0.62, 0.55, 0.78)
 const SPARK := Color(0.25, 0.7, 1.0)
@@ -16,46 +17,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var tx := st.actor
 	var world := st.world
 	# THE STAGE: a low boards box with a purple skirt, her on top of it.
-	var stage := Node3D.new()
+	# Planks, a swagged purple cloth, gold stars (show_stage in build_game_props.py).
+	var stage := GameProps.make(&"show_stage")
 	stage.name = "TrixieStage"
 	world.add_child(stage)
 	stage.global_position = st.at
-	stage.rotation.y = atan2(-st.to_you.x, -st.to_you.z)
+	stage.rotation.y = atan2(st.to_you.x, st.to_you.z)
 	const TOP := 0.45
-	var boards := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.6, 0.08, 1.8)
-	boards.mesh = bm
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.62, 0.43, 0.28)
-	boards.material_override = wood
-	stage.add_child(boards)
-	boards.position.y = TOP - 0.04
-	var skirt := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(2.5, TOP - 0.08, 1.7)
-	skirt.mesh = sm
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.36, 0.25, 0.62)
-	skirt.material_override = cloth
-	stage.add_child(skirt)
-	skirt.position.y = (TOP - 0.08) * 0.5
-	# Stars on the skirt: her branding.
-	for i in 3:
-		var star := MeshInstance3D.new()
-		var sp := SphereMesh.new()
-		sp.radius = 0.07
-		sp.height = 0.14
-		star.mesh = sp
-		var sg := StandardMaterial3D.new()
-		sg.albedo_color = Color(1.0, 0.85, 0.3)
-		sg.emission_enabled = true
-		sg.emission = Color(1.0, 0.8, 0.3)
-		sg.emission_energy_multiplier = 0.6
-		star.material_override = sg
-		stage.add_child(star)
-		star.position = Vector3(-0.8 + i * 0.8, TOP * 0.5, 0.86)
-	ToonStyler.style(stage, &"prop", {})
 	tx.global_position = st.at + Vector3(0, TOP, 0)
 	tx.face(st.talk)
 	tx.express(&"smug", 0.0)
@@ -121,6 +89,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# horn and its firework stay in frame (t9a cropped her head).
 	shots[4]["look"] = (shots[4]["look"] as Vector3) + Vector3(0, 0.5, 0)
 	shots[4]["fov"] = 46.0
+	# She arrives 0.45 m up on her boards: aim over them, and push in less, or she poofs in with
+	# her head out of the frame (filmed 2026-12-22).
+	shots[0]["look"] += Vector3(0, 0.45, 0)
+	shots[0]["to"] = (shots[0]["from"] as Vector3).lerp(shots[0]["to"], 0.35)
 	shots[0]["call"] = func() -> void:
 		var tw := tx.create_tween()
 		tw.tween_interval(1.1)

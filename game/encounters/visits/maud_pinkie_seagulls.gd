@@ -6,72 +6,35 @@ extends RefCounted
 ## hoof comes up, slowly... with a rock on it. "Brought you a rock." "AWW!"
 ## Captions only (no voice takes for either of them yet).
 
+const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
 const HoofOffer := preload("res://encounters/visits/hoof_offer.gd")
 const CONFETTI := [Color(1.0, 0.45, 0.75), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35),
 	Color(0.55, 0.9, 0.5)]
 
 
-static func _cupcake(parent: Node3D, at: Vector3, paper: Color, icing: Color) -> Node3D:
-	var c := Node3D.new()
+static func _cupcake(parent: Node3D, at: Vector3, icing: Color) -> Node3D:
+	var c := GameProps.make(&"cupcake")
+	GameProps.tint(c, icing, 0.15)
 	c.name = "Cupcake"
 	parent.add_child(c)
 	c.position = at
-	var cup := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.075
-	cm.bottom_radius = 0.058
-	cm.height = 0.08
-	cup.mesh = cm
-	cup.material_override = Kit.mat(paper)
-	c.add_child(cup)
-	cup.position.y = 0.04
-	Kit.ball(c, 0.082, Kit.mat(icing, 0.15), Vector3(0, 0.1, 0), Vector3(1, 0.62, 1))
-	Kit.ball(c, 0.055, Kit.mat(icing.lightened(0.15), 0.15), Vector3(0, 0.145, 0), Vector3(1, 0.7, 1))
-	Kit.ball(c, 0.022, Kit.mat(Color(0.9, 0.12, 0.2), 0.2), Vector3(0, 0.19, 0))
 	return c
 
 
 static func _crate(world: Node3D, at: Vector3, yaw: float) -> Node3D:
-	var k := Node3D.new()
+	var k := GameProps.make(&"snack_crate")
 	k.name = "SnackCrate"
 	world.add_child(k)
 	k.global_position = at
 	k.rotation.y = yaw
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.62, 0.46, 0.5)
-	box.mesh = bm
-	box.material_override = Kit.mat(Color(0.72, 0.52, 0.32))
-	k.add_child(box)
-	box.position.y = 0.23
-	# Slats: two darker bands round it.
-	for y: float in [0.1, 0.34]:
-		var s := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.64, 0.05, 0.52)
-		s.mesh = sb
-		s.material_override = Kit.mat(Color(0.55, 0.37, 0.22))
-		k.add_child(s)
-		s.position.y = y
-	# A checked cloth on top.
-	var cloth := MeshInstance3D.new()
-	var cl := BoxMesh.new()
-	cl.size = Vector3(0.5, 0.012, 0.4)
-	cloth.mesh = cl
-	cloth.material_override = Kit.mat(Color(1.0, 0.72, 0.82))
-	k.add_child(cloth)
-	cloth.position.y = 0.466
 	return k
 
 
 static func _rock(parent: Node3D) -> Node3D:
-	var r := Node3D.new()
+	var r := GameProps.make(&"pet_rock")
 	r.name = "TheRock"
 	parent.add_child(r)
-	var gray := Kit.mat(Color(0.6, 0.58, 0.57))
-	Kit.ball(r, 0.11, gray, Vector3.ZERO, Vector3(1.15, 0.8, 1.0))
-	Kit.ball(r, 0.065, Kit.mat(Color(0.52, 0.5, 0.5)), Vector3(0.05, 0.03, 0.02), Vector3(1.0, 0.8, 1.1))
 	return r
 
 
@@ -95,8 +58,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	for i in 3:
 		var cols := [[Color(0.55, 0.8, 1.0), Color(1.0, 0.6, 0.8)], [Color(1.0, 0.85, 0.4), Color(0.75, 0.55, 0.35)],
 			[Color(0.7, 0.95, 0.6), Color(1.0, 0.95, 0.97)]]
-		cakes.append(_cupcake(crate, Vector3(-0.15 + 0.15 * i, 0.47, 0.05 * (i % 2)), cols[i][0], cols[i][1]))
-	ToonStyler.style(crate, &"prop", {})
+		cakes.append(_cupcake(crate, Vector3(-0.15 + 0.15 * i, 0.47, 0.05 * (i % 2)), cols[i][1]))
 	pk.face(crate_at)
 	pk.express(&"happy", 0.0)
 	# Her head goes down to the crate and up again as she eats (the neck of the splat pose).
@@ -145,7 +107,6 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		if rock.visible:
 			rock.global_position = hoof_at.call()
 	rock.create_tween().set_loops().tween_method(ride, 0.0, 1.0, 1.0)
-	ToonStyler.style(rock, &"prop", {})
 	# Where faces are once the two face each other.
 	var pk_face := pk.face_point()
 	md.global_position = maud_at

@@ -16,6 +16,7 @@ extends RefCounted
 ## she comes round, warm now, and offers her bunnies; and every bird on the hedge turns its
 ## head to stare at you.
 
+const GameProps := preload("res://world/game_props.gd")
 const FlyPath := preload("res://encounters/flight_path.gd")
 const Critters := preload("res://encounters/critters.gd")
 
@@ -75,37 +76,19 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# Take 9: 0.2 m nearer her and shallower (below), so there is room between it and you for
 	# her to stand with her tail clear of it.
 	var hedge_at := st.on_ground(st.at + st.to_you * 0.55)
-	# A show hedge: soft clumps of leaf green, 2.2 m across and 1.2 m high, toon-shaded like
-	# the world (the pack's bush was 0.37 m, teal and spiky).
-	var hedge := Node3D.new()
+	# A real bush in leaf (show_hedge in build_game_props.py), its foot below the ground so it
+	# stands in a slope. 0.95 m deep (take 8: "her tail still clips the bush while she stands in
+	# front of it"): its face toward you is 1.1 m out from her mark.
+	var hedge := GameProps.make(&"show_hedge")
 	hedge.name = "Hedge"
 	world.add_child(hedge)
 	hedge.global_position = hedge_at
 	hedge.rotation.y = atan2(-st.to_you.x, -st.to_you.z)
-	var leaf := StandardMaterial3D.new()
-	leaf.albedo_color = Color(0.42, 0.72, 0.33)
-	leaf.roughness = 1.0
-	var clumps := [[-0.75, 0.5, 0.0, 0.55], [0.0, 0.62, 0.05, 0.68], [0.75, 0.5, 0.0, 0.55],
-		[-0.38, 0.95, -0.05, 0.42], [0.4, 0.98, -0.02, 0.44], [0.0, 0.35, 0.25, 0.5],
-		[-1.0, 0.32, 0.1, 0.38], [1.0, 0.32, 0.1, 0.38]]
-	for c: Array in clumps:
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = float(c[3])
-		sm.height = float(c[3]) * 1.7
-		sm.radial_segments = 24
-		sm.rings = 12
-		mi.mesh = sm
-		mi.material_override = leaf
-		hedge.add_child(mi)
-		mi.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
-	ToonStyler.style(hedge, &"prop", {})
-	# Wider and a touch taller (take 4: her tail showed past its end, sunk into the grass).
-	# Take 8 ("her tail still clips the bush while she stands in front of it"): 0.8 deep, not
-	# 1.25: its face toward you was 1.69 m out from her mark, so standing between it and you
-	# put her tail in it or her nose on yours. Now the face is 1.1 m out (0.72: in-game t9 the
-	# tail tip still grazed its lower bulge at 0.8).
-	hedge.scale = Vector3(1.4, 1.1, 0.72)
+	# Its heads of leaves (the model's `lumps`: center x, y, radius out to the leaf tips, center z; each is
+	# 0.9 as high and 0.7 as deep as it is wide), for the birds' feet and the clearance check.
+	var clumps := [[-1.02, 0.5, 0.65, 0.0], [0.0, 0.62, 0.77, 0.0], [1.02, 0.5, 0.65, 0.0],
+		[-0.52, 1.0, 0.49, 0.0], [0.55, 1.03, 0.51, 0.0], [-1.35, 0.12, 0.48, 0.07],
+		[-0.5, 0.1, 0.55, 0.17], [0.5, 0.1, 0.55, 0.17], [1.35, 0.12, 0.48, 0.07]]
 	_trim_lashes(fl)
 	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
 	# Shallower than take 4's -0.75, which put her mane and tail through the floor.
@@ -157,20 +140,20 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.insert(2.6, hedge_at + Vector3(0, 1.3, 0), 2.3, 0.15, 36.0),
 	]
 	# THE GUARD: five birds that land on the hedge top in shot 4 and stay. Perched on the
-	# clumps' tops (the hedge is soft spheres; their height is worked out, not guessed).
+	# clumps' tops (their height is worked out, not guessed).
 	var top_y := func(lx: float) -> float:
 		var best := 0.0
 		for c: Array in clumps:
-			var r := float(c[3])
+			var r := float(c[2])
 			var dx := (lx - float(c[0])) / r
-			if absf(dx) < 1.0 and absf(float(c[2])) < 0.2:
-				best = maxf(best, float(c[1]) + r * 0.85 * sqrt(1.0 - dx * dx))
+			if absf(dx) < 1.0:
+				best = maxf(best, float(c[1]) + r * 0.9 * sqrt(1.0 - dx * dx))
 		return best
 	var guard: Array[Node3D] = []
 	var bird_cols := [Color(0.35, 0.62, 0.95), Color(0.98, 0.82, 0.25), Color(0.95, 0.45, 0.5),
 		Color(0.55, 0.85, 0.45), Color(0.98, 0.82, 0.25)]
 	# None in the middle: she peeks up there (take 7: a bird sat in front of her mouth).
-	var perches := [-1.02, -0.7, 0.52, 0.8, 1.08]
+	var perches := [-1.38, -0.92, 0.72, 1.08, 1.42]
 	var perch_at := func(i: int) -> Vector3:
 		var lx: float = perches[i]
 		return hedge.to_global(Vector3(lx, top_y.call(lx) - 0.025, 0.0))
@@ -289,9 +272,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				var bn := sk.get_bone_name(bi)
 				var p := hedge.to_local(sk.global_transform * sk.get_bone_global_pose(bi).origin)
 				for c: Array in clumps:
-					var r := float(c[3])
-					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[2]))) / Vector3(r, r * 0.85, r)
-					var d := (q.length() - 1.0) * r * 0.72
+					var r := float(c[2])
+					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[3]))) / Vector3(r, r * 0.9, r * 0.7)
+					var d := (q.length() - 1.0) * r * 0.7
 					var keys := ["walk" if tt < 4.2 else "stand"]
 					if tt >= 4.2 and "tail" in bn.to_lower():
 						keys.append("tail")

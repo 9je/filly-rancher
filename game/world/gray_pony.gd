@@ -6,11 +6,13 @@ extends Node3D
 ## Leave a fresh one in the gap (E, from your pantry) and she comes back for it. For a moment her
 ## own colors climb up her, hooves to ears, and you see who she was, and the tag round her neck:
 ## the same sunny tag you tie on yours. Then they drain away.
-## One gift a day. Nopony says a word about any of it, here or anywhere.
+## One gift a day. Bring her the jar that falls off the late cart (late_cart.gd) and it is hers:
+## her color comes up and stays, and the tag comes off. Nopony says a word about any of it, here or anywhere.
 
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const LateCartScript := preload("res://world/late_cart.gd")
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
 
 ## From the gate to the hollow, by open ground (a walk grid of the valley, 2026-12-21).
@@ -87,6 +89,28 @@ func fed_today() -> bool:
 	return int(_story().call("get_var", "gray_day", -1)) == _day
 
 
+## You have the jar off the late cart, and she has not had it yet.
+func has_jar() -> bool:
+	return bool(_story().call("has_flag", "color_jar")) and not whole()
+
+
+## She has her color back.
+func whole() -> bool:
+	return bool(_story().call("has_flag", "gray_whole"))
+
+
+## The jar is in your bag: her hoofprints take up its color, so you know whose it is.
+func jar_changed() -> void:
+	var on := has_jar()
+	for d in _prints:
+		if is_instance_valid(d):
+			d.texture_emission = _print_glow() if on else null
+			d.emission_energy = 1.5 if on else 0.0
+			d.modulate = Color(1.0, 0.62, 0.42) if on else Color.WHITE
+	if on and state in [AWAY, GONE] and not _busy:
+		state = AWAY
+
+
 ## The day has turned (or the game has loaded): lay the place out as it stands now.
 func new_day(day: int) -> void:
 	if day == _day or _busy:
@@ -95,12 +119,15 @@ func new_day(day: int) -> void:
 	for c in get_children():
 		c.queue_free()
 	row.clear()
+	_prints.clear()
 	her = null
 	state = AWAY
 	if day < FIRST_DAY or _story() == null:
 		return
-	_lay_trail()
+	if not whole():
+		_lay_trail()
 	_lay_row()
+	jar_changed()
 
 
 # --- the place ----------------------------------------------------------------------------
@@ -117,12 +144,31 @@ func _lay_trail() -> void:
 			var way := (b - a).normalized()
 			var d := _print_decal(1.3, step)
 			add_child(d)
+			_prints.append(d)
 			d.global_position = _at(p + way.orthogonal() * (0.22 if step % 2 == 0 else -0.22))
 			d.rotation.y = atan2(-way.x, -way.y)
 			step += 1
 
 
 static var _print_tex: ImageTexture
+static var _glow_tex: ImageTexture
+var _prints: Array[Decal] = []
+
+
+## The prints as light: their picture with its alpha in the color.
+static func _print_glow() -> ImageTexture:
+	if _glow_tex == null:
+		var img := _print_picture().get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		for y in img.get_height():
+			for x in img.get_width():
+				var a := img.get_pixel(x, y).a
+				img.set_pixel(x, y, Color(a, a, a, a))
+		_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
+
 
 
 ## A patch of grass with the color gone out of it, and in it the marks of two hooves.
@@ -175,7 +221,7 @@ func _place(i: int) -> Vector3:
 
 
 func _lay_row() -> void:
-	var gap: int = -1 if fed_today() else int(want()[0])
+	var gap: int = -1 if fed_today() or whole() else int(want()[0])
 	for i in ROW.size():
 		row.append(_thing(i, i == gap))
 
@@ -241,7 +287,7 @@ func _spawn(at: Vector2) -> void:
 	_tag = _make_tag()
 	var body := p.get(&"visuals") as Node3D
 	(body if body != null else p).add_child(_tag)
-	_color = -100.0
+	_color = COLOR_H if whole() else -100.0
 	_paint()
 	# Her body is put together over a few frames.
 	for i in 12:
@@ -288,7 +334,10 @@ func _process(delta: float) -> void:
 		return
 	_think = 0.2
 	var far := player.global_position.distance_to(hollow())
-	if fed_today():
+	if whole():
+		_whole_day(far)
+		return
+	if fed_today() and not has_jar():
 		return
 	match state:
 		AWAY:
@@ -368,7 +417,11 @@ func _dip(on: bool) -> void:
 
 ## What E would leave here, or "" (nothing missing, not close enough, or none in the pantry).
 func offer(from: Vector3, inv: Object) -> String:
-	if _busy or _day < FIRST_DAY or state != WATCHING or fed_today() or inv == null:
+	if _busy or _day < FIRST_DAY or state != WATCHING:
+		return ""
+	if has_jar():
+		return "the jar" if from.distance_to(hollow()) <= GIVE_RADIUS + ROW_R else ""
+	if fed_today() or inv == null:
 		return ""
 	if from.distance_to(hollow()) > GIVE_RADIUS + ROW_R or int(inv.call("count", want()[1])) <= 0:
 		return ""
@@ -376,6 +429,9 @@ func offer(from: Vector3, inv: Object) -> String:
 
 
 func give(inv: Object, pay: Callable) -> bool:
+	if has_jar() and offer(player.global_position, inv) != "":
+		_restore(pay)
+		return true
 	if offer(player.global_position, inv) == "" or not bool(inv.call("remove", want()[1], 1)):
 		return false
 	var i: int = want()[0]
@@ -442,6 +498,103 @@ func _thank(i: int, n: int, pay: Callable) -> void:
 	_busy = false
 	if pay.is_valid():
 		pay.call(PAY)
+
+
+## THE JAR IS HERS. You set it down in the middle of her row. She comes all the way, puts her
+## nose to it, and it empties as her color comes up her, hooves to ears; and this time it stays.
+## The tag drops off into the grass by the empty glass. She looks at you.
+func _restore(pay: Callable) -> void:
+	_busy = true
+	state = GIFT
+	_story().call("set_flag", "gray_whole")
+	var h := hollow()
+	var way := (_at(TRAIL[-1]) - h)
+	way.y = 0.0
+	way = way.normalized()
+	var side := way.cross(Vector3.UP)
+	var stand := h - way * 1.0
+	stand.y = float(ground_fn.call(stand.x, stand.z))
+	var you := h + way * 2.6 - side * 1.7
+	you.y = float(ground_fn.call(you.x, you.z)) + 0.05
+	var jar := LateCartScript.make_jar()
+	add_child(jar)
+	jar.global_position = h
+	_sound(&"chip_clink", h)
+	var swirl := jar.get_node("Swirl") as Node3D
+	if her == null or not is_instance_valid(her):
+		_spawn(LOOKOUT)
+	her.global_position = stand - way * 4.0
+	her.global_position.y = float(ground_fn.call(her.global_position.x, her.global_position.z)) + 0.1
+	_face(h)
+	var chest := stand + Vector3(0, 1.05, 0)
+	var low := h + way * 2.3 + side * 1.0 + Vector3(0, 0.55, 0)
+	var near := stand + way * 3.8 + side * 1.7 + Vector3(0, 1.3, 0)
+	var tag_to := h + side * 0.8 + way * 0.1
+	tag_to.y = float(ground_fn.call(tag_to.x, tag_to.z)) + 0.04
+	var hidden := StageActor.clear_view(ranch, [low, near], chest, [player, self])
+	_dip(true)
+	await Cinematic.shared(get_tree()).play([
+		# Low behind the jar: she comes out of the trees to it.
+		{"from": low, "to": low + way * 0.7, "look": h + Vector3(0, 0.45, 0), "look_to": chest + Vector3(0, 0.05, 0), "time": 3.8, "fov": 46.0, "call": func() -> void:
+			player.global_position = you
+			player.velocity = Vector3.ZERO
+			her.call("dash_to", stand, 1.6)},
+		# It goes down in the glass as it comes up in her.
+		{"from": near, "to": near - way * 0.4 - side * 0.6, "look": stand + Vector3(0, 0.6, 0), "look_to": chest + Vector3(0, 0.3, 0), "time": 5.2, "fov": 40.0, "call": func() -> void:
+			_face(h)
+			_bloom(1.6)
+			swirl.create_tween().tween_property(swirl, "scale", Vector3(1, 0.02, 1), 2.4).set_trans(Tween.TRANS_SINE)
+			swirl.create_tween().tween_callback(swirl.hide).set_delay(2.4)
+			for l: OmniLight3D in jar.find_children("*", "OmniLight3D", true, false):
+				l.create_tween().tween_property(l, "light_energy", 0.0, 2.4)},
+		# The tag, off, in the grass by the empty jar.
+		{"from": tag_to + way * 1.2 + side * 0.3 + Vector3(0, 0.75, 0), "to": tag_to + way * 1.0 + side * 0.3 + Vector3(0, 0.65, 0), "look": tag_to + Vector3(0, 0.12, 0), "time": 2.6, "fov": 36.0, "call": func() -> void:
+			var t := _tag
+			t.reparent(self)
+			var tw := t.create_tween()
+			tw.tween_property(t, "global_position", tag_to, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(t, "global_rotation", Vector3(-PI * 0.45, atan2(way.x, way.z), 0.3), 0.45)
+			tw.tween_callback(func() -> void: _sound(&"card_flip", tag_to))},
+		# Her, whole, and she sees you.
+		{"from": near - side * 0.6, "to": near - way * 0.5 - side * 0.9, "look": chest + Vector3(0, 0.3, 0), "time": 3.4, "fov": 36.0, "call": func() -> void:
+			_set_color(COLOR_H)
+			_face(player.global_position)
+			_sound(&"bloom_fanfare", stand)
+			her.call("play_action", &"hop")},
+	], {"freeze": [player], "host": ranch})
+	StageActor.restore_set(hidden)
+	_dip(false)
+	_set_color(COLOR_H)
+	jar_changed()
+	state = WATCHING
+	_greeted = _day
+	_busy = false
+	if pay.is_valid():
+		pay.call(PAY * 5)
+
+
+## From then on she is about, in all her color, and glad of you.
+var _greeted := -1
+
+
+func _whole_day(far: float) -> void:
+	if her == null or not is_instance_valid(her):
+		if far < NEAR * 2.0:
+			_spawn(HOLLOW + (LOOKOUT - HOLLOW) * 0.4)
+			_tag.queue_free()
+			state = WATCHING
+			_set_color(COLOR_H)
+		return
+	if _color < COLOR_H:
+		_set_color(COLOR_H)
+	if far > NEAR * 3.0:
+		_leave()
+		return
+	_face(player.global_position)
+	if far < 6.0 and _greeted != _day:
+		_greeted = _day
+		her.call("play_action", &"hop")
+		_sound(&"sparkle", her.global_position)
 
 
 ## Her colors come up her from the grass, with a little light, and stay a moment.

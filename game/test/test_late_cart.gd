@@ -1,0 +1,89 @@
+extends GutTest
+## THE LATE CART (world/late_cart.gd): the lantern's sight, the clock, the jar.
+
+const LateCart := preload("res://world/late_cart.gd")
+
+
+class StoryFake extends RefCounted:
+	var flags := {}
+
+	func has_flag(id: String) -> bool:
+		return flags.has(id)
+
+	func set_flag(id: String) -> void:
+		flags[id] = true
+
+
+class StateFake extends RefCounted:
+	var story := StoryFake.new()
+
+
+class RanchFake extends Node3D:
+	var _game_state := StateFake.new()
+
+
+var ranch: RanchFake
+var player: CharacterBody3D
+var cart: Node3D
+
+
+func before_each() -> void:
+	ranch = RanchFake.new()
+	add_child_autofree(ranch)
+	player = CharacterBody3D.new()
+	ranch.add_child(player)
+	cart = LateCart.new()
+	ranch.add_child(cart)
+	cart.setup(ranch, player, func(_x: float, _z: float) -> float: return 0.0)
+	cart.set_process(false)
+	player.global_position = Vector3(-40, 0, 0)
+
+
+func test_it_comes_out_at_night_from_day_two_and_is_gone_by_morning() -> void:
+	cart.tick(true, 0)
+	assert_eq(cart.state, LateCart.AWAY, "not on the first night")
+	cart.tick(false, 1)
+	assert_eq(cart.state, LateCart.AWAY, "not by day")
+	cart.tick(true, 1)
+	assert_eq(cart.state, LateCart.PARKED)
+	cart.tick(false, 2)
+	assert_eq(cart.state, LateCart.AWAY)
+
+
+func test_not_once_you_have_the_jar() -> void:
+	ranch._game_state.story.set_flag("color_jar")
+	cart.tick(true, 1)
+	assert_eq(cart.state, LateCart.AWAY)
+
+
+func test_it_sees_what_is_in_its_light_and_bolts_the_third_time() -> void:
+	cart.tick(true, 1)
+	cart.along = 20.0
+	cart._place()
+	await wait_physics_frames(2)
+	var at: Vector3 = cart._on(20.0 + LateCart.AHEAD)
+	var way: Vector3 = cart._way(20.0 + LateCart.AHEAD)
+	assert_true(cart._sees(at + way * 6.0), "ahead, in the light")
+	assert_false(cart._sees(at - way * 6.0), "behind it, in the dark")
+	assert_false(cart._sees(at + way * 12.0), "past the end of the light")
+	cart._beam_yaw = PI
+	assert_true(cart._sees(at - way * 6.0), "behind it, when the light comes round")
+	for i in 3:
+		cart._seen()
+	assert_eq(cart.state, LateCart.BOLTING)
+
+
+func test_the_jar_falls_only_with_you_near_and_is_yours_to_take() -> void:
+	cart.tick(true, 1)
+	cart.along = 48.0
+	cart._place()
+	player.global_position = cart._on(0.0)
+	cart._spill()
+	assert_null(cart.jar, "nopony there to see it")
+	player.global_position = cart._on(36.0)
+	cart._spill()
+	assert_not_null(cart.jar)
+	assert_false(cart.take(), "too far off to take")
+	player.global_position = cart.jar_at
+	assert_true(cart.take())
+	assert_true(ranch._game_state.story.has_flag("color_jar"))
