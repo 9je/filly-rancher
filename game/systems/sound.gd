@@ -334,13 +334,13 @@ const LIBRARY: Dictionary = {
 	# kept for the really big wins. dig_gem_1 to 9 climb a scale, one step a gem.
 	&"bj_win": {
 		"paths": ["res://assets/audio/casino/bj_win.wav"],
-		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+		"bus": BUS_EFFECTS, "volume_db": -3.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
 	&"bj_blackjack": {
 		"paths": ["res://assets/audio/casino/bj_blackjack.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -3.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
 	&"bj_lose": {
 		"paths": ["res://assets/audio/casino/bj_lose.wav"],
-		"bus": BUS_EFFECTS, "volume_db": -6.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
+		"bus": BUS_EFFECTS, "volume_db": -4.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},
 	&"bj_push": {
 		"paths": ["res://assets/audio/casino/bj_push.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -7.0, "pitch_min": 0.98, "pitch_max": 1.02, "loop": false},

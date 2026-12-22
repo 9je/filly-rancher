@@ -196,7 +196,7 @@ func test_the_lobby_has_a_cloud_drop_tile_with_its_own_art() -> void:
 	var row: int = CasinoMenuScript.Row.CLOUD_DROP
 	assert_true(CasinoMenuScript.LOBBY_ROWS[row].begins_with("Cloud Drop: "))
 	assert_eq(CasinoMenuScript.ROOM_ART[row], 7)
-	assert_eq(CasinoMenuScript.LOBBY_ROWS.size(), 7)
+	assert_eq(CasinoMenuScript.LOBBY_ROWS.size(), 8)
 	assert_eq(CasinoMenuScript.LOBBY_ROWS.size(), CasinoMenuScript.ROOM_ART.size())
 	assert_eq(CasinoMenuScript.Row.RULES, CasinoMenuScript.LOBBY_ROWS.size() - 1,
 		"house rules stays the last tile")

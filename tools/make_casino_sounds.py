@@ -40,6 +40,8 @@ def tone(f, sec, partials, a=0.003, d=0.3):
     tt = t(sec); x = np.zeros(len(tt))
     for r, lv, ds in partials:
         x += lv * np.sin(2 * np.pi * f * r * tt) * env(len(tt), a, d * ds)
+    k = max(8, len(x) // 4)  # it dies away to nothing: a note cut off clicks
+    x[-k:] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k))
     return x
 
 
@@ -86,12 +88,12 @@ def write(name, x, peak):
 
 
 # --- blackjack: a small felt piano
-write("bj_win", room(seq(1.0, [(0.0, tone(note(0), .9, PIANO, d=.28)), (0.09, tone(note(4), .8, PIANO, d=.28)),
-    (0.18, tone(note(7), .8, PIANO, d=.32) + .6 * tone(note(12), .8, PIANO, d=.32))])), .6)
-write("bj_blackjack", room(seq(1.5, [(0.07 * i, tone(note(s), 1.0, PIANO, d=.3)) for i, s in
-    enumerate([0, 4, 7, 11, 12, 16, 19])] + [(0.52, tone(note(24), .9, PIANO, d=.35) + tone(note(12), .9, PIANO, d=.35))])), .65)
-write("bj_lose", room(seq(.7, [(0.0, tone(note(-5), .6, PIANO, a=.006, d=.16)), (0.15, tone(note(-8), .6, PIANO, a=.006, d=.2))])), .45)
-write("bj_push", room(seq(.5, [(0.0, tone(note(2), .4, PIANO, d=.12)), (0.11, tone(note(2), .4, PIANO, d=.14))])), .42)
+write("bj_win", room(seq(1.0, [(0.0, tone(note(0), .9, PIANO, a=.007, d=.28)), (0.09, tone(note(4), .8, PIANO, a=.007, d=.28)),
+    (0.18, tone(note(7), .8, PIANO, a=.007, d=.32) + .6 * tone(note(12), .8, PIANO, a=.007, d=.32))])), .52)
+write("bj_blackjack", room(seq(1.5, [(0.07 * i, tone(note(s), 1.0, PIANO, a=.007, d=.3)) for i, s in
+    enumerate([0, 4, 7, 11, 12, 16, 19])] + [(0.52, tone(note(24), .9, PIANO, a=.007, d=.35) + tone(note(12), .9, PIANO, a=.007, d=.35))])), .65)
+write("bj_lose", room(seq(.7, [(0.0, tone(note(-5), .6, PIANO, a=.010, d=.16)), (0.15, tone(note(-8), .6, PIANO, a=.010, d=.2))])), .34)
+write("bj_push", room(seq(.5, [(0.0, tone(note(2), .4, PIANO, a=.007, d=.12)), (0.11, tone(note(2), .4, PIANO, a=.007, d=.14))])), .42)
 
 # --- rainboom: air and light
 write("boom_count", seq(.9, [(0.3 * i, tone(note(7 if i < 2 else 19), .28, [(1, 1, 1), (2, .3, .6)], d=.06)) for i in range(3)]), .5)
@@ -128,7 +130,7 @@ def horn(semi, sec):
     tt = t(sec); v = 1 + .006 * np.sin(2 * np.pi * 5.5 * tt)
     ph = 2 * np.pi * np.cumsum(note(semi) * v) / SR
     x = sum(lv * np.sin(ph * r) for r, lv in BRASS)
-    return filt(x * np.minimum(1, tt / .025) * np.minimum(1, (sec - tt) / .05), None, 2600)
+    return filt(x * np.sin(np.pi / 2 * np.minimum(1, tt / .03)) ** 2 * np.sin(np.pi / 2 * np.minimum(1, (sec - tt) / .06)) ** 2, None, 2600)
 
 
 write("race_win", room(seq(1.7, [(0.0, horn(0, .13)), (.15, horn(0, .13)), (.30, horn(0, .13)), (.45, horn(4, .28)),

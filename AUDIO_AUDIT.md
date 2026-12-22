@@ -177,3 +177,10 @@ rules above. Times in seconds are in the console output of the script, not repea
 | `music/stealth_stay_the_course.ogg` | Kevin MacLeod "Stay the Course" (CC-BY 4.0) | -8.0 / -8.0 | 0 | -31.8 | -19.5 | PASS | -9.5 / -9.5 | 0 | -33.4 | -21.0 | PASS | kept; re-processed with the limiter fix (alimiter level=false: 1.5 dB under the old auto level) |
 | `music/town_carefree.ogg` | Kevin MacLeod "Carefree" (CC-BY 4.0) | -2.6 / -2.5 | 0 | -43.5 | -19.5 | PASS | -4.0 / -3.9 | 0 | -45.0 | -21.0 | PASS | kept; re-processed with the limiter fix (alimiter level=false: 1.5 dB under the old auto level) |
 | `music/works_gone_beyond.ogg` | Kevin MacLeod "Gone Beyond" (CC-BY 4.0) | -8.0 / -7.9 | 0 | -53.1 | -19.4 | PASS | -9.4 / -9.3 | 0 | -54.7 | -21.0 | PASS | kept; re-processed with the limiter fix (alimiter level=false: 1.5 dB under the old auto level) |
+
+## 2026-12-21: each casino game's own sounds (playtest N61)
+
+28 files from `tools/make_casino_sounds.py` (`casino/bj_*`, `boom_*`, `cloud_*`, `wheel_win`,
+`reel_bell`, `race_win`, `race_wire`, `dig_*`), synthesized. All pass. Five are not gated on noise
+floor (the TEXTURES table) because air or earth is the sound itself: `boom_launch`, `boom_big`,
+`cloud_soft`, `dig_tile`, `dig_bug`.
