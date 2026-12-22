@@ -309,7 +309,7 @@ static func _bullseye() -> ImageTexture:
 	for y in N:
 		for x in N:
 			var r := Vector2(x + 0.5 - N * 0.5, y + 0.5 - N * 0.5).length() / (N * 0.5)
-			var c := Color(1, 1, 1, 0)
+			var c := Color(0, 0, 0, 0)  # black: a decal's glow ignores alpha, and white showed as a square
 			if r < 0.98:
 				var red := int(r / 0.98 * 5.0) % 2 == 0
 				c = Color(0.93, 0.3, 0.4) if red else Color(1.0, 0.97, 0.9)
