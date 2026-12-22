@@ -5,6 +5,7 @@
 PASS  ambient/bed_casino_room.ogg         dur=45.00     I=-24.1     TP=-11.2    target=-24
 PASS  ambient/bed_dawn_chorus.ogg         dur=45.00     I=-24.3     TP=-11.7    target=-24
 PASS  ambient/bed_day_meadow.ogg          dur=45.00     I=-24.1     TP=-11.3    target=-24
+PASS  ambient/bed_deep_wood.ogg           dur=48.00     I=-28.9     TP=-11.8    target=none
 PASS  ambient/bed_dusk_calm.ogg           dur=45.00     I=-24.1     TP=-7.1     target=-24
 PASS  ambient/bed_lake_lap.ogg            dur=45.00     I=-24.2     TP=-1.5     target=-24
 PASS  ambient/bed_meadow_larks.ogg        dur=27.00     I=-24.2     TP=-12.3    target=-24
@@ -101,6 +102,10 @@ PASS  world/hoof_stone_1.wav              dur=0.06      I=-70.0     TP=-6.0     
 PASS  world/hoof_stone_2.wav              dur=0.07      I=-70.0     TP=-6.0     target=none
 PASS  world/hoof_stone_3.wav              dur=0.08      I=-70.0     TP=-6.4     target=none
 PASS  world/hoof_stone_4.wav              dur=0.07      I=-70.0     TP=-7.8     target=none
+PASS  world/hoof_water_1.wav              dur=0.34      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_water_2.wav              dur=0.34      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_water_3.wav              dur=0.34      I=-70.0     TP=-6.0     target=none
+PASS  world/hoof_water_4.wav              dur=0.34      I=-70.0     TP=-6.0     target=none
 PASS  world/hoof_wood_1.wav               dur=0.07      I=-70.0     TP=-5.9     target=none
 PASS  world/hoof_wood_2.wav               dur=0.08      I=-70.0     TP=-6.0     target=none
 PASS  world/hoof_wood_3.wav               dur=0.08      I=-70.0     TP=-6.0     target=none

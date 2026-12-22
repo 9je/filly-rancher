@@ -488,7 +488,7 @@ const ZONE_BEDS: Dictionary = {
 		{"id": &"bed_casino_room", "volume_db": -3.0},
 	],
 	ZONE_WOOD: [
-		{"id": &"bed_deep_wood", "volume_db": 0.0},
+		{"id": &"bed_deep_wood", "volume_db": 4.0},
 		{"id": &"bed_night_insects", "volume_db": -12.0},
 		{"id": &"bed_night_owl", "volume_db": -9.0},
 	],
