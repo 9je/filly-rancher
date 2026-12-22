@@ -78,7 +78,9 @@ func step(delta: float, _dist: float) -> void:
 	ft += delta
 	var u := clampf(ft / fall, 0.0, 1.0)
 	letter.global_position = from.lerp(land + Vector3(0, 1.2, 0), u) + Vector3(sin(u * 10.0) * 0.5 * (1.0 - u), 0, 0)
-	letter.rotation.z = sin(ft * 8.0) * 0.5
+	# Its face and heart seal toward you: flat, it was a white stick from below.
+	var to_you := player.global_position - letter.global_position
+	letter.rotation = Vector3(1.15 + sin(ft * 5.0) * 0.25, atan2(to_you.x, to_you.z), sin(ft * 8.0) * 0.45)
 	# The shadow sharpens as it comes down.
 	var k := lerpf(0.6, 1.0, u) * (1.5 if eased else 1.0)
 	shadow.scale = Vector3(k, 1.0, k)

@@ -1066,6 +1066,31 @@ def _():
     return [p]
 
 
+@model("scarf_worn")
+def _():
+    """The scarf wound round a neck: the neck runs up +y through the origin, her chest is +z.
+    Two fat turns of knit, a knot at the front, one long pink-tipped tail and one short."""
+    p = Part("Worn", sharp=60)
+    for y, R, tilt, k in ((-.045, .275, 7, "tint"), (.055, .25, -6, "tint_l")):
+        pts = [(math.sin(a) * R, y + math.sin(math.radians(tilt)) * math.cos(a) * R, math.cos(a) * R)
+               for a in [math.tau * i / 14 for i in range(14)]]
+        p.tube(k, pts, .072, 8, 1, close=True)
+        for i in range(0, 14, 1):
+            a = math.tau * (i + .5) / 14
+            c = (math.sin(a) * (R + .058), y + math.sin(math.radians(tilt)) * math.cos(a) * R, math.cos(a) * (R + .058))
+            p.ball("tint_d", .02, c, seg=6, rings=4)
+    p.ball("tint", (.085, .08, .07), (.05, -.05, .32), seg=10, rings=7)
+    for x, L, s in ((.1, .46, 10), (-.02, .3, -9)):
+        M = xf((x, -.08, .335), (10, 0, s))
+        q = [M @ Vector((0, -L * t, .03 * math.sin(t * 3))) for t in (0, .35, .7)]
+        p.tube("tint", q, .05, 8, 2)
+        e = [M @ Vector((0, -L * t, .03 * math.sin(t * 3))) for t in (.68, 1)]
+        p.tube("pink", e, .054, 8, 1)
+        for f in (-.034, 0, .034):
+            p.tube("pink_d", [M @ Vector((f, -L * .98, .01)), M @ Vector((f * 1.5, -L - .1, .015))], (.018, .008), 5, 1)
+    return [p]
+
+
 @model("scarf_fringe")
 def _():
     """The tassels on a scarf's end, hanging out along +z from the origin."""

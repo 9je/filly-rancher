@@ -65,8 +65,14 @@ func step(_delta: float, dist: float) -> void:
 		var heat := clampf(1.0 - flat(g.global_position, player.global_position) / (22.0 if eased else 14.0), 0.0, 1.0)
 		var pulse := 0.5 + 0.5 * sin(now * (3.0 + heat * 12.0) + k)
 		g.scale = Vector3.ONE * (1.0 + heat * (0.6 + 0.8 * pulse) + (0.8 if eased else 0.0))
+	# Yours ride in a row over your head, clear of your mane and horn.
+	var f := way_of(player)
+	var side := Vector3(-f.z, 0, f.x)
 	for i in carried.size():
-		(carried[i] as Node3D).global_position = player.global_position + Vector3(0.3 * i - 0.3, 1.6, 0)
+		var g := carried[i] as Node3D
+		var off := float(i) - 0.5 * float(carried.size() - 1)
+		g.scale = Vector3.ONE * 0.8
+		g.global_position = player.global_position + side * 0.5 * off + Vector3(0, 2.35 + 0.05 * sin(now * 3.0 + i), 0)
 	if dist > WANDER and not carried.is_empty():
 		if misses < 2:
 			say("Don't run off with them!")
