@@ -917,3 +917,21 @@ func test_a_pony_pointed_at_the_crate_is_being_delivered_for_the_whole_walk() ->
 	await wait_physics_frames(10)
 	assert_true(is_instance_valid(pony) and pony.is_being_delivered(),
 		"and stays that way while she walks, which is when the exploit would land")
+
+
+## Filmed 2026-12-22: Braeburn ran on the spot behind a trunk for twelve seconds and his game waited.
+func test_a_dash_goes_round_a_trunk() -> void:
+	var trunk := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.2, 4.0, 1.2)
+	shape.shape = box
+	trunk.add_child(shape)
+	trunk.position = Vector3(0.0, 2.0, 3.0)
+	_world.add_child(trunk)
+	var pony := _spawn(PonyDataScript.Personality.BOLD, 3.4, Vector3.ZERO)
+	await wait_physics_frames(2)
+	pony.dash_to(Vector3(0.0, 0.0, 7.0), 3.0)
+	await wait_physics_frames(60 * 7)
+	assert_false(pony.is_dashing(), "not still pressed against it")
+	assert_almost_eq(pony.global_position.z, 7.0, 0.8, "she is where she was going")

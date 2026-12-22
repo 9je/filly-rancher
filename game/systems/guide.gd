@@ -28,11 +28,19 @@ static func pick(s: Dictionary) -> StringName:
 	# the new steward round, the compass goes to the place she is showing, nothing else.
 	if bool(s.get("tour", false)) and story != &"":
 		return story
+	# IN THE MIDDLE OF A PONY'S GAME she is the only place to be: the mail came at dawn and turned
+	# the trail off across the valley from Caramel's chickens (days_film.gd, 2026-12-22).
+	if bool(s.get("playing", false)):
+		return &"catch"
 	var bag := int(s.get("bag", 0))
 	# PENS FULL, BAG FULL: THE DEPOT, NOT THE PENS (owner 2026-12-13: "idk what you're supposed
 	# to do when you fill your pens and have no money except sleep"). With no room anywhere, the
 	# trail went to pens that could not take her; a delivery pays now and counts tonight.
 	var full_up := int(s.get("pen_room", 1)) <= 0 and int(s.get("pens", 0)) > 0
+	# SOMEPONY IS WALKING BEHIND YOU (friends build): she is taken home before the mail, the news, the
+	# stall or another pony. The trail left her trotting round the Market (days_film.gd, 2026-12-22).
+	if bag > 0 and story == &"pens" and not full_up and bool(s.get("friends", false)):
+		return &"pens"
 	if bool(s.get("bag_full", false)):
 		return &"depot" if full_up else &"pens"
 	var open := {}

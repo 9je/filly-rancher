@@ -2,7 +2,7 @@ class_name DerpyOpening
 extends RefCounted
 ## DERPY'S LEGEND, THE OPENING (docs/encounter_roster.json, "The Great Mail Mix-Up"; cinema
 ## proof 2026-12-15). She flies into the homestead waving at you instead of looking where she
-## is going, smacks into the Market's wall, slides down it while her mailbag bursts, sits
+## is going, smacks into the NO FLYING sign, which swings back with her while her mailbag bursts, sits
 ## dazed, pops up "I'm okay!", then sees the letters all over the farm.
 ## Show reference: playtest/refs/derpy_flying, derpy_crash, derpy_smile.
 
@@ -18,11 +18,17 @@ static func run(ranch: Node, player: Node3D) -> void:
 	var terrain: Object = ranch.get("terrain")
 	var ground := func(x: float, z: float) -> float:
 		return float(terrain.call("height_at", x, z)) if terrain != null else 2.33
-	# The wall she hits: the Market's south face (a long plain wall; its west face has the
-	# porch, whose posts hid the hit and which has no collision to stop her). Found by a ray.
-	var g_wall: float = ground.call(-59.0, 16.0)
-	var fly_y := g_wall + 1.9
-	var wall := _wall_hit(world, Vector3(-59.0, fly_y, 30.0), Vector3(-59.0, fly_y, 0.0))
+	# What she hits: the NO FLYING sign (world/no_fly_sign.gd). Until 2026-12-22 it was "the first
+	# wall on the line", which had become the hop barrier over a fence: she stopped dead in the air.
+	var sign_board := ranch.get_tree().get_first_node_in_group(NoFlySign.GROUP) as NoFlySign
+	var wall: Vector3
+	if sign_board != null:
+		sign_board.set_broken(false)
+		wall = sign_board.face_point()
+		wall.y = float(ground.call(wall.x, wall.z)) + 1.45
+	else:
+		var fly_y: float = float(ground.call(-59.0, 16.0)) + 1.9
+		wall = _wall_hit(world, Vector3(-59.0, fly_y, 30.0), Vector3(-59.0, fly_y, 0.0))
 	# Every place in the scene is laid out from the wall: n out of it, t along it, so the
 	# crash can move to another wall by changing the ray above.
 	var n := Vector3(0, 0, 1)
@@ -30,10 +36,12 @@ static func run(ranch: Node, player: Node3D) -> void:
 	# Her muzzle reaches about 0.75 m ahead of her middle: stop her there, not inside the wall.
 	# 0.88, not 0.75: at 0.75 her squashed head sank into the wall at impact (r5).
 	var hit := wall + n * 0.88
+	var stuck := hit + Vector3(0, -0.18, 0) - (n * 0.26 if sign_board != null else Vector3.ZERO)
 	var W := func(out: float, up: float, along: float) -> Vector3:
 		return hit + n * out + Vector3(0, up, 0) + t * along
 	# In from the open grass south-west, dropping to the wall's height.
-	var start: Vector3 = W.call(22.0, 4.2, -26.0)
+	# High enough to come in over the barn's roof.
+	var start: Vector3 = W.call(22.0, 9.5, -26.0)
 	var via: Vector3 = W.call(11.0, 2.0, -13.0)
 	# The flight ends exactly where she meets the wall (hit), the moment the impact shot
 	# freezes her: take 10 kept gliding past it and put her nose 0.78 m into the wall.
@@ -59,8 +67,9 @@ static func run(ranch: Node, player: Node3D) -> void:
 	var cin := Cinematic.shared(ranch.get_tree())
 	var shots := [
 		# 1. The homestead on a quiet morning; a speck of grey in the sky, coming in.
-		{"from": W.call(14.0, 0.8, -6.5), "to": W.call(13.4, 0.75, -6.0),
-			"look_node": derpy, "look_height": 0.6, "time": 3.2, "fov": 30.0, "fov_to": 40.0,
+		# From beside the sign (from the barnyard, the barn's wall filled this shot).
+		{"from": W.call(1.6, -0.5, 4.4), "to": W.call(1.9, -0.45, 4.1),
+			"look_node": derpy, "look_height": 0.2, "time": 3.2, "fov": 26.0, "fov_to": 34.0,
 			"call": func() -> void:
 				derpy.glide(path, 6.85)
 				fx["flaps"] = SceneSound.bed(world, &"wing_flaps", -10.0, 0.5)
@@ -104,10 +113,13 @@ static func run(ranch: Node, player: Node3D) -> void:
 					for k: String in ["flaps", "music"]:
 						if is_instance_valid(fx.get(k)):
 							SceneSound.stop(fx[k], 0.0)
+					if sign_board != null:
+						sign_board.smack(0.35)
 					bag.call(&"burst")
 					FlyingLetters.burst(world, W.call(0.2, 0.6, 0.0), n + Vector3(0, 0.3, 0) + t * 0.4, 40, ground))
 				# Stuck to the wall, sliding a hand's width.
-				tw.tween_property(derpy, "global_position", hit + Vector3(0, -0.18, 0), 0.35) \
+				# The sign swings back with her on it.
+				tw.tween_property(derpy, "global_position", stuck, 0.35) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 				# Peel off: wings fold, she tips back off the wall and drops, turning round.
 				tw.tween_callback(func() -> void:
@@ -116,7 +128,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 					SceneSound.play(world, &"spin_swish", -4.0))
 				tw.set_parallel(true)
 				tw.tween_method(func(k: float) -> void:
-					var p: Vector3 = hit + Vector3(0, -0.18, 0)
+					var p := stuck
 					# Out from the wall as she drops (all three axes: take 12 only moved x and y,
 					# which on this south face slid her straight down the wall).
 					derpy.global_position = Vector3(lerpf(p.x, land.x, k),
@@ -310,12 +322,17 @@ static func run(ranch: Node, player: Node3D) -> void:
 			derpy.body.global_position.y += (gy + 0.05) - low
 	ranch.get_tree().process_frame.connect(lie_lock)
 	var hidden := StageActor.clear_set(world, hit, 30.0)
+	var keep: Array = [derpy, player]
+	if sign_board != null:
+		keep.append(sign_board)
 	hidden.append_array(StageActor.clear_view(world, [W.call(3.4, -0.4, 5.4), W.call(0.35, 0.3, 2.6),
-		W.call(0.6, 0.1, -3.6)], hit + n * 0.6 + Vector3(0, -1.2, 0), [derpy, player]))
+		W.call(0.6, 0.1, -3.6)], hit + n * 0.6 + Vector3(0, -1.2, 0), keep))
 	var amb := SceneSound.bed(world, &"homestead_day", 0.0, 1.0)
 	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
 	SceneSound.stop(amb, 1.0)
 	StageActor.restore_set(hidden)
+	if sign_board != null:
+		sign_board.set_broken(true)
 	ranch.get_tree().process_frame.disconnect(watch)
 	ranch.get_tree().process_frame.disconnect(lie_lock)
 	print("WALL_DEPTH %.3f at frame %d (%s) over %d frames" % [float(depth["max"]), int(depth["at"]), depth["bone"], int(depth["frames"])])

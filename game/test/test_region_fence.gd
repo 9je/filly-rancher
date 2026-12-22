@@ -98,6 +98,7 @@ func _build(radius: float) -> void:
 	_fence = RegionFenceScene.instantiate()
 	_world.add_child(_fence)
 	_fence.configure(_region, func(_x: float, _z: float) -> float: return 0.0)
+	_fence.walls = true
 	_fence.build()
 	await wait_physics_frames(1)
 

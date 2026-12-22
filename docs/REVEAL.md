@@ -1,0 +1,41 @@
+# The grand reveal: Sunny Acres is the Rainbow Factory (owner's picks, 2026-12-22)
+
+The owner's words are in DECISIONS.md ("The owner's calls on the review page"). This is the plan built from them. The old factory level is not reused as it was ("terrible stuff", docs/playtest-2026-11-10.md items 7 to 26: read those before building anything here).
+
+## What is true
+- Sunny Acres Homes is the front of the Rainbow Factory. No pony ever got a family.
+- Mayor Mare runs it. Celestia and Luna may be above her: leave one door open for that, decide later.
+- Rainbow Dash is innocent. She finds the ponies in the rainbow with you (Day 7, world/rainbow_run.gd).
+- The machine is the music video's: great crushing presses, belts, vats of color. Cartoon horror, in full, with blood. It is the one place where the show's look meets something that is not cute.
+- A pony you sent is dead. Nothing brings her back, on any route.
+
+## Three ways in, by what you did
+| You | How you find out | When |
+|---|---|---|
+| sent a lot (the Steward's Ledger is full) | INVITED. The Mayor sends a gold ticket: guest of honor, a parade, a tour. She is proud of you. She hands you the lever. | when the count is reached, not before Day 5 |
+| sent a few | FOLLOWED. The cart leaves behind Sunny Acres at night with a pony you know. You follow it in. | from Day 6, after a send-off |
+| kept or hid them, or dug into the clues | BROKE IN. The mail slot, the cord in Spike, the painted house, the rainbow: each clue is a way to the back wall. Enough of them and it opens. | as early as Day 5 |
+The same place, the same machine, a different first sight of it. Each one ends on the same picture: a pony you know goes in, and a jar comes out.
+
+## The choice is what you do next, not a button
+- **Pull the lever / take the bits**: the Steward's route.
+- **Walk out, or grab a pony and run**: the heist route.
+
+## The Steward's route: filthy rich while the valley goes gray
+- Every pony sent pays many times more, and takes a patch of the valley's color with her: grass, houses, sky, music. The richer you are, the grayer it is. The world is the score.
+- What the bits buy is loud and golden on gray ground.
+- Runaways: some ponies know. Hunting is the catching games turned inside out: she hides, she begs, she uses the tricks you taught her. Only if it can be done well (the owner's own doubt).
+- The end: nothing left to send but Spike, then you.
+
+## The heist route: plan it over days, then do it once
+- **A board in your barn.** Each day adds one real piece, and each piece is play, not a wait: scout the roof with Dash, copy a key at Trixie's cabinet show, learn the guards' round in Derpy's mail round, dig in with Maud, Pinkie's distraction, Octavia's concert to cover the noise. The pieces are the ponies you kept.
+- Who you have decides what plan you can make. More friends, more ways; every one you sent is a hole in it.
+- **The night**: one long level (15 minutes or more) that uses every piece. Presses to dodge, belts, ponies to lead out. Those already pressed cannot be saved.
+- The end: the machine eats itself, and all the color goes back into the sky at once.
+
+## Order of building
+1. The place: outside (what is behind Sunny Acres' back wall), the hall of presses, the belt, the jar room, the Mayor's office. Built good enough for a screenshot before any play goes in.
+2. First sight, three ways (invited, followed, broke in).
+3. The valley going gray (shader, one dial), and the Steward's pay.
+4. The board, and two heist pieces that work end to end.
+5. The night.

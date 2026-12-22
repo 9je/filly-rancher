@@ -740,10 +740,18 @@ func _show_shot(delta: float) -> void:
 					_show_off = _pick_show_off()
 				at = _lens_focus + _show_off
 				at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
-				if _show_off != Vector3.ZERO and flat(pony.global_position, at) < 2.6:
-					# She has walked up to it: it goes and stands somewhere else.
+				_room_t -= delta
+				var shut := false
+				if _show_off != Vector3.ZERO and _room_t <= 0.0:
+					_room_t = 0.2
+					shut = not _lens_room(at, _lens_focus)
+				if _show_off != Vector3.ZERO and (shut or flat(pony.global_position, at) < 2.6):
+					# She has walked up to it, or walked on and it followed her into a wall (Apple
+					# Bloom's whole show was the inside of Sunny Acres): it stands somewhere else.
 					_show_off = _pick_show_off()
 					at = _lens_focus + _show_off
+					if shut:
+						_show_at = Vector3.INF
 				# (Glides there.)
 				_show_at = at if _show_at == Vector3.INF else _show_at.lerp(at, 1.0 - exp(-4.0 * delta))
 				at = _show_at
@@ -771,6 +779,7 @@ func _show_shot(delta: float) -> void:
 var _show_off := Vector3.INF
 var _show_at := Vector3.INF
 var _show_hide := 0.0
+var _room_t := 0.0
 
 
 func _pick_show_off() -> Vector3:

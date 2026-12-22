@@ -126,6 +126,7 @@ func show_line(line: Dictionary, speaker: Node3D, color: Color) -> void:
 		_choices.add_child(b)
 		_buttons.append(b)
 	_choices.visible = false
+	_choice_t = 0.0
 	_selected = 0
 	_hint.text = ""
 	visible = true
@@ -189,6 +190,11 @@ func _process(delta: float) -> void:
 		_text.visible_characters = int(_shown)
 		if not is_revealing():
 			_on_revealed()
+	elif not _buttons.is_empty():
+		_choice_t += delta
+		# (The pause menu, opened over the talk, went off with the highlight.)
+		if is_inside_tree() and not get_tree().paused and get_viewport().gui_get_focus_owner() == null:
+			_buttons[_selected].grab_focus()
 	_place()
 
 
@@ -262,7 +268,9 @@ func _pick(i: int) -> void:
 
 
 func _on_panel_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	# (A click on the bubble beside the answers is not an answer.)
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT \
+			and (_buttons.is_empty() or is_revealing()):
 		_accept()
 
 
@@ -274,6 +282,15 @@ func _accept() -> void:
 		return
 	if _buttons.is_empty():
 		advanced.emit()
+	elif _choice_t >= CHOICE_REST:
+		# E ANSWERS TOO (days_film.gd, 2026-12-22): at a choice the talk key did nothing at all, and
+		# only Enter, a click or a number got you out of the talk.
+		_pick(_selected)
+
+
+## The choices have been up this long before E takes one, so hurrying a line along never answers it.
+const CHOICE_REST := 0.4
+var _choice_t := 0.0
 
 
 func _unhandled_input(e: InputEvent) -> void:

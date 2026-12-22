@@ -110,6 +110,13 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 	var p := player.global_position
 	var stop: Vector3 = ground.call(p + fwd * MAYOR_GAP)
 	var start: Vector3 = ground.call(p + fwd * 9.5 + side * 3.5)
+	# Nopony else on her path: a townspony stood where the Mayor starts and faded out as she
+	# faded in, so one pony morphed into another (owner, 2026-12-22).
+	var aside := StageActor.clear_set(world, p.lerp(start, 0.6), 13.0)
+	for h: Array in aside.duplicate():
+		if h[0] == tumble:
+			StageActor.restore_set([h])
+			aside.erase(h)
 	var mayor := make_mayor(world, start + Vector3(0, 0.3, 0), player)
 	mayor.set_mode_walk_to(stop)
 	wear(mayor, &"happy")
@@ -197,6 +204,7 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 						tumble.act(&"happy", &"jump"))},
 	]
 	await cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
+	StageActor.restore_set(aside)
 	if spike != null and is_instance_valid(spike):
 		spike.visible = true
 	# After: the Mayor heads back to town and is gone once out of sight; Tumble is yours.
