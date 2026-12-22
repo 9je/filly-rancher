@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b18wwi8amsg1p"
+path="res://.godot/imported/butterfly.png-6b51d81d64f73905ae513626a1db2cf4.image"
+
+[deps]
+
+source_file="res://assets/marks/butterfly.png"
+dest_files=["res://.godot/imported/butterfly.png-6b51d81d64f73905ae513626a1db2cf4.image"]
+
+[params]
+

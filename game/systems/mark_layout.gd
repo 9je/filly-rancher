@@ -13,6 +13,8 @@ extends RefCounted
 
 const MarkComposerScript := preload("res://systems/mark_composer.gd")
 
+const MarkArtScript := preload("res://systems/mark_art.gd")
+
 const MAX_STAMPS := 6
 ## How far the shadow's copy of a stamp is nudged (stamp space, up and left).
 const SHADE_NUDGE := Vector2(0.07, 0.07)
@@ -104,6 +106,9 @@ static func draw_over(img: Image, stamps: Array) -> void:
 		var s: float = maxf(float(stamp.get("scale", 0.6)), 0.01)
 		var a: Color = stamp.get("a", Color.WHITE)
 		var b: Color = stamp.get("b", Color.WHITE)
+		if MarkArtScript.has(main):
+			MarkArtScript.lay(img, main, stamp.get("at", Vector2(0.5, 0.5)), s, float(stamp.get("rot", 0.0)), a, b)
+			continue
 		var line := Color(a.r * 0.42, a.g * 0.42, a.b * 0.45, 1.0)
 		var at: Vector2 = stamp.get("at", Vector2(0.5, 0.5))
 		var reach := s * 0.75

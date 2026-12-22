@@ -5,6 +5,7 @@ extends Node3D
 ## solid to walk round, fading out far off like any prop. A statue is the pony herself, frozen
 ## mid-stand, in grey stone on a plinth.
 
+const GameProps := preload("res://world/game_props.gd")
 const STONE := Color(0.72, 0.71, 0.74)
 
 ## (x, z) -> ground height; unset, 0.
@@ -55,41 +56,92 @@ static func size_for(d: Dictionary) -> float:
 	return 1.0
 
 
+## A STATUE (redone 2026-12-21 with N56, the free one: "did he buy it or did it glitch"): the
+## pony carved in two tones of marble, her mane the darker, on a plinth with gold bands and a
+## plaque. A pegasus with a spread pair rears with her wings out over a stone cloud.
+const PLINTH_TOP := 0.72
+
+
 func _statue(pony: StringName) -> Node3D:
 	var root := Node3D.new()
-	var plinth := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(1.4, 0.5, 2.4)
-	plinth.mesh = box
-	plinth.position.y = 0.25
-	var pm := StandardMaterial3D.new()
-	pm.albedo_color = STONE.darkened(0.15)
-	plinth.material_override = pm
+	var plinth := GameProps.make(&"statue_plinth")
 	root.add_child(plinth)
-	var data: PonyData = load("res://data/ponies/%s.tres" % pony) if ResourceLoader.exists("res://data/ponies/%s.tres" % pony) else null
-	if data != null:
-		var body := PonyVisuals.build(data)
-		if body != null:
-			body.position.y = 0.5
-			root.add_child(body)
-			# Stone: every surface the one grey, and nothing moving.
-			var stone := StandardMaterial3D.new()
-			stone.albedo_color = STONE
-			for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-				mi.material_override = stone
-			for ap: AnimationPlayer in body.find_children("*", "AnimationPlayer", true, false):
-				if ap.has_animation(&"idle"):
-					ap.play(&"idle")
-					ap.seek(0.0, true)
-				ap.pause()
-			for m: SkeletonModifier3D in body.find_children("*", "SkeletonModifier3D", true, false):
-				m.active = false
-			var bounce := body.get_node_or_null(^"RumpBounce")
-			if bounce != null:
-				bounce.set_process(false)
-	ToonStyler.style(root, &"prop")
 	_solid(plinth)
+	var path := "res://data/ponies/%s.tres" % pony
+	var data: PonyData = load(path) if ResourceLoader.exists(path) else null
+	var body := PonyVisuals.build(data) if data != null else null
+	if body == null:
+		return root
+	body.position.y = PLINTH_TOP
+	root.add_child(body)
+	var flying: bool = pony == &"rainbowdash" and PonyWings.can_spread(body)
+	if flying:
+		PonyWings.set_spread(body, true)
+		var cloud := GameProps.make(&"cloud")
+		root.add_child(cloud)
+		cloud.position = Vector3(0, PLINTH_TOP + 0.05, 0.25)
+		cloud.scale = Vector3(0.8, 0.55, 0.8)
+		body.position.y += 0.22
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		_carve(mi)
+	# Posed once she stands in the world (an animation set before that never takes).
+	root.ready.connect(_pose.bind(body, flying))
 	return root
+
+
+## Held still: mid-stand, or reared up with her wings out.
+static func _pose(body: Node3D, flying: bool) -> void:
+	for ap: AnimationPlayer in body.find_children("*", "AnimationPlayer", true, false):
+		var clip := &"rear" if flying and ap.has_animation(&"rear") else &"idle"
+		if ap.has_animation(clip):
+			ap.play(clip, 0.0)
+			ap.seek(ap.get_animation(clip).length * 0.45 if clip == &"rear" else 0.0, true)
+		ap.pause()
+	for m: SkeletonModifier3D in body.find_children("*", "SkeletonModifier3D", true, false):
+		m.active = false
+	var bounce := body.get_node_or_null(^"RumpBounce")
+	if bounce != null:
+		bounce.set_process(false)
+
+
+## One of her meshes in stone: each surface a tone by what it is (coat, mane, eye, line).
+func _carve(mi: MeshInstance3D) -> void:
+	if mi.mesh == null:
+		return
+	var part := String(mi.name).to_lower()
+	mi.material_override = null
+	mi.material_overlay = null
+	for i in mi.mesh.get_surface_count():
+		var was := mi.mesh.surface_get_material(i)
+		var what := (part + " " + (String(was.resource_name) if was != null else "")).to_lower()
+		var tone := STONE.lightened(0.08)
+		if what.contains("transparent"):
+			mi.set_surface_override_material(i, _clear())
+			continue
+		elif what.contains("outline") or what.contains("lash") or what.contains("black") or what.contains("mouth"):
+			tone = STONE.darkened(0.55)
+		elif what.contains("highlight"):
+			tone = Color.WHITE
+		elif what.contains("iris"):
+			tone = STONE.darkened(0.45)
+		elif what.contains("hair") or what.contains("mane") or what.contains("tail"):
+			# A striped mane keeps its stripes.
+			tone = STONE.darkened(0.2 + 0.14 * (i % 2))
+		mi.set_surface_override_material(i, _stone(tone))
+
+
+static func _stone(tone: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/toon.gdshader")
+	m.set_shader_parameter(&"albedo", tone)
+	return m
+
+
+static func _clear() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 1, 1, 0)
+	return m
 
 
 ## Solid to walk round: a trimesh body per mesh, on the props' layer.

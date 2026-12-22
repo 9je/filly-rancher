@@ -39,7 +39,7 @@ func test_the_bucket_is_undoable() -> void:
 	_canvas.set_colour(Color.GREEN)
 	_canvas.set_tool(&"fill")
 	_canvas.paint_at(Vector2(150, 150))
-	assert_gt(_canvas.image().get_pixel(5, 5).a, 0.5, "a blank canvas fills edge to edge")
+	assert_gt(_canvas.image().get_pixel(24, 24).a, 0.5, "a blank canvas fills out to its round edge")
 	assert_true(_canvas.undo())
 	assert_true(MarkPaintScript.is_blank(_canvas.image()))
 

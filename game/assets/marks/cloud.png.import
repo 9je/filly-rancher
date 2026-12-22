@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c2c8nx6sd82hx"
+path="res://.godot/imported/cloud.png-c545ee564886cb1b91b0344419e8f6ee.image"
+
+[deps]
+
+source_file="res://assets/marks/cloud.png"
+dest_files=["res://.godot/imported/cloud.png-c545ee564886cb1b91b0344419e8f6ee.image"]
+
+[params]
+

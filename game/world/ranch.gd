@@ -3326,9 +3326,35 @@ func _on_compendium_changed(_id: StringName, _state: int) -> void:
 		if StringName(got.decor) != &"":
 			Decor.add(_game_state.story, got.decor)
 			_build_decor()
-			_toast("Set complete: %s! %s on the plaza." % [got.name, Decor.find(got.decor).name])
+			if _interactive:
+				_statue_moment(StringName(got.decor), String(got.name))
+			else:
+				_toast("Set complete: %s! %s on the plaza." % [got.name, Decor.find(got.decor).name])
 		else:
 			_toast("Set complete: %s! %d bits." % [got.name, int(got.bits)])
+
+
+## The free statue lands in front of her eyes (world/statue_moment.gd), once nothing else has the
+## screen: the last pony's own win, a talk, a menu.
+func _statue_moment(decor_id: StringName, set_name: String) -> void:
+	var waiting := _statue_node(decor_id)
+	if waiting != null:
+		waiting.visible = false
+	var quiet := 0.0
+	while quiet < 3.0:
+		await get_tree().create_timer(0.5).timeout
+		if not is_inside_tree():
+			return
+		var free: bool = people != null and player != null and not people.is_talking() and _no_other_menu_open() and not _in_palace \
+			and not Cinematic.shared(get_tree()).playing and (player as CharacterBody3D).is_on_floor()
+		quiet = quiet + 0.5 if free else 0.0
+	var statue := _statue_node(decor_id)
+	if statue != null:
+		await (load("res://world/statue_moment.gd") as GDScript).call("play", self, player, statue, set_name)
+
+
+func _statue_node(decor_id: StringName) -> Node3D:
+	return _decor.get_node_or_null(NodePath(String(decor_id))) as Node3D if _decor != null else null
 
 
 ## The decorations she owns, standing in their spots (world/decor_layer.gd). Rebuilt from the

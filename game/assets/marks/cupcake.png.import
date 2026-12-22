@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cuu134gy38yio"
+path="res://.godot/imported/cupcake.png-aec8f457c5d13b5f10c37b4c32c781bd.image"
+
+[deps]
+
+source_file="res://assets/marks/cupcake.png"
+dest_files=["res://.godot/imported/cupcake.png-aec8f457c5d13b5f10c37b4c32c781bd.image"]
+
+[params]
+

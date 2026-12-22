@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b3n0igtwvlvhy"
+path="res://.godot/imported/flower.png-30841ca8ab95bf4bdd2aeb1adc1a3da2.image"
+
+[deps]
+
+source_file="res://assets/marks/flower.png"
+dest_files=["res://.godot/imported/flower.png-30841ca8ab95bf4bdd2aeb1adc1a3da2.image"]
+
+[params]
+

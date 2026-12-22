@@ -76,8 +76,8 @@ func test_an_ink_recolours_the_selected_stamp_and_otherwise_inks_the_brush() -> 
 
 func test_drawing_away_from_the_stamps_paints_under_them() -> void:
 	_canvas.add_stamp(&"shape:circle")
-	_drag(_c(Vector2(10, 240)), _c(Vector2(40, 240)))
-	assert_gt(_px(5, 60).a, 0.5, "the stroke is on the canvas")
+	_drag(_c(Vector2(60, 220)), _c(Vector2(90, 220)))
+	assert_gt(_px(18, 55).a, 0.5, "the stroke is on the canvas")
 	assert_eq(_canvas.stamps().size(), 1, "and the stamp stayed")
 
 

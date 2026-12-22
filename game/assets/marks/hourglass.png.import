@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c8kgr36vgtmib"
+path="res://.godot/imported/hourglass.png-36b6e0dc5977fcaa6b8f943b133c602a.image"
+
+[deps]
+
+source_file="res://assets/marks/hourglass.png"
+dest_files=["res://.godot/imported/hourglass.png-36b6e0dc5977fcaa6b8f943b133c602a.image"]
+
+[params]
+

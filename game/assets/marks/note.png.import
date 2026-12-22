@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cvk37nox5fnek"
+path="res://.godot/imported/note.png-d9c43a34bfdcfb31942909b28ca0d053.image"
+
+[deps]
+
+source_file="res://assets/marks/note.png"
+dest_files=["res://.godot/imported/note.png-d9c43a34bfdcfb31942909b28ca0d053.image"]
+
+[params]
+

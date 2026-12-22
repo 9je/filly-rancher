@@ -8,6 +8,7 @@ extends RefCounted
 ##
 ## Results are cached by the mark's contents: a pony re-built from a save draws nothing.
 
+const MarkArtScript := preload("res://systems/mark_art.gd")
 const SIZE := 128
 
 ## talent -> [shape, detail shape or "", display name]. Detail draws on top in color b.
@@ -47,24 +48,23 @@ const PALETTE := {
 	"note": [Color(0.56, 0.42, 0.86), Color(1.0, 0.86, 0.42)],
 	"flower": [Color(0.98, 0.60, 0.76), Color(1.0, 0.84, 0.30)],
 	"cloud": [Color(0.95, 0.96, 1.0), Color(1.0, 0.82, 0.25)],
-	"star": [Color(1.0, 0.80, 0.28), Color(1.0, 0.95, 0.70)],
+	"star": [Color(1.0, 0.80, 0.28), Color(0.62, 0.72, 1.0)],
 	"heart": [Color(0.96, 0.46, 0.60), Color(1.0, 1.0, 1.0)],
 	"apple": [Color(0.88, 0.22, 0.24), Color(0.46, 0.76, 0.34)],
 	"gem": [Color(0.46, 0.66, 0.98), Color(0.80, 0.90, 1.0)],
-	"button": [Color(0.55, 0.78, 0.96), Color(0.24, 0.36, 0.62)],
+	"button": [Color(0.93, 0.38, 0.55), Color(0.80, 0.60, 0.38)],
 	"book": [Color(0.58, 0.36, 0.76), Color(1.0, 0.84, 0.40)],
-	"drop": [Color(0.34, 0.60, 0.96), Color(0.92, 0.96, 1.0)],
-	"bolt": [Color(1.0, 0.82, 0.25), Color(1.0, 0.95, 0.70)],
+	"drop": [Color(0.34, 0.60, 0.96), Color(0.86, 0.60, 0.34)],
+	"bolt": [Color(1.0, 0.82, 0.25), Color(0.40, 0.70, 0.96)],
 	"wave": [Color(0.30, 0.64, 0.92), Color(0.85, 0.95, 1.0)],
 	"candy": [Color(0.98, 0.55, 0.76), Color(1.0, 1.0, 1.0)],
 	"sun": [Color(1.0, 0.76, 0.26), Color(0.98, 0.52, 0.20)],
-	"moon": [Color(0.40, 0.44, 0.84), Color(0.85, 0.88, 1.0)],
+	"moon": [Color(0.40, 0.44, 0.84), Color(1.0, 0.88, 0.42)],
 	"clover": [Color(0.36, 0.72, 0.40), Color(0.75, 0.92, 0.55)],
-	# The carrot's detail is its root, so the fill is the leafy top.
-	"carrot": [Color(0.42, 0.74, 0.32), Color(0.98, 0.56, 0.20)],
+	"carrot": [Color(0.98, 0.56, 0.20), Color(0.42, 0.74, 0.32)],
 	"butterfly": [Color(0.98, 0.62, 0.80), Color(0.36, 0.78, 0.82)],
-	"flame": [Color(0.98, 0.56, 0.20), Color(1.0, 0.90, 0.40)],
-	"bell": [Color(0.96, 0.76, 0.30), Color(0.72, 0.42, 0.18)],
+	"flame": [Color(0.95, 0.50, 0.22), Color(1.0, 0.90, 0.48)],
+	"bell": [Color(0.96, 0.76, 0.30), Color(0.90, 0.28, 0.36)],
 	"leaf": [Color(0.40, 0.72, 0.36), Color(0.78, 0.94, 0.58)],
 	"bubbles": [Color(0.62, 0.84, 1.0), Color(1.0, 1.0, 1.0)],
 	"snowflake": [Color(0.66, 0.86, 1.0), Color(1.0, 1.0, 1.0)],
@@ -120,6 +120,11 @@ static func compose(mark: Dictionary) -> Image:
 	var arrange: Array = ARRANGE[motif]
 	var centers: Array = arrange[0]
 	var s: float = arrange[1]
+	if MarkArtScript.has(String(spec[0])):
+		for c: Vector2 in centers:
+			MarkArtScript.lay(img, String(spec[0]), c, s, 0.0, a, b)
+		_cache[key] = img
+		return img
 	var px := 1.0 / float(SIZE)
 	for y in range(SIZE):
 		for x in range(SIZE):

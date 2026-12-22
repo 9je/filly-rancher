@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dfnc5j2risxfr"
+path="res://.godot/imported/apple.png-b86c9f769469640f8fa67005b2cb46b2.image"
+
+[deps]
+
+source_file="res://assets/marks/apple.png"
+dest_files=["res://.godot/imported/apple.png-b86c9f769469640f8fa67005b2cb46b2.image"]
+
+[params]
+

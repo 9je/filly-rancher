@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bkqv2gu2nq3wv"
+path="res://.godot/imported/heart.png-175f5e4cff58cd2c8545ceb6a6c41dc9.image"
+
+[deps]
+
+source_file="res://assets/marks/heart.png"
+dest_files=["res://.godot/imported/heart.png-175f5e4cff58cd2c8545ceb6a6c41dc9.image"]
+
+[params]
+

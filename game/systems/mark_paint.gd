@@ -44,37 +44,67 @@ static func clear(image: Image) -> void:
 		image.fill(EMPTY)
 
 
-## A filled square brush of half width `radius`. SQUARE RATHER THAN ROUND on purpose: at
-## these radii a circle is a lumpy square anyway, and a square brush makes a hand drawn
-## sixty four pixel mark read as pixel art rather than as a failed attempt at smooth.
+## A round brush `radius` pixels from middle to edge, its edge smoothed (2026-12-21, N3: it was
+## a square block of pixels). Ink blends over what is there; clear ink rubs out.
 static func dot(image: Image, at: Vector2i, colour: Color, radius: int) -> void:
-	if image == null:
-		return
-	var r: int = maxi(0, radius)
-	for y in range(at.y - r, at.y + r + 1):
-		if y < 0 or y >= image.get_height():
-			continue
-		for x in range(at.x - r, at.x + r + 1):
-			if x < 0 or x >= image.get_width():
-				continue
-			image.set_pixel(x, y, colour)
+	stroke(image, at, at, colour, radius)
 
 
-## A line of dots from `from` to `to`, stepped one pixel at a time along the longer axis, so
-## a fast drag leaves a stroke rather than two dots with a hole between them.
+## One smooth stroke from `from` to `to`: every pixel by its distance to the line between them.
 static func stroke(image: Image, from: Vector2i, to: Vector2i, colour: Color,
 		radius: int) -> void:
 	if image == null:
 		return
-	var steps: int = maxi(absi(to.x - from.x), absi(to.y - from.y))
-	if steps <= 0:
-		dot(image, from, colour, radius)
-		return
-	for i in range(steps + 1):
-		var t: float = float(i) / float(steps)
-		dot(image, Vector2i(
-			int(round(lerpf(float(from.x), float(to.x), t))),
-			int(round(lerpf(float(from.y), float(to.y), t)))), colour, radius)
+	# The eraser reaches a pixel further, so it takes a stroke's smooth edge off with it.
+	var r := maxf(0.0, radius) + (1.5 if colour.a <= 0.0 else 0.5)
+	var a := Vector2(from)
+	var along := Vector2(to) - a
+	var long2 := maxf(along.length_squared(), 0.0001)
+	var pad := int(ceil(r)) + 1
+	for y in range(maxi(mini(from.y, to.y) - pad, 0), mini(maxi(from.y, to.y) + pad, image.get_height() - 1) + 1):
+		for x in range(maxi(mini(from.x, to.x) - pad, 0), mini(maxi(from.x, to.x) + pad, image.get_width() - 1) + 1):
+			var p := Vector2(x, y)
+			var k := clampf((p - a).dot(along) / long2, 0.0, 1.0)
+			var cover := clampf(r + 0.5 - p.distance_to(a + along * k), 0.0, 1.0)
+			if cover <= 0.0:
+				continue
+			var was := image.get_pixel(x, y)
+			if colour.a <= 0.0:
+				var left := was.a * (1.0 - cover)
+				image.set_pixel(x, y, Color(was, left) if left > 0.004 else EMPTY)
+			elif cover >= 1.0:
+				image.set_pixel(x, y, colour)
+			else:
+				image.set_pixel(x, y, was.blend(Color(colour, colour.a * cover)))
+
+
+## THE MARK IS THE ROUND PATCH, NOT THE SQUARE ROUND IT (N3: "being able to draw outside the
+## circle is off"): nothing shows or is kept past the circle the canvas draws. `rim`: how far
+## inside the picture's edge the circle stops, as a share of its width.
+const RIM := 0.012
+
+
+static func clip_round(image: Image) -> void:
+	var n := image.get_width()
+	var mid := Vector2(n, n) * 0.5
+	var r := n * (0.5 - RIM)
+	for y in n:
+		# Only the ends of each row are outside it.
+		var dy := absf(y + 0.5 - mid.y)
+		var half := sqrt(maxf(0.0, r * r - dy * dy))
+		var inner := int(mid.x - half) + 2
+		for x in inner if half > 1.0 else int(mid.x) + 1:
+			for px: int in [x, n - 1 - x]:
+				var keep := clampf(r + 0.5 - Vector2(px + 0.5, y + 0.5).distance_to(mid), 0.0, 1.0)
+				if keep >= 1.0:
+					continue
+				var c := image.get_pixel(px, y)
+				if c.a > 0.0:
+					image.set_pixel(px, y, Color(c, c.a * keep) if keep > 0.0 else EMPTY)
+
+
+static func in_circle(at: Vector2i, slack := 0.0) -> bool:
+	return Vector2(at.x + 0.5, at.y + 0.5).distance_to(Vector2(SIZE, SIZE) * 0.5) <= SIZE * (0.5 - RIM) + slack
 
 
 ## AN ASYMMETRIC FIGURE, FOR PROVING WHICH WAY UP A FLANK IS. Not a stamp, and never
@@ -144,7 +174,11 @@ static func fill(image: Image, at: Vector2i, colour: Color) -> int:
 		if seen[k] == 1:
 			continue
 		seen[k] = 1
-		if not _same(image.get_pixelv(p), target):
+		var here := image.get_pixelv(p)
+		if not _same(here, target):
+			# A stroke's smooth edge: the fill goes in behind it, so no pale seam is left.
+			if target.a < 0.05 and here.a < 0.99 and colour.a > 0.0:
+				image.set_pixelv(p, colour.blend(here))
 			continue
 		image.set_pixelv(p, colour)
 		n += 1

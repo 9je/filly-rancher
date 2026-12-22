@@ -1462,6 +1462,105 @@ def _():
     return [p]
 
 
+@model("chaise")
+def _():
+    """Rarity's fainting couch: 2.1 long down z, the seat's top at 0.42, the scroll arm at -z."""
+    p = Part("Chaise")
+    # The seat: a plump cushion on a gold rail.
+    p.box("gold", (.9, .07, 2.02), (0, .22, 0), bevel=.03)
+    p.box("violet", (.88, .17, 2.0), (0, .325, 0), bevel=.075, seg=3)
+    p.box("violet_l", (.8, .06, 1.7), (0, .4, .1), bevel=.028, seg=2)
+    # Piping round the cushion.
+    e = [(x, .385, z) for x, z in round_rect(.86, 1.98, .1, 3)]
+    p.tube("gold", e, .014, 5, 1, close=True)
+    # Buttons in two rows.
+    for k in range(4):
+        for x in (-.2, .2):
+            p.ball("gold", (.025, .014, .025), (x, .432, -.4 + .36 * k), seg=8, rings=4)
+    # The scroll arm: a bolster with a swirl and a gem on each end.
+    p.lathe("violet", [(0, -.45), (.13, -.45), (.175, -.4), (.185, 0), (.175, .4), (.13, .45), (0, .45)], 16, (0, .54, -.92), (0, 0, 90))
+    for s in (-1, 1):
+        sw = [(s * .462, .54 + math.cos(a) * r, -.92 + math.sin(a) * r) for a, r in
+              [(math.tau * k / 10, .15 - .0068 * k) for k in range(16)]]
+        p.tube("gold", sw, .016, 5, 1)
+        p.lathe("sky", [(0, -.03), (.045, 0), (0, .03)], 6, (s * .47, .54, -.92), (0, 0, 90))
+        p.tube("gold", [(s * .43, .24, -.98), (s * .45, .34, -1.05), (s * .45, .46, -1.1), (s * .44, .6, -1.1)], .022, 6, 2)
+    # Curled legs.
+    for x in (-1, 1):
+        for z in (-1, 1):
+            p.tube("gold", [(x * .36, .22, z * .86), (x * .42, .15, z * .93), (x * .39, .07, z * .9), (x * .42, .02, z * .96), (x * .45, .035, z * 1.0)],
+                   [.05, .042, .026, .026, .018], 7, 3)
+    return [p]
+
+
+@model("fabric_cart")
+def _():
+    """A dressmaker's hand cart 1.0 long down x, 0.6 deep: the bed's top at 0.42."""
+    p = Part("Cart")
+    p.box("white", (1.0, .07, .6), (0, .38, 0), bevel=.02)
+    for z in (-.28, .28):
+        for k in range(5):
+            p.lathe("violet_l", [(0, 0), (.022, 0), (.03, .05), (.016, .1), (.03, .15), (0, .15)], 7, (-.42 + .21 * k, .41, z))
+        p.tube("violet", [(-.5, .57, z), (.5, .57, z)], .024, 6, 1)
+    for x in (-.5, .5):
+        p.tube("violet", [(x, .57, -.28), (x, .57, .28)], .024, 6, 1)
+        p.lathe("gold", [(0, -.035), (.04, 0), (0, .035)], 6, (x, .61, .28))
+        p.lathe("gold", [(0, -.035), (.04, 0), (0, .035)], 6, (x, .61, -.28))
+    for z in (-.36, .36):
+        cart_wheel(p, (-.18, .25, z), .25, .05, "violet", "gold", 7)
+    p.tube("iron", [(-.18, .25, -.34), (-.18, .25, .34)], .02, 6, 1)
+    p.tube("violet", [(.32, .36, .0), (.34, .15, .0), (.34, .0, .0)], [.035, .03, .02], 6, 2)
+    for z in (-.18, .18):
+        p.tube("violet", [(.48, .36, z), (.75, .42, z), (.98, .58, z)], .022, 6, 2)
+    p.tube("gold", [(.98, .58, -.2), (.98, .58, .2)], .026, 6, 1)
+    return [p]
+
+
+@model("cloth_bolt")
+def _():
+    """A bolt of cloth 0.72 long down x, centred, tinted: rolled on its tube, the loose end waving
+    off behind it (-z)."""
+    p = Part("Bolt")
+    p.lathe("tint", [(0, -.3), (.115, -.3), (.125, -.28), (.125, .28), (.115, .3), (0, .3)], 14, rot=(0, 0, 90))
+    for s in (-1, 1):
+        p.lathe("tint_d", [(.05, 0), (.105, 0), (.105, .008), (.05, .008), (.05, 0)], 14, (s * .302, 0, 0), (0, 0, -90 * s))
+        p.lathe("paper_d", [(0, 0), (.045, 0), (.045, .06), (.03, .06), (0, .05)], 10, (s * .3, 0, 0), (0, 0, -90 * s))
+    # The loose end: a waving sheet, both sides.
+    n = 9
+    pts = [(-.02 - .62 * (k / n) * 1.0, .122 - .05 * k / n + math.sin(k * 1.15) * .05 * min(1, k / 3)) for k in range(n + 1)]
+    v, f = [], []
+    for off in (.007, -.007):
+        for z, y in pts:
+            v += [(-.27, y + off, z), (.27, y + off, z)]
+    m = 2 * (n + 1)
+    for k in range(n):
+        a = 2 * k
+        f += [[a, a + 1, a + 3, a + 2], [m + a, m + a + 2, m + a + 3, m + a + 1],
+              [a, a + 2, m + a + 2, m + a], [a + 1, m + a + 1, m + a + 3, a + 3]]
+    f += [[2 * n, 2 * n + 1, m + 2 * n + 1, m + 2 * n]]
+    p.add(v, f, "tint_l")
+    return [p]
+
+
+@model("statue_plinth")
+def _():
+    """What a statue stands on: 1.6 x 2.6, its top at 0.72, the plaque on its -z end."""
+    p = Part("Plinth")
+    p.box("slab_d", (1.9, .16, 2.9), (0, .08, 0), bevel=.04, seg=2)
+    p.box("slab", (1.68, .12, 2.68), (0, .21, 0), bevel=.03, seg=2)
+    p.box("slab_l", (1.46, .4, 2.46), (0, .44, 0), bevel=.03, seg=2)
+    p.box("gold", (1.52, .04, 2.52), (0, .285, 0), bevel=.014)
+    p.box("slab", (1.64, .1, 2.64), (0, .67, 0), bevel=.035, seg=2)
+    p.box("gold", (1.52, .035, 2.52), (0, .605, 0), bevel=.012)
+    p.plate("gold_d", round_rect(.8, .25, .05), .03, (0, .445, -1.24), (0, 180, 0), bevel=.01)
+    p.plate("gold_l", star_pts(.1, .045), .03, (0, .445, -1.262), (0, 180, 0), bevel=.01)
+    for s in (-1, 1):
+        for k, h in ((.24, .06), (.33, .035)):
+            p.plate("gold_l", [(math.sin(math.tau * i / 8) * h * .5, math.cos(math.tau * i / 8) * h * .5) for i in range(8)], .02,
+                    (s * k, .445, -1.262), (0, 180, 0), bevel=.005)
+    return [p]
+
+
 @model("staff")
 def _():
     """Octavia's three-line stave, 7.0 wide, centred: gold ribbons, a clef at the left."""

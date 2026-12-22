@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d16d801rpdgox"
+path="res://.godot/imported/wave.png-458a868da072fa864b061d7ff1fc3c52.image"
+
+[deps]
+
+source_file="res://assets/marks/wave.png"
+dest_files=["res://.godot/imported/wave.png-458a868da072fa864b061d7ff1fc3c52.image"]
+
+[params]
+

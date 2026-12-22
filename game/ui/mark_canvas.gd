@@ -75,6 +75,7 @@ func _ready() -> void:
 func image() -> Image:
 	var out := MarkPaintScript.copy_of(_image)
 	LayoutScript.draw_over(out, _stamps)
+	MarkPaintScript.clip_round(out)
 	return out
 
 
@@ -182,6 +183,11 @@ func press_at(point: Vector2) -> void:
 		_refresh()
 		return
 	_sel = -1
+	# A press out on the corner of the square is not on the mark: it only lets go of a stamp.
+	if size.x > 0.0 and not MarkPaintScript.in_circle(_to_pixels(point)):
+		_mode = "none"
+		_refresh()
+		return
 	_mode = "paint"
 	paint_at(point)
 
@@ -267,7 +273,7 @@ func drag_to(point: Vector2) -> void:
 		_refresh()
 		changed.emit()
 		return
-	if _tool == &"fill":
+	if _tool == &"fill" or _mode == "none":
 		return
 	var at: Vector2i = _to_pixels(point)
 	if _last.x < 0:
@@ -347,6 +353,7 @@ func display_image() -> Image:
 	var out := MarkPaintScript.copy_of(_image)
 	out.resize(DISPLAY_SIZE, DISPLAY_SIZE, Image.INTERPOLATE_BILINEAR)
 	LayoutScript.draw_over(out, _stamps)
+	MarkPaintScript.clip_round(out)
 	return out
 
 

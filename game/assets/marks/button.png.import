@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bo1ny0ueg5qbv"
+path="res://.godot/imported/button.png-5d329360dcd7ad0a7c1467fdeaecfd2e.image"
+
+[deps]
+
+source_file="res://assets/marks/button.png"
+dest_files=["res://.godot/imported/button.png-5d329360dcd7ad0a7c1467fdeaecfd2e.image"]
+
+[params]
+

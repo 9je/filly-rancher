@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dakbnqes6ppyo"
+path="res://.godot/imported/snowflake.png-35c9df0789bd66d2017b36f3e633e683.image"
+
+[deps]
+
+source_file="res://assets/marks/snowflake.png"
+dest_files=["res://.godot/imported/snowflake.png-35c9df0789bd66d2017b36f3e633e683.image"]
+
+[params]
+
