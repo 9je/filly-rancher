@@ -65,6 +65,9 @@ uniform bool use_ao = false;
 uniform sampler2D ao_texture : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.85;
 uniform bool use_windows = false;
+// How hard the lit panes glow: softer where the whole material is glass (big flat panes).
+uniform float window_energy = 2.2;
+uniform vec3 window_tint = vec3(1.0, 0.80, 0.46);
 uniform sampler2D window_mask : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
@@ -409,7 +412,7 @@ void fragment() {
 	if (use_windows && night_glow > 0.0) {
 		lit_window = texture(window_mask, UV).r * clamp(night_glow, 0.0, 1.0);
 		// Lamplight behind the glass: the pane itself turns warm, and it glows.
-		rgb = mix(rgb, vec3(1.0, 0.80, 0.46), lit_window * 0.9);
+		rgb = mix(rgb, window_tint, lit_window * 0.9);
 	}
 	if (color_to < 50000.0) {
 		float gone = smoothstep(color_to - 0.12, color_to + 0.12, ground_pos.y);
@@ -426,7 +429,7 @@ void fragment() {
 		float streak = smoothstep(0.40, 0.44, up) * (1.0 - smoothstep(0.64, 0.68, up));
 		ALBEDO = mix(ALBEDO, min(ALBEDO * 1.4 + vec3(0.09), vec3(1.0)), streak * 0.8 * hair_shine);
 	}
-	EMISSION = emission * emission_energy + vec3(1.0, 0.72, 0.38) * lit_window * 2.2;
+	EMISSION = emission * emission_energy + window_tint * vec3(1.0, 0.9, 0.83) * lit_window * window_energy;
 	ROUGHNESS = 1.0;
 	// No sky reflection: the engine's default 0.5 specular laid a Fresnel sheen of the sky
 	// round every silhouette, the glossy plastic look (Fable AAA round 2, #3).

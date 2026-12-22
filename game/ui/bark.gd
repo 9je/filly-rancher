@@ -2,22 +2,29 @@ extends RefCounted
 ## ONE SHORT LINE OVER SOMEPONY'S HEAD (owner 2026-12-18: "one short line per bark, never a box
 ## the player has to click through"). A Label3D bubble that rises a little and fades.
 
-static func pop(over: Node3D, text: String, secs := 2.6) -> Label3D:
+const MenuStyleScript := preload("res://ui/menu_style.gd")
+
+
+## `who`: whose voice it is, when `over` is not the pony herself (Trixie, inside her cabinet).
+static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") -> Label3D:
 	if over == null or not is_instance_valid(over) or not over.is_inside_tree() \
 			or OS.get_cmdline_user_args().has("--no-text"):
 		return null
-	for c in over.get_children():
-		if c is Label3D and c.has_meta(&"bark"):
-			c.queue_free()
+	hush(over)
 	var l := Label3D.new()
 	l.set_meta(&"bark", true)
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.fixed_size = true
-	l.pixel_size = 0.0011
-	l.font_size = 30
-	l.outline_size = 10
+	# The game's own round letters, drawn big and shown small: at 30 px the thin body font had
+	# no outline to speak of and went pale against the hills (2026-12-22).
+	l.font = MenuStyleScript.title_font()
+	l.font_size = 72
+	l.outline_size = 28
+	l.pixel_size = 0.00046
+	l.render_priority = 20
+	l.outline_render_priority = 19
 	l.modulate = Color(1, 1, 1)
 	l.outline_modulate = Color(0.25, 0.12, 0.3)
 	l.position = Vector3(0, 2.3, 0)
@@ -27,4 +34,60 @@ static func pop(over: Node3D, text: String, secs := 2.6) -> Label3D:
 	tw.tween_interval(secs)
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
+	_say_it(over, text, who)
 	return l
+
+
+## Mid-sentence, gone: a scene is starting.
+static func hush(over: Node3D) -> void:
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark"):
+			c.queue_free()
+	var v := over.get_node_or_null(^"BarkVoice")
+	if v != null:
+		v.name = "BarkVoiceOld"
+		v.queue_free()
+
+
+## HER OWN VOICE (2026-12-22): a bark with a recorded take is heard from where she stands, and
+## near you her mouth says it. The take is voice/proof/<pony id>/say_<the words>.wav; a bark with
+## none stays a bubble.
+static func take_for(id: StringName, text: String) -> String:
+	var slug := ""
+	for ch in text.to_lower():
+		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9"):
+			slug += ch
+		elif slug != "" and not slug.ends_with("_"):
+			slug += "_"
+	return "res://assets/audio/voice/proof/%s/say_%s.wav" % [id, slug.trim_suffix("_")]
+
+
+static func _say_it(over: Node3D, text: String, who: StringName) -> void:
+	var id := who
+	if id != &"":
+		pass
+	elif over.has_method("get_data"):
+		var data: Resource = over.call("get_data")
+		id = data.get("id") if data != null else &""
+	elif over.get("acting") != null:
+		id = over.get("id")
+	if id == &"":
+		return
+	var path := take_for(id, text)
+	if not ResourceLoader.exists(path):
+		return
+	var v := AudioStreamPlayer3D.new()
+	v.name = "BarkVoice"
+	v.stream = load(path)
+	v.bus = &"Voice"
+	v.position = Vector3(0, 1.3, 0)
+	v.unit_size = 9.0
+	v.max_distance = 45.0
+	v.finished.connect(v.queue_free)
+	over.add_child(v)
+	v.play()
+	var env := PonyActing.envelope_of(path)
+	if over.has_method("talk"):
+		over.call("talk", env)
+	elif over.get("acting") != null:
+		(over.get("acting") as PonyActing).say_line(env)

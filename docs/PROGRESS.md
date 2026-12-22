@@ -277,3 +277,8 @@ Tools: tools/valley_games.sh [spots] (PONIES=), tools/char_game_modes.sh, lip_pr
 Lag, measured 2026-12-21 23:30 (perf_hold.gd, daylight Day 1, 18 ponies, default quality): main thread 9.7 ms a frame (was 13-17). 80% inside the engine, 13% in the driver; about a third is GDScript, a third is rendering setup (2,000 draw calls), and no 256-byte block is over 2%: nothing single left to remove. To go lower: fewer ticking scripts, fewer draw calls.
 
 Lag, 2026-12-22 04:45 (perf_hide.gd, vsync off, median frame): 6 to 7 ms a frame at home on Day 1. Props 1-1.5 ms, Buildings 0.4-1.2, Backdrop 0.6-0.8, People 0.5. TRIED AND REVERTED: grouping the backdrop's 132 repeated trees into MultiMeshes changed nothing (Godot already batches identical trees); do not try it again. What is left is stutter (first-time work), not frame rate.
+
+### Voices (2026-12-22, owner offered about $8 of vast.ai credit)
+- Plan: train Trixie, Pinkie, Applejack, Rarity, Twilight and Maud with the recipe that gave Fluttershy and Rainbow Dash theirs, then make their cutscene lines (tools/voice/vast/: clips.tsv, lines.tsv, extract.py, setup.sh, all.sh, gen.py; gitignored).
+- The first rental (RTX 4090, $0.45/h) was destroyed after about 3 minutes, during setup, by the owner's own kill switch (`vast-guard`, a user timer: ends every rental when SwarmUI is closed, after 2 h, or under $0.50). Do not rent again, edit the guard or fake SwarmUI until the owner says yes. Cost about $0.06.
+- If the answer is no: train on this PC, about 1 h a pony.

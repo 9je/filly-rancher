@@ -389,7 +389,7 @@ func _paving() -> void:
 			var x0 := c.x - r + float(ix) * step
 			var z0 := c.y - r + float(iz) * step
 			var mid := Vector2(x0 + step * 0.5, z0 + step * 0.5)
-			if track.has_point(mid) or _avoided(mid):
+			if track.has_point(mid) or _built_over(mid):
 				continue
 			var cell: Array[Vector2] = [Vector2(x0, z0), Vector2(x0 + step, z0),
 				Vector2(x0 + step, z0 + step), Vector2(x0, z0 + step)]
@@ -514,6 +514,14 @@ static func _clip_half_plane(poly: Array[Vector2], a: Vector2, b: Vector2, insid
 			var t := sp / (sp - sq)
 			out.append(p.lerp(q, t))
 	return out
+
+
+## Under a building itself, not the clearance round it that lamps keep: paving stopped at the
+## clearance and left a hard bright green band of lawn round the Palace (2026-12-22).
+func _built_over(p: Vector2) -> bool:
+	# The first is the hall; the second, its door's apron, is only steps: paved up to them.
+	return not _avoid_rects.is_empty() \
+		and _avoid_rects[0].grow(-PALACE_CLEARANCE - 0.4).has_point(p)
 
 
 func _avoided(p: Vector2) -> bool:

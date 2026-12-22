@@ -132,7 +132,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			SceneSound.play(world, &"whoosh_by", -2.0)
 			cin.kick(0.01)
-			ra.express(&"gasp", 0.08)
+			ra.express(&"oh", 0.08)
 			# The bolts shudder on the cart as the gust hits.
 			for b in bolts:
 				var r0 := b.rotation
@@ -160,7 +160,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
 		for b in bolts:
 			b.visible = false
-		ra.express(&"gasp", 0.0)
+		ra.express(&"oh", 0.0)
 		var tw := ra.create_tween()
 		tw.tween_interval(1.0)
 		tw.tween_callback(func() -> void: ra.express(&"worried", 0.2)))

@@ -231,7 +231,18 @@ static func _keep_pastel(m: ShaderMaterial, src: StandardMaterial3D) -> void:
 static var _win_maps := {}
 
 
+## Glass all over: our own models' m_lit_* (the Palace) and Ponyville's *_window_blue panes.
+static var _all_window: ImageTexture
+
+
 static func window_mask(mi: Node, src: StandardMaterial3D) -> Texture2D:
+	if src != null and (src.resource_name.trim_prefix("m_").begins_with("lit_") \
+			or src.resource_name.ends_with("_window_blue")):
+		if _all_window == null:
+			var white := Image.create(2, 2, false, Image.FORMAT_L8)
+			white.fill(Color.WHITE)
+			_all_window = ImageTexture.create_from_image(white)
+		return _all_window
 	if src == null or src.albedo_texture == null:
 		return null
 	var n: Node = mi
@@ -258,6 +269,9 @@ static func _wear_windows(m: ShaderMaterial, mask: Texture2D) -> void:
 		if each is ShaderMaterial:
 			(each as ShaderMaterial).set_shader_parameter(&"use_windows", true)
 			(each as ShaderMaterial).set_shader_parameter(&"window_mask", mask)
+			if mask == _all_window:
+				(each as ShaderMaterial).set_shader_parameter(&"window_energy", 0.45)
+				(each as ShaderMaterial).set_shader_parameter(&"window_tint", Vector3(1.0, 0.56, 0.16))
 
 
 ## A TEXTURE WITH HER CUTIE MARK BAKED IN (the Mane Six's exports: CutieMark_baked). Those
@@ -387,6 +401,21 @@ static func _with_sibling_texture(src: StandardMaterial3D, root: Node) -> Standa
 	return out
 
 
+
+
+## The coat a body surface WEARS: a repainted pony's (player, townsfolk, Drifter: pony_paint.gd)
+## own color, not that of the model she was built from, which gave her blank gray blinks
+## (2026-12-22). Alpha 0 when this surface is not a body.
+static func worn_coat(mi: MeshInstance3D, surface: int) -> Color:
+	var src := mi.mesh.surface_get_material(surface) as StandardMaterial3D
+	if src == null or src.resource_name.get_slice(".", 0) != "body":
+		return Color(0, 0, 0, 0)
+	var worn := mi.get_active_material(surface) as ShaderMaterial
+	if worn != null and worn.has_meta(&"recolored"):
+		var c: Variant = worn.get_shader_parameter(&"albedo")
+		if c is Color:
+			return Color(c, 1.0)
+	return Color(coat_of(src.albedo_texture, src.albedo_color), 1.0)
 
 
 ## Her coat colour: the commonest colour of her `body` texture (the barrel covers most of it),

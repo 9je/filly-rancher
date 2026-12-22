@@ -2,9 +2,8 @@ extends RefCounted
 ## "FLOCK OF SEAGULLS" (later visit; PLAN.md, the owner's bit: Pulp Fiction, Maud over Pinkie).
 ## Both sisters live on the ranch. Pinkie is at her pen gate, mid-snack, a crate of cupcakes.
 ## Maud walks up. The menace is the monotone and the camera: low, slow, a long silence, Pinkie
-## frozen with her cheeks full. "You. Flock of Seagulls. You know why we're here?" Nothing. A
-## hoof comes up, slowly... with a rock on it. "Brought you a rock." "AWW!"
-## Captions only (no voice takes for either of them yet).
+## frozen with her cheeks full. "You. Flock of Seagulls." Nothing. A
+## hoof comes up, slowly... with a rock on it. "Brought you a rock." "Aww, MAUD!"
 
 const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -33,6 +32,8 @@ static func _crate(world: Node3D, at: Vector3, yaw: float) -> Node3D:
 
 static func _rock(parent: Node3D) -> Node3D:
 	var r := GameProps.make(&"pet_rock")
+	# Darker and bigger than life: gray on a gray hoof, nopony could see the present.
+	r.scale = Vector3.ONE * 1.5
 	r.name = "TheRock"
 	parent.add_child(r)
 	return r
@@ -81,7 +82,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				pk.acting.say(0.6))
 	# MAUD walks up from your side to stand over her.
 	var maud_at := st.on_ground(st.at + u * 1.55 + c * 0.35)
-	var maud_from := st.on_ground(st.at + u * 7.5 - c * 1.2)
+	# Wide of where you stand: straight up your side, you hid her whole entrance (film 2026-12-22).
+	var maud_from := st.on_ground(st.at + u * 7.0 - c * 3.2)
 	var md := StageActor.spawn(world, &"maudpie", maud_from)
 	fx.append(md)
 	md.face(maud_at)
@@ -102,7 +104,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var hoof_at := func() -> Vector3:
 		var k := float(offer.influence)
 		var leg := Basis(Vector3.RIGHT, float(offer.get("lift")) * k) * (hoof_rest - sh_rest)
-		return sk.global_transform * (sh_rest + leg) + Vector3(0, 0.1, 0)
+		# Back from the hoof bone's tip, or it hung in the air in front of her hoof (film 2026-12-22).
+		return sk.global_transform * (sh_rest + leg) + Vector3(0, -0.11, 0) + md.global_basis.z * 0.07
 	var ride := func(_t: float) -> void:
 		if rock.visible:
 			rock.global_position = hoof_at.call()
@@ -121,7 +124,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 1. Wide: a sunny pen gate, Pinkie and her cupcakes. Bliss.
 	var est := {"from": st.at + c * 5.4 + u * 1.4 + Vector3(0, 1.35, 0),
 		"to": st.at + c * 4.7 + u * 1.2 + Vector3(0, 1.25, 0),
-		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.6, 0), "time": 4.6, "fov": 36.0, "ease": "linear"}
+		"look": st.at + c * 0.5 + u * 0.3 + Vector3(0, 0.78, 0), "time": 4.6, "fov": 40.0, "ease": "linear"}
 	# 2. Close: cheeks full, happy as anything.
 	var snack := {"from": pk_face + c * 2.6 + u * 0.7 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.12, 0), "time": 3.0, "fov": 34.0, "dof": "look"}
@@ -138,7 +141,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var m_side := (c * 0.8 - line * 0.6).normalized()
 	var menace := {"from": md_face + m_side * 3.1 + Vector3(0, -0.45, 0),
 		"to": md_face + m_side * 2.5 + Vector3(0, -0.35, 0),
-		"look": md_face + Vector3(0, -0.06, 0), "time": 6.6, "fov": 30.0, "ease": "linear", "dof": "look"}
+		"look": md_face + Vector3(0, -0.06, 0), "time": 4.4, "fov": 30.0, "ease": "linear", "dof": "look"}
 	# 6. Pinkie, closer: nothing. A crumb. One blink.
 	var crumb := {"from": pk_face + c * 2.1 + u * 0.1 + Vector3(0, 0.0, 0),
 		"to": pk_face + c * 1.85 + u * 0.1 + Vector3(0, 0.0, 0),
@@ -146,15 +149,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# 7. Side-on, the two of them. Silence. Maud's hoof comes up, slowly.
 	var two := st.at.lerp(maud_at, 0.5)
 	var standoff := {"from": two + c * 4.2 + Vector3(0, 0.85, 0), "ease": "hold",
-		"look": two + Vector3(0, 0.75, 0), "time": 3.6, "fov": 38.0}
+		"look": two + Vector3(0, 0.92, 0), "time": 3.6, "fov": 44.0}
 	# 8. The hoof, the rock on it, Pinkie's face soft behind: "Brought you a rock."
 	var gift := {"setup": func() -> Dictionary:
 			var rp: Vector3 = hoof_at.call()
 			# Square on, the two faces over the rock between them (from her side, Pinkie's own
 			# body hid the rock: take 3).
-			return {"from": two + c * 3.3 + Vector3(0, 1.05, 0), "look": rp.lerp(two + Vector3(0, 1.15, 0), 0.62)},
+			return {"from": two + c * 3.6 + Vector3(0, 1.1, 0), "look": rp.lerp(two + Vector3(0, 1.25, 0), 0.7)},
 		"ease": "hold", "time": 3.8, "fov": 40.0, "dof": "look"}
-	# 9. Pinkie: "AWW!"
+	# 9. Pinkie: "Aww, MAUD!"
 	var aww := {"from": pk_face + c * 2.4 + u * 0.5 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.05, 0), "time": 3.0, "fov": 36.0, "dof": "look"}
 	# 10. Wide: Pinkie bouncing, Maud as she was.
@@ -173,7 +176,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var tw := pk.create_tween()
 		tw.tween_interval(0.4)
 		tw.tween_callback(func() -> void:
-			Kit.say(pk, "", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
+			Kit.say(pk, "pinkiepie/sister", "My big sister Maud's visiting! She ALWAYS brings the best presents!", st.cin))
 		tw.tween_interval(2.6)
 		tw.tween_callback(chew)
 	snack["call"] = func() -> void:
@@ -215,9 +218,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		md.express(&"deadpan", 0.0)
 		var tw := md.create_tween()
 		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: Kit.say(md, "", "You. Flock of Seagulls.", st.cin))
-		tw.tween_interval(2.6)
-		tw.tween_callback(func() -> void: Kit.say(md, "", "You know why we're here?", st.cin))
+		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", st.cin))
 	crumb["call"] = func() -> void:
 		var cr := Kit.ball(world, 0.014, Kit.mat(Color(0.75, 0.55, 0.35)), pk_face + Vector3(0, -0.32, 0) + c * 0.12)
 		fx.append(cr)
@@ -238,13 +239,13 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		rock.visible = true
 		var tw := md.create_tween()
 		tw.tween_interval(0.7)
-		tw.tween_callback(func() -> void: Kit.say(md, "", "Brought you a rock.", st.cin))
+		tw.tween_callback(func() -> void: Kit.say(md, "maudpie/rock", "Brought you a rock.", st.cin))
 	aww["call"] = func() -> void:
 		var tw := pk.create_tween()
 		tw.tween_interval(0.55)
 		tw.tween_callback(func() -> void:
 			pk.express(&"laugh", 0.12)
-			Kit.say(pk, "", "AWW!", st.cin)
+			Kit.say(pk, "pinkiepie/aww", "Aww, MAUD!", st.cin)
 			pk.squash(Vector3(0, 1, 0), 0.12, 0.5)
 			Kit.cue(world, &"party_pop", -6.0, 1.1))
 	after["call"] = func() -> void:
@@ -260,7 +261,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		mt.tween_interval(1.4)
 		mt.tween_callback(func() -> void:
 			md.express(&"deadpan_warm", 0.8)
-			Kit.say(md, "", "Your hair came back.", st.cin))
+			Kit.say(md, "maudpie/hair", "Your hair came back.", st.cin))
 	await st.play(shots, [md, crate])
 	SceneSound.stop(breeze, 0.6)
 	for n: Node in fx:

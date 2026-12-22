@@ -1304,6 +1304,7 @@ func _update_mood() -> void:
 	if state != State.FLEE and state != State.HELD and looks_hungry():
 		face.mood = PonyFace.Mood.SAD
 	_field_face(face)
+	_talk_at_home()
 	# A resting face (Detail past FULL) is told once, rather than left where it stopped.
 	if face.mood != was and not face.active:
 		face.settle()
@@ -1340,6 +1341,30 @@ func show_face(face: StringName, seconds: float, asked := true) -> void:
 	var f := _face_ref()
 	if f != null:
 		_field_face(f)
+
+
+const HomeTalkScript := preload("res://actors/pony/home_talk.gd")
+var _home_gone := true
+var _home_said := 0
+
+
+## A word when you come by her pen (home_talk.gd), from the few who have a voice.
+func _talk_at_home() -> void:
+	if _data == null or not HomeTalkScript.has_lines(_data.id) or not is_in_group(&"penned") \
+			or _player == null or not is_instance_valid(_player):
+		return
+	if state != State.IDLE and state != State.GRAZE and state != State.APPROACH:
+		return
+	var was := _home_gone
+	_home_gone = HomeTalkScript.tick(self, _data.id, _player.global_position.distance_to(global_position), _home_gone, _home_said)
+	if was and not _home_gone:
+		_home_said = Time.get_ticks_msec()
+
+
+## Her mouth follows a spoken line (ui/bark.gd), if she is near enough to be wearing a real face.
+func talk(env: PackedFloat32Array) -> void:
+	if _acting != null and is_instance_valid(_acting):
+		_acting.say_line(env)
 
 
 func _field_face(face: PonyFace) -> void:

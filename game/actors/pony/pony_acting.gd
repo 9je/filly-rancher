@@ -218,7 +218,7 @@ func is_talking() -> bool:
 ## ENV_RATE a second, smoothed so the jaw moves by syllables, not by waveform.
 static func envelope_of(path: String) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	var bytes := FileAccess.get_file_as_bytes(path)
+	var bytes := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	if bytes.size() < 44:
 		return out
 	var channels := bytes.decode_u16(22)
@@ -348,9 +348,9 @@ func _collect_eyes() -> void:
 			if m is ShaderMaterial and (m as ShaderMaterial).shader == PonyFace.EYE_SHADER:
 				if not _eye_mats.has(m):
 					_eye_mats.append(m)
-			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if src != null and src.resource_name == "body" and src.albedo_texture != null:
-				_coat = ToonStyler.coat_of(src.albedo_texture, src.albedo_color)
+			var worn := ToonStyler.worn_coat(mi, i)
+			if worn.a > 0.0:
+				_coat = worn
 	if coat_override.a > 0.0:
 		_coat = coat_override
 	if own_lid_color:

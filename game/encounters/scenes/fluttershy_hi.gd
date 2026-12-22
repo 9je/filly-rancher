@@ -191,7 +191,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void: fl.acting.gaze(Vector2.ZERO))
 		# After the line: eyes wide, then down behind the hedge, fast.
 		tw.tween_interval(2.3)
-		tw.tween_callback(func() -> void: fl.express(&"gasp", 0.06))
+		tw.tween_callback(func() -> void: fl.express(&"oh", 0.06))
 		tw.tween_interval(0.25)
 		tw.tween_callback(func() -> void:
 			rustle.call(0.1)
