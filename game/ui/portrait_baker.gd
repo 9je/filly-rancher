@@ -13,7 +13,10 @@ extends Node
 
 signal baked(key: String)
 
-const SIZE := Vector2i(192, 192)
+const SIZE := Vector2i(512, 512)
+## The square kept from that shot, and how much of her (from the top of her mane) fills it.
+const FACE_PX := 288
+const FACE_SHARE := 0.62
 const STUDIO_FILL := Color(0.92, 0.90, 1.0)
 
 static var _shared: PortraitBaker
@@ -74,7 +77,7 @@ func _pump() -> void:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_clear_stage()
 		if img != null and not img.is_empty():
-			_cache[key] = ImageTexture.create_from_image(img)
+			_cache[key] = ImageTexture.create_from_image(on_her_face(img))
 			baked.emit(key)
 	_busy = false
 
@@ -103,6 +106,51 @@ func _pose(body: Node3D) -> bool:
 		anim.seek(0.4, true)
 	_frame(copy)
 	return true
+
+
+## `img` cut to a square on her head: from just above her mane, FACE_SHARE of her height across,
+## centred on what is drawn there rather than on her box.
+static func on_her_face(img: Image) -> Image:
+	var used := img.get_used_rect()
+	if used.size.x < 8 or used.size.y < 8:
+		return img
+	var side := int(used.size.y * FACE_SHARE)
+	var sum := 0.0
+	var n := 0
+	var rows := int(used.size.y * 0.42)
+	for y in range(used.position.y, used.position.y + rows, 3):
+		for x in range(used.position.x, used.position.x + used.size.x, 3):
+			if img.get_pixel(x, y).a > 0.5:
+				sum += x
+				n += 1
+	var mid := int(sum / n) if n > 0 else used.get_center().x
+	var at := Vector2i(mid - side / 2, used.position.y - int(side * 0.05))
+	var out := Image.create_empty(side, side, false, img.get_format())
+	var from := Rect2i(at, Vector2i(side, side)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	out.blit_rect(img, from, from.position - at)
+	out.resize(FACE_PX, FACE_PX, Image.INTERPOLATE_LANCZOS)
+	out.convert(Image.FORMAT_RGBA8)
+	# Her chest ends on the plate's own curve; ears and hats may stand over the top of it.
+	var whole := Rect2i(0, 0, FACE_PX, FACE_PX)
+	var cut := Image.create_empty(FACE_PX, FACE_PX, false, Image.FORMAT_RGBA8)
+	cut.blit_rect_mask(out, _plate_mask(), whole, Vector2i.ZERO)
+	return cut
+
+
+static var _mask: Image
+
+
+## Opaque everywhere but outside the circle in the lower half. Made once.
+static func _plate_mask() -> Image:
+	if _mask != null:
+		return _mask
+	_mask = Image.create_empty(FACE_PX, FACE_PX, false, Image.FORMAT_RGBA8)
+	_mask.fill_rect(Rect2i(0, 0, FACE_PX, FACE_PX / 2), Color.WHITE)
+	var r := FACE_PX * 0.5
+	for y in range(FACE_PX / 2, FACE_PX):
+		var half := int(sqrt(maxf(0.0, r * r - (y + 0.5 - r) * (y + 0.5 - r))))
+		_mask.fill_rect(Rect2i(int(r) - half, y, half * 2, 1), Color.WHITE)
+	return _mask
 
 
 func _ensure_viewport() -> void:
@@ -168,7 +216,9 @@ func _frame(model: Node3D) -> void:
 	var head := Vector3(box.get_center().x, box.position.y + height * 0.66,
 		box.position.z + box.size.z * 0.16)
 	# Head and withers fill the plate; 1.55 framed her whole, a figure in a coin.
-	var dist := height * 1.2
+	# Wide: on_her_face() finds her in the shot (2026-12-22: a long mane or tail pulled the box
+	# over and cut Fluttershy's face at the plate's edge).
+	var dist := height * 2.3
 	_camera.look_at_from_position(head + Vector3(dist * 0.5, height * 0.06, -dist * 0.86),
 		head, Vector3.UP)
 

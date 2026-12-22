@@ -74,11 +74,35 @@ func _run() -> void:
 		await _statement(ranch, depot)
 	elif mode == "statement_first":
 		await _statement_first(ranch, depot)
+	elif mode == "ask":
+		await _ask(ranch, depot)
 	elif mode == "colour":
 		await _colour(ranch, depot)
 	else:
 		await _deliver(ranch, depot)
 	quit()
+
+
+## The question over one named pony (2026-12-22), Fluttershy.
+func _ask(ranch: Node, depot: CanvasLayer) -> void:
+	var slot: PlotSlot = ranch.call("plot_slots")[0]
+	if slot.is_overgrown():
+		slot.set_overgrown(false)
+	if slot.is_empty():
+		slot.build(ranch.call("_plots_catalogue").by_id(&"pen_small"))
+	for who: StringName in [&"fluttershy", &"trixie", &"derpyhooves"]:
+		(slot.get_built() as Pen).add_pony(PonyInstanceScript.create(who, 7005 + who.hash() % 1000))
+	for i in 60:
+		await process_frame
+	depot.call("open")
+	for i in 90:
+		await process_frame
+	root.get_texture().get_image().save_png(out.path_join("tiles.png"))
+	depot.call("confirm")
+	for i in 60:
+		await process_frame
+	root.get_texture().get_image().save_png(out.path_join("ask.png"))
+	print("ASK_DONE")
 
 
 func _statement(ranch: Node, depot: CanvasLayer) -> void:

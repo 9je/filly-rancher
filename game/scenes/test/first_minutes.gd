@@ -133,8 +133,12 @@ func _run() -> void:
 			Input.action_release(&"move_forward")
 			if tap <= 0.0:
 				tap = 1.6
-				_say("menu or talk: E")
-				_tap(&"interact")
+				_say("menu or talk: Enter")
+				if (ranch.get("depot_menu") as Node).call("is_confirming"):
+					_tap(&"ui_up")
+					for k in 8:
+						await _frame()
+				_tap(&"interact" if bool(ranch.get("people").call("is_talking")) else &"ui_accept")
 			continue
 		if game != null and game.phase == &"play":
 			var b: Dictionary = game.bot(true)

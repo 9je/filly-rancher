@@ -13325,7 +13325,9 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	if spawner == null or player == null:
 		return null
 	var best: Node3D = null
-	var best_d := 70.0 * 70.0
+	# The nearest, however far: a cap of 70 m left "Find a pony" pointing at nothing right after
+	# the first delivery, the next pony in open country being 95 m off (first_minutes.gd).
+	var best_d := INF
 	for p: Node3D in spawner.call("get_spawned"):
 		if not is_instance_valid(p) or p.is_in_group(&"penned"):
 			continue

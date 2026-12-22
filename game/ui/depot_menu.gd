@@ -673,7 +673,9 @@ func refresh() -> void:
 		var kind := String(p.get("kind", ""))
 		if not bool(p.get("stock", true)) and not kind.is_empty():
 			_kind_counts[kind] = int(_kind_counts.get(kind, 0)) + 1
-	_rows.columns = 2 if not ponies.is_empty() else 1
+	var asking := _tab == Tab.DELIVER and is_confirming()
+	_rows.columns = 2 if not ponies.is_empty() or asking else 1
+	_draw_asked(asking)
 	for i in lines.size():
 		var picked: bool = i == _selected and _tab != Tab.STATEMENT
 		var row: int = i if i < count else -1
@@ -698,9 +700,43 @@ func refresh() -> void:
 			_pony_tile(holder, ponies[row])
 		else:
 			_word_tile(holder, lines[i], _tab == Tab.PAY)
+			if asking:
+				holder.custom_minimum_size = PONY_TILE
 		_rows.add_child(holder)
 	_entrance.apply(_rows.get_children())
 	_fit_scroll.call_deferred()
+
+
+## WHO YOU ARE ANSWERING FOR (2026-12-22): the biggest choice in the game was two lines of words.
+## While Marigold asks, the pony herself looks out over the two answers, large, on her own coat's
+## color. Nothing says why.
+const ASKED_FACE := 230.0
+var _asked: Control = null
+
+
+func _draw_asked(asking: bool) -> void:
+	if _asked != null and is_instance_valid(_asked):
+		_asked.get_parent().remove_child(_asked)
+		_asked.queue_free()
+	_asked = null
+	var face: Texture2D = _confirming_row.get("portrait", null) if asking else null
+	if face == null:
+		return
+	var mid := CenterContainer.new()
+	mid.name = "Asked"
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate := TileStyleScript.disc(ASKED_FACE, _confirming_row.get("coat_color", PaintScript.CARD_FACE))
+	mid.add_child(plate)
+	var pic := TextureRect.new()
+	pic.texture = face
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.custom_minimum_size = Vector2(ASKED_FACE, ASKED_FACE)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(pic)
+	_scroll.get_parent().add_child(mid)
+	_scroll.get_parent().move_child(mid, _scroll.get_index())
+	_asked = mid
 
 
 ## The tiles on screen, in row order (notes included).
@@ -1486,6 +1522,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		move_selection(-1)
 	elif event.is_action(&"ui_down"):
 		move_selection(1)
+	elif is_confirming() and (event.is_action(&"ui_left") or event.is_action(&"ui_right")):
+		# The two answers stand side by side.
+		move_selection(-1 if event.is_action(&"ui_left") else 1)
 	elif event.is_action(&"ui_left"):
 		switch_tab(-1)
 	elif event.is_action(&"ui_right"):
