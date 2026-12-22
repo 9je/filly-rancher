@@ -1,31 +1,31 @@
 extends "res://char_games/char_game.gd"
-## SUNSET SHIMMER: the mirror portal. Three standing mirrors; she steps into one and comes out
-## of another, and the glass she is about to come out of ripples first. Walk into the mirror
-## that rippled and you meet her on the other side. Three rounds.
-## SHOW: she walks into the left mirror, the right one ripples, she steps out of it.
-## PLAY: she steps into a mirror, one ripples for a moment, walk into it. The wrong glass is just
-## glass: a bonk (soft miss), and the right one ripples again.
+## SUNSET SHIMMER: through the mirror. Four standing mirrors in a ring. She gallops into one and
+## the glass stays open behind her for a moment: jump in after her and you come flying out of
+## another, right on her tail, and she is off to the next. Each glass shuts sooner than the last.
+## Too slow and it closes in your face (a soft miss); she leans out, laughs, and goes in again.
+## Keep up through all of them and she lets you catch her.
+## (Rewritten 2026-12-21, N37 "sunset's game is dumb as rocks": it was "walk to the mirror that
+## is glowing", three times.)
+## SHOW: she trots into one glass and pops out of the one across from it.
 
-const ROUNDS := 3
+const MIRRORS := 4
+const RING := 6.2
 const GLASS := Color(0.62, 0.72, 0.9)
 const RIPPLE := Color(0.4, 0.95, 1.0)
+const HER_SPEED := 5.6
 
 var mirrors: Array[Vector3] = []
 var faces: Array[Vector3] = []
 var glass: Array[Node3D] = []
 var waves: Array[Sprite3D] = []
-var out_k := -1
-var in_k := 0
-var ripple_left := 0.0
-var ripple_len := 1.6
-var rounds := 0
-var armed := true
-var hidden_t := -1.0
+## run (she is off to `cur`), open (its glass is open behind her), shut (it closed on you)
+var st: StringName = &"run"
+var st_t := 0.0
+var cur := 0
+var open_len := 3.0
+var hops := 0
+var need := 4
 var _shown := 0
-var _bot_stage := 0
-var _bot_k := -1
-
-
 var _set_up := false
 
 
@@ -42,118 +42,137 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	show_seconds = 7.0
-	timeout = 30.0
+	show_seconds = 4.6
+	timeout = 32.0
+	open_len = by_tier(3.0, 2.5, 2.1)
+	need = by_tier(4, 5, 6)
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
-	var toward := player.global_position - her
+	var mid := arena(RING + 1.0)
+	var toward := player.global_position - mid
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
-	var across := toward.cross(Vector3.UP)
-	# The mirrors stand on open ground (never through a trunk).
-	var mid := arena(6.0)
-	for i in 3:
-		var off := float(i - 1)
-		# A shallow arc, the middle one set back, all facing the player.
-		var at := open_spot(mid + across * off * 3.6 - toward * (0.8 if i == 1 else 0.0), 1.0)
-		var face := (toward - across * off * 0.25).normalized()
+	for i in MIRRORS:
+		# On the diagonals, so none stands between you and the ring as you walk up.
+		var out := toward.rotated(Vector3.UP, TAU * (i + 0.5) / MIRRORS)
+		var at := open_spot(mid + out * RING, 1.1, 5.0, mirrors, 4.0)
+		var face := mid - at
+		face.y = 0.0
+		face = face.normalized() if face.length() > 0.5 else -out
 		mirrors.append(at)
 		faces.append(face)
 		_build_mirror(at, face)
-	pony_to(_front(0), 3.5)
+	pony_to(_front(1), 4.0)
 
 
-func demo(_d: float, st: float) -> void:
-	if _shown == 0 and pony != null and (flat(pony.global_position, _front(0)) < 0.7 or st > 2.6):
+func demo(_d: float, s: float) -> void:
+	_animate()
+	if _shown == 0 and (flat(pony.global_position, _front(1)) < 0.8 or s > 2.4):
 		_shown = 1
-		pony_to(mirrors[0], 2.5)
-	elif _shown == 1 and st >= 3.0:
+		cur = 1
+		_vanish(1)
+	elif _shown == 1 and s >= 3.0:
 		_shown = 2
-		_vanish(0)
-	elif _shown == 2 and st >= 3.4:
-		_shown = 3
-		_ripple(2, 1.4)
-	elif _shown == 3 and st >= 4.6:
-		_shown = 4
-		_appear(2)
-		say("This way!")
-	elif _shown == 4 and st >= 5.4:
-		_shown = 5
-		pony_to(mirrors[1], 2.5)
+		_flash(3)
+		_appear(3)
+		say("Keep up!")
 
 
 func start_play() -> void:
-	in_k = 1
-	_vanish(1)
-	_next_round()
+	_run_to(_next(3))
 
 
 func step(delta: float, _dist: float) -> void:
-	_animate(delta)
-	if ripple_left > 0.0:
-		ripple_left -= delta
-	if hidden_t > 0.0:
-		hidden_t -= delta
-		if hidden_t <= 0.0:
-			_vanish(in_k)
-			_next_round()
+	st_t += delta
+	_animate()
+	match st:
+		&"run":
+			# In she goes (or, held up on the way for any reason, in she goes anyway).
+			if flat(pony.global_position, _front(cur)) < 0.8 or st_t > 4.0:
+				_vanish(cur)
+				st = &"open"
+				st_t = 0.0
+		&"open":
+			if _through(cur):
+				_follow()
+			elif st_t > _window():
+				st = &"shut"
+				st_t = 0.0
+				sound(&"delivery_thud", mirrors[cur])
+				fail()
+		&"shut":
+			if st_t > 1.0 and not pony.visible:
+				_appear(cur)
+				pony_act(&"laugh")
+			if st_t > 2.0:
+				_run_to(cur)
+
+
+## How long this glass stays open: a little less after every one you make.
+func _window() -> float:
+	return open_len * (1.0 - 0.07 * hops) * (1.6 if eased else 1.0)
+
+
+## You come out of another glass at the pace you went in, the lens turned with you.
+func _follow() -> void:
+	hops += 1
+	var e := _next(cur)
+	_flash(cur)
+	_flash(e)
+	var speed := maxf(player_speed(), 3.0)
+	player.global_position = _front(e) + faces[e] * 0.7 + Vector3(0, 0.1, 0)
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = faces[e] * speed
+	var yaw := atan2(-faces[e].x, -faces[e].z)
+	if player.has_method("face"):
+		player.call("face", yaw)
+	var r := _find_rig() if is_inside_tree() else null
+	if r != null and r.has_method("reset_look"):
+		r.call("reset_look", yaw)
+	_appear(e, 2.6)
+	if hops >= need:
+		say("Okay! You got me.")
+		win()
 		return
-	if not armed:
-		var near := false
-		for i in 3:
-			if flat(player.global_position, _front(i)) < 1.6:
-				near = true
-		armed = not near
-		return
-	for i in 3:
-		if flat(player.global_position, _front(i)) < 0.9 and _into(i):
-			armed = false
-			if i == out_k:
-				_appear(i)
-				rounds += 1
-				out_k = -1
-				sound(&"sparkle", mirrors[i])
-				if rounds >= ROUNDS:
-					win()
-					return
-				# She hops back into another glass for the next round.
-				in_k = (i + 1 + randi() % 2) % 3
-				pony_to(mirrors[in_k], 3.0)
-				hidden_t = 1.6
-			else:
-				_bonk(i)
-			return
+	_run_to(_next(e))
+
+
+## Any glass but `k`.
+func _next(k: int) -> int:
+	return (k + 1 + randi() % (MIRRORS - 1)) % MIRRORS
+
+
+func _run_to(k: int) -> void:
+	cur = k
+	st = &"run"
+	st_t = 0.0
+	pony.visible = true
+	pony_to(_front(k), HER_SPEED)
 
 
 func reset_round() -> void:
-	# The right glass ripples again.
-	_ripple(out_k, ripple_len)
+	pass
 
 
 func make_easier() -> void:
-	ripple_len = 4.0
-	if ripple_left > 0.0:
-		ripple_left = ripple_len
+	pass
+
+
+func can_act() -> bool:
+	return false
 
 
 func bot(want_win: bool) -> Dictionary:
-	if not _set_up:
+	if not _set_up or phase != &"play":
 		return {}
-	if phase != &"play" or out_k < 0 or hidden_t > 0.0:
+	if not want_win:
 		return {"to": player.global_position}
-	var k := out_k if want_win else (out_k + 1) % 3
-	if k != _bot_k:
-		_bot_k = k
-		_bot_stage = 0
-	var stand := _front(k) + faces[k] * 2.4
-	if _bot_stage == 0:
-		if flat(player.global_position, stand) < 0.3:
-			_bot_stage = 1
-		return {"to": stand}
-	if not armed or flat(player.global_position, _front(k)) < 0.4:
-		_bot_stage = 0
-	return {"to": _front(k) - faces[k] * 0.3}
+	if st == &"run":
+		# On her tail, not through a glass that is still shut.
+		return {"to": _front(cur) + faces[cur] * 1.4, "look": _front(cur) + Vector3(0, 1, 0)}
+	if st == &"open":
+		return {"to": mirrors[cur] - faces[cur] * 0.6, "look": mirrors[cur] + Vector3(0, 1, 0)}
+	return {"to": _front(cur) + faces[cur] * 2.0}
 
 
 # --- pieces ---------------------------------------------------------------------------
@@ -162,11 +181,16 @@ func _front(i: int) -> Vector3:
 	return on_ground(mirrors[i] + faces[i] * 0.5)
 
 
-## Walking toward the glass (not strolling past it).
-func _into(i: int) -> bool:
+## Are you at glass `i`, inside its frame, and going in (not strolling past it)?
+func _through(i: int) -> bool:
+	var rel := player.global_position - mirrors[i]
+	rel.y = 0.0
+	var deep := rel.dot(faces[i])
+	if deep > 0.7 or deep < -0.8 or (rel - faces[i] * deep).length() > 0.95:
+		return false
 	var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
 	v.y = 0.0
-	return v.dot(-faces[i]) > 1.0
+	return v.dot(-faces[i]) > 0.8
 
 
 func _build_mirror(at: Vector3, face: Vector3) -> void:
@@ -183,57 +207,42 @@ func _build_mirror(at: Vector3, face: Vector3) -> void:
 	waves.append(w)
 
 
-func _ripple(k: int, secs: float) -> void:
-	if k < 0:
-		return
-	out_k = k
-	ripple_left = secs
-	sound(&"sparkle", mirrors[k])
-
-
-func _animate(_delta: float) -> void:
-	for i in 3:
-		var on := i == out_k and ripple_left > 0.0
+## An open glass burns bright and its ring of light draws in as it closes; the rest are glass.
+func _animate() -> void:
+	for i in MIRRORS:
+		var on := i == cur and st == &"open" and phase == &"play"
 		var w := waves[i]
 		w.visible = on
 		if on:
-			var ph := fmod(t * 1.6, 1.0)
-			var s := 0.4 + ph * 1.1
-			w.scale = Vector3(s, s * 1.4, 1.0) * 0.95
-			w.modulate.a = 1.0 - ph * 0.6
-			tint(glass[i], RIPPLE, 0.55 + 0.3 * sin(t * 10.0))
+			var left := clampf(1.0 - st_t / _window(), 0.0, 1.0)
+			w.scale = Vector3(0.25 + 0.95 * left, 0.35 + 1.3 * left, 1.0)
+			w.modulate.a = 1.0
+			tint(glass[i], RIPPLE, 0.6 + 0.5 * left + 0.15 * sin(t * 12.0))
 		else:
 			tint(glass[i], GLASS, 0.15)
 
 
-func _vanish(k: int) -> void:
-	if pony != null:
-		pony.visible = false
-		pony.global_position = mirrors[k] - faces[k] * 0.6
+func _flash(k: int) -> void:
 	sound(&"sparkle", mirrors[k])
-	tint(glass[k], RIPPLE, 1.2)
+	for j in 2:
+		var r := glow_sprite(&"ring", mirrors[k] + faces[k] * 0.15 + Vector3(0, 1.35, 0), 1.0, RIPPLE)
+		var tw := r.create_tween()
+		tw.tween_interval(0.12 * j)
+		tw.tween_property(r, "scale", Vector3.ONE * 3.0, 0.5).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(r, "modulate:a", 0.0, 0.5)
+		tw.tween_callback(r.queue_free)
 
 
-func _appear(k: int) -> void:
-	ripple_left = 0.0
-	if pony != null:
-		pony.global_position = _front(k) + faces[k] * 0.4
-		pony.visible = true
-		pony_face(_front(k) + faces[k] * 3.0)
-		pony_act(&"hop")
+func _vanish(k: int) -> void:
+	pony.visible = false
+	pony_to(pony.global_position, 1.0)
+	pony.global_position = on_ground(mirrors[k] - faces[k] * 0.8)
+	_flash(k)
 
 
-func _next_round() -> void:
-	var k := randi() % 3
-	if k == in_k:
-		k = (k + 1) % 3
-	_ripple(k, ripple_len)
-
-
-func _bonk(i: int) -> void:
-	sound(&"delivery_thud", mirrors[i])
-	var g := glass[i]
-	var tw := g.create_tween()
-	tw.tween_property(g, "scale", Vector3(1.06, 1.03, 1.0), 0.06)
-	tw.tween_property(g, "scale", Vector3.ONE, 0.12)
-	fail()
+## Out of glass `k`, `ahead` metres clear of it.
+func _appear(k: int, ahead := 0.5) -> void:
+	pony.global_position = on_ground(_front(k) + faces[k] * ahead)
+	pony.visible = true
+	pony_face(pony.global_position + faces[k])
+	pony_act(&"hop")
