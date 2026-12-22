@@ -2,7 +2,7 @@
 """Fluttershy's strays (game/world/strays.gd), synthesized, no recordings: jingle (the little bell
 on a tag), knock (three polite knocks), creak (a door that has never been opened), groan (a house
 making up its mind), slam (the whole front of it, flat on the grass), pop (a board out of its
-hole). Writes 44.1 kHz mono 16-bit WAVs to game/assets/audio/scenes/strays/."""
+hole), pat (a bunny landing on grass: soft, small, no pitch to it). Writes 44.1 kHz mono 16-bit WAVs to game/assets/audio/scenes/strays/."""
 import os
 import wave
 import numpy as np
@@ -106,4 +106,12 @@ write("slam", x, .9)
 q = t(.2)
 x = np.sin(2 * np.pi * np.cumsum(260 + 500 * q / .2) / SR) * np.exp(-q / .05) + thunk(320, .03, .2) * .5
 write("pop", x, .5)
+
+# Two little feet on grass: a breath of low noise, and the blades it bends.
+q = t(.13)
+x = noise(.13, 90, 420) * (1 - np.exp(-q / .003)) * np.exp(-q / .022)
+x /= np.max(np.abs(x))
+g = noise(.13, 1400, 4200) * (1 - np.exp(-q / .008)) * np.exp(-q / .03)
+x += .3 * g / np.max(np.abs(g))
+write("pat", x, .3)
 print("STRAY_SFX_OK")
