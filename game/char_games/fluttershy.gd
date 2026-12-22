@@ -166,7 +166,7 @@ func demo(_d: float, st: float) -> void:
 	var at: Vector3 = (b.node as Node3D).global_position
 	if _demo == 0:
 		_demo = 1
-		say("Slowly now...")
+		say("Oh! The poor little thing...")
 		pony_to(home.lerp(at, 0.62), 2.4)
 	elif _demo == 1 and st >= 1.5:
 		_demo = 2
@@ -226,7 +226,7 @@ func step(_delta: float, dist: float) -> void:
 	if got >= NEED:
 		if not _coming:
 			_coming = true
-			say("You... you're so gentle.")
+			say("There, there. You're safe now.")
 			show_mood(&"happy", 6.0)
 		if dist > 2.4:
 			if not pony.call("is_dashing"):
@@ -279,7 +279,7 @@ func _bolt(b: Dictionary) -> void:
 	scene_cue(&"pinkie_squeak", -6.0, 1.7)
 	puff(n.global_position + Vector3(0, 0.2, 0), 0.9, Color(0.85, 0.95, 0.7, 0.7))
 	if misses < 2:
-		say("Oh! Shh, it's all right...")
+		say("Eep!")
 	fail()
 
 

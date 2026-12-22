@@ -917,7 +917,14 @@ func open_spot(p: Vector3, need := 1.0, reach := 10.0, from: Array[Vector3] = []
 			else:
 				return on_ground(c)
 		r += 1.0
+	# Everything near was round the back of a house: nearer the middle, where you can walk to it
+	# (reel 2026-12-22: Rarity's gem lay behind one, and nothing said so).
 	if cut_off != Vector3.INF:
+		for k: float in [0.8, 0.65, 0.5, 0.35]:
+			for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]:
+				var c := mid + ((p - mid) * Vector3(1, 0, 1)).rotated(Vector3.UP, turn) * k
+				if is_open(c, need) and is_level(c) and not crowded.call(c) and open_line(mid, c):
+					return on_ground(c)
 		return cut_off
 	return steep if steep != Vector3.INF else on_ground(p)
 

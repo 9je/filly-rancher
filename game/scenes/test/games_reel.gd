@@ -60,16 +60,25 @@ func _clear_herd(keep: Node = null) -> void:
 			p.queue_free()
 
 
+var shown: Node3D
+var faces: PackedStringArray = []
+
+
 func _snap(k: int) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	var w := int(arg.get("wide", "640"))
 	img.resize(w, w * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
 	img.save_jpg(String(arg.out).path_join("%02d_%d.jpg" % [row, k]), 0.9)
+	# The face she has on in this shot, and why not if she has none.
+	if is_instance_valid(shown):
+		var a: Object = shown.get("_acting")
+		faces.append("%d:%s" % [k, a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
 
 
 func _play(id: StringName, where: String) -> void:
-	var data: PonyData = load("res://data/ponies/%s.tres" % id)
+	# (Pinkamena is Pinkie, met sad: her own game, the same pony.)
+	var data: PonyData = load("res://data/ponies/%s.tres" % ("pinkiepie" if id == &"pinkamena" else String(id)))
 	var sp: Node = ranch.get("spawner")
 	var night := id in [&"twilight", &"nightlight", &"pinkamena"]
 	(ranch.get("_world") as Object).call("set_elapsed", float(arg.get("elapsed", "950" if night else "200")))
@@ -89,10 +98,16 @@ func _play(id: StringName, where: String) -> void:
 	pony.collision_layer = LayersScript.PONY
 	pony.collision_mask = LayersScript.PONY_WALKABLE
 	pony.position = at + Vector3(0, 0.1, 0)
+	# As the spawner makes them: without it she never notices you, and so wears no face.
+	(pony.get_node(^"DetectionArea") as Area3D).collision_mask = LayersScript.PLAYER
 	ranch.add_child(pony)
 	pony.call("setup", data)
+	if id == &"pinkamena":
+		pony.set_meta(&"sad_pinkie", true)
 	pony.set(&"trust_engaged", true)
 	pony.set(&"scene_hold", true)
+	shown = pony
+	faces.clear()
 	var g: Node3D = CharGames.make(id)
 	g.set(&"pony", pony)
 	g.set(&"player", player)
@@ -117,6 +132,8 @@ func _play(id: StringName, where: String) -> void:
 	var late := arg.has("late")
 	var wrong := float(arg.get("wrong", "0"))
 	var stood := 0.0
+	var round_t := 0.0
+	var round_way := 1.0
 	var won_t := -1.0
 	while t < float(arg.get("limit", "45")):
 		await physics_frame
@@ -160,6 +177,13 @@ func _play(id: StringName, where: String) -> void:
 		var d := to - player.global_position if to != Vector3.INF else Vector3.ZERO
 		d.y = 0.0
 		if d.length() > 0.2 and (waiting or g.get(&"phase") == &"play"):
+			# Something in the way: round it, one side and then the other, as anypony would.
+			if stood > 0.7 and round_t <= 0.0:
+				round_t = 1.1
+				round_way = -round_way
+			if round_t > 0.0:
+				round_t -= DT
+				d = d.rotated(Vector3.UP, 1.3 * round_way)
 			var yaw := lerp_angle(rig.global_rotation.y, atan2(-d.x, -d.z), minf(1.0, DT * 10.0))
 			if not bool(rig.call("is_framing")):
 				rig.global_rotation.y = yaw
@@ -189,6 +213,7 @@ func _play(id: StringName, where: String) -> void:
 	Input.action_release(&"move_forward")
 	Input.action_release(&"jump")
 	print("REEL %d %s at %.0f,%.0f %s %.1f s misses %d stuck %.1f" % [row, id, at.x, at.z, "won" if won_t >= 0.0 else "LOST", won_t if won_t >= 0.0 else t, int(g.get(&"misses")), stood])
+	print("REEL   faces ", " ".join(faces))
 	if won_t < 0.0:
 		print("REEL   lost at %s phase %s pony %s bot %s" % [player.global_position.snapped(Vector3.ONE * 0.1), g.get(&"phase"), pony.global_position.snapped(Vector3.ONE * 0.1), g.call("bot", true)])
 	g.free()
