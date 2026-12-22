@@ -126,7 +126,10 @@ func _boot() -> void:
 				and _story().call("has_flag", "cine_derpyhooves"):
 			break
 	_story().call("set_flag", "has_scoop")
-	print("VISIT_BOOTED %d" % Engine.get_process_frames())
+	# The creator is confirmed above while the shader tour still runs behind the loading screen,
+	# and the tour then puts back the pause it found (the creator's).
+	print("VISIT_BOOTED %d paused %s" % [Engine.get_process_frames(), paused])
+	paused = false
 
 
 func _story() -> Object:
