@@ -240,7 +240,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		PonyWings.set_spread(rd.body, true)
 		# Hovering: legs hang loose, half the flying pose.
 		fly_pose.influence = 0.4
-		rd.express(&"smug", 0.2)
+		rd.express(&"cocky", 0.2)
 		# Quiet, under her line, and gone when she is (take 6: "the flap noise is loud").
 		flap_snd["p"] = SceneSound.bed(world, &"wing_flaps", -14.0, 0.3)
 		# Hovering, never still: a slow bob on the wingbeat (take 5: "her movement still a bit
@@ -255,7 +255,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		wings.influence = 1.0
 		PonyWings.set_spread(rd.body, true)
 		fly_pose.influence = 0.4
-		rd.express(&"determined", 0.1)
+		rd.express(&"cocky", 0.1)
 		rd.speak("rainbowdash/keepup", "Come on, keep up!", st.cin)
 		var tw := rd.create_tween()
 		tw.tween_interval(1.15)

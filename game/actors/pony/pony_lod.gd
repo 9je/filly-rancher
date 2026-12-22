@@ -113,12 +113,28 @@ static func _take_baked(job: Dictionary) -> Variant:
 	return out
 
 
-## What the baked chain was made from: surfaces, their vertex and index counts, the box.
+## What the baked chain was made from: surfaces, their vertex and index counts, the box, the face
+## shapes (a model re-exported with expressions keeps every count: 2026-12-22, a chain without
+## them would have taken her face away the moment it swapped in).
 static func _fingerprint(mesh: ArrayMesh) -> String:
 	var parts: Array[String] = [str(mesh.get_aabb())]
+	var shapes: Array[String] = []
+	for b in mesh.get_blend_shape_count():
+		shapes.append(mesh.get_blend_shape_name(b))
+	if not shapes.is_empty():
+		parts.append("%d:%s" % [shapes.size(), "|".join(shapes).md5_text().left(8)])
 	for s in mesh.get_surface_count():
 		parts.append("%d/%d" % [mesh.surface_get_array_len(s), mesh.surface_get_array_index_len(s)])
 	return ",".join(parts)
+
+
+## Is there a chain on disk made from `mesh` as it is now?
+static func is_baked(mesh: ArrayMesh) -> bool:
+	var path := baked_path(_key(mesh))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return false
+	var had := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+	return had != null and had.get_meta(&"source", "") == _fingerprint(mesh)
 
 
 ## Build `mesh`'s chain here and save it without materials. False if it could not be read

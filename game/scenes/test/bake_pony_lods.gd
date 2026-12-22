@@ -1,7 +1,7 @@
 extends SceneTree
 ## BAKE EVERY PONY MODEL'S LOD CHAINS (actors/pony/pony_lod.gd BAKE_DIR). Every model a pony can
 ## wear (data/ponies model_path, the donor bodies under DonorTable.MODEL_DIR), each mesh not yet
-## baked. Needs the real renderer (the arrays are read back from it): run through the GPU runner.
+## baked, or baked from an older export. RUN IT AFTER EVERY pony model re-export + import. Needs the real renderer (the arrays are read back from it): run through the GPU runner.
 ##   BAKE model=<> meshes=<n> baked=<n>   then BAKE_DONE total=<n> ms=<n>
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const DonorTableScript := preload("res://systems/donor_table.gd")
@@ -38,7 +38,7 @@ func _run() -> void:
 			if m == null or m.resource_path.is_empty():
 				continue
 			meshes += 1
-			if ResourceLoader.exists(PonyLodScript.baked_path(m.resource_path)):
+			if PonyLodScript.is_baked(m):
 				continue
 			if PonyLodScript.bake(m):
 				baked += 1

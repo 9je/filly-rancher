@@ -155,6 +155,12 @@ static func style(root: Node, category: StringName = &"prop", cache: Variant = n
 						_keep_pastel(out, src as StandardMaterial3D)
 						if src.resource_name == "body":
 							out.set_shader_parameter(&"mouth_rect", MOUTH_RECT)
+						# The Mane Six's rig: a hot pink mouth and an orange tongue (owner 2026-12-22,
+						# "mouth too"). The same dark red and pink the others have.
+						elif src.resource_name == "Base_Mouth":
+							out.set_shader_parameter(&"albedo", Color(0.2, 0.03, 0.07))
+						elif src.resource_name == "Base_Tongue":
+							out.set_shader_parameter(&"albedo", Color(0.96, 0.5, 0.6))
 						elif src.resource_name == "tongue":
 							# The donors' orange tongue; the show's is pink.
 							out.set_shader_parameter(&"hue_remap", Vector4(0.08, 0.14, 0.95, 0.0))

@@ -23,7 +23,7 @@ const FACES := {
 	&"neutral": {},
 	&"happy": {&"MouthGrin": 0.55, &"DelightBrows": 0.5},
 	&"grin": {&"MouthGrin": 1.0, &"Cheeks": 0.35, &"DelightBrows": 0.8},
-	&"laugh": {&"CloseEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.45, &"DelightBrows": 1.0},
+	&"laugh": {&"CloseEyes": 1.0, &"HappyEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.36, &"DelightBrows": 1.0},
 	&"deadpan": {&"LidLowerer": 1.0, &"CloseEyes": 0.28, &"MouthPuckerer": 0.2},
 	&"deadpan_warm": {&"LidLowerer": 1.0, &"CloseEyes": 0.24, &"MouthSmirk": 0.3},
 	&"gasp": {&"JawOpen": 0.6, &"MouthO": 1.0, &"SurpriseBrows": 1.0},
@@ -41,6 +41,8 @@ const FACES := {
 	## Out in the valley (Pony._field_face): the half-lidded look, and asleep.
 	&"coy": {&"LidLowerer": 0.6, &"MouthSmirk": 0.7, &"SarcasmBrows": 0.5},
 	&"asleep": {&"CloseEyes": 1.0, &"MouthCurve": 0.3},
+	## A dare (Rainbow Dash): the smirk shape lifts one corner only, and is lost from her other side.
+	&"cocky": {&"MouthGrin": 0.8, &"LidLowerer": 0.5, &"SarcasmBrows": 0.8, &"FocusedBrows": 0.4},
 	&"determined": {&"LidLowerer": 0.25, &"MouthSmirk": 0.5, &"FocusedBrows": 1.0},
 }
 
@@ -93,6 +95,16 @@ var own_lid_color := false
 ## now and then anyway, since her mesh may be swapped for its LOD'd copy (pony_lod.gd).
 var _irises: Array[MeshInstance3D] = []
 var _irises_hidden := false
+## Their eyeballs: lash black behind a shut lid, so the nick the lids leave at the inner corner
+## is the end of the lash line (white, it was a chip; gone, a hole through her head).
+var _whites: Array[MeshInstance3D] = []
+var _white_mats := {}
+## The Mane Six's rig shuts her eyes DOWN, asleep; laughing, the show's curve up (owner
+## 2026-12-22, "all the laugh eyes are a little weird"). Their export has HappyEyes for that, in
+## place of CloseEyes; the PonySFM heads get the same curve from CloseEyes with Cheeks.
+var _happy_eyes := false
+## Their top teeth, shown on a grin or a laugh only (PonyVisuals hides them on a resting mouth).
+var _teeth: Array[MeshInstance3D] = []
 var _written := {}
 var _written_ago := 0.0
 const REWRITE := 0.5
@@ -114,8 +126,12 @@ func _ready() -> void:
 	_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
 	var root := get_parent()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if String(mi.name).begins_with("Base_Iris") and mi.visible:
+		if (String(mi.name).begins_with("Base_Iris") or String(mi.name).begins_with("Base_EyeH")) and mi.visible:
 			_irises.append(mi)
+		elif String(mi.name).begins_with("Base_Eye") and mi.mesh != null:
+			_whites.append(mi)
+		if String(mi.name).begins_with("Base_TeethUpper"):
+			_teeth.append(mi)
 		if mi.mesh == null or mi.get_blend_shape_count() == 0:
 			continue
 		var idx := {}
@@ -129,6 +145,7 @@ func _ready() -> void:
 				corr.append([i, parts])
 			else:
 				idx[StringName(_base(n))] = i
+		_happy_eyes = _happy_eyes or idx.has(&"HappyEyes")
 		_meshes.append(mi)
 		_index.append(idx)
 		_correct.append(corr)
@@ -147,6 +164,10 @@ func drop() -> void:
 	for iris in _irises:
 		if _irises_hidden and is_instance_valid(iris):
 			iris.visible = true
+	_shut_whites(false)
+	for t in _teeth:
+		if is_instance_valid(t):
+			t.visible = false
 	if _face != null:
 		_face.flex_face = false
 	queue_free()
@@ -266,6 +287,9 @@ func _process(delta: float) -> void:
 		_now[b] = lerpf(float(_from.get(b, 0.0)), float(_to.get(b, 0.0)), k)
 	# Blinks: skipped while the face already has her eyes shut.
 	var shut := float(_now.get(&"CloseEyes", 0.0))
+	var happy := float(_now.get(&"HappyEyes", 0.0)) if _happy_eyes else 0.0
+	if happy > 0.0:
+		_now[&"CloseEyes"] = shut * (1.0 - happy)
 	if _blink_phase < 0.0:
 		_blink_left -= delta
 		if _blink_left <= 0.0 and shut < 0.5 and blinks:
@@ -276,7 +300,7 @@ func _process(delta: float) -> void:
 			_blink_phase = -1.0
 			_blink_left = _rng.randf_range(blink_interval.x, blink_interval.y)
 		else:
-			_now[&"CloseEyes"] = maxf(shut, sin(_blink_phase * PI))
+			_now[&"CloseEyes"] = maxf(shut, sin(_blink_phase * PI)) * (1.0 - happy)
 	if _env_t >= 0.0:
 		_env_t += delta
 		var j := int(_env_t * ENV_RATE)
@@ -344,13 +368,17 @@ func _write() -> void:
 		for m in _eye_mats:
 			m.set_shader_parameter(&"lid", shut)
 	# The Blender ponies' irises are meshes of their own, floating off the eyeball: a sliver of
-	# them showed at the corner of a shut lid.
-	var hide := float(_now.get(&"CloseEyes", 0.0)) > 0.7
+	# them, and of the white, showed at the corner of a shut lid.
+	var hide := float(_now.get(&"CloseEyes", 0.0)) > 0.7 or (_happy_eyes and float(_now.get(&"HappyEyes", 0.0)) > 0.7)
+	for t in _teeth:
+		if is_instance_valid(t):
+			t.visible = float(_now.get(&"MouthGrin", 0.0)) > 0.6
 	if hide != _irises_hidden:
 		_irises_hidden = hide
 		for iris in _irises:
 			if is_instance_valid(iris):
 				iris.visible = not hide
+		_shut_whites(hide)
 	for m in _meshes.size():
 		var mi := _meshes[m]
 		var idx: Dictionary = _index[m]
@@ -363,6 +391,36 @@ func _write() -> void:
 				if w <= 0.0:
 					break
 			mi.set_blend_shape_value(c[0], w)
+
+
+static var _lash_mats: Array[StandardMaterial3D] = []
+
+
+func _shut_whites(on: bool) -> void:
+	if _whites.is_empty() or (not on and _white_mats.is_empty()):
+		return
+	if _lash_mats.is_empty():
+		for c in [ToonStyler.LASH_COLOR, Color(0, 0, 0, 0)]:
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_color = c
+			if c.a < 1.0:
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_lash_mats.append(m)
+	for mi in _whites:
+		if not is_instance_valid(mi) or mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var key := [mi, i]
+			if on:
+				if not _white_mats.has(key):
+					_white_mats[key] = mi.get_surface_override_material(i)
+				# The first surface is the eyeball, the next its glass.
+				mi.set_surface_override_material(i, _lash_mats[mini(i, 1)])
+			elif _white_mats.has(key):
+				mi.set_surface_override_material(i, _white_mats[key])
+	if not on:
+		_white_mats.clear()
 
 
 static func _shape_name(mi: MeshInstance3D, i: int) -> String:
