@@ -89,17 +89,6 @@ func next_model(spawner: Node, owned: Dictionary) -> String:
 	return "" if all.is_empty() else all[0]
 
 
-## Her record, for putting her body together ahead on a worker (PonyVisuals.order); or null.
-func next_data(spawner: Node, owned: Dictionary) -> PonyData:
-	var r := _ranch()
-	if r == null or spawner == null or not RnlLayout.active:
-		return null
-	for id: StringName in CanonSpots.ids():
-		if _due(r, spawner, owned, _story(), id):
-			return load("res://data/ponies/%s.tres" % String(id)) as PonyData
-	return null
-
-
 ## The models of everypony place_all() would put out now (the first `limit` of them; 0 is all).
 func due_models(spawner: Node, owned: Dictionary, limit := 0) -> Array[String]:
 	var out: Array[String] = []

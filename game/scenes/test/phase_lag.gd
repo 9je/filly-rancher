@@ -26,6 +26,8 @@ var _path: Array[Vector3] = []
 var _walked := 0.0
 var _go := false
 var _told := {}
+var _watching := ""
+var _since := 0
 
 
 func _initialize() -> void:
@@ -102,6 +104,8 @@ func _who(n: Node, into: Dictionary) -> void:
 			and not (p is CharacterBody3D):
 		p = p.get_parent()
 	into[String(p.name)] = int(into.get(String(p.name), 0)) + 1
+	if into == _came and n is CharacterBody3D and _watching != "":
+		print("PLAG_STANDS %s +%.1fs %s" % [_watching, (Time.get_ticks_msec() - _since) / 1000.0, n.name])
 	# Who called, once per kind of newcomer.
 	var key := "%s/%s" % [p.name, n.get_script().resource_path.get_file() if n.get_script() != null else n.get_class()]
 	if into == _came and not _told.has(key) and _told.size() < 60 and _go:
@@ -206,6 +210,8 @@ func _watch(what: String, secs: float) -> void:
 	_rows.clear()
 	var t0 := Time.get_ticks_msec()
 	var shot := false
+	_watching = what
+	_since = t0
 	while Time.get_ticks_msec() - t0 < secs * 1000.0:
 		await process_frame
 		if not shots.is_empty() and not shot and Time.get_ticks_msec() - t0 > 12000:

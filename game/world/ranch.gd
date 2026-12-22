@@ -6036,7 +6036,12 @@ func _canon_body_ready() -> void:
 	var path := String(hunt.canon.call("next_model", spawner, owned))
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return
-	_canon_next = hunt.canon.call("next_data", spawner, owned)
+	# The same first one that next_model() answered for.
+	var story: Variant = hunt.canon.call("_story")
+	for id: StringName in CanonSpots.ids():
+		if hunt.canon.call("_due", self, spawner, owned, story, id):
+			_canon_next = load("res://data/ponies/%s.tres" % String(id)) as PonyData
+			break
 	_canon_next_model = path
 	if _canon_next != null:
 		PonyVisuals.order(_canon_next, path)
