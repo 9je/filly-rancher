@@ -184,7 +184,7 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	// A four-point star: a soft disc pinched along the diagonals.
-	float ang = atan(p.y, p.x);
+	float ang = atan(p.y, p.x + 0.00001);
 	float pinch = 0.55 + 0.45 * pow(abs(cos(ang * 2.0)), 3.0);
 	float star = smoothstep(0.95 * pinch, 0.75 * pinch, r);
 	float core = smoothstep(0.32, 0.12, r);
@@ -210,8 +210,9 @@ uniform float strength = 1.0;
 
 void fragment() {
 	// Bright at the foot, gone at the top; soft at the silhouette edges.
+	// UV.y is clamped: a hair under 0 at the rim, pow() made NaN, and bloom a white disc of it.
 	float up = clamp(1.0 - UV.y, 0.0, 1.0);
-	float rise = smoothstep(0.0, 0.12, UV.y) * pow(UV.y, 0.6);
+	float rise = smoothstep(0.0, 0.12, UV.y) * pow(clamp(UV.y, 0.0, 1.0), 0.6);
 	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.5);
 	float shimmer = 0.85 + 0.15 * sin(UV.y * 40.0 - TIME * 3.0);
 	vec3 tint = mix(vec3(1.0, 0.86, 0.55), vec3(0.85, 0.75, 1.0), up);

@@ -3,7 +3,7 @@ extends RefCounted
 ## Both sisters live on the ranch. Pinkie is at her pen gate, mid-snack, a crate of cupcakes.
 ## Maud walks up. The menace is the monotone and the camera: low, slow, a long silence, Pinkie
 ## frozen with her cheeks full. "You. Flock of Seagulls." Nothing. A
-## hoof comes up, slowly... with a rock on it. "Brought you a rock." "Aww, MAUD!"
+## hoof comes up, slowly... with a rock on it. "Brought you a rock." "I LOVE it!"
 
 const GameProps := preload("res://world/game_props.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -157,7 +157,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			# body hid the rock: take 3).
 			return {"from": two + c * 3.6 + Vector3(0, 1.1, 0), "look": rp.lerp(two + Vector3(0, 1.25, 0), 0.7)},
 		"ease": "hold", "time": 3.8, "fov": 40.0, "dof": "look"}
-	# 9. Pinkie: "Aww, MAUD!"
+	# 9. Pinkie: "I LOVE it!"
 	var aww := {"from": pk_face + c * 2.4 + u * 0.5 + Vector3(0, -0.05, 0), "ease": "hold",
 		"look": pk_face + Vector3(0, -0.05, 0), "time": 3.0, "fov": 36.0, "dof": "look"}
 	# 10. Wide: Pinkie bouncing, Maud as she was.
@@ -245,7 +245,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(0.55)
 		tw.tween_callback(func() -> void:
 			pk.express(&"laugh", 0.12)
-			Kit.say(pk, "pinkiepie/aww", "Aww, MAUD!", st.cin)
+			Kit.say(pk, "pinkiepie/aww", "I LOVE it!", st.cin)
 			pk.squash(Vector3(0, 1, 0), 0.12, 0.5)
 			Kit.cue(world, &"party_pop", -6.0, 1.1))
 	after["call"] = func() -> void:

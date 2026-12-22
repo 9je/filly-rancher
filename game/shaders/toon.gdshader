@@ -357,6 +357,9 @@ void fragment() {
 			float bw = clamp((COLOR.r + COLOR.g + COLOR.b) / 3.0, 0.0, 1.0);
 			if (blend_crisp) {
 				bw = smoothstep(0.42, 0.58, bw);
+				// No bare earth on a steep bank: the map has lone painted corners up the hills, and
+				// each showed as a tan diamond hung on the green.
+				bw *= smoothstep(0.80, 0.88, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 			}
 			tc = mix(tc, texture(blend_texture, UV * blend_uv_scale), bw);
 		}

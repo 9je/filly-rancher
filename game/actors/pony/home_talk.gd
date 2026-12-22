@@ -18,6 +18,7 @@ const LINES := {
 	&"rarity": ["Darling! Your mane. We'll talk.", "Hay again? How... rustic.", "Gray is NOT my color."],
 	&"twilight": ["I made a checklist about you!", "Is it Tuesday? I lost Tuesday.", "Nopony ever writes back."],
 	&"pinkiepie": ["Hi! Hi! Hi! That's three!", "I hid a cake. I forget where!", "Do gray ponies like parties?"],
+	&"octavia": ["Mind the cello.", "I play until somepony cries.", "The recital was canceled."],
 	&"maudpie": ["Hello. I was watching gravel.", "I'm having so much fun.", "Rocks don't leave."],
 }
 ## The face each line is said with.
