@@ -2994,7 +2994,10 @@ func _on_portrait_ready(_key: String) -> void:
 ## A stock pony's coat from the crowd palette; a named pony's is not on file, so cream.
 func _coat_colour(inst: PonyInstance) -> Color:
 	if inst == null or not inst.is_stock():
-		return Color(0.97, 0.96, 0.93)
+		# A named pony's plate is a pale wash of her mane, so her own coat stands out on it.
+		var hers := RecitalScript.colors_of(inst) if inst != null else []
+		return Color.html(str(hers[1])).lerp(Color(0.97, 0.96, 0.93), 0.72) if hers.size() >= 2 \
+			else Color(0.97, 0.96, 0.93)
 	if _stock_palette == null:
 		_stock_palette = StockPaletteScript.load_stock()
 	return _stock_palette.coat_at(int(inst.stock.get("coat", 0)))
@@ -4322,7 +4325,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 		# SUNNY ACRES HOMES (Act One): she is placed with a family, and the send-off shows it
 		# (world/send_off.gd) once the counter closes. The first one placed is remembered for
 		# her yard on Day 2 (_refresh_sunny()).
-		_queue_send_off(body, family)
+		_queue_send_off(body, family, RecitalScript.colors_of(inst))
 		if (_game_state.story.get_var("first_placed", {}) as Dictionary).is_empty():
 			_game_state.story.set_var("first_placed", {"inst": inst.to_dict(),
 				"cycle": _delivery_cycle(), "family": family})
@@ -5295,13 +5298,13 @@ var _batch_family := ""
 var _send_offs: Array[Dictionary] = []
 
 
-func _queue_send_off(body: Node3D, family: String) -> void:
+func _queue_send_off(body: Node3D, family: String, colors: Array = []) -> void:
 	if body == null or not is_instance_valid(body):
 		return
 	# Out of sight and still until her moment (she is already out of her pen).
 	body.set_physics_process(false)
 	body.visible = false
-	_send_offs.append({"body": body, "family": family})
+	_send_offs.append({"body": body, "family": family, "colors": colors})
 
 
 ## The batch closed: the send-off for everypony placed in it (world/send_off.gd).
@@ -13357,6 +13360,8 @@ func _update_guide(delta: float) -> void:
 		_guide_trail.height_at = func(x: float, z: float) -> float:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
+	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
+	_guide_trail.visible = not Cinematic.is_playing()
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

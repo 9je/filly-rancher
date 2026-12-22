@@ -3,7 +3,9 @@ extends RefCounted
 ## placed with a family she does not pop into coins: in front of Sunny Acres Homes she turns
 ## to the camera and waves (her rear), confetti and sparkles go up in her own colours, a
 ## luggage tag with her family's name pops onto her chest, and she trots off down the road.
-## Short and visual: about 3.7 s with the letterbox, always skippable (Cinematic), no words
+## She stops once on the way, looks back at you, and goes (2026-12-22). The shot stays a moment on
+## the road she took.
+## Short and visual: about 5 s with the letterbox, always skippable (Cinematic), no words
 ## but the family name on the tag. Several placed at once stand in a row, each with a tag.
 ## Static and fire-and-forget: everything it makes frees itself when the scene ends.
 
@@ -13,12 +15,18 @@ const MenuStyleScript := preload("res://ui/menu_style.gd")
 ## Beats of the ceremony, in seconds from the first shot.
 const TURN_IN := 0.4
 const WAVE_AT := 0.45
-const TROT_AT := 1.45
-const TROT_TIME := 1.25
-const TROT_DISTANCE := 4.2
-## The two camera moves: in to her, then a slow push while she waves and goes.
+const TROT_AT := 1.6
+const TROT_TIME := 0.85
+## Where she stops to look back, for how long, and where she is gone.
+const STOP_DISTANCE := 2.3
+const LOOK_BACK := 1.15
+const GONE_DISTANCE := 8.5
+const GONE_TIME := 1.5
+## The camera: in to her while she waves; along with her; then it stays while she goes.
 const SHOT_IN := 0.6
-const SHOT_HOLD := 2.1
+const SHOT_WAVE := 1.0
+const SHOT_ALONG := 0.95
+const SHOT_BACK := 2.3
 ## At most this many stand in the row; the rest simply go home off camera.
 const ROW_MAX := 3
 const ROW_GAP := 1.7
@@ -56,7 +64,8 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 		body.set_physics_process(false)
 		body.visible = false
 		body.global_position = spot
-		stage.append({"body": body, "spot": spot, "family": String(row[i].get("family", ""))})
+		stage.append({"body": body, "spot": spot, "family": String(row[i].get("family", "")),
+			"colors": row[i].get("colors", [])})
 	if stage.is_empty():
 		return
 	var mid: Vector3 = at
@@ -66,12 +75,27 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 	var cam_a := mid + out_dir * (4.6 + 0.7 * (n - 1)) + side * 0.2 + Vector3.UP * 1.45
 	var cam_b := mid + out_dir * (3.9 + 0.7 * (n - 1)) + side * 0.1 + Vector3.UP * 1.3
 	var look := mid + Vector3.UP * 0.95
+	# On her, when she stops: the first of the row, so a full row looks back together.
+	var back := mid - side * STOP_DISTANCE
+	var back_cam := back + out_dir * (3.3 + 0.7 * (n - 1)) + side * 0.5 + Vector3.UP * 1.2
+	var back_look := back - side * 0.35 + Vector3.UP * 1.0
 	var fx: Array[Node] = []
 	var tweens: Array[Tween] = []
 	var player_was := player.visible if player != null else true
+	# Nopony else's back in front of her goodbye: the townsponies near the shot step out of it.
+	var aside: Array[Node3D] = []
 	var begin := func() -> void:
 		if player != null and is_instance_valid(player):
 			player.visible = false
+		# For the whole scene: Marigold comes out of her own door in the middle of it.
+		var clear := host.create_tween().set_loops()
+		clear.tween_callback(func() -> void:
+			for npc: Node3D in host.get_tree().get_nodes_in_group(Npc.GROUP):
+				if npc.visible and npc.global_position.distance_to(mid) < 16.0:
+					npc.visible = false
+					aside.append(npc))
+		clear.tween_interval(0.05)
+		tweens.append(clear)
 		for s: Dictionary in stage:
 			var t := _act(host, s, out_dir, side, fx)
 			if t != null:
@@ -83,6 +107,9 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 				t.kill()
 		for s: Dictionary in stage:
 			_free(s["body"])
+		for npc in aside:
+			if is_instance_valid(npc):
+				npc.visible = true
 		for f: Node in fx:
 			if is_instance_valid(f):
 				f.queue_free()
@@ -90,8 +117,9 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 			player.visible = player_was, CONNECT_ONE_SHOT)
 	cine.play([
 		{"from": cam_a, "to": cam_a.lerp(cam_b, 0.25), "look": look, "time": SHOT_IN, "call": begin},
-		{"from": cam_a.lerp(cam_b, 0.25), "to": cam_b, "look": look,
-			"look_to": look - side * 1.8 - Vector3.UP * 0.1, "time": SHOT_HOLD},
+		{"from": cam_a.lerp(cam_b, 0.25), "to": cam_b, "look": look, "time": SHOT_WAVE},
+		{"from": cam_b, "to": back_cam, "look": look, "look_to": back_look, "time": SHOT_ALONG},
+		{"from": back_cam, "to": back_cam + out_dir * 0.25, "look": back_look, "time": SHOT_BACK},
 	], {"freeze": [player], "host": host,
 		"can_start": func() -> bool: return not _menu_open(host)})
 
@@ -110,9 +138,27 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 		return null
 	body.visible = true
 	var anim := _anim(body)
+	if anim != null:
+		# She comes from a pen the camera was not looking at: her clips were on hand crank there
+		# (pony.gd past FULL detail) and she stood through her goodbye with her nose in the grass.
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if body.has_method("show_full"):
+		body.call("show_full")
+	# No marks over her head (a star, a hunger bubble): it is her goodbye.
+	for c: Node in body.get_children():
+		if c is Node3D and c.name != &"Visuals" and (c as Node3D).get_child_count() + int(c is GeometryInstance3D) > 0:
+			for g: Node in [c] + c.find_children("*", "GeometryInstance3D", true, false):
+				if g is GeometryInstance3D and (g as Node3D).global_position.y > body.global_position.y + 1.5:
+					(c as Node3D).visible = false
+	var face := PonyActing.attach(body)
+	if not face.has_face():
+		face.drop()
+		face = null
+	else:
+		face.express(&"happy", 0.0)
 	_play(anim, [&"idle"])
 	_face(body, -side)
-	var colors := _colors(body)
+	var colors := _colors(body, s.get("colors", []))
 	var tag := _tag(String(s["family"]), colors[1])
 	var visuals := body.get_node_or_null(^"Visuals") as Node3D
 	(visuals if visuals != null else body).add_child(tag)
@@ -127,6 +173,8 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 	# The wave: she rears, the confetti and sparkles go up, and her tag pops on.
 	t.tween_callback(func() -> void:
 		_play(anim, [&"rear", &"hop"])
+		if face != null:
+			face.express(&"grin")
 		_bounce(body)
 		tag.visible = true
 		var at: Vector3 = body.global_position + Vector3.UP * 1.3
@@ -148,12 +196,27 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 		.set_ease(Tween.EASE_OUT)
 	t.tween_interval(maxf(0.0, TROT_AT - WAVE_AT - 0.3))
 	# Off she trots, down the road.
+	var spot: Vector3 = s["spot"]
 	t.tween_callback(func() -> void:
 		_play(anim, [&"trot", &"walk"]))
 	t.tween_method(func(k: float) -> void:
-		_face(body, out_dir.slerp(-side, k)), 0.0, 1.0, 0.3)
-	t.tween_property(body, ^"global_position", Vector3(s["spot"]) - side * TROT_DISTANCE,
-		TROT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_face(body, out_dir.slerp(-side, k)), 0.0, 1.0, 0.25)
+	t.tween_property(body, ^"global_position", spot - side * STOP_DISTANCE, TROT_TIME) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# She looks back at you.
+	t.tween_callback(func() -> void:
+		_play(anim, [&"idle"])
+		if face != null:
+			face.express(&"happy", 0.3))
+	t.tween_method(func(k: float) -> void:
+		_face(body, (-side).slerp(out_dir, k * 0.85)), 0.0, 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+	t.tween_interval(LOOK_BACK - 0.45)
+	t.tween_method(func(k: float) -> void:
+		_face(body, (-side).slerp(out_dir, (1.0 - k) * 0.85)), 0.0, 1.0, 0.2)
+	t.tween_callback(func() -> void:
+		_play(anim, [&"trot", &"walk"]))
+	t.tween_property(body, ^"global_position", spot - side * GONE_DISTANCE, GONE_TIME) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	return t
 
 
@@ -199,7 +262,11 @@ static func _face(body: Node3D, dir: Vector3) -> void:
 
 
 ## [coat, mane, mane2] off her look, or a sunny set.
-static func _colors(body: Node) -> Array[Color]:
+static func _colors(body: Node, given: Array = []) -> Array[Color]:
+	if given.size() >= 2:
+		# A named pony has no stock look to read: gray confetti and a black tag, until 2026-12-22.
+		var mane := Color.html(str(given[1]))
+		return [Color.html(str(given[0])), mane, mane.lightened(0.25)]
 	if body.has_method("look"):
 		var look: PonyLook = body.call("look")
 		if look != null:
@@ -279,8 +346,10 @@ static func confetti(colors: Array[Color]) -> GPUParticles3D:
 	# One of her colours per piece, picked at random (a stepped ramp sampled per particle).
 	var grad := Gradient.new()
 	grad.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-	var set: Array[Color] = [colors[0].lightened(0.1), colors[1], colors[2], Color(1, 1, 1),
-		colors[1].lightened(0.3)]
+	# A shade stronger than she is: small paper against a bright wall.
+	var strong := func(c: Color) -> Color: return Color.from_hsv(c.h, minf(1.0, c.s * 1.5 + 0.05), c.v)
+	var set: Array[Color] = [strong.call(colors[0]), strong.call(colors[1]), Color(1.0, 0.8, 0.25),
+		strong.call(colors[2]), strong.call(colors[1])]
 	grad.set_color(0, set[0])
 	grad.set_offset(1, 1.0)
 	grad.set_color(1, set[set.size() - 1])
@@ -295,6 +364,7 @@ static func confetti(colors: Array[Color]) -> GPUParticles3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	quad.material = mat
 	p.draw_pass_1 = quad

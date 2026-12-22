@@ -1177,6 +1177,11 @@ func _update_detail() -> void:
 		_set_detail(want)
 
 
+## For a scene that holds her still (physics off): she is drawn whole, whatever she was in her pen.
+func show_full() -> void:
+	_set_detail(Detail.FULL)
+
+
 func _set_detail(want: int) -> void:
 	detail = want
 	# A RANDOM PHASE IN HER STRIDE, so a crowd that changes tier together (the camera turned)
