@@ -252,7 +252,8 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 			# Trixie's show (world/vanishing_cabinet.gd): what is on the stool.
 			return "%s: put in %s" % [key, subject]
 		Kind.KNOCK:
-			# The sweet little cottage by the barn (world/strays.gd).
+			# The sweet little cottage by the barn (world/strays.gd), or a chair at the recital
+			# (world/recital.gd).
 			return "%s: %s" % [key, subject]
 		Kind.PALACE:
 			return "%s: go into the Palace" % key

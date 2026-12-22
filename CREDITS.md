@@ -25,6 +25,12 @@ licence asks:
 - "Lost Time" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License
 - "Backbay Lounge" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License
 
+Octavia's recital (`scenes/recital/page*.ogg`, `piece*.ogg`) is the Prelude of J. S. Bach's Cello
+Suite No. 1 in G major (BWV 1007, public domain), played by **John Michel**: "JOHN MICHEL CELLO-J S
+BACH CELLO SUITE 1 in G Prelude.ogg", Wikimedia Commons, licensed under Creative Commons:
+By Attribution-ShareAlike 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Cut, joined and
+given a room by `tools/make_recital_audio.py`; those files are under the same licence.
+
 The Market's tune ("Market Stalls", `music/market_stalls.ogg`) is original to this project,
 synthesised by `tools/make_market_tune.py`. "Carefree" stays on disk but no longer plays.
 

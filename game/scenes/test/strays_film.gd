@@ -2,7 +2,7 @@ extends SceneTree
 ## FLUTTERSHY'S STRAYS, FILMED IN THE REAL GAME (world/strays.gd). A bot at the keys: it walks
 ## softly up to one, jumps for another, turns its back on the third, brings them home, follows the
 ## smallest up the lawn and knocks.
-##   -- --out=<abs dir> --part=see|find|three|told|lead|knock|alone|after [--every=0.2]  (run with --fixed-fps 30)   STRAY <what>   STRAY_DONE
+##   -- --out=<abs dir> --part=see|find|three|told|lead|knock|alone|after|penned [--every=0.2]  (run with --fixed-fps 30)   STRAY <what>   STRAY_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 var out := ""
 var part := "find"
@@ -128,6 +128,8 @@ func _run() -> void:
 	for f in ["has_scoop", "met_fennel", "cine_fluttershy"]:
 		story.call("set_flag", f)
 	var day := 1
+	if part == "penned":
+		story.call("set_flag", "stray_met")
 	if part in ["three", "told", "lead", "knock", "alone", "after"]:
 		story.call("set_flag", "stray_met")
 		story.call("set_var", "stray_got", {"told": 3, "three": 0}.get(part, 7))
@@ -303,4 +305,40 @@ func _after() -> void:
 	await _wait(6.0)
 	await _to(it.call("_h", Vector3(2.5, 0, 8.0)), 1.0, 8.0)
 	await _wait(3.0)
+	_end()
+
+
+## Fluttershy lives in your pen: she is in it from far off, and out of it while she is at her
+## picnic, and back when you have gone again.
+func _penned() -> void:
+	var setup: GDScript = load("res://encounters/visits/_pen_setup.gd")
+	_put(Vector2(-100, 95), Vector3(-100, 0, 130))
+	await setup.call("run", ranch, player, Vector3.ZERO, Vector3.ZERO)
+	var pen: Node3D = null
+	for s: Node in ranch.call("_plot_slots"):
+		if s.call("get_built") != null:
+			pen = s.call("get_built")
+			break
+	var gate: Vector3 = pen.call("gate_point")
+	var mid := pen.global_position
+	var out := ((gate - mid) * Vector3(1, 0, 1)).normalized()
+	print("STRAY pen at %s, %.0f m from the picnic" % [mid, mid.distance_to(it.call("camp_at"))])
+	for step: String in ["far", "near", "gone"]:
+		# As the ranch asks it, from there.
+		if step == "near":
+			_put(Vector2(-105, 2), it.call("camp_at"))
+			await _until(func() -> bool: return it.get("her") != null and is_instance_valid(it.get("her")), 10.0)
+			await _wait(2.0)
+		_put(Vector2(gate.x, gate.z) + Vector2(out.x, out.z) * 2.5, mid)
+		if step == "far":
+			it.call("_send_home")
+		elif step == "gone":
+			it.call("tick", 3, 1)
+			it.call("_send_home")
+			it.set_process(false)
+			ranch.get("_world").call("pin", 3, 0)
+		await _wait(1.6)
+		for b: Node in get_nodes_in_group(&"pony_body"):
+			if b is Pony and (b as Pony).get_data() != null and StringName((b as Pony).get_data().id) == &"fluttershy":
+				print("STRAY %s: %s visible=%s at %s; at the picnic: %s" % [step, b.name, (b as Pony).is_visible_in_tree(), (b as Pony).global_position, it.get("her") != null])
 	_end()
