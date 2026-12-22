@@ -11723,9 +11723,12 @@ func _tour_beat(place: Vector3, line: String) -> void:
 		if n.visible and Vector2(near.x - n.global_position.x, near.z - n.global_position.z).length() < 2.6:
 			n.visible = false
 			aside.append(n)
+	# As long as she talks: her next line used to cut this one off.
+	var said := BarkScript.take_for(&"tumble", line)
+	var hold := maxf(2.8, (load(said) as AudioStream).get_length() + 0.35) if ResourceLoader.exists(said) else 2.8
 	await Cinematic.shared(get_tree()).play([
 		{"from": "here", "to": eye, "look": look, "time": 0.9},
-		{"from": eye, "to": eye2, "look": look, "time": 2.8,
+		{"from": eye, "to": eye2, "look": look, "time": hold,
 			"caption": line, "speaker": &"tumble",
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})

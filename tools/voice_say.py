@@ -28,8 +28,8 @@ W=WhisperModel("small.en",device="cpu",compute_type="int8",cpu_threads=6)
 norm=lambda t:re.sub(r"[^a-z ]","",t.lower().replace("-"," ")).split()
 rep=open(OUT+"/scores.tsv","w")
 for key,text,moods in J:
-    C=[]
-    for m in moods.split(","):
+    C=[]; have=[m for m in moods.split(",") if R.get(m)] or ["Neutral"]  # Octavia is never Happy in the show
+    for m in have:
         for ri,(rp,rt) in enumerate(R.get(m,[])):
             for seed in (7,21,33,48):
                 a=[]

@@ -57,7 +57,16 @@ func _say(what: String) -> void:
 	print("FIRST %.1f %s" % [_now(), what])
 
 
+## --sent=: how many she sends home before the film ends.
+var stop_at := 2
+var derpy := false
+
+
 func _run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sent="):
+			stop_at = int(a.substr(7))
+		derpy = derpy or a == "--derpy"
 	root.get_window().size = Vector2i(1280, 720)
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()
@@ -102,7 +111,7 @@ func _run() -> void:
 			var en: Node = ranch.find_child("Encounters", true, false)
 			for g: Node3D in (en.get("_games") as Dictionary).values():
 				if is_instance_valid(g) and is_instance_valid(g.pony):
-					gs += " %s %s d=%.1f" % [String(g.get_script().resource_path).get_file(), g.phase, g.pony.global_position.distance_to(player.global_position)]
+					gs += " %s %s%s t=%.1f d=%.1f" % [String(g.get_script().resource_path).get_file(), g.phase, " WAITING" if g.waiting() else "", g.t, g.pony.global_position.distance_to(player.global_position)]
 			_say("at %s%s" % [player.global_position.round(), gs])
 			if idle >= 27.0:
 				_say("STANDING STILL, giving up")
@@ -118,7 +127,7 @@ func _run() -> void:
 		if int(story.get("deliveries")) != sent:
 			sent = int(story.get("deliveries"))
 			_say("SENT %d, bits %s" % [sent, ranch.call("_current_bits")])
-			if sent >= 2:
+			if sent >= stop_at:
 				break
 		tap -= 1.0 / 30.0
 		var enc: Node = ranch.find_child("Encounters", true, false)
@@ -158,6 +167,10 @@ func _run() -> void:
 		if game != null and game.phase == &"show" and game.pony.global_position.distance_to(player.global_position) < 11.0:
 			Input.action_release(&"move_forward")
 			continue
+		# --derpy: by way of Derpy's mishap, once somepony has gone home.
+		if derpy and sent > 0 and not story.call("has_flag", "cine_derpyhooves"):
+			o = o.duplicate()
+			o["goal"] = "market"
 		var place: Array = ranch.call("_guide_place", StringName(o.get("goal", &"catch")))
 		var n := place[0] as Node3D if not place.is_empty() else null
 		if n == null:
