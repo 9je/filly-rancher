@@ -770,6 +770,10 @@ func _paint_grass(root: Node) -> void:
 			# meadows as a pale teal sheet that read as shallow water (M16), and the paint's green
 			# mask skipped it. Its texels turn to the meadow's own yellow green.
 			m.set_shader_parameter(&"hue_remap", GRASS_TEAL_REMAP)
+			# No ink round the pieces the meadow is laid from: every seam drew a hairline crack
+			# across open grass (2026-12-22). The hills keep their skyline.
+			if root.name == &"Ground":
+				m.next_pass = null
 			m.set_shader_parameter(&"hue_remap_sv", Vector2(1.3, 1.0))
 			grass_mats.append(m)
 			done[m] = true
@@ -840,6 +844,15 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	var box := mi.global_transform * mi.get_aabb()
 	var c := box.get_center()
 	if Vector2(c.x, c.z).length() > NEAR_MOUNTAIN_RANGE:
+		return
+	# The snow mountain behind the north field is a peak drawn to be seen from kilometres off: up
+	# close it is a wall 136 m high with upright sides, whatever its color. Gone (2026-12-22).
+	# So is the one behind the south hills, 137 m from the Market.
+	var first := mi.mesh.surface_get_material(0)
+	if first != null and ((String(first.resource_name).contains("skybox_mountain_01") \
+			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"])) \
+			or (String(first.resource_name).contains("skybox_mountain_03") and box.size.x <= 310.0)):
+		mi.visible = false
 		return
 	for si in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(si)

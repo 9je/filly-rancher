@@ -425,7 +425,7 @@ func _play() -> void:
 			Input.action_release(&"move_forward")
 			continue
 		var d := _flat(n.global_position, player.global_position)
-		var key: String = {&"market": "Market", &"depot": "Sunny", &"mail": "mail", &"pens": "pen", &"talk": "talk"}.get(goal, "")
+		var key: String = {&"market": "Market", &"depot": "Sunny", &"mail": "mail", &"pens": "pen", &"talk": "talk", &"gate": "open the"}.get(goal, "")
 		if goal != &"catch" and goal != &"sighting" and tap <= 0.0 \
 				and (d < 2.2 or (stuck > 0.4 and d < 5.0) or (key != "" and key in prompt and d < 9.0)):
 			tap = 1.5

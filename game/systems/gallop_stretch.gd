@@ -28,20 +28,40 @@ const Retarget := preload("res://systems/retarget.gd")
 static var enabled := true
 
 
-static func apply(pony: Node3D) -> void:
-	if not enabled:
+## `ready` is a plan() made ahead; without one it is made here.
+static func apply(pony: Node3D, ready := {}) -> void:
+	var clip := _clip_of(pony)
+	if clip == null:
 		return
-	var anim := pony.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-	if anim == null or not anim.has_animation(&"gallop"):
-		return
-	var clip := anim.get_animation(&"gallop")
-	# The clip is shared by every copy of this model: once is enough.
-	if clip.has_meta(&"stretched"):
-		return
+	var todo := ready if not ready.is_empty() else plan(pony)
 	clip.set_meta(&"stretched", true)
+	for ti: int in todo.get("turns", {}):
+		_rekey(clip, ti, todo["turns"][ti])
+	for k: int in todo.get("rises", {}):
+		clip.track_set_key_value(todo["belly"], k, todo["rises"][k])
+
+
+## Her gallop if it is still the authored one, or null. The clip is shared by every copy of this
+## model: once is enough.
+static func _clip_of(pony: Node3D) -> Animation:
+	var anim := pony.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
+	if not enabled or anim == null or not anim.has_animation(&"gallop"):
+		return null
+	var clip := anim.get_animation(&"gallop")
+	return null if clip.has_meta(&"stretched") else clip
+
+
+## The keys the longer gallop needs: {turns: {track: keys}, belly: track, rises: {key: value}}.
+## The sums are the slow part (5 to 12 ms a model) and only read, so a worker may do them
+## (PonyVisuals.order); apply() then writes them into the shared clip on the main thread.
+static func plan(pony: Node3D) -> Dictionary:
+	var clip := _clip_of(pony)
+	if clip == null:
+		return {}
+	var out := {"turns": {}, "belly": -1, "rises": {}}
 	var found := pony.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():
-		return
+		return out
 	var sk := found[0] as Skeleton3D
 	var frames := 24
 	var poses: Array = []
@@ -63,13 +83,15 @@ static func apply(pony: Node3D) -> void:
 			var here := ((poses[f] as Array)[b] as Transform3D).basis.get_rotation_quaternion()
 			# Round her own side to side axis, whatever way this rig's bone is turned.
 			keys.append((parent.inverse() * Quaternion(Vector3.RIGHT, a) * here).normalized())
-		_rekey(clip, ti, keys)
+		out["turns"][ti] = keys
 	var bt := _track(clip, BODY, Animation.TYPE_POSITION_3D)
+	out["belly"] = bt
 	if bt >= 0:
 		for k in clip.track_get_key_count(bt):
 			var t := clip.track_get_key_time(bt, k) / clip.length
 			var lift := RISE * _bump(t, 7.0 / 12.0, 1.0) + RISE * 0.4 * _bump(t, 0.25, 4.0 / 12.0)
-			clip.track_set_key_value(bt, k, (clip.track_get_key_value(bt, k) as Vector3) + _up_for(sk) * lift)
+			out["rises"][k] = (clip.track_get_key_value(bt, k) as Vector3) + _up_for(sk) * lift
+	return out
 
 
 ## 0 at `a` and `b`, 1 half way, flat at both ends.

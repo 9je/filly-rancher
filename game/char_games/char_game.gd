@@ -1391,10 +1391,13 @@ func clear_view(a: Vector3, b: Vector3) -> bool:
 ## A region's fence between a and b. Its rails are knee-high and a ray goes between them; the wall
 ## over them is one only bodies feel, on the ponies' layer (Soarin's pie stand was put across it).
 func walled_off(a: Vector3, b: Vector3) -> bool:
-	var space := _space()
+	return wall_between(_space(), on_ground(a), on_ground(b))
+
+
+static func wall_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
 	if space == null:
 		return false
-	var w := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, 1.4, 0), on_ground(b) + Vector3(0, 1.4, 0), CollisionLayers.PONY)
+	var w := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.4, 0), b + Vector3(0, 1.4, 0), CollisionLayers.PONY)
 	for i in 6:
 		var hit := space.intersect_ray(w)
 		if hit.is_empty():

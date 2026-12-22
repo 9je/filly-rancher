@@ -61,8 +61,8 @@ func test_the_arc_is_continuous_at_every_phase_boundary() -> void:
 
 
 func test_dawn_rises_out_of_the_ground_and_dusk_sinks_back_into_it() -> void:
-	assert_lt(SkyRigScript.sun_elevation_degrees(DAWN, 0.0), 0.0,
-		"DAWN opens with the sun still under the rim")
+	# Just up: below the rim the moon lit a new game's whole opening tour, without a shadow (2026-12-22).
+	assert_between(SkyRigScript.sun_elevation_degrees(DAWN, 0.0), 0.0, 2.0, "DAWN opens with the sun just up")
 	assert_gt(SkyRigScript.sun_elevation_degrees(DAWN, 1.0), 0.0, "and ends with it up")
 	assert_gt(SkyRigScript.sun_elevation_degrees(DUSK, 0.0), 0.0, "DUSK opens with it up")
 	assert_lt(SkyRigScript.sun_elevation_degrees(DUSK, 1.0), 0.0, "and ends with it gone")
@@ -138,12 +138,12 @@ func test_the_agreed_palette_is_the_one_that_shipped() -> void:
 	# These exact values are the slice's art direction, not an implementation detail.
 	# If one of them changes, the change was deliberate and this line changes with it.
 	assert_eq(SkyRigScript.light_color(DAY, CLEAR), Color(1.0, 0.97, 0.91))
-	assert_eq(SkyRigScript.light_color(DAWN, CLEAR), Color(1.0, 0.84, 0.68))
+	assert_eq(SkyRigScript.light_color(DAWN, CLEAR), Color(1.0, 0.89, 0.76))
 	assert_eq(SkyRigScript.light_color(DUSK, CLEAR), Color(1.0, 0.80, 0.60))
 	assert_eq(SkyRigScript.light_color(NIGHT, CLEAR), Color(0.64, 0.69, 0.88))
 	assert_almost_eq(SkyRigScript.light_energy(NIGHT, CLEAR), 0.38, 0.0001)
 	assert_eq(SkyRigScript.sky_top(DAY, CLEAR), Color(0.24, 0.52, 0.90))
-	assert_eq(SkyRigScript.sky_top(DAWN, CLEAR), Color(0.50, 0.62, 0.88))
+	assert_eq(SkyRigScript.sky_top(DAWN, CLEAR), Color(0.40, 0.62, 0.95))
 	assert_eq(SkyRigScript.sky_top(DUSK, CLEAR), Color(0.36, 0.32, 0.60))
 	assert_eq(SkyRigScript.sky_top(NIGHT, CLEAR), Color(0.06, 0.08, 0.18))
 

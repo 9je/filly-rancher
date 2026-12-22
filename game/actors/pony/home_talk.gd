@@ -20,6 +20,7 @@ const LINES := {
 	&"pinkiepie": ["Hi! Hi! Hi! That's three!", "I hid a cake. I forget where!", "Do gray ponies like parties?"],
 	&"octavia": ["Mind the cello.", "I play until somepony cries.", "The recital was canceled."],
 	&"rainbowdash": ["Timed you. You're slow.", "Naps are training.", "Nopony's up there today."],
+	&"derpyhooves": ["I brought your mail! It's wet.", "My left eye says hi!", "I can't find their house."],
 	&"maudpie": ["Hello. I was watching gravel.", "I'm having so much fun.", "Rocks don't leave."],
 }
 ## The face each line is said with.

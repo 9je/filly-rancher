@@ -28,7 +28,10 @@ const REGION_CENTRES := {
 ## Gates that stand somewhere else on their ring here. The Everfree's ring crosses the inner end of
 ## the footbridge from town (playtest 2026-12-21 N16, "fence blocking off a bridge your walking on
 ## feels unnatural"): that bridge is the way in now, not the far side of the wood.
-const GATE_BEARINGS := {&"everfree": 116.0}
+## The others, measured 2026-12-22 (scenes/test/gate_map.gd: a dry, level way in, 4 m wide, nothing in
+## it): the Orchard's opened onto the side of a barn and the Lake's stood in the river. Now: on the
+## dirt track from home, off the town plaza, and on the paved road.
+const GATE_BEARINGS := {&"everfree": 116.0, &"orchard": 150.0, &"lake": 144.0, &"nightmeadow": 186.0}
 ## Pasture zones that are not regions.
 const ZONE_CENTRES := {
 	&"NorthMeadow": Vector2(-30.0, -96.0),

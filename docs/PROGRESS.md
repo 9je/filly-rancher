@@ -241,7 +241,12 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 14:00 (trust this over the lines below):
+NEWEST, 2026-12-22 14:45 (trust this first):
+- Pushed at 427c38d1: gates that open where they stand (E pays), one catching game at a time, wt-lag3 merged (dusk, dawn, after casino), Spike's hiccups (Day 6, world/spike_hoard.gd), sunlit mornings from the south (sky_rig.gd, dawn_probe.gd photographs any spot and hour: --only=asis --hills=1 --t=<elapsed s> --spot=x,z,yaw;... and --ray=px,py names the mesh under a pixel), painted hillsides, no seams, no green slab mountain, a modelled Pony Show stand.
+- Helpers in worktrees: wt-games2 (games round 3 and the layout cost), wt-story (Rainbow Dash's story, Day 7+), wt-flow (days 2 to 5 dead ends). After merging one that adds models: run `--import` or tests and probes fail on null models.
+- Voices: tools/voice/vast/ds.sh trains Derpy (done) and Spike and makes Derpy's mail lines. Then to make: tools/voice/vast/derpybarks.tsv, spike.tsv, rainbow_story.tsv (when it comes).
+
+2026-12-22 14:00:
 - Pushed at e742db60: games polish round 1, loading 48 -> 22 s, Octavia's recital, the opening rebuilt (first_minutes.gd plays it: welcome, tour with Tumble, Carrot Top placed as the first pony, two ponies sent home), the goodbye at Sunny Acres (sendoff_film.gd), her face over the question, the Mayor's and Tumble's voices.
 - Helpers in their own worktrees: wt-games2 (games round 2), wt-lag3 (dusk, dawn and after-casino stutter), wt-story (Derpy's mail thread). Review, merge from the main checkout, test, push. The owner wants hard work with subagents until Wednesday 2026-12-23 20:00 EST.
 - Waiting on the owner: a verdict by ear on the voices; the vast.ai key should be rotated; `claude auth login` before 12-25.
@@ -259,7 +264,7 @@ ARRIVAL STUTTER 2026-12-22 (arrive_probe.gd, one run each): nightfall + dawn fra
 
 OPEN, in order:
 0. DONE 2026-12-22, owner's idea: PINKIE IS MET SAD. Flat-haired at her spot from Day 2 (canon_scenes.gd SAD, pony.wear_body); her tea party wins her; a close-up across the table, her hair poofs, she grins, "You came!", and she is Pinkie from then on (flag cine_pinkiepie). Filmed through the real game (scenes/test/sad_pinkie.gd, a bot plays it); no person has played it. Pinkamena and Kerfuffle are hidden records now, so the book is 41 and can be filled. Left: the seagulls bit with its new last line is not re-filmed; pinkie_hi.gd (mailbox scene) and _balloons() are unused now.
-1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); loading is 16 s on the dev PC, 41 s on a simulated first start (title_boot.gd; next biggest: valley_frame.gd _paint_rim 1.1 s and _split_rim 0.7 s, rnl_world props 4 s, the shader tour 3 s warm).
+1. Lag: dusk, dawn and the minute after the casino were gone through frame by frame 2026-12-22 (wt-lag3, phase_lag.gd; what was found is in docs/playtest-2026-12-21.md). Left: a pony game laying itself out, 11-26 ms (char_game.gd arena()). Loading is 16 s on the dev PC, 41 s on a simulated first start (title_boot.gd; next biggest: valley_frame.gd _paint_rim 1.1 s and _split_rim 0.7 s, rnl_world props 4 s, the shader tour 3 s warm).
 2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
 3. Unseen in motion: N35 (halved again 12-22, _give_up_wander in pony.gd; measured only) and Aloe's steam. N8, N16, N17 were filmed 12-22 (notes_film.gd). A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.

@@ -37,6 +37,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 ## the consts below are the defaults.
 const TuningScript := preload("res://systems/tuning.gd")
 const CharGamesScript := preload("res://char_games/registry.gd")
+const CharGameScript := preload("res://char_games/char_game.gd")
 
 enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
 
@@ -127,12 +128,13 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		if dist > START_RADIUS:
 			return
 		# Nobody new sets out her things while another's game is on.
-		if not pony.has_meta(FIRST_TURN) and _other_live(pony) != null:
-			if hold_for_other(pony, dist, delta):
-				return
-		elif wait_turn(pony):
+		if not pony.has_meta(FIRST_TURN) and not _may_begin(pony, dist, delta):
 			return
-		g = CharGamesScript.make(&"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony))
+		if wait_turn(pony):
+			return
+		var c := BootClock.now()
+		g = CharGamesScript.make(_game_id(pony))
+		c = BootClock.lap("game script", c)
 		g.set(&"pony", pony)
 		g.set(&"player", player)
 		g.set(&"world", world)
@@ -146,7 +148,9 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		_games[key] = g
 		pony.set(&"trust_engaged", true)
 		pony.set(&"scene_hold", true)
+		c = BootClock.lap("game node", c)
 		g.call("begin")
+		BootClock.lap("game begin", c)
 		return
 	if bool(g.get(&"won")):
 		# Her own ending plays out (CharGame.ending()); her catch moment next (Hunt._win).
@@ -163,69 +167,64 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if dist > DROP_RADIUS:
 		_char_end(pony)
 		return
-	if bool(g.call("waiting")) and hold_for_other(pony, dist, delta):
+	# ONE SHOW AT A TIME (filmed 2026-12-22: Berry Punch's began 10 m off while Carrot Top's was
+	# being played; both had been set up, too far apart to count as near each other).
+	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
+	var lap := BootClock.now()
 	g.call("_process_game", delta, dist)
+	BootClock.lap("game tick", lap)
 
 
-## ONE GAME AT A TIME (days_film.gd, 2026-12-22: Sweetie Belle's notes began among Nurse Redheart's
-## patients, two games on the same grass). A pony who is only waving holds her show while another's
-## game is on; stand beside her, well away from the other, and it is her turn.
-const TURN_NEAR := 6.0
-const TURN_FAR := 10.0
-const TURN_SECONDS := 1.5
-const LEFT_FAR := 26.0
-const LEFT_NEAR := 14.0
-var _turn_t := {}
+static func _game_id(pony: Node3D) -> StringName:
+	return &"pinkamena" if pony.has_meta(&"sad_pinkie") else _pony_id(pony)
 
 
-func hold_for_other(pony: Node3D, dist: float, delta: float) -> bool:
-	var other := _other_live(pony)
-	var key := pony.get_instance_id()
-	if other == null:
-		_turn_t.erase(key)
-		return false
-	var other_d := _flat_to(other)
-	# You have walked off from that one: whoever you come to next may start.
-	if other_d > LEFT_FAR and dist < LEFT_NEAR:
-		_turn_t.erase(key)
-		_char_end(other)
-		return false
-	if dist > TURN_NEAR or other_d < TURN_FAR:
-		_turn_t.erase(key)
-		return true
-	# (Standing with her, not running past with one of the other's rabbits.)
-	var v: Variant = player.get(&"velocity") if player != null and is_instance_valid(player) else null
-	if v is Vector3 and (v as Vector3).length() > 0.6:
-		return true
-	_turn_t[key] = float(_turn_t.get(key, 0.0)) + delta
-	if float(_turn_t[key]) < TURN_SECONDS:
-		return true
-	_turn_t.erase(key)
-	_char_end(other)
-	return false
+## HER GAME'S SCRIPT IS READ BEFORE YOU REACH HER (lag 1A, 2026-12-22). It was compiled in the
+## frame you walked up to a pony: 40 to 50 ms, and 115 for the first of a session. Every pony
+## standing on the map has hers read on a worker thread, one at a time, and kept.
+const GAMES_DIR := "res://char_games/%s.gd"
+const READ_EVERY := 0.25
+static var _scripts := {}
+var _reading: StringName = &""
+var _read_wait := 0.0
 
 
-## Another pony whose game is on (shown or being played), or null.
-func _other_live(pony: Node3D) -> Node3D:
-	for g: Variant in _games.values():
-		if g == null or not is_instance_valid(g) or bool((g as Node).call("waiting")) or bool((g as Node).get(&"done")):
+func _read_ahead(delta: float) -> void:
+	_read_wait -= delta
+	if _read_wait > 0.0:
+		return
+	_read_wait = READ_EVERY
+	if _reading != &"":
+		var path := GAMES_DIR % _reading
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		_scripts[_reading] = ResourceLoader.load_threaded_get(path) if st == ResourceLoader.THREAD_LOAD_LOADED else null
+		_reading = &""
+	var hunt := get_parent()
+	var herd: Variant = hunt.get(&"ponies") if hunt != null else null
+	if not (herd is Callable) or not (herd as Callable).is_valid():
+		return
+	for p: Variant in (herd as Callable).call():
+		if not (p is Node3D) or not is_instance_valid(p):
 			continue
-		var p: Variant = (g as Node).get(&"pony")
-		if p != null and is_instance_valid(p) and p != pony:
-			return p as Node3D
-	return null
+		var id := _game_id(p)
+		if _scripts.has(id) or not CharGamesScript.has_game(id):
+			continue
+		if ResourceLoader.load_threaded_request(GAMES_DIR % id) == OK:
+			_reading = id
+		else:
+			_scripts[id] = null
+		return
 
 
 ## Is anypony's game on (shown or being played) with you in it?
 func any_live() -> bool:
-	var other := _other_live(null)
-	return other != null and _flat_to(other) < LEFT_FAR
-
-
-func _flat_to(pony: Node3D) -> float:
-	var at: Vector3 = (player as Node3D).global_position if player != null and is_instance_valid(player) else pony.global_position
-	return Vector2(at.x - pony.global_position.x, at.z - pony.global_position.z).length()
+	for other in live_others(null):
+		if (player as Node3D).global_position.distance_to(other.global_position) < DROP_RADIUS * 0.6:
+			return true
+	return false
 
 
 func _char_end(pony: Node3D) -> void:
@@ -316,8 +315,9 @@ func sweep_gone() -> void:
 			_clear_props(st)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	sweep_gone()
+	_read_ahead(delta)
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
@@ -440,6 +440,65 @@ func _begun_near(pony: Node3D) -> bool:
 func _not_begun(pony: Node3D) -> bool:
 	var g: Variant = _games.get(pony.get_instance_id())
 	return g != null and is_instance_valid(g) and (g as Node).has_method("waiting") and bool((g as Node).call("waiting"))
+
+
+## The ponies whose games are really going on (show begun, not only waving), besides `pony`.
+func live_others(pony: Node3D) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for key: int in _games:
+		var g: Variant = _games[key]
+		if g == null or not is_instance_valid(g) or bool((g as Node).get(&"done")) \
+				or (pony != null and key == pony.get_instance_id()):
+			continue
+		var other: Variant = (g as Node).get(&"pony")
+		if other != null and is_instance_valid(other) and not _not_begun(other):
+			out.append(other as Node3D)
+	return out
+
+
+## May the show of `pony`, who has only been waving, begin now? Not while you are at another's game.
+## One you have left behind (LIVE_NEAR) ends when you stop beside this one; galloping past her in a
+## race or a chase is not stopping.
+const LIVE_NEAR := 20.0
+const STOP_BY := 9.0
+const STOP_SECONDS := 2.0
+var _stopped := {}
+
+
+func _fenced_off(pony: Node3D) -> bool:
+	var a := (player as Node3D).global_position
+	var hers: Variant = _games.get(pony.get_instance_id())
+	if hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off"):
+		return bool((hers as Node).call("walled_off", a, pony.global_position))
+	if not (player as Node3D).is_inside_tree() or not pony.is_inside_tree():
+		return false
+	return CharGameScript.wall_between(pony.get_world_3d().direct_space_state, a, pony.global_position)
+
+
+func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
+	var key := pony.get_instance_id()
+	# Nor through a region's shut fence: Carrot Top played hers inside the Orchard with the player
+	# at the rails outside, and it could not be won (first_minutes.gd, 2026-12-22).
+	# Asked before her things are set out too, so she does not wave you over from where you cannot go.
+	if _fenced_off(pony):
+		return false
+	var others := live_others(pony)
+	if others.is_empty():
+		_stopped.erase(key)
+		return true
+	for other in others:
+		if (player as Node3D).global_position.distance_to(other.global_position) < LIVE_NEAR:
+			_stopped.erase(key)
+			return false
+	var t := float(_stopped.get(key, 0.0)) + delta if dist < STOP_BY else 0.0
+	_stopped[key] = t
+	if t < STOP_SECONDS:
+		return false
+	_stopped.erase(key)
+	for other in others:
+		_char_end(other)
+		_release(other)
+	return true
 
 
 ## Is `pony` clearly nearer the player than `other` (by enough that they do not trade turns)?

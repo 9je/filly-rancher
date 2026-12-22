@@ -61,6 +61,7 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
 	ranch = ranch_
 	player = player_
 	ground_fn = ground_
+	_print_picture()  # painted here, behind the loading screen: 30 ms at the second dawn else
 
 
 func _at(p: Vector2) -> Vector3:

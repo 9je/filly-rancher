@@ -229,7 +229,28 @@ vec3 ground_near(vec3 painted, vec3 base, vec2 xz, float dist, float up_y) {
 }
 
 
-vec3 ground_paint(vec3 rgb, vec3 wp, float dist, float up_y) {
+// A HILLSIDE IS PAINTED TOO (2026-12-22). The meadow's paint is laid out flat in x and z and is let go
+// on a steep face, so every hill over the valley was one blank green slab. Here the face is painted
+// in its own plane, along the hill and up it: broad strokes that follow the contour, big tufts,
+// a cool foot where the hill meets the meadow and a sunnier brow.
+vec3 slope_paint(vec3 base, vec3 wp, vec3 gn, float dist) {
+	float along = abs(gn.x) > abs(gn.z) ? wp.z : wp.x;
+	float up = wp.y + (g_noise(wp.xz / 9.0 + 5.0) - 0.5) * 3.0;
+	float broad = g_noise(vec2(along / 13.0, up / 3.6)) * 0.65 + g_noise(vec2(along / 4.5 + 9.0, up / 1.5)) * 0.35;
+	float aw = max(0.012, fwidth(broad));
+	vec3 c = mix(base, base * vec3(0.76, 0.87, 0.80), smoothstep(0.56 - aw, 0.56 + aw, broad));
+	c = mix(c, base * vec3(1.12, 1.08, 0.84), 1.0 - smoothstep(0.38 - aw, 0.38 + aw, broad));
+	c *= mix(vec3(0.80, 0.90, 0.90), vec3(1.0), smoothstep(1.0, 9.0, up));
+	c *= mix(vec3(1.0), vec3(1.07, 1.05, 0.94), smoothstep(16.0, 34.0, up));
+	float lw = 0.04;
+	float d = g_tuft(vec2(along, wp.y * 1.15) * 0.42, lw);
+	float aa = max(fwidth(d), 0.003);
+	float ink = (1.0 - smoothstep(-aa, aa, d)) * (1.0 - smoothstep(0.5, 1.2, aa / lw)) * (1.0 - smoothstep(45.0, 80.0, dist));
+	return mix(c, base * vec3(0.60, 0.73, 0.62), ink * 0.8);
+}
+
+vec3 ground_paint(vec3 rgb, vec3 wp, float dist, vec3 gn) {
+	float up_y = abs(gn.y);
 	float green = smoothstep(0.015, 0.08, rgb.g - max(rgb.r, rgb.b) * 0.97);
 	vec2 xz = wp.xz;
 	float big = g_noise(xz / 21.0) * 0.6 + g_noise(xz / 7.0 + 17.0) * 0.4;
@@ -253,15 +274,16 @@ vec3 ground_paint(vec3 rgb, vec3 wp, float dist, float up_y) {
 	if (ground_marks > 0.0) {
 		painted = ground_near(painted, base, xz, dist, up_y);
 	}
+	painted = mix(slope_paint(base, wp, gn, dist), painted, smoothstep(0.78, 0.90, up_y));
 	return mix(rgb, painted, green);
 }
 
 // How flat the ground is here, from the triangle itself (screen derivatives), not the vertex
 // normal: the RnL brushes carry smoothed normals that point up across a 60 degree bank.
-float ground_up(vec3 view_vertex, mat4 inv_view) {
+vec3 ground_up(vec3 view_vertex, mat4 inv_view) {
 	vec3 wp = (inv_view * vec4(view_vertex, 1.0)).xyz;
 	vec3 gn = cross(dFdx(wp), dFdy(wp));
-	return abs(gn.y) / max(length(gn), 1e-6);
+	return gn / max(length(gn), 1e-6);
 }
 
 float marking_hash(vec3 p) {

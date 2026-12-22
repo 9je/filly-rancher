@@ -690,11 +690,6 @@ var _arg_open_all := false
 
 
 func _apply_debug_start() -> void:
-	# THE EVERFREE'S EDGE IS OPEN (friends build): no ponies live there, only Fluttershy at her
-	# cottage (a Day 1 big find); its gate stands open so she is never behind a permit.
-	for fence in get_region_fences():
-		if fence.region() != null and fence.region().id == &"everfree":
-			fence.set_open(true)
 	if _arg_open_all:
 		for fence in get_region_fences():
 			fence.set_open(true)
@@ -815,7 +810,6 @@ var _herd_ready := false
 ## Which locked region's gateway the player is currently standing at, or &"" for none.
 ## The region id rather than a bool because there are four gates: walking from one to
 ## another must produce a second prompt, and a bool would swallow it.
-var _gate_prompted: StringName = &""
 
 ## The ambient zone last pushed to Sound. Kept here rather than asked of Sound every frame
 ## so the region lookup below runs only when the answer could have changed.
@@ -2572,6 +2566,22 @@ func mail_round() -> Node3D:
 	return _mail_round
 
 
+## SPIKE'S HICCUPS (world/spike_hoard.gd): where he stands, from Day 6.
+const SpikeHoardScript := preload("res://world/spike_hoard.gd")
+var _spike_hoard: Node3D = null
+
+
+func spike_hoard() -> Node3D:
+	if _spike_hoard == null and rnl_world != null and is_instance_valid(rnl_world) and player != null and spike != null:
+		_spike_hoard = SpikeHoardScript.new()
+		add_child(_spike_hoard)
+		_spike_hoard.call("setup", self, player, Callable(rnl_world, "height_at"), spike)
+		_spike_hoard.set("pay", func(n: int) -> void:
+			_economy.grant(n)
+			_toast("+%d bits" % n))
+	return _spike_hoard
+
+
 const CatapultScript := preload("res://world/catapult.gd")
 var _catapult: CatapultScript
 
@@ -4045,7 +4055,7 @@ func _dearest_open_permit() -> StringName:
 	var best: StringName = &""
 	var best_cost := -1
 	for region: RegionData in _regions_registry().all():
-		if region.permit_cost <= 0:
+		if region.permit_cost <= 0 or region.id in ShopScript.FREE_ZONES:
 			continue
 		if not is_region_open(region.id):
 			continue
@@ -4131,7 +4141,8 @@ func _apply_permits() -> void:
 	for fence in get_region_fences():
 		if fence.region() == null:
 			continue
-		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
+		var open: bool = fence.region().id in ShopScript.FREE_ZONES \
+				or _game_state.unlocks.has(String(fence.region().permit_id()))
 		var newly := open and not fence.is_open()
 		changed = changed or open != fence.is_open()
 		# Bought just now, in play: the ring sinks away under a short reveal shot (M7).
@@ -5524,34 +5535,22 @@ func is_near_market() -> bool:
 	return _door_gap(^"Buildings/Market") <= MARKET_RADIUS
 
 
-## WALK UP TO A LOCKED FENCE AND BE TOLD WHAT IT IS AND WHAT IT COSTS. Once per approach,
-## because a toast reprinted at 60 Hz never fades and never stops covering the screen. This
-## is the last prompt in the game still working that way: everything the interact key can
-## reach went through game/world/interaction.gd and became a persistent HUD line instead (see
-## _update_interaction()), and the five _update_*_interaction() handlers this sentence used
-## to point at are gone with their latches.
-##
-## THERE IS NO BUTTON HERE, deliberately. A gate is not a thing you interact with; it is a
-## thing you are refused by, and the refusal has to name the shop that lifts it. Pressing E
-## at the rails and being told "you cannot afford this" would be a purchase screen at the
-## far end of the map, 120 m from the wallet and the gems it spends.
-const GATE_SAY_MS := 60000
-var _gate_said := {}
-
-
-func _update_gate_prompt() -> void:
-	if not _no_other_menu_open():
-		return
+## E AT A LOCKED GATE OPENS IT, there and then (2026-12-22). A gate used to be only something that
+## refused you: a toast named the Market, and the guide's "Open the next gate" led to a fence where E
+## did nothing (filmed). The bits are in your bag; the ring sinks and the reveal plays on the spot.
+## Not enough: the prompt already says the price, and the buzz says no.
+func open_gate_here() -> bool:
 	var fence := nearest_locked_gate()
-	var here: StringName = fence.region().id if fence != null else &""
-	if here == _gate_prompted:
-		return
-	_gate_prompted = here
-	# Not each time she brushes past the same fence (six times in a minute, days_film.gd).
-	if fence != null and Time.get_ticks_msec() - int(_gate_said.get(here, -GATE_SAY_MS)) >= GATE_SAY_MS:
-		_gate_said[here] = Time.get_ticks_msec()
-		_toast("%s: permit %d bits at the Market."
-			% [fence.region().display_name, fence.region().permit_cost])
+	if fence == null or _shop == null:
+		return false
+	var item := load("res://data/shop/permit_%s.tres" % fence.region().id) as ShopItem
+	if item == null:
+		return false
+	if not _shop.can_buy(item):
+		_toast("%d bits short." % maxi(1, item.cost - _current_bits()))
+		return false
+	_on_buy_requested(item)
+	return fence.is_open()
 
 
 ## WHICH AMBIENT ZONE SHE IS STANDING IN. Presentation only; nothing here decides anything
@@ -6065,35 +6064,47 @@ func _canon_drip() -> void:
 	while is_inside_tree():
 		# Her model loads on a worker thread first (dawn freeze 2026-12-21: built in the phase
 		# change's own frame, the first of the day's finds was 118 ms).
-		var held := await _canon_model_ready()
+		await _canon_body_ready()
 		# Not in the same moment as the herd's own newcomers (dawn 2026-12-22: 129 ms).
 		while is_inside_tree() and spawner != null and int(spawner.call("pending_arrivals")) > 0:
 			await get_tree().create_timer(CANON_DRIP).timeout
 		if not is_inside_tree():
 			break
-		if _place_canon_ponies(1) <= 0:
+		var placed := _place_canon_ponies(1)
+		if _canon_next != null:
+			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
+		if placed <= 0:
 			break
-		held = null
 		await get_tree().create_timer(CANON_DRIP).timeout
 	_canon_dripping = false
 
 
-func _canon_model_ready() -> Resource:
+## The next find's record and model, her body put together on a worker (PonyVisuals.order).
+var _canon_next: PonyData = null
+var _canon_next_model := ""
+
+
+func _canon_body_ready() -> void:
+	_canon_next = null
 	if hunt == null or hunt.canon == null or spawner == null:
-		return null
+		return
 	var owned := {}
 	for id: Variant in _owned_named_ids():
 		owned[StringName(id)] = true
 	var path := String(hunt.canon.call("next_model", spawner, owned))
-	if path.is_empty() or not ResourceLoader.exists(path) or ResourceLoader.has_cached(path):
-		return null
-	ResourceLoader.load_threaded_request(path, "", true)
-	while is_inside_tree() and ResourceLoader.load_threaded_get_status(path) \
-			== ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
-		return ResourceLoader.load_threaded_get(path)
-	return null
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	# The same first one that next_model() answered for.
+	var story: Variant = hunt.canon.call("_story")
+	for id: StringName in CanonSpots.ids():
+		if hunt.canon.call("_due", self, spawner, owned, story, id):
+			_canon_next = load("res://data/ponies/%s.tres" % String(id)) as PonyData
+			break
+	_canon_next_model = path
+	if _canon_next != null:
+		PonyVisuals.order(_canon_next, path)
+		while is_inside_tree() and not PonyVisuals.ordered_ready(_canon_next, path):
+			await get_tree().process_frame
 
 
 ## Where won-over ponies wait for you: beside the first pen plot, on the lane side.
@@ -6109,26 +6120,11 @@ func _hunt_candidates() -> Array:
 	var out: Array = []
 	if spawner != null:
 		for p: CharacterBody3D in spawner.get_spawned():
-			if not _behind_shut_gate(p):
-				out.append(p)
+			out.append(p)
 	for n in get_children():
 		if n is CharacterBody3D and n.has_meta(&"escaped") and not (n in out):
 			out.append(n)
 	return out
-
-
-## NOBODY WAVES FROM BEHIND A SHUT GATE (days_film.gd, 2026-12-22): Caramel called you over through
-## the Orchard's fence and began his game on the far side of it, where you could not follow. She
-## grazes there, to be seen; her game waits until you can get in. One already under way goes on.
-func _behind_shut_gate(p: Node3D) -> bool:
-	if player == null or not is_instance_valid(p):
-		return false
-	var reg: RegionData = _regions_registry().region_at(Vector2(p.global_position.x, p.global_position.z))
-	if reg == null or is_region_open(reg.id):
-		return false
-	if _regions_registry().region_at(Vector2(player.global_position.x, player.global_position.z)) == reg:
-		return false
-	return not (hunt != null and hunt.encounters != null and hunt.encounters.active(p))
 
 
 func _on_won_over(pony: Node3D, _instance: PonyInstance) -> void:
@@ -6739,6 +6735,12 @@ func interaction_candidates() -> Array[Dictionary]:
 			var pen_does := _pen_candidate(slot, gap)
 			if not pen_does.is_empty():
 				out.append(pen_does)
+	var locked := nearest_locked_gate()
+	if locked != null:
+		var to_gate := locked.gate_position() - player.global_position
+		out.append(InteractionScript.priced(InteractionScript.Kind.GATE,
+			Vector2(to_gate.x, to_gate.z).length(), locked.region().display_name,
+			locked.region().permit_cost, _current_bits() >= locked.region().permit_cost))
 	if is_near_market():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MARKET, _door_gap(^"Buildings/Market")))
@@ -6776,6 +6778,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _recital.call("offer", player.global_position)
 	if door == "" and _mail_round != null and player != null:
 		door = _mail_round.call("offer", player.global_position)
+	if door == "" and _spike_hoard != null and player != null:
+		door = _spike_hoard.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -6929,6 +6933,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			if wild_slot == null or build_menu == null or not build_menu.has_method("open_clear"):
 				return false
 			return bool(build_menu.open_clear(wild_slot, wild_slot.clear_cost()))
+		InteractionScript.Kind.GATE:
+			return open_gate_here()
 		InteractionScript.Kind.MARKET:
 			if market_menu == null or not market_menu.has_method("open"):
 				return false
@@ -6973,7 +6979,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
-				or _mail_round != null and bool(_mail_round.call("use"))
+				or _mail_round != null and bool(_mail_round.call("use")) \
+				or _spike_hoard != null and bool(_spike_hoard.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -7402,7 +7409,6 @@ func _physics_process(delta: float) -> void:
 	# would otherwise have just opened. See enforce_casino_ban().
 	enforce_casino_ban()
 	enforce_palace_ban()
-	_update_gate_prompt()
 	_update_sound_zone()
 	_update_pantry_chip(delta)
 	_tick_autosave(delta)
@@ -7715,12 +7721,6 @@ func _stand_request_board() -> void:
 ## bronze either side) under a red and gold banner on two posts, "Pony Show" and the
 ## sponsor's name on it. Built in code like the signs. E at it opens the show (ShowMenu).
 const SHOW_FACING := Vector3(0.0, 0.0, 1.0)
-const SHOW_STEPS := [
-	# [x offset, height, colour]
-	[0.0, 0.85, Color(0.98, 0.80, 0.22)],
-	[-1.15, 0.58, Color(0.80, 0.84, 0.92)],
-	[1.15, 0.40, Color(0.86, 0.52, 0.26)],
-]
 
 
 func _stand_show_stand() -> void:
@@ -7736,46 +7736,15 @@ func _stand_show_stand() -> void:
 	body.global_position = Vector3(RnlLayout.home(SHOW_STAND_AT).x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
 	body.add_to_group(&"lens_hide")
-	for step: Array in SHOW_STEPS:
-		var h: float = step[1]
-		var block := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.1, h, 1.0)
-		block.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = step[2]
-		block.material_override = mat
-		block.position = Vector3(float(step[0]), h * 0.5, 0.0)
-		body.add_child(block)
-		# A white cap on each step, so the three read as a podium and not as crates.
-		var cap := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		cm.size = Vector3(1.16, 0.06, 1.06)
-		cap.mesh = cm
-		var cap_mat := StandardMaterial3D.new()
-		cap_mat.albedo_color = Color(1.0, 0.97, 0.9)
-		cap.material_override = cap_mat
-		cap.position = Vector3(float(step[0]), h + 0.03, 0.0)
-		body.add_child(cap)
+	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
+	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(3.4, 0.85, 1.0)
 	cs.shape = shape
 	cs.position = Vector3(0.0, 0.425, 0.0)
 	body.add_child(cs)
-	# The banner behind the podium, on two posts.
-	for side: float in [-1.6, 1.6]:
-		var post := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.07
-		pm.bottom_radius = 0.09
-		pm.height = 3.0
-		post.mesh = pm
-		var post_mat := StandardMaterial3D.new()
-		post_mat.albedo_color = PlaceSign.WOOD
-		post.material_override = post_mat
-		post.position = Vector3(side, 1.5, -0.75)
-		body.add_child(post)
+	# The banner behind the podium, between the model's two posts.
 	var banner := LobbySignScript.new()
 	banner.name = "Banner"
 	body.add_child(banner)
@@ -11529,6 +11498,8 @@ func _v1_tick(delta: float) -> void:
 			_recital.call("tick", _world.phase(), _world.cycle_index())
 		if mail_round() != null:
 			_mail_round.call("tick", _world.phase(), _world.cycle_index())
+		if spike_hoard() != null:
+			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
@@ -11621,7 +11592,10 @@ func _play_derpy_opening() -> void:
 	if score != null:
 		score.call("scene_dip", true)
 	Staging.skippable = true
+	# The Orchard's sign stood across her close-ups, its words cut in half (filmed 2026-12-22).
+	get_tree().call_group(&"gate_arch", &"hide")
 	await DerpyOpening.run(self, player)
+	get_tree().call_group(&"gate_arch", &"show")
 	Staging.skippable = false
 	if score != null and is_instance_valid(score):
 		score.call("scene_dip", false)
@@ -11724,6 +11698,14 @@ const FIRST_PONY_AT := Vector3(-81, 0, 20)
 var _first_pony_at_ms := -10000
 
 
+## Is `at` inside a region whose gate you have not opened? The Orchard's ring comes within 20 m of
+## FIRST_PONY_AT: Carrot Top at home behind it counted as "there already", and a new game's first
+## pony stood behind 175 bits (first_minutes.gd, 2026-12-22).
+func _behind_shut_gate(at: Vector3) -> bool:
+	var reg: RegionData = _regions_registry().region_at(Vector2(at.x, at.z))
+	return reg != null and not is_region_open(reg.id)
+
+
 func _first_pony() -> void:
 	if spawner == null or Time.get_ticks_msec() - _first_pony_at_ms < 2000:
 		return
@@ -11733,7 +11715,7 @@ func _first_pony() -> void:
 		if not is_instance_valid(p):
 			continue
 		if Vector2(p.global_position.x - FIRST_PONY_AT.x, p.global_position.z - FIRST_PONY_AT.z).length() < 20.0 \
-				and not p.is_in_group(&"penned"):
+				and not p.is_in_group(&"penned") and not _behind_shut_gate(p.global_position):
 			return  # somepony is there already
 		var d: PonyData = p.get_data()
 		if d != null and d.id == FIRST_PONY and not p.is_in_group(&"penned"):
@@ -11826,6 +11808,10 @@ func _gate_lures(delta: float) -> void:
 				continue
 			var d: PonyData = p.get_data() if p.has_method("get_data") else null
 			if d == null or not d.spawn_zones.has(zone):
+				continue
+			# Not the tour's first pony: this rule and _first_pony() pulled Carrot Top in and out
+			# of the Orchard every few seconds, and she ended up inside (2026-12-22).
+			if d.id == FIRST_PONY and not _game_state.story.has_flag(TourScript.DONE):
 				continue
 			if Vector2(p.global_position.x - gate.x, p.global_position.z - gate.z).length() <= LURE_NEAR:
 				near += 1
@@ -13414,8 +13400,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 		# Drifters inside the locked Orchard. Canon ponies at their spots have their scenes.
 		if p.has_meta(&"canon_id"):
 			continue
-		var reg: RegionData = _regions_registry().region_at(Vector2(p.global_position.x, p.global_position.z))
-		if reg != null and not is_region_open(reg.id):
+		if _behind_shut_gate(p.global_position):
 			continue
 		if drifter:
 			var data: PonyData = p.call("get_data") if p.has_method("get_data") else null
@@ -13516,8 +13501,10 @@ static func round_ring(a: Vector2, b: Vector2, c: Vector2, ring: float) -> Vecto
 	if side == 0.0:
 		side = 1.0
 	# The tangent from here, and once at the ring a stretch further along it.
-	var turn := maxf(acos(clampf(ring / maxf(out.length(), 0.01), 0.0, 1.0)), 0.45)
-	return c + out.normalized().rotated(side * turn) * ring
+	# On that tangent, not on the circle: aimed at the circle ahead, a walker sank through the fence.
+	var touch := acos(clampf(ring / maxf(out.length(), 0.01), 0.0, 1.0))
+	var turn := maxf(touch, 0.45)
+	return c + out.normalized().rotated(side * turn) * ring / cos(turn - touch)
 
 
 func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
@@ -13541,7 +13528,13 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 		var gate := fence.gate_point(0.0)
 		if Vector2(from.x - gate.x, from.z - gate.z).length() < GUIDE_AT_GATE:
 			return fence.gate_point(-side * GUIDE_GATE_STEP)
-		return fence.gate_point(side * GUIDE_GATE_STEP)
+		var step := fence.gate_point(side * GUIDE_GATE_STEP)
+		if not from_in:
+			# The gate may be on the far side of the ring.
+			var past := round_ring(Vector2(from.x, from.z), Vector2(step.x, step.z), c, ring + GUIDE_GATE_STEP)
+			if past != Vector2.INF:
+				return Vector3(past.x, from.y, past.y)
+		return step
 	return to
 
 

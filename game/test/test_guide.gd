@@ -180,7 +180,7 @@ func test_a_pony_following_you_is_taken_home_first() -> void:
 	assert_eq(Guide.pick(s), &"catch", "in a pony's game, nothing else calls")
 
 
-func test_the_next_gate_is_bought_at_the_market() -> void:
+func test_the_next_gate_is_bought_at_the_gate() -> void:
 	var o: Dictionary = load("res://systems/objective.gd").current({"chapter": 0, "friends": true, "flags": ["has_scoop", "tour_on", "tour_done"],
 		"permit_cost": 175, "bits": 200})
-	assert_eq(o["goal"], &"market")
+	assert_eq(o["goal"], &"gate")

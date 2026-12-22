@@ -65,7 +65,16 @@ func test_a_mane_six_pony_can_sit_graze_and_struggle() -> void:
 	for clip: StringName in [&"sit", &"graze", &"hop", &"startle", &"struggle", &"sleep"]:
 		assert_true(anim.has_animation(clip), "Fluttershy has %s" % clip)
 	assert_true(anim.has_animation(&"idle"), "and keeps her own idle")
-	assert_false(anim.has_animation(&"trot"), "and her own walk and gallop: no borrowed trot")
+	# Exported with a trot of her own since; what must not happen is Lyra's laid over it.
+	var raw: Node = (load("res://assets/converted/ponies/fluttershy.glb") as PackedScene).instantiate()
+	autofree(raw)
+	var own: AnimationPlayer = raw.find_children("*", "AnimationPlayer", true, false)[0]
+	for clip: StringName in [&"trot", &"walk", &"gallop"]:
+		assert_true(own.has_animation(clip), "her model has a %s" % clip)
+		var a := anim.get_animation(clip)
+		var b := own.get_animation(clip)
+		assert_almost_eq(a.length, b.length, 0.001, "%s is her own" % clip)
+		assert_eq(a.get_track_count(), b.get_track_count(), "%s is her own" % clip)
 	# And the clips move her: a baked sit is not her rest pose over and over.
 	var sit := anim.get_animation(&"sit")
 	var sk: Skeleton3D = m6.find_children("*", "Skeleton3D", true, false)[0]

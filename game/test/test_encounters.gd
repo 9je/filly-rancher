@@ -125,26 +125,88 @@ func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
 	assert_false(enc.active(waving))
 
 
-## Filmed 2026-12-22 (days_film.gd): two ponies' games ran on the same grass. The second holds hers
-## until the first is over, or until you stand with her, well away from the other.
-func test_a_second_game_waits_for_the_first() -> void:
+func test_a_waiting_show_does_not_begin_during_another_game() -> void:
 	var enc: Encounters = EncountersScript.new()
 	add_child_autofree(enc)
 	var you := Node3D.new()
 	add_child_autofree(you)
 	enc.set("player", you)
-	var playing := _at(Vector3(9.0, 0.0, 0.0))
-	var next := _at(Vector3(-4.0, 0.0, 0.0))
-	var g := WavingGame.new()
-	g.pony = playing
-	g.begun = true
-	add_child(g)
-	(enc.get("_games") as Dictionary)[playing.get_instance_id()] = g
-	assert_true(enc.hold_for_other(next, 4.0, 5.0), "still beside the first: hers goes on")
-	playing.global_position = Vector3(20.0, 0.0, 0.0)
-	assert_true(enc.hold_for_other(next, 4.0, 0.5), "a moment is not a choice")
-	assert_false(enc.hold_for_other(next, 4.0, 2.0), "you stood with her: her turn")
-	assert_false(enc.active(playing), "and the first is put away")
+	var at_play := _at(Vector3(12.0, 0.0, 0.0))
+	var waving := _at(Vector3(-8.0, 0.0, 0.0))
+	for p: Node3D in [at_play, waving]:
+		var g := WavingGame.new()
+		g.pony = p
+		g.begun = p == at_play
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_false(enc._may_begin(waving, 8.0, 5.0), "one is being played: hers waits")
+	assert_true(enc._may_begin(at_play, 12.0, 0.1), "a pony who only waves holds up nobody")
+	you.position = Vector3(-14.0, 0.0, 0.0)
+	assert_false(enc._may_begin(waving, 6.0, 0.5), "galloping past is not stopping")
+	assert_true(enc.active(at_play))
+	assert_true(enc._may_begin(waving, 6.0, 2.0), "you stopped here")
+	assert_false(enc.active(at_play), "the one you left behind is over")
+
+
+class FakeHunt:
+	extends Node
+	var ponies: Callable
+
+
+class NamedPony:
+	extends Node3D
+	var data: PonyData
+
+	func get_data() -> PonyData:
+		return data
+
+
+## Her game's script is read on a worker while you are still far off (lag 1A, 2026-12-22: it was
+## compiled in the frame you walked up to her, 40 to 115 ms).
+func test_the_games_of_standing_ponies_are_read_ahead() -> void:
+	EncountersScript._scripts.clear()
+	var herd: Array[Node3D] = []
+	for id in ["milkyway", "berrypunch"]:
+		var p := NamedPony.new()
+		p.data = load("res://data/ponies/%s.tres" % id)
+		herd.append(add_child_autofree(p))
+	var hunt := FakeHunt.new()
+	hunt.ponies = func() -> Array: return herd
+	add_child_autofree(hunt)
+	var enc: Encounters = EncountersScript.new()
+	hunt.add_child(enc)
+	for i in 600:
+		enc._read_ahead(1.0)
+		if EncountersScript._scripts.size() == 2:
+			break
+		await get_tree().process_frame
+	for id: StringName in [&"milkyway", &"berrypunch"]:
+		assert_true(EncountersScript._scripts.get(id) is GDScript, "%s's game is in memory" % id)
+
+
+class FencedGame:
+	extends WavingGame
+	var fenced := true
+
+	func walled_off(_a: Vector3, _b: Vector3) -> bool:
+		return fenced
+
+
+## Filmed 2026-12-22: Carrot Top's game ran inside the locked Orchard, the player outside its rails.
+func test_a_show_does_not_begin_through_a_shut_fence() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(3.0, 0.0, 0.0))
+	var g := FencedGame.new()
+	g.pony = her
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[her.get_instance_id()] = g
+	assert_false(enc._may_begin(her, 3.0, 5.0), "rails between you")
+	g.fenced = false
+	assert_true(enc._may_begin(her, 3.0, 0.1), "round the fence, she plays")
 
 
 ## Filmed 2026-12-22: with one game on, a second pony waving and a third nearer than her, the second

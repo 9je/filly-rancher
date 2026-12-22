@@ -150,7 +150,7 @@ func tick(base: Dictionary, delta: float) -> void:
 			# days_film.gd, 2026-12-22).
 			if encounters != null:
 				encounters.player = player
-				if dist < 14.0 and encounters.hold_for_other(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta):
+				if dist < 14.0 and not encounters.live_others(pony).is_empty() and not encounters._may_begin(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta):
 					continue
 			canon.tick(pony, dist)
 			continue

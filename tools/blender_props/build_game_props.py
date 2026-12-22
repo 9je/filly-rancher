@@ -4090,6 +4090,101 @@ def _():
     return [p]
 
 
+# --- Spike's hiccups (world/spike_hoard.gd) ----------------------------------------------------
+
+@model("stove_pipe")
+def _():
+    """Sunny Acres' stove pipe, 5.4 high: a brick foot that goes down into the thatch, a crooked tin
+    pipe with a patch on it, and a tin hat. Smoke comes out at (.42, 5.0, 0)."""
+    b = Part("Foot", sharp=40)
+    b.box("stone_d", (1.1, 2.4, 1.1), (0, 1.2, 0), bevel=.05)
+    for r in range(6):
+        for k in range(4):
+            a = math.pi / 2 * k
+            for j in (-1, 0, 1):
+                x = j * .36 + (.18 if r % 2 else 0)
+                if abs(x) > .45:
+                    continue
+                b.box("cherry" if (r + j + k) % 3 else "red_d", (.32, .3, .1), (x * math.cos(a) + .54 * math.sin(a), .55 + r * .34, -x * math.sin(a) + .54 * math.cos(a)), rot=(0, math.degrees(a), 0), bevel=.03)
+    b.box("stone_l", (1.34, .2, 1.34), (0, 2.5, 0), bevel=.05)
+    p = Part("Pipe", sharp=50)
+    p.tube("iron", [(0, 2.5, 0), (0, 3.25, 0), (.1, 3.6, 0), (.36, 3.95, 0), (.42, 4.3, 0), (.42, 4.75, 0)], .27, 12, 3)
+    for y, x in ((2.72, 0), (3.2, 0), (4.3, .41), (4.72, .42)):
+        p.ring("iron_d", .28, .045, (x, y, 0), seg=14, rs=5)
+    p.box("steel", (.3, .34, .03), (-.02, 2.98, .272), rot=(0, 0, 9), bevel=.012)
+    for x, y in ((-.13, 2.86), (.1, 2.85), (-.13, 3.1), (.1, 3.11)):
+        p.ball("iron_d", .022, (x, y, .292), seg=6, rings=4)
+    for k in range(3):
+        a = math.tau * k / 3
+        p.tube("iron_d", [(.42 + .24 * math.cos(a), 4.7, .24 * math.sin(a)), (.42 + .26 * math.cos(a), 5.12, .26 * math.sin(a))], .025, 5, 1)
+    p.lathe("iron_d", [(0, 5.36), (.2, 5.27), (.5, 5.08), (.48, 5.05), (.18, 5.18), (0, 5.22)], 14, at=(.42, 0, 0))
+    return [b, p]
+
+
+@model("show_stand")
+def _():
+    """The Pony Show's winners' stand (ranch.gd _stand_show_stand; it was three bare boxes): three
+    planked steps under one white lip, a medal on each with its stars, bunting along the foot, two
+    turned posts for the banner. A cup waits on the first step. 3.6 wide, the front toward +z."""
+    p = Part("stand")
+    steps = [(0.0, .85, "gold", "gold_d", "gold_l", 1), (-1.15, .58, "steel", "stone", "white", 2),
+             (1.15, .40, "orange_d", "crust_d", "orange", 3)]
+    for x, h, k, kd, kl, stars in steps:
+        p.box("wood_d", (1.06, h - .06, .92), (x, (h - .06) / 2, 0), bevel=.03)
+        for i in range(4):
+            p.box(("wood", "wood_l")[i % 2], (.24, h - .1, .05), (x - .39 + .26 * i, (h - .1) / 2 + .02, .47), bevel=.015)
+        for sx in (-1, 1):
+            p.box("wood_l", (.07, h - .04, .98), (x + sx * .52, (h - .04) / 2, .01), bevel=.02)
+        p.box("cream", (1.18, .09, 1.08), (x, h - .045, .01), bevel=.035, seg=2)
+        p.box("red", (.86, .025, .84), (x, h + .008, .0), bevel=.012)
+        r = min(.2, h * .33)
+        y = (h - .08) / 2 + .02
+        for sx in (-1, 1):
+            p.plate("red" if sx < 0 else "red_d", [(-.05, 0), (.05, 0), (.06, -r * 1.35), (0, -r * 1.1), (-.06, -r * 1.35)], .02,
+                    (x + sx * .06, y - .04, .505), (0, 0, sx * 14), bevel=.006)
+        p.disc(kd, r, .045, (x, y, .5), (90, 0, 0), seg=20, bevel=.015)
+        p.disc(k, r * .84, .03, (x, y, .535), (90, 0, 0), seg=20, bevel=.01)
+        for i in range(stars):
+            q = (i - (stars - 1) / 2) * r * .5
+            p.plate(kl, star_pts(r * (.5, .3, .25)[stars - 1], r * (.22, .13, .11)[stars - 1]), .025, (x + q, y, .572), bevel=.006)
+    # Bunting along the foot.
+    cols = ["pink", "gold", "teal", "violet_l", "white"]
+    for i in range(13):
+        x = -1.68 + i * .28
+        p.plate(cols[i % 5], [(-.12, .0), (.12, .0), (0, -.17)], .018, (x, .2 - .02 * (i % 2), .56), (8, 0, 0), bevel=.005)
+    p.tube("red_d", [(-1.84, .21, .55), (-.9, .19, .57), (0, .2, .57), (.9, .19, .57), (1.84, .21, .55)], .014, seg=5)
+    # The posts the banner hangs between.
+    for sx in (-1, 1):
+        p.lathe("wood", [(.16, 0), (.16, .16), (.1, .24), (.075, .5), (.09, 1.2), (.07, 2.7), (.11, 2.84), (.11, 2.92), (.0, 2.94)],
+                12, (sx * 1.78, 0, -.75))
+        p.ring("gold", .095, .03, (sx * 1.78, 2.8, -.75), seg=14)
+        p.ball("gold", .13, (sx * 1.78, 3.04, -.75), seg=12, rings=8)
+    # The cup.
+    c = (0.0, .87, -.22)
+    p.disc("black_l", .13, .1, c, seg=14, bevel=.02)
+    p.lathe("gold", [(.09, 0), (.08, .03), (.03, .08), (.03, .15), (.08, .2), (.16, .3), (.18, .44), (.19, .46), (.16, .45), (.0, .3)],
+            16, (c[0], c[1] + .1, c[2]))
+    for sx in (-1, 1):
+        p.tube("gold_d", [(sx * .15, c[1] + .5, c[2]), (sx * .28, c[1] + .5, c[2]), (sx * .27, c[1] + .36, c[2]), (sx * .1, c[1] + .32, c[2])],
+               .02, seg=6)
+    return [p]
+
+
+@model("cord_loop")
+def _():
+    """The far end of the line out of Spike: a loop knotted in the cord, just wide enough for a hoof,
+    lying flat, .5 long down -z from the knot at the origin, black and frayed at the tip."""
+    p = Part("Loop", sharp=60)
+    pts = [(.17 * math.sin(math.tau * i / 16), .03, -.24 + .21 * math.cos(math.tau * i / 16)) for i in range(17)]
+    p.tube("red", pts, .026, 7, 2)
+    p.ball("red_d", (.055, .045, .05), (0, .035, 0), seg=9, rings=6)
+    p.tube("red", [(0, .035, 0), (.09, .04, .02), (.16, .025, .09)], .026, 7, 2)
+    p.tube("black", [(.15, .028, .075), (.19, .025, .13)], (.03, .02), 7, 1)
+    for k in range(4):
+        p.tube("black", [(.185, .025, .125), (.19 + .03 * math.cos(k * 1.4), .03 + .012 * k, .17 + .01 * k)], .008, 4, 1)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
