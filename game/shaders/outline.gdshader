@@ -9,6 +9,7 @@ render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, fog_disab
 #include "res://shaders/bounce.gdshaderinc"
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
+#include "res://shaders/gray.gdshaderinc"
 
 global uniform float dread;
 global uniform float night_glow;
@@ -31,8 +32,13 @@ instance uniform float outline_on = 1.0;
 // round every lock of hair was "gross and annoying").
 instance uniform vec4 highlight : source_color = vec4(0.0);
 
+// Ponies and little animals keep the color of their line too (gray.gdshaderinc).
+uniform bool keeps_color = false;
+varying vec3 line_at;
+
 void vertex() {
 	VERTEX += bounce_offset(VERTEX);
+	line_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 view_pos = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec3 view_n = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec4 clip = PROJECTION_MATRIX * view_pos;
@@ -75,6 +81,9 @@ void fragment() {
 	}
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum), clamp(dread, 0.0, 1.0) * 0.5);
+	if (!keeps_color) {
+		c = drained(c, line_at);
+	}
 	// The ink darkens with the night: it is unlit, and at its day's color every far hill was ringed
 	// by a pale wire (2026-12-22).
 	c *= mix(1.0, 0.36, clamp(night_glow, 0.0, 1.0));

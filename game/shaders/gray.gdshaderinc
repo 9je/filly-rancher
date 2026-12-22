@@ -21,7 +21,7 @@ vec3 grayed(vec3 rgb, float k) {
 }
 
 vec3 drained(vec3 rgb, vec3 at) {
-	if (color_gone <= 0.001 || at.y < -60.0 || abs(at.x) > 420.0) {
+	if (color_gone <= 0.001 || at.y < -60.0 || at.x > 500.0 || at.x < -700.0 || abs(at.z) > 700.0) {
 		return rgb;
 	}
 	float n = gray_noise(at.xz / 19.0) * 0.72 + gray_noise(at.xz / 5.0 + 7.0) * 0.28;

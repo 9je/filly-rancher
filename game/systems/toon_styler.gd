@@ -549,6 +549,8 @@ static func to_toon(src: StandardMaterial3D, preset: Dictionary) -> ShaderMateri
 		m.next_pass = make_outline(src.albedo_color, src.albedo_texture, px, float(preset.get("fade_end", 42.0)))
 		if preset.has("line_value"):
 			(m.next_pass as ShaderMaterial).set_shader_parameter(&"darken", float(preset.line_value))
+		if preset.has("keeps_color"):
+			(m.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
 		m.set_meta(BARE_META, _toon_from(src, preset))
 	return m
 

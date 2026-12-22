@@ -13,3 +13,44 @@ func test_each_one_takes_more_and_it_is_never_quite_all_gone() -> void:
 		was = k
 	assert_lt(Gray.gone_for(500), 0.981)
 	assert_between(Gray.gone_for(11), 0.6, 0.7)
+
+
+## Her line keeps its color as her coat does; a prop's does not (2026-12-22: brown fences in a gray valley).
+func test_a_pony_keeps_her_line_and_a_prop_does_not() -> void:
+	for id: StringName in [&"pony", &"critter", &"prop", &"building"]:
+		var m := ToonStyler.to_toon(StandardMaterial3D.new(), ToonStyler.PRESETS[id])
+		var keeps := id in [&"pony", &"critter"]
+		assert_eq(m.get_shader_parameter(&"keeps_color") == true, keeps, id)
+		assert_eq((m.next_pass as ShaderMaterial).get_shader_parameter(&"keeps_color") == true, keeps, "%s line" % id)
+
+
+class Yard:
+	extends Node3D
+
+
+func test_plain_paint_goes_gray_and_comes_back() -> void:
+	var yard := Yard.new()
+	add_child_autofree(yard)
+	var post := MeshInstance3D.new()
+	post.mesh = BoxMesh.new()
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.5, 0.25, 0.1)
+	post.material_override = paint
+	yard.add_child(post)
+	var g: Node = Gray.new()
+	g.set("ranch", yard)
+	g.call("_find_plain")
+	g.call("_show", 0.98)
+	assert_lt(paint.albedo_color.s, 0.15)
+	g.call("_show", 0.0)
+	assert_true(paint.albedo_color.is_equal_approx(Color(0.5, 0.25, 0.1)))
+	g.free()
+
+
+## The player and the crowd are painted by pony_paint.gd, not by the preset.
+func test_a_painted_pony_keeps_her_color() -> void:
+	var Paint := preload("res://systems/pony_paint.gd")
+	var m: ShaderMaterial = Paint._toon(Color.PINK, Paint.Role.COAT)
+	assert_true(m.get_shader_parameter(&"keeps_color"))
+	assert_true((m.next_pass as ShaderMaterial).get_shader_parameter(&"keeps_color"))
+	assert_true((m.get_meta(ToonStyler.BARE_META) as ShaderMaterial).get_shader_parameter(&"keeps_color"))
