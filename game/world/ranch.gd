@@ -4884,7 +4884,7 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 ## The regulars take their seats while she reads the form guide. A pony she has, or has sent
 ## away, is not among them, and nopony takes her place (world/race_crowd.gd).
 func _fill_race_stands() -> void:
-	if race_track == null or _game_state == null:
+	if race_track == null or _game_state == null or not race_track.has_method("seat_crowd"):
 		return
 	var away: Array = _owned_named_ids()
 	away.append_array(_delivered_named_ids())

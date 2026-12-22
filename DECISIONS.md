@@ -1234,3 +1234,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The race track is modelled**: racing rails, a starting stall per lane in its silks, a checkered finish arch, two striped stands, pennants. The Strip's paving and track now lie on the ground (they floated or sank up to 0.27 m) and nothing crosses the lanes.
 - **The home pasture moved** 12 m west: its ponies could roam into the locked orchard.
 - **The first automatic quality step still costs one hitch** (0.3 to 0.7 s on a cold PC): Godot rebuilds its pipelines whenever the shadow filter changes, and warming them beforehand did not help. It happens at most twice, then is saved.
+- **The race stands have a crowd**: ten named regulars, each with her own seat, and six townsponies. A regular the player has caught or sent off leaves her seat empty and nopony ever takes it. Nothing says so.
+- **Applejack, Aloe and Limestone have new games**: run under Applejack's falling line of apples with her basket on your back; cannonball off a jet into Aloe's bath until it foams over; ram a boulder through Limestone's stacks (not Holder's Boulder).

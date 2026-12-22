@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var ranch: Node = await Boot.boot(self)
+	print("OWNED ", ranch.call("_owned_named_ids").size(), " crowd short of ", ranch.call("_owned_named_ids"))
 	var gs = ranch.get("_game_state")
 	gs.casino.add_chips(400)
 	ranch.get("_economy").set("bits", 400)

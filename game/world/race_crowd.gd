@@ -18,6 +18,16 @@ const SEATS := [
 	[&"octavia", 1, 0, -1.6], [&"vinylscratch", 1, 0, -0.3], [&"cheerilee", 1, 0, 1.9],
 	[&"minuette", 1, 1, 0.7], [&"caramel", 1, 1, -2.1],
 ]
+## Ordinary townsponies, always there: without them an empty seat is only an empty stand.
+## [look, stand, row, metres along]
+const TOWN := [
+	[{"v": 2, "donor": "caramel", "race": "earth", "coat": "9fc9b8", "mane": "3f5f58"}, 0, 0, -0.9],
+	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "f3d9a4", "mane": "c65b4a"}, 0, 1, 0.6],
+	[{"v": 2, "donor": "berrypunch", "race": "earth", "coat": "b9b4e6", "mane": "f0e2a0"}, 0, 1, -2.2],
+	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "f2b7a0", "mane": "7a4a8c"}, 1, 0, 0.8],
+	[{"v": 2, "donor": "minuette", "race": "unicorn", "coat": "a9d6ee", "mane": "f58fa8"}, 1, 1, -0.8],
+	[{"v": 2, "donor": "lyra", "race": "unicorn", "coat": "e9e3d2", "mane": "5f86c9"}, 1, 1, 2.1],
+]
 const ROW_Y := [0.52, 1.02]
 const ROW_Z := [0.92, -0.02]
 ## Seconds after a race before the stands empty.
@@ -53,6 +63,9 @@ func seat(away: Array) -> void:
 			(_seated[id] as Node3D).queue_free()
 			_seated.erase(id)
 	_wanted = SEATS.filter(func(s: Array) -> bool: return not gone.has(s[0]) and not _seated.has(s[0]))
+	for k in TOWN.size():
+		if not _seated.has(StringName("town%d" % k)):
+			_wanted.append([StringName("town%d" % k), TOWN[k][1], TOWN[k][2], TOWN[k][3], TOWN[k][0]])
 	_left = LINGER
 	set_process(true)
 
@@ -98,7 +111,8 @@ func _process(delta: float) -> void:
 
 func _sit_down(s: Array) -> void:
 	var id: StringName = s[0]
-	var data := load("res://data/ponies/%s.tres" % id) as PonyData
+	var look: PonyLook = PonyLook.from_stock(s[4]) if s.size() > 4 else null
+	var data := load("res://data/ponies/%s.tres" % (id if look == null else look.donor)) as PonyData
 	if data == null or int(s[1]) >= _stands.size():
 		return
 	var n := Node3D.new()
@@ -109,8 +123,11 @@ func _sit_down(s: Array) -> void:
 		n.queue_free()
 		return
 	n.add_child(body)
-	Toon.style(body, &"pony", {})
-	Toon.cross_eyes(body, id)
+	if look != null:
+		PonyPaint.apply(body, look)
+	else:
+		Toon.style(body, &"pony", {})
+		Toon.cross_eyes(body, id)
 	var stand := _stands[int(s[1])]
 	n.global_position = stand.to_global(Vector3(s[3], ROW_Y[s[2]], ROW_Z[s[2]]))
 	n.global_rotation.y = 0.0
