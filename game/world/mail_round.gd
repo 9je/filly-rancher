@@ -52,10 +52,11 @@ const SACK_MARK := Vector3(-2.15, 0, 0.85)
 const PIN_AT := Vector3(-0.27, 2.2, 0.03)
 const MOST_PINS := 8
 
-## Her way over town, round and round, and the boxes under it.
-const LOOP: Array[Vector2] = [Vector2(-43, -21), Vector2(-38, -24.5), Vector2(-27, -27.5), Vector2(-16, -31), Vector2(-3, -31.5), Vector2(5, -28.5),
-	Vector2(7.5, -23.5), Vector2(4, -19), Vector2(-5, -17.5), Vector2(-20, -18.5), Vector2(-32, -16.5), Vector2(-40, -17)]
-const BOXES: Array[Vector2] = [Vector2(-26.0, -25.0), Vector2(-3.5, -33.2), Vector2(-5.5, -20.0), Vector2(-21.0, -16.2)]
+## Her way over town, round and round, and the boxes under it. She keeps to the streets: the roofs stand
+## higher than she flies.
+const LOOP: Array[Vector2] = [Vector2(-43, -21), Vector2(-37, -24), Vector2(-25, -24.4), Vector2(-17.5, -26.5), Vector2(-12.5, -30), Vector2(-5, -31), Vector2(-0.5, -31.2),
+	Vector2(-4, -34), Vector2(-12, -34.5), Vector2(-17.5, -31), Vector2(-19, -25), Vector2(-29.5, -22.6), Vector2(-39.5, -19.8)]
+const BOXES: Array[Vector2] = [Vector2(-26, -25), Vector2(-3.5, -33.2), Vector2(-14.5, -29.6), Vector2(-20.9, -22.7)]
 const HIGH := 7.8
 const SPEED := 7.6
 const FALL := 0.95

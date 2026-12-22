@@ -171,7 +171,8 @@ for l in open(HERE+'back.txt'):
 put=[]
 def sq(at,sz,k): return [(at[0]+a*sz[0]*.42*k,at[2]+b*sz[2]*.42*k) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]
 for nm,at,sz in sorted(bh,key=lambda b:-math.dist((b[1][0],b[1][2]),(20,-94))):
-    for k in (1.6,1.5,1.4,1.3):
+    zone=min(math.dist((at[0],at[2]),z) for z in ((-30,-96),(84,-86)))<15  # the ponies' pastures stay open
+    for k in (() if zone else (1.6,1.5,1.4,1.3)):
         b=sq(at,sz,k)
         if all(pen(b,o)<-.8 for o in put+[c for h in HS for c in h.new]): put.append(b); back[nm]=k; houses.append([[round(v,2) for v in q] for q in b]); break
     else: back[nm]=0
