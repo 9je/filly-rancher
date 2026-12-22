@@ -103,7 +103,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		var k := float(offer.influence)
 		var leg := Basis(Vector3.RIGHT, float(offer.get("lift")) * k) * (hoof_rest - sh_rest)
 		# Back from the hoof bone's tip, or it hung in the air in front of her hoof (film 2026-12-22).
-		return sk.global_transform * (sh_rest + leg) + Vector3(0, 0.07, 0) + md.global_basis.z * 0.13
+		return sk.global_transform * (sh_rest + leg) + Vector3(0, -0.11, 0) + md.global_basis.z * 0.07
 	var ride := func(_t: float) -> void:
 		if rock.visible:
 			rock.global_position = hoof_at.call()

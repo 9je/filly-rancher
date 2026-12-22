@@ -1267,3 +1267,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Strip:** the paving runs up to the Palace wall; the hard green band is gone. The plaza's red flags are a softer red.
 - **Spectra Palace:** its sides and back have arched amber windows with gold frames, striped awnings and pilasters; panes and bulbs light up at night (any material named lit_* in our own models does). Paving runs up to its steps.
 - **Surprise faces:** Rarity's and Fluttershy's first scenes use the small "oh" mouth, not the wide gasp.
+- **Night windows:** Ponyville's own window panes light amber after dark (they stayed daytime blue).

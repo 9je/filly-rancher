@@ -231,15 +231,16 @@ static func _keep_pastel(m: ShaderMaterial, src: StandardMaterial3D) -> void:
 static var _win_maps := {}
 
 
-## A material named lit_* (m_lit_* as exported) (our own models: the Palace's panes and bulbs) is a window all over.
+## Glass all over: our own models' m_lit_* (the Palace) and Ponyville's *_window_blue panes.
 static var _all_window: ImageTexture
 
 
 static func window_mask(mi: Node, src: StandardMaterial3D) -> Texture2D:
-	if src != null and src.resource_name.trim_prefix("m_").begins_with("lit_"):
+	if src != null and (src.resource_name.trim_prefix("m_").begins_with("lit_") \
+			or src.resource_name.ends_with("_window_blue")):
 		if _all_window == null:
 			var white := Image.create(2, 2, false, Image.FORMAT_L8)
-			white.fill(Color(0.42, 0.42, 0.42))  # full, the panes burned out to white
+			white.fill(Color.WHITE)
 			_all_window = ImageTexture.create_from_image(white)
 		return _all_window
 	if src == null or src.albedo_texture == null:
@@ -268,6 +269,9 @@ static func _wear_windows(m: ShaderMaterial, mask: Texture2D) -> void:
 		if each is ShaderMaterial:
 			(each as ShaderMaterial).set_shader_parameter(&"use_windows", true)
 			(each as ShaderMaterial).set_shader_parameter(&"window_mask", mask)
+			if mask == _all_window:
+				(each as ShaderMaterial).set_shader_parameter(&"window_energy", 0.45)
+				(each as ShaderMaterial).set_shader_parameter(&"window_tint", Vector3(1.0, 0.56, 0.16))
 
 
 ## A TEXTURE WITH HER CUTIE MARK BAKED IN (the Mane Six's exports: CutieMark_baked). Those
