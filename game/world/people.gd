@@ -107,6 +107,7 @@ func populate() -> void:
 ## total)` (the ranch's boot behind the loading screen, docs/playtest_fixes/loading.md).
 func populate_paced(pace: Callable) -> void:
 	var done := 0
+	_sparkle_look()  # its shader is built behind the loading screen, not over the first pony
 	for id in CAST:
 		var want: bool = presence.call(id)
 		if want and not npcs.has(id):
