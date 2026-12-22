@@ -1295,7 +1295,7 @@ func _fill_stamps(delivered: int, quota: int) -> void:
 					Color(1, 1, 1, 0.22)))
 		_quota_stamps.add_child(stamp)
 	var count := Label.new()
-	count.text = "%d / %d colour" % [mini(delivered, maxi(quota, delivered)), quota]
+	count.text = "%d / %d color" % [mini(delivered, maxi(quota, delivered)), quota]
 	HouseStyleScript.numeral_label(count, 30)
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_quota_stamps.add_child(count)

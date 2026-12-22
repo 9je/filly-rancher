@@ -56,7 +56,7 @@ const AccessoriesScript := preload("res://systems/accessories.gd")
 ## game/scenes/test/style_icons.gd).
 const STEP_STYLE_LABEL := "Finishing touches"
 const MARKING_LABEL := "Markings"
-const MARKING_COLOUR_LABEL := "Marking colour"
+const MARKING_COLOUR_LABEL := "Marking color"
 const EYE_SHAPE_LABEL := "Eye shape"
 const WEAR_LABEL := "Wear"
 const STYLE_ICONS := "res://assets/ui/style_icons/"
@@ -2125,8 +2125,8 @@ func _settle_react(delta: float) -> void:
 
 const ColourPotScript := preload("res://ui/colour_pot.gd")
 const ColourPopoverScript := preload("res://ui/colour_popover.gd")
-const POT_TITLES := {&"coat": "Coat colour", &"mane": "Mane colour", &"mane2": "Second mane colour",
-	&"tail": "Tail colour", &"eyes": "Eye colour", &"marking": "Marking colour", &"ink": "Mark ink"}
+const POT_TITLES := {&"coat": "Coat color", &"mane": "Mane color", &"mane2": "Second mane color",
+	&"tail": "Tail color", &"eyes": "Eye color", &"marking": "Marking color", &"ink": "Mark ink"}
 
 var _pots := {}
 var _popover: Control = null

@@ -1214,3 +1214,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The Everfree gate stands on the footbridge from town,** not on the far side of the wood.
 - **The north-east mountain is walled at its foot.**
 - **Driven test runs ignore the focus-loss pause** (ranch.gd): a hidden window froze the films.
+- **Shining Armor has his own game (N53).** You wear his bubble and body-block green bolts; the bolts bounce, 6 / 8 / 10 stars win. He, and seven others, had none and fell back to hide and chase.
+- **Rarity's couch appears by magic (N27).** The chaise is not there until she swoons.
+- **The free statue has a scene (N56),** once nothing else has the screen, and statues are marble on a plinth.
+- **Cutie marks (N3):** all 32 symbols redrawn, also on the valley's ponies. Ink stops at the circle. Old saved marks keep their picture.
+- **Slots pay two of a kind (N48).** About one spin in three finishes ahead; the house still keeps about 4%.
+- **Gem Dig (N60)** is a new casino table: 1 to 20 parasprites, 2% edge, stops at 500x.
+- **Casino sounds (N61)** are synthesized and nobody has listened to them yet.
+- **The quota has its own plaque (N36)** and a call at dawn and at dusk.
+- **The preview's end waits (N58)** until you are outside with nothing open; a cart is heard first.

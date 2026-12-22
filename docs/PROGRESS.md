@@ -243,11 +243,13 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 Work is on core-loop. Statuses with evidence: docs/playtest-2026-12-21.md. New behavior: end of DECISIONS.md.
 
+Since then (23:00-23:30): N53 Shining Armor's shield, N27 Rarity's chaise, N56 statue scene, N3 cutie marks, casino branch merged (N1 N7 N21 N36 N48 N50 N58-N61 N63 N64).
+
 OPEN, in order:
-1. N20 (east side, "bull"): game/scenes/test/ghost_probe.gd lists drawn things with nothing solid behind them. It needs the GPU runner (headless has no MultiMesh transforms).
-2. Films to review: Fluttershy's bunny visit (visit_ingame.gd), the catapult (catapult_probe.gd), Everfree gate on its bridge, Aloe's steam.
-3. N33 Minuette confusing; N51/N52 no game after the Trixie and Pinkie scenes; N53 too many hide/chase games; N56 statue reward moment; N57 hop across water; N2 hair; N3 cutie stamps; N62 more gameplay; N27 Rarity clipping; N66 Maud render check.
-4. Lag: re-measure the cold hitch at 3 s; trim the warm-up after the props merge; main-thread CPU 13-17 ms on Low.
-5. Worktree fr-wt-casino2 (branch ov-casino2): casino and UI notes, not merged until reviewed.
+1. Lag: scenes/test/perf_hold.gd + Linux perf (/usr/lib/linux-tools/6.8.0-137-generic/perf) shows the main thread by library; re-measure the cold hitch at 3 s.
+2. The creator's stage washed picked colors out (spotlight on her): stage_light_probe.gd measures it.
+3. Branch ov-hair (worktree fr-wt-casino2): Mane Six and Crusader hair for the creator (N2). Merge after looking at its renders.
+4. Ponies still without a game of their own: flitter, lightningdust, mane_allgood, milkyway, nightlight, pinkamena, pokeypierce.
+5. N62 more gameplay and story; N66 Maud render check; Everfree gate and Aloe's steam renders; N17 N38 N8 N35 unseen in motion.
 
 Tools: tools/valley_games.sh [spots] (PONIES=), tools/char_game_modes.sh, lip_probe.gd (low ledges), ghost_probe.gd. Probes boot with ps_boot.gd, which skips the welcome, tour and Derpy.
