@@ -24,7 +24,7 @@ extends RefCounted
 ## PEN_UPGRADE and PLOT_CLEAR are appended rather than slotted in beside the other ground
 ## kinds, so every int a driver or a test log already holds keeps its meaning.
 enum Kind { NONE, PLOT_BUILD, PEN_MOVE_IN, MARKET, BOARD, MAILBOX, DEPOT, PALACE, TALK,
-	PEN_UPGRADE, PLOT_CLEAR, PALACE_STATION, PALACE_EXIT, SPIKE, SLEEP, PEN_PLAY, SHOW, LAUNCH, GIVE, TAKE, TRICK, KNOCK }
+	PEN_UPGRADE, PLOT_CLEAR, PALACE_STATION, PALACE_EXIT, SPIKE, SLEEP, PEN_PLAY, SHOW, LAUNCH, GIVE, TAKE, TRICK, KNOCK, GATE }
 
 ## THE ORDER, HIGHEST FIRST, and every one of these positions is a decision.
 ##
@@ -59,7 +59,7 @@ enum Kind { NONE, PLOT_BUILD, PEN_MOVE_IN, MARKET, BOARD, MAILBOX, DEPOT, PALACE
 ## beats the way out, because a player standing between the cage and the doors came in to
 ## play.
 const PRIORITY: Array[int] = [Kind.PLOT_BUILD, Kind.PEN_MOVE_IN, Kind.PEN_PLAY, Kind.PEN_UPGRADE,
-	Kind.PLOT_CLEAR, Kind.TALK, Kind.LAUNCH, Kind.GIVE, Kind.TAKE, Kind.TRICK, Kind.KNOCK, Kind.MARKET, Kind.BOARD, Kind.SHOW, Kind.MAILBOX, Kind.SPIKE, Kind.DEPOT,
+	Kind.PLOT_CLEAR, Kind.TALK, Kind.LAUNCH, Kind.GIVE, Kind.TAKE, Kind.TRICK, Kind.KNOCK, Kind.GATE, Kind.MARKET, Kind.BOARD, Kind.SHOW, Kind.MAILBOX, Kind.SPIKE, Kind.DEPOT,
 	Kind.PALACE, Kind.PALACE_STATION, Kind.PALACE_EXIT, Kind.SLEEP]
 
 ## What each station in the hall says it does (game/world/palace_interior.gd's STATIONS).
@@ -255,6 +255,10 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 			# The sweet little cottage by the barn (world/strays.gd), or a chair at the recital
 			# (world/recital.gd), or Derpy's hooves and her letters (world/mail_round.gd).
 			return "%s: %s" % [key, subject]
+		Kind.GATE:
+			# `subject` is the place behind it.
+			var gate := "%s: open %s, %s" % [key, subject.replace("The ", "the "), _price(int(action.get("price", 0)))]
+			return gate if bool(action.get("afford", true)) else gate + " (need more)"
 		Kind.PALACE:
 			return "%s: go into the Palace" % key
 		Kind.PALACE_STATION:

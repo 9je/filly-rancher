@@ -470,3 +470,25 @@ func test_a_companion_steps_aside_for_the_dye_vat() -> void:
 		InteractionScript.Kind.TALK, "with no site in reach, she can still be talked to")
 	ranch.get("_game_state").story.set_flag("has_scoop")
 	assert_false(bool(ranch.call("_onboarding_state")["npc_has_news"]), "small talk needs no teaching")
+
+
+## 2026-12-22, filmed: "Open the next gate" led to a fence where E did nothing for 30 seconds.
+func test_e_at_a_locked_gate_pays_and_opens_it() -> void:
+	var ranch = RanchScene.instantiate()
+	add_child_autofree(ranch)
+	await wait_frames(2)
+	var fence: RegionFence = ranch.call("_next_permit_fence")
+	assert_not_null(fence)
+	ranch.player.global_position = fence.gate_point(2.0)
+	var cost: int = fence.region().permit_cost
+	ranch._economy = preload("res://systems/economy.gd").new(cost - 1)
+	ranch.rebind_economy()
+	ranch._economy.bits = cost - 1
+	var c: Dictionary = ranch.current_interaction()
+	assert_eq(int(c.get("kind", -1)), InteractionScript.Kind.GATE)
+	assert_string_contains(InteractionScript.prompt_for(c, "E"), "need more")
+	assert_false(ranch.call("open_gate_here"), "one bit short stays shut")
+	ranch._economy.bits = cost + 5
+	assert_true(ranch.call("open_gate_here"))
+	assert_true(fence.is_open())
+	assert_eq(ranch._economy.bits, 5)

@@ -815,7 +815,6 @@ var _herd_ready := false
 ## Which locked region's gateway the player is currently standing at, or &"" for none.
 ## The region id rather than a bool because there are four gates: walking from one to
 ## another must produce a second prompt, and a bool would swallow it.
-var _gate_prompted: StringName = &""
 
 ## The ambient zone last pushed to Sound. Kept here rather than asked of Sound every frame
 ## so the region lookup below runs only when the answer could have changed.
@@ -5507,28 +5506,22 @@ func is_near_market() -> bool:
 	return _door_gap(^"Buildings/Market") <= MARKET_RADIUS
 
 
-## WALK UP TO A LOCKED FENCE AND BE TOLD WHAT IT IS AND WHAT IT COSTS. Once per approach,
-## because a toast reprinted at 60 Hz never fades and never stops covering the screen. This
-## is the last prompt in the game still working that way: everything the interact key can
-## reach went through game/world/interaction.gd and became a persistent HUD line instead (see
-## _update_interaction()), and the five _update_*_interaction() handlers this sentence used
-## to point at are gone with their latches.
-##
-## THERE IS NO BUTTON HERE, deliberately. A gate is not a thing you interact with; it is a
-## thing you are refused by, and the refusal has to name the shop that lifts it. Pressing E
-## at the rails and being told "you cannot afford this" would be a purchase screen at the
-## far end of the map, 120 m from the wallet and the gems it spends.
-func _update_gate_prompt() -> void:
-	if not _no_other_menu_open():
-		return
+## E AT A LOCKED GATE OPENS IT, there and then (2026-12-22). A gate used to be only something that
+## refused you: a toast named the Market, and the guide's "Open the next gate" led to a fence where E
+## did nothing (filmed). The bits are in your bag; the ring sinks and the reveal plays on the spot.
+## Not enough: the prompt already says the price, and the buzz says no.
+func open_gate_here() -> bool:
 	var fence := nearest_locked_gate()
-	var here: StringName = fence.region().id if fence != null else &""
-	if here == _gate_prompted:
-		return
-	_gate_prompted = here
-	if fence != null:
-		_toast("%s: permit %d bits at the Market."
-			% [fence.region().display_name, fence.region().permit_cost])
+	if fence == null or _shop == null:
+		return false
+	var item := load("res://data/shop/permit_%s.tres" % fence.region().id) as ShopItem
+	if item == null:
+		return false
+	if not _shop.can_buy(item):
+		_toast("%d bits short." % maxi(1, item.cost - _current_bits()))
+		return false
+	_on_buy_requested(item)
+	return fence.is_open()
 
 
 ## WHICH AMBIENT ZONE SHE IS STANDING IN. Presentation only; nothing here decides anything
@@ -6700,6 +6693,12 @@ func interaction_candidates() -> Array[Dictionary]:
 			var pen_does := _pen_candidate(slot, gap)
 			if not pen_does.is_empty():
 				out.append(pen_does)
+	var locked := nearest_locked_gate()
+	if locked != null:
+		var to_gate := locked.gate_position() - player.global_position
+		out.append(InteractionScript.priced(InteractionScript.Kind.GATE,
+			Vector2(to_gate.x, to_gate.z).length(), locked.region().display_name,
+			locked.region().permit_cost, _current_bits() >= locked.region().permit_cost))
 	if is_near_market():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MARKET, _door_gap(^"Buildings/Market")))
@@ -6888,6 +6887,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			if wild_slot == null or build_menu == null or not build_menu.has_method("open_clear"):
 				return false
 			return bool(build_menu.open_clear(wild_slot, wild_slot.clear_cost()))
+		InteractionScript.Kind.GATE:
+			return open_gate_here()
 		InteractionScript.Kind.MARKET:
 			if market_menu == null or not market_menu.has_method("open"):
 				return false
@@ -7361,7 +7362,6 @@ func _physics_process(delta: float) -> void:
 	# would otherwise have just opened. See enforce_casino_ban().
 	enforce_casino_ban()
 	enforce_palace_ban()
-	_update_gate_prompt()
 	_update_sound_zone()
 	_update_pantry_chip(delta)
 	_tick_autosave(delta)

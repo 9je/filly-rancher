@@ -161,6 +161,7 @@ func build() -> void:
 		else:
 			_follow_ground(p0, p1, rail_mat, post_mat, 0)
 	_commit_mesh(post_mat, rail_mat)
+	_gate_arch()
 	set_open(was_open)
 
 
@@ -304,6 +305,65 @@ func _gate_segment(p0: Vector3, p1: Vector3, mat: StandardMaterial3D,
 		var junction := p0 + span.normalized() * leaf
 		_post(junction, post_mat)
 		_rail_segment(junction, p1, mat)
+
+
+## A GATE YOU CAN FIND (2026-12-22; owner 2026-12-20: "impossible to find the entrance"): two tall
+## posts, a beam across them, the place's name hung from it and its price under that. It was three
+## darker rails in a ring of rails. It goes when the ring goes.
+const ARCH_HEIGHT := 4.3
+const PlaceSignScript := preload("res://world/place_sign.gd")
+
+
+func _gate_arch() -> void:
+	if _region.permit_cost <= 0:
+		return
+	var arch := Node3D.new()
+	arch.name = "GateArch"
+	add_child(arch)
+	arch.position = _gate_local
+	# Its own +Z looks out of the region, at whoever walks up.
+	var out := _gate_local - Vector3(_region.centre.x, _gate_local.y, _region.centre.y)
+	arch.rotation.y = atan2(out.x, out.z)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = PlaceSignScript.WOOD
+	var half := GATE_WIDTH * 0.5 + 0.12
+	for x: float in [-half, half]:
+		var p := arch.position + arch.basis * Vector3(x, 0, 0)
+		var foot := _y(p.x, p.z) - _gate_local.y - 0.5
+		var post := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.17
+		cm.bottom_radius = 0.22
+		cm.height = ARCH_HEIGHT - foot
+		cm.radial_segments = 10
+		post.mesh = cm
+		post.material_override = dark
+		post.position = Vector3(x, (ARCH_HEIGHT + foot) * 0.5, 0)
+		arch.add_child(post)
+	var beam := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.16
+	bm.bottom_radius = 0.16
+	bm.height = GATE_WIDTH + 1.5
+	bm.radial_segments = 10
+	beam.mesh = bm
+	beam.material_override = dark
+	beam.rotation.z = PI * 0.5
+	beam.position = Vector3(0, ARCH_HEIGHT - 0.05, 0)
+	arch.add_child(beam)
+	var board: Node3D = PlaceSignScript.new()
+	board.name = "Name"
+	arch.add_child(board)
+	board.call("build", _region.display_name, PlaceSignScript.Icon.STAR, 3.5, 0.72, 0.0, true)
+	board.position = Vector3(0, ARCH_HEIGHT - 0.62, 0)
+	var price: Node3D = PlaceSignScript.new()
+	price.name = "Price"
+	arch.add_child(price)
+	price.call("build", str(_region.permit_cost), PlaceSignScript.Icon.COIN, 1.5, 0.5, 0.0, true)
+	price.position = Vector3(0, ARCH_HEIGHT - 1.4, 0)
+	for m in arch.get_children():
+		if m is MeshInstance3D:
+			ToonStyler.style(m, &"prop", {})
 
 
 ## Unlock or lock the border. The layer IS the lock: see the header on why the collider does
