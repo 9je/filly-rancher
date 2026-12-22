@@ -6,6 +6,8 @@ extends SceneTree
 ##   DAY <t> <clock> <what>   lines worth reading: DULL (30 s with nothing done), DEAD_E (E did
 ##   nothing at a prompt), NO_GOAL, SILENT (beside a pony with a game that will not start).
 ##   Writes <out>/log.txt as it goes and DAYS_DONE at the end.
+## --visit: instead, walk up to everypony and every building in turn, press E, and say what came
+## of it: VISIT <who> prompt='..' -> what changed (NOTHING = a dead E, NO PROMPT = no answer).
 ## --at: seconds into the day (0 dawn, 120 day, 660 dusk, 780 night). --bed: sleeps at nightfall.
 const BootIntentScript := preload("res://world/boot_intent.gd")
 const RealInputScript := preload("res://test_input/real_input.gd")
@@ -28,6 +30,7 @@ var at := 125.0
 var secs := 900.0
 var every := 2.0
 var bed := false
+var visit := false
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -51,6 +54,8 @@ func _initialize() -> void:
 			secs = float(v)
 		elif a.begins_with("--every="):
 			every = float(v)
+		elif a == "--visit":
+			visit = true
 		elif a == "--bed":
 			bed = true
 	DirAccess.make_dir_recursive_absolute(out)
@@ -97,7 +102,8 @@ func _tap(action: StringName) -> void:
 func _save() -> void:
 	var gs: Node = ranch.get("_game_state")
 	var s: Array = SAVES[clampi(day, 1, 5)]
-	for fl in ["has_scoop", "met_fennel", "met_bramble", "tour_on", "tour_pens", "tour_depot", "tour_market", "tour_pony", "tour_done"]:
+	ranch.call("finish_arrival")
+	for fl in ["tour_on", "tour_pens", "tour_depot", "tour_market", "tour_pony", "tour_done"]:
 		story.call("set_flag", fl)
 	for i in (s[0] as Array).size():
 		var id: String = s[0][i]
@@ -152,7 +158,10 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	_say("start")
-	await _play()
+	if visit:
+		await _visit()
+	else:
+		await _play()
 	Input.action_release(&"move_forward")
 	_say("end at %s, sent %s, bits %s" % [player.global_position.round(), story.get("deliveries"), ranch.call("_current_bits")])
 	print("DAYS_DONE")
@@ -190,6 +199,71 @@ func _open_menu() -> String:
 		if o != null and o.has_method("is_open") and bool(o.call("is_open")):
 			return m
 	return ""
+
+
+func _state() -> String:
+	return "%s %s %s %s" % [Cinematic.is_playing(), _open_menu(), ranch.get("people").call("is_talking"), _toasts()]
+
+
+func _visit() -> void:
+	var all := {}
+	for id: StringName in ranch.get("people").get("npcs"):
+		all["npc " + String(id)] = ranch.get("people").get("npcs")[id]
+	for b: Node in ranch.get_node(^"Buildings").get_children():
+		all["building " + String(b.name)] = b
+	if ranch.get("spike") != null:
+		all["spike"] = ranch.get("spike")
+	for who: String in all:
+		var n := all[who] as Node3D
+		if n == null or not is_instance_valid(n) or not n.is_visible_in_tree():
+			_say("VISIT %s: not out" % who)
+			continue
+		var deep: float = (float(n.get("depth")) * 0.5 if n.get("depth") != null else 0.0) + 2.0
+		var front := (n.global_basis.z if who.begins_with("building") else -n.global_basis.z) * Vector3(1, 0, 1)
+		var spot := n.global_position + front.normalized() * deep
+		spot.y = float(ranch.get("rnl_world").call("height_at", spot.x, spot.z)) + 0.3
+		player.global_position = spot
+		var to := n.global_position - spot
+		rig.call("reset_look", atan2(-to.x, -to.z))
+		var secs_in := 0.0
+		var prompt := ""
+		while secs_in < 2.5:
+			await _frame()
+			secs_in += 1.0 / 30.0
+			rig.global_rotation.y = atan2(-(n.global_position - player.global_position).x, -(n.global_position - player.global_position).z)
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
+			if secs_in > 0.7 and _prompt() != "":
+				prompt = _prompt()
+				break
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.resize(640, 360)
+		img.save_jpg(out.path_join("v_%s.jpg" % who.replace(" ", "_")), 0.85)
+		if prompt == "":
+			_say("VISIT %s: NO PROMPT, %.1f m" % [who, _flat(n.global_position, player.global_position)])
+			continue
+		var before := _state()
+		_tap(&"interact")
+		for i in 45:
+			await _frame()
+		var after := _state()
+		var said := ""
+		if bool(ranch.get("people").call("is_talking")):
+			var cur: Dictionary = ranch.get("people").get("runner").call("current")
+			said = " %s: %s" % [cur.get("who", ""), cur.get("text", "")]
+		_say("VISIT %s: '%s' -> %s%s" % [who, prompt, "NOTHING" if before == after else after, said])
+		for i in 40:
+			if bool(ranch.call("_no_other_menu_open")) and not Cinematic.is_playing():
+				break
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
+			elif bool(ranch.get("people").call("is_talking")):
+				_tap(&"interact")
+			else:
+				_tap(&"ui_cancel")
+			for k in 12:
+				await _frame()
 
 
 func _play() -> void:

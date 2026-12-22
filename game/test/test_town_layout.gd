@@ -161,3 +161,19 @@ func test_the_depot_goal_leads_to_the_door() -> void:
 	var door: Vector3 = db.global_position + db.global_transform.basis.z * (float(db.get("depth")) * 0.5)
 	assert_lt(Vector2(at.global_position.x - door.x, at.global_position.z - door.z).length(),
 		_ranch.DEPOT_RADIUS, "standing on the guide's spot, E delivers")
+
+
+## Filmed 2026-12-22 (days_film.gd): the way to the next pony ran straight through the shut Orchard.
+func test_the_trail_goes_round_a_shut_ring() -> void:
+	var c := Vector2(10, 0)
+	var at := Vector2(-30, 1)
+	var goal := Vector2(50, 1)
+	var steps := 0
+	while steps < 200:
+		var aim: Vector2 = load("res://world/ranch.gd").round_ring(at, goal, c, 20.0)
+		if aim == Vector2.INF:
+			break
+		at = at.move_toward(aim, 1.0)
+		assert_gt(at.distance_to(c), 17.5, "never through it")
+		steps += 1
+	assert_lt(steps, 100, "past it")

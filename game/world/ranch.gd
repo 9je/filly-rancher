@@ -5524,6 +5524,10 @@ func is_near_market() -> bool:
 ## thing you are refused by, and the refusal has to name the shop that lifts it. Pressing E
 ## at the rails and being told "you cannot afford this" would be a purchase screen at the
 ## far end of the map, 120 m from the wallet and the gems it spends.
+const GATE_SAY_MS := 60000
+var _gate_said := {}
+
+
 func _update_gate_prompt() -> void:
 	if not _no_other_menu_open():
 		return
@@ -5532,7 +5536,9 @@ func _update_gate_prompt() -> void:
 	if here == _gate_prompted:
 		return
 	_gate_prompted = here
-	if fence != null:
+	# Not each time she brushes past the same fence (six times in a minute, days_film.gd).
+	if fence != null and Time.get_ticks_msec() - int(_gate_said.get(here, -GATE_SAY_MS)) >= GATE_SAY_MS:
+		_gate_said[here] = Time.get_ticks_msec()
 		_toast("%s: permit %d bits at the Market."
 			% [fence.region().display_name, fence.region().permit_cost])
 
@@ -6780,6 +6786,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		# An Act Three site in reach counts too: the sites speak only when this list is
 		# empty, so a companion kept in it would take the key at the Dye Vat for good.
 		var other := not out.is_empty() or (act3 != null and not act3.nearest().is_empty())
+		# In a pony's game E is hers: Tumble, watching at your side, took it (days_film.gd).
+		other = other or (hunt != null and hunt.encounters != null and hunt.encounters.any_live())
 		for c in talk:
 			if bool(c.get("companion", false)) and other:
 				continue
@@ -13478,15 +13486,37 @@ const GUIDE_GATE_STEP := 2.5
 const GUIDE_AT_GATE := 3.0
 
 
+## The next point on the way from `a` to `b` round a circle that stands between them (both
+## outside it), or INF when it does not.
+static func round_ring(a: Vector2, b: Vector2, c: Vector2, ring: float) -> Vector2:
+	var near := Geometry2D.get_closest_point_to_segment(c, a, b)
+	if near.distance_to(c) >= ring - 0.5 or (b - a).dot(a - c) >= 0.0:
+		return Vector2.INF
+	var out := a - c
+	var side := signf(out.cross(b - c))
+	if side == 0.0:
+		side = 1.0
+	# The tangent from here, and once at the ring a stretch further along it.
+	var turn := maxf(acos(clampf(ring / maxf(out.length(), 0.01), 0.0, 1.0)), 0.45)
+	return c + out.normalized().rotated(side * turn) * ring
+
+
 func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 	for fence: RegionFence in _region_fence_cache:
-		if not is_instance_valid(fence) or fence.region() == null:
+		# An open region's ring has sunk away: straight on.
+		if not is_instance_valid(fence) or fence.region() == null or fence.is_open():
 			continue
 		var c: Vector2 = fence.region().centre
 		var ring := fence.ring_radius()
 		var from_in := Vector2(from.x, from.z).distance_to(c) < ring
 		var to_in := Vector2(to.x, to.z).distance_to(c) < ring
 		if from_in == to_in:
+			# ROUND A SHUT RING, NOT ACROSS IT (days_film.gd, 2026-12-22: the way from the farm to
+			# the next pony ran through the locked Orchard, and the trail with it).
+			if not from_in:
+				var past := round_ring(Vector2(from.x, from.z), Vector2(to.x, to.z), c, ring + GUIDE_GATE_STEP)
+				if past != Vector2.INF:
+					return Vector3(past.x, from.y, past.y)
 			continue
 		var side := -1.0 if from_in else 1.0
 		var gate := fence.gate_point(0.0)

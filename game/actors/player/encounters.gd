@@ -128,7 +128,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 			return
 		# Nobody new sets out her things while another's game is on.
 		if not pony.has_meta(FIRST_TURN) and _other_live(pony) != null:
-			if _hold_for_other(pony, dist, delta):
+			if hold_for_other(pony, dist, delta):
 				return
 		elif wait_turn(pony):
 			return
@@ -163,7 +163,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if dist > DROP_RADIUS:
 		_char_end(pony)
 		return
-	if bool(g.call("waiting")) and _hold_for_other(pony, dist, delta):
+	if bool(g.call("waiting")) and hold_for_other(pony, dist, delta):
 		return
 	g.call("_process_game", delta, dist)
 
@@ -174,16 +174,23 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 const TURN_NEAR := 6.0
 const TURN_FAR := 10.0
 const TURN_SECONDS := 1.5
+const LEFT_FAR := 26.0
+const LEFT_NEAR := 14.0
 var _turn_t := {}
 
 
-func _hold_for_other(pony: Node3D, dist: float, delta: float) -> bool:
+func hold_for_other(pony: Node3D, dist: float, delta: float) -> bool:
 	var other := _other_live(pony)
 	var key := pony.get_instance_id()
 	if other == null:
 		_turn_t.erase(key)
 		return false
 	var other_d := _flat_to(other)
+	# You have walked off from that one: whoever you come to next may start.
+	if other_d > LEFT_FAR and dist < LEFT_NEAR:
+		_turn_t.erase(key)
+		_char_end(other)
+		return false
 	if dist > TURN_NEAR or other_d < TURN_FAR:
 		_turn_t.erase(key)
 		return true
@@ -208,6 +215,12 @@ func _other_live(pony: Node3D) -> Node3D:
 		if p != null and is_instance_valid(p) and p != pony:
 			return p as Node3D
 	return null
+
+
+## Is anypony's game on (shown or being played) with you in it?
+func any_live() -> bool:
+	var other := _other_live(null)
+	return other != null and _flat_to(other) < LEFT_FAR
 
 
 func _flat_to(pony: Node3D) -> float:

@@ -138,10 +138,10 @@ func test_a_second_game_waits_for_the_first() -> void:
 	g.begun = true
 	add_child(g)
 	(enc.get("_games") as Dictionary)[playing.get_instance_id()] = g
-	assert_true(enc._hold_for_other(next, 4.0, 5.0), "still beside the first: hers goes on")
+	assert_true(enc.hold_for_other(next, 4.0, 5.0), "still beside the first: hers goes on")
 	playing.global_position = Vector3(20.0, 0.0, 0.0)
-	assert_true(enc._hold_for_other(next, 4.0, 0.5), "a moment is not a choice")
-	assert_false(enc._hold_for_other(next, 4.0, 2.0), "you stood with her: her turn")
+	assert_true(enc.hold_for_other(next, 4.0, 0.5), "a moment is not a choice")
+	assert_false(enc.hold_for_other(next, 4.0, 2.0), "you stood with her: her turn")
 	assert_false(enc.active(playing), "and the first is put away")
 
 

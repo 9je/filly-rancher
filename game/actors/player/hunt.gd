@@ -146,6 +146,12 @@ func tick(base: Dictionary, delta: float) -> void:
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
 			canon.player = player
+			# Nor does her scene cut into another's game (Applejack's, a second into Berry Punch's:
+			# days_film.gd, 2026-12-22).
+			if encounters != null:
+				encounters.player = player
+				if dist < 14.0 and encounters.hold_for_other(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta):
+					continue
 			canon.tick(pony, dist)
 			continue
 		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
