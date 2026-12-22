@@ -31,6 +31,7 @@ var cin: Cinematic
 ## Anything a scene wants to keep with its set.
 var things := {}
 var _hidden: Array = []
+var _others: Array = []
 
 
 static func put_up(v: Dictionary, r: Node3D, p: Pen, body: Node3D, a_uid: StringName) -> VisitSet:
@@ -89,7 +90,26 @@ func hold(a: float, b: float, way: Vector3, pose: StringName = &"", pitch := 0.0
 		head.set("pitch", pitch)
 
 
+## Somepony else who lives in this pen waits at (a, b) too, out of the first shot's way.
+func hold_too(body: Node3D, a: float, b: float, way: Vector3) -> void:
+	body.global_position = Vector3(at(a, b).x, body.global_position.y, at(a, b).z)
+	body.set(&"scene_hold", true)
+	body.set_meta(&"at_mark", true)
+	if body.has_method("_transition_to"):
+		body.call("_transition_to", Pony.State.IDLE)
+	(body as CharacterBody3D).velocity = Vector3.ZERO
+	body.call("face", way)
+	if body.has_method("reset_tick_blend"):
+		body.call("reset_tick_blend")
+	_others.append(body)
+
+
 func let_go() -> void:
+	for body: Variant in _others:
+		if is_instance_valid(body):
+			(body as Node).set(&"scene_hold", false)
+			(body as Node).remove_meta(&"at_mark")
+	_others = []
 	if is_instance_valid(pony):
 		pony.set(&"scene_hold", false)
 		pony.remove_meta(&"at_mark")
@@ -196,10 +216,16 @@ func step_out() -> void:
 func glide_in(to: Vector3, look: Vector3, time: float, fov := 42.0) -> Dictionary:
 	var cam := ranch.get_viewport().get_camera_3d()
 	var far := cam.global_position.distance_to(look)
+	# OVER the gate frame, never through it (owner's coordinator, 2026-12-22): enough of a bow that
+	# the camera is well over the header as it crosses the fence line, and comes down inside.
+	var a0 := (cam.global_position - pen.global_position).dot(out)
+	var a1 := (to - pen.global_position).dot(out)
+	var k := clampf((a0 - Pen.HALF_EXTENT) / maxf(a0 - a1, 0.1), 0.1, 0.9)
+	var h := lerpf(cam.global_position.y, to.y, k) - pen.global_position.y
+	var up := clampf((Pen.FENCE_HEIGHT + 1.7 - h) / sin(PI * k), 0.6, 4.0)
 	return {"from": cam.global_position, "to": to, "look": cam.global_position - cam.global_basis.z * far,
 		"look_to": look, "time": time, "fov": cam.fov, "fov_to": fov,
-		# Round your own head and over the rails, not through them.
-		"arc": side * 1.5 + Vector3(0, 1.3, 0)}
+		"arc": side * 1.2 + Vector3(0, up, 0)}
 
 
 ## Plays the shots. The other ponies about are folded away at the first CUT, not at the first
@@ -220,9 +246,11 @@ func _clear(player: Node3D, keep: Array, shots: Array) -> void:
 	_hidden = StageActor.clear_set(ranch, pen.global_position, 30.0)
 	# Her own body was hidden by step_in and comes back by step_out.
 	_hidden = _hidden.filter(func(h: Array) -> bool: return h[0] != pony)
-	# You, if you are standing in the picture: just outside the gate, off to one side.
+	# You are the one watching: not in these pictures (visit_scenes.gd shows you again after).
+	player.visible = false
+	# And if you came right in, just outside the gate, so nopony ends up standing in you.
 	var d := player.global_position - pen.global_position
-	if d.dot(out) < 4.6 and absf(d.dot(side)) < 4.6 or absf(d.dot(side) - 0.4) < 1.3:
+	if d.dot(out) < 4.6 and absf(d.dot(side)) < 4.6:
 		player.global_position = floor_at(7.4, -2.2)
 		if player.has_method("reset_tick_blend"):
 			player.call("reset_tick_blend")

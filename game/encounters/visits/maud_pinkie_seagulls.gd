@@ -9,7 +9,6 @@ extends RefCounted
 ## POOF. "Seagulls?! Where?!" ... "On your head."
 
 const Kit := preload("res://encounters/visits/visit_kit.gd")
-const Critters := preload("res://encounters/critters.gd")
 const SAD_BODY := "res://assets/converted/ponies/pinkamena.glb"
 const BITS := [Color(1.0, 0.45, 0.75), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.55, 0.9, 0.5)]
 ## Her mark, and Maud's, in the pen (visit_set.gd's a and b).
@@ -36,6 +35,12 @@ static func dress(s: VisitSet) -> void:
 		s.GameProps.tint(b, k[2])
 		b.rotation.z = deg_to_rad(k[3])
 	s.block(TABLE, 0.0, 0.8, 1.0)
+	# Maud, if this is her pen as well: over by the rails, looking at her (out of the first two
+	# shots, so she walks into the second one).
+	for inst: PonyInstance in s.pen.ponies():
+		var maud := s.pen.body_for(inst.uid) as Node3D if inst.data_id == &"maudpie" else null
+		if maud != null:
+			s.hold_too(maud, 1.9, -3.1, s.at(HER.x, HER.y) - s.at(1.9, -3.1))
 
 
 ## However the scene ends (played out, or skipped): her hair is back.
@@ -104,7 +109,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 	# 7. Side-on, both of them, and the room it needs: POOF.
 	var mid := s.at(0.95, 0.1)
 	var poof := {"from": mid + s.side * 3.6 + Vector3(0, 1.25, 0), "to": mid + s.side * 3.75 + Vector3(0, 1.3, 0),
-		"look": mid + Vector3(0, 1.0, 0), "time": 2.6, "fov": 52.0, "ease": "out"}
+		"look": mid + Vector3(0, 1.0, 0), "time": 3.0, "fov": 52.0, "ease": "out"}
 	# 8. "Seagulls?! Where?!"
 	var where := {"setup": func() -> Dictionary:
 			var f := pk.face_point()
@@ -197,32 +202,88 @@ static func run(s: VisitSet, player: Node3D) -> void:
 			n.queue_free()
 
 
-## Her hair comes back, all at once: puffs over the change, confetti out of it, up on her hooves
-## and round to face Maud.
+## Her hair comes back, all at once, in plain sight: a ring of little flat puffs bursts out BEHIND
+## her head and her tail (away from the camera, so never over her face), confetti with it. She
+## holds a moment so you see it; then up and round to Maud, her face to you as she turns.
 static func _poof(s: VisitSet, world: Node3D) -> void:
 	var pk := s.actor
-	var head := pk.face_point() + Vector3(0, 0.1, 0)
-	Critters.smoke(world, head, 12, 0.3, Color(1.0, 0.66, 0.85), Vector3(0, 0.35, 0), 0.75, 7)
-	Critters.smoke(world, pk.global_position + pk.global_basis.z * 0.7 + Vector3(0, 0.6, 0), 7, 0.24, Color(1.0, 0.66, 0.85), Vector3(0, 0.2, 0), 0.7, 9)
+	var ahead := -pk.global_basis.z.normalized()
+	var head := pk.face_point() - ahead * 0.2 + Vector3(0, 0.12, 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for ring: Array in [[head, 11, 0.4, 0.8, 0.2], [pk.global_position - ahead * 0.75 + Vector3(0, 0.55, 0), 7, 0.25, 0.55, 0.15]]:
+		for i in int(ring[1]):
+			var a := TAU * (i + rng.randf_range(-0.2, 0.2)) / float(ring[1])
+			var dir := s.out * cos(a) + Vector3.UP * sin(a)
+			var back := -s.side * rng.randf_range(0.4, 0.55)
+			_puff(world, ring[0] + back + dir * ring[2], ring[0] + back + dir * ring[3] * rng.randf_range(0.85, 1.15),
+				ring[4] * rng.randf_range(0.75, 1.2), rng.randf_range(0.0, 0.06))
 	pk.create_tween().tween_callback(func() -> void:
 		s.change_body()
-		pk.clip(&"hop", 0.0)
+		pk.clip(&"idle", 0.0)
 		pk.express(&"grin", 0.0)
+		pk.squash(Vector3(0, 1, 0), 0.2, 0.55)
 		var y0 := pk.rotation.y
-		var way := atan2(-s.out.x, -s.out.z)
-		pk.create_tween().tween_property(pk, "rotation:y", y0 + wrapf(way - y0, -PI, PI), 0.4).set_trans(Tween.TRANS_SINE)
-		pk.squash(Vector3(0, 1, 0), 0.14, 0.6)
-		pk.anim.animation_finished.connect(func(_n: StringName) -> void: pk.clip(&"idle", 0.15))).set_delay(0.2)
+		# Half way round she faces the camera.
+		var half := wrapf(atan2(-s.side.x, -s.side.z) - y0, -PI, PI)
+		var tw := pk.create_tween()
+		tw.tween_interval(0.6)
+		tw.tween_callback(pk.clip.bind(&"hop", 0.1))
+		tw.tween_property(pk, "rotation:y", y0 + half * 2.0, 0.5).set_trans(Tween.TRANS_SINE)
+		pk.anim.animation_finished.connect(func(_n: StringName) -> void: pk.clip(&"idle", 0.15))).set_delay(0.07)
 	Kit.cue(world, &"party_pop")
 	Kit.cue(world, &"pinkie_boing")
 	s.cin.kick(0.03)
 	for i in 26:
 		var bit := s.GameProps.make(&"confetti")
 		world.add_child(bit)
-		bit.global_position = head
+		bit.global_position = head - s.side * 0.4
 		s.GameProps.tint(bit, BITS[i % 4])
-		var to := head + Vector3(randf_range(-1.7, 1.7), randf_range(0.2, 1.3), randf_range(-1.7, 1.7))
+		var to := head + s.out * randf_range(-1.7, 1.7) - s.side * randf_range(0.5, 1.8) + Vector3(0, randf_range(0.2, 1.3), 0)
 		var tw := bit.create_tween()
 		tw.tween_property(bit, "global_position", to, 0.35).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(bit, "rotation", Vector3(randf() * 9.0, randf() * 9.0, 0), 1.8)
 		tw.tween_property(bit, "global_position", Vector3(to.x, s.pen.global_position.y + 0.05, to.z), 1.3)
+
+
+## One flat cartoon puff, always face on: a scalloped cloud shape with a darker edge.
+static func _puff(world: Node3D, from: Vector3, to: Vector3, r: float, wait: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# A few circles run together, drawn three times: the edge, the puff, its lit top.
+	var lobes := [[Vector2(0, 0.05), 0.62], [Vector2(-0.52, -0.12), 0.42], [Vector2(0.55, -0.1), 0.38],
+		[Vector2(-0.2, 0.42), 0.4], [Vector2(0.32, 0.38), 0.34], [Vector2(0.05, -0.3), 0.46]]
+	for layer: Array in [[0.09, 0.0, Color(0.82, 0.16, 0.5)], [0.0, 0.01, Color(1.0, 0.6, 0.82)],
+			[-0.16, 0.02, Color(1.0, 0.82, 0.92)]]:
+		for lobe: Array in lobes:
+			var c: Vector2 = lobe[0] + (Vector2(-0.05, 0.08) if layer[1] > 0.015 else Vector2.ZERO)
+			var rr: float = lobe[1] + layer[0]
+			for i in 24:
+				for v: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * (i + 1) / 24.0) * rr, Vector2.from_angle(TAU * i / 24.0) * rr]:
+					st.set_color(layer[2])
+					st.add_vertex(Vector3(c.x + v.x, c.y + v.y, layer[1]))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	# (The picture's grade takes plain white down to gray.)
+	m.albedo_color = Color(1.5, 1.5, 1.5)
+	m.disable_fog = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "Puff"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(mi)
+	mi.global_position = from
+	mi.scale = Vector3.ONE * 0.01
+	var tw := mi.create_tween()
+	tw.tween_interval(wait)
+	tw.tween_property(mi, "global_position", to, 0.22).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mi, "scale", Vector3.ONE * r, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.12)
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
