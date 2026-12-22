@@ -283,7 +283,7 @@ func _chicken(at: Vector3) -> Node3D:
 	var root := Critters.chicken(cols[chicks.size() % cols.size()])
 	add_child(root)
 	root.global_position = at
-	root.scale = Vector3.ONE * 1.35
+	root.scale = Vector3.ONE * 1.05
 	return root
 
 

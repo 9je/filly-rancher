@@ -772,8 +772,8 @@ func _build_one() -> void:
 		&"angel":
 			angel = Bunnies._angel()
 			add_child(angel)
-			angel.scale = Vector3.ONE * 1.7
-			angel.set_meta(&"size", 1.7)
+			angel.scale = Vector3.ONE * 1.15
+			angel.set_meta(&"size", 1.15)
 			angel.global_position = _c(Vector2(-1.75, 0.5) if not _alone else Vector2(0.1, -0.7))
 			# His back to all of it. Or, if she has gone, his face to the road she went by.
 			angel.rotation.y = 0.9 if not _alone else _yaw_to(angel.global_position, Vector3(-89, 0, -1))
@@ -781,7 +781,7 @@ func _build_one() -> void:
 			for i in 5:
 				var b := Critters.bird([Color(0.35, 0.62, 0.95), Color(0.98, 0.82, 0.25), Color(0.95, 0.45, 0.5)][i % 3])
 				add_child(b)
-				b.scale = Vector3.ONE * 3.4
+				b.scale = Vector3.ONE * 2.0
 				Critters.flap(b, 0.9, 3.2, 600.0)
 				_birds.append(b)
 		&"first":
