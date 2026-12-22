@@ -344,6 +344,12 @@ func wait_turn(pony: Node3D) -> bool:
 			_release(other)
 			other = busy_near(pony)
 		return false
+	if _not_begun(other) and _nearer(pony, other):
+		# She has only been waving from over there, her show not begun; you are here. (Milky Way,
+		# 15 m off, kept Derpy silent beside you after her crash: filmed 2026-12-22.)
+		_char_end(other)
+		if busy_near(pony) == null:
+			return false
 	var away := pony.global_position - other.global_position
 	away.y = 0.0
 	if away.length() < STEP_AWAY_RADIUS and not pony.has_meta(&"pinned") and pony.has_method("dash_to") \
@@ -352,6 +358,19 @@ func wait_turn(pony: Node3D) -> bool:
 			away = Vector3(1, 0, 0).rotated(Vector3.UP, float(pony.get_instance_id() % 628) / 100.0)
 		pony.call("dash_to", other.global_position + away.normalized() * GAME_SPACING, 3.0)
 	return true
+
+
+func _not_begun(pony: Node3D) -> bool:
+	var g: Variant = _games.get(pony.get_instance_id())
+	return g != null and is_instance_valid(g) and (g as Node).has_method("waiting") and bool((g as Node).call("waiting"))
+
+
+## Is `pony` clearly nearer the player than `other` (by enough that they do not trade turns)?
+func _nearer(pony: Node3D, other: Node3D) -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	var at: Vector3 = (player as Node3D).global_position
+	return at.distance_to(pony.global_position) + 2.0 < at.distance_to(other.global_position)
 
 
 ## Is a scene under way with her (the Hunt leaves her alone otherwise)?

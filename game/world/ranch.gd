@@ -11568,7 +11568,9 @@ func _play_derpy_opening() -> void:
 	# She stays, dazed and sorry, by the wall: her own game wins her (char_games/derpyhooves).
 	var data: PonyData = load("res://data/ponies/derpyhooves.tres")
 	if spawner != null and data != null:
-		spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
+		var derpy := spawner.spawn_guest(data, {}, _ground_point(Vector3(-59.0, 0.0, 18.5)), 5.0)
+		if derpy != null:
+			derpy.set_meta(&"first_turn", true)
 
 
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")

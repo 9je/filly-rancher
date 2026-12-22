@@ -89,3 +89,33 @@ func test_a_pinned_pony_waits_but_never_moves() -> void:
 	enc.tick(pinned, 5.0, 0.1)
 	assert_false(enc.active(pinned))
 	assert_eq(pinned.dashed_to, Vector3.INF, "her spot is her scene's")
+
+
+class WavingGame:
+	extends Node3D
+	var pony: Node3D
+	var begun := false
+
+	func waiting() -> bool:
+		return not begun
+
+
+## Filmed 2026-12-22: Derpy stood silent beside you because Milky Way, 15 m off, had a game made
+## whose show had not begun. The pony you stand by goes before one who is only waving.
+func test_the_pony_beside_you_goes_before_one_who_only_waves() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var waving := _at(Vector3(14.0, 0.0, 0.0))
+	var here := _at(Vector3(3.0, 0.0, 0.0))
+	var g := WavingGame.new()
+	g.pony = waving
+	add_child(g)
+	(enc.get("_games") as Dictionary)[waving.get_instance_id()] = g
+	g.begun = true
+	assert_true(enc.wait_turn(here), "a game under way is not cut off")
+	g.begun = false
+	assert_false(enc.wait_turn(here), "one who only waves is no reason to wait")
+	assert_false(enc.active(waving))
