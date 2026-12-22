@@ -450,12 +450,40 @@ func _show_layers() -> void:
 	_hidden_layers.clear()
 
 
+## A player caught at a run was held for the whole scene on that frame, a hind leg in the air
+## (Maud's scene, 2026-12-22). She stops and stands, and goes on breathing while the scene plays.
+const MOVING := [&"walk", &"trot", &"gallop", &"jump", &"hop"]
+
+
+static func _stand(n: Node) -> void:
+	if not n.has_method("get_animation_player"):
+		return
+	var a := n.call("get_animation_player") as AnimationPlayer
+	if a == null or not a.has_animation(&"idle"):
+		return
+	if a.current_animation == &"" or MOVING.has(StringName(a.current_animation)):
+		a.speed_scale = 1.0
+		a.play(&"idle", 0.12)
+	n.set_meta(&"cine_anim_mode", a.process_mode)
+	a.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+static func _unstand(n: Node) -> void:
+	if not n.has_meta(&"cine_anim_mode"):
+		return
+	var a := n.call("get_animation_player") as AnimationPlayer
+	if a != null:
+		a.process_mode = n.get_meta(&"cine_anim_mode")
+	n.remove_meta(&"cine_anim_mode")
+
+
 func _freeze(nodes: Array) -> void:
 	_frozen.clear()
 	for n: Node in nodes:
 		if n != null and is_instance_valid(n) and n.process_mode != Node.PROCESS_MODE_DISABLED:
 			n.set_meta(&"cine_mode", n.process_mode)
 			n.process_mode = Node.PROCESS_MODE_DISABLED
+			_stand(n)
 			_frozen.append(n)
 
 
@@ -463,6 +491,7 @@ func _thaw() -> void:
 	for n: Node in _frozen:
 		if is_instance_valid(n):
 			n.process_mode = n.get_meta(&"cine_mode", Node.PROCESS_MODE_INHERIT)
+			_unstand(n)
 			# A jump key held through the scene is not a jump after it (U2).
 			if n.has_method(&"swallow_jump"):
 				n.call(&"swallow_jump")
