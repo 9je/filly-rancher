@@ -86,31 +86,73 @@ func _build() -> void:
 	_place_cone()
 
 
-## Her walk: away from you, zig-zagging; turned to another bearing if a leg would run through
-## a tree or a wall (open_line), every stop on open ground (open_spot).
+## Her walk: away from you, four legs, picked one at a time so each is a line she and you can both
+## walk. (One fixed zigzag turned to ten bearings found no clean way among the Lake's trees and
+## houses, and she led you into them: lost at all four of her own spots, 2026-12-22.)
+const LEGS := [6.5, 6.0, 6.0, 5.5]
+var _tried_legs := 0
+
+
 func _route(o: Vector3) -> Array[Vector3]:
-	var shape := [Vector2(0, 0), Vector2(3.0, 6.0), Vector2(-2.0, 12.0), Vector2(1.5, 18.0), Vector2(0, 23.0)]
-	var best: Array[Vector3] = []
-	var best_climb := INF
-	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, 3.1]:
-		var fwd := (-dir).rotated(Vector3.UP, a)
-		var side := Vector3(-fwd.z, 0, fwd.x)
-		var pts: Array[Vector3] = []
-		for sp: Vector2 in shape:
-			pts.append(open_spot(o + fwd * sp.y + side * sp.x, 1.0, 2.0) if sp.y > 0.0 else on_ground(o))
-		var ok := true
-		var climb := 0.0
-		for i in pts.size() - 1:
-			ok = ok and open_line(pts[i], pts[i + 1])
-			climb = maxf(climb, _steepest(pts[i], pts[i + 1]))
-		# Never up a hillside: her tail lost her with his nose in the slope (filmed 2026-12-22).
-		if ok and climb < 0.35:
-			return pts
-		var bad := climb + (0.0 if ok else 0.4)
-		if bad < best_climb:
-			best_climb = bad
-			best = pts
+	var best: Array[Vector3] = [on_ground(o)]
+	for scale: float in [1.0, 0.75]:
+		for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, 3.1]:
+			_tried_legs = 0
+			var pts: Array[Vector3] = [on_ground(o)]
+			if _legs_on(pts, (-dir).rotated(Vector3.UP, a), scale, 1.0):
+				return pts
+			if pts.size() > best.size():
+				best = pts
+	# Boxed in: whatever legs there were, then on past the last one.
+	while best.size() < 3:
+		best.append(open_spot(best[best.size() - 1] - dir * 5.0, 1.0, 3.0))
 	return best
+
+
+## Add legs to `pts` until there are four. False leaves the longest walk found in `pts`.
+func _legs_on(pts: Array[Vector3], fwd: Vector3, scale: float, turn: float) -> bool:
+	if pts.size() > LEGS.size():
+		return true
+	var longest := pts.duplicate()
+	var from: Vector3 = pts[pts.size() - 1]
+	for bend: float in [0.45, -0.45, 0.0, 0.9, -0.9]:
+		_tried_legs += 1
+		if _tried_legs > 60:
+			break
+		var way := fwd.rotated(Vector3.UP, bend * turn)
+		var to := from + way * float(LEGS[pts.size() - 1]) * scale
+		if not is_open(to, 1.0) or not _walkable(from, to):
+			continue
+		# Never round the corner of a house: you cut the turn five metres behind her, and walked
+		# into its wall while she finished alone (filmed 2026-12-22).
+		if pts.size() > 1 and not open_line(pts[pts.size() - 2], to):
+			continue
+		# Not back over where she has been: you are there.
+		var near := false
+		for k in pts.size() - 1:
+			near = near or flat(pts[k], to) < 5.0
+		if near:
+			continue
+		var more: Array[Vector3] = pts.duplicate()
+		more.append(on_ground(to))
+		var done := _legs_on(more, way, scale, -turn)
+		if done or more.size() > longest.size():
+			longest = more
+		if done:
+			pts.assign(longest)
+			return true
+	pts.assign(longest)
+	return false
+
+
+## Open for the width of a pony, and never up a hillside (her tail lost her with his nose in the
+## slope, filmed 2026-12-22).
+func _walkable(a: Vector3, b: Vector3) -> bool:
+	var d := (b - a)
+	d.y = 0.0
+	var side := Vector3(-d.z, 0, d.x).normalized() * 0.6
+	return open_line(a, b) and open_line(a + side, b + side) and open_line(a - side, b - side) \
+		and _steepest(a, b) < 0.35
 
 
 ## The steepest metre between two points: rise over run.
@@ -184,6 +226,7 @@ func _go() -> void:
 
 
 var _stuck_t := 0.0
+var _hidden_t := 0.0
 var _held_up := 0
 var _last_at := Vector3.INF
 
@@ -203,7 +246,9 @@ func step(delta: float, _dist: float) -> void:
 	red_t = maxf(red_t - delta, 0.0)
 	st_t += delta
 	var pp := pony.global_position
-	var far := flat(player.global_position, pp) > 13.0
+	# Lost: too far behind, or a wall between you for most of a second. She waits; a tail is followed.
+	_hidden_t = 0.0 if open_line(player.global_position, pp) else _hidden_t + delta
+	var far := flat(player.global_position, pp) > 13.0 or _hidden_t > 0.8
 	match st:
 		&"walk":
 			var to: Vector3 = route[wp] - pp

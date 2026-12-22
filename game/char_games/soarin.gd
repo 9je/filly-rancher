@@ -61,11 +61,13 @@ func _build() -> void:
 
 ## The stand ~15 m off to one side, on open ground with a clear run to him (other bearings if not).
 func _stand_spot() -> Vector3:
-	for a in [0.0, 0.5, -0.5, 1.0, -1.0, PI, 2.0, -2.0]:
-		var d := (right * cos(a) + dir * sin(a)).normalized()
-		var s := open_spot(home + d * 15.0 + dir * 3.0, 1.6, 4.0)
-		if open_line(s, home):
-			return s
+	# Nearer before nowhere: beside the Lake's fence no bearing had 15 m of it.
+	for far: float in [15.0, 12.0, 9.5]:
+		for a in [0.0, 0.5, -0.5, 1.0, -1.0, PI, 2.0, -2.0]:
+			var d := (right * cos(a) + dir * sin(a)).normalized()
+			var s := open_spot(home + d * far + dir * 3.0, 1.6, 4.0)
+			if open_line(s, home) and flat(s, home) > 7.0:
+				return s
 	return open_spot(home + right * 15.0, 1.6)
 
 

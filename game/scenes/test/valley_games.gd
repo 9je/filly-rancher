@@ -116,6 +116,12 @@ func _play(id: StringName, data: PonyData, at: Vector3, n: int) -> bool:
 	holder.add_child(g)
 	# You walk up from open ground a few metres off.
 	var from := g.open_spot(at + Vector3(cos(n * 2.1), 0, sin(n * 2.1)) * 9.0, 1.0, 6.0)
+	# From where you can see her: the first bearing put the bot inside a house (Bon Bon, 2026-12-22).
+	for k in 12:
+		if g.open_line(from, at):
+			break
+		var turn := n * 2.1 + (k + 1) * TAU / 12.0
+		from = g.open_spot(at + Vector3(cos(turn), 0, sin(turn)) * 9.0, 1.0, 3.0)
 	player.global_position = from + Vector3(0, 0.3, 0)
 	var said := []
 	g.say_fn = func(s: String) -> void: said.append(s)

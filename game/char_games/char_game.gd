@@ -381,11 +381,13 @@ func _space() -> PhysicsDirectSpaceState3D:
 	return get_world_3d().direct_space_state if is_inside_tree() else null
 
 
-## Nothing solid within `need` metres of `p` (trees, houses, fences, rocks).
+## Nothing solid within `need` metres of `p` (trees, houses, fences, rocks), and no water.
 func is_open(p: Vector3, need := 1.0) -> bool:
 	var space := _space()
 	if space == null:
 		return true
+	if RnlLayout.active and Wade.wet_at(p.x, p.z):
+		return false
 	var sh := SphereShape3D.new()
 	sh.radius = need
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -454,7 +456,24 @@ func open_line(a: Vector3, b: Vector3) -> bool:
 		var q := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, h, 0), on_ground(b) + Vector3(0, h, 0), PROPS_MASK | (1 if h > 1.0 else 0))
 		if not space.intersect_ray(q).is_empty():
 			return false
-	return true
+	return not walled_off(a, b)
+
+
+## A region's fence between a and b. Its rails are knee-high and a ray goes between them; the wall
+## over them is one only bodies feel, on the ponies' layer (Soarin's pie stand was put across it).
+func walled_off(a: Vector3, b: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return false
+	var w := PhysicsRayQueryParameters3D.create(on_ground(a) + Vector3(0, 1.4, 0), on_ground(b) + Vector3(0, 1.4, 0), CollisionLayers.PONY)
+	for i in 6:
+		var hit := space.intersect_ray(w)
+		if hit.is_empty():
+			return false
+		if (hit["collider"] as Node).is_in_group(&"region_wall"):
+			return true
+		w.exclude = w.exclude + [hit["rid"]]
+	return false
 
 
 ## The middle of the game: the most open ground near her, a clear circle of `radius` metres if
@@ -467,7 +486,7 @@ func arena(radius := 7.0) -> Vector3:
 		for k in (1 if ring == 0.0 else 8):
 			var a := TAU * k / 8.0
 			var c: Vector3 = pony.global_position + Vector3(cos(a), 0, sin(a)) * ring
-			if not is_open(c, 1.2):
+			if not is_open(c, 1.2) or walled_off(pony.global_position, c):
 				continue
 			# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 			# middle of the ring went unseen, and walls of rocks were laid round it).

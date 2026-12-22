@@ -115,6 +115,7 @@ func build() -> void:
 	add_child(_rails)
 	_hop_wall = StaticBody3D.new()
 	_hop_wall.name = "HopWall"
+	_hop_wall.add_to_group(&"region_wall")
 	_hop_wall.collision_layer = LayersScript.PONY
 	_hop_wall.collision_mask = 0
 	add_child(_hop_wall)

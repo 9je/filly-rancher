@@ -249,7 +249,7 @@ OPEN, in order:
 1. Lag: what is left is first-time work when ponies arrive (80-130 ms frames, pipe_probe.gd "night"); boot on a cold PC is about a minute (perf_cold.gd boot_ms).
 2. Ponies without a game: mane_allgood, pinkamena.
 3. Unseen in motion: N17, N8, N35; the Everfree gate; Aloe's steam. A straw hat clips Rarity's curl.
-4. Bots lose in the valley: limestonepie (16,-91), soarin, scootaloo (-21,-100). valley_dress_bake.gd:43 still has the old Night Meadow belt.
+4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.
 5. N62 wants still more gameplay and story.
 
 New tools: parse_sweep.sh now takes 25 s (one engine). step_probe.gd and pipe_probe.gd count shader rebuilds. cine_ingame.gd and visit_ingame.gd --only=<id> --every=12 film one scene. late_cart_film.gd --part=road|gray.

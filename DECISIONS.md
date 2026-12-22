@@ -1243,3 +1243,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The valley's water is waded, not walked on** (world/wade.gd). The new map's river, canal and Lake were solid on top: you and the wild ponies trotted over them. Now they are knee deep, with rings, drops and a splash under each hoof, and every bank can be climbed. Ponies no longer spawn or wander into the water. The splash sound is synthesized; nobody has listened to it yet.
 - **Rarity, Rainbow Dash and Applejack graze and sleep with their heads out in front** (their faces were folded into their chests since 2026-12-17). Rainbow's nap shot is reframed to fit her head.
 - **Old-map tests retired:** the town row's street and yards, the old round lake's spawn ring, and the old prop families. Nothing in the valley uses them.
+- **Bon Bon picks her own way** (N32): four legs over open ground, never round a house corner, and she waits if you lose sight of her.
+- **No pony's game is laid out in water or across a region's fence** (char_game.gd is_open, walled_off). Soarin's pie stand used to stand outside the Lake's locked fence.
