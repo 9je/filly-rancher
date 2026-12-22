@@ -610,6 +610,8 @@ static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMat
 	if src.emission_enabled:
 		m.set_shader_parameter(&"emission", src.emission)
 		m.set_shader_parameter(&"emission_energy", src.emission_energy_multiplier)
+		if src.emission_texture != null:
+			m.set_shader_parameter(&"emission_pictured", 1.0)
 	return m
 
 
