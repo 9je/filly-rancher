@@ -113,7 +113,7 @@ func _save() -> void:
 		story.call("set_flag", "cine_" + id)
 		if i == 0 and inst != null:
 			story.call("set_var", "first_placed", {"inst": inst.call("to_dict"), "cycle": 0, "family": 0})
-	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), s[0])
+	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), (s[0] as Array).duplicate())
 	var eco: Object = ranch.get("_economy")
 	eco.call("grant", int(s[1]) - int(eco.get("bits")))
 	for fence: Node in ranch.call("get_region_fences"):

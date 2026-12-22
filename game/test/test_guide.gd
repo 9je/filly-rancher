@@ -176,6 +176,8 @@ func test_a_pony_following_you_is_taken_home_first() -> void:
 	s["pens"] = 0
 	s["pen_room"] = 0
 	assert_eq(Guide.pick(s), &"pens", "no pen yet: where one can stand")
+	s["playing"] = true
+	assert_eq(Guide.pick(s), &"catch", "in a pony's game, nothing else calls")
 
 
 func test_the_next_gate_is_bought_at_the_market() -> void:

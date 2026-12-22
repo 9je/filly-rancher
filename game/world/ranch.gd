@@ -2168,7 +2168,7 @@ static func quota_call(status: Dictionary, dusk: bool) -> String:
 	var left := need - int(status.get("delivered", 0))
 	if need <= 0 or left <= 0 or bool(status.get("closed", false)):
 		return ""
-	return "%d short. At dawn they take a pony." % left if dusk else "Today they want %d. Due by dawn." % need
+	return "%d color short. At dawn they take a pony." % left if dusk else "Today they want %d color. Due by dawn." % need
 
 
 func _on_world_phase_changed(_phase: int) -> void:
@@ -13130,6 +13130,7 @@ func _guide_state() -> Dictionary:
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
 	s["friends"] = RnlLayout.active
+	s["playing"] = hunt != null and hunt.encounters != null and hunt.encounters.any_live()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
