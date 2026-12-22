@@ -64,8 +64,8 @@ var _chevron: MeshInstance3D = null
 ## docs/ci.md section 4). Safe to call again: the previous model is replaced.
 ##
 ## `lane` is the lane this runner is standing in, or -1 for a runner not on the card (a
-## gallery, a unit test). A lane gives her a saddlecloth in that lane's colour; RaceCard's own
-## PLAYER_LANE also gets the chevron, because that is the only lane a player's bet can be on.
+## gallery, a unit test). A lane gives her a saddlecloth in that lane's silks; the gold pointer
+## is set_backed()'s, over whichever runner the bet is on.
 func dress(data: PonyData, triple: Dictionary, display: String, lane := -1) -> bool:
 	_runner_name = display
 	_lane = lane
@@ -119,6 +119,11 @@ func has_model() -> bool:
 	return _model != null and is_instance_valid(_model)
 
 
+## The body itself, for a portrait.
+func model() -> Node3D:
+	return _model if has_model() else null
+
+
 ## Stand her at `at`, facing `heading`, with the hooves matching `speed`. Called once per
 ## frame per lane while a race is running.
 func set_pose(at: Vector3, heading: Vector3, speed: float) -> void:
@@ -149,21 +154,18 @@ func rest() -> void:
 ## same way a previous _model is freed rather than stacked.
 func _dress_lane() -> void:
 	var old_cloth := get_node_or_null(^"Saddlecloth")
+	set_backed(false)
 	if old_cloth != null:
 		remove_child(old_cloth)
 		old_cloth.free()
-	if _chevron != null and is_instance_valid(_chevron):
-		remove_child(_chevron)
-		_chevron.free()
-	_chevron = null
-	if _lane < 0 or _lane >= PaintScript.BAND_COLORS.size():
+	if _lane < 0 or _lane >= RaceCardScript.LANES:
 		return
 	# HER LANE'S COLOUR ON THE DIRT UNDER HER, NOT A SLAB ON HER BACK (P9 item 49: "flat
 	# coloured slabs through the racers' backs"). A box at one fixed height cut through every
 	# body that was not exactly that tall; a disc at her hooves fits every size and reads as
 	# her lane marker from the rail.
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(PaintScript.BAND_COLORS[_lane], 0.85)
+	mat.albedo_color = Color(PaintScript.race_silks(_lane), 0.85)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var disc := CylinderMesh.new()
@@ -178,7 +180,16 @@ func _dress_lane() -> void:
 	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cloth.position = Vector3(0.0, 0.03, 0.0)
 	add_child(cloth)
-	if _lane != RaceCardScript.PLAYER_LANE:
+
+
+## THE GOLD POINTER HANGS OVER THE PONY SHE BACKED (N59: it hung over lane 1 whatever the bet
+## was on, so a bet on anyone else watched the wrong pony win or lose).
+func set_backed(on: bool) -> void:
+	if _chevron != null and is_instance_valid(_chevron):
+		remove_child(_chevron)
+		_chevron.free()
+	_chevron = null
+	if not on:
 		return
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0

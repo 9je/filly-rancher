@@ -1022,6 +1022,8 @@ func _ready() -> void:
 		race_track.call("build")
 		if not race_track.is_connected("race_finished", _on_race_finished):
 			race_track.connect("race_finished", _on_race_finished)
+		if race_track.has_signal("winner_home") and not race_track.is_connected("winner_home", _on_winner_home):
+			race_track.connect("winner_home", _on_winner_home)
 
 	# EVERY PONY WHO EVER REACHES THE MAP, at boot and at every later change of sky (see
 	# Spawner.pony_spawned). Connected at the top of boot rather than beside the populate()
@@ -2645,10 +2647,9 @@ func race_entrants() -> Array[Dictionary]:
 			var coat: Color = NAMED_COAT
 			var mane: Color = NAMED_MANE
 			if inst.is_stock():
-				if _stock_palette == null:
-					_stock_palette = StockPaletteScript.load_stock()
-				coat = _stock_palette.coat_at(int(inst.stock.get("coat", 0)))
-				mane = _stock_palette.mane_at(int(inst.stock.get("mane", 0)))
+				var look: PonyLook = PonyLook.from_stock(inst.stock)
+				coat = look.coat
+				mane = look.mane
 			out.append({
 				"uid": inst.uid,
 				"name": inst.display_name(),
@@ -2671,13 +2672,14 @@ func race_entrants() -> Array[Dictionary]:
 ## her own live price off RaceCard.decimal_odds(field, lane). Any of the six can be backed.
 ## Priced here and only here, off the same quoted card start_race() settles against.
 func race_field_rows(uid: StringName) -> Array[Dictionary]:
+	return _race_rows(_race_field_for(uid), uid)
+
+
+func _race_rows(field: Array[Dictionary], uid: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var field: Array[Dictionary] = _race_field_for(uid)
 	if field.is_empty():
 		return out
 	var chances: Array[float] = RaceCardScript.win_chances(field)
-	if _stock_palette == null:
-		_stock_palette = StockPaletteScript.load_stock()
 	var found: Dictionary = {} if uid.is_empty() else _penned(uid)
 	for lane: int in field.size():
 		var e: Dictionary = field[lane]
@@ -2694,11 +2696,14 @@ func race_field_rows(uid: StringName) -> Array[Dictionary]:
 		# A named pony's colours are not on file (see NAMED_COAT); a stock pony's and every
 		# Company runner's come off the crowd palette.
 		var named: bool = inst != null and not inst.is_stock()
-		if not named and _stock_palette != null and not stock.is_empty():
-			coat = _stock_palette.coat_at(int(stock.get("coat", 0)))
-			mane = _stock_palette.mane_at(int(stock.get("mane", 0)))
+		if not named and not stock.is_empty():
+			var look: PonyLook = PonyLook.from_stock(stock)
+			coat = look.coat
+			mane = look.mane
 		if inst != null:
 			portrait = _portrait_of(String(inst.uid), (found["pen"] as Pen).body_for(inst.uid))
+		elif not hers:
+			portrait = _runner_portrait(lane, e)
 		out.append({
 			"lane": lane,
 			"uid": e.get("uid", &""),
@@ -2737,6 +2742,28 @@ func _race_field_for(uid: StringName) -> Array[Dictionary]:
 			CompanyRunnersScript.load_shipped())
 	_quoted_fields[uid] = field
 	return field
+
+
+## A Company runner's face, baked from her own body on the track (N47). One body is dressed per
+## ask at most: each portrait that lands redraws the guide, which asks for the next.
+func _runner_portrait(lane: int, e: Dictionary) -> Texture2D:
+	if not is_inside_tree() or race_track == null or not race_track.has_method("runner"):
+		return null
+	var key := "runner:%s" % e["name"]
+	if PortraitBaker.shared(get_tree()).has_portrait(key):
+		return _portrait_of(key, null)
+	var body: RaceRunner = race_track.call("runner", lane)
+	if body == null or bool(race_track.call("is_running")):
+		return null
+	if not body.has_model() or body.runner_name() != String(e["name"]):
+		if _runner_dressed_frame == Engine.get_process_frames():
+			return null
+		_runner_dressed_frame = Engine.get_process_frames()
+		body.dress(PonyInstance.resolve_data(StringName(e["data_id"])), e["stock"], String(e["name"]), lane)
+	return _portrait_of(key, body)
+
+
+var _runner_dressed_frame := -1
 
 
 ## A pony's baked portrait (PortraitBaker), or null while it bakes; the race guide redraws
@@ -4612,7 +4639,7 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 	# the stake spent and her body hidden with nothing ever going to put either back:
 	# race_finished is the only other unhide site, and the bet's own bookkeeping below is
 	# only set once start() has actually said yes.
-	var dressed: int = int(race_track.call("dress", field))
+	var dressed: int = int(race_track.call("dress", field, lane))
 	var started: bool = bool(race_track.call("start", field, result))
 	if not started:
 		# UNWIND. Nothing about this race actually happened, so nothing about it may stick:
@@ -4635,6 +4662,7 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 	_race_lane = lane
 	_race_stake = stake
 	_race_field = field
+	_race_result = result
 
 	if race_menu != null and race_menu.has_method("close"):
 		race_menu.close()
@@ -4645,6 +4673,27 @@ func start_race(uid: StringName, stake: int, lane: int = RaceCardScript.PLAYER_L
 		RaceCinematic.play(self, race_track, result, String(field[lane]["name"]), lane)
 	return {"ok": true, "field": field, "result": result,
 		"odds": RaceCardScript.decimal_odds(field, lane)}
+
+
+## The race on the track, as RaceCard.run() answered it: what the finish card reads.
+var _race_result: Dictionary = {}
+const RaceResultCardScript := preload("res://ui/race_result_card.gd")
+var _race_result_card: CanvasLayer = null
+
+
+## The winner is home: raise the finish card. Only for a person playing.
+func _on_winner_home(winner: int) -> void:
+	if not _interactive or _race_field.is_empty():
+		return
+	if _race_result_card == null:
+		_race_result_card = RaceResultCardScript.new()
+		add_child(_race_result_card)
+	var faces := {}
+	var rows: Array[Dictionary] = _race_rows(_race_field, _race_entrant)
+	for row in rows:
+		faces[int(row["lane"])] = row["portrait"]
+	_race_result_card.call("show_finish", _race_field, _race_result, _race_lane, _race_stake,
+		RaceCardScript.payout(_race_field, _race_lane, _race_stake, winner), faces)
 
 
 ## The wire. Pay the bet, give the racer back her pen body, and write what running did to her.
@@ -4663,7 +4712,9 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 		RaceCardScript.apply_race_effects(found["inst"] as PonyInstance)
 	var winner_name: String = String(_race_field[winner]["name"]) \
 		if winner >= 0 and winner < _race_field.size() else "the field"
-	if won > 0:
+	if _race_result_card != null and _race_result_card.visible:
+		pass  # the finish card is on screen and says all of it
+	elif won > 0:
 		_toast("%s takes it. You win %d bits!" % [winner_name, won])
 	elif _race_lane == RaceCardScript.PLAYER_LANE and not _race_entrant.is_empty():
 		_toast("%s takes it. Your pony lost." % winner_name)

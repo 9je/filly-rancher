@@ -52,7 +52,7 @@ class FakeTrackThatRefuses:
 	func is_running() -> bool:
 		return false
 
-	func dress(_field: Array) -> int:
+	func dress(_field: Array, _backed := 0) -> int:
 		return 0
 
 	func start(_field: Array, _result: Dictionary) -> bool:
@@ -68,7 +68,7 @@ class FakeTrackThatAccepts:
 	func is_running() -> bool:
 		return false
 
-	func dress(_field: Array) -> int:
+	func dress(_field: Array, _backed := 0) -> int:
 		return 6
 
 	func start(_field: Array, _result: Dictionary) -> bool:

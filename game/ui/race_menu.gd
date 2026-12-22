@@ -50,13 +50,8 @@ const STALL_W := 118.0
 const GATE_SHOWN := 6
 ## A runner's silks by her place on the card: the colour of her stall door, her saddle cloth
 ## and the stripe down her card.
-const SILKS: Array[Color] = [Color(0.86, 0.20, 0.26), Color(0.22, 0.46, 0.90),
-	Color(0.98, 0.78, 0.18), Color(0.22, 0.66, 0.40), Color(0.62, 0.30, 0.82),
-	Color(0.96, 0.52, 0.18)]
-
-
 static func silks_colour(index: int) -> Color:
-	return SILKS[index % SILKS.size()]
+	return PaintScript.race_silks(index)
 
 ## Where each thing on a card sits, measured from the card's own left edge (P8 S8 rebuild,
 ## after Inside Track's form board: her face, her name and form, her chance, her price).
@@ -106,6 +101,7 @@ func _ready() -> void:
 ## the stage itself (stage_hit_rects()), so those holders were only blank height under the
 ## stake row. Only the printed result lines stay.
 func refresh() -> void:
+	_memo_frame = -1  # a refresh says something changed: ask again
 	super.refresh()
 	if _rows == null:
 		return
@@ -511,9 +507,11 @@ func paint(ci: Control) -> void:
 		var name_max: float = 420.0
 		if index == RaceCardScript.PLAYER_LANE:
 			name_max = _paint_rail_tag(ci, card, entry, t)
-		PaintScript.text(ci, MenuStyleScript.title_font(),
-			card.position + Vector2(NAME_X, 34.0), String(entry.get("name", "Pony")), 28,
-			MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT, name_max)
+		# Fitted, never cut: "Twilight Spark" is not her name.
+		PaintScript.label(ci, MenuStyleScript.title_font(),
+			Rect2(card.position + Vector2(NAME_X, 6.0), Vector2(name_max + 4.0, 38.0)),
+			String(entry.get("name", "Pony")), 28, MenuStyleScript.COLOR_TITLE,
+			HORIZONTAL_ALIGNMENT_LEFT)
 		# Her spirits as five hearts (a hungry pony is a slow pony), labelled.
 		var spirits: float = clampf(float(entry.get("happiness", 0.0)), 0.0, 1.0) * 5.0
 		PaintScript.text(ci, font, card.position + Vector2(SPIRITS_X, 70.0), "Spirits",

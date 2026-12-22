@@ -51,10 +51,13 @@ const LINE_COLOR := Color(0.98, 0.97, 0.94)
 const FINISH_COLOR := Color(1.00, 0.84, 0.32)
 
 signal race_finished(order: Array, winner: int)
+## The winner is over the line; the rest are still coming.
+signal winner_home(winner: int)
 
 var _ground := Callable()
 var _runners: Array[RaceRunner] = []
 var _built := false
+var _winner_told := false
 var _running := false
 var _elapsed := 0.0
 var _times: Array[float] = []
@@ -127,7 +130,7 @@ func lane_point(lane: int, t: float) -> Vector3:
 ## stock records as well as the named roster (game/systems/pony_registry.gd's hidden index),
 ## so a Company runner built on stock_bold resolves exactly as the player's own stock pony
 ## does.
-func dress(field: Array[Dictionary]) -> int:
+func dress(field: Array[Dictionary], backed := RaceCardScript.PLAYER_LANE) -> int:
 	var dressed := 0
 	for entry in field:
 		var lane: int = int(entry["lane"])
@@ -137,6 +140,7 @@ func dress(field: Array[Dictionary]) -> int:
 		var data: PonyData = PonyInstanceScript.resolve_data(StringName(entry["data_id"]))
 		if body.dress(data, entry["stock"] as Dictionary, String(entry["name"]), lane):
 			dressed += 1
+		body.set_backed(lane == backed)
 		body.set_pose(_paddock_point(lane), Vector3(1.0, 0.0, 0.0), 0.0)
 	return dressed
 
@@ -156,11 +160,17 @@ func start(field: Array[Dictionary], result: Dictionary) -> bool:
 	_order = order.duplicate()
 	_elapsed = 0.0
 	_running = true
+	_winner_told = false
 	for lane in LANES:
 		var body: RaceRunner = runner(lane)
 		if body != null:
 			body.set_pose(lane_point(lane, 0.0), Vector3(1.0, 0.0, 0.0), 0.0)
 	return true
+
+
+## Metres past the wire the runner placed `place` (0 the winner) pulls up in.
+static func run_out(place: int) -> float:
+	return 1.0 + float(LANES - 1 - clampi(place, 0, LANES - 1)) * 0.7
 
 
 ## Each lane's way down the track, 0 at the gate to 1 at the wire, while a race runs; empty
@@ -183,14 +193,29 @@ func _process(delta: float) -> void:
 		var body: RaceRunner = runner(lane)
 		if body == null:
 			continue
-		var t: float = clampf(_elapsed / _times[lane], 0.0, 1.0)
-		if t < 1.0:
+		var speed: float = LENGTH / _times[lane]
+		if _elapsed < _times[lane]:
 			everybody_home = false
-		var speed: float = 0.0 if t >= 1.0 else LENGTH / _times[lane]
-		body.set_pose(lane_point(lane, t), Vector3(1.0, 0.0, 0.0), speed)
-		if t >= 1.0:
+			body.set_pose(lane_point(lane, _elapsed / _times[lane]), Vector3(1.0, 0.0, 0.0), speed)
+			continue
+		# PAST THE WIRE SHE EASES UP, AND SHE PULLS UP AHEAD OF EVERYONE SHE BEAT (N59: all six
+		# used to freeze in a row on the line, which read as a six way tie).
+		var room: float = run_out(_order.find(lane))
+		var past: float = _elapsed - _times[lane]
+		var left: float = exp(-speed * past / room)
+		var at: Vector3 = lane_point(lane, 1.0)
+		at.x += room * (1.0 - left)
+		at.y = _y(at.x, at.z)
+		body.set_pose(at, Vector3(1.0, 0.0, 0.0), speed * left)
+		if speed * left < 0.35:
 			body.rest()
+	if not _winner_told and not _order.is_empty() and _elapsed >= _times[int(_order[0])]:
+		_winner_told = true
+		winner_home.emit(int(_order[0]))
 	if everybody_home:
+		for lane in LANES:
+			if runner(lane) != null:
+				runner(lane).rest()
 		_running = false
 		# The card's own order, not one measured off the screen: see the class comment.
 		race_finished.emit(_order.duplicate(), int(_order[0]) if not _order.is_empty() else -1)
@@ -214,7 +239,7 @@ func _surface() -> void:
 	var z0 := lane_z(0) - LANE_WIDTH * 0.5 - RAIL_MARGIN
 	var z1 := lane_z(LANES - 1) + LANE_WIDTH * 0.5 + RAIL_MARGIN
 	var x0 := PADDOCK_X - 2.5
-	var x1 := FINISH_X + 4.0
+	var x1 := FINISH_X + 5.0
 	_sheet(x0, x1, z0, z1, 0.05, DIRT_COLOR, "Dirt")
 	for lane in range(1, LANES):
 		var z := lane_z(lane) - LANE_WIDTH * 0.5
@@ -316,7 +341,7 @@ func _gate_posts() -> void:
 		var x: float = START_X - GATE_POST_OFFSET
 		_slab(body, "GatePost%d" % lane, GATE_POST_SIZE,
 			Vector3(x, _y(x, z) + GATE_POST_SIZE.y * 0.5, z),
-			PaintScript.BAND_COLORS[lane])
+			PaintScript.race_silks(lane))
 
 
 ## One box with a matching collider, the same shape game/world/building.gd's _slab() has, so

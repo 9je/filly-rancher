@@ -114,7 +114,8 @@ const HOUSE_RUNNER := {
 	"stamina": 5.5,
 	"spirit": 5.0,
 	"happiness": COMPANY_HAPPINESS,
-	"stock": {"coat": 4, "mane": 0, "eyes": 1},
+	"stock": {"v": 2, "donor": "berrypunch", "race": "earth", "coat": "f0b8c6", "mane": "7a3f6b",
+		"mane2": "7a3f6b", "tail": "7a3f6b", "eyes": "4a7fb8"},
 }
 
 
