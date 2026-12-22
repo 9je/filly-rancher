@@ -2413,6 +2413,237 @@ def _():
     return [p]
 
 
+# --- apple rain, bubble bath, rock smashing (2026-12-22) ------------------------------------
+
+@model("back_basket")
+def _():
+    """A picking basket worn on a pony's back: 0.5 high, its floor at y 0, straps down both sides."""
+    p = Part("Basket")
+    p.weave("straw", "straw_d", .25, .37, .36, rows=5, cols=16)
+    p.ring("wood_l", .365, .042, (0, .37, 0), seg=18, rs=6)
+    p.ring("red", .325, .024, (0, .18, 0), seg=18, rs=5)
+    for sx in (-1, 1):
+        p.tube("red_d", [(sx * .31, .18, .05), (sx * .32, .02, .05), (sx * .335, -.18, .05), (sx * .3, -.36, .05), (sx * .16, -.5, .05), (0, -.55, .05)], .035, 6, 3, flat=.6)
+        p.ball("gold", (.05, .05, .03), (sx * .35, -.06, .06), (0, 90, 0), 8, 5)
+    return [p]
+
+
+@model("rotten_apple")
+def _():
+    """A bad apple: brown, sunken, a wormhole with somebody home."""
+    p = Part("Rotten")
+    apple(p, (0, 0, 0), .19, "soil", leaf=False)
+    for at, s in (((.12, .05, .11), .07), ((-.13, -.04, .08), .08), ((.02, -.06, -.16), .09), ((-.06, .1, -.1), .06)):
+        p.ball("grape_d", (s, s, s * .45), at, (0, math.degrees(math.atan2(at[0], at[2])), 0), 8, 5)
+    p.tube("leaf_l", [(.05, .04, .15), (.07, .07, .22), (.05, .13, .25), (.08, .19, .25)], (.034, .03), 7, 3)
+    p.ball("leaf_l", .042, (.085, .205, .255), seg=8, rings=6)
+    for sx in (-.017, .017):
+        p.ball("black", .011, (.085 + sx, .218, .293), seg=6, rings=4)
+    p.leaf("soil_d", .17, .09, (.01, .18, 0), (-20, 0, -72), .5)
+    return [p]
+
+
+@model("spa_tub")
+def _():
+    """The spa's big round bath, water 3.6 out from the middle at y .24, a rolled tile rim to 4.1
+    at y .36; its skirt goes well under the ground so it can stand on a gentle slope."""
+    p = Part("Tub", sharp=42)
+    n = 56
+    prof = [(4.2, -1.0), (4.2, .06), (4.12, .08), (4.12, .26), (4.02, .35), (3.76, .35), (3.66, .27), (3.62, .1)]
+    verts, faces, ks = [], [], []
+    for r, y in prof:
+        for i in range(n):
+            a = math.tau * i / n
+            verts.append((math.sin(a) * r, y, math.cos(a) * r))
+    tile = ("teal", "white", "teal_l", "white", "pink", "white", "teal_l", "white")
+    for j in range(len(prof) - 1):
+        for i in range(n):
+            m = (i + 1) % n
+            faces.append([j * n + i, j * n + m, (j + 1) * n + m, (j + 1) * n + i])
+            ks.append("slab_d" if j < 1 else ("gold" if j == 1 else ("teal_d" if j == 6 else tile[i % 8] if j in (3, 4, 5) else ("teal" if i % 2 else "teal_d"))))
+    p.add(verts, faces, ks)
+    w = Part("Water", sharp=60)
+    verts, faces, ks = [], [], []
+    rings = [(3.66, .22, 0), (3.34, .24, .05), (3.1, .245, .08), (2.2, .24, .1), (1.95, .24, .12), (0, .24, 0)]
+    for r, y, wob in rings[:-1]:
+        for i in range(n):
+            a = math.tau * i / n
+            q = r + wob * math.sin(a * 7 + r * 3) + wob * .6 * math.sin(a * 4)
+            verts.append((math.sin(a) * q, y, math.cos(a) * q))
+    verts.append((0, .24, 0))
+    for j, k in enumerate(("water_ll", "water_l", "water", "water_l")):
+        for i in range(n):
+            m = (i + 1) % n
+            faces.append([j * n + i, j * n + m, (j + 1) * n + m, (j + 1) * n + i])
+            ks.append(k)
+    for i in range(n):
+        faces.append([4 * n + i, 4 * n + (i + 1) % n, len(verts) - 1])
+        ks.append("water")
+    w.add(verts, faces, ks)
+    return [p, w]
+
+
+@model("lotus")
+def _():
+    """A lotus candle for the bath's rim, 0.55 across; the petals are tinted when it lights."""
+    p = Part("Lotus")
+    p.lathe("leaf", [(0, 0), (.27, .0), (.3, .03), (.1, .05), (0, .05)], 12, wave=.05, waves=4)
+    for k in range(8):
+        p.leaf("tint_d", .27, .15, (0, .05, 0), (64, k * 45, 0), .35)
+    for k in range(7):
+        p.leaf("tint", .25, .13, (0, .06, 0), (38, k * 51.4 + 20, 0), .25)
+    for k in range(5):
+        p.leaf("tint_l", .2, .1, (0, .07, 0), (14, k * 72 + 8, 0), .15)
+    p.ball("gold", (.06, .05, .06), (0, .11, 0), seg=9, rings=5)
+    return [p]
+
+
+@model("suds")
+def _():
+    """A soft heap of bath foam 1.5 across, 0.7 high, standing on y 0: a few big round puffs, a
+    couple of bubbles on top."""
+    p = Part("Suds", sharp=89)
+    p.puffs("white", [((0, .2, 0), (.56, .46, .56)), ((.42, .1, .2), (.36, .32, .36)), ((-.36, .12, .28), (.38, .34, .38)), ((.04, .1, -.44), (.36, .32, .36)),
+                      ((-.42, .08, -.2), (.32, .28, .32))], 16, 10)
+    for at, r, k in (((.2, .55, .2), .15, "white"), ((-.2, .54, .06), .12, "water_ll"), ((.3, .4, -.14), .11, "pink_l"), ((-.3, .4, .34), .1, "white")):
+        p.ball(k, r, at, seg=12, rings=8)
+    return [p]
+
+
+@model("spout")
+def _():
+    """A jet of bath water: a fluted Column 1 high with white swirls round it (its y scale is how
+    high it blows) and a frothy mushroom Head that rides on top of it, its origin at the neck."""
+    p = Part("Column", sharp=89)
+    p.lathe("water_l", [(.6, 0), (.44, .05), (.34, .16), (.29, .4), (.27, .75), (.3, 1.0)], 40, wave=.05, waves=8,
+            keys=["white", "water_ll", "water_l", "water_l", "water_l"])
+    for k in range(4):
+        a0 = math.tau * k / 4
+        p.tube("white" if k % 2 else "water_ll", [(math.sin(a0 + t * 2.6) * (.31 + .16 * (1 - t) ** 3), .03 + t * .95, math.cos(a0 + t * 2.6) * (.31 + .16 * (1 - t) ** 3)) for t in [i / 7 for i in range(8)]],
+               (.05, .03), 6, 3)
+    h = Part("Head", sharp=89)
+    h.lathe("water_ll", [(.27, -.1), (.36, .02), (.6, .1), (.66, .02), (.7, .04), (.62, .2), (.34, .32), (0, .36)], 32, wave=.06, waves=8,
+            keys=["water_l", "water_l", "water_ll", "white", "white", "water_ll", "white"])
+    for k in range(7):
+        a = math.tau * k / 7
+        h.ball("white", .15 + .03 * (k % 2), (math.sin(a) * .54, .15, math.cos(a) * .54), seg=12, rings=8)
+    for k in range(3):
+        a = math.tau * k / 3 + .4
+        h.ball("white", .17, (math.sin(a) * .2, .33, math.cos(a) * .2), seg=12, rings=8)
+    return [p, h]
+
+
+@model("bubble")
+def _():
+    """A soap bubble 1 across, centred: see-through, a lick of light on its shoulder."""
+    p = Part("Bubble", sharp=80)
+    p.ball("glass", .5, seg=18, rings=11)
+    p.ball("white", (.1, .05, .02), (-.2, .3, .33), (-38, -30, 24), 9, 5)
+    p.ball("white", .032, (-.3, .16, .36), seg=7, rings=5)
+    p.ball("pink_l", (.12, .035, .015), (.2, -.3, .34), (40, 28, 20), 9, 5)
+    return [p]
+
+
+@model("ram_boulder")
+def _():
+    """The boulder you ram, 1.4 across, centred: dark and near round, two veins of gold right round it,
+    so you can see it roll."""
+    p = Part("Boulder", sharp=26)
+    p.rock("stone_dd", (1.42, 1.42, 1.42), (0, 0, 0), (12, 30, 8), 44, 44, bevel=.035)
+    for rot in ((0, 0, 24), (78, 20, 0)):
+        verts, faces = [], []
+        n = 26
+        rng = random.Random(int(rot[2]) + 3)
+        for i in range(n):
+            a = math.tau * i / n
+            w = .05 + .035 * rng.random()
+            off = .05 * math.sin(a * 3)
+            for y, r in ((off - w, .655), (off - w * .4, .705), (off + w * .4, .705), (off + w, .655)):
+                verts.append((math.sin(a) * r, y, math.cos(a) * r))
+        for i in range(n):
+            j = (i + 1) % n
+            for k in range(3):
+                faces.append([i * 4 + k, j * 4 + k, j * 4 + k + 1, i * 4 + k + 1])
+        p.add(verts, faces, "gold" if rot[0] == 0 else "gold_l", xf(rot=rot))
+    return [p]
+
+
+@model("holders_boulder")
+def _():
+    """HOLDER'S BOULDER: a great smooth egg of a stone 2.3 high in a nest of small ones, a rope
+    fence round it 1.35 out. Nopony touches it."""
+    p = Part("Egg", sharp=60)
+    p.lathe("stone", [(0, -.1), (.5, -.05), (.82, .3), (.94, .8), (.9, 1.3), (.72, 1.8), (.42, 2.16), (0, 2.3)], 22, wave=.025, waves=3,
+            keys=["stone_d"] * 7)
+    # Sun-bleached on its crown, with a wavy edge.
+    p.lathe("stone", [(.735, 1.8), (.6, 2.0), (.435, 2.17), (.2, 2.28), (0, 2.32)], 22, wave=.03, waves=3)
+    for a, y, s in ((10, 1.25, .13), (32, .85, .09), (-28, .7, .12), (120, 1.1, .14), (150, .6, .1), (215, 1.35, .12), (250, .8, .13), (300, 1.5, .09)):
+        A = math.radians(a)
+        r = .93 if y < 1.3 else .86
+        p.ball("stone_dd", (s, s * .8, .03), (math.sin(A) * r, y, math.cos(A) * r), (0, a, 0), 10, 5)
+    q = Part("Fence", sharp=34)
+    for i in range(10):
+        a = math.tau * i / 10
+        q.rock("stone_d" if i % 2 else "stone", (.42, .3, .36), (math.sin(a) * .85, .06, math.cos(a) * .85), (0, i * 41, 0), i + 21, 11, "stone_l")
+    m = 7
+    at = [(math.sin(math.tau * i / m) * 1.35, math.cos(math.tau * i / m) * 1.35) for i in range(m)]
+    for i, (x, z) in enumerate(at):
+        q.tube("wood", [(x, -.15, z), (x * 1.01, .62, z * 1.01)], (.065, .055), 8, 1)
+        q.ball("gold", .075, (x * 1.01, .66, z * 1.01), seg=9, rings=6)
+        u, v = at[(i + 1) % m]
+        q.tube("red", [(x, .54, z), ((x + u) * .5, .38, (z + v) * .5), (u, .54, v)], .032, 6, 5)
+    return [p, q]
+
+
+@model("earth_bank")
+def _():
+    """A 2.0 long bit of the low earth bank round a rock farm's field, 0.32 high, along x."""
+    p = Part("Bank", sharp=60)
+    n = 9
+    rng = random.Random(6)
+    prof = [(-.55, -.25), (-.42, .06), (-.2, .27), (.02, .32), (.22, .25), (.42, .05), (.55, -.25)]
+    m = len(prof)
+    verts, faces, ks = [], [], []
+    for i in range(n + 1):
+        u = 2 * i / n - 1
+        k = 1 - .35 * abs(u) ** 3
+        for z, y in prof:
+            verts.append((u * 1.08, y * k * rng.uniform(.88, 1.1) if y > 0 else y, z * k))
+    for i in range(n):
+        for j in range(m - 1):
+            a = i * m + j
+            faces.append([a, a + 1, a + m + 1, a + m])
+            ks.append("soil" if j in (0, m - 2) else ("leaf_l" if rng.random() < .3 else "leaf"))
+    p.add(verts, faces, ks)
+    for i in range(5):
+        grass_tuft(p, (-.85 + i * .42, .2, rng.uniform(-.12, .16)), .3, 5, i, "leaf_l" if i % 2 else "leaf")
+    return [p]
+
+
+def _cairn(name, size, seed, key, top):
+    def fn():
+        p = Part("Stone", sharp=28)
+        p.rock(key, size, (0, 0, 0), (0, seed * 31, 0), seed, 18, top, bevel=.07)
+        return [p]
+    BUILDERS[name] = fn
+
+
+# One of Limestone's stacks, a stone at a time (they fly apart), each centred.
+_cairn("cairn_a", (1.0, .52, .92), 13, "stone_d", "stone")
+_cairn("cairn_b", (.76, .46, .7), 27, "lime_d", "lime_l")
+_cairn("cairn_c", (.54, .4, .5), 8, "stone", "stone_l")
+
+
+@model("geode")
+def _():
+    """The crystal on top of a stack: a spray of points 0.6 high, tinted, base at y 0."""
+    p = Part("Geode", sharp=20)
+    for i, (rot, r, h) in enumerate((((0, 0, 0), .12, .6), ((34, 10, 0), .085, .4), ((36, 130, 0), .09, .44), ((38, 250, 0), .08, .38), ((58, 70, 0), .06, .28), ((60, 190, 0), .06, .28))):
+        p.lathe("tint", [(r * .7, -.04), (r, h * .55), (0, h)], 6, M=xf((0, .02, 0), rot), keys=["tint_d" if i % 2 else "tint", "tint_l"])
+    p.rock("stone_d", (.42, .18, .4), (0, 0, 0), (0, 20, 0), 5, 12, "stone_l")
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
