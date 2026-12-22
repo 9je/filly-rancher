@@ -264,7 +264,7 @@ func tick(phase: int, day: int) -> void:
 	if _open() and far < CAST_FROM:
 		if state == CLOSED:
 			_call_cast()
-	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 34.0 or done() or _phase == WorldStateScript.Phase.NIGHT and far > 20.0)):
+	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 34.0 or _phase == WorldStateScript.Phase.NIGHT and far > 20.0)):
 		_send_home()
 	_double(state != CLOSED and far < 45.0 and not _alone)
 	_glow.visible = _phase == WorldStateScript.Phase.DUSK and state != CLOSED
@@ -547,6 +547,8 @@ func _process(delta: float) -> void:
 			cellist.play(false)
 	if state == HOME:
 		_evening(delta)
+		return
+	if done():
 		return
 	if not _flag("rec_met"):
 		_call -= delta
@@ -1089,14 +1091,10 @@ func _settle() -> void:
 	_stand_player(_s(Vector3(0.0, 0, 4.3)), stage_at())
 	if pay.is_valid():
 		pay.call(PAY)
-	# She stays a while with her cello.
+	# She stays, with her cello, until you go.
 	_call_cast()
 	if cellist != null and cellist.her != null:
 		cellist.her.express(&"happy")
-	state = BUSY
-	get_tree().create_timer(14.0, false).timeout.connect(func() -> void:
-		if state == BUSY:
-			state = READY)
 
 
 # --- every evening after --------------------------------------------------------------------
@@ -1110,7 +1108,7 @@ func _evening(delta: float) -> void:
 		_clapped = true
 		_call = CLAP + 7.0
 		_snd("applause", _wall(), 2.0, 13.0)
-	elif _call <= 0.0:
+	elif _call <= 0.0 and _open():
 		_song = PIECE
 		_call = PIECE + 1.0
 		_clapped = false

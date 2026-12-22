@@ -198,6 +198,14 @@ func test_the_recital_then_every_dusk() -> void:
 	assert_eq(paid, Recital.PAY)
 	assert_true(it.done())
 	assert_almost_eq(player.global_position.y, 0.05, 0.02, "off the chair")
+	it.tick(DAY, 3)
+	assert_not_null(it.cellist, "she stays until you go")
+	for i in 90:
+		it._process(0.1)
+	assert_eq(it.state, Recital.READY, "and does not ask you to sit again")
+	player.global_position = it.stage_at() + Vector3(40, 0, 0)
+	it.tick(DAY, 3)
+	assert_null(it.cellist)
 	await _reload()
 	it.tick(DAY, 4)
 	assert_eq(it.state, Recital.CLOSED, "not by day")
@@ -210,6 +218,7 @@ func test_the_recital_then_every_dusk() -> void:
 	it._song = 0.0
 	it._evening(0.016)
 	assert_true(it._clapped)
+	player.global_position = it.stage_at() + Vector3(25, 0, 0)
 	it.tick(NIGHT, 4)
 	assert_eq(it.state, Recital.CLOSED)
 
