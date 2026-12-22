@@ -1,13 +1,42 @@
 extends "res://char_games/char_game.gd"
-## THE GREAT AND POWERFUL TRIXIE: the shell game, with her own starry wizard hats.
-## SHOW: a glowing ball goes under a hat, she shuffles, then taps the right hat herself: ta-da.
-## PLAY: she shows the ball, shuffles (faster each round); walk to a hat, E lifts it. The ball:
-## a point. Empty: she laughs and takes a point back (soft miss), shows the ball and shuffles again. Three finds.
+## THE GREAT AND POWERFUL TRIXIE: the shell game, with her own starry wizard hats. In three acts:
+##   1. FAIR: a glowing ball goes under a hat, she shuffles; walk to a hat, E lifts it.
+##   2. SHE CHEATS, and badly: in the middle of a shuffle the ball sails out of one hat and into
+##      another on a string of stars, while she studies the sky. Watch the ball, not the hats.
+##   3. "SOMETHING LIVELIER!": a bang, and she is gone; three hats as big as she is hop round and
+##      round. She is in one of them, all but her tail, and she keeps that turned away from you: be
+##      quicker round the back than she can turn.
+## Nothing in it is luck: the ball is always under the hat you saw it go to (2026-12-22: one game in
+## five was lost to a guess). An empty hat costs you a find (acts 1 and 2), or shuffles the big ones.
+## What is in the wrong ones: a hen, a bunny, and all that is left of the last volunteer.
 
+const CrittersScript := preload("res://encounters/critters.gd")
 const ROUNDS := 3
 ## Seconds you have to walk to a hat before she shuffles once more.
 const DAWDLE := 5.0
 const BALL := Color(0.45, 0.85, 1.0)
+const STARS := Color(0.75, 0.6, 1.0)
+const TAIL := Color(0.62, 0.82, 0.97)
+const BIG := 1.9
+const RING := 2.7
+
+## The big hats: where each is round the ring, and how she stands in hers.
+var big := false
+var hers := 0
+var carousel := 0.0
+var turn_speed := 0.9
+var tail: Node3D
+var tail_a := 0.0
+var mid := Vector3.ZERO
+var _found_her := -1.0
+var _smoke_t := 0.0
+var _wrongs := 0
+var _wrongs_big := 0
+var _order: Array[int] = [0, 1, 2]
+## Her cheating: how many times this shuffle, from which hat, and how far over the ball is.
+var cheats_left := 0
+var cheat_from := 0
+var cheat_len := 0.75
 
 var slots: Array[Vector3] = []
 var hats: Array[Node3D] = []
@@ -52,9 +81,11 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	show_seconds = 9.0
-	timeout = 30.0
+	show_seconds = 8.0
+	timeout = 34.0
 	swap_len = by_tier(0.5, 0.42, 0.34)
+	cheat_len = by_tier(0.85, 0.7, 0.55)
+	turn_speed = by_tier(0.9, 1.25, 1.6)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var her: Vector3 = pony.global_position if pony != null else Vector3.ZERO
@@ -63,7 +94,7 @@ func _setup() -> void:
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
 	# Her show cloth needs a clear patch (the hats slide along it).
-	var mid := arena(arena_size())
+	mid = arena(arena_size())
 	# Her little show table: a starry blue cloth on the grass.
 	model(&"magic_cloth", on_ground(mid), 1.0, toward)
 	for i in 3:
@@ -80,13 +111,13 @@ func demo(_d: float, st: float) -> void:
 		_shown = 1
 		pony_act(&"rear")
 		say("Behold, the Great and Powerful!")
-		_start_reveal(&"shuffle", 3)
+		_start_reveal(&"shuffle", 2)
 	elif _shown == 1 and state == &"pick":
 		_shown = 2
 		# She taps the right one herself.
 		pony_to(_hat_pos(ball_hat) - toward * 0.9, 3.0)
 		state_t = 0.0
-	elif _shown == 2 and st >= 6.6:
+	elif _shown == 2 and st >= 6.0:
 		_shown = 3
 		_lift(ball_hat)
 		pony_act(&"hop")
@@ -100,6 +131,12 @@ func start_play() -> void:
 
 
 func step(delta: float, _dist: float) -> void:
+	if big:
+		_carousel(delta)
+		return
+	if state == &"cheat":
+		_run(delta)
+		return
 	if pony != null and not pony.call("is_dashing"):
 		pony_face(player.global_position)
 	_run(delta)
@@ -108,10 +145,20 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
+	if big:
+		return _found_her < 0.0 and _smoke_t <= 0.0 and _near_big() >= 0
 	return state == &"pick" and _near_hat() >= 0
 
 
+## (Not when there is nothing of her to be seen.)
+func can_ask() -> bool:
+	return super() and not big
+
+
 func act() -> void:
+	if big:
+		_lift_big(_near_big())
+		return
 	var h := _near_hat()
 	if h < 0:
 		return
@@ -120,15 +167,14 @@ func act() -> void:
 		found += 1
 		sound(&"sparkle", ball.global_position)
 		pony_act(&"startle")
-		if found >= ROUNDS:
-			say("Impossible! Trixie is amazed!")
-			win()
-			return
+		burst(ball.global_position + Vector3(0, 0.4, 0), BALL, 8, 0.05)
 		state = &"wait"
 		state_t = 0.0
-		_next = &"shuffle"
+		_next = &"big" if found >= ROUNDS else &"shuffle"
 	else:
 		pony_act(&"laugh")
+		_lift(ball_hat)
+		_surprise(slots[slot_of[h]], 0.6)
 		# Guessing does not pay: a wrong hat loses you one you had (camping one hat and
 		# tapping E won it inside a minute; char_game_harness.gd --mode=camp).
 		if found > 0:
@@ -139,6 +185,8 @@ func act() -> void:
 
 
 func reset_round() -> void:
+	if big:
+		return
 	# Show where it really was, then shuffle again.
 	state = &"wait"
 	state_t = -0.4
@@ -147,6 +195,8 @@ func reset_round() -> void:
 
 func make_easier() -> void:
 	swap_len = 0.9
+	cheat_len = 1.1
+	turn_speed *= 0.6
 
 
 func bot(want_win: bool) -> Dictionary:
@@ -154,6 +204,17 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if phase != &"play":
 		return {"to": player.global_position}
+	if big:
+		if _found_her >= 0.0 or _smoke_t > 0.0:
+			return {"to": Vector3.INF}
+		var g := hers if want_win else (hers + 1) % 3
+		var b := hats[g].global_position
+		b.y = 0.0
+		var goal := b + (Vector3(sin(tail_a), 0, cos(tail_a)) if want_win else toward) * 1.5
+		return {"to": goal, "act": flat(player.global_position, goal) < 0.5, "look": b + Vector3(0, 1.0, 0)}
+	# (Watching, while the hats move: the view is her table's.)
+	if state != &"pick" and state != &"wait":
+		return {"to": Vector3.INF}
 	var h := ball_hat if want_win else (ball_hat + 1) % 3
 	var at := _hat_pos(h) + toward * 1.0
 	var there := flat(player.global_position, at) < 0.3
@@ -205,13 +266,17 @@ func _start_reveal(then: StringName, swaps: int) -> void:
 
 func _run(delta: float) -> void:
 	state_t += delta
-	ball.global_position = _hat_pos(ball_hat) + Vector3(0, 0.18, 0) if state == &"swap" \
-		else slots[slot_of[ball_hat]] + Vector3(0, 0.18, 0)
+	if state != &"cheat":
+		ball.global_position = _hat_pos(ball_hat) + Vector3(0, 0.18, 0) if state == &"swap" \
+			else slots[slot_of[ball_hat]] + Vector3(0, 0.18, 0)
 	match state:
 		&"reveal":
 			if state_t >= 1.2:
 				state = &"swap_next"
 		&"swap_next":
+			if cheats_left > 0 and swaps_left <= 2 * cheats_left - 1:
+				_cheat()
+				return
 			if swaps_left <= 0:
 				state = &"pick"
 				state_t = 0.0
@@ -235,6 +300,23 @@ func _run(delta: float) -> void:
 				slot_of[swap_a] = slot_of[swap_b]
 				slot_of[swap_b] = s
 				state = &"swap_next"
+		&"cheat":
+			var k := clampf(state_t / cheat_len, 0.0, 1.0)
+			var a := slots[slot_of[cheat_from]]
+			var b := slots[slot_of[ball_hat]]
+			ball.global_position = a.lerp(b, k) + Vector3(0, 0.3 + sin(k * PI) * 1.75, 0)
+			if int(state_t / 0.05) != int((state_t - delta) / 0.05):
+				glint(ball.global_position + Vector3(0, 0.3, 0), BALL.lerp(STARS, randf()))
+			# One hat tips to let it out, the other to let it in.
+			hats[cheat_from].rotation.x = _tip * (1.0 - smoothstep(0.1, 0.5, k))
+			hats[ball_hat].rotation.x = _tip * smoothstep(0.5, 0.85, k)
+			if k >= 1.0:
+				hats[cheat_from].rotation.x = 0.0
+				hats[ball_hat].rotation.x = 0.0
+				tint(ball, BALL, 0.5)
+				sound(&"card_flip", b)
+				state = &"swap_next"
+				pony_face(player.global_position)
 		&"pick":
 			# NO TIME TO THINK IT OVER (playtest 2026-12-21 N54, "too easy when you get it and
 			# have time"): dawdle and she shuffles again, the ball still under the same hat.
@@ -243,21 +325,241 @@ func _run(delta: float) -> void:
 				swaps_left = 2
 				state = &"swap_next"
 		&"wait":
-			if state_t >= 1.2:
+			if state_t >= 1.2 and _next == &"big":
+				_big_trick()
+			elif state_t >= 1.2:
 				_start_reveal(&"shuffle", _swaps_for_round())
+				cheats_left = found
 
 
 func _swaps_for_round() -> int:
 	if eased:
 		return 2
-	return 4 + found + int(by_tier(0, 1, 3))
+	return 4 + int(by_tier(0, 1, 3))
+
+
+const _tip := -0.5
+
+
+## She has seen something very interesting up there. Meanwhile:
+func _cheat() -> void:
+	cheats_left -= 1
+	cheat_from = ball_hat
+	ball_hat = (ball_hat + 1 + randi() % 2) % 3
+	state = &"cheat"
+	state_t = 0.0
+	tint(ball, BALL, 2.0)
+	sound(&"sparkle", ball.global_position)
+	show_mood(&"coy", 1.6)
+	pony_face(pony.global_position - toward * 4.0 + toward.cross(Vector3.UP) * 3.0)
+
+
+# --- act three ----------------------------------------------------------------------------
+
+func _hidden_say(text: String) -> void:
+	var at := Node3D.new()
+	add_child(at)
+	at.global_position = on_ground(mid) + Vector3(0, 1.4, 0)
+	(load("res://ui/bark.gd")).pop(at, text, 2.6, &"trixie")
+	at.create_tween().tween_callback(at.queue_free).set_delay(4.0)
+
+
+## A bang, and there is no Trixie.
+func _big_trick() -> void:
+	big = true
+	say("Something livelier!")
+	pony_act(&"rear")
+	_smoke_t = 1.5
+	_found_her = -1.0
+	ball.visible = false
+	scene_cue(&"party_pop", -4.0, 0.8)
+	_fuse = 0.75
+
+
+var _fuse := 0.0
+
+
+func _vanish() -> void:
+	_bang(pony.global_position + Vector3(0, 0.9, 0), 2.6)
+	_there(false)
+	tail = model(&"trick_tail", mid, 1.35)
+	tint(tail, TAIL)
+	for h in 3:
+		hats[h].rotation = Vector3.ZERO
+		hats[h].scale = Vector3.ONE * BIG
+		_bang(hats[h].global_position + Vector3(0, 1.0, 0), 1.8)
+	_deal()
+
+
+## In a hat she is neither seen nor walked into.
+var _layer := -1
+
+
+func _there(yes: bool) -> void:
+	pony.visible = yes
+	var body := pony as CollisionObject3D
+	if body == null:
+		return
+	if _layer < 0:
+		_layer = body.collision_layer
+	body.collision_layer = _layer if yes else 0
+
+
+func _bang(at: Vector3, size: float) -> void:
+	for i in 5:
+		puff(at + Vector3(randf_range(-0.6, 0.6), randf_range(-0.5, 0.5), randf_range(-0.6, 0.6)), size,
+			Color(0.66, 0.56, 0.95, 0.95) if i % 2 == 0 else Color(0.93, 0.9, 1.0, 0.95), 0.7, 0.8)
+	burst(at, STARS, 10, 0.12)
+	sound(&"scoop_pop", at)
+
+
+## Which one she is in, and her back to the wall.
+func _deal() -> void:
+	hers = randi() % 3
+	_order.shuffle()
+	var from := (mid - player.global_position) * Vector3(1, 0, 1)
+	if tier > 0 and _wrongs_big == 0:
+		# (The first look at them is from out front. Later in the week she remembers that.)
+		from = -toward
+	tail_a = atan2(from.x, from.z)
+	_place_big()
+
+
+func _place_big() -> void:
+	for h in 3:
+		var a := carousel + TAU * _order[h] / 3.0
+		# (Out of step with each other, down on the grass between hops.)
+		var hop := maxf(0.0, sin(t * 7.0 + h * 2.1)) * 0.22
+		hats[h].global_position = on_ground(mid + Vector3(sin(a), 0, cos(a)) * RING) + Vector3(0, 0.04 + hop, 0)
+	var way := Vector3(sin(tail_a), 0, cos(tail_a))
+	tail.global_position = hats[hers].global_position + way * 0.86 + Vector3(0, 0.52, 0)
+	tail.rotation = Vector3(0, tail_a + 0.35 * sin(t * 5.0), 0)
+	pony.global_position = on_ground(hats[hers].global_position)
+
+
+func _carousel(delta: float) -> void:
+	if tail == null:
+		_fuse -= delta
+		if _fuse <= 0.0:
+			_vanish()
+		return
+	if _found_her >= 0.0:
+		_found_her += delta
+		if _found_her > 0.5:
+			say("Impossible! Trixie is amazed!")
+			win()
+		return
+	_smoke_t -= delta
+	carousel += delta * by_tier(0.3, 0.42, 0.55)
+	# Round she turns, to keep it behind her.
+	var off := (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+	var diff := angle_difference(tail_a, atan2(off.x, off.z))
+	tail_a += clampf(diff, -turn_speed * delta, turn_speed * delta)
+	_place_big()
+
+
+func _near_big() -> int:
+	var best := -1
+	var bd := 2.1
+	for h in 3:
+		var d := flat(player.global_position, hats[h].global_position)
+		if d < bd:
+			bd = d
+			best = h
+	return best
+
+
+func _lift_big(h: int) -> void:
+	if h < 0:
+		return
+	var hat := hats[h]
+	var at := on_ground(hat.global_position)
+	sound(&"card_flip", at)
+	if h != hers:
+		_bang(at + Vector3(0, 1.0, 0), 1.8)
+		_surprise(at, 1.0)
+		_smoke_t = 1.6
+		_wrongs_big += 1
+		carousel += PI / 3.0
+		_deal()
+		fail()
+		return
+	_found_her = 0.0
+	tail.visible = false
+	pony.global_position = at + Vector3(0, 0.05, 0)
+	_there(true)
+	pony_face(player.global_position)
+	pony_act(&"startle")
+	_bang(at + Vector3(0, 1.2, 0), 1.8)
+	sound(&"bloom_fanfare", at)
+	# Hers goes up like a rocket; the other two bow out.
+	var tw := hat.create_tween()
+	tw.tween_property(hat, "global_position:y", at.y + 9.0, 0.9).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hat, "rotation:y", 14.0, 0.9)
+	tw.tween_callback(func() -> void:
+		burst(hat.global_position, Color(1.0, 0.85, 0.4), 16, 0.15)
+		hat.visible = false)
+	for k in 3:
+		if k != h:
+			var t2 := hats[k].create_tween()
+			t2.tween_property(hats[k], "scale", Vector3.ONE * 0.05, 0.35)
+			t2.tween_property(hats[k], "visible", false, 0.0)
+
+
+## What was in it instead: a hen, a bunny, or what is left of the last volunteer.
+func _surprise(at: Vector3, size: float) -> void:
+	_wrongs += 1
+	var out := ((at - mid) * Vector3(1, 0, 1)).normalized() if flat(at, mid) > 1.0 else -toward
+	var n: Node3D
+	match _wrongs % 3:
+		1:
+			n = CrittersScript.chicken()
+			scene_cue(&"cluck")
+		2:
+			n = CrittersScript.bunny()
+		_:
+			n = model(&"collar_bow", at + Vector3(0, 0.25, 0), 2.0, toward)
+			n.create_tween().tween_callback(n.queue_free).set_delay(3.0)
+			if big:
+				_hidden_say("That was a volunteer. Once.")
+			else:
+				say("That was a volunteer. Once.")
+			return
+	add_child(n)
+	n.scale = Vector3.ONE * lerpf(0.8, 1.3, size)
+	n.global_position = at + Vector3(0, 0.1, 0)
+	n.look_at(n.global_position + out, Vector3.UP)
+	# Off it goes, a hop at a time, glad to be out.
+	var tw := n.create_tween()
+	for i in 5:
+		tw.tween_property(n, "global_position", on_ground(at + out * (0.9 * i + 0.45)) + Vector3(0, 0.4, 0), 0.14)
+		tw.tween_property(n, "global_position", on_ground(at + out * 0.9 * (i + 1)), 0.14)
+	tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.2)
+	tw.tween_callback(n.queue_free)
+
+
+## Put away unwon in the middle of it: she is not left invisible.
+func _exit_tree() -> void:
+	super()
+	if is_instance_valid(pony):
+		_there(true)
 
 
 func demo_reset() -> void:
 	_shown = 0
 	state = &"idle"
+	cheats_left = 0
 	for h in 3:
 		hats[h].global_position = slots[slot_of[h]]
+
+
+## Over your shoulder and down on her table while the hats move; and the bang from farther back.
+func play_shot() -> Array:
+	if big and _found_her < 0.0 and (tail == null or _smoke_t > 0.5 and _wrongs_big == 0):
+		return [mid + toward * 8.0 + Vector3(0, 3.4, 0), mid + Vector3(0, 1.0, 0)]
+	if not big and (state == &"reveal" or state == &"swap" or state == &"swap_next" or state == &"cheat"):
+		return [mid + toward * 5.4 + Vector3(0, 3.5, 0), mid - toward * 0.5 + Vector3(0, 0.6, 0)]
+	return []
 
 
 ## Her table: the middle hat, between her and you.

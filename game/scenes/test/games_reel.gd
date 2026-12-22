@@ -4,6 +4,7 @@ extends SceneTree
 ##   --fixed-fps 60 -s res://scenes/test/games_reel.gd -- --ponies=soarin,trixie@60,-40 --out=<abs dir>
 ##      [--shots=8] [--every=2.5] [--limit=45] [--wide=640] [--tier=0]  [--late] (all stills spread
 ##      over play and the ending)   [--wrong=6] (plays it wrong for the first 6 s of play)
+##      [--from=20] (with --late: the first still that long into play)
 ##      [--last] (only her last look, one still each)   [--homes=2] (that many of her spots each)
 ##   files <out>/<nn>_<k>.jpg     REEL <pony> won <s> misses <n> | lost ...      REEL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -272,7 +273,7 @@ func _play(id: StringName, where: String) -> void:
 		if k < shots - 3:
 			var when: float
 			if late:
-				when = show_s + 0.5 + k * float(arg.get("every", "2.5"))
+				when = show_s + 0.5 + float(arg.get("from", "0")) + k * float(arg.get("every", "2.5"))
 			else:
 				when = [1.0, show_s * 0.65][k] if k < 2 else show_s + 0.8 + (k - 2) * float(arg.get("every", "2.5"))
 			if t >= when:

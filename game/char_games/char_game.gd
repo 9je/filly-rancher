@@ -727,6 +727,22 @@ func show_from() -> Vector3:
 	return Vector3.INF
 
 
+## A moment in play that must be SEEN (Trixie's shuffle, over your own shoulder: you stood on the
+## ball): [where the lens stands, what it looks at], or [] for your own camera. Kept short; you are
+## seen through if you are in the way.
+func play_shot() -> Array:
+	return []
+
+
+var _shot_fade := 0.0
+var _shot_faded := false
+
+
+func _in_way(at: Vector3, to: Vector3) -> bool:
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	return Geometry3D.get_closest_point_to_segment(you, at, to).distance_to(you) < 1.5
+
+
 ## The show, from near enough to see what she does.
 func _show_shot(delta: float) -> void:
 	var into := false
@@ -755,6 +771,14 @@ func _show_shot(delta: float) -> void:
 		_lens_focus = Vector3.INF
 		_show_off = Vector3.INF
 		_show_at = Vector3.INF
+		var shot := play_shot() if phase == &"play" else []
+		if not shot.is_empty() and _lens_room(shot[0], shot[1]) and _lens_open():
+			into = true
+			_lens_at = Transform3D(Basis.looking_at((shot[1] as Vector3) - (shot[0] as Vector3), Vector3.UP), shot[0])
+		_shot_fade = move_toward(_shot_fade, 0.75 if into and _in_way(shot[0], shot[1]) else 0.0, delta / 0.25)
+		if _shot_fade > 0.0 or _shot_faded:
+			_shot_faded = _shot_fade > 0.0
+			_fade_you(_shot_fade, false)
 	_lens_move(delta, into, SHOW_FOV, 0.7)
 	# Backed up against something, your own shoulder was the whole of the show: see through it.
 	var cam := get_viewport().get_camera_3d()

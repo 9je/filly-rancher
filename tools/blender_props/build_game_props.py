@@ -4090,6 +4090,64 @@ def _():
     return [p]
 
 
+# --- the games' second halves (2026-12-22, round three) -----------------------------------
+
+@model("trick_tail")
+def _():
+    """A pony's tail and nothing else, hanging out of the back of a hat: 1.0 long, its root at the
+    origin, falling along +z and down."""
+    p = Part("Tail", sharp=70)
+    for x, r, k, drop in ((0, .17, "tint", 0), (-.09, .11, "tint_l", .05), (.1, .12, "tint_d", -.04)):
+        p.tube(k, [(x * .3, 0, -.05), (x, .1, .2), (x * 1.5, -.02 - drop, .48), (x * 1.3, -.26 - drop, .68), (x * 1.6, -.4 - drop, .8), (x * 2.2, -.36 - drop, .98)],
+               [r * .55, r * .9, r, r * .85, r * .5, .01], 8, 3, .75)
+    return [p]
+
+
+@model("party_cannon")
+def _():
+    """Pinkie's party cannon, 1.5 high to the lip. "Barrel" turns about its trunnions at (0, .75, 0)
+    and points along +z; "Carriage" stands on two wheels."""
+    c = Part("Carriage")
+    for sg in (-1, 1):
+        q = Part("t")
+        cart_wheel(q, (0, 0, 0), .5, .1, "pink_d", "gold", 8)
+        c.add(q.v, q.f, [q.mats[m] for m in q.m], xf((.62 * sg, .5, 0), (0, 90, 0)))
+        c.beam("violet", (.4 * sg, .74, .1), (.34 * sg, .16, -1.15), .14, .2, .03)
+    c.tube("violet_d", [(-.62, .5, 0), (.62, .5, 0)], .07, 8, 1)
+    c.box("violet_d", (.8, .12, .2), (0, .2, -1.1), bevel=.03)
+    b = Part("Barrel", pivot=(0, .75, 0), sharp=50)
+    M = xf((0, .75, 0), (90, 0, 0))
+    b.lathe("blue", [(0, -.72), (.2, -.68), (.36, -.52), (.42, -.2), (.4, .3), (.4, .7), (.5, 1.0), (.55, 1.06), (.47, 1.06), (.36, .8), (.34, .1), (0, .08)], 18, M=M,
+            keys=["blue", "blue", "sky", "blue", "sky", "blue", "gold", "gold_l", "blue_d", "black", "black"])
+    for y, r in ((-.2, .43), (.32, .415), (.7, .415)):
+        b.lathe("pink", [(r - .02, y - .05), (r + .025, y - .045), (r + .025, y + .045), (r - .02, y + .05)], 18, M=M)
+    b.ball("gold", .11, (0, .75, -.8), seg=9, rings=6)
+    for k in range(5):
+        a = math.tau * k / 5
+        b.ball(["pink", "gold_l", "pink_l", "teal", "gold_l"][k], (.06, .06, .06), (math.sin(a) * .42, .75 + math.cos(a) * .42, .52), seg=8, rings=5)
+    return [c, b]
+
+
+@model("tug_vine")
+def _():
+    """A carrot top pulled long: a plaited green stalk 1 m along +z from the origin, for a game to
+    stretch between the ground and your teeth; "Tuft" is the leaves at your end."""
+    p = Part("Vine")
+    for k in range(3):
+        a = math.tau * k / 3
+        p.tube("leaf_d" if k == 0 else ("leaf" if k == 1 else "leaf_l"),
+               [(.05 * math.sin(a + t * 6.28 / 4), .05 * math.cos(a + t * 6.28 / 4), t / 8) for t in range(9)], .042, 6, 2)
+    return [p]
+
+
+@model("hen_brow")
+def _():
+    """One cross black eyebrow, .2 wide, thick end out at +x, for a hen in a temper."""
+    p = Part("Brow")
+    p.plate("black", [(-.1, -.02), (.1, .0), (.11, .06), (.02, .035), (-.1, .012)], .05, bevel=.012)
+    return [p]
+
+
 # --- run ----------------------------------------------------------------------------------
 
 def main():
