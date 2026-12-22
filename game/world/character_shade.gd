@@ -19,11 +19,14 @@ const CHEST := 1.0
 ## Shade per second: a walk into a shadow takes a third of a second, not a snap.
 const EASE := 3.0
 const MESH_REFRESH := 2.0
+## The foam line's height for a character out of the water, and how deep she must stand to wear one.
+const DRY := -1000.0
+const WET_DEPTH := 0.06
 
 var _sun: DirectionalLight3D
 var _poll := 0.0
 var _refresh := 0.0
-## character -> [target, current, meshes]
+## character -> [target, current, meshes, water line]
 var _state := {}
 ## The rim hills' lens stop (valley_frame.gd) is left out: it casts no shadow into the valley
 ## worth the name, and a low dusk sun behind it put every pony in the shade on lit grass.
@@ -105,11 +108,17 @@ func _cast(refresh: bool) -> void:
 		if cam != null and cam.global_position.distance_squared_to(c.global_position) > NEAR * NEAR:
 			continue
 		if not _state.has(c):
-			_state[c] = [0.0, 0.0, []]
+			_state[c] = [0.0, 0.0, [], DRY]
 			refresh = true
 		var s: Array = _state[c]
 		if refresh or (s[2] as Array).is_empty():
 			s[2] = c.find_children("*", "GeometryInstance3D", true, false)
+			if float(s[3]) != DRY:
+				_wear_water(s)
+		var line := _water_at(c)
+		if absf(line - float(s[3])) > 0.01:
+			s[3] = line
+			_wear_water(s)
 		var from := c.global_position + Vector3.UP * CHEST
 		q.from = from
 		q.to = from + to_sun * RAY_LENGTH
@@ -124,3 +133,21 @@ func _apply(s: Array) -> void:
 	for g: Variant in s[2]:
 		if is_instance_valid(g):
 			(g as GeometryInstance3D).set_instance_shader_parameter(&"world_shade", float(s[1]))
+
+
+## The water's surface where she stands, if it is over her hooves (world/wade.gd); DRY otherwise.
+func _water_at(c: Node3D) -> float:
+	var rnl: Object = get_parent().get("rnl_world") if get_parent() != null else null
+	if rnl == null:
+		return DRY
+	var p := c.global_position
+	if Wade.depth_at(p.x, p.z) < WET_DEPTH:
+		return DRY
+	var top := float(rnl.call("surface_at", p.x, p.z))
+	return top if p.y < top - WET_DEPTH * 0.5 and p.y > top - 1.0 else DRY
+
+
+func _wear_water(s: Array) -> void:
+	for g: Variant in s[2]:
+		if is_instance_valid(g):
+			(g as GeometryInstance3D).set_instance_shader_parameter(&"water_line", float(s[3]))

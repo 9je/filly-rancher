@@ -1274,3 +1274,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Pinkie loves the rock.** Her line in "Flock of Seagulls" is now "I LOVE it!" (the voice cannot say "Aww").
 - **Ink darkens at night** (outline.gdshader): it is unlit, so every far hill was ringed by a pale wire and ponies had light outlines after dark.
 - **Tree bark is brown, not maroon**, and bare earth no longer paints steep banks (tan diamonds hung on the hills).
+- **Foam where a wading pony meets the water**, and a wet blue tint just above it (toon.gdshader water_line, set by character_shade.gd): ponies in the river read as standing on glass.
+- **Windows are one amber everywhere**; the general store's curtains show as silhouettes at night (tools/curtain_mask.sh).
+- **Rainbow Dash greets you at her pen too** (eight ponies do).

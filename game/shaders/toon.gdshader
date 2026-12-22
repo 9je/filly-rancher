@@ -27,6 +27,9 @@ instance uniform float see_exempt = 0.0;
 // COLOR STOPS HERE (world/gray_pony.gd): above this world height she is gray, so color can climb
 // her from the hooves up and drain away again. Far overhead: everypony else keeps her colors.
 instance uniform float color_to : instance_index(9) = 100000.0;
+// The height of the water she stands in (world/character_shade.gd): a line of foam goes round her
+// where she meets it. Without it a wading pony read as standing on glass.
+instance uniform float water_line : instance_index(10) = -1000.0;
 // world_shade (in the shade as a whole) is declared in hair.gdshaderinc, for the slots.
 varying float v_world_shade;
 
@@ -431,6 +434,13 @@ void fragment() {
 		float up = NORMAL.y;
 		float streak = smoothstep(0.40, 0.44, up) * (1.0 - smoothstep(0.64, 0.68, up));
 		ALBEDO = mix(ALBEDO, min(ALBEDO * 1.4 + vec3(0.09), vec3(1.0)), streak * 0.8 * hair_shine);
+	}
+	if (water_line > -500.0) {
+		float up = ground_pos.y - water_line;
+		float lap = 0.028 + 0.012 * sin(TIME * 2.6 + (ground_pos.x + ground_pos.z) * 9.0);
+		// Wet above the foam, in the water's own blue, so it reads on a white coat too.
+		ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.38, 0.68, 0.92), 0.85 * (1.0 - smoothstep(0.06, 0.24, up)));
+		ALBEDO = mix(ALBEDO, vec3(0.94, 0.98, 1.0), 1.0 - smoothstep(lap, lap + 0.012, up));
 	}
 	EMISSION = emission * emission_energy + window_tint * vec3(1.0, 0.9, 0.83) * lit_window * window_energy;
 	ROUGHNESS = 1.0;
