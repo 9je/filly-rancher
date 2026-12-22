@@ -202,7 +202,7 @@ func _open_menu() -> String:
 
 
 func _state() -> String:
-	return "%s %s %s %s" % [Cinematic.is_playing(), _open_menu(), ranch.get("people").call("is_talking"), _toasts()]
+	return "%s %s%s %s %s" % [Cinematic.is_playing(), _open_menu(), "" if bool(ranch.call("_no_other_menu_open")) else "(page open)", ranch.get("people").call("is_talking"), _toasts()]
 
 
 func _visit() -> void:
