@@ -16,9 +16,9 @@ var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var wind := Vector3(1, 0, 0)
 var scarf: Node3D
-var segs: Array[MeshInstance3D] = []
+var segs: Array[Node3D] = []
 var rest_ring: Node3D
-var streaks: Array[MeshInstance3D] = []
+var streaks: Array[Node3D] = []
 ## worn, rest, warn, fly, caught
 var st: StringName = &"worn"
 var st_t := 0.0
@@ -58,12 +58,17 @@ func _build() -> void:
 	add_child(scarf)
 	for k in 5:
 		var c := SCARF if k % 4 != 0 else Color(1.0, 0.55, 0.7)
-		var sg := prop(&"box", Vector3(0.5, 0.07, 0.5), c, Vector3.ZERO, 0.8)
-		sg.reparent(scarf)
-		sg.position = Vector3(0, 0, 0.46 * k)
+		var sg := part(&"scarf_seg", scarf, Vector3(0, 0, 0.46 * k))
+		tint(sg, c, 0.12)
+		if k % 4 == 0:
+			# Tassels at both ends.
+			var fr := part(&"scarf_fringe", sg, Vector3(0, 0, -0.25 if k == 0 else 0.25))
+			fr.rotation.y = PI if k == 0 else 0.0
+			tint(fr, c, 0.12)
 		segs.append(sg)
 	for k in 14:
-		var s := prop(&"box", Vector3(0.04, 0.04, 1.4), Color(1, 1, 1), Vector3.ZERO, 0.8)
+		var s := model(&"wind_curl", Vector3.ZERO)
+		tint(s, Color(0.95, 0.99, 1.0), 0.35)
 		s.look_at(s.global_position + wind, Vector3.UP) if s.is_inside_tree() else null
 		streaks.append(s)
 		_reset_streak(s, rng.randf() * 20.0)
@@ -82,7 +87,7 @@ func _wind_dir() -> Vector3:
 	return right
 
 
-func _reset_streak(s: MeshInstance3D, along: float) -> void:
+func _reset_streak(s: Node3D, along: float) -> void:
 	var side := Vector3(-wind.z, 0, wind.x)
 	var p := home - wind * 10.0 + wind * along + side * rng.randf_range(-9.0, 9.0)
 	s.global_position = on_ground(p) + Vector3(0, rng.randf_range(0.4, 2.4), 0)

@@ -11,9 +11,8 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var stand := Vector3.ZERO
-var pie: MeshInstance3D
-var pie_mat: StandardMaterial3D
-var filling: MeshInstance3D
+const CRUST := Color(0.95, 0.66, 0.28)
+var pie: Node3D
 var ring: Node3D
 ## counter, carried (by player), his (in the show), gone
 var where: StringName = &"counter"
@@ -51,24 +50,12 @@ func _build() -> void:
 	# The pie stand: a counter, two posts, a red and white awning.
 	stand = _stand_spot()
 	var face_d := (home - stand).normalized()
-	var counter := prop(&"box", Vector3(2.2, 1.0, 0.9), Color(0.75, 0.55, 0.35), stand + Vector3(0, 0.5, 0))
-	counter.look_at(counter.global_position + face_d, Vector3.UP)
 	var side := Vector3(-face_d.z, 0, face_d.x)
+	model(&"pie_stand", stand, 1.0, face_d)
 	for sgn in [-1.0, 1.0]:
-		prop(&"box", Vector3(0.12, 2.4, 0.12), Color(0.6, 0.45, 0.3), stand + side * (1.0 * sgn) - face_d * 0.3 + Vector3(0, 1.2, 0))
-	for k in 5:
-		var stripe := prop(&"box", Vector3(0.46, 0.12, 1.3), Color(0.9, 0.2, 0.2) if k % 2 == 0 else Color(1, 1, 1),
-			stand + side * (-0.92 + 0.46 * k) + Vector3(0, 2.45, 0))
-		stripe.look_at(stripe.global_position + face_d, Vector3.UP)
-	# Two cooling pies for show at the counter's ends.
-	for sgn in [-1.0, 1.0]:
-		prop(&"cylinder", Vector3(0.45, 0.12, 0.45), Color(0.85, 0.6, 0.3), stand + side * (0.75 * sgn) + Vector3(0, 1.06, 0))
+		tint(model(&"pie", stand + side * (0.75 * sgn) + Vector3(0, 1.05, 0)), CRUST)
 	# THE pie.
-	pie = prop(&"cylinder", Vector3(0.62, 0.16, 0.62), Color(0.95, 0.65, 0.3), Vector3.ZERO, 1.0)
-	pie_mat = pie.material_override as StandardMaterial3D
-	filling = prop(&"cylinder", Vector3(0.42, 0.02, 0.42), Color(0.75, 0.1, 0.25), Vector3.ZERO)
-	filling.reparent(pie)
-	filling.position = Vector3(0, 0.08, 0)
+	pie = model(&"pie", Vector3.ZERO, 1.15)
 	_new_pie()
 
 
@@ -85,18 +72,15 @@ func _stand_spot() -> Vector3:
 func _new_pie() -> void:
 	where = &"counter"
 	heat = 1.0
-	pie.scale = Vector3.ONE
+	pie.scale = Vector3.ONE * 1.15
 	pie.visible = true
-	pie.global_position = stand + Vector3(0, 1.08, 0)
+	pie.global_position = stand + Vector3(0, 1.05, 0)
 	_tint()
 
 
 func _tint() -> void:
-	var hot := Color(1.0, 0.6, 0.25)
-	var cold := Color(0.55, 0.6, 0.7)
-	pie_mat.albedo_color = cold.lerp(hot, heat)
-	pie_mat.emission = Color(1.0, 0.45, 0.1)
-	pie_mat.emission_energy_multiplier = 1.6 * heat
+	# Golden and glowing out of the oven, blue-grey and dull once it is cold.
+	tint(pie, Color(0.58, 0.62, 0.74).lerp(CRUST, heat), 0.35 * heat)
 
 
 func _steam(delta: float) -> void:
@@ -106,11 +90,7 @@ func _steam(delta: float) -> void:
 	if steam_t > 0.0:
 		return
 	steam_t = lerpf(0.5, 0.1, heat)
-	var puff := prop(&"sphere", Vector3(0.1, 0.1, 0.1), Color(1, 1, 1), pie.global_position + Vector3(randf_range(-0.2, 0.2), 0.15, randf_range(-0.2, 0.2)), 0.6)
-	var tw := puff.create_tween()
-	tw.tween_property(puff, "global_position:y", puff.global_position.y + 1.0, 0.9)
-	tw.parallel().tween_property(puff, "scale", Vector3(1.5, 1.5, 1.5), 0.9)
-	tw.tween_callback(puff.queue_free)
+	puff(pie.global_position + Vector3(randf_range(-0.2, 0.2), 0.25, randf_range(-0.2, 0.2)), 0.42, Color(1, 1, 1, 0.75), 1.0)
 
 
 func _carry(delta: float) -> void:
@@ -184,7 +164,9 @@ func act() -> void:
 
 func reset_round() -> void:
 	# The cold pie flops to the grass and is gone; a fresh one is on the counter.
-	var flop := prop(&"cylinder", Vector3(0.62, 0.1, 0.62), Color(0.55, 0.6, 0.7), on_ground(player.global_position) + Vector3(0, 0.05, 0))
+	var flop := model(&"pie", on_ground(player.global_position) + Vector3(0, 0.02, 0), 1.15)
+	flop.scale.y = 0.55
+	tint(flop, Color(0.58, 0.62, 0.74))
 	var tw := flop.create_tween()
 	tw.tween_interval(1.0)
 	tw.tween_property(flop, "scale", Vector3.ZERO, 0.4)

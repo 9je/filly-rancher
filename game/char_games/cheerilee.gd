@@ -56,17 +56,12 @@ func _setup() -> void:
 	pony_to(her_spot, 3.5)
 	# Her chalkboard on an easel behind her.
 	board_at = open_spot(her_spot - toward * 1.2 + across * 2.6, 1.2)
-	var board := prop(&"box", Vector3(2.0, 1.6, 0.08), Color(0.15, 0.32, 0.22), board_at + Vector3(0, 1.9, 0))
-	board.basis = Basis.looking_at(toward, Vector3.UP)
-	var frame := prop(&"box", Vector3(2.2, 1.8, 0.05), Color(0.55, 0.35, 0.2), board_at + Vector3(0, 1.9, 0) - toward * 0.04)
-	frame.basis = Basis.looking_at(toward, Vector3.UP)
-	for s in [-0.7, 0.7]:
-		prop(&"box", Vector3(0.1, 1.2, 0.1), Color(0.55, 0.35, 0.2), board_at + across * s + Vector3(0, 0.6, 0))
+	model(&"chalkboard", board_at, 1.0, toward)
 	for i in 3:
 		var at := open_spot(c + toward * 2.5 + across * float(i - 1) * 2.8, 0.9)
 		pads.append(at)
 		ground_paint(at, Color(0.95, 0.9, 0.78), 0.75)
-		prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.55, 0.35, 0.2), at + Vector3(0, 0.35, 0))
+		model(&"stool", at)
 		var r := marker(at, Color(1.0, 0.85, 0.3))
 		r.scale = Vector3(0.75, 1.0, 0.75)
 		pad_rings.append(r)
@@ -205,47 +200,28 @@ func _ask(kind: StringName) -> void:
 ## A gold star appears in the row along the top of the board.
 func _star() -> void:
 	var s := _star_mesh()
-	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.08 + across * (-0.7 + stars * 0.45)
+	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.45)
 	stars += 1
 	sound(&"sparkle", board_at)
 
 
 func _star_mesh() -> Node3D:
-	var root := Node3D.new()
-	add_child(root)
-	for k in 5:
-		var arm := prop(&"box", Vector3(0.07, 0.2, 0.04), Color(1.0, 0.82, 0.2), Vector3.ZERO, 1.8)
-		arm.reparent(root, false)
-		arm.rotation.z = k * TAU / 5.0
-		arm.position = Vector3(-sin(arm.rotation.z), cos(arm.rotation.z), 0) * 0.08
-	root.basis = Basis.looking_at(toward, Vector3.UP)
-	return root
+	var s := model(&"star", Vector3.ZERO, 0.8, toward)
+	tint(s, Color(1.0, 0.82, 0.2), 0.45)
+	return s
 
 
+## A thing to match: an apple, a cloud, a rock or a flower, its middle at the root.
 func _item(kind: StringName) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
-	var parts := []
 	match kind:
 		&"apple":
-			parts = [[&"sphere", Vector3(0.55, 0.5, 0.55), Color(0.9, 0.12, 0.1), Vector3.ZERO],
-				[&"cylinder", Vector3(0.05, 0.2, 0.05), Color(0.4, 0.25, 0.1), Vector3(0, 0.3, 0)],
-				[&"sphere", Vector3(0.2, 0.06, 0.12), Color(0.3, 0.7, 0.2), Vector3(0.1, 0.36, 0)]]
+			tint(part(&"apple", root, Vector3.ZERO, 1.6), Color(0.93, 0.16, 0.13))
 		&"cloud":
-			parts = [[&"sphere", Vector3(0.45, 0.4, 0.4), Color.WHITE, Vector3(-0.25, 0, 0)],
-				[&"sphere", Vector3(0.55, 0.5, 0.45), Color.WHITE, Vector3(0, 0.1, 0)],
-				[&"sphere", Vector3(0.45, 0.4, 0.4), Color.WHITE, Vector3(0.25, 0, 0)]]
+			tint(part(&"cloud", root, Vector3.ZERO, 0.95), Color(0.97, 0.98, 1.0))
 		&"rock":
-			parts = [[&"sphere", Vector3(0.6, 0.38, 0.5), Color(0.5, 0.5, 0.52), Vector3.ZERO],
-				[&"sphere", Vector3(0.3, 0.22, 0.3), Color(0.42, 0.42, 0.45), Vector3(0.18, 0.12, 0.05)]]
+			part(&"rock_a", root, Vector3(-0.08, -0.2, 0), 0.72)
 		_:
-			parts = [[&"sphere", Vector3(0.2, 0.2, 0.2), Color(1.0, 0.9, 0.3), Vector3.ZERO]]
-			for k in 6:
-				var a := k * TAU / 6.0
-				parts.append([&"sphere", Vector3(0.2, 0.2, 0.08), Color(1.0, 0.45, 0.7), Vector3(cos(a), sin(a), 0) * 0.18])
-			parts.append([&"cylinder", Vector3(0.04, 0.3, 0.04), Color(0.3, 0.7, 0.2), Vector3(0, -0.25, 0)])
-	for p in parts:
-		var m := prop(p[0], p[1], p[2], Vector3.ZERO, 0.5)
-		m.reparent(root, false)
-		m.position = p[3]
+			tint(part(&"flower", root, Vector3(0, 0.15, 0), 0.85), Color(1.0, 0.45, 0.7))
 	return root

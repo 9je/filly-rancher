@@ -30,10 +30,7 @@ func _setup() -> void:
 	show_seconds = 2.5
 	fall = by_tier(FALL, 2.4, 2.0)
 	need = by_tier(NEED, 4, 5)
-	letter = prop(&"box", Vector3(0.45, 0.04, 0.32), Color(0.98, 0.94, 0.84), Vector3(0, -50, 0))
-	var seal := prop(&"cylinder", Vector3(0.1, 0.05, 0.1), Color(0.85, 0.15, 0.2), Vector3.ZERO)
-	seal.reparent(letter, false)
-	seal.position = Vector3(0, 0.02, 0)
+	letter = model(&"letter", Vector3(0, -50, 0), 1.15)
 	shadow = ground_paint(Vector3.ZERO, Color(0.05, 0.05, 0.12, 0.6), 0.8)
 	shadow.global_position = Vector3(0, -50, 0)
 
@@ -45,9 +42,11 @@ func demo(_d: float, st: float) -> void:
 	# A burst of letters out of her bag, up into the sky.
 	if absf(st - 0.4) < 0.02:
 		for i in 5:
-			var l := prop(&"box", Vector3(0.4, 0.04, 0.3), Color(0.98, 0.94, 0.84), pony.global_position + Vector3(0, 1.4, 0))
+			var l := model(&"letter", pony.global_position + Vector3(0, 1.4, 0))
+			l.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
 			var tw := l.create_tween()
 			tw.tween_property(l, "global_position", pony.global_position + Vector3(randf_range(-3, 3), HIGH + 3.0, randf_range(-3, 3)), 1.2)
+			tw.parallel().tween_property(l, "rotation:x", l.rotation.x + TAU, 1.2)
 			tw.tween_callback(l.queue_free)
 
 

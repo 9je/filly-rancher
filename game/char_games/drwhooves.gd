@@ -7,7 +7,6 @@ extends "res://char_games/char_game.gd"
 
 const NEED := 3
 const SAND := Color(1.0, 0.8, 0.35)
-const BRASS := Color(0.75, 0.55, 0.25)
 
 var posts: Array[Vector3] = []
 var glasses: Array[Node3D] = []
@@ -52,7 +51,7 @@ func _setup() -> void:
 	for p in plan:
 		var at := open_spot(her + across * p[0] + toward * p[1], 0.9)
 		posts.append(at)
-		prop(&"cylinder", Vector3(0.3, 1.0, 0.3), Color(0.4, 0.28, 0.18), at + Vector3(0, 0.5, 0))
+		model(&"pedestal", at)
 		_hourglass(at + Vector3(0, 1.0, 0))
 	ring = marker(posts[0], Color(1.0, 0.85, 0.3))
 	_start(0)
@@ -171,11 +170,8 @@ func _set_sand(i: int, frac: float) -> void:
 
 
 func _glow(i: int, on: bool) -> void:
-	for m in [tops[i].get_child(0), bots[i].get_child(0)]:
-		var mat := (m as MeshInstance3D).material_override as StandardMaterial3D
-		mat.emission_enabled = on
-		mat.emission = SAND
-		mat.emission_energy_multiplier = 1.5
+	for m: Node3D in [tops[i], bots[i]]:
+		tint(m, SAND, 0.6 if on else 0.0)
 
 
 ## Turn it over: the sand is all back on top, frozen.
@@ -190,54 +186,23 @@ func _flip(i: int) -> void:
 	sound(&"sparkle", posts[i])
 
 
-func _cone(top_r: float, bottom_r: float, h: float, c: Color, alpha := 1.0) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = top_r
-	cm.bottom_radius = bottom_r
-	cm.height = h
-	m.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(c.r, c.g, c.b, alpha)
-	if alpha < 1.0:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.material_override = mat
-	return m
-
-
 func _hourglass(at: Vector3) -> void:
 	var root := Node3D.new()
 	add_child(root)
 	root.global_position = at + Vector3(0, 0.95, 0)
 	root.scale = Vector3(1.5, 1.5, 1.5)
-	for y in [-0.58, 0.58]:
-		var d := prop(&"cylinder", Vector3(0.8, 0.08, 0.8), BRASS, Vector3.ZERO, 0.2)
-		d.reparent(root, false)
-		d.position = Vector3(0, y, 0)
-	for k in 3:
-		var a := k * TAU / 3.0
-		var r := prop(&"cylinder", Vector3(0.05, 1.16, 0.05), BRASS, Vector3.ZERO, 0.2)
-		r.reparent(root, false)
-		r.position = Vector3(cos(a) * 0.36, 0, sin(a) * 0.36)
-	var gt := _cone(0.3, 0.04, 0.54, Color(0.85, 0.95, 1.0), 0.3)
-	root.add_child(gt)
-	gt.position = Vector3(0, 0.27, 0)
-	var gb := _cone(0.04, 0.3, 0.54, Color(0.85, 0.95, 1.0), 0.3)
-	root.add_child(gb)
-	gb.position = Vector3(0, -0.27, 0)
-	# Sand: the top cone shrinks toward the neck, the bottom pile grows from the base.
-	var top := _cone(0.26, 0.0, 0.46, SAND)
+	part(&"hourglass", root)
+	# The sand: scaled about the neck above, about the floor below.
 	var pivot_t := Node3D.new()
 	root.add_child(pivot_t)
 	pivot_t.position = Vector3(0, 0.02, 0)
-	pivot_t.add_child(top)
-	top.position = Vector3(0, 0.23, 0)
-	var bot := _cone(0.0, 0.26, 0.46, SAND)
+	part(&"sand_top", pivot_t)
 	var pivot_b := Node3D.new()
 	root.add_child(pivot_b)
 	pivot_b.position = Vector3(0, -0.52, 0)
-	pivot_b.add_child(bot)
-	bot.position = Vector3(0, 0.23, 0)
+	part(&"sand_bottom", pivot_b)
+	tint(pivot_t, SAND)
+	tint(pivot_b, SAND)
 	glasses.append(root)
 	tops.append(pivot_t)
 	bots.append(pivot_b)

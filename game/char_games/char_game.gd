@@ -19,6 +19,7 @@ extends Node3D
 signal finished(won: bool)
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
+const GameProps := preload("res://world/game_props.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -336,7 +337,7 @@ func ground_paint(at: Vector3, color: Color, radius: float) -> Decal:
 	return ground_cue(at, color, radius, 0.0)
 
 
-## A soft glowing billboard picture (no ball, no disc): &"heart", &"star". `size` in metres.
+## A soft glowing billboard picture (no ball, no disc): &"heart", &"star", &"puff", &"ring". `size` in metres.
 func glow_sprite(kind: StringName, at: Vector3, size: float, color: Color) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = GroundCueScript.picture(kind)
@@ -481,35 +482,56 @@ func looking_at(p: Vector3, deg: float = 12.0) -> bool:
 	return (-cam.global_basis.z).dot(to) >= cos(deg_to_rad(deg))
 
 
-## A plain coloured prop (box or sphere) for quick game pieces.
-func prop(shape: StringName, size: Vector3, color: Color, at: Vector3, glow := 0.0) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	match shape:
-		&"sphere":
-			var s := SphereMesh.new()
-			s.radius = size.x * 0.5
-			s.height = size.y
-			m.mesh = s
-		&"cylinder":
-			var c := CylinderMesh.new()
-			c.top_radius = size.x * 0.5
-			c.bottom_radius = size.x * 0.5
-			c.height = size.y
-			m.mesh = c
-		_:
-			var b := BoxMesh.new()
-			b.size = size
-			m.mesh = b
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	if glow > 0.0:
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = glow
-	m.material_override = mat
-	add_child(m)
-	m.global_position = at
-	return m
+## A MODELLED PROP (world/game_props.gd: assets/models/games/<id>.glb), toon-shaded like the rest
+## of the world (playtest 2026-12-21 N25: no more balls and boxes). `front`: the flat way its face
+## (+z) looks; ZERO leaves it as it is. Its colours are its own; tint() recolours the ones made to
+## be (an apple, a gem, a note).
+func model(id: StringName, at: Vector3, size := 1.0, front := Vector3.ZERO) -> Node3D:
+	var n := GameProps.make(id)
+	add_child(n)
+	front.y = 0.0
+	if front.length_squared() > 0.0001:
+		n.basis = Basis.looking_at(-front, Vector3.UP)
+	n.scale = Vector3.ONE * size
+	n.global_position = at
+	return n
+
+
+## The same, as a piece of another prop, `at` in its local metres.
+func part(id: StringName, parent: Node3D, at := Vector3.ZERO, size := 1.0) -> Node3D:
+	var n := GameProps.make(id)
+	parent.add_child(n)
+	n.position = at
+	n.scale = Vector3.ONE * size
+	return n
+
+
+## Colour a model's tintable parts; `glow` is light of its own ("look at me").
+func tint(n: Node3D, color: Color, glow := 0.0) -> void:
+	GameProps.tint(n, color, glow)
+
+
+## The flat way somepony is facing (her body turns, not her root).
+func way_of(who: Node3D) -> Vector3:
+	var v: Node3D = who.get(&"visuals") as Node3D
+	var f := -(v if v != null else who).global_basis.z
+	f.y = 0.0
+	return f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+## How high a pony's back is (things she carries sit on it, never in the air by her).
+const BACK := 1.12
+
+
+## A soft puff (steam, dust) that swells, rises and is gone.
+func puff(at: Vector3, size: float, color: Color, rise := 0.8, secs := 0.9) -> void:
+	var s := glow_sprite(&"puff", at, size, color)
+	s.scale = Vector3.ONE * 0.4
+	var tw := s.create_tween().set_parallel()
+	tw.tween_property(s, "global_position:y", at.y + rise, secs)
+	tw.tween_property(s, "scale", Vector3.ONE, secs).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(s, "modulate:a", 0.0, secs).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(s.queue_free)
 
 
 ## A modelled apple tree (game/assets/models/tree_apple.glb) standing at `at`, for a game that

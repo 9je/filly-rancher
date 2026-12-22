@@ -52,7 +52,7 @@ func _setup() -> void:
 		stops.append(at)
 		var out := (at - her_start - toward * 4.0)
 		out.y = 0.0
-		marks.append(_landmark(i, open_spot(at + out.normalized() * 1.8, 1.0)))
+		marks.append(_landmark(i, open_spot(at + out.normalized() * 1.8, 1.0), -out))
 	ring = marker(her_start, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(3.5, 1.0, 3.5)
 	_go(0)
@@ -161,38 +161,6 @@ func _follow_ring() -> void:
 
 
 ## Appleloosa, in four props: a cactus, the water tower, an apple cart, the town sign.
-func _landmark(i: int, at: Vector3) -> Node3D:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = at
-	var parts := []
-	var green := Color(0.35, 0.65, 0.3)
-	var wood := Color(0.6, 0.4, 0.22)
-	match i:
-		0:
-			parts = [[&"cylinder", Vector3(0.45, 2.0, 0.45), green, Vector3(0, 1.0, 0)],
-				[&"cylinder", Vector3(0.3, 0.8, 0.3), green, Vector3(0.45, 1.3, 0)],
-				[&"cylinder", Vector3(0.3, 0.7, 0.3), green, Vector3(-0.45, 1.0, 0)],
-				[&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.5, 0.7), Vector3(0, 2.05, 0)]]
-		1:
-			parts = [[&"cylinder", Vector3(1.4, 1.1, 1.4), wood, Vector3(0, 2.4, 0)],
-				[&"cylinder", Vector3(1.6, 0.15, 1.6), wood.darkened(0.3), Vector3(0, 3.0, 0)]]
-			for k in 4:
-				var a := k * TAU / 4.0 + 0.78
-				parts.append([&"box", Vector3(0.12, 1.9, 0.12), wood.darkened(0.2), Vector3(cos(a) * 0.55, 0.95, sin(a) * 0.55)])
-		2:
-			parts = [[&"box", Vector3(1.6, 0.5, 0.9), wood, Vector3(0, 0.7, 0)],
-				[&"cylinder", Vector3(0.7, 0.1, 0.7), wood.darkened(0.4), Vector3(-0.6, 0.35, 0.5)],
-				[&"cylinder", Vector3(0.7, 0.1, 0.7), wood.darkened(0.4), Vector3(0.6, 0.35, 0.5)]]
-			for k in 6:
-				parts.append([&"sphere", Vector3(0.28, 0.28, 0.28), Color(0.9, 0.15, 0.1), Vector3(-0.55 + k * 0.22, 1.05, randf_range(-0.2, 0.2))])
-		_:
-			parts = [[&"box", Vector3(0.12, 1.8, 0.12), wood, Vector3(-0.7, 0.9, 0)],
-				[&"box", Vector3(0.12, 1.8, 0.12), wood, Vector3(0.7, 0.9, 0)],
-				[&"box", Vector3(1.8, 0.6, 0.08), Color(0.85, 0.65, 0.35), Vector3(0, 1.5, 0)],
-				[&"sphere", Vector3(0.35, 0.35, 0.1), Color(0.9, 0.15, 0.1), Vector3(0, 1.5, 0.06)]]
-	for p in parts:
-		var m := prop(p[0], p[1], p[2], Vector3.ZERO, 0.3)
-		m.reparent(root, false)
-		m.position = p[3]
-	return root
+## A cactus, a water tower, an apple cart, the town sign, each turned to face the tour.
+func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
+	return model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)

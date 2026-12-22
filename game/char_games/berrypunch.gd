@@ -6,8 +6,6 @@ extends "res://char_games/char_game.gd"
 ## SHOW: she hops in and stomps four beats, her jug filling.
 
 const NEED := 5
-const GRAPE := Color(0.5, 0.15, 0.6)
-const WOOD := Color(0.55, 0.35, 0.18)
 
 var her_tub := Vector3.ZERO
 var my_tub := Vector3.ZERO
@@ -17,8 +15,8 @@ var clock := 0.0
 var last_beat := -1
 var got := 0
 var her_fill := 0
-var my_jug: MeshInstance3D
-var her_jug: MeshInstance3D
+var my_jug: Node3D
+var her_jug: Node3D
 var cue: Node3D
 var ring: Node3D
 var _started := false
@@ -154,28 +152,20 @@ func _tick(delta: float) -> void:
 
 
 func _tub(at: Vector3) -> void:
-	prop(&"cylinder", Vector3(1.7, 0.55, 1.7), WOOD, at + Vector3(0, 0.27, 0))
-	prop(&"cylinder", Vector3(1.78, 0.08, 1.78), WOOD.darkened(0.35), at + Vector3(0, 0.15, 0))
-	prop(&"cylinder", Vector3(1.78, 0.08, 1.78), WOOD.darkened(0.35), at + Vector3(0, 0.45, 0))
-	for k in 9:
-		var a := k * TAU / 9.0
-		var r := 0.25 + 0.35 * float(k % 3) / 2.0
-		prop(&"sphere", Vector3(0.3, 0.3, 0.3), GRAPE, at + Vector3(cos(a) * r, 0.58, sin(a) * r), 0.3)
+	model(&"grape_tub", at)
 
 
-func _jug(at: Vector3) -> MeshInstance3D:
+func _jug(at: Vector3) -> Node3D:
 	at = on_ground(at)
-	# Glass jug: a pale shell; the juice inside grows.
-	var glass := prop(&"cylinder", Vector3(0.6, 0.9, 0.6), Color(0.85, 0.92, 1.0, 0.35), at + Vector3(0, 0.45, 0))
-	var mat := glass.material_override as StandardMaterial3D
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var juice := prop(&"cylinder", Vector3(0.52, 0.8, 0.52), Color(0.6, 0.1, 0.55), at + Vector3(0, 0.02, 0), 0.6)
+	# A glass pitcher; the juice inside grows.
+	model(&"juice_jug", at, 1.0, player.global_position - at)
+	var juice := model(&"juice_fill", at)
 	juice.scale = Vector3(1, 0.02, 1)
-	juice.set_meta(&"base", at)
+	juice.set_meta(&"base", at + Vector3(0, 0.05, 0))
 	return juice
 
 
-func _fill(j: MeshInstance3D, n: int) -> void:
+func _fill(j: Node3D, n: int) -> void:
 	var k := clampf(float(n) / float(NEED), 0.02, 1.0)
 	j.scale = Vector3(1, k, 1)
 	var base: Vector3 = j.get_meta(&"base")
@@ -184,7 +174,8 @@ func _fill(j: MeshInstance3D, n: int) -> void:
 
 func _splash(at: Vector3) -> void:
 	for k in 5:
-		var d := prop(&"sphere", Vector3(0.14, 0.14, 0.14), Color(0.7, 0.2, 0.75), at + Vector3(0, 0.7, 0), 0.8)
+		var d := model(&"drop", at + Vector3(0, 0.7, 0), 1.1)
+		tint(d, Color(0.72, 0.22, 0.78), 0.2)
 		var to := at + Vector3(randf_range(-1.0, 1.0), 1.4 + randf() * 0.5, randf_range(-1.0, 1.0))
 		var tw := d.create_tween()
 		tw.tween_property(d, "global_position", to, 0.25).set_ease(Tween.EASE_OUT)

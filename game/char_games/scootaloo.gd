@@ -15,9 +15,6 @@ const CRATE := 0.65
 const GAP := 0.7
 ## Her scooter speed: quick, but well under Rainbow Dash (G10: Dash is the fastest of all).
 const HER_SPEED := 6.6
-const ORANGE := Color(0.98, 0.55, 0.15)
-const PURPLE := Color(0.55, 0.3, 0.75)
-const WOOD := Color(0.62, 0.42, 0.24)
 
 var dir := Vector3.FORWARD
 var side := Vector3.RIGHT
@@ -106,7 +103,7 @@ func _her_heading() -> Vector3:
 func _build_ramp() -> void:
 	# A plank ramp on two trestles, its top edge (the lip) toward the crates.
 	var slope := atan2(RAMP_H, RAMP_LEN)
-	var deck := prop(&"box", Vector3(1.4, 0.08, RAMP_LEN / cos(slope)), WOOD, ramp_at + Vector3(0, RAMP_H * 0.5, 0))
+	var deck := model(&"ramp_deck", ramp_at + Vector3(0, RAMP_H * 0.5, 0))
 	deck.basis = Basis.looking_at(dir, Vector3.UP) * Basis(Vector3.RIGHT, slope)
 	# Solid: you gallop UP it (15 degrees, well inside what a pony can climb).
 	var body := StaticBody3D.new()
@@ -118,28 +115,18 @@ func _build_ramp() -> void:
 	cs.shape = box
 	body.add_child(cs)
 	deck.add_child(body)
-	for k in 4:
-		var plank := prop(&"box", Vector3(1.42, 0.02, 0.06), WOOD.darkened(0.3), Vector3.ZERO)
-		plank.reparent(deck, false)
-		plank.position = Vector3(0, 0.05, -RAMP_LEN * 0.5 + 0.35 + k * 0.6)
-	for s: float in [-0.6, 0.6]:
-		var leg := prop(&"box", Vector3(0.1, RAMP_H, 0.1), WOOD.darkened(0.2), on_ground(lip - dir * 0.1 + side * s) + Vector3(0, RAMP_H * 0.5, 0))
-		leg.basis = Basis.looking_at(dir, Vector3.UP)
+	model(&"ramp_leg", on_ground(lip - dir * 0.12), 1.0, dir)
 
 
 func _add_crate() -> void:
 	var i := crates.size()
 	var at := on_ground(lip + dir * (GAP + CRATE * 0.5 + CRATE * i))
-	var cr := prop(&"box", Vector3(CRATE * 0.95, CRATE * 0.85, CRATE * 0.95), WOOD.lightened(0.1), at + Vector3(0, CRATE * 0.42, 0))
-	cr.basis = Basis.looking_at(dir, Vector3.UP)
-	for k in 2:
-		var slat := prop(&"box", Vector3(CRATE * 0.97, 0.06, CRATE * 0.97), WOOD.darkened(0.35), Vector3.ZERO)
-		slat.reparent(cr, false)
-		slat.position = Vector3(0, -0.2 + 0.4 * k, 0)
+	var cr := model(&"crate", at + Vector3(0, CRATE * 0.42, 0), CRATE * 1.02, dir)
 	crates.append(cr)
 	if is_inside_tree() and i > 0:
-		cr.scale = Vector3.ONE * 0.2
-		cr.create_tween().tween_property(cr, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+		var full := cr.scale
+		cr.scale = full * 0.2
+		cr.create_tween().tween_property(cr, "scale", full, 0.25).set_trans(Tween.TRANS_BACK)
 		sound(&"delivery_thud", at)
 
 
@@ -149,33 +136,12 @@ func _beyond() -> Vector3:
 
 
 func _make_scooter() -> Node3D:
-	var root := Node3D.new()
-	add_child(root)
-	var deck := prop(&"box", Vector3(0.24, 0.05, 0.95), ORANGE, Vector3.ZERO)
-	deck.reparent(root, false)
-	deck.position = Vector3(0, 0.14, 0)
-	for z: float in [-0.42, 0.42]:
-		var w := prop(&"cylinder", Vector3(0.2, 0.06, 0.2), Color(0.15, 0.15, 0.18), Vector3.ZERO)
-		w.reparent(root, false)
-		w.position = Vector3(0, 0.1, z)
-		w.rotation = Vector3(0, 0, PI * 0.5)
-	var stem := prop(&"cylinder", Vector3(0.05, 0.85, 0.05), PURPLE, Vector3.ZERO)
-	stem.reparent(root, false)
-	stem.position = Vector3(0, 0.55, -0.42)
-	var bar := prop(&"cylinder", Vector3(0.05, 0.5, 0.05), PURPLE, Vector3.ZERO)
-	bar.reparent(root, false)
-	bar.position = Vector3(0, 0.96, -0.42)
-	bar.rotation = Vector3(0, 0, PI * 0.5)
-	return root
+	return model(&"scooter", Vector3.ZERO)
 
 
 ## Her little wings buzzing: a puff of dust off the back wheel.
 func _dust(at: Vector3) -> void:
-	var d := prop(&"sphere", Vector3(0.25, 0.18, 0.25), Color(0.85, 0.78, 0.65, 1.0), at + Vector3(0, 0.12, 0))
-	var tw := d.create_tween()
-	tw.tween_property(d, "scale", Vector3.ONE * 2.2, 0.45)
-	tw.parallel().tween_property(d, "global_position:y", d.global_position.y + 0.4, 0.45)
-	tw.tween_callback(d.queue_free)
+	puff(at + Vector3(0, 0.15, 0), 0.75, Color(0.88, 0.82, 0.7, 0.75), 0.4, 0.55)
 
 
 ## Her hop off the lip: her body arcs up over the crates (the controller keeps her feet; the

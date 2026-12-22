@@ -19,9 +19,9 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var staff_c := Vector3.ZERO
 var spot := Vector3.ZERO
-var lamps: Array[MeshInstance3D] = []
+var lamps: Array[Node3D] = []
 var lit: Array[bool] = []
-var head: MeshInstance3D
+var head: Node3D
 var bow: Node3D
 var cello_at := Vector3.ZERO
 var tempo := 1.0
@@ -74,17 +74,15 @@ func _build() -> void:
 	ToonStyler.style(bow, &"prop", {})
 	# The score: a dark staff with eight note lamps on it, high behind her.
 	staff_c = on_ground(o - dir * 0.8) + Vector3(0, 2.7, 0)
-	for k in 3:
-		var line := prop(&"box", Vector3(STAFF_W + 0.6, 0.03, 0.03), Color(0.12, 0.1, 0.12),
-			staff_c + Vector3(0, -0.3 + k * 0.3, 0))
-		line.look_at(line.global_position + dir, Vector3.UP)
+	model(&"staff", staff_c, 1.0, dir)
 	for i in TIMES.size():
-		var lp := prop(&"sphere", Vector3(0.36, 0.36, 0.36), Color(0.3, 0.2, 0.4), _note_pos(i), 0.3)
+		var lp := model(&"note", _note_pos(i) + dir * 0.06, 1.0, dir)
 		lamps.append(lp)
 		lit.append(false)
 		flash.append(0.0)
 		tones.append(_tone(float(PITCH[i])))
-	head = prop(&"box", Vector3(0.08, 1.4, 0.08), Color(1.0, 0.95, 0.8), staff_c, 2.5)
+	head = model(&"staff_head", staff_c, 1.0, dir)
+	tint(head, Color(1.0, 0.9, 0.6), 0.8)
 	spot = open_spot(o + dir * 3.2, 1.0, 3.0)
 	player_3d = AudioStreamPlayer3D.new()
 	add_child(player_3d)
@@ -129,11 +127,8 @@ func _sing(i: int) -> void:
 
 func _paint() -> void:
 	for i in lamps.size():
-		var m := lamps[i].material_override as StandardMaterial3D
 		var on := lit[i] or flash[i] > 0.0
-		m.albedo_color = Color(1.0, 0.82, 0.25) if on else Color(0.3, 0.2, 0.4)
-		m.emission = m.albedo_color
-		m.emission_energy_multiplier = 2.5 if on else 0.3
+		tint(lamps[i], Color(1.0, 0.82, 0.25) if on else Color(0.42, 0.3, 0.6), 0.7 if on else 0.0)
 		lamps[i].scale = Vector3.ONE * (1.35 if flash[i] > 0.0 else 1.0)
 
 

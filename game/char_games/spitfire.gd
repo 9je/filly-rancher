@@ -14,7 +14,7 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var cones: Array[Vector3] = []
-var tips: Array[MeshInstance3D] = []
+var tips: Array[Node3D] = []
 var disc: Node3D
 var ring: Node3D
 var drill := 0
@@ -53,19 +53,8 @@ func _build() -> void:
 		var c := open_spot(home + right * off.x + dir * off.y, 1.2, 3.0)
 		cones.append(c)
 		ground_paint(c, Color(0.95, 0.45, 0.1), 0.35)
-		var body := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.24
-		cm.height = 0.7
-		body.mesh = cm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.5, 0.1)
-		body.material_override = mat
-		add_child(body)
-		body.global_position = c + Vector3(0, 0.38, 0)
-		prop(&"cylinder", Vector3(0.36, 0.1, 0.36), Color(1, 1, 1), c + Vector3(0, 0.3, 0))
-		tips.append(prop(&"sphere", Vector3(0.18, 0.18, 0.18), Color(1.0, 0.95, 0.4), c + Vector3(0, 0.78, 0), 0.0))
+		model(&"cone", c, 1.0, dir)
+		tips.append(model(&"cone_lamp", c + Vector3(0, 0.84, 0), 1.0, dir))
 	disc = ground_cue(Vector3.ZERO, Color(1.0, 0.8, 0.2), 0.8, 2.0)
 	disc.visible = false
 	_her_drill()
@@ -90,11 +79,8 @@ func _show_disc(at: Vector3, k: float) -> void:
 
 func _blink(on: bool) -> void:
 	for i in tips.size():
-		var m := tips[i].material_override as StandardMaterial3D
 		var lit: bool = on and i == int(ORDER[drill]) and int(t * 4.0) % 2 == 0
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.9, 0.3)
-		m.emission_energy_multiplier = 4.0 if lit else 0.0
+		tint(tips[i], Color(1.0, 0.86, 0.25) if lit else Color(0.8, 0.78, 0.66), 1.0 if lit else 0.0)
 		tips[i].scale = Vector3.ONE * (1.6 if lit else 1.0)
 
 

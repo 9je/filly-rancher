@@ -12,9 +12,9 @@ var right := Vector3(1, 0, 0)
 var spot := Vector3.ZERO
 var ring: Node3D
 var bar_base := Vector3.ZERO
-var band: MeshInstance3D
-var slider: MeshInstance3D
-var stone: MeshInstance3D
+var band: Node3D
+var slider: Node3D
+var stone: Node3D
 var band_lo := 0.62
 var band_hi := 0.82
 var v := 0.0
@@ -30,7 +30,7 @@ var demo_thrown := false
 
 var _built := false
 var good := 0
-var pile: Array[MeshInstance3D] = []
+var pile: Array[Node3D] = []
 var period := PERIOD
 
 
@@ -65,21 +65,20 @@ func _build() -> void:
 	right = Vector3(-dir.z, 0, dir.x)
 	# The pond: away from the player, behind her.
 	var pond_c := on_ground(o - dir * 7.5)
-	var pond := prop(&"box", Vector3(7.0, 0.06, 10.0), Color(0.25, 0.55, 0.85), pond_c + Vector3(0, 0.03, 0))
-	pond.look_at(pond.global_position + dir, Vector3.UP)
-	var shore := prop(&"box", Vector3(7.6, 0.04, 10.6), Color(0.55, 0.5, 0.42), pond_c + Vector3(0, 0.01, 0))
-	shore.look_at(shore.global_position + dir, Vector3.UP)
+	model(&"pond", pond_c, 1.0, dir)
 	spot = open_spot(o + right * 2.4, 1.0, 3.0)
 	# Your three stones, in a row beside the ring: one goes per good skip.
 	for i in 3:
-		pile.append(prop(&"sphere", Vector3(0.3, 0.18, 0.3), Color(0.55, 0.53, 0.5),
-			on_ground(spot - right * 1.3 + dir * (0.45 * (i - 1))) + Vector3(0, 0.09, 0)))
+		var ps := model(&"skip_stone", on_ground(spot - right * 1.3 + dir * (0.45 * (i - 1))) + Vector3(0, 0.07, 0), 1.25)
+		ps.rotation.y = float(i) * 1.3
+		pile.append(ps)
 	bar_base = open_spot(spot + right * 1.3, 0.5, 2.0)
-	prop(&"box", Vector3(0.22, BAR_H, 0.22), Color(0.3, 0.24, 0.2), bar_base + Vector3(0, BAR_H * 0.5, 0))
-	band = prop(&"box", Vector3(0.3, 1.0, 0.3), Color(0.35, 0.95, 0.4), bar_base, 1.6)
+	model(&"gauge", bar_base)
+	band = model(&"gauge_band", bar_base)
+	tint(band, Color(0.35, 0.92, 0.42), 0.35)
 	_place_band()
-	slider = prop(&"sphere", Vector3(0.42, 0.34, 0.42), Color(0.62, 0.6, 0.58), bar_base, 0.0)
-	stone = prop(&"sphere", Vector3(0.26, 0.16, 0.26), Color(0.55, 0.53, 0.5), o)
+	slider = model(&"gauge_stone", bar_base)
+	stone = model(&"skip_stone", o)
 	stone.visible = false
 	pony_face(o - dir)
 	say("Rock.")

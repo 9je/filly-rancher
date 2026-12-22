@@ -8,13 +8,14 @@ extends "res://char_games/char_game.gd"
 
 const SPEED := 1.25
 const LOW := 1.5
+const RAIN := Color(0.6, 0.64, 0.76)
 
 var _built := false
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var blanket := Vector3.ZERO
-var cake: MeshInstance3D
+var cake: Node3D
 ## One per cloud: {"node", "shadow", "from", "on", "drops", "wait"}
 var clouds: Array[Dictionary] = []
 var cleared := 0
@@ -48,13 +49,8 @@ func _build() -> void:
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
 	right = Vector3(-dir.z, 0, dir.x)
 	blanket = open_spot(home + dir * 3.5, 1.5, 3.0)
-	for i in 4:
-		for j in 4:
-			var c := Color(0.9, 0.25, 0.25) if (i + j) % 2 == 0 else Color(1, 1, 1)
-			var sq := prop(&"box", Vector3(0.6, 0.03, 0.6), c, blanket + right * (-0.9 + 0.6 * i) + dir * (-0.9 + 0.6 * j) + Vector3(0, 0.02, 0))
-			sq.look_at(sq.global_position + dir, Vector3.UP)
-	cake = prop(&"cylinder", Vector3(0.5, 0.35, 0.5), Color(1.0, 0.7, 0.85), blanket + Vector3(0, 0.2, 0))
-	prop(&"sphere", Vector3(0.12, 0.12, 0.12), Color(0.9, 0.1, 0.2), blanket + Vector3(0, 0.42, 0), 0.5)
+	model(&"picnic_blanket", blanket, 1.0, dir)
+	cake = model(&"cake", blanket + Vector3(0, 0.05, 0), 1.0, dir)
 	var sides := [right, -right, -dir]
 	for i in 3:
 		var from := open_spot(blanket + (sides[i] as Vector3) * 12.0, 1.5, 4.0)
@@ -67,20 +63,18 @@ func _make_cloud(from: Vector3, wait: float) -> Dictionary:
 	var n := Node3D.new()
 	add_child(n)
 	n.global_position = from + Vector3(0, LOW, 0)
-	for k in 4:
-		var puff := prop(&"sphere", Vector3(0.9, 0.75, 0.9) * (1.0 if k == 0 else 0.75), Color(0.55, 0.58, 0.65),
-			n.global_position + Vector3([0.0, 0.5, -0.5, 0.1][k], [0.15, 0.0, 0.0, 0.35][k], [0.0, 0.15, -0.1, 0.0][k]))
-		puff.reparent(n)
-	var drops: Array[MeshInstance3D] = []
-	for k in 5:
-		var d := prop(&"box", Vector3(0.04, 0.25, 0.04), Color(0.4, 0.6, 1.0), n.global_position, 0.6)
-		d.reparent(n)
-		d.position = Vector3(randf_range(-0.5, 0.5), -0.5 - randf() * 1.0, randf_range(-0.4, 0.4))
+	n.basis = Basis.looking_at(-dir, Vector3.UP)
+	var body := part(&"raincloud", n)
+	tint(body, RAIN)
+	var drops: Array[Node3D] = []
+	for k in 7:
+		var d := part(&"drop", n, Vector3(randf_range(-0.6, 0.6), -0.5 - randf() * 0.8, randf_range(-0.3, 0.3)))
+		tint(d, Color(0.45, 0.7, 1.0), 0.25)
 		drops.append(d)
 	var sh := ground_paint(from, Color(0.1, 0.16, 0.12, 0.55), 0.75)
 	n.visible = wait <= 0.0
 	sh.visible = n.visible
-	return {"node": n, "shadow": sh, "from": from, "on": true, "drops": drops, "wait": wait}
+	return {"node": n, "body": body, "shadow": sh, "from": from, "on": true, "drops": drops, "wait": wait}
 
 
 func _drift(c: Dictionary, delta: float, to: Vector3) -> bool:
@@ -101,7 +95,7 @@ func _drift(c: Dictionary, delta: float, to: Vector3) -> bool:
 	p.y = ground(p.x, p.z) + LOW + sin(t * 2.0 + float(clouds.find(c))) * 0.1
 	n.global_position = p
 	(c["shadow"] as Node3D).global_position = on_ground(p) + Vector3(0, 0.02, 0)
-	for dr: MeshInstance3D in c["drops"]:
+	for dr: Node3D in c["drops"]:
 		dr.position.y -= delta * 3.0
 		if dr.position.y < -LOW + 0.1:
 			dr.position.y = -0.4
@@ -112,11 +106,9 @@ func _buck(c: Dictionary, from: Vector3) -> void:
 	c["on"] = false
 	var n: Node3D = c["node"]
 	(c["shadow"] as Node3D).visible = false
-	for dr: MeshInstance3D in c["drops"]:
+	for dr: Node3D in c["drops"]:
 		dr.visible = false
-	for ch in n.get_children():
-		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is SphereMesh:
-			((ch as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1)
+	tint(c["body"], Color(0.98, 0.99, 1.0))
 	var away := n.global_position - from
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.1 else -dir

@@ -69,11 +69,7 @@ func _setup() -> void:
 	# Her telescope beside her, pointing at the sky.
 	var side := to.cross(Vector3.UP).normalized()
 	var base := open_spot(c + side * 1.2, 0.4, 3.0)
-	for k in 3:
-		var a := TAU * k / 3.0
-		prop(&"cylinder", Vector3(0.05, 1.0, 0.05), Color(0.45, 0.3, 0.18), base + Vector3(cos(a) * 0.15, 0.5, sin(a) * 0.15))
-	var tube := prop(&"cylinder", Vector3(0.18, 0.9, 0.18), Color(0.55, 0.35, 0.75), base + Vector3(0, 1.15, 0))
-	tube.rotation = Vector3(deg_to_rad(-50), atan2(-to.x, -to.z), 0)
+	model(&"telescope", base, 1.0, to)
 	# THE OPEN SKY (playtest 2026-12-20 G6: "we were on the side of the mountain, so the
 	# constellation things were in the mountain"). From her spot, the first bearing (her way
 	# first, then round both sides) on which every star clears the ground, the trees and the
@@ -146,8 +142,10 @@ func _light(k: int, on: bool) -> void:
 func _line(a: int, b: int) -> void:
 	var pa: Vector3 = (stars[a] as Node3D).global_position
 	var pb: Vector3 = (stars[b] as Node3D).global_position
-	var l := prop(&"box", Vector3(0.35, 0.35, pa.distance_to(pb)), Color(0.75, 0.85, 1.0), pa.lerp(pb, 0.5), 2.0)
+	var l := model(&"beam", pa.lerp(pb, 0.5))
+	tint(l, Color(0.78, 0.87, 1.0), 1.2)
 	l.look_at(pb, Vector3.UP)
+	l.scale = Vector3(1.0, 1.0, pa.distance_to(pb))
 	lines.append(l)
 
 

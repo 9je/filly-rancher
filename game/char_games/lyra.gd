@@ -16,7 +16,7 @@ var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var lyre_at := Vector3.ZERO
 var reeds: Array[Vector3] = []
-var tops: Array[MeshInstance3D] = []
+var tops: Array[Node3D] = []
 var tones: Array[AudioStreamWAV] = []
 var players: Array[AudioStreamPlayer3D] = []
 var lyre_audio: AudioStreamPlayer3D
@@ -55,17 +55,7 @@ func _build() -> void:
 	pony_face(home + dir)
 	# Her lyre: a golden U on a little stand beside her.
 	lyre_at = open_spot(home + right * 1.0 + dir * 0.4, 0.5, 2.0)
-	var gold := Color(1.0, 0.8, 0.3)
-	prop(&"cylinder", Vector3(0.08, 0.7, 0.08), Color(0.5, 0.35, 0.2), lyre_at + Vector3(0, 0.35, 0))
-	for sgn in [-1.0, 1.0]:
-		var arm := prop(&"cylinder", Vector3(0.07, 0.7, 0.07), gold, lyre_at + Vector3(0, 1.05, 0) + right * (0.22 * sgn), 0.6)
-		arm.rotate_object_local(Vector3(0, 0, 1), -0.25 * sgn)
-	var bar := prop(&"box", Vector3(0.6, 0.06, 0.06), gold, lyre_at + Vector3(0, 1.42, 0), 0.6)
-	bar.look_at(bar.global_position + dir, Vector3.UP)
-	var base := prop(&"box", Vector3(0.5, 0.08, 0.1), gold, lyre_at + Vector3(0, 0.72, 0), 0.6)
-	base.look_at(base.global_position + dir, Vector3.UP)
-	for k in 3:
-		prop(&"box", Vector3(0.015, 0.65, 0.015), Color(1, 1, 1), lyre_at + Vector3(0, 1.06, 0) + right * (-0.1 + 0.1 * k))
+	model(&"lyre", lyre_at, 1.0, dir)
 	lyre_audio = AudioStreamPlayer3D.new()
 	add_child(lyre_audio)
 	lyre_audio.global_position = lyre_at + Vector3(0, 1, 0)
@@ -73,8 +63,9 @@ func _build() -> void:
 	for i in 4:
 		var at := open_spot(home + dir * 4.5 + right * (-3.9 + 2.6 * i), 0.9, 1.5)
 		reeds.append(at)
-		prop(&"cylinder", Vector3(0.07, 1.6, 0.07), Color(0.3, 0.6, 0.25), at + Vector3(0, 0.8, 0))
-		var top := prop(&"cylinder", Vector3(0.24, 0.5, 0.24), COLORS[i], at + Vector3(0, 1.7, 0), 1.2)
+		model(&"reed", at).rotation.y = float(i) * 1.9
+		var top := model(&"reed_bell", at + Vector3(0, 1.7, 0), 1.15)
+		tint(top, COLORS[i], 0.2)
 		tops.append(top)
 		ground_paint(at, Color(0.3, 0.45, 0.25, 0.7), 0.55)
 		tones.append(_tone(float(PITCH[i])))
@@ -111,10 +102,13 @@ func _play(ap: AudioStreamPlayer3D, i: int) -> void:
 ## Her note: a bubble of its color rises from the lyre, and the matching reed ripples.
 func _pluck(i: int) -> void:
 	_play(lyre_audio, i)
-	var b := prop(&"sphere", Vector3(0.3, 0.3, 0.3), COLORS[i], lyre_at + Vector3(0, 1.5, 0), 2.0)
+	# The note it plays drifts up in that reed's colour.
+	var b := model(&"note", lyre_at + Vector3(0, 1.7, 0), 0.7, dir)
+	tint(b, COLORS[i], 0.5)
 	var tw := b.create_tween()
 	tw.tween_property(b, "global_position", b.global_position + Vector3(0, 1.4, 0), 1.2)
-	tw.parallel().tween_property(b, "scale", Vector3(1.6, 1.6, 1.6), 1.2)
+	tw.parallel().tween_property(b, "scale", Vector3(1.2, 1.2, 1.2), 1.2)
+	tw.tween_property(b, "scale", Vector3.ZERO, 0.2)
 	tw.tween_callback(b.queue_free)
 	_ripple(i)
 
@@ -134,7 +128,8 @@ func _sway(delta: float) -> void:
 	for i in 4:
 		sway[i] = maxf(sway[i] - delta * 0.8, 0.0)
 		tops[i].global_position = reeds[i] + Vector3(0, 1.7, 0) + right * sin(t * 14.0) * 0.18 * sway[i]
-		tops[i].scale = Vector3.ONE * (1.0 + 0.35 * sway[i])
+		tops[i].scale = Vector3.ONE * (1.15 + 0.4 * sway[i])
+		tint(tops[i], COLORS[i], 0.2 + 0.8 * sway[i])
 
 
 func demo(delta: float, st: float) -> void:

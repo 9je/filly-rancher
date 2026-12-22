@@ -59,16 +59,8 @@ func _setup() -> void:
 	side = finish - her_start
 	side.y = 0.0
 	side = side.normalized()
-	# A finish arch: two striped posts and a gold bar, and the ring where to stand.
-	for s: float in [-1.6, 1.6]:
-		var post_at := finish + side.cross(Vector3.UP).normalized() * s
-		for k in 4:
-			arch.append(prop(&"cylinder", Vector3(0.2, 0.8, 0.2),
-				Color(0.98, 0.96, 0.92) if k % 2 == 0 else Color(0.36, 0.62, 0.98),
-				post_at + Vector3(0, 0.4 + 0.8 * k, 0)))
-	var bar := prop(&"box", Vector3(3.4, 0.45, 0.12), Color(1.0, 0.84, 0.28), finish + Vector3(0, 3.3, 0), 0.6)
-	bar.look_at(bar.global_position + side, Vector3.UP)
-	arch.append(bar)
+	# A finish arch: two striped posts on clouds, a checkered banner, her rainbow and bolt, and the ring where to stand.
+	arch.append(model(&"finish_arch", finish, 1.0, -side))
 	arch.append(marker(finish, Color(0.4, 0.75, 1.0)))
 
 

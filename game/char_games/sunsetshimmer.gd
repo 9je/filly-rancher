@@ -7,15 +7,13 @@ extends "res://char_games/char_game.gd"
 ## glass: a bonk (soft miss), and the right one ripples again.
 
 const ROUNDS := 3
-const FRAME := Color(0.85, 0.25, 0.15)
-const GOLD := Color(1.0, 0.75, 0.2)
 const GLASS := Color(0.62, 0.72, 0.9)
 const RIPPLE := Color(0.4, 0.95, 1.0)
 
 var mirrors: Array[Vector3] = []
 var faces: Array[Vector3] = []
-var glass: Array[MeshInstance3D] = []
-var waves: Array[MeshInstance3D] = []
+var glass: Array[Node3D] = []
+var waves: Array[Sprite3D] = []
 var out_k := -1
 var in_k := 0
 var ripple_left := 0.0
@@ -172,46 +170,15 @@ func _into(i: int) -> bool:
 
 
 func _build_mirror(at: Vector3, face: Vector3) -> void:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = at
-	root.basis = Basis.looking_at(-face, Vector3.UP)
-	var parts := [
-		[Vector3(1.5, 0.16, 0.2), Vector3(0, 2.35, 0), GOLD],
-		[Vector3(0.16, 2.3, 0.2), Vector3(-0.7, 1.2, 0), FRAME],
-		[Vector3(0.16, 2.3, 0.2), Vector3(0.7, 1.2, 0), FRAME],
-		[Vector3(1.5, 0.16, 0.2), Vector3(0, 0.08, 0), FRAME],
-	]
-	for p in parts:
-		var m := prop(&"box", p[0], p[2], Vector3.ZERO, 0.3)
-		m.reparent(root, false)
-		m.position = p[1]
-	var g := prop(&"box", Vector3(1.26, 2.1, 0.05), GLASS, Vector3.ZERO, 0.6)
-	g.reparent(root, false)
-	g.position = Vector3(0, 1.2, 0.04)
+	var root := model(&"mirror", at, 1.0, face)
+	var g := part(&"mirror_glass", root)
+	tint(g, GLASS, 0.15)
 	glass.append(g)
-	# A sheen so it reads as a mirror, not a doorway.
-	for k in 2:
-		var sh := prop(&"box", Vector3(0.09 - k * 0.04, 1.0, 0.01), Color(1, 1, 1), Vector3.ZERO, 1.2)
-		sh.reparent(root, false)
-		sh.position = Vector3(-0.25 + k * 0.18, 1.45, 0.075)
-		sh.rotation.z = -0.6
-	# The ripple: a bright ring that swells across the glass.
-	var w := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.34
-	tor.outer_radius = 0.5
-	w.mesh = tor
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = RIPPLE
-	mat.emission_enabled = true
-	mat.emission = RIPPLE
-	mat.emission_energy_multiplier = 3.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	w.material_override = mat
-	root.add_child(w)
-	w.position = Vector3(0, 1.2, 0.12)
-	w.rotation = Vector3(PI / 2.0, 0, 0)
+	# The ripple: a ring of light spreading over the glass.
+	var w := glow_sprite(&"ring", Vector3.ZERO, 1.0, RIPPLE)
+	w.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	w.reparent(root, false)
+	w.position = Vector3(0, 1.35, 0.1)
 	w.visible = false
 	waves.append(w)
 
@@ -229,16 +196,14 @@ func _animate(_delta: float) -> void:
 		var on := i == out_k and ripple_left > 0.0
 		var w := waves[i]
 		w.visible = on
-		var mat := glass[i].material_override as StandardMaterial3D
 		if on:
 			var ph := fmod(t * 1.6, 1.0)
 			var s := 0.4 + ph * 1.1
-			w.scale = Vector3(s, 1.0, s)
-			mat.emission = RIPPLE
-			mat.emission_energy_multiplier = 1.5 + sin(t * 10.0)
+			w.scale = Vector3(s, s * 1.4, 1.0) * 0.95
+			w.modulate.a = 1.0 - ph * 0.6
+			tint(glass[i], RIPPLE, 0.55 + 0.3 * sin(t * 10.0))
 		else:
-			mat.emission = GLASS
-			mat.emission_energy_multiplier = 0.6
+			tint(glass[i], GLASS, 0.15)
 
 
 func _vanish(k: int) -> void:
@@ -246,8 +211,7 @@ func _vanish(k: int) -> void:
 		pony.visible = false
 		pony.global_position = mirrors[k] - faces[k] * 0.6
 	sound(&"sparkle", mirrors[k])
-	var mat := glass[k].material_override as StandardMaterial3D
-	mat.emission_energy_multiplier = 3.0
+	tint(glass[k], RIPPLE, 1.2)
 
 
 func _appear(k: int) -> void:

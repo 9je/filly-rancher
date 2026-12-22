@@ -18,7 +18,7 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var start := Vector3.ZERO
-var rocks: Array[MeshInstance3D] = []
+var rocks: Array[Node3D] = []
 var path: Array[Vector3] = []
 var start_ring: Node3D
 var her_ring: Node3D
@@ -75,10 +75,13 @@ func _build() -> void:
 		for c in range(-4, 5):
 			if clear.has(Vector2i(r, c)):
 				continue
-			var shade := 0.45 + 0.08 * float((r * 7 + c * 3) % 3)
+			# Real field stones: three shapes, turned and sized by their cell, standing slabs along
+			# the edges to close the field in.
 			var wall := absi(c) == 4
-			var rk := prop(&"sphere", Vector3(0.8, 0.6 if not wall else 0.8, 0.8), Color(shade, shade, shade + 0.03),
-				_cell(r, c) + Vector3(0, 0.25, 0))
+			var n := absi(r * 7 + c * 3)
+			var kind: StringName = &"rock_tall" if wall else [&"rock_a", &"rock_b", &"rock_c"][n % 3]
+			var rk := model(kind, _cell(r, c), 1.0 + 0.12 * float(n % 4) + (0.1 if wall else 0.0))
+			rk.rotation.y = float(n) * 1.7
 			rocks.append(rk)
 	# The lane, as walking points from the start side to her.
 	start = _cell(ROWS, LANE[ROWS - 1]) + dir * 0.6
