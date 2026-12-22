@@ -20,7 +20,9 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const CanonSpots := preload("res://encounters/canon_spots.gd")
 const CharGamesScript := preload("res://char_games/registry.gd")
 
-## Whose scene ends with her leaving the shot for good.
+## Whose scene ends with her leaving the shot for good. With a game of her own still to play she
+## turns up again close by, in front of you (playtest 2026-12-21 N51/N52: "scene triggers no idea
+## where she is": she was put at the pen yard, across the valley, and her game was there).
 const GONE_AHEAD := [&"rainbowdash", &"pinkiepie"]
 
 ## (pony: Node3D) -> void, the hunt's win.
@@ -335,9 +337,41 @@ func _play(pony: Node3D) -> void:
 	# A BIG FIND (owner 2026-12-18): the scene is how you meet her; her own game is how you win
 	# her. With no canon_id left, the hunt hands her to her char_games game next frame.
 	if CharGamesScript.has_game(id):
+		pony.set_meta(&"first_turn", true)
 		return
 	if win.is_valid():
 		win.call(pony)
+
+
+## Open, level ground 7 m from the player with nothing between them, turned well away from `at`
+## (where she was last seen) when there is a choice. INF: none.
+const POP_UP_DIST := 7.0
+
+
+func _pop_up_spot(at: Vector3, ground: Callable) -> Vector3:
+	var from := player.global_position
+	var space := player.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = LayersScript.PROPS | LayersScript.TERRAIN
+	var was := at - from
+	was.y = 0.0
+	for turn: float in [60.0, -60.0, 90.0, -90.0, 35.0, -35.0, 125.0, -125.0, 180.0, 0.0]:
+		var way := (was.normalized() if was.length() > 0.5 else Vector3.FORWARD).rotated(Vector3.UP, deg_to_rad(turn))
+		var p := from + way * POP_UP_DIST
+		p.y = float(ground.call(p.x, p.z))
+		if absf(p.y - from.y) > 1.2:
+			continue
+		q.transform = Transform3D(Basis(), p + Vector3(0, 1.45, 0))
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(from + Vector3(0, 0.9, 0), p + Vector3(0, 0.9, 0),
+			LayersScript.PROPS | LayersScript.TERRAIN)
+		if space.intersect_ray(ray).is_empty():
+			return p
+	return Vector3.INF
 
 
 ## The player where the scene left her, square to the pony, the camera behind her; the pony
@@ -351,14 +385,19 @@ func _hand_back(pony: Node3D, id: StringName) -> void:
 	pony.global_position = at + Vector3(0, 0.15, 0)
 	# Rainbow streaks off and Pinkie pops away at the end of theirs: popping back up where the
 	# scene began would undo the exit, so they have gone on ahead, to the pen yard.
-	if id in GONE_AHEAD and r.has_method("_pen_yard_spot"):
+	var popped := Vector3.INF
+	if id in GONE_AHEAD and CharGamesScript.has_game(id):
+		popped = _pop_up_spot(at, ground)
+		if popped != Vector3.INF:
+			pony.global_position = popped + Vector3(0, 0.15, 0)
+	elif id in GONE_AHEAD and r.has_method("_pen_yard_spot"):
 		var yard: Vector3 = r.call("_pen_yard_spot")
 		if yard != Vector3.INF:
 			pony.global_position = Vector3(yard.x, float(ground.call(yard.x, yard.z)) + 0.15, yard.z)
 	pony.visible = true
 	(pony as CollisionObject3D).collision_layer = LayersScript.PONY
 	pony.process_mode = Node.PROCESS_MODE_INHERIT
-	var d := at - player.global_position
+	var d := (popped if popped != Vector3.INF else at) - player.global_position
 	d.y = 0.0
 	var yaw := atan2(-d.x, -d.z) if d.length() > 0.1 else 0.0
 	(player as Node3D).rotation = Vector3.ZERO
@@ -372,5 +411,5 @@ func _hand_back(pony: Node3D, id: StringName) -> void:
 	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
 	if rig != null and rig.has_method("reset_look"):
 		rig.call("reset_look", yaw)
-	if not (id in GONE_AHEAD):
+	if popped != Vector3.INF or not (id in GONE_AHEAD):
 		pony.call("face", -d)

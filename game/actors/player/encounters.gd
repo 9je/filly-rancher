@@ -323,9 +323,24 @@ func busy_near(pony: Node3D) -> Node3D:
 ## Should `pony` hold off starting her game (G2)? True while another game is under way close
 ## by. One standing right on top of it also trots out of its way (never a pinned canon pony:
 ## her spot is her scene's).
+## A pony whose scene has just played goes first (canon_scenes.gd sets this on her): playtest
+## 2026-12-21 N51 "Trixie scene then no game" was another pony's game running a few metres off,
+## and hers waiting its turn without a word.
+const FIRST_TURN := &"first_turn"
+
+
 func wait_turn(pony: Node3D) -> bool:
 	var other := busy_near(pony)
 	if other == null:
+		return false
+	if pony.has_meta(FIRST_TURN):
+		# You have just watched her scene: whoever else was at play here stops for her.
+		for i in 8:
+			if other == null:
+				break
+			_char_end(other)
+			_release(other)
+			other = busy_near(pony)
 		return false
 	var away := pony.global_position - other.global_position
 	away.y = 0.0
