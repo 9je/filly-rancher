@@ -17,6 +17,10 @@ var _frames := PackedFloat32Array()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	# A probe or a film (-s some_script.gd) keeps the preset it began with: at --fixed-fps 30 every
+	# frame looks slow, and films turned soft halfway. --auto-quality keeps it on (step_probe.gd).
+	if get_tree().get_script() != null and not OS.get_cmdline_user_args().has("--auto-quality"):
+		set_process(false)
 
 
 func _process(delta: float) -> void:

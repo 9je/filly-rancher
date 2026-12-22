@@ -847,9 +847,11 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 		return
 	# The snow mountain behind the north field is a peak drawn to be seen from kilometres off: up
 	# close it is a wall 136 m high with upright sides, whatever its color. Gone (2026-12-22).
+	# So is the one behind the south hills, 137 m from the Market.
 	var first := mi.mesh.surface_get_material(0)
-	if first != null and String(first.resource_name).contains("skybox_mountain_01") \
-			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"]):
+	if first != null and ((String(first.resource_name).contains("skybox_mountain_01") \
+			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"])) \
+			or (String(first.resource_name).contains("skybox_mountain_03") and box.size.x <= 310.0)):
 		mi.visible = false
 		return
 	for si in mi.mesh.get_surface_count():

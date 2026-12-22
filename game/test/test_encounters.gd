@@ -178,3 +178,28 @@ func test_the_games_of_standing_ponies_are_read_ahead() -> void:
 		await get_tree().process_frame
 	for id: StringName in [&"milkyway", &"berrypunch"]:
 		assert_true(EncountersScript._scripts.get(id) is GDScript, "%s's game is in memory" % id)
+
+
+class FencedGame:
+	extends WavingGame
+	var fenced := true
+
+	func walled_off(_a: Vector3, _b: Vector3) -> bool:
+		return fenced
+
+
+## Filmed 2026-12-22: Carrot Top's game ran inside the locked Orchard, the player outside its rails.
+func test_a_show_does_not_begin_through_a_shut_fence() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(3.0, 0.0, 0.0))
+	var g := FencedGame.new()
+	g.pony = her
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[her.get_instance_id()] = g
+	assert_false(enc._may_begin(her, 3.0, 5.0), "rails between you")
+	g.fenced = false
+	assert_true(enc._may_begin(her, 3.0, 0.1), "round the fence, she plays")

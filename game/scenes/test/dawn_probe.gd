@@ -91,7 +91,7 @@ func _asis(ranch: Node, w: Object) -> void:
 		for one: String in String(_o.spot).split(";"):
 			var q := one.split(",")
 			spots.append([Vector3(float(q[0]), 0, float(q[1])), float(q[2])])
-	for at: float in ([float(_o.t)] if _o.t != "" else ([0.5, 60.0, 115.0, 330.0] if _o.hills == "" else [100.0, 400.0])):
+	for at: float in (Array(_o.t.split_floats(",")) if _o.t != "" else ([0.5, 60.0, 115.0, 330.0] if _o.hills == "" else [100.0, 400.0])):
 		w.call("set_elapsed", at)
 		ranch.get("sky_rig").call("apply_immediately", w)
 		for i in spots.size():

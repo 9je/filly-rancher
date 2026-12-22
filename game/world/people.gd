@@ -698,6 +698,13 @@ func _update_news(delta: float) -> void:
 			var c0: Node3D = _talk_cue[id]
 			if is_instance_valid(c0):
 				c0.visible = false
+	# Nor does a cue sit on her own words while she says something, or float in the background
+	# of a cutscene (both seen 2026-12-22).
+	for cues: Dictionary in [_talk_cue, _news]:
+		for id: StringName in cues:
+			var cue: Node3D = cues[id]
+			if is_instance_valid(cue) and cue.visible and (Cinematic.is_playing() or _is_barking(cue.get_parent())):
+				cue.visible = false
 	_news_t -= delta
 	if _news_t > 0.0 or context_provider == null or not context_provider.is_valid():
 		return
@@ -707,7 +714,7 @@ func _update_news(delta: float) -> void:
 		var n: Npc = npcs[id]
 		if n == null or not is_instance_valid(n):
 			continue
-		var want := n.is_visible_in_tree() and _speaker != id and library.has_news(id, ctx)
+		var want := n.is_visible_in_tree() and _speaker != id and not Cinematic.is_playing() and not _is_barking(n) and library.has_news(id, ctx)
 		var m: Node3D = _news.get(id)
 		if want and (m == null or not is_instance_valid(m)):
 			m = news_marker()
@@ -721,7 +728,7 @@ func _update_news(delta: float) -> void:
 		# wears a small cream bubble with three dots. A Drifter never does; the gold "!" wins.
 		var near := player != null and is_instance_valid(player) \
 			and n.global_position.distance_to(player.global_position) <= TALK_CUE_M
-		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking()
+		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking() and not Cinematic.is_playing() and not _is_barking(n)
 		# At your heels her bubble shows only while E would answer it (N17).
 		if cue_on and n.mode == NpcScript.Mode.FOLLOW:
 			var at: Vector3 = player.global_position
@@ -735,6 +742,14 @@ func _update_news(delta: float) -> void:
 			_talk_cue[id] = c
 		if c != null and is_instance_valid(c):
 			c.visible = cue_on
+
+
+## Has she a line over her head right now (ui/bark.gd)?
+static func _is_barking(over: Node) -> bool:
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark") and not c.is_queued_for_deletion():
+			return true
+	return false
 
 
 ## How near she has to be for a townspony's talk cue to show.

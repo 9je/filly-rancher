@@ -11682,6 +11682,14 @@ const FIRST_PONY_AT := Vector3(-81, 0, 20)
 var _first_pony_at_ms := -10000
 
 
+## Is `at` inside a region whose gate you have not opened? The Orchard's ring comes within 20 m of
+## FIRST_PONY_AT: Carrot Top at home behind it counted as "there already", and a new game's first
+## pony stood behind 175 bits (first_minutes.gd, 2026-12-22).
+func _behind_shut_gate(at: Vector3) -> bool:
+	var reg: RegionData = _regions_registry().region_at(Vector2(at.x, at.z))
+	return reg != null and not is_region_open(reg.id)
+
+
 func _first_pony() -> void:
 	if spawner == null or Time.get_ticks_msec() - _first_pony_at_ms < 2000:
 		return
@@ -11691,7 +11699,7 @@ func _first_pony() -> void:
 		if not is_instance_valid(p):
 			continue
 		if Vector2(p.global_position.x - FIRST_PONY_AT.x, p.global_position.z - FIRST_PONY_AT.z).length() < 20.0 \
-				and not p.is_in_group(&"penned"):
+				and not p.is_in_group(&"penned") and not _behind_shut_gate(p.global_position):
 			return  # somepony is there already
 		var d: PonyData = p.get_data()
 		if d != null and d.id == FIRST_PONY and not p.is_in_group(&"penned"):
@@ -13362,8 +13370,7 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 		# Drifters inside the locked Orchard. Canon ponies at their spots have their scenes.
 		if p.has_meta(&"canon_id"):
 			continue
-		var reg: RegionData = _regions_registry().region_at(Vector2(p.global_position.x, p.global_position.z))
-		if reg != null and not is_region_open(reg.id):
+		if _behind_shut_gate(p.global_position):
 			continue
 		if drifter:
 			var data: PonyData = p.call("get_data") if p.has_method("get_data") else null

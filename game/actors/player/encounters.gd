@@ -443,6 +443,12 @@ var _stopped := {}
 
 func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
 	var key := pony.get_instance_id()
+	# Nor through a region's shut fence: Carrot Top played hers inside the Orchard with the player
+	# at the rails outside, and it could not be won (first_minutes.gd, 2026-12-22).
+	var hers: Variant = _games.get(key)
+	if hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
+			and bool((hers as Node).call("walled_off", (player as Node3D).global_position, pony.global_position)):
+		return false
 	var others := live_others(pony)
 	if others.is_empty():
 		_stopped.erase(key)
