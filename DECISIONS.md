@@ -1307,3 +1307,16 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Ground and stand** (2026-12-22): the green slab of a mountain behind the north field is gone; hillsides get their own brushwork (toon.gdshader slope_paint); the meadow's pieces have no ink outline, whose seams drew cracks over open grass; the Pony Show's three boxes are a modelled winners' stand.
 - **No first pony behind a shut gate** (2026-12-22): a pony inside a locked region no longer counts as the new game's first pony, and no catching game begins through a region's fence. Talk marks ("...", "!") hide during cutscenes and while their pony speaks. The peak behind the south hills is hidden like the northern one.
 - **The Everfree is free for good** (2026-12-22): shop.gd FREE_ZONES; its permit is off the Market's shelf and is never the one a punishment takes away.
+- **A full game, not a preview** (owner, 2026-12-22, on the review page: "We have plenty of dev time to build a full game bruh"): the "To be continued" card is off (preview_end_card.gd SHOW_CARD); Day 4's scene behind Sunny Acres stays and the days go on.
+- **No flat peaks** (2026-12-22): the two widest lavender mountains of the old skybox are hidden in the west; they stood 160 m off as one purple wedge.
+
+### The owner's calls on the review page (2026-12-22 afternoon; their words)
+- **The reveal**: "I want the grand reveal to be that it is the rainbow factory and show what they're doing with the chance to be evil and help or help save the ponies". Sunny Acres is the Rainbow Factory in disguise. The old factory level (called "terrible stuff" 2026-11-10) gets rebuilt; its details wait on the page's reveal questions.
+- **A pony you sent away**: never comes back. The ones still inside may be saved.
+- **The Everfree**: "All areas should be built out to be interesting and have some sort of story point. If it is holding a legendary pony (fluttershy is my ultimate favorite) it shouldn't be unlocked from the statt". This undoes FREE_ZONES; the Everfree must be earned.
+- **Your own pony** stays silent.
+- **Build**: "Not yet", "I'll ask when I'm ready". No build and no upload until they ask.
+- **Time**: friends might test in 3 days, really over a week. "Main focus now maybe can be map design I wanted to expand make model sizes right fix buggy assets improve rendering and lag etc".
+- **Morning light**: likes the ponies in the newer one, but "the green trees looking so bright look bad".
+- **Next story**: "it should fit and flow nicely"; no pony named.
+- **The rainbow is made of the ponies who were sent** (story helper's idea, 2026-12-22, not yet judged by the owner): Rainbow Dash's Day 7 thread.
