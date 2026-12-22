@@ -99,6 +99,7 @@ func _play(id: StringName, where: String) -> void:
 	g.set(&"world", rnl)
 	g.set(&"rig", rig)
 	g.set(&"tier", int(arg.get("tier", "0")))
+	g.set(&"face_time", 8.0)
 	rnl.add_child(g)
 	player.global_position = (g.call("open_spot", at + Vector3(8, 0, 3), 1.0, 6.0) as Vector3) + Vector3(0, 0.3, 0)
 	player.velocity = Vector3.ZERO
@@ -162,7 +163,7 @@ func _play(id: StringName, where: String) -> void:
 			var yaw := lerp_angle(rig.global_rotation.y, atan2(-d.x, -d.z), minf(1.0, DT * 10.0))
 			if not bool(rig.call("is_framing")):
 				rig.global_rotation.y = yaw
-			Input.action_press(&"move_forward", 1.0)
+			Input.action_press(&"move_forward", clampf(d.length() / 0.9, 0.3, 1.0))
 			stood += DT if player.velocity.length() < 0.5 else -stood
 		else:
 			Input.action_release(&"move_forward")

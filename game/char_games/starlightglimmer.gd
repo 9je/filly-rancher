@@ -44,7 +44,7 @@ func _process_game(delta: float, dist: float) -> void:
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.4
 			spots.append(open_spot(c + Vector3(sin(a), 0, cos(a)) * 5.6, 1.0, 3.0, spots, 3.5))
-			var q := ground_cue(spots[i], TEAL, 1.15, 1.6)
+			var q := ground_cue(spots[i], TEAL, 1.5, 2.8)
 			q.visible = false
 			cues.append(q)
 	super(delta, dist)
@@ -183,7 +183,7 @@ func ending(s: float, d: float) -> void:
 		pony.visible = false
 	if _on_beat(1, s, 0.85):
 		var you := player.global_position
-		var at := you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 1.6
+		var at := you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
 		pony.global_position = at + Vector3(0, 0.05, 0)
 		pony.visible = true
 		pony_face(you)

@@ -173,13 +173,16 @@ func _strike(b: Dictionary, who: Node3D) -> void:
 
 ## The stand ~15 m off to one side, on open ground with a clear run to him (other bearings if not).
 func _stand_spot() -> Vector3:
-	# Nearer before nowhere: beside the Lake's fence no bearing had 15 m of it.
-	for far: float in [15.0, 12.0, 9.5]:
-		for a in [0.0, 0.5, -0.5, 1.0, -1.0, PI, 2.0, -2.0]:
-			var d := (right * cos(a) + dir * sin(a)).normalized()
-			var s := open_spot(home + d * far + dir * 3.0, 1.6, 4.0)
-			if open_line(s, home) and flat(s, home) > 7.0:
-				return s
+	# In plain sight of you before anything (reel 2026-12-22: it stood behind the mill, and there
+	# was nothing to say so), and nearer before nowhere: beside the Lake's fence no bearing had
+	# 15 m of it.
+	for seen: bool in [true, false]:
+		for far: float in [15.0, 12.0, 9.5]:
+			for a in [0.0, 0.5, -0.5, 1.0, -1.0, PI, 2.0, -2.0]:
+				var d := (right * cos(a) + dir * sin(a)).normalized()
+				var s := open_spot(home + d * far + dir * 3.0, 1.6, 4.0)
+				if open_line(s, home) and flat(s, home) > 7.0 and (not seen or open_line(player.global_position, s)):
+					return s
 	return open_spot(home + right * 15.0, 1.6)
 
 

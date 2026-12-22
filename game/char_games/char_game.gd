@@ -233,9 +233,11 @@ func show_mood(face: StringName, secs: float) -> void:
 	if own_faces or pony == null or not pony.has_method("show_face"):
 		return
 	_mood_t = secs
-	pony.call("show_face", face, secs)
+	pony.call("show_face", face, secs * face_time)
 
 
+## Faces are kept by the clock on the wall: a probe filming slower than that stretches them.
+var face_time := 1.0
 var _mood_t := 0.0
 var _best := 0
 var _since_good := 0.0
@@ -273,7 +275,7 @@ func _wear_mood(delta: float) -> void:
 	if pony.get(&"_action") != &"":
 		return
 	var want := manner(&"show") if phase == &"show" else manner(&"drag" if _since_good > 14.0 else &"watch")
-	pony.call("show_face", want, 0.8, false)
+	pony.call("show_face", want, 0.8 * face_time, false)
 
 
 # --- how it ends -------------------------------------------------------------------------
@@ -287,7 +289,11 @@ var _beat := 0
 
 
 func outro_seconds() -> float:
-	return OUTRO + _over_t
+	return _outro_len() + _over_t
+
+
+func _outro_len() -> float:
+	return OUTRO + (0.9 if _ending == &"lap" else 0.0)
 
 
 const OUTRO := 2.3
@@ -314,8 +320,12 @@ func outro_step(delta: float) -> void:
 		ending(0.0, 0.0)
 	_out_t += delta
 	ending(_out_t, delta)
+	# (Her face is kept by the clock on the wall, this by the game's: worn afresh as it goes.)
+	if int(_out_t / 0.4) != int((_out_t - delta) / 0.4):
+		show_mood(manner(&"end"), 1.5)
 	_run_lens(delta)
-	if _lens == null:
+	# (Not while she runs rings round you: the view would go round with her.)
+	if _lens == null and not (_ending == &"lap" and _out_t < 1.5):
 		_look_at_her()
 
 
@@ -342,7 +352,7 @@ var show_lens := true
 
 
 func _lens_spot(side: float) -> Vector3:
-	return pony.global_position + Vector3(0, 1.25, 0) + way_of(pony).rotated(Vector3.UP, deg_to_rad(56.0) * side) * 3.1
+	return pony.global_position + Vector3(0, 1.25, 0) + way_of(pony).rotated(Vector3.UP, deg_to_rad(42.0) * side) * 3.0
 
 
 ## Room for the lens at `at`, looking at `to`.
@@ -357,8 +367,8 @@ func _lens_room(at: Vector3, to: Vector3) -> bool:
 		return false
 	# (A crown has nothing solid in it.)
 	if world != null and world.has_method("tree_near"):
-		for k: float in [0.35, 1.0]:
-			if (world.call("tree_near", to.lerp(at, k), 3.0) as Vector3) != Vector3.INF:
+		for k: float in [0.5, 1.0]:
+			if (world.call("tree_near", to.lerp(at, k), 2.3) as Vector3) != Vector3.INF:
 				return false
 	return true
 
@@ -420,9 +430,9 @@ func _show_shot(delta: float) -> void:
 
 
 func _run_lens(delta: float) -> void:
-	if _out_t < 0.2:
+	if _out_t < (1.5 if _ending == &"lap" else 0.2):
 		return
-	var into := _out_t < OUTRO - 0.5
+	var into := _out_t < _outro_len() - 0.5
 	if into:
 		if _lens_k == 0.0 or _lens == null:
 			for side: float in [_lens_side, -_lens_side]:
@@ -455,13 +465,13 @@ func _on_beat(i: int, s: float, at: float) -> bool:
 
 func ending(s: float, _d: float) -> void:
 	var you := player.global_position
-	var near := you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.1
+	var near := you + ((pony.global_position - you) * Vector3(1, 0, 1)).normalized() * 2.4
 	match _ending:
 		&"gallop":
 			# Straight over to you, and up she goes.
 			if _on_beat(0, s, 0.0):
 				pony_act(&"hop")
-			if _on_beat(1, s, 0.5) and flat(pony.global_position, you) > 2.8:
+			if _on_beat(1, s, 0.5) and flat(pony.global_position, you) > 3.1:
 				pony_to(near, 7.0)
 			if _on_beat(2, s, 1.35):
 				pony_face(you)
@@ -958,7 +968,7 @@ func walled_off(a: Vector3, b: Vector3) -> bool:
 ## found. A hillside is no arena (N40, N41: the DJ's floor went into the hill).
 func arena(radius := 7.0) -> Vector3:
 	var best := on_ground(pony.global_position)
-	var best_n := -1
+	var best_n := -100
 	for ring in [0.0, 4.0, 8.0, 12.0, 17.0]:
 		for k in (1 if ring == 0.0 else 8):
 			var a := TAU * k / 8.0
@@ -974,6 +984,10 @@ func arena(radius := 7.0) -> Vector3:
 				var rim := c + Vector3(cos(b), 0, sin(b)) * out
 				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
 					n += 1
+			# She walks there in a straight line, and so do you: not round a house (reel
+			# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
+			if ring > 0.0 and not open_line(pony.global_position, c):
+				n -= 9
 			if n > best_n:
 				best_n = n
 				best = on_ground(c)

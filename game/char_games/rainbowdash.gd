@@ -13,6 +13,7 @@ const R := 8.5
 const HALF := 1.75
 const THROUGH := 2.3
 const TRAIL := 46
+const FLAG := 1.0
 
 var c := Vector3.ZERO
 ## The five flag gates, then the arch.
@@ -68,11 +69,13 @@ func _setup() -> void:
 			continue
 		var pair := []
 		for s: float in [-1.0, 1.0]:
-			var f := model(&"track_flag", on_ground(gates[i] + side * HALF * s), 0.72, -on)
+			var f := model(&"track_flag", on_ground(gates[i] + side * HALF * s), FLAG, -on)
 			tint(f, COLORS[i], 0.15)
 			pair.append(f)
+		# Her colors on the grass between them, so the lap reads as one rainbow.
+		ground_cue(gates[i], COLORS[i], 1.5, 0.7)
 		flags.append(pair)
-	ring = marker(gates[0], COLORS[0])
+	ring = ground_cue(gates[0], COLORS[0], 1.7, 3.2)
 	ring.visible = false
 	trail = MeshInstance3D.new()
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -171,8 +174,8 @@ func _she_runs(delta: float, speed: float) -> bool:
 func _wave(i: int) -> void:
 	for f: Node3D in flags[i]:
 		var tw := f.create_tween()
-		tw.tween_property(f, "scale", Vector3.ONE * 0.92, 0.1)
-		tw.tween_property(f, "scale", Vector3.ONE * 0.72, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(f, "scale", Vector3.ONE * FLAG * 1.3, 0.1)
+		tw.tween_property(f, "scale", Vector3.ONE * FLAG, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- play ---------------------------------------------------------------------------------
