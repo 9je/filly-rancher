@@ -2378,6 +2378,23 @@ func show_stand_gap() -> float:
 		player.global_position.z - stand.global_position.z).length()
 
 
+const CatapultScript := preload("res://world/catapult.gd")
+var _catapult: CatapultScript
+
+
+## The working catapult in town (catapult.gd), handed the player and the purse the first time.
+func town_catapult() -> CatapultScript:
+	if _catapult == null and rnl_world != null and is_instance_valid(rnl_world):
+		_catapult = rnl_world.catapult
+		if _catapult != null:
+			_catapult.player = player as CharacterBody3D
+			_catapult.today = func() -> int: return int(_world.call("cycle_index")) if _world != null else 0
+			_catapult.pay = func(n: int) -> void:
+				_economy.grant(n)
+				_toast("Bullseye! +%d bits" % n)
+	return _catapult
+
+
 func is_near_show() -> bool:
 	return show_stand_gap() <= SHOW_RADIUS
 
@@ -6323,6 +6340,10 @@ func interaction_candidates() -> Array[Dictionary]:
 	if is_near_show():
 		out.append(InteractionScript.candidate(InteractionScript.Kind.SHOW,
 			show_stand_gap(), "done" if not show_today().is_empty() else ""))
+	var cata := town_catapult()
+	if cata != null and player != null and cata.gap(player.global_position) <= CatapultScript.USE_RADIUS \
+			and not bool(player.call("is_carrying")):
+		out.append(InteractionScript.candidate(InteractionScript.Kind.LAUNCH, cata.gap(player.global_position)))
 	if can_sleep_here():
 		var sleep := InteractionScript.candidate(
 			InteractionScript.Kind.SLEEP, _door_gap(^"Buildings/Farmhouse"),
@@ -6494,6 +6515,8 @@ func perform_interaction(action: Dictionary) -> bool:
 			if show_menu == null or not show_menu.has_method("open"):
 				return false
 			return bool(show_menu.open())
+		InteractionScript.Kind.LAUNCH:
+			return town_catapult().use()
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:

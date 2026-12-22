@@ -23,6 +23,8 @@ const TRUNK_RADIUS := 0.35
 ## building (a box from the bounds let the player and the camera into the burger joint's walls),
 ## the hills, the long fences. Trees keep a trunk cylinder; small props keep a box.
 const MESH_SOLID_FOOT := 12.0
+const CatapultScript := preload("res://world/catapult.gd")
+var catapult: CatapultScript
 var _trimeshes := {}
 
 
@@ -215,6 +217,12 @@ func _build_props() -> void:
 		for i in xfs.size():
 			var xf := to_godot(xfs[i])
 			xf.origin.y += pad_delta(xf.origin.x, xf.origin.z)
+			if key == "rnl_ponyville_catapult":
+				# The town's catapult is a toy that works, not dressing (catapult.gd).
+				catapult = CatapultScript.new()
+				catapult.setup(mesh, xf, _trimesh)
+				holder.add_child(catapult)
+				continue
 			_collider(solids, xf, lo, hi, size, is_tree, mesh, key)
 			if is_tree:
 				_canopy(xf, mesh)
