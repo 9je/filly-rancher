@@ -228,3 +228,17 @@ func test_a_waving_pony_is_not_put_away_for_one_who_must_wait_anyway() -> void:
 		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
 	assert_true(enc.wait_turn(third))
 	assert_true(enc.active(waving), "left alone")
+
+
+## Filmed 2026-12-22: a ray went through the Orchard's gateway and Caramel set out his things behind it.
+func test_nothing_is_set_out_behind_a_shut_gate() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(3.0, 0.0, 0.0))
+	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return true
+	assert_false(enc._may_begin(her, 3.0, 5.0), "asked before she has a game at all")
+	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return false
+	assert_true(enc._may_begin(her, 3.0, 0.1))

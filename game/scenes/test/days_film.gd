@@ -213,12 +213,16 @@ func _visit() -> void:
 		all["building " + String(b.name)] = b
 	if ranch.get("spike") != null:
 		all["spike"] = ranch.get("spike")
+	# The bed last: sleeping goes on to the next day, and Day 4 has its own end.
+	var bed: Variant = all.get("building Farmhouse")
+	all.erase("building Farmhouse")
+	all["building Farmhouse"] = bed
 	for who: String in all:
 		var n := all[who] as Node3D
 		if n == null or not is_instance_valid(n) or not n.is_visible_in_tree():
 			_say("VISIT %s: not out" % who)
 			continue
-		var deep: float = (float(n.get("depth")) * 0.5 if n.get("depth") != null else 0.0) + 2.0
+		var deep: float = (float(n.get("depth")) * 0.5 if n.get("depth") != null else 0.0) + 1.6
 		var front := (n.global_basis.z if who.begins_with("building") else -n.global_basis.z) * Vector3(1, 0, 1)
 		var spot := n.global_position + front.normalized() * deep
 		spot.y = float(ranch.get("rnl_world").call("height_at", spot.x, spot.z)) + 0.3

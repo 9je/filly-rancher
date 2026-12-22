@@ -37,7 +37,6 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 ## the consts below are the defaults.
 const TuningScript := preload("res://systems/tuning.gd")
 const CharGamesScript := preload("res://char_games/registry.gd")
-const CharGameScript := preload("res://char_games/char_game.gd")
 
 enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
 
@@ -465,14 +464,18 @@ const STOP_SECONDS := 2.0
 var _stopped := {}
 
 
+## (from, to) -> is one of them in a region whose gate is shut, and the other not? The map's answer
+## (ranch.gd): a ray at the fence goes through its gateway (days_film.gd, 2026-12-22: Caramel).
+var shut_between := Callable()
+
+
 func _fenced_off(pony: Node3D) -> bool:
 	var a := (player as Node3D).global_position
+	if shut_between.is_valid() and bool(shut_between.call(a, pony.global_position)):
+		return true
 	var hers: Variant = _games.get(pony.get_instance_id())
-	if hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off"):
-		return bool((hers as Node).call("walled_off", a, pony.global_position))
-	if not (player as Node3D).is_inside_tree() or not pony.is_inside_tree():
-		return false
-	return CharGameScript.wall_between(pony.get_world_3d().direct_space_state, a, pony.global_position)
+	return hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
+		and bool((hers as Node).call("walled_off", a, pony.global_position))
 
 
 func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:

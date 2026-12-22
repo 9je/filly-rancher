@@ -6032,6 +6032,7 @@ func _bind_hunt() -> void:
 	hunt.first_easy = func() -> bool: return _game_state != null and int(_game_state.story.get_var("catches", 0)) == 0
 	hunt.won_over.connect(_on_won_over)
 	hunt.encounters.world = rnl_world
+	hunt.encounters.shut_between = _shut_between
 	hunt.encounters.rig = beam.get(&"_aim_source")
 	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
 	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
@@ -11704,6 +11705,14 @@ var _first_pony_at_ms := -10000
 func _behind_shut_gate(at: Vector3) -> bool:
 	var reg: RegionData = _regions_registry().region_at(Vector2(at.x, at.z))
 	return reg != null and not is_region_open(reg.id)
+
+
+## A shut fence between two places: one of them behind a gate you have not opened, the other not.
+func _shut_between(a: Vector3, b: Vector3) -> bool:
+	if not _behind_shut_gate(a) and not _behind_shut_gate(b):
+		return false
+	var regions := _regions_registry()
+	return regions.region_at(Vector2(a.x, a.z)) != regions.region_at(Vector2(b.x, b.z))
 
 
 func _first_pony() -> void:
