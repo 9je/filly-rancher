@@ -66,6 +66,11 @@ TEXTURES = {
                                 "the hum is the sound, and it plays on a loop voice",
     "casino/race_cheer.wav": "a grandstand cheering (BBC 07035069): a crowd is broadband "
                              "noise by nature",
+    "casino/boom_launch.wav": "a rush of air as Rainbow Dash leaves the pad (synthesized)",
+    "casino/boom_big.wav": "a sonic boom and its wash of air (synthesized)",
+    "casino/cloud_soft.wav": "a puff of cloud (synthesized)",
+    "casino/dig_tile.wav": "a spade in soft earth (synthesized)",
+    "casino/dig_bug.wav": "a parasprite's buzz and a puff (synthesized)",
 }
 WINDOW_S = 0.010
 MIN_WINDOWS = 8

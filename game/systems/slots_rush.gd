@@ -64,6 +64,9 @@ const TRIPLE_PAYS: Array[int] = [2, 8, 25, 80, 300, 1000]
 ## Exactly two rainbows on a line that is not a triple.
 const TWO_RAINBOW_PAY := 8
 
+## This machine pays on no other pair (Slots.PAIR_PAYS): it is the bigger gamble.
+const PAIR_PAYS: Array[int] = [0, 0, 0, 0, 0, TWO_RAINBOW_PAY]
+
 ## Exactly one rainbow on a line that is not a triple: the stake back, which is the smallest
 ## honest thing a slot machine can do and is why the reels feel alive at a low stake.
 const ONE_RAINBOW_PAY := 0

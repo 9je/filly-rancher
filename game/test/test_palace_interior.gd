@@ -51,7 +51,7 @@ func test_the_two_new_verbs_are_ranked() -> void:
 func test_every_station_prompt_names_its_game_and_carries_no_dash() -> void:
 	var words := {&"slots": "slots", &"slots_rush": "rainbow rush", &"wheel": "wheel", &"blackjack": "blackjack",
 		&"racing": "races", &"cage": "prize counter", &"rainboom": "rainboom",
-		&"cloud_drop": "cloud drop"}
+		&"cloud_drop": "cloud drop", &"gem_dig": "gem dig"}
 	for id: StringName in PalaceInteriorScript.STATIONS:
 		var line: String = InteractionScript.prompt_for(InteractionScript.candidate(
 			InteractionScript.Kind.PALACE_STATION, 1.0, String(id)), "E")
@@ -71,7 +71,7 @@ func test_the_door_prompt_says_she_goes_in() -> void:
 
 func test_the_hall_has_all_five_stations() -> void:
 	for id: StringName in [&"slots", &"wheel", &"blackjack", &"racing", &"cage", &"rainboom",
-			&"cloud_drop"]:
+			&"cloud_drop", &"gem_dig"]:
 		assert_has(PalaceInteriorScript.STATIONS, id)
 
 
@@ -156,7 +156,8 @@ func test_each_station_opens_the_existing_game_straight_at_its_own_screen() -> v
 	var menus := {&"slots": ranch.get("slots_menu"), &"slots_rush": ranch.get("slots_menu"), &"wheel": ranch.get("wheel_menu"),
 		&"blackjack": ranch.get("blackjack_menu"), &"racing": ranch.get("race_menu"),
 		&"cage": ranch.get("prize_menu"), &"rainboom": ranch.get("rainboom_menu"),
-		&"cloud_drop": ranch.get("cloud_drop_menu")}
+		&"cloud_drop": ranch.get("cloud_drop_menu"),
+		&"gem_dig": ranch.get("gem_dig_menu")}
 	for id: StringName in PalaceInteriorScript.STATIONS:
 		player.global_position = interior.call("station_point", id)
 		await get_tree().physics_frame

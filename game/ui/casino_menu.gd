@@ -35,7 +35,7 @@ enum Tab { LOBBY, RULES }
 ## The rows in the lobby, in order. The enum and LOBBY_ROWS are indexed together.
 ## NO CAGE (owner 2026-12-08: "kill the chips idea it would be easier to just be able to
 ## gamble with your money"): every game stakes her bits, so there is nothing to change.
-enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, CLOUD_DROP, RULES }
+enum Row { SLOTS, WHEEL, BLACKJACK, RACING, RAINBOOM, CLOUD_DROP, GEM_DIG, RULES }
 
 ## ONE LINE PER ROOM, AND EVERY ONE OF THEM SAYS WHAT IT IS FOR. "Slots" is a noun a player
 ## already knows; "Wheel" is not, and neither is "Cage". The second half of each row is the
@@ -56,13 +56,14 @@ const LOBBY_ROWS: Array[String] = [
 	"Racing: back any runner to win",
 	"Rainboom: cash out before she booms",
 	"Cloud Drop: drop a bit, aim for the edges",
+	"Gem Dig: dodge the parasprites",
 	"House rules: exactly what we keep",
 ]
 
 ## Each tile's picture: a CasinoPaint.draw_room() case, by Row. The first four keep the old
 ## row-plus-one numbering (the cage was 0); Rainboom's climbing rainbow is case 6, Cloud
 ## Drop's board case 7.
-const ROOM_ART: Array[int] = [1, 2, 3, 4, 6, 7, 5]
+const ROOM_ART: Array[int] = [1, 2, 3, 4, 6, 7, 8, 5]
 
 const TAB_NAMES: Array[String] = ["Lobby", "House rules"]
 const TITLE := "Spectra Palace"
@@ -258,7 +259,7 @@ func confirm() -> bool:
 			# table_menu.gd's open()). Ticking tick_confirm() here too made one keypress
 			# fire two sounds on those four rows, so only the tab-turn rows get one here.
 			var opens_a_table: bool = _selected == Row.SLOTS or _selected == Row.WHEEL \
-				or _selected == Row.RAINBOOM or _selected == Row.CLOUD_DROP \
+				or _selected == Row.RAINBOOM or _selected == Row.CLOUD_DROP or _selected == Row.GEM_DIG \
 				or _selected == Row.BLACKJACK or _selected == Row.RACING
 			room_requested.emit(_selected)
 			if not opens_a_table:

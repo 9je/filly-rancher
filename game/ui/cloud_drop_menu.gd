@@ -277,8 +277,8 @@ func _land(b: Dictionary) -> void:
 	while _history.size() > HISTORY_MAX:
 		_history.pop_back()
 	var m: float = CloudDropScript.multiplier(k)
-	_sound_call(&"play", [&"race_cheer" if m >= 8.0 else (&"slots_win" if m >= 1.0
-		else &"wheel_settle")])
+	_sound_call(&"play", [&"cloud_big" if m >= 5.0 else (&"cloud_win" if m >= 1.0
+		else &"cloud_soft")])
 	ball_landed.emit(int(b["id"]))
 	refresh()
 

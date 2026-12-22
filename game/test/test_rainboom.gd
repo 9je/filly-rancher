@@ -207,3 +207,68 @@ func test_the_hall_has_a_rainboom_station_with_a_prompt() -> void:
 
 func test_the_house_rules_page_prints_its_edge() -> void:
 	assert_has(CasinoSignScript.lines(), CasinoSignScript.edge_line("Rainboom", 0.03))
+
+
+# --- N63: auto cash out --------------------------------------------------------------------------
+
+func test_auto_cashes_out_at_exactly_the_number_set_whatever_the_frame() -> void:
+	var menu := _menu()
+	menu.set_auto(true, 2.37)
+	menu.show_launch(2.40, 50)
+	menu.advance(RainboomMenuScript.LIFTOFF_SECONDS + 0.01)
+	watch_signals(menu)
+	# One huge frame that passes the auto and the boom together: the auto was first.
+	menu.advance(30.0)
+	assert_signal_emitted_with_parameters(menu, "cash_out_requested", [2.37])
+
+
+func test_auto_never_fires_past_the_boom() -> void:
+	var menu := _menu()
+	menu.set_auto(true, 3.0)
+	menu.show_launch(2.99, 50)
+	menu.advance(RainboomMenuScript.LIFTOFF_SECONDS + 0.01)
+	watch_signals(menu)
+	menu.advance(30.0)
+	assert_signal_not_emitted(menu, "cash_out_requested")
+	assert_signal_emitted(menu, "crash_seen")
+
+
+func test_auto_pays_through_the_ranch() -> void:
+	var ranch := _ranch()
+	var menu := _menu()
+	ranch.rainboom_menu = menu
+	menu.cash_out_requested.connect(func(at: float) -> void: ranch.cash_out_rainboom(at))
+	menu.set_auto(true, 1.5)
+	var tries := 0
+	while tries < 40:
+		tries += 1
+		var before: int = ranch._economy.bits
+		var r: Dictionary = ranch.play_rainboom(10)
+		menu.advance(RainboomMenuScript.LIFTOFF_SECONDS + 0.01)
+		menu.advance(60.0)
+		if float(r["crash"]) >= 1.5:
+			assert_eq(menu.cashed_at(), 1.5)
+			assert_eq(ranch._economy.bits, before - 10 + 15)
+			return
+		ranch.rainboom_crashed()
+		menu.advance(5.0)
+	fail_test("no round reached 1.5x")
+
+
+func test_the_number_is_stepped_typed_and_bounded() -> void:
+	var menu := _menu()
+	assert_false(menu.auto_on())
+	menu.activate(&"auto_more")
+	assert_true(menu.auto_on(), "touching the number turns it on")
+	assert_almost_eq(menu.auto_at(), 2.5, 0.001)
+	menu.activate(&"auto_less")
+	menu.activate(&"auto_less")
+	assert_almost_eq(menu.auto_at(), 1.9, 0.001)
+	for g in ["1", "2", ".", "5"]:
+		assert_true(menu.type_auto(g))
+	assert_almost_eq(menu.auto_at(), 12.5, 0.001)
+	menu.set_auto(true, 9999.0)
+	assert_eq(menu.auto_at(), RainboomMenuScript.AUTO_MAX)
+	menu.show_launch(5.0, 50)
+	menu.activate(&"auto")
+	assert_true(menu.auto_on(), "fixed once she is flying")

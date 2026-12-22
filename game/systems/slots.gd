@@ -13,15 +13,20 @@ extends RefCounted
 ##
 ## THE ARITHMETIC, IN UNITS OF THE STAKE, over all 4096 position triples:
 ##
-##   three of a kind   125 apple at 4, 64 horseshoe at 10, 27 bell at 27, 8 gem at 55,
-##                     1 star at 150, 1 rainbow at 450                          = 2909
-##   exactly two rainbows   3 x 15 = 45 outcomes at 5                           =  225
-##   exactly one rainbow    3 x 15 x 15 = 675 outcomes at 1 (the stake back)    =  675
-##                                                                        total = 3809
+##   three of a kind   125 apple at 3, 64 horseshoe at 4, 27 cloud at 8, 8 gem at 18,
+##                     1 star at 50, 1 rainbow at 150                           = 1191
+##   exactly two       576 horseshoe at 2, 351 cloud at 2, 168 gem at 3,
+##                     45 rainbow at 5                                          = 2583
+##                                                                        total = 3774
 ##
-## 3809 / 4096 back to the player, 287 / 4096 to the house, which is 7.0 per cent. The three
-## cases are disjoint: three rainbows is a triple, so it is never also counted as "exactly
-## two" or "exactly one".
+## 3774 / 4096 a line, and with the free spins two Stars buy, 3774 / 3916: 96.4 per cent back.
+##
+## MORE WINS, SMALLER (playtest 2026-12-21 N48: "Slots it's like impossible to make money").
+## The old table gave 97.3 per cent back too, but nearly half of it sat in lines that land once
+## in 150 spins or worse, and the common "win" was one Rainbow handing the stake back: a spin
+## finished ahead 1 time in 15. Two of a kind pays now, so it is nearly 1 in 3, at the same
+## honest odds. The jackpot (systems/jackpot.gd) is on top of this and has its own line on the
+## sign.
 ##
 ## STATIC ONLY, no state, no scene, no clock. spin() takes the caller's RandomNumberGenerator
 ## rather than owning one, the same discipline game/systems/needs.gd's tick() takes its delta
@@ -55,14 +60,18 @@ const REEL_STRIPS: Array = [
 ]
 
 ## What three of a kind pays, as a multiple of the stake, indexed by Symbol.
-const TRIPLE_PAYS: Array[int] = [4, 10, 27, 55, 150, 450]
+const TRIPLE_PAYS: Array[int] = [3, 4, 8, 18, 50, 150]
+
+## What exactly two of a symbol pays, anywhere on the line, indexed by Symbol; 0 for none. Two
+## Stars pay in free spins instead, and two Rainbows are the last entry.
+const PAIR_PAYS: Array[int] = [0, 2, 2, 3, 0, 5]
 
 ## Exactly two rainbows on a line that is not a triple.
 const TWO_RAINBOW_PAY := 5
 
-## Exactly one rainbow on a line that is not a triple: the stake back, which is the smallest
-## honest thing a slot machine can do and is why the reels feel alive at a low stake.
-const ONE_RAINBOW_PAY := 1
+## One rainbow on its own pays nothing: the stake back was a "win" that won nothing, and what
+## it cost pays for the pairs.
+const ONE_RAINBOW_PAY := 0
 
 ## Player facing, so no dashes.
 const SYMBOL_NAMES: Array[String] = ["Apple", "Horseshoe", "Cloud", "Gem", "Star", "Rainbow"]
@@ -105,15 +114,16 @@ static func payout(reels: Array[int], stake: int) -> int:
 		return 0
 	if reels[0] == reels[1] and reels[1] == reels[2]:
 		return TRIPLE_PAYS[reels[0]] * stake
-	var rainbows := 0
-	for symbol in reels:
-		if symbol == Symbol.RAINBOW:
-			rainbows += 1
-	if rainbows == 2:
-		return TWO_RAINBOW_PAY * stake
-	if rainbows == 1:
-		return ONE_RAINBOW_PAY * stake
-	return 0
+	return PAIR_PAYS[pair_of(reels)] * stake if pair_of(reels) >= 0 else 0
+
+
+## The symbol exactly two reels share, or -1.
+static func pair_of(reels: Array[int]) -> int:
+	if reels[0] == reels[1] and reels[1] == reels[2]:
+		return -1
+	if reels[0] == reels[1] or reels[0] == reels[2]:
+		return reels[0]
+	return reels[1] if reels[1] == reels[2] else -1
 
 
 ## The exact long run return per unit staked, by walking every one of the REEL_SIZE cubed
@@ -123,8 +133,7 @@ static func payout(reels: Array[int], stake: int) -> int:
 ## THE STAR BONUS IS IN IT (P9, playtest 2026-11-10 item 50: "slots are a pure money sink
 ## while blackjack feels fair"). Two Stars on a line win FREE_SPINS spins at that stake, and
 ## a free spin can win more, so a spin is worth base + p * FREE_SPINS * itself:
-## rtp = base / (1 - p * FREE_SPINS). With p = 45 / 4096 that lifts 93.0 to 97.3 per cent:
-## closer to the blackjack table, still the house's.
+## rtp = base / (1 - p * FREE_SPINS). With p = 45 / 4096 that lifts 92.1 to 96.4 per cent.
 static func return_to_player() -> float:
 	var total := 0
 	var bonus := 0
@@ -178,11 +187,9 @@ static func paytable_lines() -> Array[String]:
 		lines.append("%s %s %s returns %d for 1"
 			% [SYMBOL_NAMES[symbol], SYMBOL_NAMES[symbol], SYMBOL_NAMES[symbol],
 				TRIPLE_PAYS[symbol]])
-	lines.append("Two Rainbows anywhere returns %d for 1" % TWO_RAINBOW_PAY)
-	# ONE_RAINBOW_PAY is 1, so this line is already true under either convention: the whole
-	# of what comes back is the stake. Left in words because "returns 1 for 1" is a sentence
-	# nobody reads as "you broke even".
-	lines.append("One Rainbow anywhere hands your stake back")
+	for symbol in SYMBOL_NAMES.size():
+		if PAIR_PAYS[symbol] > 0:
+			lines.append("Two %ss anywhere returns %d for 1" % [SYMBOL_NAMES[symbol], PAIR_PAYS[symbol]])
 	lines.append("Two Stars anywhere win %d free spins" % FREE_SPINS)
 	return lines
 

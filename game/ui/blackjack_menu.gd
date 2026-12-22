@@ -546,8 +546,8 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 			_tween.tween_interval(DEALER_DRAW_SECONDS)
 		_tween.tween_callback(func() -> void:
 			_held_chips = -1
-			if _won > 0:
-				_sound_call(&"play", [&"slots_win"]))
+			_sound_call(&"play", [result_sound(_won, _riding(),
+				int(_view.get("ending", 0)) == RoundScript.Ending.PLAYER_BLACKJACK)]))
 		_tween.tween_property(self, "_banner", 1.0, BANNER_SECONDS) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_callback(func() -> void:
@@ -567,6 +567,13 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 	# animation would refuse the next bet when it is opened.
 	if not is_open():
 		finish_animation()
+
+
+## The piano's word on the hand: a blackjack, a win, the stake back, a loss.
+static func result_sound(won: int, staked: int, natural: bool) -> StringName:
+	if won > staked:
+		return &"bj_blackjack" if natural else &"bj_win"
+	return &"bj_push" if won == staked and won > 0 else &"bj_lose"
 
 
 ## A ranch push of result lines lands here and is not printed: the felt tells it.

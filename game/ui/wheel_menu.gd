@@ -362,7 +362,7 @@ func _on_landed(segment: int) -> void:
 		_history.pop_back()
 	_sound_call(&"play", [&"wheel_settle"])
 	if _won > 0:
-		_sound_call(&"play", [&"slots_win"])
+		_sound_call(&"play", [&"wheel_win"])
 	if _won <= 0:
 		_held_chips = -1
 

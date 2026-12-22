@@ -194,6 +194,7 @@ const SlotsScript := preload("res://systems/slots.gd")
 const WheelScript := preload("res://systems/wheel.gd")
 const RainboomScript := preload("res://systems/rainboom.gd")
 const CloudDropScript := preload("res://systems/cloud_drop.gd")
+const GemDigScript := preload("res://systems/gem_dig.gd")
 const BlackjackScript := preload("res://systems/blackjack.gd")
 const BlackjackRoundScript := preload("res://systems/blackjack_round.gd")
 const CasinoMenuScript := preload("res://ui/casino_menu.gd")
@@ -610,6 +611,7 @@ var rnl_world: RnlWorld = null
 @onready var blackjack_menu: CanvasLayer = $BlackjackMenu
 @onready var rainboom_menu: CanvasLayer = get_node_or_null(^"RainboomMenu")
 @onready var cloud_drop_menu: CanvasLayer = get_node_or_null(^"CloudDropMenu")
+@onready var gem_dig_menu: CanvasLayer = get_node_or_null(^"GemDigMenu")
 @onready var prize_menu: CanvasLayer = get_node_or_null(^"PrizeMenu")
 @onready var show_menu: CanvasLayer = get_node_or_null(^"ShowMenu")
 @onready var race_track: Node3D = $Strip/Track
@@ -1082,7 +1084,7 @@ func _ready() -> void:
 	# behind it. set() by name for the reason _bind_build_menu() gives: a menu whose script
 	# failed to parse is a FAILED check in _report(), not a boot that dies here.
 	for menu: CanvasLayer in [build_menu, market_menu, pause_menu, depot_menu, casino_menu,
-			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu,
+			slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, gem_dig_menu, prize_menu,
 			show_menu]:
 		if menu != null:
 			menu.set("can_open", func() -> bool: return false)
@@ -2080,6 +2082,14 @@ func _build_world_state() -> WorldState:
 ## both mean the same thing to the sky and to the HUD, so both go through one place. A
 ## second apply() mid ramp is continuous by construction (see SkyRig.apply), so the pair
 ## bends the light rather than fighting over it.
+static func quota_call(status: Dictionary, dusk: bool) -> String:
+	var need := int(status.get("quota", 0))
+	var left := need - int(status.get("delivered", 0))
+	if need <= 0 or left <= 0 or bool(status.get("closed", false)):
+		return ""
+	return "%d short. At dawn they take a pony." % left if dusk else "Today they want %d. Due by dawn." % need
+
+
 func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.DAWN:
 		_post_pending_postcards()
@@ -2096,6 +2106,13 @@ func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.NIGHT and _game_state != null:
 		_escape_artists()
 	_on_world_changed()
+	# WHAT IS OWED TODAY, SAID WHEN IT MATTERS (N36): at dawn what they want, at dusk what is
+	# missing and what it costs. After the night's reckoning, which sets the new day's.
+	if _phase == WorldStateScript.Phase.DAWN or _phase == WorldStateScript.Phase.DUSK:
+		var says := quota_call(_game_state.ledger.quota_status(_world.cycle_index()),
+			_phase == WorldStateScript.Phase.DUSK) if _game_state != null and _world != null and not act_one() else ""
+		if not says.is_empty():
+			_toast(says)
 	if _phase == WorldStateScript.Phase.DAWN and _game_state != null:
 		_escapees_come_home()
 		_depot_cart()
@@ -2443,7 +2460,7 @@ func _bind_casino_menus() -> void:
 			casino_menu.connect(pair[0], pair[1])
 
 	for table: CanvasLayer in [slots_menu, wheel_menu, blackjack_menu, rainboom_menu,
-			cloud_drop_menu]:
+			cloud_drop_menu, gem_dig_menu]:
 		if table == null or not table.has_method("open"):
 			continue
 		table.set("can_open",
@@ -2479,6 +2496,11 @@ func _bind_casino_menus() -> void:
 				["ball_landed", _on_cloud_drop_landed]]:
 			if not cloud_drop_menu.is_connected(pair[0], pair[1]):
 				cloud_drop_menu.connect(pair[0], pair[1])
+	if gem_dig_menu != null and gem_dig_menu.has_signal("dig_requested"):
+		for pair in [["dig_requested", _on_gem_dig_requested], ["bed_picked", _on_gem_dig_bed],
+				["cash_out_requested", _on_gem_dig_cash_out], ["walked_away", _on_gem_dig_left]]:
+			if not gem_dig_menu.is_connected(pair[0], pair[1]):
+				gem_dig_menu.connect(pair[0], pair[1])
 
 	if race_menu != null and race_menu.has_method("open"):
 		race_menu.set("can_open",
@@ -2523,7 +2545,7 @@ func enforce_casino_ban() -> bool:
 	if casino_can_enter():
 		return false
 	var shut := false
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, gem_dig_menu, prize_menu]:
 		if menu == null or not menu.has_method("is_open") or not menu.is_open():
 			continue
 		menu.call("close")
@@ -3106,7 +3128,7 @@ func _bind_pause_menu() -> void:
 ## what keeps the two directions from drifting apart again.
 func _no_menu_but(menu: CanvasLayer, over_talk := false) -> bool:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu,
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, gem_dig_menu, prize_menu,
 			letter_panel, morning_card, show_menu]:
 		if other == menu or other == null:
 			continue
@@ -3231,7 +3253,7 @@ func _apply_player_look() -> void:
 ## What is holding the screen, by name, or "" (the human bot and the pacing log ask).
 func blocking_menu() -> String:
 	for other in [build_menu, market_menu, pause_menu, depot_menu, creation_screen,
-			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu, letter_panel,
+			casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, gem_dig_menu, prize_menu, letter_panel,
 			morning_card, show_menu]:
 		# The morning card pauses the world too (it was missing here, so the bots read "no
 		# menu" and walked in place under it for 80 minutes: optimizer_6, OVERHAUL M3).
@@ -3480,9 +3502,7 @@ func play_twist() -> void:
 	var close := face + fwd * 2.7 + side * 0.5 + Vector3(0, 0.2, 0)
 	var look_close := face + Vector3(0, -0.05, 0)
 	var hidden := StageActor.clear_view(self, [wide_from, wide_to, close], face, [cart, player])
-	var score := get_tree().root.get_node_or_null(^"Music")
-	if score != null and score.has_method("scene_dip"):
-		score.call("scene_dip", true)
+	_music_dip(true)
 	await Cinematic.shared(get_tree()).play([
 		{"from": wide_from, "to": wide_to, "look": cp + Vector3(0, 1.0, 0),
 			"look_to": face, "time": 4.0, "fov": 50.0},
@@ -3500,8 +3520,26 @@ func _maybe_end_preview() -> void:
 	# Not in headless test runs: the suite sleeps ranches through many days.
 	if _game_state == null or _world == null or DisplayServer.get_name() == "headless":
 		return
-	if not PreviewEndCard.due(_world.cycle_index() + 1, _game_state.story.has_flag("preview_end")):
+	if _preview_end_waiting \
+			or not PreviewEndCard.due(_world.cycle_index() + 1, _game_state.story.has_flag("preview_end")):
 		return
+	_preview_end_waiting = true
+	print("PREVIEW_END_DUE")
+	var wait := PreviewEndCard.Wait.new()
+	while true:
+		await get_tree().create_timer(0.25, false).timeout
+		if not wait.tick(0.25, _free_for_the_end()):
+			continue
+		# A small lead-up: the music sinks and a cart rolls up. Walk into a door now and it waits.
+		_music_dip(true)
+		_sound_call(&"play", [&"hoof_wood"])
+		_toast("A cart, behind Sunny Acres...")
+		await get_tree().create_timer(3.5, false).timeout
+		if _free_for_the_end():
+			break
+		_music_dip(false)
+		wait.held = 0.0
+	_preview_end_waiting = false
 	_game_state.story.set_flag("preview_end")
 	save_game()
 	print("PREVIEW_TWIST day %d" % (_world.cycle_index() + 1))
@@ -3510,10 +3548,30 @@ func _maybe_end_preview() -> void:
 	if _preview_end == null:
 		_preview_end = (load("res://ui/preview_end_card.gd") as GDScript).new()
 		add_child(_preview_end)
-		_preview_end.keep_playing.connect(func() -> void: get_tree().paused = false)
+		_preview_end.keep_playing.connect(func() -> void:
+			get_tree().paused = false
+			_music_dip(false))
 		_preview_end.quit_game.connect(_on_pause_quit)
 	get_tree().paused = true
 	_preview_end.open()
+
+
+var _preview_end_waiting := false
+
+
+## Outside, awake, no menu, talk, film, race or pony's game round her (N58).
+func _free_for_the_end() -> bool:
+	if player == null or happenings == null or _sleeping or not happenings.out_and_free():
+		return false
+	if race_track != null and bool(race_track.call("is_running")):
+		return false
+	return hunt == null or hunt.encounters == null or hunt.encounters.busy_near(player) == null
+
+
+func _music_dip(on: bool) -> void:
+	var score := get_tree().root.get_node_or_null(^"Music")
+	if score != null and score.has_method("scene_dip"):
+		score.call("scene_dip", on)
 
 
 func _on_pause_quit() -> void:
@@ -4621,6 +4679,91 @@ func _on_cloud_drop_landed(id: int) -> void:
 	settle_cloud_drop(id)
 
 
+# --- Gem Dig (playtest 2026-12-21 N60) -----------------------------------------------------------
+
+## THE ROUND IN THE GARDEN: the stake out of her purse, where the parasprites are (dealt before
+## she touched a bed, systems/gem_dig.gd) and the beds dug so far. A stake of 0 is no round.
+var _dig_stake := 0
+var _dig_bugs: Array[int] = []
+var _dig_open: Array[int] = []
+
+
+func play_gem_dig(stake: int, bugs: int) -> Dictionary:
+	if _game_state == null or _dig_stake > 0 or bugs < GemDigScript.MIN_BUGS \
+			or bugs > GemDigScript.MAX_BUGS or not _can_stake(stake) or not _take_stake(stake):
+		return {"ok": false}
+	_dig_stake = stake
+	_dig_bugs = GemDigScript.deal(_casino_rng, bugs)
+	_dig_open = []
+	_tell_gem_dig(&"show_deal", [stake, bugs])
+	return {"ok": true}
+
+
+## She dug `bed`. A gem lifts what she can take (the top of the ladder pays by itself); a parasprite ends
+## the round. Returns {"ok", "gem", "won"}.
+func dig_gem(bed: int) -> Dictionary:
+	if _dig_stake <= 0 or bed < 0 or bed >= GemDigScript.TILES or bed in _dig_open:
+		return {"ok": false, "gem": false, "won": 0}
+	if bed in _dig_bugs:
+		var lost := GemDigScript.multiplier(_dig_bugs.size(), _dig_open.size())
+		_dig_stake = 0
+		_tell_gem_dig(&"show_bug", [bed, _dig_bugs])
+		_hall_react(&"groan", lost)
+		return {"ok": true, "gem": false, "won": 0}
+	_dig_open.append(bed)
+	_tell_gem_dig(&"show_gem", [bed, _dig_open.size()])
+	if _dig_open.size() >= GemDigScript.most(_dig_bugs.size()):
+		return {"ok": true, "gem": true, "won": int(cash_out_gem_dig()["won"])}
+	return {"ok": true, "gem": true, "won": 0}
+
+
+func cash_out_gem_dig() -> Dictionary:
+	if _dig_stake <= 0 or _dig_open.is_empty():
+		return {"ok": false, "won": 0}
+	var won: int = GemDigScript.payout(_dig_stake, _dig_bugs.size(), _dig_open.size())
+	_dig_stake = 0
+	_pay_winnings(won)
+	_tell_gem_dig(&"show_take", [won, _dig_bugs])
+	_hall_react(&"cheer", GemDigScript.multiplier(_dig_bugs.size(), _dig_open.size()))
+	return {"ok": true, "won": won}
+
+
+## A round she walked away from (or a save, or the window closing): what is dug is hers, and a
+## garden she never touched hands the stake back. Returns the bits paid.
+func settle_open_gem_dig() -> int:
+	if _dig_stake <= 0:
+		return 0
+	if not _dig_open.is_empty():
+		return int(cash_out_gem_dig()["won"])
+	var back := _dig_stake
+	_dig_stake = 0
+	_pay_winnings(back)
+	return back
+
+
+func _tell_gem_dig(method: StringName, args: Array) -> void:
+	if gem_dig_menu != null and gem_dig_menu.has_method(method):
+		gem_dig_menu.callv(method, args)
+	_refresh_casino_menus()
+
+
+func _on_gem_dig_requested(stake: int, bugs: int) -> void:
+	_novelty("mechanic", "first_casino", "First game at the casino")
+	play_gem_dig(stake, bugs)
+
+
+func _on_gem_dig_bed(bed: int) -> void:
+	dig_gem(bed)
+
+
+func _on_gem_dig_cash_out() -> void:
+	cash_out_gem_dig()
+
+
+func _on_gem_dig_left() -> void:
+	settle_open_gem_dig()
+
+
 ## RUN A RACE. Returns {"ok": bool, "field": Array, "result": Dictionary, "odds": float}.
 ##
 ## BACK ANY RUNNER (plan 2026-12-08 C1; a friend "could only bet on Cheerilee"). `uid` is the
@@ -4768,7 +4911,10 @@ func _on_race_finished(_order: Array, winner: int) -> void:
 	_refresh_casino_menus()
 	_sound_call(&"stop_loop", [&"race_gallop"])
 	_sound_call(&"stop_loop", [&"race_crowd_loop"])
-	_sound_call(&"play", [&"race_cheer"])
+	# The crowd roars for HER winner; anyone else's gets the bell at the wire (N61).
+	_sound_call(&"play", [&"race_win" if won > 0 else &"race_wire"])
+	if won > 0:
+		_sound_call(&"play", [&"race_cheer"])
 	race_settled.emit(won, winner)
 	_clear_race_bet()
 
@@ -4851,6 +4997,7 @@ func _notification(what: int) -> void:
 		refund_open_race()
 		refund_open_rainboom()
 		settle_open_cloud_drops()
+		settle_open_gem_dig()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		# THE GAMEPLAY TAB'S "Pause when the window loses focus": alt-tab away and the ranch
 		# waits under the pause menu instead of running on without her.
@@ -4872,7 +5019,7 @@ func _on_race_requested(uid: StringName, stake: int, lane: int) -> void:
 
 
 func _refresh_casino_menus() -> void:
-	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, prize_menu]:
+	for menu: CanvasLayer in [casino_menu, slots_menu, wheel_menu, blackjack_menu, race_menu, rainboom_menu, cloud_drop_menu, gem_dig_menu, prize_menu]:
 		if menu != null and menu.has_method("refresh"):
 			menu.call("refresh")
 
@@ -4917,6 +5064,8 @@ func _on_room_requested(row: int) -> void:
 			_open_table(rainboom_menu)
 		CasinoMenuScript.Row.CLOUD_DROP:
 			_open_table(cloud_drop_menu)
+		CasinoMenuScript.Row.GEM_DIG:
+			_open_table(gem_dig_menu)
 
 
 ## Close the lobby and open one table over the top of it. Closing first, and not after, so
@@ -4945,6 +5094,8 @@ func get_table_menu(row: int) -> CanvasLayer:
 			return rainboom_menu
 		CasinoMenuScript.Row.CLOUD_DROP:
 			return cloud_drop_menu
+		CasinoMenuScript.Row.GEM_DIG:
+			return gem_dig_menu
 	return null
 
 
@@ -6859,6 +7010,7 @@ func _sync_game_state() -> void:
 	refund_open_race()
 	refund_open_rainboom()
 	settle_open_cloud_drops()
+	settle_open_gem_dig()
 	var owned: Array[PonyInstance] = []
 	var seen := {}
 	var beam: Node3D = player.get_magic_beam()
@@ -7859,6 +8011,8 @@ func _open_palace_station(id: String) -> bool:
 			return rainboom_menu != null and bool(rainboom_menu.call("open"))
 		"cloud_drop":
 			return cloud_drop_menu != null and bool(cloud_drop_menu.call("open"))
+		"gem_dig":
+			return gem_dig_menu != null and bool(gem_dig_menu.call("open"))
 	return false
 
 
@@ -11594,7 +11748,10 @@ func _update_pantry_chip(delta: float) -> void:
 	# (Sunny Acres Homes, docs/CORE_LOOP.md): Days 1 and 2 show no debt and no Requisition;
 	# the ledger keeps both underneath for Day 3 to reveal.
 	if hud.has_method("set_debt") and _game_state != null and _world != null:
-		hud.set_debt({} if act_one() else _game_state.ledger.quota_status(_world.cycle_index()))
+		var status: Dictionary = {} if act_one() else _game_state.ledger.quota_status(_world.cycle_index())
+		if not status.is_empty():
+			status["day_part"] = fposmod(_world.elapsed(), WorldStateScript.CYCLE_SECONDS) / WorldStateScript.CYCLE_SECONDS
+		hud.set_debt(status)
 
 
 ## ACT ONE (Days 1 and 2): the Depot is Sunny Acres Homes and nothing menacing is on screen

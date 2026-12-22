@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://ui/letter_panel.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://ui/rainboom_menu.tscn" id="rainboom_menu"]
 [ext_resource type="PackedScene" path="res://ui/cloud_drop_menu.tscn" id="cloud_drop_menu"]
+[ext_resource type="PackedScene" path="res://ui/gem_dig_menu.tscn" id="gem_dig_menu"]
 [ext_resource type="PackedScene" path="res://ui/prize_menu.tscn" id="prize_menu"]
 [ext_resource type="PackedScene" path="res://ui/show_menu.tscn" id="show_menu"]
 [ext_resource type="Script" path="res://world/mailbox.gd" id="25"]
@@ -408,6 +409,8 @@ collision_mask = 15
 [node name="RainboomMenu" parent="." instance=ExtResource("rainboom_menu")]
 
 [node name="CloudDropMenu" parent="." instance=ExtResource("cloud_drop_menu")]
+
+[node name="GemDigMenu" parent="." instance=ExtResource("gem_dig_menu")]
 
 [node name="PrizeMenu" parent="." instance=ExtResource("prize_menu")]
 

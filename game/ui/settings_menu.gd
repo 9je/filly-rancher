@@ -71,7 +71,9 @@ var _info_body: Label
 var _info_icon: TabIcon
 var _info_changed: Label
 var _info_default: Label
-var _info_how: HBoxContainer
+var _info_how: HFlowContainer
+## What _info_how reads now: rebuilt only when it changes.
+var _how_shown: Array = []
 var _defaults: Settings = null
 var _bar_buttons: Array[Button] = []
 var _apply_button: Button
@@ -225,6 +227,13 @@ func revert() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.relative != Vector2.ZERO:
+		if not _pointing:
+			_pointing = true
+			_point_at_hovered.call_deferred()
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		_pointing = false
 	if _capturing != &"":
 		_capture_input(event)
 		get_viewport().set_input_as_handled()
@@ -246,6 +255,32 @@ func _input(event: InputEvent) -> void:
 		MenuStyleScript.tick_back()
 		request_close()
 		get_viewport().set_input_as_handled()
+
+
+## THE POINTER HAS THE SAY ONLY WHILE IT MOVES (playtest 2026-12-21 N7: "buggy and flickery
+## selecting settings"). Godot says "mouse entered" when a row slides under a still pointer
+## too, so the keyboard's own scrolling handed the pick to whatever came to lie there.
+var _pointing := false
+
+
+## `c` was entered by the pointer: it takes the ring, and the page stays where it is (following
+## the focus dragged it under the pointer, which entered the next row, and so on).
+func _point_at(c: Control) -> void:
+	if not _pointing or c.has_focus() or _capturing != &"" \
+			or (_modal.visible and not _modal.is_ancestor_of(c)):
+		return
+	_scroll.follow_focus = false
+	c.grab_focus()
+	_scroll.follow_focus = true
+
+
+func _point_at_hovered() -> void:
+	var c: Node = get_viewport().gui_get_hovered_control() if is_inside_tree() else null
+	while c != null and c != self:
+		if c is Row or (c is Button and (c as Button).has_meta(&"points")):
+			_point_at(c as Control)
+			return
+		c = c.get_parent()
 
 
 ## Q/E on the keyboard, LB/RB on a pad: the tab to the left or right, from anywhere.
@@ -861,13 +896,21 @@ func _show_info(row: Row) -> void:
 
 
 func _set_how(how: Array) -> void:
+	if how == _how_shown:
+		return
+	_how_shown = how
 	for c in _info_how.get_children():
 		_info_how.remove_child(c)
 		c.queue_free()
 	for pair: Array in how:
-		_info_how.add_child(_keycap(String(pair[0]), false))
+		# A key and its word wrap as one.
+		var both := HBoxContainer.new()
+		both.add_theme_constant_override("separation", 8)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.add_child(_keycap(String(pair[0]), false))
 		if not String(pair[1]).is_empty():
-			_info_how.add_child(_label(String(pair[1]) + "   ", SMALL_PX, CREAM_DIM))
+			both.add_child(_label(String(pair[1]) + "   ", SMALL_PX, CREAM_DIM))
+		_info_how.add_child(both)
 
 
 func _show_info_for_tab() -> void:
@@ -965,9 +1008,7 @@ func _build() -> void:
 		b.focus_entered.connect(func() -> void:
 			if _tab != i:
 				_show_tab(i, true))
-		b.mouse_entered.connect(func() -> void:
-			if not _modal.visible and _capturing == &"":
-				b.grab_focus())
+		# No focus on hover: focus turns the page, and the pointer crosses the tabs on its way.
 		tabs.add_child(b)
 		_tab_buttons.append(b)
 
@@ -1082,8 +1123,11 @@ func _build_info_card() -> Control:
 	rule.custom_minimum_size = Vector2(0, 2)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(rule)
-	_info_how = HBoxContainer.new()
-	_info_how.add_theme_constant_override("separation", 8)
+	# It wraps: one line of "Enter rebind Backspace reset" widened the card and squeezed every
+	# row beside it, so the page jumped sideways from row to row (N7).
+	_info_how = HFlowContainer.new()
+	_info_how.add_theme_constant_override("h_separation", 8)
+	_info_how.add_theme_constant_override("v_separation", 8)
 	_info_how.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_info_how)
 	return card
@@ -1250,9 +1294,8 @@ func _make_button(text: String, primary: bool) -> Button:
 	b.add_theme_font_size_override("font_size", MenuStyle.font_px(ROW_PX))
 	b.add_theme_constant_override("outline_size", 0)
 	_style_bar_button(b, primary, true)
-	b.mouse_entered.connect(func() -> void:
-		if _capturing == &"" and (not _modal.visible or _modal.is_ancestor_of(b)):
-			b.grab_focus())
+	b.set_meta(&"points", true)
+	b.mouse_entered.connect(_point_at.bind(b))
 	return b
 
 
@@ -1303,6 +1346,9 @@ class Row extends Button:
 	var _next: Arrow
 	var _pips: Pips
 	var _caps: HBoxContainer
+	var _plain: StyleBox
+	var _lit: StyleBox
+	var _caps_shown: Array[String] = []
 
 	func setup(owner_menu: SettingsMenu, k: StringName, text_: String, kind_: int, desc: String) -> void:
 		menu = owner_menu
@@ -1315,8 +1361,10 @@ class Row extends Button:
 		focus_mode = Control.FOCUS_ALL
 		custom_minimum_size = Vector2(0, ROW_HEIGHT)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		add_theme_stylebox_override(&"normal", SettingsMenu.flat_box(PLUM_ROW, Color(1, 1, 1, 0.0), 0, 16))
-		add_theme_stylebox_override(&"hover", SettingsMenu.flat_box(PLUM_ROW_HOVER, Color(1, 1, 1, 0), 0, 16))
+		_plain = SettingsMenu.flat_box(PLUM_ROW, Color(1, 1, 1, 0.0), 0, 16)
+		_lit = SettingsMenu.flat_box(PLUM_ROW_HOVER, Color(1, 1, 1, 0), 0, 16)
+		add_theme_stylebox_override(&"normal", _plain)
+		add_theme_stylebox_override(&"hover", _lit)
 		add_theme_stylebox_override(&"pressed", SettingsMenu.flat_box(PLUM_ROW_HOVER, Color(1, 1, 1, 0), 0, 16))
 		add_theme_stylebox_override(&"focus", SettingsMenu.focus_box(16))
 		var h := HBoxContainer.new()
@@ -1401,12 +1449,14 @@ class Row extends Button:
 		pressed.connect(func() -> void: menu._activate(key))
 		focus_entered.connect(func() -> void:
 			_name_label.add_theme_color_override("font_color", GOLD)
+			# Lit while picked, not while hovered: crossing the row's own arrows and slider
+			# is leaving the row to Godot, and it blinked.
+			add_theme_stylebox_override(&"normal", _lit)
 			menu._show_info(self))
 		focus_exited.connect(func() -> void:
+			add_theme_stylebox_override(&"normal", _plain)
 			_name_label.add_theme_color_override("font_color", CREAM))
-		mouse_entered.connect(func() -> void:
-			if not menu._modal.visible and menu._capturing == &"":
-				grab_focus())
+		mouse_entered.connect(func() -> void: menu._point_at(self))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"ui_left", true):
@@ -1447,10 +1497,13 @@ class Row extends Button:
 				_switch.on = on
 				_switch.queue_redraw()
 			Kind.KEY, Kind.INFO:
+				var caps := menu._key_caps(key)
+				if caps == _caps_shown:
+					return
+				_caps_shown = caps
 				for c in _caps.get_children():
 					_caps.remove_child(c)
 					c.queue_free()
-				var caps := menu._key_caps(key)
 				for i in caps.size():
 					if caps[i].is_empty():
 						continue

@@ -460,3 +460,15 @@ func test_a_one_shot_started_under_pause_plays_out_on_a_pausable_voice() -> void
 	assert_true(advanced,
 		"a one shot started under pause must actually advance, not sit frozen at 0")
 	get_tree().paused = false
+
+
+## N61 (playtest 2026-12-21): "Casino cheer happens at too many other points we need unique
+## sounds". No table plays the crowd's cheer or another table's win.
+func test_every_table_has_its_own_sounds_and_none_plays_the_cheer() -> void:
+	var own := {"blackjack": "bj_", "cloud_drop": "cloud_", "wheel": "wheel_", "rainboom": "boom_",
+		"gem_dig": "dig_"}
+	for table: String in own:
+		var src := FileAccess.get_file_as_string("res://ui/%s_menu.gd" % table)
+		assert_false(src.contains("race_cheer"), table)
+		assert_false(src.contains("slots_win"), table)
+		assert_true(src.contains('&"' + String(own[table])), table)
