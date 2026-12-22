@@ -1262,3 +1262,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Laughing eyes curve up** on every pony (owner 2026-12-22: "All the laugh eyes are a little weird mouth too"). The Mane Six models got their own HappyEyes shape, a dark mouth, a pink tongue, and top teeth on a grin or laugh only. Laughing mouths open a little less.
 - **Rainbow Dash dares you with a cocky grin** (new face "cocky"); the old smirk only lifted the corner the camera could not see.
 - **Seagulls scene:** "You know why we're here?" is cut (owner 2026-12-22); Maud's one line, then silence. Maud walks in from the side, where your own pony no longer hides her. The film's audio is not used: it would sound pasted in, and the joke is Maud's flat delivery.
+- **Half-moved things put right (2026-12-22):** Spike and the Pony Show stand kept their old x when the homestead moved to the valley, so he hung over the river in town and the stand was inside the town hall. Both are home now; the stand is beside the farmhouse, clear of its door.
+- **Blinks:** repainted ponies (yours, townsfolk, Drifters) blink in the coat they wear, not the donor model's.
+- **Strip:** the paving runs up to the Palace wall; the hard green band is gone. The plaza's red flags are a softer red.

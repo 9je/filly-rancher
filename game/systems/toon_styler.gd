@@ -389,6 +389,21 @@ static func _with_sibling_texture(src: StandardMaterial3D, root: Node) -> Standa
 
 
 
+## The coat a body surface WEARS: a repainted pony's (player, townsfolk, Drifter: pony_paint.gd)
+## own color, not that of the model she was built from, which gave her blank gray blinks
+## (2026-12-22). Alpha 0 when this surface is not a body.
+static func worn_coat(mi: MeshInstance3D, surface: int) -> Color:
+	var src := mi.mesh.surface_get_material(surface) as StandardMaterial3D
+	if src == null or src.resource_name.get_slice(".", 0) != "body":
+		return Color(0, 0, 0, 0)
+	var worn := mi.get_active_material(surface) as ShaderMaterial
+	if worn != null and worn.has_meta(&"recolored"):
+		var c: Variant = worn.get_shader_parameter(&"albedo")
+		if c is Color:
+			return Color(c, 1.0)
+	return Color(coat_of(src.albedo_texture, src.albedo_color), 1.0)
+
+
 ## Her coat colour: the commonest colour of her `body` texture (the barrel covers most of it),
 ## or the material's flat colour. Cached per texture.
 static func coat_color(root: Node) -> Color:

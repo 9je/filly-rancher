@@ -336,7 +336,7 @@ const MAILBOX_RADIUS := 2.6
 
 ## THE PONY SHOW'S STAND (OVERHAUL M5): a winners' podium and its sign in the square, across
 ## the Home path from the request board, clear of it. E opens the show from SHOW_RADIUS of the podium's middle.
-const SHOW_STAND_AT := Vector3(4.8, 0.0, -12.6)
+const SHOW_STAND_AT := Vector3(9.4, 0.0, -13.4)
 const SHOW_RADIUS := 3.2
 ## Story vars: the day of her last show (int), today's result (dict) and her ribbons by place.
 const SHOW_DAY_VAR := "show_day"
@@ -7536,7 +7536,8 @@ func _stand_show_stand() -> void:
 	body.collision_mask = 0
 	add_child(body)
 	var y := float(terrain.call("height_at", RnlLayout.home(SHOW_STAND_AT).x, RnlLayout.home(SHOW_STAND_AT).z)) if terrain != null else 0.0
-	body.global_position = Vector3(SHOW_STAND_AT.x, y, RnlLayout.home(SHOW_STAND_AT).z)
+	# Both x and z: with only z moved it stood inside the town hall's gallery (2026-12-22).
+	body.global_position = Vector3(RnlLayout.home(SHOW_STAND_AT).x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
 	body.add_to_group(&"lens_hide")
 	for step: Array in SHOW_STEPS:
@@ -11982,7 +11983,8 @@ func _setup_spike() -> void:
 	spike = SpikeActorScript.new()
 	spike.name = "Spike"
 	var y := float(terrain.call("height_at", RnlLayout.home(SPIKE_AT).x, RnlLayout.home(SPIKE_AT).z)) if terrain != null else 0.0
-	spike.position = Vector3(SPIKE_AT.x, y, RnlLayout.home(SPIKE_AT).z)
+	# Both x and z: with only z moved he hung over the river in town (2026-12-22).
+	spike.position = Vector3(RnlLayout.home(SPIKE_AT).x, y, RnlLayout.home(SPIKE_AT).z)
 	spike.rotation.y = deg_to_rad(20.0)
 	spike.player = player
 	add_child(spike)
