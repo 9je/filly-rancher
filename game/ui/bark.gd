@@ -27,4 +27,51 @@ static func pop(over: Node3D, text: String, secs := 2.6) -> Label3D:
 	tw.tween_interval(secs)
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
+	_say_it(over, text)
 	return l
+
+
+## HER OWN VOICE (2026-12-22): a bark with a recorded take is heard from where she stands, and
+## near you her mouth says it. The take is voice/proof/<pony id>/say_<the words>.wav; a bark with
+## none stays a bubble.
+static func take_for(id: StringName, text: String) -> String:
+	var slug := ""
+	for ch in text.to_lower():
+		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9"):
+			slug += ch
+		elif slug != "" and not slug.ends_with("_"):
+			slug += "_"
+	return "res://assets/audio/voice/proof/%s/say_%s.wav" % [id, slug.trim_suffix("_")]
+
+
+static func _say_it(over: Node3D, text: String) -> void:
+	var id: StringName = &""
+	if over.has_method("get_data"):
+		var data: Resource = over.call("get_data")
+		id = data.get("id") if data != null else &""
+	elif over.get("acting") != null:
+		id = over.get("id")
+	if id == &"":
+		return
+	var path := take_for(id, text)
+	if not ResourceLoader.exists(path):
+		return
+	var old := over.get_node_or_null(^"BarkVoice")
+	if old != null:
+		old.name = "BarkVoiceOld"
+		old.queue_free()
+	var v := AudioStreamPlayer3D.new()
+	v.name = "BarkVoice"
+	v.stream = load(path)
+	v.bus = &"Voice"
+	v.position = Vector3(0, 1.3, 0)
+	v.unit_size = 9.0
+	v.max_distance = 45.0
+	v.finished.connect(v.queue_free)
+	over.add_child(v)
+	v.play()
+	var env := PonyActing.envelope_of(path)
+	if over.has_method("talk"):
+		over.call("talk", env)
+	elif over.get("acting") != null:
+		(over.get("acting") as PonyActing).say_line(env)

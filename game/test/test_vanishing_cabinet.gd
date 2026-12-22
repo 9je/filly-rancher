@@ -103,11 +103,27 @@ func test_things_go_gray_one_at_a_time_and_a_save_keeps_them() -> void:
 	_cast()
 	assert_eq(cab.items(), 1)
 	assert_eq(cab._given.size(), 1, "the gray apple is on the stage")
-	assert_false(cab.finale_due(), "not the same day")
+	assert_false(cab.finale_due(), "not while there is daylight")
 	cab._ask()
 	assert_eq(cab.offer(player.global_position), "the daffodil")
 	cab.tick(DAY, 4)
-	assert_true(cab.finale_due(), "one thing is enough for tomorrow")
+	assert_true(cab.finale_due(), "one thing is enough, and it waits for you till tomorrow")
+	cab.tick(DAY, 3)
+
+
+func test_that_same_evening_she_vanishes_herself() -> void:
+	cab.tick(DAY, 3)
+	_cast()
+	cab._ask()
+	ranch._game_state.story.set_var("cab_items", 2)
+	ranch._game_state.story.set_var("cab_day", 3)
+	assert_not_null(cab._next)
+	player.global_position = cab.stage_at() + Vector3(-20, 0.5, 20)
+	cab.tick(DUSK, 3)
+	assert_true(cab.finale_due())
+	assert_eq(cab.state, Cabinet.READY)
+	assert_null(cab._next, "the stool is cleared")
+	assert_eq(cab.offer(cab.stage_at()), "")
 
 
 func test_the_bird_scene_can_be_skipped_and_ends_the_day() -> void:

@@ -1,12 +1,12 @@
 extends Node3D
 ## THE GREAT AND POWERFUL TRIXIE'S VANISHING CABINET (N62 "MORE GAMEPLAY, MORE STORY";
-## docs/STORY_SPINE.md). A story you act in, Days 3 to 6, on the open grass between your ranch
+## docs/STORY_SPINE.md). A story you act in, from Day 3, on the open grass between your ranch
 ## and town. Rockets over the field bring you there.
 ##
 ## DAY 3  Trixie has a new trick, bought cheap: a cabinet. You put the things in (E): an apple, a
 ##        daffodil, and then the little bluebird that was singing on the stool. What vanishes is
 ##        the color. The crowd loves it. It pays.
-## NEXT   Trixie vanishes TRIXIE. The doors shut, the latch drops by itself, a big jar on the side
+## DUSK   Trixie vanishes TRIXIE. The doors shut, the latch drops by itself, a big jar on the side
 ##        starts to fill, and she would like to come out now. Gallop into the cabinet (your run is
 ##        the button) till it breaks. Its purple planks come off, and under them it is a plain
 ##        gray crate with the sunny card on it, the one Sunny Acres ties on every pony it places.
@@ -161,9 +161,12 @@ func sent_off() -> bool:
 	return false
 
 
-## Tonight she vanishes herself: the day after the first things went in, and once a day.
+## She vanishes herself: the evening of the day the things went in (or the next day, if you were
+## not there for it), and once a day.
 func finale_due() -> bool:
-	return not broken() and items() > 0 and _day > _var("cab_day", -1) and _day != _var("cab_fail", -1)
+	if broken() or items() == 0 or _day == _var("cab_fail", -1):
+		return false
+	return _day > _var("cab_day", -1) or _phase == WorldStateScript.Phase.DUSK
 
 
 ## There is a thing on the stool today.
@@ -226,7 +229,11 @@ func tick(phase: int, day: int) -> void:
 				_intro()
 		else:
 			_ask()
-	elif state == REST and finale_due():
+	elif (state == REST or state == ASK) and finale_due():
+		# Evening: whatever was still on the stool has had its chance.
+		if _next != null:
+			_next.queue_free()
+			_next = null
 		state = READY
 	elif state == CLOSED and _alone and not broken() and _cab != null:
 		# Nopony is coming. It still hums, and it still breaks.
@@ -877,9 +884,10 @@ func _after(secs: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
-func _line(text: String) -> void:
+## `take` is her voice for it (assets/audio/voice/proof/trixie/cab_<take>.wav).
+func _line(take: String, text: String) -> void:
 	if her != null:
-		her.speak("trixie/cabinet", text, Cinematic.shared(get_tree()))
+		her.speak("trixie/cab_" + take, text, Cinematic.shared(get_tree()))
 
 
 # --- act one: what vanishes -----------------------------------------------------------------
@@ -902,7 +910,7 @@ func _intro() -> void:
 			"call": func() -> void:
 				her.clip(&"idle")
 				her.express(&"smug", 0.15)
-				_after(0.3, func() -> void: _line("Behold! Trixie's Vanishing Cabinet!"))},
+				_after(0.3, func() -> void: _line("behold", "Behold! Trixie's Vanishing Cabinet!"))},
 		{"from": cab + _front() * 5.2 + _right() * 1.6 + Vector3(0, 1.6, 0), "to": cab + _front() * 3.9 + _right() * 1.1 + Vector3(0, 1.4, 0),
 			"look": cab + Vector3(0, 1.25, 0), "time": 3.4, "fov": 42.0,
 			"call": func() -> void:
@@ -911,7 +919,7 @@ func _intro() -> void:
 					_doors_to(1.75, 0.5)
 					_kit(&"okay_sparkle")
 					_hum_on(-4.0))
-				_after(1.3, func() -> void: _line("Put something in. Anything!"))},
+				_after(1.3, func() -> void: _line("put", "Put something in. Anything!"))},
 	]
 	await _film(shots, stage_at() + Vector3(1.5, 1.2, 0))
 	_doors_to(1.75)
@@ -1080,7 +1088,7 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 				her.face(_p(Vector2(-0.4, 6.0)))
 				her.express(&"worried", 0.1)
 				_after(1.5, func() -> void: her.express(&"grin", 0.35))
-				_after(1.9, func() -> void: _line("Tomorrow! Trixie vanishes TRIXIE!"))},
+				_after(1.9, func() -> void: _line("tonight", "Tonight! Trixie vanishes TRIXIE!"))},
 	]
 	await _film(shots, cab + Vector3(0, 1.0, 0))
 	# However it ended: the bird on the stage with the others, the jar full, the doors open.
@@ -1125,7 +1133,7 @@ func _finale() -> void:
 				her.face(_p(Vector2(-0.6, 6.0)))
 				her.express(&"grin", 0.0)
 				_snd(&"roll", stage_at(), -3.0)
-				_after(0.4, func() -> void: _line("By demand! Trixie vanishes AGAIN!" if again else "And now... Trixie vanishes TRIXIE!"))},
+				_after(0.4, func() -> void: _line("again" if again else "now", "By demand! Trixie vanishes AGAIN!" if again else "And now... Trixie vanishes TRIXIE!"))},
 		# In she goes, chin up.
 		{"from": cab + f * 4.6 - r * 1.5 + Vector3(0, 1.55, 0), "to": cab + f * 4.2 - r * 1.35 + Vector3(0, 1.5, 0), "look": cab + f * 0.5 + Vector3(0, 1.15, 0), "time": 3.6, "fov": 50.0,
 			"call": func() -> void:
@@ -1160,7 +1168,7 @@ func _finale() -> void:
 				_rattle(3.0, 0.015)
 				_big.create_tween().tween_method(func(k: float) -> void: _big_jar(k), 0.0, 0.12, 3.0)
 				_after(0.9, func() -> void:
-					Cinematic.shared(get_tree()).line("Trixie would like to come out now.", TRIXIE))},
+					_line("out", "Trixie would like to come out now."))},
 	]
 	await _film(shots, cab + Vector3(0, 1.1, 0))
 	her.stop()
@@ -1345,7 +1353,7 @@ func _too_late(watch: bool) -> void:
 				"call": func() -> void:
 					her.express(&"worried", 0.2)
 					_after(1.3, func() -> void: her.express(&"happy", 0.3))
-					_after(1.6, func() -> void: _line("Ta... da?"))},
+					_after(1.6, func() -> void: _line("tada", "Ta... da?"))},
 		]
 		_stand_player(cab + f * 4.6 + r * 0.5, door)
 		await _film(shots, door + Vector3(0, 1.2, 0))
@@ -1401,7 +1409,7 @@ func _break() -> void:
 				_after(1.6, func() -> void:
 					her.create_tween().tween_property(her, "rotation:y", atan2(-f.x, -f.z), 0.4)
 					her.express(&"smug", 0.4))
-				_after(2.2, func() -> void: _line("...Trixie meant to do that."))})
+				_after(2.2, func() -> void: _line("meant", "...Trixie meant to do that."))})
 	else:
 		shots.append({"from": stage_at() + Vector3(0.9, 1.35, 3.0), "to": stage_at() + Vector3(0.7, 1.25, 2.6), "look": stage_at() + Vector3(0.1, 0.95, 0.1), "time": 3.4, "fov": 38.0, "dof": "look",
 			"call": func() -> void:

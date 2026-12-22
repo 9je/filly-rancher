@@ -101,7 +101,7 @@ func _run() -> void:
 	var day := 2 if part in ["one", "call"] else 3
 	if part in ["two", "late", "after"]:
 		story.call("set_var", "cab_items", 3)
-		story.call("set_var", "cab_day", 2)
+		story.call("set_var", "cab_day", 3 if part == "two" else 2)
 		story.call("set_flag", "cab_intro")
 	if part == "after":
 		story.call("set_flag", "cab_broken")
@@ -109,10 +109,10 @@ func _run() -> void:
 		story.call("set_var", "delivered_named_ids", ["trixie"])
 		story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["trixie"])
 	var world: Object = ranch.get("_world")
-	world.call("set_elapsed", 1200.0 * day + (690.0 if part == "after" else 330.0))
+	world.call("set_elapsed", 1200.0 * day + (690.0 if part in ["after", "two"] else 330.0))
 	cab = ranch.call("vanishing_cabinet")
 	var stage: Vector3 = cab.call("stage_at")
-	player.global_position = stage + Vector3(-8, 0.6, 30)
+	player.global_position = stage + Vector3(-9, 0.6, 14)
 	var d0 := stage - player.global_position
 	rig.call("reset_look", atan2(-d0.x, -d0.z))
 	t0 = Time.get_ticks_msec()

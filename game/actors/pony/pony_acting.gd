@@ -218,7 +218,7 @@ func is_talking() -> bool:
 ## ENV_RATE a second, smoothed so the jaw moves by syllables, not by waveform.
 static func envelope_of(path: String) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	var bytes := FileAccess.get_file_as_bytes(path)
+	var bytes := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	if bytes.size() < 44:
 		return out
 	var channels := bytes.decode_u16(22)

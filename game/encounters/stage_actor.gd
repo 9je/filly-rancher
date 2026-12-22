@@ -91,7 +91,7 @@ func glide(points: Array, seconds: float, trans: Tween.TransitionType = Tween.TR
 ## for as long as it lasts. Returns the take's length in seconds (0 if it is missing).
 func speak(take: String, text: String, cin: Cinematic = null) -> float:
 	var path := "res://assets/audio/voice/proof/%s.wav" % take
-	var env := PonyActing.envelope_of(ProjectSettings.globalize_path(path))
+	var env := PonyActing.envelope_of(path)
 	if env.is_empty():
 		# No recorded take yet (a pony whose voice is still to be picked): the line plays
 		# as a caption with her mouth moving to a made-up envelope, silent.
@@ -101,7 +101,7 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 	if stream != null:
 		var player := AudioStreamPlayer.new()
 		player.stream = stream
-		player.bus = &"Master"
+		player.bus = &"Voice"  # the Voice slider is hers too
 		add_child(player)
 		player.play()
 		player.finished.connect(player.queue_free)
