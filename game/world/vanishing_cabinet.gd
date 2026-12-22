@@ -1124,7 +1124,7 @@ func _finale() -> void:
 				_snd(&"roll", stage_at(), -3.0)
 				_after(0.4, func() -> void: _line("By demand! Trixie vanishes AGAIN!" if again else "And now... Trixie vanishes TRIXIE!"))},
 		# In she goes, chin up.
-		{"from": cab + f * 5.4 - r * 1.9 + Vector3(0, 1.7, 0), "to": cab + f * 4.6 - r * 1.5 + Vector3(0, 1.55, 0), "look": cab + f * 0.5 + Vector3(0, 1.15, 0), "time": 3.6, "fov": 44.0,
+		{"from": cab + f * 4.6 - r * 1.5 + Vector3(0, 1.55, 0), "to": cab + f * 4.2 - r * 1.35 + Vector3(0, 1.5, 0), "look": cab + f * 0.5 + Vector3(0, 1.15, 0), "time": 3.6, "fov": 50.0,
 			"call": func() -> void:
 				her.stop()
 				her.global_position = door + f * 1.1
@@ -1136,8 +1136,8 @@ func _finale() -> void:
 					her.clip(&"idle")
 					her.create_tween().tween_property(her, "rotation:y", CAB_YAW + PI, 0.35))
 				# Back against the far wall, or her nose is out through the doors.
-				_after(2.45, func() -> void:
-					her.create_tween().tween_property(her, "global_position", cab + Vector3(0, 0.15, 0) - f * 0.95, 0.25))
+				_after(2.6, func() -> void:
+					her.create_tween().tween_property(her, "global_position", cab + Vector3(0, 0.15, 0) - f * 0.95, 0.2))
 				_after(2.6, func() -> void:
 					_doors_to(0.0, 0.3)
 					_kit(&"rump_thud", -5.0))},

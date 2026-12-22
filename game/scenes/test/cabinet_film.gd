@@ -222,7 +222,21 @@ func _alone() -> void:
 
 
 func _after() -> void:
-	await _wait(9.0)
-	await _to(cab.call("stage_at") + Vector3(2.5, 0, 7.0), 1.0, 8.0)
-	await _wait(5.0)
+	await _wait(6.0)
+	await _to(cab.call("stage_at") + Vector3(2.5, 0, 9.0), 1.0, 8.0)
+	for m: Node in root.find_children("*", "VisualInstance3D", true, false):
+		var g := m as VisualInstance3D
+		var b := g.global_transform * g.get_aabb()
+		var c := b.get_center()
+		if g.is_visible_in_tree() and c.y > player.global_position.y + 5.0 and b.size.length() < 30.0 \
+				and Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length() < 60.0:
+			print("CAB up %s %s size %.1f" % [g.get_path(), c, b.size.length()])
+	# Her fireworks are over the stage: look up at them.
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.global_position = cab.call("stage_at") + Vector3(3.0, 1.4, 13.0)
+	cam.look_at(cab.call("stage_at") + Vector3(1.0, 6.5, 0))
+	cam.fov = 70.0
+	cam.current = true
+	await _wait(14.0)
 	_end()
