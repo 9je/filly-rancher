@@ -33,6 +33,9 @@ func _run() -> void:
 	var home := player.global_position
 	var last := _counts()
 	var seen := {}
+	var added: Array[String] = []
+	var view := {}
+	node_added.connect(func(n: Node) -> void: added.append("%s:%s" % [n.name, n.get_class()]))
 	_new_looks(seen)
 	for s in secs:
 		# A slow lap: out to a new place every five seconds, looking a new way each second.
@@ -47,7 +50,16 @@ func _run() -> void:
 		while Time.get_ticks_usec() - from < 1000000:
 			var f := Time.get_ticks_usec()
 			await process_frame
-			worst = maxf(worst, (Time.get_ticks_usec() - f) / 1000.0)
+			var ms := (Time.get_ticks_usec() - f) / 1000.0
+			worst = maxf(worst, ms)
+			if ms > 45.0:
+				print("COLD_SPIKE s=%d %.0f ms pipes=%s added=%s" % [s, ms, _counts(), " ".join(added.slice(-12))])
+				var vis := _in_view()
+				print("COLD_VIEW new: ", " ".join(vis.keys().filter(func(k: String) -> bool: return not view.has(k)).slice(0, 30)))
+				view = vis
+			elif s < 5:
+				view = _in_view()
+			added.clear()
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 			frames += 1
 		var now := _counts()
@@ -100,3 +112,23 @@ func _mats(n: Node) -> Array:
 		for i in (n as MeshInstance3D).mesh.get_surface_count():
 			out.append((n as MeshInstance3D).get_active_material(i))
 	return out.filter(func(m: Variant) -> bool: return m != null)
+
+
+## Every drawable in the camera's view right now, by path (what a spike may have just met).
+func _in_view() -> Dictionary:
+	var cam := root.get_camera_3d()
+	var planes := cam.get_frustum()
+	var out := {}
+	for n in root.find_children("*", "VisualInstance3D", true, false):
+		var v := n as VisualInstance3D
+		if not v.is_visible_in_tree():
+			continue
+		var box := v.global_transform * v.get_aabb()
+		var inside := true
+		for pl: Plane in planes:
+			if pl.distance_to(box.get_support(-pl.normal)) > 0.0:
+				inside = false
+				break
+		if inside:
+			out[str(root.get_path_to(v)).right(64) + ":" + v.get_class()] = true
+	return out

@@ -170,6 +170,18 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 			var x := bounds.position.x + bounds.size.x * (i + 0.5) / TOUR_GRID
 			var z := bounds.position.y + bounds.size.y * (j + 0.5) / TOUR_GRID
 			spots.append(Vector3(x, float(height_at.call(x, z)), z))
+	# Up close too: small parts are only drawn within a few metres (render_budget.gd), so the
+	# grid never met the pens' own (0.5 s the first time you turned to one).
+	for path: NodePath in [^"Plots", ^"PenPlots", ^"Buildings", ^"Attendants", ^"Strip"]:
+		var group := ranch.get_node_or_null(path)
+		for n: Node in (group.get_children() if group != null else []):
+			if not n is Node3D:
+				continue
+			var at := (n as Node3D).global_position
+			for side in 2:
+				cam.global_position = at + Vector3(5.0 if side == 0 else -5.0, 2.2, 4.0 if side == 0 else -4.0)
+				cam.look_at(at + Vector3(0, 0.8, 0))
+				await RenderingServer.frame_post_draw
 	for k in spots.size():
 		for yaw in 4:
 			cam.global_position = spots[k] + Vector3(0, 3.0, 0)
