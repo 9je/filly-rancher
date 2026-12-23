@@ -10,5 +10,5 @@ mkdir -p "$(dirname "$out")"
 i=$(ffmpeg -hide_banner -nostats -i "$1" -af "apad=pad_dur=0.5,ebur128" -f null - 2>&1 | grep -oP "^\s+I:\s+\K-?[\d.]+" | tail -1)
 g=$(python3 -c "print(round(max(-20,min(24,-18-($i))),1))")
 trim="silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.05"
-ffmpeg -v error -y -i "$1" -af "volume=${g}dB,$trim,areverse,$trim,areverse,alimiter=limit=0.89:level=false" -ac 1 -ar 32000 -c:a pcm_s16le "$out"
+ffmpeg -v error -y -i "$1" -af "volume=${g}dB,$trim,areverse,$trim,areverse,alimiter=limit=0.84:level=false" -ac 1 -ar 32000 -c:a pcm_s16le "$out"
 echo "TAKE $2 gain=${g} dB $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out") s"

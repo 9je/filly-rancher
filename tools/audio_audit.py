@@ -81,7 +81,9 @@ MAX_FRAMES = 2000
 
 
 def kind_of(path: Path) -> str:
-    parts = set(path.parts)
+    # Only what is below audio/: a checkout can live in a folder called "voice" itself.
+    whole = path.resolve().parts
+    parts = set(whole[len(whole) - whole[::-1].index("audio"):] if "audio" in whole else whole)
     if "voice" in parts:
         return "voice"
     if "ambient" in parts:

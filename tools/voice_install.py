@@ -19,4 +19,5 @@ for key, rows in seen.items():
     if best is None: print("WEAK", pony, key, rows[0][5], rows[0][-1]); continue
     subprocess.run(["bash", root + "/tools/voice_take.sh", os.path.abspath(f"{D}/{pony}/{best[1]}"), f"{pony}/{key}"], check=True, stdout=subprocess.DEVNULL); n += 1
     print("\t".join(["IN", pony] + best))
+# A hair under the ceiling (tools/audio_audit.py): -1 dBFS left some at -0.8 between the samples.
 print("INSTALLED", pony, tag, n, "of", len(seen))

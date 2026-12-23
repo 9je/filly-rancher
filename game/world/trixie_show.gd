@@ -175,7 +175,8 @@ func _house() -> void:
 	cab.set("state", 3)
 	state = WAITS_FOR_YOU
 	_set = Node3D.new()
-	add_child(_set)
+	# On her stage's own node: a film clears away whatever is not (vanishing_cabinet.gd _film()).
+	cab.add_child(_set)
 	_ropes = []
 	_rings = []
 	_cards = []

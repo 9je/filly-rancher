@@ -1433,3 +1433,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The first sick barn patient runs out onto the grass: in the barn's hall the camera and the posts made walking
   circles round her unreadable (seen in pictures).
 - Every story probe can now take a picture a second: --frames=<dir>, scratchpad/look.sh.
+
+## 2026-12-23 02:00 -- Seen on the screen, and Trixie's own story
+- The press rooms of the heist are seen from the side now (world/press_cam.gd), the pens from above without a roof (world/pen_cam.gd): from behind you, presses and your own line of ponies hid what you had to avoid. Right on the stick is right on the screen in both.
+- Gold paint had never been visible: a solid coat is drawn before the house it lies on. It is a blended coat now, over everything, windows showing through (shaders/gild.gdshader); the pens' own rails are painted too.
+- Voices in the game now: Trixie, Derpy, Pinkie (community voices), Maud, Tumble (VoxCPM2), the Mayor (ours). The first trials of Derpy's voice are in _archive/voice_derpy_trials.
+- Sound audit: a spoken line has its own rule (floor -42 dBFS), a scene's own noises none. Every take is held to -1.5 dBFS.
+- Trixie kept (world/trixie_show.gd): three evenings backstage. The front row waits for ponies who moved to Sunny Acres; five letters come, all alike; after her last rockets somepony claps, from under the grass. Trixie takes it as applause. After the machine is dead nopony claps. Then a show every dusk, for bits. Not on the Steward's route.

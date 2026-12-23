@@ -334,3 +334,5 @@ INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal i
 2026-12-23 00:30: OPEN HOUSE, the days after the heist (docs/HEIST.md); wt-factory merged. The full suite was re-run on 5b29cb0b (scratchpad/suite_slow.txt).
 
 2026-12-23 01:00: THE SICK BARN (docs/FIVE_HOURS.md, "Built for point 3"). Next of the kept favorites, in this order: Trixie, Octavia, Derpy.
+
+2026-12-23 02:00: ALL OF IT IS BEING LOOKED AT (the owner is asleep, the GPU is ours). `scratchpad/look.sh <tag> <probe> <DONE> <every s> <args>` makes pictures. Seen and fixed: the presses, the pens, both endings, the open house, gold paint, Tumble's tag, the sick barn, Trixie's shows (new). Not seen yet: the Mayor's tea, both other ways in, the jobs hole, lantern, cake, cello and cloud. Three helpers build caves (wt-caves), Appleloosa (wt-apple) and the beach (wt-beach); review and merge each. Voices: scratchpad/vl/batch.log and batch2.log, then `tools/voice_install.py`.
