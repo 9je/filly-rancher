@@ -112,6 +112,8 @@ func due() -> bool:
 		return false
 	if _phase == WorldStateScript.Phase.NIGHT:
 		return false
+	if ranch.has_method("_story_lead") and ranch.call("_story_lead") != null:
+		return false
 	var deep: Object = ranch.get("_deep")
 	if deep != null and _day < FIRST_DAY + 2:
 		var wood: Object = deep.get("story")
@@ -200,13 +202,14 @@ func _part() -> void:
 
 func _stand_out() -> void:
 	if maud == null and not sent(MAUD):
-		maud = StageActor.spawn(self, MAUD, _out(-0.5, -4.4))
+		# In front of the wall; once it is eaten, out of the way.
+		maud = StageActor.spawn(self, MAUD, _out(-0.5, -4.4) if not met() else _out(-2.2, -4.0))
 		maud.face(caves.get("MOUTH"))
 		maud.express(&"deadpan", 0.0)
 	if boulder == null:
 		boulder = GameProps.make(&"pet_rock")
 		add_child(boulder)
-		boulder.global_position = _out(0.8, -4.0)
+		boulder.global_position = _out(0.8, -4.0) if not met() else _out(-3.4, -3.6)
 		boulder.scale = Vector3.ONE * 1.6
 		boulder.rotation.y = PI * 0.5
 	if met() and spike == null:
@@ -420,6 +423,10 @@ func _wall() -> void:
 	if _story() != null:
 		_story().call("set_flag", MET)
 	spike.global_position = _out(2.4, -3.4)
+	if maud != null:
+		maud.global_position = _out(-2.2, -4.0)
+		maud.face(foot)
+	boulder.global_position = _out(-3.4, -3.6)
 	_busy = false
 	_part()
 	ranch.call("_place_player", _out(0.0, -3.0, 0.1), -PI * 0.5)
@@ -597,6 +604,11 @@ static func _anim_of(b: Node3D) -> AnimationPlayer:
 	return all[0] as AnimationPlayer if not all.is_empty() else null
 
 
+static func _now_in(b: Node3D) -> float:
+	var a := _anim_of(b)
+	return a.current_animation_position if a != null and a.current_animation != &"" else 0.0
+
+
 func _wear(b: Node3D, clip: StringName, pos: float) -> void:
 	var a := _anim_of(b)
 	if a == null or not a.has_animation(clip):
@@ -643,7 +655,7 @@ func _glasses(l: Vector3, _delta: float) -> void:
 			_me.global_position = caves.call("at", 8.0 + maxf(1.0, 3.6 - 0.6 * days), 121.0, 0.0)
 			var to := player.global_position - _me.global_position
 			_me.global_rotation = Vector3(0, atan2(-to.x, -to.z), 0)
-			_wear(_me, &"idle", _anim_of(_me).current_animation_position)
+			_wear(_me, &"idle", _now_in(_me))
 		else:
 			_turned(_me, 8.0)
 	elif l.z > 134.0 and l.z < 183.0:
@@ -725,7 +737,7 @@ func _faces() -> void:
 		var w := _late()
 		_wear(_me, w[3], w[4])
 	elif _hiding == _her:
-		_wear(_her, &"idle", _anim_of(_her).current_animation_position)
+		_wear(_her, &"idle", _now_in(_her))
 
 
 ## The light is on her. The second, third and fourth time she is quicker than it, once.
@@ -950,7 +962,7 @@ func _find_her() -> void:
 	var fm := func() -> Vector3: return marble.face_point()
 	var shots: Array = [
 		# A small gray pony and nine pebbles.
-		{"from": at.call(1.8, NOOK.y - 4.6, 1.9), "to": at.call(1.2, NOOK.y - 3.6, 1.5), "look": here + Vector3(0, 0.7, 0), "time": 3.4, "fov": 46.0},
+		{"from": at.call(2.4, NOOK.y - 6.2, 2.5), "to": at.call(1.7, NOOK.y - 5.2, 2.1), "look": here + Vector3(-0.6, 0.75, 0), "time": 3.6, "fov": 46.0},
 		{"time": 2.6, "fov": 34.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = fm.call()

@@ -2653,7 +2653,7 @@ func gray_valley() -> Node:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside")))
+		and not (_deep != null and bool(_deep.get("inside"))) and not (_caves != null and bool(_caves.get("inside")))
 
 
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
@@ -11751,7 +11751,7 @@ func _v1_tick(delta: float) -> void:
 			_last_one.call("tick", _world.phase(), _world.cycle_index())
 		var barn := get_node_or_null(^"Buildings/Barn") as Building
 		if barn != null and sky_rig != null and player != null:
-			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
+			sky_rig.call("set_under_roof", barn.contains_point(player.global_position) or _caves != null and bool(_caves.get("inside")))
 		if heist_board() != null:
 			_heist.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
@@ -13766,7 +13766,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing()
+	_guide_trail.visible = not Cinematic.is_playing() and not (_caves != null and bool(_caves.get("inside")))
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

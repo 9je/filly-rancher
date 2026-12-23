@@ -421,6 +421,13 @@ func _look(p: Vector3) -> void:
 	if now.distance_to(_last_look) < 0.003:
 		return
 	_last_look = now
+	# What stands before the glass, and again behind it, only while it can be seen from here.
+	for i in FOLDS.size():
+		var near := l.z > FOLDS[i].x - 62.0 and l.z < FOLDS[i].y + 22.0
+		if i < _front.size():
+			_front[i].visible = l.z < FOLDS[i].y + 46.0
+		if behind.has(i):
+			(behind[i] as Node3D).visible = near
 	for n in _outs:
 		n.visible = dark <= 0.0 and not inside
 	var sky: Object = ranch.get("sky_rig")
@@ -460,7 +467,7 @@ func _begin() -> void:
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
 	# Her body put together ahead (it took 90 ms on the spot).
 	PonyVisuals.order(load("res://data/ponies/marblepie.tres"))
-	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _split, _looking_room, _heart]
+	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart]
 	_steps.append_array(light.call("pieces"))
 	_steps.append_array(story.call("pieces"))
 	for i in GLASS.size():
@@ -729,8 +736,14 @@ func _old_workings() -> void:
 	for i in 6:
 		put(&"cv_track", 0.0, 1.0 + 4.0 * i, 0.0, 1.0, false, 0.02)
 	put(&"cv_cart", 0.0, 18.0, 0.06)
+
+
+func _old_roots() -> void:
 	for r: Array in [[-3.0, 9.0], [2.6, 12.5], [5.6, 17.0], [-5.4, 15.5], [-1.0, 21.0]]:
 		put(&"cv_roots", r[0], r[1], r[0], 1.3, false, roof(r[0], r[1]) - h(r[0], r[1]) + 0.2)
+
+
+func _old_ferns() -> void:
 	var ferns := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3

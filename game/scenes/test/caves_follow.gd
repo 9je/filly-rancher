@@ -141,6 +141,9 @@ func _run() -> void:
 		if int(light.get("_step")) <= s:
 			break
 	if int(light.get("_step")) >= n:
+		if from >= n:
+			player.global_position = caves.call("at", 0.0, 147.0, 0.3)
+			await create_timer(0.5).timeout
 		await _round(Vector2(0, 176))
 		for q: Array in [[0, 180], [0, 184], [0, 186]]:
 			await _walk(caves.call("place", Vector3(q[0], 0, q[1])))

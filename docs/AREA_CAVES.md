@@ -18,4 +18,12 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min, t
 
 **After.** Marble Pie is found nowhere else: she comes out and sits by the mine mouth. Each dawn a few gems in the caves are gray again; light them for gems. She is still in the Looking Room, and she is a little nearer the glass every day.
 
-**How it is built.** world/crystal_caves.gd the place; world/cave_light.gd the gems, beams, bridges and what wakes; world/caves_story.gd who and when. Models tools/blender_props/props_caves.py. Flags: caves_met, caves_lit (var, bits), caves_found.
+**How you get out.** Nothing shuts behind you: the tunnel is open both ways the whole time, and what is lit stays lit (caves_step), so walk out, sleep, save, come back, and the light is where you left it. A fall in the Split puts you back on the last firm ground. When Marble is found the old mine cart by her nook says "ride out", and the one in the first room "ride in", straight to the heart.
+
+**When it waits.** It does not begin at night, while another story is leading you (_story_lead), or on Days 5 and 6 while the Everfree is still open. Nothing of the valley's begins while you are inside (scene_free), and it does not rain in there.
+
+**Sound.** All made here (tools/synth/caves_sfx.py), nothing downloaded. Its own zone, ZONE_CAVES: a low bed of drips and far glass, no birds, no valley music. Every waking is one of five notes of one scale, so a chain of them is a tune; growing bridges climb; the heart runs the whole scale up into one chord, and only then does the night tune come in. It stops when you find Marble. She says "Mm-hmm." and that is all.
+
+**The same world** (docs/AREA_STYLE.md). The toon light and shared palette, the valley's rock, roots and ferns in the first room, gray crystal round the mine mouth outside. Ponies are never grayed by the cave: only rock and gems are.
+
+**How it is built.** world/crystal_caves.gd the place; world/cave_light.gd the gems, beams, bridges and what wakes; world/caves_story.gd who and when. Models tools/blender_props/props_caves.py. State: flags caves_met, caves_found; vars caves_step (how much is lit), caves_gems, caves_day.

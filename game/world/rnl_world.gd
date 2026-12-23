@@ -191,6 +191,11 @@ func build() -> void:
 			c = BootClock.now()
 			mi.position.y += float(backdrop_lift.get(String(mi.name), 0.0))
 			var times := float(backdrop_houses.get(String(mi.name), 1.0))
+			# The old skybox's own trees, too: one stood in the mine.
+			var bb := mi.global_transform * mi.get_aabb()
+			var mid := Vector2(bb.get_center().x, bb.get_center().z)
+			if RnlLayout.active and bb.size.x < 12.0 and bb.size.z < 12.0 and ROOTS.any(func(k: Rect2) -> bool: return k.has_point(mid)):
+				times = 0.0
 			if times <= 0.0:
 				mi.visible = false
 				continue

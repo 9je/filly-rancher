@@ -30,13 +30,14 @@ void fragment() {
 	vec2 h = at.xz - cave_o.xz - vec2(164.0, 0.0);
 	float a = atan(h.y, h.x) / 6.2832 + length(h) * 0.012 + at.y * 0.008 + pick * 0.10;
 	vec3 all = clamp(abs(fract(a + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
-	hue = mix(hue, mix(vec3(1.0), all * all * (3.0 - 2.0 * all), 0.55), smoothstep(134.0, 142.0, along) * (1.0 - smoothstep(180.0, 184.0, along)));
+	float hall = smoothstep(134.0, 142.0, along) * (1.0 - smoothstep(180.0, 184.0, along));
+	hue = mix(hue, mix(vec3(1.0), all * all * (3.0 - 2.0 * all), 0.74), hall);
 	hue = mix(hue, own_hue.rgb, own_hue.a);
 	vec2 k = own_wake >= 0.0 ? vec2(own_wake, 0.0) : woken(at);
 	float e = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	// A shine that slides over the faces as you go by.
 	float shine = smoothstep(0.93, 0.95, abs(dot(normalize(reflect(-VIEW, NORMAL)), normalize(vec3(0.35, 0.75, 0.55)))));
-	vec3 bright = tone > 0.78 ? mix(hue, vec3(1.0), 0.62) : hue * (0.45 + step_ * 0.75);
+	vec3 bright = tone > 0.78 ? mix(hue, vec3(1.0), mix(0.62, 0.34, hall)) : hue * (0.45 + step_ * 0.75);
 	vec3 dull = vec3(0.50, 0.53, 0.60) * (0.35 + 0.55 * step_);
 	ALBEDO = mix(dull, bright, k.x);
 	EMISSION = (hue * (0.16 + 0.34 * step(0.5, e) * step_) * glow + vec3(0.35) * shine) * k.x + vec3(0.10) * shine + mix(hue, vec3(1.0), 0.4) * k.y * 0.9;
