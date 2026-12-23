@@ -1466,3 +1466,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - While you are in one of them no other scene of the valley begins, and passers-by keep quiet (ranch.gd mid_story, bark.gd solo).
 - The one jar (world/night_jar.gd): on the heist night there is room on your back for one of those you sent. She does not come back. She stands by your door and hums after dark.
 - Applejack's ring follows where you look and sweeps out and back while you hold E.
+
+## 2026-12-23 17:00 -- The owner's review page, and v0.1.3 for friends tonight
+- All six new places "Looks good" (from pictures): Everfree, the Rainbow Factory, the caves, Appleloosa, the beach, Cloudsdale. The voices are not judged yet (no audio at the time).
+- Canterlot's own pony is Moondancer, alive: it pays off the empty place on the beach.
+- Heist guards show their light only, no dotted rounds. The rounds were what the lantern job paid for, so that job now makes the guards slower to walk (0.85) and slower to be sure (1.5): they have mail to read.
+- Area length: the owner plays first, then decides. Nothing is added to make an area longer until then.
+- v0.1.3 is a full build (a new base), the first one that can update itself.
