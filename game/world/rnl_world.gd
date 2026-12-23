@@ -193,6 +193,11 @@ func build() -> void:
 			c = BootClock.now()
 			mi.position.y += float(backdrop_lift.get(String(mi.name), 0.0))
 			var times := float(backdrop_houses.get(String(mi.name), 1.0))
+			# The old skybox's own trees, too: one stood in the mine.
+			var bb := mi.global_transform * mi.get_aabb()
+			var mid := Vector2(bb.get_center().x, bb.get_center().z)
+			if RnlLayout.active and bb.size.x < 12.0 and bb.size.z < 12.0 and ROOTS.any(func(k: Rect2) -> bool: return k.has_point(mid)):
+				times = 0.0
 			if times <= 0.0:
 				mi.visible = false
 				continue
@@ -620,7 +625,9 @@ func _find_keep_out() -> void:
 
 
 ## The root tunnel to the deep Everfree (world/deep_everfree.gd): nothing grows in it.
-const ROOTS := [Rect2(82.0, 104.0, 10.0, 16.0), Rect2(89.0, 116.0, 17.0, 23.0)]
+const ROOTS := [Rect2(82.0, 104.0, 10.0, 16.0), Rect2(89.0, 116.0, 17.0, 23.0),
+	# The mine in the north-east foot (world/crystal_caves.gd).
+	Rect2(76.0, -120.0, 34.0, 27.0), Rect2(96.0, -128.0, 18.0, 16.0)]
 
 
 func _in_keep_out(box: AABB) -> bool:
