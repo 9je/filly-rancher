@@ -3890,7 +3890,7 @@ func _statue_moment(decor_id: StringName, set_name: String) -> void:
 		await get_tree().create_timer(0.5).timeout
 		if not is_inside_tree():
 			return
-		var free: bool = people != null and player != null and not people.is_talking() and _no_other_menu_open() and not _in_palace \
+		var free: bool = people != null and player != null and scene_free() \
 			and not Cinematic.shared(get_tree()).playing and (player as CharacterBody3D).is_on_floor()
 		quiet = quiet + 0.5 if free else 0.0
 	var statue := _statue_node(decor_id)
@@ -4091,6 +4091,8 @@ var _preview_end_waiting := false
 
 ## Outside, awake, no menu, talk, film, race or pony's game round her (N58).
 func _free_for_the_end() -> bool:
+	if not scene_free():
+		return false  # up in Cloudsdale or out on the beach the valley is hidden
 	if player == null or happenings == null or _sleeping or not happenings.out_and_free():
 		return false
 	if race_track != null and bool(race_track.call("is_running")):
@@ -4272,8 +4274,7 @@ func _on_debt_cleared() -> void:
 			{"from": face + front * 4.0 + Vector3.UP * 0.6, "to": face + front * 2.6, "look": face,
 				"time": 2.6, "caption": "Paid in full."},
 			{"from": face + front * 2.6, "to": face + front * 2.2, "look": face, "time": 2.2},
-		], {"freeze": [player], "host": self, "can_start": func() -> bool:
-			return not _in_palace and _no_other_menu_open()})
+		], {"freeze": [player], "host": self, "can_start": scene_free})
 	debt_cleared.emit()
 	var bus := get_node_or_null("/root/Events") if is_inside_tree() else null
 	if bus != null and bus.has_signal("debt_cleared"):
@@ -4505,7 +4506,7 @@ var _region_reveals: Array = []
 
 
 func _tick_region_reveal() -> void:
-	if _region_reveals.is_empty() or player == null or not _no_other_menu_open():
+	if _region_reveals.is_empty() or player == null or not scene_free():
 		return
 	var cine := Cinematic.shared(get_tree())
 	if cine.playing:
@@ -13102,8 +13103,7 @@ func _cart_cinematic(pen_at: Vector3, names: Array[String]) -> void:
 			"time": 2.4},
 	]
 	Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": self,
-		"can_start": func() -> bool: return not _in_palace and _no_other_menu_open() \
-			and (people == null or not people.is_talking())})
+		"can_start": scene_free})  # not while she is in another place: the valley is hidden there
 
 
 # --- the novelty log (MISSION.md fun rules; systems/novelty.gd) ---------------------------
