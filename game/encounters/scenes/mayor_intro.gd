@@ -168,9 +168,10 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 		# 4. Her, close and proud. The smile holds a beat too long.
 		{"setup": func() -> Dictionary:
 				var head := stop + Vector3(0, 1.62, 0) - fwd * 0.35
-				var cam := head - fwd * 2.9 + side * 1.0 + Vector3(0, -0.1, 0)
+				# Past your muzzle, not through it: half your dithered face stood in the frame.
+				var cam := head - fwd * 2.0 + side * 1.5 + Vector3(0, -0.1, 0)
 				return {"from": cam, "to": cam + (head - cam) * 0.12, "look": head},
-			"time": 4.4, "fov": 34.0,
+			"time": 4.4, "fov": 41.0,
 			"call": func() -> void:
 				mayor.act(&"happy")
 				wear(mayor, &"grin")
