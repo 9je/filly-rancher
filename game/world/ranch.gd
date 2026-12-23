@@ -2732,7 +2732,7 @@ func twitchy_tail() -> Node3D:
 
 
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
-const KEPT_STORIES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink"]
+const KEPT_STORIES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink", "dash_kite"]
 var _kept_stories: Array[Node3D] = []
 
 

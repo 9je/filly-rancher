@@ -4,7 +4,7 @@ extends RefCounted
 ## One already begun goes on, whatever else there is. One you walk past for two days steps aside for the next.
 
 ## The key each keeps its place under: <key>_n is how far it is, <key>_day when that was.
-const MORNING: Array[String] = ["sick", "tune", "dead", "tail", "aj", "thread"]
+const MORNING: Array[String] = ["sick", "tune", "dead", "tail", "aj", "kite", "thread"]
 const EVENING: Array[String] = ["show", "set", "ink"]
 const PATIENCE := 2
 
