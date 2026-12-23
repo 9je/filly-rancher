@@ -46,7 +46,9 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 
 **The last night is playable** (world/last_night.gd, last_shift.gd; `scenes/test/last_night_probe.gd -- [--sent=trixie,maudpie] [--slow] [--films]`): any night after the tea. The machine has had nothing, and it hurries. Before each press a friend has something it can not swallow; you set it down so the belt has it under the press when it lands. Mail goes as the belt goes, the rock half as far, the cake half as far again, the cabinet vanishes and comes out behind, the cloud drifts and does not know about belts. Whoever you sent is there as her jar, and it will not have her twice. The Mayor comes down to see to it herself. A beige rainbow; it chokes; then it swallows and does not stop, and you run back out the way you first came in. All the color goes home at once; the coats of those it had because of you go once round you first. What stays: the rainbow, a small beige jar on the doormat, and next morning a letter to the Mayor from a very old customer ("You promised me blue. L.").
 
-Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew, and what becomes of Sunny Acres afterwards. None of the nights has been seen rendered.
+**Afterwards: OPEN HOUSE** (world/open_house.gd; `scenes/test/open_house_probe.gd`, 30 s). From the next morning Sunny Acres is what it said it was on Day 1: the bunting is back, no bill, no quota, no Collector, no thuds, and Derpy has the door (unless you sent her). A pony you place gets a real family. Each morning one of them trots up to your mailbox to say hi, and leaves a pot by your door with a flower in her color, up to twelve. The first time, Spike sees it before you do: "One came back." The newest has the yard in town that has stood empty since Day 3. Those the machine had do not come.
+
+Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew. None of the nights has been seen rendered.
 
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
 

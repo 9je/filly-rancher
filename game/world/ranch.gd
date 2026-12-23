@@ -4013,6 +4013,15 @@ func _maybe_run_collection_day() -> void:
 	var cycle: int = _world.cycle_index()
 	if not _game_state.ledger.is_collection_day_due(cycle):
 		return
+	if homes_real():
+		# Nothing is owed and nopony calls. The ponies in your pens still have their night.
+		_collector_due = false
+		_game_state.ledger.shut(cycle)
+		_relieve_if_paid_down()
+		for inst: PonyInstance in _game_state.get_ponies():
+			PonyYieldScript.grow_overnight(inst)
+		_push_balance()
+		return
 	var summary: Dictionary = run_collection_day()
 	if int(summary["punishment"]) != LedgerScript.Punishment.NONE:
 		_collector_due = true
@@ -4523,6 +4532,8 @@ func deliver_pony(uid: StringName) -> Dictionary:
 		if (_game_state.story.get_var("first_placed", {}) as Dictionary).is_empty():
 			_game_state.story.set_var("first_placed", {"inst": inst.to_dict(),
 				"cycle": _delivery_cycle(), "family": family})
+		if homes_real():
+			OpenHouseScript.note(_game_state.story, inst, family, _world.cycle_index())
 	else:
 		# SHE GOES AT ONCE, IN A BURST OF GOLD (P8, playtest 2026-11-08 item 69: "a delivered
 		# pony lingers and animates before it goes; it should pop to coins"). The walk to the
@@ -5620,6 +5631,13 @@ func _refresh_yard() -> void:
 				int(first.get("cycle", -1))):
 			want = first
 			empty = true
+		var newest: Dictionary = OpenHouseScript.yard(_game_state.story, _world.cycle_index()) if homes_real() else {}
+		if not newest.is_empty():
+			want = newest
+			empty = false
+			if _yard != null and is_instance_valid(_yard) and int(_yard.get_meta(&"since", -1)) != int(newest.cycle):
+				_yard.queue_free()
+				_yard = null
 	if not want.is_empty() and _yard != null and is_instance_valid(_yard) \
 			and bool(_yard.get_meta(&"empty", false)) != empty:
 		_yard.queue_free()
@@ -5640,6 +5658,7 @@ func _refresh_yard() -> void:
 	_yard.call("build", _ground_point(SunnyAcresScript.yard_spot()), SunnyAcresScript.YARD_FACING,
 		inst)
 	_yard.set_meta(&"empty", empty)
+	_yard.set_meta(&"since", int(want.get("cycle", -1)))
 	if empty and not _game_state.story.has_flag("yard_empty_seen"):
 		var tick := Timer.new()
 		tick.wait_time = 0.5
@@ -6978,6 +6997,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _gold.call("offer", player.global_position)
 	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
 		door = _last_one.call("offer", player.global_position)
+	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
+		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
 	if door != "":
@@ -7180,6 +7201,7 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.KNOCK:
 			return _runaway != null and bool(_runaway.call("use")) \
 				or _last_one != null and bool(_last_one.call("use")) \
+				or _open_house != null and bool(_open_house.call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
@@ -11733,6 +11755,8 @@ func _v1_tick(delta: float) -> void:
 			_runaway.call("tick", _world.phase(), _world.cycle_index())
 		if last_one() != null:
 			_last_one.call("tick", _world.phase(), _world.cycle_index())
+		if open_house() != null:
+			_open_house.call("tick", _world.phase(), _world.cycle_index())
 		var barn := get_node_or_null(^"Buildings/Barn") as Building
 		if barn != null and sky_rig != null and player != null:
 			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
@@ -11746,7 +11770,7 @@ func _v1_tick(delta: float) -> void:
 	_setup_forage()
 	if night_carts != null and _world != null:
 		night_carts.running = _world.phase() == WorldStateScript.Phase.NIGHT \
-				and _world.cycle_index() + 1 >= NIGHT_CARTS_DAY
+				and _world.cycle_index() + 1 >= NIGHT_CARTS_DAY and not homes_real()
 	_back_down()
 	_announce_stock()
 	_setup_act3()
@@ -12417,7 +12441,24 @@ func _update_pantry_chip(delta: float) -> void:
 ## ACT ONE (Days 1 and 2): the Depot is Sunny Acres Homes and nothing menacing is on screen
 ## (systems/sunny_acres.gd). Without a clock, Day 1.
 func act_one() -> bool:
-	return SunnyAcresScript.is_act_one(_world.cycle_index() if _world != null else 0)
+	return SunnyAcresScript.is_act_one(_world.cycle_index() if _world != null else 0) or homes_real()
+
+
+## SUNNY ACRES AFTER THE MACHINE (world/open_house.gd): what it said it was on Day 1, and now it is so.
+const OpenHouseScript := preload("res://world/open_house.gd")
+var _open_house: Node3D = null
+
+
+func homes_real() -> bool:
+	return _game_state != null and _world != null and OpenHouseScript.is_real(_game_state.story, _world.cycle_index())
+
+
+func open_house() -> Node3D:
+	if _open_house == null and player != null and homes_real():
+		_open_house = OpenHouseScript.new()
+		add_child(_open_house)
+		_open_house.call("setup", self, player)
+	return _open_house
 
 
 ## (food items in the pantry, hungry residents); x is -1 while no pen is built.
@@ -13535,7 +13576,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _last_one, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _last_one, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return null
@@ -13549,6 +13590,8 @@ func _story_lead_kind() -> String:
 		return _first_sight.call("kind")
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
+	if _open_house != null and _open_house.call("lead") == at:
+		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
 
 
@@ -13880,7 +13923,7 @@ func _tumble_shuns_depot() -> void:
 	var t := people.npc(&"tumble") if people != null else null
 	if t == null or _world == null:
 		return
-	var on := _world.cycle_index() + 1 >= TUMBLE_SHUNS_DAY
+	var on := _world.cycle_index() + 1 >= TUMBLE_SHUNS_DAY and not homes_real()
 	t.shun_radius = TUMBLE_SHUN_RADIUS if on else 0.0
 	t.shun_at = crate_position()
 
@@ -14001,7 +14044,7 @@ var _thud_t := 30.0
 func _night_thuds(dt: float) -> void:
 	if _world == null or player == null:
 		return
-	if _world.phase() != WorldStateScript.Phase.NIGHT or _world.cycle_index() + 1 < THUD_DAY:
+	if _world.phase() != WorldStateScript.Phase.NIGHT or _world.cycle_index() + 1 < THUD_DAY or homes_real():
 		return
 	_thud_t -= dt
 	if _thud_t > 0.0:

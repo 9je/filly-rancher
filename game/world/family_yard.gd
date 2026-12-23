@@ -216,6 +216,12 @@ func _flowers(size: float) -> void:
 ## not the spawner's (so not the hunt's), not penned (so the beam declines her: wild ponies are
 ## not beamable), and calm (`display_only` keeps her from bolting from the player).
 func _place_pony(inst: PonyInstance) -> void:
+	# At the middle, so the middle is her leash's anchor (pen.gd's own trick).
+	pony = show_pony(self, inst, to_global(Vector3(0, _ground(Vector3.ZERO) + 0.2, 0)))
+
+
+## A pony to look at: never caught, never beamed, never in the hunt.
+static func show_pony(on: Node3D, inst: PonyInstance, at: Vector3) -> Node3D:
 	var p: Node3D = PonyScene.instantiate()
 	p.name = "YardPony"
 	p.set_meta(&"display_only", true)
@@ -226,8 +232,7 @@ func _place_pony(inst: PonyInstance) -> void:
 		detection.collision_layer = 0
 		detection.collision_mask = 0
 	p.roam_radius = SunnyAcresScript.YARD_ROAM
-	# Added at the middle so the middle is her leash's anchor (pen.gd's own trick).
-	p.position = Vector3(0, _ground(Vector3.ZERO) + 0.2, 0)
-	add_child(p)
+	p.position = on.to_local(at)
+	on.add_child(p)
 	p.adopt(inst)
-	pony = p
+	return p

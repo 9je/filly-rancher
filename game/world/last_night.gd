@@ -349,6 +349,8 @@ func _outside() -> void:
 	works.set("hurry", 1.0)
 	works.call("leave")
 	_story().call("set_flag", FLAG)
+	# (No dread, no stares, no thuds, no carts: ranch.gd and systems/story_v1.gd ask for this one.)
+	_story().call("set_flag", "ending_free")
 	_story().call("set_var", DAY, int(board.get("day")))
 	var house := ranch.get_node(^"Buildings/Depot") as Node3D
 	var front := house.global_basis.z.normalized()

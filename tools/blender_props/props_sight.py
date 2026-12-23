@@ -655,6 +655,27 @@ def _():
 
 # --- the Steward's gold (world/gold_ranch.gd) ----------------------------------------------------------
 
+@model("flower_pot")
+def _():
+    """What a pony leaves by your door when she has been to see you: a small clay pot, .5 high with its
+    flower, and the flower is her color (tint). Origin on the ground."""
+    p = Part("Pot", sharp=50)
+    p.lathe("orange", [(0, 0), (.1, 0), (.14, .17), (.17, .17), (.17, .23), (.14, .23)], 16,
+            keys=["bark", "bark", "orange", "orange", "orange", "orange"])
+    p.lathe("soil", [(.14, .2), (0, .22)], 14)
+    for x, z, h, r in ((0, 0, .5, .13), (-.09, .05, .37, .085), (.09, .04, .34, .075)):
+        d = Vector((x * 2.2, .55, .6 + z)).normalized()
+        c = Vector((x * 1.25, h, z + .03))
+        p.tube("leaf_d", [(x * .5, .2, z * .4), (x * 1.1, h * .72, z * .7), tuple(c - d * .01)], .011, 5, 3)
+        M = aim(c, c + d)
+        for k in range(7):
+            p.leaf("tint" if k % 2 else "tint_l", r, r * .62, M=M @ xf((0, .008, 0), (72, k * 360 / 7, 0)), bend=.14, fold=.12, rows=3)
+        p.ball("gold", (r * .28, r * .2, r * .28), M @ Vector((0, .018, 0)), seg=9, rings=6)
+    for a in (20, 150, 265):
+        p.leaf("leaf", .16, .075, M=xf((0, .2, 0), (48, a, 0)), bend=.3, fold=.2, rows=4)
+    return [p]
+
+
 @model("gold_bucket")
 def _():
     """The Mayor's present: a fat white bucket of gold paint, .62 high with its handle down, brimming and

@@ -321,6 +321,19 @@ func run_collection_day(cycle: int, built_plots: int, open_permits: int,
 	return summary
 
 
+## THERE IS NOPONY LEFT TO OWE (world/open_house.gd): the account is shut, and so is every day after it.
+func shut(cycle: int) -> void:
+	closed = true
+	balance = 0
+	quota = 0
+	tier = 0
+	pending_punishment = Punishment.NONE
+	pending_punishment_cycle = -1
+	delivered_this_period = 0
+	yield_this_period = 0.0
+	periods_run = maxi(periods_run, period_of(cycle))
+
+
 ## One pony delivered. Returns her credit, counts her toward the quota, and takes the balance
 ## down by it, never below zero: what a paid-off balance cannot take is left in last_overflow
 ## for the caller to pay into the purse. `kind` and `cycle` price her as a repeat

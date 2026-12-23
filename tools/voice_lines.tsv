@@ -230,3 +230,8 @@ spike	say_she_sent_a_thank_you_card	She sent a thank-you card.	Neutral,Smug
 spike	say_they_can_see_themselves_in_it	They can see themselves in it.	Neutral,Smug
 spike	say_it_s_looking_at_me	It's looking at me.	Neutral,Smug
 spike	say_it_doesn_t_go_down_does_it	It doesn't go down, does it.	Neutral,Smug
+spike	say_one_came_back	One came back.	Neutral,Happy
+derpyhooves	say_homes_real_ones_i_checked	Homes! Real ones! I checked!	Happy,Neutral
+derpyhooves	say_i_check_every_house_twice	I check every house. Twice.	Happy,Neutral
+derpyhooves	say_they_write_back_now	They write back now!	Happy,Neutral
+derpyhooves	say_nopony_goes_in_the_hill	Nopony goes in the hill.	Happy,Neutral

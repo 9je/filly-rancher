@@ -1412,3 +1412,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Spike leads the way to Sunny Acres, not you: the farmhouse is next door to it, and following you it took four seconds. The long way round is about a minute.
 - The Steward's end is not saved over anything. Continue puts you back on the morning with the door open.
 - The two routes stay apart after the Mayor's office. No way back from Steward to heist yet; letting runaways go only gives color back.
+
+## 2026-12-23 (01:40) AFTER THE MACHINE: SUNNY ACRES IS REAL
+- No second economy: `act_one()` is true again, which gives back the sign, bunting, tags, thank-you gifts and words of Days 1 and 2. The ledger is shut for good.
+- The answer to the Mayor's "Not one pony has ever come back!" is a pony who comes back. Ponies sent before the reveal never do, and nothing says so; the yard is simply empty until you place a new one.
+- wt-factory merged (own sounds, simpler shadows, the back wall and pipes). The pens beside the press hall hear it through the wall (`ear`).
