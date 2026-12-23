@@ -1402,3 +1402,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The dead stay dead (owner: "Never"). Their colors go home; the ponies do not. Up to seven of them go round you, one after another.
 - The Mayor is not the top of it: next morning's letter from L. (and "my sister's order was on time") leaves Luna and Celestia open, as the owner wondered ("ran by mayor mare or maybe celestia/luna").
 - After it, the rainbow stands over Sunny Acres for good. Free play goes on.
+
+## 2026-12-23 (01:00) THE STEWARD'S ROUTE, WHOLE
+- What bits buy is paint, not upgrades: nothing you gild works any better. Each piece costs more than the last. It is the only thing that keeps its color.
+- Runaways are found by their own color on gray ground; hearing works as in the key job (run, walk, creep). The moral choice is E or walking away, and nothing comments on it. Only named ponies run (a stock one has no coat color of her own in the recital's table).
+- Spike leads the way to Sunny Acres, not you: the farmhouse is next door to it, and following you it took four seconds. The long way round is about a minute.
+- The Steward's end is not saved over anything. Continue puts you back on the morning with the door open.
+- The two routes stay apart after the Mayor's office. No way back from Steward to heist yet; letting runaways go only gives color back.

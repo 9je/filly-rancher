@@ -216,3 +216,17 @@ mayor	say_you_could_have_knocked_dear	You could have knocked, dear.	Happy,Smug
 mayor	say_and_you_ve_got_your_tag_on	And you've got your tag on!	Happy,Smug
 mayor	say_i_do_know_where_you_keep_yours	I do know where you keep yours.	Happy,Smug
 mayor	say_use_the_door_next_time_dear	Use the door next time, dear!	Happy,Smug
+spike	say_i_packed_my_own_bag	I packed my own bag.	Neutral,Sad
+spike	say_i_had_a_plan_you_know	I had a plan, you know.	Neutral,Sad
+spike	say_it_was_loud_here_remember	It was loud here. Remember?	Neutral,Sad
+spike	say_you_ll_write_right	You'll write. Right?	Neutral,Sad
+spike	say_you_don_t_have_to_say_anything	You don't have to say anything.	Neutral,Sad
+mayor	say_quiet_isn_t_it	Quiet, isn't it?	Happy,Smug
+spike	say_it_s_shiny	It's... shiny.	Neutral,Smug
+spike	say_my_room_tastes_funny_now	My room tastes funny now.	Neutral,Smug
+spike	say_they_can_t_get_the_door_open	They can't get the door open.	Neutral,Smug
+spike	say_the_hay_s_gold_the_hay	The hay's gold. The HAY.	Neutral,Smug
+spike	say_she_sent_a_thank_you_card	She sent a thank-you card.	Neutral,Smug
+spike	say_they_can_see_themselves_in_it	They can see themselves in it.	Neutral,Smug
+spike	say_it_s_looking_at_me	It's looking at me.	Neutral,Smug
+spike	say_it_doesn_t_go_down_does_it	It doesn't go down, does it.	Neutral,Smug

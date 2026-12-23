@@ -2606,6 +2606,19 @@ func runaway() -> Node3D:
 	return _runaway
 
 
+## NOTHING LEFT TO SEND (world/last_one.gd): the end of the Steward's route.
+const LastOneScript := preload("res://world/last_one.gd")
+var _last_one: Node3D = null
+
+
+func last_one() -> Node3D:
+	if _last_one == null and player != null and _game_state != null:
+		_last_one = LastOneScript.new()
+		add_child(_last_one)
+		_last_one.call("setup", self, player)
+	return _last_one
+
+
 ## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
 const GrayValleyScript := preload("res://world/gray_valley.gd")
 var _gray_valley: Node = null
@@ -6944,6 +6957,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _heist.call("offer", player.global_position)
 	if door == "" and _gold != null and player != null:
 		door = _gold.call("offer", player.global_position)
+	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
+		door = _last_one.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
 		door = _runaway.call("offer", player.global_position)
 	if door != "":
@@ -7145,6 +7160,7 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
 			return _runaway != null and bool(_runaway.call("use")) \
+				or _last_one != null and bool(_last_one.call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
@@ -11696,6 +11712,8 @@ func _v1_tick(delta: float) -> void:
 			_gold.call("tick", _world.phase())
 		if runaway() != null:
 			_runaway.call("tick", _world.phase(), _world.cycle_index())
+		if last_one() != null:
+			_last_one.call("tick", _world.phase(), _world.cycle_index())
 		var barn := get_node_or_null(^"Buildings/Barn") as Building
 		if barn != null and sky_rig != null and player != null:
 			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
@@ -13498,7 +13516,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _last_one, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return null
@@ -13510,6 +13528,8 @@ func _story_lead_kind() -> String:
 		return ""
 	if _first_sight != null and _first_sight.call("lead") == at:
 		return _first_sight.call("kind")
+	if _last_one != null and _last_one.call("lead") == at:
+		return "last"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
 
 

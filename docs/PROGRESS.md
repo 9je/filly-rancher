@@ -328,3 +328,5 @@ Owner: "i actually dont wanna make decisions justcontinue": all picks are taken 
 INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal is retired (DECISIONS.md, "ONE REVEAL"). Both ways are played headless to the Mayor's office (sight_ways_probe.gd; `scratchpad/swp.sh <tag> --way=invited|broke_in`), which found the Mayor standing unseen but solid on her own stairs: nopony could have got past her. Fixed. Neither has been seen rendered.
 
 2026-12-23 00:20: THE HEIST ROUTE HAS ITS END (docs/HEIST.md, "The last night"; `scratchpad/lnp.sh <tag> [--slow] [--sent=..] [--films]`, about a minute). Everything from the first sight to the end can be played headless; none of it has been seen. NEXT without a GPU: the Steward's route (gold ranch, runaways, only Spike left).
+
+2026-12-23 01:00: THE STEWARD'S ROUTE IS WHOLE TOO (docs/REVEAL.md 3). Both routes play headless from first sight to end. Everything since 2026-12-22 evening is unseen and unheard: LOOK AT IT FIRST once the GPU is free.

@@ -40,7 +40,10 @@ The same place, the same machine, a different first sight of it. Each one ends o
    FOLLOWED BUILT 2026-12-22 (world/first_sight.gd; probe scenes/test/first_sight_probe.gd).
    INVITED and BROKE IN BUILT 2026-12-22 (world/sight_invited.gd, world/sight_broke_in.gd with sight_chute.gd; probe scenes/test/sight_ways_probe.gd). Which one a save gets is one function, world/sight_ways.gd: 8 or more sent is INVITED from Day 5; four things found out is BROKE IN from Day 5 (having sent two or fewer counts for two of them); anypony else FOLLOWS from Day 6, and from Day 8 even with nopony sent. Left: voices.
 3. The valley going gray (shader, one dial), and the Steward's pay.
-   BUILT 2026-12-22 (world/gray_valley.gd; probe scenes/test/gray_probe.gd). Left: what the bits buy, the runaways, the end of the route.
+   BUILT 2026-12-22 (world/gray_valley.gd; probe scenes/test/gray_probe.gd). 
+   WHAT THE BITS BUY BUILT 2026-12-23 (world/gold_ranch.gd; probe gold_probe.gd): the Mayor's bucket of gold paint; eight things, 250 to 6,000 bits each, the last two a statue of you and a sun. Gold never goes gray.
+   THE RUNAWAYS BUILT 2026-12-23 (world/runaway.gd; probe runaway_probe.gd --how=creep|chase --end=send|free): from three sent, every other night, one of your named ponies gets out; you follow her color over the gray grass. Send her up for 1,200 more, or walk away and a little of the color comes back.
+   THE END BUILT 2026-12-23 (world/last_one.gd; probe last_one_probe.gd [--films] [--turn-back]): eight sent and nopony left, Spike is on the step with a tag on. Next morning the door is open for you. Somepony new comes up the road. Not saved: Continue is that morning, the door still open.
 4. The board, and two heist pieces that work end to end (docs/HEIST.md).
    THE BOARD BUILT 2026-12-22 (world/heist_board.gd; probe scenes/test/heist_probe.gd). Left: the six jobs.
 5. The night.
