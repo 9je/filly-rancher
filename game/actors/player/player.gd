@@ -183,6 +183,7 @@ const SURFACE_WOOD := &"hoof_wood"
 const SURFACE_STONE := &"hoof_stone"
 const SURFACE_METAL := &"hoof_metal"
 const SURFACE_WATER := &"hoof_water"
+const SURFACE_CLOUD := &"hoof_cloud"
 const SURFACES: Array[StringName] = [SURFACE_GRASS, SURFACE_DIRT, SURFACE_WOOD, SURFACE_STONE,
 	SURFACE_METAL, SURFACE_WATER]
 ## A collider (or one of its first few ancestors) carrying this meta names its own surface:
@@ -322,6 +323,8 @@ static func hop_max() -> float:
 var autohop := false
 ## Set by the ranch every tick: true in the Palace hall, under a menu or in a conversation.
 var hop_blocked := false
+## Up on the clouds: what throws her up, and how she lands, is world/cloud_feel.gd's.
+var springy := false
 ## Hop landings so far (each landing she leaves again at once), for the probe and the tests.
 var hop_count := 0
 
@@ -1023,7 +1026,7 @@ func _physics_process(delta: float) -> void:
 	var press_age := 0.0
 	var autohop_now := hopping and autohop and on_floor and Input.is_action_pressed("jump") \
 		and not _jump_swallowed
-	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0:
+	if (_jump_buffered > 0.0 or autohop_now) and _coyote_left > 0.0 and not springy:
 		velocity.y = sqrt(2.0 * absf(get_gravity().y) * TuningScript.f(&"player.jump_height"))
 		press_age = 0.0 if autohop_now else jump_buffer - _jump_buffered
 		_jump_buffered = 0.0
@@ -1088,7 +1091,7 @@ func _physics_process(delta: float) -> void:
 	if not on_floor and is_on_floor():
 		if _will_hop():
 			hop_count += 1
-		elif fall_speed > LAND_BOUNCE_FROM:
+		elif fall_speed > LAND_BOUNCE_FROM and not springy:
 			RumpBounce.kick_on(visuals, clampf(fall_speed / 7.0, 0.3, 1.2))
 			stumble(stumble_for(fall_speed))
 

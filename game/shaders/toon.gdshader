@@ -447,6 +447,9 @@ void fragment() {
 	}
 	if (!spectral && !keeps_color) {
 		rgb = drained(rgb, ground_pos);
+		if (snow_on > 0.001 && hair_shine <= 0.0) {
+			rgb = snowed(rgb, ground_pos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+		}
 	}
 	float lit_window = 0.0;
 	if (use_windows && night_glow > 0.0) {

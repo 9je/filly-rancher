@@ -44,6 +44,8 @@ const SPEAKER_COLORS := {
 	&"trixie": Color(0.45, 0.62, 0.92), &"octavia": Color(0.42, 0.39, 0.47),
 	# The intro's two (2026-12-20): Mayor Mare's silver mane, Tumble's sky-blue one.
 	&"mayor": Color(0.55, 0.53, 0.66), &"tumble": Color(0.30, 0.62, 0.92),
+	# Up in Cloudsdale (world/cloud_shift.gd).
+	&"lightningdust": Color(0.95, 0.70, 0.24), &"soarin": Color(0.28, 0.42, 0.78), &"cloudchaser": Color(0.52, 0.62, 0.90),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }

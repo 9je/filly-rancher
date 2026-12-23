@@ -79,6 +79,9 @@ func _tick(delta: float, snap: bool) -> void:
 	var far: Vector2 = sky_rig.call("desert")
 	if far.x > 0.0:
 		want = lerpf(want, 0.35 * smoothstep(0.75, 1.0, far.y), far.x)
+	# Cloudsdale has its own clouds, and they are round.
+	if sky_rig.call("in_clouds"):
+		_mat.set_shader_parameter(&"cloud_alpha", 1.0 - far.x)
 	_mat.set_shader_parameter(&"band_show", 1.0 - smoothstep(0.35, 0.65, far.x))
 	_stars = want if snap else move_toward(_stars, want, delta / EASE_SECONDS)
 	_mat.set_shader_parameter(&"stars", _stars)

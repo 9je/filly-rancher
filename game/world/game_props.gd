@@ -48,6 +48,10 @@ static func dress(root: Node3D) -> void:
 				continue
 			if src.resource_name == "m_pal":
 				mi.set_surface_override_material(i, palette())
+			elif src.resource_name == "m_cloudpal":
+				mi.set_surface_override_material(i, cloud_palette())
+			elif src.resource_name == "m_cloud":
+				mi.set_surface_override_material(i, cloud())
 			elif src.resource_name == "m_glass":
 				mi.set_surface_override_material(i, glass())
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -73,6 +77,39 @@ static func palette() -> ShaderMaterial:
 		src.albedo_texture = load(DIR + "palette.png")
 		_pal = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
 	return _pal
+
+
+## CLOUDSDALE'S (world/cloudsdale.gd; tools/blender_props/props_cloud.py): packed cloud, with its own
+## little picture of colours, and cloud, all of it one material so that one call dents all of it.
+const CLOUD_DIR := "res://assets/models/cloud/"
+static var _cloud_pal: ShaderMaterial = null
+static var _cloud: ShaderMaterial = null
+
+
+static func make_cloud(id: StringName) -> Node3D:
+	var n := (load(CLOUD_DIR + id + ".glb") as PackedScene).instantiate() as Node3D
+	dress(n)
+	return n
+
+
+static func cloud_palette() -> ShaderMaterial:
+	if _cloud_pal == null:
+		var src := StandardMaterial3D.new()
+		src.resource_name = "m_cloudpal"
+		src.albedo_texture = load(CLOUD_DIR + "cloud_palette.png")
+		_cloud_pal = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+		_cloud_pal.set_shader_parameter(&"shadow_tint", Color(0.74, 0.73, 0.98))
+		_cloud_pal.set_shader_parameter(&"shadow_fill", 0.46)
+		_cloud_pal.set_shader_parameter(&"band_softness", 0.07)
+	return _cloud_pal
+
+
+static func cloud() -> ShaderMaterial:
+	if _cloud == null:
+		_cloud = ShaderMaterial.new()
+		_cloud.resource_name = "m_cloud"
+		_cloud.shader = load("res://shaders/cloud.gdshader")
+	return _cloud
 
 
 ## One flat-lit see-through material for every jug and hourglass (the shader warm-up draws the
