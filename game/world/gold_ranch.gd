@@ -197,7 +197,13 @@ func _paint(root: Node3D, up_to: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/gild.gdshader")
 	m.set_shader_parameter(&"up_to", up_to)
-	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+	# After every part of what it lies on: they are drawn in the same pass (gild.gdshader).
+	m.render_priority = 1
+	var all: Array[Node] = root.find_children("*", "GeometryInstance3D", true, false)
+	# (find_children leaves out the one it starts from: a pen's rails are its own children.)
+	if root is GeometryInstance3D:
+		all.append(root)
+	for g: GeometryInstance3D in all:
 		if g is MeshInstance3D or g is MultiMeshInstance3D:
 			g.material_overlay = m
 	return m

@@ -265,3 +265,37 @@ tumble	say_i_ll_come_back_i_ll_be_the_first	I'll come back! I'll be the first!	H
 tumble	say_bye_house	Bye, house!	Happy,Neutral
 tumble	say_bye_you	Bye, you!	Happy,Neutral
 tumble	say_oh_okay_maybe_next_time	Oh. Okay! Maybe next time.	Happy,Neutral
+trixie	say_thunder	Thunder!	Smug,Happy,Neutral
+trixie	say_smoke	Smoke!	Smug,Happy,Neutral
+trixie	say_doves	Doves!	Smug,Happy,Neutral
+trixie	say_stars	Stars!	Smug,Happy,Neutral
+trixie	say_the_sky_was_very_angry	The sky was very angry.	Smug,Happy,Neutral
+trixie	say_then_came_the_storm	Then came the storm!	Smug,Happy,Neutral
+trixie	say_and_trixie_was_gone	And Trixie was gone!	Smug,Happy,Neutral
+trixie	say_poof_not_a_trace_of_her	Poof! Not a trace of her!	Smug,Happy,Neutral
+trixie	say_a_little_bird_told_her	A little bird told her.	Smug,Happy,Neutral
+trixie	say_fly_be_free	Fly! Be free!	Smug,Happy,Neutral
+trixie	say_it_was_a_clear_clear_night	It was a clear, clear night.	Smug,Happy,Neutral
+trixie	say_she_made_a_wish	She made a wish.	Smug,Happy,Neutral
+trixie	say_not_a_star_in_sight_boom	Not a star in sight. boom!	Smug,Happy,Neutral
+trixie	say_no_birds_they_were_scared	No birds. They were scared.	Smug,Happy,Neutral
+trixie	say_no_storm_only_fog	No storm. Only... fog.	Smug,Happy,Neutral
+trixie	say_you_see_trixie_now_you_don_t	You see Trixie. now you don't!	Smug,Happy,Neutral
+trixie	say_no_thunder_only_birdsong	No thunder. Only birdsong.	Smug,Happy,Neutral
+trixie	say_it_wasn_t_fog_it_had_wings	It wasn't fog. It had wings!	Smug,Happy,Neutral
+trixie	say_no_clouds_at_all_that_night	No clouds at all that night.	Smug,Happy,Neutral
+trixie	say_the_smoke_cleared_look_up	The smoke cleared. Look up!	Smug,Happy,Neutral
+trixie	say_not_that_one	Not that one.	Smug,Happy,Neutral
+trixie	say_trixie_meant_that	Trixie meant that.	Smug,Happy,Neutral
+trixie	say_ahem	Ahem.	Smug,Happy,Neutral
+trixie	say_listen_for_your_cue	Listen for your cue!	Smug,Happy,Neutral
+trixie	say_backstage_trixie_needs_hooves	Backstage! Trixie needs hooves!	Smug,Happy,Neutral
+trixie	say_where_is_trixie_s_thunder	Where is Trixie's thunder?	Smug,Happy,Neutral
+trixie	show_reserved	Front row is reserved.	Smug,Happy,Neutral
+trixie	show_late	They moved. They're only late.	Anxious,Neutral
+trixie	show_wrote	They wrote! Every one of them!	Smug,Happy,Neutral
+trixie	show_dots	Even the same smudge.	Smug,Happy,Neutral
+trixie	show_cant	They can't come to Trixie.	Anxious,Neutral
+trixie	show_up	So Trixie will come to them!	Smug,Happy,Neutral
+trixie	show_loved	See? They loved it.	Smug,Happy,Neutral
+trixie	show_still	They're... very quiet.	Anxious,Neutral

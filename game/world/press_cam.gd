@@ -13,6 +13,7 @@ const LENS := 50.0
 ## Between the press's legs (x -1.9) and a pony on the near edge of the belt (x -0.9).
 const CUT := 5.56
 const EASE := 5.0
+const LAST := 59.0
 
 var ranch: Node3D
 var player: Node3D
@@ -50,6 +51,8 @@ func off() -> void:
 
 func _put(k: float) -> void:
 	var z := player.get_global_transform_interpolated().origin.z + ON
+	# Not past the end of the room: there is nothing behind it.
+	z = minf(z, _host.global_position.z + LAST)
 	global_position = Vector3(_host.global_position.x - BACK, _host.global_position.y + 1.31 + UP, lerpf(global_position.z, z, k))
 	look_at(global_position + Vector3(BACK, 0.95 - UP, 0))
 	h_offset = sin(_t * 61.0) * 0.12 * _jolt * _jolt

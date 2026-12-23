@@ -87,7 +87,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 				face.look_weight = 0.45
 				var tw := derpy.create_tween()
 				tw.tween_interval(0.5)
-				tw.tween_callback(func() -> void: derpy.speak("derpy_idx/3_a", "Special delivery!", cin))},
+				tw.tween_callback(func() -> void: derpy.speak("derpyhooves/special_delivery", "Special delivery!", cin))},
 		# 3. From the wall: she's coming straight at it, still looking the other way.
 		{"from": W.call(0.35, 0.3, 2.6), "ease": "hold",
 			"look_node": derpy, "look_height": 0.9, "time": 1.0, "fov": 52.0,
@@ -169,7 +169,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 				fx["stars_snd"] = SceneSound.bed(world, &"dazed_stars", 0.0, 0.3)
 				var tw := derpy.create_tween()
 				tw.tween_interval(1.0)
-				tw.tween_callback(func() -> void: derpy.speak("derpy_idx/1_a", "Oopsie!", cin))},
+				tw.tween_callback(func() -> void: derpy.speak("derpyhooves/say_oopsie", "Oopsie!", cin))},
 		# 6. She scrambles up, shakes it off, beaming: "I'm okay!"
 		{"from": Vector3.ZERO, "look": Vector3.ZERO, "time": 2.9, "fov": 42.0, "dof": "look",
 			"ease": "hold", "_rise": true,
@@ -216,7 +216,7 @@ static func run(ranch: Node, player: Node3D) -> void:
 					SceneSound.play(world, &"okay_sparkle")
 					derpy.express(&"grin", 0.08))
 				t2.tween_interval(0.15)
-				t2.tween_callback(func() -> void: derpy.speak("derpy_idx/2_a", "I'm okay!", cin))},
+				t2.tween_callback(func() -> void: derpy.speak("derpyhooves/say_i_m_okay", "I'm okay!", cin))},
 		# 7. Then she sees it: letters all over the farm.
 		# Her face, with the letters strewn on the ground between her and us (review r3: the
 		# old reverse saw only her back).

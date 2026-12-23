@@ -23,7 +23,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	n = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	float m = n.y * 0.42 + n.x * 0.22 + n.z * 0.12 + 0.5;
-	vec3 c = mix(vec3(0.62, 0.30, 0.03), vec3(0.98, 0.62, 0.07), smoothstep(0.30, 0.36, m));
+	vec3 c = mix(vec3(0.86, 0.44, 0.03), vec3(1.0, 0.68, 0.08), smoothstep(0.30, 0.36, m));
 	c = mix(c, vec3(1.0, 0.86, 0.36), smoothstep(0.76, 0.82, m));
 	// A glint walks over it now and then.
 	float walk = fract((at.x + at.z) * 0.045 + at.y * 0.06 - TIME * 0.11);
@@ -32,8 +32,8 @@ void fragment() {
 	c += vec3(0.5, 0.42, 0.2) * smoothstep(0.35, 0.0, edge - at.y);
 	ALBEDO = c;
 	// Windows, timbers and shadows show through a little.
-	ALPHA = 0.84;
-	EMISSION = c * 0.16;
+	ALPHA = 0.88;
+	EMISSION = c * 0.24;
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.4;
 }
