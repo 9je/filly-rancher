@@ -31,7 +31,7 @@ save("perfect", tail(x2, .6, .12), .6)
 t = T(.4); save("land", noise(len(t), 60, 700) * np.exp(-t * 15) * np.minimum(t / .006, 1) + .5 * sweep(90 - 60 * t) * np.exp(-t * 18), .7)
 # A hoof in it.
 for k in range(3):
-    t = T(.13); save("hoof_%d" % (k + 1), noise(len(t), 120, 900 + 250 * k) * np.exp(-t * 34) * np.minimum(t / .01, 1), .5)
+    t = T(.13); save("hoof_cloud_%d" % (k + 1), noise(len(t), 120, 900 + 250 * k) * np.exp(-t * 34) * np.minimum(t / .01, 1), .5)
 # Pushed: a long squeeze of down.
 n = SR * 2; u = np.arange(n) / SR; save("push_loop", noise(n, 180, 1100) * (.75 + .25 * np.sin(2 * np.pi * u * 1.5)), .5)
 # Bucked: thud, and it goes.

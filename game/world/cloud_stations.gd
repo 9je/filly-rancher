@@ -509,7 +509,8 @@ func _wind(l: Node3D) -> Vector3:
 	var R := float(city.get("SKY_R"))
 	var out := Vector3.ZERO
 	var gate := _p(city.get("GATE"))
-	var by_gate := absf(l.global_position.z - gate.z) < 5.4 and l.global_position.x < m.x
+	var ride: Node3D = feel.get("riding")
+	var by_gate := ride != null and absf(l.global_position.z - gate.z) < 5.4 and l.global_position.x < m.x
 	if r > 1.0:
 		# Counter to the sun, and stronger further out.
 		var round := Vector3(d.z, 0, -d.x) / r
@@ -517,7 +518,6 @@ func _wind(l: Node3D) -> Vector3:
 		if r > R and not by_gate:
 			out -= d / r * (r - R) * 5.0
 	if tag.has("herd"):
-		var ride: Node3D = feel.get("riding")
 		if ride != null:
 			var a := l.global_position - ride.global_position
 			a.y = 0.0
@@ -594,7 +594,7 @@ func lay_loads() -> void:
 		(l.get("tag") as Dictionary)["quiet"] = true
 	var b: Vector3 = city.get("BAY")
 	for i in 4:
-		var at := b + Vector3(-9.6, 0, -6.9 + 4.6 * i)
+		var at := b + Vector3(-9.6, 0, -4.4 + 4.4 * i)
 		var bed: Node3D = city.call("put", &"cl_bed", at)
 		_made.append(bed)
 		var l: Node3D = feel.call("make_loose", LOADS[i], _p(at + Vector3(0, 7.0, 0)), 1.0)

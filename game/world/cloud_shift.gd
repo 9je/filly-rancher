@@ -10,6 +10,7 @@ extends Node3D
 ## cloud_done (the first shift is over), cloud_hers (she is yours); vars cloud_order [cycle, Weather, snow],
 ## cloud_flakes, cloud_day (the last day worked), cloud_her (who winds the winch).
 
+const LayersScript := preload("res://world/collision_layers.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const Accessories := preload("res://systems/accessories.gd")
@@ -122,7 +123,15 @@ func her_id() -> StringName:
 func guide_id() -> StringName:
 	if not _is_sent(DASH):
 		return DASH
-	return &"" if flag("cloud_hers") or flag("cloud_done") else her_id()
+	if flag("cloud_hers") or flag("cloud_done"):
+		return &""
+	var other := her_id()
+	if other != &"":
+		return other
+	for id: StringName in [&"flitter", &"fleetfoot", &"spitfire"]:
+		if not _is_sent(id) and ResourceLoader.exists("res://data/ponies/%s.tres" % id):
+			return id
+	return &"flitter"
 
 
 ## What is in it: a coat and a mane for each you sent, the first and the last few.
@@ -211,7 +220,7 @@ func offer(from: Vector3) -> String:
 		if _wait != null and Vector2(from.x - _wait.global_position.x, from.z - _wait.global_position.z).length() < 5.0 and absf(from.y - _wait.global_position.y) < 4.0:
 			return "climb on"
 		return ""
-	if mode in ["home", "shift", "load"] and _lift != null and from.distance_to(_lift.global_position) < 5.0:
+	if mode in ["home", "shift", "load"] and _lift != null and from.distance_to(_lift.global_position) < (6.6 if mode == "home" else 5.0):
 		return "ride home"
 	var l: Object = (city.get("feel") as Object).call("near")
 	return "buck" if l != null else ""
@@ -279,10 +288,16 @@ func _stand_folk(i: int) -> void:
 
 
 func _show_folk(on: bool) -> void:
-	for f in _folk:
+	for i in _folk.size():
+		var f := _folk[i]
 		f.a.visible = on
+		f.works = (f.says as Array).is_empty()
 		if f.cloud != null:
 			f.cloud.visible = on
+		elif on:
+			# Back from where they stood to watch it poured.
+			(f.a as StageActor).global_position = city.call("at", FOLK[i][2])
+			(f.a as StageActor).set_yaw(float(FOLK[i][3]))
 
 
 ## Round the city and back with a cloud before them.
@@ -329,6 +344,17 @@ func _make_vat() -> void:
 	vat = GameProps.make_cloud(&"cl_vat")
 	add_child(vat)
 	_lid = vat.find_child("Lid", true, false)
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var round := CylinderShape3D.new()
+	round.radius = 1.6
+	round.height = 2.8
+	cs.shape = round
+	cs.position.y = 1.4
+	body.add_child(cs)
+	vat.add_child(body)
 	_soup = MeshInstance3D.new()
 	var d := CylinderMesh.new()
 	d.top_radius = 1.27
@@ -382,15 +408,17 @@ func fill_vat() -> void:
 
 
 var vat_y := -60.0
+## Where it has been swung to, off the rope and out from under the winch.
+var vat_off := Vector3.ZERO
 ## How far up it is, metres over the hatch's rim; the rope and the drum with it.
 func set_vat(y: float) -> void:
 	vat_y = y
 	var at: Vector3 = city.call("at", (city.get("HATCH") as Vector3))
-	vat.global_position = at + Vector3(0.06 * sin(y * 0.9), y, 0.05 * sin(y * 0.7 + 1.0))
+	vat.global_position = at + vat_off + (Vector3(0.06 * sin(y * 0.9), y, 0.05 * sin(y * 0.7 + 1.0)) if vat_off == Vector3.ZERO else Vector3(0, y, 0))
 	var top := at.y + 4.2
 	var from := vat.global_position + Vector3(0, 2.7, 0)
 	_rope.global_position = Vector3(at.x, top, at.z)
-	_rope.scale = Vector3(1.25, maxf(top - from.y, 0.05), 1.25)
+	_rope.scale = Vector3(1.25, maxf(top - from.y, 0.05) if vat_off == Vector3.ZERO else 1.1, 1.25)
 	if _drum != null:
 		_drum.rotation.x = y * 1.3
 
@@ -556,6 +584,17 @@ func _ride_up() -> void:
 	seat.global_position = _dock_at()
 	seat.rotation = Vector3.ZERO
 	_arrive(first)
+
+
+## It comes up for you when the work is done: at the edge of the square, not all the way down the stairs.
+func _bring_lift() -> void:
+	if _lift == null:
+		return
+	var from := _lift.global_position
+	var to: Vector3 = city.call("at", Vector3(4.6, 7.7, 27.6))
+	var l := _lift
+	l.create_tween().tween_method(func(k: float) -> void:
+		l.global_position = from.lerp(to, k) + Vector3(9.0 * sin(PI * k), 0, 0), 0.0, 1.0, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _dock_at() -> Vector3:
@@ -818,7 +857,8 @@ func _begin_daily() -> void:
 	_said.clear()
 	want = [[&"snow", &"storm", &"wind"][_day % 3]]
 	mode = "shift"
-	set_vat(0.35)
+	vat_off = OUT
+	set_vat(0.08)
 	city.set("hour", 0.12)
 	_busy = false
 	stations.call("open", want)
@@ -834,17 +874,17 @@ func _time_to_load() -> void:
 	stations.call("lay_loads")
 	var b: Vector3 = city.call("at", city.get("BAY"))
 	if guide != null:
-		guide.global_position = b + Vector3(-7.0, 1.4, 7.0)
-		guide.face(b + Vector3(-9, 0, 0))
+		guide.global_position = b + Vector3(-6.4, 1.2, -6.6)
+		guide.face(b + Vector3(-1.0, 0, -4.0))
 	var feel: Node3D = city.get("feel")
 	feel.call("_drop")
-	ranch.call("_place_player", b + Vector3(-3.0, 0.4, 5.0), PI * 0.42)
+	ranch.call("_place_player", b + Vector3(-4.4, 0.4, -1.2), PI * 0.5)
 	if not daily:
 		await film([
-			{"from": b + Vector3(6.0, 5.4, 9.5), "to": b + Vector3(2.0, 4.2, 6.0), "look": b + Vector3(-12.0, 1.2, 0), "time": 4.4, "fov": 58.0, "call": func() -> void:
+			{"from": b + Vector3(5.4, 5.0, 0.6), "to": b + Vector3(1.0, 3.6, 0.8), "look": b + Vector3(-12.0, 0.6, 2.2), "time": 4.4, "fov": 58.0, "call": func() -> void:
 				if guide != null:
 					say(guide, "pick", _or("Now pick! One goes down the chute.", "Pick one. It goes down the chute."))},
-			{"from": b + Vector3(-15.0, 4.5, 3.0), "to": b + Vector3(-16.5, 5.5, 2.2), "look": b + Vector3(-21.0, -6.0, 0.0), "look_to": b + Vector3(-22.0, -40.0, 0.0), "time": 3.0, "fov": 60.0, "call": func() -> void:
+			{"from": b + Vector3(-12.0, 5.6, 1.6), "to": b + Vector3(-13.4, 5.8, 1.0), "look": b + Vector3(-21.0, 1.6, 0.0), "look_to": b + Vector3(-23.0, -4.0, 0.0), "time": 3.0, "fov": 60.0, "call": func() -> void:
 				if guide != null:
 					say(guide, "valley", _or("And the whole valley wakes up to it.", "They wake up to it."))},
 		])
@@ -860,6 +900,8 @@ func loaded(kind: StringName) -> void:
 	mode = "loaded"
 	_busy = true
 	order(kind)
+	if not Cinematic.is_playing():
+		(ranch.get("_rig") as Object).call("frame_point", city.call("at", city.get("CHUTE")), 2.2)
 	var line: Array = {&"snow": ["load_snow", "Snow! Oh, they'll LOVE it."], &"rain": ["load_rain", "Rain. The carrots owe you one."],
 		&"storm": ["load_storm", "A STORM! Now that's a day!"], &"white": ["load_sun", "Blue all day. Classy."]}[kind]
 	bark(line[0], line[1] if guide != null and guide.id == DASH else "They'll hear about it.")
@@ -868,6 +910,7 @@ func loaded(kind: StringName) -> void:
 		(ranch.get("_economy") as Object).call("grant", PAY)
 		_hint("+%d bits" % PAY)
 		mode = "home"
+		_bring_lift()
 		_busy = false
 		return
 	await _evening(kind)
@@ -884,6 +927,8 @@ func order(kind: StringName) -> void:
 
 # --- the evening -------------------------------------------------------------------------------------------------------------------
 
+## Beside the hatch, on the floor.
+const OUT := Vector3(0, 0, 3.9)
 func _evening(kind: StringName) -> void:
 	var feel: Node3D = city.get("feel")
 	feel.set("held", true)
@@ -893,7 +938,8 @@ func _evening(kind: StringName) -> void:
 	var dashing := guide.id == DASH
 	var winder := her if dashing else guide
 	var free := flag("heist_end")
-	var you := hatch + Vector3(-4.6, 0.3, 4.4)
+	var out_ := hatch + OUT
+	var you := hatch + Vector3(-4.6, 0.3, 5.6)
 	ranch.call("_place_player", you, yaw_to(you, hatch))
 	create_tween().tween_property(city, "hour", 0.86, 5.0).set_trans(Tween.TRANS_SINE)
 	_gather(hatch)
@@ -901,6 +947,7 @@ func _evening(kind: StringName) -> void:
 	guide.face(room + Vector3(0, 0, 6))
 	if winder != null and dashing:
 		_stand(winder, hatch + Vector3(3.55, 0.02, 0.0), hatch)
+	vat_off = Vector3.ZERO
 	set_vat(-60.0)
 	var shots: Array = [
 		{"from": room + Vector3(-15.0, 9.0, 27.0), "to": room + Vector3(-8.0, 4.4, 21.0), "look": room + Vector3(0, 5.0, 0), "time": 5.0, "fov": 56.0, "call": func() -> void:
@@ -937,7 +984,12 @@ func _evening(kind: StringName) -> void:
 					winder.clip(&"idle")
 				snd("vat_down", hatch, 0.0, 14.0))},
 		# The sun on the lid.
-		{"from": hatch + Vector3(0.7, 5.6, 1.5), "to": hatch + Vector3(0.45, 4.8, 1.0), "look": hatch + Vector3(0, 3.1, 0), "time": 3.4, "fov": 42.0},
+		{"from": out_ + Vector3(1.3, 5.7, 2.5), "to": out_ + Vector3(0.9, 5.0, 1.7), "look": out_ + Vector3(0, 2.8, 0), "time": 3.4, "fov": 40.0, "call": func() -> void:
+			_wind_stop()
+			vat_off = OUT
+			set_vat(0.08)
+			if winder != null and dashing:
+				_stand(winder, out_ + Vector3(3.7, 0.02, 0.4), out_)},
 	]
 	if free:
 		shots.append_array(_free_shots(hatch, winder, kind))
@@ -945,21 +997,24 @@ func _evening(kind: StringName) -> void:
 		shots.append_array(_pour_shots(hatch, winder, dashing))
 	await film(shots)
 	_wind_stop()
-	set_vat(0.4)
+	vat_off = OUT
+	set_vat(0.08)
 	_lid_to(0.0)
 	hush(false)
 	set_flag("cloud_done")
 	set_val("cloud_dusk", _day)
 	mode = "home"
+	_bring_lift()
 	feel.set("held", false)
 	ranch.call("_place_player", you, yaw_to(you, city.call("at", Vector3(0, 0, 40))))
 	quiet(false)
 	_busy = false
 	_follow_home = winder
-	_hint("Your cloud is at the dock")
+	_hint("Your cloud is waiting past the arch")
 
 
-func _pour_shots(hatch: Vector3, winder: StageActor, dashing: bool) -> Array:
+func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
+	var hatch := hatch_ + OUT
 	var speaker := winder if winder != null else guide
 	var out: Array = [
 		face_shot(guide, -0.5, 2.0, 2.8, func() -> void:
@@ -995,7 +1050,7 @@ func _pour_shots(hatch: Vector3, winder: StageActor, dashing: bool) -> Array:
 			_soup.create_tween().tween_property(_soup, "position:y", 0.9, 3.0)
 			_pour_from(hatch)
 			guide.glide([hatch + Vector3(-1.6, 3.4, -1.0), hatch + Vector3(-8.0, 12.0, -14.0), hatch + Vector3(-20.0, 16.0, -40.0)], 3.0)},
-		{"from": edge + Vector3(-2, 6.0, 4.0), "to": edge + Vector3(-4, 9.0, 0.0), "look": edge + Vector3(6.0, -34.0, -100.0), "look_to": edge + Vector3(0.0, -46.0, -110.0), "time": 8.0, "fov": 62.0, "call": func() -> void:
+		{"from": city.call("at", Vector3(-34, -78, 118)), "to": city.call("at", Vector3(-14, -92, 96)), "look": city.call("at", Vector3(0, -238, -84)), "time": 8.0, "fov": 58.0, "call": func() -> void:
 			snd("pour", edge, 0.0, 60.0)
 			_pour_over(edge)},
 		face_shot(guide, 0.5, 2.1, 3.4, func() -> void:
@@ -1005,7 +1060,7 @@ func _pour_shots(hatch: Vector3, winder: StageActor, dashing: bool) -> Array:
 			guide.express(&"laugh", 0.1)
 			say(guide, "tell", _or("Look at that! Look at it!", "There. Done."))),
 		# One of them is not all there.
-		{"from": edge + Vector3(-3.0, 4.0, -4.0), "to": edge + Vector3(-3.0, 3.6, -9.0), "look": edge + Vector3(24.0, -74.0, -104.0), "time": 4.4, "fov": 34.0},
+		{"from": _short_of() + Vector3(-34, 58, 84), "to": _short_of() + Vector3(-24, 46, 66), "look": _short_of(), "time": 4.4, "fov": 34.0},
 		face_shot(guide, 0.4, 2.0, 2.6, func() -> void:
 			guide.express(&"oh", 0.4)
 			after(1.2, func() -> void:
@@ -1017,12 +1072,13 @@ func _pour_shots(hatch: Vector3, winder: StageActor, dashing: bool) -> Array:
 			{"from": hatch + Vector3(2.4, 2.4, 3.6), "to": hatch + Vector3(2.2, 2.2, 3.2), "look": hatch + Vector3(1.4, 1.6, -0.4), "time": 3.4, "fov": 48.0, "call": func() -> void:
 				guide.global_position = hatch + Vector3(-3.0, 1.0, 0.6)
 				if dashing:
-					winder.global_position = hatch + Vector3(3.0, 0.02, -1.0)
+					winder.global_position = hatch + Vector3(3.3, 0.02, -0.4)
 				winder.face(hatch)
 				create_tween().tween_method(_lid_to, 1.0, 0.0, 1.8).set_trans(Tween.TRANS_SINE)
 				after(1.6, func() -> void: snd("lid", hatch, -6.0, 9.0, 0.7))},
 			face_shot(winder, 0.35, 1.9, 3.2, func() -> void:
-				winder.face(player.global_position)
+				winder.global_position = hatch + Vector3(2.5, 0.02, 2.3)
+				winder.face(hatch + Vector3(3.4, 0, 8.0))
 				winder.express(&"worried", 0.2)
 				say(winder, "warm", "It's always warm.")),
 			face_shot(winder, -0.45, 1.9, 3.4, func() -> void:
@@ -1033,7 +1089,8 @@ func _pour_shots(hatch: Vector3, winder: StageActor, dashing: bool) -> Array:
 
 
 ## After the night the ponies got out: it comes up light, and there is nothing in it.
-func _free_shots(hatch: Vector3, winder: StageActor, _kind: StringName) -> Array:
+func _free_shots(hatch_: Vector3, winder: StageActor, _kind: StringName) -> Array:
+	var hatch := hatch_ + OUT
 	var edge: Vector3 = city.call("at", Vector3(-14.0, 9.4, -44.0))
 	var out: Array = [
 		{"from": hatch + Vector3(-1.9, 4.4, 3.0), "to": hatch + Vector3(-0.8, 5.2, 1.4), "look": hatch + Vector3(0, 2.8, 0), "look_to": hatch + Vector3(0, 1.6, 0), "time": 4.0, "fov": 48.0, "call": func() -> void:
@@ -1053,12 +1110,12 @@ func _free_shots(hatch: Vector3, winder: StageActor, _kind: StringName) -> Array
 		face_shot(guide, -0.5, 2.0, 3.0, func() -> void:
 			guide.express(&"determined", 0.2)
 			say(guide, "make_one", _or("Fine. Then we make one. Rain! Now!", "So we make one. Rain. Sun."))),
-		{"from": edge + Vector3(-2, 6.0, 4.0), "to": edge + Vector3(-4, 9.0, 0.0), "look": edge + Vector3(6.0, -34.0, -100.0), "look_to": edge + Vector3(0.0, -46.0, -110.0), "time": 8.0, "fov": 62.0, "call": func() -> void:
+		{"from": city.call("at", Vector3(-34, -78, 118)), "to": city.call("at", Vector3(-14, -92, 96)), "look": city.call("at", Vector3(0, -238, -84)), "time": 8.0, "fov": 58.0, "call": func() -> void:
 			var feel: Node3D = city.get("feel")
 			for i in 3:
-				var l: Node3D = feel.call("make_loose", &"rain", edge + Vector3(-6.0 + i * 7.0, 1.0, -16.0 - i * 3.0), 1.6)
+				var l: Node3D = feel.call("make_loose", &"rain", city.call("at", Vector3(-34.0 + i * 24.0, -118.0, 20.0 - i * 8.0)), 3.6)
 				l.set("busy", true)
-				feel.call("pour", l, false, 7.0, 1.8)
+				feel.call("pour", l, false, 7.0, 4.0)
 			snd("thunder", edge, -6.0, 40.0)
 			after(1.6, func() -> void:
 				snd("done", edge, 0.0, 60.0)
@@ -1071,7 +1128,8 @@ func _free_shots(hatch: Vector3, winder: StageActor, _kind: StringName) -> Array
 	])
 	if winder != null:
 		out.append(face_shot(winder, -0.45, 1.9, 3.4, func() -> void:
-			winder.face(player.global_position)
+			winder.global_position = hatch + Vector3(2.5, 0.02, 2.3)
+			winder.face(hatch + Vector3(3.4, 0, 8.0))
 			winder.express(&"happy", 0.3)
 			say(winder, "room_for", "Got room at your ranch?")))
 	return out
@@ -1128,6 +1186,19 @@ func _pour_from(hatch: Vector3) -> void:
 	_ribbon(pts, 2.2, vat_colors(), 2.8, 6.5, 1.0)
 
 
+## Its two feet in the valley, far under.
+func bow_at() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, 0.18), city.call("at", Vector3(0.0, -288.0, -84.0)))
+
+
+## Where the last color gives up.
+func _short_of() -> Vector3:
+	var r := 96.0 + (vat_colors().size() - 0.5) * 3.0
+	var a := PI * (1.0 - SHORT)
+	return bow_at() * Vector3(cos(a) * r, sin(a) * r, 0)
+
+
+const SHORT := 0.60
 ## Over the valley, one foot to the other. The last color comes late, and does not get there.
 var bow: Node3D
 func _pour_over(edge: Vector3, whole := false) -> void:
@@ -1135,8 +1206,7 @@ func _pour_over(edge: Vector3, whole := false) -> void:
 		bow.queue_free()
 	bow = Node3D.new()
 	add_child(bow)
-	bow.global_position = edge + Vector3(0.0, -118.0, -128.0)
-	bow.rotation.y = 0.5
+	bow.global_transform = bow_at()
 	var cs := _true_bow() if whole else vat_colors()
 	arc(bow, cs, 96.0, 3.0, 4.2, whole)
 
@@ -1152,7 +1222,7 @@ static func arc(on: Node3D, colors: Array[Color], R: float, wide: float, time: f
 		var late := b == colors.size() - 1 and not whole
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var end := 0.60 if late else 1.0
+		var end := SHORT if late else 1.0
 		for i in N:
 			for v: Array in [[0, i], [1, i], [0, i + 1], [0, i + 1], [1, i], [1, i + 1]]:
 				var u := float(v[1]) / N * end
@@ -1226,13 +1296,13 @@ func _ride_down() -> void:
 		with_.clip(&"idle")
 		with_.set_yaw(180.0)
 	if after_shift and guide != null and guide != with_:
-		guide.global_position = city.call("at", Vector3(-3, 1.4, 66))
+		guide.global_position = seat.global_position + Vector3(-4.6, 1.2, -5.4)
 		guide.face(seat.global_position)
 		guide.express(&"grin", 0.0)
-	_ride_way = Vector3(0, -0.55, 0.83).normalized()
+	_ride_way = Vector3(0.62, -0.5, 0.64).normalized()
 	var g := _field()
 	var shots: Array = [
-		{"from": city.call("at", Vector3(-5.5, 3.2, 62.0)), "to": city.call("at", Vector3(-4.5, 3.4, 63.0)), "look": seat.global_position + Vector3(0, 1.2, 0), "look_node": seat, "look_height": 1.0, "time": 4.2, "fov": 56.0, "dof_amount": 0.0, "call": func() -> void:
+		{"from": seat.global_position + Vector3(-5.5, 2.9, -10.6), "to": seat.global_position + Vector3(-4.9, 3.1, -9.6), "look": seat.global_position + Vector3(0, 1.2, 0), "look_node": seat, "look_height": 1.0, "time": 4.2, "fov": 56.0, "dof_amount": 0.0, "call": func() -> void:
 			_roll(4.0, 7.0)
 			if after_shift and guide != null and guide != with_:
 				say(guide, "bye", "Same time tomorrow! Keep the shoes!")},

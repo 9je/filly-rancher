@@ -455,7 +455,7 @@ func _apart(delta: float) -> void:
 					for l: Loose in [a, b]:
 						l.axis = d / r
 						l.press_v += hit * 0.5
-					snd("hoof_1", a.global_position, 0.0, 10.0, 0.7)
+					snd("hoof_cloud_1", a.global_position, 0.0, 10.0, 0.7)
 				if a != riding:
 					a.vel -= f
 				if b != riding:
@@ -575,12 +575,12 @@ func near() -> Loose:
 	var bestd := 3.1
 	var out: Loose = null
 	for l in loose:
-		if l.busy or l.tag.has("quiet"):
+		if l.busy and String(l.tag.get("mine", "")) != "load" or l.tag.has("quiet"):
 			continue
 		var d := l.global_position - p
 		if absf(d.y) > 1.9:
 			continue
-		var r := Vector2(d.x, d.z).length() - 0.4 * (l.size - 1.0)
+		var r := Vector2(d.x, d.z).length() - 0.4 * (l.size - 1.0) - (1.1 if l.busy else 0.0)
 		if r < bestd:
 			bestd = r
 			out = l

@@ -238,12 +238,38 @@ func _field() -> void:
 
 
 func _climb() -> void:
-	for s: Vector3 in city.get("STEPS"):
-		await walk(s, 0.7, 9.0, true)
-		await create_timer(0.3).timeout
-	await walk(Vector3(0, 8, 18), 0.9, 9.0, true)
+	var way: Array = (city.get("STEPS") as Array).duplicate()
+	way.append(Vector3(0, 8, 21))
+	await walk(Vector3(0.4, 0, 54.0), 0.8, 9.0)
+	for i in way.size():
+		await up_to(way[i], way[i - 1] if i > 0 else Vector3(0.4, 0, 54.0))
 	mark("up at %s" % here())
 	await until(func() -> bool: return tale.get("mode") == "shift" and idle(), 30.0)
+
+
+## Bounce on the spot with the key held until it throws her high, then go.
+func up_to(to: Vector3, from: Vector3) -> void:
+	for go in 6:
+		var end := Time.get_ticks_msec() + 5000
+		hold(&"jump", true)
+		var ups := 0
+		var was := 0.0
+		while Time.get_ticks_msec() < end:
+			await physics_frame
+			var v: float = player.velocity.y
+			if v > was + 4.0:
+				ups += 1
+				if ups >= 2:
+					break
+			was = v
+			var g: Vector3 = city.call("at", from)
+			aim(g)
+			hold(&"move_forward", flat(g, player.global_position) > 0.7)
+		await walk(to, 0.8, 2.6, true)
+		if absf(here().y - to.y) < 3.5 and flat(player.global_position, city.call("at", to)) < 2.2 and here().y > to.y - 0.6:
+			return
+		await create_timer(2.0).timeout
+	mark("STUCK under %s at %s" % [to, here()])
 
 
 ## Bounce where she is, on the beat, until `stop`.
@@ -352,8 +378,9 @@ func _storm() -> void:
 func _wind() -> void:
 	await walk(Vector3(21, 8, 8), 1.2, 14.0)
 	await walk(Vector3(12, 8, 7), 1.2, 14.0)
-	await walk(Vector3(0, 8, 2.5), 1.4, 14.0)
-	await walk(Vector3(3.6, 8, -9), 1.2, 14.0)
+	await walk(Vector3(5.0, 8, 0.0), 1.2, 14.0)
+	await walk(Vector3(0, 8, -5.0), 1.0, 14.0)
+	await walk(Vector3(0.0, 8, -10.0), 1.0, 14.0)
 	await walk(Vector3(11, 8, -21), 1.2, 14.0)
 	await walk(Vector3(15.5, 8, -27.5), 1.0, 14.0)
 	await _get_on()
@@ -407,7 +434,9 @@ func _load() -> void:
 	await until(func() -> bool: return idle(), 30.0)
 	await create_timer(1.8).timeout
 	var i := LOADS.find(what)
-	await walk(Vector3(-6.8, 8, -26.0 - 6.9 + 4.6 * i), 0.8, 10.0)
+	await walk(Vector3(-6.8, 8, -26.0 - 4.4 + 4.4 * i), 0.8, 10.0)
+	if city.call("offer", player.global_position) == "":
+		mark("  nothing: on=%s held=%s bucking=%s scoop=%s riding=%s loads=%s" % [feel.get("on"), feel.get("held"), feel.get("_bucking"), feel.get("_scooping"), feel.get("riding"), (feel.get("loose") as Array).map(func(l: Node3D) -> String: return "%s %s %s" % [l.get("kind"), (l.global_position - (city.get("o") as Vector3)).round(), l.get("tag")])])
 	mark("at the %s; offer=%s" % [what, city.call("offer", player.global_position)])
 	await tap(&"interact")
 	if not await until(func() -> bool: return tale.get("mode") != "load", 4.0):
@@ -418,11 +447,13 @@ func _load() -> void:
 
 
 func _home() -> void:
-	await walk(Vector3(-4.0, 8, -10.0), 1.4, 12.0)
-	await walk(Vector3(-4.0, 8, 4.0), 1.4, 12.0)
-	await walk(Vector3(0.0, 8, 23.0), 1.2, 12.0)
-	await walk(Vector3(0, 0, 60), 2.0, 14.0)
-	await walk(Vector3(0, 0, 69.4), 1.0, 14.0, false, func() -> bool: return city.call("offer", player.global_position) == "ride home")
+	await walk(Vector3(-4.5, 8, -13.0), 1.2, 12.0)
+	await walk(Vector3(0.0, 8, -10.0), 1.0, 12.0)
+	await walk(Vector3(0.0, 8, -5.0), 1.0, 12.0)
+	await walk(Vector3(-4.0, 8, 0.0), 1.2, 12.0)
+	await walk(Vector3(-4.0, 8, 6.0), 1.4, 12.0)
+	await walk(Vector3(0.0, 8, 19.0), 1.2, 12.0)
+	await walk(Vector3(2.4, 8, 24.0), 0.8, 14.0, false, func() -> bool: return city.call("offer", player.global_position) == "ride home")
 	mark("offer=%s at %s" % [city.call("offer", player.global_position), here()])
 	await tap(&"interact")
 	if not await until(func() -> bool: return Cinematic.is_playing(), 4.0):

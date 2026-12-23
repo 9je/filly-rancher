@@ -453,7 +453,7 @@ def _():
     """In the cloud by the Rainbow Room: a gold-rimmed well, 3.4 across, two lids folded back. Hollow."""
     p = Stone("Hatch", sharp=42)
     p.lathe("gold", [(1.72, -.6), (1.72, .16), (1.86, .3), (2.12, .3), (2.24, .14), (2.24, -.3)], 30, keys=["wdd", "gold_l", "gold", "gold_d", "wd"])
-    p.lathe("wdd", [(1.7, .1), (1.7, -7.0)][::-1], 30)
+    p.lathe("wdd", [(1.7, .1), (1.7, -.55)][::-1], 30)
     for i in range(10):
         a = math.tau * (i + .5) / 10
         p.ball("gold_l", .09, (math.sin(a) * 2.0, .31, math.cos(a) * 2.0), seg=8, rings=5)

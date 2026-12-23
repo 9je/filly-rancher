@@ -333,6 +333,7 @@ func _bay_things() -> void:
 	hatch = put(&"cl_hatch", HATCH)
 	winch = put(&"cl_winch", HATCH)
 	post(HATCH, 2.2, 0.9)
+	_shaft()
 	for s: float in [-1.0, 1.0]:
 		box(HATCH + Vector3(s * 2.75, 2.0, 0), Vector3(0.7, 4.0, 2.4))
 	gate = put(&"cl_gate", GATE, PI * 0.5)
@@ -341,6 +342,30 @@ func _bay_things() -> void:
 		var k := put(&"cl_sock", GATE + Vector3(0, 9.6, s * 6.4), 0.2)
 		_socks.append(k)
 	chute = put(&"cl_chute", CHUTE, -PI * 0.5)
+
+
+## The first metres of the way down through the floor: soft, and lighter toward the day under it.
+func _shaft() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const DEEP := 2.8
+	for i in 28:
+		for v: Array in [[0, i], [1, i], [0, i + 1], [0, i + 1], [1, i], [1, i + 1]]:
+			var a := TAU * float(v[1]) / 28.0
+			var down := float(v[0])
+			var r := 1.74 + down * DEEP * 0.4
+			st.set_color(Color(0.60, 0.57, 0.88).lerp(Color(0.90, 0.92, 1.0), down).srgb_to_linear())
+			st.add_vertex(Vector3(cos(a) * r, -down * DEEP, sin(a) * r))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(mi)
+	mi.position = HATCH + Vector3(0, 0.35, 0)
 
 
 var _socks: Array[Node3D] = []
@@ -383,6 +408,7 @@ func _valley_below() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/valley_below.gdshader")
+	m.render_priority = -4
 	m.set_shader_parameter(&"photo", load("res://assets/areas/valley_above.jpg"))
 	_below = MeshInstance3D.new()
 	_below.name = "Below"

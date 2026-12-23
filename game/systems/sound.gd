@@ -303,9 +303,9 @@ const LIBRARY: Dictionary = {
 	# A hoof in cloud (world/cloud_feel.gd).
 	&"hoof_cloud": {
 		"paths": [
-			"res://assets/audio/scenes/cloud/hoof_1.wav",
-			"res://assets/audio/scenes/cloud/hoof_2.wav",
-			"res://assets/audio/scenes/cloud/hoof_3.wav"],
+			"res://assets/audio/scenes/cloud/hoof_cloud_1.wav",
+			"res://assets/audio/scenes/cloud/hoof_cloud_2.wav",
+			"res://assets/audio/scenes/cloud/hoof_cloud_3.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -13.0, "pitch_min": 0.92, "pitch_max": 1.1, "loop": false,
 		"volume_jitter_db": 1.5, "no_repeat": true},
 	&"delivery_thud": {

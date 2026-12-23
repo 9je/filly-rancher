@@ -17,5 +17,7 @@ void fragment() {
 	float s = sin(UV.x * 21.0 + TIME * 0.05) * sin(UV.y * 17.0 - TIME * 0.03) + 0.5 * sin(UV.x * 43.0 + UV.y * 31.0 + TIME * 0.06);
 	c *= 1.0 - 0.16 * smoothstep(0.55, 0.75, s);
 	ALBEDO = mix(c * light, air, clamp(haze + smoothstep(0.55, 0.98, r) * (1.0 - haze), 0.0, 1.0));
+	// And to nothing at all before its corners: from under the city they could be counted.
+	ALPHA = 1.0 - smoothstep(0.80, 0.99, r);
 	FOG = vec4(0.0);
 }

@@ -100,7 +100,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (distance(at.xz, hole.xz) < hole.w && at.y < hole.y + 0.6) {
+	// It widens on its way down, so from over it there is only the way down.
+	if (distance(at.xz, hole.xz) < hole.w + max(0.0, hole.y - at.y) * 0.4 * step(0.0, hole.w) && at.y < hole.y + 0.6) {
 		discard;
 	}
 	if (!IN_SHADOW_PASS) {
