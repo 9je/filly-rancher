@@ -122,10 +122,10 @@ def _():
 
 @model("little_hoof")
 def _():
-    """A filly's foreleg from the knee up, hoof at the top, to come up out of a hat. Stands at .0, the hoof at .5."""
-    p = Part("Hoof", sharp=70)
-    p.lathe("tint", [(.0, -.9), (.085, -.9), (.075, -.4), (.072, .05), (.08, .25), (.098, .42), (.112, .53)], 24)
-    p.lathe("tint_d", [(.112, .53), (.114, .55), (.108, .588), (.085, .602), (.0, .602)], 24)
+    """A filly's foreleg, up out of a hat and hooked over its brim: the brim is at .0, she is at -z, the hoof hangs at +z."""
+    p = Part("Hoof", sharp=80)
+    p.tube("tint", [(0, -.42, -.13), (0, -.12, -.12), (0, .045, -.07), (0, .085, .03), (0, .05, .12)], [.062, .06, .062, .066, .076], 18, 4)
+    p.tube("tint_d", [(0, .054, .112), (0, .018, .158), (0, .008, .17)], [.08, .092, .07], 18, 2)
     return [p]
 
 

@@ -731,8 +731,9 @@ func _read() -> void:
 
 
 func _drawing() -> Texture2D:
-	var look: Object = ranch.get("_game_state").get("player_look")
-	return DrawingScript.texture(look.get("coat"), look.get("mane"))
+	var look: PlayerLook = ranch.get("_game_state").get("player")
+	var palette := StockPalette.load_player()
+	return DrawingScript.texture(look.colour_of(&"coat", palette), look.colour_of(&"mane", palette))
 
 
 ## Hers, from wherever she is.

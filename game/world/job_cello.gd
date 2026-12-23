@@ -148,6 +148,17 @@ func _call() -> void:
 	var out := -_house().global_basis.x.normalized()
 	_set.global_rotation = Vector3(0, atan2(out.x, out.z), 0)
 	_gap = GameProps.make(&"cello_gap")
+	# The dark itself takes no light, whatever the hour.
+	var black := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.94, 1.46)
+	black.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.035, 0.03, 0.055)
+	black.material_override = m
+	_gap.add_child(black)
+	black.position.z = 0.026
 	_set.add_child(_gap)
 	_gap.position = Vector3(0, UP, 0.02)
 	_lay_bricks()

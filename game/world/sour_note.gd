@@ -892,16 +892,17 @@ func _finale() -> void:
 				"call": func() -> void:
 					_hit("tuning", 0.0, -5.0)
 					for i in 15:
-						_seat_rings(i)},
+						_seat_rings(i)
+					# They hold it. She stops; so do they. (And she is back on her hooves before the next shot.)
+					_after(7.3, func() -> void:
+						_cellist.call("play", false)
+						_her_note.create_tween().tween_property(_her_note, "volume_db", -60.0, 0.5))},
 			_face(-0.7, 3.4, func() -> void:
-				# They hold it. She stops. So do they.
-				_cellist.call("play", false)
-				_her().express(&"deadpan", 0.1)
-				_her_note.create_tween().tween_property(_her_note, "volume_db", -60.0, 0.5)),
+				_her().express(&"deadpan", 0.1)),
 			_face(0.55, 3.8, func() -> void:
 				_her().express(&"oh", 0.3)
 				_after(1.2, func() -> void: _speak("ready", "They are ready.")), 2.3),
-			{"from": c + way * 4.6 + side * 0.9 + Vector3(0, 0.75, 0), "to": c + way * 5.4 + side * 1.0 + Vector3(0, 0.9, 0), "look": c + Vector3(0, 0.95, 0), "time": 6.4, "fov": 40.0, "ease": "linear",
+			{"from": c + way * 4.6 + side * 0.9 + Vector3(0, 0.75, 0), "to": c + way * 5.4 + side * 1.0 + Vector3(0, 0.9, 0), "look": c + Vector3(0, 1.2, 0), "time": 6.4, "fov": 48.0, "ease": "linear",
 				"call": func() -> void:
 					_her().express(&"deadpan_warm", 0.3)
 					_after(0.5, func() -> void: _speak("top", "From the top, then."))

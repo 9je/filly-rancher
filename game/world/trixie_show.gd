@@ -683,15 +683,6 @@ func _ribbons() -> void:
 		b.queue_free()
 
 
-## The very end of it.
-func _nose() -> Vector3:
-	for sk: Skeleton3D in her.body.find_children("*", "Skeleton3D", true, false):
-		var b := sk.find_bone("Nose")
-		if b >= 0:
-			return sk.global_transform * sk.get_bone_global_pose(b).origin
-	return her.face_point() + Vector3(-0.2, -0.2, 0)
-
-
 ## She has thought about it all night.
 func _goes_in() -> void:
 	var on: Vector3 = cab.call("stage_at") + Vector3(0, 0.54, 0)
@@ -708,9 +699,12 @@ func _goes_in() -> void:
 	for x: Node3D in [apple, bitten, hoof]:
 		_set.add_child(x)
 		x.visible = false
-	bitten.reparent(hoof)
-	bitten.position = Vector3(0, 0.68, 0)
-	GameProps.tint(hoof, _colors()[0].lightened(0.25))
+	var hoof_b := GameProps.make(&"little_hoof")
+	_set.add_child(hoof_b)
+	hoof_b.visible = false
+	var hooves: Array[Node3D] = [hoof, hoof_b]
+	for x in hooves:
+		GameProps.tint(x, _colors()[0].lightened(0.3))
 	var side := mouth + Vector3(0.2, 0.55, 2.7)
 	var shots: Array = [
 		{"setup": func() -> Dictionary:
@@ -732,41 +726,43 @@ func _goes_in() -> void:
 	]
 	if there:
 		shots.append_array([
-			{"from": side + Vector3(-0.15, -0.15, -0.9), "to": side + Vector3(-0.15, -0.2, -1.2), "look": mouth + Vector3(0.05, 0.24, 0), "time": 5.0, "fov": 34.0,
+			# It comes back.
+			{"from": side + Vector3(-0.15, -0.15, -0.9), "to": side + Vector3(-0.15, -0.2, -1.2), "look": mouth + Vector3(0.05, 0.16, 0.1), "time": 4.4, "fov": 34.0,
 				"call": func() -> void:
-					hoof.visible = true
-					bitten.visible = true
-					hoof.global_position = mouth - Vector3(0, 0.98, 0)
-					var tw := hoof.create_tween()
-					tw.tween_interval(1.4)
-					tw.tween_property(hoof, "global_position:y", mouth.y - 0.36, 1.3).set_trans(Tween.TRANS_SINE)
-					tw.tween_callback(func() -> void: her.express(&"oh", 0.1))},
+					var rest := mouth + Vector3(0.33, 0.14, 0.17)  # on the brim
+					var tw := bitten.create_tween()
+					tw.tween_interval(1.5)
+					tw.tween_callback(func() -> void: bitten.visible = true)
+					tw.tween_method(func(q: float) -> void:
+						bitten.global_position = (mouth - Vector3(0, 0.3, 0)).lerp(rest, q) + Vector3(0, sin(PI * q) * 0.75, 0)
+						bitten.rotation = Vector3(q * TAU, 0.0, 0.0), 0.0, 1.0, 0.8)
+					tw.tween_callback(func() -> void:
+						SceneSound.play(ranch, &"pop_up", -14.0, 0.7)
+						her.express(&"oh", 0.1))},
 			{"setup": func() -> Dictionary:
 					var f := her.face_point()
-					return {"from": f + Vector3(-1.2, 0.0, 1.3), "look": f}, "time": 2.6, "fov": 30.0, "dof": "look", "ease": "hold",
-				"call": func() -> void: _later(1.1, func() -> void: her.express(&"worried", 0.4))},
-			# It gives her the apple back, and feels about, and there is a nose.
-			{"from": side + Vector3(0.1, 0.0, -0.55), "to": side + Vector3(0.1, 0.0, -0.9), "look": mouth + Vector3(0.3, 0.3, 0), "time": 7.0, "fov": 34.0,
+					return {"from": f + Vector3(-1.2, 0.0, 1.3), "look": f}, "time": 2.4, "fov": 30.0, "dof": "look", "ease": "hold",
+				"call": func() -> void: _later(1.0, func() -> void: her.express(&"worried", 0.4))},
+			# Two small hooves, over the brim. They hold on to it. Then they do not.
+			{"from": side + Vector3(0.0, 0.0, -0.7), "to": side + Vector3(0.0, -0.1, -1.15), "look": mouth + Vector3(0.12, 0.2, 0.1), "time": 7.0, "fov": 34.0,
 				"call": func() -> void:
-					bitten.reparent(_set)
-					bitten.global_position = on + Vector3(-0.1, 0.12, 0.62)
-					hoof.global_position.y = mouth.y - 0.36
-					her.clip(&"sad", 0.8)
-					# Her nose, over the brim.
-					her.create_tween().tween_property(her, "global_position", _hat.global_position + Vector3(1.24, 0, 0), 0.8)
-					var tw := hoof.create_tween()
-					tw.tween_property(hoof, "rotation:z", 0.3, 0.7).set_trans(Tween.TRANS_SINE)
-					tw.tween_property(hoof, "rotation:z", -0.12, 0.6).set_trans(Tween.TRANS_SINE)
-					tw.tween_callback(func() -> void:
-						var to := _nose()
-						var from := hoof.global_position
-						var lean := clampf(asin(clampf((to.x - mouth.x) / 0.72, 0.0, 0.8)), 0.0, 0.9)
-						var up := Vector3(sin(lean), cos(lean), 0) * 0.6
-						hoof.create_tween().tween_method(func(q: float) -> void:
-							hoof.rotation.z = lerpf(-0.12, -lean, q)
-							hoof.global_position = from.lerp(to - up, q), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE))
-					_later(3.2, func() -> void:
-						her.express(&"happy", 0.8)
+					her.clip(&"sad", 1.2)
+					for k in 2:
+						var h := hooves[k]
+						h.visible = true
+						var up := mouth + Vector3(-0.11 + 0.22 * k, 0.05, 0.34)
+						h.rotation.y = -0.12 + 0.24 * k
+						h.global_position = up - Vector3(0, 0.5, 0.12)
+						var tw := h.create_tween()
+						tw.tween_interval(0.8 + 0.5 * k)
+						tw.tween_property(h, "global_position", up + Vector3(0, 0.12, -0.05), 0.4).set_trans(Tween.TRANS_SINE)
+						tw.tween_property(h, "global_position", up, 0.12)
+						tw.tween_callback(func() -> void: SceneSound.play(ranch, &"pop_up", -20.0, 0.6))
+						tw.tween_interval(2.4 - 0.5 * k)
+						tw.tween_property(h, "global_position", up - Vector3(0, 0.55, 0.12), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+						tw.tween_callback(func() -> void: h.visible = false)
+					_later(4.6, func() -> void:
+						her.express(&"worried", 0.3)
 						SceneSound.play(ranch, &"okay_sparkle", -18.0, 0.7))},
 			{"setup": func() -> Dictionary:
 					var f := her.face_point()
@@ -788,7 +784,7 @@ func _goes_in() -> void:
 					_later(0.8, func() -> void: _speak("only", "It's only a hat."))},
 		])
 	await _film(shots)
-	for x: Node3D in [apple, bitten, hoof]:
+	for x: Node3D in [apple, bitten, hoof, hoof_b]:
 		if is_instance_valid(x):
 			x.queue_free()
 	her.clip(&"idle")

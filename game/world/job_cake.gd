@@ -136,8 +136,14 @@ func _call() -> void:
 	_clear_cake()
 	if not alone:
 		_her = StageActor.spawn(_set, HER, _set.to_global(Vector3(2.9, 0, 1.0)))
-		_her.face(_set.to_global(Vector3(-1.0, 0, 3.4)))
+		_turn(_set.to_global(Vector3(-1.0, 0, 3.4)))
 		_her.express(&"happy", 0.0)
+
+
+## (StageActor.face thinks its parent stands straight; this stall does not.)
+func _turn(to: Vector3) -> void:
+	var d := to - _her.global_position
+	_her.global_rotation.y = atan2(-d.x, -d.z)
 
 
 ## The color of the last one you sent: that is what sprinkles are.
@@ -487,7 +493,7 @@ func _party() -> void:
 	if not alone:
 		shots.append({"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look", "setup": _on_her.bind(2.8),
 			"call": func() -> void:
-				_her.face(jar.global_position)
+				_turn(jar.global_position)
 				_her.express(&"sad", 0.8)
 				board.call("_after", 1.5, func() -> void: _her.speak("pinkiepie/cake_sprinkles", "No sprinkles today.", cin))})
 	shots.append({"from": _set.to_global(Vector3(-4.5, 2.2, 11.0)), "to": _set.to_global(Vector3(-2.5, 2.8, 9.4)), "look": _set.to_global(Vector3(0, top * 0.42, -0.5)), "time": 7.5, "fov": 46.0,
@@ -495,7 +501,7 @@ func _party() -> void:
 			jar.visible = false
 			player.visible = true
 			if _her != null:
-				_her.face(_set.to_global(Vector3(0, 0, -3)))
+				_turn(_set.to_global(Vector3(0, 0, -3)))
 				_her.express(&"happy")
 				_her.clip(&"hop")
 			board.call("_snd", "keys", _p(Vector2(0, 4)), 0.0)
@@ -503,18 +509,18 @@ func _party() -> void:
 				guests.append(_guest(i, many))
 			SceneSound.play(self, &"party_horn", -2.0)
 			board.call("_after", 4.6, func() -> void:
-				if not guests.is_empty() and is_instance_valid(guests[0]):
-					BarkScript.pop(guests[0], "Whose birthday is it?", 2.6))})
+				if not guests.is_empty() and is_instance_valid(guests[-1]):
+					BarkScript.pop(guests[-1], "Whose birthday is it?", 2.6))})
 	shots.append({"time": 4.4, "fov": 32.0, "ease": "hold", "dof": "look",
 		"setup": func() -> Dictionary:
-			var g := guests[many / 2]
-			var f := g.global_position + Vector3(0, 1.1, 0)
-			var out := (_set.global_basis.z * 0.7 + _set.global_basis.x * signf(g.position.x + 0.01)).normalized()
-			return {"from": f + out * 3.0 + Vector3(0, 0.25, 0), "look": f},
+			# The one at the end of the row, clear of the cake, over nopony's shoulder.
+			var f := guests[0].global_position + Vector3(0, 1.15, 0)
+			return {"from": f + _set.global_basis.z * 2.9 + _set.global_basis.x * -1.3 + Vector3(0, 0.2, 0), "look": f},
 		"call": func() -> void:
+			player.visible = false
 			board.call("_after", 0.9, func() -> void:
-				if is_instance_valid(guests[many / 2]):
-					BarkScript.pop(guests[many / 2], "Nopony ever made us a cake.", 3.0))})
+				if is_instance_valid(guests[0]):
+					BarkScript.pop(guests[0], "Nopony ever made us a cake.", 3.0))})
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
 	(board.call("_story") as Object).call("set_var", "heist_party", size())
