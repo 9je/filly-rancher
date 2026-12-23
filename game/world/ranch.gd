@@ -8623,8 +8623,12 @@ func _report(pony_count: int, prop_count: int) -> void:
 		for body: StaticBody3D in _bodies_of(prop):
 			# A treetop above FOLIAGE_COLLIDE_HEIGHT is on CANOPY by design (props.gd).
 			var want := LayersScript.CANOPY if body.has_meta(&"canopy") else LayersScript.PROPS
+			# The barn's doorway is open to you and shut to ponies (building.gd _open_up).
+			if body.name == &"PonySeal":
+				want = LayersScript.PEN_GATE
 			if body.collision_layer != want:
 				prop_layers_ok = false
+				print("RANCH prop layer %s/%s is %d, not %d" % [prop.name, prop.get_path_to(body), body.collision_layer, want])
 		if PropsScript.is_in_pen_plots(prop.global_position.x, prop.global_position.z):
 			pen_intrusions.append(prop.name)
 
@@ -9338,7 +9342,7 @@ func _report(pony_count: int, prop_count: int) -> void:
 		# below spells out at length: the regions and their fences exist on every checkout,
 		# assetless or not, so "there was nothing to probe" can only mean the thing that was
 		# supposed to be probed is not there.
-		_set_check(checks, "a locked region's gate is solid to the player",
+		_set_check(checks, "a locked region's gate stops the player only if it has its ring",
 			bool(gate_probe.get("solid", false)))
 		_set_check(checks, "a permit in the unlocks opens its gate",
 			bool(gate_probe.get("opened", false)))
@@ -10030,7 +10034,8 @@ func _probe_region_gate() -> Dictionary:
 	var collider: Object = hit.get("collider")
 	if collider is Node:
 		result["hit"] = (collider as Node).name
-	result["solid"] = collider == fence.gate_body()
+	# Without its rail ring (region_fence.gd walls) a shut region is an arch over an open road.
+	result["solid"] = (collider == fence.gate_body()) == fence.walls
 
 	var permit := String(region.permit_id())
 	var had: bool = _game_state.unlocks.has(permit)

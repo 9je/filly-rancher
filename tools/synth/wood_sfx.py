@@ -122,7 +122,7 @@ def bed():
         s = np.arange(k) / SR
         f0 = rng.uniform(700, 1300)
         put(S.reverb(np.sin(2 * np.pi * (f0 + 2600 * s) * s) * np.exp(-s / 0.018), 1.4, 0.5), at, 0.10)
-    return x + far, -12
+    return x + far, -8
 
 
 def write(name, x, db, folder=OUT):
