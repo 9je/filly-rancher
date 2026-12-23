@@ -1533,7 +1533,7 @@ func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
-	if x > 500.0 and z < -500.0 and beyond_north != null:
+	if x > 500.0 and x < 1500.0 and z < -500.0 and beyond_north != null:
 		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:
 		return beyond.call("ground", x, z)
@@ -1542,7 +1542,7 @@ func height_at(x: float, z: float) -> float:
 
 ## What the eye sees there: the ground or the water's surface.
 func surface_at(x: float, z: float) -> float:
-	if x > 500.0 and z < -500.0 and beyond_north != null:
+	if x > 500.0 and x < 1500.0 and z < -500.0 and beyond_north != null:
 		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:
 		return beyond.call("ground", x, z)

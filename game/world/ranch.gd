@@ -7353,7 +7353,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _twitchy != null and bool(_twitchy.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
-				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \

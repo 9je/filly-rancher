@@ -153,7 +153,7 @@ func tick(phase: int, day: int) -> void:
 			else:
 				_away()
 		AFTER:
-			if _far(her.global_position) > 30.0 or phase > DAY + 1 or _due():
+			if _far(her.global_position) > 30.0 or phase > DAY + 1 or day != int(_var("tail_day", -1)):
 				_strike()
 
 

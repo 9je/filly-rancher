@@ -17,7 +17,8 @@ const LightScript := preload("res://world/cave_light.gd")
 const StoryScript := preload("res://world/caves_story.gd")
 
 const MOUTH := Vector3(88.0, 1.2, -106.0)
-const AWAY := Vector3(900.0, 0.0, -600.0)
+## Far to the east: Appleloosa has the ground from x 750 to 1050 up there (appleloosa.gd O).
+const AWAY := Vector3(2400.0, 0.0, -600.0)
 const PAST_X := 500.0
 const PAST_Z := -400.0
 ## tools/blender_props/props_everfree.py TUNNEL, turned to run east.

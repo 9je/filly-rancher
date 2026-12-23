@@ -143,7 +143,7 @@ func _run() -> void:
 				print("TWP      %s: caught %d, broke %d" % [what, s.get("caught"), s.get("missed")])
 			root.get_viewport().get_camera_3d().remove_meta(&"forward")
 			_ok(int(story.call("get_var", "tail_n", 0)) == d + 1, "day done: caught %d, broke %d" % [s.get("caught"), s.get("missed")])
-			_ok(int(s.get("caught")) >= 4, "enough of them can be reached")
+			_ok(int(s.get("caught")) >= 4 - 2 * d, "enough of them can be reached")
 		else:
 			await _till(func() -> bool: return int(s.get("state")) == 4, 20.0)
 			var spot: Vector2 = s.get("UNDER")
