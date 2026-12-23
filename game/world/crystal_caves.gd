@@ -376,7 +376,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if root == null and absf(p.x - MOUTH.x) < 46.0 and absf(p.z - MOUTH.z) < 46.0 and (bool(story.call("is_open")) or bool(story.call("due"))):
 		_begin()
-	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)) and _all_in():
 		_step()
 	var a := MOUTH + (AWAY if p.x > PAST_X else Vector3.ZERO)
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
@@ -453,6 +453,33 @@ func _air(z: float) -> Dictionary:
 
 # --- building it --------------------------------------------------------------------------------
 
+## Read off the disk ahead, on their own threads: the first of each, asked for as it was stood up, held a
+## frame for half a second and more on a cold disk.
+const MODELS := "big cart crate gate heart mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
+const SOUNDS := "beam bite_1 bite_2 bite_3 cart fall gate glass grow_1 grow_2 grow_3 grow_4 heart lean tick wake_1 wake_2 wake_3 wake_4 wake_5"
+var _asked: Array[String] = []
+var _held: Array[Resource] = []
+
+
+func _ask() -> void:
+	for id: String in MODELS.split(" "):
+		_asked.append(GameProps.DIR + "cv_%s.glb" % id)
+	_asked.append(GameProps.DIR + "ef_fern.glb")
+	for id: String in SOUNDS.split(" "):
+		_asked.append("res://assets/audio/scenes/caves/%s.wav" % id)
+	for f in _asked:
+		ResourceLoader.load_threaded_request(f)
+
+
+## Are they all in? One is taken a call, and kept for as long as the caves are.
+func _all_in() -> bool:
+	while not _asked.is_empty():
+		if ResourceLoader.load_threaded_get_status(_asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_held.append(ResourceLoader.load_threaded_get(_asked.pop_front()))
+	return true
+
+
 var _steps: Array[Callable] = []
 var step_ms := PackedInt32Array()
 
@@ -469,6 +496,7 @@ func _begin() -> void:
 		f.name = "Front%d" % i
 		root.add_child(f)
 		_front.append(f)
+	_ask()
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
 	# Her body put together ahead (it took 90 ms on the spot).
 	PonyVisuals.order(load("res://data/ponies/marblepie.tres"))
@@ -730,7 +758,7 @@ func _hang() -> void:
 func _bigs() -> void:
 	var xfs := []
 	for b: Array in [[-9.0, 54.0, -19.0, 1.5, 0.3], [6.5, 56.0, -21.0, 1.3, 2.0], [-10.5, 63.0, -17.0, 1.8, 1.0], [-9.0, 74.0, -20.0, 2.0, 4.0], [-11.0, 82.0, -15.0, 1.4, 5.0], [8.5, 72.0, -22.0, 1.2, 3.0],
-			[-19.0, 170.0, -5.5, 1.5, 0.6], [20.0, 164.0, -5.5, 1.7, 2.2], [-20.5, 158.0, -5.5, 1.3, 1.2], [16.0, 181.5, -5.5, 1.2, 3.2], [-6.0, 181.0, -5.5, 1.0, 5.2], [10.0, 148.0, -3.6, 1.0, 1.9]]:
+			[-19.0, 170.0, -5.5, 1.5, 0.6], [20.0, 164.0, -5.5, 1.7, 2.2], [-20.5, 158.0, -5.5, 1.3, 1.2], [16.0, 181.5, -5.5, 1.2, 3.2], [-6.0, 181.0, -5.5, 1.0, 5.2], [-12.0, 143.5, -2.6, 0.9, 1.9]]:
 		xfs.append(Transform3D(Basis(Vector3.UP, b[4]).scaled(Vector3.ONE * float(b[3])), Vector3(b[0], b[2], b[1])))
 	many(&"cv_big", xfs, 140.0, true)
 

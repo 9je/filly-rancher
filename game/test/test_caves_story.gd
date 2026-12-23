@@ -109,3 +109,12 @@ func test_the_ways_reach_both_sides() -> void:
 func test_what_they_say_is_short() -> void:
 	for s: String in Tale.CALLS:
 		assert_lte(s.length(), 32, s)
+
+
+func test_every_model_is_read_ahead() -> void:
+	var named: PackedStringArray = Caves.MODELS.split(" ")
+	for f: String in DirAccess.get_files_at("res://assets/models/games/"):
+		if f.begins_with("cv_") and f.ends_with(".glb"):
+			assert_true(f.trim_prefix("cv_").trim_suffix(".glb") in named, f)
+	for id in named:
+		assert_true(ResourceLoader.exists("res://assets/models/games/cv_%s.glb" % id), id)

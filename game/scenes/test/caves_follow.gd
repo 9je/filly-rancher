@@ -160,6 +160,17 @@ func _run() -> void:
 		await create_timer(3.0).timeout
 		print("CVF rode out: inside=%s at %s" % [caves.get("inside"), player.global_position])
 		await _shot("out")
+		# Who sits by the mine now?
+		ranch.call("_place_player", tale.call("_out", -3.0, -32.0, 0.3), -PI * 0.5)
+		await create_timer(3.0).timeout
+		await _walk(tale.call("_out", -3.6, -10.5), true)
+		await create_timer(1.0).timeout
+		await _shot("marble_out")
+		var who := []
+		for b: Node in get_nodes_in_group(&"pony_body"):
+			if b is Pony and (b as Pony).get_data() != null and String((b as Pony).get_data().id) == "marblepie":
+				who.append([(b as Node3D).global_position, (b as Node3D).visible])
+		print("CVF marble outside: %s" % [who])
 	print("CVF worst frame %.0f ms" % worst)
 	print("CVF_DONE")
 	quit()
