@@ -96,6 +96,12 @@ func let_run(from_low := false) -> void:
 	clock = OUT if from_low else OUT + BARE + IN + HIGH - 4.0
 
 
+## Somepony is where she needs to be for it: out no longer than it takes to ring the bell.
+func turn_soon() -> void:
+	if is_nan(hold) and is_nan(_goal) and clock > OUT and clock < OUT + BARE - WARN - 1.0:
+		clock = OUT + BARE - WARN - 1.0
+
+
 func going() -> bool:
 	return not is_nan(_goal) and not is_equal_approx(level, _goal)
 

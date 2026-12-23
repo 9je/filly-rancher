@@ -35,6 +35,11 @@ func _run() -> void:
 		b.get("tide").set("gentle", true)
 		if a.has("tide"):
 			b.get("tide").set("hold", String(a.tide).to_float())
+		if a.has("wall"):
+			var wl := _v(a.wall)
+			b.get("tide").set("wall_z", wl.x)
+			b.get("tide").set("wall_h", wl.y)
+			b.get("tide").set("wall_level", wl.z)
 		if a.has("flags"):
 			for f in String(a.flags).split(","):
 				(b.get("story") as Node).call("set_flag", f)

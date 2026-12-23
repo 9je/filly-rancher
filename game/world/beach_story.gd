@@ -582,6 +582,11 @@ func _process(delta: float) -> void:
 	_carry(delta)
 	if step == Step.CASE:
 		_bob_case(delta)
+		# Up on the wreck, waiting for it: it does not keep her waiting.
+		var up := (beach.call("local", player.global_position) as Vector3) - (beach.get("wreck") as Node3D).position
+		_deck_t = _deck_t + delta if load_.is_empty() and up.y > 1.6 and Vector2(up.x, up.z).length() < 7.0 else 0.0
+		if _deck_t > 4.0:
+			tide.call("turn_soon")
 	if running:
 		_run(delta)
 	if _bank_on:
@@ -1191,6 +1196,7 @@ func _float_case() -> void:
 
 
 ## Down among her ribs, under two beams, till the sea lifts it to the edge of the deck.
+var _deck_t := 0.0
 func _bob_case(delta: float) -> void:
 	if _case == null:
 		return
@@ -1342,8 +1348,12 @@ func _hold(delta: float) -> void:
 			_sand_up((b.n as Node3D).global_position + Vector3(0, 0.4, 0), 12)
 	# She does one now and then herself.
 	if her != null and _to == Vector2.INF:
+		var q: Vector2 = beach.call("here")
+		if _here(her).distance_to(q) < 2.2:
+			# Out from under her hooves, and out of the picture.
+			_send(Vector2(KEEP.x + (5.0 if q.x < KEEP.x else -5.0), KEEP.y - 1.0), Vector2(KEEP.x, KEEP.y + 12.0), 3.6)
 		for b in banks:
-			if int(b.i) > 7 and int(b.pats) < PATS:
+			if int(b.i) > 7 and int(b.pats) < PATS and keep_in(b.at).distance_to(q) > 2.6:
 				var at: Vector2 = keep_in(b.at)
 				if _here(her).distance_to(at) > 0.5:
 					_send(at, b.at, 3.6)
@@ -1510,7 +1520,7 @@ func _run(delta: float) -> void:
 	var gap := w - z
 	var v := 5.0 if gap < 9.0 else lerpf(5.6, 10.0, clampf((gap - 9.0) / 16.0, 0.0, 1.0))
 	if not outran:
-		v = 21.0
+		v = 34.0
 	w -= v * delta
 	tide.set("wall_z", w)
 	if w < 45.0:
@@ -1650,14 +1660,16 @@ func _let_go() -> void:
 				var tw := t.create_tween()
 				tw.tween_method(func(k: float) -> void:
 					t.global_position = a.lerp(out, k) + Vector3(0, sin(PI * k) * 1.8, 0)
-					t.rotation = Vector3(-1.4 - TAU * (1.0 - k), 0.4, 0.0), 0.0, 1.0, 0.8)
+					t.rotation = Vector3(-0.95 - TAU * (1.0 - k), 0.4, 0.0), 0.0, 1.0, 0.8)
 				tw.tween_callback(func() -> void: _snd("splash", out, -6.0))
 				tw.tween_property(t, "global_position", out + Vector3(9.0, 0, 1.0), 9.0)},
-		{"from": out + Vector3(-1.6, 0.7, 0.5), "to": out + Vector3(-1.0, 0.7, 0.4), "look": out + Vector3(1.6, 0.05, 0.1), "look_to": out + Vector3(4.0, 0.05, 0.3), "time": 3.8, "fov": 40.0},
+		{"from": out + Vector3(-1.6, 0.7, 0.5), "to": out + Vector3(-1.0, 0.7, 0.4), "look": out + Vector3(1.6, 0.05, 0.1), "look_to": out + Vector3(4.0, 0.05, 0.3), "time": 3.8, "fov": 40.0,
+			# (She has come up behind before the next lens looks for her face.)
+			"call": func() -> void:
+				var by := q + Vector2(2.2, -2.2)
+				ranch.call("_place_player", _w(q, 0.05), beach.call("yaw_to", q, by))
+				_her_at(by, q)},
 		_close(0.7, 2.6, 34.0, 4.8, func() -> void:
-			var by := q + Vector2(2.2, -2.2)
-			ranch.call("_place_player", _w(q, 0.05), beach.call("yaw_to", q, by))
-			_her_at(by, q)
 			her.express(&"worried", 0.0)
 			_after(0.4, func() -> void: say("nothing", "Nothing?"))
 			_after(2.0, func() -> void: her.express(&"neutral", 0.3))),

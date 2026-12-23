@@ -3,7 +3,8 @@
 // height map: clear over the sand, white where it ends, and thin lines of foam that come in toward
 // whatever shore there is just now. No screen is read back and nothing is reflected twice: cheap.
 shader_type spatial;
-render_mode blend_mix, cull_back, depth_draw_opaque, specular_disabled;
+// It writes its depth: the wall of water stands before the sea behind it.
+render_mode blend_mix, cull_back, depth_draw_always, specular_disabled;
 #include "res://shaders/beach.gdshaderinc"
 
 // 1 for the sea; 0 for a stream or a pool, whose mesh already lies where its water does.
@@ -19,19 +20,21 @@ uniform vec3 shallow : source_color = vec3(0.30, 0.76, 0.74);
 uniform vec3 river : source_color = vec3(0.302, 0.663, 0.863);
 uniform vec3 river_line : source_color = vec3(0.45, 0.78, 0.92);
 varying vec3 wp;
-varying float crest;
+
+// How far past the foot of the wall of water. Its two ends are ahead of its middle: she sees it on
+// both sides of her.
+float past_wall(vec2 p) {
+	return p.y - wall.x + 24.0 * smoothstep(8.0, 34.0, abs(p.x - who[0].x)) + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6;
+}
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = shore_xz(wp);
-	crest = 0.0;
 	if (open_sea > 0.5) {
 		float y = shore_o.y + sea;
-		// Its two ends are ahead of its middle: she sees it on both sides of her.
-		float dz = p.y - wall.x + 24.0 * smoothstep(8.0, 34.0, abs(p.x - who[0].x)) + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6;
+		float dz = past_wall(p);
 		y = mix(y, shore_o.y + wall.z, smoothstep(-1.5, 3.5, dz) * step(0.01, wall.y));
 		float hump = wall.y * smoothstep(-3.6, 0.0, dz) * (1.0 - smoothstep(0.0, 13.0, dz));
-		crest = wall.y > 0.01 ? smoothstep(-3.6, -0.4, dz) * (1.0 - smoothstep(1.2, 6.0, dz)) : 0.0;
 		// Rollers a long way out; nothing of them left where it is shallow.
 		float far = smoothstep(0.7, 3.0, y - shore_o.y - bed_at(p)) + smoothstep(280.0, 330.0, p.y);
 		y += hump + clamp(far, 0.0, 1.0) * 0.16 * (sin(p.y * 0.42 + TIME * 1.1 + sin(p.x * 0.07) * 1.4) + 0.5 * sin(p.y * 0.19 - p.x * 0.11 + TIME * 0.7));
@@ -105,8 +108,23 @@ void fragment() {
 			foam = max(foam, max(one, two) * step(0.03, d));
 		}
 	}
-	float lip = crest * smoothstep(0.30, 0.46, crest * 0.7 + n1.g * 0.5 - 0.15 + 0.12 * sin(p.x * 1.7 + TIME * 3.0));
-	foam = max(foam, clamp(lip, 0.0, 1.0));
+	if (open_sea > 0.5 && wall.y > 0.01) {
+		// The wall: a dark green face with the water running up it, a ragged white lip, and what it
+		// has churned up before it and left behind it.
+		float dz = past_wall(p);
+		float face = smoothstep(-3.7, -3.0, dz) * (1.0 - smoothstep(-0.5, 0.2, dz));
+		float up = texture(cells, vec2(p.x * 0.16, wp.y * 0.10 - TIME * 0.22)).r;
+		float up2 = texture(cells, vec2(p.x * 0.045 + 0.3, wp.y * 0.05 - TIME * 0.12)).g;
+		vec3 fc = mix(deep * 0.80, mid, smoothstep(-3.4, 0.0, dz + (up2 - 0.5) * 2.4));
+		fc = mix(fc, shallow * 1.1, smoothstep(0.42, 0.60, up) * 0.75);
+		c = mix(c, fc, face);
+		foam *= 1.0 - face;
+		float rough = (up - 0.5) * 0.35 + (up2 - 0.5) * 1.5 + (n1.g - 0.5) * 0.6 + 0.35 * sin(p.x * 1.3 + TIME * 2.6);
+		float lip = smoothstep(-0.95, -0.75, dz + rough) * (1.0 - smoothstep(1.3, 1.6, dz + rough));
+		float foot = smoothstep(-4.3, -4.1, dz + rough * 0.6) * (1.0 - smoothstep(-3.2, -3.0, dz + rough * 0.6));
+		float wake = smoothstep(0.50, 0.56, n1.g * 0.6 + n2.g * 0.5 - dz * 0.012) * smoothstep(1.0, 2.0, dz) * (1.0 - smoothstep(9.0, 20.0, dz));
+		foam = max(foam, max(max(lip, foot), wake * 0.8));
+	}
 	c = mix(c, vec3(1.0, 0.975, 0.93), clamp(foam, 0.0, 1.0) * 0.94);
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum) * vec3(0.92, 0.95, 1.0), clamp(dread, 0.0, 1.0) * 0.6);
