@@ -341,3 +341,11 @@ INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal i
 GitHub sign-in on this PC has expired (gh: token invalid): commits are local on core-loop since ef9bf743. The owner has to run `gh auth login -h github.com`; then push core-loop and core-loop:master.
 
 2026-12-23 04:30: FOUR MORE KEPT PONIES + DASH (docs/FIVE_HOURS.md, point 3): Applejack, Rarity, Maud, Twilight and Rainbow Dash (world/dash_kite.gd) on one base, world/kept_story.gd; `scratchpad/ksp.sh <tag> --who=aj|rarity|maud|twilight|dash`. One new story a morning and one an evening (world/kept_turns.gd). The one jar you may take home on the heist night: world/night_jar.gd. RENDER FROM THE MAIN CHECKOUT (scratchpad/look.sh does; LOOK_ROOT=$PWD for this one): editing a worktree while it renders breaks the pictures. Full suite on a still copy: scratchpad/suite_still.sh <part> <of> in .worktrees/still. Helpers: wt-beach, wt-cloud, wt-gala.
+
+## 2026-12-23 evening -- v0.1.3 for friends
+- Merged on core-loop: Cloudsdale, the beach, the kept pony stories (Dash's kite, Twilight's ink, Rarity). The heist guards show their light only.
+- Build: build/v0.1.3/ (gitignored). The pack grew from 2.6 to 3.6 GB, mostly the ponies' face shapes and their distance models (assets/converted/pony_lods, 550 MB). Making that smaller is worth a look: the 7z went from 0.46 to 1.07 GB.
+- Looked at in renders after the merge: the heist pens, the beach's first visit, Cloudsdale's field. Not looked at: Cloudsdale's morning after, with the valley shown; Twilight's and Rarity's edits.
+- Headless runs never make the townsfolk, so story clocks do not tick there: a story that "does not finish" headless is not proof of a bug (Sunset does come home).
+- A walking bot stuck twice at the toll arch near (130.6, -10.2), and once on a geyser in Cloudsdale's wind yard on a repeat day. Taken for bot steering, not proven.
+- Next: Canterlot's gala with Moondancer alive (.worktrees/gala, uncommitted), Scootaloo's color (she looks yellow in Appleloosa), the voices once the owner has audio.

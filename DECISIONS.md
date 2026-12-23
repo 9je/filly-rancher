@@ -1473,3 +1473,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Heist guards show their light only, no dotted rounds. The rounds were what the lantern job paid for, so that job now makes the guards slower to walk (0.85) and slower to be sure (1.5): they have mail to read.
 - Area length: the owner plays first, then decides. Nothing is added to make an area longer until then.
 - v0.1.3 is a full build (a new base), the first one that can update itself.
+- Dawn's scenes (the cart, the area reveal, the debt, the free statue, the Day 4 twist) wait until she is back in the valley, through `scene_free()`. The clock runs on the beach, in the caves, in Appleloosa and in the wood, and the valley is hidden there, so they played over nothing. Proof: scenes/test/dawn_away_probe.gd.
+- The owner's "get a build in for a test with friends tonight" is taken as the go for the v0.1.3 release, delivered as v0.1.2 was (tf2sex.com/fillyrancher/).
