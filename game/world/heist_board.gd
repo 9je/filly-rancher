@@ -47,6 +47,7 @@ const CakeJob := preload("res://world/job_cake.gd")
 const CloudJob := preload("res://world/job_cloud.gd")
 const CelloJob := preload("res://world/job_cello.gd")
 const NightScript := preload("res://world/night_heist.gd")
+const LastScript := preload("res://world/last_night.gd")
 const TeaScript := preload("res://world/tea_morning.gd")
 var key_job: Node3D
 var hole_job: Node3D
@@ -56,6 +57,8 @@ var cello_job: Node3D
 var cloud_job: Node3D
 var night: Node3D
 var tea: Node3D
+var last: Node3D
+var day := 0
 var _jobs: Array[Node3D] = []
 var _phase := -1
 var _way: Marker3D
@@ -117,12 +120,14 @@ func wants() -> String:
 		return "tea"
 	if not _flag(SEEN):
 		return "board"
+	if _flag("heist_tea") and tonight():
+		return "last"
 	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
 
 
 ## Three jobs done and it is dark: it could be tonight.
 func tonight() -> bool:
-	return night != null and _flag(SEEN) and bool(night.call("ready_for_it", _phase))
+	return night != null and _flag(SEEN) and (bool(night.call("ready_for_it", _phase)) or bool(last.call("ready_for_it", _phase)))
 
 
 ## The job that is on at this hour.
@@ -150,16 +155,18 @@ func spot() -> Node3D:
 	return _call_spot
 
 
-func tick(phase: int, day: int) -> void:
+func tick(phase: int, day_: int) -> void:
 	if not on():
 		return
 	_phase = phase
+	day = day_
 	if _flag(SEEN):
 		for j in _jobs:
 			j.call("tick", phase)
 		if night != null:
 			night.call("tick")
 			tea.call("tick", phase, day)
+			last.call("tick", day)
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -207,6 +214,9 @@ func _hang() -> void:
 	tea = TeaScript.new()
 	add_child(tea)
 	tea.call("setup", self)
+	last = LastScript.new()
+	add_child(last)
+	last.call("setup", self)
 	_call_spot = Marker3D.new()
 	add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
@@ -424,6 +434,8 @@ static func _hide(n: Node3D, on: bool) -> void:
 func offer(p: Vector3) -> String:
 	if night != null and int(night.get("state")) in [1, 2, 3, 5]:
 		return str(night.call("offer", p))
+	if last != null and bool(last.call("on")):
+		return str(last.call("offer", p))
 	if tea != null and str(tea.call("offer", p)) != "":
 		return tea.call("offer", p)
 	for j in _jobs:
@@ -444,10 +456,13 @@ func use() -> bool:
 	if int(night.get("state")) in [1, 2, 3, 5]:
 		night.call("use")
 		return true
+	if bool(last.call("on")):
+		last.call("use")
+		return true
 	if str(tea.call("offer", player.global_position)) != "":
 		return tea.call("use")
 	if said == "go tonight":
-		night.call("start")
+		(last if _flag("heist_tea") else night).call("start")
 		return true
 	for j in _jobs:
 		if str(j.call("offer", player.global_position)) != "":

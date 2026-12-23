@@ -44,7 +44,9 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 
 **The chimney is playable** (world/night_vent.gd): in the jar room the presses' steam runs along a pipe as a lump you can see; open the valve just as it arrives and the pony on the grate goes up. Lumps come quicker and sometimes stop to think. Six rude noises (nine with the cello) and the door comes in: whoever is left stays. With Dash's cloud two go at once. You go last. Then everypony comes out of the roof.
 
-Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew, and the machine's own end. None of the night has been seen rendered.
+**The last night is playable** (world/last_night.gd, last_shift.gd; `scenes/test/last_night_probe.gd -- [--sent=trixie,maudpie] [--slow] [--films]`): any night after the tea. The machine has had nothing, and it hurries. Before each press a friend has something it can not swallow; you set it down so the belt has it under the press when it lands. Mail goes as the belt goes, the rock half as far, the cake half as far again, the cabinet vanishes and comes out behind, the cloud drifts and does not know about belts. Whoever you sent is there as her jar, and it will not have her twice. The Mayor comes down to see to it herself. A beige rainbow; it chokes; then it swallows and does not stop, and you run back out the way you first came in. All the color goes home at once; the coats of those it had because of you go once round you first. What stays: the rainbow, a small beige jar on the doormat, and next morning a letter to the Mayor from a very old customer ("You promised me blue. L.").
+
+Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew, and what becomes of Sunny Acres afterwards. None of the nights has been seen rendered.
 
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
 

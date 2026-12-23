@@ -1395,3 +1395,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Lost with it: the Placement Lottery taking Tumble. Nothing replaces it; the heist's own ponies are the stake.
 - The objective card speaks of the factory only while the trail leads there (gold ticket, light at the mail wall, hammering in the barn, jobs n/6, tonight, tea). FOLLOWED says nothing: you are meant to see her go in.
 - Which way in a save gets: 8 or more sent, invited (Day 5); four things found out, broke in (Day 5); else followed (Day 6, Day 8 if nopony was sent).
+
+## 2026-12-23 (00:20) THE MACHINE EATS ITSELF (heist route, the end)
+- It ends on what it was fed, not on a fight: five friends, five things it can not swallow, then the Mayor, by her own hoof. No button, no choice screen.
+- A friend you sent is not replaced by somepony else. Her jar stands in her place and does her part.
+- The dead stay dead (owner: "Never"). Their colors go home; the ponies do not. Up to seven of them go round you, one after another.
+- The Mayor is not the top of it: next morning's letter from L. (and "my sister's order was on time") leaves Luna and Celestia open, as the owner wondered ("ran by mayor mare or maybe celestia/luna").
+- After it, the rainbow stands over Sunny Acres for good. Free play goes on.

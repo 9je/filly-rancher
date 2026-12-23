@@ -84,6 +84,10 @@ var _t := 0.0
 var _last_beat := -1
 ## Which beat each press comes down on. By day one after another; the night mixes them (night_presses.gd).
 var order: Array[int] = [0, 1, 2, 3, 4]
+## The last night (last_shift.gd): how much quicker it goes, and at what height each press has stuck for
+## good (below 0: it has not).
+var hurry := 1.0
+var stuck: Array[float] = [-1.0, -1.0, -1.0, -1.0, -1.0]
 ## You are in the pens beside it (night_pens.gd): it is heard and not drawn.
 var aside := false
 var _voice: AudioStreamPlayer3D
@@ -1154,7 +1158,7 @@ func _process(delta: float) -> void:
 	if aside:
 		for id: String in _rooms:
 			(_rooms[id] as Node3D).visible = false
-	_t += delta
+	_t += delta * hurry
 	# When she is through and the camera is not yet, the strips would hang right before the lens.
 	var cam := get_viewport().get_camera_3d()
 	_flap.visible = cam == null or p.z < 23.2 or to_local(cam.global_position).z > 22.9
@@ -1167,7 +1171,7 @@ func _process(delta: float) -> void:
 	var beat := int(_t / BEAT)
 	var into := _t - beat * BEAT
 	# One step a beat, after the blow has settled.
-	var moved := (float(beat) + smoothstep(0.35, 1.2, into)) * 1.4
+	var moved := belt_at(_t)
 	_belt_mat.set_shader_parameter(&"moved", moved)
 	for m in _window_mats:
 		m.set_shader_parameter(&"moved", moved * 0.55)
@@ -1176,7 +1180,7 @@ func _process(delta: float) -> void:
 		var z := 61.6 + fposmod(moved + 1.4 * i, 4.2)
 		_riders[i].position = Vector3(0, 1.31, z)
 	for i in _rams.size():
-		var y := face_at(_t - order[i] * BEAT)
+		var y := face_at(_t - order[i] * BEAT) if stuck[i] < 0.0 else stuck[i]
 		_rams[i].position.y = y
 		(_steam[i][2] as Node3D).position.y = y
 		_chutes[i].set_shader_parameter(&"gush", maxf(0.0, 1.0 - fposmod(_t - order[i] * BEAT, BEAT * 5.0) / 1.4))
@@ -1186,7 +1190,15 @@ func _process(delta: float) -> void:
 	_hum_to(p)
 
 
+## How far the belt has come: one step a beat, after the blow has settled.
+static func belt_at(t: float) -> float:
+	var beat := floorf(t / BEAT)
+	return (beat + smoothstep(0.35, 1.2, t - beat * BEAT)) * 1.4
+
+
 func _slam(i: int, p: Vector3, heard: bool) -> void:
+	if stuck[i] >= 0.0:
+		return
 	for k in 2:
 		(_steam[i][k] as GPUParticles3D).restart()
 	# The one that bit last beat is on its way up.

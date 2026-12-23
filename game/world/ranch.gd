@@ -5781,6 +5781,17 @@ func _employees_choice_id() -> StringName:
 
 ## Post everything the library says is owed, oldest rung first. One toast for the batch, the
 ## flag up, and the pause menu re-drawn if she happens to be looking at the page.
+## One letter that no ladder posts (world/last_night.gd).
+func post_letter(id: StringName) -> void:
+	var story: Story = get_story()
+	if story == null or not story.post(id, _story_params()):
+		return
+	_toast(MAIL_ARRIVED)
+	if get_mailbox() != null:
+		_sound_call(&"play_at", [&"mail_arrive", get_mailbox().global_position])
+	_refresh_mailbox_flag()
+
+
 func _post_due_mail() -> int:
 	var story: Story = get_story()
 	if story == null:
