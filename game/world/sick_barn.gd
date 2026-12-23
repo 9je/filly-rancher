@@ -15,6 +15,7 @@ extends Node3D
 ##
 ## In the story: var sick_n (seen to), sick_day (the last of them), gray_day; flags sick_open, sick_done.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const WoodScript := preload("res://world/everfree_story.gd")
@@ -162,7 +163,7 @@ func tick(phase: int, day: int) -> void:
 		# She has to have slept here once.
 		if int(_var("sick_day", -1)) < 0:
 			_story().call("set_var", "sick_day", day)
-		elif due(0, int(_var("sick_day", 0)), day, phase):
+		elif due(0, int(_var("sick_day", 0)), day, phase) and Turns.may(_story(), "sick", day):
 			_story().call("set_flag", "sick_open")
 	if not _has("sick_open") or state > WAITS:
 		return

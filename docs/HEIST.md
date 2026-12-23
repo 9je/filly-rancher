@@ -13,7 +13,7 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 | Card | Pony | The job | What it gives the night |
 |---|---|---|---|
 | a key | Trixie | Her show is back, and the Mayor sits in the front row. The Great and Powerful Trixie needs a volunteer from the audience. While the Mayor is in the box, you have until the drum roll ends to find the key on her hat, bow and collar, press it in wax, and put it back where it was. | the office door, a short way down |
-| a lantern | Derpy | The night mail round, over the roofs: you ride with her and mark every guard you can see from the bag. She drops things. | the guards' rounds are drawn on the floor of the night |
+| a lantern | Derpy | The night mail round, over the roofs: you ride with her and mark every guard you can see from the bag. She drops things. | the guards have mail to read: slower to walk, slower to be sure |
 | a cloud | Rainbow Dash | Up the outside of the works at dusk, chimney to chimney. She does not know why you want to look inside. Then she does. | the roof way out |
 | a hole | Maud | Dig in from under the depot. Listen to the rock: tap, and she tells you which. Wrong rocks are loud. | a way in that is not the door |
 | a cake | Pinkie | The biggest party the factory's guards never asked for. You build it with her; how good it is decides how long they stay. | one empty hall |
@@ -32,7 +32,7 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 | the way in | under the stones | hole (without: the front door, past two guards) |
 | coats | find who is still here by the hooks that have no card yet | key opens the pen (without: kick it, loudly) |
 | the pens | let them out, a few at a time; the line begins | cake: 0 to 3 parties' worth of guards are out on the lawn |
-| presses | cross five of them with the line behind you | lantern: guards' rounds are drawn on the floor |
+| presses | cross five of them with the line behind you | lantern: guards are slower, reading their mail |
 | jars | the ones who are only color now; you can take one off the shelf, not all | cello: glass may break and nopony hears |
 | the vent | up and out, one at a time, while the rest wait | cloud: Dash carries two at a time |
 

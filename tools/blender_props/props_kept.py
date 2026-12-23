@@ -119,3 +119,36 @@ def _():
         p.rock("mesa_d", (.1, .07, .09), (r * math.cos(a), .02, r * math.sin(a)), (0, k * 40, 0), seed=k)
     p.ring("crust_d", .13, .025, (0, .195, 0), seg=18)
     return [p]
+
+
+@model("rr_cloth")
+def _():
+    """A cloth 12 by 8.4 lying flat, lace round it, two corners folded over; tint is the cloth, tint2 its running stitch."""
+    p = Part("Cloth", sharp=30)
+
+    def scallop(w, d, r, n):
+        out = []
+        for x0, z0, x1, z1 in ((-w, -d, w, -d), (w, -d, w, d), (w, d, -w, d), (-w, d, -w, -d)):
+            L = math.hypot(x1 - x0, z1 - z0)
+            k = max(3, round(L / n))
+            ux, uz = (x1 - x0) / L, (z1 - z0) / L
+            for i in range(k):
+                for j in range(5):
+                    a = math.pi * j / 5
+                    m = L * (i + .5 - .5 * math.cos(a)) / k
+                    o = r * math.sin(a)
+                    out.append((x0 + ux * m + uz * o, z0 + uz * m - ux * o))
+        return out
+
+    p.plate("white", scallop(6.0, 4.2, .2, .5), .02, (0, .012, 0), (-90, 0, 0), bevel=.004)
+    p.plate("tint", [(-6, -4.2), (6, -4.2), (6, 4.2), (-6, 4.2)], .02, (0, .026, 0), (-90, 0, 0), bevel=.004)
+    for s in (-1, 1):
+        for k in range(24):
+            p.box("pink_l", (.28, .012, .05), (-5.75 + .5 * k, .038, s * 3.95), bevel=.004)
+        for k in range(16):
+            p.box("pink_l", (.05, .012, .28), (s * 5.75, .038, -3.75 + .5 * k), bevel=.004)
+    # Creases where it was folded, each a low soft ridge.
+    for x in (-3.0, 0, 3.0):
+        p.box("tint", (.05, .016, 8.3), (x, .034, 0), bevel=.007)
+    p.box("tint", (11.9, .016, .05), (0, .034, 0), bevel=.007)
+    return [p]

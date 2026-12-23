@@ -82,6 +82,9 @@ func _tick(delta: float, snap: bool) -> void:
 	# Nor from Canterlot itself (world/canterlot.gd), where the first stars are out.
 	var gala: float = sky_rig.call("gala")
 	want = lerpf(want, 0.45, gala)
+	# Cloudsdale has its own clouds, and they are round.
+	if sky_rig.call("in_clouds"):
+		_mat.set_shader_parameter(&"cloud_alpha", 1.0 - far.x)
 	_mat.set_shader_parameter(&"band_show", 1.0 - smoothstep(0.35, 0.65, maxf(far.x, gala)))
 	_stars = want if snap else move_toward(_stars, want, delta / EASE_SECONDS)
 	_mat.set_shader_parameter(&"stars", _stars)

@@ -3,6 +3,7 @@
 # True peak ceiling -1.5 dBTP; LUFS tolerance 2.0 LU.
 # A row reading FAIL fails the run, and game/test/test_sound_library.gd fails too.
 PASS  ambient/bed_casino_room.ogg         dur=45.00     I=-24.1     TP=-11.2    target=-24
+PASS  ambient/bed_cloud.ogg               dur=40.00     I=-22.7     TP=-6.2     target=none
 PASS  ambient/bed_crystal_caves.ogg       dur=48.00     I=-29.4     TP=-12.9    target=none
 PASS  ambient/bed_dawn_chorus.ogg         dur=45.00     I=-24.3     TP=-11.7    target=-24
 PASS  ambient/bed_day_meadow.ogg          dur=45.00     I=-24.1     TP=-11.3    target=-24
@@ -73,6 +74,9 @@ PASS  music/night_evening.ogg             dur=186.25    I=-20.9     TP=-8.7     
 PASS  music/stealth_stay_the_course.ogg   dur=272.07    I=-21.0     TP=-9.5     target=-21
 PASS  music/town_carefree.ogg             dur=205.14    I=-21.0     TP=-3.9     target=-21
 PASS  music/works_gone_beyond.ogg         dur=161.07    I=-21.0     TP=-9.3     target=-21
+PASS  scenes/cloud/hoof_cloud_1.wav       dur=0.13      I=-70.0     TP=-6.0     target=none
+PASS  scenes/cloud/hoof_cloud_2.wav       dur=0.13      I=-70.0     TP=-6.0     target=none
+PASS  scenes/cloud/hoof_cloud_3.wav       dur=0.13      I=-70.0     TP=-6.0     target=none
 PASS  ui/ui_back.wav                      dur=0.18      I=-70.0     TP=-20.6    target=M-30  M=-30.1
 PASS  ui/ui_confirm.wav                   dur=0.38      I=-70.0     TP=-8.8     target=none
 PASS  ui/ui_denied.wav                    dur=0.50      I=-26.2     TP=-7.4     target=M-25  M=-25.0

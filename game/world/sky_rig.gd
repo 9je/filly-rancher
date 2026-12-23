@@ -837,7 +837,55 @@ const DESERT_DUSK := {
 	KEY_FOG_BEGIN: 60.0, KEY_FOG_END: 380.0, KEY_SHADE_AIR: Color(0.026, 0.012, 0.045), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
 
 
+## CLOUDSDALE (world/cloudsdale.gd): above the weather. The same three hours, blue under the feet too,
+## the haze the blue of a great deal of air. Its light is a little low: everything there is white.
+const CLOUD_NOON := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.975, 0.93), KEY_LIGHT_ENERGY: 0.90, KEY_SUN_ELEVATION: 40.0, KEY_SUN_AZIMUTH: -32.0,
+	KEY_SKY_TOP: Color(0.09, 0.44, 0.95), KEY_SKY_HORIZON: Color(0.80, 0.92, 1.0),
+	KEY_GROUND_HORIZON: Color(0.80, 0.92, 1.0), KEY_GROUND_BOTTOM: Color(0.52, 0.78, 1.0),
+	KEY_AMBIENT_ENERGY: 0.33, KEY_AMBIENT_COLOR: Color(0.80, 0.82, 0.98), KEY_FOG_DENSITY: 0.0010,
+	KEY_FOG_BEGIN: 110.0, KEY_FOG_END: 900.0, KEY_SHADE_AIR: Color(0.006, 0.008, 0.026), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+const CLOUD_GOLD := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.90, 0.78), KEY_LIGHT_ENERGY: 0.92, KEY_SUN_ELEVATION: 28.0, KEY_SUN_AZIMUTH: -50.0,
+	KEY_SKY_TOP: Color(0.18, 0.44, 0.85), KEY_SKY_HORIZON: Color(1.0, 0.86, 0.72),
+	KEY_GROUND_HORIZON: Color(0.92, 0.78, 0.76), KEY_GROUND_BOTTOM: Color(0.50, 0.58, 0.80),
+	KEY_AMBIENT_ENERGY: 0.33, KEY_AMBIENT_COLOR: Color(0.82, 0.78, 0.96), KEY_FOG_DENSITY: 0.0012,
+	KEY_FOG_BEGIN: 110.0, KEY_FOG_END: 800.0, KEY_SHADE_AIR: Color(0.014, 0.008, 0.032), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+const CLOUD_DUSK := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.78, 0.66), KEY_LIGHT_ENERGY: 0.88, KEY_SUN_ELEVATION: 14.0, KEY_SUN_AZIMUTH: -64.0,
+	KEY_SKY_TOP: Color(0.28, 0.27, 0.62), KEY_SKY_HORIZON: Color(1.0, 0.66, 0.56),
+	KEY_GROUND_HORIZON: Color(0.80, 0.54, 0.66), KEY_GROUND_BOTTOM: Color(0.34, 0.32, 0.56),
+	KEY_AMBIENT_ENERGY: 0.32, KEY_AMBIENT_COLOR: Color(0.76, 0.68, 0.94), KEY_FOG_DENSITY: 0.0016,
+	KEY_FOG_BEGIN: 100.0, KEY_FOG_END: 700.0, KEY_SHADE_AIR: Color(0.022, 0.012, 0.050), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+var _far_noon := DESERT_NOON
+var _far_gold := DESERT_GOLD
+var _far_dusk := DESERT_DUSK
+var _far_dust := 1.0
+
+
+func set_cloud(k: float, hour := 0.0) -> void:
+	if k > 0.0:
+		_far_noon = CLOUD_NOON
+		_far_gold = CLOUD_GOLD
+		_far_dusk = CLOUD_DUSK
+		_far_dust = 0.0
+	_far(k, hour)
+
+
 func set_desert(k: float, hour := 0.0) -> void:
+	if k > 0.0:
+		_far_noon = DESERT_NOON
+		_far_gold = DESERT_GOLD
+		_far_dusk = DESERT_DUSK
+		_far_dust = 1.0
+	_far(k, hour)
+
+
+func in_clouds() -> bool:
+	return _desert > 0.0 and _far_dust == 0.0
+
+
+func _far(k: float, hour: float) -> void:
 	_desert = clampf(k, 0.0, 1.0)
 	_desert_hour = clampf(hour, 0.0, 1.0)
 	# The town is one street: two squares of shadow do, and a quarter fewer draws.
@@ -900,18 +948,38 @@ func desert() -> Vector2:
 	return Vector2(_desert, _desert_hour)
 
 
+## Snow in the valley (world/snow_day.gd): a paler, closer sky for the day of it.
+var _snow := 0.0
+func set_snow(k: float) -> void:
+	if absf(k - _snow) < 0.002 and k != 0.0 or k == _snow:
+		return
+	_snow = k
+	_write_to_scene()
+
+
+func _snowy() -> Dictionary:
+	var out := _current.duplicate()
+	var dark := clampf(float(out.get(KEY_LIGHT_ENERGY, 1.0)), 0.25, 1.0)
+	for row: Array in [[KEY_SKY_TOP, Color(0.52, 0.68, 0.92), 0.62], [KEY_SKY_HORIZON, Color(0.88, 0.91, 1.0), 0.6], [KEY_GROUND_HORIZON, Color(0.86, 0.89, 0.98), 0.6]]:
+		if out.has(row[0]):
+			var c: Color = row[1]
+			out[row[0]] = (out[row[0]] as Color).lerp(Color(c.r * dark, c.g * dark, c.b * dark), _snow * float(row[2]))
+	out[KEY_LIGHT_ENERGY] = float(out.get(KEY_LIGHT_ENERGY, 1.0)) * (1.0 - 0.08 * _snow)
+	return out
+
+
 func _as_seen() -> Dictionary:
 	if _gala > 0.0:
 		return _gala_sky()
 	if _desert <= 0.0:
-		return _current
+		return _current if _snow <= 0.0 else _snowy()
 	var out := _current.duplicate()
-	for key: String in DESERT_NOON:
+	for key: String in _far_noon:
 		if key == KEY_RAIN_AMOUNT:
 			out[key] = 0
 			continue
-		var v: Variant = lerp(DESERT_NOON[key], DESERT_GOLD[key], _desert_hour / 0.6) if _desert_hour < 0.6 \
-			else lerp(DESERT_GOLD[key], DESERT_DUSK[key], (_desert_hour - 0.6) / 0.4)
+		var v: Variant = lerp(_far_noon[key], _far_gold[key], _desert_hour / 0.6) if _desert_hour < 0.6 \
+			else lerp(_far_gold[key], _far_dusk[key], (_desert_hour - 0.6) / 0.4)
 		if out.has(key) and _desert < 1.0:
 			v = lerp(out[key], v, _desert) if out[key] is Color else lerpf(float(out[key]), float(v), _desert)
 		out[key] = v
@@ -995,7 +1063,7 @@ func _write_current() -> void:
 		# The fog is lit by the same air the horizon band is, so it takes that colour and
 		# a night fog goes dark instead of glowing white in the dark.
 		# The desert's haze is dust: warm at any hour, under a sky that is not.
-		_environment.fog_light_color = horizon.lerp(DUST.lerp(horizon, _desert_hour), _desert)
+		_environment.fog_light_color = horizon.lerp(DUST.lerp(horizon, _desert_hour), _desert * _far_dust)
 		if _indoors:
 			_environment.ambient_light_energy = INDOOR_AMBIENT_ENERGY \
 				* float(_tone.get("ambient_mult", 1.0))

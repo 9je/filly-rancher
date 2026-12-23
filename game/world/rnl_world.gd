@@ -629,7 +629,9 @@ func _find_keep_out() -> void:
 ## The root tunnel to the deep Everfree (world/deep_everfree.gd): nothing grows in it.
 const ROOTS := [Rect2(82.0, 104.0, 10.0, 16.0), Rect2(89.0, 116.0, 17.0, 23.0),
 	# The mine in the north-east foot (world/crystal_caves.gd).
-	Rect2(76.0, -120.0, 34.0, 27.0), Rect2(96.0, -128.0, 18.0, 16.0)]
+	Rect2(76.0, -120.0, 34.0, 27.0), Rect2(96.0, -128.0, 18.0, 16.0),
+	# And the toll arch over the river's end (world/tide_beach.gd).
+	Rect2(124.0, -18.5, 14.0, 17.5), Rect2(144.7, -18.5, 2.0, 2.0), Rect2(151.9, -27.5, 2.0, 2.0)]
 
 
 func _in_keep_out(box: AABB) -> bool:

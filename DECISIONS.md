@@ -1462,3 +1462,16 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Maud: no meter for the pause. They lean in, and that is the meter. On the last evening the crowd is rocks and she says it is the best she had.
 - Twilight already has the telescope as her game, so her story is ink. She has found out before, asked the Princess, and been made to forget: gold light, "Hi! Have you seen my diary?" The princesses' part is shown, not said.
 - Canterlot is next (crash the gala; scratchpad/BRIEF_CANTERLOT.md), on the far map at x -2400.
+- At most one new kept-pony story begins in a morning and one in an evening (world/kept_turns.gd). What has begun goes on; one you walk past for two days steps aside.
+- While you are in one of them no other scene of the valley begins, and passers-by keep quiet (ranch.gd mid_story, bark.gd solo).
+- The one jar (world/night_jar.gd): on the heist night there is room on your back for one of those you sent. She does not come back. She stands by your door and hums after dark.
+- Applejack's ring follows where you look and sweeps out and back while you hold E.
+
+## 2026-12-23 17:00 -- The owner's review page, and v0.1.3 for friends tonight
+- All six new places "Looks good" (from pictures): Everfree, the Rainbow Factory, the caves, Appleloosa, the beach, Cloudsdale. The voices are not judged yet (no audio at the time).
+- Canterlot's own pony is Moondancer, alive: it pays off the empty place on the beach.
+- Heist guards show their light only, no dotted rounds. The rounds were what the lantern job paid for, so that job now makes the guards slower to walk (0.85) and slower to be sure (1.5): they have mail to read.
+- Area length: the owner plays first, then decides. Nothing is added to make an area longer until then.
+- v0.1.3 is a full build (a new base), the first one that can update itself.
+- Dawn's scenes (the cart, the area reveal, the debt, the free statue, the Day 4 twist) wait until she is back in the valley, through `scene_free()`. The clock runs on the beach, in the caves, in Appleloosa and in the wood, and the valley is hidden there, so they played over nothing. Proof: scenes/test/dawn_away_probe.gd.
+- The owner's "get a build in for a test with friends tonight" is taken as the go for the v0.1.3 release, delivered as v0.1.2 was (tf2sex.com/fillyrancher/).

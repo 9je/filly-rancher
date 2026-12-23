@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: var dead_n (days done), dead_day (the last of them), dead_got (bits, today's), flags dead_met,
 ## dead_done, dead_note (you have hers), dead_read.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -145,7 +146,7 @@ static func due(phase: int, day: int, done: int, last_day: int, steward: bool) -
 
 
 func _due() -> bool:
-	return _story() != null and _has("mail_done") and due(_phase, _day, int(_var("dead_n", 0)), int(_var("dead_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned()
+	return _story() != null and _has("mail_done") and due(_phase, _day, int(_var("dead_n", 0)), int(_var("dead_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "dead", _day)
 
 
 ## mail_round.gd asks: is she out with you today, and not at her slot?

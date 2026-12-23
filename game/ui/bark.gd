@@ -5,10 +5,17 @@ extends RefCounted
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 
 
+## While somepony's own story is on (world/kept_story.gd), only those in it are heard: a passer-by
+## does not talk over the pause in a joke.
+static var solo: Node = null
+
+
 ## `who`: whose voice it is, when `over` is not the pony herself (Trixie, inside her cabinet).
 static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") -> Label3D:
 	if over == null or not is_instance_valid(over) or not over.is_inside_tree() \
 			or OS.get_cmdline_user_args().has("--no-text"):
+		return null
+	if is_instance_valid(solo) and solo.is_inside_tree() and not solo.is_ancestor_of(over):
 		return null
 	hush(over)
 	var l := Label3D.new()

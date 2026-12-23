@@ -29,6 +29,8 @@ class FakeRanch:
 	var gone: Array = []
 	func _delivered_named_ids() -> Array:
 		return gone
+	func get_story() -> Object:
+		return _game_state.story
 
 
 func _made(route: String) -> Array:

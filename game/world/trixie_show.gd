@@ -19,6 +19,7 @@ extends Node3D
 ##
 ## In the story: var show_n (played well), show_day (the last of them); flags show_met, show_done.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -136,7 +137,7 @@ static func due(phase: int, day: int, last_day: int, steward: bool) -> bool:
 
 
 func _due() -> bool:
-	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned()
+	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "show", _day)
 
 
 func tick(phase: int, day: int) -> void:

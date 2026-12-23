@@ -77,6 +77,19 @@ func _run() -> void:
 	await _until(func() -> bool: return int(night.get("state")) == 5 and not bool(night.get("_busy")), 10.0)
 	var vent: Node3D = night.get("vent")
 	_ok((vent.get("queue") as Array).size() == 3, "three at the chimney")
+	# One jar, and only one.
+	var jar: Node3D = vent.get("jar")
+	var many := (jar.get("jars") as Array).size()
+	var by: Vector3 = (jar.get("jars")[1] as Node3D).global_position + Vector3(-0.9, -0.8, 0)
+	ranch.call("_place_player", by, -PI * 0.5)
+	for i in 80:
+		await physics_frame
+	_ok(str(h.call("offer", player.global_position)) == "take her", "%d jars: '%s'" % [many, h.call("offer", player.global_position)])
+	h.call("use")
+	for i in 120:
+		await physics_frame
+	_ok(int(jar.get("taken")) >= 0 and str(h.call("offer", player.global_position)) != "take her", "room for one")
+	ranch.call("_place_player", vent.global_position + (vent.get("YOU") as Vector3), PI)
 	# One rude noise, then each in time, then you.
 	await _until(func() -> bool: return float(vent.get("_rest")) <= 0.0, 5.0)
 	h.call("use")
@@ -103,7 +116,7 @@ func _run() -> void:
 	var space := player.get_world_3d().direct_space_state
 	for i in 12:
 		var at: Vector3 = night.call("_on_floor", h.call("_b", night.call("bed", i)))
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.0, 0), 1))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.0, 0), 3))
 		var side := ""
 		for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
 			var w := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.7, 0), at + Vector3(0, 0.7, 0) + d * 0.6, 1))
@@ -114,6 +127,14 @@ func _run() -> void:
 	for i in 120:
 		await physics_frame
 	_ok(player.global_position.y > stand.y - 1.0, "standing")
+	_ok(not (story.call("get_var", "jar_kept", []) as Array).is_empty(), "she came home with you")
+	var stool: Node3D = h.get_node_or_null(^"KeptJar")
+	_ok(stool != null, "by the door")
+	if stool != null:
+		var out := stool.global_basis.z
+		ranch.call("_place_player", stool.global_position + out * 2.6 + Vector3(0, 0.1, 0), atan2(out.x, out.z))
+		for i in 240:
+			await physics_frame
 	print("HNP bad=%d" % bad)
 	print("HNP_DONE")
 	quit()

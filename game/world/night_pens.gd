@@ -11,7 +11,8 @@ extends Node3D
 ##   and the floor of it opens. Get to her first and nopony is taken that turn.
 ##
 ## What the jobs were for: the key opens a stall at once (without: three kicks, and they are heard).
-## The cello covers a kick. The better the cake, the fewer guards. The lantern draws their rounds.
+## The cello covers a kick. The better the cake, the fewer guards. With the
+## lantern done they have mail to read: they walk slower and take longer to be sure of anypony.
 ##
 ## Only this room. night_heist.gd calls begin() and hears done().
 
@@ -55,6 +56,9 @@ const HALF_ANGLE := 0.5
 const SURE := 0.6
 ## You he looks at twice.
 const SURE_YOU := 0.85
+## Reading his mail (the lantern job): how much slower he is to be sure, and to walk.
+const MAIL_SURE := 1.5
+const MAIL_PACE := 0.85
 const GRACE := 2.0
 const REACH := 2.1
 ## As many as can keep quiet behind you.
@@ -68,7 +72,6 @@ const COUNTED: Array[int] = [4, 8]
 const FIRST_RED := 32.0
 const RED := 16.0
 const BETWEEN := 22.0
-const INK := Color(0.85, 0.35, 1.0)
 
 enum { OFF, ON, BUSY, DONE }
 ## Where she is.
@@ -358,8 +361,13 @@ func _guard(i: int) -> Dictionary:
 	_pace(g, 0.0)
 	n.rotation.y = _ahead_yaw(g)
 	if bool(have.get("lantern", false)):
-		_draw_round(c)
+		g.speed = float(g.speed) * MAIL_PACE
 	return g
+
+
+## How long his light must rest on you, or on one of yours.
+func _slow() -> float:
+	return MAIL_SURE if bool(have.get("lantern", false)) else 1.0
 
 
 ## In by the door, with his own round to walk.
@@ -425,7 +433,7 @@ func _watch(g: Dictionary, delta: float, here: Vector2) -> void:
 	var near := 1.6 if at.distance_to(here) < 3.0 else 1.0
 	if _grace <= 0.0 and sees(at, look, here):
 		g.sure = float(g.sure) + delta * near
-		if g.sure >= SURE_YOU:
+		if g.sure >= SURE_YOU * _slow():
 			_caught(g)
 			return
 	else:
@@ -436,14 +444,14 @@ func _watch(g: Dictionary, delta: float, here: Vector2) -> void:
 			one = p
 			break
 	g.eye = float(g.eye) + delta if not one.is_empty() else maxf(0.0, float(g.eye) - delta)
-	if g.eye >= SURE:
+	if g.eye >= SURE * _slow():
 		g.eye = 0.0
 		BarkScript.pop(n, "Back to bed, sweetheart.", 1.8)
 		g.look = 1.6
 		g.to = _flat(one.node.global_position)
 		CabinetScript._act(n, &"idle")
 		_home(one)
-	GroundCue.set_color(g.cone, Color(1.0, 0.8, 0.35).lerp(Color(1.0, 0.2, 0.15), clampf(maxf(float(g.sure) / SURE_YOU, float(g.eye) / SURE), 0.0, 1.0)))
+	GroundCue.set_color(g.cone, Color(1.0, 0.8, 0.35).lerp(Color(1.0, 0.2, 0.15), clampf(maxf(float(g.sure) / (SURE_YOU * _slow()), float(g.eye) / (SURE * _slow())), 0.0, 1.0)))
 
 
 ## She runs back to the bed she knows, and her gate is shut after her.
@@ -734,25 +742,6 @@ func _box(size: Vector3, at: Vector3) -> CollisionShape3D:
 	_body.add_child(cs)
 	return cs
 
-
-## His round on the floor, from what Derpy saw.
-func _draw_round(c: Curve3D) -> void:
-	var len_ := c.get_baked_length()
-	var n := int(len_ / 0.8)
-	var q := CylinderMesh.new()
-	q.top_radius = 0.1
-	q.bottom_radius = 0.1
-	q.height = 0.02
-	q.radial_segments = 10
-	q.rings = 1
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = INK
-	q.material = m
-	var xfs := []
-	for i in n:
-		xfs.append(Transform3D(Basis.IDENTITY, c.sample_baked(len_ * i / n, true) + Vector3(0, 0.02, 0)))
-	works.call("_scatter", self, q, xfs, m)
 
 
 func _snd(path: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:

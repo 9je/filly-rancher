@@ -83,6 +83,8 @@ func _free_to_show() -> bool:
 		return false
 	if bool(r.call("is_in_palace")) if r.has_method("is_in_palace") else false:
 		return false
+	if r.has_method("on_the_beach") and bool(r.call("on_the_beach")):
+		return false
 	if r.has_method("_no_other_menu_open") and not bool(r.call("_no_other_menu_open")):
 		return false
 	var people: Node = r.get("people")

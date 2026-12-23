@@ -24,4 +24,6 @@ The next four are built on one base, world/kept_story.gd (extend it, add the fil
 - **Rarity: the needle** (world/rarity_thread.gd). You run, she keeps the thread: a heart, a star while the wind takes the chalk, then an order from Sunny Acres that nopony can read from the grass.
 - **Maud: the set** (world/maud_set.gd). Stand-up, evenings. You hold the pause. Six on the stools, then three, then rocks.
 - **Twilight: invisible ink** (world/twilight_ink.gd). Evenings. Her light shows writing on the farm; it is hers and she does not remember it. The box at the end holds ten diaries, one page each. She asks the Princess.
+- **Rainbow Dash: the safety line** (world/dash_kite.gd, `--who=dash`). She has tied herself to you: hold E and she climbs, let go and she sinks. Rings of cloud; catch what blows out of Sunny Acres; then up to her best nap cloud, the warm one over the chimney.
 
+At most one new story begins in a morning and one in an evening, in the order of world/kept_turns.gd; one you walk past for two days steps aside.

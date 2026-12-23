@@ -60,7 +60,7 @@ func _run() -> void:
 	var which := 0
 	for a in args:
 		if a.begins_with("--who="):
-			which = ["aj", "rarity", "maud", "twilight"].find(a.substr(6))
+			which = ["aj", "rarity", "maud", "twilight", "dash"].find(a.substr(6))
 		if a.begins_with("--from="):
 			first = int(a.substr(7))
 		elif a == "--only":
@@ -109,7 +109,7 @@ func _run() -> void:
 		_ok(String(s.call("offer", player.global_position)) != "", "offer '%s'" % s.call("offer", player.global_position))
 		await _press()
 		await _till(func() -> bool: return int(s.get("state")) == 3, 20.0)
-		await [[_pigs, _stump, _down][d], _needle, _jokes, _count][which].call()
+		await [[_pigs, _stump, _down][d], _needle, _jokes, _count, _kite][which].call()
 		if d == 2 and which == 0:
 			await _till(func() -> bool: return bool(s.get("asks")), 40.0)
 			_ok(bool(s.get("asks")), "she asks")
@@ -125,9 +125,31 @@ func _run() -> void:
 	await _morning(world, 12.0, 1)
 	ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.5, 6.0), 0.1), 0.0)
 	await _wait(3.0)
-	_ok((last < 2 or int(s.get("state")) == 0) and s.get("_home") != null, "what stays")
+	_ok(last < 2 or int(s.get("state")) == 0 and s.get("_home") != null, "what stays")
 	print("KSP_DONE bad=%d" % bad)
 	quit()
+
+
+func _kite() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and t < 120.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		var at: Vector2 = s.get("at")
+		var goal: Vector2 = s.get("goal")
+		var v: Vector2 = s.get("_v")
+		var lean := (goal.x - at.x) - v.x * 0.35
+		if goal.y - at.y - v.y * 0.3 > 0.0 and int(s.get("wind")) < 2:
+			Input.action_press(&"interact")
+		else:
+			Input.action_release(&"interact")
+		Input.action_release(&"move_left")
+		Input.action_release(&"move_right")
+		if absf(lean) > 0.3:
+			Input.action_press(&"move_right" if lean > 0.0 else &"move_left")
+	for a: StringName in [&"interact", &"move_left", &"move_right"]:
+		Input.action_release(a)
+	_ok(t < 119.0 and int(s.get("got")) >= [16, 5, 6][int(s.get("n"))], "flew her %.0f s, %d, spun %d" % [t, s.get("got"), s.get("spins")])
 
 
 func _needle() -> void:
@@ -213,16 +235,13 @@ func _pigs() -> void:
 			continue
 		_look(best.global_position)
 		var far := float(s.call("_far", best.global_position))
-		if far > 6.0 or rope <= 1 and absf(angle_difference(player.global_rotation.y, atan2(-(best.global_position.x - player.global_position.x), -(best.global_position.z - player.global_position.z)))) > 0.15:
+		if far > 7.0:
 			Input.action_press(&"move_forward")
 		else:
 			Input.action_release(&"move_forward")
 		if rope == 0 and far < 8.0:
 			Input.action_press(&"interact")
 		elif rope == 1 and int(s.call("_under", 1.1)) >= 0:
-			Input.action_release(&"interact")
-			throws += 1
-		elif rope == 1 and float(s.get("_len")) >= 1.0 and far < 8.0:
 			Input.action_release(&"interact")
 			throws += 1
 	Input.action_release(&"interact")
