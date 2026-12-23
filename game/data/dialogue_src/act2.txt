@@ -66,8 +66,9 @@ start [marigold happy] Tip from head office! The Academy loves bright ponies thi
 === marigold_invitation
 speaker: marigold
 priority: 95
+# RETIRED 2026-12-22 (docs/REVEAL.md): nothing sets old_reveal. It goes with FactoryRun.
 # Never before Day 4 (OVERHAUL M3: story beats tied to days, not counts alone).
-when: {"chapters": [1], "min": {"deliveries": 6, "blooms": 2, "day": 5}, "flags_none": ["invited"]}
+when: {"chapters": [1], "min": {"deliveries": 6, "blooms": 2, "day": 5}, "flags_all": ["old_reveal"], "flags_none": ["invited"]}
 
 start [marigold happy] Top steward of the quarter! You're invited to Color Day at the Rainbow Factory, tomorrow at dawn! And your little friend came up in the Placement Lottery!
   flag: invited

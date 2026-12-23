@@ -29,6 +29,7 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "wood_found"]:
@@ -59,8 +60,9 @@ func _run() -> void:
 			break
 		if k == first:
 			_ok(String((ranch.call("current_objective") as Dictionary).get("words", "")) == "Fluttershy is in the barn", "the card: %s" % (ranch.call("current_objective") as Dictionary).get("words"))
-		await _go(s.call("_b", Vector3(1.0, 0.91, 1.8)), 0.5, 12.0)
-		await _till(func() -> bool: return int(s.get("state")) == 1, 3.0)
+		await _go(s.call("_b", Vector3(1.4, 0.91, 5.6)), 0.5, 12.0)
+		await _till(func() -> bool: return int(s.get("state")) == 1 and bool(story.call("has_flag", "sick_met")), 16.0)
+		await _go((s.get("pet") as Node3D).global_position, 1.6, 12.0)
 		_ok(String(s.call("offer", player.global_position)) != "", "offer: %s (state %s, you %s, pet %s, film %s)" % [s.call("offer", player.global_position), s.get("state"), player.global_position, (s.get("pet") as Node3D).global_position if s.get("pet") != null else null, Cinematic.is_playing()])
 		_key(&"interact")
 		await _wait(0.3)
@@ -162,7 +164,7 @@ func _wait(secs: float) -> void:
 func _till(what: Callable, secs: float) -> void:
 	var t := 0.0
 	while not bool(what.call()) and t < secs:
-		if Cinematic.is_playing():
+		if Cinematic.is_playing() and not "--films" in OS.get_cmdline_user_args():
 			Cinematic.shared(self).skip()
 		await physics_frame
 		t += 1.0 / 60.0
@@ -170,8 +172,8 @@ func _till(what: Callable, secs: float) -> void:
 
 func _go(to: Vector3, near: float, secs: float) -> void:
 	var t := 0.0
-	while t < secs and Vector2(to.x - player.global_position.x, to.z - player.global_position.z).length() > near:
-		if Cinematic.is_playing():
+	while t < secs and Vector2(to.x - player.global_position.x, to.z - player.global_position.z).length() > near and not (Cinematic.is_playing() and "--films" in OS.get_cmdline_user_args()):
+		if Cinematic.is_playing() and not "--films" in OS.get_cmdline_user_args():
 			Cinematic.shared(self).skip()
 		_steer(((to - player.global_position) * Vector3(1, 0, 1)).normalized())
 		await physics_frame

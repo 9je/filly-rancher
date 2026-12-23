@@ -37,6 +37,7 @@ func _run() -> void:
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	var cin := Cinematic.shared(self)
 	cin.skip()
 	player = ranch.get("player")

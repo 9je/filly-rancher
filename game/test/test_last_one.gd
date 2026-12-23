@@ -9,6 +9,7 @@ func test_only_when_nopony_is_left_and_you_sent_enough() -> void:
 	assert_false(Last.due("steward", 8, 1))
 	assert_false(Last.due("steward", 7, 0))
 	assert_false(Last.due("heist", 20, 0))
+	assert_false(Last.due("steward", 9, 0, true), "Tumble first")
 
 
 func test_he_begins_on_the_step_ends_at_the_door_and_it_fits() -> void:

@@ -9,7 +9,9 @@ extends GutTest
 const DIR := "res://data/dialogue"
 const CODE_DIRS := ["res://world", "res://systems", "res://ui", "res://actors"]
 ## Flags a scene puts in a talk's context rather than in the story (factory_run.gd _talk_context).
-const CONTEXT_FLAGS := ["in_factory"]
+## old_reveal: the retired Color Day (docs/REVEAL.md). Its talks stay only for saves that are past it, and go
+## when world/factory_run.gd goes.
+const CONTEXT_FLAGS := ["in_factory", "old_reveal"]
 
 
 func _dialogues() -> Array:

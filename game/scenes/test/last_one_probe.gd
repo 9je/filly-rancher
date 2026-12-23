@@ -23,11 +23,12 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
 	story.call("set_var", "reveal_route", "steward")
 	story.call("set_flag", "first_sight")
-	for f in ["gold_seen", "has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"]:
+	for f in ["gold_seen", "has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "tumble_joined", "tumble_gone"]:
 		story.call("set_flag", f)
 	story.call("set_var", "gray_sent", 12)
 	((ranch.get("_game_state") as Object).get("ponies") as Array).clear()

@@ -695,15 +695,15 @@ func _update_news(delta: float) -> void:
 	# 2026-12-09: the "..." hung over Bramble's head through her hello).
 	if is_talking():
 		for id: StringName in _talk_cue:
-			var c0: Node3D = _talk_cue[id]
-			if is_instance_valid(c0):
+			var c0 := Alive.or_null(_talk_cue[id]) as Node3D
+			if c0 != null:
 				c0.visible = false
 	# Nor does a cue sit on her own words while she says something, or float in the background
 	# of a cutscene (both seen 2026-12-22).
 	for cues: Dictionary in [_talk_cue, _news]:
 		for id: StringName in cues:
-			var cue: Node3D = cues[id]
-			if is_instance_valid(cue) and cue.visible and (Cinematic.is_playing() or _is_barking(cue.get_parent())):
+			var cue := Alive.or_null(cues[id]) as Node3D
+			if cue != null and cue.visible and (Cinematic.is_playing() or _is_barking(cue.get_parent())):
 				cue.visible = false
 	_news_t -= delta
 	if _news_t > 0.0 or context_provider == null or not context_provider.is_valid():

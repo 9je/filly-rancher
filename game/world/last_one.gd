@@ -78,8 +78,13 @@ func _var(k: String, d: Variant) -> Variant:
 	return _story().call("get_var", k, d)
 
 
-static func due(route: String, sent: int, left: int) -> bool:
-	return route == "steward" and sent >= ENOUGH and left == 0
+## `tumble`: she is still about (world/tumble_tag.gd), and he will not go before her.
+static func due(route: String, sent: int, left: int, tumble := false) -> bool:
+	return route == "steward" and sent >= ENOUGH and left == 0 and not tumble
+
+
+func _tumble() -> bool:
+	return bool(_story().call("has_flag", "tumble_joined")) and not bool(_story().call("has_flag", "tumble_gone"))
 
 
 func _door() -> Transform3D:
@@ -114,7 +119,7 @@ func tick(phase: int, day: int) -> void:
 		return
 	var left: int = ((ranch.get("_game_state") as Object).get("ponies") as Array).size()
 	var run := int((ranch.call("runaway") as Node).get("state")) != 0
-	if state == OFF and phase < 2 and not run and due(str(_var("reveal_route", "")), int(_var("gray_sent", 0)), left) and bool(ranch.call("scene_free")):
+	if state == OFF and phase < 2 and not run and due(str(_var("reveal_route", "")), int(_var("gray_sent", 0)), left, _tumble()) and bool(ranch.call("scene_free")):
 		_on_the_step()
 	elif state in [STEP, WALK] and (phase >= 2 or left > 0):
 		_home_again()
@@ -422,7 +427,7 @@ func _you() -> void:
 	], {"freeze": [player], "host": ranch})
 	await _dark(true, 0.1)
 	player.visible = false
-	# Two on her desk, side by side.
+	# On her desk, side by side: yours, his, and one that said she would be the first.
 	jar.position = Vector3(0.35, 8.95, 68.75)
 	jar.scale = Vector3.ONE * 0.5
 	var his := Node3D.new()
@@ -432,6 +437,12 @@ func _you() -> void:
 	h.scale = Vector3.ONE * 0.7
 	his.add_child(h)
 	his.position = Vector3(-0.15, 8.95, 68.75)
+	if bool(_story().call("has_flag", "tumble_gone")):
+		var t := GameProps.make(&"color_jar")
+		GameProps.tint(t, Color(1.0, 0.6, 0.3), 0.9)
+		t.scale = Vector3.ONE * 0.6
+		his.add_child(t)
+		t.position = Vector3(-0.45, 0, 0.05)
 	ranch.call("_place_player", _w(5.0, 8.25, 78.0), 0.0)
 	var m: Npc = MayorIntroScript.make_mayor(self, _w(1.2, 8.25, 70.3), null)
 	m.set_physics_process(false)

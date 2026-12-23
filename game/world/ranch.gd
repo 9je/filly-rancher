@@ -2608,6 +2608,19 @@ func runaway() -> Node3D:
 	return _runaway
 
 
+## TUMBLE'S TAG (world/tumble_tag.gd), on the Steward's route.
+const TumbleTagScript := preload("res://world/tumble_tag.gd")
+var _tumble_tag: Node3D = null
+
+
+func tumble_tag() -> Node3D:
+	if _tumble_tag == null and player != null and _game_state != null:
+		_tumble_tag = TumbleTagScript.new()
+		add_child(_tumble_tag)
+		_tumble_tag.call("setup", self, player)
+	return _tumble_tag
+
+
 ## THE SICK BARN (world/sick_barn.gd): Fluttershy, once she lives with you.
 const SickBarnScript := preload("res://world/sick_barn.gd")
 var _sick_barn: Node3D = null
@@ -7010,6 +7023,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _gold.call("offer", player.global_position)
 	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
 		door = _last_one.call("offer", player.global_position)
+	if _tumble_tag != null and player != null and String(_tumble_tag.call("offer", player.global_position)) != "":
+		door = _tumble_tag.call("offer", player.global_position)
 	if _sick_barn != null and player != null and String(_sick_barn.call("offer", player.global_position)) != "":
 		door = _sick_barn.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
@@ -7218,6 +7233,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _last_one != null and bool(_last_one.call("use")) \
 				or _open_house != null and bool(_open_house.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
+				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
@@ -11199,7 +11215,7 @@ func _is_present(id: StringName) -> bool:
 	var f: Dictionary = story.flags if story != null else {}
 	match id:
 		&"tumble":
-			return bool(f.get("has_scoop", false))
+			return bool(f.get("has_scoop", false)) and not bool(f.get("tumble_gone", false))
 		&"static":
 			return story != null and StoryV1Script.path(story) == StoryV1Script.PATH_RESCUE
 		&"clover":
@@ -11769,6 +11785,8 @@ func _v1_tick(delta: float) -> void:
 			_gold.call("tick", _world.phase())
 		if runaway() != null:
 			_runaway.call("tick", _world.phase(), _world.cycle_index())
+		if tumble_tag() != null:
+			_tumble_tag.call("tick", _world.phase(), _world.cycle_index())
 		if last_one() != null:
 			_last_one.call("tick", _world.phase(), _world.cycle_index())
 		if sick_barn() != null:
@@ -13594,7 +13612,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _last_one, _sick_barn, _open_house, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return null
@@ -13608,6 +13626,8 @@ func _story_lead_kind() -> String:
 		return _first_sight.call("kind")
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
+	if _tumble_tag != null and _tumble_tag.call("lead") == at:
+		return "tumble"
 	if _sick_barn != null and _sick_barn.call("lead") == at:
 		return "sick"
 	if _open_house != null and _open_house.call("lead") == at:

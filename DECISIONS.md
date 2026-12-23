@@ -1423,3 +1423,13 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The house tag in the hen is the crack: the camera goes to it, the music drops, she says one line. The gray one was found by the hill; nopony says which hill.
 - The reward is a feeling, not a number on a card: 0.85 on the distance at which a wild pony notices you.
 - night_heist.gd looked for the barn floor on the terrain layer, so the friends stood 0.29 m deep in the boards; it asks for the building too now.
+
+## 2026-12-23 01:15 -- Tumble on the Steward's route, and looking at it all
+- Tumble had no part in either new route. On the Steward's route she now notices the quiet (from three sent), and
+  from six sent, or once the pens are empty, she is on the step with a tag of her own, delighted. "Fix her bow" and
+  she goes; the tag can come off her on the way, and two mornings later there is another. Spike's walk waits until
+  she is gone, so he is truly the last one. world/tumble_tag.gd.
+- The owner went to bed and allowed GPU and helpers: caves and Appleloosa resumed, two at a time.
+- The first sick barn patient runs out onto the grass: in the barn's hall the camera and the posts made walking
+  circles round her unreadable (seen in pictures).
+- Every story probe can now take a picture a second: --frames=<dir>, scratchpad/look.sh.

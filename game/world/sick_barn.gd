@@ -29,6 +29,9 @@ const FLOOR := 0.91
 const MIDDLE := Vector3(0.9, FLOOR, 0.4)
 const BEDS: Array[Vector3] = [Vector3(2.95, FLOOR, 2.2), Vector3(2.95, FLOOR, 3.4), Vector3(-1.05, FLOOR, 2.3)]
 const CART := Vector3(1.0, FLOOR, -4.0)
+## The hopper is out of the door as soon as you have said hello: there is room to walk round her there.
+const LAWN := Vector3(1.8, 0.0, 11.0)
+const HER_LAWN := Vector3(4.4, 0.0, 9.6)
 const HER_AT := Vector3(1.6, FLOOR, -1.9)
 const SIGN_AT := Vector3(4.2, 0.0, 7.2)
 const BLANKETS: Array[Color] = [Color("8fd3c4"), Color("f3a9c4"), Color("f5d57a")]
@@ -296,7 +299,9 @@ func _she_comes(body: Node3D) -> void:
 			pet.queue_free()
 		pet = _animal(n)
 		_set.add_child(pet)
-		pet.global_position = _b(MIDDLE)
+		pet.global_position = _spot() if _has("sick_met") else _b(MIDDLE)
+		if n == 0 and _has("sick_met"):
+			her.global_position = _lawn(HER_LAWN)
 		_look(pet, _b(Vector3(1.8, FLOOR, 8.0)))
 		state = WAITS
 		_t = 0.0
@@ -329,7 +334,7 @@ func offer(_p: Vector3) -> String:
 		return ""
 	match state:
 		WAITS:
-			return ASKS[n] if _flat(pet.global_position) < 2.4 else ""
+			return ASKS[n] if _has("sick_met") and _flat(pet.global_position) < 2.4 else ""
 		FLY:
 			return "let go!" if not player.is_on_floor() and not _aloft else ""
 		COUGH:
@@ -361,12 +366,12 @@ func _process(delta: float) -> void:
 	if state == OFF or her == null:
 		return
 	_t += delta
-	if state in [WRAP, FLY, COUGH, STAY] and _flat(_b(MIDDLE)) > 9.0:
+	if state in [WRAP, FLY, COUGH, STAY] and _flat(_spot()) > 9.0:
 		_left_it()
 		return
 	match state:
 		WAITS:
-			if n == 0 and not _has("sick_met") and _in(player.global_position).z < 6.4 and absf(_in(player.global_position).x - 1.8) < 3.0 and bool(ranch.call("scene_free")):
+			if not _has("sick_met") and _in(player.global_position).z < 6.4 and absf(_in(player.global_position).x - 1.8) < 3.0 and bool(ranch.call("scene_free")):
 				_meet()
 		WRAP:
 			_wrap(delta)
@@ -378,6 +383,15 @@ func _process(delta: float) -> void:
 			_cough(delta)
 		STAY:
 			_stay(delta)
+
+
+func _lawn(p: Vector3) -> Vector3:
+	return ranch.call("_ground_point", _b(p))
+
+
+## Where this morning's patient is.
+func _spot() -> Vector3:
+	return _lawn(LAWN) if n == 0 else _b(MIDDLE)
 
 
 ## The first time you walk in.
@@ -399,6 +413,24 @@ func _meet() -> void:
 	], {"freeze": [player], "host": ranch})
 	player.global_position = p
 	her.express(&"happy", 0.2)
+	if n == 0:
+		# Out she goes, past your legs, and Fluttershy after her.
+		var way: Array[Vector3] = [_b(Vector3(0.9, FLOOR, 3.2)), _b(Vector3(1.4, FLOOR, 5.4)), _b(Vector3(1.6, 0.62, 8.0)), _spot()]
+		_look(pet, _spot())
+		var tw := pet.create_tween()
+		var from := pet.global_position
+		for to in way:
+			tw.tween_property(pet, "global_position", from.lerp(to, 0.5) + Vector3(0, 0.8, 0), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(pet, "global_position", to, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			from = to
+		SceneSound.play(ranch, &"pinkie_boing", -10.0, 1.3)
+		her.clip(&"trot")
+		her.face(_lawn(HER_LAWN))
+		her.glide([_b(Vector3(2.2, FLOOR, 4.6)), _b(Vector3(2.4, 0.62, 7.6)), _lawn(HER_LAWN)], 3.2).tween_callback(func() -> void:
+			her.clip(&"idle")
+			her.face(_spot()))
+		await tw.finished
+		_look(pet, player.global_position)
 	state = WAITS
 
 
@@ -416,7 +448,7 @@ func _left_it() -> void:
 	pet.queue_free()
 	pet = _animal(n)
 	_set.add_child(pet)
-	pet.global_position = _b(MIDDLE)
+	pet.global_position = _spot()
 	state = WAITS
 
 
@@ -509,7 +541,7 @@ func _slip() -> void:
 
 
 func _hop(high: float) -> void:
-	var at := _b(MIDDLE)
+	var at := _spot()
 	var tw := pet.create_tween()
 	tw.tween_property(pet, "global_position", at + Vector3(0, high, 0), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(pet, "global_position", at, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -545,8 +577,8 @@ func _wrapped() -> void:
 	_later(1.6, func() -> void:
 		_say(DONE_SAYS[0])
 		var roll := pet.create_tween().set_parallel()
-		roll.tween_property(pet, "global_position", _b(BEDS[0] + Vector3(-0.7, 0.12, 0)), 1.6)
-		roll.tween_property(pet, "rotation:x", -TAU * 2.0, 1.6))
+		roll.tween_property(pet, "global_position", _b(Vector3(1.8, 0.8, 6.2)), 2.2)
+		roll.tween_property(pet, "rotation:x", -TAU * 3.0, 2.2))
 	_later(4.2, _seen_to)
 
 

@@ -54,3 +54,9 @@ A day is 20 minutes, about 11 of them daylight. Day 7 starts after about 1 h 10 
 
 ## Walked end to end (2026-12-22)
 `game/scenes/test/first_sight_walk.gd -- --end=out|sit` goes through the whole visit with the real keys, without a picture: about 80 s, of which some 25 s are walked (running all the way; a player who looks around takes longer) and 55 to 60 s shown. Both ends work. It found and fixed: "go out" offered all over the valley after the visit; an empty space under the office stairs you ran into (now a wall, NOT YET SEEN rendered); the chair hard to get near enough to.
+
+### Tumble's tag (Steward's route, 2026-12-23)
+From gray_sent 3 she says something each morning about the quiet; from 6 (or empty pens) she waits on your step in her
+own home tag. E = "fix her bow" (short film: "I got picked! A home! A real one!" / "I'll come back! I'll be the first!"),
+then she trots to Sunny Acres and turns to wave twice. "take the tag off" on the way keeps her two more mornings.
+In she goes: gray_sent +2, 1500 bits, flag tumble_gone. Spike's last walk waits for that.
