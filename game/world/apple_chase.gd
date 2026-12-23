@@ -518,25 +518,30 @@ func _ending() -> void:
 	for k in 7:
 		var e := GameProps.make(&"ef_eyes")
 		(cars[HERS + 1] as Node3D).add_child(e)
-		e.position = Vector3(-4.32, 1.75 + 0.36 * (k % 4), -0.95 + 0.33 * k)
+		e.position = Vector3(-4.10, 1.53 + 0.383 * [2, 4, 1, 3, 4, 2, 3][k], -0.99 + 0.33 * k)
 		e.rotation.y = -PI * 0.5
-		e.scale = Vector3.ONE * 1.25
+		e.scale = Vector3.ONE * 0.95
 		e.visible = false
 		eyes.append(e)
+	var dark: MeshInstance3D = town.black_box(Vector3(8.0, 2.1, 2.6), Vector3(0.05, 2.32, 0))
+	(cars[HERS + 1] as Node3D).add_child(dark)
+	player.global_position = _pin.global_position + Vector3(-1.5, 0.05, -0.25)
 	var you := C + Vector3(1.5, -0.05, 4.4)
 	var him := C + Vector3(-2.6, -0.05, 4.2)
 	await story.call("film", [
-		{"from": _pin.global_position + Vector3(-1.4, 1.2, 1.9), "look": _pin.global_position + Vector3(0.2, 0.2, 0), "time": 1.5, "fov": 44.0, "call": func() -> void:
+		{"from": _pin.global_position + Vector3(0.9, 0.9, 1.9), "to": _pin.global_position + Vector3(0.7, 0.8, 1.6), "look": _pin.global_position + Vector3(-0.3, 0.45, 0), "time": 1.5, "fov": 44.0, "call": func() -> void:
 			story.call("after", 0.35, func() -> void:
 				_pin.create_tween().tween_property(_pin, "position:y", _pin.position.y + 0.5, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				story.call("snd", "clunk", _pin.global_position, 6.0, 14.0))},
 		# The front of it does not notice. The back of it looks back.
-		{"from": C + Vector3(3.2, 5.6, 3.2), "to": C + Vector3(3.6, 5.2, 2.6), "look": C + Vector3(12.0, 2.6, 0), "look_to": C + Vector3(22.0, 2.4, 0), "time": 4.6, "fov": 46.0, "call": func() -> void:
-			_front_v = 0.6
-			create_tween().tween_property(self, "_front_v", 7.0, 4.0)
+		{"from": C + Vector3(2.4, 4.7, 0.5), "to": C + Vector3(3.4, 4.5, 0.4), "look": C + Vector3(6.4, 2.6, 0), "look_to": C + Vector3(17.0, 2.4, 0), "time": 5.2, "fov": 46.0, "fov_to": 28.0, "call": func() -> void:
+			_front_v = 0.35
+			var go := create_tween()
+			go.tween_interval(1.4)
+			go.tween_property(self, "_front_v", 7.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			line.create_tween().tween_property(line, "v", 0.0, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			for k in eyes.size():
-				story.call("after", 1.0 + 0.16 * k, func() -> void: eyes[k].visible = true)
+				story.call("after", 0.7 + 0.14 * k, func() -> void: eyes[k].visible = true)
 			story.call("after", 0.4, func() -> void: story.call("snd", "freight_whistle", C + Vector3(40, 3, 0), 4.0, 40.0))},
 		{"from": C + Vector3(-9.0, 1.6, 8.5), "to": C + Vector3(-5.0, 1.7, 7.6), "look": C + Vector3(0, 2.2, 0), "time": 3.2, "fov": 50.0, "call": func() -> void:
 			story.call("_loop", "", 0.0)
@@ -579,6 +584,7 @@ func _ending() -> void:
 	])
 	for e in eyes:
 		e.queue_free()
+	dark.queue_free()
 	line.set("v", 0.0)
 	_front_v = 0.0
 	_done()

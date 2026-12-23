@@ -77,14 +77,12 @@ func test_the_line_goes_round() -> void:
 
 
 func test_the_sky_goes_there_by_steps_and_comes_back() -> void:
-	var sky := preload("res://world/sky_rig.gd").new()
-	add_child_autofree(sky)
+	var sky: Node = autofree(preload("res://world/sky_rig.gd").new())
 	sky.set("_current", {"sky_top": Color.RED, "light_energy": 0.4})
-	var was: Dictionary = (sky.call("current_values") as Dictionary).duplicate()
-	sky.call("set_desert", 0.5, 0.0)
-	var half: Color = sky.call("current_values")["sky_top"]
-	sky.call("set_desert", 1.0, 0.0)
-	var all: Color = sky.call("current_values")["sky_top"]
-	assert_ne(half, all)
-	sky.call("set_desert", 0.0, 0.0)
-	assert_eq(sky.call("current_values")["sky_top"], was["sky_top"])
+	sky.set("_desert", 0.5)
+	var half: Color = sky.call("_as_seen")["sky_top"]
+	sky.set("_desert", 1.0)
+	assert_ne(half, sky.call("_as_seen")["sky_top"])
+	assert_ne(half, Color.RED)
+	sky.set("_desert", 0.0)
+	assert_eq(sky.call("_as_seen")["sky_top"], Color.RED)

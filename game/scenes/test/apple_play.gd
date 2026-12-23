@@ -307,7 +307,7 @@ func _roofs() -> void:
 		for t: Dictionary in chase.get("things"):
 			var dx := (t.n as Node3D).global_position.x - player.global_position.x
 			if dx > 0.0 and dx < 40.0 and not bool(t.arm):
-				z = -0.85 * float(t.side)
+				z = -0.45 * float(t.side)
 			if dx > 0.0 and dx < 5.6 and bool(t.arm) and p.y > 2.2:
 				jump = true
 		# The gaps, the way up off the flat, the hump on the tank.

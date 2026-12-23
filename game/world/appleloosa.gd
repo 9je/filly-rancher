@@ -136,7 +136,7 @@ func at(x: float, z: float, up := 0.0) -> Vector3:
 
 
 const C_DIRT := Color("d4824f")
-const C_WORN := Color("e6a672")
+const C_WORN := Color("de9a66")
 const C_RUT := Color("bd6e42")
 const C_ORCHARD := Color("a9553a")
 const C_SAGE := Color("b98a52")
