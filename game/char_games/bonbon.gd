@@ -13,6 +13,7 @@ const Critters := preload("res://encounters/critters.gd")
 const POSTBOX := preload("res://assets/models/postbox.glb")
 const HALF := deg_to_rad(30.0)
 const WALK := 2.2
+const WARY_MOST := 8.0
 const SEES := Color(0.5, 0.3, 1.0)
 const SPOTTED := Color(1.0, 0.16, 0.2)
 
@@ -232,6 +233,8 @@ func _go() -> void:
 var _stuck_t := 0.0
 var _hidden_t := 0.0
 var _held_up := 0
+## Seconds in which she looks past you, once she has let it go by herself.
+var _grace := 0.0
 var _last_at := Vector3.INF
 
 
@@ -252,7 +255,10 @@ func step(delta: float, _dist: float) -> void:
 	var pp := pony.global_position
 	# Lost: too far behind, or a wall between you for most of a second. She waits; a tail is followed.
 	_hidden_t = 0.0 if open_line(player.global_position, pp) else _hidden_t + delta
-	var far := flat(player.global_position, pp) > 13.0 or _hidden_t > 0.8
+	# Hard on her heels you are not lost, whatever little bank or trunk is between: she waited there for
+	# you for ever, and you stood where a good tail stands (filmed at (40, -42), 2026-12-22).
+	var gap := flat(player.global_position, pp)
+	var far := gap > 13.0 or gap > 6.5 and _hidden_t > 0.8
 	match st:
 		&"walk":
 			var to: Vector3 = route[wp] - pp
@@ -273,6 +279,10 @@ func step(delta: float, _dist: float) -> void:
 				if _held_up >= 2 and wp < route.size() - 1:
 					wp += 1
 					_held_up = 0
+				# Held up on the very last leg: near enough. (She stood there for ever, 2026-12-21.)
+				elif _held_up >= 3:
+					win()
+					return
 				_held_up += 1
 				_go()
 			elif far:
@@ -291,7 +301,10 @@ func step(delta: float, _dist: float) -> void:
 			# Behind her, and not on her tail: she lets it go and walks on.
 			var off := player.global_position - pp
 			off.y = 0.0
-			if st_t >= 1.4 and off.length() > 2.0 and heading.dot(off.normalized()) < 0.2:
+			# With no way round her (a wall, a bank) she lets it go by herself after a while.
+			if st_t >= WARY_MOST or st_t >= 1.4 and off.length() > 2.0 and heading.dot(off.normalized()) < 0.2:
+				if st_t >= WARY_MOST:
+					_grace = 3.0
 				cone_yaw = _yaw_of(heading)
 				pony_face(pp + heading)
 				_to_state(&"back")
@@ -325,7 +338,8 @@ func step(delta: float, _dist: float) -> void:
 		trail.global_position = on_ground(pp - heading * 5.0) + Vector3(0, 0.05, 0)
 		# Gone while she looks back: the good place to walk is not a good place to stand.
 		trail.visible = st in [&"walk", &"wait", &"back", &"wary"]
-	if red_t <= 0.0 and st != &"wary" and _in_cone(player.global_position):
+	_grace = maxf(_grace - delta, 0.0)
+	if red_t <= 0.0 and _grace <= 0.0 and st != &"wary" and _in_cone(player.global_position):
 		fail()
 
 

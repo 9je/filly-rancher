@@ -286,6 +286,7 @@ OPEN, in order:
 2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
 3. Unseen in motion: N35 (halved again 12-22, _give_up_wander in pony.gd; measured only) and Aloe's steam. N8, N16, N17 were filmed 12-22 (notes_film.gd). A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.
+   Bon Bon (2026-12-22 evening): she could wait for ever with you right behind her (a bank between you), stand for ever on her last leg, and never let a spotting go if there was no way round her. All three fixed; 6 of 6 at her own spots, 3 of 6 round (40, -42), where the losses are the bot walking into a trunk (`valley_games.gd -- --ponies=bonbon --at=40,-42 --spots=6`).
 5. N62 wants still more gameplay and story.
 
 New tools: parse_sweep.sh now takes 25 s (one engine). step_probe.gd and pipe_probe.gd count shader rebuilds. cine_ingame.gd and visit_ingame.gd --only=<id> --every=12 film one scene. late_cart_film.gd --part=road|gray.
