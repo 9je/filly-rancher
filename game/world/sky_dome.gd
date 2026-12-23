@@ -79,7 +79,10 @@ func _tick(delta: float, snap: bool) -> void:
 	var far: Vector2 = sky_rig.call("desert")
 	if far.x > 0.0:
 		want = lerpf(want, 0.35 * smoothstep(0.75, 1.0, far.y), far.x)
-	_mat.set_shader_parameter(&"band_show", 1.0 - smoothstep(0.35, 0.65, far.x))
+	# Nor from Canterlot itself (world/canterlot.gd), where the first stars are out.
+	var gala: float = sky_rig.call("gala")
+	want = lerpf(want, 0.45, gala)
+	_mat.set_shader_parameter(&"band_show", 1.0 - smoothstep(0.35, 0.65, maxf(far.x, gala)))
 	_stars = want if snap else move_toward(_stars, want, delta / EASE_SECONDS)
 	_mat.set_shader_parameter(&"stars", _stars)
 	var sun := _sun()

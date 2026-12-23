@@ -2564,6 +2564,19 @@ func crystal_caves() -> Node3D:
 	return _caves
 
 
+## CANTERLOT (world/canterlot.gd): crash the gala. A letter, and a coach on the mail road, from Day 6's evening.
+const CanterlotScript := preload("res://world/canterlot.gd")
+var _gala: Node3D = null
+
+
+func canterlot() -> Node3D:
+	if _gala == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_gala = CanterlotScript.new()
+		add_child(_gala)
+		_gala.call("setup", self, player, rnl_world)
+	return _gala
+
+
 func in_the_caves(on: bool) -> void:
 	_stay_behind(on, Vector2(84.0, -104.0))
 
@@ -2762,7 +2775,7 @@ func gray_valley() -> Node:
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
-		and not (_caves != null and bool(_caves.get("inside")))
+		and not (_caves != null and bool(_caves.get("inside"))) and not (_gala != null and bool(_gala.get("inside")))
 
 
 ## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
@@ -5917,6 +5930,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_DESERT
 	elif _caves != null and bool(_caves.get("inside")):
 		zone = SoundScript.ZONE_CAVES
+	elif _gala != null and bool(_gala.get("inside")):
+		zone = SoundScript.ZONE_GALA
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -7133,6 +7148,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _apple.call("offer", player.global_position)
 	if door == "" and _caves != null and player != null:
 		door = _caves.get("story").call("offer", player.global_position)
+	if door == "" and _gala != null and player != null:
+		door = _gala.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
 	if door == "" and _heist != null and player != null:
@@ -7378,6 +7395,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \
 				or _caves != null and bool(_caves.get("story").call("use")) \
+				or _gala != null and bool(_gala.call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use"))
@@ -11818,6 +11836,10 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_CAVES and StringName(_caves.get("story").get("tune")) != &"":
 		music.call("play_context", _caves.get("story").get("tune"))
 		return
+	# The gala has its own band (gala_story.gd).
+	if zone == SoundScript.ZONE_GALA:
+		music.call("play_context", &"hush")
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11918,6 +11940,8 @@ func _v1_tick(delta: float) -> void:
 			_apple.call("tick", _world.phase(), _world.cycle_index())
 		if crystal_caves() != null:
 			_caves.get("story").call("tick", _world.phase(), _world.cycle_index())
+		if canterlot() != null:
+			_gala.call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -13779,6 +13803,8 @@ func _story_lead() -> Node3D:
 	for k in _kept_stories:
 		if k.call("lead") != null:
 			return k.call("lead")
+	if _gala != null:
+		return _gala.get("story").call("lead")
 	return null
 
 
@@ -13805,6 +13831,8 @@ func _story_lead_kind() -> String:
 	for k in _kept_stories:
 		if k.call("lead") == at:
 			return "card:" + String(k.get("card"))
+	if _gala != null and _gala.get("story").call("lead") == at:
+		return "card:" + String(_gala.get("story").get("card"))
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
@@ -14008,7 +14036,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside")))
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside")) or _gala != null and bool(_gala.get("inside")))
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

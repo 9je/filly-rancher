@@ -856,12 +856,53 @@ func set_desert(k: float, hour := 0.0) -> void:
 	_write_to_scene()
 
 
+## CANTERLOT (world/canterlot.gd): one long evening, gold low in the west, lavender in the shade. Indoors
+## the same light stands steeper and nothing throws a shadow from outside. A coat is the same coat here.
+var _gala := 0.0
+var _gala_room := false
+const GALA := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.90, 0.80), KEY_LIGHT_ENERGY: 0.80, KEY_SUN_ELEVATION: 34.0, KEY_SUN_AZIMUTH: 38.0,
+	KEY_SKY_TOP: Color(0.20, 0.17, 0.46), KEY_SKY_HORIZON: Color(0.98, 0.66, 0.68),
+	KEY_GROUND_HORIZON: Color(0.86, 0.60, 0.74), KEY_GROUND_BOTTOM: Color(0.52, 0.38, 0.62),
+	KEY_AMBIENT_ENERGY: 0.30, KEY_AMBIENT_COLOR: Color(0.78, 0.72, 0.94), KEY_FOG_DENSITY: 0.0016,
+	KEY_FOG_BEGIN: 90.0, KEY_FOG_END: 560.0, KEY_SHADE_AIR: Color(0.020, 0.012, 0.048), KEY_SHADOW_OPACITY: 0.85, KEY_RAIN_AMOUNT: 0}
+
+
+func set_gala(k: float, indoors := false) -> void:
+	_gala = clampf(k, 0.0, 1.0)
+	_gala_room = indoors
+	_write_to_scene()
+
+
+func gala() -> float:
+	return _gala
+
+
+func _gala_sky() -> Dictionary:
+	var out := _current.duplicate()
+	for key: String in GALA:
+		if key == KEY_RAIN_AMOUNT:
+			out[key] = 0
+			continue
+		var v: Variant = GALA[key]
+		if _gala_room and key == KEY_SUN_ELEVATION:
+			v = 52.0
+		elif _gala_room and key == KEY_LIGHT_ENERGY:
+			v = 0.74
+		if out.has(key) and _gala < 1.0:
+			v = lerp(out[key], v, _gala) if out[key] is Color else lerpf(float(out[key]), float(v), _gala)
+		out[key] = v
+	return out
+
+
 ## 0 in the valley, 1 in the desert; and the desert's own hour.
 func desert() -> Vector2:
 	return Vector2(_desert, _desert_hour)
 
 
 func _as_seen() -> Dictionary:
+	if _gala > 0.0:
+		return _gala_sky()
 	if _desert <= 0.0:
 		return _current
 	var out := _current.duplicate()
