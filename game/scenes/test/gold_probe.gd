@@ -56,7 +56,7 @@ func _run() -> void:
 		if out != "":
 			var cam := Camera3D.new()
 			root.add_child(cam)
-			var away: float = {"mailbox": 4.0, "statue": 9.0, "sun": 26.0, "fences": 12.0}.get(id, 16.0)
+			var away: float = {"mailbox": 4.0, "statue": 15.0, "sun": 60.0, "fences": 12.0}.get(id, 16.0)
 			cam.global_position = at + Vector3(0.7, 0.35, 0.7).normalized() * away + Vector3(0, 1.0, 0)
 			cam.look_at(at + Vector3(0, 1.0 if away < 5.0 else 3.0, 0))
 			cam.make_current()

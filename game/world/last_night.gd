@@ -154,12 +154,13 @@ func _she_comes() -> void:
 	_dark(false, 0.4)
 	await cin.play([
 		# On her own belt, in her good collar.
-		{"from": _w(-0.9, 1.9, z + 1.3), "to": _w(-0.8, 1.9, z + 0.8), "look": _w(0.2, 2.35, z - 2.6), "time": 4.4, "fov": 46.0,
+		{"from": _w(-0.9, 2.0, z + 2.6), "to": _w(-0.8, 2.0, z + 2.0), "look": _w(0.2, 2.45, z - 2.6), "time": 4.4, "fov": 46.0,
 			"call": func() -> void: say.call(0.9, "Honestly. Post, and cake.")},
 		{"time": 3.8, "fov": 32.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
-				var h := mayor.global_position + Vector3(0, 1.62, 0)
-				return {"from": h + Vector3(0.6, -0.6, 2.1), "look": h + Vector3(0, -0.1, 0)},
+				# (She comes right up to it.)
+				var h := mayor.global_position + Vector3(0, 1.5, 0)
+				return {"from": h + Vector3(0.7, -0.5, 4.6), "look": h, "look_to": h + Vector3(-0.3, 0, 2.3)},
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
 				say.call(0.5, "It only wants a little push.")
@@ -213,7 +214,7 @@ func _beige() -> void:
 	_dark(false, 0.3)
 	var at := house.global_position
 	await Cinematic.shared(get_tree()).play([
-		{"from": at + front * 20.0 + side * 4.0 + Vector3(0, 1.8, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 1.8, 0), "look": at + Vector3(0, 10.5, 0), "time": 4.6, "fov": 78.0,
+		{"from": at + front * 20.0 + side * 4.0 + Vector3(0, 3.6, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 3.6, 0), "look": at + Vector3(0, 11.0, 0), "time": 4.6, "fov": 78.0,
 			"call": func() -> void:
 				_unroll(bow, 1.6)
 				SceneSound.play(ranch, &"derpy_tag", -8.0)
@@ -377,7 +378,7 @@ func _outside() -> void:
 				Cinematic.shared(get_tree()).kick(0.35))},
 		# All of it at once.
 		# (Nearer than a wide shot wants to be: past the street the camera stands in somepony's parlor.)
-		{"from": at + front * 15.0 + side * 3.0 + Vector3(0, 1.6, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 1.8, 0), "look": top, "look_to": at + Vector3(0, 10.5, 0), "time": 6.0, "fov": 78.0,
+		{"from": at + front * 15.0 + side * 3.0 + Vector3(0, 3.4, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 3.8, 0), "look": top, "look_to": at + Vector3(0, 11.0, 0), "time": 6.0, "fov": 78.0,
 			"call": func() -> void:
 				_bow.visible = true
 				_unroll(_bow, 2.6)

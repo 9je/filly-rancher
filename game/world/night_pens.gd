@@ -24,6 +24,7 @@ const CabinetScript := preload("res://world/vanishing_cabinet.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const CamScript := preload("res://world/pen_cam.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 ## Beside the hall of presses, behind its long window. In here x is across, z from the door to the slide.
@@ -95,6 +96,7 @@ var _order: Array[int] = []
 var _body: StaticBody3D
 var _loud := 0.0
 var _veil: ColorRect
+var cam: Camera3D
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, works_: Node3D) -> void:
@@ -145,12 +147,16 @@ func begin(ids: Array[StringName], have_: Dictionary) -> void:
 	player.set("speed_mult", PACE)
 	ranch.call("_place_player", global_position + START, PI)
 	line.start(global_position + Vector3(START.x, 0, START.z))
+	cam = CamScript.over(self, ranch, player)
 
 
 func end() -> void:
 	if state == OFF:
 		return
 	state = OFF
+	if cam != null:
+		cam.call("off")
+		cam = null
 	works.set("aside", false)
 	player.set("speed_mult", 1.0)
 	player.set("sprint_on", true)
@@ -627,7 +633,7 @@ func _build() -> void:
 	var pour := Factory.Pour.new()
 	# The shell.
 	pour.box("gun_d", Vector3(HALF * 2.0, 0.1, LONG), Vector3(0, -0.12, LONG * 0.5))
-	pour.box("cloud_gd", Vector3(HALF * 2.0, 0.2, LONG), Vector3(0, HIGH, LONG * 0.5))
+	# (No roof: the camera is up there. pen_cam.gd)
 	_box(Vector3(HALF * 2.0 + 2.0, 1, LONG + 2.0), Vector3(0, -0.5, LONG * 0.5))
 	_box(Vector3(HALF * 2.0 + 2.0, 1, LONG + 2.0), Vector3(0, HIGH + 0.5, LONG * 0.5))
 	for s: float in [-1.0, 1.0]:

@@ -178,7 +178,8 @@ func _drive(dt: float) -> void:
 				return
 			if off > on:
 				d2 = -d2
-	(player.get_node(^"CameraPivot/CameraRig") as Node).call("reset_look", atan2(-d2.x, -d2.y))
+	# Straight there, whichever way the camera says is forward (world/pen_cam.gd).
+	root.get_viewport().get_camera_3d().set_meta(&"forward", Vector3(d2.x, 0, d2.y).normalized())
 	Input.action_press(&"move_forward")
 
 

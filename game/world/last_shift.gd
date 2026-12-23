@@ -94,6 +94,8 @@ func begin(ids: Array[StringName]) -> void:
 	_open_up(true)
 	_mark = GroundCue.make(Color(1.0, 0.85, 0.35), 0.75, 1.6)
 	add_child(_mark)
+	# (The belt is open underneath: not on the floor below it as well.)
+	_mark.size.y = 0.5
 	for r: Node3D in works.get("_riders"):
 		r.visible = false
 	_stand()

@@ -11,7 +11,7 @@ const UP := 2.5
 const ON := 1.2
 const LENS := 50.0
 ## Between the press's legs (x -1.9) and a pony on the near edge of the belt (x -0.9).
-const CUT := 5.3
+const CUT := 5.56
 const EASE := 5.0
 
 var ranch: Node3D
