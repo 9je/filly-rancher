@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://8pydj001pi3l"
-path="res://.godot/imported/seat_card.glb-6fcd150e0b9de9d95a76ecec3a7f4399.scn"
+uid="uid://d067m4rfgpxdq"
+path="res://.godot/imported/tune_vane.glb-942b1f2a9124d98f4164718eb7b50b10.scn"
 
 [deps]
 
-source_file="res://assets/models/games/seat_card.glb"
-dest_files=["res://.godot/imported/seat_card.glb-6fcd150e0b9de9d95a76ecec3a7f4399.scn"]
+source_file="res://assets/models/games/tune_vane.glb"
+dest_files=["res://.godot/imported/tune_vane.glb-942b1f2a9124d98f4164718eb7b50b10.scn"]
 
 [params]
 

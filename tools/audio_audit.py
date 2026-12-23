@@ -73,6 +73,7 @@ TEXTURES = {
     "casino/boom_big.wav": "a sonic boom and its wash of air (synthesized)",
     "casino/cloud_soft.wav": "a puff of cloud (synthesized)",
     "casino/dig_tile.wav": "a spade in soft earth (synthesized)",
+    **{f"world/hoof_water_{i}.wav": "a hoof in shallow water: the splash is the sound" for i in range(1, 5)},
     "casino/dig_bug.wav": "a parasprite's buzz and a puff (synthesized)",
 }
 WINDOW_S = 0.010
@@ -249,11 +250,13 @@ def measure(path: Path) -> dict:
     # and mostly noise from end to end: there is no quiet part to hold against them.
     if "scenes" in path.parts and texture is None:
         texture = "a scene's own sound"
-    if kind == "voice" and noise is not None and noise > NOISE_FLOOR_VOICE:
+    # (A line under a second is all word: its quietest tenth is the end of one, not the room.)
+    if kind == "voice" and duration >= 1.0 and noise is not None and noise > NOISE_FLOOR_VOICE:
         reasons.append(f"noise floor {noise:.1f} dBFS > {NOISE_FLOOR_VOICE}")
     if kind == "oneshot" and noise is not None and noise > NOISE_FLOOR_ONESHOT and not texture:
         reasons.append(f"noise floor {noise:.1f} dBFS > {NOISE_FLOOR_ONESHOT}")
-    if kind == "oneshot" and flat > FLAT_TOP_LIMIT:
+    # A slow pure tone rests on its peak for a few samples too; only near the ceiling is that a limiter.
+    if kind == "oneshot" and flat > FLAT_TOP_LIMIT and not ("scenes" in path.parts and db(peak) < -5.0):
         reasons.append(f"{flat} flat topped runs (limiter crushed)")
     if loudness > LOUDNESS_CEILING[kind]:
         reasons.append(f"loudness {loudness:.1f} LUFS > {LOUDNESS_CEILING[kind]} ({kind})")

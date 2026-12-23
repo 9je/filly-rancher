@@ -291,11 +291,27 @@ trixie	say_ahem	Ahem.	Smug,Happy,Neutral
 trixie	say_listen_for_your_cue	Listen for your cue!	Smug,Happy,Neutral
 trixie	say_backstage_trixie_needs_hooves	Backstage! Trixie needs hooves!	Smug,Happy,Neutral
 trixie	say_where_is_trixie_s_thunder	Where is Trixie's thunder?	Smug,Happy,Neutral
-trixie	show_reserved	Front row is reserved.	Smug,Happy,Neutral
-trixie	show_late	They moved. They're only late.	Anxious,Neutral
-trixie	show_wrote	They wrote! Every one of them!	Smug,Happy,Neutral
-trixie	show_dots	Even the same smudge.	Smug,Happy,Neutral
-trixie	show_cant	They can't come to Trixie.	Anxious,Neutral
-trixie	show_up	So Trixie will come to them!	Smug,Happy,Neutral
-trixie	show_loved	See? They loved it.	Smug,Happy,Neutral
-trixie	show_still	They're... very quiet.	Anxious,Neutral
+trixie	show_bow	Not that kind of bow.	Smug,Neutral
+trixie	show_more	But wait! There is more!	Smug,Happy
+trixie	show_enough	That's... enough for tonight.	Anxious,Neutral
+trixie	show_in	Tonight, something goes in.	Smug,Neutral
+trixie	show_hello	Hello?	Anxious,Neutral
+trixie	show_every	Trixie is on every evening.	Neutral,Smug
+trixie	show_only	It's only a hat.	Sad,Anxious,Neutral
+octavia	tune_hen	That hen has been flat all week.	Neutral
+octavia	tune_better	Better.	Neutral
+octavia	tune_wind	There is no wind.	Neutral
+octavia	tune_jugs	I cannot find four ponies in tune.	Neutral
+octavia	tune_civil	How civilized.	Neutral
+octavia	tune_left	There is one more. It is low.	Neutral
+octavia	tune_find	Find me where it is loudest.	Neutral
+octavia	tune_a	An orchestra waits for its A.	Neutral
+octavia	tune_ready	They are ready.	Neutral
+octavia	tune_top	From the top, then.	Neutral
+octavia	tune_rest	Rest.	Neutral
+octavia	say_that_hen_is_flat	That hen is flat.	Neutral
+octavia	say_i_need_a_glass_of_water_four	I need a glass of water. Four.	Neutral
+octavia	say_there_is_one_left_it_is_low	There is one left. It is low.	Neutral
+octavia	say_sharp	Sharp.	Neutral
+octavia	say_too_much	Too much.	Neutral
+octavia	say_again	Again.	Neutral

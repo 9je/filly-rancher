@@ -2634,6 +2634,19 @@ func trixie_show() -> Node3D:
 	return _show
 
 
+## THE SOUR NOTE (world/sour_note.gd): Octavia, once she lives with you.
+const SourNoteScript := preload("res://world/sour_note.gd")
+var _sour: Node3D = null
+
+
+func sour_note() -> Node3D:
+	if _sour == null and player != null and _game_state != null:
+		_sour = SourNoteScript.new()
+		add_child(_sour)
+		_sour.call("setup", self, player)
+	return _sour
+
+
 ## THE SICK BARN (world/sick_barn.gd): Fluttershy, once she lives with you.
 const SickBarnScript := preload("res://world/sick_barn.gd")
 var _sick_barn: Node3D = null
@@ -7040,6 +7053,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _tumble_tag.call("offer", player.global_position)
 	if _sick_barn != null and player != null and String(_sick_barn.call("offer", player.global_position)) != "":
 		door = _sick_barn.call("offer", player.global_position)
+	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
+		door = _sour.call("offer", player.global_position)
 	if _show != null and player != null and String(_show.call("offer", player.global_position)) != "":
 		door = _show.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
@@ -7073,6 +7088,10 @@ func interaction_candidates() -> Array[Dictionary]:
 			if bool(c.get("companion", false)) and other:
 				continue
 			out.append(c)
+	# UNDER SUNNY ACRES ONLY WHAT IS THERE: the rest of the map is measured flat, and Marigold, a hundred
+	# and sixty metres up, offered a talk to a pony in the pens.
+	if at.y < -100.0:
+		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
 	return out
 
 
@@ -7248,6 +7267,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _last_one != null and bool(_last_one.call("use")) \
 				or _open_house != null and bool(_open_house.call("use")) \
 				or _show != null and bool(_show.call("use")) \
+				or _sour != null and bool(_sour.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
@@ -11807,6 +11827,8 @@ func _v1_tick(delta: float) -> void:
 			_last_one.call("tick", _world.phase(), _world.cycle_index())
 		if trixie_show() != null:
 			_show.call("tick", _world.phase(), _world.cycle_index())
+		if sour_note() != null:
+			_sour.call("tick", _world.phase(), _world.cycle_index())
 		if sick_barn() != null:
 			_sick_barn.call("tick", _world.phase(), _world.cycle_index())
 		if open_house() != null:
@@ -13630,7 +13652,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _open_house, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return null
@@ -13650,6 +13672,8 @@ func _story_lead_kind() -> String:
 		return "sick"
 	if _show != null and _show.call("lead") == at:
 		return "show"
+	if _sour != null and _sour.call("lead") == at:
+		return "sour"
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"

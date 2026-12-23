@@ -120,14 +120,20 @@ def _():
     return [p]
 
 
-@model("seat_card")
+@model("little_hoof")
 def _():
-    """RESERVED, with a heart: a folded card and a ribbon, laid on a chair. No words on it."""
-    p = Part("Card")
-    p.box("paper", (.34, .02, .24), (0, .11, .05), (-52, 0, 0), bevel=.006)
-    p.box("paper_d", (.34, .02, .24), (0, .11, -.09), (52, 0, 0), bevel=.006)
-    M = xf((0, .125, .075), (38, 0, 0))
-    q = Part("t")
-    q.plate("red", heart_pts(.075), .02, (0, 0, 0), bevel=.004)
-    p.add(q.v, q.f, "red", M)
+    """A filly's foreleg from the knee up, hoof at the top, to come up out of a hat. Stands at .0, the hoof at .5."""
+    p = Part("Hoof", sharp=70)
+    p.lathe("tint", [(.0, -.9), (.085, -.9), (.075, -.4), (.072, .05), (.08, .25), (.098, .42), (.112, .53)], 24)
+    p.lathe("tint_d", [(.112, .53), (.114, .55), (.108, .588), (.085, .602), (.0, .602)], 24)
+    return [p]
+
+
+@model("apple_bitten")
+def _():
+    """One small bite out of it."""
+    p = Part("Apple")
+    apple(p, (0, 0, 0), .13)
+    p.ball("cream", (.06, .055, .03), (.035, .02, .108), (0, 18, 0), seg=14, rings=8)
+    p.ball("cream", (.035, .035, .025), (.085, .045, .088), (0, 40, 0), seg=12, rings=7)
     return [p]

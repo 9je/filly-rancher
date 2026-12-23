@@ -8,12 +8,13 @@ extends Node3D
 ##   the second   she tells a story, and the word is not in it
 ##   the third    she tells you what it was NOT
 ## A wrong rope does what it does anyway, in front of everypony. Too late, and she has to stand there.
-## More ponies come each time. The front row never fills: five chairs with a card on each, for those who
-## moved to Sunny Acres.
-##   After the first she looks at them. After the second there are five letters on them, all alike. After
-##   the third she sends her rockets up over Sunny Acres, so that they can see. And then, from under the
-##   grass, somepony claps.
-## After that she plays every dusk, for bits.
+## More ponies come each time. And then there is the hat, which is deeper than it was:
+##   after the first show a little bow comes out of it, and it is not hers
+##   after the second she pulls out ribbons, one tied to the next, in the colors of those you sent to Sunny
+##   Acres, and the crowd laughs, and at the end of them is a tag
+##   after the third something goes in: an apple. It comes back up, with a small bite out of it, on a
+##   small hoof. The hoof finds her nose, and holds on.
+## (When the machine is dead it is only a hat.) After that she plays every dusk, for bits.
 ## If you send her: the stage, as vanishing_cabinet.gd has it.
 ##
 ## In the story: var show_n (played well), show_day (the last of them); flags show_met, show_done.
@@ -23,6 +24,7 @@ const Critters := preload("res://encounters/critters.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const CamScript := preload("res://world/show_cam.gd")
+const MailRound := preload("res://world/mail_round.gd")
 const Visuals := preload("res://actors/pony/pony_visuals.gd")
 const RaceCrowd := preload("res://world/race_crowd.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -37,9 +39,8 @@ const TINTS: Array[Color] = [Color(1.0, 0.85, 0.4), Color(0.75, 0.6, 1.0), Color
 const ROPES: Array[Vector2] = [Vector2(4.3, -3.6), Vector2(2.35, -3.6), Vector2(-2.35, -3.6), Vector2(-4.3, -3.6)]
 const COME_IN := Vector2(0.0, -4.6)
 const REACH := 1.25
-const FRONT: Array[Vector2] = [Vector2(-3.0, 3.6), Vector2(-1.5, 3.4), Vector2(0.0, 3.3), Vector2(1.5, 3.4), Vector2(3.0, 3.6)]
-const ROWS: Array[Vector2] = [Vector2(-1.4, 6.0), Vector2(1.6, 6.2), Vector2(0.1, 7.6), Vector2(-3.2, 6.4), Vector2(3.4, 6.6),
-	Vector2(-1.9, 8.2), Vector2(2.1, 8.4), Vector2(-3.9, 8.8), Vector2(4.1, 9.0)]
+const ROWS: Array[Vector2] = [Vector2(-1.5, 4.4), Vector2(1.6, 4.6), Vector2(0.1, 5.8), Vector2(-3.2, 5.0), Vector2(3.4, 5.2),
+	Vector2(-1.9, 6.8), Vector2(2.1, 7.0), Vector2(-3.9, 7.4), Vector2(4.1, 7.6)]
 const HOUSE: Array[int] = [3, 6, 9]
 
 ## How many cues, how long each waits for you, how many make it a show.
@@ -76,7 +77,7 @@ var _set: Node3D
 var _cam: Camera3D
 var _ropes: Array[Node3D] = []
 var _rings: Array[Node3D] = []
-var _cards: Array[Node3D] = []
+var _hat: Node3D
 var _crowd: Array[Node3D] = []
 var _sheet: Node3D
 var _t := 0.0
@@ -179,8 +180,11 @@ func _house() -> void:
 	cab.add_child(_set)
 	_ropes = []
 	_rings = []
-	_cards = []
 	_crowd = []
+	# What came out of the cabinet is off the boards tonight.
+	for g: Node3D in cab.get("_given"):
+		if is_instance_valid(g):
+			g.visible = false
 	for i in ROPES.size():
 		var f := _put(&"cue_frame", _p(ROPES[i]))
 		_ropes.append(f.get_node(^"Rope") as Node3D)
@@ -193,14 +197,7 @@ func _house() -> void:
 		_rings.append(ring)
 	_sheet = _put(&"thunder_sheet", _p(Vector2(2.35, -1.1), 0.5), -0.3, 1.2)
 	_put(&"smoke_pot", cab.call("stage_at") + Vector3(1.05, 0.54, 0.55), 0.4, 0.8)
-	_put(&"dove_hat", cab.call("stage_at") + Vector3(-1.0, 0.54, 0.5), 0.0, 0.8)
-	for at in FRONT:
-		var c := _put(&"recital_chair", _p(at), PI)
-		(c.get_node(^"Bow") as Node3D).visible = false
-		GameProps.tint(c.get_node(^"Cushion") as Node3D, Color(0.72, 0.62, 0.95))
-		_cards.append(_put(&"seat_card", _p(at, 0.52), PI))
-	if n == COUNT - 1 or _has("show_done"):
-		_letters()
+	_hat = _put(&"dove_hat", cab.call("stage_at") + Vector3(-1.0, 0.54, 0.5), 0.0, 0.8)
 	for i in HOUSE[_act()]:
 		_sitter(i)
 	_flash = OmniLight3D.new()
@@ -233,15 +230,6 @@ func _sitter(i: int) -> void:
 	_crowd.append(s)
 
 
-## One on every chair, and every one the same.
-func _letters() -> void:
-	for i in _cards.size():
-		_cards[i].queue_free()
-		var l := _put(&"letter", _p(FRONT[i], 0.58), PI, 1.0)
-		l.rotation.x = -0.25
-		_cards[i] = l
-
-
 func _strike() -> void:
 	_cam_off()
 	if her != null and is_instance_valid(her):
@@ -249,6 +237,9 @@ func _strike() -> void:
 	her = null
 	if _set != null:
 		_set.queue_free()
+		for g: Node3D in cab.get("_given"):
+			if is_instance_valid(g):
+				g.visible = true
 	_set = null
 	cue = -1
 	state = OFF
@@ -543,7 +534,7 @@ func _over() -> void:
 	_story().call("set_var", "show_day", _day)
 	_story().call("set_var", "show_n", mini(n + 1, COUNT))
 	if was < COUNT:
-		await [_empty_row, _all_alike, _so_they_can_see][was].call()
+		await [_a_bow, _ribbons, _goes_in][was].call()
 	n = int(_var("show_n", 0))
 	_cam_off()
 	ranch.call("_place_player", _p(Vector2(-4.6, 1.5), 0.05), PI * 0.5)
@@ -578,121 +569,228 @@ func _speak(take: String, text: String) -> void:
 	her.speak("trixie/show_" + take, text, Cinematic.shared(get_tree()))
 
 
-## The others are going home. She is still looking at the front row.
-func _empty_row() -> void:
+## Out of the hat, by itself, the size it would be for a filly.
+func _a_bow() -> void:
+	var on: Vector3 = cab.call("stage_at") + Vector3(0, 0.54, 0)
+	_hat.global_position = on + Vector3(-0.75, 0, 0.55)
+	var bow := _bow(Color(1.0, 0.55, 0.75), 0.55)
+	bow.global_position = _hat.global_position + Vector3(0, 0.1, 0)
+	bow.visible = false
 	await _film([
-		{"from": _p(Vector2(-3.9, 5.2), 1.5), "to": _p(Vector2(-3.0, 5.0), 1.35), "look": _p(Vector2(0.4, 2.2), 0.8), "time": 4.0, "fov": 46.0,
-			"call": func() -> void: her.face(_p(Vector2(0.4, 3.4)))},
-		{"setup": _close, "time": 4.4, "fov": 34.0, "dof": "look", "ease": "hold",
+		{"from": _p(Vector2(2.6, 4.3), 1.3), "to": _p(Vector2(2.2, 4.0), 1.25), "look": on + Vector3(-0.2, 0.75, 0.2), "time": 4.2, "fov": 38.0,
 			"call": func() -> void:
-				her.express(&"smug", 0.2)
-				_later(0.5, func() -> void: _speak("reserved", "Front row is reserved."))
-				_later(2.6, func() -> void: her.express(&"worried", 0.5))},
-		{"from": _p(Vector2(0.9, 2.1), 1.1), "to": _p(Vector2(0.6, 2.3), 0.95), "look": _p(FRONT[2], 0.6), "time": 3.6, "fov": 30.0,
-			"call": func() -> void: _later(0.7, func() -> void: _speak("late", "They moved. They're only late."))},
-	])
-
-
-func _all_alike() -> void:
-	_letters()
-	await _film([
-		{"setup": _close, "time": 3.4, "fov": 34.0, "dof": "look", "ease": "hold",
-			"call": func() -> void:
-				her.express(&"happy", 0.2)
-				_later(0.4, func() -> void: _speak("wrote", "They wrote! Every one of them!"))},
-		# Along the row: the same letter, and the same letter, and the same letter.
-		{"from": _p(Vector2(-3.6, 2.5), 1.0), "to": _p(Vector2(2.6, 2.4), 1.0), "look": _p(Vector2(-2.6, 3.6), 0.55), "look_to": _p(Vector2(3.2, 3.6), 0.55), "time": 5.0, "fov": 38.0},
-		{"setup": _close.bind(-0.5), "time": 4.0, "fov": 30.0, "dof": "look", "ease": "hold",
-			"call": func() -> void:
-				her.express(&"smug", 0.2)
-				_later(0.4, func() -> void: _speak("dots", "Even the same smudge."))
-				_later(2.2, func() -> void: her.express(&"worried", 0.7))},
-	])
-
-
-## The Great and Powerful Trixie needs the whole sky.
-func _so_they_can_see() -> void:
-	var home := (ranch.get_node(^"Buildings/Depot") as Node3D).global_position
-	var out := (ranch.get_node(^"Buildings/Depot") as Node3D).global_basis.z.normalized()
-	if ranch.has_method("depot_front"):
-		out = ranch.call("depot_front")
-	else:
-		out = Vector3(1, 0, 0)
-	var side := out.cross(Vector3.UP).normalized()
-	var lawn: Vector3 = ranch.call("_ground_point", home + out * 11.0)
-	var up_there := home + Vector3(0, 13.0, 0) - out * 2.0
-	# Nopony is under it. (After the last night, nopony is.)
-	var below := not _has("heist_end")
-	await _film([
-		{"setup": _close, "time": 4.6, "fov": 34.0, "dof": "look", "ease": "hold",
-			"call": func() -> void:
-				her.express(&"worried", 0.2)
-				_later(0.6, func() -> void: _speak("cant", "They can't come to Trixie."))
-				_later(2.8, func() -> void: her.express(&"smug", 0.3))},
-		{"from": _p(Vector2(1.6, 3.4), 0.9), "to": _p(Vector2(1.4, 3.0), 1.0), "look": _p(Vector2.ZERO, 2.0), "look_to": _p(Vector2.ZERO, 5.0), "time": 3.4, "fov": 48.0,
-			"call": func() -> void:
-				_speak("up", "So Trixie will come to them!")
-				her.clip(&"rear")
-				_later(1.0, func() -> void:
-					for i in 3:
-						_later(0.25 * i, func() -> void: cab.call("rocket", her.global_position + Vector3(0.4 * i - 0.4, 1.9, 0), 16.0)))},
-		{"from": lawn + Vector3(0, 1.0, 0) + side * 4.0, "to": lawn + Vector3(0, 1.3, 0) + side * 3.2, "look": home + Vector3(0, 6.5, 0), "time": 7.0, "fov": 62.0,
-			"call": func() -> void:
-				for i in 7:
-					_later(0.3 + 0.75 * i, func() -> void: _over_there(up_there + side * (3.4 * sin(i * 2.1)), i))},
-		# And then it is quiet. The grass by the door shakes.
-		{"from": lawn - out * 4.6 + side * 1.1 + Vector3(0, 0.42, 0), "to": lawn - out * 5.0 + side * 0.9 + Vector3(0, 0.34, 0), "look": home + out * 4.2 + Vector3(0, 0.5, 0), "time": 6.4, "fov": 40.0,
-			"call": func() -> void:
-				if below:
-					_later(1.2, func() -> void: _clap(lawn - out * 6.0, side))},
-		{"setup": _close.bind(-0.45), "time": 4.6, "fov": 32.0, "dof": "look", "ease": "hold",
+				her.face(_p(Vector2(0.3, 6)))
+				her.clip(&"nod")
+				_later(1.7, func() -> void:
+					bow.visible = true
+					SceneSound.play(ranch, &"pop_up", -6.0, 1.3)
+					var tw := bow.create_tween()
+					tw.tween_property(bow, "global_position", on + Vector3(-0.35, 1.0, 0.75), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+					tw.tween_property(bow, "global_position", on + Vector3(0.1, 0.08, 0.7), 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT))},
+		{"setup": _close, "time": 3.6, "fov": 32.0, "dof": "look", "ease": "hold",
 			"call": func() -> void:
 				her.clip(&"idle")
-				her.express(&"smug" if below else &"sad", 0.1)
-				_later(0.8, func() -> void:
-					if below:
-						_speak("loved", "See? They loved it.")
-					else:
-						_speak("still", "They're... very quiet."))
-				_later(3.0, func() -> void: her.express(&"worried", 0.8))},
+				her.express(&"smug", 0.2)
+				_later(0.5, func() -> void: _speak("bow", "Not THAT kind of bow."))
+				_later(2.3, func() -> void: her.express(&"worried", 0.4))},
+		# Down into it, and there is no bottom.
+		{"from": _hat.global_position + Vector3(0.8, 2.2, 1.9), "to": _hat.global_position + Vector3(0.25, 2.1, 0.55), "look": _hat.global_position + Vector3(0, 0.2, 0), "time": 4.4, "fov": 22.0,
+			"call": func() -> void: _later(2.4, func() -> void: _noise("strays/pat", _hat.global_position, -14.0))},
 	])
+	bow.queue_free()
 
 
-func _over_there(top: Vector3, i: int) -> void:
-	cab.call("_snd", &"burst", top, -2.0, 30.0)
-	var cols: Array[Color] = [Color(0.75, 0.5, 1.0), Color(1.0, 0.85, 0.35), Color(0.36, 0.66, 1.0), Color(1.0, 0.5, 0.65)]
-	for j in 16:
-		var a := TAU * j / 16.0
-		var s: Sprite3D = cab.call("_star", top, 2.2, cols[(i + j % 2) % 4])
-		var tw := s.create_tween()
-		tw.tween_property(s, "global_position", top + Vector3(0, sin(a), 0) * 4.6 + Vector3(0, 0, cos(a)) * 4.6 + Vector3(sin(j * 2.0), 0, 0), 0.7).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.tween_property(s, "scale", Vector3.ONE * 0.05, 0.9)
-		tw.tween_callback(s.queue_free)
-	var l := OmniLight3D.new()
-	l.light_color = cols[i % 4]
-	l.omni_range = 34.0
-	l.light_energy = 5.0
-	_set.add_child(l)
-	l.global_position = top + Vector3(3.0, -2.0, 0)
-	var fade := l.create_tween()
-	fade.tween_property(l, "light_energy", 0.0, 1.1)
-	fade.tween_callback(l.queue_free)
+func _bow(c: Color, size: float) -> Node3D:
+	var b := GameProps.make(&"ribbon_bow")
+	_set.add_child(b)
+	GameProps.tint(b, c)
+	b.scale = Vector3.ONE * size
+	return b
 
 
-## From underneath. Nothing to see but that the crumbs of earth jump.
-func _clap(at: Vector3, side: Vector3) -> void:
-	_noise("show/below", at, 3.0, 12.0)
-	for i in 16:
-		var c := GameProps.make(&"dig_chip")
-		_set.add_child(c)
-		var g: Vector3 = ranch.call("_ground_point", at + side * (1.8 * sin(i * 2.4)) + Vector3(1.4 * cos(i * 1.7), 0, 0))
-		GameProps.tint(c, Color(0.5, 0.34, 0.24))
-		c.global_position = g
-		c.scale = Vector3.ONE * (0.1 + 0.05 * (i % 3))
-		var tw := c.create_tween()
-		tw.tween_interval(0.15 + 0.05 * i)
-		for j in 9:
-			var up := 0.10 + 0.05 * ((i + j) % 3)
-			tw.tween_property(c, "global_position:y", g.y + up, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.tween_property(c, "global_position:y", g.y, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			tw.tween_interval(0.24)
+## Their colors, those you sent; somepony's, if you sent nopony.
+func _colors() -> Array[Color]:
+	var out: Array[Color] = []
+	for l: Variant in _var("sent_looks", []):
+		out.append(Color(String((l as Array)[1])))
+	for l: Array in MailRound.STRANGERS:
+		out.append(Color(String(l[1])))
+	for l: Array in MailRound.STRANGERS:
+		out.append(Color(String(l[0])))
+	return out
+
+
+const LINKS := 23
+func _ribbons() -> void:
+	var on: Vector3 = cab.call("stage_at") + Vector3(0, 0.54, 0)
+	_hat.global_position = on + Vector3(-1.05, 0, 0.45)
+	var mouth := _hat.global_position + Vector3(0, 0.42, 0)
+	var cols := _colors()
+	var string: Array[Node3D] = []
+	for i in LINKS:
+		var b := _bow(cols[i % cols.size()], 0.33)
+		b.global_position = mouth
+		b.visible = false
+		string.append(b)
+	var tag := GameProps.make(&"home_tag")
+	_set.add_child(tag)
+	tag.scale = Vector3.ONE * 0.9
+	tag.visible = false
+	string.append(tag)
+	# Up out of the hat, over her head and away: each follows the one before it.
+	var path := Curve3D.new()
+	path.add_point(mouth, Vector3.ZERO, Vector3(0, 0.7, 0))
+	path.add_point(on + Vector3(-0.2, 1.95, 0.5), Vector3(-0.5, -0.1, 0), Vector3(0.5, 0.1, 0))
+	path.add_point(on + Vector3(1.5, 0.9, 0.8), Vector3(-0.3, 0.6, 0), Vector3(0.1, -0.3, 0))
+	path.add_point(on + Vector3(1.7, 0.1, 0.9))
+	var whole := path.get_baked_length()
+	var gap := whole / (LINKS + 0.5)
+	var pull := func(d: float) -> void:
+		for i in string.size():
+			var at := d - i * gap
+			string[i].visible = at > 0.02
+			string[i].global_position = path.sample_baked(clampf(at, 0.0, whole))
+			string[i].rotation = Vector3(0, sin(i * 1.3 + d) * 0.5, sin(i * 1.9 + d) * 0.35)
+	await _film([
+		{"from": _p(Vector2(0.6, 4.9), 1.5), "to": _p(Vector2(0.4, 4.4), 1.5), "look": on + Vector3(0.1, 0.95, 0.4), "time": 6.0, "fov": 40.0,
+			"call": func() -> void:
+				her.face(_p(Vector2(-0.4, 6)))
+				her.express(&"smug", 0.1)
+				_later(0.3, func() -> void: _speak("more", "But wait! There is more!"))
+				var tw := tag.create_tween()
+				tw.tween_interval(1.0)
+				for i in 5:
+					tw.tween_callback(func() -> void: SceneSound.play(ranch, &"spin_swish", -12.0, 1.1 + 0.08 * i))
+					tw.tween_method(pull, gap * 4.0 * i, gap * 4.0 * (i + 1), 0.75).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				_later(2.4, _cheer)},
+		# One, and the next, and the next.
+		{"from": on + Vector3(1.9, 1.0, 2.3), "to": on + Vector3(-0.8, 1.15, 2.1), "look": on + Vector3(1.5, 0.75, 0.8), "look_to": on + Vector3(-0.9, 1.15, 0.5), "time": 4.6, "fov": 34.0,
+			"call": func() -> void:
+				her.express(&"worried", 1.5)
+				_later(1.0, func() -> void:
+					tag.create_tween().tween_method(pull, gap * 20.0, gap * 23.3, 3.2))},
+		{"from": mouth + Vector3(0.6, 0.55, 2.3), "to": mouth + Vector3(0.45, 0.45, 1.75), "look": mouth + Vector3(0, 0.08, 0), "time": 3.0, "fov": 24.0,
+			"call": func() -> void:
+				pull.call(gap * 23.3)
+				tag.global_position = mouth + Vector3(0, 0.1, 0.06)
+				tag.rotation = Vector3(0.1, 0.2, 0.12)},
+		{"setup": _close.bind(0.75), "time": 4.0, "fov": 30.0, "dof": "look", "ease": "hold",
+			"call": func() -> void:
+				her.express(&"worried", 0.1)
+				_later(0.7, func() -> void: _speak("enough", "That's... enough for tonight."))},
+	])
+	for b in string:
+		b.queue_free()
+
+
+## The very end of it.
+func _nose() -> Vector3:
+	for sk: Skeleton3D in her.body.find_children("*", "Skeleton3D", true, false):
+		var b := sk.find_bone("Nose")
+		if b >= 0:
+			return sk.global_transform * sk.get_bone_global_pose(b).origin
+	return her.face_point() + Vector3(-0.2, -0.2, 0)
+
+
+## She has thought about it all night.
+func _goes_in() -> void:
+	var on: Vector3 = cab.call("stage_at") + Vector3(0, 0.54, 0)
+	# (After the last night nopony is on the other side.)
+	var there := not _has("heist_end")
+	her.global_position = on + Vector3(0.55, 0, 0.1)
+	her.set_yaw(90.0)
+	_hat.global_position = on + Vector3(-0.55, 0, 0.1)
+	var mouth := _hat.global_position + Vector3(0, 0.46, 0)
+	var apple := GameProps.make(&"apple")
+	GameProps.tint(apple, Color(0.95, 0.2, 0.24))
+	var bitten := GameProps.make(&"apple_bitten")
+	var hoof := GameProps.make(&"little_hoof")
+	for x: Node3D in [apple, bitten, hoof]:
+		_set.add_child(x)
+		x.visible = false
+	bitten.reparent(hoof)
+	bitten.position = Vector3(0, 0.68, 0)
+	GameProps.tint(hoof, _colors()[0].lightened(0.25))
+	var side := mouth + Vector3(0.2, 0.55, 2.7)
+	var shots: Array = [
+		{"setup": func() -> Dictionary:
+				var f := her.face_point()
+				return {"from": f + Vector3(-1.1, 0.05, 1.5), "look": f}, "time": 3.6, "fov": 32.0, "dof": "look", "ease": "hold",
+			"call": func() -> void:
+				her.express(&"smug", 0.2)
+				_later(0.5, func() -> void: _speak("in", "Tonight, something goes IN."))},
+		{"from": side + Vector3(0.2, 0.1, 0.5), "to": side, "look": mouth + Vector3(0.35, 0.3, 0), "time": 5.4, "fov": 36.0,
+			"call": func() -> void:
+				apple.visible = true
+				apple.global_position = mouth + Vector3(0.1, 1.15, 0)
+				var tw := apple.create_tween()
+				tw.tween_property(apple, "global_position:y", mouth.y + 0.9, 1.0).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(apple, "global_position", mouth - Vector3(0, 0.4, 0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tw.tween_callback(func() -> void: apple.visible = false)
+				# No thud.
+				_later(3.2, func() -> void: _speak("hello", "Hello?"))},
+	]
+	if there:
+		shots.append_array([
+			{"from": side + Vector3(-0.15, -0.15, -0.9), "to": side + Vector3(-0.15, -0.2, -1.2), "look": mouth + Vector3(0.05, 0.24, 0), "time": 5.0, "fov": 34.0,
+				"call": func() -> void:
+					hoof.visible = true
+					bitten.visible = true
+					hoof.global_position = mouth - Vector3(0, 0.98, 0)
+					var tw := hoof.create_tween()
+					tw.tween_interval(1.4)
+					tw.tween_property(hoof, "global_position:y", mouth.y - 0.36, 1.3).set_trans(Tween.TRANS_SINE)
+					tw.tween_callback(func() -> void: her.express(&"oh", 0.1))},
+			{"setup": func() -> Dictionary:
+					var f := her.face_point()
+					return {"from": f + Vector3(-1.2, 0.0, 1.3), "look": f}, "time": 2.6, "fov": 30.0, "dof": "look", "ease": "hold",
+				"call": func() -> void: _later(1.1, func() -> void: her.express(&"worried", 0.4))},
+			# It gives her the apple back, and feels about, and there is a nose.
+			{"from": side + Vector3(0.1, 0.0, -0.55), "to": side + Vector3(0.1, 0.0, -0.9), "look": mouth + Vector3(0.3, 0.3, 0), "time": 7.0, "fov": 34.0,
+				"call": func() -> void:
+					bitten.reparent(_set)
+					bitten.global_position = on + Vector3(-0.1, 0.12, 0.62)
+					hoof.global_position.y = mouth.y - 0.36
+					her.clip(&"sad", 0.8)
+					# Her nose, over the brim.
+					her.create_tween().tween_property(her, "global_position", _hat.global_position + Vector3(1.24, 0, 0), 0.8)
+					var tw := hoof.create_tween()
+					tw.tween_property(hoof, "rotation:z", 0.3, 0.7).set_trans(Tween.TRANS_SINE)
+					tw.tween_property(hoof, "rotation:z", -0.12, 0.6).set_trans(Tween.TRANS_SINE)
+					tw.tween_callback(func() -> void:
+						var to := _nose()
+						var from := hoof.global_position
+						var lean := clampf(asin(clampf((to.x - mouth.x) / 0.72, 0.0, 0.8)), 0.0, 0.9)
+						var up := Vector3(sin(lean), cos(lean), 0) * 0.6
+						hoof.create_tween().tween_method(func(q: float) -> void:
+							hoof.rotation.z = lerpf(-0.12, -lean, q)
+							hoof.global_position = from.lerp(to - up, q), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE))
+					_later(3.2, func() -> void:
+						her.express(&"happy", 0.8)
+						SceneSound.play(ranch, &"okay_sparkle", -18.0, 0.7))},
+			{"setup": func() -> Dictionary:
+					var f := her.face_point()
+					return {"from": f + Vector3(-0.9, 0.35, 1.5), "look": f}, "time": 4.6, "fov": 32.0, "dof": "look", "ease": "hold",
+				"call": func() -> void: _later(0.6, func() -> void: _speak("every", "Trixie is on every evening."))},
+		])
+	else:
+		shots.append_array([
+			{"from": mouth + Vector3(0.7, 2.0, 1.6), "to": mouth + Vector3(0.2, 1.9, 0.45), "look": mouth - Vector3(0, 0.3, 0), "time": 4.4, "fov": 22.0,
+				"call": func() -> void:
+					# On the bottom of it.
+					apple.visible = true
+					apple.global_position = _hat.global_position + Vector3(0.05, 0.22, 0)},
+			{"setup": func() -> Dictionary:
+					var f := her.face_point()
+					return {"from": f + Vector3(-1.1, 0.05, 1.4), "look": f}, "time": 4.4, "fov": 30.0, "dof": "look", "ease": "hold",
+				"call": func() -> void:
+					her.express(&"sad", 0.4)
+					_later(0.8, func() -> void: _speak("only", "It's only a hat."))},
+		])
+	await _film(shots)
+	for x: Node3D in [apple, bitten, hoof]:
+		if is_instance_valid(x):
+			x.queue_free()
+	her.clip(&"idle")
+	her.global_position = cab.call("_mark")
+	her.face(_p(Vector2(0, 6)))
