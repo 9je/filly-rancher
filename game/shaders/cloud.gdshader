@@ -24,6 +24,8 @@ uniform vec3 deep_color : source_color = vec3(0.50, 0.485, 0.75);
 uniform vec4 dents[10];
 // How wide each.
 uniform float wide[10];
+// A way down through it (the hatch by the Rainbow Room): xyz, radius.
+uniform vec4 hole = vec4(0.0, 0.0, 0.0, -1.0);
 varying vec3 at;
 varying float crease;
 varying float high;
@@ -98,6 +100,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (distance(at.xz, hole.xz) < hole.w && at.y < hole.y + 0.6) {
+		discard;
+	}
 	if (!IN_SHADOW_PASS) {
 		dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
 		if (see_through.w > 0.5) {

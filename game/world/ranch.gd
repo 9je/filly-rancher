@@ -13738,7 +13738,7 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
-	return null
+	return _cloud.get("shift").call("lead") if _cloud != null else null
 
 
 func _story_lead_kind() -> String:
@@ -13759,6 +13759,8 @@ func _story_lead_kind() -> String:
 		return "sour"
 	if _dead != null and _dead.call("lead") == at:
 		return "post"
+	if _cloud != null and _cloud.get("shift").call("lead") == at:
+		return "cloud"
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"

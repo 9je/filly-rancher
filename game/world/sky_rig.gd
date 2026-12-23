@@ -871,9 +871,29 @@ func desert() -> Vector2:
 	return Vector2(_desert, _desert_hour)
 
 
+## Snow in the valley (world/snow_day.gd): a paler, closer sky for the day of it.
+var _snow := 0.0
+func set_snow(k: float) -> void:
+	if absf(k - _snow) < 0.002 and k != 0.0 or k == _snow:
+		return
+	_snow = k
+	_write_to_scene()
+
+
+func _snowy() -> Dictionary:
+	var out := _current.duplicate()
+	var dark := clampf(float(out.get(KEY_LIGHT_ENERGY, 1.0)), 0.25, 1.0)
+	for row: Array in [[KEY_SKY_TOP, Color(0.52, 0.68, 0.92), 0.62], [KEY_SKY_HORIZON, Color(0.88, 0.91, 1.0), 0.6], [KEY_GROUND_HORIZON, Color(0.86, 0.89, 0.98), 0.6]]:
+		if out.has(row[0]):
+			var c: Color = row[1]
+			out[row[0]] = (out[row[0]] as Color).lerp(Color(c.r * dark, c.g * dark, c.b * dark), _snow * float(row[2]))
+	out[KEY_LIGHT_ENERGY] = float(out.get(KEY_LIGHT_ENERGY, 1.0)) * (1.0 - 0.08 * _snow)
+	return out
+
+
 func _as_seen() -> Dictionary:
 	if _desert <= 0.0:
-		return _current
+		return _current if _snow <= 0.0 else _snowy()
 	var out := _current.duplicate()
 	for key: String in _far_noon:
 		if key == KEY_RAIN_AMOUNT:

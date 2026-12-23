@@ -332,6 +332,7 @@ func _bay_things() -> void:
 	box(ROOM + Vector3(0, 0.3, 7.4), Vector3(4.6, 0.7, 1.8))
 	hatch = put(&"cl_hatch", HATCH)
 	winch = put(&"cl_winch", HATCH)
+	post(HATCH, 2.2, 0.9)
 	for s: float in [-1.0, 1.0]:
 		box(HATCH + Vector3(s * 2.75, 2.0, 0), Vector3(0.7, 4.0, 2.4))
 	gate = put(&"cl_gate", GATE, PI * 0.5)
@@ -389,8 +390,11 @@ func _valley_below() -> void:
 	_below.material_override = m
 	_below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(_below)
-	_below.position = Vector3(20, -300, -60)
+	# Laid so that Sunny Acres is right under the hatch.
+	var acres := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
+	var a_ := acres.global_position if acres != null else Vector3(20, 0, 20)
 	_below.scale = Vector3(1.7, 2.2, 1.7)
+	_below.position = Vector3(HATCH.x - a_.x * 1.7, -300, HATCH.z - a_.z * 1.7)
 
 
 ## Six colors over an edge: a strip that leaves level and goes down.

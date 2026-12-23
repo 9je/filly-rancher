@@ -384,6 +384,10 @@ zoom_out={
 
 [shader_globals]
 
+snow_on={
+"type": "float",
+"value": 0.0
+}
 color_gone={
 "type": "float",
 "value": 0.0
