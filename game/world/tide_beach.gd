@@ -327,7 +327,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if root == null and absf(p.x - MOUTH.x) < 48.0 and absf(p.z - MOUTH.z) < 48.0 and bool(story.call("may_build")):
 		_begin()
-	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+	elif not _steps.is_empty() and not Cinematic.is_playing() and bool(story.call("may_step", _steps[0])) and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
 		_step()
 	var a := MOUTH + (AWAY if inside else Vector3.ZERO)
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
@@ -563,6 +563,14 @@ func show_for_probe() -> void:
 	ranch.call("_place_player", at(2.0, 12.0, 0.2), -PI * 0.5)
 
 
+## How far a place is from the tunnel's middle.
+static func _under_hill(q: Vector2) -> float:
+	var best := 99.0
+	for i in TUNNEL.size() - 1:
+		best = minf(best, q.distance_to(Geometry2D.get_closest_point_to_segment(q, TUNNEL[i] - Vector2(16, 28), TUNNEL[i + 1] - Vector2(16, 28))))
+	return best
+
+
 func _sum_ground() -> void:
 	var nx := int(SIZE.size.x / STEP) + 1
 	var nz := int(SIZE.size.y / STEP) + 1
@@ -594,7 +602,7 @@ func _sum_ground() -> void:
 			for t: Array in [[a, a + 1, a + nx], [a + 1, a + nx + 1, a + nx]]:
 				var c: Vector3 = (vs[t[0]] + vs[t[1]] + vs[t[2]]) / 3.0
 				# Not through the river's way in.
-				if c.z < 0.2 and absf(c.x) < 3.2:
+				if c.z < 0.2 and (absf(c.x) < 3.2 or _under_hill(Vector2(c.x, c.z)) < 4.6):
 					continue
 				for v: int in t:
 					idx.append(v)

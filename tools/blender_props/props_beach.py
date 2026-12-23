@@ -120,6 +120,13 @@ def _():
         p.ball("gold", .17, (x + s * .1, top + 2.85, -.2), seg=10, rings=6)
         # Reeds and moss at the foot.
         p.puffs("leaf_d", [((x - s * .5, .75, -1.5), (.55, .22, .35)), ((x + s * 1.0, .9, -1.1), (.5, .25, .4))], 9, 6)
+    # Stone between the arch and the towers.
+    for row in range(9):
+        y = .75 + row * .46
+        for k in range(8):
+            x = -3.4 + (k + .5) * .85 + (.2 if row % 2 else -.2)
+            if (x / 3.2) ** 2 + ((y - .45) / 3.55) ** 2 > 1.0:
+                p.box(BSTONE[(row * 3 + k) % 5], (.84, .45, .9), (x, y, -.2 + .05 * ((row + k) % 2)), bevel=.05)
     # The walk over it, with a low wall that has lost a tooth or two.
     p.box("stone_d", (7.4, .5, 1.6), (0, 4.62, -.45), (0, 0, .8), .08)
     for i in range(9):
@@ -780,4 +787,14 @@ def _():
         for j in range(2):
             f.append([1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + e, 1 + j * n + e])
     p.add(v, f, "sand")
+    return [p]
+
+
+@model("bch_moon")
+def _():
+    """A crescent somepony cut out of violet paper and stuck on. .2 over, face +z."""
+    p = Part("Moon", sharp=50)
+    out = [(.1 * math.cos(math.radians(a)), .1 * math.sin(math.radians(a))) for a in range(50, 311, 20)]
+    inn = [(.045 + .075 * math.cos(math.radians(a)), .075 * math.sin(math.radians(a))) for a in range(300, 59, -20)]
+    p.plate("violet_d", out + inn, .02, bevel=.0)
     return [p]

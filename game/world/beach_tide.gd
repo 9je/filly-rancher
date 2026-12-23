@@ -24,7 +24,6 @@ const HIGH_AT := -0.75
 ## Deeper than this over her hooves and she is off them.
 const FLOATS := 0.72
 const BUOY := Vector2(-2.0, 128.0)
-const DRY_Z := 39.0
 
 var beach: Node3D
 var player: CharacterBody3D
@@ -44,6 +43,8 @@ var wall_z := 1000.0
 var wall_h := 0.0
 var wall_level := -0.45
 var carrying := false
+## Where it sets her down.
+var dry_z := 39.0
 var _wet := HIGH_AT
 var _was_out := false
 var _warned := false
@@ -216,7 +217,7 @@ func carry_in(to_x := NAN) -> void:
 		return
 	carrying = true
 	var a: Vector3 = beach.call("local", player.global_position)
-	var end := Vector2(clampf(a.x if is_nan(to_x) else to_x, -30.0, 24.0), DRY_Z)
+	var end := Vector2(clampf(a.x if is_nan(to_x) else to_x, -30.0, 24.0), dry_z)
 	var secs := clampf((a.z - end.y) / 26.0, 1.3, 3.6)
 	snd("splash", player.global_position, 2.0)
 	snd("ride", player.global_position, 0.0)

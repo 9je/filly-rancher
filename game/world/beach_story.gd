@@ -1,18 +1,1767 @@
 extends Node3D
+## WHAT WASHES UP (world/tide_beach.gd; docs/AREA_BEACH.md). Everything on this beach has a sun on it.
+## Sunset Shimmer lays the name tags in rows on the dry sand, very neatly, and writes the names by the
+## water, and the water takes them, and she writes them again. She is glad about every tide that does not
+## bring the one she looks for. Nopony says what any of it is.
+##
+## Six turns of one tide: carry three things in before it comes; take back what the crabs took; be in the
+## wreck when it is full, for the case that only floats up then; keep a spring tide off the rows; and on
+## the day it goes out farther than it ever has, walk to where it all comes from. Then it comes back.
+##
+## State is in the story: flags beach_open, beach_met, beach_done, beach_laid, beach_hers; vars beach_step,
+## beach_got (bits), beach_day, beach_found (bits), beach_found_day. All is laid out again from those.
+
+const GameProps := preload("res://world/game_props.gd")
+const LayersScript := preload("res://world/collision_layers.gd")
+const PonyNavScript := preload("res://world/pony_nav.gd")
+const Bark := preload("res://ui/bark.gd")
+const MenuStyleScript := preload("res://ui/menu_style.gd")
+
+const TOLL := 25
+## The third day (the first is 0).
+const FROM_DAY := 2
+enum Step { HELLO, FIRST, CRABS, CASE, BANK, LOWEST, CHOICE, DONE }
+
+const HER := &"sunsetshimmer"
+## If you had her before there was a beach.
+const OTHER := &"starlightglimmer"
+const CAMP := Vector2(-17.0, 17.0)
+## The rows, and the place in them that has nothing in it.
+const ROWS := Vector2(-17.0, 26.6)
+const ROW_N := Vector2i(10, 5)
+const EMPTY := Vector2i(6, 2)
+const PITCH := Vector2(1.35, 1.25)
+const FIRST_AT: Array[Vector2] = [Vector2(-22.0, 70.0), Vector2(11.0, 92.0), Vector2(-20.0, 118.0)]
+const CRAB_HOME: Array[Vector2] = [Vector2(-14.0, 60.0), Vector2(18.0, 74.0), Vector2(-28.0, 92.0)]
+const NAMED: Array[String] = ["Blossomforth", "Sea Swirl", "Cherry Berry", "Lemon Hearts", "Cloud Kicker", "Merry May", "Rainbowshine", "Daisy", "Sassaflash"]
+const HATS: Array[Color] = [Color(0.95, 0.36, 0.42), Color(0.30, 0.66, 0.90), Color(0.98, 0.76, 0.24), Color(0.62, 0.48, 0.90)]
+## The bank round them: how many lengths, and which of them are yours to pack.
+const BANKS := 11
+const GAPS: Array[int] = [1, 4, 6, 9]
+const PATS := 3
+const KEEP := Vector4(-17.0, 26.6, 9.4, 7.3)
+const SPRING := 0.90
+const LOWEST_AT := -6.6
+const TAG_AT := Vector2(3.4, 252.3)
+
 var beach: Node3D
-func setup(b: Node3D, _r: Node3D, _p: CharacterBody3D) -> void:
-	beach = b
+var ranch: Node3D
+var player: CharacterBody3D
+var tide: Node3D
+var her: StageActor
+var step := Step.HELLO
+## What she has on her back: {n, kind, id}.
+var load_: Array[Dictionary] = []
+## Lying on the sand to be dug: {n, at, kind, id}.
+var finds: Array[Dictionary] = []
+var crabs: Array[Dictionary] = []
+var running := false
+var outran := false
+var _busy := false
+var _laid := false
+var _day := 0
+var _tune: StringName = &"hush"
+
+
+func setup(beach_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
+	name = "BeachStory"
+	beach = beach_
+	ranch = ranch_
+	player = player_
+	tide = beach.get("tide")
+	tide.connect("took_her", _taken)
+	tide.connect("turned", _turned)
+	_gate()
+
+
+# --- the book ---------------------------------------------------------------------------------------
+
+func _story() -> Object:
+	var gs: Object = ranch.get("_game_state")
+	return gs.get("story") if gs != null else null
+
+
+func flag(id: String) -> bool:
+	return _story() != null and bool(_story().call("has_flag", id))
+
+
+func set_flag(id: String) -> void:
+	if _story() != null:
+		_story().call("set_flag", id)
+
+
+func get_v(id: String, d: Variant = 0) -> Variant:
+	return _story().call("get_var", id, d) if _story() != null else d
+
+
+func set_v(id: String, v: Variant) -> void:
+	if _story() != null:
+		_story().call("set_var", id, v)
+
+
+## The pony on the beach.
+func who() -> StringName:
+	if flag("beach_hers"):
+		return HER
+	var had: Array = ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
+	if ranch.has_method("_owned_named_ids"):
+		had = had + (ranch.call("_owned_named_ids") as Array)
+	return OTHER if had.has(String(HER)) or had.has(HER) else HER
+
+
+## The names on the tags: those you sent first.
+func names() -> Array[String]:
+	var out: Array[String] = []
+	for id: Variant in (ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []):
+		var path := "res://data/ponies/%s.tres" % id
+		if ResourceLoader.exists(path):
+			out.append(String((load(path) as Resource).get("display_name")))
+	for n in NAMED:
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+func is_open() -> bool:
+	return flag("beach_open")
+
+
 func may_build() -> bool:
-	return true
-func pieces() -> Array[Callable]:
-	return []
-func arrived(_on: bool) -> void:
-	pass
-func offer(_p: Vector3) -> String:
-	return ""
-func use() -> bool:
-	return false
-func tick(_a: int, _b: int) -> void:
-	pass
+	return is_open()
+
+
 func tune() -> StringName:
-	return &"hush"
+	return _tune
+
+
+func tick(_phase: int, day: int) -> void:
+	_day = day
+	if not is_open() and day >= FROM_DAY and not Cinematic.is_playing():
+		_call_her()
+	if flag("beach_done") and not flag("beach_hers") and not bool(beach.get("inside")) and not Cinematic.is_playing() \
+			and (flag("beach_laid") or day > int(get_v("beach_day", 0))):
+		var p := player.global_position
+		if Vector2(p.x - 121.0, p.z + 3.0).length() < 16.0 or flag("beach_laid") and p.x > 90.0 and absf(p.z + 9.0) < 26.0:
+			_give_her()
+
+
+# --- the toll ---------------------------------------------------------------------------------------
+
+var box: Node3D
+var _board: Node3D
+
+
+func _gate() -> void:
+	var m: Vector3 = beach.get("MOUTH")
+	box = GameProps.make(&"bch_box")
+	add_child(box)
+	var at := Vector3(125.6, 0.0, -4.4)
+	at.y = float(beach.get("rnl").call("surface_at", at.x, at.z)) - 0.05
+	box.global_position = at
+	box.rotation.y = PI * 0.5 + 0.25
+	beach.call("_solid", box, LayersScript.PROPS)
+	if is_open():
+		return
+	_board = GameProps.make(&"bch_sluice")
+	add_child(_board)
+	_board.global_position = m + Vector3(0.45, 0.0, 0.0)
+	_board.rotation.y = PI * 0.5
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(5.2, 4.4, 0.4)
+	cs.shape = b
+	cs.position.y = 2.2
+	body.add_child(cs)
+	_board.add_child(body)
+
+
+## Into the box; the board goes up, and the light that comes down the river is another color.
+func pay() -> bool:
+	var eco: Object = ranch.get("_economy")
+	if eco == null or not bool(eco.call("spend", TOLL)):
+		ranch.call("_toast", "%d bits to go through" % TOLL)
+		return true
+	set_flag("beach_open")
+	_snd("coin", box.global_position + Vector3(0, 1.3, 0), 2.0)
+	_open_board()
+	return true
+
+
+func _open_board() -> void:
+	_busy = true
+	var b := _board
+	_board = null
+	var m: Vector3 = beach.get("MOUTH")
+	var ground := func(x: float, z: float, up: float) -> Vector3:
+		return Vector3(x, maxf(float(beach.get("rnl").call("surface_at", x, z)), 0.9) + up, z)
+	await Cinematic.shared(get_tree()).play([
+		{"from": ground.call(118.0, -5.4, 1.5), "to": ground.call(120.0, -7.0, 1.3), "look": m + Vector3(0, 2.6, 0), "time": 4.2, "fov": 48.0,
+			"call": func() -> void:
+				var tw := b.create_tween()
+				tw.tween_interval(0.7)
+				tw.tween_callback(_snd.bind("sluice", b.global_position + Vector3(0, 2, 0), 3.0))
+				tw.tween_property(b, "position:y", b.position.y + 3.75, 2.3).set_trans(Tween.TRANS_SINE)},
+	], {"freeze": [player], "host": ranch})
+	b.queue_free()
+	_busy = false
+
+
+## A gull with a party hat on. It goes on ahead, comes down, looks at you, and goes on.
+var _guide: Dictionary
+var _road := PackedVector3Array()
+func _call_her() -> void:
+	var p := player.global_position
+	if p.x > 200.0 or p.y < -20.0 or not PonyNavScript.is_ready() or int(ranch.get("_world").call("phase")) == 3:
+		return
+	var end := Vector3(124.0, 1.2, -4.4)
+	if p.distance_to(end) < 5.0:
+		return
+	if _guide.is_empty():
+		var n := GameProps.make(&"bch_gull")
+		add_child(n)
+		n.scale = Vector3.ONE * 1.7
+		_hat(n, HATS[0], Vector3(0, 0.52, 0.19), 0.42)
+		_guide = {"n": n, "l": n.find_child("WingL", true, false), "r": n.find_child("WingR", true, false), "to": p + Vector3(5, 0, 3), "up": 1.0, "fly": true, "t": 0.0}
+		n.global_position = p + Vector3(16, 9, 12)
+	var g: Vector3 = (_guide.n as Node3D).global_position
+	if bool(_guide.fly) or g.distance_to(p) > 7.0 and g.distance_to(p) < 45.0:
+		return
+	_road = PonyNavScript.route(p, end)
+	if _road.size() < 2:
+		return
+	var left := 13.0
+	var to := end
+	for i in _road.size() - 1:
+		var l := _road[i].distance_to(_road[i + 1])
+		if l >= left:
+			to = _road[i].lerp(_road[i + 1], left / l)
+			break
+		left -= l
+	to.y = float(beach.get("rnl").call("surface_at", to.x, to.z))
+	_guide.to = to
+	_guide.fly = true
+	_snd("gull_%d" % (1 + randi() % 3), g, 2.0)
+
+
+func _lead(delta: float) -> void:
+	if _guide.is_empty():
+		return
+	var n: Node3D = _guide.n
+	if is_open():
+		# Its work is done: over the arch and away.
+		n.global_position += Vector3(6.0, 2.2, -1.0) * delta
+		n.rotation.y = lerp_angle(n.rotation.y, PI * 0.5, delta * 4.0)
+		if n.global_position.x > 150.0:
+			n.queue_free()
+			_guide = {}
+			return
+	var to: Vector3 = _guide.to
+	var d := to - n.global_position
+	var flat := Vector2(d.x, d.z).length()
+	_guide.t = float(_guide.t) + delta
+	if bool(_guide.fly) and not is_open():
+		var v := minf(9.0, flat * 1.6 + 0.6)
+		var high := to.y + minf(flat * 0.45, 3.2)
+		n.global_position += Vector3(d.x, 0, d.z).normalized() * minf(v * delta, flat)
+		n.global_position.y = lerpf(n.global_position.y, high, clampf(delta * 3.0, 0.0, 1.0))
+		if flat > 0.1:
+			n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.z), clampf(delta * 6.0, 0.0, 1.0))
+		if flat < 0.25 and n.global_position.y - to.y < 0.12:
+			n.global_position = to
+			_guide.fly = false
+	elif not is_open():
+		var q := player.global_position - n.global_position
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(q.x, q.z), clampf(delta * 4.0, 0.0, 1.0))
+	_guide.up = move_toward(float(_guide.up), 1.0 if bool(_guide.fly) or is_open() else 0.0, delta * 3.0)
+	var k: float = _guide.up
+	(_guide.l as Node3D).rotation.z = lerpf(-1.25, sin(float(_guide.t) * 14.0) * 0.7, k)
+	(_guide.r as Node3D).rotation.z = lerpf(1.25, -sin(float(_guide.t) * 14.0) * 0.7, k)
+	(_guide.l as Node3D).scale.x = lerpf(0.42, 1.0, k)
+	(_guide.r as Node3D).scale.x = lerpf(0.42, 1.0, k)
+
+
+# --- laying it out ----------------------------------------------------------------------------------
+
+var tags: Node3D
+var _names: Array[Dictionary] = []
+var _set: Node3D
+var _hole: Node3D
+
+
+func pieces() -> Array[Callable]:
+	return [func() -> void:
+		PonyVisuals.order(load("res://data/ponies/%s.tres" % who()) as PonyData)
+		for id: String in ["home_tag", "bch_moon_tag", "bch_hat", "bch_crab", "bch_bank", "bch_case", "bch_castle"]:
+			GameProps.make(StringName(id)).free(),
+		_lay_camp, _lay_rows, _lay_names, _stand_her, func() -> void:
+			_laid = true
+			lay()]
+
+
+func may_step(next: Callable) -> bool:
+	return next.get_method() != &"_stand_her" or PonyVisuals.ordered_ready(load("res://data/ponies/%s.tres" % who()) as PonyData)
+
+
+func _root() -> Node3D:
+	return beach.get("root")
+
+
+func _put(id: StringName, at: Vector2, yaw := 0.0, s := 1.0, up := 0.0, on: Node3D = null) -> Node3D:
+	var n := GameProps.make(id)
+	(on if on != null else _root()).add_child(n)
+	n.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + up, at.y)
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * s
+	return n
+
+
+func _lay_camp() -> void:
+	beach.call("_solid", _put(&"bch_camp", CAMP + Vector2(0, -1.5)), LayersScript.PROPS)
+	_put(&"bch_castle", Vector2(-9.4, 19.0), 0.6, 1.0)
+	_put(&"bch_castle", Vector2(-7.4, 20.6), 2.0, 0.6)
+	_put(&"bch_log", Vector2(-13.0, 20.4), 0.2, 0.9)
+	# What else has come in, sorted.
+	for i in 7:
+		GameProps.tint(_put(&"bch_hat", Vector2(-22.2 - 0.62 * (i % 4), 18.6 + 0.62 * (i / 4)), i * 0.8, 0.95), HATS[i % 4])
+	for i in 4:
+		GameProps.tint(_put(&"bch_case", Vector2(-24.6, 21.4 + 0.75 * i), PI * 0.5 + 0.04 * i, 1.0), [Color(0.86, 0.42, 0.36), Color(0.36, 0.62, 0.70), Color(0.92, 0.74, 0.36), Color(0.56, 0.46, 0.72)][i])
+
+
+## Where a tag lies: column, row.
+func place_of(c: Vector2i) -> Vector2:
+	return ROWS + Vector2((c.x - (ROW_N.x - 1) * 0.5) * PITCH.x, (c.y - (ROW_N.y - 1) * 0.5) * PITCH.y)
+
+
+## A card on the sand, its face to somepony who comes up from the sea... or down to it.
+func _flat_card(id: StringName, at: Vector2, s := 1.9) -> Node3D:
+	var n := _put(id, at, 0.0, 1.0, 0.09)
+	n.basis = Basis(Vector3(-1, 0, 0), Vector3(0, -0.34, 0.94).normalized(), Vector3(0, 0.94, 0.34).normalized()).scaled(Vector3.ONE * s)
+	return n
+
+
+func _lay_rows() -> void:
+	tags = Node3D.new()
+	_root().add_child(tags)
+	var src := GameProps.make(&"home_tag")
+	var mi := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var xfs: Array[Transform3D] = []
+	var all := names()
+	var k := 0
+	for r in ROW_N.y:
+		for c in ROW_N.x:
+			if Vector2i(c, r) == EMPTY:
+				continue
+			var at := place_of(Vector2i(c, r))
+			var b := Basis(Vector3(-1, 0, 0), Vector3(0, -0.34, 0.94).normalized(), Vector3(0, 0.94, 0.34).normalized())
+			xfs.append(Transform3D(b.scaled(Vector3.ONE * 1.9), Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.09, at.y)))
+			if r == EMPTY.y or r == EMPTY.y + 1:
+				if k < all.size():
+					var l := _writing(all[k], 0.10)
+					tags.add_child(l)
+					l.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.06, at.y - 0.66)
+				k += 1
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mi.mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mi.get_surface_override_material(0)
+	tags.add_child(mmi)
+	src.free()
+	# The one place kept clear: swept, with a ring of small shells.
+	_hole = Node3D.new()
+	tags.add_child(_hole)
+	var e := place_of(EMPTY)
+	for i in 9:
+		var a := TAU * i / 9.0
+		GameProps.tint(_put(&"bch_shell", e + Vector2(cos(a) * 0.56, sin(a) * 0.52), a, 0.42, 0.02, _hole), Color(1.0, 0.93, 0.88))
+
+
+func _writing(text: String, h: float) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = MenuStyleScript.title_font()
+	l.font_size = 96
+	l.pixel_size = h / 60.0
+	l.outline_size = 0
+	l.modulate = Color(0.36, 0.20, 0.13, 0.9)
+	l.shaded = false
+	l.double_sided = false
+	l.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0))
+	return l
+
+
+## How far down the sand it is `y` high, on that line.
+func line_at(x: float, y: float) -> float:
+	var z := 36.0
+	while z < 70.0 and float(beach.call("h", x, z)) > y:
+		z += 0.25
+	return z
+
+
+func _lay_names() -> void:
+	var all := names()
+	for i in 4:
+		var x: float = [-9.0, -14.6, -20.4, -26.0][i]
+		var z := line_at(x, float(tide.get("HIGH_AT")) - 0.06)
+		var l := _writing(all[i] if i != 1 or all.size() < 2 else ("Blossomforth" if all.has("Blossomforth") else all[1]), 0.62)
+		_root().add_child(l)
+		var y := float(beach.call("h", x, z))
+		var dz := float(beach.call("h", x, z + 0.6)) - float(beach.call("h", x, z - 0.6))
+		var dx := float(beach.call("h", x + 1.6, z)) - float(beach.call("h", x - 1.6, z))
+		var r := Vector3(-3.2, -dx, 0).normalized()
+		var u := Vector3(0, dz, 1.2).normalized()
+		l.basis = Basis(r, u, r.cross(u).normalized())
+		l.position = Vector3(x, y + 0.05, z)
+		_names.append({"n": l, "at": Vector2(x, z), "a": 1.0, "y": y})
+
+
+func _stand_her() -> void:
+	her = StageActor.spawn(self, who(), _w(CAMP + Vector2(1.6, 4.0)))
+	her.face(_w(Vector2(-14.0, 60.0)))
+	(tide.get("ringed") as Array).append(her)
+
+
+func _w(q: Vector2, up := 0.02) -> Vector3:
+	return beach.call("at", q.x, q.y, up)
+
+
+## Everything as the book has it.
+func lay() -> void:
+	if not _laid:
+		return
+	step = int(get_v("beach_step", 0)) as Step
+	_clear()
+	running = false
+	tide.set("gentle", false)
+	tide.set("dry_z", 39.0)
+	_leak(0.0)
+	var got := int(get_v("beach_got", 0))
+	match step:
+		Step.FIRST:
+			for i in 3:
+				if not got & (1 << i):
+					_bury(&"tag" if i != 1 else &"hat", FIRST_AT[i], i)
+		Step.CRABS:
+			for i in 3:
+				if not got & (1 << i):
+					_crab(i, CRAB_HOME[i])
+		Step.CASE:
+			_float_case()
+		Step.CHOICE:
+			_have_moon()
+		Step.DONE:
+			_today()
+	_extras()
+	if step > Step.BANK:
+		_raise_bank(true)
+	if step >= Step.DONE and flag("beach_laid"):
+		_lay_moon()
+	(tide.get("drawn_to") as Array).clear()
+	for f in finds:
+		(tide.get("drawn_to") as Array).append(f.at)
+	if her != null:
+		her.visible = not flag("beach_hers")
+		if not her.visible:
+			her.global_position = _w(Vector2(-17, -30))
+		_her_place()
+
+
+func _clear() -> void:
+	for f in finds:
+		(f.n as Node3D).queue_free()
+	finds.clear()
+	for c in crabs:
+		(c.n as Node3D).queue_free()
+	crabs.clear()
+	for l in load_:
+		(l.n as Node3D).queue_free()
+	load_.clear()
+	if _case != null:
+		_case.queue_free()
+		_case = null
+
+
+func go_to(s: Step) -> void:
+	set_v("beach_step", int(s))
+	set_v("beach_got", 0)
+	lay()
+
+
+func _got(i: int) -> int:
+	var got := int(get_v("beach_got", 0)) | (1 << i)
+	set_v("beach_got", got)
+	return got
+
+
+## She has come in, or gone home. Whatever was half done is as the book has it.
+func arrived(on: bool) -> void:
+	if not _laid:
+		return
+	_tune = &"hush"
+	beach.set("chill", 0.0)
+	tide.set("quiet", 0.0)
+	tide.set("wall_h", 0.0)
+	tide.call("let_run")
+	(beach.get("color") as Node3D).visible = true
+	lay()
+	if on and step == Step.HELLO:
+		_her_at(Vector2(-13.6, _names[1].at.y - 1.6), _names[1].at + Vector2(0, 8))
+
+
+# --- every frame ------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	_lead(delta)
+	if not _laid or not bool(beach.get("inside")):
+		return
+	_wash_names(delta)
+	_walk(delta)
+	_carry(delta)
+	if step == Step.CASE:
+		_bob_case(delta)
+	if running:
+		_run(delta)
+	if _bank_on:
+		_hold(delta)
+	if _busy or Cinematic.is_playing() or bool(tide.get("carrying")):
+		return
+	for c in crabs:
+		_scuttle(c, delta)
+	var q: Vector2 = beach.call("here")
+	var near := her != null and her.visible and _here(her).distance_to(q) < 7.5
+	match step:
+		Step.HELLO:
+			if near:
+				_meet()
+		Step.FIRST:
+			if finds.is_empty() and load_.is_empty() and near:
+				_good_tide()
+		Step.CRABS:
+			if crabs.is_empty() and load_.is_empty() and near:
+				_knock()
+		Step.BANK:
+			if not _bank_on and near and not bool(tide.call("going")):
+				_spring()
+		Step.LOWEST:
+			if not running and not _out and near and not bool(tide.call("going")):
+				_lowest()
+	if not load_.is_empty() and step not in [Step.LOWEST, Step.CHOICE] and q.distance_to(ROWS) < 8.6:
+		_lay_down()
+	_far_word(q)
+	_wander(delta, q)
+
+
+func _here(n: Node3D) -> Vector2:
+	var l: Vector3 = beach.call("local", n.global_position)
+	return Vector2(l.x, l.z)
+
+
+# --- she walks, and she writes ----------------------------------------------------------------------
+
+var _to := Vector2.INF
+var _look := Vector2.INF
+var _pace := 2.3
+var _clip: StringName = &""
+
+
+func _her_at(at: Vector2, look: Vector2) -> void:
+	if her == null:
+		return
+	her.global_position = _w(at)
+	her.face(_w(look))
+	_to = Vector2.INF
+	_play(&"idle")
+
+
+func _play(c: StringName) -> void:
+	if _clip != c and her != null:
+		_clip = c
+		her.clip(c)
+
+
+func _her_place() -> void:
+	match step:
+		Step.HELLO:
+			_her_at(Vector2(-13.6, _names[1].at.y - 1.6), _names[1].at + Vector2(0, 8))
+		Step.CHOICE:
+			_her_at(place_of(EMPTY) + Vector2(1.9, 1.9), Vector2(0, 80))
+		_:
+			_her_at(Vector2(-10.6, 21.6), ROWS)
+
+
+func _walk(delta: float) -> void:
+	if her == null or not her.visible or _to == Vector2.INF:
+		return
+	var a := _here(her)
+	var d := _to - a
+	if d.length() < 0.12:
+		_to = Vector2.INF
+		_play(&"idle")
+		if _look != Vector2.INF:
+			her.face(_w(_look))
+		return
+	var b := a + d.normalized() * minf(d.length(), _pace * delta)
+	her.global_position = _w(b)
+	var w := _w(b + d) - _w(b)
+	her.rotation.y = lerp_angle(her.rotation.y, atan2(-w.x, -w.z), clampf(delta * 7.0, 0.0, 1.0))
+	_play(&"walk" if _pace < 3.0 else &"trot")
+
+
+func _send(to: Vector2, look: Vector2, pace := 2.3) -> void:
+	_to = to
+	_look = look
+	_pace = pace
+
+
+var _write_t := 0.0
+var _writing_i := -1
+## By herself: at low water down to the edge of the dry sand, to write; when it comes, back to the rows.
+func _wander(delta: float, q: Vector2) -> void:
+	if her == null or not her.visible or step in [Step.HELLO, Step.LOWEST, Step.CHOICE] or _bank_on or _to != Vector2.INF:
+		return
+	if _here(her).distance_to(q) < 5.0 and _writing_i < 0:
+		var w := player.global_position - her.global_position
+		her.rotation.y = lerp_angle(her.rotation.y, atan2(-w.x, -w.z), clampf(delta * 4.0, 0.0, 1.0))
+		return
+	if _writing_i >= 0:
+		_write_t -= delta
+		var n := _names[_writing_i]
+		if float(tide.get("level")) > float(n.y) - 0.10:
+			_writing_i = -1
+		elif _write_t <= 0.0:
+			_write_t = 0.6
+			n.a = minf(float(n.a) + 0.25, 1.0)
+			_snd("write", her.global_position, 0.0)
+			if float(n.a) >= 1.0:
+				_writing_i = -1
+		return
+	if bool(tide.call("is_out")) and not bool(tide.call("turning")):
+		for i in _names.size():
+			if float(_names[i].a) < 0.9:
+				var at: Vector2 = _names[i].at + Vector2(0.0, -1.5)
+				if _here(her).distance_to(at) > 0.4:
+					_send(at, _names[i].at + Vector2(0, 2))
+				else:
+					_writing_i = i
+				return
+	var home := Vector2(-10.6, 21.6)
+	if _here(her).distance_to(home) > 0.5:
+		_send(home, ROWS)
+
+
+func _wash_names(delta: float) -> void:
+	var lv: float = tide.get("level")
+	for n in _names:
+		if lv > float(n.y) + 0.03 and float(n.a) > 0.0:
+			n.a = maxf(float(n.a) - delta * 0.8, 0.0)
+		(n.n as Label3D).modulate.a = 0.85 * float(n.a)
+
+
+func say(key: String, text: String) -> void:
+	her.speak("sunsetshimmer/beach_" + key, text, Cinematic.shared(get_tree()))
+
+
+func bark(text: String, secs := 2.8) -> void:
+	if her != null and her.visible:
+		Bark.pop(her, text, secs, HER)
+
+
+## A scene of hers: shots with their own small timers.
+func _scene(shots: Array) -> void:
+	_busy = true
+	player.velocity = Vector3.ZERO
+	_cues = Node.new()
+	add_child(_cues)
+	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	# Skipped: what was still to be said is not said afterwards.
+	_cues.queue_free()
+	_cues = null
+	_busy = false
+
+
+var _cues: Node
+func _after(secs: float, f: Callable) -> void:
+	var tw := (_cues if _cues != null else self as Node).create_tween()
+	tw.tween_interval(secs)
+	tw.tween_callback(f)
+
+
+## A lens on her face, a little to one side of straight on.
+func _close(side := 0.7, off := 2.6, fov := 34.0, secs := 3.0, f := Callable()) -> Dictionary:
+	return {"time": secs, "fov": fov, "dof": "look", "ease": "hold", "call": f, "setup": func() -> Dictionary:
+		var p := her.face_point()
+		var b := her.global_basis.orthonormalized()
+		return {"from": p - b.z * off + b.x * side + Vector3(0, 0.08, 0), "look": p + Vector3(0, 0.02, 0)}}
+
+
+# --- 0: hello ---------------------------------------------------------------------------------------
+
+func _meet() -> void:
+	var n1: Vector2 = _names[1].at
+	var stand := n1 + Vector2(0.9, -1.7)
+	_her_at(stand, n1 + Vector2(0.4, 2.0))
+	var you := n1 + Vector2(-0.4, 0.5)
+	for n in _names:
+		n.a = 1.0
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, stand))
+	tide.call("go", float(tide.get("HIGH_AT")) - 0.30, 0.6)
+	var wide := _w(Vector2(-6.5, n1.y - 5.5), 2.2)
+	await _scene([
+		# Names, all along the edge of the sea, and somepony at the end of them with a stick.
+		{"from": _w(Vector2(-25.0, n1.y - 3.6), 1.9), "to": _w(Vector2(-20.0, n1.y - 4.6), 1.8), "look": _w(Vector2(-13.0, n1.y + 0.6), 0.4), "time": 4.0, "fov": 48.0,
+			"call": func() -> void: _snd("write", her.global_position, 2.0)},
+		_close(0.7, 2.5, 34.0, 3.4, func() -> void:
+			her.face(player.global_position)
+			her.express(&"oh", 0.1)
+			_after(0.4, func() -> void: say("careful", "Careful. You're on Blossomforth."))),
+		{"from": _w(you + Vector2(-0.2, -3.4), 2.6), "look": _w(you + Vector2(0, 0.4), 0.2), "time": 1.9, "fov": 42.0},
+		# And here it comes, over all of them.
+		{"from": _w(Vector2(-22.5, n1.y - 2.6), 1.0), "to": _w(Vector2(-20.0, n1.y - 3.0), 1.1), "look": _w(Vector2(-13.0, n1.y + 1.2), 0.1), "time": 4.2, "fov": 50.0,
+			"call": func() -> void:
+				tide.call("go", float(tide.get("HIGH_AT")) + 0.16, 2.0)
+				_snd("ride", _w(n1), -4.0)},
+		_close(-0.7, 2.7, 34.0, 3.2, func() -> void:
+			her.express(&"happy", 0.3)
+			_after(0.2, func() -> void: say("names", "It only takes the names."))),
+		{"from": wide + Vector3(0, 0.6, 0), "to": _w(Vector2(-7.0, 20.6), 3.0), "look": _w(ROWS, 0.2), "time": 4.4, "fov": 52.0,
+			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Those wash up. I keep them tidy."))},
+		_close(0.75, 2.6, 34.0, 5.6, func() -> void:
+			her.express(&"happy", 0.2)
+			say("low", "Low tide gives things back.")
+			_after(2.9, func() -> void: say("help", "Help me look?"))),
+	])
+	set_flag("beach_met")
+	tide.call("let_run")
+	go_to(Step.FIRST)
+
+
+# --- 1: three things --------------------------------------------------------------------------------
+
+func _bury(kind: StringName, at: Vector2, id: int, up := 0.0) -> void:
+	var n := Node3D.new()
+	_root().add_child(n)
+	n.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + up, at.y)
+	var heap := GameProps.make(&"bch_frond")
+	n.add_child(heap)
+	heap.scale = Vector3.ONE * 0.9
+	var it := _thing(kind, id)
+	n.add_child(it)
+	it.name = "It"
+	it.position = Vector3(0, 0.30, 0)
+	it.rotation = Vector3(-0.5, 0.6 + id, 0.35)
+	finds.append({"n": n, "at": at, "kind": kind, "id": id, "dug": 0})
+
+
+func _thing(kind: StringName, id: int) -> Node3D:
+	var n: Node3D
+	match kind:
+		&"tag":
+			n = GameProps.make(&"home_tag")
+			n.scale = Vector3.ONE * 1.9
+		&"moon":
+			n = GameProps.make(&"bch_moon_tag")
+			n.scale = Vector3.ONE * 1.9
+		&"case":
+			n = _moon_case()
+		&"hat":
+			n = GameProps.make(&"bch_hat")
+			GameProps.tint(n, HATS[id % 4])
+			n.scale = Vector3.ONE * 1.4
+		_:
+			n = GameProps.make(StringName("bch_" + kind))
+			GameProps.tint(n, (beach.get("SHELLS") as Array)[id % 5])
+			n.scale = Vector3.ONE * 1.3
+	return n
+
+
+func _hat(on: Node3D, c: Color, at: Vector3, s: float) -> Node3D:
+	var h := GameProps.make(&"bch_hat")
+	on.add_child(h)
+	GameProps.tint(h, c)
+	h.position = at
+	h.scale = Vector3.ONE * s
+	h.rotation.z = 0.15
+	return h
+
+
+func _dig(f: Dictionary) -> void:
+	f.dug = int(f.dug) + 1
+	var at: Vector3 = (f.n as Node3D).global_position
+	_snd("dig_%d" % (1 + randi() % 3), at, 2.0)
+	_sand_up(at, 9)
+	var it := (f.n as Node3D).get_node(^"It") as Node3D
+	var tw := it.create_tween()
+	tw.tween_property(it, "position:y", 0.30 + 0.16 * int(f.dug), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if int(f.dug) < 3:
+		return
+	_snd("pull", at, 3.0)
+	it.reparent(self)
+	finds.erase(f)
+	(tide.get("drawn_to") as Array).erase(f.at)
+	(f.n as Node3D).queue_free()
+	if step == Step.DONE and f.kind != &"moon":
+		_worth(f, it)
+	else:
+		_take(it, f.kind, int(f.id))
+
+
+func _take(n: Node3D, kind: StringName, id: int) -> void:
+	load_.append({"n": n, "kind": kind, "id": id, "t": 0.0, "from": n.global_position})
+
+
+## On her back, one on another.
+func _carry(delta: float) -> void:
+	if load_.is_empty():
+		return
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	var b := (vis if vis != null else player as Node3D).global_basis.orthonormalized()
+	var p := (vis if vis != null else player as Node3D).global_position
+	for i in load_.size():
+		var l := load_[i]
+		l.t = minf(float(l.t) + delta * 3.0, 1.0)
+		var to := p + Vector3(0, 1.28 + 0.24 * i, 0) + b.z * (0.42 - 0.05 * i)
+		var n: Node3D = l.n
+		n.global_position = (l.from as Vector3).lerp(to, l.t) + Vector3(0, sin(PI * float(l.t)) * 0.7, 0)
+		var s := n.scale
+		n.global_basis = (b * Basis(Vector3.UP, PI + 0.3 * i) * Basis(Vector3.RIGHT, -1.15 if l.kind in [&"tag", &"moon"] else 0.0)).scaled(s)
+
+
+## At the rows: down they go, and she has a word for each.
+func _lay_down() -> void:
+	var had := load_.duplicate()
+	load_.clear()
+	for l in had:
+		var n: Node3D = l.n
+		_snd("tag", n.global_position, 0.0)
+		var q := place_of(EMPTY) if l.kind == &"moon" else extra_at(int(l.id) + 3 * int(step == Step.CRABS))
+		var to := _w(q, 0.1)
+		var tw := n.create_tween()
+		tw.tween_property(n, "global_position", to + Vector3(0, 0.7, 0), 0.3)
+		tw.tween_property(n, "global_position", to, 0.18).set_ease(Tween.EASE_IN)
+		tw.tween_callback(n.queue_free)
+		tw.tween_callback(_extras)
+		if l.kind == &"moon":
+			set_flag("beach_laid")
+			_lay_moon()
+			continue
+		if step in [Step.FIRST, Step.CRABS]:
+			var got := _got(int(l.id))
+			var left := 3 - (got & 1) - (got >> 1 & 1) - (got >> 2 & 1)
+			if l.kind == &"hat":
+				bark("Somepony had a party.")
+			elif left > 0:
+				var nm := names()[int(l.id) % 3 + (3 if step == Step.CRABS else 0)]
+				bark("%s." % nm if step == Step.FIRST else "There you are, %s." % nm.get_slice(" ", 0))
+	if had.any(func(l: Dictionary) -> bool: return l.kind == &"case"):
+		_the_case()
+
+
+## What you have brought her, laid down after her own: six cards (one of them a hat), and a case.
+var _more: Node3D
+static func extra_at(i: int) -> Vector2:
+	return ROWS + Vector2(-4.0 + PITCH.x * i, PITCH.y * 3.0)
+
+
+func _extras() -> void:
+	if _more != null:
+		_more.queue_free()
+	_more = Node3D.new()
+	_root().add_child(_more)
+	var got := int(get_v("beach_got", 0))
+	for i in 6:
+		var of := Step.FIRST if i < 3 else Step.CRABS
+		if step > of or step == of and got & (1 << (i % 3)):
+			if i == 1:
+				GameProps.tint(_put(&"bch_hat", extra_at(i), 0.3, 1.2, 0.0, _more), HATS[1])
+			else:
+				_flat_card(&"home_tag", extra_at(i)).reparent(_more)
+	if step > Step.CASE:
+		var c := _moon_case()
+		_more.add_child(c)
+		c.position = Vector3(-24.6, float(beach.call("h", -24.6, 24.6)), 24.6)
+		c.rotation.y = PI * 0.5
+
+
+## The sea has her: what she was carrying goes back where it was.
+func _taken() -> void:
+	if running:
+		outran = false
+		return
+	if load_.is_empty():
+		return
+	var had := load_.duplicate()
+	load_.clear()
+	for l in had:
+		(l.n as Node3D).queue_free()
+	match step:
+		Step.FIRST:
+			for l in had:
+				_bury(l.kind, FIRST_AT[int(l.id)], int(l.id))
+				(tide.get("drawn_to") as Array).append(FIRST_AT[int(l.id)])
+		Step.CRABS:
+			for l in had:
+				_crab(int(l.id), CRAB_HOME[int(l.id)])
+		Step.CASE:
+			_float_case()
+		Step.DONE:
+			_today()
+
+
+func _good_tide() -> void:
+	_busy = true
+	await get_tree().create_timer(0.8).timeout
+	_her_at(Vector2(-10.2, 23.4), ROWS)
+	var c1 := ROWS + Vector2(1.0, -1.0)
+	var trio: Array[Node3D] = []
+	for i in 3:
+		var c := GameProps.make(&"bch_crab")
+		_root().add_child(c)
+		c.scale = Vector3.ONE * 1.3
+		_hat(c, HATS[i + 1], Vector3(0, 0.40, -0.02), 0.62)
+		var q := ROWS + Vector2(1.9 - 2.4 * i, 4.2)
+		c.position = Vector3(q.x, float(beach.call("h", q.x, q.y)), q.y)
+		c.rotation.y = PI
+		c.visible = false
+		trio.append(c)
+	await _scene([
+		{"from": _w(Vector2(-6.6, 27.6), 1.9), "to": _w(Vector2(-7.2, 26.0), 1.7), "look": her.global_position + Vector3(0, 0.9, 0), "time": 2.8, "fov": 44.0,
+			"call": func() -> void:
+				her.clip(&"look")
+				_after(0.3, func() -> void: say("none", "None of them hers."))},
+		_close(0.7, 2.5, 34.0, 2.8, func() -> void:
+			her.express(&"happy", 0.3)
+			_after(0.2, func() -> void: say("good", "Good tide."))),
+		# Three hats go along behind the rows.
+		{"from": _w(ROWS + Vector2(0.4, 0.2), 0.8), "to": _w(ROWS + Vector2(-0.2, 0.6), 0.8), "look": _w(ROWS + Vector2(-0.4, 4.6), 0.35), "time": 3.4, "fov": 48.0,
+			"call": func() -> void:
+				for i in 3:
+					var c := trio[i]
+					c.visible = true
+					var y := c.position.y
+					c.position.y = y - 0.55
+					var tw := c.create_tween()
+					tw.tween_interval(0.35 * i + 0.3)
+					tw.tween_property(c, "position:y", y, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					tw.tween_callback(_snd.bind("snip", c.global_position, 4.0))
+					tw.tween_interval(0.5)
+					tw.tween_callback(func() -> void:
+						var t := _thing(&"tag", 0)
+						c.add_child(t)
+						t.scale = Vector3.ONE * 1.3
+						t.position = Vector3(0, 0.62, 0.3)
+						t.rotation.x = -1.2)},
+		{"from": _w(Vector2(-12.0, 24.0), 1.8), "look": _w(Vector2(-15.0, 40.0), 0.0), "time": 2.6, "fov": 50.0,
+			"call": func() -> void:
+				her.express(&"oh", 0.1)
+				say("crabs", "Hey! Those are in order!")
+				for i in 3:
+					var c := trio[i]
+					var to := _root().global_transform * Vector3(-24.0 + 9.0 * i, float(beach.call("h", -24.0 + 9.0 * i, 52.0)), 52.0)
+					_snd("scuttle", c.global_position, 3.0)
+					c.rotation.y = PI * 0.5
+					c.create_tween().tween_property(c, "global_position", to, 2.4)},
+	])
+	for c in trio:
+		c.queue_free()
+	her.express(&"neutral", 0.3)
+	go_to(Step.CRABS)
+	if float(tide.get("level")) > -2.0:
+		return
+	# Time to chase them in.
+	tide.call("let_run", true)
+
+
+# --- 2: crabs ---------------------------------------------------------------------------------------
+
+func _crab(i: int, at: Vector2) -> void:
+	var n := GameProps.make(&"bch_crab")
+	_root().add_child(n)
+	n.scale = Vector3.ONE * 1.3
+	var hat := _hat(n, HATS[i + 1], Vector3(0, 0.40, -0.02), 0.62)
+	var t := _thing(&"tag", i)
+	n.add_child(t)
+	t.scale = Vector3.ONE * 1.3
+	t.position = Vector3(0, 0.64, 0.30)
+	t.rotation.x = -1.2
+	n.position = Vector3(at.x, float(beach.call("h", at.x, at.y)), at.y)
+	crabs.append({"n": n, "at": at, "id": i, "hat": hat, "tag": t, "dash": 0.0, "rest": 0.0, "dir": Vector2.ZERO, "t": i * 1.1, "snd": 0.0})
+
+
+static func nearest_knoll(q: Vector2, knolls: Array) -> Vector3:
+	var best: Vector3 = knolls[0]
+	for k: Vector3 in knolls:
+		if q.distance_to(Vector2(k.x, k.y)) < q.distance_to(Vector2(best.x, best.y)):
+			best = k
+	return best
+
+
+## It sees you coming, and goes sideways, fast, for as long as it has breath. When the sea is in it is up on
+## a hump of sand like anypony else, and there is nowhere to go.
+func _scuttle(c: Dictionary, delta: float) -> void:
+	var at: Vector2 = c.at
+	var q: Vector2 = beach.call("here")
+	var d := at - q
+	var n: Node3D = c.n
+	c.t = float(c.t) + delta
+	if d.length() < 1.45 and absf(player.global_position.y - n.global_position.y) < 1.6:
+		_snap_up(c)
+		return
+	var wet := not bool(tide.call("is_out")) or bool(tide.call("turning"))
+	var k := nearest_knoll(at, beach.get("KNOLLS"))
+	var home := Vector2(k.x, k.y)
+	var v := Vector2.ZERO
+	c.dash = float(c.dash) - delta
+	c.rest = float(c.rest) - delta
+	if wet and at.distance_to(home) > 2.6:
+		v = (home - at).normalized() * 5.0
+	elif float(c.dash) > 0.0:
+		v = c.dir * 6.3
+	elif d.length() < 6.5 and float(c.rest) <= 0.0:
+		c.dash = 0.85
+		c.rest = 1.75
+		c.dir = d.normalized().rotated((1.0 if int(float(c.t) * 1.7) % 2 == 0 else -1.0) * 0.75)
+		_snd("scuttle", n.global_position, 2.0)
+	if v != Vector2.ZERO:
+		var to := at + v * delta
+		if wet and at.distance_to(home) <= 2.6 and to.distance_to(home) > 2.6:
+			to = home + (to - home).limit_length(2.6)
+		to.x = clampf(to.x, -38.0, 38.0)
+		to.y = clampf(to.y, 50.0, 126.0)
+		at = to
+		c.at = to
+		# Sideways: that is how they go.
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(v.x, v.y) + PI * 0.5, clampf(delta * 12.0, 0.0, 1.0))
+	else:
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(-d.x, -d.y), clampf(delta * 6.0, 0.0, 1.0))
+	n.position = Vector3(at.x, maxf(float(beach.call("h", at.x, at.y)), float(tide.get("level")) - 0.35) + (0.06 * absf(sin(float(c.t) * 22.0)) if v != Vector2.ZERO else 0.0), at.y)
+	var snip := maxf(0.0, sin(float(c.t) * 5.0)) * 0.5
+	for id: String in ["ClawL", "ClawR"]:
+		(n.find_child(id, true, false) as Node3D).rotation.x = -0.5 * snip - (0.4 if v == Vector2.ZERO and d.length() < 9.0 else 0.0)
+	for id: String in ["LegsL", "LegsR"]:
+		(n.find_child(id, true, false) as Node3D).rotation.y = (0.35 * sin(float(c.t) * 34.0 + (PI if id == "LegsR" else 0.0))) if v != Vector2.ZERO else 0.0
+
+
+func _snap_up(c: Dictionary) -> void:
+	crabs.erase(c)
+	var n: Node3D = c.n
+	var t: Node3D = c.tag
+	t.reparent(self)
+	t.scale = Vector3.ONE * 1.9
+	_snd("pull", n.global_position, 0.0)
+	_snd("snip", n.global_position, 3.0)
+	_take(t, &"tag", int(c.id))
+	# It keeps the hat. Down it goes into the sand, and the hat goes last.
+	var tw := n.create_tween()
+	tw.tween_property(n, "position:y", n.position.y + 0.5, 0.14).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "position:y", n.position.y, 0.12).set_ease(Tween.EASE_IN)
+	tw.tween_property(n, "position:y", n.position.y - 1.1, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+	_after(0.4, func() -> void: _sand_up(player.global_position, 8))
+
+
+# --- 3: the wreck -----------------------------------------------------------------------------------
+
+var _case: Node3D
+var _knock_t := 0.0
+
+
+func _moon_case() -> Node3D:
+	var n := GameProps.make(&"bch_case")
+	GameProps.tint(n, Color(0.42, 0.40, 0.66))
+	var m := GameProps.make(&"bch_moon")
+	n.add_child(m)
+	m.position = Vector3(0.0, 0.2, -0.13)
+	m.rotation.y = PI
+	m.scale = Vector3.ONE * 1.4
+	n.scale = Vector3.ONE * 1.5
+	return n
+
+
+func _knock() -> void:
+	_busy = true
+	await get_tree().create_timer(0.8).timeout
+	_her_at(Vector2(-10.6, 23.4), ROWS)
+	var wr: Vector3 = beach.get("WRECK")
+	await _scene([
+		_close(0.7, 2.6, 34.0, 3.2, func() -> void:
+			her.express(&"happy", 0.2)
+			_after(0.2, func() -> void: say("again", "All in order again."))),
+		{"from": _w(Vector2(12.0, 70.0), 2.8), "to": _w(Vector2(15.0, 74.0), 2.8), "look": _w(Vector2(wr.x, wr.y), 2.2), "time": 5.0, "fov": 48.0,
+			"call": func() -> void:
+				say("knock", "Something knocks in the wreck.")
+				for i in 3:
+					_after(0.9 + 0.45 * i, func() -> void: _snd("pat_1", _w(Vector2(17.0, 78.0), 2.0), 10.0))
+				_after(2.9, func() -> void: say("high", "Only at high water."))},
+	])
+	go_to(Step.CASE)
+
+
+func _float_case() -> void:
+	if _case != null:
+		_case.queue_free()
+	_case = _moon_case()
+	(beach.get("wreck") as Node3D).add_child(_case)
+	_case.scale = Vector3.ONE * 1.5
+
+
+## Down among her ribs, under two beams, till the sea lifts it to the edge of the deck.
+func _bob_case(delta: float) -> void:
+	if _case == null:
+		return
+	var w: Node3D = beach.get("wreck")
+	var t := Time.get_ticks_msec() * 0.001
+	var y := maxf(float(tide.get("level")) - w.position.y - 0.18, 0.62)
+	var up := smoothstep(0.7, 1.4, y)
+	_case.position = Vector3(0.5 + 0.35 * sin(t * 0.7) * up, y + 0.05 * sin(t * 1.9) * up, -2.1 + 0.25 * sin(t * 0.5) * up)
+	_case.rotation = Vector3(-0.35 * (1.0 - up) + 0.12 * sin(t * 1.4) * up, 2.4 + 0.5 * sin(t * 0.35) * up, 0.10 * sin(t * 1.7) * up)
+	_knock_t -= delta
+	if up > 0.4 and _knock_t <= 0.0:
+		_knock_t = 1.7
+		_snd("pat_%d" % (1 + randi() % 3), _case.global_position, 3.0)
+
+
+func _case_near() -> bool:
+	return _case != null and bool(tide.call("is_in")) and _case.global_position.distance_to(player.global_position) < 3.3
+
+
+func _the_case() -> void:
+	_busy = true
+	await get_tree().create_timer(0.5).timeout
+	var at := Vector2(-9.8, 24.6)
+	_her_at(at + Vector2(0.0, -1.3), at + Vector2(0, 1.0))
+	var c := _moon_case()
+	_root().add_child(c)
+	c.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.02, at.y)
+	c.rotation.y = PI
+	var you := at + Vector2(2.4, 1.4)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, at))
+	await _scene([
+		{"from": _w(at + Vector2(-2.8, 2.6), 1.6), "to": _w(at + Vector2(-2.2, 2.4), 1.5), "look": her.global_position + Vector3(0, 0.8, 0), "time": 3.0, "fov": 44.0,
+			"call": func() -> void:
+				her.express(&"happy", 0.0)
+				_after(0.4, func() -> void: say("case", "She packed so carefully."))},
+		# She turns it round.
+		{"from": _w(at + Vector2(0.0, -1.9), 1.35), "look": c.global_position + Vector3(0, 0.3, 0), "time": 3.4, "fov": 40.0,
+			"call": func() -> void:
+				her.visible = false
+				_snd("tag", c.global_position, 0.0)
+				c.create_tween().tween_property(c, "rotation:y", PI * 2.0 - 0.15, 0.9).set_trans(Tween.TRANS_SINE)},
+		_close(0.65, 2.3, 32.0, 4.2, func() -> void:
+			her.visible = true
+			her.express(&"oh", 0.1)
+			_after(1.6, func() -> void: her.express(&"worried", 0.5))),
+		_close(-0.65, 2.5, 33.0, 4.6, func() -> void:
+			her.express(&"shy", 0.4)
+			say("moons", "Lots of ponies like moons.")
+			_after(2.6, func() -> void: say("isnt", "It isn't hers."))),
+	])
+	c.queue_free()
+	her.visible = true
+	her.express(&"neutral", 0.3)
+	go_to(Step.BANK)
+	_her_at(Vector2(-10.6, 21.6), ROWS)
+	_send(Vector2(-13.0, 21.4), ROWS)
+
+
+# --- 4: the spring tide -----------------------------------------------------------------------------
+
+var banks: Array[Dictionary] = []
+var _bank_on := false
+var _leaked := 0.0
+var _slump_t := 0.0
+var _held := 0.0
+
+
+static func bank_at(i: int) -> Vector2:
+	var a := deg_to_rad(-14.0 + 208.0 * i / float(BANKS - 1))
+	return Vector2(KEEP.x + KEEP.z * cos(a), KEEP.y + KEEP.w * sin(a))
+
+
+func _raise_bank(whole: bool) -> void:
+	if not banks.is_empty():
+		for b in banks:
+			b.pats = PATS if whole or not GAPS.has(int(b.i)) else 0
+			_show_bank(b)
+		return
+	for i in BANKS:
+		var a := deg_to_rad(-14.0 + 208.0 * i / float(BANKS - 1))
+		var at := bank_at(i)
+		var n := _put(&"bch_bank", at, atan2(-KEEP.w * cos(a), -KEEP.z * sin(a)), 1.12, -0.06)
+		var b := {"n": n, "i": i, "at": at, "pats": PATS if whole or not GAPS.has(i) else 0, "y": n.position.y}
+		banks.append(b)
+		_show_bank(b)
+
+
+func _show_bank(b: Dictionary) -> void:
+	var n: Node3D = b.n
+	var k := float(b.pats) / PATS
+	n.scale = Vector3(1.12, 1.12 * maxf(0.12 + 0.88 * k, 0.12), 1.12 * (0.7 + 0.3 * k))
+
+
+func _leak(v: float) -> void:
+	_leaked = v
+	var m: ShaderMaterial = beach.get("sea_mat")
+	m.set_shader_parameter(&"keep", KEEP)
+	m.set_shader_parameter(&"leak", v)
+	if tags != null:
+		tags.position.y = 0.0
+
+
+func _spring() -> void:
+	_her_at(Vector2(-12.6, 22.6), Vector2(-14.0, 60.0))
+	_raise_bank(false)
+	var you := Vector2(-16.2, 23.4)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(-16.0, 60.0)))
+	await _scene([
+		{"from": _w(Vector2(-19.4, 20.4), 2.3), "to": _w(Vector2(-19.0, 21.0), 2.2), "look": _w(Vector2(-12.0, 40.0), 0.6), "time": 3.6, "fov": 50.0,
+			"call": func() -> void:
+				her.express(&"worried", 0.3)
+				tide.call("go", float(tide.get("HIGH_AT")) + 0.35, 5.0)
+				_after(0.4, func() -> void: say("big", "It's going to be a big one."))},
+		{"from": _w(Vector2(-7.0, 38.6), 3.4), "to": _w(Vector2(-9.0, 38.0), 3.0), "look": _w(ROWS, 0.4), "time": 3.4, "fov": 50.0,
+			"call": func() -> void: _after(0.2, func() -> void: say("gaps", "Quick! Fill the gaps!"))},
+	])
+	her.express(&"determined", 0.2)
+	tide.set("dry_z", 19.0)
+	tide.call("go", SPRING, 25.0)
+	_bank_on = true
+	_slump_t = 3.0
+	_held = 0.0
+	_leak(0.0)
+
+
+func holes() -> int:
+	var n := 0
+	for b in banks:
+		if int(b.pats) < PATS:
+			n += 1
+	return n
+
+
+func _hold(delta: float) -> void:
+	if Cinematic.is_playing():
+		return
+	var lv: float = tide.get("level")
+	var up := lv > 0.42
+	_leak(clampf(_leaked + delta * (0.05 * holes() if up and holes() > 0 else -0.05), 0.0, 1.0))
+	if up:
+		# It feels along the bank for the soft places.
+		_slump_t -= delta
+		if _slump_t <= 0.0 and holes() < 2:
+			_slump_t = 4.2
+			var b: Dictionary = banks[1 + randi() % (BANKS - 2)]
+			b.pats = 1
+			_show_bank(b)
+			_snd("slump", (b.n as Node3D).global_position, 4.0)
+			_sand_up((b.n as Node3D).global_position + Vector3(0, 0.4, 0), 12)
+	# She does one now and then herself.
+	if her != null and _to == Vector2.INF:
+		for b in banks:
+			if int(b.i) > 7 and int(b.pats) < PATS:
+				var at: Vector2 = keep_in(b.at)
+				if _here(her).distance_to(at) > 0.5:
+					_send(at, b.at, 3.6)
+				else:
+					_pat(b)
+					_to = Vector2.INF
+					_send(at + Vector2(0.3, 0.0), b.at, 0.9)
+				break
+	if _leaked >= 1.0:
+		_bank_on = false
+		_washed()
+	elif lv >= SPRING - 0.01:
+		_held += delta
+		if _held > 13.0 and holes() == 0:
+			_bank_on = false
+			_kept()
+
+
+static func keep_in(at: Vector2) -> Vector2:
+	return at.lerp(Vector2(KEEP.x, KEEP.y), 0.17)
+
+
+func _pat(b: Dictionary) -> void:
+	b.pats = mini(int(b.pats) + 1, PATS)
+	_show_bank(b)
+	_snd("pat_%d" % (1 + randi() % 3), (b.n as Node3D).global_position, 3.0)
+	_sand_up((b.n as Node3D).global_position + Vector3(0, 0.3, 0), 6)
+
+
+## It got in. She is not cross with it; she never is. And again.
+func _washed() -> void:
+	bark("It's all right. It's only water.")
+	tide.call("go", float(tide.get("HIGH_AT")) - 0.4, 6.0)
+	var tw := create_tween()
+	tw.tween_method(_leak, 1.0, 0.0, 6.0)
+	tw.tween_interval(1.5)
+	tw.tween_callback(func() -> void:
+		for b in banks:
+			if GAPS.has(int(b.i)):
+				b.pats = 0
+				_show_bank(b))
+
+
+func _kept() -> void:
+	tide.call("go", float(tide.get("HIGH_AT")), 9.0)
+	_her_at(Vector2(-14.6, 23.0), Vector2(-14.0, 60.0))
+	var you := Vector2(-17.0, 23.2)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(-15.0, 60.0)))
+	await _scene([
+		{"from": _w(Vector2(-16.0, 41.0), 2.6), "to": _w(Vector2(-16.0, 39.0), 3.4), "look": _w(Vector2(-16.0, 24.0), 0.8), "time": 3.6, "fov": 50.0,
+			"call": func() -> void: _snd("bell", _w(Vector2(-10, 60), 2.0), 4.0)},
+		_close(0.7, 2.6, 34.0, 3.4, func() -> void:
+			her.express(&"laugh", 0.1)
+			_after(0.2, func() -> void: say("all", "All of them! We kept them all!"))),
+		_close(-0.6, 2.4, 33.0, 4.6, func() -> void:
+			her.express(&"happy", 0.4)
+			_after(0.5, func() -> void: say("after", "Big in, big out."))
+			_after(2.4, func() -> void: her.express(&"oh", 0.3))),
+	])
+	tide.set("dry_z", 39.0)
+	her.express(&"neutral", 0.3)
+	go_to(Step.LOWEST)
+
+
+# --- 5: the lowest tide -----------------------------------------------------------------------------
+
+var _out := false
+var _tag: Node3D
+
+
+func _lowest() -> void:
+	var k: Vector3 = (beach.get("KNOLLS") as Array)[0]
+	_her_at(Vector2(-10.0, 34.0), Vector2(0.0, 160.0))
+	var you := Vector2(-7.6, 34.4)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(0.0, 160.0)))
+	_hang_tag()
+	await _scene([
+		{"from": _w(Vector2(-9.4, 29.2), 2.2), "to": _w(Vector2(-9.0, 30.2), 2.4), "look": _w(Vector2(-2.0, 90.0), 1.0), "time": 6.4, "fov": 52.0,
+			"call": func() -> void:
+				tide.call("go", LOWEST_AT, 13.0)
+				_snd("ride", _w(Vector2(-6, 60)), 2.0)
+				create_tween().tween_property(tide, "quiet", 0.86, 9.0)
+				create_tween().tween_property(beach, "chill", 0.55, 9.0)},
+		_close(0.75, 2.6, 34.0, 3.6, func() -> void:
+			her.express(&"oh", 0.2)
+			_after(0.4, func() -> void: say("never", "It's never gone out that far."))),
+		{"from": _w(Vector2(-26.0, 166.0), 7.0), "to": _w(Vector2(-14.0, 176.0), 6.0), "look": _w(Vector2(-2.0, 206.0), 3.0), "look_to": _w(Vector2(6.0, 253.0), 5.0), "time": 7.0, "fov": 50.0},
+	])
+	_out = true
+	her.express(&"worried", 0.3)
+	_send(Vector2(k.x - 1.6, k.y), Vector2(6.0, 250.0), 4.4)
+	_tune = &"hush"
+
+
+func _hang_tag() -> void:
+	if _tag != null:
+		_tag.queue_free()
+	_tag = _thing(&"moon", 0)
+	_root().add_child(_tag)
+	_tag.position = Vector3(TAG_AT.x, -5.75 + 1.72, TAG_AT.y)
+	_tag.rotation.y = PI
+
+
+var _said_far := false
+func _far_word(q: Vector2) -> void:
+	if _out and not _said_far and her != null and _to == Vector2.INF and _here(her).distance_to(q) < 9.0:
+		_said_far = true
+		bark("I don't go past here.", 3.4)
+		_after(4.6, func() -> void: bark("If it's empty, that's good.", 3.2))
+
+
+func _pull() -> void:
+	_busy = true
+	var o := Vector2(6.0, 246.0)
+	var tagp := _tag.global_position
+	ranch.call("_place_player", _w(TAG_AT + Vector2(0.3, -1.5), 0.05), beach.call("yaw_to", TAG_AT + Vector2(0.3, -1.5), TAG_AT))
+	var flow: MeshInstance3D = beach.get("color")
+	await _scene([
+		{"from": tagp + (_w(Vector2(-1.4, 0)) - _w(Vector2(0, 0))) * Vector3(1, 0, 1) + Vector3(-1.5, 0.15, 0), "look": tagp, "time": 3.6, "fov": 32.0, "dof": "look",
+			"call": func() -> void: _snd("tag", tagp, 0.0)},
+		{"from": _w(Vector2(0.0, 247.0), 1.9), "to": _w(Vector2(0.6, 247.6), 1.8), "look": _w(Vector2(4.6, 252.0), 1.6), "time": 2.2, "fov": 46.0,
+			"call": func() -> void:
+				_after(0.7, func() -> void:
+					_snd("pull", tagp, 6.0)
+					_tag.visible = false)},
+		# It stops. All of it, all at once, and it is very quiet.
+		{"from": _w(Vector2(6.0, 236.0), 3.0), "to": _w(Vector2(6.0, 238.0), 3.2), "look": _w(Vector2(6.0, 253.0), 5.4), "time": 3.8, "fov": 50.0,
+			"call": func() -> void:
+				_snd("gulp", _w(Vector2(6.0, 253.0), 3.0), 8.0)
+				tide.set("quiet", 1.0)
+				_after(0.5, func() -> void: flow.visible = false)},
+		# Out there, a white line, from one side of the world to the other.
+		{"from": _w(Vector2(-13.0, 246.0), 2.2), "to": _w(Vector2(-13.0, 247.0), 2.0), "look": _w(Vector2(-22.0, 330.0), 6.0), "time": 3.6, "fov": 40.0, "fov_to": 32.0,
+			"call": func() -> void:
+				tide.set("wall_h", 3.2)
+				tide.set("wall_z", 420.0)
+				tide.set("quiet", 0.0)
+				create_tween().tween_property(tide, "wall_z", 330.0, 3.6)
+				_after(0.6, func() -> void: _snd("bell", _w(Vector2(-2.0, 200.0), 2.0), 8.0))},
+		{"from": _w(Vector2(8.6, 240.5), 1.5), "look": _w(Vector2(3.8, 251.0), 1.3), "time": 1.6, "fov": 38.0, "shake": 0.10,
+			"call": func() -> void: _snd("burst", _w(Vector2(6.0, 250.0), 2.0), 6.0)},
+	])
+	_tag.queue_free()
+	_tag = null
+	ranch.call("_place_player", _w(o + Vector2(-2.0, -1.0), 0.05), beach.call("yaw_to", o, Vector2(0.0, 60.0)))
+	tide.set("wall_z", 283.0)
+	tide.set("wall_h", 3.0)
+	tide.set("wall_level", -0.45)
+	_have_moon()
+	running = true
+	outran = true
+	_out = false
+	_tune = &"stealth"
+	_her_at(Vector2(-10.0, 35.5), Vector2(0, 100))
+	her.express(&"oh", 0.0)
+
+
+## All the way back, and all of the sea behind her.
+func _run(delta: float) -> void:
+	if Cinematic.is_playing():
+		return
+	var z: float = (beach.call("here") as Vector2).y
+	var w: float = tide.get("wall_z")
+	var gap := w - z
+	var v := 5.0 if gap < 9.0 else lerpf(5.6, 10.0, clampf((gap - 9.0) / 16.0, 0.0, 1.0))
+	if not outran:
+		v = 21.0
+	w -= v * delta
+	tide.set("wall_z", w)
+	if w < 45.0:
+		running = false
+		_ashore()
+
+
+func _ashore() -> void:
+	_tune = &"hush"
+	tide.set("level", tide.get("wall_level"))
+	tide.set("wall_h", 0.0)
+	tide.call("go", float(tide.get("HIGH_AT")), 6.0)
+	_snd("splash", player.global_position, 4.0)
+	(beach.get("color") as Node3D).visible = true
+	create_tween().tween_property(beach, "chill", 0.0, 4.0)
+	_said_far = false
+	while bool(tide.get("carrying")):
+		await get_tree().process_frame
+	var made_it := outran
+	go_to(Step.CHOICE)
+	_ask(made_it)
+
+
+# --- 6: was there one -------------------------------------------------------------------------------
+
+func _ask(made_it := true) -> void:
+	_busy = true
+	await get_tree().create_timer(0.9).timeout
+	var you := Vector2(-8.0, 36.0)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(-11.0, 34.0)))
+	_her_at(Vector2(-10.4, 34.4), you)
+	await _scene([
+		_close(0.7, 2.6, 34.0, 3.2, func() -> void:
+			her.express(&"laugh" if made_it else &"happy", 0.1)
+			_after(0.2, func() -> void: say("ran" if made_it else "likes", "You outran the sea!" if made_it else "It likes you."))),
+		{"from": _w(you + Vector2(1.4, 2.6), 1.8), "to": _w(you + Vector2(1.2, 2.2), 1.7), "look": _w(you + Vector2(-1.2, -0.8), 1.1), "time": 2.6, "fov": 42.0,
+			"call": func() -> void: her.express(&"shy", 0.5)},
+		_close(-0.6, 2.3, 32.0, 5.6, func() -> void:
+			say("moon", "Was there one with a moon on it?")
+			_after(2.4, func() -> void: her.express(&"worried", 0.5))),
+		# What you have, and she has not seen.
+		{"time": 3.0, "fov": 34.0, "dof": "look", "ease": "hold", "setup": func() -> Dictionary:
+			var vis := player.get_node_or_null(^"Visuals") as Node3D
+			var at := (load_[0].n as Node3D).global_position if not load_.is_empty() else player.global_position + Vector3(0, 1.2, 0)
+			return {"from": at + (vis if vis != null else player as Node3D).global_basis.z.normalized() * 1.9 + Vector3(0, 0.9, 0), "look": at}},
+	])
+	_send(place_of(EMPTY) + Vector2(1.9, 1.9), Vector2(0, 80), 2.0)
+
+
+func _have_moon() -> void:
+	var t := _thing(&"moon", 0)
+	add_child(t)
+	_take(t, &"moon", 0)
+	load_[0].t = 1.0
+
+
+func _lay_moon() -> void:
+	if _moon_down != null:
+		return
+	_moon_down = _flat_card(&"bch_moon_tag", place_of(EMPTY))
+	var l := _writing("Moondancer", 0.62)
+	_root().add_child(l)
+	var q := Vector2(-17.0, 35.4)
+	l.position = Vector3(q.x, float(beach.call("h", q.x, q.y)) + 0.06, q.y)
+	_moon_name = l
+
+
+var _moon_down: Node3D
+var _moon_name: Label3D
+
+
+## Into the place that was kept for it.
+func _show_her() -> void:
+	_busy = true
+	var e := place_of(EMPTY)
+	for l in load_:
+		(l.n as Node3D).queue_free()
+	load_.clear()
+	set_flag("beach_laid")
+	set_flag("beach_done")
+	set_v("beach_day", _day)
+	set_v("beach_step", int(Step.DONE))
+	step = Step.DONE
+	_lay_moon()
+	_moon_name.modulate.a = 0.0
+	_her_at(e + Vector2(0.15, 1.75), e)
+	var you := e + Vector2(2.3, 0.5)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, e))
+	var nm := Vector2(-17.0, 35.4)
+	await _scene([
+		{"from": _w(e + Vector2(0.5, -1.7), 1.9), "to": _w(e + Vector2(0.4, -1.4), 1.7), "look": _w(e, 0.05), "time": 3.8, "fov": 40.0,
+			"call": func() -> void: _snd("tag", _w(e), 3.0)},
+		_close(0.6, 2.3, 32.0, 4.6, func() -> void:
+			her.express(&"oh", 0.0)
+			_after(1.2, func() -> void: her.express(&"sad", 0.8))),
+		_close(-0.6, 2.4, 32.0, 4.6, func() -> void:
+			say("lovely", "I told her it was lovely there.")),
+		# She writes it where the water does not come.
+		{"from": _w(nm + Vector2(4.4, -4.4), 2.2), "to": _w(nm + Vector2(2.6, -4.2), 2.3), "look": _w(nm, 0.1), "time": 6.0, "fov": 46.0,
+			"call": func() -> void:
+				_her_at(nm + Vector2(0.4, -1.7), nm + Vector2(0, 3.0))
+				for i in 5:
+					_after(0.3 + 0.7 * i, func() -> void: _snd("write", her.global_position, 5.0))
+				_moon_name.create_tween().tween_property(_moon_name, "modulate:a", 0.9, 3.8)},
+		_close(0.65, 2.4, 33.0, 4.0, func() -> void:
+			her.express(&"shy", 0.5)
+			_after(0.4, func() -> void: say("stays", "That one stays."))),
+		{"from": _w(nm + Vector2(-3.2, -8.0), 2.0), "to": _w(nm + Vector2(-3.4, -8.8), 2.4), "look": _w(nm + Vector2(1.0, 20.0), 2.2), "time": 5.0, "fov": 46.0,
+			"call": func() -> void:
+				her.face(_w(Vector2(0, 90)))
+				_after(1.2, func() -> void: say("walk", "Can I walk back with you?"))},
+	])
+	tide.call("let_run")
+	her.express(&"neutral", 0.4)
+	lay()
+
+
+## Or back to the sea with it, and she never knows. She is so glad.
+func _let_go() -> void:
+	_busy = true
+	var q: Vector2 = beach.call("here")
+	var t: Node3D = load_[0].n
+	load_.clear()
+	set_flag("beach_done")
+	set_v("beach_day", _day)
+	set_v("beach_step", int(Step.DONE))
+	step = Step.DONE
+	var out := _w(q + Vector2(0.4, 7.0))
+	out.y = (beach.get("o") as Vector3).y + float(tide.get("level")) + 0.04
+	tide.set("gentle", true)
+	tide.set("hold", clampf(inverse_lerp(float(tide.get("LOW_AT")), float(tide.get("HIGH_AT")), float(tide.get("level"))), 0.0, 1.0))
+	await _scene([
+		{"from": _w(q + Vector2(1.8, -2.8), 2.0), "to": _w(q + Vector2(1.4, -2.4), 1.9), "look": _w(q + Vector2(0, 3.0), 0.6), "time": 3.4, "fov": 46.0,
+			"call": func() -> void:
+				var a := t.global_position
+				var tw := t.create_tween()
+				tw.tween_method(func(k: float) -> void:
+					t.global_position = a.lerp(out, k) + Vector3(0, sin(PI * k) * 1.8, 0)
+					t.rotation = Vector3(-1.4 - TAU * (1.0 - k), 0.4, 0.0), 0.0, 1.0, 0.8)
+				tw.tween_callback(func() -> void: _snd("splash", out, -6.0))
+				tw.tween_property(t, "global_position", out + Vector3(9.0, 0, 1.0), 9.0)},
+		{"from": out + Vector3(-1.6, 0.7, 0.5), "to": out + Vector3(-1.0, 0.7, 0.4), "look": out + Vector3(1.6, 0.05, 0.1), "look_to": out + Vector3(4.0, 0.05, 0.3), "time": 3.8, "fov": 40.0},
+		_close(0.7, 2.6, 34.0, 4.8, func() -> void:
+			var by := q + Vector2(2.2, -2.2)
+			ranch.call("_place_player", _w(q, 0.05), beach.call("yaw_to", q, by))
+			_her_at(by, q)
+			her.express(&"worried", 0.0)
+			_after(0.4, func() -> void: say("nothing", "Nothing?"))
+			_after(2.0, func() -> void: her.express(&"neutral", 0.3))),
+		_close(-0.6, 2.3, 32.0, 6.4, func() -> void:
+			her.express(&"happy", 0.4)
+			say("good2", "Good.")
+			_after(1.9, func() -> void: say("still", "Then she's still having fun."))),
+		{"from": _w(q + Vector2(2.4, -6.4), 2.0), "to": _w(q + Vector2(2.6, -7.2), 2.3), "look": _w(q + Vector2(0.8, 24.0), 2.2), "time": 4.2, "fov": 46.0,
+			"call": func() -> void: her.face(_w(q + Vector2(0, 60)))},
+	])
+	t.queue_free()
+	tide.set("hold", NAN)
+	tide.set("gentle", false)
+	tide.call("let_run")
+	her.express(&"happy", 0.4)
+	lay()
+
+
+# --- after ------------------------------------------------------------------------------------------
+
+const FINDS: Array[StringName] = [&"shell", &"conch", &"starfish", &"hat"]
+## Every day the sea has left four things. If the moon went back to it, one of them is that, until it is
+## laid where it belongs.
+func _today() -> void:
+	if int(get_v("beach_found_day", -1)) != _day:
+		set_v("beach_found_day", _day)
+		set_v("beach_found", 0)
+	var got := int(get_v("beach_found", 0))
+	for i in 4:
+		if got & (1 << i):
+			continue
+		var at := spot(_day, i)
+		var moon := i == 3 and not flag("beach_laid") and _day > int(get_v("beach_day", 0))
+		_bury(&"moon" if moon else FINDS[(_day + i) % 4], at, i)
+
+
+## Where the sea leaves one, that day: clear of the wreck and the humps.
+static func spot(day: int, i: int) -> Vector2:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(day * 7 + i * 131)
+	return Vector2(r.randf_range(-30.0, 12.0), 60.0 + 17.0 * i + r.randf_range(-5.0, 5.0))
+
+
+func _worth(f: Dictionary, it: Node3D) -> void:
+	var n := 8 + 3 * int(f.id)
+	set_v("beach_found", int(get_v("beach_found", 0)) | (1 << int(f.id)))
+	ranch.get("_economy").call("grant", n)
+	ranch.call("_toast", "+%d bits" % n)
+	var tw := it.create_tween()
+	tw.tween_property(it, "global_position", it.global_position + Vector3(0, 1.7, 0), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(it, "rotation:y", it.rotation.y + TAU, 0.9)
+	tw.tween_property(it, "scale", Vector3.ONE * 0.01, 0.2)
+	tw.tween_callback(it.queue_free)
+
+
+## By the arch, on the valley's side of it: she is yours as soon as there is room behind you.
+func _give_her() -> void:
+	var hunt: Object = ranch.get("hunt")
+	var spawner: Object = ranch.get("spawner")
+	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
+		return
+	var guest: Node3D = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % who()), {}, player.global_position + Vector3(1.6, 0.1, 0.8), 4.0)
+	if guest == null:
+		return
+	set_flag("beach_hers")
+	if her != null:
+		her.visible = false
+	Bark.pop(guest, "I can hear it from here." if flag("beach_laid") else "I'll look again tomorrow.", 3.4, HER)
+	(func() -> void: hunt.call("_win", guest)).call_deferred()
+
+
+func _turned(coming_in: bool) -> void:
+	if coming_in and step in [Step.FIRST, Step.CRABS] and not _busy and not flag("beach_heard"):
+		set_flag("beach_heard")
+		if her != null:
+			Bark.pop(player, "That's the bell! Get up high!", 3.0, HER)
+
+
+# --- E ----------------------------------------------------------------------------------------------
+
+func _dig_near() -> Dictionary:
+	var q: Vector2 = beach.call("here")
+	for f in finds:
+		if (f.at as Vector2).distance_to(q) < 2.1:
+			return f
+	return {}
+
+
+func _gap_near() -> Dictionary:
+	var q: Vector2 = beach.call("here")
+	var best := {}
+	var far := 2.7
+	for b in banks:
+		var d: float = (b.at as Vector2).distance_to(q)
+		if int(b.pats) < PATS and d < far:
+			far = d
+			best = b
+	return best
+
+
+func offer(from: Vector3) -> String:
+	if _busy or Cinematic.is_playing():
+		return ""
+	if not bool(beach.get("inside")):
+		if not is_open() and _day >= FROM_DAY and box != null and Vector2(from.x - box.global_position.x, from.z - box.global_position.z).length() < 3.6:
+			return "Pay %d bits" % TOLL
+		return ""
+	if not _laid or bool(tide.get("carrying")):
+		return ""
+	if not _dig_near().is_empty():
+		return "Dig"
+	var q: Vector2 = beach.call("here")
+	match step:
+		Step.CASE:
+			if _case_near():
+				return "Grab it"
+		Step.BANK:
+			if _bank_on and not _gap_near().is_empty():
+				return "Pack sand"
+		Step.LOWEST:
+			if _out and _tag != null and q.distance_to(TAG_AT) < 3.0:
+				return "Pull it out"
+		Step.CHOICE:
+			if q.distance_to(place_of(EMPTY)) < 3.4:
+				return "Show her"
+			if q.y > 38.0 and float(tide.call("depth", q.x, q.y + 1.6)) > 0.0:
+				return "Give it to the sea"
+	return ""
+
+
+func use() -> bool:
+	match offer(player.global_position):
+		"":
+			return false
+		"Dig":
+			_dig(_dig_near())
+		"Grab it":
+			var c := _case
+			_case = null
+			c.reparent(self)
+			_snd("pull", c.global_position, 3.0)
+			_take(c, &"case", 0)
+		"Pack sand":
+			_pat(_gap_near())
+		"Pull it out":
+			_pull()
+		"Show her":
+			_show_her()
+		"Give it to the sea":
+			_let_go()
+		_:
+			return pay()
+	return true
+
+
+func _snd(id: String, at: Vector3, db := 0.0) -> void:
+	tide.call("snd", id, at, db)
+
+
+var _grain: BoxMesh
+func _sand_up(at: Vector3, n: int) -> void:
+	if _grain == null:
+		_grain = BoxMesh.new()
+		_grain.size = Vector3.ONE * 0.09
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.93, 0.74, 0.50)
+		_grain.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = _grain
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = n
+	p.lifetime = 0.6
+	p.direction = Vector3.UP
+	p.spread = 40.0
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 3.4
+	p.gravity = Vector3(0, -10.0, 0)
+	p.scale_amount_min = 0.5
+	p.angular_velocity_max = 400.0
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
