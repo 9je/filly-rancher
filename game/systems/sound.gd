@@ -66,6 +66,9 @@ const ZONE_STRIP := &"strip"
 const ZONE_CASINO := &"casino"
 ## The deep Everfree (world/deep_everfree.gd): under the canopy the valley's own beds are not heard.
 const ZONE_WOOD := &"wood"
+## Under the hill (world/rainbow_factory.gd): it brings its own beds (world/factory_sound.gd), and nothing
+## of the valley is heard there.
+const ZONE_FACTORY := &"factory"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -492,6 +495,7 @@ const ZONE_BEDS: Dictionary = {
 		{"id": &"bed_night_insects", "volume_db": -12.0},
 		{"id": &"bed_night_owl", "volume_db": -9.0},
 	],
+	ZONE_FACTORY: [],
 }
 
 
@@ -946,7 +950,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone != ZONE_WOOD else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY] else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))

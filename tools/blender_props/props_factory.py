@@ -8,7 +8,7 @@ def _arc(cx, cy, r, a0, a1, n):
 
 
 def _bolt(p, at, r=.07, rot=(90, 0, 0), key="steel"):
-    p.lathe(key, [(r, 0), (r, r * .5), (r * .6, r * .9), (0, r * .9)], 6, at, rot)
+    p.lathe(key, [(r, 0), (r * .8, r * .8), (0, r * .9)], 6, at, rot)
 
 
 def _stripes(p, x0, x1, y, z, h, d, n, rot=0):
@@ -251,30 +251,30 @@ def _():
 
 @model("fac_press")
 def _():
-    """THE PRESS, 8 wide, 4.6 deep, 13 high, standing over a belt that runs along z with its top at 1.3.
+    """THE PRESS, 8 wide, 5.2 deep, 13 high, standing over a belt that runs along z with its top at 1.3.
     Parts: Frame, Ram (its face is its origin; the game moves it from 5.2 down to 1.42), Beacon."""
     p = Part("Frame", sharp=36)
     # Two frames, front and back, each a pair of swelling iron legs.
     leg = [(1.95, 0), (4.0, 0), (4.0, .5), (3.75, 1.2), (3.35, 3.4), (3.4, 6.0), (3.75, 7.5), (3.95, 8.4), (2.2, 8.4),
            (2.55, 7.3), (2.72, 6.0), (2.68, 3.4), (2.5, 1.6), (2.15, .8), (1.95, .5)]
-    for z in (-1.75, 1.75):
+    # They stand wide apart: from the walk beside it you look between them, straight at the bite.
+    for z in (-2.2, 2.2):
         for s in (-1, 1):
-            p.plate("gun", [(s * x, y) for x, y in leg], .62, (0, 0, z), bevel=.09)
+            p.plate("gun", [(s * x, y) for x, y in leg], .5, (0, 0, z), bevel=.09)
             inner = [(2.95, 2.0), (3.25, 2.0), (3.12, 3.6), (3.15, 5.8), (3.3, 6.9), (2.95, 6.9), (2.9, 5.8), (2.88, 3.6)]
             for f in (-1, 1):
-                p.plate("maroon", [(s * x, y) for x, y in inner], .05, (0, 0, z + f * .315), bevel=.015)
-            p.box("gun_d", (2.3, .42, 1.0), (s * 2.98, .2, z), bevel=.06)
+                p.plate("maroon", [(s * x, y) for x, y in inner], .05, (0, 0, z + f * .255), bevel=.015)
+            p.box("gun_d", (2.3, .42, .8), (s * 2.98, .2, z), bevel=.06)
             for x in (2.15, 3.8):
                 for f in (-1, 1):
-                    _bolt(p, (s * x, .42, z + f * .32), .12, (0, 0, 0))
+                    _bolt(p, (s * x, .42, z + f * .26), .11, (0, 0, 0))
     for s in (-1, 1):
-        for y in (2.6, 5.4):
-            p.box("gun_d", (.42, .5, 3.2), (s * 3.02, y, 0), bevel=.05)
+        p.box("gun_d", (.42, .5, 4.0), (s * 3.1, 7.0, 0), bevel=.05)
         # The bright guide columns the head rides on.
-        for z in (-1.15, 1.15):
-            p.lathe("steel", [(.24, .9), (.24, 8.3)], 14, (s * 2.05, 0, z))
+        for z in (-1.62, 1.62):
+            p.lathe("steel", [(.2, .9), (.2, 8.3)], 14, (s * 2.05, 0, z))
             for y in (1.1, 7.9):
-                p.lathe("gold_d", [(.24, 0), (.36, .03), (.36, .22), (.24, .25)], 14, (s * 2.05, y, z))
+                p.lathe("gold_d", [(.2, 0), (.32, .03), (.32, .22), (.2, .25)], 14, (s * 2.05, y, z))
     # The anvil, and the lip it drains by.
     p.box("gun_d", (3.2, 1.0, 3.7), (0, .5, 0), bevel=.08, taper=.96)
     for x in (-1, 0, 1):
@@ -284,16 +284,16 @@ def _():
         p.beam("gun_l", (1.45, 1.02, z), (5.7, .22, z), .1, .34, .03)
     p.beam("gun_d", (1.45, .82, 0), (5.7, .04, 0), .08, 1.1, .02)
     # The crown: a great red casting with a brass belt, a heart in the middle of it.
-    p.box("maroon", (8.0, 2.1, 4.5), (0, 9.35, 0), bevel=.42, seg=3)
-    p.box("gun_d", (8.16, .3, 4.66), (0, 8.42, 0), bevel=.1)
-    p.box("gold_d", (8.1, .16, 4.6), (0, 10.0, 0), bevel=.06)
+    p.box("maroon", (8.0, 2.1, 5.1), (0, 9.35, 0), bevel=.42, seg=3)
+    p.box("gun_d", (8.16, .3, 5.26), (0, 8.42, 0), bevel=.1)
+    p.box("gold_d", (8.1, .16, 5.2), (0, 10.0, 0), bevel=.06)
     for f in (-1, 1):
-        p.disc("gun_d", .98, .14, (0, 9.25, f * 2.22), (90 * f, 0, 0), 26, .04)
-        p.ring("gold", .95, .09, (0, 9.25, f * 2.36), (90, 0, 0), 26, 7)
-        p.plate("sun", heart_pts(.86, 20), .14, (0, 9.25, f * 2.4), (0, 0 if f > 0 else 180, 0), bevel=.05)
+        p.disc("gun_d", .98, .14, (0, 9.25, f * 2.52), (90 * f, 0, 0), 26, .04)
+        p.ring("gold", .95, .09, (0, 9.25, f * 2.66), (90, 0, 0), 26, 7)
+        p.plate("sun", heart_pts(.86, 20), .14, (0, 9.25, f * 2.7), (0, 0 if f > 0 else 180, 0), bevel=.05)
         for s in (-1, 1):
             for k in range(3):
-                _bolt(p, (s * (1.7 + .75 * k), 9.4, f * 2.26), .13, (90 * f, 0, 0), "gold")
+                _bolt(p, (s * (1.7 + .75 * k), 9.4, f * 2.56), .13, (90 * f, 0, 0), "gold")
     # The cylinder over it, its hoses.
     p.lathe("steel", [(1.25, 10.35), (1.25, 10.6), (1.05, 10.7), (1.05, 12.0), (1.2, 12.1), (1.2, 12.4), (.95, 12.75), (.4, 13.0), (0, 13.05)], 24)
     for y in (11.05, 11.6):
@@ -308,9 +308,9 @@ def _():
     for f in (-1, 1):
         for s in (-1, 1):
             R = (90 * f, 0, 0)
-            p.disc("gold_d", .34, .1, (s * 3.42, 2.55, f * 2.05), R, 20, .03)
-            p.disc("paper", .28, .02, (s * 3.42, 2.55, f * 2.15), R, 20, .005)
-            z = f * 2.185
+            p.disc("gold_d", .34, .1, (s * 3.42, 2.55, f * 2.44), R, 20, .03)
+            p.disc("paper", .28, .02, (s * 3.42, 2.55, f * 2.54), R, 20, .005)
+            z = f * 2.575
             for k in range(7):
                 a = math.radians(-120 + 40 * k)
                 p.box("red" if k > 4 else "black", (.03, .07, .012), (s * 3.42 + .2 * math.sin(a), 2.55 + .2 * math.cos(a), z), (0, 0, -math.degrees(a)), .002)
@@ -324,9 +324,9 @@ def _():
     for f in (-1, 1):
         _stripes(r, -1.62, 1.62, 1.02, f * 1.72, .26, .12, 9)
     for s in (-1, 1):
-        for z in (-1.15, 1.15):
-            r.lathe("gun_d", [(.25, 1.0), (.42, 1.0), (.42, 1.7), (.25, 1.7)], 14, (s * 2.05, 0, z))
-            r.box("gun_d", (.5, .42, .4), (s * 1.75, 1.35, z), bevel=.05)
+        for z in (-1.62, 1.62):
+            r.lathe("gun_d", [(.21, 1.0), (.36, 1.0), (.36, 1.7), (.21, 1.7)], 14, (s * 2.05, 0, z))
+            r.box("gun_d", (.5, .42, .36), (s * 1.72, 1.35, z * .97), bevel=.05)
     # The face: rows of blunt teeth. Stained.
     for i in range(6):
         for j in range(7):
@@ -540,7 +540,7 @@ def _():
             p.box("stone_dd" if (i + j) % 2 else "gun_l", (1.95, .1, 1.95), c, bevel=.02)
             for a in (-.85, .85):
                 for b in (-.85, .85):
-                    p.lathe("gun_d", [(.05, 0), (.03, .015), (0, .015)], 6, (c[0] + a, 0, c[2] + b))
+                    p.lathe("gun_d", [(.05, 0), (0, .014)], 6, (c[0] + a, 0, c[2] + b))
     return [p]
 
 
@@ -988,4 +988,212 @@ def _():
         p.box(["black_l", "rubber", "rubber_l"][i % 3], (.37, 3.1, .035), (x, -1.58, .03 * (i % 2) - .015), (0, 0, .4 * ((i % 3) - 1)), .012)
         for a in (-.1, .1):
             _bolt(p, (x + a, -.12, .03 * (i % 2) + .005), .025)
+    return [p]
+
+
+@model("fac_press_shade")
+def _():
+    """Only the shadows of fac_press see this: the Frame's outline in a few boxes, and the Ram's."""
+    p, r = Part("Frame"), Part("Ram")
+    for z in (-2.2, 2.2):
+        for s in (-1, 1):
+            p.box("gun", (.9, 8.4, .5), (s * 3.05, 4.2, z), bevel=0)
+    p.box("gun", (3.2, 1.0, 3.7), (0, .5, 0), bevel=0)
+    p.box("gun", (8.0, 2.0, 5.1), (0, 9.35, 0), bevel=0)
+    p.lathe("gun", [(1.1, 10.3), (1.1, 12.6), (0, 12.6)], 8)
+    r.box("gun", (3.3, 1.6, 3.6), (0, .8, 0), bevel=0)
+    r.lathe("gun", [(.82, 1.5), (.82, 7.2)], 8)
+    return [p, r]
+
+
+@model("fac_jar_far")
+def _():
+    """fac_jar as it looks through a doorway, 10 m off and more. Parts: Lid, Liquid."""
+    p, l = Part("Lid", sharp=60), Part("Liquid")
+    p.lathe("cream", [(.13, .32), (.09, .43), (0, .44)], 6)
+    l.lathe("tint", [(.125, .02), (.151, .13), (.13, .29)], 6)
+    return [p, l]
+
+
+# --- outside: Sunny Acres from behind (game/world/sunny_back.gd) ----------------------------------
+
+BANDS = ["red", "carrot", "sun", "cactus", "water", "violet"]
+
+
+def _pipe_mouth(p, x, y, z, rot, r=.3):
+    """A collar where a pipe goes through something."""
+    p.lathe("gun_d", [(r + .02, 0), (r + .2, 0), (r + .2, .1), (r + .02, .14)], 16, (x, y, z), rot)
+    for k in range(6):
+        a = math.tau * k / 6
+        if rot[0]:
+            _bolt(p, (x + math.cos(a) * (r + .11), y + math.sin(a) * (r + .11), z + .09), .04)
+        else:
+            _bolt(p, (x + math.cos(a) * (r + .11), y + .09, z + math.sin(a) * (r + .11)), .04, (0, 0, 0))
+
+
+@model("sunny_back")
+def _():
+    """The back of Sunny Acres Homes, facing +z, 11.6 wide; the plate's face is z 0, the lawn y 0, the
+    house's own wall about .5 behind. A loading door at x 1.7 (3.2 by 3.0), three pipes at the left that
+    dive into the lawn 2.5 out, and the timbers that hold the front up. Parts: Wall, Door, Glow, Timber, Pipes."""
+    w = Part("Wall", sharp=36)
+    # Plates, a little crooked, lapped like shingles, between posts of the house's own brown timber.
+    import random
+    r = random.Random(4)
+    cols = [-5.45, -4.1, -2.75, -1.4, -.1, 3.5, 4.55, 5.6]
+    for i in range(len(cols) - 1):
+        x0, x1 = cols[i], cols[i + 1]
+        top = 4.95 if x1 <= 0 else 4.2
+        rows = [0, 1.55, 3.05, top] if i != 4 else [3.9, top]
+        for k in range(len(rows) - 1):
+            y0, y1 = rows[k], rows[k + 1]
+            if y1 - y0 < .1:
+                continue
+            key = ["gun_l", "cloud_g", "gun_l", "cloud_gd"][(i * 3 + k * 5 + (i == 2)) % 4]
+            w.box(key, (x1 - x0 + .07, y1 - y0 + .07, .1), ((x0 + x1) / 2, (y0 + y1) / 2, .02 * ((i + k) % 2)), (0, 0, r.uniform(-.5, .5)), .025)
+            z = .07 + .02 * ((i + k) % 2)
+            n = max(2, round((x1 - x0) / .42))
+            for a in range(n):
+                for y in (y0 + .13, y1 - .13):
+                    _bolt(w, (x0 + .13 + (x1 - x0 - .26) * a / (n - 1), y, z), .042)
+    # A streak under some of the seams.
+    for x, y, h, c in ((-4.5, 3.0, .7, "gun_d"), (-1.9, 1.5, .5, "gun_d"), (4.8, 3.0, .9, "gun_d"), (-3.1, 4.6, .8, "gun_d"), (4.05, 1.4, .6, "blood_d")):
+        w.plate(c, [(-.09, 0), (.09, 0), (.05, -h * .7), (0, -h), (-.04, -h * .6)], .012, (x, y, .105), bevel=0)
+    w.box("gun_d", (11.2, .26, .2), (.08, .1, .04), bevel=.05)
+    w.box("gun_d", (5.5, .16, .22), (-2.75, 4.98, .03), bevel=.04)
+    w.box("gun_d", (5.7, .16, .22), (2.8, 4.22, .03), bevel=.04)
+    # The two ends, cut open: what the wall is made of. Paint, plaster, studs, plate.
+    for s, x, h in ((-1, -5.5, 4.9), (1, 5.65, 4.15)):
+        w.box("cream", (.06, h, .1), (x, h / 2, -.52), bevel=.01)
+        w.box("mahog", (.16, h, .2), (x + s * .02, h / 2, -.36), bevel=.03)
+        w.box("mahog", (.2, h + .04, .16), (x + s * .02, h / 2, .02), bevel=.03)
+        for k in range(4):
+            w.box("wood_d", (.12, .12, .5), (x, .3 + (h - .6) * k / 3, -.22), bevel=.015)
+
+    # The loading door. The factory's own iron doorway, and a rolling shutter not quite down.
+    d = Part("Door", sharp=38)
+    # On their own: scenes fold away whatever part's box lies before the lens, and the door must not go with them.
+    ruts = Part("Ruts", sharp=38)
+    X = 1.7
+    for s in (-1, 1):
+        d.box("gun", (.46, 3.3, .56), (X + s * 1.8, 1.65, .2), bevel=.07)
+        d.box("gun_d", (.62, .36, .74), (X + s * 1.8, .18, .22), bevel=.05)
+        d.box("gun_l", (.12, 3.0, .64), (X + s * 1.6, 1.55, .2), bevel=.03)
+        for y in (.75, 1.5, 2.25, 2.95):
+            _bolt(d, (X + s * 1.88, y, .48), .055)
+        d.disc("gun_d", .17, .1, (X + s * 1.8, 3.5, .46), (90, 0, 0), 12, .02)
+        d.ball("lamp_red", .125, (X + s * 1.8, 3.5, .54), seg=10, rings=7)
+    d.box("gun", (4.2, .66, .6), (X, 3.52, .16), bevel=.1)
+    _stripes(d, X - 1.42, X + 1.42, 3.52, .2, .36, .6, 8)
+    # The roll it winds up on.
+    d.lathe("gun_l", [(.0, -1.5), (.24, -1.5), (.24, 1.5), (0, 1.5)], 14, (X, 3.05, .2), (0, 0, 90))
+    for k in range(9):
+        d.box("maroon" if k % 2 else "maroon_d", (3.1, .29, .1), (X, .5 + .285 * k, .12 + .02 * (k % 2)), bevel=.035)
+    d.box("gun_d", (3.14, .14, .16), (X, .34, .13), bevel=.03)
+    for s in (-1, 1):
+        d.tube("steel", [(X + s * .5 - .12, .36, .2), (X + s * .5 - .1, .36, .3), (X + s * .5 + .1, .36, .3), (X + s * .5 + .12, .36, .2)], .022, 6, 3)
+    # The heart that is on the front, on the presses, and here.
+    d.plate("sun", heart_pts(.62, 20), .05, (X, 1.72, .19), bevel=.02)
+    # The step, its edge, and where the wheels go.
+    d.box("gun", (4.6, .12, 2.1), (X, .02, 1.45), bevel=.03)
+    for k in range(6):
+        d.box("gun_l", (.6, .02, 1.7), (X - 1.8 + .72 * k, .085, 1.4), bevel=.008)
+    _stripes(d, X - 2.2, X + 2.2, .05, 2.48, .1, .1, 11)
+    for s in (-1, 1):
+        # Two ruts in the lawn, the color of the valley's own paths, worn thin at the end.
+        L, R = [], []
+        for k in range(13):
+            z, u = 2.5 + .42 * k, k / 12
+            c = .10 * math.sin(k * .9 + s) + .5 * u * u
+            w2 = (.19 + .035 * math.sin(k * 2.1 + 2 * s)) * (1 - .75 * u ** 3)
+            L.append((s * .92 + c - w2, z))
+            R.append((s * .92 + c + w2, z))
+        ruts.plate("sand", [(X + x, z) for x, z in L + R[::-1]], .03, (0, .008, 0), (90, 0, 0), bevel=0)
+
+    g = Part("Glow", sharp=30)
+    g.box("lamp_red", (3.0, .3, .04), (X, .2, .02), bevel=0)
+
+    # What holds the front up: raw boards and sandbags, as in the hallway.
+    t = Part("Timber", sharp=40)
+    for x, top in ((-5.05, 4.5), (-.72, 4.4), (5.0, 3.75)):
+        t.beam("wood_dd", (x, 0, 2.15), (x, top, .12), .2)
+        t.beam("wood_d", (x, .25, .1), (x, 1.75, 1.32), .13)
+        t.box("wood_d", (.44, .1, .7), (x, .05, 2.1), bevel=.02)
+        t.box("wood", (.5, .5, .1), (x, top - .06, .14), bevel=.02)
+        for q in (-.13, .13):
+            _bolt(t, (x + q, top + .06, .19), .035, (90, 0, 0), "gun_d")
+        for q, y in ((-.24, .13), (.24, .13), (0, .34)):
+            t.ball("sand_d" if q else "sand", (.31, .15, .22), (x + q, y - (.1 if not q else 0), 2.42), (0, 20 * (q > 0) - 10, 0), seg=10, rings=7)
+
+    q = Part("Pipes", sharp=40)
+    for k, (x, y, band) in enumerate(((-4.35, 2.75, "red"), (-3.35, 2.15, "sun"), (-2.35, 1.55, "water"))):
+        z = 2.35 - .28 * k
+        q.tube("gun" if k != 1 else "gun_l", [(x, y, .02), (x, y, z - .75), (x, y - .1, z - .3), (x, y - .4, z - .04), (x, y - .85, z), (x, -.1, z)], .3, 14, 3)
+        _pipe_mouth(q, x, y, .05, (90, 0, 0))
+        _pipe_mouth(q, x, .1, z, (0, 0, 0))
+        q.box("stone", (1.0, .16, 1.0), (x, .03, z), bevel=.05)
+        for at in (.62, 1.02):
+            q.lathe("gold_d", [(.31, -.05), (.37, -.05), (.37, .05), (.31, .05)], 14, (x, y, at), (90, 0, 0))
+        # A window in it: what goes by.
+        q.lathe(band, [(.3, -.17), (.34, -.17), (.34, .17), (.3, .17)], 14, (x, y, .82), (90, 0, 0))
+        # And one standing, where you see it from the lawn.
+        for at in (.55, .95):
+            q.lathe("gold_d", [(.31, -.05), (.37, -.05), (.37, .05), (.31, .05)], 14, (x, at, z))
+        q.lathe(band, [(.3, -.16), (.34, -.16), (.34, .16), (.3, .16)], 14, (x, .75, z))
+    q.ring("red", .24, .04, (-3.35, 2.62, 1.32), (0, 0, 0), 16, 6)
+    q.lathe("gun_d", [(.04, 0), (.04, .42)], 8, (-3.35, 2.2, 1.32))
+    for a in (0, 60, 120):
+        q.beam("red", (-3.35 - .23 * math.cos(math.radians(a)), 2.62, 1.32 - .23 * math.sin(math.radians(a))), (-3.35 + .23 * math.cos(math.radians(a)), 2.62, 1.32 + .23 * math.sin(math.radians(a))), .035)
+    return [w, d, g, t, q, ruts]
+
+
+@model("sunny_stack")
+def _():
+    """The thin chimney behind Sunny Acres, 15.4 high, its foot at the origin, stays to the wall toward -z."""
+    p = Part("Stack", sharp=36)
+    p.box("stone", (1.1, .3, 1.1), (0, .1, 0), bevel=.06)
+    p.lathe("gun_d", [(.46, .2), (.46, .9), (.3, 1.25), (.3, 1.3)], 14)
+    for k in range(6):
+        y0, y1 = 1.2 + 2.3 * k, 3.5 + 2.3 * k
+        p.lathe(["gun_l", "cloud_g"][k % 2], [(.27 - .012 * k, y0), (.258 - .012 * k, y1)], 14)
+        p.lathe("gun_d", [(.27 - .012 * k, y1 - .08), (.33 - .012 * k, y1 - .06), (.33 - .012 * k, y1 + .06), (.27 - .012 * k, y1 + .08)], 14)
+    p.lathe("maroon", [(.205, 13.7), (.215, 13.7), (.215, 14.5), (.205, 14.5)], 14)
+    p.lathe("gun_d", [(.2, 14.9), (.3, 15.0), (.3, 15.2), (.2, 15.25), (.0, 15.1)], 14)
+    for y, x in ((3.4, 0), (8.0, 0)):
+        p.lathe("gold_d", [(.27, y - .07), (.34, y - .07), (.34, y + .07), (.27, y + .07)], 14)
+        for s in (-1, 1):
+            p.beam("gun_d", (s * .2, y, -.15), (s * .55, y - .25, -1.5), .07)
+    # Rungs nobody should climb, and a little door at the foot, its edge still warm.
+    for k in range(9):
+        p.tube("gun_d", [(-.13, 1.7 + .42 * k, .25), (-.13, 1.7 + .42 * k, .38), (.13, 1.7 + .42 * k, .38), (.13, 1.7 + .42 * k, .25)], .02, 5, 2)
+    p.box("maroon_d", (.44, .42, .08), (0, .62, .45), bevel=.03)
+    p.box("lamp_red", (.36, .05, .03), (0, .38, .47), bevel=0)
+    return [p]
+
+
+@model("sunny_hill")
+def _():
+    """Where the three pipes go: out of the lawn and into the hill. A mouth of iron 4.4 wide, facing +z; the
+    pipes come up 3.2 in front of it. The hill covers what is behind z 0."""
+    p = Part("Mouth", sharp=38)
+    ring = [(-2.3, -1.5), (-2.3, 1.4), (-1.75, 2.35), (-.8, 2.75), (.8, 2.75), (1.75, 2.35), (2.3, 1.4), (2.3, -1.5)]
+    p.plate("gun_d", ring, .5, (0, 0, -.1), bevel=.1)
+    for i in range(len(ring) - 1):
+        a, b = ring[i], ring[i + 1]
+        p.beam("gun_l", (a[0], a[1], .1), (b[0], b[1], .1), .34, .5, .05)
+        _bolt(p, (a[0], a[1], .36), .08)
+    _stripes(p, -.9, .9, 2.42, .2, .26, .1, 6)
+    for k, band in enumerate(("red", "sun", "water")):
+        x = -1.25 + 1.25 * k
+        p.tube("gun" if k != 1 else "gun_l", [(x, .95, .05), (x, .95, 2.3), (x, .8, 2.75), (x, .45, 2.98), (x, -.9, 3.0)], .3, 14, 3)
+        _pipe_mouth(p, x, .95, .16, (90, 0, 0))
+        q = .95
+        for at in (1.2, 1.7):
+            p.lathe("gold_d", [(.31, -.05), (.37, -.05), (.37, .05), (.31, .05)], 14, (x, q, at), (90, 0, 0))
+        p.lathe(band, [(.318, -.19), (.33, -.19), (.33, .19), (.318, .19)], 14, (x, q, 1.45), (90, 0, 0))
+    # The slope is a gentle one: rocks are heaped over the back of it.
+    rng = random.Random(6)
+    for x, y, z, r_ in ((-2.8, .1, .3, .8), (2.85, .0, .3, .9), (-2.4, -.1, 1.25, .42), (2.6, -.1, 1.3, .38), (-2.1, 1.5, -1.0, 1.25),
+                        (.1, 1.9, -1.2, 1.35), (2.1, 1.4, -1.0, 1.3), (-3.0, .5, -1.6, 1.2), (3.1, .4, -1.7, 1.2), (-1.0, 1.0, -2.6, 1.4), (1.3, .9, -2.7, 1.5), (0, .3, -3.8, 1.2)):
+        p.ball(["stone", "stone_l", "stone_d"][rng.randrange(3)], r_, (x, y, z), (rng.uniform(-20, 20), rng.uniform(0, 180), rng.uniform(-20, 20)), seg=8, rings=5)
     return [p]
