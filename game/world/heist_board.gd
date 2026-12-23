@@ -411,7 +411,7 @@ static func _hide(n: Node3D, on: bool) -> void:
 # --- E ------------------------------------------------------------------------------------------
 
 func offer(p: Vector3) -> String:
-	if night != null and int(night.get("state")) in [1, 2, 3]:
+	if night != null and int(night.get("state")) in [1, 2, 3, 5]:
 		return str(night.call("offer", p))
 	if tea != null and str(tea.call("offer", p)) != "":
 		return tea.call("offer", p)
@@ -430,7 +430,7 @@ func use() -> bool:
 	var said := offer(player.global_position)
 	if said == "":
 		return false
-	if int(night.get("state")) in [1, 2, 3]:
+	if int(night.get("state")) in [1, 2, 3, 5]:
 		night.call("use")
 		return true
 	if str(tea.call("offer", player.global_position)) != "":

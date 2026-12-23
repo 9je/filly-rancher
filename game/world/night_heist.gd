@@ -2,7 +2,7 @@ extends Node3D
 ## THE BIG NIGHT (docs/HEIST.md): everything the board was for, in one go.
 ##
 ## At night, with three jobs done or more, the board says go. In at the pens (up through Maud's hole, or
-## by the front door past one guard more), down the slide, under the presses, out at the back; and home.
+## by the front door past one guard more), down the slide, under the presses, up the chimney with the steam; and home.
 ## Those you brought sleep in your barn. Those you did not, do not.
 ##
 ## The clock stands still while you are in there (ranch.gd): the night is as long as you need.
@@ -10,6 +10,9 @@ extends Node3D
 
 const PensScript := preload("res://world/night_pens.gd")
 const PressesScript := preload("res://world/night_presses.gd")
+const VentScript := preload("res://world/night_vent.gd")
+const GameProps := preload("res://world/game_props.gd")
+const GroundCue := preload("res://world/ground_cue.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 
 const FLAG := "heist_night"
@@ -20,7 +23,7 @@ const WHO: Array[StringName] = [&"lyra", &"bonbon", &"carrottop", &"berrypunch",
 	&"aloeblossom", &"cloudchaser", &"flitter", &"caramel", &"redheart", &"milkyway", &"cocopommel", &"braeburn", &"marblepie",
 	&"limestonepie", &"pokeypierce", &"soarin", &"vinylscratch", &"drwhooves", &"nightlight", &"lightningdust", &"shiningarmor"]
 
-enum { OFF, PENS, PRESSES, HOME, DONE }
+enum { OFF, PENS, PRESSES, HOME, DONE, VENT }
 
 var board: Node3D
 var ranch: Node3D
@@ -29,6 +32,7 @@ var state := OFF
 var works: Node3D
 var pens: Node3D
 var presses: Node3D
+var vent: Node3D
 var out: Array[StringName] = []
 var gone: Array[StringName] = []
 var _busy := false
@@ -73,12 +77,16 @@ static func who(sent: Array, owned: Array) -> Array[StringName]:
 func offer(p: Vector3) -> String:
 	if _busy:
 		return ""
+	if state == VENT:
+		return str(vent.call("offer", p))
 	return str(pens.call("offer", p)) if state == PENS else ""
 
 
 func use() -> void:
 	if state == PENS:
 		pens.call("use")
+	elif state == VENT:
+		vent.call("use")
 
 
 func start() -> void:
@@ -129,6 +137,24 @@ func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	await _dark(true, 0.5)
 	presses.call("end")
 	presses.queue_free()
+	vent = VentScript.new()
+	ranch.add_child(vent)
+	vent.call("setup", ranch, player, works)
+	vent.call("begin", out, have())
+	vent.connect("done", _up_and_out)
+	state = VENT
+	_busy = false
+	await _dark(false, 0.5)
+
+
+## Up the chimney, those who went; the rest are still down there when the door comes in.
+func _up_and_out(up: Array[StringName], left: Array[StringName]) -> void:
+	_busy = true
+	out = up.duplicate()
+	gone.append_array(left)
+	await _dark(true, 0.35)
+	vent.call("end")
+	vent.queue_free()
 	await _home()
 
 
@@ -141,6 +167,8 @@ func _home() -> void:
 	s.call("set_var", "heist_gone", gone.map(func(i: StringName) -> String: return String(i)))
 	await _she_sees()
 	works.call("leave")
+	if not out.is_empty():
+		await _over_the_roof()
 	ranch.call("_place_player", board.call("_b", Vector3(1.9, 0.92, 3.4)), 0.0)
 	bed_down()
 	_dark(false, 0.8)
@@ -182,6 +210,53 @@ func _she_sees() -> void:
 	await _dark(true, 0.3)
 	player.visible = true
 	mayor.queue_free()
+
+
+## Sunny Acres by night, and out of the top of it comes everypony.
+func _over_the_roof() -> void:
+	var house := ranch.get_node(^"Buildings/Depot") as Node3D
+	var front := house.global_basis.z.normalized()
+	var top: Vector3 = board.call("house_hit", house.global_position + Vector3(0, 60, 0), Vector3.DOWN)
+	ranch.call("_place_player", ranch.call("_ground_point", house.global_position + front * 14.0), 0.0)
+	player.visible = false
+	var set_ := Node3D.new()
+	add_child(set_)
+	var pipe := GameProps.make(&"roof_vent")
+	set_.add_child(pipe)
+	pipe.global_position = top
+	var side := front.cross(Vector3.UP)
+	var pop := func(i: int) -> void:
+		var a := StageActor.spawn(set_, out[i], top + Vector3(0, 0.6, 0))
+		a.express(&"laugh", 0.0)
+		a.clip(&"hop")
+		var w := (side * (-1.0 if i % 2 == 0 else 1.0) * (2.0 + 0.9 * (i / 2)) + front * (3.0 + (i * 7 % 5)))
+		var tw := a.create_tween()
+		tw.tween_method(func(k: float) -> void: a.global_position = top + w * k + Vector3(0, 0.6 + 13.0 * k * (1.0 - 0.75 * k), 0), 0.0, 1.0, 1.9)
+		a.create_tween().tween_property(a, "rotation:y", TAU * 1.5, 1.9)
+		for k in 3:
+			var s := Sprite3D.new()
+			s.texture = GroundCue.picture(&"puff")
+			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			s.pixel_size = 0.012
+			s.modulate = (preload("res://world/rainbow_factory.gd").COLORS[(i + k) % 6] as Color).lerp(Color.WHITE, 0.4)
+			set_.add_child(s)
+			s.global_position = top + Vector3(0, 1.0, 0)
+			var t2 := s.create_tween().set_parallel()
+			t2.tween_property(s, "global_position", top + w * 0.3 + Vector3(k - 1.0, 4.0 + k, 0), 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t2.tween_property(s, "modulate:a", 0.0, 1.3)
+	_dark(false, 0.4)
+	await Cinematic.shared(get_tree()).play([
+		{"from": top + front * 21.0 + side * 5.0 + Vector3(0, -3.0, 0), "to": top + front * 23.0 + side * 4.0 + Vector3(0, -1.0, 0), "look": top + Vector3(0, 1.5, 0), "look_to": top + Vector3(0, 5.0, 0), "time": 5.6, "fov": 50.0,
+			"call": func() -> void:
+				for i in out.size():
+					board.call("_after", 0.9 + 0.28 * i, func() -> void:
+						if is_instance_valid(set_):
+							SceneSound.play(ranch, &"pop_up", -4.0)
+							pop.call(i))},
+	], {"freeze": [player], "host": ranch})
+	await _dark(true, 0.3)
+	set_.queue_free()
+	player.visible = true
 
 
 # --- home -------------------------------------------------------------------------------------------------

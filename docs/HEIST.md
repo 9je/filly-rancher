@@ -42,7 +42,9 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 
 **The morning after is playable** (world/tea_morning.gd; `scenes/test/tea_probe.gd -- --how=good|idle`, with --fixed-fps 60): the Mayor sits at a tea table on your lawn with a cake, and looks about her. Up to six of the ponies you brought home creep out from behind the hedges for a slice. Shoo them, stand in the way, or pour her more tea. A pony she sees stands still: "What a lovely statue." Five statues and she takes one with her, for the hall. A minute and a quarter.
 
-Not built yet: coats, jars, the vent (so the cloud job helps nothing yet), parts played as the crew, and the machine's own end. None of the night has been seen rendered.
+**The chimney is playable** (world/night_vent.gd): in the jar room the presses' steam runs along a pipe as a lump you can see; open the valve just as it arrives and the pony on the grate goes up. Lumps come quicker and sometimes stop to think. Six rude noises (nine with the cello) and the door comes in: whoever is left stays. With Dash's cloud two go at once. You go last. Then everypony comes out of the roof.
+
+Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew, and the machine's own end. None of the night has been seen rendered.
 
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
 

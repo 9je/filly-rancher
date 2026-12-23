@@ -73,6 +73,23 @@ func _run() -> void:
 	l[0].gone = true
 	l[1].lost = true
 	presses.emit_signal("done", presses.get("out"), presses.get("gone"))
+	await _until(func() -> bool: return int(night.get("state")) == 5 and not bool(night.get("_busy")), 10.0)
+	var vent: Node3D = night.get("vent")
+	_ok((vent.get("queue") as Array).size() == 3, "three at the chimney")
+	# One rude noise, then each in time, then you.
+	await _until(func() -> bool: return float(vent.get("_rest")) <= 0.0, 5.0)
+	h.call("use")
+	_ok(int(vent.get("misses")) == 1, "too soon is heard")
+	var waited := 0.0
+	while is_instance_valid(vent) and int(night.get("state")) == 5 and waited < 40.0:
+		await physics_frame
+		waited += 1.0 / 60.0
+		if not is_instance_valid(vent):
+			break
+		if float(vent.get("_rest")) <= 0.0 and float(vent.get("t")) > float(vent.get("takes")) + float(vent.get("stops")) - 0.05 and int(vent.get("state")) == 1:
+			_ok(str(h.call("offer", player.global_position)) == "open it", "the valve")
+			h.call("use")
+	print("HNP      up in %.0f s" % waited)
 	await _until(func() -> bool: return int(night.get("state")) == 4, 60.0)
 	_ok(int(night.get("state")) == 4, "home")
 	_ok((story.call("get_var", "heist_out", []) as Array).size() == 3, "three out: %s" % [story.call("get_var", "heist_out", [])])
