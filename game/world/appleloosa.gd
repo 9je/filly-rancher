@@ -323,7 +323,16 @@ func put(id: StringName, x: float, z: float, yaw := 0.0, s := 1.0, hard := true,
 	n.scale = Vector3.ONE * s
 	if hard:
 		solid(n, LayersScript.PROPS)
+	if id in SMALL:
+		draw_to(n, 62.0)
 	return n
+
+
+## What nopony misses from the far end of the street.
+const SMALL: Array[StringName] = [&"barrel", &"crate", &"flower_tub", &"ap_trough", &"ap_hitch", &"apple_cart", &"ap_poster"]
+static func draw_to(n: Node3D, reach: float) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = reach
 
 
 ## Many of one model: a MultiMesh a part, in squares.
@@ -666,7 +675,7 @@ func _stand_halt() -> void:
 	var hill: Node3D = stand.call(&"ap_hill", Vector3(PORTAL_X - 1.0, RAIL_Y - 1.2, RAIL_Z), 0.0)
 	GameProps.tint(hill, Color("a9bf35"))
 	var y := func(x: float, z: float) -> float: return float(rnl.call("surface_at", x, z))
-	stand.call(&"ap_poster", Vector3(-59.6, y.call(-59.6, -39.0), -39.0), PI * 0.62, true)
+	stand.call(&"ap_poster", Vector3(-55.0, y.call(-55.0, -44.4), -44.4), 0.18, true)
 	# A little of the desert has come in on the wheels: red dust, a sage bush, a cactus in a tub.
 	for r: Array in [[-61.0, -44.8, 2.6], [-70.0, -45.2, 3.4], [-79.0, -44.6, 2.4], [-58.6, -40.6, 1.8], [-77.0, -39.2, 1.9], [-88.0, -44.2, 2.6]]:
 		var d := Decal.new()
@@ -761,7 +770,7 @@ func _smoke(delta: float, v: float) -> void:
 	if _puff_t > 0.0 or train == null or not train.is_visible_in_tree():
 		return
 	_puff_t = 0.42
-	story.call("puff", train.to_global(Vector3(19.05, 4.7, 0)), 0.9, Color(1, 0.97, 0.98), 2.6, 1.8)
+	story.call("puff", train.to_global(Vector3(19.05, 4.7, 0)), 0.9, Color(1, 0.97, 0.98), 2.6, 1.8, -train.global_basis.x * (v * 1.3 if _on_line else 0.0))
 
 
 # --- every frame -------------------------------------------------------------------------------------
@@ -924,7 +933,7 @@ func _sit() -> void:
 	if an != null and an.current_animation != "sit" and an.has_animation("sit"):
 		an.play("sit", 0.0)
 	if guest != null:
-		var g := train.to_global(Vector3(0.62, 1.62, 0.78 * _seat_side))
+		var g := train.to_global(Vector3(0.9, 1.62, 0.5 * _seat_side))
 		guest.global_position = g
 		var back := train.global_basis * Vector3(-1, 0, 0.5 * _seat_side)
 		guest.rotation.y = atan2(-back.x, -back.z)
@@ -1042,7 +1051,8 @@ func _ride_out() -> void:
 			_v = 17.0
 			_sit()
 			return _aboard(Vector3(-1.95, 2.95, -0.75), Vector3(-1.75, 2.9, -0.6), Vector3(5.0, 2.5, 7.0), 7.6, 68.0)},
-		{"from": LINE_O + Vector3(27.0, 3.0, 17.0), "to": LINE_O + Vector3(-9.0, 7.0, 24.0), "look": LINE_O + Vector3(9.0, 2.6, 0), "look_to": LINE_O + Vector3(5.0, 3.4, 0), "time": 5.4, "fov": 58.0, "dof_amount": 0.0},
+		{"from": LINE_O + Vector3(27.0, 3.0, 17.0), "to": LINE_O + Vector3(-9.0, 7.0, 24.0), "look": LINE_O + Vector3(9.0, 2.6, 0), "look_to": LINE_O + Vector3(5.0, 3.4, 0), "time": 5.4, "fov": 58.0, "dof_amount": 0.0,
+			"call": func() -> void: line.call("in_open")},
 		{"time": 3.0, "setup": func() -> Dictionary:
 			return _aboard(Vector3(1.5, 2.85, 2.5), Vector3(1.3, 2.8, 2.3), Vector3(-0.6, 2.75, 0.7), 3.0, 46.0)},
 		# In under the arch, to a sign you can read from the moon.
@@ -1089,7 +1099,7 @@ func _ride_home() -> void:
 	_sit()
 	var home := Vector3(PARKED - 5.0, RAIL_Y, RAIL_Z)
 	var shots: Array = [
-		{"from": O + Vector3(-20.0, 3.0, -28.0), "to": O + Vector3(-17.0, 3.4, -27.6), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.6, "fov": 60.0, "dof_amount": 0.0,
+		{"from": O + Vector3(-24.0, 2.6, -39.5), "to": O + Vector3(-22.0, 3.0, -40.2), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.6, "fov": 60.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				story.call("snd", "whistle", train.global_position, -2.0, 40.0)
 				_roll(4.4, 2.0, 11.0)},

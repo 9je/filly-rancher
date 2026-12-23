@@ -134,6 +134,17 @@ func _car(i: int) -> void:
 			d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = 135.0
+		# A box throws the shadow of a closed car: six draws less a car.
+		if CARS[i] in [&"ap_box", &"ap_tank"] and i != HERS:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if CARS[i] in [&"ap_box", &"ap_tank"] and i != HERS:
+		var sh := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(9.6, 3.0, 2.7)
+		sh.mesh = bm
+		sh.position.y = 2.4
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		n.add_child(sh)
 	cars.append(n)
 	_hard(n, false)
 
@@ -158,6 +169,7 @@ func _stand_folk(i: int) -> void:
 	if a != null:
 		a.play(row[4])
 		a.seek(i * 0.7, true)
+	town.draw_to(n, 62.0)
 	_folk.append({"n": n, "t": 0.0, "k": 0, "says": row[6]})
 	n.visible = false
 
@@ -218,6 +230,16 @@ func arrived() -> void:
 		_wait = 4.0
 	else:
 		_ready_cart()
+
+
+## The score out here (ranch.gd _update_music): the street has the market's tune, the chase its own,
+## and from the moment the scooter lands until she is out there is only the wind.
+func tune() -> StringName:
+	if mode == "cart" or mode == "roofs" and not bool(chase.get("_pulled")):
+		return &"stealth"
+	if flag("apple_done"):
+		return &"night"
+	return &"hush" if flag("apple_tags") or mode == "duel" else &"town"
 
 
 func may_leave() -> bool:
@@ -400,7 +422,7 @@ func _duel() -> void:
 		t.global_position = town.at(DUEL_YOU.x + float(r[1]), (r[0] as Vector3).z - (town.get("o") as Vector3).z)
 		t.rotation.y = PI * 0.5
 		for k in 3:
-			var p := GameProps.make(&"pie")
+			var p := _pie()
 			_cues.add_child(p)
 			p.scale = Vector3.ONE * 1.25
 			p.global_position = t.global_position + Vector3(0, 1.01, -0.68 + 0.68 * k)
@@ -423,6 +445,15 @@ func _duel() -> void:
 	])
 	stand.call()
 	player.set_physics_process(false)
+	# Over your shoulder, both of you in it: the follow camera had him behind your ears.
+	var was := get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	_cues.add_child(cam)
+	cam.fov = 50.0
+	cam.far = 900.0
+	cam.global_position = you + Vector3(-1.75, 1.95, -3.3)
+	cam.look_at(you.lerp(him, 0.6) + Vector3(0.1, 1.0, 0))
+	cam.current = true
 	_can_throw = true
 	you_won = 0
 	he_won = 0
@@ -441,6 +472,7 @@ func _duel() -> void:
 			await secs(1.7)
 			_wipe()
 	_can_throw = false
+	was.current = true
 	await _four_o_clock(you_won > he_won)
 
 
@@ -499,7 +531,7 @@ func _hands(n: Node3D) -> Vector3:
 
 
 func _throw(from: Node3D, at: Node3D) -> void:
-	var p: Node3D = _pies.pop_back() if not _pies.is_empty() else GameProps.make(&"pie")
+	var p: Node3D = _pies.pop_back() if not _pies.is_empty() else _pie()
 	if p.get_parent() == null:
 		_cues.add_child(p)
 	var a := _hands(from)
@@ -528,7 +560,7 @@ func _throw(from: Node3D, at: Node3D) -> void:
 
 
 func _up_and_down() -> void:
-	var p: Node3D = _pies.pop_back() if not _pies.is_empty() else GameProps.make(&"pie")
+	var p: Node3D = _pies.pop_back() if not _pies.is_empty() else _pie()
 	if p.get_parent() == null:
 		_cues.add_child(p)
 	var a := face_of(player)
@@ -613,6 +645,12 @@ func _four_o_clock(won: bool) -> void:
 	_host_run = [Vector2(2.6, 6.0), Vector2(1.5, -14.0), Vector2(9.5, -21.5), Vector2(9.5, -27.0), Vector2(3.0, -29.0)]
 	_busy = false
 	_clear_table()
+
+
+func _pie() -> Node3D:
+	var p := GameProps.make(&"pie")
+	GameProps.tint(p, Color("e0a052"))
+	return p
 
 
 func _clear_table() -> void:

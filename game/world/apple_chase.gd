@@ -531,10 +531,11 @@ func _ending() -> void:
 	await story.call("film", [
 		{"from": _pin.global_position + Vector3(0.9, 0.9, 1.9), "to": _pin.global_position + Vector3(0.7, 0.8, 1.6), "look": _pin.global_position + Vector3(-0.3, 0.45, 0), "time": 1.5, "fov": 44.0, "call": func() -> void:
 			story.call("after", 0.35, func() -> void:
-				_pin.create_tween().tween_property(_pin, "position:y", _pin.position.y + 0.5, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				var rod := _pin.find_child("Pin", true, false) as Node3D
+				rod.create_tween().tween_property(rod, "position:y", 0.42, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				story.call("snd", "clunk", _pin.global_position, 6.0, 14.0))},
 		# The front of it does not notice. The back of it looks back.
-		{"from": C + Vector3(2.4, 4.7, 0.5), "to": C + Vector3(3.4, 4.5, 0.4), "look": C + Vector3(6.4, 2.6, 0), "look_to": C + Vector3(17.0, 2.4, 0), "time": 5.2, "fov": 46.0, "fov_to": 28.0, "call": func() -> void:
+		{"from": C + Vector3(2.6, 4.75, 1.25), "to": C + Vector3(3.6, 4.4, 1.15), "look": C + Vector3(6.4, 2.6, 0), "look_to": C + Vector3(17.0, 2.4, 0), "time": 5.2, "fov": 46.0, "fov_to": 28.0, "call": func() -> void:
 			_front_v = 0.35
 			var go := create_tween()
 			go.tween_interval(1.4)
@@ -598,7 +599,7 @@ func _done() -> void:
 		(cars[i] as Node3D).position.x = story.car_x(i)
 	var door := (cars[HERS] as Node3D).find_child("Door", true, false) as Node3D
 	door.position.x = 0.0
-	_pin.position.y = ROOF - 0.06
+	(_pin.find_child("Pin", true, false) as Node3D).position.y = 0.0
 	(story.get("freight") as Node3D).visible = false
 	handcar.visible = false
 	town.on_line(false)
@@ -613,11 +614,11 @@ func _supper() -> void:
 	var her: StageActor = story.get("her")
 	var host: StageActor = story.get("host")
 	var a: Vector3 = story.call("on_ground", 3.0, 13.6)
-	var you: Vector3 = story.call("on_ground", 1.2, 15.4)
-	var him: Vector3 = story.call("on_ground", 4.6, 15.6)
+	var you: Vector3 = story.call("on_ground", 0.9, 14.3)
+	var him: Vector3 = story.call("on_ground", 5.1, 14.4)
 	her.visible = true
 	her.global_position = a
-	her.face(you)
+	her.face(a + Vector3(-0.4, 0, 4.0))
 	her.clip(&"idle", 0.0)
 	host.global_position = him
 	host.face(a)
@@ -628,7 +629,7 @@ func _supper() -> void:
 	(story.get("_cues") as Node3D).add_child(scoot)
 	scoot.global_position = a + Vector3(0.9, 0, -0.7)
 	await story.call("film", [
-		{"from": town.at(-3.6, 21.0, 2.6), "to": town.at(-3.0, 20.0, 2.2), "look": a + Vector3(0, 1.0, 1.0), "time": 3.4, "fov": 48.0, "call": func() -> void:
+		{"from": town.at(1.6, 19.6, 1.9), "to": town.at(2.0, 18.4, 1.6), "look": a + Vector3(0, 0.95, 0), "time": 3.4, "fov": 48.0, "call": func() -> void:
 			story.call("_splat", her)
 			her.clip(&"laugh")
 			her.express(&"laugh", 0.1)

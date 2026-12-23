@@ -5759,6 +5759,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_CASINO
 	elif _deep != null and bool(_deep.get("inside")):
 		zone = SoundScript.ZONE_WOOD
+	elif _apple != null and bool(_apple.get("inside")):
+		zone = SoundScript.ZONE_DESERT
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -5775,7 +5777,7 @@ func _update_sound_zone() -> void:
 	# building's boards and the Factory's metal decide for themselves: Player.surface_for.)
 	if player != null and player.has_method("set_step_surface"):
 		player.call("set_step_surface", PlayerScript.SURFACE_GRASS if zone == SoundScript.ZONE_NONE
-			else PlayerScript.SURFACE_STONE)
+			else PlayerScript.SURFACE_DIRT if zone == SoundScript.ZONE_DESERT else PlayerScript.SURFACE_STONE)
 
 
 ## The zone this ranch last pushed. Read by the sound gate and by the suite; nothing in the
@@ -11618,6 +11620,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
 		music.call("play_context", _deep.get("story").get("tune"))
 		return
+	if zone == SoundScript.ZONE_DESERT:
+		music.call("play_context", _apple.get("story").call("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -13753,7 +13758,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing()
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")))
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

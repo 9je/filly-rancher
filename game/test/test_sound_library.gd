@@ -171,8 +171,8 @@ func test_the_phase_table_covers_exactly_the_four_phases() -> void:
 		assert_true(SoundScript.BEDS.has(phase), "no beds for phase %d" % phase)
 
 
-func test_the_zone_table_covers_exactly_the_two_zones() -> void:
-	assert_eq(SoundScript.ZONE_BEDS.size(), 3)
+func test_the_zone_table_covers_exactly_the_zones() -> void:
+	assert_eq(SoundScript.ZONE_BEDS.size(), 4)
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_STRIP))
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_CASINO))
 	assert_false(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_NONE))

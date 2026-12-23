@@ -1152,6 +1152,9 @@ def _():
     for k in range(8):
         p.box(["brick", "red_d", "brick"][k % 3], (.8, .9, 1.7), (-.3, 7.1, -6.0 + k * 1.7), bevel=.05)
     p.box("stone_l", (1.3, .4, 14.0), (-.2, 7.7, 0), bevel=.06)
+    # The wall the bricks are laid on, the arch cut out of it.
+    w = (out + [(-6.9, 0), (-6.9, 7.6), (6.9, 7.6), (6.9, 0)])[::-1]
+    p.add([(.0, y, -z) for z, y in w], [list(range(len(w)))], "red_d")
     q = [(z, y) for z, y in out]
     p.add([(-.1, y, -z) for z, y in q], [list(range(len(q)))], "black")
     return [p]
@@ -1246,11 +1249,12 @@ def _():
 def _():
     """The pin that holds two cars together, brought up where a pony can get at it: a ring on a rod
     through a plate, .8 tall."""
+    q = Part("Plate")
+    q.box("iron_d", (.5, .08, .7), (0, .04, 0), bevel=.02)
     p = Part("Pin")
-    p.box("iron_d", (.5, .08, .7), (0, .04, 0), bevel=.02)
     p.lathe("red", [(.05, 0), (.06, .5), (.05, .52), (0, .52)], 10)
     p.ring("red", .19, .05, (0, .7, 0), (0, 0, 90), seg=16)
-    return [p]
+    return [q, p]
 
 
 @model("ap_vent")

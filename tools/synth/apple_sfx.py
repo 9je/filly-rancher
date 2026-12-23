@@ -1,5 +1,7 @@
 # Appleloosa's sounds (world/apple_story.gd), synthesized: no recordings, no pony noises.
 #   python3 tools/synth/apple_sfx.py game/assets/audio/scenes/apple
+# and assets/audio/ambient/bed_desert.ogg: 48 s that join up, a dry wind, crickets in the heat, and a
+# signboard on its chains now and then.
 import os, sys, wave
 import numpy as np
 SR = 44100
@@ -53,3 +55,22 @@ t = T(.9); x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, a, d in
 t = T(1.1); save("door_slide", noise(len(t), 150, 1600) * (.5 + .5 * np.sin(2 * np.pi * 17 * t) ** 2) * np.minimum(t / .1, 1) * np.minimum((1.1 - t) / .08, 1), .6)
 t = T(.36); save("pump", noise(len(t), 200, 2200) * np.exp(-t * 15) * .6 + np.sin(2 * np.pi * np.cumsum(330 - 420 * t) / SR) * np.exp(-t * 11), .6)
 t = T(.5); save("flutter", noise(len(t), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * 21 * t)) * np.sin(np.pi * t / .5), .4)
+
+def bed():
+    n = SR * 48; u = np.arange(n) / SR
+    br = .6 + .25 * np.sin(2 * np.pi * u / 48 * 3) + .15 * np.sin(2 * np.pi * u / 48 * 7 + 1)
+    x = noise(n, 70, 520) * br * .8 + noise(n, 500, 1900) * br ** 2 * .22
+    # Heat: thin chirring that comes and goes, high up.
+    for f, k, ph in ((4300, 2, .3), (5150, 5, 2.0)):
+        gate = np.clip(np.sin(2 * np.pi * u / 48 * k + ph), 0, 1) ** 1.5
+        x = x + noise(n, f - 200, f + 200) * gate * (.5 + .5 * np.sin(2 * np.pi * 24 * u)) * .05
+    for at, f in ((6.0, 610), (19.5, 560), (21.0, 640), (37.2, 590)):
+        i = int(at * SR); m = int(.55 * SR); v = np.arange(m) / SR
+        sq = np.sin(2 * np.pi * np.cumsum(f + 90 * np.sin(np.pi * v / .55)) / SR) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 47 * v))) * np.sin(np.pi * v / .55) ** 2
+        x[i:i + m] += sq * .035
+    return x
+import subprocess, tempfile
+_o, out = out, tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+save("bed_desert", bed(), .28)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{out}/bed_desert.wav", "-c:a", "libvorbis", "-q:a", "4", os.path.join(_o, "../../ambient/bed_desert.ogg")], check=True)
+os.remove(f"{out}/bed_desert.wav"); os.rmdir(out)

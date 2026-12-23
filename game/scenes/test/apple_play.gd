@@ -39,6 +39,8 @@ func _run() -> void:
 		elif a.begins_with("--wide="):
 			wide = a.substr(7).to_int()
 		clumsy = clumsy or a == "--clumsy"
+		if a == "--skip":
+			_skipper()
 	DirAccess.make_dir_recursive_absolute(out)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -355,6 +357,16 @@ func _back() -> void:
 	await until(func() -> bool: return not bool(town.get("inside")) and not Cinematic.is_playing(), 60.0)
 	mark("home at %s" % player.global_position)
 	await create_timer(4.0).timeout
+
+
+## Every scene let go of after most of a second, as a held Esc does.
+func _skipper() -> void:
+	while true:
+		await process_frame
+		if tale != null and Cinematic.is_playing():
+			await create_timer(0.7).timeout
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
 
 
 ## Who costs what: the draws with one thing at a time taken away.
