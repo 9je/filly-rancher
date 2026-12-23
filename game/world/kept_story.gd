@@ -4,6 +4,7 @@ extends Node3D
 ## is away while the one out here is about. A story sets HER, KEY, days and its place, and fills in _lay().
 ## vars <KEY>_n (days done), <KEY>_day.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 
@@ -112,7 +113,7 @@ static func turn(phase: int, at: int, day: int, done: int, of: int, last_day: in
 
 
 func due() -> bool:
-	return _story() != null and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned()
+	return _story() != null and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -121,6 +122,10 @@ func tick(phase: int, day: int) -> void:
 	if _story() == null or player == null:
 		return
 	_keep()
+	if state in [BUSY, PLAY]:
+		BarkScript.solo = self
+	elif BarkScript.solo == self:
+		BarkScript.solo = null
 	var far := _far(_g(place()))
 	if state == BUSY:
 		return
@@ -287,7 +292,8 @@ func _draw(m: MeshInstance3D, a: Vector3, b: Vector3, sag: float, shake := 0.0, 
 
 
 func _mouth() -> Vector3:
-	return player.global_position + player.global_basis * Vector3(0, 0.98, -0.72)
+	# Where she is drawn, not where she was at the last step: a rope must not trail behind her.
+	return player.get_global_transform_interpolated() * Vector3(0, 0.98, -0.72)
 
 
 # --- a pony of the town --------------------------------------------------------------------------------------------------

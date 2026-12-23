@@ -8,6 +8,7 @@ extends Node3D
 ## She leaves the mattress there. It stays there.
 ## vars tail_n (days done), tail_day; flags tail_done.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -130,7 +131,7 @@ static func beat(far: float) -> float:
 
 func _due() -> bool:
 	# Fluttershy has her picnic on this lawn until you have met her.
-	return _story() != null and _has(String(CanonSpots.flag(&"fluttershy"))) and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned()
+	return _story() != null and _has(String(CanonSpots.flag(&"fluttershy"))) and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "tail", _day)
 
 
 func tick(phase: int, day: int) -> void:

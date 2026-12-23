@@ -8,6 +8,7 @@ extends Node3D
 ##
 ## In the story: var heist_day (the day you walked out), flags heist_seen, heist_jar and heist_<job>.
 
+const JarScript := preload("res://world/night_jar.gd")
 const GameProps := preload("res://world/game_props.gd")
 const RecitalScript := preload("res://world/recital.gd")
 
@@ -160,6 +161,7 @@ func tick(phase: int, day_: int) -> void:
 		return
 	_phase = phase
 	day = day_
+	JarScript.at_home(ranch, self, phase)
 	if _flag(SEEN):
 		for j in _jobs:
 			j.call("tick", phase)

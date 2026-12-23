@@ -7,7 +7,7 @@ extends "res://world/kept_story.gd"
 
 const GroundCue := preload("res://world/ground_cue.gd")
 
-const FIELD := Vector2(-107.0, -15.0)
+const FIELD := Vector2(-107.0, -17.2)
 const W := 12.0
 const D := 8.4
 const STEP := 0.3
@@ -36,7 +36,8 @@ var _thread: MeshInstance3D
 var _sewn: MultiMeshInstance3D
 var _chalk: MultiMeshInstance3D
 var _cue: Decal
-var _last := Vector3.INF
+var _sewn_to := 0.0
+var _off := Vector2.ZERO
 var _in := false
 var _home: Node3D
 var _call_t := 0.0
@@ -118,12 +119,12 @@ func _keep() -> void:
 		_prop(_home, &"rr_line", _g(at), PI * 0.5 + 0.35, 1.0)
 		# Its back to the house: the letters are the wrong way round from there.
 		var c := _sheet(_home, 2, 0.4)
-		c.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35) * Basis(Vector3.RIGHT, PI * 0.5), _g(at, 1.42))
+		c.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.4, 1.0, 0.4)), _g(at, 1.42))
 		for line: PackedVector2Array in pattern(2):
 			var s := 0.0
 			while s < length(line):
-				var p := point(line, s) * 0.4
-				_stitch_on(c, Vector3(p.x, 0.012, p.y), point(line, s + 0.05) - point(line, s), 0.4)
+				var p := point(line, s)
+				_stitch_on(c, Vector3(p.x, 0.04, p.y), point(line, s + 0.05) - point(line, s), 1.0)
 				s += STEP
 	elif not want_it and _home != null:
 		_home.queue_free()
@@ -131,19 +132,8 @@ func _keep() -> void:
 
 
 func _sheet(on: Node3D, day: int, size := 1.0) -> Node3D:
-	var c := Node3D.new()
-	on.add_child(c)
-	for layer in 2:
-		var m := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(W + (0.0 if layer == 1 else 0.36), 0.02, D + (0.0 if layer == 1 else 0.36)) * Vector3(size, 1.0, size)
-		m.mesh = b
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = CLOTHS[day] if layer == 1 else CLOTHS[day].darkened(0.22)
-		mat.roughness = 1.0
-		m.material_override = mat
-		m.position.y = 0.012 * layer
-		c.add_child(m)
+	var c := _prop(on, &"rr_cloth", Vector3.ZERO, 0.0, size)
+	GameProps.tint(c, CLOTHS[day], 0.0)
 	return c
 
 
@@ -161,8 +151,8 @@ func _stitch_on(c: Node3D, at: Vector3, way: Vector2, size: float) -> void:
 
 static func _dash(size := 1.0) -> CapsuleMesh:
 	var k := CapsuleMesh.new()
-	k.radius = 0.055 * size
-	k.height = 0.25 * size
+	k.radius = 0.075 * size
+	k.height = 0.27 * size
 	k.radial_segments = 8
 	k.rings = 2
 	return k
@@ -252,7 +242,6 @@ func _begin() -> void:
 	crooked = 0
 	gone = -5.0
 	_in = false
-	_last = Vector3.INF
 	state = PLAY
 
 
@@ -279,7 +268,8 @@ func _sew(delta: float) -> void:
 		if here.distance_to(line[0]) < 0.7:
 			_in = true
 			gone = -1.2
-			_last = Vector3.INF
+			_sewn_to = 0.0
+			_off = here - line[0]
 			SceneSound.play(ranch, &"okay_sparkle", -14.0, 1.2)
 	else:
 		# As far along as the nearest of what is just ahead.
@@ -293,8 +283,10 @@ func _sew(delta: float) -> void:
 				best = s
 		along = best
 		want = _at(point(line, minf(long, along + 0.7)))
-		if near < LOSE and (_last == Vector3.INF or _last.distance_to(me) > STEP):
-			_stitch(me, near)
+		_off = _off.lerp((here - point(line, along)).limit_length(1.2), 1.0 - exp(-6.0 * delta))
+		while _sewn_to + STEP <= along:
+			_sewn_to += STEP
+			_stitch(line, near)
 		if near > LOSE and _said <= 0.0:
 			_said = 5.0
 			BarkScript.pop(her, "Darling. The line.", 1.8, HER)
@@ -309,6 +301,9 @@ func _sew(delta: float) -> void:
 					_said = 5.0
 					BarkScript.pop(her, "Faster, darling! Faster!", 1.8, HER)
 		if along >= long - 0.25:
+			while _sewn_to + STEP * 0.5 <= long:
+				_sewn_to += STEP
+				_stitch(line, near)
 			_in = false
 			along = 0.0
 			gone = 0.0
@@ -322,16 +317,18 @@ func _sew(delta: float) -> void:
 	_draw(_thread, _spool.global_position + Vector3(0, 0.75, 0), _mouth(), 0.5, 0.0, 0.022)
 
 
-func _stitch(me: Vector3, off: float) -> void:
-	if _last != Vector3.INF and _sewn.multimesh.visible_instance_count < 420:
-		var way := Vector2(me.x - _last.x, me.z - _last.z)
-		var mid := (me + _last) * 0.5
-		_sewn.multimesh.set_instance_transform(_sewn.multimesh.visible_instance_count, _lie(_g(Vector2(mid.x, mid.z), 0.075), way))
-		_sewn.multimesh.visible_instance_count += 1
-		stitches += 1
-		crooked += int(off > OFF_BY)
-		SceneSound.play(ranch, &"tw_wiggle", -30.0, 1.9 if off <= OFF_BY else 1.2)
-	_last = me
+## She pulls it straight as she goes: what you did wrong is still there, but it can be read.
+func _stitch(line: PackedVector2Array, off: float) -> void:
+	var k := _sewn.multimesh.visible_instance_count
+	if k >= 420:
+		return
+	var s := _sewn_to - STEP * 0.5
+	var at := point(line, s) + _off * 0.38
+	_sewn.multimesh.set_instance_transform(k, _lie(_at(at, 0.085), point(line, s + 0.1) - point(line, maxf(0.0, s - 0.1))))
+	_sewn.multimesh.visible_instance_count = k + 1
+	stitches += 1
+	crooked += int(off > OFF_BY)
+	SceneSound.play(ranch, &"tw_wiggle", -30.0, 1.9 if off <= OFF_BY else 1.2)
 
 
 ## The chalk: only what is just ahead; when the needle is up, where it goes in.
@@ -357,12 +354,12 @@ func _finish() -> void:
 	(_thread.mesh as ImmediateMesh).clear_surfaces()
 	var c := _g(FIELD)
 	var fair := stitches > 0 and float(crooked) / stitches < 0.35
-	her.global_position = _g(FIELD + Vector2(0.9, D * 0.5 + 1.0))
+	her.global_position = _g(FIELD + Vector2(W * 0.5 + 1.1, 0.4))
 	her.face(_g(FIELD))
-	ranch.call("_place_player", _g(FIELD + Vector2(-0.9, D * 0.5 + 1.0), 0.05), 0.0)
+	ranch.call("_place_player", _g(FIELD + Vector2(W * 0.5 + 1.0, 2.2), 0.05), PI * 0.5)
 	var shots: Array = [
 		# From the grass it is only thread.
-		{"from": _g(FIELD + Vector2(-5.2, D * 0.5 + 3.4), 1.5), "to": _g(FIELD + Vector2(-4.4, D * 0.5 + 3.0), 1.5), "look": _g(FIELD + Vector2(0.4, 1.5), 0.5), "time": 3.2, "fov": 44.0,
+		{"from": _g(FIELD + Vector2(1.2, 5.6), 1.25), "to": _g(FIELD + Vector2(1.6, 5.2), 1.25), "look": _g(FIELD + Vector2(5.6, 0.6), 0.75), "time": 3.2, "fov": 44.0,
 			"call": func() -> void:
 				her.express(&"happy", 0.1)
 				_after(0.5, func() -> void: _speak("voila", "And... voila!"))},
@@ -373,7 +370,7 @@ func _finish() -> void:
 	]
 	if n == 2:
 		shots.append(_on_her(8.4, 0.6, 2.7, func() -> void:
-			her.face(_g(FIELD + Vector2(0.9, D * 0.5 + 9.0)))
+			her.face(_g(FIELD + Vector2(W * 0.5 - 1.0, 9.0)))
 			her.express(&"gasp", 0.05)
 			_after(2.6, func() -> void: her.express(&"worried", 0.8))
 			_after(4.0, func() -> void:
@@ -381,7 +378,7 @@ func _finish() -> void:
 			_after(6.8, func() -> void: her.express(&"sad", 1.0))))
 	else:
 		shots.append(_on_her(3.8, 0.6, 2.7, func() -> void:
-			her.face(_g(FIELD + Vector2(0.9, D * 0.5 + 9.0)))
+			her.face(_g(FIELD + Vector2(W * 0.5 - 1.0, 9.0)))
 			her.express(&"happy" if fair else &"worried", 0.1)
 			_after(0.4, func() -> void:
 				if fair:

@@ -50,9 +50,9 @@ def shape(w):
     return secs, floor, float(np.std(12 * np.log2(v / np.median(v)))) if len(v) > 8 else 0.0
 
 
-m, sl, sm = S.bank(pony) if pony != "tumble" or not os.path.exists(f"{out}/tumble/bank.txt") else (None, [0], [3])
+m, sl, sm = S.bank(pony) if not os.path.exists(f"{out}/{pony}/bank.txt") else (None, [0], [3])
 if m is None:
-    es = torch.stack([S.emb(S.load(p)) for p in open(f"{out}/tumble/bank.txt").read().split("\n") if p]); m = es.mean(0); m = m / m.norm()
+    es = torch.stack([S.emb(S.load(p)) for p in open(f"{out}/{pony}/bank.txt").read().split("\n") if p]); m = es.mean(0); m = m / m.norm()
 print(f"SHOW\t{pony}\tmos {np.mean(sm):.2f}\tlike {np.mean(sl):.3f} (lowest {min(sl):.3f})", flush=True)
 old = f"{out}/{pony}/judge.tsv"; done = {}
 if os.path.exists(old):

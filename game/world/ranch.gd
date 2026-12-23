@@ -2762,7 +2762,18 @@ func gray_valley() -> Node:
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
-		and not (_caves != null and bool(_caves.get("inside")))
+		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story()
+
+
+## You are in the middle of somepony's own story: nothing else begins over it.
+func mid_story() -> bool:
+	for k in _kept_stories:
+		if int(k.get("state")) in [2, 3]:
+			return true
+	for a: Array in [[_twitchy, 2, 4], [_sour, 2, 5], [_dead, 2, 3], [_show, 2, 3], [_sick_barn, 2, 6]]:
+		if a[0] != null and int((a[0] as Node3D).get("state")) >= a[1] and int((a[0] as Node3D).get("state")) <= a[2]:
+			return true
+	return false
 
 
 ## She has walked through the root tunnel, one way or the other (or taken the train): the compass and

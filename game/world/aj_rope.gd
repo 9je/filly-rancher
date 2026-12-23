@@ -12,8 +12,8 @@ extends "res://world/kept_story.gd"
 const GroundCue := preload("res://world/ground_cue.gd")
 const LensScript := preload("res://world/show_cam.gd")
 
-const FIELD := Vector2(-113.0, -28.5)
-const STUMP := Vector2(-113.0, -34.0)
+const FIELD := Vector2(-112.0, -26.5)
+const STUMP := Vector2(-116.0, -31.5)
 const PIGS := 5
 const NAMES: Array[String] = ["That one's Breakfast.", "Her boy, Lunch.", "Brunch. He's shy.", "Snack! C'mere, Snack!", "Don't ask about Supper."]
 ## How far the pigs keep from the stump, and from you.
@@ -324,8 +324,12 @@ func _process(delta: float) -> void:
 # --- day one: pigs --------------------------------------------------------------------------------------------------------
 
 func _lasso(delta: float, down: bool) -> void:
-	var ahead := -player.global_basis.z * Vector3(1, 0, 1)
-	ahead = ahead.normalized()
+	# Where you look, not where you happen to stand.
+	var cam := get_viewport().get_camera_3d()
+	var ahead := -cam.global_basis.z if cam != null else -player.global_basis.z
+	if cam != null and cam.has_meta(&"forward"):
+		ahead = cam.get_meta(&"forward")
+	ahead = (ahead * Vector3(1, 0, 1)).normalized()
 	match rope:
 		IDLE:
 			_loop.visible = false
@@ -336,8 +340,9 @@ func _lasso(delta: float, down: bool) -> void:
 				rope = SWING
 			_wrong = maxf(0.0, _wrong - delta)
 		SWING:
-			_len = minf(1.0, _len + delta / 1.15)
-			aim = player.global_position + ahead * lerpf(REACH.x, REACH.y, _len)
+			# Out, and back, and out: as long as you hold it.
+			_len += delta / 1.25
+			aim = player.global_position + ahead * lerpf(REACH.x, REACH.y, pingpong(_len, 1.0))
 			aim = _g(Vector2(aim.x, aim.z))
 			# It leans to the pig you mean; on one, the ring says so.
 			var k := _under(1.9)
@@ -349,7 +354,7 @@ func _lasso(delta: float, down: bool) -> void:
 			_ring.global_position = aim
 			var over := player.global_position + Vector3(0, 2.25, 0) + Vector3(cos(_t * 11.0), 0, sin(_t * 11.0)) * 0.28
 			_loop.visible = true
-			_loop.scale = Vector3.ONE * lerpf(0.7, 1.25, _len)
+			_loop.scale = Vector3.ONE * lerpf(0.7, 1.25, minf(_len, 1.0))
 			_loop.global_position = over
 			_loop.rotation = Vector3(0.18 * sin(_t * 11.0), 0, 0.18 * cos(_t * 11.0))
 			_draw(_line, _mouth(), over + Vector3(cos(_t * 11.0), 0, sin(_t * 11.0)) * 0.7, 0.0)

@@ -71,3 +71,40 @@ func test_the_ink() -> void:
 		assert_gt(Ink.hoofs(day).size(), 12)
 		for p: Vector2 in Ink.TRAILS[day]:
 			assert_lt(p.distance_to(Ink.HOME), 44.0, "it is struck past 45")
+
+
+class Book:
+	extends RefCounted
+	var d := {}
+	func get_var(k: String, or_: Variant) -> Variant:
+		return d.get(k, or_)
+	func set_var(k: String, v: Variant) -> void:
+		d[k] = v
+
+
+func test_one_new_story_a_morning_and_one_an_evening() -> void:
+	const Turns := preload("res://world/kept_turns.gd")
+	var b := Book.new()
+	assert_true(Turns.may(b, "tune", 5), "the first to ask")
+	assert_true(Turns.may(b, "tune", 5), "and it stays hers")
+	assert_false(Turns.may(b, "aj", 5))
+	assert_true(Turns.may(b, "show", 5), "evenings have their own")
+	assert_false(Turns.may(b, "ink", 5))
+	# Played: nothing else begins that morning, the next one does.
+	b.d["tune_n"] = 1
+	b.d["tune_day"] = 5
+	assert_false(Turns.may(b, "aj", 5))
+	assert_true(Turns.may(b, "aj", 6))
+	assert_true(Turns.may(b, "tune", 6), "what has begun goes on")
+	# Walked past for two days: it steps aside.
+	assert_false(Turns.may(b, "tail", 7))
+	assert_true(Turns.may(b, "tail", 8))
+
+
+func test_every_kept_story_has_its_turn() -> void:
+	const Turns := preload("res://world/kept_turns.gd")
+	for f in FILES:
+		var s: Node = (load("res://world/%s.gd" % f) as Script).new()
+		var half: Array[String] = Turns.EVENING if int(s.get("hour")) == 2 else Turns.MORNING
+		assert_true(half.has(s.get("KEY")), f)
+		s.free()

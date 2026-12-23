@@ -1462,3 +1462,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Maud: no meter for the pause. They lean in, and that is the meter. On the last evening the crowd is rocks and she says it is the best she had.
 - Twilight already has the telescope as her game, so her story is ink. She has found out before, asked the Princess, and been made to forget: gold light, "Hi! Have you seen my diary?" The princesses' part is shown, not said.
 - Canterlot is next (crash the gala; scratchpad/BRIEF_CANTERLOT.md), on the far map at x -2400.
+- At most one new kept-pony story begins in a morning and one in an evening (world/kept_turns.gd). What has begun goes on; one you walk past for two days steps aside.
+- While you are in one of them no other scene of the valley begins, and passers-by keep quiet (ranch.gd mid_story, bark.gd solo).
+- The one jar (world/night_jar.gd): on the heist night there is room on your back for one of those you sent. She does not come back. She stands by your door and hums after dark.
+- Applejack's ring follows where you look and sweeps out and back while you hold E.

@@ -224,6 +224,9 @@ func _free() -> bool:
 		return false
 	if ranch.has_method("_free_for_the_end") and not bool(ranch.call("_free_for_the_end")):
 		return false
+	# Not over somepony else's story.
+	if ranch.has_method("mid_story") and bool(ranch.call("mid_story")):
+		return false
 	return true
 
 

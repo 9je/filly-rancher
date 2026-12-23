@@ -453,3 +453,36 @@ twilight	say_why_would_i_hide_it_from_me	Why would I hide it from me?	Confused,A
 twilight	say_i_ll_look_into_it_tomorrow	I'll look into it. Tomorrow.	Neutral
 twilight	say_thirty_six_that_can_t_be_right	Thirty six. That can't be right.	Anxious
 twilight	say_good_evening_do_i_know_you	Good evening! Do I know you?	Happy
+braeburn	apple_hello	Welcome to Appleloosa!	Happy,Neutral
+braeburn	apple_late	Nothing here is ever late.	Happy,Neutral
+braeburn	apple_noon	Come on. It's nearly noon.	Happy,Neutral
+braeburn	apple_bell	First pie after the bell.	Happy,Neutral
+braeburn	apple_won	That's how you say hello!	Happy,Neutral
+braeburn	apple_lost	You wear it well!	Happy,Neutral
+braeburn	apple_410	The four ten! You'll love her.	Happy,Neutral
+braeburn	apple_punctual	Four ten on the dot!	Happy,Neutral
+braeburn	apple_empty	Funny. She comes back empty.	Happy,Neutral
+braeburn	apple_stops	She never stops.	Happy,Neutral
+braeburn	apple_pump	So we don't either. Pump!	Happy,Neutral
+braeburn	apple_go	I'll keep her steady. Go!	Happy,Neutral
+braeburn	apple_pie	You like pie?	Happy,Neutral
+braeburn	apple_tomorrow	There's another one tomorrow.	Happy,Neutral
+braeburn	say_the_bank_it_s_mostly_hats	The bank. It's mostly hats.	Happy,Neutral
+braeburn	say_try_the_salt	Try the salt!	Happy,Neutral
+braeburn	say_pies_you_ll_want_one_of_those	Pies. You'll want one of those.	Happy,Neutral
+braeburn	say_that_s_the_display_one	That's the display one.	Happy,Neutral
+braeburn	say_nopony_ever_comes_for_them	No pony ever comes for them.	Happy,Neutral
+braeburn	say_one_to_you	One to you!	Happy,Neutral
+braeburn	say_one_each	One each!	Happy,Neutral
+braeburn	say_one_to_me	One to me!	Happy,Neutral
+braeburn	say_not_yet	Not yet!	Happy,Neutral
+braeburn	say_never_late_never_stops	Never late. Never stops.	Happy,Neutral
+braeburn	say_there_she_is_goes_up_full	There she is! Goes up full.	Happy,Neutral
+braeburn	say_that_s_not_lost_that_s_thrown	That's not lost. That's thrown.	Happy,Neutral
+braeburn	say_you_came_back_on_time	You came back! On time!	Happy,Neutral
+scootaloo	apple_here	Are we there?	Happy,Neutral
+scootaloo	apple_picked	They said a family picked me.	Happy,Neutral
+scootaloo	apple_house	So which house is mine?	Happy,Neutral
+scootaloo	apple_yours	Can it be your house?	Happy,Neutral
+scootaloo	apple_ramp	Does your house have a ramp?	Happy,Neutral
+scootaloo	apple_build	I can build a ramp.	Happy,Neutral

@@ -17,6 +17,7 @@ const Factory := preload("res://world/rainbow_factory.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const JarScript := preload("res://world/night_jar.gd")
 
 ## In the works' own measure: the grate, the valve you stand at, and where the pipe leaves the wall.
 const GRATE := Vector3(9.0, 0.0, 75.0)
@@ -53,6 +54,7 @@ var _rest := 1.2
 var _sent := 0
 var _lump: MeshInstance3D
 var _wheel: Node3D
+var jar: Node3D
 var _light: OmniLight3D
 
 
@@ -74,6 +76,9 @@ func begin(ids: Array[StringName], have: Dictionary) -> void:
 		a.express(&"worried", 0.0)
 		queue.append(a)
 	_step_up()
+	jar = JarScript.new()
+	add_child(jar)
+	jar.call("setup", ranch, player)
 	player.set("sprint_on", false)
 	ranch.call("_place_player", global_position + YOU, PI)
 	state = ON
@@ -81,6 +86,7 @@ func begin(ids: Array[StringName], have: Dictionary) -> void:
 
 func end() -> void:
 	state = OFF
+	jar.call("end")
 	player.set("sprint_on", true)
 	for c in get_children():
 		c.queue_free()
@@ -165,11 +171,16 @@ func offer(p: Vector3) -> String:
 	if state != ON:
 		return ""
 	var q := p - global_position - VALVE
-	return "open it" if Vector2(q.x, q.z).length() < REACH else ""
+	if Vector2(q.x, q.z).length() < REACH:
+		return "open it"
+	return str(jar.call("offer", p))
 
 
 func use() -> bool:
-	if offer(player.global_position) == "" or _rest > 0.0:
+	var what := offer(player.global_position)
+	if what == "take her":
+		return bool(jar.call("use"))
+	if what == "" or _rest > 0.0:
 		return false
 	_wheel.create_tween().tween_property(_wheel, "rotation:x", _wheel.rotation.x + PI, 0.25)
 	var good := in_time(t, Vector2(takes, stops))

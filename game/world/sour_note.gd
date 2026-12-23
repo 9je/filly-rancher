@@ -14,6 +14,7 @@ extends Node3D
 ##
 ## In the story: var tune_n (done), tune_day (the last of them); flags tune_met, tune_done.
 
+const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -143,7 +144,7 @@ func _due() -> bool:
 	# She has one job at a time (job_cello.gd).
 	var h: Object = ranch.get("_heist")
 	var job: Object = h.get("cello_job") if h != null else null
-	return job == null or not bool(job.call("due", _phase))
+	return (job == null or not bool(job.call("due", _phase))) and Turns.may(_story(), "tune", _day)
 
 
 func tick(phase: int, day: int) -> void:

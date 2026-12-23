@@ -15,8 +15,8 @@ const PAY := 60
 const HEARD := 2.0
 const TRAILS: Array = [
 	[Vector2(-82.5, -19.0), Vector2(-88.0, -14.5), Vector2(-94.0, -19.5), Vector2(-91.0, -10.0), Vector2(-99.0, -13.5), Vector2(-96.0, -4.5), Vector2(-104.0, -8.0), Vector2(-104.0, -20.0)],
-	[Vector2(-81.0, -18.0), Vector2(-86.5, -20.5), Vector2(-91.0, -13.0), Vector2(-97.5, -18.0), Vector2(-103.0, -9.0), Vector2(-96.0, -5.0), Vector2(-101.0, 1.0), Vector2(-110.0, -4.0), Vector2(-111.0, -14.0)],
-	[Vector2(-83.0, -18.5), Vector2(-91.0, -17.0), Vector2(-95.0, -8.0), Vector2(-103.0, -12.0), Vector2(-104.5, -21.0), Vector2(-111.0, -18.0), Vector2(-107.0, -7.0), Vector2(-101.0, -1.0), Vector2(-107.5, 4.5), Vector2(-113.0, 3.0)]]
+	[Vector2(-81.0, -18.0), Vector2(-86.5, -20.5), Vector2(-91.0, -13.0), Vector2(-97.5, -18.0), Vector2(-103.0, -9.0), Vector2(-96.0, -5.0), Vector2(-101.0, 1.0), Vector2(-110.0, -2.0), Vector2(-114.5, -11.0)],
+	[Vector2(-83.0, -18.5), Vector2(-91.0, -17.0), Vector2(-95.0, -8.0), Vector2(-103.0, -12.0), Vector2(-104.5, -21.0), Vector2(-111.0, -18.0), Vector2(-103.5, -5.5), Vector2(-101.0, -1.0), Vector2(-107.5, 4.5), Vector2(-113.0, 3.0)]]
 ## What is written at each bend; the last is at the end of it.
 const WORDS: Array = [
 	["This way!", "Left!", "Other left!", "", "Hop!", "", "Almost!", "Good job, me!"],

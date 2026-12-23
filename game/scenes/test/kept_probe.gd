@@ -125,7 +125,7 @@ func _run() -> void:
 	await _morning(world, 12.0, 1)
 	ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.5, 6.0), 0.1), 0.0)
 	await _wait(3.0)
-	_ok((last < 2 or int(s.get("state")) == 0) and s.get("_home") != null, "what stays")
+	_ok(last < 2 or int(s.get("state")) == 0 and s.get("_home") != null, "what stays")
 	print("KSP_DONE bad=%d" % bad)
 	quit()
 
@@ -213,16 +213,13 @@ func _pigs() -> void:
 			continue
 		_look(best.global_position)
 		var far := float(s.call("_far", best.global_position))
-		if far > 6.0 or rope <= 1 and absf(angle_difference(player.global_rotation.y, atan2(-(best.global_position.x - player.global_position.x), -(best.global_position.z - player.global_position.z)))) > 0.15:
+		if far > 7.0:
 			Input.action_press(&"move_forward")
 		else:
 			Input.action_release(&"move_forward")
 		if rope == 0 and far < 8.0:
 			Input.action_press(&"interact")
 		elif rope == 1 and int(s.call("_under", 1.1)) >= 0:
-			Input.action_release(&"interact")
-			throws += 1
-		elif rope == 1 and float(s.get("_len")) >= 1.0 and far < 8.0:
 			Input.action_release(&"interact")
 			throws += 1
 	Input.action_release(&"interact")

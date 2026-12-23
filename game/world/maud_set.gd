@@ -90,7 +90,7 @@ func _lay() -> void:
 		if n == 2:
 			_crowd.append(_rock(_set, i))
 		elif full(n, i):
-			var s := _citizen(_set, i * 3 + 2, _seat(i, 0.36), _g(FIELD))
+			var s := _citizen(_set, i, _seat(i, 0.36), _g(FIELD))
 			_crowd.append(s)
 		else:
 			_crowd.append(null)
