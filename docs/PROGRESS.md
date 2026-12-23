@@ -241,7 +241,25 @@ Tools: perf_hitch.gd now prints HITCH_SPLIT (phys/proc/draw), HITCH_TICKS (scrip
 
 ## 2026-12-22 morning: RESUME HERE
 
-NEWEST, 2026-12-22 14:45 (trust this first):
+NEWEST, 2026-12-22 18:45 (trust this first):
+- **Owner is playing a game on this PC** (since 18:15): no renders, no helpers, one low-priority job at a time (`nice -n19 ionice -c3`) until they say "done playing". Then at most two helpers at once; five made their terminal lag and filled the video memory.
+- Helpers were STOPPED mid-work, files on disk, nothing merged. Resume with SendMessage or a new helper, in `.worktrees/<name>`: apple (docs/AREA_APPLELOOSA.md, playable to the train's end, unreviewed), caves (docs/AREA_CAVES.md, place stands), factory (sounds, back wall, frame rate), ways (break-in works, framing and light faults listed by its last sheets), voice (community voices). Worktrees now live inside the repo.
+- Built since 17:10: first sight of the factory, the gray valley, the heist board, Trixie's key (job_key.gd), Maud's hole (job_hole.gd). **Maud's hole has never been seen rendered**: run `hole_probe.gd` with a screen first. Both jobs also play to the end with the pony sent away (headless), those endings unseen.
+- Playing headless: set `BootIntent.bot` true or the ranch does not tick (hole_probe.gd, key_probe.gd do).
+- The voices page: artifact d562a10b-eec7-4e02-b4d4-40739e034cb5, `db_list` collection `answers` (docs/notes-voice.md says what A, B, C are and what to do next).
+- The owner's picks page: artifact 9c330f0c-744e-49bb-aac4-f83baaeb53f6, `db_list` collection `answers` (ids: cloudsdale, canterlot, beach, gates, tunnel, night, save, boss, bits, run, end, shy, friend, casino, see-*). Read it before building any of those.
+- All six heist jobs are written (docs/HEIST.md has the table); five have never been seen rendered: run hole, lantern, cake, cello and cloud probes with a screen first thing.
+- Next: look at those, the night, what the Steward's bits buy.
+
+Earlier, 2026-12-22 17:10:
+- Pushed at e4cba084. The owner answered the whole review page; their words are in DECISIONS.md and docs/REVEAL.md. Focus: map design, then the reveal. Goal: five hours of play (docs/FIVE_HOURS.md). No build until they ask.
+- **The deep Everfree is playable start to finish** (docs/AREA_EVERFREE.md; world/deep_everfree.gd the place, everfree_story.gd the story, timber_wolf.gd). It opens by story the morning after Fluttershy's house falls; Angel fetches you. Probes: everfree_probe.gd (stills), everfree_story_probe.gd (`--hall`), everfree_follow.gd (a bot from home to the hall; `--wood` starts at the roots). Never played by a person: difficulty of the leaves, the bog's pads and the bridge run is a guess. A bot that knows the way takes 95 s from roots to hall, 2 min from home, scenes apart: far short of the 15 to 25 minutes wanted. Missing: her six lines voiced (DECISIONS.md), night sounds of the wood, what you can do there after she is found, real community models in place of the stand-ins (assets_raw/incoming is empty, waiting on the owner's downloads: docs/MODEL_SOURCES.md).
+- Merged today after it: strays and cabinet (wt-story), eight ponies' games (wt-games2), seagulls and APPLE.MOV (wt-scenes), sizes and floating things (wt-size; docs/SIZES.md; any change there needs scenes/test/bake_valley.gd).
+- Helpers at work: wt-factory (the Rainbow Factory place, docs/REVEAL.md step 1), wt-apple (Appleloosa by train), wt-scenes (flaws in the two reworked scenes), wt-voice (community voices in place of ours).
+- Waiting on the owner: gate style for locked areas (arch, overgrown, hedge); model downloads; rotate the vast.ai key; `claude auth login` before 12-25.
+- Known: test_ranch_penning has one failure, a bone warning ("Bone index -1") that was there before today's merges.
+
+2026-12-22 14:45:
 - Pushed at 427c38d1: gates that open where they stand (E pays), one catching game at a time, wt-lag3 merged (dusk, dawn, after casino), Spike's hiccups (Day 6, world/spike_hoard.gd), sunlit mornings from the south (sky_rig.gd, dawn_probe.gd photographs any spot and hour: --only=asis --hills=1 --t=<elapsed s> --spot=x,z,yaw;... and --ray=px,py names the mesh under a pixel), painted hillsides, no seams, no green slab mountain, a modelled Pony Show stand.
 - Helpers in worktrees: wt-games2 (games round 3 and the layout cost), wt-story (Rainbow Dash's story, Day 7+), wt-flow (days 2 to 5 dead ends). After merging one that adds models: run `--import` or tests and probes fail on null models.
 - Voices: tools/voice/vast/ds.sh trains Derpy (done) and Spike and makes Derpy's mail lines. Then to make: tools/voice/vast/derpybarks.tsv, spike.tsv, rainbow_story.tsv (when it comes).
@@ -268,6 +286,7 @@ OPEN, in order:
 2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
 3. Unseen in motion: N35 (halved again 12-22, _give_up_wander in pony.gd; measured only) and Aloe's steam. N8, N16, N17 were filmed 12-22 (notes_film.gd). A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.
+   Bon Bon (2026-12-22 evening): she could wait for ever with you right behind her (a bank between you), stand for ever on her last leg, and never let a spotting go if there was no way round her. All three fixed; 6 of 6 at her own spots, 3 of 6 round (40, -42), where the losses are the bot walking into a trunk (`valley_games.gd -- --ponies=bonbon --at=40,-42 --spots=6`).
 5. N62 wants still more gameplay and story.
 
 New tools: parse_sweep.sh now takes 25 s (one engine). step_probe.gd and pipe_probe.gd count shader rebuilds. cine_ingame.gd and visit_ingame.gd --only=<id> --every=12 film one scene. late_cart_film.gd --part=road|gray.
@@ -296,3 +315,18 @@ Lag, 2026-12-22 04:45 (perf_hide.gd, vsync off, median frame): 6 to 7 ms a frame
 - Done the same morning on ONE rental (label `voice`, destroyed 11:38, about $1 used, $6.94 left). A second rental needs a new yes. Trained: Maud, Trixie, Pinkie, Applejack, Octavia, Rarity, Twilight; Fluttershy and Rainbow Dash before. All weights are in tools/voice/src/GPT-SoVITS.
 - Takes: tools/voice/vast/home/out/<pony>*; `python3 tools/voice_pick.py <dir> <pony> [keys]` installs the best by Whisper word match. Nobody has judged them by ear yet: ask the owner. Cries ("Aww", "Eep", "Yee-haw", "Ta-da, another") do not come out; write words instead.
 - New lines on this PC: copy weights into tools/voice/src/GPT-SoVITS and run gen.py there.
+- Rainbow Factory, the place (docs/REVEAL.md step 1, branch wt-factory, 2026-12-22): built and walkable end to end, not wired to the story. `ranch.rainbow_factory().enter()` / `leave()`; pictures and film: scenes/test/factory_place_probe.gd. Its sounds are borrowed. Next: first sight, three ways in.
+
+FULL SUITE 2026-12-22 evening (scratchpad/suite_slow.sh, one file at a time): nine files failed. Seven had one cause, the ranch's own startup check not knowing that shut gates lost their ring and that the barn's doorway is on the pen-gate layer; fixed. test_player_steps and test_sound_library fixed (water is the sixth surface; the woods bed is louder in its file now). Left failing: test_audio_audit, 272 files, 175 of them voice lines (noise floor); look again once the owner has picked voices. test_wild_no_merge and test_pen_spread need more than four minutes.
+
+NIGHT 2026-12-22 (evening, light work): the factory visit walked end to end, both exits; Bon Bon's three freezes; the heist night's press room (docs/HEIST.md). All on core-loop. NEXT once the owner says "done playing": render and LOOK at hole, lantern, cake, cello, cloud, the wall under the office stairs, and night_probe (`--out=`). When merging wt-factory, keep `order` in rainbow_factory.gd (both sides touch `_process` and `_slam`).
+Apple Bloom, Scootaloo and Sweetie Belle are filly-sized now (pony_visuals.gd FILLIES, 0.78, the generated foals' size). To look at once rendering is allowed: their own scenes and games, whose cameras were set up for a grown body.
+
+### NIGHT 2026-12-22, later: the heist night is whole
+Owner: "i actually dont wanna make decisions justcontinue": all picks are taken (DECISIONS.md, 2026-12-22, late). The night plays from the barn's board to the barn (docs/HEIST.md, "The night runs end to end"). Next: look at it rendered once the owner is done playing (`GPU_ROOT=<worktree>`, pens_probe --out=, heist_night_probe), then the machine's own end (the morning after and the chimney are built, both unseen); new voices with the engines picked in DECISIONS.md.
+
+INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal is retired (DECISIONS.md, "ONE REVEAL"). Both ways are played headless to the Mayor's office (sight_ways_probe.gd; `scratchpad/swp.sh <tag> --way=invited|broke_in`), which found the Mayor standing unseen but solid on her own stairs: nopony could have got past her. Fixed. Neither has been seen rendered.
+
+2026-12-23 00:20: THE HEIST ROUTE HAS ITS END (docs/HEIST.md, "The last night"; `scratchpad/lnp.sh <tag> [--slow] [--sent=..] [--films]`, about a minute). Everything from the first sight to the end can be played headless; none of it has been seen. NEXT without a GPU: the Steward's route (gold ranch, runaways, only Spike left).
+
+2026-12-23 01:00: THE STEWARD'S ROUTE IS WHOLE TOO (docs/REVEAL.md 3). Both routes play headless from first sight to end. Everything since 2026-12-22 evening is unseen and unheard: LOOK AT IT FIRST once the GPU is free.

@@ -114,7 +114,7 @@ func _physics_process(delta: float) -> void:
 				state = UP
 				_chase = 0.0
 				rose.emit()
-				_wood(0.55, 2.0)
+				_cry("howl", -2.0)
 			_pose()
 		UP:
 			_chase += delta
@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 				_chase = 0.45
 			elif _chase > 2.3:
 				state = FALL
-				_wood(0.7, 0.0)
+				_cry("fall", 0.0)
 		FALL:
 			wake = maxf(0.0, wake - 1.7 * delta)
 			_shake = 0.0
@@ -164,14 +164,14 @@ func hunt(pace_: float) -> void:
 	wake = 1.0
 	state = UP
 	_chase = 0.0
-	_wood(0.45, 3.0)
+	_cry("rise", 2.0)
 
 
 ## Flung off the bridge, in pieces.
 func fling() -> void:
 	state = GONE
 	hunting = false
-	_wood(0.6, 3.0)
+	_cry("fall", 3.0)
 	for id in ORDER:
 		var n: Node3D = parts[id]
 		var tw := n.create_tween().set_parallel()
@@ -264,13 +264,21 @@ func _clatter(delta: float, rising: bool, was: float) -> void:
 	if rising and wake > 0.06 and _rattle <= 0.0:
 		_rattle = lerpf(0.34, 0.09, wake)
 		_wood(randf_range(1.2, 1.9) - wake * 0.5, lerpf(-14.0, -3.0, wake))
-	if wake > 0.82 and was <= 0.82:
-		_wood(0.45, 1.0)
+	if wake > 0.55 and was <= 0.55:
+		_cry("rise", 0.0)
 
 
 func _wood(pitch: float, db: float) -> void:
+	_sound("world/hoof_wood_%d" % (1 + randi() % 4), pitch, db)
+
+
+func _cry(id: String, db: float) -> void:
+	_sound("scenes/everfree/" + id, randf_range(0.92, 1.08), db)
+
+
+func _sound(id: String, pitch: float, db: float) -> void:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = load("res://assets/audio/world/hoof_wood_%d.wav" % (1 + randi() % 4))
+	p.stream = load("res://assets/audio/%s.wav" % id)
 	p.pitch_scale = maxf(0.2, pitch)
 	p.volume_db = db
 	p.unit_size = 7.0

@@ -716,6 +716,15 @@ func set_tone(g: Dictionary) -> void:
 const INDOOR_AMBIENT_ENERGY := 0.42
 const INDOOR_AMBIENT_COLOR := Color(1.0, 0.9, 0.86)
 var _indoors := false
+var _under_roof := false
+## A room that is not the Palace has its own air (world/rainbow_factory.gd): fill (Color), fill_energy,
+## fog (Color), fog_begin, fog_end, fog_density. Empty: the Palace's rose.
+var _room_air: Dictionary = {}
+
+
+func set_room_air(air: Dictionary) -> void:
+	_room_air = air
+	_write_to_scene()
 
 
 func set_indoors(on: bool) -> void:
@@ -754,6 +763,13 @@ func _write_wood() -> void:
 	if _sun != null:
 		_sun.light_color = _sun.light_color.lerp(WOOD_SUN, _wood)
 		_sun.light_energy = lerpf(_sun.light_energy, 0.5, _wood) * (1.0 - _dark)
+
+
+## In the barn (building.gd walk_in): the day goes on, only the rain does not come in.
+func set_under_roof(on: bool) -> void:
+	_under_roof = on
+	if _rain != null:
+		_rain.visible = not _indoors and not on
 
 
 ## APPLELOOSA (world/appleloosa.gd): its own sky, whatever the valley's clock and weather say. `k` is
@@ -893,6 +909,13 @@ func _write_current() -> void:
 				* float(_tone.get("ambient_mult", 1.0))
 			_environment.ambient_light_color = INDOOR_AMBIENT_COLOR
 			_environment.fog_density = 0.0
+			if not _room_air.is_empty():
+				_environment.ambient_light_energy = _room_air["fill_energy"]
+				_environment.ambient_light_color = _room_air["fill"]
+				_environment.fog_light_color = _room_air["fog"]
+				_environment.fog_depth_begin = _room_air["fog_begin"]
+				_environment.fog_depth_end = _room_air["fog_end"]
+				_environment.fog_density = _room_air["fog_density"]
 	if _sun != null and _indoors:
 		_sun.light_energy = 0.0
 	if _environment != null and not _indoors:
@@ -928,8 +951,7 @@ func _write_rain() -> void:
 	# frame would be doing a pointless server call sixty times a second forever.
 	var falling := wanted > 0 and not _indoors
 	# The drops already in the air go too: indoors is a roof, not a slow fade.
-	if _rain.visible == _indoors:
-		_rain.visible = not _indoors
+	_rain.visible = not _indoors and not _under_roof
 	if _rain.emitting != falling:
 		_rain.emitting = falling
 

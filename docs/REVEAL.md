@@ -35,10 +35,21 @@ The same place, the same machine, a different first sight of it. Each one ends o
 
 ## Order of building
 1. The place: outside (what is behind Sunny Acres' back wall), the hall of presses, the belt, the jar room, the Mayor's office. Built good enough for a screenshot before any play goes in.
+   BUILT 2026-12-22 (world/rainbow_factory.gd; ranch.rainbow_factory().enter() / leave(); pictures and a film: scenes/test/factory_place_probe.gd). In order: the sunny hallway that is only a front, the coat room, a balcony over the hall of presses, the jar room, the stairs, the Mayor's office over it all. What is left for it: what Sunny Acres' back wall looks like from outside, and its own sounds.
 2. First sight, three ways (invited, followed, broke in).
+   FOLLOWED BUILT 2026-12-22 (world/first_sight.gd; probe scenes/test/first_sight_probe.gd).
+   INVITED and BROKE IN BUILT 2026-12-22 (world/sight_invited.gd, world/sight_broke_in.gd with sight_chute.gd; probe scenes/test/sight_ways_probe.gd). Which one a save gets is one function, world/sight_ways.gd: 8 or more sent is INVITED from Day 5; four things found out is BROKE IN from Day 5 (having sent two or fewer counts for two of them); anypony else FOLLOWS from Day 6, and from Day 8 even with nopony sent. Left: voices.
 3. The valley going gray (shader, one dial), and the Steward's pay.
-4. The board, and two heist pieces that work end to end.
+   BUILT 2026-12-22 (world/gray_valley.gd; probe scenes/test/gray_probe.gd). 
+   WHAT THE BITS BUY BUILT 2026-12-23 (world/gold_ranch.gd; probe gold_probe.gd): the Mayor's bucket of gold paint; eight things, 250 to 6,000 bits each, the last two a statue of you and a sun. Gold never goes gray.
+   THE RUNAWAYS BUILT 2026-12-23 (world/runaway.gd; probe runaway_probe.gd --how=creep|chase --end=send|free): from three sent, every other night, one of your named ponies gets out; you follow her color over the gray grass. Send her up for 1,200 more, or walk away and a little of the color comes back.
+   THE END BUILT 2026-12-23 (world/last_one.gd; probe last_one_probe.gd [--films] [--turn-back]): eight sent and nopony left, Spike is on the step with a tag on. Next morning the door is open for you. Somepony new comes up the road. Not saved: Continue is that morning, the door still open.
+4. The board, and two heist pieces that work end to end (docs/HEIST.md).
+   THE BOARD BUILT 2026-12-22 (world/heist_board.gd; probe scenes/test/heist_probe.gd). Left: the six jobs.
 5. The night.
 
 ## Length (owner, 2026-12-22: "I want to try and get more time out of this game right now we can beat it in an hour or less (before rework) and it made me sad")
 A day is 20 minutes, about 11 of them daylight. Day 7 starts after about 1 h 10 (sleeping every dusk) to 2 h (never sleeping). So the reveal is the MIDDLE of the game, not the end: Act One and Two up to it, then as long again on the route you chose. Target: 2 hours to the reveal, 3 hours or more after it. More places, each with a story and its own ponies, come before the reveal and pace it; no filler days.
+
+## Walked end to end (2026-12-22)
+`game/scenes/test/first_sight_walk.gd -- --end=out|sit` goes through the whole visit with the real keys, without a picture: about 80 s, of which some 25 s are walked (running all the way; a player who looks around takes longer) and 55 to 60 s shown. Both ends work. It found and fixed: "go out" offered all over the valley after the visit; an empty space under the office stairs you ran into (now a wall, NOT YET SEEN rendered); the chair hard to get near enough to.

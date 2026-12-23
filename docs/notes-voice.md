@@ -186,3 +186,54 @@ plus many side characters, so voice *coverage* is not blocking — the open
 question is entirely about generation *throughput* and *reliability* for
 Phase 4's ~100-line volume, which argues for option 1 (local, queue-free)
 over repeating this hosted route at scale.
+
+---
+
+# 2026-12-22: ready-made voices, and why the old takes sounded wrong
+
+The owner's ears: Fluttershy and Octavia good; Derpy, Trixie, Maud, Applejack, Rarity, Pinkie and
+Tumble to redo; Rainbow Dash, Twilight and Mayor Mare could be better.
+
+## What was wrong
+
+Every old line, the good ones too, came from the same method: GPT-SoVITS v2Pro trained here or on the
+rented card, 2 reference clips per mood picked **at random**, takes ranked **only** by whether Whisper
+could read the words. Nothing measured whether a take sounded like the pony. Measured now (speaker
+likeness to her own show clips; her real clips against each other score about 0.84), the old takes sit
+at 0.65 to 0.77. The same trained weights with better reference clips, and takes ranked by likeness,
+reach 0.80 to 0.86. So the reference clip and the choosing mattered more than whose model it is.
+No number here hears "robot". UTMOS (a naturalness score) gives the liked Fluttershy 2.3 and the
+disliked Maud 4.1, so it does not predict the owner's ear. The ear decides.
+
+## Ready-made voices that exist (checked 2026-12-22)
+
+| What | Ponies | How | Note |
+|---|---|---|---|
+| `therealvul/GPT-SoVITS-v2` (Hugging Face) | the six, Spike, Trixie, Derpy, Octavia, Starlight, Celestia, Luna, the Crusaders and more; **no Maud, no Mayor Mare** | download, 240 MB a pony | the community's per-pony text-to-speech; the one used now |
+| haysay.ai (Hay Say) | about the same set, plus older engines | hosted, no account; or 49 GB of Docker | the site answers; not used, the models are the same ones |
+| `therealvul/RVCv2`, so-vits-svc 4.0, `hydrusbeta/hay_say_reuploaded_models` | about 50, Maud too | voice conversion: needs somepony to act the line first | flat source in, flat pony out |
+| `therealvul/raraai_SVC` (2026-08, beta) | the six, Celestia, Luna, Spitfire | voice conversion, 1 GB a pony | newest; also needs an acted source; not tried |
+| `ZDisket/MOSS-TTS-PNY`, `ponybook-tts` | 58 speakers | download | the owner heard it in December and turned it down |
+| 15.ai / 15.dev | | | 15.dev calls itself a personal portfolio now; no voices seen |
+| VoxCPM2 (OpenBMB, 2026-04, Apache 2.0) | anypony, from one show clip | download, 5 GB | not a pony model; 48 kHz, reads the words most reliably |
+
+## Making lines
+
+From `tools/voice` in the main checkout (the script headers have the arguments):
+
+1. `tools/voice_ready.py`: takes from a ready-made voice (`sovits`) or VoxCPM2 (`vox`). It ranks the
+   pony's show clips once and uses the best four per mood as references.
+2. `tools/voice_judge.py`: words, likeness, naturalness, pace, clipping, noise for every take.
+3. `tools/voice_install.py`: the best take per line into the game.
+
+`tools/voice_lines.tsv` has the lines, with "nopony" written "no pony" so it is said right.
+`tools/voice_design.py` made Tumble's voice from a description. Weights are in `tools/voice/models/`
+(not in git); downloaded weights were checked to hold only tensors and settings before loading.
+The takes before this are in `tools/voice/old_takes_2026-12-22/`.
+Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) with the GPU shared.
+
+## Where it stands (2026-12-22, evening)
+
+- Three new versions of ten ponies are made and judged: `tools/voice/takes_2026-12-22/<pony>/judge.tsv` in the main checkout.
+- The owner chooses by ear on the artifact page "Filly Rancher voices" (d562a10b-eec7-4e02-b4d4-40739e034cb5, collection `answers`, one document a pony). A is VoxCPM2 (tag `vox`), B the community voice (`tv`, `tv24`, `tv96`), C our own training with better references (`ours`), Now what is in the game. Tumble 1 to 5 are `design_young_5`, `_17`, `_29`, `_41` and `design_teen_17`.
+- Then: voice_ready.py with the chosen engine for every line of that pony in voice_lines.tsv (the heist jobs' lines are at the end of it), judge, install. Do not touch Fluttershy or Octavia's old lines, applejack/applemov or carrottop/applemov_cant.

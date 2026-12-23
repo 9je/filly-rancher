@@ -343,7 +343,10 @@ func _listen(q: Vector2, y: float) -> void:
 	_crunch -= get_process_delta_time()
 	if under > 0.0 and moving and _crunch <= 0.0:
 		_crunch = 0.26
-		_world_snd(("hoof_water_%d" if q.y > 60.0 else "hoof_dirt_%d") % (1 + randi() % 4), player.global_position, 1.0, 1.0 if q.y > 60.0 else 1.9)
+		if q.y > 60.0:
+			_world_snd("hoof_water_%d" % (1 + randi() % 4), player.global_position, 1.0, 1.0)
+		else:
+			_snd("everfree/leaves_%d" % (1 + randi() % 4), player.global_position, 0.0)
 
 
 func _world_snd(id: String, at: Vector3, db: float, pitch: float) -> void:
@@ -362,6 +365,8 @@ func _world_snd(id: String, at: Vector3, db: float, pitch: float) -> void:
 # --- the bridge -------------------------------------------------------------------------------
 
 var _run := 0
+## The score in here (ranch.gd _update_music): none, but for the run over the bridge.
+var tune: StringName = &""
 ## On to the bridge: the three behind you do not wait to be woken. Over it: Angel stamps.
 func _bridge_run(q: Vector2) -> void:
 	if _run == 0 and q.y > 104.5 and absf(q.x - HALL.x) < 9.0:
@@ -374,6 +379,8 @@ func _bridge_run(q: Vector2) -> void:
 
 func _they_come() -> void:
 	_busy = true
+	tune = &"stealth"
+	_snd("everfree/howl", _at(-2.0, 95.0, 2.0), 2.0)
 	for i in _pack.size():
 		_pack[i].call("reset")
 		_pack[i].set_physics_process(false)
@@ -419,6 +426,7 @@ func _over_the_bridge(from: Vector3) -> Vector3:
 ## One small foot, and the bridge does the rest.
 func _stamp() -> void:
 	_busy = true
+	tune = &""
 	var on: Array[Node3D] = []
 	for i in _pack.size():
 		var w := _pack[i]
@@ -559,6 +567,7 @@ func _caught(_w: Node3D) -> void:
 	WolfScript.underhoof = 0.0
 	if _run == 1:
 		_run = 0
+		tune = &""
 	var at: Vector3 = deep.call("at", back.x, back.y, 0.1)
 	var on: Vector3 = deep.call("at", back.x, back.y + 6.0)
 	ranch.call("_place_player", at, atan2(-(on.x - at.x), -(on.z - at.z)))

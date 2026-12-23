@@ -2171,7 +2171,9 @@ func _on_world_phase_changed(_phase: int) -> void:
 		_maybe_end_preview()
 		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
 		# Jubilee (OVERHAUL M3: the week plays out; meeting quotas early ends nothing).
-		if _game_state != null and _game_state.story.has_flag("invited") \
+		# Only for a save that rode the old lift: the factory is found another way now
+		# (world/first_sight.gd; DECISIONS.md, 2026-12-23).
+		if _game_state != null and _game_state.story.has_flag("old_reveal") and _game_state.story.has_flag("invited") \
 				and not _game_state.story.has_flag("color_day") \
 				and _world != null and _world.cycle_index() + 1 >= COLOR_DAY:
 			_game_state.story.set_flag("color_day")
@@ -2544,6 +2546,109 @@ func appleloosa() -> Node3D:
 		add_child(_apple)
 		_apple.call("setup", self, player, rnl_world)
 	return _apple
+
+
+## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
+## the story opens it yet: enter() stands her in it, leave() puts her back.
+const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
+var _rainbow_factory: Node3D = null
+
+
+func rainbow_factory() -> Node3D:
+	if _rainbow_factory == null and player != null:
+		_rainbow_factory = RainbowFactoryScript.new()
+		add_child(_rainbow_factory)
+		_rainbow_factory.call("setup", self, player)
+	return _rainbow_factory
+
+
+## She is in there: the clock stands, and nothing of the valley's begins.
+func in_factory() -> bool:
+	return _rainbow_factory != null and bool(_rainbow_factory.get("inside"))
+
+
+## WHAT IS BEHIND SUNNY ACRES' DOOR (world/first_sight.gd, docs/REVEAL.md): from Day 6's night.
+const FirstSightScript := preload("res://world/first_sight.gd")
+var _first_sight: Node3D = null
+
+
+func first_sight() -> Node3D:
+	if _first_sight == null and player != null:
+		_first_sight = FirstSightScript.new()
+		add_child(_first_sight)
+		_first_sight.call("setup", self, player)
+	return _first_sight
+
+
+## THE BOARD IN THE BARN (world/heist_board.gd, docs/HEIST.md): the morning after you walked out.
+const HeistBoardScript := preload("res://world/heist_board.gd")
+var _heist: Node3D = null
+
+
+func heist_board() -> Node3D:
+	if _heist == null and player != null and _game_state != null:
+		_heist = HeistBoardScript.new()
+		add_child(_heist)
+		_heist.call("setup", self, player)
+	return _heist
+
+
+## WHAT THE BITS BUY (world/gold_ranch.gd): the Steward's gold paint.
+const GoldRanchScript := preload("res://world/gold_ranch.gd")
+var _gold: Node3D = null
+
+
+func gold_ranch() -> Node3D:
+	if _gold == null and player != null and _game_state != null:
+		_gold = GoldRanchScript.new()
+		add_child(_gold)
+		_gold.call("setup", self, player)
+	return _gold
+
+
+## SOME OF THEM KNOW (world/runaway.gd): one of yours is out, by night, on the Steward's route.
+const RunawayScript := preload("res://world/runaway.gd")
+var _runaway: Node3D = null
+
+
+func runaway() -> Node3D:
+	if _runaway == null and player != null and _game_state != null:
+		_runaway = RunawayScript.new()
+		add_child(_runaway)
+		_runaway.call("setup", self, player)
+	return _runaway
+
+
+## NOTHING LEFT TO SEND (world/last_one.gd): the end of the Steward's route.
+const LastOneScript := preload("res://world/last_one.gd")
+var _last_one: Node3D = null
+
+
+func last_one() -> Node3D:
+	if _last_one == null and player != null and _game_state != null:
+		_last_one = LastOneScript.new()
+		add_child(_last_one)
+		_last_one.call("setup", self, player)
+	return _last_one
+
+
+## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
+const GrayValleyScript := preload("res://world/gray_valley.gd")
+var _gray_valley: Node = null
+
+
+func gray_valley() -> Node:
+	if _gray_valley == null and _game_state != null and _interactive:
+		_gray_valley = GrayValleyScript.new()
+		add_child(_gray_valley)
+		_gray_valley.call("setup", self)
+	return _gray_valley
+
+
+## Nothing open, nopony talking, and she is out in the valley: a scene may start.
+func scene_free() -> bool:
+	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside")))
 
 
 ## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
@@ -4460,6 +4565,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
+	if not blank and gray_valley() != null:
+		var share: int = _gray_valley.call("sent", rarity)
+		if share > 0:
+			_economy.grant(share)
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice
 	# carries a data_id the moment she answers the Survey, long before anyone has been
@@ -5648,6 +5757,8 @@ func _update_sound_zone() -> void:
 	if _in_palace or (casino_menu != null and casino_menu.has_method("is_open")
 			and bool(casino_menu.is_open())):
 		zone = SoundScript.ZONE_CASINO
+	elif _deep != null and bool(_deep.get("inside")):
+		zone = SoundScript.ZONE_WOOD
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -5722,6 +5833,17 @@ func _employees_choice_id() -> StringName:
 
 ## Post everything the library says is owed, oldest rung first. One toast for the batch, the
 ## flag up, and the pause menu re-drawn if she happens to be looking at the page.
+## One letter that no ladder posts (world/last_night.gd).
+func post_letter(id: StringName) -> void:
+	var story: Story = get_story()
+	if story == null or not story.post(id, _story_params()):
+		return
+	_toast(MAIL_ARRIVED)
+	if get_mailbox() != null:
+		_sound_call(&"play_at", [&"mail_arrive", get_mailbox().global_position])
+	_refresh_mailbox_flag()
+
+
 func _post_due_mail() -> int:
 	var story: Story = get_story()
 	if story == null:
@@ -6848,6 +6970,16 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _spike_hoard.call("offer", player.global_position)
 	if door == "" and _apple != null and player != null:
 		door = _apple.call("offer", player.global_position)
+	if door == "" and _first_sight != null and player != null:
+		door = _first_sight.call("offer", player.global_position)
+	if door == "" and _heist != null and player != null:
+		door = _heist.call("offer", player.global_position)
+	if door == "" and _gold != null and player != null:
+		door = _gold.call("offer", player.global_position)
+	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
+		door = _last_one.call("offer", player.global_position)
+	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
+		door = _runaway.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7046,10 +7178,15 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+			return _runaway != null and bool(_runaway.call("use")) \
+				or _last_one != null and bool(_last_one.call("use")) \
+				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
-				or _apple != null and bool(_apple.call("use"))
+				or _apple != null and bool(_apple.call("use")) \
+				or _first_sight != null and bool(_first_sight.call("use")) \
+				or _heist != null and bool(_heist.call("use")) \
+				or _gold != null and bool(_gold.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -7449,7 +7586,8 @@ func _physics_process(delta: float) -> void:
 	# whose hour moved because CI ran is a world CI is allowed to change. advance_world()
 	# above is the deliberate way to move it instead. (advance() is itself a no-op on a
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
-	if _interactive and _world != null:
+	# Nor behind Sunny Acres' wall: there the hour is whenever she came in.
+	if _interactive and _world != null and not in_factory():
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
@@ -8572,8 +8710,12 @@ func _report(pony_count: int, prop_count: int) -> void:
 		for body: StaticBody3D in _bodies_of(prop):
 			# A treetop above FOLIAGE_COLLIDE_HEIGHT is on CANOPY by design (props.gd).
 			var want := LayersScript.CANOPY if body.has_meta(&"canopy") else LayersScript.PROPS
+			# The barn's doorway is open to you and shut to ponies (building.gd _open_up).
+			if body.name == &"PonySeal":
+				want = LayersScript.PEN_GATE
 			if body.collision_layer != want:
 				prop_layers_ok = false
+				print("RANCH prop layer %s/%s is %d, not %d" % [prop.name, prop.get_path_to(body), body.collision_layer, want])
 		if PropsScript.is_in_pen_plots(prop.global_position.x, prop.global_position.z):
 			pen_intrusions.append(prop.name)
 
@@ -9287,7 +9429,7 @@ func _report(pony_count: int, prop_count: int) -> void:
 		# below spells out at length: the regions and their fences exist on every checkout,
 		# assetless or not, so "there was nothing to probe" can only mean the thing that was
 		# supposed to be probed is not there.
-		_set_check(checks, "a locked region's gate is solid to the player",
+		_set_check(checks, "a locked region's gate stops the player only if it has its ring",
 			bool(gate_probe.get("solid", false)))
 		_set_check(checks, "a permit in the unlocks opens its gate",
 			bool(gate_probe.get("opened", false)))
@@ -9979,7 +10121,8 @@ func _probe_region_gate() -> Dictionary:
 	var collider: Object = hit.get("collider")
 	if collider is Node:
 		result["hit"] = (collider as Node).name
-	result["solid"] = collider == fence.gate_body()
+	# Without its rail ring (region_fence.gd walls) a shut region is an arch over an open road.
+	result["solid"] = (collider == fence.gate_body()) == fence.walls
 
 	var permit := String(region.permit_id())
 	var had: bool = _game_state.unlocks.has(permit)
@@ -11472,6 +11615,9 @@ func _update_music(zone: StringName) -> void:
 	if music == null:
 		return
 	_music_zone = zone
+	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
+		music.call("play_context", _deep.get("story").get("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11487,6 +11633,9 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 		return &"depot"
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
+	# The wood listens: no tune in there, until something runs (everfree_story.gd).
+	if zone == SoundScript.ZONE_WOOD:
+		return &"hush"
 	return &"night" if night else &"day"
 
 
@@ -11559,7 +11708,7 @@ func _v1_tick(delta: float) -> void:
 	if _tip_t > 0.0:
 		return
 	_tip_t = 0.4
-	if _interactive and _world != null and late_cart() != null:
+	if _interactive and _world != null and not in_factory() and late_cart() != null:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
@@ -11577,6 +11726,21 @@ func _v1_tick(delta: float) -> void:
 			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 		if rainbow_run() != null:
 			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
+		if first_sight() != null:
+			_first_sight.call("tick", _world.phase(), _world.cycle_index())
+		if gray_valley() != null:
+			_gray_valley.call("tick")
+		if gold_ranch() != null:
+			_gold.call("tick", _world.phase())
+		if runaway() != null:
+			_runaway.call("tick", _world.phase(), _world.cycle_index())
+		if last_one() != null:
+			_last_one.call("tick", _world.phase(), _world.cycle_index())
+		var barn := get_node_or_null(^"Buildings/Barn") as Building
+		if barn != null and sky_rig != null and player != null:
+			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
+		if heist_board() != null:
+			_heist.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
@@ -13279,6 +13443,7 @@ func _guide_state() -> Dictionary:
 	s["sighting"] = seen != null and (bool(happenings.call("sighting_leads"))
 		or player != null and seen.global_position.distance_to(player.global_position) < GUIDE_WITH_HER)
 	s["bloomed"] = _bloom_call_place() != null
+	s["barn"] = _heist != null and bool(_heist.call("calling"))
 	return s
 
 
@@ -13313,6 +13478,8 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
+		"sight": _story_lead_kind(),
+		"heist": _heist.call("wants") if _heist != null else "",
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(),
 	})
@@ -13368,9 +13535,31 @@ func _guide_news_npc() -> Node3D:
 	return best
 
 
+## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
+## that is open.
+func _story_lead() -> Node3D:
+	for n: Node3D in [_first_sight, _runaway, _last_one, _gold]:
+		if n != null and n.call("lead") != null:
+			return n.call("lead")
+	return null
+
+
+func _story_lead_kind() -> String:
+	var at := _story_lead()
+	if at == null:
+		return ""
+	if _first_sight != null and _first_sight.call("lead") == at:
+		return _first_sight.call("kind")
+	if _last_one != null and _last_one.call("lead") == at:
+		return "last"
+	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
+
+
 ## The node a goal leads to, and the compass icon for it.
 func _guide_place(goal: StringName) -> Array:
 	match goal:
+		&"sight":
+			return [_story_lead(), PlaceSign.Icon.STAR]
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
@@ -13411,6 +13600,8 @@ func _guide_place(goal: StringName) -> Array:
 			return [_guide_sighting(), PlaceSign.Icon.STAR]
 		&"bloomed":
 			return [_bloom_call_place(), PlaceSign.Icon.FENCE]
+		&"barn":
+			return [_heist.call("spot") if _heist != null else null, PlaceSign.Icon.STAR]
 	return [null, 0]
 
 
@@ -13568,6 +13759,9 @@ func _update_guide(delta: float) -> void:
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace else &""
+		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
+		if on and not _in_palace and _story_lead() != null:
+			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
 		_guide_node = place[0] as Node3D

@@ -43,6 +43,9 @@ static func current(s: Dictionary) -> Dictionary:
 	var path := String(s.get("path", ""))
 	if not flags.has("has_scoop"):
 		return _o(&"meet", &"marigold", PlaceSign.Icon.STAR, "Talk to Marigold")
+	var now := _factory_card(s, flags)
+	if not now.is_empty():
+		return now
 	if bool(s.get("friends", false)) and path == "":
 		return _friends_loop(s)
 	if not flags.has("reveal_done"):
@@ -82,6 +85,41 @@ static func current(s: Dictionary) -> Dictionary:
 ## What the HUD's card says when the guide's ring points at `goal` (Guide.pick): the chore
 ## itself when the guide is pointing at one, the story's step `story` otherwise, so the card
 ## and the ring never name two places at once.
+## WHAT IS BEHIND SUNNY ACRES (docs/REVEAL.md, docs/HEIST.md): said for as long as the trail leads there
+## (ranch.gd: `sight` which way in is open now, `heist` what Spike's board wants); {} leaves the day's
+## work on the card.
+static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
+	match String(s.get("sight", "")):
+		"invited":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "You have a gold ticket")
+		"broke_in":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "A light at the mail wall")
+		"present":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "A present, on your lawn")
+		"last":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "One left")
+		"runaway":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Somepony got out")
+	match String(s.get("heist", "")):
+		"tea":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "The Mayor is at your table")
+		"tonight":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Tonight? Ask Spike in the barn")
+		"last":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "It is hungry. Ask Spike")
+		"board":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Hammering, in your barn")
+		"job":
+			var n := 0
+			for j: String in HEIST_JOBS:
+				n += int(flags.has("heist_" + j))
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike's plan: %d/%d" % [n, HEIST_JOBS.size()])
+	return {}
+
+
+const HEIST_JOBS: Array[String] = ["key", "hole", "lantern", "cake", "cello", "cloud"]
+
+
 ## TODAY'S REQUISITION AS A JOB (OVERHAUL M3; optimizer_5 stood idle under "Meet today's
 ## Requisition": it never learned that a Bloomed pony counts 4 and a blank 1). The progress,
 ## and the way to make colour, in a few words.
@@ -197,7 +235,7 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"grow", &"bloom", PlaceSign.Icon.FENCE,
 				"Bloom a Drifter: feed her, sleep")
 		return _o(&"first_drifter", &"drifter", PlaceSign.Icon.STAR, "Catch and pen a Drifter")
-	if not flags.has("invited"):
+	if not flags.has("old_reveal") or not flags.has("invited"):
 		var d := int(s.get("deliveries", 0))
 		if d < INVITE_DELIVERIES:
 			# NOTHING READY TO SHIP (playtest 2026-11-10 item 2): pens of keepers and blank
@@ -238,6 +276,8 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 				"Keep Drifters fed to Bloom %d/%d" % [b, INVITE_BLOOMS])
 		# Not before Day 4 (OVERHAUL M3): till then the week's Requisitions are the job.
 		if int(s.get("day", 99)) < INVITE_DAY:
+			return _requisition_card(s)
+		if not flags.has("old_reveal"):
 			return _requisition_card(s)
 		return _o(&"invite", &"marigold", PlaceSign.Icon.STAR, "Marigold wants a word")
 	if not flags.has("color_day"):

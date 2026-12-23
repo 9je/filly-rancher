@@ -386,6 +386,11 @@ static func from_dict(d: Dictionary) -> Story:
 	if typeof(saved_flags) == TYPE_DICTIONARY:
 		for key in (saved_flags as Dictionary):
 			out.flags[String(key)] = bool((saved_flags as Dictionary)[key])
+	# Invited to the old Color Day and not yet gone: the factory is found another way now
+	# (world/first_sight.gd; DECISIONS.md, 2026-12-23).
+	if out.has_flag("invited") and not out.has_flag("reveal_done") and not out.has_flag("old_reveal"):
+		for f: String in ["invited", "color_day", "tumble_hides"]:
+			out.flags.erase(f)
 
 	out.survey_choice = _string_map(d.get("survey_choice", {}))
 	out.last_named = _string_map(d.get("last_named", {}))

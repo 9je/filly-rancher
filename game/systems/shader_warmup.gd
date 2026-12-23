@@ -244,6 +244,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		prop.position = Vector3((i % 12 - 5.5) * 0.9, 0.4, -4.0 - (i / 12) * 0.9)
 		if i % 12 == 11:
 			await RenderingServer.frame_post_draw
+	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
 	# 1.1 s on a cold PC the moment he set his game up).
 	for k in 5:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StoryBeat" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/story_beat.gd" id="1_beat"]
+
+[resource]
+script = ExtResource("1_beat")
+id = &"luna_order"
+chapter = &"SUNNY"
+trigger = &"CHAPTER"
+threshold = 0
+sender = "A very old customer"
+title = "My order is late"
+body = PackedStringArray("To the Mayor,", "", "The night came up plain again.", "You promised me blue.", "", "My sister's order was on time.", "", "L.")
+reveals = PackedStringArray()
+evidence = true
+reply = &"NONE"
+template = true

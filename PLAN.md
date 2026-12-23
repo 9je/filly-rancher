@@ -572,3 +572,7 @@ loading and title. Item status lives in the ledger only. Resume file: docs/sprin
 
 ## N1. Overnight 2026-12-09
 See docs/overnight-2026-12-09.md (phases, done-when checks, ledger). Resume from its ledger.
+
+
+## N2. The new story's spine (2026-12-22; docs/REVEAL.md, docs/HEIST.md)
+Done, unseen rendered: three ways in, the board, six jobs, the night, the Mayor's tea; the old Color Day reveal retired. Next: the heist route's end (the machine eats itself), then the Steward's route (what bits buy, runaways, only Spike left), then retire FactoryRun and the five old endings.

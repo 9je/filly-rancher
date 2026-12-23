@@ -91,6 +91,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t -= delta
+	if _sprite != null and _sprite.visible and Cinematic.is_playing():
+		_t = 0.0
 	if _t > 0.0:
 		return
 	_t = REFRESH_SECONDS
@@ -110,7 +112,8 @@ func refresh() -> void:
 	if pen == null:
 		return
 	_place()
-	var shown := in_range() and not _in_top_band()
+	# (Nor in a scene: no badge floats in a film.)
+	var shown := in_range() and not _in_top_band() and not Cinematic.is_playing()
 	if _sprite != null:
 		_sprite.visible = shown
 	var state := badge_state(pen)

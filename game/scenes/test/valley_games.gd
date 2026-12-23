@@ -3,7 +3,7 @@ extends SceneTree
 ## games that win every time on the harness's flat meadow). Boots the valley once, pauses it, and
 ## for each pony draws spots from her own zone as the spawner does and lets the game's bot play.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/valley_games.gd
-##     -- [--ponies=a,b] [--part=0/3] [--spots=2] [--limit=75]
+##     -- [--ponies=a,b] [--part=0/3] [--spots=2] [--limit=75] [--at=x,z]
 ##   VALLEY <pony> spot <n> (<x>,<z>) WON <s> misses <n> | LOST <where everything stood>
 ##   VALLEY_DONE <won> of <played>
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -77,6 +77,10 @@ func _run() -> void:
 		for n in int(args.get("spots", "2")):
 			seed(hash(id) + n)
 			var at: Vector3 = sp.call("_ground_point", homes[n % homes.size()], 900 + n * 17 + absi(hash(id)) % 97)
+			# --at=x,z: round that one place instead.
+			if args.has("at"):
+				var xz := String(args["at"]).split_floats(",")
+				at = ranch.call("_ground_point", Vector3(xz[0] + 1.5 * cos(n * 2.4) * minf(n, 1), 0, xz[1] + 1.5 * sin(n * 2.4) * minf(n, 1)))
 			played += 1
 			if await _play(id, data, at, n):
 				won += 1

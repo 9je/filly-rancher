@@ -40,7 +40,7 @@ func _real_player() -> Node:
 func test_every_surface_is_a_library_id() -> void:
 	for id: StringName in PlayerScript.SURFACES:
 		assert_true(SoundScript.LIBRARY.has(id), "'%s' is not in Sound.LIBRARY" % id)
-	assert_eq(PlayerScript.SURFACES.size(), 5)
+	assert_eq(PlayerScript.SURFACES.size(), 6)
 
 
 func test_a_fresh_player_starts_on_grass() -> void:

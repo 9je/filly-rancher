@@ -510,3 +510,9 @@ casino/dig_gem_6.wav|synth:make_casino_sounds.py|
 casino/dig_gem_7.wav|synth:make_casino_sounds.py|
 casino/dig_gem_8.wav|synth:make_casino_sounds.py|
 casino/dig_gem_9.wav|synth:make_casino_sounds.py|
+# The deep Everfree's bed and a hoof in the water: synthesized here (tools/synth/).
+ambient/bed_deep_wood.ogg|synth:synth/wood_sfx.py|
+world/hoof_water_1.wav|synth:make_valley_sounds.py|
+world/hoof_water_2.wav|synth:make_valley_sounds.py|
+world/hoof_water_3.wav|synth:make_valley_sounds.py|
+world/hoof_water_4.wav|synth:make_valley_sounds.py|

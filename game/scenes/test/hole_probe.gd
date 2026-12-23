@@ -1,11 +1,13 @@
 extends SceneTree
-## WHERE CAN YOU LOOK STRAIGHT THROUGH A BUILDING? (owner 2026-12-22, "you look through door and see out
-## outside back like tents"), headless: a grid of level rays, pony height, through every RnL building from
-## sixteen sides; a ray that crosses the walls' ground plan and meets no face drawn toward it (culled
-## back faces do not count) is a hole.
-##  HOLE <key> yaw=<deg> n=<rays> share=<of rays over the plan> x=<across> y=<height>
-##  DOOR <key> depth=<wall face from the middle, m, model size>     HOLES_DONE
-const Boot := preload("res://scenes/test/ps_boot.gd")
+## THE HOLE (world/job_hole.gd), played with the real keys: every wall, one loud kick, one light dodged and
+## one not. With --headless it only plays; with a screen it takes pictures too.
+##   -- --out=<abs> [--sent=maudpie]   HOP_DONE
+var job: Node3D
+var ranch: Node
+var player: CharacterBody3D
+var out := ""
+var shot := 0
+var t0 := 0
 
 
 func _initialize() -> void:
@@ -13,96 +15,166 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var ranch: Node = await Boot.boot(self)
+	var sent: Array = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--sent="):
+			sent = Array(a.substr(7).split(",", false))
+	if DisplayServer.get_name() == "headless":
+		out = ""
+	if out != "":
+		DirAccess.make_dir_recursive_absolute(out)
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
-	var rnl: RnlWorld = ranch.get("rnl_world")
-	for key: String in rnl.placements:
-		var e: Dictionary = rnl.placements[key]
-		var lo := RnlWorld._vec(e.aabb[0])
-		var hi := RnlWorld._vec(e.aabb[1])
-		var s := (hi - lo).abs()
-		if (e.xf as Array).is_empty() or key.contains("tree") or key.contains("bush") or key.contains("boulder") or key.contains("hill") \
-				or key.contains("bridge") and not key.contains("bridged") or key.contains("flower") or key.contains("fence") \
-				or minf(s.x, s.y) < 110.0 or s.z < 140.0 or not rnl.lib_meshes.has(key):
+	Cinematic.shared(self).skip()
+	var story: Object = ranch.get("_game_state").get("story")
+	player = ranch.get("player")
+
+	story.call("set_var", "reveal_route", "heist")
+	for f: String in ["has_scoop", "first_sight", "heist_seen", "heist_jar", "heist_key", "cab_intro", "cab_broken"]:
+		story.call("set_flag", f)
+	story.call("set_var", "heist_day", 6)
+	story.call("set_var", "delivered_ids", sent)
+	(ranch.get("_world") as Object).call("set_elapsed", 7.0 * 1200.0 + 800.0)
+	for i in 120:
+		await process_frame
+	Cinematic.shared(self).skip()
+	var w := 0.0
+	while w < 15.0 and (job == null or int(job.get("state")) != 1):
+		await process_frame
+		w += root.get_process_delta_time()
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+		job = (ranch.call("heist_board") as Node3D).get("hole_job")
+	if job == null or int(job.get("state")) != 1:
+		var hb: Node = ranch.call("heist_board")
+		print("HOP no job, phase=%s board=%s up=%s on=%s day=%s cine=%s state=%s" % [ranch.get("_world").call("phase"), hb, hb.get("up"), hb.call("on"), ranch.get("_world").call("cycle_index"), Cinematic.is_playing(), job])
+		quit()
+		return
+	print("HOP state=%s at=%s goal=%s" % [job.get("state"), job.call("spot"), ranch.call("guide_goal")])
+	player.global_position = ranch.call("_ground_point", (job.call("spot") as Vector3) + (job.call("_out") as Vector3) * 5.0) + Vector3(0, 0.2, 0)
+	_look(job.call("spot"))
+	await create_timer(1.0).timeout
+	await _snap("lawn")
+	player.global_position = ranch.call("_ground_point", (job.call("spot") as Vector3) + (job.call("_out") as Vector3) * 1.9) + Vector3(0, 0.2, 0)
+	await create_timer(0.3).timeout
+	print("HOP offer='%s'" % job.call("offer", player.global_position))
+	job.call("use")
+	await _until(3, 16.0, "hello")
+	print("HOP down at %s, alone=%s" % [player.global_position, job.get("alone")])
+	await _snap("in")
+	t0 = Time.get_ticks_msec()
+	var was := -1
+	var loud := 0
+	while int(job.get("state")) != 4 and Time.get_ticks_msec() - t0 < 150000:
+		var i: int = job.get("through")
+		if i != was:
+			was = i
+			print("HOP wall %d reached, %.0f s" % [i, (Time.get_ticks_msec() - t0) / 1000.0])
+		if i >= 5:
+			await _until(4, 25.0, "end")
+			break
+		if int(job.get("state")) != 3:
+			await _until(3, 20.0, "scene%d" % i)
 			continue
-		_look(key, rnl.lib_meshes[key], RnlWorld.to_godot(e.xf[0]).basis.get_scale().x)
-	for b: Node in ranch.get_node(^"Buildings").get_children():
-		for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-			if mi.mesh != null and mi.is_visible_in_tree() and mi.get_aabb().size.length() * mi.global_basis.get_scale().x > 6.0:
-				_look("%s/%s" % [b.name, mi.name], mi.mesh, mi.global_basis.get_scale().x)
-	print("HOLES_DONE")
+		if job.get("_beam") != null:
+			await _dodge(loud == 1)
+			continue
+		var k: int = load("res://world/job_hole.gd").best(i)
+		if not await _walk(job.call("_p", [-1.95, 0.0, 1.95][k], 0.0, 5.2 * (i + 1) - 1.25), 6.0):
+			print("HOP can not get to wall %d stone %d, stuck at %s" % [i, k, player.global_position - Vector3(120, -160, 0)])
+			await _snap("stuck")
+			break
+		var said := str(job.call("offer", player.global_position))
+		if said == "knock":
+			job.call("use")
+			await create_timer(0.35).timeout
+			await _snap("knock_%d" % i)
+		elif said == "kick":
+			# Wall 2 (the second) and wall 4 get one loud one first.
+			var want_loud := (i == 1 and loud == 0) or (i == 3 and loud == 1)
+			while bool(job.call("covered")) == want_loud:
+				await process_frame
+			loud += int(want_loud)
+			job.call("use")
+			await _snap("kick_%d" % i)
+			await create_timer(0.5).timeout
+		else:
+			await process_frame
+	print("HOP done=%s state=%s falls=%s through=%s back at %s inside=%s" % [story.call("has_flag", "heist_hole"), job.get("state"), job.get("falls"), job.get("through"), player.global_position, (ranch.get("rnl_world") as Node3D).visible == false])
+	await create_timer(0.8).timeout
+	await _snap("z_after")
+	print("HOP_DONE")
 	quit()
 
 
-func _look(key: String, mesh: Mesh, scale: float) -> void:
-	var tris: Array[PackedVector3Array] = []
-	var two: Array[bool] = []
-	for si in mesh.get_surface_count():
-		var a := mesh.surface_get_arrays(si)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var idx: Variant = a[Mesh.ARRAY_INDEX]
-		var t := PackedVector3Array()
-		if idx == null or (idx as PackedInt32Array).is_empty():
-			t = v.duplicate()
+func _look(at: Vector3) -> void:
+	var d := at - player.global_position
+	(player.get_node(^"CameraPivot/CameraRig") as Node).call("reset_look", atan2(-d.x, -d.z))
+
+
+func _walk(to: Vector3, most: float) -> bool:
+	var t := 0.0
+	while t < most and int(job.get("state")) == 3 and job.get("_beam") == null:
+		var d := to - player.global_position
+		if Vector2(d.x, d.z).length() < 0.35:
+			Input.action_release(&"move_forward")
+			_look(to + Vector3(0, 0, 3))
+			return true
+		_look(to)
+		Input.action_press(&"move_forward")
+		await physics_frame
+		t += root.get_physics_process_delta_time()
+	Input.action_release(&"move_forward")
+	return t < most
+
+
+## Keep to the far side of the light, or stand in it.
+func _dodge(well: bool) -> void:
+	var n := 0
+	var t := 0.0
+	while job.get("_beam") != null and int(job.get("state")) == 3:
+		var b: Vector3 = (job.get("_beam") as Node3D).global_position
+		var mid: Vector3 = job.call("_p", 0, 0, 5.2 * int(job.get("through")) + 2.6)
+		var to := b
+		if well:
+			to = mid + (mid - b).normalized() * Vector3(1.9, 0, 1.6)
+		var d := to - player.global_position
+		if Vector2(d.x, d.z).length() > 0.3:
+			_look(to)
+			Input.action_press(&"move_forward")
 		else:
-			for i: int in idx:
-				t.append(v[i])
-		for i in t.size():
-			t[i] *= scale
-		tris.append(t)
-		var m := mesh.surface_get_material(si)
-		two.append(m is ShaderMaterial and (m as ShaderMaterial).shader.code.contains("cull_disabled") or m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED)
-	var box := AABB(mesh.get_aabb().position * scale, mesh.get_aabb().size * scale)
-	var c := box.get_center()
-	var step := 0.2
-	for q in 16:
-		var yaw := q * TAU / 16.0
-		var dir := Vector3(-sin(yaw), 0, -cos(yaw))
-		var right := Vector3(cos(yaw), 0, -sin(yaw))
-		# Which cells of the picture are covered by a face drawn toward the lens.
-		var r := maxf(box.size.x, box.size.z) * 0.75
-		var nx := int(2.0 * r / step)
-		var ny := int(2.4 / step)
-		var seen := PackedByteArray()
-		seen.resize(nx * ny)
-		var any := PackedByteArray()
-		any.resize(nx * ny)
-		for k in tris.size():
-			var t := tris[k]
-			for i in range(0, t.size(), 3):
-				var y0 := minf(t[i].y, minf(t[i + 1].y, t[i + 2].y)) - box.position.y
-				if y0 > 2.5:
-					continue
-				var front := (t[i + 2] - t[i]).cross(t[i + 1] - t[i]).dot(dir) < 0.0
-				var p: Array[Vector2] = []
-				for j in 3:
-					p.append(Vector2(((t[i + j] - c).dot(right) + r) / step, (t[i + j].y - box.position.y) / step))
-				for x in range(maxi(0, floori(minf(p[0].x, minf(p[1].x, p[2].x)))), mini(nx, ceili(maxf(p[0].x, maxf(p[1].x, p[2].x))) + 1)):
-					for y in range(maxi(0, floori(minf(p[0].y, minf(p[1].y, p[2].y)))), mini(ny, ceili(maxf(p[0].y, maxf(p[1].y, p[2].y))) + 1)):
-						if Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), p[0], p[1], p[2]):
-							any[x * ny + y] = 1
-							if front or two[k]:
-								seen[x * ny + y] = 1
-		# A hole: nothing drawn there, with something drawn to its left, its right and over it.
-		var n := 0
-		var lo := Vector2(INF, INF)
-		var hi := -lo
-		for y in ny:
-			var l := -1
-			var h := -1
-			for x in nx:
-				if seen[x * ny + y]:
-					l = x if l < 0 else l
-					h = x
-			for x in range(l + 1, h):
-				if l >= 0 and not seen[x * ny + y]:
-					var over := false
-					for y2 in range(y + 1, ny):
-						over = over or seen[x * ny + y2] == 1
-					if over:
-						n += 1
-						lo = lo.min(Vector2(x * step - r, y * step))
-						hi = hi.max(Vector2(x * step - r, y * step))
-		if n >= 8:
-			print("HOLE %s yaw=%d n=%d x=%.1f..%.1f y=%.1f..%.1f" % [key, q * 22.5, n, lo.x, hi.x, lo.y, hi.y])
+			Input.action_release(&"move_forward")
+		await physics_frame
+		t += root.get_physics_process_delta_time()
+		if t > 1.0 + n * 1.2:
+			n += 1
+			await _snap("light_%s_%d" % ["out" if well else "in", n])
+	Input.action_release(&"move_forward")
+	print("HOP light over, dodging=%s, falls=%s" % [well, job.get("falls")])
+
+
+func _until(state: int, most: float, called: String) -> void:
+	var t := 0.0
+	var n := 0
+	while t < most and int(job.get("state")) != state:
+		await process_frame
+		t += root.get_process_delta_time()
+		if t > n * 1.0:
+			n += 1
+			await _snap("%s_%02d" % [called, n])
+	if t >= most:
+		print("HOP waited too long: %s state=%s" % [called, job.get("state")])
+
+
+func _snap(called: String) -> void:
+	if out == "":
+		return
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
+	img.save_jpg(out.path_join("%03d_%s.jpg" % [shot, called]), 0.9)
+	shot += 1
