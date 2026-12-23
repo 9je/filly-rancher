@@ -86,3 +86,40 @@ func test_go_out_is_only_said_in_there() -> void:
 	works.inside = false
 	sight.step = Sight.CHOSEN
 	assert_eq(sight.offer(Vector3(-82, 3, -1)), "", "back in the valley")
+
+
+## THE THREE WAYS (world/sight_ways.gd).
+const Ways := preload("res://world/sight_ways.gd")
+
+
+func test_a_lot_sent_is_a_guest_and_a_few_clues_and_few_sent_is_a_burglar() -> void:
+	assert_eq(Ways.way(4, 8, 0), Ways.INVITED)
+	assert_eq(Ways.way(4, 12, 7), Ways.INVITED, "a lot sent beats what was found out")
+	assert_eq(Ways.way(4, 2, 2), Ways.BROKE_IN)
+	assert_eq(Ways.way(4, 7, 4), Ways.BROKE_IN)
+	assert_eq(Ways.way(4, 3, 3), "", "neither: not before Day 6")
+	assert_eq(Ways.way(5, 3, 3), Ways.FOLLOWED)
+
+
+func test_none_before_day_five_and_nopony_is_left_out() -> void:
+	for sent in 20:
+		for clues in 8:
+			assert_eq(Ways.way(3, sent, clues), "")
+			assert_ne(Ways.way(7, sent, clues), "", "sent %d, clues %d" % [sent, clues])
+			for was: String in [Ways.INVITED, Ways.BROKE_IN, Ways.FOLLOWED]:
+				assert_eq(Ways.way(9, sent, clues, was), was, "only one a save")
+
+
+func test_a_save_from_before_that_had_followed_her_still_does() -> void:
+	sight._day = 9
+	ranch._game_state.story.vars["fs_her"] = "lyra"
+	for f in Ways.CLUES:
+		ranch._game_state.story.set_flag(f)
+	assert_eq(sight.kind(), Ways.FOLLOWED)
+
+
+func test_the_clues_are_the_storys_own_flags() -> void:
+	sight._day = 4
+	for f in ["mail_done", "burp_done"]:
+		ranch._game_state.story.set_flag(f)
+	assert_eq(sight.kind(), Ways.BROKE_IN)

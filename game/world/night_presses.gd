@@ -11,7 +11,7 @@ extends Node3D
 signal done(out: Array, gone: Array)
 
 const LineScript := preload("res://world/night_line.gd")
-const FirstSight := preload("res://world/first_sight.gd")
+const PressScript := preload("res://world/sight_press.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const BELT_Y := 1.31
@@ -184,7 +184,7 @@ func _on_pressed(p: Node3D) -> void:
 	var a := p as StageActor
 	gone.append(a.id)
 	a.visible = false
-	FirstSight.burst(works, a.global_position + Vector3(0, 0.4, 0), Vector3(0, 0.4, 1 if a.global_position.z > player.global_position.z else -1))
+	PressScript.burst(works, a.global_position + Vector3(0, 0.4, 0), Vector3(0, 0.4, 1 if a.global_position.z > player.global_position.z else -1))
 	var rig: Node = ranch.get("_rig")
 	if rig != null and rig.has_method("add_trauma"):
 		rig.call("add_trauma", 0.5)

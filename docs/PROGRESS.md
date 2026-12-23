@@ -324,3 +324,5 @@ Apple Bloom, Scootaloo and Sweetie Belle are filly-sized now (pony_visuals.gd FI
 
 ### NIGHT 2026-12-22, later: the heist night is whole
 Owner: "i actually dont wanna make decisions justcontinue": all picks are taken (DECISIONS.md, 2026-12-22, late). The night plays from the barn's board to the barn (docs/HEIST.md, "The night runs end to end"). Next: look at it rendered once the owner is done playing (`GPU_ROOT=<worktree>`, pens_probe --out=, heist_night_probe), then the machine's own end (the morning after and the chimney are built, both unseen); new voices with the engines picked in DECISIONS.md.
+
+INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal is retired (DECISIONS.md, "ONE REVEAL"). Both ways are played headless to the Mayor's office (sight_ways_probe.gd; `scratchpad/swp.sh <tag> --way=invited|broke_in`), which found the Mayor standing unseen but solid on her own stairs: nopony could have got past her. Fixed. Neither has been seen rendered.

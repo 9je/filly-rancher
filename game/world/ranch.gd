@@ -2171,7 +2171,9 @@ func _on_world_phase_changed(_phase: int) -> void:
 		_maybe_end_preview()
 		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
 		# Jubilee (OVERHAUL M3: the week plays out; meeting quotas early ends nothing).
-		if _game_state != null and _game_state.story.has_flag("invited") \
+		# Only for a save that rode the old lift: the factory is found another way now
+		# (world/first_sight.gd; DECISIONS.md, 2026-12-23).
+		if _game_state != null and _game_state.story.has_flag("old_reveal") and _game_state.story.has_flag("invited") \
 				and not _game_state.story.has_flag("color_day") \
 				and _world != null and _world.cycle_index() + 1 >= COLOR_DAY:
 			_game_state.story.set_flag("color_day")
@@ -2547,6 +2549,11 @@ func rainbow_factory() -> Node3D:
 	return _rainbow_factory
 
 
+## She is in there: the clock stands, and nothing of the valley's begins.
+func in_factory() -> bool:
+	return _rainbow_factory != null and bool(_rainbow_factory.get("inside"))
+
+
 ## WHAT IS BEHIND SUNNY ACRES' DOOR (world/first_sight.gd, docs/REVEAL.md): from Day 6's night.
 const FirstSightScript := preload("res://world/first_sight.gd")
 var _first_sight: Node3D = null
@@ -2588,9 +2595,8 @@ func gray_valley() -> Node:
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return not _in_palace and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside"))) \
-		and not (_rainbow_factory != null and bool(_rainbow_factory.get("inside")))
+	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+		and not (_deep != null and bool(_deep.get("inside")))
 
 
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
@@ -7501,8 +7507,8 @@ func _physics_process(delta: float) -> void:
 	# whose hour moved because CI ran is a world CI is allowed to change. advance_world()
 	# above is the deliberate way to move it instead. (advance() is itself a no-op on a
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
-	# Nor for anypony inside the Rainbow Factory: a night in there is as long as it takes.
-	if _interactive and _world != null and not (_rainbow_factory != null and bool(_rainbow_factory.get("inside"))):
+	# Nor behind Sunny Acres' wall: there the hour is whenever she came in.
+	if _interactive and _world != null and not in_factory():
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
@@ -11623,7 +11629,7 @@ func _v1_tick(delta: float) -> void:
 	if _tip_t > 0.0:
 		return
 	_tip_t = 0.4
-	if _interactive and _world != null and late_cart() != null:
+	if _interactive and _world != null and not in_factory() and late_cart() != null:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
@@ -13385,6 +13391,8 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
+		"sight": _first_sight.call("kind") if _first_sight != null and _first_sight.call("lead") != null else "",
+		"heist": _heist.call("wants") if _heist != null else "",
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(),
 	})
@@ -13443,6 +13451,8 @@ func _guide_news_npc() -> Node3D:
 ## The node a goal leads to, and the compass icon for it.
 func _guide_place(goal: StringName) -> Array:
 	match goal:
+		&"sight":
+			return [_first_sight.call("lead") if _first_sight != null else null, PlaceSign.Icon.STAR]
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
@@ -13642,6 +13652,9 @@ func _update_guide(delta: float) -> void:
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace else &""
+		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
+		if on and not _in_palace and _first_sight != null and _first_sight.call("lead") != null:
+			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
 		_guide_node = place[0] as Node3D

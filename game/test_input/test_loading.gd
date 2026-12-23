@@ -92,6 +92,7 @@ func _play() -> void:
 
 	# --- 4. The lift to the Rainbow Factory ---------------------------------------------
 	var gs: Node = root.get_node("GameState")
+	gs.get("story").call("set_flag", "old_reveal")
 	gs.get("story").call("set_flag", "invited")
 	gs.get("story").call("set_flag", "color_day")
 	gs.call("save_to_slot")

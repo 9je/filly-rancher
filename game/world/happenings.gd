@@ -142,7 +142,8 @@ func _physics_process(delta: float) -> void:
 ## spotting fired while she was in the casino or a menu, and she missed them): outdoors (not
 ## in the Palace), no menu up, nobody talking to her.
 func out_and_free() -> bool:
-	if not bool(ranch.call("_no_other_menu_open")) or bool(ranch.get("_in_palace")):
+	if not bool(ranch.call("_no_other_menu_open")) or bool(ranch.get("_in_palace")) \
+			or ranch.has_method("in_factory") and bool(ranch.call("in_factory")):
 		return false
 	var people: Node = ranch.get("people")
 	return people == null or not bool(people.call("is_talking"))

@@ -109,6 +109,17 @@ func calling() -> bool:
 	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")))
 
 
+## What for, in a word (systems/objective.gd): the tea, the board itself, tonight, a job; "" for nothing.
+func wants() -> String:
+	if not calling():
+		return ""
+	if tea != null and bool(tea.call("calling")):
+		return "tea"
+	if not _flag(SEEN):
+		return "board"
+	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
+
+
 ## Three jobs done and it is dark: it could be tonight.
 func tonight() -> bool:
 	return night != null and _flag(SEEN) and bool(night.call("ready_for_it", _phase))

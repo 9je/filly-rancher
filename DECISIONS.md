@@ -1387,3 +1387,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The Mayor's line at the window, still to be voiced: "Oh, how lovely. Visitors."
 - 2026-12-22 -- **The Mayor's tea is a comedy with a price** (world/tea_morning.gd): the saved ponies cannot resist cake, and pretend to be statues. Letting five be seen costs one of them. It waits for you every morning until you have had it. Her lines, still to be voiced: "I brought cake!", "We are a few short this morning.", "I'll take one, for the hall.", "Do say if you see them, dear.", and the statue barks.
 - 2026-12-22 -- **The way out is the factory's own steam** (world/night_vent.gd): a timing game you read from a lump running along a pipe, not from a bar on the screen. Missing by doing nothing is free; only a wrong turn of the valve is heard.
+
+## 2026-12-22 (23:50) ONE REVEAL: the old Color Day is retired
+- The factory was revealed twice: Marigold's Color Day lift on Day 7, and the new first sight (docs/REVEAL.md). Only the new one is left. She also said "Rainbow Factory" aloud on Day 5, which gave the whole thing away.
+- Nothing sets `invited` or `color_day` in a new save any more (the invitation needs `old_reveal`, which nothing sets). An old save that was invited but had not gone up gets the new reveal; one that has been up there (`reveal_done`) keeps everything it had and is not shown it again.
+- factory.tscn, FactoryRun, the Jubilee, the pylons and the five endings are only reachable for those old saves now. They stay in the project until the new routes have their own ends; then they can go.
+- Lost with it: the Placement Lottery taking Tumble. Nothing replaces it; the heist's own ponies are the stake.
+- The objective card speaks of the factory only while the trail leads there (gold ticket, light at the mail wall, hammering in the barn, jobs n/6, tonight, tea). FOLLOWED says nothing: you are meant to see her go in.
+- Which way in a save gets: 8 or more sent, invited (Day 5); four things found out, broke in (Day 5); else followed (Day 6, Day 8 if nopony was sent).

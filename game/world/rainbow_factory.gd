@@ -111,6 +111,10 @@ func enter(where := Vector3(IN_X, IN_Y + 0.05, 3.6), yaw := PI) -> void:
 	build()
 	if not inside:
 		_from = player.global_transform
+		# Whoever follows you waits outside: she would drop through the valley after you.
+		var people: Node = ranch.get("people")
+		if people != null:
+			people.call("park_companions", _from.origin)
 	inside = true
 	visible = true
 	set_process(true)
@@ -127,6 +131,9 @@ func leave() -> void:
 	inside = false
 	visible = false
 	set_process(false)
+	var people: Node = ranch.get("people")
+	if people != null:
+		people.call("unpark_companions")
 	_hum.stop()
 	(ranch.get("rnl_world") as Node3D).visible = true
 	(ranch.get("sky_rig") as Node).call("set_room_air", {})
