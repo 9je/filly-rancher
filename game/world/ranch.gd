@@ -2572,6 +2572,24 @@ func appleloosa() -> Node3D:
 	return _apple
 
 
+## THE CRYSTAL CAVES (world/crystal_caves.gd): the old mine in the north-east foot, from Day 5.
+const CrystalCavesScript := preload("res://world/crystal_caves.gd")
+var _caves: Node3D = null
+
+
+func crystal_caves() -> Node3D:
+	# The wood first: past x 500 the caves answer for their own ground and pass the rest on to it.
+	if _caves == null and deep_everfree() != null:
+		_caves = CrystalCavesScript.new()
+		add_child(_caves)
+		_caves.call("setup", self, player, rnl_world)
+	return _caves
+
+
+func in_the_caves(on: bool) -> void:
+	_stay_behind(on, Vector2(84.0, -104.0))
+
+
 ## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
 ## the story opens it yet: enter() stands her in it, leave() puts her back.
 const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
@@ -2682,6 +2700,19 @@ func dead_letters() -> Node3D:
 	return _dead
 
 
+## TWITCHY TAIL (world/twitchy_tail.gd): Pinkie, once she lives with you.
+const TwitchyTailScript := preload("res://world/twitchy_tail.gd")
+var _twitchy: Node3D = null
+
+
+func twitchy_tail() -> Node3D:
+	if _twitchy == null and player != null and _game_state != null:
+		_twitchy = TwitchyTailScript.new()
+		add_child(_twitchy)
+		_twitchy.call("setup", self, player)
+	return _twitchy
+
+
 ## THE SOUR NOTE (world/sour_note.gd): Octavia, once she lives with you.
 const SourNoteScript := preload("res://world/sour_note.gd")
 var _sour: Node3D = null
@@ -2738,12 +2769,17 @@ func gray_valley() -> Node:
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
+		and not (_caves != null and bool(_caves.get("inside"))) \
 		and not in_the_clouds()
 
 
 ## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
 ## those who follow her stay in the valley, at `wait`.
 func in_the_wood(on: bool, wait := Vector2(86.0, 100.0)) -> void:
+	_stay_behind(on, wait)
+
+
+func _stay_behind(on: bool, wait: Vector2) -> void:
 	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
 	if compass != null:
 		compass.visible = not on
@@ -5889,6 +5925,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_DESERT
 	elif in_the_clouds():
 		zone = SoundScript.ZONE_CLOUD
+	elif _caves != null and bool(_caves.get("inside")):
+		zone = SoundScript.ZONE_CAVES
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -6568,6 +6606,9 @@ func rare_allowed(data: PonyData) -> bool:
 	# (actors/player/canon_scenes.gd, encounters/canon_spots.gd).
 	if data != null and RnlLayout.active and CanonSpotsScript.has(data.id):
 		return false
+	# Marble is at the end of the caves (world/caves_story.gd), and then by the mine, and nowhere else.
+	if data != null and data.id == &"marblepie" and RnlLayout.active:
+		return false
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
@@ -7105,6 +7146,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _cloud.call("offer", player.global_position)
 	if door == "" and _apple != null and player != null:
 		door = _apple.call("offer", player.global_position)
+	if door == "" and _caves != null and player != null:
+		door = _caves.get("story").call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
 	if door == "" and _heist != null and player != null:
@@ -7119,6 +7162,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _sick_barn.call("offer", player.global_position)
 	if _dead != null and player != null and String(_dead.call("offer", player.global_position)) != "":
 		door = _dead.call("offer", player.global_position)
+	if _twitchy != null and player != null and String(_twitchy.call("offer", player.global_position)) != "":
+		door = _twitchy.call("offer", player.global_position)
 	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
 		door = _sour.call("offer", player.global_position)
 	if _show != null and player != null and String(_show.call("offer", player.global_position)) != "":
@@ -7335,13 +7380,15 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _show != null and bool(_show.call("use")) \
 				or _sour != null and bool(_sour.call("use")) \
 				or _dead != null and bool(_dead.call("use")) \
+				or _twitchy != null and bool(_twitchy.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
-				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \
 				or _cloud != null and bool(_cloud.call("use")) \
+				or _caves != null and bool(_caves.get("story").call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use"))
@@ -11784,6 +11831,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_CLOUD:
 		music.call("play_context", _cloud.get("shift").call("tune"))
 		return
+	if zone == SoundScript.ZONE_CAVES and StringName(_caves.get("story").get("tune")) != &"":
+		music.call("play_context", _caves.get("story").get("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11800,7 +11850,7 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
 	# The wood listens: no tune in there, until something runs (everfree_story.gd).
-	if zone == SoundScript.ZONE_WOOD or zone == SoundScript.ZONE_FACTORY:
+	if zone == SoundScript.ZONE_WOOD or zone == SoundScript.ZONE_FACTORY or zone == SoundScript.ZONE_CAVES:
 		return &"hush"
 	return &"night" if night else &"day"
 
@@ -11884,6 +11934,8 @@ func _v1_tick(delta: float) -> void:
 			_apple.call("tick", _world.phase(), _world.cycle_index())
 		if cloudsdale() != null:
 			_cloud.call("tick", _world.phase(), _world.cycle_index())
+		if crystal_caves() != null:
+			_caves.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -11910,6 +11962,8 @@ func _v1_tick(delta: float) -> void:
 			_show.call("tick", _world.phase(), _world.cycle_index())
 		if dead_letters() != null:
 			_dead.call("tick", _world.phase(), _world.cycle_index())
+		if twitchy_tail() != null:
+			_twitchy.call("tick", _world.phase(), _world.cycle_index())
 		if sour_note() != null:
 			_sour.call("tick", _world.phase(), _world.cycle_index())
 		if sick_barn() != null:
@@ -11918,7 +11972,7 @@ func _v1_tick(delta: float) -> void:
 			_open_house.call("tick", _world.phase(), _world.cycle_index())
 		var barn := get_node_or_null(^"Buildings/Barn") as Building
 		if barn != null and sky_rig != null and player != null:
-			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
+			sky_rig.call("set_under_roof", barn.contains_point(player.global_position) or _caves != null and bool(_caves.get("inside")))
 		if heist_board() != null:
 			_heist.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
@@ -13735,7 +13789,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _open_house, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return _cloud.get("shift").call("lead") if _cloud != null else null
@@ -13761,6 +13815,8 @@ func _story_lead_kind() -> String:
 		return "post"
 	if _cloud != null and _cloud.get("shift").call("lead") == at:
 		return "cloud"
+	if _twitchy != null and _twitchy.call("lead") == at:
+		return "twitch"
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
@@ -13964,7 +14020,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside"))) and not in_the_clouds()
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside"))) and not in_the_clouds()
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

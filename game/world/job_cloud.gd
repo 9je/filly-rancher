@@ -172,7 +172,7 @@ func _call() -> void:
 ## A heap of cloud you could hide two ponies in: the ones Dash leaves about, three of them.
 func _make_cloud() -> Node3D:
 	var c := Node3D.new()
-	for b: Array in [[Vector3.ZERO, 1.5, 0.0], [Vector3(-0.8, -0.1, 0.35), 1.1, 2.0], [Vector3(0.85, -0.05, -0.3), 1.15, 4.0]]:
+	for b: Array in [[Vector3(0, 0.05, 0), 2.1, 0.0], [Vector3(-1.0, -0.15, 0.5), 1.6, 2.0], [Vector3(1.05, -0.1, -0.4), 1.65, 4.0], [Vector3(0.7, -0.2, 0.75), 1.5, 1.0], [Vector3(-0.75, -0.2, -0.75), 1.5, 5.2]]:
 		var n := GameProps.make(&"cloud")
 		c.add_child(n)
 		n.position = b[0]
@@ -297,16 +297,21 @@ func _process(delta: float) -> void:
 		_sneak(delta)
 
 
+## (Not while you look down it: it would be all there was to see.)
+var _held_breath := false
+
+
 ## Warm air comes up the vent, a color at a time.
 func _breathe(delta: float) -> void:
 	_steam -= delta
-	if _steam > 0.0:
+	if _steam > 0.0 or _held_breath:
 		return
 	_steam = 0.28
 	var ids: Array = RecitalScript.COLORS.keys()
 	var c := Color(str((RecitalScript.COLORS[ids[randi() % ids.size()]] as Array)[0]))
 	var s := GameProps.make(&"puff")
 	_set.add_child(s)
+	s.add_to_group(&"vent_puff")
 	GameProps.tint(s, c, 0.5)
 	s.global_position = _vent.global_position + Vector3(randf_range(-0.3, 0.3), 1.1, randf_range(-0.3, 0.3))
 	s.scale = Vector3.ONE * 0.35
@@ -451,6 +456,9 @@ func _go() -> void:
 ## What is warm comes up it. Then something that is not warm air.
 func _look_down() -> void:
 	var cin := Cinematic.shared(get_tree())
+	_held_breath = true
+	for s: Node in get_tree().get_nodes_in_group(&"vent_puff"):
+		s.queue_free()
 	var top := _vent.global_position + Vector3(0, 1.3, 0)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.7, 0.85)

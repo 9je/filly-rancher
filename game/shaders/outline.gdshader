@@ -35,6 +35,8 @@ instance uniform vec4 highlight : source_color = vec4(0.0);
 // Ponies and little animals keep the color of their line too (gray.gdshaderinc).
 uniform bool keeps_color = false;
 varying vec3 line_at;
+// Above 0: the hull is gone this near the lens (the caves: a lens inside a rock saw only its ink).
+uniform float lens_gone = 0.0;
 
 void vertex() {
 	VERTEX += bounce_offset(VERTEX);
@@ -71,6 +73,9 @@ void vertex() {
 
 void fragment() {
 	dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
+	if (lens_gone > 0.0) {
+		dither_clip_by(FRAGCOORD.xy, smoothstep(lens_gone * 0.8, lens_gone, -VERTEX.z));
+	}
 	vec3 base = albedo.rgb;
 	if (use_texture) {
 		base *= texture(albedo_texture, UV).rgb;

@@ -765,11 +765,49 @@ func _write_wood() -> void:
 		_sun.light_energy = lerpf(_sun.light_energy, 0.5, _wood) * (1.0 - _dark)
 
 
+## UNDER THE MOUNTAIN (world/crystal_caves.gd). k: 0 the valley, 1 the caves, where it is never any
+## hour. `air`: fog, fill, sun (colors), fill_energy, sun_energy, fog_end.
+var _under := 0.0
+var _under_dark := 0.0
+var _under_air := {}
+
+
+func set_under(k: float, dark: float, air: Dictionary) -> void:
+	_under = k
+	_under_dark = dark
+	_under_air = air
+	_write_to_scene()
+
+
+func _write_under() -> void:
+	if _rain != null and (_under > 0.0 or _under_dark > 0.05):
+		_rain.visible = false
+	var k := _under
+	var d := _under_dark
+	_environment.fog_light_color = _environment.fog_light_color.lerp(_under_air.fog, k).lerp(Color(0.012, 0.012, 0.02), d)
+	_environment.fog_depth_begin = lerpf(lerpf(_environment.fog_depth_begin, 14.0, k), 2.0, d)
+	_environment.fog_depth_end = lerpf(lerpf(_environment.fog_depth_end, _under_air.fog_end, k), 26.0, d)
+	_environment.fog_density = lerpf(lerpf(_environment.fog_density, 0.8, k), 1.0, d)
+	_environment.fog_sky_affect = maxf(k, d)
+	_environment.ambient_light_color = _environment.ambient_light_color.lerp(_under_air.fill, k)
+	_environment.ambient_light_energy = lerpf(lerpf(_environment.ambient_light_energy, _under_air.fill_energy, k), 0.16, d)
+	if k > 0.0:
+		RenderingServer.global_shader_parameter_set(&"shade_air", Vector3.ZERO)
+	if _sun != null:
+		_sun.light_color = _sun.light_color.lerp(_under_air.sun, k)
+		_sun.light_energy = lerpf(_sun.light_energy, _under_air.sun_energy, k) * (1.0 - d)
+		if k >= 0.5:
+			# One steady light from over her shoulder, whatever the hour.
+			_sun.rotation_degrees = Vector3(-58.0, -118.0, 0.0)
+			_sun.shadow_enabled = true
+			_sun.shadow_opacity = 0.8
+
+
 ## In the barn (building.gd walk_in): the day goes on, only the rain does not come in.
 func set_under_roof(on: bool) -> void:
 	_under_roof = on
 	if _rain != null:
-		_rain.visible = not _indoors and not on
+		_rain.visible = not _indoors and not on and _under_dark < 0.05 and _under < 0.05
 
 
 ## APPLELOOSA (world/appleloosa.gd): its own sky, whatever the valley's clock and weather say. `k` is
@@ -1002,6 +1040,8 @@ func _write_current() -> void:
 	if _environment != null and not _indoors:
 		if _wood > 0.0 or _dark > 0.0:
 			_write_wood()
+		elif _under > 0.0 or _under_dark > 0.0:
+			_write_under()
 		else:
 			_environment.fog_sky_affect = _sky_fog * (1.0 - 0.9 * _desert)
 	if _sky_material != null:
@@ -1032,7 +1072,7 @@ func _write_rain() -> void:
 	# frame would be doing a pointless server call sixty times a second forever.
 	var falling := wanted > 0 and not _indoors
 	# The drops already in the air go too: indoors is a roof, not a slow fade.
-	_rain.visible = not _indoors and not _under_roof
+	_rain.visible = not _indoors and not _under_roof and _under_dark < 0.05 and _under < 0.05
 	if _rain.emitting != falling:
 		_rain.emitting = falling
 

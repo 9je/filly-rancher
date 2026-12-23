@@ -3,6 +3,7 @@
 # True peak ceiling -1.5 dBTP; LUFS tolerance 2.0 LU.
 # A row reading FAIL fails the run, and game/test/test_sound_library.gd fails too.
 PASS  ambient/bed_casino_room.ogg         dur=45.00     I=-24.1     TP=-11.2    target=-24
+PASS  ambient/bed_crystal_caves.ogg       dur=48.00     I=-29.4     TP=-12.9    target=none
 PASS  ambient/bed_dawn_chorus.ogg         dur=45.00     I=-24.3     TP=-11.7    target=-24
 PASS  ambient/bed_day_meadow.ogg          dur=45.00     I=-24.1     TP=-11.3    target=-24
 PASS  ambient/bed_deep_wood.ogg           dur=48.00     I=-28.9     TP=-11.8    target=none

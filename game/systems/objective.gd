@@ -110,6 +110,8 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "A cloud, in the west field")
 		"post":
 			return _o(&"sight", &"sight", PlaceSign.Icon.SCROLL, "Derpy has some post")
+		"twitch":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Pinkie's tail is twitching")
 		"visitor":
 			return _o(&"sight", &"sight", PlaceSign.Icon.HOUSE, "Somepony at the mailbox")
 		"runaway":

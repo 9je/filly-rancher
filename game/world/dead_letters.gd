@@ -425,6 +425,8 @@ func _speak(take: String, text: String) -> void:
 func _face(side: float, back: float, secs: float, f: Callable) -> Dictionary:
 	return {"time": secs, "fov": 34.0, "dof": "look", "ease": "hold", "call": f,
 		"setup": func() -> Dictionary:
+			# You stand right where the camera does.
+			player.visible = false
 			var at := her.face_point()
 			var b := Basis(Vector3.UP, her.global_rotation.y + PI)
 			return {"from": at + b * Vector3(side, 0.05, back), "look": at}}
@@ -489,12 +491,16 @@ func _process(delta: float) -> void:
 	t_now += delta
 	if _card != null:
 		_card.visible = true
-	# Over your shoulder; or, if it takes you long, the way there, a little ahead.
-	var goal := player.global_position + player.global_basis * Vector3(1.5, 0, 0.6)
+	# Ahead of you and to the left of what you see, never between you and it; or, if it takes you long, the way there.
+	var goal := player.global_position
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var ahead := (-cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+		goal += ahead * 3.4 + ahead.cross(Vector3.DOWN) * 2.7
 	if t_now > LEAD_AFTER and at_now >= 0:
 		var to := (_stand(at_now) - player.global_position) * Vector3(1, 0, 1)
 		goal = player.global_position + to.limit_length(6.0)
-	goal.y = _g(Vector2(goal.x, goal.z)).y + 1.7 + 0.16 * sin(_bob * 2.1)
+	goal.y = _g(Vector2(goal.x, goal.z)).y + 1.15 + 0.16 * sin(_bob * 2.1)
 	var was := her.global_position
 	her.global_position = was.lerp(goal, 1.0 - exp(-delta * 2.2))
 	var go := (her.global_position - was) * Vector3(1, 0, 1)
@@ -587,10 +593,10 @@ func _home() -> void:
 	ranch.call("_place_player", _g(Vector2(there.x, there.z), 0.05), atan2(-way.x, -way.z))
 	_begin_film()
 	var shots: Array = [
-		{"from": step - way * 5.0 + side * 1.9 + Vector3(0, 1.8, 0), "to": step - way * 4.2 + side * 1.6 + Vector3(0, 1.6, 0), "look": step + Vector3(0, 0.7, 0), "time": 4.0, "fov": 42.0,
+		{"from": step - way * 4.8 - side * 2.4 + Vector3(0, 1.8, 0), "to": step - way * 4.2 - side * 2.2 + Vector3(0, 1.6, 0), "look": step + side * 0.2 + Vector3(0, 0.75, 0), "time": 4.0, "fov": 42.0,
 			"call": func() -> void: player.visible = false},
 		# How much of it there is; and the sign.
-		{"from": step - way * 2.0 + side * 0.9 + Vector3(0, 1.0, 0), "to": step - way * 1.7 + side * 0.5 + Vector3(0, 0.9, 0), "look": step + Vector3(0, 0.35, 0), "time": 4.2, "fov": 34.0},
+		{"from": step - way * 1.9 - side * 1.7 + Vector3(0, 1.25, 0), "to": step - way * 1.5 - side * 1.5 + Vector3(0, 1.1, 0), "look": step - side * 0.2 + Vector3(0, 0.3, 0), "time": 4.2, "fov": 34.0},
 		_face(0.7, 2.6, 4.2, func() -> void:
 			her.express(&"worried", 0.2)
 			_after(0.7, func() -> void: _speak("tomorrow", "I'll try again tomorrow."))),
@@ -711,6 +717,7 @@ func _read() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = _drawing()
+	m.albedo_color = Color(1.3, 1.26, 1.18)
 	page.material_override = m
 	_cues.add_child(page)
 	page.global_position = at + Vector3(0, 0.55, 0)

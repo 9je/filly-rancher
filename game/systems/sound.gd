@@ -72,6 +72,8 @@ const ZONE_FACTORY := &"factory"
 ## Appleloosa (world/appleloosa.gd): dry wind, and none of the valley's birds.
 const ZONE_DESERT := &"desert"
 const ZONE_CLOUD := &"cloud"
+## The crystal caves (world/crystal_caves.gd): stone overhead, and something ringing in it.
+const ZONE_CAVES := &"caves"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -159,6 +161,9 @@ const LIBRARY: Dictionary = {
 		"bus": BUS_AMBIENT, "volume_db": -6.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_desert": {
 		"paths": ["res://assets/audio/ambient/bed_desert.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_crystal_caves": {
+		"paths": ["res://assets/audio/ambient/bed_crystal_caves.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_strip_hum": {
 		"paths": ["res://assets/audio/ambient/bed_strip_hum.ogg"],
@@ -518,6 +523,9 @@ const ZONE_BEDS: Dictionary = {
 	],
 	ZONE_DESERT: [
 		{"id": &"bed_desert", "volume_db": 0.0},
+	],
+	ZONE_CAVES: [
+		{"id": &"bed_crystal_caves", "volume_db": 0.0},
 	],
 }
 
@@ -973,7 +981,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CLOUD] else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CAVES, ZONE_CLOUD] else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))

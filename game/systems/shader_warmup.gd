@@ -94,6 +94,17 @@ func _build() -> void:
 	dome.scale = Vector3.ONE * 0.004
 	holder.add_child(dome)
 	i += 1
+	# The crystal caves (world/crystal_caves.gd).
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass"]:
+		var c := MeshInstance3D.new()
+		c.mesh = BoxMesh.new()
+		var cm := ShaderMaterial.new()
+		cm.shader = load("res://shaders/%s.gdshader" % id)
+		_keep.append(cm)
+		c.material_override = cm
+		c.scale = Vector3.ONE * 0.004
+		holder.add_child(c)
+		i += 1
 	# The billboard sprites the games float over props (glow_sprite()).
 	for shaded in [false, true]:
 		var s := Sprite3D.new()
@@ -245,6 +256,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		if i % 12 == 11:
 			await RenderingServer.frame_post_draw
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
+	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
 	# 1.1 s on a cold PC the moment he set his game up).
 	for k in 5:

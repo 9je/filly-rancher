@@ -1,0 +1,29 @@
+# The Crystal Caves (opened by a story, Day 5)
+
+Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. Measured (scenes/test/caves_follow.gd, 2026-12-23): a bot on the real controls that knows every answer needs about 4 min from the ranch to Marble, 46 s of it behind Spike and about 75 s of it scenes. No person has been timed.
+
+**How you get in.** From Day 5 Spike runs up to you with his mouth full and leads you to the foot of the north-east mountain. Maud is staring at a wall of crystal in an old mine mouth. "My sister went in for a rock." "That was Tuesday." Spike eats the wall. The mine tunnel is the same join as the root tunnel: two copies, no fade.
+
+**The rule: light goes where you look.** Everything down here is gray until light touches it. Lean on a cut gem (hold E) and its beam follows your eyes. Whatever it lands on wakes: color runs out over the rock, a gate folds back, the next gem lights. A thing once lit stays lit, so nothing can be undone and nothing can get stuck.
+
+**The way through** (one light, handed from room to room; the idea turns in each)
+1. *The Old Workings.* Timbers, rails, roots, valley rock; a hole with the sun in it. Two gems, one gate. A tall mirror in the wall: you, a beat late.
+2. *The Split.* A gorge with no bridge. Crystal grows under a beam: the light is the bridge. The second gap has a spire in the way, so the light, and you, go by way of a mirror. Somepony runs beside you in it.
+3. *The Looking Room.* Half the room is glass, and she is on the other side. In there is a gem that is not in here: here there is only a stump, cut clean, by a Sunny Acres crate. The light goes in through the glass. You lean on nothing; she leans on the gem.
+4. *The Heart.* All of it gray and huge, roots over the floor. Three gems round the walls, each wakes a third. Then all of it. **(the view)**
+5. *The one in the glass.* She is in the pillars now, and she puts on faces: Marble, ponies you sent away (strangers if none), then you. Catch each with the light.
+6. Marble, in the last little geode, in the dark, with nine pebbles in a row. "Mm-hmm."
+
+**The story point.** The Pies are gray. In the big crystal behind them they are not. Nopony explains it. Maud looks for a while. "That's an old one." Spike bites one, stops chewing, puts it down. "I'm full." Something was drinking color long before Sunny Acres, and somepony from there has been down with a saw. If you sent Maud away, she is not at the mouth, and she is in the glass.
+
+**After.** Marble Pie is found nowhere else: she comes out and keeps near the mine mouth. Each dawn a few gems in the caves are gray again; light them for gems. She is still in the Looking Room, and she is a little nearer the glass every day.
+
+**How you get out.** Nothing shuts behind you: the tunnel is open both ways the whole time, and what is lit stays lit (caves_step), so walk out, sleep, save, come back, and the light is where you left it. A fall in the Split puts you back on the last firm ground. When Marble is found the old mine cart by her nook says "ride out", and the one in the first room "ride in", straight to the heart.
+
+**When it waits.** It does not begin at night, while another story is leading you (_story_lead), or on Days 5 and 6 while the Everfree is still open. Nothing of the valley's begins while you are inside (scene_free), and it does not rain in there.
+
+**Sound.** All made here (tools/synth/caves_sfx.py), nothing downloaded. Its own zone, ZONE_CAVES: a low bed of drips and far glass, no birds, no valley music. Every waking is one of five notes of one scale, so a chain of them is a tune; growing bridges climb; the heart runs the whole scale up into one chord, and only then does the night tune come in. It stops when you find Marble. She says "Mm-hmm." and that is all.
+
+**The same world** (docs/AREA_STYLE.md). The toon light and shared palette, the valley's rock, roots and ferns in the first room, gray crystal round the mine mouth outside. Ponies are never grayed by the cave: only rock and gems are.
+
+**How it is built.** world/crystal_caves.gd the place; world/cave_light.gd the gems, beams, bridges and what wakes; world/caves_story.gd who and when. Models tools/blender_props/props_caves.py. State: flags caves_met, caves_found; vars caves_step (how much is lit), caves_gems, caves_day.
