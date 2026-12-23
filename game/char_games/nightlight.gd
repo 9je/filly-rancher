@@ -62,6 +62,10 @@ func begin() -> void:
 	strings = [[Vector2(4.6, 3.7)], [Vector2(4.3, 3.9), Vector2(6.0, 4.6)], [Vector2(4.4, 4.3), Vector2(5.8, 5.5), Vector2(7.5, 5.2)]]
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

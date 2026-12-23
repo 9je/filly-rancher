@@ -54,6 +54,10 @@ func begin() -> void:
 	hop_speed = by_tier(1.4, 1.9, 2.3)
 
 
+func arena_size() -> float:
+	return FIELD
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -76,7 +80,7 @@ func _heart(u: float) -> Vector3:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	c = arena(FIELD)
+	c = arena(arena_size())
 	var to_p := player.global_position - c
 	to_p.y = 0.0
 	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)

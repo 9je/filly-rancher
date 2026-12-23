@@ -40,6 +40,10 @@ func begin() -> void:
 	show_seconds = 5.0
 
 
+func arena_size() -> float:
+	return 6.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -50,7 +54,7 @@ func _process_game(delta: float, dist: float) -> void:
 func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = arena(6.0)
+	home = arena(arena_size())
 	var o := home
 	if flat(o, pony.global_position) > 0.5:
 		pony_to(o, 6.0)
@@ -74,7 +78,7 @@ func _build() -> void:
 		var perch := stand + side * (float(i) - 1.5) * 0.62 + face_d * 0.55 + Vector3(0, 2.3, 0)
 		var b := CrittersScript.bird([Color(0.35, 0.6, 1.0), Color(1.0, 0.5, 0.35), Color(0.98, 0.8, 0.3), Color(0.5, 0.8, 0.45)][i])
 		add_child(b)
-		b.scale = Vector3.ONE * 3.0
+		b.scale = Vector3.ONE * 2.0
 		b.global_position = perch
 		b.rotation.y = atan2(-face_d.x, -face_d.z)
 		var cue_n := ground_paint(stand, PATCH, 1.2)

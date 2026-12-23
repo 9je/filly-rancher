@@ -1,0 +1,38 @@
+# The heist (the route you get by walking out of the Mayor's office)
+
+Read docs/REVEAL.md first. The owner: "One big heist seems cool but I don't want to sacrifice play time overtime might be better for longevity but I want it to be fun and interesting not just dragged out maybe planning big heist or something".
+
+## The board
+The morning after you walk out, something new hangs on the barn wall. A plank board: in the middle a child's drawing of Sunny Acres with the roof off (Spike's), round it six photos on red string. On the shelf under it stands the jar you took. It glows a little.
+- A pony who is still here hangs in color, with one drawn card under her: the thing she is good for.
+- A pony you sent hangs in gray, face to the wall, and her string is cut. Her card is still there. You do that job another way, alone, and it is harder.
+- A done job is stamped with a hoof. The drawing fills in where that job let you see.
+No list, no percent, no words but the names. E on a card starts nothing: it points the trail at her.
+
+## The six jobs (one a day is a good pace; any order; three are enough to go, all six is a better night)
+| Card | Pony | The job | What it gives the night |
+|---|---|---|---|
+| a key | Trixie | Her show is back, and the Mayor sits in the front row. The Great and Powerful Trixie needs a volunteer from the audience. While the Mayor is in the box, you have until the drum roll ends to find the key on her hat, bow and collar, press it in wax, and put it back where it was. | the office door, a short way down |
+| a lantern | Derpy | The night mail round, over the roofs: you ride with her and mark every guard you can see from the bag. She drops things. | the guards' rounds are drawn on the floor of the night |
+| a cloud | Rainbow Dash | Up the outside of the works at dusk, chimney to chimney. She does not know why you want to look inside. Then she does. | the roof way out |
+| a hole | Maud | Dig in from under the depot. Listen to the rock: tap, and she tells you which. Wrong rocks are loud. | a way in that is not the door |
+| a cake | Pinkie | The biggest party the factory's guards never asked for. You build it with her; how good it is decides how long they stay. | one empty hall |
+| a cello | Octavia | She plays the loud piece while you break the wall behind the applause. Hit it on her beats. | noise costs nothing for one room |
+
+## The night
+One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.
+
+## The jobs as built (2026-12-22; world/job_*.gd, each with a scenes/test/*_probe.gd that plays it with real keys)
+| Job | When | What you do | Alone |
+|---|---|---|---|
+| key | dusk | tiptoe behind the Mayor while Trixie has the stage, swap her keys for a carrot | no show to hide behind |
+| hole | night | knock on three stones, count the rings, kick when the press lands | one kick more a stone |
+| lantern | night, after the hole | hang from Derpy, drop stamps on six guards; their rounds light up on the grass | on hoof, from behind |
+| cake | day | drop nine swinging layers on each other; heist_party 0 to 3 is how good a party it was | smaller and faster |
+| cello | day, after the cake and her recital | kick bricks on her notes, left and right | the music is behind the wall, so is she |
+| cloud | dusk, after the key | sneak a cloud over the roof while the lookout whistles | slower |
+
+**None of hole, lantern, cake, cello, cloud has been seen rendered yet.** They have only been played headless.
+
+## Order of building
+1. The board. 2. The six jobs. Both done. 3. Look at all of it rendered. 4. The night (needs the factory place, .worktrees/factory).

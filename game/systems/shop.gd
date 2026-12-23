@@ -80,14 +80,14 @@ static func permit_id_for(zone: StringName) -> StringName:
 	return StringName("permit_" + String(zone))
 
 
-## Open to everypony from Day 1, whatever its .tres costs: the Everfree's edge has no ponies to
-## catch, only Fluttershy at her cottage. Everything that asks about permits asks here: until
-## 2026-12-22 it was opened once at boot, and buying any other permit shut it behind 1380 bits.
-const FREE_ZONES: Array[StringName] = [&"everfree"]
+## Areas a STORY opens (owner, 2026-12-22: "some areas from stories some from bits"): never for
+## sale, never the permit a punishment takes. The Everfree opens the morning Fluttershy is gone
+## (world/everfree_story.gd), which records the permit like a sale would.
+const STORY_ZONES: Array[StringName] = [&"everfree"]
 
 
 func owns_permit(zone: StringName) -> bool:
-	return zone in FREE_ZONES or _unlocks.has(String(permit_id_for(zone)))
+	return _unlocks.has(String(permit_id_for(zone)))
 
 
 ## Why `item` cannot be bought right now, as a line for the menu footer, or "" if it can.

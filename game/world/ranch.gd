@@ -2162,7 +2162,7 @@ static func quota_call(status: Dictionary, dusk: bool) -> String:
 	var left := need - int(status.get("delivered", 0))
 	if need <= 0 or left <= 0 or bool(status.get("closed", false)):
 		return ""
-	return "%d short. At dawn they take a pony." % left if dusk else "Today they want %d. Due by dawn." % need
+	return "%d color short. At dawn they take a pony." % left if dusk else "Today they want %d color. Due by dawn." % need
 
 
 func _on_world_phase_changed(_phase: int) -> void:
@@ -2520,7 +2520,89 @@ func vanishing_cabinet() -> Node3D:
 
 ## FLUTTERSHY'S STRAYS (world/strays.gd): the lawn west of Sunny Acres, from Day 2.
 const StraysScript := preload("res://world/strays.gd")
+const DeepEverfreeScript := preload("res://world/deep_everfree.gd")
+var _deep: Node3D = null
 var _strays: Node3D = null
+
+
+func deep_everfree() -> Node3D:
+	if _deep == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_deep = DeepEverfreeScript.new()
+		add_child(_deep)
+		_deep.call("setup", self, player, rnl_world)
+	return _deep
+
+
+## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
+## the story opens it yet: enter() stands her in it, leave() puts her back.
+const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
+var _rainbow_factory: Node3D = null
+
+
+func rainbow_factory() -> Node3D:
+	if _rainbow_factory == null and player != null:
+		_rainbow_factory = RainbowFactoryScript.new()
+		add_child(_rainbow_factory)
+		_rainbow_factory.call("setup", self, player)
+	return _rainbow_factory
+
+
+## WHAT IS BEHIND SUNNY ACRES' DOOR (world/first_sight.gd, docs/REVEAL.md): from Day 6's night.
+const FirstSightScript := preload("res://world/first_sight.gd")
+var _first_sight: Node3D = null
+
+
+func first_sight() -> Node3D:
+	if _first_sight == null and player != null:
+		_first_sight = FirstSightScript.new()
+		add_child(_first_sight)
+		_first_sight.call("setup", self, player)
+	return _first_sight
+
+
+## THE BOARD IN THE BARN (world/heist_board.gd, docs/HEIST.md): the morning after you walked out.
+const HeistBoardScript := preload("res://world/heist_board.gd")
+var _heist: Node3D = null
+
+
+func heist_board() -> Node3D:
+	if _heist == null and player != null and _game_state != null:
+		_heist = HeistBoardScript.new()
+		add_child(_heist)
+		_heist.call("setup", self, player)
+	return _heist
+
+
+## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
+const GrayValleyScript := preload("res://world/gray_valley.gd")
+var _gray_valley: Node = null
+
+
+func gray_valley() -> Node:
+	if _gray_valley == null and _game_state != null and _interactive:
+		_gray_valley = GrayValleyScript.new()
+		add_child(_gray_valley)
+		_gray_valley.call("setup", self)
+	return _gray_valley
+
+
+## Nothing open, nopony talking, and she is out in the valley: a scene may start.
+func scene_free() -> bool:
+	return not _in_palace and _no_other_menu_open() and (people == null or not people.is_talking()) \
+		and not (_deep != null and bool(_deep.get("inside")))
+
+
+## She has walked through the root tunnel, one way or the other: the compass and those who follow
+## her stay in the valley.
+func in_the_wood(on: bool) -> void:
+	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
+	if compass != null:
+		compass.visible = not on
+	if people != null:
+		if on:
+			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+		else:
+			people.unpark_companions()
 
 
 func strays() -> Node3D:
@@ -3483,6 +3565,12 @@ func _on_market_opened() -> void:
 	collect_gems()
 	if market_menu.has_method("refresh"):
 		market_menu.refresh()
+	# Sent here for the next gate: its permit is on the counter, not two pages down.
+	var o := current_objective()
+	if StringName(o.get("id", &"")) == &"permit" and market_menu.has_method("show_permit"):
+		var f := _next_permit_fence()
+		if f != null:
+			market_menu.show_permit(f.region().id)
 	_on_menu_opened(null)
 
 
@@ -3740,7 +3828,10 @@ func _maybe_end_preview() -> void:
 		# A small lead-up: the music sinks and a cart rolls up. Walk into a door now and it waits.
 		_music_dip(true)
 		_sound_call(&"play", [&"hoof_wood"])
-		_toast("A cart, behind Sunny Acres...")
+		# Now, not behind dawn's other lines: it came up after "To be continued" (2026-12-22).
+		var hud := get_node_or_null(^"HUD")
+		if hud != null and hud.has_method("toast_now"):
+			hud.toast_now("A cart, behind Sunny Acres...")
 		await get_tree().create_timer(3.5, false).timeout
 		if _free_for_the_end():
 			break
@@ -4066,7 +4157,7 @@ func _dearest_open_permit() -> StringName:
 	var best: StringName = &""
 	var best_cost := -1
 	for region: RegionData in _regions_registry().all():
-		if region.permit_cost <= 0 or region.id in ShopScript.FREE_ZONES:
+		if region.permit_cost <= 0 or region.id in ShopScript.STORY_ZONES:
 			continue
 		if not is_region_open(region.id):
 			continue
@@ -4152,12 +4243,11 @@ func _apply_permits() -> void:
 	for fence in get_region_fences():
 		if fence.region() == null:
 			continue
-		var open: bool = fence.region().id in ShopScript.FREE_ZONES \
-				or _game_state.unlocks.has(String(fence.region().permit_id()))
+		var open: bool = _game_state.unlocks.has(String(fence.region().permit_id()))
 		var newly := open and not fence.is_open()
 		changed = changed or open != fence.is_open()
 		# Bought just now, in play: the ring sinks away under a short reveal shot (M7).
-		if newly and boot_done and _interactive:
+		if newly and boot_done and _interactive and not fence.region().id in ShopScript.STORY_ZONES:
 			_region_reveals.append(fence)
 			fence.set_open(true, true)
 			# The ring's colliders go off when it has sunk: route ponies through again then.
@@ -4199,6 +4289,15 @@ func _tick_region_reveal() -> void:
 			"look": gate + Vector3.UP * 1.0, "look_to": centre + Vector3.UP * 2.0,
 			"time": 4.2, "caption": "%s is yours to roam!" % r.display_name},
 	], {"freeze": [player], "host": self})
+
+
+## A story opens an area: the same record a sale leaves, and no caption (the story shows it).
+func open_story_zone(zone: StringName) -> void:
+	var id := String(ShopScript.permit_id_for(zone))
+	if _game_state == null or _game_state.unlocks.has(id):
+		return
+	_game_state.unlocks.append(id)
+	_apply_permits()
 
 
 ## Every RegionFence under $Regions, in scene order. Empty before _ready() has built them.
@@ -4407,6 +4506,10 @@ func deliver_pony(uid: StringName) -> Dictionary:
 	if not blank:
 		_game_state.story.set_flag("first_bloomed_delivery")
 	_after_delivery(inst)
+	if not blank and gray_valley() != null:
+		var share: int = _gray_valley.call("sent", rarity)
+		if share > 0:
+			_economy.grant(share)
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice
 	# carries a data_id the moment she answers the Survey, long before anyone has been
@@ -5333,6 +5436,14 @@ func _on_deliver_requested(uid: StringName) -> void:
 	if bool(placed.get("ok", false)) and act_one() and depot_menu != null \
 			and depot_menu.has_method("close"):
 		depot_menu.call_deferred("close")
+	elif bool(placed.get("ok", false)) and _penned_count() == 0 and is_inside_tree() \
+			and depot_menu != null and depot_menu.has_method("close"):
+		# Nopony left to send: a breath to read the counter, and it closes by itself, as it does in
+		# Act One, not on an empty table (days_film.gd, 2026-12-22).
+		await get_tree().create_timer(1.2).timeout
+		if _penned_count() == 0 and is_instance_valid(depot_menu) and depot_menu.is_open() \
+				and depot_menu.has_method("tab") and int(depot_menu.call("tab")) == 0:
+			depot_menu.close()
 
 
 # --- Sunny Acres Homes (Act One) -------------------------------------------------------------
@@ -5587,6 +5698,8 @@ func _update_sound_zone() -> void:
 	if _in_palace or (casino_menu != null and casino_menu.has_method("is_open")
 			and bool(casino_menu.is_open())):
 		zone = SoundScript.ZONE_CASINO
+	elif _deep != null and bool(_deep.get("inside")):
+		zone = SoundScript.ZONE_WOOD
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -6035,6 +6148,7 @@ func _bind_hunt() -> void:
 	hunt.first_easy = func() -> bool: return _game_state != null and int(_game_state.story.get_var("catches", 0)) == 0
 	hunt.won_over.connect(_on_won_over)
 	hunt.encounters.world = rnl_world
+	hunt.encounters.shut_between = _shut_between
 	hunt.encounters.rig = beam.get(&"_aim_source")
 	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
 	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
@@ -6122,7 +6236,8 @@ func _pen_yard_spot() -> Vector3:
 func _hunt_candidates() -> Array:
 	var out: Array = []
 	if spawner != null:
-		out.append_array(spawner.get_spawned())
+		for p: CharacterBody3D in spawner.get_spawned():
+			out.append(p)
 	for n in get_children():
 		if n is CharacterBody3D and n.has_meta(&"escaped") and not (n in out):
 			out.append(n)
@@ -6450,12 +6565,9 @@ func get_compendium() -> Compendium:
 ## game beside it; a predicate that answers "am I at the board" should answer that and not
 ## also arbitrate.
 func is_near_board() -> bool:
-	var board := get_node_or_null(^"Buildings/Board") as Node3D
-	if board == null:
-		return false
-	var gap := Vector2(player.global_position.x - board.global_position.x,
-		player.global_position.z - board.global_position.z).length()
-	return gap <= BOARD_RADIUS
+	# From the board on the wall, not the middle of the house behind it: that left one step in front of
+	# it where E answered (days_film.gd --visit, 2026-12-22).
+	return get_node_or_null(^"Buildings/Board") != null and _door_gap(^"Buildings/Board") <= BOARD_RADIUS
 
 
 ## Show her what the board is asking for.
@@ -6748,7 +6860,7 @@ func interaction_candidates() -> Array[Dictionary]:
 			InteractionScript.Kind.MARKET, _door_gap(^"Buildings/Market")))
 	if is_near_board():
 		out.append(InteractionScript.candidate(
-			InteractionScript.Kind.BOARD, _flat_gap_to(^"Buildings/Board")))
+			InteractionScript.Kind.BOARD, _door_gap(^"Buildings/Board")))
 	if is_near_mailbox():
 		out.append(InteractionScript.candidate(
 			InteractionScript.Kind.MAILBOX, _flat_gap_to(^"Buildings/Mailbox"), str(_unread_count())))
@@ -6782,6 +6894,10 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null:
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _first_sight != null and player != null:
+		door = _first_sight.call("offer", player.global_position)
+	if door == "" and _heist != null and player != null:
+		door = _heist.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -6803,6 +6919,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		# An Act Three site in reach counts too: the sites speak only when this list is
 		# empty, so a companion kept in it would take the key at the Dye Vat for good.
 		var other := not out.is_empty() or (act3 != null and not act3.nearest().is_empty())
+		# In a pony's game E is hers: Tumble, watching at your side, took it (days_film.gd).
+		other = other or (hunt != null and hunt.encounters != null and hunt.encounters.any_live())
 		for c in talk:
 			if bool(c.get("companion", false)) and other:
 				continue
@@ -6980,7 +7098,9 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.KNOCK:
 			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
-				or _spike_hoard != null and bool(_spike_hoard.call("use"))
+				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
+				or _first_sight != null and bool(_first_sight.call("use")) \
+				or _heist != null and bool(_heist.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -10076,8 +10196,8 @@ func _interaction_doors() -> Array[Dictionary]:
 		if node == null:
 			continue
 		var at := Vector2(node.global_position.x, node.global_position.z)
-		# The Market and the Depot open from the middle of their front walls (_door_gap).
-		if path == "Buildings/Market" or path == "Buildings/Depot":
+		# These open from the middle of their front walls (_door_gap).
+		if path in ["Buildings/Market", "Buildings/Depot", "Buildings/Board"]:
 			var door: Vector3 = node.global_position \
 				+ node.global_transform.basis.z * (float(node.get("depth")) * 0.5)
 			at = Vector2(door.x, door.z)
@@ -11403,6 +11523,9 @@ func _update_music(zone: StringName) -> void:
 	if music == null:
 		return
 	_music_zone = zone
+	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
+		music.call("play_context", _deep.get("story").get("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11418,6 +11541,9 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 		return &"depot"
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
+	# The wood listens: no tune in there, until something runs (everfree_story.gd).
+	if zone == SoundScript.ZONE_WOOD:
+		return &"hush"
 	return &"night" if night else &"day"
 
 
@@ -11483,6 +11609,7 @@ func _v1_tick(delta: float) -> void:
 	_arrival(delta)
 	_derpy_find()
 	_gate_lures(delta)
+	_tick_shut_ponies(delta)
 	_tumble_intro()
 	_novelty_region()
 	_tip_t -= delta
@@ -11493,6 +11620,8 @@ func _v1_tick(delta: float) -> void:
 		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
 		if vanishing_cabinet() != null:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
+		if deep_everfree() != null:
+			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -11503,6 +11632,15 @@ func _v1_tick(delta: float) -> void:
 			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 		if rainbow_run() != null:
 			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
+		if first_sight() != null:
+			_first_sight.call("tick", _world.phase(), _world.cycle_index())
+		if gray_valley() != null:
+			_gray_valley.call("tick")
+		var barn := get_node_or_null(^"Buildings/Barn") as Building
+		if barn != null and sky_rig != null and player != null:
+			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
+		if heist_board() != null:
+			_heist.call("tick", _world.phase(), _world.cycle_index())
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
@@ -11709,6 +11847,14 @@ func _behind_shut_gate(at: Vector3) -> bool:
 	return reg != null and not is_region_open(reg.id)
 
 
+## A shut fence between two places: one of them behind a gate you have not opened, the other not.
+func _shut_between(a: Vector3, b: Vector3) -> bool:
+	if not _behind_shut_gate(a) and not _behind_shut_gate(b):
+		return false
+	var regions := _regions_registry()
+	return regions.region_at(Vector2(a.x, a.z)) != regions.region_at(Vector2(b.x, b.z))
+
+
 func _first_pony() -> void:
 	if spawner == null or Time.get_ticks_msec() - _first_pony_at_ms < 2000:
 		return
@@ -11799,6 +11945,35 @@ func _tour_beat(place: Vector3, line: String) -> void:
 ## WHAT PULLS YOU FORWARD (owner 2026-12-18: "the player always has 2 or 3 ponies they can see
 ## or hear but can't reach yet"): behind each locked gate, two of that zone's characters graze
 ## within sight of it. Checked every few seconds; a pony already near the gate stays.
+## THE PONIES OF A SHUT AREA STAY OUT OF SIGHT (2026-12-22, when the fence rings went): you can walk
+## in, but nopony lives there yet except the two by its arch. Opening it brings them out.
+const ASLEEP := &"area_asleep"
+var _asleep_t := 0.0
+
+
+func _tick_shut_ponies(delta: float) -> void:
+	_asleep_t -= delta
+	if _asleep_t > 0.0 or spawner == null or Cinematic.is_playing():
+		return
+	_asleep_t = 0.5
+	for p: CharacterBody3D in spawner.get_spawned():
+		if not is_instance_valid(p) or p.is_in_group(&"penned"):
+			continue
+		var out := not _behind_shut_gate(p.global_position)
+		if not out:
+			for fence in _region_fence_cache:
+				if not fence.is_open() and fence.gate_point(-6.0).distance_to(p.global_position) < LURE_NEAR:
+					out = true
+		if out and p.has_meta(ASLEEP):
+			p.remove_meta(ASLEEP)
+			p.visible = true
+			p.process_mode = Node.PROCESS_MODE_INHERIT
+		elif not out and p.visible and not p.has_meta(ASLEEP):
+			p.set_meta(ASLEEP, true)
+			p.visible = false
+			p.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 const LURE_COUNT := 2
 const LURE_NEAR := 14.0
 var _lure_t := 0.0
@@ -13127,6 +13302,9 @@ func guide_target() -> Node3D:
 	return _guide_node if _guide_node != null and is_instance_valid(_guide_node) else null
 
 
+const GUIDE_WITH_HER := 30.0
+
+
 func _guide_state() -> Dictionary:
 	var story: Story = get_story()
 	var s := {"has_scoop": story != null and story.has_flag("has_scoop"), "mail": false, "news": false, "bag": 0,
@@ -13150,6 +13328,8 @@ func _guide_state() -> Dictionary:
 			pen_gems += pen.gems()
 	s["pen_room"] = room
 	s["pens"] = _built_pen_count()
+	s["friends"] = RnlLayout.active
+	s["playing"] = hunt != null and hunt.encounters != null and hunt.encounters.any_live()
 	s["gems"] = int(s["gems"]) + pen_gems
 	if _board != null:
 		s["tasks"] = _board.tutorial_rows()
@@ -13157,8 +13337,13 @@ func _guide_state() -> Dictionary:
 	s["objective_goal"] = StringName(obj.get("goal", &""))
 	# Showing the new steward round (systems/tour.gd): the place steps lead the compass.
 	s["tour"] = String(obj.get("id", "")).begins_with("tour_")
-	s["sighting"] = _guide_sighting() != null and bool(happenings.call("sighting_leads"))
+	# (And for as long as you are with her: the trail turned for home in the middle of Braeburn's
+	# game, days_film.gd 2026-12-22.)
+	var seen := _guide_sighting()
+	s["sighting"] = seen != null and (bool(happenings.call("sighting_leads"))
+		or player != null and seen.global_position.distance_to(player.global_position) < GUIDE_WITH_HER)
 	s["bloomed"] = _bloom_call_place() != null
+	s["barn"] = _heist != null and bool(_heist.call("calling"))
 	return s
 
 
@@ -13208,6 +13393,8 @@ func _next_permit_fence() -> RegionFence:
 	var best: RegionFence = null
 	for fence in _region_fence_cache:
 		if fence == null or fence.is_open() or fence.region() == null or fence.region().permit_cost <= 0:
+			continue
+		if fence.region().id in ShopScript.STORY_ZONES:
 			continue
 		if best == null or fence.region().permit_cost < best.region().permit_cost:
 			best = fence
@@ -13289,6 +13476,8 @@ func _guide_place(goal: StringName) -> Array:
 			return [_guide_sighting(), PlaceSign.Icon.STAR]
 		&"bloomed":
 			return [_bloom_call_place(), PlaceSign.Icon.FENCE]
+		&"barn":
+			return [_heist.call("spot") if _heist != null else null, PlaceSign.Icon.STAR]
 	return [null, 0]
 
 
@@ -13331,7 +13520,8 @@ func _update_person_aim() -> void:
 ## objective card, a toast says what it means, and a story flag keeps it from saying it again.
 func _explain_once(words: String) -> void:
 	var story: Story = get_story()
-	if story == null or words.is_empty():
+	# (Nor a word about Drifters where there are none: the friends build.)
+	if story == null or words.is_empty() or not preload("res://world/spawner.gd").DRIFTERS:
 		return
 	var e := ObjectiveScript.explainer_for(words, story.flags.keys())
 	if e.is_empty():
@@ -13507,21 +13697,51 @@ const GUIDE_GATE_STEP := 2.5
 const GUIDE_AT_GATE := 3.0
 
 
+## The next point on the way from `a` to `b` round a circle that stands between them (both
+## outside it), or INF when it does not.
+static func round_ring(a: Vector2, b: Vector2, c: Vector2, ring: float) -> Vector2:
+	var near := Geometry2D.get_closest_point_to_segment(c, a, b)
+	if near.distance_to(c) >= ring - 0.5 or (b - a).dot(a - c) >= 0.0:
+		return Vector2.INF
+	var out := a - c
+	var side := signf(out.cross(b - c))
+	if side == 0.0:
+		side = 1.0
+	# The tangent from here, and once at the ring a stretch further along it.
+	# On that tangent, not on the circle: aimed at the circle ahead, a walker sank through the fence.
+	var touch := acos(clampf(ring / maxf(out.length(), 0.01), 0.0, 1.0))
+	var turn := maxf(touch, 0.45)
+	return c + out.normalized().rotated(side * turn) * ring / cos(turn - touch)
+
+
 func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 	for fence: RegionFence in _region_fence_cache:
-		if not is_instance_valid(fence) or fence.region() == null:
+		# An open region's ring has sunk away: straight on.
+		if not is_instance_valid(fence) or fence.region() == null or fence.is_open():
 			continue
 		var c: Vector2 = fence.region().centre
 		var ring := fence.ring_radius()
 		var from_in := Vector2(from.x, from.z).distance_to(c) < ring
 		var to_in := Vector2(to.x, to.z).distance_to(c) < ring
 		if from_in == to_in:
+			# ROUND A SHUT RING, NOT ACROSS IT (days_film.gd, 2026-12-22: the way from the farm to
+			# the next pony ran through the locked Orchard, and the trail with it).
+			if not from_in:
+				var past := round_ring(Vector2(from.x, from.z), Vector2(to.x, to.z), c, ring + GUIDE_GATE_STEP)
+				if past != Vector2.INF:
+					return Vector3(past.x, from.y, past.y)
 			continue
 		var side := -1.0 if from_in else 1.0
 		var gate := fence.gate_point(0.0)
 		if Vector2(from.x - gate.x, from.z - gate.z).length() < GUIDE_AT_GATE:
 			return fence.gate_point(-side * GUIDE_GATE_STEP)
-		return fence.gate_point(side * GUIDE_GATE_STEP)
+		var step := fence.gate_point(side * GUIDE_GATE_STEP)
+		if not from_in:
+			# The gate may be on the far side of the ring.
+			var past := round_ring(Vector2(from.x, from.z), Vector2(step.x, step.z), c, ring + GUIDE_GATE_STEP)
+			if past != Vector2.INF:
+				return Vector3(past.x, from.y, past.y)
+		return step
 	return to
 
 

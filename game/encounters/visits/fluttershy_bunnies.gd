@@ -48,18 +48,62 @@ const STARE_PUPILS := 0.42
 const BROW_COLOR := Color(0.22, 0.13, 0.1)
 
 
-static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
+## She is in the far half of her pen, facing the gate, with room between for a pyramid and you.
+const HER := Vector2(-2.4, -0.6)
+
+
+static func dress(s: VisitSet) -> void:
+	# Off to the far side from her scene's cameras, which need the room.
+	var c := Vector3(s.out.z, 0, -s.out.x)
+	var b := HER.y * signf(s.side.dot(c))
+	s.hold(HER.x, b, s.out)
+	# Angel is there already, apart, his back to her.
+	var angel := _angel()
+	s.add_child(angel)
+	_sit_apart(angel, s.at(HER.x, b), s.out, c)
+	s.things["angel"] = angel
+
+
+static func finish(_s: VisitSet) -> void:
+	pass
+
+
+## In her pen (visit_set.gd). You come in and stand with her for this one.
+static func run(s: VisitSet, player: Node3D) -> void:
+	await stage(s.ranch, player, s.pony.global_position, s.out, s)
+	s.pen.gate_hold = 0
+
+
+## Apart, on the camera side; his back to her and to where the pyramid goes, half turned so his
+## grumpy profile shows; he turns fully away when asked.
+static func _sit_apart(angel: Node3D, her: Vector3, u: Vector3, c: Vector3) -> void:
+	angel.set_meta(&"size", ANGEL_SIZE)
+	angel.scale = Vector3.ONE * ANGEL_SIZE
+	angel.global_position = her + u * 1.25 + c * 1.25
+	_face(angel, (u + c).normalized() + u * 0.6)
+	_ears(angel, 55.0, 0.0)
+	(angel.get_node(^"Head") as Node3D).rotation = Vector3(deg_to_rad(-12.0), 0, 0)
+	Kit.brighten(angel)
+
+
+static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
+		s: VisitSet = null) -> void:
 	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
 	# Her open side (her mane falls over the other): the side her first meeting's cameras keep.
+	var you_were := player.global_transform
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	var vis_was := vis.rotation if vis != null else Vector3.ZERO
 	var st := Staging.make(ranch, player, &"fluttershy", spot, you_dir, 4.4, Vector3(yd.z, 0, -yd.x))
 	var fl := st.actor
+	if s != null:
+		s.take_over(fl)
 	var world := st.world
 	var u := st.to_you
 	var c := st.cam_side
 	FluttershyHi._trim_lashes(fl)
 	var fd: Node = FD.attach(fl.body)
 	var brows: Node3D = FD.brows(fl.body, BROW_COLOR)
-	fd.call("pose", SHY, 0.0)
+	fd.call("pose", SHY, 0.0 if s == null else 1.2)
 	var fx: Array = []
 	fx.append(Kit.hush(world))
 	var base_yaw := fl.rotation.y
@@ -69,8 +113,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var pb := st.floor_at(st.at + u * 2.75 + c * 0.6)
 	var slot := func(v: Vector3) -> Vector3:
 		return pb + u * v.x + c * v.y + Vector3(0, v.z, 0)
-	# Angel's spot: apart, on the camera side, nearer her; his back to her and the pyramid,
-	# half turned so his grumpy profile shows; he turns fully away when asked.
+	# Angel's spot (_sit_apart).
 	var a_at := st.floor_at(st.at + u * 1.25 + c * 1.25)
 	var a_dir := a_at - st.at
 	a_dir.y = 0.0
@@ -95,16 +138,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		b.visible = false
 		Kit.brighten(b)
 		bunnies.append(b)
-	var angel := _angel()
-	world.add_child(angel)
+	var angel: Node3D
+	if s != null:
+		angel = s.things["angel"]
+	else:
+		angel = _angel()
+		world.add_child(angel)
+		_sit_apart(angel, st.at, u, c)
 	fx.append(angel)
-	angel.set_meta(&"size", ANGEL_SIZE)
-	angel.scale = Vector3.ONE * ANGEL_SIZE
-	angel.global_position = a_at
-	_face(angel, a_dir + u * 0.6)
-	_ears(angel, 55.0, 0.0)
-	(angel.get_node(^"Head") as Node3D).rotation = Vector3(deg_to_rad(-12.0), 0, 0)
-	Kit.brighten(angel)
+	angel.global_position.y = a_at.y
 
 	# Sounds: the waltz under the sweet part; THE STARE's drone; the ambience bus ridden down.
 	var tune: Array = [null]
@@ -213,10 +255,10 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_interval(1.3)
 		tw.tween_callback(build)
 	# 2. The build: low and wide, side-on, her at one end, the pyramid rising.
-	var mid := st.at.lerp(pb, 0.55)
-	var build_shot := {"from": st.on_ground(mid + c * 4.3 - u * 0.2) + Vector3(0, 0.85, 0),
-		"to": st.on_ground(mid + c * 3.9 + u * 0.2) + Vector3(0, 0.8, 0),
-		"look": st.on_ground(mid + u * 0.35) + Vector3(0, 0.72, 0), "time": 5.0, "fov": 44.0, "ease": "linear"}
+	# (All of you and all of her in it.)
+	var build_shot := {"from": st.on_ground(st.at + u * 2.2 + c * 4.3) + Vector3(0, 0.9, 0),
+		"to": st.on_ground(st.at + u * 2.05 + c * 4.15) + Vector3(0, 0.85, 0),
+		"look": st.on_ground(st.at + u * 2.3) + Vector3(0, 0.78, 0), "time": 5.0, "fov": 54.0, "ease": "linear"}
 	build_shot["call"] = func() -> void:
 		var tw := fl.create_tween()
 		tw.tween_interval(4.0)
@@ -326,9 +368,9 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		tw.tween_callback(func() -> void:
 			Kit.say(fl, "fluttershy/bunny_stare", "You. Will. Do. The. Pyramid.", st.cin))
 	# 5. He goes: a scramble up the side and a pose on top. The drone stops dead on his first hop.
-	var scram := {"from": st.on_ground(pb.lerp(a_at, 0.45) + c * 2.7) + Vector3(0, 0.9, 0),
-		"to": st.on_ground(pb.lerp(a_at, 0.4) + c * 2.55) + Vector3(0, 0.95, 0),
-		"look": pb.lerp(a_at, 0.3) + Vector3(0, 0.7, 0), "time": 2.1, "fov": 46.0, "ease": "linear"}
+	var scram := {"from": st.on_ground(st.at + u * 1.95 + c * 4.2) + Vector3(0, 0.95, 0),
+		"to": st.on_ground(st.at + u * 1.85 + c * 4.05) + Vector3(0, 0.95, 0),
+		"look": st.on_ground(st.at + u * 2.4) + Vector3(0, 0.78, 0), "time": 2.1, "fov": 54.0, "ease": "linear"}
 	scram["call"] = func() -> void:
 		if drone[0] != null and is_instance_valid(drone[0]):
 			(drone[0] as AudioStreamPlayer).stop()
@@ -383,7 +425,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var two := pb.lerp(st.talk, 0.35)
 	var pride := {"from": st.on_ground(two + c * 3.6 - u * 0.4) + Vector3(0, 0.95, 0),
 		"to": st.on_ground(two + c * 3.4 - u * 0.35) + Vector3(0, 0.95, 0),
-		"look": two + Vector3(0, 0.6, 0), "time": 2.4, "fov": 44.0, "ease": "linear"}
+		"look": two + u * 0.2 + Vector3(0, 0.85, 0), "time": 2.4, "fov": 54.0, "ease": "linear"}
 	pride["call"] = func() -> void:
 		var tw := pivot.create_tween()
 		tw.tween_interval(1.0)
@@ -393,7 +435,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var landing := _landings(player, u, c)
 	var fall := {"from": st.on_ground(two + c * 3.6 - u * 0.4) + Vector3(0, 0.95, 0),
 		"to": st.on_ground(two + c * 4.0 - u * 0.4) + Vector3(0, 1.05, 0),
-		"look": two + u * 0.4 + Vector3(0, 0.6, 0), "time": 2.0, "fov": 44.0, "ease": "out"}
+		"look": two + u * 0.4 + Vector3(0, 0.85, 0), "time": 2.0, "fov": 54.0, "ease": "out"}
 	fall["call"] = func() -> void:
 		fd.call("pose", PROUD, 0.1)
 		var tw := pivot.create_tween()
@@ -411,7 +453,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var two2 := st.talk - u * 1.7
 	var sorry := {"from": st.on_ground(two2 + c * 4.6) + Vector3(0, 1.1, 0),
 		"to": st.on_ground(two2 + c * 4.9) + Vector3(0, 1.15, 0),
-		"look": two2 + Vector3(0, 0.9, 0), "time": 3.6, "fov": 42.0, "ease": "linear"}
+		"look": two2 + Vector3(0, 0.9, 0), "time": 3.6, "fov": 48.0, "ease": "linear"}
 	sorry["call"] = func() -> void:
 		var tw := fl.create_tween()
 		tw.tween_interval(0.25)
@@ -428,19 +470,54 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				cams.append(sh[k])
 	var keep: Array = [fl, player]
 	keep.append_array(fx)
-	var pyr_hidden := StageActor.clear_view(world, cams, pb + Vector3(0, 0.45, 0), keep)
-	pyr_hidden.append_array(StageActor.clear_view(world, cams, st.talk + Vector3(0, 0.9, 0), keep))
-	# And just behind them (a signpost stood right behind the pyramid in every side shot).
-	pyr_hidden.append_array(StageActor.clear_view(world, cams, pb - c * 2.2 + Vector3(0, 0.6, 0), keep, 0.3))
-	# The yard's own "Pens" signpost grew out of the pyramid's top in every side shot.
+	var pyr_hidden := []
 	var signs: Array[Node3D] = []
-	for n: Node in world.find_children("Sign*", "Node3D", true, false):
-		var post := n as Node3D
-		if post.visible and post.global_position.distance_to(pb) < 14.0:
-			post.visible = false
-			signs.append(post)
-	var vis := player.get_node_or_null(^"Visuals") as Node3D
-	await st.play(shots, fx)
+	var clear := func() -> void:
+		pyr_hidden.append_array(StageActor.clear_view(world, cams, pb + Vector3(0, 0.45, 0), keep))
+		pyr_hidden.append_array(StageActor.clear_view(world, cams, st.talk + Vector3(0, 0.9, 0), keep))
+		# And just behind them (a signpost stood right behind the pyramid in every side shot).
+		pyr_hidden.append_array(StageActor.clear_view(world, cams, pb - c * 2.2 + Vector3(0, 0.6, 0), keep, 0.3))
+		# The yard's own "Pens" signpost grew out of the pyramid's top in every side shot.
+		for n: Node in world.find_children("Sign*", "Node3D", true, false):
+			var post := n as Node3D
+			if post.visible and post.global_position.distance_to(pb) < 14.0:
+				post.visible = false
+				signs.append(post)
+	# You are in the wide shots, whole; in the close ones you would be a slice at the edge or a
+	# blur behind the top bunny, so there you are not.
+	for sh: Dictionary in shots:
+		var seen := sh in [build_shot, scram, pride, fall, pile, sorry]
+		# (And of her only a curl of mane hung in at the edge of these.)
+		var hers := not (sh in [angel_back, snub, pride, fall])
+		sh["call"] = Staging.both(func() -> void:
+			player.visible = seen
+			fl.visible = hers, sh.get("call", Callable()))
+	if s == null:
+		clear.call()
+		await st.play(shots, fx)
+	else:
+		# From where you were looking, over the gate, like every visit: so you are back outside for
+		# that one, and nothing about the yard changes till the first cut.
+		var you_are := player.global_transform
+		var put := func(at: Transform3D, turn: Vector3) -> void:
+			player.global_transform = at
+			if vis != null:
+				vis.rotation = turn
+			if player.has_method("reset_tick_blend"):
+				player.call("reset_tick_blend")
+		put.call(you_were, vis_was)
+		var out_there := []
+		shots.push_front(s.glide_in(s.at(1.6, 2.5, 1.9), st.at + u * 0.5 + Vector3(0, 0.75, 0), 3.4, 44.0))
+		meet["call"] = Staging.both(func() -> void:
+			put.call(you_are, Vector3.ZERO)
+			s.pen.gate_hold = -1
+			out_there.append_array(StageActor.clear_set(world, st.at, 30.0).filter(func(h: Array) -> bool: return h[0] != s.pony))
+			clear.call(), meet["call"])
+		await st.cin.play(shots, {"freeze": [player], "skippable": Staging.skippable, "host": world})
+		# (Skipped before the first cut, too, you end up in there with her.)
+		put.call(you_are, Vector3.ZERO)
+		StageActor.restore_set(out_there)
+	player.visible = true
 	for post in signs:
 		if is_instance_valid(post):
 			post.visible = true
@@ -454,6 +531,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	for n: Variant in fx:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
+	if s != null:
+		s.step_out()
 	st.done()
 
 

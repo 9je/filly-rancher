@@ -118,8 +118,19 @@ func test_the_trail_goes_through_the_gate_not_over_the_fence() -> void:
 	# From the far side of the ring: to the gate first, on her side of it.
 	var out_dir := (Vector2(c.x, c.y) - Vector2(gate.x, gate.z)).normalized()
 	var far := c + out_dir * (float(fence.call("ring_radius")) + 8.0)
-	var aim: Vector3 = _ranch.call("walkable_aim", Vector3(far.x, 0.0, far.y), inside)
-	assert_almost_eq(aim.distance_to(fence.call("gate_point", 2.5)), 0.0, 0.01, "to the gate (item 27)")
+	# (Walked, round the ring: the straight line there ran over the fence, 2026-12-22.)
+	var at := Vector3(far.x, 0.0, far.y)
+	var ring := float(fence.call("ring_radius"))
+	var nearest := INF
+	var aim := Vector3.ZERO
+	for i in 600:
+		if Vector2(at.x - gate.x, at.z - gate.z).length() < _ranch.GUIDE_AT_GATE:
+			break
+		aim = _ranch.call("walkable_aim", at, inside)
+		at = at.move_toward(Vector3(aim.x, 0.0, aim.z), 0.5)
+		nearest = minf(nearest, Vector2(at.x, at.z).distance_to(c))
+	assert_lt(Vector2(at.x - gate.x, at.z - gate.z).length(), _ranch.GUIDE_AT_GATE, "to the gate (item 27)")
+	assert_gt(nearest, ring, "and never over the fence")
 	# At the gate: through it.
 	aim = _ranch.call("walkable_aim", fence.call("gate_point", 1.0), inside)
 	assert_almost_eq(aim.distance_to(fence.call("gate_point", -2.5)), 0.0, 0.01, "then through it")
@@ -161,3 +172,29 @@ func test_the_depot_goal_leads_to_the_door() -> void:
 	var door: Vector3 = db.global_position + db.global_transform.basis.z * (float(db.get("depth")) * 0.5)
 	assert_lt(Vector2(at.global_position.x - door.x, at.global_position.z - door.z).length(),
 		_ranch.DEPOT_RADIUS, "standing on the guide's spot, E delivers")
+
+
+## Filmed 2026-12-22 (days_film.gd): the way to the next pony ran straight through the shut Orchard.
+func test_the_trail_goes_round_a_shut_ring() -> void:
+	var c := Vector2(10, 0)
+	var at := Vector2(-30, 1)
+	var goal := Vector2(50, 1)
+	var steps := 0
+	while steps < 200:
+		var aim: Vector2 = load("res://world/ranch.gd").round_ring(at, goal, c, 20.0)
+		if aim == Vector2.INF:
+			break
+		at = at.move_toward(aim, 1.0)
+		assert_gt(at.distance_to(c), 17.5, "never through it")
+		steps += 1
+	assert_lt(steps, 100, "past it")
+
+
+## --visit film, 2026-12-22: 1.6 m in front of the request board E did nothing.
+func test_the_board_answers_from_in_front_of_it() -> void:
+	var board: Node3D = _ranch.get_node(^"Buildings/Board")
+	var you: Node3D = _ranch.get("player")
+	var was := you.global_position
+	you.global_position = board.global_position + board.global_basis.z.normalized() * (float(board.get("depth")) * 0.5 + 2.0)
+	assert_true(_ranch.call("is_near_board"))
+	you.global_position = was

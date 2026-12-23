@@ -43,6 +43,10 @@ func begin() -> void:
 	bite = by_tier(0.38, 0.44, 0.48)
 
 
+func arena_size() -> float:
+	return R + 0.8
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -55,7 +59,7 @@ func _build() -> void:
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	leader = pony
-	c = arena(R + 0.8)
+	c = arena(arena_size())
 	var a0 := atan2(player.global_position.z - c.z, player.global_position.x - c.x)
 	var taken: Array[Vector3] = []
 	for k in 8:

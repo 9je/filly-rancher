@@ -63,6 +63,12 @@ PAL = {
     "orange": "ff7a22", "orange_d": "d4570f", "rubber": "33323f", "rubber_l": "55546a",
     "black": "22222e", "black_l": "3a3a4c",
     "lamp": ("ffdf8a", 1.6), "neon": ("55d6ff", 1.6), "neon_pink": ("ff5fae", 1.4),
+    # Only ever add at the END: a color's place in this list is its place in palette.png.
+    # The Rainbow Factory (props_factory.py).
+    "cloud_g": "93979e", "cloud_gd": "6b6f77", "cloud_gl": "bdc1c6", "gun": "525861", "gun_d": "30343c", "gun_l": "777d87",
+    "maroon": "8a2740", "maroon_d": "571a2e", "blood": "8e0f1f", "blood_d": "5c0916",
+    "sun": "ffd75e", "sun_l": "ffeaa2", "sun_d": "e8b23a", "tile": "9fc3cc", "tile_d": "7ba2b0", "tile_l": "c3dee2",
+    "pine": "2a6a5c", "pine_d": "1b4a43", "mahog": "7a3829", "mahog_d": "50231d", "lamp_red": ("ff3a2e", 2.2),
 }
 
 BUILDERS = {}
@@ -2429,6 +2435,69 @@ def _():
     return [p]
 
 
+@model("house_tag")
+def _():
+    """The tag on Fluttershy's strays (world/strays.gd): a gold-edged card .5 wide and .6 high on a
+    red loop, and on it a picture of home: a yellow roof, a purple door, a heart. It is the same
+    cottage as home_front, drawn small. Its middle is the origin, its face +z; a heart on the back."""
+    p = Part("Card", sharp=50)
+    card = [(-.25, -.24), (-.19, -.3), (.19, -.3), (.25, -.24), (.25, .2), (.14, .32), (-.14, .32), (-.25, .2)]
+    p.plate("gold", card, .034, bevel=.01)
+    p.plate("paper", [(x * .9, y * .92) for x, y in card], .042, bevel=.006)
+
+    def on(key, pts, z, d=.012):
+        p.plate(key, pts, d, (0, 0, z), bevel=0.0)
+    on("leaf", [(-.2, -.25), (.2, -.25), (.2, -.19), (.08, -.165), (-.08, -.165), (-.2, -.19)], .024)
+    on("wood_dd", [(-.158, -.2), (.158, -.2), (.158, .05), (-.158, .05)], .026)
+    on("cream", [(-.14, -.2), (.14, -.2), (.14, .06), (0, .17), (-.14, .06)], .031)
+    on("wood_dd", [(-.222, .0), (-.19, -.035), (0, .125), (.19, -.035), (.222, .0), (0, .235)], .036)
+    on("gold", [(-.205, .003), (-.187, -.012), (0, .148), (.187, -.012), (.205, .003), (0, .212)], .042)
+    arch = [(.062 * math.cos(math.radians(a)), -.085 + .062 * math.sin(math.radians(a))) for a in range(0, 181, 20)]
+    on("wood_dd", [(x * 1.25, (y + .085) * 1.25 - .085) for x, y in arch] + [(-.078, -.2), (.078, -.2)], .037)
+    on("grape", arch + [(-.062, -.2), (.062, -.2)], .042)
+    for sx in (-1, 1):
+        on("grape_l", [(sx * .108 - .024, -.12), (sx * .108 + .024, -.12), (sx * .108 + .024, -.055), (sx * .108 - .024, -.055)], .037)
+        on("water_l", [(sx * .108 - .014, -.11), (sx * .108 + .014, -.11), (sx * .108 + .014, -.065), (sx * .108 - .014, -.065)], .041)
+    p.plate("red", heart_pts(.085), .016, (0, .045, .04), bevel=0.0)
+    p.plate("red", heart_pts(.2), .012, (0, -.03, -.024), (0, 180, 0), bevel=0.0)
+    p.ring("gold_d", .03, .012, (0, .27, .026), (90, 0, 0), 12, 5)
+    for sx in (-1, 1):
+        p.tube("red", [(0, .27, .034), (sx * .03, .33, .022), (sx * .012, .39, .0)], .013, 6, 2)
+    return [p]
+
+
+@model("bunny_ribbon")
+def _():
+    """The red ribbon round a stray's neck, for critter_bunny.glb at its own size (front -z): a band
+    under the chin, and a bow at the back of the neck. It stays on when the tag comes off."""
+    p = Part("Ribbon", sharp=60)
+    pts = [(math.cos(math.radians(a)) * .098, .2 - .02 * math.sin(math.radians(a)) * -1, math.sin(math.radians(a)) * .1 - .035) for a in range(0, 360, 24)]
+    p.tube("red", pts, .016, 6, 1, close=True)
+    for sx in (-1, 1):
+        p.leaf("red", .1, .075, (0, .215, .068), (-20, 0, -sx * 68), .1, .15, rows=4)
+        p.leaf("red_d", .1, .045, (0, .21, .07), (-24, 0, -sx * 150), .1, .1, rows=3)
+    p.ball("red_d", .02, (0, .213, .076), seg=8, rings=5)
+    return [p]
+
+
+@model("clover_patch")
+def _():
+    """A fat patch of clover 1.5 across, .3 high: three-leaved stalks and pink-white pompoms. What a
+    bunny leaves the path for."""
+    p = Part("Clover", sharp=60)
+    rng = random.Random(12)
+    for i in range(34):
+        a, r = i * 2.4, .72 * math.sqrt((i + .5) / 34)
+        x, z, h = math.cos(a) * r, math.sin(a) * r, rng.uniform(.12, .22)
+        for k in range(3):
+            p.leaf(("leaf", "leaf_l", "leaf_d")[i % 3], .13, .13, (x, h, z), (72, k * 120 + i * 37, 0), .15, .1, rows=3)
+        if i % 4 == 1:
+            p.tube("leaf_d", [(x, 0, z), (x, h + .1, z)], .009, 4, 1)
+            p.ball("pink_l", .05, (x, h + .13, z), seg=7, rings=5)
+            p.ball("white", .034, (x, h + .165, z), seg=6, rings=4)
+    return [p]
+
+
 # --- the Strip's race track (world/race_track.gd) ------------------------------------------
 
 @model("track_rail")
@@ -3248,33 +3317,69 @@ def _():
 
 # --- Trixie's vanishing cabinet (game/world/vanishing_cabinet.gd) ----------------------------
 
+def drape(p, key, dark, x0, x1, top, foot, z, amp=.03, folds=4, waist=None):
+    """A hanging curtain from x0 to x1, folds in it, both sides; waist (y, k): tied back there to k
+    of its width, toward x0."""
+    n, m = folds * 6, 10
+    V, F, K = [], [], []
+    for j in range(m + 1):
+        y = top + (foot - top) * j / m
+        k = 1.0
+        if waist:
+            t = (y - waist[0]) / ((top - waist[0]) if y > waist[0] else (waist[0] - foot) * 1.6)
+            k = waist[1] + (1 - waist[1]) * min(1.0, abs(t)) ** 1.5
+        for i in range(n + 1):
+            u = i / n
+            V.append((x0 + (x1 - x0) * u * k, y, z + amp * math.sin(u * folds * math.tau) * (.6 + .4 * j / m)))
+    for j in range(m):
+        for i in range(n):
+            q = [j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1]
+            c = dark if math.sin((i + .5) / n * folds * math.tau) < -.3 else key
+            F += [q, q[::-1]]
+            K += [c, c]
+    # Two skins, so each side is lit as itself.
+    W = V + [(x, y, zz - .004) for x, y, zz in V]
+    p.add(W, [f if k % 2 == 0 else [i + len(V) for i in f] for k, f in enumerate(F)], K)
+
+
 @model("magic_cabinet")
 def _():
-    """The Great and Powerful Trixie's Vanishing Cabinet, 1.7 wide, 1.36 deep, 2.75 to the star on
-    its roof. Somepony painted a plain gray crate purple. Front +z. Parts: Body; DoorL, DoorR (hinged,
-    they open outward about y); Latch (swings about z); Star; and the painted planks nailed over
-    the gray on its -x side and its back, Board0..Board7, that come off when it is hit. Under them:
-    the sunny card with the heart."""
+    """A stage magician's vanishing cabinet, 1.7 wide, 1.36 deep, 3.2 to the star on its crown. A
+    showpiece from the front and the good side: turned posts, a swagged pelmet, a round-shouldered
+    crown with a moon window, paneled doors with a night-sky glass in each, brass everywhere. It is
+    a plain gray crate that somepony dressed. Front +z. Parts: Body; DoorL, DoorR (hinged, they open
+    outward about y); Latch (swings about z); Star; and the painted planks nailed over the gray on
+    its -x side and its back, Board0..Board7, that come off when it is hit. Under them: the sunny
+    card with the heart."""
     p = Part("Body", sharp=40)
     W, D, H = .8, .62, 2.02
-    p.box("stone_dd", (1.72, .14, 1.36), (0, .07, 0), bevel=.03)
-    for x in (-.7, .7):
-        for z in (-.52, .52):
-            p.ball("gold", .085, (x * 1.12, .06, z * 1.2), seg=10, rings=6)
+    # The plinth: a stage step with a brass lip, on four fat casters.
+    p.box("violet_d", (1.74, .1, 1.38), (0, .115, 0), bevel=.03)
+    p.box("gold", (1.8, .035, 1.44), (0, .165, 0), bevel=.014)
+    p.box("night", (1.62, .05, 1.26), (0, .075, 0), bevel=.01)
+    for x in (-.74, .74):
+        for z in (-.56, .56):
+            p.disc("iron_d", .075, .06, (x - .03, .075, z), (0, 0, -90), 14, .015)
+            p.disc("gold", .04, .075, (x - .0375, .075, z), (0, 0, -90), 10, .01)
     # The gray crate: upright boards on three sides, inside and out.
     for i in range(7):
         x = -.69 + i * .23
         p.box(("lime_d", "stone_d")[i % 2], (.222, H, .06), (x, .14 + H / 2, -D), bevel=.012)
-    for s in (-1, 1):
-        for i in range(5):
-            z = -.5 + i * .25
-            key = ("lime_d", "stone_d")[i % 2] if s < 0 else ("violet_d", "violet")[i % 2]
-            p.box(key, (.06, H, .242), (s * W, .14 + H / 2, z), bevel=.012)
-        for y in (.3, 1.98):
-            p.box("stone_dd" if s < 0 else "gold_d", (.05, .1, 1.24), (s * (W + .045), y, 0), bevel=.012)
-    # Where the purple stops short of the ground on the good side: she ran out of paint.
     for i in range(5):
-        p.box("lime_d", (.066, .16 + .05 * ((i * 7) % 3), .236), (W + .002, .2, -.5 + i * .25), bevel=.01)
+        z = -.5 + i * .25
+        p.box(("lime_d", "stone_d")[i % 2], (.06, H, .242), (-W, .14 + H / 2, z), bevel=.012)
+        p.box("violet_d", (.06, H, .25), (W, .14 + H / 2, z), bevel=0)
+    for y in (.3, 1.98):
+        p.box("stone_dd", (.05, .1, 1.24), (-W - .045, y, 0), bevel=.012)
+    # The good side: two raised panels in brass, over and under the shelf; the paint stops short.
+    for y0, y1 in ((.66, 1.42), (1.9, 2.06)):
+        p.box("gold", (.03, y1 - y0, 1.0), (W + .035, (y0 + y1) / 2, 0), bevel=.012)
+        p.box("violet", (.04, y1 - y0 - .07, .93), (W + .037, (y0 + y1) / 2, 0), bevel=.014)
+    p.plate("gold_l", star_pts(.13, .06), .02, (W + .062, 1.17, 0), (0, 90, 0), .006)
+    for z, r in ((-.3, .06), (.31, .05)):
+        p.plate("gold_l", star_pts(r, r * .45), .016, (W + .06, 1.0, z), (0, 90, z * 60), .004)
+    for i in range(5):
+        p.box("lime_d", (.066, .1 + .05 * ((i * 7) % 3), .236), (W + .002, .22, -.5 + i * .25), bevel=.01)
     # Stencilled on the crate: the sunny card with the heart (the home_tag every placed pony wears).
     card = [(-.17, -.2), (-.13, -.235), (.13, -.235), (.17, -.2), (.17, .13), (.09, .235), (-.09, .235), (-.17, .13)]
     for at, turn in (((-W - .036, 1.2, 0), -90), ((0, 1.2, -D - .036), 180)):
@@ -3284,26 +3389,79 @@ def _():
         p.plate("paper", [(x * 1.62, y * 1.66) for x, y in card], .012, a2, (0, turn, 0), bevel=.002)
         a3 = tuple(a + b * 2 for a, b in zip(at, out))
         p.plate("red", heart_pts(.2), .012, (a3[0], a3[1] - .07, a3[2]), (0, turn, 0), bevel=.002)
-    # Inside: night, with little stars.
+    # Inside, the night: one arch of sky within another, darker as they go, so it looks a long way in.
     p.box("night_d", (1.5, H - .02, .02), (0, .14 + H / 2, -D + .045), bevel=0)
-    for s in (-1, 1):
-        p.box("night_d", (.02, H - .02, 1.18), (s * (W - .045), .14 + H / 2, 0), bevel=0)
-    p.box("night", (1.54, .02, 1.2), (0, .15, 0), bevel=0)
+    for sg in (-1, 1):
+        p.box("night_d", (.02, H - .02, 1.18), (sg * (W - .045), .14 + H / 2, 0), bevel=0)
+    p.box("night", (1.54, .02, 1.2), (0, .19, 0), bevel=0)
+    p.box("night_d", (1.54, .02, 1.2), (0, 2.13, 0), bevel=0)
+
+    def arch(w, h, foot=.2, n=12):
+        return [(w, foot)] + [(w * math.cos(math.pi * i / n), h - w * .8 + w * .8 * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(-w, foot)]
+    for key, w, h, z, w2, h2 in (("violet_d", .75, 2.12, .1, .64, 1.98), ("night_l", .75, 2.12, -.15, .55, 1.84), ("night", .75, 2.12, -.38, .45, 1.68)):
+        o, i2 = arch(w, h), arch(w2, h2)
+        o = [(w, .2)] + [(max(-w, min(w, x * 1.6)), h if 0 < k < len(o) - 1 else y) for k, (x, y) in enumerate(o)][1:-1] + [(-w, .2)]
+        for k in range(len(o) - 1):
+            p.plate(key, [i2[k], o[k], o[k + 1], i2[k + 1]], .02, (0, 0, z), bevel=0.0)
+        p.tube("gold" if z > 0 else "gold_d", [(x, y, z + .016) for x, y in i2], .011, 5, 1)
     rng = random.Random(4)
-    for i in range(16):
-        p.plate("gold_l", star_pts(.05, .022), .012, (rng.uniform(-.62, .62), rng.uniform(.4, 2.0), -D + .062), (0, 0, rng.uniform(0, 70)), .002)
-    # The front frame, gold beads on it, and the roof: a scalloped pelmet under a little peak.
-    for s in (-1, 1):
-        p.box("violet_d", (.12, H, .1), (s * .79, .14 + H / 2, D), bevel=.02)
-        for k in range(6):
-            p.ball("gold", .03, (s * .79, .4 + k * .32, D + .055), seg=8, rings=5)
-    p.box("violet_d", (1.72, .14, 1.4), (0, 2.2, 0), bevel=.03)
-    p.box("gold", (1.78, .045, 1.46), (0, 2.285, 0), bevel=.015)
-    p.box("night", (1.6, .3, 1.28), (0, 2.44, 0), bevel=.03, taper=.42)
-    for i in range(6):
-        x = -.7 + i * .28
-        pts = [(math.cos(math.radians(a)) * .14, math.sin(math.radians(a)) * .13) for a in range(180, 361, 20)]
-        p.plate("violet_l" if i % 2 else "gold", pts, .03, (x, 2.14, D + .1), bevel=.008)
+    p.plate("cream", crescent(.17, .145, .075), .02, (-.13, 1.28, -D + .07), (0, 0, 118), .005)
+    for i in range(26):
+        r = rng.uniform(.018, .05)
+        p.plate("gold_l" if i % 3 else "white", star_pts(r, r * .42, 4 if i % 2 else 5), .01, (rng.uniform(-.4, .4), rng.uniform(.4, 1.6), -D + .062), (0, 0, rng.uniform(0, 70)), .002)
+    for x, y, z, r in ((-.33, 1.5, -.3, .06), (.3, 1.25, -.28, .075), (.12, 1.62, -.08, .055), (-.46, 1.02, -.05, .06), (.44, 1.72, .02, .05)):
+        p.tube("gold_d", [(x, 2.1, z), (x, y, z)], .004, 4, 1)
+        p.plate("gold_l", star_pts(r, r * .45), .018, (x, y, z), (0, 0, x * 40), .005)
+    # Velvet, tied back at each side just within the doors.
+    for sg in (-1, 1):
+        drape(p, "grape_l", "grape", sg * .73, sg * .3, 2.12, .22, .4, .028, 3, (1.0, .34))
+        p.ring("gold", .085, .018, (sg * .66, 1.0, .4), (0, 0, 0), 14, 6, .7)
+        p.lathe("gold_d", [(0, 0), (.03, .01), (.022, .1), (.03, .13), (0, .15)], 8, (sg * .6, .83, .45))
+    # The front frame, and turned posts at its corners.
+    post = [(.085, 0), (.085, .1), (.055, .14), (.07, .2), (.05, .27), (.046, .9), (.066, .96), (.066, 1.02), (.046, 1.08), (.05, 1.72), (.07, 1.79), (.055, 1.85), (.09, 1.93), (.09, 2.0)]
+    keys = ["gold_d", "gold", "gold", "gold", "violet_l", "gold", "gold_l", "gold", "violet_l", "gold", "gold", "gold", "gold_d"]
+    for sg in (-1, 1):
+        p.box("violet_d", (.12, H, .1), (sg * .79, .14 + H / 2, D), bevel=.02)
+        p.lathe("gold", post, 12, (sg * .82, .18, D + .07), keys=keys)
+        for lo in (.27, 1.08):
+            for k in range(2):
+                p.tube("gold_l", [(sg * .82 + math.cos(k * math.pi + t * 5.6) * .049, .18 + lo + .63 * t, D + .07 + math.sin(k * math.pi + t * 5.6) * .049) for t in [i / 14 for i in range(15)]], .009, 4, 1)
+    p.lathe("gold", post, 12, (.8, .18, -D - .02), keys=keys)
+    # The cornice, and the crown on it: round shoulders, a moon window, two finials.
+    p.box("violet_d", (1.76, .14, 1.42), (0, 2.22, 0), bevel=.03)
+    p.box("gold", (1.88, .05, 1.56), (0, 2.305, 0), bevel=.018)
+    p.box("gold_l", (1.8, .025, 1.48), (0, 2.34, 0), bevel=.01)
+    ST = [(1.0, 0), (.95, .07), (.8, .15), (.6, .22), (.45, .32), (.36, .42), (.32, .5)]
+    for i in range(len(ST) - 1):
+        (k0, y0), (k1, y1) = ST[i], ST[i + 1]
+        q = [(-.82, -.64), (.82, -.64), (.82, .64), (-.82, .64)]
+        lo, hi = [(x * k0, 2.35 + y0, z * k0) for x, z in q], [(x * k1, 2.35 + y1, z * k1) for x, z in q]
+        p.add(lo + hi, [[(c + 1) % 4, c, c + 4, (c + 1) % 4 + 4] for c in range(4)], "night_l" if i < 3 else "night")
+    p.box("gold", (.6, .05, .48), (0, 2.86, 0), bevel=.016)
+    for x in (-.41, .41):
+        for t in (-1, 1):
+            p.tube("gold", [(x * 2 * k, 2.36 + y, t * .64 * k) for k, y in ST], .018, 5, 1)
+    crown = [(-.88, 0), (.88, 0), (.88, .1), (.74, .14), (.6, .2), (.5, .32), (.36, .45), (.18, .53), (0, .56), (-.18, .53), (-.36, .45), (-.5, .32), (-.6, .2), (-.74, .14), (-.88, .1)]
+    p.plate("gold", crown, .07, (0, 2.33, D + .12), bevel=.022)
+    p.plate("violet_d", [(x * .92, .035 + y * .86) for x, y in crown], .09, (0, 2.33, D + .12), bevel=.02)
+    p.disc("gold", .2, .03, (0, 2.6, D + .155), (90, 0, 0), 24, .012)
+    p.disc("night_d", .165, .02, (0, 2.6, D + .175), (90, 0, 0), 24, .004)
+    p.plate("cream", crescent(.125, .1066, .0551), .02, (-.01, 2.6, D + .2), (0, 0, 118), .0035)
+    p.plate("gold_l", star_pts(.05, .022), .02, (.055, 2.61, D + .2), (0, 0, 10), .004)
+    for sg in (-1, 1):
+        p.plate("gold_l", star_pts(.065, .03), .02, (sg * .4, 2.5, D + .17), (0, 0, sg * 12), .005)
+        p.plate("gold_l", star_pts(.04, .018), .02, (sg * .62, 2.42, D + .17), (0, 0, sg * -20), .004)
+        p.lathe("gold", [(.05, 0), (.07, .03), (.03, .07), (.03, .1), (.075, .16), (.08, .2), (.05, .26), (.015, .3), (.012, .36), (0, .38)], 12, (sg * .84, 2.34, D + .08),
+                keys=["gold_d", "gold", "gold", "gold", "gold_l", "gold_l", "gold", "gold", "gold"])
+    # The pelmet: three velvet swags with a gold hem, a tail and a tassel between.
+    for i in range(3):
+        cx, hw = -.52 + i * .52, .27
+        for r, key in ((1.0, "gold"), (.88, "grape_l"), (.64, "grape"), (.42, "grape_l")):
+            pts = [(cx - hw, 2.2), *[(cx + hw * math.cos(math.radians(a)), 2.2 + .22 * r * math.sin(math.radians(a))) for a in range(195, 346, 15)], (cx + hw, 2.2)]
+            p.plate(key, pts, .03, (0, 0, D + .1 + (1 - r) * .035), bevel=.008)
+    for x in (-.78, -.26, .26, .78):
+        p.lathe("gold", [(0, 0), (.036, .012), (.026, .11), (.034, .14), (.03, .17), (0, .19)], 10, (x, 1.98, D + .15), keys=["gold_d", "gold", "gold_l", "gold", "gold"])
+        p.ball("gold_l", .042, (x, 2.2, D + .14), seg=10, rings=6)
     # The part nopony is shown: a pipe out of the good side, and a rack for what comes down it.
     p.tube("iron", [(W, 1.78, -.1), (W + .16, 1.8, -.1), (W + .24, 1.72, -.1), (W + .24, 1.6, -.1)], .05, 9, 3)
     p.ring("steel", .062, .018, (W + .035, 1.78, -.1), (0, 0, 90), 12, 5)
@@ -3314,39 +3472,65 @@ def _():
     for z in (-.45, .45):
         p.tube("iron", [(W + .03, .2, z), (W + .42, .47, z)], .022, 6, 1)
     out = [p]
-    for s, name in ((-1, "DoorL"), (1, "DoorR")):
-        d = Part(name, (s * .73, 0, D + .02), sharp=40)
-        for i in range(3):
-            d.box(("violet", "violet_l")[i % 2], (.236, 1.86, .06), (s * (.61 - i * .24), 1.13, D + .02), bevel=.014)
-        for y in (.42, 1.84):
-            d.box("gold", (.7, .07, .03), (s * .37, y, D + .062), bevel=.01)
-        d.plate("gold", star_pts(.24, .11), .035, (s * .37, 1.36, D + .062), (0, 0, s * 8), .012)
-        d.plate("gold_l", star_pts(.09, .04), .03, (s * .22, .82, D + .06), (0, 0, s * -14), .01)
-        d.plate("gold_l", star_pts(.07, .03), .03, (s * .54, .66, D + .06), (0, 0, s * 20), .01)
+    for sg, name in ((-1, "DoorL"), (1, "DoorR")):
+        d = Part(name, (sg * .73, 0, D + .02), sharp=40)
+        cx = sg * .37
+        d.box("violet_d", (.715, 1.86, .05), (cx, 1.13, D + .02), bevel=.014)
+        # Stiles and rails, proud, with brass between them and the panels.
+        for x in (cx - .315, cx + .315):
+            d.box("violet", (.085, 1.86, .03), (x, 1.13, D + .055), bevel=.01)
+        for y, h in ((.25, .1), (.79, .08), (2.01, .1)):
+            d.box("violet", (.56, h, .03), (cx, y, D + .055), bevel=.01)
+        # The glass: an arch of night in a brass frame, a star falling through it.
+        g = [(cx + x, y) for x, y in [(.225, .9), *[(.225 * math.cos(math.pi * i / 12), 1.68 + .225 * math.sin(math.pi * i / 12)) for i in range(13)], (-.225, .9)]]
+        d.plate("night", g, .02, (0, 0, D + .05), bevel=0.0)
+        d.plate("night_l", [(cx - .2, 1.02), (cx + .2, 1.42), (cx + .2, 1.6), (cx - .2, 1.2)], .006, (0, 0, D + .062), bevel=0.0)
+        d.tube("gold", [(x, y, D + .062) for x, y in g], .023, 6, 1, close=True)
+        d.plate("gold_l", star_pts(.15, .068), .03, (cx, 1.56, D + .072), (0, 0, sg * 10), .01)
+        for x, y, r in ((-.11, 1.24, .05), (.1, 1.12, .038), (.03, 1.36, .03), (-.08, 1.02, .03)):
+            d.plate("white" if r < .035 else "gold_l", star_pts(r, r * .44), .016, (cx + x * -sg, y, D + .07), (0, 0, x * 200), .004)
+        # Below it, a panel with a diamond, tufted with a brass stud.
+        d.box("grape", (.5, .4, .03), (cx, .52, D + .045), bevel=.014)
+        d.tube("gold", [(cx + x * .235, .52 + y * .185, D + .064) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, 5, 1, close=True)
+        d.plate("violet_l", [(cx, .37), (cx + .15, .52), (cx, .67), (cx - .15, .52)], .03, (0, 0, D + .068), bevel=.012)
+        d.ball("gold", .03, (cx, .52, D + .088), seg=10, rings=6)
+        # Hinges, a pull ring, and the inside of it.
+        for y in (.42, 1.13, 1.86):
+            d.tube("gold_d", [(sg * .725, y - .07, D + .06), (sg * .725, y + .07, D + .06)], .022, 8, 1)
+        d.ring("gold", .045, .012, (sg * .06, 1.0, D + .085), (90, 0, 0), 14, 6)
+        d.ball("gold_d", .02, (sg * .06, 1.045, D + .08), seg=8, rings=5)
+        d.box("night_l", (.6, 1.72, .012), (cx, 1.13, D - .008), bevel=0)
+        for x, y, r in ((-.15, 1.7, .06), (.14, 1.4, .045), (-.08, .95, .05), (.16, .6, .06), (-.17, .42, .035)):
+            d.plate("gold_l", star_pts(r, r * .45), .012, (cx + x, y, D - .018), (0, 180, x * 100), .003)
         out.append(d)
     q = Part("Latch", (-.2, 1.08, D + .09))
-    q.box("iron", (.46, .075, .035), (.03, 1.08, D + .09), bevel=.012)
-    q.ball("iron_d", .05, (-.2, 1.08, D + .1), seg=10, rings=6)
+    q.box("iron", (.46, .075, .035), (.03, 1.08, D + .11), bevel=.012)
+    q.ball("iron_d", .05, (-.2, 1.08, D + .12), seg=10, rings=6)
     out.append(q)
-    st = Part("Star", (0, 2.56, 0))
-    st.plate("gold", star_pts(.24, .11), .06, (0, 2.78, 0), bevel=.02)
-    st.box("gold_d", (.05, .14, .05), (0, 2.6, 0), bevel=.01)
+    st = Part("Star", (0, 2.86, 0))
+    st.lathe("gold", [(.09, 0), (.05, .04), (.03, .08), (.045, .11), (0, .14)], 12, (0, 2.86, 0))
+    st.plate("gold", star_pts(.26, .125), .07, (0, 3.2, 0), bevel=.022)
+    st.plate("gold_l", star_pts(.17, .08), .1, (0, 3.2, 0), bevel=.022)
     out.append(st)
     for i in range(4):
         z = -.465 + i * .31
         b = Part("Board%d" % i, (-W - .07, 1.12, z))
         b.box(("violet", "violet_d")[i % 2], (.045, 1.96, .3), (-W - .07, 1.12, z), bevel=.012)
+        for y in (.24, 2.0):
+            b.box("gold", (.02, .06, .3), (-W - .096, y, z), bevel=.006)
         b.plate("gold", star_pts(.1, .045), .02, (-W - .1, (1.5, .9, 1.7, 1.1)[i], z), (0, -90, 0), .006)
         for y in (.24, 2.0):
-            b.ball("iron", .02, (-W - .095, y, z), seg=6, rings=4)
+            b.ball("iron", .02, (-W - .108, y, z), seg=6, rings=4)
         out.append(b)
     for i in range(4):
         x = -.57 + i * .38
         b = Part("Board%d" % (4 + i), (x, 1.12, -D - .07))
         b.box(("violet_d", "violet")[i % 2], (.37, 1.96, .045), (x, 1.12, -D - .07), bevel=.012)
+        for y in (.24, 2.0):
+            b.box("gold", (.37, .06, .02), (x, y, -D - .096), bevel=.006)
         b.plate("gold", star_pts(.11, .05), .02, (x, (1.0, 1.65, .8, 1.45)[i], -D - .1), (0, 180, 0), .006)
         for y in (.24, 2.0):
-            b.ball("iron", .02, (x, y, -D - .095), seg=6, rings=4)
+            b.ball("iron", .02, (x, y, -D - .108), seg=6, rings=4)
         out.append(b)
     return out
 
@@ -3774,8 +3958,13 @@ def _():
             for x in (1.45, 3.2):
                 p.ball("iron", (.035, .035, .02), (s * x, y, -.17), seg=6, rings=3)
     p.box("wood_d", (2 * W - .2, .18, .07), (0, 3.45, -.13), bevel=0.0)
-    p.box("wood_d", (4.2, .16, .07), (0, 4.75, -.13), bevel=0.0)
-    p.plate("red_d", heart_pts(1.0), .012, (0, 4.15, -.107), (0, 180, 0), bevel=0.0)
+    p.box("wood_d", (2.2, .16, .07), (0, 5.42, -.13), bevel=0.0)
+    # Who built it: Sunny Acres' mark, the house with the heart, stenciled big on the bare back.
+    for key, pts in (("red_d", [(-.98, .86), (-.98, .66), (0, 1.5), (.98, .66), (.98, .86), (0, 1.74)]),
+                     ("red_d", [(-.74, 0), (-.6, 0), (-.6, .92), (-.74, .8)]), ("red_d", [(.6, 0), (.74, 0), (.74, .8), (.6, .92)]),
+                     ("red_d", [(-.6, 0), (.6, 0), (.6, .14), (-.6, .14)])):
+        p.plate(key, pts, .012, (0, 3.6, -.109), (0, 180, 0), bevel=0.0)
+    p.plate("red_d", heart_pts(.66), .012, (0, 4.16, -.109), (0, 180, 0), bevel=0.0)
     # The door: arched boards, a heart cut in it, a gold knob.
     d = Part("Door", pivot=(-DW, 0, 0), sharp=40)
     d.plate("grape", [(-DW + .03, .03), (DW - .03, .03), (DW - .03, DA)] + [((DW - .03) * math.cos(math.radians(t)), DA + (DH - DA - .03) * math.sin(math.radians(t))) for t in range(15, 180, 15)] + [(-DW + .03, DA)], .07, bevel=0.0)
@@ -4235,6 +4424,71 @@ def _():
     p.tube("black", [(.15, .028, .075), (.19, .025, .13)], (.03, .02), 7, 1)
     for k in range(4):
         p.tube("black", [(.185, .025, .125), (.19 + .03 * math.cos(k * 1.4), .03 + .012 * k, .17 + .01 * k)], .008, 4, 1)
+    return [p]
+
+
+# The areas' own models, one file each.
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py"):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
+    exec(compile(open(path).read(), path, "exec"))
+
+
+
+# --- the games' second halves (2026-12-22, round three) -----------------------------------
+
+@model("trick_tail")
+def _():
+    """A pony's tail and nothing else, hanging out of the back of a hat: 1.0 long, its root at the
+    origin, falling along +z and down."""
+    p = Part("Tail", sharp=70)
+    for x, r, k, drop in ((0, .17, "tint", 0), (-.09, .11, "tint_l", .05), (.1, .12, "tint_d", -.04)):
+        p.tube(k, [(x * .3, 0, -.05), (x, .1, .2), (x * 1.5, -.02 - drop, .48), (x * 1.3, -.26 - drop, .68), (x * 1.6, -.4 - drop, .8), (x * 2.2, -.36 - drop, .98)],
+               [r * .55, r * .9, r, r * .85, r * .5, .01], 8, 3, .75)
+    return [p]
+
+
+@model("party_cannon")
+def _():
+    """Pinkie's party cannon, 1.5 high to the lip. "Barrel" turns about its trunnions at (0, .75, 0)
+    and points along +z; "Carriage" stands on two wheels."""
+    c = Part("Carriage")
+    for sg in (-1, 1):
+        q = Part("t")
+        cart_wheel(q, (0, 0, 0), .5, .1, "pink_d", "gold", 8)
+        c.add(q.v, q.f, [q.mats[m] for m in q.m], xf((.62 * sg, .5, 0), (0, 90, 0)))
+        c.beam("violet", (.4 * sg, .74, .1), (.34 * sg, .16, -1.15), .14, .2, .03)
+    c.tube("violet_d", [(-.62, .5, 0), (.62, .5, 0)], .07, 8, 1)
+    c.box("violet_d", (.8, .12, .2), (0, .2, -1.1), bevel=.03)
+    b = Part("Barrel", pivot=(0, .75, 0), sharp=50)
+    M = xf((0, .75, 0), (90, 0, 0))
+    b.lathe("blue", [(0, -.72), (.2, -.68), (.36, -.52), (.42, -.2), (.4, .3), (.4, .7), (.5, 1.0), (.55, 1.06), (.47, 1.06), (.36, .8), (.34, .1), (0, .08)], 18, M=M,
+            keys=["blue", "blue", "sky", "blue", "sky", "blue", "gold", "gold_l", "blue_d", "black", "black"])
+    for y, r in ((-.2, .43), (.32, .415), (.7, .415)):
+        b.lathe("pink", [(r - .02, y - .05), (r + .025, y - .045), (r + .025, y + .045), (r - .02, y + .05)], 18, M=M)
+    b.ball("gold", .11, (0, .75, -.8), seg=9, rings=6)
+    for k in range(5):
+        a = math.tau * k / 5
+        b.ball(["pink", "gold_l", "pink_l", "teal", "gold_l"][k], (.06, .06, .06), (math.sin(a) * .42, .75 + math.cos(a) * .42, .52), seg=8, rings=5)
+    return [c, b]
+
+
+@model("tug_vine")
+def _():
+    """A carrot top pulled long: a plaited green stalk 1 m along +z from the origin, for a game to
+    stretch between the ground and your teeth; "Tuft" is the leaves at your end."""
+    p = Part("Vine")
+    for k in range(3):
+        a = math.tau * k / 3
+        p.tube("leaf_d" if k == 0 else ("leaf" if k == 1 else "leaf_l"),
+               [(.05 * math.sin(a + t * 6.28 / 4), .05 * math.cos(a + t * 6.28 / 4), t / 8) for t in range(9)], .042, 6, 2)
+    return [p]
+
+
+@model("hen_brow")
+def _():
+    """One cross black eyebrow, .2 wide, thick end out at +x, for a hen in a temper."""
+    p = Part("Brow")
+    p.plate("black", [(-.1, -.02), (.1, .0), (.11, .06), (.02, .035), (-.1, .012)], .05, bevel=.012)
     return [p]
 
 

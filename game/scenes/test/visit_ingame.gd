@@ -23,6 +23,7 @@ var out := "/tmp/visit_ingame"
 var only: Array = []
 var frames := false
 var every := 1
+var apart := false
 var skip_ids: Array = []
 var ranch: Node
 var player: Node3D
@@ -42,6 +43,8 @@ func _initialize() -> void:
 			only = Array(a.substr(7).split(","))
 		elif a == "--frames":
 			frames = true
+		elif a == "--apart":
+			apart = true
 		elif a.begins_with("--every="):
 			frames = true
 			every = int(a.trim_prefix("--every="))
@@ -126,15 +129,17 @@ func _boot() -> void:
 	player = ranch.get("player") as Node3D
 	# The arrival flyover and Derpy's opening, skipped (as a player may).
 	var cin := Cinematic.shared(self)
-	for i in 2400:
+	for i in 1200:
 		await process_frame
+		if i % 60 == 0:
+			print("VISIT_BOOT %d playing=%s derpy=%s met=%s" % [i, cin.playing, ranch.get("_derpy_opening_on"),
+				_story().call("has_flag", "cine_derpyhooves")])
 		if cin.playing:
 			cin.skip()
 		var lp: Node = ranch.get("letter_panel")
 		if lp != null and bool(lp.call("is_open")):
 			lp.call("close")
-		if i > 300 and not cin.playing and not bool(ranch.get("_derpy_opening_on")) \
-				and _story().call("has_flag", "cine_derpyhooves"):
+		if i > 300 and not cin.playing and not bool(ranch.get("_derpy_opening_on")):
 			break
 	_story().call("set_flag", "has_scoop")
 	# The creator is confirmed above while the shader tour still runs behind the loading screen,
@@ -151,11 +156,11 @@ func _visits() -> VisitScenesScript:
 	return (ranch.get("hunt") as Node).get("canon").get("visits")
 
 
-func _pen() -> Pen:
+func _pen(not_this: Pen = null) -> Pen:
 	var slots: Array = ranch.call("_plot_slots")
 	for s: Node in slots:
 		var b := s.call("get_built") as Pen
-		if b != null:
+		if b != null and b != not_this:
 			return b
 	var free_plot: PlotData = null
 	for plot: PlotData in ranch.call("plots_catalogue").all():
@@ -190,8 +195,10 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	var uids: Array = []
 	for who: StringName in v["who"]:
 		var inst := PonyInstanceScript.create(who)
-		if pen.add_pony(inst):
-			uids.append(inst.uid)
+		# --apart: everypony but the host lives in another pen.
+		var home := pen if who == v["host"] or not apart else _pen(pen)
+		if home != null and home.add_pony(inst):
+			uids.append([home, inst.uid])
 	await _wait(0.5)
 	# They moved in days ago, and have settled in (the session's settle clock run out).
 	var story := _story()
@@ -206,17 +213,25 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	await _clear_screen()
 	stage = "walk %s" % id
 	# Walk up from 14 m out of the gate, facing it.
-	var st: Array = VisitScenesScript.stage_of(pen)
+	var way := VisitSet.way_out(pen)
 	var gate := pen.gate_point()
-	var from: Vector3 = gate + (st[1] as Vector3) * 14.0
+	var from: Vector3 = gate + way * 14.0
 	var terrain: Object = ranch.get("terrain")
 	from.y = float(terrain.call("height_at", from.x, from.z)) + 0.6
 	player.global_position = from
 	(player as CharacterBody3D).velocity = Vector3.ZERO
 	player.call("reset_tick_blend")
-	_aim(gate)
-	# Let the settle clock fill (a pony who has lived here a while), with you far off.
+	# Your back to it, till its set is up (it goes up only unseen); then you turn round and see.
+	_aim(from + way * 10.0)
 	vs.get("_together")[id] = 999.0
+	for i in 240:
+		await process_frame
+		vs.get("_together")[id] = 999.0
+		if (vs.get("_sets") as Dictionary).has(id):
+			break
+	if not (vs.get("_sets") as Dictionary).has(id):
+		print("VISIT_SET_MISSING %s" % id)
+	_aim(gate)
 	await _wait(0.6)
 	saving = out.path_join(String(id))
 	DirAccess.make_dir_recursive_absolute(saving)
@@ -272,8 +287,8 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	while vs.busy:
 		await process_frame
 	_check(id, before, again)
-	for uid: StringName in uids:
-		pen.remove_pony(uid)
+	for u: Array in uids:
+		(u[0] as Pen).remove_pony(u[1])
 	await _wait(0.5)
 
 

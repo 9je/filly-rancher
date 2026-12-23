@@ -43,6 +43,10 @@ func _init() -> void:
 	replayable = true
 
 
+func arena_size() -> float:
+	return 8.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -54,7 +58,7 @@ func _setup() -> void:
 	timeout = 40.0
 	show_seconds = 4.6
 	bird_speed = by_tier(4.0, 4.4, 4.8)
-	c = arena(8.0)
+	c = arena(arena_size())
 	pony_to(c, 3.5)
 	var to_p := (player.global_position - c) * Vector3(1, 0, 1)
 	var base := atan2(to_p.x, to_p.z)
@@ -77,7 +81,7 @@ func _setup() -> void:
 		gems.append({"at": at, "node": g, "beam": beam, "cue": cue, "st": &"in", "t": 0.0})
 	bird = CrittersScript.bird(Color(0.16, 0.17, 0.24))
 	add_child(bird)
-	bird.scale = Vector3.ONE * 2.6
+	bird.scale = Vector3.ONE * 2.0
 	bird.visible = false
 	bird_cue = ground_cue(c, COLORS[2], 0.9, 2.2)
 	bird_cue.visible = false

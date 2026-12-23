@@ -716,6 +716,15 @@ func set_tone(g: Dictionary) -> void:
 const INDOOR_AMBIENT_ENERGY := 0.42
 const INDOOR_AMBIENT_COLOR := Color(1.0, 0.9, 0.86)
 var _indoors := false
+var _under_roof := false
+## A room that is not the Palace has its own air (world/rainbow_factory.gd): fill (Color), fill_energy,
+## fog (Color), fog_begin, fog_end, fog_density. Empty: the Palace's rose.
+var _room_air: Dictionary = {}
+
+
+func set_room_air(air: Dictionary) -> void:
+	_room_air = air
+	_write_to_scene()
 
 
 func set_indoors(on: bool) -> void:
@@ -723,6 +732,44 @@ func set_indoors(on: bool) -> void:
 		return
 	_indoors = on
 	_write_to_scene()
+
+
+## THE DEEP EVERFREE (world/deep_everfree.gd). wood: 0 the valley's own sky, 1 the wood, where it is
+## always the same blue-green dusk whatever the clock says. dark: how black the root tunnel is.
+const WOOD_FOG := Color(0.10, 0.23, 0.30)
+const WOOD_FILL := Color(0.50, 0.72, 0.86)
+const WOOD_SUN := Color(0.62, 0.80, 1.0)
+var _wood := 0.0
+## fog_sky_affect as the scene has it.
+var _sky_fog := 0.35
+var _dark := 0.0
+
+
+func set_wood(wood: float, dark: float) -> void:
+	_wood = wood
+	_dark = dark
+	_write_to_scene()
+
+
+func _write_wood() -> void:
+	var fog := (_environment.fog_light_color).lerp(WOOD_FOG, _wood).lerp(Color(0.01, 0.015, 0.02), _dark)
+	_environment.fog_light_color = fog
+	_environment.fog_depth_begin = lerpf(lerpf(_environment.fog_depth_begin, 6.0, _wood), 2.0, _dark)
+	_environment.fog_depth_end = lerpf(lerpf(_environment.fog_depth_end, 80.0, _wood), 26.0, _dark)
+	_environment.fog_density = lerpf(lerpf(_environment.fog_density, 0.92, _wood), 1.0, _dark)
+	_environment.fog_sky_affect = maxf(_wood, _dark)
+	_environment.ambient_light_color = _environment.ambient_light_color.lerp(WOOD_FILL, _wood)
+	_environment.ambient_light_energy = lerpf(lerpf(_environment.ambient_light_energy, 0.62, _wood), 0.16, _dark)
+	if _sun != null:
+		_sun.light_color = _sun.light_color.lerp(WOOD_SUN, _wood)
+		_sun.light_energy = lerpf(_sun.light_energy, 0.5, _wood) * (1.0 - _dark)
+
+
+## In the barn (building.gd walk_in): the day goes on, only the rain does not come in.
+func set_under_roof(on: bool) -> void:
+	_under_roof = on
+	if _rain != null:
+		_rain.visible = not _indoors and not on
 
 
 func is_indoors() -> bool:
@@ -799,8 +846,20 @@ func _write_to_scene() -> void:
 				* float(_tone.get("ambient_mult", 1.0))
 			_environment.ambient_light_color = INDOOR_AMBIENT_COLOR
 			_environment.fog_density = 0.0
+			if not _room_air.is_empty():
+				_environment.ambient_light_energy = _room_air["fill_energy"]
+				_environment.ambient_light_color = _room_air["fill"]
+				_environment.fog_light_color = _room_air["fog"]
+				_environment.fog_depth_begin = _room_air["fog_begin"]
+				_environment.fog_depth_end = _room_air["fog_end"]
+				_environment.fog_density = _room_air["fog_density"]
 	if _sun != null and _indoors:
 		_sun.light_energy = 0.0
+	if _environment != null and not _indoors:
+		if _wood > 0.0 or _dark > 0.0:
+			_write_wood()
+		else:
+			_environment.fog_sky_affect = _sky_fog
 	if _sky_material != null:
 		_sky_material.sky_top_color = _current.get(KEY_SKY_TOP, _sky_material.sky_top_color)
 		_sky_material.sky_horizon_color = horizon
@@ -829,8 +888,7 @@ func _write_rain() -> void:
 	# frame would be doing a pointless server call sixty times a second forever.
 	var falling := wanted > 0 and not _indoors
 	# The drops already in the air go too: indoors is a roof, not a slow fade.
-	if _rain.visible == _indoors:
-		_rain.visible = not _indoors
+	_rain.visible = not _indoors and not _under_roof
 	if _rain.emitting != falling:
 		_rain.emitting = falling
 

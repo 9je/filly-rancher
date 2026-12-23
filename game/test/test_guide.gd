@@ -165,3 +165,22 @@ func test_pens_full_sends_her_to_the_depot() -> void:
 	assert_eq(Guide.pick(s), &"depot", "some in the bag, no room anywhere: the Depot")
 	s["pen_room"] = 2
 	assert_eq(Guide.pick(s), &"", "room in a pen: no nagging past the lessons")
+
+
+## Filmed 2026-12-22: with somepony won and trotting behind, the trail went to the mail, the news
+## and the Market first.
+func test_a_pony_following_you_is_taken_home_first() -> void:
+	var s := {"has_scoop": true, "friends": true, "bag": 1, "pens": 1, "pen_room": 2, "mail": true, "news": true,
+		"sighting": true, "gems": 3, "tasks": [{"id": "tutorial_sell", "done": false, "paid": false}], "objective_goal": &"pens"}
+	assert_eq(Guide.pick(s), &"pens")
+	s["pens"] = 0
+	s["pen_room"] = 0
+	assert_eq(Guide.pick(s), &"pens", "no pen yet: where one can stand")
+	s["playing"] = true
+	assert_eq(Guide.pick(s), &"catch", "in a pony's game, nothing else calls")
+
+
+func test_the_next_gate_is_bought_at_the_gate() -> void:
+	var o: Dictionary = load("res://systems/objective.gd").current({"chapter": 0, "friends": true, "flags": ["has_scoop", "tour_on", "tour_done"],
+		"permit_cost": 175, "bits": 200})
+	assert_eq(o["goal"], &"gate")

@@ -126,6 +126,9 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if g == null or not is_instance_valid(g):
 		if dist > START_RADIUS:
 			return
+		# Nobody new sets out her things while another's game is on.
+		if not pony.has_meta(FIRST_TURN) and not _may_begin(pony, dist, delta):
+			return
 		if wait_turn(pony):
 			return
 		var c := BootClock.now()
@@ -168,7 +171,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
 	var lap := BootClock.now()
-	g.call("_process_game", delta, dist)
+	if bool(g.call("survey")):
+		g.call("_process_game", delta, dist)
 	BootClock.lap("game tick", lap)
 
 
@@ -213,6 +217,14 @@ func _read_ahead(delta: float) -> void:
 		else:
 			_scripts[id] = null
 		return
+
+
+## Is anypony's game on (shown or being played) with you in it?
+func any_live() -> bool:
+	for other in live_others(null):
+		if (player as Node3D).global_position.distance_to(other.global_position) < DROP_RADIUS * 0.6:
+			return true
+	return false
 
 
 func _char_end(pony: Node3D) -> void:
@@ -398,7 +410,7 @@ func wait_turn(pony: Node3D) -> bool:
 			_release(other)
 			other = busy_near(pony)
 		return false
-	if _not_begun(other) and _nearer(pony, other):
+	if _not_begun(other) and _nearer(pony, other) and not _begun_near(pony):
 		# She has only been waving from over there, her show not begun; you are here. (Milky Way,
 		# 15 m off, kept Derpy silent beside you after her crash: filmed 2026-12-22.)
 		_char_end(other)
@@ -414,6 +426,17 @@ func wait_turn(pony: Node3D) -> bool:
 	return true
 
 
+## Is a game that HAS begun within GAME_SPACING of her? Then she has to wait anyway, and putting the
+## waving one away as well only had that one made anew, props and all, on every single frame
+## (days_film.gd, 2026-12-22: Cheerilee's, between Caramel's and Milky Way).
+func _begun_near(pony: Node3D) -> bool:
+	for other: Node3D in busy_ponies():
+		if other != pony and not _not_begun(other) and Vector2(other.global_position.x - pony.global_position.x,
+				other.global_position.z - pony.global_position.z).length() < GAME_SPACING:
+			return true
+	return false
+
+
 func _not_begun(pony: Node3D) -> bool:
 	var g: Variant = _games.get(pony.get_instance_id())
 	return g != null and is_instance_valid(g) and (g as Node).has_method("waiting") and bool((g as Node).call("waiting"))
@@ -424,7 +447,8 @@ func live_others(pony: Node3D) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for key: int in _games:
 		var g: Variant = _games[key]
-		if g == null or not is_instance_valid(g) or key == pony.get_instance_id():
+		if g == null or not is_instance_valid(g) or bool((g as Node).get(&"done")) \
+				or (pony != null and key == pony.get_instance_id()):
 			continue
 		var other: Variant = (g as Node).get(&"pony")
 		if other != null and is_instance_valid(other) and not _not_begun(other):
@@ -441,13 +465,26 @@ const STOP_SECONDS := 2.0
 var _stopped := {}
 
 
+## (from, to) -> is one of them in a region whose gate is shut, and the other not? The map's answer
+## (ranch.gd): a ray at the fence goes through its gateway (days_film.gd, 2026-12-22: Caramel).
+var shut_between := Callable()
+
+
+func _fenced_off(pony: Node3D) -> bool:
+	var a := (player as Node3D).global_position
+	if shut_between.is_valid() and bool(shut_between.call(a, pony.global_position)):
+		return true
+	var hers: Variant = _games.get(pony.get_instance_id())
+	return hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
+		and bool((hers as Node).call("walled_off", a, pony.global_position))
+
+
 func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
 	var key := pony.get_instance_id()
 	# Nor through a region's shut fence: Carrot Top played hers inside the Orchard with the player
 	# at the rails outside, and it could not be won (first_minutes.gd, 2026-12-22).
-	var hers: Variant = _games.get(key)
-	if hers != null and is_instance_valid(hers) and (hers as Node).has_method("walled_off") \
-			and bool((hers as Node).call("walled_off", (player as Node3D).global_position, pony.global_position)):
+	# Asked before her things are set out too, so she does not wave you over from where you cannot go.
+	if _fenced_off(pony):
 		return false
 	var others := live_others(pony)
 	if others.is_empty():
@@ -482,6 +519,16 @@ func active(pony: Node3D) -> bool:
 		return true
 	var key := pony.get_instance_id()
 	return _state.has(key) and StringName(_state[key]["phase"]) != &""
+
+
+## Has her game or scene really begun (not only her waving you over)?
+func under_way(pony: Node3D) -> bool:
+	return active(pony) and not _not_begun(pony)
+
+
+func put_away_waving(pony: Node3D) -> void:
+	if _not_begun(pony):
+		_char_end(pony)
 
 
 func _begin(pony: Node3D, st: Dictionary) -> void:

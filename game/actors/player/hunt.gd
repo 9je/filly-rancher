@@ -146,6 +146,12 @@ func tick(base: Dictionary, delta: float) -> void:
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
 			canon.player = player
+			# Nor does her scene cut into another's game (Applejack's, a second into Berry Punch's:
+			# days_film.gd, 2026-12-22).
+			if encounters != null:
+				encounters.player = player
+				if dist < 14.0 and not encounters.live_others(pony).is_empty() and not encounters._may_begin(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta):
+					continue
 			canon.tick(pony, dist)
 			continue
 		# HER OWN SCENE, NOT THE RING (docs/ENCOUNTERS.md).
@@ -154,7 +160,10 @@ func tick(base: Dictionary, delta: float) -> void:
 		if encounters != null and (encounters.has_char_game(pony) or not (first and not encounters.active(pony))) \
 				and encounters.handles(pony):
 			encounters.player = player
-			if beam != null and not beam.call("has_follow_room") and not encounters.active(pony):
+			# (One who has only waved so far counts as not started: Caramel's game was played and won
+			# with the line full, and the win thrown away. days_film.gd, 2026-12-22.)
+			if beam != null and not beam.call("has_follow_room") and not encounters.under_way(pony):
+				encounters.put_away_waving(pony)
 				# G8 ("it felt like it wasn't triggering"): her game will not start while your
 				# line is full. Say so once when you walk up to her, rather than nothing at all.
 				if dist < 8.0 and not _full_said and say.is_valid():

@@ -200,6 +200,10 @@ const GROUND_DROP := SKIRT_DEPTH - SEAT_CLEARANCE - PropsScript.SINK_BIAS
 @export var door_width := 2.8
 @export var door_height := 3.85
 
+## The model has an inside, and the player may walk into it (the Barn: world/heist_board.gd). The shell's
+## walls and the shut doorway give way to the model's own walls; ponies are still kept out.
+@export var walk_in := false
+
 @export_group("Colour")
 @export var wall_color := Color(0.556863, 0.231373, 0.192157)
 @export var roof_color := Color(0.278431, 0.243137, 0.223529)
@@ -314,8 +318,10 @@ func contains_point(p: Vector3, margin := 0.0) -> bool:
 
 ## Where somebody found inside a building is set down: on the ground outside its door, at the
 ## foot of its ramp (beside a doorless one's front wall). INF when `p` is inside none.
-static func rescue_point(p: Vector3) -> Vector3:
+static func rescue_point(p: Vector3, player := false) -> Vector3:
 	for b in _all:
+		if player and is_instance_valid(b) and b.walk_in:
+			continue
 		if is_instance_valid(b) and b.is_inside_tree() and b.contains_point(p):
 			return b.to_global(Vector3(0.0, 0.0, b.apron_foot_z() + 0.9))
 	return Vector3.INF
@@ -327,7 +333,8 @@ static func rescue_point(p: Vector3) -> Vector3:
 static func rescue_body(body: Node3D) -> bool:
 	if body == null or not body.is_inside_tree():
 		return false
-	var out := rescue_point(body.global_position)
+	var out := rescue_point(body.global_position,
+		body is CollisionObject3D and (body as CollisionObject3D).collision_layer & LayersScript.PLAYER != 0)
 	if out == Vector3.INF:
 		return false
 	# On the ground actually there, not at the building's own origin height (checkpoint
@@ -542,6 +549,8 @@ func build() -> void:
 	# no converted props, which is what leaves the primitives visible on CI.
 	if wearing:
 		_fit_walls_to(plinth_rect, t)
+		if walk_in:
+			_open_up()
 		gable_node.visible = false
 		for part: String in HIDEABLE:
 			var node := get_node_or_null(NodePath(part)) as MeshInstance3D
@@ -732,6 +741,45 @@ func _fit_walls_to(rect: Rect2, t: float) -> void:
 	var lintel := get_node_or_null(^"LintelCol") as CollisionShape3D
 	if lintel != null:
 		lintel.position.z = front_z
+
+
+## THE BARN'S DOORS STAND OPEN, SO THEY ARE OPEN (2026-12-22): its model is a whole room with stalls, a
+## loft and windows, behind a wall nopony could see. The model's own triangles are its walls now.
+func _open_up() -> void:
+	var seal := get_node_or_null(^"DoorSeal") as CollisionShape3D
+	var body := StaticBody3D.new()
+	body.name = "PonySeal"
+	body.collision_layer = LayersScript.PEN_GATE
+	body.collision_mask = 0
+	add_child(body)
+	if seal != null:
+		var shut := CollisionShape3D.new()
+		shut.shape = seal.shape
+		body.add_child(shut)
+		shut.position = seal.position
+	for n: String in ["DoorSeal", "LintelCol", "WallBackCol", "WallLeftCol", "WallRightCol", "WallFrontLCol", "WallFrontRCol"]:
+		var col := get_node_or_null(NodePath(n))
+		if col != null:
+			remove_child(col)
+			col.queue_free()
+	for m: MeshInstance3D in get_node(^"Model").find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:
+			continue
+		var shape := m.mesh.create_trimesh_shape()
+		if shape == null:
+			continue
+		# A shape under a scaled node is not reliable: the scale goes into the points.
+		var pts := shape.get_faces()
+		var x := global_transform.affine_inverse() * m.global_transform
+		for i in pts.size():
+			pts[i] = x * pts[i]
+		var real := ConcavePolygonShape3D.new()
+		real.backface_collision = true
+		real.set_faces(pts)
+		var c := CollisionShape3D.new()
+		c.name = "Inside_%s" % m.name
+		c.shape = real
+		add_child(c)
 
 
 func _fit_col(col_name: String, size: Vector3, at: Vector3) -> void:

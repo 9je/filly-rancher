@@ -95,3 +95,55 @@ func test_the_canon_scenes_host_the_visits() -> void:
 	var c: Node = CanonScenesScript.new()
 	add_child_autofree(c)
 	assert_not_null(c.get("visits"), "the visits ride along with the first meetings")
+
+
+func test_every_visit_can_put_up_and_end_its_set() -> void:
+	for e: Dictionary in VisitScenesScript.VISITS:
+		var names := (load("res://encounters/visits/%s.gd" % String(e["scene"])) as GDScript) \
+			.get_script_method_list().map(func(m: Dictionary) -> String: return m["name"])
+		for f: String in ["dress", "run", "finish"]:
+			assert_true(names.has(f), "%s has %s()" % [e["id"], f])
+
+
+func test_a_pen_is_unseen_only_with_your_back_to_it() -> void:
+	var pen := Pen.new()
+	add_child_autofree(pen)
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.global_position = Vector3(0, 1.6, 14)
+	cam.make_current()
+	assert_false(VisitScenesScript.unseen(pen, cam.global_position), "straight at it")
+	cam.rotation.y = PI
+	assert_true(VisitScenesScript.unseen(pen, cam.global_position), "your back to it")
+	assert_false(VisitScenesScript.unseen(pen, Vector3(2, 0, 2)), "never with you standing in it")
+
+
+## Applejack's pile goes from all of it to none; Pinkie's hair is hers again, skipped or not.
+func test_a_set_holds_her_and_ends_clean() -> void:
+	var world := Node3D.new()
+	add_child_autofree(world)
+	for host: StringName in [&"applejack", &"pinkiepie"]:
+		var pen := Pen.new()
+		world.add_child(pen)
+		var inst := PonyInstance.create(host)
+		assert_true(pen.add_pony(inst), "%s moves in" % host)
+		var body := pen.body_for(inst.uid)
+		var v := VisitScenesScript.entry(&"applemov" if host == &"applejack" else &"seagulls")
+		var s := VisitSet.put_up(v, world, pen, body, inst.uid)
+		assert_true(bool(body.get(&"scene_hold")), "%s keeps to her mark" % host)
+		var off := body.global_position - pen.global_position
+		assert_lt(maxf(absf(off.x), absf(off.z)), 2.6, "%s is inside her own fence" % host)
+		var at := body.global_position
+		s.step_in(VisitScenesScript.CanonScenesScript.SAD_BODY if host == &"pinkiepie" else "")
+		assert_almost_eq(s.actor.global_position.x, at.x, 0.01)
+		assert_almost_eq(s.actor.global_position.z, at.z, 0.01)
+		if host == &"pinkiepie":
+			assert_ne(String(body.get(&"body_path")), "", "flat-haired till the scene")
+		(load("res://encounters/visits/%s.gd" % String(v["scene"])) as GDScript).call("finish", s)
+		s.step_out()
+		assert_eq(String(body.get(&"body_path")), "", "her own body after")
+		assert_false(bool(body.get(&"scene_hold")), "free to walk about again")
+		assert_true(body.visible, "and in sight")
+		if host == &"applejack":
+			assert_eq((s.things["pile"] as MultiMesh).visible_instance_count, 0, "not one apple left")
+		s.queue_free()

@@ -55,9 +55,12 @@ const CUES := {
 	&"boulder_plonk": {"path": "maud/boulder_plonk.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
 	&"maud_open": {"path": "maud/maud_open.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
 	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
+	# The valley losing a patch of its color (world/gray_valley.gd; tools/synth/gray_sfx.py).
+	&"color_drain": {"path": "gray/color_drain.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	# Fluttershy: cartoon chirps, synthesized (FM sweeps, no recordings).
 	&"chirps": {"path": "fluttershy/chirps.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	# Pinkie Pie (tools/make_scene_sounds.py, synthesised).
+	&"hush": {"path": "rainbow/hush.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"party_horn": {"path": "pinkie/party_horn.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"party_pop": {"path": "pinkie/party_pop.wav", "bus": BUS_EFFECTS, "db": 2.0, "loop": false},
 	&"pop_up": {"path": "pinkie/pop_up.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
@@ -67,6 +70,9 @@ const CUES := {
 	&"pinkie_boing": {"path": "pinkie/boing.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	&"pinkie_giggle": {"path": "pinkie/giggle.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
 	&"pinkie_squeak": {"path": "pinkie/squeak.wav", "bus": BUS_EFFECTS, "db": -10.0, "loop": false},
+	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
+	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"applause": {"path": "recital/applause.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	# Applejack: the APPLE.MOV nod (owner's pick, fan audio, private use). The other voice's line;
 	# her reply is her voice take, voice/proof/applejack/applemov.wav.
 	&"applemov_cant": {"path": "applejack/applemov_cant.ogg", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},

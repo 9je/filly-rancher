@@ -41,6 +41,10 @@ func begin() -> void:
 	patience = by_tier(13.0, 11.0, 9.0)
 
 
+func arena_size() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -49,7 +53,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	c = arena(6.5)
+	c = arena(arena_size())
 	cart_way = ((player.global_position - c) * Vector3(1, 0, 1)).normalized()
 	if cart_way.length() < 0.5:
 		cart_way = Vector3.BACK
@@ -87,13 +91,13 @@ func _patient(secs: float) -> void:
 	match i % 3:
 		0:
 			n = CrittersScript.bunny()
-			n.scale = Vector3.ONE * 1.6
+			n.scale = Vector3.ONE * 1.1
 		1:
 			n = CrittersScript.chicken()
-			n.scale = Vector3.ONE * 1.6
+			n.scale = Vector3.ONE * 1.0
 		_:
 			n = CrittersScript.bird(Color(0.35, 0.62, 1.0))
-			n.scale = Vector3.ONE * 4.2
+			n.scale = Vector3.ONE * 2.2
 	add_child(n)
 	GameProps.no_cues(n)
 	n.global_position = at

@@ -44,6 +44,10 @@ func begin() -> void:
 	floor_speed = by_tier(4.2, 4.5, 4.75)
 
 
+func arena_size() -> float:
+	return R
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -54,7 +58,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	c = arena(R)
+	c = arena(arena_size())
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
 	for i in GATES:
 		# (Her arch to one side of you: right over you, its post stood in front of everything.)

@@ -1,0 +1,425 @@
+extends Node3D
+## THE BOARD IN THE BARN (docs/HEIST.md): the route you get by walking out of the Mayor's office.
+##
+## The morning after, somepony is hammering in the barn. It is Spike. You talk in your sleep, and he can
+## draw. On the back wall: Sunny Acres with its front off, and six photos on red string, one for each
+## pony who could help, with a card of what she is good for. The ones you sent hang face to the wall.
+## Put the jar down on the shelf under it, and it stays there.
+##
+## In the story: var heist_day (the day you walked out), flags heist_seen, heist_jar and heist_<job>.
+
+const GameProps := preload("res://world/game_props.gd")
+const RecitalScript := preload("res://world/recital.gd")
+
+const ROUTE := "reveal_route"
+const FROM := "heist_day"
+const SEEN := "heist_seen"
+const JAR := "heist_jar"
+## Her photo's place: x, row (tools/blender_props/props_sight.py BOARD_ROWS).
+const JOBS := {
+	&"key": {"pony": &"trixie", "x": -1.86, "row": 2.02}, &"lantern": {"pony": &"derpyhooves", "x": -1.86, "row": 1.28},
+	&"hole": {"pony": &"maudpie", "x": -1.86, "row": 0.54}, &"cloud": {"pony": &"rainbowdash", "x": 1.86, "row": 2.02},
+	&"cake": {"pony": &"pinkiepie", "x": 1.86, "row": 1.28}, &"cello": {"pony": &"octavia", "x": 1.86, "row": 0.54},
+}
+## The board's foot on the long red panel of the hall's west wall (the hall stands 1.9 m east of the
+## building's own middle; its colliders do not know that wall), facing the room.
+const AT := Vector3(-1.82, 1.2, -0.3)
+const SIZE := 0.8
+const FLOOR := 0.86
+## Where you stand to look at it.
+const STAND := Vector3(0.9, FLOOR, -0.3)
+const NEAR := 3.6
+
+var ranch: Node3D
+var player: CharacterBody3D
+var up := false
+var _busy := false
+var _board: Node3D
+var _jar: Node3D
+var _knock := 0.0
+var _faces := {}
+var _call_spot: Marker3D
+## The jobs that are built, by the name of their card.
+const KeyJob := preload("res://world/job_key.gd")
+const HoleJob := preload("res://world/job_hole.gd")
+const LanternJob := preload("res://world/job_lantern.gd")
+const CakeJob := preload("res://world/job_cake.gd")
+const CloudJob := preload("res://world/job_cloud.gd")
+const CelloJob := preload("res://world/job_cello.gd")
+var key_job: Node3D
+var hole_job: Node3D
+var lantern_job: Node3D
+var cake_job: Node3D
+var cello_job: Node3D
+var cloud_job: Node3D
+var _jobs: Array[Node3D] = []
+var _phase := -1
+var _way: Marker3D
+
+
+func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
+	name = "HeistBoard"
+	ranch = ranch_
+	player = player_
+
+
+func _story() -> Object:
+	var gs: Object = ranch.get("_game_state")
+	return gs.get("story") if gs != null else null
+
+
+func _flag(id: String) -> bool:
+	return _story() != null and bool(_story().call("has_flag", id))
+
+
+func on() -> bool:
+	return _story() != null and str(_story().call("get_var", ROUTE, "")) == "heist"
+
+
+## The ones who can not help, because of you.
+func sent(id: StringName) -> bool:
+	for s: Variant in ranch.call("_delivered_named_ids"):
+		if StringName(str(s)) == id:
+			return true
+	return false
+
+
+func done(job: StringName) -> bool:
+	return _flag("heist_%s" % job)
+
+
+func jobs_done() -> int:
+	var n := 0
+	for j: StringName in JOBS:
+		n += int(done(j))
+	return n
+
+
+## A job is finished: its part of the drawing appears.
+func finish(job: StringName) -> void:
+	_story().call("set_flag", "heist_%s" % job)
+	_show_done()
+
+
+func calling() -> bool:
+	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2)
+
+
+## The job that is on at this hour.
+func _job_now() -> Node3D:
+	if _flag(SEEN):
+		for j in _jobs:
+			if bool(j.call("due", _phase)):
+				return j
+	return null
+
+
+## Where the hammering is, for the trail (ranch.gd _guide_place).
+func spot() -> Node3D:
+	if _flag(SEEN) and _job_now() != null and (_job_now().call("spot") as Vector3) != Vector3.INF:
+		_way.global_position = _job_now().call("spot")
+		return _way
+	return _call_spot
+
+
+func tick(phase: int, day: int) -> void:
+	if not on():
+		return
+	_phase = phase
+	if _flag(SEEN):
+		for j in _jobs:
+			j.call("tick", phase)
+	if not up:
+		var from: int = int(_story().call("get_var", FROM, -1))
+		if from < 0:
+			from = day
+			_story().call("set_var", FROM, day)
+		# The next morning: a night to sleep on it, if that is what you did.
+		if _flag(SEEN) or day > from and phase != 3:
+			_hang()
+
+
+func barn() -> Node3D:
+	return ranch.get_node(^"Buildings/Barn") as Node3D
+
+
+## A place in the barn, by its own floor.
+func _b(p: Vector3) -> Vector3:
+	return barn().global_transform * p
+
+
+## The board's own place, +z into the room.
+func _frame() -> Transform3D:
+	return barn().global_transform * Transform3D(Basis(Vector3.UP, PI / 2), AT)
+
+
+func _hang() -> void:
+	up = true
+	_board = GameProps.make(&"heist_board")
+	add_child(_board)
+	_board.global_transform = _frame().scaled_local(Vector3.ONE * SIZE)
+	_way = Marker3D.new()
+	add_child(_way)
+	key_job = KeyJob.new()
+	hole_job = HoleJob.new()
+	lantern_job = LanternJob.new()
+	cake_job = CakeJob.new()
+	cello_job = CelloJob.new()
+	cloud_job = CloudJob.new()
+	_jobs = [key_job, hole_job, lantern_job, cake_job, cello_job, cloud_job]
+	for j in _jobs:
+		add_child(j)
+		j.call("setup", self)
+	_call_spot = Marker3D.new()
+	add_child(_call_spot)
+	_call_spot.global_position = _b(STAND)
+	for job: StringName in JOBS:
+		var d: Dictionary = JOBS[job]
+		var gone := sent(d.pony)
+		var x: float = d.x
+		var photo := GameProps.make(&"heist_photo")
+		_board.add_child(photo)
+		photo.position = Vector3(x, float(d.row) + 0.24, 0.075)
+		photo.rotation.z = 0.06 * sin(x * 7.0 + float(d.row) * 5.0)
+		if gone:
+			photo.rotation.y = PI
+			photo.position.z = 0.09
+		else:
+			_face(photo, d.pony)
+		var card := GameProps.make(StringName("heist_card_%s" % job))
+		_board.add_child(card)
+		card.position = Vector3(1.24 * signf(x), float(d.row) + 0.17, 0.07)
+		card.rotation.z = -0.05 * sin(x * 3.0 + float(d.row) * 9.0)
+		(_board.find_child("String_%s" % job, true, false) as Node3D).visible = not gone
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.86, 0.6)
+	l.light_energy = 1.1
+	l.omni_range = 6.5
+	l.position = Vector3(0, 2.7, 2.0)
+	_board.add_child(l)
+	_show_done()
+	if _flag(JAR):
+		_put_jar()
+
+
+func _show_done() -> void:
+	if _board == null:
+		return
+	for job: StringName in JOBS:
+		(_board.find_child("Done_%s" % job, true, false) as Node3D).visible = done(job)
+
+
+## Her picture, on a card in her own color.
+func _face(photo: Node3D, id: StringName) -> void:
+	var c: Array = RecitalScript.COLORS.get(String(id), ["ffffff", "ffffff"])
+	var back := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.44, 0.44)
+	back.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(str(c[0])).lerp(Color(1.0, 0.97, 0.88), 0.6)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	back.material_override = m
+	photo.add_child(back)
+	back.position = Vector3(0, -0.25, 0.0125)
+	_faces[id] = photo
+	var baker := PortraitBaker.shared(get_tree())
+	var key := "board_%s" % id
+	if baker.has_portrait(key):
+		_picture(id, baker.portrait(key, null))
+		return
+	# Somewhere nopony looks, just long enough to have her picture taken.
+	var sitter := StageActor.spawn(self, id, Vector3(0, -110, 0))
+	var landed := func(k: String) -> void:
+		if k == key and is_instance_valid(sitter):
+			_picture(id, baker.portrait(key, null))
+			sitter.queue_free()
+	baker.baked.connect(landed)
+	baker.portrait(key, sitter)
+
+
+func _picture(id: StringName, t: Texture2D) -> void:
+	var s := Sprite3D.new()
+	s.texture = t
+	s.pixel_size = 0.44 / float(t.get_width())
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	(_faces[id] as Node3D).add_child(s)
+	s.position = Vector3(0, -0.25, 0.017)
+
+
+func _process(delta: float) -> void:
+	if not up or _busy or player == null:
+		return
+	if not _flag(SEEN):
+		_knock -= delta
+		var far := player.global_position.distance_to(_b(STAND))
+		if _knock <= 0.0 and far < 70.0 and not Cinematic.is_playing():
+			_knock = 2.6
+			for i in 3:
+				_after(0.34 * i, func() -> void: _snd("hammer_%d" % (i + 1), _b(STAND), 2.0))
+		if far < NEAR and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+			_meet()
+
+
+## Where a line from `from` along `way` first meets Sunny Acres as it LOOKS (its body is wider than that), or
+## `from` itself if it does not.
+func house_hit(from: Vector3, way: Vector3) -> Vector3:
+	var house := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
+	var best := INF
+	for m: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var back := m.global_transform.affine_inverse()
+		var a := back * from
+		var d := (back.basis * way).normalized()
+		if m.get_aabb().intersects_ray(a, d) == null:
+			continue
+		var f := m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(a, d, f[i], f[i + 1], f[i + 2])
+			if hit != null:
+				best = minf(best, from.distance_to(m.global_transform * (hit as Vector3)))
+	return from if best == INF else from + way.normalized() * best
+
+
+## The ranch's own music, out of the way of a job's.
+func _quiet(on: bool) -> void:
+	if ranch != null and ranch.has_method("_music_dip"):
+		ranch.call("_music_dip", on)
+
+
+func _after(secs: float, f: Callable) -> void:
+	create_tween().tween_callback(f).set_delay(secs)
+
+
+## tools/synth/heist_sfx.py
+func _snd(file: String, at: Vector3, db := 0.0) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://assets/audio/scenes/heist/%s.wav" % file)
+	p.volume_db = db
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	if AudioServer.get_bus_index(&"Effects") >= 0:
+		p.bus = &"Effects"
+	add_child(p)
+	p.global_position = at
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+# --- the first look ---------------------------------------------------------------------------
+
+func _meet() -> void:
+	_busy = true
+	var spike := ranch.get("spike") as Node3D
+	var home := spike.global_transform if spike != null else Transform3D.IDENTITY
+	var was: bool = spike.get("staged") if spike != null else false
+	var b := _frame()
+	var yaw := barn().global_rotation.y + PI / 2
+	# Along the wall, up from the FLOOR, out into the room. `w` is a place on the board itself.
+	var v := func(x: float, y: float, z: float) -> Vector3: return b * Vector3(x, y - (AT.y - FLOOR), z)
+	var w := func(x: float, y: float, z: float) -> Vector3: return b * (Vector3(x, y, z) * SIZE)
+	if spike != null:
+		spike.set("staged", true)
+		spike.global_position = v.call(-0.8, 0.0, 1.1)
+		spike.rotation.y = yaw + PI
+	player.global_position = v.call(1.75, 0.05, 2.7)
+	player.velocity = Vector3.ZERO
+	_look_at_it(v.call(0.0, 1.3, 0.0))
+	var cin := Cinematic.shared(get_tree())
+	var turn := func() -> void:
+		if spike != null:
+			spike.create_tween().tween_property(spike, "rotation:y", yaw + 0.55, 0.35)
+	await cin.play([
+		{"from": v.call(1.9, 2.3, 6.3), "to": v.call(1.5, 2.1, 5.8), "look": v.call(-0.1, 1.45, 0.0), "time": 3.2, "fov": 44.0,
+			"call": func() -> void:
+				for i in 3:
+					_after(0.5 + 0.34 * i, func() -> void:
+						_snd("hammer_%d" % (i + 1), v.call(-0.8, 1.0, 0.2), 4.0)
+						if spike != null:
+							spike.call("play_clip", &"point"))},
+		{"from": v.call(-0.45, 0.85, 3.0), "look": v.call(-0.8, 0.75, 1.1), "time": 3.4, "fov": 34.0,
+			"call": func() -> void:
+				turn.call()
+				_after(0.7, func() -> void: cin.line("You talk in your sleep.", &"spike"))},
+		# What he drew, from the heart on the roof down to the bottom.
+		{"call": func() -> void: _hide(spike, true), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
+		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
+		{"from": w.call(1.55, 0.7, 2.1), "to": w.call(1.55, 1.95, 2.1), "look": w.call(1.55, 0.7, 0.0), "look_to": w.call(1.55, 1.95, 0.0), "time": 3.6, "fov": 42.0},
+		{"from": v.call(-0.3, 0.95, 2.6), "look": v.call(-0.8, 0.8, 1.1), "time": 3.0, "fov": 38.0,
+			"call": func() -> void:
+				_hide(spike, false)
+				_after(0.4, func() -> void: cin.line("So. Who's left?", &"spike"))},
+	], {"freeze": [player], "host": ranch})
+	if _story() != null:
+		_story().call("set_flag", SEEN)
+	_hide(spike, false)
+	if spike != null:
+		spike.global_transform = home
+		spike.set("staged", was)
+	player.global_position = _b(STAND)
+	_look_at_it(b.origin)
+	_busy = false
+
+
+func _look_at_it(at: Vector3) -> void:
+	var d := at - player.global_position
+	var yaw := atan2(-d.x, -d.z)
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	if vis != null:
+		vis.rotation.y = yaw
+	if player.has_method("reset_tick_blend"):
+		player.call("reset_tick_blend")
+	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
+	if rig != null and rig.has_method("reset_look"):
+		rig.call("reset_look", yaw)
+
+
+static func _hide(n: Node3D, on: bool) -> void:
+	if n != null:
+		n.visible = not on
+
+
+# --- E ------------------------------------------------------------------------------------------
+
+func offer(p: Vector3) -> String:
+	for j in _jobs:
+		var said := str(j.call("offer", p))
+		if said != "":
+			return said
+	if not up or _busy or Cinematic.is_playing() or not _flag(SEEN) or _flag(JAR):
+		return ""
+	if _story().call("get_var", "her_jar", null) == null:
+		return ""
+	return "put her down" if p.distance_to(_b(STAND)) < 2.4 else ""
+
+
+func use() -> bool:
+	if offer(player.global_position) == "":
+		return false
+	for j in _jobs:
+		if str(j.call("offer", player.global_position)) != "":
+			j.call("use")
+			return true
+	_story().call("set_flag", JAR)
+	_put_jar()
+	_snd("jar_down", _jar.global_position, 0.0)
+	return true
+
+
+func _put_jar() -> void:
+	var who := StringName(str(_story().call("get_var", "fs_her", "carrottop")))
+	var c: Array = RecitalScript.COLORS.get(String(who), ["ffb13d", "ffffff"])
+	var coat := Color(str(c[0]))
+	_jar = GameProps.make(&"color_jar")
+	GameProps.tint(_jar, coat, 0.9)
+	_board.add_child(_jar)
+	_jar.position = Vector3(0, 0.197, 0.18)
+	var l := OmniLight3D.new()
+	l.light_color = coat
+	l.light_energy = 0.22
+	l.omni_range = 2.4
+	l.position = Vector3(0, 0.3, 0.25)
+	_jar.add_child(l)

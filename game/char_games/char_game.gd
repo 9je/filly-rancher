@@ -658,6 +658,72 @@ func _lens_room(at: Vector3, to: Vector3) -> bool:
 	return true
 
 
+## Something DRAWN between two points that is not solid to a ray (a garden arch, a bush).
+func drawn_between(a: Vector3, b: Vector3) -> bool:
+	for id in RenderingServer.instances_cull_ray(a, b, get_world_3d().scenario):
+		var o := instance_from_id(id) as GeometryInstance3D
+		if o == null or is_ancestor_of(o) or player.is_ancestor_of(o) or pony.is_ancestor_of(o):
+			continue
+		var many := (o as MultiMeshInstance3D).multimesh if o is MultiMeshInstance3D else null
+		for i in mini(many.instance_count, 300) if many != null else 1:
+			var box := o.global_transform * o.get_aabb()
+			if many != null:
+				box = o.global_transform * many.get_instance_transform(i) * many.mesh.get_aabb()
+			if box.get_longest_axis_size() < 7.0 and box.size.y > 1.2 and box.intersects_segment(a, b) != null:
+				return true
+	return false
+
+
+## The place round `mid` that sees the most of `points`, nothing standing or growing in the way (a
+## crown counts): tried the way `first` points first, then round and up from there. Asked for every
+## frame: it looks a little at a time (all in one it was 20 to 60 ms), INF till it knows
+## (`seen_done`), and INF for good if nowhere sees half of them. One such place to a game.
+func seen_from(mid: Vector3, first: Vector3, points: Array[Vector3], fars: Array[float], ups: Array[float], turns: Array[float]) -> Vector3:
+	var space := _space()
+	if seen_done or space == null:
+		return _seen
+	if _seek.is_empty():
+		_seen_most = points.size() * 0.5
+		for up in ups:
+			for far in fars:
+				for turn in turns:
+					var at := mid + first.rotated(Vector3.UP, turn) * far
+					at.y = maxf(mid.y, ground(at.x, at.z)) + up
+					_seek.append(Vector4(at.x, at.y, at.z, turn))
+	var from := Time.get_ticks_usec()
+	while _seek_i < _seek.size() and Time.get_ticks_usec() - from < 1200:
+		var c := _seek[_seek_i]
+		_seek_i += 1
+		var at := Vector3(c.x, c.y, c.z)
+		var shut := false
+		for tr in _trees():
+			# (Nor stood in one.)
+			shut = shut or flat(tr, at) < 3.4 and at.y < tr.y + 7.0
+		if shut:
+			continue
+		var n := points.size() - 0.3 * absf(c.w)
+		var look := (mid - at).normalized()
+		for p in points:
+			# (In the picture, and not behind something.)
+			var q := PhysicsRayQueryParameters3D.create(p, at, CollisionLayers.CANOPY)
+			if look.angle_to(p - at) > 0.52 or not _lens_room(at, p) or not space.intersect_ray(q).is_empty() or drawn_between(p, at):
+				n -= 1.0
+			if n <= _seen_most:
+				break
+		if n > _seen_most:
+			_seen_most = n
+			_seen = at
+	seen_done = _seek_i >= _seek.size()
+	return _seen if seen_done else Vector3.INF
+
+
+var seen_done := false
+var _seen := Vector3.INF
+var _seen_most := 0.0
+var _seek: Array[Vector4] = []
+var _seek_i := 0
+
+
 ## How far a tree's leaves reach, near enough.
 const CROWN := 1.9
 var _near_trees: Array[Vector3] = []
@@ -727,6 +793,24 @@ func show_from() -> Vector3:
 	return Vector3.INF
 
 
+## A moment in play that must be SEEN (Trixie's shuffle, over your own shoulder: you stood on the
+## ball): [where the lens stands, what it looks at], or [] for your own camera. Kept short; you are
+## seen through if you are in the way.
+func play_shot() -> Array:
+	return []
+
+
+## A game seen from one place for long keeps you solid: you are half of what there is to see.
+var shot_fades := true
+var _shot_fade := 0.0
+var _shot_faded := false
+
+
+func _in_way(at: Vector3, to: Vector3) -> bool:
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	return Geometry3D.get_closest_point_to_segment(you, at, to).distance_to(you) < 1.5
+
+
 ## The show, from near enough to see what she does.
 func _show_shot(delta: float) -> void:
 	var into := false
@@ -740,10 +824,18 @@ func _show_shot(delta: float) -> void:
 					_show_off = _pick_show_off()
 				at = _lens_focus + _show_off
 				at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
-				if _show_off != Vector3.ZERO and flat(pony.global_position, at) < 2.6:
-					# She has walked up to it: it goes and stands somewhere else.
+				_room_t -= delta
+				var shut := false
+				if _show_off != Vector3.ZERO and _room_t <= 0.0:
+					_room_t = 0.2
+					shut = not _lens_room(at, _lens_focus)
+				if _show_off != Vector3.ZERO and (shut or flat(pony.global_position, at) < 2.6):
+					# She has walked up to it, or walked on and it followed her into a wall (Apple
+					# Bloom's whole show was the inside of Sunny Acres): it stands somewhere else.
 					_show_off = _pick_show_off()
 					at = _lens_focus + _show_off
+					if shut:
+						_show_at = Vector3.INF
 				# (Glides there.)
 				_show_at = at if _show_at == Vector3.INF else _show_at.lerp(at, 1.0 - exp(-4.0 * delta))
 				at = _show_at
@@ -755,6 +847,14 @@ func _show_shot(delta: float) -> void:
 		_lens_focus = Vector3.INF
 		_show_off = Vector3.INF
 		_show_at = Vector3.INF
+		var shot := play_shot() if phase == &"play" else []
+		if not shot.is_empty() and _lens_room(shot[0], shot[1]) and _lens_open():
+			into = true
+			_lens_at = Transform3D(Basis.looking_at((shot[1] as Vector3) - (shot[0] as Vector3), Vector3.UP), shot[0])
+		_shot_fade = move_toward(_shot_fade, 0.75 if into and shot_fades and _in_way(shot[0], shot[1]) else 0.0, delta / 0.25)
+		if _shot_fade > 0.0 or _shot_faded:
+			_shot_faded = _shot_fade > 0.0
+			_fade_you(_shot_fade, false)
 	_lens_move(delta, into, SHOW_FOV, 0.7)
 	# Backed up against something, your own shoulder was the whole of the show: see through it.
 	var cam := get_viewport().get_camera_3d()
@@ -771,6 +871,7 @@ func _show_shot(delta: float) -> void:
 var _show_off := Vector3.INF
 var _show_at := Vector3.INF
 var _show_hide := 0.0
+var _room_t := 0.0
 
 
 func _pick_show_off() -> Vector3:
@@ -1133,6 +1234,7 @@ func _sky(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	worked_ahead()
 	_sky(false)
 	_put_lens_away()
 	ride_end()
@@ -1251,6 +1353,22 @@ func sound(id: StringName, at: Vector3 = Vector3.INF) -> void:
 		node.call("play_at", id, at if at != Vector3.INF else (pony.global_position if pony != null else Vector3.ZERO))
 
 
+## SOMETHING WORKED OUT BY SUMS, not read from a file (Lyra's strings, note by note: 40 ms in the
+## frame her game began): `work` runs on a worker thread from begin() on, while the ground is
+## looked over, and worked_ahead() waits for whatever is left of it. It must touch no node.
+var _work := -1
+
+
+func work_ahead(work: Callable) -> void:
+	_work = WorkerThreadPool.add_task(work, false, "a pony's game")
+
+
+func worked_ahead() -> void:
+	if _work >= 0:
+		WorkerThreadPool.wait_for_task_completion(_work)
+		_work = -1
+
+
 func ground(x: float, z: float) -> float:
 	if world != null and world.has_method("height_at"):
 		return float(world.call("height_at", x, z))
@@ -1271,6 +1389,23 @@ func _space() -> PhysicsDirectSpaceState3D:
 	return get_world_3d().direct_space_state if is_inside_tree() else null
 
 
+## One ball a size, kept: a game laying itself out asks hundreds of times (lag 1A, 2026-12-22).
+static var _balls := {}
+
+
+static func _ball(need: float) -> PhysicsShapeQueryParameters3D:
+	var q: PhysicsShapeQueryParameters3D = _balls.get(need)
+	if q == null:
+		var sh := SphereShape3D.new()
+		sh.radius = need
+		q = PhysicsShapeQueryParameters3D.new()
+		q.shape = sh
+		q.collision_mask = PROPS_MASK | 1
+		if _balls.size() < 64:
+			_balls[need] = q
+	return q
+
+
 ## Nothing solid within `need` metres of `p` (trees, houses, fences, rocks), and no water.
 func is_open(p: Vector3, need := 1.0) -> bool:
 	var space := _space()
@@ -1278,16 +1413,11 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 		return true
 	if RnlLayout.active and Wade.wet_at(p.x, p.z):
 		return false
-	var sh := SphereShape3D.new()
-	sh.radius = need
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = sh
+	var q := _ball(need)
 	# Lifted clear of the ground, so the ground's own layer can count too: the valley's
 	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
 	q.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, need + 0.45, 0))
-	q.collision_mask = PROPS_MASK | 1
-	if _seat != null:
-		q.exclude = [_seat.get_rid()]
+	q.exclude = [_seat.get_rid()] if _seat != null else []
 	if not space.intersect_shape(q, 1).is_empty():
 		return false
 	# A roof overhead: houses are hollow shells, so the middle of a room touched no wall and
@@ -1400,36 +1530,100 @@ func walled_off(a: Vector3, b: Vector3) -> bool:
 ## one is near (its rim checked at 12 points: open, and level with the middle), else the best
 ## found. A hillside is no arena (N40, N41: the DJ's floor went into the hill).
 func arena(radius := 7.0) -> Vector3:
-	var best := on_ground(pony.global_position)
-	var best_n := -100
-	for ring in [0.0, 4.0, 8.0, 12.0, 17.0]:
-		for k in (1 if ring == 0.0 else 8):
-			var a := TAU * k / 8.0
-			var c: Vector3 = pony.global_position + Vector3(cos(a), 0, sin(a)) * ring
-			if not is_open(c, 1.2) or walled_off(pony.global_position, c):
-				continue
-			# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
-			# middle of the ring went unseen, and walls of rocks were laid round it).
-			var n := 0
-			for j in 24:
-				var out: float = [1.0, 0.7, 0.4][0 if j < 12 else (1 if j < 19 else 2)] * radius
-				var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
-				var rim := c + Vector3(cos(b), 0, sin(b)) * out
-				if absf(ground(rim.x, rim.z) - ground(c.x, c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
-					# (Ground under leaves is half as good: the camera has to see it.)
-					n += 1 if under_tree(rim) else 2
-			# She walks there in a straight line, and so do you: not round a house (reel
-			# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
-			if ring > 0.0 and not open_line(pony.global_position, c):
-				n -= 18
-			if n > best_n:
-				best_n = n
-				best = on_ground(c)
-			if n == 48:
-				_arena_c = best
-				return best
-	_arena_c = best
-	return best
+	# (Looked for already, a little at a time, from where she stands: survey().)
+	if _look_r != radius or not _look_done or flat(_look_from, pony.global_position) > 0.5:
+		_look_start(radius)
+		_look_on(0)
+	_arena_c = _look_best
+	return _arena_c
+
+
+## HOW BIG A GAME SHE LAYS OUT: what she passes to arena(), said ahead, so that the ground can be
+## looked over before it is needed. 0: she asks for none, or not till later. Override.
+func arena_size() -> float:
+	return 0.0
+
+
+## THE GROUND LOOKED OVER A LITTLE EACH TICK (lag 1A, 2026-12-22: arena() took 6 to 41 ms, all of
+## it in the frame her game began). The host calls this every tick after begin(), and does not run
+## the game till it says true; arena() then has its answer. Anybody who does not call it gets
+## the same answer in one go.
+const SURVEY_USEC := 1500
+
+
+func survey() -> bool:
+	var r := arena_size()
+	if _look_done or r <= 0.0 or pony == null:
+		return true
+	if _look_r != r:
+		_look_start(r)
+		_trees()
+		return false
+	return _look_on(SURVEY_USEC)
+
+
+## Her surroundings, looked at in rings: which middle, how much of its ground so far, the best yet.
+var _look_r := 0.0
+var _look_done := false
+var _look_from := Vector3.ZERO
+var _look_i := 0
+var _look_j := -1
+var _look_n := 0
+var _look_c := Vector3.ZERO
+var _look_best := Vector3.ZERO
+var _look_best_n := -100
+const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
+
+
+func _look_start(radius: float) -> void:
+	_look_r = radius
+	_look_done = false
+	_look_from = pony.global_position
+	_look_i = 0
+	_look_j = -1
+	_look_best = on_ground(_look_from)
+	_look_best_n = -100
+
+
+## On with it for `usec` (0: to the end). True when there is an answer.
+func _look_on(usec: int) -> bool:
+	var stop := Time.get_ticks_usec() + usec
+	while _look_i <= 8 * (LOOK_RINGS.size() - 1):
+		if _look_j < 0:
+			var ring := LOOK_RINGS[ceili(_look_i / 8.0)]
+			var a := TAU * ((_look_i - 1) % 8 if _look_i > 0 else 0) / 8.0
+			_look_c = _look_from + Vector3(cos(a), 0, sin(a)) * ring
+			if not is_open(_look_c, 1.2) or walled_off(_look_from, _look_c):
+				_look_i += 1
+			else:
+				_look_j = 0
+				# She walks there in a straight line, and so do you: not round a house (reel
+				# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
+				_look_n = -18 if ring > 0.0 and not open_line(_look_from, _look_c) else 0
+		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
+		# middle of the ring went unseen, and walls of rocks were laid round it).
+		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
+			var j := _look_j
+			var out: float = [1.0, 0.7, 0.4][0 if j < 12 else (1 if j < 19 else 2)] * _look_r
+			var b := TAU * j / (12.0 if j < 12 else (7.0 if j < 19 else 5.0))
+			var rim := _look_c + Vector3(cos(b), 0, sin(b)) * out
+			if absf(ground(rim.x, rim.z) - ground(_look_c.x, _look_c.z)) <= 0.12 * out + 0.1 and is_open(rim, 0.8):
+				# (Ground under leaves is half as good: the camera has to see it.)
+				_look_n += 1 if under_tree(rim) else 2
+			_look_j += 1
+		else:
+			# (All of it read, or it can no longer be the best.)
+			if _look_n > _look_best_n and _look_j == 24:
+				_look_best_n = _look_n
+				_look_best = on_ground(_look_c)
+				if _look_n == 48:
+					break
+			_look_i += 1
+			_look_j = -1
+		if usec > 0 and Time.get_ticks_usec() > stop:
+			return false
+	_look_done = true
+	return true
 
 
 ## THE STRAIGHT GAMES' LANE (a ramp and crates, a string of balloons): `back` metres behind

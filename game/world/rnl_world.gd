@@ -11,6 +11,7 @@ extends Node3D
 
 const PropDetailScript := preload("res://systems/prop_detail.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const HouseDoorsScript := preload("res://world/house_doors.gd")
 const DIR := "res://assets/converted/rnl/"
 
 ## A prop shorter than this, or with a footprint narrower than this, gets no collider (flowers,
@@ -57,13 +58,13 @@ var _mesh_names := {}
 
 static func bake_files() -> Array[String]:
 	return [DIR + "ground.glb", DIR + "backdrop.glb", DIR + "props_lib.glb", DIR + "height.bin",
-		DIR + "height.json", DIR + "placements.json"]
+		DIR + "height.json", DIR + "placements.json", SIZES]
 
 
 static func bake_mark() -> String:
 	return BakeScript.mark(bake_files(), [RnlLayout.CLEARINGS, RnlLayout.active, PAD_FALLOFF, CANOPY_CUTS,
 		TERRAFORM_FALLOFF, FIT_STEP, PropDetailScript.TRIS_PER_M, PropDetailScript.MIN_TRIS,
-		PropDetailScript.KEEP_PART, PropDetailScript.enabled])
+		PropDetailScript.KEEP_PART, PropDetailScript.enabled, HouseDoorsScript.DOORS, HouseDoorsScript.COUNTER])
 
 
 func _keep(part: String, key: String, make: Callable) -> Variant:
@@ -85,6 +86,8 @@ var tree_spots: PackedVector3Array = PackedVector3Array()
 ## The props library's styled meshes by key, kept for valley_frame.gd's foot-of-the-rim woods
 ## (docs/MAP_AUDIT.md round 4).
 var lib_meshes := {}
+## The deep Everfree (world/deep_everfree.gd): it answers for the ground past x 500.
+var beyond: Object = null
 ## STREET LAMPS LIT AFTER DARK (docs/MAP_AUDIT.md round 4): where each lamppost's lantern
 ## hangs, and the lanterns' glass, which night_lights.gd lights at dusk and night.
 var lamp_heads: PackedVector3Array = PackedVector3Array()
@@ -125,6 +128,8 @@ func build() -> void:
 	c = BootClock.lap("rnl bake open", c)
 	_load_heights()
 	_level_pads()
+	placements = JSON.parse_string(FileAccess.get_file_as_string(DIR + "placements.json"))
+	_load_sizes()
 	c = BootClock.lap("rnl heights", c)
 	var gs := BakeScript.grab(DIR + "ground.glb") as PackedScene
 	var ground := gs.instantiate() as Node3D
@@ -184,6 +189,14 @@ func build() -> void:
 			_mesh_names[mi.mesh] = "backdrop " + str(mi.name)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			c = BootClock.now()
+			mi.position.y += float(backdrop_lift.get(String(mi.name), 0.0))
+			var times := float(backdrop_houses.get(String(mi.name), 1.0))
+			if times <= 0.0:
+				mi.visible = false
+				continue
+			elif times != 1.0:
+				var hb := mi.global_transform * mi.get_aabb()
+				mi.global_transform = _grown(mi.global_transform, hb.get_center() - Vector3(0, hb.size.y * 0.5, 0), times)
 			_clear_canopy(mi)
 			c = BootClock.lap("rnl canopy cut", c)
 			_solid_backdrop(mi)
@@ -199,10 +212,106 @@ func build() -> void:
 	BakeScript.close(BAKE)
 
 
+## THE MAP AT PONY SIZE (docs/SIZES.md, 2026-12-22). The valley came out of its converter at about half
+## a pony's scale: front doors reached her knees, lampposts her ears. tools/valley_sizes/ grows every
+## house about its own front door (so each still opens onto its street), slides it clear of its
+## neighbors, the water and the fences, takes along what stands against it, and writes the result:
+##   rows   {key: {copy number: [x, z, y, times]}} in Godot metres; the copy's turn stays
+##   drop   {key: [copy numbers]}   what would have stood inside a grown house
+##   trees  {key: times}            every copy, dressing too, about its own trunk
+##   lift   {key: {copy number: metres}}, backdrop {node: metres}: trees that hung in the air or sat
+##          deep in a hill, moved to the drawn ground (scenes/test/float_probe.gd --fix)
+##   backdrop_houses {node: times}   the little town north of the river, from the old skybox (0: left out)
+##   houses [[x, z] x 4]            the grown walls: no dressing inside
+const SIZES := "res://world/data/valley_sizes.json"
+var tree_grow := {}
+var backdrop_lift := {}
+var backdrop_houses := {}
+var _kept_index := {}
+var _houses: Array[PackedVector2Array] = []
+
+
+func _load_sizes() -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SIZES))
+	if not d is Dictionary:
+		push_error("RnlWorld: no %s, the valley stands at half size" % SIZES)
+		return
+	for key: String in d.rows:
+		for i: String in d.rows[key]:
+			var to: Array = d.rows[key][i]
+			var m: Array = placements[key].xf[int(i)]
+			for r in 3:
+				for c in 3:
+					m[r][c] = float(m[r][c]) * float(to[3])
+			m[0][3] = to[0]
+			m[1][3] = -float(to[1])
+			m[2][3] = to[2]
+	for key: String in d.drop:
+		var gone: Array = d.drop[key]
+		var kept := []
+		var kept_at := []
+		for i in (placements[key].xf as Array).size():
+			if not gone.has(float(i)):
+				kept.append(placements[key].xf[i])
+				kept_at.append(i)
+		placements[key].xf = kept
+		_kept_index[key] = kept_at
+	for key: String in d.get("lift", {}):
+		for i: String in d.lift[key]:
+			var at := int(i) if not _kept_index.has(key) else (_kept_index[key] as Array).find(int(i))
+			if at >= 0:
+				placements[key].xf[at][2][3] = float(placements[key].xf[at][2][3]) + float(d.lift[key][i])
+	backdrop_lift = d.get("backdrop", {})
+	backdrop_houses = d.get("backdrop_houses", {})
+	tree_grow = d.trees
+	for h: Array in d.houses:
+		var poly := PackedVector2Array()
+		for q: Array in h:
+			poly.append(Vector2(float(q[0]), float(q[1])))
+		_houses.append(poly)
+
+
+## Where a dressing row stands: [key, x, z, up, turn, size].
+func dressing_xf(r: Array, mesh: Mesh, key: String) -> Transform3D:
+	var x := float(r[1])
+	var z := float(r[2])
+	var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5])),
+		Vector3(x, surface_at(x, z) + float(r[3]), z))
+	return _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key])) if tree_grow.has(key) else xf
+
+
+## The number a copy had in placements.json, before `drop` closed the ranks.
+func source_index(key: String, i: int) -> int:
+	return int((_kept_index[key] as Array)[i]) if _kept_index.has(key) else i
+
+
+func in_house(p: Vector2) -> bool:
+	return _houses.any(func(h: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, h))
+
+
+## `xf` made `times` bigger with the point `about` staying where it is.
+static func _grown(xf: Transform3D, about: Vector3, times: float) -> Transform3D:
+	return Transform3D(xf.basis.scaled(Vector3.ONE * times), about + (xf.origin - about) * times)
+
+
+func _grow_trees() -> void:
+	for key: String in tree_grow:
+		if not lib_meshes.has(key) or not placements.has(key):
+			continue
+		var k := float(tree_grow[key])
+		for m: Array in placements[key].xf:
+			var xf := to_godot(m)
+			var o := _grown(xf, xf * _trunk_offset(lib_meshes[key], key), k).origin
+			for r in 3:
+				for c in 3:
+					m[r][c] = float(m[r][c]) * k
+			m[0][3] = o.x
+			m[1][3] = -o.z
+			m[2][3] = o.y
+
+
 func _build_props() -> void:
-	var f := FileAccess.open(DIR + "placements.json", FileAccess.READ)
 	var c := BootClock.now()
-	placements = JSON.parse_string(f.get_as_text())
 	c = BootClock.lap("props placements json", c)
 	var lib := (BakeScript.grab(DIR + "props_lib.glb") as PackedScene).instantiate() as Node3D
 	c = BootClock.lap("props lib load", c)
@@ -246,10 +355,12 @@ func _build_props() -> void:
 				if _is_two_sided(key, src_name):
 					mat = two_sided(mat)
 			mesh.surface_set_material(i, mat if mat != null else mi.mesh.surface_get_material(i))
+		HouseDoorsScript.add_to(key, mesh as ArrayMesh)
 	lib.free()
 	c = BootClock.lap("props lib dress", c)
 	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
+	_grow_trees()
 	var holder := Node3D.new()
 	holder.name = "Props"
 	add_child(holder)
@@ -506,8 +617,14 @@ func _find_keep_out() -> void:
 		_keep_out.append(box.grow(KEEP_OUT_MARGIN))
 
 
+## The root tunnel to the deep Everfree (world/deep_everfree.gd): nothing grows in it.
+const ROOTS := [Rect2(82.0, 104.0, 10.0, 16.0), Rect2(89.0, 116.0, 17.0, 23.0)]
+
+
 func _in_keep_out(box: AABB) -> bool:
 	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	if RnlLayout.active and ROOTS.any(func(k: Rect2) -> bool: return k.intersects(r, true)):
+		return true
 	for k: Rect2 in _keep_out:
 		if k.intersects(r, true):
 			return true
@@ -556,7 +673,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var hi := _vec(entry.aabb[1])
 		var size := (hi - lo).abs()
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
-			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)))
+			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
+				and not in_house(Vector2(float(r[1]), float(r[2]))))
 		if list.is_empty():
 			continue
 		c = BootClock.now()
@@ -565,12 +683,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		mm.mesh = mesh
 		mm.instance_count = list.size()
 		for i in list.size():
-			var r: Array = list[i]
-			var x := float(r[1])
-			var z := float(r[2])
-			var sc := float(r[5])
-			var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * sc),
-				Vector3(x, surface_at(x, z) + float(r[3]), z))
+			var xf := dressing_xf(list[i], mesh, key)
 			mm.set_instance_transform(i, xf)
 			c = BootClock.lap("dress (in) place", c)
 			_collider(solids, xf, lo, hi, size, key.to_lower().contains("tree"), mesh, key)
@@ -851,7 +964,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	var c := box.get_center()
 	# The two widest lavender peaks reach right over the valley's west: their foot is 160 m off, and
 	# they stood in every sky as one flat purple wedge with a ruled edge (Derpy's film, 2026-12-22).
-	var skin := mi.mesh.surface_get_material(0)
+	var skin: Material = mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null
 	if skin != null and String(skin.resource_name).contains("skybox_mountain_02") and box.size.x > 600.0 \
 			and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(60.0).has_point(Vector2(-60, 0)):
 		print("RNL_WORLD wide peak hidden: ", mi.name)
@@ -862,7 +975,7 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 	# The snow mountain behind the north field is a peak drawn to be seen from kilometres off: up
 	# close it is a wall 136 m high with upright sides, whatever its color. Gone (2026-12-22).
 	# So is the one behind the south hills, 137 m from the Market.
-	var first := mi.mesh.surface_get_material(0)
+	var first := skin
 	if first != null and ((String(first.resource_name).contains("skybox_mountain_01") \
 			and box.size.x <= float(NEAR_MOUNTAINS["skybox_mountain_01"])) \
 			or (String(first.resource_name).contains("skybox_mountain_03") and box.size.x <= 310.0)):
@@ -1411,11 +1524,15 @@ func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
+	if x > 500.0 and beyond != null:
+		return beyond.call("ground", x, z)
 	return surface_at(x, z) - (0.0 if wade_off else Wade.depth_at(x, z))
 
 
 ## What the eye sees there: the ground or the water's surface.
 func surface_at(x: float, z: float) -> float:
+	if x > 500.0 and beyond != null:
+		return beyond.call("ground", x, z)
 	return _grid_at(heights, x, z)
 
 

@@ -45,6 +45,10 @@ func begin() -> void:
 	pass
 
 
+func arena_size() -> float:
+	return 7.0
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -64,7 +68,7 @@ func _setup() -> void:
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	across = toward.cross(Vector3.UP)
 	# Her classroom on open ground: she stands at the back, the pads out front.
-	var c := arena(7.0)
+	var c := arena(arena_size())
 	her_spot = open_spot(c - toward * 2.5, 0.8)
 	pony_to(her_spot, 3.5)
 	# Her chalkboard on an easel behind her.

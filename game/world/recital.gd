@@ -45,7 +45,7 @@ const YOURS := Vector3(0, 0, 5.4)
 const HEN_SEATS: Array[Vector3] = [Vector3(-1.2, 0, 5.4), Vector3(1.2, 0, 5.4), Vector3(-2.4, 0, 5.5)]
 const HEN_COLORS: Array[Color] = [Color(0.95, 0.89, 0.79), Color(0.62, 0.34, 0.16), Color(0.93, 0.68, 0.3)]
 const HEN_FROM: Array[Vector3] = [Vector3(5.5, 0, 10.0), Vector3(-6.0, 0, 6.5), Vector3(6.5, 0, 5.0)]
-const HEN_SIZE := 1.5
+const HEN_SIZE := 1.0
 const SEAT_UP := 0.54
 ## Everypony else's. The front row's last one, then two rows behind.
 const EMPTY: Array[Vector3] = [Vector3(2.4, 0, 5.5), Vector3(-0.6, 0, 7.0), Vector3(0.6, 0, 7.0), Vector3(-1.8, 0, 7.0), Vector3(1.8, 0, 7.0),

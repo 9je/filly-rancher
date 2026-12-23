@@ -44,6 +44,13 @@ var cool := 0.0
 func begin() -> void:
 	timeout = 30.0
 	show_seconds = 5.0
+	work_ahead(func() -> void:
+		for hz: float in PITCH:
+			tones.append(_tone(hz)))
+
+
+func arena_size() -> float:
+	return 7.0
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -54,9 +61,10 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _build() -> void:
+	worked_ahead()
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	home = arena(7.0)
+	home = arena(arena_size())
 	var o := home
 	if flat(o, pony.global_position) > 0.5:
 		pony_to(o, 6.0)
@@ -80,7 +88,6 @@ func _build() -> void:
 		tint(top, COLORS[i], 0.2)
 		tops.append(top)
 		ground_paint(at, Color(0.3, 0.45, 0.25, 0.7), 0.55)
-		tones.append(_tone(float(PITCH[i])))
 		var ap := AudioStreamPlayer3D.new()
 		add_child(ap)
 		ap.global_position = at + Vector3(0, 1.5, 0)
