@@ -1,0 +1,127 @@
+extends GutTest
+## The beach (world/tide_beach.gd, beach_tide.gd, beach_story.gd): when it opens, that the tide leaves time
+## enough, that the humps stay dry, and who is found there.
+
+const Beach := preload("res://world/tide_beach.gd")
+const Tide := preload("res://world/beach_tide.gd")
+const Tale := preload("res://world/beach_story.gd")
+## player.gd: 5.2 m/s, half as fast again at a sprint.
+const RUN := 5.2
+
+
+class Book:
+	extends RefCounted
+	var flags := {}
+	var vars := {}
+	func has_flag(id: String) -> bool: return flags.has(id)
+	func set_flag(id: String) -> void: flags[id] = true
+	func get_var(id: String, d: Variant = 0) -> Variant: return vars.get(id, d)
+	func set_var(id: String, v: Variant) -> void: vars[id] = v
+
+
+class State:
+	extends RefCounted
+	var story := Book.new()
+
+
+class Farm:
+	extends Node3D
+	var _game_state := State.new()
+	var gone: Array = []
+	var mine: Array = []
+	func _delivered_named_ids() -> Array: return gone
+	func _owned_named_ids() -> Array: return mine
+
+
+func _tale(r: Node3D) -> Node3D:
+	var t: Node3D = autofree(Tale.new())
+	t.set("ranch", r)
+	return t
+
+
+func test_the_sea_goes_all_the_way_out_and_back() -> void:
+	assert_almost_eq(Tide.at_time(0.0), Tide.HIGH_AT, 0.001)
+	assert_almost_eq(Tide.at_time(Tide.OUT + 1.0), Tide.LOW_AT, 0.001)
+	assert_almost_eq(Tide.at_time(Tide.OUT + Tide.BARE + Tide.IN + 1.0), Tide.HIGH_AT, 0.001)
+	var was := Tide.at_time(0.0)
+	for i in 900:
+		var now := Tide.at_time(i * 0.1)
+		assert_lt(absf(now - was), 0.05, "no jump at %.1f s" % (i * 0.1))
+		was = now
+
+
+func test_the_humps_stay_dry_and_the_flats_do_not() -> void:
+	var b: Node3D = autofree(Beach.new())
+	for k in Beach.KNOLLS:
+		assert_gt(float(b.call("h", k.x, k.y)), Tide.HIGH_AT + 0.25, "an umbrella's sand")
+	for q in Tale.FIRST_AT:
+		var y := float(b.call("h", q.x, q.y))
+		assert_gt(y, Tide.LOW_AT + 0.1, "%s is bare at low water" % q)
+	assert_lt(float(b.call("h", 0.0, 100.0)), Tide.HIGH_AT - Tide.FLOATS, "and the sea takes you out there")
+	assert_gt(float(b.call("h", -17.0, 24.0)), Tide.HIGH_AT + 1.0, "the rows are dry")
+
+
+## The farthest of the three, there and back at a run, with time to dig.
+func test_there_is_time() -> void:
+	for q in Tale.FIRST_AT:
+		var secs := 2.0 * q.distance_to(Vector2(-10.0, 40.0)) / RUN + 3.0
+		assert_lt(secs, Tide.BARE + 6.0, "%s" % q)
+
+
+func test_only_a_spring_tide_reaches_the_rows() -> void:
+	var b: Node3D = autofree(Beach.new())
+	var wet := 0
+	for c in Tale.ROW_N.x:
+		var q := Tale.ROWS + Vector2((c - 4.5) * Tale.PITCH.x, 2.5)
+		if float(b.call("h", q.x, q.y)) < Tale.SPRING:
+			wet += 1
+	assert_gt(wet, 5)
+	for i in Tale.BANKS:
+		var at: Vector2 = Tale.bank_at(i)
+		assert_lt(at.distance_to(Vector2(Tale.KEEP.x, Tale.KEEP.y)), 9.6)
+
+
+func test_what_you_bring_waits_in_the_book() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	assert_eq(t.call("_got", 0), 1)
+	assert_eq(t.call("_got", 2), 5)
+	t.call("go_to", Tale.Step.CRABS)
+	assert_eq(t.call("get_v", "beach_step"), Tale.Step.CRABS)
+	assert_eq(t.call("get_v", "beach_got"), 0)
+
+
+func test_who_is_there_and_whose_tags() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	assert_eq(t.call("who"), &"sunsetshimmer")
+	assert_eq((t.call("names") as Array)[0], "Blossomforth")
+	r.set("gone", ["octavia"])
+	assert_eq((t.call("names") as Array)[0], "Octavia Melody" if "Melody" in String((load("res://data/ponies/octavia.tres") as Resource).get("display_name")) else (load("res://data/ponies/octavia.tres") as Resource).get("display_name"))
+	r.set("mine", ["sunsetshimmer"])
+	assert_eq(t.call("who"), &"starlightglimmer", "yours already: somepony else is on the beach")
+	t.call("set_flag", "beach_hers")
+	assert_eq(t.call("who"), &"sunsetshimmer", "but not once she came home from it")
+
+
+func test_it_waits_for_the_third_day() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	assert_false(t.call("is_open"))
+	assert_false(t.call("may_build"), "nothing of it goes up before the toll")
+	assert_eq(Tale.FROM_DAY, 2)
+
+
+func test_what_the_sea_leaves_is_in_reach() -> void:
+	var b: Node3D = autofree(Beach.new())
+	for day in 40:
+		for i in 4:
+			var q: Vector2 = Tale.spot(day, i)
+			assert_gt(float(b.call("h", q.x, q.y)), Tide.LOW_AT, "day %d, %s" % [day, q])
+			assert_gt(q.distance_to(Vector2(Beach.WRECK.x, Beach.WRECK.y)), 12.0)
+
+
+func test_the_ground_joins_the_tunnel_and_the_valley_keeps_its_own() -> void:
+	var b: Node3D = autofree(Beach.new())
+	assert_almost_eq(float(b.call("h", 0.0, 0.3)), -0.1, 0.16, "the bed runs on")
+	assert_eq(b.call("ground", 950.0, 100.0), 0.0, "not ours: passed on")

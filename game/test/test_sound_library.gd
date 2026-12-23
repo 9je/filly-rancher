@@ -153,9 +153,10 @@ func test_the_bed_tables_name_only_real_looping_ambient_entries() -> void:
 	for table: Dictionary in tables:
 		for key: Variant in table.keys():
 			var rows: Array = table[key]
-			# The factory is silent here on purpose: world/factory_sound.gd plays its rooms itself.
-			if key is StringName and key == SoundScript.ZONE_FACTORY:
-				assert_eq(rows.size(), 0, "the valley's beds stay out of the factory")
+			# The factory and the beach are silent here on purpose: world/factory_sound.gd and
+			# world/beach_tide.gd play their own.
+			if key is StringName and key in [SoundScript.ZONE_FACTORY, SoundScript.ZONE_SHORE]:
+				assert_eq(rows.size(), 0, "the valley's beds stay out of there")
 				continue
 			assert_gt(rows.size(), 0, "bed table key '%s' is empty" % str(key))
 			for row: Dictionary in rows:
@@ -176,7 +177,7 @@ func test_the_phase_table_covers_exactly_the_four_phases() -> void:
 
 
 func test_the_zone_table_covers_exactly_the_zones() -> void:
-	assert_eq(SoundScript.ZONE_BEDS.size(), 7)
+	assert_eq(SoundScript.ZONE_BEDS.size(), 8)
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_FACTORY))
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_CAVES))
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_STRIP))

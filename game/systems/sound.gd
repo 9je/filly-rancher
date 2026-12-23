@@ -74,6 +74,8 @@ const ZONE_DESERT := &"desert"
 const ZONE_CLOUD := &"cloud"
 ## The crystal caves (world/crystal_caves.gd): stone overhead, and something ringing in it.
 const ZONE_CAVES := &"caves"
+## The beach (world/tide_beach.gd): it brings its own waves (world/beach_tide.gd), in time with the real ones.
+const ZONE_SHORE := &"shore"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -527,6 +529,7 @@ const ZONE_BEDS: Dictionary = {
 	ZONE_CAVES: [
 		{"id": &"bed_crystal_caves", "volume_db": 0.0},
 	],
+	ZONE_SHORE: [],
 }
 
 
@@ -981,7 +984,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CAVES, ZONE_CLOUD] else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CAVES, ZONE_CLOUD, ZONE_SHORE] else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))

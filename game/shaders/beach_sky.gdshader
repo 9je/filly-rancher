@@ -1,0 +1,52 @@
+// THE BEACH'S SKY (world/tide_beach.gd): it is always the same hour here. The valley's own cartoon clouds,
+// lit from below, over three soft steps of dusk, and a sun as big as a house with one foot in the sea.
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
+uniform sampler2D clouds : source_color, filter_linear, repeat_enable;
+uniform vec3 top : source_color;
+uniform vec3 horizon : source_color;
+uniform vec3 rose : source_color = vec3(0.98, 0.62, 0.60);
+uniform vec3 sun_dir = vec3(1.0, 0.1, 0.0);
+uniform float drift = 0.0;
+varying vec3 dir;
+
+// What to put in to see exactly this color: the scene's own film curve (ranch.tscn), backwards.
+vec3 aim(vec3 c) {
+	const float A = 0.88;
+	const float B = 0.6;
+	const float W = 4.5;
+	float top_w = (W * (A * W + 0.06) + 0.002) / (W * (A * W + B) + 0.06) - 0.0333333;
+	vec3 y = min(c, vec3(0.97)) * top_w + 0.0333333;
+	vec3 a = A * (y - 1.0);
+	vec3 b = B * y - 0.06;
+	vec3 k = 0.06 * y - 0.002;
+	return (-b - sqrt(max(b * b - 4.0 * a * k, vec3(0.0)))) / (2.0 * a) / 0.8;
+}
+
+void vertex() {
+	dir = VERTEX;
+}
+
+void fragment() {
+	vec3 d = normalize(dir);
+	float e = degrees(asin(clamp(d.y, -1.0, 1.0)));
+	vec3 c = mix(horizon, rose, smoothstep(1.0, 17.0, e));
+	c = mix(c, top, smoothstep(14.0, 52.0, e));
+	float sd = degrees(acos(clamp(dot(d, sun_dir), -1.0, 1.0)));
+	c = mix(c, vec3(1.0, 0.86, 0.52), exp(-max(sd - 8.0, 0.0) / 9.0) * 0.75);
+	float u = degrees(atan(d.x, -d.z)) / 360.0 + 0.5;
+	float v = (40.0 - e) / 40.0;
+	// Broad rays, hardly there.
+	vec3 side = normalize(cross(sun_dir, vec3(0.0, 1.0, 0.0)));
+	float ang = atan(dot(d, cross(side, sun_dir)), dot(d, side));
+	float ray = smoothstep(0.0, 0.5, sin(ang * 13.0)) * smoothstep(46.0, 10.0, sd) * smoothstep(8.0, 11.0, sd);
+	c = mix(c, vec3(1.0, 0.80, 0.50), 0.16 * ray);
+	c = mix(c, vec3(1.0, 0.86, 0.42), smoothstep(8.1, 7.9, sd));
+	c = mix(c, vec3(1.0, 0.95, 0.66), smoothstep(6.4, 6.2, sd));
+	if (v > 0.0 && v < 1.0) {
+		vec4 cl = textureLod(clouds, vec2(u + drift, v), 0.0);
+		vec3 lit = mix(vec3(1.0, 0.74, 0.58), vec3(1.0, 0.92, 0.74), smoothstep(50.0, 8.0, sd));
+		c = mix(c, cl.rgb * lit, cl.a * 0.9);
+	}
+	ALBEDO = aim(c);
+}
