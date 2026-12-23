@@ -82,6 +82,8 @@ var _riders: Array[Node3D] = []
 var _flap: Node3D
 var _t := 0.0
 var _last_beat := -1
+## Which beat each press comes down on. By day one after another; the night mixes them (night_presses.gd).
+var order: Array[int] = [0, 1, 2, 3, 4]
 var _voice: AudioStreamPlayer3D
 var _groan: AudioStreamPlayer3D
 var _hum: AudioStreamPlayer
@@ -1162,13 +1164,13 @@ func _process(delta: float) -> void:
 		var z := 61.6 + fposmod(moved + 1.4 * i, 4.2)
 		_riders[i].position = Vector3(0, 1.31, z)
 	for i in _rams.size():
-		var y := face_at(_t - i * BEAT)
+		var y := face_at(_t - order[i] * BEAT)
 		_rams[i].position.y = y
 		(_steam[i][2] as Node3D).position.y = y
-		_chutes[i].set_shader_parameter(&"gush", maxf(0.0, 1.0 - fposmod(_t - i * BEAT, BEAT * 5.0) / 1.4))
+		_chutes[i].set_shader_parameter(&"gush", maxf(0.0, 1.0 - fposmod(_t - order[i] * BEAT, BEAT * 5.0) / 1.4))
 	if beat != _last_beat:
 		_last_beat = beat
-		_slam(beat % 5, p, hall)
+		_slam(order.find(beat % 5), p, hall)
 	_hum_to(p)
 
 
@@ -1176,7 +1178,7 @@ func _slam(i: int, p: Vector3, heard: bool) -> void:
 	for k in 2:
 		(_steam[i][k] as GPUParticles3D).restart()
 	# The one that bit last beat is on its way up.
-	(_steam[(i + 4) % 5][2] as GPUParticles3D).restart()
+	(_steam[order.find((order[i] + 4) % 5)][2] as GPUParticles3D).restart()
 	slammed.emit(i)
 	if not heard:
 		return
@@ -1184,7 +1186,7 @@ func _slam(i: int, p: Vector3, heard: bool) -> void:
 	_voice.position = where
 	_voice.pitch_scale = 0.58 + 0.02 * i
 	_voice.play()
-	_groan.position = Vector3(0, 6, PRESS_Z[(i + 3) % 5])
+	_groan.position = Vector3(0, 6, PRESS_Z[order.find((order[i] + 3) % 5)])
 	_groan.play()
 	var rig: Node = ranch.get("_rig")
 	var near := 1.0 - clampf(p.distance_to(where) / 26.0, 0.0, 1.0)

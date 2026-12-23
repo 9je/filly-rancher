@@ -1374,3 +1374,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The jobs find Sunny Acres' real wall and roof (heist_board.gd house_hit): the building's collision box is wider than it looks.
 - 2026-12-22 -- **The night is about the line of ponies behind you** (world/night_line.gd): walk and they are careful, run and they panic with you, lose them and they wait. A pony under a press is gone for good, as the owner said ("Never"). It fits every answer on the picks page, so it was built before the answer came.
 - Voices: three new versions of ten ponies and five of Tumble are up for the owner's ear on a page of their own (artifact d562a10b-eec7-4e02-b4d4-40739e034cb5). Nothing goes into the game until they choose.
+- 2026-12-22 -- **The heist's press room**: ponies go two and two, the presses fall out of order at night, sprinting makes them bolt, and a pony waiting her turn never counts as lost. Being careful must always be able to save everypony; only haste costs lives.
+- A pony-tailing game that cannot go on ends in your favor (Bon Bon, held up on her last leg), never in a freeze.

@@ -55,6 +55,17 @@ func test_nose_to_tail() -> void:
 		assert_almost_eq(you.z - all[i].global_position.z, Line.GAP * (i + 1), 0.35, "number %d" % i)
 
 
+func test_two_and_two() -> void:
+	line.beside = 0.5
+	var all: Array = []
+	for i in 4:
+		all.append(_pony(Vector3(0.4 * i, 0, -1)))
+	_walk(Vector3.BACK, 6.0, 2.6)
+	assert_almost_eq(all[0].global_position.z, all[1].global_position.z, 0.05)
+	assert_almost_eq(absf(all[0].global_position.x - all[1].global_position.x), 1.0, 0.1)
+	assert_almost_eq(you.z - all[3].global_position.z, Line.GAP * 2, 0.35)
+
+
 func test_walk_and_each_waits_for_her_turn() -> void:
 	_press(4.0, 3.4)
 	watch_signals(line)

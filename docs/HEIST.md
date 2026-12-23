@@ -24,6 +24,8 @@ One place, one go, 15 minutes or more, every job you did is something you use. P
 
 **The heart of it is the line** (world/night_line.gd, BUILT and tested, not yet in the factory): every pony you let out trots behind you, nose to tail, the way you went. Walk, and each one waits for her moment under a press. Run, and they all run with you, whatever is over their heads. Leave one too far behind and she stands in the dark until you come back. So every door is the same question: take six now, or go back for three more?
 
+**The press room is playable** (world/night_presses.gd; `scenes/test/night_probe.gd -- --how=calm|hasty|run|blunder --n=6`, real keys). You are on the belt, the ponies two and two behind you; tonight the presses fall out of order, each open about four seconds in seven and a half. Careful saves all ten (30 s, 4 runs of 4); sprinting the whole way loses two of six and six of ten. You under a press: thrown back out. A pony who lost you stays there unless you go back; stepping out at the far end (z 63) is how you choose to leave her. Not seen rendered; nothing starts it in the game yet.
+
 The rooms, in order, whichever way the owner picks for playing it (picks page, "night"):
 | Room | What you do | What a job gives you there (without it) |
 |---|---|---|

@@ -452,7 +452,7 @@ func _from_the_balcony() -> void:
 			"call": func() -> void:
 				_later(1.0, func() -> void:
 					her.visible = false
-					_burst(_w(0, 1.7, 34.2))
+					burst(works, _w(0, 1.7, 34.2))
 					Cinematic.shared(get_tree()).kick(0.22))},
 		# Nothing. Then the next one.
 		{"time": 2.6, "fov": 34.0, "dof": "look", "ease": "hold",
@@ -489,10 +489,10 @@ func _says(text: String) -> void:
 
 
 ## Cartoon, and no less for it.
-func _burst(at: Vector3) -> void:
+static func burst(on: Node3D, at: Vector3, way := Vector3(0, 0.5, -1)) -> void:
 	var p := GPUParticles3D.new()
 	var m := ParticleProcessMaterial.new()
-	m.direction = Vector3(0, 0.5, -1)
+	m.direction = way
 	m.spread = 65.0
 	m.initial_velocity_min = 3.0
 	m.initial_velocity_max = 9.0
@@ -517,7 +517,7 @@ func _burst(at: Vector3) -> void:
 	p.one_shot = true
 	p.explosiveness = 0.97
 	p.visibility_aabb = AABB(Vector3(-9, -5, -9), Vector3(18, 14, 18))
-	works.add_child(p)
+	on.add_child(p)
 	p.global_position = at
 	p.emitting = true
 	p.finished.connect(p.queue_free)

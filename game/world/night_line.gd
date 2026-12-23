@@ -16,11 +16,15 @@ signal found(pony: Node3D)
 signal pressed(pony: Node3D)
 
 const GAP := 1.25
+## Two and two, this far to each side of where you went; or 0, nose to tail.
+var beside := 0.0
+var gap := GAP
 ## Her own pace, careful and scared: a little better than your walk, a little less than your run.
-const TROT := 3.4
+const TROT := 3.7
 const BOLT := 6.4
 ## This far behind her place in the line and she has lost you.
 const FAR := 7.5
+var far := FAR
 ## Come this near and she is with you again.
 const NEAR := 2.6
 const STEP := 0.15
@@ -38,8 +42,9 @@ var _trail: Array[Vector3] = []
 var _at: Array[float] = []
 
 
-func danger(box: Rect2, down: Callable) -> void:
-	dangers.append({"box": box, "down": down})
+## `bit` says whether it came down since the last tick, for a thing with a clock of its own.
+func danger(box: Rect2, down: Callable, bit := Callable()) -> void:
+	dangers.append({"box": box, "down": down, "bit": bit})
 
 
 ## You, from here on. Clears where you went before; the line stays.
@@ -59,7 +64,8 @@ func with_you() -> int:
 
 ## She falls in at the end, from where she stands.
 func add(node: Node3D) -> void:
-	var p := {"node": node, "on": length(), "lost": false, "waits": false, "gone": false, "in": false}
+	var p := {"node": node, "on": length(), "lost": false, "waits": false, "gone": false, "in": false,
+		"side": 1.0 if line.size() % 2 == 0 else -1.0, "off": Vector3.ZERO}
 	line.append(p)
 	joined.emit(node, with_you())
 
@@ -78,8 +84,13 @@ func place(s: float) -> Vector3:
 	return _trail[i - 1].lerp(_trail[i], (s - a) / maxf(_at[i] - a, 0.0001))
 
 
-func tick(delta: float, you: Vector3, run: bool) -> void:
+## `you` leads them; `at` is where you really stand, if they are to go on without you.
+func tick(delta: float, you: Vector3, run: bool, at := Vector3.INF) -> void:
+	if at == Vector3.INF:
+		at = you
 	running = run
+	# First what came down since last time, on where they stood: whoever steps in now has it open.
+	_look_up(delta)
 	if _trail.is_empty():
 		start(you)
 	var d := you.distance_to(_trail[-1])
@@ -92,7 +103,7 @@ func tick(delta: float, you: Vector3, run: bool) -> void:
 		if p.gone:
 			continue
 		if p.lost:
-			if _flat(p.node.global_position, you) < NEAR:
+			if _flat(p.node.global_position, at) < NEAR:
 				p.lost = false
 				# To the end of it, by the way you came to her.
 				p.on = end
@@ -102,24 +113,28 @@ func tick(delta: float, you: Vector3, run: bool) -> void:
 				break
 			continue
 		behind += 1
-		_go(p, end - GAP * behind, delta)
-	_look_up(delta)
+		var back := gap * (ceili(behind / 2.0) if beside > 0.0 else behind)
+		if _flat(p.node.global_position, at) > far + gap + back:
+			p.lost = true
+			lost.emit(p.node)
+			continue
+		_go(p, end - back, delta)
 	_forget()
 
 
 ## One of them, on toward her own place in the line.
 func _go(p: Dictionary, want: float, delta: float) -> void:
 	var node := p.node as Node3D
-	var goal := place(want)
+	if beside > 0.0:
+		var way_here := place(float(p.on) + 0.4) - place(float(p.on) - 0.4)
+		way_here.y = 0.0
+		if way_here.length() > 0.05:
+			p.off = (p.off as Vector3).lerp(way_here.normalized().cross(Vector3.UP) * beside * float(p.side), 1.0 - exp(-delta * 5.0))
 	p.waits = false
-	if _flat(node.global_position, goal) > FAR + GAP:
-		p.lost = true
-		lost.emit(node)
-		return
 	var speed := (BOLT if running else TROT) * delta
 	var to: Vector3
 	# Just let out, she comes to the trail first; from then on she is on it.
-	var here := place(p.on)
+	var here: Vector3 = place(p.on) + p.off
 	if not p.in and _flat(node.global_position, here) > 0.3:
 		to = node.global_position.move_toward(here, speed)
 	else:
@@ -127,11 +142,11 @@ func _go(p: Dictionary, want: float, delta: float) -> void:
 		if want <= float(p.on):
 			return
 		var on := minf(want, float(p.on) + speed)
-		if not running and not _clear(node.global_position, float(p.on), on, want):
+		if not _clear(node.global_position, float(p.on), on, want):
 			p.waits = true
 			return
 		p.on = on
-		to = place(on)
+		to = place(on) + p.off
 	var way := to - node.global_position
 	node.global_position = to
 	if Vector2(way.x, way.z).length() > 0.0005:
@@ -144,6 +159,11 @@ func _clear(at: Vector3, on: float, next: float, want: float) -> bool:
 	for d in dangers:
 		var box: Rect2 = d.box
 		if box.has_point(Vector2(at.x, at.z)) or not box.has_point(Vector2(q.x, q.z)):
+			continue
+		# A bolting one stops for what is shut. What is about to shut she does not see.
+		if running:
+			if bool((d.down as Callable).call(0.0, 0.0)):
+				return false
 			continue
 		# How long until she is out at the far side.
 		var s := next
@@ -160,7 +180,8 @@ func _clear(at: Vector3, on: float, next: float, want: float) -> bool:
 ## What came down just now, and on whom.
 func _look_up(delta: float) -> void:
 	for d in dangers:
-		if not bool((d.down as Callable).call(-delta, 0.0)):
+		var bit: Callable = d.bit
+		if not bool(bit.call() if bit.is_valid() else (d.down as Callable).call(-delta, 0.0)):
 			continue
 		for p in line:
 			var at: Vector3 = p.node.global_position
@@ -175,7 +196,7 @@ func _forget() -> void:
 	for p in line:
 		if not p.lost and not p.gone:
 			need = minf(need, float(p.on))
-	need -= GAP * (line.size() + 2) + FAR
+	need -= gap * (line.size() + 2) + far
 	var n := 0
 	while n < _at.size() - 2 and _at[n + 1] < need:
 		n += 1
