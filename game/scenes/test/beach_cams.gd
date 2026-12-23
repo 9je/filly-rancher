@@ -25,6 +25,9 @@ func _run() -> void:
 	(ranch.get("_world") as Object).call("pin", int(a.get("phase", WorldStateScript.Phase.DAY)), WorldStateScript.Weather.CLEAR)
 	(ranch.get("sky_rig") as Node).call("apply_immediately", ranch.get("_world"))
 	(ranch.get_node(^"HUD") as CanvasLayer).visible = false
+	if a.has("dread"):
+		(ranch.get("world_tone") as WorldTone).snap(String(a.dread).to_float())
+		ranch.set("_dread_pinned", true)
 	var player: Node3D = ranch.get("player")
 	var rnl: Object = ranch.get("rnl_world")
 	var base := Vector3.ZERO

@@ -16,6 +16,7 @@ extends Node3D
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const TideScript := preload("res://world/beach_tide.gd")
+const SkyRigScript := preload("res://world/sky_rig.gd")
 const StoryScript := preload("res://world/beach_story.gd")
 
 const MOUTH := Vector3(129.5, 0.42, -9.5)
@@ -72,8 +73,9 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, rnl_: Object) -> void:
 	ranch = ranch_
 	player = player_
 	rnl = rnl_
-	# After the sky rig and the guide: it has the last word on the light while she is here.
-	process_priority = 60
+	# After the sky rig, the guide and the dread's grade (world_tone.gd, 100, which writes the sky
+	# again): it has the last word on the light while she is here.
+	process_priority = 110
 	_noise.seed = 33
 	_noise.frequency = 0.05
 	o = MOUTH + AWAY + Vector3(28.0, 0.0, -16.0)
@@ -513,7 +515,26 @@ func _light() -> void:
 		env.fog_sky_affect = lerpf(env.fog_sky_affect * (1.0 - k), 1.0, d)
 		env.ambient_light_color = env.ambient_light_color.lerp(FILL.lerp(Color(0.80, 0.80, 0.98), cold), k)
 		env.ambient_light_energy = lerpf(lerpf(env.ambient_light_energy, 0.40, k), 0.17, d)
-		env.glow_hdr_threshold = lerpf(env.glow_hdr_threshold, 1.6, k)
+		env.glow_hdr_threshold = lerpf(env.glow_hdr_threshold, SkyRigScript.GLOW_THRESHOLD_DAY, k)
+		# Always this one evening, whatever the hour and the debt are doing in the valley: a third
+		# of the fill comes out of the sky, and the dread has a grade of its own.
+		var g := WorldTone.grade(0.0)
+		env.adjustment_saturation = lerpf(env.adjustment_saturation, g.saturation, k)
+		env.adjustment_contrast = lerpf(env.adjustment_contrast, g.contrast, k)
+		env.adjustment_brightness = lerpf(env.adjustment_brightness, g.brightness, k)
+		if k >= 0.5:
+			env.volumetric_fog_enabled = false
+	var tone: WorldTone = ranch.get("world_tone")
+	if tone != null:
+		RenderingServer.global_shader_parameter_set(&"dread", (0.0 if tone.free_grade else tone.shown) * (1.0 - k))
+		if k >= 0.5:
+			(tone.get("_vignette") as CanvasItem).visible = false
+	var above := sky.get("_sky_material") as ProceduralSkyMaterial
+	if above != null:
+		above.sky_top_color = above.sky_top_color.lerp(SkyRigScript.sky_top(WorldState.Phase.DAY, WorldState.Weather.CLEAR), k)
+		above.sky_horizon_color = above.sky_horizon_color.lerp(SkyRigScript.sky_horizon(WorldState.Phase.DAY, WorldState.Weather.CLEAR), k)
+		above.ground_horizon_color = above.ground_horizon_color.lerp(SkyRigScript.ground_horizon(WorldState.Phase.DAY, WorldState.Weather.CLEAR), k)
+		above.ground_bottom_color = above.ground_bottom_color.lerp(SkyRigScript.ground_bottom(WorldState.Phase.DAY, WorldState.Weather.CLEAR), k)
 	if sun != null:
 		sun.light_color = sun.light_color.lerp(SUNLIGHT.lerp(Color(0.86, 0.84, 1.0), cold * 0.7), k)
 		sun.light_energy = lerpf(sun.light_energy, 0.96 - 0.28 * cold, k) * (1.0 - d)
