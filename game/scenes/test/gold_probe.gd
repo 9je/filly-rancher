@@ -54,6 +54,17 @@ func _run() -> void:
 		for i in 40:
 			await physics_frame
 		if out != "":
+			var cam := Camera3D.new()
+			root.add_child(cam)
+			var away: float = {"mailbox": 4.0, "statue": 9.0, "sun": 26.0, "fences": 12.0}.get(id, 16.0)
+			cam.global_position = at + Vector3(0.7, 0.35, 0.7).normalized() * away + Vector3(0, 1.0, 0)
+			cam.look_at(at + Vector3(0, 1.0 if away < 5.0 else 3.0, 0))
+			cam.make_current()
+			player.visible = false
+			for i in 50:
+				await physics_frame
+			cam.queue_free()
+			player.visible = true
 			root.get_texture().get_image().save_png("%s/%s.png" % [out, id])
 	_ok((g.call("has") as Array).size() == 8, "all of it: %s" % [g.call("has")])
 	_ok(before - int(ranch.call("_current_bits")) == 17850, "paid %d" % (before - int(ranch.call("_current_bits"))))

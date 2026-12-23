@@ -7013,7 +7013,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _recital.call("offer", player.global_position)
 	if door == "" and _mail_round != null and player != null:
 		door = _mail_round.call("offer", player.global_position)
-	if door == "" and _spike_hoard != null and player != null:
+	if door == "" and _spike_hoard != null and player != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
 		door = _spike_hoard.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
@@ -11773,7 +11773,7 @@ func _v1_tick(delta: float) -> void:
 			_recital.call("tick", _world.phase(), _world.cycle_index())
 		if mail_round() != null:
 			_mail_round.call("tick", _world.phase(), _world.cycle_index())
-		if spike_hoard() != null:
+		if spike_hoard() != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
 			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
 		if rainbow_run() != null:
 			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())

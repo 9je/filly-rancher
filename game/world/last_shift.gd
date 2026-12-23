@@ -32,7 +32,7 @@ const CREW: Array[Dictionary] = [
 ]
 ## How far before the middle of its press you set a thing down, and where she stands.
 const MARK := 2.2
-const HERS := Vector3(-1.05, 0.0, -2.75)
+const HERS := Vector3(1.05, 0.0, -2.75)
 const NEAR := 1.5
 ## This far off the middle and it still has it.
 const BITES := 0.8
@@ -85,13 +85,13 @@ func begin(ids: Array[StringName]) -> void:
 	state = ON
 	turn = 0
 	misses = 0
-	_open_up(true)
 	_bit.resize(5)
 	player.set("sprint_on", false)
 	player.set("speed_mult", 0.8)
 	works.set("order", [0, 1, 2, 3, 4] as Array[int])
 	works.connect("slammed", _on_slam)
 	ranch.call("_place_player", _at(0.3, BELT_Y + 0.05, START_Z + 1.0), PI)
+	_open_up(true)
 	_mark = GroundCue.make(Color(1.0, 0.85, 0.35), 0.75, 1.6)
 	add_child(_mark)
 	for r: Node3D in works.get("_riders"):
@@ -162,7 +162,7 @@ func _stand() -> void:
 		_friend.global_position = _at(HERS.x, BELT_Y, z + HERS.z)
 	else:
 		var a := StageActor.spawn(self, id, _at(HERS.x, BELT_Y, z + HERS.z), 0.0)
-		a.face(_at(0.4, BELT_Y, z - 4.0))
+		a.face(_at(-0.8, BELT_Y, z - 3.6))
 		a.express(&"happy", 0.0)
 		_friend = a
 	_bark_t = 0.0
@@ -271,9 +271,7 @@ func _jam() -> void:
 	var tw := t.create_tween()
 	tw.tween_property(t, "scale", Vector3(1.5, 0.35, 1.5), 0.08)
 	SceneSound.play(ranch, &"boulder_plonk" if what == &"rock" else &"letters_burst" if what == &"mail" else &"party_pop", 0.0)
-	var rig: Node = ranch.get("_rig")
-	if rig != null and rig.has_method("add_trauma"):
-		rig.call("add_trauma", 0.6)
+	cam.call("jolt", 0.8)
 	var ram: Node3D = (works.get("_rams") as Array)[i]
 	var up := create_tween()
 	up.tween_interval(0.5)

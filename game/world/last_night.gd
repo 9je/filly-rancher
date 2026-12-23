@@ -141,6 +141,11 @@ func _she_comes() -> void:
 		body.rotation.y = PI
 	var stuck: Array = works.get("stuck")
 	works.set("hurry", 0.0)
+	# (The last of them has gone on ahead.)
+	var friend := Alive.or_null(shift.get("_friend")) as Node3D
+	if friend != null:
+		friend.visible = false
+	(shift.get("_mark") as Node3D).visible = false
 	var cin := Cinematic.shared(get_tree())
 	var say := func(after: float, text: String) -> void:
 		board.call("_after", after, func() -> void:
@@ -149,12 +154,12 @@ func _she_comes() -> void:
 	_dark(false, 0.4)
 	await cin.play([
 		# On her own belt, in her good collar.
-		{"from": _w(2.9, 3.0, z - 6.2), "to": _w(2.5, 2.8, z - 5.8), "look": _w(0.2, 2.3, z - 1.6), "time": 4.4, "fov": 44.0,
+		{"from": _w(-0.9, 1.9, z + 1.3), "to": _w(-0.8, 1.9, z + 0.8), "look": _w(0.2, 2.35, z - 2.6), "time": 4.4, "fov": 46.0,
 			"call": func() -> void: say.call(0.9, "Honestly. Post, and cake.")},
 		{"time": 3.8, "fov": 32.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var h := mayor.global_position + Vector3(0, 1.62, 0)
-				return {"from": h + Vector3(1.3, 0.1, 2.3), "look": h},
+				return {"from": h + Vector3(0.6, -0.6, 2.1), "look": h + Vector3(0, -0.1, 0)},
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
 				say.call(0.5, "It only wants a little push.")
@@ -164,7 +169,7 @@ func _she_comes() -> void:
 			"call": func() -> void:
 				SceneSound.play(ranch, &"head_shake", -6.0)
 				MayorIntroScript.wear(mayor, &"worried")},
-		{"from": _w(2.6, 4.7, z - 8.0), "look": _w(0.0, 2.6, z), "time": 2.4, "fov": 42.0, "ease": "hold",
+		{"from": _w(0.9, 2.5, z - 4.4), "look": _w(0.0, 2.3, z), "time": 2.4, "fov": 52.0, "ease": "hold",
 			"call": func() -> void:
 				board.call("_after", 0.7, func() -> void:
 					mayor.visible = false
@@ -208,7 +213,7 @@ func _beige() -> void:
 	_dark(false, 0.3)
 	var at := house.global_position
 	await Cinematic.shared(get_tree()).play([
-		{"from": at + front * 34.0 + side * 9.0 + Vector3(0, 3.0, 0), "to": at + front * 35.0 + side * 8.0 + Vector3(0, 3.4, 0), "look": at + Vector3(0, 13.0, 0), "time": 4.6, "fov": 62.0,
+		{"from": at + front * 20.0 + side * 4.0 + Vector3(0, 1.8, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 1.8, 0), "look": at + Vector3(0, 10.5, 0), "time": 4.6, "fov": 78.0,
 			"call": func() -> void:
 				_unroll(bow, 1.6)
 				SceneSound.play(ranch, &"derpy_tag", -8.0)
@@ -371,7 +376,8 @@ func _outside() -> void:
 				SceneSound.play(ranch, &"rump_thud", 2.0, 0.6)
 				Cinematic.shared(get_tree()).kick(0.35))},
 		# All of it at once.
-		{"from": at + front * 30.0 + side * 9.0 + Vector3(0, 2.4, 0), "to": at + front * 40.0 + side * 10.0 + Vector3(0, 5.0, 0), "look": top, "look_to": at + Vector3(0, 15.0, 0), "time": 6.0, "fov": 62.0,
+		# (Nearer than a wide shot wants to be: past the street the camera stands in somepony's parlor.)
+		{"from": at + front * 15.0 + side * 3.0 + Vector3(0, 1.6, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 1.8, 0), "look": top, "look_to": at + Vector3(0, 10.5, 0), "time": 6.0, "fov": 78.0,
 			"call": func() -> void:
 				_bow.visible = true
 				_unroll(_bow, 2.6)

@@ -28,6 +28,7 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(out)
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	var ranch: Node = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
@@ -80,9 +81,9 @@ func _run() -> void:
 		stood += 0.0 if go else dt
 		(player.get_node(^"CameraPivot/CameraRig") as Node).call("reset_look", PI)
 		if go:
-			Input.action_press(&"move_forward")
+			Input.action_press(&"move_right")
 		else:
-			Input.action_release(&"move_forward")
+			Input.action_release(&"move_right")
 		if t > said:
 			said += 4.0
 			print("NTP   %5.1f s you z=%.1f y=%.2f with=%d out=%d gone=%d tail=%.1f hits=%d" % [t, q.z, q.y, room.get("line").call("with_you"), (room.get("out") as Array).size(), (room.get("gone") as Array).size(), _tail(room, q.z, works), room.get("hits")])
@@ -92,7 +93,7 @@ func _run() -> void:
 				img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 				img.save_jpg(out.path_join("%s_%02d.jpg" % [how, shot]), 0.9)
 				shot += 1
-	Input.action_release(&"move_forward")
+	Input.action_release(&"move_right")
 	print("NTP end state=%d in %.1f s, stood %.1f s: out=%s gone=%s lost=%d hits=%d" % [room.get("state"), t, stood, room.get("out"), room.get("gone"),
 		(room.get("line").get("line") as Array).filter(func(p: Dictionary) -> bool: return p.lost).size(), room.get("hits")])
 	room.call("end")

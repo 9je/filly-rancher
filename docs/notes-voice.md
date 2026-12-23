@@ -226,7 +226,8 @@ From `tools/voice` in the main checkout (the script headers have the arguments):
 2. `tools/voice_judge.py`: words, likeness, naturalness, pace, clipping, noise for every take.
 3. `tools/voice_install.py`: the best take per line into the game.
 
-`tools/voice_lines.tsv` has the lines, with "nopony" written "no pony" so it is said right.
+`tools/voice_lines.tsv` has the lines, with "nopony" written "no pony" so it is said right, and no words in
+capitals: "VERY" comes out as V-E-R-Y.
 `tools/voice_design.py` made Tumble's voice from a description. Weights are in `tools/voice/models/`
 (not in git); downloaded weights were checked to hold only tensors and settings before loading.
 The takes before this are in `tools/voice/old_takes_2026-12-22/`.

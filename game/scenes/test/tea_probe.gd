@@ -19,6 +19,7 @@ func _run() -> void:
 			out = a.substr(6)
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	var ranch: Node = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	var cin := Cinematic.shared(self)

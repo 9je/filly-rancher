@@ -125,6 +125,11 @@ func tick(phase: int, day: int) -> void:
 		_home_again()
 
 
+## Spike is on his way there, or he has been: no hiccups, no little films with him in them.
+func has_spike() -> bool:
+	return state != OFF or bool(_var("last_spike", false))
+
+
 func lead() -> Node3D:
 	if state == STEP:
 		_lead.global_position = spike.global_position
@@ -402,6 +407,8 @@ func _you() -> void:
 	for r: Node3D in works.get("_riders"):
 		r.visible = false
 	place.call(on, PI)
+	# A press is one solid lump by day, and would push you back out.
+	player.set_physics_process(false)
 	await cin.play([
 		{"from": _w(2.6, 5.0, 27.6), "to": _w(2.4, 4.6, 28.4), "look": _w(0, 1.9, 31.4), "look_to": _w(0, 2.2, 34.0), "time": 4.4, "fov": 46.0,
 			"call": func() -> void:
@@ -427,8 +434,9 @@ func _you() -> void:
 	], {"freeze": [player], "host": ranch})
 	await _dark(true, 0.1)
 	player.visible = false
-	# On her desk, side by side: yours, his, and one that said she would be the first.
-	jar.position = Vector3(0.35, 8.95, 68.75)
+	player.set_physics_process(true)
+	# On her window sill, side by side: yours, his, and one that said she would be the first.
+	jar.position = Vector3(0.35, 8.96, 66.46)
 	jar.scale = Vector3.ONE * 0.5
 	var his := Node3D.new()
 	works.add_child(his)
@@ -436,17 +444,17 @@ func _you() -> void:
 	GameProps.tint(h, GREEN, 0.9)
 	h.scale = Vector3.ONE * 0.7
 	his.add_child(h)
-	his.position = Vector3(-0.15, 8.95, 68.75)
+	his.position = Vector3(-0.15, 8.96, 66.46)
 	if bool(_story().call("has_flag", "tumble_gone")):
 		var t := GameProps.make(&"color_jar")
 		GameProps.tint(t, Color(1.0, 0.6, 0.3), 0.9)
 		t.scale = Vector3.ONE * 0.6
 		his.add_child(t)
-		t.position = Vector3(-0.45, 0, 0.05)
+		t.position = Vector3(-0.45, 0, 0)
 	ranch.call("_place_player", _w(5.0, 8.25, 78.0), 0.0)
 	var m: Npc = MayorIntroScript.make_mayor(self, _w(1.2, 8.25, 70.3), null)
 	m.set_physics_process(false)
-	m.global_position = _w(1.2, 8.2, 67.4)
+	m.global_position = _w(1.35, 8.2, 67.3)
 	_face(m, _w(1.2, 8.2, 74.0))
 	MayorIntroScript.wear(m, &"happy")
 	var say := func(after: float, text: String) -> void:
@@ -455,9 +463,9 @@ func _you() -> void:
 			BarkScript.narrate(cin, &"mayor", text))
 	_dark(false, 0.8)
 	await cin.play([
-		{"from": _w(-1.6, 10.0, 73.0), "to": _w(-1.0, 9.8, 71.8), "look": _w(0.6, 9.2, 68.2), "time": 5.4, "fov": 44.0,
+		{"from": _w(-1.7, 10.0, 71.6), "to": _w(-1.2, 9.8, 70.4), "look": _w(0.6, 9.4, 66.8), "time": 5.4, "fov": 44.0,
 			"call": func() -> void: say.call(2.4, "Quiet, isn't it?")},
-		{"from": _w(0.1, 9.45, 70.4), "to": _w(0.1, 9.35, 70.0), "look": _w(0.1, 9.1, 68.75), "time": 4.0, "fov": 30.0},
+		{"from": _w(0.0, 9.45, 68.5), "to": _w(0.0, 9.35, 68.1), "look": _w(0.0, 9.15, 66.46), "time": 4.0, "fov": 30.0},
 	], {"freeze": [player], "host": ranch})
 	await _dark(true, 1.0)
 	m.queue_free()

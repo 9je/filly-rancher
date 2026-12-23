@@ -55,7 +55,10 @@ FLAT_TOP_LIMIT = 4
 NOISE_FLOOR_ONESHOT = -60.0
 # Loudness ceilings (the mix targets plus a little headroom; see tools/sound_manifest.txt
 # for the targets themselves: beds -24, SFX -18, UI -20, music -20..-23).
-LOUDNESS_CEILING = {"bed": -22.0, "music": -17.0, "oneshot": -12.0}
+LOUDNESS_CEILING = {"bed": -22.0, "music": -17.0, "oneshot": -12.0, "voice": -11.5}
+# A SPOKEN LINE has a room and a breath in it, and never a silence to measure: what counts is that
+# nothing hisses under the words. -42 dBFS is some 25 dB under them.
+NOISE_FLOOR_VOICE = -42.0
 # ONE SHOTS WHOSE NOISE IS THE SOUND. The floor rule measures what sits UNDER an event;
 # these two have no "under": the whole file is a sustained broadband texture by design,
 # so their floor is their body (crest under 14 dB, i.e. no quiet anywhere). Every other
@@ -79,6 +82,8 @@ MAX_FRAMES = 2000
 
 def kind_of(path: Path) -> str:
     parts = set(path.parts)
+    if "voice" in parts:
+        return "voice"
     if "ambient" in parts:
         return "bed"
     if "music" in parts:
@@ -226,7 +231,7 @@ def measure(path: Path) -> dict:
     noise = broadband_floor(data.mean(axis=1), rate)
     snr = db(peak) - noise if noise is not None else None
 
-    short = kind == "oneshot"
+    short = kind in ("oneshot", "voice")
     integrated, true_peak, momentary = ebur128(path, pad=short)
     loudness = momentary if short else integrated
 
@@ -238,6 +243,12 @@ def measure(path: Path) -> dict:
     if true_peak > TRUE_PEAK_CEILING_DBTP:
         reasons.append(f"true peak {true_peak:.1f} dBTP > {TRUE_PEAK_CEILING_DBTP}")
     texture = next((why for tail, why in TEXTURES.items() if str(path).endswith(tail)), None)
+    # A SCENE'S SOUNDS (assets/audio/scenes) are rustles, thuds, breaths and crowds, made for one moment
+    # and mostly noise from end to end: there is no quiet part to hold against them.
+    if "scenes" in path.parts and texture is None:
+        texture = "a scene's own sound"
+    if kind == "voice" and noise is not None and noise > NOISE_FLOOR_VOICE:
+        reasons.append(f"noise floor {noise:.1f} dBFS > {NOISE_FLOOR_VOICE}")
     if kind == "oneshot" and noise is not None and noise > NOISE_FLOOR_ONESHOT and not texture:
         reasons.append(f"noise floor {noise:.1f} dBFS > {NOISE_FLOOR_ONESHOT}")
     if kind == "oneshot" and flat > FLAT_TOP_LIMIT:

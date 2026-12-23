@@ -482,6 +482,7 @@ func swallow_jump() -> void:
 
 var _anim: AnimationPlayer
 var _hair: SpringBoneSimulator3D = null
+var _hair_at := Vector3.ZERO
 ## Her tail's run carriage (actors/pony/tail_carry.gd, item 76), ahead of the hair springs.
 var _tail: SkeletonModifier3D = null
 const TailCarryScript := preload("res://actors/pony/tail_carry.gd")
@@ -1096,6 +1097,11 @@ func _physics_process(delta: float) -> void:
 	_update_animation(ground_speed, delta)
 	if _hair != null:
 		_hair.influence = PonyRigScript.influence_for_speed(ground_speed)
+		# Put somewhere, not walked there: her hair was put there too. (Seen 2026-12-23: a tail
+		# standing up over her head for the first two seconds of a film.)
+		if _hair_at.distance_squared_to(global_position) > 4.0:
+			_hair.reset.call_deferred()
+		_hair_at = global_position
 	_update_tail(ground_speed)
 	if _anim != null and step_on_clip(_anim.current_animation,
 			_anim.current_animation_position, ground_speed, is_on_floor()) \
@@ -1132,7 +1138,8 @@ func _movement_basis() -> Basis:
 		return global_transform.basis
 
 	var camera_basis := camera.global_transform.basis
-	var forward := -camera_basis.z
+	# A camera that stands off to the side says which way forward is (world/press_cam.gd).
+	var forward: Vector3 = camera.get_meta(&"forward", -camera_basis.z)
 	forward.y = 0.0
 	if forward.length_squared() < 0.0001:
 		# Camera is looking straight down or straight up, so its -Z carries no useful

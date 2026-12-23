@@ -12,6 +12,7 @@ signal done(out: Array, gone: Array)
 
 const LineScript := preload("res://world/night_line.gd")
 const PressScript := preload("res://world/sight_press.gd")
+const CamScript := preload("res://world/press_cam.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const BELT_Y := 1.31
@@ -39,6 +40,7 @@ var gone: Array[StringName] = []
 ## How often one of them came down on you.
 var hits := 0
 
+var cam: Camera3D
 var _body: StaticBody3D
 var _shut: Array[CollisionShape3D] = []
 var _were: Array[CollisionShape3D] = []
@@ -65,11 +67,11 @@ func begin(ids: Array[StringName]) -> void:
 	out = []
 	gone = []
 	hits = 0
-	_open_up(true)
 	works.set("order", ORDER.duplicate())
 	player.set("sprint_on", false)
 	player.set("speed_mult", PACE)
 	ranch.call("_place_player", _at(0, BELT_Y + 0.05, START_Z + 2.4), PI)
+	_open_up(true)
 	line = LineScript.new()
 	line.beside = 0.55
 	# Two rows between two presses, and nopony is lost for waiting her turn at one of them.
@@ -185,9 +187,7 @@ func _on_pressed(p: Node3D) -> void:
 	gone.append(a.id)
 	a.visible = false
 	PressScript.burst(works, a.global_position + Vector3(0, 0.4, 0), Vector3(0, 0.4, 1 if a.global_position.z > player.global_position.z else -1))
-	var rig: Node = ranch.get("_rig")
-	if rig != null and rig.has_method("add_trauma"):
-		rig.call("add_trauma", 0.5)
+	cam.call("jolt", 0.6)
 
 
 ## It gets you by the tail, and out you go, the way you were nearest to.
@@ -198,13 +198,16 @@ func _threw_you(i: int, z: float) -> void:
 	player.global_position = _at(0, BELT_Y + 0.05, mid + way * (DEEP + 0.65))
 	player.velocity = Vector3(0, 3.0, way * 2.5)
 	SceneSound.play(ranch, &"bonk", -4.0)
-	var rig: Node = ranch.get("_rig")
-	if rig != null and rig.has_method("add_trauma"):
-		rig.call("add_trauma", 0.7)
+	cam.call("jolt", 0.8)
 
 
 ## By day a press is one solid lump. Tonight there is a way through.
 func _open_up(on: bool) -> void:
+	if on:
+		cam = CamScript.on(self, ranch, player)
+	elif cam != null:
+		cam.call("off")
+		cam = null
 	if not on:
 		for cs in _were:
 			cs.disabled = false

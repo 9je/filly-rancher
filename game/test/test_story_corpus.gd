@@ -278,7 +278,7 @@ func test_the_letters_no_longer_carry_the_phrasings_the_owner_flagged() -> void:
 			assert_false(joined.contains(phrase),
 				"%s still carries '%s'" % [beat.id, phrase])
 		checked += 1
-	assert_eq(checked, 16, "all sixteen letters were actually swept")
+	assert_eq(checked, 17, "all seventeen letters were actually swept")
 
 
 ## EVERY LETTER IS SIGNED, and by a department rather than by a person. The joke only works
@@ -286,7 +286,9 @@ func test_the_letters_no_longer_carry_the_phrasings_the_owner_flagged() -> void:
 func test_every_letter_is_signed_off_by_a_department() -> void:
 	# Act One's letters (Phase 3) are signed by Sunny Acres Homes or by the family itself.
 	var senders: Array[String] = ["Sponsorship Services", "Intake", "Partner Wellbeing",
-		"Logistics", "Yield Assurance", "Sunny Acres Homes", "a Ponyville family"]
+		"Logistics", "Yield Assurance", "Sunny Acres Homes", "a Ponyville family",
+		# One of them does not work there. She signs with one letter (the order from the other sister).
+		"L."]
 	var checked := 0
 	for beat: StoryBeat in _library.all():
 		var last: String = beat.body_lines()[beat.body_lines().size() - 1]
@@ -296,4 +298,4 @@ func test_every_letter_is_signed_off_by_a_department() -> void:
 				signed = true
 		assert_true(signed, "%s ends on '%s', which signs nothing" % [beat.id, last])
 		checked += 1
-	assert_eq(checked, 16)
+	assert_eq(checked, 17)
