@@ -246,6 +246,7 @@ NEWEST, 2026-12-22 18:45 (trust this first):
 - Helpers were STOPPED mid-work, files on disk, nothing merged. Resume with SendMessage or a new helper, in `.worktrees/<name>`: apple (docs/AREA_APPLELOOSA.md, playable to the train's end, unreviewed), caves (docs/AREA_CAVES.md, place stands), factory (sounds, back wall, frame rate), ways (break-in works, framing and light faults listed by its last sheets), voice (community voices). Worktrees now live inside the repo.
 - Built since 17:10: first sight of the factory, the gray valley, the heist board, Trixie's key (job_key.gd), Maud's hole (job_hole.gd). **Maud's hole has never been seen rendered**: run `hole_probe.gd` with a screen first. Both jobs also play to the end with the pony sent away (headless), those endings unseen.
 - Playing headless: set `BootIntent.bot` true or the ranch does not tick (hole_probe.gd, key_probe.gd do).
+- The voices page: artifact d562a10b-eec7-4e02-b4d4-40739e034cb5, `db_list` collection `answers` (docs/notes-voice.md says what A, B, C are and what to do next).
 - The owner's picks page: artifact 9c330f0c-744e-49bb-aac4-f83baaeb53f6, `db_list` collection `answers` (ids: cloudsdale, canterlot, beach, gates, tunnel, night, save, boss, bits, run, end, shy, friend, casino, see-*). Read it before building any of those.
 - All six heist jobs are written (docs/HEIST.md has the table); five have never been seen rendered: run hole, lantern, cake, cello and cloud probes with a screen first thing.
 - Next: look at those, the night, what the Steward's bits buy.

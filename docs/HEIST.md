@@ -22,6 +22,20 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 ## The night
 One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.
 
+**The heart of it is the line** (world/night_line.gd, BUILT and tested, not yet in the factory): every pony you let out trots behind you, nose to tail, the way you went. Walk, and each one waits for her moment under a press. Run, and they all run with you, whatever is over their heads. Leave one too far behind and she stands in the dark until you come back. So every door is the same question: take six now, or go back for three more?
+
+The rooms, in order, whichever way the owner picks for playing it (picks page, "night"):
+| Room | What you do | What a job gives you there (without it) |
+|---|---|---|
+| the way in | under the stones | hole (without: the front door, past two guards) |
+| coats | find who is still here by the hooks that have no card yet | key opens the pen (without: kick it, loudly) |
+| the pens | let them out, a few at a time; the line begins | cake: 0 to 3 parties' worth of guards are out on the lawn |
+| presses | cross five of them with the line behind you | lantern: guards' rounds are drawn on the floor |
+| jars | the ones who are only color now; you can take one off the shelf, not all | cello: glass may break and nopony hears |
+| the vent | up and out, one at a time, while the rest wait | cloud: Dash carries two at a time |
+
+Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
+
 ## The jobs as built (2026-12-22; world/job_*.gd, each with a scenes/test/*_probe.gd that plays it with real keys)
 | Job | When | What you do | Alone |
 |---|---|---|---|
