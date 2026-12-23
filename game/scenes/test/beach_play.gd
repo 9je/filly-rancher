@@ -43,6 +43,8 @@ func _run() -> void:
 			wide = a.substr(7).to_int()
 		slow = slow or a == "--slow"
 		sea = sea or a == "--sea"
+		if a == "--skip":
+			_skipper()
 	DirAccess.make_dir_recursive_absolute(out)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -57,6 +59,9 @@ func _run() -> void:
 	tale.call("tick", 1, 2)
 	(ranch.get("_economy") as Object).call("grant", 100)
 	await create_timer(1.0).timeout
+	if "--saved" in OS.get_cmdline_user_args():
+		await _saved()
+		return
 	t0 = Time.get_ticks_msec()
 	_film()
 	_beats()
@@ -79,6 +84,39 @@ func _run() -> void:
 	print("BEACH worst frame %.0f ms, most draws %d" % [_worst, _draws])
 	print("BEACH step=%s bits=%s laid=%s done=%s hers=%s" % [tale.call("get_v", "beach_step"), (ranch.get("_economy") as Object).get("bits"),
 		tale.call("flag", "beach_laid"), tale.call("flag", "beach_done"), tale.call("flag", "beach_hers")])
+	print("BEACH_DONE")
+	quit()
+
+
+## Every scene skipped as soon as it is up.
+func _skipper() -> void:
+	while true:
+		await create_timer(0.4).timeout
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+
+
+## Saved in the middle of the three things, read back by a new ranch.
+func _saved() -> void:
+	for f: String in ["beach_open", "beach_met"]:
+		tale.call("set_flag", f)
+	tale.call("set_v", "beach_step", 1)
+	beach.call("show_for_probe")
+	tale.call("_got", 0)
+	tale.call("lay")
+	print("BEACH before: finds %d, saved %s" % [(tale.get("finds") as Array).size(), ranch.call("save_game")])
+	change_scene_to_file("res://world/ranch.tscn")
+	await create_timer(1.0).timeout
+	while current_scene == null or not bool(current_scene.get("boot_done")):
+		await process_frame
+	ranch = current_scene
+	Cinematic.shared(self).skip()
+	await create_timer(2.0).timeout
+	beach = ranch.call("tide_beach")
+	tale = beach.get("story")
+	print("BEACH after: board %s, player at %s" % [tale.get("_board") != null, (ranch.get("player") as Node3D).global_position])
+	beach.call("show_for_probe")
+	print("BEACH after: step %s got %s finds %d her %s" % [tale.get("step"), tale.call("get_v", "beach_got"), (tale.get("finds") as Array).size(), tale.get("her") != null])
 	print("BEACH_DONE")
 	quit()
 
@@ -165,8 +203,14 @@ func walk(to: Vector2, near := 0.8, stop := Callable(), limit := 40.0, sprint :=
 
 func walk_w(goal: Vector3, near := 0.8, stop := Callable(), limit := 40.0, sprint := false) -> bool:
 	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	var was := player.global_position
+	var still := 0
+	var dodge := 0
+	var side := 1.0
 	while Time.get_ticks_msec() < end:
 		await physics_frame
+		still = still + 1 if was.distance_to(player.global_position) < 0.02 else 0
+		was = player.global_position
 		if stop.is_valid() and bool(stop.call()):
 			hold(&"move_forward", false)
 			return true
@@ -177,7 +221,14 @@ func walk_w(goal: Vector3, near := 0.8, stop := Callable(), limit := 40.0, sprin
 		if Vector2(d.x, d.z).length() < near:
 			hold(&"move_forward", false)
 			return true
-		rig.call("reset_look", atan2(-d.x, -d.z))
+		# Up against something: a step to the side of it, one way and then the other.
+		if still > 40:
+			still = 0
+			dodge = 45
+			side = -side
+		dodge -= 1
+		var turn := 1.3 * side if dodge > 0 else 0.0
+		rig.call("reset_look", atan2(-d.x, -d.z) + turn)
 		hold(&"sprint", sprint)
 		hold(&"move_forward", true)
 	if limit > 2.0:

@@ -87,6 +87,8 @@ void fragment() {
 	float ashore = d / max(length(sl), 0.02);
 	float rim = 1.0 - smoothstep(0.30, 0.42 + fwidth(ashore), ashore + rag * 1.6);
 	rim = max(rim, 1.0 - smoothstep(0.012, 0.02, d));
+	// (Under the hill the bed is the hill's: no shore there.)
+	rim *= step(-0.5, p.y);
 	float ph = d * 2.1 + TIME * 0.23 + rag * 3.2;
 	float f = fract(ph);
 	float lw = 0.055 + fwidth(ph) * 0.8;

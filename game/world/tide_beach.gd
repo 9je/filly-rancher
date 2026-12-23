@@ -261,7 +261,7 @@ func _ground_out_of_the_way() -> void:
 			var xf := mi.global_transform
 			for i in vs.size():
 				var w := xf * vs[i]
-				if w.x > MOUTH.x + 3.0 and w.x < MOUTH.x + 31.0 and absf(w.z - MOUTH.z + 8.0) < 14.0 \
+				if w.x > MOUTH.x + 1.0 and w.x < MOUTH.x + 31.0 and absf(w.z - MOUTH.z + 8.0) < 14.0 \
 						and _under_hill(Vector2(MOUTH.z - w.z - 16.0, w.x - MOUTH.x - 28.0)) < 4.4:
 					mesh.surface_update_vertex_region(s, i * (8 if packed else 12) + (2 if packed else 4), low)
 
@@ -273,7 +273,20 @@ func _stand_tunnel(on: Node3D, foot: Vector3) -> void:
 	t.global_position = foot
 	t.global_rotation = Vector3(0, PI * 0.5, 0)
 	_solid(t, LayersScript.TERRAIN)
-	_outs.append(t.find_child("Out", true, false) as Node3D)
+	var out := t.find_child("Out", true, false) as MeshInstance3D
+	_outs.append(out)
+	# What stands by the lens is screen-doored away (dither.gdshaderinc): behind the stones it is dark,
+	# never the sky. Only its inside is drawn.
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.25, 0.24, 0.36)
+	dark.cull_mode = BaseMaterial3D.CULL_FRONT
+	var behind := MeshInstance3D.new()
+	behind.mesh = out.mesh
+	behind.material_override = dark
+	behind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.get_parent().add_child(behind)
+	behind.transform = out.transform
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var c := Curve2D.new()
@@ -358,7 +371,7 @@ func _physics_process(_delta: float) -> void:
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
 	if q.x > -4.0 and q.x < 20.0 and q.y > 3.0 and q.y < 25.0 and absf(p.y - a.y) < 6.0:
 		var past := (q - TMID).dot(TWAY)
-		if not _built and past > -14.0:
+		if not _built and past > -4.0:
 			_build()
 		if not inside and past > 0.4:
 			_cross(AWAY, true)
@@ -560,7 +573,7 @@ func _begin() -> void:
 	root.global_rotation = Vector3(0, PI * 0.5, 0)
 	_rng.seed = 7
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
-	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid, _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees,
+	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid.bind(0), _build_solid.bind(1), _build_solid.bind(2), _build_solid.bind(3), _build_solid.bind(4), _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees,
 		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks, _stacks, _umbrellas,
 		_wreck, _whale, _pipe, _color]
 	_steps.append_array(tide.call("pieces"))
@@ -661,18 +674,21 @@ func _build_ground() -> void:
 	root.add_child(mi)
 
 
-func _build_solid() -> void:
+func _build_solid(part: int) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = LayersScript.TERRAIN
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var sh := ConcavePolygonShape3D.new()
 	sh.backface_collision = true
-	sh.set_faces(_sums[3])
+	var all: PackedVector3Array = _sums[3]
+	var n := ceili(all.size() / 15.0) * 3
+	sh.set_faces(all.slice(part * n, mini((part + 1) * n, all.size())))
 	cs.shape = sh
 	body.add_child(cs)
 	root.add_child(body)
-	_sums = []
+	if part == 4:
+		_sums = []
 
 
 ## One sheet: fine where it moves over the sand, and out to the edge of the world in a few long strips.

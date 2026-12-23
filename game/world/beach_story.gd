@@ -127,8 +127,9 @@ func is_open() -> bool:
 	return flag("beach_open")
 
 
+## From the day she could pay: the walk to the box is time enough to put it up a piece at a time.
 func may_build() -> bool:
-	return is_open()
+	return is_open() or _day >= FROM_DAY
 
 
 func tune() -> StringName:
@@ -353,11 +354,28 @@ func _lay_prints() -> void:
 			f = (f - up * f.dot(up)).normalized()
 			mm.append(Transform3D(Basis(up.cross(f), up, f), Vector3(q.x, float(beach.call("h", q.x, q.y)) + 0.025, q.y)))
 			s += 1.45
-	var src := GameProps.make(&"bch_print")
-	var mi := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mi.set_surface_override_material(0, beach.call("_toon", Color(0.66, 0.47, 0.31)))
+	# Four prints of a walk, 1.3 long: flat, a shade darker than the sand, each open at the heel.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f: Vector2 in [Vector2(-0.17, -0.45), Vector2(0.17, -0.12), Vector2(-0.16, 0.2), Vector2(0.18, 0.52)]:
+		var rim: Array[Vector3] = []
+		for i in 13:
+			var a := TAU * i / 12.0
+			rim.append(Vector3(f.x + sin(a) * 0.088, 0.0, f.y + cos(a) * (0.115 if cos(a) > 0.0 else 0.075)))
+		for i in 12:
+			for v: Vector3 in [Vector3(f.x, 0.0, f.y - 0.03), rim[i + 1], rim[i]]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var dent := StandardMaterial3D.new()
+	dent.albedo_color = Color(0.50, 0.27, 0.16, 0.30)
+	dent.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dent.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dent.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.set_surface_override_material(0, dent)
 	beach.call("_many", mi.mesh, mi, mm, 60.0)
-	src.free()
+	mi.free()
 
 
 ## Where a tag lies: column, row.
@@ -535,6 +553,12 @@ func arrived(on: bool) -> void:
 	if not _laid:
 		return
 	_tune = &"hush"
+	_bank_on = false
+	_out = false
+	_said_far = false
+	if _tag != null:
+		_tag.queue_free()
+		_tag = null
 	beach.set("chill", 0.0)
 	tide.set("quiet", 0.0)
 	tide.set("wall_h", 0.0)
@@ -725,12 +749,33 @@ func _after(secs: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
-## A lens on her face, a little to one side of straight on.
+## A lens on her face, a little to one side of straight on; further round if the player stands in it.
 func _close(side := 0.7, off := 2.6, fov := 34.0, secs := 3.0, f := Callable()) -> Dictionary:
 	return {"time": secs, "fov": fov, "dof": "look", "ease": "hold", "call": f, "setup": func() -> Dictionary:
-		var p := her.face_point()
-		var b := her.global_basis.orthonormalized()
-		return {"from": p - b.z * off + b.x * side + Vector3(0, 0.08, 0), "look": p + Vector3(0, 0.02, 0)}}
+		var p: Vector3 = her.face_point()
+		var b: Basis = her.global_basis.orthonormalized()
+		var way: Vector3 = (b.x * side - b.z * off).normalized()
+		var reach := Vector2(side, off).length()
+		for turn: float in [0.0, 0.2, 0.4, 0.6, -0.55, -0.75, -0.95, 0.8]:
+			var d: Vector3 = way.rotated(Vector3.UP, turn * signf(side))
+			if turn == 0.8 or _in_view(p, p + d * reach):
+				way = d
+				break
+		return {"from": p + way * reach + Vector3(0, 0.08, 0), "look": p + Vector3(0, 0.02, 0)}}
+
+
+## Nothing of the player's between a face and a lens, nor beside the lens.
+func _in_view(face: Vector3, lens: Vector3) -> bool:
+	if not player.visible:
+		return true
+	var a := Vector2(face.x, face.z)
+	var c := Vector2(lens.x, lens.z)
+	var on: Vector3 = -(player.get("visuals") as Node3D).global_basis.z.normalized()
+	for s: float in [0.65, 0.3, 0.0, -0.4, -0.8]:
+		var q := Vector2(player.global_position.x + on.x * s, player.global_position.z + on.z * s)
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, c)) < 0.62:
+			return false
+	return true
 
 
 # --- 0: hello ---------------------------------------------------------------------------------------
@@ -950,6 +995,8 @@ func _good_tide() -> void:
 	_busy = true
 	await get_tree().create_timer(0.8).timeout
 	_her_at(Vector2(-10.2, 23.4), ROWS)
+	var you := Vector2(-7.9, 22.9)
+	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, ROWS))
 	var c1 := ROWS + Vector2(1.0, -1.0)
 	var trio: Array[Node3D] = []
 	for i in 3:
@@ -1577,6 +1624,7 @@ func _show_her() -> void:
 				_after(1.2, func() -> void: say("walk", "Can I walk back with you?"))},
 	])
 	tide.call("let_run")
+	_moon_name.modulate.a = 0.9
 	her.express(&"neutral", 0.4)
 	lay()
 
