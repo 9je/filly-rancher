@@ -651,3 +651,54 @@ def _():
         p.box("stone_l", (.17, .012, .034), (.04, y, 0), bevel=0)
         p.tube("red", [(-.13, y, .018), (-.115, y - .016, .018), (-.085, y + .022, .018)], .007, 5, 1)
     return [p]
+
+
+# --- the Steward's gold (world/gold_ranch.gd) ----------------------------------------------------------
+
+@model("gold_bucket")
+def _():
+    """The Mayor's present: a fat white bucket of gold paint, .62 high with its handle down, brimming and
+    run over one side, a pink bow round it. Brush (own part, laid across the top). Front +z, origin on the ground."""
+    p = Part("Bucket", sharp=60)
+    p.lathe("white", [(0, 0), (.25, 0), (.27, .03), (.33, .5), (.36, .52), (.36, .56), (.32, .56), (.31, .5)], 22,
+            keys=["cream", "cream", "white", "cream", "cream", "cream", "cream"])
+    p.disc("gold", .315, .03, (0, .51, 0), seg=22, bevel=.006)
+    # What ran over: three tongues of it down the front.
+    for x, h, w in ((-.13, .3, .05), (.02, .16, .06), (.16, .36, .045)):
+        z = lambda y: .27 + .06 * y / .5 + .012
+        p.tube("gold", [(x, .56, z(.52) - .03 - x * x), (x, .5, z(.5) - x * x * 1.5), (x, h, z(h) - x * x * 1.6)], w, 8, 3, flat=.6)
+        p.ball("gold", (w * 1.15, w * 1.3, w * .7), (x, h, z(h) - x * x * 1.6))
+    p.ring("pink", .305, .028, (0, .2, 0), seg=22, rs=6)
+    for s in (-1, 1):
+        p.plate("pink_d", [(0, 0), (s * .2, .1), (s * .22, -.08)][::s], .04, M=xf((s * .02 + .2, .22, .28), (0, 25, 0)), bevel=.014)
+    p.ball("pink", (.05, .05, .04), (.2, .22, .3))
+    p.tube("gun_l", [(-.35, .5, 0), (-.4, .36, .2), (-.2, .3, .38), (.2, .3, .38), (.4, .36, .2), (.35, .5, 0)], .014, 6, 3)
+    b = Part("Brush", pivot=(0, .6, 0), sharp=50)
+    b.beam("wood_l", (-.5, .68, .02), (-.02, .6, 0), .05, .035, bevel=.014)
+    b.box("gun_l", (.1, .05, .15), (.03, .595, 0), rot=(0, 0, -9), bevel=.01)
+    b.box("cream", (.12, .045, .14), (.13, .58, 0), rot=(0, 0, -9), bevel=.012)
+    b.box("gold", (.1, .05, .15), (.23, .564, 0), rot=(0, 0, -9), bevel=.02)
+    return [p, b]
+
+
+@model("gold_sun")
+def _():
+    """A sun to buy, 5 across, hung on a chain: a fat gold face, twelve rays in two lengths, and it smiles
+    with its eyes shut. Front +z, origin at its middle; the chain goes up from it."""
+    p = Part("Sun", sharp=40)
+    p.ball("sun", (1.5, 1.5, .55), (0, 0, 0), seg=32, rings=14)
+    p.ring("gold", 1.5, .13, (0, 0, 0), rot=(90, 0, 0), seg=36, rs=8)
+    for i in range(12):
+        a = math.tau * i / 12
+        L = 2.5 if i % 2 == 0 else 2.15
+        w = .34 if i % 2 == 0 else .24
+        d = lambda r, o: (math.cos(a) * r - math.sin(a) * o, math.sin(a) * r + math.cos(a) * o)
+        p.plate("gold" if i % 2 == 0 else "orange", [d(1.6, -w), d(L, 0), d(1.6, w)], .22, bevel=.05)
+    arc = lambda cx, cy, r, a0, a1, z, n=9: [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), z) for i in range(n + 1)]
+    for s in (-1, 1):
+        p.tube("mahog", arc(s * .52, .2, .26, 200, 340, .5), .055, 8, 1)
+        p.ball("pink_l", (.2, .14, .06), (s * .85, -.22, .42))
+    p.tube("mahog", arc(0, -.02, .55, 215, 325, .53), .06, 8, 1)
+    for k in range(7):
+        p.ring("gun_l", .16, .045, (0, 1.75 + .24 * k, 0), rot=(90, 0, 0) if k % 2 else (90, 90, 0), seg=12, rs=6)
+    return [p]

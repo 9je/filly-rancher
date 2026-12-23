@@ -2580,6 +2580,32 @@ func heist_board() -> Node3D:
 	return _heist
 
 
+## WHAT THE BITS BUY (world/gold_ranch.gd): the Steward's gold paint.
+const GoldRanchScript := preload("res://world/gold_ranch.gd")
+var _gold: Node3D = null
+
+
+func gold_ranch() -> Node3D:
+	if _gold == null and player != null and _game_state != null:
+		_gold = GoldRanchScript.new()
+		add_child(_gold)
+		_gold.call("setup", self, player)
+	return _gold
+
+
+## SOME OF THEM KNOW (world/runaway.gd): one of yours is out, by night, on the Steward's route.
+const RunawayScript := preload("res://world/runaway.gd")
+var _runaway: Node3D = null
+
+
+func runaway() -> Node3D:
+	if _runaway == null and player != null and _game_state != null:
+		_runaway = RunawayScript.new()
+		add_child(_runaway)
+		_runaway.call("setup", self, player)
+	return _runaway
+
+
 ## THE VALLEY GOING GRAY (world/gray_valley.gd): the Steward's route, one pony at a time.
 const GrayValleyScript := preload("res://world/gray_valley.gd")
 var _gray_valley: Node = null
@@ -6916,6 +6942,10 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _first_sight.call("offer", player.global_position)
 	if door == "" and _heist != null and player != null:
 		door = _heist.call("offer", player.global_position)
+	if door == "" and _gold != null and player != null:
+		door = _gold.call("offer", player.global_position)
+	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
+		door = _runaway.call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7114,11 +7144,13 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+			return _runaway != null and bool(_runaway.call("use")) \
+				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
-				or _heist != null and bool(_heist.call("use"))
+				or _heist != null and bool(_heist.call("use")) \
+				or _gold != null and bool(_gold.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11660,6 +11692,10 @@ func _v1_tick(delta: float) -> void:
 			_first_sight.call("tick", _world.phase(), _world.cycle_index())
 		if gray_valley() != null:
 			_gray_valley.call("tick")
+		if gold_ranch() != null:
+			_gold.call("tick", _world.phase())
+		if runaway() != null:
+			_runaway.call("tick", _world.phase(), _world.cycle_index())
 		var barn := get_node_or_null(^"Buildings/Barn") as Building
 		if barn != null and sky_rig != null and player != null:
 			sky_rig.call("set_under_roof", barn.contains_point(player.global_position))
@@ -13402,7 +13438,7 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
-		"sight": _first_sight.call("kind") if _first_sight != null and _first_sight.call("lead") != null else "",
+		"sight": _story_lead_kind(),
 		"heist": _heist.call("wants") if _heist != null else "",
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(),
@@ -13459,11 +13495,29 @@ func _guide_news_npc() -> Node3D:
 	return best
 
 
+## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
+## that is open.
+func _story_lead() -> Node3D:
+	for n: Node3D in [_first_sight, _runaway, _gold]:
+		if n != null and n.call("lead") != null:
+			return n.call("lead")
+	return null
+
+
+func _story_lead_kind() -> String:
+	var at := _story_lead()
+	if at == null:
+		return ""
+	if _first_sight != null and _first_sight.call("lead") == at:
+		return _first_sight.call("kind")
+	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
+
+
 ## The node a goal leads to, and the compass icon for it.
 func _guide_place(goal: StringName) -> Array:
 	match goal:
 		&"sight":
-			return [_first_sight.call("lead") if _first_sight != null else null, PlaceSign.Icon.STAR]
+			return [_story_lead(), PlaceSign.Icon.STAR]
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
@@ -13664,7 +13718,7 @@ func _update_guide(delta: float) -> void:
 		_guide_t = GUIDE_EVERY
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
-		if on and not _in_palace and _first_sight != null and _first_sight.call("lead") != null:
+		if on and not _in_palace and _story_lead() != null:
 			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""

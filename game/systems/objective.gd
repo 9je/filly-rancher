@@ -94,6 +94,10 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "You have a gold ticket")
 		"broke_in":
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "A light at the mail wall")
+		"present":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "A present, on your lawn")
+		"runaway":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Somepony got out")
 	match String(s.get("heist", "")):
 		"tea":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "The Mayor is at your table")
