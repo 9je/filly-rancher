@@ -207,12 +207,13 @@ func offer(p: Vector3) -> String:
 	if step == AJAR:
 		var d := _door().origin
 		return "go in" if Vector2(p.x - d.x, p.z - d.z).length() < 3.6 and absf(p.y - d.y) < 3.0 else ""
-	if step < HALL or works == null:
+	# Out in the valley again there is nothing to go out of (the place itself stays built).
+	if step < HALL or step == CHOSEN or works == null or not bool(works.get("inside")):
 		return ""
 	var q: Vector3 = p - (works.get("ORIGIN") as Vector3)
 	if step == JAR and Vector2(q.x - PLINTH.x, q.z - PLINTH.z).length() < 1.9 and q.y < 3.0 and _jar != null:
 		return "take her"
-	if step == OFFICE and Vector2(q.x - CHAIR.x, q.z - CHAIR.z).length() < 1.9 and q.y > 7.0:
+	if step == OFFICE and Vector2(q.x - CHAIR.x, q.z - CHAIR.z).length() < 2.3 and q.y > 7.0:
 		return "sit down"
 	if step != OFFICE and q.z < 1.9 and q.y > 2.0:
 		return "go out"

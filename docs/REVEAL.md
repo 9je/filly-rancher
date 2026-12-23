@@ -46,3 +46,6 @@ The same place, the same machine, a different first sight of it. Each one ends o
 
 ## Length (owner, 2026-12-22: "I want to try and get more time out of this game right now we can beat it in an hour or less (before rework) and it made me sad")
 A day is 20 minutes, about 11 of them daylight. Day 7 starts after about 1 h 10 (sleeping every dusk) to 2 h (never sleeping). So the reveal is the MIDDLE of the game, not the end: Act One and Two up to it, then as long again on the route you chose. Target: 2 hours to the reveal, 3 hours or more after it. More places, each with a story and its own ponies, come before the reveal and pace it; no filler days.
+
+## Walked end to end (2026-12-22)
+`game/scenes/test/first_sight_walk.gd -- --end=out|sit` goes through the whole visit with the real keys, without a picture: about 80 s, of which some 25 s are walked (running all the way; a player who looks around takes longer) and 55 to 60 s shown. Both ends work. It found and fixed: "go out" offered all over the valley after the visit; an empty space under the office stairs you ran into (now a wall, NOT YET SEEN rendered); the chair hard to get near enough to.

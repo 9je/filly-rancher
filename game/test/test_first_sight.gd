@@ -71,3 +71,18 @@ func test_not_before_day_six_not_if_you_sent_nopony_and_only_once() -> void:
 	sight._done("heist")
 	assert_false(sight.due())
 	assert_eq(ranch._game_state.story.vars["reveal_route"], "heist")
+
+
+class FakeWorks extends Node3D:
+	const ORIGIN := Vector3(0, -160, 0)
+	var inside := true
+
+
+func test_go_out_is_only_said_in_there() -> void:
+	var works: FakeWorks = add_child_autofree(FakeWorks.new())
+	sight.works = works
+	sight.step = Sight.SEEN
+	assert_eq(sight.offer(Vector3(2.5, -157.1, 1.0)), "go out")
+	works.inside = false
+	sight.step = Sight.CHOSEN
+	assert_eq(sight.offer(Vector3(-82, 3, -1)), "", "back in the valley")

@@ -991,6 +991,10 @@ func _build_office(on: Node3D) -> void:
 		for i in 2:
 			for s: Array in [[4.35, PI * 0.5], [14.1, -PI * 0.5]]:
 				panels.append(Transform3D(Basis(Vector3.UP, s[1]).scaled_local(Vector3(1.1, 1, 1)), Vector3(s[0], y, 85.4 + 2.42 * i)))
+	# Under the upper flight is nothing: a wall there, so running in you meet it and turn to the stairs.
+	for k in 2:
+		panels.append(Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled_local(Vector3(1.1, 0.9, 1)), Vector3(6.2, 3.78 * k - 0.1, 87.8)))
+	_block(Vector3(0.3, 7.4, 2.5), Vector3(6.35, 3.7, 87.8))
 	pour.box("wood", Vector3(9.9, 0.1, 4.9), Vector3(9.2, -0.06, 86.6))
 	pour.box("cream", Vector3(9.9, 0.2, 4.9), Vector3(9.2, 12.5, 86.6))
 	_block(Vector3(11, 1, 6), Vector3(9.2, -0.5, 86.8))
