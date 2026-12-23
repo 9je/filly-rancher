@@ -94,6 +94,17 @@ func _build() -> void:
 	dome.scale = Vector3.ONE * 0.004
 	holder.add_child(dome)
 	i += 1
+	# The crystal caves (world/crystal_caves.gd).
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass"]:
+		var c := MeshInstance3D.new()
+		c.mesh = BoxMesh.new()
+		var cm := ShaderMaterial.new()
+		cm.shader = load("res://shaders/%s.gdshader" % id)
+		_keep.append(cm)
+		c.material_override = cm
+		c.scale = Vector3.ONE * 0.004
+		holder.add_child(c)
+		i += 1
 	# The billboard sprites the games float over props (glow_sprite()).
 	for shaded in [false, true]:
 		var s := Sprite3D.new()

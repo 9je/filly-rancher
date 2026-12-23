@@ -132,7 +132,7 @@ func targets(p: Vector2, phase: int, zone: StringName) -> Dictionary:
 	var out := {}
 	var w := weights_at(p)
 	for place: StringName in AREA_BEDS.keys():
-		out[place] = 0.0 if zone == ZONE_CASINO or zone == &"wood" \
+		out[place] = 0.0 if zone == ZONE_CASINO or zone == &"wood" or zone == &"caves" \
 			else float(w.get(place, 0.0)) * phase_gain(place, phase)
 	return out
 

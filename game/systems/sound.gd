@@ -66,6 +66,8 @@ const ZONE_STRIP := &"strip"
 const ZONE_CASINO := &"casino"
 ## The deep Everfree (world/deep_everfree.gd): under the canopy the valley's own beds are not heard.
 const ZONE_WOOD := &"wood"
+## The crystal caves (world/crystal_caves.gd): stone overhead, and something ringing in it.
+const ZONE_CAVES := &"caves"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -147,6 +149,9 @@ const LIBRARY: Dictionary = {
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_deep_wood": {
 		"paths": ["res://assets/audio/ambient/bed_deep_wood.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_crystal_caves": {
+		"paths": ["res://assets/audio/ambient/bed_crystal_caves.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_strip_hum": {
 		"paths": ["res://assets/audio/ambient/bed_strip_hum.ogg"],
@@ -491,6 +496,9 @@ const ZONE_BEDS: Dictionary = {
 		{"id": &"bed_deep_wood", "volume_db": 4.0},
 		{"id": &"bed_night_insects", "volume_db": -12.0},
 		{"id": &"bed_night_owl", "volume_db": -9.0},
+	],
+	ZONE_CAVES: [
+		{"id": &"bed_crystal_caves", "volume_db": 0.0},
 	],
 }
 
@@ -946,7 +954,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone != ZONE_WOOD else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone != ZONE_WOOD and _zone != ZONE_CAVES else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))

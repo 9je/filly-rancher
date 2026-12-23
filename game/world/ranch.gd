@@ -2533,6 +2533,24 @@ func deep_everfree() -> Node3D:
 	return _deep
 
 
+## THE CRYSTAL CAVES (world/crystal_caves.gd): the old mine in the north-east foot, from Day 5.
+const CrystalCavesScript := preload("res://world/crystal_caves.gd")
+var _caves: Node3D = null
+
+
+func crystal_caves() -> Node3D:
+	# The wood first: past x 500 the caves answer for their own ground and pass the rest on to it.
+	if _caves == null and deep_everfree() != null:
+		_caves = CrystalCavesScript.new()
+		add_child(_caves)
+		_caves.call("setup", self, player, rnl_world)
+	return _caves
+
+
+func in_the_caves(on: bool) -> void:
+	_stay_behind(on, Vector2(84.0, -104.0))
+
+
 ## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
 ## the story opens it yet: enter() stands her in it, leave() puts her back.
 const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
@@ -2550,12 +2568,16 @@ func rainbow_factory() -> Node3D:
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
 ## her stay in the valley.
 func in_the_wood(on: bool) -> void:
+	_stay_behind(on, Vector2(86.0, 100.0))
+
+
+func _stay_behind(on: bool, wait: Vector2) -> void:
 	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
 	if compass != null:
 		compass.visible = not on
 	if people != null:
 		if on:
-			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+			people.park_companions(Vector3(wait.x, float(rnl_world.call("height_at", wait.x, wait.y)), wait.y))
 		else:
 			people.unpark_companions()
 
@@ -5651,6 +5673,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_CASINO
 	elif _deep != null and bool(_deep.get("inside")):
 		zone = SoundScript.ZONE_WOOD
+	elif _caves != null and bool(_caves.get("inside")):
+		zone = SoundScript.ZONE_CAVES
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -6319,6 +6343,9 @@ func rare_allowed(data: PonyData) -> bool:
 	# (actors/player/canon_scenes.gd, encounters/canon_spots.gd).
 	if data != null and RnlLayout.active and CanonSpotsScript.has(data.id):
 		return false
+	# Marble is at the end of the caves (world/caves_story.gd), and then by the mine, and nowhere else.
+	if data != null and data.id == &"marblepie" and RnlLayout.active:
+		return false
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
@@ -6845,6 +6872,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null:
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _caves != null and player != null:
+		door = _caves.get("story").call("offer", player.global_position)
 	if door != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.KNOCK, 0.4, door))
 	if can_sleep_here():
@@ -7043,9 +7072,10 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+			return _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
-				or _spike_hoard != null and bool(_spike_hoard.call("use"))
+				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
+				or _caves != null and bool(_caves.get("story").call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -11471,6 +11501,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
 		music.call("play_context", _deep.get("story").get("tune"))
 		return
+	if zone == SoundScript.ZONE_CAVES and StringName(_caves.get("story").get("tune")) != &"":
+		music.call("play_context", _caves.get("story").get("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11487,7 +11520,7 @@ static func music_context(zone: StringName, night: bool, market_open: bool, depo
 	if zone == SoundScript.ZONE_CASINO or zone == SoundScript.ZONE_STRIP:
 		return &"casino"
 	# The wood listens: no tune in there, until something runs (everfree_story.gd).
-	if zone == SoundScript.ZONE_WOOD:
+	if zone == SoundScript.ZONE_WOOD or zone == SoundScript.ZONE_CAVES:
 		return &"hush"
 	return &"night" if night else &"day"
 
@@ -11567,6 +11600,8 @@ func _v1_tick(delta: float) -> void:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 		if deep_everfree() != null:
 			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
+		if crystal_caves() != null:
+			_caves.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
