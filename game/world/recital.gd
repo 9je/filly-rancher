@@ -71,7 +71,7 @@ const COLORS := {
 	"cheerilee": ["bb5b8d", "edb3c8"], "cloudchaser": ["bab4ec", "b4e8f8"], "cocopommel": ["f5f1d8", "95e5ef"], "derpyhooves": ["bdc3d0", "f9f9ba"],
 	"drwhooves": ["baa878", "524226"], "flitter": ["c4c0ec", "58c8c2"], "fluttershy": ["fdf5a9", "f7b9d4"], "lightningdust": ["83e5d0", "c0700a"],
 	"limestonepie": ["9094b4", "c0ccc8"], "lotusblossom": ["78d4f8", "f8b0d0"], "lyra": ["88fcd4", "ade9e9"], "mane_allgood": ["efab7b", "f4eca4"],
-	"marblepie": ["bdcbc8", "8c929c"], "maudpie": ["b3b5b8", "9484b2"], "milkyway": ["f7e790", "3d75c5"], "minuette": ["80c4e4", "cfd1ec"],
+	"marblepie": ["bdcbc8", "8c929c"], "maudpie": ["b3b5b8", "9484b2"], "milkyway": ["f7e790", "3d75c5"], "minuette": ["80c4e4", "cfd1ec"], "moondancer": ["f4ecc4", "c4424e"],
 	"nightlight": ["6097c3", "22386d"], "octavia": ["b5b5ab", "323433"], "pinkiepie": ["edb5cb", "eb458b"], "pokeypierce": ["6094c4", "99b9dd"],
 	"rainbowdash": ["9bdbf5", "ee4144"], "rarity": ["f0f2f5", "5e50a0"], "redheart": ["f8fcf8", "e9adad"], "scootaloo": ["f3b560", "bf5d93"],
 	"shiningarmor": ["f8fcf8", "305393"], "soarin": ["d2e4ec", "38abed"], "spitfire": ["f0e860", "e57901"], "starlightglimmer": ["eac4f0", "6a328f"],

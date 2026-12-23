@@ -93,6 +93,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		GallopStretch.apply(pony, job.get("gallop", {}))
 		c = BootClock.lap("pony gallop", c)
 		_own_clothes(pony, data.id)
+		if not data.look.is_empty() and model_path_override.is_empty():
+			_own_look(pony, data)
 		BootClock.lap("pony clothes", c)
 	return pony
 
@@ -122,7 +124,8 @@ static func _order_key(data: PonyData, model_path_override: String) -> String:
 
 
 static func order(data: PonyData, model_path_override: String = "") -> void:
-	if data != null:
+	# (Hair from another pony is read from a file, and painted: she is put together on the spot.)
+	if data != null and data.look.is_empty():
 		_order(_order_key(data, model_path_override), _model_of(data, model_path_override), data)
 
 
@@ -311,6 +314,8 @@ static func _put_together(data: PonyData, model_path_override: String, parts: Di
 	# satisfies since it never adds the instance anywhere itself.
 	# Mix and match (systems/part_graft.gd): before the hair simulation, so it finds the
 	# grafted hair's bones.
+	if parts.is_empty() and not data.look.is_empty() and model_path_override.is_empty():
+		parts = PonyLook.from_stock(data.look).parts
 	for kind in parts:
 		if parts[kind] != &"":
 			PartGraftScript.graft(pony, kind, parts[kind])
@@ -375,6 +380,14 @@ const OWN_CLOTHES := {
 	&"octavia": [&"collar_bow", Color(0.96, 0.55, 0.72)],
 	&"drwhooves": [&"collar_bow", Color(0.3, 0.55, 0.42)],
 }
+
+
+## A donor's body painted as her, and what she has on (PonyData.look, wears).
+static func _own_look(pony: Node3D, data: PonyData) -> void:
+	PonyPaint.apply(pony, PonyLook.from_stock(data.look))
+	var folk := load("res://world/gala_folk.gd") as Script
+	for id in data.wears:
+		folk.call("put_on", pony, id)
 
 
 static func _own_clothes(pony: Node3D, id: StringName) -> void:

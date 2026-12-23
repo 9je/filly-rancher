@@ -2591,6 +2591,10 @@ const CanterlotScript := preload("res://world/canterlot.gd")
 var _gala: Node3D = null
 
 
+func at_the_gala() -> bool:
+	return _gala != null and bool(_gala.get("inside"))
+
+
 func canterlot() -> Node3D:
 	if _gala == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
 		_gala = CanterlotScript.new()
@@ -2817,7 +2821,7 @@ func scene_free() -> bool:
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach() \
-		and not (_gala != null and bool(_gala.get("inside")))
+		and not at_the_gala()
 
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
@@ -6672,6 +6676,9 @@ func rare_allowed(data: PonyData) -> bool:
 	# Marble is at the end of the caves (world/caves_story.gd), and then by the mine, and nowhere else.
 	if data != null and data.id == &"marblepie" and RnlLayout.active:
 		return false
+	# Moondancer is at the gala (world/gala_story.gd), and nowhere else.
+	if data != null and RnlLayout.active and data.id == &"moondancer":
+		return false
 	# Sunset is on the beach (world/beach_story.gd), and nowhere else.
 	if data != null and RnlLayout.active and data.id == &"sunsetshimmer":
 		return false
@@ -7871,7 +7878,8 @@ func _physics_process(delta: float) -> void:
 	# Nor behind Sunny Acres' wall: there the hour is whenever she came in.
 	# Up in Cloudsdale the valley's day waits: a shift is a day, and its evening comes with her down
 	# (world/cloud_shift.gd).
-	if _interactive and _world != null and not in_factory() and not in_the_clouds():
+	# Canterlot has one evening, and the valley waits for it to end (world/canterlot.gd).
+	if _interactive and _world != null and not in_factory() and not in_the_clouds() and not at_the_gala():
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
@@ -14121,7 +14129,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside"))) and not in_the_clouds() and not (_gala != null and bool(_gala.get("inside")))
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside"))) and not in_the_clouds() and not at_the_gala()
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:
