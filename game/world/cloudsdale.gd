@@ -18,7 +18,7 @@ const O := Vector3(3600.0, 400.0, 0.0)
 ## This much of the map round it is ours; the rest is whoever's it was (rnl_world.gd `beyond`).
 const OURS := 420.0
 ## Where the cloud comes down for you: the open field west of the house.
-const FIELD := Vector2(-109.0, -7.0)
+const FIELD := Vector2(-118.0, 4.0)
 const FIRST_DAY := 5
 const DOCK := Vector3(0, 0, 62)
 const PLAZA := Vector3(0, 8, 8)

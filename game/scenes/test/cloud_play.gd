@@ -22,7 +22,6 @@ var _n := 0
 var _held := {}
 var _worst := 0.0
 var _draws := 0
-var _n_dbg := 0
 
 
 func _initialize() -> void:
@@ -218,17 +217,15 @@ func idle() -> bool:
 func _field() -> void:
 	var f: Vector2 = city.get("FIELD")
 	var y := func(x: float, z: float) -> float: return float((ranch.get("rnl_world") as Object).call("surface_at", x, z))
-	ranch.call("_place_player", Vector3(f.x + 6.0, y.call(f.x + 6.0, f.y - 15.0) + 0.3, f.y - 15.0), PI)
+	ranch.call("_place_player", Vector3(f.x + 16.0, y.call(f.x + 16.0, f.y + 2.0) + 0.3, f.y + 2.0), PI * 0.5)
 	await until(func() -> bool: return tale.get("_wait") != null, 6.0)
 	await create_timer(1.5).timeout
 	mark("a cloud in the field; lead=%s" % (tale.call("lead") != null))
 	var end := Time.get_ticks_msec() + 9000
-	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.4 and Time.get_ticks_msec() < end:
+	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and Time.get_ticks_msec() < end:
 		await physics_frame
 		aim(Vector3(f.x, 0, f.y))
 		hold(&"move_forward", true)
-		if Engine.get_physics_frames() % 40 == 0:
-			mark("  %s yaw %.2f vel %s cam %s" % [player.global_position, rig.global_rotation.y, player.velocity, Cinematic.is_playing()])
 	hold(&"move_forward", false)
 	mark("offer=%s" % city.call("offer", player.global_position))
 	await create_timer(1.6).timeout
@@ -322,8 +319,6 @@ func _storm() -> void:
 			mid += (at[i] as Vector3) / group.size()
 		if group.is_empty():
 			mid = c
-		if _n_dbg % 1 == 0:
-			mark("  group %s of %s; me %s" % [group, them.map(func(q: Node3D) -> String: return "%.0f,%.0f%s" % [q.global_position.x - 3600.0, q.global_position.z - 400.0, "b" if q.get("busy") else ""]), here().round()])
 		var pick := -1
 		var bd := INF
 		for i in at.size():
@@ -472,11 +467,11 @@ func _daily() -> void:
 
 func _field_again() -> void:
 	var f: Vector2 = city.get("FIELD")
-	ranch.call("_place_player", Vector3(f.x + 6.0, float((ranch.get("rnl_world") as Object).call("surface_at", f.x + 6.0, f.y - 15.0)) + 0.3, f.y - 15.0), PI)
+	ranch.call("_place_player", Vector3(f.x + 16.0, float((ranch.get("rnl_world") as Object).call("surface_at", f.x + 16.0, f.y + 2.0)) + 0.3, f.y + 2.0), PI * 0.5)
 	await until(func() -> bool: return tale.get("_wait") != null, 6.0)
 	await create_timer(1.0).timeout
 	var end := Time.get_ticks_msec() + 9000
-	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.4 and Time.get_ticks_msec() < end:
+	while flat(player.global_position, Vector3(f.x, 0, f.y)) > 4.0 and Time.get_ticks_msec() < end:
 		await physics_frame
 		aim(Vector3(f.x, 0, f.y))
 		hold(&"move_forward", true)
