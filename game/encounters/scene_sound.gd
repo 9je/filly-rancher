@@ -74,6 +74,12 @@ const CUES := {
 	&"pinkie_boing": {"path": "pinkie/boing.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	&"pinkie_giggle": {"path": "pinkie/giggle.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
 	&"pinkie_squeak": {"path": "pinkie/squeak.wav", "bus": BUS_EFFECTS, "db": -10.0, "loop": false},
+	# Her tail knows (world/twitchy_tail.gd; tools/synth/twitch_sfx.py).
+	&"tw_piano": {"path": "pinkie/tw_piano.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"tw_anvil": {"path": "pinkie/tw_anvil.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"tw_china": {"path": "pinkie/tw_china.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"tw_under": {"path": "pinkie/tw_under.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
+	&"tw_wiggle": {"path": "pinkie/tw_wiggle.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
 	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"applause": {"path": "recital/applause.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},

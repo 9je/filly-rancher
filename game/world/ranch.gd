@@ -2660,6 +2660,19 @@ func dead_letters() -> Node3D:
 	return _dead
 
 
+## TWITCHY TAIL (world/twitchy_tail.gd): Pinkie, once she lives with you.
+const TwitchyTailScript := preload("res://world/twitchy_tail.gd")
+var _twitchy: Node3D = null
+
+
+func twitchy_tail() -> Node3D:
+	if _twitchy == null and player != null and _game_state != null:
+		_twitchy = TwitchyTailScript.new()
+		add_child(_twitchy)
+		_twitchy.call("setup", self, player)
+	return _twitchy
+
+
 ## THE SOUR NOTE (world/sour_note.gd): Octavia, once she lives with you.
 const SourNoteScript := preload("res://world/sour_note.gd")
 var _sour: Node3D = null
@@ -7089,6 +7102,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _sick_barn.call("offer", player.global_position)
 	if _dead != null and player != null and String(_dead.call("offer", player.global_position)) != "":
 		door = _dead.call("offer", player.global_position)
+	if _twitchy != null and player != null and String(_twitchy.call("offer", player.global_position)) != "":
+		door = _twitchy.call("offer", player.global_position)
 	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
 		door = _sour.call("offer", player.global_position)
 	if _show != null and player != null and String(_show.call("offer", player.global_position)) != "":
@@ -7305,6 +7320,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _show != null and bool(_show.call("use")) \
 				or _sour != null and bool(_sour.call("use")) \
 				or _dead != null and bool(_dead.call("use")) \
+				or _twitchy != null and bool(_twitchy.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
@@ -11872,6 +11888,8 @@ func _v1_tick(delta: float) -> void:
 			_show.call("tick", _world.phase(), _world.cycle_index())
 		if dead_letters() != null:
 			_dead.call("tick", _world.phase(), _world.cycle_index())
+		if twitchy_tail() != null:
+			_twitchy.call("tick", _world.phase(), _world.cycle_index())
 		if sour_note() != null:
 			_sour.call("tick", _world.phase(), _world.cycle_index())
 		if sick_barn() != null:
@@ -13697,7 +13715,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _open_house, _gold]:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	return null
@@ -13721,6 +13739,8 @@ func _story_lead_kind() -> String:
 		return "sour"
 	if _dead != null and _dead.call("lead") == at:
 		return "post"
+	if _twitchy != null and _twitchy.call("lead") == at:
+		return "twitch"
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
