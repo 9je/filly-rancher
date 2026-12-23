@@ -466,7 +466,7 @@ func _home() -> void:
 
 func _morning() -> void:
 	(ranch.get("_world") as Object).call("set_elapsed", 5 * 1200.0 + 110.0)
-	ranch.call("_place_player", Vector3(-92.0, float((ranch.get("rnl_world") as Object).call("surface_at", -92.0, -2.0)) + 0.3, -2.0), PI * 0.5)
+	ranch.call("_place_player", Vector3(-108.0, float((ranch.get("rnl_world") as Object).call("surface_at", -108.0, 2.0)) + 0.3, 2.0), -PI * 0.5)
 	tale.call("tick", 0, 5)
 	await create_timer(1.0).timeout
 	mark("weather=%d snowing=%s" % [(ranch.get("_world") as Object).call("weather"), (ranch.get("_world") as Object).call("snowing")])

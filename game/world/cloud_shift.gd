@@ -1045,7 +1045,7 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 			guide.express(&"cocky", 0.1)
 			say(guide, "mine", _or("Stand back. This part's mine.", "Fine. I'll pour."))),
 		# Off she goes with it, and it goes over the whole valley.
-		{"from": hatch + Vector3(-7.5, 3.0, 7.5), "to": hatch + Vector3(-7.0, 3.6, 6.5), "look": hatch + Vector3(0, 2.6, 0), "look_to": hatch + Vector3(-6, 9.0, -8.0), "time": 3.2, "fov": 58.0, "call": func() -> void:
+		{"from": hatch + Vector3(-8.6, 3.2, 3.6), "to": hatch + Vector3(-8.0, 3.8, 3.0), "look": hatch + Vector3(0, 2.6, 0), "look_to": hatch + Vector3(-6, 9.0, -8.0), "time": 3.2, "fov": 58.0, "call": func() -> void:
 			snd("pour", hatch, 0.0, 40.0)
 			_soup.create_tween().tween_property(_soup, "position:y", 0.9, 3.0)
 			_pour_from(hatch)
@@ -1207,6 +1207,9 @@ func _pour_over(edge: Vector3, whole := false) -> void:
 	bow = Node3D.new()
 	add_child(bow)
 	bow.global_transform = bow_at()
+	# The air clears for it.
+	var land := (city.get("_below") as MeshInstance3D).material_override as ShaderMaterial
+	create_tween().tween_method(func(k: float) -> void: land.set_shader_parameter(&"haze", k), 0.30, 0.08, 3.0)
 	var cs := _true_bow() if whole else vat_colors()
 	arc(bow, cs, 96.0, 3.0, 4.2, whole)
 
@@ -1296,7 +1299,7 @@ func _ride_down() -> void:
 		with_.clip(&"idle")
 		with_.set_yaw(180.0)
 	if after_shift and guide != null and guide != with_:
-		guide.global_position = seat.global_position + Vector3(-4.6, 1.2, -5.4)
+		guide.global_position = seat.global_position + Vector3(-5.2, 1.0, 1.0)
 		guide.face(seat.global_position)
 		guide.express(&"grin", 0.0)
 	_ride_way = Vector3(0.62, -0.5, 0.64).normalized()
@@ -1314,14 +1317,14 @@ func _ride_down() -> void:
 			_home_again(after_shift)
 			_seat_node.global_position = g + Vector3(-16.0, 74.0, 0)
 			_ride_way = (g + Vector3(0, 1.35, 0) - _seat_node.global_position).normalized()
-			_ride_v = 12.5
+			_ride_v = 10.0
 			_streaks = false
 			create_tween().tween_method(_fog, 1.0, 0.0, 2.2)
 			return _aboard(Vector3(-4.8, 4.0, 2.6), Vector3(-4.2, 3.4, 2.4), Vector3(8.0, -2.6, -2.0), 7.0, 66.0)},
-		{"from": g + Vector3(8.0, 1.5, 6.0), "to": g + Vector3(7.0, 1.6, 5.4), "look": g + Vector3(0, 2.0, 0), "look_node": seat, "look_height": 1.2, "time": 3.2, "fov": 54.0, "dof_amount": 0.0, "setup": func() -> Dictionary:
-			_seat_node.global_position = g + Vector3(-2.4, 13.0, 0)
-			_ride_way = Vector3(2.4, -11.65, 0).normalized()
-			_ride_v = 6.6
+		{"from": g + Vector3(9.0, 3.4, 6.4), "to": g + Vector3(7.4, 2.8, 5.6), "look": g + Vector3(0, 2.0, 0), "look_node": seat, "look_height": 1.2, "time": 3.2, "fov": 54.0, "dof_amount": 0.0, "setup": func() -> Dictionary:
+			_seat_node.global_position = g + Vector3(-2.0, 9.0, 0)
+			_ride_way = Vector3(2.0, -7.65, 0).normalized()
+			_ride_v = 4.6
 			create_tween().tween_property(self, "_ride_v", 0.6, 2.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			return {}},
 	]

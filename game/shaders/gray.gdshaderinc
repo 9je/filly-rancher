@@ -44,7 +44,7 @@ vec3 snowed(vec3 rgb, vec3 at, float up) {
 	float n = gray_noise(at.xz / 3.4) * 0.6 + gray_noise(at.xz / 0.9 + 3.0) * 0.28 + gray_noise(at.xz / 11.0 + 9.0) * 0.42;
 	float lie = smoothstep(0.42, 0.62, up) * smoothstep(1.02 - snow_on * 1.12, 1.10 - snow_on * 1.12, n);
 	float drift = gray_noise(at.xz / 6.0 + 40.0);
-	vec3 white = mix(vec3(0.70, 0.74, 0.90), vec3(0.84, 0.86, 0.93), smoothstep(0.25, 0.75, drift));
-	float spark = step(0.985, gray_hash(floor(at.xz * 14.0))) * 0.12;
+	vec3 white = mix(vec3(0.53, 0.57, 0.76), vec3(0.67, 0.69, 0.80), smoothstep(0.2, 0.8, drift));
+	float spark = step(0.985, gray_hash(floor(at.xz * 14.0))) * 0.16;
 	return mix(rgb, white + spark, lie * 0.96);
 }
