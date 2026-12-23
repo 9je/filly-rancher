@@ -1358,6 +1358,7 @@ func _mount_scoop(pony: Node3D) -> void:
 		return
 	var attach := BoneAttachment3D.new()
 	attach.name = "ScoopMount"
+	attach.bone_name = sk.get_bone_name(bone)
 	attach.bone_idx = bone
 	sk.add_child(attach)
 	var scoop: Node3D = (load(SCOOP_MODEL) as PackedScene).instantiate()

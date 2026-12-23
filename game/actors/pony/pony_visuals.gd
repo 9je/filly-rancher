@@ -347,9 +347,24 @@ static func _put_together(data: PonyData, model_path_override: String, parts: Di
 		pony.free()
 		return null
 
+	if data.id in FILLIES and model_path == data.model_path:
+		_small(pony, bounce)
 	c = BootClock.lap("pony bounce", c)
 	_hide_teeth(pony)
 	return pony
+
+
+## THE CRUSADERS ARE FILLIES (owner, "wrong sizes"): their models come as tall as any mare's. Scaled on
+## the skeleton, under the body's root: scenes squash and reset the root's own scale.
+const FILLIES: Array[StringName] = [&"applebloom", &"scootaloo", &"sweetiebelle"]
+
+
+static func _small(pony: Node3D, bounce: Node) -> void:
+	var by: float = PonyPaint.FOAL_SCALE
+	for c in pony.get_children():
+		if c is Node3D and not (c as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
+			(c as Node3D).scale *= by
+	bounce.call("scale_to", by)
 
 
 ## TRIXIE'S HAT AND CAPE (2026-12-22): never seen without them. The cape is part of her model

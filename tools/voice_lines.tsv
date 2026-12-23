@@ -1,0 +1,232 @@
+applejack	applemov	Fuck you, I can eat all these apples.	Annoyed,Angry,Neutral
+applejack	howdy	Howdy! I'm Applejack. Best apples in all of Equestria, right here.	Happy,Neutral
+applejack	say_applebuck_season	Applebuck season!	Happy,Excited
+applejack	say_granny_never_trusted_that_sun	Granny never trusted that sun.	Neutral,Anxious
+applejack	say_howdy_neighbor	Howdy, neighbor!	Happy,Neutral
+applejack	say_need_a_hoof_with_them_chores	Need a hoof with them chores?	Happy,Neutral
+applejack	say_now_that_s_how_it_s_done	Now that's how it's done!	Happy,Excited
+applejack	say_your_turn_sugarcube	Your turn, sugarcube!	Happy,Neutral
+derpyhooves	mail_again	Maybe they are home now!	Happy,Neutral
+derpyhooves	mail_am	And I am!	Happy
+derpyhooves	mail_either	Not here either!	Happy,Neutral
+derpyhooves	mail_heart	I know the way by heart.	Neutral,Happy
+derpyhooves	mail_home	No pony home there!	Happy,Neutral
+derpyhooves	mail_landing	I stuck the landing!	Happy
+derpyhooves	mail_light	You look nice and light!	Happy
+derpyhooves	mail_me	This one is for me!	Happy
+derpyhooves	mail_moved	These ponies all moved away.	Neutral,Sad
+derpyhooves	mail_never	I never get mail.	Neutral,Sad
+derpyhooves	mail_organized	They are so organized!	Happy
+derpyhooves	mail_ours	Wrong house! Nice house!	Happy
+derpyhooves	mail_says	It says I'm very happy.	Neutral,Happy
+derpyhooves	mail_see	I can't see a thing!	Anxious,Happy
+derpyhooves	mail_slot	Oh! This one has a slot!	Happy
+derpyhooves	mail_still	Still not home!	Happy,Neutral
+derpyhooves	mail_where	No pony wrote down where.	Neutral,Sad
+derpyhooves	say_all_of_them_muffin	All of them! Muffin?	Happy
+derpyhooves	say_i_brought_your_mail_it_s_wet	I brought your mail! It's wet.	Happy,Neutral
+derpyhooves	say_i_can_t_find_their_house	I can't find their house.	Sad,Anxious,Neutral
+derpyhooves	say_i_don_t_know_what_went_wrong	I don't know what went wrong!	Anxious,Neutral
+derpyhooves	say_i_get_mail_every_day_now	I get mail every day now.	Happy,Neutral
+derpyhooves	say_it_says_the_same_thing	It says the same thing!	Happy,Neutral
+derpyhooves	say_my_bad	My bad!	Anxious,Happy
+derpyhooves	say_my_left_eye_says_hi	My left eye says hi!	Happy
+derpyhooves	say_oops_my_deliveries	Oops! My deliveries!	Anxious,Happy
+derpyhooves	say_they_write_so_fast	They write so fast!	Happy
+derpyhooves	say_they_wrote_back	They wrote back!	Happy
+derpyhooves	special_delivery	Special delivery!	Happy
+derpyhooves	say_i_m_okay	I'm okay!	Happy,Neutral
+derpyhooves	say_oopsie	Oopsie!	Happy,Anxious
+maudpie	1_a	I have lost Boulder.	Neutral
+maudpie	2_a	That's a rock. It's not Boulder.	Neutral
+maudpie	hair	Your hair came back.	Neutral
+maudpie	rock	Brought you a rock.	Neutral
+maudpie	say_boulder_approves	Boulder approves.	Neutral
+maudpie	say_hello_i_was_watching_gravel	Hello. I was watching gravel.	Neutral
+maudpie	say_i_m_having_so_much_fun	I'm having so much fun.	Neutral
+maudpie	say_rocks_don_t_leave	Rocks don't leave.	Neutral
+maudpie	say_rock	Rock.	Neutral
+maudpie	seagulls	You. Flock of Seagulls.	Neutral
+pinkiepie	aww	I love it!	Happy
+pinkiepie	hi	Hi! I'm Pinkie Pie! And I'm gonna throw you a party!	Happy
+pinkiepie	say_do_gray_ponies_like_parties	Do gray ponies like parties?	Neutral,Happy
+pinkiepie	say_hee_you_re_good	Hee! You're good!	Happy
+pinkiepie	say_hi_hi_hi_that_s_three	Hi! Hi! Hi! That's three!	Happy
+pinkiepie	say_i_hid_a_cake_i_forget_where	I hid a cake! I forget where!	Happy
+pinkiepie	say_party	Party!	Happy
+pinkiepie	say_peek_a_boo_tag_me	Peek-a-boo! Tag me!	Happy
+pinkiepie	say_you_found_me	You found me!	Happy
+pinkiepie	sister	My big sister Maud's visiting! She always brings the best presents!	Happy
+rarity	1	This is the worst. Possible. Thing.	Sad,Anxious,Annoyed
+rarity	say_darling_your_mane_we_ll_talk	Darling! Your mane. We'll talk.	Neutral,Anxious,Happy
+rarity	say_don_t_run_off_with_them	Don't run off with them!	Annoyed,Anxious
+rarity	say_gray_is_not_my_color	Gray is not my color.	Annoyed,Neutral
+rarity	say_hay_again_how_rustic	Hay again? How... rustic.	Annoyed,Neutral
+rarity	say_my_gems_oh_you_darling	My gems! Oh, you darling!	Happy
+rarity	say_the_worst_possible_thing	The worst. Possible. Thing!	Anxious,Angry,Sad
+trixie	1	The Great and Powerful Trixie!	Smug,Happy,Neutral
+trixie	2	I hereby challenge you, Ponyvillians.	Smug,Neutral,Angry
+trixie	cab_again	By demand! Trixie vanishes again!	Happy,Smug
+trixie	cab_behold	Behold! Trixie's Vanishing Cabinet!	Smug,Happy
+trixie	cab_meant	Trixie meant to do that.	Neutral,Annoyed,Smug
+trixie	cab_now	And now... Trixie vanishes Trixie!	Smug,Happy
+trixie	cab_out	Trixie would like to come out now.	Anxious,Neutral
+trixie	cab_put	Put something in. Anything!	Smug,Neutral,Happy
+trixie	cab_tada	Ta... da?	Anxious,Neutral
+trixie	cab_tonight	Tonight! Trixie vanishes Trixie!	Smug,Happy
+trixie	say_autographs_are_free_today	Autographs are free! Today!	Smug,Happy
+trixie	say_behold_the_great_and_powerful	Behold, the Great and Powerful!	Smug,Happy
+trixie	say_do_not_mention_the_ursa	Do not mention the Ursa.	Annoyed,Angry
+trixie	say_get_trixie_out	Get Trixie out!	Anxious,Angry
+trixie	say_impossible_trixie_is_amazed	Impossible! Trixie is amazed!	Surprised,Happy,Anxious
+trixie	say_something_livelier	Something livelier!	Annoyed,Smug
+trixie	say_ta_da_another	Ta-da! Another!	Happy,Smug
+trixie	say_trixie_noticed_you_first	Trixie noticed you first.	Smug,Neutral
+trixie	say_trixie_wins_again	Trixie wins again!	Smug,Happy
+twilight	hi	Oh! Hi there. I'm Twilight Sparkle. Welcome to Ponyville.	Happy,Neutral
+twilight	say_hmm_not_that_one	Hmm, not that one.	Neutral
+twilight	say_i_made_a_checklist_about_you	I made a checklist about you!	Happy
+twilight	say_is_it_tuesday_i_lost_tuesday	Is it Tuesday? I lost Tuesday.	Anxious,Neutral
+twilight	say_look_the_little_dipper	Look! The Little Dipper!	Happy
+twilight	say_nopony_ever_writes_back	No pony ever writes back.	Sad,Neutral
+twilight	say_stars_come_out_at_dusk	Stars come out at dusk!	Happy,Neutral
+twilight	say_ursa_minor_you_re_a_natural	Ursa Minor! You're a natural!	Happy
+rainbowdash	dare	Bet you can't beat me!	Smug,Happy
+rainbowdash	keepup	Come on, keep up!	Happy,Smug
+rainbowdash	say_naps_are_training	Naps are training.	Smug,Neutral
+rainbowdash	say_nopony_s_up_there_today	No pony's up there today.	Neutral,Anxious
+rainbowdash	say_okay_that_was_kinda_awesome	Okay, that was kinda awesome.	Happy,Smug
+rainbowdash	say_once_round_try_to_keep_up	Once round. Try to keep up!	Smug,Happy
+rainbowdash	say_race_ya_head_start_s_yours	Race ya! Head start's yours!	Happy,Smug
+rainbowdash	say_timed_you_you_re_slow	Timed you. You're slow.	Smug,Neutral
+rainbowdash	say_too_slow_again	Too slow! Again!	Happy,Smug
+rainbowdash	say_too_slow	Too slow!	Happy,Smug
+rainbowdash	say_what_s_the_holdup	What's the holdup?	Annoyed,Neutral
+rainbowdash	run_training	I'm not asleep. I'm training.	Annoyed,Neutral
+rainbowdash	run_borrowed	I borrowed some rainbow.	Smug,Happy
+rainbowdash	run_laps	Three laps. Try to see me.	Smug,Excited
+rainbowdash	run_tie	Ha! No pony ties with me.	Smug,Happy
+rainbowdash	run_huh	Hold on. Who's that?	Surprised,Neutral
+rainbowdash	run_warm	Whoa. It's warm.	Neutral,Surprised
+rainbowdash	run_more	Are there more of you?	Neutral,Anxious
+rainbowdash	run_climb	I'll kick clouds. You climb.	Excited,Neutral
+rainbowdash	run_got	Got you. Keep going.	Excited,Happy
+rainbowdash	run_always	I've always got you.	Happy,Neutral
+rainbowdash	run_where	Where are they all going?	Anxious,Neutral
+rainbowdash	run_end	It doesn't go anywhere.	Sad,Neutral
+rainbowdash	run_keep	I'm not giving it back.	Angry,Neutral
+rainbowdash	run_team	You're on my team now.	Happy,Neutral
+rainbowdash	say_not_bad_for_a_walker	Not bad. For a walker.	Smug,Happy
+rainbowdash	say_last_lap_go_go_go	Last lap! Go go go!	Excited,Happy
+rainbowdash	say_wake_me_when_you_get_here	Wake me when you get here.	Smug,Neutral
+rainbowdash	say_they_never_get_tired	They never get tired.	Neutral,Anxious
+rainbowdash	say_i_let_them_win_once	I let them win. Once.	Smug,Happy
+spike	burp_eat	I did not eat that.	Anxious,Neutral
+spike	burp_another	Here comes another one!	Excited,Anxious
+spike	burp_miss	Some pony must miss these.	Neutral,Sad
+spike	burp_stove	I lit their stove for them.	Happy,Neutral
+spike	burp_uhoh	Uh oh. Big one.	Anxious,Neutral
+spike	burp_get	Can you get that?	Anxious,Neutral
+spike	burp_going	Keep going!	Excited,Happy
+spike	burp_tickles	It tickles!	Happy,Excited
+spike	burp_long	How long is this thing?	Anxious,Excited
+spike	burp_all	Is that all of it?	Neutral,Anxious
+spike	burp_wasnt	That was not me.	Anxious,Surprised
+spike	burp_better	All better!	Happy,Excited
+spike	say_it_keeps_coming_up	It keeps coming up!	Excited,Anxious
+spike	say_this_is_my_hoard_now	This is my hoard now.	Happy,Neutral
+spike	say_nopony_came_to_get_them	No pony came to get them.	Neutral,Sad
+mayor	say_there_you_are_our_new_pony_steward	There you are! Our new pony steward!	Happy
+mayor	say_ponies_all_over_the_valley_have_lost_their_way_home	Ponies all over the valley have lost their way home.	Neutral,Anxious
+mayor	say_bring_them_in_and_sunny_acres_finds_them_families	Bring them in, and Sunny Acres finds them families.	Neutral,Happy
+mayor	say_everypony_adores_sunny_acres	Every pony adores Sunny Acres.	Happy,Neutral
+mayor	say_not_one_pony_has_ever_come_back	Not one pony has ever come back!	Happy
+mayor	say_that_ll_be_the_mail	That'll be the mail.	Neutral
+mayor	say_tumble_here_will_show_you_around	Tumble here will show you around.	Neutral,Happy
+tumble	say_hi_i_know_every_pony_in_the_valley	Hi! I know every pony in the valley!	Happy,Neutral
+tumble	say_pens_first_follow_me	Pens first! Follow me!	Happy,Neutral
+tumble	say_your_pens_ponies_stay_here_till_they_find_a_home	Your pens! Ponies stay here till they find a home.	Neutral,Happy
+tumble	say_now_sunny_acres	Now Sunny Acres!	Happy,Neutral
+tumble	say_sunny_acres_homes_every_pony_gets_a_family	Sunny Acres Homes! Every pony gets a family.	Happy,Neutral
+tumble	say_the_market_s_this_way	The Market's this way!	Happy,Neutral
+tumble	say_the_market_bits_buy_treats_and_bigger_pens	The Market! Bits buy treats and bigger pens.	Neutral,Happy
+tumble	say_let_s_find_you_a_pony	Let's find you a pony!	Happy,Neutral
+tumble	say_ooh_her_watch_what_she_does	Ooh, her! Watch what she does!	Happy,Smug
+tumble	say_look_at_her_go_the_valley_s_all_yours	Look at her go! The valley's all yours.	Happy,Neutral
+trixie	key_tonight	Tonight: a VERY special guest!	Smug,Happy
+trixie	key_nothing	Trixie saw nothing.	Smug,Neutral
+maudpie	hole_hollow	The ground is hollow.	Neutral
+maudpie	hole_shouldnt	It should not be.	Neutral
+maudpie	hole_almost	She was almost out.	Neutral,Sad
+maudpie	hole_good	It is a good hole.	Neutral
+derpyhooves	lantern_nomail	They never get any mail.	Neutral,Sad
+derpyhooves	lantern_muffin	It looks like a muffin.	Happy
+pinkiepie	cake_never	They've never had a party. EVER.	Happy,Excited
+pinkiepie	cake_sprinkles	No sprinkles today.	Sad,Neutral
+octavia	cello_loud	I shall be rather loud.	Neutral,Smug
+octavia	cello_house	I played for them every night.	Sad,Neutral
+rainbowdash	cloud_nopony	No pony suspects a cloud.	Smug,Neutral
+rainbowdash	cloud_feather	That's not mine.	Sad,Anxious
+mayor	heist_visitors	Oh, how lovely. Visitors.	Happy,Smug
+mayor	tea_cake	I brought cake!	Happy,Smug
+mayor	tea_short	We are a few short this morning.	Happy,Smug
+mayor	tea_take	I'll take one, for the hall.	Happy,Smug
+mayor	tea_say	Do say if you see them, dear.	Happy,Smug
+mayor	say_oh_you_are_a_dear	Oh, you are a dear.	Happy,Smug
+mayor	say_what_a_lovely_statue	What a lovely statue.	Happy,Smug
+mayor	say_another_one_how_lifelike	Another one! How lifelike.	Happy,Smug
+mayor	say_was_that_one_always_there	Was that one always there?	Happy,Smug
+mayor	say_you_do_collect_them_dear	You do collect them, dear.	Happy,Smug
+mayor	say_is_that_post	Is that... post?	Happy,Smug
+mayor	say_what_was_that_dear	What was that, dear?	Happy,Smug
+mayor	say_is_that_frosting	Is that FROSTING?	Happy,Smug
+mayor	say_where_has_my_press_gone	Where has my press gone?	Happy,Smug
+mayor	say_must_i_do_everything_myself	Must I do everything myself?	Happy,Smug
+mayor	say_honestly_post_and_cake	Honestly. Post, and cake.	Happy,Smug
+mayor	say_it_only_wants_a_little_push	It only wants a little push.	Happy,Smug
+derpyhooves	say_it_s_all_their_mail	It's ALL their mail.	Happy,Smug
+derpyhooves	say_there_s_more_there_s_always_more	There's more. There's always more.	Happy,Smug
+maudpie	say_this_is_not_boulder	This is not Boulder.	Neutral
+maudpie	say_i_have_more_rocks	I have more rocks.	Neutral
+pinkiepie	say_it_s_nine_layers_of_no	It's nine layers of NO.	Happy,Smug
+pinkiepie	say_emergency_cake	Emergency cake!	Happy,Smug
+trixie	say_it_always_comes_back_mostly	It always comes back. Mostly.	Happy,Smug
+trixie	say_that_was_the_rehearsal	That was the rehearsal.	Happy,Smug
+rainbowdash	say_careful_he_bites	Careful. He bites.	Happy,Smug
+rainbowdash	say_got_another_one	Got another one.	Happy,Smug
+mayor	say_there_she_is_our_star	There she is! Our star!	Happy,Smug
+mayor	say_nopony_sends_like_you_do_dear	Nopony sends like you do, dear.	Happy,Smug
+mayor	say_they_never_come_back_for_these	They never come back for these.	Happy,Smug
+mayor	say_and_we_saved_you_a_hook	And we saved you a hook!	Happy,Smug
+mayor	say_now_the_good_part	Now. The good part.	Happy,Smug
+mayor	say_isn_t_she_a_beauty	Isn't she a beauty?	Happy,Smug
+mayor	say_would_you_do_the_honors	Would you do the honors?	Happy,Smug
+mayor	say_don_t_be_shy_dear	Don't be shy, dear.	Happy,Smug
+mayor	say_shy_i_ll_get_it	Shy! I'll get it.	Happy,Smug
+mayor	say_beautiful_first_try	Beautiful. First try!	Happy,Smug
+mayor	say_doesn_t_she_look_happy	Doesn't she look happy?	Happy,Smug
+mayor	say_everypony_keeps_their_first	Everypony keeps their first.	Happy,Smug
+mayor	say_tea_dear	Tea, dear?	Happy,Smug
+mayor	say_you_were_born_for_this	You were born for this.	Happy,Smug
+mayor	say_you_ll_get_the_hang_of_it	You'll get the hang of it.	Happy,Smug
+mayor	say_ooh_still_warm	Ooh. Still warm.	Happy,Smug
+mayor	say_post_goes_in_the_slot_dear	Post goes in the slot, dear.	Happy,Smug
+mayor	say_there_home	There. Home.	Happy,Smug
+mayor	say_you_could_have_knocked_dear	You could have knocked, dear.	Happy,Smug
+mayor	say_and_you_ve_got_your_tag_on	And you've got your tag on!	Happy,Smug
+mayor	say_i_do_know_where_you_keep_yours	I do know where you keep yours.	Happy,Smug
+mayor	say_use_the_door_next_time_dear	Use the door next time, dear!	Happy,Smug
+spike	say_i_packed_my_own_bag	I packed my own bag.	Neutral,Sad
+spike	say_i_had_a_plan_you_know	I had a plan, you know.	Neutral,Sad
+spike	say_it_was_loud_here_remember	It was loud here. Remember?	Neutral,Sad
+spike	say_you_ll_write_right	You'll write. Right?	Neutral,Sad
+spike	say_you_don_t_have_to_say_anything	You don't have to say anything.	Neutral,Sad
+mayor	say_quiet_isn_t_it	Quiet, isn't it?	Happy,Smug
+spike	say_it_s_shiny	It's... shiny.	Neutral,Smug
+spike	say_my_room_tastes_funny_now	My room tastes funny now.	Neutral,Smug
+spike	say_they_can_t_get_the_door_open	They can't get the door open.	Neutral,Smug
+spike	say_the_hay_s_gold_the_hay	The hay's gold. The HAY.	Neutral,Smug
+spike	say_she_sent_a_thank_you_card	She sent a thank-you card.	Neutral,Smug
+spike	say_they_can_see_themselves_in_it	They can see themselves in it.	Neutral,Smug
+spike	say_it_s_looking_at_me	It's looking at me.	Neutral,Smug
+spike	say_it_doesn_t_go_down_does_it	It doesn't go down, does it.	Neutral,Smug

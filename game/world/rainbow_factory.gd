@@ -82,6 +82,14 @@ var _riders: Array[Node3D] = []
 var _flap: Node3D
 var _t := 0.0
 var _last_beat := -1
+## Which beat each press comes down on. By day one after another; the night mixes them (night_presses.gd).
+var order: Array[int] = [0, 1, 2, 3, 4]
+## The last night (last_shift.gd): how much quicker it goes, and at what height each press has stuck for
+## good (below 0: it has not).
+var hurry := 1.0
+var stuck: Array[float] = [-1.0, -1.0, -1.0, -1.0, -1.0]
+## You are in the pens beside it (night_pens.gd): it is heard and not drawn.
+var aside := false
 var _voice: AudioStreamPlayer3D
 var _groan: AudioStreamPlayer3D
 var _hum: AudioStreamPlayer
@@ -107,6 +115,10 @@ func enter(where := Vector3(IN_X, IN_Y + 0.05, 3.6), yaw := PI) -> void:
 	build()
 	if not inside:
 		_from = player.global_transform
+		# Whoever follows you waits outside: she would drop through the valley after you.
+		var people: Node = ranch.get("people")
+		if people != null:
+			people.call("park_companions", _from.origin)
 	inside = true
 	visible = true
 	set_process(true)
@@ -123,6 +135,9 @@ func leave() -> void:
 	inside = false
 	visible = false
 	set_process(false)
+	var people: Node = ranch.get("people")
+	if people != null:
+		people.call("unpark_companions")
 	_hum.stop()
 	(ranch.get("rnl_world") as Node3D).visible = true
 	(ranch.get("sky_rig") as Node).call("set_room_air", {})
@@ -991,6 +1006,10 @@ func _build_office(on: Node3D) -> void:
 		for i in 2:
 			for s: Array in [[4.35, PI * 0.5], [14.1, -PI * 0.5]]:
 				panels.append(Transform3D(Basis(Vector3.UP, s[1]).scaled_local(Vector3(1.1, 1, 1)), Vector3(s[0], y, 85.4 + 2.42 * i)))
+	# Under the upper flight is nothing: a wall there, so running in you meet it and turn to the stairs.
+	for k in 2:
+		panels.append(Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled_local(Vector3(1.1, 0.9, 1)), Vector3(6.2, 3.78 * k - 0.1, 87.8)))
+	_block(Vector3(0.3, 7.4, 2.5), Vector3(6.35, 3.7, 87.8))
 	pour.box("wood", Vector3(9.9, 0.1, 4.9), Vector3(9.2, -0.06, 86.6))
 	pour.box("cream", Vector3(9.9, 0.2, 4.9), Vector3(9.2, 12.5, 86.6))
 	_block(Vector3(11, 1, 6), Vector3(9.2, -0.5, 86.8))
@@ -1136,7 +1155,10 @@ func _process(delta: float) -> void:
 	(_rooms["press"] as Node3D).visible = here != "jars" or p.z < 84.0
 	(_rooms["jars"] as Node3D).visible = here in ["press", "jars"] or p.z > 83.0
 	(_rooms["office"] as Node3D).visible = here == "office" or p.z > 30.0
-	_t += delta
+	if aside:
+		for id: String in _rooms:
+			(_rooms[id] as Node3D).visible = false
+	_t += delta * hurry
 	# When she is through and the camera is not yet, the strips would hang right before the lens.
 	var cam := get_viewport().get_camera_3d()
 	_flap.visible = cam == null or p.z < 23.2 or to_local(cam.global_position).z > 22.9
@@ -1149,7 +1171,7 @@ func _process(delta: float) -> void:
 	var beat := int(_t / BEAT)
 	var into := _t - beat * BEAT
 	# One step a beat, after the blow has settled.
-	var moved := (float(beat) + smoothstep(0.35, 1.2, into)) * 1.4
+	var moved := belt_at(_t)
 	_belt_mat.set_shader_parameter(&"moved", moved)
 	for m in _window_mats:
 		m.set_shader_parameter(&"moved", moved * 0.55)
@@ -1158,21 +1180,29 @@ func _process(delta: float) -> void:
 		var z := 61.6 + fposmod(moved + 1.4 * i, 4.2)
 		_riders[i].position = Vector3(0, 1.31, z)
 	for i in _rams.size():
-		var y := face_at(_t - i * BEAT)
+		var y := face_at(_t - order[i] * BEAT) if stuck[i] < 0.0 else stuck[i]
 		_rams[i].position.y = y
 		(_steam[i][2] as Node3D).position.y = y
-		_chutes[i].set_shader_parameter(&"gush", maxf(0.0, 1.0 - fposmod(_t - i * BEAT, BEAT * 5.0) / 1.4))
+		_chutes[i].set_shader_parameter(&"gush", maxf(0.0, 1.0 - fposmod(_t - order[i] * BEAT, BEAT * 5.0) / 1.4))
 	if beat != _last_beat:
 		_last_beat = beat
-		_slam(beat % 5, p, hall)
+		_slam(order.find(beat % 5), p, hall)
 	_hum_to(p)
 
 
+## How far the belt has come: one step a beat, after the blow has settled.
+static func belt_at(t: float) -> float:
+	var beat := floorf(t / BEAT)
+	return (beat + smoothstep(0.35, 1.2, t - beat * BEAT)) * 1.4
+
+
 func _slam(i: int, p: Vector3, heard: bool) -> void:
+	if stuck[i] >= 0.0:
+		return
 	for k in 2:
 		(_steam[i][k] as GPUParticles3D).restart()
 	# The one that bit last beat is on its way up.
-	(_steam[(i + 4) % 5][2] as GPUParticles3D).restart()
+	(_steam[order.find((order[i] + 4) % 5)][2] as GPUParticles3D).restart()
 	slammed.emit(i)
 	if not heard:
 		return
@@ -1180,7 +1210,7 @@ func _slam(i: int, p: Vector3, heard: bool) -> void:
 	_voice.position = where
 	_voice.pitch_scale = 0.58 + 0.02 * i
 	_voice.play()
-	_groan.position = Vector3(0, 6, PRESS_Z[(i + 3) % 5])
+	_groan.position = Vector3(0, 6, PRESS_Z[order.find((order[i] + 3) % 5)])
 	_groan.play()
 	var rig: Node = ranch.get("_rig")
 	var near := 1.0 - clampf(p.distance_to(where) / 26.0, 0.0, 1.0)

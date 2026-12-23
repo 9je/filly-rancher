@@ -84,13 +84,14 @@ func test_walls_stand_on_the_model_and_leaning_on_one_is_outside() -> void:
 			continue
 		fitted += 1
 		var y := Building.FLOOR_TOP + 1.0
+		# (A walk_in building's wall is the drawn one, a few cm in from its foundation's edge.)
 		# A chest-height ray from past the eave hits the fitted back wall, not thin air.
 		var q := PhysicsRayQueryParameters3D.create(b.to_global(Vector3(r.get_center().x, y, -b.depth * 0.5 - 1.0)),
 			b.to_global(Vector3(r.get_center().x, y, 0.0)), LayersScript.PROPS)
 		var hit := space.intersect_ray(q)
 		assert_false(hit.is_empty(), "%s has a back wall" % b.name)
 		if not hit.is_empty():
-			assert_almost_eq(b.to_local(hit.position).z, r.position.y, 0.05,
+			assert_almost_eq(b.to_local(hit.position).z, r.position.y, 0.1 if b.walk_in else 0.05,
 				"%s's back wall is where the model's is" % b.name)
 		# Leaning on it (a capsule's radius out) is outside: no rescue to the door.
 		var lean: Vector3 = b.to_global(Vector3(r.get_center().x, Building.FLOOR_TOP, r.position.y - 0.35))

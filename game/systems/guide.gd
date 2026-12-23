@@ -28,6 +28,10 @@ static func pick(s: Dictionary) -> StringName:
 	# the new steward round, the compass goes to the place she is showing, nothing else.
 	if bool(s.get("tour", false)) and story != &"":
 		return story
+	# SOMEPONY IS HAMMERING IN YOUR BARN (world/heist_board.gd): the morning after you walked out of the
+	# Mayor's office, nothing else matters yet.
+	if bool(s.get("barn", false)):
+		return &"barn"
 	# IN THE MIDDLE OF A PONY'S GAME she is the only place to be: the mail came at dawn and turned
 	# the trail off across the valley from Caramel's chickens (days_film.gd, 2026-12-22).
 	if bool(s.get("playing", false)):

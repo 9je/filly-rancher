@@ -716,6 +716,7 @@ func set_tone(g: Dictionary) -> void:
 const INDOOR_AMBIENT_ENERGY := 0.42
 const INDOOR_AMBIENT_COLOR := Color(1.0, 0.9, 0.86)
 var _indoors := false
+var _under_roof := false
 ## A room that is not the Palace has its own air (world/rainbow_factory.gd): fill (Color), fill_energy,
 ## fog (Color), fog_begin, fog_end, fog_density. Empty: the Palace's rose.
 var _room_air: Dictionary = {}
@@ -798,6 +799,13 @@ func _write_under() -> void:
 			_sun.rotation_degrees = Vector3(-58.0, -118.0, 0.0)
 			_sun.shadow_enabled = true
 			_sun.shadow_opacity = 0.8
+
+
+## In the barn (building.gd walk_in): the day goes on, only the rain does not come in.
+func set_under_roof(on: bool) -> void:
+	_under_roof = on
+	if _rain != null:
+		_rain.visible = not _indoors and not on
 
 
 func is_indoors() -> bool:
@@ -918,8 +926,7 @@ func _write_rain() -> void:
 	# frame would be doing a pointless server call sixty times a second forever.
 	var falling := wanted > 0 and not _indoors
 	# The drops already in the air go too: indoors is a roof, not a slow fade.
-	if _rain.visible == _indoors:
-		_rain.visible = not _indoors
+	_rain.visible = not _indoors and not _under_roof
 	if _rain.emitting != falling:
 		_rain.emitting = falling
 

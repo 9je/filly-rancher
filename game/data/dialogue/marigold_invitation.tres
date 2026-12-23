@@ -16,6 +16,7 @@ when = {
 "blooms": 2,
 "day": 5
 },
+"flags_all": ["old_reveal"],
 "flags_none": ["invited"]
 }
 nodes = Array[Dictionary]([{
