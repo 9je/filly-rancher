@@ -168,10 +168,11 @@ func _way(i: int) -> Curve3D:
 	return c
 
 
-func _guard(i: int) -> Dictionary:
+## One of them, lantern and all. The pens have them too (night_pens.gd).
+static func guard_body(on: Node3D, i: int) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Guard%d" % i
-	_set.add_child(n)
+	on.add_child(n)
 	var look: PonyLook = PonyLook.from_stock(LOOK)
 	var body := Visuals.build(load("res://data/ponies/%s.tres" % look.donor) as PonyData)
 	if body != null:
@@ -189,6 +190,11 @@ func _guard(i: int) -> Dictionary:
 	l.omni_range = 4.2
 	l.position = Vector3(0, 1.0, -1.0)
 	n.add_child(l)
+	return n
+
+
+func _guard(i: int) -> Dictionary:
+	var n := guard_body(_set, i)
 	var g := {"node": n, "at": float(i) * 3.1, "back": false, "up": 0.0, "next": 4.0 + 2.3 * i, "stamped": false, "way": _way(i), "ring": ROUNDS[i].get("ring", false), "speed": ROUNDS[i].speed, "hit": ROUNDS[i].get("hit", HIT)}
 	CabinetScript._act(n, &"walk" if g.speed > 0.0 else &"idle")
 	_pace(g, 0.0)

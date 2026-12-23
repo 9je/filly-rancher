@@ -1,0 +1,252 @@
+extends Node3D
+## THE BIG NIGHT (docs/HEIST.md): everything the board was for, in one go.
+##
+## At night, with three jobs done or more, the board says go. In at the pens (up through Maud's hole, or
+## by the front door past one guard more), down the slide, under the presses, out at the back; and home.
+## Those you brought sleep in your barn. Those you did not, do not.
+##
+## The clock stands still while you are in there (ranch.gd): the night is as long as you need.
+## In the story: flag heist_night; vars heist_out, heist_gone (names).
+
+const PensScript := preload("res://world/night_pens.gd")
+const PressesScript := preload("res://world/night_presses.gd")
+const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
+
+const FLAG := "heist_night"
+const NEEDS := 3
+const MOST := 12
+## Who could be in there tonight: ponies you would know from the road, best known first.
+const WHO: Array[StringName] = [&"lyra", &"bonbon", &"carrottop", &"berrypunch", &"minuette", &"cheerilee", &"lotusblossom",
+	&"aloeblossom", &"cloudchaser", &"flitter", &"caramel", &"redheart", &"milkyway", &"cocopommel", &"braeburn", &"marblepie",
+	&"limestonepie", &"pokeypierce", &"soarin", &"vinylscratch", &"drwhooves", &"nightlight", &"lightningdust", &"shiningarmor"]
+
+enum { OFF, PENS, PRESSES, HOME, DONE }
+
+var board: Node3D
+var ranch: Node3D
+var player: CharacterBody3D
+var state := OFF
+var works: Node3D
+var pens: Node3D
+var presses: Node3D
+var out: Array[StringName] = []
+var gone: Array[StringName] = []
+var _busy := false
+var _veil: ColorRect
+var _sleepers: Array[Node3D] = []
+
+
+func setup(board_: Node3D) -> void:
+	name = "NightHeist"
+	board = board_
+	ranch = board.get("ranch")
+	player = board.get("player")
+
+
+func _story() -> Object:
+	return board.call("_story")
+
+
+## What you have tonight.
+func have() -> Dictionary:
+	var d := {"party": 0}
+	for j: String in ["key", "hole", "lantern", "cello", "cloud"]:
+		d[j] = board.call("done", StringName(j))
+	if board.call("done", &"cake"):
+		d.party = int(_story().call("get_var", "heist_party", 1))
+	return d
+
+
+func ready_for_it(phase: int) -> bool:
+	return state == OFF and phase == 3 and int(board.call("jobs_done")) >= NEEDS and not bool(_story().call("has_flag", FLAG))
+
+
+## Nopony who is yours already, nor whom you sent, nor who is in on it.
+static func who(sent: Array, owned: Array) -> Array[StringName]:
+	var got: Array[StringName] = []
+	for id in WHO:
+		if got.size() < MOST and not sent.has(String(id)) and not sent.has(id) and not owned.has(String(id)) and not owned.has(id):
+			got.append(id)
+	return got
+
+
+func offer(p: Vector3) -> String:
+	if _busy:
+		return ""
+	return str(pens.call("offer", p)) if state == PENS else ""
+
+
+func use() -> void:
+	if state == PENS:
+		pens.call("use")
+
+
+func start() -> void:
+	if _busy or state != OFF:
+		return
+	_busy = true
+	await _dark(true, 0.6)
+	works = ranch.call("rainbow_factory")
+	works.call("enter")
+	pens = PensScript.new()
+	ranch.add_child(pens)
+	pens.call("setup", ranch, player, works)
+	pens.call("begin", who(ranch.call("_delivered_named_ids"), ranch.call("_owned_named_ids")), have())
+	pens.connect("done", _down)
+	state = PENS
+	_busy = false
+	await _dark(false, 0.8)
+
+
+## Down the slide, with those who were waiting at it.
+func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
+	_busy = true
+	gone = taken.duplicate()
+	await _dark(true, 0.4)
+	pens.call("end")
+	pens.queue_free()
+	if ready_.is_empty():
+		await _home()
+		return
+	presses = PressesScript.new()
+	ranch.add_child(presses)
+	presses.call("setup", ranch, player, works)
+	presses.call("begin", ready_)
+	presses.connect("done", _through)
+	state = PRESSES
+	_busy = false
+	await _dark(false, 0.5)
+
+
+func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
+	_busy = true
+	out = out_.duplicate()
+	gone.append_array(gone_)
+	# Whoever you left standing in there in the dark.
+	for p: Dictionary in presses.get("line").get("line"):
+		if not p.gone and not gone.has((p.node as StageActor).id):
+			gone.append((p.node as StageActor).id)
+	await _dark(true, 0.5)
+	presses.call("end")
+	presses.queue_free()
+	await _home()
+
+
+func _home() -> void:
+	state = HOME
+	var s := _story()
+	s.call("set_flag", FLAG)
+	s.call("set_var", "heist_out", out.map(func(i: StringName) -> String: return String(i)))
+	s.call("set_var", "heist_gone", gone.map(func(i: StringName) -> String: return String(i)))
+	await _she_sees()
+	works.call("leave")
+	ranch.call("_place_player", board.call("_b", Vector3(1.9, 0.92, 3.4)), 0.0)
+	bed_down()
+	_dark(false, 0.8)
+	await _in_the_barn()
+	state = DONE
+	_busy = false
+
+
+## Up at her window: the belt goes on, and there is nopony on it.
+func _she_sees() -> void:
+	var w := func(x: float, y: float, z: float) -> Vector3: return works.call("at", x, y, z)
+	ranch.call("_place_player", w.call(9.0, 8.25, 78.0), PI)
+	var mayor: Npc = MayorIntroScript.make_mayor(self, w.call(1.2, 8.25, 68.2), null)
+	mayor.set_physics_process(false)
+	mayor.global_position = w.call(1.2, 8.2, 68.2)
+	var vis := mayor.get_node_or_null(^"Visuals") as Node3D
+	var turn := func(to: Vector3) -> void:
+		var d := to - mayor.global_position
+		var yaw := atan2(-d.x, -d.z)
+		mayor.rotation.y = 0.0
+		if vis != null:
+			vis.rotation.y = yaw
+		mayor.set("_yaw", yaw)
+	turn.call(w.call(1.2, 8.2, 40.0))
+	player.visible = false
+	var cin := Cinematic.shared(get_tree())
+	_dark(false, 0.4)
+	await cin.play([
+		{"from": w.call(-1.4, 10.3, 74.2), "to": w.call(-0.8, 10.1, 72.6), "look": w.call(1.0, 9.2, 66.0), "time": 4.4, "fov": 50.0},
+		{"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",
+			"setup": func() -> Dictionary:
+				turn.call(w.call(0.6, 8.2, 74.0))
+				var h := mayor.global_position + Vector3(0, 1.62, 0)
+				return {"from": h + Vector3(-0.5, 0.0, 3.0), "look": h},
+			"call": func() -> void:
+				MayorIntroScript.wear(mayor, &"happy")
+				board.call("_after", 0.9, func() -> void: cin.line("Oh, how lovely. Visitors.", &"mayor"))},
+	], {"freeze": [player], "host": ranch})
+	await _dark(true, 0.3)
+	player.visible = true
+	mayor.queue_free()
+
+
+# --- home -------------------------------------------------------------------------------------------------
+
+## The hall's floor: five places a side, down its length, clear of the board and of the way in.
+static func bed(i: int) -> Vector3:
+	return Vector3([3.9, 2.4, 4.6][i % 3], 0.86, -4.2 + 1.35 * (i / 3) + 0.35 * (i % 3))
+
+
+## They sleep in your barn, tonight and after.
+func bed_down() -> void:
+	if not _sleepers.is_empty():
+		return
+	var ids: Array = _story().call("get_var", "heist_out", [])
+	for i in ids.size():
+		var a := StageActor.spawn(self, StringName(str(ids[i])), _on_floor(board.call("_b", bed(i))))
+		a.face(board.call("_b", Vector3(1.0, 0.86, 2.0)))
+		a.clip(&"sit" if i % 3 == 1 else &"idle")
+		a.express(&"happy" if i % 2 == 0 else &"worried", 0.0)
+		_sleepers.append(a)
+
+
+func _on_floor(at: Vector3) -> Vector3:
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.5, 0), 1))
+	return hit.position if not hit.is_empty() else at
+
+
+func tick() -> void:
+	if state == OFF and bool(_story().call("has_flag", FLAG)):
+		state = DONE
+	if state != DONE:
+		return
+	var far := player.global_position.distance_to((board.call("barn") as Node3D).global_position)
+	if far < 45.0:
+		bed_down()
+	elif far > 60.0 and not _sleepers.is_empty():
+		for a in _sleepers:
+			a.queue_free()
+		_sleepers = []
+
+
+func _in_the_barn() -> void:
+	var b := func(x: float, y: float, z: float) -> Vector3: return board.call("_b", Vector3(x, y, z))
+	var shots := [
+		{"from": b.call(1.4, 2.6, 5.6), "to": b.call(1.6, 2.3, 4.4), "look": b.call(3.2, 1.4, -3.0), "time": 5.0, "fov": 56.0},
+	]
+	if not _sleepers.is_empty():
+		var one := _sleepers[0] as StageActor
+		shots.append({"time": 3.4, "fov": 34.0, "ease": "hold", "dof": "look",
+			"setup": func() -> Dictionary:
+				var f := one.face_point()
+				return {"from": f + (b.call(1.0, 0.86, 2.0) - one.global_position).normalized() * 2.4 + Vector3(0, 0.1, 0), "look": f},
+			"call": func() -> void: board.call("_after", 1.0, func() -> void: one.express(&"grin", 0.4))})
+	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+
+
+func _dark(on: bool, secs: float) -> void:
+	if _veil == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 91
+		add_child(layer)
+		_veil = ColorRect.new()
+		_veil.color = Color(0, 0, 0, 0)
+		_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_veil)
+	var tw := create_tween()
+	tw.tween_property(_veil, "color:a", 1.0 if on else 0.0, secs)
+	await tw.finished

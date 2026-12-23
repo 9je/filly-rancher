@@ -2589,7 +2589,8 @@ func gray_valley() -> Node:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside")))
+		and not (_deep != null and bool(_deep.get("inside"))) \
+		and not (_rainbow_factory != null and bool(_rainbow_factory.get("inside")))
 
 
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
@@ -7500,7 +7501,8 @@ func _physics_process(delta: float) -> void:
 	# whose hour moved because CI ran is a world CI is allowed to change. advance_world()
 	# above is the deliberate way to move it instead. (advance() is itself a no-op on a
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
-	if _interactive and _world != null:
+	# Nor for anypony inside the Rainbow Factory: a night in there is as long as it takes.
+	if _interactive and _world != null and not (_rainbow_factory != null and bool(_rainbow_factory.get("inside"))):
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).

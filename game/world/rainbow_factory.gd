@@ -84,6 +84,8 @@ var _t := 0.0
 var _last_beat := -1
 ## Which beat each press comes down on. By day one after another; the night mixes them (night_presses.gd).
 var order: Array[int] = [0, 1, 2, 3, 4]
+## You are in the pens beside it (night_pens.gd): it is heard and not drawn.
+var aside := false
 var _voice: AudioStreamPlayer3D
 var _groan: AudioStreamPlayer3D
 var _hum: AudioStreamPlayer
@@ -1142,6 +1144,9 @@ func _process(delta: float) -> void:
 	(_rooms["press"] as Node3D).visible = here != "jars" or p.z < 84.0
 	(_rooms["jars"] as Node3D).visible = here in ["press", "jars"] or p.z > 83.0
 	(_rooms["office"] as Node3D).visible = here == "office" or p.z > 30.0
+	if aside:
+		for id: String in _rooms:
+			(_rooms[id] as Node3D).visible = false
 	_t += delta
 	# When she is through and the camera is not yet, the strips would hang right before the lens.
 	var cam := get_viewport().get_camera_3d()

@@ -46,12 +46,14 @@ const LanternJob := preload("res://world/job_lantern.gd")
 const CakeJob := preload("res://world/job_cake.gd")
 const CloudJob := preload("res://world/job_cloud.gd")
 const CelloJob := preload("res://world/job_cello.gd")
+const NightScript := preload("res://world/night_heist.gd")
 var key_job: Node3D
 var hole_job: Node3D
 var lantern_job: Node3D
 var cake_job: Node3D
 var cello_job: Node3D
 var cloud_job: Node3D
+var night: Node3D
 var _jobs: Array[Node3D] = []
 var _phase := -1
 var _way: Marker3D
@@ -102,7 +104,12 @@ func finish(job: StringName) -> void:
 
 
 func calling() -> bool:
-	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2)
+	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight())
+
+
+## Three jobs done and it is dark: it could be tonight.
+func tonight() -> bool:
+	return night != null and _flag(SEEN) and bool(night.call("ready_for_it", _phase))
 
 
 ## The job that is on at this hour.
@@ -129,6 +136,8 @@ func tick(phase: int, day: int) -> void:
 	if _flag(SEEN):
 		for j in _jobs:
 			j.call("tick", phase)
+		if night != null:
+			night.call("tick")
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -170,6 +179,9 @@ func _hang() -> void:
 	for j in _jobs:
 		add_child(j)
 		j.call("setup", self)
+	night = NightScript.new()
+	add_child(night)
+	night.call("setup", self)
 	_call_spot = Marker3D.new()
 	add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
@@ -385,20 +397,29 @@ static func _hide(n: Node3D, on: bool) -> void:
 # --- E ------------------------------------------------------------------------------------------
 
 func offer(p: Vector3) -> String:
+	if night != null and int(night.get("state")) in [1, 2, 3]:
+		return str(night.call("offer", p))
 	for j in _jobs:
 		var said := str(j.call("offer", p))
 		if said != "":
 			return said
-	if not up or _busy or Cinematic.is_playing() or not _flag(SEEN) or _flag(JAR):
+	if not up or _busy or Cinematic.is_playing() or not _flag(SEEN) or p.distance_to(_b(STAND)) >= 2.4:
 		return ""
-	if _story().call("get_var", "her_jar", null) == null:
-		return ""
-	return "put her down" if p.distance_to(_b(STAND)) < 2.4 else ""
+	if not _flag(JAR) and _story().call("get_var", "her_jar", null) != null:
+		return "put her down"
+	return "go tonight" if tonight() else ""
 
 
 func use() -> bool:
-	if offer(player.global_position) == "":
+	var said := offer(player.global_position)
+	if said == "":
 		return false
+	if int(night.get("state")) in [1, 2, 3]:
+		night.call("use")
+		return true
+	if said == "go tonight":
+		night.call("start")
+		return true
 	for j in _jobs:
 		if str(j.call("offer", player.global_position)) != "":
 			j.call("use")

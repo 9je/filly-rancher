@@ -36,6 +36,12 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 | jars | the ones who are only color now; you can take one off the shelf, not all | cello: glass may break and nopony hears |
 | the vent | up and out, one at a time, while the rest wait | cloud: Dash carries two at a time |
 
+**The night runs end to end** (world/night_heist.gd, 2026-12-22; `scenes/test/heist_night_probe.gd`, run with --fixed-fps 60): at night with three jobs done the board offers "go tonight"; the pens, the slide, the presses, the Mayor at her window, then your barn, where those you brought out sleep from then on. The clock stands still inside the works.
+
+**The pens are playable** (world/night_pens.gd; `scenes/test/pens_probe.gd -- --how=careful|greedy --party=0..3 | --none`): twelve stalls, four ponies at a time to the slide, guards who come in greater number as beds go empty, and a red lamp over whoever the factory wants next: sixteen seconds, then her floor opens. The key opens at once (else three loud kicks), the cello covers a kick, the cake sends guards away, the lantern draws their rounds. A bot with everything done loses about one of twelve; with nothing done it has lost two and freed none after two minutes.
+
+Not built yet: coats, jars, the vent (so the cloud job helps nothing yet), parts played as the crew, what happens the morning after (the Mayor comes for tea), and the machine's own end. None of the night has been seen rendered.
+
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
 
 ## The jobs as built (2026-12-22; world/job_*.gd, each with a scenes/test/*_probe.gd that plays it with real keys)
