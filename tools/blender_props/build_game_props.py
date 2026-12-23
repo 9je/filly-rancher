@@ -4428,7 +4428,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_beach.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

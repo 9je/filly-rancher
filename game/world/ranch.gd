@@ -2537,6 +2537,24 @@ func deep_everfree() -> Node3D:
 	return _deep
 
 
+## THE BEACH (world/tide_beach.gd): the toll arch where the river leaves the valley, from Day 3.
+const TideBeachScript := preload("res://world/tide_beach.gd")
+var _beach: Node3D = null
+
+
+func tide_beach() -> Node3D:
+	# The wood first: past x 500 the beach answers for its own ground and passes the rest on.
+	if _beach == null and deep_everfree() != null:
+		_beach = TideBeachScript.new()
+		add_child(_beach)
+		_beach.call("setup", self, player, rnl_world)
+	return _beach
+
+
+func on_the_beach() -> bool:
+	return _beach != null and bool(_beach.get("inside"))
+
+
 ## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
 ## the story opens it yet: enter() stands her in it, leave() puts her back.
 const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
@@ -2663,7 +2681,7 @@ func gray_valley() -> Node:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside")))
+		and not (_deep != null and bool(_deep.get("inside"))) and not on_the_beach()
 
 
 ## She has walked through the root tunnel, one way or the other: the compass and those who follow
@@ -5808,6 +5826,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_CASINO
 	elif _deep != null and bool(_deep.get("inside")):
 		zone = SoundScript.ZONE_WOOD
+	elif on_the_beach():
+		zone = SoundScript.ZONE_SHORE
 	elif _rainbow_factory != null and bool(_rainbow_factory.get("inside")):
 		zone = SoundScript.ZONE_FACTORY
 	elif player != null:
@@ -6489,6 +6509,9 @@ func rare_allowed(data: PonyData) -> bool:
 	# (actors/player/canon_scenes.gd, encounters/canon_spots.gd).
 	if data != null and RnlLayout.active and CanonSpotsScript.has(data.id):
 		return false
+	# Sunset is on the beach (world/beach_story.gd), and nowhere else.
+	if data != null and RnlLayout.active and data.id == &"sunsetshimmer":
+		return false
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
@@ -7009,6 +7032,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	if trick != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.TRICK, 0.4, trick))
 	var door: String = _strays.call("offer", player.global_position) if _strays != null and player != null else ""
+	if door == "" and _beach != null and player != null:
+		door = _beach.get("story").call("offer", player.global_position)
 	if door == "" and _recital != null and player != null:
 		door = _recital.call("offer", player.global_position)
 	if door == "" and _mail_round != null and player != null:
@@ -7234,6 +7259,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _open_house != null and bool(_open_house.call("use")) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
+				or _beach != null and bool(_beach.get("story").call("use")) \
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
@@ -11668,6 +11694,9 @@ func _update_music(zone: StringName) -> void:
 	if music == null:
 		return
 	_music_zone = zone
+	if zone == SoundScript.ZONE_SHORE:
+		music.call("play_context", _beach.get("story").call("tune"))
+		return
 	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
 		music.call("play_context", _deep.get("story").get("tune"))
 		return
@@ -11767,6 +11796,8 @@ func _v1_tick(delta: float) -> void:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 		if deep_everfree() != null:
 			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
+		if tide_beach() != null:
+			_beach.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
