@@ -2037,6 +2037,8 @@ static func wants_joy_hop(penned: bool, hungry: bool, roll: float) -> bool:
 ## THE PONIES QUIETEN (OVERHAUL M6, docs/ROT.md): the story's dread (0 cozy .. 0.22 by Color
 ## Day, more after) set by the ranch. Hops for joy fade with it, and she stands idle longer.
 static var rot := 0.0
+## Under 1 they notice you later: what Fluttershy taught you (world/sick_barn.gd).
+static var kindness := 1.0
 
 
 ## Share of her usual joy left at this rot: all of it when cozy, a tenth by Color Day.
@@ -2254,7 +2256,7 @@ func _notice_radius() -> float:
 	# A skittish pony's sharp eyes (PonyTraits.notice_mult) count where she can see: running
 	# at her, or walking into her view. From behind a walker is as quiet for her as for anypony.
 	var mult := PonyTraitsScript.notice_mult(quirk) if (seen or not sneaking) else 1.0
-	return notice_radius_for(_personality(), sneaking, seen) * mult
+	return notice_radius_for(_personality(), sneaking, seen) * mult * kindness
 
 
 func _sees_player() -> bool:

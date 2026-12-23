@@ -280,7 +280,7 @@ func bed_down() -> void:
 
 
 func _on_floor(at: Vector3) -> Vector3:
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.5, 0), 1))
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.5, 0), 3))
 	return hit.position if not hit.is_empty() else at
 
 

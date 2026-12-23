@@ -11,3 +11,6 @@ Rule: every day brings one new place, pony, trick or twist. A day with nothing n
 5. The other route on a second playthrough.
 
 Order: Everfree and Fluttershy first, whole, then timed. It is the pattern for the rest.
+
+## Built for point 3: ponies you keep
+- **Fluttershy: the sick barn** (world/sick_barn.gd; `scenes/test/sick_barn_probe.gd -- [--from=0..3] [--sloppy]`). Four mornings, four patients, each its own verb: walk round with the bandage and stand still when the ears go back; jump and let the bird go at the very top; the spoon goes in when the beak opens, and up comes somepony's house tag; and one that is only gray, that you sit with. After that wild ponies notice you 15% later and the gray one gets its color back a day at a time. About ten minutes over four days (headless: 6 to 14 s of pure play each, not timed with a person). Not seen rendered.

@@ -329,6 +329,8 @@ INVITED and BROKE IN are merged (branch wt-ways), and the old Color Day reveal i
 
 2026-12-23 00:20: THE HEIST ROUTE HAS ITS END (docs/HEIST.md, "The last night"; `scratchpad/lnp.sh <tag> [--slow] [--sent=..] [--films]`, about a minute). Everything from the first sight to the end can be played headless; none of it has been seen. NEXT without a GPU: the Steward's route (gold ranch, runaways, only Spike left).
 
-2026-12-23 01:00: THE STEWARD'S ROUTE IS WHOLE TOO (docs/REVEAL.md 3). Both routes play headless from first sight to end. Everything since 2026-12-22 evening is unseen and unheard: LOOK AT IT FIRST once the GPU is free.
+2026-12-23 00:15: THE STEWARD'S ROUTE IS WHOLE TOO (docs/REVEAL.md 3). Both routes play headless from first sight to end. Everything since 2026-12-22 evening is unseen and unheard: LOOK AT IT FIRST once the GPU is free.
 
-2026-12-23 01:40: OPEN HOUSE, the days after the heist (docs/HEIST.md); wt-factory merged. The full suite was re-run on 5b29cb0b (scratchpad/suite_slow.txt).
+2026-12-23 00:30: OPEN HOUSE, the days after the heist (docs/HEIST.md); wt-factory merged. The full suite was re-run on 5b29cb0b (scratchpad/suite_slow.txt).
+
+2026-12-23 01:00: THE SICK BARN (docs/FIVE_HOURS.md, "Built for point 3"). Next of the kept favorites, in this order: Trixie, Octavia, Derpy.

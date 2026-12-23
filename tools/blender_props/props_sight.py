@@ -655,6 +655,50 @@ def _():
 
 # --- the Steward's gold (world/gold_ranch.gd) ----------------------------------------------------------
 
+@model("sick_bed")
+def _():
+    """A bed for something small, in Fluttershy's sick barn: half an apple crate, 1.0 x .74, straw heaped in
+    it over the rim, a folded blanket in tint across the foot (+z end). The straw is .34 high."""
+    p = Part("Bed", sharp=40)
+    for s in (-1, 1):
+        p.box("wood_l", (.05, .24, 1.0), (.35 * s, .14, 0), bevel=.014)
+        p.box("wood", (.74, .24, .05), (0, .14, .48 * s), bevel=.014)
+        for z in (-.46, .46):
+            p.box("wood_d", (.09, .32, .09), (.35 * s, .16, z), bevel=.016)
+    p.box("wood_d", (.68, .04, .94), (0, .04, 0), bevel=.01)
+    p.ball("straw", (.33, .13, .46), (0, .24, 0), seg=14, rings=8)
+    rng = random.Random(5)
+    for i in range(34):
+        a, r = rng.uniform(0, 6.283), rng.uniform(.35, 1.0)
+        x, z = math.cos(a) * r * .31, math.sin(a) * r * .43
+        y = .24 + .13 * math.sqrt(max(0, 1 - r * r))
+        p.leaf("straw_d" if i % 3 == 0 else "straw", rng.uniform(.14, .24), .022,
+               M=xf((x, y - .01, z), (rng.uniform(58, 84), math.degrees(a) + rng.uniform(-40, 40), 0)), bend=.2, fold=.05, rows=2)
+    p.box("tint", (.66, .06, .3), (0, .335, .27), rot=(6, 0, 0), bevel=.03)
+    p.box("tint_l", (.64, .05, .27), (.01, .385, .275), rot=(6, 2, 0), bevel=.024)
+    for k in (-1, 1):
+        p.box("cream", (.665, .062, .03), (0, .336, .27 + .1 * k), rot=(6, 0, 0), bevel=.008)
+    return [p]
+
+
+@model("sick_sign")
+def _():
+    """The sign by the barn door: a round-cornered board on one leg, 1.25 high, a pink heart on it with a
+    sticking plaster across. Front +z."""
+    p = Part("Sign", sharp=40)
+    p.box("wood_d", (.09, 1.0, .07), (0, .5, -.02), rot=(0, 0, 2), bevel=.016)
+    p.box("cream", (.72, .6, .06), (0, .95, .03), rot=(0, 0, -3), bevel=.05)
+    M = xf((0, .93, .065), (0, 0, -3))
+    pts = []
+    for i in range(28):
+        t = i / 28 * 2 * math.pi
+        pts.append((.0118 * 16 * math.sin(t) ** 3, .0118 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
+    p.plate("pink", pts[::-1], .035, M=M, bevel=.01)
+    p.box("straw", (.24, .075, .016), (.01, .955, .1), rot=(0, 0, 32), bevel=.007)
+    p.box("cream", (.075, .062, .02), (.01, .955, .102), rot=(0, 0, 32), bevel=.005)
+    return [p]
+
+
 @model("flower_pot")
 def _():
     """What a pony leaves by your door when she has been to see you: a small clay pot, .5 high with its

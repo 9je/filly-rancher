@@ -1406,14 +1406,20 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The Mayor is not the top of it: next morning's letter from L. (and "my sister's order was on time") leaves Luna and Celestia open, as the owner wondered ("ran by mayor mare or maybe celestia/luna").
 - After it, the rainbow stands over Sunny Acres for good. Free play goes on.
 
-## 2026-12-23 (01:00) THE STEWARD'S ROUTE, WHOLE
+## 2026-12-23 (00:15) THE STEWARD'S ROUTE, WHOLE
 - What bits buy is paint, not upgrades: nothing you gild works any better. Each piece costs more than the last. It is the only thing that keeps its color.
 - Runaways are found by their own color on gray ground; hearing works as in the key job (run, walk, creep). The moral choice is E or walking away, and nothing comments on it. Only named ponies run (a stock one has no coat color of her own in the recital's table).
 - Spike leads the way to Sunny Acres, not you: the farmhouse is next door to it, and following you it took four seconds. The long way round is about a minute.
 - The Steward's end is not saved over anything. Continue puts you back on the morning with the door open.
 - The two routes stay apart after the Mayor's office. No way back from Steward to heist yet; letting runaways go only gives color back.
 
-## 2026-12-23 (01:40) AFTER THE MACHINE: SUNNY ACRES IS REAL
+## 2026-12-23 (00:30) AFTER THE MACHINE: SUNNY ACRES IS REAL
 - No second economy: `act_one()` is true again, which gives back the sign, bunting, tags, thank-you gifts and words of Days 1 and 2. The ledger is shut for good.
 - The answer to the Mayor's "Not one pony has ever come back!" is a pony who comes back. Ponies sent before the reveal never do, and nothing says so; the yard is simply empty until you place a new one.
 - wt-factory merged (own sounds, simpler shadows, the back wall and pipes). The pens beside the press hall hear it through the wall (`ear`).
+
+## 2026-12-23 (01:00) THE SICK BARN
+- It starts the morning after she first slept in your pen, never before the deep Everfree. While she is in the barn her body in the pen is hidden, so there is one of her.
+- The house tag in the hen is the crack: the camera goes to it, the music drops, she says one line. The gray one was found by the hill; nopony says which hill.
+- The reward is a feeling, not a number on a card: 0.85 on the distance at which a wild pony notices you.
+- night_heist.gd looked for the barn floor on the terrain layer, so the friends stood 0.29 m deep in the boards; it asks for the building too now.
