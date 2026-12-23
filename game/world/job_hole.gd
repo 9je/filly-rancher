@@ -60,6 +60,7 @@ var _stops: Array = []
 var _lamps: Array[OmniLight3D] = []
 var _her: StageActor
 var _veil: ColorRect
+var _walk: Tween
 var _t := 0.0
 var _beat := 0
 var _known := 0.0
@@ -189,7 +190,7 @@ func _build() -> void:
 		var lamp := GameProps.make(&"ef_lantern")
 		_place.add_child(lamp)
 		var side := -1.0 if i % 2 else 1.0
-		lamp.position = Vector3(2.35 * side, 0, LONG * i + 1.5)
+		lamp.position = Vector3(2.35 * side, 0, LONG * i + 3.5)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.74, 0.42)
 		l.omni_range = 6.4
@@ -218,6 +219,17 @@ func _build() -> void:
 	back.material_override = dark
 	_place.add_child(back)
 	back.position = Vector3(0, 2, -0.1)
+	# Earth, wherever a camera in a corner sees past the cells.
+	var earth := MeshInstance3D.new()
+	var e := BoxMesh.new()
+	e.size = Vector3(8.4, 7.0, whole + 6.0)
+	earth.mesh = e
+	var soil := dark.duplicate() as StandardMaterial3D
+	soil.cull_mode = BaseMaterial3D.CULL_FRONT
+	soil.albedo_color = Color(0.13, 0.065, 0.04)
+	earth.material_override = soil
+	_place.add_child(earth)
+	earth.position = Vector3(0, 2, whole * 0.5)
 	var moon := SpotLight3D.new()
 	moon.light_color = Color(0.6, 0.72, 1.0)
 	moon.light_energy = 2.0
@@ -436,12 +448,23 @@ func _process(delta: float) -> void:
 			_follow(to)
 
 
+## She is put somewhere for a film: whatever walk she was on is over.
+func _stand_her(at: Vector3, toward: Vector3) -> void:
+	if _walk != null and _walk.is_valid():
+		_walk.kill()
+	_her.remove_meta(&"going")
+	_her.global_position = at
+	_her.clip(&"idle")
+	_her.face(toward)
+
+
 func _follow(to: Vector3) -> void:
 	var gap := _p(HOLES[best(through - 1)], 0.02, LONG * through) if through > 0 else to
 	_her.set_meta(&"going", true)
 	_her.clip(&"walk")
 	_her.face(gap)
-	_her.glide([gap, to], 2.4).tween_callback(func() -> void:
+	_walk = _her.glide([gap, to], 2.4)
+	_walk.tween_callback(func() -> void:
 		_her.remove_meta(&"going")
 		_her.clip(&"idle")
 		_her.face(_p(0, 0, LONG * (through + 1))))
@@ -774,10 +797,7 @@ func _not_ours() -> void:
 	var cin := Cinematic.shared(get_tree())
 	player.visible = false
 	if _her != null:
-		_her.create_tween().kill()
-		_her.global_position = _p(0.9, 0.02, z + 2.6)
-		_her.clip(&"idle")
-		_her.face(_p(-0.95, 0, z + 0.4))
+		_stand_her(_p(0.9, 0.02, z + 2.9), _p(-0.95, 0, z + 0.4))
 	var shots: Array = [
 		# In through the hole, and it goes on. It should not.
 		{"from": _p(HOLES[best(1)], 1.5, z - 0.9), "to": _p(HOLES[best(1)] - 0.3, 1.5, z + 1.4), "look": _p(0, 1.2, z + 5.0), "time": 3.4, "fov": 56.0},
@@ -788,7 +808,7 @@ func _not_ours() -> void:
 		shots.append({"time": 4.0, "fov": 32.0, "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f := _her.face_point()
-				return {"from": f + Vector3(-0.9, 0.0, -2.5), "look": f},
+				return {"from": f + Vector3(-1.2, 0.0, -1.9), "look": f},
 			"call": func() -> void: board.call("_after", 1.1, func() -> void: _her.speak("maudpie/hole_almost", "She was almost out.", cin))})
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
@@ -816,10 +836,7 @@ func _at_the_end() -> void:
 		tw.tween_property(glow, "light_color", c, 0.45)
 	ranch.call("_place_player", _p(x - 0.7, 0.05, z - 1.7), PI)
 	if _her != null:
-		_her.remove_meta(&"going")
-		_her.global_position = _p(x + 0.35, 0.02, z - 1.8)
-		_her.clip(&"idle")
-		_her.face(_p(x, 0, z))
+		_stand_her(_p(x + 0.35, 0.02, z - 1.8), _p(x, 0, z))
 	var shots: Array = [
 		{"from": _p(-1.7, 1.9, z - 4.5), "to": _p(-1.2, 1.7, z - 3.9), "look": _p(x, 1.2, z), "time": 3.6, "fov": 50.0}]
 	if not alone:
@@ -834,9 +851,11 @@ func _at_the_end() -> void:
 	_place.add_child(lid)
 	GameProps.tint(lid, Color(0.6, 0.57, 0.62))
 	lid.visible = false
-	shots.append({"from": _p(x - 1.5, 1.5, z - 3.0), "look": _p(x, 1.0, z), "time": 2.6, "fov": 46.0,
+	shots.append({"from": _p(x * 0.35, 1.5, z - 3.4), "look": _p(x, 1.0, z), "time": 2.6, "fov": 42.0,
 		"call": func() -> void:
-			player.visible = true
+			player.visible = false
+			if _her != null:
+				_her.visible = false
 			lid.visible = true
 			lid.position = Vector3(x, 0, z - 1.1)
 			var push := lid.create_tween()

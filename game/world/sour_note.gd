@@ -285,7 +285,10 @@ func _after(secs: float, f: Callable) -> void:
 
 
 func _face(side: float, secs: float, f: Callable, back := 2.7) -> Dictionary:
-	return {"time": secs, "fov": 33.0, "dof": "look", "ease": "hold", "call": f,
+	return {"time": secs, "fov": 33.0, "dof": "look", "ease": "hold",
+		"call": func() -> void:
+			player.visible = false
+			f.call(),
 		"setup": func() -> Dictionary:
 			var at := _her().face_point()
 			var b := Basis(Vector3.UP, _cellist.global_rotation.y + PI)
@@ -378,17 +381,17 @@ func _draw_strings() -> void:
 	var near := clampf(1.0 - absf(d) * 1.6, 0.0, 1.0)
 	for who in 2:
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		var col := Color(1.0, 0.82, 0.36) if who == 0 else Color(0.78, 0.5, 1.0).lerp(Color(1.0, 0.82, 0.36), near * near)
+		var col := Color(1.0, 0.62, 0.05) if who == 0 else Color(0.5, 0.12, 0.95).lerp(Color(1.0, 0.62, 0.05), near * near * near)
 		var waves := 3.0 + (d * 2.6 if who == 1 else 0.0)
 		for i in 61:
 			var u := i / 60.0
-			var amp := 0.17 * sin(PI * u)
+			var amp := 0.24 * sin(PI * u)
 			var y := amp * sin(TAU * waves * u - _t * 7.0 * (1.0 + (d * 0.5 if who == 1 else 0.0)))
-			var p := _strings_at + right * (u - 0.5) * 2.3 + up * y
+			var p := _strings_at + right * (u - 0.5) * 2.6 + up * y
 			im.surface_set_color(col)
-			im.surface_add_vertex(p + up * 0.022)
+			im.surface_add_vertex(p + up * 0.036)
 			im.surface_set_color(col)
-			im.surface_add_vertex(p - up * 0.022)
+			im.surface_add_vertex(p - up * 0.036)
 		im.surface_end()
 
 
@@ -398,6 +401,8 @@ func _in_tune(at: Vector3) -> void:
 	SceneSound.play(ranch, &"okay_sparkle", -14.0)
 	rec.call("_twinkle", at, 9, 0.9, Color(1.0, 0.85, 0.4))
 	_her().express(&"deadpan_warm", 0.2)
+	if k == (VANE_NOTES.size() if state == VANE else 4) - 1:
+		_cellist.call("play", false)
 
 
 # --- every frame --------------------------------------------------------------------------------------------------------
@@ -446,8 +451,18 @@ func _play(shots: Array, where: Vector3) -> void:
 		for w: String in ["from", "to"]:
 			if s.get(w) is Vector3:
 				cams.append(s[w])
-	var hidden := StageActor.clear_view(ranch, cams, where + Vector3(0, 0.8, 0), [self, rec, player])
+	var hidden := StageActor.clear_set(ranch, where, 24.0)
+	hidden.append_array(StageActor.clear_view(ranch, cams, where + Vector3(0, 0.8, 0), [self, rec, player]))
+	# Nor anypony else's ring on the grass.
+	var rings: Array[Node3D] = []
+	for d: Node3D in ranch.find_children("*", "Decal", true, false):
+		if d.visible and not is_ancestor_of(d) and d.global_position.distance_to(where) < 20.0:
+			d.visible = false
+			rings.append(d)
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	for d in rings:
+		if is_instance_valid(d):
+			d.visible = true
 	StageActor.restore_set(hidden)
 
 
@@ -457,6 +472,14 @@ func _key(a: StringName) -> String:
 
 func _stand(at: Vector3, toward: Vector3) -> void:
 	rec.call("_stand_player", at, toward)
+	player.visible = true
+	# Whole, whatever her own camera made of her just before (camera_rig.gd _update_subject_fade; it is
+	# asleep while a film has her).
+	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
+	if rig != null:
+		rig.set("_subject_fade", -1.0)
+	for m: Node in player.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).set_instance_shader_parameter(&"dither_fade", 1.0)
 
 
 func _done_for_today() -> void:
@@ -489,13 +512,13 @@ func _vane() -> void:
 			_story().call("set_flag", "tune_met")
 			_her().express(&"deadpan", 0.1)
 			_after(0.5, func() -> void: _speak("hen", "That hen has been flat all week."))),
-		{"from": _s(HEN + Vector3(-1.5, 2.0, 5.6)), "to": _s(HEN + Vector3(-1.5, 2.0, 5.6)), "look": _s(HEN + Vector3(-0.9, 1.75, 0)), "ease": "hold", "time": 600.0, "fov": 44.0, "dof_amount": 0.0,
+		{"from": _s(HEN + Vector3(-1.2, 2.1, 6.2)), "to": _s(HEN + Vector3(-1.2, 2.1, 6.2)), "look": _s(HEN + Vector3(-0.8, 1.9, 0)), "ease": "hold", "time": 600.0, "fov": 44.0, "dof_amount": 0.0,
 			"until": func() -> bool: return _over,
 			"caption": "%s  %s  turn her till they are one" % [_key(&"move_left"), _key(&"move_right")],
 			"call": func() -> void:
-				_stand(_s(HEN + Vector3(-0.05, 0, 0.95)), at)
+				_stand(_s(HEN + Vector3(1.15, 0, 0.1)), at)
 				_cellist.call("play", true)
-				_string_up(top + Vector3(0, 1.0, 0))
+				_string_up(_s(HEN + Vector3(-0.8, 3.0, 0.4)))
 				_her_note = _tone("bow", -9.0)
 				_its_note = _tone("squeal", -13.0)
 				_her_note.play()
@@ -609,13 +632,13 @@ func _jug_day() -> void:
 		_face(-0.8, 3.6, func() -> void:
 			_her().express(&"deadpan", 0.1)
 			_after(0.5, func() -> void: _speak("jugs", "I cannot find four ponies in tune."))),
-		{"from": _s(BENCH + Vector3(0.75, 1.75, 4.2)), "to": _s(BENCH + Vector3(0.75, 1.75, 4.2)), "look": _s(BENCH + Vector3(0.55, 0.95, 0)), "ease": "hold", "time": 600.0, "fov": 42.0, "dof_amount": 0.0,
+		{"from": _s(BENCH + Vector3(0.75, 1.85, 4.9)), "to": _s(BENCH + Vector3(0.75, 1.85, 4.9)), "look": _s(BENCH + Vector3(0.6, 1.2, 0)), "ease": "hold", "time": 600.0, "fov": 42.0, "dof_amount": 0.0,
 			"until": func() -> bool: return _over,
 			"caption": "hold  %s  pour, let go when they are one" % _key(&"interact"),
 			"call": func() -> void:
 				_to_jug()
 				_cellist.call("play", true)
-				_string_up(at + Vector3(0, 1.95, 0))
+				_string_up(_s(BENCH + Vector3(0.1, 2.3, -0.2)))
 				_her_note = _tone("bow", -9.0)
 				_its_note = _tone("jug", -60.0)
 				_pour = _tone("pour", -12.0)

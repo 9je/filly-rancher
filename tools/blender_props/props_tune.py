@@ -64,3 +64,21 @@ def _():
     p = Part("Water")
     p.lathe("tint", [(0, 0), (.12, 0), (.152, .06), (.156, .97), (.15, 1.0), (.0, 1.0)], 22)
     return [p]
+
+
+@model("moved_sign")
+def _():
+    """What Sunny Acres leaves on a step: a stake, a cheerful board .5 wide, a sun over two hills, an arrow. No words. It faces -z."""
+    p = Part("Sign")
+    p.beam("wood_l", (0, 0, .03), (.01, .62, .03), .055, .055)
+    p.plate("violet", round_rect(.6, .44, .09), .035, (0, .72, .0), (0, 0, 3), bevel=.012)
+    p.plate("sky", round_rect(.52, .36, .07), .04, (0, .72, -.008), (0, 0, 3), bevel=.01)
+    M = (0, 0, 3)
+    p.disc("sun", .085, .02, (.0, .745, -.035), (90, 0, 0), seg=18)
+    for k in range(9):
+        a = math.radians(-10 + 25 * k)
+        p.box("sun", (.05, .018, .012), (.0 + .125 * math.cos(a), .745 + .125 * math.sin(a), -.034), (0, 0, math.degrees(a)), bevel=.003)
+    p.plate("leaf_l", [(-.25, -.13), (.05, -.13), (.02, -.03), (-.08, .0), (-.18, -.02)], .02, (0, .71, -.04), M, bevel=.006)
+    p.plate("leaf", [(-.02, -.14), (.25, -.13), (.24, -.05), (.13, .0), (.03, -.05)], .02, (0, .71, -.05), M, bevel=.006)
+    p.plate("red", [(-.17, .03), (.05, .03), (.05, .08), (.17, .0), (.05, -.08), (.05, -.03), (-.17, -.03)], .03, (0, .42, .0), (0, 0, -4), bevel=.008)
+    return [p]

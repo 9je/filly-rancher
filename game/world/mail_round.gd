@@ -197,6 +197,9 @@ func _at_wall() -> bool:
 func _open() -> bool:
 	if _day < FIRST_DAY:
 		return false
+	# She has a sack of her own today (dead_letters.gd).
+	if done() and not sent_off() and ranch.get("_dead") != null and bool(ranch.get("_dead").call("has_her")):
+		return false
 	return _phase == WorldStateScript.Phase.DAY or _phase == WorldStateScript.Phase.DUSK and not done()
 
 

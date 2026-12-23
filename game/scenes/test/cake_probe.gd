@@ -116,3 +116,5 @@ func _snap(called: String) -> void:
 	img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 	img.save_jpg(out.path_join("%03d_%s.jpg" % [shot, called]), 0.9)
 	shot += 1
+	# Back into the frame: a key pressed after the drawing is nopony's "just pressed".
+	await process_frame
