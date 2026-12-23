@@ -634,6 +634,21 @@ def _():
     return [p]
 
 
+@model("ap_ramp")
+def _():
+    """A gangplank with cleats, 2.3 long and 1.2 wide, going up .62 toward +x; its low end at the origin."""
+    p = Part("Ramp")
+    a = math.degrees(math.atan2(.62, 2.15))
+    for k in range(3):
+        p.box("plank_d" if k == 1 else "plank", (2.26, .07, .385), (1.075, .29, -.4 + k * .4), (0, 0, a), bevel=.015)
+    for k in range(5):
+        x = .25 + k * .42
+        p.box("wood_d", (.07, .05, 1.16), (x, x * .62 / 2.15 + .035, 0), (0, 0, a), bevel=.01)
+    hit = Part("Hit")
+    hit.box("plank", (2.26, .1, 1.2), (1.075, .275, 0), (0, 0, a), bevel=0)
+    return [p, hit]
+
+
 @model("ap_tank")
 def _():
     """A tank car: a long drum to walk along (its top at 3.5), rainbow dried round the tap."""
@@ -648,10 +663,12 @@ def _():
         p.lathe("iron", [(1.185, -.07), (1.225, -.05), (1.225, .05), (1.185, .07)], 22, M=xf((x, 2.3, 0), (0, 0, 90)))
     for x in (-3.0, 3.0):
         p.box("iron_d", (.4, .5, 2.0), (x, 1.35, 0), bevel=.04)
-    p.lathe("white", [(.5, 0), (.52, .32), (.4, .42), (0, .46)], 16, (0, 3.36, 0))
-    for k in range(2):
-        for s in (-1, 1):
-            p.box("plank", (3.3, .06, .34), (s * 2.25, 3.5, -.2 + k * .4), bevel=.015)
+    p.lathe("white", [(.5, 0), (.52, .32), (.4, .42), (0, .46)], 16, (0, 3.09, 0))
+    for s in (-1, 1):
+        for k in range(4):
+            p.box("plank", (3.3, .06, .38), (s * 2.25, 3.5, -.63 + k * .42), bevel=.015)
+        for x in (.9, 3.5):
+            p.box("iron_d", (.14, .16, 1.6), (s * x, 3.41, 0), bevel=.015)
     sunface(p, (0, 2.35, 1.2), .66)
     sunface(p, (0, 2.35, -1.2), .66, (0, 180, 0))
     # The tap, and what has run from it.
@@ -662,8 +679,7 @@ def _():
         n = [.35, .5, .42, .62, .38, .46][k]
         p.tube(c, [(x, 1.13, 1.27), (x, 1.13 - n * .5, 1.285), (x, 1.13 - n, 1.28)], (.04, .055), 6, 1, .5)
     hit = Part("Hit")
-    hit.box("plank", (8.1, .5, 1.3), (0, 3.28, 0), bevel=0)
-    hit.box("plank", (1.0, .44, .9), (0, 3.6, 0), bevel=0)
+    hit.box("plank", (8.1, .5, 1.9), (0, 3.28, 0), bevel=0)
     return [p, hit]
 
 

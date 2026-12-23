@@ -1,6 +1,8 @@
 # Appleloosa (area 2, bought with bits)
 
-Pattern: docs/AREA_EVERFREE.md. Target 15 to 25 min, to be timed.
+Pattern: docs/AREA_EVERFREE.md. Target was 15 to 25 min; timed by the bot (docs line below).
+
+**Sound.** Its own zone (sound.gd ZONE_DESERT, bed_desert): dry wind and heat, none of the valley's birds. The street has the market's tune, the duel is silent, the chase has the chase's, and after the scooter there is only wind (apple_story.gd tune()).
 
 **How you get in.** From Day 4 a pink train stands at Ponyville's old station. A ticket is bought once (600 bits), then every ride is free. You take a window seat: the valley really slides past, the hill's tunnel goes over you, and it is orange when it ends. About 30 s, skippable. The town goes up a piece a frame as you come near the station. Same way home.
 

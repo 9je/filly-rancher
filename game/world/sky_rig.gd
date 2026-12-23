@@ -802,6 +802,19 @@ const DESERT_DUSK := {
 func set_desert(k: float, hour := 0.0) -> void:
 	_desert = clampf(k, 0.0, 1.0)
 	_desert_hour = clampf(hour, 0.0, 1.0)
+	# The town is one street: two squares of shadow do, and a quarter fewer draws.
+	if _sun != null and (_desert >= 1.0) != _sun.has_meta(&"desert_was"):
+		if _desert >= 1.0:
+			_sun.set_meta(&"desert_was", [_sun.directional_shadow_mode, _sun.directional_shadow_split_1, _sun.directional_shadow_max_distance])
+			_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			_sun.directional_shadow_split_1 = 0.22
+			_sun.directional_shadow_max_distance = minf(_sun.directional_shadow_max_distance, 90.0)
+		else:
+			var was: Array = _sun.get_meta(&"desert_was")
+			_sun.directional_shadow_mode = was[0]
+			_sun.directional_shadow_split_1 = was[1]
+			_sun.directional_shadow_max_distance = was[2]
+			_sun.remove_meta(&"desert_was")
 	_write_to_scene()
 
 

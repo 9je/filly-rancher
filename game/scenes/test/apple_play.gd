@@ -315,16 +315,18 @@ func _roofs() -> void:
 		# The gaps, the way up off the flat, the hump on the tank.
 		if in_car > (3.0 if kind == &"ap_tank" else 3.6) and not flat and i < 10:
 			jump = true
-		if flat and (absf(in_car - 1.6) < 0.5 or in_car > 2.1 or in_car < -4.0):
-			jump = true
-		if kind == &"ap_tank" and in_car > -1.6 and in_car < -0.7:
+		if flat and (in_car > 3.5 if p.y > 2.4 else absf(in_car - 1.6) < 0.5 or in_car < -4.0):
 			jump = true
 		var want := Vector3(1.6, 0, z - p.z)
 		rig.call("reset_look", atan2(-want.x, -want.z))
 		# Not into the steam.
 		var steam := i in [3, 6, 9] and in_car > -2.6 and in_car < 0.0 and (bool(chase.call("steam_on")) or fmod(float(chase.get("_vent_t")), 3.2) > 2.7)
 		hold(&"move_forward", not steam)
+		if "--jumps" in OS.get_cmdline_user_args() and car == 8 and Engine.get_physics_frames() % 6 == 0:
+			mark("  at %.2f %.2f %.2f v %.1v %s" % [p.x - 83.2, p.y, p.z, player.velocity, player.is_on_floor()])
 		if jump and player.is_on_floor():
+			if "--jumps" in OS.get_cmdline_user_args():
+				mark("jump at %.2f y %.2f z %.2f v %s" % [p.x / 10.4, p.y, p.z, player.velocity])
 			ev.press(&"jump")
 			await physics_frame
 			await physics_frame

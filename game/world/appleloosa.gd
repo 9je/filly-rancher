@@ -1099,7 +1099,7 @@ func _ride_home() -> void:
 	_sit()
 	var home := Vector3(PARKED - 5.0, RAIL_Y, RAIL_Z)
 	var shots: Array = [
-		{"from": O + Vector3(-24.0, 2.6, -39.5), "to": O + Vector3(-22.0, 3.0, -40.2), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.6, "fov": 60.0, "dof_amount": 0.0,
+		{"from": O + Vector3(-24.0, 2.6, -39.5), "to": O + Vector3(-22.0, 3.0, -40.2), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.0, "fov": 60.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				story.call("snd", "whistle", train.global_position, -2.0, 40.0)
 				_roll(4.4, 2.0, 11.0)},

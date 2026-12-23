@@ -34,6 +34,7 @@ var _hop := 0.0
 var _u := 0.0
 var _beam_t := 0.0
 var _pushes := 0
+var _chased := 0.0
 var _throw_t := 0.0
 ## Things on the rails, and over the roofs: {n, z, k...}
 var things: Array[Dictionary] = []
@@ -68,12 +69,20 @@ func pieces() -> Array[Callable]:
 			if story.CARS[i] != &"ap_flat":
 				continue
 			var flat: Node3D = cars[i]
-			# A way up: off the deck, on to the cases, on to the next roof.
-			for r: Vector3 in [Vector3(-3.4, 1.59, 0.75), Vector3(3.5, 3.03, -0.66), Vector3(2.4, 1.59, 0.75)]:
+			# A way up: off the deck, on to the cases, on to the next roof. The last step is two crates
+			# wide, one of them on a stack, and low enough to be sure of.
+			for r: Array in [[Vector3(-3.4, 1.59, 0.75), 1.0], [Vector3(2.4, 1.59, 0.75), 1.0], [Vector3(3.5, 2.93, -0.66), 0.775],
+					[Vector3(3.5, 2.93, 0.31), 0.775], [Vector3(3.5, 1.55, 0.31), 0.9], [Vector3(3.5, 2.27, 0.31), 0.9]]:
 				var c := GameProps.make(&"crate")
 				flat.add_child(c)
-				c.position = r
+				c.position = r[0]
+				c.scale.y = r[1]
 				town.solid(c, LayersScript.PROPS)
+			# And a gangplank up to it: a run at a step this narrow went clean over it.
+			var up := GameProps.make(&"ap_ramp")
+			flat.add_child(up)
+			up.position = Vector3(0.96, 2.655, -0.66)
+			town.solid(up, LayersScript.PROPS)
 			story.call("_hard", flat, false)
 		for i in VENTS:
 			var v := GameProps.make(&"ap_vent")
@@ -136,6 +145,7 @@ func begin() -> void:
 	_u = 0.35
 	_beam_t = 1.0
 	_pushes = 0
+	_chased = 0.0
 	_throw_t = 3.4
 	_clear()
 	town.on_line(true)
@@ -215,7 +225,9 @@ func _cart(delta: float) -> void:
 			story.call("snd", "knock", handcar.global_position, -8.0, 8.0)
 	_rock(_beam_t * 2.0 - 1.0)
 	_u = maxf(0.0, _u - 0.20 * delta)
-	gap = clampf(gap - lerpf(-3.4, 4.2, _u) * delta, 0.0, START_GAP + 20.0)
+	# Nopony chases it for ever: past three quarters of a minute the grade is with you.
+	_chased += delta
+	gap = clampf(gap - (lerpf(-3.4, 4.2, _u) + 4.5 * clampf((_chased - 40.0) / 25.0, 0.0, 1.0)) * delta, 0.0, START_GAP + 20.0)
 	# The other rails.
 	if _hop <= 0.0:
 		var want := track
@@ -353,8 +365,8 @@ func _put_on(i: int) -> void:
 	var cars: Array = story.get("cars")
 	var p: Vector3 = (cars[i] as Node3D).global_position + Vector3(-2.6 if i > 0 else -1.6, 3.95, 0)
 	if story.CARS[i] == &"ap_flat":
-		p.y = cars[i].global_position.y + 1.4
-		p.z += 0.7
+		p.y = cars[i].global_position.y + 2.75
+		p.z -= 0.6
 	elif story.CARS[i] == &"ap_tank":
 		p.y -= 0.2
 	town.get("ranch").call("_place_player", p, -PI * 0.5)
@@ -588,6 +600,7 @@ func _ending() -> void:
 	dark.queue_free()
 	line.set("v", 0.0)
 	_front_v = 0.0
+	story.call("_loop", "", 0.0)
 	_done()
 
 
