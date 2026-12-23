@@ -149,7 +149,7 @@ func _physics_process(delta: float) -> void:
 			turned.emit(false)
 		_warned = warn
 	# How far up it lately was: that dries, slowly.
-	_wet = maxf(level + 0.05, _wet - delta * 0.055)
+	_wet = maxf(level + 0.05, _wet - delta * 0.012)
 	if wall_h > 0.0:
 		_wet = maxf(_wet, wall_level if wall_z < 60.0 else _wet)
 	_show()
@@ -190,7 +190,7 @@ func _sweep(delta: float) -> void:
 	if l.z < 34.0:
 		return
 	var y := level
-	if wall_h > 0.0 and l.z > wall_z + 0.5:
+	if wall_h > 0.0 and l.z > wall_z + 0.5 and l.z > 41.0:
 		y = maxf(y, wall_level + 1.0)
 	var deep := y - l.y
 	if deep > FLOATS and (player.is_on_floor() or deep > FLOATS + 0.35):

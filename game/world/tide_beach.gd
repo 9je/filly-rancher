@@ -241,6 +241,31 @@ func _solid(n: Node3D, layer: int, skip: Array = []) -> void:
 		mi.add_child(body)
 
 
+## A few corners of the valley's own ground stand up into the culvert behind the cliff: pushed down
+## out of it, in the mesh that is already on the card.
+func _ground_out_of_the_way() -> void:
+	var ground := (rnl as Node).get_node_or_null(^"Ground")
+	if ground == null:
+		return
+	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		var mesh := mi.mesh as ArrayMesh
+		if mesh == null or not (mi.global_transform * mi.get_aabb()).intersects(AABB(MOUTH + Vector3(3, -1, -20), Vector3(28, 5, 26))):
+			continue
+		for s in mesh.get_surface_count():
+			var vs: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			var packed := bool(mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			var low := PackedByteArray()
+			low.resize(2 if packed else 4)
+			if not packed:
+				low.encode_float(0, mesh.get_aabb().position.y)
+			var xf := mi.global_transform
+			for i in vs.size():
+				var w := xf * vs[i]
+				if w.x > MOUTH.x + 3.0 and w.x < MOUTH.x + 31.0 and absf(w.z - MOUTH.z + 8.0) < 14.0 \
+						and _under_hill(Vector2(MOUTH.z - w.z - 16.0, w.x - MOUTH.x - 28.0)) < 4.4:
+					mesh.surface_update_vertex_region(s, i * (8 if packed else 12) + (2 if packed else 4), low)
+
+
 ## One copy: its first mouth's foot at `foot` (world), running east.
 func _stand_tunnel(on: Node3D, foot: Vector3) -> void:
 	var t := GameProps.make(&"bch_tunnel")
@@ -425,7 +450,8 @@ func _process(_delta: float) -> void:
 	_plug_mat.albedo_color.a = 0.0 if inside else 1.0 - smoothstep(0.03, 0.12, z)
 	_plug.visible = _plug_mat.albedo_color.a > 0.01
 	for n in _outs:
-		n.visible = z <= 0.0
+		# (Its shadow stays: no sun comes in between the stones.)
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if z <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if z > 0.0:
 		_light()
 	elif _lit:
@@ -534,7 +560,7 @@ func _begin() -> void:
 	root.global_rotation = Vector3(0, PI * 0.5, 0)
 	_rng.seed = 7
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
-	_steps = [_sky, _build_ground, _build_solid, _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees,
+	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid, _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees,
 		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks, _stacks, _umbrellas,
 		_wreck, _whale, _pipe, _color]
 	_steps.append_array(tide.call("pieces"))

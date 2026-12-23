@@ -27,7 +27,8 @@ void vertex() {
 	crest = 0.0;
 	if (open_sea > 0.5) {
 		float y = shore_o.y + sea;
-		float dz = p.y - wall.x + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6;
+		// Its two ends are ahead of its middle: she sees it on both sides of her.
+		float dz = p.y - wall.x + 24.0 * smoothstep(8.0, 34.0, abs(p.x - who[0].x)) + sin(p.x * 0.11) * 2.0 + sin(p.x * 0.31 + TIME) * 0.6;
 		y = mix(y, shore_o.y + wall.z, smoothstep(-1.5, 3.5, dz) * step(0.01, wall.y));
 		float hump = wall.y * smoothstep(-3.6, 0.0, dz) * (1.0 - smoothstep(0.0, 13.0, dz));
 		crest = wall.y > 0.01 ? smoothstep(-3.6, -0.4, dz) * (1.0 - smoothstep(1.2, 6.0, dz)) : 0.0;

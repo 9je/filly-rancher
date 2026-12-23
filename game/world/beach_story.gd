@@ -42,6 +42,7 @@ const PATS := 3
 const KEEP := Vector4(-17.0, 26.6, 9.4, 7.3)
 const SPRING := 0.90
 const LOWEST_AT := -6.6
+const MOON_NAME := Vector2(-16.4, 37.6)
 const TAG_AT := Vector2(3.4, 252.3)
 
 var beach: Node3D
@@ -136,12 +137,16 @@ func tune() -> StringName:
 
 func tick(_phase: int, day: int) -> void:
 	_day = day
+	if is_open() and _board != null and not _busy:
+		# (A save was read after the board went up.)
+		_board.queue_free()
+		_board = null
 	if not is_open() and day >= FROM_DAY and not Cinematic.is_playing():
 		_call_her()
 	if flag("beach_done") and not flag("beach_hers") and not bool(beach.get("inside")) and not Cinematic.is_playing() \
 			and (flag("beach_laid") or day > int(get_v("beach_day", 0))):
 		var p := player.global_position
-		if Vector2(p.x - 121.0, p.z + 3.0).length() < 16.0 or flag("beach_laid") and p.x > 90.0 and absf(p.z + 9.0) < 26.0:
+		if p.x < 127.0 and Vector2(p.x - 121.0, p.z + 3.0).length() < 16.0 or flag("beach_laid") and p.x > 90.0 and p.x < 127.0 and absf(p.z + 9.0) < 26.0:
 			_give_her()
 
 
@@ -203,7 +208,8 @@ func _open_board() -> void:
 				var tw := b.create_tween()
 				tw.tween_interval(0.7)
 				tw.tween_callback(_snd.bind("sluice", b.global_position + Vector3(0, 2, 0), 3.0))
-				tw.tween_property(b, "position:y", b.position.y + 3.75, 2.3).set_trans(Tween.TRANS_SINE)},
+				tw.tween_property(b, "position:y", b.position.y + 3.72, 2.3).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(b, "scale:y", 0.24, 2.3).set_trans(Tween.TRANS_SINE)},
 	], {"freeze": [player], "host": ranch})
 	b.queue_free()
 	_busy = false
@@ -296,7 +302,7 @@ func pieces() -> Array[Callable]:
 		PonyVisuals.order(load("res://data/ponies/%s.tres" % who()) as PonyData)
 		for id: String in ["home_tag", "bch_moon_tag", "bch_hat", "bch_crab", "bch_bank", "bch_case", "bch_castle"]:
 			GameProps.make(StringName(id)).free(),
-		_lay_camp, _lay_rows, _lay_names, _stand_her, func() -> void:
+		_lay_camp, _lay_rows, _lay_prints, _lay_names, _stand_her, func() -> void:
 			_laid = true
 			lay()]
 
@@ -328,6 +334,30 @@ func _lay_camp() -> void:
 		GameProps.tint(_put(&"bch_hat", Vector2(-22.2 - 0.62 * (i % 4), 18.6 + 0.62 * (i / 4)), i * 0.8, 0.95), HATS[i % 4])
 	for i in 4:
 		GameProps.tint(_put(&"bch_case", Vector2(-24.6, 21.4 + 0.75 * i), PI * 0.5 + 0.04 * i, 1.0), [Color(0.86, 0.42, 0.36), Color(0.36, 0.62, 0.70), Color(0.92, 0.74, 0.36), Color(0.56, 0.46, 0.72)][i])
+
+
+## Somepony walks from the arch to the water and back, over and over.
+func _lay_prints() -> void:
+	var c := Curve2D.new()
+	for q: Vector2 in [Vector2(-3.0, 7.0), Vector2(-5.0, 16.0), Vector2(-6.6, 28.0), Vector2(-9.5, 38.0), Vector2(-13.6, line_at(-14.6, -0.7) - 1.6)]:
+		c.add_point(q, Vector2(0.4, -3.0), Vector2(-0.4, 3.0))
+	var mm: Array = []
+	for side: float in [-0.55, 0.45]:
+		var s := 0.0
+		while s < c.get_baked_length() - 1.0:
+			var a := c.sample_baked(s)
+			var d := (c.sample_baked(s + 0.7) - a).normalized() * (1.0 if side > 0.0 else -1.0)
+			var q := a + d.orthogonal() * absf(side) + Vector2(sin(s * 1.7), cos(s)) * 0.12
+			var up := Vector3(float(beach.call("h", q.x - 0.5, q.y)) - float(beach.call("h", q.x + 0.5, q.y)), 1.0, float(beach.call("h", q.x, q.y - 0.5)) - float(beach.call("h", q.x, q.y + 0.5))).normalized()
+			var f := Vector3(d.x, 0, d.y)
+			f = (f - up * f.dot(up)).normalized()
+			mm.append(Transform3D(Basis(up.cross(f), up, f), Vector3(q.x, float(beach.call("h", q.x, q.y)) + 0.025, q.y)))
+			s += 1.45
+	var src := GameProps.make(&"bch_print")
+	var mi := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mi.set_surface_override_material(0, beach.call("_toon", Color(0.66, 0.47, 0.31)))
+	beach.call("_many", mi.mesh, mi, mm, 60.0)
+	src.free()
 
 
 ## Where a tag lies: column, row.
@@ -540,7 +570,7 @@ func _process(delta: float) -> void:
 	var near := her != null and her.visible and _here(her).distance_to(q) < 7.5
 	match step:
 		Step.HELLO:
-			if near:
+			if _here(her).distance_to(q) < 9.5:
 				_meet()
 		Step.FIRST:
 			if finds.is_empty() and load_.is_empty() and near:
@@ -832,7 +862,7 @@ func _carry(delta: float) -> void:
 		var n: Node3D = l.n
 		n.global_position = (l.from as Vector3).lerp(to, l.t) + Vector3(0, sin(PI * float(l.t)) * 0.7, 0)
 		var s := n.scale
-		n.global_basis = (b * Basis(Vector3.UP, PI + 0.3 * i) * Basis(Vector3.RIGHT, -1.15 if l.kind in [&"tag", &"moon"] else 0.0)).scaled(s)
+		n.global_basis = (b * (Basis(Vector3.UP, 0.12 - 0.25 * i) * Basis(Vector3.RIGHT, -0.42) if l.kind in [&"tag", &"moon"] else Basis(Vector3.UP, PI + 0.3 * i))).scaled(s)
 
 
 ## At the rows: down they go, and she has a word for each.
@@ -1462,14 +1492,14 @@ func _ashore() -> void:
 func _ask(made_it := true) -> void:
 	_busy = true
 	await get_tree().create_timer(0.9).timeout
-	var you := Vector2(-8.0, 36.0)
+	var you := Vector2(-6.7, 36.9)
 	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, Vector2(-11.0, 34.0)))
 	_her_at(Vector2(-10.4, 34.4), you)
 	await _scene([
 		_close(0.7, 2.6, 34.0, 3.2, func() -> void:
 			her.express(&"laugh" if made_it else &"happy", 0.1)
 			_after(0.2, func() -> void: say("ran" if made_it else "likes", "You outran the sea!" if made_it else "It likes you."))),
-		{"from": _w(you + Vector2(1.4, 2.6), 1.8), "to": _w(you + Vector2(1.2, 2.2), 1.7), "look": _w(you + Vector2(-1.2, -0.8), 1.1), "time": 2.6, "fov": 42.0,
+		{"from": _w(you + Vector2(2.4, 0.6), 1.9), "to": _w(you + Vector2(2.1, 0.4), 1.8), "look": _w(you + Vector2(-2.6, -1.6), 1.1), "time": 2.6, "fov": 42.0,
 			"call": func() -> void: her.express(&"shy", 0.5)},
 		_close(-0.6, 2.3, 32.0, 5.6, func() -> void:
 			say("moon", "Was there one with a moon on it?")
@@ -1496,7 +1526,7 @@ func _lay_moon() -> void:
 	_moon_down = _flat_card(&"bch_moon_tag", place_of(EMPTY))
 	var l := _writing("Moondancer", 0.62)
 	_root().add_child(l)
-	var q := Vector2(-17.0, 35.4)
+	var q := MOON_NAME
 	l.position = Vector3(q.x, float(beach.call("h", q.x, q.y)) + 0.06, q.y)
 	_moon_name = l
 
@@ -1522,7 +1552,7 @@ func _show_her() -> void:
 	_her_at(e + Vector2(0.15, 1.75), e)
 	var you := e + Vector2(2.3, 0.5)
 	ranch.call("_place_player", _w(you, 0.05), beach.call("yaw_to", you, e))
-	var nm := Vector2(-17.0, 35.4)
+	var nm := MOON_NAME
 	await _scene([
 		{"from": _w(e + Vector2(0.5, -1.7), 1.9), "to": _w(e + Vector2(0.4, -1.4), 1.7), "look": _w(e, 0.05), "time": 3.8, "fov": 40.0,
 			"call": func() -> void: _snd("tag", _w(e), 3.0)},
@@ -1534,7 +1564,7 @@ func _show_her() -> void:
 		# She writes it where the water does not come.
 		{"from": _w(nm + Vector2(4.4, -4.4), 2.2), "to": _w(nm + Vector2(2.6, -4.2), 2.3), "look": _w(nm, 0.1), "time": 6.0, "fov": 46.0,
 			"call": func() -> void:
-				_her_at(nm + Vector2(0.4, -1.7), nm + Vector2(0, 3.0))
+				_her_at(nm + Vector2(-3.3, -0.7), nm + Vector2(0.0, 0.2))
 				for i in 5:
 					_after(0.3 + 0.7 * i, func() -> void: _snd("write", her.global_position, 5.0))
 				_moon_name.create_tween().tween_property(_moon_name, "modulate:a", 0.9, 3.8)},

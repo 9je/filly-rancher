@@ -43,8 +43,8 @@ def _():
             V = [on(p, s, a0 + g, 2.6, 4.2), on(q, r, a0 + g, 2.6, 4.2), on(q, r, a1 - g, 2.6, 4.2), on(p, s, a1 - g, 2.6, 4.2)]
             B = [on(p, s, a0, 2.85, 4.45), on(q, r, a0, 2.85, 4.45), on(q, r, a1, 2.85, 4.45), on(p, s, a1, 2.85, 4.45)]
             key = "stone_dd" if k in (0, N - 2) else BSTONE[rng.randrange(5)]
-            if rng.random() < .10 and 0 < k < N - 2:
-                key = "leaf_d"
+            if rng.random() < .07 and 0 < k < N - 2:
+                key = "pine"
             shell.add(V + B, [[0, 1, 2, 3], [0, 4, 5, 1], [2, 6, 7, 3], [1, 5, 6, 2], [0, 3, 7, 4]], [key, "stone_dd", "stone_dd", "stone_dd", "stone_dd"])
     vo, fo, ko = [], [], []
     for i, (p, d, s) in enumerate(fr):
@@ -797,4 +797,14 @@ def _():
     out = [(.1 * math.cos(math.radians(a)), .1 * math.sin(math.radians(a))) for a in range(50, 311, 20)]
     inn = [(.045 + .075 * math.cos(math.radians(a)), .075 * math.sin(math.radians(a))) for a in range(300, 59, -20)]
     p.plate("violet_d", out + inn, .02, bevel=.0)
+    return [p]
+
+
+@model("bch_print")
+def _():
+    """Four hoofprints of a walk, 1.3 long toward +z: flat dents, their far edge raised."""
+    p = Part("Print", sharp=70)
+    for x, z in ((-.17, -.45), (.17, -.12), (-.16, .2), (.18, .52)):
+        p.disc("bark", .105, .012, (x, .006, z), (0, 0, 0), 12, .0)
+        p.disc("crust_d", .07, .012, (x, .012, z - .02), (0, 0, 0), 12, .0)
     return [p]

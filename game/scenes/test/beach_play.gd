@@ -102,9 +102,12 @@ func _beats() -> void:
 
 func _film() -> void:
 	var next := 0
+	var last := Time.get_ticks_usec()
 	while true:
 		await process_frame
-		var ms := root.get_process_delta_time() * 1000.0
+		var now := Time.get_ticks_usec()
+		var ms := (now - last) / 1000.0
+		last = now
 		if ms > 120.0:
 			mark("frame %.0f ms" % ms)
 		_worst = maxf(_worst, ms)
@@ -118,6 +121,8 @@ func _film() -> void:
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
 			_n += 1
+			# (Not the game's: this picture's own time.)
+			last = Time.get_ticks_usec()
 
 
 func hold(a: StringName, on: bool) -> void:
@@ -217,7 +222,7 @@ func _toll() -> void:
 		await walk_w(m + add + Vector3(t[i].y, 0, -t[i].x), 0.7, func() -> bool: return bool(beach.get("inside")) != (add != Vector3.ZERO), 12.0)
 	mark("out on the sand at %s" % here())
 	await walk(Vector2(-2.0, 10.0), 1.0)
-	await walk(Vector2(-12.0, 34.0), 1.0, func() -> bool: return bool(tale.get("_busy")))
+	await walk(Vector2(-12.6, 44.0), 1.0, func() -> bool: return bool(tale.get("_busy")))
 	await until(func() -> bool: return at_step(1), 60.0)
 
 
