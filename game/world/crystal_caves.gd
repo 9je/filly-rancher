@@ -229,6 +229,64 @@ func own_gem(hue := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	return m
 
 
+## Behind the loading screen (systems/shader_warmup.gd): every model of the caves drawn once in the caves'
+## own rock and crystal, alone and in a crowd, and a pane and a beam. The first gate held a frame 1.5 s.
+static func warm(on: Node3D) -> void:
+	var c: Node = (load("res://world/crystal_caves.gd") as GDScript).new()
+	c.call("_materials")
+	var ids := MODELS.split(" ")
+	for i in ids.size():
+		for crowd in 2:
+			var n := GameProps.make(StringName("cv_" + ids[i]))
+			c.call("dress", n)
+			on.add_child(n)
+			n.position = Vector3((i % 8 - 3.5) * 0.9, 0.4 + 0.3 * crowd, -4.0 - (i / 8) * 1.2)
+			n.scale = Vector3.ONE * 0.12
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) if crowd == 1 else []:
+				_crowd(mi, mi.get_surface_override_material(0))
+	var ferns := GameProps.make(&"ef_fern")
+	on.add_child(ferns)
+	ferns.position = Vector3(0, 0.4, -3.4)
+	for mi: MeshInstance3D in ferns.find_children("*", "MeshInstance3D", true, false):
+		_crowd(mi, c.get("rock_mat"))
+	var sheet := MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.BACK]:
+		st.set_color(Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	sheet.mesh = st.commit()
+	sheet.material_override = c.get("ground_mat")
+	on.add_child(sheet)
+	sheet.position = Vector3(0, 0.6, -3.6)
+	for shader: String in ["cave_glass", "cave_beam"]:
+		var q := MeshInstance3D.new()
+		q.mesh = QuadMesh.new() if shader == "cave_glass" else CylinderMesh.new()
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % shader)
+		q.material_override = m
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		on.add_child(q)
+		q.position = Vector3(0, 0.6, -3.2)
+		q.scale = Vector3.ONE * 0.3
+	c.free()
+
+
+static func _crowd(mi: MeshInstance3D, mat: Material) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mi.mesh
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mi.get_parent().add_child(mmi)
+	mmi.transform = mi.transform
+	mi.visible = false
+
+
 ## Crystal parts in crystal; and in the caves (`all`) the stone in the caves' stone.
 func dress(n: Node3D, all := true, gem: Material = null) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):

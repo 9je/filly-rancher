@@ -256,6 +256,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		if i % 12 == 11:
 			await RenderingServer.frame_post_draw
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
+	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
 	# 1.1 s on a cold PC the moment he set his game up).
 	for k in 5:

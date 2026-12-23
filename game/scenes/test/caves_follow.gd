@@ -1,7 +1,8 @@
 extends SceneTree
 ## THROUGH THE CAVES BY THE CONTROLS (world/crystal_caves.gd): from the ranch behind Spike, or with
 ## --mouth from the mine, to Marble. The stick, E and the lens; nothing is set for her.
-##   -- --out=<abs> [--mouth] [--from=<steps>] [--until=<steps>] [--every=<s>] [--slow]   CVF_DONE
+## --gone: Maud was sent away.
+##   -- --out=<abs> [--mouth] [--from=<steps>] [--until=<steps>] [--every=<s>] [--slow] [--gone]   CVF_DONE
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -60,6 +61,8 @@ func _run() -> void:
 	light = caves.get("light")
 	tale = caves.get("story")
 	var story: Object = (ranch.get("_game_state") as Object).get("story")
+	if OS.get_cmdline_user_args().has("--gone"):
+		story.call("set_var", ranch.DELIVERED_IDS_VAR, ["maudpie"])
 	if from > 0:
 		story.call("set_flag", "caves_met")
 		story.call("set_var", "caves_step", from)
@@ -163,13 +166,22 @@ func _run() -> void:
 		# Who sits by the mine now?
 		ranch.call("_place_player", tale.call("_out", -3.0, -32.0, 0.3), -PI * 0.5)
 		await create_timer(3.0).timeout
-		await _walk(tale.call("_out", -3.6, -10.5), true)
-		await create_timer(1.0).timeout
-		await _shot("marble_out")
 		var who := []
 		for b: Node in get_nodes_in_group(&"pony_body"):
 			if b is Pony and (b as Pony).get_data() != null and String((b as Pony).get_data().id) == "marblepie":
 				who.append([(b as Node3D).global_position, (b as Node3D).visible])
+				var to := (b as Node3D).global_position
+				ranch.call("_place_player", to + Vector3(-4.0, 0.3, 1.5), -PI * 0.5)
+				# Somepony else may be showing off, and have the lens.
+				await create_timer(6.0).timeout
+				to = (b as Node3D).global_position - player.global_position
+				rig.call("reset_look", atan2(-to.x, -to.z))
+				await create_timer(0.3).timeout
+				var lens := root.get_camera_3d()
+				print("CVF lens %s player %s her %s in view %s" % [lens.global_position, player.global_position, (b as Node3D).global_position, lens.is_position_in_frustum((b as Node3D).global_position + Vector3.UP)])
+				every = 1.0
+				await _shot("marble_out")
+				every = 9999.0
 		print("CVF marble outside: %s" % [who])
 	print("CVF worst frame %.0f ms" % worst)
 	print("CVF_DONE")

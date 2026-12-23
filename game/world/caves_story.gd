@@ -400,10 +400,11 @@ func _wall() -> void:
 		]
 	else:
 		# Nopony is there. Only what she left.
+		boulder.global_position = _out(-1.7, -5.0)
 		var r := boulder.global_position
 		lines = [
-			{"from": r + Vector3(-2.6, 1.2, 1.8), "to": r + Vector3(-1.8, 0.8, 1.2), "look": r + Vector3(0, 0.2, 0), "time": 3.4, "fov": 40.0},
-			{"from": r + Vector3(-1.6, 1.4, -3.0), "look": _out(1.0, -2.0, 1.0), "time": 3.0, "fov": 44.0, "speaker": &"spike", "caption": "Maud never leaves him.",
+			{"from": _out(-1.9, -6.9, 0.75), "to": _out(-1.85, -6.4, 0.6), "look": r + Vector3(0, 0.3, 0), "time": 3.4, "fov": 34.0},
+			{"from": _out(3.8, -5.6, 1.4), "look": _out(1.0, -2.0, 1.0), "time": 3.0, "fov": 44.0, "speaker": &"spike", "caption": "Maud never leaves him.",
 				"call": func() -> void: spike.call("_play", &"shrug")},
 		]
 	lines.append_array([
@@ -1010,7 +1011,7 @@ func _find_her() -> void:
 				if not gone:
 					maud.global_position = at.call(-1.7, NOOK.y - 0.4, 0.02)
 					maud.face(at.call(-1.7, BIG_GLASS))
-				marble.face(at.call(0.0, BIG_GLASS))},
+				_turn(marble, at.call(0.0, BIG_GLASS), 0.9)},
 		{"from": at.call(-0.8, NOOK.y + 1.2, 1.5), "to": at.call(-0.8, NOOK.y + 1.8, 1.5), "look": at.call(-0.8, 2.0 * BIG_GLASS - NOOK.y, 1.25), "time": 4.4, "fov": 44.0,
 			"call": func() -> void:
 				if not gone:
@@ -1023,6 +1024,8 @@ func _find_her() -> void:
 		{"from": at.call(-0.9, NOOK.y - 3.6, 0.95), "look": at.call(-2.3, NOOK.y - 4.4, 0.85), "time": 3.8, "fov": 38.0, "dof": "look", "speaker": &"spike", "caption": "I'm full.",
 			"call": func() -> void:
 				spike.rotation.y = PI * 0.25
+				# While nopony looks: a mane thrown round on the cut stood out like a plank.
+				_after(1.2, func() -> void: _turn(marble, at.call(-2.0, NOOK.y - 6.0), 0.8))
 				spike.call("_play", &"eat")
 				_after(1.1, func() -> void:
 					spike.call("_play", &"idle")
@@ -1031,7 +1034,6 @@ func _find_her() -> void:
 						sn.create_tween().tween_property(sn, "position", Vector3(0.3, 0.08, 0.6), 0.5))},
 		{"time": 4.2, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
-				marble.face(at.call(-2.0, NOOK.y - 6.0))
 				var f: Vector3 = fm.call()
 				return {"from": f + Vector3(-2.4, 0.1, 0.5), "look": f + Vector3(0.0, 0.0, 0.0)},
 			"call": func() -> void:
@@ -1061,6 +1063,14 @@ func _find_her() -> void:
 	spike.visible = true
 	_busy = false
 	BarkScript.pop(spike, "There's a cart. I'm walking.", 4.0, &"spike")
+
+
+func _turn(a: StageActor, to: Vector3, secs: float) -> void:
+	var was := a.rotation.y
+	a.face(to)
+	var will := was + angle_difference(was, a.rotation.y)
+	a.rotation.y = was
+	a.create_tween().tween_property(a, "rotation:y", will, secs).set_trans(Tween.TRANS_SINE)
 
 
 func _snd(id: String, w: Vector3, db := 0.0) -> void:

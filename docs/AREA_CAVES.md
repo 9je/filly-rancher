@@ -1,6 +1,6 @@
 # The Crystal Caves (opened by a story, Day 5)
 
-Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min, to be timed.
+Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. Measured (scenes/test/caves_follow.gd, 2026-12-23): a bot on the real controls that knows every answer needs about 4 min from the ranch to Marble, 46 s of it behind Spike and about 75 s of it scenes. No person has been timed.
 
 **How you get in.** From Day 5 Spike runs up to you with his mouth full and leads you to the foot of the north-east mountain. Maud is staring at a wall of crystal in an old mine mouth. "My sister went in for a rock." "That was Tuesday." Spike eats the wall. The mine tunnel is the same join as the root tunnel: two copies, no fade.
 
@@ -16,7 +16,7 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min, t
 
 **The story point.** The Pies are gray. In the big crystal behind them they are not. Nopony explains it. Maud looks for a while. "That's an old one." Spike bites one, stops chewing, puts it down. "I'm full." Something was drinking color long before Sunny Acres, and somepony from there has been down with a saw. If you sent Maud away, she is not at the mouth, and she is in the glass.
 
-**After.** Marble Pie is found nowhere else: she comes out and sits by the mine mouth. Each dawn a few gems in the caves are gray again; light them for gems. She is still in the Looking Room, and she is a little nearer the glass every day.
+**After.** Marble Pie is found nowhere else: she comes out and keeps near the mine mouth. Each dawn a few gems in the caves are gray again; light them for gems. She is still in the Looking Room, and she is a little nearer the glass every day.
 
 **How you get out.** Nothing shuts behind you: the tunnel is open both ways the whole time, and what is lit stays lit (caves_step), so walk out, sleep, save, come back, and the light is where you left it. A fall in the Split puts you back on the last firm ground. When Marble is found the old mine cart by her nook says "ride out", and the one in the first room "ride in", straight to the heart.
 
