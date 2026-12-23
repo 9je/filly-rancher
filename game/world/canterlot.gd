@@ -590,7 +590,7 @@ func _solid_coach(on: bool) -> void:
 
 ## Where you sit, and where she does, facing you.
 func seat(i: int) -> Vector3:
-	return coach.to_global([Vector3(0.0, 1.46, 0.95), Vector3(0.0, 1.46, -0.95), Vector3(-0.42, 1.46, -0.95)][i])
+	return coach.to_global([Vector3(0.0, 1.46, 0.95), Vector3(0.0, 1.46, -0.95), Vector3(-0.42, 1.46, -0.95), Vector3(0.42, 1.46, -0.95)][i])
 
 
 func _process(delta: float) -> void:
@@ -636,7 +636,7 @@ func be_inside(on: bool) -> void:
 	(rnl as Node3D).visible = not on
 	if on:
 		_away.clear()
-		for id: NodePath in [^"ValleyFrame", ^"Buildings", ^"Attendants", ^"DeepEverfree", ^"Strip", ^"GuideTrail", ^"Appleloosa", ^"CrystalCaves"]:
+		for id: NodePath in [^"ValleyFrame", ^"Buildings", ^"Attendants", ^"DeepEverfree", ^"Strip", ^"GuideTrail", ^"Appleloosa", ^"CrystalCaves", ^"TideBeach", ^"Cloudsdale"]:
 			var n := ranch.get_node_or_null(id) as Node3D
 			if n != null and n.visible:
 				n.visible = false

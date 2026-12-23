@@ -5,8 +5,9 @@ extends Node3D
 
 const Folk := preload("res://world/gala_folk.gd")
 const BarkScript := preload("res://ui/bark.gd")
-const MANY := 12
 const BEAT := 0.6
+
+const MANY := 12
 
 var place: Node3D
 ## Holders; a guest's body is her holder's first child.
@@ -15,6 +16,9 @@ var rest: Array[float] = []
 ## Whom they are all looking at, if they are, and since when.
 var _at: Node3D
 var _since := 0.0
+## The nearest so many of them; the rest have not noticed.
+var _many := MANY
+var _lookers: Array[Node3D] = []
 ## Round the floor two by two: how many couples, and the music's time.
 var couples := 0
 var music_at: Callable
@@ -83,12 +87,25 @@ func stand(i: int, x: float, z: float, toward: Vector2, id := &"idle") -> void:
 	n.rotation = Vector3(0, atan2(-(toward.x - x), -(toward.y - z)), 0)
 	rest[i % MANY] = n.rotation.y
 	clip(n, id, 0.0)
+	face(n, &"happy")
+
+
+## Her face, if her body has one.
+static func face(n: Node3D, id: StringName) -> void:
+	var body := _body(n)
+	if body != null:
+		PonyActing.attach(body).express(id)
 
 
 ## Heads turn; null, and they turn away again.
-func stare(at: Node3D) -> void:
+func stare(at: Node3D, many := MANY) -> void:
 	_at = at
 	_since = 0.0
+	_lookers.clear()
+	if at != null:
+		_lookers.assign(who.filter(func(n: Node3D) -> bool: return n.visible))
+		_lookers.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(at.global_position) < b.global_position.distance_to(at.global_position))
+		_lookers.resize(mini(many, _lookers.size()))
 
 
 func nearest(p: Vector3) -> Node3D:
@@ -112,7 +129,7 @@ func _process(delta: float) -> void:
 		if not n.visible or i < couples * 2:
 			continue
 		var want := rest[i]
-		if _at != null and is_instance_valid(_at):
+		if _at != null and is_instance_valid(_at) and n in _lookers:
 			var d := _at.global_position - n.global_position
 			# The near ones first, and it goes on through the room.
 			if _since > d.length() * 0.05:
@@ -145,6 +162,7 @@ func _stroll(r: Array, delta: float) -> void:
 	var n := who[r[0]]
 	n.visible = true
 	if frozen:
+		clip(n, &"idle")
 		return
 	r[4] = float(r[4]) + delta / float(r[3])
 	var k := fposmod(float(r[4]), 2.0)

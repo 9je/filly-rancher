@@ -1,0 +1,383 @@
+extends SceneTree
+## THE GALA PLAYED (world/gala_story.gd) by a bot with keys, from the mail road to the mail road. A picture
+## every `--every` seconds.
+##   -- --out=<abs> [--from=road|court|hall|ball|dance|garden|box|after|home|met|again] [--to=<same>] [--every=0.5]
+##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--n=<sent up>]     GALA_DONE
+var ev: Object = load("res://test_input/real_input.gd")
+const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again"]
+var out := ""
+var ranch: Node
+var player: CharacterBody3D
+var rig: Node3D
+var place: Node3D
+var tale: Node3D
+var every := 0.5
+var wide := 640
+var bad := false
+var t0 := 0
+var _n := 0
+var _held := {}
+var _worst := 0.0
+var _draws := {}
+var _ms := 0.0
+var _count := 0
+var _pressed := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var from := "road"
+	var to := "home"
+	var args := OS.get_cmdline_user_args()
+	var up := 0
+	for a in args:
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--from="):
+			from = a.substr(7)
+		elif a.begins_with("--to="):
+			to = a.substr(5)
+		elif a.begins_with("--every="):
+			every = a.substr(8).to_float()
+		elif a.begins_with("--wide="):
+			wide = a.substr(7).to_int()
+		elif a.begins_with("--n="):
+			up = a.substr(4).to_int()
+	bad = "--bad" in args
+	DirAccess.make_dir_recursive_absolute(out)
+	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	Cinematic.shared(self).skip()
+	player = ranch.get("player")
+	rig = ranch.get("_rig")
+	place = ranch.call("canterlot")
+	tale = place.get("story")
+	var gone := ["berrypunch", "minuette", "lyra", "caramel", "cheerilee"].slice(0, up)
+	if "--sent" in args:
+		gone.append("rarity")
+	if not gone.is_empty():
+		tale.call("set_val", ranch.get("DELIVERED_IDS_VAR"), gone)
+	if "--steward" in args:
+		tale.call("set_val", "reveal_route", "steward")
+	if "--gray" in args:
+		tale.call("set_flag", "heist_end")
+	if "--sunset" in args:
+		tale.call("set_flag", "beach_hers")
+		tale.call("set_flag", "beach_laid")
+		_own(&"sunsetshimmer")
+	if "--skip" in args:
+		_skipper()
+	# Day 7's dusk.
+	(ranch.get("_world") as Object).call("set_elapsed", 6 * 1200.0 + 690.0)
+	await create_timer(1.0).timeout
+	t0 = Time.get_ticks_msec()
+	_film()
+	_manners()
+	var i := ORDER.find(from)
+	if i > 0:
+		await _jump_in(from)
+	while i < ORDER.size():
+		mark("BEGIN " + ORDER[i])
+		await call("_" + ORDER[i])
+		if ORDER[i] == to:
+			break
+		i += 1
+	mark("END")
+	for a: StringName in _held.keys():
+		hold(a, false)
+	print("GALA worst frame %.0f ms, mean %.1f, most draws %s" % [_worst, _ms / maxf(_count, 1), _draws])
+	print("GALA flags %s n=%s day=%s falls=%s" % [["gala_met", "gala_hall", "gala_ball", "gala_done", "gala_luna", "gala_hers", "gala_sunset"].filter(func(f: String) -> bool: return tale.call("flag", f)), tale.call("val", "gala_n"), tale.call("val", "gala_day"), tale.get("falls")])
+	print("GALA_DONE")
+	quit()
+
+
+func _own(id: StringName) -> void:
+	var spawner: Object = ranch.get("spawner")
+	var g: Node3D = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % id), {}, player.global_position + Vector3(3, 0.1, 0), 4.0)
+	(ranch.get("hunt") as Object).call("_win", g)
+
+
+func _jump_in(at: String) -> void:
+	if at == "again":
+		tale.call("set_flag", "gala_met")
+		tale.call("set_flag", "gala_done")
+		tale.call("set_flag", "gala_hers")
+		tale.call("set_val", "gala_n", 1)
+		tale.call("set_val", "gala_day", 2)
+		return
+	tale.call("tick", 2, 6)
+	place.call("stand_coach")
+	if tale.get("guide") == null:
+		tale.call("_wait_by_the_road")
+	if at == "met":
+		_own(&"moondancer")
+		for f in ["gala_met", "gala_done", "gala_hers"]:
+			tale.call("set_flag", f)
+		tale.call("set_val", "gala_day", 6)
+		return
+	tale.call("set_flag", "gala_met")
+	tale.call("_over_there")
+	tale.call("_arrive")
+	match at:
+		"hall":
+			tale.call("_into_hall")
+		"ball":
+			tale.call("_into_ball")
+		"dance":
+			place.call("go", &"ball")
+			tale.call("_fill_ball")
+			tale.call("_dance", 0)
+		"garden":
+			tale.call("_into_garden")
+		"box":
+			place.call("go", &"garden")
+			tale.call("_fill_garden")
+			(tale.get("cake") as Object).call("load")
+			tale.call("delivered", 3)
+		"after", "home":
+			place.call("go", &"garden")
+			tale.call("_fill_garden")
+			tale.call("_after_box")
+	await create_timer(0.3).timeout
+
+
+func mark(s: String) -> void:
+	print("GALA %6.1f s  #%d %s" % [(Time.get_ticks_msec() - t0) / 1000.0, _n, s])
+
+
+func _film() -> void:
+	var next := 0
+	while true:
+		await process_frame
+		var d := root.get_process_delta_time() * 1000.0
+		if d > 90.0:
+			mark("slow frame %.0f ms in %s/%s" % [d, tale.get("mode"), place.get("room")])
+		_worst = maxf(_worst, d)
+		_ms += d
+		_count += 1
+		if DisplayServer.get_name() == "headless" and Engine.get_process_frames() % 24 == 0:
+			var w: Object = ranch.get("_world")
+			tale.call("tick", w.call("phase"), w.call("cycle_index"))
+		if bool(place.get("inside")):
+			var r := String(place.get("room"))
+			_draws[r] = maxi(int(_draws.get(r, 0)), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		if every > 0.0 and Time.get_ticks_msec() >= next and DisplayServer.get_name() != "headless":
+			next = Time.get_ticks_msec() + int(every * 1000.0)
+			var img := root.get_texture().get_image()
+			img.resize(wide, wide * 9 / 16)
+			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
+			_n += 1
+
+
+func _skipper() -> void:
+	while true:
+		await create_timer(0.4).timeout
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+
+
+## Whatever is on its way to the ring, pressed as it lands. With --bad the first fall is on purpose.
+func _manners() -> void:
+	while true:
+		await process_frame
+		var m: Object = tale.get("manners")
+		if m == null or not bool(m.get("on")):
+			continue
+		if bad and int(tale.get("falls")) < 1 and tale.get("mode") != "door":
+			continue
+		var t: float = (m.get("clock") as Callable).call()
+		for n: Dictionary in m.get("notes"):
+			if int(n.state) == 0 and t >= float(n.t) - 0.03 and not n.has("bot"):
+				n["bot"] = true
+				tap(m.get("KEYS")[n.id])
+
+
+func hold(a: StringName, on: bool) -> void:
+	if bool(_held.get(a, false)) == on:
+		return
+	_held[a] = on
+	if on:
+		ev.press(a)
+	else:
+		ev.release(a)
+
+
+func tap(a: StringName) -> void:
+	ev.press(a)
+	await process_frame
+	await process_frame
+	await physics_frame
+	await physics_frame
+	ev.release(a)
+
+
+func aim(to: Vector3) -> void:
+	var d := to - player.global_position
+	rig.call("reset_look", atan2(-d.x, -d.z))
+
+
+func flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func go_to(goal: Vector3, near := 0.9, limit := 20.0, stop := Callable()) -> bool:
+	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await physics_frame
+		if stop.is_valid() and bool(stop.call()):
+			hold(&"move_forward", false)
+			return true
+		if not idle():
+			hold(&"move_forward", false)
+			continue
+		if flat(goal, player.global_position) < near:
+			hold(&"move_forward", false)
+			return true
+		aim(goal)
+		# Still for the fanfare.
+		var h: float = (tale.get("cake") as Object).get("_hush") if tale.get("cake") != null else -1.0
+		hold(&"move_forward", h < 0.6 or h > 3.2)
+	hold(&"move_forward", false)
+	mark("STUCK going to %s at %s" % [goal, place.call("here")])
+	return false
+
+
+func walk(x: float, z: float, near := 0.9, limit := 20.0, stop := Callable()) -> bool:
+	return await go_to(place.call("at", x, z), near, limit, stop)
+
+
+func until(f: Callable, limit := 90.0) -> bool:
+	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		if bool(f.call()):
+			return true
+	mark("GALA_TIMEOUT waiting, mode=%s busy=%s at %s" % [tale.get("mode"), tale.get("_busy"), place.call("here")])
+	return false
+
+
+func idle() -> bool:
+	return not Cinematic.is_playing() and not bool(tale.get("_busy"))
+
+
+func in_mode(m: String) -> Callable:
+	return func() -> bool: return tale.get("mode") == m and idle()
+
+
+func press_e() -> void:
+	mark("offer=%s" % place.call("offer", player.global_position))
+	await tap(&"interact")
+	await create_timer(0.3).timeout
+
+
+func _road() -> void:
+	var s: Vector2 = place.get("STAND")
+	var y := float((ranch.get("rnl_world") as Object).call("surface_at", s.x + 4.0, s.y - 22.0))
+	ranch.call("_place_player", Vector3(s.x + 4.0, y + 0.3, s.y - 22.0), PI)
+	await until(func() -> bool: return place.get("coach") != null and (place.get("coach") as Node3D).visible, 8.0)
+	await create_timer(1.0).timeout
+	mark("a coach on the road; lead=%s" % (tale.call("lead") != null))
+	var c: Node3D = place.get("coach")
+	await go_to(c.global_position + Vector3(0.6, 0, -3.4), 1.2, 12.0)
+	await create_timer(0.8).timeout
+	await press_e()
+	await until(in_mode("court"), 60.0)
+
+
+func _court() -> void:
+	await create_timer(1.0).timeout
+	await walk(-3.4, 52.0)
+	await walk(-6.6, 43.0)
+	await walk(-3.0, 38.0)
+	await walk(0.0, 33.8, 0.5, 12.0, func() -> bool: return tale.get("mode") != "court")
+	await until(func() -> bool: return tale.get("mode") == "hall", 60.0)
+
+
+func _hall() -> void:
+	await until(func() -> bool: return tale.get("mode") == "ball", 120.0)
+
+
+func _ball() -> void:
+	await until(in_mode("ball"))
+	await create_timer(0.8).timeout
+	await walk(-8.4, -14.0)
+	await walk(-8.2, -16.4, 0.8, 8.0, func() -> bool: return bool(tale.get("_asked_bar")))
+	await until(idle)
+	await walk(-9.8, -23.0, 0.8)
+	await create_timer(0.6).timeout
+	await press_e()
+	await until(func() -> bool: return tale.get("mode") == "dance", 60.0)
+
+
+func _dance() -> void:
+	await until(func() -> bool: return tale.get("mode") in ["garden", "after"] and idle(), 180.0)
+
+
+func _garden() -> void:
+	await until(in_mode("garden"))
+	await create_timer(0.8).timeout
+	var g: float = place.get("GZ")
+	for p: Array in [[-8.5, g + 17.0], [-8.5, g + 12.0], [8.5, g + 11.4], [8.5, g + 6.0], [-8.5, g + 5.4], [-8.5, g + 0.0], [8.5, g - 1.0], [8.5, g - 7.0], [0.0, g - 8.0]]:
+		await walk(p[0], p[1], 0.8, 14.0)
+		mark("tiers %s row %s lean %.2f" % [(tale.get("cake") as Object).get("left"), (tale.get("cake") as Object).get("row"), ((tale.get("cake") as Object).get("lean") as Vector2).length()])
+	await walk(0.0, g - 11.0, 0.5, 8.0, func() -> bool: return not idle())
+
+
+func _box() -> void:
+	await until(in_mode("after"), 90.0)
+
+
+func _after() -> void:
+	await until(in_mode("after"))
+	var g: float = place.get("GZ")
+	await walk(11.0, g - 7.6)
+	await walk(11.6, g - 0.4)
+	await walk(20.0, g + 0.4)
+	await walk(24.0, g + 0.4)
+	await press_e()
+	await until(idle)
+	mark("luna=%s" % tale.call("flag", "gala_luna"))
+
+
+func _home() -> void:
+	await until(in_mode("after"))
+	var gd: Node3D = tale.get("guide")
+	if tale.call("flag", "gala_luna"):
+		await walk(20.0, float(place.get("GZ")) + 0.2)
+		await walk(11.6, float(place.get("GZ")) - 0.4)
+	await go_to(gd.global_position, 2.6, 16.0)
+	await press_e()
+	await until(func() -> bool: return tale.get("mode") == "" and idle(), 120.0)
+	await create_timer(3.0).timeout
+
+
+## The two of them, by the mail road, on some later evening.
+func _met() -> void:
+	if tale.call("flag", "gala_sunset"):
+		return
+	(ranch.get("_world") as Object).call("set_elapsed", 7 * 1200.0 + 690.0)
+	var s: Vector2 = place.get("STAND")
+	ranch.call("_place_player", Vector3(s.x, float((ranch.get("rnl_world") as Object).call("surface_at", s.x, s.y - 26.0)) + 0.3, s.y - 26.0), PI)
+	await until(func() -> bool: return tale.get("sunset") != null, 8.0)
+	await go_to((tale.get("sunset") as Node3D).global_position, 6.0, 12.0, func() -> bool: return Cinematic.is_playing())
+	await until(func() -> bool: return bool(tale.call("flag", "gala_sunset")) and idle(), 60.0)
+	await create_timer(1.0).timeout
+
+
+func _again() -> void:
+	(ranch.get("_world") as Object).call("set_elapsed", 9 * 1200.0 + 690.0)
+	await create_timer(0.6).timeout
+	await _road()
+	await _court()
+	await until(in_mode("ball"), 90.0)
+	await go_to((tale.get("prince") as Node3D).global_position, 2.4, 12.0)
+	await press_e()
+	await until(in_mode("after"), 180.0)
+	await go_to((tale.get("guide") as Node3D).global_position, 2.6, 16.0)
+	await press_e()
+	await until(func() -> bool: return tale.get("mode") == "" and idle(), 90.0)
+	mark("bits %s decor %s" % [ranch.call("_current_bits"), tale.call("val", "decor", [])])

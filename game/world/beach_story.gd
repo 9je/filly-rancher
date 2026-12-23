@@ -1578,7 +1578,8 @@ func _have_moon() -> void:
 
 
 func _lay_moon() -> void:
-	if _moon_down != null:
+	# (Once the two of them have met there is no place to keep: world/gala_story.gd.)
+	if _moon_down != null or flag("gala_sunset"):
 		return
 	_moon_down = _flat_card(&"bch_moon_tag", place_of(EMPTY))
 	var l := _writing("Moondancer", 0.62)

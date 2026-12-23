@@ -146,6 +146,80 @@ static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0) -> StageAc
 	return a
 
 
+# --- the color going -------------------------------------------------------------------------------
+
+static var _dull: ShaderMaterial = null
+## Every painted thing's one material, with the color out of the picture it reads.
+static func gray_palette() -> ShaderMaterial:
+	if _dull == null:
+		_dull = GameProps.palette().duplicate() as ShaderMaterial
+		var img := (load(GameProps.DIR + "palette.png") as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		for y in img.get_height():
+			for x in img.get_width():
+				img.set_pixel(x, y, dull(img.get_pixel(x, y)))
+		for p in _dull.shader.get_shader_uniform_list():
+			if _dull.get_shader_parameter(p.name) is Texture2D and (_dull.get_shader_parameter(p.name) as Texture2D).resource_path.ends_with("palette.png"):
+				_dull.set_shader_parameter(p.name, ImageTexture.create_from_image(img))
+	return _dull
+
+
+static func dull(c: Color) -> Color:
+	var g := c.get_luminance()
+	return Color(g * 0.98, g * 0.965, g * 1.02, c.a).lerp(Color(c, c.a), 0.08)
+
+
+## Everything painted under n, or only under what is called `only`.
+static func wash(n: Node, m: Material, only := "") -> void:
+	var from := n if only == "" else n.find_child(only, true, false)
+	if from == null:
+		return
+	for mi: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			if mi.get_surface_override_material(i) == GameProps.palette():
+				mi.set_surface_override_material(i, m)
+
+
+## A pony with the color gone out of her: painted again, and all she has on.
+static func gone(body: Node3D, look: Dictionary) -> void:
+	var l := look.duplicate(true)
+	for k: String in ["coat", "mane", "mane2", "tail", "eyes"]:
+		if l.has(k):
+			l[k] = dull(Color(l[k])).to_html(false)
+	PonyPaint.apply(body, PonyLook.from_stock(l))
+	wash(body, gray_palette())
+	for n in body.find_children("Wear_*", "Node3D", true, false):
+		if n.has_meta(&"tints"):
+			GameProps.tint(n, Color("c9c6d0"))
+
+
+## Gray at the edges, k of it: it begins at the hooves and the tips, and the dab puts it right.
+const EDGE := """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+uniform float k = 0.0;
+varying float up;
+void vertex() { up = VERTEX.y; }
+void fragment() {
+	float rim = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	ALBEDO = vec3(0.60, 0.59, 0.64);
+	ALPHA = clamp(smoothstep(0.25, 0.85, rim) + 0.35, 0.0, 1.0) * k;
+}"""
+static func edges(body: Node3D, k: float) -> void:
+	var m: ShaderMaterial = body.get_meta(&"edge") if body.has_meta(&"edge") else null
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = EDGE
+		body.set_meta(&"edge", m)
+	m.set_shader_parameter(&"k", k)
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).contains("Eye") or String(mi.name).contains("Iris") or String(mi.name).contains("Teeth"):
+			continue
+		mi.material_overlay = m if k > 0.01 else null
+
+
 # --- the sisters -----------------------------------------------------------------------------------
 
 static func _sister(body: Node3D, who: String) -> void:
