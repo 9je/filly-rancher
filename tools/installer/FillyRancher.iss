@@ -2,7 +2,7 @@
 ; downloads the game archive from tf2sex.com, checks its SHA-256, unpacks it and
 ; makes the shortcuts. Build: tools/installer/build.sh <version> (compiles in winvm).
 ; WHY (owner, 2026-12-20): "a lighter download installer file ... a mlp themed
-; installer would rock so hard". The 2.6 GB game stays on tf2sex.com.
+; installer would rock so hard". The 3.7 GB game stays on tf2sex.com.
 
 #ifndef AppVer
   #define AppVer "0.1.2"
@@ -37,7 +37,7 @@ OutputDir=out
 OutputBaseFilename=FillyRancher-Setup-v{#AppVer}
 Compression=lzma2/max
 SolidCompression=yes
-ExtraDiskSpaceRequired=3400000000
+ExtraDiskSpaceRequired=5000000000
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
