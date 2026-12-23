@@ -89,6 +89,8 @@ static func current(s: Dictionary) -> Dictionary:
 ## (ranch.gd: `sight` which way in is open now, `heist` what Spike's board wants); {} leaves the day's
 ## work on the card.
 static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
+	if String(s.get("sight", "")).begins_with("card:"):
+		return _o(&"sight", &"sight", PlaceSign.Icon.STAR, String(s["sight"]).substr(5))
 	match String(s.get("sight", "")):
 		"invited":
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "You have a gold ticket")

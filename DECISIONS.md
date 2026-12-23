@@ -1454,3 +1454,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Pinkie kept (world/twitchy_tail.gd): her tail twitches when something is about to fall. Day one a mattress on a trolley under pianos and teapots; day two no shadows, she points and her tail counts the steps; day three it will not stop, and nothing falls from the sky. It is over the pipes behind Sunny Acres. "I hope they land on something soft." She leaves the mattress there.
 - Derpy flies ahead of you on her round, not between you and the camera. The cloud of Dash's job is big enough to hide in, and the chimney holds its breath while you look down it.
 - Voices in: Rainbow Dash (VoxCPM2), Twilight, Applejack, Rarity, Trixie, Derpy (community); new lines for Fluttershy and Octavia in their own voices, their old takes untouched. "applemov" was left as it is.
+
+**2026-12-23 04:00, more kept ponies (asleep; my calls):**
+- One base for these stories (world/kept_story.gd): due once a day, struck when you leave, one lying near another waits for another day.
+- Applejack's pigs stop and stare at the swinging rope, and the ring leans to the pig you mean: roping is easy, the last day is not. A nod sets `aj_ready`; walking off is an answer too, and she says "Right. Supper, then."
+- Rarity: which word it is shows only from above, after it is sewn. Crooked is fine ("rustic"); there is no failing.
+- Maud: no meter for the pause. They lean in, and that is the meter. On the last evening the crowd is rocks and she says it is the best she had.
+- Twilight already has the telescope as her game, so her story is ink. She has found out before, asked the Princess, and been made to forget: gold light, "Hi! Have you seen my diary?" The princesses' part is shown, not said.
+- Canterlot is next (crash the gala; scratchpad/BRIEF_CANTERLOT.md), on the far map at x -2400.

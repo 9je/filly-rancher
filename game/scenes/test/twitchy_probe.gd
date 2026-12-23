@@ -73,6 +73,7 @@ func _run() -> void:
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro"]:
 		story.call("set_flag", f)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"pinkiepie"))
+	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))
 	story.call("set_var", "tail_n", first)
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
 	s = ranch.call("twitchy_tail")

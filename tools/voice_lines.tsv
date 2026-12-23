@@ -360,3 +360,96 @@ pinkiepie	say_you_speak_tail	You speak tail!	Excited
 pinkiepie	say_my_tail_likes_you	My tail likes you.	Happy
 pinkiepie	say_quieter_here	Quieter here.	Neutral,Anxious
 pinkiepie	say_close_really_close	Close. Really close.	Anxious,Neutral
+applejack	aj_pigs	Pigs got out. Again.	Annoyed,Neutral
+applejack	aj_stump	Pigs won't go near it. Let's see why.	Neutral
+applejack	aj_warm	It blows warm. Wells don't.	Anxious,Neutral
+applejack	aj_well	That ain't our well.	Anxious,Neutral
+applejack	aj_hat	Hey! That's my hat.	Happy,Surprised
+applejack	aj_on	Mine's on my head.	Confused,Anxious
+applejack	aj_spare	Pa always had a spare.	Sad
+applejack	aj_tell	You'd tell me. If you knew.	Sad,Anxious
+applejack	aj_knew	Figured it wasn't the fishing.	Sad
+applejack	say_that_one_s_breakfast	That one's Breakfast.	Happy
+applejack	say_her_boy_lunch	Her boy, Lunch.	Happy
+applejack	say_brunch_he_s_shy	Brunch. He's shy.	Happy,Neutral
+applejack	say_snack_c_mere_snack	Snack! Come here, Snack!	Happy,Shouting
+applejack	say_don_t_ask_about_supper	Don't ask about Supper.	Neutral,Sad
+applejack	say_easy_let_er_run	Easy! Let her run!	Anxious
+applejack	say_they_never_go_by_that_stump	They never go by that stump.	Neutral
+applejack	say_heave	Heave!	Shouting,Annoyed
+applejack	say_on_the_third_partner	On the third, partner.	Neutral
+applejack	say_don_t_let_the_pigs_near_it	Don't let the pigs near it.	Anxious
+applejack	say_felt_that_let_go	Felt that? Let go!	Happy,Anxious
+applejack	say_went_right_by_it	Went right by it.	Neutral
+applejack	say_sunny_acres_pail_huh	Sunny Acres' pail. Huh.	Neutral,Confused
+applejack	say_somepony_ll_want_that_back	Some pony will want that back.	Sad,Neutral
+applejack	say_when_you_go_down_there_i_m_in	When you go down there, I'm in.	Neutral,Sad
+applejack	say_right_supper_then	Right. Supper, then.	Sad,Neutral
+applejack	say_my_pigs_are_out	My pigs are out!	Anxious
+applejack	say_grab_an_end_sugarcube	Grab an end, sugar cube.	Happy
+applejack	say_brought_more_rope	Brought more rope.	Neutral
+rainbowdash	say_psst_get_in_the_cloud	Psst. Get in the cloud.	Happy,Neutral
+rarity	thread_needle	You be the needle, darling.	Happy
+rarity	thread_wind	The wind! It's taking my chalk!	Anxious,Shouting
+rarity	thread_order	An order! From Sunny Acres!	Happy
+rarity	thread_voila	And, voila!	Happy
+rarity	thread_spacing	The spacing is dreadful.	Anxious,Sad
+rarity	thread_divine	Divine!	Happy
+rarity	thread_rustic	We'll call it, rustic.	Neutral,Smug
+rarity	say_i_need_a_very_big_needle	I need a very big needle.	Happy,Neutral
+rarity	say_quickly_before_the_wind	Quickly! Before the wind!	Anxious
+rarity	say_they_even_chalked_it_for_me	They even chalked it for me.	Happy
+rarity	say_darling_the_line	Darling. The line.	Annoyed
+rarity	say_faster_darling_faster	Faster, darling! Faster!	Anxious,Happy
+rarity	say_tomorrow_something_daring	Tomorrow, something daring.	Happy,Smug
+rarity	say_one_more_order_a_big_one	One more order. A big one.	Happy
+rarity	say_i_shan_t_be_sending_it_back	I shan't be sending it back.	Sad,Neutral
+maudpie	set_pause	It is all in the pause.	Neutral
+maudpie	set_again	Some of them are late.	Neutral
+maudpie	set_crowd	I invited a better crowd.	Neutral
+maudpie	set_bar	A rock walks into a bar.	Neutral
+maudpie	set_bar2	Rocks can't walk.	Neutral
+maudpie	set_sticky	What is brown and sticky.	Neutral
+maudpie	set_sticky2	A stick.	Neutral
+maudpie	set_knock	Knock knock.	Neutral
+maudpie	set_knock2	It was a rock. It does not talk.	Neutral
+maudpie	set_pet	I had a pet rock.	Neutral
+maudpie	set_pet2	I still do.	Neutral
+maudpie	set_party	My sister throws parties.	Neutral
+maudpie	set_party2	She has good aim.	Neutral
+maudpie	set_road	Why did the pony cross the road.	Neutral
+maudpie	set_road2	She was sent.	Neutral
+maudpie	set_tonight	It is good to see every pony.	Neutral
+maudpie	set_tonight2	I do not see every pony.	Neutral
+maudpie	set_seats	These seats were taken.	Neutral
+maudpie	set_seats2	So were they.	Neutral
+maudpie	set_leave	Do you know why I like rocks.	Neutral
+maudpie	set_leave2	Rocks don't leave.	Neutral
+maudpie	set_best	Best crowd I ever had.	Neutral
+maudpie	set_fun	I am having so much fun.	Neutral
+maudpie	set_tough	Tough crowd.	Neutral
+maudpie	say_i_am_very_funny	I am very funny.	Neutral
+maudpie	say_it_is_a_new_set	It is a new set.	Neutral
+maudpie	say_it_is_a_full_house	It is a full house.	Neutral
+maudpie	say_same_rocks_tomorrow	Same rocks tomorrow.	Neutral
+maudpie	say_they_will_be_back_rocks_are	They will be back. Rocks are.	Neutral
+maudpie	say_do_not_move_them	Do not move them.	Neutral
+twilight	ink_trail	I left a trail! In invisible ink!	Happy
+twilight	ink_more	There's more of it. Take the light.	Anxious,Neutral
+twilight	ink_last	I think I told me not to.	Anxious
+twilight	ink_mine	That's my writing!	Happy,Surprised
+twilight	ink_when	When did I write that?	Confused,Anxious
+twilight	ink_counting	Some pony's been counting ponies.	Anxious,Neutral
+twilight	ink_me	It's me.	Anxious,Sad
+twilight	ink_ten	Ten diaries. One page each.	Neutral,Anxious
+twilight	ink_page	Today I noticed the count is off.	Neutral
+twilight	ink_page2	Today, I noticed the count is off.	Neutral,Anxious
+twilight	ink_every	They all say that.	Sad,Anxious
+twilight	ink_ask	I know! I'll ask the Princess!	Happy
+twilight	ink_hi	Hi! Have you seen my diary?	Happy
+twilight	say_has_anypony_seen_my_diary	Has any pony seen my diary?	Anxious,Neutral
+twilight	say_i_keep_finding_my_own_notes	I keep finding my own notes.	Confused,Neutral
+twilight	say_why_would_i_hide_it_from_me	Why would I hide it from me?	Confused,Anxious
+twilight	say_i_ll_look_into_it_tomorrow	I'll look into it. Tomorrow.	Neutral
+twilight	say_thirty_six_that_can_t_be_right	Thirty six. That can't be right.	Anxious
+twilight	say_good_evening_do_i_know_you	Good evening! Do I know you?	Happy

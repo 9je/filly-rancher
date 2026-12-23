@@ -11,6 +11,7 @@ extends Node3D
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
+const CanonSpots := preload("res://encounters/canon_spots.gd")
 const TailCarry := preload("res://actors/pony/tail_carry.gd")
 
 const HER := &"pinkiepie"
@@ -128,7 +129,8 @@ static func beat(far: float) -> float:
 
 
 func _due() -> bool:
-	return _story() != null and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned()
+	# Fluttershy has her picnic on this lawn until you have met her.
+	return _story() != null and _has(String(CanonSpots.flag(&"fluttershy"))) and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned()
 
 
 func tick(phase: int, day: int) -> void:
@@ -403,6 +405,25 @@ func _spot() -> Vector3:
 	return _g(LAWN)
 
 
+## A shadow, not a ring: dark in the middle, soft at the rim.
+static var _blob_tex: GradientTexture2D
+
+
+static func _blob() -> GradientTexture2D:
+	if _blob_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+		_blob_tex = GradientTexture2D.new()
+		_blob_tex.gradient = g
+		_blob_tex.fill = GradientTexture2D.FILL_RADIAL
+		_blob_tex.fill_from = Vector2(0.5, 0.5)
+		_blob_tex.fill_to = Vector2(1.0, 0.5)
+		_blob_tex.width = 128
+		_blob_tex.height = 128
+	return _blob_tex
+
+
 func _fall(id: StringName, hang: float) -> void:
 	var m := _prop(_set, id, lands + Vector3(0, HIGH, 0), randf() * TAU)
 	if id == &"tw_pillow":
@@ -410,7 +431,9 @@ func _fall(id: StringName, hang: float) -> void:
 	m.set_meta(&"id", id)
 	falling = m
 	var wide: float = THINGS[id][1]
-	var shade := GroundCue.make(Color(0.12, 0.08, 0.2), 0.3, 0.0)
+	var shade := GroundCue.make(Color(0.1, 0.07, 0.2, 0.8), 0.3, 0.0)
+	shade.texture_albedo = _blob()
+	shade.texture_emission = null
 	_set.add_child(shade)
 	shade.global_position = lands
 	SceneSound.play(ranch, &"fall_whistle", -9.0, clampf(1.9 / hang, 0.6, 1.3))
@@ -571,16 +594,18 @@ func _listen() -> void:
 		# She puts an ear to it.
 		{"from": cams[0], "to": spot + Vector3(-2.2, 0.75, 2.2), "look": spot + Vector3(0.3, 0.6, -0.6), "time": 4.4, "fov": 40.0,
 			"call": func() -> void:
+				player.visible = false
 				her.express(&"worried", 0.1)
 				her.clip(&"graze", 0.5)
 				_after(1.6, func() -> void: SceneSound.play(ranch, &"tw_under", -3.0))},
 		# The grass, and what goes by under it.
 		{"from": spot + Vector3(-1.5, 0.45, 1.6), "to": spot + Vector3(-1.2, 0.4, 1.3), "look": spot + Vector3(0.1, 0.1, -0.1), "time": 5.6, "fov": 36.0,
 			"call": func() -> void:
-				_after(0.3, func() -> void: SceneSound.play(ranch, &"tw_under", 0.0))
-				_after(2.8, func() -> void: SceneSound.play(ranch, &"tw_under", 1.0, 1.06))},
+				_pebbles(spot)
+				_after(0.3, func() -> void: _goes_by(0.0))
+				_after(2.8, func() -> void: _goes_by(1.0))},
 		# From the hill: the pipe goes that way. The chimney puffs when it lands.
-		{"from": cams[2], "to": cams[1], "look": (spot + top) * 0.5 + Vector3(0, -2.6, 0), "time": 6.4, "fov": 58.0, "ease": "linear",
+		{"from": cams[2], "to": cams[1], "look": (spot + top) * 0.5 + Vector3(0, -1.2, 0), "time": 6.4, "fov": 50.0, "ease": "linear",
 			"call": func() -> void:
 				her.clip(&"idle", 0.4)
 				her.face(Vector3(top.x, spot.y, top.z))
@@ -622,6 +647,31 @@ func _listen() -> void:
 		state = AFTER
 	else:
 		state = OFF
+
+
+var _row: Array[Node3D] = []
+
+
+## A row of pebbles over the pipe; each hops as it goes by under it.
+func _pebbles(spot: Vector3) -> void:
+	_row = []
+	for i in 9:
+		var s := _prop(_cues, [&"rock_a", &"rock_b", &"rock_c"][i % 3], spot + Vector3(1.5 - 0.36 * i, 0.0, 0.32 + 0.1 * sin(i * 2.3)), i * 1.3, 0.13 + 0.035 * (i % 3))
+		s.global_position = _g(Vector2(s.global_position.x, s.global_position.z), 0.01)
+		_row.append(s)
+
+
+func _goes_by(db: float) -> void:
+	SceneSound.play(ranch, &"tw_under", db, 1.0 + 0.05 * db)
+	for i in _row.size():
+		var s := _row[i]
+		var y := s.position.y
+		var tw := s.create_tween()
+		tw.tween_interval(0.25 + 0.13 * i)
+		tw.tween_property(s, "position:y", y + 0.13, 0.09).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(s, "rotation:z", 0.4, 0.09)
+		tw.tween_property(s, "position:y", y, 0.11).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(s, "rotation:z", 0.0, 0.11)
 
 
 ## One more in the chimney: a color of it.

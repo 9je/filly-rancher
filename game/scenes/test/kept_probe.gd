@@ -1,0 +1,270 @@
+extends SceneTree
+## THE KEPT PONIES' STORIES built on world/kept_story.gd, with the real keys: --who=aj|rarity|maud.
+##   -- [--from=0..2] [--only] [--silent] (walk away from her question)   KSP_DONE
+var ranch: Node
+var player: CharacterBody3D
+var s: Node3D
+var bad := 0
+var sloppy := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _ok(good: bool, what: String) -> void:
+	bad += int(not good)
+	print("KSP %s %s" % ["ok  " if good else "BAD ", what])
+
+
+func _wait(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		await physics_frame
+		t += 1.0 / 60.0
+
+
+func _till(f: Callable, secs: float) -> bool:
+	var t := 0.0
+	while t < secs:
+		if f.call():
+			return true
+		await physics_frame
+		t += 1.0 / 60.0
+	return false
+
+
+func _press() -> void:
+	Input.action_press(&"interact")
+	await physics_frame
+	await physics_frame
+	Input.action_release(&"interact")
+
+
+func _go(to: Vector3, near: float, secs: float) -> void:
+	await _till(func() -> bool:
+		var d := (to - player.global_position) * Vector3(1, 0, 1)
+		if d.length() < near:
+			return true
+		root.get_viewport().get_camera_3d().set_meta(&"forward", d.normalized())
+		Input.action_press(&"move_forward")
+		return false, secs)
+	Input.action_release(&"move_forward")
+	root.get_viewport().get_camera_3d().remove_meta(&"forward")
+
+
+func _run() -> void:
+	var first := 0
+	var last := 2
+	var args := OS.get_cmdline_user_args()
+	var which := 0
+	for a in args:
+		if a.begins_with("--who="):
+			which = ["aj", "rarity", "maud", "twilight"].find(a.substr(6))
+		if a.begins_with("--from="):
+			first = int(a.substr(7))
+		elif a == "--only":
+			last = first
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	Cinematic.shared(self).skip()
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
+	player = ranch.get("player")
+	var story: Object = ranch.call("get_story")
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro"]:
+		story.call("set_flag", f)
+	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"applejack"))
+	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))
+	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
+	s = (ranch.call("kept_stories") as Array)[which]
+	var id: StringName = s.get("HER")
+	var key: String = s.get("KEY")
+	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", id))
+	story.call("set_var", key + "_n", first)
+	var world: Object = ranch.get("_world")
+	var pen: Node = null
+	for p: Node3D in ranch.call("_plot_slots"):
+		if p.call("get_built") != null:
+			pen = p.call("get_built")
+			break
+	var inst: PonyInstance = PonyInstance.create(id)
+	(ranch.get("_game_state") as Object).call("add_pony", inst)
+	pen.call("add_pony", inst)
+	for d in range(first, last + 1):
+		await _morning(world, 6.0 + d, int(s.get("hour")))
+		ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.0, 7.0), 0.1), 0.0)
+		await _till(func() -> bool: return int(s.get("state")) == 1, 6.0)
+		_ok(int(s.get("state")) == 1, "day %d: she is out (due %s, free %s)" % [d, s.call("due"), ranch.call("scene_free")])
+		if int(s.get("state")) != 1:
+			break
+		_ok(String((ranch.call("current_objective") as Dictionary).get("words", "")) == String(s.get("card")), "the card: %s" % (ranch.call("current_objective") as Dictionary).get("words"))
+		await _wait(2.0)
+		for q in 10:
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
+				await _wait(1.5)
+		await _go((s.get("her") as Node3D).global_position, 2.4, 12.0)
+		_ok(String(s.call("offer", player.global_position)) != "", "offer '%s'" % s.call("offer", player.global_position))
+		await _press()
+		await _till(func() -> bool: return int(s.get("state")) == 3, 20.0)
+		await [[_pigs, _stump, _down][d], _needle, _jokes, _count][which].call()
+		if d == 2 and which == 0:
+			await _till(func() -> bool: return bool(s.get("asks")), 40.0)
+			_ok(bool(s.get("asks")), "she asks")
+			if args.has("--silent"):
+				await _go(s.call("_g", (s.get("STUMP") as Vector2) + Vector2(4, 12)), 1.0, 10.0)
+			else:
+				await _go((s.get("her") as Node3D).global_position, 2.2, 5.0)
+				_ok(String(s.call("offer", player.global_position)) == "nod", "offer '%s'" % s.call("offer", player.global_position))
+				await _press()
+		await _till(func() -> bool: return int(s.get("state")) == 4, 55.0)
+		_ok(int(story.call("get_var", key + "_n", 0)) == d + 1, "day %d done" % [d])
+		await _wait(4.0)
+	await _morning(world, 12.0, 1)
+	ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.5, 6.0), 0.1), 0.0)
+	await _wait(3.0)
+	_ok((last < 2 or int(s.get("state")) == 0) and s.get("_home") != null, "what stays")
+	print("KSP_DONE bad=%d" % bad)
+	quit()
+
+
+func _needle() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and t < 120.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		var to: Vector3 = s.get("want")
+		if float(s.call("_far", to)) < 0.25:
+			Input.action_release(&"move_forward")
+			continue
+		_look(to)
+		Input.action_press(&"move_forward")
+	Input.action_release(&"move_forward")
+	root.get_viewport().get_camera_3d().remove_meta(&"forward")
+	_ok(t < 119.0, "sewn in %.0f s, %d stitches, %d crooked" % [t, s.get("stitches"), s.get("crooked")])
+
+
+func _jokes() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and t < 90.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		if bool(s.get("waits")) and float(s.get("pause")) < 2.0:
+			Input.action_press(&"interact")
+		else:
+			Input.action_release(&"interact")
+	Input.action_release(&"interact")
+	_ok(int(s.get("laughs")) >= 2, "%d laughs in %.0f s" % [s.get("laughs"), t])
+
+
+func _count() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and not bool(s.get("digs")) and t < 120.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		var to: Vector3 = s.get("want")
+		_look(to)
+		if float(s.call("_far", to)) > 0.6:
+			Input.action_press(&"move_forward")
+		else:
+			Input.action_release(&"move_forward")
+	Input.action_release(&"move_forward")
+	_ok(t < 119.0, "walked the ink in %.0f s, %d bends" % [t, s.get("found")])
+	if bool(s.get("digs")):
+		_ok(s.call("offer", player.global_position) == "dig", "offer dig")
+		s.call("use")
+	root.get_viewport().get_camera_3d().remove_meta(&"forward")
+
+
+func _look(at: Vector3) -> void:
+	var way := ((at - player.global_position) * Vector3(1, 0, 1)).normalized()
+	root.get_viewport().get_camera_3d().set_meta(&"forward", way)
+	# The lens turns too, so the pictures are what a player sees.
+	var rig := (s.get("ranch") as Node).get("_rig") as Node3D
+	if rig != null and way.length() > 0.5:
+		rig.global_rotation.y = lerp_angle(rig.global_rotation.y, atan2(-way.x, -way.z), 0.08)
+
+
+func _pigs() -> void:
+	var t := 0.0
+	var throws := 0
+	while int(s.get("state")) == 3 and int(s.get("caught")) < 5 and t < 150.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		var rope: int = s.get("rope")
+		if rope == 3:
+			# Reel while it hangs.
+			Input.action_release(&"move_forward")
+			if bool(s.get("strain")):
+				Input.action_release(&"interact")
+			else:
+				Input.action_press(&"interact")
+			continue
+		if rope == 2:
+			Input.action_release(&"interact")
+			continue
+		var best: Node3D = null
+		for p: Dictionary in s.get("pigs"):
+			if not p["got"] and (best == null or float(s.call("_far", (p["m"] as Node3D).global_position)) < float(s.call("_far", best.global_position))):
+				best = p["m"]
+		if best == null:
+			continue
+		_look(best.global_position)
+		var far := float(s.call("_far", best.global_position))
+		if far > 6.0 or rope <= 1 and absf(angle_difference(player.global_rotation.y, atan2(-(best.global_position.x - player.global_position.x), -(best.global_position.z - player.global_position.z)))) > 0.15:
+			Input.action_press(&"move_forward")
+		else:
+			Input.action_release(&"move_forward")
+		if rope == 0 and far < 8.0:
+			Input.action_press(&"interact")
+		elif rope == 1 and int(s.call("_under", 1.1)) >= 0:
+			Input.action_release(&"interact")
+			throws += 1
+		elif rope == 1 and float(s.get("_len")) >= 1.0 and far < 8.0:
+			Input.action_release(&"interact")
+			throws += 1
+	Input.action_release(&"interact")
+	Input.action_release(&"move_forward")
+	root.get_viewport().get_camera_3d().remove_meta(&"forward")
+	_ok(int(s.get("caught")) == 5, "pigs %d in %.0f s, %d throws" % [s.get("caught"), t, throws])
+
+
+func _stump() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and t < 60.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		if absf(float(s.get("beat_in"))) < 0.05 and int(s.get("_beat_n")) < 4 and not bool(s.get("_heaved")):
+			await _press()
+			t += 0.03
+	_ok(int(s.get("pulls")) == 7, "pulls %d in %.0f s" % [s.get("pulls"), t])
+
+
+func _down() -> void:
+	var t := 0.0
+	while int(s.get("state")) == 3 and int(s.get("things")) < 3 and t < 90.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		if bool(s.get("bump")) or bool(s.get("_busy")):
+			Input.action_release(&"interact")
+		else:
+			Input.action_press(&"interact")
+	Input.action_release(&"interact")
+	_ok(int(s.get("things")) == 3, "things %d in %.0f s" % [s.get("things"), t])
+
+
+func _morning(world: Object, day: float, hour: int) -> void:
+	world.call("set_elapsed", day * 1200.0 + (260.0 if hour == 1 else 700.0))
+	await _wait(1.0)
+	for q in 14:
+		for what in ["morning_card", "letter_panel", "show_menu", "depot_menu"]:
+			var m := ranch.get(what) as Node
+			if m != null and bool(m.call("is_open")):
+				m.call("close" if m.has_method("close") else "hide")
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+		await _wait(1.0)
+		if bool(ranch.call("scene_free")):
+			break

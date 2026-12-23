@@ -2691,6 +2691,21 @@ func twitchy_tail() -> Node3D:
 	return _twitchy
 
 
+## The small stories of the ponies you keep, those built on world/kept_story.gd.
+const KEPT_STORIES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink"]
+var _kept_stories: Array[Node3D] = []
+
+
+func kept_stories() -> Array[Node3D]:
+	if _kept_stories.is_empty() and player != null and _game_state != null:
+		for f in KEPT_STORIES:
+			var k: Node3D = (load("res://world/%s.gd" % f) as GDScript).new()
+			add_child(k)
+			k.call("setup", self, player)
+			_kept_stories.append(k)
+	return _kept_stories
+
+
 ## THE SOUR NOTE (world/sour_note.gd): Octavia, once she lives with you.
 const SourNoteScript := preload("res://world/sour_note.gd")
 var _sour: Node3D = null
@@ -7134,6 +7149,10 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _dead.call("offer", player.global_position)
 	if _twitchy != null and player != null and String(_twitchy.call("offer", player.global_position)) != "":
 		door = _twitchy.call("offer", player.global_position)
+	if player != null:
+		for k in _kept_stories:
+			var word := String(k.call("offer", player.global_position))
+			door = word if word != "" else door
 	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
 		door = _sour.call("offer", player.global_position)
 	if _show != null and player != null and String(_show.call("offer", player.global_position)) != "":
@@ -7351,6 +7370,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _sour != null and bool(_sour.call("use")) \
 				or _dead != null and bool(_dead.call("use")) \
 				or _twitchy != null and bool(_twitchy.call("use")) \
+				or _kept_stories.any(func(k: Node3D) -> bool: return bool(k.call("use"))) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
@@ -11926,6 +11946,8 @@ func _v1_tick(delta: float) -> void:
 			_dead.call("tick", _world.phase(), _world.cycle_index())
 		if twitchy_tail() != null:
 			_twitchy.call("tick", _world.phase(), _world.cycle_index())
+		for k in kept_stories():
+			k.call("tick", _world.phase(), _world.cycle_index())
 		if sour_note() != null:
 			_sour.call("tick", _world.phase(), _world.cycle_index())
 		if sick_barn() != null:
@@ -13754,6 +13776,9 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
+	for k in _kept_stories:
+		if k.call("lead") != null:
+			return k.call("lead")
 	return null
 
 
@@ -13777,6 +13802,9 @@ func _story_lead_kind() -> String:
 		return "post"
 	if _twitchy != null and _twitchy.call("lead") == at:
 		return "twitch"
+	for k in _kept_stories:
+		if k.call("lead") == at:
+			return "card:" + String(k.get("card"))
 	if _open_house != null and _open_house.call("lead") == at:
 		return "visitor"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
