@@ -12,6 +12,7 @@ const SPOTS := {"hall": [Vector3(2.5, 2.9, 4.0), 180.0], "hall_back": [Vector3(3
 ## Pictures of the place alone, she is not in them: from, to, how wide.
 const VIEWS := {"v_hall": [Vector3(2.0, 4.3, 0.6), Vector3(2.7, 4.2, 6.0), 72.0], "v_front": [Vector3(5.0, 4.3, 13.0), Vector3(1.8, 4.2, 6.0), 65.0],
 	"v_coats": [Vector3(1.2, 4.5, 10.4), Vector3(4.2, 4.2, 22.0), 70.0], "v_hook": [Vector3(4.9, 4.7, 19.4), Vector3(7.0, 4.4, 21.6), 50.0],
+	"v_backdoor": [Vector3(0.5, 4.3, 32.5), Vector3(2.5, 4.2, 22.5), 60.0],
 	"v_press": [Vector3(3.4, 5.6, 24.2), Vector3(0.6, 5.6, 46.0), 78.0], "v_press_low": [Vector3(8.6, 1.7, 32.0), Vector3(2.0, 4.6, 46.0), 78.0],
 	"v_face": [Vector3(4.6, 2.0, 38.6), Vector3(0.0, 3.6, 35.0), 70.0], "v_slide": [Vector3(4.0, 5.2, 25.6), Vector3(-9.0, 5.6, 31.0), 75.0], "v_window": [Vector3(6.4, 5.0, 48.0), Vector3(-10.0, 7.2, 44.0), 60.0],
 	"v_end": [Vector3(8.8, 2.0, 50.0), Vector3(2.0, 7.6, 66.0), 80.0], "v_jars": [Vector3(9.0, 1.9, 69.2), Vector3(9.0, 2.7, 84.0), 80.0], "v_jars_up": [Vector3(6.4, 1.5, 81.6), Vector3(10.6, 4.4, 70.0), 82.0],

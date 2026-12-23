@@ -520,9 +520,10 @@ func _build_coats(on: Node3D) -> void:
 		for z: float in [9.98, 22.0]:
 			pour.box("white", Vector3(0.14, 4.5, 0.14), Vector3(s, 2.2, z))
 	pour.put("fac_portal", _xf(IN_X, 0, 22.4))
-	# You do not see where you are going: strips of rubber, that swing as you go through.
+	# You do not see where you are going: strips of rubber, that swing as you go through. They belong to
+	# no room: each side is hidden behind them, and they must still be there.
 	_flap = GameProps.make(&"fac_curtain")
-	on.add_child(_flap)
+	add_child(_flap)
 	_flap.position = Vector3(IN_X, 3.18, 22.5)
 	for i in 3:
 		pour.put("fac_bench", _xf(IN_X, 0, 12.6 + 3.4 * i, PI * 0.5))
@@ -1128,6 +1129,17 @@ func _build_office(on: Node3D) -> void:
 
 # --- the beat ---------------------------------------------------------------------------------------
 
+## Are the strips really there to hide what is behind them? A scene may have folded their mesh away
+## (StageActor.clear_view), and then the room behind must be drawn, or you see the sky.
+func _flap_hangs() -> bool:
+	if not _flap.visible:
+		return false
+	for g: GeometryInstance3D in _flap.find_children("*", "GeometryInstance3D", true, false):
+		if not g.visible:
+			return false
+	return true
+
+
 func _process(delta: float) -> void:
 	if not inside or player == null:
 		return
@@ -1143,7 +1155,7 @@ func _process(delta: float) -> void:
 	# The strips hang shut between the coats and the hall: neither is drawn from the other's side, until
 	# they are pushed or the camera is in the doorway.
 	var eye := to_local(cam.global_position) if cam != null else p
-	var open := absf(_flap.rotation.x) > 0.02 or absf(eye.z - 22.5) < 1.2 or not _flap.visible \
+	var open := absf(_flap.rotation.x) > 0.02 or absf(eye.z - 22.5) < 1.2 or not _flap_hangs() \
 			or off.length() < 1.8 and p.y > 1.5
 	(_rooms["coats"] as Node3D).visible = here != "office" and p.z < 84.0 and (eye.z < 23.5 or open)
 	(_rooms["press"] as Node3D).visible = p.z < 84.0 and (eye.z > 21.5 or open)

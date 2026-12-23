@@ -78,3 +78,39 @@ func test_every_room_has_a_bed_level_and_every_sound_is_there() -> void:
 		var s := (node._beds[id] as AudioStreamPlayer).stream as AudioStreamWAV
 		assert_eq(s.loop_mode, AudioStreamWAV.LOOP_FORWARD, id)
 	node.hush()
+
+
+func test_the_coat_room_is_drawn_when_a_scene_folds_the_strips_away() -> void:
+	var works: Node3D = Works.new()
+	add_child_autofree(works)
+	var pony := CharacterBody3D.new()
+	add_child_autofree(pony)
+	works.call("setup", _ranch_double(), pony)
+	works.call("build")
+	works.set("inside", true)
+	works.visible = true
+	pony.global_position = works.at(0.0, 2.9, 26.0)
+	var cam := Camera3D.new()
+	works.add_child(cam)
+	cam.global_position = works.at(0.0, 3.0, 34.0)
+	cam.make_current()
+	works._process(0.016)
+	var coats: Node3D = works._rooms["coats"]
+	assert_false(coats.visible, "behind the strips")
+	assert_true(works._flap.is_visible_in_tree(), "and the strips are there to hide it")
+	var strips: Array[Node] = works._flap.find_children("*", "GeometryInstance3D", true, false)
+	assert_gt(strips.size(), 0)
+	(strips[0] as GeometryInstance3D).visible = false
+	works._process(0.016)
+	assert_true(coats.visible, "no strips: the room, not the sky")
+
+
+## Only what the factory asks of the ranch while you walk in it: a camera rig and a sky.
+func _ranch_double() -> Node3D:
+	var code := GDScript.new()
+	code.source_code = "extends Node3D\nvar _rig: Node3D\nvar sky_rig: Node\nfunc set_room_air(_a: Dictionary) -> void:\n\tpass\n"
+	code.reload()
+	var ranch: Node3D = code.new()
+	add_child_autofree(ranch)
+	ranch.set("sky_rig", ranch)
+	return ranch
