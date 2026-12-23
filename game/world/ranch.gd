@@ -2152,6 +2152,9 @@ func _build_world_state() -> WorldState:
 		var phase: int = _arg_phase if _arg_phase >= 0 else built.phase()
 		var weather: int = _arg_weather if _arg_weather >= 0 else built.weather()
 		built.pin(phase, weather)
+	# What was made in Cloudsdale for a day (world/cloud_shift.gd).
+	if _game_state != null:
+		built.order(_game_state.story.get_var("cloud_order", []))
 	return built
 
 
@@ -2542,6 +2545,25 @@ const AppleloosaScript := preload("res://world/appleloosa.gd")
 var _apple: Node3D = null
 
 
+## CLOUDSDALE (world/cloudsdale.gd): a cloud comes down in the west field, from Day 5, once Dash is a friend.
+const CloudsdaleScript := preload("res://world/cloudsdale.gd")
+var _cloud: Node3D = null
+
+
+func cloudsdale() -> Node3D:
+	if _cloud == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		# The deep Everfree first: this one passes on every place that is not its own.
+		deep_everfree()
+		_cloud = CloudsdaleScript.new()
+		add_child(_cloud)
+		_cloud.call("setup", self, player, rnl_world)
+	return _cloud
+
+
+func in_the_clouds() -> bool:
+	return _cloud != null and bool(_cloud.get("inside"))
+
+
 func appleloosa() -> Node3D:
 	if _apple == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
 		_apple = AppleloosaScript.new()
@@ -2715,7 +2737,8 @@ func gray_valley() -> Node:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside")))
+		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
+		and not in_the_clouds()
 
 
 ## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
@@ -5864,6 +5887,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_FACTORY
 	elif _apple != null and bool(_apple.get("inside")):
 		zone = SoundScript.ZONE_DESERT
+	elif in_the_clouds():
+		zone = SoundScript.ZONE_CLOUD
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -6548,6 +6573,9 @@ func rare_allowed(data: PonyData) -> bool:
 	var story: Story = _game_state.story
 	# These two are in Appleloosa until its story is over (world/apple_story.gd): she is found
 	# nowhere else, and he lives there.
+	# Lightning Dust works nights in Cloudsdale until she doesn't (world/cloud_shift.gd).
+	if RnlLayout.active and data.id == &"lightningdust" and not story.has_flag("cloud_hers"):
+		return false
 	if RnlLayout.active and (data.id == &"scootaloo" or data.id == &"braeburn" and not story.has_flag("apple_done")):
 		return false
 	var caught: bool = _game_state.compendium.state_of(data.id) >= CompendiumScript.State.CAUGHT
@@ -7073,6 +7101,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _cloud != null and player != null:
+		door = _cloud.call("offer", player.global_position)
 	if door == "" and _apple != null and player != null:
 		door = _apple.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
@@ -7311,6 +7341,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \
+				or _cloud != null and bool(_cloud.call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use"))
@@ -7714,12 +7745,14 @@ func _physics_process(delta: float) -> void:
 	# above is the deliberate way to move it instead. (advance() is itself a no-op on a
 	# pinned world, so --phase=/--weather= stop the clock here as well.)
 	# Nor behind Sunny Acres' wall: there the hour is whenever she came in.
-	if _interactive and _world != null and not in_factory():
+	# Up in Cloudsdale the valley's day waits: a shift is a day, and its evening comes with her down
+	# (world/cloud_shift.gd).
+	if _interactive and _world != null and not in_factory() and not in_the_clouds():
 		_world.advance(delta * TuningScript.f(&"world.clock_speed"))
 	# Hoof Hop stands down in the Palace hall (counters and tables), under a menu and in a
 	# conversation (game/actors/player/player.gd hop_active()).
 	if player != null:
-		player.set(&"hop_blocked", _in_palace or _palace_moving or not _no_other_menu_open())
+		player.set(&"hop_blocked", _in_palace or _palace_moving or in_the_clouds() or not _no_other_menu_open())
 	if follower_line != null:
 		follower_line.waiting = _in_palace or _palace_moving
 
@@ -11748,6 +11781,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_DESERT:
 		music.call("play_context", _apple.get("story").call("tune"))
 		return
+	if zone == SoundScript.ZONE_CLOUD:
+		music.call("play_context", _cloud.get("shift").call("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11846,6 +11882,8 @@ func _v1_tick(delta: float) -> void:
 			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
 		if appleloosa() != null:
 			_apple.call("tick", _world.phase(), _world.cycle_index())
+		if cloudsdale() != null:
+			_cloud.call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -13924,7 +13962,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")))
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside"))) and not in_the_clouds()
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

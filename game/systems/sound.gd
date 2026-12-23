@@ -71,6 +71,7 @@ const ZONE_WOOD := &"wood"
 const ZONE_FACTORY := &"factory"
 ## Appleloosa (world/appleloosa.gd): dry wind, and none of the valley's birds.
 const ZONE_DESERT := &"desert"
+const ZONE_CLOUD := &"cloud"
 
 # --- the one sanctioned neigh -------------------------------------------------------------
 #
@@ -153,6 +154,9 @@ const LIBRARY: Dictionary = {
 	&"bed_deep_wood": {
 		"paths": ["res://assets/audio/ambient/bed_deep_wood.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
+	&"bed_cloud": {
+		"paths": ["res://assets/audio/ambient/bed_cloud.ogg"],
+		"bus": BUS_AMBIENT, "volume_db": -6.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
 	&"bed_desert": {
 		"paths": ["res://assets/audio/ambient/bed_desert.ogg"],
 		"bus": BUS_AMBIENT, "volume_db": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "loop": true},
@@ -290,6 +294,14 @@ const LIBRARY: Dictionary = {
 			"res://assets/audio/world/hoof_water_3.wav",
 			"res://assets/audio/world/hoof_water_4.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -14.0, "pitch_min": 0.92, "pitch_max": 1.1, "loop": false,
+		"volume_jitter_db": 1.5, "no_repeat": true},
+	# A hoof in cloud (world/cloud_feel.gd).
+	&"hoof_cloud": {
+		"paths": [
+			"res://assets/audio/scenes/cloud/hoof_1.wav",
+			"res://assets/audio/scenes/cloud/hoof_2.wav",
+			"res://assets/audio/scenes/cloud/hoof_3.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -13.0, "pitch_min": 0.92, "pitch_max": 1.1, "loop": false,
 		"volume_jitter_db": 1.5, "no_repeat": true},
 	&"delivery_thud": {
 		"paths": ["res://assets/audio/world/delivery_thud.wav"],
@@ -501,6 +513,9 @@ const ZONE_BEDS: Dictionary = {
 		{"id": &"bed_night_owl", "volume_db": -9.0},
 	],
 	ZONE_FACTORY: [],
+	ZONE_CLOUD: [
+		{"id": &"bed_cloud", "volume_db": 0.0},
+	],
 	ZONE_DESERT: [
 		{"id": &"bed_desert", "volume_db": 0.0},
 	],
@@ -958,7 +973,7 @@ func _pick_stream(entry_data: Dictionary, id: StringName = &"") -> AudioStream:
 ## bed named by both is carried once at the louder of the two levels.
 func _wanted_beds() -> Dictionary:
 	var wanted: Dictionary = {}
-	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT] else []
+	var phase_rows: Variant = BEDS.get(_phase, []) if _zone not in [ZONE_WOOD, ZONE_FACTORY, ZONE_DESERT, ZONE_CLOUD] else []
 	if phase_rows is Array:
 		for row: Dictionary in phase_rows:
 			var id: StringName = StringName(row.get("id", &""))

@@ -68,6 +68,28 @@ static func weather_for(seed: int, cycle: int, phase: int) -> int:
 	return Weather.CLEAR
 
 
+## A DAY MADE TO ORDER in Cloudsdale (world/cloud_shift.gd): [cycle, Weather, snow]. That day's sky is
+## what was loaded, dawn to dawn, whatever the seed says.
+var _ordered_cycle := -1
+var _ordered := 0
+var _ordered_snow := false
+
+
+func order(what: Array) -> void:
+	if what.size() < 3:
+		return
+	_ordered_cycle = int(what[0])
+	_ordered = int(what[1])
+	_ordered_snow = bool(what[2])
+	if not _pinned:
+		set_elapsed(_elapsed)
+
+
+## Today is the snow she made.
+func snowing() -> bool:
+	return _ordered_snow and cycle_index() == _ordered_cycle and not _pinned
+
+
 static func phase_name(p: int) -> String:
 	return PHASE_NAMES[clampi(p, 0, PHASE_NAMES.size() - 1)]
 
@@ -87,7 +109,7 @@ func set_elapsed(seconds: float) -> void:
 		return
 	_elapsed = maxf(0.0, seconds)
 	var new_phase := phase_at(_elapsed)
-	var new_weather := weather_for(_seed, cycle_index(), new_phase)
+	var new_weather := _ordered if cycle_index() == _ordered_cycle else weather_for(_seed, cycle_index(), new_phase)
 	if new_phase != _phase:
 		_phase = new_phase
 		phase_changed.emit(_phase)
