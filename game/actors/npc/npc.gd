@@ -149,6 +149,7 @@ func attach_prop(model_path: String, bone_name: String, offset: Vector3,
 	if bone < 0:
 		return null
 	var attach := BoneAttachment3D.new()
+	attach.bone_name = sk.get_bone_name(bone)
 	attach.bone_idx = bone
 	sk.add_child(attach)
 	var prop: Node3D = (load(model_path) as PackedScene).instantiate()

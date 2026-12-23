@@ -118,6 +118,8 @@ static func put_on(body: Node3D, e: Dictionary, node_name: StringName) -> Node3D
 		return null
 	var attach := BoneAttachment3D.new()
 	attach.name = node_name
+	# By name: an attachment that knows only its number warns when she is copied (the flight into a pen).
+	attach.bone_name = sk.get_bone_name(bone)
 	attach.bone_idx = bone
 	sk.add_child(attach)
 	# A holder between the bone and the model: the model's own root may carry a turn from its
