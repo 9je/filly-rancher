@@ -136,6 +136,7 @@ func _home() -> void:
 	state = HOME
 	var s := _story()
 	s.call("set_flag", FLAG)
+	s.call("set_var", "heist_night_day", int((ranch.get("_world") as Object).call("cycle_index")))
 	s.call("set_var", "heist_out", out.map(func(i: StringName) -> String: return String(i)))
 	s.call("set_var", "heist_gone", gone.map(func(i: StringName) -> String: return String(i)))
 	await _she_sees()
@@ -213,13 +214,21 @@ func tick() -> void:
 		state = DONE
 	if state != DONE:
 		return
+	# They are out on the lawn, behind the hedges (tea_morning.gd).
+	if int((board.get("tea") as Node).get("state")) in [1, 2, 3]:
+		wake()
+		return
 	var far := player.global_position.distance_to((board.call("barn") as Node3D).global_position)
 	if far < 45.0:
 		bed_down()
-	elif far > 60.0 and not _sleepers.is_empty():
-		for a in _sleepers:
-			a.queue_free()
-		_sleepers = []
+	elif far > 60.0:
+		wake()
+
+
+func wake() -> void:
+	for a in _sleepers:
+		a.queue_free()
+	_sleepers = []
 
 
 func _in_the_barn() -> void:

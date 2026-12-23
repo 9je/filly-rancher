@@ -47,6 +47,7 @@ const CakeJob := preload("res://world/job_cake.gd")
 const CloudJob := preload("res://world/job_cloud.gd")
 const CelloJob := preload("res://world/job_cello.gd")
 const NightScript := preload("res://world/night_heist.gd")
+const TeaScript := preload("res://world/tea_morning.gd")
 var key_job: Node3D
 var hole_job: Node3D
 var lantern_job: Node3D
@@ -54,6 +55,7 @@ var cake_job: Node3D
 var cello_job: Node3D
 var cloud_job: Node3D
 var night: Node3D
+var tea: Node3D
 var _jobs: Array[Node3D] = []
 var _phase := -1
 var _way: Marker3D
@@ -104,7 +106,7 @@ func finish(job: StringName) -> void:
 
 
 func calling() -> bool:
-	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight())
+	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")))
 
 
 ## Three jobs done and it is dark: it could be tonight.
@@ -121,8 +123,16 @@ func _job_now() -> Node3D:
 	return null
 
 
+## The Mayor has been and gone: those who are left sleep in the barn again.
+func tea_over() -> void:
+	night.call("wake")
+
+
 ## Where the hammering is, for the trail (ranch.gd _guide_place).
 func spot() -> Node3D:
+	if tea != null and bool(tea.call("calling")):
+		_way.global_position = tea.call("spot")
+		return _way
 	if _flag(SEEN) and _job_now() != null and (_job_now().call("spot") as Vector3) != Vector3.INF:
 		_way.global_position = _job_now().call("spot")
 		return _way
@@ -138,6 +148,7 @@ func tick(phase: int, day: int) -> void:
 			j.call("tick", phase)
 		if night != null:
 			night.call("tick")
+			tea.call("tick", phase, day)
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -182,6 +193,9 @@ func _hang() -> void:
 	night = NightScript.new()
 	add_child(night)
 	night.call("setup", self)
+	tea = TeaScript.new()
+	add_child(tea)
+	tea.call("setup", self)
 	_call_spot = Marker3D.new()
 	add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
@@ -399,6 +413,8 @@ static func _hide(n: Node3D, on: bool) -> void:
 func offer(p: Vector3) -> String:
 	if night != null and int(night.get("state")) in [1, 2, 3]:
 		return str(night.call("offer", p))
+	if tea != null and str(tea.call("offer", p)) != "":
+		return tea.call("offer", p)
 	for j in _jobs:
 		var said := str(j.call("offer", p))
 		if said != "":
@@ -417,6 +433,8 @@ func use() -> bool:
 	if int(night.get("state")) in [1, 2, 3]:
 		night.call("use")
 		return true
+	if str(tea.call("offer", player.global_position)) != "":
+		return tea.call("use")
 	if said == "go tonight":
 		night.call("start")
 		return true

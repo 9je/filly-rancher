@@ -40,7 +40,9 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 
 **The pens are playable** (world/night_pens.gd; `scenes/test/pens_probe.gd -- --how=careful|greedy --party=0..3 | --none`): twelve stalls, four ponies at a time to the slide, guards who come in greater number as beds go empty, and a red lamp over whoever the factory wants next: sixteen seconds, then her floor opens. The key opens at once (else three loud kicks), the cello covers a kick, the cake sends guards away, the lantern draws their rounds. A bot with everything done loses about one of twelve; with nothing done it has lost two and freed none after two minutes.
 
-Not built yet: coats, jars, the vent (so the cloud job helps nothing yet), parts played as the crew, what happens the morning after (the Mayor comes for tea), and the machine's own end. None of the night has been seen rendered.
+**The morning after is playable** (world/tea_morning.gd; `scenes/test/tea_probe.gd -- --how=good|idle`, with --fixed-fps 60): the Mayor sits at a tea table on your lawn with a cake, and looks about her. Up to six of the ponies you brought home creep out from behind the hedges for a slice. Shoo them, stand in the way, or pour her more tea. A pony she sees stands still: "What a lovely statue." Five statues and she takes one with her, for the hall. A minute and a quarter.
+
+Not built yet: coats, jars, the vent (so the cloud job helps nothing yet), parts played as the crew, and the machine's own end. None of the night has been seen rendered.
 
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
 
