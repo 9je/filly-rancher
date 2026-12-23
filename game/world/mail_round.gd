@@ -238,7 +238,11 @@ func tick(phase: int, day: int) -> void:
 
 
 func _key() -> String:
-	return "%s %s %s %d %d" % [_day >= FIRST_DAY, done(), _at_wall(), int(_alone), pins()]
+	return "%s %s %s %d %d %s" % [_day >= FIRST_DAY, done(), _at_wall(), int(_alone), pins(), _flag("fs_hole") and not _boarded()]
+
+
+func _boarded() -> bool:
+	return _flag("first_sight") or _phase != WorldStateScript.Phase.NIGHT
 
 
 # --- places ---------------------------------------------------------------------------------
@@ -330,9 +334,14 @@ func _lay() -> void:
 		for i in LITTER.size():
 			_lie(_root, letters_to()[i % 4], false, _g(LITTER[i].x, LITTER[i].y), i * 1.9)
 	# If she is in there now, it comes out the other way (below).
-	if _flag("mail_dent") and not _alone:
+	# Or she has been all the way through it (world/sight_broke_in.gd): open by night, boarded up by day.
+	if _flag("fs_hole"):
+		_put(_root, &"sight_hole", _w(DENT), 1.0, PI)
+		if _boarded():
+			_put(_root, &"sight_boards", _w(DENT), 1.0, PI)
+	elif _flag("mail_dent") and not _alone:
 		_put(_root, &"derpy_dent", _w(DENT), 1.0, PI)
-	if _alone and (posted() > 0 or _flag("mail_met") or done()):
+	if not _flag("fs_hole") and _alone and (posted() > 0 or _flag("mail_met") or done()):
 		_bulge(1.0 if done() else 0.35 + 0.22 * posted())
 	for i in (4 if done() else posted()):
 		_lie(_root, letters_to()[i], true, _pile(i), 0.5 * sin(i * 2.6) + PI)

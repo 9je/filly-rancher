@@ -1,5 +1,8 @@
 extends Node3D
-## THE FIRST SIGHT OF THE FACTORY (docs/REVEAL.md, "Three ways in"): FOLLOWED.
+## THE FIRST SIGHT OF THE FACTORY (docs/REVEAL.md, "Three ways in"). Which of the three it is depends on
+## how you played (sight_ways.gd), and only one plays per save: INVITED is sight_invited.gd, BROKE IN is
+## sight_broke_in.gd. Here is what they share (her, her jar, the Mayor's office, the choice; the machine
+## itself is sight_press.gd), and FOLLOWED, which is everypony else's:
 ##
 ## From Day 6, if you have sent somepony: night falls, and at Sunny Acres' door there she is, tag round
 ## her neck, as pleased as anything. She goes in. The door does not shut behind her.
@@ -10,7 +13,8 @@ extends Node3D
 ##
 ## THE CHOICE IS WHAT YOU DO: sit down (route "steward"), or walk out (route "heist"). Nothing asks.
 ##
-## In the story: flag first_sight (done), var reveal_route; var fs_her (who she is, once picked).
+## In the story: flag first_sight (done), var reveal_route; var reveal_way (which of the three, from its
+## first scene on); var fs_her (who she is, once picked).
 
 const GameProps := preload("res://world/game_props.gd")
 const RecitalScript := preload("res://world/recital.gd")
@@ -18,9 +22,13 @@ const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const FluttershyHi := preload("res://encounters/scenes/fluttershy_hi.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 
+const Ways := preload("res://world/sight_ways.gd")
+const PressScript := preload("res://world/sight_press.gd")
+const MODES := {Ways.INVITED: "res://world/sight_invited.gd", Ways.BROKE_IN: "res://world/sight_broke_in.gd"}
+
 const DONE := "first_sight"
+const WAY := "reveal_way"
 const ROUTE := "reveal_route"
-const FIRST_DAY := 5  # Day 6, counted from 0.
 const PAY := 1500
 ## Where things are in there (rainbow_factory.gd): its blank hook, its empty jar, and her chair.
 const HOOK := Vector3(6.9, 2.8 + 1.75, 21.6)
@@ -39,6 +47,10 @@ var step := WAIT
 var who: StringName = &""
 ## For the probes.
 var force := false
+## Which way it is, and who runs it (null: FOLLOWED, here).
+var way := ""
+var mode: Node
+var press: Node
 var _busy := false
 var _day := 0
 var _light: Node3D
@@ -59,6 +71,9 @@ func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_veil)
+	press = PressScript.new()
+	press.fs = self
+	add_child(press)
 
 
 func _story() -> Object:
@@ -87,23 +102,70 @@ func pick() -> StringName:
 	return got
 
 
+## Which way this save finds out: the one it is on, or the one it has earned by now ("" for none yet).
+func kind() -> String:
+	if _story() == null:
+		return Ways.FOLLOWED if force else ""
+	var was := str(_var(WAY, ""))
+	if was == "" and str(_var("fs_her", "")) != "":
+		was = Ways.FOLLOWED
+	return Ways.way(_day, Ways.sent_in(_story()), Ways.clues_in(_story()), was)
+
+
+func done() -> bool:
+	return _story() != null and bool(_story().call("has_flag", DONE))
+
+
+## FOLLOWED's night.
 func due() -> bool:
-	if force:
-		return true
-	if _story() == null or bool(_story().call("has_flag", DONE)) or _day < FIRST_DAY:
-		return false
-	return not (_var("sent_looks", []) as Array).is_empty()
+	return force or not done() and kind() == Ways.FOLLOWED
 
 
+## It begins: from here on it is this one.
+func begin_way(id: String) -> void:
+	way = id
+	who = pick()
+	if _story() != null:
+		_story().call("set_var", "fs_her", String(who))
+		_story().call("set_var", WAY, id)
+
+
+## Whoever runs INVITED or BROKE IN, called when it is first wanted.
+func run_mode(id: String) -> void:
+	if mode != null or not MODES.has(id):
+		return
+	mode = (load(MODES[id]) as GDScript).new()
+	mode.fs = self
+	mode.ranch = ranch
+	mode.player = player
+	mode.name = id.to_pascal_case()
+	add_child(mode)
+
+
+## The clock's word, a few times a second: the phase and the day (0-based).
 func tick(phase: int, day: int) -> void:
 	_day = day
+	var k := kind()
+	if MODES.has(k) and not force:
+		run_mode(k)
+		mode.tick(phase, day)
+		return
 	var night := phase == 3 or force
-	if step == WAIT and night and due() and not _busy and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+	if step == WAIT and night and due() and idle():
 		_doorstep()
 	elif step == AJAR and not night:
 		# Tonight's door is shut by morning. There is one every night.
 		step = WAIT
 		_shine(false)
+
+
+func idle() -> bool:
+	return not _busy and bool(ranch.call("scene_free")) and not Cinematic.is_playing()
+
+
+## Where the trail goes while there is something to be found (ranch.gd _update_guide), or null.
+func lead() -> Node3D:
+	return mode.lead() if mode != null and step <= AJAR and not done() else null
 
 
 # --- outside: Sunny Acres' door ----------------------------------------------------------------
@@ -149,9 +211,7 @@ func _shine(on: bool) -> void:
 
 func _doorstep() -> void:
 	_busy = true
-	who = pick()
-	if _story() != null:
-		_story().call("set_var", "fs_her", String(who))
+	begin_way(Ways.FOLLOWED)
 	var d := _door()
 	var walk := func(x: float, z: float) -> Vector3: return ranch.call("_ground_point", d * Vector3(x, 0, z))
 	her = _body(walk.call(2.4, 9.5))
@@ -204,7 +264,10 @@ func _doorstep() -> void:
 func offer(p: Vector3) -> String:
 	if _busy or Cinematic.is_playing():
 		return ""
-	if step == AJAR:
+	var theirs: String = mode.offer(p) if mode != null else ""
+	if theirs != "":
+		return theirs
+	if step == AJAR and way != Ways.BROKE_IN:
 		var d := _door().origin
 		return "go in" if Vector2(p.x - d.x, p.z - d.z).length() < 3.6 and absf(p.y - d.y) < 3.0 else ""
 	if step < HALL or works == null:
@@ -220,7 +283,11 @@ func offer(p: Vector3) -> String:
 
 
 func use() -> bool:
-	match offer(player.global_position):
+	var what := offer(player.global_position)
+	if mode != null and what != "" and mode.offer(player.global_position) == what:
+		mode.use(what)
+		return true
+	match what:
 		"go in":
 			_go_in()
 		"go out":
@@ -256,22 +323,33 @@ func enter_works(where := Vector3(2.5, 2.85, 2.2)) -> void:
 	works = ranch.call("rainbow_factory")
 	works.call("enter", where, PI)
 	step = HALL
-	_set_her()
+	if mode != null:
+		mode.entered()
+	else:
+		_set_her()
 
 
 func _go_out(shut: bool) -> void:
 	_busy = true
 	await _dark(true, 0.5)
 	works.call("leave")
+	if mode != null:
+		mode.left()
 	for n: Node in [her, mayor]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	her = null
 	mayor = null
-	var d := _door()
+	if _jar != null:
+		_jar.queue_free()
+		_jar = null
+	var d: Transform3D = mode.door() if mode != null else _door()
 	ranch.call("_place_player", ranch.call("_ground_point", d * Vector3(0, 0, 3.0)) + Vector3(0, 0.1, 0), atan2(-d.basis.z.x, -d.basis.z.z))
 	step = CHOSEN if shut else AJAR
-	_shine(not shut)
+	if mode != null:
+		mode.outside(not shut)
+	else:
+		_shine(not shut)
 	await get_tree().create_timer(0.5).timeout
 	await _dark(false, 0.9)
 	_busy = false
@@ -320,9 +398,9 @@ func _set_her() -> void:
 
 
 ## Her name, on a card that had none.
-func _card(at: Transform3D, wide: float) -> void:
+func _card(at: Transform3D, wide: float, text := "") -> Label3D:
 	var l := Label3D.new()
-	l.text = _her_name()
+	l.text = text if text != "" else _her_name()
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.24, 0.14, 0.2)
@@ -330,19 +408,24 @@ func _card(at: Transform3D, wide: float) -> void:
 	l.double_sided = false
 	works.add_child(l)
 	l.transform = at
+	return l
 
 
-func _process(_delta: float) -> void:
-	if step < HALL or step == CHOSEN or _busy or works == null or not bool(works.get("inside")) or Cinematic.is_playing():
+func _process(delta: float) -> void:
+	if step < HALL or step == CHOSEN or works == null or not bool(works.get("inside")):
 		return
 	var q: Vector3 = player.global_position - (works.get("ORIGIN") as Vector3)
-	if step == HALL:
+	if mode != null:
+		mode.frame(delta, q)
+	if _busy or Cinematic.is_playing():
+		return
+	if step == HALL and mode == null:
 		if not _hung and q.z > 10.6:
 			_hung = true
 			_hang_it_up()
 		if q.z > 24.6 and q.y > 2.0:
 			_from_the_balcony()
-	elif step == SEEN and q.z > 69.0 and q.y < 3.0:
+	elif step == SEEN and mode == null and q.z > 69.0 and q.y < 3.0:
 		step = JAR
 	elif step == JAR and q.y > 7.5 and q.z < 76.4:
 		_tea()
@@ -383,44 +466,15 @@ func _later(secs: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
-## So that the first press comes down `secs` from now.
-func _slam_in(secs: float) -> void:
-	var whole: float = float(works.get("BEAT")) * 5.0
-	works.set("_t", whole * 20.0 - secs)
-	works.set("_last_beat", int((whole * 20.0 - secs) / float(works.get("BEAT"))))
-
-
 func _from_the_balcony() -> void:
 	_busy = true
-	her.stop()
-	her.visible = false
-	her.global_position = _w(0, 3.0, 26.4)
-	her.face(_w(0, 0, 60))
 	ranch.call("_place_player", _w(RAIL.x, RAIL.y, RAIL.z), PI)
-	var on_belt := _w(0, 1.32, 30.6)
-	var under := _w(0, 1.32, 35.4)
+	press.begin(RAIL + Vector3(0, 1.6, 2.6))
 	var your_face := func() -> Vector3: return player.global_position + Vector3(0, 1.5, 0.45)
-	var red := OmniLight3D.new()
-	red.light_color = Color(1.0, 0.12, 0.1)
-	red.light_energy = 0.0
-	red.omni_range = 7.0
-	works.add_child(red)
-	red.position = RAIL + Vector3(0, 1.6, 2.6)
 	var shots := [
 		# All of it, over your shoulder.
 		{"from": _w(3.5, 5.9, 23.9), "to": _w(3.1, 5.5, 24.6), "look": _w(0.4, 4.8, 46.0), "time": 4.0, "fov": 64.0},
-		# Down the slide.
-		{"from": _w(3.2, 2.7, 32.7), "to": _w(3.0, 2.6, 32.6), "look": _w(0, 2.1, 29.2), "time": 3.4, "fov": 52.0,
-			"call": func() -> void:
-				her.visible = true
-				her.clip(&"sit", 0.0)
-				her.express(&"laugh", 0.0)
-				var tw := her.glide([_w(0, 1.5, 29.4), on_belt], 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-				tw.tween_callback(func() -> void:
-					her.squash(Vector3.UP, 0.25)
-					her.clip(&"idle")
-					her.express(&"grin", 0.1))
-				_later(2.0, func() -> void: _says("Again! Again!"))},
+		press.slide("works_again", "Again! Again!"),
 		# And there you are.
 		{"from": _w(0.9, 2.5, 33.0), "look": _w(0.6, 3.3, 27.0), "time": 2.6, "fov": 50.0, "ease": "hold",
 			"call": func() -> void:
@@ -431,124 +485,27 @@ func _from_the_balcony() -> void:
 			"setup": func() -> Dictionary:
 				var f: Vector3 = your_face.call()
 				return {"from": f + Vector3(0.5, 0.0, 2.5), "look": f}},
-		# The belt takes a step. She is still waving goodbye to you.
-		{"from": _w(2.6, 5.0, 27.6), "to": _w(2.4, 4.8, 28.2), "look": _w(0, 1.9, 31.4), "look_to": _w(0, 2.2, 34.0), "time": 3.4, "fov": 46.0,
-			"call": func() -> void:
-				her.clip(&"idle")
-				var tw := her.create_tween()
-				tw.tween_property(her, "global_position", _w(0, 1.32, 32.9), 1.1).set_trans(Tween.TRANS_SINE).set_delay(0.4)
-				tw.tween_property(her, "global_position", under, 1.1).set_trans(Tween.TRANS_SINE).set_delay(0.4)},
-		# Something over her drips.
-		{"time": 2.0, "fov": 34.0, "ease": "hold",
-			"setup": func() -> Dictionary:
-				her.global_position = under
-				var f := her.face_point()
-				return {"from": f + Vector3(0.5, -0.15, -2.4), "look": f + Vector3(0, 0.12, 0)},
-			"call": func() -> void:
-				_later(0.7, func() -> void: her.express(&"oh", 0.1))
-				_slam_in(3.0)},
-		{"from": _w(1.7, 4.5, 26.9), "look": _w(0, 2.7, 35.0), "time": 2.6, "fov": 44.0, "ease": "hold",
-			"call": func() -> void:
-				_later(1.0, func() -> void:
-					her.visible = false
-					_burst(_w(0, 1.7, 34.2))
-					Cinematic.shared(get_tree()).kick(0.22))},
+		press.belt(),
+		press.drip(),
+		press.slam(),
 		# Nothing. Then the next one.
 		{"time": 2.6, "fov": 34.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = your_face.call()
 				return {"from": f + Vector3(-0.4, 0.0, 2.2), "look": f},
-			"call": func() -> void:
-				var tw := red.create_tween()
-				tw.tween_property(red, "light_energy", 1.0, 0.3)
-				tw.tween_property(red, "light_energy", 0.25, 1.6)},
-		# What runs out is red. It is not red for long.
-		{"from": _w(8.4, 2.7, 35.0), "to": _w(8.0, 3.0, 58.0), "look": _w(5.0, 0.3, 40.0), "look_to": _w(3.6, 2.6, 66.0), "time": 5.6, "fov": 56.0},
-		{"from": _w(2.7, 2.3, 64.6), "to": _w(1.9, 2.1, 64.2), "look": _w(0, 1.65, 62.8), "time": 4.4, "fov": 38.0,
-			"call": _comes_out},
+			"call": press.glow},
+		press.run_on(),
+		press.out(),
 	]
-	for r: Node3D in works.get("_riders"):
-		r.set_meta(&"was", r.scale)
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
-	red.queue_free()
-	her.queue_free()
-	her = null
-	for r: Node3D in works.get("_riders"):
-		r.scale = r.get_meta(&"was")
-	if _out != null:
-		_out.queue_free()
-		_out = null
+	press.end()
 	_fill_jar()
 	step = SEEN
 	_busy = false
 
 
-func _says(text: String) -> void:
-	her.speak("%s/works_again" % who, text, Cinematic.shared(get_tree()))
-
-
-## Cartoon, and no less for it.
-func _burst(at: Vector3) -> void:
-	var p := GPUParticles3D.new()
-	var m := ParticleProcessMaterial.new()
-	m.direction = Vector3(0, 0.5, -1)
-	m.spread = 65.0
-	m.initial_velocity_min = 3.0
-	m.initial_velocity_max = 9.0
-	m.gravity = Vector3(0, -14, 0)
-	m.scale_min = 0.4
-	m.scale_max = 1.6
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(1.0, 0.1, 0.5)
-	p.process_material = m
-	var ball := SphereMesh.new()
-	ball.radius = 0.09
-	ball.height = 0.22
-	ball.radial_segments = 8
-	ball.rings = 5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.62, 0.02, 0.07)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ball.material = mat
-	p.draw_pass_1 = ball
-	p.amount = 130
-	p.lifetime = 1.3
-	p.one_shot = true
-	p.explosiveness = 0.97
-	p.visibility_aabb = AABB(Vector3(-9, -5, -9), Vector3(18, 14, 18))
-	works.add_child(p)
-	p.global_position = at
-	p.emitting = true
-	p.finished.connect(p.queue_free)
-
-
-var _out: Node3D
-## The end of the belt: a jar in her color, and the tag still on it.
-func _comes_out() -> void:
-	for r: Node3D in works.get("_riders"):
-		r.scale = Vector3.ONE * 0.001
-	_out = _her_jar(1.9)
-	works.add_child(_out)
-	_out.position = Vector3(0, 1.31, 60.4)
-	_out.create_tween().tween_property(_out, "position:z", 62.8, 1.6).set_trans(Tween.TRANS_SINE).set_delay(0.3)
-
-
-func _her_jar(s: float) -> Node3D:
-	var n := Node3D.new()
-	var j := GameProps.make(&"color_jar")
-	GameProps.tint(j, _coat(), 0.9)
-	j.scale = Vector3.ONE * s
-	n.add_child(j)
-	var tag := GameProps.make(&"home_tag")
-	n.add_child(tag)
-	tag.position = Vector3(0.22, 0.2 * s, 0.2 * s + 0.02)
-	tag.scale = Vector3.ONE * 0.8
-	tag.rotation.y = 0.35
-	return n
-
-
 func _fill_jar() -> void:
-	_jar = _her_jar(1.45)
+	_jar = press.her_jar(1.45)
 	works.add_child(_jar)
 	_jar.position = PLINTH
 	_jar.rotation.y = PI
@@ -571,8 +528,18 @@ func _take() -> void:
 
 # --- the Mayor ------------------------------------------------------------------------------------
 
+## What she says, unless the way you came gives her something better (tea()).
+const TEA: Array[String] = ["Isn't it the loveliest red?", "Oh, don't look like that, dear.", "Everypony loves a rainbow.",
+	"You brought most of this one in.", "Sit. It's getting cold."]
+
+
 func _tea() -> void:
 	_busy = true
+	var words := TEA.duplicate()
+	if mode != null:
+		words.assign(mode.tea(words))
+	if mayor != null:
+		mayor.queue_free()
 	mayor = MayorIntroScript.make_mayor(self, _w(1.2, 8.25, 70.3), null)
 	# A pony of the town stands on the valley's ground, wherever she is: here she is only placed.
 	mayor.set_physics_process(false)
@@ -595,7 +562,7 @@ func _tea() -> void:
 					mayor.set_talking(false)))
 	var shots := [
 		{"from": _w(-1.6, 10.2, 75.0), "to": _w(-1.0, 10.0, 73.8), "look": _w(1.2, 9.5, 67.6), "time": 4.6, "fov": 52.0,
-			"call": func() -> void: say.call(1.4, "Isn't it the loveliest red?", 1.8)},
+			"call": func() -> void: say.call(1.4, words[0], 1.8)},
 		{"time": 4.4, "fov": 34.0, "dof": "look",
 			"setup": func() -> Dictionary:
 				turn.call(spot)
@@ -603,18 +570,18 @@ func _tea() -> void:
 				return {"from": h + (spot - mayor.global_position).normalized() * 3.0 + Vector3(0.7, 0, 0), "to": h + (spot - mayor.global_position).normalized() * 2.5 + Vector3(0.5, 0, 0), "look": h},
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
-				say.call(0.6, "Oh, don't look like that, dear.", 2.0)},
+				say.call(0.6, words[1], 2.0)},
 		{"from": _w(-0.6, 10.5, 67.7), "to": _w(-0.2, 10.4, 67.2), "look": _w(2.6, 3.2, 52.0), "time": 4.4, "fov": 54.0,
-			"call": func() -> void: say.call(0.4, "Everypony loves a rainbow.", 1.8)},
+			"call": func() -> void: say.call(0.4, words[2], 1.8)},
 		{"time": 4.6, "fov": 30.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var h: Vector3 = head.call()
 				return {"from": h + (spot - mayor.global_position).normalized() * 2.4, "look": h},
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"grin")
-				say.call(0.5, "You brought most of this one in.", 2.2)},
+				say.call(0.5, words[3], 2.2)},
 		{"from": _w(-2.0, 9.7, 66.9), "look": _w(0.15, 8.95, 68.75), "time": 3.4, "fov": 38.0, "ease": "hold",
-			"call": func() -> void: say.call(0.3, "Sit. It's getting cold.", 1.6)},
+			"call": func() -> void: say.call(0.3, words[4], 1.6)},
 	]
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	step = OFFICE
@@ -671,7 +638,7 @@ func _walk_out() -> void:
 	var cin := Cinematic.shared(get_tree())
 	await cin.play([
 		{"from": _w(4.8, 10.1, 78.8), "to": _w(4.9, 10.0, 79.6), "look": _w(1.4, 9.5, 70.0), "time": 4.0, "fov": 40.0,
-			"call": func() -> void: _later(0.6, func() -> void: cin.line("Same time tomorrow, dear!", &"mayor"))},
+			"call": func() -> void: _later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
 	], {"freeze": [player], "host": ranch})
 	await _go_out(true)
 
