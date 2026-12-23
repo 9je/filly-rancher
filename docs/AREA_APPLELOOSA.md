@@ -1,6 +1,6 @@
 # Appleloosa (area 2, bought with bits)
 
-Pattern: docs/AREA_EVERFREE.md. Target was 15 to 25 min; timed by the bot (docs line below).
+Pattern: docs/AREA_EVERFREE.md. Target was 15 to 25 min; the bot takes 8 min through all of it (every scene watched), so by hand it is likely 10 to 14.
 
 **Sound.** Its own zone (sound.gd ZONE_DESERT, bed_desert): dry wind and heat, none of the valley's birds. The street has the market's tune, the duel is silent, the chase has the chase's, and after the scooter there is only wind (apple_story.gd tune()).
 
