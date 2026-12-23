@@ -75,6 +75,11 @@ func _tick(delta: float, snap: bool) -> void:
 	var world: Object = get_parent().get("_world") if get_parent() != null else null
 	if world != null:
 		want = STARS[clampi(int(world.call("phase")), 0, 3)]
+	# Appleloosa (sky_rig.gd set_desert): no Canterlot on the skyline, and its own evening.
+	var far: Vector2 = sky_rig.call("desert")
+	if far.x > 0.0:
+		want = lerpf(want, 0.35 * smoothstep(0.75, 1.0, far.y), far.x)
+	_mat.set_shader_parameter(&"band_show", 1.0 - smoothstep(0.35, 0.65, far.x))
 	_stars = want if snap else move_toward(_stars, want, delta / EASE_SECONDS)
 	_mat.set_shader_parameter(&"stars", _stars)
 	var sun := _sun()

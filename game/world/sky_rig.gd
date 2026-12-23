@@ -609,7 +609,7 @@ func current_targets() -> Dictionary:
 ## are the truth for rendering but they are 32 bit floats, so a gate that needs to prove the
 ## ramp landed EXACTLY on its target has to read it here rather than off the light.
 func current_values() -> Dictionary:
-	return _current.duplicate(true)
+	return _as_seen().duplicate(true)
 
 
 ## The rain follows one node, normally the player: the emitter is a small box overhead, not
@@ -772,11 +772,86 @@ func set_under_roof(on: bool) -> void:
 		_rain.visible = not _indoors and not on
 
 
+## APPLELOOSA (world/appleloosa.gd): its own sky, whatever the valley's clock and weather say. `k` is
+## how far she is in it, `hour` 0 high noon to 1 the last of the evening. Ponies stand in a light
+## close to white: the color is in the air and the sky, so a coat is the same coat (docs/AREA_STYLE.md).
+var _desert := 0.0
+var _desert_hour := 0.0
+const DESERT_NOON := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.96, 0.90), KEY_LIGHT_ENERGY: 0.98, KEY_SUN_ELEVATION: 52.0, KEY_SUN_AZIMUTH: -28.0,
+	KEY_SKY_TOP: Color(0.10, 0.56, 0.98), KEY_SKY_HORIZON: Color(0.72, 0.93, 0.98),
+	KEY_GROUND_HORIZON: Color(0.86, 0.60, 0.42), KEY_GROUND_BOTTOM: Color(0.62, 0.38, 0.26),
+	KEY_AMBIENT_ENERGY: 0.33, KEY_AMBIENT_COLOR: Color(0.88, 0.84, 0.88), KEY_FOG_DENSITY: 0.0010,
+	KEY_FOG_BEGIN: 90.0, KEY_FOG_END: 520.0, KEY_SHADE_AIR: Color(0.012, 0.004, 0.012), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+## Half way down: gold, not yet violet.
+const DESERT_GOLD := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.88, 0.74), KEY_LIGHT_ENERGY: 0.98, KEY_SUN_ELEVATION: 30.0, KEY_SUN_AZIMUTH: -48.0,
+	KEY_SKY_TOP: Color(0.26, 0.58, 0.88), KEY_SKY_HORIZON: Color(1.0, 0.84, 0.60),
+	KEY_GROUND_HORIZON: Color(0.86, 0.56, 0.40), KEY_GROUND_BOTTOM: Color(0.56, 0.34, 0.26),
+	KEY_AMBIENT_ENERGY: 0.33, KEY_AMBIENT_COLOR: Color(0.86, 0.80, 0.88), KEY_FOG_DENSITY: 0.0014,
+	KEY_FOG_BEGIN: 80.0, KEY_FOG_END: 460.0, KEY_SHADE_AIR: Color(0.018, 0.006, 0.022), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+const DUST := Color(1.0, 0.86, 0.68)
+const DESERT_DUSK := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.80, 0.62), KEY_LIGHT_ENERGY: 0.92, KEY_SUN_ELEVATION: 13.0, KEY_SUN_AZIMUTH: -62.0,
+	KEY_SKY_TOP: Color(0.36, 0.30, 0.62), KEY_SKY_HORIZON: Color(1.0, 0.60, 0.36),
+	KEY_GROUND_HORIZON: Color(0.62, 0.36, 0.34), KEY_GROUND_BOTTOM: Color(0.36, 0.22, 0.28),
+	KEY_AMBIENT_ENERGY: 0.30, KEY_AMBIENT_COLOR: Color(0.76, 0.70, 0.90), KEY_FOG_DENSITY: 0.0022,
+	KEY_FOG_BEGIN: 60.0, KEY_FOG_END: 380.0, KEY_SHADE_AIR: Color(0.026, 0.012, 0.045), KEY_SHADOW_OPACITY: 1.0, KEY_RAIN_AMOUNT: 0}
+
+
+func set_desert(k: float, hour := 0.0) -> void:
+	_desert = clampf(k, 0.0, 1.0)
+	_desert_hour = clampf(hour, 0.0, 1.0)
+	# The town is one street: two squares of shadow do, and a quarter fewer draws.
+	if _sun != null and (_desert >= 1.0) != _sun.has_meta(&"desert_was"):
+		if _desert >= 1.0:
+			_sun.set_meta(&"desert_was", [_sun.directional_shadow_mode, _sun.directional_shadow_split_1, _sun.directional_shadow_max_distance])
+			_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			_sun.directional_shadow_split_1 = 0.22
+			_sun.directional_shadow_max_distance = minf(_sun.directional_shadow_max_distance, 90.0)
+		else:
+			var was: Array = _sun.get_meta(&"desert_was")
+			_sun.directional_shadow_mode = was[0]
+			_sun.directional_shadow_split_1 = was[1]
+			_sun.directional_shadow_max_distance = was[2]
+			_sun.remove_meta(&"desert_was")
+	_write_to_scene()
+
+
+## 0 in the valley, 1 in the desert; and the desert's own hour.
+func desert() -> Vector2:
+	return Vector2(_desert, _desert_hour)
+
+
+func _as_seen() -> Dictionary:
+	if _desert <= 0.0:
+		return _current
+	var out := _current.duplicate()
+	for key: String in DESERT_NOON:
+		if key == KEY_RAIN_AMOUNT:
+			out[key] = 0
+			continue
+		var v: Variant = lerp(DESERT_NOON[key], DESERT_GOLD[key], _desert_hour / 0.6) if _desert_hour < 0.6 \
+			else lerp(DESERT_GOLD[key], DESERT_DUSK[key], (_desert_hour - 0.6) / 0.4)
+		if out.has(key) and _desert < 1.0:
+			v = lerp(out[key], v, _desert) if out[key] is Color else lerpf(float(out[key]), float(v), _desert)
+		out[key] = v
+	return out
+
+
 func is_indoors() -> bool:
 	return _indoors
 
 
 func _write_to_scene() -> void:
+	# The rest of this reads the sky as it is where she stands.
+	var clocks := _current
+	_current = _as_seen()
+	_write_current()
+	_current = clocks
+
+
+func _write_current() -> void:
 	if (_sun == null or _environment == null) and not _resolve_retried:
 		# A rig can be built in code and wired to its siblings AFTER _ready() has run, so
 		# the search is worth one more go the first time somebody actually asks for a sky.
@@ -840,7 +915,8 @@ func _write_to_scene() -> void:
 			WEATHER_FOG_DENSITY[0])) * float(_tone.get("fog_mult", 1.0)), fog_begin, fog_end)
 		# The fog is lit by the same air the horizon band is, so it takes that colour and
 		# a night fog goes dark instead of glowing white in the dark.
-		_environment.fog_light_color = horizon
+		# The desert's haze is dust: warm at any hour, under a sky that is not.
+		_environment.fog_light_color = horizon.lerp(DUST.lerp(horizon, _desert_hour), _desert)
 		if _indoors:
 			_environment.ambient_light_energy = INDOOR_AMBIENT_ENERGY \
 				* float(_tone.get("ambient_mult", 1.0))
@@ -859,7 +935,7 @@ func _write_to_scene() -> void:
 		if _wood > 0.0 or _dark > 0.0:
 			_write_wood()
 		else:
-			_environment.fog_sky_affect = _sky_fog
+			_environment.fog_sky_affect = _sky_fog * (1.0 - 0.9 * _desert)
 	if _sky_material != null:
 		_sky_material.sky_top_color = _current.get(KEY_SKY_TOP, _sky_material.sky_top_color)
 		_sky_material.sky_horizon_color = horizon

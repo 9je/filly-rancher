@@ -20,6 +20,8 @@ uniform float haze : hint_range(0.0, 1.0) = 0.3;
 uniform vec3 cloud_tint : source_color = vec3(1.0);
 uniform float cloud_alpha : hint_range(0.0, 1.0) = 1.0;
 uniform float drift = 0.0;
+// The painted mountains: gone in Appleloosa, which has its own.
+uniform float band_show : hint_range(0.0, 1.0) = 1.0;
 uniform float stars : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 moon_dir = vec3(0.4, 0.62, -0.67);
 // THE SUN (Fable AAA round 2, #1: the engine's own sun disc came out ringed with black dots,
@@ -89,6 +91,7 @@ void fragment() {
 		col = over(cl, col);
 		vec4 mb = textureLod(band, vec2(u, v), 0.0);
 		mb.rgb = mix(mb.rgb * light, horizon, haze);
+		mb.a *= band_show;
 		col = over(mb, col);
 	}
 	// The sky goes last, and never all the way.

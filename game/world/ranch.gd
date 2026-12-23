@@ -2537,6 +2537,19 @@ func deep_everfree() -> Node3D:
 	return _deep
 
 
+## APPLELOOSA (world/appleloosa.gd): the train at Ponyville's old station, from Day 4.
+const AppleloosaScript := preload("res://world/appleloosa.gd")
+var _apple: Node3D = null
+
+
+func appleloosa() -> Node3D:
+	if _apple == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_apple = AppleloosaScript.new()
+		add_child(_apple)
+		_apple.call("setup", self, player, rnl_world)
+	return _apple
+
+
 ## THE RAINBOW FACTORY (world/rainbow_factory.gd), the place behind Sunny Acres' back wall. Nothing in
 ## the story opens it yet: enter() stands her in it, leave() puts her back.
 const RainbowFactoryScript := preload("res://world/rainbow_factory.gd")
@@ -2702,18 +2715,18 @@ func gray_valley() -> Node:
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
-		and not (_deep != null and bool(_deep.get("inside")))
+		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside")))
 
 
-## She has walked through the root tunnel, one way or the other: the compass and those who follow
-## her stay in the valley.
-func in_the_wood(on: bool) -> void:
+## She has walked through the root tunnel, one way or the other (or taken the train): the compass and
+## those who follow her stay in the valley, at `wait`.
+func in_the_wood(on: bool, wait := Vector2(86.0, 100.0)) -> void:
 	var compass := get_node_or_null(^"HUD/Compass") as CanvasItem
 	if compass != null:
 		compass.visible = not on
 	if people != null:
 		if on:
-			people.park_companions(Vector3(86.0, float(rnl_world.call("height_at", 86.0, 100.0)), 100.0))
+			people.park_companions(Vector3(wait.x, float(rnl_world.call("height_at", wait.x, wait.y)), wait.y))
 		else:
 			people.unpark_companions()
 
@@ -5849,6 +5862,8 @@ func _update_sound_zone() -> void:
 		zone = SoundScript.ZONE_WOOD
 	elif _rainbow_factory != null and bool(_rainbow_factory.get("inside")):
 		zone = SoundScript.ZONE_FACTORY
+	elif _apple != null and bool(_apple.get("inside")):
+		zone = SoundScript.ZONE_DESERT
 	elif player != null:
 		var region: RegionData = _regions_registry().by_id(StripScript.REGION_ID)
 		if region != null and region.contains(
@@ -5865,7 +5880,7 @@ func _update_sound_zone() -> void:
 	# building's boards and the Factory's metal decide for themselves: Player.surface_for.)
 	if player != null and player.has_method("set_step_surface"):
 		player.call("set_step_surface", PlayerScript.SURFACE_GRASS if zone == SoundScript.ZONE_NONE
-			else PlayerScript.SURFACE_STONE)
+			else PlayerScript.SURFACE_DIRT if zone == SoundScript.ZONE_DESERT else PlayerScript.SURFACE_STONE)
 
 
 ## The zone this ranch last pushed. Read by the sound gate and by the suite; nothing in the
@@ -6531,6 +6546,10 @@ func rare_allowed(data: PonyData) -> bool:
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
+	# These two are in Appleloosa until its story is over (world/apple_story.gd): she is found
+	# nowhere else, and he lives there.
+	if RnlLayout.active and (data.id == &"scootaloo" or data.id == &"braeburn" and not story.has_flag("apple_done")):
+		return false
 	var caught: bool = _game_state.compendium.state_of(data.id) >= CompendiumScript.State.CAUGHT
 	return RareGateScript.allowed(data, Decor.owned(story),
 		int(story.get_var(RareGateScript.LEGEND_DAY, -1)),
@@ -7054,6 +7073,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
 		door = _spike_hoard.call("offer", player.global_position)
+	if door == "" and _apple != null and player != null:
+		door = _apple.call("offer", player.global_position)
 	if door == "" and _first_sight != null and player != null:
 		door = _first_sight.call("offer", player.global_position)
 	if door == "" and _heist != null and player != null:
@@ -7289,6 +7310,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
+				or _apple != null and bool(_apple.call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use"))
@@ -11723,6 +11745,9 @@ func _update_music(zone: StringName) -> void:
 	if zone == SoundScript.ZONE_WOOD and StringName(_deep.get("story").get("tune")) != &"":
 		music.call("play_context", _deep.get("story").get("tune"))
 		return
+	if zone == SoundScript.ZONE_DESERT:
+		music.call("play_context", _apple.get("story").call("tune"))
+		return
 	music.call("play_context", music_context(zone,
 		_world != null and _world.phase() == WorldStateScript.Phase.NIGHT,
 		market_menu != null and market_menu.has_method("is_open") and bool(market_menu.is_open()),
@@ -11819,6 +11844,8 @@ func _v1_tick(delta: float) -> void:
 			_cabinet.call("tick", _world.phase(), _world.cycle_index())
 		if deep_everfree() != null:
 			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
+		if appleloosa() != null:
+			_apple.call("tick", _world.phase(), _world.cycle_index())
 		if strays() != null:
 			_strays.call("tick", _world.phase(), _world.cycle_index())
 		if recital() != null:
@@ -13897,7 +13924,7 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing()
+	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")))
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:

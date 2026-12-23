@@ -69,6 +69,11 @@ PAL = {
     "maroon": "8a2740", "maroon_d": "571a2e", "blood": "8e0f1f", "blood_d": "5c0916",
     "sun": "ffd75e", "sun_l": "ffeaa2", "sun_d": "e8b23a", "tile": "9fc3cc", "tile_d": "7ba2b0", "tile_l": "c3dee2",
     "pine": "2a6a5c", "pine_d": "1b4a43", "mahog": "7a3829", "mahog_d": "50231d", "lamp_red": ("ff3a2e", 2.2),
+    # Appleloosa (props_apple.py): red dirt, mesa bands, sun-bleached boards; Sunny Acres' yellow is the factory's.
+    "dirt": "d9834a", "dirt_d": "b9643a", "mesa": "d86a3c", "mesa_l": "f0a060", "mesa_d": "a94632",
+    "mesa_c": "f3c58a", "plank": "d8b48a", "plank_l": "ecd3ac", "plank_d": "a98560",
+    "mint": "8fd3b0", "mint_d": "5aa587",
+    "brick": "b5523c", "denim": "4c6fa8", "rose": "e79a92",
 }
 
 BUILDERS = {}
@@ -4428,7 +4433,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

@@ -88,6 +88,8 @@ var tree_spots: PackedVector3Array = PackedVector3Array()
 var lib_meshes := {}
 ## The deep Everfree (world/deep_everfree.gd): it answers for the ground past x 500.
 var beyond: Object = null
+## The same for Appleloosa, far to the north of it (world/appleloosa.gd).
+var beyond_north: Object = null
 ## STREET LAMPS LIT AFTER DARK (docs/MAP_AUDIT.md round 4): where each lamppost's lantern
 ## hangs, and the lanterns' glass, which night_lights.gd lights at dusk and night.
 var lamp_heads: PackedVector3Array = PackedVector3Array()
@@ -1524,6 +1526,8 @@ func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
+	if x > 500.0 and z < -500.0 and beyond_north != null:
+		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:
 		return beyond.call("ground", x, z)
 	return surface_at(x, z) - (0.0 if wade_off else Wade.depth_at(x, z))
@@ -1531,6 +1535,8 @@ func height_at(x: float, z: float) -> float:
 
 ## What the eye sees there: the ground or the water's surface.
 func surface_at(x: float, z: float) -> float:
+	if x > 500.0 and z < -500.0 and beyond_north != null:
+		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:
 		return beyond.call("ground", x, z)
 	return _grid_at(heights, x, z)
