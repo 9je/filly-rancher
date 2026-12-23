@@ -1376,3 +1376,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Voices: three new versions of ten ponies and five of Tumble are up for the owner's ear on a page of their own (artifact d562a10b-eec7-4e02-b4d4-40739e034cb5). Nothing goes into the game until they choose.
 - 2026-12-22 -- **The heist's press room**: ponies go two and two, the presses fall out of order at night, sprinting makes them bolt, and a pony waiting her turn never counts as lost. Being careful must always be able to save everypony; only haste costs lives.
 - A pony-tailing game that cannot go on ends in your favor (Bon Bon, held up on her last leg), never in a freeze.
+- 2026-12-22 -- **The three Crusaders are filly-sized** (0.78 of a mare, as the generated foals are), from the owner's "make model sizes right".
