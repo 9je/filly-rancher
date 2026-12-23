@@ -780,6 +780,8 @@ func set_under(k: float, dark: float, air: Dictionary) -> void:
 
 
 func _write_under() -> void:
+	if _rain != null and (_under > 0.0 or _under_dark > 0.05):
+		_rain.visible = false
 	var k := _under
 	var d := _under_dark
 	_environment.fog_light_color = _environment.fog_light_color.lerp(_under_air.fog, k).lerp(Color(0.012, 0.012, 0.02), d)
@@ -805,7 +807,7 @@ func _write_under() -> void:
 func set_under_roof(on: bool) -> void:
 	_under_roof = on
 	if _rain != null:
-		_rain.visible = not _indoors and not on
+		_rain.visible = not _indoors and not on and _under_dark < 0.05 and _under < 0.05
 
 
 func is_indoors() -> bool:
@@ -926,7 +928,7 @@ func _write_rain() -> void:
 	# frame would be doing a pointless server call sixty times a second forever.
 	var falling := wanted > 0 and not _indoors
 	# The drops already in the air go too: indoors is a roof, not a slow fade.
-	_rain.visible = not _indoors and not _under_roof
+	_rain.visible = not _indoors and not _under_roof and _under_dark < 0.05 and _under < 0.05
 	if _rain.emitting != falling:
 		_rain.emitting = falling
 

@@ -20,7 +20,8 @@ void vertex() {
 	up = VERTEX.y;
 }
 void fragment() {
-	dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
+	// Nothing big between her and the lens.
+	dither_clip_by(FRAGCOORD.xy, dither_fade * smoothstep(0.8, 1.9, -VERTEX.z));
 	vec3 t = texture(albedo_texture, UV).rgb;
 	float tone = dot(t, vec3(0.3, 0.59, 0.11));
 	float step_ = tone > 0.78 ? 1.0 : (tone > 0.52 ? 0.72 : 0.5);
@@ -30,7 +31,7 @@ void fragment() {
 	vec2 h = at.xz - cave_o.xz - vec2(164.0, 0.0);
 	float a = atan(h.y, h.x) / 6.2832 + length(h) * 0.012 + at.y * 0.008 + pick * 0.10;
 	vec3 all = clamp(abs(fract(a + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
-	float hall = smoothstep(134.0, 142.0, along) * (1.0 - smoothstep(180.0, 184.0, along));
+	float hall = smoothstep(134.0, 142.0, along) * (1.0 - smoothstep(184.0, 188.0, along));
 	hue = mix(hue, mix(vec3(1.0), all * all * (3.0 - 2.0 * all), 0.74), hall);
 	hue = mix(hue, own_hue.rgb, own_hue.a);
 	vec2 k = own_wake >= 0.0 ? vec2(own_wake, 0.0) : woken(at);

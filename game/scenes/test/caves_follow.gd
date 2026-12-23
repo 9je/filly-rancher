@@ -1,7 +1,7 @@
 extends SceneTree
 ## THROUGH THE CAVES BY THE CONTROLS (world/crystal_caves.gd): from the ranch behind Spike, or with
 ## --mouth from the mine, to Marble. The stick, E and the lens; nothing is set for her.
-##   -- --out=<abs> [--mouth] [--from=<steps>] [--every=<s>] [--slow]   CVF_DONE
+##   -- --out=<abs> [--mouth] [--from=<steps>] [--until=<steps>] [--every=<s>] [--slow]   CVF_DONE
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -16,6 +16,8 @@ var shot := 0
 var next := 0.0
 var worst := 0.0
 var turn := 2.4
+var was_busy := false
+var low := false
 const LEGS: Array = [[[0, 8], [-3.0, 11.0]], [[1.2, 16], [3.4, 20.2]], [[1.5, 25], [0, 29], [0, 33], [1, 38], [2.0, 44.6]],
 	[[0.8, 46.6], [2.3, 49.6], [0.6, 60.4], [-0.6, 62.0]], [[2.2, 64.2], [2.7, 67.2], [8.9, 73.9], [9.1, 78], [2.6, 84.8], [1.2, 86.0]], [[1.9, 88], [0, 92], [0, 100], [-2.6, 105.4]],
 	[[-1, 111], [0.5, 114.6]], [[-1.2, 118.5], [-3.4, 121.3]], [[0, 126], [0, 136], [0.4, 141.2]], [[-2.8, 144], [-5, 148], [-13.4, 151.2]], [[-7, 151], [6, 151], [14.2, 155.2]], [[15.5, 160], [14.5, 169], [10.6, 175.2]]]
@@ -32,11 +34,14 @@ func _t() -> float:
 func _run() -> void:
 	var mouth := false
 	var from := 0
+	var until := 99
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
 		elif a.begins_with("--from="):
 			from = a.substr(7).to_int()
+		elif a.begins_with("--until="):
+			until = a.substr(8).to_int()
 		elif a.begins_with("--every="):
 			every = a.substr(8).to_float()
 		mouth = mouth or a == "--mouth"
@@ -117,7 +122,7 @@ func _run() -> void:
 			await _walk(a + Vector3(q.y, 0, -q.x), true)
 	print("CVF in=%s at %.0f s, built=%s" % [caves.get("inside"), _t(), caves.get("_built")])
 	var n := (light.STEPS as Array).size()
-	for s in range(int(light.get("_step")), n):
+	for s in range(int(light.get("_step")), mini(n, until)):
 		var began := _t()
 		var src: int = light.STEPS[s][2]
 		if s < LEGS.size():
@@ -163,6 +168,14 @@ func _run() -> void:
 func _frame() -> void:
 	var a := Time.get_ticks_usec()
 	await physics_frame
+	if bool(tale.get("_busy")) != was_busy:
+		was_busy = not was_busy
+		if was_busy and not Cinematic.is_playing():
+			print("CVF busy at %s (a fall?)" % caves.call("local", player.global_position))
+	var here: Vector3 = caves.call("local", player.global_position)
+	if caves.get("inside") and here.z < 140.0 and here.y < -0.3 and not low:
+		print("CVF off the edge at %s, floor=%s way=%s speed=%.1f" % [here, player.is_on_floor(), light.call("board", here.x, here.z), player.velocity.length()])
+	low = here.y < -0.3
 	worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
 	if _t() > next:
 		next = _t() + every
@@ -196,7 +209,7 @@ func _walk(to: Vector3, raw := false) -> void:
 			to += caves.AWAY
 		var d := to - player.global_position
 		d.y = 0.0
-		if d.length() < 0.55 or Cinematic.is_playing():
+		if d.length() < 0.9 or Cinematic.is_playing():
 			break
 		# Slow into a corner: the lens turns, then she goes.
 		_face(d)

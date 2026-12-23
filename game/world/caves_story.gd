@@ -31,8 +31,10 @@ const MARBLE_WAS := Color(1.0, 0.66, 0.86)
 const MAUD_WAS := Color(0.72, 0.60, 1.0)
 ## A beat.
 const LATE := 0.34
+## How far behind a pane she stands: no lock of hers through it.
+const BACK := -1.35
 const NOOK := Vector2(0.0, 190.4)
-const BIG_GLASS := 195.6
+const BIG_GLASS := 195.6  # crystal_caves.gd END_GLASS
 const RIDE := Vector2(-3.2, 187.6)
 const RIDE_IN := Vector2(4.4, 9.0)
 
@@ -367,7 +369,8 @@ func _wall() -> void:
 	_spike_at(_out(1.7, -3.6))
 	spike.rotation.y = PI * 0.5
 	spike.call("_play", &"idle")
-	var you := _out(-2.6, -6.6, 0.05)
+	# Behind the lens of every shot but Maud's.
+	var you := _out(2.4, -8.4, 0.05)
 	ranch.call("_place_player", you, atan2(-(foot.x - you.x), -(foot.z - you.z)))
 	var cin := Cinematic.shared(get_tree())
 	var at := maud.global_position if maud != null else _out(-0.5, -4.4)
@@ -388,7 +391,7 @@ func _wall() -> void:
 	var lines: Array = []
 	if maud != null:
 		lines = [
-			{"from": at + Vector3(-3.4, 1.7, 2.6), "to": at + Vector3(-2.7, 1.6, 2.1), "look": at + Vector3(1.4, 1.3, -0.2), "time": 3.4, "fov": 46.0,
+			{"from": at + Vector3(-3.4, 1.7, 2.6), "to": at + Vector3(-2.9, 1.6, 2.2), "look": at + Vector3(1.4, 1.3, -0.2), "time": 3.4, "fov": 46.0,
 				"call": func() -> void: _after(0.7, func() -> void: maud.speak("maudpie/caves_rock", "My sister went in for a rock.", cin))},
 			{"from": at + Vector3(2.2, 1.5, 0.9), "look": at + Vector3(0, 1.5, 0), "time": 2.6, "fov": 32.0, "dof": "look", "ease": "hold",
 				"call": func() -> void: _after(0.9, func() -> void: maud.speak("maudpie/caves_tuesday", "That was Tuesday.", cin))},
@@ -404,7 +407,7 @@ func _wall() -> void:
 				"call": func() -> void: spike.call("_play", &"shrug")},
 		]
 	lines.append_array([
-		{"from": _out(-2.4, -5.2, 1.5), "to": _out(-1.6, -4.4, 1.5), "look": foot + Vector3(-0.4, 1.5, 0), "time": 3.4, "fov": 50.0, "shake": 0.02,
+		{"from": _out(-2.4, -5.8, 1.5), "to": _out(-2.1, -5.3, 1.5), "look": foot + Vector3(-0.4, 1.5, 0), "time": 3.4, "fov": 50.0, "shake": 0.02,
 			"call": func() -> void:
 				spike.global_position = _out(0.6, -1.9)
 				spike.call("_play", &"eat")
@@ -414,7 +417,12 @@ func _wall() -> void:
 			"call": func() -> void:
 				spike.rotation.y = -PI * 0.5
 				spike.call("_play", &"idle")},
-		{"from": _out(0.0, -4.6, 1.6), "to": _out(0.0, -3.2, 1.6), "look": foot + Vector3(8.0, 1.5, 0), "time": 2.6, "fov": 46.0},
+		{"from": _out(0.0, -4.6, 1.6), "to": _out(0.0, -3.2, 1.6), "look": foot + Vector3(8.0, 1.5, 0), "time": 2.6, "fov": 46.0,
+			"call": func() -> void:
+				spike.global_position = _out(2.6, -3.2)
+				if maud != null:
+					maud.global_position = _out(-2.4, -3.6)
+					maud.face(foot)},
 	])
 	await cin.play(lines, {"freeze": [player], "host": ranch})
 	for b in blades:
@@ -536,6 +544,9 @@ func _lay_nook() -> void:
 	g.rotation.y = 0.0
 	for s: float in [-2.9, 2.9]:
 		caves.call("put_at", &"cv_post", Vector3(s, y - 0.4, BIG_GLASS), s, 0.72)
+	# Rock to either side of it, and no way round.
+	for s: float in [-1.0, 1.0]:
+		caves.call("put", &"cv_wall_a", s * 4.7, BIG_GLASS, 0.0 if s > 0.0 else PI, 0.7, true, -0.4)
 	if not found():
 		marble = StageActor.spawn(self, MARBLE, caves.call("at", NOOK.x, NOOK.y, 0.02))
 		# Looking at her row.
@@ -729,7 +740,7 @@ func _faces() -> void:
 	for b: Node3D in [_me, _her, _marble_in]:
 		b.visible = b == _hiding and _hop_t < 0.25
 	var n: Node3D = (light.get("_panes") as Array)[pane].n
-	_hiding.global_position = n.global_transform * Vector3(0, 0.05, -0.75)
+	_hiding.global_position = n.global_transform * Vector3(0, 0.05, BACK)
 	var to := player.global_position - _hiding.global_position
 	_hiding.global_rotation = Vector3(0, atan2(-to.x, -to.z), 0)
 	if _hiding == _me:
@@ -806,7 +817,7 @@ func _let_out() -> void:
 	var n: Node3D = (light.get("_panes") as Array)[i].n
 	var f := n.global_transform
 	_me.visible = true
-	_me.global_position = f * Vector3(0, 0.05, -0.75)
+	_me.global_position = f * Vector3(0, 0.05, BACK)
 	var cam := f * Vector3(0.5, 1.7, 3.6)
 	var yaw := atan2(-(cam.x - _me.global_position.x), -(cam.z - _me.global_position.z))
 	_me.global_rotation = Vector3(0, yaw, 0)
@@ -929,7 +940,7 @@ func _find_her() -> void:
 	var cin := Cinematic.shared(get_tree())
 	var at := func(x: float, z: float, up := 0.0) -> Vector3: return caves.call("at", x, z, up)
 	var here: Vector3 = at.call(NOOK.x, NOOK.y, 0.02)
-	var you: Vector3 = at.call(1.5, NOOK.y - 4.2, 0.05)
+	var you: Vector3 = at.call(2.6, NOOK.y - 3.0, 0.05)
 	ranch.call("_place_player", you, -PI * 0.5)
 	var gone := sent(MAUD)
 	if not gone:
@@ -962,7 +973,7 @@ func _find_her() -> void:
 	var fm := func() -> Vector3: return marble.face_point()
 	var shots: Array = [
 		# A small gray pony and nine pebbles.
-		{"from": at.call(2.4, NOOK.y - 6.2, 2.5), "to": at.call(1.7, NOOK.y - 5.2, 2.1), "look": here + Vector3(-0.6, 0.75, 0), "time": 3.6, "fov": 46.0},
+		{"from": at.call(-0.5, NOOK.y - 6.4, 2.3), "to": at.call(-0.2, NOOK.y - 5.0, 2.0), "look": here + Vector3(-0.6, 0.7, 0), "time": 3.6, "fov": 46.0},
 		{"time": 2.6, "fov": 34.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = fm.call()
@@ -1043,6 +1054,7 @@ func _find_her() -> void:
 		ranch.call("_toast", "+%d bits" % PAY)
 	marble.express(&"shy", 0.2)
 	marble.face(at.call(NOOK.x, NOOK.y - 3.0))
+	ranch.call("_place_player", at.call(0.6, NOOK.y - 4.6, 0.1), -PI * 0.5)
 	if maud != null:
 		maud.express(&"deadpan", 0.0)
 		maud.visible = true

@@ -25,7 +25,7 @@ const HERS := 6
 const GATES: Array[Vector2] = [Vector2(0.0, 30.0), Vector2(0.0, 94.0), Vector2(0.0, 130.5), Vector2(0.0, 183.5)]
 const EYE := 1.7
 ## The panes round the heart: x, z.
-const PANES: Array[Vector2] = [Vector2(-18.5, 164.0), Vector2(12.0, 147.0), Vector2(-9.0, 176.0), Vector2(19.0, 168.0), Vector2(-12.0, 147.0)]
+const PANES: Array[Vector2] = [Vector2(-18.5, 164.0), Vector2(11.5, 152.8), Vector2(-9.0, 176.0), Vector2(19.0, 168.0), Vector2(-15.5, 171.5)]
 const HEART_AT := Vector3(0.0, 3.0, 164.0)
 
 ## What wakes, in order: [what, which, the gem that can reach it].
@@ -46,7 +46,9 @@ const LIGHT := Color(1.0, 0.95, 0.80)
 ## The ways that grow: points at the caves' x and z, y the top of the stones.
 const WAY_A: Array[Vector2] = [Vector2(2.6, 49.4), Vector2(0.6, 60.6)]
 const WAY_B: Array[Vector2] = [Vector2(2.6, 67.2), Vector2(9.0, 74.0), Vector2(9.2, 78.0), Vector2(2.6, 84.8)]
-const HALF := 1.6
+const HALF := 1.9
+## A stone reaches as far as the way does.
+const STONE := Vector3(1.55, 1.0, 1.55)
 ## Little gray ones to find, off the way: x, z, height over the floor (or, under 0, below the roof).
 const SLEEPERS: Array[Vector3] = [Vector3(7.0, 11.0, 0.0), Vector3(-7.0, 25.0, 0.0), Vector3(-11.5, 47.5, 0.0), Vector3(-6.0, 64.5, 0.0), Vector3(-9.0, 87.0, 0.0), Vector3(5.8, 105.0, 0.0),
 	Vector3(-8.0, 111.5, 0.0), Vector3(-20.0, 160.0, 0.0), Vector3(17.5, 172.0, 0.0), Vector3(-4.0, 178.5, 0.0)]
@@ -130,6 +132,11 @@ func in_the_way(x: float, z: float) -> bool:
 		if Vector2(s.x, s.y).distance_to(p) < 1.4:
 			return true
 	return absf(z - 47.0) < 4.0 and absf(x) < 6.0 or absf(x) < 2.0 and z > 96.0 and z < 103.0
+
+
+## Nothing big in or behind a pane: somepony has to stand there.
+func by_a_pane(x: float, z: float, by: float) -> bool:
+	return PANES.any(func(p: Vector2) -> bool: return p.distance_to(Vector2(x, z)) < by)
 
 
 # --- laying it out ------------------------------------------------------------------------------
@@ -244,7 +251,7 @@ func _lay_pane(i: int) -> void:
 	var m: ShaderMaterial = caves.call("own_gem", hue)
 	caves.call("dress", n, true, m)
 	caves.call("_solid", n, LayersScript.PROPS)
-	var g: MeshInstance3D = caves.call("glass", Vector3.ZERO, Vector2(2.9, 4.8), Color(0.62, 0.66, 0.78), 0.2)
+	var g: MeshInstance3D = caves.call("glass", Vector3.ZERO, Vector2(2.9, 4.8), Color(0.62, 0.66, 0.78), 0.12)
 	g.reparent(n, false)
 	g.position = Vector3(0, 2.4, 0.1)
 	g.rotation = Vector3.ZERO
@@ -477,11 +484,11 @@ func _grow(k: int, now: bool) -> void:
 	for s: Node3D in _stones[k]:
 		s.visible = true
 		if now:
-			s.scale = Vector3.ONE
+			s.scale = STONE
 		else:
 			var tw := s.create_tween()
 			tw.tween_interval(0.13 * i)
-			tw.tween_property(s, "scale", Vector3.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(s, "scale", STONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if i % 2 == 0:
 				tw.parallel().tween_callback(_snd.bind("caves/grow_%d" % (1 + (i / 2) % 4), caves.call("place", s.position), -4.0))
 		i += 1
@@ -491,11 +498,11 @@ func _grow(k: int, now: bool) -> void:
 		for s: Node3D in b.find_children("Stone%d_*" % k, "Node3D", true, false):
 			s.visible = true
 			if now:
-				s.scale = Vector3.ONE
+				s.scale = STONE
 			else:
 				var tw := s.create_tween()
 				tw.tween_interval(0.13 * String(s.name).get_slice("_", 1).to_int())
-				tw.tween_property(s, "scale", Vector3.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(s, "scale", STONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## What step `s` is after: {at, rid, wake}.
@@ -807,7 +814,7 @@ func _draw_beam(g: Dictionary, i: int) -> void:
 		else:
 			beam[k].visible = false
 	if g.end == null:
-		g.end = caves.call("lamp", Vector3.ZERO, LIGHT, 5.5, 1.3)
+		g.end = caves.call("lamp", Vector3.ZERO, LIGHT, 5.5, 0.6)
 	(g.end as OmniLight3D).position = pts[pts.size() - 1] - (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized() * 0.5
 	var d: Vector3 = g.dir
 	# What stands behind the glass looks the same way (it hangs in a room turned over).

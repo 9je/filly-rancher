@@ -43,7 +43,7 @@ const LEDGE := 7.5
 const DEEP := 22.0
 const BOWL := 4.0
 ## Where each room ends, for its colors.
-const ENDS: Array[float] = [35.0, 97.0, 133.0, 182.0, 400.0]
+const ENDS: Array[float] = [35.0, 97.0, 133.0, 187.0, 400.0]
 const HUE_A: Array[Color] = [Color(0.22, 0.80, 0.76), Color(0.95, 0.36, 0.70), Color(0.52, 0.86, 1.0), Color(0.70, 0.62, 1.0), Color(0.86, 0.76, 0.92)]
 const HUE_B: Array[Color] = [Color(1.0, 0.70, 0.28), Color(0.55, 0.42, 0.96), Color(0.52, 0.95, 0.76), Color(1.0, 0.62, 0.76), Color(0.72, 0.76, 0.86)]
 const ROCK: Array[Color] = [Color(0.50, 0.43, 0.40), Color(0.42, 0.33, 0.56), Color(0.36, 0.50, 0.64), Color(0.38, 0.36, 0.62), Color(0.48, 0.46, 0.58)]
@@ -51,7 +51,9 @@ const ROCK: Array[Color] = [Color(0.50, 0.43, 0.40), Color(0.42, 0.33, 0.56), Co
 const AIR: Array = [[Color(0.10, 0.13, 0.17), Color(0.84, 0.86, 0.94), Color(1.0, 0.95, 0.85)], [Color(0.13, 0.08, 0.22), Color(0.86, 0.82, 0.98), Color(1.0, 0.92, 0.96)],
 	[Color(0.10, 0.19, 0.25), Color(0.82, 0.92, 1.0), Color(0.96, 0.98, 1.0)], [Color(0.10, 0.08, 0.22), Color(0.88, 0.86, 1.0), Color(1.0, 0.95, 0.98)],
 	[Color(0.08, 0.08, 0.12), Color(0.86, 0.86, 0.94), Color(0.98, 0.96, 1.0)]]
-const SIZE := Rect2(-32.0, -4.0, 74.0, 206.0)
+const SIZE := Rect2(-32.0, -4.0, 74.0, 213.0)
+## The big glass at the very end, across the way: behind it the nook lies again.
+const END_GLASS := 195.6
 const STEP := 1.2
 
 var ranch: Node3D
@@ -165,6 +167,7 @@ static func gap(x: float, z: float) -> float:
 ## The floor.
 func h(x: float, z: float) -> float:
 	x = fold(x, z)
+	z = END_GLASS - absf(z - END_GLASS)
 	var w := way_at(x, z)
 	var y := base(z) + _noise.get_noise_2d(x, z) * 0.22 * smoothstep(2.0, 7.0, z)
 	y -= (DEEP + _noise.get_noise_2d(x * 2.0, z) * 3.0) * gap(x, z)
@@ -177,6 +180,7 @@ func h(x: float, z: float) -> float:
 ## The roof.
 func roof(x: float, z: float) -> float:
 	x = fold(x, z)
+	z = END_GLASS - absf(z - END_GLASS)
 	var w := way_at(x, z)
 	var t := clampf((w.x + w.y) / (w.y + 2.0), 0.0, 1.3)
 	return base(z) + w.z * (1.0 - 0.52 * t * t * t) + _noise.get_noise_2d(x * 1.4 - 40.0, z * 1.4) * w.z * 0.09
@@ -202,6 +206,7 @@ func _materials() -> void:
 	gem_mat = _cave_mat("cave_gem", pal)
 	for m: ShaderMaterial in [rock_mat, gem_mat]:
 		m.next_pass = ToonStyler.make_outline(Color.WHITE, pal, 1.1, 60.0)
+		(m.next_pass as ShaderMaterial).set_shader_parameter(&"lens_gone", 5.5)
 
 
 func _cave_mat(shader: String, pal: Texture2D) -> ShaderMaterial:
@@ -564,7 +569,7 @@ func _spots() -> void:
 		for xi in range(-60, 56):
 			var x := xi * 0.5
 			var z := zi * 0.5
-			if fold(x, z) != x:
+			if fold(x, z) != x or z > END_GLASS - 0.2 or z > END_GLASS - 3.6 and absf(x) < 3.6:
 				continue
 			var w := way_at(x, z)
 			if w.x < -3.6 or w.x > 2.0:
@@ -632,15 +637,28 @@ func _walls(k: int) -> void:
 	for e: Array in _scatter(0.7, 1.5, 3.4, 400, 50 + k):
 		var x: float = e[0]
 		var z: float = e[1]
-		if near_glass(x, z, 2.6):
+		# Nor before her pebbles.
+		if near_glass(x, z, 2.6) or z > 184.5 and z < 189.0 and x > 0.0:
 			continue
 		var s := clampf(float(e[3]) / 9.0, 0.62, 2.3) * rng.randf_range(0.85, 1.12)
+		if light.call("by_a_pane", x, z, 1.6 + 2.1 * s):
+			continue
 		var y := base(z)
 		if gap(x, z) > 0.4:
 			y -= DEEP * rng.randf_range(0.2, 0.75)
 			s = maxf(s, 2.1)
 		xfs.append(Transform3D(Basis(Vector3.UP, inward(x, z) + rng.randf_range(-0.25, 0.25)).scaled(Vector3.ONE * s), Vector3(x, y - 0.4, z)))
-	_lots.append([id, xfs, 120.0])
+	_lots.append([id, _again(xfs), 120.0])
+
+
+## What stands in the nook, behind the big glass once more.
+func _again(xfs: Array) -> Array:
+	var all := xfs.duplicate()
+	for xf: Transform3D in xfs:
+		if xf.origin.z > 186.0:
+			var b := xf.basis
+			all.append(Transform3D(Basis(Vector3.UP, PI - 2.0 * b.get_euler().y) * b, Vector3(xf.origin.x, xf.origin.y, 2.0 * END_GLASS - xf.origin.z)))
+	return all
 
 
 func _on_floor(e: Array) -> bool:
@@ -655,7 +673,7 @@ func _shards(id: StringName, n: int, seed_: int) -> void:
 		var s := rng.randf_range(0.7, 1.3) * clampf(float(e[3]) / 10.0, 0.75, 1.9)
 		var x: float = e[0]
 		var z: float = e[1]
-		if z < 24.0 and rng.randf() < 0.45:
+		if z < 24.0 and rng.randf() < 0.45 or light.call("by_a_pane", x, z, 2.0 + 1.9 * s):
 			continue
 		xfs.append(Transform3D((Basis(Vector3.UP, inward(x, z)) * Basis(Vector3.RIGHT, 0.22)).rotated(Vector3.UP, rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * s), Vector3(x, h(x, z) - 0.1, z)))
 	# And out of the walls of the Split, all the way down.
@@ -667,7 +685,7 @@ func _shards(id: StringName, n: int, seed_: int) -> void:
 			if side > 0.0 and z > 66.0:
 				continue
 			xfs.append(Transform3D(Basis(Vector3.BACK, side * rng.randf_range(0.7, 1.4)).scaled(Vector3.ONE * rng.randf_range(1.2, 2.4)), Vector3(x, rng.randf_range(-19, 9), z)))
-	_lots.append([id, xfs, 70.0, true])
+	_lots.append([id, _again(xfs), 70.0, true])
 
 
 func _teeth() -> void:
@@ -675,6 +693,8 @@ func _teeth() -> void:
 	rng.seed = 5
 	var up := []
 	for e: Array in _scatter(-0.8, 0.8, 5.0, 60, 9, _on_floor):
+		if light.call("by_a_pane", e[0], e[1], 6.4):
+			continue
 		up.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, rng.randf_range(0.7, 1.5), 1) * rng.randf_range(0.6, 1.2) * clampf(float(e[3]) / 10.0, 0.8, 1.8)),
 			Vector3(e[0], h(e[0], e[1]) - 0.1, e[1])))
 	for z in range(4, 182, 2):
@@ -710,7 +730,7 @@ func _hang() -> void:
 func _bigs() -> void:
 	var xfs := []
 	for b: Array in [[-9.0, 54.0, -19.0, 1.5, 0.3], [6.5, 56.0, -21.0, 1.3, 2.0], [-10.5, 63.0, -17.0, 1.8, 1.0], [-9.0, 74.0, -20.0, 2.0, 4.0], [-11.0, 82.0, -15.0, 1.4, 5.0], [8.5, 72.0, -22.0, 1.2, 3.0],
-			[-19.0, 170.0, -5.5, 1.5, 0.6], [20.0, 164.0, -5.5, 1.7, 2.2], [-20.5, 158.0, -5.5, 1.3, 1.2], [14.0, 176.0, -5.5, 1.2, 3.2], [-6.0, 181.0, -5.5, 1.0, 5.2], [10.0, 148.0, -3.6, 1.0, 1.9]]:
+			[-19.0, 170.0, -5.5, 1.5, 0.6], [20.0, 164.0, -5.5, 1.7, 2.2], [-20.5, 158.0, -5.5, 1.3, 1.2], [16.0, 181.5, -5.5, 1.2, 3.2], [-6.0, 181.0, -5.5, 1.0, 5.2], [10.0, 148.0, -3.6, 1.0, 1.9]]:
 		xfs.append(Transform3D(Basis(Vector3.UP, b[4]).scaled(Vector3.ONE * float(b[3])), Vector3(b[0], b[2], b[1])))
 	many(&"cv_big", xfs, 140.0, true)
 

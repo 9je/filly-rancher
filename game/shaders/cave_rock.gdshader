@@ -31,11 +31,19 @@ vec2 slab(vec2 p) {
 	return fract(sin(vec2(dot(id, vec2(41.3, 97.1)), dot(id, vec2(17.7, 59.9)))) * 24634.6345);
 }
 void fragment() {
-	dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
+	if (by_vertex) {
+		dither_clip_near(FRAGCOORD.xy, -VERTEX.z);
+	} else {
+		// Nothing big between her and the lens.
+		dither_clip_by(FRAGCOORD.xy, dither_fade * smoothstep(0.8, 1.9, -VERTEX.z));
+	}
 	vec3 c = by_vertex ? COLOR.rgb : texture(albedo_texture, UV).rgb;
 	vec2 k = woken(at);
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
-	vec3 hue = room_mix(rock_hue, at.x - cave_o.x);
+	// The nook's gray is the nook's: the hall's end wall, high up and to either side of its door, is the hall's.
+	float along = at.x - cave_o.x;
+	along -= step(150.0, along) * 16.0 * max(smoothstep(3.0, 6.0, at.y - cave_o.y), smoothstep(5.5, 7.5, abs(at.z - cave_o.z)));
+	vec3 hue = room_mix(rock_hue, along);
 	if (by_vertex) {
 		float past = smoothstep(room_end[0] - 2.0, room_end[0] + 4.0, at.x - cave_o.x);
 		vec2 h = slab(at.xz * 0.42);
