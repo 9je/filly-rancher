@@ -14,21 +14,21 @@ def _():
         p.ring("sky", .08, .02, (0, y, 0), seg=14, rs=6)
     c = (0, 1.95, 0)
     p.disc("gold", .52, .2, c, (90, 0, 0), 36, .04)
-    p.disc("cream", .44, .03, (0, 1.95, .1), (90, 0, 0), 36, .005)
+    p.disc("cream", .45, .03, (0, 1.95, .19), (90, 0, 0), 36, .005)
     # Its scale: blue, green, gold, and the last bit red.
     for i in range(21):
         a = math.radians(-132 + 264 * i / 20)
         k = "sky" if i < 7 else "leaf" if i < 13 else "sun" if i < 19 else "red"
         big = i % 5 == 0
-        p.box(k, (.035 if big else .022, .12 if big else .07, .02), (math.sin(a) * .35, 1.95 + math.cos(a) * .35, .125), (0, 0, -math.degrees(a)), .004)
+        p.box(k, (.035 if big else .022, .12 if big else .07, .02), (math.sin(a) * .35, 1.95 + math.cos(a) * .35, .225), (0, 0, -math.degrees(a)), .004)
     # Wings either side of it, and a bolt.
     for s in (-1, 1):
         for j in range(3):
             p.leaf("white" if j != 1 else "sky", .46 - .09 * j, .15, (s * .48, 2.0 - .1 * j, 0), (0, 0, -s * (52 + 20 * j)), bend=.06, fold=.14)
     p.tube("iron", [(0, 2.45, 0), (0, 2.78, 0)], .03, 8, 1)
     n = Part("Needle", pivot=c, sharp=50)
-    n.plate("red_d", [(-.03, -.09), (.03, -.09), (.012, .33), (-.012, .33)], .02, (0, 1.95, .15), bevel=.004)
-    n.disc("gold_d", .05, .05, (0, 1.95, .15), (90, 0, 0), 16, .008)
+    n.plate("red_d", [(-.03, -.09), (.03, -.09), (.012, .33), (-.012, .33)], .02, (0, 1.95, .245), bevel=.004)
+    n.disc("gold_d", .05, .05, (0, 1.95, .23), (90, 0, 0), 16, .008)
     q = Part("Cups", pivot=(0, 2.78, 0), sharp=46)
     q.ball("gold", (.06, .05, .06), (0, 2.8, 0), seg=12, rings=7)
     for k in range(4):
@@ -80,10 +80,10 @@ def _():
     p.disc("sun", .74, .1, M=M @ xf((0, 0, .04), (90, 0, 0)), seg=30)
     for s in (-1, 1):
         # Shut eyes, very pleased.
-        p.tube("wood_dd", [M @ Vector((s * .3 + .13 * math.cos(t), .24 + .11 * math.sin(t), .11)) for t in [math.pi * k / 6 for k in range(7)]], .03, 6, 2)
-        p.lathe("rose", [(0, 0), (.1, 0), (.1, .02), (0, .02)], 12, M=M @ xf((s * .5, .0, .095), (90, 0, 0)))
+        p.tube("wood_dd", [M @ Vector((s * .3 + .13 * math.cos(t), .24 + .11 * math.sin(t), .15)) for t in [math.pi * k / 6 for k in range(7)]], .03, 6, 2)
+        p.lathe("rose", [(0, 0), (.1, 0), (.1, .02), (0, .02)], 12, M=M @ xf((s * .5, .0, .135), (90, 0, 0)))
     # The smile is the mouth of the pipe: a half round, and black.
     lip = [(math.cos(t) * .42, -.06 + math.sin(t) * .46) for t in [-math.pi * k / 12 for k in range(13)]]
-    p.plate("black", lip, .03, bevel=.004, M=M @ xf((0, 0, .1)))
-    p.tube("gold_d", [M @ Vector((x, y, .115)) for x, y in lip] + [M @ Vector((lip[0][0], lip[0][1], .115))], .04, 7, 1)
+    p.plate("black", lip, .03, bevel=.004, M=M @ xf((0, 0, .15)))
+    p.tube("gold_d", [M @ Vector((x, y, .165)) for x, y in lip] + [M @ Vector((lip[0][0], lip[0][1], .165))], .04, 7, 1)
     return [p]

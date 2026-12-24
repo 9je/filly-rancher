@@ -30,7 +30,8 @@ const AIR := "res://assets/audio/scenes/rainboom/"
 const MIDDLE := Vector3(68.0, 1.2, -25.0)
 const GAUGE := Vector2(76.0, -44.0)
 const SPOT := Vector2(72.2, -42.6)
-const PIPE := Vector3(66.0, 0.6, -33.0)
+## (Out in the water, and nothing between it and the shore path: scenes/test/lake_map.gd.)
+const PIPE := Vector3(73.0, 0.8, -27.5)
 const LAY_FROM := 95.0
 const LAY_TILL := 130.0
 const MEET := 8.0
@@ -104,7 +105,7 @@ var _root: Node3D
 var _todo: Array[Callable] = []
 var _met_now := false
 var _gauge: Node3D
-var _cloud: Node3D
+var _fallen: Array[StageActor] = []
 var _pipe: Node3D
 var _hoop: MeshInstance3D
 var _hoop_mat: StandardMaterial3D
@@ -129,6 +130,7 @@ var _shown := -1
 var _held := false
 var _was := Transform3D.IDENTITY
 var _dipped := false
+var _ahead := 4.4
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -219,7 +221,7 @@ func _lay() -> void:
 	if done():
 		_todo.append(_lay_pipe)
 	else:
-		_todo.append_array([_lay_spout, _lay_cloud])
+		_todo.append_array([_lay_spout])
 		EncountersScript.take_ground(self, here(), 16.0)
 		var c := cast()
 		for id: StringName in c.lead + c.back + c.wings:
@@ -269,14 +271,6 @@ func _lay_spout() -> void:
 	spout.visible = false
 
 
-func _lay_cloud() -> void:
-	_cloud = GameProps.make_cloud(&"cl_bank_a")
-	_root.add_child(_cloud)
-	_cloud.scale = Vector3(1.0, 0.7, 1.0)
-	_cloud.global_position = MIDDLE + Vector3(0, 46.0, 0)
-	_cloud.visible = false
-
-
 func _lay_pipe() -> void:
 	_pipe = GameProps.make(&"hf_pipe")
 	_root.add_child(_pipe)
@@ -288,7 +282,7 @@ func _lay_pipe() -> void:
 
 ## What comes out of it: a string of drops, each another color, into the lake.
 func _runs() -> void:
-	var from := _pipe.global_transform * Vector3(0, 3.2, 1.25)
+	var from := _pipe.global_transform * Vector3(0, 2.9, 1.42)
 	for i in 5:
 		var d := MeshInstance3D.new()
 		var m := SphereMesh.new()
@@ -357,11 +351,12 @@ func _send_home() -> void:
 	_let_go()
 	flung.clear()
 	others.clear()
+	_fallen.clear()
 	_cast.clear()
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
-	for v: String in ["spout", "lead", "back", "_gauge", "_cloud", "_pipe", "_hoop", "_cue", "_rig", "_aim"]:
+	for v: String in ["spout", "lead", "back", "_gauge", "_pipe", "_hoop", "_cue", "_rig", "_aim"]:
 		set(v, null)
 
 
@@ -429,7 +424,7 @@ func _meet() -> void:
 	var f := lead.face_point()
 	var b := Basis(Vector3.UP, lead.rotation.y + PI)
 	var shots := [
-		{"from": f + b * Vector3(1.1, 0.25, 3.0), "to": f + b * Vector3(0.8, 0.15, 2.3), "look": f + Vector3(0, 0.08, 0), "time": 3.4, "fov": 42.0, "call": func() -> void:
+		{"from": f + b * Vector3(0.5, 0.3, 2.3), "to": f + b * Vector3(0.35, 0.15, 1.9), "look": f + Vector3(0, 0.08, 0), "time": 3.4, "fov": 42.0, "call": func() -> void:
 			_snd("whistle.wav", f)
 			lead.clip(&"idle")
 			say(lead, "lake", "Cloudsdale needs this lake. UP!")},
@@ -484,11 +479,11 @@ func _let_go() -> void:
 	player.velocity = Vector3.ZERO
 
 
-## Flat along her back, forelegs round her neck (as on Rainbow Dash: world/rainboom_play.gd).
+## Flat along her back, forelegs round her neck (as on Rainbow Dash: world/rainboom_play.gd; further back, for her mane).
 func _seat(x: Transform3D) -> void:
 	if back != null and is_instance_valid(back):
 		back.global_transform = x
-		x = x * Transform3D(Basis(Vector3.RIGHT, -0.10), Vector3(0, 0.98, 0.42))
+		x = x * Transform3D(Basis(Vector3.RIGHT, -0.10), Vector3(0, 0.98, 0.64))
 	player.global_position = x.origin
 	player.velocity = Vector3.ZERO
 	var v := player.get_node_or_null(^"Visuals") as Node3D
@@ -526,7 +521,7 @@ func _rest(dt: float) -> void:
 		if not is_instance_valid(o) or o.has_meta(&"out"):
 			continue
 		var p := PLACES[i % PLACES.size()]
-		var a := angle + (4.4 / r if i == 0 else p.x)
+		var a := angle + (_ahead / r if i == 0 else p.x)
 		var y := (slot.x if i == 0 else slot.x + p.y) + 0.18 * sin(_t * 2.6 + i * 1.7)
 		_move(o, round_at(a, y, slot.y if i == 0 else slot.y + 0.7 * sin(_t * 0.9 + i)), along(a, 0.0, 0.32), dt)
 	if lead != null and is_instance_valid(lead):
@@ -567,6 +562,7 @@ func _start_ring() -> void:
 	_gust = 0.0
 	_lost = 0.0
 	_shown = -1
+	_ahead = 4.4
 	_hoop.visible = true
 	if back != null:
 		back.express(&"worried", 0.1)
@@ -607,14 +603,14 @@ func _ring(delta: float) -> void:
 	_seat(Transform3D(way, round_at(angle, up, gap)))
 	_rest(delta)
 	_hoop.global_transform = Transform3D(along(angle) * Basis(Vector3.RIGHT, PI / 2) * Basis().scaled(Vector3.ONE * (1.0 + 0.04 * sin(_t * 9.0) + kinder * 0.35)), round_at(angle + 1.6 / r, slot.x + 0.75, slot.y))
-	_hoop_mat.albedo_color = _hoop_mat.albedo_color.lerp(Color(1.0, 0.86, 0.35, 0.95) if inside else Color(1, 1, 1, 0.6), 1.0 - exp(-delta * 9.0))
+	_hoop_mat.albedo_color = _hoop_mat.albedo_color.lerp(Color(1.5, 1.1, 0.2, 1.0) if inside else Color(1.4, 1.4, 1.4, 0.85), 1.0 - exp(-delta * 9.0))
 	_throw(delta, p)
 	_water()
 	_number()
 	if power >= STUCK:
 		mode = NONE
 		return
-	_lens(delta, round_at(angle - 7.0 / maxf(r, 6.0), up + 2.9, gap + 2.8), round_at(angle + 0.6, up + 0.9, maxf(gap - 1.2, 0.5)), 7.0)
+	_lens(delta, round_at(angle - 5.8 / maxf(r, 6.0), up + 2.4, gap + 2.4), round_at(angle + 0.6, up + 0.9, maxf(gap - 1.2, 0.5)), 7.0)
 
 
 func _lens(delta: float, eye: Vector3, at: Vector3, quick: float) -> void:
@@ -706,9 +702,10 @@ func _start_fall() -> void:
 			break
 		n += 1
 		o.set_meta(&"out", true)
+		_fallen.append(o)
 		o.express(&"dazed_goofy", 0.1)
 		var a := o.global_position
-		var land := _g(SPOT + Vector2(6.0 + 2.2 * n, -1.5 * n), 0.0)
+		var land := _g(SPOT + Vector2(5.0 + 2.6 * n, -3.0 + 1.6 * n), 0.0)
 		var tw := o.create_tween()
 		tw.tween_interval(0.3 * n)
 		tw.tween_method(func(k: float) -> void:
@@ -716,7 +713,8 @@ func _start_fall() -> void:
 			o.rotation = Vector3(0.6 * sin(k * 9.0), k * TAU * 2.5, 0.8 * sin(k * 7.0)) * (1.0 - smoothstep(0.92, 1.0, k)), 0.0, 1.0, 2.3)
 		tw.tween_callback(func() -> void:
 			o.rotation = Vector3(0, o.rotation.y, 0)
-			o.clip(&"sit", 0.2))
+			_fold(o)
+			o.clip(&"sit", 0.1))
 	_snd("bonk.wav", player.global_position, 0.0, 0.8, AIR)
 
 
@@ -765,10 +763,15 @@ func _push(delta: float) -> void:
 	angle += (SPEED + 3.0 * _side) * minf(1.0 / r, WHIRL / SPEED) * delta
 	var shake := Vector3(sin(_t * 43.0), sin(_t * 37.0), 0) * 0.03
 	_seat(Transform3D(along(angle, 0.10 * _side, 0.25), round_at(angle, up, gap) + shake))
+	# (The one ahead goes further ahead: the lens is where she was.)
+	_ahead = 11.0
 	_rest(delta)
 	var near := clampf(_beat / BEAT, 0.0, 1.0)
-	_hoop.global_transform = Transform3D(along(angle) * Basis(Vector3.RIGHT, PI / 2) * Basis().scaled(Vector3.ONE * lerpf(2.3, 0.72, near)), round_at(angle, up + 0.75, gap))
-	_hoop_mat.albedo_color = Color(1.0, 0.86, 0.35, 0.95) if left < WINDOW and not _hit else Color(1, 1, 1, 0.55 * float(not _hit))
+	# (Round to the lens.)
+	var mid := round_at(angle, up + 0.75, gap)
+	var see := (_rig.global_position - mid).normalized()
+	_hoop.global_transform = Transform3D(Basis.looking_at(see, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2) * Basis().scaled(Vector3.ONE * lerpf(1.9, 0.72, near)), mid)
+	_hoop_mat.albedo_color = Color(1.5, 1.1, 0.2, 1.0) if left < WINDOW and not _hit else Color(1.4, 1.4, 1.4, 0.8 * float(not _hit))
 	_water()
 	spout.call("tint", lerpf(0.45, 0.8, clampf((power - STUCK) / (FULL - STUCK), 0.0, 1.0)))
 	var n := int(power)
@@ -776,7 +779,7 @@ func _push(delta: float) -> void:
 		_shown = n
 		Cinematic.shared(get_tree()).line("%d wing power   %s" % [n, PlayScript.key(&"jump")])
 	# Before her, and out from the ring: her face, and you over it, and the lake behind.
-	_lens(delta, round_at(angle + 3.4 / r, up + 1.3, gap + 2.9), round_at(angle - 0.4 / r, up + 1.15, gap - 0.4), 9.0)
+	_lens(delta, round_at(angle + 4.3 / r, up + 1.2, gap + 2.3), round_at(angle - 0.2 / r, up + 1.0, gap - 0.1), 9.0)
 	if power >= FULL:
 		power = FULL
 		mode = NONE
@@ -799,7 +802,7 @@ func _start_up() -> void:
 	_pipe.global_position = PIPE - Vector3(0, 9.0, 0)
 	var tw := create_tween()
 	tw.tween_interval(0.5)
-	tw.tween_property(spout, "global_position:y", MIDDLE.y + 74.0, 4.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(spout, "global_position:y", MIDDLE.y + 190.0, 4.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 ## The last of it has hold of something. It lets go.
@@ -826,7 +829,7 @@ func _ashore() -> void:
 	var to := Vector2(MIDDLE.x, MIDDLE.z)
 	var out := (SPOT - to).normalized()
 	var by := Vector2(-out.y, out.x)
-	player.global_position = _g(SPOT - by * 1.5, 0.05)
+	player.global_position = _g(SPOT - by * 2.6, 0.05)
 	player.velocity = Vector3.ZERO
 	if player.has_method("reset_tick_blend"):
 		player.call("reset_tick_blend")
@@ -861,8 +864,8 @@ func _make_ready() -> void:
 	_root.add_child(_aim)
 	_hoop = MeshInstance3D.new()
 	var t := TorusMesh.new()
-	t.inner_radius = 1.45
-	t.outer_radius = 1.58
+	t.inner_radius = 1.42
+	t.outer_radius = 1.6
 	t.rings = 40
 	t.ring_segments = 6
 	_hoop.mesh = t
@@ -931,11 +934,17 @@ func _play() -> void:
 				_start_ring()
 				return {}},
 		# Two of them have had enough.
-		{"from": MIDDLE + Vector3(13, 17, -27), "to": MIDDLE + Vector3(14, 14, -29), "look": MIDDLE + Vector3(2, 15, -6), "look_to": MIDDLE + Vector3(5, 9, -11), "time": 2.6, "fov": 62.0, "with_you": true, "dof_amount": 0.0,
+		{"from": MIDDLE + Vector3(13, 17, -27), "time": 2.8, "fov": 52.0, "with_you": true, "dof_amount": 0.0,
 			"setup": func() -> Dictionary:
 				_start_fall()
 				say(lead, "ten", "We're TEN short!")
-				return {}},
+				if _fallen.is_empty():
+					return {"look": MIDDLE + Vector3(0, 14, 0)}
+				# With the first of them, from outside the ring, down to the grass.
+				var o := _fallen[0]
+				var out := (o.global_position - MIDDLE) * Vector3(1, 0, 1)
+				var eye := o.global_position + out.normalized() * 6.5 + Vector3(0, 1.6, 0)
+				return {"from": eye, "to": eye.lerp(_g(SPOT + Vector2(9.0, -9.0), 2.2), 0.8), "look_node": o, "look_height": 0.8}},
 		{"from": Vector3.ZERO, "ease": "hold", "follow": _rig, "look_node": _aim, "look_height": 0.0, "time": 120.0, "fov": 56.0, "with_you": true, "dof_amount": 0.0,
 			"until": func() -> bool: return mode != PUSH,
 			"setup": func() -> Dictionary:
@@ -944,17 +953,17 @@ func _play() -> void:
 				_push(0.0)
 				return {}},
 		# Up it goes. All of it, and all the colors of it.
-		{"from": shore + Vector3(5.0, 1.0, -8.0), "to": shore + Vector3(5.5, 1.6, -9.5), "look": MIDDLE + Vector3(0, 12, 0), "look_to": MIDDLE + Vector3(0, 40, 0),
+		{"from": shore + Vector3(2.4, 1.0, -0.6), "to": shore + Vector3(2.6, 1.5, -1.6), "look": MIDDLE + Vector3(0, 12, 0), "look_to": MIDDLE + Vector3(0, 40, 0),
 			"time": 4.6, "fov": 74.0, "fov_to": 80.0, "flash": 0.4, "shake": 0.35, "with_you": true, "dof_amount": 0.0, "call": func() -> void:
-				if is_instance_valid(_cloud):
-					_cloud.visible = true
 				_start_up()},
-		{"from": PIPE + (shore - PIPE) * 0.62 + Vector3(1.6, 1.0, 0), "to": PIPE + (shore - PIPE) * 0.52 + Vector3(1.2, 1.2, 0), "look": PIPE + Vector3(0, 2.4, 0), "time": 4.4, "fov": 56.0, "dof_amount": 0.0, "call": func() -> void:
+		{"from": PIPE + (shore - PIPE) * 0.62 + Vector3(1.6, 1.4, 0), "to": PIPE + (shore - PIPE) * 0.44 + Vector3(1.0, 1.7, 0), "look": PIPE + Vector3(0, 2.5, 0), "time": 4.6, "fov": 50.0, "dof_amount": 0.0, "call": func() -> void:
 			_ashore()
 			spout.visible = false
 			if _music != null and is_instance_valid(_music):
 				_music.create_tween().tween_property(_music, "volume_db", -50.0, 1.2)
-			_the_pipe()},
+			_the_pipe()
+			_drizzle()
+			_snd("drip.wav", here(), 2.0)},
 	] + _last_shots(), {"freeze": [player], "host": ranch})
 	_finish()
 
@@ -969,7 +978,6 @@ func _last_shots() -> Array:
 			return {"from": f + b * Vector3(0.7, 0.05, 2.3), "to": f + b * Vector3(0.5, 0.0, 1.9), "look": f},
 			"call": func() -> void:
 				back.express(&"oh", 0.1)
-				_snd("drip.wav", back.global_position, 4.0)
 				say(back, "warm", "...It's warm.")})
 	if lead != null:
 		out.append({"time": 3.0, "fov": 40.0, "setup": func() -> Dictionary:
@@ -980,6 +988,31 @@ func _last_shots() -> Array:
 				lead.express(&"deadpan", 0.2)
 				say(lead, "pink", "Huh. Rain isn't usually pink.")})
 	return out
+
+
+## A little of it comes down again, on everypony, and it is pink.
+func _drizzle() -> void:
+	var m := SphereMesh.new()
+	m.radius = 0.022
+	m.height = 0.15
+	m.radial_segments = 8
+	m.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.30, 0.62)
+	m.material = mat
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 16
+	for i in 70:
+		var d := MeshInstance3D.new()
+		d.mesh = m
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(d)
+		var to := _g(SPOT + Vector2(rng.randf_range(-4.0, 5.0), rng.randf_range(-3.0, 5.0)), 0.0)
+		d.global_position = to + Vector3(0, 7.0, 0)
+		var tw := d.create_tween().set_loops()
+		tw.tween_property(d, "global_position:y", to.y, 1.1).from(to.y + 7.0 + rng.randf_range(0.0, 3.0))
+		tw.tween_interval(rng.randf_range(0.0, 0.9))
 
 
 ## The same whether you flew it all or held Esc.

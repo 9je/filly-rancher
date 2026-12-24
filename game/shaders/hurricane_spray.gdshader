@@ -22,6 +22,8 @@ void vertex() {
 	float size = INSTANCE_CUSTOM.w * much * (1.0 + gust * 0.8) * mix(1.0, 1.0 - up, low);
 	shade = own;
 	vec3 mid = (MODEL_MATRIX * vec4(at, 1.0)).xyz;
+	// (Small before the lens: a blot there is a gray egg.)
+	size *= smoothstep(1.5, 13.0, distance(mid, CAMERA_POSITION_WORLD));
 	vec3 r = INV_VIEW_MATRIX[0].xyz;
 	vec3 u = INV_VIEW_MATRIX[1].xyz;
 	// Drawn out along the way it flies, the more in a gust.
@@ -35,5 +37,5 @@ void fragment() {
 	if (length(UV - 0.5) > 0.5) {
 		discard;
 	}
-	ALBEDO = mix(vec3(0.74, 0.83, 0.90), vec3(0.97, 0.99, 1.0), step(0.4, shade));
+	ALBEDO = mix(vec3(0.74, 0.83, 0.90), vec3(0.97, 0.99, 1.0), step(0.4, shade)) * 1.3;
 }

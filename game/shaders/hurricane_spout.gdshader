@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec4 light : source_color = vec4(0.62, 0.86, 0.97, 1.0);
 uniform vec4 mid : source_color = vec4(0.30, 0.64, 0.90, 1.0);
 uniform vec4 dark : source_color = vec4(0.16, 0.42, 0.74, 1.0);
-uniform vec4 foam : source_color = vec4(0.95, 0.99, 1.0, 1.0);
+uniform vec4 foam : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 /** Seconds, the game's own: hurricane_spout.gd axis() sways by the same number. */
 uniform float t = 0.0;
 /** 0 a thread of it, 1 all of it. */
@@ -17,8 +17,7 @@ uniform float grown = 1.0;
 uniform float tint : hint_range(0.0, 1.0) = 0.0;
 
 // (As paint: these are already linear.)
-const vec3 ODD[6] = vec3[](vec3(0.86, 0.10, 0.13), vec3(1.0, 0.33, 0.06), vec3(1.0, 0.76, 0.09),
-	vec3(0.16, 0.66, 0.17), vec3(0.42, 0.15, 0.78), vec3(0.95, 0.30, 0.58));
+const vec3 ODD[4] = vec3[](vec3(0.95, 0.24, 0.50), vec3(1.0, 0.72, 0.08), vec3(0.40, 0.14, 0.76), vec3(0.92, 0.16, 0.12));
 
 vec2 axis(float h) {
 	return vec2(sin(t * 0.7 - h * 2.2), cos(t * 0.55 - h * 1.8)) * h * h * 2.4;
@@ -40,17 +39,21 @@ void fragment() {
 	s += 0.16 * sin(UV.x * TAU * 4.0 + h * 21.0 + t * 3.0);
 	float id = floor(s);
 	float across = fract(s);
-	float own = fract(sin(mod(id, 251.0) * 12.99) * 43758.5);
-	float ragged = 0.05 * sin(UV.x * TAU * 9.0 - t * 7.0 + own * 20.0);
+	// (Which of the five: the same on both sides of the seam.)
+	float arm = mod(id, 5.0);
+	float ragged = 0.05 * sin(UV.x * TAU * 9.0 - t * 7.0);
 	if (h > 0.985 - 0.05 * sin(UV.x * TAU * 5.0 + t * 4.0)) {
 		discard;
 	}
 	vec3 c = across < 0.34 + ragged ? dark.rgb : (across < 0.72 + ragged ? mid.rgb : light.rgb);
-	float odd = step(1.0 - 0.62 * tint, own);
-	vec3 o = ODD[int(floor(fract(own * 37.0) * 5.999))];
+	// It climbs: one band after the other, from the water up. The fifth stays water.
+	float top = tint * 1.9 - arm * 0.24 + 0.012 * sin(UV.x * TAU * 6.0 + t * 5.0);
+	float odd = arm > 3.5 ? 0.0 : step(h, top);
+	vec3 o = ODD[int(arm + 0.5)];
 	c = mix(c, across < 0.34 + ragged ? o * 0.62 : (across < 0.72 + ragged ? o : mix(o, vec3(1.0), 0.35)), odd);
 	c = across > 0.93 + ragged ? foam.rgb : c;
 	// The far wall of it, seen from inside or over the rim.
 	c *= FRONT_FACING ? 1.0 : 0.62;
-	ALBEDO = mix(c, foam.rgb, 0.45 * smoothstep(0.07, 0.0, h));
+	// (White comes out of the picture's own curve as gray without the 1.35.)
+	ALBEDO = mix(c * (across > 0.93 + ragged ? 1.35 : 1.0), foam.rgb * 1.3, 0.45 * smoothstep(0.07, 0.0, h));
 }
