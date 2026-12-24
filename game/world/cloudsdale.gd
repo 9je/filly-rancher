@@ -198,6 +198,7 @@ func many(id: StringName, xfs: Array, shade := false) -> void:
 		mm.instance_count = xfs.size()
 		for i in xfs.size():
 			mm.set_instance_transform(i, xfs[i])
+		(preload("res://systems/placed.gd")).keep(mm, xfs)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mi.get_surface_override_material(0)

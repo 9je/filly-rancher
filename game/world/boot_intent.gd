@@ -44,4 +44,5 @@ static func clear() -> void:
 ## A human-paced bot plays this process (scenes/test/human_bot.gd): the ranch runs as it does
 ## for a person (interactive: the clock, the herd, prompts, autosave to the bot's own save
 ## dir) even headless.
-static var bot := false
+## (So too while its scenes are being measured, tools/stage_watch.py.)
+static var bot := OS.has_environment("FILLY_STAGE_WATCH")

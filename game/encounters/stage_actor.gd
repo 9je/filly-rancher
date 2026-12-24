@@ -9,6 +9,7 @@ extends Node3D
 const LOOSE := &"loose_animal"
 ## Everypony in a scene: the camera work keeps the player's body out of theirs (cinematic.gd).
 const CAST := &"scene_cast"
+const PlacedScript := preload("res://systems/placed.gd")
 
 
 func _enter_tree() -> void:
@@ -19,6 +20,9 @@ var body: Node3D
 var acting: PonyActing
 var flight: PonyFlight
 var anim: AnimationPlayer
+## What she does of her own accord (actors/pony/pony_life.gd): weight, breath, whom she looks at.
+var life: Node
+const PonyLifeScript := preload("res://actors/pony/pony_life.gd")
 var _move: Tween
 
 
@@ -68,8 +72,10 @@ func wear(body_path := "") -> void:
 			if a.anim.has_animation(gait):
 				a.anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.anim.play(&"idle")
+		_own_time(&"idle")
 	a.acting = PonyActing.attach(a.body)
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
+	a.life = PonyLifeScript.attach(a.body, a, a.anim)
 	# Wings get a soft light band (take 5 review: a flapping wing crossed the hard toon step
 	# every beat, so its shading strobed light-dark-light, frame to frame).
 	for mi: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
@@ -86,7 +92,19 @@ func wear(body_path := "") -> void:
 
 ## The rigs face -Z; yaw 0 faces -Z, 90 faces -X.
 func set_yaw(deg: float) -> void:
-	rotation_degrees.y = deg
+	_come_to(deg_to_rad(deg))
+
+
+## Turned in one frame in the middle of a shot, she is seen to come round to it (actors/pony/pony_life.gd).
+func _come_to(yaw: float) -> void:
+	var was := rotation.y
+	rotation.y = yaw
+	if life == null:
+		return
+	if Cinematic.on_camera():
+		life.call(&"turned", angle_difference(was, yaw))
+	else:
+		life.call(&"come_round")
 
 
 ## Turn to face a world point (on the ground plane).
@@ -95,12 +113,24 @@ func face(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() < 0.001:
 		return
-	rotation.y = atan2(-d.x, -d.z)
+	_come_to(atan2(-d.x, -d.z))
 
 
 func clip(name: StringName, blend: float = 0.15) -> void:
 	if anim != null and anim.has_animation(name):
+		var on := anim.current_animation == name
 		anim.play(name, blend)
+		if not on:
+			_own_time(name)
+
+
+## A clip that goes round begins somewhere of her own in it: no two in step.
+const ROUND: Array[StringName] = [&"idle", &"sit", &"lie", &"sleep", &"walk", &"trot", &"gallop"]
+
+
+func _own_time(name: StringName) -> void:
+	if name in ROUND and anim.get_animation(name).loop_mode != Animation.LOOP_NONE:
+		anim.seek(randf() * anim.get_animation(name).length)
 
 
 func express(face_name: StringName, snap: float = PonyActing.SNAP) -> void:
@@ -192,9 +222,18 @@ func squash(axis: Vector3 = Vector3(0, 0, 1), amount: float = 0.35, seconds: flo
 		body.scale = Vector3.ONE + d * exp(-5.0 * x / t) * cos(TAU * 2.5 * x), 0.0, 1.0, t)
 
 
+var _bones: Skeleton3D
+var _bones_of := 0
+
+
 ## Where her face is, for cameras (midway between the eyes).
 func face_point() -> Vector3:
-	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	if body == null:
+		return global_position + Vector3(0, 1.0, 0)
+	if _bones_of != body.get_instance_id():
+		_bones_of = body.get_instance_id()
+		_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var sk := _bones
 	var sum := Vector3.ZERO
 	var n := 0
 	# Both rig families: the show-accurate rigs name them LeftEye/RightEye; the ReVAmped rigs
@@ -349,7 +388,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 			var mm := mmi.multimesh
 			var mesh_box := mm.mesh.get_aabb()
 			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
-				var xf := mm.get_instance_transform(i)
+				var xf := PlacedScript.at(mm, i)
 				var ib := (mmi.global_transform * xf) * mesh_box
 				if ib.get_longest_axis_size() > max_size:
 					continue
@@ -358,7 +397,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 					if ib.intersects_segment(c, c.lerp(target, 0.85)):
 						print("SIGHT_HIDE %s#%d %s" % [mmi.get_path(), i, str(ib.get_center())])
 						hidden.append([mmi, i, xf])
-						mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
+						PlacedScript.put(mm, i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
 						break
 			continue
 		var box := g.global_transform * g.get_aabb()
@@ -398,7 +437,7 @@ static func _put_back(h: Array) -> void:
 	if h.is_empty() or not is_instance_valid(h[0]):
 		return
 	if h.size() == 3:
-		(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
+		PlacedScript.put((h[0] as MultiMeshInstance3D).multimesh, int(h[1]), h[2])
 	elif (h[0] as Node3D).has_meta(AWAY):
 		bring_back(h[0])
 	else:

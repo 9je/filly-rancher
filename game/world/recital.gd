@@ -1266,9 +1266,9 @@ func _playing() -> Array:
 				for i in seated.size():
 					_sway(seated[i], i)},
 		# Everypony else's chairs.
-		{"from": _s(Vector3(-2.7, 1.3, back)), "to": _s(Vector3(2.2, 1.35, back)), "look": _s(Vector3(-1.5, 1.05, 6.6)), "look_to": _s(Vector3(1.1, 1.05, 6.6)), "time": 6.5, "fov": 42.0, "ease": "linear"},
+		{"from": _s(Vector3(4.4, 1.3, back)), "to": _s(Vector3(1.9, 1.6, back)), "look": _s(Vector3(2.2, 1.05, 6.6)), "look_to": _s(Vector3(0.5, 1.25, 3.0)), "with_you": true, "time": 6.5, "fov": 42.0, "ease": "linear"},
 		# What she sees, as the beat drops (21.9 s in: 6 + 4.4 + 5 + 6.5).
-		{"from": _d(Vector3(0.95, 1.75, -1.0)), "to": _d(Vector3(0.75, 1.75, -0.7)), "look": _s(Vector3(-0.3, 0.9, 7.0)), "time": 6.9, "fov": 50.0, "ease": "linear",
+		{"from": _d(Vector3(1.3, 1.9, -1.3)), "to": _d(Vector3(1.15, 1.85, -1.0)), "look": _s(Vector3(-0.3, 0.9, 7.0)), "with_you": true, "time": 6.9, "fov": 50.0, "ease": "linear",
 			"call": func() -> void: cellist.bowing = 2.0},
 		{"from": _d(Vector3(0.2, 1.75, 4.2)), "to": _d(Vector3(-0.3, 1.85, 3.3)), "look": _d(Vector3(-0.02, 1.0 if _alone else 1.72, 0.0)), "time": 6.0, "fov": 38.0,
 			"call": func() -> void:

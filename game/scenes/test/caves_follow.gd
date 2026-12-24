@@ -250,8 +250,8 @@ func _frame() -> void:
 func _shot(name: String) -> void:
 	if out == "" or every > 900.0:
 		return
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(640, 360)
 	img.save_jpg(out.path_join(name + ".jpg"), 0.88)
 

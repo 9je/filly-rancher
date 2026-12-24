@@ -375,6 +375,7 @@ func _scatter(on: Node3D, mesh: Mesh, xfs: Array, mat: Material, shadows := fals
 	mm.use_custom_data = not customs.is_empty()
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
+	(preload("res://systems/placed.gd")).keep(mm, xfs)
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 		if mm.use_colors:

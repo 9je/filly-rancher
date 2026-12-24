@@ -355,6 +355,7 @@ static func many(on: Node3D, id: StringName, xfs: Array, reach := 90.0, cell := 
 			mm.instance_count = (by[k] as Array).size()
 			for i in mm.instance_count:
 				mm.set_instance_transform(i, by[k][i])
+			(preload("res://systems/placed.gd")).keep(mm, by[k])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if reach > 0.0:
@@ -608,6 +609,7 @@ func _orchard(half: int) -> void:
 		mm.instance_count = (by[k] as Array).size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, by[k][i])
+		(preload("res://systems/placed.gd")).keep(mm, by[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		_root.add_child(mmi)

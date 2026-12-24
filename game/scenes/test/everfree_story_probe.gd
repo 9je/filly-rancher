@@ -155,7 +155,7 @@ func _wait(s: float) -> void:
 
 
 func _shot(id: String, w := 960) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(w, w * 9 / 16)
 	img.save_jpg(out.path_join(id + ".jpg"), 0.9)

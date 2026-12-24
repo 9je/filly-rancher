@@ -54,8 +54,8 @@ func _run() -> void:
 							and gi.get_aabb().size.length() * gi.global_basis.get_scale().x < 4.0:
 						print("NEAR ", gi.get_path(), " ", c - crate, " ", gi.get_class())
 			if f % 9 == 0:
-				await RenderingServer.frame_post_draw
-				var img := root.get_texture().get_image()
+				await preload("res://scenes/test/shot_image.gd").drawn()
+				var img := preload("res://scenes/test/shot_image.gd").of(root)
 				img.resize(960, 540)
 				img.save_jpg(out.path_join("%s_%03d.jpg" % [id, f]), 0.9)
 		print("SENDOFF %s %.1f s" % [id, f / 30.0])

@@ -435,6 +435,7 @@ func _many(mesh: Mesh, mat_from: MeshInstance3D, xfs: Array, reach := 75.0) -> v
 		mm.instance_count = (by[k] as Array).size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, by[k][i])
+		(preload("res://systems/placed.gd")).keep(mm, by[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.visibility_range_end = reach + 28.0

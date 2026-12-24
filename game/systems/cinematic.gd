@@ -64,7 +64,15 @@ static var log_shots := false
 ## The same lines log_shots prints, kept for a caller that can't read stdout (the replay stage).
 static var shot_log: Array[String] = []
 
+## Counts the cuts: what moves with a pony's own momentum (actors/pony/pony_life.gd) starts afresh after one.
+static var cuts := 0
+static var _cut_frame := 0
+
 var playing := false
+## What measures a scene as it plays (scenes/test/stage_watch.gd), only when FILLY_STAGE_WATCH is set.
+var _watch: Node
+var _clear: RefCounted
+var _lent: Array = []
 var _camera: Camera3D
 var _was_current: Camera3D
 var _top: ColorRect
@@ -94,11 +102,20 @@ static func is_playing() -> bool:
 	return _shared != null and is_instance_valid(_shared) and _shared.playing
 
 
+## A shot is running and is not only now beginning: what is done to a pony this frame is seen being done.
+static func on_camera() -> bool:
+	return is_playing() and Engine.get_process_frames() - _cut_frame > 4
+
+
 static func shared(tree: SceneTree) -> Cinematic:
 	if _shared == null or not is_instance_valid(_shared):
 		_shared = Cinematic.new()
 		_shared.name = "Cinematic"
 		tree.root.add_child(_shared)
+		if OS.has_environment("FILLY_STAGE_WATCH"):
+			_shared._watch = (load("res://scenes/test/stage_watch.gd") as GDScript).new()
+			_shared._watch.set(&"out", OS.get_environment("FILLY_STAGE_WATCH"))
+			_shared.add_child(_shared._watch)
 	return _shared
 
 
@@ -177,11 +194,14 @@ func _bar() -> ColorRect:
 
 ## Play `shots`; resolves when the scene ends (or is skipped). See the class comment.
 func play(shots: Array, opts: Dictionary = {}) -> bool:
+	var by := _called_by() if _watch != null else ""
 	if playing:
 		await finished
 	var can_start: Callable = opts.get("can_start", Callable())
 	while can_start.is_valid() and not bool(can_start.call()):
 		await get_tree().process_frame
+	if _watch != null:
+		_watch.call(&"scene_starts", by)
 	playing = true
 	_skip = false
 	_skip_held = 0.0
@@ -216,24 +236,37 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 24.0)
 			sun.shadow_blur = maxf(sun.shadow_blur, 1.6)
 	visible = true
+	_last_look = Vector3.INF
 	_skip_hint.text = "Hold %s to skip" % InputDeviceScript.hint(&"ui_cancel")
 	_skip_hint.visible = bool(opts.get("skippable", true))
 	started.emit()
-	await _bars(1.0)
+	# The first shot is up from the first frame, and the bars come in over it: held on the game's own view while
+	# they closed, it showed the stage being set (a pony gone from where she stood, another out of nowhere).
+	_bars(1.0)
+	_clear = ClearShotScript.new(get_tree())
+	_enliven(shots)
 	for i in shots.size():
 		if _skip:
 			break
 		if log_shots:
 			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
+		if _watch != null:
+			_watch.call(&"shot_starts", i, shots[i])
 		await _shot(shots[i])
+	if _watch != null:
+		_watch.call(&"scene_ends", _skip)
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
-	_show_you()
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
+	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
+	# What was left out of the last shot comes back with the game's own view, not under it.
+	_show_you()
+	_clear.call(&"restore")
+	_clear = null
 	if _was_current != null and is_instance_valid(_was_current):
 		_was_current.current = true
 	_camera.queue_free()
@@ -244,10 +277,23 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		if is_instance_valid(sun):
 			sun.directional_shadow_max_distance = float(sun_was[sun][0])
 			sun.shadow_blur = float(sun_was[sun][1])
+	_look_on(_last_look)
 	_thaw()
+	for l: Variant in _lent:
+		if is_instance_valid(l):
+			(l as Node).call(&"leave")
+	_lent.clear()
+	_folk.clear()
+	_house.clear()
 	playing = false
 	if _skip:
 		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
+	# Once whoever staged it has put them back on their marks, before anything is drawn.
+	# (Not into a game with a view of its own: its cast are on their marks for it.)
+	var view := _was_current
+	(func() -> void:
+		if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
+			AfterSceneScript.go_on(get_tree(), left)).call_deferred()
 	finished.emit(_skip)
 	return _skip
 
@@ -260,9 +306,14 @@ func _shot(shot: Dictionary) -> void:
 	# keys that override the shot's own.
 	var setup: Callable = shot.get("setup", Callable())
 	if setup.is_valid():
+		# (What it does to them is done behind the cut: whoever it turns is turned, before it asks where her face is.)
+		_cut_frame = Engine.get_process_frames()
 		shot.merge(setup.call(), true)
 	var t := float(shot.get("time", 2.0))
 	var from: Variant = shot.get("from", "here")
+	if not from is String:
+		cuts += 1
+		_cut_frame = Engine.get_process_frames()
 	var start: Vector3 = _camera.global_position if from is String else from as Vector3
 	var end: Vector3 = shot.get("to", start)
 	var ease_kind := String(shot.get("ease", "inout"))
@@ -308,6 +359,21 @@ func _shot(shot: Dictionary) -> void:
 		for i in 9:
 			var g := i / 8.0
 			_clear_you(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g), look_a.lerp(look_b, g))
+	_enliven_at(look_node.global_position if look_node != null and is_instance_valid(look_node) else look_a)
+	# What stands between the lens and them is out of this shot (clear_shot.gd): `sets` false leaves it all be.
+	var clearing := bool(shot.get("sets", true)) and not until_valid(shot)
+	if clearing:
+		var cams := []
+		var looks := []
+		for i in 5:
+			var g := i / 4.0
+			cams.append(_over_ground(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g) + (follow.global_position if follow != null else Vector3.ZERO)))
+			looks.append(look_node.global_position + Vector3(0, float(shot.get("look_height", 1.0)), 0) if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, g))
+		_clear.call(&"begin", cams, looks, not from is String)
+	else:
+		_clear.call(&"restore")
+	var clear_in := 0.2
+	var tilt := -1.0
 	var e := 0.0
 	# A scene you play in (Derpy's round) is over when it is over, not at a time.
 	var until: Callable = shot.get("until", Callable())
@@ -330,6 +396,7 @@ func _shot(shot: Dictionary) -> void:
 			_camera.global_position += Vector3(sin(_kick_t * TAU * 4.0) * 0.4, sin(_kick_t * TAU * 5.0 + 0.6), 0.0) * _kick * exp(-6.0 * _kick_t)
 			if _kick_t > 1.0:
 				_kick = 0.0
+		_camera.global_position = _over_ground(_camera.global_position)
 		_camera.fov = lerpf(fov_a, fov_b, k)
 		if shake > 0.0:
 			var left := pow(1.0 - clampf(e / t, 0.0, 1.0), 2.0) * shake
@@ -338,10 +405,57 @@ func _shot(shot: Dictionary) -> void:
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
+		if guard and not bool(shot.get("as_framed", false)):
+			var up := _headroom(at)
+			tilt = up if tilt < 0.0 else lerpf(tilt, up, 1.0 - exp(-dt * 3.0))
+			_camera.rotate_object_local(Vector3.RIGHT, tilt)
 		if guard:
 			_clear_you(_camera.global_position, at)
+		_last_look = at if guard else Vector3.INF
+		clear_in -= dt
+		if clearing and clear_in <= 0.0:
+			clear_in = 0.2
+			_clear.call(&"step", _camera.global_position, at)
 		_caption.modulate.a = move_toward(_caption.modulate.a, _cap_target, dt * 3.0)
 		await get_tree().process_frame
+
+
+## A lens that would be in the hill, or skimming it, stands over it. (One far under the land is somewhere else: a cave.)
+static func _over_ground(p: Vector3) -> Vector3:
+	if not Pony.ground_height.is_valid():
+		return p
+	var h := float(Pony.ground_height.call(p.x, p.z))
+	return Vector3(p.x, h + 0.2, p.z) if p.y < h + 0.2 and p.y > h - 1.2 else p
+
+
+## HEADS IN THE PICTURE: how far to tip the lens up so that whoever a shot is of is not cut off at the brow by the top bar
+## (Trixie did her whole show without a hat to be seen). Not a close-up, and not more than a nudge: a shot of hooves stays one.
+const HEAD_TOP := 0.42
+const NUDGE := 0.17
+
+
+func _headroom(at: Vector3) -> float:
+	var cam := _camera.global_position
+	var to := at - cam
+	if to.length() < 0.5:
+		return 0.0
+	var half := atan(tan(deg_to_rad(_camera.fov) * 0.5) * (1.0 - 2.0 * BAR_FRACTION)) * 0.95
+	var size := get_viewport().get_visible_rect().size
+	var wide := atan(tan(deg_to_rad(_camera.fov) * 0.5) * size.x / maxf(1.0, size.y))
+	var need := 0.0
+	for c: Node in get_tree().get_nodes_in_group(&"scene_cast"):
+		if not c.has_method(&"face_point") or not (c as Node3D).is_visible_in_tree():
+			continue
+		var f: Vector3 = c.call(&"face_point")
+		var d := f - cam
+		var flat := Vector2(d.x, d.z).length()
+		if flat < 2.2 or flat > 11.0 or f.distance_to(at) > 1.9 or f.y - at.y > 1.1:
+			continue
+		if absf(Vector2(to.x, to.z).angle_to(Vector2(d.x, d.z))) > wide * 0.75:
+			continue
+		var over := atan2(d.y + HEAD_TOP, flat) - atan2(to.y, Vector2(to.x, to.z).length()) - half
+		need = maxf(need, minf(over, 2.0 * NUDGE - over))
+	return need
 
 
 ## Depth of field for a shot: a focus distance, "look" (whatever the shot looks at), or null
@@ -397,7 +511,7 @@ func _process(delta: float) -> void:
 		_skip_ring.k = held_k
 		_skip_ring.queue_redraw()
 	if _skip_held >= SKIP_HOLD:
-		_skip = true
+		_skip = _may_skip()
 
 
 ## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it). `size`
@@ -415,11 +529,27 @@ func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
 ## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.
 func kick(amount: float) -> void:
 	_kick = maxf(_kick, amount)
+	if amount >= 0.04:
+		get_tree().call_group(PonyLifeScript.GROUP, &"jolt", amount)
 	_kick_t = 0.0
 
 
 func skip() -> void:
-	_skip = true
+	_skip = _may_skip()
+
+
+## A scene that is being measured is measured whole (FILLY_STAGE_WHOLE: only the ones named there).
+func _may_skip() -> bool:
+	return _watch == null or not bool(_watch.call(&"wants_whole"))
+
+
+## Who plays this scene: the script and the function that called.
+static func _called_by() -> String:
+	for f: Dictionary in get_stack():
+		var file := String(f["source"]).get_file()
+		if not file in ["cinematic.gd", "staging.gd", "visit_set.gd"] and f["function"] != "film" and f["function"] != "_film":
+			return "%s:%s" % [file.get_basename(), f["function"]]
+	return "?"
 
 
 func _bars(to: float) -> void:
@@ -507,6 +637,105 @@ static func _unstand(n: Node) -> void:
 	n.remove_meta(&"cine_anim_mode")
 
 
+## You come out of it looking at what it left you with, not with your back to it (a scene that stands you somewhere does so
+## after this, and has the last word).
+const LOOK_ON := 13.0
+var _last_look := Vector3.INF
+
+
+func _look_on(at: Vector3) -> void:
+	if at == Vector3.INF:
+		return
+	for n: Node in _frozen:
+		if not is_instance_valid(n) or not n is Node3D or not n.has_method(&"swallow_jump"):
+			continue
+		var you := n as Node3D
+		var d := at - you.global_position
+		var flat := Vector2(d.x, d.z).length()
+		var rig := you.get_node_or_null(^"CameraPivot/CameraRig") as Node3D
+		var vis := you.get_node_or_null(^"Visuals") as Node3D
+		if rig == null or vis == null or flat < 1.0 or flat > LOOK_ON or absf(d.y) > 5.0:
+			continue
+		var yaw := atan2(-d.x, -d.z)
+		if absf(angle_difference(rig.global_rotation.y, yaw)) > 0.9:
+			rig.call(&"reset_look", yaw)
+			vis.rotation = Vector3(0, yaw, 0)
+			if you.has_method(&"reset_tick_blend"):
+				you.call(&"reset_tick_blend")
+
+
+## Everypony standing about in a scene who is not its cast (you, a townspony, one of the herd) breathes, shifts and looks at
+## who is speaking, as its cast do (actors/pony/pony_life.gd), until it is over.
+func _enliven(shots: Array) -> void:
+	var at := _camera.global_position
+	for s: Dictionary in shots:
+		if s.get("look") is Vector3:
+			at = s.look
+			break
+	_folk = get_tree().root.find_children("*", "CharacterBody3D", true, false).filter(func(n: Node) -> bool: return n.has_method(&"get_animation_player"))
+	_house = get_tree().root.find_children("*", "Skeleton3D", true, false).filter(func(n: Node) -> bool: return (n as Skeleton3D).find_bone("LeftBall") >= 0)
+	_enliven_at(at)
+
+
+## Everypony there was when it began, and those not yet awake among them woken round each place it goes to.
+var _folk: Array = []
+var _house: Array = []
+
+
+func _enliven_at(at: Vector3) -> void:
+	for n: Variant in _folk:
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+			continue
+		var who := n as Node3D
+		if who.global_position.distance_to(at) > 18.0 and not n in _frozen:
+			continue
+		if _lent.any(func(l: Variant) -> bool: return is_instance_valid(l) and is_same((l as Node).get(&"walker"), who)):
+			continue
+		var a := who.call(&"get_animation_player") as AnimationPlayer
+		var turns := who.get_node_or_null(^"Visuals") as Node3D
+		if a == null or turns == null:
+			continue
+		var l := PonyLifeScript.attach(turns, turns, a)
+		if l == null:
+			continue
+		# (One a scene has taken off her own legs gets them from this.)
+		l.set(&"gaits", not n in _frozen and not who.is_physics_processing())
+		l.set(&"walker", who)
+		# (Held by this scene, or by whoever dressed it: the Mayor on her red carpet.)
+		l.call(&"lend", n in _frozen or not who.can_process())
+		_lent.append(l)
+	_wake_the_house(at)
+
+
+## The ones who only sit and watch (a crowd in its chairs, a pony at a window): the nearest of them breathe and look too.
+const HOUSE := 10
+
+
+func _wake_the_house(at: Vector3) -> void:
+	var near: Array = []
+	for s: Variant in _house:
+		if not is_instance_valid(s) or not (s as Node).is_inside_tree():
+			continue
+		var sk := s as Skeleton3D
+		if not sk.is_visible_in_tree() or sk.has_node(^"Life"):
+			continue
+		var body := sk.get_parent() as Node3D
+		if body != null and not body.has_node(^"AnimationPlayer") and body.get_parent() is Node3D:
+			body = body.get_parent() as Node3D
+		var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer if body != null else null
+		var top := body.get_parent() as Node3D if a != null else null
+		var far := sk.global_position.distance_to(at)
+		if top != null and far < 14.0:
+			near.append([far, body, top, a])
+	near.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for e: Array in near.slice(0, HOUSE):
+		var l := PonyLifeScript.attach(e[1], e[2], e[3])
+		if l != null:
+			l.set(&"gaits", false)
+			l.call(&"lend", false)
+			_lent.append(l)
+
+
 ## NOTHING GOES THROUGH YOU (owner 2026-12-24: "cutscenes glitching through your player model").
 ## The player is held where the scene found them, and every scene was framed around its own cast. A
 ## shot whose camera passes through them, has them square between it and what it looks at, or has one
@@ -523,20 +752,32 @@ static func until_valid(shot: Dictionary) -> bool:
 
 
 ## Is somepony standing at `you` (their feet) in the way of a picture from `cam` of `at`?
-static func in_the_way(cam: Vector3, at: Vector3, you: Vector3) -> bool:
+## `faces`: whom else it could be a shot of. Beside you is not of you: Fluttershy's was taken through the player's tail.
+static func in_the_way(cam: Vector3, at: Vector3, you: Vector3, faces: Array = []) -> bool:
 	var a := you + Vector3.UP * 0.35
 	var b := you + Vector3.UP * 1.35
 	var near := Geometry3D.get_closest_point_to_segment(cam, a, b).distance_to(cam)
-	if at.distance_to(you + Vector3.UP * 0.9) < ABOUT_YOU:
-		return near < 0.45
+	var room := 0.3
+	var mid := you + Vector3.UP * 0.9
+	if at.distance_to(mid) < ABOUT_YOU:
+		var theirs := false
+		for f: Vector3 in faces:
+			theirs = theirs or at.distance_to(f) < minf(at.distance_to(mid), 0.7) and cam.distance_to(f) > cam.distance_to(mid) + 0.3
+		if not theirs:
+			return near < 0.45 or near < 1.25 and (at - cam).angle_to(mid - cam) > 0.3
+		room = 0.42
 	if near < LENS_ROOM:
 		return true
 	# Square in front of the subject, not at the edge of the frame or beside them.
 	var p := Geometry3D.get_closest_points_between_segments(cam, cam.lerp(at, 0.85), a, b)
-	return p[0].distance_to(p[1]) < 0.3
+	return p[0].distance_to(p[1]) < room
 
 
 func _clear_you(cam: Vector3, at: Vector3) -> void:
+	var faces := []
+	for c: Node in get_tree().get_nodes_in_group(&"scene_cast"):
+		if c.has_method(&"face_point") and (c as Node3D).is_visible_in_tree():
+			faces.append(c.call(&"face_point"))
 	for n: Node in _frozen:
 		if not is_instance_valid(n) or not n is Node3D or not n.is_in_group(&"player") and not n.has_method(&"swallow_jump"):
 			continue
@@ -545,7 +786,7 @@ func _clear_you(cam: Vector3, at: Vector3) -> void:
 		if body == null or not body.is_visible_in_tree():
 			continue
 		var you := who.global_position
-		var gone := in_the_way(cam, at, you)
+		var gone := in_the_way(cam, at, you, faces)
 		if not gone and at.distance_to(you + Vector3.UP * 0.9) >= ABOUT_YOU:
 			for c: Node in get_tree().get_nodes_in_group(&"scene_cast") + get_tree().get_nodes_in_group(&"lens_fade"):
 				var other := c as Node3D
@@ -590,6 +831,9 @@ func _thaw() -> void:
 	_frozen.clear()
 
 
+const PonyLifeScript := preload("res://actors/pony/pony_life.gd")
+const AfterSceneScript := preload("res://systems/after_scene.gd")
+const ClearShotScript := preload("res://systems/clear_shot.gd")
 const RING_PX := 30.0
 
 

@@ -88,7 +88,7 @@ func _run() -> void:
 
 func _shot(what: String) -> void:
 	if out != "":
-		root.get_texture().get_image().save_png("%s/%s.png" % [out, what])
+		preload("res://scenes/test/shot_image.gd").of(root).save_png("%s/%s.png" % [out, what])
 
 
 func _wait(secs: float) -> void:

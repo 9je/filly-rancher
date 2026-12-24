@@ -85,8 +85,8 @@ func _run() -> void:
 			print("TEP %5.1f s state=%d clock=%.0f statues=%d slices=%d out=%s you=%s look=%.1f" % [t, tea.get("state"), tea.get("clock"), tea.get("statues"), tea.get("slices"), (tea.get("ponies") as Array).map(func(p: Dictionary) -> int: return p.where), tea.call("_flat", player.global_position), tea.get("look")])
 			if out != "":
 				DirAccess.make_dir_recursive_absolute(out)
-				await RenderingServer.frame_post_draw
-				var img := root.get_texture().get_image()
+				await preload("res://scenes/test/shot_image.gd").drawn()
+				var img := preload("res://scenes/test/shot_image.gd").of(root)
 				img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 				img.save_jpg(out.path_join("tea_%02d.jpg" % shot), 0.9)
 				shot += 1

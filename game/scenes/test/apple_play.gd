@@ -99,7 +99,7 @@ func _film() -> void:
 			_draws = maxi(_draws, d)
 		if every > 0.0 and Time.get_ticks_msec() >= next:
 			next = Time.get_ticks_msec() + int(every * 1000.0)
-			var img := root.get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
 			_n += 1
@@ -381,7 +381,7 @@ func _count() -> void:
 			n.visible = false
 		for k in 4:
 			await process_frame
-		await RenderingServer.frame_post_draw
+		await preload("res://scenes/test/shot_image.gd").drawn()
 		print("APP draws without %s: %d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		if n != null:
 			n.visible = true

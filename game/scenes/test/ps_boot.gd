@@ -22,7 +22,7 @@ static func frames(tree: SceneTree, n: int) -> void:
 
 
 static func shot(tree: SceneTree, out: String, name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await preload("res://scenes/test/shot_image.gd").drawn()
 	tree.root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("SHOT ", name)
 

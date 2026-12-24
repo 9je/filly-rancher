@@ -356,14 +356,15 @@ func _sit_down() -> void:
 	var end := _g(path(ponies[0], 1.9))
 	ranch.call("_place_player", _g(Vector2(1.6, 2.4)) + Vector3(0, 0.1, 0), 0.4)
 	await cin.play([
-		{"from": m + Vector3(3.4, 1.9, 7.4), "to": m + Vector3(2.6, 1.7, 6.2), "look": m + Vector3(0.2, 1.0, 0.6), "time": 3.6, "fov": 44.0,
+		# (Between two hedges, and past the cake on the side it is not.)
+		{"from": m + Vector3(-1.7, 2.3, 7.4), "to": m + Vector3(-1.5, 2.0, 6.0), "look": m + Vector3(0.0, 1.0, 0.6), "time": 3.6, "fov": 44.0,
 			"call": func() -> void: board.call("_after", 0.7, func() -> void: cin.line("I brought cake!", &"mayor"))},
-		{"from": m + Vector3(0.5, 1.5, 3.0), "look": m + Vector3(0, 1.35, 0), "time": 3.8, "fov": 34.0, "ease": "hold",
+		{"from": m + Vector3(-1.6, 1.55, 2.6), "look": m + Vector3(0, 1.35, 0), "time": 3.8, "fov": 34.0, "ease": "hold",
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
 				board.call("_after", 0.5, func() -> void: cin.line("We are a few short this morning.", &"mayor"))},
 		# Behind a hedge, somepony has smelled it.
-		{"from": _g(h * 0.55) + Vector3(0, 1.5, 0), "look": _g(h) + Vector3(0, 1.0, 0), "time": 3.4, "fov": 40.0,
+		{"from": _g(h * 0.5 + (path(ponies[0], 1.9) - h) * 0.7) + Vector3(0, 1.6, 0), "look": _g(h.lerp(path(ponies[0], 1.9), 0.75)) + Vector3(0, 1.15, 0), "time": 3.4, "fov": 40.0,
 			"call": func() -> void:
 				peek.clip(&"walk")
 				peek.glide([end], 1.3).tween_callback(func() -> void:
@@ -506,7 +507,7 @@ func _leaves() -> void:
 	var cin := Cinematic.shared(get_tree())
 	var m := mayor.global_position
 	var shots: Array = [
-		{"from": m + Vector3(0.6, 1.5, 3.2), "look": m + Vector3(0, 1.35, 0), "time": 4.0, "fov": 34.0, "ease": "hold",
+		{"from": m + Vector3(-1.7, 1.55, 2.75), "look": m + Vector3(0, 1.35, 0), "time": 4.0, "fov": 34.0, "ease": "hold",
 			"call": func() -> void:
 				look = PI
 				_face_mayor()

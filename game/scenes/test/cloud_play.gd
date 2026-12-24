@@ -139,7 +139,7 @@ func _film() -> void:
 			_draws = maxi(_draws, d)
 		if every > 0.0 and Time.get_ticks_msec() >= next and DisplayServer.get_name() != "headless":
 			next = Time.get_ticks_msec() + int(every * 1000.0)
-			var img := root.get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
 			_n += 1

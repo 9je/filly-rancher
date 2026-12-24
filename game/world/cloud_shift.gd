@@ -1065,6 +1065,8 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 	]
 	if winder != null and dashing:
 		out.append(face_shot(winder, 0.4, 1.9, 2.8, func() -> void:
+			# (To you, past the vat: turned to it, she had the lens inside it.)
+			winder.face(hatch + Vector3(1.5, 0, 3.2))
 			winder.express(&"deadpan", 0.0)
 			say(speaker, "pour_it", "We only pour it.")))
 	out.append_array([
@@ -1076,6 +1078,7 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 	])
 	if winder != null:
 		out.append(face_shot(winder, -0.3, 1.7, 3.0, func() -> void:
+			winder.global_position = hatch + Vector3(4.1, 0.02, 0.4)
 			winder.face(hatch + Vector3(0, 0, -1.2))
 			winder.express(&"oh", 0.3)
 			after(1.4, func() -> void: winder.express(&"worried", 0.4))))
