@@ -8,7 +8,7 @@ extends Node3D
 ## On a later day he reads out the names on the back of the cards he has kept.
 ##
 ## Flags: apple_lever (it has been ten past), apple_shine or apple_dust, apple_names, heist_rail (docs/HEIST.md).
-## Vars: apple_done_day, apple_lever_day.
+## Vars: apple_done_day, apple_lever_day, apple_left (who packed her case).
 
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -413,13 +413,13 @@ func _haul() -> void:
 	add_child(cam)
 	cam.fov = 52.0
 	cam.far = 900.0
-	cam.global_position = at(Vector2(-39.6, -26.6), 2.9)
-	cam.look_at(at(Vector2(-58.0, -34.6), 1.0))
+	cam.global_position = at(Vector2(-38.0, -32.2), 2.9)
+	cam.look_at(at(Vector2(-58.0, -28.7), 1.0))
 	cam.current = true
 	story.call("_hint", "Hold %s. Let go when it kicks." % story.call("key", &"interact"))
 	var host := _host()
 	_host_way.clear()
-	host.global_position = at(HIS_PLACE + Vector2(0.4, -5.2))
+	host.global_position = at(Vector2(-47.0, -26.2))
 	host.face(at(LEVER))
 	host.clip(&"idle")
 	host.express(&"worried", 0.1)
@@ -658,7 +658,7 @@ func _first_prize(near: bool) -> void:
 	var you: Vector3 = story.call("on_ground", -2.6, -28.9)
 	var him: Vector3 = story.call("on_ground", -0.2, -28.5)
 	var lands: Vector3 = story.call("on_ground", -1.5, -29.9)
-	var steps: Vector3 = story.call("on_ground", 2.6, -29.2)
+	var steps: Vector3 = story.call("on_ground", 3.6, -29.4)
 	var bag := GameProps.make(&"bit_bag")
 	(story.get("_cues") as Node3D).add_child(bag)
 	bag.scale = Vector3.ONE * 1.6
@@ -694,13 +694,13 @@ func _first_prize(near: bool) -> void:
 					host.clip(&"idle")
 					host.face(o + Vector3(0, 0, -38)))},
 		# The pay.
-		{"from": lands + Vector3(3.6, 1.3, 1.5), "to": lands + Vector3(3.2, 1.15, 1.4), "look": lands + Vector3(-0.3, 0.45, 0), "time": 2.6, "fov": 32.0, "call": func() -> void:
+		{"from": lands + Vector3(3.3, 1.5, -1.6), "to": lands + Vector3(2.9, 1.3, -1.4), "look": lands + Vector3(-0.2, 0.6, 0.2), "time": 2.6, "fov": 36.0, "call": func() -> void:
 			_run_from(172.0, 2.4, false)
 			ranch.call("_place_player", you, story.call("yaw_to", you, lands))
 			bag.visible = true
 			bag.create_tween().tween_method(func(k: float) -> void:
 				bag.global_position = (lands + Vector3(-5.0, 2.4, -6.0)).lerp(lands, k) + Vector3(0, 1.2 * sin(PI * k), 0)
-				bag.rotation = Vector3((1.0 - k) * 5.0, 0.4, 0), 0.0, 1.0, 0.7)
+				bag.rotation = Vector3((1.0 - k) * 5.0, -1.12, 0), 0.0, 1.0, 0.7)
 			story.call("after", 0.7, func() -> void:
 				story.call("snd", "thud", lands, 3.0, 14.0)
 				story.call("snd", "jingle", lands, 5.0, 16.0))},
@@ -782,7 +782,7 @@ func _first_prize(near: bool) -> void:
 	_clear_shelf()
 	host.global_position = at(Vector2(-0.6, -18.6))
 	host.express(&"happy", 0.2)
-	ranch.call("_place_player", at(Vector2(-2.8, -17.4), 0.1), 0.0)
+	ranch.call("_place_player", at(Vector2(-0.1, -13.0), 0.1), 0.0)
 	judge.stop()
 	judge.global_position = at(Vector2(4.6, -20.6))
 	judge.face(town.at(0, -23.0))
@@ -1151,7 +1151,7 @@ func _she_is_here(card: Node3D) -> Array:
 		story.call("face_shot", host, -0.3, 1.8, 3.4, func() -> void:
 			host.express(&"oh", 0.0)
 			story.call("after", 1.2, func() -> void: host.express(&"happy", 0.7))),
-		{"from": at(Vector2(5.6, 24.4), 2.0), "to": at(Vector2(5.0, 25.4), 1.9), "look": at(Vector2(0.3, 28.6), 1.2), "time": 4.6, "fov": 48.0, "with_you": true, "call": func() -> void:
+		{"from": at(Vector2(4.2, 23.0), 4.2), "to": at(Vector2(3.4, 23.6), 3.8), "look": at(Vector2(0.5, 29.6), 1.1), "time": 4.6, "fov": 48.0, "with_you": true, "call": func() -> void:
 			var folk: Array = story.get("_folk")
 			she.face(at(Vector2(0.7, 31.0)))
 			she.clip(&"trot")
@@ -1195,7 +1195,9 @@ func _goes() -> int:
 
 
 func _she_leaves() -> void:
-	var f: Dictionary = story.get("_folk")[_goes()]
+	var who := _goes()
+	var f: Dictionary = story.get("_folk")[who]
+	(story.call("_story") as Object).call("set_var", "apple_left", who)
 	f["off"] = true
 	(f.n as StageActor).stop()
 	(f.n as StageActor).visible = false

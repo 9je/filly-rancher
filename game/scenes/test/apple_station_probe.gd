@@ -326,7 +326,8 @@ func _do_all() -> void:
 	await _day_of("names", ["apple_lever", "apple_dust"])
 	opts.erase("throw")
 	await _day_of("lever", [])
-	await _day_of("names", ["apple_lever", "apple_shine"])
+	if not opts.has("short"):
+		await _day_of("names", ["apple_lever", "apple_shine"])
 
 
 func _day_of(what: String, with: Array) -> void:
