@@ -35,8 +35,9 @@ const SIZE := 1.45
 const HEARD := 0.6
 ## Slower than this never frightens anybody (a sneak is 2.6 m/s).
 const SOFT := 2.9
-## How far one hops when it takes fright, and how long it takes over it.
-const BOLT := 3.6
+## How far one hops when it takes fright. (3.6 m was no more than you ran while it was at it: charging at them won in
+## 18 s, and doing it her way in 30.)
+const BOLT := 6.5
 const FUR: Array[Color] = [Color(0.95, 0.95, 0.97), Color(0.72, 0.46, 0.26), Color(0.5, 0.52, 0.62), Color(0.95, 0.86, 0.7)]
 const NO_HEART := Color(0.25, 0.2, 0.3, 0.55)
 const HEART := Color(1.0, 0.45, 0.7)
