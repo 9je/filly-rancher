@@ -33,6 +33,9 @@ const HOME := 2.9
 const SIZE := 1.45
 ## Seconds of warning before the ears go up.
 const HEARD := 0.6
+## Nopony stops quicker than this after a warning: till then it does not bolt (it was 0.2 s, and the test's careful
+## player, a quarter of a second behind, could not help it).
+const REACT := 0.45
 ## Slower than this never frightens anybody (a sneak is 2.6 m/s).
 const SOFT := 2.9
 ## How far one hops when it takes fright, and how long it takes over it.
@@ -429,7 +432,7 @@ func step(delta: float, dist: float) -> void:
 			&"nibble", &"wary":
 				# (Near enough and going gently, or stopped: it comes the rest of the way itself.)
 				# (Come at the run right up to one that has just heard you, and it is off.)
-				if b.st == &"wary" and speed > SOFT and d < rush and b.t > 0.2 and _toward(b):
+				if b.st == &"wary" and speed > SOFT and d < rush and b.t > REACT and _toward(b):
 					_bolt(b)
 					return
 				if d <= REACH or (d <= COMES and speed < SOFT):
