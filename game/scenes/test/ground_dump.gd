@@ -1,6 +1,8 @@
 extends SceneTree
 ## EVERYTHING DRAWN IN THE VALLEY, for tools/open_ground.py: each mesh's triangles in world space with the
-## name of what it belongs to. Headless: -- --out=/abs/dir
+## name of what it belongs to: -- --out=/abs/dir . With a screen on (headless the many-at-once meshes do not know
+## where they stand). A building on a skeleton counts: the Market, the Barn and the Farmhouse are, and were left
+## out till 2026-12-24, so the map had the inside of the Market down as the best field in the valley.
 const BootIntentScript := preload("res://world/boot_intent.gd")
 var out := ""
 var f: FileAccess
@@ -15,13 +17,17 @@ func _initialize() -> void:
 
 
 func _skip(n: Node) -> bool:
-	return n is CharacterBody3D or n is Camera3D or n is Skeleton3D or n is GPUParticles3D or n is CPUParticles3D or n is CanvasLayer
+	return n is CharacterBody3D or n is Camera3D or n is GPUParticles3D or n is CPUParticles3D or n is CanvasLayer
 
 
 func _walk(n: Node, path: String) -> void:
 	if _skip(n) or (n is Node3D and not (n as Node3D).visible):
 		return
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+	# (On a skeleton and no bigger than a hen or a pony: it does not stay where it is.)
+	if n is MeshInstance3D and n.get_parent() is Skeleton3D \
+			and ((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()).get_longest_axis_size() < 3.0:
+		pass
+	elif n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 		_put((n as MeshInstance3D).mesh, [(n as MeshInstance3D).global_transform], path)
 	elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null and (n as MultiMeshInstance3D).multimesh.mesh != null:
 		var mm := (n as MultiMeshInstance3D).multimesh
