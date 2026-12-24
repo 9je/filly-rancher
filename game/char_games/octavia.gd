@@ -33,6 +33,8 @@ const LOST := 6.8
 const HAND_OVER := 2.9
 ## How long you may be out of the light before the note is lost.
 const GRACE := 0.75
+## Her score at the last slip.
+var _slipped_at := -1
 ## The strokes: where each ends (metres along the line; in the last phrase, degrees round her). Each phrase
 ## begins where the one before it ended.
 const LEGATO: Array[float] = [-3.2, 3.2, -3.2, 3.2]
@@ -723,7 +725,7 @@ func step(delta: float, _dist: float) -> void:
 	if done_n > good:
 		_to_score(good, _spot(phrase_i, bar_t))
 		good = done_n
-	if out_t > GRACE:
+	if out_t > GRACE * (1.4 if eased else 1.0):
 		_sour()
 	elif bar_t >= _length(phrase_i):
 		_phrase_over()
@@ -786,11 +788,18 @@ func _sour() -> void:
 
 
 func reset_round() -> void:
+	# (Still slipping after that: she plays it slower and slower with you, as one does.)
+	if eased and misses % 4 == 0:
+		tempo = maxf(tempo * 0.88, 0.55)
 	playing = false
 	out_t = 0.0
 	var first := _notes_to(phrase_i)
 	var was := good
-	good = maxi(first, good - 1)
+	# Slipped again with no new note between: that note is not taken twice (2026-12-24: somepony new to it went back
+	# to the start of the phrase for ever, 34 slips in 110 s).
+	if good > _slipped_at:
+		good = maxi(first, good - 1)
+	_slipped_at = good
 	bar_t = _begins(phrase_i, good - first)
 	_color_lamps()
 	if was > good:
