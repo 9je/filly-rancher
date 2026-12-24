@@ -454,7 +454,11 @@ func _fit_name() -> void:
 	var wide: float = MenuStyleScript.title_font().get_string_size(_name_box.text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if wide > room:
-		px = maxi(14, floori(float(px) * room / wide))
+		px = maxi(12, floori(float(px) * room / wide))
+		# Small letters round up to whole pixels, so the sum can come out a little wide: measure it.
+		while px > 10 and MenuStyleScript.title_font().get_string_size(_name_box.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+			px -= 1
 	_name_box.add_theme_font_size_override(&"font_size", px)
 
 

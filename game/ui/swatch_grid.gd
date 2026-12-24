@@ -175,7 +175,12 @@ func set_card_icons(icons: Array[Texture2D]) -> void:
 		# Room for the picture as well as the whole word ("Earth pony" clipped at card size).
 		if tex != null:
 			_cells[i].custom_minimum_size = Vector2(CARD_SIZE.x + 56.0, CARD_SIZE.y)
+			# And never narrower than what is on it ("Earth pon" at 150% text, owner 2026-12-24).
+			_cells[i].clip_text = false
 	_restyle()
+	for cell in _cells:
+		if cell.icon != null:
+			cell.custom_minimum_size.x = maxf(cell.custom_minimum_size.x, cell.get_combined_minimum_size().x + 14.0)
 
 
 func cell_count() -> int:

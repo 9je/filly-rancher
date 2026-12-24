@@ -275,7 +275,7 @@ func _big(delta: float) -> void:
 				jolt(0.08)
 			if k >= 1.0:
 				big = &"free"
-				say("Something's got the other end.")
+				say("It's stuck! Grab the leaves!")
 				show_mood(&"oh", 2.5)
 		&"free":
 			_place_big(out, 0.02)
@@ -324,6 +324,18 @@ func _heads(delta: float, up: bool) -> void:
 			b.look_at(b.global_position + to, Vector3.UP)
 
 
+## SHE CALLS THE TUG (owner, 2026-12-24: "that mini game wasn't explained"): when to back up and when to stand
+## still, for the first turns, and again after the vine snaps.
+const COACHED := 5
+var _coached := 0
+
+
+func _coach(words: String) -> void:
+	if _coached < COACHED:
+		_coached += 1
+		say(words)
+
+
 func _take_vine() -> void:
 	big = &"tug"
 	big_t = 0.0
@@ -331,6 +343,7 @@ func _take_vine() -> void:
 	turn_t = 0.0
 	vine.visible = true
 	sound(&"forage_pick", big_at)
+	_coach("Back up! Pull!")
 
 
 func _tug_big(delta: float) -> void:
@@ -344,6 +357,7 @@ func _tug_big(delta: float) -> void:
 		if turn_t > yank_len:
 			yank = false
 			turn_t = 0.0
+			_coach("Now! Back up!")
 	else:
 		if pull > 0.25:
 			out += haul * pull * delta
@@ -357,6 +371,7 @@ func _tug_big(delta: float) -> void:
 			turn_t = 0.0
 			slack_len = clampf(slack_len * randf_range(0.8, 1.2), 0.8, 1.6)
 			sound(&"scoop_pop", big_at)
+			_coach("Bunnies! Stand still!")
 			jolt(0.08)
 	_heads(delta, yank)
 	_place_big(out, 0.05 if yank else 0.015)
@@ -396,6 +411,8 @@ func _let_go() -> void:
 func _snap() -> void:
 	out = maxf(0.0, out - 0.3)
 	_let_go()
+	_coached = 0
+	say("Grab it again!")
 	scene_cue(&"rump_thud", -4.0)
 	burst(player.global_position + Vector3(0, 0.8, 0), LEAF, 8, 0.1)
 	if player.has_method("stumble"):

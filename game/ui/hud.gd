@@ -1898,20 +1898,27 @@ func _fit_pill(l: Label) -> void:
 	if l == _toast and _chips_width() > 0.0:
 		pad += _chips_width() + 10.0
 	var one_line := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad
-	var w := minf(one_line, PILL_MAX_WIDTH)
+	var most := pill_max(_canvas_size().x)
+	var w := minf(one_line, most)
 	l.set_meta(&"pill_width", w)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if one_line > PILL_MAX_WIDTH \
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if one_line > most \
 		else TextServer.AUTOWRAP_OFF
 	var h := font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, w - pad, fs).y \
-		+ 22.0 if one_line > PILL_MAX_WIDTH else l.offset_bottom - l.offset_top
+		+ 22.0 if one_line > most else l.offset_bottom - l.offset_top
 	var centre := (l.offset_left + l.offset_right) * 0.5
 	l.offset_left = centre - w * 0.5
 	l.offset_right = centre + w * 0.5
-	if one_line > PILL_MAX_WIDTH:
+	if one_line > most:
 		l.offset_bottom = l.offset_top + maxf(h, 60.0)
 
 
 const PILL_MAX_WIDTH := 900.0
+
+
+## The widest a pill may be, growing with the player's text size. Held at 900 at 150% text, Spike's tag took
+## most of the pill and his words broke over several lines beside it (owner, 2026-12-24).
+static func pill_max(canvas: float) -> float:
+	return minf(PILL_MAX_WIDTH * maxf(MenuStyle.text_scale, 1.0), canvas - 56.0)
 
 
 ## THE ONBOARDING TIP (game/systems/onboarding.gd): one friendly line in a pill above the

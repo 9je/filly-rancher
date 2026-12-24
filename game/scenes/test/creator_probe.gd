@@ -8,6 +8,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		if a.begins_with("--text="):  # the player's text size, percent
+			MenuStyle.text_scale = float(a.substr(7)) / 100.0
 	DirAccess.make_dir_recursive_absolute(out)
 	_run.call_deferred()
 
@@ -18,6 +20,8 @@ func _run() -> void:
 	root.add_child(screen)
 	await process_frame
 	screen.call("open", PlayerLook.new())
+	if OS.get_cmdline_user_args().has("--earth"):
+		screen.call("set_race", 0)
 	for step in 4:
 		screen.call("set_step", step)
 		for i in 20:

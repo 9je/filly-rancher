@@ -666,3 +666,26 @@ func test_a_hex_code_still_being_typed_counts_when_the_picker_shuts() -> void:
 	box.text = "3366cc"
 	_screen.colour_popover().close()
 	assert_eq(_screen.look().custom.get(&"coat", Color.BLACK).to_html(false), "3366cc")
+
+
+## Owner, 2026-12-24: "Kind of pony says earth pon", at 150% text with her card chosen.
+func test_every_kind_of_pony_reads_whole_at_the_biggest_text() -> void:
+	MenuStyle.text_scale = 1.5
+	var big: Node = load("res://ui/creation_screen.tscn").instantiate()
+	add_child_autofree(big)
+	MenuStyle.text_scale = 1.0
+	big.open(PlayerLook.new())
+	big.set_race(0)
+	await wait_process_frames(3)
+	var grid: SwatchGrid = big.get_node("Layout/Panel/Margin/Column/RaceGrid")
+	for i in grid.cell_count():
+		var cell := grid.cell(i)
+		assert_false(cell.clip_text, cell.text)
+		assert_gte(cell.size.x, cell.get_combined_minimum_size().x, cell.text)
+		var word := cell.get_theme_font(&"font").get_string_size(cell.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			cell.get_theme_font_size(&"font_size")).x
+		assert_gte(cell.size.x, word + 52.0 + 10.0 + 14.0, cell.text)
+	var panel := big.get_node("Layout/Panel") as Control
+	assert_lte(grid.get_global_rect().end.x, panel.get_global_rect().end.x, "the row stays on the panel")
+	big.close() if big.has_method("close") else null
+	get_tree().paused = false
