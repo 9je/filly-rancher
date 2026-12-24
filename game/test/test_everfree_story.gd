@@ -387,3 +387,12 @@ func test_when_he_comes_for_you() -> void:
 	assert_eq(a.calls(), "wood_counted")
 	t.flags["wood_counted"] = true
 	assert_eq(a.calls(), "")
+
+
+## A pony you sent never comes back, and the hall is one of the places she could have.
+func test_the_hall_without_her() -> void:
+	var src := FileAccess.get_file_as_string("res://world/everfree_story.gd")
+	var film := src.substr(src.find("func _find_her()"))
+	assert_true(film.find("she_is_here") > 0 and film.find("she_is_here") < film.find("StageActor.spawn(self, HER"),
+		"nopony is spawned before it is asked whether she was sent")
+	assert_eq(src.count("StageActor.spawn(self, HER"), 1)
