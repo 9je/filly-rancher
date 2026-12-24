@@ -240,3 +240,15 @@ func test_what_you_did_is_one_of_three() -> void:
 	for c: StringName in After.WORDS:
 		for w: String in After.WORDS[c]:
 			assert_lt(w.length(), 33, w)
+
+
+func test_if_you_sent_her_her_name_is_among_the_seven() -> void:
+	var many: Array[String] = []
+	for i in 20:
+		many.append("Pony %d" % i)
+	many.append("Sunset Shimmer")
+	var with_her := After.on_the_edge(many, "Sunset Shimmer")
+	assert_eq(with_her.size(), After.BOATS)
+	assert_eq(with_her.count("Sunset Shimmer"), 1)
+	assert_eq(After.on_the_edge(many, "").size(), After.BOATS)
+	assert_false(After.on_the_edge(many, "").has("Sunset Shimmer"), "at home, and not on a lantern")

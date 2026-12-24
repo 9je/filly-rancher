@@ -122,6 +122,12 @@ func _do_hello() -> void:
 
 
 func _do_choice() -> void:
+	# (The digging and the tide between are beach_play.gd's: you come back to it, a step on.)
+	beach.call("step_in", false)
+	tale.call("set_v", "beach_step", 6)
+	beach.call("step_in", true)
+	await create_timer(0.5).timeout
+	mark("step %s: %s" % [tale.call("get_v", "beach_step"), tale.call("job")])
 	_on(-6.7, 36.9, Vector2(-11, 34))
 	tale.call("_ask", true)
 	await until(func() -> bool: return not calm(), 5.0)
@@ -132,7 +138,9 @@ func _do_choice() -> void:
 		"laid":
 			await walk((tale.call("place_of", Vector2i(6, 2)) as Vector2) + Vector2(1.6, 0.4), 0.8, func() -> bool: return offer() == "Lay it here", 14.0)
 		"sea":
-			await walk(Vector2(-6.0, 60.0), 1.0, func() -> bool: return offer() == "Give it to the sea", 14.0)
+			# (After the last wave the sea stands about here.)
+			tide.set("hold", 0.6)
+			await walk(Vector2(-6.0, 110.0), 1.0, func() -> bool: return offer() == "Give it to the sea", 30.0)
 		_:
 			await walk(tale.get("WAITS"), 1.0, func() -> bool: return offer() == "Show her the cord", 14.0)
 	mark("offer=%s" % offer())
@@ -266,3 +274,43 @@ func _do_bottle() -> void:
 	beach.call("step_in", true)
 	await create_timer(0.5).timeout
 	mark("again: hats on the gull %s" % (after.get("_tower") as Array).size())
+
+
+## (The lanterns have been.)
+func _do_lit() -> void:
+	tale.call("set_flag", "beach_lit")
+	tale.call("set_v", "beach_after_day", day)
+
+
+## Walks off in the middle of both, runs about under its feet, and comes back: nothing may be left over.
+func _do_wander() -> void:
+	tale.call("set_flag", "beach_done")
+	tale.call("set_flag", "beach_laid")
+	tale.call("set_v", "beach_step", 7)
+	tale.call("set_v", "beach_day", day)
+	for night in [true, false]:
+		if not night:
+			await _do_lit()
+		_hour(day + 2, 700.0 if night else 330.0)
+		beach.call("step_in", true)
+		for round_ in 2:
+			await create_timer(0.4).timeout
+			mark("came: kind=%s state=%s night=%s hold=%s boats=%d" % [after.get("kind"), after.get("state"), beach.get("night"), tide.get("hold"), (after.get("boats") as Array).size()])
+			await walk(Vector2(-3.0, 18.0), 1.0, func() -> bool: return not calm(), 20.0)
+			await walk(Vector2(-7.0, 27.0), 1.0, func() -> bool: return not calm(), 12.0)
+			Cinematic.shared(self).skip()
+			await until(func() -> bool: return int(after.get("state")) == (2 if night else 4) and calm(), 30.0)
+			mark("skipped it: state=%s her %s boats=%d gull=%s" % [after.get("state"), tale.call("_here", tale.get("her")), (after.get("boats") as Array).size(), after.get("_gull") != null])
+			if not night:
+				await walk(after.get("PILE"), 1.0, func() -> bool: return offer() == "Take the hats", 25.0)
+				await tap(&"interact")
+			for i in 8:
+				await walk(Vector2(randf_range(-26, 6), randf_range(16, 46)), 1.5, Callable(), 4.0)
+				await tap(&"interact")
+				await tap(&"jump")
+			mark("wandered: state=%s stack=%d hats_on=%s you %s" % [after.get("state"), (after.get("_stack") as Array).size(), after.get("hats_on"), here()])
+			beach.call("step_in", false)
+			await create_timer(0.4).timeout
+			mark("left: state=%s doubles=%d her=%s night=%s hold=%s lit=%s" % [after.get("state"), (after.get("_doubles") as Array).size(), (tale.get("her") as Node3D).visible, beach.get("night"), tide.get("hold"), tale.call("flag", "beach_lit")])
+			beach.call("step_in", true)
+		beach.call("step_in", false)

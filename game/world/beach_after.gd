@@ -526,9 +526,22 @@ func _lamps(delta: float) -> void:
 	_draw_lights()
 
 
+func _her_name() -> String:
+	var d := load("res://data/ponies/%s.tres" % tale.who()) as PonyData
+	return d.display_name if d != null else ""
+
+
+## The names on the seven. If you have sent her, hers is the one in the middle.
+static func on_the_edge(names: Array[String], hers: String) -> Array[String]:
+	var out: Array[String] = names.filter(func(n: String) -> bool: return n != hers)
+	if hers != "":
+		out.insert(BOATS / 2, hers)
+	return out.slice(0, BOATS)
+
+
 ## Where the seven stand, each with its name before it.
 func _lay_boats() -> void:
-	var all: Array[String] = tale.names()
+	var all := on_the_edge(tale.names(), "" if company() else _her_name())
 	for i in BOATS:
 		var x := -25.0 + 3.3 * i
 		var z: float = tale.line_at(x, STAND)
@@ -1173,10 +1186,10 @@ func _card_up() -> void:
 
 ## Nopony is there to read it. You leave it by the card that has her name.
 func _lay_by_her_name(page: Node3D) -> Dictionary:
-	var d := load("res://data/ponies/%s.tres" % tale.who()) as PonyData
+	var hers := _her_name()
 	var by: Vector2 = tale.place_of(Vector2i(0, 2))
 	for l: Dictionary in tale._card_names:
-		if d != null and l.name == d.display_name:
+		if l.name == hers:
 			by = l.at
 	return {"from": tale._w(by + Vector2(1.7, -2.6), 1.7), "to": tale._w(by + Vector2(1.1, -2.0), 1.4), "look": tale._w(by + Vector2(0.3, -0.2), 0.05), "time": 6.0, "fov": 38.0,
 		"call": func() -> void:
