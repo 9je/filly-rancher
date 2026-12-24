@@ -681,6 +681,14 @@ const ROUNDS := [
 ]
 
 
+## A scene skipped before its cut: the room is not up yet. Puts it up; true if there is still somepony to put in it.
+func _short_of(to: StringName) -> bool:
+	if place.get("room") == to:
+		return false
+	place.call("go", to)
+	return true
+
+
 func _into_hall() -> void:
 	_hold_you(false)
 	_busy = true
@@ -702,6 +710,9 @@ func _into_hall() -> void:
 			prince.express(&"smug", 0.0)
 			say(prince, _or3("charmed", "charmed_list", "charmed_gray"), _or3("Charmed. Charmed. Charmed.", "Ah! Our farmer. After you.", "Charmed. Is it... dim in here?"))),
 	], true)
+	if _short_of(&"hall"):
+		door.call(0.0)
+		_fill_hall()
 	mode = "hall"
 	_round = 0 if not again() else 2
 	_go_round(true)
@@ -812,6 +823,9 @@ func _into_ball() -> void:
 					after(1.2, func() -> void: say(guide, "color", _or("Look at them. The COLOR, darling!", "Have you ever seen such colors?")))},
 	])
 	place.call("open_door", "hall_ball", 0.0)
+	if _short_of(&"ball"):
+		_fill_ball()
+		_play("waltz", -4.0)
 	_to_ball()
 
 
@@ -1186,6 +1200,13 @@ func _into_garden() -> void:
 				_wear_face(&"oh"))},
 	])
 	hush(false)
+	if _short_of(&"garden"):
+		_fill_garden()
+	prince.visible = false
+	(crowd.get("who") as Array)[0].visible = false
+	crowd.call("stare", null)
+	if int(cake.get("left")) == 0 or (cake.get("_tiers") as Array).is_empty():
+		cake.call("load")
 	_to_garden(0)
 
 
@@ -1469,7 +1490,9 @@ func _thrown() -> void:
 				say(guide, "extra_%d" % mini(falls - 1, 3), says)},
 	], true)
 	player.visible = true
+	(player.get_node(^"Visuals") as Node3D).rotation = Vector3.ZERO
 	wear(extra)
+	crowd.call("stare", null)
 	place.call("go", room_was)
 	match was:
 		"hall":

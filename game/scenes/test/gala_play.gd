@@ -382,9 +382,8 @@ func _met() -> void:
 	if tale.call("flag", "gala_sunset"):
 		return
 	(ranch.get("_world") as Object).call("set_elapsed", 7 * 1200.0 + 690.0)
-	var s: Vector2 = place.get("STAND")
-	ranch.call("_place_player", Vector3(s.x, float((ranch.get("rnl_world") as Object).call("surface_at", s.x, s.y - 26.0)) + 0.3, s.y - 26.0), PI)
-	await until(func() -> bool: return tale.get("sunset") != null, 8.0)
+	ranch.call("_place_player", tale.call("_road", 6.0, -2.0, 0.3), PI)
+	await until(func() -> bool: return tale.get("sunset") != null, 30.0)
 	await go_to((tale.get("sunset") as Node3D).global_position, 6.0, 12.0, func() -> bool: return Cinematic.is_playing())
 	await until(func() -> bool: return bool(tale.call("flag", "gala_sunset")) and idle(), 60.0)
 	await create_timer(1.0).timeout
