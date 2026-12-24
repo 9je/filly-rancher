@@ -20,6 +20,9 @@ const DIR := "res://assets/converted/rnl/"
 ## crates, tufts): bumping into a daisy is worse than walking through it.
 const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
+## But a table, a crate, a barrel or a bale is solid however low it is (2026-12-24: she trotted through them).
+const FURNITURE: Array[String] = ["picnictable", "_crate_", "barrel", "haybale", "pool_table", "lyrasbench"]
+const FURNITURE_MIN := 0.38
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
 ## The widest old tree's.
@@ -792,7 +795,9 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 	# A fallen log is low but long: without a box she walked into it and the lens met a flat
 	# brown slab (docs/MAP_AUDIT.md round 3, north_meadow2).
 	var is_log := key.contains("treelog")
-	if not is_log and (size.z * scale.y < SOLID_MIN_HEIGHT or minf(size.x * scale.x, size.y * scale.z) < SOLID_MIN_FOOT):
+	var hard := FURNITURE.any(func(w: String) -> bool: return key.contains(w))
+	if not is_log and (size.z * scale.y < (FURNITURE_MIN if hard else SOLID_MIN_HEIGHT) \
+			or minf(size.x * scale.x, size.y * scale.z) < (FURNITURE_MIN if hard else SOLID_MIN_FOOT)):
 		return
 	var shape := CollisionShape3D.new()
 	if is_tree and not is_log:
