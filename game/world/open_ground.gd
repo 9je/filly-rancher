@@ -12,6 +12,9 @@ const H := 504
 ## The pump by Sunny Acres (world/pump.gd) came after the map was made: where, and how far out it goes. (x, z, metres)
 const PUMP := Vector3(-89.1, -14.35, 3.6)
 
+## Put up since the map was made: the middle, and how far it goes (the town's water tower, the bear's tag: ursa_night.gd).
+const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3)]
+
 static var _room := PackedByteArray()
 static var _read := false
 
@@ -23,7 +26,17 @@ static func ready() -> bool:
 		if _room.size() != W * H:
 			push_error("open_ground: %d bytes, not %d" % [_room.size(), W * H])
 			_room = PackedByteArray()
+		for t in SINCE:
+			_stamp(t)
 	return RnlLayout.active and not _room.is_empty()
+
+
+static func _stamp(t: Vector3) -> void:
+	var reach := t.z + 9.0
+	for j in range(maxi(0, floori((t.y - reach - CORNER.y) / CELL)), mini(H, ceili((t.y + reach - CORNER.y) / CELL))):
+		for i in range(maxi(0, floori((t.x - reach - CORNER.x) / CELL)), mini(W, ceili((t.x + reach - CORNER.x) / CELL))):
+			var far := Vector2(CORNER.x + (i + 0.5) * CELL - t.x, CORNER.y + (j + 0.5) * CELL - t.y).length() - t.z
+			_room[j * W + i] = mini(_room[j * W + i], int(clampf(far, 0.0, 25.0) * 10.0))
 
 
 ## Metres to the nearest thing in the way; INF off the map or in another valley.

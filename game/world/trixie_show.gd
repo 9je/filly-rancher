@@ -146,6 +146,8 @@ func _key_tonight() -> bool:
 
 
 func _due() -> bool:
+	if ranch.has_method("ursa_night") and ranch.call("ursa_night") != null and bool((ranch.call("ursa_night") as Node3D).call("has_the_stage", _day)):
+		return false
 	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and not _key_tonight() and Turns.may(_story(), "show", _day)
 
 
