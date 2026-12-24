@@ -201,7 +201,9 @@ static func _advance(job: Dictionary) -> void:
 					return
 			_receive(job)
 			job["step"] = &"body"
-			job["task"] = WorkerThreadPool.add_task(_make.bind(job), false, "Pony body")
+			# (What it makes goes in a note of its own: a job may be given up while the worker is at it.)
+			job["out"] = {}
+			job["task"] = WorkerThreadPool.add_task(_make.bind(job["path"], job["data"], job["out"]), false, "Pony body")
 		&"body":
 			if WorkerThreadPool.is_task_completed(job["task"]):
 				_finish_body(job)
@@ -229,23 +231,56 @@ static func _receive(job: Dictionary) -> void:
 
 
 ## WORKER THREAD.
-static func _make(job: Dictionary) -> void:
-	var path: String = job["path"]
-	if job["data"] == null:
-		job["body"] = _plain(path)
+static func _make(path: String, data: PonyData, out: Dictionary) -> void:
+	if data == null:
+		out["body"] = _plain(path)
 		return
-	var body := _put_together(job["data"], path, {})
+	var body := _put_together(data, path, {})
 	if body != null and Retarget.is_baked(path):
 		Retarget.warm(body, path)
 	if body != null:
-		job["gallop"] = GallopStretch.plan(body)
-	job["body"] = body
+		out["gallop"] = GallopStretch.plan(body)
+	out["body"] = body
+
+
+## NEVER A WAIT WITHOUT AN END (2026-12-24: a test froze here once, main thread and workers all waiting for each
+## other). A worker that wants something of the drawing server gets it only when the main thread hands it over, and a
+## plain wait hands over nothing. So it looks, and serves, and after PATIENCE leaves that body to itself: build()
+## makes another on the spot.
+const PATIENCE := 1500
+static var _left: Array[Dictionary] = []
 
 
 static func _finish_body(job: Dictionary) -> void:
+	var till := Time.get_ticks_msec() + PATIENCE
+	while not WorkerThreadPool.is_task_completed(job["task"]):
+		if Time.get_ticks_msec() > till:
+			print("PONY BODY left on its worker, made again: ", job["path"])
+			# (Her files stay held till it is through with them.)
+			_left.append({"task": job["task"], "out": job["out"], "held": job["held"].duplicate()})
+			job["step"] = &"done"
+			job["chains"] = []
+			return
+		RenderingServer.force_sync()
+		OS.delay_usec(200)
+	_clear_left()
 	WorkerThreadPool.wait_for_task_completion(job["task"])
+	job.merge(job["out"], true)
 	job["chains"] = PonyLodScript.chains_for(job["body"]) if job["body"] != null else []
 	job["step"] = &"chains" if job["body"] != null else &"done"
+
+
+## Bodies left behind that came out after all: nobody wants them now.
+static func _clear_left() -> void:
+	for i in range(_left.size() - 1, -1, -1):
+		var l := _left[i]
+		if not WorkerThreadPool.is_task_completed(l["task"]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(l["task"])
+		_left.remove_at(i)
+		var body: Node3D = (l["out"] as Dictionary).get("body")
+		if body != null:
+			body.free()
 
 
 ## The job under `key`, off the list, its body made or not ({} if there is no such order).
