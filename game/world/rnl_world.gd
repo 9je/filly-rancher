@@ -51,7 +51,7 @@ const BakeScript := preload("res://world/valley_bake.gd")
 const BAKED_BY := {
 	"res://world/rnl_world.gd": ["_trimesh", "_stone_rim", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
 		"_canopy_kept", "_canopy_cut", "_pressed_hill", "_subdivided", "_mid", "_rect_distance",
-		"_find_trunk_offset", "_bark", "_measure_trunk", "_underlay_sheet"],
+		"_find_trunk_offset", "_bark", "_cut_at", "_part", "_measure_trunk", "_round_of", "_snug", "_hull_points", "_underlay_sheet"],
 	"res://systems/prop_detail.gd": ["budget", "trim", "_lod_index_count", "_lod_indices", "_all_lods"],
 }
 var _mesh_names := {}
@@ -801,6 +801,13 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 		_trunks_body().add_child(shape)
 		return
 	else:
+		# (A fallen log is hollow and lies along the ground: its box is right for it.)
+		var hull := _snug(mesh, (surface_at(t.origin.x, t.origin.z) + SNUG_TOP - t.origin.y) / scale.y, scale) if not is_log else null
+		if hull != null:
+			shape.shape = hull
+			shape.transform = Transform3D(t.basis.orthonormalized(), t.origin)
+			solids.add_child(shape)
+			return
 		var box := BoxShape3D.new()
 		# The local AABB in Godot axes: (x, z, -y) of Blender's.
 		var glo := Vector3(lo.x, lo.z, -hi.y)
@@ -1403,52 +1410,128 @@ func _trunk_fit(mesh: Mesh, scale: float) -> Array:
 	return [fit[0], clampf(float(fit[1]) * scale, TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
 
 
-## The mesh's trunk vertices (all of them if none is called a trunk), read once.
+## The mesh's trunk (all of it if nothing is called a trunk), three corners a triangle, read once.
 func _bark(mesh: Mesh) -> PackedVector3Array:
 	if _barks.has(mesh):
 		return _barks[mesh]
 	var bark := PackedVector3Array()
 	var all := PackedVector3Array()
 	for si in mesh.get_surface_count():
-		var v: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		var arr := mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		var tris := v
+		if idx != null and not (idx as PackedInt32Array).is_empty():
+			tris = PackedVector3Array()
+			for k in (idx as PackedInt32Array):
+				tris.append(v[k])
 		var m := mesh.surface_get_material(si)
-		all.append_array(v)
+		all.append_array(tris)
 		if m != null and String(m.resource_name).contains("trunk"):
-			bark.append_array(v)
+			bark.append_array(tris)
 	_barks[mesh] = all if bark.is_empty() else bark
 	return _barks[mesh]
 
 
-## [middle, radius per unit of scale].
+## Where the level `y` cuts the triangles.
+static func _cut_at(tris: PackedVector3Array, y: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for t in range(0, tris.size() - 2, 3):
+		for k in 3:
+			var a := tris[t + k]
+			var b := tris[t + (k + 1) % 3]
+			if (a.y < y) != (b.y < y):
+				out.append(a.lerp(b, (y - a.y) / (b.y - a.y)))
+	return out
+
+
+## [middle, radius per unit of scale]: the bark between her knees and her ears. Its roots spread three
+## times as wide at the ground, and measured with them a tree stopped her most of a metre short of
+## itself (playtest 2026-12-24: "a lot of things invisible to us that we're working around").
 func _measure_trunk(bark: PackedVector3Array, scale: float) -> Array:
 	var lo := INF
 	for v in bark:
 		lo = minf(lo, v.y)
-	# The band she walks into; a low-poly trunk may have no ring there, so it widens.
+	# Some stand with their roots half a metre in the lawn, others on top of it: the narrowest of four
+	# levels is the trunk, whichever it is.
+	var best := []
+	for up: float in [0.7, 1.1, 1.5, 1.9]:
+		var fit := _round_of(_cut_at(bark, lo + up / scale))
+		if fit[1] > 0.0 and (best.is_empty() or fit[1] < best[1]):
+			best = fit
+	return _round_of(bark) if best.is_empty() else [best[0], best[1] * 1.1]
+
+
+## [middle, radius] of `pts` seen from above, leaving out the odd root or twig.
+static func _round_of(pts: PackedVector3Array) -> Array:
+	if pts.size() < 6:
+		return [Vector3.ZERO, 0.0]
 	var xs := []
 	var zs := []
-	for top: float in [1.4, 3.0, 6.0]:
-		xs.clear()
-		zs.clear()
-		for v in bark:
-			if (v.y - lo) * scale <= top:
-				xs.append(v.x)
-				zs.append(v.z)
-		if xs.size() >= 6:
-			break
-	if xs.is_empty():
-		return [Vector3.ZERO, 0.0]
-	var mid := Vector3(_median(xs), 0.0, _median(zs))
+	for v in pts:
+		xs.append(v.x)
+		zs.append(v.z)
+	var mid := Vector3((_part(xs, 0.05) + _part(xs, 0.95)) * 0.5, 0.0, (_part(zs, 0.05) + _part(zs, 0.95)) * 0.5)
 	var off := []
 	for i in xs.size():
 		off.append(Vector2(xs[i] - mid.x, zs[i] - mid.z).length())
-	return [mid, _median(off)]
+	return [mid, _part(off, 0.7)]
 
 
-static func _median(a: Array) -> float:
+## AS WIDE AS IT IS DRAWN. A lamppost's box was as wide as its lantern and a boulder's as its corners, so
+## she stopped half a metre off either. What stands in her way now is the hull of the prop's own shape
+## from its foot to SNUG_TOP over the ground there; {of the mesh, up to `top` in its own height}.
+const SNUG_TOP := 2.6
+var _snugs := {}
+
+
+func _snug(mesh: Mesh, top: float, scale: Vector3) -> Shape3D:
+	var step := ceili(top * scale.y / 0.5)
+	var key := [mesh, step, scale.snapped(Vector3.ONE * 0.001 * maxf(scale.y, 0.001))]
+	if not _snugs.has(key):
+		var pts: PackedVector3Array = _keep("snug", "%s:%d:%.5f" % [_name_of(mesh), step, scale.y], func() -> PackedVector3Array:
+			return _hull_points(_bark(mesh), step * 0.5 / scale.y))
+		var hull := ConvexPolygonShape3D.new()
+		var sized := PackedVector3Array()
+		for p in pts:
+			sized.append(p * scale)
+		hull.points = sized
+		_snugs[key] = hull if sized.size() >= 4 else null
+	return _snugs[key]
+
+
+## The outermost points of `tris` under `top`, in sixteen directions at each of six heights.
+static func _hull_points(tris: PackedVector3Array, top: float) -> PackedVector3Array:
+	var lo := INF
+	var hi := -INF
+	for v in tris:
+		lo = minf(lo, v.y)
+		hi = maxf(hi, v.y)
+	hi = minf(hi, top)
+	var out := PackedVector3Array()
+	if hi - lo < 0.0001:
+		return out
+	for band in 6:
+		var y := lerpf(lo, hi, (band + (0.02 if band == 0 else 0.0) - (0.02 if band == 5 else 0.0)) / 5.0)
+		var ring := _cut_at(tris, y)
+		if ring.is_empty():
+			continue
+		for a in 16:
+			var d := Vector3(cos(a * TAU / 16.0), 0.0, sin(a * TAU / 16.0))
+			var best := ring[0]
+			for v in ring:
+				if v.dot(d) > best.dot(d):
+					best = v
+			if not out.has(best):
+				out.append(best)
+	return out
+
+
+## What `share` of `a` lies under.
+static func _part(a: Array, share: float) -> float:
 	var b := a.duplicate()
 	b.sort()
-	return b[b.size() / 2]
+	return b[clampi(int(b.size() * share), 0, b.size() - 1)]
 
 
 ## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
