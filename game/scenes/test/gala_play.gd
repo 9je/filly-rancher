@@ -2,7 +2,7 @@ extends SceneTree
 ## THE GALA PLAYED (world/gala_story.gd) by a bot with keys, from the mail road to the mail road. A picture
 ## every `--every` seconds.
 ##   -- --out=<abs> [--from=road|court|hall|ball|dance|garden|box|after|home|met|again] [--to=<same>] [--every=0.5]
-##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--n=<sent up>]     GALA_DONE
+##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--door] (with --bad: ends when you are back from it) [--n=<sent up>]     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again"]
 var out := ""
@@ -14,6 +14,7 @@ var tale: Node3D
 var every := 0.5
 var wide := 640
 var bad := false
+var _doors := 0
 ## --rash: runs with the cake.
 var rash := false
 var _easy := false
@@ -80,7 +81,10 @@ func _run() -> void:
 	for a in args:
 		if a.begins_with("--falls="):
 			# Shown out this many times already: which door it is next.
-			tale.set("falls", a.substr(8).to_int())
+			_doors = a.substr(8).to_int()
+			tale.set("falls", _doors)
+	if "--door" in args:
+		_one_door()
 	if "--skip" in args:
 		_skipper()
 	# Day 7's dusk.
@@ -185,6 +189,14 @@ func _film() -> void:
 			_n += 1
 
 
+func _one_door() -> void:
+	while int(tale.get("falls")) <= _doors or tale.get("mode") == "out":
+		await process_frame
+	await create_timer(2.0).timeout
+	print("GALA_DONE")
+	quit()
+
+
 func _skipper() -> void:
 	while true:
 		await create_timer(0.4).timeout
@@ -199,7 +211,7 @@ func _manners() -> void:
 		var m: Object = tale.get("manners")
 		if m == null or not bool(m.get("on")):
 			continue
-		if bad and int(tale.get("falls")) < 1 and tale.get("mode") != "door":
+		if bad and int(tale.get("falls")) <= _doors and tale.get("mode") != "door":
 			continue
 		var t: float = (m.get("clock") as Callable).call()
 		for n: Dictionary in m.get("notes"):
