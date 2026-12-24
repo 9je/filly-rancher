@@ -372,6 +372,14 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
 
+## 2026-12-24 09:52 RESUME HERE
+- Live: v0.1.7. All below is local on core-loop for v0.1.8 (not pushed; push before midnight 12-25).
+- Merged since 08:15: feel (games judged by a player who only sees the screen), beach part two, crash (THE CLOSING CRASH: 0.1.3 to 0.1.7 all crash when they are closed; fixed, release_gate.sh now fails a bad close), stage (cutscenes).
+- Fixed: trunks solid only where drawn (scan d6), furniture solid, small cards start on Medium, the easel and the barn no longer call for nothing. The 22-day calendar has no empty day on any of four kinds of player.
+- Still working: gala, depth_forest, depth_apple, depth_caves (worktrees of the same names). Merge from the main checkout, import, parse sweep, tests.
+- Pictures waiting: scratchpad/mine/list_all3.txt and list_all4.txt (results in scratchpad/mine/<name>/pics).
+- Before the release: rebake the valley after the last map change, whole suite on a still tree, release gate, close the game on Windows (winvm) and see it end cleanly.
+
 ## 2026-12-24 08:15 -- the long session, RESUME HERE (checklist: docs/OVERNIGHT_2026-12-24.md)
 - v0.1.7 is out. Everything since is local on core-loop, for v0.1.8. Not in players' hands yet: say so.
 - THE CRASH ON THE SOUND THREAD is found: a Godot 4.7.2 bug (godotengine/godot#124217). systems/audio_safety.gd takes the audio lock once a frame. Under gdb with the mixer slowed, the real ranch died 6 of 6 without it, 0 of 6 with it. Whether it is the crash the players had is not known; not tested on Windows.
