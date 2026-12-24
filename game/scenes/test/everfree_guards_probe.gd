@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE ONES WHO GUARD (docs/AREA_DEPTH.md 1), played with real keys: Angel's list, her camp, the bridge,
 ## the hall, the Mayor's counter, and the two visits after.
-##   -- --out=<abs> [--only=want,camp,bridge,hall,offer,splinter,count] [--sent] [--take]    EFG_DONE
+##   -- --out=<abs> [--only=draws,want,camp,bridge,hall,offer,splinter,count] [--sent] [--take]    EFG_DONE
 ## Every part can be begun by itself. A picture every 0.45 s of all of it, numbered, by part.
 var out := ""
 var only: PackedStringArray = []
@@ -48,7 +48,7 @@ func _run() -> void:
 	tale = deep.get("story")
 	turn = tale.get("turn")
 	_camera()
-	for part: String in ["want", "camp", "bridge", "hall", "offer", "splinter", "count"]:
+	for part: String in ["draws", "want", "camp", "bridge", "hall", "offer", "splinter", "count"]:
 		if _does(part) and has_method("_do_" + part):
 			_part = part
 			_n = 0
@@ -244,6 +244,28 @@ func _do_bridge() -> void:
 	print("EFG after: with=%d you at %s" % [(tale.get("_line") as Array).size(), _here()])
 	await _walk(Vector2(-2.0, 141.0))
 	await create_timer(0.6).timeout
+
+
+## What there is to draw at the spots everfree_probe stands at, in the empty-handed wood.
+func _do_draws() -> void:
+	var spots: Dictionary = (load("res://scenes/test/everfree_probe.gd") as Script).get("SPOTS")
+	for id: String in ["out", "wood2", "wood3", "bog", "gorge", "bridge", "castle", "hall"]:
+		var p: Vector3 = spots[id][0]
+		if not deep.get("_built"):
+			deep.call("_build")
+		deep.set("inside", true)
+		(ranch.get("rnl_world") as Node3D).visible = false
+		ranch.call("in_the_wood", true)
+		player.global_position = deep.call("at", p.x, p.z, p.y + 0.3)
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+		rig.call("reset_look", deg_to_rad(float(spots[id][1])))
+		for i in 45:
+			await process_frame
+		print("EFG %s draws=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	deep.set("inside", false)
+	(ranch.get("rnl_world") as Node3D).visible = true
+	ranch.call("in_the_wood", false)
 
 
 func _do_hall() -> void:
