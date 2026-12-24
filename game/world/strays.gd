@@ -873,7 +873,7 @@ func _process(delta: float) -> void:
 		return
 	if not _queue.is_empty():
 		_wait -= delta
-		if _wait <= 0.0 and not Cinematic.is_playing():
+		if _wait <= 0.0 and not Cinematic.is_playing() and (_queue[0] != HER or StageActor.at_hand(HER)):
 			_wait = 0.12
 			_build_one()
 	# Somepony else's scene: she is not in the back of it.

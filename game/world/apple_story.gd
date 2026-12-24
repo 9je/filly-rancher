@@ -881,7 +881,7 @@ func _hoof() -> Node3D:
 	cars[HERS].add_child(h)
 	h.position = Vector3(HOOF_X, 2.297, 1.35)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("fbba64")
+	m.albedo_color = Color("f08c3a")
 	var toon := ToonStyler.to_toon(m, ToonStyler.PRESETS[&"pony"] if ToonStyler.PRESETS.has(&"pony") else ToonStyler.PRESETS[&"prop"])
 	var leg := MeshInstance3D.new()
 	var c := CylinderMesh.new()

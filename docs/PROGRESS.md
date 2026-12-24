@@ -349,3 +349,10 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Headless runs never make the townsfolk, so story clocks do not tick there: a story that "does not finish" headless is not proof of a bug (Sunset does come home).
 - A walking bot stuck twice at the toll arch near (130.6, -10.2), and once on a geyser in Cloudsdale's wind yard on a repeat day. Taken for bot steering, not proven.
 - Next: Canterlot's gala with Moondancer alive (.worktrees/gala, uncommitted), Scootaloo's color (she looks yellow in Appleloosa), the voices once the owner has audio.
+
+## 2026-12-23 20:00 -- v0.1.4 (polish)
+- Freezes: places built several pieces in one slow frame, and Fluttershy, Trixie, Octavia, Derpy, Maud and Dash were read on the main thread. Before/after in scenes/test/place_hitch.gd runs: Cloudsdale's approach 138 ms worst to none over 45 ms. Left: the day change still has one frame over 100 ms (112 to 249); next fix is spreading ranch.gd `_v1_tick`'s ticks over frames. Not measured: a slower PC, cold shader caches.
+- Filmed and looked at: the first minutes, Twilight's, Rarity's and Dash's stories, Appleloosa from the train on, the beach's end, the caves, the Everfree's bridge, the Day 4 cart.
+- Fixed: Angel missing at the Everfree bridge left that story stuck if she found the tunnel without him.
+- The arch at the beach does not trap her (scenes/test/arch_lanes_probe.gd); the old "stuck" was the bot. Cloudsdale's geyser is still only assumed to be the bot.
+- Update proven: the exported v0.1.3 Linux build took 0.1.4 from a local server and restarted into it. Its restart drops --headless and opens a real window: kill it after a test.

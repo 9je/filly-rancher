@@ -95,8 +95,10 @@ func _smoke() -> GPUParticles3D:
 	m.initial_velocity_min = 0.55
 	m.initial_velocity_max = 0.75
 	m.gravity = Vector3(0.015, 0.0, 0.07)
-	m.scale_min = 0.7
-	m.scale_max = 1.5
+	m.angle_min = -180.0
+	m.angle_max = 180.0
+	m.scale_min = 0.5
+	m.scale_max = 1.05
 	var c := Curve.new()
 	for v: Vector2 in [Vector2(0, 0.3), Vector2(0.4, 1.0), Vector2(0.7, 1.35), Vector2(1, 0.0)]:
 		c.add_point(v)
@@ -116,17 +118,18 @@ func _smoke() -> GPUParticles3D:
 	gt.gradient = g
 	m.color_initial_ramp = gt
 	p.process_material = m
-	var ball := SphereMesh.new()
-	ball.radius = 0.34
-	ball.height = 0.62
-	ball.radial_segments = 12
-	ball.rings = 6
+	# Soft lumps (the same puff as every other): a bare ball showed its corners up close.
+	var ball: Mesh = null
+	var lump := (load("res://world/game_props.gd") as GDScript).call("make", &"puff") as Node3D
+	for mi: MeshInstance3D in lump.find_children("*", "MeshInstance3D", true, false):
+		ball = mi.mesh.duplicate() as Mesh
+	lump.free()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	ball.material = mat
+	ball.surface_set_material(0, mat)
 	p.draw_pass_1 = ball
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = STACK + Vector3(0, STACK_TOP, 0)

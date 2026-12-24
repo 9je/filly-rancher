@@ -169,6 +169,9 @@ func tick(phase: int, day: int) -> void:
 	var far := _far(_g(HOME))
 	match state:
 		OFF:
+			if far < 85.0 and _due():
+				# On your way here: her body is put together ahead (she took 100 ms on the spot).
+				StageActor.at_hand(HER)
 			if far < 55.0 and _due() and bool(ranch.call("scene_free")):
 				_lay()
 		WAITS:

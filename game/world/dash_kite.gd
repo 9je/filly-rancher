@@ -417,6 +417,7 @@ func _finish() -> void:
 	(_line.mesh as ImmediateMesh).clear_surfaces()
 	var shots: Array = []
 	if n == 2:
+		_stack_smoke(false)
 		shots = _look_down()
 	else:
 		_land()
@@ -430,6 +431,7 @@ func _finish() -> void:
 			if n == 1:
 				_after(3.0, func() -> void: her.express(&"worried", 0.8)))]
 	await film(shots, her.global_position)
+	_stack_smoke(true)
 	if her == null:
 		return
 	player.set_physics_process(true)
@@ -467,7 +469,7 @@ func _look_down() -> Array:
 	her.rotation = Vector3.ZERO
 	her.face(c + Vector3(3, 1.2, 0))
 	return [
-		{"from": c + Vector3(-1.2, 2.0, 5.4), "to": c + Vector3(-0.8, 2.2, 4.4), "look": c + Vector3(-0.7, 1.5, 0), "time": 4.6, "fov": 42.0,
+		{"from": c + Vector3(-1.2, 2.0, 5.4), "to": c + Vector3(-0.8, 2.2, 4.4), "look": c + Vector3(-0.7, 1.9, 0), "time": 4.6, "fov": 46.0,
 			"call": func() -> void:
 				player.visible = false
 				SceneSound.play(_cues, &"hush", -4.0)
@@ -483,7 +485,7 @@ func _look_down() -> Array:
 				her.visible = false
 				SceneSound.play(_cues, &"tw_under", 0.0, 0.8)
 				for k in 3:
-					_after(0.9 + 1.0 * k, func() -> void: _smoke(c, k))},
+					_after(0.9 + 1.0 * k, func() -> void: _smoke(c, k, 1.1))},
 		{"time": 5.6, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				her.visible = true
@@ -493,11 +495,9 @@ func _look_down() -> Array:
 				return {"from": f + Vector3(0.5, 0.1, 2.8), "look": f},
 			"call": func() -> void:
 				her.express(&"worried", 0.1)
-				for k in 3:
-					_after(0.2 + 0.7 * k, func() -> void: _smoke(c + Vector3(-1.2, -0.4, 0.5), k))
-				# It is on her.
-				her.create_tween().tween_method(func(u: float) -> void:
-					her.acting.coat_override = COAT.lerp(Color(0.93, 0.62, 0.78), u), 0.0, 0.75, 3.2)}]
+				# It comes up on both sides of her.
+				for k in 5:
+					_after(0.1 + 0.8 * k, func() -> void: _smoke(c + Vector3(-1.5 + (1.0 if k % 2 else -1.0), 0.5, 0.0), k, 1.7))}]
 
 
 ## Down in it, something is on.
@@ -525,23 +525,27 @@ func _glow(c: Vector3) -> void:
 	tw.tween_property(o, "light_energy", 3.4, 0.8).set_trans(Tween.TRANS_SINE)
 
 
-func _smoke(at_: Vector3, k: int) -> void:
+## Soft lumps out of the stack in its three colors. They rise `rise` and are gone: never into the lens.
+func _smoke(at_: Vector3, k: int, rise := 2.4) -> void:
 	if _cues == null or not is_instance_valid(_cues):
 		return
 	for i in 5:
-		var p := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 0.28
-		s.height = 0.5
-		p.mesh = s
-		var src := StandardMaterial3D.new()
-		src.albedo_color = [Color("ef9fbc"), Color("f2dc8c"), Color("9ccbee")][(k + i) % 3]
-		p.material_override = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+		var p := GameProps.make(&"puff")
 		_cues.add_child(p)
+		GameProps.tint(p, [Color("e8527f"), Color("eebb2e"), Color("4a9be0")][(k + i) % 3])
 		p.global_position = at_ + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
-		p.scale = Vector3.ONE * 0.2
+		p.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+		p.scale = Vector3.ONE * 0.12
 		var tw := p.create_tween().set_parallel()
-		tw.tween_property(p, "global_position", p.global_position + Vector3(randf_range(-0.6, 0.6), 2.6, randf_range(-0.4, 0.4)), 1.8)
-		tw.tween_property(p, "scale", Vector3.ONE * randf_range(0.9, 1.4), 0.5)
+		tw.tween_property(p, "global_position", p.global_position + Vector3(randf_range(-0.6, 0.6), rise * randf_range(0.8, 1.0), randf_range(-0.4, 0.2)), 1.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(p, "scale", Vector3.ONE * randf_range(0.45, 0.75), 0.6)
 		tw.tween_property(p, "scale", Vector3.ONE * 0.02, 0.8).set_delay(1.0)
 		tw.chain().tween_callback(p.queue_free)
+
+
+## The stack's own thread of smoke, there all day, stands down for the look into it: it filled the lens.
+func _stack_smoke(on: bool) -> void:
+	var stack: Node3D = ranch.find_child("SunnyBack", true, false)
+	var s := stack.get_node_or_null(^"Smoke") as Node3D if stack != null else null
+	if s != null:
+		s.visible = on

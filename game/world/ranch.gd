@@ -4070,7 +4070,7 @@ func _maybe_end_preview() -> void:
 	var wait := PreviewEndCard.Wait.new()
 	while true:
 		await get_tree().create_timer(0.25, false).timeout
-		if not wait.tick(0.25, _free_for_the_end()):
+		if not wait.tick(0.25, _cart_has_her() and _free_for_the_end()):
 			continue
 		# A small lead-up: the music sinks and a cart rolls up. Walk into a door now and it waits.
 		_music_dip(true)
@@ -4105,6 +4105,13 @@ func _maybe_end_preview() -> void:
 
 
 var _preview_end_waiting := false
+
+
+## The cart behind Sunny Acres holds the first pony she sent home. Nopony sent yet, or only today:
+## it would stand empty, so it waits for a later dawn.
+func _cart_has_her() -> bool:
+	var first: Dictionary = _game_state.story.get_var("first_placed", {})
+	return not first.is_empty() and int(first.get("cycle", 0)) < _world.cycle_index()
 
 
 ## Outside, awake, no menu, talk, film, race or pony's game round her (N58).

@@ -616,6 +616,10 @@ func _call_cast() -> void:
 	_cast_wait = 0.0
 
 
+func _at_hand(who: Variant) -> bool:
+	return StageActor.at_hand(TRIXIE if who is StringName else StringName(PonyLook.from_stock(RaceCrowd.TOWN[int(who)][0]).donor))
+
+
 func _build_one() -> void:
 	var who: Variant = _cast_queue.pop_front()
 	if who is StringName:
@@ -1227,7 +1231,7 @@ func _process(delta: float) -> void:
 		return
 	if not _cast_queue.is_empty():
 		_cast_wait -= delta
-		if _cast_wait <= 0.0 and not Cinematic.is_playing():
+		if _cast_wait <= 0.0 and not Cinematic.is_playing() and _at_hand(_cast_queue[0]):
 			_cast_wait = 0.15
 			_build_one()
 	_calling(delta)
