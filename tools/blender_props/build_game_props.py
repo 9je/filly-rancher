@@ -74,6 +74,9 @@ PAL = {
     "mesa_c": "f3c58a", "plank": "d8b48a", "plank_l": "ecd3ac", "plank_d": "a98560",
     "mint": "8fd3b0", "mint_d": "5aa587",
     "brick": "b5523c", "denim": "4c6fa8", "rose": "e79a92",
+    # Canterlot (props_gala.py): white stone with a lavender shade side, lit panes.
+    "pearl": "efe9f7", "pearl_d": "d3c6e8", "pearl_s": "b3a2d6",
+    "pane": ("ffce86", 0.9), "pane_v": ("a98af0", 0.45),
 }
 
 BUILDERS = {}
@@ -4479,7 +4482,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py", "props_gala.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

@@ -6,6 +6,8 @@ const ROWS := ["aloeblossom", "applebloom", "applejack", "berrypunch", "bonbon",
 	"derpyhooves", "drwhooves", "flitter", "fluttershy", "lightningdust", "limestonepie", "lotusblossom", "lyra", "mane_allgood", "marblepie", "maudpie",
 	"milkyway", "minuette", "nightlight", "octavia", "pinkiepie", "pokeypierce", "rainbowdash", "rarity", "redheart", "scootaloo", "shiningarmor", "soarin",
 	"spitfire", "starlightglimmer", "sunsetshimmer", "sweetiebelle", "trixie", "twilight", "vinylscratch"]
+## No model of her own, so no row: whose mane and tail she has.
+const LIKE := {"moondancer": "twilight"}
 ## Whose shape a pony with no name takes (and the rainbow's own seven stripes): town ponies.
 const PLAIN: Array[int] = [4, 5, 6, 7, 9, 13, 22, 23, 27, 10]
 const RUN := 8
@@ -26,7 +28,7 @@ static func look(colors: Array) -> Array:
 	for id: String in RecitalScript.COLORS:
 		var c: Array = RecitalScript.COLORS[id]
 		if c[0] == str(colors[0]) and c[1] == str(colors[1]):
-			row = ROWS.find(id)
+			row = ROWS.find(LIKE.get(id, id))
 			break
 	if row < 0:
 		row = PLAIN[absi(hash(str(colors[0]) + str(colors[1]))) % PLAIN.size()]
