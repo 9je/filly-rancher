@@ -275,6 +275,7 @@ func _fly(delta: float) -> void:
 				scene_cue(&"chirps", -2.0, 0.7)
 				pony_act(&"startle")
 				show_mood(&"angry", 2.0)
+				say("That bird has my gem! After it!")
 		&"round":
 			# Round the meadow, low, and it does not care to be cut off: it doubles back.
 			var flap_r := bird_r + 0.7 * sin(bird_t * 1.3)

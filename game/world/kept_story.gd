@@ -33,6 +33,8 @@ var _doubles: Array = []
 var _lead: Marker3D
 var _cues: Node3D
 var _t := 0.0
+## The day its first words were said ("Applejack's story: day 1 of 3").
+var _told_on := -1
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -129,6 +131,9 @@ func tick(phase: int, day: int) -> void:
 	var far := _far(_g(place()))
 	if state == BUSY:
 		return
+	if state == PLAY and _told_on != _day:
+		_told_on = _day
+		_open_words()
 	if state == PLAY:
 		if phase > hour + 1 or far > 45.0:
 			strike()
@@ -189,12 +194,32 @@ func strike() -> void:
 	state = OFF
 
 
+## Whose story it is and how far along: it is hers, told a day at a time, and not one more game of yours
+## (playtest 2026-12-24: the pigs "felt random").
+func _open_words() -> void:
+	_say_now("%s's story: day %d of %d" % [_her_name(), n + 1, days])
+
+
+## Ahead of whatever news is queued.
+func _say_now(text: String) -> void:
+	var hud := ranch.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("toast_now"):
+		hud.call("toast_now", text)
+
+
+func _her_name() -> String:
+	var d := load("res://data/ponies/%s.tres" % HER) as PonyData
+	return d.display_name if d != null else String(HER).capitalize()
+
+
 ## Today's is done: written down first, whatever comes after.
 func _done() -> void:
 	_put_var(KEY + "_n", n + 1)
 	_put_var(KEY + "_day", _day)
 	if n + 1 >= days:
 		_flag(KEY + "_done")
+	else:
+		ranch.call("_toast", "%s's story: more tomorrow" % _her_name())
 	state = AFTER
 
 

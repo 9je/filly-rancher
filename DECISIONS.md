@@ -1499,3 +1499,13 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Twilight's game shows where you aim**: the aim was always 7 degrees above the middle of the screen, unmarked. The ring is as wide as the aim forgives.
 - **Depot**: every named pony has a line of her own (`systems/depot_lines.gd`) in place of "one of a kind".
 - **Tumble's voice** is made again from Cozy Glow's show clips; the one before was invented from a description and sounded like it.
+- **Pony games stay out of walls.** They were laid out by asking the physics, which knows nothing of what is only drawn. `tools/open_ground.py` makes a map of the valley's room from every drawn triangle (`data/open_ground.bytes`, read by `world/open_ground.gd`); sealed houses count as wall. The arena, every open spot, every lane and the spawner ask it. **Make it again when the valley's scenery changes** (ground_dump.gd through the GPU, then the tool; about a minute).
+- **Glades** (`RnlLayout.GLADES`): the Orchard and the Lake had no clear circle of 6 m at all, so about 35 trees, pots and rocks are left out in 13 places. No house was touched.
+- Checked with each game's bot where the spawner really puts her: 85 of 85 won at the last settings (39 ponies, two or three places each).
+- **Rainbow Dash**: the whole lap is searched for a clear course, not only its flags; she is slower and gives a longer head start; her older trained voice is back (the owner heard the new one as worse, whatever it measured).
+- **Tumble** watches from the edge, cannot be bumped into during a game, and runs no races.
+- **Walking**: up to speed in an eighth of a second, stopped in a tenth (was 0.43 and 0.29). **Hoof Hop**: a tap 0.1 s early is clean (was 0.06), the earliest keeps 0.8 (was 0.6), and one up to 0.08 s late keeps the speed.
+- Rarity says what the magpie did. Twilight's "I lost Tuesday" made no sense on its own: now "Did I already say hello today?"
+- **Stories of ponies you keep** name themselves: "X's story: day N of 3" at the start, "more tomorrow" at the end, except on the last day. Applejack opens with "Caught me fair. Now help me catch pigs!"
+- **Twilight's first ink trail** says it leads to her diary, is signed by her, and ends with you picking the diary up.
+- **The late cart** carries three glowing jars; its first scene starts when you walk up on it (20 m): it sees you, then runs. It leaves behind the grove and the town, and only goes out of sight or fades at the road's end.

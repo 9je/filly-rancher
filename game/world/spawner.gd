@@ -87,6 +87,8 @@ const RAY_DOWN := 60.0
 const PLACEMENT_ATTEMPTS := 40
 ## The first this many draws also want ground level enough for her game (_level_round).
 const LEVEL_ATTEMPTS := 28
+const GAME_ROOM := 6.8
+const OpenGroundScript := preload("res://world/open_ground.gd")
 
 ## Minimum ground distance between two freshly-spawned ponies, in metres. Two 0.42 m
 ## capsules need 0.84 m not to interpenetrate; 1.4 m leaves them visibly separate on
@@ -1224,9 +1226,12 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 		# Not on a steep bank: she slides down it and stands off the ground (night meadow rim).
 		if (hit["normal"] as Vector3).y < 0.88:
 			continue
-		if attempt < LEVEL_ATTEMPTS and not _level_round(point):
+		if attempt < LEVEL_ATTEMPTS and (not _level_round(point) or not _game_room(point)):
 			continue
 		if _too_close(point):
+			continue
+		# In a shut house, or in something that is drawn and not solid (Vinyl Scratch, 2026-12-24).
+		if OpenGroundScript.room(point.x, point.z) < 0.9:
 			continue
 		# A trunk or a standing stone beside the spot (a ray straight down misses one that
 		# is not directly underneath): room for her whole body, or try again.
@@ -1258,6 +1263,17 @@ func _level_round(point: Vector3) -> bool:
 			if off > 2:
 				return false
 	return true
+
+
+## ROOM FOR HER GAME within a short walk (playtest 2026-12-24, "pony games spawning in walls"). A preference too.
+func _game_room(point: Vector3) -> bool:
+	if not OpenGroundScript.ready():
+		return true
+	for dj in range(-10, 11, 2):
+		for di in range(-10, 11, 2):
+			if di * di + dj * dj <= 100 and OpenGroundScript.room(point.x + di, point.z + dj) >= GAME_ROOM:
+				return true
+	return false
 
 
 ## NO PONY IS SET DOWN IN A LAKE (playtest 2026-11-05 item 61). 0 if `point` is out of every

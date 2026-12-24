@@ -230,7 +230,7 @@ func _begin() -> void:
 	her.face(player.global_position)
 	await film([_on_her(4.4, 0.6, 2.8, func() -> void:
 		her.express([&"grin", &"happy", &"worried"][n], 0.1)
-		_after(0.5, func() -> void: _speak(["pigs", "stump", "warm"][n], ["Pigs got out. Again.", "Pigs won't go near it. Let's see why.", "It blows warm. Wells don't."][n])))], her.global_position)
+		_after(0.5, func() -> void: _speak(["pigs", "stump", "warm"][n], ["Caught me fair. Now help me catch pigs!", "Pigs won't go near it. Let's see why.", "It blows warm. Wells don't."][n])))], her.global_position)
 	if her == null:
 		return
 	her.clip(&"idle")

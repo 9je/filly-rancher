@@ -11,7 +11,7 @@ const GATES := 6
 const R := 8.5
 ## Half a gate, and how near its middle counts as through it.
 const HALF := 1.75
-const THROUGH := 2.3
+const THROUGH := 2.7
 const TRAIL := 46
 const FLAG := 1.0
 
@@ -40,8 +40,8 @@ var _keep := 0.0
 func begin() -> void:
 	timeout = 45.0
 	show_seconds = 6.2
-	head_start = by_tier(1.6, 1.2, 0.9)
-	floor_speed = by_tier(4.2, 4.5, 4.75)
+	head_start = by_tier(2.0, 1.7, 1.4)
+	floor_speed = by_tier(3.7, 3.9, 4.2)
 
 
 func arena_size() -> float:
@@ -50,6 +50,8 @@ func arena_size() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
+		if not _find_course():
+			return
 		_set = true
 		_setup()
 	super(delta, dist)
@@ -57,13 +59,87 @@ func _process_game(delta: float, dist: float) -> void:
 		_ribbon(delta)
 
 
-func _setup() -> void:
-	c = arena(arena_size())
-	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
+# --- a clear run --------------------------------------------------------------------------
+
+## THE WHOLE LAP IS CLEAR, not only its flags (owner, 2026-12-24: "too many environmental things blocking
+## you"): each flag was put on open ground and nobody looked at the ground between them. Middles near her,
+## turned a little and drawn in a little, a few each tick; the first with nothing in any lane is it, else
+## the one with the least.
+const LANE := 1.3
+const TURNS: Array[float] = [0.45, 0.28, 0.62]
+const SIZES: Array[float] = [8.5, 7.0, 5.8]
+const MIDDLES := 41
+## On the valley's map of open ground: its roomiest places, this far out.
+const FAR := 32.0
+var _mids: Array[Vector3] = []
+const COURSE_USEC := 2000
+var _tried := 0
+var _least := INF
+var _base := Vector3.INF
+
+
+func _find_course() -> bool:
+	if _base == Vector3.INF:
+		_base = arena(arena_size())
+		_mids = OpenGround.middles(pony.global_position, 10.0, FAR, MIDDLES - 1)
+	var from := Time.get_ticks_usec()
+	var all := MIDDLES * TURNS.size() * SIZES.size()
+	while _tried < all and _least > 0.0 and Time.get_ticks_usec() - from < COURSE_USEC:
+		var m := _tried / (TURNS.size() * SIZES.size())
+		var k := _tried % (TURNS.size() * SIZES.size())
+		_tried += 1
+		var a := TAU * (m - 1) / 8.0
+		var mid := _base if m == 0 else on_ground(_base + Vector3(sin(a), 0, cos(a)) * 4.0 * ceilf(m / 8.0))
+		if m > 0 and not _mids.is_empty():
+			if m > _mids.size():
+				_tried = all
+				break
+			mid = on_ground(_mids[m - 1])
+		if k == 0 and m > 0 and (not is_open(mid, 1.2) or not open_line(_base, mid)):
+			_tried += TURNS.size() * SIZES.size() - 1
+			continue
+		var lap := _lap(mid, TURNS[k % TURNS.size()], SIZES[k / TURNS.size()])
+		var bad := _lap_blocked(lap, _least)
+		if bad < _least:
+			_least = bad
+			gates = lap
+			c = mid
+	return _least <= 0.0 or _tried >= all
+
+
+func _lap(mid: Vector3, turn: float, size: float) -> Array[Vector3]:
+	# (Her arch to one side of you: right over you, its post stood in front of everything.)
+	var a0 := atan2(player.global_position.x - mid.x, player.global_position.z - mid.z)
+	var out: Array[Vector3] = []
 	for i in GATES:
-		# (Her arch to one side of you: right over you, its post stood in front of everything.)
-		var a := a0 + TAU * (i + 0.45) / GATES
-		gates.append(open_spot(c + Vector3(sin(a), 0, cos(a)) * R, 1.6, 3.5, gates, 5.0))
+		var a := a0 + TAU * (i + turn) / GATES
+		out.append(on_ground(mid + Vector3(sin(a), 0, cos(a)) * size))
+	return out
+
+
+## How much of a lap is blocked: a flag on bad ground, or a lane with something in it. Given up on past `most`.
+func _lap_blocked(lap: Array[Vector3], most: float) -> float:
+	var bad := 0.0
+	for i in GATES:
+		if not is_open(lap[i], 1.6) or not is_level(lap[i]):
+			bad += 1.5
+		var to := lap[(i + 1) % GATES]
+		var side := ((to - lap[i]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * LANE
+		for s: float in [0.0, -1.0, 1.0]:
+			if not open_line(lap[i] + side * s, to + side * s):
+				bad += 1.0
+				break
+		for tr in _trees():
+			var on := Geometry2D.get_closest_point_to_segment(Vector2(tr.x, tr.z), Vector2(lap[i].x, lap[i].z), Vector2(to.x, to.z))
+			if on.distance_to(Vector2(tr.x, tr.z)) < LANE:
+				bad += 1.0
+				break
+		if bad >= most:
+			break
+	return bad
+
+
+func _setup() -> void:
 	for i in GATES:
 		var on := _on(i)
 		var side := on.cross(Vector3.UP)
@@ -267,7 +343,7 @@ func step(delta: float, _dist: float) -> void:
 	# ON YOUR SHOULDER: she runs to be just behind you if you run well, and no slower than
 	# floor_speed, so dawdling loses it.
 	var gap := _run_of(next, player.global_position) - _run_of(her_next, pony.global_position)
-	her_speed = clampf(5.0 + (gap - 1.6) * 0.9, floor_speed * (0.8 if eased else 1.0), DASH_TOP)
+	her_speed = clampf(4.6 + (gap - 1.6) * 0.6, floor_speed * (0.8 if eased else 1.0), 5.6)
 	if gap < -1.0 and not _led:
 		_led = true
 		if misses < 2:

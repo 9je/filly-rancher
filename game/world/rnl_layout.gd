@@ -44,6 +44,24 @@ const CLEARINGS := [
 	Rect2(-116.0, -40.0, 60.0, 70.0),
 	Rect2(0.0, 50.0, 56.0, 56.0),
 ]
+## GLADES (playtest 2026-12-24: pony games had no room anywhere in the Orchard or by the Lake): x, z, radius. The small
+## things of the map (trees, pots, rocks) are left out of these; houses and hills stay. Picked by tools/open_ground.py's
+## map as the places where fewest had to go.
+const GLADES: Array[Vector3] = [
+	Vector3(-67.2, 56.8, 8.8),
+	Vector3(-50.2, 41.2, 8.8),
+	Vector3(-37.2, 42.8, 8.8),
+	Vector3(94.2, 48.2, 8.8),
+	Vector3(78.2, -37.2, 8.8),
+	Vector3(72.8, -48.2, 8.8),
+	Vector3(41.2, -101.2, 8.8),
+	Vector3(16.2, -116.2, 8.8),
+	Vector3(20.8, -103.8, 8.8),
+	Vector3(-27.8, -97.2, 8.8),
+	Vector3(75.2, -86.2, 8.8),
+	Vector3(-51.2, 87.8, 8.8),
+	Vector3(-112.8, 46.2, 8.8),
+]
 ## Where players and ponies may roam (x0, z0, w, h): the valley floor, its edge just past the foot
 ## of the hills that ring it (read off the in-game top-down render).
 const BOUNDS := Rect2(-128.0, -132.0, 266.0, 252.0)
@@ -75,6 +93,13 @@ static func ground_y(on: Node3D, grid: Callable, x: float, z: float) -> float:
 		if not hit.is_empty():
 			return (hit["position"] as Vector3).y
 	return y
+
+
+static func in_glade(x: float, z: float) -> bool:
+	for g in GLADES:
+		if Vector2(x - g.x, z - g.y).length() < g.z:
+			return true
+	return false
 
 
 static func cleared(x: float, z: float) -> bool:

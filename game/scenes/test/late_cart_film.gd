@@ -83,7 +83,7 @@ func _road() -> void:
 		clock += dt
 		if int(cart.get("state")) == 0:
 			break
-		if not cine.playing and float(cart.get("along")) < 0.77 * float(cart.call("length")):
+		if not cine.playing and float(cart.get("along")) < 46.8:
 			# Keep behind it at 12 m; once, on the first look, stand in the light.
 			var gap := 5.5 if int(cart.get("_looked")) == 1 and not caught else 13.5
 			if int(cart.get("strikes")) > 0:

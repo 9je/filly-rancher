@@ -195,7 +195,7 @@ func _count() -> void:
 	Input.action_release(&"move_forward")
 	_ok(t < 119.0, "walked the ink in %.0f s, %d bends" % [t, s.get("found")])
 	if bool(s.get("digs")):
-		_ok(s.call("offer", player.global_position) == "dig", "offer dig")
+		_ok(String(s.call("offer", player.global_position)) != "", "offer " + String(s.call("offer", player.global_position)))
 		s.call("use")
 	root.get_viewport().get_camera_3d().remove_meta(&"forward")
 

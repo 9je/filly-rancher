@@ -21,6 +21,7 @@ signal finished(won: bool)
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
+const OpenGround := preload("res://world/open_ground.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -1413,6 +1414,9 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 		return true
 	if RnlLayout.active and Wade.wet_at(p.x, p.z):
 		return false
+	# What is drawn and not solid (playtest 2026-12-24, "pony games spawning in walls").
+	if OpenGround.room(p.x, p.z) < need:
+		return false
 	var q := _ball(need)
 	# Lifted clear of the ground, so the ground's own layer can count too: the valley's
 	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
@@ -1494,7 +1498,7 @@ func open_line(a: Vector3, b: Vector3) -> bool:
 			var p := a.lerp(b, float(i) / n)
 			if Wade.wet_at(p.x, p.z):
 				return false
-	return clear_view(a, b)
+	return OpenGround.clear(a, b) and clear_view(a, b)
 
 
 ## Nothing solid between a and b, knee to head height.
@@ -1573,12 +1577,19 @@ var _look_c := Vector3.ZERO
 var _look_best := Vector3.ZERO
 var _look_best_n := -100
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
+## The middles to look at: the roomiest on the map of the valley, else rings round her.
+var _look_at: Array[Vector3] = []
 
 
 func _look_start(radius: float) -> void:
 	_look_r = radius
 	_look_done = false
 	_look_from = pony.global_position
+	_look_at = OpenGround.middles(_look_from, radius)
+	if _look_at.is_empty():
+		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
+			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
+			_look_at.append(_look_from + Vector3(cos(a), 0, sin(a)) * LOOK_RINGS[ceili(i / 8.0)])
 	_look_i = 0
 	_look_j = -1
 	_look_best = on_ground(_look_from)
@@ -1588,18 +1599,16 @@ func _look_start(radius: float) -> void:
 ## On with it for `usec` (0: to the end). True when there is an answer.
 func _look_on(usec: int) -> bool:
 	var stop := Time.get_ticks_usec() + usec
-	while _look_i <= 8 * (LOOK_RINGS.size() - 1):
+	while _look_i < _look_at.size():
 		if _look_j < 0:
-			var ring := LOOK_RINGS[ceili(_look_i / 8.0)]
-			var a := TAU * ((_look_i - 1) % 8 if _look_i > 0 else 0) / 8.0
-			_look_c = _look_from + Vector3(cos(a), 0, sin(a)) * ring
+			_look_c = _look_at[_look_i]
 			if not is_open(_look_c, 1.2) or walled_off(_look_from, _look_c):
 				_look_i += 1
 			else:
 				_look_j = 0
 				# She walks there in a straight line, and so do you: not round a house (reel
 				# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
-				_look_n = -18 if ring > 0.0 and not open_line(_look_from, _look_c) else 0
+				_look_n = -8 if flat(_look_from, _look_c) > 0.5 and not open_line(_look_from, _look_c) else 0
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
