@@ -591,7 +591,7 @@ static func wear_outline(meshes: Array, on: bool, worn: Dictionary) -> void:
 
 ## A MATERIAL'S PLACE IN LINE where two lie in one plane (shaders/ahead.gdshaderinc). The ground is last,
 ## what is set into a wall is first, and the rest go by name, so two never share a place for long.
-const PALETTES := {"m_pal": Vector2(16, 8), "m_cloudpal": Vector2(16, 8)}
+const PALETTES := {"m_pal": Vector2(16, 8), "m_cloudpal": Vector2(16, 8), "m_galacloth": Vector2(16, 16)}
 const FLOOR_NAMES := ["grass", "ground", "dirt", "concrete", "sand", "floor", "carpet"]
 const FRONT_NAMES := ["window", "door", "sign", "lit_pane", "glass"]
 

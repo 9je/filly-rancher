@@ -95,6 +95,8 @@ var lib_meshes := {}
 var beyond: Object = null
 ## The same for Appleloosa, far to the north of it (world/appleloosa.gd).
 var beyond_north: Object = null
+## And past x -1900, Canterlot (world/canterlot.gd).
+var beyond_west: Object = null
 ## STREET LAMPS LIT AFTER DARK (docs/MAP_AUDIT.md round 4): where each lamppost's lantern
 ## hangs, and the lanterns' glass, which night_lights.gd lights at dusk and night.
 var lamp_heads: PackedVector3Array = PackedVector3Array()
@@ -423,7 +425,7 @@ func _build_props() -> void:
 				continue
 			var wide := maxf(size.x * gx.basis.get_scale().x, size.y * gx.basis.get_scale().z)
 			var house := wide > (22.0 if is_tree else 7.0) and size.z * gx.basis.get_scale().y < wide * 0.8
-			if RnlLayout.active and not house and RnlLayout.in_glade(o.x, o.z):
+			if RnlLayout.active and not house and RnlLayout.in_glade(o.x, o.z, key):
 				continue
 			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
 			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
@@ -718,7 +720,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
 			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
 				and not in_house(Vector2(float(r[1]), float(r[2]))) \
-				and not RnlLayout.in_glade(float(r[1]), float(r[2])))
+				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key))
 		if list.is_empty():
 			continue
 		c = BootClock.now()
@@ -1780,6 +1782,8 @@ func _levelled(src: ArrayMesh, xf: Transform3D, called: String) -> ArrayMesh:
 
 ## Where a hoof stands: the ground, or the hidden floor under the water (world/wade.gd).
 func height_at(x: float, z: float) -> float:
+	if x < -1900.0 and beyond_west != null:
+		return beyond_west.call("ground", x, z)
 	if x > 500.0 and x < 1500.0 and z < -500.0 and beyond_north != null:
 		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:
@@ -1789,6 +1793,8 @@ func height_at(x: float, z: float) -> float:
 
 ## What the eye sees there: the ground or the water's surface.
 func surface_at(x: float, z: float) -> float:
+	if x < -1900.0 and beyond_west != null:
+		return beyond_west.call("ground", x, z)
 	if x > 500.0 and x < 1500.0 and z < -500.0 and beyond_north != null:
 		return beyond_north.call("ground", x, z)
 	if x > 500.0 and beyond != null:

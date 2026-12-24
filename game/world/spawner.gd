@@ -87,7 +87,14 @@ const RAY_DOWN := 60.0
 const PLACEMENT_ATTEMPTS := 40
 ## The first this many draws also want ground level enough for her game (_level_round).
 const LEVEL_ATTEMPTS := 28
+## The most room anypony's game asks of a spot; a smaller game asks for its own size (Registry.size_of).
 const GAME_ROOM := 6.8
+## HOW FAR APART PONIES WITH GAMES STAND (owner 2026-12-24: "spawned ponies piling up on each other ... not have
+## 2 ponies in that activation range"): twice the range a game begins at and a bit, asked for less only when a
+## marker's ground has no such place left. The canon ponies' spots count too.
+const APART: Array[float] = [16.0, 14.0, 12.0, 10.0, 8.0]
+const APART_ATTEMPTS := 60
+const CharGamesRegistry := preload("res://char_games/registry.gd")
 const OpenGroundScript := preload("res://world/open_ground.gd")
 
 ## Minimum ground distance between two freshly-spawned ponies, in metres. Two 0.42 m
@@ -1124,7 +1131,8 @@ func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 	# afterwards spends the rest of her life being leashed back to the origin
 	# (pony.gd's setup() doc says so explicitly).
 	c = BootClock.now()
-	pony.position = to_local(_ground_point(marker, slot))
+	pony.position = to_local(_ground_point(marker, slot, _need_of(data)))
+	_own_ground(pony, marker)
 	c = BootClock.lap("spawn ground point", c)
 	add_child(pony)
 	c = BootClock.lap("spawn add", c)
@@ -1188,11 +1196,12 @@ var _guest_count := 0
 ## A random point inside `marker`'s disc, on the ground, clear of props and of the
 ## ponies already placed. Uniform over the disc's AREA -- sqrt() on the radius --
 ## because without it every draw crowds the centre and the herd spawns in a knot.
-func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
+func _ground_point(marker: ZoneMarker, slot: int, need := GAME_ROOM) -> Vector3:
 	var rng := RandomNumberGenerator.new()
 	# Derived from the world seed and the slot rather than shared with the draw RNG,
 	# so a re-roll here cannot shift which pony the NEXT slot draws.
 	rng.seed = spawn_seed * 31 + slot
+	var wide := _reach_of(marker)
 
 	var space := get_world_3d().direct_space_state
 	var centre := marker.global_position
@@ -1200,12 +1209,17 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 	# A marker in a lake's middle draws over the dry ring round the water, not the water.
 	var inner := minf(_dry_from(centre), marker.spawn_radius)
 
-	for attempt in range(PLACEMENT_ATTEMPTS):
+	for attempt in range(APART_ATTEMPTS * APART.size() + PLACEMENT_ATTEMPTS):
+		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < APART_ATTEMPTS * APART.size() else MIN_SEPARATION
+		# Her marker's own circle first; then as far as its region goes.
+		var reach := marker.spawn_radius if attempt % 3 == 0 or attempt >= APART_ATTEMPTS * APART.size() + LEVEL_ATTEMPTS else wide
 		var angle := rng.randf() * TAU
-		var radius := sqrt(lerpf(inner * inner, marker.spawn_radius * marker.spawn_radius, rng.randf()))
+		var radius := sqrt(lerpf(inner * inner, reach * reach, rng.randf()))
 		var candidate := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius
 		last = candidate
-		if _dry_from(candidate) > 0.0:
+		# (The map's one look-up first: a ray, and seventeen more, only where she could stand.)
+		if OpenGroundScript.room(candidate.x, candidate.z) < 0.9 or _too_close(candidate, apart) \
+				or _dry_from(candidate) > 0.0:
 			continue
 
 		var query := PhysicsRayQueryParameters3D.create(
@@ -1226,9 +1240,7 @@ func _ground_point(marker: ZoneMarker, slot: int) -> Vector3:
 		# Not on a steep bank: she slides down it and stands off the ground (night meadow rim).
 		if (hit["normal"] as Vector3).y < 0.88:
 			continue
-		if attempt < LEVEL_ATTEMPTS and (not _level_round(point) or not _game_room(point)):
-			continue
-		if _too_close(point):
+		if attempt < APART_ATTEMPTS * APART.size() + LEVEL_ATTEMPTS and (not _game_room(point, need) or not _level_round(point)):
 			continue
 		# In a shut house, or in something that is drawn and not solid (Vinyl Scratch, 2026-12-24).
 		if OpenGroundScript.room(point.x, point.z) < 0.9:
@@ -1266,12 +1278,12 @@ func _level_round(point: Vector3) -> bool:
 
 
 ## ROOM FOR HER GAME within a short walk (playtest 2026-12-24, "pony games spawning in walls"). A preference too.
-func _game_room(point: Vector3) -> bool:
+func _game_room(point: Vector3, need := GAME_ROOM) -> bool:
 	if not OpenGroundScript.ready():
 		return true
 	for dj in range(-10, 11, 2):
 		for di in range(-10, 11, 2):
-			if di * di + dj * dj <= 100 and OpenGroundScript.room(point.x + di, point.z + dj) >= GAME_ROOM:
+			if di * di + dj * dj <= 100 and OpenGroundScript.room(point.x + di, point.z + dj) >= need:
 				return true
 	return false
 
@@ -1309,10 +1321,53 @@ func _blocked_by_prop(space: PhysicsDirectSpaceState3D, point: Vector3) -> bool:
 var _clearance_shape: SphereShape3D
 
 
-func _too_close(point: Vector3) -> bool:
+func _too_close(point: Vector3, apart := MIN_SEPARATION) -> bool:
+	return apart_from(point, null, apart) < apart
+
+
+## How far from its middle a marker may stand a pony: to the edge of the region it fills, less a step.
+static func reach_of(marker: ZoneMarker) -> float:
+	var r := marker.spawn_radius
+	if RnlLayout.active:
+		var file := "res://data/regions/%s.tres" % marker.zone_id
+		r = maxf(r, float(load(file).radius) - 1.5) if ResourceLoader.exists(file) else r + 6.0
+	return r
+
+
+func _reach_of(marker: ZoneMarker) -> float:
+	return reach_of(marker)
+
+
+## The room her own game wants (a little under its rim, as ever), and what anypony without one needs to stand.
+func _need_of(data: PonyData) -> float:
+	var r := CharGamesRegistry.size_of(data.id) if data != null else 0.0
+	# (0: hers goes about the town, or lays out no ground: a roomy place, as before.)
+	return clampf(r - 0.4, 2.5, GAME_ROOM) if r > 0.0 else GAME_ROOM
+
+
+## And neither strolls over to the other: each keeps to her half of the way between them.
+func _own_ground(pony: Node3D, marker: ZoneMarker) -> void:
+	var at := to_global(pony.position)
+	var near := INF
+	for other in get_spawned():
+		var d := Vector2(other.global_position.x - at.x, other.global_position.z - at.z).length()
+		near = minf(near, d)
+		other.set(&"roam_radius", minf(float(other.get(&"roam_radius")), maxf(ROAM_LEAST, d * 0.5 - 3.5)))
+	pony.set(&"roam_radius", minf(marker.roam_radius, maxf(ROAM_LEAST, near * 0.5 - 3.5)))
+
+
+const ROAM_LEAST := 2.5
+
+
+## Flat metres from `point` to the nearest other pony, or canon pony's spot in the valley.
+func apart_from(point: Vector3, me: Node3D = null, _within := INF) -> float:
+	var best := INF
 	# get_spawned() drops freed ponies: a staggered arrival can land after a leaver is gone.
 	for other in get_spawned():
-		var d := Vector2(other.global_position.x - point.x, other.global_position.z - point.z)
-		if d.length() < MIN_SEPARATION:
-			return true
-	return false
+		if other != me:
+			best = minf(best, Vector2(other.global_position.x - point.x, other.global_position.z - point.z).length())
+	if RnlLayout.active:
+		for id: StringName in CanonSpots.ids():
+			if me == null or me.get_data() == null or me.get_data().id != id:
+				best = minf(best, (CanonSpots.entry(id)["spot"] as Vector2).distance_to(Vector2(point.x, point.z)))
+	return best

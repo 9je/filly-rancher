@@ -77,6 +77,8 @@ func wants_whole() -> bool:
 func scene_starts(by: String) -> void:
 	print("STAGE_SCENE ", by)
 	_close()
+	# (One straight after another: this one is not to be shut when the last one's time is up.)
+	_after = 0
 	scene = {"scene": by, "shots": [], "before": _all(), "snaps_in": {}, "snaps_out": {}}
 	_last_seen.clear()
 	shot = {}

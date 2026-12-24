@@ -169,7 +169,7 @@ func g(p: Vector3) -> Vector3:
 
 ## What the Mayor has brought keeps its color, however gray it gets round it (shaders/gray.gdshaderinc). What you
 ## break does not.
-const BRIGHT: Array[StringName] = [&"imp_ball", &"imp_link", &"imp_crane", &"imp_easel", &"imp_flap", &"imp_nibbler", &"imp_price", &"imp_bow_big", &"imp_ring", &"imp_ring_top", &"imp_base", &"imp_hook", &"imp_bottle", &"imp_pump", &"imp_line", &"imp_shelf", &"imp_cart", &"color_jar"]
+const BRIGHT: Array[StringName] = [&"imp_ball", &"imp_link", &"imp_crane", &"imp_easel", &"imp_flap", &"imp_squeezy", &"imp_price", &"imp_bow_big", &"imp_ring", &"imp_ring_top", &"imp_base", &"imp_hook", &"imp_bottle", &"imp_pump", &"imp_line", &"imp_shelf", &"imp_cart", &"color_jar"]
 static var _bright := {}
 
 

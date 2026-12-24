@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PonyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/pony_data.gd" id="1_smoond"]
+
+[resource]
+script = ExtResource("1_smoond")
+id = &"moondancer"
+display_name = "Moondancer"
+model_path = "res://assets/converted/ponies/minuette.glb"
+rarity = 2
+spawn_zones = Array[StringName]([&"nightmeadow"])
+favorite_foods = Array[StringName]([&"carrot", &"hay"])
+personality = 0
+voice_bank = ""
+base_speed = 3.6
+base_stamina = 4.5
+base_spirit = 6.0
+phases = Array[int]([2])
+look = {"v": 2, "donor": "minuette", "race": "unicorn", "coat": "f4ecc4", "mane": "c4424e", "mane2": "8a4a96", "tail": "c4424e", "eyes": "9a4fb4", "parts": {"mane": "twilight", "tail": "twilight"}}
+wears = Array[StringName]([&"ga_sweater", &"ga_glasses"])

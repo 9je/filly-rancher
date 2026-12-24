@@ -125,16 +125,32 @@ for k in range(8):
 save("glug", x + .1 * S.bandpass(noise(len(t)), 400, 1500), -9)
 t = T(1.3)
 save("splash", S.reverb(S.bandpass(noise(len(t)), 350, 5200) * np.minimum(1, t / .012) * np.exp(-t / .26) + .5 * S.lowpass(noise(len(t)), 300) * np.exp(-t / .1), .9, .2), -4)
-# Teeth on a drum: the Nibbler, idling and with its mouth full.
+# The Super Speedy Cider Squeezy 6000: a little steam engine with a fairground organ in it, chuffing (a loop of one
+# second: eight chuffs, every fourth the strong one), what it does to a tree, and the tree going up the hose.
 n = int(1.0 * SR)
 t = np.arange(n) / SR
-saw = lambda f: 2 * ((f * t) % 1) - 1
-save("saw", S.lowpass(.6 * saw(64) + .4 * saw(128) + .25 * saw(191) * (1 + .3 * np.sin(2 * np.pi * 16 * t)), 1700) + .12 * noise(n) * (.5 + .5 * np.sin(2 * np.pi * 32 * t)), -11)
+u = (t * 8) % 1
+strong = np.where((t * 8).astype(int) % 4 == 0, 1.0, .55)
+x = S.bandpass(noise(n), 260, 2600) * np.minimum(1, u / .06) * np.exp(-u / .22) * strong
+x += .22 * np.sin(2 * np.pi * 64 * t) * (.6 + .4 * np.sin(2 * np.pi * 8 * t))
+for f, a in ((392, .05), (494, .04), (587, .035)):
+    x += a * (np.sin(2 * np.pi * f * t) + .35 * np.sin(2 * np.pi * 3 * f * t)) * (.75 + .25 * np.sin(2 * np.pi * 4 * t))
+save("saw", x, -11)
 for k in range(3):
     t = T(.7)
-    g = np.abs(np.sin(2 * np.pi * (13 + 2 * k) * t)) ** 3
-    x = S.bandpass(noise(len(t)), 240, 2300) * g * np.exp(-t / .34) * 1.6 + modes(t, [(92 - 6 * k, 1.2, .12, 0), (180, .7, .08, 0)])
+    f = 190 + 25 * k + 520 * np.clip(t / .38, 0, 1) ** 2
+    suck = S.bandpass(noise(len(t)), 300, 3400) * np.clip(t / .3, 0, 1) ** 1.5 * (t < .4) * .8
+    x = suck + .35 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(t / .3, 0, 1) * (t < .4)
+    q = np.clip(t - .4, 0, None)
+    x += (t >= .4) * modes(q, [(118 - 9 * k, 1.5, .09, 0), (236, .6, .05, 0)])
     save("chomp_%d" % (k + 1), S.reverb(x, .4, .12), -4)
+t = T(1.0)
+f = 130 + 640 * np.clip(t / .62, 0, 1) ** 1.6
+x = .5 * np.sin(2 * np.pi * np.cumsum(f * (1 + .05 * np.sin(2 * np.pi * 13 * t))) / SR) * np.sin(np.pi * np.clip(t / .66, 0, 1)) ** .6
+x += S.bandpass(noise(len(t)), 500, 4200) * .5 * np.sin(np.pi * np.clip(t / .66, 0, 1)) ** 2
+q = np.clip(t - .68, 0, None)
+x += (t >= .68) * np.sin(2 * np.pi * np.cumsum(330 - 900 * np.clip(q, 0, .2)) / SR) * np.exp(-q / .06) * 1.1
+save("gulp", S.reverb(S.fade_tail(x, .1), .4, .12), -5)
 t = T(1.6)
 x = np.zeros(len(t))
 for k in range(16):

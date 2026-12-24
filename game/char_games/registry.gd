@@ -23,3 +23,20 @@ static func make(pony_id: StringName) -> Node3D:
 		return null
 	var s: GDScript = load(DIR % pony_id)
 	return s.new() as Node3D
+
+
+## HOW MUCH ROOM HER GAME WANTS round its middle, in metres: what she says herself (CharGame.arena_size()), so a
+## small game gets a small clearing (owner 2026-12-24: "if a game is small require a smaller open area").
+static var _size: Dictionary = {}
+
+
+static func size_of(pony_id: StringName) -> float:
+	if not has_game(pony_id):
+		return 0.0
+	if not _size.has(pony_id):
+		var g := make(pony_id)
+		var r := float(g.call("arena_size")) if g != null and g.has_method("arena_size") else 0.0
+		if g != null:
+			g.free()
+		_size[pony_id] = r
+	return _size[pony_id]

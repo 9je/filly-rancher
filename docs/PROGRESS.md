@@ -283,7 +283,7 @@ ARRIVAL STUTTER 2026-12-22 (arrive_probe.gd, one run each): nightfall + dawn fra
 OPEN, in order:
 0. DONE 2026-12-22, owner's idea: PINKIE IS MET SAD. Flat-haired at her spot from Day 2 (canon_scenes.gd SAD, pony.wear_body); her tea party wins her; a close-up across the table, her hair poofs, she grins, "You came!", and she is Pinkie from then on (flag cine_pinkiepie). Filmed through the real game (scenes/test/sad_pinkie.gd, a bot plays it); no person has played it. Pinkamena and Kerfuffle are hidden records now, so the book is 41 and can be filled. Left: the seagulls bit with its new last line is not re-filmed; pinkie_hi.gd (mailbox scene) and _balloons() are unused now.
 1. Lag: dusk, dawn and the minute after the casino were gone through frame by frame 2026-12-22 (wt-lag3, phase_lag.gd; what was found is in docs/playtest-2026-12-21.md). Left: a pony game laying itself out, 11-26 ms (char_game.gd arena()). Loading is 16 s on the dev PC, 41 s on a simulated first start (title_boot.gd; next biggest: valley_frame.gd _paint_rim 1.1 s and _split_rim 0.7 s, rnl_world props 4 s, the shader tour 3 s warm).
-2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
+2. Every pony but kerfuffle now has a game. New 12-22, filmed and botted, never played by a person: pinkamena.gd (tea party), mane_allgood.gd (a timberwolf since 12-24, was the bushbeast; the bot, walking a straight line, catches on a wall at spawn (3,-92)). Film a game with real_game.gd `--beside=1`: it starts you next to it.
 3. Unseen in motion: N35 (halved again 12-22, _give_up_wander in pony.gd; measured only) and Aloe's steam. N8, N16, N17 were filmed 12-22 (notes_film.gd). A straw hat clips Rarity's curl.
 4. Bots win 39 of 40 ponies' games at a real spot (`tools/valley_games.sh 1`, 2026-12-22 after wading); scootaloo (-21,-100) is the bot caught on a tree. The old losses at limestonepie, soarin and bonbon were the test starting indoors, a pie stand across the Lake's fence, and Bon Bon's route. valley_dress_bake.gd:43 still has the old Night Meadow belt.
    Bon Bon (2026-12-22 evening): she could wait for ever with you right behind her (a bank between you), stand for ever on her last leg, and never let a spotting go if there was no way round her. All three fixed; 6 of 6 at her own spots, 3 of 6 round (40, -42), where the losses are the bot walking into a trunk (`valley_games.gd -- --ponies=bonbon --at=40,-42 --spots=6`).
@@ -372,7 +372,24 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
 
-## 2026-12-24 09:52 RESUME HERE
+## 2026-12-24 13:20 RESUME HERE
+- Live: v0.1.7. core-loop holds v0.1.8 (local, not pushed; push before midnight 12-25). The owner plays Roblox: everything through tools/quiet.sh, no GPU. What waits for the GPU, in order, with commands: scratchpad/WHEN_FREE.md.
+- Merged since 11:00: the pump (docs/PUMP.md), canon (timberwolf, Cider Squeezy, docs/CANON_AUDIT.md), the endless wait for a pony's body, Fluttershy's bunnies.
+- Whole suite on that tree: 359 pass; 3 failed and are fixed and pass by themselves (gala_story put ponies away the old way; the pump's burp too loud; a test player who never walked up to Trixie).
+- NOT merged: wt-gait (walk and run; wants a film first), wt-swarm (the parasprite parade Day 14 AND the Ursa Minor Day 12, for the update after 0.1.8).
+- Known: last_night_probe.gd has been broken since before d169d79b. test_body_ordered_ahead froze once, cause not proven (the wait has an end now).
+
+## 2026-12-24 11:00
+- Live: v0.1.7. Everything below is local on core-loop for v0.1.8 (push core-loop and master before midnight 12-25).
+- THE OWNER IS PLAYING ROBLOX ON THIS PC: no GPU, light niced work only, till they say they are done. What waits for the GPU, in order: scratchpad/WHEN_FREE.md.
+- Merged since 09:52: depth_beach, depth_apple, depth_forest, depth_caves, the gala (Day 15; four of its films and its last draw cut NOT SEEN). Whole suite not run on the merged tree.
+- The owner's comments on the notes page, done in code, not seen: clearings sized to their games (26 things removed, was 67); ponies stand apart and a game begins from 7 m, nearest pony only, no 8 s clock; "part 1 of 3" for side stories; a ride gone quiet lets you down after 1.5 s (player.gd CARRY_SECONDS).
+- human_games.gd after that, headless: 82 of 82 won, 3 stuck, 93 misses (--spots=2 --skills=usual).
+- The owner's rules: creatures and machines come from the show; more iconic scenes you play (docs/SHOW_MOMENTS.md).
+- Helpers at work (docs/helpers/RULES.md), worktrees of the same names: gait (walk and run like the show), pump (why the valley goes gray), canon (Mane Allgood's timberwolf, the Cider Squeezy, the audit), ursa, swarm. Ursa and swarm need not be in v0.1.8.
+- STALE until redone on the GPU: game/data/open_ground.bytes and the valley bake.
+
+## 2026-12-24 09:52
 - Live: v0.1.7. All below is local on core-loop for v0.1.8 (not pushed; push before midnight 12-25).
 - Merged since 08:15: feel (games judged by a player who only sees the screen), beach part two, crash (THE CLOSING CRASH: 0.1.3 to 0.1.7 all crash when they are closed; fixed, release_gate.sh now fails a bad close), stage (cutscenes).
 - Fixed: trunks solid only where drawn (scan d6), furniture solid, small cards start on Medium, the easel and the barn no longer call for nothing. The 22-day calendar has no empty day on any of four kinds of player.

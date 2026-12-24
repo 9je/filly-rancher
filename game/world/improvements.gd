@@ -11,6 +11,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const ImproveScript := preload("res://world/improve.gd")
+const PumpScript := preload("res://world/pump.gd")
 
 const ROUTE := "reveal_route"
 const FROM := "imp_from"
@@ -270,6 +271,9 @@ static func _picture(on: Node3D, at: Vector3, job: StringName, which: String) ->
 
 func _faces() -> void:
 	var how := mood(num(FROM, day), num(LAST, -1), day)
+	# (She knows about the plug.)
+	if PumpScript.sulks(num(PumpScript.JAM_DAY, -1), day):
+		how = maxi(-1, how - 1)
 	for k: int in [1, 0, -1]:
 		(_easel.find_child("Sun%d" % k, true, false) as Node3D).visible = k == how
 	for i in JOBS.size():

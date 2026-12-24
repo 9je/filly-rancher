@@ -862,12 +862,18 @@ static func drawn_offset(prev: Vector3, curr: Vector3, fraction: float) -> Vecto
 var carried := Vector3.INF
 ## Standing or sitting still on it, rather than galloping on top.
 var carried_still := false
+## NEVER LEFT HANGING (owner 2026-12-24: "it glitched out somehow and we got stuck in the air", off Mane Allgood's
+## beast): a ride says where she is every tick. One that has said nothing for this long is gone, whatever became
+## of it, and she comes down.
+const CARRY_SECONDS := 1.5
+var _carry_t := 0.0
 
 
 func carry_to(at: Vector3, still := false) -> void:
 	_tick_prev = global_position if carried == Vector3.INF else _tick_curr
 	_tick_curr = at
 	carried = at
+	_carry_t = 0.0
 	carried_still = still
 	global_position = at
 	velocity.y = 0.0
@@ -1047,6 +1053,11 @@ func _physics_process(delta: float) -> void:
 	var from := global_transform
 	var wanted := velocity
 	move_and_slide()
+	if carried != Vector3.INF:
+		_carry_t += delta
+		if _carry_t > CARRY_SECONDS:
+			print("PLAYER a ride went quiet: let down at ", global_position)
+			let_go()
 	if carried != Vector3.INF:
 		global_position = carried
 	elif is_on_wall():

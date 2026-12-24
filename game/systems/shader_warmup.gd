@@ -13,6 +13,7 @@ extends Node
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GamePropsScript := preload("res://world/game_props.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
+const TimberWolfScript := preload("res://world/timber_wolf.gd")
 const GuideTrailScript := preload("res://world/guide_trail.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
@@ -131,8 +132,8 @@ func _build() -> void:
 	dome.scale = Vector3.ONE * 0.004
 	holder.add_child(dome)
 	i += 1
-	# The crystal caves (world/crystal_caves.gd) and the beach (world/tide_beach.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen"]:
+	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
 		var cm := ShaderMaterial.new()
@@ -153,8 +154,9 @@ func _build() -> void:
 		holder.add_child(s)
 		i += 1
 	# The little pictures and sparkles that face you (people.gd's cue, the puffs, the stars), and
-	# the guide trail's own two looks.
-	var faces: Array[Material] = [GuideTrailScript._mote_material(), GuideTrailScript._beacon_material()]
+	# the guide trail's own two looks, and a timberwolf's eyes.
+	var faces: Array[Material] = [GuideTrailScript._mote_material(), GuideTrailScript._beacon_material(),
+		TimberWolfScript._eye_glow(), TimberWolfScript._halo_quad().material]
 	for mode in [BaseMaterial3D.BILLBOARD_ENABLED, BaseMaterial3D.BILLBOARD_PARTICLES]:
 		for alpha in [false, true]:
 			for kind in 3:

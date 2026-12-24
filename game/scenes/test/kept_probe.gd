@@ -83,6 +83,8 @@ func _run() -> void:
 	var key: String = s.get("KEY")
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", id))
 	story.call("set_var", key + "_n", first)
+	# (The pump by Sunny Acres is no news: it takes a morning of its own.)
+	story.call("set_var", "pump_day", 3)
 	# (She has lived with you a while: world/kept_story.gd SETTLES.)
 	story.call("set_var", key + "_since", 0)
 	var world: Object = ranch.get("_world")

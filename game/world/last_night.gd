@@ -392,6 +392,7 @@ func _outside() -> void:
 				_bow.visible = true
 				_unroll(_bow, 2.6)
 				_fountain(top)
+				(ranch.call("pump") as Node).call("free_it")
 				SceneSound.play(ranch, &"fanfare", 0.0)},
 		# And the ones who are not coming home, once round you.
 		{"time": 2.4 + 0.9 * colors.size(), "fov": 44.0,

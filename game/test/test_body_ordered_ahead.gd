@@ -85,3 +85,29 @@ func test_a_body_taken_early_is_finished_on_the_spot() -> void:
 			if body != null:
 				body.free()
 		assert_eq(Visuals._orders.size(), 0)
+
+
+## A worker that never comes back holds nopony up: the frozen test of 2026-12-24.
+func test_a_stuck_worker_is_left_behind() -> void:
+	var data := load("res://data/ponies/flitter.tres") as PonyData
+	if not ResourceLoader.exists(data.model_path):
+		pass_test("no models here")
+		return
+	var key: String = Visuals._order_key(data, "")
+	var gate := {"open": false}
+	var out := {}
+	var task := WorkerThreadPool.add_task(func() -> void:
+		while not gate.open:
+			OS.delay_msec(5)
+		out["body"] = Node3D.new())
+	Visuals._orders[key] = {"step": &"body", "path": data.model_path, "data": data, "body": null, "held": [], "asked": [], "out": out, "task": task}
+	var t := Time.get_ticks_msec()
+	var body := Visuals.build(data)
+	assert_not_null(body, "she is here all the same")
+	assert_between(Time.get_ticks_msec() - t, Visuals.PATIENCE - 100, Visuals.PATIENCE + 4000)
+	body.free()
+	assert_eq(Visuals._left.size(), 1)
+	gate.open = true
+	await wait_seconds(0.1)
+	Visuals._clear_left()
+	assert_eq(Visuals._left.size(), 0, "and what it made late is thrown away")

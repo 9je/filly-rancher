@@ -1905,8 +1905,8 @@ func _have_moon() -> void:
 
 
 func _lay_moon() -> void:
-	# (An answer came: world/beach_after.gd. The place is empty again.)
-	if _moon_down != null or flag("beach_answer"):
+	# (An answer came: world/beach_after.gd; or the two of them have met: world/gala_story.gd. The place is empty again.)
+	if _moon_down != null or flag("beach_answer") or flag("gala_sunset"):
 		return
 	_moon_down = _flat_card(&"bch_moon_tag", place_of(EMPTY))
 	_moon_name = _in_sand("Moondancer", MOON_NAME)

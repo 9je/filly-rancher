@@ -37,7 +37,7 @@ const CANON := {
 	&"twilight": &"night_owl", &"rarity": &"sparkler", &"applebloom": &"escapee",
 	&"scootaloo": &"escapee", &"sweetiebelle": &"escapee", &"derpyhooves": &"glutton",
 	&"lyra": &"social", &"octavia": &"loner", &"vinylscratch": &"night_owl",
-	&"maudpie": &"loner", &"pinkamena": &"loner", &"trixie": &"showoff", &"spitfire": &"showoff", &"applejack": &"glutton",
+	&"maudpie": &"loner", &"pinkamena": &"loner", &"trixie": &"showoff", &"spitfire": &"showoff", &"moondancer": &"loner", &"applejack": &"glutton",
 }
 
 ## The canon cast's races (the show's own): a unicorn blinks from the Scoop, a pegasus outflies
@@ -45,7 +45,7 @@ const CANON := {
 const CANON_RACE := {
 	&"twilight": &"unicorn", &"rarity": &"unicorn", &"trixie": &"unicorn", &"lyra": &"unicorn",
 	&"starlightglimmer": &"unicorn", &"sunsetshimmer": &"unicorn", &"vinylscratch": &"unicorn",
-	&"sweetiebelle": &"unicorn", &"shiningarmor": &"unicorn", &"minuette": &"unicorn",
+	&"sweetiebelle": &"unicorn", &"shiningarmor": &"unicorn", &"minuette": &"unicorn", &"moondancer": &"unicorn",
 	&"drwhooves": &"earth", &"pokeypierce": &"unicorn", &"lotusblossom": &"earth",
 	&"rainbowdash": &"pegasus", &"fluttershy": &"pegasus", &"derpyhooves": &"pegasus",
 	&"scootaloo": &"pegasus", &"spitfire": &"pegasus", &"soarin": &"pegasus",

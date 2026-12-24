@@ -464,6 +464,12 @@ func _pop_up_spot(at: Vector3, ground: Callable) -> Vector3:
 const FIELD_ROOM := 7.0
 
 
+## Her own game's size, never more than FIELD_ROOM.
+static func room_for(id: StringName) -> float:
+	var r := CharGamesScript.size_of(id)
+	return clampf(r - 0.4, 2.5, FIELD_ROOM) if r > 0.0 else FIELD_ROOM
+
+
 func _field_for(id: StringName) -> Vector3:
 	var r := _ranch()
 	if r == null or not CharGamesScript.has_game(id) or not OpenGround.ready():
@@ -472,10 +478,12 @@ func _field_for(id: StringName) -> Vector3:
 	var ground := func(x: float, z: float) -> float:
 		return float(terrain.call("height_at", x, z)) if terrain != null else 0.0
 	var at := CanonSpots.spot_of(id, ground)
-	if OpenGround.roomy(at, FIELD_ROOM):
+	if OpenGround.roomy(at, room_for(id)):
 		return Vector3.INF
 	var best := Vector3.INF
 	for f: Vector2 in OpenGround.FIELDS:
+		if OpenGround.room(f.x, f.y) < room_for(id):
+			continue
 		var p := Vector3(f.x, float(ground.call(f.x, f.y)), f.y)
 		if best != Vector3.INF and at.distance_to(p) >= at.distance_to(best):
 			continue

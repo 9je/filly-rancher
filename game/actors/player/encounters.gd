@@ -169,6 +169,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		return
 	# ONE SHOW AT A TIME (filmed 2026-12-22: Berry Punch's began 10 m off while Carrot Top's was
 	# being played; both had been set up, too far apart to count as near each other).
+	if _not_begun(pony) and not pony.has_meta(FIRST_TURN) and not _nearest_waiting(pony, dist):
+		return
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
 	var lap := BootClock.now()
@@ -237,19 +239,22 @@ func any_live() -> bool:
 	return false
 
 
-## A BREATH BETWEEN GAMES (owner 2026-12-24: out of Octavia's into Cloudchaser's into Lyra's, "immediately
-## forced into the next"). Once a game or a scene that had begun is over, nopony else starts for REST_SECONDS
-## of your own time (a scene or the catch card does not count), and after that only somepony you walk up
-## to, until you have gone REST_AWAY from where it ended.
-const REST_SECONDS := 8.0
+## NOBODY IS FORCED ON YOU, NOBODY IS KEPT FROM YOU (owner 2026-12-24: out of Octavia's into Cloudchaser's into
+## Lyra's, "immediately forced into the next"; then of the 8 second wait that answered it: "this isnt fixing root
+## cause ... if someone wants to hop from pony to pony fast they shouldnt be prevented"). The cause was ponies
+## 1.4 m apart whose games began from 14 m off: the spawner spaces them now (spawner.gd APART) and a game
+## begins close by (CharGame.SHOW_RADIUS). No clock. Where a game ended, the next begins as soon as you walk
+## up to her, and not because you happen to be standing there; REST_AWAY from it, all is as ever.
 const REST_AWAY := 7.0
 const REST_CLOSE := 5.0
-var _rest_t := INF
+const REST_STEP := 1.5
 var _rest_at := Vector3.INF
+## Pony -> the farthest you have been from her since.
+var _rest_far := {}
 
 
 func rest_now() -> void:
-	_rest_t = 0.0
+	_rest_far.clear()
 	_rest_at = (player as Node3D).global_position if player != null and is_instance_valid(player) else Vector3.INF
 
 
@@ -257,20 +262,29 @@ func rest_now() -> void:
 func resting(pony: Node3D, dist: float) -> bool:
 	if _rest_at == Vector3.INF or player == null or not is_instance_valid(player) or pony.has_meta(FIRST_TURN):
 		return false
-	if _rest_t < REST_SECONDS:
-		return true
-	if (player as Node3D).global_position.distance_to(_rest_at) > REST_AWAY:
+	var gone := (player as Node3D).global_position.distance_to(_rest_at)
+	if gone > REST_AWAY:
 		_rest_at = Vector3.INF
 		return false
-	return dist > REST_CLOSE
+	var key := pony.get_instance_id()
+	var far := maxf(float(_rest_far.get(key, 0.0)), dist)
+	_rest_far[key] = far
+	return gone < 1.0 or dist > minf(REST_CLOSE, maxf(far - REST_STEP, 2.2))
 
 
-func _tick_rest(delta: float) -> void:
-	if _rest_at == Vector3.INF or Cinematic.is_playing() or player == null or not is_instance_valid(player):
-		return
-	if not (player as Node).can_process() or player.get(&"hop_blocked") == true:
-		return
-	_rest_t += delta
+## Of all who could begin now, only the one nearest you does.
+func _nearest_waiting(pony: Node3D, dist: float) -> bool:
+	if player == null or not is_instance_valid(player):
+		return true
+	var at := (player as Node3D).global_position
+	for g: Variant in _games.values():
+		if g == null or not is_instance_valid(g):
+			continue
+		var other: Variant = (g as Node).get(&"pony")
+		if other != null and is_instance_valid(other) and other != pony and _not_begun(other as Node3D) \
+				and _flat(at, (other as Node3D).global_position) < dist:
+			return false
+	return true
 
 
 func _char_end(pony: Node3D) -> void:
@@ -369,7 +383,6 @@ func sweep_gone() -> void:
 func _physics_process(delta: float) -> void:
 	sweep_gone()
 	_read_ahead(delta)
-	_tick_rest(delta)
 
 
 ## One tick of her scene. `dist` is flat metres to the player.

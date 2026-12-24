@@ -12,13 +12,15 @@ const SENT := "gray_sent"
 const SHARE: Array[int] = [220, 420, 800, 1500]
 ## So many ponies take about two thirds of it.
 const SPAN := 11.0
-## It rolls out from Sunny Acres over the whole valley, so slowly that you notice when it has happened.
+## It rolls out from the pump by Sunny Acres over the whole valley, so slowly that you notice when it has happened.
 const SPREAD_SECONDS := 18.0
 ## As in shaders/gray.gdshaderinc.
 const FAR := 250.0
 const SOFT := 26.0
 const CavesCopy := preload("res://world/caves_copy.gd")
 const HillShader := preload("res://shaders/hill_gray.gdshader")
+## What drinks it (world/pump.gd). It all lies round that, and its tank is as full as the valley is gray.
+const PumpScript := preload("res://world/pump.gd")
 
 var ranch: Node
 var shown := 0.0
@@ -35,10 +37,8 @@ var _plain := {}
 func setup(ranch_: Node) -> void:
 	name = "GrayValley"
 	ranch = ranch_
-	var depot := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
-	if depot != null:
-		_works = Vector2(depot.global_position.x, depot.global_position.z)
-		_from = _works
+	_works = Vector2(PumpScript.AT.x, PumpScript.AT.z)
+	_from = _works
 	if want() > 0.0:
 		_middle()
 		_find_plain()
@@ -83,7 +83,7 @@ func _copy_gray() -> float:
 	return CavesCopy.gone_for(days) if days > 0 or bool(_story().call("get_var", CavesCopy.SEEN_PEN, false)) else 0.0
 
 
-## Where it lies round: Sunny Acres, or her pen when it is only her. Never moved while there is any.
+## Where it lies round: the pump, or her pen when it is only her. Never moved while there is any.
 func _middle() -> void:
 	if shown > 0.0:
 		return
@@ -96,20 +96,35 @@ func _middle() -> void:
 		_plain.clear()
 
 
+## What the pump has had of it: how full its tank is (0 to 0.98).
+func drunk() -> float:
+	return _works_gray()
+
+
 func _works_gray() -> float:
 	if _story() == null:
 		return 0.0
 	var gone := gone_for(int(_story().call("get_var", SENT, 0)))
+	if gone > 0.0:
+		# What you cranked out of it yourself; and for the rest of a day on which somepony pulled its plug, much less.
+		gone = minf(gone + PumpScript.EXTRA * int(_story().call("get_var", PumpScript.CRANKED, 0)), 0.98)
+		var world: Object = ranch.get("_world")
+		if world != null and PumpScript.spilt(int(_story().call("get_var", PumpScript.JAM_DAY, -1)), int(world.call("cycle_index"))):
+			gone *= PumpScript.LEFT_IN
 	if on():
 		return gone
 	if gone <= 0.0 or str(_story().call("get_var", ROUTE, "")) != "heist":
 		return 0.0
+	return gone * left_after(jobs_done(_story()), bool(_story().call("has_flag", "heist_end")))
+
+
+## How much of Spike's plan is done.
+static func jobs_done(story: Object) -> int:
 	var jobs := 0
 	for j: String in ["key", "hole", "lantern", "cake", "cello", "cloud"]:
-		jobs += int(bool(_story().call("has_flag", "heist_" + j)))
+		jobs += int(bool(story.call("has_flag", "heist_" + j)))
 	# (An evening tipped over the valley instead of poured across the sky: cloud_vat.gd.)
-	jobs += int(bool(_story().call("has_flag", "cloud_tipped")))
-	return gone * left_after(jobs, bool(_story().call("has_flag", "heist_end")))
+	return jobs + int(bool(story.call("has_flag", "cloud_tipped")))
 
 
 ## One more went up. Returns what she is worth to you now.
@@ -125,6 +140,9 @@ func tick() -> void:
 	if absf(want() - shown) < 0.001 or _tween != null and _tween.is_running():
 		return
 	if shown == 0.0 and want() == 0.0 or not bool(ranch.call("scene_free")):
+		return
+	# The pump is about to show it, or is showing it: it says when.
+	if ranch.has_method("pump") and ranch.call("pump") != null and bool(ranch.call("pump").call("shows")):
 		return
 	go(SPREAD_SECONDS)
 

@@ -181,7 +181,9 @@ func _taken() -> bool:
 			var at: Vector2 = k.call("place") if k.has_method("place") else k.get("LAWN")
 			if at.distance_to(place()) < 27.0:
 				return true
-	return false
+	# Nor in front of the gala's coach.
+	var gala: Node3D = ranch.get("_gala")
+	return gala != null and gala.call("stands_near", place())
 
 
 ## The one in the pen.
@@ -212,7 +214,7 @@ func strike() -> void:
 ## Whose story it is and how far along: it is hers, told a day at a time, and not one more game of yours
 ## (playtest 2026-12-24: the pigs "felt random").
 func _open_words() -> void:
-	_say_now("%s's side story: day %d of %d" % [_her_name(), n + 1, days])
+	_say_now("%s's side story: part %d of %d" % [_her_name(), n + 1, days])
 
 
 ## Ahead of whatever news is queued.
