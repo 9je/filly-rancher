@@ -217,7 +217,11 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
 	# WITH SPIKE'S PLAN ON THE WALL NOPONY IS TAKEN UP THERE (owner 2026-12-24: "how are we supposed to get
 	# the good ending if we have to kill ponies to move forward"): what is next in it, and when.
-	if String(s.get("route", "")) == "heist":
+	if String(s.get("route", "")) == "heist" and (s.get("flags", []) as Array).has("heist_end"):
+		# The machine is still: now it is true, and the ones in your pens can go home.
+		if int(s.get("penned", 0)) > 0:
+			return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Find her a real family")
+	elif String(s.get("route", "")) == "heist":
 		var next: Array = s.get("ahead", [])
 		if next.size() == 2:
 			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [next[0], HEIST_JOBS.size(), next[1]])

@@ -35,7 +35,7 @@ const REACH := 1.75
 const REMEMBER := 9.0
 const LIGHT_R := 1.15
 const LIGHT_FOR := 4.6
-const AIR := {"fill": Color(0.86, 0.68, 0.5), "fill_energy": 0.34, "fog": Color(0.07, 0.045, 0.04), "fog_begin": 7.0, "fog_end": 24.0, "fog_density": 0.55}
+const AIR := {"fill": Color(0.74, 0.7, 0.72), "fill_energy": 0.42, "fog": Color(0.07, 0.045, 0.04), "fog_begin": 7.0, "fog_end": 24.0, "fog_density": 0.55}
 const COLORS: Array[Color] = [Color(0.96, 0.16, 0.22), Color(1.0, 0.48, 0.1), Color(1.0, 0.85, 0.18), Color(0.3, 0.85, 0.35), Color(0.25, 0.55, 1.0), Color(0.62, 0.3, 0.9)]
 
 enum { OFF, WAIT, BUSY, DIG, DONE }
@@ -122,7 +122,7 @@ func _open_up() -> void:
 	_mouth.add_child(lamp)
 	lamp.position = Vector3(1.75, 0, 0.5)
 	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.78, 0.45)
+	l.light_color = Color(1.0, 0.88, 0.7)
 	l.light_energy = 0.9
 	l.omni_range = 5.0
 	l.position = Vector3(1.6, 1.1, 0.7)
@@ -192,7 +192,7 @@ func _build() -> void:
 		var side := -1.0 if i % 2 else 1.0
 		lamp.position = Vector3(2.35 * side, 0, LONG * i + 3.5)
 		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.74, 0.42)
+		l.light_color = Color(1.0, 0.87, 0.68)
 		l.omni_range = 6.4
 		l.omni_attenuation = 0.8
 		l.light_energy = 0.0

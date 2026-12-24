@@ -4232,7 +4232,7 @@ func _maybe_run_collection_day() -> void:
 	var cycle: int = _world.cycle_index()
 	if not _game_state.ledger.is_collection_day_due(cycle):
 		return
-	if homes_real():
+	if homes_real() or beet_juice():
 		# Nothing is owed and nopony calls. The ponies in your pens still have their night.
 		_collector_due = false
 		_game_state.ledger.shut(cycle)
@@ -12836,6 +12836,22 @@ func act_one() -> bool:
 ## SUNNY ACRES AFTER THE MACHINE (world/open_house.gd): what it said it was on Day 1, and now it is so.
 const OpenHouseScript := preload("res://world/open_house.gd")
 var _open_house: Node3D = null
+
+
+## WHOEVER HAS SPIKE'S PLAN ON THE WALL OWES THEM NOTHING (2026-12-24): the board asked for ponies to be saved
+## while the bill asked for color by dawn, and the Collectors came for the ones you had kept. The Mayor gets
+## her jars. It is beet juice.
+func beet_juice() -> bool:
+	return _game_state != null and String(_game_state.story.get_var("reveal_route", "")) == "heist" \
+		and _game_state.story.has_flag("heist_seen")
+
+
+func send_beet_juice() -> void:
+	if not beet_juice() or _world == null:
+		return
+	_collector_due = false
+	_game_state.ledger.shut(_world.cycle_index())
+	_push_balance()
 
 
 func homes_real() -> bool:

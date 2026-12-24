@@ -226,3 +226,14 @@ func test_colour_card_says_catch_or_pen_when_nothing_to_bloom() -> void:
 	assert_eq(Objective._requisition_card(s).get("words"), "Bring ponies home")
 	s["drifters"] = 1
 	assert_eq(Objective._requisition_card(s).get("words"), "Bloom ponies for tomorrow's color")
+
+
+func test_with_spikes_plan_on_the_wall_nopony_is_taken_up_there() -> void:
+	var s := {"chapter": 0, "path": "", "friends": true, "flags": [], "penned": 2, "bag": 0, "route": "heist", "ahead": [1, "at dusk"]}
+	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Spike's plan 1/6: at dusk")
+	s.ahead = []
+	assert_eq(StringName(ObjectiveScript._friends_loop(s).id), &"find")
+	s.flags = ["heist_end"]
+	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Find her a real family")
+	s.route = "steward"
+	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Take her to Sunny Acres")
