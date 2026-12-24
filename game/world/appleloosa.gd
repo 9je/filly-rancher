@@ -288,6 +288,28 @@ static func flat_desert(c: Color, y: float) -> MeshInstance3D:
 
 # --- standing things up ------------------------------------------------------------------------
 
+static var _hulls := {}
+
+
+## The furthest points of `mesh` 56 ways, worked out once (the engine's own simplified hull took 0.4 s a prop).
+static func _hull_of(mesh: Mesh) -> PackedVector3Array:
+	if not _hulls.has(mesh):
+		var all: PackedVector3Array = mesh.create_convex_shape(true, false).points
+		var out := PackedVector3Array()
+		for ring in 7:
+			var up := (ring - 3) / 3.0 * 0.95
+			for a in 8:
+				var d := Vector3(cos((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up), up, sin((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up))
+				var best := all[0]
+				for v in all:
+					if v.dot(d) > best.dot(d):
+						best = v
+				if not out.has(best):
+					out.append(best)
+		_hulls[mesh] = out
+	return _hulls[mesh]
+
+
 ## A model's Hit part is what you bump into; it is never drawn.
 static func solid(n: Node3D, layer: int) -> void:
 	var hit := n.find_child("Hit", true, false) as MeshInstance3D
@@ -304,14 +326,14 @@ static func solid(n: Node3D, layer: int) -> void:
 		body.transform = hit.transform
 		hit.visible = false
 	else:
-		var box := AABB()
+		# Its own hull, not the box round it: a rock's box stopped her a metre short of the rock.
+		var pts := PackedVector3Array()
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			var b := mi.transform * mi.get_aabb()
-			box = b if box.size == Vector3.ZERO else box.merge(b)
-		var bs := BoxShape3D.new()
-		bs.size = box.size
-		cs.shape = bs
-		cs.position = box.get_center()
+			for p in _hull_of(mi.mesh):
+				pts.append(mi.transform * p)
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = pts
+		cs.shape = hull
 		n.add_child(body)
 	body.add_child(cs)
 
