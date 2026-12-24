@@ -215,6 +215,65 @@ func face_point() -> Vector3:
 	return sum / n
 
 
+# --- somepony out of the picture ----------------------------------------------------------------------
+
+const AWAY := &"put_away"
+## What clear_set() and clear_view() have folded away and nopony has put back yet.
+static var _folded: Array = []
+static var _idle := 0.0
+## No film on for this long, and a set is still folded away: whoever folded it is gone (a scene that ended
+## early, its node freed in the middle).
+const FORGOTTEN := 6.0
+
+
+## OUT OF THE PICTURE, ALL OF HER, by as many as want her there. The first writes down how she was, the last
+## to bring_back() her puts that back. (Each story used to write down for itself how it found her. One that
+## looked while a film had her folded away wrote "hidden", and put THAT back: a friend gone from her pen
+## for good. Owner, 2026-12-24.)
+static func put_away(p: Node3D) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	# Seen, she is nopony's: whatever is written on her is old.
+	if p.has_meta(AWAY) and not p.visible:
+		p.get_meta(AWAY)[0] += 1
+		return
+	p.set_meta(AWAY, [1, p.visible, p.process_mode])
+	p.visible = false
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+static func bring_back(p: Node3D) -> void:
+	if p == null or not is_instance_valid(p) or not p.has_meta(AWAY):
+		return
+	var was: Array = p.get_meta(AWAY)
+	was[0] -= 1
+	if was[0] > 0 and not p.visible:
+		return
+	p.remove_meta(AWAY)
+	if not p.visible:
+		p.visible = was[1]
+	p.process_mode = was[2]
+
+
+## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.
+static func whose(piece: Node) -> Node3D:
+	var n := piece
+	while n != null:
+		if n is StageActor or n is Pony or n is Npc or n is Attendant or n is SpikeActor:
+			return n
+		n = n.get_parent()
+	return null
+
+
+## The clock's word (ranch.gd): puts back what was forgotten.
+static func mind_the_set(playing: bool, delta: float) -> void:
+	_idle = 0.0 if playing or _folded.is_empty() else _idle + delta
+	if _idle > FORGOTTEN:
+		_idle = 0.0
+		print("SET_FORGOTTEN %d" % _folded.size())
+		restore_set(_folded.duplicate())
+
+
 ## Clear the set: hide the game's own ponies within `radius` of `center` (they wander into
 ## shot) and stop them. Returns what to hand back to restore_set() when the scene ends.
 static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
@@ -225,14 +284,13 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 		# pink sparkles floating round Maud's hooves). Hidden wherever they are.
 		if p is GuideTrail and p.visible:
 			hidden.append([p, p.process_mode])
-			p.visible = false
-			p.process_mode = Node.PROCESS_MODE_DISABLED
+			put_away(p)
 			continue
 		# Loose animals too (owner 2026-12-24: Applejack's pigs stood in the way of Fluttershy's bunnies).
-		if (p is Pony or p is Npc or p is Attendant or p.is_in_group(LOOSE)) and p.visible and p.global_position.distance_to(center) < radius:
+		if (p is Pony or p is Npc or p is Attendant or p.is_in_group(LOOSE)) and p.visible and not p.has_meta(&"in_scene") and p.global_position.distance_to(center) < radius:
 			hidden.append([p, p.process_mode])
-			p.visible = false
-			p.process_mode = Node.PROCESS_MODE_DISABLED
+			put_away(p)
+	_folded.append_array(hidden)
 	return hidden
 
 
@@ -240,6 +298,9 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 ## box crosses a sight line from one of `cams` to `target` (a ball of `radius` round the
 ## line, sampled), except the ground and huge pieces (over `max_size` m) and anything under
 ## a node in `keep`. Prints SIGHT_HIDE per piece. Undo with restore_set().
+## A PONY GOES WHOLE OR NOT AT ALL (owner, 2026-12-24: "a Pinkie cutscene where her body was gone": this
+## looks at one mesh at a time, and her mane was not in the way). Never one who is acting, nor who the
+## camera is looking at.
 static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 		radius: float = 0.5, max_size: float = 25.0) -> Array:
 	var hidden := []
@@ -281,23 +342,41 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 			# Stop short of the subject: things behind or beside her are the set, not a block.
 			var end := c.lerp(target, 0.85)
 			if box.intersects_segment(c, end):
+				var her := whose(g)
+				if her != null:
+					var off := her.global_position - target
+					if her is StageActor or her.has_meta(&"in_scene") or Vector2(off.x, off.z).length() < 1.2 or not her.visible:
+						break
+					hidden.append([her, her.process_mode])
+					put_away(her)
+					print("SIGHT_HIDE all of %s" % her.get_path())
+					break
 				print("SIGHT_HIDE %s %s" % [g.get_path(), str(box.get_center())])
 				hidden.append([g, g.process_mode])
 				g.visible = false
 				break
+	_folded.append_array(hidden)
 	return hidden
 
 
+## Safe to ask twice: what is back is not in the list any more.
 static func restore_set(hidden: Array) -> void:
-	for h in hidden:
-		if not is_instance_valid(h[0]):
-			continue
-		if h.size() == 3:
-			(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
-			continue
-		var p: Node3D = h[0]
-		p.visible = true
-		p.process_mode = h[1]
+	for h: Array in hidden:
+		_put_back(h)
+		h.clear()
+	_folded = _folded.filter(func(h: Array) -> bool: return not h.is_empty())
+
+
+static func _put_back(h: Array) -> void:
+	if h.is_empty() or not is_instance_valid(h[0]):
+		return
+	if h.size() == 3:
+		(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
+	elif (h[0] as Node3D).has_meta(AWAY):
+		bring_back(h[0])
+	else:
+		(h[0] as Node3D).visible = true
+		(h[0] as Node3D).process_mode = h[1]
 
 
 ## Check a flight or walk path against the world's collision: sweeps a ball the size of a
