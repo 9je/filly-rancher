@@ -9304,7 +9304,7 @@ func _report(pony_count: int, prop_count: int) -> void:
 		if marker != null:
 			from_marker = Vector2(home.x - marker.global_position.x,
 				home.z - marker.global_position.z).length()
-			if from_marker > marker.spawn_radius + 0.01:
+			if from_marker > spawner.reach_of(marker) + 0.01:
 				in_zone = false
 		if offset > GROUND_TOLERANCE:
 			on_ground = false

@@ -423,7 +423,7 @@ func _build_props() -> void:
 				continue
 			var wide := maxf(size.x * gx.basis.get_scale().x, size.y * gx.basis.get_scale().z)
 			var house := wide > (22.0 if is_tree else 7.0) and size.z * gx.basis.get_scale().y < wide * 0.8
-			if RnlLayout.active and not house and RnlLayout.in_glade(o.x, o.z):
+			if RnlLayout.active and not house and RnlLayout.in_glade(o.x, o.z, key):
 				continue
 			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
 			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
@@ -718,7 +718,7 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
 			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
 				and not in_house(Vector2(float(r[1]), float(r[2]))) \
-				and not RnlLayout.in_glade(float(r[1]), float(r[2])))
+				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key))
 		if list.is_empty():
 			continue
 		c = BootClock.now()

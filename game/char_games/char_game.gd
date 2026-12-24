@@ -48,7 +48,8 @@ var won := false
 ## round to frame her and her target (demo_focus()) for FRAME_SECONDS, then hands back, so a
 ## player who was looking elsewhere still sees it. Mid-game, walk up to her and press E (the
 ## button shows when nothing else is on offer): she shows it again (ask()).
-const SHOW_RADIUS := 14.0
+## (Was 14 m: with two or three ponies about, you were always in somepony's. Owner 2026-12-24.)
+const SHOW_RADIUS := 7.0
 const FRAME_SECONDS := 2.8
 const ASK_RADIUS := 2.6
 ## The camera rig (set by the host; else found from the active camera).

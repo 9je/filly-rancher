@@ -244,8 +244,9 @@ func test_nothing_is_set_out_behind_a_shut_gate() -> void:
 	assert_true(enc._may_begin(her, 3.0, 0.1))
 
 
-## Owner 2026-12-24: Octavia's game, then Cloudchaser's, then Lyra's, "immediately forced into the next".
-func test_you_are_left_alone_for_a_while_after_a_game() -> void:
+## Owner 2026-12-24: Octavia's game, then Cloudchaser's, then Lyra's, "immediately forced into the next"; and
+## "if someone wants to hop from pony to pony fast they shouldnt be prevented to it".
+func test_after_a_game_the_next_is_yours_to_start_and_at_once() -> void:
 	var enc: Encounters = EncountersScript.new()
 	add_child_autofree(enc)
 	enc.set_physics_process(false)
@@ -260,15 +261,29 @@ func test_you_are_left_alone_for_a_while_after_a_game() -> void:
 	add_child_autofree(g)
 	(enc.get("_games") as Dictionary)[done.get_instance_id()] = g
 	enc._char_end(done)
-	assert_false(enc._may_begin(next, 6.0, 0.1), "not on top of the last one")
-	assert_false(enc._may_begin(next, 3.0, 0.1), "however near she stands")
-	for i in 90:
-		enc._tick_rest(0.1)
-	assert_false(enc._may_begin(next, 6.0, 0.1), "nor while you have not moved")
-	assert_true(enc._may_begin(next, 3.0, 0.1), "but walk up to her and she plays")
-	enc._char_end(done)
+	assert_false(enc._may_begin(next, 6.0, 0.1), "not because you happen to stand there")
+	you.position = Vector3(0, 0, 3)
+	assert_false(enc._may_begin(next, 6.7, 0.1), "nor for walking past")
+	you.position = Vector3(-2.5, 0, 0)
+	assert_true(enc._may_begin(next, 3.5, 0.1), "walk up to her and she plays, with no wait")
 	enc.rest_now()
-	for i in 90:
-		enc._tick_rest(0.1)
 	you.position = Vector3(20, 0, 0)
-	assert_true(enc._may_begin(next, 14.0, 0.1), "and somewhere else it is as ever")
+	assert_true(enc._may_begin(next, 6.5, 0.1), "and somewhere else it is as ever")
+
+
+func test_of_two_in_range_only_the_nearer_begins() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	enc.set_physics_process(false)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var near := _at(Vector3(3.0, 0.0, 0.0))
+	var far := _at(Vector3(-5.0, 0.0, 0.0))
+	for p: Node3D in [near, far]:
+		var g := WavingGame.new()
+		g.pony = p
+		add_child_autofree(g)
+		(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_true(enc._nearest_waiting(near, 3.0))
+	assert_false(enc._nearest_waiting(far, 5.0))

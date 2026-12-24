@@ -212,7 +212,7 @@ func strike() -> void:
 ## Whose story it is and how far along: it is hers, told a day at a time, and not one more game of yours
 ## (playtest 2026-12-24: the pigs "felt random").
 func _open_words() -> void:
-	_say_now("%s's side story: day %d of %d" % [_her_name(), n + 1, days])
+	_say_now("%s's side story: part %d of %d" % [_her_name(), n + 1, days])
 
 
 ## Ahead of whatever news is queued.
