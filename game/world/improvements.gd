@@ -278,7 +278,7 @@ func _faces() -> void:
 
 
 func today() -> bool:
-	return _easel != null and open_today(num(LAST, -1), day, phase)
+	return JOBS.any(func(j: StringName) -> bool: return not did(j) and not wet(j)) and _easel != null and open_today(num(LAST, -1), day, phase)
 
 
 ## Once a day, until you have been to look.
