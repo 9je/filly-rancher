@@ -363,7 +363,7 @@ func _sit_down() -> void:
 		{"from": _g(h * 0.5 + (path(first, 1.9) - h) * 0.7) + Vector3(0, 1.6, 0), "look": _g(h.lerp(path(first, 1.9), 0.75)) + Vector3(0, 1.15, 0), "time": 3.4, "fov": 40.0,
 			"call": func() -> void:
 				peek.clip(&"walk")
-				peek.glide([end], 1.3).tween_callback(func() -> void:
+				peek.glide([end], 2.0).tween_callback(func() -> void:
 					peek.face(at)
 					peek.clip(&"idle")
 					peek.express(&"grin", 0.2))},
