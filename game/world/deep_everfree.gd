@@ -598,7 +598,32 @@ func _bridge() -> void:
 	cs.shape = sh
 	body.add_child(cs)
 	_root.add_child(body)
-	# The rest of the edge has a wall nopony sees.
+	# The rest of the edge has a wall, and the bridge's own rope on stakes along it says so (it was one nopony saw).
+	var ropes: Array = []
+	for z: float in [z0 - 0.4, z1 + 0.4]:
+		for s: float in [-1.0, 1.0]:
+			var from := Vector3(INF, 0, 0)
+			for i in 13:
+				var x := BRIDGE_X + s * (1.3 + 2.5 * i)
+				var lean := Vector3(sin(i * 2.1 + z) * 0.10, 0, cos(i * 1.7 + z) * 0.08)
+				var foot := Vector3(x, h(x, z) - 0.25, z)
+				var top := foot + Vector3(0, 1.35, 0) + lean
+				ropes.append(_rope_xf(foot, top, 2.0))
+				if is_finite(from.x):
+					var mid := (from + top) * 0.5 - Vector3(0, 0.17, 0)
+					ropes.append_array([_rope_xf(from, mid, 0.8), _rope_xf(mid, top, 0.8)])
+				from = top
+	var pat := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.035
+	cy.bottom_radius = 0.035
+	cy.height = 1.0
+	cy.radial_segments = 6
+	cy.rings = 1
+	pat.mesh = cy
+	pat.set_surface_override_material(0, _toon(Color(0.45, 0.34, 0.24)))
+	_many(cy, pat, ropes, 70.0)
+	pat.free()
 	for z: float in [z0 - 0.4, z1 + 0.4]:
 		for s: float in [-1.0, 1.0]:
 			var w := StaticBody3D.new()
@@ -611,6 +636,12 @@ func _bridge() -> void:
 			w.add_child(c2)
 			_root.add_child(w)
 			w.position = Vector3(BRIDGE_X + s * 16.3, 2, z)
+
+
+static func _rope_xf(a: Vector3, b: Vector3, thick: float) -> Transform3D:
+	var y := b - a
+	var x := y.cross(Vector3(0.3, 0.1, 1)).normalized()
+	return Transform3D(Basis(x * thick, y, x.cross(y.normalized()) * thick), (a + b) * 0.5)
 
 
 var planks: Array[Node3D] = []
