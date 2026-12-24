@@ -34,6 +34,10 @@ const SWING := 3.1
 ## This near is dead on.
 const NEAR := 0.17
 const STREAK := 3
+## Never thinner than this: a bad drop left one slice to aim at, and the game had no end (seen 2026-12-24: 34
+## misses running). And so many layers on the grass, and it is as much cake as it is.
+const LEAST := 4
+const MISSES := 4
 const FALL := 0.3
 const CAST_FROM := 60.0
 const LEFT := 85.0
@@ -179,6 +183,7 @@ func _clear_cake() -> void:
 	top_from = -BOARD / 2
 	top_wide = BOARD
 	layers = 0
+	falls = 0
 	streak = 0
 	slices = 0
 
@@ -218,6 +223,11 @@ static func land(x: float, wide: int, on_from: int, on_wide: int) -> Dictionary:
 	var b := mini(from + wide, on_from + on_wide)
 	if b <= a:
 		return {"from": from, "wide": 0, "left": wide, "right": 0, "dead_on": false}
+	if b - a < LEAST:
+		# Pinkie pats it back out, over what is under it.
+		var w := mini(LEAST, on_wide)
+		a = clampi(a, on_from, on_from + on_wide - w)
+		return {"from": a, "wide": w, "left": maxi(a - from, 0), "right": maxi(from + wide - a - w, 0), "dead_on": false}
 	return {"from": a, "wide": b - a, "left": a - from, "right": from + wide - b, "dead_on": dead}
 
 
@@ -303,8 +313,10 @@ func _let_go() -> void:
 			SceneSound.play(_cues, &"pinkie_boing", -4.0)
 			_bits(fell.position + Vector3(0, 0.3, 0), color, 12)
 			fell.queue_free()
+			if falls >= MISSES:
+				_cherry(layers * TALL)
 			if _her != null:
-				_her.express(&"gasp"))
+				_her.express(&"oh"))
 		return
 	var from_x := (int(got.from) - int(got.left)) * CUT + _hung_wide * CUT * 0.5
 	tw.tween_property(fell, "position", Vector3(from_x, BOARD_TOP + h, 0), FALL).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -338,12 +350,18 @@ func _landed(fell: Node3D, got: Dictionary, color: Color, h: float) -> void:
 		if side_[0] > 0:
 			_topple(side_[0], side_[1], color, h)
 	if layers >= LAYERS:
-		_over = true
-		var c := GameProps.make(&"cake_cherry")
-		_tower.add_child(c)
-		c.position = Vector3((top_from + top_wide * 0.5) * CUT, h + TALL + 4.0, 0)
-		var drop := c.create_tween()
-		drop.tween_property(c, "position:y", h + TALL, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_cherry(h + TALL)
+
+
+func _cherry(top: float) -> void:
+	_over = true
+	if _tower == null:
+		return
+	var c := GameProps.make(&"cake_cherry")
+	_tower.add_child(c)
+	c.position = Vector3((top_from + top_wide * 0.5) * CUT, top + 4.0, 0)
+	var drop := c.create_tween()
+	drop.tween_property(c, "position:y", top, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 ## The slices that hung over: off they go, end over end.

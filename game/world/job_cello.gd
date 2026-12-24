@@ -390,7 +390,7 @@ func _perform() -> void:
 				return {"from": f + o * 3.0 + Vector3(0, 0.1, 0), "look": f},
 			"call": func() -> void:
 				board.call("_after", 0.4, func() -> void: (_cellist.get("her") as StageActor).speak("octavia/cello_loud", "I shall be rather loud.", cin))})
-	shots.append({"from": _w(Vector3(-0.9, 2.5, 5.0)), "to": _w(Vector3(-0.9, 2.5, 5.0)), "look": _w(Vector3(0, UP + 0.65, 0)), "ease": "hold", "time": 600.0, "fov": 46.0, "dof_amount": 0.0,
+	shots.append({"from": _w(Vector3(-2.7, 3.5, 4.3)), "to": _w(Vector3(-2.7, 3.5, 4.3)), "look": _w(Vector3(0.1, UP + 0.45, 0)), "ease": "hold", "time": 600.0, "fov": 46.0, "dof_amount": 0.0,
 		"until": func() -> bool: return _over,
 		"caption": "%s  %s  brick      %s  kick" % [keys.call(&"move_left"), keys.call(&"move_right"), keys.call(&"interact")],
 		"call": func() -> void:
