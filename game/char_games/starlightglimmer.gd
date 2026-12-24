@@ -2,7 +2,7 @@ extends "res://char_games/char_game.gd"
 ## STARLIGHT GLIMMER: teleport magic. She goes up in light, and the light flies: a streak of stars
 ## over the grass to where she will come out. Several places glow; only one has the streak end in
 ## it. Be standing there when she pops out and you are nose to nose. Anywhere else, she laughs and
-## goes again (soft fail). Four times, each quicker than the last.
+## goes again (soft fail). Five times or more, each quicker than the last.
 ## (Rewritten 2026-12-22: it was "walk up to her, press E", three times.)
 ## SHOW: she does it once, slowly. No button: watch, and be there first.
 
@@ -30,9 +30,9 @@ var _demo := 0
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 44.0
 	show_seconds = 4.4
-	need = by_tier(NEED, 5, 5)
+	need = by_tier(NEED + 1, 6, 7)
 	slack = by_tier(1.05, 0.8, 0.62)
 
 
@@ -151,7 +151,7 @@ func step(delta: float, _dist: float) -> void:
 			if st_t >= 1.0:
 				var i := _far_from(player.global_position)
 				var run := maxf(flat(player.global_position, spots[i]) - HERE, 0.0) / 5.2
-				_vanish(i, FLY * 0.5 + run + slack * (1.0 - 0.12 * hits) * (1.7 if eased else 1.0))
+				_vanish(i, FLY * 0.5 + run + slack * (1.0 - 0.09 * hits) * (1.7 if eased else 1.0))
 		&"fly":
 			_streak(delta)
 			if st_t >= maxf(pop_at, FLY):
