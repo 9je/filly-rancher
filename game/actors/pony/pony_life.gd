@@ -306,7 +306,11 @@ func _stride(dt: float) -> void:
 				anim.play(&"idle", 0.22)
 				_went = false
 	# Moved along while she only stands there: she walks it. (The Mayor came at the last press like a chess piece.)
-	if (clip == &"idle" or clip == &"talk") and flat > 0.35 and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
+	# (Nothing playing at all is the same: Lyra came home up the road stiff as a board, her trot asked for before she had one.)
+	var idle := clip == &"idle" or clip == &"talk" or clip == &"" and (anim.assigned_animation == "" or StringName(anim.assigned_animation) in GAITS)
+	if clip == &"" and idle and flat < 0.1 and anim.has_animation(&"idle"):
+		anim.play(&"idle", 0.2)
+	if idle and flat > 0.35 and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
 		_drift += dt
 		if _drift > 0.07:
 			var go := GaitScript.clip_for_speed(flat / maxf(0.2, mover.global_basis.get_scale().y * get_skeleton().scale.y), anim.has_animation(&"trot"))
