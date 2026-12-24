@@ -11,6 +11,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const CrystalCaves := preload("res://world/crystal_caves.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
 const FeelScript := preload("res://world/cloud_feel.gd")
 const ShiftScript := preload("res://world/cloud_shift.gd")
@@ -71,6 +72,36 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, rnl_: Object) -> void:
 	shift = ShiftScript.new()
 	add_child(shift)
 	shift.call("setup", self, ranch, player)
+
+
+## Behind the loading screen (systems/shader_warmup.gd): every cloud model drawn once, alone and in a crowd,
+## and the four looks only this place has.
+static func warm(on: Node3D) -> void:
+	var i := 0
+	for f in ResourceLoader.list_directory(GameProps.CLOUD_DIR):
+		if not f.ends_with(".glb"):
+			continue
+		for crowd in 2:
+			var n := GameProps.make_cloud(StringName(f.get_basename()))
+			on.add_child(n)
+			n.position = Vector3((i % 10 - 4.5) * 0.7, 0.5 + 0.4 * crowd, -4.5 - (i / 10) * 1.0)
+			n.scale = Vector3.ONE * 0.02
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				if mi.name == "Hit":
+					mi.visible = false
+				elif crowd == 1:
+					CrystalCaves._crowd(mi, mi.get_surface_override_material(0))
+		i += 1
+	for id: String in ["valley_below", "rainbow_fall", "vat_soup", "sky_bow"]:
+		var q := MeshInstance3D.new()
+		q.mesh = QuadMesh.new()
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % id)
+		q.material_override = m
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		on.add_child(q)
+		q.position = Vector3(0, 0.8, -3.2)
+		q.scale = Vector3.ONE * 0.2
 
 
 func tick(phase: int, day: int) -> void:
@@ -187,6 +218,8 @@ static func round_at(m: Vector3, a: float, r: float, up := 0.0) -> Vector3:
 
 # --- the city ------------------------------------------------------------------------------------
 
+const PHOTO := "res://assets/areas/valley_above.jpg"
+var _photo: Texture2D
 func _begin() -> void:
 	if _root != null:
 		return
@@ -202,6 +235,8 @@ func _begin() -> void:
 	for s in STEPS:
 		floors.append([at(s), 2.3])
 	feel.set("floors", floors)
+	_sheet_task = WorkerThreadPool.add_task(_sum_valley.bind((load("res://assets/areas/valley_above_h.png") as Texture2D).get_image()))
+	_photo = load(PHOTO) if ResourceLoader.load_threaded_request(PHOTO) != OK else null
 	_steps = [func() -> void: ground_of(&"cl_dock", DOCK),
 		func() -> void: ground_of(&"cl_plaza", PLAZA),
 		func() -> void: ground_of(&"cl_yard", SNOW),
@@ -209,6 +244,12 @@ func _begin() -> void:
 		func() -> void: ground_of(&"cl_plaza", BAY),
 		_stairs, _pillars, _arches, _homes, _far_homes, _banks, _bay_things, _valley_below, _rainbow_falls, _trims]
 	_steps.append_array(shift.call("pieces"))
+
+
+## Its files and its sums are ready?
+func _in(next: Callable) -> bool:
+	return next.get_method() != &"_valley_below" or WorkerThreadPool.is_task_completed(_sheet_task) \
+		and (_photo != null or ResourceLoader.load_threaded_get_status(PHOTO) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 
 func _step() -> void:
@@ -388,10 +429,17 @@ func _trims() -> void:
 	many(&"cl_fluff", xfs)
 
 
-## The valley, in its own colors, a long way down.
-func _valley_below() -> void:
+func _exit_tree() -> void:
+	if _sheet_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_sheet_task)
+		_sheet_task = -1
+
+
+## WORKER THREAD: the shape of the valley below (it took 20 ms in the middle of the ride).
+var _sheet: Array = []
+var _sheet_task := -1
+func _sum_valley(hs: Image) -> void:
 	const N := 105
-	var hs := (load("res://assets/areas/valley_above_h.png") as Texture2D).get_image()
 	var vs := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
@@ -407,12 +455,21 @@ func _valley_below() -> void:
 	arr[Mesh.ARRAY_VERTEX] = vs
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
+	_sheet = arr
+
+
+## The valley, in its own colors, a long way down.
+func _valley_below() -> void:
+	WorkerThreadPool.wait_for_task_completion(_sheet_task)
+	_sheet_task = -1
+	var arr := _sheet
+	_sheet = []
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/valley_below.gdshader")
 	m.render_priority = -4
-	m.set_shader_parameter(&"photo", load("res://assets/areas/valley_above.jpg"))
+	m.set_shader_parameter(&"photo", _photo if _photo != null else ResourceLoader.load_threaded_get(PHOTO))
 	_below = MeshInstance3D.new()
 	_below.name = "Below"
 	_below.mesh = mesh
@@ -473,7 +530,7 @@ func _rainbow_falls() -> void:
 # --- every frame -------------------------------------------------------------------------------------
 
 func _physics_process(_delta: float) -> void:
-	if not _steps.is_empty() and PiecePace.may() and bool(shift.call("may_step", _steps[0])):
+	if not _steps.is_empty() and PiecePace.may() and _in(_steps[0]) and bool(shift.call("may_step", _steps[0])):
 		_step()
 
 
