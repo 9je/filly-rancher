@@ -4,12 +4,15 @@ extends "res://char_games/char_game.gd"
 ## she trails after it, then it floats over to you and becomes YOUR lantern, a warm pool of
 ## light on the ground around you. Then you: lead her to the lamppost. She follows while she
 ## stands in your light; walk too fast and she drops out of it, sits down lost (soft fail)
-## and waits for the light to come back to her. Halfway the lantern takes it into its head to go
+## and waits for the light to come back to her. Three times on the way the lantern takes it into its head to go
 ## off by itself: she stops where she is, in the dark, and you run it down (touch it and it is
 ## yours again) and bring it back to her. Onto the road = win.
 
 const LIGHT := 4.5
-const HER_SPEED := 2.4
+const HER_SPEED := 2.7
+## Out of the light this long before she is lost: it goes red and flickers first (2026-12-24: you run at two and a half
+## times her walk, and she was lost in the one frame, behind your back).
+const GUTTER := 0.7
 
 var _built := false
 var dir := Vector3(0, 0, 1)
@@ -31,6 +34,12 @@ var light := LIGHT
 var her_speed := HER_SPEED
 
 
+var _dim := 0.0
+## How often it has been off, and how much of the way is left when it goes.
+var strays := 0
+const GOES := [0.74, 0.46, 0.2]
+
+
 ## Off by itself: 0 not yet, 1 flying, 2 back with you.
 var stray := 0
 var stray_t := 0.0
@@ -39,7 +48,7 @@ var stray_to := Vector3.ZERO
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 44.0
 	show_seconds = 4.5
 
 
@@ -149,14 +158,23 @@ func step(delta: float, _dist: float) -> void:
 	var over := player.global_position + Vector3(0, 2.2 + sin(t * 3.0) * 0.06, 0)
 	lantern.global_position = lantern.global_position.lerp(over, 1.0 - exp(-14.0 * delta))
 	_place_pool(player.global_position)
-	if stray == 0 and met and not lost and flat(pony.global_position, goal) < flat(home, goal) * 0.55:
+	if strays < GOES.size() and met and not lost and flat(player.global_position, pony.global_position) < light - 0.4 \
+			and flat(pony.global_position, goal) < flat(home, goal) * float(GOES[strays]):
 		_off_it_goes()
 		return
 	var d := flat(player.global_position, pony.global_position)
-	if flat(pony.global_position, goal) < 1.8:
+	if flat(pony.global_position, goal) < 2.6:
 		win()
 		return
-	if d > light + 0.3:
+	# At its edge the light gutters, and she calls: wait for her.
+	var edge := met and not lost and d > light - 0.4
+	if edge and _dim <= 0.0:
+		scene_cue(&"fall_whistle", -14.0, 2.2)
+		pony_act(&"look")
+	_dim = _dim + delta if edge else 0.0
+	GroundCueScript.set_color(pool, Color(1.0, 0.45, 0.2, 0.55) if edge else Color(1.0, 0.85, 0.4, 0.55))
+	lantern.light_energy = 2.2 * (0.45 + 0.4 * absf(sin(t * 23.0))) if edge else 2.2
+	if d > light + 0.3 and (lost or _dim > GUTTER):
 		if not lost:
 			lost = true
 			pony_to(pony.global_position, 1.0)
@@ -186,6 +204,9 @@ func step(delta: float, _dist: float) -> void:
 
 func _off_it_goes() -> void:
 	stray = 1
+	strays += 1
+	if strays > 1:
+		say("Oh, not again!")
 	stray_t = 0.0
 	stray_from = lantern.global_position
 	var way := ((goal - pony.global_position) * Vector3(1, 0, 1)).normalized()
@@ -237,7 +258,7 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if phase == &"show":
 		return {}
-	if stray == 1 and want_win:
+	if stray == 1:
 		return {"to": stray_to}
 	var past := goal + (goal - home).normalized() * 2.0
 	if not want_win:
