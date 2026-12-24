@@ -153,7 +153,10 @@ func pieces() -> Array[Callable]:
 	out.append(func() -> void:
 		_laid = true
 		if found():
-			_safe())
+			_safe()
+		else:
+			# Put together on other threads by the time you are in the hall (_find_her: 80 to 110 ms on the spot).
+			StageActor.at_hand(HER))
 	return out
 
 
