@@ -1176,7 +1176,7 @@ func _into_garden() -> void:
 			return {"from": place.call("at", -2.1, GZ() + 23.6, 1.8), "to": place.call("at", -2.15, GZ() + 23.2, 1.75), "look": place.call("at", -2.35, GZ() + 21.1, 1.55), "fov": 42.0}, "call": func() -> void:
 				prince.express(&"smug", 0.0)
 				say(prince, "cake", "You, with the lamp. Cake. To the box.")},
-		{"from": place.call("at", 2.6, GZ() + 20.4, 1.7), "to": place.call("at", 2.8, GZ() + 20.1, 1.9), "look": place.call("at", -0.5, GZ() + 23.0, 1.5), "look_to": place.call("at", -0.5, GZ() + 23.0, 2.0), "time": 2.4, "fov": 48.0, "call": func() -> void:
+		{"from": place.call("at", -2.6, GZ() + 19.8, 1.9), "to": place.call("at", -2.8, GZ() + 19.4, 2.0), "look": place.call("at", -0.6, GZ() + 23.0, 1.5), "look_to": place.call("at", -0.6, GZ() + 23.0, 1.75), "time": 2.8, "fov": 46.0, "call": func() -> void:
 			prince.visible = false
 			(crowd.get("who") as Array)[0].visible = false
 			_you(-0.6, GZ() + 23.0, 1.2, GZ() + 21.0)
@@ -1619,7 +1619,7 @@ func _ride_home() -> void:
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
-			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(2.45, 2.9, 1.15), Vector3(1.95, 2.8, 0.85), Vector3(0.42, 2.62, -0.35), 6.6, 36.0), "call": func() -> void:
+			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(1.15, 2.85, 1.0), Vector3(0.95, 2.78, 0.75), Vector3(0.34, 2.6, -0.6), 6.6, 46.0), "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				after(2.6, func() -> void: guide.express(&"shy", 1.2))
 				after(4.0, func() -> void:
@@ -1755,7 +1755,7 @@ func _meeting(off_the_coach: bool) -> void:
 	quiet(true)
 	hush(true)
 	await film([
-		{"from": near + side * 7.4 + Vector3(0, 2.2, 0), "to": near + side * 6.6 + Vector3(0, 2.0, 0), "look": near + Vector3(0, 1.0, 0), "time": 5.0, "fov": 46.0, "call": func() -> void:
+		{"from": near + side * 5.3 + Vector3(0, 2.0, 0), "to": near + side * 4.8 + Vector3(0, 1.8, 0), "look": near + Vector3(0, 1.0, 0), "time": 5.0, "fov": 58.0, "call": func() -> void:
 			snd("moon", near, -4.0, 20.0)},
 		face_shot(sunset, -0.5, 2.2, 5.2, func() -> void:
 			after(0.8, func() -> void: sunset.express(&"oh", 0.15))
@@ -1785,7 +1785,7 @@ func _meeting(off_the_coach: bool) -> void:
 					Crowd.manner(a, "down", 14.0))},
 		{"from": near + side * 3.1 + Vector3(0, 1.45, 0), "to": near + side * 2.7 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.3, 0), "time": 5.0, "fov": 38.0, "call": func() -> void:
 			after(1.4, func() -> void: say(sunset, "late", "You're late."))},
-		{"from": near + side * 6.0 + Vector3(0, 1.8, 0), "to": near + side * 10.0 + Vector3(0, 3.6, 0), "look": near + Vector3(0, 1.2, 0), "time": 6.0, "fov": 44.0, "call": func() -> void:
+		{"from": near + side * 4.0 + Vector3(0, 1.7, 0), "to": near + side * 5.4 + Vector3(0, 3.4, 0), "look": near + Vector3(0, 1.3, 0), "time": 6.0, "fov": 52.0, "call": func() -> void:
 			after(0.8, func() -> void: say(her, "know", "I know."))},
 	])
 	hush(false)
