@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bcpkpawfuqs2h"
-path="res://.godot/imported/beast_leg.glb-6c8e50e1c8699598e100d3a184f75f99.scn"
+uid="uid://byxncntbgbtqm"
+path="res://.godot/imported/pump.glb-8ac987a1fb2e6fc10ba0154e1e42a381.scn"
 
 [deps]
 
-source_file="res://assets/models/games/beast_leg.glb"
-dest_files=["res://.godot/imported/beast_leg.glb-6c8e50e1c8699598e100d3a184f75f99.scn"]
+source_file="res://assets/models/games/pump.glb"
+dest_files=["res://.godot/imported/pump.glb-8ac987a1fb2e6fc10ba0154e1e42a381.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://nyvktcxjcbpj"
-path="res://.godot/imported/beast_face.glb-4241b78c9471d53630dc088bdb641497.scn"
+uid="uid://bh3j4ecr2iex8"
+path="res://.godot/imported/imp_squeezy.glb-b0ecf072d7dc72b06d6619eda3479ae6.scn"
 
 [deps]
 
-source_file="res://assets/models/games/beast_face.glb"
-dest_files=["res://.godot/imported/beast_face.glb-4241b78c9471d53630dc088bdb641497.scn"]
+source_file="res://assets/models/games/imp_squeezy.glb"
+dest_files=["res://.godot/imported/imp_squeezy.glb-b0ecf072d7dc72b06d6619eda3479ae6.scn"]
 
 [params]
 

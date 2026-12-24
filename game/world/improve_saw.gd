@@ -1,8 +1,9 @@
 extends "res://world/improve.gd"
-## MORE LIGHT (docs/IMPROVEMENTS.md): the Everfree side of the stream, by Fluttershy's, and you drive the Nibbler.
+## MORE LIGHT (docs/IMPROVEMENTS.md): the Everfree side of the stream, by Fluttershy's, and you drive the
+## Super Speedy Cider Squeezy 6000 (season 2), which the Mayor has of two brothers.
 ##   up / down, left / right   drive
-## It eats whatever is before its face: trees, bushes, boulders. A tree falls away from you, and what it falls on
-## falls too. An owl rides along on the pipe, and looks at you.
+## Its hose takes whatever is before it: trees, bushes, boulders. A tree falls away from you, and what it falls on
+## falls too; then up the hose with it. Owlowiscious rides along on the pipe, and looks at you.
 ##
 ## The trees are the map's own (rnl_world.gd's MultiMeshes): one that is eaten is drawn no more, its trunk is no
 ## wall any more, and there is a stump, and on the stump there is a tag.
@@ -25,8 +26,11 @@ var bits: Array[Dictionary] = []
 var eaten := 0
 var _v := 0.0
 var _machine: Node3D
-var _jaw: Node3D
-var _drum: Node3D
+var _hose: Node3D
+var _fly: Node3D
+var _wheel_f: Node3D
+var _wheel_b: Node3D
+var _puff := 0.0
 var _owl: Node3D
 var _hum: AudioStreamPlayer3D
 var _full := 0.0
@@ -150,9 +154,12 @@ func _lay() -> void:
 	_birds.clear()
 	_last = {}
 	fov = 58.0
-	_machine = prop(&"imp_nibbler", g(Vector3(at.x, 0, at.y)), yaw)
-	_jaw = _machine.find_child("Jaw", true, false) as Node3D
-	_drum = _machine.find_child("Drum", true, false) as Node3D
+	_machine = prop(&"imp_squeezy", g(Vector3(at.x, 0, at.y)), yaw)
+	_hose = _machine.find_child("Hose", true, false) as Node3D
+	_fly = _machine.find_child("Fly", true, false) as Node3D
+	_wheel_f = _machine.find_child("WheelF", true, false) as Node3D
+	_wheel_b = _machine.find_child("WheelB", true, false) as Node3D
+	_puff = 0.0
 	_owl = GameProps.make(&"imp_owl")
 	_machine.add_child(_owl)
 	_owl.position = Vector3(0.66, 3.2, 1.5)
@@ -260,10 +267,15 @@ func _fell(e: Dictionary, way: Vector2) -> void:
 	after(0.06, func() -> void: _stump(_set, e.at, nth))
 	after(0.14, func() -> void: _birds_off(p + Vector3(0, 4, 0)))
 	match eaten:
-		2:
+		1:
+			calls("Two brothers sold it to me!", 2.0)
+		3:
 			calls("Let there be light!", 1.8)
 		5:
 			calls("Mind the owl. Or don't.", 2.0)
+			after(1.4, func() -> void:
+				if is_instance_valid(_owl):
+					BarkScript.pop(_owl, "Who?", 1.4))
 		7:
 			calls("I can see my HOUSE!", 1.8)
 
@@ -301,10 +313,13 @@ func _topple(dt: float) -> void:
 				smash.call("burst", &"purple" if "multicolor" in _name(e) else &"leaf", tip, 24, Vector3(0, 3, 0), 4.5, 1.1, 1.6)
 				smash.call("burst", &"wood", tip, 8, Vector3(0, 3, 0), 3.0, 1.0, 1.0)
 		elif float(f.t) > 0.5:
-			# And in it goes.
+			# And up the hose with it, foot first.
 			var k := clampf((float(f.t) - 0.5) / 0.7, 0.0, 1.0)
 			n.scale = Vector3.ONE * maxf(0.02, 1.0 - k)
-			n.global_position = n.global_position.lerp(g(Vector3(_mouth().x, 0.8, _mouth().y)), k * 0.3)
+			n.global_position = n.global_position.lerp(_machine.global_transform * Vector3(0, 1.05, -2.2), k * 0.3)
+			if k > 0.0 and not f.has("in"):
+				f["in"] = true
+				snd("gulp", n.global_position, 2.0, 0.9 + randf() * 0.2)
 			_chew = maxf(_chew, 0.2)
 			if k >= 1.0:
 				_spit(&"wood", 16)
@@ -360,8 +375,19 @@ func _place(dt: float) -> void:
 	var tail := ground(at.x - f.x * 1.4, at.y - f.y * 1.4)
 	var shake := 0.03 * sin(t * 34.0) * (0.3 + minf(1.0, _chew * 3.0))
 	_machine.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, atan2(nose - tail, 2.8) + shake * 0.5), Vector3(at.x, maxf(y, (nose + tail) * 0.5) + shake, at.y))
-	_jaw.rotation.x = (0.35 + 0.3 * sin(t * 22.0)) if _chew > 0.0 else 0.12 + 0.05 * sin(t * 5.0)
-	_drum.rotation.x -= dt * (9.0 + 10.0 * float(_chew > 0.0))
+	# The hose sniffs about; with something in it, it bucks and swells.
+	var gulp := float(_chew > 0.0)
+	_hose.rotation.x = lerpf(0.04 * sin(t * 2.3), 0.12 + 0.1 * sin(t * 17.0), gulp)
+	var fat := 1.0 + 0.07 * gulp * sin(t * 26.0)
+	_hose.scale = Vector3(fat, fat, 1.0)
+	_fly.rotation.x -= dt * (5.0 + 9.0 * gulp)
+	_wheel_f.rotation.x -= _v * dt / 0.42
+	_wheel_b.rotation.x -= _v * dt / 0.56
+	# Steam, out of the funnel.
+	_puff -= dt * (1.0 + 1.5 * gulp)
+	if _puff <= 0.0 and dt > 0.0:
+		_puff = 0.8
+		smash.call("dust", _machine.global_transform * Vector3(0, 3.8, -0.98), 0.4, Color(0.96, 0.96, 0.98))
 	# It does not look where it is going. It looks at you.
 	_owl.rotation.y = lerp_angle(_owl.rotation.y, 0.35 * sin(t * 0.5), minf(1.0, dt * 2.0))
 	_hum.pitch_scale = 0.8 + 0.1 * absf(_v) + 0.25 * float(_chew > 0.0)
@@ -468,7 +494,7 @@ func left(on: Node3D) -> void:
 		prop(&"imp_planks", _pile_at(i), 0.3 * (i + 1), 1.0, on)
 	solid(on, _pile_at(1), Vector3(2.2, 0.8, 4.6))
 	var m := g(Vector3(65.4, 0, 46.4))
-	prop(&"imp_nibbler", m, PI + 0.5, 1.0, on)
+	prop(&"imp_squeezy", m, PI + 0.5, 1.0, on)
 	solid(on, m, Vector3(2.3, 2.4, 3.6), 0.5)
 	var last: Array = imp.call("story").call("get_var", "imp_saw_last", [])
 	if last.size() == 2:

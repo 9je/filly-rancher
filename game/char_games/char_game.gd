@@ -1391,6 +1391,9 @@ func waiting() -> bool:
 func _process_game(delta: float, dist: float) -> void:
 	if done:
 		return
+	# Somebody else took you off it (a scene, your bed, player.gd's own net).
+	if riding and "carried" in player and player.get(&"carried") == Vector3.INF:
+		ride_lost()
 	_wear_mood(delta)
 	if phase == &"show" and not _show_live:
 		# Nor through a house (the town is all corners): she waits till you can see her, or a
@@ -1519,7 +1522,7 @@ func _exit_tree() -> void:
 
 ## Walk up to her mid-game and press E: may she show it again now?
 func can_ask() -> bool:
-	return phase == &"play" and not done and pony != null and player != null \
+	return phase == &"play" and not done and not riding and pony != null and player != null \
 		and flat(player.global_position, pony.global_position) <= ASK_RADIUS and not can_act()
 
 
@@ -1528,6 +1531,8 @@ func can_ask() -> bool:
 func ask() -> void:
 	if done:
 		return
+	if riding:
+		ride_lost()
 	if replayable:
 		demo_reset()
 		phase = &"show"
@@ -2061,10 +2066,28 @@ func glide_to(to: Vector3, secs: float, delta: float, pull := 7.0) -> void:
 ## you stand on it instead of galloping. ride_end() lets you go.
 var riding := false
 var _seat: StaticBody3D
+## A RIDE THAT NOBODY MOVES LETS YOU GO (owner 2026-12-24: "we got stuck in the air"). Whatever stops the game from
+## being ticked (a menu, a scene, a pony who leaves with the hour) stops ride() too, and you hung where it left you.
+const RIDE_QUIET := 0.4
+var _ride_quiet := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if not riding:
+		return
+	_ride_quiet += delta
+	if _ride_quiet > RIDE_QUIET:
+		ride_lost()
+
+
+## The ride ended without the game's say. Override to put the round back where it can go on from.
+func ride_lost() -> void:
+	ride_end()
 
 
 func ride(at: Vector3, still := false) -> void:
 	riding = true
+	_ride_quiet = 0.0
 	if player.has_method("carry_to"):
 		player.call("carry_to", at, still)
 		return

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c2c41mfppenx1"
-path="res://.godot/imported/imp_nibbler.glb-2e0d828ac277f37f71aaa658ed5c6b0b.scn"
+uid="uid://w5x6cj0cmq7p"
+path="res://.godot/imported/pump_pillow.glb-c3eab875c66f8156cacf0b981b465461.scn"
 
 [deps]
 
-source_file="res://assets/models/games/imp_nibbler.glb"
-dest_files=["res://.godot/imported/imp_nibbler.glb-2e0d828ac277f37f71aaa658ed5c6b0b.scn"]
+source_file="res://assets/models/games/pump_pillow.glb"
+dest_files=["res://.godot/imported/pump_pillow.glb-c3eab875c66f8156cacf0b981b465461.scn"]
 
 [params]
 

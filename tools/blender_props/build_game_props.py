@@ -3855,37 +3855,6 @@ def _():
     return [p]
 
 
-# --- Mane Allgood's bushbeast: it wears wild_bush.glb; these are the bits that give it away ---
-
-@model("beast_face")
-def _():
-    """Its face, .9 across, looking +z from the front of the bush: a long soft snout, a leafy brow."""
-    p = Part("Snout", sharp=60)
-    p.ball("sand_d", (.3, .25, .3), (0, 0, .02), seg=18, rings=10)
-    p.ball("sand", (.21, .165, .3), (0, -.07, .24), seg=18, rings=10)
-    p.ball("soil", (.1, .065, .06), (0, .0, .5), seg=14, rings=8)
-    for s in (-1, 1):
-        p.ball("soil_d", (.022, .026, .02), (s * .04, .0, .55), seg=8, rings=5)
-        p.ball("white", (.115, .125, .07), (s * .17, .17, .235), (0, s * 14, 0), seg=16, rings=10)
-        p.ball("black", (.06, .074, .04), (s * .165, .165, .285), (0, s * 10, 0), seg=14, rings=8)
-        p.ball("white", (.02, .022, .012), (s * .145, .2, .322), seg=8, rings=5)
-        for k in range(4):
-            p.leaf(["leaf", "leaf_l"][k % 2], .3, .15, (s * (.06 + .075 * k), .25 - .015 * k, .13), (-32 + 6 * k, s * (18 + 20 * k), 0), .3, rows=4)
-        p.tube("cream", [(s * .13, -.15, .36), (s * .19, -.12, .43), (s * .2, -.02, .46)], [.03, .026, .008], 8, 3)
-    p.tube("soil_d", [(-.1, -.16, .46), (0, -.185, .5), (.1, -.16, .46)], .01, 6, 2)
-    return [p]
-
-
-@model("beast_leg")
-def _():
-    """One stumpy leg, .62 high from hip (y 0) down, three toes to +z."""
-    p = Part("Leg", sharp=60, pivot=(0, 0, 0))
-    p.lathe("sand_d", [(0, -.6), (.13, -.6), (.15, -.54), (.12, -.4), (.13, -.2), (.16, 0), (0, .05)], 16)
-    for k in (-1, 0, 1):
-        p.ball("sand", (.055, .05, .075), (k * .085, -.565, .11 - abs(k) * .025), seg=10, rings=6)
-    return [p]
-
-
 # --- Fluttershy's strays (world/strays.gd) ---------------------------------------------------
 
 @model("home_front")
@@ -4482,7 +4451,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py", "props_gala.py", "props_swarm.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py", "props_gala.py", "props_pump.py", "props_swarm.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

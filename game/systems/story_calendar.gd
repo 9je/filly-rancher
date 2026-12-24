@@ -108,4 +108,6 @@ static func new_today(story: Object, day: int, kept: Array) -> int:
 		n += int(int(story.call("get_var", key(s.id), NOT_YET)) == day)
 	for k: String in kept:
 		n += int(int(story.call("get_var", k + "_n", 0)) == 1 and int(story.call("get_var", k + "_day", -1)) == day)
+	# (The pump by Sunny Acres is nopony's turn, but it is new: world/pump.gd.)
+	n += int(int(story.call("get_var", "pump_day", NOT_YET)) == day)
 	return n + int(int(story.call("get_var", "heist_job_day", -1)) == day)
