@@ -11,6 +11,7 @@ extends Node3D
 
 const PropDetailScript := preload("res://systems/prop_detail.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PoolsScript := preload("res://world/pools.gd")
 const HouseDoorsScript := preload("res://world/house_doors.gd")
 const DIR := "res://assets/converted/rnl/"
 
@@ -48,7 +49,7 @@ const BAKE := "rnl"
 const BakeScript := preload("res://world/valley_bake.gd")
 ## The functions whose answers are baked: change one and the bake is refused until it is run again.
 const BAKED_BY := {
-	"res://world/rnl_world.gd": ["_trimesh", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
+	"res://world/rnl_world.gd": ["_trimesh", "_stone_rim", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
 		"_canopy_kept", "_canopy_cut", "_pressed_hill", "_subdivided", "_mid", "_rect_distance",
 		"_find_trunk_offset", "_bark", "_measure_trunk", "_underlay_sheet"],
 	"res://systems/prop_detail.gd": ["budget", "trim", "_lod_index_count", "_lod_indices", "_all_lods"],
@@ -146,6 +147,7 @@ func build() -> void:
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		c = BootClock.now()
 		_level_mesh(mi)
+		_stone_rim(mi)
 		_hide_tool_faces(mi)
 		# The hills cast no shadow (2026-12-22): from the west one covered the whole farm for all
 		# of dusk. Houses, trees and ponies still do, and a slope still has its own dark side.
@@ -222,6 +224,10 @@ func build() -> void:
 	if BakeScript.baking:
 		print("RNL_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
 	BakeScript.close(BAKE)
+	if RnlLayout.active:
+		var pool := PoolsScript.new()
+		add_child(pool)
+		pool.setup(surface_at)
 
 
 ## THE MAP AT PONY SIZE (docs/SIZES.md, 2026-12-22). The valley came out of its converter at about half
@@ -859,6 +865,7 @@ func _wear_blends(root: Node) -> void:
 ## that"). Both places it shows, the concrete brush itself and the grass brushes that blend into
 ## it, take warm toon flagstones instead (tools/textures/town_paving.py), at one stone size.
 const PAVING := "res://assets/ground/town_paving.png"
+const POOL_RIM := "canterlot_wall_bwchecker"
 const CONCRETE := "rnl_ponyville_cartoon_concrete"
 ## Stones about 0.7 m across (the concrete's UVs repeat every ~10 m; 1.6 repeats there).
 const PAVING_REPEAT := 1.6
@@ -877,7 +884,13 @@ func _pave_town(root: Node) -> void:
 			if src == null or m == null or done.has(m):
 				continue
 			var name := String(src.resource_name)
-			if name.contains(CONCRETE):
+			if name.contains(POOL_RIM):
+				# The pool's rim (world/pools.gd): stone, where a black and white test card was.
+				m.set_shader_parameter(&"albedo_texture", tex)
+				m.set_shader_parameter(&"albedo", Color(1.0, 0.98, 0.94))
+				m.set_shader_parameter(&"albedo_uv_scale", 0.195 / 3.125 * PAVING_REPEAT)
+				done[m] = true
+			elif name.contains(CONCRETE):
 				m.set_shader_parameter(&"albedo_texture", tex)
 				m.set_shader_parameter(&"albedo", Color.WHITE)
 				m.set_shader_parameter(&"albedo_uv_scale", PAVING_REPEAT)
@@ -1617,6 +1630,32 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 	mi.mesh = out
 	for si in out.get_surface_count():
 		mi.set_surface_override_material(si, null)
+
+
+## The pool's rim stands RIM_UP over the water: it was a finger's width over it, level with the lawn.
+const RIM_UP := 0.07
+
+
+func _stone_rim(mi: MeshInstance3D) -> void:
+	var src := mi.mesh as ArrayMesh
+	if src == null or src.get_surface_count() != 1 or src.surface_get_material(0) == null \
+			or not String(src.surface_get_material(0).resource_name).contains(POOL_RIM):
+		return
+	var worn := mi.get_active_material(0)
+	var arr := src.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var xf := mi.global_transform
+	var inv := xf.affine_inverse()
+	var top := (xf * mi.get_aabb()).end.y
+	for i in v.size():
+		var w := xf * v[i]
+		if w.y > top - 0.2:
+			v[i] = inv * (w + Vector3(0, RIM_UP, 0))
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = out
+	mi.set_surface_override_material(0, worn)
 
 
 ## `src` with its corners moved onto the pads, or null when none moves.
