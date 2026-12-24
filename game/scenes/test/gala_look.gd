@@ -30,6 +30,7 @@ func _run() -> void:
 		place.call("go", StringName(room))
 		if room != "court":
 			tale.call("_fill_" + room)
+		tale.set("mode", "look")
 	(ranch.get("player") as Node3D).visible = false
 	(ranch.get_node(^"HUD") as CanvasLayer).visible = false
 	var cam := Camera3D.new()

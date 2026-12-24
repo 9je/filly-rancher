@@ -1262,6 +1262,8 @@ func _royal(tiers: int) -> void:
 	guide.express(&"oh", 0.0)
 	cake.call("set_down", place.call("at", 2.6, bz + 2.6))
 	crowd.set("lanes", [])
+	for i in 10:
+		(crowd.get("who") as Array)[i].visible = false
 	var you: Vector3 = place.call("at", 0.3, bz + 4.2)
 	var her_at: Vector3 = place.call("at", -0.2, bz + 0.4)
 	var n := sent()
@@ -1355,6 +1357,9 @@ func _after_box() -> void:
 	_put(her, 0.6, bz + 11.4, 1.0, bz + 9.0)
 	_you(1.6, bz + 9.6, 0.0, GZ())
 	celestia.face(place.call("at", 0.0, GZ()))
+	var g := GZ()
+	crowd.set("lanes", [[4, Vector2(-10.6, g - 1.2), Vector2(2.0, g - 1.2), 4.4, 0.7], [7, Vector2(9.6, g - 7.4), Vector2(-9.6, g - 7.4), 6.6, 0.2]])
+	crowd.call("stand", 1, 5.0, g - 12.0, Vector2(9.6, g - 10.2))
 	_t = 0.0
 	_busy = false
 	bark(guide, "enough", _or("Home, I think. When you're ready.", "Home. Whenever you like."))

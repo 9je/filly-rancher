@@ -90,6 +90,14 @@ static func put_on(body: Node3D, id: StringName, color := Color.WHITE) -> Node3D
 		return null
 	GameProps.dress(n)
 	GameProps.tint(n, color)
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if not (id in [&"ga_gown", &"ga_shade", &"ga_cel_mane", &"ga_cel_tail", &"ga_luna_mane", &"ga_luna_tail"]):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The trim has no line of its own: the cloth it is on has.
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(i)
+			if m != null and m.resource_name in ["m_tint_l", "m_tint_d"]:
+				m.next_pass = null
 	return n
 
 
