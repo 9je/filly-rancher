@@ -245,12 +245,18 @@ func _call_angel() -> void:
 	_road_len = 0.0
 	for i in _road.size() - 1:
 		_road_len += _flat(_road[i], _road[i + 1])
-	if angel == null:
-		angel = Bunnies._angel()
-		add_child(angel)
-		angel.scale = Vector3.ONE * 1.7
+	_have_angel()
 	_lost = 0.0
 	_s = -31.0 - maxf(_road_len - 6.5, 0.0)
+
+
+## He is there for the scenes even if she found the way in without him.
+func _have_angel() -> void:
+	if angel != null:
+		return
+	angel = Bunnies._angel()
+	add_child(angel)
+	angel.scale = Vector3.ONE * 1.7
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -428,6 +434,7 @@ func _over_the_bridge(from: Vector3) -> Vector3:
 
 ## One small foot, and the bridge does the rest.
 func _stamp() -> void:
+	_have_angel()
 	_busy = true
 	tune = &""
 	var on: Array[Node3D] = []
