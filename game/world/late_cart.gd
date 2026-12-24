@@ -22,6 +22,7 @@ const ROAD: Array[Vector2] = [Vector2(-77, -2), Vector2(-75, -7), Vector2(-73, -
 	Vector2(-58.3, -60.8), Vector2(-55, -63.4), Vector2(-50, -64.2), Vector2(-44, -64), Vector2(-39.5, -63.9),
 	Vector2(-34.8, -65.6), Vector2(-31.8, -70), Vector2(-31, -76), Vector2(-31.5, -84)]
 const FIRST_DAY := 1
+const WAKES_EVERY := 3
 const SPEED := 1.7
 const BOLT_SPEED := 8.5
 ## Off from under your nose.
@@ -120,6 +121,13 @@ func tick(night: bool, day: int) -> void:
 	elif state == PARKED and not _busy and _free() \
 			and player.global_position.distance_to(_on(0.0)) < (ABOUT if _flag("late_cart_seen") else WALKED_UP):
 		_set_off()
+
+
+## (ranch.gd night_caller: the bed.) Every night till you have followed it once; after that it only wakes you
+## now and then, for as long as its jar is still on it.
+func calls_tonight(day: int) -> bool:
+	return day >= FIRST_DAY and not _flag("color_jar") and not _flag("gray_whole") and _done_night != day \
+		and (not _flag("late_cart_seen") or day - int(_story().call("get_var", "cart_woke", -9)) >= WAKES_EVERY)
 
 
 func _free() -> bool:

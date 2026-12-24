@@ -106,7 +106,21 @@ func jobs_done() -> int:
 ## A job is finished: its part of the drawing appears.
 func finish(job: StringName) -> void:
 	_story().call("set_flag", "heist_%s" % job)
+	_story().call("set_var", "heist_job_day", day)
 	_show_done()
+
+
+## ONE JOB A DAY (owner's coordinator, 2026-12-24): done with one, the others wait for the morning, and so does
+## the big night. Three jobs and a night are four days at the least.
+func rests() -> bool:
+	return _story() != null and int(_story().call("get_var", "heist_job_day", -1)) == day
+
+
+## (ranch.gd night_caller: the bed.) Is there anything to do tonight?
+func calls_tonight(_day: int) -> bool:
+	if not up or not _flag(SEEN):
+		return false
+	return bool(last.call("ready_for_it", 3)) or not rests() and (bool(night.call("ready_for_it", 3)) or bool(hole_job.call("due", 3)) or bool(lantern_job.call("due", 3)))
 
 
 func calling() -> bool:
@@ -121,19 +135,19 @@ func wants() -> String:
 		return "tea"
 	if not _flag(SEEN):
 		return "board"
-	if _flag("heist_tea") and tonight():
+	if _flag("heist_tea") and tonight() and not bool(night.call("ready_for_it", _phase)):
 		return "last"
 	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
 
 
 ## Three jobs done and it is dark: it could be tonight.
 func tonight() -> bool:
-	return night != null and _flag(SEEN) and (bool(night.call("ready_for_it", _phase)) or bool(last.call("ready_for_it", _phase)))
+	return night != null and _flag(SEEN) and (not rests() and bool(night.call("ready_for_it", _phase)) or bool(last.call("ready_for_it", _phase)))
 
 
 ## The job that is on at this hour.
 func _job_now() -> Node3D:
-	if _flag(SEEN):
+	if _flag(SEEN) and not rests():
 		for j in _jobs:
 			if bool(j.call("due", _phase)):
 				return j
@@ -168,7 +182,7 @@ func tick(phase: int, day_: int) -> void:
 	JarScript.at_home(ranch, self, phase)
 	if _flag(SEEN):
 		for j in _jobs:
-			j.call("tick", phase)
+			j.call("tick", -1 if rests() else phase)
 		if night != null:
 			night.call("tick")
 			tea.call("tick", phase, day)
@@ -468,7 +482,7 @@ func use() -> bool:
 	if str(tea.call("offer", player.global_position)) != "":
 		return tea.call("use")
 	if said == "go tonight":
-		(last if _flag("heist_tea") else night).call("start")
+		(night if bool(night.call("ready_for_it", _phase)) and not rests() else last).call("start")
 		return true
 	for j in _jobs:
 		if str(j.call("offer", player.global_position)) != "":

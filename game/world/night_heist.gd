@@ -18,6 +18,8 @@ const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const FLAG := "heist_night"
 const NEEDS := 3
 const MOST := 12
+## Nopony came out? Once more (then the last night comes either way: tea_morning.gd, last_night.gd).
+const TRIES := 2
 ## Who could be in there tonight: ponies you would know from the road, best known first.
 const WHO: Array[StringName] = [&"lyra", &"bonbon", &"carrottop", &"berrypunch", &"minuette", &"cheerilee", &"lotusblossom",
 	&"aloeblossom", &"cloudchaser", &"flitter", &"caramel", &"redheart", &"milkyway", &"cocopommel", &"braeburn", &"marblepie",
@@ -62,7 +64,17 @@ func have() -> Dictionary:
 
 
 func ready_for_it(phase: int) -> bool:
-	return state == OFF and phase == 3 and int(board.call("jobs_done")) >= NEEDS and not bool(_story().call("has_flag", FLAG))
+	return phase == 3 and int(board.call("jobs_done")) >= NEEDS and (state == OFF and not bool(_story().call("has_flag", FLAG)) or again())
+
+
+## You came home alone, and there is still somepony in there.
+func again() -> bool:
+	return state in [OFF, DONE] and bool(_story().call("has_flag", "heist_tea")) and (_story().call("get_var", "heist_out", []) as Array).is_empty() \
+		and int(_story().call("get_var", "heist_tries", 1)) < TRIES and not _in_there().is_empty()
+
+
+func _in_there() -> Array[StringName]:
+	return who(ranch.call("_delivered_named_ids") + (_story().call("get_var", "heist_gone", []) as Array), ranch.call("_owned_named_ids"))
 
 
 ## Nopony who is yours already, nor whom you sent, nor who is in on it.
@@ -90,8 +102,10 @@ func use() -> void:
 
 
 func start() -> void:
-	if _busy or state != OFF:
+	if _busy or state != OFF and not again():
 		return
+	out = []
+	gone = []
 	_busy = true
 	await _dark(true, 0.6)
 	works = ranch.call("rainbow_factory")
@@ -100,7 +114,7 @@ func start() -> void:
 	pens.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(pens)
 	pens.call("setup", ranch, player, works)
-	pens.call("begin", who(ranch.call("_delivered_named_ids"), ranch.call("_owned_named_ids")), have())
+	pens.call("begin", _in_there(), have())
 	pens.connect("done", _down)
 	state = PENS
 	_busy = false
@@ -167,7 +181,8 @@ func _home() -> void:
 	s.call("set_flag", FLAG)
 	s.call("set_var", "heist_night_day", int((ranch.get("_world") as Object).call("cycle_index")))
 	s.call("set_var", "heist_out", out.map(func(i: StringName) -> String: return String(i)))
-	s.call("set_var", "heist_gone", gone.map(func(i: StringName) -> String: return String(i)))
+	s.call("set_var", "heist_gone", (s.call("get_var", "heist_gone", []) as Array) + gone.map(func(i: StringName) -> String: return String(i)))
+	s.call("set_var", "heist_tries", int(s.call("get_var", "heist_tries", 0)) + 1)
 	await _she_sees()
 	works.call("leave")
 	if not out.is_empty():

@@ -10,6 +10,8 @@ extends Node3D
 ## A pony she looks at stands quite still. "What a lovely statue."
 ## Five statues are one too many: she takes one home with her, for the hall.
 ##
+## If you came home alone there is nopony behind the hedges. She has brought the cake all the same.
+##
 ## heist_board.gd owns it. In the story: heist_night_day, flag heist_tea, var tea_statues.
 
 const GameProps := preload("res://world/game_props.gd")
@@ -79,7 +81,7 @@ func _story() -> Object:
 
 func due(phase: int, day: int) -> bool:
 	return state == OFF and phase in [0, 1] and bool(_story().call("has_flag", "heist_night")) and not bool(_story().call("has_flag", FLAG)) \
-		and day > int(_story().call("get_var", DAY, 0)) and not (_story().call("get_var", "heist_out", []) as Array).is_empty()
+		and day > int(_story().call("get_var", DAY, 0))
 
 
 func calling() -> bool:
@@ -346,6 +348,9 @@ func _sit_down() -> void:
 	state = BUSY
 	var m := mayor.global_position
 	var cin := Cinematic.shared(get_tree())
+	if ponies.is_empty():
+		await _nopony(m, cin)
+		return
 	var peek: StageActor = ponies[0].node
 	var h := hide_at(ponies[0].hide)
 	var end := _g(path(ponies[0], 1.9))
@@ -375,6 +380,17 @@ func _sit_down() -> void:
 	_set.add_child(_cone)
 	_cone.global_position = _g(Vector2.ZERO)
 	state = TEA
+
+
+## The same tea, and nothing moves.
+func _nopony(m: Vector3, cin: Cinematic) -> void:
+	ranch.call("_place_player", _g(Vector2(1.6, 2.4)) + Vector3(0, 0.1, 0), 0.4)
+	await cin.play([
+		{"from": m + Vector3(3.4, 1.9, 7.4), "to": m + Vector3(2.6, 1.7, 6.2), "look": m + Vector3(0.2, 1.0, 0.6), "time": 3.6, "fov": 44.0,
+			"call": func() -> void: board.call("_after", 0.7, func() -> void: cin.line("I brought cake!", &"mayor"))},
+		{"from": _g(hide_at(0) * 0.45) + Vector3(0, 1.5, 0), "to": _g(hide_at(0) * 0.55) + Vector3(0, 1.4, 0), "look": _g(hide_at(0)) + Vector3(0, 1.0, 0), "time": 3.4, "fov": 40.0, "ease": "linear"},
+	], {"freeze": [player], "host": ranch})
+	_leaves()
 
 
 func _physics_process(delta: float) -> void:
@@ -482,7 +498,8 @@ func _statue(p: Dictionary) -> void:
 
 func _leaves() -> void:
 	state = BUSY
-	_cone.visible = false
+	if _cone != null:
+		_cone.visible = false
 	var took: StringName = &""
 	if statues >= TOO_MANY:
 		took = seen_[-1]

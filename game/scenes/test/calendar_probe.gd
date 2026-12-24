@@ -355,7 +355,7 @@ func _steward(offers: Array[String], dids: Array[String]) -> void:
 			await physics_frame
 			t += 1.0 / 60.0
 		offers.append("Tumble on her way, by herself")
-		dids.append("Tumble went up unseen" if _has("tumble_gone") else "TUMBLE NEVER GOT THERE")
+		dids.append("Tumble went up, and it was seen" if _has("tumble_gone") else "TUMBLE NEVER GOT THERE")
 	var run := ranch.call("runaway") as Node3D
 	if int(run.get("state")) in [1, 2, 3]:
 		offers.append("a runaway: %s" % run.get("id"))
@@ -409,7 +409,7 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 			h.call("finish", StringName(id))
 			dids.append("job %s" % id)
 	if bool(h.call("tonight")):
-		var second := _has("heist_tea")
+		var second := str(h.call("wants")) == "last"
 		offers.append("the last night" if second else "the big night")
 		if second:
 			_flag(["heist_end"])
@@ -418,6 +418,7 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 		else:
 			_flag(["heist_night"])
 			_put("heist_night_day", day)
+			_put("heist_tries", int(_v("heist_tries")) + 1)
 			# `ignores` is the player who brings nopony out.
 			_put("heist_out", [] if who == "ignores" else ["milkyway", "redheart", "drwhooves"])
 			dids.append("the big night, %s" % ("nopony saved" if who == "ignores" else "three saved"))
@@ -445,7 +446,7 @@ func _route_waits() -> Array[String]:
 				if sent < 8:
 					out.append("Spike: eight sent (now %d)" % sent)
 				elif not _owned().is_empty():
-					out.append("Spike: EMPTY PENS (%d still there), told by nopony" % _owned().size())
+					out.append("Spike: nopony left with a name (%d still there)" % _owned().size())
 				elif not _has("tumble_gone"):
 					out.append("Spike: Tumble")
 			if not _has("tumble_gone"):
@@ -459,7 +460,7 @@ func _route_waits() -> Array[String]:
 				if not _has("rec_done") and not bool(h.call("sent", &"octavia")) and _has("heist_cake"):
 					out.append("job cello: the recital")
 			elif not _has("heist_tea"):
-				out.append("the tea: %s" % ("SOMEPONY SAVED, and nopony was: the end can not come" if (_v("heist_out", []) as Array).is_empty() else "a morning"))
+				out.append("the tea: a morning")
 			elif not _has("heist_end"):
 				out.append("the last night: a night awake")
 	return out
@@ -478,9 +479,16 @@ func _day() -> void:
 		t.today = false
 	for h in HOURS.size():
 		if h == 3 and sleep == "dusk":
-			ranch.call("sleep_till_dawn")
-			break
+			# To bed at dusk, the way the door does it. Somepony may want you up.
+			var caller: StringName = ranch.call("night_caller")
+			if caller == &"":
+				ranch.call("sleep_till_dawn")
+				break
+			await ranch.call("_sleep_with_fade")
+			print("CAL D%02d WOKEN by %s, phase %d" % [day + 1, caller, int(world.call("phase"))])
 		phase = h
+		for id: Variant in _v("led_out", []):
+			print("CAL D%02d LED OUT %s" % [day + 1, id])
 		world.call("set_elapsed", day * DAY_S + float(HOURS[h][1]))
 		_stand(Vector2(-66, 14), 0.0)
 		await _round(1)

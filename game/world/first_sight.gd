@@ -155,11 +155,23 @@ func tick(phase: int, day: int) -> void:
 		return
 	var night := phase == 3 or force
 	if step == WAIT and night and due() and idle():
-		_doorstep()
+		if str(_var(WAY, "")) == Ways.FOLLOWED:
+			# You saw her go in, another night. The door is open again. That is all there is to see.
+			begin_way(Ways.FOLLOWED)
+			_shine(true)
+			step = AJAR
+		else:
+			_doorstep()
 	elif step == AJAR and not night:
 		# Tonight's door is shut by morning. There is one every night.
 		step = WAIT
 		_shine(false)
+
+
+## (ranch.gd night_caller: the bed.) Two of the three ways in are only there in the dark.
+func calls_tonight(day: int) -> bool:
+	_day = day
+	return not done() and step == WAIT and kind() in [Ways.FOLLOWED, Ways.BROKE_IN]
 
 
 func idle() -> bool:
@@ -168,7 +180,12 @@ func idle() -> bool:
 
 ## Where the trail goes while there is something to be found (ranch.gd _update_guide), or null.
 func lead() -> Node3D:
-	return mode.lead() if mode != null and step <= AJAR and not done() else null
+	if done() or step > AJAR:
+		return null
+	if mode != null:
+		return mode.lead()
+	# FOLLOWED: the door she left open, for as long as it is (owner, 2026-12-24).
+	return _light if step == AJAR and not _busy else null
 
 
 # --- outside: Sunny Acres' door ----------------------------------------------------------------
