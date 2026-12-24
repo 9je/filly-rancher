@@ -1,21 +1,21 @@
 extends "res://char_games/char_game.gd"
-## RARITY: her horn finds gems, and there are three in the ground here (the WORST. POSSIBLE. THING.:
+## RARITY: her horn finds gems, and there are four in the ground here (the WORST. POSSIBLE. THING.:
 ## she would have to get her hooves dirty). Light comes up out of the grass where each one lies. Go
-## and dig it up (E): it jumps out and floats along over your head. The third is hardly out when a thieving
+## and dig it up (E): it jumps out and floats along over your head. The last is hardly out when a thieving
 ## magpie has it, and is off round the meadow with it glittering in its beak: run the bird down.
 ## Then bring them to her (E): one by one they fly to her and ring her like a crown.
 ## Wander off with them and they go back where they lay (soft fail).
-## SHOW: her horn lights, and up come the three lights, one, two, three.
+## SHOW: her horn lights, and up come the lights, one after another.
 ## (Rewritten 2026-12-22: three gems lying about to be picked up, eight seconds.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const NEED := 3
+const NEED := 4
 const PICK := 1.7
 const GIVE := 2.8
 const WANDER := 24.0
 const TAKES := 1.25
-const COLORS := [Color(0.25, 0.6, 1.0), Color(0.7, 0.36, 1.0), Color(1.0, 0.28, 0.5)]
-const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart"]
+const COLORS := [Color(0.25, 0.6, 1.0), Color(0.7, 0.36, 1.0), Color(1.0, 0.28, 0.5), Color(0.3, 0.9, 0.65)]
+const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart", &"gem_round"]
 
 ## {"at", "node", "beam", "cue", "st": in | up | stolen | mine | hers, "t"}
 var gems: Array[Dictionary] = []
@@ -57,7 +57,8 @@ func _process_game(delta: float, dist: float) -> void:
 func _setup() -> void:
 	timeout = 40.0
 	show_seconds = 4.6
-	bird_speed = by_tier(4.0, 4.4, 4.8)
+	bird_speed = by_tier(4.8, 5.3, 5.8)
+	_turns = by_tier(4, 5, 7)
 	c = arena(arena_size())
 	pony_to(c, 3.5)
 	var to_p := (player.global_position - c) * Vector3(1, 0, 1)
@@ -65,7 +66,7 @@ func _setup() -> void:
 	var taken: Array[Vector3] = []
 	for k in NEED:
 		# In front of you as you come up, fanned out: all three in the one picture.
-		var a := base + (float(k) - 1.0) * 1.25 + randf_range(-0.2, 0.2)
+		var a := base + (float(k) - (NEED - 1) * 0.5) * 1.15 + randf_range(-0.2, 0.2)
 		var at := open_spot(c + Vector3(sin(a), 0, cos(a)) * randf_range(5.6, 6.8), 0.8, 3.0, taken, 3.0)
 		taken.append(at)
 		var g := model(CUTS[k], at - Vector3(0, 0.4, 0), 1.0)
@@ -100,7 +101,7 @@ func demo(_d: float, st: float) -> void:
 		pony_act(&"sad")
 		say("The WORST. POSSIBLE. THING!")
 	for k in NEED:
-		if _shown == k and st > 1.5 + 0.75 * k:
+		if _shown == k and st > 1.4 + 0.62 * k:
 			_shown += 1
 			pony_face(gems[k]["at"])
 			glint(pony.global_position + way_of(pony) * 0.6 + Vector3(0, 2.1, 0), COLORS[k])
