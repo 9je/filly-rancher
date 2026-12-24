@@ -24,4 +24,4 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the cider race against the Flim Flam brothers (with the Squeezy that is in docs/IMPROVEMENTS.md), the buffalo and the pie line in Appleloosa.
 
 ## State
-- 1 Ursa: building (wt-ursa). 2 Swarm: building (wt-swarm). The rest: next, in this order: 4, 3, 5, 6.
+- 1 Ursa: building (wt-ursa). 2 Swarm: plays through in its test (wt-swarm: world/swarm.gd, parasprites.gd), never drawn yet, no eaten signs yet, no voices. The rest: next, in this order: 4, 3, 5, 6.
