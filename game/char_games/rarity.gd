@@ -1,5 +1,5 @@
 extends "res://char_games/char_game.gd"
-## RARITY: her horn finds gems, and there are four in the ground here (the WORST. POSSIBLE. THING.:
+## RARITY: her horn finds gems, and there are five in the ground here (the WORST. POSSIBLE. THING.:
 ## she would have to get her hooves dirty). Light comes up out of the grass where each one lies. Go
 ## and dig it up (E): it jumps out and floats along over your head. The last is hardly out when a thieving
 ## magpie has it, and is off round the meadow with it glittering in its beak: run the bird down.
@@ -9,13 +9,13 @@ extends "res://char_games/char_game.gd"
 ## (Rewritten 2026-12-22: three gems lying about to be picked up, eight seconds.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const NEED := 4
+const NEED := 5
 const PICK := 1.7
 const GIVE := 2.8
 const WANDER := 24.0
 const TAKES := 1.25
-const COLORS := [Color(0.25, 0.6, 1.0), Color(0.7, 0.36, 1.0), Color(1.0, 0.28, 0.5), Color(0.3, 0.9, 0.65)]
-const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart", &"gem_round"]
+const COLORS := [Color(0.25, 0.6, 1.0), Color(0.7, 0.36, 1.0), Color(1.0, 0.28, 0.5), Color(0.3, 0.9, 0.65), Color(1.0, 0.78, 0.25)]
+const CUTS: Array[StringName] = [&"gem_round", &"gem_long", &"gem_heart", &"gem_round", &"gem_long"]
 
 ## {"at", "node", "beam", "cue", "st": in | up | stolen | mine | hers, "t"}
 var gems: Array[Dictionary] = []
