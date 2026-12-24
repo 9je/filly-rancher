@@ -165,7 +165,9 @@ func tick(phase: int, day: int) -> void:
 		return
 	var here := bool(city.call("is_open")) and phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] and int(val("cloud_day", -1)) != day
 	if here and _wait == null and Vector2(player.global_position.x, player.global_position.z).distance_to(city.get("FIELD")) > 12.0:
-		_come_down()
+		var id := guide_id()
+		if id == &"" or guide != null and guide.id == id or StageActor.at_hand(id):
+			_come_down()
 	elif not here and _wait != null:
 		_gone()
 	if flag("cloud_done") and not flag("cloud_hers") and not Cinematic.is_playing():
