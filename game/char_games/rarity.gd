@@ -1,8 +1,9 @@
 extends "res://char_games/char_game.gd"
 ## RARITY: her horn finds gems, and there are five in the ground here (the WORST. POSSIBLE. THING.:
 ## she would have to get her hooves dirty). Light comes up out of the grass where each one lies. Go
-## and dig it up (E): it jumps out and floats along over your head. The last is hardly out when a thieving
-## magpie has it, and is off round the meadow with it glittering in its beak: run the bird down.
+## and dig it up (E): it jumps out and floats along over your head. The second is hardly out when a thieving
+## magpie has it, and is off round the meadow with it glittering in its beak: run the bird down. It comes back for
+## the last, and dodges as if it meant it.
 ## Then bring them to her (E): one by one they fly to her and ring her like a crown.
 ## Wander off with them and they go back where they lay (soft fail).
 ## SHOW: her horn lights, and up come the lights, one after another.
@@ -58,7 +59,6 @@ func _setup() -> void:
 	timeout = 40.0
 	show_seconds = 4.6
 	bird_speed = by_tier(4.8, 5.3, 5.8)
-	_turns = by_tier(4, 5, 7)
 	c = arena(arena_size())
 	pony_to(c, 3.5)
 	var to_p := (player.global_position - c) * Vector3(1, 0, 1)
@@ -140,7 +140,7 @@ func step(delta: float, dist: float) -> void:
 				n.global_position = (g["at"] as Vector3) + Vector3(0, 2.4 * sin(u * PI * 0.62), 0)
 				n.rotation.y += delta * 14.0
 				if u >= 1.0:
-					if k == _last and bird_st == &"none":
+					if (k == _last or got == 1 and not _raided) and bird_st in [&"none", &"drop"]:
 						_thief(k)
 					else:
 						_mine(k)
@@ -184,6 +184,9 @@ func step(delta: float, dist: float) -> void:
 
 ## The one that is dug up last.
 var _last := -1
+## The one in its beak; and it has been once.
+var _prize := 0
+var _raided := false
 
 
 func can_act() -> bool:
@@ -244,6 +247,9 @@ func _mine(k: int) -> void:
 
 func _thief(k: int) -> void:
 	gems[k]["st"] = &"stolen"
+	_prize = k
+	# The first time it is only trying it on; the second it means to keep it.
+	_turns = 0 if eased else (by_tier(4, 5, 7) if k == _last else by_tier(1, 2, 2))
 	bird_st = &"swoop"
 	bird_t = 0.0
 	bird.visible = true
@@ -263,7 +269,7 @@ func _fly(delta: float) -> void:
 	if bird_st == &"none":
 		return
 	bird_t += delta
-	var n := gems[_last]["node"] as Node3D
+	var n := gems[_prize]["node"] as Node3D
 	var was := bird.global_position
 	match bird_st:
 		&"swoop":
@@ -276,7 +282,8 @@ func _fly(delta: float) -> void:
 				scene_cue(&"chirps", -2.0, 0.7)
 				pony_act(&"startle")
 				show_mood(&"angry", 2.0)
-				say("That bird has my gem! After it!")
+				say("It's BACK! My gem! After it!" if _raided else "That bird has my gem! After it!")
+				_raided = true
 		&"round":
 			# Round the meadow, low, and it does not care to be cut off: it doubles back.
 			var flap_r := bird_r + 0.7 * sin(bird_t * 1.3)
@@ -302,8 +309,8 @@ func _fly(delta: float) -> void:
 				bird_t = 0.0
 				bird_cue.visible = false
 				scene_cue(&"bonk", -5.0, 1.4)
-				burst(bird.global_position, COLORS[_last], 14, 0.2)
-				_mine(_last)
+				burst(bird.global_position, COLORS[_prize], 14, 0.2)
+				_mine(_prize)
 				bird_from = bird.global_position
 		&"drop":
 			# Well! Off it goes, empty-beaked.
@@ -312,7 +319,6 @@ func _fly(delta: float) -> void:
 			if bird_t > 2.0:
 				bird.visible = false
 				bird_st = &"none"
-				_last = -2
 				return
 	var way := bird.global_position - was
 	if way.length() > 0.003:
@@ -322,7 +328,7 @@ func _fly(delta: float) -> void:
 		n.rotation.y += delta * 5.0
 		bird_cue.global_position = on_ground(bird.global_position)
 		if int(bird_t / 0.18) != int((bird_t - delta) / 0.18):
-			glint(n.global_position, COLORS[_last])
+			glint(n.global_position, COLORS[_prize])
 
 
 ## How many times it doubles back before you have it.
@@ -348,8 +354,6 @@ func reset_round() -> void:
 			(g["cue"] as Node3D).visible = true
 	got = 0
 	_last = -1
-	if bird_st == &"none":
-		_turns = 0
 
 
 func make_easier() -> void:

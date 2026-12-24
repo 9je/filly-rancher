@@ -261,6 +261,8 @@ var _over := Vector3.INF
 
 ## She makes for her next gate; true as she goes through the last.
 func _she_runs(delta: float, speed: float) -> bool:
+	if phase == &"play":
+		return _she_races(delta, speed)
 	pony_to(gates[her_next] + _on(her_next) * 0.8, speed)
 	_stuck = _stuck + delta if _was.distance_to(pony.global_position) < speed * delta * 0.25 else 0.0
 	_was = pony.global_position
@@ -274,6 +276,39 @@ func _she_runs(delta: float, speed: float) -> bool:
 			_wave(her_next)
 		her_next += 1
 		return her_next >= GATES
+	return false
+
+
+## Racing you, she keeps the speed she is given (2026-12-24: left to her own legs she swung wide round every gate and stood
+## against its posts, and was 60 m behind at the end of a race she was said to be in front in). Her place runs on along
+## the outside of the gates, and she gallops with it.
+var _place := Vector3.INF
+
+
+func _lane(i: int) -> Vector3:
+	return gates[i] + ((gates[i] - c) * Vector3(1, 0, 1)).normalized() * 0.9
+
+
+func _she_races(delta: float, speed: float) -> bool:
+	if _place == Vector3.INF:
+		_place = pony.global_position
+	var left := speed * delta
+	while left > 0.0:
+		var way := (_lane(her_next) - _place) * Vector3(1, 0, 1)
+		if way.length() > left:
+			_place += way.normalized() * left
+			break
+		left -= way.length()
+		_place += way
+		her_next += 1
+		if her_next >= GATES:
+			if her_lap + 1 >= laps:
+				return true
+			her_lap += 1
+			her_next = 0
+	pony.call("dash_to", _place + (_lane(her_next) - _place).normalized() * 2.5, speed)
+	var at := pony.global_position.lerp(_place, 1.0 - exp(-9.0 * delta))
+	pony.global_position = Vector3(at.x, pony.global_position.y, at.z)
 	return false
 
 
@@ -298,6 +333,7 @@ func _line_up() -> void:
 	lap = 0
 	her_lap = 0
 	hold = head_start
+	_place = Vector3.INF
 	_led = false
 	for i in GATES - 1:
 		_shine(i)
@@ -363,13 +399,14 @@ func step(delta: float, _dist: float) -> void:
 			scene_cue(&"whoosh_by", -4.0, 1.2)
 		return
 	# A RACE YOU SEE (2026-12-24: she ran just behind you the whole way, and in no picture of it was there a Rainbow Dash):
-	# half a length in front till the last lap, and over that lap you come up on her and past, if you run well. No
-	# slower than floor_speed, so dawdling loses it.
+	# she comes past you like the wind on the first lap, stays half a length in front till the last, and over that one
+	# you come up on her and past, if you run well. No slower than floor_speed, so dawdling loses it.
 	_top = clampf(maxf(_top, player_speed()), 5.2, 8.0)
 	var gap := _run_of(lap * GATES + next, player.global_position) - _run_of(her_lap * GATES + her_next, pony.global_position)
 	var share: float = by_tier(0.87, 0.91, 0.95) + (0.04 if lap + 1 == laps else 0.0) - (0.12 if eased else 0.0)
 	var place := -2.8 if lap + 1 < laps else lerpf(-2.8, 1.6, clampf((next + 1.0) / GATES, 0.0, 1.0))
-	her_speed = clampf(_top * share + (gap - place) * 0.6, floor_speed * (0.8 if eased else 1.0), _top)
+	her_speed = clampf(_top * share + (gap - place) * 0.6, floor_speed * (0.8 if eased else 1.0), _top * (1.35 if lap + 1 < laps else 1.0))
+	speed_boost = 1.35 if lap + 1 < laps else 1.0
 	if gap < -4.0 and not _led:
 		_led = true
 		if misses < 2:
@@ -378,10 +415,6 @@ func step(delta: float, _dist: float) -> void:
 	elif gap > -1.5:
 		_led = false
 	if _she_runs(delta, her_speed):
-		if her_lap + 1 < laps:
-			her_lap += 1
-			her_next = 0
-			return
 		if misses < 2:
 			say("Too slow! Again!")
 		pony_act(&"laugh")
