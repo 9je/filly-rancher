@@ -153,6 +153,17 @@ func join(i: int) -> void:
 		joined += 1
 
 
+## The last clump in lets go and goes home to its table. (Only the last: the others keep their places.)
+func leave(i: int) -> void:
+	if not _in.has(i) or _in.keys()[-1] != i:
+		return
+	_in.erase(i)
+	joined -= _clumps[i].y
+	for k in _clumps[i].y:
+		var c := _mm.get_instance_custom_data(_clumps[i].x + k)
+		_mm.set_instance_custom_data(_clumps[i].x + k, Color(0, 0, c.b, -1.0))
+
+
 func has_joined(i: int) -> bool:
 	return _in.has(i)
 

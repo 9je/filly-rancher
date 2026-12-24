@@ -1,0 +1,130 @@
+extends GutTest
+## Swarm of the Century (world/swarm.gd), Pinkie sent: the whole of it on a flat field, the way a player does it.
+const SwarmScript := preload("res://world/swarm.gd")
+const WorldStateScript := preload("res://systems/world_state.gd")
+
+
+class Tale:
+	var flags := {}
+	func has_flag(f: String) -> bool:
+		return flags.has(f)
+	func set_flag(f: String) -> void:
+		flags[f] = true
+
+
+class State:
+	var story := Tale.new()
+
+
+class Home extends Node3D:
+	var _game_state := State.new()
+	func _delivered_named_ids() -> Array:
+		return ["pinkiepie"]
+
+
+class You extends CharacterBody3D:
+	func is_floor() -> bool:
+		return true
+
+
+var home: Home
+var you: CharacterBody3D
+var s: Node3D
+
+
+func before_each() -> void:
+	home = Home.new()
+	add_child_autofree(home)
+	var floor_ := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	floor_.add_child(shape)
+	home.add_child(floor_)
+	you = CharacterBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = SphereShape3D.new()
+	c.position.y = 0.5
+	you.add_child(c)
+	home.add_child(you)
+	s = SwarmScript.new()
+	home.add_child(s)
+	s.call("setup", home, you, func(_x: float, _z: float) -> float: return 0.0)
+
+
+func _settle(at: Vector3) -> void:
+	you.global_position = at
+	you.velocity = Vector3.DOWN
+	you.move_and_slide()
+
+
+func _to(at: Vector3, speed: float) -> void:
+	var guard := 0
+	while Vector2(you.global_position.x - at.x, you.global_position.z - at.z).length() > 0.6 and s.get("state") == s.MARCH and guard < 3000:
+		guard += 1
+		var d := (at - you.global_position) * Vector3(1, 0, 1)
+		you.velocity = d.normalized() * speed + Vector3.DOWN
+		var v := you.velocity
+		you.move_and_slide()
+		you.velocity = v
+		s.call("_physics_process", 1.0 / 30.0)
+		s.call("_process", 1.0 / 30.0)
+		you.global_position += d.normalized() * speed * (1.0 / 30.0 - 1.0 / 60.0)
+
+
+func test_not_before_its_day_and_not_at_night() -> void:
+	_settle(s.call("here"))
+	s.call("tick", WorldStateScript.Phase.DAY, 12)
+	assert_eq(s.get("state"), s.CLOSED)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 13)
+	assert_eq(s.get("state"), s.CLOSED)
+
+
+func test_the_whole_of_it_with_pinkie_gone() -> void:
+	var got := []
+	s.set("pay", func(n: int) -> void: got.append(n))
+	_settle(s.call("here"))
+	s.call("tick", WorldStateScript.Phase.DAY, 13)
+	assert_eq(s.get("state"), s.WAIT)
+	s.call("tick", WorldStateScript.Phase.DAY, 13)
+	assert_eq(s.get("state"), s.MARCH)
+	assert_true(home._game_state.story.has_flag("swarm_met"))
+	s.set_physics_process(false)
+	s.set_process(false)
+	for i in SwarmScript.LAID.size():
+		_to(s.call("next_at"), 5.2)
+		assert_ne(s.call("offer", you.global_position), "", "an instrument here")
+		assert_true(s.call("use"))
+		assert_eq((s.get("has") as Array).size(), i + 1)
+	assert_eq(s.get("slips"), 0, "nopony slips at a plain run")
+	var crowd: Node3D = s.get("crowd")
+	assert_eq(crowd.get("joined"), crowd.call("total"), "every one of them is in line")
+	# A sprint loses the last cloud, and going by it brings it back.
+	var last: int = crowd.call("last")
+	_to(you.global_position + Vector3(30, 0, 0), 7.8)
+	assert_gt(s.get("slips"), 0)
+	assert_false(crowd.call("has_joined", last))
+	_to(s.call("_g", SwarmScript.LAID[last].at), 5.2)
+	assert_true(crowd.call("has_joined", last), "it falls in again")
+	s.set_process(true)
+	_to(s.call("next_at"), 5.2)
+	assert_eq(s.get("state"), s.BUSY, "the end begins by itself")
+	Cinematic.shared(get_tree()).skip()
+	for i in 900:
+		if home._game_state.story.has_flag("swarm_done"):
+			break
+		await get_tree().process_frame
+	assert_true(home._game_state.story.has_flag("swarm_done"))
+	assert_eq(got, [SwarmScript.PAY])
+	assert_eq(s.get("state"), s.CLOSED)
+	s.call("tick", WorldStateScript.Phase.DAY, 14)
+	assert_eq(s.get("state"), s.HOME, "one asleep in a hat")
+
+
+func test_night_falls_on_half_a_line() -> void:
+	_settle(s.call("here"))
+	for i in 2:
+		s.call("tick", WorldStateScript.Phase.DAY, 13)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 13)
+	assert_eq(s.get("state"), s.CLOSED)
+	s.call("tick", WorldStateScript.Phase.DAY, 14)
+	assert_eq(s.get("state"), s.WAIT, "there again in the morning")
