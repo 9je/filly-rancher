@@ -1,17 +1,18 @@
 extends "res://char_games/char_game.gd"
 ## CHEERILEE: pop quiz, all pictures. She puts one up on her chalkboard, three stools hold three
-## answers; stand by the right one and press E. Four questions, each its own kind:
+## answers; stand by the right one and press E. Five questions, each its own kind:
 ##   the same    an apple on the board, and one of the three is an apple
 ##   its shadow  only the dark shape of it is up there
 ##   how many    two flowers on the board: which stool has two?
 ##   remember    you see all three, presents drop over them, and only then does she ask
+##   mixed up    the same, and then the presents change places: keep your eye on them
 ## Right: a gold star along the board, and her pupils (two hens and a bunny) hop. Wrong: that one
 ## wobbles and she shakes her head (soft miss), same question.
 ## SHOW: she puts up an apple, trots to the apple, taps it, a gold star.
 ## (2026-12-22: it was the first kind, three times.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const QUIZ: Array[StringName] = [&"same", &"shadow", &"count", &"memory"]
+const QUIZ: Array[StringName] = [&"same", &"shadow", &"count", &"memory", &"mixed"]
 const PEEK := 2.0
 const KINDS: Array[StringName] = [&"apple", &"cloud", &"rock", &"flower"]
 
@@ -33,6 +34,12 @@ var _shown := 0
 var question := -1
 var lids: Array[Node3D] = []
 var peek := 0.0
+## The presents changing places: how many times to go, how far through this one, which two.
+var mixes := 0
+var mix_t := 0.0
+var mix_a := 0
+var mix_b := 1
+const MIX := 0.55
 ## Right, and the star going up: the next question after it.
 var _then := 0.0
 var pupils: Array[Node3D] = []
@@ -59,7 +66,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 7.0
-	timeout = 30.0
+	timeout = 40.0
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	her_spot = pony.global_position if pony != null else Vector3.ZERO
@@ -128,6 +135,8 @@ func step(delta: float, _dist: float) -> void:
 		peek -= delta
 		if peek <= 0.0:
 			_cover()
+	if mixes > 0:
+		_mix(delta)
 	var still := question >= 0 and QUIZ[question] == &"count"
 	if shown != null and not still:
 		shown.rotation.y += delta * 1.2
@@ -141,7 +150,7 @@ func step(delta: float, _dist: float) -> void:
 func can_act() -> bool:
 	if not _set_up:
 		return false
-	return cool <= 0.0 and _then <= 0.0 and peek <= 0.0 and _on_pad() >= 0
+	return cool <= 0.0 and _then <= 0.0 and peek <= 0.0 and mixes <= 0 and _on_pad() >= 0
 
 
 func act() -> void:
@@ -169,7 +178,9 @@ func act() -> void:
 
 ## (Forgot which? All three again.)
 func reset_round() -> void:
-	if QUIZ[question] == &"memory":
+	if QUIZ[question] == &"memory" or QUIZ[question] == &"mixed":
+		if QUIZ[question] == &"mixed":
+			shown.visible = false
 		for i in 3:
 			_uncover(i)
 		lids.clear()
@@ -235,7 +246,7 @@ func _ask(kind: StringName) -> void:
 	shown.scale = Vector3(1.6, 1.6, 1.6)
 	if q == &"shadow":
 		tint(shown, Color(0.05, 0.04, 0.12), 0.0)
-	elif q == &"memory":
+	elif q == &"memory" or q == &"mixed":
 		shown.visible = false
 		peek = PEEK
 	var others: Array[StringName] = []
@@ -302,10 +313,57 @@ func _cover() -> void:
 		tw.tween_property(l, "global_position", pads[i] + Vector3(0, 0.62, 0), 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_callback(it.hide)
 	sound(&"delivery_thud", board_at)
+	cool = 0.5
+	if QUIZ[question] == &"mixed":
+		mixes = by_tier(3, 4, 5)
+		mix_t = -0.45
+		return
+	_put_up()
+
+
+## Now she asks.
+func _put_up() -> void:
 	shown.visible = true
 	shown.scale = Vector3.ONE * 0.2
 	shown.create_tween().tween_property(shown, "scale", Vector3.ONE * 1.6, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.25)
-	cool = 0.5
+
+
+## Two of the presents go round each other, what is under them with them.
+func _mix(delta: float) -> void:
+	var was := mix_t
+	mix_t += delta
+	if mix_t < 0.0:
+		return
+	if was < 0.0 or was == 0.0:
+		mix_a = randi() % 3
+		mix_b = (mix_a + 1 + randi() % 2) % 3
+		scene_cue(&"spin_swish", -7.0, 1.2)
+	var len := MIX * (1.3 if eased else 1.0)
+	var k := smoothstep(0.0, 1.0, clampf(mix_t / len, 0.0, 1.0))
+	var mid := pads[mix_a].lerp(pads[mix_b], 0.5)
+	for pair: Array in [[mix_a, 1.0], [mix_b, -1.0]]:
+		var off := (pads[pair[0]] - mid).rotated(Vector3.UP, PI * k)
+		# (Wide of the third one, in front and behind.)
+		lids[pair[0]].global_position = on_ground(mid + off) + Vector3(0, 0.62 + 0.25 * sin(k * PI), 0)
+	if mix_t < len:
+		return
+	for l: Array in [lids, pad_items, pad_kind]:
+		var x: Variant = l[mix_a]
+		l[mix_a] = l[mix_b]
+		l[mix_b] = x
+	if right == mix_a:
+		right = mix_b
+	elif right == mix_b:
+		right = mix_a
+	for i in 3:
+		lids[i].global_position = pads[i] + Vector3(0, 0.62, 0)
+		pad_items[i].global_position = pads[i] + Vector3(0, 1.05, 0)
+	sound(&"hoof_wood", pads[mix_a])
+	mix_t = 0.0
+	mixes -= 1
+	if mixes <= 0:
+		_put_up()
+		cool = 0.35
 
 
 func _uncover(i: int) -> void:
@@ -318,7 +376,7 @@ func _uncover(i: int) -> void:
 ## A gold star appears in the row along the top of the board.
 func _star() -> void:
 	var s := _star_mesh()
-	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.35)
+	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.28)
 	stars += 1
 	sound(&"sparkle", board_at)
 	for p in pupils:
