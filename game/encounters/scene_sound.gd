@@ -57,6 +57,9 @@ const CUES := {
 	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
 	# The valley losing a patch of its color (world/gray_valley.gd; tools/synth/gray_sfx.py).
 	&"color_drain": {"path": "gray/color_drain.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	# Sunny Acres' five notes, and the same five when the spring is running down (tools/synth/acres_tune.py).
+	&"acres_tune": {"path": "sight/acres_tune.wav", "bus": BUS_EFFECTS, "db": -5.0, "loop": false},
+	&"acres_low": {"path": "sight/acres_low.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
 	# The two other ways into the factory (world/sight_invited.gd, sight_broke_in.gd; tools/synth/sight_sfx.py).
 	&"parade": {"path": "sight/parade.ogg", "bus": BUS_MUSIC, "db": -2.0, "loop": true},
 	&"fanfare": {"path": "sight/fanfare.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},

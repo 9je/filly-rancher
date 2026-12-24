@@ -283,14 +283,15 @@ def _():
     for z in (-.55, .55):
         p.beam("gun_l", (1.45, 1.02, z), (5.7, .22, z), .1, .34, .03)
     p.beam("gun_d", (1.45, .82, 0), (5.7, .04, 0), .08, 1.1, .02)
-    # The crown: a great red casting with a brass belt, a heart in the middle of it.
+    # The crown: a great red casting with a brass belt, their smiling sun in the middle of it.
     p.box("maroon", (8.0, 2.1, 5.1), (0, 9.35, 0), bevel=.42, seg=3)
     p.box("gun_d", (8.16, .3, 5.26), (0, 8.42, 0), bevel=.1)
     p.box("gold_d", (8.1, .16, 5.2), (0, 10.0, 0), bevel=.06)
     for f in (-1, 1):
         p.disc("gun_d", .98, .14, (0, 9.25, f * 2.52), (90 * f, 0, 0), 26, .04)
         p.ring("gold", .95, .09, (0, 9.25, f * 2.66), (90, 0, 0), 26, 7)
-        p.plate("sun", heart_pts(.86, 20), .14, (0, 9.25, f * 2.7), (0, 0 if f > 0 else 180, 0), bevel=.05)
+        # Their sun, smiling down on it.
+        sunface(p, (0, 9.25, f * 2.68), 1.12, (0, 0 if f > 0 else 180, 0))
         for s in (-1, 1):
             for k in range(3):
                 _bolt(p, (s * (1.7 + .75 * k), 9.4, f * 2.56), .13, (90 * f, 0, 0), "gold")

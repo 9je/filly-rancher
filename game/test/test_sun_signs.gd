@@ -1,0 +1,28 @@
+extends GutTest
+## THEIR SUN, WHEREVER IT TURNS UP (world/sun_signs.gd).
+
+const Signs := preload("res://world/sun_signs.gd")
+const Props := preload("res://world/game_props.gd")
+
+
+func test_you_have_to_look_at_it() -> void:
+	var eye := Transform3D(Basis.IDENTITY, Vector3.ZERO)
+	assert_true(Signs.looked_at(eye, Vector3(0, 0, -12)))
+	assert_false(Signs.looked_at(eye, Vector3(0, 0, 12)), "behind you")
+	assert_false(Signs.looked_at(eye, Vector3(12, 0, -4)), "off to the side")
+	assert_false(Signs.looked_at(eye, Vector3(0, 0, -60)), "too far")
+
+
+func test_the_props_with_a_sun_say_so() -> void:
+	for id: StringName in [&"ap_tank", &"bch_pipe"]:
+		var n := Props.make(id)
+		add_child_autofree(n)
+		assert_true(n.is_in_group(&"acres_suns"), id)
+	var plain := Props.make(&"ap_box")
+	add_child_autofree(plain)
+	assert_false(plain.is_in_group(&"acres_suns"))
+
+
+func test_both_tunes_are_there() -> void:
+	for cue: StringName in [&"acres_tune", &"acres_low"]:
+		assert_true(ResourceLoader.exists(SceneSound.ROOT + String(SceneSound.CUES[cue].path)), cue)

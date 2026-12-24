@@ -143,6 +143,8 @@ func run_on() -> Dictionary:
 func out() -> Dictionary:
 	return {"from": w(Vector3(2.7, 2.3, 64.6)), "to": w(Vector3(1.9, 2.1, 64.2)), "look": w(Vector3(0, 1.65, 62.8)), "time": 4.4, "fov": 38.0,
 		"call": func() -> void:
+			# The tune off the front door, slower.
+			SceneSound.play(fs.ranch, &"acres_low")
 			for r: Node3D in fs.works.get("_riders"):
 				r.scale = Vector3.ONE * 0.001
 			_out = her_jar(1.9)

@@ -2424,6 +2424,13 @@ def _():
     return [p]
 
 
+def small_sun(p, at, r, rot=(0, 0, 0)):
+    """The sun of Sunny Acres small enough for a tag: as thin as it is small."""
+    q = Part("t")
+    sunface(q, (0, 0, 0), 1.0)
+    p.add(q.v, q.f, [q.mats[i] for i in q.m], xf(at, rot, (r, r, r * 1.3)))
+
+
 @model("home_tag")
 def _():
     """The sunny card Sunny Acres ties on every pony it places: a luggage label with a heart on it
@@ -2433,7 +2440,8 @@ def _():
     p.plate("gold", card, .034, bevel=.01)
     p.plate("paper", [(x * .86, y * .88) for x, y in card], .04, bevel=.006)
     for z, turn in ((.024, 0), (-.024, 180)):
-        p.plate("red", heart_pts(.105), .022, (0, -.045, z), (0, turn, 0), bevel=.01)
+        # The sun that is on everything of theirs (owner 2026-12-24: nopony knew whose sun it was).
+        small_sun(p, (0, -.05, z), .135, (0, turn, 0))
     p.ring("gold_d", .032, .011, (0, .165, .024), (90, 0, 0), 12, 5)
     for sx in (-1, 1):
         p.tube("red", [(0, .165, .028), (sx * .05, .27, .02), (sx * .14, .44, -.05), (sx * .2, .56, -.16)], .012, 6, 3)
@@ -3334,7 +3342,7 @@ def _():
     k = .42
     q.plate("gold", [(x * k, y * k) for x, y in card], .016, bevel=.004)
     q.plate("paper", [(x * k * .86, y * k * .88) for x, y in card], .019, bevel=.003)
-    q.plate("red", heart_pts(.105 * k), .010, (0, -.045 * k, .010), bevel=.004)
+    small_sun(q, (0, -.05 * k, .010), .135 * k)
     q.ring("gold_d", .014, .005, (0, .165 * k, .011), (90, 0, 0), 12, 5)
     M = Matrix.Translation(Vector((.055, .195, .176))) @ Matrix.Rotation(math.radians(-7), 4, "Z")
     p.add(q.v, q.f, [q.mats[i] for i in q.m], M)

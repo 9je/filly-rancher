@@ -2660,6 +2660,19 @@ func heist_board() -> Node3D:
 	return _heist
 
 
+## THEIR SUN, WHEREVER IT TURNS UP (world/sun_signs.gd).
+const SunSignsScript := preload("res://world/sun_signs.gd")
+var _sun_signs: Node = null
+
+
+func sun_signs() -> Node:
+	if _sun_signs == null and player != null and _game_state != null:
+		_sun_signs = SunSignsScript.new()
+		add_child(_sun_signs)
+		_sun_signs.call("setup", self, player)
+	return _sun_signs
+
+
 ## WHAT THE BITS BUY (world/gold_ranch.gd): the Steward's gold paint.
 const GoldRanchScript := preload("res://world/gold_ranch.gd")
 var _gold: Node3D = null
@@ -4762,6 +4775,7 @@ func deliver_pony(uid: StringName) -> Dictionary:
 		# pony lingers and animates before it goes; it should pop to coins"). The walk to the
 		# crate made a big run slow to watch and slower to sell.
 		_poof_to_coins(body)
+		SceneSound.play(self, &"acres_tune", -8.0)
 
 	var data: PonyData = inst.data()
 	var rarity: int = data.rarity if data != null else PonyDataScript.Rarity.COMMON
@@ -7773,6 +7787,9 @@ static func group_thousands(n: int) -> String:
 
 
 func _toast(text: String) -> void:
+	# (Nopony hears the mailbox from inside the works.)
+	if text == MAIL_ARRIVED and in_factory():
+		return
 	var hud := get_node_or_null(^"HUD")
 	if hud != null and hud.has_method("toast"):
 		hud.toast(text)
@@ -12044,7 +12061,7 @@ const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"de
 	&"cloudsdale", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
 	&"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"heist_board"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"heist_board"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
