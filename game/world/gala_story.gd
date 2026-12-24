@@ -9,7 +9,9 @@ extends Node3D
 ##
 ## State is in the story: flags gala_met (been), gala_hall, gala_ball (those rooms are behind you),
 ## gala_done (the first evening is over), gala_luna, gala_hers (Moondancer is yours), gala_sunset (they
-## have met); vars gala_day (the last evening), gala_n (how many), gala_gifts.
+## have met), gala_dab or gala_jar (what became of the color: gala_box.gd), gala_dark (gala_dark.gd), gala_sat
+## (gala_sitting.gd); vars gala_day (the last evening), gala_n (how many), gala_gifts, gala_told (she has said when),
+## gala_hue (what was in the jar).
 
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -17,6 +19,9 @@ const Folk := preload("res://world/gala_folk.gd")
 const Crowd := preload("res://world/gala_crowd.gd")
 const MannersScript := preload("res://world/gala_manners.gd")
 const CakeScript := preload("res://world/gala_cake.gd")
+const BoxScript := preload("res://world/gala_box.gd")
+const DarkScript := preload("res://world/gala_dark.gd")
+const SittingScript := preload("res://world/gala_sitting.gd")
 const SightWays := preload("res://world/sight_ways.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
@@ -24,7 +29,7 @@ const HER := &"moondancer"
 const SUNSET := &"sunsetshimmer"
 ## Whose the invitation is: the first of them who has not been sent.
 const HOSTS: Array[StringName] = [&"rarity", &"cocopommel", &"lyra"]
-const FROM_DAY := 6
+const FROM_DAY := 14
 const EVERY := 3
 const DUSK := 2
 const BEAT := 0.6
@@ -48,6 +53,9 @@ var player: CharacterBody3D
 var crowd: Node3D
 var manners: Node3D
 var cake: Node3D
+var box: BoxScript
+var lamps: DarkScript
+var sitting: SittingScript
 var guide: StageActor
 var her: StageActor
 var prince: StageActor
@@ -55,11 +63,11 @@ var dame: StageActor
 var celestia: StageActor
 var luna: StageActor
 var guards: Array[StageActor] = []
-## "", ride, court, door, hall, ball, dance, garden, after, home
+## "", ride, court, door, hall, ball, dance, garden, box, dark, sit, after, home
 var mode := ""
 var card: String:
 	get:
-		return "A gold coach, on the mail road" if sunset == null else "She is watching the road"
+		return "The gala, on the mail road" if sunset == null or not flag("gala_done") else "She is watching the road"
 var falls := 0
 var _busy := false
 var _day := 0
@@ -159,6 +167,11 @@ static func tonight(day: int, phase: int, last: int) -> bool:
 	return day >= FROM_DAY and phase >= DUSK and (last < 0 or day - last >= EVERY)
 
 
+## The first evening of it she is on the road from the morning on, to tell you when.
+static func early(day: int, phase: int, met: bool) -> bool:
+	return day >= FROM_DAY and phase < DUSK and not met
+
+
 func tick(phase: int, day: int) -> void:
 	_day = day
 	_phase = phase
@@ -168,13 +181,92 @@ func tick(phase: int, day: int) -> void:
 	var stands := coach != null and coach.visible
 	var here := tonight(day, phase, int(val("gala_day", -1)))
 	var far := _far(_road(0.0, 0.0))
-	if here and not stands and far > 16.0 and not _taken():
-		_wait_by_the_road()
+	if here and not stands and not _taken():
+		_comes(far)
 	elif stands and not here and far > 20.0:
 		_drive_off()
+	elif not stands and not here:
+		_tells(early(day, phase, flag("gala_met")) and not _taken(), far)
 	if flag("gala_done") and not flag("gala_hers") and not Cinematic.is_playing():
 		_give_her()
 	_two_of_them()
+	_words()
+
+
+## By day: there she is where the coach will be, and once she has said so and you have gone on, she goes too.
+func _tells(on: bool, far: float) -> void:
+	var there := guide != null and guide.visible
+	var told := int(val("gala_told", -1)) == _day
+	if on and not there and not told and far > 16.0:
+		_guide_out(&"ga_tiara")
+	elif there and (not on or told) and far > 24.0:
+		guide.visible = false
+		_back()
+
+
+const COMES := 34.0
+var _rolling := false
+## The coach. If you are standing about for it you see it come; else you hear it, wherever you are.
+func _comes(far: float) -> void:
+	_wait_by_the_road()
+	_said.erase("road")
+	snd("bell", _road(0.0, 0.0, 3.0), 4.0, 90.0)
+	if again():
+		hint("The gold coach is back")
+	var c: Node3D = place.get("coach")
+	if far > 60.0:
+		return
+	_rolling = true
+	var from := _road(-COMES, 0.0)
+	c.global_position = from
+	place.call("_solid_coach", false)
+	place.set("speed", 6.0)
+	snd("coach", from, 0.0, 18.0)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		var p := _road(-COMES * (1.0 - k), 0.0)
+		place.set("speed", 6.0 * (1.0 - k) + 0.7)
+		# It gives way to whoever is in the road.
+		if _far(p) > 2.0:
+			c.global_position = p, 0.0, 1.0, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if _far(_road(0.0, 0.0)) < 2.4:
+			ranch.call("_place_player", _road(0.0, -4.4, 0.1), yaw_to(_road(0.0, -4.4), _road(0.0, 0.0)))
+		c.global_position = _road(0.0, 0.0)
+		place.set("speed", 0.0)
+		place.call("_solid_coach", true)
+		_rolling = false)
+
+
+## What the two of them say about it, the days after: once a day each, to whoever is by.
+const WORDS := {
+	"rarity_dab": ["I've washed twice. It's still pink.", "She never asked who made it.", "I've gone off pink."],
+	"rarity_jar": ["Your window was lit all night.", "It's a very warm lamp.", "I've gone off pink."],
+	"moondancer_dab": ["You were gentle. They aren't.", "It wears off, you know.", "I still count out loud."],
+	"moondancer_jar": ["I can read by her.", "Nopony's asked about the lamp.", "Leave it on tonight."],
+}
+func _words() -> void:
+	if not flag("gala_done") or _day <= int(val("gala_day", _day)) or Cinematic.is_playing():
+		return
+	for x: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var p := x as Pony
+		if p == null or p.get_data() == null or p.is_stock() or not p.is_visible_in_tree():
+			continue
+		var id := String(p.get_data().id)
+		var list := word_list(id, flag("gala_jar"))
+		if list.is_empty() or int(val("gala_word_" + id, -1)) == _day or _far(p.global_position) > 6.0:
+			continue
+		var k := int(val("gala_words_" + id, 0))
+		if k >= list.size():
+			continue
+		set_val("gala_word_" + id, _day)
+		set_val("gala_words_" + id, k + 1)
+		Bark.pop(p, list[k], 3.0, StringName(id))
+		return
+
+
+static func word_list(id: String, jar: bool) -> Array:
+	return WORDS.get(id + ("_jar" if jar else "_dab"), [])
 
 
 ## One of the valley's own evenings is on in the same spot: tomorrow, then.
@@ -197,6 +289,12 @@ func _far(p: Vector3) -> float:
 func _wait_by_the_road() -> void:
 	place.call("stand_coach")
 	place.call("begin")
+	_guide_out()
+	_sunset_waits()
+
+
+## The one whose invitation it is, by the road.
+func _guide_out(_with := &"") -> void:
 	var id := guide_id()
 	if guide == null or guide.id != id:
 		if guide != null:
@@ -243,10 +341,14 @@ func _back() -> void:
 
 ## Where the story wants her, until she has been once.
 func lead() -> Node3D:
-	if sunset != null and not _busy:
+	if sunset != null and not _busy and flag("gala_done"):
 		return sunset
+	if flag("gala_met") or mode != "":
+		return null
 	var coach: Node3D = place.get("coach")
-	return coach if coach != null and coach.visible and not flag("gala_met") and mode == "" else null
+	if coach != null and coach.visible:
+		return coach
+	return guide if guide != null and guide.visible and int(val("gala_told", -1)) != _day else null
 
 
 func offer(from: Vector3) -> String:
@@ -254,13 +356,17 @@ func offer(from: Vector3) -> String:
 		return ""
 	if not bool(place.get("inside")):
 		var coach: Node3D = place.get("coach")
-		if mode == "" and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
+		if mode == "" and not _rolling and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
 			return "go to the gala"
 		return ""
 	match mode:
 		"ball":
 			if _partner != null and from.distance_to(_partner.global_position) < 3.4:
 				return "ask her to dance" if _partner != prince else "dance"
+		"box":
+			return box.offer(from)
+		"dark":
+			return lamps.offer(from)
 		"after":
 			if luna != null and luna.visible and from.distance_to(luna.global_position) < 5.6 and not _said.has("luna"):
 				return "stand with her"
@@ -279,8 +385,13 @@ func use() -> bool:
 			_with_luna()
 		"go home":
 			_leave()
-		_:
+		"":
 			return false
+		_:
+			if mode == "box":
+				box.use(player.global_position)
+			elif mode == "dark":
+				lamps.use(player.global_position)
 	return true
 
 
@@ -296,6 +407,15 @@ func pieces() -> Array[Callable]:
 	cake = CakeScript.new()
 	add_child(cake)
 	cake.call("setup", self, crowd, player)
+	box = BoxScript.new()
+	add_child(box)
+	box.setup(self, player)
+	lamps = DarkScript.new()
+	add_child(lamps)
+	lamps.setup(self, player)
+	sitting = SittingScript.new()
+	add_child(sitting)
+	sitting.setup(self, player)
 	var out: Array[Callable] = crowd.call("pieces")
 	out.append(func() -> void: prince = _stand_in("blueblood"))
 	out.append(func() -> void: dame = _stand_in("dame"))
@@ -461,10 +581,8 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float)
 	var at_ := Node3D.new()
 	c.add_child(at_)
 	at_.position = look
-	get_tree().create_timer(time + 5.0).timeout.connect(func() -> void:
-		for n: Node3D in [eye, at_]:
-			if is_instance_valid(n):
-				n.queue_free())
+	for n: Node3D in [eye, at_]:
+		n.create_tween().tween_callback(n.queue_free).set_delay(time + 5.0)
 	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at_, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0}
 
 
@@ -481,6 +599,10 @@ func _ride_out() -> void:
 	_aboard_all(true)
 	place.set("speed", 0.0)
 	var first := not again()
+	if sunset != null:
+		# She walks to where it will come in, and sits.
+		sunset.clip(&"walk")
+		sunset.face(_road(32.0, -4.0))
 	_letter = GameProps.make(&"ga_letter")
 	var c: Node3D = place.get("coach")
 	c.add_child(_letter)
@@ -524,7 +646,8 @@ func _ride_out() -> void:
 				snd("bell", place.call("at", 0, 60, 20), 2.0, 60.0)},
 		{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(-2.2, 3.5, 4.6), Vector3(-1.6, 3.3, 4.0), Vector3(0.4, 3.9, -8.0), 5.0, 60.0), "call": func() -> void:
 			if first:
-				say(guide, "canterlot", _or("Canterlot. Try not to breathe on it.", "Canterlot. Don't touch the white bits."))},
+				# What she wants of it.
+				say(guide, "made", "If the royal box asks who made it, say me.")},
 	])
 	await film(shots)
 	if _letter != null:
@@ -1106,7 +1229,17 @@ func _danced() -> void:
 					say(prince, "who", "I was magnificent. You were there."))},
 	]
 	if again():
-		await film(shots)
+		await film(shots, true)
+		hush(false)
+		match evening(int(val("gala_n", 0)), gray(), flag("gala_dark"), flag("gala_sat")):
+			"dark":
+				await lamps.play()
+			"sit":
+				await sitting.play()
+			_:
+				_you(1.4, -12.6, 0.0, -9.0)
+				_put(guide, 0.0, -9.6, 1.4, -12.6)
+		_no_lens()
 		_gift()
 		return
 	shots.append_array([
@@ -1120,6 +1253,13 @@ func _danced() -> void:
 	await film(shots, true)
 	hush(false)
 	_into_garden()
+
+
+## What there is after the dance, the evenings you are asked back.
+static func evening(n: int, dull: bool, dark: bool, sat: bool) -> String:
+	if dull or n < 1:
+		return ""
+	return "dark" if not dark else "sit" if not sat else ""
 
 
 ## Everypony loves the dress. Rarity made it herself, of thread she bought in town.
@@ -1306,6 +1446,7 @@ func _royal(tiers: int) -> void:
 	var hum := _loop("grace", her_at, -3.0)
 	var lock := _lock()
 	var tail: Array = []
+	var end: Array = []
 	if gray():
 		tail = [
 			face_shot(c, 1.7, 2.7, 4.0, func() -> void:
@@ -1333,25 +1474,36 @@ func _royal(tiers: int) -> void:
 			face_shot(c, 1.4, 1.9, 4.6, func() -> void:
 				c.express(&"shy", 0.4)
 				say(c, "thanks", "Thank you. I do mean it.")),
-			# One lock of it has gone gray. Somepony sees to it.
+			# One lock of it has gone gray, and there is a jar for that.
 			{"time": 4.8, "setup": func() -> Dictionary:
 				var p: Vector3 = c.face_point()
 				return {"from": p + Vector3(1.9, 0.5, 1.9), "to": p + Vector3(1.7, 0.45, 1.6), "look": p + Vector3(0.1, 0.1, -0.1), "fov": 34.0}, "call": func() -> void:
+					box.lay()
 					for m in lock:
 						m.material_override = Folk.gray_palette()
-					after(2.2, func() -> void:
-						snd("dab", c.global_position, 0.0)
-						for m in lock:
-							m.material_override = null)
-					after(2.6, func() -> void: snd("shine", c.global_position, -3.0))},
+					after(1.0, func() -> void: say(c, "reach", "Would you? I can never reach."))},
+			{"time": 4.0, "setup": func() -> Dictionary:
+				var p := box.jar_at()
+				return {"from": p + Vector3(1.3, 0.55, 1.9), "to": p + Vector3(1.0, 0.45, 1.5), "look": p + Vector3(0, 0.12, 0), "fov": 36.0}, "call": func() -> void:
+					hush(false)
+					c.body.rotation.x = 0.0
+					snd("jar", box.jar_at(), 0.0)
+					after(1.0, func() -> void: say(c, "purse", "There's a purse in it for you."))},
+		]
+		end = [
 			face_shot(her, 0.5, 2.1, 4.2, func() -> void:
 				her.express(&"worried", 0.4)
-				c.body.rotation.x = 0.0
+				_put(her, 3.7, bz + 5.8, 0.4, bz)
 				after(0.4, func() -> void: say(c, "her", "And Moondancer. We kept your place.") if not steward() else say(c, "herto", "Take Moondancer. You know where she goes."))),
 			{"from": place.call("at", 3.4, bz + 7.4, 2.4), "to": place.call("at", 4.0, bz + 8.4, 2.6), "look": place.call("at", 0.0, bz + 2.0, 2.0), "time": 4.4, "fov": 48.0, "call": func() -> void:
 				hush(false)
 				c.express(&"happy", 0.2)
 				say(c, "short", "Enjoy it. Evenings are so short.") if tiers < 5 else say(c, "whole", "And the cake, whole! What a gift.")},
+			face_shot(guide, -0.5, 2.0, 4.2, func() -> void:
+				# What she came for.
+				guide.express(&"happy", 0.0)
+				after(1.4, func() -> void: guide.express(&"sad", 0.8))
+				after(2.0, func() -> void: say(guide, "asked", "...She never asked who made it."))),
 		]
 	var shots: Array = [
 		{"from": place.call("at", -5.0, bz + 13.0, 3.0), "to": place.call("at", -1.6, bz + 10.4, 2.2), "look": place.call("at", 0.0, bz, 4.4), "look_to": place.call("at", 0.0, bz, 3.4), "time": 5.4, "fov": 56.0, "call": func() -> void:
@@ -1361,6 +1513,12 @@ func _royal(tiers: int) -> void:
 			Crowd.manner(guards[1], "down", 4.0)},
 	]
 	shots.append_array(tail)
+	if not gray():
+		await film(shots)
+		hush(false)
+		c.body.rotation.x = 0.0
+		await box.play()
+		shots = end
 	# And over there, all by herself, is somepony else.
 	var moon: Vector3 = luna.global_position
 	shots.append({"from": place.call("at", 15.6, GZ() - 0.8, 3.4), "to": place.call("at", 18.4, GZ() - 0.5, 2.9), "look": moon + Vector3(0, 1.8, 0), "time": 5.0, "fov": 44.0, "call": func() -> void:
@@ -1372,7 +1530,7 @@ func _royal(tiers: int) -> void:
 	hush(false)
 	c.body.rotation.x = 0.0
 	for m in lock:
-		m.material_override = Folk.gray_palette() if gray() else null
+		m.material_override = Folk.gray_palette() if gray() or flag("gala_jar") and not flag("gala_dab") else null
 	_after_box()
 
 
@@ -1570,14 +1728,17 @@ func _gift() -> void:
 	var had: int = val("gala_gifts", 0)
 	(ranch.get("_economy") as Object).call("grant", BITS)
 	hint("+%d bits" % BITS)
-	if had < GIFTS.size():
+	# Presents are for whoever is good about the color.
+	var short := flag("gala_jar")
+	if had < GIFTS.size() and not short:
 		set_val("gala_gifts", had + 1)
 		Decor.add(_story() as Story, GIFTS[had])
 	mode = "after"
-	_you(1.4, -12.6, 0.0, -9.0)
-	_put(guide, 0.0, -9.6, 1.4, -12.6)
 	_busy = false
-	bark(guide, "gift" if had < GIFTS.size() else "same", "They've sent something home for you." if had < GIFTS.size() else "Same again in three nights?")
+	if short:
+		bark(guide, "short", "No presents. They're one jar short.")
+	else:
+		bark(guide, "gift" if had < GIFTS.size() else "same", "They've sent something home for you." if had < GIFTS.size() else "Same again in three nights?")
 
 
 ## Lady Lampshade, and Lady Lampshade.
@@ -1710,6 +1871,14 @@ func _home() -> void:
 	_back()
 	if first:
 		(ranch.get("_economy") as Object).call("grant", BITS)
+		if flag("gala_dab"):
+			# Her purse.
+			(ranch.get("_economy") as Object).call("grant", BITS)
+		hint("+%d bits" % (BITS * 2 if flag("gala_dab") else BITS))
+	if flag("gala_jar"):
+		Decor.add(_story() as Story, &"gala_lamp")
+	if ranch.has_method("_build_decor"):
+		ranch.call("_build_decor")
 	if first and _sunset_may():
 		await _meeting(true)
 	_no_lens()
@@ -1742,9 +1911,22 @@ func _sunset_may() -> bool:
 	return _is_yours(SUNSET) and not _is_sent(SUNSET) and not flag("gala_sunset")
 
 
+## If she has seen the knot in the tag's string (the beach: beach_knot), she knows it was not lost, but untied. She
+## comes down to see the coach off, and sits where it will come in until it does.
+func _sunset_waits() -> void:
+	if again() or sunset != null or not flag("beach_knot") or not _sunset_may():
+		return
+	_away(SUNSET)
+	sunset = StageActor.spawn(self, SUNSET, _road(4.6, -3.4))
+	sunset.face(_road(0.0, -5.0))
+	sunset.clip(&"idle")
+
+
 ## If Sunset came to live here after that evening, or was not home for it: at dusk she is sitting by the
 ## mail road, where the coach comes in. She does not know why she does.
 func _two_of_them() -> void:
+	if not flag("gala_done"):
+		return
 	var may := flag("gala_hers") and _sunset_may() and _is_yours(HER) and _phase == DUSK and not Cinematic.is_playing()
 	if not may:
 		if sunset != null and not _busy:
@@ -1772,6 +1954,7 @@ func _meeting(off_the_coach: bool) -> void:
 	var at_sun := _road(32.0, -4.0)
 	var near := _road(28.6, -4.0)
 	var wide := _road(28.0, -4.0)
+	var knot := had and flag("beach_knot")
 	if off_the_coach:
 		_away(SUNSET)
 	if sunset == null:
@@ -1812,7 +1995,7 @@ func _meeting(off_the_coach: bool) -> void:
 		{"time": 5.4, "setup": func() -> Dictionary:
 			var p := tag.global_position if had else sunset.global_position + Vector3(0, 0.3, 0)
 			return {"from": p + side * 2.0 + Vector3(0, 0.95, 0), "to": p + side * 1.7 + Vector3(0, 0.8, 0), "look": p + Vector3(0, 0.1, 0), "fov": 38.0}, "call": func() -> void:
-				after(1.0, func() -> void: say(her, "balcony" if had else "sea", "I threw it off a balcony." if had else "I threw their tag in the sea."))},
+				after(1.0, func() -> void: say(her, "untied" if knot else "balcony" if had else "sea", "I untied it. So you'd know." if knot else "I threw it off a balcony." if had else "I threw their tag in the sea."))},
 		# She gets up; she walks the whole of the way.
 		{"from": near + side * 5.2 + Vector3(0, 1.5, 0), "to": near + side * 4.2 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.1, 0), "time": 6.4, "fov": 44.0, "call": func() -> void:
 			sunset.clip(&"walk")
@@ -1827,7 +2010,7 @@ func _meeting(off_the_coach: bool) -> void:
 					# Forehead to forehead.
 					Crowd.manner(a, "down", 14.0))},
 		{"from": near + side * 3.1 + Vector3(0, 1.45, 0), "to": near + side * 2.7 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.3, 0), "time": 5.0, "fov": 38.0, "call": func() -> void:
-			after(1.4, func() -> void: say(sunset, "late", "You're late."))},
+			after(1.4, func() -> void: say(sunset, "knew" if knot else "late", "I knew. You're late." if knot else "You're late."))},
 		{"from": near + side * 4.0 + Vector3(0, 1.7, 0), "to": near + side * 5.4 + Vector3(0, 3.4, 0), "look": near + Vector3(0, 1.3, 0), "time": 6.0, "fov": 52.0, "call": func() -> void:
 			after(0.8, func() -> void: say(her, "know", "I know."))},
 	])
@@ -1866,7 +2049,16 @@ func _process(delta: float) -> void:
 			if not _said.has("road"):
 				_said["road"] = true
 				guide.express(&"grin", 0.1)
-				bark(guide, "road", _or("There you are! Get in, get in!", "Quick, get in! It's tonight!"))
+				if (place.get("coach") as Node3D) == null or not (place.get("coach") as Node3D).visible:
+					# By day there is only when.
+					set_val("gala_told", _day)
+					bark(guide, "dusk", _or("Tonight, darling! Right here, at dusk.", "It's tonight! Right here, at dusk."))
+				else:
+					bark(guide, "road", _or("There you are! Get in, get in!", "Quick, get in! It's tonight!"))
+					if sunset != null and not again():
+						after(2.6, func() -> void:
+							if sunset != null and mode == "":
+								Bark.pop(sunset, "Second floor. By the window.", 3.4, SUNSET))
 		return
 	if _cam != null and bool(manners.get("on")) and not _cam.current and not Cinematic.is_playing():
 		_cam.make_current()
@@ -1875,6 +2067,12 @@ func _process(delta: float) -> void:
 	if _busy or Cinematic.is_playing():
 		return
 	match mode:
+		"box":
+			box.run(delta)
+		"dark":
+			lamps.run(delta)
+		"sit":
+			sitting.run(delta)
 		"court":
 			_court(delta)
 		"ball":

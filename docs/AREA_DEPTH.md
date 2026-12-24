@@ -85,5 +85,13 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - **Again.** (a) Teach Scootaloo to stand on a cloud. (b) Dash follows a pipe down.
 - **Carried on.** Dash's part of the heist is hers already; this is why she does it.
 
+## 6. Canterlot: *the jar* (built 2026-12-24)
+- **Want.** Rarity wants to be asked who made the gown. She never is.
+- **The turn.** The royal box thanks you, by number, and then asks for one small thing.
+- **Choice.** Dab her color on (a purse, presents), or walk out with it under your lampshade (a warm lamp by your house, and nothing else). Moondancer looks at your hat.
+- **Again.** Lamps out with Luna; the sitting, and the row it hangs in.
+- **Carried on.** Lamps go out at the heist. The lamp by the house is empty when the factory is dead. Sunset sees the coach off if you showed her the knot.
+- docs/AREA_CANTERLOT.md has all of it.
+
 ## How it gets built
 After v0.1.7 is out, one area at a time, the Everfree first, each in its own worktree and merged when it has been played through and looked at. Each is its own update. Before writing: check every point against what is in the game (docs/AREA_*.md, REVEAL.md, HEIST.md). A pony you sent never comes back, on any route.

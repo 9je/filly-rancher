@@ -926,6 +926,21 @@ func gala() -> float:
 	return _gala
 
 
+## Its lamps are out (world/gala_dark.gd): 1, and it is night there, and every star is up.
+var _gala_dark := 0.0
+const GALA_NIGHT := {KEY_LIGHT_COLOR: Color(0.70, 0.76, 1.0), KEY_LIGHT_ENERGY: 0.42, KEY_SKY_TOP: Color(0.05, 0.05, 0.26),
+	KEY_SKY_HORIZON: Color(0.30, 0.26, 0.62), KEY_AMBIENT_ENERGY: 0.26, KEY_AMBIENT_COLOR: Color(0.52, 0.54, 0.92)}
+
+
+func set_gala_dark(k: float) -> void:
+	_gala_dark = clampf(k, 0.0, 1.0)
+	_write_to_scene()
+
+
+func gala_dark() -> float:
+	return _gala_dark
+
+
 func _gala_sky() -> Dictionary:
 	var out := _current.duplicate()
 	for key: String in GALA:
@@ -937,6 +952,8 @@ func _gala_sky() -> Dictionary:
 			v = 52.0
 		elif _gala_room and key == KEY_LIGHT_ENERGY:
 			v = 0.74
+		if _gala_dark > 0.0 and GALA_NIGHT.has(key):
+			v = lerp(v, GALA_NIGHT[key], _gala_dark)
 		if out.has(key) and _gala < 1.0:
 			v = lerp(out[key], v, _gala) if out[key] is Color else lerpf(float(out[key]), float(v), _gala)
 		out[key] = v

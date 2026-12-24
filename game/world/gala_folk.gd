@@ -130,10 +130,166 @@ static func make(who: String, on: Node3D) -> Node3D:
 					put_on(body, &"ga_gown", Color(row[1]))
 					put_on(body, &"ga_bodice", Color(row[1]))
 				put_on(body, row[2], Color(row[1]) if row[1] != "" else Color.WHITE)
+	# Celestia's crown and mane, and Moondancer's things, come off or change by themselves.
+	if who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
+		one_cloth(body)
+	_spare(body)
 	var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if a != null:
+		for gait: StringName in [&"idle", &"walk", &"trot"]:
+			if a.has_animation(gait):
+				a.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.play(&"idle")
 	return body
+
+
+# --- cheap to draw ----------------------------------------------------------------------------------
+# Twelve guests, and each had on eleven pieces of cloth in as many colors: thirteen draws of gown to eight of pony, all
+# again in the shadows. ALL SHE HAS ON IS ONE PIECE now: one mesh hung on the bones it hangs from, its colors swatches
+# of one picture that everypony here shares.
+
+const SWATCHES := Vector2i(16, 16)
+const PX := 4
+static var _cloth: Array[ShaderMaterial] = [null, null]
+static var _swatch := {}
+static var _read := {}
+
+
+## The game's palette, and under it room for a hundred and twenty-eight colors of our own; and the same, gray.
+static func cloth(is_gray := false) -> ShaderMaterial:
+	var k := int(is_gray)
+	if _cloth[k] == null:
+		var src := StandardMaterial3D.new()
+		src.resource_name = "m_galacloth"
+		src.albedo_texture = _picture(is_gray)
+		_cloth[k] = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
+	return _cloth[k]
+
+
+static func _picture(is_gray: bool) -> ImageTexture:
+	var pal := (load(GameProps.DIR + "palette.png") as Texture2D).get_image()
+	if pal.is_compressed():
+		pal.decompress()
+	pal.convert(Image.FORMAT_RGBA8)
+	pal.clear_mipmaps()
+	var img := Image.create(SWATCHES.x * PX, SWATCHES.y * PX, false, Image.FORMAT_RGBA8)
+	img.blit_rect(pal, Rect2i(Vector2i.ZERO, pal.get_size()), Vector2i.ZERO)
+	for c: Color in _swatch:
+		var i: int = _swatch[c]
+		img.fill_rect(Rect2i(i % SWATCHES.x * PX, (SWATCHES.y / 2 + i / SWATCHES.x) * PX, PX, PX), c)
+	if is_gray:
+		for y in img.get_height():
+			for x in img.get_width():
+				img.set_pixel(x, y, dull(img.get_pixel(x, y)))
+	return ImageTexture.create_from_image(img)
+
+
+## Where that color is on the picture; a new one is painted on.
+static func _uv(c: Color) -> Vector2:
+	if not _swatch.has(c):
+		_swatch[c] = mini(_swatch.size(), SWATCHES.x * SWATCHES.y / 2 - 1)
+		for k in 2:
+			if _cloth[k] != null:
+				var t := _picture(k == 1)
+				_cloth[k].set_shader_parameter(&"albedo_texture", t)
+				if _cloth[k].next_pass != null:
+					(_cloth[k].next_pass as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+	var i: int = _swatch[c]
+	return Vector2(i % SWATCHES.x + 0.5, SWATCHES.y / 2.0 + i / SWATCHES.x + 0.5) / Vector2(SWATCHES)
+
+
+static func _arrays(mesh: Mesh, i: int) -> Array:
+	var key := "%s %d" % [mesh.resource_path, i]
+	if mesh.resource_path == "":
+		return mesh.surface_get_arrays(i)
+	if not _read.has(key):
+		_read[key] = mesh.surface_get_arrays(i)
+	return _read[key]
+
+
+## Everything she wears, taken off and put on again as one.
+static func one_cloth(body: Node3D) -> MeshInstance3D:
+	var sk := skeleton(body)
+	if sk == null:
+		return null
+	var at := PackedVector3Array()
+	var way := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var tris := PackedInt32Array()
+	var skin := Skin.new()
+	var shade := false
+	for n in sk.get_children():
+		var hung := n as BoneAttachment3D
+		if hung == null or not String(hung.name).begins_with("Wear_"):
+			continue
+		var bone := hung.bone_idx
+		var bind := skin.get_bind_count()
+		skin.add_named_bind(sk.get_bone_name(bone), sk.get_bone_global_rest(bone).affine_inverse())
+		for mi: MeshInstance3D in hung.find_children("*", "MeshInstance3D", true, false):
+			var xf := sk.get_bone_global_rest(bone) * Accessories._relative(hung, mi)
+			var turn := xf.basis.inverse().transposed()
+			shade = shade or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			for i in mi.mesh.get_surface_count():
+				var a := _arrays(mi.mesh, i)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				var m := mi.get_active_material(i)
+				var pal: bool = m != null and m.resource_name == "m_pal"
+				var tone := Vector2.ZERO
+				if not pal:
+					var c: Variant = (m as ShaderMaterial).get_shader_parameter(&"albedo") if m is ShaderMaterial else (m as BaseMaterial3D).albedo_color if m is BaseMaterial3D else Color.WHITE
+					tone = _uv(c if c is Color else Color.WHITE)
+				var from := at.size()
+				for k in v.size():
+					at.append(xf * v[k])
+					way.append((turn * nn[k]).normalized())
+					uv.append((a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[k] * Vector2(1.0, 0.5) if pal else tone)
+					bones.append_array([bind, 0, 0, 0])
+					weights.append_array([1.0, 0.0, 0.0, 0.0])
+				var idx: Variant = a[Mesh.ARRAY_INDEX]
+				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+					for j: int in idx:
+						tris.append(from + j)
+				else:
+					for j in v.size():
+						tris.append(from + j)
+		sk.remove_child(hung)
+		hung.queue_free()
+	if at.is_empty():
+		return null
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = at
+	all[Mesh.ARRAY_NORMAL] = way
+	all[Mesh.ARRAY_TEX_UV] = uv
+	all[Mesh.ARRAY_BONES] = bones
+	all[Mesh.ARRAY_WEIGHTS] = weights
+	all[Mesh.ARRAY_INDEX] = tris
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	var out := MeshInstance3D.new()
+	out.name = "Cloth"
+	out.mesh = mesh
+	out.skin = skin
+	sk.add_child(out)
+	out.skeleton = NodePath("..")
+	out.set_surface_override_material(0, cloth())
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
+## Nopony sees a tongue across a ballroom, nor an eyebrow's shadow.
+static func _spare(body: Node3D) -> void:
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var what := String(mi.name).to_lower()
+		if what.contains("tongue"):
+			mi.visibility_range_end = 9.0
+		elif what.contains("eyebrow"):
+			mi.visibility_range_end = 20.0
+		if what.contains("tongue") or what.contains("eyebrow") or what.contains("ears"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func build(look: PonyLook) -> Node3D:
@@ -152,6 +308,7 @@ static func actor(parent: Node, who: String, at: Vector3, yaw := 0.0) -> StageAc
 	a.body = make(who, a)
 	a.anim = a.body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	a.acting = PonyActing.attach(a.body)
+	a.life = StageActor.PonyLifeScript.attach(a.body, a, a.anim)
 	if who == "celestia":
 		a.scale = Vector3.ONE * 1.6
 	elif who == "luna":
@@ -205,6 +362,10 @@ static func gone(body: Node3D, look: Dictionary) -> void:
 			l[k] = dull(Color(l[k])).to_html(false)
 	PonyPaint.apply(body, PonyLook.from_stock(l))
 	wash(body, gray_palette())
+	var sk := skeleton(body)
+	var one := sk.get_node_or_null(^"Cloth") as MeshInstance3D if sk != null else null
+	if one != null:
+		one.set_surface_override_material(0, cloth(true))
 	for n in body.find_children("Wear_*", "Node3D", true, false):
 		if n.has_meta(&"tints"):
 			GameProps.tint(n, Color("c9c6d0"))

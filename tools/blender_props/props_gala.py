@@ -1543,3 +1543,80 @@ def _():
         return (.02 * math.sin(u * 9) * v, -.03 - v * .55, -.35 - u * .65)
     sheet(p, "grape_l", fn, 6, 4, .012, "gold")
     return [p]
+
+
+# --- the jar, the dark and the sitting (docs/AREA_DEPTH.md 6) ------------------------------------------
+
+@model("ga_cushion")
+def _():
+    """What a jar is brought in on: a gold stand to the chest, a plum cushion with tassels."""
+    p = Part("Stand")
+    p.lathe("gold_d", [(.30, 0), (.32, .06), (.14, .16), (.06, .24)], 14)
+    p.lathe("gold", [(.055, .22), (.05, .62), (.11, .70), (.07, .76), (.24, .86), (.26, .90), (0, .90)], 14)
+    p.puffs("grape", [((0, .96, 0), (.30, .10, .30))], 16, 9)
+    for i in range(4):
+        a = math.tau * (i + .5) / 4
+        x, z = math.sin(a) * .27, math.cos(a) * .27
+        p.ball("gold_l", .035, (x, .95, z), seg=7, rings=5)
+        p.lathe("gold", [(.012, 0), (.04, -.14), (0, -.13)], 7, (x, .94, z))
+    return [p]
+
+
+@model("ga_lampstand")
+def _():
+    """A turned table lamp's foot, .55 high, a ring on it to stand a jar in: with a shade over it, a lamp again."""
+    p = Part("Foot")
+    p.lathe("wood_d", [(.42, 0), (.44, .06), (.30, .12), (.12, .18)], 18)
+    p.lathe("wood", [(.11, .16), (.08, .22), (.16, .32), (.09, .42), (.20, .50), (.24, .52), (.24, .56), (0, .55)], 18)
+    p.ring("gold", .20, .025, (0, .56, 0), seg=20, rs=6)
+    for s in (-1, 1):
+        p.tube("gold", [(s * .20, .54, 0), (s * .30, .75, 0), (s * .25, 1.0, 0), (0, 1.10, 0)], (.018, .018), 6, 5)
+    return [p]
+
+
+@model("ga_taper")
+def _():
+    """The lamplighter's pole, 2.2 long, along -z from the origin and up: "Flame" is its own part."""
+    p = Part("Pole")
+    p.beam("wood_d", (0, 0, .5), (0, .9, -1.4), .045)
+    p.lathe("gold", [(.05, 0), (.07, .06), (.05, .14), (0, .14)], 9, (0, .88, -1.40), (0, 0, 0))
+    q = Part("Flame", pivot=(0, 1.04, -1.42))
+    q.lathe("lamp", [(0, 1.02), (.07, 1.09), (.05, 1.18), (0, 1.32)], 9, (0, 0, -1.42))
+    return [p, q]
+
+
+@model("ga_frame")
+def _():
+    """A gold frame for a wall, 1.5 by 1.9, back at z 0, its hook at the top; "Canvas" is a plain sheet to paint."""
+    p = Part("Frame")
+    for x, y, w, h in ((0, .95, 1.62, .16), (0, -.95, 1.62, .16), (-.75, 0, .16, 1.9), (.75, 0, .16, 1.9)):
+        p.box("gold", (w, h, .14), (x, y, .07), bevel=.05)
+    for x in (-.75, .75):
+        for y in (-.95, .95):
+            p.ball("gold_l", .12, (x, y, .13), seg=9, rings=6)
+    sun_disc(p, (0, 1.08, .10), .17, rays=10)
+    p.box("gold_d", (.74, .17, .05), (0, -1.16, .04), bevel=.02)
+    p.box("cream", (.62, .09, .02), (0, -1.16, .07), bevel=.005)
+    p.box("grape_d", (1.36, 1.76, .04), (0, 0, .02), bevel=0)
+    return [p]
+
+
+@model("ga_easel")
+def _():
+    """Three legs and a ledge, its back to you as you sit: the picture is on the far side."""
+    p = Part("Easel")
+    for s in (-1, 1):
+        p.beam("wood", (s * .62, 0, .0), (s * .10, 2.3, .0), .055)
+    p.beam("wood_d", (0, 0, .85), (0, 2.2, .06), .05)
+    p.beam("wood_d", (-.7, .82, -.02), (.7, .82, -.02), .07)
+    p.beam("wood_d", (-.34, 1.55, 0), (.34, 1.55, 0), .04)
+    return [p]
+
+
+@model("ga_stool")
+def _():
+    """A round velvet stool to sit for a picture on, .42 high."""
+    p = Part("Stool")
+    p.lathe("gold", [(.52, 0), (.54, .05), (.40, .10), (.36, .26), (.50, .30), (.50, .34)], 20)
+    p.puffs("grape", [((0, .36, 0), (.52, .08, .52))], 20, 8)
+    return [p]

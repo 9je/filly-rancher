@@ -62,6 +62,8 @@ func have() -> Dictionary:
 		d.party = int(_story().call("get_var", "heist_party", 1))
 	# The wolves of the deep Everfree (everfree_after.gd): one guard is not at his post tonight.
 	d["pack"] = bool(_story().call("has_flag", "wood_pack")) and not bool(_story().call("has_flag", "wood_sold"))
+	# Luna, if you put the palace's lamps out with her (gala_dark.gd): now and then one of theirs goes out.
+	d["moon"] = bool(_story().call("has_flag", "gala_dark"))
 	return d
 
 

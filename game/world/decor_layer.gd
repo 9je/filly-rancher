@@ -34,6 +34,8 @@ func build(story: Story) -> void:
 func _make(d: Dictionary) -> Node3D:
 	if d.has("statue"):
 		return _statue(StringName(d.statue))
+	if d.has("lamp"):
+		return (load("res://world/gala_lamp.gd") as GDScript).new()
 	var path := String(d.get("scene", ""))
 	if path == "" or not ResourceLoader.exists(path):
 		return Node3D.new()

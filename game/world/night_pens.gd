@@ -446,8 +446,37 @@ func _noise(at: Vector2, reach: float) -> void:
 			g.to = at
 
 
+## With Luna's word (night_heist.gd have().moon) a lantern goes out by itself, one after another, and he
+## stands there feeling for a match. Every so many seconds, this long.
+const MOON_EVERY := 21.0
+const MOON_OUT := 4.0
+var _moon_t := 0.0
+
+
+## Whose lamp is out at `t`, of so many; -1 nopony's.
+static func moon_out(t: float, many: int) -> int:
+	return int(t / MOON_EVERY) % many if many > 0 and t > 0.0 and fposmod(t, MOON_EVERY) > MOON_EVERY - MOON_OUT else -1
+
+
 func _watch(g: Dictionary, delta: float, here: Vector2) -> void:
 	var n := g.node as Node3D
+	if bool(have.get("moon", false)):
+		if is_same(g, guards[0]):
+			_moon_t += delta
+		var out := moon_out(_moon_t, guards.size()) == guards.find(g)
+		var cone := g.cone as Node3D
+		if cone.visible == out:
+			cone.visible = not out
+			for l: Light3D in n.find_children("*", "Light3D", true, false):
+				l.visible = not out
+			if out:
+				BarkScript.pop(n, ["Who did that?", "Not again.", "Hello?"][int(_moon_t / MOON_EVERY) % 3], 1.8)
+				_snd("res://assets/audio/scenes/gala/moon.wav", n.global_position, -6.0)
+		if out:
+			g.look = maxf(g.look, 0.1)
+			g.sure = 0.0
+			g.eye = 0.0
+			return
 	var at := _flat(n.global_position)
 	var look := Vector2(-sin(n.rotation.y), -cos(n.rotation.y))
 	var near := 1.6 if at.distance_to(here) < 3.0 else 1.0

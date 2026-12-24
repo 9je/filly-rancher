@@ -47,6 +47,8 @@ RUNS = {
     "late_gray": ("late_cart_film", "--part=gray", "gray", 300), "gold": ("gold_probe", "", "gold", 200),
     "sendoff": ("sendoff_film", "--who=fluttershy,trixie", "send", 200), "statue": ("statue_moment_probe", "", "statue", 200),
     "twist": ("twist_shot", "", "ranch", 200), "calls": ("stage_calls", "", "", 500),
+    "gala": ("gala_play", "--n=3 --sunset --knot", "gala", 900), "gala_jar": ("gala_play", "--from=box --to=home --jar", "gala", 400),
+    "gala_dark": ("gala_play", "--from=again --n=3", "gala", 600), "gala_sit": ("gala_play", "--from=sitting", "gala", 600),
 }
 
 
