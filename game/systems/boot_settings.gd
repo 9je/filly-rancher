@@ -16,9 +16,9 @@ const AGAIN := "--settings-saved"
 
 
 static func add_globals() -> void:
-	var have := RenderingServer.global_shader_parameter_get_list()
+	# What the engine started with is the base's project.godot: not in there, not registered.
 	for n: StringName in GLOBALS:
-		if not have.has(n):
+		if not ProjectSettings.has_setting("shader_globals/%s" % n):
 			RenderingServer.global_shader_parameter_add(n, GLOBALS[n][0], GLOBALS[n][1])
 
 
