@@ -476,7 +476,8 @@ func _welcome() -> void:
 				turn(m, w(2.0, 2.8, 40.0))
 				later(1.5, func() -> void: _line("Isn't she a beauty?", 1.6))},
 		fs.press.slide("works_you", "It's you! Watch this!"),
-		{"from": w(1.2, 2.5, 33.2), "look": w(1.9, 3.7, 26.0), "time": 2.4, "fov": 48.0, "ease": "hold",
+		# (From over the swag and the rail: lower down, they filled the whole picture.)
+		{"from": w(1.2, 4.6, 33.2), "look": w(1.9, 3.9, 26.0), "time": 2.4, "fov": 48.0, "ease": "hold",
 			"call": func() -> void:
 				her.face(w(YOU.x, 0, YOU.z))
 				her.express(&"happy", 0.2)
