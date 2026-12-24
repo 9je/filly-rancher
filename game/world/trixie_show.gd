@@ -705,7 +705,7 @@ func _ribbons() -> void:
 					tw.tween_method(pull, gap * 4.0 * i, gap * 4.0 * (i + 1), 0.75).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				_later(2.4, _cheer)},
 		# One, and the next, and the next.
-		{"from": on + Vector3(1.9, 1.0, 2.3), "to": on + Vector3(-0.8, 1.15, 2.1), "look": on + Vector3(1.5, 0.75, 0.8), "look_to": on + Vector3(-0.9, 1.15, 0.5), "time": 4.6, "fov": 34.0,
+		{"from": on + Vector3(1.9, 1.15, 3.1), "to": on + Vector3(-0.8, 1.25, 2.9), "look": on + Vector3(1.2, 1.05, 0.8), "look_to": on + Vector3(-0.8, 1.3, 0.5), "time": 4.6, "fov": 38.0,
 			"call": func() -> void:
 				her.express(&"worried", 1.5)
 				_later(1.0, func() -> void:

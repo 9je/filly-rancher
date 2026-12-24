@@ -368,6 +368,7 @@ func _shot(shot: Dictionary) -> void:
 	else:
 		_clear.call(&"restore")
 	var clear_in := 0.2
+	var tilt := -1.0
 	var e := 0.0
 	# A scene you play in (Derpy's round) is over when it is over, not at a time.
 	var until: Callable = shot.get("until", Callable())
@@ -399,6 +400,10 @@ func _shot(shot: Dictionary) -> void:
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
+		if guard and not bool(shot.get("as_framed", false)):
+			var up := _headroom(at)
+			tilt = up if tilt < 0.0 else lerpf(tilt, up, 1.0 - exp(-dt * 3.0))
+			_camera.rotate_object_local(Vector3.RIGHT, tilt)
 		if guard:
 			_clear_you(_camera.global_position, at)
 		_last_look = at if guard else Vector3.INF
@@ -416,6 +421,36 @@ static func _over_ground(p: Vector3) -> Vector3:
 		return p
 	var h := float(Pony.ground_height.call(p.x, p.z))
 	return Vector3(p.x, h + 0.2, p.z) if p.y < h + 0.2 and p.y > h - 1.2 else p
+
+
+## HEADS IN THE PICTURE: how far to tip the lens up so that whoever a shot is of is not cut off at the brow by the top bar
+## (Trixie did her whole show without a hat to be seen). Not a close-up, and not more than a nudge: a shot of hooves stays one.
+const HEAD_TOP := 0.42
+const NUDGE := 0.17
+
+
+func _headroom(at: Vector3) -> float:
+	var cam := _camera.global_position
+	var to := at - cam
+	if to.length() < 0.5:
+		return 0.0
+	var half := atan(tan(deg_to_rad(_camera.fov) * 0.5) * (1.0 - 2.0 * BAR_FRACTION)) * 0.95
+	var size := get_viewport().get_visible_rect().size
+	var wide := atan(tan(deg_to_rad(_camera.fov) * 0.5) * size.x / maxf(1.0, size.y))
+	var need := 0.0
+	for c: Node in get_tree().get_nodes_in_group(&"scene_cast"):
+		if not c.has_method(&"face_point") or not (c as Node3D).is_visible_in_tree():
+			continue
+		var f: Vector3 = c.call(&"face_point")
+		var d := f - cam
+		var flat := Vector2(d.x, d.z).length()
+		if flat < 2.2 or flat > 11.0 or f.distance_to(at) > 1.9 or f.y - at.y > 1.1:
+			continue
+		if absf(Vector2(to.x, to.z).angle_to(Vector2(d.x, d.z))) > wide * 0.75:
+			continue
+		var over := atan2(d.y + HEAD_TOP, flat) - atan2(to.y, Vector2(to.x, to.z).length()) - half
+		need = maxf(need, minf(over, 2.0 * NUDGE - over))
+	return need
 
 
 ## Depth of field for a shot: a focus distance, "look" (whatever the shot looks at), or null

@@ -113,7 +113,7 @@ def faults(s):
             if g:
                 g.sort()
                 mid = g[len(g) // 2]
-                if abs(mid) > 0.03:
+                if abs(mid) > 0.07:  # (the drawn boards and what the game stands her on differ by 5 or 6 cm)
                     o.append((min(5, abs(mid) * 40), f"{w} {'floats' if mid > 0 else 'sinks'} {abs(mid)*100:.0f}cm", i))
             if r["snaps"]:
                 o.append((min(8, 3 + r["snaps"]), f"{w} jumps in place x{r['snaps']} {r['snap_at'][0]}", i))

@@ -168,12 +168,52 @@ func _process_modification_with_delta(delta: float) -> void:
 				_round(-_lag)
 			return
 	_feel(dt)
+	_find_floor(dt)
 	_heed(sk, dt)
 	var clip := StringName(anim.current_animation) if anim != null else &""
 	var up := _flight != null and _flight.amount > 0.01 or absf(_v.y) > 0.7
 	if not up and not clip in LOW and _legs.size() == 4 and _pelvis >= 0:
 		_weigh(sk, clip)
+	elif not up and clip in LOW and _pelvis >= 0 and absf(_drop) > 0.004:
+		var gp := sk.get_bone_global_pose(_pelvis)
+		gp.origin += sk.global_basis.inverse() * Vector3(0, _drop, 0)
+		sk.set_bone_global_pose(_pelvis, gp)
 	_breathe(sk, clip in LOW)
+
+
+## On boards a scene has stood her on, a hand's breadth over them as often as not, she stands ON them. (On the grass
+## that is HoofPlanter's.)
+func _find_floor(dt: float) -> void:
+	_floor_in -= dt
+	if _floor_in <= 0.0:
+		_floor_in = 0.2
+		_drop_to = 0.0
+		var at := mover.global_position
+		var on_grass := default_ground.is_valid() and absf(float(default_ground.call(at.x, at.z)) - at.y) < OFF_TERRAIN
+		if not on_grass and absf(_v.y) < 0.2:
+			var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at - Vector3(0, 0.3, 0))
+			var out: Array[RID] = []
+			for i in 3:
+				q.exclude = out
+				var hit := mover.get_world_3d().direct_space_state.intersect_ray(q)
+				if hit.is_empty():
+					break
+				if hit.collider is CharacterBody3D or (hit.normal as Vector3).y < 0.9:
+					out.append(hit.rid)
+					continue
+				var gap: float = (hit.position as Vector3).y - at.y
+				_drop_to = gap if absf(gap) > 0.012 and absf(gap) < 0.14 else 0.0
+				break
+		if _floor_new:
+			_floor_new = false
+			_drop = _drop_to
+	_drop = lerpf(_drop, _drop_to, 1.0 - exp(-dt * 10.0))
+
+
+var _drop := 0.0
+var _drop_to := 0.0
+var _floor_in := 0.0
+var _floor_new := true
 
 
 ## Where she is being moved, and what that does to a body.
@@ -188,6 +228,8 @@ func _feel(dt: float) -> void:
 		_v = Vector3.ZERO
 		_round(-_lag)
 		_hold.clear()
+		_floor_new = true
+		_floor_in = 0.0
 		_off_v = Vector3.ZERO
 		_off = Vector3(_off.x, 0, 0)
 		_tip = 0.0
@@ -308,14 +350,16 @@ func _weigh(sk: Skeleton3D, clip: StringName) -> void:
 	o = inv * o * calm / maxf(0.2, sk.global_basis.get_scale().y)
 	var feet: Array[Vector3] = []
 	var soles: Array[Vector3] = []
+	var fall := sk.global_basis.inverse() * Vector3(0, _drop, 0)
+	o += fall
 	var held := false
 	for i in _legs.size():
 		var foot := sk.get_bone_global_pose(_legs[i][2]).origin
 		var sole := _sole(sk, i)
 		var off := _held(sk, i, sole, clip in GAITS)
-		soles.append(sole + off)
+		soles.append(sole + off + fall)
 		held = held or off.length_squared() > 1e-7
-		feet.append(foot + off)
+		feet.append(foot + off + fall)
 	if not held and o.length() < 0.0004 and absf(_tip) < 0.002:
 		return
 	var gp := sk.get_bone_global_pose(_pelvis)
