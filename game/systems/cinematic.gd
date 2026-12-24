@@ -262,6 +262,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
+	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
 	# What was left out of the last shot comes back with the game's own view, not under it.
 	_show_you()
 	_clear.call(&"restore")
@@ -285,6 +286,12 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	playing = false
 	if _skip:
 		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
+	# Once whoever staged it has put them back on their marks, before anything is drawn.
+	# (Not into a game with a view of its own: its cast are on their marks for it.)
+	var view := _was_current
+	(func() -> void:
+		if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
+			AfterSceneScript.go_on(get_tree(), left)).call_deferred()
 	finished.emit(_skip)
 	return _skip
 
@@ -658,20 +665,32 @@ static func until_valid(shot: Dictionary) -> bool:
 
 
 ## Is somepony standing at `you` (their feet) in the way of a picture from `cam` of `at`?
-static func in_the_way(cam: Vector3, at: Vector3, you: Vector3) -> bool:
+## `faces`: whom else it could be a shot of. Beside you is not of you: Fluttershy's was taken through the player's tail.
+static func in_the_way(cam: Vector3, at: Vector3, you: Vector3, faces: Array = []) -> bool:
 	var a := you + Vector3.UP * 0.35
 	var b := you + Vector3.UP * 1.35
 	var near := Geometry3D.get_closest_point_to_segment(cam, a, b).distance_to(cam)
-	if at.distance_to(you + Vector3.UP * 0.9) < ABOUT_YOU:
-		return near < 0.45
+	var room := 0.3
+	var mid := you + Vector3.UP * 0.9
+	if at.distance_to(mid) < ABOUT_YOU:
+		var theirs := false
+		for f: Vector3 in faces:
+			theirs = theirs or at.distance_to(f) < minf(at.distance_to(mid), 0.7) and cam.distance_to(f) > cam.distance_to(mid) + 0.3
+		if not theirs:
+			return near < 0.45 or near < 1.25 and (at - cam).angle_to(mid - cam) > 0.3
+		room = 0.42
 	if near < LENS_ROOM:
 		return true
 	# Square in front of the subject, not at the edge of the frame or beside them.
 	var p := Geometry3D.get_closest_points_between_segments(cam, cam.lerp(at, 0.85), a, b)
-	return p[0].distance_to(p[1]) < 0.3
+	return p[0].distance_to(p[1]) < room
 
 
 func _clear_you(cam: Vector3, at: Vector3) -> void:
+	var faces := []
+	for c: Node in get_tree().get_nodes_in_group(&"scene_cast"):
+		if c.has_method(&"face_point") and (c as Node3D).is_visible_in_tree():
+			faces.append(c.call(&"face_point"))
 	for n: Node in _frozen:
 		if not is_instance_valid(n) or not n is Node3D or not n.is_in_group(&"player") and not n.has_method(&"swallow_jump"):
 			continue
@@ -680,7 +699,7 @@ func _clear_you(cam: Vector3, at: Vector3) -> void:
 		if body == null or not body.is_visible_in_tree():
 			continue
 		var you := who.global_position
-		var gone := in_the_way(cam, at, you)
+		var gone := in_the_way(cam, at, you, faces)
 		if not gone and at.distance_to(you + Vector3.UP * 0.9) >= ABOUT_YOU:
 			for c: Node in get_tree().get_nodes_in_group(&"scene_cast") + get_tree().get_nodes_in_group(&"lens_fade"):
 				var other := c as Node3D
@@ -726,6 +745,7 @@ func _thaw() -> void:
 
 
 const PonyLifeScript := preload("res://actors/pony/pony_life.gd")
+const AfterSceneScript := preload("res://systems/after_scene.gd")
 const ClearShotScript := preload("res://systems/clear_shot.gd")
 const RING_PX := 30.0
 

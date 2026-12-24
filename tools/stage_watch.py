@@ -64,8 +64,8 @@ def run_one(out, name):
     assert env["XDG_DATA_HOME"].startswith(d) and "env=env" in open(__file__).read()
     with open(d + "/out.txt", "w") as f:
         code = subprocess.call(cmd, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
-    names = [json.loads(l) for l in open(js)] if os.path.exists(js) else []
-    print(f"{name}: exit {code}, " + (", ".join(s["scene"] + ("(skipped)" if s["skipped"] else "") for s in names) or "NO SCENES"), flush=True)
+    names = [s for s in map(json.loads, open(js)) if "shots" in s] if os.path.exists(js) else []
+    print(f"{name}: exit {code}, " + (", ".join(s["scene"] + ("(skipped)" if s.get("skipped", True) else "") for s in names) or "NO SCENES"), flush=True)
 
 
 def load(out):
@@ -73,7 +73,10 @@ def load(out):
     for f in sorted(glob.glob(out + "/*/w.jsonl")):
         for l in open(f):
             s = json.loads(l)
+            if "shots" not in s:
+                continue
             s["run"] = f.split("/")[-2]
+            s.setdefault("skipped", True)  # the run ended in the middle of it
             n = sum(x["n"] for x in s["shots"])
             k = s["scene"]
             if k not in best or (best[k]["skipped"], -best[k]["n"]) > (s["skipped"], -n):
@@ -123,7 +126,11 @@ def faults(s):
     for w, v in s.get("snaps_in", {}).items():
         if v[1] > 0.8:
             o.append((min(5, 1 + v[1] * 0.5), f"{w} was {v[1]}m away before it, turned {v[2]:.0f}", v[0]))
+    last = max([x["i"] for x in s["shots"]], default=0)
     for w, v in s.get("snaps_out", {}).items():
+        # Not in the last shot: the cut hid most of it.
+        if v[0] < last and 0 <= v[1]:
+            v = [v[0], round(v[1] * 0.4, 2), v[2]]
         if v[1] > 0.5:
             o.append((min(6, 2 + v[1] * 0.6), f"{w} is {v[1]}m off after it, turned {v[2]:.0f}", v[0]))
         elif v[1] < 0:

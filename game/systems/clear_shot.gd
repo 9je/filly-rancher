@@ -148,6 +148,8 @@ func _check(cams: Array, looks: Array, at_cut: bool) -> void:
 			if d.length() < 12.0 and ahead.angle_to(d) < 0.36 and d.length() < far + 3.5:
 				lines.append([cam, f, true])
 				all = all.expand(f)
+	if at_cut:
+		_step_out(lines, cams, looks)
 	all = all.grow(LENS)
 	for e: Array in _set:
 		var b: AABB = e[0]
@@ -158,6 +160,33 @@ func _check(cams: Array, looks: Array, at_cut: bool) -> void:
 
 
 var _when := 0
+var _ponies_out: Array[Node3D] = []
+
+
+## A pony of the herd, or a townspony, between the lens and them is out of this shot too.
+func _step_out(lines: Array, cams: Array, looks: Array) -> void:
+	for n: Node in tree.root.find_children("*", "CharacterBody3D", true, false):
+		var who := n as Node3D
+		if not who.is_visible_in_tree() or not who.has_method(&"get_animation_player") or who.is_in_group(&"player") or who.has_method(&"swallow_jump"):
+			continue
+		var p := who.global_position + Vector3(0, 0.8, 0)
+		if p.distance_to(cams[0]) > 14.0:
+			continue
+		var wanted := false
+		for look: Vector3 in looks:
+			wanted = wanted or look.distance_to(p) < 1.6
+		if wanted:
+			continue
+		var low := p - Vector3(0, 0.4, 0)
+		var high := p + Vector3(0, 0.6, 0)
+		for l: Array in lines:
+			var near := Geometry3D.get_closest_points_between_segments(l[0], (l[0] as Vector3).lerp(l[1], 0.85), low, high)
+			if near[0].distance_to(near[1]) < 0.38 or Geometry3D.get_closest_point_to_segment(l[0], low, high).distance_to(l[0]) < 0.9:
+				who.visible = false
+				_ponies_out.append(who)
+				if log_it:
+					print("SHOT_CLEARED pony ", who.name)
+				break
 
 
 func _blocks(e: Array, lines: Array, cams: Array, looks: Array) -> bool:
@@ -300,3 +329,7 @@ func restore() -> void:
 		if was.size() > 4:
 			g.set_instance_shader_parameter(&"dither_fade", 1.0)
 	_gone.clear()
+	for who: Variant in _ponies_out:
+		if is_instance_valid(who):
+			(who as Node3D).visible = true
+	_ponies_out.clear()
