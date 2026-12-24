@@ -370,6 +370,7 @@ func _in_she_goes() -> void:
 	_off_with_it()
 	_story().call("set_flag", GONE)
 	_story().call("set_var", "gray_sent", int(_var("gray_sent", 0)) + 2)
+	(ranch.call("pump") as Node).call("note", ["ffa055", "6ec3ff"])
 	(ranch.get("_economy") as Object).call("grant", FEE)
 	(ranch.get("people") as Node).call("populate")
 	ranch.call("_toast", "Tumble went to Sunny Acres. +%d bits" % FEE)

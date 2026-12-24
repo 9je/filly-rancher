@@ -2845,6 +2845,19 @@ func gray_valley() -> Node:
 	return _gray_valley
 
 
+## WHAT DRINKS THE COLOR (world/pump.gd, docs/PUMP.md): Sunny Acres' own pump, by its north wall.
+const PumpScript := preload("res://world/pump.gd")
+var _pump: Node3D = null
+
+
+func pump() -> Node3D:
+	if _pump == null and player != null and _game_state != null:
+		_pump = PumpScript.new()
+		add_child(_pump)
+		_pump.call("setup", self, player)
+	return _pump
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
 	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
@@ -4831,6 +4844,8 @@ func deliver_pony(uid: StringName) -> Dictionary:
 		var share: int = _gray_valley.call("sent", rarity)
 		if share > 0:
 			_economy.grant(share)
+			# Her jar is on its way to the pump.
+			pump().call("note", RecitalScript.colors_of(inst))
 
 	# THE COMPENDIUM'S "EMPLOYEE'S CHOICE" STAR IS EARNED, NOT PROMISED. survey_choice
 	# carries a data_id the moment she answers the Survey, long before anyone has been
@@ -7308,6 +7323,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _gold.call("offer", player.global_position)
 	if door == "" and _improve != null and player != null:
 		door = _improve.call("offer", player.global_position)
+	if door == "" and _pump != null and player != null:
+		door = _pump.call("offer", player.global_position)
 	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
 		door = _last_one.call("offer", player.global_position)
 	if _tumble_tag != null and player != null and String(_tumble_tag.call("offer", player.global_position)) != "":
@@ -7561,7 +7578,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use")) \
 				or _odd != null and bool(_odd.call("use")) \
-				or _improve != null and bool(_improve.call("use"))
+				or _improve != null and bool(_improve.call("use")) \
+				or _pump != null and bool(_pump.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -12157,7 +12175,7 @@ func _migrate_intro_flags() -> void:
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
 	&"cloudsdale", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
-	&"led_out", &"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
+	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements"]
 var _turns: Array[StringName] = []

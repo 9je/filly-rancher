@@ -31,7 +31,7 @@ func _init(t: SceneTree) -> void:
 const REACH := 26.0
 ## What of the ranch is scenery. Everything else under it is some story's own set, put where it is on purpose (the mail slot
 ## a shot looks out through).
-const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl", "SunnyBack", "ShowStand", "ValleyFrame", "Forage", "DeepEverfree",
+const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl", "SunnyBack", "Pump", "ShowStand", "ValleyFrame", "Forage", "DeepEverfree",
 	"CrystalCaves", "TideBeach", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "NightCarts"]
 
 
