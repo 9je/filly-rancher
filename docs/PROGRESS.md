@@ -372,7 +372,17 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
 
-## 2026-12-24 09:52 RESUME HERE
+## 2026-12-24 11:00 RESUME HERE
+- Live: v0.1.7. Everything below is local on core-loop for v0.1.8 (push core-loop and master before midnight 12-25).
+- THE OWNER IS PLAYING ROBLOX ON THIS PC: no GPU, light niced work only, till they say they are done. What waits for the GPU, in order: scratchpad/WHEN_FREE.md.
+- Merged since 09:52: depth_beach, depth_apple, depth_forest, depth_caves, the gala (Day 15; four of its films and its last draw cut NOT SEEN). Whole suite not run on the merged tree.
+- The owner's comments on the notes page, done in code, not seen: clearings sized to their games (26 things removed, was 67); ponies stand apart and a game begins from 7 m, nearest pony only, no 8 s clock; "part 1 of 3" for side stories; a ride gone quiet lets you down after 1.5 s (player.gd CARRY_SECONDS).
+- human_games.gd after that, headless: 82 of 82 won, 3 stuck, 93 misses (--spots=2 --skills=usual).
+- The owner's rules: creatures and machines come from the show; more iconic scenes you play (docs/SHOW_MOMENTS.md).
+- Helpers at work (docs/helpers/RULES.md), worktrees of the same names: gait (walk and run like the show), pump (why the valley goes gray), canon (Mane Allgood's timberwolf, the Cider Squeezy, the audit), ursa, swarm. Ursa and swarm need not be in v0.1.8.
+- STALE until redone on the GPU: game/data/open_ground.bytes and the valley bake.
+
+## 2026-12-24 09:52
 - Live: v0.1.7. All below is local on core-loop for v0.1.8 (not pushed; push before midnight 12-25).
 - Merged since 08:15: feel (games judged by a player who only sees the screen), beach part two, crash (THE CLOSING CRASH: 0.1.3 to 0.1.7 all crash when they are closed; fixed, release_gate.sh now fails a bad close), stage (cutscenes).
 - Fixed: trunks solid only where drawn (scan d6), furniture solid, small cards start on Medium, the easel and the barn no longer call for nothing. The 22-day calendar has no empty day on any of four kinds of player.

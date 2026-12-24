@@ -153,7 +153,7 @@ func test_who_is_in_it() -> void:
 	assert_has(Herd.PLAIN, Herd.look(["123456", "654321"])[2], "a pony of no name has a plain shape")
 	assert_eq(Herd.ROWS[Herd.DASH], "rainbowdash")
 	for id: String in Herd.RecitalScript.COLORS:
-		assert_has(Herd.ROWS, id)
+		assert_has(Herd.ROWS, Herd.LIKE.get(id, id))
 	assert_eq(Herd.SHEET.get_size(), Vector2(128 * Herd.CELLS, 112 * Herd.ROWS.size()))
 
 

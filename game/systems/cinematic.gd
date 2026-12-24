@@ -46,7 +46,8 @@ const SPEAKER_COLORS := {
 	&"mayor": Color(0.55, 0.53, 0.66), &"tumble": Color(0.30, 0.62, 0.92),
 	# Up in Cloudsdale (world/cloud_shift.gd).
 	&"lightningdust": Color(0.95, 0.70, 0.24), &"soarin": Color(0.28, 0.42, 0.78), &"cloudchaser": Color(0.52, 0.62, 0.90),
-	&"sunsetshimmer": Color(0.95, 0.42, 0.24),
+	&"sunsetshimmer": Color(0.95, 0.42, 0.24), &"moondancer": Color(0.66, 0.20, 0.32),
+	&"celestia": Color(0.86, 0.50, 0.72), &"luna": Color(0.22, 0.25, 0.60), &"cocopommel": Color(0.30, 0.62, 0.70),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }

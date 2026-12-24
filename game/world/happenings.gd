@@ -148,7 +148,7 @@ func out_and_free() -> bool:
 		return false
 	if not bool(ranch.call("_no_other_menu_open")) or bool(ranch.get("_in_palace")) \
 			or ranch.has_method("in_factory") and bool(ranch.call("in_factory")) \
-			or ranch.has_method("on_the_beach") and bool(ranch.call("on_the_beach")):
+			or ranch.has_method("on_the_beach") and (bool(ranch.call("on_the_beach")) or bool(ranch.call("at_the_gala"))):
 		return false
 	var people: Node = ranch.get("people")
 	return people == null or not bool(people.call("is_talking"))

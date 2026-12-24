@@ -91,7 +91,7 @@ func test_ids_are_every_id_on_disk_sorted_by_their_text() -> void:
 	var ids: Array[StringName] = registry.ids()
 
 	assert_eq(ids.size(), ponies.size(), "every character on disk, exactly once")
-	assert_eq(ids.size(), 41, "the shipped roster, per docs/pipeline.md")
+	assert_eq(ids.size(), 42, "the shipped roster, per docs/pipeline.md")
 
 	var as_text: Array[String] = []
 	for id: StringName in ids:
@@ -226,4 +226,4 @@ func test_hidden_records_resolve_by_id_and_are_never_listed() -> void:
 func test_the_collectible_roster_is_still_forty_three() -> void:
 	var registry := PonyRegistryScript.new()
 	registry.load_all("res://data/ponies")
-	assert_eq(registry.all().size(), 41, "adding hidden records must not change the Compendium")
+	assert_eq(registry.all().size(), 42, "adding hidden records must not change the Compendium")

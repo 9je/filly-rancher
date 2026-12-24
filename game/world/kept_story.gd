@@ -181,7 +181,9 @@ func _taken() -> bool:
 			var at: Vector2 = k.call("place") if k.has_method("place") else k.get("LAWN")
 			if at.distance_to(place()) < 27.0:
 				return true
-	return false
+	# Nor in front of the gala's coach.
+	var gala: Node3D = ranch.get("_gala")
+	return gala != null and gala.call("stands_near", place())
 
 
 ## The one in the pen.

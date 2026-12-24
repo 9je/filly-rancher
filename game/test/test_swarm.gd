@@ -100,7 +100,8 @@ func test_the_whole_of_it_with_pinkie_gone() -> void:
 	assert_eq(crowd.get("joined"), crowd.call("total"), "every one of them is in line")
 	# A sprint loses the last cloud, and going by it brings it back.
 	var last: int = crowd.call("last")
-	_to(you.global_position + Vector3(30, 0, 0), 7.8)
+	# (She is moved on twice a step here, so it takes sixty metres for three seconds and more of it.)
+	_to(you.global_position + Vector3(60, 0, 0), 7.8)
 	assert_gt(s.get("slips"), 0)
 	assert_false(crowd.call("has_joined", last))
 	_to(s.call("_g", SwarmScript.LAID[last].at), 5.2)

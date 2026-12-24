@@ -208,12 +208,10 @@ func _lay_hat() -> void:
 	_cues = Node3D.new()
 	_root.add_child(_cues)
 	var at := _g(SPOT + Vector2(3.4, 2.2))
-	var hat := GameProps.make(&"straw_hat") if ResourceLoader.exists(GameProps.DIR + "straw_hat.glb") else null
-	if hat != null:
-		_root.add_child(hat)
-		hat.global_position = at
-		hat.rotation.x = PI
-		hat.position.y += 0.3
+	var hat := GameProps.make(&"ap_hat")
+	_root.add_child(hat)
+	hat.global_position = at + Vector3(0, 0.3, 0)
+	hat.rotation.x = PI
 	var s := GameProps.make(&"sw_sprite")
 	GameProps.tint(s, Parasprites.COATS[1])
 	_root.add_child(s)
@@ -321,7 +319,7 @@ func _film_her() -> void:
 			"call": func() -> void: _snd("munch.wav", one)},
 		{"from": f + b * Vector3(0.5, 0.05, 1.7), "look": f, "time": 2.8, "fov": 38.0,
 			"call": func() -> void:
-				her.express(&"surprised", 0.2)
+				her.express(&"gasp", 0.2)
 				her.speak("pinkiepie/swarm_tuba", "I need a TUBA!", Cinematic.shared(get_tree()))},
 		{"from": _g(Vector2(-34, -20), 9.0), "to": _g(Vector2(-30, -21), 8.0), "look": _g(LAID[1].at, 1.5), "time": 3.2, "fov": 58.0,
 			"call": func() -> void: _snd("buzz.ogg", _g(LAID[0].at), 4.0)},
@@ -422,12 +420,10 @@ func _keep_step(delta: float) -> void:
 	if _hot < LOSE:
 		return
 	_hot = 0.0
-	if has.is_empty():
-		return
 	# The last cloud goes home. Its instrument stays yours, so it will come at the sight of you.
-	slips += 1
-	var i: int = has[-1]
-	if bool(crowd.call("has_joined", i)):
+	var i: int = crowd.call("last")
+	if has.has(i):
+		slips += 1
 		crowd.call("leave", i)
 		_snd("shaken.wav", player.global_position)
 

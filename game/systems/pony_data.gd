@@ -53,6 +53,11 @@ enum Personality { SHY, BOLD, CURIOUS }
 ## (playtest 2026-11-08 item 70: the Depot called Braeburn and Doctor Whooves "she").
 @export var pronoun: StringName = &"she"
 
+## NO MODEL OF HER OWN: a donor's body in her colors (a PonyLook dictionary) and what she always has on
+## (world/gala_folk.gd WEAR). Moondancer (world/gala_story.gd). Empty: her model is hers.
+@export var look: Dictionary = {}
+@export var wears: Array[StringName] = []
+
 ## The word forms, by pronoun: subject, object, possessive, reflexive.
 const PRONOUNS := {
 	&"she": {"she": "she", "her": "her", "hers": "her", "herself": "herself"},

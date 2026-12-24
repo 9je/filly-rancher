@@ -703,7 +703,7 @@ var _tone: Dictionary = {}
 
 
 func set_tone(g: Dictionary) -> void:
-	_tone = g
+	_tone = g if _gala < 1.0 else WorldTone.grade(0.0)
 	_write_to_scene()
 
 
@@ -907,6 +907,62 @@ func _far(k: float, hour: float) -> void:
 	_write_to_scene()
 
 
+## CANTERLOT (world/canterlot.gd): one long evening, gold low in the west, lavender in the shade. Indoors
+## the same light stands steeper and nothing throws a shadow from outside. A coat is the same coat here.
+var _gala := 0.0
+var _gala_room := false
+const GALA := {
+	KEY_LIGHT_COLOR: Color(1.0, 0.90, 0.80), KEY_LIGHT_ENERGY: 0.80, KEY_SUN_ELEVATION: 34.0, KEY_SUN_AZIMUTH: 38.0,
+	KEY_SKY_TOP: Color(0.36, 0.34, 0.90), KEY_SKY_HORIZON: Color(1.42, 0.98, 0.92),
+	KEY_GROUND_HORIZON: Color(1.22, 0.86, 1.02), KEY_GROUND_BOTTOM: Color(0.62, 0.46, 0.78),
+	KEY_AMBIENT_ENERGY: 0.30, KEY_AMBIENT_COLOR: Color(0.78, 0.72, 0.94), KEY_FOG_DENSITY: 0.0016,
+	KEY_FOG_BEGIN: 90.0, KEY_FOG_END: 560.0, KEY_SHADE_AIR: Color(0.020, 0.012, 0.048), KEY_SHADOW_OPACITY: 0.85, KEY_RAIN_AMOUNT: 0}
+
+
+func set_gala(k: float, indoors := false) -> void:
+	_gala = clampf(k, 0.0, 1.0)
+	_gala_room = indoors
+	_write_to_scene()
+
+
+func gala() -> float:
+	return _gala
+
+
+## Its lamps are out (world/gala_dark.gd): 1, and it is night there, and every star is up.
+var _gala_dark := 0.0
+const GALA_NIGHT := {KEY_LIGHT_COLOR: Color(0.70, 0.76, 1.0), KEY_LIGHT_ENERGY: 0.42, KEY_SKY_TOP: Color(0.05, 0.05, 0.26),
+	KEY_SKY_HORIZON: Color(0.30, 0.26, 0.62), KEY_AMBIENT_ENERGY: 0.26, KEY_AMBIENT_COLOR: Color(0.52, 0.54, 0.92)}
+
+
+func set_gala_dark(k: float) -> void:
+	_gala_dark = clampf(k, 0.0, 1.0)
+	_write_to_scene()
+
+
+func gala_dark() -> float:
+	return _gala_dark
+
+
+func _gala_sky() -> Dictionary:
+	var out := _current.duplicate()
+	for key: String in GALA:
+		if key == KEY_RAIN_AMOUNT:
+			out[key] = 0
+			continue
+		var v: Variant = GALA[key]
+		if _gala_room and key == KEY_SUN_ELEVATION:
+			v = 52.0
+		elif _gala_room and key == KEY_LIGHT_ENERGY:
+			v = 0.74
+		if _gala_dark > 0.0 and GALA_NIGHT.has(key):
+			v = lerp(v, GALA_NIGHT[key], _gala_dark)
+		if out.has(key) and _gala < 1.0:
+			v = lerp(out[key], v, _gala) if out[key] is Color else lerpf(float(out[key]), float(v), _gala)
+		out[key] = v
+	return out
+
+
 ## 0 in the valley, 1 in the desert; and the desert's own hour.
 func desert() -> Vector2:
 	return Vector2(_desert, _desert_hour)
@@ -933,6 +989,8 @@ func _snowy() -> Dictionary:
 
 
 func _as_seen() -> Dictionary:
+	if _gala > 0.0:
+		return _gala_sky()
 	if _desert <= 0.0:
 		return _current if _snow <= 0.0 else _snowy()
 	var out := _current.duplicate()

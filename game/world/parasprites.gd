@@ -164,6 +164,11 @@ func leave(i: int) -> void:
 		_mm.set_instance_custom_data(_clumps[i].x + k, Color(0, 0, c.b, -1.0))
 
 
+## The one at the tail, or -1.
+func last() -> int:
+	return _in.keys()[-1] if not _in.is_empty() else -1
+
+
 func has_joined(i: int) -> bool:
 	return _in.has(i)
 
