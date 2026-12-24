@@ -165,6 +165,7 @@ func _call() -> void:
 	_face_away(1.0)
 	if not alone:
 		_her = StageActor.spawn(_set, HER, _p(SPOT + Vector2(-1.8, 0.6)))
+		_her.only_one()
 		_her.face(_p(SPOT + Vector2(-3, 8)))
 		_her.express(&"happy", 0.0)
 

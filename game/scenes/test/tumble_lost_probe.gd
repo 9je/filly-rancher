@@ -1,6 +1,6 @@
 extends SceneTree
 ## TUMBLE GOES UP, WHATEVER YOU ARE DOING: she is on her way with her tag and something of yours gets in it.
-##   -- --case=clear|game|step_game|stand|sleep     TLP_DONE
+##   -- --case=clear|game|step_game|stand|sleep     TLP_DONE   [--out=<dir>] pictures
 const Helper := preload("res://char_games/tumble_helper.gd")
 
 class Game extends RefCounted:
@@ -26,9 +26,12 @@ func _her() -> Node3D:
 
 func _run() -> void:
 	var case := "clear"
+	var out := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--case="):
 			case = a.trim_prefix("--case=")
+		if a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -68,12 +71,22 @@ func _run() -> void:
 		ranch.call("sleep_till_dawn")
 	var t := 0.0
 	var filmed := false
+	var next := 0.0
+	var n := 0
 	while not bool(story.call("has_flag", "tumble_gone")) and t < 90.0:
 		await physics_frame
 		t += 1.0 / 60.0
 		if Cinematic.is_playing() and not filmed:
 			filmed = true
 			print("TLP   %3.0f s A FILM OF HER, she is seen: %s" % [t, _her() != null and _her().visible])
+		if out != "" and t >= next:
+			# On her way every few seconds, in the film every second.
+			next = t + (1.1 if Cinematic.is_playing() else 6.0)
+			if filmed and n < 3:
+				next = t + 0.5
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/%02d_%04.1f.jpg" % [out, n, t])
+			n += 1
 		if int(t * 60.0) % 900 == 0 and _her() != null:
 			print("TLP   %3.0f s state %d leg %d mode %d at %s, %.0f m from you" % [t, int(l.get("state")), int(l.get("_leg")), int(_her().get("mode")), _her().global_position.round(), _her().global_position.distance_to(player.global_position)])
 	print("TLP %s: %s after %.0f s" % [case, "IN SHE WENT" if bool(story.call("has_flag", "tumble_gone")) else "NOTHING HAPPENED", t])

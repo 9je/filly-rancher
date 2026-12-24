@@ -162,7 +162,9 @@ static func _penned_now(r: Node) -> Dictionary:
 		for inst: PonyInstance in pen.ponies():
 			if inst.is_stock() or bool(r.call("is_racing", inst.uid)):
 				continue
-			if pen.body_for(inst.uid) == null:
+			# (Nor one who is out in a story of her own: visible is false, her pen is not where she is.)
+			var body := pen.body_for(inst.uid) as Node3D
+			if body == null or body.has_meta(StageActor.AWAY):
 				continue
 			out[inst.data_id] = pen
 	return out

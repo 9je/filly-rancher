@@ -94,3 +94,39 @@ func test_every_story_puts_her_away_the_same_way() -> void:
 		if f.ends_with(".gd"):
 			var s := FileAccess.get_file_as_string("res://world/" + f)
 			assert_false(s.contains("_doubles.append([p, p.visible"), f)
+
+
+## A pony in a pen, as far as only_one() asks.
+class Penned extends Pony:
+	var data_ := PonyData.new()
+	func _ready() -> void:
+		add_to_group(&"pony_body")
+	func _physics_process(_d: float) -> void:
+		pass
+	func _process(_d: float) -> void:
+		pass
+	func get_data() -> PonyData:
+		return data_
+	func is_stock() -> bool:
+		return false
+
+
+func test_there_is_one_of_her() -> void:
+	var hers := Penned.new()
+	hers.data_.id = &"pinkiepie"
+	add_child_autofree(hers)
+	var other := Penned.new()
+	other.data_.id = &"lyra"
+	add_child_autofree(other)
+	var a := StageActor.new()
+	a.id = &"pinkiepie"
+	add_child(a)
+	a.only_one()
+	assert_false(hers.visible, "she is at the oven, not in her pen")
+	assert_true(other.visible)
+	assert_true(StageActor.out_there(get_tree(), &"pinkiepie"))
+	assert_false(StageActor.out_there(get_tree(), &"lyra"))
+	a.queue_free()
+	await wait_physics_frames(2)
+	assert_true(hers.visible, "and home again")
+	assert_false(StageActor.out_there(get_tree(), &"pinkiepie"))

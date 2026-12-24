@@ -1,17 +1,18 @@
 extends Node3D
 ## LED OUT. The color was short, and the Collectors took a pony with a name for it. It used to happen in the
 ## night with a line of text (a player went from five ponies to two and never saw one go). Now you see it:
-## that morning the Mayor walks her down the road from your step to Sunny Acres, past you, with a tag on.
+## that morning the Collector who counted your ponies over the fence (happenings.gd) walks her down the road
+## from your step to Sunny Acres, past you, with a tag on.
 ##
 ## ranch.gd collectors_take_owed() says who; by then she is off the books. In the story: var led_out, those
 ## you have not seen go yet.
 
-const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
+const HappeningsScript := preload("res://world/happenings.gd")
 const GameProps := preload("res://world/game_props.gd")
 const TagScript := preload("res://world/tumble_tag.gd")
 const HeadTurn := preload("res://encounters/head_turn.gd")
 const VAR := "led_out"
-const WHY := "A little short on color, dear."
+const WHY := "Short on color. She'll do."
 const HERS := "I thought I lived here."
 
 var ranch: Node3D
@@ -68,13 +69,13 @@ func _show(q: Array) -> void:
 	her.add_child(tag)
 	tag.position = Vector3(0, 0.82, -0.62)
 	tag.rotation.y = PI
-	var mayor := MayorIntroScript.make_mayor(set_, _g(a + way * 2.6), null)
-	mayor.set_physics_process(false)
-	mayor.global_position = _g(a + way * 2.6)
-	var vis := mayor.get_node_or_null(^"Visuals") as Node3D
+	var him: Npc = HappeningsScript.collector(set_, _g(a + way * 2.6))
+	him.set_physics_process(false)
+	him.global_position = _g(a + way * 2.6)
+	var vis := him.get_node_or_null(^"Visuals") as Node3D
 	if vis != null:
 		vis.global_rotation.y = atan2(-way.x, -way.y)
-	mayor.call("_play", &"walk")
+	him.call("_play", &"walk")
 	var cin := Cinematic.shared(get_tree())
 	var eye := mid + out * 3.6
 	player.visible = false
@@ -83,16 +84,19 @@ func _show(q: Array) -> void:
 		her.global_position = _g(a.lerp(b, from))
 		her.face(_g(b))
 		her.glide([_g(a.lerp(b, to))], secs)
-		mayor.global_position = _g(a.lerp(b, from) + way * 2.6)
-		mayor.create_tween().tween_property(mayor, "global_position", _g(a.lerp(b, to) + way * 2.6), secs)
+		him.global_position = _g(a.lerp(b, from) + way * 2.6)
+		him.create_tween().tween_property(him, "global_position", _g(a.lerp(b, to) + way * 2.6), secs)
 	await cin.play([
 		{"from": _g(eye + way * 3.0, 1.5), "to": _g(eye + way * 2.6, 1.45), "look": _g(a + way * 2.0, 1.1), "time": 4.2, "fov": 44.0,
 			"call": func() -> void:
 				walk.call(0.0, 0.34, 4.2)
-				MayorIntroScript.wear(mayor, &"happy")
 				get_tree().create_timer(0.8).timeout.connect(func() -> void:
 					if cin.playing:
-						cin.line(WHY, &"mayor"))},
+						cin.line(WHY)
+						him.set_talking(true, 0.55)
+						get_tree().create_timer(1.8).timeout.connect(func() -> void:
+							if is_instance_valid(him):
+								him.set_talking(false)))},
 		# Past you.
 		{"from": _g(eye, 1.3), "look": _g(mid - way * 1.2, 1.0), "look_to": _g(mid + way * 1.6, 1.0), "time": 4.4, "fov": 38.0, "ease": "linear",
 			"call": func() -> void:

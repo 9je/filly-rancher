@@ -487,12 +487,14 @@ func _day() -> void:
 			await ranch.call("_sleep_with_fade")
 			print("CAL D%02d WOKEN by %s, phase %d" % [day + 1, caller, int(world.call("phase"))])
 		phase = h
-		for id: Variant in _v("led_out", []):
-			print("CAL D%02d LED OUT %s" % [day + 1, id])
+		var had := _owned()
 		world.call("set_elapsed", day * DAY_S + float(HOURS[h][1]))
 		_stand(Vector2(-66, 14), 0.0)
 		await _round(1)
 		await _quiet()
+		var gone := had.filter(func(id: StringName) -> bool: return not _owned().has(id))
+		if not gone.is_empty():
+			print("CAL D%02d TAKEN %s for the color (still to be seen going: %d)" % [day + 1, ", ".join(gone), (_v("led_out", []) as Array).size()])
 		var offers: Array[String] = []
 		var dids: Array[String] = []
 		if h == 1:

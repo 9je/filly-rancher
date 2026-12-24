@@ -132,7 +132,7 @@ func settled() -> bool:
 
 
 func due() -> bool:
-	return _story() != null and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
+	return _story() != null and not StageActor.out_there(get_tree(), HER) and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
 
 
 func tick(phase: int, day: int) -> void:

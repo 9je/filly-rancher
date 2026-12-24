@@ -146,7 +146,7 @@ static func due(phase: int, day: int, done: int, last_day: int, steward: bool) -
 
 
 func _due() -> bool:
-	return _story() != null and _has("mail_done") and due(_phase, _day, int(_var("dead_n", 0)), int(_var("dead_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "dead", _day)
+	return _story() != null and not StageActor.out_there(get_tree(), HER) and _has("mail_done") and due(_phase, _day, int(_var("dead_n", 0)), int(_var("dead_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "dead", _day)
 
 
 ## mail_round.gd asks: is she out with you today, and not at her slot?

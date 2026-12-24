@@ -122,6 +122,7 @@ func _door_pony(on: bool) -> void:
 	if on and derpy == null:
 		var d: Transform3D = (ranch.call("first_sight") as Node3D).call("_door")
 		derpy = StageActor.spawn(self, DoorPony, _g(d * Vector3(-2.2, 0, 1.6)))
+		derpy.only_one(false)
 		derpy.face(d * Vector3(0, 0, 12.0))
 		derpy.express(&"happy", 0.0)
 		derpy.clip(&"idle")

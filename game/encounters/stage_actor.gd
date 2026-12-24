@@ -255,6 +255,33 @@ static func bring_back(p: Node3D) -> void:
 	p.process_mode = was[2]
 
 
+## THERE IS ONE OF HER: while this one is up, the one in your pen (or on the road) is away. The heist's jobs
+## stood Pinkie at the oven and left her in her pen as well.
+const THE_ONE := &"the_one"
+
+
+## `busy`: what she is at keeps her from her own story (out_there).
+func only_one(busy := true) -> StageActor:
+	if busy:
+		add_to_group(THE_ONE)
+	var others: Array[Node3D] = []
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p != null and p.get_data() != null and StringName(p.get_data().id) == id and not p.is_stock():
+			put_away(p)
+			others.append(p)
+	tree_exiting.connect(func() -> void:
+		for p: Variant in others:
+			if is_instance_valid(p):
+				bring_back(p), CONNECT_ONE_SHOT)
+	return self
+
+
+## Is she busy somewhere (only_one)? Then her own story waits till she is done there.
+static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
+	return tree != null and tree.get_nodes_in_group(THE_ONE).any(func(n: Node) -> bool: return (n as StageActor).id == pony_id and not n.is_queued_for_deletion())
+
+
 ## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.
 static func whose(piece: Node) -> Node3D:
 	var n := piece
