@@ -57,7 +57,9 @@ var luna: StageActor
 var guards: Array[StageActor] = []
 ## "", ride, court, door, hall, ball, dance, garden, after, home
 var mode := ""
-var card := "A gold coach, on the mail road"
+var card: String:
+	get:
+		return "A gold coach, on the mail road" if sunset == null else "She is watching the road"
 var falls := 0
 var _busy := false
 var _day := 0
@@ -241,6 +243,8 @@ func _back() -> void:
 
 ## Where the story wants her, until she has been once.
 func lead() -> Node3D:
+	if sunset != null and not _busy:
+		return sunset
 	var coach: Node3D = place.get("coach")
 	return coach if coach != null and coach.visible and not flag("gala_met") and mode == "" else null
 
@@ -1597,7 +1601,7 @@ func _ride_home() -> void:
 	if not again():
 		her.visible = true
 		her.stop()
-		_seated = [guide, her]
+		_seated = [her, guide]
 	_aboard_all(true)
 	place.set("speed", 3.0)
 	var shots: Array = [
@@ -1607,13 +1611,13 @@ func _ride_home() -> void:
 	]
 	if not again():
 		shots.append_array([
-			{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(2.5, 2.9, 1.1), Vector3(2.25, 2.85, 0.9), Vector3(0.42, 2.58, -0.35), 5.0, 38.0), "call": func() -> void:
+			{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(-2.5, 2.9, 1.1), Vector3(-2.25, 2.85, 0.9), Vector3(-0.42, 2.58, -0.35), 5.0, 38.0), "call": func() -> void:
 				her.express(&"shy", 0.0)
 				after(0.8, func() -> void: say(her, "road", _or3("I'd never seen the road back.", "Is it far? They wouldn't say.", "I'd never seen the road back.")))},
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
-			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(-1.45, 3.0, 2.1), Vector3(-1.2, 2.9, 1.5), Vector3(-0.42, 2.62, -0.35), 6.6, 34.0), "call": func() -> void:
+			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(2.45, 2.9, 1.15), Vector3(1.95, 2.8, 0.85), Vector3(0.42, 2.62, -0.35), 6.6, 36.0), "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				after(2.6, func() -> void: guide.express(&"shy", 1.2))
 				after(4.0, func() -> void:
@@ -1623,7 +1627,7 @@ func _ride_home() -> void:
 		_back_there()
 		return {"from": _road(5.0, -8.6, 2.3), "to": _road(3.0, -8.0, 2.0), "look_node": c, "look_height": 1.8, "fov": 50.0}, "call": func() -> void:
 			snd("coach", c.global_position, -4.0, 14.0)})
-	await film(shots)
+	await film(shots, true)
 	_back_there()
 	_home()
 
@@ -1664,6 +1668,7 @@ func _home() -> void:
 		(ranch.get("_economy") as Object).call("grant", BITS)
 	if first and _sunset_may():
 		await _meeting(true)
+	_no_lens()
 	_busy = false
 	if first:
 		_give_her()
@@ -1703,10 +1708,10 @@ func _two_of_them() -> void:
 			sunset = null
 			_back()
 		return
-	if sunset == null and _far(_road(16.0, -4.0)) > 14.0:
+	if sunset == null and _far(_road(32.0, -4.0)) > 14.0:
 		_away(SUNSET)
-		sunset = StageActor.spawn(self, SUNSET, _road(16.0, -4.0))
-		sunset.face(_road(8.0, -2.0))
+		sunset = StageActor.spawn(self, SUNSET, _road(32.0, -4.0))
+		sunset.face(_road(24.0, -2.0))
 		sunset.clip(&"sit")
 	elif sunset != null and _far(sunset.global_position) < 8.0:
 		_away(HER)
@@ -1719,9 +1724,9 @@ func _two_of_them() -> void:
 func _meeting(off_the_coach: bool) -> void:
 	var had := flag("beach_laid")
 	set_flag("gala_sunset")
-	var at_her := _road(8.0, -4.0)
-	var at_sun := _road(16.0, -4.0)
-	var near := _road(12.6, -4.0)
+	var at_her := _road(24.0, -4.0)
+	var at_sun := _road(32.0, -4.0)
+	var near := _road(28.6, -4.0)
 	if off_the_coach:
 		_away(SUNSET)
 	if sunset == null:
@@ -1738,7 +1743,7 @@ func _meeting(off_the_coach: bool) -> void:
 	her.face(at_sun)
 	her.clip(&"idle")
 	her.express(&"shy", 0.0)
-	var you := _road(4.6, -1.6, 0.1)
+	var you := _road(20.6, -1.6, 0.1)
 	ranch.call("_place_player", you, yaw_to(you, near))
 	var tag := GameProps.make(&"bch_moon_tag")
 	_cues.add_child(tag)
@@ -1767,17 +1772,17 @@ func _meeting(off_the_coach: bool) -> void:
 		{"from": near + side * 5.2 + Vector3(0, 1.5, 0), "to": near + side * 4.2 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.1, 0), "time": 6.4, "fov": 44.0, "call": func() -> void:
 			sunset.clip(&"walk")
 			sunset.face(near)
-			sunset.glide([near + (at_sun - near).normalized() * 0.62], 3.0)
+			sunset.glide([near + (at_sun - near).normalized() * 1.12], 3.0)
 			her.clip(&"walk")
-			her.glide([near + (at_her - near).normalized() * 0.62], 3.0)
+			her.glide([near + (at_her - near).normalized() * 1.12], 3.0)
 			after(3.0, func() -> void:
 				for a: StageActor in [sunset, her]:
 					a.clip(&"idle")
 					a.express(&"asleep", 0.4)
 					# Forehead to forehead.
 					Crowd.manner(a, "down", 14.0))},
-		face_shot(sunset, 0.95, 2.1, 5.0, func() -> void:
-			after(1.4, func() -> void: say(sunset, "late", "You're late."))),
+		{"from": near + side * 3.1 + Vector3(0, 1.45, 0), "to": near + side * 2.7 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.3, 0), "time": 5.0, "fov": 38.0, "call": func() -> void:
+			after(1.4, func() -> void: say(sunset, "late", "You're late."))},
 		{"from": near + side * 6.0 + Vector3(0, 1.8, 0), "to": near + side * 10.0 + Vector3(0, 3.6, 0), "look": near + Vector3(0, 1.2, 0), "time": 6.0, "fov": 44.0, "call": func() -> void:
 			after(0.8, func() -> void: say(her, "know", "I know."))},
 	])
