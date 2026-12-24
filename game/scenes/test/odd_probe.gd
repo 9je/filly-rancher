@@ -1,0 +1,98 @@
+extends SceneTree
+## THE ODD THINGS (world/odd_things.gd): each stood before, used, and seen.   -- [--out=<abs>]   ODD_DONE
+var out := ""
+var cam: Camera3D
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _shot(n: String) -> void:
+	if out != "":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [out, n])
+
+
+func _wait(secs: float) -> void:
+	for i in int(secs * 60.0):
+		await physics_frame
+
+
+func _look(at: Vector3, from: Vector3) -> void:
+	cam.global_position = from
+	cam.look_at(at)
+	cam.make_current()
+
+
+func _run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out=") and DisplayServer.get_name() != "headless":
+			out = a.substr(6)
+			DirAccess.make_dir_recursive_absolute(out)
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	var ranch: Node = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	Cinematic.shared(self).skip()
+	var player := ranch.get("player") as CharacterBody3D
+	var eco: Object = ranch.get("_economy")
+	eco.call("grant", 50)
+	var odd: Node3D = ranch.call("odd_things")
+	await _wait(2.0)
+	cam = Camera3D.new()
+	cam.fov = 45.0
+	root.add_child(cam)
+	for id: String in ["door", "muffin", "sprite", "rock", "well", "scope"]:
+		var at: Vector3 = odd.call("_spot", id)
+		ranch.call("_place_player", at + Vector3(0, 0.2, 9.0), 0.0)
+		odd.call("tick", 0, 1)
+		var hold := (odd.get("_nodes") as Dictionary)[id] as Node3D
+		await _wait(0.2)
+		at = hold.global_position
+		var f := hold.global_basis.z
+		if id == "scope":
+			_look(at + Vector3(0, 0.6, 0), at + Vector3(2.4, 1.6, 3.4))
+			await _wait(4.0)
+			await _shot("scope_0")
+			ranch.call("_place_player", at + Vector3(0, 0.2, 3.0), 0.0)
+			await _wait(0.4)
+			await _shot("scope_1")
+			await _wait(1.0)
+			print("ODD scope seen=%s" % [odd.call("seen")])
+			continue
+		var by := at + f * (1.5 if id != "well" else 3.0)
+		ranch.call("_place_player", ranch.call("_ground_point", by) + Vector3(0, 0.1, 0), atan2(f.x, f.z))
+		await _wait(0.5)
+		_look(at + Vector3(0, 0.6, 0), at + f * 4.2 + f.cross(Vector3.UP) * 2.2 + Vector3(0, 1.7, 0))
+		await _wait(0.3)
+		await _shot("%s_0" % id)
+		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1}[id]
+		for k in n:
+			print("ODD %s offer='%s' use=%s you=%.1f away" % [id, odd.call("offer", player.global_position), odd.call("use"), player.global_position.distance_to(at)])
+			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4}[id])
+			await _shot("%s_%d" % [id, k + 1])
+			await _wait(2.2 if id != "sprite" else 0.1)
+	ranch.set("_interactive", false)
+	for d in range(1, 9):
+		_look(Vector3(0, 500, 0), Vector3(0, 400, 1))
+		ranch.call("_place_player", ranch.call("_ground_point", Vector3(-75, 0, -20)) + Vector3(0, 0.1, 0), 0.0)
+		await _wait(0.2)
+		odd.call("tick", 0, d)
+		var g: Array = odd.get("_gnomes")
+		print("ODD gnome day %d stop %d at %s" % [d, odd.get("_gnome_stop"), (g[0] as Node3D).global_position if not g.is_empty() else null])
+		if d in [1, 6, 7] and not g.is_empty():
+			var p := (g[0] as Node3D).global_position
+			_look(p + Vector3(0, 0.4, 0), p + (g[0] as Node3D).global_basis.z * 4.0 + Vector3(1.4, 1.2, 0))
+			await _wait(0.2)
+			await _shot("gnome_%d" % d)
+		if d == 6:
+			ranch.call("_place_player", (g[0] as Node3D).global_position + Vector3(0, 0.2, 1.2), 0.0)
+			await _wait(0.2)
+			print("ODD kick offer='%s' use=%s" % [odd.call("offer", player.global_position), odd.call("use")])
+			await _wait(0.8)
+			await _shot("gnome_kick")
+			await _wait(2.5)
+	print("ODD seen=%s" % [odd.call("seen")])
+	print("ODD_DONE")
+	quit()

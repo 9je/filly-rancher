@@ -2665,6 +2665,18 @@ const SunSignsScript := preload("res://world/sun_signs.gd")
 var _sun_signs: Node = null
 
 
+## THE ODD THINGS HIDDEN ABOUT THE VALLEY (world/odd_things.gd).
+var _odd: Node3D = null
+
+
+func odd_things() -> Node3D:
+	if _odd == null and player != null and _game_state != null:
+		_odd = preload("res://world/odd_things.gd").new()
+		add_child(_odd)
+		_odd.call("setup", self, player)
+	return _odd
+
+
 func sun_signs() -> Node:
 	if _sun_signs == null and player != null and _game_state != null:
 		_sun_signs = SunSignsScript.new()
@@ -7295,6 +7307,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _sour.call("offer", player.global_position)
 	if _show != null and player != null and String(_show.call("offer", player.global_position)) != "":
 		door = _show.call("offer", player.global_position)
+	if door == "" and _odd != null and player != null:
+		door = _odd.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
@@ -7525,7 +7539,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _caves != null and bool(_caves.get("story").call("use")) \
 				or _first_sight != null and bool(_first_sight.call("use")) \
 				or _heist != null and bool(_heist.call("use")) \
-				or _gold != null and bool(_gold.call("use"))
+				or _gold != null and bool(_gold.call("use")) \
+				or _odd != null and bool(_odd.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
 		InteractionScript.Kind.PALACE_STATION:
@@ -12061,7 +12076,7 @@ const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"de
 	&"cloudsdale", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
 	&"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"heist_board"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
