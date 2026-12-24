@@ -39,8 +39,8 @@ func _is_scenery(n: Node) -> bool:
 	var place := tree.current_scene
 	var up := n
 	while up != null and up.get_parent() != place:
-		# (A story's own set, wherever it stands: Scootaloo's car door was taken out of the shot of it opening.)
-		if String(up.name).ends_with("Story") or String(up.name) == "Door":
+		# (A story's own set, wherever it stands: Scootaloo's car door was taken out of the shot of it opening. So was the vat they pour.)
+		if String(up.name).ends_with("Story") or String(up.name) in ["Door", "CloudShift", "cl_winch"]:
 			return false
 		up = up.get_parent()
 	if up == null:

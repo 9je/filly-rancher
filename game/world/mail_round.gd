@@ -807,6 +807,9 @@ func _intro() -> void:
 					_lie(_cast, letters_to()[i], false, _fan(i), atan2(_toward.x, _toward.z) + 0.16 * (1.5 - i))
 				her.global_position = _r(Vector3(0, 0, 0.1))
 				_splat.influence = 0.0
+				# (Off her back, and where it stands all day: she said the rest of it standing in it.)
+				if _sack != null and is_instance_valid(_sack):
+					_sack.global_position = _r(Vector3(-1.9, 0, -0.6))
 				her.body.position.y = 0.0
 				her.face(_r(Vector3(0, 0, 4)))
 				_after(0.5, func() -> void: _line("moved", "These ponies all moved away."))},
