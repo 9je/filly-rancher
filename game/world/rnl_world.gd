@@ -1484,10 +1484,10 @@ func _pad_underlay() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "PadUnderlay"
 	mi.mesh = _keep("underlay", "sheet", _underlay_sheet)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = UNDERLAY_GREEN
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Far behind the grass, so only a true gap shows it: it also came up through the lawn in pale blots.
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/underlay.gdshader")
+	m.set_shader_parameter(&"color", UNDERLAY_GREEN)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
