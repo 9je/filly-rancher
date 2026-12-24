@@ -10,6 +10,7 @@ extends RefCounted
 ## - a win gets her cheer; after the game she follows you again.
 ## Only when she is with you (ranch.tumble_with_you()); otherwise nothing at all happens.
 
+const OWN_WAY := &"own_way"
 const HINT_AFTER := 10.0
 const HINT_AGAIN := 14.0
 ## How far past the edge of the game she watches from, and how far round from where you stand (radians):
@@ -43,7 +44,9 @@ func _find() -> Node3D:
 
 
 func _ok() -> bool:
-	return tumble != null and is_instance_valid(tumble) and tumble.is_inside_tree()
+	# (OWN_WAY: she has a tag on and somewhere to be. A game took her in hand on her way up and she never got
+	# there: "Tumble said that she was going up, but nothing happened", owner 2026-12-24.)
+	return tumble != null and is_instance_valid(tumble) and tumble.is_inside_tree() and not tumble.has_meta(OWN_WAY)
 
 
 func _bark(text: String) -> void:

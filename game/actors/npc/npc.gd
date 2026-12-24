@@ -752,6 +752,22 @@ func _leaping(delta: float) -> bool:
 	return true
 
 
+## Over whatever is in the way of a walk (WALK_TO goes straight): a hop to the first clear ground past it.
+func hop_past() -> bool:
+	var way := _flat(walk_target - global_position)
+	if mode != Mode.WALK_TO or _leap_t >= 0.0 or way.length() < 0.5:
+		return false
+	for r: float in [1.8, 2.6, 3.6, 5.0]:
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
+			var at := global_position + way.normalized().rotated(Vector3.UP, turn) * minf(r, way.length() + 0.4)
+			if _clear_at(at):
+				_leap_from = global_position
+				_leap_at = at + Vector3(0, 0.15, 0)
+				_leap_t = 0.0
+				return true
+	return false
+
+
 func _clear_at(at: Vector3) -> bool:
 	if Building.rescue_point(at) != Vector3.INF or not is_inside_tree():
 		return false
