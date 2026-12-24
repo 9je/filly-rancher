@@ -93,6 +93,9 @@ func _run() -> void:
 		_skipper()
 	if "--knot" in args:
 		tale.call("set_flag", "beach_knot")
+	# It has had its turn, and nothing else is due (systems/story_calendar.gd).
+	tale.call("set_val", "cal_canterlot", DAY)
+	tale.call("set_val", "cal_day", DAY)
 	# Day 15's dusk, or its morning.
 	(ranch.get("_world") as Object).call("set_elapsed", DAY * 1200.0 + (400.0 if "--day" in args and from == "road" else 690.0))
 	await create_timer(1.0).timeout
@@ -527,9 +530,11 @@ func _put_out() -> void:
 func _sit() -> void:
 	var g: Node3D = tale.get("sitting")
 	var seen: Array = []
+	var now := 0
 	while tale.get("mode") == "sit" and idle():
 		await process_frame
-		var now := Time.get_ticks_msec()
+		# (The game's own time: a run may go faster than the clock.)
+		now += int(root.get_process_delta_time() * 1000.0)
 		seen.append([now, float(g.get("lean")) + 0.35 * float(g.get("speed"))])
 		while seen.size() > 1 and now - int(seen[1][0]) >= 200:
 			seen.pop_front()

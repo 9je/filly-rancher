@@ -75,9 +75,9 @@ func _look() -> void:
 	_k = k
 	GameProps.tint(_jar, Color("e9e6ee") if empty else hue, k)
 	_light.visible = k > 0.05
-	_light.light_energy = 1.8 * k
+	_light.light_energy = 1.0 * k
 	for mi: MeshInstance3D in _shade.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m != null:
-				m.set_shader_parameter(&"emission_energy", 0.8 * k)
+				m.set_shader_parameter(&"emission_energy", 0.45 * k)

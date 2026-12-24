@@ -1384,7 +1384,7 @@ func guest_say(key: String, text: String) -> void:
 func _fill_garden() -> void:
 	_nopony()
 	var g := GZ()
-	crowd.set("lanes", [[2, Vector2(-10.6, g + 12.8), Vector2(10.6, g + 12.8), 5.6, 0.1], [3, Vector2(10.6, g + 10.2), Vector2(-10.6, g + 10.2), 6.4, 0.5],
+	crowd.call("stroll", [[2, Vector2(-10.6, g + 12.8), Vector2(10.6, g + 12.8), 5.6, 0.1], [3, Vector2(10.6, g + 10.2), Vector2(-10.6, g + 10.2), 6.4, 0.5],
 		[4, Vector2(-10.6, g + 6.9), Vector2(10.6, g + 6.9), 5.0, 0.7], [5, Vector2(10.6, g + 4.2), Vector2(-10.6, g + 4.2), 5.8, 0.2],
 		[6, Vector2(-10.6, g + 0.6), Vector2(10.6, g + 0.6), 5.2, 0.4], [7, Vector2(10.6, g - 2.6), Vector2(-10.6, g - 2.6), 4.6, 0.9]])
 	var rest := [[1, 3.4, g + 20.2, 0.0, g + 23.0], [8, -6.4, g + 19.0, -2.0, g + 22.0], [9, 7.0, g + 19.2, 2.0, g + 22.0], [10, -9.0, g - 9.6, 0.0, g - 20.0], [11, 9.6, g - 10.2, 0.0, g - 20.0], [0, 1.6, g + 21.4, 0.0, g + 24.0]]
@@ -1557,7 +1557,7 @@ func _after_box() -> void:
 	_you(1.6, bz + 9.6, 0.0, GZ())
 	celestia.face(place.call("at", 0.0, GZ()))
 	var g := GZ()
-	crowd.set("lanes", [[4, Vector2(-10.6, g - 1.2), Vector2(2.0, g - 1.2), 4.4, 0.7], [7, Vector2(9.6, g - 7.4), Vector2(-9.6, g - 7.4), 6.6, 0.2]])
+	crowd.call("stroll", [[4, Vector2(-10.6, g - 1.2), Vector2(2.0, g - 1.2), 4.4, 0.7], [7, Vector2(9.6, g - 7.4), Vector2(-9.6, g - 7.4), 6.6, 0.2]])
 	crowd.call("stand", 1, 5.0, g - 12.0, Vector2(9.6, g - 10.2))
 	_t = 0.0
 	_busy = false
@@ -1774,7 +1774,7 @@ func _leave() -> void:
 		Folk.put_on(her.body, &"ga_shade")
 		Folk.put_on(her.body, &"ga_boa")
 		await film([
-			face_shot(g, 0.5, 2.3, 4.0, func() -> void:
+			face_shot(g, -0.5, 2.3, 4.0, func() -> void:
 				g.express(&"deadpan", 0.0)
 				say(g, "stays" if not gray() else "stays_gray", "Moondancer stays. It's on the list." if not gray() else "The list says Moondancer stays.")),
 			face_shot(guide, -0.5, 2.0, 3.8, func() -> void:

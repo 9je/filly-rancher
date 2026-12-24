@@ -88,7 +88,7 @@ func _run() -> void:
 		await create_timer(1.2).timeout
 		cam.make_current()
 		_tell("%s %d" % [v[0], n], await _info())
-		root.get_texture().get_image().save_jpg(out.path_join("cost_%d_%s.jpg" % [n, v[0]]), 0.9)
+		_shot(out.path_join("cost_%d_%s.jpg" % [n, v[0]]))
 		n += 1
 		if not parts:
 			continue
@@ -110,5 +110,40 @@ func _run() -> void:
 		sun.shadow_enabled = false
 		_tell("  no shadows", await _info())
 		sun.shadow_enabled = was
+	if "--lamp" in OS.get_cmdline_user_args():
+		await _lamp()
 	print("GALA_DONE")
 	quit()
+
+
+## What you took home, by your house: by day, at night, and after.
+func _lamp() -> void:
+	var story: Story = ranch.call("get_story")
+	(ranch.call("canterlot") as Node3D).call("be_inside", false)
+	story.set_var("gala_hue", "ff8a5c")
+	Decor.add(story, &"gala_lamp")
+	ranch.call("_build_decor")
+	var lamp := (ranch.get("_decor") as Node).get_node(^"gala_lamp") as Node3D
+	var p := lamp.global_position
+	ranch.call("_place_player", p + Vector3(2.2, 0.2, 3.0), 0.5)
+	for r: Array in [["day", 400.0, 13], ["night", 1000.0, 13], ["gone", 1000.0, 14]]:
+		if r[0] == "gone":
+			story.set_flag("heist_end")
+		(ranch.get("_world") as Object).call("set_elapsed", int(r[2]) * 1200.0 + float(r[1]))
+		await create_timer(5.0).timeout
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+			await create_timer(1.0).timeout
+		cam.global_position = p + Vector3(3.6, 2.2, 5.6)
+		cam.look_at(p + Vector3(0.4, 0.9, 0))
+		cam.make_current()
+		for i in 4:
+			await process_frame
+		_shot(out.path_join("lamp_%s.jpg" % r[0]))
+
+
+func _shot(path: String) -> void:
+	var im := root.get_texture().get_image()
+	# (Headless there is no picture.)
+	if im != null:
+		im.save_jpg(path, 0.9)

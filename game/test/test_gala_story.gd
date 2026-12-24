@@ -191,3 +191,32 @@ func test_all_she_wears_is_one_piece() -> void:
 		assert_eq(cloth.mesh.get_surface_count(), 1)
 		assert_eq(sk.get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Wear_") and not n.is_queued_for_deletion()).size(), 0)
 		assert_gt(cloth.get_aabb().size.length(), 0.3)
+
+
+func test_her_shadow_is_one_piece_and_her_coat_goes_gray_with_her() -> void:
+	var was := ToonStyler.shading_enabled
+	ToonStyler.shading_enabled = true
+	for who: String in ["guest0", "guest1", "guard"]:
+		var on := Node3D.new()
+		add_child_autofree(on)
+		var body := Folk.make(who, on)
+		var sk := Folk.skeleton(body)
+		var dark := body.find_children("*", "MeshInstance3D", true, false).filter(func(n: MeshInstance3D) -> bool:
+			return n.visible and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_eq(dark.size(), 1, who)
+		var coat := sk.get_node_or_null(^"Coat") as MeshInstance3D
+		assert_not_null(coat, who)
+		if coat == null:
+			continue
+		var skins := coat.skin.get_bind_count()
+		for b: int in coat.mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]:
+			if b >= skins:
+				fail_test("%s: a point pulled by no bone" % who)
+				break
+		if who == "guest0":
+			var before: Color = (coat.get_active_material(0) as ShaderMaterial).get_shader_parameter(&"albedo")
+			Folk.gone(body, Folk.GUESTS[0][0])
+			var after: Color = (coat.get_active_material(0) as ShaderMaterial).get_shader_parameter(&"albedo")
+			assert_lt(after.s, maxf(before.s, 0.12), "gray")
+			assert_ne(before, after)
+	ToonStyler.shading_enabled = was

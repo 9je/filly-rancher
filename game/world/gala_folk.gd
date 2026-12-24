@@ -134,6 +134,8 @@ static func make(who: String, on: Node3D) -> Node3D:
 	if who.begins_with("guest") or who in ["guard", "dame", "blueblood"]:
 		one_cloth(body)
 	_spare(body)
+	if ToonStyler.shading_enabled:
+		_lean(body)
 	var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if a != null:
 		for gait: StringName in [&"idle", &"walk", &"trot"]:
@@ -280,6 +282,133 @@ static func one_cloth(body: Node3D) -> MeshInstance3D:
 	return out
 
 
+## A pony comes in ten pieces and her face in five more, and every one of them was drawn again for each of the sun's
+## maps. HER SHADOW IS ONE PIECE (her body, head, mane, tail and what she has on; no teeth), and so is her coat from
+## the neck down. The pieces keep the bones they had. The same donor's are made once,
+## and kept only as long as somepony wears them.
+static var _merged := {}
+const NO_SHADOW := ["teeth", "eyeball_r", "eyeball_l", "eyelashes", "tongue", "eyebrow"]
+
+
+static func _lean(body: Node3D) -> void:
+	var sk := skeleton(body)
+	if sk == null:
+		return
+	var dark: Array = []
+	var coat: Array = []
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_parent() != sk or not mi.visible or mi.skin == null or mi.mesh == null:
+			continue
+		var what := String(mi.name).to_lower()
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and not (src != null and src.resource_name in NO_SHADOW):
+				dark.append([mi, i])
+		if mi.mesh.get_surface_count() == 1 and mi.mesh.get_blend_shape_count() == 0 and ["_bodies_", "_ears_", "_hooves_"].any(func(k: String) -> bool: return what.contains(k)):
+			if coat.is_empty() or _same(coat[0][0].get_active_material(0), mi.get_active_material(0)):
+				coat.append([mi, 0])
+	if dark.is_empty():
+		return
+	var shade := _as_one(dark, false)
+	shade.name = "Shade"
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.set_surface_override_material(0, (dark[0][0] as MeshInstance3D).get_active_material(dark[0][1]))
+	if coat.size() > 1:
+		var one := _as_one(coat, true)
+		one.name = "Coat"
+		one.set_meta(&"of", coat[0][0])
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		one.set_surface_override_material(0, (coat[0][0] as MeshInstance3D).get_active_material(0))
+		sk.add_child(one)
+		one.skeleton = NodePath("..")
+	for r: Array in dark:
+		(r[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if coat.size() > 1:
+		for r: Array in coat:
+			(r[0] as MeshInstance3D).visible = false
+	sk.add_child(shade)
+	shade.skeleton = NodePath("..")
+
+
+## Painted alike, with no picture: one can stand for the other.
+static func _same(a: Material, b: Material) -> bool:
+	var x := a as ShaderMaterial
+	var y := b as ShaderMaterial
+	return x != null and y != null and x.shader == y.shader and x.get_shader_parameter(&"use_texture") != true and y.get_shader_parameter(&"use_texture") != true \
+		and x.get_shader_parameter(&"albedo") == y.get_shader_parameter(&"albedo") and x.get_shader_parameter(&"ahead") == y.get_shader_parameter(&"ahead")
+
+
+## [[mesh instance, surface], ...] as one skinned mesh of one surface. All of them hang from the same skeleton.
+static func _as_one(rows: Array, lit: bool) -> MeshInstance3D:
+	var key := "lit" if lit else "dark"
+	for r: Array in rows:
+		var m: Mesh = (r[0] as MeshInstance3D).mesh
+		key += " %s:%d" % [m.resource_path if m.resource_path != "" else str(m.get_instance_id()), r[1]]
+	var kept: Array = _merged.get(key, [])
+	var mesh: ArrayMesh = kept[0].get_ref() if not kept.is_empty() else null
+	var skin: Skin = kept[1].get_ref() if not kept.is_empty() else null
+	if mesh == null or skin == null:
+		var at := PackedVector3Array()
+		var way := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		var tris := PackedInt32Array()
+		skin = Skin.new()
+		var had: Array[Skin] = []
+		var first: Array[int] = []
+		for r: Array in rows:
+			var mi: MeshInstance3D = r[0]
+			var a := mi.mesh.surface_get_arrays(r[1])
+			var k := had.find(mi.skin)
+			if k < 0:
+				k = had.size()
+				had.append(mi.skin)
+				first.append(skin.get_bind_count())
+				for b in mi.skin.get_bind_count():
+					skin.add_bind(mi.skin.get_bind_bone(b), mi.skin.get_bind_pose(b))
+					skin.set_bind_name(first[k] + b, mi.skin.get_bind_name(b))
+			var from := at.size()
+			var n: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			at.append_array(a[Mesh.ARRAY_VERTEX])
+			way.append_array(a[Mesh.ARRAY_NORMAL])
+			var u: Variant = a[Mesh.ARRAY_TEX_UV]
+			if u is PackedVector2Array and (u as PackedVector2Array).size() == n:
+				uv.append_array(u)
+			else:
+				uv.resize(from + n)
+			var bb: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var ww: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var per := bb.size() / n
+			if per == 4 and first[k] == 0:
+				bones.append_array(bb)
+				weights.append_array(ww)
+			else:
+				for v in n:
+					# (Eight bones to a point: the four that pull hardest come first.)
+					for j in 4:
+						bones.append(bb[v * per + j] + first[k])
+						weights.append(ww[v * per + j])
+			var idx: Variant = a[Mesh.ARRAY_INDEX]
+			for j: int in idx if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty() else range(n):
+				tris.append(from + j)
+		var all := []
+		all.resize(Mesh.ARRAY_MAX)
+		all[Mesh.ARRAY_VERTEX] = at
+		all[Mesh.ARRAY_NORMAL] = way
+		all[Mesh.ARRAY_TEX_UV] = uv
+		all[Mesh.ARRAY_BONES] = bones
+		all[Mesh.ARRAY_WEIGHTS] = weights
+		all[Mesh.ARRAY_INDEX] = tris
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		_merged[key] = [weakref(mesh), weakref(skin)]
+	var out := MeshInstance3D.new()
+	out.mesh = mesh
+	out.skin = skin
+	return out
+
+
 ## Nopony sees a tongue across a ballroom, nor an eyebrow's shadow.
 static func _spare(body: Node3D) -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -366,6 +495,9 @@ static func gone(body: Node3D, look: Dictionary) -> void:
 	var one := sk.get_node_or_null(^"Cloth") as MeshInstance3D if sk != null else null
 	if one != null:
 		one.set_surface_override_material(0, cloth(true))
+	var coat := sk.get_node_or_null(^"Coat") as MeshInstance3D if sk != null else null
+	if coat != null:
+		coat.set_surface_override_material(0, (coat.get_meta(&"of") as MeshInstance3D).get_active_material(0))
 	for n in body.find_children("Wear_*", "Node3D", true, false):
 		if n.has_meta(&"tints"):
 			GameProps.tint(n, Color("c9c6d0"))
@@ -391,7 +523,7 @@ static func edges(body: Node3D, k: float) -> void:
 		body.set_meta(&"edge", m)
 	m.set_shader_parameter(&"k", k)
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		if String(mi.name).contains("Eye") or String(mi.name).contains("Iris") or String(mi.name).contains("Teeth"):
+		if String(mi.name).contains("Eye") or String(mi.name).contains("Iris") or String(mi.name).contains("Teeth") or mi.name == &"Shade":
 			continue
 		mi.material_overlay = m if k > 0.01 else null
 

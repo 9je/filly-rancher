@@ -209,12 +209,12 @@ func shine(on: bool) -> void:
 		return
 	_glow = OmniLight3D.new()
 	_glow.light_color = hue
-	_glow.light_energy = 2.4
-	_glow.omni_range = 4.5
+	_glow.light_energy = 0.55
+	_glow.omni_range = 2.6
 	_glow.shadow_enabled = false
 	shade.add_child(_glow)
 	_glow.global_position = shade.global_position + Vector3(0, 0.6, 0)
-	light_shade(shade, hue, 0.75)
+	light_shade(shade, hue, 0.30)
 
 
 ## The cloth of it, lit from behind.
@@ -225,6 +225,9 @@ static func light_shade(root: Node3D, c: Color, k: float) -> void:
 			if m == null:
 				continue
 			m = m.duplicate()
+			# Pink cloth over mint is neither: it takes the light's color.
+			m.set_shader_parameter(&"albedo", c.lerp(Color.WHITE, 0.25))
+			m.set_shader_parameter(&"use_texture", false)
 			m.set_shader_parameter(&"emission", c)
 			m.set_shader_parameter(&"emission_energy", k)
 			mi.set_surface_override_material(i, m)

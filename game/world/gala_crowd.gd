@@ -5,6 +5,7 @@ extends Node3D
 
 const Folk := preload("res://world/gala_folk.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const GaitScript := preload("res://systems/gait.gd")
 const BEAT := 0.6
 
 const MANY := 12
@@ -66,6 +67,8 @@ static func anim(n: Node3D) -> AnimationPlayer:
 
 static func clip(n: Node3D, id: StringName, blend := 0.2) -> void:
 	var a := anim(n)
+	if a != null and a.has_animation(id):
+		a.speed_scale = 1.0
 	if a != null and a.has_animation(id) and a.current_animation != id:
 		a.play(id, blend)
 		a.seek(fposmod(float(n.get_index()) * 0.37, 1.0) * a.current_animation_length, true)
@@ -116,10 +119,33 @@ func nearest(p: Vector3) -> Node3D:
 	return best
 
 
+## Past here a guest goes without her drawn line, as the valley's ponies do: it is a draw for every piece of her.
+const LINE_FAR := 21.0
+var _bare: Array[Dictionary] = []
+var _line_t := 0.0
+func _lines() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	while _bare.size() < who.size():
+		_bare.append({})
+	for i in who.size():
+		if not who[i].visible:
+			continue
+		var d := who[i].global_position.distance_to(cam.global_position) * cam.fov / 60.0
+		var near := d < LINE_FAR if _bare[i].is_empty() else d < LINE_FAR - 2.0
+		if near == not _bare[i].is_empty():
+			ToonStyler.wear_outline(who[i].find_children("*", "MeshInstance3D", true, false), near, _bare[i])
+
+
 func _process(delta: float) -> void:
 	if who.size() < MANY or not who[0].is_inside_tree():
 		return
 	_since += delta
+	_line_t -= delta
+	if _line_t < 0.0:
+		_line_t = 0.3
+		_lines()
 	if couples > 0:
 		_waltz()
 	for r: Array in lanes:
@@ -171,9 +197,24 @@ func _stroll(r: Array, delta: float) -> void:
 	var p := a.lerp(b, k if k < 1.0 else 2.0 - k)
 	var way := (b - a) * (1.0 if k < 1.0 else -1.0)
 	n.global_position = place.call("at", p.x, p.y)
+	if delta <= 0.0:
+		n.rotation.y = atan2(-way.x, -way.y)
 	if _at == null:
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(-way.x, -way.y), 1.0 - exp(-6.0 * delta))
-	clip(n, &"walk")
+	# In a hurry, and her hooves go as fast as she does.
+	var speed := way.length() / float(r[3])
+	var a_ := anim(n)
+	var gait := &"trot" if speed > 1.4 and a_ != null and a_.has_animation(&"trot") else &"walk"
+	clip(n, gait)
+	if a_ != null:
+		a_.speed_scale = GaitScript.playback_scale_for_clip(gait, speed)
+
+
+## Off they go, from where they would be by now (else a scene's first frame shows them somewhere else).
+func stroll(lanes_: Array) -> void:
+	lanes = lanes_
+	for r: Array in lanes:
+		_stroll(r, 0.0)
 
 
 # --- manners --------------------------------------------------------------------------------------
