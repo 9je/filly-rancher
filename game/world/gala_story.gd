@@ -646,7 +646,7 @@ func _at_the_door() -> void:
 	_put(guide, -2.4, 33.2, 0.0, 29.0)
 	_put(g, 0.0, 28.9, 0.0, 34.0)
 	_hold_you(true)
-	_lens(place.call("at", 4.4, 32.6, 2.1), place.call("at", 0.0, 30.6, 1.2), 46.0)
+	_lens(place.call("at", 5.0, 33.0, 2.1), place.call("at", 0.0, 31.1, 1.55), 54.0)
 	bark(guide, "copy", "Do what he does. Smile!")
 	_t = -2.4
 	var you: Node3D = manners.call("you")
@@ -1387,7 +1387,7 @@ func _after_box() -> void:
 	crowd.call("stand", 1, 5.0, g - 12.0, Vector2(9.6, g - 10.2))
 	_t = 0.0
 	_busy = false
-	bark(guide, "enough", _or("Home, I think. When you're ready.", "Home. Whenever you like."))
+	bark(guide, "enough", _or("Home, I think. When you like.", "Home. Whenever you like."))
 	if not flag("gala_luna"):
 		hint("Somepony is out on the balcony")
 
@@ -1752,6 +1752,7 @@ func _meeting(off_the_coach: bool) -> void:
 	var at_her := _road(24.0, -4.0)
 	var at_sun := _road(32.0, -4.0)
 	var near := _road(28.6, -4.0)
+	var wide := _road(28.0, -4.0)
 	if off_the_coach:
 		_away(SUNSET)
 	if sunset == null:
@@ -1778,7 +1779,7 @@ func _meeting(off_the_coach: bool) -> void:
 	quiet(true)
 	hush(true)
 	await film([
-		{"from": near + side * 5.3 + Vector3(0, 2.0, 0), "to": near + side * 4.8 + Vector3(0, 1.8, 0), "look": near + Vector3(0, 1.0, 0), "time": 5.0, "fov": 58.0, "call": func() -> void:
+		{"from": wide + side * 5.3 + Vector3(0, 2.0, 0), "to": wide + side * 5.0 + Vector3(0, 1.8, 0), "look": wide + Vector3(0, 1.0, 0), "time": 5.0, "fov": 62.0, "call": func() -> void:
 			snd("moon", near, -4.0, 20.0)},
 		face_shot(sunset, -0.5, 2.2, 5.2, func() -> void:
 			after(0.8, func() -> void: sunset.express(&"oh", 0.15))

@@ -2,7 +2,7 @@ extends SceneTree
 ## THE GALA PLAYED (world/gala_story.gd) by a bot with keys, from the mail road to the mail road. A picture
 ## every `--every` seconds.
 ##   -- --out=<abs> [--from=road|court|hall|ball|dance|garden|box|after|home|met|again] [--to=<same>] [--every=0.5]
-##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--n=<sent up>]     GALA_DONE
+##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--n=<sent up>]     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again"]
 var out := ""
@@ -77,6 +77,10 @@ func _run() -> void:
 	# The other tales of a Day 7 are not on.
 	for f in ["show_done", "ink_done", "set_done", "sick_done", "tune_done", "dead_done", "tail_done", "aj_done", "kite_done", "thread_done", "rec_met", "rec_done", "sight_done", "cloud_met"]:
 		tale.call("set_flag", f)
+	for a in args:
+		if a.begins_with("--falls="):
+			# Shown out this many times already: which door it is next.
+			tale.set("falls", a.substr(8).to_int())
 	if "--skip" in args:
 		_skipper()
 	# Day 7's dusk.
