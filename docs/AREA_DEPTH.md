@@ -33,6 +33,9 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - The Mayor's counter stands by the Depot from the morning after until you answer. E is "point to the trees, for 800 bits". Walking away is the other answer; nopony asks you to confirm either.
 - Without Fluttershy (sent on the cart) the counter still asks; Angel pulls the splinter, and counts with his bell.
 - The pack at the heist is in: flag `wood_pack`, one guard fewer, a hat where he stood.
+- Sent Fluttershy: the hall still has everypony else in it, Angel sits in her place, his ears go down at the
+  room beside him, and he draws you in himself. Nothing is said and nopony is promised for tomorrow. The two
+  later visits run the same way, without her lines.
 
 ## 2. The beach: *the empty place*
 - **Want.** Sunset says who she is looking for, once: a friend with a moon on her.

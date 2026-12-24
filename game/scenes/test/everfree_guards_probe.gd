@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE ONES WHO GUARD (docs/AREA_DEPTH.md 1), played with real keys: Angel's list, her camp, the bridge,
 ## the hall, the Mayor's counter, and the two visits after.
-##   -- --out=<abs> [--only=want,camp,bridge,hall,offer,splinter,count] [--sent] [--take]    EFG_DONE
+##   -- --out=<abs> [--only=draws,want,camp,bridge,hall,offer,splinter,count,gone] [--sent] [--take]    EFG_DONE
 ## Every part can be begun by itself. A picture every 0.45 s of all of it, numbered, by part.
 var out := ""
 var only: PackedStringArray = []
@@ -47,8 +47,10 @@ func _run() -> void:
 	deep = ranch.call("deep_everfree")
 	tale = deep.get("story")
 	turn = tale.get("turn")
+	if _arg("--sent"):
+		_story().call("set_var", "delivered_ids", ["fluttershy"])
 	_camera()
-	for part: String in ["want", "camp", "bridge", "hall", "offer", "splinter", "count"]:
+	for part: String in ["draws", "want", "camp", "bridge", "hall", "splinter", "count", "gone", "offer"]:
 		if _does(part) and has_method("_do_" + part):
 			_part = part
 			_n = 0
@@ -246,6 +248,31 @@ func _do_bridge() -> void:
 	await create_timer(0.6).timeout
 
 
+## What there is to draw at the spots everfree_probe stands at, in the empty-handed wood.
+func _do_draws() -> void:
+	var spots: Dictionary = (load("res://scenes/test/everfree_probe.gd") as Script).get("SPOTS")
+	# (Or standing in the hall is finding her.)
+	tale.set("_busy", true)
+	for id: String in ["out", "wood2", "wood3", "bog", "gorge", "bridge", "castle", "hall"]:
+		var p: Vector3 = spots[id][0]
+		if not deep.get("_built"):
+			deep.call("_build")
+		deep.set("inside", true)
+		(ranch.get("rnl_world") as Node3D).visible = false
+		ranch.call("in_the_wood", true)
+		player.global_position = deep.call("at", p.x, p.z, p.y + 0.3)
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+		rig.call("reset_look", deg_to_rad(float(spots[id][1])))
+		for i in 45:
+			await process_frame
+		print("EFG %s draws=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	tale.set("_busy", false)
+	deep.set("inside", false)
+	(ranch.get("rnl_world") as Node3D).visible = true
+	ranch.call("in_the_wood", false)
+
+
 func _do_hall() -> void:
 	_story().call("set_flag", "wood_met")
 	await _go_in(-2.0, 141.0)
@@ -258,7 +285,7 @@ func _do_hall() -> void:
 	await _walk(Vector2(-2.0, 152.0))
 	await _walk(Vector2(-2.0, 156.0), false, func() -> bool: return Cinematic.is_playing())
 	await _film_over(90.0)
-	print("EFG found=%s" % tale.call("found"))
+	print("EFG found=%s her=%s" % [tale.call("found"), is_instance_valid(tale.get("her"))])
 	await create_timer(1.0).timeout
 	# And back in, another day: they are there.
 	await _go_in(-2.0, 148.0)
@@ -269,13 +296,21 @@ func _do_hall() -> void:
 	await create_timer(1.0).timeout
 
 
+## The hall again, by itself, in a valley that sent her.
+func _do_gone() -> void:
+	for f: String in ["wood_found", "wood_kept", "wood_sold", "wood_splinter", "wood_counted", "wood_pack"]:
+		_story().call("set_flag", f, false)
+	_story().call("set_var", "delivered_ids", ["fluttershy"])
+	await _do_hall()
+
+
 ## As it is on a later day: found her, `flags` set, the last of it yesterday.
 func _later(flags: Array, into_day := 200.0) -> void:
 	ranch.get("_world").call("set_elapsed", 5.0 * 1200.0 + into_day)
+	for f: String in ["wood_kept", "wood_sold", "wood_splinter", "wood_counted"]:
+		_story().call("set_flag", f, false)
 	for f: String in ["wood_met", "wood_found"] + flags:
 		_story().call("set_flag", f)
-	if _arg("--sent"):
-		_story().call("set_var", "delivered_ids", ["fluttershy"])
 	var after: Node3D = tale.get("after")
 	var day := int(ranch.get("_world").call("cycle_index"))
 	_story().call("set_var", "wood_day", day - 1)
@@ -391,4 +426,5 @@ func _do_count() -> void:
 	print("EFG count %.1f s, places=%d flights=%d" % [(Time.get_ticks_msec() - t) / 1000.0, int(after.get("stage_n")) + 1, after.get("flights")])
 	_let_go()
 	await _film_over()
+	print("EFG after: state=%s busy=%s phase=%s film=%s you %s" % [after.get("state"), tale.get("_busy"), after.get("_phase"), Cinematic.is_playing(), _here()])
 	print("EFG counted=%s pack=%s" % [_story().call("has_flag", "wood_counted"), _story().call("has_flag", "wood_pack")])

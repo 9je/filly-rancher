@@ -579,6 +579,9 @@ func _by_the_scruff() -> void:
 	var q := _you()
 	player.velocity = Vector3.ZERO
 	var w := wolves[0]
+	for a: Dictionary in lamps:
+		if is_instance_valid(a.n):
+			BarkScript.hush(a.n)
 	var on := lamps.filter(func(a: Dictionary) -> bool: return bool(a.on) and not a.has("carried"))
 	if not on.is_empty():
 		BarkScript.pop(on[0].n, "There you are!" if q.y > 100.0 else "Hello there!", 1.4)

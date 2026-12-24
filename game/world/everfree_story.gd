@@ -232,6 +232,7 @@ func _want() -> void:
 		# He looks at you. He looks at the trees. He looks at you.
 		{"from": his - d * 1.45 - side * 0.35 + up * 0.62, "look": his + up * 0.6, "time": 2.9, "fov": 38.0, "dof": "look",
 			"call": func() -> void:
+				_clear_more(hidden, p)
 				var yaw := angel.rotation.y
 				var there := yaw + clampf(angle_difference(yaw, atan2(-toward.x, -toward.z)), -1.3, 1.3)
 				var tw := cues.create_tween()
@@ -240,7 +241,8 @@ func _want() -> void:
 				tw.tween_interval(0.75)
 				tw.tween_property(angel, "rotation:y", yaw, 0.16)
 				tw.tween_callback(func() -> void: Bunnies._tap(angel, 3))},
-		{"from": p + d * 1.95 - side * 0.7 + up * 1.35, "look": p + up * 1.25, "time": 1.5, "fov": 40.0, "dof": "look", "with_you": true},
+		{"from": p + d * 1.95 - side * 0.7 + up * 1.35, "look": p + up * 1.25, "time": 1.5, "fov": 40.0, "dof": "look", "with_you": true,
+			"call": func() -> void: _clear_more(hidden, p)},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
@@ -252,6 +254,16 @@ func _want() -> void:
 	angel.global_position = his
 	_story().call("set_flag", MET)
 	_busy = false
+
+
+## Anypony who has come into the picture since it began.
+func _clear_more(hidden: Array, p: Vector3) -> void:
+	if bool(deep.get("inside")):
+		return
+	var known := hidden.map(func(h: Array) -> Object: return h[0])
+	for h: Array in StageActor.clear_set(ranch, p, 14.0):
+		if h[0] not in known:
+			hidden.append(h)
 
 
 ## Not with her list in the pond.
@@ -318,7 +330,7 @@ func pieces() -> Array[Callable]:
 		_laid = true
 		if found():
 			_safe()
-		else:
+		elif bool(after.call("she_is_here")):
 			# Put together on other threads by the time you are in the hall (_find_her: 80 to 110 ms on the spot).
 			StageActor.at_hand(HER))
 	return out
@@ -923,12 +935,18 @@ func _at(x: float, z: float, up := 0.0) -> Vector3:
 func _find_her() -> void:
 	_busy = true
 	var cx := HALL.x
-	her = StageActor.spawn(self, HER, _at(cx, 166.2, 0.12))
-	her.add_to_group(&"can_win")  # actors/player/catch_mark.gd
-	her.face(_at(cx, 150.0))
-	FluttershyHi._trim_lashes(her)
-	her.express(&"worried", 0.0)
-	her.visible = false
+	# If she was sent there is nopony at the end of it. They are still here, and somebunny has kept the list.
+	var here: bool = after.call("she_is_here")
+	her = null
+	if here:
+		her = StageActor.spawn(self, HER, _at(cx, 166.2, 0.12))
+		her.add_to_group(&"can_win")  # actors/player/catch_mark.gd
+		her.face(_at(cx, 150.0))
+		FluttershyHi._trim_lashes(her)
+		her.express(&"worried", 0.0)
+		her.visible = false
+	else:
+		_have_angel()
 	deep.set("gloom", 0.72)
 	# Eyes, everywhere the dark is.
 	var rng := RandomNumberGenerator.new()
@@ -958,7 +976,7 @@ func _find_her() -> void:
 	ranch.call("_place_player", you, PI)
 	var cues := Node.new()
 	add_child(cues)
-	var after := func(secs: float, f: Callable) -> void:
+	var later := func(secs: float, f: Callable) -> void:
 		var tw := cues.create_tween()
 		tw.tween_interval(secs)
 		tw.tween_callback(f)
@@ -976,31 +994,31 @@ func _find_her() -> void:
 			"call": func() -> void:
 				for k in eyes.size():
 					var e := eyes[eyes.size() - 1 - k]
-					after.call(0.7 if k == 0 else 1.5 + 0.055 * k, func() -> void:
+					later.call(0.7 if k == 0 else 1.5 + 0.055 * k, func() -> void:
 						e.visible = true
 						if k % 3 == 0:
 							_wood_tick(e.global_position))},
 		{"from": you + Vector3(-0.9, 1.5, 2.6), "look": you + Vector3(0, 1.35, 0), "time": 1.8, "fov": 38.0, "dof": "look"},
-		{"from": _at(cx + 1.8, 162.4, 1.3), "look": _at(cx, 166.2, 1.5), "time": 3.4, "fov": 40.0,
+		{"hers": true, "from": _at(cx + 1.8, 162.4, 1.3), "look": _at(cx, 166.2, 1.5), "time": 3.4, "fov": 40.0,
 			"call": func() -> void:
 				her.visible = true
 				her.clip(&"lie")
-				after.call(0.4, func() -> void: say.call("cart", "Please don't be the cart."))},
+				later.call(0.4, func() -> void: say.call("cart", "Please don't be the cart."))},
 		# Then she sees who it is; the jars come up, and so does everypony else.
-		{"time": 3.2, "fov": 33.0, "dof": "look", "ease": "hold",
+		{"hers": true, "time": 3.2, "fov": 33.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = face.call()
 				return {"from": f + Vector3(0.8, 0.1, -2.6), "look": f + up * 0.08},
 			"call": func() -> void:
 				her.clip(&"idle")
 				her.express(&"oh", 0.1)
-				after.call(0.5, func() -> void: say.call("you", "Oh! It's only you."))
-				after.call(1.6, func() -> void: her.express(&"happy", 0.3))},
+				later.call(0.5, func() -> void: say.call("you", "Oh! It's only you."))
+				later.call(1.6, func() -> void: her.express(&"happy", 0.3))},
 		{"from": _at(cx, 152.5, 3.0), "to": _at(cx, 150.8, 4.4), "look": _at(cx, 164.0, 1.6), "time": 5.0, "fov": 60.0,
 			"call": func() -> void:
 				_lights()
 				cues.create_tween().tween_property(deep, "gloom", 0.0, 1.4)
-				after.call(0.3, func() -> void:
+				later.call(0.3, func() -> void:
 					hall.call("show_them", true)
 					sheet.visible = true
 					wolf.visible = true
@@ -1010,55 +1028,59 @@ func _find_her() -> void:
 						e.visible = false
 					_snd("strays/jingle", _at(cx, 160.0, 2.0), 3.0))},
 		{"from": _at(cx + 0.4, 157.6, 1.3), "to": _at(cx + 0.9, 160.6, 1.2), "look": _at(cx + 5.6, 161.0, 0.7), "look_to": _at(cx + 5.8, 163.6, 0.7), "time": 3.4, "fov": 44.0,
-			"call": func() -> void: after.call(0.4, func() -> void: say.call("sleep", "They're having a sleepover."))},
+			"call": func() -> void:
+				if here:
+					later.call(0.4, func() -> void: say.call("sleep", "They're having a sleepover."))},
 		# The three you came with. Then every tick there is.
 		{"from": page + Vector3(0.12, 0.2, -1.5), "to": page + Vector3(0.05, -0.12, -1.05), "look": page + up * 0.1, "look_to": page - up * 0.18, "time": 3.7, "fov": 42.0,
 			"call": func() -> void:
 				for k in 3:
-					after.call(0.8 + 0.6 * k, func() -> void:
+					later.call(0.8 + 0.6 * k, func() -> void:
 						ListScript.jump(sheet, k)
 						ListScript.tick(sheet, k)
 						_snd("strays/jingle", page, 0.0)
 						_snd("strays/pat", page, 0.0))},
-		{"time": 6.2, "fov": 32.0, "dof": "look", "ease": "hold",
+		{"hers": true, "time": 6.2, "fov": 32.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = face.call()
 				return {"from": f + Vector3(-0.9, 0.05, -2.4), "look": f + up * 0.08},
 			"call": func() -> void:
 				her.express(&"worried", 0.3)
-				after.call(0.3, func() -> void: say.call("count", "I counted the tags."))
-				after.call(3.2, func() -> void:
+				later.call(0.3, func() -> void: say.call("count", "I counted the tags."))
+				later.call(3.2, func() -> void:
 					her.express(&"sad", 0.4)
 					say.call("houses", "Then I counted the houses."))},
 		{"from": you + Vector3(0.9, 1.5, 2.4), "to": you + Vector3(0.8, 1.45, 2.1), "look": you + Vector3(0, 1.4, 0), "time": 2.6, "fov": 36.0, "dof": "look"},
-		{"time": 3.6, "fov": 34.0, "dof": "look", "ease": "hold",
+		{"hers": true, "time": 3.6, "fov": 34.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = face.call()
 				return {"from": f + Vector3(0.7, 0.05, -2.5), "look": f + up * 0.08},
 			"call": func() -> void:
 				her.express(&"shy", 0.3)
-				after.call(0.3, func() -> void: say.call("tell", "You won't tell anypony?"))},
+				later.call(0.3, func() -> void: say.call("tell", "You won't tell anypony?"))},
 		# She has one more to put down. It is the color you are.
 		{"from": page + Vector3(0.1, 0.0, -1.3), "to": page + Vector3(0.03, -0.3, -0.85), "look": page - up * 0.22, "look_to": page - up * 0.4, "time": 3.6, "fov": 40.0,
 			"call": func() -> void:
-				after.call(0.5, func() -> void:
+				later.call(0.5, func() -> void:
 					ListScript.draw_in(sheet, "you", _coat(), false)
 					ListScript.jump_drawn(sheet, "you")
 					_snd("strays/pat", page, 0.0))
-				after.call(1.7, func() -> void:
+				later.call(1.7, func() -> void:
 					ListScript.tick_her(sheet, "you")
 					_snd("strays/jingle", page, 2.0))},
 		# What happens now (owner 2026-12-24: "not immediately clear what to do after").
-		{"time": 4.6, "fov": 34.0, "dof": "look", "ease": "hold",
+		{"hers": true, "time": 4.6, "fov": 34.0, "dof": "look", "ease": "hold",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = face.call()
 				return {"from": f + Vector3(-0.6, 0.05, -2.5), "look": f + up * 0.08},
 			"call": func() -> void:
 				her.express(&"happy", 0.3)
-				after.call(0.3, func() -> void: say.call("home", "I'll be at my trees tomorrow. If it's quiet."))},
+				later.call(0.3, func() -> void: say.call("home", "I'll be at my trees tomorrow. If it's quiet."))},
 	]
+	if not here:
+		shots = _without_her(shots, later)
 	if angel != null:
-		angel.global_position = _at(cx - 1.5, 165.4, 0.12)
+		angel.global_position = _at(cx - 1.5, 165.4, 0.12) if here else _at(cx, 165.9, 0.12)
 		angel.rotation.y = 0.0
 		friends.append(angel)
 	for i in _line.size():
@@ -1077,15 +1099,60 @@ func _find_her() -> void:
 	_lights()
 	sheet.visible = true
 	wolf.visible = true
-	her.visible = true
-	her.clip(&"idle")
-	her.express(&"happy", 0.2)
+	if here:
+		her.visible = true
+		her.clip(&"idle")
+		her.express(&"happy", 0.2)
 	_story().call("set_flag", FOUND)
 	_story().call("set_var", "wood_day", _day)
 	_safe()
 	_line.clear()
-	await _walk_out()
+	await _walk_out("Fluttershy comes home tomorrow" if here else "Angel will come again, one day")
 	_busy = false
+
+
+## The finding of nopony: Angel, by himself, in the place where she would be. Not a word in it.
+func _without_her(shots: Array, later: Callable) -> Array:
+	var spot := _at(HALL.x, 165.9, 0.12)
+	var up := Vector3.UP
+	var ears := func(to: float, secs: float) -> void:
+		for e: String in ["EarL", "EarR"]:
+			var n := angel.get_node_or_null(NodePath(e)) as Node3D
+			if n != null:
+				n.create_tween().tween_property(n, "rotation:x", to, secs).set_trans(Tween.TRANS_SINE)
+	var alone := {"from": spot + Vector3(1.3, 1.0, -3.4), "to": spot + Vector3(1.0, 0.9, -2.9), "look": spot + up * 0.6, "time": 3.2, "fov": 38.0,
+		"call": func() -> void:
+			angel.visible = true
+			later.call(1.2, func() -> void:
+				Bunnies._tap(angel, 2)
+				_snd("strays/jingle", spot, -2.0))}
+	# He looks round, at where there is room for one more. His ears go down.
+	var looks := {"from": spot + Vector3(-0.8, 0.75, -2.0), "look": spot + up * 0.62, "time": 4.2, "fov": 38.0, "dof": "look",
+		"call": func() -> void:
+			var tw := angel.create_tween()
+			tw.tween_interval(0.7)
+			tw.tween_property(angel, "rotation:y", 1.2, 0.2)
+			tw.tween_callback(func() -> void: ears.call(1.1, 0.6))
+			tw.tween_interval(1.6)
+			tw.tween_property(angel, "rotation:y", 0.0, 0.25)}
+	var last := {"from": spot + Vector3(0.7, 0.75, -2.0), "look": spot + up * 0.62, "time": 2.4, "fov": 38.0, "dof": "look",
+		"call": func() -> void:
+			ears.call(0.0, 0.4)
+			later.call(0.8, func() -> void: Bunnies._tap(angel, 1))}
+	var out := []
+	var gone := 0
+	for s: Dictionary in shots:
+		if not s.has("hers"):
+			out.append(s)
+			continue
+		gone += 1
+		if gone == 1:
+			out.append(alone)
+		elif gone == 3:
+			out.append(looks)
+		elif gone == 5:
+			out.append(last)
+	return out
 
 
 ## Out by the roots again, with the valley in front of you: it is a long way back through a wood with nothing left
