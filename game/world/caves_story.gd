@@ -113,13 +113,9 @@ func due() -> bool:
 		return false
 	if _phase == WorldStateScript.Phase.NIGHT:
 		return false
-	if ranch.has_method("_story_lead") and ranch.call("_story_lead") != null:
+	# (Any lead at all used to hold her back, and the ponies you keep have one most days: she came six days late.)
+	if ranch.has_method("main_lead") and ranch.call("main_lead") != null:
 		return false
-	var deep: Object = ranch.get("_deep")
-	if deep != null and _day < FIRST_DAY + 2:
-		var wood: Object = deep.get("story")
-		if bool(wood.call("is_open")) and not bool(wood.call("found")):
-			return false
 	return true
 
 
@@ -274,8 +270,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	var foot: Vector3 = caves.get("MOUTH")
@@ -290,9 +285,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- he leads ----------------------------------------------------------------------------------------

@@ -58,6 +58,7 @@ var _seen := 0.0
 var _set: Node3D
 var _coat := Color.WHITE
 var _lead: Marker3D
+var _no_way := -1
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -97,18 +98,26 @@ func _whom() -> Array:
 	return []
 
 
+func _due(day: int) -> bool:
+	return _story() != null and _no_way != day and str(_var("reveal_route", "")) == "steward" and tonight(int(_var("gray_sent", 0)), day, int(_var(DAY, -9)))
+
+
+## (ranch.gd night_caller: the bed.)
+func calls_tonight(day: int) -> bool:
+	var w := _whom() if state == OFF and _due(day) else []
+	return not w.is_empty() and not _route((w[0] as Node3D).global_position).is_empty()
+
+
 func tick(phase: int, day: int) -> void:
 	if state != OFF:
 		if phase != 3 and state != BUSY:
 			_gone()
 		return
-	if phase != 3 or _story() == null or str(_var("reveal_route", "")) != "steward" \
-			or not tonight(int(_var("gray_sent", 0)), day, int(_var(DAY, -9))) or not bool(ranch.call("scene_free")):
+	if phase != 3 or not _due(day) or not bool(ranch.call("scene_free")):
 		return
 	var w := _whom()
-	if not w.is_empty():
+	if not w.is_empty() and _out(w[0], w[1]):
 		_story().call("set_var", DAY, day)
-		_out(w[0], w[1])
 
 
 func lead() -> Node3D:
@@ -170,7 +179,8 @@ func _route(from: Vector3) -> Array[Vector3]:
 
 # --- out she goes ---------------------------------------------------------------------------------------
 
-func _out(pen: Node, inst: PonyInstance) -> void:
+## False when there is nowhere for her to run to: it is not her night after all, and tomorrow she tries again.
+func _out(pen: Node, inst: PonyInstance) -> bool:
 	_pen = pen
 	uid = inst.uid
 	id = inst.data_id
@@ -178,8 +188,9 @@ func _out(pen: Node, inst: PonyInstance) -> void:
 	var from := body.global_position
 	_places = _route((pen as Node3D).global_position)
 	if _places.is_empty():
-		return
-	body.visible = false
+		_no_way = int((ranch.get("_world") as Object).call("cycle_index"))
+		return false
+	StageActor.put_away(body)
 	_coat = Shift.coat_of(id)
 	_set = Node3D.new()
 	add_child(_set)
@@ -202,6 +213,7 @@ func _out(pen: Node, inst: PonyInstance) -> void:
 	ranch.call("_toast", "A gate is open. %s is not in." % inst.display_name())
 	SceneSound.play(ranch, &"pop_up", -10.0, 0.7)
 	_to_bush(from, 0, true)
+	return true
 
 
 ## Her color on the grass, a hoof at a time.
@@ -378,7 +390,7 @@ func _clean() -> void:
 	if is_instance_valid(_pen) and bool(_pen.call("has_pony", uid)):
 		var body: Node3D = _pen.call("body_for", uid)
 		if body != null:
-			body.visible = true
+			StageActor.bring_back(body)
 	_set.queue_free()
 	_set = null
 	her = null

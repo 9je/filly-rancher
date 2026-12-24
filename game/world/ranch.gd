@@ -2834,7 +2834,7 @@ func gray_valley() -> Node:
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach()
@@ -8041,6 +8041,20 @@ func _rest_to_night_wanted() -> bool:
 	return StringName(current_objective().get("id", &"")) == &"pylons"
 
 
+## WHO WANTS YOU TONIGHT (owner and a friend, 2026-12-24: "after day 10 things stopped really happening"; they
+## went to bed at dusk, and half the story is at night). The story whose night this is, or &"". Asked before
+## nightfall: somepony who goes to bed in the dark has seen it, or does not want to.
+func night_caller() -> StringName:
+	if _world == null or _game_state == null or _world.phase() == WorldStateScript.Phase.NIGHT or not _interactive or act_one() and homes_real():
+		return &""
+	var day := _world.cycle_index()
+	for id: StringName in [&"first_sight", &"heist_board", &"runaway", &"late_cart"]:
+		var n: Node = call(id) if has_method(id) else null
+		if n != null and n.has_method("calls_tonight") and bool(n.call("calls_tonight", day)):
+			return id
+	return &""
+
+
 func _night_or_dusk() -> bool:
 	if _world == null:
 		return false
@@ -8052,6 +8066,11 @@ func _night_or_dusk() -> bool:
 func seconds_to_night() -> float:
 	if _world == null or _night_or_dusk():
 		return 0.0
+	return _to_nightfall()
+
+
+## The same from dusk, too.
+func _to_nightfall() -> float:
 	var start := 0.0
 	for p in range(WorldStateScript.Phase.NIGHT):
 		start += WorldStateScript.PHASE_SECONDS[p]
@@ -8081,7 +8100,7 @@ func rest_till_night() -> float:
 	return _pass_time(seconds_to_night(), false)
 
 
-func _pass_time(seconds: float, to_dawn: bool) -> float:
+func _pass_time(seconds: float, to_dawn: bool, quiet := false) -> float:
 	var left := seconds
 	var slept := left
 	var pens: Array[Pen] = []
@@ -8106,7 +8125,7 @@ func _pass_time(seconds: float, to_dawn: bool) -> float:
 		if not ok:
 			_toast("Day %d. SAVE FAILED." % (_world.cycle_index() + 1))
 		_novelty("mechanic", "first_sleep", "Slept the night through at the farmhouse")
-	else:
+	elif not quiet or not ok:
 		_toast("Nightfall. %s" % ["Saved." if ok else "SAVE FAILED."])
 	return slept
 
@@ -8114,6 +8133,11 @@ func _pass_time(seconds: float, to_dawn: bool) -> float:
 func _sleep_with_fade() -> void:
 	_sleeping = true
 	await _palace_fade_to(1.0, 0.6)
+	var caller := night_caller()
+	if caller != &"":
+		await _woken_by(caller)
+		_sleeping = false
+		return
 	if _rest_to_night_wanted():
 		rest_till_night()
 	else:
@@ -8122,6 +8146,40 @@ func _sleep_with_fade() -> void:
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
 	show_morning_card()
+
+
+## WOKEN IN THE DARK. One sound, a long way off: the cart's bell, or the press. Then your eyes, not all at
+## once. The clock is at nightfall, whoever it is has her own trail on, and to bed again is dawn.
+func _woken_by(caller: StringName) -> void:
+	# (A hair past it: on the line itself it was still dusk.)
+	_pass_time(_to_nightfall() + 0.5, false, true)
+	if caller == &"late_cart":
+		_game_state.story.set_var("cart_woke", _world.cycle_index())
+	await get_tree().create_timer(1.1).timeout
+	SceneSound.play(self, &"cart_bell" if caller == &"late_cart" else &"rump_thud", -8.0, 0.8 if caller == &"late_cart" else 0.6)
+	await get_tree().create_timer(1.3).timeout
+	var lids: Array[ColorRect] = []
+	for top: bool in [true, false]:
+		var lid := ColorRect.new()
+		lid.color = _palace_fade_rect.color
+		lid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lid.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_palace_fade.add_child(lid)
+		lids.append(lid)
+	var open := func(k: float) -> void:
+		lids[0].anchor_bottom = 0.5 * (1.0 - k)
+		lids[1].anchor_top = 1.0 - 0.5 * (1.0 - k)
+	open.call(0.0)
+	_palace_fade_rect.color.a = 0.0
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_method(open, 0.0, 0.16, 0.5)
+	tw.tween_interval(0.35)
+	tw.tween_method(open, 0.16, 0.0, 0.22)
+	tw.tween_interval(0.3)
+	tw.tween_method(open, 0.0, 1.0, 0.9)
+	await tw.finished
+	for lid in lids:
+		lid.queue_free()
 
 
 ## The rows of last night's report (empty until a night has been slept).
@@ -12074,7 +12132,7 @@ func _migrate_intro_flags() -> void:
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
 	&"cloudsdale", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
-	&"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
+	&"led_out", &"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board"]
 var _turns: Array[StringName] = []
@@ -12099,12 +12157,92 @@ func _story_turns() -> void:
 			return
 
 
+## Whose turn it is in the valley (systems/story_calendar.gd).
+const CalendarScript := preload("res://systems/story_calendar.gd")
+
+
+func _calendar() -> void:
+	var story := get_story()
+	if story != null and _world != null:
+		CalendarScript.new_day(story, _world.cycle_index(), _may_begin, _too_late)
+
+
+## Is the pony of it somepony you know? The same as the stories ask, before they are asked.
+func _may_begin(id: StringName) -> bool:
+	var day := _world.cycle_index()
+	match id:
+		&"strays", &"vanishing_cabinet":
+			var her := &"fluttershy" if id == &"strays" else &"trixie"
+			var tale: Object = call(id)
+			return tale != null and (day >= int(tale.get("ANYHOW_DAY")) or get_story().has_flag(CanonSpots.flag(her)) or bool(tale.call("sent_off")))
+		&"recital":
+			return recital() != null and bool(recital().call("known"))
+	return true
+
+
+## It can not be finished any more: she went to Sunny Acres.
+func _too_late(id: StringName) -> bool:
+	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))
+
+
+## The oldest one you have not finished, if it can be gone on with at this hour: [where, who and where], or [].
+var _valley_mark: Node3D
+func valley_next() -> Array:
+	var story := get_story()
+	if story == null or _world == null or not _interactive:
+		return []
+	var phase := _world.phase()
+	if phase == WorldStateScript.Phase.NIGHT:
+		return []
+	for id in CalendarScript.unfinished(story, _too_late):
+		var at := _valley_place(id, phase)
+		if at == Vector3.INF:
+			continue
+		if _valley_mark == null:
+			_valley_mark = Node3D.new()
+			_valley_mark.name = "ValleyMark"
+			add_child(_valley_mark)
+		_valley_mark.global_position = at
+		return [_valley_mark, String(CalendarScript.of(id).card)]
+	return []
+
+
+func _valley_place(id: StringName, phase: int) -> Vector3:
+	match id:
+		&"strays":
+			return strays().call("_spot") if bool(strays().call("_open")) else Vector3.INF
+		&"vanishing_cabinet":
+			var cab := vanishing_cabinet()
+			return cab.call("stage_at") if bool(cab.call("_open")) and (bool(cab.call("_more")) or bool(cab.call("finale_due"))) else Vector3.INF
+		&"recital":
+			return recital().call("stage_at") if bool(recital().call("_open")) else Vector3.INF
+		&"mail_round":
+			return mail_round().call("here") if bool(mail_round().call("_open")) else Vector3.INF
+		&"spike_hoard":
+			return spike_hoard().call("here") if bool(spike_hoard().call("_open")) else Vector3.INF
+		&"rainbow_run":
+			return rainbow_run().call("here") if bool(rainbow_run().call("_open")) else Vector3.INF
+		&"deep_everfree", &"tide_beach", &"crystal_caves":
+			# Whoever comes to fetch you is met on the way.
+			return (call(id) as Node).get("MOUTH")
+		&"appleloosa":
+			return appleloosa().get("DECK")
+		&"cloudsdale":
+			var wait: Node3D = cloudsdale().get("shift").call("lead")
+			return wait.global_position if wait != null else Vector3.INF
+	return Vector3.INF
+
+
 func _story_turn(id: StringName) -> void:
 	var phase := _world.phase()
 	var day := _world.cycle_index()
+	if get_story() != null and not CalendarScript.is_open(get_story(), id):
+		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":
 			_late_cart.call("tick", phase == WorldStateScript.Phase.NIGHT, day)
+		&"led_out":
+			led_out().call("tick", phase)
 		&"under_roof":
 			var barn := get_node_or_null(^"Buildings/Barn") as Building
 			if barn != null and sky_rig != null and player != null:
@@ -12141,6 +12279,7 @@ func _v1_tick(delta: float) -> void:
 	_derpy_find()
 	_gate_lures(delta)
 	_tick_shut_ponies(delta)
+	StageActor.mind_the_set(Cinematic.is_playing(), delta)
 	_tumble_intro()
 	_novelty_region()
 	_story_turns()
@@ -12150,6 +12289,7 @@ func _v1_tick(delta: float) -> void:
 	_tip_t = 0.4
 	# A round of the stories, a few a frame (_story_turns). One still under way is left to finish.
 	if _turns.is_empty():
+		_calendar()
 		_turns.assign(STORY_TURNS)
 	_tour_tick()
 	_drive_dread()
@@ -12660,7 +12800,8 @@ func _arrival(_delta: float) -> void:
 ## and is standing in the valley. Her name goes on screen only then (D5, 2026-12-20).
 func tumble_with_you() -> bool:
 	return _game_state != null and _game_state.story.has_flag("tumble_joined") \
-		and people != null and people.npc(&"tumble") != null
+		and people != null and people.npc(&"tumble") != null \
+		and not people.npc(&"tumble").has_meta(TumbleTagScript.OWN_WAY)
 
 
 ## The welcome's flags, all at once: Marigold's bark gives them, and so does a big find a
@@ -13520,6 +13661,7 @@ func _act3_collection_day(delivered: int) -> bool:
 ## ending reads (story var "collectors_took").
 func collectors_take_owed(owed: float) -> Array[String]:
 	var names: Array[String] = []
+	var named: Array[String] = []
 	if _game_state == null or owed <= 0.0:
 		return names
 	var held: Array = []
@@ -13528,8 +13670,11 @@ func collectors_take_owed(owed: float) -> Array[String]:
 		if pen == null:
 			continue
 		for inst: PonyInstance in pen.ponies():
-			if not is_racing(inst.uid):
+			# (Who walked out and is on Spike's side pays in color stock, and then in bits: never a friend.)
+			if not is_racing(inst.uid) and (inst.is_stock() or not on_the_heist()):
 				held.append([PonyYieldScript.of(inst), inst, pen])
+	held = one_with_a_name(held)
+	var got := 0.0
 	for i: int in pick_owed(held.map(func(h: Array) -> float: return float(h[0])), owed):
 		var h: Array = held[i]
 		var inst: PonyInstance = h[1]
@@ -13537,14 +13682,62 @@ func collectors_take_owed(owed: float) -> Array[String]:
 		if body != null:
 			body.queue_free()
 		_game_state.remove_pony(inst.uid)
-		names.append(inst.display_name())
+		got += float(h[0])
+		if inst.is_stock():
+			names.append(inst.display_name())
+		else:
+			named.append(inst.display_name())
+			LedOutScript.add(_game_state.story, inst.data_id)
+	if got < owed and _economy != null:
+		var bits := mini(int(ceilf((owed - got) * BITS_PER_COLOR)), _economy.bits / 2)
+		if bits > 0:
+			_economy.spend(bits)
+			_toast("Color was short: -%d bits" % bits)
+	names.append_array(named)
 	if names.is_empty():
 		return names
 	var story: Story = _game_state.story
 	story.set_var("collectors_took", int(story.get_var("collectors_took", 0)) + names.size())
-	_toast("Requisition short. Gone in the night: %s." % _join_names(names))
+	# (Those with a name you see go: led_out.gd says who, and why.)
+	if named.size() < names.size():
+		_toast("Requisition short. Gone in the night: %s." % _join_names(names.slice(0, names.size() - named.size())))
 	_novelty("event", "collectors_took", "The Collectors took ponies for a missed Requisition")
 	return names
+
+
+## THOSE THEY TAKE BY NAME ARE SEEN GOING (world/led_out.gd).
+const LedOutScript := preload("res://world/led_out.gd")
+## What a point of color is worth to them where there is nopony they may take; never more than half your purse.
+const BITS_PER_COLOR := 25
+var _led_out: Node3D = null
+
+
+func led_out() -> Node3D:
+	if _led_out == null and player != null and _game_state != null:
+		_led_out = LedOutScript.new()
+		add_child(_led_out)
+		_led_out.call("setup", self, player)
+	return _led_out
+
+
+## You walked out, and Spike's board is up.
+func on_the_heist() -> bool:
+	return _game_state != null and str(_game_state.story.get_var("reveal_route", "")) == "heist" and int(_game_state.story.get_var("heist_day", -1)) >= 0
+
+
+## ONE WITH A NAME A MORNING (calendar, 2026-12-24): somepony who sent few lost five friends in one night, and everypony
+## she won by the next. Color stock as before, then one friend, whom you see go; what is still short is paid in bits.
+static func one_with_a_name(held: Array) -> Array:
+	var best: Array = []
+	var out: Array = []
+	for h: Array in held:
+		if (h[1] as PonyInstance).is_stock():
+			out.append(h)
+		elif best.is_empty() or float(h[0]) > float(best[0]):
+			best = h
+	if not best.is_empty():
+		out.append(best)
+	return out
 
 
 ## Which of `yields` (by index) the Collectors take to cover `owed`: the highest first, until
@@ -13578,7 +13771,7 @@ func _collector_takes() -> String:
 		if pen == null:
 			continue
 		for inst in pen.ponies():
-			if inst.is_marked():
+			if inst.is_marked() or not inst.is_stock():
 				continue
 			var body := pen.release_body(inst.uid, self)
 			if body != null:
@@ -13923,6 +14116,8 @@ func current_objective() -> Dictionary:
 					ready += 1
 	var beam: Node3D = player.get_magic_beam() if player != null else null
 	var storage: Storage = beam.get_storage() if beam != null else null
+	var next := valley_next()
+	var valley := String(next[1]) if not next.is_empty() else ""
 	return ObjectiveScript.current({
 		"drifters": drifters, "ready": ready, "penned": _penned_count(),
 		"endings_seen": (story.get_var("endings_seen", []) as Array).size(),
@@ -13935,7 +14130,8 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
-		"sight": _story_lead_kind(),
+		"sight": _story_lead_kind() if valley == "" or main_lead() != null else "",
+		"valley": valley,
 		"heist": _heist.call("wants") if _heist != null else "",
 		"ahead": _heist.call("ahead") if _heist != null else [],
 		"route": String(story.get_var("reveal_route", "")),
@@ -14005,6 +14201,14 @@ func _story_lead() -> Node3D:
 	return _cloud.get("shift").call("lead") if _cloud != null else null
 
 
+## The leads of the big story: nopony else comes to fetch you while there is one, and they go before the valley's.
+func main_lead() -> Node3D:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _open_house, _gold]:
+		if n != null and n.call("lead") != null:
+			return n.call("lead")
+	return null
+
+
 func _story_lead_kind() -> String:
 	if _first_sight != null and bool(_first_sight.call("choosing")):
 		return "card:Sit with her, or walk out"
@@ -14012,11 +14216,12 @@ func _story_lead_kind() -> String:
 	if at == null:
 		return ""
 	if _first_sight != null and _first_sight.call("lead") == at:
-		return _first_sight.call("kind")
+		var way := String(_first_sight.call("kind"))
+		return "card:Her door is still open" if way == "followed" else way
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
 	if _tumble_tag != null and _tumble_tag.call("lead") == at:
-		return "tumble"
+		return _tumble_tag.call("card")
 	if _sick_barn != null and _sick_barn.call("lead") == at:
 		return "sick"
 	if _show != null and _show.call("lead") == at:
@@ -14042,6 +14247,9 @@ func _guide_place(goal: StringName) -> Array:
 	match goal:
 		&"sight":
 			return [_story_lead(), PlaceSign.Icon.STAR]
+		&"valley":
+			var next := valley_next()
+			return [next[0] if not next.is_empty() else null, PlaceSign.Icon.STAR]
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
@@ -14134,6 +14342,22 @@ func _explain_once(words: String) -> void:
 		return
 	story.set_flag(String(e["flag"]))
 	_toast(String(e["text"]))
+
+
+## WHO AND WHERE, SAID ONCE (owner 2026-12-24: "none of it's clear"). The card stays hidden (owner 2026-12-18: "not
+## in a quest line"), so a story's step was a trail to nopony knew what. When it becomes the thing to do it is said,
+## one line, once a day; the day's work (find, walk her home, a gate) is not.
+const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist"]
+var _said_steps := {}
+
+
+func _say_step(o: Dictionary) -> void:
+	var words := String(o.get("words", ""))
+	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping \
+			or int(_said_steps.get(words, -1)) == _world.cycle_index():
+		return
+	_said_steps[words] = _world.cycle_index()
+	_toast(words)
 
 
 ## The pony Tumble last pointed out, while she is still out there to be found (Happenings).
@@ -14253,7 +14477,9 @@ func _update_guide(delta: float) -> void:
 		_guide_t = GUIDE_EVERY
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace and not away else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
-		if on and not _in_palace and not away and _story_lead() != null:
+		# ONE THING AT A TIME: the oldest story you have open goes before a kept pony's new one.
+		var lead := _story_lead() if on and not _in_palace and not away else null
+		if lead != null and (main_lead() == lead or valley_next().is_empty()):
 			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
@@ -14303,6 +14529,7 @@ func _update_guide(delta: float) -> void:
 			# the trail and the ponies themselves; the card stays hidden.
 			card.call("show_objective", {}, d)
 			_explain_once(String(o.get("words", "")))
+			_say_step(o)
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
 		walkable_aim(player.global_position, target.global_position) if target != null else Vector3.INF)
@@ -14368,7 +14595,7 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 ## TUMBLE WILL NOT GO NEAR THE DEPOT (OVERHAUL M4, docs/STORY_STRUCTURE.md Act Two). From
 ## TUMBLE_SHUNS_DAY she stops at the edge of the yard and waits while you deliver. No line
 ## explains it; after the reveal (either path) she has her own reasons and the rule stays.
-const TUMBLE_SHUNS_DAY := 4
+const TUMBLE_SHUNS_DAY := 5
 const TUMBLE_SHUN_RADIUS := 13.0
 
 
@@ -14455,7 +14682,7 @@ func _thin_the_meadows() -> void:
 
 ## THE TOWN STARES (OVERHAUL M6): from STARE_DAY, at night, the townsfolk stand facing the
 ## Works. Nopony mentions it. Tumble and Static are not part of the town.
-const STARE_DAY := 5
+const STARE_DAY := 6
 const STARE_CAST: Array[StringName] = [&"marigold", &"fennel", &"pip", &"bramble"]
 
 
@@ -14487,7 +14714,7 @@ func _depot_door_marker() -> Node3D:
 
 ## A SOUND THAT SHOULDN'T BE THERE (OVERHAUL M6, docs/ROT.md): at night from THUD_DAY, now and
 ## then, a heavy far-off thud from the direction of the Works, like a crate landing. No toast.
-const THUD_DAY := 5
+const THUD_DAY := 7
 const THUD_EVERY := Vector2(45.0, 80.0)
 const THUD_DISTANCE := 28.0
 const THUD_DB := -9.0

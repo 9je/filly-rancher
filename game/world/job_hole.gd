@@ -131,6 +131,7 @@ func _open_up() -> void:
 		_boulder(_mouth, Vector3(-0.2, 0, 1.9))
 	else:
 		_her = StageActor.spawn(_mouth, MAUD, _mouth.to_global(Vector3(-1.5, 0, 1.6)))
+		_her.only_one()
 		_her.express(&"deadpan", 0.0)
 		_her.face(spot())
 
@@ -363,6 +364,7 @@ func enter() -> void:
 	(ranch.get("sky_rig") as Node).call("set_room_air", AIR)
 	if not alone:
 		_her = StageActor.spawn(_place, MAUD, _her_place(through))
+		_her.only_one()
 		_her.express(&"deadpan", 0.0)
 		_her.face(_p(0, 0, LONG * (through + 1)))
 	elif through == 0:

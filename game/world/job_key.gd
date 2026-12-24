@@ -143,6 +143,7 @@ func _call() -> void:
 	_carrot.visible = false
 	if not alone:
 		her = StageActor.spawn(self, TRIXIE, cab.call("_mark"))
+		her.only_one()
 		her.face(_p(HERS))
 		her.express(&"smug", 0.0)
 

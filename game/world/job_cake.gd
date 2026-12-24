@@ -140,6 +140,7 @@ func _call() -> void:
 	_clear_cake()
 	if not alone:
 		_her = StageActor.spawn(_set, HER, _set.to_global(Vector3(2.9, 0, 1.0)))
+		_her.only_one()
 		_turn(_set.to_global(Vector3(-1.0, 0, 3.4)))
 		_her.express(&"happy", 0.0)
 

@@ -56,9 +56,15 @@ func _process(delta: float) -> void:
 	# the Market (ranch.gd _derpy_find); only the Rainboom is here.
 	if _next == 0 and derpy_allowed(_opening_seen(), RnlLayout.active):
 		derpy_crash()
-	else:
+	elif not _dash_sent():
 		sonic_rainboom()
 	_next = 1 - _next
+
+
+## You sent her: there is nopony up there.
+func _dash_sent() -> bool:
+	var r := _ranch()
+	return r != null and r.has_method("_delivered_named_ids") and (r.call("_delivered_named_ids") as Array).any(func(i: Variant) -> bool: return str(i) == "rainbowdash")
 
 
 static func derpy_allowed(opening_seen: bool, valley: bool) -> bool:

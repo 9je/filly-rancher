@@ -148,6 +148,7 @@ func _call() -> void:
 		GameProps.tint(s, INK, 0.5)
 	if not alone:
 		_her = StageActor.spawn(_set, HER, spot())
+		_her.only_one()
 		_her.express(&"happy", 0.0)
 		_her.face(_p(SPOT + Vector2(-2, 6)))
 

@@ -640,14 +640,12 @@ func _double(on: bool, near := true) -> void:
 	if on and not near:
 		for e: Array in _doubles.duplicate():
 			if is_instance_valid(e[0]) and not (e[0] as Node).has_meta(&"canon_id"):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 				_doubles.erase(e)
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
@@ -658,9 +656,8 @@ func _double(on: bool, near := true) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- every frame ----------------------------------------------------------------------------

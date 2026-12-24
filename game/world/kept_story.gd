@@ -132,7 +132,7 @@ func settled() -> bool:
 
 
 func due() -> bool:
-	return _story() != null and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
+	return _story() != null and not StageActor.out_there(get_tree(), HER) and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -192,16 +192,14 @@ func _away() -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 func strike() -> void:
 	for e: Array in _doubles:
 		if is_instance_valid(e[0]):
-			(e[0] as Node3D).visible = e[1]
-			(e[0] as Node3D).process_mode = e[2]
+			StageActor.bring_back(e[0])
 	_doubles = []
 	_struck()
 	her = null

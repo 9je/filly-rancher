@@ -130,8 +130,8 @@ static func beat(far: float) -> float:
 
 
 func _due() -> bool:
-	# Fluttershy has her picnic on this lawn until you have met her.
-	return _story() != null and _has(String(CanonSpots.flag(&"fluttershy"))) and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "tail", _day)
+	# Fluttershy has her picnic on this lawn until you have met her. (Or she is yours, or gone: no picnic.)
+	return _story() != null and not StageActor.out_there(get_tree(), HER) and (_has(String(CanonSpots.flag(&"fluttershy"))) or (ranch.call("_owned_named_ids") + ranch.call("_delivered_named_ids")).any(func(i: Variant) -> bool: return str(i) == "fluttershy")) and due(_phase, _day, int(_var("tail_n", 0)), int(_var("tail_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "tail", _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -202,16 +202,14 @@ func _away() -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 func _strike() -> void:
 	for e: Array in _doubles:
 		if is_instance_valid(e[0]):
-			(e[0] as Node3D).visible = e[1]
-			(e[0] as Node3D).process_mode = e[2]
+			StageActor.bring_back(e[0])
 	_doubles = []
 	her = null
 	_tail = null
