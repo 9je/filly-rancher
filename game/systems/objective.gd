@@ -125,6 +125,8 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Tonight? Ask Spike in the barn")
 		"last":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "It is hungry. Ask Spike")
+		"cover":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike is hiding something")
 		"board":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Hammering, in your barn")
 		"job":
@@ -213,6 +215,13 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
 		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
+	# WITH SPIKE'S PLAN ON THE WALL NOPONY IS TAKEN UP THERE (owner 2026-12-24: "how are we supposed to get
+	# the good ending if we have to kill ponies to move forward"): what is next in it, and when.
+	if String(s.get("route", "")) == "heist":
+		var next: Array = s.get("ahead", [])
+		if next.size() == 2:
+			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [next[0], HEIST_JOBS.size(), next[1]])
+		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 	if int(s.get("penned", 0)) > 0:
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))

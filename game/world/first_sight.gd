@@ -119,6 +119,11 @@ func done() -> bool:
 	return _story() != null and (bool(_story().call("has_flag", DONE)) or bool(_story().call("has_flag", "reveal_done")))
 
 
+## She has poured. Two ways to go on, and the card names both.
+func choosing() -> bool:
+	return step == OFFICE and not _busy and works != null and bool(works.get("inside"))
+
+
 ## FOLLOWED's night.
 func due() -> bool:
 	return force or not done() and kind() == Ways.FOLLOWED
@@ -281,6 +286,9 @@ func offer(p: Vector3) -> String:
 		return "take her"
 	if step == OFFICE and Vector2(q.x - CHAIR.x, q.z - CHAIR.z).length() < 2.3 and q.y > 7.0:
 		return "sit down"
+	# (The other half of the choice, said as plainly as the chair: walking on through does it too.)
+	if step == OFFICE and q.z > 75.4 and q.y > 7.0:
+		return "walk out"
 	if step != OFFICE and q.z < 1.9 and q.y > 2.0:
 		return "go out"
 	return ""
@@ -300,6 +308,8 @@ func use() -> bool:
 			_take()
 		"sit down":
 			_sit()
+		"walk out":
+			_walk_out()
 		_:
 			return false
 	return true

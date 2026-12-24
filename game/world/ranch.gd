@@ -13889,6 +13889,8 @@ func current_objective() -> Dictionary:
 		# whether her purse reaches it.
 		"sight": _story_lead_kind(),
 		"heist": _heist.call("wants") if _heist != null else "",
+		"ahead": _heist.call("ahead") if _heist != null else [],
+		"route": String(story.get_var("reveal_route", "")),
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(),
 	})
@@ -13956,6 +13958,8 @@ func _story_lead() -> Node3D:
 
 
 func _story_lead_kind() -> String:
+	if _first_sight != null and bool(_first_sight.call("choosing")):
+		return "card:Sit with her, or walk out"
 	var at := _story_lead()
 	if at == null:
 		return ""

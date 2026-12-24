@@ -173,6 +173,50 @@ def _():
     return out + [d, e, f, g, h, k]
 
 
+# How letters are drawn by somepony small, in a box one wide and one high.
+SCRAWL = {
+    "N": [[(0, 0), (.05, 1), (.8, .05), (.82, 1.05)]],
+    "O": [[(.45 + .42 * math.cos(math.tau * i / 11 + 1.7), .5 + .5 * math.sin(math.tau * i / 11 + 1.7)) for i in range(12)]],
+    "T": [[(0, .95), (.85, 1.02)], [(.42, 1), (.4, 0)]],
+    "A": [[(0, 0), (.42, 1.05), (.85, -.02)], [(.16, .4), (.7, .36)]],
+    "P": [[(.05, 0), (.03, 1), (.6, .98), (.72, .74), (.55, .5), (.05, .48)]],
+    "L": [[(.05, 1), (.02, .02), (.72, 0)]],
+}
+
+
+@model("heist_cover")
+def _():
+    """A bed sheet nailed over heist_board (4.5 x 2.6), hanging in folds, not quite long enough: the red
+    string shows at the bottom. Spike has written on it. Origin at the middle of the board's foot."""
+    p = Part("Cover", sharp=70)
+    nx, ny = 46, 12
+    nails = (-2.25, -.8, .75, 2.28)
+    v, f = [], []
+    for j in range(ny + 1):
+        t = j / ny
+        for i in range(nx + 1):
+            x = -2.4 + 4.8 * i / nx
+            sag = max(0.0, .5 - min(abs(x - n) for n in nails)) if x < -2.25 or x > 2.28 else min(abs(x - n) for n in nails)
+            top = 2.78 - .2 * (sag / .75) ** 1.4
+            low = .3 + .05 * math.sin(x * 2.3 + .6) - .09 * (x > 1.6)
+            fold = math.sin(x * 9.0 + .7 * math.sin(x * 2.1)) * (.012 + .022 * t)
+            v.append(Vector((x * (1 - .02 * t), top + (low - top) * t, .2 + .05 * t + fold)))
+    for j in range(ny):
+        for i in range(nx):
+            a = j * (nx + 1) + i
+            f.append([a, a + nx + 1, a + nx + 2, a + 1])
+    p.add(v, f, "cream")
+    for x in nails:
+        p.ball("gun", (.045, .045, .03), (x, 2.76, .24))
+    word = Part("Word", sharp=60)
+    for row, (text, x0, y0, h) in enumerate((("NOT", -.95, 1.62, .5), ("A", .75, 1.6, .46), ("PLAN", -.92, .86, .52))):
+        for k, c in enumerate(text):
+            for line in SCRAWL[c]:
+                pts = [(x0 + k * .52 + a * .4, y0 + b * h + .03 * math.sin(k * 5 + row)) for a, b in line]
+                word.tube("red", [(x, y, .3) for x, y in pts], .03, 6, 2)
+    return [p, word]
+
+
 @model("heist_photo")
 def _():
     """A photo with a white edge, .52 wide and .6 high, pinned at the top, origin at the pin; it hangs

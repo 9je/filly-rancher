@@ -55,8 +55,24 @@ static func gone_for(n: int) -> float:
 	return 0.0 if n <= 0 else clampf(0.10 + 0.88 * (1.0 - exp(-float(n) / SPAN)), 0.0, 0.98)
 
 
+## Whoever pulled Spike's sheet off (world/heist_board.gd) gets it back a job at a time, and the last of it
+## when the factory stops. Not before: nothing you did is undone by being sorry.
+static func left_after(jobs: int, over: bool) -> float:
+	return 0.0 if over else 1.0 - 0.13 * clampi(jobs, 0, 6)
+
+
 func want() -> float:
-	return gone_for(int(_story().call("get_var", SENT, 0))) if on() else 0.0
+	if _story() == null:
+		return 0.0
+	var gone := gone_for(int(_story().call("get_var", SENT, 0)))
+	if on():
+		return gone
+	if gone <= 0.0 or str(_story().call("get_var", ROUTE, "")) != "heist":
+		return 0.0
+	var jobs := 0
+	for j: String in ["key", "hole", "lantern", "cake", "cello", "cloud"]:
+		jobs += int(bool(_story().call("has_flag", "heist_" + j)))
+	return gone * left_after(jobs, bool(_story().call("has_flag", "heist_end")))
 
 
 ## One more went up. Returns what she is worth to you now.

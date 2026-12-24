@@ -6,7 +6,14 @@ extends Node3D
 ## pony who could help, with a card of what she is good for. The ones you sent hang face to the wall.
 ## Put the jar down on the shelf under it, and it stays there.
 ##
-## In the story: var heist_day (the day you walked out), flags heist_seen, heist_jar and heist_<job>.
+## IT HANGS THERE FROM DAY 3, UNDER A SHEET that says it is not a plan (owner 2026-12-24: "I don't know how
+## we're supposed to get the good ending"). And whoever sat down to tea can still pull that sheet off, any day
+## there is a Spike to have hung it: the Steward's route ends there, and the plan is on. Nopony you sent comes
+## back for it, and her photo hangs face to the wall; the valley's color comes back one job at a time
+## (world/gray_valley.gd).
+##
+## In the story: var heist_day (the day you walked out), flags heist_seen, heist_jar and heist_<job>;
+## var turned_day (the day you pulled the sheet off, if you had sat down); flags cover_call_1 and _2.
 
 const JarScript := preload("res://world/night_jar.gd")
 const GameProps := preload("res://world/game_props.gd")
@@ -40,6 +47,14 @@ var _jar: Node3D
 var _knock := 0.0
 var _faces := {}
 var _call_spot: Marker3D
+## The board under its sheet, before there is a plan to see (or while you are the Mayor's friend).
+var _shy: Node3D
+var _peeked := -1
+const TURNED := "turned_day"
+## From Day 3 (days counted from 0).
+const HIDES := 2
+## So many sent since you sat down, and Spike is heard in the barn again (once each).
+const CALLS: Array[int] = [2, 8]
 ## The jobs that are built, by the name of their card.
 const KeyJob := preload("res://world/job_key.gd")
 const HoleJob := preload("res://world/job_hole.gd")
@@ -84,6 +99,40 @@ func on() -> bool:
 	return _story() != null and str(_story().call("get_var", ROUTE, "")) == "heist"
 
 
+func _route() -> String:
+	return str(_story().call("get_var", ROUTE, "")) if _story() != null else ""
+
+
+## Something under a sheet, that you may look at (nothing yet) or pull it off (you sat down).
+func covered() -> bool:
+	return _shy != null
+
+
+## Spike wants you to find it: which of the CALLS is open, or -1.
+func _cover_call() -> int:
+	if not covered() or _route() != "steward":
+		return -1
+	var n := int(_story().call("get_var", "gray_sent", 0))
+	for i in range(CALLS.size() - 1, -1, -1):
+		if n >= CALLS[i]:
+			return -1 if _flag("cover_call_%d" % (i + 1)) else i
+	return -1
+
+
+func _hang_covered() -> void:
+	_shy = Node3D.new()
+	add_child(_shy)
+	_shy.global_transform = _frame().scaled_local(Vector3.ONE * SIZE)
+	_shy.add_child(GameProps.make(&"heist_board"))
+	for n: Node in _shy.find_children("Done_*", "", true, false):
+		(n as Node3D).visible = false
+	_shy.add_child(GameProps.make(&"heist_cover"))
+	if _call_spot == null:
+		_call_spot = Marker3D.new()
+		add_child(_call_spot)
+		_call_spot.global_position = _b(STAND)
+
+
 ## The ones who can not help, because of you.
 func sent(id: StringName) -> bool:
 	for s: Variant in ranch.call("_delivered_named_ids"):
@@ -110,6 +159,8 @@ func finish(job: StringName) -> void:
 
 
 func calling() -> bool:
+	if _cover_call() >= 0:
+		return true
 	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")))
 
 
@@ -117,6 +168,8 @@ func calling() -> bool:
 func wants() -> String:
 	if not calling():
 		return ""
+	if _cover_call() >= 0:
+		return "cover"
 	if tea != null and bool(tea.call("calling")):
 		return "tea"
 	if not _flag(SEEN):
@@ -124,6 +177,22 @@ func wants() -> String:
 	if _flag("heist_tea") and tonight():
 		return "last"
 	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
+
+
+## What comes next and at what hour, for the card when nothing is on right now: [jobs done, "at dusk"], or
+## [] when there is nothing to wait for.
+func ahead() -> Array:
+	if not up or not on() or not _flag(SEEN) or _flag("heist_end"):
+		return []
+	const HOURS: Array[String] = ["in the morning", "by day", "at dusk", "tonight"]
+	for i in range(1, 5):
+		var ph := (_phase + i) % 4
+		if night != null and ph == 3 and (jobs_done() >= NightScript.NEEDS and not _flag(NightScript.FLAG) or _flag("heist_tea")):
+			return [jobs_done(), HOURS[ph]]
+		for j in _jobs:
+			if bool(j.call("due", ph)):
+				return [jobs_done(), HOURS[ph]]
+	return []
 
 
 ## Three jobs done and it is dark: it could be tonight.
@@ -161,10 +230,13 @@ func spot() -> Node3D:
 
 
 func tick(phase: int, day_: int) -> void:
-	if not on():
-		return
 	_phase = phase
 	day = day_
+	if not on():
+		if _shy == null and not up and day >= HIDES and (_route() == "steward" or _route() == "" and not _flag("reveal_done")) \
+				and barn() != null and not _flag("heist_end"):
+			_hang_covered()
+		return
 	JarScript.at_home(ranch, self, phase)
 	if _flag(SEEN):
 		for j in _jobs:
@@ -199,6 +271,9 @@ func _frame() -> Transform3D:
 
 func _hang() -> void:
 	up = true
+	if _shy != null:
+		_shy.queue_free()
+		_shy = null
 	_board = GameProps.make(&"heist_board")
 	add_child(_board)
 	_board.global_transform = _frame().scaled_local(Vector3.ONE * SIZE)
@@ -223,8 +298,9 @@ func _hang() -> void:
 	last = LastScript.new()
 	add_child(last)
 	last.call("setup", self)
-	_call_spot = Marker3D.new()
-	add_child(_call_spot)
+	if _call_spot == null:
+		_call_spot = Marker3D.new()
+		add_child(_call_spot)
 	_call_spot.global_position = _b(STAND)
 	for job: StringName in JOBS:
 		var d: Dictionary = JOBS[job]
@@ -303,7 +379,11 @@ func _picture(id: StringName, t: Texture2D) -> void:
 
 
 func _process(delta: float) -> void:
-	if not up or _busy or player == null:
+	if _busy or player == null:
+		return
+	if covered():
+		_shy_sounds(delta)
+	if not up or not on():
 		return
 	if not _flag(SEEN):
 		_knock -= delta
@@ -314,6 +394,19 @@ func _process(delta: float) -> void:
 				_after(0.34 * i, func() -> void: _snd("hammer_%d" % (i + 1), _b(STAND), 2.0))
 		if far < NEAR and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
 			_meet()
+
+
+## Two taps, and then nothing, because he heard you.
+func _shy_sounds(delta: float) -> void:
+	_knock -= delta
+	var far := player.global_position.distance_to(_b(STAND))
+	if far < NEAR + 1.0 and _cover_call() >= 0:
+		_story().call("set_flag", "cover_call_%d" % (_cover_call() + 1))
+	if _knock > 0.0 or far > 40.0 or far < NEAR + 2.0 or Cinematic.is_playing():
+		return
+	_knock = 9.0
+	for i in 2:
+		_after(0.34 * i, func() -> void: _snd("hammer_%d" % (i + 1), _b(STAND), -3.0))
 
 
 ## Where a line from `from` along `way` first meets Sunny Acres as it LOOKS (its body is wider than that), or
@@ -364,7 +457,53 @@ func _snd(file: String, at: Vector3, db := 0.0) -> void:
 
 # --- the first look ---------------------------------------------------------------------------
 
-func _meet() -> void:
+## You pull the sheet off. If you had sat down with the Mayor, this is where that ends.
+func pull_the_sheet() -> void:
+	if _route() != "steward":
+		return
+	_story().call("set_var", ROUTE, "heist")
+	_story().call("set_var", FROM, day - 1)
+	_story().call("set_var", TURNED, day)
+	_hang()
+	await _meet(true)
+	ranch.call("_toast", "Nopony goes up again.")
+
+
+## Before there is anything to see.
+const NOT_A_PLAN: Array[String] = ["It's not a plan.", "It's a drawing. Of a house.", "You talk in your sleep, you know."]
+
+
+func _peek() -> void:
+	_busy = true
+	var n := int(_story().call("get_var", "peeks", 0))
+	_story().call("set_var", "peeks", n + 1)
+	_peeked = day
+	var spike := ranch.get("spike") as Node3D
+	var home := spike.global_transform if spike != null else Transform3D.IDENTITY
+	var was: bool = spike.get("staged") if spike != null else false
+	var b := _frame()
+	var v := func(x: float, y: float, z: float) -> Vector3: return b * Vector3(x, y - (AT.y - FLOOR), z)
+	var yaw := barn().global_rotation.y + PI / 2
+	if spike != null:
+		spike.set("staged", true)
+		spike.global_position = v.call(-0.5, 0.0, 0.95)
+		spike.rotation.y = yaw + 0.3
+	player.global_position = v.call(1.3, 0.05, 2.7)
+	player.velocity = Vector3.ZERO
+	_look_at_it(v.call(-0.3, 1.0, 0.6))
+	var cin := Cinematic.shared(get_tree())
+	await cin.play([
+		{"from": v.call(-1.7, 1.6, 4.5), "to": v.call(-1.5, 1.5, 4.1), "look": v.call(0.15, 1.2, 0.0), "time": 2.6, "fov": 46.0},
+		{"from": v.call(0.3, 0.95, 3.0), "look": v.call(-0.45, 0.85, 0.8), "time": 3.0, "fov": 38.0,
+			"call": func() -> void: _after(0.4, func() -> void: cin.line(NOT_A_PLAN[mini(n, NOT_A_PLAN.size() - 1)], &"spike"))},
+	], {"freeze": [player], "host": ranch})
+	if spike != null:
+		spike.global_transform = home
+		spike.set("staged", was)
+	_busy = false
+
+
+func _meet(turned := false) -> void:
 	_busy = true
 	var spike := ranch.get("spike") as Node3D
 	var home := spike.global_transform if spike != null else Transform3D.IDENTITY
@@ -385,6 +524,8 @@ func _meet() -> void:
 	var turn := func() -> void:
 		if spike != null:
 			spike.create_tween().tween_property(spike, "rotation:y", yaw + 0.55, 0.35)
+	if turned:
+		await _unveil(cin, spike, yaw, v)
 	await cin.play([
 		{"from": v.call(1.9, 2.3, 6.3), "to": v.call(1.5, 2.1, 5.8), "look": v.call(-0.1, 1.45, 0.0), "time": 3.2, "fov": 44.0,
 			"call": func() -> void:
@@ -396,7 +537,7 @@ func _meet() -> void:
 		{"from": v.call(-0.45, 0.85, 3.0), "look": v.call(-0.8, 0.75, 1.1), "time": 3.4, "fov": 34.0,
 			"call": func() -> void:
 				turn.call()
-				_after(0.7, func() -> void: cin.line("You talk in your sleep.", &"spike"))},
+				_after(0.7, func() -> void: cin.line("I drew it for when you'd stop." if turned else "You talk in your sleep.", &"spike"))},
 		# What he drew, from the heart on the roof down to the bottom.
 		{"call": func() -> void: _hide(spike, true), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
 		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
@@ -415,6 +556,25 @@ func _meet() -> void:
 	player.global_position = _b(STAND)
 	_look_at_it(b.origin)
 	_busy = false
+
+
+## The sheet comes down, over him as well.
+func _unveil(cin: Node, spike: Node3D, yaw: float, v: Callable) -> void:
+	var sheet := GameProps.make(&"heist_cover")
+	_board.add_child(sheet)
+	if spike != null:
+		spike.rotation.y = yaw + 0.4
+	var fall := func() -> void:
+		_snd("jar_down", v.call(0.0, 1.0, 0.3), -4.0)
+		var tw := sheet.create_tween().set_parallel()
+		tw.tween_property(sheet, "position", Vector3(0.1, 0.02, 0.75), 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(sheet, "rotation:x", -PI * 0.47, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(sheet, "scale", Vector3(1.0, 0.55, 1.0), 0.8).set_ease(Tween.EASE_IN)
+	await cin.call("play", [
+		{"from": v.call(-1.6, 1.5, 4.6), "to": v.call(-1.4, 1.45, 4.2), "look": v.call(0.2, 1.15, 0.0), "time": 3.4, "fov": 50.0,
+			"call": func() -> void: _after(1.3, fall)},
+	], {"freeze": [player], "host": ranch})
+	sheet.queue_free()
 
 
 func _look_at_it(at: Vector3) -> void:
@@ -438,6 +598,12 @@ static func _hide(n: Node3D, on: bool) -> void:
 # --- E ------------------------------------------------------------------------------------------
 
 func offer(p: Vector3) -> String:
+	if covered():
+		if _busy or Cinematic.is_playing() or p.distance_to(_b(STAND)) >= 2.4 or ranch.get("spike") == null:
+			return ""
+		if _route() == "steward":
+			return "pull the sheet off"
+		return "look under it" if _peeked != day else ""
 	if night != null and int(night.get("state")) in [1, 2, 3, 5]:
 		return str(night.call("offer", p))
 	if last != null and bool(last.call("on")):
@@ -459,6 +625,12 @@ func use() -> bool:
 	var said := offer(player.global_position)
 	if said == "":
 		return false
+	if covered():
+		if said == "look under it":
+			_peek()
+		else:
+			pull_the_sheet()
+		return true
 	if int(night.get("state")) in [1, 2, 3, 5]:
 		night.call("use")
 		return true
