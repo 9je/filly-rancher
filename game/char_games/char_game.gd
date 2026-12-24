@@ -2033,6 +2033,28 @@ func show_dist(dist: float) -> float:
 	return dist if flat(player.global_position, _arena_c) <= SEE_ARENA else INF
 
 
+## A JUMP THAT GOES WHERE YOU LEAN (2026-12-24: eight ways on the keyboard and hardly any steering in the air: a
+## person who ran at Pokey's balloons missed the first by a hand's breadth nineteen times in twenty). In the air
+## and leaning toward `to` (or not at all), her way turns and stretches to be there in `secs`. Lean away from it
+## and you are on your own.
+func glide_to(to: Vector3, secs: float, delta: float, pull := 7.0) -> void:
+	var body := player as CharacterBody3D
+	if body == null or riding:
+		return
+	var way := (to - body.global_position) * Vector3(1, 0, 1)
+	var wish := Vector3.ZERO
+	if body.has_method("_movement_basis"):
+		var bas: Basis = body.call("_movement_basis")
+		var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		wish = (bas.x * keys.x + bas.z * keys.y) * Vector3(1, 0, 1)
+	if wish.length() > 0.2 and way.length() > 0.4 and wish.normalized().dot(way.normalized()) < 0.35:
+		return
+	var want := (way / maxf(secs, 0.12)).limit_length(9.0)
+	var k := 1.0 - exp(-pull * delta)
+	body.velocity.x = lerpf(body.velocity.x, want.x, k)
+	body.velocity.z = lerpf(body.velocity.z, want.z, k)
+
+
 ## YOU RIDE SOMETHING (Milky Way's bottle, Night Light's moon): call ride() every frame with where
 ## your hooves are; ride_wish() is how you lean (flat, 0 to 1 long); hopped_off() is a jump. `still`:
 ## you stand on it instead of galloping. ride_end() lets you go.
