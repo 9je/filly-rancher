@@ -55,6 +55,9 @@ const TURNED := "turned_day"
 const HIDES := 2
 ## So many sent since you sat down, and Spike is heard in the barn again (once each).
 const CALLS: Array[int] = [2, 8]
+## Or so many days, for whoever sat down and then sent nopony (the calendar, 2026-12-24: twelve empty days).
+const CALL_DAYS: Array[int] = [2, 6]
+const SAT := "sat_day"
 ## The jobs that are built, by the name of their card.
 const KeyJob := preload("res://world/job_key.gd")
 const HoleJob := preload("res://world/job_hole.gd")
@@ -114,7 +117,7 @@ func _cover_call() -> int:
 		return -1
 	var n := int(_story().call("get_var", "gray_sent", 0))
 	for i in range(CALLS.size() - 1, -1, -1):
-		if n >= CALLS[i]:
+		if n >= CALLS[i] or day - int(_story().call("get_var", SAT, day)) >= CALL_DAYS[i]:
 			return -1 if _flag("cover_call_%d" % (i + 1)) else i
 	return -1
 
@@ -233,6 +236,8 @@ func tick(phase: int, day_: int) -> void:
 	_phase = phase
 	day = day_
 	if not on():
+		if _route() == "steward" and int(_story().call("get_var", SAT, -1)) < 0:
+			_story().call("set_var", SAT, day)
 		if _shy == null and not up and day >= HIDES and (_route() == "steward" or _route() == "" and not _flag("reveal_done")) \
 				and barn() != null and not _flag("heist_end"):
 			_hang_covered()

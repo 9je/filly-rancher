@@ -90,6 +90,11 @@ func test_a_sheet_from_day_three_and_whoever_sat_down_can_pull_it_off() -> void:
 	assert_false(m[1].call("calling"))
 	story.vars["gray_sent"] = 3
 	assert_eq(m[1].call("wants"), "cover")
+	story.vars["gray_sent"] = 0
+	m[1].call("tick", 1, 4)
+	assert_false(m[1].call("calling"), "you only just sat down")
+	m[1].call("tick", 1, 6)
+	assert_eq(m[1].call("wants"), "cover", "two days on")
 	# Off it comes: the plan is on, and hangs in the sheet's place.
 	story.vars["reveal_route"] = "heist"
 	story.vars["heist_day"] = 8

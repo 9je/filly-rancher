@@ -31,7 +31,7 @@ const ROUNDS: Array = [
 	{"way": [Vector2(-8, -9), Vector2(8, -9)], "speed": 1.5},
 	{"way": [Vector2(-13, -6), Vector2(-10.5, 1), Vector2(-13.5, 7), Vector2(-16, 1)], "ring": true, "speed": 1.7},
 	{"way": [Vector2(5, 13), Vector2(13, 14), Vector2(9, 17.5)], "ring": true, "speed": 1.9},
-	{"way": [Vector2(1.5, -3.0)], "speed": 0.0, "hit": 5.0},
+	{"way": [Vector2(-1.8, -4.3)], "speed": 0.0, "hit": 5.0},
 ]
 ## They all look the same.
 const LOOK := {"v": 2, "donor": "caramel", "race": "earth", "coat": "efe3bd", "mane": "c93a35"}
@@ -591,12 +591,14 @@ func _end() -> void:
 	player.visible = false
 	var last := guards[-1].node as Node3D
 	var out := -_house().global_basis.z.normalized()
+	# (Between the pipes and the post there is only the shutter's width: the lens stays in it.)
+	var side := _house().global_basis.x.normalized()
 	var over := _house().global_position + Vector3(0, 40, 0)
 	var shots: Array = [
 		# All of it, from up where only she goes.
 		{"from": over + out * 6.0, "to": over + out * 2.0 + Vector3(0, 5, 0), "look": _house().global_position, "time": 4.6, "fov": 58.0},
 		# The one at the wall has read his. He listens again.
-		{"from": last.global_position + out * 3.6 + Vector3(1.5, 1.3, 0), "to": last.global_position + out * 3.0 + Vector3(1.2, 1.2, 0), "look": last.global_position + Vector3(0, 1.05, 0), "time": 4.4, "fov": 36.0,
+		{"from": last.global_position + out * 4.4 + side * 1.2 + Vector3(0, 1.3, 0), "to": last.global_position + out * 3.7 + side * 1.0 + Vector3(0, 1.2, 0), "look": last.global_position + Vector3(0, 1.05, 0), "time": 4.4, "fov": 36.0,
 			"call": func() -> void: board.call("_after", 1.8, func() -> void: board.call("_snd", "knock_1", last.global_position - out * 1.2, -2.0))}]
 	if not alone:
 		shots.append({"time": 3.6, "fov": 32.0, "ease": "hold", "dof": "look",
