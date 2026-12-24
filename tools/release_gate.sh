@@ -24,6 +24,9 @@ export MALLOC_PERTURB_=165
 exec "$G/bin/FillyRancher.x86_64" "\${a[@]}"
 W
 chmod +x "$G/run.sh"
+# It has to close cleanly too: 0.1.3 to 0.1.7 crashed on the way out and passed here, because nothing read
+# past GATE_OK. Something drawn and never freed breaks the heap when the renderer shuts down.
+BAD_CLOSE="dumped core|corrupted|were never freed|Pages in use exist at exit in PagedAllocator: N33RendererScene"
 fail=0
 play() { # name, args
   local n=gate_$1; shift
@@ -36,9 +39,9 @@ f=d+"/patch_%s.pck"%v
 ref={"base":b,"version":v,"file":"user://updates/patch_%s.pck"%v,"sha256":hashlib.sha256(open(f,"rb").read()).hexdigest()}
 json.dump(ref,open(d+"/state.json","w"))
 P
-  GPU_WRAP=$G/run.sh GPU_DONE=GATE_OK GPU_STALL=60 timeout 280 bash scratchpad/gpu_run.sh "$n" "$R/scratchpad/run_$n.log" --resolution 1280x720 -- "$@" | tail -2
+  GPU_WRAP=$G/run.sh GPU_DONE=GATE_OK GPU_SETTLE=8 GPU_STALL=60 timeout 280 bash scratchpad/gpu_run.sh "$n" "$R/scratchpad/run_$n.log" --resolution 1280x720 -- "$@" | tail -2
   local out=scratchpad/run_$n.out
-  if grep -aq "UPDATER running $v " "$out" && grep -aq GATE_OK "$out" && ! grep -aqE "LEAKING|DELETED but still in use: [1-9]|previously freed|freed (object|instance)" "$out"; then echo "PASS $n"; else echo "FAIL $n"; grep -aE "GATE|LEAKING|UPDATER|freed" "$out" | tail -5; fail=1; fi
+  if grep -aq "UPDATER running $v " "$out" && grep -aq GATE_OK "$out" && ! grep -aqE "LEAKING|DELETED but still in use: [1-9]|previously freed|freed (object|instance)|$BAD_CLOSE" "$out"; then echo "PASS $n"; else echo "FAIL $n"; grep -aE "GATE|LEAKING|UPDATER|freed|$BAD_CLOSE" "$out" | tail -5; fail=1; fi
 }
 play a --seed=1 --race=1 --secs=20
 play b --seed=2 --race=2 --marks=4 --drags=5 --skip=1 --secs=20

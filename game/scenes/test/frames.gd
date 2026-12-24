@@ -15,10 +15,14 @@ static func on(tree: SceneTree) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var n := [0, 0]
-	RenderingServer.frame_post_draw.connect(func() -> void:
+	var snap := func() -> void:
 		n[0] += 1
 		if n[0] % int(every * 60.0) == 0:
 			var img := tree.root.get_texture().get_image()
 			img.resize(960, 540, Image.INTERPOLATE_BILINEAR)
 			img.save_jpg("%s/f_%04d.jpg" % [out, n[1]], 0.88)
-			n[1] += 1)
+			n[1] += 1
+	RenderingServer.frame_post_draw.connect(snap)
+	# Let go before the engine shuts down: scripts are torn down before the RenderingServer, and
+	# a lambda it still holds is then freed through a null pointer (signal 11 at every exit).
+	tree.root.tree_exiting.connect(func() -> void: RenderingServer.frame_post_draw.disconnect(snap))
