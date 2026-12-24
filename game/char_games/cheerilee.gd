@@ -1,6 +1,6 @@
 extends "res://char_games/char_game.gd"
 ## CHEERILEE: pop quiz, all pictures. She puts one up on her chalkboard, three stools hold three
-## answers; stand by the right one and press E. Five questions, each its own kind:
+## answers; stand by the right one and press E. Six questions, the last the fifth again and longer:
 ##   the same    an apple on the board, and one of the three is an apple
 ##   its shadow  only the dark shape of it is up there
 ##   how many    two flowers on the board: which stool has two?
@@ -12,7 +12,7 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-22: it was the first kind, three times.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const QUIZ: Array[StringName] = [&"same", &"shadow", &"count", &"memory", &"mixed"]
+const QUIZ: Array[StringName] = [&"same", &"shadow", &"count", &"memory", &"mixed", &"mixed"]
 const PEEK := 2.0
 const KINDS: Array[StringName] = [&"apple", &"cloud", &"rock", &"flower"]
 
@@ -315,7 +315,7 @@ func _cover() -> void:
 	sound(&"delivery_thud", board_at)
 	cool = 0.5
 	if QUIZ[question] == &"mixed":
-		mixes = by_tier(3, 4, 5)
+		mixes = by_tier(3, 4, 5) + (2 if question == QUIZ.size() - 1 else 0)
 		mix_t = -0.45
 		return
 	_put_up()
@@ -376,7 +376,7 @@ func _uncover(i: int) -> void:
 ## A gold star appears in the row along the top of the board.
 func _star() -> void:
 	var s := _star_mesh()
-	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.7 + stars * 0.28)
+	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.84 + stars * 0.28)
 	stars += 1
 	sound(&"sparkle", board_at)
 	for p in pupils:
