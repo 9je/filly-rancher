@@ -131,8 +131,8 @@ func _build() -> void:
 	dome.scale = Vector3.ONE * 0.004
 	holder.add_child(dome)
 	i += 1
-	# The crystal caves (world/crystal_caves.gd) and the beach (world/tide_beach.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen"]:
+	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
 		var cm := ShaderMaterial.new()

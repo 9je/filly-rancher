@@ -45,7 +45,7 @@ const MAX_SLOPE := 40.0
 ## Mesh-space colliders: see the header.
 const OBSTACLES := LayersScript.TERRAIN | LayersScript.PROPS | LayersScript.PONY
 ## The direct children of the world root whose colliders change during play.
-const DYNAMIC_ROOTS: Array[StringName] = [&"Plots", &"Regions", &"Decor"]
+const DYNAMIC_ROOTS: Array[StringName] = [&"Plots", &"Regions", &"Decor", &"Pump"]
 const STATIC_GROUP := &"pony_nav_static"
 const DYNAMIC_GROUP := &"pony_nav_dynamic"
 ## A burst of changes (a pen built is a dozen nodes entering the tree) is one rebake.

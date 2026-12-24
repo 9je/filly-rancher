@@ -318,6 +318,7 @@ func _knock() -> void:
 	(ranch.get("_economy") as Object).call("grant", PAY)
 	_story().call("set_var", SPIKE_DAY, _day)
 	_story().call("set_var", "gray_sent", int(_var("gray_sent", 0)) + 14)
+	(ranch.call("pump") as Node).call("note", ["b183d3", "7fc65a"])
 	state = OFF
 	_no_spike()
 	ranch.call("save_game")

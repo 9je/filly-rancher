@@ -1036,7 +1036,7 @@ def _pipe_mouth(p, x, y, z, rot, r=.3):
 def _():
     """The back of Sunny Acres Homes, facing +z, 11.6 wide; the plate's face is z 0, the lawn y 0, the
     house's own wall about .5 behind. A loading door at x 1.7 (3.2 by 3.0), three pipes at the left that
-    dive into the lawn 2.5 out, and the timbers that hold the front up. Parts: Wall, Door, Glow, Timber, Pipes."""
+    dive into the lawn 2.5 out, and the timbers that hold the front up. Parts: Wall, Door, Glow, Timber, Pipes, Valve."""
     w = Part("Wall", sharp=36)
     # Plates, a little crooked, lapped like shingles, between posts of the house's own brown timber.
     import random
@@ -1141,11 +1141,13 @@ def _():
         for at in (.55, .95):
             q.lathe("gold_d", [(.31, -.05), (.37, -.05), (.37, .05), (.31, .05)], 14, (x, at, z))
         q.lathe(band, [(.3, -.16), (.34, -.16), (.34, .16), (.3, .16)], 14, (x, .75, z))
-    q.ring("red", .24, .04, (-3.35, 2.62, 1.32), (0, 0, 0), 16, 6)
+    # (Its wheel turns: world/pump.gd.)
+    v = Part("Valve", (-3.35, 2.62, 1.32), sharp=40)
+    v.ring("red", .24, .04, (-3.35, 2.62, 1.32), (0, 0, 0), 16, 6)
     q.lathe("gun_d", [(.04, 0), (.04, .42)], 8, (-3.35, 2.2, 1.32))
     for a in (0, 60, 120):
-        q.beam("red", (-3.35 - .23 * math.cos(math.radians(a)), 2.62, 1.32 - .23 * math.sin(math.radians(a))), (-3.35 + .23 * math.cos(math.radians(a)), 2.62, 1.32 + .23 * math.sin(math.radians(a))), .035)
-    return [w, d, g, t, q, ruts]
+        v.beam("red", (-3.35 - .23 * math.cos(math.radians(a)), 2.62, 1.32 - .23 * math.sin(math.radians(a))), (-3.35 + .23 * math.cos(math.radians(a)), 2.62, 1.32 + .23 * math.sin(math.radians(a))), .035)
+    return [w, d, g, t, q, v, ruts]
 
 
 @model("sunny_stack")

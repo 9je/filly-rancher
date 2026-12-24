@@ -5,7 +5,7 @@ Read docs/REVEAL.md first. The owner, 2026-12-24: "without getting too gross and
 ## The easel
 The morning after you sat down to tea an easel stands on the lawn by Sunny Acres: "Coming soon!", six watercolors with a flap over each half. On the flap: what is there now. Under it: what will be. Look closer (E), left and right to choose, E to lift, E again and you are doing it, back to leave it. Nothing asks twice: the trail leads there once a day, until you have looked. A day you leave it alone, the sun on top of the easel smiles a little less. That is all that happens.
 A place some other story still needs says "wet paint" until that story is done; the lake has to be bought first.
-Every job is yours: 40 to 90 seconds, two or three keys, no way to lose, only to do it well. It pays 1,000 to 2,000 bits, takes the color one pony would have (gray_sent + 1), and what it did to the map is saved.
+Every job is yours: 40 to 90 seconds, two or three keys, no way to lose, only to do it well. It pays 1,000 to 2,000 bits, takes the color one pony would have (gray_sent + 1; the pump is seen to drink it, docs/PUMP.md), and what it did to the map is saved.
 
 | Job | What you do | What is left | The small thing |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Every job is yours: 40 to 90 seconds, two or three keys, no way to lose, only to
 ## Rules
 - No pony is seen being hurt. A shadow, a thud, a color, a bow.
 - What the Mayor brings keeps its color (improve.gd BRIGHT) while the valley goes gray round it. What you broke does not.
-- The Mayor is only ever pleased, or a little sad.
+- The Mayor is only ever pleased, or a little sad. Pull the pump's plug and the easel's sun smiles one step less for two days.
 - Leaving the route (Spike's sheet in the barn) takes the easel away. What was wrecked stays wrecked. Whoever you still have says nothing about it; when they pass, they stop and look.
 - Nothing loses its story: strays.gd, rainbow_run.gd and the lake have a version among the ruins.
 
