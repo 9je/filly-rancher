@@ -169,6 +169,7 @@ func build() -> void:
 		wade.name = "Wade"
 		add_child(wade)
 	c = BootClock.lap("rnl wade", c)
+	_banks(ground)
 	_pad_underlay()
 	c = BootClock.lap("rnl underlay", c)
 	print("RNL_T ground %d" % (Time.get_ticks_msec() - t))
@@ -1441,6 +1442,73 @@ func _pad_underlay() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## WHERE THE MAP WAS TORN (playtest 2026-12-24: "you could see through the earth in some spots, and weird
+## cliffs"). Past the edge of RnL's own playing field its lawn goes on in other sheets, up to 8 m higher or lower,
+## with nothing between: under one you saw the water that lies below everything, and could walk in there.
+## tools/world_scan/banks.py finds every such edge and writes a slope down from it to the next ground; here they
+## are laid, in the grass of the sheet they hang from. {material: [four corners, x y z, ...]}
+const BANKS := "res://world/data/valley_banks.json"
+
+
+func _banks(ground: Node3D) -> void:
+	if not RnlLayout.active or OS.get_cmdline_user_args().has("--no-banks"):
+		return
+	var by: Variant = JSON.parse_string(FileAccess.get_file_as_string(BANKS))
+	if not by is Dictionary:
+		push_error("RNL: %s is missing; the lawn has open edges" % BANKS)
+		return
+	var grass := {}
+	# How much of the lawn's second grass is painted at each of its corners: a slope goes on in the same.
+	var tones := {}
+	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m == null or not by.has(m.resource_name.get_file()):
+				continue
+			grass.get_or_add(m.resource_name.get_file(), m)
+			var arr := mi.mesh.surface_get_arrays(i)
+			if arr[Mesh.ARRAY_COLOR] == null:
+				continue
+			var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var tone: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for k in at.size():
+				tones[Vector3i((mi.global_transform * at[k] * 10.0).round())] = tone[k]
+	var out := ArrayMesh.new()
+	for called: String in by:
+		if not grass.has(called):
+			push_error("RNL: no ground is called %s, its banks stay open" % called)
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var v: Array = by[called]
+		var tone := Color.BLACK
+		for q in range(0, v.size(), 12):
+			for k: int in 4:
+				tone = tones.get(Vector3i((Vector3(v[q + k * 3], v[q + k * 3 + 1], v[q + k * 3 + 2]) * 10.0).round()), tone)
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var p := Vector3(v[q + k * 3], v[q + k * 3 + 1], v[q + k * 3 + 2])
+				st.set_color(tone)
+				st.set_uv(Vector2(p.x + p.y * 0.5, p.z + p.y * 0.5) / 5.12)
+				st.add_vertex(p)
+		st.index()
+		st.generate_normals()
+		st.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, grass.get(called))
+	var mi := MeshInstance3D.new()
+	mi.name = "Banks"
+	mi.mesh = out
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ground.add_child(mi)
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	shape.shape = out.create_trimesh_shape()
+	(shape.shape as ConcavePolygonShape3D).backface_collision = true
+	body.add_child(shape)
+	mi.add_child(body)
 
 
 func _underlay_sheet() -> ArrayMesh:
