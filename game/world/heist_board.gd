@@ -114,8 +114,9 @@ func _route() -> String:
 
 
 ## Something under a sheet, that you may look at (nothing yet) or pull it off (you sat down).
+## Once Spike has gone up himself it hangs there under its sheet, and nopony taps.
 func covered() -> bool:
-	return _shy != null
+	return _shy != null and (_story() == null or int(_story().call("get_var", "last_spike", -1)) < 0)
 
 
 ## Spike wants you to find it: which of the CALLS is open, or -1.

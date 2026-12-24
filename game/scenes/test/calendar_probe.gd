@@ -418,6 +418,15 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 			dids.append("the board")
 		return
 	await _round(1)
+	var homes := h.get("homes") as Node3D
+	if homes != null and bool(homes.call("calling")):
+		offers.append("a house to raise")
+		var built: Array = (_v("homes_up", []) as Array).duplicate()
+		built.append((homes.call("pairs", _v("heist_out", [])) as Array)[built.size()])
+		_put(String(homes.get("UP_VAR")), built)
+		_put(String(homes.get("DAY_VAR")), day)
+		homes.call("_strike")
+		dids.append("raised house %d" % built.size())
 	var tea := h.get("tea") as Node3D
 	if bool(tea.call("calling")):
 		offers.append("the Mayor's tea")
