@@ -2,7 +2,7 @@
 """A map of the valley's open ground, from everything DRAWN in it (many walls and props are not solid,
 so asking the physics laid pony games out inside them; owner, 2026-12-24).
 
-  godot --headless --path game -s res://scenes/test/ground_dump.gd -- --out=/abs/dir
+  scratchpad/gpu_run.sh ... -s res://scenes/test/ground_dump.gd -- --out=/abs/dir   (not headless: a MultiMesh has no copies there)
   python3 tools/open_ground.py /abs/dir game/data/open_ground.bytes
 
 One byte per half metre: how far to the nearest thing standing 0.35 to 2.0 m off the ground (or water,
