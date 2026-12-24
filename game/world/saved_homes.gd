@@ -327,6 +327,8 @@ func _process(delta: float) -> void:
 			BarkScript.pop(_crew[(_beat / 3) % _crew.size()], "Heave!", 0.8, (_crew[(_beat / 3) % _crew.size()] as StageActor).id)
 	_lean = maxf(0.0, _lean - delta * 2.2)
 	for i in _crew.size():
+		if not is_instance_valid(_crew[i]):
+			continue
 		var a := _crew[i] as StageActor
 		a.global_position = _on(_stand(i) + Vector3(0, 0, 0.45 * _lean))
 		a.body.rotation.x = -0.22 * _lean
@@ -376,7 +378,8 @@ func _snd(file: String, db := 0.0, pitch := 1.0) -> void:
 func _stands() -> void:
 	var size: Vector3 = _house.get_meta(&"size")
 	for r in _ropes:
-		r.queue_free()
+		if is_instance_valid(r):
+			r.queue_free()
 	_ropes = []
 	_snd("strays/slam", 0.0, 0.8)
 	_house.scale = Vector3(1.08, 0.86, 1.08)
@@ -389,7 +392,9 @@ func _stands() -> void:
 	tag.visible = false
 	var over := Vector3(0, 2.75, size.z * 0.5 + 0.12)
 	var cin := Cinematic.shared(get_tree())
-	for a: StageActor in _crew:
+	for a: Variant in _crew:
+		if not is_instance_valid(a):
+			continue
 		a.body.rotation.x = 0.0
 		a.face(w.call(Vector3.ZERO))
 		a.clip(&"hop")
