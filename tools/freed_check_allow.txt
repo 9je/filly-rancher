@@ -32,7 +32,6 @@ ui/swatch_grid.gd _cells
 ui/talk_box.gd _buttons
 world/apple_story.gd _splats
 world/cloud_shift.gd _ticks
-world/everfree_story.gd _pack
 world/factory_run.gd _patrols
 world/heist_board.gd _jobs
 world/job_hole.gd _seep

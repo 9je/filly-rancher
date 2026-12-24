@@ -518,6 +518,9 @@ func _small(id: StringName, n: int) -> void:
 			continue
 		if Vector2(p.x - BOG.x, p.y - BOG.y).length() < BOG.z + 1.5:
 			continue
+		# Somepony has cleared the ground round her fire (everfree_story.gd CAMP).
+		if Vector2(p.x - 9.8, p.y - 90.4).length() < 5.4:
+			continue
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.5)),
 			Vector3(p.x, h(p.x, p.y) - 0.03, p.y)))
 	var src := GameProps.make(id)
@@ -529,7 +532,7 @@ func _small(id: StringName, n: int) -> void:
 func _jars() -> void:
 	var rng := _rng
 	# Light from the caps, and firefly jars along the way.
-	for p: Vector2 in [Vector2(3.4, 9), Vector2(-9, 27), Vector2(-1, 43), Vector2(3, 58), Vector2(-1.5, 70), Vector2(8.5, 92), Vector2(-7, 107)]:
+	for p: Vector2 in [Vector2(3.4, 9), Vector2(-9, 27), Vector2(-1, 43), Vector2(3, 58), Vector2(-1.5, 70), Vector2(-1.2, 90.5), Vector2(-7, 107)]:
 		_put(&"ef_lantern", p.x, p.y, rng.randf() * TAU, 1.0, false)
 		_lamp(Vector3(p.x, h(p.x, p.y) + 2.0, p.y), Color(1.0, 0.82, 0.45), 9.0, 1.6)
 	for p: Vector2 in [Vector2(-4, 18), Vector2(-11, 38), Vector2(12, 66), Vector2(20, 80), Vector2(3, 84)]:

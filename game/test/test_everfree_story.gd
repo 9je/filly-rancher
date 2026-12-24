@@ -194,38 +194,88 @@ func test_one_comes_at_a_time() -> void:
 	assert_gt(ups.size(), 0, "one did come")
 
 
-## The run over the bridge: a plain run (never the sprint), off half a second late, and stopped dead
-## for most of a second half way. All three behind her, none has her, and none is left far behind.
-func test_the_bridge_can_be_run() -> void:
-	for v: float in [5.2, 7.8]:
-		var you := You.new()
-		add_child_autofree(you)
-		you.global_position = Vector3(-2, 0, 104.6)
-		var pack := []
-		for i in 3:
-			var w: Node3D = WolfScript.new()
-			add_child_autofree(w)
-			var at: Vector2 = StoryScript.PACK[i]
-			w.call("setup", you, func(_x: float, _z: float) -> float: return 0.0, Vector3(at.x, 0, at.y), i)
-			w.set("hears", false)
-			watch_signals(w)
-			w.call("hunt", StoryScript.PACES[i])
-			pack.append(w)
-		var near := 99.0
-		var t := 0
-		var stop := 0
-		while you.global_position.z < 133.5 and t < 1200:
-			t += 1
-			if you.global_position.z > 118.0:
-				stop += 1
-			_go(you, pack, Vector3.ZERO if t < 30 or (stop > 0 and stop < 42) else Vector3(0, 0, v))
-			for w: Node3D in pack:
-				near = minf(near, you.global_position.distance_to(w.global_position))
-		for w: Node3D in pack:
-			assert_signal_not_emitted(w, "caught")
-		gut.p("bridge at %.1f: %.1f s, nearest %.1f" % [v, t / 60.0, near])
-		assert_gt(near, WolfScript.MOUTH + WolfScript.REACH + 0.3, "a clear margin")
-		assert_lt(near, 9.0, "and close enough to hear")
+## Everything the bridge (everfree_turn.gd) asks of the wood round it, flat.
+class Tale:
+	extends Node3D
+	var _busy := false
+	var _s := 0.0
+	var _trail := PackedVector3Array()
+	var wolves := []
+	var tune: StringName = &""
+	var angel: Node3D = null
+	var caught := 0
+	var o := Vector3.ZERO
+	func floor_at(_x: float, _z: float) -> float: return 0.0
+	func at(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, up, z)
+	func _snd(_a: String, _b: Vector3, _c := 0.0) -> void: pass
+	func _teach(_i: int, _w: String) -> void: pass
+
+
+class Turn:
+	extends "res://world/everfree_turn.gd"
+	var over := false
+	var took := 0
+	func _by_the_scruff() -> void:
+		took += 1
+		seen = 0.0
+	func _over() -> void:
+		over = true
+
+
+## `how`: "bold" never stops; "careful" stops when a light is near and goes on when it has gone by.
+func _cross(how: String) -> Dictionary:
+	var you := You.new()
+	add_child_autofree(you)
+	you.global_position = Vector3(-2, 0, 106.6)
+	var tale := Tale.new()
+	add_child_autofree(tale)
+	var t := Turn.new()
+	add_child_autofree(t)
+	t.tale = tale
+	t.deep = tale
+	t.player = you
+	t._rng.seed = 23
+	for i in 3:
+		var w: Node3D = WolfScript.new()
+		add_child_autofree(w)
+		w.call("setup", you, tale.floor_at, Vector3(i * 2.0 - 2.0, 0, 95), i)
+		w.set_physics_process(false)
+		t.wolves.append(w)
+	for i in t.LAMPS.size():
+		t.lamps.append(t._lamp(i))
+		t._light_up(i)
+	t._put_beam(0, 127.0, -1.0)
+	t._put_beam(1, 112.0, 1.0)
+	t.state = 3
+	t.set_process(false)
+	var secs := 0.0
+	var lit := 0.0
+	while not t.over and secs < 90.0:
+		secs += 1.0 / 30.0
+		var z := you.global_position.z
+		var near: bool = t.beams.any(func(b: Dictionary) -> bool: return absf(float(b.z) - z) < 2.6)
+		you.velocity = Vector3.ZERO if how == "careful" and near else Vector3(0, 0, 5.2)
+		you.global_position += you.velocity / 30.0
+		# (Nopony here has a floor to stand on: what counts as moving is her speed.)
+		t._on_boards = true
+		t._cross(1.0 / 30.0)
+		lit += 1.0 / 30.0 if t.in_light else 0.0
+	return {"secs": secs, "caught": t.took, "lit": lit, "over": t.over}
+
+
+func test_the_bridge_sees_who_never_stops() -> void:
+	var r := _cross("bold")
+	gut.p("bold: %s" % r)
+	assert_gt(int(r.caught), 0)
+
+
+func test_the_bridge_lets_by_who_stands_still() -> void:
+	var r := _cross("careful")
+	gut.p("careful: %s" % r)
+	assert_true(r.over)
+	assert_eq(int(r.caught), 0)
+	assert_gt(float(r.lit), 0.5, "and the light was on her")
+	assert_between(float(r.secs), 8.0, 45.0)
 
 
 ## The caps in the bog: every one a step from the next, and no heap in hearing of any.
@@ -238,7 +288,7 @@ func test_the_kits_are_a_walk_over_the_caps() -> void:
 		big.append(Vector2(float(m.get_string(1)), float(m.get_string(2))))
 	assert_eq(big.size(), 6)
 	var caps := []
-	for q in big + StoryScript.KITS:
+	for q in big + StoryScript.KITS.slice(0, StoryScript.ON_CAPS):
 		caps.append([q, 0.97])
 	for q in StoryScript.STEPS:
 		caps.append([q, 0.97 * StoryScript.STEP_SIZE])
@@ -263,3 +313,77 @@ func test_the_kits_are_a_walk_over_the_caps() -> void:
 	for w: Vector2 in StoryScript.WOLVES:
 		for c: Array in caps:
 			assert_gt(w.distance_to(c[0]), WolfScript.HEARS, "heap %s hears cap %s" % [w, c[0]])
+
+
+const AfterScript := preload("res://world/everfree_after.gd")
+
+
+func _hold(after: Node3D, looks: Callable) -> float:
+	var secs := 0.0
+	while after.pulls < AfterScript.PULLS and secs < 60.0:
+		secs += 1.0 / 60.0
+		after.hold_step(0.0 if looks.call(secs) else 40.0, 1.0 / 60.0)
+	return secs
+
+
+## Hold a wolf's eyes: all the time, most of the time, hardly at all.
+func test_the_splinter_comes_out_while_you_look() -> void:
+	var a: Node3D = AfterScript.new()
+	autofree(a)
+	assert_between(_hold(a, func(_t: float) -> bool: return true), 7.0, 10.0)
+	var b: Node3D = AfterScript.new()
+	autofree(b)
+	var secs := _hold(b, func(t: float) -> bool: return fmod(t, 3.0) < 2.3)
+	gut.p("looking away now and then: %.1f s, slips %d" % [secs, b.slips])
+	assert_between(secs, 10.0, 30.0)
+	var c: Node3D = AfterScript.new()
+	autofree(c)
+	assert_gt(_hold(c, func(t: float) -> bool: return fmod(t, 3.0) < 1.2), 59.0, "a glance is not enough")
+
+
+func test_a_pull_can_be_lost() -> void:
+	var a: Node3D = AfterScript.new()
+	autofree(a)
+	a.pulls = 2
+	var got := ""
+	for i in 240:
+		var r: String = a.hold_step(40.0, 1.0 / 60.0)
+		got = r if r != "" else got
+	assert_eq(got, "slip")
+	assert_lt(int(a.pulls), 2)
+
+
+class Kept:
+	extends Node3D
+	var flags := {}
+	var vars := {}
+	func _story() -> Object: return self
+	func _flag(id: String) -> bool: return flags.has(id)
+	func get_var(id: String, or_else: Variant) -> Variant: return vars.get(id, or_else)
+
+
+## What Angel comes out for: nothing till the Mayor has had her answer, nothing ever if you took the bits,
+## the splinter on a later day, the count on a later night, and then he is done.
+func test_when_he_comes_for_you() -> void:
+	var t := Kept.new()
+	autofree(t)
+	var a: Node3D = AfterScript.new()
+	autofree(a)
+	a.tale = t
+	t.vars["wood_day"] = 3
+	a._day = 4
+	a._phase = 1
+	assert_eq(a.calls(), "")
+	t.flags["wood_sold"] = true
+	assert_eq(a.calls(), "")
+	t.flags = {"wood_kept": true}
+	assert_eq(a.calls(), "wood_splinter")
+	a._day = 3
+	assert_eq(a.calls(), "", "not the same day")
+	a._day = 4
+	t.flags["wood_splinter"] = true
+	assert_eq(a.calls(), "", "the count is at night")
+	a._phase = 3
+	assert_eq(a.calls(), "wood_counted")
+	t.flags["wood_counted"] = true
+	assert_eq(a.calls(), "")
