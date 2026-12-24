@@ -332,6 +332,9 @@ func _film_her() -> void:
 	var f := her.face_point()
 	var b := Basis(Vector3.UP, her.rotation.y + PI)
 	var one := here() + Vector3(2.2, 1.0, 1.0)
+	# The next thing she needs, and who is on it: the one the light leads to first.
+	var theirs := _g(LAID[0].at, 0.9)
+	var there := _open_side(theirs, 6.5, 1.9)
 	await Cinematic.shared(get_tree()).play([
 		{"from": one + Vector3(1.6, 0.6, 3.2), "to": one + Vector3(1.2, 0.4, 2.6), "look": one, "time": 2.2, "fov": 40.0,
 			"call": func() -> void: _snd("munch.wav", one)},
@@ -339,11 +342,30 @@ func _film_her() -> void:
 			"call": func() -> void:
 				her.express(&"gasp", 0.2)
 				her.speak("pinkiepie/swarm_tuba", "I need a TUBA!", Cinematic.shared(get_tree()))},
-		{"from": _g(Vector2(-34, -20), 9.0), "to": _g(Vector2(-30, -21), 8.0), "look": _g(LAID[1].at, 1.5), "time": 3.2, "fov": 58.0,
-			"call": func() -> void: _snd("buzz.ogg", _g(LAID[0].at), 4.0)},
+		{"from": there, "to": there.lerp(theirs, 0.2), "look": theirs, "time": 3.0, "fov": 46.0,
+			"call": func() -> void: _snd("buzz.ogg", theirs, 4.0)},
 	], {"freeze": [player], "host": ranch})
 	if is_instance_valid(her):
 		her.express(&"happy")
+
+
+## `far` metres from `at` and `up` over it, on the side with the most air between (a house stood in the shot).
+func _open_side(at: Vector3, far: float, up: float) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var best := at + Vector3(far, up, 0)
+	var most := -1.0
+	var pref := _flat(here(), at)
+	for i in 16:
+		var a := TAU * i / 16.0
+		var to := at + Vector3(sin(a) * far, up, cos(a) * far)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, to, LayersScript.WORLD))
+		var room := far if hit.is_empty() else at.distance_to(hit.position)
+		# Of the open ones, from where she stands.
+		room += 0.5 * (pref - _flat(here(), to)) / far
+		if room > most:
+			most = room
+			best = to
+	return best
 
 
 func _begin() -> void:
@@ -559,6 +581,9 @@ func _finish() -> void:
 	var at := player.global_position
 	if _ring != null:
 		_ring.visible = false
+	var show_her := func(on: bool) -> void:
+		if her != null and is_instance_valid(her):
+			her.visible = on
 	var fence := Vector2(-76.0, -39.5)
 	var gate := GameProps.make(&"sw_gate")
 	_root.add_child(gate)
@@ -583,6 +608,8 @@ func _finish() -> void:
 				_snd("boom.wav", at)},
 		{"from": at + Vector3(1.5, 1.9, 3.0), "look": _g(fence, 1.4), "time": 4.2, "fov": 46.0,
 			"call": func() -> void:
+				# (She and her tuba stand right where the lens does.)
+				show_her.call(false)
 				_music.create_tween().tween_property(_music, "volume_db", -40.0, 1.2)
 				for i in last.size():
 					last[i].visible = true
@@ -598,6 +625,7 @@ func _finish() -> void:
 						leaf.create_tween().tween_property(leaf, "rotation:y", 0.0, 0.7).set_ease(Tween.EASE_IN)
 				_snd("gate.wav", _g(fence))},
 	], {"freeze": [player], "host": ranch})
+	show_her.call(true)
 	_story().call("set_flag", "swarm_done")
 	_strip()
 	if pay.is_valid():

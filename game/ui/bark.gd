@@ -20,6 +20,7 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	hush(over)
 	var l := Label3D.new()
 	l.set_meta(&"bark", true)
+	l.add_to_group(&"barks")
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true

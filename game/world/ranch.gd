@@ -12484,6 +12484,9 @@ func _v1_tick(delta: float) -> void:
 		# under "Cut pylons at night", the card pointing at nothing it named).
 		if StringName(tip.get("id", &"")) == &"sell" and _guide_goal != &"market":
 			tip = {}
+		# (Nor about something else while a story has you at it: the parade went by under "walk them through a pen gate".)
+		if mid_story():
+			tip = {}
 		hud.call("set_tip", str(tip.get("text", "")))
 
 

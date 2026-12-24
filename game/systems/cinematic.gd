@@ -212,6 +212,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	# release_lens: a frozen rig would leave them cutting through the scene's own shots).
 	get_tree().call_group(CameraRig.LENS_GROUP, &"release_lens")
 	speaking = ""
+	# What a passer-by was just saying does not hang in the first picture.
+	get_tree().call_group(&"barks", &"queue_free")
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
 	# NO TEMPORAL AA (it was on for scenes from 2026-12-15 to 12-22): the first picture that uses
