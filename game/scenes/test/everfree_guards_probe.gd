@@ -127,6 +127,9 @@ func _walk(to: Vector2, soft := false, stop := Callable(), secs := 25.0, near :=
 		_aim(to, 1.0 / 60.0, 0.22 * sin(t * 1.9))
 		_hold(&"sneak", soft)
 		_hold(&"move_forward", true)
+		# Off a step and in the water, up against the next one: she hops, as anypony would.
+		if bool(player.call("is_on_wall")) and int(t * 60.0) % 50 == 49:
+			_tap(&"jump")
 	_let_go()
 	print("EFG_LATE %s: could not get to %s, at %s" % [_part, to, _here()])
 	return false
