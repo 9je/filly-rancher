@@ -700,7 +700,7 @@ func _into_hall() -> void:
 			},
 		face_shot(prince, 0.5, 2.3, 3.2, func() -> void:
 			prince.express(&"smug", 0.0)
-			say(prince, "charmed", _or3("Charmed. Charmed. Charmed.", "Ah! Our farmer. After you.", "Charmed. Is it... dim in here?"))),
+			say(prince, _or3("charmed", "charmed_list", "charmed_gray"), _or3("Charmed. Charmed. Charmed.", "Ah! Our farmer. After you.", "Charmed. Is it... dim in here?"))),
 	], true)
 	mode = "hall"
 	_round = 0 if not again() else 2
@@ -918,7 +918,7 @@ func _ask() -> void:
 				say(her, "me", "Me?"))},
 		face_shot(her, 1.0, 1.5, 3.8, func() -> void:
 			her.express(&"deadpan", 0.2)
-			say(her, "touch", _or3("They keep offering to touch me up.", "They said somepony would come for me.", "Nopony's offered to touch me up. All night."))),
+			say(her, _or3("touch", "touch_list", "touch_gray"), _or3("They keep offering to touch me up.", "They said somepony would come for me.", "Nopony's offered to touch me up. All night."))),
 		face_shot(her, -1.0, 1.4, 3.0, func() -> void:
 			her.express(&"shy", 0.2)
 			say(her, "gray", "I like gray.")),
@@ -984,7 +984,7 @@ func _dance(from_bar: int) -> void:
 	crowd.set("round_r", 9.4)
 	_put(guide, 2.4, -7.6, 0.0, BZ())
 	if _partner == her:
-		_put(prince, 5.0, -7.8, 0.0, BZ())
+		_put(prince, 3.0, BZ() - 6.4, 0.0, BZ())
 	_you(0.0, BZ() + 0.75, 0.0, BZ() - 0.75)
 	_hold_you(true)
 	_orbit = 0.0
@@ -1388,13 +1388,13 @@ func _with_luna() -> void:
 		{"from": place.call("at", m.x - 4.4, m.z + 2.6, 2.3), "to": place.call("at", m.x - 3.4, m.z + 2.2, 2.2), "look": place.call("at", m.x + 4.0, m.z + 0.9, 1.9), "time": 5.0, "fov": 50.0, "call": func() -> void:
 			hush(true)
 			snd("moon", luna.global_position, 0.0, 20.0)
-			after(1.6, func() -> void: say(luna, "count", "You count when you dance. So did I." if first else "You came back out here. Few do."))},
+			after(1.6, func() -> void: say(luna, "count" if first else "back", "You count when you dance. So did I." if first else "You came back out here. Few do."))},
 	]
 	if first:
 		shots.append_array([
 			face_shot(luna, -0.6, 3.0, 4.4, func() -> void:
 				luna.express(&"sad", 0.5)
-				say(luna, "stars", "There are too many lamps now. For stars." if not gray() else "Look. You can see them again.")),
+				say(luna, "stars" if not gray() else "stars_gray", "There are too many lamps now. For stars." if not gray() else "Look. You can see them again.")),
 			{"from": hold + Vector3(2.0, 0.45, 0.35), "to": hold + Vector3(1.6, 0.4, 0.25), "look": hold + Vector3(0, 0.2, 0), "time": 4.8, "fov": 36.0, "call": func() -> void:
 				jar.visible = true
 				snd("jar", hold, 0.0)
@@ -1432,6 +1432,8 @@ func _thrown() -> void:
 	var p := player.global_position
 	crowd.call("stare", player)
 	_wear_face(&"oh")
+	if was == "dance":
+		_partner.visible = false
 	var g := guards[0]
 	g.visible = true
 	var turn := Basis(Vector3.UP, (player.get_node(^"Visuals") as Node3D).global_rotation.y)
@@ -1535,7 +1537,7 @@ func _gift() -> void:
 	_you(1.4, -12.6, 0.0, -9.0)
 	_put(guide, 0.0, -9.6, 1.4, -12.6)
 	_busy = false
-	bark(guide, "gift", "They've sent something home for you." if had < GIFTS.size() else "Same again in three nights?")
+	bark(guide, "gift" if had < GIFTS.size() else "same", "They've sent something home for you." if had < GIFTS.size() else "Same again in three nights?")
 
 
 ## Lady Lampshade, and Lady Lampshade.
@@ -1566,7 +1568,7 @@ func _leave() -> void:
 		await film([
 			face_shot(g, 0.5, 2.3, 4.0, func() -> void:
 				g.express(&"deadpan", 0.0)
-				say(g, "stays", "Moondancer stays. It's on the list." if not gray() else "The list says Moondancer stays.")),
+				say(g, "stays" if not gray() else "stays_gray", "Moondancer stays. It's on the list." if not gray() else "The list says Moondancer stays.")),
 			face_shot(guide, -0.5, 2.0, 3.8, func() -> void:
 				guide.express(&"happy", 0.0)
 				say(guide, "sister", "Naturally. This is her ladyship's sister.")),
@@ -1613,7 +1615,7 @@ func _ride_home() -> void:
 		shots.append_array([
 			{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(-2.5, 2.9, 1.1), Vector3(-2.25, 2.85, 0.9), Vector3(-0.42, 2.58, -0.35), 5.0, 38.0), "call": func() -> void:
 				her.express(&"shy", 0.0)
-				after(0.8, func() -> void: say(her, "road", _or3("I'd never seen the road back.", "Is it far? They wouldn't say.", "I'd never seen the road back.")))},
+				after(0.8, func() -> void: say(her, _or3("road", "road_list", "road"), _or3("I'd never seen the road back.", "Is it far? They wouldn't say.", "I'd never seen the road back.")))},
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
@@ -1767,7 +1769,7 @@ func _meeting(off_the_coach: bool) -> void:
 		{"time": 5.4, "setup": func() -> Dictionary:
 			var p := tag.global_position if had else sunset.global_position + Vector3(0, 0.3, 0)
 			return {"from": p + side * 2.0 + Vector3(0, 0.95, 0), "to": p + side * 1.7 + Vector3(0, 0.8, 0), "look": p + Vector3(0, 0.1, 0), "fov": 38.0}, "call": func() -> void:
-				after(1.0, func() -> void: say(her, "balcony", "I threw it off a balcony." if had else "I threw their tag in the sea."))},
+				after(1.0, func() -> void: say(her, "balcony" if had else "sea", "I threw it off a balcony." if had else "I threw their tag in the sea."))},
 		# She gets up; she walks the whole of the way.
 		{"from": near + side * 5.2 + Vector3(0, 1.5, 0), "to": near + side * 4.2 + Vector3(0, 1.4, 0), "look": near + Vector3(0, 1.1, 0), "time": 6.4, "fov": 44.0, "call": func() -> void:
 			sunset.clip(&"walk")
