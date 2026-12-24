@@ -1,5 +1,5 @@
 extends "res://char_games/char_game.gd"
-## RAINBOW DASH: "20% cooler". Two laps (three later on) round the meadow, between flags in the colors of the rainbow,
+## RAINBOW DASH: "20% cooler". Three laps (four later on) round the meadow, between flags in the colors of the rainbow,
 ## red to purple, and home under her arch. She gives you a head start, then comes after you with her
 ## rainbow streaming out behind, and she is on your shoulder the whole way: slack and she is past
 ## you. Under the arch before her = win. Beaten, she laughs, and you go again from right there
@@ -26,7 +26,7 @@ var her_next := 0
 var hold := 0.0
 var head_start := 1.6
 ## One lap was over in six seconds (measured 2026-12-24), and she was never near you.
-var laps := 2
+var laps := 3
 var lap := 0
 var her_lap := 0
 ## As fast as you have shown you can go: she is always just short of that.
@@ -48,7 +48,7 @@ func begin() -> void:
 	show_seconds = 6.2
 	head_start = by_tier(2.0, 1.7, 1.4)
 	floor_speed = by_tier(3.7, 3.9, 4.2)
-	laps = by_tier(2, 3, 3)
+	laps = by_tier(3, 4, 4)
 
 
 func arena_size() -> float:
@@ -362,18 +362,20 @@ func step(delta: float, _dist: float) -> void:
 			sound(&"race_gallop")
 			scene_cue(&"whoosh_by", -4.0, 1.2)
 		return
-	# ON YOUR SHOULDER: she runs to be just behind you if you run well, and no slower than
-	# floor_speed, so dawdling loses it.
+	# A RACE YOU SEE (2026-12-24: she ran just behind you the whole way, and in no picture of it was there a Rainbow Dash):
+	# half a length in front till the last lap, and over that lap you come up on her and past, if you run well. No
+	# slower than floor_speed, so dawdling loses it.
 	_top = clampf(maxf(_top, player_speed()), 5.2, 8.0)
 	var gap := _run_of(lap * GATES + next, player.global_position) - _run_of(her_lap * GATES + her_next, pony.global_position)
 	var share: float = by_tier(0.87, 0.91, 0.95) + (0.04 if lap + 1 == laps else 0.0) - (0.12 if eased else 0.0)
-	her_speed = clampf(_top * share + (gap - 1.6) * 0.6, floor_speed * (0.8 if eased else 1.0), _top)
-	if gap < -1.0 and not _led:
+	var place := -2.8 if lap + 1 < laps else lerpf(-2.8, 1.6, clampf((next + 1.0) / GATES, 0.0, 1.0))
+	her_speed = clampf(_top * share + (gap - place) * 0.6, floor_speed * (0.8 if eased else 1.0), _top)
+	if gap < -4.0 and not _led:
 		_led = true
 		if misses < 2:
 			say("What's the holdup?")
 		show_mood(&"laugh", 1.2)
-	elif gap > 0.5:
+	elif gap > -1.5:
 		_led = false
 	if _she_runs(delta, her_speed):
 		if her_lap + 1 < laps:
