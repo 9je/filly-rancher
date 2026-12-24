@@ -104,11 +104,13 @@ func _build() -> void:
 
 ## The road ~16 m away, on open ground with a clear walk to it (another bearing if not).
 func _goal_spot() -> Vector3:
-	for a in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
-		var d := right.rotated(Vector3.UP, a)
-		var g := open_spot(home + d * 16.0, 1.5, 4.0)
-		if open_line(home, g):
-			return g
+	# The long way home if there is one (2026-12-24: 16 m was a 13 s game).
+	for far: float in [22.0, 16.0]:
+		for a in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
+			var d := right.rotated(Vector3.UP, a)
+			var g := open_spot(home + d * far, 1.5, 4.0)
+			if open_line(home, g):
+				return g
 	return open_spot(home + right * 16.0, 1.5)
 
 
