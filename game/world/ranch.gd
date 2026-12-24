@@ -2988,6 +2988,20 @@ func swarm_day() -> Node3D:
 	return _swarm_day
 
 
+## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 17, on Rainbow Dash's back, off the edge of Cloudsdale.
+const RainboomDayScript := preload("res://world/rainboom_day.gd")
+var _rainboom_day: Node3D = null
+
+
+func rainboom_day() -> Node3D:
+	if _rainboom_day == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_rainboom_day = RainboomDayScript.new()
+		add_child(_rainboom_day)
+		_rainboom_day.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_rainboom_day.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
+	return _rainboom_day
+
+
 ## SPIKE'S HICCUPS (world/spike_hoard.gd): where he stands, from Day 6.
 const SpikeHoardScript := preload("res://world/spike_hoard.gd")
 var _spike_hoard: Node3D = null
@@ -7359,6 +7373,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _mail_round.call("offer", player.global_position)
 	if door == "" and _swarm_day != null and player != null:
 		door = _swarm_day.call("offer", player.global_position)
+	if door == "" and _rainboom_day != null and player != null:
+		door = _rainboom_day.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
 		door = _spike_hoard.call("offer", player.global_position)
 	if door == "" and _cloud != null and player != null:
@@ -7626,6 +7642,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
 				or _swarm_day != null and bool(_swarm_day.call("use")) \
+				or _rainboom_day != null and bool(_rainboom_day.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \
 				or _cloud != null and bool(_cloud.call("use")) \
 				or _caves != null and bool(_caves.get("story").call("use")) \
@@ -12238,7 +12255,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day",
+	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements"]
@@ -12338,6 +12355,8 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			return spike_hoard().call("here") if bool(spike_hoard().call("_open")) else Vector3.INF
 		&"swarm_day":
 			return swarm_day().call("here") if bool(swarm_day().call("_open")) else Vector3.INF
+		&"rainboom_day":
+			return rainboom_day().call("here") if bool(rainboom_day().call("_open")) else Vector3.INF
 		&"rainbow_run":
 			return rainbow_run().call("here") if bool(rainbow_run().call("_open")) else Vector3.INF
 		&"deep_everfree", &"tide_beach", &"crystal_caves":

@@ -25,13 +25,42 @@ vec3 grayed(vec3 rgb, float k) {
 	return mix(rgb, vec3(lum * 0.72 + 0.10) * vec3(0.97, 0.99, 1.03), k);
 }
 
+// THE RING OF COLOR (world/rainboom_day.gd): x, z of its middle, how far it has got, how much of it there is. Inside it
+// nothing is gray and everything is a little more so than it was; at its edge are the six colors themselves.
+global uniform vec4 color_back;
+const float RING_WIDE = 13.0;
+
+vec3 bow_at(float t) {
+	// Red outermost.
+	vec3 c = mix(vec3(0.62, 0.36, 0.90), vec3(0.24, 0.60, 0.98), smoothstep(0.10, 0.20, t));
+	c = mix(c, vec3(0.32, 0.80, 0.34), smoothstep(0.28, 0.36, t));
+	c = mix(c, vec3(1.0, 0.88, 0.25), smoothstep(0.46, 0.54, t));
+	c = mix(c, vec3(1.0, 0.54, 0.16), smoothstep(0.64, 0.72, t));
+	return mix(c, vec3(0.94, 0.22, 0.24), smoothstep(0.80, 0.88, t));
+}
+
 vec3 drained(vec3 rgb, vec3 at) {
-	if (color_gone <= 0.001 || at.y < -60.0 || at.x > 500.0 || at.x < -700.0 || abs(at.z) > 700.0) {
+	if (color_gone <= 0.001 && color_back.w <= 0.001 || at.y < -60.0 || at.x > 500.0 || at.x < -700.0 || abs(at.z) > 700.0) {
 		return rgb;
 	}
-	float n = gray_noise(at.xz / 19.0) * 0.72 + gray_noise(at.xz / 5.0 + 7.0) * 0.28;
-	float away = distance(at.xz, color_from) + (n - 0.5) * 22.0;
-	return grayed(rgb, smoothstep(color_gone * GRAY_FAR, color_gone * GRAY_FAR - GRAY_SOFT, away) * 0.94);
+	float in_ring = 0.0;
+	float edge = 0.0;
+	if (color_back.w > 0.001) {
+		edge = (color_back.z - distance(at.xz, color_back.xy)) / RING_WIDE;
+		in_ring = smoothstep(0.0, 0.5, edge) * color_back.w;
+	}
+	if (color_gone > 0.001) {
+		float n = gray_noise(at.xz / 19.0) * 0.72 + gray_noise(at.xz / 5.0 + 7.0) * 0.28;
+		float away = distance(at.xz, color_from) + (n - 0.5) * 22.0;
+		rgb = grayed(rgb, smoothstep(color_gone * GRAY_FAR, color_gone * GRAY_FAR - GRAY_SOFT, away) * 0.94 * (1.0 - in_ring));
+	}
+	if (in_ring > 0.0) {
+		rgb = max(mix(vec3(dot(rgb, vec3(0.299, 0.587, 0.114))), rgb, 1.0 + 0.38 * in_ring), vec3(0.0));
+		if (edge < 1.0) {
+			rgb = mix(rgb, bow_at(edge), 0.78 * color_back.w * smoothstep(0.0, 0.06, edge) * smoothstep(1.0, 0.86, edge));
+		}
+	}
+	return rgb;
 }
 
 // A DAY OF SNOW IN THE VALLEY, made in Cloudsdale (world/snow_day.gd): it lies on whatever faces up, in

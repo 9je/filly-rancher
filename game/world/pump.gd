@@ -61,6 +61,8 @@ const UNPACKED := 2
 const EXTRA := 0.012
 const MOST := 6
 const LEFT_IN := 0.45
+## What the day of the Sonic Rainboom left on its face (world/rainboom_day.gd).
+const BLUSH := "boom_drunk"
 const DAISIES := 5
 const KEEPS := 8
 const GRAY := Color(0.62, 0.62, 0.66)
@@ -91,6 +93,7 @@ var _level_tween: Tween
 var _dress: Node3D
 var _dressed := -99
 var _daisies: Array[Node3D] = []
+var _lip: Node3D
 var _guard: Node3D
 var _water: GPUParticles3D
 var _hum: AudioStreamPlayer3D
@@ -419,7 +422,13 @@ func _dress_it() -> void:
 	_guard = null
 	var out := spilt(_num(JAM_DAY, -1), _day) and stage == RUNS
 	_plug(out)
-	_face(&"Woozy" if out else [&"Polite", &"Polite", &"Polite", &"Smile", &"Bliss"][stage])
+	_face(&"Woozy" if out else [&"Polite", &"Polite", &"Smile" if _has(BLUSH) else &"Polite", &"Smile", &"Bliss"][stage])
+	if _has(BLUSH) and stage < FOUNTAIN and not is_instance_valid(_lip):
+		_lip = GameProps.make(&"rb_lip")
+		(_parts["Belly"] as Node3D).add_child(_lip)
+		_lip.position = -(_parts["Belly"] as Node3D).position
+	elif stage == FOUNTAIN and is_instance_valid(_lip):
+		_lip.queue_free()
 	(_parts["Lid"] as Node3D).position = Vector3(-2.7, 0.45, -1.6) if stage == FOUNTAIN else Vector3(0, 8.15, 0)
 	(_parts["Lid"] as Node3D).rotation = Vector3(0.5, 0, 0.25) if stage == FOUNTAIN else Vector3.ZERO
 	var gone := _num("pump_dry_n", 0) if _num("pump_dry_day", -1) == _day else 0

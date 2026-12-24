@@ -29,7 +29,7 @@ func test_one_a_day_in_order_and_places_never_two_mornings_running() -> void:
 		_finish(st, id)
 	assert_eq(got.size(), Cal.ORDER.size(), "each has its morning")
 	assert_eq(got[0], &"strays")
-	assert_eq(got[-1], &"canterlot")
+	assert_eq(got[-1], &"rainboom_day")
 
 
 func test_no_new_one_while_three_lie_about() -> void:

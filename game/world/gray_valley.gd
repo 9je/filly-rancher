@@ -30,7 +30,7 @@ var _works := Vector2.ZERO
 var _hills: Array = []
 var _tween: Tween
 ## Plain materials (gates, signs, pen timber) that no toon shader draws: material -> [its own color,
-## how far it is from Sunny Acres]. Rebuilt on every send, so new building is caught.
+## how far it is from Sunny Acres, where it is]. Rebuilt on every send, so new building is caught.
 var _plain := {}
 
 
@@ -160,13 +160,28 @@ func go(secs: float) -> void:
 		SceneSound.play(ranch, &"color_drain", -4.0)
 
 
+## THE RING OF COLOR over it for a while (world/rainboom_day.gd): x, z of its middle, how far, how much. Nothing about how
+## gray the valley is changes by it. Given nothing, it is gone.
+var _ring := Vector4.ZERO
+func color_ring(r := Vector4.ZERO) -> void:
+	_ring = r
+	RenderingServer.global_shader_parameter_set(&"color_back", r)
+	if shown > 0.0:
+		_show(shown)
+
+
+## How much of the ring's color a thing so far from the gray's own middle has: only the plain ones ask.
+func _ringed(at: Vector2) -> float:
+	return smoothstep(0.0, 6.5, _ring.z - at.distance_to(Vector2(_ring.x, _ring.y))) * _ring.w if _ring.w > 0.0 else 0.0
+
+
 func _show(k: float) -> void:
 	shown = k
 	RenderingServer.global_shader_parameter_set(&"color_gone", k)
 	RenderingServer.global_shader_parameter_set(&"color_from", _from)
 	for m: StandardMaterial3D in _plain:
 		var own: Color = _plain[m][0]
-		m.albedo_color = own.lerp(gray_of(own), smoothstep(k * FAR, k * FAR - SOFT, _plain[m][1]) * 0.94 if k > 0.0 else 0.0)
+		m.albedo_color = own.lerp(gray_of(own), smoothstep(k * FAR, k * FAR - SOFT, _plain[m][1]) * 0.94 * (1.0 - _ringed(_plain[m][2])) if k > 0.0 else 0.0)
 
 
 static func gray_of(c: Color) -> Color:
@@ -198,7 +213,7 @@ func _find_plain() -> void:
 					or s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
 			var p := g.global_position
-			_plain[s] = [s.albedo_color, _from.distance_to(Vector2(p.x, p.z))]
+			_plain[s] = [s.albedo_color, _from.distance_to(Vector2(p.x, p.z)), Vector2(p.x, p.z)]
 
 
 ## Painted corner by corner (the trees on the ridges): no tint grays that, and they used to turn in one frame. The
@@ -225,3 +240,4 @@ func _exit_tree() -> void:
 	for h: Array in _hills:
 		(h[0] as Mesh).surface_set_material(h[1], h[2])
 	RenderingServer.global_shader_parameter_set(&"color_gone", 0.0)
+	RenderingServer.global_shader_parameter_set(&"color_back", Vector4.ZERO)

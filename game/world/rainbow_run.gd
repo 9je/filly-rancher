@@ -83,6 +83,9 @@ var step := 0
 ## Times you missed one and were caught.
 var saves := 0
 
+## She is somewhere else today, and says so there (world/rainboom_day.gd).
+var lent := false
+
 var _day := -1
 var _phase := -1
 var _laid := ""
@@ -233,7 +236,7 @@ func tick(phase: int, day: int) -> void:
 		return
 	_alone = sent_off()
 	_paint_sky()
-	var want := "%s %s %s %s %s" % [_flag("dash_met"), done(), rolled(), _alone, who()]
+	var want := "%s %s %s %s %s %s" % [_flag("dash_met"), done(), rolled(), _alone or lent, _flag("boom_done"), who()]
 	if want != _laid or _root == null:
 		_send_home()
 		_lay()
@@ -538,10 +541,13 @@ func _call_cast() -> void:
 	(_trail.material_override as ShaderMaterial).set_shader_parameter(&"tall", 0.4)
 	_trail_at.clear()
 	_trail_on = false
-	if not _alone:
+	if not _alone and not lent:
 		_spawn_her()
 	if done():
 		state = HOME
+		if _flag("boom_done"):
+			# Best Young Flyer. She sleeps by it; or it is all there is on the cloud.
+			_put(_cast, &"rb_crown", _cloud_at() + Vector3(-0.8, 0.42, 0.45), 1.15, 0.5)
 		_sleep_her(_cloud_at())
 		if rolled() and her != null:
 			her.clip(&"sit")

@@ -400,6 +400,10 @@ color_from={
 "type": "vec2",
 "value": Vector2(-90, 0)
 }
+color_back={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 see_through={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

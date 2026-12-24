@@ -14,3 +14,4 @@ Drop zips in assets_raw/incoming. Convert .mdl with tools/convert_mdl.py; .bsp w
 
 Wanted since docs/CANON_AUDIT.md (2026-12-24; nothing looked for yet, no links): Flim and Flam (to sell the Mayor her Squeezy 6000), Smarty Pants, Winona, Gummy, Opalescence, Owlowiscious, Tom, a parasprite, a Breezie, a cockatrice, a cragadile, a fruit bat, Orthros, the bugbear, Steven Magnet.
 - Wanted for the night of the Ursa (world/ursa_night.gd): Snips and Snails. Until then they are two shapes seen from behind (Caramel and Pokey Pierce, scaled, in one dark color). An Ursa Minor from the show would be welcome too: ours is built by script (tools/blender_props/build_ursa.py).
+- Wanted for the Sonic Rainboom (world/rainboom_day.gd): Wonderbolts in their flight suits, and Fleetfoot. Until then Spitfire, Soarin and Cloudchaser wear blue painted on their bodies and goggles of ours (rb_goggles).
