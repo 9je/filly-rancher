@@ -569,7 +569,7 @@ func _lay_rows() -> void:
 					var l := _writing(all[k], 0.10)
 					_card_names.append({"n": l, "row": r, "name": all[k], "at": at})
 					tags.add_child(l)
-					l.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.06, at.y - 0.66)
+					l.position = Vector3(at.x, float(beach.call("h", at.x, at.y)) + 0.06, at.y - 0.54)
 				k += 1
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1992,7 +1992,7 @@ func _show_cord() -> void:
 		{"time": 3.8, "fov": 40.0, "dof": "look", "with_you": true, "setup": func() -> Dictionary:
 			var at := _on_back()
 			var side := _back_way().cross(Vector3.UP)
-			return {"from": at + _back_way() * 1.5 + side * 0.08 + Vector3(0, 0.95, 0), "to": at + _back_way() * 1.35 - side * 0.35 + Vector3(0, 0.85, 0), "look": at + _back_way() * 0.1 + Vector3(0, 0.04, 0)},
+			return {"from": at + _back_way() * 1.5 - side * 0.3 + Vector3(0, 0.95, 0), "to": at + _back_way() * 1.35 - side * 0.5 + Vector3(0, 0.85, 0), "look": at + _back_way() * 0.1 + Vector3(0, 0.04, 0)},
 			"call": func() -> void: _snd("tag", _w(you, 1.2), 0.0)},
 		_close(0.6, 2.2, 32.0, 4.2, func() -> void:
 			her.express(&"oh", 0.1)
