@@ -93,6 +93,20 @@ func test_came_home_alone_you_can_go_again_and_then_it_ends() -> void:
 	assert_true(_with(b, Last).call("ready_for_it", 3), "and the last night comes either way")
 
 
+func test_no_night_of_either_kind_on_the_day_of_a_job() -> void:
+	var b := _board()
+	b.set("night", _with(b, Night))
+	b.set("last", _with(b, Last))
+	b.set("_phase", 3)
+	b.set("day", 9)
+	for f in ["heist_seen", "heist_key", "heist_hole", "heist_cake", "heist_night", "heist_tea"]:
+		tale.set_flag(f)
+	tale.vars["heist_tries"] = Night.TRIES
+	assert_true(b.call("tonight"), "the last night")
+	b.call("finish", &"cello")
+	assert_false(b.call("tonight"), "not after a day's job")
+
+
 func test_brought_somepony_home_there_is_no_second_night() -> void:
 	var night := _with(_board(), Night)
 	for f in ["heist_key", "heist_hole", "heist_cake", "heist_night", "heist_tea"]:

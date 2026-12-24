@@ -120,7 +120,7 @@ func rests() -> bool:
 func calls_tonight(_day: int) -> bool:
 	if not up or not _flag(SEEN):
 		return false
-	return bool(last.call("ready_for_it", 3)) or not rests() and (bool(night.call("ready_for_it", 3)) or bool(hole_job.call("due", 3)) or bool(lantern_job.call("due", 3)))
+	return not rests() and (bool(last.call("ready_for_it", 3)) or bool(night.call("ready_for_it", 3)) or bool(hole_job.call("due", 3)) or bool(lantern_job.call("due", 3)))
 
 
 func calling() -> bool:
@@ -142,7 +142,7 @@ func wants() -> String:
 
 ## Three jobs done and it is dark: it could be tonight.
 func tonight() -> bool:
-	return night != null and _flag(SEEN) and (not rests() and bool(night.call("ready_for_it", _phase)) or bool(last.call("ready_for_it", _phase)))
+	return night != null and _flag(SEEN) and not rests() and (bool(night.call("ready_for_it", _phase)) or bool(last.call("ready_for_it", _phase)))
 
 
 ## The job that is on at this hour.
