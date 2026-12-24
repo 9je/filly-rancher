@@ -92,7 +92,8 @@ func _show(q: Array) -> void:
 			"call": func() -> void:
 				walk.call(0.0, 0.34, 4.2)
 				get_tree().create_timer(0.8).timeout.connect(func() -> void:
-					if cin.playing:
+					# (Skipped, he is gone, and it may be another film that plays by now.)
+					if cin.playing and is_instance_valid(him):
 						cin.line(WHY)
 						him.set_talking(true, 0.55)
 						get_tree().create_timer(1.8).timeout.connect(func() -> void:

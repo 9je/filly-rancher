@@ -83,8 +83,10 @@ func begin() -> void:
 		shift.call("face_shot", guide, 0.4, 2.0, 3.2, func() -> void:
 			guide.express(&"dazed", 0.1)
 			shift.call("say", guide, "beat", shift.call("_or", "I'm beat. You get the lid!", "You get the lid tonight."))),
-		{"from": at + Vector3(4.6, 3.4, 6.4), "to": at + Vector3(-4.4, 3.6, -5.4), "look": at + Vector3(0, 1.4, 0), "time": 4.6, "fov": 48.0, "call": func() -> void:
-			shift.call("after", 1.6, func() -> void: shift.call("say", guide, "lean", shift.call("_or", "And don't lean on the back! It tips.", "Don't lean on the back. It tips.")))},
+		{"from": at + Vector3(4.8, 3.2, 6.2), "to": at + Vector3(4.2, 2.9, 5.6), "look": at + Vector3(0, 1.4, 0), "time": 2.2, "fov": 48.0},
+		# Round the back of it.
+		{"from": at + Vector3(5.6, 3.0, -4.2), "to": at + Vector3(5.0, 2.8, -4.6), "look": at + Vector3(0, 1.3, -0.4), "time": 3.4, "fov": 46.0, "call": func() -> void:
+			shift.call("after", 0.3, func() -> void: shift.call("say", guide, "lean", shift.call("_or", "And don't lean on the back! It tips.", "Don't lean on the back. It tips.")))},
 	])
 	_thump = 3.0
 	state = READY
@@ -146,14 +148,15 @@ func _rock() -> void:
 	var at := _vat_at()
 	var ranch: Node = shift.get("ranch")
 	ranch.call("_place_player", at + Vector3(0, 0.1, -2.15), PI)
-	guide.global_position = at + Vector3(-3.4, 1.1, 1.2)
-	guide.face(at)
+	# (Before it, where you both see her.)
+	guide.global_position = at + Vector3(0.9, 0.9, 5.4)
+	guide.face(at + Vector3(6.0, 0, 5.0))
 	amp = 0.06
 	pushes = 0
 	_t = 0.0
 	_went = false
 	await shift.call("film", [
-		{"from": at + Vector3(7.6, 2.9, -1.2), "to": at + Vector3(7.6, 2.9, -1.2), "look": at + Vector3(0, 1.5, -0.2), "ease": "hold", "time": 600.0, "fov": 46.0,
+		{"from": at + Vector3(8.4, 3.0, 1.4), "to": at + Vector3(8.4, 3.0, 1.4), "look": at + Vector3(0, 1.5, 1.2), "ease": "hold", "time": 600.0, "fov": 46.0,
 			"until": func() -> bool: return _went,
 			"caption": "%s  push as it leans away" % shift.call("key", &"interact"),
 			"call": func() -> void:
@@ -196,6 +199,9 @@ func push() -> void:
 			tw.tween_property(vis, "position:z", -0.22, 0.09)
 			tw.tween_property(vis, "position:z", 0.0, 0.25)
 		if pushes == 3:
+			var guide := shift.get("guide") as StageActor
+			guide.face(_vat_at())
+			guide.express(&"gasp", 0.1)
 			shift.call("bark", "hey", shift.call("_or", "Hey. HEY!", "What are you doing?"))
 	else:
 		amp = maxf(0.05, amp - PUSH * 0.5)
@@ -211,12 +217,14 @@ func _spill(guide: StageActor) -> void:
 	var soup := shift.get("_soup") as Node3D
 	var lid := shift.get("_lid") as Node3D
 	var city: Node3D = shift.get("city")
-	var below := city.call("at", Vector3(0, -238, -84)) as Vector3
+	var below := city.call("at", Vector3(0, -297, -84)) as Vector3
 	var from := lean
 	shift.call("set_flag", TIPPED)
 	shift.call("set_val", "cloud_tip_day", int(shift.get("_day")))
 	await shift.call("film", [
-		{"from": at + Vector3(6.4, 3.4, 5.6), "to": at + Vector3(5.6, 3.0, 6.6), "look": at + Vector3(0, 1.4, 0.4), "look_to": at + Vector3(0, 0.5, 4.4), "time": 4.0, "fov": 52.0, "call": func() -> void:
+		{"from": at + Vector3(8.0, 3.6, 2.6), "to": at + Vector3(7.6, 3.3, 3.0), "look": at + Vector3(0, 1.4, 1.4), "look_to": at + Vector3(0, 0.6, 3.4), "time": 4.0, "fov": 50.0, "call": func() -> void:
+			guide.global_position = at + Vector3(-2.6, 2.4, 6.4)
+			guide.face(at)
 			var tw := create_tween()
 			tw.tween_method(_lean, from, PI * 0.5, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			tw.tween_callback(func() -> void:
@@ -229,7 +237,7 @@ func _spill(guide: StageActor) -> void:
 			off.tween_property(lid, "position", lid.position + Vector3(0.6, 3.6, 0.8), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 			off.parallel().tween_property(lid, "rotation:x", 5.0, 0.9)},
 		# Down through the cloud.
-		{"from": city.call("at", Vector3(-34, -78, 118)), "to": city.call("at", Vector3(-14, -92, 96)), "look": below, "time": 7.0, "fov": 58.0, "call": func() -> void:
+		{"from": city.call("at", Vector3(-34, -128, 118)), "to": city.call("at", Vector3(-14, -146, 92)), "look": below, "time": 7.0, "fov": 58.0, "call": func() -> void:
 			shift.call("snd", "pour", city.call("at", Vector3(-20, -84, 100)), 0.0, 60.0)
 			_rain(below, cs)},
 		shift.call("face_shot", guide, 0.4, 2.0, 3.0, func() -> void:
@@ -281,15 +289,39 @@ func _puddle(at: Vector3, cs: Array[Color]) -> void:
 		tw.chain().tween_callback(mi.queue_free)
 
 
-## All of it, on the valley: a stripe of rain to a color.
+## All of it, on the valley: a stripe of rain to a color, and a blot where it lands.
 func _rain(below: Vector3, cs: Array[Color]) -> void:
 	for i in 16:
-		var top := below + Vector3(-90.0 + 12.0 * i, 150.0, 30.0 * sin(i * 2.1))
+		var land := below + Vector3(-90.0 + 12.0 * i, 0, 30.0 * sin(i * 2.1))
 		var one: Array[Color] = [cs[i % cs.size()]]
 		var pts: Array[Vector3] = []
 		for k in 13:
-			pts.append(top + Vector3(0.8 * sin(k * 0.8 + i), -170.0 * k / 12.0, 0))
-		shift.call("_ribbon", pts, 2.4, one, 2.0 + 0.12 * (i % 5), 7.0, 1.0)
+			pts.append(land + Vector3(0.8 * sin(k * 0.8 + i), 190.0 * (1.0 - k / 12.0), 0))
+		var secs := 1.6 + 0.12 * (i % 5)
+		shift.call("_ribbon", pts, 2.4, one, secs, 7.0, 1.0)
+		shift.call("after", secs * 0.92, _blot.bind(land, one[0], 7.0 + 2.5 * (i % 4)))
+
+
+func _blot(at: Vector3, c: Color, wide: float) -> void:
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 1.0
+	s.height = 2.0
+	s.radial_segments = 20
+	s.rings = 6
+	mi.mesh = s
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = at
+	mi.scale = Vector3(0.1, 0.1, 0.1)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3(wide, 0.5, wide * 0.8), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_interval(5.0)
+	tw.tween_callback(mi.queue_free)
 
 
 # --- the valley, after ----------------------------------------------------------------------------------------------------
