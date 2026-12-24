@@ -218,6 +218,17 @@ func _says(text: String, secs: float, look := &"happy") -> void:
 		act.say(secs)
 
 
+## The set to themselves: whoever stands about, and whoever has strolled in since the shot before.
+func _clear(aside: Array, p: Vector3) -> void:
+	var known := aside.map(func(h: Array) -> Object: return h[0])
+	for h: Array in StageActor.clear_set(ranch, p, 11.0):
+		if h[0] == mayor:
+			mayor.visible = true
+			mayor.process_mode = Node.PROCESS_MODE_INHERIT
+		elif h[0] not in known:
+			aside.append(h)
+
+
 func _asks() -> void:
 	state = BUSY
 	_met = true
@@ -227,10 +238,8 @@ func _asks() -> void:
 	var up := Vector3.UP
 	var you := _ground(at + f * 1.75)
 	ranch.call("_place_player", you + up * 0.04, atan2(f.x, f.z))
-	var aside: Array = StageActor.clear_set(ranch, at + f * 2.0, 11.0)
-	if mayor != null:
-		mayor.visible = true
-		mayor.process_mode = Node.PROCESS_MODE_INHERIT
+	var aside := []
+	_clear(aside, at + f * 2.0)
 	var cues := Node.new()
 	add_child(cues)
 	var after := func(secs: float, g: Callable) -> void:
@@ -243,16 +252,19 @@ func _asks() -> void:
 	var bun: Node3D = tale.call("_bunny", Color(0.95, 0.86, 0.7))
 	add_child(bun)
 	bun.scale = Vector3.ONE * 1.4
-	var hid := _ground(you + f * 1.15 + s * 0.12)
+	var hid := _ground(you + f * 1.0 + s * 0.3)
 	bun.global_position = hid
-	bun.rotation.y = atan2(f.x, f.z)
+	bun.rotation.y = atan2(-f.x, -f.z)
 	var shots: Array = [
 		{"from": you + f * 2.4 - s * 1.5 + up * 2.0, "to": you + f * 1.9 - s * 1.3 + up * 1.8, "look": them + up * 1.15, "time": 2.8, "fov": 42.0, "with_you": true,
 			"call": func() -> void: after.call(0.5, func() -> void: _says("Such a quiet valley today.", 1.7))},
 		{"from": them + f * 2.5 + s * 0.7 + up * 1.5, "to": them + f * 2.2 + s * 0.6 + up * 1.48, "look": them + up * 1.28, "time": 2.7, "fov": 34.0, "dof": "look",
-			"call": func() -> void: after.call(0.4, func() -> void: _says("Seen any animals, dear?", 1.6))},
+			"call": func() -> void:
+				_clear(aside, at + f * 2.0)
+				after.call(0.4, func() -> void: _says("Seen any animals, dear?", 1.6))},
 		{"from": top + f * 1.6 - s * 0.9 + up * 0.75, "to": top + f * 1.25 - s * 0.7 + up * 0.55, "look": top + up * 0.15 + s * 0.1, "time": 2.7, "fov": 40.0,
 			"call": func() -> void:
+				_clear(aside, at + f * 2.0)
 				after.call(0.45, func() -> void:
 					_bag = GameProps.make(&"bit_bag")
 					add_child(_bag)
@@ -266,8 +278,9 @@ func _asks() -> void:
 						tale.call("_snd", "strays/pat", top, 3.0)))
 				after.call(0.9, func() -> void: _says("800 bits. You need only point.", 1.7, &"smug"))},
 		# Two ears, over your back. They go down.
-		{"from": hid + f * 2.1 + s * 0.9 + up * 0.75, "look": hid + up * 0.5, "time": 2.4, "fov": 40.0, "with_you": true,
+		{"from": hid + f * 2.2 + s * 1.3 + up * 0.8, "look": hid + up * 0.62, "time": 2.4, "fov": 42.0, "with_you": true,
 			"call": func() -> void:
+				_clear(aside, at + f * 2.0)
 				after.call(0.7, func() -> void:
 					tale.call("_snd", "strays/jingle", hid, -8.0)
 					var tw := cues.create_tween().set_parallel()
@@ -321,16 +334,25 @@ func _point() -> void:
 		tw.tween_interval(secs)
 		tw.tween_callback(g)
 	var away := Vector3(to.x, 0, to.z).normalized()
+	var aside := []
+	_clear(aside, you)
+	if is_instance_valid(bag):
+		bag.global_position = top - s * 0.7
 	await Cinematic.shared(get_tree()).play([
 		# You, looking at the trees.
 		{"from": you + away * 2.3 + up * 1.3 + away.cross(up) * 0.7, "look": you + up * 1.2, "time": 2.0, "fov": 40.0, "with_you": true},
-		{"from": you - away * 3.4 + up * 2.3, "to": you - away * 3.0 + up * 2.5, "look": you + away * 14.0 + up * 1.6, "time": 2.4, "fov": 44.0, "with_you": true,
-			"call": func() -> void: after.call(0.4, func() -> void: _says("The trees! Of course.", 1.4))},
+		# Up over the roofs, and there they are.
+		{"from": you - away * 3.4 + up * 2.6, "to": you - away * 6.0 + up * 14.0, "look": you + away * 14.0 + up * 1.6, "look_to": you + away * 70.0 + up * 3.0, "time": 3.2, "fov": 44.0, "with_you": true,
+			"call": func() -> void:
+				_clear(aside, you)
+				after.call(0.4, func() -> void: _says("The trees! Of course.", 1.4))},
 		{"from": them + f * 2.4 + s * 0.6 + up * 1.5, "look": them + up * 1.25, "time": 3.0, "fov": 36.0, "dof": "look",
 			"call": func() -> void:
+				_clear(aside, you)
 				after.call(0.3, func() -> void: _says("Thank you, dear. Do have a sweet.", 1.9, &"grin"))
 				after.call(0.8, func() -> void: tale.call("_snd", "sight/acres_tune", top, -7.0))},
 	], {"freeze": [player], "host": ranch})
+	StageActor.restore_set(aside)
 	cues.queue_free()
 	if is_instance_valid(bag):
 		var tw := bag.create_tween()
@@ -471,7 +493,10 @@ func _splinter() -> void:
 			"call": func() -> void:
 				tale.call("_snd", "everfree/fall", at, -3.0)
 				Bunnies._tap(angel, 2)},
-		{"from": at + Vector3(0.5, 1.9, -3.0), "to": at + Vector3(0.3, 1.9, -2.5), "look": at + up * 1.75, "time": 3.0, "fov": 34.0, "dof": "look",
+		{"time": 3.0, "fov": 34.0, "dof": "look",
+			"setup": func() -> Dictionary:
+				var e := face_of(wolf)
+				return {"from": e + Vector3(-0.75, 0.15, -2.9), "to": e + Vector3(-0.55, 0.1, -2.4), "look": e},
 			"call": func() -> void: after.call(0.3, func() -> void: say.call("eyes", "Look her in the eyes. Please."))},
 	], {"freeze": [player], "host": ranch})
 	cues.queue_free()
@@ -605,7 +630,7 @@ func _out() -> void:
 	var up := Vector3.UP
 	var o: Vector3 = deep.get("o")
 	var at := wolf.global_position
-	var fell := _at(at.x - o.x + 0.35, at.z - o.z - 1.35, 0.03)
+	var fell := _at(at.x - o.x + 0.35, at.z - o.z - 1.35, 0.26)
 	wolf.set("paw", 0.0)
 	wolf.set("_look", 0.0)
 	wolf.call("led", player.global_position - at, 0.0, 0.016, 60.0)
@@ -622,7 +647,7 @@ func _out() -> void:
 		var tw := cues.create_tween()
 		tw.tween_interval(secs)
 		tw.tween_callback(g)
-	var by := you + Vector3(-0.15, 0, 2.15)
+	var by := you + Vector3(-0.15, 0, 3.0)
 	await Cinematic.shared(get_tree()).play([
 		# Out. It is a bit of somepony's fence, or cart.
 		{"from": fell + Vector3(-0.7, 1.1, -1.5), "to": fell + Vector3(-0.35, 0.9, -0.95), "look": fell, "time": 3.4, "fov": 38.0,
@@ -634,7 +659,7 @@ func _out() -> void:
 						her.face(fell)
 						her.speak("fluttershy/wood_paint", "It's painted.", Cinematic.shared(get_tree())))},
 		# All four feet down. Then over to you, slowly, all of it.
-		{"from": you + Vector3(2.7, 1.7, 0.4), "to": you + Vector3(2.4, 1.5, 0.7), "look": you + Vector3(0, 1.1, 1.3), "time": 5.0, "fov": 46.0, "with_you": true,
+		{"from": you + Vector3(3.3, 1.8, 0.6), "to": you + Vector3(2.9, 1.6, 0.9), "look": you + Vector3(0, 1.1, 1.4), "time": 5.0, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
 				var from := wolf.global_position
 				var tw := cues.create_tween()
@@ -752,7 +777,7 @@ func _count() -> void:
 	_dress(0)
 	_spot = _next_spot(0)
 	_lie_down()
-	var her := _her(_at(cx + 1.0, 163.4, 0.05), _at(cx - 4.0, 155.0))
+	var her := _her(_at(cx + 1.5, 163.2, 0.05), _at(cx - 4.0, 155.0))
 	_who = her
 	tale.call("_have_angel")
 	var angel: Node3D = tale.get("angel")
@@ -780,8 +805,8 @@ func _count() -> void:
 						tale.call("_snd", "strays/jingle", angel.global_position, -2.0))
 				after.call(0.5, func() -> void: say.call("n104", "One hundred and four..."))
 				after.call(2.4, func() -> void: say.call("n105", "One hundred and five."))},
-		{"from": page + Vector3(0.2, 0.25, -1.9), "to": page + Vector3(0.1, 0.1, -1.4), "look": page - up * 0.1, "time": 2.6, "fov": 42.0},
-		{"from": _at(cx + 0.3, 160.6, 1.35), "look": _at(cx + 0.2, 163.4, 0.95), "time": 3.4, "fov": 42.0, "dof": "look",
+		{"from": page + Vector3(0.3, 0.25, -1.5), "to": page + Vector3(0.2, 0.1, -1.2), "look": page - up * 0.1, "time": 2.6, "fov": 42.0},
+		{"from": _at(cx + 0.3, 160.6, 1.35), "look": _at(cx + 0.45, 163.3, 0.95), "time": 3.4, "fov": 42.0, "dof": "look",
 			"call": func() -> void:
 				if her != null:
 					her.face(you)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE ONES WHO GUARD (docs/AREA_DEPTH.md 1), played with real keys: Angel's list, her camp, the bridge,
 ## the hall, the Mayor's counter, and the two visits after.
-##   -- --out=<abs> [--only=draws,want,camp,bridge,hall,offer,splinter,count] [--sent] [--take]    EFG_DONE
+##   -- --out=<abs> [--only=draws,want,camp,bridge,hall,offer,splinter,count,gone] [--sent] [--take]    EFG_DONE
 ## Every part can be begun by itself. A picture every 0.45 s of all of it, numbered, by part.
 var out := ""
 var only: PackedStringArray = []
@@ -47,8 +47,10 @@ func _run() -> void:
 	deep = ranch.call("deep_everfree")
 	tale = deep.get("story")
 	turn = tale.get("turn")
+	if _arg("--sent"):
+		_story().call("set_var", "delivered_ids", ["fluttershy"])
 	_camera()
-	for part: String in ["draws", "want", "camp", "bridge", "hall", "offer", "splinter", "count"]:
+	for part: String in ["draws", "want", "camp", "bridge", "hall", "splinter", "count", "gone", "offer"]:
 		if _does(part) and has_method("_do_" + part):
 			_part = part
 			_n = 0
@@ -291,13 +293,21 @@ func _do_hall() -> void:
 	await create_timer(1.0).timeout
 
 
+## The hall again, by itself, in a valley that sent her.
+func _do_gone() -> void:
+	for f: String in ["wood_found", "wood_kept", "wood_sold", "wood_splinter", "wood_counted", "wood_pack"]:
+		_story().call("set_flag", f, false)
+	_story().call("set_var", "delivered_ids", ["fluttershy"])
+	await _do_hall()
+
+
 ## As it is on a later day: found her, `flags` set, the last of it yesterday.
 func _later(flags: Array, into_day := 200.0) -> void:
 	ranch.get("_world").call("set_elapsed", 5.0 * 1200.0 + into_day)
+	for f: String in ["wood_kept", "wood_sold", "wood_splinter", "wood_counted"]:
+		_story().call("set_flag", f, false)
 	for f: String in ["wood_met", "wood_found"] + flags:
 		_story().call("set_flag", f)
-	if _arg("--sent"):
-		_story().call("set_var", "delivered_ids", ["fluttershy"])
 	var after: Node3D = tale.get("after")
 	var day := int(ranch.get("_world").call("cycle_index"))
 	_story().call("set_var", "wood_day", day - 1)

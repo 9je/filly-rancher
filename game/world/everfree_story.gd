@@ -232,6 +232,7 @@ func _want() -> void:
 		# He looks at you. He looks at the trees. He looks at you.
 		{"from": his - d * 1.45 - side * 0.35 + up * 0.62, "look": his + up * 0.6, "time": 2.9, "fov": 38.0, "dof": "look",
 			"call": func() -> void:
+				_clear_more(hidden, p)
 				var yaw := angel.rotation.y
 				var there := yaw + clampf(angle_difference(yaw, atan2(-toward.x, -toward.z)), -1.3, 1.3)
 				var tw := cues.create_tween()
@@ -240,7 +241,8 @@ func _want() -> void:
 				tw.tween_interval(0.75)
 				tw.tween_property(angel, "rotation:y", yaw, 0.16)
 				tw.tween_callback(func() -> void: Bunnies._tap(angel, 3))},
-		{"from": p + d * 1.95 - side * 0.7 + up * 1.35, "look": p + up * 1.25, "time": 1.5, "fov": 40.0, "dof": "look", "with_you": true},
+		{"from": p + d * 1.95 - side * 0.7 + up * 1.35, "look": p + up * 1.25, "time": 1.5, "fov": 40.0, "dof": "look", "with_you": true,
+			"call": func() -> void: _clear_more(hidden, p)},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
@@ -252,6 +254,16 @@ func _want() -> void:
 	angel.global_position = his
 	_story().call("set_flag", MET)
 	_busy = false
+
+
+## Anypony who has come into the picture since it began.
+func _clear_more(hidden: Array, p: Vector3) -> void:
+	if bool(deep.get("inside")):
+		return
+	var known := hidden.map(func(h: Array) -> Object: return h[0])
+	for h: Array in StageActor.clear_set(ranch, p, 14.0):
+		if h[0] not in known:
+			hidden.append(h)
 
 
 ## Not with her list in the pond.
