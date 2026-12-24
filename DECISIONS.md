@@ -1599,3 +1599,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-24 (night): Marble's one word, "...Again?", is at the end of her game in the dark. If she was sent, Maud plays it; if both were, it is skipped.
 - 2026-12-24 (night): The hollow crystal saves one pony at the night presses and is used up. It comes from breaking the glass or, on any route, from the last visit.
 - 2026-12-24 (night): Near the one from the glass, E is hers and not the pen's.
+- 2026-12-24: Her gaits are drawn anew by scenes/test/bake_gaits.gd (data/gaits/*.res): amble, walk, trot, fast_trot, gallop, sprint, halt. Speeds of the game are unchanged. Gait.CLIPS is the one table; change it and bake again (test_gait_clips.gd goes red until then).
+- 2026-12-24: Her everyday sprint is a stretched gallop, the plain run a springy long trot, the sneak a nodding four beat walk. Letting go of the keys at a run plays one short halt.
+- 2026-12-24: Pinkie Pie bounces, Fluttershy goes softly, Rainbow Dash goes low and long, Rarity steps high; everypony else shares a set. It is a few numbers each in systems/gait_clips.gd.

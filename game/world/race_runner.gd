@@ -134,9 +134,9 @@ func set_pose(at: Vector3, heading: Vector3, speed: float) -> void:
 		rotation.y = atan2(-heading.x, -heading.z)
 	if _anim == null:
 		return
-	var clip: StringName = GaitScript.clip_for_speed(speed)
+	var clip: StringName = GaitScript.clip_for_speed(speed, true)
 	if _anim.has_animation(clip) and _anim.current_animation != clip:
-		_anim.play(clip)
+		GaitBlend.step_into(_anim, clip)
 	_anim.speed_scale = GaitScript.playback_scale_for_clip(clip, speed)
 
 

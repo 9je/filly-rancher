@@ -578,7 +578,7 @@ func _round_goes(delta: float, q: Vector3) -> void:
 		_leg = (_leg + 1) % ROUND.size()
 		return
 	_pal.global_position += d.normalized() * minf(ROUND_SPEED * delta, d.length())
-	clip(_pal, &"walk", 0.2, ROUND_SPEED / 0.66)
+	clip(_pal, &"walk", 0.2, ROUND_SPEED / Gait.WALK_CLIP_SPEED)
 	var b := body_of(_pal)
 	b.rotation.y = lerp_angle(b.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-5.0 * delta))
 	_say_in -= delta

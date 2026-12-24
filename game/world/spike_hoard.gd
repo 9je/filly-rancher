@@ -1129,7 +1129,7 @@ func _place_you() -> void:
 	if an != null and an.has_animation(&"walk"):
 		if an.current_animation != &"walk":
 			an.play(&"walk", 0.1, 0.0)
-		_step = fposmod(_step - (moved * 0.75 if _drag <= 0.0 else 0.0), an.get_animation(&"walk").length)
+		_step = fposmod(_step - (moved / Gait.WALK_CLIP_SPEED if _drag <= 0.0 else 0.0), an.get_animation(&"walk").length)
 		an.seek(_step, true)
 
 

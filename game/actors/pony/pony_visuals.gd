@@ -51,7 +51,7 @@ const PonyWingsScript := preload("res://actors/pony/pony_wings.gd")
 const RumpBounceScript := preload("res://actors/pony/rump_bounce.gd")
 const PonyRigScript := preload("res://scripts/pony_rig.gd")
 const PartGraftScript := preload("res://systems/part_graft.gd")
-const GallopStretch := preload("res://systems/gallop_stretch.gd")
+const GaitClips := preload("res://systems/gait_clips.gd")
 const LowClipsScript := preload("res://systems/low_clips.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 
@@ -91,8 +91,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 		var c := BootClock.now()
 		Retarget.dress(pony, _model_of(data, model_path_override))
 		c = BootClock.lap("pony retarget", c)
-		GallopStretch.apply(pony, job.get("gallop", {}))
-		c = BootClock.lap("pony gallop", c)
+		GaitClips.apply(pony, _model_of(data, model_path_override))
+		c = BootClock.lap("pony gaits", c)
 		LowClipsScript.apply(pony, _model_of(data, model_path_override))
 		c = BootClock.lap("pony low clips", c)
 		_own_clothes(pony, data.id)
@@ -145,6 +145,7 @@ static func plain(model_path: String) -> Node3D:
 	var body: Node3D = _collect("plain|" + model_path).get("body")
 	if body == null:
 		body = _plain(model_path)
+	GaitClips.apply(body, model_path)
 	LowClipsScript.apply(body, model_path)
 	return body
 
@@ -234,8 +235,6 @@ static func _make(job: Dictionary) -> void:
 	var body := _put_together(job["data"], path, {})
 	if body != null and Retarget.is_baked(path):
 		Retarget.warm(body, path)
-	if body != null:
-		job["gallop"] = GallopStretch.plan(body)
 	job["body"] = body
 
 

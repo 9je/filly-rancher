@@ -18,10 +18,9 @@ extends Node3D
 ## was first noticed ("hair bobbing out of sync with the pony"). See
 ## scripts/pony_rig.gd and docs/notes-hair-sim.md.
 const PonyRigScript := preload("res://scripts/pony_rig.gd")
-const GaitScript := preload("res://systems/gait.gd")
 const GateWatchdogScript := preload("res://scripts/gate_watchdog.gd")
 
-const WALK_SPEED := GaitScript.WALK_CLIP_SPEED  # 0.66 m/s
+const WALK_SPEED := 0.66  # the bare model, before PonyVisuals gives her the drawn gaits
 
 ## Everything below is metres, like everything else in the project (1 unit = 1 metre,
 ## docs/pipeline.md section 3). The square path and the arrival radius are half what

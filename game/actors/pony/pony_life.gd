@@ -18,7 +18,7 @@ const HeadTurnScript := preload("res://encounters/head_turn.gd")
 const DialsScript := preload("res://encounters/visits/face_dials.gd")
 const GROUP := &"pony_life"
 const LOW: Array[StringName] = [&"sit", &"lie", &"sleep", &"cower"]
-const GAITS: Array[StringName] = [&"walk", &"trot", &"gallop"]
+const GAITS := GaitScript.MOVING
 const EARSHOT := 11.0
 const SEEN := 22.0
 ## How far she turns her head of her own accord, and the widest she would bother to.
@@ -272,7 +272,7 @@ func _stride(dt: float) -> void:
 	var flat := Vector2(_v.x, _v.z).length()
 	if clip != _clip_was:
 		# Down before up, and back before off.
-		if clip in [&"jump", &"hop", &"gallop", &"rear"]:
+		if clip in [&"jump", &"hop", &"gallop", &"sprint", &"rear"]:
 			_off_v += Vector3(0, -1.0, 0.45)
 		_clip_was = clip
 		_slow = 0.0
@@ -290,13 +290,13 @@ func _stride(dt: float) -> void:
 			_slow = 0.0
 			# The gait that covers this ground: walked at a gallop's pace, her legs could not keep up with her.
 			var pace := flat / size / maxf(0.1, GaitScript.clip_speed(clip))
-			if pace > 2.4 or pace < 0.4:
-				var better := GaitScript.clip_for_speed(flat / size, anim.has_animation(&"trot"))
+			if pace > 1.7 or pace < 0.4:
+				var better := GaitScript.clip_for_speed(flat / size, clip == &"gallop")
 				if better != clip and better in GAITS and anim.has_animation(better):
-					anim.play(better, 0.12)
+					GaitBlend.step_into(anim, better)
 					clip = better
 					_clip_was = better
-			anim.speed_scale = clampf(GaitScript.playback_scale_for_clip(clip, flat / size), 0.5, 2.6)
+			anim.speed_scale = GaitScript.playback_scale_for_clip(clip, flat / size)
 			_set_rate = true
 		elif _went:
 			_slow += dt
@@ -313,9 +313,9 @@ func _stride(dt: float) -> void:
 	if idle and flat > 0.35 and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
 		_drift += dt
 		if _drift > 0.07:
-			var go := GaitScript.clip_for_speed(flat / maxf(0.2, mover.global_basis.get_scale().y * get_skeleton().scale.y), anim.has_animation(&"trot"))
+			var go := GaitScript.clip_for_speed(flat / maxf(0.2, mover.global_basis.get_scale().y * get_skeleton().scale.y))
 			if go in GAITS and anim.has_animation(go):
-				anim.play(go, 0.15)
+				GaitBlend.step_into(anim, go)
 				_went = true
 				_clip_was = go
 				_drift = 0.0
@@ -324,12 +324,12 @@ func _stride(dt: float) -> void:
 	# Coming round takes steps.
 	if absf(_lag) > 0.45 and clip == &"idle" and flat < 0.1 and anim.has_animation(&"walk"):
 		_stepping = true
-		anim.play(&"walk", 0.08)
+		anim.play(&"amble" if anim.has_animation(&"amble") else &"walk", 0.08)
 		anim.speed_scale = 1.7
-	elif _stepping and (absf(_lag) < 0.12 or clip != &"walk"):
+	elif _stepping and (absf(_lag) < 0.12 or not clip in [&"amble", &"walk"]):
 		_stepping = false
 		anim.speed_scale = 1.0
-		if clip == &"walk":
+		if clip in [&"amble", &"walk"]:
 			anim.play(&"idle", 0.2)
 
 
@@ -462,7 +462,7 @@ func _acted(sk: Skeleton3D) -> bool:
 
 func _heed(sk: Skeleton3D, dt: float) -> void:
 	var clip := StringName(anim.current_animation) if anim != null else &""
-	var free := attention is Node3D or not _acted(sk) and not (attention is bool) and not clip in [&"sleep", &"cower", &"gallop", &"graze", &"struggle", &"rear"]
+	var free := attention is Node3D or not _acted(sk) and not (attention is bool) and not clip in [&"sleep", &"cower", &"gallop", &"sprint", &"graze", &"struggle", &"rear"]
 	_heed_in -= dt
 	if _heed_in <= 0.0:
 		_heed_in = 0.12 + _rng.randf() * 0.12

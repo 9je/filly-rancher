@@ -17,6 +17,7 @@ extends GutTest
 const PlayerScene := preload("res://actors/player/player.tscn")
 const PlayerScript := preload("res://actors/player/player.gd")
 const GaitScript := preload("res://systems/gait.gd")
+const PonyScript := preload("res://actors/pony/pony.gd")
 
 ## Big enough that nothing in these tests can walk off it.
 const FLOOR_SIZE := Vector3(40.0, 1.0, 40.0)
@@ -73,38 +74,13 @@ func _player() -> Player:
 	return _player_node as Player
 
 
-## The two gameplay speeds, checked against what the animation can actually depict.
-##
-## THE PLAYTESTS BOUGHT SPEED WITH FOOT SKATE, ON PURPOSE, AND THIS IS THE RECEIPT. The
-## owner's sessions said "move speed a bit slow for my liking" and then "running feels
-## good, maybe a tad too slow still", so the running speed went 4.0 -> 4.8 -> 5.2 m/s,
-## which is past Gait.TOP_SKATE_FREE_SPEED (4.785 m/s) -- the fastest ground speed any
-## authored clip depicts with the hooves planted. Gait's own perceptibility ladder calls a
-## skate ratio up to ~1.25 imperceptible in motion and 2.0 unmistakable moonwalking.
-##
-## So the assertion is not "there is no skate" any more -- that would be a test asserting a
-## decision that was deliberately reversed. It is that the skate stays inside the BUDGET
-## somebody chose, which matters more now than it did: running is the DEFAULT gait since
-## the second playtest, so this skate is what the player sees all the time rather than only
-## while a button is held. Somebody nudging RUN_SPEED to 6 "because it still feels a bit
-## slow" crosses 1.25 and this goes red, which is the whole point: the budget is the thing
-## worth defending, not the number.
-func test_the_two_gameplay_speeds_stay_inside_their_animation_budget() -> void:
-	assert_eq(GaitScript.clip_for_speed(PlayerScript.SNEAK_SPEED), &"walk",
-		"sneaking must play the `walk` clip, not hand over to `gallop`")
-	assert_almost_eq(GaitScript.skate_ratio(PlayerScript.SNEAK_SPEED), 1.0, 0.0001,
-		"the sneak speed costs nothing and must stay that way")
-
-	assert_eq(GaitScript.clip_for_speed(PlayerScript.RUN_SPEED), &"gallop",
-		"running must play the `gallop` clip")
-	var skate: float = GaitScript.skate_ratio(PlayerScript.RUN_SPEED)
-	assert_lte(skate, 1.25,
-		("RUN_SPEED %.2f against a %.2f ceiling skates at %.3f; the budget is 1.25 and the "
-			+ "way to buy more is a faster authored cycle, not a bigger number here")
-			% [PlayerScript.RUN_SPEED, GaitScript.TOP_SKATE_FREE_SPEED, skate])
-	assert_gt(PlayerScript.RUN_SPEED, GaitScript.TOP_SKATE_FREE_SPEED,
-		"...and the player must out-run the fastest flee Pony.flee_speed_for() can " +
-		"produce, which that ceiling is exactly what clamps")
+## The gameplay speeds against what her legs can show (Gait's ladder): each has a gait drawn for it, and none slides.
+func test_the_gameplay_speeds_have_a_gait_each_and_do_not_skate() -> void:
+	var sprint: float = PlayerScript.RUN_SPEED * 1.5
+	for spec: Array in [[PlayerScript.SNEAK_SPEED, &"walk"], [PlayerScript.RUN_SPEED, &"fast_trot"], [sprint, &"sprint"]]:
+		assert_eq(GaitScript.clip_for_speed(spec[0]), spec[1], "%.2f m/s" % spec[0])
+		assert_almost_eq(GaitScript.skate_ratio(spec[0]), 1.0, 0.0001, "%.2f m/s keeps her hooves planted" % spec[0])
+	assert_gt(PlayerScript.RUN_SPEED, PonyScript.FLEE_TOP_SPEED, "she can catch the fastest pony that bolts")
 	assert_gt(PlayerScript.RUN_SPEED, PlayerScript.SNEAK_SPEED * 2.0,
 		"the sneak has to cost enough speed to be a real trade, not a rounding error")
 
@@ -191,7 +167,7 @@ func test_the_default_gait_is_the_run_and_sneak_slows_her_down() -> void:
 	assert_true(_player_node.is_sneaking(), "holding the modifier must report as sneaking")
 	# What the CONTROLLER is asserted to do: reach both commanded speeds and tell them
 	# apart. What those speeds cost in animation terms is asserted once, on the constants,
-	# in test_the_two_gameplay_speeds_stay_inside_their_animation_budget -- this test used
+	# in test_the_gameplay_speeds_have_a_gait_each_and_do_not_skate -- this test used
 	# to re-derive the budget here as well ("must stay inside what an authored clip can
 	# depict", "must not skate"), which meant the deliberate playtest decision to spend a
 	# little skate had to be argued in two places at once.
@@ -223,7 +199,7 @@ func test_stands_still_and_stays_on_the_floor_with_no_input() -> void:
 func test_plays_idle_at_rest_and_walk_when_sneaking() -> void:
 	# `sneak` held, because the walk clip is the SNEAKING gait since the second playtest --
 	# a moving player with nothing held runs, and that path is covered by
-	# test_plays_gallop_by_default_and_drops_to_walk_when_sneaking.
+	# test_trots_out_by_default_and_drops_to_walk_when_sneaking.
 	_aim_camera(Vector3.FORWARD)
 	var anim: AnimationPlayer = _player_node.get_animation_player()
 	assert_not_null(anim, "the player's body must build with a reachable AnimationPlayer")
@@ -234,27 +210,13 @@ func test_plays_idle_at_rest_and_walk_when_sneaking() -> void:
 	Input.action_press("move_forward")
 	await wait_physics_frames(RUN_FRAMES)
 	assert_eq(anim.current_animation, "walk", "a sneaking player plays 'walk'")
-	# PINNED TO LITERALS, NOT TO GaitScript. This assertion used to compare anim.speed_scale
-	# against playback_scale_for_speed(_player_node.get_ground_speed()) -- the engine's answer
-	# measured against the very function that produced it, so stubbing that function to
-	# return a flat 1.0 made both sides 1.0 and the test still passed. Phase 1A's final
-	# review found it (and the two siblings in game/scenes/test/playground.gd and
-	# game/test/test_pony.gd); all three are fixed the same way.
-	#
-	# The numbers are derived once, by hand, from the authoring constants rather than from
-	# the function under test: sneaking holds player.gd's SNEAK_SPEED, defined as exactly
-	# 2.0x the `walk` clip's own 0.66 m/s = 1.32 m/s, and a clip driven at twice the speed it
-	# depicts plays at 2.0x -- zero skate by construction, well inside gait.gd's 0.5..3.0
-	# walk window. test_gait.gd pins 0.66 against the exporter's printed WALK_IMPLIED_SPEED,
-	# so a retuned stride goes red THERE and points at these.
+	# PINNED TO LITERALS, NOT TO GaitScript: the walk is drawn to go 0.40 / (0.667 * 0.60) = 1.0 m/s.
 	assert_almost_eq(_player_node.get_ground_speed(), 1.32, 0.01,
 		"holding 'sneak' must settle her at SNEAK_SPEED, 1.32 m/s")
-	assert_almost_eq(anim.speed_scale, 2.0, 0.01,
-		"...and 1.32 m/s of a 0.66 m/s clip is exactly 2.0x playback -- a literal, because "
-		+ "asking Gait for the expected value is what made this check a tautology")
+	assert_almost_eq(anim.speed_scale, 1.32, 0.01, "...and 1.32 m/s of a 1.0 m/s walk is 1.32x")
 
 
-func test_plays_gallop_by_default_and_drops_to_walk_when_sneaking() -> void:
+func test_trots_out_by_default_and_drops_to_walk_when_sneaking() -> void:
 	# The clip choice is Gait's, not this controller's, but the wiring between them is
 	# exactly what a future edit to _update_animation() would break -- so assert the
 	# observable end of it: move with nothing held, get the gallop clip, at the rate that
@@ -268,20 +230,11 @@ func test_plays_gallop_by_default_and_drops_to_walk_when_sneaking() -> void:
 	var speed: float = _player_node.get_ground_speed()
 	assert_gt(speed, GaitScript.GALLOP_HANDOVER_SPEED,
 		"the default gait must be past the speed the walk clip can depict")
-	assert_eq(anim.current_animation, "gallop", "above the walk band she plays 'gallop'")
-	# Same tautology, same fix, one band up. The second playtest bought running its speed-up
-	# (4.8 -> 5.2 m/s) at the cost of headroom: 5.2 / 3.3 = 1.576x would be the honest rate,
-	# but gait.gd's gallop window tops out at GALLOP_MAX_PLAYBACK (1.45x) before the legs
-	# start reading as a blur, and player.gd's own comment is explicit that RUN_SPEED is
-	# DEFINED as the clip saturated at that bound, not merely clamped incidentally. The
-	# expected playback is therefore that bound itself -- still a literal, not a call to the
-	# gallop playback helper, so a build that broke the clamp (or unclamped it) cannot mark
-	# its own homework here.
+	assert_eq(anim.current_animation, "fast_trot", "her run is the long trot")
+	# A literal here too: the long trot is drawn to go 0.54 / (0.42 * 0.27) = 4.76 m/s.
 	assert_almost_eq(speed, 5.2, 0.01,
 		"moving with nothing held must settle her at RUN_SPEED, 5.2 m/s")
-	assert_almost_eq(anim.speed_scale, 1.45, 0.01,
-		"gallop playback must be scaled to ground speed too, not left at 1.0 -- and the "
-		+ "expected rate is a literal (GALLOP_MAX_PLAYBACK), not the helper itself")
+	assert_almost_eq(anim.speed_scale, 5.2 / 4.762, 0.01, "played to her ground speed")
 
 	# ...and down to the walk clip when she creeps. A handover that only worked upwards
 	# would leave her galloping on the spot at 1.32 m/s, which no headless distance check

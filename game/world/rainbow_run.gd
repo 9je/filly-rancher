@@ -1115,7 +1115,7 @@ func _photo() -> void:
 				SceneSound.play(_cues, &"whoosh_by")
 				_cues.create_tween().tween_method(func(k: float) -> void:
 					player.global_position = _g(you.x + 9.0 * (1.0 - k), you.z)
-					_your_clip(&"gallop", 9.0 * k / 6.5)
+					_your_clip(&"sprint", 9.0 * k / Gait.SPRINT_CLIP_SPEED)
 					if her != null:
 						her.global_position = hers + Vector3(9.0 * (1.0 - k), 0, 0)
 					place.call(stop + 2.9 - 9.0 * (1.0 - k), float(int(9.0 * k / 2.6 * Herd.RUN) % Herd.RUN)), 0.0, 1.0, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

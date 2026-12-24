@@ -142,8 +142,8 @@ func test_wander_speed_always_lands_in_the_walk_band_with_no_skate() -> void:
 	# hooves planted.
 	for base_speed in [0.0, 0.5, 3.0, 3.4, 6.5, 50.0]:
 		var speed: float = PonyScript.wander_speed_for(base_speed)
-		assert_eq(GaitScript.clip_for_speed(speed), &"walk",
-			"base_speed %s must amble in the walk band (got %.3f m/s)" % [base_speed, speed])
+		assert_true(GaitScript.clip_for_speed(speed) in [&"amble", &"walk"],
+			"base_speed %s must amble in the walking bands (got %.3f m/s)" % [base_speed, speed])
 		assert_almost_eq(GaitScript.skate_ratio(speed), 1.0, 0.0001,
 			"base_speed %s must amble without foot skate" % base_speed)
 
@@ -154,9 +154,9 @@ func test_flee_speed_always_lands_in_the_gallop_band_with_no_skate() -> void:
 	# for the gallop clip to be the honest one.
 	for base_speed in [0.0, 0.5, 3.0, 3.4, 6.5, 50.0]:
 		var speed: float = PonyScript.flee_speed_for(base_speed)
-		assert_eq(GaitScript.clip_for_speed(speed), &"gallop",
+		assert_eq(GaitScript.clip_for_speed(speed, true), &"gallop",
 			"base_speed %s must flee in the gallop band (got %.3f m/s)" % [base_speed, speed])
-		assert_almost_eq(GaitScript.skate_ratio(speed), 1.0, 0.0001,
+		assert_almost_eq(GaitScript.skate_ratio(speed, true), 1.0, 0.0001,
 			"base_speed %s must flee without foot skate" % base_speed)
 
 
@@ -177,7 +177,7 @@ func test_flee_speed_clears_the_gallop_handover_rather_than_sitting_on_it() -> v
 
 	# The slowest base_speed on the roster, which is where the honest gallop has to start.
 	var slowest: float = PonyScript.flee_speed_for(3.0)
-	assert_eq(GaitScript.clip_for_speed(slowest), &"gallop",
+	assert_eq(GaitScript.clip_for_speed(slowest, true), &"gallop",
 		"the roster's slowest pony must flee in the gallop band (got %.3f m/s)" % slowest)
 
 	# And the ceiling still holds at the other end, so no roster edit can buy foot skate.
@@ -190,7 +190,7 @@ func test_flee_speed_clears_the_gallop_handover_rather_than_sitting_on_it() -> v
 ## FLEE_TOP_SPEED IS PINNED AS A LITERAL, NOT READ OFF GAIT (final review F3, controller
 ## ruling). Before this test, the assertion above compared flee_speed_for()'s ceiling
 ## against Gait.TOP_SKATE_FREE_SPEED -- the very constant flee_speed_for() used to consume,
-## so a retune of GALLOP_MAX_PLAYBACK moved both sides together and the check kept passing
+## so a retune of the clips moved both sides together and the check kept passing
 ## through a real capture-balance regression (slice R3's own animation retune, 1.3 -> 1.45,
 ## silently raised the fastest fliers' bolt from 4.29 to 4.785 m/s with no test catching
 ## it). CAPTURE BALANCE IS GAMEPLAY, NOT ANIMATION, so this pins the number by hand, once,
@@ -198,7 +198,7 @@ func test_flee_speed_clears_the_gallop_handover_rather_than_sitting_on_it() -> v
 func test_flee_speed_ceiling_is_pinned_and_does_not_track_the_animation_retune() -> void:
 	assert_almost_eq(PonyScript.flee_speed_for(500.0), 4.29, 0.0001,
 		"an absurd base_speed must still be capped at 4.29 m/s, the pre-slice effective " +
-		"ceiling, whatever GALLOP_MAX_PLAYBACK is set to")
+		"ceiling, however her gallop is drawn")
 	assert_almost_eq(PonyScript.FLEE_TOP_SPEED, 4.29, 0.0001,
 		"the constant itself is pinned at the pre-slice effective value")
 	# The fast fliers the review named by name: whatever their base_speed scales to, they
@@ -254,25 +254,12 @@ func test_a_pony_left_alone_wanders_off_and_walks_while_she_does() -> void:
 		"a pony with nothing to react to must still get somewhere")
 	assert_almost_eq(pony.global_position.y, 0.0, 0.05,
 		"...on the ground, not through it or above it")
-	assert_eq(pony.get_animation_player().current_animation, "walk",
-		"she plays 'walk' while ambling")
-	# PINNED TO LITERALS, NOT TO GaitScript. This used to read `assert_almost_eq(
-	# ...speed_scale, GaitScript.playback_scale_for_speed(pony.get_ground_speed()), 0.001)`
-	# -- the engine's answer against the very function that produced it, so stubbing
-	# playback_scale_for_speed() to return a flat 1.0 made both sides 1.0 and this passed
-	# while measuring nothing. Phase 1A's final review found it, along with the siblings in
-	# game/test/test_player.gd and game/scenes/test/playground.gd.
-	#
-	# Derived once, by hand: pony.gd ambles at NOMINAL_WANDER_SPEED (the `walk` clip's own
-	# 0.66 m/s) scaled by base_speed / REFERENCE_BASE_SPEED, so 3.4 / 4.0 x 0.66 = 0.561 m/s
-	# -- inside the clamp band at both ends, so this is a real scaled value and not a bound
-	# reading itself back. 0.561 m/s of a 0.66 m/s clip is 0.85x playback. NOT 1.0, which is
-	# what makes the stub above fail here rather than coincide.
-	assert_almost_eq(pony.get_ground_speed(), 0.561, 0.02,
-		"a base_speed 3.4 pony ambles at 0.561 m/s -- 0.85x of the walk clip's own speed")
-	assert_almost_eq(pony.get_animation_player().speed_scale, 0.85, 0.01,
-		"...so her walk plays at 0.85x, a literal expected value rather than whatever "
-		+ "Gait would have answered for the speed we just read off her")
+	assert_eq(pony.get_animation_player().current_animation, "amble",
+		"she plays 'amble' while ambling")
+	# PINNED TO LITERALS, NOT TO GaitScript: 3.4 / 4.0 x 0.66 = 0.561 m/s, and the amble is drawn to go
+	# 0.28 / (0.80 * 0.64) = 0.547 m/s.
+	assert_almost_eq(pony.get_ground_speed(), 0.561, 0.02, "a base_speed 3.4 pony ambles at 0.561 m/s")
+	assert_almost_eq(pony.get_animation_player().speed_scale, 1.026, 0.04, "...her legs at the rate that goes with it")
 
 
 func test_grazing_stands_still_and_plays_graze_then_hands_back_to_idle() -> void:

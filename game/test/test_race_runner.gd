@@ -73,7 +73,7 @@ func test_a_posed_runner_faces_the_way_she_is_running() -> void:
 
 
 func test_a_running_speed_is_inside_the_gallop_band() -> void:
-	assert_eq(GaitScript.clip_for_speed(3.4), &"gallop",
+	assert_eq(GaitScript.clip_for_speed(3.4, true), &"gallop",
 		"every speed the race uses must read as a gallop, or the runner slides")
 
 

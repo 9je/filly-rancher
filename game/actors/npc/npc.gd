@@ -866,14 +866,8 @@ var _gait_blend: GaitBlend = GaitBlendScript.new()
 func _animate() -> void:
 	if _anim == null or _one_shot:
 		return
-	# Her legs settle down through the gaits when she stops (FS4.2, systems/gait_blend.gd).
-	var speed := _gait_blend.shown_speed(Vector3(velocity.x, 0, velocity.z).length(),
-		get_physics_process_delta_time())
-	var clip := _gait_blend.clip(speed, _anim.has_animation(&"trot"))
-	if clip != &"idle":
-		_play(clip)
-		_anim.speed_scale = GaitScript.playback_scale_for_clip(clip, speed)
-	elif _anim.current_animation != &"talk":
+	var clip := _gait_blend.drive(_anim, Vector3(velocity.x, 0, velocity.z).length(), get_physics_process_delta_time())
+	if clip == &"idle" and _anim.current_animation != &"talk":
 		_play(standing_clip)
 		_anim.speed_scale = 1.0
 
