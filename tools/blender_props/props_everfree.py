@@ -567,3 +567,253 @@ def _():
         p.plate(["orange_d", "crust_d", "red_d", "gold_d", "orange"][k % 5], [(x * 1.25, y * 1.25) for x, y in leaf], .015,
                 (r * math.cos(a), up, r * math.sin(a)), (90 + rng.uniform(-35, 35), rng.uniform(-30, 30), rng.uniform(0, 360)), bevel=.0)
     return [p]
+
+
+# --- the ones who guard (docs/AREA_DEPTH.md 1) ---------------------------------------------------
+
+@model("ef_list")
+def _():
+    """Fluttershy's list: a sheet .9 wide and 1.24 high standing up on its rolled foot, facing +z, the
+    origin on the ground. The picture goes on in the game (everfree_guards.gd), at z .03."""
+    p = Part("Sheet", sharp=50)
+    ys = [.06 + 1.18 * i / 8 for i in range(9)]
+    v, f = [], []
+    for z in (.015, -.005):
+        for y in ys:
+            curl = -.10 * max(0, (y - 1.1) / .14) ** 2
+            for x in (-.45, .45):
+                v.append((x, y, z + curl))
+    for i in range(8):
+        a = i * 2
+        f.append([a, a + 1, a + 3, a + 2])
+        f.append([18 + a, 18 + a + 2, 18 + a + 3, 18 + a + 1])
+    p.add(v, f, "paper")
+    p.lathe("paper_d", [(0, -.49), (.06, -.49), (.075, -.47), (.075, .47), (.06, .49), (0, .49)], 14, (0, .07, -.03), (0, 0, 90))
+    for s in (-1, 1):
+        p.ring("paper", .042, .01, (s * .49, .07, -.03), (0, 0, 90), 12, 4)
+    p.tube("red", [(-.2, .15, .02), (-.17, .02, .06), (-.1, .012, .16), (.02, .01, .13)], .012, 5, 3)
+    return [p]
+
+
+@model("ef_camp")
+def _():
+    """Her camp, 3 across, the fire in the middle at the origin: a ring of stones, embers, a kettle on
+    three sticks, a log to sit on at -z with a pink blanket on it, a cup still full. Glow: the embers."""
+    p, g = Part("Camp", sharp=46), Part("Glow")
+    for i in range(9):
+        a = math.tau * i / 9
+        p.rock(["stone_d", "stone", "stone_dd"][i % 3], (.3, .22, .26), (math.sin(a) * .5, .08, math.cos(a) * .5), (0, i * 40, 0), seed=i + 3, n=11, bevel=.05)
+    for k in range(4):
+        a = math.tau * k / 4 + .5
+        p.tube("wood_dd", [(math.sin(a) * .42, .06, math.cos(a) * .42), (0, .2, 0)], (.06, .045), 6, 1)
+    for k, (x, z, s) in enumerate(((0, 0, .12), (.13, .08, .08), (-.12, .07, .09), (.04, -.14, .08), (-.08, -.1, .06))):
+        g.rock("lamp", (s * 2, s * 1.4, s * 2), (x, .1, z), seed=k + 2, n=9, bevel=.03)
+    for k in range(3):
+        a = math.tau * k / 3 + .2
+        p.tube("bark", [(math.sin(a) * .74, -.05, math.cos(a) * .74), (math.sin(a) * .1, 1.18, math.cos(a) * .1), (-math.sin(a) * .08, 1.42, -math.cos(a) * .08)], (.045, .028), 6, 2)
+    p.ring("straw_d", .085, .03, (0, 1.24, 0), seg=10, rs=5)
+    p.tube("iron_d", [(0, 1.2, 0), (0, .86, 0)], .014, 5, 1)
+    p.lathe("teal_d", [(0, .42), (.17, .43), (.22, .5), (.2, .64), (.12, .72), (0, .73)], 16, keys=["iron_d", "iron_d", "teal", "teal_d", "teal"])
+    p.ball("gold", .03, (0, .76, 0), seg=8, rings=5)
+    p.tube("teal_d", [(.19, .5, 0), (.3, .56, 0), (.35, .68, 0)], (.045, .026), 7, 2)
+    p.tube("iron_d", [(-.17, .68, 0), (-.1, .86, 0), (.1, .86, 0), (.17, .68, 0)], .014, 5, 3)
+    # The seat.
+    _planks(p, random.Random(5), [((-.9, .24, -1.35), .24, .23), ((0, .25, -1.42), .26, .25), ((.9, .24, -1.35), .23, .22)], 9, ("bark", "bark_d", "wood_dd"), rag=.06)
+    p.box("pink", (.72, .07, .56), (-.35, .52, -1.4), (0, 4, 0), bevel=.03, seg=2)
+    p.box("pink_l", (.7, .06, .52), (-.34, .58, -1.39), (0, 8, 0), bevel=.028, seg=2)
+    p.box("teal_l", (.2, .012, .54), (-.34, .614, -1.39), (0, 8, 0), bevel=.004)
+    for x, z in ((.42, -1.36), (.98, -.42)):
+        y = .5 if z < -1 else .02
+        p.lathe("white", [(0, 0), (.06, .0), (.085, .06), (.085, .12), (.07, .12), (.068, .1), (0, .1)], 12, (x, y, z), keys=["white", "white", "pink", "white", "white", "crust_d"])
+        p.tube("white", [(x + .08, y + .1, z), (x + .13, y + .07, z), (x + .08, y + .03, z)], .012, 5, 3)
+    return [p, g]
+
+
+def _half_tag(p, M, flip):
+    """Half a sunny tag, cut from top to bottom not quite straight, the sun's half face on it."""
+    s = -1 if flip else 1
+    card = [(0, -.2), (.13 * s, -.2), (.17 * s, -.165), (.17 * s, .1), (.09 * s, .2), (-.02 * s, .2)]
+    p.plate("gold", card, .026, M=M, bevel=.006)
+    p.plate("paper", [(x * .86 + .006 * s, y * .88) for x, y in card], .032, M=M, bevel=.004)
+    pts = [(0, -.02 - .1)]
+    for i in range(11):
+        a = math.pi * i / 10
+        r = .1 if i % 2 else .13
+        pts.append((math.sin(a) * r * s, -.02 - math.cos(a) * r))
+    p.plate("sun", pts, .044, M=M, bevel=.004)
+    p.ball("black", (.012, .018, .008), at=tuple(M @ Vector((.04 * s, .01, .024))), seg=7, rings=5)
+    p.tube("black", [M @ Vector((.002 * s, -.07, .025)), M @ Vector((.03 * s, -.062, .025)), M @ Vector((.052 * s, -.035, .025))], .006, 4, 2)
+
+
+@model("ef_snips")
+def _():
+    """What she does by the fire: a heap of sunny tags cut in half, 1.0 across, each half with half a
+    smile, and a little pair of nail scissors open on the top of a stump at (.72, .4, 0)."""
+    p, q = Part("Tags", sharp=50), Part("Scissors", sharp=50)
+    rng = random.Random(9)
+    for i in range(24):
+        a = rng.uniform(0, math.tau)
+        r = .46 * math.sqrt(rng.random())
+        y = .03 + .2 * (1 - r / .46) * rng.uniform(.4, 1.0)
+        M = xf((math.cos(a) * r, y, math.sin(a) * r), (-90 + rng.uniform(-24, 24), rng.uniform(0, 360), rng.uniform(-14, 14)))
+        _half_tag(p, M, i % 2)
+    for i in range(7):
+        a = i * 2.2
+        p.tube("red", [(math.cos(a) * .3, .16, math.sin(a) * .3), (math.cos(a) * .42, .09, math.sin(a) * .36), (math.cos(a + .4) * .58, .02, math.sin(a + .4) * .52)], .01, 5, 3)
+    # The stump.
+    p.lathe("bark", [(.36, -.1), (.29, .08), (.27, .34), (.25, .38), (0, .385)], 11, (.86, 0, 0), wave=.06, waves=5, keys=["bark_d", "bark", "bark", "wood_l"])
+    for r in (.08, .15):
+        p.ring("wood_d", r, .006, (.86, .386, 0), seg=16, rs=4)
+    for s in (-1, 1):
+        M = xf((.86, .405, 0), (90, 0, s * 17 + 30))
+        q.plate("steel", [(-.016, 0), (.016, 0), (.012, .15), (0, .2), (-.008, .1)], .012, M=M @ xf((0, 0, s * .007)), bevel=.003)
+        c = M @ Vector((s * -.045, -.13, 0))
+        q.tube("steel", [M @ Vector((0, 0, 0)), M @ Vector((s * -.02, -.08, 0))], .011, 6, 1)
+        q.ring("pink_d", .045, .013, tuple(c), seg=14, rs=6)
+    q.ball("gold", .014, (.86, .42, 0), seg=8, rings=5)
+    return [p, q]
+
+
+@model("ef_wrap")
+def _():
+    """A bandage round a wolf's shin of log, .36 high round +y at the origin, with a bow and a heart pin."""
+    p = Part("Wrap", sharp=60)
+    for k in range(6):
+        y = -.15 + .06 * k
+        p.ring("white" if k % 2 else "cream", .165 - .008 * abs(k - 2.5), .042, (0, y, 0), (5 * (-1) ** k, 0, 4), 14, 6, 1.0)
+    for s in (-1, 1):
+        p.leaf("white", .24, .13, (0, .02, .2), (12, 0, s * 72), .1, .15)
+        p.leaf("cream", .22, .08, (0, .0, .2), (12, 0, s * 146), .1, .15)
+    p.ball("white", .045, (0, .02, .21), seg=8, rings=6)
+    p.plate("pink_d", heart_pts(.05), .02, (0, .02, .25), bevel=.005)
+    return [p]
+
+
+@model("ef_yhat")
+def _():
+    """The hat of somepony from Sunny Acres: yellow, .78 across the brim, a cream band, and their smiling
+    sun on the front (+z). The origin is under the middle of the brim."""
+    p = Part("Hat", sharp=55)
+    p.lathe("sun", [(.25, .02), (.38, .0), (.4, .025), (.37, .045), (.25, .065), (.24, .1), (.235, .17), (.22, .27), (.17, .34), (.08, .355), (0, .35)], 26,
+            keys=["sun_d", "sun_d", "sun_l", "sun", "cream", "cream", "sun", "sun", "sun_l", "sun_l"])
+    p.lathe("sun_d", [(0, .3), (.18, .28), (.235, .02)], 20)
+    small_sun(p, (0, .2, .235), .135, (-8, 0, 0))
+    p.tube("red", [(.24, .03, 0), (.2, -.16, .06), (.02, -.24, .1), (-.18, -.17, .05), (-.24, .03, 0)], .01, 5, 3)
+    return [p]
+
+
+@model("ef_broom")
+def _():
+    """A broom leaning back against a wall at -z: 1.75 high."""
+    p = Part("Broom", sharp=50)
+    p.tube("wood_l", [(0, .3, .32), (0, 1.75, 0)], .032, 7, 1)
+    M = aim((0, .42, .295), (0, 0, .38))
+    p.lathe("straw", [(0, -.04), (.055, -.03), (.08, .08), (.13, .3), (.17, .44), (0, .4)], 13, M=M, wave=.09, waves=9, keys=["straw_d", "straw_d", "straw", "straw", "straw_d"])
+    p.ring("red", .075, .016, tuple(M @ Vector((0, .07, 0))), (-12, 0, 0), 12, 5)
+    p.plate("sun", heart_pts(.045), .02, (0, .36, .4), (-14, 0, 0), bevel=.004)
+    return [p]
+
+
+@model("ef_splinter")
+def _():
+    """What was in its paw: a long yellow splinter of painted board with a nail through it, .62 along +y
+    from its point at the origin. The paint is the same yellow, and there is a corner of a smile on it."""
+    p = Part("Splinter", sharp=30)
+    p.plate("sun", [(0, 0), (.05, .16), (.075, .42), (.05, .6), (.0, .55), (-.03, .62), (-.07, .5), (-.04, .2)], .045, bevel=.008)
+    p.plate("wood_l", [(0, .01), (.02, .16), (.03, .4), (.0, .5), (-.03, .4), (-.02, .2)], .05, bevel=.004)
+    p.tube("black", [(-.055, .36, .024), (-.02, .33, .027), (.03, .345, .027), (.06, .39, .024)], .011, 5, 3)
+    p.tube("iron", [(.01, .47, -.07), (.01, .47, .1)], .012, 6, 1)
+    p.disc("iron_d", .028, .014, (.01, .47, .1), (90, 0, 0), 9, .004)
+    return [p]
+
+
+@model("ef_ears")
+def _():
+    """Two ears somepony made for herself: big gray-green leaves folded long, tied on to a band of string.
+    The band is .3 across, lying round the origin; the ears stand .62 up, one of them bent."""
+    p = Part("Ears", sharp=60)
+    p.ring("straw_d", .15, .014, (0, 0, 0), (8, 0, 0), 18, 5)
+    for s in (-1, 1):
+        p.leaf("lime_l", .6, .2, (s * .085, .0, 0), (0, 180, s * -9), -.06 if s < 0 else .34, .45)
+        p.leaf("pink_l", .42, .1, (s * .09, .05, .014), (0, 0, s * 9), .06 if s < 0 else -.3, .3)
+        p.ball("straw_d", .03, (s * .085, .01, 0), seg=7, rings=5)
+        p.tube("straw_d", [(s * .085, .0, .02), (s * .12, -.06, .05), (s * .1, -.13, .04)], .008, 4, 2)
+    return [p]
+
+
+@model("ef_comb")
+def _():
+    """The next try: a hen's comb of five red leaves on a string, and a beak of folded bark on another.
+    Comb at the origin, .34 long along z; the beak hangs at (0, -.3, .34)."""
+    p = Part("Comb", sharp=60)
+    p.ring("straw_d", .15, .014, (0, 0, 0), (8, 0, 0), 18, 5)
+    for k in range(5):
+        p.leaf("red" if k % 2 else "red_d", .2 + .07 * math.sin(math.pi * k / 4), .15, (0, .0, .15 - .075 * k), (12 - 14 * k, 90, 0), .08, .3)
+    p.tube("straw_d", [(.15, 0, .02), (.13, -.2, .2), (.05, -.3, .34)], .008, 4, 2)
+    p.tube("straw_d", [(-.15, 0, .02), (-.13, -.2, .2), (-.05, -.3, .34)], .008, 4, 2)
+    p.lathe("carrot", [(.09, 0), (.07, .08), (0, .2)], 4, (0, -.3, .33), (100, 0, 0), keys=["carrot_d", "carrot"])
+    return [p]
+
+
+@model("ef_twigs")
+def _():
+    """And the last: a wolf. A mask of bark with two round holes and four paper teeth, twigs for ears.
+    .42 across, faces +z, its middle the origin."""
+    p = Part("Mask", sharp=44)
+    out = [(-.21, .12), (-.12, .17), (.12, .17), (.21, .12), (.17, -.06), (.09, -.2), (-.09, -.2), (-.17, -.06)]
+    p.plate("bark", out, .04, bevel=.012)
+    p.plate("wood_d", [(x * .72, y * .6 + .03) for x, y in out], .055, bevel=.008)
+    for s in (-1, 1):
+        p.disc("black", .05, .034, (s * .085, .05, .0), (90, 0, 0), 14, .004)
+        p.ring("cream", .052, .009, (s * .085, .05, .034), (90, 0, 0), 14, 5)
+        p.tube("bark_d", [(s * .12, .14, 0), (s * .17, .3, -.02), (s * .15, .44, -.05)], (.035, .008), 6, 2)
+        p.tube("bark_d", [(s * .16, .27, -.02), (s * .24, .36, -.02)], (.02, .006), 5, 1)
+    p.tube("black", [(-.1, -.09, .028), (0, -.115, .032), (.1, -.09, .028)], .008, 5, 3)
+    for k in range(4):
+        x = -.066 + .044 * k
+        p.plate("white", [(x - .018, -.1), (x + .018, -.1), (x, -.15)], .014, (0, 0, .03), bevel=.002)
+    return [p]
+
+
+@model("ef_counter")
+def _():
+    """The Depot's counter, carried out on to the grass for the morning: 2.1 wide, .8 deep, top at 1.02,
+    yellow cloth over the front with their smiling sun on it, a bell to ring, a jar of sweets, and a board
+    beside it at x 1.65 with a bunny drawn on it and a question mark. Front +z."""
+    p = Part("Counter", sharp=46)
+    p.box("wood_l", (2.1, .08, .8), (0, .98, 0), bevel=.025)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.beam("wood", (sx * .95, 0, sz * .3), (sx * .92, .95, sz * .27), .08)
+    # The cloth: over the top and down the front, its hem in points.
+    p.box("sun", (1.9, .025, .84), (0, 1.03, .0), bevel=.01)
+    n = 9
+    hem = [(-.95 + 1.9 * i / (2 * n), (.42 if i % 2 else .33)) for i in range(2 * n + 1)]
+    p.plate("sun", hem + [(.95, 1.03), (-.95, 1.03)], .03, (0, 0, .425), bevel=.008)
+    p.plate("cream", [(x, y + .07) for x, y in hem] + [(x, y + .12) for x, y in hem[::-1]], .036, (0, 0, .425), bevel=.004)
+    small_sun(p, (0, .77, .445), .24)
+    # A bell for service.
+    p.lathe("gold", [(.09, 0), (.085, .02), (.07, .06), (.03, .085), (0, .09)], 14, (-.72, 1.05, .12))
+    p.ball("gold_l", .017, (-.72, 1.15, .12), seg=7, rings=5)
+    p.disc("wood_dd", .1, .012, (-.72, 1.043, .12), seg=14, bevel=.003)
+    # Sweets.
+    p.lathe("water_ll", [(0, 0), (.1, 0), (.115, .03), (.115, .2), (.09, .24)], 14, (.76, 1.045, .05))
+    for k in range(9):
+        a = k * 2.4
+        p.ball(["pink", "red", "lime_l", "orange", "sky"][k % 5], .034, (.76 + .07 * math.cos(a), 1.27 + .012 * (k % 3), .05 + .07 * math.sin(a)), seg=7, rings=5)
+    # The board: who has gone missing.
+    for sx in (-1, 1):
+        p.beam("wood_d", (1.65 + sx * .34, 0, .16), (1.65 + sx * .3, 1.5, -.08), .055)
+    p.beam("wood_d", (1.65, 0, -.5), (1.65, 1.3, -.08), .05)
+    M = xf((1.65, .98, .06), (-9, 0, 0))
+    p.plate("wood_dd", [(-.4, -.46), (.4, -.46), (.4, .46), (-.4, .46)], .05, M=M, bevel=.012)
+    p.plate("cream", [(-.35, -.41), (.35, -.41), (.35, .41), (-.35, .41)], .064, M=M, bevel=.006)
+    D = M @ xf((-.06, -.08, .036))
+    p.disc("lime_d", .13, .008, M=D @ xf((0, 0, 0), (90, 0, 0)), seg=18, bevel=.002)
+    for s in (-1, 1):
+        p.plate("lime_d", [(-.032, 0), (.032, 0), (.036, .16), (0, .25), (-.036, .16)], .012, M=D @ xf((s * .062, .1, .002), (0, 0, s * -10)), bevel=.003)
+        p.ball("black", (.014, .02, .008), at=tuple(D @ Vector((s * .045, .02, .012))), seg=7, rings=5)
+    q = [M @ Vector(v) for v in ((.14, .12, .04), (.19, .22, .04), (.27, .2, .04), (.27, .1, .04), (.2, .04, .04), (.2, -.05, .04))]
+    p.tube("red", q, .018, 6, 4)
+    p.ball("red", .024, tuple(M @ Vector((.2, -.13, .04))), seg=8, rings=5)
+    return [p]

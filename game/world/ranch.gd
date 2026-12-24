@@ -7269,6 +7269,8 @@ func interaction_candidates() -> Array[Dictionary]:
 	if trick != "":
 		out.append(InteractionScript.candidate(InteractionScript.Kind.TRICK, 0.4, trick))
 	var door: String = _strays.call("offer", player.global_position) if _strays != null and player != null else ""
+	if door == "" and _deep != null and player != null:
+		door = _deep.get("story").call("offer", player.global_position)
 	if door == "" and _beach != null and player != null:
 		door = _beach.get("story").call("offer", player.global_position)
 	if door == "" and _recital != null and player != null:
@@ -7531,6 +7533,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
+				or _deep != null and bool(_deep.get("story").call("use")) \
 				or _beach != null and bool(_beach.get("story").call("use")) \
 				or _mail_round != null and bool(_mail_round.call("use")) \
 				or _spike_hoard != null and bool(_spike_hoard.call("use")) \
@@ -14200,6 +14203,8 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
+	if _deep != null and _deep.get("story").call("lead") != null:
+		return _deep.get("story").call("lead")
 	# (The small stories of ponies you keep are on the side: no arrow leads to them. Owner 2026-12-24: "we already
 	# got her and it's quests again".)
 	return _cloud.get("shift").call("lead") if _cloud != null else null
@@ -14222,6 +14227,8 @@ func _story_lead_kind() -> String:
 	if _first_sight != null and _first_sight.call("lead") == at:
 		var way := String(_first_sight.call("kind"))
 		return "card:Her door is still open" if way == "followed" else way
+	if _deep != null and _deep.get("story").call("lead") == at:
+		return "card:" + String(_deep.get("story").get("after").call("card"))
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
 	if _tumble_tag != null and _tumble_tag.call("lead") == at:

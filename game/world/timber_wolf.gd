@@ -62,6 +62,11 @@ var steer: Callable
 var parts := {}
 var _stand := {}
 var _heap := {}
+## Not a heap: whole, lying asleep with its head on the ground, by her fire (everfree_story.gd).
+var dozes := false
+var _doze_yaw := 0.0
+## Its front foot held up, 0 to 1: there is something in it (everfree_after.gd).
+var paw := 0.0
 var _quiet := 0.0
 var _chase := 0.0
 ## Seconds of chase it has left, over its short stops to listen.
@@ -341,6 +346,8 @@ func reset() -> void:
 	_look = 0.0
 	_rest = RESTS
 	global_position = home
+	if dozes:
+		rotation.y = _doze_yaw
 	_pose()
 
 
@@ -383,6 +390,10 @@ func _pose() -> void:
 	var k := ORDER.size()
 	var moving := state == UP or state == SEEK
 	var live := _gait() if moving else _stand
+	if paw > 0.0:
+		live = live.duplicate()
+		live["LegFR"] = (live["LegFR"] as Transform3D) * Transform3D(Basis(Vector3.RIGHT, -0.85 * paw), Vector3.ZERO)
+		live["ShinFR"] = _on(live, "LegFR", "ShinFR", Basis(Vector3.RIGHT, 0.75 * paw))
 	var head := Transform3D.IDENTITY
 	var head_u := 0.0
 	for i in k:
@@ -392,7 +403,8 @@ func _pose() -> void:
 		u = u * u * (3.0 - 2.0 * u)
 		var a: Transform3D = _heap[id]
 		if id == "Eyes":
-			a = _peek()
+			if not dozes:
+				a = _peek()
 			n.visible = wake > EYES_AT
 		var t := a.interpolate_with(live[id], u)
 		t.origin.y += sin(PI * u) * 0.35
@@ -401,12 +413,55 @@ func _pose() -> void:
 			head_u = u
 		elif id == "Eyes":
 			# They go where the head goes, once there is one.
-			t = a.interpolate_with(head * (live["Head"] as Transform3D).affine_inverse() * (live["Eyes"] as Transform3D), smoothstep(0.55, 0.95, head_u))
+			t = a.interpolate_with(head * (live["Head"] as Transform3D).affine_inverse() * (live["Eyes"] as Transform3D),
+				1.0 if dozes else smoothstep(0.55, 0.95, head_u))
+		elif dozes and wake < 0.5 and id in ["Chest", "Belly"]:
+			t.basis = t.basis.scaled(Vector3.ONE * (1.0 + 0.012 * sin(_t * 1.7)))
 		if _shake > 0.02 and not moving:
 			var j := _shake * 0.05 * (0.5 + wake)
 			t.origin += Vector3(sin(_t * 47.0 + i * 3.1), absf(sin(_t * 53.0 + i)), sin(_t * 41.0 + i * 2.2)) * j * (0.3 if id == "Eyes" else 1.0)
 			t.basis = t.basis.rotated(Vector3.UP, sin(_t * 39.0 + i * 1.7) * j * 2.0)
 		n.transform = t
+
+
+## It lies down where it is, in one piece, paws out before it. It still hears.
+func doze(yaw: float) -> void:
+	dozes = true
+	rotation.y = yaw
+	_doze_yaw = yaw
+	_heap = _lying()
+	_pose()
+
+
+func _lying() -> Dictionary:
+	var out := {}
+	var body := Transform3D(Basis.IDENTITY, Vector3(0, -0.8, 0))
+	for id: String in ["Chest", "Belly", "Hip"]:
+		out[id] = body * (_stand[id] as Transform3D)
+	out["Neck"] = body * (_stand["Neck"] as Transform3D) * Transform3D(Basis(Vector3.RIGHT, 0.95), Vector3.ZERO)
+	out["Head"] = _on(out, "Neck", "Head", Basis(Vector3.RIGHT, -0.62) * Basis(Vector3.FORWARD, 0.2))
+	out["Jaw"] = _on(out, "Head", "Jaw", Basis(Vector3.RIGHT, 0.02))
+	out["Eyes"] = _on(out, "Head", "Eyes", Basis.IDENTITY)
+	out["Tail"] = _on(out, "Hip", "Tail", Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, -0.75))
+	for leg: String in ["FL", "FR", "BL", "BR"]:
+		var front := leg[0] == "F"
+		var side := 0.12 if leg[1] == "L" else -0.12
+		var hip := body * (_stand["Leg" + leg] as Transform3D).origin
+		out["Leg" + leg] = Transform3D(Basis(Vector3.UP, side) * Basis(Vector3.RIGHT, -1.16 if front else -1.0), hip) \
+			* Transform3D((_stand["Leg" + leg] as Transform3D).basis, Vector3.ZERO)
+		out["Shin" + leg] = _on(out, "Leg" + leg, "Shin" + leg, Basis(Vector3.RIGHT, -0.12 if front else 1.95))
+	return out
+
+
+## Taken where somepony else wants it (everfree_turn.gd): turned to `dir`, at `speed`, for this tick.
+func led(dir: Vector3, speed: float, delta: float, turns := 9.0) -> void:
+	state = SEEK
+	wake = 1.0
+	_t += delta
+	if dir.length() > 0.05:
+		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * turns, 0.0, 1.0))
+	_speed = lerpf(_speed, speed, clampf(delta * 8.0, 0.0, 1.0))
+	_go(delta)
 
 
 ## Two eyes in the heap, turned to whoever woke it. They open as it wakes, and blink.

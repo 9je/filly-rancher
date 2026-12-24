@@ -23,6 +23,17 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - **Again.** (a) A splinter: hold a wolf still with your eyes on it while she pulls. (b) The night count with her: there is one too many, and it is wearing ears it made itself: a foal who ran from the cart.
 - **Carried on.** The pack comes to the heist if the hall is still full.
 
+**As built (2026-12-24)**: world/everfree_story.gd (the want, the camp, the hall), everfree_turn.gd (the bridge), everfree_hall.gd (who is in the hall), everfree_after.gd (the counter and the two visits), everfree_list.gd (her list). `scenes/test/everfree_guards_probe.gd -- --out=DIR [--only=want,camp,bridge,hall,offer,splinter,count] [--take] [--sent]` plays all of it with real keys. Where the plan and the game did not agree:
+- The three without a tick are not three bunnies: a brown bunny and a hen are on the bog, the third (one ear down) is at the camp. It is asleep between a wolf's paws, so the walk over the caps and the soft walk are two different things to do.
+- They followed your hoofprints, so the lanterns come up *behind* you, on the near bank. For the pack to run at you and end up between you and them, it comes from the castle's side, over the bridge. (It lay on the near side and chased you over; Angel stamped and the bridge threw them in the gorge. That is gone: they are guards.)
+- The lanterns going out is played, not watched. Their lights sweep the boards. Stand still when one is on you; move in it and a wolf has you by the scruff, back to the start of the bridge. A wolf leaves the line at three points on your way over, a lantern goes up, says something polite, and is out. The lights left go faster, and turn back when you do not expect it. Angel lies flat when a light is near him.
+- Anyone you came to the bridge without, the wolves already had. They bring them.
+- "Then she counts you": she draws you at the bottom, in your own coat, and ticks it.
+- The hall used to be empty again after a reload. They stay now.
+- The Mayor's counter stands by the Depot from the morning after until you answer. E is "point to the trees, for 800 bits". Walking away is the other answer; nopony asks you to confirm either.
+- Without Fluttershy (sent on the cart) the counter still asks; Angel pulls the splinter, and counts with his bell.
+- The pack at the heist is in: flag `wood_pack`, one guard fewer, a hat where he stood.
+
 ## 2. The beach: *the empty place*
 - **Want.** Sunset says who she is looking for, once: a friend with a moon on her.
 - **The turn.** The card with the moon is there, but its cord is not cut, it is untied. Somepony took it off herself.
