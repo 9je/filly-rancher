@@ -297,11 +297,11 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
 	# 1.1 s on a cold PC the moment he set his game up).
-	for k in 5:
-		var pet: Node3D = [CrittersScript.chicken(), CrittersScript.bunny(), CrittersScript.bird(Color.SKY_BLUE),
-			CrittersScript.butterfly(Color.ORANGE), CrittersScript.coop()][k]
-		stall.add_child(pet)
-		pet.position = Vector3(-3.0 + k * 1.2, 0.0, -2.6)
+	var pets: Array[Node3D] = [CrittersScript.chicken(), CrittersScript.bunny(), CrittersScript.bird(Color.SKY_BLUE),
+		CrittersScript.butterfly(Color.ORANGE), CrittersScript.coop()]
+	for k in pets.size():
+		stall.add_child(pets[k])
+		pets[k].position = Vector3(-3.0 + k * 1.2, 0.0, -2.6)
 	for shaded in 3:
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
