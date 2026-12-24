@@ -881,3 +881,25 @@ def _():
     sunface(q, (0, 0, 0), .36)
     p.add(q.v, q.f, [q.mats[i] for i in q.m], xf((.05, 2.6, .14)))
     return [p]
+
+
+@model("imp_owl")
+def _():
+    """A round brown owl, .62 high, on its feet at the origin, facing +z (it looks behind the machine: at you)."""
+    p = Part("Owl", sharp=60)
+    p.ball("bark", (.2, .27, .19), (0, .28, 0), seg=18, rings=12)
+    p.ball("cream", (.14, .19, .1), (0, .23, .11), seg=14, rings=9)
+    for r in range(3):
+        for k in range(3 - r % 2):
+            p.ball("wood_l", (.025, .018, .012), ((k - (2 - r % 2) / 2) * .075, .14 + .07 * r, .2 - .006 * r), seg=6, rings=4)
+    p.ball("bark", (.2, .16, .17), (0, .5, 0), seg=18, rings=10)
+    for s in (-1, 1):
+        p.disc("cream", .1, .03, (s * .085, .5, .15), (80, 0, s * -10), 16, .01)
+        p.ball("sun", (.066, .066, .02), (s * .085, .5, .172), seg=14, rings=8)
+        p.ball("black", (.036, .036, .014), (s * .08, .5, .188), seg=12, rings=7)
+        p.ball("white", (.012, .012, .006), (s * .08 + .014, .516, .2), seg=6, rings=4)
+        p.lathe("bark", [(.05, 0), (0, .14)], 6, M=aim((s * .12, .6, .02), (s * .19, .74, .0)))
+        p.ball("wood_dd", (.05, .19, .12), (s * .19, .28, -.02), (0, 0, s * 8), 10, 8)
+        p.ball("gold_d", (.05, .025, .07), (s * .07, .015, .06), seg=8, rings=5)
+    p.lathe("gold_d", [(.03, 0), (0, .07)], 6, M=aim((0, .46, .165), (0, .4, .23)))
+    return [p]
