@@ -655,6 +655,7 @@ func _in_keep_out(box: AABB) -> bool:
 ## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
+const EDGE_ROWS := "res://world/data/valley_edge.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -671,6 +672,11 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
 	if not rows is Array:
 		return
+	# THE EDGE IS A HEDGE: where a wall holds the edge of the valley and nothing stood there, she ran on the
+	# spot against the air. tools/world_scan/edge.py plants these along it.
+	var edge: Variant = JSON.parse_string(FileAccess.get_file_as_string(EDGE_ROWS))
+	if edge is Array:
+		(rows as Array).append_array(edge)
 	c = BootClock.lap("dress (in) json", c)
 	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
 	# hundreds of belt trees are only drawn near the player.
