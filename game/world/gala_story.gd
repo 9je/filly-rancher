@@ -38,7 +38,7 @@ const WAYS := ["chute", "catflap", "cuckoo", "portrait"]
 const EXTRAS: Array[StringName] = [&"ga_mustache", &"ga_boa", &"ga_monocle", &"ga_feather"]
 const EXTRA_SAYS := ["A mustache. Now you're a count.", "A boa. Now you're a countess.", "A monocle. Nopony throws out a monocle.", "A feather. I'm running out of palace."]
 ## Each evening after the first: what she sews, and what they send home with you.
-const THEMES: Array = [[&"ga_shade", &"ga_boa"], [&"ga_feather", &"ga_monocle"], [&"ga_tiara", &"ga_mustache"], [&"ga_helm", &"ga_boa"]]
+const THEMES: Array = [[&"ga_shade", &"ga_boa"], [&"ga_shade", &"ga_monocle"], [&"ga_shade", &"ga_mustache"]]
 const GIFTS: Array[StringName] = [&"gala_swan", &"gala_lantern", &"gala_fountain"]
 const THREAD := Color("8a5cc8")
 
@@ -849,7 +849,7 @@ func _fill_ball() -> void:
 		_put(prince, 4.4, -8.4, 0.0, BZ())
 
 
-const BALL_SAYS := [[6, "I'm taken, dear.", "You ask. I've forgotten how."], [8, "With a LAMP?", "I don't mind lamps."], [9, "My card is full. It's gold.", "My card's blank now."], [11, "Try the wall. Next to the plant.", "She's by the plant. She's gray too."]]
+const BALL_SAYS := [[6, "I'm taken, dear.", "You ask. I've forgotten how."], [8, "With a LAMP?", "I don't mind lamps."], [9, "My card is full. It's gold.", "My card's blank now."], [11, "Try the wall. Next to the plant.", "By the plant. She's gray too."]]
 func _ball(_delta: float) -> void:
 	for r: Array in BALL_SAYS:
 		var n: Node3D = (crowd.get("who") as Array)[r[0]]

@@ -12,6 +12,7 @@ extends Node3D
 ## ONE ROOM AT A TIME is drawn (ROOMS): its walls, and what can be seen from it.
 
 const GameProps := preload("res://world/game_props.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const Apple := preload("res://world/appleloosa.gd")
 const StoryScript := preload("res://world/gala_story.gd")
@@ -192,9 +193,10 @@ func begin() -> void:
 
 
 func _step() -> void:
-	var t0 := Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	(_steps.pop_front() as Callable).call()
-	_step_ms.append(Time.get_ticks_msec() - t0)
+	PiecePace.took(t0)
+	_step_ms.append(roundi((Time.get_ticks_usec() - t0) / 1000.0))
 	if _steps.is_empty():
 		_built = true
 		print("CANTERLOT built, ms a piece: ", _step_ms)
@@ -207,7 +209,7 @@ func build_all() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not _steps.is_empty() and bool(story.call("may_step", _steps[0])):
+	if not _steps.is_empty() and PiecePace.may() and bool(story.call("may_step", _steps[0])):
 		_step()
 
 

@@ -37,7 +37,7 @@ const PRIZES: Array[Dictionary] = [
 const GIFTS: Array[Dictionary] = [
 	{"id": &"gala_swan", "name": "Swan Hedge", "cost": 0, "at": Vector3(10.5, 0, 22.0), "yaw": 250.0, "clear": 1.2, "scene": KIT + "games/ga_swan.glb", "s": 1.0},
 	{"id": &"gala_lantern", "name": "Palace Lantern", "cost": 0, "at": Vector3(8.5, 0, -7.0), "yaw": 0.0, "clear": 0.8, "scene": KIT + "games/ga_lantern.glb", "s": 0.9},
-	{"id": &"gala_fountain", "name": "Little Fountain", "cost": 0, "at": Vector3(13.0, 0, 12.0), "yaw": 0.0, "clear": 1.6, "scene": KIT + "games/ga_fountain.glb", "s": 0.36},
+	{"id": &"gala_fountain", "name": "Little Fountain", "cost": 0, "at": Vector3(-3.0, 0, 4.0), "yaw": 0.0, "clear": 1.6, "scene": KIT + "games/ga_fountain.glb", "s": 0.36},
 ]
 const VAR := "decor"
 
