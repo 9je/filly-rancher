@@ -128,7 +128,7 @@ func test_the_roll_grows_and_a_hoof_reaches_only_so_far() -> void:
 	assert_false(Carpet.under(Carpet.REACH + 0.1))
 
 
-func test_the_nibbler_keeps_out_of_fluttershys_garden_and_eats_no_stumps() -> void:
+func test_the_squeezy_keeps_out_of_fluttershys_garden_and_eats_no_stumps() -> void:
 	assert_true(Saw.may_go(Saw.START))
 	assert_false(Saw.may_go(Vector2(74.0, 38.0)))
 	assert_false(Saw.may_go(Vector2(40.0, 50.0)))

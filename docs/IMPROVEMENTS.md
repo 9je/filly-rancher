@@ -11,7 +11,7 @@ Every job is yours: 40 to 90 seconds, two or three keys, no way to lose, only to
 |---|---|---|---|
 | ball | drive a crane whose wrecking ball is the smiling sun; it swings as you drive, E drops it | no sheds, no bunny house; the crane | the bunnies sit where their windows were |
 | press | one shift at the lever: shadows on a paper screen, press on the beat, mind the staff | a cart of jars, "Fresh today", glowing by the road | the last shadow is small, and waves |
-| saw | drive the Nibbler through the trees by the Everfree | stumps, each with a tag | the last one had a swing on it, and a drawing |
+| saw | drive Flim and Flam's Super Speedy Cider Squeezy 6000 (S2) through the trees by the Everfree | stumps, each with a tag | the last one had a swing on it, and a drawing |
 | water | pump, and fill bottles to the line | the lake is a hole with a boat in it; a stall sells "Real Sky Water" | something looks out of the last bottle |
 | carpet | roll up Dash's bit of rainbow, laid out on the west lawn; stamp the lumps flat | bare grass at her track, a rolled rainbow with a bow on by the road | the lumps run ahead of you |
 | stack | crane the rings of a second chimney on top of each other | it stands as crooked as you built it, and smokes in the color of whoever went last | Tumble helps, and signs it |

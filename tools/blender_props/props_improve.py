@@ -558,64 +558,126 @@ def _():
     return [p]
 
 
-# --- more light: the Nibbler ----------------------------------------------------------------------------------
+# --- more light: the Super Speedy Cider Squeezy 6000 --------------------------------------------------------------
 
-@model("imp_nibbler")
+def _wheel(name, x_out, y, z, r):
+    """A pair of spoked wheels on one axle, turning about x at (0, y, z)."""
+    p = Part(name, (0, y, z), sharp=40)
+    for s in (-1, 1):
+        x = s * x_out
+        p.ring("cream", r - .06, .062, (x, y, z), (0, 0, 90), 22, 6)
+        p.ring("red_d", r - .005, .03, (x, y, z), (0, 0, 90), 22, 5)
+        p.disc("red", .15, .2, (x - .1, y, z), (0, 0, -90), 12)
+        p.ball("gold", .09, (x + s * .1, y, z), seg=10, rings=6)
+        for k in range(8):
+            a = math.tau * k / 8
+            p.beam("gold", (x, y + math.cos(a) * .1, z + math.sin(a) * .1), (x, y + math.cos(a) * (r - .08), z + math.sin(a) * (r - .08)), .055, .055, .01)
+    p.beam("iron_d", (-x_out, y, z), (x_out, y, z), .09)
+    return p
+
+
+def _six_thousand(p, at, turn, h=.3):
+    """"6000", in gold, on a plate facing the way `turn` turns +z."""
+    M = xf(at, (0, turn, 0))
+    for k in range(4):
+        x = (-.36 + .24 * k)
+        pts = [(math.sin(a) * h * .31, math.cos(a) * h * .5, 0) for a in [math.tau * i / 12 for i in range(12)]]
+        if k == 0:
+            pts = [(.07, .15, 0), (-.03, .13, 0), (-.085, .03, 0), (-.08, -.09, 0), (0, -.15, 0), (.08, -.09, 0), (.06, .0, 0), (-.06, -.01, 0)]
+            pts = [(q[0] * h / .3, q[1] * h / .3, 0) for q in pts]
+        p.tube("gold_d", [M @ Vector((x + q[0], q[1], .03)) for q in pts], .026, 6, 2, close=k > 0)
+
+
+@model("imp_squeezy")
 def _():
-    """A cheerful machine that eats trees, 3.6 long, 2.2 wide, facing -z, foot at the origin. Parts: Body, Jaw (its
-    hinge at (0, 1.15, -.9), it opens about x), Drum (its axle at (0, .62, -1.75), it turns about x)."""
+    """The Flim Flam brothers' Super Speedy Cider Squeezy 6000 (season 2): a steam engine crossed with a fairground
+    organ, 3.6 long, 2.2 wide, facing -z, foot at the origin. Red, cream and gold; it pulls whole trees up through
+    the big hose. Parts: Body; Hose (its hinge at (0, 1.6, -1.3), it nods about x); Fly (a pair of flywheels at
+    (0, 1.45, -.44)), WheelF and WheelB, which turn about x."""
     p = Part("Body", sharp=40)
+    # The bed, gold along its edge, a bumper before and a step behind.
+    p.box("red_d", (1.62, .2, 3.1), (0, .74, .1), bevel=.05)
     for s in (-1, 1):
-        o = [(-1.35 + math.cos(math.radians(90 + 180 * k / 8)) * .42, .44 + math.sin(math.radians(90 + 180 * k / 8)) * .42) for k in range(9)]
-        o += [(1.25 + math.cos(math.radians(-90 + 180 * k / 8)) * .42, .44 + math.sin(math.radians(-90 + 180 * k / 8)) * .42) for k in range(9)]
-        p.plate("rubber", o, .46, (s * .95, 0, 0), (0, 90, 0), bevel=.05)
-        for x in (-1.3, -.45, .4, 1.2):
-            p.disc("gold", .26, .06, (s * 1.19, .44, -x), (0, 0, -90 * s), 14)
-            p.disc("pink", .1, .1, (s * 1.19, .44, -x), (0, 0, -90 * s), 10)
-        for k in range(-3, 4):
-            p.box("rubber_l", (.5, .09, .18), (s * .95, .87, k * .38), bevel=.02)
-    # A fat round green body, like a toad.
-    p.ball("leaf_l", (1.05, .95, 1.5), (0, 1.35, .15), seg=24, rings=14)
-    p.ball("cream", (.86, .6, 1.2), (0, .98, -.12), seg=20, rings=10)
-    for x, z, r in ((-.7, .5, .2), (.62, .8, .16), (.75, .1, .14), (-.5, 1.05, .12), (.2, 1.2, .17)):
-        y = 1.35 + .95 * math.sqrt(max(0, 1 - (x / 1.05) ** 2 - ((z - .15) / 1.5) ** 2))
-        p.ball("leaf", (r, .05, r), (x, y, z), (0, 0, -x * 45), 10, 6)
-    # Its eyes are lamps. It looks delighted.
+        p.box("gold", (.05, .09, 3.0), (s * .83, .76, .1), bevel=.02)
+        for z in (-.55, .95):
+            p.plate("red", [(math.cos(math.radians(a)) * .78 , math.sin(math.radians(a)) * .5) for a in range(0, 181, 20)], .34, (s * .98, .72 if z < 0 else .86, z), (0, 90, 0), .04, scale=.86 if z < 0 else 1.0)
+    p.box("wood", (1.2, .1, .3), (0, .55, 1.72), bevel=.03)
+    # The boiler: red, belted with gold, a cream face.
+    B = aim((0, 1.5, .1), (0, 1.5, -1.4))
+    p.lathe("red", [(0, 0), (.6, 0), (.62, .06), (.62, 1.24), (.56, 1.36)], 22, M=B)
+    p.lathe("cream", [(.57, 1.33), (.5, 1.44), (.34, 1.5), (0, 1.52)], 22, M=B)
+    for y in (.12, .62, 1.16):
+        p.lathe("gold", [(.61, y - .05), (.66, y - .035), (.66, y + .035), (.61, y + .05)], 22, M=B)
+    # The funnel, tall, with a crown on it; the dome and the whistle behind.
+    p.lathe("red", [(.2, 2.0), (.16, 2.16), (.15, 3.3), (.19, 3.36)], 14, (0, 0, -.98))
+    p.lathe("gold", [(.24, 2.02), (.24, 2.1), (.17, 2.16)], 14, (0, 0, -.98))
+    p.lathe("gold", [(.17, 3.3), (.3, 3.56), (.33, 3.7), (.26, 3.72), (.18, 3.5)], 14, (0, 0, -.98), wave=.06, waves=7)
+    p.lathe("rubber", [(.24, 3.62), (0, 3.6)], 14, (0, 0, -.98))
+    p.lathe("gold", [(.21, 2.04), (.2, 2.2), (.13, 2.32), (.05, 2.36), (.04, 2.48), (0, 2.5)], 14, (0, 0, -.42))
+    # Lamps by the face.
     for s in (-1, 1):
-        p.lathe("leaf_l", [(.3, 0), (.34, .12), (.3, .3)], 16, M=aim((s * .5, 2.0, -.55), (s * .5, 2.05, -1.2)))
-        p.ball("lamp", (.27, .3, .14), (s * .5, 2.03, -.86), seg=16, rings=10)
-        p.ball("black", (.12, .17, .06), (s * .46, 2.03, -.98), seg=12, rings=8)
-        p.ball("white", (.045, .06, .03), (s * .46 + .05, 2.1, -1.03), seg=8, rings=5)
-        p.ball("pink", (.16, .1, .05), (s * .82, 1.5, -.98), (0, -s * 38, 0), 10, 6)
-    # The seat and the wheel, the roof on four sticks, the pipe behind.
-    p.box("red", (.8, .16, .6), (0, 2.28, .35), bevel=.05)
-    p.box("red", (.8, .6, .14), (0, 2.55, .68), (-8, 0, 0), bevel=.05)
-    p.tube("gun_d", [(0, 2.2, -.35), (0, 2.6, -.12)], .04, 6, 2)
-    p.ring("gold", .22, .035, (0, 2.62, -.1), (62, 0, 0), 18, 6)
-    p.tube("gun", [(.62, 1.9, .95), (.66, 2.6, 1.15), (.66, 3.0, 1.5), (.66, 3.15, 1.95)], [.17, .17, .19, .24], 12, 3)
-    p.ring("gold", .25, .04, (.66, 3.16, 1.97), (98, 0, 0), 18, 6)
-    p.lathe("gun_d", [(.09, 2.0), (.09, 2.75), (.14, 2.78), (.14, 2.9), (0, 2.9)], 10, (-.6, 0, 1.0))
-    # The lower lip.
-    p.tube("gun_l", [(-.98, .3, -1.35), (-.95, .22, -2.1), (0, .18, -2.35), (.95, .22, -2.1), (.98, .3, -1.35)], .1, 8, 3)
+        p.tube("gold_d", [(s * .55, 1.62, -1.16), (s * .8, 1.7, -1.22), (s * .8, 1.84, -1.24)], .035, 6, 2)
+        p.lathe("gold", [(0, -.08), (.14, -.04), (.17, .12), (.15, .14)], 14, M=aim((s * .8, 1.96, -1.18), (s * .8, 1.96, -1.6)))
+        p.ball("lamp", (.13, .13, .06), (s * .8, 1.96, -1.32), seg=12, rings=8)
+    # The bench, and the wheel to steer by.
+    p.box("red", (1.24, 1.04, .72), (0, 1.36, .5), bevel=.04)
+    p.box("cream", (1.0, .16, .56), (0, 1.94, .42), bevel=.06)
+    p.tube("gold_d", [(0, 1.98, -.1), (0, 2.42, .04)], .04, 6, 1)
+    p.ring("gold", .23, .035, (0, 2.45, .05), (62, 0, 0), 18, 6)
+    # Behind the bench the organ: a cream front in a red frame, its pipes in a row, tallest in the middle.
+    p.box("cream", (1.56, 1.2, .7), (0, 1.46, 1.26), bevel=.05)
+    for s in (-1, 1):
+        p.box("red", (.16, 1.36, .78), (s * .76, 1.5, 1.26), bevel=.04)
+        p.lathe("gold", [(.1, 0), (.12, .05), (.05, .1), (.1, .2), (0, .3)], 10, (s * .76, 2.17, 1.26))
+    p.box("red", (1.66, .15, .8), (0, 2.11, 1.26), bevel=.04)
+    p.box("gold", (1.7, .05, .84), (0, 2.02, 1.26), bevel=.02)
     for k in range(7):
-        a = -.78 + .26 * k
-        p.lathe("white", [(.1, 0), (.07, .13), (0, .26)], 7, (a, .26, -2.32 + .28 * abs(a)))
-    j = Part("Jaw", (0, 1.15, -.9), sharp=40)
-    j.ball("leaf_l", (1.02, .5, .95), (0, 1.32, -1.35), seg=20, rings=10)
-    j.tube("gun_l", [(-.98, 1.15, -1.1), (-.95, 1.12, -1.95), (0, 1.12, -2.3), (.95, 1.12, -1.95), (.98, 1.15, -1.1)], .1, 8, 3)
-    for k in range(7):
-        a = -.78 + .26 * k
-        j.lathe("white", [(.1, 0), (.07, -.13), (0, -.28)], 7, (a, 1.1, -2.27 + .28 * abs(a)))
+        x = -.54 + .18 * k
+        h = 2.72 - .1 * abs(k - 3) - (.0 if k != 6 else .1)
+        p.lathe("gold" if k % 2 else "gold_l", [(.075, 2.16), (.075, h), (.055, h), (.055, h - .1)], 10, (x, 0, 1.12))
+        p.lathe("rubber", [(.056, h - .06), (0, h - .06)], 10, (x, 0, 1.12))
+        p.box("rubber", (.07, .05, .04), (x, 2.36, 1.19), bevel=.008)
+    # Its back, which is what you see: red and cream stripes, the smiling sun stuck on, two taps for the cider.
+    for k in range(6):
+        p.box("red" if k % 2 == 0 else "white", (.2, .5, .05), (-.5 + .2 * k, 1.16, 1.62), bevel=.012)
+    sunface(p, (0, 1.68, 1.65), .32)
     for s in (-1, 1):
-        j.ball("leaf_d", (.07, .05, .05), (s * .16, 1.62, -2.1), seg=8, rings=5)
-    d = Part("Drum", (0, .62, -1.75), sharp=30)
-    d.lathe("steel", [(0, -.82), (.3, -.82), (.3, .82), (0, .82)], 16, (0, .62, -1.75), (0, 0, 90))
-    for i in range(6):
-        for k in range(5):
-            a = math.tau * (i + (k % 2) * .5) / 6
-            q = Vector((-.64 + .32 * k, .62 + math.cos(a) * .28, -1.75 + math.sin(a) * .28))
-            d.lathe("gold_d", [(.08, 0), (0, .2)], 5, M=aim(q, q + Vector((0, math.cos(a), math.sin(a)))))
-    return [p, j, d]
+        # Glass jars full of cider on their shelves, corked with gold.
+        p.box("gold_d", (.3, .05, .5), (s * .98, 1.36, 1.24), bevel=.015)
+        for z in (1.1, 1.38):
+            p.lathe("crust", [(0, 1.38), (.105, 1.38), (.115, 1.42), (.115, 1.66)], 12, (s * .99, 0, z))
+            p.lathe("water_ll", [(.115, 1.66), (.115, 1.74), (.07, 1.8)], 12, (s * .99, 0, z))
+            p.lathe("gold", [(.08, 1.79), (.08, 1.85), (0, 1.87)], 10, (s * .99, 0, z))
+        # The name of it, on both sides.
+        p.plate("cream", round_rect(1.12, .42, .1), .05, (s * .645, 1.42, .5), (0, 90 * s, 0), .012)
+        _six_thousand(p, (s * .67, 1.42, .5), 90 * s)
+    # The pipe it blows the rest out of, up on the right (an owl sits there), with a horn's mouth.
+    p.tube("gold", [(.52, 1.9, .82), (.66, 2.3, 1.0), (.66, 2.95, 1.4), (.66, 3.12, 1.9)], [.1, .1, .12, .15], 12, 3)
+    p.lathe("gold_l", [(.14, 0), (.17, .1), (.27, .22), (.22, .2), (.1, .06)], 14, M=aim((.66, 3.11, 1.86), (.66, 3.17, 2.3)))
+    # A brass pipe down the other side, with its gauge.
+    p.tube("gold_d", [(-.5, 1.9, -.9), (-.76, 1.98, -.6), (-.78, 1.95, .1), (-.72, 1.8, .7), (-.6, 1.75, .9)], .055, 8, 3)
+    p.disc("gold", .15, .08, (-.8, 2.05, -.25), (0, 0, 90), 16)
+    p.disc("white", .12, .02, (-.875, 2.05, -.25), (0, 0, 90), 16)
+    p.beam("red", (-.9, 2.05, -.25), (-.9, 2.13, -.2), .02, .02, .004)
+    # THE HOSE: a neck of rings out of its face and down, to a wide brass mouth.
+    j = Part("Hose", (0, 1.6, -1.3), sharp=40)
+    neck = [(0, 1.6, -1.3), (0, 1.74, -1.56), (0, 1.6, -1.8), (0, 1.28, -1.9)]
+    j.tube("rubber_l", neck, [.27, .27, .28, .3], 14, 3)
+    for k, (y, z, a) in enumerate(((1.68, -1.42, -62), (1.74, -1.57, -95), (1.69, -1.71, -125), (1.57, -1.82, -145), (1.42, -1.88, -160))):
+        j.ring("red", .28, .05, (0, y, z), (a, 0, 0), 16, 6)
+    H = aim((0, 1.32, -1.86), (0, 1.0, -2.45))
+    j.lathe("gold", [(.3, 0), (.32, .1), (.44, .34), (.68, .56), (.76, .62), (.76, .68), (.7, .68)], 22, M=H)
+    j.lathe("cream", [(.77, .6), (.8, .64), (.77, .68)], 22, M=H)
+    j.lathe("rubber", [(.7, .67), (.5, .5), (.3, .26), (0, .2)], 22, M=H)
+    # The flywheels, one a side, with a red spoke to see them go by.
+    d = Part("Fly", (0, 1.45, -.44), sharp=40)
+    for s in (-1, 1):
+        d.ring("gold", .32, .045, (s * .78, 1.45, -.44), (0, 0, 90), 20, 6)
+        d.disc("red", .1, .12, (s * .72, 1.45, -.44), (0, 0, -90 * s), 10)
+        for k in range(4):
+            a = math.tau * k / 4
+            d.beam("red" if k == 0 else "cream", (s * .78, 1.45, -.44), (s * .78, 1.45 + math.cos(a) * .31, -.44 + math.sin(a) * .31), .06, .05, .01)
+    return [p, j, d, _wheel("WheelF", 1.0, .42, -.72, .42), _wheel("WheelB", 1.0, .56, .95, .56)]
 
 
 @model("imp_stump")

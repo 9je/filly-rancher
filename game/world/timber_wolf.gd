@@ -464,6 +464,47 @@ func led(dir: Vector3, speed: float, delta: float, turns := 9.0) -> void:
 	_go(delta)
 
 
+## Put exactly here, legs going at `speed`, `up` of it put together (0 a heap, 1 whole): for whoever moves it
+## themselves (char_games/mane_allgood.gd, where you are on its back).
+func posed(at: Vector3, turn: Vector3, speed: float, up: float, delta: float) -> void:
+	state = SEEK
+	_chase = 0.0
+	wake = up
+	_t += delta
+	global_position = at
+	rotation = turn
+	_speed = speed
+	_stride += delta * (2.5 + speed * 0.95) if speed > 0.1 else 0.0
+	_open = lerpf(_open, 1.0 if speed > 1.5 else 0.25, clampf(delta * 8.0, 0.0, 1.0))
+	_wag = lerpf(_wag, sin(_stride - 1.1) * clampf(speed / 5.0, 0.0, 1.0), clampf(delta * 9.0, 0.0, 1.0))
+	_all_of_it()
+	_pose()
+
+
+## Only its eyes, `open` 0 to 1: the rest of it is in the bush.
+func peep(at: Vector3, yaw: float, open: float) -> void:
+	global_position = at
+	rotation = Vector3(0, yaw, 0)
+	for id in ORDER:
+		(parts[id] as Node3D).visible = id == "Eyes" and open > 0.05
+	(parts["Eyes"] as Node3D).transform = Transform3D(Basis.from_scale(Vector3(1.35, 1.35 * open, 1.35)), Vector3(0, 0.95, 0))
+
+
+## Down on its belly in one piece, `k` of the way, its tail going.
+func lies_down(k: float, delta: float) -> void:
+	_t += delta
+	var down := _lying()
+	for id in ORDER:
+		(parts[id] as Node3D).transform = (_stand[id] as Transform3D).interpolate_with(down[id], k)
+	var tail: Node3D = parts["Tail"]
+	tail.transform = tail.transform * Transform3D(Basis(Vector3.UP, 0.5 * sin(_t * 11.0) * k), Vector3.ZERO)
+
+
+func _all_of_it() -> void:
+	for id in ORDER:
+		(parts[id] as Node3D).visible = true
+
+
 ## Two eyes in the heap, turned to whoever woke it. They open as it wakes, and blink.
 func _peek() -> Transform3D:
 	var yaw := 0.0

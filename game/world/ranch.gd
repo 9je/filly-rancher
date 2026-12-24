@@ -8898,6 +8898,9 @@ func _palace_step_point() -> Vector3:
 
 
 func _place_player(at: Vector3, yaw: float) -> void:
+	# (Off whatever she was riding: it would have her back on the next tick.)
+	if player.has_method("let_go"):
+		player.call("let_go")
 	player.global_position = at
 	player.velocity = Vector3.ZERO
 	if player.has_method("face"):

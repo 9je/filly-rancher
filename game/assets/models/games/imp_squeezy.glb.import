@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c2c41mfppenx1"
-path="res://.godot/imported/imp_nibbler.glb-2e0d828ac277f37f71aaa658ed5c6b0b.scn"
+uid="uid://bh3j4ecr2iex8"
+path="res://.godot/imported/imp_squeezy.glb-b0ecf072d7dc72b06d6619eda3479ae6.scn"
 
 [deps]
 
-source_file="res://assets/models/games/imp_nibbler.glb"
-dest_files=["res://.godot/imported/imp_nibbler.glb-2e0d828ac277f37f71aaa658ed5c6b0b.scn"]
+source_file="res://assets/models/games/imp_squeezy.glb"
+dest_files=["res://.godot/imported/imp_squeezy.glb-b0ecf072d7dc72b06d6619eda3479ae6.scn"]
 
 [params]
 

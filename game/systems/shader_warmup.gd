@@ -13,6 +13,7 @@ extends Node
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GamePropsScript := preload("res://world/game_props.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
+const TimberWolfScript := preload("res://world/timber_wolf.gd")
 const GuideTrailScript := preload("res://world/guide_trail.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
@@ -153,8 +154,9 @@ func _build() -> void:
 		holder.add_child(s)
 		i += 1
 	# The little pictures and sparkles that face you (people.gd's cue, the puffs, the stars), and
-	# the guide trail's own two looks.
-	var faces: Array[Material] = [GuideTrailScript._mote_material(), GuideTrailScript._beacon_material()]
+	# the guide trail's own two looks, and a timberwolf's eyes.
+	var faces: Array[Material] = [GuideTrailScript._mote_material(), GuideTrailScript._beacon_material(),
+		TimberWolfScript._eye_glow(), TimberWolfScript._halo_quad().material]
 	for mode in [BaseMaterial3D.BILLBOARD_ENABLED, BaseMaterial3D.BILLBOARD_PARTICLES]:
 		for alpha in [false, true]:
 			for kind in 3:

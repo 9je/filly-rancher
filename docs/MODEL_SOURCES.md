@@ -11,3 +11,5 @@ Drop zips in assets_raw/incoming. Convert .mdl with tools/convert_mdl.py; .bsp w
 - Stallions: deviantart.com/jimmythepony/art/SFM-revamped-More-Male-Ponies-model-Pack-1308209508
 - Rainbow Factory: deviantart srick91 409252846 is TF2 and HL2 parts, not worth it.
 - Not found yet: Appleloosa, beach, Everfree animals.
+
+Wanted since docs/CANON_AUDIT.md (2026-12-24; nothing looked for yet, no links): Flim and Flam (to sell the Mayor her Squeezy 6000), Smarty Pants, Winona, Gummy, Opalescence, Owlowiscious, Tom, a parasprite, a Breezie, a cockatrice, a cragadile, a fruit bat, Orthros, the bugbear, Steven Magnet.
