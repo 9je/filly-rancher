@@ -39,6 +39,8 @@ const POSES := {
 	&"stand": {},
 	&"low": {"off": Vector3(0, -1.0, 0.3), "body": Vector3(0.10, 0, 0), "neck": Vector3(-0.12, 0, 0)},
 	&"sniff": {"off": Vector3(0, -1.5, 0.6), "body": Vector3(0.24, 0, 0), "chest": Vector3(0.12, 0, 0), "neck": Vector3(0.42, 0, 0), "head": Vector3(-0.30, 0, 0)},
+	# Down to somepony small, and her nose clear of the stones.
+	&"nose": {"off": Vector3(0, -1.1, 0.5), "body": Vector3(0.18, 0, 0), "chest": Vector3(0.08, 0, 0), "neck": Vector3(0.30, 0, 0), "head": Vector3(-0.30, 0, 0)},
 	&"rear": {"off": Vector3(0, 1.0, -1.2), "body": Vector3(-0.92, 0, 0), "neck": Vector3(0.45, 0, 0), "head": Vector3(0.36, 0, 0),
 		"arms": [Vector3(3.2, 9.6, 2.6), Vector3(-3.2, 9.6, 2.6)], "hand": Vector3(-1.1, 0, 0)},
 	&"sit": {"off": Vector3(0, -0.55, 0), "body": Vector3(-0.98, 0, 0), "chest": Vector3(0.10, 0, 0), "neck": Vector3(0.50, 0, 0), "head": Vector3(0.42, 0, 0),

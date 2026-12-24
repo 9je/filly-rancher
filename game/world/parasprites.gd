@@ -4,7 +4,9 @@ extends Node3D
 ## The main thread writes the band's way into a small picture, half a metre at a time, and two numbers a frame.
 
 const GameProps := preload("res://world/game_props.gd")
-const COATS: Array[Color] = [Color("e8b04a"), Color("6fa8dc"), Color("8fc45a"), Color("e07a9a"), Color("a884d0"), Color("d8743c")]
+## The show's: blue, gold, pink, brown, lavender, orange. The eyes are green in every one of them.
+const COATS: Array[Color] = [Color("e9bf3c"), Color("3f9fe0"), Color("8d7464"), Color("f094b0"), Color("ab8fe0"), Color("ef9440")]
+const R := 0.165
 const STEP := 0.5
 const TRAIL := 512
 ## How the line is laid: so many abreast, a row every so far.
@@ -19,6 +21,7 @@ var joined := 0
 var _mm: MultiMesh
 var _mat: ShaderMaterial
 var _img: Image
+var _wings: ShaderMaterial
 var _tex: ImageTexture
 var _last := Vector3.INF
 var _written := 0
@@ -36,7 +39,7 @@ func set_out(places: Array[Dictionary]) -> void:
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_custom_data = true
-	_mm.mesh = one_mesh()
+	_mm.mesh = one_mesh().duplicate()
 	_mm.instance_count = n
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 14
@@ -51,73 +54,118 @@ func set_out(places: Array[Dictionary]) -> void:
 	_img = Image.create_empty(TRAIL, 1, false, Image.FORMAT_RGBF)
 	_tex = ImageTexture.create_from_image(_img)
 	_mat = material()
-	_mat.set_shader_parameter(&"trail", _tex)
-	_mat.set_shader_parameter(&"trail_n", float(TRAIL))
-	_mat.set_shader_parameter(&"step_m", STEP)
+	_wings = material("parasprites_wing")
+	_tell(&"trail", _tex)
+	_tell(&"trail_n", float(TRAIL))
+	_tell(&"step_m", STEP)
 	var mmi := MultiMeshInstance3D.new()
+	_mm.mesh.surface_set_material(0, _mat)
+	_mm.mesh.surface_set_material(1, _wings)
 	mmi.multimesh = _mm
-	mmi.material_override = _mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
 	add_child(mmi)
 
 
-static func material() -> ShaderMaterial:
+func _tell(what: StringName, v: Variant) -> void:
+	_mat.set_shader_parameter(what, v)
+	_wings.set_shader_parameter(what, v)
+
+
+static func material(which := "parasprites") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.resource_name = "parasprites"
-	m.shader = load("res://shaders/parasprites.gdshader")
-	m.set_shader_parameter(&"pal", load(GameProps.DIR + "palette.png"))
+	m.resource_name = which
+	m.shader = load("res://shaders/%s.gdshader" % which)
 	m.set_shader_parameter(&"coats", PackedColorArray(COATS))
 	return m
 
 
-## The far model as one surface. Red of its vertex color: 0 its own picture, then coat, light, dark (thirds);
-## green: how much of a wing it is.
+## One by itself, `i` of its colors: .34 across, front +z, its origin in its middle.
+static func one(i: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = one_mesh()
+	var m := ShaderMaterial.new()
+	m.resource_name = "parasprite"
+	m.shader = load("res://shaders/parasprite.gdshader")
+	m.set_shader_parameter(&"coat", COATS[i % COATS.size()])
+	mi.set_surface_override_material(0, m)
+	var w := ShaderMaterial.new()
+	w.shader = load("res://shaders/parasprite_wing.gdshader")
+	mi.set_surface_override_material(1, w)
+	return mi
+
+
+static var _mesh: ArrayMesh = null
+
+
+## The animal, from the show's pictures of it (owner 2026-12-24: "those models look really bad": it was a ball of ten
+## sides with slabs on). Surface 0: the ball and four thin legs (red of the color: 0 ball, 1 leg), its face painted by
+## shaders/parasprite_look.gdshaderinc. Surface 1: four wings as long as it is wide.
 static func one_mesh() -> ArrayMesh:
-	var src := (load(GameProps.DIR + "sw_sprite_far.glb") as PackedScene).instantiate() as Node3D
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var u := PackedVector2Array()
-	var c := PackedColorArray()
-	var x := PackedInt32Array()
-	for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
-		var to := Transform3D.IDENTITY
-		var up: Node = mi
-		while up != src and up is Node3D:
-			to = (up as Node3D).transform * to
-			up = up.get_parent()
-		var wing := 1.0 if String(mi.name).begins_with("Wing") else 0.0
-		for s in mi.mesh.get_surface_count():
-			var a := mi.mesh.surface_get_arrays(s)
-			var kind: float = {"m_tint": 1.0, "m_tint_l": 2.0, "m_tint_d": 3.0}.get(mi.mesh.surface_get_material(s).resource_name, 0.0)
-			var base := v.size()
-			var av: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			var an: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			var uv: Variant = a[Mesh.ARRAY_TEX_UV]
-			for i in av.size():
-				v.append(to * av[i])
-				n.append((to.basis * an[i]).normalized())
-				u.append((uv as PackedVector2Array)[i] if uv != null else Vector2.ZERO)
-				c.append(Color(kind / 3.0, wing, 0))
-			for i: int in a[Mesh.ARRAY_INDEX]:
-				x.append(base + i)
-	src.free()
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = v
-	out[Mesh.ARRAY_NORMAL] = n
-	out[Mesh.ARRAY_TEX_UV] = u
-	out[Mesh.ARRAY_COLOR] = c
-	out[Mesh.ARRAY_INDEX] = x
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-	return m
+	if _mesh != null:
+		return _mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ball(st, Transform3D(Basis.from_scale(Vector3.ONE * R), Vector3.ZERO), 26, 16, 0.0)
+	for k in 4:
+		var x := (k - 1.5) * 0.034
+		var lean := Basis(Vector3(0, 0, 1), (k - 1.5) * 0.24) * Basis(Vector3(1, 0, 0), 0.25 if k % 2 == 0 else -0.05)
+		_ball(st, Transform3D(lean * Basis.from_scale(Vector3(0.011, 0.040, 0.011)), Vector3(x * 1.35, -R - 0.022, 0.012)), 6, 6, 1.0)
+	_mesh = st.commit()
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s: float in [-1.0, 1.0]:
+		_wing(st, Vector3(0.050 * s, 0.075, -0.115), Vector3(0.265 * s, 0.275, -0.03), 0.088, s)
+		_wing(st, Vector3(0.070 * s, 0.035, -0.125), Vector3(0.330 * s, 0.035, -0.03), 0.062, s)
+	st.commit(_mesh)
+	return _mesh
+
+
+static func _ball(st: SurfaceTool, at: Transform3D, around: int, up: int, kind: float) -> void:
+	var turn := at.basis.inverse().transposed()
+	var on := func(i: int, j: int) -> Vector3:
+		var a := TAU * i / around
+		var b := PI * j / up
+		return Vector3(sin(b) * sin(a), cos(b), sin(b) * cos(a))
+	st.set_color(Color(kind, 0, 0))
+	for j in up:
+		for i in around:
+			var q: Array[Vector3] = [on.call(i, j), on.call(i + 1, j), on.call(i + 1, j + 1), on.call(i, j + 1)]
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				if (j == 0 and t[1] == 1) or (j == up - 1 and t[1] == 2):
+					continue
+				for k: int in t:
+					st.set_normal((turn * q[k]).normalized())
+					st.set_uv(Vector2.ZERO)
+					st.add_vertex(at * q[k])
+
+
+## A leaf of gauze from `root` out along `along`, narrow at its root and round at its end.
+static func _wing(st: SurfaceTool, root: Vector3, along: Vector3, wide: float, s: float) -> void:
+	var side := Vector3(-along.y, along.x, 0).normalized() * wide * s
+	var n := along.cross(side).normalized()
+	st.set_color(Color(0, 1, 0))
+	const N := 12
+	for i in N:
+		var p: Array[Vector3] = []
+		var u: Array[Vector2] = []
+		for k: int in [i, i + 1]:
+			# (Closer together at the ends, where it is round.)
+			var t := 0.5 - 0.5 * cos(PI * k / N)
+			var fat := pow(maxf(sin(PI * pow(t, 1.35)), 0.0), 0.55)
+			for e: float in [-1.0, 1.0]:
+				p.append(root + along * t + side * fat * e)
+				u.append(Vector2(t, e * fat))
+		for k: int in [0, 1, 2, 1, 3, 2]:
+			st.set_normal(n)
+			st.set_uv(u[k])
+			st.add_vertex(p[k])
 
 
 ## The band is here now (its hooves), on this beat.
 ## Nobody flies between the lens and `at`. (Vector3.INF: nowhere.)
 func make_way(at: Vector3) -> void:
-	_mat.set_shader_parameter(&"you", Vector4(at.x, at.y, at.z, 1.0) if at != Vector3.INF else Vector4.ZERO)
+	_tell(&"you", Vector4(at.x, at.y, at.z, 1.0) if at != Vector3.INF else Vector4.ZERO)
 
 
 func march(at: Vector3, beat: float) -> void:
@@ -137,8 +185,8 @@ func march(at: Vector3, beat: float) -> void:
 			_put(_written, at)
 		_put(i + 1, at)
 		_tex.update(_img)
-	_mat.set_shader_parameter(&"lead", lead)
-	_mat.set_shader_parameter(&"beat", beat)
+	_tell(&"lead", lead)
+	_tell(&"beat", beat)
 
 
 func _put(i: int, at: Vector3) -> void:
@@ -203,10 +251,10 @@ func tail() -> float:
 
 
 func fray(k: float) -> void:
-	_mat.set_shader_parameter(&"fray", k)
+	_tell(&"fray", k)
 
 
 func up_and_away(secs: float) -> Tween:
 	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void: _mat.set_shader_parameter(&"gone", k), 0.0, 1.0, secs)
+	tw.tween_method(func(k: float) -> void: _tell(&"gone", k), 0.0, 1.0, secs)
 	return tw

@@ -266,6 +266,9 @@ func tick(pony: Node3D, dist: float) -> void:
 	if to.length() > 0.5 and _facing(to.normalized()) < CanonSpots.TRIGGER_FACING:
 		return
 	var r := _ranch()
+	# (Not while a story has you walking past her: the parade.)
+	if r != null and r.has_method("mid_story") and bool(r.call("mid_story")):
+		return
 	var beam: Node = player.call("get_magic_beam") if player.has_method("get_magic_beam") else null
 	if beam != null and not bool(beam.call("has_follow_room")):
 		if not _full_said and r != null and r.has_method("_toast"):

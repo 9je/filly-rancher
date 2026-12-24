@@ -623,7 +623,7 @@ func _reveal() -> Array:
 			"as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				var at := _g(Vector2(-22.4, -32.2))
-				_bear.stand_at(at, atan2(you.x - at.x, you.z - at.z), &"sniff")
+				_bear.stand_at(at, atan2(you.x - at.x, you.z - at.z), &"nose")
 				_bear.jaw = 0.0
 				_bear.look_to(you + Vector3(0, 5.0, 0))
 				play.clip(&"cower")

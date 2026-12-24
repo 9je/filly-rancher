@@ -230,8 +230,7 @@ func _lay_hat() -> void:
 	_root.add_child(hat)
 	hat.global_position = at + Vector3(0, 0.3, 0)
 	hat.rotation.x = PI
-	var s := GameProps.make(&"sw_sprite")
-	GameProps.tint(s, Parasprites.COATS[1])
+	var s := Parasprites.one(1)
 	_root.add_child(s)
 	s.global_position = at + Vector3(0, 0.3, 0)
 	s.rotation.z = 0.35
@@ -595,8 +594,7 @@ func _finish() -> void:
 			leaf.rotation.y = e[1]
 	var last: Array[Node3D] = []
 	for i in 5:
-		var s := GameProps.make(&"sw_sprite")
-		GameProps.tint(s, Parasprites.COATS[i])
+		var s := Parasprites.one(i)
 		_root.add_child(s)
 		s.global_position = at + Vector3(-1.0 + 0.5 * i, 1.0 + 0.2 * (i % 2), -1.0)
 		s.visible = false
