@@ -356,3 +356,10 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Fixed: Angel missing at the Everfree bridge left that story stuck if she found the tunnel without him.
 - The arch at the beach does not trap her (scenes/test/arch_lanes_probe.gd); the old "stuck" was the bot. Cloudsdale's geyser is still only assumed to be the bot.
 - Update proven: the exported v0.1.3 Linux build took 0.1.4 from a local server and restarted into it. Its restart drops --headless and opens a real window: kill it after a test.
+
+## 2026-12-23 22:15 -- v0.1.5 (the new-day hitch)
+- Three causes, all measured. (1) About 30 story ticks ran in one frame of `_v1_tick`: they now take turns, 3 ms a drawn frame (`_story_turns`). (2) Materials only one or two story sets use (the tunnel's inside, the letters) had their shaders compiled the dawn they first stood up: shader_warmup.gd `_odd_ones` draws them behind the loading screen. (3) Octavia and Derpy were built on the spot if you were beside their stage on its first morning: they are waited for (`StageActor.may_stand`).
+- place_hitch.gd `--place=apple`, the day change: 200 ms on v0.1.4's code, then no frame over 45 ms. phase_lag.gd `--part=dawns` (new: the dawns of days 3 to 8 lived through; `--short` for three): worst dawn frame of days 4 and 5 was 75 and 78 ms, then 31.
+- Left: one frame of about 30 ms at each dawn (the gray pony is rebuilt, the depot's sign changes). Not measured: a slower PC.
+- A new StandardMaterial3D look in a story belongs in `_odd_ones` too.
+- Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.

@@ -11979,6 +11979,73 @@ func _migrate_intro_flags() -> void:
 	story.set_flag("_v1")
 
 
+## THE STORIES TAKE TURNS (lag 1A, 2026-12-23). Two dozen of them looked at the clock in one and the same
+## frame, so on the dawn of Days 3 to 5 all that were due stood their things up in it: 40 to 78 ms. Now a
+## round is spread over the drawn frames, this much of each; one always goes. A round is still begun every
+## 0.4 s at most, in this order.
+const TURN_MS := 3.0
+const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
+	&"cloudsdale", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
+	&"rainbow_run", &"first_sight", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
+	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"heist_board"]
+var _turns: Array[StringName] = []
+var _turn_frame := -1
+
+
+func _story_turns() -> void:
+	if _turns.is_empty() or _turn_frame == Engine.get_process_frames():
+		return
+	_turn_frame = Engine.get_process_frames()
+	var t0 := Time.get_ticks_usec()
+	while not _turns.is_empty():
+		if not _interactive or _world == null or in_factory() or late_cart() == null:
+			_turns.clear()
+			return
+		var id: StringName = _turns.pop_front()
+		var c := Time.get_ticks_usec()
+		_story_turn(id)
+		if Time.get_ticks_usec() - c > 4000:
+			BootClock.lap("turn %s" % id, c)
+		if Time.get_ticks_usec() - t0 > TURN_MS * 1000.0:
+			return
+
+
+func _story_turn(id: StringName) -> void:
+	var phase := _world.phase()
+	var day := _world.cycle_index()
+	match id:
+		&"late_cart":
+			_late_cart.call("tick", phase == WorldStateScript.Phase.NIGHT, day)
+		&"under_roof":
+			var barn := get_node_or_null(^"Buildings/Barn") as Building
+			if barn != null and sky_rig != null and player != null:
+				sky_rig.call("set_under_roof", barn.contains_point(player.global_position) or _caves != null and bool(_caves.get("inside")))
+		&"deep_everfree", &"crystal_caves", &"tide_beach":
+			var place: Node3D = call(id)
+			if place != null:
+				place.get("story").call("tick", phase, day)
+		&"gray_valley":
+			if gray_valley() != null:
+				_gray_valley.call("tick")
+		&"gold_ranch":
+			if gold_ranch() != null:
+				_gold.call("tick", phase)
+		&"spike_hoard":
+			if spike_hoard() != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
+				_spike_hoard.call("tick", phase, day)
+		_:
+			var tale: Node = null
+			if id.begins_with("kept_"):
+				var k := int(String(id).trim_prefix("kept_"))
+				var all := kept_stories()
+				tale = all[k] if k < all.size() else null
+			else:
+				tale = call(id)
+			if tale != null:
+				tale.call("tick", phase, day)
+
+
 func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
@@ -11988,65 +12055,14 @@ func _v1_tick(delta: float) -> void:
 	_tick_shut_ponies(delta)
 	_tumble_intro()
 	_novelty_region()
+	_story_turns()
 	_tip_t -= delta
 	if _tip_t > 0.0:
 		return
 	_tip_t = 0.4
-	if _interactive and _world != null and not in_factory() and late_cart() != null:
-		_late_cart.call("tick", _world.phase() == WorldStateScript.Phase.NIGHT, _world.cycle_index())
-		if vanishing_cabinet() != null:
-			_cabinet.call("tick", _world.phase(), _world.cycle_index())
-		if deep_everfree() != null:
-			_deep.get("story").call("tick", _world.phase(), _world.cycle_index())
-		if appleloosa() != null:
-			_apple.call("tick", _world.phase(), _world.cycle_index())
-		if cloudsdale() != null:
-			_cloud.call("tick", _world.phase(), _world.cycle_index())
-		if crystal_caves() != null:
-			_caves.get("story").call("tick", _world.phase(), _world.cycle_index())
-		if tide_beach() != null:
-			_beach.get("story").call("tick", _world.phase(), _world.cycle_index())
-		if strays() != null:
-			_strays.call("tick", _world.phase(), _world.cycle_index())
-		if recital() != null:
-			_recital.call("tick", _world.phase(), _world.cycle_index())
-		if mail_round() != null:
-			_mail_round.call("tick", _world.phase(), _world.cycle_index())
-		if spike_hoard() != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
-			_spike_hoard.call("tick", _world.phase(), _world.cycle_index())
-		if rainbow_run() != null:
-			_rainbow_run.call("tick", _world.phase(), _world.cycle_index())
-		if first_sight() != null:
-			_first_sight.call("tick", _world.phase(), _world.cycle_index())
-		if gray_valley() != null:
-			_gray_valley.call("tick")
-		if gold_ranch() != null:
-			_gold.call("tick", _world.phase())
-		if runaway() != null:
-			_runaway.call("tick", _world.phase(), _world.cycle_index())
-		if tumble_tag() != null:
-			_tumble_tag.call("tick", _world.phase(), _world.cycle_index())
-		if last_one() != null:
-			_last_one.call("tick", _world.phase(), _world.cycle_index())
-		if trixie_show() != null:
-			_show.call("tick", _world.phase(), _world.cycle_index())
-		if dead_letters() != null:
-			_dead.call("tick", _world.phase(), _world.cycle_index())
-		if twitchy_tail() != null:
-			_twitchy.call("tick", _world.phase(), _world.cycle_index())
-		for k in kept_stories():
-			k.call("tick", _world.phase(), _world.cycle_index())
-		if sour_note() != null:
-			_sour.call("tick", _world.phase(), _world.cycle_index())
-		if sick_barn() != null:
-			_sick_barn.call("tick", _world.phase(), _world.cycle_index())
-		if open_house() != null:
-			_open_house.call("tick", _world.phase(), _world.cycle_index())
-		var barn := get_node_or_null(^"Buildings/Barn") as Building
-		if barn != null and sky_rig != null and player != null:
-			sky_rig.call("set_under_roof", barn.contains_point(player.global_position) or _caves != null and bool(_caves.get("inside")))
-		if heist_board() != null:
-			_heist.call("tick", _world.phase(), _world.cycle_index())
+	# A round of the stories, a few a frame (_story_turns). One still under way is left to finish.
+	if _turns.is_empty():
+		_turns.assign(STORY_TURNS)
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()

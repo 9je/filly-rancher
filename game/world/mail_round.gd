@@ -231,7 +231,8 @@ func tick(phase: int, day: int) -> void:
 	if state == CLOSED and not _alone and far < CAST_FROM + 30.0:
 		StageActor.at_hand(HER)
 	if _open() and far < CAST_FROM:
-		if state == CLOSED:
+		# Never before her body is ready (the first morning, if you wake up beside it: 65 ms).
+		if state == CLOSED and (_alone or StageActor.may_stand(HER)):
 			_call_cast()
 	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 30.0 or _phase == WorldStateScript.Phase.NIGHT and far > 16.0)):
 		_send_home()

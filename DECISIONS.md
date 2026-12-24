@@ -1482,3 +1482,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The Day 4 cart waits until a dawn after she has sent her first pony; before that it stood empty.
 - New places share 6 ms of building per drawn frame (world/piece_pace.gd). Story ponies near the player are put together ahead on other threads, at the cost of holding a body in memory until she is used.
 - Dash's last day: the smoke is soft, in three colors, and never in the lens. The pink on her was only ever on her eyelids, so it is gone.
+- 2026-12-23: The new-day hitch ships by itself as v0.1.5 on base 0.1.3. A story now looks at the clock a few frames later than its neighbor (a round starts every 0.4 s as before, in the same order), and a pony whose body is not ready appears a moment late instead of stopping the game.
