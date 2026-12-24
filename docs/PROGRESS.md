@@ -372,7 +372,11 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
 
-## 2026-12-24 13:20 RESUME HERE
+## 2026-12-24 17:15 RESUME HERE -- v0.1.8 IS OUT
+- v0.1.8 is live (update server and GitHub). It has the fix for the freeze on a first start (systems/reader.gd). Checked: suite, release gate, first start, six first starts on real Windows with empty caches.
+- NEXT UPDATE, all on branch wt-wind (.worktrees/hurricane), which holds wt-rainboom, wt-swarm and core-loop: the parasprite parade (Day 14), the Ursa (Day 12), Hurricane Fluttershy (Day 16), the Sonic Rainboom (Day 17). Still to do: film the parade, the Ursa and the hurricane on the GPU and fix what shows; the Rainboom's films with Dash or Rarity gone; voices for all of them.
+
+## 2026-12-24 13:20
 - Live: v0.1.7. core-loop holds v0.1.8 (local, not pushed; push before midnight 12-25). The owner plays Roblox: everything through tools/quiet.sh, no GPU. What waits for the GPU, in order, with commands: scratchpad/WHEN_FREE.md.
 - Merged since 11:00: the pump (docs/PUMP.md), canon (timberwolf, Cider Squeezy, docs/CANON_AUDIT.md), the endless wait for a pony's body, Fluttershy's bunnies.
 - Whole suite on that tree: 359 pass; 3 failed and are fixed and pass by themselves (gala_story put ponies away the old way; the pump's burp too loud; a test player who never walked up to Trixie).
