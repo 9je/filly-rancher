@@ -72,6 +72,8 @@ func want() -> float:
 	var jobs := 0
 	for j: String in ["key", "hole", "lantern", "cake", "cello", "cloud"]:
 		jobs += int(bool(_story().call("has_flag", "heist_" + j)))
+	# (An evening tipped over the valley instead of poured across the sky: cloud_vat.gd.)
+	jobs += int(bool(_story().call("has_flag", "cloud_tipped")))
 	return gone * left_after(jobs, bool(_story().call("has_flag", "heist_end")))
 
 
