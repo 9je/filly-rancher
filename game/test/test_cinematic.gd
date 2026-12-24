@@ -173,3 +173,22 @@ func test_you_come_back_for_the_next_shot_and_after() -> void:
 	], {"host": world, "freeze": [p]})
 	assert_eq(seen, [false, true, false], "in the way; of you; somepony standing in you")
 	assert_true(body.visible, "and back when it is over")
+
+
+func test_the_display_a_card_gives_back_in_the_middle_waits_for_the_end() -> void:
+	var world := _scene()
+	var hud := CanvasLayer.new()
+	hud.name = "HUD"
+	world.add_child(hud)
+	var purse := Label.new()
+	hud.add_child(purse)
+	hud.visible = false
+	var during := []
+	get_tree().create_timer(0.15).timeout.connect(func() -> void: hud.visible = true)
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: during.append(hud.visible or purse.is_visible_in_tree()))
+	await Cinematic.shared(get_tree()).play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 0.6}], {"host": world})
+	assert_eq(during, [false], "not over the picture")
+	assert_true(hud.visible, "and there again after")
+	hud.visible = false
+	hud.visible = true
+	assert_true(hud.visible, "and nobody minds it any more")

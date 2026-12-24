@@ -606,16 +606,37 @@ func _hide_layers() -> void:
 	_hidden_layers.clear()
 	for n: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		var l := n as CanvasLayer
+		# (A card had it hidden as the scene began, and gave it back in the middle: purse and jar over Rarity's face.)
+		if l.name == &"HUD" and l != self and not l.visibility_changed.is_connected(_hud_back):
+			l.visibility_changed.connect(_hud_back.bind(l))
 		if l != self and l.visible and l.layer < layer:
 			l.visible = false
 			_hidden_layers.append(l)
 
 
+## Somebody shows the game's own display again while a scene plays: not till it is over.
+func _hud_back(l: CanvasLayer) -> void:
+	if playing and l.visible and _camera != null:
+		if not _hidden_layers.has(l):
+			_hidden_layers.append(l)
+		# (After this, not in it: the engine tells the layer first and what is on it second, and that is what shows.)
+		_away_again.call_deferred(l)
+
+
+func _away_again(l: Variant) -> void:
+	if is_instance_valid(l) and playing and _camera != null:
+		(l as CanvasLayer).visible = false
+
+
 func _show_layers() -> void:
-	for l: CanvasLayer in _hidden_layers:
-		if is_instance_valid(l):
-			l.visible = true
+	# (Taken out first: showing one tells _hud_back.)
+	var back := _hidden_layers.duplicate()
 	_hidden_layers.clear()
+	for l: Variant in back:
+		if is_instance_valid(l):
+			if (l as CanvasLayer).visibility_changed.is_connected(_hud_back):
+				(l as CanvasLayer).visibility_changed.disconnect(_hud_back)
+			(l as CanvasLayer).visible = true
 
 
 ## A player caught at a run was held for the whole scene on that frame, a hind leg in the air
