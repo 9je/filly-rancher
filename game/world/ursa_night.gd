@@ -17,6 +17,7 @@ extends Node3D
 
 const PlayScript := preload("res://world/ursa_play.gd")
 const Bear := preload("res://world/ursa_bear.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Calendar := preload("res://systems/story_calendar.gd")
@@ -66,6 +67,8 @@ var _laid := ""
 var _stage: Node3D
 var _cues: Node3D
 var _bear: Bear
+var _bear_asked := false
+var _bear_file: Resource
 var _mother: Bear
 var _tank: Node3D
 var _carry := false
@@ -212,11 +215,20 @@ func tick(phase: int, day: int) -> void:
 				_home()
 
 
+## Long before she is wanted: read on another thread, once, and kept.
+func _read_bear() -> void:
+	if _bear_file != null:
+		return
+	if not _bear_asked:
+		_bear_asked = ReaderScript.ask(Bear.MODEL) == OK
+	elif ReaderScript.status(Bear.MODEL) == ResourceLoader.THREAD_LOAD_LOADED:
+		_bear_file = ReaderScript.take(Bear.MODEL)
+
+
 func _begin() -> void:
 	if _on_now(_day):
 		if _phase in [DAY, DUSK]:
-			# Long before she is wanted: read on another thread.
-			ResourceLoader.load_threaded_request(Bear.MODEL)
+			_read_bear()
 		if _phase == DUSK and not _flag("ursa_boast") and _far(STAGE) < 70.0:
 			_set_stage()
 		elif _phase == NIGHT and not _missed and calls_tonight(_day) and _left_of_night() > LONG and ranch.call("scene_free"):
