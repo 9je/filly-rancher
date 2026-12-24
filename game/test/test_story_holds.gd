@@ -144,3 +144,14 @@ func test_those_they_take_are_written_down_till_you_have_seen_them_go() -> void:
 	assert_eq(Led.card(["Lyra", "Bon Bon"]), "Color was short. They took Lyra and 1 more.")
 	assert_lt(Led.WHY.length(), 33)
 	assert_lt(Led.HERS.length(), 33)
+
+
+func test_one_friend_a_morning() -> void:
+	var held: Array = []
+	for r: Array in [[4.0, "octavia"], [9.0, "derpyhooves"], [2.0, "trixie"]]:
+		var i := PonyInstance.new()
+		i.data_id = StringName(r[1])
+		held.append([r[0], i, null])
+	var left: Array = (load("res://world/ranch.gd") as Script).call("one_with_a_name", held)
+	assert_eq(left.size(), 1)
+	assert_eq((left[0][1] as PonyInstance).data_id, &"derpyhooves")

@@ -67,12 +67,12 @@ static func unfinished(story: Object, gone: Callable) -> Array[StringName]:
 	return out
 
 
-## The morning's one, once a day: "" for none. `may(id)`: she can be there at all (you know her).
+## The day's one, once a day: "" for none. `may(id)`: she can be there at all (you know her).
 static func new_day(story: Object, day: int, may: Callable, gone: Callable) -> StringName:
 	if int(story.call("get_var", "cal_day", NOT_YET)) == day:
 		return &""
-	story.call("set_var", "cal_day", day)
 	if unfinished(story, gone).size() >= PLENTY:
+		story.call("set_var", "cal_day", day)
 		return &""
 	for s in ORDER:
 		if day < int(s.day) or is_open(story, s.id) or not bool(may.call(s.id)):
@@ -85,7 +85,9 @@ static func new_day(story: Object, day: int, may: Callable, gone: Callable) -> S
 		if bool(gone.call(s.id)):
 			# What is left of it stands there; it is nopony's turn, so the next has the morning.
 			continue
+		story.call("set_var", "cal_day", day)
 		return s.id
+	# Nopony yet: whoever you meet later today may still have it.
 	return &""
 
 

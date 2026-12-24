@@ -64,6 +64,14 @@ func test_somepony_you_have_not_met_does_not_take_the_morning() -> void:
 	assert_eq(Cal.new_day(st, 3, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
 
 
+func test_met_at_noon_begins_that_day_and_still_only_one() -> void:
+	var st := Story.new()
+	assert_eq(Cal.new_day(st, 1, no, no), &"", "you know nopony yet")
+	assert_eq(Cal.new_day(st, 1, yes, no), &"strays")
+	st.set_flag("stray_down")
+	assert_eq(Cal.new_day(st, 1, yes, no), &"")
+
+
 func test_two_new_things_are_enough_for_a_day() -> void:
 	var st := Story.new()
 	st.set_var(Cal.key(&"recital"), 6)

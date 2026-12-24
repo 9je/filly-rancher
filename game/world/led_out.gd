@@ -87,7 +87,8 @@ func _show(q: Array) -> void:
 		him.global_position = _g(a.lerp(b, from) + way * 2.6)
 		him.create_tween().tween_property(him, "global_position", _g(a.lerp(b, to) + way * 2.6), secs)
 	await cin.play([
-		{"from": _g(eye + way * 3.0, 1.5), "to": _g(eye + way * 2.6, 1.45), "look": _g(a + way * 2.0, 1.1), "time": 4.2, "fov": 44.0,
+		# From the road they come down: beside it is the corner of a house.
+		{"from": _g(a.lerp(b, 0.8) + out * 0.9, 1.5), "to": _g(a.lerp(b, 0.76) + out * 0.8, 1.45), "look": _g(a + way * 3.0, 1.1), "time": 4.2, "fov": 40.0,
 			"call": func() -> void:
 				walk.call(0.0, 0.34, 4.2)
 				get_tree().create_timer(0.8).timeout.connect(func() -> void:

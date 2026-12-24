@@ -13625,6 +13625,7 @@ func collectors_take_owed(owed: float) -> Array[String]:
 			# (Who walked out and is on Spike's side pays in color stock, and then in bits: never a friend.)
 			if not is_racing(inst.uid) and (inst.is_stock() or not on_the_heist()):
 				held.append([PonyYieldScript.of(inst), inst, pen])
+	held = one_with_a_name(held)
 	var got := 0.0
 	for i: int in pick_owed(held.map(func(h: Array) -> float: return float(h[0])), owed):
 		var h: Array = held[i]
@@ -13639,8 +13640,8 @@ func collectors_take_owed(owed: float) -> Array[String]:
 		else:
 			named.append(inst.display_name())
 			LedOutScript.add(_game_state.story, inst.data_id)
-	if on_the_heist() and got < owed and _economy != null:
-		var bits := mini(int(ceilf((owed - got) * BITS_PER_COLOR)), _economy.bits)
+	if got < owed and _economy != null:
+		var bits := mini(int(ceilf((owed - got) * BITS_PER_COLOR)), _economy.bits / 2)
 		if bits > 0:
 			_economy.spend(bits)
 			_toast("Color was short: -%d bits" % bits)
@@ -13658,7 +13659,7 @@ func collectors_take_owed(owed: float) -> Array[String]:
 
 ## THOSE THEY TAKE BY NAME ARE SEEN GOING (world/led_out.gd).
 const LedOutScript := preload("res://world/led_out.gd")
-## What a point of color is worth to them where there is nopony they may take.
+## What a point of color is worth to them where there is nopony they may take; never more than half your purse.
 const BITS_PER_COLOR := 25
 var _led_out: Node3D = null
 
@@ -13674,6 +13675,21 @@ func led_out() -> Node3D:
 ## You walked out, and Spike's board is up.
 func on_the_heist() -> bool:
 	return _game_state != null and str(_game_state.story.get_var("reveal_route", "")) == "heist" and int(_game_state.story.get_var("heist_day", -1)) >= 0
+
+
+## ONE WITH A NAME A MORNING (calendar, 2026-12-24): somepony who sent few lost five friends in one night, and everypony
+## she won by the next. Color stock as before, then one friend, whom you see go; what is still short is paid in bits.
+static func one_with_a_name(held: Array) -> Array:
+	var best: Array = []
+	var out: Array = []
+	for h: Array in held:
+		if (h[1] as PonyInstance).is_stock():
+			out.append(h)
+		elif best.is_empty() or float(h[0]) > float(best[0]):
+			best = h
+	if not best.is_empty():
+		out.append(best)
+	return out
 
 
 ## Which of `yields` (by index) the Collectors take to cover `owed`: the highest first, until
@@ -14276,6 +14292,22 @@ func _explain_once(words: String) -> void:
 	_toast(String(e["text"]))
 
 
+## WHO AND WHERE, SAID ONCE (owner 2026-12-24: "none of it's clear"). The card stays hidden (owner 2026-12-18: "not
+## in a quest line"), so a story's step was a trail to nopony knew what. When it becomes the thing to do it is said,
+## one line, once a day; the day's work (find, walk her home, a gate) is not.
+const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist"]
+var _said_steps := {}
+
+
+func _say_step(o: Dictionary) -> void:
+	var words := String(o.get("words", ""))
+	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping \
+			or int(_said_steps.get(words, -1)) == _world.cycle_index():
+		return
+	_said_steps[words] = _world.cycle_index()
+	_toast(words)
+
+
 ## The pony Tumble last pointed out, while she is still out there to be found (Happenings).
 func _guide_sighting() -> Node3D:
 	if happenings == null:
@@ -14445,6 +14477,7 @@ func _update_guide(delta: float) -> void:
 			# the trail and the ponies themselves; the card stays hidden.
 			card.call("show_objective", {}, d)
 			_explain_once(String(o.get("words", "")))
+			_say_step(o)
 	var target := guide_target()
 	_guide_trail.point(player.global_position,
 		walkable_aim(player.global_position, target.global_position) if target != null else Vector3.INF)
