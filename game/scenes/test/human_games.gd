@@ -3,6 +3,7 @@ extends SceneTree
 ## encounters.gd), the herd is about, and she stands where the game would put her.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/human_games.gd
 ##     -- [--ponies=a,b] [--part=0/2] [--spots=3] [--skills=new,usual,good] [--limit=110] [--tier=1] [--trace=1]
+##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Human := preload("res://scenes/test/human_player.gd")
@@ -113,6 +114,12 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		if p.call("get_data") != null and p.call("get_data").id == _data(id).id or p.global_position.distance_to(at) < (45.0 if enc.call("has_char_game", p) else 5.0):
 			sp.call("forget", p)
 			p.queue_free()
+	# One of each, wherever she is: whoever stands somewhere as her (the player's own Twilight too) lends the name.
+	for p in get_nodes_in_group(&"pony_body"):
+		if p.has_method("get_data") and p.call("get_data") != null and p.call("get_data").id == _data(id).id:
+			print("HUMAN_ALSO ", id, " ", p.get_path())
+	sp.set("owned_ids", Callable())
+	sp.set("gone_ids", Callable())
 	await process_frame
 	await process_frame
 	var pony: CharacterBody3D = sp.call("spawn_guest", _data(id), {}, at + Vector3(0, 0.05, 0))
@@ -157,6 +164,7 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	var limit := float(args.get("limit", "110"))
 	t = 0.0
 	var tr := 0.0
+	var shot_at := 0.6
 	var why := ""
 	while t < limit + 25.0 and (g.phase == &"show" or g.play_t < limit):
 		await physics_frame
@@ -196,6 +204,12 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		if g.won:
 			h._tally(g.play_t)
 			break
+		if args.has("shots") and g.phase != &"show" and g.play_t >= shot_at:
+			shot_at = g.play_t + float(args.get("every", "2"))
+			await RenderingServer.frame_post_draw
+			var img := root.get_texture().get_image()
+			img.resize(640, 360)
+			img.save_jpg("%s/%s_%03d.jpg" % [args.shots, id, int(g.play_t * 10.0)], 0.88)
 		if args.has("trace") and t > tr:
 			tr += 0.5
 			var b: Dictionary = g.bot(true)

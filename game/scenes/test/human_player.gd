@@ -477,7 +477,7 @@ func drawn_on(a: Vector3, b: Vector3) -> String:
 			return "the ground"
 	if is_instance_valid(game):
 		for m: MeshInstance3D in game.find_children("*", "MeshInstance3D", true, false):
-			if m.mesh == null or not m.is_visible_in_tree() or m.skin != null:
+			if m.mesh == null or not m.is_visible_in_tree() or m.skin != null or m.mesh is SphereMesh:  # (a shield: you see through it)
 				continue
 			if not (m.global_transform * m.mesh.get_aabb()).intersects_segment(a, b):
 				continue
