@@ -372,7 +372,14 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
 
-## 2026-12-24 11:00 RESUME HERE
+## 2026-12-24 13:20 RESUME HERE
+- Live: v0.1.7. core-loop holds v0.1.8 (local, not pushed; push before midnight 12-25). The owner plays Roblox: everything through tools/quiet.sh, no GPU. What waits for the GPU, in order, with commands: scratchpad/WHEN_FREE.md.
+- Merged since 11:00: the pump (docs/PUMP.md), canon (timberwolf, Cider Squeezy, docs/CANON_AUDIT.md), the endless wait for a pony's body, Fluttershy's bunnies.
+- Whole suite on that tree: 359 pass; 3 failed and are fixed and pass by themselves (gala_story put ponies away the old way; the pump's burp too loud; a test player who never walked up to Trixie).
+- NOT merged: wt-gait (walk and run; wants a film first), wt-swarm (the parasprite parade Day 14 AND the Ursa Minor Day 12, for the update after 0.1.8).
+- Known: last_night_probe.gd has been broken since before d169d79b. test_body_ordered_ahead froze once, cause not proven (the wait has an end now).
+
+## 2026-12-24 11:00
 - Live: v0.1.7. Everything below is local on core-loop for v0.1.8 (push core-loop and master before midnight 12-25).
 - THE OWNER IS PLAYING ROBLOX ON THIS PC: no GPU, light niced work only, till they say they are done. What waits for the GPU, in order: scratchpad/WHEN_FREE.md.
 - Merged since 09:52: depth_beach, depth_apple, depth_forest, depth_caves, the gala (Day 15; four of its films and its last draw cut NOT SEEN). Whole suite not run on the merged tree.
