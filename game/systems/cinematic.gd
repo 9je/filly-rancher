@@ -701,7 +701,8 @@ func _enliven_at(at: Vector3) -> void:
 		# (One a scene has taken off her own legs gets them from this.)
 		l.set(&"gaits", not n in _frozen and not who.is_physics_processing())
 		l.set(&"walker", who)
-		l.call(&"lend", n in _frozen)
+		# (Held by this scene, or by whoever dressed it: the Mayor on her red carpet.)
+		l.call(&"lend", n in _frozen or not who.can_process())
 		_lent.append(l)
 	_wake_the_house(at)
 
