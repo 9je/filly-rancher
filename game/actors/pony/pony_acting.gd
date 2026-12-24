@@ -382,6 +382,9 @@ func _write() -> void:
 		_shut_whites(hide)
 	for m in _meshes.size():
 		var mi := _meshes[m]
+		# (Lashes cut short since, fluttershy_hi.gd: a mesh with no shapes left, and an error a frame.)
+		if mi.get_blend_shape_count() == 0:
+			continue
 		var idx: Dictionary = _index[m]
 		for b in idx:
 			mi.set_blend_shape_value(idx[b], float(_now.get(b, 0.0)))
