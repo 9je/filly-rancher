@@ -99,7 +99,7 @@ static func pick(sent: Array) -> StringName:
 
 ## What her standing there costs the valley, as gray_valley.gd counts it.
 static func gone_for(days: int) -> float:
-	return clampf(0.07 + 0.05 * days, 0.07, 0.6)
+	return clampf(0.07 + 0.035 * days, 0.07, 0.5)
 
 
 static func gem_due(day: int, out_day: int, last: int) -> bool:
@@ -121,6 +121,15 @@ func _at(x: float, z: float, up := 0.02) -> Vector3:
 
 func _color() -> Color:
 	return Color(1.0, 0.72, 0.86) if who() == MARBLE else Color(str((RecitalScript.COLORS.get(String(who()), ["f2b8a0", "7a4a8c"]) as Array)[0]))
+
+
+## What the crystal kept of her: the stronger of coat and mane (and a gray one had a pink bow).
+func _kept() -> Color:
+	if who() == MARBLE:
+		return Color(1.0, 0.5, 0.74)
+	var two := (RecitalScript.COLORS.get(String(who()), ["f2b8a0", "7a4a8c"]) as Array).map(func(s: Variant) -> Color: return Color(str(s)))
+	var c: Color = two[0] if (two[0] as Color).s >= (two[1] as Color).s else two[1]
+	return Color.from_hsv(c.h, clampf(c.s * 1.2, 0.45, 0.85), 0.95) if c.s > 0.12 else Color(1.0, 0.62, 0.8)
 
 
 # --- in the caves ---------------------------------------------------------------------------------------------
@@ -246,13 +255,13 @@ func _knock() -> void:
 	her.visible = false
 	her.express(&"happy", 0.0)
 	var cin := Cinematic.shared(get_tree())
-	ranch.call("_place_player", _at(-0.4, 190.4, 0.05), -PI * 0.5)
+	ranch.call("_place_player", _at(-1.2, 190.2, 0.05), -PI * 0.5 - 0.2)
 	var knock := func() -> void: tale.call("_snd", "heist/knock_1", _at(0.4, GLASS, 1.4), 2.0)
 	var hers := called(who())
 	var mid := _at(0.0, GLASS + IN)
 	await cin.play([
 		# What he left on the floor, you, and the glass.
-		{"from": _at(-3.0, 184.6, 0.85), "to": _at(-2.9, 185.0, 0.95), "look": _at(-0.3, GLASS, 1.35), "time": 4.4, "fov": 44.0, "with_you": true,
+		{"from": _at(-0.8, 184.4, 0.85), "to": _at(-0.75, 184.8, 0.95), "look": _at(-0.7, GLASS, 1.2), "time": 4.4, "fov": 44.0, "with_you": true,
 			"call": func() -> void:
 				_later(0.7, knock)
 				_later(1.15, knock)
@@ -263,17 +272,17 @@ func _knock() -> void:
 					her.glide([mid], 1.7)
 					_later(1.7, func() -> void:
 						her.clip(&"idle", 0.2)
-						tale.call("_turn", her, _at(-0.4, 190.4), 0.4)))},
+						tale.call("_turn", her, _at(-1.2, 190.2), 0.4)))},
 		{"time": 3.4, "fov": 36.0, "ease": "hold",
 			"setup": func() -> Dictionary:
 				her.global_position = mid
-				her.face(_at(-0.2, 190.4))
+				her.face(_at(-1.2, 190.2))
 				her.clip(&"idle", 0.0)
 				var f := her.face_point()
-				return {"from": f + (_at(0.3, 192.6) - _at(0.0, GLASS + IN)).normalized() * 2.7 + Vector3.UP * 0.1, "look": f - Vector3.UP * 0.08},
+				return {"from": f + (_at(-0.5, 192.6) - _at(0.0, GLASS + IN)).normalized() * 2.7 + Vector3.UP * 0.1, "look": f - Vector3.UP * 0.08},
 			"call": func() -> void:
 				_later(0.5, func() -> void: her.speak("", "Mm-hmm! It's me!" if who() == MARBLE else "It's me! %s!" % hers, cin))},
-		{"from": _at(-1.7, 188.0, 2.0), "to": _at(-1.5, 188.6, 1.9), "look": mid + Vector3.UP * 1.05, "time": 3.4, "fov": 42.0, "with_you": true,
+		{"from": _at(0.3, 187.0, 2.0), "to": _at(0.25, 187.5, 1.9), "look": _at(-0.4, GLASS, 1.15), "time": 3.4, "fov": 42.0, "with_you": true,
 			"call": func() -> void:
 				_later(0.4, func() -> void: her.speak("", "You can have me back.", cin))},
 	], {"freeze": [player], "host": ranch})
@@ -362,9 +371,9 @@ func _let_out() -> void:
 	var out := _at(0.7, GLASS - 2.1)
 	her.global_position = _at(0.5, GLASS + IN)
 	her.face(out)
-	ranch.call("_place_player", _at(-1.5, GLASS - 3.3, 0.05), -PI * 0.5 - 0.5)
+	ranch.call("_place_player", _at(-1.3, GLASS - 3.3, 0.05), -PI * 0.5 - 0.5)
 	await cin.play([
-		{"from": _at(-2.4, GLASS - 5.6, 1.8), "to": _at(-2.2, GLASS - 5.3, 1.75), "look": _at(0.5, GLASS - 0.6, 1.1), "time": 4.0, "fov": 46.0, "with_you": true,
+		{"from": _at(-0.1, GLASS - 6.0, 1.8), "to": _at(-0.05, GLASS - 5.6, 1.75), "look": _at(-0.2, GLASS - 0.6, 1.1), "time": 4.0, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
 				_later(0.6, func() -> void:
 					her.clip(&"walk", 0.15)
@@ -381,13 +390,14 @@ func _let_out() -> void:
 				return {"from": f + (player.global_position + Vector3.UP * 1.3 - f).normalized() * 1.9 + Vector3.UP * 0.1, "look": f},
 			"call": func() -> void: _later(1.4, func() -> void: her.speak("", "Good as new.", cin))},
 		# There is nopony in it now, whoever stands before it.
-		{"from": _at(-0.3, GLASS - 4.0, 1.7), "to": _at(-0.2, GLASS - 3.4, 1.6), "look": _at(0.0, GLASS + 3.0, 1.2), "time": 2.8, "fov": 42.0,
+		{"from": _at(-0.5, GLASS - 1.7, 1.6), "to": _at(-0.4, GLASS - 1.3, 1.5), "look": _at(0.0, GLASS + 3.0, 1.0), "time": 2.8, "fov": 42.0,
 			"call": func() -> void: tale.call("_snd", "caves/tick", _at(0.0, GLASS, 1.4), 2.0)},
 	], {"freeze": [player], "host": ranch})
 	put_val(VAR, OUT)
 	put_val(OUT_DAY, _day)
 	put_val(GEM_DAY, _day)
 	her.global_position = out
+	ranch.call("_place_player", _at(-0.6, GLASS - 4.4, 0.05), -PI * 0.5)
 	follows = true
 	_crumbs.clear()
 	_led = false
@@ -449,7 +459,7 @@ func _send_in() -> void:
 	var cin := Cinematic.shared(get_tree())
 	var by := _at(0.6, GLASS - 2.0)
 	var mid := _at(0.4, GLASS + IN)
-	ranch.call("_place_player", _at(-1.5, GLASS - 3.3, 0.05), -PI * 0.5 - 0.5)
+	ranch.call("_place_player", _at(-1.3, GLASS - 3.3, 0.05), -PI * 0.5 - 0.5)
 	her.global_position = by
 	her.face(player.global_position)
 	her.clip(&"idle", 0.0)
@@ -461,7 +471,7 @@ func _send_in() -> void:
 			"call": func() -> void:
 				her.express(&"sad", 0.4)
 				_later(0.8, func() -> void: her.speak("", "Did I get her wrong?", cin))},
-		{"from": _at(-2.4, GLASS - 5.6, 1.8), "to": _at(-2.2, GLASS - 5.3, 1.75), "look": _at(0.5, GLASS - 0.2, 1.1), "time": 4.6, "fov": 46.0, "with_you": true,
+		{"from": _at(-0.1, GLASS - 6.0, 1.8), "to": _at(-0.05, GLASS - 5.6, 1.75), "look": _at(-0.2, GLASS - 0.2, 1.1), "time": 4.6, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
 				her.face(mid)
 				her.clip(&"walk", 0.15)
@@ -483,6 +493,7 @@ func _send_in() -> void:
 					tale.call("_snd", "caves/tick", _at(0.0, GLASS, 1.4), 4.0)
 					her.visible = false)},
 	], {"freeze": [player], "host": ranch})
+	ranch.call("_place_player", _at(-0.6, GLASS - 4.4, 0.05), -PI * 0.5)
 	put_val(VAR, BACK)
 	_drop_her()
 	_clear_pen()
@@ -531,7 +542,7 @@ func _buck() -> void:
 		_shards(hit + Vector3.UP * 0.6, (caves.get("root") as Node3D).global_basis, Vector2(2.6, 2.2), 74, Color(0.86, 0.88, 1.0))
 		_only_rock()
 	await cin.play([
-		{"from": you - side * 2.9 + way * 0.8 + Vector3.UP * 1.0, "look": you + way * 0.6 + Vector3.UP * 0.7, "time": 1.7, "fov": 48.0, "ease": "hold", "with_you": true,
+		{"from": you - side * 3.5 + way * 0.7 + Vector3.UP * 1.35, "look": you + way * 0.35 + Vector3.UP * 0.95, "time": 1.7, "fov": 52.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
 				_later(0.75, func() -> void: player.call("play_once", &"buck"))
 				_later(1.15, func() -> void:
@@ -540,7 +551,7 @@ func _buck() -> void:
 					tw.tween_property(_gem, "global_position", hit, 0.95)
 					tw.tween_property(_gem, "rotation", _gem.rotation + Vector3(9.0, 14.0, 4.0), 0.95))},
 		# She sees it come.
-		{"from": _at(-1.5, GLASS - 4.6, 1.7), "look": _at(0.0, GLASS + 0.5, 1.35), "time": 3.4, "fov": 48.0, "ease": "hold",
+		{"from": _at(-1.5, GLASS - 4.6, 1.7), "look": _at(0.0, GLASS + 0.5, 1.35), "time": 2.6, "fov": 48.0, "ease": "hold",
 			"call": func() -> void:
 				if is_instance_valid(her) and not with_you:
 					her.express(&"gasp", 0.05)
@@ -550,7 +561,7 @@ func _buck() -> void:
 			"call": func() -> void:
 				for k in 11:
 					_later(0.16 * k, _fly.bind(k))},
-		{"from": _at(0.9, GLASS - 5.0, 1.6), "to": _at(0.6, GLASS - 4.0, 1.4), "look": _at(0.1, GLASS - 0.6, 0.8), "time": 3.4, "fov": 42.0,
+		{"from": _at(0.8, GLASS - 4.6, 2.2), "to": _at(0.65, GLASS - 3.6, 2.2), "look": _at(0.3, GLASS - 1.3, 0.6), "time": 3.0, "fov": 42.0,
 			"call": func() -> void: _put_crystal(_at(0.3, GLASS - 1.3, 0.02))},
 	], {"freeze": [player], "host": ranch})
 	if is_instance_valid(_gem):
@@ -630,7 +641,7 @@ func _shards(mid: Vector3, b: Basis, size: Vector2, n: int, c: Color) -> void:
 
 
 func _put_crystal(at: Vector3) -> void:
-	_crystal = hollow(_color())
+	_crystal = hollow(_kept())
 	(caves.get("root") as Node3D).add_child(_crystal)
 	_crystal.global_position = at
 	_crystal.global_rotation = Vector3(0, 0.6, 0)
@@ -640,13 +651,13 @@ func _put_crystal(at: Vector3) -> void:
 func hollow(c: Color) -> Node3D:
 	var n := GameProps.make(&"cv_hollow")
 	var m: ShaderMaterial = caves.call("own_gem", c)
-	m.set_shader_parameter(&"own_wake", 0.85)
-	m.set_shader_parameter(&"glow", 1.6)
+	m.set_shader_parameter(&"own_wake", 0.8)
+	m.set_shader_parameter(&"glow", 0.45)
 	caves.call("dress", n, true, m)
 	var l := OmniLight3D.new()
 	l.name = "Glow"
 	l.light_color = c.lerp(Color.WHITE, 0.3)
-	l.light_energy = 0.8
+	l.light_energy = 0.3
 	l.omni_range = 3.0
 	l.position.y = 0.7
 	n.add_child(l)
@@ -817,7 +828,7 @@ func _fetch() -> void:
 	# Not through the fence: she is beside you.
 	var d := player.global_position - her.global_position
 	d.y = 0.0
-	her.global_position = ranch.call("_ground_point", player.global_position + d.normalized() * 1.4)
+	her.global_position = ranch.call("_ground_point", player.global_position + d.normalized().cross(Vector3.UP) * 1.5)
 	_crumbs = PackedVector3Array([her.global_position])
 	BarkScript.pop(her, "Where are we going?", 2.8)
 	_toast("Back to the glass with her.")
@@ -842,6 +853,13 @@ static func pink_lock(who_: Node3D) -> bool:
 			var src := mi.mesh.surface_get_material(i)
 			if src == null or String(src.resource_name).to_lower() != "maneside":
 				continue
+			var plain := mi.get_active_material(i) as StandardMaterial3D
+			if plain != null:
+				# (Not dressed for the picture: there is none.)
+				plain = plain.duplicate()
+				plain.albedo_color = Color(1.4, 0.75, 1.1)
+				mi.set_surface_override_material(i, plain)
+				return true
 			var m := mi.get_active_material(i) as ShaderMaterial
 			if m == null or m.get_shader_parameter(&"albedo") == null:
 				continue
@@ -854,7 +872,7 @@ static func pink_lock(who_: Node3D) -> bool:
 
 
 func own_hollow() -> Node3D:
-	return hollow(_color())
+	return hollow(_kept())
 
 
 ## The hollow crystal stands by your door, till there is a shelf for it (heist_board.gd) or it is used up.
@@ -868,11 +886,11 @@ func _door() -> void:
 		var house := ranch.get_node_or_null(^"Buildings/Farmhouse") as Building
 		if house == null:
 			return
-		_crystal = hollow(_color())
+		_crystal = hollow(_kept())
 		add_child(_crystal)
 		_crystal.global_position = ranch.call("_ground_point", house.to_global(Vector3(house.door_width * 0.5 + 0.7, 0, house.depth * 0.5 + 0.55)))
 		_crystal.scale = Vector3.ONE * 0.95
-	(_crystal.get_node(^"Glow") as OmniLight3D).light_energy = 1.8 if _phase >= WorldStateScript.Phase.DUSK else 0.25
+	(_crystal.get_node(^"Glow") as OmniLight3D).light_energy = 0.9 if _phase >= WorldStateScript.Phase.DUSK else 0.12
 
 
 # --- the next day -------------------------------------------------------------------------------------------------------

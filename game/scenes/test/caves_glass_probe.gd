@@ -239,7 +239,7 @@ func _run() -> void:
 		await _walk(_in(0.0, 186.5))
 		await _scene("her")
 		_check(bool(tale.call("found")), "Marble is found")
-		await _scene("knock")
+		await _scene("knock", 8.0, 0.8)
 		_check(int(copy.call("state")) == 1, "she asked, as %s" % copy.call("who"))
 	else:
 		story.call("set_var", "caves_step", (light.STEPS as Array).size())
@@ -346,21 +346,44 @@ func _run() -> void:
 		_look(house.global_position - player.global_position, 1.0)
 		await _hid("door")
 		_day(1)
+		# (Her game waits, so that she is outside with her lock.)
+		story.call("set_flag", "caves_dark")
+		tale.set("_out_day", -1)
+		ranch.call("_place_player", tale.call("_out", -1.0, -34.0, 0.3), -PI * 0.5)
+		await _wait(2.5)
 		ranch.call("_place_player", tale.call("_out", -1.0, -20.0, 0.3), -PI * 0.5)
-		await _wait(1.5)
+		await _clear()
 		await _walk(tale.call("_out", -2.6, -10.0), 0.8)
 		await _wait(1.6)
-		await _shot("maud_next_day")
+		for b: Node in root.find_children("*", "Node3D", true, false):
+			if b is StageActor and (b as StageActor).id == &"maudpie" and (b as Node3D).is_visible_in_tree():
+				var f := (b as StageActor).face_point()
+				var cam := Camera3D.new()
+				root.add_child(cam)
+				cam.global_position = f - (b as Node3D).global_basis.z * 3.2 + Vector3.UP * 0.2
+				cam.look_at(f - Vector3.UP * 0.2)
+				cam.make_current()
+				await _wait(0.2)
+				await _shot("maud_next_day")
+				cam.queue_free()
 		_check(int(copy.call("val", "caves_said", -1)) == 4, "Maud had a word")
 		for b: Node in get_nodes_in_group(&"pony_body"):
 			if b is Pony and (b as Pony).get_data() != null and String((b as Pony).get_data().id) == "marblepie":
 				var p3 := (b as Node3D).global_position
 				ranch.call("_place_player", p3 + Vector3(-3.0, 0.3, 0.6), -PI * 0.5)
 				await _wait(1.0)
-				_look((b as Node3D).global_position - player.global_position, 1.0)
-				await _hid("lock")
-				print("CGP pink lock %s" % b.has_meta(&"pink_lock"))
+				var cam := Camera3D.new()
+				root.add_child(cam)
+				for a: float in [-0.7, 0.7, 2.4]:
+					cam.global_position = (b as Node3D).global_position + (-(b as Node3D).global_basis.z).rotated(Vector3.UP, a) * 2.4 + Vector3.UP * 1.5
+					cam.look_at((b as Node3D).global_position + Vector3.UP * 1.15)
+					cam.make_current()
+					await _wait(0.15)
+					await _shot("lock")
+				cam.queue_free()
+				_check(b.has_meta(&"pink_lock"), "one pink lock")
 	if "dark" in parts:
+		story.call("set_flag", "caves_dark", false)
 		copy.call("put_val", "caves_copy", 3 if not "buck" in parts else copy.call("state"))
 		while again.call("today") != &"dark" and int(world.call("cycle_index")) < day0 + 12:
 			_day(1)
@@ -391,7 +414,7 @@ func _run() -> void:
 		print("CGP day %d: today %s, the cart stops at %.0f" % [world.call("cycle_index"), again.call("today"), again.call("stop")])
 		await _put(0.0, 100.6)
 		await _walk(_in(1.0, 109.0), 0.7)
-		await _scene("early")
+		await _scene("early", 8.0, 0.4)
 		_check(int(again.get("state")) == 4, "she is early")
 		var t := 0.0
 		var next := 0.0
@@ -408,7 +431,7 @@ func _run() -> void:
 			await physics_frame
 			t += 1.0 / 60.0
 			if t > next:
-				next += 1.5
+				next += 0.5 if t < 9.0 else 2.0
 				await _shot("mirror")
 		ev.release(&"move_forward")
 		print("CGP caught %d of %d in %.0f s" % [again.get("got"), again.get("tries"), t])

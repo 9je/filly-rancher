@@ -1280,6 +1280,8 @@ func _go_home(alone: bool) -> void:
 	if sn != null:
 		sn.visible = false
 	copy.call("_put_gem")
+	# You watch them go.
+	ranch.call("_place_player", player.global_position, PI * 0.5)
 	var go := func(a: StageActor, x: float, z0: float, z1: float, secs: float) -> void:
 		a.visible = true
 		a.global_position = at.call(x, z0)

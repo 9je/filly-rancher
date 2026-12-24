@@ -510,7 +510,9 @@ static func _dim(a: Dictionary, k: float) -> Dictionary:
 		a.fog = (a.fog as Color).lerp(Color(0.015, 0.015, 0.035), k)
 		a.fill_energy = lerpf(a.fill_energy, 0.15, k)
 		a.sun_energy = lerpf(a.sun_energy, 0.14, k)
-		a.fog_end = lerpf(a.fog_end, 20.0, k)
+		a.fog_begin = lerpf(14.0, 4.5, k)
+		a.fog_end = lerpf(a.fog_end, 13.0, k)
+		a.out = k
 	return a
 
 

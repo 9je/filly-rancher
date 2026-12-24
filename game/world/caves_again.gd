@@ -220,25 +220,27 @@ func _lights_out() -> void:
 	round_ = 0
 	_at_spot = -1
 	_rng.seed = 90 + _day
-	var here := _at(1.0, 149.4)
-	var you := _at(-0.6, 144.4, 0.05)
+	# Up on the sill by the gem, both of you.
+	var here := _at(2.6, 143.2)
+	var you := _at(0.2, 141.2, 0.05)
+	var to_her := here - you
 	she = StageActor.spawn(self, hider(), here).only_one()
 	she.face(you)
 	she.express(&"shy" if she.id == MARBLE else &"deadpan", 0.0)
-	ranch.call("_place_player", you, -PI * 0.5)
+	ranch.call("_place_player", you, atan2(-to_her.x, -to_her.z))
 	var cin := Cinematic.shared(get_tree())
 	await cin.play([
-		{"from": _at(-3.4, 142.6, 2.0), "to": _at(-3.0, 143.2, 1.9), "look": here + Vector3.UP * 0.9, "time": 3.4, "fov": 46.0, "with_you": true,
+		{"from": _at(-0.7, 138.8, 1.9), "to": _at(-0.6, 139.0, 1.8), "look": _at(1.9, 143.2, 0.95), "time": 3.4, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
 				_later(0.9, _knock_here)
 				_later(1.9, _knock_here)},
 		{"time": 3.2, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := she.face_point()
-				return {"from": f + (you + Vector3.UP * 1.2 - f).normalized() * 2.0 + _side() * 0.5, "look": f},
+				return {"from": f + _flat_way(f, you).rotated(Vector3.UP, 0.45) * 1.9 + Vector3.UP * 0.05, "look": f},
 			"call": func() -> void:
 				_later(0.4, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "Marble's game. Close your eyes.", cin))},
-		{"from": _at(-2.6, 142.0, 2.5), "look": _at(2.0, 160.0, 4.0), "time": 3.4, "fov": 56.0, "with_you": true,
+		{"from": _at(-1.6, 138.9, 2.4), "look": _at(3.0, 150.0, 3.0), "time": 3.4, "fov": 56.0, "with_you": true,
 			"call": func() -> void:
 				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 0.0, 1.0, 1.9)
 				_later(2.2, func() -> void:
@@ -252,8 +254,8 @@ func _lights_out() -> void:
 	_say("Follow the pebbles. Walk: hooves are loud.")
 
 
-func _side() -> Vector3:
-	return _at(1.0, 150.0) - _at(0.0, 150.0)
+static func _flat_way(a: Vector3, b: Vector3) -> Vector3:
+	return Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
 
 
 func _say(words_: String) -> void:
@@ -275,8 +277,8 @@ func _clack(w: Vector3, glass: bool, db: float) -> void:
 		_later(0.01 + 0.17 * k, func() -> void:
 			var mi := MeshInstance3D.new()
 			var s := SphereMesh.new()
-			s.radius = 0.07
-			s.height = 0.14
+			s.radius = 0.11
+			s.height = 0.22
 			s.radial_segments = 8
 			s.rings = 4
 			mi.mesh = s
@@ -391,8 +393,9 @@ func _found() -> void:
 	state = FOUND_HER
 	round_ += 1
 	var c: Color = [Color(0.95, 0.5, 0.8), Color(0.5, 0.9, 0.9), Color(1.0, 0.85, 0.5)][(round_ - 1) % 3]
-	var lamp: OmniLight3D = caves.call("lamp", caves.call("local", she.global_position + Vector3.UP * 1.8), c.lightened(0.3), 6.0, 0.0)
-	lamp.create_tween().tween_property(lamp, "light_energy", 1.8, 0.25)
+	_lamp = caves.call("lamp", caves.call("local", she.global_position + Vector3.UP * 1.8), c.lightened(0.3), 6.0, 0.0)
+	var lamp := _lamp
+	lamp.create_tween().tween_property(lamp, "light_energy", 1.1, 0.25)
 	_snd("caves/wake_%d" % (round_ + 1), she.global_position, 2.0)
 	she.express(&"happy" if round_ == ROUNDS else &"shy", 0.2)
 	if round_ >= ROUNDS:
@@ -411,6 +414,7 @@ func _found() -> void:
 				_hop()))
 
 
+var _lamp: OmniLight3D
 func _lights_up() -> void:
 	if state != FOUND_HER:
 		return
@@ -427,11 +431,13 @@ func _lights_up() -> void:
 		{"from": _at(you.x + side.x * 2.6, you.y + side.y * 2.6, 1.7), "to": _at(you.x + side.x * 3.2 + in_.x * 0.8, you.y + side.y * 3.2 + in_.y * 0.8, 2.0), "look": she.global_position + Vector3.UP * 0.9, "time": 3.4, "fov": 50.0, "with_you": true,
 			"call": func() -> void:
 				_snd("caves/heart", _at(0.0, 160.0, 4.0), -2.0)
-				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 1.0, 0.0, 2.2)},
+				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 1.0, 0.0, 2.2)
+				if is_instance_valid(_lamp):
+					_lamp.create_tween().tween_property(_lamp, "light_energy", 0.0, 1.8)},
 		{"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := she.face_point()
-				return {"from": f + (player.global_position + Vector3.UP * 1.2 - f).normalized() * 1.9 + Vector3.UP * 0.05, "look": f},
+				return {"from": f + _flat_way(f, player.global_position).rotated(Vector3.UP, 0.5) * 1.8 + Vector3.UP * 0.05, "look": f},
 			"call": func() -> void:
 				_later(0.6, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "She'd have won.", cin))
 				if she.id == MARBLE:
@@ -478,7 +484,7 @@ func _early() -> void:
 					# And there she goes.
 					_snd("caves/tick", _at(PLANE, 115.0, 1.4), 2.0)
 					_walks = true)},
-		{"from": _at(-2.2, 116.4, 2.5), "look": _at(PLANE - 1.0, first.y - 0.6, 1.7), "time": 4.8, "fov": 60.0, "ease": "hold",
+		{"from": _at(1.5, 119.4, 2.1), "look": _at(PLANE, 122.6, 2.0), "time": 4.8, "fov": 62.0, "ease": "hold",
 			"call": func() -> void:
 				# (However far the first shot got.)
 				_walks = true
@@ -551,7 +557,7 @@ func _drop(p: Vector2, hers: bool, wait: float, k: int) -> void:
 	var n := GameProps.make(&"cv_shard_a")
 	var m: ShaderMaterial = caves.call("own_gem", Color.from_hsv(fmod(0.12 + 0.19 * k, 1.0), 0.55, 1.0))
 	m.set_shader_parameter(&"own_wake", 1.0)
-	m.set_shader_parameter(&"glow", 2.0)
+	m.set_shader_parameter(&"glow", 1.2)
 	caves.call("dress", n, true, m)
 	_add_drop(n, p, hers, wait, false)
 	n.scale = Vector3.ONE * 0.62
@@ -689,14 +695,14 @@ func _last_look() -> void:
 				tag.rotation.y = PI
 				_snd("caves/tick", _at(PLANE, 115.4, 1.4), 2.0)},
 		# You, and nothing on you.
-		{"from": _at(PLANE - 0.4, 114.4, 1.5), "look": you + Vector3.UP * 1.15, "time": 2.6, "fov": 40.0, "ease": "hold", "with_you": true,
+		{"from": _at(PLANE - 0.4, 114.4, 1.5), "look": you + Vector3.UP * 1.25, "time": 2.6, "fov": 50.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
 				tag.queue_free()
 				PonyPaintScript.apply(me, own)},
 		{"from": _at(2.0, 112.2, 2.0), "look": _at(4.0, 116.4, 0.6), "time": 2.8, "fov": 46.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
 				if not had_drop:
-					var c: Node3D = tale.get("copy").call("hollow", own.coat)
+					var c: Node3D = tale.get("copy").call("own_hollow")
 					(caves.get("root") as Node3D).add_child(c)
 					c.name = "Gift"
 					c.position = Vector3(3.9, 6.0, 116.8)

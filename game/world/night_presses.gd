@@ -208,7 +208,7 @@ func _held(a: StageActor) -> bool:
 		var on := float(q.on)
 		for k in 40:
 			var at: Vector3 = line.place(on)
-			if not z.any(func(m: float) -> bool: return absf(at.z - works.global_position.z - m) < DEEP + 0.5):
+			if not z.any(func(m: float) -> bool: return absf(at.z - works.global_position.z - m) < DEEP + 1.2):
 				break
 			on -= 0.15
 		q.on = on

@@ -37,7 +37,7 @@ func test_her_price_grows_by_the_day() -> void:
 		var k := Copy.gone_for(d)
 		assert_gt(k, was, "day %d" % d)
 		was = k
-	assert_lte(Copy.gone_for(200), 0.6, "never the whole valley")
+	assert_lte(Copy.gone_for(200), 0.5, "never the whole valley")
 
 
 func test_one_gem_a_morning_and_none_the_first_day() -> void:

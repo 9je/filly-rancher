@@ -1577,7 +1577,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-24 (night, story merge): One new story a day, Day 2 strays to Day 13 Cloudsdale (systems/story_calendar.gd); nothing new while three are unfinished; the factory opens Day 8 at the earliest. Each step is said once a day as a toast, because the objective card is hidden (owner 2026-12-18). The bed wakes you at night when something is due.
 - 2026-12-24 (night): Collectors take at most one named pony a morning and you see her led out; the rest costs bits, never more than half your purse; none on the heist route.
 - 2026-12-24 (night): Tumble always goes up when she said she would, and you see her go in.
-- 2026-12-24 (night): Caves, the one in the glass: she offers back the last pony you sent (nopony sent: Marble in pink). She is never called a copy on screen. Let out, she pays a gem a morning and the gray round her pen grows to at most 60%; it all comes back when she goes.
+- 2026-12-24 (night): Caves, the one in the glass: she offers back the last pony you sent (nopony sent: Marble in pink). She is never called a copy on screen. Let out, she pays a gem a morning and the gray round her pen grows to at most half of the valley; it all comes back when she goes.
 - 2026-12-24 (night): Breaking the glass ends the caves' daily gray gems. That is its price.
 - 2026-12-24 (night): Marble's one word, "...Again?", is at the end of her game in the dark. If she was sent, Maud plays it; if both were, it is skipped.
 - 2026-12-24 (night): The hollow crystal saves one pony at the night presses and is used up. It comes from breaking the glass or, on any route, from the last visit.
