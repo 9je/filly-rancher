@@ -62,3 +62,17 @@ func test_the_last_color_stops_short() -> void:
 	add_child_autofree(whole)
 	ShiftScript.arc(whole, cs, 10.0, 1.0, 0.0, true)
 	assert_gt((whole.get_child(2) as MeshInstance3D).mesh.get_aabb().end.x, 12.5, "ours does")
+
+
+func test_the_valley_below_has_its_hills_and_its_photograph() -> void:
+	var ranch: Node3D = autofree(Node3D.new())
+	var city: Node3D = add_child_autofree(preload("res://world/cloudsdale.gd").new())
+	city.set("ranch", ranch)
+	var root := Node3D.new()
+	city.add_child(root)
+	city.set("_root", root)
+	city.call("_ask_valley")
+	city.call("_valley_below")
+	var below := root.get_node("Below") as MeshInstance3D
+	assert_gt(below.mesh.get_aabb().size.y, 5.0, "it has hills")
+	assert_not_null((below.material_override as ShaderMaterial).get_shader_parameter(&"photo"), "and its colors")

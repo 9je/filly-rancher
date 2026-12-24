@@ -235,8 +235,7 @@ func _begin() -> void:
 	for s in STEPS:
 		floors.append([at(s), 2.3])
 	feel.set("floors", floors)
-	_sheet_task = WorkerThreadPool.add_task(_sum_valley.bind((load("res://assets/areas/valley_above_h.png") as Texture2D).get_image()))
-	_photo = load(PHOTO) if ResourceLoader.load_threaded_request(PHOTO) != OK else null
+	_ask_valley()
 	_steps = [func() -> void: ground_of(&"cl_dock", DOCK),
 		func() -> void: ground_of(&"cl_plaza", PLAZA),
 		func() -> void: ground_of(&"cl_yard", SNOW),
@@ -433,6 +432,11 @@ func _exit_tree() -> void:
 	if _sheet_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_sheet_task)
 		_sheet_task = -1
+
+
+func _ask_valley() -> void:
+	_sheet_task = WorkerThreadPool.add_task(_sum_valley.bind((load("res://assets/areas/valley_above_h.png") as Texture2D).get_image()))
+	_photo = load(PHOTO) if ResourceLoader.load_threaded_request(PHOTO) != OK else null
 
 
 ## WORKER THREAD: the shape of the valley below (it took 20 ms in the middle of the ride).
