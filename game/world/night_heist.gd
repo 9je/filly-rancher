@@ -273,7 +273,10 @@ static func bed(i: int) -> Vector3:
 func bed_down() -> void:
 	if not _sleepers.is_empty():
 		return
-	var ids: Array = _story().call("get_var", "heist_out", [])
+	var housed: Array = []
+	for home: Array in _story().call("get_var", "homes_up", []):
+		housed.append_array(home)
+	var ids: Array = (_story().call("get_var", "heist_out", []) as Array).filter(func(i: Variant) -> bool: return not housed.has(String(i)))
 	for i in ids.size():
 		var a := StageActor.spawn(self, StringName(str(ids[i])), _on_floor(board.call("_b", bed(i))))
 		a.face(board.call("_b", Vector3(1.0, 0.86, 2.0)))

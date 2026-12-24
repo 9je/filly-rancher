@@ -67,6 +67,7 @@ const CloudJob := preload("res://world/job_cloud.gd")
 const CelloJob := preload("res://world/job_cello.gd")
 const NightScript := preload("res://world/night_heist.gd")
 const LastScript := preload("res://world/last_night.gd")
+const HomesScript := preload("res://world/saved_homes.gd")
 const TeaScript := preload("res://world/tea_morning.gd")
 var key_job: Node3D
 var hole_job: Node3D
@@ -76,6 +77,8 @@ var cello_job: Node3D
 var cloud_job: Node3D
 var night: Node3D
 var tea: Node3D
+## The houses of those who got out (saved_homes.gd).
+var homes: Node3D
 var last: Node3D
 var day := 0
 var _jobs: Array[Node3D] = []
@@ -164,7 +167,8 @@ func finish(job: StringName) -> void:
 func calling() -> bool:
 	if _cover_call() >= 0:
 		return true
-	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")))
+	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")) \
+		or homes != null and bool(homes.call("calling")))
 
 
 ## What for, in a word (systems/objective.gd): the tea, the board itself, tonight, a job; "" for nothing.
@@ -179,6 +183,8 @@ func wants() -> String:
 		return "board"
 	if _flag("heist_tea") and tonight():
 		return "last"
+	if homes != null and bool(homes.call("calling")) and _job_now() == null:
+		return "home"
 	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
 
 
@@ -226,6 +232,9 @@ func spot() -> Node3D:
 	if tea != null and bool(tea.call("calling")):
 		_way.global_position = tea.call("spot")
 		return _way
+	if homes != null and bool(homes.call("calling")) and _job_now() == null and not tonight():
+		_way.global_position = homes.call("spot")
+		return _way
 	if _flag(SEEN) and _job_now() != null and (_job_now().call("spot") as Vector3) != Vector3.INF:
 		_way.global_position = _job_now().call("spot")
 		return _way
@@ -250,6 +259,7 @@ func tick(phase: int, day_: int) -> void:
 			night.call("tick")
 			tea.call("tick", phase, day)
 			last.call("tick", day)
+			homes.call("tick", phase, day)
 	if not up:
 		var from: int = int(_story().call("get_var", FROM, -1))
 		if from < 0:
@@ -303,6 +313,9 @@ func _hang() -> void:
 	last = LastScript.new()
 	add_child(last)
 	last.call("setup", self)
+	homes = HomesScript.new()
+	add_child(homes)
+	homes.call("setup", self)
 	if _call_spot == null:
 		_call_spot = Marker3D.new()
 		add_child(_call_spot)
@@ -619,6 +632,8 @@ func offer(p: Vector3) -> String:
 		return str(last.call("offer", p))
 	if tea != null and str(tea.call("offer", p)) != "":
 		return tea.call("offer", p)
+	if homes != null and str(homes.call("offer", p)) != "":
+		return homes.call("offer", p)
 	for j in _jobs:
 		var said := str(j.call("offer", p))
 		if said != "":
@@ -648,6 +663,8 @@ func use() -> bool:
 		return true
 	if str(tea.call("offer", player.global_position)) != "":
 		return tea.call("use")
+	if str(homes.call("offer", player.global_position)) != "":
+		return homes.call("use")
 	if said == "go tonight":
 		(last if _flag("heist_tea") else night).call("start")
 		return true

@@ -522,6 +522,7 @@ func _leaves() -> void:
 		ranch.call("_toast", "+%d bits, for the tea" % PAY)
 	s.call("set_var", "tea_statues", statues)
 	s.call("set_flag", FLAG)
+	s.call("set_var", "heist_tea_day", int((ranch.get("_world") as Object).call("cycle_index")))
 	state = DONE
 	_strike()
 	board.call("tea_over")

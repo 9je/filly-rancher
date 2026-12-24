@@ -48,6 +48,8 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 
 **Afterwards: OPEN HOUSE** (world/open_house.gd; `scenes/test/open_house_probe.gd`, 30 s). From the next morning Sunny Acres is what it said it was on Day 1: the bunting is back, no bill, no quota, no Collector, no thuds, and Derpy has the door (unless you sent her). A pony you place gets a real family. Each morning one of them trots up to your mailbox to say hi, and leaves a pot by your door with a flower in her color, up to twelve. The first time, Spike sees it before you do: "One came back." The newest has the yard in town that has stood empty since Day 3. Those the machine had do not come.
 
+**Neighbors** (world/saved_homes.gd; `scenes/test/homes_probe.gd -- [--lots]`, 2026-12-24): from the day after the tea, a house a day. It lies on its back in the grass with ropes on; two of the ponies you got out pull, and you pull when they do (E). It never fails, it only slips. The first of them hangs her Sunny Acres tag over the door, face to the wall. They live there after that. Vars homes_up, home_day.
+
 Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew. None of the nights has been seen rendered.
 
 Then what you do with them ("save"), and who is really in charge ("boss"), are also questions on that page.
