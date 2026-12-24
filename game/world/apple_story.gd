@@ -9,7 +9,7 @@ extends Node3D
 ## Nothing here says where the train comes from. The cars are painted SUNNY ACRES.
 ##
 ## State is in the story: flags apple_ticket, apple_met, apple_duel, apple_tags (the scooter),
-## apple_done (she is out), apple_hers (she is yours).
+## apple_done (she is out), apple_hers (she is yours). The days after that: world/apple_station.gd.
 
 const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -17,6 +17,8 @@ const ChaseScript := preload("res://world/apple_chase.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const SaltBarScript := preload("res://world/salt_bar.gd")
+const FunScript := preload("res://world/apple_fun.gd")
+const DaysScript := preload("res://world/apple_station.gd")
 
 const HOST := &"braeburn"
 const HER := &"scootaloo"
@@ -33,10 +35,10 @@ const EVENING := 0.92
 const FOUR_FIVE := 16.0 + 5.0 / 60.0
 
 const FOLK := [
-	[{"v": 2, "donor": "caramel", "race": "earth", "coat": "e8b27a", "mane": "7a4a34"}, "caramel", Vector2(-6.9, 4.9), 90.0, &"idle", Color("8f5a3a"), ["Is it noon yet?", "It's always nearly noon."]],
-	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "9fd0c4", "mane": "e2763f"}, "carrottop", Vector2(6.9, 10.4), -90.0, &"idle", Color("f0d9a0"), ["Mind the pies.", "They're not all for eating."]],
+	[{"v": 2, "donor": "caramel", "race": "earth", "coat": "e8b27a", "mane": "7a4a34"}, "caramel", Vector2(4.4, 0.6), 90.0, &"idle", Color("8f5a3a"), ["It's always nearly noon.", "Mind my crate."]],
+	[{"v": 2, "donor": "carrottop", "race": "earth", "coat": "9fd0c4", "mane": "e2763f"}, "carrottop", Vector2(4.8, 10.6), -90.0, &"idle", Color("f0d9a0"), ["Mind the pies.", "They're not all for eating.", "Judges like pie. Everypony does."]],
 	[{"v": 2, "donor": "berrypunch", "race": "earth", "coat": "c98bb0", "mane": "f3dfa2"}, "berrypunch", Vector2(-7.4, 22.6), 60.0, &"sit", Color("6f7fb0"), ["You can wave at the 4:10.", "It don't wave back."]],
-	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "f0cf86", "mane": "a8443c"}, "cheerilee", Vector2(8.2, 25.6), -120.0, &"sit", Color("b5473c"), ["I set my clock by that train.", "I don't look at it."]],
+	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "f0cf86", "mane": "a8443c"}, "cheerilee", Vector2(7.4, 26.0), -120.0, &"idle", Color("b5473c"), ["I set my clock by that train.", "I don't look at it."]],
 ]
 ## What falls out of it, and where: x along the platform, z out from the rails, seconds apart.
 const DROPS := [[&"collar_bow", -40.0, -30.4], [&"home_tag", -30.0, -31.2], [&"ribbon_bow", -36.0, -29.4], [&"home_tag", -21.0, -30.2], [&"collar_bow", -11.0, -29.2], [&"ribbon_bow", -2.0, -29.8], [&"home_tag", 8.0, -29.2]]
@@ -49,6 +51,10 @@ var player: CharacterBody3D
 var chase: Node3D
 ## The Salt & Cider, and who keeps it (world/salt_bar.gd).
 var salt: Node3D
+## What the town does to be judged (world/apple_fun.gd).
+var fun: Node3D
+## The day of the judge, and the day of the names (world/apple_station.gd).
+var days: Node3D
 var host: StageActor
 var her: StageActor
 var freight: Node3D
@@ -78,6 +84,12 @@ func setup(town_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	salt = SaltBarScript.new()
 	add_child(salt)
 	salt.call("setup", self)
+	fun = FunScript.new()
+	add_child(fun)
+	fun.call("setup", self)
+	days = DaysScript.new()
+	add_child(days)
+	days.call("setup", self)
 
 
 func _story() -> Object:
@@ -116,8 +128,10 @@ func pieces() -> Array[Callable]:
 	for i in FOLK.size():
 		out.append(_stand_folk.bind(i))
 	out.append(_shelf)
+	out.append_array(fun.call("pieces"))
 	out.append_array(salt.call("pieces"))
 	out.append_array(chase.call("pieces"))
+	out.append_array(days.call("pieces"))
 	return out
 
 
@@ -165,32 +179,39 @@ func _hard(n: Node3D, on: bool) -> void:
 
 func _stand_folk(i: int) -> void:
 	var row: Array = FOLK[i]
-	var look := PonyLook.from_stock(row[0])
-	var n := Node3D.new()
-	add_child(n)
-	var body := PonyVisuals.build(load("res://data/ponies/%s.tres" % row[1]) as PonyData)
-	n.add_child(body)
-	PonyPaint.apply(body, look)
-	_hat(body, row[5])
-	n.global_position = on_ground(row[2].x, row[2].y)
-	n.rotation_degrees.y = float(row[3]) + 180.0
-	var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-	if a != null:
-		a.play(row[4])
-		a.seek(i * 0.7, true)
+	var n := StageActor.spawn(self, StringName(row[1]), on_ground(row[2].x, row[2].y), float(row[3]) + 180.0)
+	PonyPaint.apply(n.body, PonyLook.from_stock(row[0]))
+	_hat(n.body, row[5])
+	fun.call("pack", i, n.body)
+	n.clip(row[4], 0.0)
+	if n.anim != null:
+		n.anim.seek(i * 0.7, true)
 	town.draw_to(n, 62.0)
 	_folk.append({"n": n, "t": 0.0, "k": 0, "says": row[6]})
-	n.visible = false
+	_awake(n, false)
 
 
-func _hat(body: Node3D, c: Color) -> void:
-	var e := {"id": &"ap_hat", "model": "res://assets/models/games/ap_hat.glb", "bone": "Head", "at": Vector3(0.0, 1.9, -0.42), "rot": Vector3(8, 0, 0), "scale": 0.86, "on_mane": 0.12}
+## Nopony in a town you are not in has anything to think about.
+static func _awake(n: Node3D, on: bool) -> void:
+	n.visible = on
+	n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+## On top of whatever mane she has, in the town's own colors (they were gray, and half inside her hair).
+func _hat(body: Node3D, c: Color, id := &"ap_hat") -> void:
+	var e := {"id": id, "model": "res://assets/models/games/%s.glb" % id, "bone": "Head", "at": Vector3(0.0, 1.9, -0.42), "rot": Vector3(8, 0, 0), "scale": 0.92, "mane_reach": 0.26, "on_mane": 0.09}
 	var h: Node3D = Accessories.put_on(body, e, &"Stetson")
-	if h != null:
-		GameProps.tint(h, c)
+	if h == null:
+		return
+	for old in h.get_children():
+		old.queue_free()
+	var own := GameProps.make(id)
+	h.add_child(own)
+	GameProps.tint(own, c)
 
 
 ## The lost and found: a bow or two, a tag, a very small hat.
+var lost: Array[Node3D] = []
 func _shelf() -> void:
 	var rows := [[&"collar_bow", 1.8, 0.62, 1.0], [&"ribbon_bow", 2.7, 0.75, 0.6], [&"home_tag", 3.6, 0.72, 0.7], [&"ribbon_bow", 4.6, 0.75, 0.55], [&"home_tag", 2.1, 1.5, 0.7], [&"collar_bow", 3.0, 1.42, 1.0],
 		[&"home_tag", 4.2, 1.5, 0.7], [&"collar_bow", 1.9, 2.17, 1.0], [&"ribbon_bow", 3.3, 2.28, 0.6], [&"home_tag", 4.7, 2.25, 0.7]]
@@ -203,6 +224,7 @@ func _shelf() -> void:
 		n.scale = Vector3.ONE * float(r[3])
 		n.rotation.y = PI + sin(i * 2.3) * 0.3
 		GameProps.tint(n, hues[i % 5])
+		lost.append(n)
 
 
 ## The floor in the town: its ground, a porch, the platform.
@@ -216,30 +238,37 @@ func on_ground(x: float, z: float, up := 0.0) -> Vector3:
 # --- coming and going --------------------------------------------------------------------------
 
 func arrived() -> void:
-	town.set("clock_at", FOUR_FIVE if flag("apple_duel") else 11.94)
+	town.set("clock_at", FOUR_FIVE if flag("apple_duel") else fun.call("clock"))
 	town.set("hour", EVENING if flag("apple_done") else AFTERNOON if flag("apple_duel") else 0.0)
-	for f in _folk:
-		f.n.visible = true
+	for i in _folk.size():
+		_folk[i].erase("off")
+		if i == int(days.call("_goes")) and flag("apple_shine") and flag("apple_names"):
+			_folk[i]["off"] = true
+		_awake(_folk[i].n, not _folk[i].has("off"))
 	falling.clear()
 	_say_t = 0.0
 	if flag("apple_done"):
-		mode = "wait"
+		# There is no 4:10 any more, for whoever threw the lever.
+		mode = "" if flag("apple_dust") else "wait"
 		_wait = 12.0
+		var sent_home := flag(HIS_FLAG)
+		if bool(days.call("arrived")):
+			return
 		# He lives with you now: the town minds its own clock.
-		if flag(HIS_FLAG):
+		if sent_home:
 			return
 		_host_at(-6.0, -28.6, 180.0)
 		if _he_asks():
 			host.add_to_group(&"can_win")
 			_bark("Mind if I ride back with you?")
 		else:
-			_bark("You came back! On time!")
+			_bark("Judge comes tomorrow. 4:10!" if days.call("stage") == "wait" and not flag("apple_lever") else "You came back! On time!")
 	elif not flag("apple_met"):
 		_hello()
 	elif not flag("apple_duel"):
-		_host_at(1.0, 14.0, 180.0)
+		_lead_i = next_stop()
+		_host_at(LEAD[_lead_i][0].x, LEAD[_lead_i][0].y, 180.0)
 		mode = "lead"
-		_lead_i = LEAD.size() - 1
 	elif not flag("apple_tags"):
 		_host_at(-6.0, -28.6, 180.0)
 		mode = "wait"
@@ -251,6 +280,8 @@ func arrived() -> void:
 ## The score out here (ranch.gd _update_music): the street has the market's tune, the chase its own,
 ## and from the moment the scooter lands until she is out there is only the wind.
 func tune() -> StringName:
+	if mode == "lever":
+		return &"hush"
 	if mode == "cart" or mode == "roofs" and not bool(chase.get("_pulled")):
 		return &"stealth"
 	if flag("apple_done"):
@@ -262,11 +293,17 @@ func may_leave() -> bool:
 	return not _busy and mode in ["", "wait", "lead", "ready"]
 
 
+## Once he has gone home with you (or further) she who sets her clock by the train has his job.
 func _host_at(x: float, z: float, yaw: float) -> void:
 	if host == null:
-		host = StageActor.spawn(self, HOST, Vector3.ZERO)
-		if not _has_hat(host.body):
-			_hat(host.body, Color("8f5a3a"))
+		if flag(HIS_FLAG):
+			host = _folk[DaysScript.STAND_IN].n
+			_folk[DaysScript.STAND_IN]["off"] = true
+			host.add_to_group(&"has_his_job")
+		else:
+			host = StageActor.spawn(self, HOST, Vector3.ZERO)
+			if not _has_hat(host.body):
+				_hat(host.body, Color("8f5a3a"))
 	host.stop()
 	host.visible = true
 	host.global_position = on_ground(x, z)
@@ -302,12 +339,19 @@ func _hello() -> void:
 			host.face(you)
 			host.express(&"grin", 0.1)
 			say(host, "hello", "Welcome to Appleloosa!")),
-		{"from": town.at(-1.0, -17.0, 5.0), "to": town.at(0.0, -13.0, 3.6), "look": town.at(0, 14.0, 3.4), "time": 3.6, "fov": 58.0, "call": func() -> void:
+		{"from": town.at(-1.0, -17.0, 5.0), "to": town.at(0.0, -13.0, 3.6), "look": town.at(0, 14.0, 3.4), "time": 3.0, "fov": 58.0, "call": func() -> void:
 			say(host, "late", "Nothing here is ever late.")},
-		face_shot(host, -0.6, 2.0, 2.6, func() -> void:
+		# What they have won. There is a nail left.
+		{"from": town.at(0.6, -31.0, 3.5), "to": town.at(-1.5, -30.8, 3.6), "look": town.at(1.2, -27.7, 4.3), "look_to": town.at(-1.9, -27.7, 4.2), "time": 3.4, "fov": 38.0, "call": func() -> void:
+			say(host, "second", "Second. Nine years running!")},
+		face_shot(host, -0.6, 2.0, 2.8, func() -> void:
 			host.clip(&"idle")
-			host.express(&"happy", 0.2)
-			say(host, "noon", "Come on. It's nearly noon.")),
+			host.express(&"determined", 0.2)
+			say(host, "judge", "The judge is on today's 4:10.")),
+		{"time": 3.0, "fov": 40.0, "setup": func() -> Dictionary:
+			var c: Node3D = fun.get("_card")
+			return {"from": c.to_global(Vector3(0.5, 1.8, 3.8)), "to": c.to_global(Vector3(0.2, 1.65, 3.2)), "look": c.to_global(Vector3(0, 1.5, 0))}, "call": func() -> void:
+				say(host, "three", "Three things. Then we're first.")},
 	])
 	set_flag("apple_met")
 	host.global_position = on_ground(10.0, -23.0)
@@ -321,41 +365,74 @@ func _hello() -> void:
 
 # --- up the street -------------------------------------------------------------------------------
 
-const LEAD: Array[Vector2] = [Vector2(6.0, -19.0), Vector2(1.6, -10.0), Vector2(-1.6, 0.6), Vector2(1.2, 8.6), Vector2(1.0, 15.5)]
-const LEAD_SAYS := ["The bank. It's mostly hats.", "", "Try the salt!", "Pies. You'll want one of those.", ""]
+## His way through the town: where, what he says there, and which of the judge's things is done there.
+const LEAD := [[Vector2(10.2, -19.2), "", &""], [Vector2(17.6, -17.4), "", &""], [Vector2(18.2, -12.2), "We're short on citizens.", &"hats"],
+	[Vector2(17.6, -17.4), "", &""], [Vector2(6.4, -16.6), "", &""], [Vector2(1.6, -10.0), "The bank. It's mostly hats.", &""], [Vector2(-1.6, 0.6), "Try the salt!", &""],
+	[Vector2(-2.4, 16.6), "Loitering. All five of them.", &"weeds"], [Vector2(2.4, 23.0), "And everypony in one picture!", &"photo"], [Vector2(1.0, 15.5), "Now. High noon!", &""]]
 var _lead_i := 0
+
+
+## The first thing not done yet, for whoever comes back halfway.
+func next_stop() -> int:
+	for i in LEAD.size():
+		if LEAD[i][2] != &"" and not bool(fun.call("done", LEAD[i][2])):
+			return i
+	return LEAD.size() - 1
 
 
 func _lead(delta: float) -> void:
 	if host == null:
 		return
-	var goal := LEAD[mini(_lead_i, LEAD.size() - 1)]
+	var last := LEAD.size() - 1
+	var stop: Array = LEAD[mini(_lead_i, last)]
+	var goal: Vector2 = stop[0]
 	var hp: Vector3 = host.global_position - town.get("o")
 	var to := goal - Vector2(hp.x, hp.z)
 	var gap := host.global_position.distance_to(player.global_position)
-	if to.length() > 0.3 and (gap < 9.0 or _lead_i == 0 and gap < 13.0):
-		var step := minf(6.0 * delta, to.length())
+	if to.length() > 0.3 and (gap < 10.0 or _lead_i == 0 and gap < 14.0 or _went_on):
+		var step := minf((8.5 if _went_on else 6.0) * delta, to.length())
 		var d := to.normalized() * step
 		var at: Vector3 = town.at(hp.x + d.x, hp.z + d.y)
 		host.global_position = at
 		host.rotation.y = lerp_angle(host.rotation.y, atan2(-to.x, -to.y), 1.0 - exp(-9.0 * delta))
-		host.clip(&"trot")
+		host.clip(&"gallop" if _went_on else &"trot")
 	else:
 		host.clip(&"idle")
 		_turn(host, player.global_position, delta)
-		if to.length() <= 0.3 and gap < 7.0 and _lead_i < LEAD.size() - 1:
-			if LEAD_SAYS[_lead_i] != "" and _said != _lead_i:
-				_said = _lead_i
-				_bark(LEAD_SAYS[_lead_i])
-				_hold = 1.6 if _lead_i != 2 else 3.2
+		var job: StringName = stop[2]
+		if to.length() <= 0.3 and gap < 8.0 and _said != _lead_i:
+			_said = _lead_i
+			_hold = 0.0
+			if stop[1] != "" and not (job != &"" and bool(fun.call("done", job))):
+				_bark(stop[1])
+				_hold = 1.6 if _lead_i != 6 else 3.2
+		if to.length() <= 0.3 and _lead_i < last:
 			_hold -= delta
-			if _hold <= 0.0:
+			if _went_on or (_said == _lead_i and _hold <= 0.0 and (job == &"" or bool(fun.call("done", job)))):
 				_lead_i += 1
+	# Not in the mood for it? Walk on, and so does he.
+	_far = _far + delta if gap > 17.0 and _nearest_stop() > _lead_i else 0.0
+	if _far > 2.5:
+		_went_on = true
+	elif gap < 9.0 and _went_on:
+		_went_on = false
+		_lead_i = _nearest_stop()
 	var p := here()
-	if p.y > 5.5 and p.y < 20.0 and absf(p.x) < 4.6 and _lead_i >= 3 and player.is_on_floor():
+	if p.y > 5.5 and p.y < 20.0 and absf(p.x) < 4.6 and _lead_i == last and gap < 13.0 and player.is_on_floor():
 		_duel()
 
 
+## Which stop he is at or on his way to, by where you both are: never one behind you.
+func _nearest_stop() -> int:
+	var best := _lead_i
+	for i in range(_lead_i, LEAD.size()):
+		if (LEAD[i][0] as Vector2).distance_to(here()) < (LEAD[best][0] as Vector2).distance_to(here()):
+			best = i
+	return best
+
+
+var _far := 0.0
+var _went_on := false
 var _said := -1
 var _hold := 0.0
 
@@ -384,6 +461,12 @@ func offer(_from: Vector3) -> String:
 			var c: Node3D = chase.get("handcar")
 			return "get on" if c != null and c.global_position.distance_to(player.global_position) < 4.2 else ""
 	var p := here()
+	var pull: String = days.call("offer")
+	if pull != "":
+		return pull
+	var game: String = fun.call("offer")
+	if game != "":
+		return game
 	var at_bar: String = salt.call("offer")
 	if at_bar != "":
 		return at_bar
@@ -407,6 +490,10 @@ func use() -> bool:
 		"look":
 			_bark("Nopony ever comes for them.")
 			return true
+		"":
+			return false
+		_:
+			return bool(days.call("use")) or bool(fun.call("use"))
 	return false
 
 
@@ -928,10 +1015,10 @@ func _ready_cart() -> void:
 # --- home -----------------------------------------------------------------------------------------------
 
 ## HE CAN COME HOME WITH YOU (owner 2026-12-24: "no catch braeburn?"). He used to turn up wild in the Orchard once
-## the train's story was over, and went on standing here as well. Now, the next time you come out after her, he asks.
+## the train's story was over, and went on standing here as well. Now he asks, once he has read the names (world/apple_station.gd).
 const HIS_FLAG := "apple_brae"
 func _he_asks() -> bool:
-	if not flag("apple_hers") or flag(HIS_FLAG) or (ranch.call("_owned_named_ids") as Array).has(HOST):
+	if not flag("apple_names") or not flag("apple_hers") or flag(HIS_FLAG) or (ranch.call("_owned_named_ids") as Array).has(HOST):
 		return false
 	var hunt: Object = ranch.get("hunt")
 	return hunt != null and bool((hunt.get("beam") as Object).call("has_follow_room"))
@@ -977,9 +1064,13 @@ func ride_talk() -> void:
 func home() -> void:
 	mode = ""
 	for f in _folk:
-		f.n.visible = false
+		_awake(f.n, false)
+	fun.call("leave")
+	days.call("home")
 	if host != null:
 		host.visible = false
+		if host.is_in_group(&"has_his_job"):
+			host = null
 	if her != null:
 		her.queue_free()
 		her = null
@@ -1037,7 +1128,7 @@ func _chatter(delta: float) -> void:
 	if _say_t > 0.0:
 		return
 	for f in _folk:
-		if (f.n as Node3D).global_position.distance_to(player.global_position) < 4.6:
+		if f.n != host and (f.n as Node3D).visible and (f.n as Node3D).global_position.distance_to(player.global_position) < 4.6:
 			Bark.pop(f.n, f.says[f.k % f.says.size()], 2.6)
 			f.k += 1
 			_say_t = 6.0

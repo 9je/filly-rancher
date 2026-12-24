@@ -855,6 +855,7 @@ func _ending() -> void:
 
 func _done() -> void:
 	story.call("set_flag", "apple_done")
+	(story.get("days") as Node3D).call("note_day", "apple_done_day")
 	var cars: Array = story.get("cars")
 	for i in cars.size():
 		story.call("_hard", cars[i], false)

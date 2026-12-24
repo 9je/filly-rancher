@@ -41,12 +41,35 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - **Again.** (a) A low tide at night with a lantern for every card. (b) A bottle with an answer in it.
 - **Carried on.** Moondancer is alive in Canterlot. The gala opens with Sunset at your side if you showed her the knot.
 
-## 3. Appleloosa: *up full, back empty*
-- **Want.** Braeburn wants his town to win Best Kept Station. The judge is coming on the 4:10.
-- **The turn** as built (the hoof between the slats).
-- **Choice.** The points lever. Leave it, and the freight pays the town and the town shines. Throw it at 4:09, and the train goes somewhere else: no pay, dust, empty shops, and four ponies in the salt bar who do not say where they are from.
-- **Again.** (a) The judge arrives; the prize is a smiling sun. (b) Braeburn reads out the names from the shelf, to the whole town.
-- **Carried on.** The railway into Sunny Acres is a way in for the heist.
+## 3. Appleloosa: *up full, back empty* (built 2026-12-24)
+**What the game already said, and what the plan became because of it**
+- The judge can not be on the first day's 4:10: that train is the scooter, the hoof and the chase, and it never stops for anypony. So the first 4:10 brings no judge, and nopony has time to notice. She is on a later day's, and by then Braeburn knows what else is on it.
+- The lever therefore comes on a day after the chase, not in the middle of the first visit. That is also why it costs something: you know what you are choosing.
+- "Four ponies in the salt bar" must not be ponies you sent (a pony you sent never comes back). They are strangers.
+- Braeburn used to ask to come home with you on your next visit. He now asks once the names are read. Whoever took him home (or sent him) before this was built finds the pony with the red mane in his place in every scene, and if he was sent, his name is the last one on the shelf.
+- "Dusty shops, or shining": both are the same town with things put up in it. No second town is drawn.
+
+**The first visit**
+1. *The want.* Nine blue ribbons for second on the station wall, and a nail. "The judge is on today's 4:10." Three pictures on her card.
+2. *Three things to do*, with him walking you from one to the next. Walk past any of them and he gives up on it.
+   - **Hats** (aim and strength). The town is short of citizens, so the cacti get hats. From the third one there is wind; you see it in the dust. The last hat in the lost property box is very small. It fits the very small cactus, and a sunny card hangs out of it.
+   - **Tumbleweeds** (running). Wanted, for drifting. Run at them so that they go in at the jail door. The big one has done this before. There is a bow in every other one.
+   - **The picture** (watching). Your head under the cloth; press when nopony naps, sneezes, yawns or looks round. The plate that comes out is a real picture of what was in front of you, with a ring round whoever spoilt it; the good one hangs in the station from then on. Then a whistle, a long way off, and for one second nopony is smiling.
+3. High noon, the 4:10, the slats, the chase: as they were.
+
+**The day of the judge** (the next visit on a later day)
+4. The clock says five past four and runs. Braeburn shows you what the freight throws off for the town (the pay), and the old lever at the west end, for a line that goes nowhere. He has tried all week. It is stiff: hold to pull, let go when it kicks, three notches. The train is in sight for the last of it. You may put it back as long as there is time, or stand there.
+   - **Left alone:** the pay lands at your hooves. The judge steps down off the last car without a hair out of place, and looks at everything you did (the hats, the jail, the picture; what you skipped she only writes down). She tidies the lost and found into her bag. First prize goes up on the station roof: it is Sunny Acres' sun, and it plays its five notes. Braeburn holds his smile a little too long.
+   - **Thrown:** the whole train swings off into the desert, the judge waving on the back of it. The clock goes to eleven past. "Huh. Late."
+5. From the next day the town shows it, for good: flags across the street, flowers and the sun; or sand up against the doors, planks on the shops, the weeds loose again, and four strangers at the bar who do not say where they are from and go under the table when the clock strikes.
+
+**The names** (a later day again)
+6. Braeburn has kept the cards. He reads the names on them to the whole town under the clock. The ones you sent are among them; nopony looks at you. The last name is the same either way. In the dusty town, somepony at the back says "Here." In the shining one, nopony does, and one of the townsponies packs her case; the number on the sign goes down by one.
+7. The prize in the dusty town is a pie tin on a plank: BEST KEPT, with the last word painted out.
+
+**Carried on.** Either way there is a way in by rail: flag `heist_rail` (docs/HEIST.md).
+
+**Small things to find.** The bank (it is mostly hats). The cacti have names. The crate that goes from the store to the bank and back. The prisoners. What the number on the sign counts.
 
 ## 4. The Crystal Caves: *the one in the glass*
 - **Want.** Maud has lost her sister in there and will not say she is worried. "She's late. It's been a week."

@@ -124,6 +124,9 @@ func h(x: float, z: float) -> float:
 		y += led * (smoothstep(6.4, 10.5, cut) if absf(x) > HALF_X - 14.0 else 1.0)
 	# The bed of the railway lies flat.
 	var bed := absf(z - (MAIN_Z + SIDE_Z) * 0.5)
+	# And the old line's, bending off north (world/apple_station.gd, along).
+	if x < -90.0 and z < MAIN_Z:
+		bed = minf(bed, 3.5 + (absf(x + 96.0) if z < -80.0 else absf(Vector2(x + 138.0, z + 80.0).length() - 42.0)))
 	return lerpf(0.0, y, smoothstep(5.0, 7.0, bed)) if bed < 7.0 else y
 
 
@@ -569,8 +572,8 @@ func _rim() -> void:
 func _far(half: int) -> void:
 	var list := [[&"ap_mesa_a", -96.0, 30.0, 1.3], [&"ap_mesa_b", -86.0, 86.0, 1.2], [&"ap_mesa_c", 12.0, 104.0, 1.5], [&"ap_mesa_b", 84.0, 74.0, 1.5],
 		[&"ap_mesa_a", 108.0, 14.0, 1.4], [&"ap_mesa_c", -40.0, -104.0, 1.3], [&"ap_mesa_b", 52.0, -98.0, 1.3], [&"ap_mesa_a", 60.0, 150.0, 2.6],
-		[&"ap_mesa_c", -150.0, 150.0, 2.8], [&"ap_mesa_a", -210.0, -40.0, 2.6], [&"ap_mesa_b", -190.0, 60.0, 2.9], [&"ap_mesa_c", 230.0, 60.0, 3.0],
-		[&"ap_mesa_b", 200.0, -70.0, 2.6], [&"ap_mesa_a", 10.0, -230.0, 3.0], [&"ap_mesa_b", -110.0, -200.0, 3.2], [&"ap_mesa_b", -20.0, 250.0, 3.6], [&"ap_mesa_c", 130.0, -190.0, 2.6]]
+		[&"ap_mesa_c", -150.0, 150.0, 2.8], [&"ap_mesa_a", -215.0, 34.0, 2.6], [&"ap_mesa_b", -190.0, 60.0, 2.9], [&"ap_mesa_c", 230.0, 60.0, 3.0],
+		[&"ap_mesa_b", 200.0, -70.0, 2.6], [&"ap_mesa_a", 10.0, -230.0, 3.0], [&"ap_mesa_b", -190.0, -205.0, 3.2], [&"ap_mesa_b", -20.0, 250.0, 3.6], [&"ap_mesa_c", 130.0, -190.0, 2.6]]
 	for i in list.size():
 		if i % 2 == half:
 			var r: Array = list[i]
@@ -587,6 +590,9 @@ static func _bare(x: float, z: float) -> bool:
 	if absf(x) < 18.5 and z > -30.0 and z < 50.0 or z < -28.0 and z > -43.0:
 		return false
 	if x > -56.0 and x < -20.0 and z > -4.0 and z < 46.0:
+		return false
+	# The citizens' row (world/apple_fun.gd): nopony stands in front of a cactus in a hat.
+	if x > 17.0 and x < 41.0 and z > -18.0 and z < -2.0:
 		return false
 	return outside(x, z) < 1.0 and not (absf(z + 25.0) < 4.5 or absf(z - 21.0) < 3.4)
 
@@ -685,11 +691,11 @@ func _orchard(half: int) -> void:
 func _street_things() -> void:
 	for r: Array in [[&"ap_trough", -5.2, -4.6, PI * 0.5], [&"ap_hitch", 5.3, 7.4, PI * 0.5], [&"ap_hitch", -5.3, 8.4, PI * 0.5], [&"ap_trough", 15.6, -21.4, 0.0],
 			[&"barrel", -6.2, -5.9, 0.0], [&"barrel", -7.1, -5.6, 1.0], [&"barrel", 6.6, 7.0, 2.0], [&"crate", 6.4, -4.9, 0.4], [&"crate", 7.2, -5.6, 1.1],
-			[&"barrel", 11.5, -20.6, 0.3], [&"crate", -11.6, -20.4, 0.7], [&"crate", -12.6, -20.9, 0.1]]:
+			[&"barrel", 17.9, -21.7, 0.3], [&"crate", -11.6, -20.4, 0.7], [&"crate", -12.6, -20.9, 0.1]]:
 		var n := put(r[0], r[1], r[2], r[3])
 		if r[0] == &"crate":
 			n.position.y += 0.4
-	for r: Array in [[-6.7, 19.0], [6.7, 6.4], [-6.6, -17.2]]:
+	for r: Array in [[-6.7, 17.2], [6.7, 6.4], [-6.6, -17.2]]:
 		put(&"flower_tub", r[0], r[1], 0.3, 1.0, true)
 	for p: Vector2 in [Vector2(-7.4, -20.6), Vector2(-26.0, -20.0), Vector2(28.0, -18.0), Vector2(46.0, -19.0), Vector2(-46.0, -20.0)]:
 		put(&"ap_pole", p.x, p.y, PI * 0.5, 1.0, false)
@@ -714,7 +720,7 @@ func _yard_things() -> void:
 		put(&"barrel", r[0], r[1], r[2], 1.0, true, 1.2 * float(r[3]))
 	put(&"apple_cart", 27.0, 8.0, 0.8, 1.2)
 	put(&"apple_cart", -19.0, 21.0, 1.7, 1.2)
-	put(&"ap_poster", 13.6, -19.6, PI * 0.1)
+	put(&"ap_poster", 13.4, -23.2, PI * 0.1)
 
 
 func _lights() -> void:

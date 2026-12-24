@@ -51,8 +51,8 @@ func test_few_words() -> void:
 	for row: Array in Story.FOLK:
 		for t: String in row[6]:
 			assert_lt(t.length(), 33, t)
-	for t: String in Story.LEAD_SAYS:
-		assert_lt(t.length(), 33, t)
+	for r: Array in Story.LEAD:
+		assert_lt((r[1] as String).length(), 33, r[1])
 	var rx := RegEx.create_from_string("(?:_bark|say)\"?\\(?[^\\n]*?\"([A-Z.][^\"\\n]+)\"\\)")
 	for f: String in FILES:
 		var src := FileAccess.get_file_as_string(f)
