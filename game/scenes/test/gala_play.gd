@@ -2,7 +2,7 @@ extends SceneTree
 ## THE GALA PLAYED (world/gala_story.gd) by a bot with keys, from the mail road to the mail road. A picture
 ## every `--every` seconds.
 ##   -- --out=<abs> [--from=road|court|hall|ball|dance|garden|box|after|home|met|again] [--to=<same>] [--every=0.5]
-##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--door] (with --bad: ends when you are back from it) [--n=<sent up>]     GALA_DONE
+##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--drop] (the whole cake) [--door] (with either: ends when you are back from it) [--n=<sent up>]     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again"]
 var out := ""
@@ -83,6 +83,8 @@ func _run() -> void:
 			# Shown out this many times already: which door it is next.
 			_doors = a.substr(8).to_int()
 			tale.set("falls", _doors)
+	if "--drop" in args:
+		_drop()
 	if "--door" in args:
 		_one_door()
 	if "--skip" in args:
@@ -187,6 +189,14 @@ func _film() -> void:
 			img.resize(wide, wide * 9 / 16)
 			img.save_jpg(out.path_join("f_%04d.jpg" % _n), 0.85)
 			_n += 1
+
+
+## The whole cake, on the lawn.
+func _drop() -> void:
+	while tale.get("mode") != "garden":
+		await process_frame
+	await create_timer(4.0).timeout
+	tale.call("dropped")
 
 
 func _one_door() -> void:
