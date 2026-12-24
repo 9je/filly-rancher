@@ -19,6 +19,7 @@ extends Node3D
 
 signal finished(won: bool)
 
+const ReaderScript := preload("res://systems/reader.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
 const OpenGround := preload("res://world/open_ground.gd")
@@ -1587,7 +1588,7 @@ func _warm_the_catch() -> void:
 			if tunes.has(id) and ResourceLoader.exists(tunes[id]):
 				_warming.append(tunes[id])
 	for path in _warming:
-		ResourceLoader.load_threaded_request(path)
+		ReaderScript.ask(path)
 
 
 ## One a call, once it is read.
@@ -1595,12 +1596,12 @@ func _keep_warm() -> void:
 	_star_done()
 	if _warming.is_empty():
 		return
-	var st := ResourceLoader.load_threaded_get_status(_warming[0])
+	var st := ReaderScript.status(_warming[0])
 	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return
 	var path: String = _warming.pop_front()
 	if st == ResourceLoader.THREAD_LOAD_LOADED:
-		var read := ResourceLoader.load_threaded_get(path)
+		var read := ReaderScript.take(path)
 		_keep_on_root(get_tree().root, [read])
 		if read is GDScript:
 			_spark_from = read

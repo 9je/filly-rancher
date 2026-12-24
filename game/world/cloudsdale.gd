@@ -9,6 +9,7 @@ extends Node3D
 ## Its own measure: z back toward the way in, x the thunder side, y 8 the city's floors.
 ## What it is to stand on cloud: world/cloud_feel.gd. Who is here and why: world/cloud_shift.gd.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const CrystalCaves := preload("res://world/crystal_caves.gd")
@@ -249,7 +250,7 @@ func _begin() -> void:
 ## Its files and its sums are ready?
 func _in(next: Callable) -> bool:
 	return next.get_method() != &"_valley_below" or WorkerThreadPool.is_task_completed(_sheet_task) \
-		and (_photo != null or ResourceLoader.load_threaded_get_status(PHOTO) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+		and (_photo != null or ReaderScript.status(PHOTO) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 
 func _step() -> void:
@@ -437,7 +438,7 @@ func _exit_tree() -> void:
 
 func _ask_valley() -> void:
 	_sheet_task = WorkerThreadPool.add_task(_sum_valley.bind((load("res://assets/areas/valley_above_h.png") as Texture2D).get_image()))
-	_photo = load(PHOTO) if ResourceLoader.load_threaded_request(PHOTO) != OK else null
+	_photo = load(PHOTO) if ReaderScript.ask(PHOTO) != OK else null
 
 
 ## WORKER THREAD: the shape of the valley below (it took 20 ms in the middle of the ride).
@@ -474,7 +475,7 @@ func _valley_below() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/valley_below.gdshader")
 	m.render_priority = -4
-	m.set_shader_parameter(&"photo", _photo if _photo != null else ResourceLoader.load_threaded_get(PHOTO))
+	m.set_shader_parameter(&"photo", _photo if _photo != null else ReaderScript.take(PHOTO))
 	_below = MeshInstance3D.new()
 	_below.name = "Below"
 	_below.mesh = mesh

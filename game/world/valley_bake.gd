@@ -14,6 +14,7 @@ extends RefCounted
 ##
 ## NO MATERIALS IN IT: the caller puts the live ones on.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const DIR := "res://assets/converted/valley_bake/"
 const VERSION := 1
 
@@ -168,21 +169,24 @@ static func fetch_ahead(paths: Array[String]) -> void:
 	for p in paths:
 		if _asked.has(p) or _held.has(p) or not ResourceLoader.exists(p):
 			continue
-		if ResourceLoader.load_threaded_request(p) == OK:
+		if ReaderScript.ask(p) == OK:
 			_asked[p] = Time.get_ticks_msec()
 
 
 ## Is any of `these` (everything, when empty) still being read? (Call once a frame; it also takes in what has arrived.)
 static func waiting(these: Array[String] = []) -> bool:
 	for p: String in _asked.keys():
-		var st := ResourceLoader.load_threaded_get_status(p)
+		var st := ReaderScript.status(p)
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			# (In line is not stuck.)
+			if ReaderScript.in_line(p):
+				_asked[p] = Time.get_ticks_msec()
 			if Time.get_ticks_msec() - int(_asked[p]) < STUCK_MS:
 				continue
 			push_warning("ValleyBake: %s is stuck on its worker; reading it here" % p)
 			_held[p] = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
 		elif st == ResourceLoader.THREAD_LOAD_LOADED:
-			_held[p] = ResourceLoader.load_threaded_get(p)
+			_held[p] = ReaderScript.take(p)
 		_asked.erase(p)
 	if these.is_empty():
 		return not _asked.is_empty()
@@ -201,7 +205,7 @@ static func grab(path: String) -> Resource:
 		waiting()
 	if _asked.has(path):
 		_asked.erase(path)
-		return ResourceLoader.load_threaded_get(path)
+		return ReaderScript.take(path)
 	var out: Resource = _held.get(path)
 	_held.erase(path)
 	return out if out != null else load(path)

@@ -9,6 +9,7 @@ extends Node3D
 ## In the story: vars imp_from (the day you had tea), imp_day (the last day you did one), imp_looked (the last
 ## day you looked); flags imp_seen and imp_<job>.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const ImproveScript := preload("res://world/improve.gd")
 const PumpScript := preload("res://world/pump.gd")
@@ -317,7 +318,7 @@ func _look() -> void:
 	# While you choose: what it will be heard with, read by another thread.
 	for f in ResourceLoader.list_directory(ImproveScript.SND):
 		if f.ends_with(".wav") and not ResourceLoader.has_cached(ImproveScript.SND + f):
-			ResourceLoader.load_threaded_request(ImproveScript.SND + f)
+			ReaderScript.ask(ImproveScript.SND + f)
 	_pick = 0
 	for i in JOBS.size():
 		if not did(JOBS[i]) and not wet(JOBS[i]):

@@ -45,6 +45,7 @@ extends RefCounted
 ## no voice bank (every current pony but Twilight) spawns exactly the same way as
 ## one that has one; there is nothing here that could block on it.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const HoofPlanterScript := preload("res://actors/pony/hoof_planter.gd")
 const PonyFaceScript := preload("res://actors/pony/pony_face.gd")
 const PonyWingsScript := preload("res://actors/pony/pony_wings.gd")
@@ -169,7 +170,7 @@ static func _order(key: String, model_path: String, data: PonyData) -> void:
 	if data != null and ResourceLoader.exists(Retarget.baked_path(model_path)):
 		files.append(Retarget.baked_path(model_path))
 	for f in files:
-		if ResourceLoader.load_threaded_request(f) == OK:
+		if ReaderScript.ask(f) == OK:
 			job["asked"].append(f)
 	_orders[key] = job
 	if not _polling:
@@ -198,20 +199,23 @@ static func _advance(job: Dictionary) -> void:
 	match job["step"]:
 		&"files":
 			for f: String in job["asked"]:
-				if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				if ReaderScript.status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 					return
+			if not ReaderScript.has_room():
+				return
 			_receive(job)
 			job["step"] = &"body"
 			# (What it makes goes in a note of its own: a job may be given up while the worker is at it.)
 			job["out"] = {}
 			job["task"] = WorkerThreadPool.add_task(_make.bind(job["path"], job["data"], job["out"]), false, "Pony body")
+			ReaderScript.task(job["task"])
 		&"body":
 			if WorkerThreadPool.is_task_completed(job["task"]):
 				_finish_body(job)
 		&"chains":
 			var asked: Array = job["asked"]
 			if not asked.is_empty():
-				if ResourceLoader.load_threaded_get_status(asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				if ReaderScript.status(asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 					return
 				_receive(job)
 			var left: Array = job["chains"]
@@ -221,13 +225,13 @@ static func _advance(job: Dictionary) -> void:
 				job["step"] = &"done"
 				return
 			var next: String = left.pop_back()
-			if ResourceLoader.load_threaded_request(next) == OK:
+			if ReaderScript.ask(next) == OK:
 				asked.append(next)
 
 
 static func _receive(job: Dictionary) -> void:
 	for f: String in job["asked"]:
-		job["held"].append(ResourceLoader.load_threaded_get(f))
+		job["held"].append(ReaderScript.take(f))
 	job["asked"].clear()
 
 
@@ -263,6 +267,7 @@ static func _finish_body(job: Dictionary) -> void:
 		RenderingServer.force_sync()
 		OS.delay_usec(200)
 	_clear_left()
+	ReaderScript.done(job["task"])
 	WorkerThreadPool.wait_for_task_completion(job["task"])
 	job.merge(job["out"], true)
 	job["chains"] = PonyLodScript.chains_for(job["body"]) if job["body"] != null else []
@@ -275,6 +280,7 @@ static func _clear_left() -> void:
 		var l := _left[i]
 		if not WorkerThreadPool.is_task_completed(l["task"]):
 			continue
+		ReaderScript.done(l["task"])
 		WorkerThreadPool.wait_for_task_completion(l["task"])
 		_left.remove_at(i)
 		var body: Node3D = (l["out"] as Dictionary).get("body")

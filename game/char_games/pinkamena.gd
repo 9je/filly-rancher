@@ -62,7 +62,7 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		if pony != null and pony.has_meta(&"sad_pinkie"):
-			ResourceLoader.load_threaded_request(pony.get_data().model_path)
+			ReaderScript.ask(pony.get_data().model_path)
 		_build()
 	super(delta, dist)
 	if not done and _sat < 0.0:
@@ -424,7 +424,7 @@ func _poof() -> void:
 	if pony == null or not pony.has_meta(&"sad_pinkie"):
 		return
 	var data: PonyData = pony.get_data()
-	ResourceLoader.load_threaded_get(data.model_path)
+	ReaderScript.take(data.model_path)
 	var head := pony.global_position + Vector3(0, 1.5, 0)
 	for i in 6:
 		puff(head + Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.3), randf_range(-0.5, 0.5)), 1.5, Color(1.0, 0.6, 0.82, 0.95), 0.6, 0.8)
