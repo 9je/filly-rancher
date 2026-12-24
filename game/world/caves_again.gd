@@ -32,6 +32,7 @@ const SPOTS: Array[Vector2] = [Vector2(-7.5, 150.0), Vector2(8.0, 149.0), Vector
 	Vector2(-5.0, 173.5), Vector2(4.0, 174.5)]
 const ROUNDS := 3
 const FOUND := 1.9
+const SEEN := 9.0
 const LOUD := 4.6
 const EVERY := 1.5
 
@@ -160,6 +161,13 @@ func _later(secs: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
+## The same, in a scene, and only while it runs.
+func _film(secs: float, f: Callable) -> void:
+	_later(secs, func() -> void:
+		if state == FILM:
+			f.call())
+
+
 func _process(delta: float) -> void:
 	if player == null or _story() == null:
 		return
@@ -232,18 +240,18 @@ func _lights_out() -> void:
 	await cin.play([
 		{"from": _at(-0.7, 138.8, 1.9), "to": _at(-0.6, 139.0, 1.8), "look": _at(1.9, 143.2, 0.95), "time": 3.4, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
-				_later(0.9, _knock_here)
-				_later(1.9, _knock_here)},
+				_film(0.9, _knock_here)
+				_film(1.9, _knock_here)},
 		{"time": 3.2, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := she.face_point()
 				return {"from": f + _flat_way(f, you).rotated(Vector3.UP, 0.45) * 1.9 + Vector3.UP * 0.05, "look": f},
 			"call": func() -> void:
-				_later(0.4, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "Marble's game. Close your eyes.", cin))},
+				_film(0.4, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "Marble's game. Close your eyes.", cin))},
 		{"from": _at(-1.6, 138.9, 2.4), "look": _at(3.0, 150.0, 3.0), "time": 3.4, "fov": 56.0, "with_you": true,
 			"call": func() -> void:
 				create_tween().tween_method(func(k: float) -> void: light.call("set_dark", k), 0.0, 1.0, 1.9)
-				_later(2.2, func() -> void:
+				_film(2.2, func() -> void:
 					_snd("caves/patter", here, 0.0)
 					she.visible = false)},
 	], {"freeze": [player], "host": ranch})
@@ -338,6 +346,8 @@ func _hide(l: Vector3, delta: float) -> void:
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	var loud := speed > LOUD
 	she.face(player.global_position)
+	# (Her outline would show through the dark from across the hall.)
+	she.visible = far < SEEN
 	if far < FOUND:
 		_found()
 		return
@@ -437,12 +447,12 @@ func _lights_up() -> void:
 		{"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := she.face_point()
-				return {"from": f + _flat_way(f, player.global_position).rotated(Vector3.UP, 0.5) * 1.8 + Vector3.UP * 0.05, "look": f},
+				return {"from": f + _flat_way(f, player.global_position).rotated(Vector3.UP, 0.75) * 1.8 + Vector3.UP * 0.05, "look": f},
 			"call": func() -> void:
-				_later(0.6, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "She'd have won.", cin))
+				_film(0.6, func() -> void: she.speak("", "Mm-hmm." if she.id == MARBLE else "She'd have won.", cin))
 				if she.id == MARBLE:
 					# The first word anypony has had out of her.
-					_later(2.4, func() -> void: she.speak("", "...Again?", cin))},
+					_film(2.4, func() -> void: she.speak("", "...Again?", cin))},
 	], {"freeze": [player], "host": ranch})
 	light.call("set_dark", 0.0)
 	_story().call("set_flag", DARK)
@@ -480,7 +490,7 @@ func _early() -> void:
 	await cin.play([
 		{"from": _at(-1.6, 111.4, 2.1), "to": _at(-1.4, 111.8, 2.1), "look": _at(PLANE, 115.8, 1.2), "time": 4.2, "fov": 46.0, "with_you": true,
 			"call": func() -> void:
-				_later(1.7, func() -> void:
+				_film(1.7, func() -> void:
 					# And there she goes.
 					_snd("caves/tick", _at(PLANE, 115.0, 1.4), 2.0)
 					_walks = true)},
@@ -709,7 +719,7 @@ func _last_look() -> void:
 					var to: float = caves.call("h", 3.9, 116.8)
 					var tw := c.create_tween()
 					tw.tween_property(c, "position:y", to, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BOUNCE)
-					_later(0.3, func() -> void: _snd("caves/wake_5", c.global_position, 2.0))},
+					_film(0.3, func() -> void: _snd("caves/wake_5", c.global_position, 2.0))},
 	], {"freeze": [player], "host": ranch})
 	if is_instance_valid(tag):
 		tag.queue_free()

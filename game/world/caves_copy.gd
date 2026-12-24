@@ -287,6 +287,8 @@ func _knock() -> void:
 				_later(0.4, func() -> void: her.speak("", "You can have me back.", cin))},
 	], {"freeze": [player], "host": ranch})
 	put_val(VAR, ASKED)
+	# (No walk of a skipped scene goes on under her.)
+	her.glide([her.global_position], 0.01).kill()
 	her.visible = true
 	her.global_position = mid
 	_here = true
@@ -301,10 +303,13 @@ func _toast(words: String) -> void:
 		ranch.call("_toast", words)
 
 
+## In a scene, and only while it runs: one she skipped has nothing left to do.
 func _later(secs: float, f: Callable) -> void:
 	var tw := create_tween()
 	tw.tween_interval(secs)
-	tw.tween_callback(f)
+	tw.tween_callback(func() -> void:
+		if _busy:
+			f.call())
 
 
 ## Something goes through it: it rings, and is bright for a moment.
@@ -396,6 +401,8 @@ func _let_out() -> void:
 	put_val(VAR, OUT)
 	put_val(OUT_DAY, _day)
 	put_val(GEM_DAY, _day)
+	# (No walk of a skipped scene goes on under her.)
+	her.glide([her.global_position], 0.01).kill()
 	her.global_position = out
 	ranch.call("_place_player", _at(-0.6, GLASS - 4.4, 0.05), -PI * 0.5)
 	follows = true
@@ -584,7 +591,7 @@ func _buck() -> void:
 	_busy = false
 	_toast("A hollow crystal. It can hold a color.")
 	if at_home:
-		_later(4.0, func() -> void: _toast("Something shattered, back home."))
+		_toast("Something shattered, back home.")
 
 
 func _hue(k: int) -> Color:

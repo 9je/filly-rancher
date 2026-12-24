@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE ONE IN THE GLASS, by the real keys (world/caves_copy.gd, caves_again.gd): the wall, her faces, who is in
 ## the last room, let her out / home / back / break it, and the two later visits.
-##   -- [--out=<abs>] [--parts=wall,faces,nook,out,pen,back,buck,dark,early,press] [--gone=octavia,lyra]   CGP_DONE
+##   -- [--skip] [--out=<abs>] [--parts=wall,faces,nook,out,pen,back,buck,dark,early,press] [--gone=octavia,lyra]   CGP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -110,6 +110,12 @@ func _scene(tag: String, limit := 8.0, gap := 1.0) -> bool:
 	if not Cinematic.is_playing():
 		_check(false, "no scene: " + tag)
 		return false
+	if "--skip" in OS.get_cmdline_user_args():
+		# As a player in a hurry: away with it in the middle of a line, and look on a while.
+		await _wait(1.3)
+		Cinematic.shared(self).skip()
+		await _wait(3.0)
+		return true
 	t = 0.0
 	while Cinematic.is_playing() and t < 90.0:
 		await _wait(gap)
