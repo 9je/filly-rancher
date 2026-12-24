@@ -358,6 +358,11 @@ func _do_reel() -> void:
 	_flags({"beach_knot": false, "beach_laid": true})
 	await _do_bottle()
 	mark("PART sent")
+	await _do_sent()
+
+
+func _do_sent() -> void:
+	_flags({"beach_knot": false, "beach_laid": true, "beach_hers": true})
 	var ids: Array = (ranch.call("_delivered_named_ids") as Array).duplicate()
 	ids.append(&"sunsetshimmer")
 	(ranch.call("get_story") as Object).call("set_var", ranch.get("DELIVERED_IDS_VAR"), ids)
@@ -369,7 +374,11 @@ func _do_reel() -> void:
 	beach.call("step_in", true)
 	_on(-7.0, 24.0)
 	await until(func() -> bool: return not calm(), 4.0)
+	await create_timer(0.5).timeout
+	Cinematic.shared(self).skip()
 	await until(calm, 30.0)
+	mark("on the seven: %s" % [(after.get("boats") as Array).map(func(b: Dictionary) -> String: return b.name)])
+	mark("cards: %s" % [(tale.get("_card_names") as Array).map(func(l: Dictionary) -> String: return "%s %d" % [l.name, l.row])])
 	_on(-13.0, 38.0, Vector2(-14, 45))
 	await create_timer(1.6).timeout
 	beach.call("step_in", false)

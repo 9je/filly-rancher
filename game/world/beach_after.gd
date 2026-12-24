@@ -272,6 +272,8 @@ func arrived(on: bool) -> void:
 	if not on:
 		return
 	tale.rows_left(rows_kept(tale.ROW_N.y, company() and not _flag("beach_knot"), _flag(LIT), _flag(ANSWER), _day - int(tale.get_v("beach_after_day", _day))))
+	if tale.gone():
+		_her_card()
 	kind = due_now()
 	_strike_box()
 	match kind:
@@ -1097,9 +1099,9 @@ func _over_it_goes() -> void:
 	var g := _gull.global_position
 	var at := _gull_at()
 	# On this side of it: up the beach, where it is dry.
-	var hers := at + Vector2(-2.3, -1.5)
+	var hers := at + Vector2(-2.9, -2.0)
 	var you := at + Vector2(1.9, -1.9)
-	var page_at := at + Vector2(-0.55, -1.75)
+	var page_at := at + Vector2(-1.25, -2.75)
 	var bot := at + Vector2(0.35, -1.35)
 	var page := _page()
 	page.visible = false
@@ -1194,6 +1196,22 @@ func _card_up() -> void:
 	tw.tween_callback(card.queue_free)
 
 
+## If you have sent her, there is a card with her name, in a row that is still there when the answer comes. (The cards
+## are laid once; you may have sent her since.)
+func _her_card() -> void:
+	var hers := _her_name()
+	var here := (tale._card_names as Array).filter(func(l: Dictionary) -> bool: return int(l.row) == tale.EMPTY.y)
+	if here.is_empty() or here.any(func(l: Dictionary) -> bool: return l.name == hers):
+		return
+	var to: Dictionary = here[here.size() - 1]
+	for l: Dictionary in tale._card_names:
+		if l.name == hers:
+			l.name = to.name
+			(l.n as Label3D).text = to.name
+	to.name = hers
+	(to.n as Label3D).text = hers
+
+
 ## Nopony is there to read it. You leave it by the card that has her name.
 func _lay_by_her_name(page: Node3D) -> Dictionary:
 	var hers := _her_name()
@@ -1256,5 +1274,5 @@ func _page() -> Node3D:
 		t.shaded = false
 		t.double_sided = false
 		n.add_child(t)
-		t.position = Vector3(0.0, float(l[2]), 0.045)
+		t.position = Vector3(0.0, float(l[2]), 0.075)
 	return n
