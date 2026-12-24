@@ -245,7 +245,10 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_bars(1.0)
 	_clear = ClearShotScript.new(get_tree())
 	_enliven(shots)
-	for i in shots.size():
+	# (A shot may put more on the end while it runs: world/improvements.gd.)
+	var i := -1
+	while i + 1 < shots.size():
+		i += 1
 		if _skip:
 			break
 		if log_shots:

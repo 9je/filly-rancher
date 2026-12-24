@@ -18,6 +18,9 @@ const SURFACE := &"hoof_water"
 ## The map's two water pieces, by material.
 const WATER_MATERIAL := "custom_ponyville_water"
 
+## What has been pumped out (world/improve_water.gd): its floor is still there, nothing splashes on it.
+static var dry := Rect2()
+
 static var _map: Image = null
 static var _tried := false
 
@@ -95,7 +98,7 @@ func watch(player: Node) -> void:
 
 func splash(at: Vector3) -> void:
 	var deep := depth_at(at.x, at.z)
-	if deep <= 0.02 or DisplayServer.get_name() == "headless":
+	if dry.has_point(Vector2(at.x, at.z)) or deep <= 0.02 or DisplayServer.get_name() == "headless":
 		return
 	if _ring_mesh == null:
 		var white := StandardMaterial3D.new()

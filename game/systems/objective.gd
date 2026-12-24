@@ -118,6 +118,8 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"sight", &"sight", PlaceSign.Icon.HOUSE, "Somepony at the mailbox")
 		"runaway":
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Somepony got out")
+		"easel":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "The Mayor has been painting")
 	match String(s.get("heist", "")):
 		"tea":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "The Mayor is at your table")
