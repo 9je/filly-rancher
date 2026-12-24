@@ -57,5 +57,34 @@ func _run() -> void:
 		img.save_jpg(out.path_join("f_%04d.jpg" % i), 0.9)
 		print("LOOK %d draws %d" % [i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		i += 1
+	if "--audit" in OS.get_cmdline_user_args():
+		await _audit(tale, place)
 	print("GALA_DONE")
 	quit()
+
+
+func _count(what: String) -> void:
+	for k in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var r := RenderingServer
+	print("LOOK %-22s %d (seen %d, shadow %d)" % [what, r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), r.viewport_get_render_info(root.get_viewport_rid(), r.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, r.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), r.viewport_get_render_info(root.get_viewport_rid(), r.VIEWPORT_RENDER_INFO_TYPE_SHADOW, r.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+
+
+func _audit(tale: Node3D, place: Node3D) -> void:
+	var who: Array = (tale.get("crowd") as Object).get("who")
+	await _count("all")
+	var g: Node3D = who[0]
+	var meshes := g.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree())
+	for m: MeshInstance3D in meshes:
+		print("LOOK   %s surfaces %d shadow %d next %s" % [m.name, m.mesh.get_surface_count(), m.cast_shadow, (m.get_active_material(0) != null and m.get_active_material(0).next_pass != null)])
+	for n: Node3D in who:
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	await _count("guests no shadow")
+	for n: Node3D in who:
+		n.visible = false
+	await _count("no guests")
+	for id: StringName in place.get("_groups"):
+		(place.get("_groups")[id] as Node3D).visible = false
+	await _count("no palace")

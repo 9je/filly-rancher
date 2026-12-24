@@ -181,7 +181,8 @@ class Cues extends Control:
 
 	func _over(n: Node3D) -> Vector2:
 		var cam := get_viewport().get_camera_3d()
-		var p := n.global_position + Vector3(0, 2.35 * n.global_basis.get_scale().y, 0)
+		# (Over the hat, on you.)
+		var p := n.global_position + Vector3(0, 2.75 if n == m.call("you") else 2.35, 0)
 		if cam == null or cam.is_position_behind(p):
 			return Vector2(-999, -999)
 		return cam.unproject_position(p)
@@ -189,7 +190,7 @@ class Cues extends Control:
 	func _draw() -> void:
 		if m == null or not bool(m.get("on")):
 			return
-		var u := size.y / 900.0
+		var u := size.y / 700.0
 		var home := _over(m.call("you"))
 		var t: float = (m.get("clock") as Callable).call()
 		var fl: float = m.get("_flash")

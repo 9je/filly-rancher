@@ -59,6 +59,8 @@ var _riding := false
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, rnl_: Object) -> void:
 	name = "Canterlot"
+	# After the valley's own grade.
+	process_priority = 110
 	ranch = ranch_
 	player = player_
 	rnl = rnl_
@@ -598,7 +600,25 @@ func seat(i: int) -> Vector3:
 	return coach.to_global([Vector3(0.0, 1.46, 0.95), Vector3(0.0, 1.46, -0.95), Vector3(-0.42, 1.46, -0.95), Vector3(0.42, 1.46, -0.95)][i])
 
 
+## Nopony here has heard of what you owe: the valley's dread stops at the bridge.
+func _tone() -> void:
+	var sky: Object = ranch.get("sky_rig")
+	var env: Environment = sky.get("_environment") if sky != null else null
+	if env != null:
+		var g := WorldTone.grade(0.0)
+		env.adjustment_saturation = g.saturation * (0.55 if bool(story.call("gray")) else 1.0)
+		env.adjustment_contrast = g.contrast
+		env.adjustment_brightness = g.brightness
+		env.volumetric_fog_enabled = false
+	var tone: WorldTone = ranch.get("world_tone")
+	if tone != null:
+		RenderingServer.global_shader_parameter_set(&"dread", 0.0)
+		(tone.get("_vignette") as CanvasItem).visible = false
+
+
 func _process(delta: float) -> void:
+	if inside:
+		_tone()
 	if coach == null or not coach.visible:
 		return
 	for n in _team:

@@ -703,7 +703,7 @@ var _tone: Dictionary = {}
 
 
 func set_tone(g: Dictionary) -> void:
-	_tone = g
+	_tone = g if _gala < 1.0 else WorldTone.grade(0.0)
 	_write_to_scene()
 
 

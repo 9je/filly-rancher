@@ -11,6 +11,7 @@ const TIERS := 5
 const TALL := 0.34
 ## How she carries it: on her back, behind the hat.
 const BACK := Vector3(0, 1.12, 0.34)
+const SIZE := 0.8
 const TINTS := [Color("ffb3d9"), Color("fff0b8"), Color("a9e6ff"), Color("cdb7ff"), Color("ffc9a3")]
 const GRAYS := [Color("cfcbd6"), Color("e4e1e8"), Color("bdb9c6"), Color("d8d5de"), Color("c6c2ce")]
 ## The walks the fanfare comes in, counted by hedges behind you.
@@ -73,10 +74,26 @@ func begin(from: int) -> void:
 	_called.clear()
 	crowd.set("frozen", false)
 	player.set("speed_mult", 0.82)
+	_back_off(true)
+
+
+## The camera a little further away: a cake is a lot to see round.
+var _off := false
+var _zoom := 0.0
+func _back_off(yes: bool) -> void:
+	if yes != _off:
+		_off = yes
+		var rig := (story.get("ranch") as Node).get("_rig") as Node
+		var now := float(rig.call("get_zoom_distance"))
+		if yes:
+			_zoom = now
+		rig.call("add_zoom_delta", 1.7 if yes else _zoom - now)
 
 
 func stop() -> void:
 	on = false
+	if story != null:
+		_back_off(false)
 	if player != null:
 		player.set("speed_mult", 1.0)
 	if crowd != null:
@@ -90,12 +107,13 @@ func stop() -> void:
 ## Down in front of her, what there is of it.
 func set_down(at: Vector3) -> void:
 	on = false
+	_back_off(false)
 	player.set("speed_mult", 1.0)
 	if _root == null:
 		return
 	lean = Vector2.ZERO
 	_stand()
-	_root.global_position = at + Vector3(0, 0.55, 0)
+	_root.global_position = at + Vector3(0, 0.55 * SIZE, 0)
 	var stand := GameProps.make(&"ga_step")
 	_root.add_child(stand)
 	stand.position.y = -0.55
@@ -117,8 +135,8 @@ func _stand() -> void:
 	if on or _tiers.size() > 0 and story.get("mode") == "garden" or _root.position == Vector3.ZERO:
 		var v := player.get_node(^"Visuals") as Node3D
 		var b := v.global_basis.orthonormalized()
-		_root.global_transform = Transform3D(b, v.global_position + b * BACK)
-	var inv := _root.global_basis.inverse()
+		_root.global_transform = Transform3D(b.scaled(Vector3.ONE * SIZE), v.global_position + b * BACK)
+	var inv := _root.global_basis.orthonormalized().inverse()
 	var over: Vector3 = inv * Vector3(lean.x, 0, lean.y)
 	var y := 0.10
 	for i in _tiers.size():

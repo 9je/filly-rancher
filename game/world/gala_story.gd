@@ -632,7 +632,7 @@ func _at_the_door() -> void:
 					g.express(&"happy", 0.3)
 					say(g, "mylady", "...My lady."))),
 		]
-	await film(shots)
+	await film(shots, true)
 	list.queue_free()
 	if again() or steward():
 		_into_hall()
@@ -682,7 +682,7 @@ func _into_hall() -> void:
 	_busy = true
 	var door := func(k: float) -> void: place.call("open_door", "hall_front", k)
 	await film([
-		{"from": place.call("at", 0.0, 36.0, 2.6), "to": place.call("at", 0.0, 31.4, 2.4), "look": place.call("at", 0.0, 22.0, 3.0), "time": 2.6, "fov": 50.0, "call": func() -> void:
+		{"from": place.call("at", 0.6, 38.4, 2.8), "to": place.call("at", 0.3, 36.2, 2.6), "look": place.call("at", 0.0, 26.0, 2.4), "time": 2.6, "fov": 50.0, "call": func() -> void:
 			snd("fanfare", place.call("at", 0.0, 27.0, 3.0), -4.0, 16.0)
 			_you(0.4, 31.4, 0.0, 20.0)
 			_put(guide, -1.0, 31.0, 0.0, 20.0)},
@@ -697,7 +697,7 @@ func _into_hall() -> void:
 		face_shot(prince, 0.5, 2.3, 3.2, func() -> void:
 			prince.express(&"smug", 0.0)
 			say(prince, "charmed", _or3("Charmed. Charmed. Charmed.", "Ah! Our farmer. After you.", "Charmed. Is it... dim in here?"))),
-	])
+	], true)
 	mode = "hall"
 	_round = 0 if not again() else 2
 	_go_round(true)
@@ -723,7 +723,7 @@ func _fill_hall() -> void:
 func _go_round(first: bool) -> void:
 	_fill_hall()
 	_hold_you(true)
-	_lens(place.call("at", 7.9, 11.2, 2.7), place.call("at", LINE_X, 10.4, 1.45), 45.0)
+	_lens(place.call("at", 7.9, 11.0, 2.3), place.call("at", LINE_X, 10.4, 1.55), 38.0)
 	_play("waltz_far", -9.0)
 	_t = -1.6 if not first else -2.2
 	var step: float = ROUNDS[_round][0]
@@ -769,16 +769,17 @@ func _round_done() -> void:
 	crowd.call("stare", null)
 	_hold_you(false)
 	await film([
-		{"from": place.call("at", 1.8, 2.4, 1.9), "to": place.call("at", 1.6, 2.8, 1.8), "look": place.call("at", -1.6, 5.0, 1.5), "time": 3.4, "fov": 46.0, "call": func() -> void:
-			prince.global_position = place.call("at", -1.2, 4.2)
+		{"from": place.call("at", 1.5, 3.0, 1.9), "to": place.call("at", 1.2, 3.3, 1.8), "look": place.call("at", -1.5, 6.4, 1.4), "time": 3.4, "fov": 46.0, "call": func() -> void:
+			prince.global_position = place.call("at", -0.4, 6.7)
 			prince.face(player.global_position)
 			Crowd.manner(prince, "down", 2.2)
 			say(prince, "enchanted", "ENCHANTED. Whoever you are.")
 			snd("claps", prince.global_position, -4.0, 14.0)},
 		face_shot(guide, 0.4, 2.0, 2.8, func() -> void:
+			prince.visible = false
 			guide.express(&"grin", 0.1)
 			say(guide, "ball", _or("You're a natural! Come, the ballroom.", "It worked! Come on, the ballroom."))),
-	])
+	], true)
 	_into_ball()
 
 
@@ -791,9 +792,9 @@ func BZ() -> float:
 func _into_ball() -> void:
 	_busy = true
 	await film([
-		{"from": place.call("at", 0.0, 4.0, 2.7), "to": place.call("at", 0.0, -1.0, 2.5), "look": place.call("at", 0.0, -8.0, 2.6), "time": 2.2, "fov": 50.0, "call": func() -> void:
+		{"from": place.call("at", 0.6, 8.0, 2.8), "to": place.call("at", 0.3, 6.0, 2.6), "look": place.call("at", 0.0, -4.0, 2.2), "time": 1.8, "fov": 50.0, "call": func() -> void:
 			var tw := create_tween()
-			tw.tween_method(func(k: float) -> void: place.call("open_door", "hall_ball", k), 0.0, 0.8, 2.2)
+			tw.tween_method(func(k: float) -> void: place.call("open_door", "hall_ball", k), 0.0, 0.35, 1.8)
 			_you(0.3, 1.2, 0.0, -8.0)
 			_put(guide, -1.1, 0.8, 0.0, -8.0)},
 		{"time": 6.0, "setup": func() -> Dictionary:
@@ -869,17 +870,18 @@ func _at_the_bar() -> void:
 	_asked_bar = true
 	_busy = true
 	var bar: Vector2 = place.get("BAR")
-	_put(dame, bar.x + 2.0, bar.y, bar.x, bar.y)
-	_you(bar.x + 4.6, bar.y + 1.6, bar.x + 2.0, bar.y)
+	_put(dame, bar.x + 2.1, bar.y + 1.3, bar.x, bar.y + 0.9)
+	_you(bar.x + 5.0, bar.y + 3.0, bar.x + 2.0, bar.y + 1.2)
 	if not gray():
 		Folk.edges(dame.body, 0.8)
-	var jar: Vector3 = place.call("at", bar.x + 0.55, bar.y - 0.1, 1.5)
+	var jar: Vector3 = place.call("at", bar.x + 0.55, bar.y - 0.4, 1.5)
 	await film([
-		{"from": place.call("at", bar.x + 4.9, bar.y + 3.0, 1.9), "to": place.call("at", bar.x + 4.2, bar.y + 2.5, 1.8), "look": place.call("at", bar.x + 1.0, bar.y, 1.5), "time": 3.4, "fov": 44.0, "call": func() -> void:
+		{"from": place.call("at", bar.x + 4.9, bar.y - 2.4, 1.9), "to": place.call("at", bar.x + 4.3, bar.y - 2.0, 1.8), "look": place.call("at", bar.x + 1.0, bar.y + 0.5, 1.5), "time": 3.4, "fov": 44.0, "call": func() -> void:
 			hush(true)},
-		{"from": jar + Vector3(1.5, 0.55, 1.3), "to": jar + Vector3(1.1, 0.42, 1.0), "look": jar, "time": 2.8, "fov": 34.0, "call": func() -> void:
+		{"from": jar + Vector3(1.7, 0.6, -1.2), "to": jar + Vector3(1.3, 0.46, -0.9), "look": jar, "time": 2.8, "fov": 34.0, "call": func() -> void:
 			snd("jar", jar, 0.0)},
-		face_shot(dame, -0.75, 1.9, 5.0, func() -> void:
+		face_shot(dame, -0.8, 1.8, 5.0, func() -> void:
+			dame.face(place.call("at", bar.x + 5.0, bar.y - 0.6))
 			dame.express(&"shy", 0.0)
 			if gray():
 				say(dame, "plain", "I'd forgotten. This is what I look like.")
@@ -903,27 +905,27 @@ func _ask() -> void:
 	if again():
 		_dance(0)
 		return
-	_you(-10.4, BZ() - 0.4, -12.6, BZ() - 0.9)
+	_you(-9.5, BZ() - 0.2, -12.6, BZ() - 0.9)
 	her.face(player.global_position)
 	await film([
-		{"from": place.call("at", -9.0, BZ() + 1.9, 1.7), "to": place.call("at", -9.4, BZ() + 1.6, 1.6), "look": place.call("at", -12.0, BZ() - 0.8, 1.2), "time": 2.8, "fov": 44.0, "call": func() -> void:
+		{"from": place.call("at", -9.6, BZ() + 3.0, 1.7), "to": place.call("at", -9.9, BZ() + 2.7, 1.6), "look": place.call("at", -11.4, BZ() - 0.6, 1.2), "time": 2.8, "fov": 44.0, "call": func() -> void:
 			after(0.5, func() -> void:
 				her.express(&"oh", 0.1)
 				say(her, "me", "Me?"))},
-		face_shot(her, 0.5, 2.0, 3.8, func() -> void:
+		face_shot(her, 1.0, 1.5, 3.8, func() -> void:
 			her.express(&"deadpan", 0.2)
 			say(her, "touch", _or3("They keep offering to touch me up.", "They said somepony would come for me.", "Nopony's offered to touch me up. All night."))),
-		face_shot(her, -0.5, 1.9, 3.0, func() -> void:
+		face_shot(her, -1.0, 1.4, 3.0, func() -> void:
 			her.express(&"shy", 0.2)
 			say(her, "gray", "I like gray.")),
 		_your_face(0.4, 2.2, 2.0, func() -> void:
 			_wear_face(&"happy")
 			Crowd.manner(manners.call("you"), "down", 1.4)),
-		face_shot(her, 0.45, 2.1, 3.2, func() -> void:
+		face_shot(her, 0.95, 1.6, 3.2, func() -> void:
 			her.clip(&"idle")
 			her.express(&"happy", 0.4)
 			say(her, "one", "One waltz. I count out loud.")),
-	])
+	], true)
 	_dance(0)
 
 
@@ -1036,7 +1038,7 @@ func _dance_step(delta: float) -> void:
 	if roundi(bar) in LAUGHS:
 		a = roundi(bar) * PI * 0.25
 	var mid: Vector3 = (place.call("at", 0.0, BZ()) as Vector3) + _drift
-	var off := Vector3(cos(a), 0, sin(a)) * 0.95
+	var off := Vector3(cos(a), 0, sin(a)) * 1.2
 	var up := Vector3(0, 0.05 * absf(sin(PI * _t / BEAT)), 0)
 	player.global_position = mid + off + up
 	player.velocity = Vector3.ZERO
@@ -1088,7 +1090,7 @@ func _danced() -> void:
 	])
 	if not gray():
 		shots.append_array(_the_thread())
-	await film(shots)
+	await film(shots, true)
 	hush(false)
 	_into_garden()
 
@@ -1105,6 +1107,7 @@ func _the_thread() -> Array:
 	jar.global_position = at_ + Vector3(-0.2, 0, 0.30)
 	jar.rotation.y = -PI * 0.5
 	spool.global_position = at_ + Vector3(-0.2, 0, -0.25)
+	spool.scale = Vector3.ONE * 0.4
 	return [
 		{"from": place.call("at", 8.2, BZ() + 5.4, 1.8), "to": place.call("at", 8.6, BZ() + 5.0, 1.7), "look": place.call("at", 10.9, BZ() + 2.0, 1.3), "time": 4.0, "fov": 46.0, "call": func() -> void:
 			_put(guide, 11.2, BZ() + 2.8, 10.6, BZ() + 0.6)
@@ -1112,12 +1115,13 @@ func _the_thread() -> Array:
 			dame.express(&"grin", 0.0)
 			guide.express(&"grin", 0.0)
 			say(dame, "dress", "That dress! What DO you dye it with?")},
-		face_shot(guide, -0.5, 2.0, 3.6, func() -> void:
+		face_shot(guide, -1.0, 1.5, 3.6, func() -> void:
 			say(guide, "thread", "Oh, the thread simply comes like that.")),
 		{"from": at_ + Vector3(-1.9, 0.75, 0.1), "to": at_ + Vector3(-1.35, 0.55, 0.05), "look": at_ + Vector3(-0.2, 0.18, 0), "time": 4.0, "fov": 32.0, "call": func() -> void:
 			hush(true)
 			snd("jar", at_, 0.0)},
 		face_shot(guide, 0.35, 1.7, 5.0, func() -> void:
+			dame.visible = false
 			guide.face(at_)
 			guide.express(&"happy", 0.0)
 			after(1.6, func() -> void: guide.express(&"shy", 0.9))
@@ -1140,7 +1144,7 @@ func _into_garden() -> void:
 		{"time": 5.4, "setup": func() -> Dictionary:
 			place.call("go", &"garden")
 			_fill_garden()
-			return {"from": place.call("at", 13.0, GZ() + 26.0, 9.5), "to": place.call("at", 8.0, GZ() + 25.0, 6.4), "look": place.call("at", 0.0, GZ() - 14.0, 4.0), "fov": 60.0}, "call": func() -> void:
+			return {"from": place.call("at", 8.0, GZ() + 23.5, 8.0), "to": place.call("at", 5.0, GZ() + 22.0, 5.6), "look": place.call("at", 0.0, GZ() - 14.0, 4.0), "fov": 60.0}, "call": func() -> void:
 				after(0.8, func() -> void: say(guide, "garden", _or("And that, darling, is the royal box.", "That's the royal box. The real one.")))},
 		{"time": 5.4, "setup": func() -> Dictionary:
 			var p := (crowd.get("who") as Array)[0] as Node3D
@@ -1148,7 +1152,7 @@ func _into_garden() -> void:
 			crowd.call("stand", 0, 1.6, GZ() + 21.4, Vector2(-0.6, GZ() + 23.0))
 			_you(-0.6, GZ() + 23.0, 1.6, GZ() + 21.4)
 			var f := p.global_position + Vector3(0, 1.55, 0)
-			return {"from": place.call("at", -1.5, GZ() + 24.2, 2.0), "to": place.call("at", -1.1, GZ() + 23.8, 1.95), "look": f, "fov": 38.0}, "call": func() -> void:
+			return {"from": place.call("at", 0.75, GZ() + 24.3, 1.75), "to": place.call("at", 0.85, GZ() + 23.9, 1.7), "look": f + Vector3(-0.5, 0, 0.35), "fov": 40.0}, "call": func() -> void:
 				var g0: Node3D = (crowd.get("who") as Array)[0]
 				if gray():
 					guest_say("farm", "Sunny Acres? Was that... you?")
@@ -1165,10 +1169,17 @@ func _into_garden() -> void:
 			hush(false)
 			crowd.call("stare", null)
 			_put(prince, -2.8, GZ() + 20.6, -0.6, GZ() + 23.0)
-			return {"from": place.call("at", 1.4, GZ() + 24.4, 1.9), "to": place.call("at", 1.1, GZ() + 24.1, 1.8), "look": place.call("at", -2.4, GZ() + 20.8, 1.4), "fov": 46.0}, "call": func() -> void:
+			return {"from": place.call("at", -2.1, GZ() + 23.6, 1.8), "to": place.call("at", -2.15, GZ() + 23.2, 1.75), "look": place.call("at", -2.35, GZ() + 21.1, 1.55), "fov": 42.0}, "call": func() -> void:
 				prince.express(&"smug", 0.0)
-				say(prince, "cake", "You, with the lamp. Cake. To the box.")
-				after(2.0, func() -> void: cake.call("load"))},
+				say(prince, "cake", "You, with the lamp. Cake. To the box.")},
+		{"from": place.call("at", 2.6, GZ() + 20.4, 1.7), "to": place.call("at", 2.8, GZ() + 20.1, 1.9), "look": place.call("at", -0.5, GZ() + 23.0, 1.5), "look_to": place.call("at", -0.5, GZ() + 23.0, 2.0), "time": 2.4, "fov": 48.0, "call": func() -> void:
+			prince.visible = false
+			(crowd.get("who") as Array)[0].visible = false
+			_you(-0.6, GZ() + 23.0, 1.2, GZ() + 21.0)
+			after(0.35, func() -> void:
+				cake.call("load")
+				RumpBounce.kick_on(player.get_node(^"Visuals"), 0.6)
+				_wear_face(&"oh"))},
 	])
 	hush(false)
 	_to_garden(0)
@@ -1203,9 +1214,9 @@ func _fill_garden() -> void:
 	_put(guards[1], 4.6, g - 9.6, 4.0, g)
 	_put(celestia, -1.4, place.get("BOX_Z") - 0.6, 0.0, g)
 	_put(luna, float((place.get("MOON") as Vector3).x) + 2.2, g, 60.0, g)
-	_put(guide, -1.9, g + 22.6, 0.0, g)
+	_put(guide, -4.6, g + 21.6, 0.0, g + 22.0)
 	if not again():
-		_put(her, 2.6, g + 23.2, 0.0, g)
+		_put(her, -3.4, g + 23.9, 0.0, g)
 		her.express(&"happy", 0.0)
 
 
@@ -1245,8 +1256,8 @@ func _royal(tiers: int) -> void:
 	_put(c, -0.2, bz + 0.4, 0.4, bz + 6.0)
 	c.express(&"happy", 0.0)
 	_you(0.3, bz + 4.2, -0.2, bz)
-	_put(her, 1.9, bz + 5.2, 0.0, bz)
-	_put(guide, -2.2, bz + 5.4, 0.0, bz)
+	_put(her, 3.7, bz + 5.8, 0.4, bz)
+	_put(guide, -3.6, bz + 5.8, 0.0, bz)
 	her.express(&"shy", 0.0)
 	guide.express(&"oh", 0.0)
 	cake.call("set_down", place.call("at", 2.6, bz + 2.6))
@@ -1261,29 +1272,29 @@ func _royal(tiers: int) -> void:
 	var tail: Array = []
 	if gray():
 		tail = [
-			face_shot(c, 0.7, 4.0, 4.0, func() -> void:
+			face_shot(c, 1.7, 2.7, 4.0, func() -> void:
 				c.express(&"happy", 0.0)
 				say(c, "you", "It was you, then.")),
-			face_shot(c, -0.7, 3.8, 5.0, func() -> void:
+			face_shot(c, -1.8, 2.5, 5.0, func() -> void:
 				c.express(&"sad", 0.6)
 				say(c, "quiet", "It's quiet in here now. I'd forgotten.")),
-			face_shot(c, 0.5, 3.4, 5.4, func() -> void:
+			face_shot(c, 1.5, 2.2, 5.4, func() -> void:
 				c.express(&"sad", 0.0)
 				say(c, "names", "I did know every name. It isn't much.")),
 		]
 	else:
 		tail = [
-			face_shot(c, 0.7, 4.0, 4.2, func() -> void:
+			face_shot(c, 1.7, 2.7, 4.2, func() -> void:
 				say(c, "there", "There you are. I did hope you'd come.")),
 			# She is very large, and she bends right down to you.
-			{"from": you + Vector3(1.3, 1.0, 1.5), "to": you + Vector3(1.1, 0.9, 1.3), "look": her_at + Vector3(0, 2.9, 0.6), "look_to": her_at + Vector3(0, 2.3, 1.2), "time": 4.4, "fov": 56.0, "call": func() -> void:
+			{"from": you + Vector3(2.5, 0.9, 0.7), "to": you + Vector3(2.2, 0.85, 0.5), "look": her_at + Vector3(0.1, 2.5, 1.6), "look_to": her_at + Vector3(0.1, 2.0, 2.0), "time": 4.4, "fov": 58.0, "call": func() -> void:
 				c.body.create_tween().tween_property(c.body, "rotation:x", -0.20, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				after(0.9, func() -> void: say(c, "count", "You've been sending them to us."))},
-			face_shot(c, -0.55, 3.2, 4.4, func() -> void:
+			face_shot(c, -1.7, 2.3, 4.4, func() -> void:
 				hush(true)
 				c.express(&"happy", 0.0)
 				say(c, key, count)),
-			face_shot(c, 0.45, 2.7, 4.6, func() -> void:
+			face_shot(c, 1.4, 1.9, 4.6, func() -> void:
 				c.express(&"shy", 0.4)
 				say(c, "thanks", "Thank you. I do mean it.")),
 			# One lock of it has gone gray. Somepony sees to it.
@@ -1375,7 +1386,7 @@ func _with_luna() -> void:
 			face_shot(luna, -0.6, 3.0, 4.4, func() -> void:
 				luna.express(&"sad", 0.5)
 				say(luna, "stars", "There are too many lamps now. For stars." if not gray() else "Look. You can see them again.")),
-			{"from": hold + Vector3(-1.2, 0.5, 1.5), "to": hold + Vector3(-0.9, 0.4, 1.2), "look": hold + Vector3(0, 0.15, 0), "time": 4.8, "fov": 36.0, "call": func() -> void:
+			{"from": hold + Vector3(2.0, 0.45, 0.35), "to": hold + Vector3(1.6, 0.4, 0.25), "look": hold + Vector3(0, 0.2, 0), "time": 4.8, "fov": 36.0, "call": func() -> void:
 				jar.visible = true
 				snd("jar", hold, 0.0)
 				jar.create_tween().tween_property(jar, "global_position", hold + Vector3(0, 0.12, 0.2), 4.0)
@@ -1442,7 +1453,7 @@ func _thrown() -> void:
 					snd("pop", player.global_position, 0.0)
 					wear(extra))
 				say(guide, "extra_%d" % mini(falls - 1, 3), says)},
-	])
+	], true)
 	player.visible = true
 	wear(extra)
 	place.call("go", room_was)
@@ -1455,6 +1466,7 @@ func _thrown() -> void:
 			_dance(_from_bar)
 		"garden":
 			_fill_garden()
+			_no_lens()
 			_play("waltz_far", -8.0)
 			cake.call("load")
 			_to_garden(int(cake.get("row")))
@@ -1530,11 +1542,11 @@ func _leave() -> void:
 	_put(guards[1], 2.7, 29.0, 2.4, 40.0)
 	_put(guide, 0.6, 32.2, -1.6, 29.6)
 	_you(1.9, 33.0, 2.0, 40.0)
-	_put(her, 2.0, 31.3, 2.0, 40.0)
+	_put(her, 3.4, 32.4, 2.4, 40.0)
 	var list := GameProps.make(&"ga_list")
 	_cues.add_child(list)
-	list.global_position = place.call("at", -0.9, 30.6, 1.15)
-	list.rotation = Vector3(-0.2, 0.5, 0)
+	list.global_position = place.call("at", -2.55, 30.1, 0.72)
+	list.rotation = Vector3(-0.2, 0.3, 0)
 	if not steward():
 		Folk.put_on(her.body, &"ga_shade")
 		Folk.put_on(her.body, &"ga_boa")
@@ -1545,7 +1557,7 @@ func _leave() -> void:
 			face_shot(guide, -0.5, 2.0, 3.8, func() -> void:
 				guide.express(&"happy", 0.0)
 				say(guide, "sister", "Naturally. This is her ladyship's sister.")),
-			{"from": place.call("at", 2.0, 37.4, 1.5), "to": place.call("at", 1.9, 36.8, 1.45), "look": place.call("at", 1.7, 32.0, 1.3), "time": 3.6, "fov": 40.0, "call": func() -> void:
+			{"from": place.call("at", 2.0, 37.4, 1.5), "to": place.call("at", 1.9, 36.8, 1.45), "look": place.call("at", 1.9, 32.0, 1.35), "time": 3.6, "fov": 44.0, "call": func() -> void:
 				her.express(&"deadpan", 0.0)
 				say(g, "two", "There are two Lady Lampshades?")},
 			face_shot(guide, 0.5, 1.8, 2.6, func() -> void:
@@ -1558,7 +1570,7 @@ func _leave() -> void:
 					(r[0] as StageActor).clip(&"trot")
 					(r[0] as StageActor).face(place.call("at", r[1], r[2]))
 					(r[0] as StageActor).glide([place.call("at", r[1], r[2])], 5.0)},
-		])
+		], true)
 		Folk.take_off(her.body, &"ga_shade")
 		Folk.take_off(her.body, &"ga_boa")
 	list.queue_free()
@@ -1586,13 +1598,13 @@ func _ride_home() -> void:
 	]
 	if not again():
 		shots.append_array([
-			{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(-0.5, 2.85, 0.6), Vector3(-0.4, 2.8, 0.45), Vector3(0.42, 2.5, -0.95), 5.0, 40.0), "call": func() -> void:
+			{"time": 5.0, "setup": func() -> Dictionary: return _aboard(Vector3(2.5, 2.9, 1.1), Vector3(2.25, 2.85, 0.9), Vector3(0.42, 2.58, -0.35), 5.0, 38.0), "call": func() -> void:
 				her.express(&"shy", 0.0)
 				after(0.8, func() -> void: say(her, "road", _or3("I'd never seen the road back.", "Is it far? They wouldn't say.", "I'd never seen the road back.")))},
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
-			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(0.45, 2.85, 0.75), Vector3(0.3, 2.78, 0.35), Vector3(-0.42, 2.62, -0.95), 6.6, 34.0), "call": func() -> void:
+			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(-2.4, 2.9, 1.0), Vector3(-1.8, 2.8, 0.7), Vector3(-0.42, 2.62, -0.35), 6.6, 36.0), "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				after(2.6, func() -> void: guide.express(&"shy", 1.2))
 				after(4.0, func() -> void:
@@ -1774,6 +1786,11 @@ func _meeting(off_the_coach: bool) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if Cinematic.is_playing():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			_last = cam.global_transform
+			_last_fov = cam.fov
 	if mode == "dance" and _music.playing:
 		# The music's own time, without its steps.
 		_t += delta
@@ -1792,6 +1809,8 @@ func _process(delta: float) -> void:
 				guide.express(&"grin", 0.1)
 				bark(guide, "road", _or("There you are! Get in, get in!", "Quick, get in! It's tonight!"))
 		return
+	if _cam != null and bool(manners.get("on")) and not _cam.current and not Cinematic.is_playing():
+		_cam.make_current()
 	if mode == "dance" and _partner != null and not Cinematic.is_playing():
 		_dance_step(delta)
 	if _busy or Cinematic.is_playing():
@@ -1844,7 +1863,11 @@ func _hold_you(on: bool) -> void:
 	if on:
 		your_clip(&"idle")
 	else:
-		_no_lens()
+		# A film that comes next takes the camera itself.
+		var n := _lens_n
+		get_tree().create_timer(0.12).timeout.connect(func() -> void:
+			if n == _lens_n:
+				_no_lens())
 		var v := player.get_node(^"Visuals") as Node3D
 		var b := _your_body()
 		if b != null:
@@ -1854,7 +1877,9 @@ func _hold_you(on: bool) -> void:
 		player.call("swallow_jump")
 
 
+var _lens_n := 0
 func _lens(from: Vector3, look: Vector3, fov: float) -> void:
+	_lens_n += 1
 	if _cam == null:
 		_cam = Camera3D.new()
 		_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -1875,11 +1900,18 @@ func _no_lens() -> void:
 	_cam = null
 
 
-func film(shots: Array) -> void:
+## hold: another film comes straight after, so the picture stays where it is till then.
+var _last := Transform3D()
+var _last_fov := 50.0
+func film(shots: Array, hold := false) -> void:
 	for s: Dictionary in shots:
 		if not s.has("dof"):
 			s["dof_amount"] = s.get("dof_amount", 0.0)
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
+	if hold:
+		_lens(_last.origin, _last.origin - _last.basis.z, _last_fov)
+	else:
+		_no_lens()
 	for t in _timers:
 		if t.is_valid():
 			t.kill()
