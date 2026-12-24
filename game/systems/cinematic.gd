@@ -283,6 +283,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		if is_instance_valid(l):
 			(l as Node).call(&"leave")
 	_lent.clear()
+	_folk.clear()
+	_house.clear()
 	playing = false
 	if _skip:
 		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
@@ -355,6 +357,7 @@ func _shot(shot: Dictionary) -> void:
 		for i in 9:
 			var g := i / 8.0
 			_clear_you(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g), look_a.lerp(look_b, g))
+	_enliven_at(look_node.global_position if look_node != null and is_instance_valid(look_node) else look_a)
 	# What stands between the lens and them is out of this shot (clear_shot.gd): `sets` false leaves it all be.
 	var clearing := bool(shot.get("sets", true)) and not until_valid(shot)
 	if clearing:
@@ -667,9 +670,24 @@ func _enliven(shots: Array) -> void:
 		if s.get("look") is Vector3:
 			at = s.look
 			break
-	for n: Node in get_tree().root.find_children("*", "CharacterBody3D", true, false):
+	_folk = get_tree().root.find_children("*", "CharacterBody3D", true, false).filter(func(n: Node) -> bool: return n.has_method(&"get_animation_player"))
+	_house = get_tree().root.find_children("*", "Skeleton3D", true, false).filter(func(n: Node) -> bool: return (n as Skeleton3D).find_bone("LeftBall") >= 0)
+	_enliven_at(at)
+
+
+## Everypony there was when it began, and those not yet awake among them woken round each place it goes to.
+var _folk: Array = []
+var _house: Array = []
+
+
+func _enliven_at(at: Vector3) -> void:
+	for n: Variant in _folk:
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+			continue
 		var who := n as Node3D
-		if not who.has_method(&"get_animation_player") or who.global_position.distance_to(at) > 18.0 and not n in _frozen:
+		if who.global_position.distance_to(at) > 18.0 and not n in _frozen:
+			continue
+		if _lent.any(func(l: Variant) -> bool: return is_instance_valid(l) and is_same((l as Node).get(&"walker"), who)):
 			continue
 		var a := who.call(&"get_animation_player") as AnimationPlayer
 		var turns := who.get_node_or_null(^"Visuals") as Node3D
@@ -692,8 +710,11 @@ const HOUSE := 10
 
 func _wake_the_house(at: Vector3) -> void:
 	var near: Array = []
-	for sk: Skeleton3D in get_tree().root.find_children("*", "Skeleton3D", true, false):
-		if not sk.is_visible_in_tree() or sk.has_node(^"Life") or sk.find_bone("LeftBall") < 0:
+	for s: Variant in _house:
+		if not is_instance_valid(s) or not (s as Node).is_inside_tree():
+			continue
+		var sk := s as Skeleton3D
+		if not sk.is_visible_in_tree() or sk.has_node(^"Life"):
 			continue
 		var body := sk.get_parent() as Node3D
 		var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer if body != null else null
