@@ -28,6 +28,8 @@ var launched := false
 ## went by in an eighth of a second).
 var _early := false
 const EARLY := 0.24
+## Off the lip without a jump: the crates after it are the same mistake, not a second one.
+var _down := false
 var air_t := 0.0
 var lip_len := 1.5
 var min_speed := 2.5
@@ -218,6 +220,15 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(player.global_position)
 	var a := _along(player.global_position)
 	var lane := _on_lane(player.global_position)
+	_line_you_up(a, delta)
+	if a < 0.0:
+		_down = false
+	if not lane and not launched and _was != -1.0 and _was <= 0.15 and a > 0.15 and flat(player.global_position, lip) < 4.5:
+		# Past it on the grass: say so, and show it (2026-12-24: somepony new ran by it for a hundred seconds and
+		# nothing told her).
+		say("Not round it! UP it!")
+		glint(lip + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.35))
+		sound(&"hoof_wood", lip)
 	var crate_from := GAP
 	var crate_to := GAP + CRATE * crates.size()
 	if launched:
@@ -246,9 +257,25 @@ func step(delta: float, _dist: float) -> void:
 		# Off the lip without jumping, or straight into the crates.
 		if _was <= 0.15 and a > 0.15 and _was > -RAMP_LEN:
 			_crash()
-		elif _was <= crate_from and a > crate_from:
+			_down = true
+		elif _was <= crate_from and a > crate_from and not _down:
 			_crash()
 	_was = a
+
+
+## The run-up: coming at the ramp with some speed and a little wide of it, you are drawn in to the foot of it. (Never to
+## where you were not going: only on the way in, and only from a stride or two off.)
+func _line_you_up(a: float, delta: float) -> void:
+	if launched or a > 0.0 or a < -RAMP_LEN - 5.0 or not player is CharacterBody3D:
+		return
+	var body := player as CharacterBody3D
+	var off := (body.global_position - lip).dot(side)
+	var fwd := Vector2(body.velocity.x, body.velocity.z).dot(Vector2(dir.x, dir.z))
+	if fwd < min_speed or absf(off) < 0.15 or absf(off) > (2.6 if a < -RAMP_LEN else 1.1):
+		return
+	# (What carries you off to the side is taken out of it too: eight directions of a keyboard seldom hold the one.)
+	var out := maxf(0.0, body.velocity.dot(side) * signf(off))
+	body.move_and_collide(side * -signf(off) * minf(absf(off), (clampf(absf(off) * 2.4, 0.6, 3.2) + out * 0.8) * delta))
 
 
 func _grounded() -> bool:
