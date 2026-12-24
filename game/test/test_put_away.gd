@@ -99,6 +99,10 @@ func test_every_story_puts_her_away_the_same_way() -> void:
 ## A pony in a pen, as far as only_one() asks.
 class Penned extends Pony:
 	var data_ := PonyData.new()
+	func _init() -> void:
+		for part: Node in [Node3D.new(), Area3D.new()]:
+			part.name = "Visuals" if get_child_count() == 0 else "DetectionArea"
+			add_child(part)
 	func _ready() -> void:
 		add_to_group(&"pony_body")
 	func _physics_process(_d: float) -> void:

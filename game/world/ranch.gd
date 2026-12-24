@@ -12125,9 +12125,87 @@ func _story_turns() -> void:
 			return
 
 
+## Whose turn it is in the valley (systems/story_calendar.gd).
+const CalendarScript := preload("res://systems/story_calendar.gd")
+
+
+func _calendar() -> void:
+	var story := get_story()
+	if story != null and _world != null:
+		CalendarScript.new_day(story, _world.cycle_index(), _may_begin, _too_late)
+
+
+## Is the pony of it somepony you know? The same as the stories ask, before they are asked.
+func _may_begin(id: StringName) -> bool:
+	var day := _world.cycle_index()
+	match id:
+		&"strays", &"vanishing_cabinet":
+			var her := &"fluttershy" if id == &"strays" else &"trixie"
+			var tale: Object = call(id)
+			return tale != null and (day >= int(tale.get("ANYHOW_DAY")) or get_story().has_flag(CanonSpots.flag(her)) or bool(tale.call("sent_off")))
+		&"recital":
+			return recital() != null and bool(recital().call("known"))
+	return true
+
+
+## It can not be finished any more: she went to Sunny Acres.
+func _too_late(id: StringName) -> bool:
+	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))
+
+
+## The oldest one you have not finished, if it can be gone on with at this hour: [where, who and where], or [].
+var _valley_mark: Node3D
+func valley_next() -> Array:
+	var story := get_story()
+	if story == null or _world == null or not _interactive:
+		return []
+	var phase := _world.phase()
+	if phase == WorldStateScript.Phase.NIGHT:
+		return []
+	for id in CalendarScript.unfinished(story, _too_late):
+		var at := _valley_place(id, phase)
+		if at == Vector3.INF:
+			continue
+		if _valley_mark == null:
+			_valley_mark = Node3D.new()
+			_valley_mark.name = "ValleyMark"
+			add_child(_valley_mark)
+		_valley_mark.global_position = at
+		return [_valley_mark, String(CalendarScript.of(id).card)]
+	return []
+
+
+func _valley_place(id: StringName, phase: int) -> Vector3:
+	match id:
+		&"strays":
+			return strays().call("_spot") if bool(strays().call("_open")) else Vector3.INF
+		&"vanishing_cabinet":
+			var cab := vanishing_cabinet()
+			return cab.call("stage_at") if bool(cab.call("_open")) and (bool(cab.call("_more")) or bool(cab.call("finale_due"))) else Vector3.INF
+		&"recital":
+			return recital().call("stage_at") if bool(recital().call("_open")) else Vector3.INF
+		&"mail_round":
+			return mail_round().call("here") if bool(mail_round().call("_open")) else Vector3.INF
+		&"spike_hoard":
+			return spike_hoard().call("here") if bool(spike_hoard().call("_open")) else Vector3.INF
+		&"rainbow_run":
+			return rainbow_run().call("here") if bool(rainbow_run().call("_open")) else Vector3.INF
+		&"deep_everfree", &"tide_beach", &"crystal_caves":
+			# Whoever comes to fetch you is met on the way.
+			return (call(id) as Node).get("MOUTH")
+		&"appleloosa":
+			return appleloosa().get("DECK")
+		&"cloudsdale":
+			var wait: Node3D = cloudsdale().get("shift").call("lead")
+			return wait.global_position if wait != null else Vector3.INF
+	return Vector3.INF
+
+
 func _story_turn(id: StringName) -> void:
 	var phase := _world.phase()
 	var day := _world.cycle_index()
+	if get_story() != null and not CalendarScript.is_open(get_story(), id):
+		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":
 			_late_cart.call("tick", phase == WorldStateScript.Phase.NIGHT, day)
@@ -12179,6 +12257,7 @@ func _v1_tick(delta: float) -> void:
 	_tip_t = 0.4
 	# A round of the stories, a few a frame (_story_turns). One still under way is left to finish.
 	if _turns.is_empty():
+		_calendar()
 		_turns.assign(STORY_TURNS)
 	_tour_tick()
 	_drive_dread()
@@ -13973,6 +14052,8 @@ func current_objective() -> Dictionary:
 					ready += 1
 	var beam: Node3D = player.get_magic_beam() if player != null else null
 	var storage: Storage = beam.get_storage() if beam != null else null
+	var next := valley_next()
+	var valley := String(next[1]) if not next.is_empty() else ""
 	return ObjectiveScript.current({
 		"drifters": drifters, "ready": ready, "penned": _penned_count(),
 		"endings_seen": (story.get_var("endings_seen", []) as Array).size(),
@@ -13985,7 +14066,8 @@ func current_objective() -> Dictionary:
 		"ending_input": StoryV1Script.ending_input(story, _game_state.book),
 		# The friends build's loop (systems/objective.gd _friends_loop): the next gate and
 		# whether her purse reaches it.
-		"sight": _story_lead_kind(),
+		"sight": _story_lead_kind() if valley == "" or main_lead() != null else "",
+		"valley": valley,
 		"heist": _heist.call("wants") if _heist != null else "",
 		"friends": RnlLayout.active, "bits": _current_bits(),
 		"permit_cost": _next_permit_cost(),
@@ -14053,6 +14135,14 @@ func _story_lead() -> Node3D:
 	return _cloud.get("shift").call("lead") if _cloud != null else null
 
 
+## The leads of the big story: nopony else comes to fetch you while there is one, and they go before the valley's.
+func main_lead() -> Node3D:
+	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _open_house, _gold]:
+		if n != null and n.call("lead") != null:
+			return n.call("lead")
+	return null
+
+
 func _story_lead_kind() -> String:
 	var at := _story_lead()
 	if at == null:
@@ -14089,6 +14179,9 @@ func _guide_place(goal: StringName) -> Array:
 	match goal:
 		&"sight":
 			return [_story_lead(), PlaceSign.Icon.STAR]
+		&"valley":
+			var next := valley_next()
+			return [next[0] if not next.is_empty() else null, PlaceSign.Icon.STAR]
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
@@ -14300,7 +14393,9 @@ func _update_guide(delta: float) -> void:
 		_guide_t = GUIDE_EVERY
 		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace and not away else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
-		if on and not _in_palace and not away and _story_lead() != null:
+		# ONE THING AT A TIME: the oldest story you have open goes before a kept pony's new one.
+		var lead := _story_lead() if on and not _in_palace and not away else null
+		if lead != null and (main_lead() == lead or valley_next().is_empty()):
 			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
@@ -14415,7 +14510,7 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 ## TUMBLE WILL NOT GO NEAR THE DEPOT (OVERHAUL M4, docs/STORY_STRUCTURE.md Act Two). From
 ## TUMBLE_SHUNS_DAY she stops at the edge of the yard and waits while you deliver. No line
 ## explains it; after the reveal (either path) she has her own reasons and the rule stays.
-const TUMBLE_SHUNS_DAY := 4
+const TUMBLE_SHUNS_DAY := 5
 const TUMBLE_SHUN_RADIUS := 13.0
 
 
@@ -14502,7 +14597,7 @@ func _thin_the_meadows() -> void:
 
 ## THE TOWN STARES (OVERHAUL M6): from STARE_DAY, at night, the townsfolk stand facing the
 ## Works. Nopony mentions it. Tumble and Static are not part of the town.
-const STARE_DAY := 5
+const STARE_DAY := 6
 const STARE_CAST: Array[StringName] = [&"marigold", &"fennel", &"pip", &"bramble"]
 
 
@@ -14534,7 +14629,7 @@ func _depot_door_marker() -> Node3D:
 
 ## A SOUND THAT SHOULDN'T BE THERE (OVERHAUL M6, docs/ROT.md): at night from THUD_DAY, now and
 ## then, a heavy far-off thud from the direction of the Works, like a crate landing. No toast.
-const THUD_DAY := 5
+const THUD_DAY := 7
 const THUD_EVERY := Vector2(45.0, 80.0)
 const THUD_DISTANCE := 28.0
 const THUD_DB := -9.0

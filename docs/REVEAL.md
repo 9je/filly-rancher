@@ -5,16 +5,16 @@ The owner's words are in DECISIONS.md ("The owner's calls on the review page"). 
 ## What is true
 - Sunny Acres Homes is the front of the Rainbow Factory. No pony ever got a family.
 - Mayor Mare runs it. Celestia and Luna may be above her: leave one door open for that, decide later.
-- Rainbow Dash is innocent. She finds the ponies in the rainbow with you (Day 7, world/rainbow_run.gd).
+- Rainbow Dash is innocent. She finds the ponies in the rainbow with you (from Day 10, world/rainbow_run.gd).
 - The machine is the music video's: great crushing presses, belts, vats of color. Cartoon horror, in full, with blood. It is the one place where the show's look meets something that is not cute.
 - A pony you sent is dead. Nothing brings her back, on any route.
 
 ## Three ways in, by what you did
 | You | How you find out | When |
 |---|---|---|
-| sent a lot (the Steward's Ledger is full) | INVITED. The Mayor sends a gold ticket: guest of honor, a parade, a tour. She is proud of you. She hands you the lever. | when the count is reached, not before Day 5 |
-| sent a few | FOLLOWED. The cart leaves behind Sunny Acres at night with a pony you know. You follow it in. | from Day 6, after a send-off |
-| kept or hid them, or dug into the clues | BROKE IN. The mail slot, the cord in Spike, the painted house, the rainbow: each clue is a way to the back wall. Enough of them and it opens. | as early as Day 5 |
+| sent a lot (the Steward's Ledger is full) | INVITED. The Mayor sends a gold ticket: guest of honor, a parade, a tour. She is proud of you. She hands you the lever. | when the count is reached, not before Day 8 |
+| sent a few | FOLLOWED. The cart leaves behind Sunny Acres at night with a pony you know. You follow it in. | from Day 9, after a send-off |
+| kept or hid them, or dug into the clues | BROKE IN. The mail slot, the cord in Spike, the painted house, the rainbow: each clue is a way to the back wall. Enough of them and it opens. | as early as Day 8 |
 The same place, the same machine, a different first sight of it. Each one ends on the same picture: a pony you know goes in, and a jar comes out.
 
 ## The choice is what you do next, not a button
@@ -39,7 +39,7 @@ The same place, the same machine, a different first sight of it. Each one ends o
    Its own sounds (world/factory_sound.gd, tools/synth/factory_sfx.py) and the back wall in the valley (world/sunny_back.gd) followed the same day.
 2. First sight, three ways (invited, followed, broke in).
    FOLLOWED BUILT 2026-12-22 (world/first_sight.gd; probe scenes/test/first_sight_probe.gd).
-   INVITED and BROKE IN BUILT 2026-12-22 (world/sight_invited.gd, world/sight_broke_in.gd with sight_chute.gd; probe scenes/test/sight_ways_probe.gd). Which one a save gets is one function, world/sight_ways.gd: 8 or more sent is INVITED from Day 5; four things found out is BROKE IN from Day 5 (having sent two or fewer counts for two of them); anypony else FOLLOWS from Day 6, and from Day 8 even with nopony sent. Left: voices.
+   INVITED and BROKE IN BUILT 2026-12-22 (world/sight_invited.gd, world/sight_broke_in.gd with sight_chute.gd; probe scenes/test/sight_ways_probe.gd). Which one a save gets is one function, world/sight_ways.gd: 8 or more sent is INVITED from Day 8; four things found out is BROKE IN from Day 8 (having sent two or fewer counts for two of them); anypony else FOLLOWS from Day 9, and from Day 11 even with nopony sent. Left: voices.
 3. The valley going gray (shader, one dial), and the Steward's pay.
    BUILT 2026-12-22 (world/gray_valley.gd; probe scenes/test/gray_probe.gd). 
    WHAT THE BITS BUY BUILT 2026-12-23 (world/gold_ranch.gd; probe gold_probe.gd): the Mayor's bucket of gold paint; eight things, 250 to 6,000 bits each, the last two a statue of you and a sun. Gold never goes gray.

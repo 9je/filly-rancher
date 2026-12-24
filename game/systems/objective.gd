@@ -213,6 +213,9 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
 		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
+	# WHO, AND WHERE (owner 2026-12-24: "none of it's clear"): the oldest story you have open (story_calendar.gd).
+	if String(s.get("valley", "")) != "":
+		return _o(&"valley", &"valley", PlaceSign.Icon.STAR, String(s["valley"]))
 	if int(s.get("penned", 0)) > 0:
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))

@@ -1,0 +1,80 @@
+extends GutTest
+## One new thing a day (systems/story_calendar.gd).
+
+const Cal := preload("res://systems/story_calendar.gd")
+const Turns := preload("res://world/kept_turns.gd")
+
+var yes := func(_id: StringName) -> bool: return true
+var no := func(_id: StringName) -> bool: return false
+
+
+func _finish(st: Story, id: StringName) -> void:
+	st.set_flag(Cal.of(id).done)
+
+
+func test_one_a_day_in_order_and_places_never_two_mornings_running() -> void:
+	var st := Story.new()
+	var got: Array[StringName] = []
+	var last_place := -9
+	for day in 20:
+		var id: StringName = Cal.new_day(st, day, yes, no)
+		assert_eq(Cal.new_day(st, day, yes, no), &"", "once a day")
+		if id == &"":
+			continue
+		got.append(id)
+		assert_gte(day, int(Cal.of(id).day))
+		if Cal.of(id).has("place"):
+			assert_gte(day - last_place, 2, String(id))
+			last_place = day
+		_finish(st, id)
+	assert_eq(got.size(), Cal.ORDER.size(), "each has its morning")
+	assert_eq(got[0], &"strays")
+	assert_eq(got[-1], &"cloudsdale")
+
+
+func test_no_new_one_while_three_lie_about() -> void:
+	var st := Story.new()
+	for day in 12:
+		Cal.new_day(st, day, yes, no)
+	assert_eq(Cal.unfinished(st, no), [&"strays", &"vanishing_cabinet", &"recital"] as Array[StringName], "the oldest first")
+	_finish(st, &"recital")
+	assert_eq(Cal.new_day(st, 12, yes, no), &"tide_beach")
+	assert_eq(Cal.new_day(st, 13, yes, no), &"")
+
+
+func test_what_has_begun_stays_and_what_can_not_be_finished_holds_nothing_up() -> void:
+	var st := Story.new()
+	st.set_flag("apple_met")
+	assert_true(Cal.is_open(st, &"appleloosa"), "a save from before")
+	assert_false(Cal.is_open(st, &"rainbow_run"))
+	assert_true(Cal.is_open(st, &"late_cart"), "not one of these")
+	st = Story.new()
+	_after_cabinet(st)
+
+
+func _after_cabinet(st: Story) -> void:
+	var gone := func(id: StringName) -> bool: return id == &"vanishing_cabinet"
+	st.set_flag("stray_down")
+	assert_eq(Cal.new_day(st, 5, yes, gone), &"recital", "Trixie went up: hers is no morning")
+	assert_false(Cal.unfinished(st, gone).has(&"vanishing_cabinet"))
+
+
+func test_somepony_you_have_not_met_does_not_take_the_morning() -> void:
+	var st := Story.new()
+	assert_eq(Cal.new_day(st, 3, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
+
+
+func test_two_new_things_are_enough_for_a_day() -> void:
+	var st := Story.new()
+	st.set_var(Cal.key(&"recital"), 6)
+	assert_true(Turns.may(st, "tail", 6))
+	st.set_var("tail_n", 1)
+	st.set_var("tail_day", 6)
+	assert_false(Turns.may(st, "show", 6), "not a third")
+	assert_true(Turns.may(st, "tail", 6), "one begun goes on")
+	assert_true(Turns.may(st, "show", 7))
+
+
+func test_the_cards_are_short() -> void:
+	for s in Cal.ORDER:
+		assert_lte(String(s.card).length(), 26, String(s.id))

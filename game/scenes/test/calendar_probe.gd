@@ -31,6 +31,8 @@ var days := 20
 var ranch: Node
 var player: CharacterBody3D
 var story: Object
+const Cal := preload("res://systems/story_calendar.gd")
+const Turns := preload("res://world/kept_turns.gd")
 var world: Object
 var day := 0
 var phase := 0
@@ -258,7 +260,7 @@ func _table() -> void:
 					_flag(mark)
 				return "%d/%d" % [steps[id], of],
 			func() -> String: return "" if _has(mark[0]) or day < from else str(needs.call()))
-	place.call("beach", 2, 6, ["beach_done", "beach_met", "beach_open", "beach_hers", "beach_laid"], func() -> bool: return true, func() -> String: return "you")
+	place.call("beach", 2, 6, ["beach_done", "beach_met", "beach_open", "beach_hers", "beach_laid"], func() -> bool: return Cal.is_open(story, &"tide_beach"), func() -> String: return "you")
 	place.call("everfree", 1, 1, ["wood_found", "wood_met"], func() -> bool: return bool((ranch.call("deep_everfree") as Object).get("story").call("is_open")), func() -> String: return "the strays' house")
 	place.call("appleloosa", 3, 2, ["apple_done", "apple_ticket", "apple_met", "apple_duel", "apple_tags", "apple_hers"], func() -> bool: return bool((ranch.call("appleloosa") as Object).call("is_open")), func() -> String: return "you")
 	place.call("caves", 4, 2, ["caves_found", "caves_met"], func() -> bool: return bool((ranch.call("crystal_caves") as Object).get("story").call("due")) or _has("caves_met"),
@@ -395,7 +397,7 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 		dids.append("tea")
 	for id: String in ["key", "hole", "lantern", "cake", "cello", "cloud"]:
 		var job := h.get(id + "_job") as Node3D
-		if not bool(job.call("due", phase)):
+		if not bool(job.call("due", phase)) or bool(h.call("rests")):
 			continue
 		var at: Vector3 = job.call("spot")
 		if at == Vector3.INF:
@@ -543,6 +545,11 @@ func _day() -> void:
 			print("CAL D%02d WAITS %s: %s" % [day + 1, t.id, why])
 	for w in _route_waits():
 		print("CAL D%02d WAITS %s" % [day + 1, w])
+	var news: Array = Cal.ORDER.filter(func(s: Dictionary) -> bool: return int(_v(Cal.key(s.id), -1)) == day).map(func(s: Dictionary) -> String: return String(s.id))
+	for k: String in Turns.MORNING + Turns.EVENING:
+		if int(_v(k + "_n")) == 1 and int(_v(k + "_day", -1)) == day:
+			news.append("kept " + k)
+	print("CAL D%02d NEW %d: %s%s" % [day + 1, news.size(), ", ".join(news), "  TOO MANY" if news.size() > 2 else ""])
 	if not any:
 		print("CAL D%02d EMPTY" % (day + 1))
 	print("CAL D%02d END sent=%d owned=%d bits=%d route=%s gray=%d" % [day + 1, (ranch.call("_delivered_named_ids") as Array).size(), _owned().size(), ranch.call("_current_bits"), _v("reveal_route", "-"), _v("gray_sent")])

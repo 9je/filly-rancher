@@ -7,12 +7,15 @@ extends RefCounted
 const MORNING: Array[String] = ["sick", "tune", "dead", "tail", "aj", "kite", "thread"]
 const EVENING: Array[String] = ["show", "set", "ink"]
 const PATIENCE := 2
+const CalendarScript := preload("res://systems/story_calendar.gd")
 
 
 ## Asked by a story that could begin or go on today; it takes the turn if there is one to take.
 static func may(story: Object, key: String, day: int) -> bool:
 	if _n(story, key) > 0:
 		return true
+	if CalendarScript.new_today(story, day, MORNING + EVENING) >= CalendarScript.NEW_IN_A_DAY:
+		return false
 	var half := EVENING if EVENING.has(key) else MORNING
 	for k in half:
 		if k != key and _n(story, k) == 1 and int(story.call("get_var", k + "_day", -1)) == day:

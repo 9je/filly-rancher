@@ -113,13 +113,9 @@ func due() -> bool:
 		return false
 	if _phase == WorldStateScript.Phase.NIGHT:
 		return false
-	if ranch.has_method("_story_lead") and ranch.call("_story_lead") != null:
+	# (Any lead at all used to hold her back, and the ponies you keep have one most days: she came six days late.)
+	if ranch.has_method("main_lead") and ranch.call("main_lead") != null:
 		return false
-	var deep: Object = ranch.get("_deep")
-	if deep != null and _day < FIRST_DAY + 2:
-		var wood: Object = deep.get("story")
-		if bool(wood.call("is_open")) and not bool(wood.call("found")):
-			return false
 	return true
 
 

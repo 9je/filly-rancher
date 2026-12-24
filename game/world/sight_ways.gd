@@ -10,10 +10,10 @@ const INVITED := "invited"
 const BROKE_IN := "broke_in"
 const FOLLOWED := "followed"
 
-## Days counted from 0: Day 5, Day 6, Day 8.
-const EARLY := 4
-const FOLLOW := 5
-const LAST := 7
+## Days counted from 0: Day 8, Day 9, Day 11. The middle of the story, not its start (owner 2026-12-24).
+const EARLY := 7
+const FOLLOW := 8
+const LAST := 10
 ## A lot: as many as the week's quotas can be met with twice over.
 const A_LOT := 8
 ## Things found out. Having sent next to nopony is worth two of them.
