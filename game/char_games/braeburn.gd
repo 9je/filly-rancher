@@ -3,7 +3,7 @@ extends "res://char_games/char_game.gd"
 ## cart, the town sign. A ring travels with him; stay inside it while he trots between stops.
 ## At each stop he shows off the landmark and waits for you before going on. Drift out of his
 ## ring for long, or be outside it when he arrives, and he loses you: back to the last stop (soft miss).
-## The first two at a trot; the last two he gallops, and so must you.
+## The first two at a trot; after that he gallops, and so must you; and at the end the best of it once more, flat out.
 ## SHOW: he trots to the first landmark, ring and all, and presents it.
 
 const STOPS := 4
@@ -15,6 +15,7 @@ var ring: Node3D
 var ring_r := 3.3
 var speed := 3.0
 var leg := 0
+var legs := 6
 var walking := false
 var presenting := 0.0
 var out_t := 0.0
@@ -39,7 +40,8 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 6.0
-	timeout = 30.0
+	timeout = 40.0
+	legs = by_tier(5, 6, 7)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	her_start = pony.global_position if pony != null else Vector3.ZERO
@@ -87,7 +89,7 @@ func step(delta: float, _dist: float) -> void:
 				return
 			_arrive()
 			leg += 1
-			if leg >= STOPS:
+			if leg >= legs:
 				win()
 			return
 		out_t = 0.0 if inside else out_t + delta
@@ -104,7 +106,7 @@ func reset_round() -> void:
 	# Back to the stop he last showed you.
 	out_t = 0.0
 	walking = false
-	pony_to(stops[maxi(leg - 1, 0)], speed)
+	pony_to(stops[_stop(maxi(leg - 1, 0))], speed)
 	presenting = 1.5
 
 
@@ -147,13 +149,20 @@ func _go(i: int) -> void:
 		scene_cue(&"whoosh_by", -8.0, 1.2)
 		puff(on_ground(pony.global_position) + Vector3(0, 0.2, 0), 1.6, Color(0.85, 0.72, 0.5, 0.9))
 		show_mood(&"grin", 3.0)
-	pony_to(stops[i], speed * (1.75 if fast else 1.0))
+	if i == STOPS:
+		say("One more time, partner!")
+	pony_to(stops[_stop(i)], speed * (2.0 if i >= STOPS else (1.75 if fast else 1.0)))
+
+
+## Round the four, then across the middle and back.
+func _stop(i: int) -> int:
+	return i if i < STOPS else [1, 3, 0][(i - STOPS) % 3]
 
 
 func _arrive() -> void:
 	walking = false
-	presenting = 1.2
-	var m := marks[mini(leg, STOPS - 1)]
+	presenting = 1.2 if leg < STOPS else 0.7
+	var m := marks[_stop(leg)]
 	pony_face(m.global_position)
 	pony_act(&"rear")
 	sound(&"sparkle", m.global_position)
