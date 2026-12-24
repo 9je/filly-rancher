@@ -34,6 +34,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	get_tree().process_frame.connect(_let_the_mixer_finish)
 	BootSettings.check(get_tree())
 	var automated := DisplayServer.get_name() == "headless"
 	if not automated:
@@ -46,3 +47,14 @@ func _ready() -> void:
 	var master := AudioServer.get_bus_index("Master")
 	if master >= 0:
 		AudioServer.set_bus_mute(master, true)
+
+
+## THE CRASH ON THE SOUND THREAD (signal 11, 2026-12-24). In Godot 4.7.2, giving a playing sound a new volume,
+## bus or (in 3D) place retires its old bus details, and AudioServer.update() frees them on the main thread one
+## frame later without asking whether the mixer is still copying them. If the PC takes the mixer off the CPU for
+## that one frame, it reads freed memory. The mixer works with the driver locked, so taking that lock once a
+## frame waits out any mix that saw the old details, before they are freed. It must run every frame, paused or
+## not, which is why it hangs on the tree's own signal and not on a _process.
+func _let_the_mixer_finish() -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
