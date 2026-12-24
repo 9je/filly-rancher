@@ -585,7 +585,7 @@ func _tea() -> void:
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"grin")
 				say.call(0.5, words[3], 2.2)},
-		{"from": _w(-2.0, 9.7, 66.9), "look": _w(0.15, 8.95, 68.75), "time": 3.4, "fov": 38.0, "ease": "hold",
+		{"from": _w(-2.5, 9.9, 66.95), "look": _w(0.35, 9.25, 69.0), "time": 3.4, "fov": 50.0, "ease": "hold",
 			"call": func() -> void: say.call(0.3, words[4], 1.6)},
 	]
 	await cin.play(shots, {"freeze": [player], "host": ranch})
@@ -652,10 +652,25 @@ func _walk_out() -> void:
 	_busy = true
 	_done("heist")
 	var cin := Cinematic.shared(get_tree())
+	# You come up the passage and out past the lens; she has come as far as the opening, and stays there, smiling.
+	ranch.call("_place_player", _w(4.6, 8.25, 77.4), PI)
+	mayor.global_position = _w(4.9, 8.2, 72.4)
+	_turn_mayor(_w(5.6, 8.2, 80.0))
+	MayorIntroScript.wear(mayor, &"happy")
 	await cin.play([
-		{"from": _w(4.8, 10.1, 78.8), "to": _w(4.9, 10.0, 79.6), "look": _w(1.4, 9.5, 70.0), "time": 4.0, "fov": 40.0,
-			"call": func() -> void: _later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
+		{"from": _w(6.1, 9.95, 81.0), "to": _w(6.05, 9.9, 80.7), "look": _w(4.9, 9.45, 75.0), "time": 4.0, "fov": 42.0, "with_you": true,
+			"call": func() -> void:
+				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.7), 3.5)
+				var legs := player.call("get_animation_player") as AnimationPlayer
+				if legs != null and legs.has_animation(&"walk"):
+					legs.process_mode = Node.PROCESS_MODE_ALWAYS
+					legs.speed_scale = 1.0
+					legs.play(&"walk", 0.15)
+				_later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
 	], {"freeze": [player], "host": ranch})
+	var walked := player.call("get_animation_player") as AnimationPlayer
+	if walked != null:
+		walked.process_mode = Node.PROCESS_MODE_INHERIT
 	await _go_out(true)
 
 
