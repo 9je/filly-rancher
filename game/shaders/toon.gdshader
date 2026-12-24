@@ -13,6 +13,7 @@ render_mode cull_back, depth_draw_opaque, specular_disabled, alpha_to_coverage;
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
 #include "res://shaders/gray.gdshaderinc"
+#include "res://shaders/ahead.gdshaderinc"
 
 global uniform float dread;
 // 0 by day, 1 after dark: set by NightLights. Lights the windows painted into a house's
@@ -355,6 +356,8 @@ void vertex() {
 	VERTEX += bounce_offset(VERTEX);
 	hair_mid_view = (MODELVIEW_MATRIX * vec4(hair_center.xyz, 1.0)).xyz;
 	ground_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = nearer(PROJECTION_MATRIX, PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)),
+			IN_SHADOW_PASS ? 0.0 : place_in_line(UV));
 }
 
 void fragment() {

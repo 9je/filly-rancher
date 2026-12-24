@@ -288,6 +288,28 @@ static func flat_desert(c: Color, y: float) -> MeshInstance3D:
 
 # --- standing things up ------------------------------------------------------------------------
 
+static var _hulls := {}
+
+
+## The furthest points of `mesh` 56 ways, worked out once (the engine's own simplified hull took 0.4 s a prop).
+static func _hull_of(mesh: Mesh) -> PackedVector3Array:
+	if not _hulls.has(mesh):
+		var all: PackedVector3Array = mesh.create_convex_shape(true, false).points
+		var out := PackedVector3Array()
+		for ring in 7:
+			var up := (ring - 3) / 3.0 * 0.95
+			for a in 8:
+				var d := Vector3(cos((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up), up, sin((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up))
+				var best := all[0]
+				for v in all:
+					if v.dot(d) > best.dot(d):
+						best = v
+				if not out.has(best):
+					out.append(best)
+		_hulls[mesh] = out
+	return _hulls[mesh]
+
+
 ## A model's Hit part is what you bump into; it is never drawn.
 static func solid(n: Node3D, layer: int) -> void:
 	var hit := n.find_child("Hit", true, false) as MeshInstance3D
@@ -304,14 +326,14 @@ static func solid(n: Node3D, layer: int) -> void:
 		body.transform = hit.transform
 		hit.visible = false
 	else:
-		var box := AABB()
+		# Its own hull, not the box round it: a rock's box stopped her a metre short of the rock.
+		var pts := PackedVector3Array()
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			var b := mi.transform * mi.get_aabb()
-			box = b if box.size == Vector3.ZERO else box.merge(b)
-		var bs := BoxShape3D.new()
-		bs.size = box.size
-		cs.shape = bs
-		cs.position = box.get_center()
+			for p in _hull_of(mi.mesh):
+				pts.append(mi.transform * p)
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = pts
+		cs.shape = hull
 		n.add_child(body)
 	body.add_child(cs)
 
@@ -414,7 +436,7 @@ func _begin() -> void:
 	_steps = [_build_ground, _solid_ground, _build_rails]
 	for row: Array in HOUSES:
 		_steps.append(_house.bind(row))
-	_steps.append_array([_station, _clock_tower, _canyon, _far.bind(0), _far.bind(1), _small.bind(&"ap_scrub", 150), _small.bind(&"ap_rock", 26),
+	_steps.append_array([_station, _clock_tower, _canyon, _rim, _far.bind(0), _far.bind(1), _small.bind(&"ap_scrub", 150), _small.bind(&"ap_rock", 26),
 		_small.bind(&"cactus", 34), _orchard.bind(0), _orchard.bind(1), _street_things, _yard_things, _lights])
 	_steps.append_array(line.call("pieces"))
 	_steps.append_array(story.call("pieces"))
@@ -496,6 +518,51 @@ func _canyon() -> void:
 		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5, 0.0, 1.15, false)
 	for r: Array in [[-60.0, -52.0, 1.5], [60.5, -52.5, 1.7], [-61.0, -20.0, 1.6], [62.0, -21.0, 1.4], [-60.0, 40.0, 1.8], [59.0, 34.0, 1.6], [30.0, 60.0, 1.9], [-28.0, 60.0, 1.5], [4.0, 63.0, 1.7], [-40.0, -50.5, 1.2], [18.0, -51.0, 1.3]]:
 		put(&"ap_rock", r[0], r[1], float(r[0]) * 0.7, r[2], true, -0.2)
+
+
+## THE TOP OF THE CANYON (2026-12-24): she could climb its ledges and step off the end of the solid ground, 17 m
+## behind the houses, into nothing. Boulders stand along the crest now, and a wall among them.
+const RIM := Rect2(-73.5, -58.5, 147.0, 137.0)
+
+
+func _rim() -> void:
+	var c := RIM.get_center()
+	for s: float in [-1.0, 1.0]:
+		_wall(Vector3(c.x + s * (RIM.size.x * 0.5 + 0.5), 20.0, c.y), Vector3(1.0, 80.0, RIM.size.y + 2.0))
+		_wall(Vector3(c.x, 20.0, c.y + s * (RIM.size.y * 0.5 + 0.5)), Vector3(RIM.size.x + 2.0, 80.0, 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var xfs: Array = []
+	var line := (MAIN_Z + SIDE_Z) * 0.5
+	var round_ := 2.0 * (RIM.size.x + RIM.size.y)
+	var d := 0.0
+	while d < round_:
+		var p := RIM.position
+		if d < RIM.size.x:
+			p += Vector2(d, 0)
+		elif d < RIM.size.x + RIM.size.y:
+			p += Vector2(RIM.size.x, d - RIM.size.x)
+		elif d < 2.0 * RIM.size.x + RIM.size.y:
+			p += Vector2(2.0 * RIM.size.x + RIM.size.y - d, RIM.size.y)
+		else:
+			p += Vector2(0, round_ - d)
+		d += rng.randf_range(2.6, 3.8)
+		# The trains go through.
+		if absf(p.x) > HALF_X and absf(p.y - line) < 10.0:
+			continue
+		var s := rng.randf_range(0.8, 1.35)
+		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.3), s)),
+				Vector3(p.x, h(p.x, p.y) - 0.35, p.y)))
+	# Either side of the line, where it leaves the town.
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-11.6, -8.6, 8.6, 11.6]:
+			var x := s * (HALF_X + 1.6)
+			xfs.append(Transform3D(Basis(Vector3.UP, z + s).scaled(Vector3.ONE * 0.8), Vector3(x, h(x, line + z) - 0.25, line + z)))
+		# Small ones up to the rails, clear of the train.
+		for z: float in [-6.1, 6.1]:
+			var x := s * (HALF_X + 1.6)
+			xfs.append(Transform3D(Basis(Vector3.UP, s * PI * 0.5).scaled(Vector3.ONE * 0.5), Vector3(x, h(x, line + z) - 0.15, line + z)))
+	many(_root, &"ap_rock", xfs, 170.0, 60.0, true)
 
 
 ## Table mountains, near ones over the rim and far ones in the haze.

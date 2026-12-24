@@ -12,6 +12,7 @@ extends Node3D
 const PlacedScript := preload("res://systems/placed.gd")
 const PropDetailScript := preload("res://systems/prop_detail.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PoolsScript := preload("res://world/pools.gd")
 const HouseDoorsScript := preload("res://world/house_doors.gd")
 const DIR := "res://assets/converted/rnl/"
 
@@ -49,9 +50,9 @@ const BAKE := "rnl"
 const BakeScript := preload("res://world/valley_bake.gd")
 ## The functions whose answers are baked: change one and the bake is refused until it is run again.
 const BAKED_BY := {
-	"res://world/rnl_world.gd": ["_trimesh", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
+	"res://world/rnl_world.gd": ["_trimesh", "_stone_rim", "_levelled", "_grid_at", "_padded", "_pad_weight", "_level_pads",
 		"_canopy_kept", "_canopy_cut", "_pressed_hill", "_subdivided", "_mid", "_rect_distance",
-		"_find_trunk_offset", "_bark", "_measure_trunk", "_underlay_sheet"],
+		"_find_trunk_offset", "_bark", "_cut_at", "_part", "_measure_trunk", "_round_of", "_snug", "_hull_points", "_underlay_sheet"],
 	"res://systems/prop_detail.gd": ["budget", "trim", "_lod_index_count", "_lod_indices", "_all_lods"],
 }
 var _mesh_names := {}
@@ -147,6 +148,7 @@ func build() -> void:
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		c = BootClock.now()
 		_level_mesh(mi)
+		_stone_rim(mi)
 		_hide_tool_faces(mi)
 		# The hills cast no shadow (2026-12-22): from the west one covered the whole farm for all
 		# of dusk. Houses, trees and ponies still do, and a slope still has its own dark side.
@@ -170,6 +172,7 @@ func build() -> void:
 		wade.name = "Wade"
 		add_child(wade)
 	c = BootClock.lap("rnl wade", c)
+	_banks(ground)
 	_pad_underlay()
 	c = BootClock.lap("rnl underlay", c)
 	print("RNL_T ground %d" % (Time.get_ticks_msec() - t))
@@ -213,6 +216,7 @@ func build() -> void:
 			_solid_backdrop(mi)
 			c = BootClock.lap("rnl backdrop solids", c)
 			_green_near_mountain(mi)
+			_solid_hill(mi)
 			_hide_tool_faces(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
@@ -221,6 +225,10 @@ func build() -> void:
 	if BakeScript.baking:
 		print("RNL_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
 	BakeScript.close(BAKE)
+	if RnlLayout.active:
+		var pool := PoolsScript.new()
+		add_child(pool)
+		pool.setup(surface_at)
 
 
 ## THE MAP AT PONY SIZE (docs/SIZES.md, 2026-12-22). The valley came out of its converter at about half
@@ -394,6 +402,7 @@ func _build_props() -> void:
 		var size := (hi - lo).abs()  # Blender local: x, y footprint, z height
 		var is_tree := key.to_lower().contains("tree")
 		var kept: Array = []
+		var taken := {}
 		for raw: Variant in xfs:
 			var o := to_godot(raw).origin
 			if RnlLayout.cleared(o.x, o.z):
@@ -416,6 +425,11 @@ func _build_props() -> void:
 			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
 			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
 				continue
+			# The map has a few props twice in one place (tools/world_scan/twins.py).
+			var spot := Vector3i((gx.origin * 20.0).round())
+			if taken.has(spot):
+				continue
+			taken[spot] = true
 			kept.append(raw)
 			if is_tree:
 				var oc := BootClock.now()
@@ -655,6 +669,7 @@ func _in_keep_out(box: AABB) -> bool:
 ## flowers, rocks and hay where the meadows and the foot of the hills were bare, baked by
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
+const EDGE_ROWS := "res://world/data/valley_edge.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -671,6 +686,11 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
 	if not rows is Array:
 		return
+	# THE EDGE IS A HEDGE: where a wall holds the edge of the valley and nothing stood there, she ran on the
+	# spot against the air. tools/world_scan/edge.py plants these along it.
+	var edge: Variant = JSON.parse_string(FileAccess.get_file_as_string(EDGE_ROWS))
+	if edge is Array:
+		(rows as Array).append_array(edge)
 	c = BootClock.lap("dress (in) json", c)
 	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
 	# hundreds of belt trees are only drawn near the player.
@@ -785,6 +805,13 @@ func _collider(solids: StaticBody3D, t: Transform3D, lo: Vector3, hi: Vector3, s
 		_trunks_body().add_child(shape)
 		return
 	else:
+		# (A fallen log is hollow and lies along the ground: its box is right for it.)
+		var hull := _snug(mesh, (surface_at(t.origin.x, t.origin.z) + SNUG_TOP - t.origin.y) / scale.y, scale) if not is_log else null
+		if hull != null:
+			shape.shape = hull
+			shape.transform = Transform3D(t.basis.orthonormalized(), t.origin)
+			solids.add_child(shape)
+			return
 		var box := BoxShape3D.new()
 		# The local AABB in Godot axes: (x, z, -y) of Blender's.
 		var glo := Vector3(lo.x, lo.z, -hi.y)
@@ -849,6 +876,7 @@ func _wear_blends(root: Node) -> void:
 ## that"). Both places it shows, the concrete brush itself and the grass brushes that blend into
 ## it, take warm toon flagstones instead (tools/textures/town_paving.py), at one stone size.
 const PAVING := "res://assets/ground/town_paving.png"
+const POOL_RIM := "canterlot_wall_bwchecker"
 const CONCRETE := "rnl_ponyville_cartoon_concrete"
 ## Stones about 0.7 m across (the concrete's UVs repeat every ~10 m; 1.6 repeats there).
 const PAVING_REPEAT := 1.6
@@ -867,7 +895,13 @@ func _pave_town(root: Node) -> void:
 			if src == null or m == null or done.has(m):
 				continue
 			var name := String(src.resource_name)
-			if name.contains(CONCRETE):
+			if name.contains(POOL_RIM):
+				# The pool's rim (world/pools.gd): stone, where a black and white test card was.
+				m.set_shader_parameter(&"albedo_texture", tex)
+				m.set_shader_parameter(&"albedo", Color(1.0, 0.98, 0.94))
+				m.set_shader_parameter(&"albedo_uv_scale", 0.195 / 3.125 * PAVING_REPEAT)
+				done[m] = true
+			elif name.contains(CONCRETE):
 				m.set_shader_parameter(&"albedo_texture", tex)
 				m.set_shader_parameter(&"albedo", Color.WHITE)
 				m.set_shader_parameter(&"albedo_uv_scale", PAVING_REPEAT)
@@ -1024,6 +1058,29 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 		g.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
 		mi.set_surface_override_material(si, g)
 		grass_mats.append(g)
+
+
+## A HILL SHE CAN REACH IS SOLID (playtest 2026-12-24: "you could see through the earth in some spots"). The near
+## mountains come down inside the valley's edge, 1000 m2 of one of them, and she walked in through the
+## slope: from in there it is not drawn, and the meadow lay open under the trees that stood on it.
+func _solid_hill(mi: MeshInstance3D) -> void:
+	if not mi.visible or not RnlLayout.active or mi.mesh.get_surface_count() == 0:
+		return
+	var skin := mi.mesh.surface_get_material(0)
+	var box := mi.global_transform * mi.get_aabb()
+	if skin == null or not String(skin.resource_name).contains("skybox_mountain") or box.size.x > 150.0 \
+			or not RnlLayout.BOUNDS.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)):
+		return
+	var body := StaticBody3D.new()
+	body.name = "HillSolid"
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var tri := mi.mesh.create_trimesh_shape()
+	tri.backface_collision = true
+	shape.shape = tri
+	body.add_child(shape)
+	mi.add_child(body)
 
 
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
@@ -1357,52 +1414,128 @@ func _trunk_fit(mesh: Mesh, scale: float) -> Array:
 	return [fit[0], clampf(float(fit[1]) * scale, TRUNK_RADIUS, TRUNK_RADIUS_MAX)]
 
 
-## The mesh's trunk vertices (all of them if none is called a trunk), read once.
+## The mesh's trunk (all of it if nothing is called a trunk), three corners a triangle, read once.
 func _bark(mesh: Mesh) -> PackedVector3Array:
 	if _barks.has(mesh):
 		return _barks[mesh]
 	var bark := PackedVector3Array()
 	var all := PackedVector3Array()
 	for si in mesh.get_surface_count():
-		var v: PackedVector3Array = mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		var arr := mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		var tris := v
+		if idx != null and not (idx as PackedInt32Array).is_empty():
+			tris = PackedVector3Array()
+			for k in (idx as PackedInt32Array):
+				tris.append(v[k])
 		var m := mesh.surface_get_material(si)
-		all.append_array(v)
+		all.append_array(tris)
 		if m != null and String(m.resource_name).contains("trunk"):
-			bark.append_array(v)
+			bark.append_array(tris)
 	_barks[mesh] = all if bark.is_empty() else bark
 	return _barks[mesh]
 
 
-## [middle, radius per unit of scale].
+## Where the level `y` cuts the triangles.
+static func _cut_at(tris: PackedVector3Array, y: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for t in range(0, tris.size() - 2, 3):
+		for k in 3:
+			var a := tris[t + k]
+			var b := tris[t + (k + 1) % 3]
+			if (a.y < y) != (b.y < y):
+				out.append(a.lerp(b, (y - a.y) / (b.y - a.y)))
+	return out
+
+
+## [middle, radius per unit of scale]: the bark between her knees and her ears. Its roots spread three
+## times as wide at the ground, and measured with them a tree stopped her most of a metre short of
+## itself (playtest 2026-12-24: "a lot of things invisible to us that we're working around").
 func _measure_trunk(bark: PackedVector3Array, scale: float) -> Array:
 	var lo := INF
 	for v in bark:
 		lo = minf(lo, v.y)
-	# The band she walks into; a low-poly trunk may have no ring there, so it widens.
+	# Some stand with their roots half a metre in the lawn, others on top of it: the narrowest of four
+	# levels is the trunk, whichever it is.
+	var best := []
+	for up: float in [0.7, 1.1, 1.5, 1.9]:
+		var fit := _round_of(_cut_at(bark, lo + up / scale))
+		if fit[1] > 0.0 and (best.is_empty() or fit[1] < best[1]):
+			best = fit
+	return _round_of(bark) if best.is_empty() else [best[0], best[1] * 1.1]
+
+
+## [middle, radius] of `pts` seen from above, leaving out the odd root or twig.
+static func _round_of(pts: PackedVector3Array) -> Array:
+	if pts.size() < 6:
+		return [Vector3.ZERO, 0.0]
 	var xs := []
 	var zs := []
-	for top: float in [1.4, 3.0, 6.0]:
-		xs.clear()
-		zs.clear()
-		for v in bark:
-			if (v.y - lo) * scale <= top:
-				xs.append(v.x)
-				zs.append(v.z)
-		if xs.size() >= 6:
-			break
-	if xs.is_empty():
-		return [Vector3.ZERO, 0.0]
-	var mid := Vector3(_median(xs), 0.0, _median(zs))
+	for v in pts:
+		xs.append(v.x)
+		zs.append(v.z)
+	var mid := Vector3((_part(xs, 0.05) + _part(xs, 0.95)) * 0.5, 0.0, (_part(zs, 0.05) + _part(zs, 0.95)) * 0.5)
 	var off := []
 	for i in xs.size():
 		off.append(Vector2(xs[i] - mid.x, zs[i] - mid.z).length())
-	return [mid, _median(off)]
+	return [mid, _part(off, 0.7)]
 
 
-static func _median(a: Array) -> float:
+## AS WIDE AS IT IS DRAWN. A lamppost's box was as wide as its lantern and a boulder's as its corners, so
+## she stopped half a metre off either. What stands in her way now is the hull of the prop's own shape
+## from its foot to SNUG_TOP over the ground there; {of the mesh, up to `top` in its own height}.
+const SNUG_TOP := 2.6
+var _snugs := {}
+
+
+func _snug(mesh: Mesh, top: float, scale: Vector3) -> Shape3D:
+	var step := ceili(top * scale.y / 0.5)
+	var key := [mesh, step, scale.snapped(Vector3.ONE * 0.001 * maxf(scale.y, 0.001))]
+	if not _snugs.has(key):
+		var pts: PackedVector3Array = _keep("snug", "%s:%d:%.5f" % [_name_of(mesh), step, scale.y], func() -> PackedVector3Array:
+			return _hull_points(_bark(mesh), step * 0.5 / scale.y))
+		var hull := ConvexPolygonShape3D.new()
+		var sized := PackedVector3Array()
+		for p in pts:
+			sized.append(p * scale)
+		hull.points = sized
+		_snugs[key] = hull if sized.size() >= 4 else null
+	return _snugs[key]
+
+
+## The outermost points of `tris` under `top`, in sixteen directions at each of six heights.
+static func _hull_points(tris: PackedVector3Array, top: float) -> PackedVector3Array:
+	var lo := INF
+	var hi := -INF
+	for v in tris:
+		lo = minf(lo, v.y)
+		hi = maxf(hi, v.y)
+	hi = minf(hi, top)
+	var out := PackedVector3Array()
+	if hi - lo < 0.0001:
+		return out
+	for band in 6:
+		var y := lerpf(lo, hi, (band + (0.02 if band == 0 else 0.0) - (0.02 if band == 5 else 0.0)) / 5.0)
+		var ring := _cut_at(tris, y)
+		if ring.is_empty():
+			continue
+		for a in 16:
+			var d := Vector3(cos(a * TAU / 16.0), 0.0, sin(a * TAU / 16.0))
+			var best := ring[0]
+			for v in ring:
+				if v.dot(d) > best.dot(d):
+					best = v
+			if not out.has(best):
+				out.append(best)
+	return out
+
+
+## What `share` of `a` lies under.
+static func _part(a: Array, share: float) -> float:
 	var b := a.duplicate()
 	b.sort()
-	return b[b.size() / 2]
+	return b[clampi(int(b.size() * share), 0, b.size() - 1)]
 
 
 ## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
@@ -1438,13 +1571,80 @@ func _pad_underlay() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "PadUnderlay"
 	mi.mesh = _keep("underlay", "sheet", _underlay_sheet)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = UNDERLAY_GREEN
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Far behind the grass, so only a true gap shows it: it also came up through the lawn in pale blots.
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/underlay.gdshader")
+	m.set_shader_parameter(&"color", UNDERLAY_GREEN)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## WHERE THE MAP WAS TORN (playtest 2026-12-24: "you could see through the earth in some spots, and weird
+## cliffs"). Past the edge of RnL's own playing field its lawn goes on in other sheets, up to 8 m higher or lower,
+## with nothing between: under one you saw the water that lies below everything, and could walk in there.
+## tools/world_scan/banks.py finds every such edge and writes a slope down from it to the next ground; here they
+## are laid, in the grass of the sheet they hang from. {material: [four corners, x y z, ...]}
+const BANKS := "res://world/data/valley_banks.json"
+
+
+func _banks(ground: Node3D) -> void:
+	if not RnlLayout.active or OS.get_cmdline_user_args().has("--no-banks"):
+		return
+	var by: Variant = JSON.parse_string(FileAccess.get_file_as_string(BANKS))
+	if not by is Dictionary:
+		push_error("RNL: %s is missing; the lawn has open edges" % BANKS)
+		return
+	var grass := {}
+	# How much of the lawn's second grass is painted at each of its corners: a slope goes on in the same.
+	var tones := {}
+	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m == null or not by.has(m.resource_name.get_file()):
+				continue
+			grass.get_or_add(m.resource_name.get_file(), m)
+			var arr := mi.mesh.surface_get_arrays(i)
+			if arr[Mesh.ARRAY_COLOR] == null:
+				continue
+			var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var tone: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for k in at.size():
+				tones[Vector3i((mi.global_transform * at[k] * 10.0).round())] = tone[k]
+	var out := ArrayMesh.new()
+	for called: String in by:
+		if not grass.has(called):
+			push_error("RNL: no ground is called %s, its banks stay open" % called)
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var v: Array = by[called]
+		var tone := Color.BLACK
+		for q in range(0, v.size(), 12):
+			for k: int in 4:
+				tone = tones.get(Vector3i((Vector3(v[q + k * 3], v[q + k * 3 + 1], v[q + k * 3 + 2]) * 10.0).round()), tone)
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var p := Vector3(v[q + k * 3], v[q + k * 3 + 1], v[q + k * 3 + 2])
+				st.set_color(tone)
+				st.set_uv(Vector2(p.x + p.y * 0.5, p.z + p.y * 0.5) / 5.12)
+				st.add_vertex(p)
+		st.index()
+		st.generate_normals()
+		st.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, grass.get(called))
+	var mi := MeshInstance3D.new()
+	mi.name = "Banks"
+	mi.mesh = out
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ground.add_child(mi)
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	shape.shape = out.create_trimesh_shape()
+	(shape.shape as ConcavePolygonShape3D).backface_collision = true
+	body.add_child(shape)
+	mi.add_child(body)
 
 
 func _underlay_sheet() -> ArrayMesh:
@@ -1517,6 +1717,32 @@ func _level_mesh(mi: MeshInstance3D) -> void:
 	mi.mesh = out
 	for si in out.get_surface_count():
 		mi.set_surface_override_material(si, null)
+
+
+## The pool's rim stands RIM_UP over the water: it was a finger's width over it, level with the lawn.
+const RIM_UP := 0.07
+
+
+func _stone_rim(mi: MeshInstance3D) -> void:
+	var src := mi.mesh as ArrayMesh
+	if src == null or src.get_surface_count() != 1 or src.surface_get_material(0) == null \
+			or not String(src.surface_get_material(0).resource_name).contains(POOL_RIM):
+		return
+	var worn := mi.get_active_material(0)
+	var arr := src.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var xf := mi.global_transform
+	var inv := xf.affine_inverse()
+	var top := (xf * mi.get_aabb()).end.y
+	for i in v.size():
+		var w := xf * v[i]
+		if w.y > top - 0.2:
+			v[i] = inv * (w + Vector3(0, RIM_UP, 0))
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = out
+	mi.set_surface_override_material(0, worn)
 
 
 ## `src` with its corners moved onto the pads, or null when none moves.

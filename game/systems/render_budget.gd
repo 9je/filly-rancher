@@ -106,7 +106,13 @@ func _pony(g: GeometryInstance3D) -> void:
 
 
 func _budget(g: GeometryInstance3D) -> void:
-	if not is_instance_valid(g) or not g.is_inside_tree() or _skipped(g):
+	if not is_instance_valid(g) or not g.is_inside_tree():
+		return
+	# NOTHING BLINKS AT THE END OF ITS REACH (2026-12-24): with no margin a tree came and went on the same
+	# step, over and over, as she walked along that distance. It goes a little farther out than it comes back.
+	if g.visibility_range_end > 0.0 and g.visibility_range_end_margin <= 0.0:
+		g.visibility_range_end_margin = clampf(g.visibility_range_end * 0.03, 2.0, 12.0)
+	if _skipped(g):
 		return
 	var b := g.global_transform.basis
 	var scl := maxf(b.x.length(), maxf(b.y.length(), b.z.length()))

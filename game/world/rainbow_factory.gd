@@ -642,7 +642,8 @@ func _build_press(on: Node3D) -> void:
 	for i in 4:
 		gutters.append(_xf(GUTTER_X, 0, 35.6 + 7.0 * i))
 	gutters.append(_xf(GUTTER_X, 0, 62.0))
-	for i in 9:
+	# As far as the block under it goes: the first 7 m of that was a wall nopony saw.
+	for i in range(-2, 9):
 		rails.append(_xf(7.25, 0, 34.2 + 3.5 * i))
 	_many(on, "fac_belt", belts)
 	_many(on, "fac_gutter", gutters)
