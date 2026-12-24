@@ -1,5 +1,5 @@
 extends "res://char_games/char_game.gd"
-## RAINBOW DASH: "20% cooler". A lap round the meadow, between flags in the colors of the rainbow,
+## RAINBOW DASH: "20% cooler". Two laps (three later on) round the meadow, between flags in the colors of the rainbow,
 ## red to purple, and home under her arch. She gives you a head start, then comes after you with her
 ## rainbow streaming out behind, and she is on your shoulder the whole way: slack and she is past
 ## you. Under the arch before her = win. Beaten, she laughs, and you go again from right there
@@ -25,6 +25,12 @@ var her_next := 0
 ## Seconds till she sets off after you.
 var hold := 0.0
 var head_start := 1.6
+## One lap was over in six seconds (measured 2026-12-24), and she was never near you.
+var laps := 2
+var lap := 0
+var her_lap := 0
+## As fast as you have shown you can go: she is always just short of that.
+var _top := 5.2
 var floor_speed := 4.3
 var her_speed := 5.0
 var _stuck := 0.0
@@ -42,6 +48,7 @@ func begin() -> void:
 	show_seconds = 6.2
 	head_start = by_tier(2.0, 1.7, 1.4)
 	floor_speed = by_tier(3.7, 3.9, 4.2)
+	laps = by_tier(2, 3, 3)
 
 
 func arena_size() -> float:
@@ -288,6 +295,8 @@ func start_play() -> void:
 func _line_up() -> void:
 	next = 0
 	her_next = 0
+	lap = 0
+	her_lap = 0
 	hold = head_start
 	_led = false
 	for i in GATES - 1:
@@ -307,7 +316,7 @@ func _shine(i: int) -> void:
 
 ## Metres run of the lap by whoever is making for gate `n` at `p`.
 func _run_of(n: int, p: Vector3) -> float:
-	return n * R - minf(flat(p, gates[mini(n, GATES - 1)]), R * 1.3)
+	return n * R - minf(flat(p, gates[n % GATES]), R * 1.3)
 
 
 func race_point() -> Vector3:
@@ -321,14 +330,27 @@ func step(delta: float, _dist: float) -> void:
 			burst(gates[next] + Vector3(0, 1.2, 0), COLORS[next], 8, 0.05)
 			scene_cue(&"okay_sparkle", -3.0, 0.8 + 0.1 * next)
 		next += 1
-		if next >= GATES:
+		if next >= GATES and lap + 1 < laps:
+			# Under the arch and round again.
+			lap += 1
+			next = 0
+			burst(gates[GATES - 1] + Vector3(0, 2.0, 0), COLORS[lap % COLORS.size()], 12, 0.2)
+			scene_cue(&"whoosh_by", -4.0, 1.3)
+			jolt(0.08)
+			if lap + 1 == laps:
+				sound(&"boom_count", player.global_position)
+				say("Last lap! Eat my rainbow!")
+			for i in GATES - 1:
+				_shine(i)
+		elif next >= GATES:
 			ring.visible = false
 			burst(gates[GATES - 1] + Vector3(0, 2.0, 0), COLORS[2], 14, 0.25)
 			sound(&"race_win")
 			say("Okay, that was kinda awesome.")
 			win()
 			return
-		_shine(next - 1)
+		if next > 0:
+			_shine(next - 1)
 		if next < GATES - 1:
 			_shine(next)
 		ring.global_position = gates[next]
@@ -342,8 +364,10 @@ func step(delta: float, _dist: float) -> void:
 		return
 	# ON YOUR SHOULDER: she runs to be just behind you if you run well, and no slower than
 	# floor_speed, so dawdling loses it.
-	var gap := _run_of(next, player.global_position) - _run_of(her_next, pony.global_position)
-	her_speed = clampf(4.6 + (gap - 1.6) * 0.6, floor_speed * (0.8 if eased else 1.0), 5.6)
+	_top = clampf(maxf(_top, player_speed()), 5.2, 8.0)
+	var gap := _run_of(lap * GATES + next, player.global_position) - _run_of(her_lap * GATES + her_next, pony.global_position)
+	var share: float = by_tier(0.87, 0.91, 0.95) + (0.04 if lap + 1 == laps else 0.0) - (0.12 if eased else 0.0)
+	her_speed = clampf(_top * share + (gap - 1.6) * 0.6, floor_speed * (0.8 if eased else 1.0), _top)
 	if gap < -1.0 and not _led:
 		_led = true
 		if misses < 2:
@@ -352,6 +376,10 @@ func step(delta: float, _dist: float) -> void:
 	elif gap > 0.5:
 		_led = false
 	if _she_runs(delta, her_speed):
+		if her_lap + 1 < laps:
+			her_lap += 1
+			her_next = 0
+			return
 		if misses < 2:
 			say("Too slow! Again!")
 		pony_act(&"laugh")
