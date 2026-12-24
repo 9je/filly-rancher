@@ -51,6 +51,14 @@ static func points(inst: PonyInstance) -> int:
 	return int(round(of(inst)))
 
 
+## What she will be worth once she has slept here a night, fed; 0 if she has already (owner 2026-12-24: "why is
+## scootaloo only worth 5 color": nothing said that a pony just come counts for half).
+static func rested_points(inst: PonyInstance) -> int:
+	if inst == null or inst.level > 0 or inst.is_stock() and not inst.is_marked():
+		return 0
+	return int(round(base_of(inst) * (1.0 + LEVEL_MULT) * minf(inst.bond + BOND_STEP, BOND_MAX)))
+
+
 ## One night kept: fed ponies level up and bond. Returns whether she grew.
 static func grow_overnight(inst: PonyInstance) -> bool:
 	if inst == null or inst.hunger >= FED_HUNGER:

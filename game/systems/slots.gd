@@ -13,13 +13,15 @@ extends RefCounted
 ##
 ## THE ARITHMETIC, IN UNITS OF THE STAKE, over all 4096 position triples:
 ##
-##   three of a kind   125 apple at 3, 64 horseshoe at 4, 27 cloud at 8, 8 gem at 18,
-##                     1 star at 50, 1 rainbow at 150                           = 1191
+##   three of a kind   125 apple at 3, 64 horseshoe at 5, 27 cloud at 8, 8 gem at 18,
+##                     1 star at 50, 1 rainbow at 150                           = 1255
 ##   exactly two       576 horseshoe at 2, 351 cloud at 2, 168 gem at 3,
 ##                     45 rainbow at 5                                          = 2583
-##                                                                        total = 3774
+##                                                                        total = 3838
 ##
-## 3774 / 4096 a line, and with the free spins two Stars buy, 3774 / 3916: 96.4 per cent back.
+## 3838 / 4096 a line, and with the free spins two Stars buy, 3838 / 3916: 98.0 per cent back.
+## The jackpot (systems/jackpot.gd) hands back 1.1 more in the long run: 99.1 in all (owner
+## 2026-12-24, "all games are unfair": every game in the Palace returns about 99 now).
 ##
 ## MORE WINS, SMALLER (playtest 2026-12-21 N48: "Slots it's like impossible to make money").
 ## The old table gave 97.3 per cent back too, but nearly half of it sat in lines that land once
@@ -60,7 +62,7 @@ const REEL_STRIPS: Array = [
 ]
 
 ## What three of a kind pays, as a multiple of the stake, indexed by Symbol.
-const TRIPLE_PAYS: Array[int] = [3, 4, 8, 18, 50, 150]
+const TRIPLE_PAYS: Array[int] = [3, 5, 8, 18, 50, 150]
 
 ## What exactly two of a symbol pays, anywhere on the line, indexed by Symbol; 0 for none. Two
 ## Stars pay in free spins instead, and two Rainbows are the last entry.
@@ -133,7 +135,7 @@ static func pair_of(reels: Array[int]) -> int:
 ## THE STAR BONUS IS IN IT (P9, playtest 2026-11-10 item 50: "slots are a pure money sink
 ## while blackjack feels fair"). Two Stars on a line win FREE_SPINS spins at that stake, and
 ## a free spin can win more, so a spin is worth base + p * FREE_SPINS * itself:
-## rtp = base / (1 - p * FREE_SPINS). With p = 45 / 4096 that lifts 92.1 to 96.4 per cent.
+## rtp = base / (1 - p * FREE_SPINS). With p = 45 / 4096 that lifts 93.7 to 98.0 per cent.
 static func return_to_player() -> float:
 	var total := 0
 	var bonus := 0

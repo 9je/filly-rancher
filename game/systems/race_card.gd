@@ -56,7 +56,7 @@ const PLAYER_LANE := 0
 
 ## The house's share of every chip staked on this card, and the number the lobby sign
 ## publishes for racing. The ONLY place the house takes anything on a race.
-const TAKEOUT := 0.06
+const TAKEOUT := 0.01
 
 const SPEED_WEIGHT := 0.5
 const STAMINA_WEIGHT := 0.3
@@ -304,12 +304,14 @@ static func run(field: Array[Dictionary], seed_value: int) -> Dictionary:
 
 
 ## Chips handed back for a bet on `lane`, THE STAKE INCLUDED; 0 for a loser. Same contract as
-## every other game here. Rounded rather than floored: rounding down would quietly hand the
-## house a little more than the takeout the sign published.
+## every other game here. Rounded to the nearest bit, but never past the fair price (stake over
+## her chance): at a 1 per cent takeout, rounding up a 10 bet on a favorite would otherwise pay
+## more than she is worth, race after race.
 static func payout(field: Array[Dictionary], lane: int, stake: int, winner: int) -> int:
 	if stake <= 0 or lane < 0 or lane >= field.size() or lane != winner:
 		return 0
-	return roundi(float(stake) * decimal_odds(field, lane))
+	var due: float = float(stake) * decimal_odds(field, lane)
+	return mini(roundi(due), floori(due / (1.0 - TAKEOUT) + 1e-6))
 
 
 ## WHAT RUNNING DOES TO HER. Hungrier and happier, clamped, and nothing else: she is not

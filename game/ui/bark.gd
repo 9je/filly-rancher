@@ -45,6 +45,16 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	return l
 
 
+## Is she saying something now?
+static func speaking(over: Node3D) -> bool:
+	if over == null or not is_instance_valid(over):
+		return false
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark") and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
 ## Mid-sentence, gone: a scene is starting.
 static func hush(over: Node3D) -> void:
 	for c in over.get_children():

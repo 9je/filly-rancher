@@ -25,7 +25,16 @@ extends Node
 ## `--screenshot...` user arg (`--screenshot-dir=` in most scenes, `--screenshot=` in
 ## terrain_probe.gd) -- never present in genuine interactive play, so it is the one
 ## signal common to all of them and safe to key off.
+## (The first autoload an update can change: what an update can't carry by itself is seen to here.)
+const BootSettings := preload("res://systems/boot_settings.gd")
+
+
+func _init() -> void:
+	BootSettings.add_globals()
+
+
 func _ready() -> void:
+	BootSettings.check(get_tree())
 	var automated := DisplayServer.get_name() == "headless"
 	if not automated:
 		for arg in OS.get_cmdline_user_args():

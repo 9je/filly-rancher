@@ -9,11 +9,11 @@ when: {"chapters": [0], "flags_none": ["has_scoop"]}
 
 start [marigold happy] Welcome, {name}! Marigold Mayfair, Cloudsdale Weather. The ranch is yours, and the weather's included!
   -> three
-three [marigold happy nod] The meadows are full of Drifters. Lost little ponies, blank flanks, sweet heads. They just need somepony!
+three [marigold happy nod] The meadows are full of lost little ponies, blank flanks, sweet heads. They just need somepony!
   * What do I do? -> how
   * Blank? -> lost
 # Every branch hands over the Scoop (test_dialogue_graph: a once-only talk acts on every path).
-lost [marigold happy] Forgetful, that's all! I was a Drifter once. Now look: a sash! Walk softly, stay close. One's by the gate!
+lost [marigold happy] Forgetful, that's all! I was lost once. Now look: a sash! Walk softly, stay close. One's by the gate!
   flag: has_scoop
   event: give_scoop
 how [marigold happy] Win her trust! Walk softly and stay close till she's sure of you. One's grazing past the gate!
@@ -32,7 +32,7 @@ start [tumble happy hop] Hee! You walked right past me! I'm too wiggly to catch.
 three [tumble happy look] You live in the big empty house? Can I live there too? I know where ALL the ponies hide!
   * Of course. -> yes
   * No home? -> home
-home [tumble neutral] The meadow. The other Drifters forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!
+home [tumble neutral] The meadow. The others forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!
   flag: tumble_joined
   event: tumble_join
 yes [tumble happy hop] Yay! I'm Tumble! I point, you sneak. Best team in the whole valley!
@@ -46,7 +46,7 @@ priority: 80
 # other and a new game met neither. Fennel comes first, once she has the Scoop.
 when: {"flags_all": ["has_scoop"], "flags_none": ["met_fennel"]}
 
-two [fennel neutral] Fennel. Over the hill. You catch a Drifter, she'll want a pen. That plot by your porch'll do.
+two [fennel neutral] Fennel. Over the hill. You catch a pony, she'll want a pen. That plot by your porch'll do.
   flag: met_fennel
   event: tutor_pen
   -> three

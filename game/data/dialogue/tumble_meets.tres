@@ -35,7 +35,7 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "home",
-"text": "The meadow. The other Drifters forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!",
+"text": "The meadow. The others forget my name. I forget theirs. It's fair! I'm Tumble! I'm coming!",
 "who": "tumble",
 "mood": "neutral",
 "flag": "tumble_joined",

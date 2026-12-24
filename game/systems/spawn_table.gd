@@ -34,15 +34,15 @@ extends RefCounted
 ## with today's real 3-pony roster (twilight RARE, rainbowdash RARE,
 ## fluttershy UNCOMMON) per-entry gives RARE 2*12=24 vs UNCOMMON's 25 --
 ## RARE draws almost as often as UNCOMMON, inverting the intended rarity
-## ordering. Per-tier keeps the 60/25/12/3 tier split fixed no matter how
+## ordering. Per-tier keeps the 60/23/14/3 tier split fixed no matter how
 ## many ponies occupy each tier -- individual ponies within a tier become
 ## rarer as that tier fills up (the correct behaviour for a collection
 ## game), while the tier split itself never decays as Phase 2 adds more
 ## COMMON background ponies.
 const WEIGHTS: Dictionary = {
 	PonyData.Rarity.COMMON: 60,
-	PonyData.Rarity.UNCOMMON: 25,
-	PonyData.Rarity.RARE: 12,
+	PonyData.Rarity.UNCOMMON: 23,
+	PonyData.Rarity.RARE: 14,  # was 12 with ten in it; Scootaloo and Marble Pie joined (2026-12-24)
 	PonyData.Rarity.LEGENDARY: 3,
 }
 

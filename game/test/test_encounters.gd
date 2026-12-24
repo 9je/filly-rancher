@@ -242,3 +242,33 @@ func test_nothing_is_set_out_behind_a_shut_gate() -> void:
 	assert_false(enc._may_begin(her, 3.0, 5.0), "asked before she has a game at all")
 	enc.shut_between = func(_a: Vector3, _b: Vector3) -> bool: return false
 	assert_true(enc._may_begin(her, 3.0, 0.1))
+
+
+## Owner 2026-12-24: Octavia's game, then Cloudchaser's, then Lyra's, "immediately forced into the next".
+func test_you_are_left_alone_for_a_while_after_a_game() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	enc.set_physics_process(false)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var done := _at(Vector3(4.0, 0.0, 0.0))
+	var next := _at(Vector3(-6.0, 0.0, 0.0))
+	var g := WavingGame.new()
+	g.pony = done
+	g.begun = true
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[done.get_instance_id()] = g
+	enc._char_end(done)
+	assert_false(enc._may_begin(next, 6.0, 0.1), "not on top of the last one")
+	assert_false(enc._may_begin(next, 3.0, 0.1), "however near she stands")
+	for i in 90:
+		enc._tick_rest(0.1)
+	assert_false(enc._may_begin(next, 6.0, 0.1), "nor while you have not moved")
+	assert_true(enc._may_begin(next, 3.0, 0.1), "but walk up to her and she plays")
+	enc._char_end(done)
+	enc.rest_now()
+	for i in 90:
+		enc._tick_rest(0.1)
+	you.position = Vector3(20, 0, 0)
+	assert_true(enc._may_begin(next, 14.0, 0.1), "and somewhere else it is as ever")

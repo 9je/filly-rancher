@@ -359,6 +359,8 @@ func _process(delta: float) -> void:
 
 
 func _free() -> bool:
+	if ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
+		return false
 	if ranch.has_method("_no_other_menu_open") and not bool(ranch.call("_no_other_menu_open")):
 		return false
 	return not Cinematic.shared(get_tree()).playing and player.is_on_floor()

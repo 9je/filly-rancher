@@ -363,3 +363,11 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Left: one frame of about 30 ms at each dawn (the gray pony is rebuilt, the depot's sign changes). Not measured: a slower PC.
 - A new StandardMaterial3D look in a story belongs in `_odd_ones` too.
 - Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.
+
+## 2026-12-24 05:00 -- v0.1.7 being gathered (the owner's live playtest on 0.1.6)
+- Every note of the night is in the code; the calls are the 2026-12-24 lines of DECISIONS.md. Rule for all "too hard" notes: clearer and less jank, never easier.
+- Games made over: Bon Bon, Fluttershy, Octavia, Maud (fetch with Boulder), Trixie's view. 43 games won by the harness after the shared camera change. No human has played them.
+- The object limit (65536 -> 262144 instance uniforms) was Spike's "floating eyes". Trixie's missing body was her show's camera inside the parked train.
+- Not checked: new sounds by ear, mouse and gamepad in the caves, the last pane's scene, the full Trixie show, the catch card's cost on the owner's PC, Windows closing the old window on an update.
+- A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
+- Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).

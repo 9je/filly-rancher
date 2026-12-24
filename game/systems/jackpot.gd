@@ -5,22 +5,33 @@ extends RefCounted
 ## whole pot at the top stake, a share of it below (stake / TOP_STAKE), so a 10-bit spin cannot
 ## empty a pot the 200-bit spins built. The pot never drops below SEED: the house tops it up.
 ##
-## Pure arithmetic; ranch.gd keeps the pot in the story (var "jackpot") so it saves.
+## ONE IN A HUNDRED (owner 2026-12-24, "all games are unfair"): it took 3, plus a whole bit off a
+## 10 spin, and gave them back once in 4000 spins. The other 2 are in the common pays now. In the
+## long run the pot hands back the 1.0 it was fed and up to 0.13 of the house's reseed.
+##
+## Arithmetic only; ranch.gd keeps the pot in the story (var "jackpot") so it saves.
 
 ## Where the pot starts, and where it goes back to after a win.
 const SEED := 1000
-## Of every paid spin's stake, this much goes into the pot (bits, rounded down, at least 1).
-const FEED := 0.03
+## Bits of every 100 staked that go into the pot.
+const FEED_PER_100 := 1
 ## The stake that wins the whole pot.
 const TOP_STAKE := 200
 ## The symbol that wins it (Slots.SYMBOL_NAMES: 5 is the Rainbow).
 const RAINBOW := 5
 
 
+## Hundredths of a bit staked but not yet in the pot, so ten 10 spins feed exactly 1.
+static var _owed := 0
+
+
 static func feed(pot: int, stake: int) -> int:
 	if stake <= 0:
 		return maxi(pot, SEED)
-	return maxi(pot, SEED) + maxi(1, int(floor(float(stake) * FEED)))
+	_owed += stake * FEED_PER_100
+	var whole := _owed / 100
+	_owed -= whole * 100
+	return maxi(pot, SEED) + whole
 
 
 static func hit(reels: Array) -> bool:

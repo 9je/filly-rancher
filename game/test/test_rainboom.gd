@@ -21,10 +21,10 @@ const STAKE := 50
 # --- the maths ---------------------------------------------------------------------------------
 
 ## THE EDGE, MEASURED. Cashing out at a fixed target x pays x with chance (1 - edge) / x, so
-## every target returns 1 - edge. 200k seeded draws per target, within half a point of 3%.
+## every target returns 1 - edge. 200k seeded draws per target, within half a point of 1%.
 ## Targets 1.5x and 2x: the sampling error grows with the target (one standard error is 0.16
 ## points at 1.5x, 0.22 at 2x, 0.31 at 3x), so a half point bound is a real test only low down.
-func test_the_empirical_edge_is_three_percent_at_every_target() -> void:
+func test_the_empirical_edge_is_one_percent_at_every_target() -> void:
 	for target: float in [1.5, 2.0]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 20261209
@@ -32,8 +32,8 @@ func test_the_empirical_edge_is_three_percent_at_every_target() -> void:
 		for i in DRAWS:
 			paid += RainboomScript.payout(100, target, RainboomScript.crash_point(rng))
 		var edge: float = 1.0 - float(paid) / float(100 * DRAWS)
-		assert_almost_eq(edge, 0.03, 0.005, "the edge cashing out at %.1fx is %.4f" % [target, edge])
-	assert_eq(RainboomScript.house_edge(), 0.03)
+		assert_almost_eq(edge, 0.01, 0.005, "the edge cashing out at %.1fx is %.4f" % [target, edge])
+	assert_eq(RainboomScript.house_edge(), 0.01)
 
 
 func test_the_crash_distribution_matches_the_theory() -> void:
@@ -54,15 +54,15 @@ func test_the_crash_distribution_matches_the_theory() -> void:
 		if c >= 10.0:
 			over_ten += 1
 	assert_eq(out_of_range, 0, "every crash is between 1x and the cap")
-	assert_almost_eq(float(under_two) / DRAWS, 1.0 - 0.97 / 2.0, 0.005, "P(crash < 2x) = 0.515")
-	assert_almost_eq(float(at_one) / DRAWS, 1.0 - 0.97 / 1.01, 0.003,
-		"about 4 rounds in 100 boom at 1.00x (under 1.01x, shown to the cent)")
-	assert_almost_eq(float(over_ten) / DRAWS, 0.097, 0.003, "P(crash >= 10x) = 0.097")
+	assert_almost_eq(float(under_two) / DRAWS, 1.0 - 0.99 / 2.0, 0.005, "P(crash < 2x) = 0.505")
+	assert_almost_eq(float(at_one) / DRAWS, 1.0 - 0.99 / 1.01, 0.003,
+		"about 2 rounds in 100 boom at 1.00x (under 1.01x, shown to the cent)")
+	assert_almost_eq(float(over_ten) / DRAWS, 0.099, 0.003, "P(crash >= 10x) = 0.099")
 
 
 func test_the_formula_at_its_corners() -> void:
 	assert_eq(RainboomScript.crash_from_uniform(0.0), 1.0, "u = 0 busts on the pad")
-	assert_eq(RainboomScript.crash_from_uniform(0.5), 1.94, "u = 0.5 is the median, 1.94x")
+	assert_eq(RainboomScript.crash_from_uniform(0.5), 1.98, "u = 0.5 is the median, 1.98x")
 	assert_eq(RainboomScript.crash_from_uniform(0.999999), RainboomScript.MAX_CRASH, "capped")
 
 
@@ -72,6 +72,18 @@ func test_the_payout() -> void:
 	assert_eq(RainboomScript.payout(50, 2.41, 2.4), 0, "a cent too late")
 	assert_eq(RainboomScript.payout(50, 1.0, 5.0), 0, "nothing cashes out on the pad")
 	assert_eq(RainboomScript.payout(0, 2.0, 5.0), 0)
+
+
+## THE ROUNDING IS NOT A MONEY MACHINE: 10 at 1.05x is 10.5, and paying 11 would beat the house.
+func test_no_target_and_no_stake_returns_more_than_it_costs() -> void:
+	for stake: int in [10, 50, 200]:
+		for cent: int in range(101, 1000):
+			var x: float = float(cent) / 100.0
+			var back: float = (1.0 - RainboomScript.HOUSE_EDGE) / x * float(RainboomScript.payout(stake, x, x)) / float(stake)
+			if back > 1.0 + 1e-6:
+				fail_test("%d at %.2fx returns %.4f" % [stake, x, back])
+				return
+	pass_test("every target returns 100 or less")
 
 
 func test_the_climb_is_ten_to_twenty_seconds_for_ordinary_rounds() -> void:
@@ -206,7 +218,7 @@ func test_the_hall_has_a_rainboom_station_with_a_prompt() -> void:
 
 
 func test_the_house_rules_page_prints_its_edge() -> void:
-	assert_has(CasinoSignScript.lines(), CasinoSignScript.edge_line("Rainboom", 0.03))
+	assert_has(CasinoSignScript.lines(), CasinoSignScript.edge_line("Rainboom", 0.01))
 
 
 # --- N63: auto cash out --------------------------------------------------------------------------

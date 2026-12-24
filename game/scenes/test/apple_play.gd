@@ -301,21 +301,15 @@ func _roofs() -> void:
 		var i := roundi(p.x / 10.4)
 		var in_car := p.x - i * 10.4
 		var z := 0.0
-		var kind: StringName = tale.get("CARS")[clampi(i, 0, 10)]
-		var flat := kind == &"ap_flat"
-		if flat:
-			z = 0.75 if in_car < 2.6 and p.y < 2.0 else -0.66
 		var jump := false
 		for t: Dictionary in chase.get("things"):
 			var dx := (t.n as Node3D).global_position.x - player.global_position.x
-			if dx > 0.0 and dx < 40.0 and not bool(t.arm):
-				z = -0.45 * float(t.side)
+			if dx > 0.0 and dx < 30.0 and not bool(t.arm):
+				z = -0.6 * float(t.side)
 			if dx > 0.0 and dx < 5.6 and bool(t.arm) and p.y > 2.2:
 				jump = true
-		# The gaps, the way up off the flat, the hump on the tank.
-		if in_car > (3.0 if kind == &"ap_tank" else 3.6) and not flat and i < 10:
-			jump = true
-		if flat and (in_car > 3.5 if p.y > 2.4 else absf(in_car - 1.6) < 0.5 or in_car < -4.0):
+		# The gaps.
+		if in_car > 3.6 and i < 10:
 			jump = true
 		var want := Vector3(1.6, 0, z - p.z)
 		rig.call("reset_look", atan2(-want.x, -want.z))
@@ -332,7 +326,7 @@ func _roofs() -> void:
 			await physics_frame
 			ev.release(&"jump")
 	hold(&"move_forward", false)
-	mark("at the pin, falls=%d offer=%s" % [falls, town.call("offer", player.global_position)])
+	mark("at the pin, falls=%d hits=%d offer=%s" % [falls, chase.get("hits"), town.call("offer", player.global_position)])
 
 
 func _end() -> void:

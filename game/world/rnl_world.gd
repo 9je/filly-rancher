@@ -198,6 +198,9 @@ func build() -> void:
 			var mid := Vector2(bb.get_center().x, bb.get_center().z)
 			if RnlLayout.active and bb.size.x < 12.0 and bb.size.z < 12.0 and ROOTS.any(func(k: Rect2) -> bool: return k.has_point(mid)):
 				times = 0.0
+			# Nor may anything stand on the train's rails (world/appleloosa.gd RAIL_Z): it drove through a rock.
+			if RnlLayout.active and bb.size.x < 12.0 and bb.size.z < 12.0 and TRACK.grow(minf(bb.size.x, bb.size.z) * 0.4).has_point(mid):
+				times = 0.0
 			if times <= 0.0:
 				mi.visible = false
 				continue
@@ -922,6 +925,8 @@ func _paint_grass(root: Node) -> void:
 ## tree a trunk and a crown ball (the lens only), as the map's own props have.
 const BACKDROP_SOLID_RECT := Rect2(-150.0, -150.0, 300.0, 300.0)
 var _backdrop_body: StaticBody3D
+## The rails from the halt to the hill (world/appleloosa.gd PORTAL_X, RAIL_Z), and room for a train.
+const TRACK := Rect2(-121.0, -44.0, 66.0, 4.0)
 var backdrop_solids := 0
 
 

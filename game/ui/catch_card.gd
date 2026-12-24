@@ -13,16 +13,21 @@ extends Control
 ##   - HER NAME, in the display face.
 ##   - HER RARITY as stars (one to four), gold on the card, with the tier's word beside them.
 ##   - HER TRAITS as chips: an icon drawn here from simple shapes and a word or two. Her
-##     race, her quirk (game/systems/pony_traits.gd), her favourite food, and how she holds
-##     in the Scoop (magic_beam.gd's grade).
+##     race, her quirk (game/systems/pony_traits.gd) and her favourite food. (Not how hard she is to
+##     hold in the old Scoop: nopony is caught with it. Owner 2026-12-24.)
 ##
-## A CATCH IS A MOMENT FIRST (Fable AAA round 1: "keep the data; make it a full-screen moment
-## rather than a toast", after Legends Arceus' caught card). The card bursts in large at the
-## centre of the screen over a dimmed backdrop with turning rays, a shock ring and sparkles in
-## her rarity's colour, her stars pop in one at a time, and after MOMENT seconds it flies to its
-## corner. Any click skips straight to the corner, so the moment never holds up play.
+## A RARE OR LEGENDARY PONY COMES HOME (owner playtest 2026-12-24: "Legendary pony catch animation
+## seems weird", and the full-screen ones "all laggy"). It was a full-screen burst (a dim, turning rays,
+## a shock ring, "CAUGHT!") that landed on top of whatever was going on and then flew to a corner. Now
+## her own ending in the world is seen first, and any scene that follows it; then, once, her card comes
+## up softly at the top of the screen in her own light: "Trixie is coming home!", and a crown over it for
+## a legendary. It holds, and it fades. It never dims the world, moves twice or eats a click.
 ##
-## WHERE IT SETTLES: the top right corner, which nothing else on the HUD uses. Never over the
+## WHAT IT COSTS: her portrait is taken a step a frame while the card waits, drawn once and kept (it was
+## a second 3D world drawn every frame). The light, the crown and the sparkles are nodes that are drawn
+## once and faded; nothing the size of the screen is drawn from script.
+##
+## WHERE THE OTHERS SETTLE: the top right corner, which nothing else on the HUD uses. Never over the
 ## crosshair (centre) or the saddlebag (bottom left); game/test_input/test_catch_card.gd
 ## measures both once it has settled. It holds there, then slides back out. A second catch
 ## while it is up replaces it rather than queueing behind it: the newest pony is news.
@@ -33,9 +38,9 @@ extends Control
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 const PonyLookScript := preload("res://systems/pony_look.gd")
-const MagicBeamScript := preload("res://actors/player/magic_beam.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const CatchIconScript := preload("res://ui/catch_icon.gd")
+const RarityGlyphScript := preload("res://ui/rarity_glyph.gd")
 
 ## 1920x1080 base units, like everything else on the HUD.
 const CARD_WIDTH := 600.0
@@ -48,24 +53,23 @@ const SLIDE_IN := 0.38
 const HOLD := 4.6
 const SLIDE_OUT := 0.32
 
-## THE CENTRE MOMENT: the card swells in over POP_IN, holds at MOMENT_SCALE until MOMENT, then
-## flies to its corner over FLY. The stars pop STAR_GAP apart from STAR_FIRST.
-const POP_IN := 0.32
-const MOMENT := 1.5
-const FLY := 0.42
-const MOMENT_SCALE := 1.6
-const STAR_FIRST := 0.30
-const STAR_GAP := 0.17
-const STAR_POP := 0.28
-const DIM := Color(0.08, 0.03, 0.12, 0.72)
-const RAY_GOLD := Color(1.0, 0.80, 0.26)
-const RAY_CREAM := Color(1.0, 0.95, 0.78)
-const RAY_WARM := Color(1.0, 0.91, 0.62)
-const RAYS := 18
-## The burst's colour per rarity: warm gold for the common run, her tier's own hue above it.
+## A RARE ONE'S CARD: wider, at the top of the screen. It comes up over RISE_IN, is there till MOMENT, and
+## fades over FADE_OUT. The stars come up STAR_GAP apart from STAR_FIRST.
+const WIDE := 820.0
+const WIDE_TOP := 92.0
+const RISE := 26.0
+const RISE_IN := 0.55
+const MOMENT := 4.0
+const FADE_OUT := 0.6
+const STAR_FIRST := 0.45
+const STAR_GAP := 0.16
+const STAR_POP := 0.35
+## Cut off by a scene sooner than this, she has not been read: it comes again after it.
+const READ := 1.2
+const HOME := "%s is coming home!"
+const NAME_PX := 40
+## Her light's colour per rarity, mixed into her own coat's.
 const BURST := {
-	PonyDataScript.Rarity.COMMON: Color(1.0, 0.86, 0.48),
-	PonyDataScript.Rarity.UNCOMMON: Color(0.62, 0.92, 0.55),
 	PonyDataScript.Rarity.RARE: Color(0.55, 0.75, 1.0),
 	PonyDataScript.Rarity.LEGENDARY: Color(1.0, 0.78, 0.22),
 }
@@ -96,9 +100,7 @@ const CHIP_TINT := {
 	&"race": Color(0.90, 0.88, 0.98),
 	&"quirk": Color(0.98, 0.90, 0.94),
 	&"food": Color(0.93, 0.97, 0.88),
-	&"hold": Color(0.97, 0.94, 0.86),
 }
-const HOLD_WORDS := ["Easy hold", "Tricky hold", "Tough hold"]
 const NAMED_COAT := Color(0.86, 0.84, 0.90)
 
 var _panel: PanelContainer
@@ -117,14 +119,19 @@ var _camera: Camera3D
 var _tween: Tween
 var _showing := false
 var _rarity := 0
-var _spin := 0.0
 var _shown_name := ""
 var _shown_traits: Array[String] = []
-## The full-screen layer behind the card during the moment, its strength, and the moment's clock.
-var _burst: Control
-var _burst_a := 0.0
+## Her light behind the card, the crown over it and the sparkles round it, and the moment's clock.
+var _halo: TextureRect
+var _crown: Control
+var _sparks: Array[Control] = []
 var _moment_t := 99.0
 var _in_moment := false
+## What waits to be shown: seconds to go, and her body till her portrait is taken.
+var _wait := -1.0
+var _body: Node3D = null
+var _step := 0
+var _pictured := false
 
 
 func _ready() -> void:
@@ -141,6 +148,7 @@ func _ready() -> void:
 	offset_bottom = TOP + 260.0
 	_build()
 	visible = false
+	set_process(false)
 
 
 # --- public --------------------------------------------------------------------------------
@@ -156,15 +164,49 @@ func show_catch(instance: PonyInstance, body: Node3D = null) -> void:
 	if who.is_empty():
 		who = "A new pony"
 	_shown_name = who
-	_name.text = who
 	_rarity = int(data.rarity) if data != null else 0
+	_wide = not instance.is_stock() and _rarity >= PonyDataScript.Rarity.RARE
+	# HER ENDING FIRST, IN THE WORLD: the card waits for the hop she does as she falls in behind you, and
+	# for any scene. Her portrait is taken meanwhile, a step a frame (_process).
+	_quit()
+	_clear_stage()
+	_pictured = false
+	_body = body
+	_step = 0
+	_wait = entrance_delay
+	set_process(true)
+	_who = instance
+	if _wait <= 0.0:
+		_dress()
+		if not Cinematic.is_playing():
+			_enter()
+
+
+var _wide := false
+var _who: PonyInstance = null
+
+
+## The card made out to her: her name, stars, traits and colours. In a frame of its own (the one she is won in
+## has enough to do), or at once with no wait.
+func _dress() -> void:
+	var instance := _who
+	_who = null
+	if instance == null:
+		return
+	var data: PonyData = instance.data()
+	var who := _shown_name
+	var body: Node3D = _body if is_instance_valid(_body) else null
 	_rarity_word.text = String(RARITY_WORDS.get(_rarity, "Common"))
 	# A Drifter is a Drifter, not "Common" (P8 item 9): the word says what she is to the ranch.
 	if instance.is_stock():
 		_rarity_word.text = ("Lost pony" if not preload("res://world/spawner.gd").DRIFTERS
-			else ("Bloomed Drifter" if instance.is_marked() else "Drifter"))
+			else "Lost pony")
 	_rarity_word.add_theme_color_override("font_color", RARITY_INK.get(_rarity, INK_SOFT))
 	_stars.queue_redraw()
+	var wide := _wide
+	_name.text = HOME % who if wide else who
+	_ribbon.visible = not wide
+	_fit_name((WIDE if wide else CARD_WIDTH) - PORTRAIT - RING * 2.0 - 64.0)
 
 	var coat := _coat_of(instance, body)
 	var ring_box := StyleBoxFlat.new()
@@ -185,34 +227,36 @@ func show_catch(instance: PonyInstance, body: Node3D = null) -> void:
 	ring_box.set_border_width_all(2)
 
 	_fill_chips(instance, data)
-	var has_portrait := _take_portrait(body)
-	_portrait.visible = has_portrait
-	_fallback.visible = not has_portrait
+	_portrait.visible = false
+	_fallback.visible = true
 	_fallback.set_meta(&"coat", coat)
 	_fallback.queue_redraw()
+	_dress_light(coat)
 
+	_panel.custom_minimum_size.x = WIDE if wide else CARD_WIDTH
 	_panel.reset_size()
-	_panel.size.x = CARD_WIDTH
-	# THE WORLD'S BEAT FIRST (Fable AAA round 4, #7: "no in-world beat"; an in-game strip
-	# showed the sunburst landing the frame after the catch, over her flight into the Scoop,
-	# the burst and the squash). The portrait is taken above, now, while her body exists; the
-	# card waits until she is in the Scoop.
-	_entrance_token += 1
-	var token := _entrance_token
-	if entrance_delay > 0.0 and is_inside_tree():
-		await get_tree().create_timer(entrance_delay).timeout
-		if token != _entrance_token:
-			return
-	# A DRIFTER IS A LIGHT CATCH (P9, playtest 2026-11-10 item 28: "full-screen catch animation
-	# for every catch is too much ... it stops you catching Drifters in a row"). The full-screen
-	# moment is kept for the one-of-a-kinds; a Drifter's card slides into its corner small and
-	# short, never dims the world and never eats a click.
-	# THE HUNT (docs/CORE_LOOP.md): the catch is a beat in the world (the ring bursts, she hops,
-	# she falls in behind you), so only a RARE or better gets the full-screen moment.
-	if instance.is_stock() or _rarity < PonyDataScript.Rarity.RARE:
-		_slide_light()
+
+
+
+
+## Up it comes: a rare or legendary pony's at the top of the screen, anypony else's (a Drifter's too)
+## small in its corner. (P9, playtest 2026-11-10 item 28: "full-screen catch animation for every catch is
+## too much ... it stops you catching Drifters in a row".)
+func _enter() -> void:
+	_wait = -1.0
+	_whole_again()
+	_panel.reset_size()
+	if _wide:
+		_rise()
 	else:
-		_slide()
+		_slide_light()
+
+
+## Whatever was showing is put away, with nothing left half way.
+func _quit() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_hidden()
 
 
 ## How a Drifter's card sits in its corner: smaller, and gone sooner.
@@ -232,9 +276,9 @@ func _slide_light() -> void:
 	_showing = true
 	_in_moment = false
 	_light = true
-	_ribbon.visible = true
 	_moment_t = 99.0
-	_burst_a = 0.0
+	_halo.visible = false
+	_crown.visible = false
 	modulate.a = 1.0
 	_panel.modulate.a = 1.0
 	# Scaled about its top right corner, so it stays tucked in the corner.
@@ -251,34 +295,31 @@ func _slide_light() -> void:
 	_tween.tween_callback(_hidden)
 
 
-## Seconds between the catch and the card: the beam's ghost flight (MagicBeam.GHOST_SECONDS)
-## and the pop after it. Tests set 0.
-static var default_entrance_delay := 0.65
+## Seconds between the catch and the card: the hop she does as she falls in behind you (Hunt._juice).
+## Tests set 0.
+static var default_entrance_delay := 1.1
 var entrance_delay := default_entrance_delay
-var _entrance_token := 0
 
 
 func is_showing() -> bool:
 	return _showing and visible
 
 
-## True while the card is the big centre moment rather than the corner card.
+## True while a rare one's card is up.
 func in_moment() -> bool:
 	return _in_moment and visible
 
 
-## Cut the centre moment short: the card flies straight to its corner. Any click does this.
+## Away with it now, softly.
 func skip_moment() -> void:
-	if not in_moment():
-		return
-	_moment_t = 99.0
-	_stars.queue_redraw()
-	_settle(FLY * 0.6)
+	if in_moment():
+		_fade(0.25)
 
 
-## The card's rectangle on screen, in the HUD's canvas units, at its resting place (not
-## mid slide). For the test that keeps it off the crosshair and the saddlebag.
+## The card's rectangle on screen, in the HUD's canvas units, where it comes to rest.
 func resting_rect() -> Rect2:
+	if _wide:
+		return Rect2(global_position + _wide_spot(), _panel.size)
 	return Rect2(global_position, Vector2(CARD_WIDTH, _panel.size.y))
 
 
@@ -296,18 +337,30 @@ func shown_rarity() -> int:
 
 
 func has_portrait() -> bool:
-	return _portrait.visible and _stage != null and _stage.get_child_count() > 0
+	return _portrait.visible and _pictured
 
 
 # --- building ------------------------------------------------------------------------------
 
 func _build() -> void:
-	# The burst sits under the card: a full-screen layer drawn in screen space (see _process).
-	_burst = Control.new()
-	_burst.name = "Burst"
-	_burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_burst.draw.connect(_draw_burst)
-	add_child(_burst)
+	# Her light, under the card: one soft round picture, stretched, faded in and out.
+	var soft := Gradient.new()
+	soft.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	soft.colors = PackedColorArray([Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.0)])
+	var round_ := GradientTexture2D.new()
+	round_.gradient = soft
+	round_.width = 128
+	round_.height = 128
+	round_.fill = GradientTexture2D.FILL_RADIAL
+	round_.fill_from = Vector2(0.5, 0.5)
+	round_.fill_to = Vector2(1.0, 0.5)
+	_halo = TextureRect.new()
+	_halo.name = "Halo"
+	_halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halo.texture = round_
+	_halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_halo.visible = false
+	add_child(_halo)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -326,6 +379,21 @@ func _build() -> void:
 	_panel.add_theme_stylebox_override(&"panel", box)
 	_panel.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	add_child(_panel)
+	_crown = Control.new()
+	_crown.name = "Crown"
+	_crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crown.size = Vector2(76, 60)
+	_crown.pivot_offset = _crown.size * 0.5
+	_crown.visible = false
+	_crown.draw.connect(_draw_crown)
+	add_child(_crown)
+	for i in SPARKS:
+		var sp := Control.new()
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sp.draw.connect(_sparkle.bind(sp, 9.0 + 3.0 * (i % 3)))
+		sp.visible = false
+		add_child(sp)
+		_sparks.append(sp)
 
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -367,6 +435,7 @@ func _build() -> void:
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_SCALE
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_portrait.size = Vector2(PORTRAIT, PORTRAIT)
 	_portrait_clip.add_child(_portrait)
 	_fallback = Control.new()
@@ -379,6 +448,7 @@ func _build() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override(&"separation", 6)
 	row.add_child(col)
 
@@ -387,7 +457,7 @@ func _build() -> void:
 	top.add_theme_constant_override(&"separation", 12)
 	col.add_child(top)
 	_ribbon = Label.new()
-	_ribbon.text = "CAUGHT!"
+	_ribbon.text = "Coming home!"
 	var rb := StyleBoxFlat.new()
 	rb.bg_color = RIBBON
 	rb.set_corner_radius_all(14)
@@ -417,7 +487,7 @@ func _build() -> void:
 	_name = Label.new()
 	_name.name = "Name"
 	_name.add_theme_font_override(&"font", MenuStyleScript.title_font())
-	_name.add_theme_font_size_override(&"font_size", MenuStyle.font_px(40))
+	_name.add_theme_font_size_override(&"font_size", MenuStyle.font_px(NAME_PX))
 	_name.add_theme_color_override(&"font_color", INK)
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name.clip_text = true
@@ -431,7 +501,7 @@ func _build() -> void:
 	col.add_child(_chips)
 
 
-func _fill_chips(instance: PonyInstance, data: PonyData) -> void:
+func _fill_chips(instance: PonyInstance, _data: PonyData) -> void:
 	for c in _chips.get_children():
 		_chips.remove_child(c)
 		c.queue_free()
@@ -443,10 +513,6 @@ func _fill_chips(instance: PonyInstance, data: PonyData) -> void:
 		_chip(&"quirk", quirk, PonyTraitsScript.quirk_name(quirk))
 	var food: StringName = PonyTraitsScript.favorite_of(instance)
 	_chip(&"food", food, "Loves %s" % String(PonyTraitsScript.FOOD_PLURAL.get(food, "hay")))
-	var personality: int = int(data.personality) if data != null \
-		else PonyDataScript.Personality.BOLD
-	var grade: int = MagicBeamScript.grade_for(personality)
-	_chip(&"hold", StringName("hold_%d" % grade), HOLD_WORDS[clampi(grade, 0, 2)])
 
 
 func _chip(family: StringName, icon: StringName, words: String) -> void:
@@ -484,7 +550,7 @@ func _chip(family: StringName, icon: StringName, words: String) -> void:
 
 # --- the portrait --------------------------------------------------------------------------
 
-## Copy her body's visuals onto a little stage of its own and point a camera at her face.
+## (`_process` calls this a couple of frames after the catch.) Copy her body's visuals onto a little stage of its own and point a camera at her face.
 ## A COPY, not her: the body is freed at the end of the capture frame. Shares every mesh and
 ## material with the original, so this is a handful of nodes, not a model load.
 func _take_portrait(body: Node3D) -> bool:
@@ -511,7 +577,6 @@ func _take_portrait(body: Node3D) -> bool:
 		anim.play(&"idle")
 		anim.seek(0.4, true)
 	_frame(copy)
-	_spin = 0.0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_portrait.texture = _viewport.get_texture()
 	return true
@@ -522,10 +587,12 @@ func _ensure_viewport() -> void:
 		return
 	_viewport = SubViewport.new()
 	_viewport.name = "PortraitViewport"
-	_viewport.size = Vector2i(320, 320)
+	_viewport.size = Vector2i(512, 512)
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
-	_viewport.msaa_3d = Viewport.MSAA_4X
+	# (Drawn three times the size it is shown at, and smoothed by that. With an MSAA of its own every
+	# material on her was compiled over again for it, in the frame she was won.)
+	_viewport.msaa_3d = get_viewport().msaa_3d
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_viewport)
 	_stage = Node3D.new()
@@ -581,9 +648,10 @@ func _frame(model: Node3D) -> void:
 		head = bone + Vector3.UP * height * 0.06
 	# The picture's centre sits a touch under the eyes, so the ears and mane top clear the
 	# ring and the withers fill its lower edge.
-	var aim := head - Vector3.UP * height * 0.07
-	var dist := height * 1.5
-	var from := aim + Vector3(0.45, 0.1, -0.89).normalized() * dist
+	var aim := head - Vector3.UP * height * 0.03
+	var dist := height * 1.62
+	# (From her left: manes fall over the other eye, and she looks toward her own name.)
+	var from := aim + Vector3(-0.45, 0.1, -0.89).normalized() * dist
 	_camera.look_at_from_position(from, aim, Vector3.UP)
 	_camera.set_meta(&"head", aim)
 
@@ -624,102 +692,158 @@ func _coat_of(instance: PonyInstance, body: Node3D) -> Color:
 
 # --- motion --------------------------------------------------------------------------------
 
-func _slide() -> void:
+## Softly up into its place at the top of the screen, there long enough to read, and away.
+func _rise() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	visible = true
 	_showing = true
 	_in_moment = true
 	_light = false
-	# The big "Caught!" says it during the moment; the chip says it on the corner card
-	# (Fable round 5: "the card says Caught! twice").
-	_ribbon.visible = false
 	_moment_t = 0.0
-	modulate.a = 1.0
-	_panel.pivot_offset = _panel.size * 0.5
-	_panel.position = _centre_spot()
-	_panel.scale = Vector2.ONE * MOMENT_SCALE * 0.55
-	_panel.modulate.a = 0.0
-	_burst_a = 0.0
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(_panel, "scale", Vector2.ONE * MOMENT_SCALE, POP_IN) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# Opaque in a blink: the pop is the scale's (Fable round 8: a frame at 40% showed the
-	# world through her name).
-	_tween.tween_property(_panel, "modulate:a", 1.0, 0.05)
-	_tween.tween_property(self, "_burst_a", 1.0, 0.18)
-	_tween.set_parallel(false)
-	_tween.tween_interval(MOMENT - POP_IN)
-	_tween.tween_callback(_settle.bind(FLY))
+	modulate.a = 0.0
+	var at := _wide_spot()
+	_panel.modulate.a = 1.0
+	_panel.scale = Vector2.ONE
+	_panel.position = at + Vector2(0.0, RISE)
+	var mid := at + _panel.size * 0.5
+	_halo.size = Vector2(_panel.size.x * 1.75, _panel.size.y * 3.0)
+	_halo.position = mid - _halo.size * 0.5
+	_halo.modulate.a = 0.0
+	_halo.visible = true
+	_crown.visible = _rarity >= PonyDataScript.Rarity.LEGENDARY
+	_crown.position = Vector2(mid.x, at.y) - Vector2(_crown.size.x * 0.5, _crown.size.y * 0.72)
+	_crown.scale = Vector2.ZERO
+	_tween = create_tween().set_parallel()
+	_tween.tween_property(self, "modulate:a", 1.0, RISE_IN * 0.7)
+	_tween.tween_property(_panel, "position", at, RISE_IN).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_halo, "modulate:a", 1.0, 0.9)
+	if _crown.visible:
+		_tween.tween_property(_crown, "scale", Vector2.ONE, 0.45).set_delay(STAR_FIRST + STAR_GAP * 4.0) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in _sparks.size():
+		if is_instance_valid(_sparks[i]):
+			_twinkle(_sparks[i], i, mid)
+	_tween.tween_callback(_fade.bind(FADE_OUT)).set_delay(MOMENT)
 
 
-## Fly from wherever the card is now to its corner, then hold and slide out as it always has.
-func _settle(seconds: float) -> void:
+## Sparkles about the card's edge, each once, one after another.
+const SPARKS := 10
+
+
+func _twinkle(sp: Control, i: int, mid: Vector2) -> void:
+	var a := TAU * (float(i) * 3.0 / SPARKS + 0.03)
+	var half := _panel.size * 0.5 + Vector2(34.0, 26.0)
+	sp.position = mid + Vector2(clampf(cos(a) * 1.35, -1.0, 1.0) * half.x, clampf(sin(a) * 1.35, -1.0, 1.0) * half.y)
+	sp.scale = Vector2.ZERO
+	sp.visible = _rarity >= PonyDataScript.Rarity.LEGENDARY or i % 2 == 0
+	var from := 0.7 + 0.22 * i
+	_tween.tween_property(sp, "scale", Vector2.ONE, 0.35).set_delay(from).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	_tween.tween_property(sp, "scale", Vector2.ZERO, 0.6).set_delay(from + 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+
+
+func _fade(seconds: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_in_moment = false
-	_ribbon.visible = true
-	_panel.modulate.a = 1.0
+	_moment_t = 99.0
+	_stars.queue_redraw()
 	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(_panel, "position", Vector2.ZERO, seconds) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(_panel, "scale", Vector2.ONE, seconds) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(self, "_burst_a", 0.0, seconds * 0.7)
-	_tween.set_parallel(false)
-	_tween.tween_interval(HOLD)
-	_tween.tween_property(_panel, "position:x", CARD_WIDTH + MARGIN + 40.0, SLIDE_OUT) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.tween_property(self, "modulate:a", 0.0, seconds).set_trans(Tween.TRANS_SINE)
 	_tween.tween_callback(_hidden)
 
 
-## Where the panel sits, in this control's own space, for its centre to be the screen's.
-func _centre_spot() -> Vector2:
-	var screen: Vector2 = get_viewport_rect().size
-	var here: Vector2 = get_global_transform().affine_inverse() * (screen * 0.5)
-	# A touch above centre, where the eye already is, with room for the stars' pop below.
-	return here - _panel.size * 0.5 - Vector2(0.0, screen.y * 0.04)
-
-
-## ANY CLICK SKIPS THE MOMENT, and that click is spent on the skip, not on the world behind.
-func _input(event: InputEvent) -> void:
-	if not in_moment():
-		return
-	var mouse := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
-	if mouse or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_cancel"):
-		skip_moment()
-		get_viewport().set_input_as_handled()
+## Where a rare one's card sits, in this control's own space: the middle of the top of the screen.
+func _wide_spot() -> Vector2:
+	var to_here := get_global_transform().affine_inverse()
+	return Vector2((to_here * Vector2(get_viewport_rect().size.x * 0.5, 0.0)).x - _panel.size.x * 0.5,
+		(to_here * Vector2(0.0, WIDE_TOP)).y)
 
 
 func _hidden() -> void:
 	_light = false
 	_showing = false
 	_in_moment = false
-	_ribbon.visible = true
 	visible = false
-	_burst_a = 0.0
-	_clear_stage()
+	modulate.a = 1.0
+	_whole_again()
+	if _wait < 0.0:
+		_clear_stage()
+		set_process(false)
 
 
 func _process(delta: float) -> void:
-	if visible and _moment_t < 50.0:
-		_moment_t += delta
-		_stars.queue_redraw()
-	if visible:
-		# The burst covers the whole screen whatever corner this control is anchored to.
-		var g: Vector2 = get_global_transform().origin
-		_burst.position = -g
-		_burst.size = get_viewport_rect().size
-		_burst.visible = _burst_a > 0.001
-		_burst.queue_redraw()
-	if not visible or _camera == null or not _camera.has_meta(&"head"):
+	_take_steps()
+	if _wait >= 0.0:
+		# A scene has the screen (or a menu): she is not announced over it.
+		if Cinematic.is_playing():
+			_wait = maxf(_wait, 0.6)
+		elif not get_tree().paused:
+			_wait -= minf(delta, 0.1)
+			if _wait < 0.0:
+				_enter()
 		return
-	# A slow sway, so the portrait is alive rather than a pasted photo.
-	_spin += delta
-	if _stage != null and _stage.get_child_count() > 0:
-		(_stage.get_child(0) as Node3D).rotation.y = sin(_spin * 1.3) * 0.09
+	if not visible:
+		return
+	if _moment_t < 50.0:
+		if _moment_t < STAR_FIRST + STAR_GAP * 3.0 + STAR_POP + 0.1:
+			_stars.queue_redraw()
+		_moment_t += delta
+	if _in_moment and Cinematic.is_playing():
+		var unread := _moment_t < READ
+		_quit()
+		if unread:
+			_wait = 0.6
+			set_process(true)
+
+
+## HER PORTRAIT, A STEP A FRAME: the stage, then her copied on to it, two frames for it to be drawn, and
+## the copy away again. The picture stays.
+func _take_steps() -> void:
+	if _step > 10:
+		return
+	_step += 1
+	match _step:
+		1:
+			_dress()
+		2:
+			_ensure_viewport()
+		3:
+			_pictured = _take_portrait(_body if is_instance_valid(_body) else null)
+			_body = null
+			_portrait.visible = _pictured
+			_fallback.visible = not _pictured
+		6:
+			_clear_stage()
+		7, 8, 9, 10, 11:
+			_draw_ahead(_step - 7)
+
+
+## THE WIDE CARD IS DRAWN BEFORE IT IS SEEN, a piece a frame: letters are cut the first time they are drawn, and
+## the whole card at once was a frame of 30 ms as it came up (owner 2026-12-24: "all laggy"). At a hundredth
+## of its strength; less than that and the engine leaves it out.
+func _draw_ahead(i: int) -> void:
+	if not _wide or _wait < 0.15 or Cinematic.is_playing():
+		return
+	var parts := _card_parts()
+	visible = true
+	modulate.a = 0.01
+	_panel.modulate.a = 1.0
+	_panel.scale = Vector2.ONE
+	_panel.position = _wide_spot()
+	_halo.visible = i >= parts.size()
+	_crown.visible = i >= parts.size()
+	_crown.scale = Vector2.ONE
+	for k in parts.size():
+		parts[k].visible = k <= i
+
+
+func _card_parts() -> Array[Control]:
+	return [_ring, _name, _stars.get_parent() as Control, _chips]
+
+
+func _whole_again() -> void:
+	for c in _card_parts():
+		c.visible = true
 
 
 # --- drawing -------------------------------------------------------------------------------
@@ -728,16 +852,13 @@ func _draw_stars() -> void:
 	for i in 4:
 		var c := Vector2(14.0 + i * 28.0, 14.0)
 		var on := i <= _rarity
-		# THE STARS POP IN ONE BY ONE during the moment: grey until their turn, then a gold
-		# star that swells past its size and settles, with a ring flashing out from it.
+		# THE STARS COME UP ONE BY ONE on a rare one's card: a dot until their turn.
 		var k := star_pop(i)
 		if on and k < 0.0:
 			on = false
 		var r := 12.5
 		if on and k < 1.0:
-			r *= 1.0 + 0.75 * sin(k * PI) * (1.0 - k * 0.5)
-			_stars.draw_arc(c, 12.0 + 22.0 * k, 0.0, TAU, 24, Color(STAR_ON, 0.9 * (1.0 - k)),
-				3.0 * (1.0 - k) + 0.5, true)
+			r *= smoothstep(0.0, 1.0, k)
 		# ONLY HER STARS ARE STARS (Fable AAA round 5: the same Common pony read as one star
 		# on the big card and four on the small one, the three grey outlines counting as stars
 		# at the corner card's size). A slot she has not earned is a small dot, never a star.
@@ -753,82 +874,46 @@ func star_pop(i: int) -> float:
 	return -1.0 if k < 0.0 else minf(k, 1.0)
 
 
-## THE BURST BEHIND THE MOMENT, in screen space: the world dimmed, a glow, rays turning
-## slowly out from behind the card, one shock ring and a ring of twinkling sparkles. Fixed
-## patterns only: nothing under game/ui/ draws a random number.
-func _draw_burst() -> void:
-	if _burst_a <= 0.001:
-		return
-	var a := _burst_a
-	var screen: Vector2 = _burst.size
-	var c := screen * 0.5 - Vector2(0.0, screen.y * 0.04)
-	var tint: Color = BURST.get(_rarity, BURST[PonyDataScript.Rarity.COMMON])
-	_burst.draw_rect(Rect2(Vector2.ZERO, screen), Color(DIM, DIM.a * a))
-	# THE VIGNETTE: the screen's edges sink further, so the eye has one place to go.
-	var corner := screen.length() * 0.5
-	for k in 10:
-		var t := float(k) / 10.0
-		var r_in := corner * (0.55 + 0.45 * t)
-		_burst.draw_arc(c, r_in, 0.0, TAU, 72, Color(DIM, 0.07 * a), corner * 0.05 + 2.0, true)
-	var reach := screen.length() * 0.6
-	var turn: float = _moment_t * 0.22 if _moment_t < 50.0 else 0.0
-	# THE RAYS, WITH PUNCH (Fable AAA round 2, #10: "near sky colour"): solid gold and cream
-	# wedges, alternating, strong at the root and still there at the screen's edge, over a
-	# dim deep enough that sky never shows through them.
-	var warm := tint.lerp(Color(1.0, 0.95, 0.75), 0.25)
-	for i in RAYS:
-		var a0 := turn + TAU * float(i) / float(RAYS)
-		var a1 := a0 + TAU / float(RAYS) * 0.5
-		var ray: Color = RAY_GOLD if i % 2 == 0 else RAY_WARM
-		var pts := PackedVector2Array([c, c + Vector2(cos(a0), sin(a0)) * reach,
-			c + Vector2(cos(a1), sin(a1)) * reach])
-		_burst.draw_polygon(pts, PackedColorArray([Color(ray, 0.85 * a), Color(ray, 0.12 * a),
-			Color(ray, 0.12 * a)]))
-	# The glow: one smooth radial fan, bright behind the card and gone by the screen's edge.
-	var glow := 560.0
-	for i in 48:
-		var b0 := TAU * float(i) / 48.0
-		var b1 := TAU * float(i + 1) / 48.0
-		_burst.draw_polygon(PackedVector2Array([c, c + Vector2(cos(b0), sin(b0)) * glow,
-			c + Vector2(cos(b1), sin(b1)) * glow]), PackedColorArray([Color(RAY_CREAM, 0.55 * a),
-			Color(warm, 0.0), Color(warm, 0.0)]))
-	var ring_k := clampf(_moment_t / 0.55, 0.0, 1.0)
-	if ring_k < 1.0:
-		_burst.draw_arc(c, 160.0 + 720.0 * ring_k, 0.0, TAU, 96,
-			Color(warm, 0.9 * (1.0 - ring_k) * a), 16.0 * (1.0 - ring_k) + 2.0, true)
-	for i in 14:
-		var ang := TAU * float(i) / 14.0 + 0.3 * float(i % 3)
-		var dist := 470.0 + 90.0 * float((i * 7) % 5) + 30.0 * sin(_moment_t * 1.5 + float(i))
-		var p := c + Vector2(cos(ang) * dist * 1.25, sin(ang) * dist * 0.7)
-		var tw := 0.5 + 0.5 * sin(_moment_t * 7.0 + float(i) * 1.9)
-		_sparkle(p, 9.0 + 9.0 * tw, Color(1.0, 0.95, 0.7, (0.4 + 0.6 * tw) * a))
-	if _moment_t > 50.0:
-		return
-	# THE WORD: "Caught!" lands over the card. Her stars are the card's own, popping in one by
-	# one at the card's moment size (round 2, #10: the stars were drawn twice, once on the
-	# card and again as a big row under it).
-	var half: float = _panel.size.y * _panel.scale.y * 0.5
-	# This leaves faster than the rays, so nothing big lingers once the card has flown.
-	a *= a
-	var font: Font = MenuStyleScript.title_font()
-	var land := clampf(_moment_t / 0.26, 0.0, 1.0)
-	var px := int(round(96.0 * (1.0 + 0.5 * (1.0 - land) * (1.0 - land))))
-	var word := "Caught!"
-	var wsize: Vector2 = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
-	var wat := Vector2(c.x - wsize.x * 0.5, c.y - half - 44.0)
-	var wcol := Color(1.0, 0.86, 0.32, a * land)
-	_burst.draw_string_outline(font, wat, word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 22,
-		Color(0.25, 0.08, 0.3, a * land))
-	_burst.draw_string(font, wat, word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, wcol)
+## Her light: her own coat's colour, warmed (or cooled) by what she is.
+func _dress_light(coat: Color) -> void:
+	var tint: Color = coat.lerp(BURST.get(_rarity, coat), 0.55)
+	tint.v = maxf(tint.v, 0.85)
+	_halo.self_modulate = tint
+	for sp in _sparks:
+		if is_instance_valid(sp):
+			sp.self_modulate = tint.lightened(0.55)
 
 
-func _sparkle(p: Vector2, r: float, colour: Color) -> void:
+## A gold crown, sat on the card's top edge.
+func _draw_crown() -> void:
+	var c := _crown.size * 0.5
+	var pts := RarityGlyphScript.outline(PonyDataScript.Rarity.LEGENDARY, c, 27.0)
+	var edge := pts.duplicate()
+	edge.append(pts[0])
+	_crown.draw_polyline(edge, Color(0.45, 0.27, 0.06), 9.0, true)
+	for p in pts:
+		_crown.draw_circle(p, 4.5, Color(0.45, 0.27, 0.06))
+	_crown.draw_colored_polygon(pts, STAR_ON)
+	_crown.draw_rect(Rect2(c + Vector2(-27.0, 9.0), Vector2(54.0, 9.0)), Color(1.0, 0.88, 0.45))
+	for x: float in [-1.0, 0.0, 1.0]:
+		_crown.draw_circle(c + Vector2(27.0 * x, -22.0), 4.5, Color(1.0, 0.93, 0.62))
+
+
+func _sparkle(on: Control, r: float) -> void:
 	var pts := PackedVector2Array()
 	for i in 8:
 		var ang := -PI * 0.5 + TAU * float(i) / 8.0
-		var rr := r if i % 2 == 0 else r * 0.26
-		pts.append(p + Vector2(cos(ang), sin(ang)) * rr)
-	_burst.draw_colored_polygon(pts, colour)
+		pts.append(Vector2(cos(ang), sin(ang)) * (r if i % 2 == 0 else r * 0.26))
+	on.draw_colored_polygon(pts, Color.WHITE)
+
+
+## The longest name there is still fits its line.
+func _fit_name(room: float) -> void:
+	var font: Font = MenuStyleScript.title_font()
+	var px := MenuStyle.font_px(NAME_PX)
+	while px > 20 and font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room - 4.0:
+		px -= 2
+	_name.add_theme_font_size_override(&"font_size", px)
 
 
 func _draw_medallion() -> void:

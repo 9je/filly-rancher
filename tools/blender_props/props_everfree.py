@@ -211,60 +211,142 @@ def _():
     return [p]
 
 
-def _sticks(p, rng, bones, n, r=.05, spread=.16, keys=("bark", "bark_d", "wood_dd", "wood_d")):
-    """A bundle of crooked branches along a bone."""
-    for a, b in bones:
-        a, b = Vector(a), Vector(b)
-        for k in range(n):
-            o = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * spread
-            o2 = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * spread
-            m = (a + b) / 2 + (o + o2) * .8
-            e = (b - a).normalized() * rng.uniform(.03, .16)
-            rr = r * rng.uniform(.7, 1.35)
-            p.tube(rng.choice(keys), [a + o - e, m, b + o2 + e], [rr, rr * 1.1, rr * .45], 5, 2)
+def _planks(p, rng, secs, n, keys, groove=.8, rag=.09, core="bark_d", up=(0, 1, 0)):
+    """A log of split bark: n long plates laid round a line of (centre, half width, half height), a
+    groove between each two, their ends broken off at different lengths, over a dark heart."""
+    C = [Vector(c) for c, _, _ in secs]
+    d = (C[-1] - C[0]).normalized()
+    side = Vector(up).cross(d).normalized()
+    top = d.cross(side)
+    m = len(secs)
+    verts, faces, ks = [], [], []
+    for s in range(n):
+        a0, w = math.tau * (s + .5) / n, math.tau / n
+        base = len(verts)
+        lift = rng.uniform(.96, 1.1)
+        e0, e1 = rng.uniform(-.3, 1) * rag, rng.uniform(-.3, 1) * rag
+        for j, (c, rx, ry) in enumerate(secs):
+            push = d * (-e0 if j == 0 else (e1 if j == m - 1 else 0))
+            for off, q in ((-.02, groove), (.13, lift), (.5, lift * 1.05), (.87, lift), (1.02, groove)):
+                a = a0 + w * off
+                verts.append(Vector(c) + push + side * (math.cos(a) * rx * q) + top * (math.sin(a) * ry * q))
+        k = rng.choice(keys)
+        for j in range(m - 1):
+            for i in range(4):
+                q = base + j * 5 + i
+                faces.append([q, q + 1, q + 6, q + 5])
+                ks.append(k)
+        for q, turn in ((base, 1), (base + (m - 1) * 5, -1)):
+            # The broken end: pale wood.
+            faces.append([q + i for i in range(5)][::-turn])
+            ks.append("wood_d")
+    p.add(verts, faces, ks)
+    hv, hf, N = [], [], 8
+    for c, rx, ry in secs:
+        for i in range(N):
+            a = math.tau * i / N
+            hv.append(Vector(c) + side * (math.cos(a) * rx * .84) + top * (math.sin(a) * ry * .84))
+    for j in range(m - 1):
+        for i in range(N):
+            k = (i + 1) % N
+            hf.append([j * N + i, j * N + k, (j + 1) * N + k, (j + 1) * N + i])
+    hf += [list(range(N))[::-1], [(m - 1) * N + i for i in range(N)]]
+    p.add(hv, hf, core)
+
+
+def _scruff(p, rng, at, r, n, back=-1.0, L=.34, keys=("leaf_d", "leaf_d", "leaf", "pine")):
+    """Leaves for fur: n of them on a band round `at`, laid back."""
+    for k in range(n):
+        a = math.radians(-20) + math.radians(220) * (k + rng.uniform(.2, .8)) / n
+        out = Vector((math.cos(a), math.sin(a), 0))
+        q = Vector(at) + Vector((out.x * r[0], out.y * r[1], rng.uniform(-.1, .1)))
+        l = L * rng.uniform(.8, 1.25)
+        p.leaf(rng.choice(keys), l, l * .52, M=aim(q, q + out * .62 + Vector((0, .05, back * .8))), bend=.16, rows=3)
 
 
 @model("ef_wolf")
 def _():
-    """A timberwolf, 1.75 at the shoulder, looking down +z: dead branches in the shape of one.
+    """A timberwolf, 1.75 at the shoulder, looking down +z: split logs and bark in the shape of one,
+    leaves for a ruff, wooden teeth.
     Parts: Chest, Belly, Hip, Neck, Head, Jaw, Eyes (glow), Tail, and LegFL LegFR LegBL LegBR each with
     a Shin (ShinFL ...). Every part's pivot is its joint, so a heap can be made of them."""
     rng = random.Random(21)
     P = []
+    BARK = ("bark", "soil_l", "wood_d", "bark_d", "wood_d", "wood")
 
-    def part(name, piv, bones, n, r=.055, spread=.16):
-        q = Part(name, pivot=piv, sharp=50)
-        _sticks(q, rng, bones, n, r, spread)
+    def part(name, piv, sharp=42):
+        q = Part(name, pivot=piv, sharp=sharp)
         P.append(q)
         return q
-    q = part("Chest", (0, 1.45, .55), [((0, 1.5, .1), (0, 1.62, .95)), ((-.22, 1.25, .2), (-.2, 1.35, .9)), ((.22, 1.25, .2), (.2, 1.35, .9))], 7, .07, .15)
-    for k in range(5):
-        q.tube("wood_dd", [(0, 1.75, .1 + .17 * k), (.02, 2.0 + .06 * (k % 2), .02 + .17 * k), (0, 2.2, -.12 + .17 * k)], (.05, .01), 5, 2)
-    q.puffs("leaf_d", [((.1, 1.78, .5), (.22, .1, .3)), ((-.16, 1.7, .15), (.16, .08, .2))], 8, 5)
-    part("Belly", (0, 1.4, 0), [((0, 1.5, .15), (0, 1.48, -.6)), ((-.15, 1.25, .1), (-.12, 1.3, -.6)), ((.15, 1.25, .1), (.12, 1.3, -.6))], 5, .055, .12)
-    part("Hip", (0, 1.42, -.75), [((0, 1.55, -.5), (0, 1.5, -1.0)), ((-.2, 1.3, -.55), (-.2, 1.3, -.95)), ((.2, 1.3, -.55), (.2, 1.3, -.95))], 5, .06, .13)
-    part("Neck", (0, 1.7, .9), [((0, 1.6, .8), (0, 2.05, 1.35)), ((.1, 1.7, .8), (.05, 2.15, 1.25))], 6, .055, .13)
-    q = part("Head", (0, 2.1, 1.35), [((0, 2.2, 1.25), (0, 2.12, 1.95))], 6, .05, .1)
-    q.plate("bark_d", [(-.2, 0), (.2, 0), (.09, .72), (-.09, .72)], .14, (0, 2.22, 1.3), (78, 0, 0), .04)
+    q = part("Chest", (0, 1.45, .55))
+    _planks(q, rng, [((0, 1.5, -.08), .3, .36), ((0, 1.5, .4), .43, .52), ((0, 1.56, .8), .4, .47), ((0, 1.64, 1.08), .25, .29)], 9, BARK, rag=.14)
+    # The hackles: broken branches, leaning back.
+    for k, (z, h) in enumerate(((.12, .36), (.42, .5), (.74, .44))):
+        x = (.07, -.08, .05)[k]
+        q.tube("bark_d", [(x, 1.92, z), (x * 1.6, 2.02 + h * .5, z - .12), (x * 1.2, 2.0 + h, z - .36)], [.085, .06, .012], 5, 2)
+    q.tube("bark_d", [(-.06, 2.2, .3), (-.2, 2.34, .22), (-.24, 2.46, .1)], [.035, .025, .006], 4, 1)
     for s in (-1, 1):
-        q.tube("wood_dd", [(s * .17, 2.25, 1.32), (s * .26, 2.5, 1.2), (s * .22, 2.72, 1.08)], [.075, .06, .01], 5, 2)
-        for k in range(3):
-            q.lathe("cream", [(.03, 0), (0, .13)], 5, (s * (.13 - .02 * k), 2.06, 1.6 + .14 * k), (180, 0, 0))
-    q = part("Jaw", (0, 1.98, 1.42), [((0, 1.95, 1.42), (0, 1.86, 1.92))], 4, .04, .06)
+        q.plate("wood_d", [(-.2, -.3), (.17, -.34), (.24, .1), (.06, .34), (-.2, .24)], .1, (s * .42, 1.5, .62), (0, s * 82, s * -8), .03)
+    q.puffs("leaf_d", [((.1, 1.98, .06), (.24, .08, .22))], 7, 4)
+    _scruff(q, rng, (0, 1.62, .92), (.38, .42), 11, L=.42)
+    q = part("Belly", (0, 1.4, 0))
+    _planks(q, rng, [((0, 1.52, .12), .27, .31), ((0, 1.54, -.25), .24, .26), ((0, 1.52, -.62), .25, .29)], 7, BARK, rag=.05)
+    q = part("Hip", (0, 1.42, -.75))
+    _planks(q, rng, [((0, 1.52, -.42), .29, .33), ((0, 1.5, -.78), .35, .4), ((0, 1.52, -1.08), .22, .26)], 8, BARK, rag=.1)
+    q.tube("bark_d", [(.05, 1.8, -.62), (.08, 1.98, -.72), (.06, 2.12, -.9)], [.07, .045, .01], 5, 2)
+    q.puffs("leaf_d", [((-.12, 1.86, -.72), (.2, .07, .2))], 7, 4)
+    q = part("Neck", (0, 1.7, .9))
+    _planks(q, rng, [((0, 1.62, .78), .3, .36), ((0, 1.9, 1.08), .25, .3), ((0, 2.1, 1.32), .21, .25)], 7, BARK, rag=.06)
+    _scruff(q, rng, (0, 1.9, 1.06), (.3, .38), 9, L=.44)
+    _scruff(q, rng, (0, 2.08, 1.24), (.27, .32), 8, L=.36)
+    q = part("Head", (0, 2.1, 1.35))
+    # Skull, then the snout: wide, square, a little down.
+    _planks(q, rng, [((0, 2.2, 1.18), .24, .22), ((0, 2.23, 1.42), .31, .25), ((0, 2.18, 1.64), .22, .18)], 8, ("bark", "wood_d"), rag=.04)
+    _planks(q, rng, [((0, 2.17, 1.56), .19, .15), ((0, 2.12, 1.86), .15, .12), ((0, 2.1, 2.1), .125, .1)], 6, ("wood_d", "bark"), rag=.03)
+    q.rock("black", (.17, .13, .12), (0, 2.17, 2.13), seed=4, n=10, bevel=.02)
     for s in (-1, 1):
-        for k in range(2):
-            q.lathe("cream", [(.028, 0), (0, .11)], 5, (s * .08, 1.92, 1.66 + .14 * k))
+        # The brow comes down over the eye, to the nose; the cheek flares under it.
+        q.beam("bark_d", (s * .32, 2.47, 1.44), (s * .07, 2.29, 1.74), .13, .1, .025)
+        q.plate("bark", [(-.15, .1), (.2, .1), (.1, -.05), (-.02, -.22), (-.2, -.1)], .08, (s * .27, 2.1, 1.42), (0, s * -78, 0), .02)
+        # Ears: split bark, tall.
+        q.plate("bark", [(-.13, 0), (.13, 0), (.07, .26), (.0, .5), (-.09, .24)], .09, (s * .2, 2.36, 1.3), (-14, s * 18, s * -16), .025)
+        q.plate("soil_d", [(-.07, .03), (.07, .03), (.0, .34)], .03, (s * .205, 2.38, 1.355), (-14, s * 18, s * -16), .01)
+        for k, (z, h) in enumerate(((2.06, .2), (1.93, .11), (1.81, .13), (1.7, .1))):
+            q.lathe("cream", [(0, 0), (.036 if k == 0 else .028, .01), (0, h)], 4, (s * (.095 + .014 * k), 2.07, z), (180, 0, 0))
+    q.tube("bark_d", [(.1, 2.42, 1.3), (.13, 2.6, 1.16), (.05, 2.74, .98)], [.05, .035, .008], 5, 1)
+    _scruff(q, rng, (0, 2.22, 1.24), (.26, .24), 7, L=.3)
+    q = part("Jaw", (0, 1.98, 1.42))
+    _planks(q, rng, [((0, 2.0, 1.4), .17, .08), ((0, 1.97, 1.72), .13, .065), ((0, 1.98, 2.0), .1, .05)], 6, ("bark", "wood_d"), rag=.02)
+    for s in (-1, 1):
+        for z, h in ((1.97, .15), (1.84, .1), (1.72, .1)):
+            q.lathe("cream", [(0, 0), (.03, .01), (0, h)], 4, (s * .075, 2.0, z))
+    for k in range(3):
+        q.leaf("leaf_d", .26, .13, (.06 * (k - 1), 1.95, 1.6 + .06 * k), (165, 20 * k, 0), .1, rows=3)
     e = Part("Eyes", pivot=(0, 2.1, 1.35))
     for s in (-1, 1):
-        e.ball("lamp", (.055, .035, .05), (s * .15, 2.24, 1.6), (0, 0, s * 20), 8, 6)
+        e.ball("lamp", (.1, .074, .055), (s * .2, 2.27, 1.625), (0, s * 32, s * 24), 10, 6)
     P.append(e)
-    part("Tail", (0, 1.5, -1.0), [((0, 1.5, -.95), (0, 1.75, -1.5)), ((0, 1.7, -1.4), (0, 2.0, -1.85))], 4, .045, .08)
-    for n, x, z, back in (("FL", .24, .78, 0), ("FR", -.24, .78, 0), ("BL", .24, -.82, 1), ("BR", -.24, -.82, 1)):
+    q = part("Tail", (0, 1.5, -1.0))
+    _planks(q, rng, [((0, 1.52, -.96), .1, .1), ((0, 1.62, -1.3), .13, .13), ((0, 1.86, -1.62), .06, .06)], 5, BARK, rag=.05)
+    for k in range(11):
+        t = k / 10
+        c = Vector((0, 1.56 + .38 * t * t + .04, -1.1 - .58 * t))
+        a = k * 2.4
+        q.leaf(("leaf_d", "pine", "leaf")[k % 3], .42, .22, M=aim(c, c + Vector((math.cos(a) * .5, math.sin(a) * .5 + .25, -.8))), bend=.1, rows=3)
+    for n, x, z, back in (("FL", .27, .78, 0), ("FR", -.27, .78, 0), ("BL", .25, -.82, 1), ("BR", -.25, -.82, 1)):
         k = Vector((x, .78, z + (-.16 if back else .1)))
-        part("Leg" + n, (x, 1.35, z), [((x, 1.4, z), k)], 5, .05, .07)
-        q = part("Shin" + n, tuple(k), [(k, (x, .06, z + (.02 if back else -.02)))], 4, .042, .045)
+        q = part("Leg" + n, (x, 1.35, z))
+        w = 1.2 if back else 1.0
+        _planks(q, rng, [((x, 1.6, z), .15 * w, .19 * w), ((x, 1.22, z + (.03 if back else 0)), .15 * w, .2 * w), (k, .1, .11)], 6, BARK, rag=.05, up=(0, 0, 1))
+        if back:
+            q.leaf("leaf_d", .3, .17, (x + (.14 if x > 0 else -.14), 1.5, z - .1), (150, 0, 0), .1, rows=3)
+        q = part("Shin" + n, tuple(k))
+        q.ball("bark_d", (.115, .115, .125), tuple(k), seg=7, rings=5)
+        foot = Vector((x, .1, z + (.02 if back else -.02)))
+        _planks(q, rng, [(k, .1, .11), ((k + foot) / 2, .08, .09), (foot, .1, .11)], 5, BARK, rag=.02, up=(0, 0, 1))
+        q.rock("bark", (.31, .2, .4), (x, .1, z + .08), seed=7, n=12, bevel=.04)
         for c in (-1, 0, 1):
-            q.tube("wood_dd", [(x + .05 * c, .1, z), (x + .08 * c, .05, z + .16), (x + .09 * c, .0, z + .24)], (.035, .008), 5, 1)
+            q.lathe("wood_dd", [(0, 0), (.036, .01), (0, .17)], 4, (x + .09 * c, .07, z + .24), (100, 0, 0))
     return P
 
 

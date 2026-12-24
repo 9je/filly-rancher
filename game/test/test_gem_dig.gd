@@ -29,11 +29,19 @@ func _bits() -> int:
 
 # --- the odds
 
-func test_every_way_of_playing_gives_the_house_the_same_two_in_a_hundred() -> void:
+func test_every_way_of_playing_gives_the_house_the_same_one_in_a_hundred() -> void:
 	for bugs in range(DigScript.MIN_BUGS, DigScript.MAX_BUGS + 1):
 		for dug in range(1, DigScript.gems(bugs) + 1):
 			var back := DigScript.chance(bugs, dug) * DigScript.multiplier(bugs, dug)
-			assert_between(back, 0.965, DigScript.RETURN + 1e-9, "%d parasprites, %d gems" % [bugs, dug])
+			assert_between(back, 0.98, DigScript.RETURN + 1e-9, "%d parasprites, %d gems" % [bugs, dug])
+
+
+func test_whole_bits_never_pay_more_than_the_fair_price() -> void:
+	for bugs in range(DigScript.MIN_BUGS, DigScript.MAX_BUGS + 1):
+		for dug in range(1, DigScript.most(bugs) + 1):
+			for stake: int in [10, 50, 200]:
+				var back := DigScript.chance(bugs, dug) * float(DigScript.payout(stake, bugs, dug)) / float(stake)
+				assert_lte(back, 1.0 + 1e-6, "%d bugs, %d gems, %d" % [bugs, dug, stake])
 
 
 func test_the_multiplier_always_climbs() -> void:

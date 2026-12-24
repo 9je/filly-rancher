@@ -23,6 +23,16 @@ func _run() -> void:
 	while Time.get_ticks_msec() < until and NavigationServer3D.map_get_closest_point(map, player.global_position).distance_to(player.global_position) > 3.0:
 		await physics_frame
 	var home := NavigationServer3D.map_get_closest_point(map, player.global_position)
+	# Where each big find takes you to play, and how many of the herd's spots have room for a game.
+	var canon: Node = ranch.get("hunt").get("canon")
+	for id: StringName in CanonSpots.ids():
+		var f: Vector3 = canon.call("_field_for", id)
+		print("GROUND field %s %s" % [id, "where she is" if f == Vector3.INF else "%d,%d" % [f.x, f.z]])
+	for m: Node3D in sp.call("get_markers"):
+		var ok := 0
+		for k in 40:
+			ok += int(preload("res://world/open_ground.gd").roomy(sp.call("_ground_point", m, 5000 + k), 6.8, 16.0))
+		print("GROUND roomy %s %d of 40" % [m.name, ok])
 	print("GROUND nav home ", home, " iteration ", NavigationServer3D.map_get_iteration_id(map))
 	var space := player.get_world_3d().direct_space_state
 	for m: Node3D in sp.call("get_markers"):

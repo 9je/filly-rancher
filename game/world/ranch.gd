@@ -2809,10 +2809,16 @@ func gray_valley() -> Node:
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+	return not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach()
+
+
+## A pony's own game is on and you are in it: no scene starts itself over that (owner 2026-12-24: "cutscenes
+## triggering while you're already in a minigame is annoying"). They wait; they are all asked again every tick.
+func at_a_game() -> bool:
+	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live())
 
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
@@ -3137,6 +3143,7 @@ func _penned_rows() -> Array[Dictionary]:
 				"blank": _is_blank(inst),
 				# Her Yield, what the day's Requisition counts (OVERHAUL M3).
 				"colour": PonyYieldScript.points(inst),
+				"rested": PonyYieldScript.rested_points(inst),
 				"bloomed": inst.is_stock() and inst.is_marked(),
 				"she": PonyDataScript.pronoun_of(data),
 				# For the Depot's tile: her race's icon on a disc of her coat.
@@ -4892,7 +4899,7 @@ static func batch_toast(b: Dictionary, balance_left: int) -> String:
 		var one := delivery_toast(str(b.get("sender", "Intake")), int(b.get("shipments", 1)), credit,
 			balance_left, paid)
 		if blanks == 1:
-			one = "%s: a blank Drifter, taken for the intake fee. +%d bits for you." % [
+			one = "%s: no mark yet, taken for the intake fee. +%d bits for you." % [
 				str(b.get("sender", "Intake")), paid]
 		return one
 	var what := "%d ponies shipped" % count
@@ -5794,7 +5801,7 @@ func _stand_sunny_back() -> void:
 
 
 func _stand_depot_sign(sunny: bool) -> void:
-	for n in ["SignDepot", "Sign" + SunnyAcresScript.NAME.replace(" ", "")]:
+	for n in ["SignSunnyAcresDepot", "Sign" + SunnyAcresScript.NAME.replace(" ", "")]:
 		var old := get_node_or_null(NodePath(n))
 		if old != null:
 			remove_child(old)
@@ -5809,10 +5816,27 @@ func _stand_depot_sign(sunny: bool) -> void:
 	var at: Vector3 = b.global_position + out_dir * (b.depth * 0.5 + 1.6) \
 		+ side * (b.door_width * 0.5 + 1.4)
 	if sunny:
-		_stand_sign_post(SunnyAcresScript.NAME, PlaceSign.Icon.HOUSE, at + side * 1.0, out_dir,
+		_stand_sign_post(SunnyAcresScript.NAME, PlaceSign.Icon.SUN, at + side * 1.0, out_dir,
 			4.4, 0.9, 3.4)
 	else:
-		_stand_sign_post("Depot", PlaceSign.Icon.CRATE, at, out_dir, 2.4, 0.75, 3.3)
+		_stand_sign_post("Sunny Acres Depot", PlaceSign.Icon.SUN, at + side * 1.0, out_dir, 4.4, 0.9, 3.4)
+	_hang_sun(b)
+
+
+## THE SMILING SUN (owner 2026-12-24: "is the smiley sun the acres evil place because that's not clear"). It
+## rides on the freight, the vat and the outlet, and it was nowhere on the one building it belongs to. The
+## same face, over the door, from the first day.
+const AcresProps := preload("res://world/game_props.gd")
+
+
+func _hang_sun(b: Building) -> void:
+	if b.get_node_or_null(^"AcresSun") != null:
+		return
+	var s := AcresProps.make(&"acres_sun")
+	s.name = "AcresSun"
+	b.add_child(s)
+	s.position = Vector3(0, b.door_height + 2.6, b.depth * 0.5 + 0.22)
+	s.scale = Vector3.ONE * 1.35
 
 
 ## Bunting across the front and flower tubs by the door, Days 1 and 2 only.
@@ -6696,12 +6720,11 @@ func rare_allowed(data: PonyData) -> bool:
 	if _game_state == null or data == null:
 		return true
 	var story: Story = _game_state.story
-	# These two are in Appleloosa until its story is over (world/apple_story.gd): she is found
-	# nowhere else, and he lives there.
+	# These two are in Appleloosa (world/apple_story.gd) and nowhere else: each rides home with you.
 	# Lightning Dust works nights in Cloudsdale until she doesn't (world/cloud_shift.gd).
 	if RnlLayout.active and data.id == &"lightningdust" and not story.has_flag("cloud_hers"):
 		return false
-	if RnlLayout.active and (data.id == &"scootaloo" or data.id == &"braeburn" and not story.has_flag("apple_done")):
+	if RnlLayout.active and (data.id == &"scootaloo" or data.id == &"braeburn"):
 		return false
 	var caught: bool = _game_state.compendium.state_of(data.id) >= CompendiumScript.State.CAUGHT
 	return RareGateScript.allowed(data, Decor.owned(story),
@@ -7284,7 +7307,12 @@ func interaction_candidates() -> Array[Dictionary]:
 		# empty, so a companion kept in it would take the key at the Dye Vat for good.
 		var other := not out.is_empty() or (act3 != null and not act3.nearest().is_empty())
 		# In a pony's game E is hers: Tumble, watching at your side, took it (days_film.gd).
-		other = other or (hunt != null and hunt.encounters != null and hunt.encounters.any_live())
+		# (All of it: before her show has begun, in its middle, and nopony else's talk either. Owner 2026-12-24:
+		# "tumble ate an input".)
+		var game := hunt != null and hunt.encounters != null
+		other = other or (game and hunt.encounters.any_near(at))
+		if game and hunt.encounters.any_live():
+			talk = []
 		for c in talk:
 			if bool(c.get("companion", false)) and other:
 				continue
@@ -7405,7 +7433,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				return false
 			var n := play_pen.play()
 			if n > 0:
-				_novelty("mechanic", "first_play", "Played with the Drifters to help them Bloom")
+				_novelty("mechanic", "first_play", "Played with your ponies")
 			return n > 0
 		InteractionScript.Kind.PEN_UPGRADE:
 			var up_slot: PlotSlot = _slot_named(String(action.get("subject", "")))
@@ -8271,7 +8299,7 @@ func _stand_show_stand() -> void:
 const PLACE_SIGNS := [
 	# [building, name, icon]
 	[&"Market", "Market", PlaceSign.Icon.COIN],
-	[&"Depot", "Depot", PlaceSign.Icon.CRATE],
+	[&"Depot", "Sunny Acres Depot", PlaceSign.Icon.SUN],
 	[&"Farmhouse", "Home", PlaceSign.Icon.HOUSE],
 	# (The Board's own post sign is gone: its wall board is its sign, item 45.)
 ]
@@ -12680,6 +12708,16 @@ const SpikeTipsScript := preload("res://systems/spike_tips.gd")
 const SpikeBongScript := preload("res://world/spike_bong.gd")
 
 
+## You, and whoever is with you, hidden within `r` metres of a scene that has no part for you. The list, to show again.
+func _out_of_shot(at: Vector3, r: float) -> Array:
+	var out: Array = []
+	for n: Variant in [player, people.npc(&"tumble") if people != null else null] + get_tree().get_nodes_in_group(&"pony_body"):
+		if is_instance_valid(n) and n is Node3D and (n as Node3D).visible and (n as Node3D).global_position.distance_to(at) < r:
+			(n as Node3D).visible = false
+			out.append(n)
+	return out
+
+
 ## SPIKE'S BONG (world/spike_bong.gd): once, the first time she asks him after dark.
 func play_spike_bong() -> void:
 	_game_state.story.set_flag(SpikeBongScript.FLAG)
@@ -12691,6 +12729,8 @@ func play_spike_bong() -> void:
 	# Bowed over the piece: his mouth on it is at about knee height to a pony.
 	var low := c + fwd * 0.3 + Vector3.UP * 0.38
 	var later := func(sec: float, f: Callable) -> void: get_tree().create_timer(sec).timeout.connect(f)
+	# Nopony between him and the lens (owner 2026-12-24: "my character standing in front, blocking it").
+	var gone := _out_of_shot(c, 5.0)
 	await Cinematic.shared(get_tree()).play([
 		# He checks nopony is looking.
 		{"from": c + fwd * 2.4 - side * 2.0 + Vector3.UP * 1.2, "to": c + fwd * 2.1 - side * 1.6 + Vector3.UP * 1.05, "look": face, "time": 1.6,
@@ -12721,6 +12761,9 @@ func play_spike_bong() -> void:
 			"look": face, "look_to": face + Vector3(0, 0.05, 0), "time": 2.6, "caption": SpikeBongScript.LINE,
 			"call": func() -> void: later.call(2.2, spike.bong_away)},
 	], {"freeze": [player], "host": self})
+	for n: Variant in gone:
+		if is_instance_valid(n):
+			(n as Node3D).visible = true
 	spike.bong_away()
 	spike.staged = false
 	# Red-eyed till he sleeps it off.
@@ -13203,7 +13246,7 @@ func _novelty_catch(inst: PonyInstance) -> void:
 	if inst.is_stock():
 		var race := str(inst.stock.get("race", ""))
 		if race != "":
-			_novelty("pony", "race_" + race, "First %s Drifter" % race)
+			_novelty("pony", "race_" + race, "First %s pony" % race)
 		return
 	var data: PonyData = inst.data()
 	if data != null:
@@ -13907,9 +13950,8 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
-	for k in kept_stories():
-		if k.call("lead") != null:
-			return k.call("lead")
+	# (The small stories of ponies you keep are on the side: no arrow leads to them. Owner 2026-12-24: "we already
+	# got her and it's quests again".)
 	return _cloud.get("shift").call("lead") if _cloud != null else null
 
 
@@ -14132,6 +14174,14 @@ func _guide_wild_pony(drifter: bool = false) -> Node3D:
 	return best
 
 
+## Off the farm's own ground, in one of the places that lie by themselves.
+func in_another_place() -> bool:
+	for p: Node3D in [_deep, _apple, _caves, _cloud, _beach, _rainbow_factory]:
+		if p != null and is_instance_valid(p) and bool(p.get("inside")):
+			return true
+	return false
+
+
 func _update_guide(delta: float) -> void:
 	var on: bool = _settings == null or _settings.show_guide
 	if _guide_trail == null:
@@ -14141,14 +14191,17 @@ func _update_guide(delta: float) -> void:
 			return terrain.height_at(x, z)
 		add_child(_guide_trail)
 	# Not in a scene: its motes floated in front of the lens (the send-off, 2026-12-22).
-	_guide_trail.visible = not Cinematic.is_playing() and not (_apple != null and bool(_apple.get("inside")) or _caves != null and bool(_caves.get("inside"))) and not in_the_clouds()
+	# Nor in any place of its own: home is nowhere you can walk from there, and it ran off through the floor of the
+	# deep Everfree (owner 2026-12-24).
+	var away := in_another_place()
+	_guide_trail.visible = not Cinematic.is_playing() and not away
 	var compass := get_node_or_null(^"HUD/Compass")
 	_guide_t -= delta
 	if _guide_t <= 0.0:
 		_guide_t = GUIDE_EVERY
-		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace else &""
+		var goal: StringName = GuideScript.pick(_guide_state()) if on and not _in_palace and not away else &""
 		# A gold ticket, or a light at the mail wall: that way first (world/first_sight.gd).
-		if on and not _in_palace and _story_lead() != null:
+		if on and not _in_palace and not away and _story_lead() != null:
 			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
@@ -14173,7 +14226,7 @@ func _update_guide(delta: float) -> void:
 				# Says what to do (OVERHAUL M4, skipper_5 stood 3-10 min under "follow the
 				# sparkles" five times), and never "Tumble saw Pony" for a Drifter.
 				var sd := seen.call("get_data") as PonyData
-				var who := "a rare Drifter" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
+				var who := "a rare pony" if StockPaletteScript.is_stock_id(sd.id) else sd.display_name
 				# Tumble's sighting once she is with you (D5, 2026-12-20); no catching: she is
 				# found and won.
 				o["words"] = ("Tumble saw %s: find her!" % who) if tumble_with_you() \
@@ -14188,7 +14241,7 @@ func _update_guide(delta: float) -> void:
 						people.call("_display_name", StringName(who.get("character_id"))))
 			if StringName(o.get("id", &"")) == &"bloomed" and not _bloom_call.is_empty():
 				o = o.duplicate()
-				o["words"] = "%s found her mark: come and see" % String(_bloom_call.get("name", "A Drifter"))
+				o["words"] = "%s found her mark: come and see" % String(_bloom_call.get("name", "Somepony"))
 			var where: Node3D = _guide_place(StringName(o.get("goal", &"")))[0] as Node3D if not o.is_empty() else null
 			var d := -1.0
 			if where != null and player != null:

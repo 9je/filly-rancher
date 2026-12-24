@@ -10,8 +10,9 @@ extends RefCounted
 ## in 4096 each.
 ##
 ## THE TABLE AND THE EDGE. MULTIPLIERS is symmetric, 0.2x in the middle to 25x at either edge.
-## The expected return is sum(P(k) * MULTIPLIERS[k]) = 3973.2 / 4096 = 0.97002, so the house
-## keeps 2.998 bits of every 100 (printed as 3.0). house_edge() WORKS IT OUT from the table
+## The expected return is sum(P(k) * MULTIPLIERS[k]) = 4072.2 / 4096 = 0.99419, so the house
+## keeps 0.58 bits of every 100 (printed as 0.6). The 1.3x buckets (24 drops in 100) were 1.2x
+## until 2026-12-24: the common win is the one that grew. house_edge() WORKS IT OUT from the table
 ## rather than quoting it, so changing a bucket changes the House rules page in the same edit.
 ## Every multiplier is a whole tenth, so every stake the table offers (10, 50, 200) pays a whole
 ## number of bits and no rounding moves the edge.
@@ -24,7 +25,7 @@ const ROWS := 12
 const MAX_IN_FLIGHT := 5
 
 ## What each bucket pays, stake included, left to right (ROWS + 1 of them).
-const MULTIPLIERS: Array[float] = [25.0, 8.0, 4.0, 2.0, 1.2, 0.6, 0.2, 0.6, 1.2, 2.0, 4.0,
+const MULTIPLIERS: Array[float] = [25.0, 8.0, 4.0, 2.0, 1.3, 0.6, 0.2, 0.6, 1.3, 2.0, 4.0,
 	8.0, 25.0]
 
 

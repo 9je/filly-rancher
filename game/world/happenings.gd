@@ -2,7 +2,7 @@ class_name Happenings
 extends Node
 ## THINGS THAT HAPPEN TO YOU (MISSION.md, "Fun and anti-repetition rules": novelty every few
 ## minutes, and activities that rotate). The valley does not wait for the player to make
-## the next thing happen: a sun shower brings pegasus Drifters down, Tumble spots a canon
+## the next thing happen: a sun shower brings pegasi down, Tumble spots a canon
 ## pony out in the grass, the Palace has its grand opening, the track has a race day, a foal
 ## goes missing. Each fires once a save, on the play clock and the story, with a toast and a
 ## novelty entry, and leaves the player something to go and do.
@@ -18,6 +18,8 @@ extends Node
 ##   40  collector_visit  a Collector in a grey coat walks past your fence, pauses, walks on
 ##   45  starry         two starry Drifters (a rare coat) wander down from the hills
 
+const OpenGround := preload("res://world/open_ground.gd")
+const BarkScript := preload("res://ui/bark.gd")
 const GeneratorScript := preload("res://systems/pony_generator.gd")
 const AccessoriesScript := preload("res://systems/accessories.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
@@ -142,6 +144,8 @@ func _physics_process(delta: float) -> void:
 ## spotting fired while she was in the casino or a menu, and she missed them): outdoors (not
 ## in the Palace), no menu up, nobody talking to her.
 func out_and_free() -> bool:
+	if ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
+		return false
 	if not bool(ranch.call("_no_other_menu_open")) or bool(ranch.get("_in_palace")) \
 			or ranch.has_method("in_factory") and bool(ranch.call("in_factory")) \
 			or ranch.has_method("on_the_beach") and bool(ranch.call("on_the_beach")):
@@ -261,8 +265,8 @@ func _sun_shower() -> void:
 		var look := GeneratorScript.generate(int(_t() * 1000.0) + i * 7, {"race": &"pegasus"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at) != null:
 			made += 1
-	ranch.call("_toast", "Sun shower! It's raining pegasi: %d Drifters came down with it." % made)
-	ranch.call("_novelty", "event", "sun_shower", "A sun shower brings pegasus Drifters down")
+	ranch.call("_toast", "Sun shower! It's raining pegasi: %d ponies came down with it." % made)
+	ranch.call("_novelty", "event", "sun_shower", "A sun shower brings pegasi down")
 
 
 ## Tumble points one out: a canon pony nopony has caught yet, somewhere open.
@@ -455,9 +459,13 @@ func _collector_visit() -> void:
 	# mysterious walk by than a slow shuffle to me then walk away", and the line named a coat
 	# he was not wearing). He comes along the lane at a walk, stops by the fence for a few
 	# seconds with his clipboard, and walks on out of sight the other way.
-	var start := _ground(34.0, 30.0)
-	var by_fence := _ground(-2.0, 18.0)
-	var gone := _ground(-38.0, 26.0)
+	# AT YOUR PENS, AND HE COUNTS THEM ALOUD (owner 2026-12-24: "it's not clear why he's there"): these were the
+	# old valley's places, so in this one he crossed the middle of town and nodded at nothing.
+	var pen := _fullest_pen()
+	var way := walk_by(pen.global_position if pen != null else _ground(-95.0, 18.0))
+	var start: Vector3 = way[0]
+	var by_fence: Vector3 = way[1]
+	var gone: Vector3 = way[2]
 	var n := collector(ranch, start)
 	n.walk_speed = COLLECTOR_SPEED
 	n.set_mode_walk_to(by_fence)
@@ -468,8 +476,12 @@ func _collector_visit() -> void:
 	t.tween_interval(start.distance_to(by_fence) / COLLECTOR_SPEED + 0.5)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
+			if pen != null and is_instance_valid(pen):
+				var to: Vector3 = pen.global_position - n.global_position
+				n.rotation.y = atan2(-to.x, -to.z)
+				BarkScript.pop(n, count_words((pen.call("ponies") as Array).size()), 3.2)
 			n.act(&"neutral", &"nod"))
-	t.tween_interval(3.5)
+	t.tween_interval(3.8)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
 			n.set_mode_walk_to(gone))
@@ -477,6 +489,63 @@ func _collector_visit() -> void:
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n):
 			n.queue_free())
+
+
+static func count_words(ponies: int) -> String:
+	return ["None yet. None yet...", "One. Just the one.", "One, two. Two.", "One, two, three..."][clampi(ponies, 0, 3)]
+
+
+## Your pen with the most in it.
+func _fullest_pen() -> Node3D:
+	var best: Node3D = null
+	var most := -1
+	for slot: Node3D in ranch.call("_plot_slots"):
+		var pen: Node3D = slot.call("get_built") as Pen
+		if pen != null and (pen.call("ponies") as Array).size() > most:
+			most = (pen.call("ponies") as Array).size()
+			best = pen
+	return best
+
+
+## Where he comes from, stops (a few steps off the fence) and goes, with nothing drawn in his way and no pen of
+## yours walked through.
+func walk_by(pen: Vector3) -> Array[Vector3]:
+	const OFF := 6.4
+	var plots: Array[Vector3] = []
+	for slot: Node3D in ranch.call("_plot_slots"):
+		plots.append(slot.global_position)
+	var free := func(a: Vector3, b: Vector3) -> bool:
+		if not OpenGround.clear(a, b, 0.5):
+			return false
+		for p in plots:
+			var c := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(b.x, b.z))
+			if c.distance_to(Vector2(p.x, p.z)) < 5.6:
+				return false
+		return true
+	var best: Array[Vector3] = []
+	var score := -INF
+	for k in 16:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 16.0)
+		var stop := _ground(pen.x + out.x * OFF, pen.z + out.z * OFF)
+		if OpenGround.room(stop.x, stop.z) < 0.6:
+			continue
+		var ends: Array[Vector3] = []
+		for j in 24:
+			var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * j / 24.0)
+			for far: float in [34.0, 26.0, 18.0]:
+				var e := _ground(stop.x + d.x * far, stop.z + d.z * far)
+				if free.call(stop, e):
+					ends.append(e)
+					break
+		for a in ends:
+			for b in ends:
+				var s := minf(a.distance_to(stop), b.distance_to(stop)) + 0.4 * a.distance_to(b)
+				if s > score:
+					score = s
+					best = [a, stop, b]
+	if best.is_empty():
+		best = [_ground(pen.x + 26.0, pen.z), _ground(pen.x + OFF, pen.z), _ground(pen.x + 22.0, pen.z + 18.0)]
+	return best
 
 
 ## One of the Company's Collectors, dressed, standing at `at`.
@@ -530,8 +599,8 @@ func _starry() -> void:
 		var look := GeneratorScript.generate(55500 + i * 3, {"variant": &"starry"})
 		if spawner.call("spawn_guest", data, look.to_dict(), at, 6.0) != null:
 			made += 1
-	ranch.call("_toast", "Stars in their coats! %d starry Drifters wander in." % made)
-	ranch.call("_novelty", "pony", "starry_drifters", "Starry Drifters, the rarest coat, wander in")
+	ranch.call("_toast", "Stars in their coats! %d starry ponies wander in." % made)
+	ranch.call("_novelty", "pony", "starry_drifters", "Starry ponies, the rarest coat, wander in")
 
 
 ## STEWARD OF THE WEEK. Pip takes a picture of you and your pens for the Corporation's

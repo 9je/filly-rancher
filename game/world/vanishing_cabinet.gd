@@ -1558,7 +1558,9 @@ func _fireworks(delta: float) -> void:
 		return
 	_show_t = randf_range(5.0, 7.5)
 	her.express(&"grin")
-	her.clip(&"rear")
+	# (Not the same jump for every one: "just repeatedly jumping", playtest 2026-12-24.)
+	_said += 1
+	her.clip([&"rear", &"nod", &"dance"][_said % 3])
 	rocket(her.global_position + Vector3(0, 2.0, 0), randf_range(11.0, 16.0))
 	if randf() < 0.4:
 		_applaud()

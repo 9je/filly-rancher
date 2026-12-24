@@ -35,12 +35,14 @@ func begin(glow_at: Vector3) -> void:
 	_red.omni_range = 7.0
 	fs.works.add_child(_red)
 	_red.position = glow_at
+	fs.works.call("hold_belt", true)
 	for r: Node3D in fs.works.get("_riders"):
 		r.set_meta(&"was", r.scale)
 
 
 ## After the last (or a skip).
 func end() -> void:
+	fs.works.call("hold_belt", false)
 	if _red != null:
 		_red.queue_free()
 		_red = null
@@ -80,9 +82,18 @@ func belt() -> Dictionary:
 func step_on() -> void:
 	var her: StageActor = fs.her
 	her.clip(&"idle")
-	var tw := her.create_tween()
-	tw.tween_property(her, "global_position", w(Vector3(0, 1.32, 32.9)), 1.1).set_trans(Tween.TRANS_SINE).set_delay(0.4)
-	tw.tween_property(her, "global_position", w(UNDER), 1.1).set_trans(Tween.TRANS_SINE).set_delay(0.4)
+	_ride(her, ON_BELT, 3.3)
+
+
+## `n` stands on the belt from `at`, and goes where it goes, for so long.
+func _ride(n: Node3D, at: Vector3, secs: float) -> void:
+	var works: Node3D = fs.works
+	works.call("on_the_beat")
+	works.call("hold_belt", false)
+	var was := float(works.call("belt_now"))
+	n.global_position = w(at)
+	n.create_tween().tween_method(func(_k: float) -> void:
+		n.global_position = w(at + Vector3(0, 0, float(works.call("belt_now")) - was)), 0.0, 1.0, secs)
 
 
 ## Something over her drips.
@@ -90,6 +101,7 @@ func drip() -> Dictionary:
 	return {"time": 2.0, "fov": 34.0, "ease": "hold",
 		"setup": func() -> Dictionary:
 			var her: StageActor = fs.her
+			fs.works.call("hold_belt", true)
 			her.global_position = w(UNDER)
 			var f := her.face_point()
 			return {"from": f + Vector3(0.5, -0.15, -2.4), "look": f + Vector3(0, 0.12, 0)},
@@ -106,6 +118,7 @@ func slam(also := Callable()) -> Dictionary:
 
 func crush(also := Callable()) -> void:
 	fs.her.visible = false
+	fs.works.call("hold_belt", false)
 	burst(fs.works, w(Vector3(0, 1.7, 34.2)))
 	Cinematic.shared(get_tree()).kick(0.22)
 	if also.is_valid():
@@ -134,8 +147,11 @@ func out() -> Dictionary:
 				r.scale = Vector3.ONE * 0.001
 			_out = her_jar(1.9)
 			fs.works.add_child(_out)
-			_out.position = Vector3(0, 1.31, 60.4)
-			_out.create_tween().tween_property(_out, "position:z", 62.8, 1.6).set_trans(Tween.TRANS_SINE).set_delay(0.3)}
+			# Two steps of the belt, and it stops before you.
+			_ride(_out, Vector3(0, 1.31, 60.0), 2.95)
+			fs._later(2.95, func() -> void:
+				if _out != null and is_instance_valid(_out):
+					fs.works.call("hold_belt", true))}
 
 
 ## So that the first press comes down `secs` from now.
@@ -148,14 +164,14 @@ func slam_in(secs: float) -> void:
 func her_jar(s: float) -> Node3D:
 	var n := Node3D.new()
 	var j := GameProps.make(&"color_jar")
-	GameProps.tint(j, fs._coat(), 0.9)
+	GameProps.tint(j, fs._coat(), 0.45)
 	j.scale = Vector3.ONE * s
 	n.add_child(j)
-	var tag := GameProps.make(&"home_tag")
+	# Tied round its neck, hanging down the front. (Hers has two cords made for a pony's neck: on the jar they stuck
+	# out into nothing beside it.)
+	var tag := GameProps.make(&"jar_tag")
 	n.add_child(tag)
-	tag.position = Vector3(0.22, 0.2 * s, 0.2 * s + 0.02)
-	tag.scale = Vector3.ONE * 0.8
-	tag.rotation.y = 0.35
+	tag.scale = Vector3.ONE * s
 	return n
 
 

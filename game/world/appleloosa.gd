@@ -490,7 +490,9 @@ func ring_bell(db := 2.0) -> void:
 
 func _canyon() -> void:
 	for s: float in [-1.0, 1.0]:
-		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5 - 2.0, 0.0, 1.15, false)
+		# Midway between the two lines: 2 m off it, and the train came in through its leg
+		# (scenes/test/track_sweep.gd).
+		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5, 0.0, 1.15, false)
 	for r: Array in [[-60.0, -52.0, 1.5], [60.5, -52.5, 1.7], [-61.0, -20.0, 1.6], [62.0, -21.0, 1.4], [-60.0, 40.0, 1.8], [59.0, 34.0, 1.6], [30.0, 60.0, 1.9], [-28.0, 60.0, 1.5], [4.0, 63.0, 1.7], [-40.0, -50.5, 1.2], [18.0, -51.0, 1.3]]:
 		put(&"ap_rock", r[0], r[1], float(r[0]) * 0.7, r[2], true, -0.2)
 
@@ -692,7 +694,7 @@ func _stand_halt() -> void:
 	for r: Array in [[-60.6, -45.4], [-72.0, -46.4], [-82.0, -45.6], [-78.4, -38.8]]:
 		stand.call(&"ap_scrub", Vector3(r[0], float(y.call(r[0], r[1])) - 0.03, r[1]), float(r[0]), false, 0.9)
 	stand.call(&"ap_rock", Vector3(-86.0, float(y.call(-86.0, -46.0)) - 0.1, -46.0), 1.0, true, 0.5)
-	stand.call(&"cactus", Vector3(-63.0, 3.9, -38.6), 0.4, false, 0.55)
+	(stand.call(&"cactus", Vector3(-63.0, 3.9, -38.6), 0.4, false, 0.55) as Node3D).name = "Cactus"
 	stand.call(&"crate", Vector3(-72.6, 4.3, -38.7), 0.3, true)
 	stand.call(&"barrel", Vector3(-73.8, 3.9, -38.6), 0.0, true, 0.8)
 	# The black inside the hill.
@@ -883,6 +885,10 @@ func offer(from: Vector3) -> String:
 	if _riding or Cinematic.is_playing():
 		return ""
 	if not inside and _halt != null:
+		# Not between two ropes, in the middle of Trixie's show: E there was 600 bits (playtest 2026-12-24).
+		var show := ranch.get("_show") as Node3D
+		if show != null and bool(show.call("playing")):
+			return ""
 		if Vector2(from.x - DECK.x, from.z - DECK.z).length() < 9.0 and absf(from.z - DECK.z) < 4.0:
 			return "ride to Appleloosa" if bool(story.call("flag", "apple_ticket")) else "buy a ticket (%d bits)" % FARE
 		return ""
@@ -937,7 +943,7 @@ func _sit() -> void:
 	if an != null and an.current_animation != "sit" and an.has_animation("sit"):
 		an.play("sit", 0.0)
 	if guest != null:
-		var g := train.to_global(Vector3(0.9, 1.62, 0.5 * _seat_side))
+		var g := train.to_global(Vector3(0.74, 1.62, 0.42 * _seat_side))
 		guest.global_position = g
 		var back := train.global_basis * Vector3(-1, 0, 0.5 * _seat_side)
 		guest.rotation.y = atan2(-back.x, -back.z)
@@ -973,17 +979,34 @@ func _ride_step(delta: float) -> void:
 		train.global_position += train.global_basis.x * _v * delta
 	_smoke(delta, _v)
 	_sit()
-	_clack -= delta * _v
-	if _clack <= 0.0 and _v > 1.5:
-		_clack = 11.0
-		story.call("snd", "rail_clack", _seat(), -9.0, 14.0)
+	_train_noise.call("step", delta, _v, train.to_global(Vector3(19.05, 4.7, 0)), _seat(), _in_hill())
 
 
-var _clack := 0.0
+## What it sounds like (world/train_sound.gd), and a sunny tune under it from one station to the other.
+const TrainSoundScript := preload("res://world/train_sound.gd")
+var _train_noise: Node3D
+
+
+func _in_hill() -> bool:
+	if _on_line:
+		var tube := line.get("_tube") as Node3D
+		return tube != null and tube.visible and absf(float(line.get("_tube_x"))) < 100.0
+	return not inside and train.global_position.x < PORTAL_X
+
+
+func _hold_tune(ctx: StringName) -> void:
+	var score := get_node_or_null(^"/root/Music")
+	if score != null and bool(ranch.get("_interactive")):
+		score.call("hold", ctx)
 
 
 func _start_ride() -> void:
 	_riding = true
+	if _train_noise == null:
+		_train_noise = TrainSoundScript.new()
+		add_child(_train_noise)
+	_train_noise.call("start")
+	_hold_tune(&"town")
 	story.call("quiet", true)
 	player.set_physics_process(false)
 	get_tree().process_frame.connect(_ride_frame)
@@ -1003,6 +1026,8 @@ func _end_ride() -> void:
 	_v = 0.0
 	_dark(0.0)
 	_riding = false
+	_train_noise.call("stop")
+	_hold_tune(&"")
 	story.call("quiet", false)
 	player.set_physics_process(true)
 
@@ -1026,6 +1051,16 @@ func _to_line(way: float) -> void:
 	create_tween().tween_method(_dark, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
+## Coming in: the brakes, not hard; the platform's bell; and steam let go. On the ride's own clock: skipped with it.
+func _stopping(at: Vector3, after: float, bell: Vector3) -> void:
+	var tw := create_tween()
+	for c: Array in [[after, "brakes", at, -4.0], [0.9, "station_bell", bell, -4.0], [0.7, "hiss", at, -11.0]]:
+		tw.tween_interval(c[0])
+		tw.tween_callback(func() -> void:
+			if _riding:
+				story.call("snd", c[1], c[2], c[3], 11.0, 1.0))
+
+
 func _ride_out() -> void:
 	hour = 0.0
 	guest = null
@@ -1039,7 +1074,9 @@ func _ride_out() -> void:
 		# From the platform: it goes.
 		{"from": off + Vector3(-16.0, 1.9, -5.2), "to": off + Vector3(-17.5, 2.1, -5.6), "look": off + Vector3(-3.0, 2.6, 0), "look_to": off + Vector3(-9.0, 2.5, 0), "time": 4.2, "fov": 58.0, "dof_amount": 0.0,
 			"call": func() -> void:
-				story.call("snd", "whistle", train.to_global(Vector3(16, 4, 0)), 0.0, 40.0)
+				story.call("snd", "station_bell", DECK + Vector3(0, 2.5, 0), -8.0, 14.0, 1.0)
+				story.call("snd", "whistle", train.to_global(Vector3(16, 4, 0)), -8.0, 11.0, 1.0)
+				story.call("snd", "hiss", train.to_global(Vector3(17, 1, 0)), -11.0, 7.0, 1.0)
 				_roll(4.2, 0.0, 5.5)},
 		{"time": 6.4, "setup": func() -> Dictionary:
 			return _aboard(Vector3(-1.95, 2.95, 0.75), Vector3(-1.75, 2.9, 0.6), Vector3(5.0, 2.35, -7.0), 6.4, 68.0), "call": func() -> void: _roll(4.0, 5.5, 8.0)},
@@ -1068,7 +1105,8 @@ func _ride_out() -> void:
 				train.rotation.y = 0.0
 				_v = 14.0
 				create_tween().tween_property(self, "_v", 1.0, 6.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				story.call("snd", "whistle", O + Vector3(-30, 4, -33), -4.0, 40.0)
+				story.call("snd", "whistle", O + Vector3(-30, 4, -33), -7.0, 11.0, 1.0)
+				_stopping(O + Vector3(-12.0, 1.5, SIDE_Z), 3.2, O + Vector3(-3.0, 3.0, -30.6))
 				return {}},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
@@ -1091,6 +1129,7 @@ func _pull_ahead() -> void:
 	var tw := create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_property(train, "global_position:x", O.x + AWAY_X, 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_train_noise.call("pull_ahead", train, 9.0, 1.2)
 
 
 func _ride_home() -> void:
@@ -1105,7 +1144,9 @@ func _ride_home() -> void:
 	var shots: Array = [
 		{"from": O + Vector3(-24.0, 2.6, -39.5), "to": O + Vector3(-22.0, 3.0, -40.2), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.0, "fov": 60.0, "dof_amount": 0.0,
 			"call": func() -> void:
-				story.call("snd", "whistle", train.global_position, -2.0, 40.0)
+				story.call("snd", "station_bell", O + Vector3(-3.0, 3.0, -30.6), -3.0, 14.0, 1.0)
+				story.call("snd", "whistle", train.global_position, -5.0, 30.0, 1.0)
+				story.call("snd", "hiss", train.global_position, -6.0, 16.0, 1.0)
 				_roll(4.4, 2.0, 11.0)},
 		{"time": 9.0, "setup": func() -> Dictionary:
 			_seat_side = 1.0
@@ -1130,7 +1171,8 @@ func _ride_home() -> void:
 				_v = 13.0
 				create_tween().tween_property(self, "_v", 5.0, 5.0)
 				create_tween().tween_method(_dark, 1.0, 0.0, 1.2)
-				story.call("snd", "whistle", Vector3(PORTAL_X, 6, RAIL_Z), -2.0, 40.0)
+				story.call("snd", "whistle", Vector3(PORTAL_X, 6, RAIL_Z), -7.0, 24.0, 1.0)
+				_stopping(home + Vector3(-8.0, 1.5, 0), 3.0, DECK + Vector3(0, 2.5, 0))
 				return {}},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})

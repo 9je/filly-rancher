@@ -281,7 +281,7 @@ func _dig_at(q: Vector2) -> bool:
 	if not await walk(q, 1.5, func() -> bool: return bool(tide.get("carrying")), 40.0, true) or bool(tide.get("carrying")):
 		return false
 	for k in 3:
-		if tale.call("offer", player.global_position) == "Dig":
+		if String(tale.call("offer", player.global_position)).begins_with("Dig"):
 			await tap(&"interact")
 			await create_timer(0.15).timeout
 	return true

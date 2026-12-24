@@ -230,6 +230,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
+	_show_you()
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
@@ -299,6 +300,14 @@ func _shot(shot: Dictionary) -> void:
 	if caption != "":
 		speaking = ""
 	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
+	_show_you()
+	# Where you stand is wherever you were when it began: a shot that is not of you goes on without
+	# you if you are in the way of it, from its first frame when that can be told.
+	var guard := not until_valid(shot) and not bool(shot.get("with_you", false))
+	if guard and follow == null and look_node == null:
+		for i in 9:
+			var g := i / 8.0
+			_clear_you(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g), look_a.lerp(look_b, g))
 	var e := 0.0
 	# A scene you play in (Derpy's round) is over when it is over, not at a time.
 	var until: Callable = shot.get("until", Callable())
@@ -329,6 +338,8 @@ func _shot(shot: Dictionary) -> void:
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
+		if guard:
+			_clear_you(_camera.global_position, at)
 		_caption.modulate.a = move_toward(_caption.modulate.a, _cap_target, dt * 3.0)
 		await get_tree().process_frame
 
@@ -494,6 +505,68 @@ static func _unstand(n: Node) -> void:
 	if a != null:
 		a.process_mode = n.get_meta(&"cine_anim_mode")
 	n.remove_meta(&"cine_anim_mode")
+
+
+## NOTHING GOES THROUGH YOU (owner 2026-12-24: "cutscenes glitching through your player model").
+## The player is held where the scene found them, and every scene was framed around its own cast. A
+## shot whose camera passes through them, has them square between it and what it looks at, or has one
+## of the cast standing in them, is taken with them out of the picture; the next shot has them back
+## unless it is the same there. Shots of the player, and shots you play in, are left alone.
+const LENS_ROOM := 1.15
+const CAST_ROOM := 0.65
+const ABOUT_YOU := 1.6
+var _you_hidden: Array[Node3D] = []
+
+
+static func until_valid(shot: Dictionary) -> bool:
+	return (shot.get("until", Callable()) as Callable).is_valid()
+
+
+## Is somepony standing at `you` (their feet) in the way of a picture from `cam` of `at`?
+static func in_the_way(cam: Vector3, at: Vector3, you: Vector3) -> bool:
+	var a := you + Vector3.UP * 0.35
+	var b := you + Vector3.UP * 1.35
+	var near := Geometry3D.get_closest_point_to_segment(cam, a, b).distance_to(cam)
+	if at.distance_to(you + Vector3.UP * 0.9) < ABOUT_YOU:
+		return near < 0.45
+	if near < LENS_ROOM:
+		return true
+	# Square in front of the subject, not at the edge of the frame or beside them.
+	var p := Geometry3D.get_closest_points_between_segments(cam, cam.lerp(at, 0.85), a, b)
+	return p[0].distance_to(p[1]) < 0.3
+
+
+func _clear_you(cam: Vector3, at: Vector3) -> void:
+	for n: Node in _frozen:
+		if not is_instance_valid(n) or not n is Node3D or not n.is_in_group(&"player") and not n.has_method(&"swallow_jump"):
+			continue
+		var who := n as Node3D
+		var body := who.get_node_or_null(^"Visuals") as Node3D
+		if body == null or not body.is_visible_in_tree():
+			continue
+		var you := who.global_position
+		var gone := in_the_way(cam, at, you)
+		if not gone and at.distance_to(you + Vector3.UP * 0.9) >= ABOUT_YOU:
+			for c: Node in get_tree().get_nodes_in_group(&"scene_cast") + get_tree().get_nodes_in_group(&"lens_fade"):
+				var other := c as Node3D
+				if other == null or who.is_ancestor_of(other) or not other.is_visible_in_tree():
+					continue
+				var d := other.global_position - you
+				if absf(d.y) < 1.0 and Vector2(d.x, d.z).length() < CAST_ROOM:
+					gone = true
+					break
+		if gone:
+			body.visible = false
+			_you_hidden.append(body)
+			if log_shots:
+				print("CIN_WITHOUT_YOU %s" % you)
+
+
+func _show_you() -> void:
+	for b: Variant in _you_hidden:
+		if is_instance_valid(b):
+			(b as Node3D).visible = true
+	_you_hidden.clear()
 
 
 func _freeze(nodes: Array) -> void:

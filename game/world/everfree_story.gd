@@ -14,23 +14,37 @@ const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const Bunnies := preload("res://encounters/visits/fluttershy_bunnies.gd")
 const WolfScript := preload("res://world/timber_wolf.gd")
+const InputDeviceScript := preload("res://systems/input_device.gd")
 const PonyNavScript := preload("res://world/pony_nav.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"fluttershy"
 const FOUND := "wood_found"
-## The heaps: just off the way, so that going round one is going past it.
+## The heaps: just off the way, so that going round one is going past it. None within hearing of the
+## caps in the bog: getting the kits is its own small trouble (owner 2026-12-24: "were hard").
 const WOLVES: Array[Vector2] = [Vector2(4.4, 17), Vector2(-8.6, 29), Vector2(-1.4, 39), Vector2(-7.6, 49), Vector2(4.6, 57.5),
-	Vector2(0.4, 71.5), Vector2(19.6, 81.5), Vector2(12.0, 89.5), Vector2(1.2, 93)]
+	Vector2(14.0, 62.0), Vector2(12.0, 89.5), Vector2(1.2, 93)]
 ## The three that lie by the bridge and do not wait to be woken.
 const PACK: Array[Vector2] = [Vector2(-5.0, 98.6), Vector2(3.4, 97.5), Vector2(-2.6, 93.0)]
+const PACES: Array[float] = [1.0, 0.94, 0.97]
+## Leaves and water, to a wolf (timber_wolf.gd underhoof): a few soft steps in them stir it, no more.
+const LOUD := 0.75
 ## Dry leaves over the middle of the wood: there is a way through them, not a straight one.
 const LEAVES: Array[Vector2] = [Vector2(-3.4, 33.6), Vector2(-5.0, 33.9), Vector2(-6.6, 33.5), Vector2(-8.2, 36.8), Vector2(-6.6, 37.2),
 	Vector2(-5.0, 37.0), Vector2(-3.6, 40.8), Vector2(-2.2, 40.4), Vector2(-5.2, 41.0), Vector2(-7.8, 44.2), Vector2(-6.2, 44.6), Vector2(-4.6, 44.4),
 	Vector2(-2.6, 48.0), Vector2(-1.0, 49.0), Vector2(-4.2, 48.2), Vector2(-3.6, 52.2), Vector2(-2.0, 53.0), Vector2(-0.4, 54.6)]
 ## Where a wolf puts you down.
 const LANTERNS: Array[Vector2] = [Vector2(1.6, 6), Vector2(-6.4, 26), Vector2(-2.6, 44), Vector2(3.6, 60), Vector2(6.4, 90), Vector2(-4.0, 106)]
-const KITS: Array[Vector2] = [Vector2(15.6, 76.4), Vector2(4.4, 75.4), Vector2(12.4, 82.4)]
+const KITS: Array[Vector2] = [Vector2(15.2, 75.6), Vector2(5.2, 73.6), Vector2(13.2, 80.4)]
+## Small caps between the big ones (deep_everfree.gd _jars) and out to the kits. Her jump at a sprint is
+## 6.7 m and the big caps stand 4 apart, so a jump went clean over the next one: run them instead, but
+## they are narrow, and a slow step falls between.
+const STEPS: Array[Vector2] = [Vector2(7.4, 70.1), Vector2(10.2, 72.75), Vector2(11.1, 75.75), Vector2(9.0, 79.1), Vector2(6.7, 82.4),
+	Vector2(13.5, 74.75), Vector2(6.9, 72.6), Vector2(11.8, 79.0)]
+const STEP_SIZE := 0.6
+## The bog's floor, no deeper than this: from it she can always hop back on to a cap.
+const WADE := -0.75
+const PICK := 2.4
 const KIT_FUR: Array[Color] = [Color(0.72, 0.46, 0.26), Color(0.46, 0.34, 0.3), Color(0.95, 0.86, 0.7)]
 ## How far along the way Angel stops for them: the near shore.
 const BOG_S := 74.5
@@ -150,6 +164,9 @@ func pieces() -> Array[Callable]:
 	out.append(_lay_leaves)
 	for i in KITS.size():
 		out.append(_lay_kit.bind(i))
+	for i in STEPS.size():
+		out.append(_lay_step.bind(i))
+	out.append(_lay_shallows)
 	out.append(func() -> void:
 		_laid = true
 		if found():
@@ -168,10 +185,26 @@ func _lay_wolf(at: Vector2, seed_: int, into: Array[Node3D]) -> void:
 	add_child(w)
 	w.setup(player, floor_at, deep.call("at", at.x, at.y), 100 + seed_)
 	w.caught.connect(_caught.bind(w))
+	if into == wolves:
+		w.stirred.connect(_teach.bind(0, "Shh. It hears you. Hold %s to walk softly, or stand still."))
+		w.rose.connect(_teach.bind(1, "Stand still. It can't see you."))
 	w.hears = not found() and into == wolves
 	if into == _pack:
 		w.steer = _over_the_bridge
 	into.append(w)
+
+
+## Said once each, the first time it matters.
+var _taught := [false, false, false]
+func _teach(i: int, words: String) -> void:
+	if _taught[i] or found() or not bool(deep.get("inside")):
+		return
+	_taught[i] = true
+	if words.contains("%s"):
+		words = words % InputDeviceScript.hint(&"sneak")
+	var hud := ranch.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("toast_now"):
+		hud.call("toast_now", words)
 
 
 func _lay_leaves() -> void:
@@ -194,8 +227,69 @@ func _lay_kit(i: int) -> void:
 	var o: Vector3 = deep.get("o")
 	pad.global_position = Vector3(o.x + KITS[i].x, o.y + float(deep.get("BOG_WATER")) - 0.1, o.z + KITS[i].y)
 	deep.call("_solid", pad, LayersScript.TERRAIN)
-	b.global_position = pad.global_position + Vector3(0, 0.22, 0)
+	b.global_position = pad.global_position + Vector3(0, 0.5, 0)
 	b.visible = not found()
+	if found():
+		return
+	# A small warm light on it, to be seen from the shore.
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.86, 0.5)
+	l.omni_range = 4.5
+	l.light_energy = 1.8
+	l.shadow_enabled = false
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 40.0
+	l.distance_fade_length = 10.0
+	add_child(l)
+	l.global_position = b.global_position + Vector3(0, 1.3, 0)
+	b.set_meta(&"light", l)
+
+
+func _lay_step(i: int) -> void:
+	var pad := GameProps.make(&"ef_pad")
+	add_child(pad)
+	pad.scale = Vector3(STEP_SIZE, 1.0, STEP_SIZE)
+	var o: Vector3 = deep.get("o")
+	pad.global_position = Vector3(o.x + STEPS[i].x, o.y + float(deep.get("BOG_WATER")) - 0.13, o.z + STEPS[i].y)
+	pad.rotation.y = i * 1.1
+	deep.call("_solid", pad, LayersScript.TERRAIN)
+
+
+## Under the water, out of sight: a floor she can hop out from.
+func _lay_shallows() -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = LayersScript.TERRAIN
+	b.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.radius = 9.0
+	c.height = 1.0
+	cs.shape = c
+	b.add_child(cs)
+	add_child(b)
+	var o: Vector3 = deep.get("o")
+	var bog: Vector3 = deep.get("BOG")
+	b.global_position = Vector3(o.x + bog.x, o.y + WADE - 0.5, o.z + bog.y)
+
+
+## The ones still out there look at you, and hop, and their bells go, one after another.
+var _hop_t := 0.0
+func _call_kits(delta: float, p: Vector3) -> void:
+	_hop_t += delta
+	for i in _kits.size():
+		var b := _kits[i]
+		if not is_instance_valid(b) or b.has_meta(&"with"):
+			continue
+		var y := (deep.get("o") as Vector3).y + float(deep.get("BOG_WATER")) + 0.4
+		var d := p - b.global_position
+		if Vector2(d.x, d.z).length() > 40.0:
+			continue
+		b.rotation.y = lerp_angle(b.rotation.y, atan2(-d.x, -d.z), clampf(delta * 5.0, 0.0, 1.0))
+		var u := fposmod(_hop_t + 0.9 * i, 2.7)
+		if u < delta:
+			_snd("strays/jingle", b.global_position, 2.0)
+		# Two hops, then a rest.
+		b.global_position.y = y + (absf(sin(PI * u / 0.38)) * 0.42 if u < 0.76 else 0.0)
 
 
 ## The floor for anything of ours: the ground, or the boards over the gorge.
@@ -323,13 +417,25 @@ func _process(delta: float) -> void:
 	_listen(q, p.y - o.y)
 	if not found():
 		_bridge_run(q)
+		_call_kits(delta, p)
 		for i in _kits.size():
-			if not _kits[i].has_meta(&"with") and Vector2(KITS[i].x - q.x, KITS[i].y - q.y).length() < 2.0:
+			if not _kits[i].has_meta(&"with") and Vector2(KITS[i].x - q.x, KITS[i].y - q.y).length() < PICK:
 				_kits[i].set_meta(&"with", true)
+				var l := _kits[i].get_meta(&"light", null) as Node
+				if l != null:
+					l.queue_free()
+					_kits[i].remove_meta(&"light")
 				_line.append({"n": _kits[i], "beat": 0.0})
 				_snd("strays/jingle", _kits[i].global_position, 0.0)
 		if q.y > HALL.y and absf(q.x - HALL.x) < 9.0 and player.is_on_floor() and not Cinematic.is_playing():
 			_find_her()
+
+
+static func on_leaves(q: Vector2) -> bool:
+	for l in LEAVES:
+		if l.distance_squared_to(q) < 0.8:
+			return true
+	return false
 
 
 var _crunch := 0.0
@@ -338,14 +444,11 @@ func _listen(q: Vector2, y: float) -> void:
 	var under := 0.0
 	var moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.3 and player.is_on_floor()
 	if q.y > 32.0 and q.y < 57.0:
-		for l in LEAVES:
-			if l.distance_squared_to(q) < 0.8:
-				under = 0.95
-				break
+		under = LOUD if on_leaves(q) else 0.0
 	elif q.distance_to(Vector2(10, 77)) < 11.0:
 		# On a pad or a cap, dry; in the water, not.
 		if y < float(deep.get("BOG_WATER")) - 0.05:
-			under = 0.9
+			under = LOUD
 		elif q.distance_to(Vector2(10, 77)) < 9.0:
 			under = -1.0
 	WolfScript.underhoof = under
@@ -393,6 +496,9 @@ func _they_come() -> void:
 	for i in _pack.size():
 		_pack[i].call("reset")
 		_pack[i].set_physics_process(false)
+	for w in wolves:
+		if is_instance_valid(w):
+			w.call("settle")
 	var o: Vector3 = deep.get("o")
 	var p := player.global_position
 	var tw := create_tween()
@@ -408,7 +514,8 @@ func _they_come() -> void:
 	_busy = false
 	for i in _pack.size():
 		_pack[i].set_physics_process(true)
-		_pack[i].call("hunt", [0.98, 0.94, 1.03][i])
+		_pack[i].call("hunt", PACES[i])
+	_teach(2, "Run!")
 	# And he runs.
 	_s = maxf(_s, _s_at(p.z - o.z + 5.0))
 
@@ -603,6 +710,7 @@ func _find_her() -> void:
 	_busy = true
 	var cx := HALL.x
 	her = StageActor.spawn(self, HER, _at(cx, 166.2, 0.12))
+	her.add_to_group(&"can_win")  # actors/player/catch_mark.gd
 	her.face(_at(cx, 150.0))
 	FluttershyHi._trim_lashes(her)
 	her.express(&"worried", 0.0)
@@ -704,6 +812,14 @@ func _find_her() -> void:
 			"call": func() -> void:
 				her.express(&"shy", 0.3)
 				after.call(0.3, func() -> void: say.call("tell", "You won't tell anypony?"))},
+		# What happens now (owner 2026-12-24: "not immediately clear what to do after").
+		{"time": 4.6, "fov": 34.0, "dof": "look", "ease": "hold",
+			"setup": func() -> Dictionary:
+				var f: Vector3 = face.call()
+				return {"from": f + Vector3(-0.6, 0.05, -2.5), "look": f + up * 0.08},
+			"call": func() -> void:
+				her.express(&"happy", 0.3)
+				after.call(0.3, func() -> void: say.call("home", "I'll be at my trees tomorrow. If it's quiet."))},
 	]
 	if angel != null:
 		angel.global_position = _at(cx - 1.5, 165.4, 0.12)
@@ -730,7 +846,23 @@ func _find_her() -> void:
 	_story().call("set_flag", FOUND)
 	_safe()
 	_line.clear()
+	await _walk_out()
 	_busy = false
+
+
+## Out by the roots again, with the valley in front of you: it is a long way back through a wood with nothing left
+## to do in it.
+func _walk_out() -> void:
+	await ranch.call("_palace_fade_to", 1.0, 0.4)
+	if bool(deep.get("inside")):
+		deep.call("_cross", -(deep.get("AWAY") as Vector3), false)
+	var out: Vector3 = deep.get("MOUTH") + Vector3(0, 0, -7.0)
+	out.y = float(deep.call("ground", out.x, out.z)) + 0.1
+	ranch.call("_place_player", out, 0.0)
+	await get_tree().create_timer(0.35).timeout
+	await ranch.call("_palace_fade_to", 0.0, 0.6)
+	_snd("strays/jingle", out, -2.0)
+	ranch.call("_toast", "Fluttershy comes home tomorrow")
 
 
 var _lit := false

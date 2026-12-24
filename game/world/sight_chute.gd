@@ -7,7 +7,6 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const Paper := preload("res://world/mail_paper.gd")
-const RecitalScript := preload("res://world/recital.gd")
 
 const WAY: Array[Vector3] = [Vector3(0, 0, 0), Vector3(0, -2.6, 9), Vector3(4, -6.4, 18), Vector3(12, -9.6, 24), Vector3(21, -12.6, 22),
 	Vector3(26, -15.8, 13), Vector3(22, -19.4, 4), Vector3(12, -22.6, 1), Vector3(3, -25.6, 7), Vector3(0, -29.0, 17), Vector3(3, -32.6, 27),
@@ -92,8 +91,8 @@ func build() -> void:
 	rng.seed = 4
 	for i in 46:
 		var f := frame_at(rng.randf() * length())
-		var c: Array = RecitalScript.COLORS.values()[rng.randi() % RecitalScript.COLORS.size()]
-		var e := Paper.envelope(c, rng.randf() < 0.5)
+		var thanks := rng.randf() < 0.5
+		var e := Paper.envelope(Paper.some(i, thanks), thanks)
 		add_child(e)
 		var out := rng.randf_range(-1.0, 1.0)
 		e.position = f * Vector3(signf(out) * (3.4 + 5.0 * absf(out)), rng.randf_range(-2.0, 5.0), 0)
@@ -275,7 +274,7 @@ static func _fall(d: float) -> float:
 
 func _land(e: Dictionary, on: Node3D) -> void:
 	mode.snd("sight/stamp.wav", on.global_position, 1.0, 1.0)
-	var mark := Paper.envelope(Paper.DERPY if on == her else RecitalScript.COLORS.values()[hits % RecitalScript.COLORS.size()], true)
+	var mark := Paper.envelope(Paper.DERPY if on == her else Paper.some(hits, true), true)
 	if on == her:
 		on.squash(Vector3.UP, 0.4, 0.5)
 		her.express(&"dazed_goofy" if _her_stuck.size() % 2 == 0 else &"laugh", 0.05)

@@ -26,7 +26,8 @@ const FACES := {
 	&"laugh": {&"CloseEyes": 1.0, &"HappyEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.36, &"DelightBrows": 1.0},
 	&"deadpan": {&"LidLowerer": 1.0, &"CloseEyes": 0.28, &"MouthPuckerer": 0.2},
 	&"deadpan_warm": {&"LidLowerer": 1.0, &"CloseEyes": 0.24, &"MouthSmirk": 0.3},
-	&"gasp": {&"JawOpen": 0.6, &"MouthO": 1.0, &"SurpriseBrows": 1.0},
+	# (Owner 2026-12-24, Derpy: "hilariously bad looks like scream". It was JawOpen 0.6, MouthO 1.)
+	&"gasp": {&"JawOpen": 0.2, &"MouthO": 0.6, &"SurpriseBrows": 1.0},
 	&"worried": {&"MouthWorry": 1.0, &"ConcernBrows": 1.0},
 	&"sad": {&"Sad": 1.0, &"MouthFrown": 0.8, &"SadBrows": 1.0, &"LidLowerer": 0.3},
 	&"wince": {&"CloseEyes": 1.0, &"Angry": 0.6, &"MouthStretch": 0.9, &"FrownBrows": 0.7},

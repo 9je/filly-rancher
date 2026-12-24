@@ -80,9 +80,9 @@ func test_a_pony_who_already_had_her_mark_is_not_reported() -> void:
 
 
 func test_no_drifters_says_how_the_loop_starts() -> void:
-	assert_string_contains(MorningCardScript.footer_text([]), "Catch one and pen her")
+	assert_string_contains(MorningCardScript.footer_text([]), "Bring one home")
 	var growing := [{"kind": &"growing", "name": "A", "from": 0.1, "to": 0.4}]
-	assert_string_contains(MorningCardScript.footer_text(growing), "grow while you sleep")
+	assert_string_contains(MorningCardScript.footer_text(growing), "while you sleep")
 
 
 func test_sleeping_queues_the_card_for_after_the_fade() -> void:
@@ -99,9 +99,9 @@ func test_the_sleep_prompt_says_what_the_night_grows() -> void:
 	var act := I.candidate(I.Kind.SLEEP, 1.0, "dawn")
 	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn", "nothing to grow, nothing promised")
 	act["growing"] = 3
-	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (3 Drifters grow)")
+	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (3 ponies grow)")
 	act["growing"] = 1
-	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (1 Drifter grows)")
+	assert_eq(I.prompt_for(act, "E"), "E: sleep till dawn (1 pony grows)")
 
 
 ## Click-through 2026-12-10: the card pauses the world, so it has to keep listening.

@@ -21,7 +21,7 @@ nodes = Array[Dictionary]([{
 "next": "three"
 }, {
 "id": "three",
-"text": "The meadows are full of Drifters. Lost little ponies, blank flanks, sweet heads. They just need somepony!",
+"text": "The meadows are full of lost little ponies, blank flanks, sweet heads. They just need somepony!",
 "who": "marigold",
 "mood": "happy",
 "anim": "nod",
@@ -34,7 +34,7 @@ nodes = Array[Dictionary]([{
 }]
 }, {
 "id": "lost",
-"text": "Forgetful, that's all! I was a Drifter once. Now look: a sash! Walk softly, stay close. One's by the gate!",
+"text": "Forgetful, that's all! I was lost once. Now look: a sash! Walk softly, stay close. One's by the gate!",
 "who": "marigold",
 "mood": "happy",
 "flag": "has_scoop",

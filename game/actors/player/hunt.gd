@@ -22,6 +22,7 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const TrustRingScript := preload("res://actors/player/trust_ring.gd")
 const EncountersScript := preload("res://actors/player/encounters.gd")
 const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
+const CatchMarkScript := preload("res://actors/player/catch_mark.gd")
 
 signal won_over(pony: Node3D, instance: PonyInstance)
 signal spooked(pony: Node3D)
@@ -47,6 +48,8 @@ const RACE_WINDUP := 0.75
 const RACE_COOLDOWN := 2.5
 
 var ring: TrustRing
+## The hearts over everypony who can come home with you (actors/player/catch_mark.gd).
+var marks: CatchMarkScript
 ## The personality scenes (docs/ENCOUNTERS.md); ponies they handle skip the trust rules.
 var encounters: Encounters
 ## The canon ponies' staged scenes (actors/player/canon_scenes.gd): walk up, her scene plays.
@@ -61,6 +64,9 @@ var _full_said := false
 func _ready() -> void:
 	ring = TrustRingScript.new()
 	add_child(ring)
+	marks = CatchMarkScript.new()
+	marks.name = "Hearts"
+	add_child(marks)
 	encounters = EncountersScript.new()
 	encounters.name = "Encounters"
 	add_child(encounters)
@@ -109,10 +115,16 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	if not enabled or player == null or not is_instance_valid(player) or not ponies.is_valid():
 		ring.hide_ring()
+		marks.hide_all()
 		return
 	if bool(player.get(&"hop_blocked")) or (canon != null and canon.busy):
 		ring.hide_ring()
+		marks.hide_all()
 		return
+	if Cinematic.is_playing():
+		marks.hide_all()
+	else:
+		marks.follow(player, winnable, delta)
 	var on_floor: bool = player.is_on_floor() if player is CharacterBody3D else true
 	var vel: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
 	var hopped := _was_on_floor and not on_floor and vel.y > 1.5
@@ -164,6 +176,8 @@ func tick(base: Dictionary, delta: float) -> void:
 			# days_film.gd, 2026-12-22).
 			if encounters != null:
 				encounters.player = player
+				if encounters.resting(pony, dist):
+					continue
 				if dist < 14.0 and not encounters.live_others(pony).is_empty() and not encounters._may_begin(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta):
 					continue
 			canon.tick(pony, dist)
@@ -276,6 +290,17 @@ func _spook_hint(temper: int) -> void:
 		return
 	_spook_hints_said[temper] = n + 1
 	say.call(String(SPOOK_HINTS.get(temper, SPOOK_HINTS[TrustRulesScript.Temper.DEFAULT])))
+
+
+## Everypony you could win right now: the wild ones, and whoever a story here is about.
+func winnable() -> Array:
+	var out := []
+	for p: Variant in ponies.call():
+		var pony := Alive.or_null(p) as Node3D
+		if pony != null and _huntable(pony):
+			out.append(pony)
+	out.append_array(get_tree().get_nodes_in_group(CatchMarkScript.GROUP))
+	return out
 
 
 func _huntable(pony: Node3D) -> bool:

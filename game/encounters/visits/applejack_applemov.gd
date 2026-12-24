@@ -84,6 +84,10 @@ static func _eaten(s: VisitSet, t: float) -> void:
 		mm.visible_instance_count = 1 + int((low - 1) * (1.0 - (t - 0.7) / 0.3))
 
 
+static func asks(world: Node) -> StringName:
+	return &"twilight" if world.has_method("_owned_named_ids") and &"twilight" in (world.call("_owned_named_ids") as Array) else &"carrottop"
+
+
 static func dress(s: VisitSet) -> void:
 	_pile(s, 0.95, 1.5)
 	s.hold(HER.x, HER.y, s.side)
@@ -141,7 +145,11 @@ static func run(s: VisitSet, player: Node3D) -> void:
 						Kit.sfx(world, "apple_crunch", -7.0, randf_range(0.92, 1.08))
 						aj.acting.say(0.6)))
 			tw.tween_interval(gap)
-	var y_pile := aj.rotation.y
+	# At the pile, whichever way she had been turned.
+	var to_pile := s.at(PILE.x, PILE.y) - s.at(HER.x, HER.y)
+	var y_was := aj.rotation.y
+	var y_pile := y_was + wrapf(atan2(-to_pile.x, -to_pile.z) - y_was, -PI, PI)
+	aj.rotation.y = y_pile
 	var to_gate := s.at(CARROT.x, CARROT.y) - aj.global_position
 	var y_gate := y_pile + wrapf(atan2(-to_gate.x, -to_gate.z) - y_pile, -PI, PI)
 	hd.set("pitch", 0.0)
@@ -149,10 +157,11 @@ static func run(s: VisitSet, player: Node3D) -> void:
 	aj.rotation.y = y_gate
 	var turned := aj.face_point()
 	aj.rotation.y = y_pile
-	# CARROT TOP, on her way past.
+	# TWILIGHT, if she lives here (it is her voice, and owner 2026-12-24: "twilight wasn't the one to talk to
+	# her even though we had her"); if not, Carrot Top on her way past.
 	var c_at := s.at(CARROT.x, CARROT.y)
 	var c_from := s.floor_at(6.2, 1.3)
-	var ct := StageActor.spawn(world, &"carrottop", c_at)
+	var ct := StageActor.spawn(world, asks(world), c_at)
 	fx.append(ct)
 	ct.face(aj.global_position)
 	var ct_face := ct.face_point()
@@ -189,8 +198,12 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		tw.tween_interval(secs)
 		tw.tween_callback(f)
 
+	if absf(y_pile - y_was) > 0.02:
+		aj.rotation.y = y_was
+		aj.create_tween().tween_property(aj, "rotation:y", y_pile, 0.35)
 	munch.call(2, 1.5, 0.3)
 	eat["call"] = func() -> void:
+		aj.rotation.y = y_pile
 		munch.call(2, 1.3, 0.1)
 	what["call"] = func() -> void:
 		ct.visible = true

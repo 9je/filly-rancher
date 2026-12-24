@@ -14,7 +14,7 @@ THE RIG IS THE NODE TREE. Every moving part is its own top-level object with its
 its pivot and NO rest rotation, so game code can set rotation absolutely and zero means rest:
   chicken: Body, Head (neck pivot), Tail, WingL, WingR (shoulders), LegL, LegR (hips)
   bird:    Body, Head (neck pivot), Tail (rump pivot), WingL, WingR (shoulders)
-  bunny:   Body, Head (neck pivot), EarL, EarR (ear roots)
+  bunny:   Body, Head (neck pivot; LidsHalf, LidsShut under it, hidden in game), EarL, EarR (ear roots), FootR (heel)
 Every critter faces Blender +Y (Godot -Z) with its feet at the origin.
 
 Colour roles are material names (m_<role>); critters.gd retints m_body / m_belly / m_wing /
@@ -45,7 +45,7 @@ PALETTE = {
     "comb": (0.85, 0.06, 0.06), "beak": (1.0, 0.62, 0.08), "leg": (1.0, 0.55, 0.08),
     "eye": (0.02, 0.02, 0.05), "glint": (1.0, 1.0, 1.0),
     "fur": (0.92, 0.92, 0.95), "fur_shade": (0.9, 0.9, 0.95), "pink": (1.0, 0.5, 0.62),
-    "nose": (1.0, 0.36, 0.5), "iris": (0.04, 0.1, 0.3), "tooth": (1.0, 1.0, 1.0),
+    "nose": (1.0, 0.36, 0.5), "iris": (0.03, 0.26, 0.34), "fur_tip": (0.42, 0.36, 0.36), "tooth": (1.0, 1.0, 1.0),
     # The coop.
     "coop_red": (0.62, 0.1, 0.07), "coop_red_dark": (0.42, 0.06, 0.05), "trim": (0.95, 0.93, 0.86),
     "roof": (0.36, 0.22, 0.14), "roof_dark": (0.24, 0.14, 0.09), "wood": (0.55, 0.34, 0.18),
@@ -526,66 +526,331 @@ def bird():
     export("critter_bird")
 
 
+# --- the gull ------------------------------------------------------------------------------
+
+@prop("critter_gull")
+def gull():
+    """A herring gull in the show's style (owner 2026-12-24: the old one was two boards on a ball). Feet at
+    the origin, .62 long, 1.75 across. Parts: Body, Head, Tail, ArmL/R (shoulder to wrist), HandL/R (wrist
+    to tip: world/gull.gd hangs each on its arm), FoldL/R (the shut wing, for standing), LegL, LegR."""
+    PALETTE.update({"body": (0.95, 0.95, 0.96), "belly": (1.0, 1.0, 1.0), "wing": (0.20, 0.25, 0.33), "tail": (0.95, 0.95, 0.96),
+                    "tip": (0.035, 0.035, 0.05), "beak": (1.0, 0.60, 0.05), "spot": (0.85, 0.08, 0.05), "leg": (0.95, 0.42, 0.42)})
+    body = meta("Body", [
+        ((0, 0.03, 0.27), 0.125, (0.92, 1.35, 0.95)),
+        ((0, 0.11, 0.285), 0.105),
+        ((0, -0.13, 0.285), 0.085, (0.9, 1.5, 0.8)),
+        ((0, 0.16, 0.35), 0.075),
+    ], "body", res=0.006, faces=900, zones=(["wing"], lambda c, n: "wing" if n.z > 0.45 and -0.2 < c.y < 0.1 else None))
+    hc, hr = Vector((0, 0.2, 0.455)), 0.098
+    head = meta("Head_skin", [(tuple(hc), hr, (0.95, 1.06, 1.0)), ((0, 0.17, 0.37), 0.07)], "body", res=0.005, faces=700)
+    tip = hc.y + hr
+    bill = [cone("b1", 0.031, 0.024, 0.085, (0, tip + 0.028, hc.z - 0.018), "beak", rot=(math.radians(-92), 0, 0), verts=14),
+            cone("b2", 0.0245, 0.004, 0.05, (0, tip + 0.09, hc.z - 0.027), "beak", rot=(math.radians(-112), 0, 0), verts=14),
+            ball("b3", 0.0125, (0, tip + 0.062, hc.z - 0.040), "spot", scale=(1.3, 1, 0.7), subdiv=1)]
+    eyes = []
+    for sd in (-1, 1):
+        eyes += eye("eye%d" % sd, head, hc, (sd * 0.72, 0.66, 0.2), 0.021, 0.029)
+    head = join([head] + bill + eyes, "Head")
+    pivot(head, (0, 0.14, 0.34))
+    tail = join([feather("tf%d" % i, (0, -0.2, 0.295), 0.19 - abs(yaw) * 0.05, 0.034, "tail", yaw=yaw * 0.8, pitch=math.radians(88), curl=0.0, thick=0.18)
+                 for i, yaw in enumerate((-0.55, -0.28, 0.0, 0.28, 0.55))], "Tail")
+    pivot(tail, (0, -0.2, 0.295))
+    # Wings, right side (+x here): along the span x, the front edge, the back edge, height, thickness.
+    def blade(name, rows, spans, keyf):
+        me = bpy.data.meshes.new(name); bm = bmesh.new(); rings = []
+        N = 7
+        for x in spans:
+            k = next(i for i in range(len(rows) - 1) if x <= rows[i + 1][0] + 1e-6)
+            a, b = rows[k], rows[k + 1]
+            t = (x - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t)
+            _, le, te, z, th = [a[i] + (b[i] - a[i]) * t for i in range(5)]
+            ring = []
+            for side in (1, -1):
+                for i in range(N) if side > 0 else range(N - 2, 0, -1):
+                    u = i / (N - 1)
+                    y = le + (te - le) * u
+                    prof = th * (4 * u * (1 - u)) ** 0.5 * (1.0 - 0.55 * u)
+                    camber = 0.10 * (le - te) * (4 * u * (1 - u)) * 0.6
+                    ring.append(bm.verts.new((x, y, z + camber + side * prof)))
+            rings.append(ring)
+        n = len(rings[0])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(rings[0]); bm.faces.new(rings[-1][::-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        paint(o, "wing"); zone(o, ["belly", "tip"], keyf); return smooth(o)
+    Z = 0.335
+    top = lambda c, n: "belly" if n.z < 0.05 or c.y < -0.105 else None
+    arm = blade("ArmR", [(0.05, 0.115, -0.125, Z, .026), (0.18, 0.15, -0.135, Z + .012, .024), (0.42, 0.185, -0.10, Z + .02, .019)],
+                [0.05 + 0.37 * i / 8 for i in range(9)], top)
+    pivot(arm, (0.085, 0.04, Z))
+    def hand_key(c, n):
+        if c.x > 0.70:
+            return "belly" if 0.775 < c.x < 0.80 and c.y > -0.12 else "tip"
+        return "belly" if n.z < 0.05 or c.y < -0.095 + (c.x - .42) * -.1 else None
+    hand = blade("HandR", [(0.40, 0.183, -0.102, Z + .02, .019), (0.56, 0.165, -0.115, Z + .02, .015), (0.72, 0.06, -0.165, Z + .014, .010), (0.83, -0.06, -0.20, Z + .006, .006), (0.885, -0.16, -0.205, Z, .003)],
+                 [0.40 + 0.485 * i / 20 for i in range(21)], hand_key)
+    pivot(hand, (0.41, 0.06, Z + .02))
+    fold = meta("FoldR", [((0, 0.0, 0.0), 0.085, (0.3, 1.35, 0.85)), ((0, -0.1, 0.0), 0.075, (0.28, 1.5, 0.7)), ((0.0, -0.2, 0.012), 0.045, (0.28, 1.6, 0.6))],
+                "wing", res=0.006, faces=260, zones=(["belly", "tip"], lambda c, n: "tip" if c.y < -0.185 else None))
+    tipf = [feather("pf%d" % i, (0, -0.19 - i * 0.012, 0.014 - i * 0.012), 0.17 - i * 0.03, 0.022, "tip", pitch=math.radians(86), curl=0.0, thick=0.2) for i in range(2)]
+    fold = join([fold] + tipf, "FoldR")
+    place(fold, (math.radians(-4), math.radians(-14), math.radians(4)), (0.108, 0.045, 0.315))
+    pivot(fold, (0.1, 0.05, 0.33))
+    x = 0.05
+    leg = [rod("shin", (x, 0.02, 0.19), (x, 0.015, 0.012), 0.0125, "leg", r2=0.0095)]
+    web = bpy.data.meshes.new("web"); bm = bmesh.new()
+    v = [bm.verts.new(p) for p in ((x, 0.0, 0.016), (x - 0.045, 0.085, 0.006), (x, 0.105, 0.006), (x + 0.045, 0.085, 0.006))]
+    lo = [bm.verts.new((p.co.x, p.co.y, 0.0)) for p in v]
+    bm.faces.new(v); bm.faces.new(lo[::-1])
+    for i in range(4):
+        bm.faces.new((v[i], lo[i], lo[(i + 1) % 4], v[(i + 1) % 4]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(web)
+    wo = bpy.data.objects.new("web", web); bpy.context.collection.objects.link(wo); paint(wo, "leg")
+    leg = join(leg + [wo], "LegR")
+    pivot(leg, (x, 0.02, 0.185))
+    for o, nm in ((arm, "ArmL"), (hand, "HandL"), (fold, "FoldL"), (leg, "LegL")):
+        mirror_x(o, nm)
+    export("critter_gull")
+
+
 # --- the bunny -----------------------------------------------------------------------------
+
+def _soft_union(elems, k):
+    """Distance to a soft union of ellipsoids [(centre, radii)], blended over `k` meters."""
+    def dist(p):
+        d = None
+        for c, r in elems:
+            q = Vector(((p.x - c[0]) / r[0], (p.y - c[1]) / r[1], (p.z - c[2]) / r[2]))
+            g = Vector((q.x / r[0], q.y / r[1], q.z / r[2])).length
+            l = q.length
+            e = l * (l - 1.0) / g if g > 1e-9 else -min(r)
+            if d is None:
+                d = e
+            else:
+                h = max(k - abs(d - e), 0.0) / k
+                d = min(d, e) - h * h * k * 0.25
+        return d
+    return dist
+
+
+def _skin(dist, centre, direction, reach=0.4):
+    """The outermost point of the form along a ray from `centre`, and the normal there."""
+    c, d = Vector(centre), Vector(direction).normalized()
+    a, b = 0.0, reach
+    n = 48
+    for i in range(n, -1, -1):
+        if dist(c + d * (reach * i / n)) < 0.0:
+            a, b = reach * i / n, reach * (i + 1) / n
+            break
+    for _ in range(22):
+        m = (a + b) * 0.5
+        if dist(c + d * m) < 0.0:
+            a = m
+        else:
+            b = m
+    p = c + d * a
+    h = 0.0015
+    nrm = Vector((dist(p + Vector((h, 0, 0))) - dist(p - Vector((h, 0, 0))),
+                  dist(p + Vector((0, h, 0))) - dist(p - Vector((0, h, 0))),
+                  dist(p + Vector((0, 0, h))) - dist(p - Vector((0, 0, h)))))
+    return p, nrm.normalized()
+
+
+def _mesh(name, verts, faces, keys, face_keys):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    for k in keys:
+        me.materials.append(mat(k))
+    for f, k in zip(me.polygons, face_keys):
+        f.material_index = keys.index(k)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    return smooth(o)
+
+
+def form(name, elems, color, centre, segs=24, rings=14, k=0.05, tip=None):
+    """ONE CLEAN SKIN over a soft union of ellipsoids: a globe's grid drawn in onto it from
+    `centre`, so the shading runs smooth over cheeks and haunches (metaballs decimated to a game
+    budget left lumps and facets). `tip`: (key, z) recolors what is above z."""
+    dist = _soft_union(elems, k)
+    verts = [_skin(dist, centre, (0, 0, 1))[0]]
+    for i in range(1, rings):
+        th = math.pi * i / rings
+        for j in range(segs):
+            ph = 2 * math.pi * j / segs
+            verts.append(_skin(dist, centre, (math.sin(th) * math.sin(ph), math.sin(th) * math.cos(ph), math.cos(th)))[0])
+    verts.append(_skin(dist, centre, (0, 0, -1))[0])
+    faces = []
+    for j in range(segs):
+        n = (j + 1) % segs
+        faces.append((0, 1 + n, 1 + j))
+        for i in range(rings - 2):
+            a, b = 1 + i * segs, 1 + (i + 1) * segs
+            faces.append((a + j, a + n, b + n, b + j))
+        a = 1 + (rings - 2) * segs
+        faces.append((len(verts) - 1, a + j, a + n))
+    keys = [color] + ([tip[0]] if tip else [])
+    fk = [tip[0] if tip and sum(verts[v].z for v in f) / len(f) > tip[1] else color for f in faces]
+    return _mesh(name, verts, faces, keys, fk)
+
+
+def decal(name, dist, centre, az, el, w, h, rows, lift=0.0008, dome=0.0, segs=20, cut=None, tilt=0.0):
+    """AN OVAL LAID ON THE SKIN: rings from its middle out, each vertex on the skin itself and
+    lifted `lift` (and `dome` more in the middle). `rows`: [(ring radius 0..1, color inside it)].
+    An eye is ONE of these, its pupil and iris rings of the same mesh, so no part of it can cut
+    through or hide another from any side (owner 2026-12-24: "one pupil is ... missing"). `w`, `h`: half
+    sizes as angles from `centre` (radians). `cut`: only the part above this height (-1..1), a lid."""
+    def at(x, y):
+        x, y = x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt)
+        a, e = az + x * w, el + y * h
+        p, n = _skin(dist, centre, (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))
+        return p + n * (lift + dome * max(0.0, 1.0 - x * x - y * y))
+    verts, faces, fk = [], [], []
+    if cut is None:
+        verts.append(at(0, 0))
+        for i, (r, key) in enumerate(rows):
+            for j in range(segs):
+                t = 2 * math.pi * j / segs
+                verts.append(at(math.sin(t) * r, math.cos(t) * r))
+            for j in range(segs):
+                n = (j + 1) % segs
+                if i == 0:
+                    faces.append((0, 1 + j, 1 + n))
+                else:
+                    a, b = 1 + (i - 1) * segs, 1 + i * segs
+                    faces.append((a + j, b + j, b + n, a + n))
+                fk.append(key)
+    else:
+        # A lid: rows of points from its lower edge up to the oval's top.
+        m = 5
+        for i in range(m + 1):
+            y = cut + (1.0 - cut) * i / m
+            half = math.sqrt(max(0.0, 1.0 - y * y))
+            for j in range(segs + 1):
+                verts.append(at(half * (2.0 * j / segs - 1.0), y))
+        for i in range(m):
+            for j in range(segs):
+                a, b = i * (segs + 1) + j, (i + 1) * (segs + 1) + j
+                faces.append((a, a + 1, b + 1, b))
+                fk.append(rows[0][1] if i > 0 else rows[-1][1])
+    keys = list(dict.fromkeys(fk))
+    o = _mesh(name, verts, faces, keys, fk)
+    # Facing out of the head.
+    o.data.update()
+    s = sum((f.normal.dot(f.center - Vector(centre)) for f in o.data.polygons))
+    if s < 0:
+        o.data.flip_normals()
+    return o
+
 
 @prop("critter_bunny")
 def bunny():
-    """Angel Bunny's kind: a round white bunny sitting up, big feet, a cotton tail, a big round
-    head with full cheeks, big dark-blue eyes with a glint, a pink nose, two little front
-    teeth, and long ears with pink insides (separate: they lie back and pop up)."""
-    body = meta("Body", [
-        ((0, -0.03, 0.11), 0.13, (1.0, 1.05, 0.9)),     # haunches
-        ((0, 0.03, 0.17), 0.1, (0.9, 0.9, 1.1)),        # chest
-        ((0, 0.01, 0.25), 0.07),                        # neck root
-        ((0.075, -0.04, 0.09), 0.07, (0.8, 1.2, 0.95)),  # thighs
-        ((-0.075, -0.04, 0.09), 0.07, (0.8, 1.2, 0.95)),
-        ((0.07, 0.04, 0.022), 0.04, (0.8, 2.0, 0.55)),  # hind feet
-        ((-0.07, 0.04, 0.022), 0.04, (0.8, 2.0, 0.55)),
-        ((0.035, 0.1, 0.03), 0.028, (0.9, 1.3, 0.8)),   # front paws
-        ((-0.035, 0.1, 0.03), 0.028, (0.9, 1.3, 0.8)),
-        ((0.03, 0.08, 0.08), 0.026, (0.8, 0.8, 1.6)),   # forelegs
-        ((-0.03, 0.08, 0.08), 0.026, (0.8, 0.8, 1.6)),
-    ], "fur", res=0.01)
-    tail = meta("cottontail", [((0, -0.16, 0.1), 0.045), ((0.015, -0.17, 0.115), 0.03), ((-0.015, -0.17, 0.09), 0.03)],
-                "fur", res=0.006, faces=500)
-    body = join([body, tail], "Body")
-    hc, hr = Vector((0, 0.05, 0.33)), 0.1
-    head = meta("Head_skin", [
-        (tuple(hc), hr, (1.0, 0.95, 0.92)),
-        ((0.045, 0.09, 0.285), 0.048),    # cheeks, low under the eyes
-        ((-0.045, 0.09, 0.285), 0.048),
-        ((0, 0.13, 0.305), 0.04),         # muzzle
-        ((0, 0.01, 0.26), 0.07),          # neck into the body
-    ], "fur", res=0.008)
-    nose = ball("nose", 1.0, (0, 0.165, 0.318), "nose", scale=(0.014, 0.01, 0.01), subdiv=2)
-    teeth = [box("tooth%d" % s, (0.009, 0.004, 0.013), (s * 0.0052, 0.162, 0.282), "tooth", bevel=0.0015)
-             for s in (-1, 1)]
-    eyes = []
+    """The valley's bunny, a design of our own: a pear of a body with full haunches, a wide round
+    head with low cheeks, big blue-green eyes (rim, iris, pupil, two lights), a small nose and
+    mouth, long ears darker at the tips with pink insides, a cotton tail. One hind foot is its
+    own part (it taps), and the head carries two hidden sets of lids: Head/LidsHalf (a flat,
+    unimpressed look) and Head/LidsShut (a blink). Role `fur_tip` is the ear tips."""
+    body = form("Body", [
+        ((0, -0.045, 0.095), (0.108, 0.115, 0.095)),    # haunches
+        ((0, 0.02, 0.17), (0.08, 0.078, 0.1)),          # chest
+        ((0, 0.015, 0.245), (0.062, 0.06, 0.05)),       # neck
+        ((0.082, -0.02, 0.075), (0.045, 0.075, 0.068)),  # thighs
+        ((-0.082, -0.02, 0.075), (0.045, 0.075, 0.068)),
+    ], "fur", (0, -0.02, 0.13), segs=28, rings=16, k=0.045)
+    parts = [body]
     for s in (-1, 1):
-        eyes += eye("eye%d" % s, head, hc, (s * 0.5, 0.8, 0.32), 0.04, 0.052, iris="iris", depth=0.3)
-    head = join([head, nose] + teeth + eyes, "Head")
-    pivot(head, (0, 0.02, 0.26))
-    # Ears: long, a little spoon-shaped, a pink inside, the roots on top of the head.
+        # Front legs, straight down from the chest to round paws.
+        parts.append(form("fore%d" % s, [((s * 0.036, 0.078, 0.1), (0.024, 0.024, 0.07)), ((s * 0.037, 0.098, 0.024), (0.027, 0.036, 0.023))],
+                          "fur", (s * 0.036, 0.086, 0.05), segs=12, rings=9, k=0.03))
+    foot = [((0.086, 0.035, 0.024), (0.033, 0.07, 0.023)), ((0.086, 0.078, 0.028), (0.033, 0.032, 0.026))]
+    parts.append(form("footl", [((-c[0], c[1], c[2]), r) for c, r in foot], "fur", (-0.086, 0.045, 0.025), segs=14, rings=8, k=0.02))
+    # A cotton puff: one ball with four soft lobes.
+    parts.append(form("cottontail", [((0, -0.168, 0.105), (0.04, 0.038, 0.04)), ((0.022, -0.182, 0.118), (0.026, 0.024, 0.026)),
+                                     ((-0.022, -0.182, 0.114), (0.026, 0.024, 0.026)), ((0, -0.188, 0.092), (0.026, 0.024, 0.026)),
+                                     ((0, -0.172, 0.138), (0.024, 0.024, 0.022))], "fur", (0, -0.17, 0.11), segs=16, rings=9, k=0.01))
+    join(parts, "Body")
+    fr = form("FootR", foot, "fur", (0.086, 0.045, 0.025), segs=14, rings=8, k=0.02)
+    pivot(fr, (0.086, -0.02, 0.012))
+
+    hc = (0, 0.045, 0.335)
+    skull = [
+        (hc, (0.118, 0.102, 0.098)),
+        ((0.056, 0.075, 0.296), (0.062, 0.056, 0.05)),   # cheeks
+        ((-0.056, 0.075, 0.296), (0.062, 0.056, 0.05)),
+        ((0, 0.122, 0.302), (0.04, 0.036, 0.03)),        # muzzle
+    ]
+    hd = _soft_union(skull, 0.05)
+    parts = [form("Head_skin", skull, "fur", hc, segs=30, rings=18, k=0.05)]
+    lids_half, lids_shut = [], []
+    for s in (-1, 1):
+        az, el = s * 0.53, 0.13
+        parts.append(decal("eye%d" % s, hd, hc, az, el, 0.27, 0.4,
+                           [(0.34, "eye"), (0.6, "eye"), (0.88, "iris"), (1.0, "eye")], lift=0.0012, dome=0.007, segs=22))
+        # Lights: a big one up and to the same side on both eyes (one sun), a small one low.
+        for dx, dy, r in ((0.07, 0.16, 0.36), (-0.09, -0.17, 0.17)):
+            parts.append(decal("light%d" % s, hd, hc, az + dx, el + dy, 0.27 * r, 0.33 * r, [(1.0, "glint")], lift=0.0092 if r > 0.3 else 0.0085, segs=12))
+        lids_half.append(decal("lh%d" % s, hd, hc, az, el, 0.31, 0.44, [(1, "fur"), (1, "eye")], lift=0.0115, dome=0.0015, segs=12, cut=0.12))
+        lids_shut.append(decal("ls%d" % s, hd, hc, az, el, 0.31, 0.44, [(1, "fur"), (1, "eye")], lift=0.0115, dome=0.0015, segs=12, cut=-0.62))
+    # A soft triangle of a nose, and a small mouth under it: a stem and two curves.
+    nose_at, nn = _skin(hd, hc, (0, 0.95, -0.21))
+    parts.append(form("nose", [(tuple(nose_at + Vector((0, 0.001, 0.003))), (0.0145, 0.009, 0.0075)), (tuple(nose_at + Vector((0, 0.001, -0.004))), (0.007, 0.008, 0.007))],
+                      "nose", tuple(nose_at), segs=12, rings=7, k=0.008))
+    for s in (-1, 1):
+        pts = []
+        for i in range(7):
+            t = i / 6
+            a = s * 0.19 * t
+            e = -0.36 - 0.075 * math.sin(math.pi * (0.15 + 0.75 * t)) + 0.02
+            p, n = _skin(hd, hc, (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))
+            pts.append((p, n))
+        vs, fs = [], []
+        for i, (p, n) in enumerate(pts):
+            wide = 0.0019 * (1.0 - 0.55 * i / 6)
+            vs += [p + n * 0.001 + Vector((0, 0, wide)), p + n * 0.001 - Vector((0, 0, wide))]
+            if i:
+                b = 2 * i
+                f = (b - 2, b - 1, b + 1, b)
+                fs.append(f if s > 0 else f[::-1])
+        parts.append(_mesh("mouth%d" % s, vs, fs, ["eye"], ["eye"] * len(fs)))
+    head = join(parts, "Head")
+    neck = (0, 0.02, 0.26)
+    pivot(head, neck)
+    for nm, ls in (("LidsHalf", lids_half), ("LidsShut", lids_shut)):
+        l = join(ls, nm)
+        pivot(l, neck)
+        l.parent = head
+        l.matrix_parent_inverse = head.matrix_world.inverted()
+        l.location = neck
+
+    # Ears: long and spoon-shaped, a pink hollow laid on the front, darker at the tip.
     for s, nm in ((1, "EarR"), (-1, "EarL")):
-        root = Vector((s * 0.04, 0.03, 0.41))
-        outer = meta(nm, [
-            ((0, 0, 0.03), 0.028, (0.9, 0.6, 1.2)),
-            ((0, 0, 0.09), 0.034, (1.0, 0.5, 1.4)),
-            ((0, -0.005, 0.15), 0.03, (0.9, 0.45, 1.2)),
-            ((0, -0.008, 0.19), 0.02, (0.8, 0.45, 1.0)),
-        ], "fur", res=0.005, faces=700)
-        inner = meta("inner", [
-            ((0, 0.014, 0.05), 0.018, (0.9, 0.3, 1.6)),
-            ((0, 0.013, 0.1), 0.024, (0.95, 0.3, 1.7)),
-            ((0, 0.009, 0.15), 0.018, (0.8, 0.3, 1.3)),
-        ], "pink", res=0.004, faces=300)
-        ear = join([outer, inner], nm)
-        ear.rotation_euler = (math.radians(-8), math.radians(s * 14), math.radians(-s * 12))
+        shell = [((0, 0, 0.03), (0.021, 0.015, 0.05)), ((0, -0.002, 0.1), (0.034, 0.014, 0.075)),
+                 ((0, -0.006, 0.165), (0.025, 0.011, 0.055))]
+        outer = form(nm, shell, "fur", (0, -0.002, 0.1), segs=16, rings=16, k=0.03, tip=("fur_tip", 0.163))
+        ed = _soft_union(shell, 0.03)
+        vs, fs = [], []
+        rows, cols = 9, 6
+        for i in range(rows + 1):
+            z = 0.03 + 0.125 * i / rows
+            half = 0.0225 * math.sin(math.pi * (0.1 + 0.84 * i / rows)) ** 0.6
+            for j in range(cols + 1):
+                x = half * (2.0 * j / cols - 1.0)
+                y = 0.04
+                while ed(Vector((x, y, z))) > 0.0 and y > -0.04:
+                    y -= 0.0004
+                vs.append(Vector((x, y + 0.0014, z)))
+        for i in range(rows):
+            for j in range(cols):
+                a, b = i * (cols + 1) + j, (i + 1) * (cols + 1) + j
+                fs.append((a + 1, a, b, b + 1))
+        ear = join([outer, _mesh("inner", vs, fs, ["pink"], ["pink"] * len(fs))], nm)
+        ear.rotation_euler = (math.radians(-8), math.radians(s * 13), math.radians(-s * 14))
         activate(ear)
         bpy.ops.object.transform_apply(rotation=True)
-        ear.location = root
-        activate(ear)
-        bpy.ops.object.transform_apply(location=False)
+        ear.location = (s * 0.046, 0.025, 0.41)
     export("critter_bunny")
 
 
@@ -771,7 +1036,7 @@ def outline_solid(name, half, depth, color, bevel=0.02, y0=0.0):
 
 @prop("cello")
 def cello():
-    """A show cello, 1.2 m on its endpin: a waisted, rounded-rimmed body in warm orange-brown,
+    """A show cello, 1.4 m on a long endpin: a waisted, rounded-rimmed body in warm orange-brown,
     a black fingerboard and tailpiece, a pale bridge, f-holes, four strings, the neck up to a
     pegbox with four pegs and a curled scroll. Its front faces Blender -Y (Godot +Z)."""
     body_half = [(0.0, 0.08), (0.12, 0.09), (0.21, 0.15), (0.235, 0.25), (0.2, 0.36), (0.14, 0.42),
@@ -780,8 +1045,10 @@ def cello():
     # A darker rim line round the front plate.
     rim = outline_solid("rim", [(x * 1.012, z) for x, z in body_half], 0.012, "cello_rim", bevel=0.004, y0=-0.07)
     parts.append(rim)
-    fb = box("fingerboard", (0.06, 0.03, 0.62), (0, -0.09, 0.78), "ebony", bevel=0.01)
-    fb.data.transform(Matrix.Rotation(math.radians(-4), 4, "X"))
+    # Just under the strings all the way (2026-12-24: it stood proud of them, so they went into it and
+    # there was nothing between it and the bridge for her bow to lie on).
+    fb = box("fingerboard", (0.06, 0.024, 0.6), (0, -0.0915, 0.785), "ebony", bevel=0.008)
+    fb.data.transform(Matrix.Rotation(math.radians(-1.64), 4, "X"))
     parts.append(fb)
     parts.append(box("neck", (0.055, 0.06, 0.3), (0, -0.045, 0.92), "cello_wood", bevel=0.015))
     parts.append(box("pegbox", (0.055, 0.07, 0.13), (0, -0.05, 1.12), "cello_wood", bevel=0.012))
@@ -796,17 +1063,23 @@ def cello():
     parts.append(smooth(scroll))
     parts.append(ball("scroll_eye", 0.02, (0, -0.06, 1.215), "cello_rim", scale=(1.3, 1.0, 1.0), subdiv=1.5))
     parts.append(box("tailpiece", (0.075, 0.02, 0.2), (0, -0.075, 0.2), "ebony", bevel=0.012))
-    br = box("bridge", (0.11, 0.012, 0.07), (0, -0.095, 0.37), "maple", bevel=0.004)
-    parts.append(br)
+    # The bridge stands on the plate and holds the strings well off it: from the tailpiece up over
+    # it, then a straight run to the nut. world/cello_play.gd knows this line (STRING_A, STRING_B).
+    parts.append(box("bridge", (0.1, 0.054, 0.012), (0, -0.0925, 0.37), "maple", bevel=0.003))
+    parts.append(box("nut", (0.05, 0.03, 0.012), (0, -0.087, 1.074), "maple", bevel=0.002))
     for x in (-0.027, -0.009, 0.009, 0.027):
-        parts.append(rod("string", (x * 0.8, -0.088, 0.29), (x * 0.5, -0.11, 1.07), 0.0022, "string", verts=6))
+        parts.append(rod("string", (x * 0.8, -0.086, 0.29), (x, -0.12, 0.37), 0.0024, "string", verts=6))
+        parts.append(rod("string", (x, -0.12, 0.37), (x * 0.7, -0.1, 1.07), 0.0024, "string", verts=6))
     for sgn in (-1, 1):
         fh = ball("fhole", 1.0, (sgn * 0.085, -0.067, 0.4), "ebony", scale=(0.008, 0.006, 0.075), subdiv=1.5)
         fh.data.transform(Matrix.Rotation(sgn * math.radians(-8), 4, "Y"))
         parts.append(fh)
-    parts.append(rod("endpin", (0, 0, 0.1), (0, 0, 0.0), 0.008, "silver", verts=8, r2=0.003))
     parts.append(cone("endcap", 0.022, 0.014, 0.03, (0, 0, 0.095), "ebony", verts=12))
-    join(parts, "Cello")
+    parts.append(rod("endpin", (0, 0, 0.1), (0, 0, -0.12), 0.008, "silver", verts=8, r2=0.003))
+    c = join(parts, "Cello")
+    # Up on its endpin: the origin is the floor.
+    c.data.transform(Matrix.Translation((0, 0, 0.12) if c.location.length < 1e-6 else c.location + Vector((0, 0, 0.12))))
+    c.location = (0, 0, 0)
     export("cello")
 
 

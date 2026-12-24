@@ -94,7 +94,8 @@ func _wood_part() -> void:
 	# And caught.
 	w.set("wake", 1.0)
 	w.set("state", 1)
-	w.set("_chase", 0.4)
+	w.set("_chase", 1.0)
+	w.set("_breath", 5.0)
 	player.global_position = w.global_position + Vector3(4.5, 0.4, -4.5)
 	ev.press(&"move_forward")
 	await _look_at(w)

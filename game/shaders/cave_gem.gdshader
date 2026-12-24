@@ -11,6 +11,8 @@ uniform sampler2D albedo_texture : source_color, filter_nearest;
 uniform vec4 own_hue : source_color = vec4(0.0);
 uniform float own_wake = -1.0;
 uniform float glow = 1.0;
+// It asks for the light: a breath of its own color, over whatever has woken (cave_light.gd).
+uniform float asks = 0.0;
 varying vec3 at;
 varying float pick;
 varying float up;
@@ -35,6 +37,7 @@ void fragment() {
 	hue = mix(hue, mix(vec3(1.0), all * all * (3.0 - 2.0 * all), 0.74), hall);
 	hue = mix(hue, own_hue.rgb, own_hue.a);
 	vec2 k = own_wake >= 0.0 ? vec2(own_wake, 0.0) : woken(at);
+	k.x = max(k.x, asks * (0.55 + 0.45 * step_));
 	float e = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	// A shine that slides over the faces as you go by.
 	float shine = smoothstep(0.93, 0.95, abs(dot(normalize(reflect(-VIEW, NORMAL)), normalize(vec3(0.35, 0.75, 0.55)))));

@@ -1282,3 +1282,11 @@ def _():
     for z in (-.6, 0, .6):
         p.lathe("gold", [(.2, .08), (.2, .16), (.12, .2), (.12, .36), (.2, .48), (.15, .48), (.08, .34), (0, .34)], 14, (0, 0, z))
     return [p]
+
+
+@model("acres_sun")
+def _():
+    """The sun off the freight, on its own, 2 across: over Sunny Acres' door (world/ranch.gd _hang_sun)."""
+    p = Part("Sun", sharp=40)
+    sunface(p, (0, 0, 0), 1.0)
+    return [p]

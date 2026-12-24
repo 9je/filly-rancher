@@ -32,6 +32,9 @@ var cin: Cinematic
 var things := {}
 var _hidden: Array = []
 var _others: Array = []
+## Which way each body held here faces.
+var _ways := {}
+var _check := 0.0
 
 
 static func put_up(v: Dictionary, r: Node3D, p: Pen, body: Node3D, a_uid: StringName) -> VisitSet:
@@ -84,6 +87,7 @@ func hold(a: float, b: float, way: Vector3, pose: StringName = &"", pitch := 0.0
 		pony.call("_transition_to", Pony.State.IDLE)
 	(pony as CharacterBody3D).velocity = Vector3.ZERO
 	pony.call("face", way)
+	_ways[pony] = way
 	if pony.has_method("reset_tick_blend"):
 		pony.call("reset_tick_blend")
 	head = HeadTurn.attach(pony.get(&"visuals"))
@@ -100,12 +104,26 @@ func hold_too(body: Node3D, a: float, b: float, way: Vector3) -> void:
 		body.call("_transition_to", Pony.State.IDLE)
 	(body as CharacterBody3D).velocity = Vector3.ZERO
 	body.call("face", way)
+	_ways[body] = way
 	if body.has_method("reset_tick_blend"):
 		body.call("reset_tick_blend")
 	_others.append(body)
 
 
+## They stay turned as they were put: you coming up to the gate turned her round, and the scene began from there
+## (owner 2026-12-24: Applejack "eating apples facing the wrong way").
+func _process(delta: float) -> void:
+	_check -= delta
+	if _check > 0.0 or actor != null:
+		return
+	_check = 0.25
+	for body: Variant in _ways:
+		if is_instance_valid(body) and bool((body as Node).get(&"scene_hold")):
+			(body as Node).call("face", _ways[body])
+
+
 func let_go() -> void:
+	_ways.clear()
 	for body: Variant in _others:
 		if is_instance_valid(body):
 			(body as Node).set(&"scene_hold", false)

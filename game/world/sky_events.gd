@@ -95,7 +95,7 @@ func _free_to_show() -> bool:
 	if w != null and (int(w.call("phase")) != WorldState.Phase.DAY
 			or int(w.call("weather")) != WorldState.Weather.CLEAR):
 		return false
-	return not Cinematic.shared(get_tree()).playing
+	return not Cinematic.shared(get_tree()).playing and not (r.has_method("at_a_game") and bool(r.call("at_a_game")))
 
 
 func _ground(x: float, z: float) -> float:

@@ -10,7 +10,7 @@ extends Node3D
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 
-enum Icon { COIN, CRATE, HOUSE, SCROLL, FENCE, STAR, ARROW }
+enum Icon { COIN, CRATE, HOUSE, SCROLL, FENCE, STAR, ARROW, SUN }
 
 const WOOD := Color(0.55, 0.36, 0.22)
 const WOOD_DARK := Color(0.33, 0.21, 0.13)
@@ -20,13 +20,13 @@ const ICON_COLOURS := {
 	Icon.COIN: Color(0.98, 0.78, 0.2), Icon.CRATE: Color(0.78, 0.54, 0.3),
 	Icon.HOUSE: Color(0.93, 0.45, 0.5), Icon.SCROLL: Color(0.55, 0.7, 0.95),
 	Icon.FENCE: Color(0.5, 0.75, 0.38), Icon.STAR: Color(0.92, 0.5, 0.95),
-	Icon.ARROW: Color(0.96, 0.7, 0.3),
+	Icon.ARROW: Color(0.96, 0.7, 0.3), Icon.SUN: Color(1.0, 0.82, 0.3),
 }
 
 ## Each Icon's picture in the icon set (tools/make_icons.py).
 const ICON_NAMES := {
 	Icon.COIN: "coin", Icon.CRATE: "crate", Icon.HOUSE: "house", Icon.SCROLL: "letter",
-	Icon.FENCE: "fence", Icon.STAR: "star", Icon.ARROW: "arrow",
+	Icon.FENCE: "fence", Icon.STAR: "star", Icon.ARROW: "arrow", Icon.SUN: "sun",
 }
 
 ## A SIGN STEPS ASIDE FOR THE LENS (overnight bot review, 2026-10-26: the board beside the

@@ -29,6 +29,7 @@ const CharGamesScript := preload("res://char_games/registry.gd")
 const SAD := &"pinkiepie"
 const SAD_BODY := "res://assets/converted/ponies/pinkamena.glb"
 
+const OpenGround := preload("res://world/open_ground.gd")
 const GONE_AHEAD := [&"rainbowdash", &"pinkiepie"]
 
 ## (pony: Node3D) -> void, the hunt's win.
@@ -224,11 +225,25 @@ func _balloons(id: StringName, at: Vector3) -> void:
 	_lures[id] = post
 
 
+static func on_her_stage(ranch: Node, id: StringName) -> bool:
+	if id != &"octavia" or ranch == null:
+		return false
+	var rec: Variant = ranch.get("_recital")
+	return is_instance_valid(rec) and bool((rec as Object).call("cast_out"))
+
+
 ## One tick while she is within the hunt's reach. `dist` is flat metres to the player.
 func tick(pony: Node3D, dist: float) -> void:
 	if busy or dist > CanonSpots.TRIGGER_RADIUS or player == null:
 		return
 	if bool(player.get(&"hop_blocked")) or Cinematic.is_playing():
+		return
+	var rg := _ranch()
+	# Octavia is on her stage (world/recital.gd): she is not here as well.
+	if on_her_stage(rg, pony.get_meta(&"canon_id", &"")):
+		return
+	# Not over another pony's game (owner 2026-12-24).
+	if rg != null and rg.has_method("at_a_game") and bool(rg.call("at_a_game")):
 		return
 	var story := _story()
 	if story != null and not story.has_flag("has_scoop"):
@@ -384,7 +399,20 @@ func _play(pony: Node3D) -> void:
 	if not is_instance_valid(pony):  # gone while it played
 		busy = false
 		return
-	_hand_back(pony, id)
+	# Her game wants room, and there is none where she lives: off to a field, in the dark between.
+	var field := _field_for(id)
+	if field != Vector3.INF and r.has_method("_palace_fade_to"):
+		await r.call("_palace_fade_to", 1.0, 0.35)
+		if not is_instance_valid(pony) or not is_instance_valid(player):
+			r.call("_palace_fade_to", 0.0, 0.35)
+			busy = false
+			return
+		_hand_back(pony, id, field)
+		if r.has_method("_toast"):
+			r.call("_toast", "Out where there's room")
+		r.call("_palace_fade_to", 0.0, 0.6)
+	else:
+		_hand_back(pony, id)
 	print("CANON_DONE %s cleaned=%d %d" % [String(id), cleaned, Engine.get_process_frames()])
 	busy = false
 	pony.remove_meta(&"canon_id")
@@ -431,9 +459,59 @@ func _pop_up_spot(at: Vector3, ground: Callable) -> Vector3:
 	return Vector3.INF
 
 
+## The nearest open field for her game, or INF if there is room where she is. One you can walk to: no shut
+## region's, level, and not where another find is standing.
+const FIELD_ROOM := 7.0
+
+
+func _field_for(id: StringName) -> Vector3:
+	var r := _ranch()
+	if r == null or not CharGamesScript.has_game(id) or not OpenGround.ready():
+		return Vector3.INF
+	var terrain: Object = r.get("terrain")
+	var ground := func(x: float, z: float) -> float:
+		return float(terrain.call("height_at", x, z)) if terrain != null else 0.0
+	var at := CanonSpots.spot_of(id, ground)
+	if OpenGround.roomy(at, FIELD_ROOM):
+		return Vector3.INF
+	var best := Vector3.INF
+	for f: Vector2 in OpenGround.FIELDS:
+		var p := Vector3(f.x, float(ground.call(f.x, f.y)), f.y)
+		if best != Vector3.INF and at.distance_to(p) >= at.distance_to(best):
+			continue
+		if r.has_method("_regions_registry") and r.has_method("is_region_open"):
+			var reg: Variant = r.call("_regions_registry").call("region_at", f)
+			if reg != null and not bool(r.call("is_region_open", reg.id)):
+				continue
+		var level := true
+		for k in 8:
+			var a := TAU * k / 8.0
+			level = level and absf(float(ground.call(f.x + cos(a) * 6.0, f.y + sin(a) * 6.0)) - p.y) < 0.9
+		if not level or not _built_free(p):
+			continue
+		var taken := false
+		for other: StringName in CanonSpots.ids():
+			taken = taken or other != id and CanonSpots.spot_of(other, ground).distance_to(p) < 14.0 \
+				and _story() != null and not _story().has_flag(CanonSpots.flag(other))
+		if not taken:
+			best = p
+	return best
+
+
+## What you have built is not on the map of open ground: the physics knows it.
+func _built_free(p: Vector3) -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = 5.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = LayersScript.PROPS
+	q.transform = Transform3D(Basis(), p + Vector3(0, 5.6, 0))
+	return player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 ## The player where the scene left her, square to the pony, the camera behind her; the pony
 ## back on the ground at her spot, facing the player.
-func _hand_back(pony: Node3D, id: StringName) -> void:
+func _hand_back(pony: Node3D, id: StringName, field := Vector3.INF) -> void:
 	var r := _ranch()
 	var terrain: Object = r.get("terrain")
 	var ground := func(x: float, z: float) -> float:
@@ -443,7 +521,14 @@ func _hand_back(pony: Node3D, id: StringName) -> void:
 	# Rainbow streaks off and Pinkie pops away at the end of theirs: popping back up where the
 	# scene began would undo the exit, so they have gone on ahead, to the pen yard.
 	var popped := Vector3.INF
-	if id in GONE_AHEAD and CharGamesScript.has_game(id):
+	if field != Vector3.INF:
+		popped = field
+		pony.global_position = field + Vector3(0, 0.15, 0)
+		# You come out on the town's side of it, looking in.
+		var in_from := (at - field) * Vector3(1, 0, 1)
+		var p := field + in_from.normalized() * 5.0
+		player.global_position = Vector3(p.x, float(ground.call(p.x, p.z)) + 0.1, p.z)
+	elif id in GONE_AHEAD and CharGamesScript.has_game(id):
 		popped = _pop_up_spot(at, ground)
 		if popped != Vector3.INF:
 			pony.global_position = popped + Vector3(0, 0.15, 0)

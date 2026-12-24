@@ -15,7 +15,7 @@ Pattern: docs/AREA_EVERFREE.md. Target was 15 to 25 min; the bot takes 8 min thr
 2. *High noon.* A pie duel: stand still, wait for the bell, throw first. The tumbleweed, the sneeze and the wrong bell are not the bell. Best of three. Loser wears it.
 3. *The 4:10.* The train comes through at a trot. Run beside it and catch what falls out. The last thing is a scooter. There is a small orange hoof between the slats. **(the turn)**
 4. *The handcar.* Two pairs of rails, a pump with him on the other end (push when your end is up), and a hop from one pair to the other round what comes off the train.
-5. *The roofs.* From the caboose forward, ten cars: gaps, a load of small luggage, tank cars, striped bars to jump, water spouts to go round, steam to wait for. Somepony is knocking. Pull the pin ahead of her car.
+5. *The roofs.* From the caboose forward, ten cars: one easy hop from car to car (the load and the tanks are boarded over), pink arrows where to land, striped bars to jump, water spouts to go round (the other half is clear), steam to wait for. A knock never puts her in a gap; a fall puts her back where she stood. Somepony is knocking. Pull the pin ahead of her car.
 6. *The end.* It rolls home by itself. The door slides. Scootaloo, all packed: "Which house is mine?" Braeburn has nothing cheerful to say, for once. She rides home beside you.
 
 **After.** Scootaloo is found nowhere else. What you do with her is the game: Sunny Acres still wants her. Braeburn has started to count the bows. The town stays open: the freight still passes every evening, and somepony has to pick up what falls.

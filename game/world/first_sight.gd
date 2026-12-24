@@ -34,6 +34,8 @@ const PAY := 1500
 const HOOK := Vector3(6.9, 2.8 + 1.75, 21.6)
 const PLINTH := Vector3(9.0, 1.14, 80.4)
 const CHAIR := Vector3(0.0, 8.2, 68.6)
+const SEAT_UP := 0.55
+const ChairSit := preload("res://world/chair_sit.gd")
 const RAIL := Vector3(0.9, 2.85, 26.3)
 
 enum { WAIT, AJAR, HALL, SEEN, JAR, OFFICE, CHOSEN }
@@ -605,9 +607,12 @@ func _turn_mayor(to: Vector3) -> void:
 
 func _sit() -> void:
 	_busy = true
-	ranch.call("_place_player", _w(CHAIR.x - 0.5, CHAIR.y + 0.05, CHAIR.z), -PI * 0.5)
-	mayor.global_position = _w(3.3, 8.2, 68.6)
-	_turn_mayor(_w(0, 8.2, 68.6))
+	# ON the chairs, both (owner 2026-12-24: "she's clipping through the chair": you were put standing in the
+	# middle of yours, and she behind hers). Where the chairs are, and which way: rainbow_factory.gd.
+	ranch.call("_place_player", _w(CHAIR.x, CHAIR.y + 0.02, CHAIR.z), PI + 1.3)
+	mayor.global_position = _w(2.8, 8.2, 68.5)
+	_turn_mayor(_w(2.8 - sin(1.2), 8.2, 68.5 + cos(1.2)))
+	var seated := [ChairSit.sit(player, SEAT_UP), ChairSit.sit(_mayor_body(), SEAT_UP)]
 	MayorIntroScript.wear(mayor, &"grin")
 	var cin := Cinematic.shared(get_tree())
 	var coins := _pile()
@@ -623,7 +628,15 @@ func _sit() -> void:
 	ranch.call("_toast", "+%d bits" % PAY)
 	coins.queue_free()
 	_done("steward")
+	_rise_in(0.55, seated[0])
 	await _go_out(true)
+
+
+## Up again, once it is dark.
+func _rise_in(secs: float, s: Node) -> void:
+	await get_tree().create_timer(secs).timeout
+	if s != null and is_instance_valid(s):
+		s.call("rise")
 
 
 func _pile() -> Node3D:

@@ -1,19 +1,19 @@
 extends "res://char_games/char_game.gd"
-## BON BON: the secret agent. Tail her to her dead drop without being seen. Her view is a
-## searchlight's wedge painted on the ground in front of her. She shows it first: she scans the
-## meadow and the wedge catches a little bird, which flees. Then she sets off; a glowing ring
-## trails behind her (where a good tail walks). Every few steps she stops, her wedge folds
-## away and opens again BEHIND her: step out of it. Inside the wedge = spotted: the wedge
-## flashes red, she rears, folds it away and will not move on until you have slipped round
-## behind her again; from then on she looks back sooner (soft fail). She waits for you if you
-## fall far behind. She reaches the mailbox unseen = win.
+## BON BON: the secret agent, on her way to her dead drop, and you are a bush. Follow her. She stops, up go her
+## ears, and round she turns: STAND STILL. A bush that stands still is a bush. Move, and she has seen you (soft
+## fail: she stares a moment, shakes her head and walks on). She waits if you fall far behind.
+## SHOW: another bush is after her already. It does not stand still. There was a bird in it.
+## (Rewritten 2026-12-24, owner: "still not working not clear". You had to keep out of a wedge of light that
+## folded up in front of her and opened behind her.)
 
-const R := 7.0
+const R := 6.0
 const Critters := preload("res://encounters/critters.gd")
 const POSTBOX := preload("res://assets/models/postbox.glb")
 const HALF := deg_to_rad(30.0)
 const WALK := 2.2
-const WARY_MOST := 8.0
+## Moving faster than this while she looks, for longer than a slip of the hoof.
+const MOVES := 0.7
+const SLIP := 0.18
 const SEES := Color(0.5, 0.3, 1.0)
 const SPOTTED := Color(1.0, 0.16, 0.2)
 
@@ -29,6 +29,12 @@ var heading := Vector3(0, 0, -1)
 var trail: Node3D
 var decoy: Node3D
 var decoy_gone := false
+## The bush on you, and the one the bird is in.
+var bush: Node3D
+var other_bush: Node3D
+var _bush_y := 0.5
+var _moved := 0.0
+var _said_bush := false
 ## walk, wind (folding the forward wedge), turn (opening behind), hold, back, wait, wary
 var st: StringName = &"walk"
 var st_t := 0.0
@@ -40,7 +46,7 @@ var looks := 0
 
 func begin() -> void:
 	timeout = 35.0
-	show_seconds = 3.6
+	show_seconds = 5.0
 
 
 func arena_size() -> float:
@@ -79,15 +85,17 @@ func _build() -> void:
 	cone = ground_cue(o, SEES, R, 1.6)
 	cone.texture_albedo = GroundCueScript.beam(HALF)
 	cone.texture_emission = GroundCueScript.beam(HALF, true)
-	# The bird her wedge will catch in the show.
+	# The bird she will catch in the show, in its bush.
 	# (A modelled songbird, encounters/critters.gd, not a ball: playtest 2026-12-20 G11.)
 	decoy = Critters.bird(Color(0.98, 0.78, 0.2))
 	add_child(decoy)
-	decoy.global_position = on_ground(o + right * 4.0)
+	decoy.global_position = on_ground(o + dir * 4.5 + right * 1.2)
 	decoy.scale = Vector3.ONE * 2.2
-	decoy.look_at(decoy.global_position - right, Vector3.UP)
+	decoy.look_at(decoy.global_position - dir, Vector3.UP)
+	other_bush = model(&"wild_bush", decoy.global_position, 0.75)
 	cone_yaw = _yaw_of(-dir)
 	heading = -dir
+	cone_k = 0.0
 	_place_cone()
 
 
@@ -189,52 +197,120 @@ func _place_cone() -> void:
 	cone.modulate = SPOTTED * (0.8 + 0.4 * absf(sin(red_t * 14.0))) if red_t > 0.0 else SEES
 
 
-func _in_cone(p: Vector3) -> bool:
-	var d := p - pony.global_position
-	d.y = 0.0
-	if d.length() > R * cone_k or cone_k < 0.15:
-		return false
-	return d.length() < 0.8 or _cone_dir().angle_to(d.normalized()) < HALF
-
-
 func demo(delta: float, s: float) -> void:
 	red_t = maxf(red_t - delta, 0.0)
-	# She scans from away-from-you round to her right, and her wedge finds the bird.
-	var k := clampf(s / 2.2, 0.0, 1.0)
-	cone_yaw = lerp_angle(_yaw_of(-dir), _yaw_of(right), smoothstep(0.0, 1.0, k))
-	pony_face(pony.global_position + _cone_dir())
-	if not decoy_gone and _in_cone(decoy.global_position):
-		decoy_gone = true
-		red_t = 0.6
-		pony_act(&"startle")
-		sound(&"ui_denied")
-		var tw := decoy.create_tween()
-		decoy.look_at(decoy.global_position + Vector3(0, 4, 0) + right * 3.0, Vector3.UP)
-		Critters.flap(decoy, 1.1, 5.5, 0.9)
-		tw.tween_property(decoy, "global_position", decoy.global_position + Vector3(0, 4, 0) + right * 3.0, 0.9)
-		tw.tween_callback(decoy.hide)
+	# On she walks, and a bush after her.
+	if looks == 0:
+		looks = 1
+		pony_to(route[0].lerp(route[1], 0.35), WALK * 0.7)
+	if s < 1.7:
+		cone_yaw = _yaw_of((route[1] - route[0]).normalized())
+	elif looks == 1:
+		looks = 2
+		pony_to(pony.global_position, WALK)
+		pony_act(&"look")
+		sound(&"card_flip")
+	elif s >= 2.1:
+		# Round she comes, and it is still coming.
+		var to := (decoy.global_position - pony.global_position) * Vector3(1, 0, 1)
+		if looks == 2:
+			looks = 3
+			pony_face(decoy.global_position)
+		if not decoy_gone:
+			cone_yaw = _yaw_of(to.normalized())
+			cone_k = clampf((s - 2.1) / 0.4, 0.0, 1.0)
+	if not decoy_gone:
+		var on := decoy.global_position + (pony.global_position - decoy.global_position).normalized() * delta * 1.5
+		decoy.global_position = on_ground(on) if flat(on, pony.global_position) > 2.2 else decoy.global_position
+		other_bush.global_position = decoy.global_position + Vector3(0, 0.12 + 0.14 * absf(sin(s * 9.0)), 0)
+		if s >= 3.0:
+			decoy_gone = true
+			red_t = 0.9
+			say("That bush MOVED!")
+			sound(&"ui_denied")
+			burst(decoy.global_position + Vector3(0, 0.6, 0), Color(0.45, 0.75, 0.3), 12, 0.09)
+			var up := decoy.global_position + Vector3(0, 6, 0) + right * 4.0
+			decoy.look_at(up, Vector3.UP)
+			Critters.flap(decoy, 1.4, 6.0, 1.2)
+			var tw := decoy.create_tween()
+			tw.tween_property(decoy, "global_position", up, 1.1)
+			tw.tween_callback(decoy.hide)
+	else:
+		# The bush is free. It is yours now.
+		var k := clampf((s - 3.7) / 0.9, 0.0, 1.0)
+		if k > 0.0:
+			var from := on_ground(decoy_at())
+			other_bush.global_position = from.lerp(player.global_position, k) + Vector3(0, 0.5 * k + 3.0 * sin(k * PI), 0)
+			other_bush.scale = Vector3.ONE * lerpf(0.75, WORN, k)
+		cone_k = maxf(cone_k - delta * 2.0, 0.0) if s > 3.8 else cone_k
 	_place_cone()
 
 
+var _decoy_from := Vector3.INF
+const WORN := 0.95
+
+
+## Where the bush was left when its bird flew.
+func decoy_at() -> Vector3:
+	if _decoy_from == Vector3.INF:
+		_decoy_from = other_bush.global_position
+	return _decoy_from
+
+
 func start_play() -> void:
-	trail = marker(pony.global_position + dir * 5.0, Color(0.75, 0.55, 1.0))
+	looks = 0
+	if is_instance_valid(decoy):
+		decoy.hide()
+	bush = other_bush
+	bush.scale = Vector3.ONE * WORN
+	sound(&"scoop_pop", player.global_position)
+	burst(player.global_position + Vector3(0, 0.8, 0), Color(0.45, 0.75, 0.3), 10, 0.08)
+	trail = marker(pony.global_position + dir * 4.0, Color(0.75, 0.55, 1.0))
 	heading = (route[1] - route[0]).normalized()
 	cone_yaw = _yaw_of(heading)
 	cone_k = 0.0
+	red_t = 0.0
 	st = &"back"
 	st_t = 0.0
-	say("Nothing to see here.")
+	say("Bushes stand still.")
+
+
+## Up on your back while you walk, legs and all; down over you to the grass when you stand.
+func _wear(delta: float) -> void:
+	if bush == null or not is_instance_valid(bush):
+		return
+	var v: Vector3 = player.get(&"velocity")
+	var speed := Vector2(v.x, v.z).length()
+	_moved = _moved + delta if speed > MOVES else 0.0
+	_bush_y = lerpf(_bush_y, 0.45 if speed > 0.3 else 0.0, 1.0 - exp(-delta * 12.0))
+	var bob := 0.07 * absf(sin(t * 11.0)) if speed > 0.3 else 0.0
+	bush.global_position = player.global_position + Vector3(0, _bush_y + bob, 0)
+	bush.rotation.z = 0.06 * sin(t * 11.0) if speed > 0.3 else 0.0
 
 
 func _go() -> void:
 	pony_to(route[wp], WALK)
 
 
+## How often she has looked round at a bush, and how often it takes before she trusts the place.
+var fooled := 0
+const ENOUGH := 3
+
+
+## At the drop. Not with something behind her: back the way she came, and you after her.
+func _there() -> bool:
+	if fooled >= (ENOUGH - 1 if eased else ENOUGH):
+		win()
+		return true
+	route.reverse()
+	wp = 1
+	say("Not yet...")
+	return false
+
+
 var _stuck_t := 0.0
 var _hidden_t := 0.0
 var _held_up := 0
-## Seconds in which she looks past you, once she has let it go by herself.
-var _grace := 0.0
 var _last_at := Vector3.INF
 
 
@@ -252,6 +328,7 @@ func _stuck(delta: float) -> bool:
 func step(delta: float, _dist: float) -> void:
 	red_t = maxf(red_t - delta, 0.0)
 	st_t += delta
+	_wear(delta)
 	var pp := pony.global_position
 	# Lost: too far behind, or a wall between you for most of a second. She waits; a tail is followed.
 	_hidden_t = 0.0 if open_line(player.global_position, pp) else _hidden_t + delta
@@ -269,8 +346,8 @@ func step(delta: float, _dist: float) -> void:
 			if flat(pp, route[wp]) < 0.9:
 				wp += 1
 				if wp >= route.size():
-					win()
-					return
+					if _there():
+						return
 				_go()
 			elif not pony.call("is_dashing") or _stuck(delta):
 				# Her walk gave out short of the corner (a trunk, a rise, twelve seconds): on she
@@ -281,8 +358,9 @@ func step(delta: float, _dist: float) -> void:
 					_held_up = 0
 				# Held up on the very last leg: near enough. (She stood there for ever, 2026-12-21.)
 				elif _held_up >= 3:
-					win()
-					return
+					_held_up = 0
+					if _there():
+						return
 				_held_up += 1
 				_go()
 			elif far:
@@ -292,27 +370,26 @@ func step(delta: float, _dist: float) -> void:
 				_to_state(&"wind")
 				pony_to(pp, WALK)
 				pony_act(&"look")
+				sound(&"card_flip")
+				glint(pp + Vector3(0, 2.1, 0), SEES)
 		&"wait":
 			if not far:
 				_to_state(&"walk")
 				_go()
 		&"wary":
-			cone_k = maxf(cone_k - delta * 3.0, 0.0) if red_t <= 0.6 else cone_k
-			# Behind her, and not on her tail: she lets it go and walks on.
-			var off := player.global_position - pp
-			off.y = 0.0
-			# With no way round her (a wall, a bank) she lets it go by herself after a while.
-			if st_t >= WARY_MOST or st_t >= 1.4 and off.length() > 2.0 and heading.dot(off.normalized()) < 0.2:
-				if st_t >= WARY_MOST:
-					_grace = 3.0
+			# A long look at a bush. No. It is a bush.
+			cone_k = maxf(cone_k - delta * 3.0, 0.0) if red_t <= 0.4 else cone_k
+			if st_t >= 1.6:
 				cone_yaw = _yaw_of(heading)
 				pony_face(pp + heading)
 				_to_state(&"back")
 		&"wind":
 			cone_k = 1.0 - clampf(st_t / 0.5, 0.0, 1.0)
 			if st_t >= 0.6:
-				cone_yaw = _yaw_of(-heading)
-				pony_face(pp - heading)
+				# At you, wherever you are.
+				var to_you := (player.global_position - pp) * Vector3(1, 0, 1)
+				cone_yaw = _yaw_of(to_you.normalized() if to_you.length() > 0.3 else -heading)
+				pony_face(pp + _cone_dir())
 				_to_state(&"turn")
 		&"turn":
 			cone_k = clampf(st_t / 0.6, 0.0, 1.0)
@@ -320,6 +397,10 @@ func step(delta: float, _dist: float) -> void:
 				_to_state(&"hold")
 		&"hold":
 			if st_t >= hold_len:
+				fooled += 1
+				if not _said_bush:
+					_said_bush = true
+					say("Hm. Just a bush.")
 				_to_state(&"fold")
 		&"fold":
 			cone_k = 1.0 - clampf(st_t / 0.3, 0.0, 1.0)
@@ -327,7 +408,7 @@ func step(delta: float, _dist: float) -> void:
 				cone_yaw = _yaw_of(heading)
 				_to_state(&"back")
 		&"back":
-			cone_k = clampf(st_t / 0.3, 0.0, 1.0)
+			cone_k = 0.0
 			if st_t >= 0.3:
 				looks += 1
 				next_look = maxf([2.6, 3.4, 2.2, 3.0][looks % 4] - 0.3 * minf(misses, 3), 1.6)
@@ -335,11 +416,12 @@ func step(delta: float, _dist: float) -> void:
 				_go()
 	_place_cone()
 	if trail != null:
-		trail.global_position = on_ground(pp - heading * 5.0) + Vector3(0, 0.05, 0)
-		# Gone while she looks back: the good place to walk is not a good place to stand.
-		trail.visible = st in [&"walk", &"wait", &"back", &"wary"]
-	_grace = maxf(_grace - delta, 0.0)
-	if red_t <= 0.0 and _grace <= 0.0 and st != &"wary" and _in_cone(player.global_position):
+		trail.global_position = on_ground(pp - heading * 4.0) + Vector3(0, 0.05, 0)
+		# Gone while she looks back: nowhere to walk to now.
+		trail.visible = st in [&"walk", &"wait", &"back"]
+	if st == &"hold" and _moved > SLIP:
+		if misses < 2:
+			say("That bush MOVED!")
 		fail()
 
 
@@ -356,7 +438,8 @@ func reset_round() -> void:
 	pony_to(pony.global_position, WALK)
 	pony_face(player.global_position)
 	pony_act(&"rear")
-	looks += 1
+	jolt(0.2)
+	cone_k = 1.0
 	_to_state(&"wary")
 
 
@@ -368,9 +451,16 @@ func bot(want_win: bool) -> Dictionary:
 	if route.is_empty():
 		return {}
 	var pp := pony.global_position
-	if not want_win:
-		return {"to": pp + _cone_dir() * 3.0}
-	if st == &"walk" or st == &"wait" or st == &"back" or st == &"wary":
-		return {"to": pp - heading * 5.0}
-	var side := Vector3(-heading.z, 0, heading.x)
-	return {"to": pp - heading * 4.0 + side * 6.0}
+	if st in [&"wind", &"turn", &"hold", &"wary"]:
+		# (Half a second to see it.)
+		if want_win and (st != &"wind" or st_t > 0.5):
+			return {"to": Vector3.INF}
+	return {"to": pp - heading * 3.5} if flat(player.global_position, pp - heading * 3.5) > 0.4 or want_win \
+		else {"to": pp - heading * 6.0}
+
+
+## Put away unwon: nothing is left on you.
+func _exit_tree() -> void:
+	super()
+	if bush != null and is_instance_valid(bush):
+		bush.queue_free()

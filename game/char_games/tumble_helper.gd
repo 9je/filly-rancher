@@ -100,7 +100,8 @@ func step(delta: float) -> void:
 		_hinted = Vector3.INF
 		return
 	_hint_wait -= delta
-	if _hint_wait > 0.0:
+	# Never over the pony's own words (Fluttershy's, 2026-12-24).
+	if _hint_wait > 0.0 or (load("res://ui/bark.gd") as GDScript).call("speaking", game.get("pony")):
 		return
 	_hint_wait = HINT_AGAIN
 	# From where she stands: a step toward it turns her to it, and she calls.

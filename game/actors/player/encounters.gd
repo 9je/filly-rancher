@@ -220,6 +220,15 @@ func _read_ahead(delta: float) -> void:
 		return
 
 
+## Is anypony about to show you hers, or at it, or just done, this near `at`?
+func any_near(at: Vector3, near := 16.0) -> bool:
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and is_instance_valid((g as Node).get(&"pony")) \
+				and at.distance_to(((g as Node).get(&"pony") as Node3D).global_position) < near:
+			return true
+	return false
+
+
 ## Is anypony's game on (shown or being played) with you in it?
 func any_live() -> bool:
 	for other in live_others(null):
@@ -228,8 +237,49 @@ func any_live() -> bool:
 	return false
 
 
+## A BREATH BETWEEN GAMES (owner 2026-12-24: out of Octavia's into Cloudchaser's into Lyra's, "immediately
+## forced into the next"). Once a game or a scene that had begun is over, nopony else starts for REST_SECONDS
+## of your own time (a scene or the catch card does not count), and after that only somepony you walk up
+## to, until you have gone REST_AWAY from where it ended.
+const REST_SECONDS := 8.0
+const REST_AWAY := 7.0
+const REST_CLOSE := 5.0
+var _rest_t := INF
+var _rest_at := Vector3.INF
+
+
+func rest_now() -> void:
+	_rest_t = 0.0
+	_rest_at = (player as Node3D).global_position if player != null and is_instance_valid(player) else Vector3.INF
+
+
+## Must a pony `dist` from the player leave them alone for now?
+func resting(pony: Node3D, dist: float) -> bool:
+	if _rest_at == Vector3.INF or player == null or not is_instance_valid(player) or pony.has_meta(FIRST_TURN):
+		return false
+	if _rest_t < REST_SECONDS:
+		return true
+	if (player as Node3D).global_position.distance_to(_rest_at) > REST_AWAY:
+		_rest_at = Vector3.INF
+		return false
+	return dist > REST_CLOSE
+
+
+func _tick_rest(delta: float) -> void:
+	if _rest_at == Vector3.INF or Cinematic.is_playing() or player == null or not is_instance_valid(player):
+		return
+	if not (player as Node).can_process() or player.get(&"hop_blocked") == true:
+		return
+	_rest_t += delta
+
+
 func _char_end(pony: Node3D) -> void:
 	var key := pony.get_instance_id()
+	if _games.has(key) and not _not_begun(pony):
+		rest_now()
+		# She has had it; after this she waits like anypony.
+		if is_instance_valid(pony) and pony.has_meta(FIRST_TURN):
+			pony.remove_meta(FIRST_TURN)
 	var g: Node3D = _games.get(key)
 	_games.erase(key)
 	if g != null and is_instance_valid(g):
@@ -319,6 +369,7 @@ func sweep_gone() -> void:
 func _physics_process(delta: float) -> void:
 	sweep_gone()
 	_read_ahead(delta)
+	_tick_rest(delta)
 
 
 ## One tick of her scene. `dist` is flat metres to the player.
@@ -329,7 +380,7 @@ func tick(pony: Node3D, dist: float, delta: float) -> void:
 	var st := state_of(pony)
 	st["t"] = float(st["t"]) + delta
 	if StringName(st["phase"]) == &"":
-		if dist > START_RADIUS:
+		if dist > START_RADIUS or resting(pony, dist):
 			return
 		if wait_turn(pony):
 			return
@@ -487,6 +538,8 @@ func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
 	# Asked before her things are set out too, so she does not wave you over from where you cannot go.
 	if _fenced_off(pony):
 		return false
+	if resting(pony, dist):
+		return false
 	var others := live_others(pony)
 	if others.is_empty():
 		_stopped.erase(key)
@@ -503,6 +556,8 @@ func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
 	for other in others:
 		_char_end(other)
 		_release(other)
+	# You chose: you stopped by this one.
+	_rest_at = Vector3.INF
 	return true
 
 
@@ -599,6 +654,7 @@ func _finish(pony: Node3D) -> void:
 	_state.erase(pony.get_instance_id())
 	pony.set(&"scene_hold", false)
 	pony.set(&"scene_pose", &"")
+	rest_now()
 	if win.is_valid():
 		win.call(pony)
 

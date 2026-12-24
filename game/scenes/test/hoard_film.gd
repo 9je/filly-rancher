@@ -120,7 +120,7 @@ func _run() -> void:
 	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), [] if part == "none" else ["pinkiepie", "rainbowdash", "trixie", "lyra", "applejack"])
 	if part in ["stuck", "pull", "after"]:
 		story.call("set_flag", "burp_met")
-		story.call("set_var", "burp_got", 8 if part == "stuck" else 9)
+		story.call("set_var", "burp_got", 5 if part == "stuck" else 6)
 	if part in ["pull", "after"]:
 		story.call("set_flag", "burp_caught")
 	if part == "after":

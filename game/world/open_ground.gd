@@ -47,6 +47,27 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 	return true
 
 
+## THE VALLEY'S OPEN PLACES (from the same map: 8 m clear all round and more), for a pony who lives where her game
+## has no room: the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
+const FIELDS: Array[Vector2] = [Vector2(-101, -23), Vector2(-108, -11), Vector2(-109, -32), Vector2(-68, -36),
+	Vector2(-91, -30), Vector2(-65, -24), Vector2(-58, 11), Vector2(-79, 20), Vector2(-57, -3), Vector2(-90, -18),
+	Vector2(48, 56), Vector2(-76, -19), Vector2(36, 67), Vector2(-76, -2), Vector2(107, 30), Vector2(76, -45),
+	Vector2(-68, 57), Vector2(-102, 0)]
+
+
+## Is there a middle with `need` metres round it, a short walk from `from`?
+static func roomy(from: Vector3, need: float, reach := 14.0) -> bool:
+	if not ready():
+		return true
+	var n := int(reach)
+	for dj in range(-n, n + 1):
+		for di in range(-n, n + 1):
+			if di * di + dj * dj <= n * n and room(from.x + di, from.z + dj) >= need \
+					and room(from.x + di, from.z + dj) != INF:
+				return true
+	return false
+
+
 ## The best middles for a game `radius` across the ground from `from`, best first: room first, then near.
 static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> Array[Vector3]:
 	var out: Array[Vector3] = []

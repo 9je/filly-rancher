@@ -2091,6 +2091,11 @@ func _place_prompt_card() -> void:
 	_prompt_card.size = s
 	var vp := _canvas_size()
 	var c := vp * 0.5
+	# Holding something you aim with (a cave's gem): the middle is what you are aiming at, so it keeps out.
+	if _prompt.text.to_lower().ends_with("let go"):
+		_prompt_spot = -1
+		_prompt_card.position = Vector2(c.x - s.x * 0.5, vp.y * 0.86)
+		return
 	var spots: Array[Rect2] = [
 		Rect2(Vector2(c.x - s.x * 0.5, c.y + 58.0), s),
 		Rect2(Vector2(c.x + 64.0, c.y - s.y * 0.5), s),

@@ -178,6 +178,9 @@ const TUMBLE_FOLLOW_M := 3.2
 
 func _out_of_the_way(n: Npc) -> void:
 	n.waits_outdoors = true
+	n.elsewhere = func() -> bool:
+		var r := get_parent()
+		return r != null and r.has_method(&"in_another_place") and bool(r.call(&"in_another_place"))
 	n.follow_distance = TUMBLE_FOLLOW_M
 	var body := player as PhysicsBody3D
 	if body != null:
@@ -316,10 +319,60 @@ func _keep_speaker_in_view(delta: float) -> void:
 	_nudged += dir * step
 
 
+## NOBODY WALKS IN ON A GAME (2026-12-24: Marigold stood in the middle of Maud's, "E Talk to Marigold" up
+## all through it). While you are at a pony's game the townsfolk offer no talk and show no bubble, and
+## anypony standing on its ground goes to its edge, and back to her own spot when it is over. Go GAME_NEAR
+## from the pony and they talk to you again. (Tumble has her own part in a game: char_games/tumble_helper.gd.)
+const GAME_NEAR := 16.0
+const GAME_ROOM := 6.0
+const GAME_EDGE := 9.5
+## The pony whose game you are at stands here, or INF.
+var _game_at := Vector3.INF
+## id -> [where she stood, where she was sent]
+var _made_way := {}
+
+
+func _game_spot() -> Vector3:
+	var hunt: Variant = Alive.or_null(get_parent().get(&"hunt")) if get_parent() != null else null
+	var games: Variant = Alive.or_null((hunt as Object).get(&"encounters")) if hunt != null else null
+	if games == null or player == null or not is_instance_valid(player):
+		return Vector3.INF
+	for p: Node3D in (games as Object).call(&"live_others", null):
+		if player.global_position.distance_to(p.global_position) < GAME_NEAR:
+			return p.global_position
+	return Vector3.INF
+
+
+func _make_way() -> void:
+	_game_at = _game_spot()
+	if _game_at == Vector3.INF:
+		for id: StringName in _made_way:
+			var back := npc(id)
+			var way: Array = _made_way[id]
+			# Only if nothing else has given her somewhere to be since.
+			if back != null and (back.mode == NpcScript.Mode.STAND or back.mode == NpcScript.Mode.WALK_TO and back.walk_target == way[1]):
+				back.set_mode_walk_to(way[0])
+		_made_way.clear()
+		return
+	for id: StringName in npcs:
+		var n := npc(id)
+		if n == null or id == &"tumble" or _made_way.has(id) or n.mode != NpcScript.Mode.STAND or n.has_meta(&"in_scene") or not n.is_visible_in_tree():
+			continue
+		var mid := (_game_at + player.global_position) * 0.5
+		var off := (n.global_position - mid) * Vector3(1, 0, 1)
+		if off.length() > GAME_ROOM:
+			continue
+		var out := off.normalized() if off.length() > 0.1 else Vector3.RIGHT
+		var to := mid + out * GAME_EDGE
+		to.y = n.global_position.y
+		_made_way[id] = [n.global_position, to]
+		n.set_mode_walk_to(to)
+
+
 ## Interaction candidates: the nearest character in reach, as a TALK action.
 func candidates(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if talk_box != null and talk_box.is_open():
+	if talk_box != null and talk_box.is_open() or _game_at != Vector3.INF:
 		return out
 	var best: StringName = &""
 	var best_d := TALK_RADIUS
@@ -510,6 +563,7 @@ func _process(delta: float) -> void:
 			# The one talking and anyone at the player's heels; the rest of town walks on.
 			n.hold_still = talking and (id == _speaker or n.mode == NpcScript.Mode.FOLLOW)
 	_park_for_scenes()
+	_make_way()
 	_tumble_finder(delta)
 	_update_news(delta)
 	_keep_talk_clear()
@@ -716,7 +770,7 @@ func _update_news(delta: float) -> void:
 		var n: Npc = npcs[id]
 		if n == null or not is_instance_valid(n):
 			continue
-		var want := n.is_visible_in_tree() and _speaker != id and not Cinematic.is_playing() and not _is_barking(n) and library.has_news(id, ctx)
+		var want := n.is_visible_in_tree() and _speaker != id and not Cinematic.is_playing() and not _is_barking(n) and _game_at == Vector3.INF and library.has_news(id, ctx)
 		var m: Node3D = _news.get(id)
 		if want and (m == null or not is_instance_valid(m)):
 			m = news_marker()
@@ -730,7 +784,7 @@ func _update_news(delta: float) -> void:
 		# wears a small cream bubble with three dots. A Drifter never does; the gold "!" wins.
 		var near := player != null and is_instance_valid(player) \
 			and n.global_position.distance_to(player.global_position) <= TALK_CUE_M
-		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking() and not Cinematic.is_playing() and not _is_barking(n)
+		var cue_on := near and not want and n.is_visible_in_tree() and not is_talking() and not Cinematic.is_playing() and not _is_barking(n) and _game_at == Vector3.INF
 		# At your heels her bubble shows only while E would answer it (N17).
 		if cue_on and n.mode == NpcScript.Mode.FOLLOW:
 			var at: Vector3 = player.global_position

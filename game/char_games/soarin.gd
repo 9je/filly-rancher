@@ -10,8 +10,10 @@ extends "res://char_games/char_game.gd"
 const CrittersScript := preload("res://encounters/critters.gd")
 const NEED := 3
 ## A strike: this long from the mark on the grass to the beak in it, and how near is a hit.
-const DIVE := 0.8
-const HIT := 1.15
+## (Owner 2026-12-24: "a bit hard", then "I don't want to make anything I said was hard too easy, just
+## clearer and less jank". The mark shows where the hit is, no wider; as many birds as ever.)
+const DIVE := 1.05
+const HIT := 0.85
 const PATCH := Color(0.12, 0.02, 0.12, 0.85)
 
 var _built := false
@@ -118,7 +120,7 @@ func _fly(delta: float, who: Node3D) -> void:
 			n.global_position = (b.from as Vector3).lerp((b.mark as Vector3) + Vector3(0, 0.5, 0), k) + Vector3(0, 3.6 * sin(k * PI), 0)
 			var q: Node3D = b.cue
 			q.global_position = q.global_position.lerp(b.mark, 1.0 - exp(-delta * 14.0))
-			var s := lerpf(1.7, 0.75, k)
+			var s := lerpf(1.5, 0.6, k)
 			q.scale = Vector3(s, 1, s)
 			if k >= 1.0:
 				q.visible = false
@@ -263,9 +265,9 @@ func step(delta: float, _dist: float) -> void:
 	if where == &"carried":
 		next_bird -= delta
 		# One bird the first time, then two, then three; never at the very end of the run.
-		if sent < 1 + eaten + int(by_tier(0, 1, 1)) and next_bird <= 0.0 and flat(player.global_position, home) > 4.5:
+		if sent < 1 + eaten + int(by_tier(0, 0, 1)) and next_bird <= 0.0 and flat(player.global_position, home) > 4.5:
 			sent += 1
-			next_bird = by_tier(0.95, 0.8, 0.7)
+			next_bird = by_tier(1.2, 1.05, 0.9)
 			_send(player, player.get(&"velocity"))
 		ring.global_position = home + Vector3(0, 0.05, 0)
 		pony_face(player.global_position)

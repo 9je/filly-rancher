@@ -90,6 +90,9 @@ var _day := 0
 var _call_t := 0.0
 var _flash: OmniLight3D
 var _tried := -1
+var _called := false
+## Where you come in, lit while she waits.
+var _door: Node3D
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -136,8 +139,14 @@ static func due(phase: int, day: int, last_day: int, steward: bool) -> bool:
 	return phase == DUSK and day > last_day and not steward
 
 
+## The Mayor is coming for the key (job_key.gd): the stage is wanted for that.
+func _key_tonight() -> bool:
+	var board := ranch.call("heist_board") as Node3D if ranch.has_method("heist_board") else null
+	return board != null and bool(board.call("on")) and _has(board.get("SEEN")) and bool(board.call("key_due", _phase))
+
+
 func _due() -> bool:
-	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and Turns.may(_story(), "show", _day)
+	return _story() != null and _has("cab_broken") and due(_phase, _day, int(_var("show_day", -1)), String(_var("reveal_route", "")) == "steward") and _penned() and not _key_tonight() and Turns.may(_story(), "show", _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -196,6 +205,10 @@ func _house() -> void:
 		ring.global_position = _p(ROPES[i] - Vector2(0, 0.55), 0.1)
 		ring.visible = false
 		_rings.append(ring)
+	_door = GroundCue.make(Color(1.0, 0.82, 0.35), 1.1, 1.8)
+	_set.add_child(_door)
+	_door.global_position = _p(COME_IN, 0.1)
+	_called = false
 	_sheet = _put(&"thunder_sheet", _p(Vector2(2.35, -1.1), 0.5), -0.3, 1.2)
 	_put(&"smoke_pot", cab.call("stage_at") + Vector3(1.05, 0.54, 0.55), 0.4, 0.8)
 	_hat = _put(&"dove_hat", cab.call("stage_at") + Vector3(-1.0, 0.54, 0.5), 0.0, 0.8)
@@ -257,6 +270,10 @@ func _cam_off() -> void:
 
 # --- you ----------------------------------------------------------------------------------------------------
 
+func playing() -> bool:
+	return state == PLAY or state == BUSY and _cam != null
+
+
 func lead() -> Node3D:
 	if _story() == null or n >= COUNT or state > WAITS_FOR_YOU or not _due():
 		return null
@@ -298,6 +315,7 @@ func use() -> bool:
 
 func _begin() -> void:
 	state = PLAY
+	her.face(_p(Vector2(0, 6)))
 	k = 0
 	right = 0
 	wrong = 0
@@ -338,13 +356,14 @@ func _say(text: String, face: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	if _door != null and is_instance_valid(_door):
+		_door.visible = state == WAITS_FOR_YOU and n < COUNT
 	if state == WAITS_FOR_YOU and her != null and not Cinematic.is_playing():
 		_call_t -= delta
 		if _call_t <= 0.0 and _far(her.global_position) < 30.0:
 			_call_t = 11.0
 			_say("Backstage! Trixie needs hooves!", &"smug")
-			her.clip(&"rear")
-			_later(1.4, func() -> void: her.clip(&"idle"))
+			_beckon()
 	if state != PLAY or Cinematic.is_playing():
 		return
 	if _far(_p(Vector2.ZERO)) > 15.0:
@@ -364,6 +383,27 @@ func _process(delta: float) -> void:
 		_next()
 	else:
 		_over()
+
+
+## To you, then over her shoulder to the ropes, and back to her public. (She reared for it, every eleven
+## seconds: "Trixie just repeatedly jumping", playtest 2026-12-24. Only the first time now.)
+func _beckon() -> void:
+	if not _called:
+		_called = true
+		her.clip(&"rear")
+		_later(1.4, func() -> void: her.clip(&"idle"))
+		return
+	var tw := her.create_tween()
+	for look: Array in [[player.global_position, 1.1, &""], [_p(COME_IN), 1.5, &"nod"], [_p(Vector2(0, 6)), 0.0, &"idle"]]:
+		tw.tween_callback(func() -> void:
+			if state == WAITS_FOR_YOU and look[2] != &"":
+				her.clip(look[2]))
+		tw.tween_method(func(k: float) -> void:
+			if state == WAITS_FOR_YOU and is_instance_valid(player):
+				var d := ((look[0] as Vector3) - her.global_position) * Vector3(1, 0, 1)
+				if d.length() > 0.3:
+					her.rotation.y = lerp_angle(her.rotation.y, atan2(-d.x, -d.z), k), 0.0, 0.4, 0.45)
+		tw.tween_interval(maxf(look[1], 0.01))
 
 
 func _no_rings() -> void:

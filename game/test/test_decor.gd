@@ -106,3 +106,23 @@ func test_the_market_sells_each_decoration_as_decor() -> void:
 			n += 1
 			assert_false(DecorScript.find(it.decor_id).is_empty(), "%s is in the catalogue" % it.id)
 	assert_eq(n, 12)
+
+
+## The stone Rainbow Dash's and Fluttershy's eyes (playtest 2026-12-24): an iris is a picture with clear corners on
+## a cap wider than itself, and painted one solid tone it was a black hole.
+func test_a_statues_irises_keep_their_shape() -> void:
+	var layer: Node3D = autofree(DecorLayer.new())
+	add_child(layer)
+	for id: StringName in [&"statue_rainbowdash", &"statue_fluttershy"]:
+		var s: Node3D = layer.call("_make", DecorScript.find(id))
+		layer.add_child(s)
+		var n := 0
+		for mi: MeshInstance3D in s.find_children("*Iris*", "MeshInstance3D", true, false):
+			n += 1
+			var m := mi.get_surface_override_material(0) as ShaderMaterial
+			assert_true(bool(m.get_shader_parameter(&"use_texture")), "%s %s" % [id, mi.name])
+			assert_gt(float(m.get_shader_parameter(&"alpha_scissor")), 0.0, "cut out, not a disc")
+			var img := (m.get_shader_parameter(&"albedo_texture") as Texture2D).get_image()
+			assert_lt(img.get_pixel(2, 2).a, 0.1, "clear corners")
+			assert_gt(img.get_pixel(128, 128).v, 0.2, "a pupil in stone, not a hole")
+		assert_eq(n, 2, "both her eyes")

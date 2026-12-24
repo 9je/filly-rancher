@@ -392,3 +392,13 @@ func test_with_fluttershy_sent_to_sunny_acres() -> void:
 	assert_true(it.use())
 	assert_true(await _skip_until(func() -> bool: return it.state == Strays.CLOSED, 8.0))
 	assert_true(it.down())
+
+
+## Owner 2026-12-24: "we ran into the fake house before the scene so it kinda ruined the surprise".
+func test_the_house_is_not_there_till_they_look_at_it() -> void:
+	var s := FileAccess.get_file_as_string("res://world/strays.gd")
+	var told := s.find("func _told()")
+	assert_gt(s.find("_house_there(true)", told), told, "their looking up the lawn puts it there")
+	assert_true(s.contains("_house_there(_flag(\"stray_told\"))"), "and it is hidden before that")
+	var fall: float = (load("res://world/strays.gd") as GDScript).get_script_constant_map()["FALL"]
+	assert_almost_eq(fall, 1.05, 0.001, "the crash is timed to this: remake it with tools/synth/house_fall.py")

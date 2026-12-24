@@ -9,7 +9,7 @@ const LINES := {
 	&"applejack": "Would not lie on the form.",
 	&"berrypunch": "Asked if there is a bar.",
 	&"bonbon": "Gave another name first.",
-	&"braeburn": "Mentioned Appleloosa nine times.",
+	&"braeburn": "Nine times he said Appleloosa.",
 	&"caramel": "Lost his paperwork. Twice.",
 	&"carrottop": "Packed her own lunch. Carrots.",
 	&"cheerilee": "Corrected the form in red.",

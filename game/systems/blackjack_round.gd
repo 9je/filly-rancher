@@ -11,12 +11,12 @@ extends RefCounted
 ##
 ## THE DEAL ORDER IS THE OLD ONE, CARD FOR CARD. Player, dealer, player, dealer from a fresh
 ## partial Fisher Yates deck, then her draws, then the dealer's, each card one swap of the
-## undealt tail. Blackjack.play_hand() now plays the strategy card THROUGH this class, and
-## because the generator is asked for exactly the same numbers in exactly the same order, the
-## edge measured on 2026-08-31 (Blackjack.PUBLISHED_EDGE) re measures to the same figure.
+## undealt tail. Blackjack.play_hand() plays the strategy card THROUGH this class, so the
+## edge on the sign (Blackjack.PUBLISHED_EDGE) is measured against this very dealer.
 ##
 ## THE RULES, which the placard prints:
-##   - a natural on either side settles before anyone draws (the dealer peeks);
+##   - a natural on either side settles before anyone draws (the dealer peeks), and hers always
+##     pays, even against his (2026-12-24);
 ##   - she may Hit until she busts or reaches 21 (twenty one stands for her: there is nothing
 ##     left to decide), Stand, or Double on her first two cards (twice the stake, exactly one
 ##     more card, then she stands);
@@ -93,7 +93,7 @@ func _begin(rng: RandomNumberGenerator, stake_chips: int) -> void:
 	var player_natural: bool = BlackjackScript.is_blackjack(player)
 	var dealer_natural: bool = BlackjackScript.is_blackjack(dealer)
 	if player_natural and dealer_natural:
-		_settle(BlackjackScript.Outcome.PUSH, Ending.BOTH_BLACKJACK)
+		_settle(BlackjackScript.Outcome.PLAYER_BLACKJACK, Ending.BOTH_BLACKJACK)
 	elif player_natural:
 		_settle(BlackjackScript.Outcome.PLAYER_BLACKJACK, Ending.PLAYER_BLACKJACK)
 	elif dealer_natural:
@@ -381,7 +381,7 @@ static func headline(settled_ending: int) -> String:
 		Ending.DEALER_BLACKJACK:
 			return "Dealer blackjack"
 		Ending.BOTH_BLACKJACK:
-			return "Push"
+			return "Blackjack!"
 		Ending.PLAYER_BUST:
 			return "Bust"
 		Ending.DEALER_BUST:
@@ -439,7 +439,7 @@ static func detail(view_dict: Dictionary) -> String:
 		Ending.PLAYER_BLACKJACK:
 			return "Pays 3 to 2"
 		Ending.BOTH_BLACKJACK:
-			return "Blackjack each"
+			return "Dealer too, yours still pays"
 		Ending.PLAYER_BUST:
 			return "%d is over 21" % mine
 		Ending.DEALER_BUST:

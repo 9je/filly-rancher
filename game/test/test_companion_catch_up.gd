@@ -62,3 +62,26 @@ func test_a_companion_who_is_keeping_up_is_never_moved() -> void:
 			jumps += 1
 		last = npc.global_position
 	assert_eq(jumps, 0, "she walks; she is never set down while she can walk")
+
+
+## Owner 2026-12-24: "Tumble charges at you as you come out of the tunnel from another area".
+func test_she_waits_while_he_is_in_another_place_and_does_not_charge_after() -> void:
+	_ground()
+	var target := Node3D.new()
+	target.position = Vector3(0, 0, -30)
+	add_child_autofree(target)
+	var npc: CharacterBody3D = NpcScript.new()
+	npc.position = Vector3(0, 0.1, 20)
+	add_child_autofree(npc)
+	var away := [true]
+	npc.elsewhere = func() -> bool: return away[0]
+	npc.set_mode_follow(target)
+	await wait_physics_frames(90)
+	assert_lt(Vector2(npc.global_position.x, npc.global_position.z - 20).length(), 0.3, "she stands where she was")
+	away[0] = false
+	var fastest := 0.0
+	for i in 150:
+		await wait_physics_frames(1)
+		fastest = maxf(fastest, Vector2(npc.velocity.x, npc.velocity.z).length())
+	assert_lt(fastest, 5.0, "a trot, not a charge")
+	assert_lt(npc.global_position.distance_to(target.global_position), 9.0, "and near by at once")

@@ -13,8 +13,9 @@ extends RefCounted
 ##      Angel trembles. Quiet and level: "You. Will. Do. The. Pyramid."
 ##   5. Angel scrambles up and strikes a tiny pose on top. Ta-da.
 ##   6. Her face snaps back to sweet. The tiniest whisper, a tiny caption: "yay."
-##   7. A beat of pride; the pyramid wobbles and topples onto you, bunnies all over your back,
-##      Angel still posing on your head. "Oh! Oh my, I'm so sorry!"
+##   7. A beat of pride; the pyramid wobbles, and they jump for it, one at a time, onto YOU: two on
+##      your back, one on top of those two, two at your hooves. Angel hops down, taps his foot,
+##      looks you over, and takes your head, last and on purpose. "Oh! Oh my, I'm so sorry!"
 ## The joke is the contrast (sweet, terrifying, sweet), carried by cuts, sound and her face.
 
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -31,6 +32,9 @@ const SIZES := [1.15, 1.2, 1.15, 1.08, 1.08]
 const TOP := Vector3(0.0, 0.13, 0.84)
 const ANGEL_SIZE := 1.3
 ## One note of the waltz's scale per bunny as it lands (do re mi fa sol), on the hop boop.
+## Their coats, so five bunnies are five bunnies.
+const FURS := [Color(0.93, 0.87, 0.76), Color(0.72, 0.56, 0.43), Color(0.95, 0.94, 0.95), Color(0.66, 0.66, 0.72),
+	Color(0.87, 0.72, 0.52)]
 const NOTES := [1.0, 1.122, 1.26, 1.335, 1.498]
 ## HER FACE. Her rig's face mesh is weighted to the head alone (no flexes, no lid or brow
 ## bones that move anything: PonyActing.express() does nothing on her), so she acts with her
@@ -129,7 +133,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	var bunnies: Array[Node3D] = []
 	var behind := st.floor_at(st.at - u * 0.8 + c * 0.2)
 	for i in SLOTS.size():
-		var b := Critters.bunny()
+		var b := Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": FURS[i]})
 		world.add_child(b)
 		fx.append(b)
 		b.set_meta(&"size", float(SIZES[i]))
@@ -242,6 +246,16 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		tw.tween_interval(0.1)
 		tw.tween_callback(func() -> void:
 			Kit.say(fl, "fluttershy/bunny_meet", "My bunnies really wanted to meet you.", st.cin))
+	# HIM, CLOSE (owner 2026-12-24: "closer"): she says they wanted to meet you; cut to a face that did
+	# not. A flat stare down the lens, one slow blink, a tiny shake of the head, and the foot going.
+	var a_front := (u * 1.6 + c).normalized()
+	var face_at := a_at + Vector3(0, 0.345 * ANGEL_SIZE, 0)
+	var not_me := {"from": face_at + a_front * 1.3 + Vector3(0, 0.03, 0), "to": face_at + a_front * 1.12 + Vector3(0, 0.02, 0),
+		"look": face_at + Vector3(0, 0.03, 0), "time": 3.0, "fov": 28.0, "ease": "linear", "dof": "look"}
+	not_me["call"] = func() -> void:
+		_face(angel, a_front)
+		_ears(angel, 12.0, 0.0)
+		_stare_and_shake(angel, world)
 	# Proud: she turns back to you, the smallest grin.
 	var proud := st.close(2.5, "", "", 0.3, 34.0, 2.1, 28.0)
 	proud["call"] = func() -> void:
@@ -273,6 +287,10 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	var angel_back := {"from": a_at + a_side * 1.5 + Vector3(0, 0.55, 0), "to": a_at + a_side * 1.35 + Vector3(0, 0.52, 0),
 		"look": a_look, "time": 2.0, "fov": 34.0, "ease": "linear", "dof": "look"}
 	angel_back["call"] = func() -> void:
+		_face(angel, (u + c).normalized() + u * 0.6)
+		_ears(angel, 55.0, 0.0)
+		_tap(angel, 3)
+		(angel.get_node(^"Head") as Node3D).rotation = Vector3(deg_to_rad(-12.0), 0, 0)
 		var h := angel.get_node(^"Head") as Node3D
 		var tw := h.create_tween()
 		tw.tween_interval(0.7)
@@ -349,6 +367,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	tremble["call"] = func() -> void:
 		_face(angel, st.at - a_at)
 		_ears(angel, 30.0, 0.0)
+		_lids(angel, &"")
 		# His brows flip: grumpy to worried.
 		for bn: String in ["Head/BrowL", "Head/BrowR"]:
 			var br := angel.get_node_or_null(bn) as Node3D
@@ -380,6 +399,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 			if br != null:
 				br.rotation.z = -br.rotation.z
 				br.position.y -= 0.012
+		_lids(angel, &"LidsHalf")
 		var tw := angel.create_tween()
 		tw.tween_callback(func() -> void: Kit.sfx(world, "scramble", -3.0))
 		_ears(angel, 0.0, 0.1)
@@ -432,35 +452,88 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		tw.tween_callback(func() -> void: Kit.sfx(world, "wobble", -4.0))
 		tw.tween_method(func(k: float) -> void:
 			pivot.global_basis = Basis(c, lean_sign * sin(k * TAU * 2.4) * 0.14 * k), 0.0, 1.0, 1.6)
-	var landing := _landings(player, u, c)
-	var fall := {"from": st.on_ground(two + c * 3.6 - u * 0.4) + Vector3(0, 0.95, 0),
-		"to": st.on_ground(two + c * 4.0 - u * 0.4) + Vector3(0, 1.05, 0),
-		"look": two + u * 0.4 + Vector3(0, 0.85, 0), "time": 2.0, "fov": 54.0, "ease": "out"}
+	# THE LANDINGS (owner 2026-12-24, "bunnies falling on me looked bad": six at once, a flip each, and
+	# they came to rest inside your back). The stack tips, and each jumps for it in turn: down on its
+	# haunches, up in an arc, onto a spot measured on your own drawn body, one every 0.45 s so every
+	# landing is seen. The spots are found under the shot before, where the work does not show.
+	var seats: Array = []
+	yay["call"] = Staging.both(yay["call"], func() -> void: seats.assign(_seats(player, u, c)))
+	var you := {}
+	var fall := {"from": st.on_ground(two + c * 3.8 - u * 0.35) + Vector3(0, 1.1, 0),
+		"to": st.on_ground(two + c * 4.4 + u * 0.05) + Vector3(0, 1.35, 0),
+		"look": two + u * 0.2 + Vector3(0, 1.05, 0), "look_to": two + u * 0.35 + Vector3(0, 1.32, 0),
+		"time": 5.6, "fov": 54.0, "ease": "inout"}
 	fall["call"] = func() -> void:
 		fd.call("pose", PROUD, 0.1)
+		if seats.is_empty():
+			seats.assign(_seats(player, u, c))
+		you.assign(_you(player, c))
+		var g1 := st.floor_at(st.talk - u * 0.8 + c * 0.5)
+		var g2 := st.floor_at(st.talk - u * 0.42 + c * 0.78)
+		# He leaves first, straight down, and stands by while the rest make fools of themselves.
+		var a_down := st.floor_at(st.talk - u * 1.35 + c * 0.75)
 		var tw := pivot.create_tween()
 		tw.tween_method(func(k: float) -> void:
-			pivot.global_basis = Basis(c, lean_sign * k * k * 0.55), 0.0, 1.0, 0.3)
+			pivot.global_basis = Basis(c, lean_sign * k * k * 0.3), 0.0, 1.0, 0.32)
 		tw.tween_callback(func() -> void:
-			var all: Array[Node3D] = [angel, bunnies[3], bunnies[4], bunnies[0], bunnies[1], bunnies[2]]
-			for i in all.size():
-				_fly(world, all[i], landing[i], 0.06 * i, 0.5 + 0.05 * i, player, st.cin, i))
-	# The pile: you, close, a bunny on your head striking his pose, the rest along your back.
+			_leap(world, angel, func() -> Vector3: return a_down, 0.0, 0.4, 0.12, -u * 0.2 + c, st.cin, 0.8))
+		tw.tween_interval(0.3)
+		tw.tween_callback(func() -> void:
+			_leap(world, bunnies[3], seats[0], 0.0, 0.44, 0.45, c - u * 0.25, st.cin, 1.0, you, 1.0, c * 0.45)
+			_leap(world, bunnies[4], seats[1], 0.45, 0.48, 0.5, c + u * 0.2, st.cin, 1.08, you, 1.0, c * 0.5))
+		# With the top two gone the bottom row rocks back level.
+		tw.tween_interval(0.5)
+		tw.tween_method(func(k: float) -> void:
+			pivot.global_basis = Basis(c, lean_sign * 0.3 * (1.0 - k)), 0.0, 1.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func() -> void:
+			# Up on the first two's heads, whatever those two do.
+			var upstairs := func() -> Vector3:
+				return (bunnies[3].global_position + bunnies[4].global_position) * 0.5 + Vector3(0, 0.425 * float(SIZES[3]), 0)
+			for i in [3, 4]:
+				_ears(bunnies[i], 72.0, 0.25)
+			_leap(world, bunnies[2], upstairs, 0.25, 0.52, 0.25, c, st.cin, 1.17, you, 0.7, c * 0.5)
+			_leap(world, bunnies[1], func() -> Vector3: return g2, 0.75, 0.36, 0.3, -u + c * 0.7, st.cin, 1.24)
+			_leap(world, bunnies[0], func() -> Vector3: return g1, 1.05, 0.36, 0.3, u * 0.4 + c, st.cin, 1.3))
+		# HIM, LAST: two taps, a look up at you, and one clean jump onto your head.
+		var him := angel.create_tween()
+		him.tween_interval(2.55)
+		him.tween_callback(func() -> void:
+			_lids(angel, &"LidsHalf")
+			_ears(angel, 0.0, 0.15)
+			_tap(angel, 3))
+		him.tween_interval(0.75)
+		him.tween_callback(func() -> void:
+			_face(angel, u + c * 0.25)
+			_head_to(angel, Vector3(deg_to_rad(18.0), 0, 0), 0.15))
+		him.tween_interval(0.3)
+		him.tween_callback(func() -> void:
+			_look_up(you, 9.0, 0.2)
+			_leap(world, angel, seats[2], 0.0, 0.52, 0.42, c - u * 0.35, st.cin, 0.7, you, 1.5, c * 0.12))
+		him.tween_interval(0.95)
+		him.tween_callback(func() -> void: _head_to(angel, Vector3(deg_to_rad(-6.0), 0, 0), 0.2))
+	# The pile: you, close, him on your head as if he had paid for it, the rest along your back.
 	var pile := {"from": st.talk + c * 3.3 - u * 0.5 + Vector3(0, 1.95, 0),
 		"to": st.talk + c * 3.15 - u * 0.45 + Vector3(0, 1.92, 0),
-		"look": st.talk - u * 0.15 + Vector3(0, 1.7, 0), "time": 1.8, "fov": 44.0, "ease": "linear", "dof": "look"}
+		"look": st.talk - u * 0.15 + Vector3(0, 1.95, 0), "time": 2.2, "fov": 48.0, "ease": "linear", "dof": "look"}
+	pile["call"] = func() -> void:
+		var tw := angel.create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_callback(func() -> void: _tap(angel, 3))
+		var act := you.get("act") as PonyActing
+		if act != null:
+			act.blink()
 	# Wide on the two of you: her, sorry; you, covered in bunnies.
 	var two2 := st.talk - u * 1.7
-	var sorry := {"from": st.on_ground(two2 + c * 4.6) + Vector3(0, 1.1, 0),
-		"to": st.on_ground(two2 + c * 4.9) + Vector3(0, 1.15, 0),
-		"look": two2 + Vector3(0, 0.9, 0), "time": 3.6, "fov": 48.0, "ease": "linear"}
+	var sorry := {"from": st.on_ground(two2 + c * 4.8) + Vector3(0, 1.25, 0),
+		"to": st.on_ground(two2 + c * 5.0) + Vector3(0, 1.3, 0),
+		"look": two2 + Vector3(0, 1.2, 0), "time": 3.6, "fov": 52.0, "ease": "linear"}
 	sorry["call"] = func() -> void:
 		var tw := fl.create_tween()
 		tw.tween_interval(0.25)
 		tw.tween_callback(func() -> void:
 			fd.call("pose", SORRY, 0.25)
 			Kit.say(fl, "fluttershy/bunny_sorry", "Oh! Oh my, I'm so sorry!", st.cin))
-	var shots := [meet, proud, build_shot, gap, angel_back, please, snub, drop, stare_a, tremble,
+	var shots := [meet, not_me, proud, build_shot, gap, angel_back, please, snub, drop, stare_a, tremble,
 		stare_b, scram, pose, yay, pride, fall, pile, sorry]
 	# Every sight line to the pyramid clear too (a signpost stood in the build shot).
 	var cams: Array = []
@@ -488,7 +561,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	for sh: Dictionary in shots:
 		var seen := sh in [build_shot, scram, pride, fall, pile, sorry]
 		# (And of her only a curl of mane hung in at the edge of these.)
-		var hers := not (sh in [angel_back, snub, pride, fall])
+		var hers := not (sh in [not_me, angel_back, snub, pride, fall])
 		sh["call"] = Staging.both(func() -> void:
 			player.visible = seen
 			fl.visible = hers, sh.get("call", Callable()))
@@ -528,6 +601,9 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	StageActor.restore_set(pyr_hidden)
 	if vis != null:
 		vis.scale = Vector3.ONE
+	for k: String in ["fd", "act"]:
+		if is_instance_valid(you.get(k)):
+			(you[k] as Node).queue_free()
 	for n: Variant in fx:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
@@ -543,37 +619,92 @@ static func _face(b: Node3D, d: Vector3) -> void:
 		b.rotation.y = atan2(-d.x, -d.z)
 
 
-## ANGEL BUNNY: the bunny, bigger and whiter, a tuft on his head and grumpy brows; no idle
-## life of his own (the scene acts him).
+## ANGEL: the bunny, bigger; a pearl gray coat, one charcoal ear and charcoal tips, heavy lids and
+## grumpy brows. No idle life of his own (the scene acts him).
 static func _angel() -> Node3D:
-	var a := Critters._model(Critters.BUNNY, "Angel", &"none")
+	var a := Critters._model(Critters.BUNNY, "Angel", &"none",
+		{"fur": Color(0.985, 0.98, 0.985), "fur_tip": Color(0.985, 0.98, 0.985)})
 	var head := a.get_node(^"Head") as Node3D
-	# The tuft: three locks between his ears in his own fur, swept forward (three plain balls in a
-	# grey of their own read as pebbles on his head, 2026-12-21).
+	# White all over, ears too, and the tuft: three locks between his ears in his own fur, as in the show.
 	var fur: Material = null
-	for mi: MeshInstance3D in head.find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in [head] + head.find_children("*", "MeshInstance3D", true, false):
 		for i in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
 			var m := mi.mesh.surface_get_material(i)
 			if fur == null and m != null and m.resource_name.ends_with("fur"):
 				fur = mi.get_active_material(i)
-	for lock: Array in [[Vector3(0.0, 0.172, -0.062), 0.036, 0.0], [Vector3(0.022, 0.163, -0.07), 0.028, -28.0],
-			[Vector3(-0.022, 0.163, -0.07), 0.028, 28.0]]:
+	for lock: Array in [[Vector3(0.0, 0.182, -0.05), 0.036, 0.0], [Vector3(0.022, 0.174, -0.056), 0.028, -28.0],
+			[Vector3(-0.022, 0.174, -0.056), 0.028, 28.0]]:
 		var l := Kit.ball(head, float(lock[1]), fur if fur != null else Kit.mat(Color(1, 1, 1), 0.7),
 			lock[0], Vector3(0.5, 1.35, 0.5))
 		l.rotation = Vector3(deg_to_rad(-48.0), 0.0, deg_to_rad(float(lock[2])))
+	for e: String in ["EarL", "EarR"]:
+		(a.get_node(e) as Node3D).scale = Vector3(1.0, 1.14, 1.0)
+	_lids(a, &"LidsHalf")
 	# Grumpy brows: two short dark bars over the eyes, slanted down to the middle.
 	var dark := Kit.mat(Color(0.18, 0.15, 0.2))
 	for s: float in [-1.0, 1.0]:
 		var brow := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.042, 0.009, 0.012)
+		var bm := CapsuleMesh.new()
+		bm.radius = 0.0052
+		bm.height = 0.052
+		bm.radial_segments = 8
+		bm.rings = 2
 		brow.mesh = bm
 		brow.material_override = dark
-		head.add_child(brow)
 		brow.name = "BrowL" if s < 0.0 else "BrowR"
-		brow.position = Vector3(s * 0.045, 0.132, -0.112)
-		brow.rotation = Vector3(deg_to_rad(-20.0), s * deg_to_rad(-25.0), s * deg_to_rad(28.0))
+		# The bar lies along the brow's own X; the scene tips the brow about its Z.
+		var hold := Node3D.new()
+		head.add_child(hold)
+		hold.name = brow.name
+		hold.add_child(brow)
+		brow.rotation.z = PI * 0.5
+		hold.position = Vector3(s * 0.05, 0.139, -0.101)
+		hold.rotation = Vector3(deg_to_rad(-20.0), s * deg_to_rad(-28.0), s * deg_to_rad(20.0))
 	return a
+
+
+## Which lids a bunny shows: LidsHalf (unimpressed), LidsShut, or neither ("").
+static func _lids(b: Node3D, which: StringName) -> void:
+	for n: StringName in [&"LidsHalf", &"LidsShut"]:
+		var l := b.get_node_or_null("Head/" + n) as Node3D
+		if l != null:
+			l.visible = n == which
+
+
+static func _head_to(b: Node3D, turn: Vector3, secs: float) -> void:
+	var h := b.get_node_or_null(^"Head") as Node3D
+	if h != null:
+		h.create_tween().tween_property(h, "rotation", turn, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## An impatient hind foot: `n` taps, the toes up and down smartly on the heel.
+static func _tap(b: Node3D, n: int) -> void:
+	var f := b.get_node_or_null(^"FootR") as Node3D
+	if f == null:
+		return
+	var tw := f.create_tween()
+	for i in n:
+		tw.tween_property(f, "rotation:x", 0.5, 0.1).set_ease(Tween.EASE_OUT)
+		tw.tween_property(f, "rotation:x", 0.0, 0.06).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: Kit.sfx(b, "bunny_hop", -12.0, 0.6))
+		tw.tween_interval(0.07)
+
+
+## The close-up's acting: a stare held, a slow blink, a tiny shake of the head, then tap, tap, tap.
+static func _stare_and_shake(a: Node3D, world: Node3D) -> void:
+	var h := a.get_node(^"Head") as Node3D
+	h.rotation = Vector3(deg_to_rad(-3.0), 0, 0)
+	_lids(a, &"LidsHalf")
+	var tw := h.create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_callback(func() -> void: _lids(a, &"LidsShut"))
+	tw.tween_interval(0.22)
+	tw.tween_callback(func() -> void: _lids(a, &"LidsHalf"))
+	tw.tween_interval(0.3)
+	tw.tween_callback(func() -> void: Kit.sfx(world, "hmph", -8.0, 1.3))
+	for y: float in [0.13, -0.13, 0.08, 0.0]:
+		tw.tween_property(h, "rotation:y", y, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void: _tap(a, 3))
 
 
 ## THE POSE on top: a lean, one ear up and one bent over, chin up.
@@ -604,35 +735,71 @@ static func _yaw_toward(a: Node3D, p: Vector3, share: float) -> float:
 	return wrapf(want - a.rotation.y, -PI, PI) * share
 
 
-## Where each bunny lands on you (and round you), in the order they fall: Angel on your head,
-## two along your back, one on your rump, one bounced off to the ground on the camera side, one
-## on its back at your forehooves.
-static func _landings(player: Node3D, u: Vector3, c: Vector3) -> Array:
+## THE SEATS: where they land on you, each a Callable giving the spot now (it rides your bones, so a
+## bunny stays put on a back that breathes and dips): withers, rump, head. The height is your own
+## drawn skin's, found by a ray down onto the posed mesh, so it fits every body and every mane.
+static func _seats(player: Node3D, u: Vector3, c: Vector3) -> Array:
 	var p := player.global_position
-	var crown := Kit.crown_y(player)
-	var head := Kit.head_top(player)
-	# The top of her back: a hand over the spine bones (measured on the render: the chest and
-	# hip bones sit about 0.2 m under the coat's top line).
-	var back_y := p.y + 1.05
+	var skins := _posed(player)
 	var chest := _bone(player, ["Chest1", "Chest2", "DEF_Chest", "Spine2"])
 	var hip := _bone(player, ["Pelvis", "DEF_Hip", "Hips"])
-	print("SHY_LAND crown=%.2f head=%s chest=%s hip=%s p=%s" % [crown, str(head), str(chest), str(hip), str(p)])
-	var withers := p - u * 0.25
-	var rump := p + u * 0.45
-	if chest != Vector3.INF:
-		withers = chest - u * 0.1
-		back_y = chest.y - 0.02
-	if hip != Vector3.INF:
-		rump = hip + u * 0.1
-	var mid := withers.lerp(rump, 0.5)
-	return [
-		Vector3(head.x, minf(crown, head.y + 0.3), head.z),
-		Vector3(withers.x, back_y, withers.z) + c * 0.04 + u * 0.05,
-		Vector3(mid.x, back_y - 0.03, mid.z) + c * 0.02,
-		Vector3(rump.x, back_y - 0.02, rump.z) + c * 0.04 + u * 0.08,
-		p + c * 0.75 + u * 0.15,
-		p - u * 0.95 + c * 0.45,
-	]
+	var mid := p + u * 0.1 if chest == Vector3.INF or hip == Vector3.INF else chest.lerp(hip, 0.5)
+	var out := []
+	for x: float in [-0.13, 0.2]:
+		var at := mid + u * x + c * 0.02
+		at.y = _top(skins, at, u, p.y + 1.02) - 0.012
+		out.append(_ride(player, ["Chest1", "DEF_Chest", "Spine2"] if x < 0.0 else ["Pelvis", "DEF_Hip", "Hips"], at))
+	var head := Kit.head_top(player) - u * 0.06
+	# (Not Kit.crown_y: you are out of the picture as this is measured, and it counts only what shows.)
+	# A big mane stands well over the bone: looked for round 0.6 m up, bald or bouffant within reach.
+	head.y = _top(skins, head, u, head.y + 0.6) - 0.05
+	out.append(_ride(player, ["Head", "DEF_Head"], head))
+	print("SHY_SEATS withers=%s rump=%s head=%s p=%s skins=%d" % [out[0].call(), out[1].call(), out[2].call(), p, skins.size()])
+	return out
+
+
+## Your drawn meshes as they are posed now, for a ray: [triangle mesh, its place]. No tail: it swings.
+static func _posed(player: Node3D) -> Array:
+	var out := []
+	var vis := player.get_node_or_null(^"Visuals")
+	for mi: MeshInstance3D in (vis if vis != null else player).find_children("*", "MeshInstance3D", true, false):
+		if not mi.visible or mi.mesh == null or "tail" in String(mi.name).to_lower():
+			continue
+		var m: Mesh = mi.mesh
+		var at := mi.global_transform
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if sk != null and mi.skin != null:
+			m = mi.bake_mesh_from_current_skeleton_pose()
+		var tm := m.generate_triangle_mesh() if m != null else null
+		if tm != null:
+			out.append([tm, at])
+	return out
+
+
+## The top of that skin at `at` (the highest of three rays a little apart along `u`), or `fallback`
+## where nothing is hit or the hit is nowhere near it.
+static func _top(skins: Array, at: Vector3, u: Vector3, fallback: float) -> float:
+	var best := -INF
+	for off: float in [-0.05, 0.0, 0.05]:
+		var from := Vector3(at.x, fallback + 0.8, at.z) + u * off
+		for sk: Array in skins:
+			var inv := (sk[1] as Transform3D).affine_inverse()
+			var hit: Dictionary = (sk[0] as TriangleMesh).intersect_ray(inv * from, (inv.basis * Vector3.DOWN).normalized())
+			if not hit.is_empty():
+				best = maxf(best, ((sk[1] as Transform3D) * (hit["position"] as Vector3)).y)
+	return best if absf(best - fallback) < 0.45 else fallback
+
+
+## A spot that rides the first of `names` your skeleton has (or your Visuals).
+static func _ride(player: Node3D, names: Array, at: Vector3) -> Callable:
+	for sk: Skeleton3D in player.find_children("*", "Skeleton3D", true, false):
+		for n: String in names:
+			var i := sk.find_bone(n)
+			if i >= 0:
+				var off := (sk.global_transform * sk.get_bone_global_pose(i)).affine_inverse() * at
+				return func() -> Vector3:
+					return sk.global_transform * sk.get_bone_global_pose(i) * off if is_instance_valid(sk) else at
+	return func() -> Vector3: return at
 
 
 static func _bone(player: Node3D, names: Array) -> Vector3:
@@ -644,44 +811,114 @@ static func _bone(player: Node3D, names: Array) -> Vector3:
 	return Vector3.INF
 
 
-## One bunny off the falling pyramid onto its landing (`n`th to go): an arc with a tumble, a
-## pomf, a little squash of you under it. Angel (0) keeps his pose all the way down; the two
-## that miss you land on the ground, one dizzy on its side (4), one on its back (5).
-static func _fly(world: Node3D, b: Node3D, to: Vector3, delay: float, secs: float, player: Node3D,
-		cin: Cinematic, n: int) -> void:
-	b.reparent(world, true)
-	var from := b.global_position
-	var r0 := b.rotation
-	var spin := 0.0 if n == 0 else TAU
-	var tw := b.create_tween()
-	tw.tween_interval(delay)
-	tw.tween_method(func(k: float) -> void:
-		b.global_position = from.lerp(to, k) + Vector3(0, 0.55 * 4.0 * k * (1.0 - k), 0)
-		b.rotation = Vector3(r0.x - spin * k, r0.y, r0.z if n == 0 else r0.z * (1.0 - k)), 0.0, 1.0, secs) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func() -> void:
-		if n != 0:
-			b.rotation.x = 0.0
-		if n == 4:
-			b.rotation.z = PI * 0.5
-			b.global_position = to + Vector3(0, 0.12, 0)
-		elif n == 5:
-			# Sat up, dazed: a slow woozy circle of the head.
-			var h := b.get_node_or_null(^"Head") as Node3D
-			var life := b.get_node_or_null(^"Life")
-			if life != null:
-				life.process_mode = Node.PROCESS_MODE_DISABLED
-			if h != null:
-				h.create_tween().tween_method(func(k: float) -> void:
-					h.rotation = Vector3(sin(k * TAU * 2.0) * 0.25, 0, cos(k * TAU * 2.0) * 0.25), 0.0, 1.0, 3.0)
-		Kit.sfx(world, "pomf", -2.0, 0.9 + 0.06 * n)
-		Kit.sfx(world, "bunny_hop", -8.0, 1.3 + 0.05 * n)
-		cin.kick(0.025)
-		var vis := player.get_node_or_null(^"Visuals") as Node3D
-		if vis != null and n < 4:
-			var t2 := world.create_tween()
-			t2.tween_property(vis, "scale", Vector3(1.03, 0.95, 1.03), 0.06)
-			t2.tween_property(vis, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+## What of you can act while you are held still: your body (it dips), your face (it blinks) and your
+## head (it looks up). `c` is the axis your head nods about.
+static func _you(player: Node3D, c: Vector3) -> Dictionary:
+	var vis := player.get_node_or_null(^"Visuals") as Node3D
+	var d := {"vis": vis}
+	if vis == null or vis.get_child_count() == 0:
+		return d
+	var body := vis.get_child(0)
+	if body.get_node_or_null(^"Acting") == null:
+		var act := PonyActing.attach(body)
+		act.process_mode = Node.PROCESS_MODE_ALWAYS
+		d["act"] = act
+	var dials: Node = FD.attach(body)
+	if dials != null:
+		dials.process_mode = Node.PROCESS_MODE_ALWAYS
+		d["fd"] = dials
+		for sk: Skeleton3D in body.find_children("*", "Skeleton3D", true, false):
+			for n: String in ["Head", "DEF_Head"]:
+				var i := sk.find_bone(n)
+				if i >= 0 and not d.has("head"):
+					d["head"] = n
+					# The world's nod axis in the bone's own frame; + turns your face up.
+					var axis := ((sk.global_basis * sk.get_bone_global_pose(i).basis).orthonormalized().inverse() * c).normalized()
+					var face := -player.global_basis.z
+					d["axis"] = axis * (1.0 if (Basis(c, 0.1) * face).y > face.y else -1.0)
+	return d
+
+
+## Your head tips up by `deg` (below 0: down, under a weight) over `secs`.
+static func _look_up(you: Dictionary, deg: float, secs: float) -> void:
+	var dials: Variant = you.get("fd")
+	if not is_instance_valid(dials) or not you.has("head"):
+		return
+	var e := Quaternion(you["axis"], deg_to_rad(deg)).get_euler()
+	dials.call("pose", {you["head"]: [Vector3(rad_to_deg(e.x), rad_to_deg(e.y), rad_to_deg(e.z)), Vector3.ZERO]}, secs)
+
+
+## You take the weight: a dip in the knees and back up with a little over, a blink, and after it a
+## glance up at what is on you.
+static func _take_weight(you: Dictionary, k: float, world: Node3D) -> void:
+	var vis := you.get("vis") as Node3D
+	if vis != null:
+		var tw := world.create_tween()
+		tw.tween_property(vis, "scale", Vector3(1.0 + 0.02 * k, 1.0 - 0.045 * k, 1.0 + 0.02 * k), 0.07).set_ease(Tween.EASE_OUT)
+		tw.tween_property(vis, "scale", Vector3.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var act: Variant = you.get("act")
+	if is_instance_valid(act):
+		act.call("blink")
+	_look_up(you, -7.0 * k, 0.07)
+	world.create_tween().tween_callback(func() -> void:
+		_look_up(you, 6.0 if k < 1.4 else 0.0, 0.25)).set_delay(0.12)
+
+
+## ONE JUMP, with weight in it: `b` gathers itself (0.13 s down on its haunches), goes up in an arc
+## `height` over the higher end, long in the air, nose up and then down, and lands on `spot`
+## (asked every frame: it moves with you) flat and wide, up past its own height, and still. Its feet
+## are its origin, so squashed or not they are on the spot. From then on it stays there. `bow` swings
+## the arc out to a side at its middle: round your head, not through it.
+static func _leap(world: Node3D, b: Node3D, spot: Callable, delay: float, secs: float, height: float,
+		look: Vector3, cin: Cinematic, pitch: float, you := {}, weight := 0.0, bow := Vector3.ZERO) -> void:
 	var sz: float = b.get_meta(&"size", 1.0)
-	tw.tween_property(b, "scale", Vector3(sz * 1.15, sz * 0.8, sz * 1.15), 0.06)
-	tw.tween_property(b, "scale", Vector3.ONE * sz, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var squash := func(q: float) -> void:
+		b.scale = Vector3(sz / sqrt(q), sz * q, sz / sqrt(q))
+	var from := [Vector3.ZERO, 0.0, 0.0]
+	# A jump ends the hold that kept it on its last spot.
+	b.set_meta(&"seat", spot)
+	var tw := b.create_tween()
+	tw.tween_interval(maxf(delay, 0.001))
+	tw.tween_callback(func() -> void:
+		b.reparent(world, true)
+		from[0] = b.global_position
+		var d: Vector3 = (spot.call() as Vector3) - b.global_position
+		var yaw := b.rotation.y
+		var way := atan2(-d.x, -d.z) if Vector2(d.x, d.z).length() > 0.05 else yaw
+		b.rotation = Vector3(0, way, 0)
+		from[1] = way
+		from[2] = way + wrapf(atan2(-look.x, -look.z) - way, -PI, PI))
+	tw.tween_method(func(k: float) -> void: squash.call(1.0 - 0.26 * sin(k * PI * 0.5)), 0.0, 1.0, 0.13)
+	tw.tween_callback(func() -> void: Kit.sfx(world, "bunny_hop", -9.0, pitch * 1.2))
+	tw.tween_method(func(k: float) -> void:
+		var a: Vector3 = from[0]
+		var z: Vector3 = spot.call()
+		# A true arc: up to `height` over the higher end and down, its top where the climb and drop say.
+		var top := maxf(a.y, z.y) + height
+		var up := sqrt(top - a.y)
+		var turn := up / (up + sqrt(top - z.y))
+		var y := top - (top - a.y) * pow(1.0 - k / turn, 2.0) if k < turn else top - (top - z.y) * pow((k - turn) / (1.0 - turn), 2.0)
+		var flat := a.lerp(z, k) + bow * sin(k * PI)
+		b.global_position = Vector3(flat.x, y, flat.z)
+		b.rotation = Vector3(0.4 * cos(k * PI) * sin(minf(k, 1.0 - k) * PI), lerpf(from[1], from[2], smoothstep(0.45, 0.95, k)), 0)
+		# Long as it leaves and as it comes down, round at the top.
+		squash.call(lerpf(0.74, 1.0 + 0.16 * absf(cos(k * PI)), smoothstep(0.0, 0.12, k))), 0.0, 1.0, secs)
+	tw.tween_callback(func() -> void:
+		b.rotation = Vector3(0, from[2], 0)
+		Kit.sfx(world, "pomf", -3.0, pitch)
+		cin.kick(0.012 + 0.012 * weight)
+		if weight > 0.0:
+			_take_weight(you, weight, world)
+		_stay(b, spot)
+		print("SHY_LANDED %d %s at=%s" % [Engine.get_process_frames(), b.name, b.global_position]))
+	tw.tween_method(func(k: float) -> void:
+		# Flat at once, then a spring back that dies away.
+		squash.call(1.0 - 0.32 * exp(-4.5 * k) * cos(k * TAU * 1.25)), 0.0, 1.0, 0.45)
+	tw.tween_callback(func() -> void: squash.call(1.0))
+
+
+## Hold `b` on its spot, frame by frame, for as long as that is still its spot.
+static func _stay(b: Node3D, spot: Callable) -> void:
+	b.create_tween().tween_method(func(_k: float) -> void:
+		if b.get_meta(&"seat", Callable()) == spot:
+			b.global_position = spot.call(), 0.0, 1.0, 30.0)

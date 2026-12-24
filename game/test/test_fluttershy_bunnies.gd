@@ -1,0 +1,100 @@
+extends GutTest
+## Owner, 2026-12-24: "Getting the flutterhsy bunnies were hard", and then "I don't want to make anything I
+## said was hard too easy just needs to be clearer and less jank". Slow to see what a bunny is doing, you
+## still win in fair time; charge at them and you do not (char_games/fluttershy.gd).
+const GameScript := preload("res://char_games/fluttershy.gd")
+const DT := 1.0 / 30.0
+
+
+## Her, without her body: she slides to where the game sends her.
+class Her extends Node3D:
+	var to := Vector3.INF
+	var speed := 3.0
+	var velocity := Vector3.ZERO
+	func dash_to(at: Vector3, v: float) -> void:
+		to = at
+		speed = v
+	func is_dashing() -> bool:
+		return to != Vector3.INF
+	func face(_d: Vector3) -> void:
+		pass
+	func slide(dt: float) -> void:
+		if to == Vector3.INF:
+			return
+		global_position = global_position.move_toward(Vector3(to.x, 0, to.z), speed * dt)
+		if global_position.distance_to(Vector3(to.x, 0, to.z)) < 0.1:
+			to = Vector3.INF
+
+
+## Plays it with `late` seconds between what is so and what the player does about it, at `run` m/s.
+## `heed` false: never stops for anything. Returns {"won", "secs" (of play), "misses", "bolts"}.
+func _play(late: float, run := 5.2, heed := true, tier := 0, limit := 120.0) -> Dictionary:
+	var g: Node3D = GameScript.new()
+	var her := Her.new()
+	var you := CharacterBody3D.new()
+	for n: Node3D in [her, you, g]:
+		add_child_autofree(n)
+		n.set_process(false)
+		n.set_physics_process(false)
+	her.global_position = Vector3(0, 0, -4)
+	you.global_position = Vector3(0, 0, 8)
+	g.pony = her
+	g.player = you
+	g.tier = tier
+	g.begin()
+	var seen: Array = []
+	var secs := 0.0
+	var had := 0
+	while secs < limit and not g.won:
+		secs += DT
+		var b: Dictionary = g.bot(true)
+		if not heed and g.phase == &"play" and not b.has("to") and b.has("look"):
+			b = {"to": (b.look as Vector3)}
+		seen.append(b.get("to", Vector3.INF))
+		var to: Vector3 = seen.pop_front() if seen.size() > int(late / DT) else Vector3.INF
+		if g.waiting():
+			to = her.global_position
+		var d := (to - you.global_position) * Vector3(1, 0, 1) if to != Vector3.INF else Vector3.ZERO
+		you.velocity = d.normalized() * run if d.length() > 0.25 else Vector3.ZERO
+		you.global_position += you.velocity * DT
+		her.slide(DT)
+		g._process_game(DT, Vector2(her.global_position.x - you.global_position.x, her.global_position.z - you.global_position.z).length())
+		assert_true(g.got >= had, "one you have is never lost")
+		had = g.got
+	var out := {"won": g.won, "secs": secs, "misses": g.misses}
+	gut.p("late %.1f run %.1f heed %s tier %d: %s" % [late, run, heed, tier, str(out)])
+	return out
+
+
+func test_a_careful_player_wins_without_a_miss() -> void:
+	for tier in 3:
+		var r := _play(0.25, 5.2, true, tier)
+		assert_true(r.won)
+		assert_eq(r.misses, 0)
+
+
+func test_half_a_second_late_still_wins_in_time() -> void:
+	for tier in 3:
+		var r := _play(0.5, 5.2, true, tier)
+		assert_true(r.won)
+		assert_lt(r.secs, 70.0)
+		assert_lt(r.misses, 8)
+
+
+func test_a_whole_second_late_wins_too() -> void:
+	var r := _play(1.0)
+	assert_true(r.won)
+	assert_lt(r.secs, 90.0)
+
+
+func test_a_slow_walk_frightens_nobody() -> void:
+	var r := _play(0.0, 2.6, false)
+	assert_true(r.won)
+	assert_eq(r.misses, 0)
+
+
+func test_running_at_them_is_a_bad_plan() -> void:
+	var r := _play(0.0, 5.2, false, 0, 90.0)
+	var careful := _play(0.25)
+	assert_gt(r.misses, 2, "they see you coming")
+	assert_true(not r.won or r.secs > careful.secs * 1.5, "and it is slower than doing it her way")

@@ -38,7 +38,7 @@ func _tags() -> Array:
 	var out: Array = []
 	for label: Label in _menu.find_children("*", "Label", true, false):
 		var t := label.text
-		if t == DepotLinesScript.of(&"rarity") or t.begins_with("Drifter,") \
+		if t == DepotLinesScript.of(&"rarity") or t.begins_with("Lost pony") \
 				or t.contains("of her here"):
 			out.append(t)
 	return out

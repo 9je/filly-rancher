@@ -237,6 +237,10 @@ func _visit(v: Dictionary, pen: Pen) -> void:
 	DirAccess.make_dir_recursive_absolute(saving)
 	var before := _children()
 	print("VISIT_WALK %s from %s %d" % [id, str(from), Engine.get_process_frames()])
+	if id == &"applemov":
+		# Twilight is yours too: she does the asking. And you came up to the pen from its other side before this.
+		story.call("set_var", ranch.get("ESCAPED_VAR"), [{"data_id": "twilight"}])
+		(vs.get("_sets")[id] as VisitSet).pony.call("face", -way)
 	RealInputScript.press(&"move_forward")
 	var t := 0.0
 	while not vs.busy and t < 14.0:

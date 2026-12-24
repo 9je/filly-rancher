@@ -3320,6 +3320,27 @@ def _():
     return [p, s]
 
 
+@model("jar_tag")
+def _():
+    """The home_tag on a color_jar (world/sight_press.gd her_jar): a red cord round the neck under the cloth, a
+    knot, and the card hanging from it a little askew down the front. Same origin as the jar."""
+    p = Part("Card", sharp=50)
+    p.ring("red", .112, .0085, (0, .335, 0), seg=22, rs=6)
+    p.ball("red", (.017, .014, .013), (.045, .33, .108), seg=10, rings=6)
+    p.tube("red", [(.045, .33, .112), (.052, .30, .15), (.055, .272, .172)], .0065, 6, 3)
+    p.tube("red", [(.045, .33, .112), (.075, .315, .125), (.085, .285, .15)], .006, 6, 3)
+    q = Part("t")
+    card = [(-.17, -.2), (-.13, -.235), (.13, -.235), (.17, -.2), (.17, .13), (.09, .235), (-.09, .235), (-.17, .13)]
+    k = .42
+    q.plate("gold", [(x * k, y * k) for x, y in card], .016, bevel=.004)
+    q.plate("paper", [(x * k * .86, y * k * .88) for x, y in card], .019, bevel=.003)
+    q.plate("red", heart_pts(.105 * k), .010, (0, -.045 * k, .010), bevel=.004)
+    q.ring("gold_d", .014, .005, (0, .165 * k, .011), (90, 0, 0), 12, 5)
+    M = Matrix.Translation(Vector((.055, .195, .176))) @ Matrix.Rotation(math.radians(-7), 4, "Z")
+    p.add(q.v, q.f, [q.mats[i] for i in q.m], M)
+    return [p]
+
+
 # --- Trixie's vanishing cabinet (game/world/vanishing_cabinet.gd) ----------------------------
 
 def drape(p, key, dark, x0, x1, top, foot, z, amp=.03, folds=4, waist=None):
@@ -4187,18 +4208,35 @@ def _():
 @model("mail_slot")
 def _():
     """A brass letter slot for a wall: a plate .74 x .34, a dark mouth, and its Flap, hinged along
-    the top, which swings in. Front +z, the wall at z 0, its middle the origin."""
+    the top, which swings in. Front +z, the wall at z 0, its middle the origin. The mouth stands out of the
+    wall with a rubber roller in it, so there is something in there; over it a striped awning."""
     p = Part("Plate", sharp=50)
     p.plate("gold_d", round_rect(.78, .38, .05), .03, (0, 0, .012), bevel=.012)
     p.plate("gold", round_rect(.74, .34, .045), .03, (0, 0, .026), bevel=.012)
     p.plate("black", round_rect(.56, .15, .02), .012, (0, -.01, .038), bevel=.002)
     for k in (-1, 1):
-        p.tube("gold_l", [(-.29, -.01 + .088 * k, .044), (.29, -.01 + .088 * k, .044)], .012, 6, 1)
-        p.tube("gold_l", [(.29 * k, -.098, .044), (.29 * k, .078, .044)], .012, 6, 1)
-        p.ball("gold_l", (.022, .022, .014), (.335 * k, 0, .042), seg=8, rings=5)
-    f = Part("Flap", (0, .066, .05), sharp=50)
-    f.plate("gold", round_rect(.55, .145, .016), .014, (0, -.008, .052), bevel=.005)
-    f.plate("red", heart_pts(.1), .014, (0, -.008, .06), bevel=.005)
+        p.box("gold_d", (.64, .034, .12), (0, -.01 + .094 * k, .095), bevel=.012)
+        p.box("gold_d", (.034, .2, .12), (.303 * k, -.01, .095), bevel=.012)
+        p.tube("gold_l", [(-.3, -.01 + .094 * k, .156), (.3, -.01 + .094 * k, .156)], .011, 8, 1)
+        p.tube("gold_l", [(.303 * k, -.1, .156), (.303 * k, .08, .156)], .011, 8, 1)
+        for y in (-.115, .115):
+            p.ball("gold_l", (.02, .02, .013), (.345 * k, y, .042), seg=10, rings=6)
+    p.tube("maroon", [(-.28, -.07, .1), (.28, -.07, .1)], .02, 12, 1)
+    for i in range(6):
+        p.tube("gun", [(-.23 + .092 * i - .012, -.07, .1), (-.23 + .092 * i + .012, -.07, .1)], .024, 12, 1)
+    n = 9
+    for i in range(n):
+        x0, x1 = -.45 + .9 * i / n, -.45 + .9 * (i + 1) / n
+        sw = "red" if i % 2 == 0 else "cream"
+        c = (x0 + x1) / 2
+        p.beam(sw, (c, .365, .02), (c, .27, .24), .9 / n, .02)
+        p.plate(sw, [(-.05 * math.cos(math.pi * q / 8), -.05 * math.sin(math.pi * q / 8)) for q in range(9)], .018, (c, .272, .243), bevel=.003)
+    p.tube("gold_l", [(-.46, .372, .02), (.46, .372, .02)], .016, 8, 1)
+    for k in (-1, 1):
+        p.tube("gold_d", [(.43 * k, .2, .015), (.43 * k, .225, .14), (.43 * k, .272, .225)], .01, 6, 3)
+    f = Part("Flap", (0, .066, .145), sharp=50)
+    f.plate("gold", round_rect(.55, .145, .016), .014, (0, -.008, .147), bevel=.005)
+    f.plate("red", heart_pts(.1), .014, (0, -.008, .155), bevel=.005)
     return [p, f]
 
 
@@ -4433,7 +4471,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

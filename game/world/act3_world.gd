@@ -287,7 +287,7 @@ func _raid(s: Dictionary) -> Dictionary:
 	var guard: Node = s.get("guard")
 	if guard != null and is_instance_valid(guard):
 		guard.queue_free()
-	var text := "%d Drifters into your saddlebag." % freed
+	var text := "%d ponies into your saddlebag." % freed
 	if not story.has_flag("intake_ledger"):
 		story.set_flag("intake_ledger")
 		text += " A ledger page on the gatepost. Show Fennel."

@@ -115,6 +115,8 @@ func _well(boards: bool) -> void:
 func _pig(i: int, tame: bool) -> void:
 	var a := TAU * i / PIGS + 0.4
 	var m := _prop(_home, &"aj_pig", _g(FIELD + Vector2(cos(a), sin(a) * 0.7) * 5.0), a, [1.0, 0.78, 0.9, 0.84, 1.18][i])
+	# Out of the shot of anypony else's scene (stage_actor.gd clear_set).
+	m.add_to_group(&"loose_animal")
 	pigs.append({"m": m, "to": m.global_position, "wait": randf() * 2.0, "got": tame, "step": 0.0})
 
 

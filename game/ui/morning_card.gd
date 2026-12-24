@@ -122,11 +122,11 @@ static func more_text(n: int) -> String:
 ## THE ONE LINE THAT TEACHES THE LOOP, shown every morning in the words the night just proved.
 static func footer_text(rows: Array) -> String:
 	if rows.is_empty():
-		return "No Drifters in your pens. Catch one and pen her: she grows while you sleep."
+		return "Nopony in your pens. Bring one home: she makes gems while you sleep."
 	for r: Dictionary in rows:
 		if StringName(r.get("kind", &"")) == &"bloomed":
 			return "A pony with her mark is ready for a family."
-	return "Drifters grow while you sleep. At 100% she finds her mark."
+	return "Your ponies rest while you sleep."
 
 
 func _build() -> void:

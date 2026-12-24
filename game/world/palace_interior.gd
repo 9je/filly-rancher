@@ -690,10 +690,11 @@ func _cloud_drop_cabinet() -> void:
 	root.add_child(solid)
 	_cab_box(solid, Vector3(1.5, 1.0, 0.8), Vector3(0, 0.5, 0), Color(0.36, 0.16, 0.42))
 	_cab_box(solid, Vector3(1.56, 0.08, 0.86), Vector3(0, 1.02, 0), Color(0.98, 0.80, 0.36))
-	_cab_box(solid, Vector3(1.66, 2.3, 0.24), Vector3(0, 2.2, -0.28), Color(0.16, 0.08, 0.22))
+	# (Its sides stop inside the gold ones: flush with them, the two flickered. Owner, 2026-12-24.)
+	_cab_box(solid, Vector3(1.58, 2.29, 0.24), Vector3(0, 2.195, -0.28), Color(0.16, 0.08, 0.22))
 	for x in [-0.79, 0.79]:
 		_cab_box(solid, Vector3(0.08, 2.3, 0.3), Vector3(x, 2.2, -0.26), Color(0.98, 0.80, 0.36))
-	_cab_box(solid, Vector3(1.66, 0.08, 0.3), Vector3(0, 3.36, -0.26), Color(0.98, 0.80, 0.36))
+	_cab_box(solid, Vector3(1.70, 0.08, 0.34), Vector3(0, 3.37, -0.26), Color(0.98, 0.80, 0.36))
 	ToonStylerScript.style(solid, &"building")
 	var face := _glow_quad(Vector2(1.5, 2.2), Color(0.30, 0.16, 0.50))
 	face.position = Vector3(0, 2.2, -0.155)
@@ -783,7 +784,7 @@ func _gem_dig_cabinet() -> void:
 	root.add_child(solid)
 	_cab_box(solid, Vector3(1.5, 0.9, 0.8), Vector3(0, 0.45, 0), Color(0.36, 0.16, 0.42))
 	_cab_box(solid, Vector3(1.56, 0.08, 0.86), Vector3(0, 0.92, 0), Color(0.98, 0.80, 0.36))
-	_cab_box(solid, Vector3(1.66, 1.5, 0.2), Vector3(0, 1.75, -0.34), Color(0.16, 0.08, 0.22))
+	_cab_box(solid, Vector3(1.64, 1.49, 0.2), Vector3(0, 1.745, -0.34), Color(0.16, 0.08, 0.22))
 	_cab_box(solid, Vector3(1.74, 0.08, 0.28), Vector3(0, 2.52, -0.34), Color(0.98, 0.80, 0.36))
 	for x in [-0.83, 0.83]:
 		_cab_box(solid, Vector3(0.08, 1.5, 0.26), Vector3(x, 1.75, -0.34), Color(0.98, 0.80, 0.36))

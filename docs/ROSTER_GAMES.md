@@ -11,7 +11,7 @@ PLAYTEST 2026-12-20 (G1, G5, G10): every show waits till you are close and the c
 it; E beside her mid-game shows it again. Games ask more later (char_game.gd `tier`: 0 Day 1
 and always the first pony, 1 Day 2, 2 Day 3+, a rare pony one step up): Trixie swaps more and
 faster, Pinkie ducks sooner and pops more, Starlight blinks sooner, Derpy's letters fall faster
-and more of them, Redheart calls more, Sweetie Belle's tune is longer, Maud's band narrower,
+and more of them, Redheart calls more, Sweetie Belle's tune is longer, Maud's rock to be caught more times and faster,
 Twilight's aim steadier, Rainbow Dash's head start shorter, Scootaloo's lip shorter. Speeds
 follow the show: Rainbow Dash is the fastest pony in any game (char_game.gd DASH_TOP), every
 other pony a share of it by her base_speed.
@@ -60,7 +60,7 @@ trixie (night meadow).
 | lightningdust | whips up tornadoes | rain and storms only: run rings round her twister with the wind to wind it up, hop the barrels it rolls at you, and it flings you both into the sky | C |
 | pokeypierce | pops balloons with his horn | run and jump into the first balloon: it pops and bounces you up to the next; clear the string without touching the grass, then a longer one back | C |
 | spitfire | drill sergeant | she runs to a cone and freezes; you copy: run to the cone she points at and freeze, 3 drills | C |
-| maudpie | rocks | skip a stone: stop the power bar right for 3+ skips | C |
+| maudpie | rocks, Boulder her pet rock | fetch, with a pet rock: she throws him, he stays thrown, so you bring him back; then from among her other rocks (he is the one in the collar); then straight up, and you wait with his cushion and catch him 4 / 5 / 6 times by his shadow, quicker each time and then sliding | C |
 | marblepie | painfully shy, "mm-hmm" | she only steps closer while you look away | C |
 | limestonepie | rock farm, Holder's Boulder | gallop into the round boulder and bowl it through her stacks, the last ones racked like pins; ram the roped-off Holder's Boulder and she stomps | C |
 | flitter | dragonflies (three on her flank), a weather pegasus | run through the cattails and the dragonflies fall in behind you in a ribbon that gets longer and longer; hop over it where it crosses your way, or its end breaks off; when it is long enough its tail turns gold: loop round and catch it, and the ring of them lifts you into the air | C |
@@ -68,7 +68,7 @@ trixie (night meadow).
 | nightlight | Twilight and Shining's dad, the moon on his flank | he pushes you on a moon hung from a star: lean with the swing to go higher, hop off at the top and sail through the stars, 1 / 2 / 3 in a leap; they hang over the swing like a cradle mobile | C |
 | pinkamena | "Party of One": her guests are a sack of flour, a ball of lint, rocks and a pail of turnips | night: look at a guest and it is only a sack; look away and it scoots for the dark. Touch one and it rides home on your back, facing you; with all four in their chairs the last chair is yours | C |
 | mane_allgood | Scootaloo's mom, an explorer who studies strange creatures | track the bushbeast: it cannot be seen when it runs, only its prints landing one by one; follow them to the right bush, and the third time it comes up under you: lean against its bucking till it sits down and flowers | C |
-| octavia | cellist | press E on her bow's beat, 8 beats | C |
+| octavia | cellist | bring her the bow she lost, then gallop in the light to draw it: 16 notes, 3 phrases | C |
 | vinylscratch | DJ | stand on the floor tile that lights up when the bass drops | C |
 | cocopommel | her scarf (Rarity's gift) | the wind takes her scarf; chase it down | C |
 

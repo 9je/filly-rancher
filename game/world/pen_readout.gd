@@ -169,10 +169,10 @@ func gate_text() -> String:
 ## A Drifter's trouble in words, for places that are allowed words (the pen prompt, tests).
 static func words_for(status: Dictionary) -> String:
 	var fav: String = PonyTraitsScript.FOOD_PLURAL.get(status.get("favorite", &"hay"), "hay")
-	var line := "Drifter: Blooming"
+	var line := "Finding her mark"
 	var reason: StringName = status.get("reason", &"")
 	if reason != &"":
-		line = "Drifter: %s" % String(status.get("words", ""))
+		line = "%s" % String(status.get("words", ""))
 	var food := "Loves %s" % fav
 	food += ", in the pantry" if bool(status.get("favorite_stocked", false)) else ", none in the pantry"
 	return "%s\n%s" % [line, food]

@@ -39,9 +39,16 @@ const HANDED := {0: 0, 2: 2, 5: 5, 8: 8}
 const RUNS: Array = [[5.0, 21.5, 11.0, 6.0], [0.0, 24.0, 21.0, 9.0], [0.0, 64.0, 22.0, 10.0], [0.0, 80.0, 27.0, 11.0], [0.0, 94.0, 13.0, 9.0], [14.0, 116.0, 11.0, 6.0], [-5.0, 122.5, 11.0, 7.0],
 	[4.0, 117.0, 24.0, 10.0], [-15.0, 153.0, 17.0, 9.0], [16.0, 157.0, 19.0, 9.0], [9.0, 176.5, 20.0, 10.0], [0.0, 163.0, 52.0, 13.0]]
 const REST := 0.75
-const LEAN_FROM := 2.5
+const LEAN_FROM := 2.9
 ## Within this of what it wants, the light helps itself over (degrees).
 const HELP := 4.6
+## And within this of it on the screen, whatever stands between it and the lens.
+const HELP_EYE := 2.4
+## This long on one step and what it wants calls louder (seconds).
+const CALLS_AT := 40.0
+## The light held this long on a gate that is shut: it says no, and shows what is still gray.
+const NO_AFTER := 0.45
+const TOLD := "caves_told"
 const LIGHT := Color(1.0, 0.95, 0.80)
 ## The ways that grow: points at the caves' x and z, y the top of the stones.
 const WAY_A: Array[Vector2] = [Vector2(2.6, 49.4), Vector2(0.6, 60.6)]
@@ -84,6 +91,16 @@ var _hum: AudioStreamPlayer3D
 var _glass_rid := {}
 var _paint_at := 0
 var _hold := 0.0
+## What the light in hand ends on now, for how long, and whether it has been answered.
+var _end_on: Object
+var _end_for := 0.0
+var _answered := false
+## How near the light in hand is to what it is after, 0 to 1.
+var _close := 0.0
+## One dull mark over the last gate for each pane.
+var _marks: Array[Dictionary] = []
+var _runners: Array[Dictionary] = []
+var _stump_lamp: OmniLight3D
 
 
 func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -136,7 +153,9 @@ func in_the_way(x: float, z: float) -> bool:
 
 ## Nothing big in or behind a pane: somepony has to stand there.
 func by_a_pane(x: float, z: float, by: float) -> bool:
-	return PANES.any(func(p: Vector2) -> bool: return p.distance_to(Vector2(x, z)) < by)
+	return PANES.any(func(p: Vector2) -> bool:
+		var back := p - (Vector2(0, 160.0) - p).normalized() * 1.7
+		return p.distance_to(Vector2(x, z)) < by or back.distance_to(Vector2(x, z)) < by + 0.7)
 
 
 # --- laying it out ------------------------------------------------------------------------------
@@ -238,6 +257,31 @@ func _lay_gate(i: int) -> void:
 	n.add_child(wall)
 	shut.append(wall)
 	_gates.append({"n": n, "at": n.position + Vector3(0, EYE, -0.35), "mat": m, "rid": rid, "shut": shut, "wake": 0.0, "open": false})
+	if i == GATES.size() - 1:
+		_lay_marks(n)
+
+
+## How many are left, on the door itself.
+func _lay_marks(gate: Node3D) -> void:
+	var src := GameProps.make(&"cv_turner")
+	var cut := (src.find_child("Gem", true, false) as MeshInstance3D).mesh
+	src.free()
+	for k in PANES.size():
+		var mi := MeshInstance3D.new()
+		mi.name = "Mark%d" % k
+		mi.mesh = cut
+		gate.add_child(mi)
+		var a := deg_to_rad(144.0 - 27.0 * k)
+		mi.position = Vector3(cos(a) * 2.82, 1.95 + sin(a) * 2.72, -0.78)
+		mi.scale = Vector3.ONE * 0.5
+		var m: ShaderMaterial = caves.call("own_gem", _pane_hue(k))
+		m.set_shader_parameter(&"glow", 1.6)
+		mi.set_surface_override_material(0, m)
+		_marks.append({"n": mi, "mat": m, "wake": 0.0})
+
+
+static func _pane_hue(i: int) -> Color:
+	return Color.from_hsv(fmod(0.02 + i * 0.21, 1.0), 0.5, 1.0)
 
 
 func _lay_pane(i: int) -> void:
@@ -247,7 +291,7 @@ func _lay_pane(i: int) -> void:
 	n.position = Vector3(p.x, _floor(p.x, p.y), p.y)
 	var to := Vector2(0, 160.0) - p
 	n.rotation.y = atan2(to.x, to.y)
-	var hue := Color.from_hsv(fmod(0.02 + i * 0.21, 1.0), 0.5, 1.0)
+	var hue := _pane_hue(i)
 	var m: ShaderMaterial = caves.call("own_gem", hue)
 	caves.call("dress", n, true, m)
 	caves.call("_solid", n, LayersScript.PROPS)
@@ -255,8 +299,83 @@ func _lay_pane(i: int) -> void:
 	g.reparent(n, false)
 	g.position = Vector3(0, 2.4, 0.1)
 	g.rotation = Vector3.ZERO
+	# A room of its own behind it: she is in the glass, not out behind a wall.
+	var box := MeshInstance3D.new()
+	box.name = "Inside"
+	box.mesh = _niche()
+	var dark := ShaderMaterial.new()
+	dark.shader = load("res://shaders/cave_niche.gdshader")
+	dark.set_shader_parameter(&"hue", hue)
+	box.material_override = dark
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(box)
+	# And rock round that, from outside.
+	var rock := MeshInstance3D.new()
+	rock.name = "Back"
+	rock.mesh = _shell(i)
+	rock.material_override = caves.get("ground_mat")
+	n.add_child(rock)
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	cs.shape = rock.mesh.create_trimesh_shape()
+	(cs.shape as ConcavePolygonShape3D).backface_collision = true
+	body.add_child(cs)
+	rock.add_child(body)
 	var rid := _ball(n, 1.7, Vector3(0, 1.9, 0.2), "pane", i)
-	_panes.append({"n": n, "at": n.position + Vector3(0, 1.9, 0), "mat": m, "rid": rid, "wake": 0.0, "glass": g, "hue": hue, "solid": _rids(n)})
+	_panes.append({"n": n, "at": n.position + Vector3(0, 1.9, 0), "mat": m, "rid": rid, "wake": 0.0, "glass": g, "hue": hue, "solid": _rids(n), "dark": dark})
+
+
+## A hump of rock with a pane in the front of it.
+static func _shell(seed_: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60 + seed_
+	var cut: Array[Vector2] = [Vector2(-1.15, -0.2), Vector2(-1.1, 0.4), Vector2(-1.0, 0.8), Vector2(-0.86, 1.0), Vector2(0.0, 1.09), Vector2(0.86, 1.0), Vector2(1.0, 0.8), Vector2(1.1, 0.4), Vector2(1.15, -0.2)]
+	var rings: Array = []
+	# How far back, half as wide as, how high.
+	for r: Vector3 in [Vector3(-0.12, 1.98, 5.1), Vector3(-1.4, 2.25, 5.5), Vector3(-2.8, 1.95, 5.2), Vector3(-3.7, 1.15, 3.7)]:
+		var ring := PackedVector3Array()
+		for c in cut:
+			var by := 0.0 if r.x > -0.5 else 0.22
+			ring.append(Vector3(c.x * r.y + signf(c.x) * rng.randf() * by, c.y * r.z + rng.randf() * by, r.x - rng.randf() * by))
+		rings.append(ring)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var put := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var g := rng.randf_range(0.33, 0.42)
+		for v: Vector3 in [a, b, c]:
+			st.set_color(Color(g, g, g + 0.05))
+			st.add_vertex(v)
+	for k in rings.size() - 1:
+		for j in cut.size() - 1:
+			put.call(rings[k][j], rings[k + 1][j], rings[k][j + 1])
+			put.call(rings[k][j + 1], rings[k + 1][j], rings[k + 1][j + 1])
+	var last: PackedVector3Array = rings[rings.size() - 1]
+	for j in range(1, cut.size() - 1):
+		put.call(last[0], last[j + 1], last[j])
+	st.generate_normals()
+	return st.commit()
+
+
+## The inside of a crystal: a back, two sides, a floor and a top, open at the glass.
+static func _niche() -> ArrayMesh:
+	var w := 1.62
+	var top := 4.95
+	var deep := -2.7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := [Vector3(-w, -0.4, 0.0), Vector3(w, -0.4, 0.0), Vector3(w, top, 0.0), Vector3(-w, top, 0.0),
+		Vector3(-w * 0.86, 0.14, deep), Vector3(w * 0.86, 0.14, deep), Vector3(w * 0.8, top * 0.94, deep), Vector3(-w * 0.8, top * 0.94, deep)]
+	c[0].y = 0.14
+	c[1].y = 0.14
+	for q: Array in [[4, 5, 6, 7], [0, 4, 7, 3], [5, 1, 2, 6], [0, 1, 5, 4], [7, 6, 2, 3]]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(Vector2((c[q[k]] as Vector3).y / top, -(c[q[k]] as Vector3).z / -deep))
+			st.add_vertex(c[q[k]])
+	st.generate_normals()
+	return st.commit()
 
 
 func _lay_way(k: int, line: Array[Vector2]) -> void:
@@ -367,6 +486,7 @@ func _lay_rest() -> void:
 	for b: Node in (caves.get("root") as Node3D).find_children("*", "StaticBody3D", true, false):
 		if b.has_meta(&"glass"):
 			_glass_rid[(b as StaticBody3D).get_rid()] = float(b.get_meta(&"glass"))
+	_stump_lamp = caves.call("lamp", _post(HERS), LIGHT, 4.0, 0.0)
 	_hum = AudioStreamPlayer3D.new()
 	var hum := "res://assets/audio/scenes/caves/beam.wav"
 	if ResourceLoader.exists(hum):
@@ -421,7 +541,8 @@ func _do(s: int, now: bool) -> void:
 			_open(i, now)
 		&"pane":
 			_panes[i].wake = 1.0
-			(_panes[i].glass.material_override as ShaderMaterial).set_shader_parameter(&"tint", (_panes[i].hue as Color).lightened(0.4))
+			_fill_pane(i)
+			_marks[i].wake = 1.0
 			if i == PANES.size() - 1:
 				_open(3, now)
 		&"heart":
@@ -528,8 +649,9 @@ func _next() -> void:
 	if STEPS[s][0] == &"pane":
 		# The one it was found in, whichever that was.
 		_panes[pane].wake = 1.0
-		(_panes[pane].glass.material_override as ShaderMaterial).set_shader_parameter(&"tint", (_panes[pane].hue as Color).lightened(0.4))
+		_fill_pane(pane)
 		_snd("caves/wake_%d" % (1 + s % 5), _panes[pane].at, 2.0)
+		send(_panes[pane].at, _gates[3].at + Vector3(0, 2.4, 0), _pane_hue(s - PANES_FROM), _light_mark.bind(s - PANES_FROM))
 		if _step == STEPS.size():
 			_open(3, false)
 	else:
@@ -539,6 +661,17 @@ func _next() -> void:
 			create_tween().tween_property(l.l, "light_energy", float(l.e), 1.6)
 	_hand_later()
 	woke.emit(s)
+
+
+## Lit for good: the glass and all behind it full of its color.
+func _fill_pane(i: int) -> void:
+	(_panes[i].glass.material_override as ShaderMaterial).set_shader_parameter(&"tint", (_panes[i].hue as Color).lightened(0.4))
+	(_panes[i].dark as ShaderMaterial).set_shader_parameter(&"wake", 1.0)
+
+
+func _light_mark(k: int) -> void:
+	_marks[k].wake = 1.0
+	_snd("caves/wake_%d" % (1 + k % 5), _gates[3].at, 2.0)
 
 
 func _hand_later() -> void:
@@ -583,9 +716,23 @@ func use() -> bool:
 	on = _near(player.global_position)
 	_hold = 0.0
 	_snd("caves/lean", _gems[on].at, -4.0)
+	_end_on = null
+	_end_for = 0.0
 	if _hum.stream != null:
 		_hum.play()
+	tell(1, "The light goes where you look.")
 	return true
+
+
+## Once in a game, the first time there is something new to do: bit `what` of TOLD.
+func tell(what: int, words: String) -> void:
+	var st := _story()
+	if st == null or not ranch.has_method("_toast"):
+		return
+	var had := int(st.call("get_var", TOLD, 0))
+	if had & what == 0:
+		st.call("set_var", TOLD, had | what)
+		ranch.call("_toast", words)
 
 
 func let_go() -> void:
@@ -593,12 +740,15 @@ func let_go() -> void:
 		return
 	on = -1
 	_rest = 0.0
+	_close = 0.0
+	_end_on = null
 	create_tween().tween_property(_hum, "volume_db", -60.0, 0.4)
 
 
 func _physics_process(delta: float) -> void:
 	if not _laid or player == null:
 		return
+	_run_on(delta)
 	_waves(delta)
 	if not bool(caves.get("inside")):
 		let_go()
@@ -611,6 +761,8 @@ func _physics_process(delta: float) -> void:
 			let_go()
 	if on >= 0:
 		_aim(delta)
+		_answer(delta)
+	if on >= 0:
 		var d := caves.call("dir_to_world", _gems[on].dir) as Vector3
 		if on == HERS:
 			d.z = -d.z
@@ -648,8 +800,18 @@ func _aim(delta: float) -> void:
 	var t := _target(_step)
 	if not t.is_empty() and (STEPS[_step][2] == on or STEPS[_step][2] < 0):
 		var there := _way_to(on, t.at)
-		if rad_to_deg(want.angle_to(there)) < HELP:
+		# What it wants may be behind a post or a cart from here and in plain sight of the gem.
+		var seen: Vector3 = t.at
+		if on == HERS:
+			seen.x = 16.0 - seen.x
+		elif there.angle_to((seen - (_gems[on].at as Vector3)).normalized()) > 0.05:
+			seen.x = 22.0 - seen.x
+		var eye := look.angle_to((caves.call("place", seen) as Vector3) - from)
+		if rad_to_deg(want.angle_to(there)) < HELP or rad_to_deg(eye) < HELP_EYE:
 			want = there
+		_close = clampf(1.0 - rad_to_deg((_gems[on].dir as Vector3).angle_to(there)) / 24.0, 0.0, 1.0)
+	else:
+		_close = 0.0
 	want.y = clampf(want.y, -0.75, 0.9)
 	var dir: Vector3 = _gems[on].dir
 	var k := clampf(delta * 11.0, 0.0, 1.0)
@@ -662,6 +824,95 @@ func _aim(delta: float) -> void:
 			_next()
 	else:
 		_rest = maxf(_rest - delta * 1.5, 0.0)
+
+
+## What the light in hand rests on says yes (_aim) or no: never nothing.
+func _answer(delta: float) -> void:
+	var end: Object = _gems[on].get("on") if on >= 0 else null
+	if not is_instance_valid(end) or end != _end_on:
+		_end_on = end if is_instance_valid(end) else null
+		_end_for = 0.0
+		_answered = false
+		return
+	_end_for += delta
+	if _answered or _end_for < NO_AFTER or _step >= STEPS.size():
+		return
+	var t := _target(_step)
+	if not t.is_empty() and t.rid == (end as CollisionObject3D).get_rid() and (STEPS[_step][2] == on or STEPS[_step][2] < 0):
+		return
+	if end.has_meta(&"gate") and not bool(_gates[int(end.get_meta(&"gate"))].open):
+		_answered = true
+		_refuse(int(end.get_meta(&"gate")))
+	elif end.has_meta(&"gem") and not bool(_gems[int(end.get_meta(&"gem"))].lit) or end.has_meta(&"pane") and float(_panes[int(end.get_meta(&"pane"))].wake) < 1.0:
+		_answered = true
+		_snd("caves/tick", _gems[on].points[_gems[on].points.size() - 1], 0.0, 0.62)
+
+
+## A shut gate: its blades knock together, and what light it was given runs off to what is still gray.
+func _refuse(i: int) -> void:
+	var g := _gates[i]
+	_snd("caves/tick", g.at, 5.0, 0.55)
+	for mi: MeshInstance3D in (g.n as Node3D).find_children("Gem*", "MeshInstance3D", true, false):
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "scale", Vector3.ONE * 0.94, 0.06)
+		tw.tween_property(mi, "scale", Vector3.ONE * 1.03, 0.07)
+		tw.tween_property(mi, "scale", Vector3.ONE, 0.10)
+	if i == GATES.size() - 1:
+		for m in _marks:
+			if float(m.wake) < 1.0:
+				m.flash = 1.0
+	var t := _target(_step)
+	if not t.is_empty() and _runners.is_empty():
+		send(g.at, t.at, LIGHT, func() -> void:
+			t.flash = 1.0
+			_snd("caves/wake_%d" % (1 + _step % 5), t.at, -4.0))
+
+
+## A spark goes from one place to another, color sliding over the rock under it. Returns how long it takes.
+func send(from: Vector3, to: Vector3, hue: Color, then := Callable(), fast := 13.0) -> float:
+	var n := MeshInstance3D.new()
+	n.mesh = (_marks[0].n as MeshInstance3D).mesh
+	n.scale = Vector3.ONE * 0.34
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m: ShaderMaterial = caves.call("own_gem", hue)
+	m.set_shader_parameter(&"own_wake", 1.0)
+	m.set_shader_parameter(&"glow", 3.0)
+	n.set_surface_override_material(0, m)
+	(caves.get("root") as Node3D).add_child(n)
+	n.position = from
+	caves.call("lamp", Vector3.ZERO, hue.lerp(Color.WHITE, 0.4), 6.0, 1.4, n)
+	# Round the great crystal, not through it.
+	var mid := (from + to) * 0.5
+	var c := Vector2(HEART_AT.x, HEART_AT.z)
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var by := Geometry2D.get_closest_point_to_segment(c, a, b)
+	if a.distance_to(c) > 7.0 and b.distance_to(c) > 7.0 and by.distance_to(c) < 9.0:
+		var side := (by - c).normalized() if by.distance_to(c) > 0.3 else (b - a).normalized().orthogonal()
+		var off := side * (9.0 - by.distance_to(c)) * 2.0
+		mid += Vector3(off.x, 0, off.y)
+	var w := {"p": caves.call("place", from), "r": 2.4, "to": 2.4, "v": 0.0}
+	_wakes.append(w)
+	var long := maxf(from.distance_to(mid) + mid.distance_to(to), 1.0) / fast
+	_runners.append({"n": n, "a": from, "m": mid, "b": to, "t": 0.0, "long": long, "w": w, "then": then})
+	return long
+
+
+func _run_on(delta: float) -> void:
+	for r: Dictionary in _runners.duplicate():
+		r.t = minf(float(r.t) + delta / float(r.long), 1.0)
+		var k := smoothstep(0.0, 1.0, float(r.t))
+		var p := (r.a as Vector3).lerp(r.m, k).lerp((r.m as Vector3).lerp(r.b, k), k)
+		(r.n as Node3D).position = p
+		(r.n as Node3D).rotate_y(delta * 5.0)
+		r.w.p = caves.call("place", Vector3(p.x, _floor(p.x, p.z) + 0.6, p.z))
+		_dirty = true
+		if float(r.t) >= 1.0:
+			_runners.erase(r)
+			_wakes.erase(r.w)
+			(r.n as Node3D).queue_free()
+			if (r.then as Callable).is_valid():
+				(r.then as Callable).call()
 
 
 ## From gem `i` to a place: straight, or off the long glass when the spire is in the way.
@@ -703,8 +954,9 @@ func _trace(i: int) -> bool:
 			dir = dir.bounce(n.normalized())
 			from = at + dir * 0.06
 			continue
-		pts.append(at)
+		pts.append(_touch(at, dir, end, a, b, skip))
 		break
+	g.on = end
 	g.points = pts
 	var last := pts[pts.size() - 1]
 	if end != null and _step < STEPS.size():
@@ -716,6 +968,22 @@ func _trace(i: int) -> bool:
 		_paint(last)
 	_draw_beam(g, i)
 	return got
+
+
+## Where the light is drawn to: what it wakes is a ball round the thing, the light goes on to the thing.
+func _touch(at: Vector3, dir: Vector3, end: Object, a: Vector3, b: Vector3, skip: Array[RID]) -> Vector3:
+	var body := end as CollisionObject3D
+	if body == null or body.collision_layer & LayersScript.WORLD != 0:
+		return at
+	var q := PhysicsRayQueryParameters3D.create(a, b, LayersScript.WORLD, skip)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var mid: Vector3 = caves.call("local", body.global_position)
+	var past := maxf((mid - at).dot(dir), 0.0)
+	if not hit.is_empty():
+		var on_it: Vector3 = caves.call("local", hit.position)
+		if on_it.distance_to(at) < past + 1.2:
+			return on_it
+	return at + dir * past
 
 
 ## Color wherever it has been: a patch at a time, the oldest going gray again.
@@ -754,7 +1022,9 @@ func _write() -> void:
 	for i in mini(_wakes.size(), 48):
 		var p: Vector3 = _wakes[i].p
 		a[i] = Vector4(p.x, p.y, p.z, _wakes[i].r)
-	for m: ShaderMaterial in [caves.get("rock_mat"), caves.get("ground_mat"), caves.get("gem_mat")]:
+	for m: ShaderMaterial in [caves.get("rock_mat"), caves.get("ground_mat"), caves.get("gem_mat"), caves.get("heart_mat")]:
+		if m == null:
+			continue
 		m.set_shader_parameter(&"wakes", a)
 		m.set_shader_parameter(&"wake_count", mini(_wakes.size(), 48))
 
@@ -801,6 +1071,12 @@ func _draw_beam(g: Dictionary, i: int) -> void:
 	var plane := 8.0 if i in [5, 6, 7] else (11.0 if i in [3, 4] else 0.0)
 	if plane > 0.0:
 		for k in pts.size() - 1:
+			# Hers starts behind the glass: there is no second one on this side, coming out of nothing.
+			if i == HERS:
+				if pts[k + 1].x < plane and pts[k].x > plane:
+					var cut := pts[k].lerp(pts[k + 1], (pts[k].x - plane) / (pts[k].x - pts[k + 1].x))
+					segs.append([Vector3(2.0 * plane - cut.x, cut.y, cut.z), Vector3(2.0 * plane - pts[k + 1].x, pts[k + 1].y, pts[k + 1].z)])
+				continue
 			segs.append([Vector3(2.0 * plane - pts[k].x, pts[k].y, pts[k].z), Vector3(2.0 * plane - pts[k + 1].x, pts[k + 1].y, pts[k + 1].z)])
 	var beam: Array[MeshInstance3D] = g.beam
 	while beam.size() < segs.size():
@@ -815,6 +1091,17 @@ func _draw_beam(g: Dictionary, i: int) -> void:
 			beam[k].visible = false
 	if g.end == null:
 		g.end = caves.call("lamp", Vector3.ZERO, LIGHT, 5.5, 0.6)
+		# Where the light in hand falls, to be seen past her own ears.
+		var spot := _tube(1.0)
+		var ball := SphereMesh.new()
+		ball.radius = 0.55
+		ball.height = 1.1
+		spot.mesh = ball
+		(spot.material_override as ShaderMaterial).set_shader_parameter(&"strength", 1.5)
+		spot.visible = false
+		(caves.get("root") as Node3D).add_child(spot)
+		g.spot = spot
+	(g.spot as MeshInstance3D).position = pts[pts.size() - 1]
 	(g.end as OmniLight3D).position = pts[pts.size() - 1] - (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized() * 0.5
 	var d: Vector3 = g.dir
 	# What stands behind the glass looks the same way (it hangs in a room turned over).
@@ -841,17 +1128,48 @@ func _shine(delta: float) -> void:
 		if bool(g.lit) and float(g.bright) < 1.0:
 			g.bright = minf(float(g.bright) + delta * 1.6, 1.0)
 		for b: MeshInstance3D in g.beam:
-			(b.material_override as ShaderMaterial).set_shader_parameter(&"strength", float(g.bright) * (1.0 if on >= 0 and _gems[on] == g else 0.62))
-	for l: Array in [_gems, _gates, _panes, _sleep]:
+			(b.material_override as ShaderMaterial).set_shader_parameter(&"strength", float(g.bright) * (1.7 if on >= 0 and _gems[on] == g else 0.62))
+		if g.get("spot") != null:
+			(g.spot as MeshInstance3D).visible = on >= 0 and _gems[on] == g
+			(g.end as OmniLight3D).light_energy = 1.7 if (g.spot as MeshInstance3D).visible else 0.6
+	# The one that has the light to give breathes too, until she has hold of it. (Gem 10 sees only pane 3:
+	# scenes/test/caves_stand.gd.)
+	var giver: int = STEPS[_step][2] if _step < STEPS.size() else -1
+	for k in _gems.size():
+		if bool(_gems[k].lit):
+			var gives := on < 0 and (k == giver or giver == -1 and _step >= PANES_FROM and _step < STEPS.size() and k >= 8 and (k != 10 or pane == 3))
+			(_gems[k].mat as ShaderMaterial).set_shader_parameter(&"glow", 1.7 + (1.3 * (0.5 + 0.5 * sin(t * 3.4)) if gives else 0.0))
+	_stump_lamp.light_energy = 0.9 + 0.5 * sin(t * 3.4) if giver == HERS and on != HERS else 0.0
+	var late := _stuck > CALLS_AT
+	var breath := 0.5 + 0.5 * sin(t * (4.0 if late else 2.6))
+	for l: Array in [_gems, _gates, _panes, _sleep, _marks]:
 		for g: Dictionary in l:
 			var w := float(g.wake)
-			if is_same(g, after) and _step < PANES_FROM and _rest <= 0.0:
-				w = 0.16 + (0.14 if _stuck < 45.0 else 0.34) * (0.5 + 0.5 * sin(t * 2.6))
+			if is_same(g, after) and _rest <= 0.0:
+				w = 0.16 + (0.34 if late else 0.14) * breath + 0.34 * _close
 				g.wake = 0.0
-			(g.mat as ShaderMaterial).set_shader_parameter(&"own_wake", clampf(w, 0.0, 1.0))
-	# Stuck a good while: it calls.
-	if _stuck > 45.0 and fmod(_stuck, 9.0) < delta and not after.is_empty():
-		_snd("caves/wake_%d" % (1 + _step % 5), after.at, -9.0)
+			w = clampf(maxf(w, _flash(g, delta)), 0.0, 1.0)
+			(g.mat as ShaderMaterial).set_shader_parameter(&"own_wake", w)
+			if g.has("dark") and float(g.wake) < 1.0:
+				(g.dark as ShaderMaterial).set_shader_parameter(&"wake", w * 0.55)
+	# The great one asks, once the last light is on it.
+	var asks := 0.0
+	if _step == HEART_STEP:
+		asks = 0.12 + (0.45 if late else 0.30) * breath + 0.3 * _close
+		asks = maxf(asks, maxf(float(_heart.wake), _flash(_heart, delta)))
+	if caves.get("heart_mat") != null:
+		(caves.get("heart_mat") as ShaderMaterial).set_shader_parameter(&"asks", asks)
+	# What it wants, out loud: the great one from the first, the rest after a good while.
+	var every := 9.0 if late else (5.0 if _step == HEART_STEP and on < 0 else 0.0)
+	if every > 0.0 and _stuck > 2.0 and fmod(_stuck, every) < delta and not after.is_empty():
+		_snd("caves/wake_%d" % (1 + _step % 5), after.at, -7.0)
+
+
+static func _flash(g: Dictionary, delta: float) -> float:
+	var f := float(g.get("flash", 0.0))
+	if f > 0.0:
+		g.flash = maxf(f - delta * 1.1, 0.0)
+	return f
 
 
 # --- the little gray ones --------------------------------------------------------------------------
@@ -910,13 +1228,14 @@ func board(x: float, z: float) -> float:
 	return NAN
 
 
-func _snd(id: String, l: Vector3, db := 0.0) -> void:
+func _snd(id: String, l: Vector3, db := 0.0, pitch := 1.0) -> void:
 	var path := "res://assets/audio/scenes/%s.wav" % id
 	if not ResourceLoader.exists(path) or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = load(path)
 	p.volume_db = db
+	p.pitch_scale = pitch
 	p.unit_size = 11.0
 	p.max_distance = 80.0
 	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"

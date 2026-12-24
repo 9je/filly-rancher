@@ -2,6 +2,11 @@
 // takes a patch of its color with her. 0 is all there, 1 is all gone. In the valley only: the places
 // far off it (the factory, the deep wood) keep theirs.
 global uniform float color_gone;
+// ONE GRAY PLACE, NOT PATCHES (owner 2026-12-24: "abruptly ... doesn't look seamless", "happening on patch of
+// grey and reads weird"): it lies round Sunny Acres and reaches farther with each pony. x, z of its middle.
+global uniform vec2 color_from;
+const float GRAY_FAR = 250.0;
+const float GRAY_SOFT = 26.0;
 
 float gray_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
@@ -25,12 +30,8 @@ vec3 drained(vec3 rgb, vec3 at) {
 		return rgb;
 	}
 	float n = gray_noise(at.xz / 19.0) * 0.72 + gray_noise(at.xz / 5.0 + 7.0) * 0.28;
-	float front = mix(0.10, 0.96, color_gone);
-	float k = smoothstep(front + 0.012, front - 0.012, n);
-	// The edge of it, where the color is still being pulled out: a thin bright line.
-	float edge = smoothstep(0.035, 0.0, abs(n - front - 0.02)) * (1.0 - k);
-	rgb = mix(rgb, rgb * 1.25 + 0.05, edge * 0.6);
-	return grayed(rgb, k * 0.94);
+	float away = distance(at.xz, color_from) + (n - 0.5) * 22.0;
+	return grayed(rgb, smoothstep(color_gone * GRAY_FAR, color_gone * GRAY_FAR - GRAY_SOFT, away) * 0.94);
 }
 
 // A DAY OF SNOW IN THE VALLEY, made in Cloudsdale (world/snow_day.gd): it lies on whatever faces up, in

@@ -6,9 +6,8 @@ const ClassicScript := preload("res://systems/slots.gd")
 const RushScript := preload("res://systems/slots_rush.gd")
 
 
-func test_rainbow_rush_returns_near_ninety_six_and_a_half_percent() -> void:
-	var r: float = RushScript.return_to_player()
-	assert_between(r, 0.955, 0.975, "Rainbow Rush returns %.4f" % r)
+func test_rainbow_rush_returns_ninety_eight_percent_before_the_jackpot() -> void:
+	assert_almost_eq(RushScript.return_to_player(), 3753.0 / 3826.0, 1e-9)
 
 
 func test_it_is_the_bigger_gamble() -> void:
@@ -23,6 +22,7 @@ func test_it_is_the_bigger_gamble() -> void:
 						n += 1
 		return n
 	assert_lt(int(hits.call(RushScript)), int(hits.call(ClassicScript)), "wins less often")
+	assert_gt(int(hits.call(RushScript)), 4096 / 4, "but wins: more than 1 spin in 4 (owner 2026-12-24, \"we never win\")")
 
 
 func test_the_menu_switches_machines() -> void:
@@ -35,3 +35,13 @@ func test_the_menu_switches_machines() -> void:
 	menu.call("close")
 	menu.call("open_machine", 0)
 	assert_eq(menu.get("rules"), ClassicScript)
+
+
+func test_the_strips_hold_what_they_say_and_never_stack_a_symbol() -> void:
+	for reel in 3:
+		var strip: Array = RushScript.reel_strip(reel)
+		assert_eq(strip.size(), RushScript.REEL_SIZE)
+		for symbol in RushScript.STRIP_COUNTS.size():
+			assert_eq(strip.count(symbol), RushScript.STRIP_COUNTS[symbol], "reel %d symbol %d" % [reel, symbol])
+		for i in strip.size():
+			assert_ne(strip[i], strip[(i + 1) % strip.size()], "reel %d at %d" % [reel, i])

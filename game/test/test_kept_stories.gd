@@ -108,3 +108,13 @@ func test_every_kept_story_has_its_turn() -> void:
 		var half: Array[String] = Turns.EVENING if int(s.get("hour")) == 2 else Turns.MORNING
 		assert_true(half.has(s.get("KEY")), f)
 		s.free()
+
+
+## Owner 2026-12-24: "we already got her and it's quests again". She lives with you a while first, and no arrow
+## leads to any of these.
+func test_a_story_waits_till_she_has_settled_in() -> void:
+	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
+	var at := src.find("func _story_lead() -> Node3D:")
+	assert_false(src.substr(at, src.find("\nfunc ", at + 5) - at).contains("in kept_stories()"), "no arrow")
+	assert_gte((load("res://world/kept_story.gd") as GDScript).get_script_constant_map()["SETTLES"], 2)
+

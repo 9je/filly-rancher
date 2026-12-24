@@ -104,8 +104,8 @@ func test_what_comes_up_is_theirs() -> void:
 	assert_eq(it.thing(0)[0], &"ribbon_bow")
 	ranch.gone = ["trixie", "rainbowdash", "lyra"]
 	assert_eq(it.thing(0)[0], &"wizard_hat")
-	assert_eq(it.thing(2)[0], &"lyre")
-	assert_eq(it.thing(1)[0], &"ribbon_bow")
+	assert_eq(it.thing(1)[0], &"lyre")
+	assert_eq(it.thing(2)[0], &"ribbon_bow")
 	assert_eq(it.on_cord(1), Recital.COLORS["rainbowdash"], "theirs first")
 	for i in 40:
 		assert_eq(it.on_cord(i).size(), 2)

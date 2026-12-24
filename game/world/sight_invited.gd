@@ -179,6 +179,7 @@ func outside(on: bool) -> void:
 	_marker.position = flat.call(0.0, 3.0)
 	_mayor_out = townspony(&"mayor", _spot(0.95, 1.7))
 	_mayor_out.reparent(_out)
+	_own_way(_mayor_out)
 	turn(_mayor_out, _spot(0.6, 12.0))
 	MayorIntroScript.wear(_mayor_out, &"happy")
 	_cheerers()
@@ -203,9 +204,18 @@ func _cheerers() -> void:
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var at := _spot(s * 3.0, 4.4 + 2.3 * (i / 2))
 		var a := StageActor.spawn(_out, id, at)
+		_own_way(a)
 		a.face(_spot(0.0, 6.5 + 2.0 * (i / 2)))
 		a.express(&"happy", 0.0)
 		_crowd.append(a)
+
+
+## They hang on the door, and the door is turned: facing somewhere came out turned by as much again (owner 2026-12-24:
+## "ponies facing wrong way in red carpet rollout"). Theirs is the world's own bearing now.
+static func _own_way(n: Node3D) -> void:
+	var at := n.global_transform
+	n.top_level = true
+	n.global_transform = at
 
 
 ## How far the carpet is out, 0 to 1.
@@ -325,7 +335,7 @@ func _dress() -> void:
 		var n := ceili(a.distance_to(b) / 2.0)
 		for j in n:
 			var at := a.lerp(b, (j + 0.5) / n)
-			var c := put(_in, &"sight_carpet", Vector3(at.x, 2.803 + 0.004 * (i % 3), at.y), atan2(b.x - a.x, b.y - a.y))
+			var c := put(_in, &"sight_carpet", Vector3(at.x, 2.812 + 0.012 * (i % 3), at.y), atan2(b.x - a.x, b.y - a.y))
 			c.scale.z = a.distance_to(b) / n / 2.0 + 0.03
 			i += 1
 	for j in 4:

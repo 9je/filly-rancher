@@ -103,9 +103,9 @@ def _():
             p.plate(["pink", "teal", "white", "red", "sky"][(k + j) % 5], [(-.12, 0), (.12, 0), (0, -.24)], .012, (x, y, z), bevel=0)
     # A runner rug.
     p.box("pink_d", (1.3, .03, 5.0), (0, .025, 3.0), bevel=.01)
-    p.box("pink_l", (1.08, .034, 4.78), (0, .027, 3.0), bevel=.01)
+    p.box("pink_l", (1.08, .034, 4.78), (0, .039, 3.0), bevel=.01)
     for k in range(6):
-        p.plate("red", heart_pts(.16, 12), .012, (0, .048, .95 + .82 * k), (-90, 180, 0), bevel=0)
+        p.plate("red", heart_pts(.16, 12), .012, (0, .066, .95 + .82 * k), (-90, 180, 0), bevel=0)
     return [p, r]
 
 
@@ -931,10 +931,10 @@ def _():
     """A round rug 4.4 across with a heart in it."""
     p = Part("Rug", sharp=40)
     p.lathe("maroon", [(0, .02), (2.2, .02), (2.2, 0)], 40)
-    p.lathe("gold_d", [(1.95, .021), (1.95, .026), (0, .026)], 40)
-    p.lathe("maroon_d", [(1.86, .024), (1.86, .03), (0, .03)], 40)
-    p.plate("pink_d", heart_pts(2.0, 30), .012, (0, .032, 0), (-90, 180, 0), bevel=0)
-    p.plate("maroon", heart_pts(1.66, 30), .012, (0, .038, 0), (-90, 180, 0), bevel=0)
+    p.lathe("gold_d", [(1.95, .02), (1.95, .032), (0, .032)], 40)
+    p.lathe("maroon_d", [(1.86, .03), (1.86, .044), (0, .044)], 40)
+    p.plate("pink_d", heart_pts(2.0, 30), .012, (0, .05, 0), (-90, 180, 0), bevel=0)
+    p.plate("maroon", heart_pts(1.66, 30), .012, (0, .062, 0), (-90, 180, 0), bevel=0)
     return [p]
 
 
@@ -948,8 +948,8 @@ def _():
         x, y = 6.0 * (i + .5) / n, 4.1 * (i + 1) / n
         p.box("mahog", (.36, .06, 2.2), (x - .02, y - .03, 0), bevel=.015)
         p.box("mahog_d", (.04, .205, 2.2), (x - .15, y - .13, 0), bevel=0)
-        p.box("maroon", (.37, .066, 1.2), (x - .021, y - .028, 0), bevel=.012)
-        p.box("maroon_d", (.044, .2, 1.2), (x - .155, y - .13, 0), bevel=0)
+        p.box("maroon", (.39, .08, 1.2), (x - .026, y - .018, 0), bevel=.012)  # 22 mm proud: at 5 it flickered
+        p.box("maroon_d", (.06, .2, 1.2), (x - .165, y - .13, 0), bevel=0)
         p.lathe("gold", [(.012, -.62), (.012, .62)], 5, (x - .19, y - .19, 0), (90, 0, 0))
         p.lathe("white", [(.03, 0), (.04, .15), (.02, .4), (.035, .7), (.03, .88)], 7, (x, y, 1.0))
     p.beam("mahog", (-.05, 1.0, 1.0), (6.1, 5.08, 1.0), .11, .13, .03)

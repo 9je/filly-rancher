@@ -114,8 +114,25 @@ static func turn(phase: int, at: int, day: int, done: int, of: int, last_day: in
 	return phase == at and done < of and day > last_day and not steward
 
 
+## Days she has lived with you before her story may begin: winning her is over, and something else comes between
+## (owner 2026-12-24: "we already got her and it's quests again").
+const SETTLES := 2
+
+
+func settled() -> bool:
+	if n > 0 or int(_var(KEY + "_n", 0)) > 0:
+		return true
+	if not penned():
+		return false
+	var since := int(_var(KEY + "_since", -1))
+	if since < 0:
+		_put_var(KEY + "_since", _day)
+		return false
+	return _day - since >= SETTLES
+
+
 func due() -> bool:
-	return _story() != null and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
+	return _story() != null and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -197,7 +214,7 @@ func strike() -> void:
 ## Whose story it is and how far along: it is hers, told a day at a time, and not one more game of yours
 ## (playtest 2026-12-24: the pigs "felt random").
 func _open_words() -> void:
-	_say_now("%s's story: day %d of %d" % [_her_name(), n + 1, days])
+	_say_now("%s's side story: day %d of %d" % [_her_name(), n + 1, days])
 
 
 ## Ahead of whatever news is queued.

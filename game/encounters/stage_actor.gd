@@ -5,6 +5,15 @@ extends Node3D
 ## verbs a scene needs: place, glide along a path, face something, play a clip, express.
 ## Not a gameplay Pony: no needs, no AI, no collision. A scene spawns one, uses it, frees it.
 
+## The group of animals that wander about on their own, whoever's they are.
+const LOOSE := &"loose_animal"
+## Everypony in a scene: the camera work keeps the player's body out of theirs (cinematic.gd).
+const CAST := &"scene_cast"
+
+
+func _enter_tree() -> void:
+	add_to_group(CAST)
+
 var id: StringName
 var body: Node3D
 var acting: PonyActing
@@ -53,6 +62,11 @@ func wear(body_path := "") -> void:
 	var aps := a.body.find_children("*", "AnimationPlayer", true, false)
 	a.anim = aps[0] as AnimationPlayer if not aps.is_empty() else null
 	if a.anim != null:
+		# A walk goes on till it is stopped (owner 2026-12-24, "glitching on her way out"): some rigs' trots came
+		# in as a single stride, and she slid the rest of the way in its last pose.
+		for gait: StringName in [&"idle", &"walk", &"trot", &"gallop"]:
+			if a.anim.has_animation(gait):
+				a.anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.anim.play(&"idle")
 	a.acting = PonyActing.attach(a.body)
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
@@ -214,7 +228,8 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 			p.visible = false
 			p.process_mode = Node.PROCESS_MODE_DISABLED
 			continue
-		if (p is Pony or p is Npc or p is Attendant) and p.visible and p.global_position.distance_to(center) < radius:
+		# Loose animals too (owner 2026-12-24: Applejack's pigs stood in the way of Fluttershy's bunnies).
+		if (p is Pony or p is Npc or p is Attendant or p.is_in_group(LOOSE)) and p.visible and p.global_position.distance_to(center) < radius:
 			hidden.append([p, p.process_mode])
 			p.visible = false
 			p.process_mode = Node.PROCESS_MODE_DISABLED

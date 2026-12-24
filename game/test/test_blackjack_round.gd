@@ -179,10 +179,8 @@ func test_the_strategy_card_hand_is_the_same_cards_as_a_round_played_by_the_card
 		rng.seed = seed_value
 		var card: Dictionary = BlackjackScript.play_hand(rng)
 		var hand: RoundScript = _deal(seed_value)
-		while not hand.is_settled() and hand.player_total() < 17:
-			hand.hit()
-		if not hand.is_settled():
-			hand.stand()
+		while not hand.is_settled():
+			hand.act(BlackjackScript.card_action(hand.player, hand.dealer[0]))
 		assert_eq(card["player"], hand.player)
 		assert_eq(card["dealer"], hand.dealer)
 		assert_eq(int(card["outcome"]), hand.outcome)

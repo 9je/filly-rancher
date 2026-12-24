@@ -16,6 +16,7 @@ const Bark := preload("res://ui/bark.gd")
 const ChaseScript := preload("res://world/apple_chase.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const SaltBarScript := preload("res://world/salt_bar.gd")
 
 const HOST := &"braeburn"
 const HER := &"scootaloo"
@@ -46,6 +47,8 @@ var town: Node3D
 var ranch: Node3D
 var player: CharacterBody3D
 var chase: Node3D
+## The Salt & Cider, and who keeps it (world/salt_bar.gd).
+var salt: Node3D
 var host: StageActor
 var her: StageActor
 var freight: Node3D
@@ -72,6 +75,9 @@ func setup(town_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	chase = ChaseScript.new()
 	add_child(chase)
 	chase.call("setup", self)
+	salt = SaltBarScript.new()
+	add_child(salt)
+	salt.call("setup", self)
 
 
 func _story() -> Object:
@@ -91,7 +97,7 @@ func set_flag(id: String) -> void:
 func tick(_phase: int, day: int) -> void:
 	_day = day
 	if flag("apple_done") and not flag("apple_hers") and not bool(town.get("inside")) and not Cinematic.is_playing():
-		_give_her()
+		_give(HER, "apple_hers")
 
 
 # --- laid out with the town ------------------------------------------------------------------
@@ -110,12 +116,15 @@ func pieces() -> Array[Callable]:
 	for i in FOLK.size():
 		out.append(_stand_folk.bind(i))
 	out.append(_shelf)
+	out.append_array(salt.call("pieces"))
 	out.append_array(chase.call("pieces"))
 	return out
 
 
 ## Nopony is stood up before her model has been read.
 func may_step(next: Callable) -> bool:
+	if next.get_method() == &"_stand_keep":
+		return SaltBarScript.may_stand()
 	return next.get_method() != &"_stand_folk" or PonyVisuals.ordered_ready(load("res://data/ponies/%s.tres" % FOLK[next.get_bound_arguments()[0]][1]) as PonyData)
 
 
@@ -214,10 +223,17 @@ func arrived() -> void:
 	falling.clear()
 	_say_t = 0.0
 	if flag("apple_done"):
-		_host_at(-6.0, -28.6, 180.0)
 		mode = "wait"
 		_wait = 12.0
-		_bark("You came back! On time!")
+		# He lives with you now: the town minds its own clock.
+		if flag(HIS_FLAG):
+			return
+		_host_at(-6.0, -28.6, 180.0)
+		if _he_asks():
+			host.add_to_group(&"can_win")
+			_bark("Mind if I ride back with you?")
+		else:
+			_bark("You came back! On time!")
 	elif not flag("apple_met"):
 		_hello()
 	elif not flag("apple_duel"):
@@ -308,7 +324,6 @@ func _hello() -> void:
 const LEAD: Array[Vector2] = [Vector2(6.0, -19.0), Vector2(1.6, -10.0), Vector2(-1.6, 0.6), Vector2(1.2, 8.6), Vector2(1.0, 15.5)]
 const LEAD_SAYS := ["The bank. It's mostly hats.", "", "Try the salt!", "Pies. You'll want one of those.", ""]
 var _lead_i := 0
-var _licked := false
 
 
 func _lead(delta: float) -> void:
@@ -369,15 +384,14 @@ func offer(_from: Vector3) -> String:
 			var c: Node3D = chase.get("handcar")
 			return "get on" if c != null and c.global_position.distance_to(player.global_position) < 4.2 else ""
 	var p := here()
-	if p.distance_to(LICK) < 2.6 and absf(player.global_position.y - (town.get("o") as Vector3).y) < 2.0:
-		return "lick the salt"
+	var at_bar: String = salt.call("offer")
+	if at_bar != "":
+		return at_bar
 	if p.distance_to(Vector2(3.2, -29.0)) < 2.6 and mode in ["wait", "lead"]:
 		return "look"
 	return ""
 
 
-## The bar of the Salt & Cider.
-const LICK := Vector2(-12.6, 1.6)
 func use() -> bool:
 	match offer(player.global_position):
 		"throw":
@@ -388,14 +402,8 @@ func use() -> bool:
 		"get on":
 			chase.call("begin")
 			return true
-		"lick the salt":
-			snd("lick", player.global_position, 0.0)
-			player.call("stumble", 1.0)
-			if host != null and not _licked:
-				_licked = true
-				Bark.pop(player, "...", 1.4)
-				after(0.9, func() -> void: _bark("That's the display one."))
-			return true
+		"lick the salt", "take on the barkeep":
+			return bool(salt.call("use"))
 		"look":
 			_bark("Nopony ever comes for them.")
 			return true
@@ -919,8 +927,32 @@ func _ready_cart() -> void:
 
 # --- home -----------------------------------------------------------------------------------------------
 
+## HE CAN COME HOME WITH YOU (owner 2026-12-24: "no catch braeburn?"). He used to turn up wild in the Orchard once
+## the train's story was over, and went on standing here as well. Now, the next time you come out after her, he asks.
+const HIS_FLAG := "apple_brae"
+func _he_asks() -> bool:
+	if not flag("apple_hers") or flag(HIS_FLAG) or (ranch.call("_owned_named_ids") as Array).has(HOST):
+		return false
+	var hunt: Object = ranch.get("hunt")
+	return hunt != null and bool((hunt.get("beam") as Object).call("has_follow_room"))
+
+
 ## Who sits by you on the way back.
+var _rider: StringName = HER
 func guest_aboard() -> Node3D:
+	_rider = HER
+	if flag("apple_done") and _he_asks():
+		_rider = HOST
+		if host != null:
+			host.visible = false
+		if her == null:
+			her = StageActor.spawn(self, HOST, player.global_position)
+			if not _has_hat(her.body):
+				_hat(her.body, Color("8f5a3a"))
+		her.visible = true
+		her.clip(&"sit", 0.0)
+		her.express(&"grin", 0.1)
+		return her
 	if flag("apple_done") and not flag("apple_hers"):
 		if her == null:
 			her = StageActor.spawn(self, HER, player.global_position)
@@ -933,6 +965,10 @@ func guest_aboard() -> Node3D:
 
 func ride_talk() -> void:
 	if town.get("guest") == null:
+		return
+	if _rider == HOST:
+		after(1.4, func() -> void: say(her, "count", "I counted the bows."))
+		after(4.4, func() -> void: say(her, "stopped", "I stopped counting."))
 		return
 	after(1.4, func() -> void: say(her, "ramp", "Does your house have a ramp?"))
 	after(4.4, func() -> void: say(her, "build", "I can build a ramp."))
@@ -948,21 +984,24 @@ func home() -> void:
 		her.queue_free()
 		her = null
 	if flag("apple_done") and not flag("apple_hers"):
-		_give_her()
+		_give(HER, "apple_hers")
+	elif _rider == HOST and flag("apple_done"):
+		_give(HOST, HIS_FLAG)
+	_rider = HER
 
 
 ## She gets down on the platform and is yours, as soon as there is room behind you.
 var _guest: Node3D
-func _give_her() -> void:
+func _give(who: StringName, done: String) -> void:
 	var hunt: Object = ranch.get("hunt")
 	var spawner: Object = ranch.get("spawner")
 	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
 		return
 	var p := player.global_position + Vector3(1.6, 0.1, 0.6)
-	_guest = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % HER), {}, p, 4.0)
+	_guest = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % who), {}, p, 4.0)
 	if _guest == null:
 		return
-	set_flag("apple_hers")
+	set_flag(done)
 	(func() -> void: hunt.call("_win", _guest)).call_deferred()
 
 

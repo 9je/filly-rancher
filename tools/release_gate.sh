@@ -14,7 +14,9 @@ base=$(python3 -c "import json;print(json.load(open('$dir/latest.json'))['base']
 rm -f "$dir/GATE_OK"
 G=$R/scratchpad/gate; mkdir -p "$G/bin"
 ln -f "$R/build/v$base/FillyRancher.x86_64" "$G/bin/FillyRancher.x86_64"
-printf '[autoload]\n\nZzGate="*%s"\n' "$R/tools/gate/drive.gd" > "$G/bin/override.cfg"
+# (With the setting the game would save there itself and start again for: systems/boot_settings.gd. That is
+# tools/gate/first_start.sh's to check.)
+printf '[autoload]\n\nZzGate="*%s"\n\n[rendering]\n\nlimits/global_shader_variables/buffer_size=262144\n' "$R/tools/gate/drive.gd" > "$G/bin/override.cfg"
 cat > "$G/run.sh" <<W
 #!/usr/bin/env bash
 shift; a=(); while [ \$# -gt 0 ]; do if [ "\$1" = --path ]; then shift 2; else a+=("\$1"); shift; fi; done

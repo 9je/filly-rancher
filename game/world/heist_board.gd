@@ -145,6 +145,10 @@ func tea_over() -> void:
 	night.call("wake")
 
 
+func key_due(phase: int) -> bool:
+	return key_job != null and bool(key_job.call("due", phase))
+
+
 ## Where the hammering is, for the trail (ranch.gd _guide_place).
 func spot() -> Node3D:
 	if tea != null and bool(tea.call("calling")):

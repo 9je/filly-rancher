@@ -380,7 +380,7 @@ func _boom() -> void:
 ## What a cash out right now would pay, stake included.
 func live_payout() -> int:
 	var stake: int = _round_stake if animating() or _phase == Phase.BOOM else chip_value()
-	return roundi(float(stake) * board_multiplier())
+	return RainboomScript.worth(stake, board_multiplier())
 
 
 # --- the controls ------------------------------------------------------------------------------

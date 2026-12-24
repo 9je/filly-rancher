@@ -54,3 +54,26 @@ func test_every_moment_has_its_sting() -> void:
 	var m: Node = get_node("/root/Music")
 	for id: StringName in [&"first_catch", &"rare", &"delivery", &"bloom"]:
 		assert_true(ResourceLoader.exists(String(m.STINGS[id])), String(id))
+
+
+## The train ride (world/appleloosa.gd) has its own sunny tune whatever the hour or the dread is, and gives it back.
+func test_a_held_tune_keeps_the_dread_and_the_others_out() -> void:
+	var m: Node = MusicScript.new()
+	add_child_autofree(m)
+	m.play_context(&"night")
+	m.set_dread(0.6)
+	assert_gt((m.get("_drone") as AudioStreamPlayer).volume_db, -20.0, "there is a drone to keep out")
+	m.hold(&"town")
+	m.play_context(&"stealth")
+	assert_eq(m.context, &"town", "nobody else gets a word in")
+	await wait_seconds(1.0)
+	assert_lt((m.get("_drone") as AudioStreamPlayer).volume_db, -60.0, "no drone under it")
+	m.hold(&"")
+	assert_eq(m.context, &"stealth", "and then what was asked for last")
+
+
+func test_the_engine_chuffs_with_the_speed() -> void:
+	var t := preload("res://world/train_sound.gd")
+	assert_eq(t.rate(0.0), 0.0)
+	assert_lt(t.rate(2.0), t.rate(8.0))
+	assert_lt(t.rate(8.0), t.rate(17.0))

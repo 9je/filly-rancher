@@ -1,4 +1,4 @@
-# Appleloosa's sounds (world/apple_story.gd), synthesized: no recordings, no pony noises.
+# Appleloosa's sounds (world/apple_story.gd), synthesized, all but the train's: no pony noises.
 #   python3 tools/synth/apple_sfx.py game/assets/audio/scenes/apple
 # and assets/audio/ambient/bed_desert.ogg: 48 s that join up, a dry wind, crickets in the heat, and a
 # signboard on its chains now and then.
@@ -8,7 +8,11 @@ SR = 44100
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 rng = np.random.default_rng(4)
+# The train is a real one now (tools/cut_train_sounds.py): these are still worked out, so the rest come out as they
+# were, and not written.
+REAL = {"whistle", "freight_whistle", "rail_clack", "train_loop", "roof_wind", "steam"}
 def save(name, x, peak=0.8):
+    if name in REAL: return
     x = np.asarray(x, float); x = x / max(1e-6, np.abs(x).max()) * peak
     with wave.open(f"{out}/{name}.wav", "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype(np.int16).tobytes())

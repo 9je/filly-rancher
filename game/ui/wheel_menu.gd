@@ -1,6 +1,6 @@
 class_name WheelMenu
 extends "res://ui/casino_table.gd"
-## THE BIG WHEEL'S FELT. One wheel of forty five segments on the left, painted in five tier
+## THE BIG WHEEL'S FELT. One wheel of seventy three segments on the left, painted in five tier
 ## colours with the tier on every segment; on the right, a pad per tier to stack chips on, the
 ## chip she is stacking with, Clear and a big Spin. The owner asked for "the rust wheel with
 ## different payout levels" and for it to look "so much prettier" (playtest 2026-11-05); the
@@ -38,7 +38,7 @@ const WHEEL_OUTER := 272.0
 const WHEEL_INNER := 100.0
 const RIM_WIDTH := 34.0
 const HUB_RADIUS := 88.0
-const LABEL_RADIUS := 196.0
+const LABEL_RADIUS := 220.0
 const BULBS := 36
 
 const BACKBOARD := Rect2(0.0, 0.0, 640.0, 728.0)
@@ -81,7 +81,7 @@ signal bet_requested(bets: Array[int])
 
 var _bets: Array[int] = WheelScript.empty_bets()
 var _chip := 0
-## Starts with segment 0, a 20x, under the pointer: the first thing she sees is the jackpot.
+## Starts with segment 0, a 23x, under the pointer: the first thing she sees is the jackpot.
 var _angle := -PI * 0.5
 var _spinning := false
 var _landed := -1
@@ -424,8 +424,7 @@ func _pays_text(tier: int) -> String:
 
 
 func _edge_text() -> String:
-	return "house keeps %.1f to %.1f%%" % [WheelScript.best_edge() * 100.0,
-		WheelScript.house_edge() * 100.0]
+	return "house keeps %.1f%%" % (WheelScript.house_edge() * 100.0)
 
 
 # --- the paint ----------------------------------------------------------------------------------
@@ -575,9 +574,9 @@ func _paint_face(ci: Control) -> void:
 ## THE TIER ON ITS SLICE, EVERY GLYPH UPRIGHT (Fable AAA round 4: the numbers were tiny and
 ## turned). The glyphs are stacked along the slice's radius the way a show wheel prints its
 ## prizes: one under the other at the top and bottom of the wheel, side by side at its flanks,
-## always reading left to right or top to bottom, and never turned, so "10x" reads the same at
+## always reading left to right or top to bottom, and never turned, so "17x" reads the same at
 ## the pointer as anywhere else.
-const LABEL_PX := 34
+const LABEL_PX := 25
 
 
 func _paint_segment_label(ci: Control, font: Font, mid: float, tier: int) -> void:
@@ -715,10 +714,10 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 			HORIZONTAL_ALIGNMENT_LEFT)
 		var count: int = WheelScript.segment_count(tier)
 		for pip: int in count:
-			var col: int = pip % 11
-			var row: int = pip / 11
-			ci.draw_circle(pad.position + Vector2(138.0 + 13.0 * float(col),
-				44.0 + 11.0 * float(row)), 4.0, Color(colour, 0.9))
+			var col: int = pip % 18
+			var row: int = pip / 18
+			ci.draw_circle(pad.position + Vector2(138.0 + 9.0 * float(col),
+				44.0 + 11.0 * float(row)), 3.5, Color(colour, 0.9))
 		# Her stack on this tier.
 		var stake: int = _bets[tier]
 		if stake > 0:

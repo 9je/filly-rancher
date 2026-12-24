@@ -16,6 +16,11 @@ class StateFake extends RefCounted:
 class RanchFake extends Node3D:
 	var _game_state := StateFake.new()
 	var gone: Array = []
+	var mine: Array = []
+	var _recital: Node3D = null
+
+	func _owned_named_ids() -> Array:
+		return mine
 
 	func _delivered_named_ids() -> Array:
 		return gone
@@ -37,6 +42,7 @@ func before_each() -> void:
 	add_child_autofree(ranch)
 	player = PlayerFake.new()
 	ranch.add_child(player)
+	_story().set_flag("cine_octavia")
 	_stand()
 
 
@@ -277,3 +283,180 @@ func test_with_octavia_sent_to_sunny_acres() -> void:
 	it._call = 0.0
 	it._evening(0.016)
 	assert_false(it.cellist.playing)
+
+
+# --- owner playtest 2026-12-24: the last hen, the set that went, the lost bow -------------------
+
+func _hens_out() -> void:
+	_story().set_flag("rec_met")
+	_story().set_var("rec_pages", 15)
+	it.tick(DAY, 3)
+
+
+func _box(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = 2
+	var s := CollisionShape3D.new()
+	var x := BoxShape3D.new()
+	x.size = size
+	s.shape = x
+	b.add_child(s)
+	ranch.add_child(b)
+	b.global_position = at
+	return b
+
+
+func test_a_hen_goes_round_a_wall_and_never_far() -> void:
+	_hens_out()
+	var h: Object = it.hens[0]
+	h.node.global_position = it._s(Vector3(5.5, 0, 9.0))
+	# A long wall behind her, and you run at her from the stage's side, away from the chairs, and on and on.
+	var wall := it._s(Vector3(5.5, 0, 11.0)) as Vector3
+	var w := _box(wall, Vector3(12, 3, 0.4))
+	w.rotation.y = Recital.YAW
+	await wait_physics_frames(2)
+	var seen := 0.0
+	for i in 1500:
+		if not it.hens.has(h):
+			break
+		player.global_position = h.node.global_position - (Basis(Vector3.UP, Recital.YAW) * Vector3(0.3, 0, 1)) * 2.0
+		it._run_hen(h, 1.0 / 60.0)
+		var local: Vector3 = w.global_transform.affine_inverse() * h.node.global_position
+		assert(not (absf(local.x) < 6.0 and absf(local.z) < 0.2))
+		if absf(local.x) < 6.0 and absf(local.z) < 0.2:
+			fail_test("in the wall")
+			return
+		seen = maxf(seen, it._flat(h.node.global_position, it.stage_at()))
+	assert_lt(seen, Recital.HEN_ROAM + 0.6)
+
+
+func test_a_hen_hops_up_from_a_little_way_off() -> void:
+	_hens_out()
+	var h: Object = it.hens[0]
+	h.node.global_position = it._s(Recital.HEN_SEATS[0] + Vector3(0, 0, 3.4))
+	player.global_position = h.node.global_position + Vector3(5.0, 0, 0)
+	it._run_hen(h, 0.016)
+	assert_false(it.hens.has(h))
+
+
+func test_a_hen_can_be_seen_and_heard_from_afar() -> void:
+	_hens_out()
+	player.global_position = it.hens[0].node.global_position + Vector3(50, 0, 0)
+	it._process(0.016)
+	var m: MeshInstance3D = it.hens[0].mark
+	assert_true(m.visible)
+	assert_gt(m.scale.x, 3.0)
+	assert_gt(m.global_position.y, 1.5)
+	assert_lte(it.hens[0].squawk, 5.5)
+	it._send_home()
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(m))
+
+
+## Nopony lifts a hoof: they are all in their chairs before long.
+func test_left_alone_they_seat_themselves() -> void:
+	_hens_out()
+	player.global_position = it.stage_at() + Vector3(40, 0, 0)
+	var secs := 0.0
+	while not it.hens.is_empty() and secs < 200.0:
+		it._process(0.05)
+		secs += 0.05
+		if it.hens.size() == 3 and secs > 30.0 and secs < 38.0:
+			assert_false(it.hens.any(func(h: Object) -> bool: return h.going), "not before their time")
+	assert_eq(it.hens_in(), 3)
+	assert_lt(secs, 130.0)
+	assert_gt(secs, 40.0)
+
+
+## The owner's save: two in, one nowhere, days later. And one shut in on every side.
+func test_a_stuck_save_comes_right() -> void:
+	_story().set_flag("rec_met")
+	_story().set_var("rec_pages", 15)
+	_story().set_var("rec_hens", 5)
+	await _reload()
+	it.tick(DAY, 9)
+	assert_eq(it.hens.size(), 1)
+	assert_true(it.hens[0].going, "she has waited long enough")
+	var at: Vector3 = it.hens[0].node.global_position
+	for side: Vector3 in [Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0)]:
+		_box(at + side, Vector3(0.4, 3, 3))
+		_box(at + Vector3(side.z, 0, side.x), Vector3(3, 3, 0.4))
+	await wait_physics_frames(2)
+	for i in 600:
+		it._process(0.05)
+	assert_eq(it.hens_in(), 3)
+
+
+func test_the_next_day_they_walk_there_themselves() -> void:
+	_hens_out()
+	assert_false(it.hens[0].going)
+	it._send_home()
+	it.tick(DAY, 4)
+	assert_true(it.hens.all(func(h: Object) -> bool: return h.going))
+
+
+func test_a_set_that_went_is_laid_again() -> void:
+	_story().set_flag("rec_met")
+	_story().set_var("rec_pages", 15)
+	_story().set_var("rec_hens", 5)
+	it.tick(DAY, 3)
+	assert_true(it.whole())
+	# Everything but the hens hidden, as she comes back the next day.
+	it._send_home()
+	for c: Node in it._root.get_children():
+		if c is Node3D and not c in it.seated:
+			c.visible = false
+	assert_false(it.whole())
+	it.tick(DAY, 4)
+	assert_true(it.whole(), "when the cast is called")
+	assert_eq(it.seated.size(), 2)
+	# Freed, with the cast out.
+	it._root.get_node(^"Yours").free()
+	for i in 3:
+		it.tick(DAY, 4)
+	assert_true(it.whole())
+	assert_not_null(it._root.get_node_or_null(^"Yours"))
+
+
+func test_she_is_there_every_open_day_till_it_is_done() -> void:
+	_story().set_flag("rec_met")
+	_story().set_var("rec_pages", 15)
+	_story().set_var("rec_hens", 5)
+	for day in range(3, 12):
+		for phase: int in [DAY, DUSK]:
+			player.global_position = it.stage_at() + Vector3(20, 0, 0)
+			it.tick(phase, day)
+			assert_not_null(it.cellist, "day %d" % day)
+			assert_true(it.cellist.her.is_visible_in_tree())
+		if day == 6:
+			it.cellist.free()
+			it.tick(DAY, day)
+			assert_true(is_instance_valid(it.cellist), "called again")
+		it.tick(NIGHT, day)
+		player.global_position += Vector3(200, 0, 0)
+		it.tick(NIGHT, day)
+		assert_null(it.cellist)
+
+
+func test_not_before_her_bow() -> void:
+	_story().flags.erase("cine_octavia")
+	assert_false(_story().has_flag("cine_octavia"))
+	it.tick(DAY, 3)
+	assert_null(it._root, "nothing of it before you have met")
+	assert_false(it.cast_out())
+	# She is yours, or went up, or you met her, or the save is in the middle of it.
+	ranch.mine = [&"octavia"]
+	it.tick(DAY, 3)
+	assert_true(it.cast_out())
+	ranch.mine = []
+	it.tick(DAY, 3)
+	assert_false(it.known())
+	_story().set_var("rec_pages", 2)
+	it.tick(DAY, 3)
+	assert_true(it.cast_out(), "it goes on as it is")
+	# And she is not by the lake as well.
+	ranch._recital = it
+	assert_true(CanonScenes.on_her_stage(ranch, &"octavia"))
+	assert_false(CanonScenes.on_her_stage(ranch, &"trixie"))
+	it._send_home()
+	assert_false(CanonScenes.on_her_stage(ranch, &"octavia"), "her bow is still to be looked for")

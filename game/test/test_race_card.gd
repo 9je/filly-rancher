@@ -179,6 +179,20 @@ func test_a_long_seeded_run_of_bets_converges_on_the_published_takeout() -> void
 		"measured %.4f against a published %.4f" % [measured, RaceCardScript.TAKEOUT])
 
 
+## NOPONY IS A MONEY MACHINE: whoever she always backs, at whatever stake, the whole bits paid come
+## to no more than she stakes, and at a real stake to about the published 99.
+func test_backing_one_lane_forever_never_beats_the_card() -> void:
+	for speed: float in [3.0, 4.0, 5.0, 6.5, 9.0]:
+		var field: Array[Dictionary] = _field(speed, speed, speed, 1.0)
+		var chances: Array[float] = RaceCardScript.win_chances(field)
+		for lane in RaceCardScript.LANES:
+			for stake: int in [10, 50, 200]:
+				var back: float = chances[lane] * float(RaceCardScript.payout(field, lane, stake, lane)) / float(stake)
+				assert_lte(back, 1.0 + 1e-6, "speed %.1f lane %d stake %d" % [speed, lane, stake])
+				if stake == 200:
+					assert_gte(back, 0.985, "speed %.1f lane %d" % [speed, lane])
+
+
 func test_a_losing_lane_and_a_bad_stake_pay_nothing() -> void:
 	var field: Array[Dictionary] = _field(5.0, 5.0, 5.0, 0.6)
 	assert_eq(RaceCardScript.payout(field, 1, 100, 2), 0)

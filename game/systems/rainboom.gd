@@ -15,16 +15,16 @@ extends RefCounted
 ## whole proof that the sign's one number is true of every way of playing it: there is no
 ## "safe" target and no "greedy" target, the house keeps EDGE of every stake. The flat part,
 ## u < EDGE, is the round that busts before she is off the ground; with the board rounding
-## down to the cent, every crash under 1.01x shows (and settles) as 1.00x, about 4 rounds in
-## 100 (1 - 0.97 / 1.01). Nothing cashes out at 1.00x, so the edge holds at every cent.
-## P(crash < 2x) = 1 - 0.97 / 2 = 0.515.
+## down to the cent, every crash under 1.01x shows (and settles) as 1.00x, about 2 rounds in
+## 100 (1 - 0.99 / 1.01). Nothing cashes out at 1.00x, so the edge holds at every cent.
+## P(crash < 2x) = 1 - 0.99 / 2 = 0.505.
 ##
 ## THE CAP. MAX_CRASH (100x) is where she always booms. It only changes anything for a player
 ## waiting past 100x, who could never be paid more than that anyway: P(crash >= 100) is
 ## under one round in a hundred, and nobody cashing out below the cap is touched by it.
 ##
 ## THE CLIMB. multiplier_at(t) = exp(GROWTH * t): 2x at 6.3 s, 5x at 14.6 s, 10x at 21 s, so
-## the typical round (median crash about 1.94x) is over in ten seconds or so with the launch
+## the typical round (median crash about 1.98x) is over in ten seconds or so with the launch
 ## and the boom. The menu draws with this; the settle never trusts the drawing (the ranch
 ## checks cashed_at <= crash itself).
 ##
@@ -32,7 +32,7 @@ extends RefCounted
 ## decides every round and a gate can replay one. Player facing text: no dashes.
 
 ## The house's share of every stake, the number the House rules page prints.
-const HOUSE_EDGE := 0.03
+const HOUSE_EDGE := 0.01
 
 ## She always booms here.
 const MAX_CRASH := 100.0
@@ -64,13 +64,21 @@ static func crash_from_uniform(u: float) -> float:
 
 ## Bits handed back for cashing out at `cashed_at` in a round that crashes at `crash`, THE
 ## STAKE INCLUDED; 0 when she was still on board at the boom or the cash out is not a real
-## multiplier. Rounded, not floored, the same as the races. Nothing cashes out AT 1.00x: that
+## multiplier. Nothing cashes out AT 1.00x: that
 ## is the ground, and a 1.00x crash is the round that never left it (otherwise cashing out at
 ## lift off would be a free refund and the edge on that bust would vanish).
 static func payout(stake: int, cashed_at: float, crash: float) -> int:
 	if stake <= 0 or cashed_at <= START or cashed_at > crash:
 		return 0
-	return roundi(float(stake) * cashed_at)
+	return worth(stake, cashed_at)
+
+
+## What `stake` is worth at multiplier `at`: to the nearest bit, but never past the fair price
+## (stake * at / (1 - HOUSE_EDGE)), the same as the races. Rounding 10.5 up to 11 would pay a
+## player who cashes 10 out at 1.05x every round more than she stakes.
+static func worth(stake: int, at: float) -> int:
+	var due: float = float(stake) * at
+	return mini(roundi(due), floori(due / (1.0 - HOUSE_EDGE) + 1e-6))
 
 
 ## The multiplier `t` seconds after lift off.
