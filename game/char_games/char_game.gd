@@ -2106,6 +2106,12 @@ func ride(at: Vector3, still := false) -> void:
 	player.set(&"velocity", Vector3(player.velocity.x, 0.0, player.velocity.z))
 
 
+## Looking the way it goes, tipped as it is, in `pose`: for a ride on something's back. After ride(), every tick.
+func ride_facing(yaw: float, tip := 0.0, pose := &"") -> void:
+	if player.has_method("carried_facing"):
+		player.call("carried_facing", yaw, tip, pose)
+
+
 func ride_end() -> void:
 	if not riding:
 		return

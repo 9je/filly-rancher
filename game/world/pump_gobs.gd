@@ -26,8 +26,8 @@ func setup(ground_: Callable) -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
 	ball.height = 1.0
-	ball.radial_segments = 9
-	ball.rings = 5
+	ball.radial_segments = 16
+	ball.rings = 8
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -37,6 +37,8 @@ func setup(ground_: Callable) -> void:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
+	# (Paint, not mud: a drop is brighter than what it falls on.)
+	m.albedo_color = Color(1.4, 1.4, 1.4)
 	m.roughness = 1.0
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	material_override = m

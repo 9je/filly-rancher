@@ -494,6 +494,7 @@ func _rodeo(delta: float) -> void:
 		lerpf(0.35, 1.0, k), delta)
 	var seat := _at + Vector3(0, BACK_AT * beast.scale.y + bucks * 0.3, 0) + side * lean * 0.55 - way * 0.2
 	ride(_from.lerp(seat, k) + Vector3(0, sin(k * PI) * 0.8, 0), true)
+	ride_facing(_yaw + PI, lean * 0.7, &"sit" if k > 0.6 else &"")
 	_look_down(delta)
 	if absf(lean) > 1.0:
 		_throw(side * signf(lean))
@@ -563,6 +564,7 @@ func _calm(delta: float) -> void:
 	beast.call("lies_down", k, delta)
 	if st_t < 1.3:
 		ride(_at + Vector3(0, (BACK_AT - LIES * k) * BIG, 0) - Vector3(sin(_yaw), 0, cos(_yaw)) * 0.2, true)
+		ride_facing(_yaw + PI, 0.0, &"sit")
 		_look_down(delta)
 	elif was < 1.3:
 		# Down you get, backward, so that you see it.

@@ -866,6 +866,11 @@ var carried_still := false
 ## beast): a ride says where she is every tick. One that has said nothing for this long is gone, whatever became
 ## of it, and she comes down.
 const CARRY_SECONDS := 1.5
+## On something's back she looks where IT goes and tips as it tips (else the stick turns her, and leaning into a bend
+## stood her crosswise). NAN: her own way. `carried_pose` is the clip she rides in.
+var carried_yaw := NAN
+var carried_lean := 0.0
+var carried_pose := &""
 var _carry_t := 0.0
 
 
@@ -879,8 +884,19 @@ func carry_to(at: Vector3, still := false) -> void:
 	velocity.y = 0.0
 
 
+## (Said with every carry_to() that wants it.)
+func carried_facing(yaw: float, tip := 0.0, pose := &"") -> void:
+	carried_yaw = yaw
+	carried_lean = tip
+	carried_pose = pose
+
+
 func let_go() -> void:
 	carried = Vector3.INF
+	if not is_nan(carried_yaw):
+		_visual_yaw = carried_yaw
+	carried_yaw = NAN
+	carried_pose = &""
 	flip = 0.0
 
 
@@ -1142,6 +1158,9 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		# Godot's own forward convention -- so no per-model fudge rotation is needed
 		# here, the same way docs/pipeline.md section 6 intends.
 		_visual_yaw = atan2(-direction.x, -direction.z)
+	if not is_nan(carried_yaw):
+		visuals.rotation = Vector3(flip, lerp_angle(visuals.rotation.y, carried_yaw, 1.0 - exp(-14.0 * delta)), carried_lean)
+		return
 	# Framerate-independent exponential smoothing toward the target yaw.
 	var weight := 1.0 - exp(-turn_response * delta)
 	var before := visuals.rotation.y
@@ -1169,6 +1188,10 @@ func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
 	if _anim == null:
 		return
 	if _once != &"":
+		return
+	if carried_pose != &"" and _anim.has_animation(carried_pose):
+		_play(carried_pose)
+		_anim.speed_scale = 1.0
 		return
 	# (systems/gait_blend.gd: she is told what the keys ask for, so she sets off in that gait and pulls up at once.)
 	if _gait_blend.drive(_anim, speed, delta, _wanted) == &"idle":
