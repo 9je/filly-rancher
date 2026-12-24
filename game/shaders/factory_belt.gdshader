@@ -1,6 +1,8 @@
 // The belt under the presses: rubber slats that move one beat at a time. The game counts the metres.
 shader_type spatial;
 render_mode specular_disabled;
+// Scrubbed for the second shift (world/improve_press.gd).
+uniform float clean = 0.0;
 uniform float moved = 0.0;
 varying vec3 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -22,7 +24,7 @@ void fragment() {
 			stain = max(stain, step(0.45, hash(id + 1.0)) * smoothstep(r, r - 0.03, length((g - p) * vec2(1.0, 0.8 + 0.5 * hash(id + 2.0)))));
 		}
 	}
-	stain *= step(6.0, at.z) * step(abs(at.x), 1.45);
+	stain *= (1.0 - clean) * step(6.0, at.z) * step(abs(at.x), 1.45);
 	ALBEDO = mix(c, vec3(0.20, 0.006, 0.02), stain);
 	ROUGHNESS = 1.0;
 }

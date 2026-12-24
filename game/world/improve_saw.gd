@@ -398,7 +398,7 @@ func _bye() -> Array:
 	return [
 		{"from": mid + Vector3(-1.5, 9.0, -15.0), "to": mid + Vector3(-1.0, 7.0, -12.0), "look": mid, "time": 4.0, "fov": 55.0,
 			"call": func() -> void: says("Doesn't that let the light in!", 0.6)},
-		{"from": p + Vector3(0.9, 1.7, -3.6), "to": p + Vector3(0.6, 1.35, -2.7), "look": p + Vector3(0.35, 0.45, 0), "time": 5.0, "fov": 40.0,
+		{"from": p + Vector3(0.8, 2.4, -3.0), "to": p + Vector3(0.5, 2.05, -2.0), "look": p + Vector3(0.35, 0.45, 0), "time": 5.0, "fov": 40.0,
 			"call": func() -> void:
 				_machine.visible = false
 				player.visible = false},
