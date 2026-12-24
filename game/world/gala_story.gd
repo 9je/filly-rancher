@@ -723,7 +723,7 @@ func _fill_hall() -> void:
 func _go_round(first: bool) -> void:
 	_fill_hall()
 	_hold_you(true)
-	_lens(place.call("at", 7.9, 11.0, 2.3), place.call("at", LINE_X, 10.4, 1.55), 38.0)
+	_lens(place.call("at", 7.9, 11.0, 2.3), place.call("at", LINE_X, 10.4, 1.5), 42.5)
 	_play("waltz_far", -9.0)
 	_t = -1.6 if not first else -2.2
 	var step: float = ROUNDS[_round][0]
@@ -1430,14 +1430,17 @@ func _thrown() -> void:
 	_wear_face(&"oh")
 	var g := guards[0]
 	g.visible = true
-	g.global_position = p + Vector3(1.5, 0, 0.6)
+	var turn := Basis(Vector3.UP, (player.get_node(^"Visuals") as Node3D).global_rotation.y)
+	var ahead := -turn.z
+	var aside := turn.x
+	g.global_position = p - aside * 1.5 + ahead * 0.3
 	g.face(p)
 	var room_was: StringName = place.get("room")
 	var basket: Vector2 = place.get("BASKET")
 	var z: float = (place.get("WAYS") as Dictionary)[way]
 	var out_h: float = {"chute": 3.3, "catflap": 0.2, "cuckoo": 5.0, "portrait": 1.2}[way]
 	await film([
-		{"from": p + Vector3(-1.6, 1.8, 3.4), "to": p + Vector3(-1.2, 1.7, 2.7), "look": p + Vector3(0.3, 1.3, 0), "time": 2.6, "fov": 46.0, "call": func() -> void:
+		{"from": p + ahead * 3.6 + aside * 1.3 + Vector3(0, 1.8, 0), "to": p + ahead * 3.0 + aside * 1.0 + Vector3(0, 1.7, 0), "look": p + Vector3(0, 1.45, 0) - aside * 0.4, "time": 2.6, "fov": 46.0, "call": func() -> void:
 			snd("scratch", p, 0.0, 16.0)
 			g.express(&"deadpan", 0.0)
 			after(0.9, func() -> void: say(g, "way", "This way out, my lady."))},
@@ -1451,7 +1454,7 @@ func _thrown() -> void:
 			return {"from": place.call("at", -21.0, 14.4, 2.6), "to": place.call("at", -20.6, 14.0, 2.5), "look": place.call("at", -10.6, (z + basket.y) * 0.5, maxf(out_h, 1.6) * 0.8), "fov": 58.0}, "call": func() -> void:
 				_fly_out(way, z, out_h, basket)},
 		{"time": 3.8, "setup": func() -> Dictionary:
-			return {"from": place.call("at", basket.x - 2.8, basket.y + 2.0, 2.4), "to": place.call("at", basket.x - 2.4, basket.y + 1.8, 2.3), "look": place.call("at", basket.x + 0.2, basket.y + 0.9, 1.9), "fov": 48.0}, "call": func() -> void:
+			return {"from": place.call("at", basket.x - 2.8, basket.y + 2.0, 2.4), "to": place.call("at", basket.x - 2.4, basket.y + 1.8, 2.3), "look": place.call("at", basket.x + 0.25, basket.y + 0.9, 2.35), "fov": 58.0}, "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				snd("sew", player.global_position, 0.0)
 				after(0.7, func() -> void:
@@ -1610,7 +1613,7 @@ func _ride_home() -> void:
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
-			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(-2.4, 2.9, 1.0), Vector3(-1.8, 2.8, 0.7), Vector3(-0.42, 2.62, -0.35), 6.6, 36.0), "call": func() -> void:
+			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(-1.45, 3.0, 2.1), Vector3(-1.2, 2.9, 1.5), Vector3(-0.42, 2.62, -0.35), 6.6, 34.0), "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				after(2.6, func() -> void: guide.express(&"shy", 1.2))
 				after(4.0, func() -> void:
@@ -1618,7 +1621,7 @@ func _ride_home() -> void:
 					say(guide, "evening", "What a lovely evening."))})
 	shots.append({"time": 5.2, "setup": func() -> Dictionary:
 		_back_there()
-		return {"from": _road(-9.0, -8.0, 2.4), "to": _road(-7.0, -7.6, 2.0), "look_node": c, "look_height": 1.8, "fov": 50.0}, "call": func() -> void:
+		return {"from": _road(5.0, -8.6, 2.3), "to": _road(3.0, -8.0, 2.0), "look_node": c, "look_height": 1.8, "fov": 50.0}, "call": func() -> void:
 			snd("coach", c.global_position, -4.0, 14.0)})
 	await film(shots)
 	_back_there()
@@ -1700,10 +1703,10 @@ func _two_of_them() -> void:
 			sunset = null
 			_back()
 		return
-	if sunset == null and _far(_road(-3.0, -5.0)) > 14.0:
+	if sunset == null and _far(_road(16.0, -4.0)) > 14.0:
 		_away(SUNSET)
-		sunset = StageActor.spawn(self, SUNSET, _road(-3.0, -5.0))
-		sunset.face(_road(8.0, 0.0))
+		sunset = StageActor.spawn(self, SUNSET, _road(16.0, -4.0))
+		sunset.face(_road(8.0, -2.0))
 		sunset.clip(&"sit")
 	elif sunset != null and _far(sunset.global_position) < 8.0:
 		_away(HER)
@@ -1716,9 +1719,9 @@ func _two_of_them() -> void:
 func _meeting(off_the_coach: bool) -> void:
 	var had := flag("beach_laid")
 	set_flag("gala_sunset")
-	var at_her := _road(5.6, -4.2)
-	var at_sun := _road(-3.0, -5.0)
-	var near := _road(-0.6, -4.7)
+	var at_her := _road(8.0, -4.0)
+	var at_sun := _road(16.0, -4.0)
+	var near := _road(12.6, -4.0)
 	if off_the_coach:
 		_away(SUNSET)
 	if sunset == null:
@@ -1735,12 +1738,12 @@ func _meeting(off_the_coach: bool) -> void:
 	her.face(at_sun)
 	her.clip(&"idle")
 	her.express(&"shy", 0.0)
-	var you := _road(4.8, -8.6, 0.1)
+	var you := _road(4.6, -1.6, 0.1)
 	ranch.call("_place_player", you, yaw_to(you, near))
 	var tag := GameProps.make(&"bch_moon_tag")
 	_cues.add_child(tag)
 	tag.visible = had
-	tag.global_position = at_sun + Vector3(0.75, 0.10, -0.55)
+	tag.global_position = at_sun + Vector3(1.0, 0.10, 0.45)
 	var side := (_road(0.0, -12.0) - _road(0.0, 0.0)).normalized()
 	quiet(true)
 	hush(true)
