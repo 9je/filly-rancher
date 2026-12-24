@@ -99,8 +99,12 @@ func set_yaw(deg: float) -> void:
 func _come_to(yaw: float) -> void:
 	var was := rotation.y
 	rotation.y = yaw
-	if life != null and Cinematic.on_camera():
+	if life == null:
+		return
+	if Cinematic.on_camera():
 		life.call(&"turned", angle_difference(was, yaw))
+	else:
+		life.call(&"come_round")
 
 
 ## Turn to face a world point (on the ground plane).

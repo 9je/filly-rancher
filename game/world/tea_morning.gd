@@ -359,7 +359,7 @@ func _sit_down() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
 				board.call("_after", 0.5, func() -> void: cin.line("We are a few short this morning.", &"mayor"))},
 		# Behind a hedge, somepony has smelled it.
-		{"from": _g(h * 0.55) + Vector3(0, 1.5, 0), "look": _g(h) + Vector3(0, 1.0, 0), "time": 3.4, "fov": 40.0,
+		{"from": _g(h * 0.5 + (path(ponies[0], 1.9) - h) * 0.7) + Vector3(0, 1.6, 0), "look": _g(h.lerp(path(ponies[0], 1.9), 0.75)) + Vector3(0, 1.15, 0), "time": 3.4, "fov": 40.0,
 			"call": func() -> void:
 				peek.clip(&"walk")
 				peek.glide([end], 1.3).tween_callback(func() -> void:

@@ -337,6 +337,11 @@ func turned(by: float) -> void:
 		_round(by)
 
 
+## Behind a cut: all the way round, now.
+func come_round() -> void:
+	_round(-_lag)
+
+
 func _round(by: float) -> void:
 	var body := get_skeleton().get_parent() as Node3D if get_skeleton() != null else null
 	if body == null or by == 0.0:

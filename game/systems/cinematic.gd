@@ -306,6 +306,8 @@ func _shot(shot: Dictionary) -> void:
 	# keys that override the shot's own.
 	var setup: Callable = shot.get("setup", Callable())
 	if setup.is_valid():
+		# (What it does to them is done behind the cut: whoever it turns is turned, before it asks where her face is.)
+		_cut_frame = Engine.get_process_frames()
 		shot.merge(setup.call(), true)
 	var t := float(shot.get("time", 2.0))
 	var from: Variant = shot.get("from", "here")
@@ -717,6 +719,8 @@ func _wake_the_house(at: Vector3) -> void:
 		if not sk.is_visible_in_tree() or sk.has_node(^"Life"):
 			continue
 		var body := sk.get_parent() as Node3D
+		if body != null and not body.has_node(^"AnimationPlayer") and body.get_parent() is Node3D:
+			body = body.get_parent() as Node3D
 		var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer if body != null else null
 		var top := body.get_parent() as Node3D if a != null else null
 		var far := sk.global_position.distance_to(at)
