@@ -619,7 +619,7 @@ func _reveal() -> Array:
 					_bear.jaw = 0.9
 					play.snd("roar", _bear.mouth(), 4.0, 24.0))},
 		# Nose to nose.
-		{"from": you + Vector3(1.9, 1.5, 1.9), "to": you + Vector3(1.6, 1.4, 1.7), "look": you + Vector3(-4.6, 3.0, -0.9), "time": 3.4, "fov": 64.0, "with_you": true, "sets": false,
+		{"from": you + Vector3(1.6, 1.0, -3.4), "to": you + Vector3(1.3, 0.9, -3.0), "look": you + Vector3(-2.6, 2.1, -0.7), "time": 3.4, "fov": 66.0, "with_you": true,
 			"as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				var at := _g(Vector2(-22.4, -32.2))
@@ -803,6 +803,8 @@ func _set_morning() -> void:
 	var at := _g(SQUARE + Vector2(1.0, 3.0))
 	_mayor = MayorIntroScript.make_mayor(_stage, at, null)
 	_mayor.set_physics_process(false)
+	# (Or the film sends her off the set with everypony else.)
+	_mayor.set_meta(&"in_scene", true)
 	_mayor.global_position = at
 	_turn_mayor(_g(SQUARE))
 	MayorIntroScript.wear(_mayor, &"happy")

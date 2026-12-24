@@ -984,7 +984,7 @@ func _push(well: bool) -> void:
 
 
 func shots_rock() -> Array:
-	return [{"from": Vector3(-73.5, 5.6, -8.5), "to": Vector3(-72.4, 6.4, -9.2), "look": Vector3(-66.0, 7.4, -22.0), "time": 600.0, "fov": 58.0,
+	return [{"from": Vector3(-73.5, 5.6, -8.5), "to": Vector3(-72.4, 6.4, -9.2), "look": Vector3(-66.0, 9.6, -22.0), "time": 600.0, "fov": 74.0,
 		"dof_amount": 0.0, "until": func() -> bool: return over, "caption": "%s  rock her, as the ring closes" % key(&"interact"), "call": start_rock}]
 
 

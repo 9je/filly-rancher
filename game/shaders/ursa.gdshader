@@ -26,13 +26,14 @@ float hash(vec2 p) {
 
 // Round stars and the glint of a cross, one to a square of the sky at most.
 float sky(vec2 at, float seed, float few, float big) {
+	// (Asked for before anything leaves early: after that it is garbage at the edge of every square, and drew dashes.)
+	float w = max(fwidth(at.x), fwidth(at.y));
 	vec2 c = floor(at);
 	float h = hash(c + seed);
 	if (h < few) {
 		return 0.0;
 	}
 	vec2 p = fract(at) - 0.5 - (vec2(hash(c + seed + 7.1), hash(c + seed + 3.7)) - 0.5) * 0.55;
-	float w = max(fwidth(at.x), fwidth(at.y));
 	float r = big * (0.55 + 0.45 * hash(c + seed + 1.3));
 	float d = length(p);
 	float s = 1.0 - smoothstep(max(r - w, 0.0), r + w, d);
