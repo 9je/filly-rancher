@@ -361,6 +361,8 @@ func _hang() -> void:
 	_show_done()
 	if _flag(JAR):
 		_put_jar()
+	if _flag("caves_crystal"):
+		_put_crystal()
 
 
 func _show_done() -> void:
@@ -690,6 +692,18 @@ func use() -> bool:
 	_put_jar()
 	_snd("jar_down", _jar.global_position, 0.0)
 	return true
+
+
+## The hollow crystal from the caves, with the rest of what you take along (world/caves_copy.gd).
+func _put_crystal() -> void:
+	var caves: Object = ranch.call("crystal_caves") if ranch.has_method("crystal_caves") else null
+	if caves == null:
+		return
+	var n: Node3D = caves.get("story").get("copy").call("own_hollow")
+	_board.add_child(n)
+	n.position = Vector3(0.42, 0.197, 0.18)
+	n.scale = Vector3.ONE * 0.36
+	(n.get_node(^"Glow") as OmniLight3D).light_energy = 0.2
 
 
 func _put_jar() -> void:

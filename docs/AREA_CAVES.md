@@ -31,3 +31,5 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. M
 **The same world** (docs/AREA_STYLE.md). The toon light and shared palette, the valley's rock, roots and ferns in the first room, gray crystal round the mine mouth outside. Ponies are never grayed by the cave: only rock and gems are.
 
 **How it is built.** world/crystal_caves.gd the place; world/cave_light.gd the gems, beams, bridges and what wakes; world/caves_story.gd who and when. Models tools/blender_props/props_caves.py. State: flags caves_met, caves_found; vars caves_step (how much is lit), caves_gems, caves_day.
+
+**The one in the glass, after** (docs/AREA_DEPTH.md 4). caves_copy.gd: she offers you the last pony you sent; let her out, send her back or break the glass (var caves_copy). caves_again.gd: Marble's game in the dark (flag caves_dark) and the reflection that is early (flag caves_early). With the glass broken nothing in the caves goes gray again. `caves_crystal`: you have the hollow crystal (docs/HEIST.md).

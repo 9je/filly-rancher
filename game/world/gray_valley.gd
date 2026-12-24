@@ -17,11 +17,13 @@ const SPREAD_SECONDS := 18.0
 ## As in shaders/gray.gdshaderinc.
 const FAR := 250.0
 const SOFT := 26.0
+const CavesCopy := preload("res://world/caves_copy.gd")
 const HillShader := preload("res://shaders/hill_gray.gdshader")
 
 var ranch: Node
 var shown := 0.0
 var _from := Vector2.ZERO
+var _works := Vector2.ZERO
 ## Meshes whose painted-by-corners material was changed for one that knows the gray: [mesh, surface, its own].
 var _hills: Array = []
 var _tween: Tween
@@ -35,8 +37,10 @@ func setup(ranch_: Node) -> void:
 	ranch = ranch_
 	var depot := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
 	if depot != null:
-		_from = Vector2(depot.global_position.x, depot.global_position.z)
+		_works = Vector2(depot.global_position.x, depot.global_position.z)
+		_from = _works
 	if want() > 0.0:
+		_middle()
 		_find_plain()
 	_show(want())
 
@@ -62,6 +66,37 @@ static func left_after(jobs: int, over: bool) -> float:
 
 
 func want() -> float:
+	var hers := _copy_gray()
+	var works := _works_gray()
+	# Both: it is one gray place still, and a little larger for her.
+	return maxf(hers, works) if hers <= 0.0 or works <= 0.0 else minf(works + hers * 0.5, 0.98)
+
+
+## The one out of the glass, standing in your pen (world/caves_copy.gd): a little more every morning.
+func _copy_gray() -> float:
+	if _story() == null or int(_story().call("get_var", "caves_copy", 0)) != CavesCopy.OUT:
+		return 0.0
+	var world: Object = ranch.get("_world")
+	var day := int(world.call("cycle_index")) if world != null else 0
+	var days := maxi(day - int(_story().call("get_var", CavesCopy.OUT_DAY, day)), 0)
+	# On the first day only once she is standing there.
+	return CavesCopy.gone_for(days) if days > 0 or bool(_story().call("get_var", CavesCopy.SEEN_PEN, false)) else 0.0
+
+
+## Where it lies round: Sunny Acres, or her pen when it is only her. Never moved while there is any.
+func _middle() -> void:
+	if shown > 0.0:
+		return
+	var at := _works
+	if _works_gray() <= 0.0 and _copy_gray() > 0.0 and ranch.has_method("crystal_caves") and ranch.call("crystal_caves") != null:
+		var p: Vector3 = ranch.call("crystal_caves").get("story").get("copy").call("pen_spot").origin
+		at = Vector2(p.x, p.z)
+	if at != _from:
+		_from = at
+		_plain.clear()
+
+
+func _works_gray() -> float:
 	if _story() == null:
 		return 0.0
 	var gone := gone_for(int(_story().call("get_var", SENT, 0)))
@@ -91,10 +126,18 @@ func tick() -> void:
 		return
 	if shown == 0.0 and want() == 0.0 or not bool(ranch.call("scene_free")):
 		return
+	go(SPREAD_SECONDS)
+
+
+## Now, in a scene that shows it.
+func go(secs: float) -> void:
+	if _tween != null and _tween.is_running():
+		_tween.kill()
+	_middle()
 	var going := want() > shown
 	_find_plain()
 	_tween = create_tween()
-	_tween.tween_method(_show, shown, want(), SPREAD_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_method(_show, shown, want(), secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if going:
 		SceneSound.play(ranch, &"color_drain", -4.0)
 

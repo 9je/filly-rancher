@@ -7211,8 +7211,10 @@ func interaction_candidates() -> Array[Dictionary]:
 			if casino_can_enter() or int(c["kind"]) == InteractionScript.Kind.PALACE_EXIT:
 				out.append(c)
 		return out
+	# The one out of the glass stands in a pen's corner, and there E is hers (world/caves_copy.gd).
+	var hers: bool = _caves != null and not bool(_caves.get("inside")) and String(_caves.get("story").get("copy").call("offer", at)) != ""
 	for slot in _plot_slots():
-		if not (player in slot.get_overlapping_bodies()):
+		if not (player in slot.get_overlapping_bodies()) or hers and not slot.is_empty():
 			continue
 		var gap: float = Vector2(at.x - slot.global_position.x,
 			at.z - slot.global_position.z).length()
@@ -12204,6 +12206,15 @@ func valley_next() -> Array:
 			add_child(_valley_mark)
 		_valley_mark.global_position = at
 		return [_valley_mark, String(CalendarScript.of(id).card)]
+	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
+	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
+	if more != "":
+		if _valley_mark == null:
+			_valley_mark = Node3D.new()
+			_valley_mark.name = "ValleyMark"
+			add_child(_valley_mark)
+		_valley_mark.global_position = _caves.get("MOUTH")
+		return [_valley_mark, more]
 	return []
 
 

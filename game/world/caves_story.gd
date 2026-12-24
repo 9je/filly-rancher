@@ -18,6 +18,9 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 const PonyRegistryScript := preload("res://systems/pony_registry.gd")
 const DonorTableScript := preload("res://systems/donor_table.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
+## The one she gives you back, and the two later visits (docs/AREA_DEPTH.md 4).
+const CopyScript := preload("res://world/caves_copy.gd")
+const AgainScript := preload("res://world/caves_again.gd")
 
 const MET := "caves_met"
 const FOUND := "caves_found"
@@ -67,6 +70,10 @@ var _marble_in: StageActor
 var _safe := Vector3.ZERO
 var marble: StageActor
 var _doubles: Array = []
+var copy: Node3D
+var again: Node3D
+## Ponies you sent, as she does them, by which of her faces (0, 2, 3).
+var _known := {}
 
 
 func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -81,6 +88,12 @@ func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	light.set("may_rest", _may_rest)
 	light.connect("woke", _woke)
 	_shut()
+	copy = CopyScript.new()
+	add_child(copy)
+	copy.call("setup", self)
+	again = AgainScript.new()
+	add_child(again)
+	again.call("setup", self)
 
 
 # --- the story ------------------------------------------------------------------------------
@@ -136,6 +149,8 @@ func tick(phase: int, day: int) -> void:
 	_day = day
 	_phase = phase
 	light.call("new_day", day)
+	copy.call("tick", phase, day)
+	again.call("tick", phase, day)
 	if is_open():
 		_part()
 	var p := player.global_position
@@ -421,6 +436,22 @@ func _wall() -> void:
 					maud.global_position = _out(-2.4, -3.6)
 					maud.face(foot)},
 	])
+	# What you are here for, to your face.
+	if maud != null:
+		lines.append({"time": 5.6, "fov": 34.0, "dof": "look", "ease": "hold",
+			"setup": func() -> Dictionary:
+				maud.global_position = _out(-2.2, -4.0)
+				maud.face(_out(-0.6, -8.0))
+				var f := maud.face_point()
+				return {"from": f + (_out(-0.6, -8.0, 1.5) - f).normalized() * 2.2, "look": f},
+			"call": func() -> void:
+				_after(0.5, func() -> void: maud.speak("maudpie/caves_late", "She's late. It's been a week.", cin))
+				_after(3.0, func() -> void: maud.speak("maudpie/caves_worried", "Boulder is worried.", cin))})
+	else:
+		lines.append({"from": _out(1.2, -5.6, 1.3), "look": _out(2.6, -3.2, 0.9), "time": 3.4, "fov": 38.0, "dof": "look", "speaker": &"spike", "caption": "Somepony's humming down there.",
+			"call": func() -> void:
+				spike.rotation.y = -PI * 0.5
+				spike.call("_play", &"point")})
 	await cin.play(lines, {"freeze": [player], "host": ranch})
 	for b in blades:
 		if b != null:
@@ -435,6 +466,8 @@ func _wall() -> void:
 	_busy = false
 	_part()
 	ranch.call("_place_player", _out(0.0, -3.0, 0.1), -PI * 0.5)
+	if ranch.has_method("_toast"):
+		ranch.call("_toast", "Find Marble. She's down there somewhere.")
 
 
 func _crumbs(w: Vector3) -> void:
@@ -462,7 +495,7 @@ func _after(secs: float, f: Callable) -> void:
 # --- laid out with the caves -----------------------------------------------------------------------------
 
 func pieces() -> Array[Callable]:
-	return [_lay_me, _lay_her, _lay_marble_in, _lay_nook, _lay_rides, func() -> void:
+	return [_lay_me, _lay_her, _lay_known.bind(0), _lay_known.bind(2), _lay_known.bind(3), _lay_marble_in, _lay_nook, _lay_rides, func() -> void:
 		_laid = true
 		if int(light.call("step")) >= _light_const("PANES_FROM"):
 			tune = &"night"
@@ -516,6 +549,43 @@ func _paint(i: int) -> PonyLook:
 	return _her_look
 
 
+## THE TURN: she knows the ponies you sent, and does them very well. Nopony sent: strangers, as _paint has them.
+static func known(sent_: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for i in range(sent_.size() - 1, -1, -1):
+		var id := StringName(str(sent_[i]))
+		if not id in [MAUD, MARBLE] and ResourceLoader.exists("res://data/ponies/%s.tres" % id):
+			out.append(id)
+	return out
+
+
+func _lay_known(face: int) -> void:
+	var all := known(ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else [])
+	if all.is_empty() or int(light.call("step")) >= (_light_const("STEPS") as Array).size():
+		return
+	var a := StageActor.spawn(self, all[{0: 0, 2: 1, 3: 2}[face] % all.size()], caves.call("at", 0.0, 100.0))
+	a.acting.blinks = false
+	a.express(&"happy", 0.0)
+	a.visible = false
+	_known[face] = a
+
+
+## What she says when she is there, in whosever voice.
+func _line(face: int) -> String:
+	var a := _known.get(face) as StageActor
+	var n := String(CopyScript.called(a.id)) if a != null else ""
+	match face:
+		0:
+			return "It's me! %s!" % n if n != "" else "It's me!"
+		1:
+			return "Mm-hmm!"
+		2:
+			return "%s says hi." % n if n != "" else "No? How about now?"
+		3:
+			return "You remember %s." % n if n != "" else "Who did you send?"
+	return ""
+
+
 func _lay_marble_in() -> void:
 	_marble_in = StageActor.spawn(self, MARBLE, caves.call("at", 0.0, 100.0))
 	_in_color(_marble_in, MARBLE_WAS)
@@ -548,6 +618,7 @@ func _lay_nook() -> void:
 	# Rock to either side of it, and no way round.
 	for s: float in [-1.0, 1.0]:
 		caves.call("put", &"cv_wall_a", s * 4.7, BIG_GLASS, 0.0 if s > 0.0 else PI, 0.7, true, -0.4)
+	copy.call("lay", g)
 	if not found():
 		marble = StageActor.spawn(self, MARBLE, caves.call("at", NOOK.x, NOOK.y, 0.02))
 		# Looking at her row.
@@ -700,7 +771,7 @@ var _stayed := false
 var _stay_at := Vector3.INF
 var _yaw := 0.0
 func _glasses(l: Vector3, delta: float) -> void:
-	if _me == null or _her == null or _busy and not _showing:
+	if _me == null or _her == null or bool(again.call("holds_glass")) or _busy and not _showing:
 		return
 	if _shade != null:
 		_shade.visible = false
@@ -746,6 +817,7 @@ func _glasses(l: Vector3, delta: float) -> void:
 # --- the one in the pillars -------------------------------------------------------------------------------------
 
 var _face := -1
+var _said_face := -1
 var _dodged := 0
 var _hop_t := 0.0
 ## She is on her way to the next pane.
@@ -788,6 +860,8 @@ func _seek() -> void:
 
 
 func _color_now() -> Color:
+	if _hiding is StageActor and _hiding != _marble_in:
+		return Color(str((RecitalScript.COLORS.get(String((_hiding as StageActor).id), ["f2b8a0", ""]) as Array)[0]))
 	return _her_look.coat if _hiding == _her else (MARBLE_WAS if _hiding == _marble_in else (player.call("current_look") as PonyLook).coat)
 
 
@@ -800,12 +874,24 @@ func _there(i: int) -> void:
 	p.flash = 1.0
 	if bool(caves.get("inside")) and _laid:
 		_snd("caves/glass", (p.n as Node3D).global_position + Vector3.UP * 2.0, 3.0)
+		var says := _line(_face)
+		if says != "" and _hiding != null and _said_face != _face:
+			_said_face = _face
+			var who := _hiding
+			_after(0.5, func() -> void:
+				if who == _hiding and is_instance_valid(who):
+					who.visible = true
+					BarkScript.pop(who, says, 3.4))
+
+
+func _all_faces() -> Array:
+	return ([_me, _her, _marble_in] + _known.values()).filter(func(b: Variant) -> bool: return is_instance_valid(b))
 
 
 func _hide_face() -> void:
-	for b: Node3D in [_me, _her, _marble_in]:
-		if b != null:
-			b.visible = false
+	for b: Variant in _all_faces():
+		if is_instance_valid(b):
+			(b as Node3D).visible = false
 	_hiding = null
 	if _shade != null:
 		_shade.visible = false
@@ -818,6 +904,9 @@ func _show_face() -> void:
 		4:
 			_hiding = _me
 		_:
+			if _known.has(_face):
+				_hiding = _known[_face]
+				return
 			_hiding = _her
 			PonyPaintScript.apply(_her, _paint(_face / 2 + (1 if _face == 3 else 0)))
 
@@ -828,8 +917,9 @@ func _faces() -> void:
 		_hide_face()
 		return
 	_hop_t = maxf(_hop_t - get_process_delta_time(), 0.0)
-	for b: Node3D in [_me, _her, _marble_in]:
-		b.visible = b == _hiding and not _going
+	for b: Variant in _all_faces():
+		if is_instance_valid(b):
+			(b as Node3D).visible = b == _hiding and not _going
 	if _going:
 		return
 	var n: Node3D = (light.get("_panes") as Array)[pane].n
@@ -844,7 +934,7 @@ func _faces() -> void:
 		return
 	var at := n.global_transform * Vector3(clampf(BACK * eye.x / eye.z, -0.55, 0.55), 0.16, BACK)
 	_stand(_hiding, at, _toward(at, player.global_position), _hiding == _me)
-	if _hiding != _marble_in and _tap_t <= 0.0:
+	if not _hiding is StageActor and _tap_t <= 0.0:
 		_wear(_hiding, &"idle", _now_in(_hiding))
 	_tap_t -= get_process_delta_time()
 
@@ -988,8 +1078,9 @@ func _fall(l: Vector3) -> void:
 func offer(from: Vector3) -> String:
 	if Cinematic.is_playing() or _busy:
 		return ""
-	if not bool(caves.get("inside")):
-		return ""
+	var word := String(copy.call("offer", from))
+	if word != "" or not bool(caves.get("inside")) or int(again.get("state")) != 0:
+		return word
 	var l: Vector3 = caves.call("local", from)
 	if found() and _laid:
 		if Vector2(l.x, l.z).distance_to(RIDE) < 3.0:
@@ -1000,6 +1091,8 @@ func offer(from: Vector3) -> String:
 
 
 func use() -> bool:
+	if String(copy.call("offer", player.global_position)) != "" and not _busy:
+		return bool(copy.call("use"))
 	match offer(player.global_position):
 		"":
 			return false
@@ -1018,7 +1111,7 @@ func _ride(far_in: bool) -> void:
 	_snd("caves/cart", player.global_position, 2.0)
 	await ranch.call("_palace_fade_to", 1.0, 0.35)
 	if far_in:
-		ranch.call("_place_player", caves.call("at", 0.0, 141.0, 0.1), -PI * 0.5)
+		ranch.call("_place_player", caves.call("at", 0.0, float(again.call("stop")), 0.1), -PI * 0.5)
 	else:
 		caves.call("step_in", false)
 		ranch.call("_place_player", _out(0.0, -3.0, 0.1), PI * 0.5)
@@ -1039,7 +1132,7 @@ func _gem_found(i: int) -> void:
 ## She sits by the mine mouth now: here, and nowhere else.
 func _marble_outside() -> void:
 	var sp: Object = ranch.get("spawner")
-	if sp == null or not sp.has_method("spawn_guest") or _out_day == _day or _phase == WorldStateScript.Phase.NIGHT:
+	if sp == null or not sp.has_method("spawn_guest") or _out_day == _day or again.call("today") == &"dark" or _phase == WorldStateScript.Phase.NIGHT:
 		return
 	_out_day = _day
 	sp.call("spawn_guest", load("res://data/ponies/marblepie.tres"), {}, _out(-4.6, -5.4, 0.1), 5.0)
@@ -1161,6 +1254,9 @@ func _find_her() -> void:
 					hm.call(&"shy", 2.6)},
 		# In the glass, nopony said a thing.
 		{"from": at.call(0.4, NOOK.y + 2.0, 1.5), "to": at.call(0.3, NOOK.y + 2.8, 1.5), "look": at.call(0.0, 2.0 * BIG_GLASS - NOOK.y, 1.4), "time": 3.4, "fov": 34.0},
+		# And home, all but you. What he could not finish stays on the floor.
+		{"from": at.call(1.6, NOOK.y + 1.4, 1.9), "to": at.call(1.3, NOOK.y + 0.6, 1.8), "look": at.call(-0.4, NOOK.y - 9.0, 0.9), "time": 4.6, "fov": 48.0, "speaker": &"spike", "caption": "There's a cart. I'm walking.",
+			"call": func() -> void: _go_home(gone)},
 	])
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	in_m.queue_free()
@@ -1171,15 +1267,47 @@ func _find_her() -> void:
 	if ranch.get("_economy") != null:
 		ranch.get("_economy").call("grant", PAY)
 		ranch.call("_toast", "+%d bits" % PAY)
-	marble.express(&"shy", 0.2)
-	marble.face(at.call(NOOK.x, NOOK.y - 3.0))
-	ranch.call("_place_player", at.call(0.6, NOOK.y - 4.6, 0.1), -PI * 0.5)
-	if maud != null:
-		maud.express(&"deadpan", 0.0)
-		maud.visible = true
-	spike.visible = true
+	ranch.call("_place_player", at.call(0.6, NOOK.y - 3.0, 0.1), -PI * 0.5)
+	clear_nook()
+	copy.call("_put_gem")
 	_busy = false
-	BarkScript.pop(spike, "There's a cart. I'm walking.", 4.0, &"spike")
+
+
+## Out by the way you came in, the big one last.
+func _go_home(alone: bool) -> void:
+	var at := func(x: float, z: float) -> Vector3: return caves.call("at", x, z, 0.02)
+	var sn := spike.get_node_or_null(^"Snack") as Node3D
+	if sn != null:
+		sn.visible = false
+	copy.call("_put_gem")
+	var go := func(a: StageActor, x: float, z0: float, z1: float, secs: float) -> void:
+		a.visible = true
+		a.global_position = at.call(x, z0)
+		a.face(at.call(x * 0.4, z1))
+		a.clip(&"walk")
+		a.glide([at.call(x * 0.4, z1)], secs)
+	go.call(marble, -0.2, NOOK.y - 3.0, NOOK.y - 11.5, 5.6)
+	if not alone:
+		go.call(maud, 0.9, NOOK.y - 1.9, NOOK.y - 10.4, 5.6)
+	spike.visible = true
+	spike.global_position = at.call(1.5, NOOK.y - 3.6)
+	spike.rotation.y = -PI * 0.5
+	spike.call("_play", &"walk")
+	spike.create_tween().tween_property(spike, "global_position", at.call(0.9, NOOK.y - 10.6), 5.0)
+
+
+## Nopony is there but you.
+func clear_nook() -> void:
+	for a: Variant in [marble, maud, spike]:
+		if is_instance_valid(a):
+			(a as Node).queue_free()
+	marble = null
+	maud = null
+	spike = null
+	var home := ranch.get("spike") as Node3D
+	if home != null:
+		home.visible = true
+	_double(false)
 
 
 func _turn(a: StageActor, to: Vector3, secs: float) -> void:

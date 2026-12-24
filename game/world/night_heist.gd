@@ -135,6 +135,8 @@ func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
 	presses.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(presses)
 	presses.call("setup", ranch, player, works)
+	_crystal = bool((ranch.call("get_story") as Object).call("has_flag", "caves_crystal"))
+	presses.set("crystal", _crystal)
 	presses.call("begin", ready_)
 	presses.connect("done", _through)
 	state = PRESSES
@@ -142,6 +144,8 @@ func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
 	await _dark(false, 0.5)
 
 
+## You brought the hollow crystal (world/caves_copy.gd).
+var _crystal := false
 func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	_busy = true
 	out = out_.duplicate()
@@ -150,6 +154,9 @@ func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	for p: Dictionary in presses.get("line").get("line"):
 		if not p.gone and not gone.has((p.node as StageActor).id):
 			gone.append((p.node as StageActor).id)
+	if _crystal and not bool(presses.get("crystal")):
+		# It held one of them, and that was all of it.
+		(ranch.call("get_story") as Object).call("set_flag", "caves_crystal", false)
 	await _dark(true, 0.5)
 	presses.call("end")
 	presses.queue_free()

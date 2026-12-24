@@ -15,6 +15,12 @@ glass     a glass filling with somepony
 bite_1..3 Spike and a wall
 fall      air, and nothing
 cart      small iron wheels going away
+clack     two pebbles, twice, in a big dark room (Marble)
+clack_in  the same from behind glass: it rings after (the one who does Marble)
+patter    small hooves trotting off
+shatter   the big glass, and what is left of it on the floor
+stone     a lump of roof
+usage: --only a,b writes just those
 """
 import os
 import subprocess
@@ -160,6 +166,49 @@ def cart():
     return S.reverb(S.fade_tail(mix(4.0, parts), 1.2), 1.8, .3), -7
 
 
+def clack():
+    parts = []
+    for k, at in enumerate((0, .17)):
+        n = int(.05 * SR)
+        parts += [(at, S.woodblock(1350 + 160 * k, .07), 1), (at + .003, S.woodblock(2450, .04), .5), (at, S.highpass(noise(n), 2500) * np.exp(-np.arange(n) / SR / .006), .25)]
+    return S.reverb(mix(.6, parts), 1.3, .22), -4
+
+
+def clack_in():
+    x, _db = clack()
+    ring = mix(len(x) / SR + .9, [(0, x, .6), (.02, bowl(2093, 1.3, .8, 3), .55), (.19, bowl(2217, 1.3, .8, 4), .5)])
+    return S.reverb(ring, 2.0, .35), -4
+
+
+def patter():
+    parts = []
+    t = 0.0
+    for k in range(11):
+        parts.append((t, S.woodblock(520 if k % 2 else 460, .05), .9 * .84 ** k))
+        t += .13 if k % 2 else .15
+    return S.reverb(mix(2.2, parts), 1.6, .35), -7
+
+
+def shatter():
+    r = np.random.default_rng(8)
+    x = np.zeros(int(3.4 * SR))
+    n = int(.5 * SR)
+    S.place(x, S.highpass(noise(n), 1500) * np.exp(-np.arange(n) / SR / .05), 0, .9)
+    S.place(x, S.lowpass(noise(n), 300) * np.exp(-np.arange(n) / SR / .06) * 4, 0, .8)
+    for k in range(46):
+        at = .02 + 1.5 * r.uniform(0, 1) ** 2.2
+        S.place(x, bowl(r.uniform(1400, 5200), r.uniform(.25, .8), .9, k), at, .32 * (1 - at / 2.2))
+    S.place(x, bowl(S.midi_hz(56), 3.0, .5, 7), .02, .5)
+    return S.reverb(S.fade_tail(x, .9), 2.4, .3), -3
+
+
+def stone():
+    n = int(.6 * SR)
+    t = np.arange(n) / SR
+    x = S.lowpass(noise(n), 240) * np.exp(-t / .07) * 5 + .4 * S.bandpass(noise(n), 500, 2600) * np.exp(-t / .1)
+    return S.reverb(x / np.max(np.abs(x)), 1.2, .25), -5
+
+
 def bed():
     sec = 48
     n = sec * SR
@@ -197,13 +246,18 @@ def write(name, x, db, folder=OUT):
     return path
 
 
+NEW = {f.__name__: f for f in (clack, clack_in, patter, shatter, stone)}
+if "--only" in sys.argv:
+    for k in sys.argv[sys.argv.index("--only") + 1].split(","):
+        write(k, *NEW[k]())
+    sys.exit()
 for i in range(5):
     write("wake_%d" % (i + 1), *wake(i))
 for i in range(4):
     write("grow_%d" % (i + 1), *grow(i))
 for i in range(3):
     write("bite_%d" % (i + 1), *bite(i))
-for f in (lean, gate, heart, beam, tick, glass, fall, cart):
+for f in (lean, gate, heart, beam, tick, glass, fall, cart, clack, clack_in, patter, shatter, stone):
     write(f.__name__, *f())
 p = write("bed_crystal_caves", *bed(), folder="/tmp")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-c:a", "libvorbis", "-q:a", "4",

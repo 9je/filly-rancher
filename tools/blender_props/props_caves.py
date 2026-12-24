@@ -463,3 +463,15 @@ def _():
         s = .1 + .017 * k
         p.rock(["stone", "stone_l", "stone_d"][k % 3], (s * 1.3, s, s * 1.1), (-1.05 + .262 * k, s * .3, 0), (0, k * 40, 0), 200 + k, 12)
     return [p]
+
+
+@model("cv_hollow")
+def _():
+    """A crystal as long as a foreleg, hollow, its end cut open: it can hold something. Stands on its foot."""
+    g = Part("Gem", sharp=10)
+    g.lathe("sky", [(0, .02), (.13, .0), (.2, .1), (.3, .34), (.32, .96), (.27, 1.0), (.23, .95), (.21, .4), (.1, .24), (0, .22)], 6,
+            keys=["blue", "blue", "sky", "sky", "water_ll", "water_ll", "blue", "blue", "water_ll"])
+    crystal(g, (.18, .0, .1), (.44, .46, .24), .1, seed=95)
+    crystal(g, (-.2, .0, .06), (-.42, .34, .16), .08, seed=96)
+    crystal(g, (0, .0, -.2), (-.08, .4, -.42), .09, seed=97)
+    return [g]

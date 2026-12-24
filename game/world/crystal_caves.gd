@@ -484,7 +484,8 @@ func _look(p: Vector3) -> void:
 	var dark := smoothstep(0.05, 0.3, z) * (1.0 - smoothstep(0.7, 0.95, z))
 	var l := local(p)
 	_lit = move_toward(_lit, float(light.call("lit_at", l.z)) if inside else 0.0, get_physics_process_delta_time() * 0.7)
-	var now := Vector3(under, dark, l.z * 0.02 + _lit)
+	var out_ := float(light.get("dark")) if inside else 0.0
+	var now := Vector3(under, dark, l.z * 0.02 + _lit + out_ * 3.0)
 	if now.distance_to(_last_look) < 0.003:
 		return
 	_last_look = now
@@ -500,7 +501,17 @@ func _look(p: Vector3) -> void:
 			n.visible = dark <= 0.0 and not inside
 	var sky: Object = ranch.get("sky_rig")
 	if sky != null:
-		sky.call("set_under", under, dark, _air(l.z))
+		sky.call("set_under", under, dark, _dim(_air(l.z), out_))
+
+
+## With every light in it out: you see your own hooves, and a little more.
+static func _dim(a: Dictionary, k: float) -> Dictionary:
+	if k > 0.0:
+		a.fog = (a.fog as Color).lerp(Color(0.015, 0.015, 0.035), k)
+		a.fill_energy = lerpf(a.fill_energy, 0.15, k)
+		a.sun_energy = lerpf(a.sun_energy, 0.14, k)
+		a.fog_end = lerpf(a.fog_end, 20.0, k)
+	return a
 
 
 func _air(z: float) -> Dictionary:
@@ -518,8 +529,8 @@ func _air(z: float) -> Dictionary:
 
 ## Read off the disk ahead, on their own threads: the first of each, asked for as it was stood up, held a
 ## frame for half a second and more on a cold disk.
-const MODELS := "big cart crate gate heart mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
-const SOUNDS := "beam bite_1 bite_2 bite_3 cart fall gate glass grow_1 grow_2 grow_3 grow_4 heart lean tick wake_1 wake_2 wake_3 wake_4 wake_5"
+const MODELS := "big cart crate gate heart hollow mouth pane pebbles plug post props roots shard_a shard_b shard_c step stump tooth track tunnel turner wall_a wall_b wall_c"
+const SOUNDS := "beam bite_1 bite_2 bite_3 cart clack clack_in fall gate glass grow_1 grow_2 grow_3 grow_4 heart lean patter shatter stone tick wake_1 wake_2 wake_3 wake_4 wake_5"
 var _asked: Array[String] = []
 var _held: Array[Resource] = []
 

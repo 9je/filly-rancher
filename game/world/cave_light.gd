@@ -101,6 +101,8 @@ var _close := 0.0
 var _marks: Array[Dictionary] = []
 var _runners: Array[Dictionary] = []
 var _stump_lamp: OmniLight3D
+## How much of it is out (Marble's game, caves_again.gd): 1 none is lit.
+var dark := 0.0
 
 
 func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -122,8 +124,22 @@ func step() -> int:
 	return _step
 
 
+func set_dark(k: float) -> void:
+	if is_equal_approx(k, dark):
+		return
+	dark = k
+	_dirty = true
+	for l in _lamps:
+		if int(l.at) <= _step:
+			(l.l as OmniLight3D).light_energy = float(l.e) * (1.0 - k)
+
+
 ## How awake it is where she stands, for the air.
 func lit_at(z: float) -> float:
+	return _lit_at(z) * (1.0 - dark)
+
+
+func _lit_at(z: float) -> float:
 	if z < 34.0:
 		return 0.55 if _step < 1 else (0.8 if _step < 2 else 1.0)
 	if z < 97.0:
@@ -1021,7 +1037,7 @@ func _write() -> void:
 	a.resize(48)
 	for i in mini(_wakes.size(), 48):
 		var p: Vector3 = _wakes[i].p
-		a[i] = Vector4(p.x, p.y, p.z, _wakes[i].r)
+		a[i] = Vector4(p.x, p.y, p.z, float(_wakes[i].r) * (1.0 - dark) - 2.0 * dark)
 	for m: ShaderMaterial in [caves.get("rock_mat"), caves.get("ground_mat"), caves.get("gem_mat"), caves.get("heart_mat")]:
 		if m == null:
 			continue
@@ -1128,10 +1144,10 @@ func _shine(delta: float) -> void:
 		if bool(g.lit) and float(g.bright) < 1.0:
 			g.bright = minf(float(g.bright) + delta * 1.6, 1.0)
 		for b: MeshInstance3D in g.beam:
-			(b.material_override as ShaderMaterial).set_shader_parameter(&"strength", float(g.bright) * (1.7 if on >= 0 and _gems[on] == g else 0.62))
+			(b.material_override as ShaderMaterial).set_shader_parameter(&"strength", (1.0 - dark) * float(g.bright) * (1.7 if on >= 0 and _gems[on] == g else 0.62))
 		if g.get("spot") != null:
 			(g.spot as MeshInstance3D).visible = on >= 0 and _gems[on] == g
-			(g.end as OmniLight3D).light_energy = 1.7 if (g.spot as MeshInstance3D).visible else 0.6
+			(g.end as OmniLight3D).light_energy = (1.7 if (g.spot as MeshInstance3D).visible else 0.6) * (1.0 - dark)
 	# The one that has the light to give breathes too, until she has hold of it. (Gem 10 sees only pane 3:
 	# scenes/test/caves_stand.gd.)
 	var giver: int = STEPS[_step][2] if _step < STEPS.size() else -1
@@ -1148,10 +1164,11 @@ func _shine(delta: float) -> void:
 			if is_same(g, after) and _rest <= 0.0:
 				w = 0.16 + (0.34 if late else 0.14) * breath + 0.34 * _close
 				g.wake = 0.0
-			w = clampf(maxf(w, _flash(g, delta)), 0.0, 1.0)
+			w = clampf(maxf(w * (1.0 - dark), _flash(g, delta)), 0.0, 1.0)
 			(g.mat as ShaderMaterial).set_shader_parameter(&"own_wake", w)
-			if g.has("dark") and float(g.wake) < 1.0:
-				(g.dark as ShaderMaterial).set_shader_parameter(&"wake", w * 0.55)
+			if g.has("dark") and (float(g.wake) < 1.0 or dark > 0.0 or bool(g.get("was_dark", false))):
+				g.was_dark = dark > 0.0
+				(g.dark as ShaderMaterial).set_shader_parameter(&"wake", w if float(g.wake) >= 1.0 else w * 0.55)
 	# The great one asks, once the last light is on it.
 	var asks := 0.0
 	if _step == HEART_STEP:
@@ -1194,8 +1211,10 @@ func _new_day() -> void:
 		var k: int = order[i]
 		order[i] = order[j]
 		order[j] = k
+	# (Nothing in here goes gray once the one in the glass is out of it for good: caves_copy.gd.)
+	var drinks := st == null or int(st.call("get_var", "caves_copy", 0)) != 4
 	for i in SLEEPERS.size():
-		var gray := order.find(i) < A_DAY and not had.has("%d:%d" % [_day, i])
+		var gray := order.find(i) < A_DAY and drinks and not had.has("%d:%d" % [_day, i])
 		_sleep[i].gray = gray
 		_sleep[i].wake = 0.0 if gray else 1.0
 

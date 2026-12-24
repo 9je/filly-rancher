@@ -68,3 +68,5 @@ Then what you do with them ("save"), and who is really in charge ("boss"), are a
 
 ## Order of building
 1. The board. 2. The six jobs. Both done. 3. Look at all of it rendered. 4. The night (needs the factory place, .worktrees/factory).
+
+**The hollow crystal** (from the caves, flag caves_crystal). It is on the shelf beside the jar. At the presses it holds the first pony one of them comes down on: she stands in front of it with her color, and the crystal is dust. One use, then the flag is gone.
