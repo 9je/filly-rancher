@@ -6,13 +6,20 @@ extends "res://scenes/test/beach_play.gd"
 var way := "knot"
 var bad := false
 var gone := false
+## Does one lantern and two hats itself, and the rest are done.
+var quick := false
 var parts: PackedStringArray = ["choice", "valley", "lanterns", "bottle"]
 var day := 5
 var after: Node3D
 
 
 func _run() -> void:
-	for a in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	# (<out>/plan.txt, if it is there, is more of them, a line each: for a run that is waiting already.)
+	for a in args.duplicate():
+		if a.begins_with("--out=") and FileAccess.file_exists(a.substr(6).path_join("plan.txt")):
+			args.append_array(FileAccess.get_file_as_string(a.substr(6).path_join("plan.txt")).split("\n", false))
+	for a in args:
 		var kv := a.split("=")
 		match kv[0]:
 			"--out": out = kv[1]
@@ -222,6 +229,11 @@ func _do_lanterns() -> void:
 		tries += 1
 		await tap(&"interact")
 		mark("pushed at %.2f: gone=%s slip=%.1f" % [tide.get("level"), b.gone, b.slip])
+		if quick and b.gone:
+			await create_timer(1.5).timeout
+			for x: Dictionary in after.get("boats"):
+				if not x.gone:
+					after.call("_off", x)
 		await create_timer(0.3).timeout
 	await until(func() -> bool: return bool(tale.call("flag", "beach_lit")) and calm(), 90.0)
 	await create_timer(2.5).timeout
@@ -248,6 +260,8 @@ func _do_bottle() -> void:
 	mark("offer=%s" % offer())
 	await tap(&"interact")
 	mark("on her back: %d" % (after.get("_stack") as Array).size())
+	if quick:
+		_hats(2)
 	var end := Time.get_ticks_msec() + 120000
 	var wrong := bad
 	while int(after.get("state")) == 4 and Time.get_ticks_msec() < end:
@@ -314,3 +328,63 @@ func _do_wander() -> void:
 			mark("left: state=%s doubles=%d her=%s night=%s hold=%s lit=%s" % [after.get("state"), (after.get("_doubles") as Array).size(), (tale.get("her") as Node3D).visible, beach.get("night"), tide.get("hold"), tale.call("flag", "beach_lit")])
 			beach.call("step_in", true)
 		beach.call("step_in", false)
+
+
+## So many of the hats, from her back to the gull.
+func _hats(n: int) -> void:
+	var stack: Array = after.get("_stack")
+	for i in n:
+		if not stack.is_empty():
+			(stack.pop_back() as Node).queue_free()
+		after.call("_one_more", after.call("_hat_of", i + 1))
+	after.set("hats_on", int(after.get("hats_on")) + n)
+
+
+func _flags(on: Dictionary) -> void:
+	for f: String in on:
+		(tale.call("_story") as Object).call("set_flag", f, on[f])
+
+
+## Every picture there is of it, in one go: the cord and both visits with her; the answer when the card was laid; and both
+## visits when she has been sent.
+func _do_reel() -> void:
+	quick = true
+	way = "knot"
+	for p in ["choice", "valley", "lanterns"]:
+		mark("PART " + p)
+		await call("_do_" + p)
+	mark("PART bottle, laid")
+	way = "laid"
+	_flags({"beach_knot": false, "beach_laid": true})
+	await _do_bottle()
+	mark("PART sent")
+	var ids: Array = (ranch.call("_delivered_named_ids") as Array).duplicate()
+	ids.append(&"sunsetshimmer")
+	(ranch.call("get_story") as Object).call("set_var", ranch.get("DELIVERED_IDS_VAR"), ids)
+	beach.call("step_in", false)
+	_flags({"beach_lit": false, "beach_answer": false})
+	tale.call("set_v", "beach_after_day", -9)
+	_hour(day + 2, 700.0)
+	after.set("_told_day", day)
+	beach.call("step_in", true)
+	_on(-7.0, 24.0)
+	await until(func() -> bool: return not calm(), 4.0)
+	await until(calm, 30.0)
+	_on(-13.0, 38.0, Vector2(-14, 45))
+	await create_timer(1.6).timeout
+	beach.call("step_in", false)
+	await _do_lit()
+	_hour(day + 2, 330.0)
+	after.set("_told_day", day)
+	beach.call("step_in", true)
+	_on(-6.0, 20.0)
+	await until(func() -> bool: return not calm(), 4.0)
+	await create_timer(0.6).timeout
+	Cinematic.shared(self).skip()
+	await until(calm, 10.0)
+	_hats(4)
+	after.set("state", 5)
+	after.call("_over_it_goes")
+	await create_timer(1.0).timeout
+	await until(calm, 40.0)
+	await create_timer(1.5).timeout
