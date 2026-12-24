@@ -371,3 +371,12 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Not checked: new sounds by ear, mouse and gamepad in the caves, the last pane's scene, the full Trixie show, the catch card's cost on the owner's PC, Windows closing the old window on an update.
 - A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
 - Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
+
+## 2026-12-24 08:15 -- the long session, RESUME HERE (checklist: docs/OVERNIGHT_2026-12-24.md)
+- v0.1.7 is out. Everything since is local on core-loop, for v0.1.8. Not in players' hands yet: say so.
+- THE CRASH ON THE SOUND THREAD is found: a Godot 4.7.2 bug (godotengine/godot#124217). systems/audio_safety.gd takes the audio lock once a frame. Under gdb with the mixer slowed, the real ranch died 6 of 6 without it, 0 of 6 with it. Whether it is the crash the players had is not known; not tested on Windows.
+- Merged: story (one new thing a day, Tumble goes, gentler Collectors), feel (43 pony games played like a person), stage (scenes staged and alive), evil (six improvements on the Steward's route), ground (scans and fixes so far), depth_forest, depth_apple. Helpers still at work on their branches: stage, feel, evil, ground, depth_apple, depth_forest, depth_caves, depth_beach, crash (the crash while closing).
+- Mine: Neighbors (saved_homes.gd, seen), the odd things (odd_things.gd, seen), Cloudsdale's vat (cloud_vat.gd, played headless, not seen), the sheet asks every morning from nine days after you sat down, neighbors visit after the good ending (not seen).
+- The objective card is hidden in play (owner 2026-12-18). Steps are said once a day as toasts (ranch.gd `_say_step`).
+- Several probes in one turn of the GPU queue: scratchpad/mine/wrap.sh with GPU_WRAP and MINE="name:probe:fps:args|...".
+- Memory of the far places: scenes/test/places_mem.gd. 40 to 70 MB of RAM each headless; video memory not measured yet. Freeing one and letting ranch.gd build it again works headless.
