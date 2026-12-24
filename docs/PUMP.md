@@ -7,7 +7,7 @@ So there is one machine, outside, and you can touch it. A tall yellow sun with a
 ## What stands there
 | When | What you see | E |
 |---|---|---|
-| Day 6, or Day 7 if Day 6 has something new | three pipes in the lawn, and its face still in the crate, looking out | drop a pebble: a long way down, and then somepony swallows |
+| Day 6, or Day 7 if Day 6 has something new (never the third new thing of a day) | three pipes in the lawn, and its face still in the crate, looking out | drop a pebble: a long way down, and then somepony swallows |
 | two days later, or once you have chosen a route | the whole pump, dry, polite. White daisies by its foot | crank it: it coughs, and one daisy goes gray. Pull the plug: one drop. Listen |
 | you sat down to tea, and one has gone in | it runs | crank it, pull the plug, listen |
 | you walked out | dry, or as full as it was; every job of Spike's makes it run backward | it burps; pull the plug if there is something in it |

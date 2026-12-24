@@ -158,7 +158,12 @@ static func stage_for(day: int, came: int, route: String, primed: bool, ended: b
 
 ## A quiet morning, or it has waited long enough.
 static func comes(day: int, new_today: int, route: String) -> bool:
-	return route != "" or day >= ANYHOW or day >= FROM_DAY and new_today == 0
+	return route != "" or day >= ANYHOW and new_today < CalendarScript.NEW_IN_A_DAY or day >= FROM_DAY and new_today == 0
+
+
+## The day it is written down as having come: a save from long after has had it standing there, and it is no news.
+static func since(day: int) -> int:
+	return day - UNPACKED if day > ANYHOW + 1 else day
 
 
 static func spilt(jam_day: int, day: int) -> bool:
@@ -224,7 +229,7 @@ func tick(phase: int, day: int) -> void:
 	if _story() == null or busy:
 		return
 	if _num(CAME, -1) < 0 and comes(day, CalendarScript.new_today(_story(), day, TurnsScript.MORNING + TurnsScript.EVENING), _route()):
-		_set_var(CAME, day)
+		_set_var(CAME, since(day))
 	# (Not yet primed: it is dry until you have seen it drink.)
 	var primed := _has(PRIMED) or _route() == "heist" and _works() > 0.0
 	var want := stage_for(day, _num(CAME, -1), _route(), primed, _has("heist_end"))

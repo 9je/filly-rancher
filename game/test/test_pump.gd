@@ -32,7 +32,10 @@ func test_it_comes_on_a_quiet_morning_or_on_the_seventh() -> void:
 	assert_false(Pump.comes(4, 0, ""))
 	assert_true(Pump.comes(5, 0, ""))
 	assert_false(Pump.comes(5, 1, ""), "not on a morning with something else")
-	assert_true(Pump.comes(6, 3, ""), "before the first sight, whatever else there is")
+	assert_true(Pump.comes(6, 1, ""), "before the first sight, with one other")
+	assert_false(Pump.comes(6, 2, ""), "never the third")
+	assert_eq(Pump.since(6), 6)
+	assert_eq(Pump.stage_for(12, Pump.since(12), "", false, false), Pump.DRY, "an old save: it is no news")
 	assert_true(Pump.comes(2, 3, "steward"), "a save from before")
 
 
