@@ -508,6 +508,7 @@ func _plant_foot() -> void:
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
+		(preload("res://systems/placed.gd")).keep(mm, list)
 		foot_count += list.size()
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Foot_" + ck.replace("@", "_").replace(",", "_")

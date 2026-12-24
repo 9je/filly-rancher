@@ -9,6 +9,7 @@ extends Node3D
 const LOOSE := &"loose_animal"
 ## Everypony in a scene: the camera work keeps the player's body out of theirs (cinematic.gd).
 const CAST := &"scene_cast"
+const PlacedScript := preload("res://systems/placed.gd")
 
 
 func _enter_tree() -> void:
@@ -261,7 +262,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 			var mm := mmi.multimesh
 			var mesh_box := mm.mesh.get_aabb()
 			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
-				var xf := mm.get_instance_transform(i)
+				var xf := PlacedScript.at(mm, i)
 				var ib := (mmi.global_transform * xf) * mesh_box
 				if ib.get_longest_axis_size() > max_size:
 					continue
@@ -270,7 +271,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 					if ib.intersects_segment(c, c.lerp(target, 0.85)):
 						print("SIGHT_HIDE %s#%d %s" % [mmi.get_path(), i, str(ib.get_center())])
 						hidden.append([mmi, i, xf])
-						mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
+						PlacedScript.put(mm, i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
 						break
 			continue
 		var box := g.global_transform * g.get_aabb()
@@ -293,7 +294,7 @@ static func restore_set(hidden: Array) -> void:
 		if not is_instance_valid(h[0]):
 			continue
 		if h.size() == 3:
-			(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
+			PlacedScript.put((h[0] as MultiMeshInstance3D).multimesh, int(h[1]), h[2])
 			continue
 		var p: Node3D = h[0]
 		p.visible = true

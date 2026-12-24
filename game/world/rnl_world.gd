@@ -9,6 +9,7 @@ extends Node3D
 ## Coordinates: Blender is Z-up, Godot Y-up; Godot (x, y, z) = Blender (x, z, -y). Meshes in
 ## the glbs are already converted; the placement matrices are not, so `to_godot` conjugates them.
 
+const PlacedScript := preload("res://systems/placed.gd")
 const PropDetailScript := preload("res://systems/prop_detail.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const HouseDoorsScript := preload("res://world/house_doors.gd")
@@ -461,6 +462,7 @@ func _build_props() -> void:
 			cm.instance_count = list.size()
 			for i in list.size():
 				cm.set_instance_transform(i, list[i])
+			PlacedScript.keep(cm, list)
 			var mmi := MultiMeshInstance3D.new()
 			# The first chunk keeps the bare key (tests and probes look props up by it).
 			mmi.name = key if first else "%s@%d_%d" % [key, ck.x, ck.y]
@@ -711,6 +713,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 				_canopy(xf, mesh)
 				c = BootClock.lap("dress (in) canopy", c)
 			n += 1
+		if PlacedScript.none:
+			PlacedScript.keep(mm, list.map(func(r: Array) -> Transform3D: return dressing_xf(r, mesh, key)))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key + "_dressing"
 		mmi.multimesh = mm

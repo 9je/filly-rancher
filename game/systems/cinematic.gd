@@ -65,6 +65,8 @@ static var log_shots := false
 static var shot_log: Array[String] = []
 
 var playing := false
+## What measures a scene as it plays (scenes/test/stage_watch.gd), only when FILLY_STAGE_WATCH is set.
+var _watch: Node
 var _camera: Camera3D
 var _was_current: Camera3D
 var _top: ColorRect
@@ -99,6 +101,10 @@ static func shared(tree: SceneTree) -> Cinematic:
 		_shared = Cinematic.new()
 		_shared.name = "Cinematic"
 		tree.root.add_child(_shared)
+		if OS.has_environment("FILLY_STAGE_WATCH"):
+			_shared._watch = (load("res://scenes/test/stage_watch.gd") as GDScript).new()
+			_shared._watch.set(&"out", OS.get_environment("FILLY_STAGE_WATCH"))
+			_shared.add_child(_shared._watch)
 	return _shared
 
 
@@ -177,11 +183,14 @@ func _bar() -> ColorRect:
 
 ## Play `shots`; resolves when the scene ends (or is skipped). See the class comment.
 func play(shots: Array, opts: Dictionary = {}) -> bool:
+	var by := _called_by() if _watch != null else ""
 	if playing:
 		await finished
 	var can_start: Callable = opts.get("can_start", Callable())
 	while can_start.is_valid() and not bool(can_start.call()):
 		await get_tree().process_frame
+	if _watch != null:
+		_watch.call(&"scene_starts", by)
 	playing = true
 	_skip = false
 	_skip_held = 0.0
@@ -226,7 +235,11 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		if log_shots:
 			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
+		if _watch != null:
+			_watch.call(&"shot_starts", i, shots[i])
 		await _shot(shots[i])
+	if _watch != null:
+		_watch.call(&"scene_ends", _skip)
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
@@ -397,7 +410,7 @@ func _process(delta: float) -> void:
 		_skip_ring.k = held_k
 		_skip_ring.queue_redraw()
 	if _skip_held >= SKIP_HOLD:
-		_skip = true
+		_skip = _may_skip()
 
 
 ## A spoken line's subtitle, raised mid-shot when the line is said ("" clears it). `size`
@@ -419,7 +432,21 @@ func kick(amount: float) -> void:
 
 
 func skip() -> void:
-	_skip = true
+	_skip = _may_skip()
+
+
+## A scene that is being measured is measured whole (FILLY_STAGE_WHOLE: only the ones named there).
+func _may_skip() -> bool:
+	return _watch == null or not bool(_watch.call(&"wants_whole"))
+
+
+## Who plays this scene: the script and the function that called.
+static func _called_by() -> String:
+	for f: Dictionary in get_stack():
+		var file := String(f["source"]).get_file()
+		if not file in ["cinematic.gd", "staging.gd", "visit_set.gd"] and f["function"] != "film" and f["function"] != "_film":
+			return "%s:%s" % [file.get_basename(), f["function"]]
+	return "?"
 
 
 func _bars(to: float) -> void:
