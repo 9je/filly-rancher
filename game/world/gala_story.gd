@@ -797,7 +797,7 @@ func _round_done() -> void:
 			prince.global_position = place.call("at", -0.4, 6.7)
 			prince.face(player.global_position)
 			Crowd.manner(prince, "down", 2.2)
-			say(prince, "enchanted", "ENCHANTED. Whoever you are.")
+			say(prince, _or3("enchanted", "enchanted_list", "enchanted"), _or3("ENCHANTED. Whoever you are.", "ENCHANTED. As we all are.", "ENCHANTED. Whoever you are."))
 			snd("claps", prince.global_position, -4.0, 14.0)},
 		face_shot(guide, 0.4, 2.0, 2.8, func() -> void:
 			prince.visible = false
@@ -1113,7 +1113,7 @@ func _danced() -> void:
 		face_shot(prince, 0.5, 2.3, 2.6, func() -> void:
 			_put(prince, 4.4, BZ() + 3.0, 0.0, BZ())
 			prince.express(&"oh", 0.0)
-			say(prince, "whois", "Who IS that lampshade?")),
+			say(prince, _or3("whois", "whois_list", "whois"), _or3("Who IS that lampshade?", "That is OUR lampshade.", "Who IS that lampshade?"))),
 	])
 	if not gray():
 		shots.append_array(_the_thread())
