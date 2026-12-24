@@ -1274,5 +1274,6 @@ func _page() -> Node3D:
 		t.shaded = false
 		t.double_sided = false
 		n.add_child(t)
-		t.position = Vector3(0.0, float(l[2]), 0.075)
+		# (The page bows up in the middle; down at the stamp it lies flat.)
+		t.position = Vector3(0.0, float(l[2]), 0.075 if float(l[2]) > -0.1 else 0.045)
 	return n
