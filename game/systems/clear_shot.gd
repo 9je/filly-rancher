@@ -29,6 +29,21 @@ func _init(t: SceneTree) -> void:
 
 
 const REACH := 26.0
+## What of the ranch is scenery. Everything else under it is some story's own set, put where it is on purpose (the mail slot
+## a shot looks out through).
+const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl", "SunnyBack", "ShowStand", "ValleyFrame", "Forage", "DeepEverfree",
+	"CrystalCaves", "TideBeach", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "NightCarts"]
+
+
+func _is_scenery(n: Node) -> bool:
+	var place := tree.current_scene
+	var up := n
+	while up != null and up.get_parent() != place:
+		up = up.get_parent()
+	if up == null:
+		return false
+	var name := String(up.name)
+	return name in SCENERY or name.begins_with("Sign")
 
 
 func _gather(at: Vector3) -> void:
@@ -36,7 +51,7 @@ func _gather(at: Vector3) -> void:
 	_set.clear()
 	for n: Node in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
-		if not g.is_visible_in_tree() or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		if not g.is_visible_in_tree() or not _is_scenery(g) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null:
@@ -161,7 +176,8 @@ func _blocks(e: Array, lines: Array, cams: Array, looks: Array) -> bool:
 		if b.has_point(z) and b.get_longest_axis_size() > 3.0 and l[2]:
 			# She is inside of it.
 			return false
-		var end := z - (z - a).normalized() * minf(HER_OWN, a.distance_to(z) * 0.4)
+		# (A shot of a place, nopony in it: only what is right in front of the lens is in the way of it.)
+		var end := z - (z - a).normalized() * minf(HER_OWN, a.distance_to(z) * 0.4) if l[2] else a.lerp(z, 0.5)
 		if not b.intersects_segment(a, end):
 			continue
 		if mesh == null:
@@ -199,7 +215,39 @@ static func _hit(mesh: Mesh, to: Transform3D, a: Vector3, b: Vector3) -> bool:
 	return t != null and not t.intersect_segment(to * a, to * b).is_empty()
 
 
+## The whole of the thing `g` is a part of: a sign goes with its post and its words.
+func _whole(g: GeometryInstance3D) -> Array:
+	var place := tree.current_scene
+	var top: Node = g
+	while top.get_parent() != null and top.get_parent() != place:
+		var up := top.get_parent()
+		if String(up.name) in SCENERY or up.get_parent() == place and not String(up.name).begins_with("Sign"):
+			break
+		var parts := up.find_children("*", "GeometryInstance3D", true, false)
+		if parts.size() > 60:
+			break
+		var box := g.global_transform * g.get_aabb()
+		for p: GeometryInstance3D in parts:
+			box = box.merge(p.global_transform * p.get_aabb())
+		if box.get_longest_axis_size() > WHOLE_SIZE:
+			break
+		top = up
+	return [g] if top == g else top.find_children("*", "GeometryInstance3D", true, false)
+
+
+const WHOLE_SIZE := 5.0
+
+
 func _leave_out(e: Array, at_cut: bool) -> void:
+	if int(e[2]) < 0:
+		for g: GeometryInstance3D in _whole(e[1]):
+			if not g is MultiMeshInstance3D and g.is_visible_in_tree():
+				_leave_part([e[0], g, -1], at_cut)
+	else:
+		_leave_part(e, at_cut)
+
+
+func _leave_part(e: Array, at_cut: bool) -> void:
 	var g := e[1] as GeometryInstance3D
 	for was: Array in _gone:
 		if was[0] == g and was[1] == e[2]:

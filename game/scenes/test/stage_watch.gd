@@ -212,6 +212,21 @@ func _all() -> Dictionary:
 	return o
 
 
+## FILLY_STAGE_PICS=<abs dir>: a picture of every scene played, five a second, whatever probe plays it.
+var _pics := OS.get_environment("FILLY_STAGE_PICS")
+const PIC_EVERY := 6
+
+
+func _take() -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img == null:
+		return
+	img.resize(640, 360, Image.INTERPOLATE_BILINEAR)
+	var d := _pics.path_join(String(scene.scene).replace(":", "_"))
+	DirAccess.make_dir_recursive_absolute(d)
+	img.save_jpg("%s/s%02d_%04d.jpg" % [d, shot.i, _n / PIC_EVERY], 0.88)
+
+
 # --- every frame -----------------------------------------------------------------------------------------------------
 
 func _frame() -> void:
@@ -228,6 +243,8 @@ func _frame() -> void:
 		return
 	shot.frames += 1
 	_n += 1
+	if _pics != "" and _n % PIC_EVERY == 0:
+		_take()
 	if _geo.is_empty() or _n % 90 == 0:
 		_who = _find()
 		_gather(cam)
@@ -264,7 +281,7 @@ func _frame() -> void:
 			for k in 4:
 				var s: Vector3 = soles[k]
 				var was: Vector3 = l[2][k]
-				if s.y - w.get("ground", root.y) < 0.012 and was.y - w.get("ground", root.y) < 0.012:
+				if s.y - w.get("ground", root.y) < 0.012 and s.y - w.get("ground", root.y) > -0.1 and was.y - w.get("ground", root.y) < 0.012:
 					var d := Vector2(s.x - was.x, s.z - was.z).length() / maxf(get_process_delta_time(), 0.001)
 					rec.down += 1
 					if (rec.slip as Array).size() < 1500 and moved > 0.25 * get_process_delta_time() and spun < 0.7 * get_process_delta_time():
@@ -473,11 +490,14 @@ func _look(cam: Camera3D) -> void:
 				low = s.y
 				at = s
 		var h := _hit(at + Vector3(0, 0.55, 0), at - Vector3(0, 1.6, 0))
-		if not h.is_empty():
+		var fly := (w.sk as Node).get_node_or_null(^"Flight")
+		if fly != null and float(fly.get("amount")) > 0.05:
+			w["ground"] = -INF
+		elif not h.is_empty():
 			w["ground"] = (h[2] as Vector3).y
 			(r.gap as Array).append(snappedf(low - (h[2] as Vector3).y, 0.001))
 		else:
-			w["ground"] = low
+			w["ground"] = -INF
 		for j in range(i + 1, here.size()):
 			var o: Dictionary = here[j]
 			var d := _apart(w, o)

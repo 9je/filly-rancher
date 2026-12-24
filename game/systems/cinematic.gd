@@ -236,6 +236,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 24.0)
 			sun.shadow_blur = maxf(sun.shadow_blur, 1.6)
 	visible = true
+	_last_look = Vector3.INF
 	_skip_hint.text = "Hold %s to skip" % InputDeviceScript.hint(&"ui_cancel")
 	_skip_hint.visible = bool(opts.get("skippable", true))
 	started.emit()
@@ -258,12 +259,13 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
-	_show_you()
-	_clear.call(&"restore")
-	_clear = null
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
+	# What was left out of the last shot comes back with the game's own view, not under it.
+	_show_you()
+	_clear.call(&"restore")
+	_clear = null
 	if _was_current != null and is_instance_valid(_was_current):
 		_was_current.current = true
 	_camera.queue_free()
@@ -274,6 +276,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		if is_instance_valid(sun):
 			sun.directional_shadow_max_distance = float(sun_was[sun][0])
 			sun.shadow_blur = float(sun_was[sun][1])
+	_look_on(_last_look)
 	_thaw()
 	for l: Variant in _lent:
 		if is_instance_valid(l):
@@ -391,6 +394,7 @@ func _shot(shot: Dictionary) -> void:
 			_camera.look_at(at, Vector3.UP)
 		if guard:
 			_clear_you(_camera.global_position, at)
+		_last_look = at if guard else Vector3.INF
 		clear_in -= dt
 		if clearing and clear_in <= 0.0:
 			clear_in = 0.2
@@ -586,6 +590,33 @@ static func _unstand(n: Node) -> void:
 	n.remove_meta(&"cine_anim_mode")
 
 
+## You come out of it looking at what it left you with, not with your back to it (a scene that stands you somewhere does so
+## after this, and has the last word).
+const LOOK_ON := 13.0
+var _last_look := Vector3.INF
+
+
+func _look_on(at: Vector3) -> void:
+	if at == Vector3.INF:
+		return
+	for n: Node in _frozen:
+		if not is_instance_valid(n) or not n is Node3D or not n.has_method(&"swallow_jump"):
+			continue
+		var you := n as Node3D
+		var d := at - you.global_position
+		var flat := Vector2(d.x, d.z).length()
+		var rig := you.get_node_or_null(^"CameraPivot/CameraRig") as Node3D
+		var vis := you.get_node_or_null(^"Visuals") as Node3D
+		if rig == null or vis == null or flat < 1.0 or flat > LOOK_ON or absf(d.y) > 5.0:
+			continue
+		var yaw := atan2(-d.x, -d.z)
+		if absf(angle_difference(rig.global_rotation.y, yaw)) > 0.9:
+			rig.call(&"reset_look", yaw)
+			vis.rotation = Vector3(0, yaw, 0)
+			if you.has_method(&"reset_tick_blend"):
+				you.call(&"reset_tick_blend")
+
+
 ## Everypony standing about in a scene who is not its cast (you, a townspony, one of the herd) breathes, shifts and looks at
 ## who is speaking, as its cast do (actors/pony/pony_life.gd), until it is over.
 func _enliven(shots: Array) -> void:
@@ -596,7 +627,7 @@ func _enliven(shots: Array) -> void:
 			break
 	for n: Node in get_tree().root.find_children("*", "CharacterBody3D", true, false):
 		var who := n as Node3D
-		if not who.has_method(&"get_animation_player") or not who.is_visible_in_tree() or who.global_position.distance_to(at) > 18.0 and not n in _frozen:
+		if not who.has_method(&"get_animation_player") or who.global_position.distance_to(at) > 18.0 and not n in _frozen:
 			continue
 		var a := who.call(&"get_animation_player") as AnimationPlayer
 		var turns := who.get_node_or_null(^"Visuals") as Node3D
@@ -606,6 +637,7 @@ func _enliven(shots: Array) -> void:
 		if l == null:
 			continue
 		l.set(&"gaits", false)
+		l.set(&"walker", who)
 		l.call(&"lend", n in _frozen)
 		_lent.append(l)
 

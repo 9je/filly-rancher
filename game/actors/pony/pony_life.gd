@@ -32,6 +32,8 @@ var heeds: Node3D
 var attention: Variant = null
 ## The thing a scene moves: its place and turn are what she answers to.
 var mover: Node3D
+## Who walks, where that is not what turns (a townspony: her body walks, her Visuals turn).
+var walker: Node3D
 var anim: AnimationPlayer
 ## Her own stride and stops (off for the player, who has hers from player.gd).
 var gaits := true
@@ -167,7 +169,7 @@ func _process_modification_with_delta(delta: float) -> void:
 ## Where she is being moved, and what that does to a body.
 func _feel(dt: float) -> void:
 	# Within what carries her: riding a cart she stands still.
-	var at := mover.position
+	var at := (walker if is_instance_valid(walker) else mover).position
 	var cut := Cinematic.cuts
 	if _was == Vector3.INF or cut != _cut or at.distance_to(_was) > 1.2:
 		# A cut, or she was put somewhere: nothing carries over.
@@ -322,7 +324,7 @@ func _held(sk: Skeleton3D, i: int, foot: Vector3, striding: bool) -> Vector3:
 	var back := foot.z < (h[3] as Vector3).z - 0.0005
 	h[3] = foot
 	h[4] = minf(lerpf(h[4], foot.y, dt * 0.5), foot.y)
-	var carrier := mover.get_parent() as Node3D
+	var carrier := (walker if is_instance_valid(walker) else mover).get_parent() as Node3D
 	var to := (carrier.global_transform.affine_inverse() if carrier != null else Transform3D()) * sk.global_transform
 	var p := to * foot
 	var off: Vector3 = h[2]

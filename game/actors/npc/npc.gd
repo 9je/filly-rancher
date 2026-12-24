@@ -455,6 +455,9 @@ func _fall_rescue() -> void:
 	push_warning("NPC_FALL_RESCUE %s -> %s" % [name, global_position])
 
 
+var _settled_at := Vector3.INF
+
+
 func _physics_process(delta: float) -> void:
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
@@ -517,9 +520,14 @@ func _physics_process(delta: float) -> void:
 	velocity.x = h.x
 	velocity.z = h.z
 	# Standing at home on solid ground: nothing for move_and_slide to resolve.
+	# (Set down somewhere else by a scene she is not at rest yet, whatever the last step said: the Mayor hung 13 cm
+	# over the grass through her whole welcome.)
+	if _settled and global_position.distance_squared_to(_settled_at) > 0.0001:
+		_settled = false
 	if desired != Vector3.ZERO or velocity.length_squared() > 0.0001 or not is_on_floor() or not _settled:
 		move_and_slide()
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
+		_settled_at = global_position
 	_turn(desired, delta)
 	_animate()
 
