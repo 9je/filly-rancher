@@ -14,6 +14,9 @@ var tale: Node3D
 var every := 0.5
 var wide := 640
 var bad := false
+## --rash: runs with the cake.
+var rash := false
+var _easy := false
 var t0 := 0
 var _n := 0
 var _held := {}
@@ -47,6 +50,7 @@ func _run() -> void:
 		elif a.begins_with("--n="):
 			up = a.substr(4).to_int()
 	bad = "--bad" in args
+	rash = "--rash" in args
 	DirAccess.make_dir_recursive_absolute(out)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -54,6 +58,7 @@ func _run() -> void:
 	Cinematic.shared(self).skip()
 	player = ranch.get("player")
 	rig = ranch.get("_rig")
+	ranch.set("_interactive", true)
 	place = ranch.call("canterlot")
 	tale = place.get("story")
 	var gone := ["berrypunch", "minuette", "lyra", "caramel", "cheerilee"].slice(0, up)
@@ -69,6 +74,9 @@ func _run() -> void:
 		tale.call("set_flag", "beach_hers")
 		tale.call("set_flag", "beach_laid")
 		_own(&"sunsetshimmer")
+	# The other tales of a Day 7 are not on.
+	for f in ["show_done", "ink_done", "set_done", "sick_done", "tune_done", "dead_done", "tail_done", "aj_done", "kite_done", "thread_done", "rec_met", "rec_done", "sight_done", "cloud_met"]:
+		tale.call("set_flag", f)
 	if "--skip" in args:
 		_skipper()
 	# Day 7's dusk.
@@ -240,9 +248,15 @@ func go_to(goal: Vector3, near := 0.9, limit := 20.0, stop := Callable()) -> boo
 		aim(goal)
 		# Still for the fanfare.
 		var h: float = (tale.get("cake") as Object).get("_hush") if tale.get("cake") != null else -1.0
-		hold(&"move_forward", h < 0.6 or h > 3.2)
+		# And whenever the cake says so.
+		if tale.get("mode") == "garden" and not rash:
+			var l: float = ((tale.get("cake") as Object).get("lean") as Vector2).length()
+			_easy = l > 0.5 or _easy and l > 0.2
+		else:
+			_easy = false
+		hold(&"move_forward", (h < 0.6 or h > 3.2) and not _easy)
 	hold(&"move_forward", false)
-	mark("STUCK going to %s at %s" % [goal, place.call("here")])
+	mark("STUCK going to %s at %s, me %s, against %s" % [goal, place.call("here"), player.global_position, range(player.get_slide_collision_count()).map(func(i: int) -> String: return str((player.get_slide_collision(i).get_collider() as Node).get_path()))])
 	return false
 
 
@@ -256,7 +270,8 @@ func until(f: Callable, limit := 90.0) -> bool:
 		await process_frame
 		if bool(f.call()):
 			return true
-	mark("GALA_TIMEOUT waiting, mode=%s busy=%s at %s" % [tale.get("mode"), tale.get("_busy"), place.call("here")])
+	mark("_TIMEOUT waiting, mode=%s busy=%s at %s" % [tale.get("mode"), tale.get("_busy"), place.call("here")])
+	quit(1)
 	return false
 
 
@@ -276,13 +291,17 @@ func press_e() -> void:
 
 func _road() -> void:
 	var s: Vector2 = place.get("STAND")
-	var y := float((ranch.get("rnl_world") as Object).call("surface_at", s.x + 4.0, s.y - 22.0))
-	ranch.call("_place_player", Vector3(s.x + 4.0, y + 0.3, s.y - 22.0), PI)
+	var y := float((ranch.get("rnl_world") as Object).call("surface_at", s.x + 18.0, s.y - 1.0))
+	ranch.call("_place_player", Vector3(s.x + 18.0, y + 0.3, s.y - 1.0), PI * 0.5)
+	# Other tales' films are not this one's.
+	while Cinematic.is_playing():
+		Cinematic.shared(self).skip()
+		await create_timer(0.3).timeout
 	await until(func() -> bool: return place.get("coach") != null and (place.get("coach") as Node3D).visible, 8.0)
 	await create_timer(1.0).timeout
 	mark("a coach on the road; lead=%s" % (tale.call("lead") != null))
 	var c: Node3D = place.get("coach")
-	await go_to(c.global_position + Vector3(0.6, 0, -3.4), 1.2, 12.0)
+	await go_to(c.global_position + Vector3(1.6, 0, -3.0), 1.2, 12.0)
 	await create_timer(0.8).timeout
 	await press_e()
 	await until(in_mode("court"), 60.0)
@@ -334,7 +353,8 @@ func _box() -> void:
 func _after() -> void:
 	await until(in_mode("after"))
 	var g: float = place.get("GZ")
-	await walk(11.0, g - 7.6)
+	await walk(8.0, g - 7.6)
+	await walk(8.0, g - 1.6)
 	await walk(11.6, g - 0.4)
 	await walk(20.0, g + 0.4)
 	await walk(24.0, g + 0.4)
@@ -349,6 +369,8 @@ func _home() -> void:
 	if tale.call("flag", "gala_luna"):
 		await walk(20.0, float(place.get("GZ")) + 0.2)
 		await walk(11.6, float(place.get("GZ")) - 0.4)
+		await walk(8.0, float(place.get("GZ")) - 1.6)
+		await walk(8.0, float(place.get("GZ")) - 7.6)
 	await go_to(gd.global_position, 2.6, 16.0)
 	await press_e()
 	await until(func() -> bool: return tale.get("mode") == "" and idle(), 120.0)

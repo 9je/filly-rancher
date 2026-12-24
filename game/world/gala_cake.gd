@@ -32,6 +32,10 @@ var _grace := 0.0
 var _called := {}
 ## The fanfare: seconds until they are all still, then how long they are.
 var _hush := -1.0
+var _time := 0.0
+## How long she has been running with it, 0 to 1.
+var _haste := 0.0
+var _creak := 0.0
 
 
 func setup(story_: Node3D, crowd_: Node3D, player_: CharacterBody3D) -> void:
@@ -65,6 +69,7 @@ func begin(from: int) -> void:
 	_was = player.velocity
 	_grace = 1.6
 	_hush = -1.0
+	_haste = 0.0
 	_called.clear()
 	crowd.set("frozen", false)
 	player.set("speed_mult", 0.82)
@@ -138,12 +143,16 @@ func run(delta: float) -> void:
 	push = push.limit_length(16.0)
 	# Hung on a spring, and pushed by everything you do.
 	_speed += (Vector2(-push.x, -push.z) * 0.30 - lean * 15.0 - _speed * 2.6) * dt
-	# A walk hardly troubles it; a run keeps it going.
-	var pace := v.length()
-	if pace > 3.2:
-		var side := Vector2(-v.z, v.x).normalized()
-		_speed += side * sin(Time.get_ticks_msec() * 0.0044) * (pace - 3.2) * 2.6 * dt
+	# A few steps hardly trouble it; a long run gets it going, and it goes on until you wait for it.
+	_time += dt
+	_haste = clampf(_haste + (dt / 4.0 if v.length() > 2.6 else -dt / 0.7), 0.0, 1.0)
+	if v.length() > 0.5:
+		_speed += Vector2(-v.z, v.x).normalized() * sin(_time * 4.0) * _haste * _haste * 11.0 * dt
 	lean += _speed * dt
+	_creak = maxf(0.0, _creak - dt)
+	if lean.length() > 0.62 and _creak <= 0.0:
+		_creak = 0.8
+		story.call("snd", "wobble", player.global_position, -5.0)
 	_elbows()
 	_fanfare(dt)
 	var most := 1.0 + 0.2 * int(story.get("falls"))

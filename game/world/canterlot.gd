@@ -36,7 +36,7 @@ const ROOMS := {
 	&"garden": [&"garden", &"ball_back", &"sky", &"roofs"],
 }
 ## Where the coach stands in the valley, on the old mail road, and which way it leaves.
-const STAND := Vector2(-60.0, -20.9)
+const STAND := Vector2(-82.0, -21.0)
 const LEAVE := Vector2(-1.0, 0.0)
 
 var ranch: Node3D
@@ -571,6 +571,11 @@ func stand_coach() -> void:
 	coach.rotation = Vector3(0, atan2(-LEAVE.x, -LEAVE.y), 0)
 	coach.visible = true
 	_solid_coach(true)
+
+
+## Is the coach waiting in the valley, near there?
+func stands_near(p: Vector2, r := 16.0) -> bool:
+	return coach != null and coach.visible and not inside and p.distance_to(STAND) < r
 
 
 var _coach_body: StaticBody3D

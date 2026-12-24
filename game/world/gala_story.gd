@@ -166,13 +166,18 @@ func tick(phase: int, day: int) -> void:
 	var stands := coach != null and coach.visible
 	var here := tonight(day, phase, int(val("gala_day", -1)))
 	var far := _far(_road(0.0, 0.0))
-	if here and not stands and far > 16.0:
+	if here and not stands and far > 16.0 and not _taken():
 		_wait_by_the_road()
 	elif stands and not here and far > 20.0:
 		_drive_off()
 	if flag("gala_done") and not flag("gala_hers") and not Cinematic.is_playing():
 		_give_her()
 	_two_of_them()
+
+
+## One of the valley's own evenings is on in the same spot: tomorrow, then.
+func _taken() -> bool:
+	return (ranch.get("_kept_stories") as Array).any(func(k: Node3D) -> bool: return k != null and int(k.get("state")) != 0 and k.has_method("place") and (k.call("place") as Vector2).distance_to(place.get("STAND")) < 16.0)
 
 
 ## On the road by the coach: along the way it goes, and off to its side.
@@ -253,7 +258,7 @@ func offer(from: Vector3) -> String:
 			if _partner != null and from.distance_to(_partner.global_position) < 3.4:
 				return "ask her to dance" if _partner != prince else "dance"
 		"after":
-			if luna != null and luna.visible and from.distance_to(luna.global_position) < 4.2 and not _said.has("luna"):
+			if luna != null and luna.visible and from.distance_to(luna.global_position) < 5.6 and not _said.has("luna"):
 				return "stand with her"
 			if guide.global_position.distance_to(from) < 3.6:
 				return "go home"
@@ -466,37 +471,39 @@ func _ride_out() -> void:
 	_letter = GameProps.make(&"ga_letter")
 	var c: Node3D = place.get("coach")
 	c.add_child(_letter)
-	_letter.position = Vector3(0.52, 2.72, -0.35)
-	_letter.rotation = Vector3(0.1, PI - 0.5, 0.06)
-	_letter.scale = Vector3.ONE * 0.8
+	_letter.position = Vector3(-0.42, 2.45, 0.02)
+	_letter.rotation = Vector3(0.1, -PI * 0.5 + 0.35, 0.06)
+	_letter.scale = Vector3.ONE * 0.6
 	_letter.visible = first
-	var shots: Array = [
-		{"from": _road(4.0, -8.5, 1.7), "to": _road(5.5, -7.8, 1.5), "look_node": c, "look_height": 1.7, "time": 4.0, "fov": 48.0, "call": func() -> void:
-			_roll(3.0, 4.2)
-			snd("coach", c.global_position, -2.0, 14.0)
-			after(0.5, func() -> void:
-				if first:
-					say(guide, "invite", _or("An invitation. To the palace, darling!", "An invitation! To the palace!"))
-				else:
-					say(guide, "again", _or("Again, darling! They asked for the hat.", "They asked for the hat again.")))},
-	]
+	var shots: Array = []
 	if first:
+		# Standing still: the curtains come first.
 		shots.append_array([
-			{"time": 4.2, "setup": func() -> Dictionary: return _aboard(Vector3(-0.35, 2.75, 1.35), Vector3(-0.2, 2.7, 1.2), Vector3(0.12, 2.62, -0.95), 4.2, 40.0), "call": func() -> void:
+			{"time": 3.8, "setup": func() -> Dictionary: return _aboard(Vector3(-3.7, 2.9, 0.5), Vector3(-3.3, 2.85, 0.35), Vector3(0, 2.35, 0.0), 3.8, 42.0), "call": func() -> void:
+				guide.express(&"grin", 0.0)
+				after(0.5, func() -> void: say(guide, "invite", _or("An invitation. To the palace, darling!", "An invitation! To the palace!")))},
+			{"time": 3.8, "setup": func() -> Dictionary: return _aboard(Vector3(2.0, 2.85, 1.35), Vector3(1.75, 2.8, 1.15), Vector3(0.12, 2.62, -0.35), 3.8, 38.0), "call": func() -> void:
 				say(guide, "one", _or("It does say \"for one\".", "It says \"for one\".")) if not steward() else say(guide, "two", "And yours came with it. On gold.")
-				after(2.4, func() -> void: guide.express(&"smug", 0.2))},
-			{"time": 4.6, "setup": func() -> Dictionary: return _aboard(Vector3(0.75, 2.85, -1.5), Vector3(0.6, 2.8, -1.25), Vector3(0.0, 2.45, 0.95), 4.6, 42.0), "call": func() -> void:
+				after(2.2, func() -> void: guide.express(&"smug", 0.2))},
+			{"time": 4.4, "setup": func() -> Dictionary: return _aboard(Vector3(-2.2, 2.85, -1.2), Vector3(-1.95, 2.8, -1.05), Vector3(0.0, 2.6, 0.35), 4.4, 42.0), "call": func() -> void:
 				_letter.visible = false
 				say(guide, "still", _or("So hold still. I need the curtains.", "Hold still. Mind the needle."))
 				after(1.4, func() -> void: snd("sew", player.global_position, 0.0))
-				after(2.4, func() -> void:
+				after(2.5, func() -> void:
 					_dress()
+					_wear_face(&"oh")
 					snd("pop", player.global_position, 0.0))},
-			{"time": 3.4, "setup": func() -> Dictionary: return _aboard(Vector3(0.0, 2.6, -1.15), Vector3(0.0, 2.65, -0.9), Vector3(0.0, 2.6, 0.95), 3.4, 46.0), "call": func() -> void:
-				_dress()
-				guide.express(&"grin", 0.1)
-				say(guide, "lady", _or("There. Lady Lampshade.", "There! Lady Lampshade."))},
 		])
+	shots.append({"from": _road(3.0, -8.0, 2.2), "to": _road(5.0, -7.4, 1.9), "look_node": c, "look_height": 2.1, "time": 4.6, "fov": 46.0, "call": func() -> void:
+		_dress()
+		_roll(3.2, 3.6)
+		snd("coach", c.global_position, -2.0, 14.0)
+		after(0.5, func() -> void:
+			guide.express(&"grin", 0.1)
+			if first:
+				say(guide, "lady", _or("There. Lady Lampshade.", "There! Lady Lampshade."))
+			else:
+				say(guide, "again", _or("Again, darling! They asked for the hat.", "They asked for the hat again.")))})
 	shots.append_array([
 		{"time": 7.0, "setup": func() -> Dictionary:
 			_over_there()
@@ -584,13 +591,13 @@ func _at_the_door() -> void:
 	_busy = true
 	mode = "door"
 	var g := guards[0]
-	_you(0.7, 32.6, -1.0, 28.0)
-	_put(guide, -1.1, 32.0, -2.4, 29.0)
+	_you(1.5, 32.6, -1.6, 28.6)
+	_put(guide, -0.3, 32.4, -2.6, 29.0)
 	g.face(guide.global_position)
 	var list := GameProps.make(&"ga_list")
 	_cues.add_child(list)
-	list.global_position = place.call("at", -2.0, 29.9, 1.15)
-	list.rotation = Vector3(-0.2, 0.35, 0)
+	list.global_position = place.call("at", -3.35, 30.0, 0.72)
+	list.rotation = Vector3(-0.2, 0.25, 0)
 	var shots: Array = []
 	if again():
 		shots = [face_shot(g, 0.5, 2.3, 2.6, func() -> void:
@@ -613,7 +620,7 @@ func _at_the_door() -> void:
 			face_shot(guide, -0.5, 2.1, 3.6, func() -> void:
 				guide.express(&"happy", 0.0)
 				say(guide, "names", _or("Rarity. And Lady Lampshade.", "It's me. And Lady Lampshade."))),
-			{"from": place.call("at", -0.4, 31.5, 1.55), "to": place.call("at", -0.55, 31.3, 1.5), "look": place.call("at", -2.0, 29.9, 1.15), "look_to": place.call("at", -2.0, 29.9, 0.75), "time": 3.4, "fov": 40.0, "call": func() -> void:
+			{"from": place.call("at", -2.9, 32.2, 1.5), "to": place.call("at", -3.0, 31.9, 1.35), "look": place.call("at", -3.2, 30.0, 1.0), "look_to": place.call("at", -3.25, 30.0, 0.55), "time": 3.4, "fov": 38.0, "call": func() -> void:
 				say(g, "nolady", "There is no Lady Lampshade.")},
 			_your_face(0.4, 2.3, 1.8, func() -> void: _wear_face(&"oh")),
 			face_shot(guide, -0.5, 1.9, 2.4, func() -> void:
@@ -632,7 +639,7 @@ func _at_the_door() -> void:
 		return
 	# He bows. You had better.
 	_you(0.0, 32.4, 0.0, 28.0)
-	_put(guide, 2.0, 33.0, 0.0, 29.0)
+	_put(guide, -2.4, 33.2, 0.0, 29.0)
 	_put(g, 0.0, 28.9, 0.0, 34.0)
 	_hold_you(true)
 	_lens(place.call("at", 4.4, 32.6, 2.1), place.call("at", 0.0, 30.6, 1.2), 46.0)
@@ -1829,6 +1836,9 @@ static func _turn(n: Node3D, to: Vector3, k: float) -> void:
 # --- small things --------------------------------------------------------------------------------------------------------------------------------
 
 func _hold_you(on: bool) -> void:
+	var hud := ranch.get_node_or_null(^"HUD") as CanvasLayer
+	if hud != null:
+		hud.visible = not on
 	player.set_physics_process(not on)
 	player.velocity = Vector3.ZERO
 	if on:

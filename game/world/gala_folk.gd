@@ -49,6 +49,12 @@ const WEAR := {
 }
 
 
+## Rarity's rig is the other one: its names for the same bones.
+const OTHER := {"Pelvis": "DEF_Hip", "Chest1": "DEF_Chest1", "Neck": "DEF_Neck1", "Head": "DEF_Head"}
+static func bone_of(sk: Skeleton3D, bone: String) -> String:
+	return bone if sk.find_bone(bone) >= 0 or not OTHER.has(bone) else OTHER[bone]
+
+
 static func skeleton(body: Node3D) -> Skeleton3D:
 	var all := body.find_children("*", "Skeleton3D", true, false)
 	return all[0] if not all.is_empty() else null
@@ -60,7 +66,8 @@ static func point(body: Node3D, what: String) -> Vector3:
 	var to_body := Accessories._relative(body, sk)
 	var sum := Vector3.ZERO
 	var n := 0
-	for b: String in ["LeftEye", "RightEye"]:
+	# (Rarity's eye bones hang in front of her face; her lids are on it.)
+	for b: String in ["LeftEye", "RightEye"] if sk.find_bone("LeftEye") >= 0 else ["CON_UpperEyelid.L", "CON_LowerEyelid.L", "CON_UpperEyelid.R", "CON_LowerEyelid.R"]:
 		var i := sk.find_bone(b)
 		if i >= 0:
 			sum += to_body * sk.get_bone_global_rest(i).origin
@@ -77,7 +84,7 @@ static func put_on(body: Node3D, id: StringName, color := Color.WHITE) -> Node3D
 		return h
 	var row: Array = WEAR[id]
 	var at: Vector3 = row[1] if row[1] is Vector3 else point(body, row[1]) + row[2]
-	var n: Node3D = Accessories.put_on(body, {"id": id, "model": DIR + id + ".glb", "bone": row[0], "at": at, "rot": Vector3.ZERO, "scale": row[3]}, StringName("Wear_" + id))
+	var n: Node3D = Accessories.put_on(body, {"id": id, "model": DIR + id + ".glb", "bone": bone_of(skeleton(body), row[0]), "at": at, "rot": Vector3.ZERO, "scale": row[3]}, StringName("Wear_" + id))
 	if n == null:
 		push_warning("gala_folk: %s has no bone %s" % [body.name, row[0]])
 		return null
