@@ -227,6 +227,9 @@ func tick(phase: int, day: int) -> void:
 		_lay()
 		_laid = want
 	var far := _flat(player.global_position, here())
+	# On your way here: her body is put together ahead (she took 100 to 150 ms on the spot).
+	if state == CLOSED and _open() and not _alone and far < CAST_FROM + 30.0:
+		StageActor.at_hand(HER)
 	if _open() and far < CAST_FROM:
 		if state == CLOSED:
 			_call_cast()

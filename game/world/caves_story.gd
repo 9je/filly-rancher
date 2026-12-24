@@ -202,8 +202,11 @@ func _part() -> void:
 		_plug = null
 
 
-func _stand_out() -> void:
+## `now`: the scene is on, she cannot be waited for.
+func _stand_out(now := false) -> void:
 	if maud == null and not sent(MAUD):
+		if not now and not StageActor.at_hand(MAUD):
+			return
 		# In front of the wall; once it is eaten, out of the way.
 		maud = StageActor.spawn(self, MAUD, _out(-0.5, -4.4) if not met() else _out(-2.2, -4.0))
 		maud.face(caves.get("MOUTH"))
@@ -364,7 +367,7 @@ func _lead(delta: float) -> void:
 
 func _wall() -> void:
 	_busy = true
-	_stand_out()
+	_stand_out(true)
 	var foot: Vector3 = caves.get("MOUTH")
 	_spike_at(_out(1.7, -3.6))
 	spike.rotation.y = PI * 0.5

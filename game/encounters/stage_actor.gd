@@ -13,6 +13,14 @@ var anim: AnimationPlayer
 var _move: Tween
 
 
+## Can she be stood up without a stop? The first asking has her model read and her body put together on
+## other threads (PonyVisuals.order; 50 to 150 ms on the spot): ask again till it is so.
+static func at_hand(pony_id: StringName) -> bool:
+	var data := load("res://data/ponies/%s.tres" % pony_id) as PonyData
+	PonyVisuals.order(data)
+	return PonyVisuals.ordered_ready(data)
+
+
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,
 		body_path := "") -> StageActor:
 	var a := StageActor.new()
