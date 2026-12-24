@@ -23,8 +23,10 @@ One evening in a palace, from Day 6. Rarity has an invitation for one, a curtain
 
 **Ways it changes.** Rarity gone: Coco Pommel has the invitation, or Lyra. The Steward's way: you are at the top of the list, nopony minds a miss, and they copy you. After the heist: no color in the guests, the fountain, the bar or her mane, and Celestia knows it was you.
 
-**Again** every third evening: a shorter line, the prince for a partner, another figure, another disguise, and something for the ranch each time (a swan hedge, a lantern, a little fountain), then bits.
+**Again** every third evening: a shorter line, the prince for a partner, another figure, the lamp and something more to go with it, and something for the ranch each time (a swan hedge, a lantern, a little fountain), then bits.
 
 **Moondancer** has no model: `data/ponies/moondancer.tres` is a donor's body with `look` and `wears`, put together by `PonyVisuals`. She is never met wild.
 
-**To see it.** `scenes/test/gala_play.gd` plays it with keys (`--from`, `--to`, `--bad`, `--rash`, `--sent`, `--steward`, `--gray`, `--sunset`), `scenes/test/gala_look.gd` takes stills, `test/test_gala_story.gd`.
+**To see it.** `scenes/test/gala_play.gd` plays it with keys (`--from`, `--to`, `--bad`, `--falls=<n> --door` for one of the four doors, `--rash`, `--skip`, `--sent`, `--steward`, `--gray`, `--sunset`), `scenes/test/gala_look.gd` takes stills, `scenes/test/gala_side.gd` one farmer in four places, `test/test_gala_story.gd`.
+
+**Skipping.** A scene's room change sits in a shot's `setup`, which a skip never reaches: `_short_of()` puts the room up afterward. A new scene that changes rooms needs the same.
