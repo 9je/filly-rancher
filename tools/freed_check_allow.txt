@@ -54,3 +54,6 @@ world/strip.gd _lights
 world/trixie_show.gd _rings
 world/vanishing_cabinet.gd _jars
 world/vanishing_cabinet.gd _lights
+world/canterlot.gd _team
+world/canterlot.gd _wheels
+world/gala_crowd.gd who

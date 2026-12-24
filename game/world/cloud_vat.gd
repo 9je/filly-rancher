@@ -23,7 +23,7 @@ const PACE := 2.6
 const PUSH := 0.1
 const OVER := 0.46
 ## Where it fell, near enough (each to the best open ground by it).
-const PATCHES: Array[Vector2] = [Vector2(-60.0, 8.0), Vector2(-38.0, 42.0), Vector2(-91.0, -14.0), Vector2(26.0, 54.0)]
+const PATCHES: Array[Vector2] = [Vector2(-60.0, 8.0), Vector2(-38.0, 42.0), Vector2(-96.0, -18.0), Vector2(26.0, 54.0)]
 
 enum { OFF, READY, BUSY, ROCK }
 

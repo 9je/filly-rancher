@@ -29,6 +29,7 @@ const LINES := {
 	&"maudpie": "Brought a rock. It has a name.",
 	&"milkyway": "Drank the inkwell. Sorry about that.",
 	&"minuette": "Brushed first. Flossed.",
+	&"moondancer": "Came for the books. There are none.",
 	&"nightlight": "Has a daughter who writes.",
 	&"octavia": "One cello. Not negotiable.",
 	&"pinkamena": "Do not open the cupcakes.",

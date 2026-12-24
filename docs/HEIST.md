@@ -7,6 +7,7 @@ The morning after you walk out, something new hangs on the barn wall. A plank bo
 - A pony who is still here hangs in color, with one drawn card under her: the thing she is good for.
 - A pony you sent hangs in gray, face to the wall, and her string is cut. Her card is still there. You do that job another way, alone, and it is harder.
 - A done job is stamped with a hoof. The drawing fills in where that job let you see.
+- The same moment the pump by Sunny Acres runs backward: some of the color comes out of it (docs/PUMP.md). After the night it is a fountain.
 No list, no percent, no words but the names. E on a card starts nothing: it points the trail at her.
 
 ## The six jobs (one a day is a good pace; any order; three are enough to go, all six is a better night)
@@ -20,6 +21,8 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 | a cello | Octavia | She plays the loud piece while you break the wall behind the applause. Hit it on her beats. | noise costs nothing for one room |
 
 **And the wolves** (docs/AREA_DEPTH.md 1; flag `wood_pack`, set by world/everfree_after.gd after the night count, never if you sold the hall). There is no card for it. On the night there is a howl as you go in, one guard fewer in the pens (two are always left), and a yellow hat where he stood.
+
+**And Luna** (docs/AREA_CANTERLOT.md; flag `gala_dark`). No card either. If you put the palace's lamps out with her, one guard's lantern after another goes out for four seconds in every twenty-one, and he sees nothing till it is lit.
 
 ## The night
 One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.

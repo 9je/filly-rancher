@@ -5,7 +5,7 @@ extends "res://world/kept_story.gd"
 ## Evening 1: six on the stools. Evening 2: three, and three door tags. Evening 3: she has put rocks there.
 ## What stays: the crate, and the rocks, all looking at it.
 
-const FIELD := Vector2(-92.0, -17.5)
+const FIELD := Vector2(-98.0, -17.5)
 const BACK := Vector2(0.0, 1.0)
 const SEATS: Array[Vector2] = [Vector2(-1.9, 3.4), Vector2(0.0, 3.7), Vector2(1.9, 3.4), Vector2(-2.7, 5.0), Vector2(-0.9, 5.4), Vector2(2.7, 5.0)]
 const RISE := 2.3

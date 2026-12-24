@@ -13,7 +13,7 @@ func _run() -> void:
 	await create_timer(3.0).timeout
 	var bad := 0
 	var cine: Object = (load("res://systems/cinematic.gd") as GDScript).call("shared", self)
-	for place: String in ["tide_beach", "crystal_caves", "appleloosa", "deep_everfree"]:
+	for place: String in ["tide_beach", "crystal_caves", "appleloosa", "deep_everfree", "canterlot"]:
 		var area: Object = ranch.call(place)
 		await create_timer(0.5).timeout
 		area.set("inside", true)

@@ -514,6 +514,7 @@ casino/dig_gem_9.wav|synth:make_casino_sounds.py|
 ambient/bed_deep_wood.ogg|synth:synth/wood_sfx.py|
 ambient/bed_desert.ogg|synth:synth/apple_sfx.py|
 ambient/bed_cloud.ogg|synth:synth/cloudsdale_sfx.py|
+ambient/bed_gala.ogg|synth:synth/gala_sfx.py|
 scenes/cloud/hoof_cloud_1.wav|synth:synth/cloudsdale_sfx.py|
 scenes/cloud/hoof_cloud_2.wav|synth:synth/cloudsdale_sfx.py|
 scenes/cloud/hoof_cloud_3.wav|synth:synth/cloudsdale_sfx.py|

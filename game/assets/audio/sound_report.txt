@@ -9,6 +9,7 @@ PASS  ambient/bed_dawn_chorus.ogg         dur=45.00     I=-24.3     TP=-11.7    
 PASS  ambient/bed_day_meadow.ogg          dur=45.00     I=-24.1     TP=-11.3    target=-24
 PASS  ambient/bed_deep_wood.ogg           dur=48.00     I=-28.9     TP=-11.8    target=none
 PASS  ambient/bed_desert.ogg              dur=48.00     I=-29.3     TP=-11.3    target=none
+PASS  ambient/bed_gala.ogg                dur=40.00     I=-29.5     TP=-14.9    target=none
 PASS  ambient/bed_dusk_calm.ogg           dur=45.00     I=-24.1     TP=-7.1     target=-24
 PASS  ambient/bed_lake_lap.ogg            dur=45.00     I=-24.2     TP=-1.5     target=-24
 PASS  ambient/bed_meadow_larks.ogg        dur=27.00     I=-24.2     TP=-12.3    target=-24

@@ -26,6 +26,7 @@ const ORDER: Array[Dictionary] = [
 	{"id": &"rainbow_run", "day": 9, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
 	{"id": &"crystal_caves", "day": 10, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
 	{"id": &"cloudsdale", "day": 12, "begun": ["cloud_met"], "done": "cloud_done", "after": "dash_done", "place": true, "card": "A cloud, in the west field"},
+	{"id": &"canterlot", "day": 14, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
 ]
 
 
@@ -106,4 +107,6 @@ static func new_today(story: Object, day: int, kept: Array) -> int:
 		n += int(int(story.call("get_var", key(s.id), NOT_YET)) == day)
 	for k: String in kept:
 		n += int(int(story.call("get_var", k + "_n", 0)) == 1 and int(story.call("get_var", k + "_day", -1)) == day)
+	# (The pump by Sunny Acres is nopony's turn, but it is new: world/pump.gd.)
+	n += int(int(story.call("get_var", "pump_day", NOT_YET)) == day)
 	return n + int(int(story.call("get_var", "heist_job_day", -1)) == day)

@@ -9,6 +9,8 @@ const CORNER := Vector2(-128.0, -132.0)
 const CELL := 0.5
 const W := 532
 const H := 504
+## The pump by Sunny Acres (world/pump.gd) came after the map was made: where, and how far out it goes. (x, z, metres)
+const PUMP := Vector3(-89.1, -14.35, 3.6)
 
 ## Put up since the map was made: the middle, and how far it goes (the town's water tower, the bear's tag: ursa_night.gd).
 const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3)]
@@ -45,7 +47,7 @@ static func room(x: float, z: float) -> float:
 	var j := floori((z - CORNER.y) / CELL)
 	if i < 0 or j < 0 or i >= W or j >= H:
 		return INF
-	return _room[j * W + i] * 0.1
+	return minf(_room[j * W + i] * 0.1, maxf(0.0, Vector2(x - PUMP.x, z - PUMP.y).length() - PUMP.z))
 
 
 ## Nothing drawn between the two, `wide` metres to either side.
@@ -64,10 +66,10 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 ## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room: the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
 const FIELDS: Array[Vector2] = [Vector2(-107, -11), Vector2(-113, -37), Vector2(-79, 20), Vector2(21, -106),
-	Vector2(-109, -23), Vector2(-94, -16), Vector2(48, 57), Vector2(-70, -21), Vector2(102, -95), Vector2(-24, -99),
+	Vector2(-109, -23), Vector2(-100, -16), Vector2(48, 57), Vector2(-70, -21), Vector2(102, -95), Vector2(-24, -99),
 	Vector2(83, -91), Vector2(-108, 1), Vector2(-113, 46), Vector2(-76, -2), Vector2(42, -102), Vector2(107, 30),
 	Vector2(33, 67), Vector2(76, -45), Vector2(-38, 43), Vector2(-49, 88), Vector2(-68, 57), Vector2(96, 48),
-	Vector2(26, 53), Vector2(-50, 41), Vector2(-59, -27), Vector2(-84, -22), Vector2(15, 84)]
+	Vector2(26, 53), Vector2(-50, 41), Vector2(-59, -27), Vector2(-76, -20), Vector2(15, 84)]
 
 
 ## Is there a middle with `need` metres round it, a short walk from `from`?

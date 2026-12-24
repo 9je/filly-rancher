@@ -37,7 +37,7 @@ func _run() -> void:
 	Cinematic.shared(self).skip()
 	await _wait(240)
 	_say("valley")
-	var vars := {"deep_everfree": "_deep", "tide_beach": "_beach", "crystal_caves": "_caves", "appleloosa": "_apple", "cloudsdale": "_cloud"}
+	var vars := {"deep_everfree": "_deep", "tide_beach": "_beach", "crystal_caves": "_caves", "appleloosa": "_apple", "cloudsdale": "_cloud", "canterlot": "_gala"}
 	for id: String in vars:
 		var place: Node3D = ranch.call(id)
 		await _wait(60)

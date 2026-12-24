@@ -97,4 +97,6 @@ func test_running_at_them_is_a_bad_plan() -> void:
 	var r := _play(0.0, 5.2, false, 0, 90.0)
 	var careful := _play(0.25)
 	assert_gt(r.misses, 2, "they see you coming")
-	assert_true(not r.won or r.secs > careful.secs * 1.5, "and it is slower than doing it her way")
+	# (It was 1.5 times. Both times begin with the same ten seconds or so of her showing you, and since 2026-12-24 a
+	# careful player loses none on the way home: 39 s and 28 frights against 30 s and none.)
+	assert_true(not r.won or r.secs > careful.secs * 1.25, "and it is slower than doing it her way")
