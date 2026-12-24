@@ -5,7 +5,7 @@ extends Node3D
 ## From the day after the tea, one house a day, in an open spot of the valley. The house lies on its back in
 ## the grass with a rope on its roof. Two of them pull. You take the end: E when they pull, and it comes up;
 ## out of time it slips. (It never fails, it only takes longer.) It stands, it bounces, somepony falls out of
-## the chimney. Then she takes the Sunny Acres tag off her neck and hangs it over the door, face to the wall.
+## the chimney. Then she takes the Sunny Acres tag off her neck and hangs it over the door, upside down: he frowns.
 ## They live there from then on: by their door in the daytime, a lamp on at night, and a hello every morning.
 ##
 ## heist_board.gd owns it. In the story: var homes_up ([[id, id]], in the order they were built), home_day.
@@ -21,10 +21,10 @@ const DAY_VAR := "home_day"
 const TEA := "heist_tea"
 const TEA_DAY := "heist_tea_day"
 ## Where: from data/open_ground.bytes, 5 m clear and more, and none of the fields ponies play their games in.
-const LOTS: Array[Vector2] = [Vector2(-46.0, -1.0), Vector2(-39.5, -43.5), Vector2(-93.5, 31.5), Vector2(-17.5, -28.0),
+const LOTS: Array[Vector2] = [Vector2(-46.0, -1.0), Vector2(-39.5, -43.5), Vector2(-93.5, 31.5), Vector2(50.5, -110.5),
 	Vector2(-113.0, 45.5), Vector2(-24.5, -99.0)]
-## The town's own cottages, and how far each is turned to have its door to the front (+z).
-const MODELS: Array = [[&"rnl_ogb_1_revamp", PI], [&"rnl_balcony_b_revamp", 0.0], [&"rnl_courtyard_b_revamp", 0.0]]
+## The town's own cottages, and how far each is turned to have its door to the front (+z), and where along it that is.
+const MODELS: Array = [[&"rnl_ogb_1_revamp", PI, -0.95], [&"rnl_balcony_b_revamp", 0.0, 0.0], [&"rnl_courtyard_b_revamp", 0.0, 0.0]]
 const SIZE := 0.0135
 const NAMES_SAY: Array[String] = ["Pull when we pull!", "This one's OURS.", "No windows missing. I counted."]
 const HELLO: Array[String] = ["Morning, neighbor!", "The door locks from the INSIDE!", "I slept till noon!", "It creaks. I love it.", "Nopony has a clipboard here."]
@@ -180,6 +180,9 @@ func _solid(hold: Node3D) -> void:
 func _strike() -> void:
 	if _site != null:
 		_site.queue_free()
+	for a: Variant in _crew:
+		if is_instance_valid(a):
+			a.queue_free()
 	_site = null
 	_house = null
 	_crew = []
@@ -207,7 +210,7 @@ func _lay() -> void:
 	_shown = 0.0
 	_tilt()
 	for i in _pair.size():
-		var a := StageActorScript.spawn(_site, StringName(String(_pair[i])), _on(_stand(i)))
+		var a := StageActorScript.spawn(self, StringName(String(_pair[i])), _on(_stand(i)))
 		a.face(_on(Vector3(0, 0, 30.0)))
 		a.clip(&"idle")
 		a.express(&"happy", 0.0)
@@ -292,7 +295,7 @@ func _raise() -> void:
 		{"time": 2.6, "fov": 36.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := first.face_point()
-				return {"from": f + _site.global_basis * Vector3(1.3, 0.25, 2.7), "look": f},
+				return {"from": f + _site.global_basis * Vector3(-0.7, 0.2, 2.7), "look": f},
 			"call": func() -> void:
 				first.express(&"grin")
 				board.call("_after", 0.3, func() -> void: BarkScript.pop(first, NAMES_SAY[_lot % NAMES_SAY.size()], 2.2, first.id))},
@@ -385,12 +388,13 @@ func _stands() -> void:
 	_house.scale = Vector3(1.08, 0.86, 1.08)
 	_house.create_tween().tween_property(_house, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	var w := func(v: Vector3) -> Vector3: return _site.to_global(v)
-	var door := Vector3(0, 0, size.z * 0.5)
+	var door := Vector3(MODELS[_lot % MODELS.size()][2], 0, size.z * 0.5)
 	var her := _crew[0] as StageActor
-	var tag := GameProps.make(&"home_tag")
+	var tag := _tag()
 	_site.add_child(tag)
 	tag.visible = false
-	var over := Vector3(0, 2.75, size.z * 0.5 + 0.12)
+	var door_x: float = MODELS[_lot % MODELS.size()][2]
+	var over := Vector3(door_x, 2.75, size.z * 0.5 + 0.2)
 	var cin := Cinematic.shared(get_tree())
 	for a: Variant in _crew:
 		if not is_instance_valid(a):
@@ -412,14 +416,14 @@ func _stands() -> void:
 				tag.rotation = Vector3.ZERO
 				var tw := tag.create_tween().set_parallel()
 				tw.tween_property(tag, "position", over, 0.9).set_delay(0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				tw.tween_property(tag, "rotation:y", PI, 0.5).set_delay(1.9)
+				tw.tween_property(tag, "rotation:z", PI, 0.8).set_delay(2.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				board.call("_after", 1.5, func() -> void: _snd("heist/hammer_1", -4.0))
 				board.call("_after", 2.4, func() -> void: _snd("heist/hammer_2", -4.0))},
 		{"time": 3.0, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
-				her.face(w.call(door + Vector3(1.0, 0, 9.0)))
+				her.face(w.call(door + Vector3(0.6, 0, 9.0)))
 				var f := her.face_point()
-				return {"from": f + _site.global_basis * Vector3(0.6, 0.15, 2.6), "look": f},
+				return {"from": f + _site.global_basis * Vector3(0.5, 0.15, 2.6), "look": f},
 			"call": func() -> void:
 				her.express(&"happy")
 				board.call("_after", 0.4, func() -> void: BarkScript.pop(her, "Home.", 2.0, her.id))},
@@ -432,6 +436,21 @@ func _stands() -> void:
 	var i := _lot
 	_strike()
 	_open(i, _pair)
+
+
+## Her tag, to be turned about its own middle.
+func _tag() -> Node3D:
+	var hold := Node3D.new()
+	var t := GameProps.make(&"home_tag")
+	hold.add_child(t)
+	var lo := INF
+	var hi := -INF
+	for mi: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
+		var b := mi.transform * mi.get_aabb()
+		lo = minf(lo, b.position.y)
+		hi = maxf(hi, b.end.y)
+	t.position.y = -(lo + hi) * 0.5
+	return hold
 
 
 # --- who lives there ---------------------------------------------------------------------------------------------
@@ -468,10 +487,10 @@ func _open(i: int, ids: Array) -> void:
 	var size: Vector3 = house.get_meta(&"size")
 	house.position.z = -size.z * 0.5
 	_solid(house)
-	var tag := GameProps.make(&"home_tag")
+	var tag := _tag()
 	node.add_child(tag)
-	tag.position = Vector3(0, 2.75, size.z * 0.5 + 0.12)
-	tag.rotation.y = PI
+	tag.position = Vector3(MODELS[i % MODELS.size()][2], 2.75, size.z * 0.5 + 0.2)
+	tag.rotation.z = PI
 	for k in ids.size():
 		var pot := GameProps.make(&"flower_pot")
 		node.add_child(pot)
@@ -493,7 +512,7 @@ func _out(i: int, ids: Array) -> void:
 	var h: Dictionary = _homes[i]
 	var node := h.node as Node3D
 	for k in ids.size():
-		var a := StageActorScript.spawn(node, StringName(String(ids[k])), _g(node.to_global(Vector3(-2.3 if k == 0 else 2.0, 0, float(h.deep) * 0.5 + 1.6 + 0.5 * k))))
+		var a := StageActorScript.spawn(self, StringName(String(ids[k])), _g(node.to_global(Vector3(-2.3 if k == 0 else 2.0, 0, float(h.deep) * 0.5 + 1.6 + 0.5 * k))))
 		a.face(node.to_global(Vector3(0, 0, 14.0)))
 		a.clip(&"idle" if (_day + k) % 2 == 0 else &"sit")
 		a.express(&"happy", 0.0)
