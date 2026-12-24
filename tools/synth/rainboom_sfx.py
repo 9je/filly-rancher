@@ -154,7 +154,7 @@ for i, m in enumerate((62, 66, 69, 74, 78, 81, 86, 90, 93)):
     put(x, sum(np.sin(2 * np.pi * hz(m) * h * d * (1 + c)) / h ** 1.7 for h in range(1, 5) for c in (-.0022, .0024)) * v, .14 + .06 * i, .1)
 for i in range(70):
     put(x, bell(hz(rng.choice([86, 90, 93, 98, 102, 105])), .7, .5), .3 + 4.0 * rng.random() ** 1.4, .07 * rng.random())
-save("boom", room(x, 3.0, .42, 5200), .96, 1.2, True)
+save("boom", room(x, 3.0, .42, 5200), .85, 1.2, True)
 # The same, from the ground, a long way under it.
 t = T(4.0)
 save("boom_far", room(filt(sweep(32 + 50 * np.exp(-t * 4)) * np.exp(-t * 1.3) + np.tanh(filt(noise(4.0), 140) * 7) * np.exp(-t * 1.7), 380), 2.2, .5, 700), .85, .8, True)
@@ -163,7 +163,7 @@ for k, m in enumerate((74, 78, 81, 86)):
     for i, a in enumerate((0, 7, 12)):
         put(x, bell(hz(m + a), 1.1), .045 * i, .8)
     put(x, filt(noise(.25), [400, 2600], "band") * np.exp(-T(.25) * 16), 0, .5)
-    save("catch_%d" % (k + 1), room(x, .9, .3, 7000), .7)
+    save("catch_%d" % (k + 1), room(x, .9, .3, 7000), .58)
 t = T(2.6)
 g = np.exp(-((t - 1.0) / .5) ** 2)
 save("pull_up", room(filt(noise(2.6), [70, 700], "band") * g * 2 + filt(noise(2.6), [900, 4200], "band") * g ** 2 * .8 + .7 * sweep(70 + 170 * np.clip((t - .7) / 1.2, 0, 1)) * g, 1.0, .25), .85)
@@ -175,7 +175,7 @@ for i in range(64):
     put(x, bell(hz((62, 66, 69, 71, 74, 78, 81, 83, 86, 90)[int(i / 64 * 9.9)] + 12), 1.3, .6), 3.0 * i / 64, .3)
 t = T(4.0)
 put(x, filt(noise(4.0), [300, 1800], "band") * np.sin(np.pi * t / 4.0) ** 2, 0, .35)
-save("color_out", room(x, 1.8, .4, 7000), .6, .5)
+save("color_out", room(x, 1.8, .4, 7000), .56, .5)
 
 # --- the crowd ------------------------------------------------------------------------------------------------------------
 

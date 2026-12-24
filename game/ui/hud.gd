@@ -2077,6 +2077,9 @@ func _build_prompt_card() -> void:
 
 
 func set_prompt(text: String) -> void:
+	# Eyes on the stars: a keycap lay over the one you were after (Twilight's game, 2026-12-24).
+	if not text.is_empty() and is_inside_tree() and get_tree().get_first_node_in_group(&"sky_games") != null:
+		text = ""
 	if _prompt == null:
 		return
 	var changed := _prompt.text != text

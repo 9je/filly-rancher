@@ -23,9 +23,13 @@ var at := Vector2.INF
 var slope := false
 var dist := 10.0
 var bot := false
+## A film instead (scratchpad/look.sh): a picture every so many seconds of the game's own time till she is won.
+var frames := ""
+var every := 0.5
 var day := 2
 var ts: Array[float] = [0.5, 1.5, 3.0, 6.0, 10.0]
 var ranch: Node
+const FLAGS := []
 var player: Node3D
 
 
@@ -54,6 +58,8 @@ func _initialize() -> void:
 			"slope": slope = true
 			"dist": dist = float(v)
 			"bot": bot = true
+			"frames": frames = v
+			"every": every = float(v)
 			"day": day = int(v)
 			"ts":
 				ts.clear()
@@ -129,6 +135,10 @@ func _run() -> void:
 		story.call("set_flag", "arrival_flyover")
 		# Not the first pony: the ring tutorial and the easy first game are past.
 		story.call("set_var", "catches", 1)
+		if frames != "":
+			# (Well into the story: nopony's own scene in the way.)
+			for f: String in FLAGS:
+				story.call("set_flag", f)
 	for i in 10:
 		await process_frame
 	for c in root.get_children():
@@ -217,15 +227,43 @@ func _run() -> void:
 	_skip_scenes()
 	var t0 := Time.get_ticks_msec()
 	var left := ts.duplicate()
-	var last := Time.get_ticks_msec()
+	var last := t0
+	var filmed := 0
+	var ticks := 0
+	var since_won := 0
+	if frames != "":
+		left = [INF]
+		for i in 240:
+			await process_frame
+			_skip_scenes()
 	while not left.is_empty():
 		await process_frame
 		var now := Time.get_ticks_msec()
+		if frames != "":
+			ticks += 1
+			now = t0 + int(ticks * 1000.0 / 60.0)
+			if ticks % maxi(int(every * 60.0), 1) == 0:
+				root.get_texture().get_image().save_jpg(frames.path_join("f_%04d.jpg" % filmed), 0.9)
+				filmed += 1
+			# (A scene of the story's may have sent it away: it is waited for again.)
+			if not is_instance_valid(game) and since_won == 0:
+				var again: Dictionary = enc.get("_games")
+				if is_instance_valid(pony) and again.has(pony.get_instance_id()):
+					game = again[pony.get_instance_id()]
+			since_won += int(since_won > 0 or (is_instance_valid(game) and bool(game.get(&"won"))))
+			if since_won > 150 or ticks > 60 * 70:
+				print("WORLDSHOT_DONE lost ", game.get(&"_lost_t") if is_instance_valid(game) else -1.0, " misses=", game.get(&"misses") if is_instance_valid(game) else -1)
+				break
 		var dt := (now - last) / 1000.0
 		last = now
 		var el := (now - t0) / 1000.0
 		if Engine.get_process_frames() % 15 == 0:
 			_skip_scenes()
+		if frames != "" and is_instance_valid(game) and bool(game.call("waiting")) and is_instance_valid(pony):
+			# (Over to her, as you would.)
+			var over: Vector3 = (pony.global_position - player.global_position) * Vector3(1, 0, 1)
+			if over.length() > 3.5:
+				player.global_position = _ground(player.global_position + over.limit_length(5.0 * dt)) + Vector3(0, 0.05, 0)
 		if bot and is_instance_valid(game) and StringName(game.get(&"phase")) == &"play":
 			var b: Dictionary = game.call("bot", true)
 			var go: Vector3 = b.get("to", Vector3.INF)

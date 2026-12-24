@@ -69,6 +69,8 @@ var _cues: Node3D
 var _bear: Bear
 var _bear_asked := false
 var _bear_file: Resource
+var _major_asked := false
+var _major_file: Resource
 var _mother: Bear
 var _tank: Node3D
 var _carry := false
@@ -218,6 +220,12 @@ func tick(phase: int, day: int) -> void:
 ## Long before she is wanted: read on another thread, once, and kept.
 func _read_bear() -> void:
 	if _bear_file != null:
+		if _major_file != null:
+			return
+		if not _major_asked:
+			_major_asked = ReaderScript.ask(Bear.MAJOR) == OK
+		elif ReaderScript.status(Bear.MAJOR) == ResourceLoader.THREAD_LOAD_LOADED:
+			_major_file = ReaderScript.take(Bear.MAJOR)
 		return
 	if not _bear_asked:
 		_bear_asked = ReaderScript.ask(Bear.MODEL) == OK
@@ -781,7 +789,7 @@ func _going_home() -> Array:
 
 func _mother_comes() -> void:
 	if not is_instance_valid(_mother):
-		_mother = Bear.make(110.0)
+		_mother = Bear.make(110.0, true)
 		_mother.ground = ground_fn
 		add_child(_mother)
 		_mother.scale = Vector3.ONE * MOTHER
@@ -871,7 +879,7 @@ func _ridge() -> void:
 ## The two of them along the hills, far off. Nopony points at it.
 func _riding(delta: float) -> void:
 	if not is_instance_valid(_mother):
-		_mother = Bear.make(110.0)
+		_mother = Bear.make(110.0, true)
 		_mother.ground = ground_fn
 		_mother.picky = false
 		add_child(_mother)

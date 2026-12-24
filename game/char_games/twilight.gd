@@ -3,10 +3,13 @@ extends "res://char_games/char_game.gd"
 ## Dipper: three stars light up in turn and a line joins them. Then aim the camera at each, in her
 ## order. Halfway a shooting star comes over: keep your eyes on it all the way, and where it stops it
 ## is the next star of the picture. Then the bowl, quicker, and the whole Dipper shines and pours.
+## Then the Little Bear itself gets up out of them, its tail the handle, and looks at you; and if you never once missed,
+## its mother comes up behind it (owner, 2026-12-24: "are we going to bring the ursa bears into the twilight game").
 ## By day she sits reading by the telescope: the stars come out at dusk.
 ## (2026-12-22: it was the three stars and no more, five seconds.)
 
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
+const Bear := preload("res://world/ursa_bear.gd")
 const AIM_DEG := 6.5
 const AIM_LIFT := 7.0
 ## The stars stand this far from her, this high (radians above the horizon) at least.
@@ -79,8 +82,29 @@ func _process_game(delta: float, dist: float) -> void:
 			say("Stars come out at dusk!")
 		return
 	pony.set(&"scene_pose", &"")
+	_read_bears()
 	# (Her show waits till you have come over to her: from back there a house stood in it.)
-	super(delta, dist if _show_live or flat(player.global_position, _desk) < 5.5 else INF)
+	if not _show_live:
+		_go_to_desk(delta)
+	super(delta, dist if _show_live or _lost_t > LOST or flat(player.global_position, _desk) < 5.5 else INF)
+
+
+## Something in her way after all: she sets off again; and after so long she shows you from where she is.
+const LOST := 12.0
+var _lost_t := 0.0
+var _again_t := 0.0
+
+
+func _go_to_desk(delta: float) -> void:
+	if flat(pony.global_position, _desk) < 2.0:
+		_lost_t = 0.0
+		return
+	_lost_t += delta
+	_again_t += delta
+	if _again_t > 1.5 and not (pony.has_method("is_dashing") and pony.call("is_dashing")):
+		_again_t = 0.0
+		_road_next = 0.0
+		pony_to(_desk, 3.5)
 
 
 var _desk := Vector3.ZERO
@@ -97,6 +121,7 @@ var _spot_most := -INF
 func _open_sky(c: Vector3) -> bool:
 	if _spots.is_empty():
 		_desk = c
+		_find_lamps(c)
 		_spots.append(c)
 		for r: float in [6.0, 10.0, 14.0]:
 			for k in 8:
@@ -121,6 +146,9 @@ func _open_sky(c: Vector3) -> bool:
 				n += open[(j + o) % 12]
 			wide = maxf(wide, n)
 		wide -= 0.12 * flat(p, c)
+		# Not under a street lamp: it is in the picture whichever way you look.
+		for h in _lamps:
+			wide -= 3.0 * maxf(1.0 - flat(h, p) / 8.0, 0.0)
 		if wide > _spot_most:
 			_spot_most = wide
 			_desk = p
@@ -197,11 +225,39 @@ func _try_bearing(eye: Vector3, c: Vector3, k: int, lift: float) -> void:
 	for x: float in [-0.95, -0.7, -0.35, 0.0, 0.35, 0.7, 0.95]:
 		for y: float in [-0.48, -0.38, -0.25, -0.12, 0.3]:
 			v += 1.0 if _sky_clear(cam, _in_sky(eye, d, x, lift + y), 0.0) else 0.0
+	v -= _lamps_before(you, d)
 	if v > _plan_most:
 		_plan_most = v
 		_plan_best = pts
 		_bearing = d
 		_lifted = lift
+
+
+## A lamppost is too thin for the lines above to meet, and stood right through the picture: what those between you and
+## the stars cost that way.
+func _lamps_before(from: Vector3, d: Vector3) -> float:
+	var cost := 0.0
+	for h in _lamps:
+		var to := (h - from) * Vector3(1, 0, 1)
+		var off := d.signed_angle_to(to, Vector3.DOWN)
+		# (You stand a few steps from her, either side: the nearer the lamp, the more that moves it.)
+		var give := atan(3.5 / maxf(to.length(), 1.0))
+		if to.length() < 22.0 and off > -0.6 - give and off < 0.55 + give:
+			cost += 5.0 + 14.0 * (1.0 - minf(to.length() / 22.0, 1.0))
+	return cost
+
+
+var _lamps: Array[Vector3] = []
+
+
+func _find_lamps(c: Vector3) -> void:
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	var lights := scene.get_node_or_null(^"NightLights") if scene != null else null
+	if lights == null or lights.get("_street_heads") == null:
+		return
+	for h: Vector3 in lights.get("_street_heads"):
+		if flat(h, c) < 36.0:
+			_lamps.append(h)
 
 
 ## The seven along bearing `d` from `eye`.
@@ -336,7 +392,7 @@ func start_play() -> void:
 func step(delta: float, _dist: float) -> void:
 	# Looking up from under your own chin, your head was half the sky.
 	var cam := get_viewport().get_camera_3d()
-	var up := cam != null and -cam.global_basis.z.y > 0.12 and _pour < 1.0
+	var up := cam != null and -cam.global_basis.z.y > 0.12 and (_pour < 1.0 or minor != null)
 	_faint = move_toward(_faint, 1.0 if up else 0.0, delta / 0.3)
 	_fade_you(_faint)
 	_show_eyepiece()
@@ -459,9 +515,105 @@ func _pouring(delta: float) -> void:
 		tw.tween_property(g, "global_position", to, 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.parallel().tween_property(g, "scale", Vector3.ONE * 0.12, 0.8)
 		tw.tween_callback(g.queue_free)
-	if _pour >= 1.5:
+	if _files.has(Bear.MODEL):
+		_bears(delta)
+	# (Said while they are up there: at the end it lay over her "You did it!")
+	if _since(4.4 if _files.has(Bear.MODEL) else 0.6, delta):
 		say("Ursa Minor! You're a natural!")
+	if _pour >= (6.2 if minor != null else 1.5):
 		win()
+		for b: Node3D in [minor, major]:
+			if b != null:
+				b.create_tween().tween_method(_there.bind(b), 1.0, 0.0, 1.4)
+
+
+# --- the bears in it ------------------------------------------------------------------------
+
+var minor: Node3D
+var major: Node3D
+var _asked: Array[String] = []
+var _files := {}
+
+
+const HEARD := "res://assets/audio/scenes/ursa/%s.wav"
+
+
+func _heard(what: String, db: float, pitch := 1.0) -> void:
+	if not _files.has(HEARD % what):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = _files[HEARD % what]
+	a.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
+	a.volume_db = db
+	a.pitch_scale = pitch
+	add_child(a)
+	a.finished.connect(a.queue_free)
+	a.play()
+
+
+## Both of them, off the disk while you look for stars. (Not in yet: the stars pour, and that is all.)
+func _read_bears() -> void:
+	for path: String in [Bear.MODEL, Bear.MAJOR, HEARD % "stars", HEARD % "huff", HEARD % "roar", HEARD % "mother"]:
+		if _files.has(path):
+			continue
+		if not path in _asked:
+			if ReaderScript.ask(path) == OK:
+				_asked.append(path)
+		elif ReaderScript.status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			_files[path] = ReaderScript.take(path)
+
+
+## One made of the sky, standing in it: its middle at `round`, `up`, so far off and so big, its head to the right.
+func _sky_bear(big: bool, round: float, up: float, far: float, size: float, turn: float) -> Node3D:
+	var b: Node3D = Bear.make(110.0 if big else 80.0, big)
+	add_child(b)
+	b.scale = Vector3.ONE * size
+	var at := _eye + (_in_sky(_eye, _bearing, round, _lifted + up) - _eye) * (far / STAR_DIST) - Vector3(0, 5.3 * size, 0)
+	b.set("ground", func(_x: float, _z: float) -> float: return at.y)
+	b.set("picky", false)
+	var right := _bearing.cross(Vector3.UP).rotated(Vector3.UP, turn)
+	b.call("stand_at", at, atan2(right.x, right.z), &"stand")
+	_there(0.0, b)
+	return b
+
+
+func _there(k: float, b: Node3D) -> void:
+	(b.get("mat") as ShaderMaterial).set_shader_parameter(&"here", k)
+	# (Not her teeth and claws by themselves.)
+	b.visible = k > 0.3
+
+
+func _bears(delta: float) -> void:
+	if minor == null and _pour > 0.7:
+		# Its tail begins where the handle meets the bowl.
+		minor = _sky_bear(false, 0.28, 0.04, 86.0, 3.1, -0.75)
+		_heard("stars", -8.0)
+	if major == null and minor != null and misses == 0 and _pour > 3.2 and _files.has(Bear.MAJOR):
+		major = _sky_bear(true, 0.02, 0.17, 150.0, 7.4, -0.6)
+	if minor != null:
+		if _since(1.0, delta):
+			_heard("huff", -8.0)
+		if _since(2.6, delta):
+			_heard("roar", -12.0, 1.25)
+		_there(smoothstep(0.7, 1.7, _pour), minor)
+		var up := _pour > 2.3 and _pour < 4.0
+		minor.set("pose", &"low" if up else &"stand")
+		minor.set("jaw", 1.0 if _pour > 2.6 and _pour < 3.6 else 0.0)
+		minor.set("lids", 0.0 if _pour < 4.2 else 0.35)
+		minor.call("look_to", player.global_position if major == null or _pour < 4.2 or _pour > 5.2 else major.call("brow"))
+		minor.call("act", delta)
+	if major != null:
+		if _since(3.6, delta):
+			_heard("mother", -12.0)
+			pony_act(&"startle")
+		_there(smoothstep(3.2, 4.4, _pour), major)
+		major.set("lids", 0.4)
+		major.call("look_to", minor.call("brow") if _pour < 5.2 else player.global_position)
+		major.call("act", delta)
+
+
+func _since(t: float, delta: float) -> bool:
+	return _pour >= t and _pour - delta < t
 
 
 ## Back to the first star of the bit you were on: what you have drawn stays drawn.

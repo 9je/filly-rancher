@@ -1,17 +1,17 @@
-// THE URSA (world/ursa_bear.gd): the night sky in the shape of a bear. Drawn SOLID: she looks see-through because
-// what you see in her is a sky far behind her (the stars go by where you look, not by where she stands), with a
-// soft rim where it bends round. Nothing to sort, no screen to read.
+// THE URSAS (world/ursa_bear.gd), as the show draws them ("Boast Busters"): a night sky you can nearly see through, in the
+// shape of a bear, and a glowing line all round it and in every fold. Drawn SOLID: what you see in her is a sky far
+// behind her (the stars go by where you look, not by where she stands). Nothing to sort, no screen to read.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
-uniform vec3 low : source_color = vec3(0.50, 0.33, 0.86);
-uniform vec3 mid : source_color = vec3(0.25, 0.23, 0.70);
-uniform vec3 high : source_color = vec3(0.13, 0.15, 0.50);
-uniform vec3 rim_color : source_color = vec3(0.68, 0.74, 1.0);
-uniform vec3 star_color : source_color = vec3(1.0, 0.97, 0.84);
-uniform float rim = 0.75;
+uniform vec3 low : source_color = vec3(0.10, 0.18, 0.42);
+uniform vec3 mid : source_color = vec3(0.15, 0.30, 0.74);
+uniform vec3 high : source_color = vec3(0.20, 0.40, 0.90);
+uniform vec3 rim_color : source_color = vec3(0.32, 0.68, 1.0);
+uniform vec3 star_color : source_color = vec3(0.72, 0.88, 1.0);
+uniform float rim = 1.0;
 // How bright the stars in her are; how many to the turn of the sky (more the farther off she is seen).
-uniform float shine = 1.7;
+uniform float shine = 1.0;
 uniform float grain = 62.0;
 // Falling asleep, she dims.
 uniform float dim : hint_range(0.0, 1.0) = 0.0;
@@ -24,21 +24,17 @@ float hash(vec2 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
-// Round stars and the glint of a cross, one to a square of the sky at most.
+// Small soft round stars, one to a square of the sky at most.
 float sky(vec2 at, float seed, float few, float big, float w) {
 	vec2 c = floor(at);
 	float h = hash(c + seed);
 	if (h < few) {
 		return 0.0;
 	}
-	vec2 p = fract(at) - 0.5 - (vec2(hash(c + seed + 7.1), hash(c + seed + 3.7)) - 0.5) * 0.55;
-	float r = big * (0.55 + 0.45 * hash(c + seed + 1.3));
-	float d = length(p);
-	float s = 1.0 - smoothstep(max(r - w, 0.0), r + w, d);
-	float ray = (1.0 - smoothstep(0.0, r * 3.2, abs(p.x))) * (1.0 - smoothstep(0.0, r * 0.5 + w, abs(p.y)));
-	ray += (1.0 - smoothstep(0.0, r * 3.2, abs(p.y))) * (1.0 - smoothstep(0.0, r * 0.5 + w, abs(p.x)));
-	float wink = 0.72 + 0.28 * sin(TIME * (1.0 + 2.2 * h) + h * 60.0);
-	return (s + ray * 0.6) * wink;
+	vec2 p = fract(at) - 0.5 - (vec2(hash(c + seed + 7.1), hash(c + seed + 3.7)) - 0.5) * 0.7;
+	float r = big * (0.45 + 0.55 * hash(c + seed + 1.3));
+	float wink = 0.65 + 0.35 * sin(TIME * (0.8 + 1.6 * h) + h * 60.0);
+	return (1.0 - smoothstep(max(r * 0.4 - w, 0.0), r + w, length(p))) * wink;
 }
 
 void fragment() {
@@ -50,16 +46,16 @@ void fragment() {
 	float turn = atan(d.z, d.x) / TAU;
 	float w = max(min(fwidth(turn), fwidth(fract(turn + 1.0))) * grain, fwidth(at.y));
 	float up = COLOR.g;
-	vec3 body = mix(mix(low, mid, smoothstep(0.02, 0.45, up)), high, smoothstep(0.42, 0.95, up));
-	// A milky way through her, very soft.
-	float way = sin(at.x * 0.35 + at.y * 0.62 + sin(at.y * 0.27) * 1.4);
-	body += vec3(0.10, 0.07, 0.17) * smoothstep(0.35, 1.0, way);
-	body *= 0.66 + 0.34 * COLOR.r;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
-	float stars = sky(at, 0.0, 0.62, 0.10, w) + 0.75 * sky(at * 2.3 + 11.0, 19.0, 0.55, 0.10, w * 2.3);
-	body = mix(body, rim_color, edge * rim);
+	vec3 body = mix(mix(low, mid, smoothstep(0.0, 0.42, up)), high, smoothstep(0.42, 0.95, up));
+	float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	// The line, and the glow it throws inward; and in her folds, where one part of her meets another.
+	float fold = smoothstep(0.62, 0.40, COLOR.r) * 0.55;
+	float line = max(smoothstep(0.66, 0.80, away), fold);
+	float glow = pow(away, 2.6) * 0.75;
+	float stars = 0.6 * sky(at * 1.6, 0.0, 0.52, 0.10, w * 1.6) + 0.45 * sky(at * 3.1 + 11.0, 19.0, 0.50, 0.11, w * 3.1);
+	body = mix(body, rim_color, clamp(max(line, glow) * rim, 0.0, 1.0));
 	body *= 1.0 - 0.34 * dim;
-	ALBEDO = body + star_color * stars * shine * (1.0 - 0.55 * dim) * (1.0 - edge * 0.7);
+	ALBEDO = (body + star_color * stars * shine * (1.0 - 0.55 * dim) * (1.0 - line)) * 1.12;
 	if (here < 0.999) {
 		float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		if (n > here && stars < 0.35) {

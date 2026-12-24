@@ -12,7 +12,7 @@ func _some() -> Node3D:
 
 func test_one_surface_and_light_enough_for_a_thousand() -> void:
 	var m := Sprites.one_mesh()
-	assert_eq(m.get_surface_count(), 1)
+	assert_eq(m.get_surface_count(), 2, "the ball and its wings")
 	var tris := m.surface_get_array_index_len(0) / 3
 	gut.p("triangles %d" % tris)
 	assert_lt(tris, 420)

@@ -46,8 +46,8 @@ def _():
     p = Part("Whistle", sharp=44)
     ring = [(math.sin(a) * .27, .07 - .1 * math.cos(a) , -.24 + math.cos(a) * .27) for a in [math.tau * i / 20 for i in range(20)]]
     p.tube("red", ring, .016, 6, 2, close=True)
-    p.lathe("steel", [(0, -.035), (.055, -.035), (.06, -.025), (.06, .025), (.055, .035), (0, .035)], 18, M=xf((0, -.1, .05), (0, 0, 90)))
-    p.box("steel", (.05, .04, .1), (0, -.065, .1), bevel=.01)
+    p.lathe("red", [(0, -.035), (.055, -.035), (.06, -.025), (.06, .025), (.055, .035), (0, .035)], 18, M=xf((0, -.1, .05), (0, 0, 90)))
+    p.box("red", (.05, .04, .1), (0, -.065, .1), bevel=.01)
     p.tube("red", [(0, -.03, .03), (0, -.055, .045)], .014, 6, 1)
     return [p]
 
@@ -86,4 +86,21 @@ def _():
     lip = [(math.cos(t) * .42, -.06 + math.sin(t) * .46) for t in [-math.pi * k / 12 for k in range(13)]]
     p.plate("black", lip, .03, bevel=.004, M=M @ xf((0, 0, .15)))
     p.tube("gold_d", [M @ Vector((x, y, .165)) for x, y in lip] + [M @ Vector((lip[0][0], lip[0][1], .165))], .04, 7, 1)
+    return [p]
+
+
+@model("hf_cap")
+def _():
+    """Coach Dash's cap, from the show's pictures (Hurricane Fluttershy): a dark blue crown with a white front, a button,
+    and a long white peak. Origin where it sits on the head, its peak toward +z. .5 across."""
+    p = Part("Cap", sharp=50)
+    p.lathe("night_d", [(0, .185), (.09, .175), (.17, .135), (.225, .06), (.24, -.02), (.232, -.03), (0, -.02)], 26)
+    p.ball("white", (.03, .016, .03), (0, .19, 0), seg=10, rings=5)
+    # The white of its front, a shell over the crown.
+    p.ball("white", (.17, .125, .06), (0, .045, .185), seg=16, rings=9, rot=(-24, 0, 0))
+    out = []
+    for i in range(15):
+        a = math.pi * i / 14
+        out.append((math.cos(a) * .215, .10 + math.sin(a) * .25))
+    p.plate("white", out, .018, (0, -.012, .06), (90, 0, 0), bevel=.005)
     return [p]

@@ -12,6 +12,8 @@ signal landed(paw: int, at: Vector3, force: float)
 
 const OpenGround := preload("res://world/open_ground.gd")
 const MODEL := "res://assets/models/ursa/ursa_minor.glb"
+## Her mother: the same bones.
+const MAJOR := "res://assets/models/ursa/ursa_major.glb"
 const SHADER := preload("res://shaders/ursa.gdshader")
 enum { FL, FR, BL, BR }
 const LIMBS: Array = [["ArmAL", "ArmBL", "HandL", "Chest"], ["ArmAR", "ArmBR", "HandR", "Chest"],
@@ -94,14 +96,15 @@ var _hold := 0.0
 static var _flat: Dictionary = {}
 
 
-static func make(stars := 62.0) -> Node3D:
+static func make(stars := 62.0, major := false) -> Node3D:
 	var b: Node3D = (load("res://world/ursa_bear.gd") as GDScript).new()
-	b.call("_build", stars)
+	b.call("_build", stars, major)
 	return b
 
 
 static func _flat_of(id: String, c: Color, glows: float) -> StandardMaterial3D:
-	if not _flat.has(id):
+	var key := id + c.to_html()
+	if not _flat.has(key):
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = c
@@ -109,18 +112,21 @@ static func _flat_of(id: String, c: Color, glows: float) -> StandardMaterial3D:
 			m.emission_enabled = true
 			m.emission = c
 			m.emission_energy_multiplier = glows
-		_flat[id] = m
-	return _flat[id]
+		_flat[key] = m
+	return _flat[key]
 
 
-func _build(stars: float) -> void:
+func _build(stars: float, major := false) -> void:
 	name = "Ursa"
-	var n := (load(MODEL) as PackedScene).instantiate() as Node3D
+	var n := (load(MAJOR if major else MODEL) as PackedScene).instantiate() as Node3D
 	add_child(n)
 	_sk = n.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	mat = ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"grain", stars)
+	if major:
+		for c: Array in [[&"low", "2a1238"], [&"mid", "42205a"], [&"high", "553072"], [&"rim_color", "b45ad6"], [&"star_color", "f3c8ff"]]:
+			mat.set_shader_parameter(c[0], Color(String(c[1])))
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.extra_cull_margin = 8.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -130,7 +136,7 @@ func _build(stars: float) -> void:
 			if id.begins_with("m_ursa"):
 				mi.set_surface_override_material(i, mat)
 			else:
-				mi.set_surface_override_material(i, _flat_of(id, src.albedo_color, 1.6 if id == "m_star" else 0.0))
+				mi.set_surface_override_material(i, _flat_of(id, src.albedo_color, 1.6 if id == "m_star" or id == "m_burst" else 0.0))
 	for i in _sk.get_bone_count():
 		_rest.append(_sk.get_bone_global_rest(i))
 		_bone[_sk.get_bone_name(i)] = i
@@ -142,7 +148,7 @@ func _build(stars: float) -> void:
 ## A night light of her own, on the grass round her.
 func light_up(energy := 1.6, reach := 17.0) -> void:
 	glow = OmniLight3D.new()
-	glow.light_color = Color(0.62, 0.6, 1.0)
+	glow.light_color = Color(0.42, 0.66, 1.0)
 	glow.light_energy = energy
 	glow.omni_range = reach
 	glow.omni_attenuation = 1.1

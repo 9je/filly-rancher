@@ -582,7 +582,7 @@ func _after() -> Array:
 				say(dash, "best", "Best! Day! EVER!")})
 	else:
 		# Nopony to put it on.
-		shots.append({"time": 3.0, "fov": 40.0, "from": here() + Vector3(1.6, 4.6, 2.2), "to": here() + Vector3(1.3, 4.4, 1.6), "look": _crown_at(), "call": func() -> void:
+		shots.append({"time": 3.0, "fov": 40.0, "from": _crown_at() + Vector3(1.7, 0.75, 2.3), "to": _crown_at() + Vector3(1.4, 0.6, 1.8), "look": _crown_at() + Vector3(0, -0.05, 0), "call": func() -> void:
 			var c := GameProps.make(&"rb_crown")
 			play.get("fall").get_parent().add_child(c)
 			c.global_position = _crown_at()})

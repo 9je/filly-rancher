@@ -1397,6 +1397,9 @@ func _process_game(delta: float, dist: float) -> void:
 		ride_lost()
 	_wear_mood(delta)
 	if phase == &"show" and not _show_live:
+		# On her way to her spot she goes round the houses, waited for or not. (She stopped at the first corner for good,
+		# and Twilight's telescope stood round it: her game never began. 2026-12-24.)
+		_road_on()
 		# Nor through a house (the town is all corners): she waits till you can see her, or a
 		# few seconds if something will not get out of the way.
 		var hidden := false
@@ -1509,6 +1512,11 @@ func _sky(on: bool) -> void:
 	if r != null and is_instance_valid(r) and r.has_method("set_sky_look"):
 		r.call("set_sky_look", on)
 		_sky_on = on
+		# (Nothing on the ground is offered in the middle of the sky: hud.gd set_prompt.)
+		if on:
+			add_to_group(&"sky_games")
+		elif is_in_group(&"sky_games"):
+			remove_from_group(&"sky_games")
 
 
 func _exit_tree() -> void:

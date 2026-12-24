@@ -69,7 +69,7 @@ for k in range(16):
     c = int((.05 + .5 * rng.random() ** 1.6) * R)
     s = filt(rng.standard_normal(1600), [700, 3800], "band") * np.exp(-np.arange(1600) / 260)
     x[c:c + 1600] += s * .10 * rng.random()
-save("slam", room(x, 1.2, .35, 900), .95)
+save("slam", room(x, 1.2, .35, 900), .85)
 save("far_step", room(filt(thud(1.2, 70, 32, 9, 160), 160), 1.4, .6, 300), .8)
 
 # Cups on a shelf, a lid, a window.
@@ -109,7 +109,7 @@ def shape(x, a, r):
 
 AH, OO, EH, MM, AW = (640, 1080, 2300), (330, 760, 2100), (520, 1500, 2400), (240, 900, 2000), (540, 860, 2200)
 # Hello: a roar, for somepony who does not know her. It goes up at the end like a question.
-save("roar", room(shape(voice(2.3, [(0, 78), (.35, 128), (1.2, 112), (1.7, 105), (2.3, 170)], [(0, MM), (.35, AH), (1.5, AW), (2.3, OO)], .5, .14), .12, .35), 1.6, .4, 1800), .92)
+save("roar", room(shape(voice(2.3, [(0, 78), (.35, 128), (1.2, 112), (1.7, 105), (2.3, 170)], [(0, MM), (.35, AH), (1.5, AW), (2.3, OO)], .5, .14), .12, .35), 1.6, .4, 1800), .83)
 save("huff", shape(filt(noise(.75), [120, 900], "band") * np.sin(np.pi * np.minimum(1, T(.75) / .75)) ** 1.5 + .1 * voice(.75, [(0, 90), (.75, 70)], [(0, OO), (.75, MM)]), .06, .3), .6)
 # Two sniffs, wet.
 x = np.zeros(int(1.0 * R))

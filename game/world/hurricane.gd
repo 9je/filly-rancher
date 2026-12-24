@@ -70,6 +70,9 @@ const LEAD_AT := Vector2(3.4, 3.0)
 enum { CLOSED, LAYING, WAIT, BUSY, HOME }
 enum { NONE, RISE, RING, FALL, PUSH, UP }
 
+## Where they sit on the show heads. (The goggles are pushed up on her brow till she flies.)
+static var CAP := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 2.03, -0.52)) * Transform3D(Basis(Vector3.RIGHT, 0.12).scaled(Vector3.ONE * 1.18), Vector3.ZERO)
+static var GOGGLES := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.80, -0.52)) * Transform3D(Basis(Vector3.RIGHT, -0.42), Vector3.ZERO)
 var ranch: Node3D
 var player: CharacterBody3D
 var ground_fn: Callable
@@ -329,9 +332,14 @@ func _call_one(id: StringName) -> bool:
 		lead = a
 		var w := GameProps.make(&"hf_whistle")
 		PlayScript.pin(a, w, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.98, -0.42)), ["Neck", "DEF_Neck", "Spine2", "Chest"])
+		if id == &"rainbowdash":
+			# Coach's cap, as in the show.
+			PlayScript.pin(a, GameProps.make(&"hf_cap"), CAP, ["Head", "DEF_Head"])
 		a.express(&"cocky", 0.0)
 	elif (c.back as Array).has(id):
 		back = a
+		if id == &"fluttershy":
+			PlayScript.pin(a, GameProps.make(&"rb_goggles"), GOGGLES, ["Head", "DEF_Head"])
 		a.express(&"worried", 0.0)
 		a.clip(&"sit")
 	else:
