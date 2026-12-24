@@ -20,6 +20,7 @@ const GROUP := &"pony_life"
 const LOW: Array[StringName] = [&"sit", &"lie", &"sleep", &"cower"]
 const GAITS: Array[StringName] = [&"walk", &"trot", &"gallop"]
 const EARSHOT := 11.0
+const SEEN := 22.0
 ## How far she turns her head of her own accord, and the widest she would bother to.
 const HEAD_YAW := 0.42
 const HEAD_PITCH := 0.2
@@ -70,6 +71,7 @@ var _eyes_mine := false
 var _nod := 0.0
 var _nod_v := 0.0
 var _went := false
+var _drift := 0.0
 var _slow := 0.0
 var _set_rate := false
 var _stepping := false
@@ -157,6 +159,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	if dt <= 0.0:
 		return
 	_t += dt * _rate
+	# In play, about the valley: only near enough to be seen (a tenth of a millisecond each, and there are twenty).
+	if not Cinematic.is_playing():
+		var eye := get_viewport().get_camera_3d()
+		if eye != null and eye.global_position.distance_squared_to(mover.global_position) > SEEN * SEEN or not mover.is_visible_in_tree():
+			_was = Vector3.INF
+			if _lag != 0.0:
+				_round(-_lag)
+			return
 	_feel(dt)
 	_heed(sk, dt)
 	var clip := StringName(anim.current_animation) if anim != null else &""
@@ -232,6 +242,14 @@ func _stride(dt: float) -> void:
 		if flat > 0.25:
 			_went = true
 			_slow = 0.0
+			# The gait that covers this ground: walked at a gallop's pace, her legs could not keep up with her.
+			var pace := flat / size / maxf(0.1, GaitScript.clip_speed(clip))
+			if pace > 2.4 or pace < 0.4:
+				var better := GaitScript.clip_for_speed(flat / size, anim.has_animation(&"trot"))
+				if better != clip and better in GAITS and anim.has_animation(better):
+					anim.play(better, 0.12)
+					clip = better
+					_clip_was = better
 			anim.speed_scale = clampf(GaitScript.playback_scale_for_clip(clip, flat / size), 0.5, 2.6)
 			_set_rate = true
 		elif _went:
@@ -241,6 +259,18 @@ func _stride(dt: float) -> void:
 				_set_rate = false
 				anim.play(&"idle", 0.22)
 				_went = false
+	# Moved along while she only stands there: she walks it. (The Mayor came at the last press like a chess piece.)
+	if (clip == &"idle" or clip == &"talk") and flat > 0.35 and flat < 4.5 and absf(_v.y) < 0.4 and not _stepping:
+		_drift += dt
+		if _drift > 0.07:
+			var go := GaitScript.clip_for_speed(flat / maxf(0.2, mover.global_basis.get_scale().y * get_skeleton().scale.y), anim.has_animation(&"trot"))
+			if go in GAITS and anim.has_animation(go):
+				anim.play(go, 0.15)
+				_went = true
+				_clip_was = go
+				_drift = 0.0
+	else:
+		_drift = 0.0
 	# Coming round takes steps.
 	if absf(_lag) > 0.45 and clip == &"idle" and flat < 0.1 and anim.has_animation(&"walk"):
 		_stepping = true

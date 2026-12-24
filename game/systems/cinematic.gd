@@ -643,7 +643,8 @@ func _enliven(shots: Array) -> void:
 		var l := PonyLifeScript.attach(turns, turns, a)
 		if l == null:
 			continue
-		l.set(&"gaits", false)
+		# (One a scene has taken off her own legs gets them from this.)
+		l.set(&"gaits", not n in _frozen and not who.is_physics_processing())
 		l.set(&"walker", who)
 		l.call(&"lend", n in _frozen)
 		_lent.append(l)
