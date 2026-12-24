@@ -71,7 +71,7 @@ enum { CLOSED, LAYING, WAIT, BUSY, HOME }
 enum { NONE, RISE, RING, FALL, PUSH, UP }
 
 ## Where they sit on the show heads. (The goggles are pushed up on her brow till she flies.)
-static var CAP := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 2.03, -0.52)) * Transform3D(Basis(Vector3.RIGHT, 0.12).scaled(Vector3.ONE * 1.18), Vector3.ZERO)
+static var CAP := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 2.0, -0.53)) * Transform3D(Basis(Vector3.RIGHT, 0.26).scaled(Vector3.ONE * 1.18), Vector3.ZERO)
 static var GOGGLES := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.80, -0.52)) * Transform3D(Basis(Vector3.RIGHT, -0.42), Vector3.ZERO)
 var ranch: Node3D
 var player: CharacterBody3D

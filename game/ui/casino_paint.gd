@@ -909,18 +909,31 @@ static func gem(ci: CanvasItem, c: Vector2, s: float, colour: Color) -> void:
 
 
 ## A parasprite's face, small: the ball, the wings, the big eyes (the Gem Dig tile).
-static func parasprite(ci: CanvasItem, c: Vector2, s: float, coat: Color) -> void:
+static func parasprite(ci: CanvasItem, c: Vector2, s: float, coat: Color, flap := 1.0) -> void:
+	# As the show draws them (shaders/parasprite_look.gdshaderinc has the same face): a smooth ball, two great green eyes with
+	# no pupils and a few glints, cheeks up over them, a small smile, thin black legs, four veined wings.
 	for side: float in [-1.0, 1.0]:
 		for w: int in 2:
-			ellipse(ci, c + Vector2(side * s * 1.25, s * (-0.75 + 0.7 * float(w))), s * 0.62, s * 0.30, Color(0.90, 0.97, 1.0, 0.7), Color(0, 0, 0, 0))
-	for i: int in 14:
-		ci.draw_circle(c + Vector2.from_angle(TAU * float(i) / 14.0) * s * 0.9, s * 0.18, coat.darkened(0.12))
-	ci.draw_circle(c, s * 0.95, coat)
+			var root := c + Vector2(side * s * 0.62, -s * 0.52)
+			var tip := root + Vector2(side * s * (1.15 - 0.25 * w), s * (-0.62 + 0.72 * w) * flap)
+			var along := (tip - root).normalized()
+			var wide := along.orthogonal() * s * 0.27
+			var pts := PackedVector2Array([root, root.lerp(tip, 0.55) + wide, tip + wide * 0.45, tip + along * s * 0.12, tip - wide * 0.45, root.lerp(tip, 0.55) - wide])
+			ci.draw_colored_polygon(pts, Color(0.88, 0.98, 1.0, 0.72))
+			ci.draw_line(root, tip, Color(0.42, 0.74, 0.80, 0.9), maxf(s * 0.05, 1.0), true)
+	for x: float in [-0.42, -0.16, 0.16, 0.42]:
+		ci.draw_line(c + Vector2(x * s, s * 0.8), c + Vector2(x * s * 1.15, s * 1.28), Color(0.07, 0.06, 0.08), maxf(s * 0.07, 1.0), true)
+	ci.draw_circle(c, s, coat.darkened(0.22), true, -1.0, true)
+	ci.draw_circle(c + Vector2(0.0, s * 0.09), s * 0.9, coat, true, -1.0, true)
 	for side: float in [-1.0, 1.0]:
-		var e := c + Vector2(side * s * 0.36, -s * 0.12)
-		ci.draw_circle(e, s * 0.36, Color(0.98, 1.0, 0.96))
-		ci.draw_circle(e + Vector2(-side * s * 0.06, s * 0.03), s * 0.21, Color(0.16, 0.10, 0.22))
-	ci.draw_arc(c + Vector2(0.0, s * 0.34), s * 0.18, 0.25, PI - 0.25, 8, coat.darkened(0.6), 1.8, true)
+		var e := c + Vector2(side * s * 0.43, -s * 0.22)
+		ellipse(ci, e, s * 0.41, s * 0.46, Color(0.10, 0.76, 0.22), Color(0, 0, 0, 0))
+		ellipse(ci, e + Vector2(0.0, s * 0.13), s * 0.28, s * 0.27, Color(0.24, 0.90, 0.44), Color(0, 0, 0, 0))
+		for g: Vector3 in [Vector3(0.15, -0.12, 0.13), Vector3(-0.06, -0.24, 0.07), Vector3(-0.15, -0.09, 0.06)]:
+			ci.draw_circle(e + Vector2(g.x, g.y) * s, g.z * s, Color(0.82, 1.0, 0.90), true, -1.0, true)
+		# The cheek, up over the bottom of it.
+		ellipse(ci, c + Vector2(side * s * 0.40, s * 0.46), s * 0.42, s * 0.30, coat, Color(0, 0, 0, 0))
+	ci.draw_arc(c + Vector2(0.0, s * 0.34), s * 0.16, 0.3, PI - 0.3, 10, coat.darkened(0.75), maxf(s * 0.06, 1.0), true)
 
 
 ## The wallet icons: a bit is a gold coin with a notch cut out of its rim, a chip is a chip.

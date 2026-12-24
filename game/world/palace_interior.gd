@@ -36,6 +36,7 @@ extends Node3D
 ## colours come from the random generator's own look draw, seeded, so the house is the same
 ## house on every visit.
 
+const ParaspritesScript := preload("res://world/parasprites.gd")
 const KIT := "res://assets/models/"
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
 const JackpotScript := preload("res://systems/jackpot.gd")
@@ -812,30 +813,11 @@ func _gem_dig_cabinet() -> void:
 		stone.position = at + Vector3(0, 0, 0.05)
 		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(stone)
-	# The parasprite on the crown: a ball of fluff, two big eyes, two pairs of wings.
-	for part: Array in [[Vector3(0, 2.78, -0.32), 0.22, Color(0.98, 0.66, 0.36), 1.0],
-			[Vector3(-0.09, 2.82, -0.15), 0.085, Color(1, 1, 0.96), 1.2], [Vector3(0.09, 2.82, -0.15), 0.085, Color(1, 1, 0.96), 1.2],
-			[Vector3(-0.075, 2.82, -0.075), 0.045, Color(0.12, 0.07, 0.17), 1.0], [Vector3(0.075, 2.82, -0.075), 0.045, Color(0.12, 0.07, 0.17), 1.0]]:
-		var ball := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = float(part[1])
-		mesh.height = float(part[1]) * 2.0
-		ball.mesh = mesh
-		ball.material_override = _glow_material(part[2], float(part[3]))
-		ball.position = part[0]
-		root.add_child(ball)
-	for side in [-1.0, 1.0]:
-		for w in 2:
-			var wing := MeshInstance3D.new()
-			var leaf := SphereMesh.new()
-			leaf.radius = 0.15
-			leaf.height = 0.10
-			wing.mesh = leaf
-			wing.material_override = _glow_material(Color(0.86, 0.95, 1.0), 1.1)
-			wing.position = Vector3(side * 0.31, 2.92 - 0.14 * float(w), -0.36)
-			wing.rotation.z = side * (0.5 - 0.7 * float(w))
-			wing.scale = Vector3(1.2, 1.0, 0.5)
-			root.add_child(wing)
+	# The parasprite on the crown: the very one that comes in swarms.
+	var sprite: MeshInstance3D = ParaspritesScript.one(5)
+	sprite.position = Vector3(0, 2.80, -0.30)
+	sprite.scale = Vector3.ONE * 1.4
+	root.add_child(sprite)
 	var plate := Label3D.new()
 	plate.name = "GemDigSign"
 	plate.text = "GEM DIG"

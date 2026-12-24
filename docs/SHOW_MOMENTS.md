@@ -24,6 +24,18 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the cider race against the Flim Flam brothers (with the Squeezy that is in docs/IMPROVEMENTS.md), the buffalo and the pie line in Appleloosa.
 
 ## State
-- 1 Ursa: world/ursa_night.gd, ursa_play.gd, ursa_bear.gd; the whole night played headless with real keys. 2 Swarm: world/swarm.gd, parasprites.gd; the same. Both on wt-swarm, NEVER DRAWN YET, no voices; the swarm has no eaten signs yet.
-- 5 Rainboom: world/rainboom_day.gd (the day, the films, the ring, the pump), rainboom_play.gd (the dive); played headless with real keys, well, badly and with hooves off. On wt-rainboom, NEVER DRAWN YET, no voices.
-- The rest: next, in this order: 4, 3, 6.
+- 1 Ursa, 2 Swarm, 5 Rainboom, 3 Hurricane: built, filmed and laid beside the pictures on the wiki (2026-12-24); no voices yet. The bears are also in Twilight's star game.
+- Next: 4, then 6. The wiki first, always: the page and the gallery of the episode, before a line is written.
+
+## 4 "You're going to LOVE ME!": what the show's pictures are (mlp.fandom.com/wiki/The_Best_Night_Ever/Gallery, looked at 2026-12-24)
+The room: pale violet and white checkered floor, red carpet down the middle from tall orange-gold doors with swirls, white fluted columns, stained glass in blue, teal, orange and pink, a black and gold checkered drum in the middle with a slender cream alicorn statue on it (long curved neck, gold eye, one wing up). A round white stage: grand piano, Octavia's cello, sousaphone, gold harp.
+In order:
+1. Pinkie in her candy dress takes the band over: "Pony Pokey", then a gray DJ desk with two decks. The orchestra leans away from her.
+2. Applejack comes through the doors with a cake as tall as three ponies on a green cart. Pinkie, stage dive, lands on the cart; the cake goes up.
+3. It comes down toward the prince, who holds Rarity up as a shield. She is covered; she shakes it over him; he backs into the statue.
+4. The statue tips. Rainbow Dash catches it on her back, legs shaking, and staggers: into a column. The columns go down one after another in a ring, dust, everypony with round eyes. She comes to rest in the middle under the statue, rubble all round.
+5. The doors: Celestia and Twilight. "Well... it can't get any worse."
+6. The other doors burst: Fluttershy, mane wild, one eye twitching, streaks behind her: "You're going to LOVE ME!" Every animal of the garden comes past her: rabbits, a toucan, ducks, squirrels.
+7. "Run." Down the stairs; a glass slipper left on a step; Pinkie looks at it.
+8. A donut shop, six tired ponies in a row in the doorway.
+To play: hold the statue up (2 to 3 falls of balance), run the falling columns, out through the stampede. Our turn: who is still smiling when it is quiet.

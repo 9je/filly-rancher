@@ -39,8 +39,8 @@ const GRASS := Color(0.24, 0.46, 0.36)
 const SOIL := Color(0.45, 0.28, 0.27)
 const SOIL_LIT := Color(0.58, 0.38, 0.34)
 const HOLE := Color(0.20, 0.11, 0.17)
-const BUG_COATS: Array[Color] = [Color(0.98, 0.66, 0.36), Color(0.56, 0.80, 0.96), Color(0.98, 0.62, 0.78),
-	Color(0.72, 0.88, 0.50), Color(0.80, 0.68, 0.96)]
+## (The coats they come in: world/parasprites.gd.)
+const BUG_COATS: Array[Color] = [Color("ef9440"), Color("3f9fe0"), Color("f094b0"), Color("e9bf3c"), Color("ab8fe0")]
 
 enum Bed { COVERED, GEM, BUG }
 enum End { NONE, TOOK, EATEN }
@@ -492,7 +492,7 @@ func _paint_hole(ci: Control, r: Rect2) -> void:
 	ci.draw_arc(r.get_center() + Vector2(0.0, 4.0), 42.0, PI * 1.1, PI * 1.9, 24, Color(0, 0, 0, 0.35), 5.0, true)
 
 
-## A parasprite: a round ball of fluff, big eyes, four quick wings and a small hungry smile.
+## A parasprite (casino_paint.gd draws it), hovering.
 func _paint_bug(ci: Control, at: Vector2, b: int, grow: float, age: float) -> void:
 	if grow <= 0.02:
 		return
@@ -501,27 +501,7 @@ func _paint_bug(ci: Control, at: Vector2, b: int, grow: float, age: float) -> vo
 	var s := 27.0 * grow
 	var c := at + Vector2(sin(t * 2.3 + float(b)) * 2.0, sin(t * 4.0 + float(b)) * 3.5)
 	var flap := 0.6 + 0.4 * sin(t * 38.0 + float(b))
-	for side in [-1.0, 1.0]:
-		for w in 2:
-			var tilt: float = -0.55 + 0.75 * float(w)
-			var tip: Vector2 = c + Vector2(side * s * 1.55, s * tilt * flap - s * 0.35)
-			var pts := PackedVector2Array([c + Vector2(side * s * 0.55, -s * 0.35)])
-			for i in 9:
-				pts.append(tip + Vector2.from_angle(TAU * float(i) / 9.0) * Vector2(s * 0.42, s * 0.26))
-			ci.draw_colored_polygon(Geometry2D.convex_hull(pts), Color(0.90, 0.97, 1.0, 0.62))
-	for side in [-1.0, 1.0]:
-		PaintScript.ellipse(ci, c + Vector2(side * s * 0.42, s * 0.92), s * 0.22, s * 0.15, coat.darkened(0.3), Color(0, 0, 0, 0))
-	# Fluff: the ball, and a ruff of small tufts round it.
-	for i in 18:
-		ci.draw_circle(c + Vector2.from_angle(TAU * float(i) / 18.0) * s * 0.90, s * 0.17, coat.darkened(0.12))
-	ci.draw_circle(c, s * 0.95, coat)
-	ci.draw_circle(c + Vector2(-s * 0.2, -s * 0.28), s * 0.55, coat.lightened(0.22))
-	for side in [-1.0, 1.0]:
-		var e: Vector2 = c + Vector2(side * s * 0.36, -s * 0.12)
-		ci.draw_circle(e, s * 0.36, Color(0.98, 1.0, 0.96))
-		ci.draw_arc(e, s * 0.36, 0.0, TAU, 20, coat.darkened(0.5), 1.8, true)
-		ci.draw_circle(e + Vector2(-side * s * 0.06, s * 0.03), s * 0.22, Color(0.16, 0.10, 0.22))
-		ci.draw_circle(e + Vector2(-side * s * 0.13, -s * 0.07), s * 0.09, Color.WHITE)
+	PaintScript.parasprite(ci, c, s, coat, flap)
 	if b == _hit and age < 1.6:
 		# It is eating: crumbs of every gem she had.
 		var chew := absf(sin(age * 14.0))
@@ -531,8 +511,6 @@ func _paint_bug(ci: Control, at: Vector2, b: int, grow: float, age: float) -> vo
 			var d := Vector2((float(i) - 4.0) * 9.0 * k, s * 0.5 - 40.0 * k + 90.0 * k * k)
 			var bit: Color = PaintScript.RAINBOW_BANDS[i % PaintScript.RAINBOW_BANDS.size()]
 			PaintScript.gem(ci, c + d, 6.0 * (1.0 - k) + 1.0, Color(bit, 1.0 - k))
-	else:
-		ci.draw_arc(c + Vector2(0.0, s * 0.34), s * 0.18, 0.25, PI - 0.25, 10, coat.darkened(0.6), 2.2, true)
 
 
 static func _spark(ci: CanvasItem, c: Vector2, s: float, colour: Color) -> void:
