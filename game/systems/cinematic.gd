@@ -683,6 +683,31 @@ func _enliven(shots: Array) -> void:
 		l.set(&"walker", who)
 		l.call(&"lend", n in _frozen)
 		_lent.append(l)
+	_wake_the_house(at)
+
+
+## The ones who only sit and watch (a crowd in its chairs, a pony at a window): the nearest of them breathe and look too.
+const HOUSE := 10
+
+
+func _wake_the_house(at: Vector3) -> void:
+	var near: Array = []
+	for sk: Skeleton3D in get_tree().root.find_children("*", "Skeleton3D", true, false):
+		if not sk.is_visible_in_tree() or sk.has_node(^"Life") or sk.find_bone("LeftBall") < 0:
+			continue
+		var body := sk.get_parent() as Node3D
+		var a := body.get_node_or_null(^"AnimationPlayer") as AnimationPlayer if body != null else null
+		var top := body.get_parent() as Node3D if a != null else null
+		var far := sk.global_position.distance_to(at)
+		if top != null and far < 14.0:
+			near.append([far, body, top, a])
+	near.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for e: Array in near.slice(0, HOUSE):
+		var l := PonyLifeScript.attach(e[1], e[2], e[3])
+		if l != null:
+			l.set(&"gaits", false)
+			l.call(&"lend", false)
+			_lent.append(l)
 
 
 ## NOTHING GOES THROUGH YOU (owner 2026-12-24: "cutscenes glitching through your player model").

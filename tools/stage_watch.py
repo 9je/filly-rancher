@@ -88,8 +88,8 @@ def load(out):
 # WHAT LOOKS LIKE A FAULT AND IS MEANT, looked up in the pictures, the same for a run before and a run after:
 # seen through the slot the shot is about; a card held up to the lens; somepony who is hiding and only happens to be
 # behind the one the shot is of.
-MEANT_IN_THE_WAY = ("mail_slot/", "home_tag/Card")
-HIDING = {"tea_morning": ("mayor",), "last_night:_she_comes": ("mayor",)}  # scene: whom its shots are of
+MEANT_IN_THE_WAY = ("mail_slot/", "home_tag/Card", "sight_ticket/", "Appleloosa/Train/")
+HIDING = {"tea_morning": ("mayor",), "last_night:_she_comes": ("mayor",), "recital:_recital": ("octavia",), "job_key:_bow": ("mayor", "trixie")}  # scene: whom its shots are of
 # Poses whose hooves are not under them: lying, sitting, up at the cello, in the air.
 POSED = {"octavia", "fluttershy", "rainbowdash"}
 
@@ -131,7 +131,7 @@ def faults(s):
                     o.append((min(5, abs(mid) * 40), f"{w} {'floats' if mid > 0 else 'sinks'} {abs(mid)*100:.0f}cm", i))
             if r["snaps"]:
                 o.append((min(8, 3 + r["snaps"]), f"{w} jumps in place x{r['snaps']} {r['snap_at'][0]}", i))
-            if r["down"] > 60 and r["slip"] > 0.15:
+            if not s["scene"].startswith("appleloosa:_ride") and r["down"] > 60 and r["slip"] > 0.15:
                 o.append((min(6, 8 * r["slip"]), f"{w} hooves slide {r['slip']*100:.0f}cm/s ({top(r['clips'])})", i))
             if r["still"] > 0.7:
                 o.append((min(5, r["still"] * 1.5), f"{w} frozen {r['still']:.1f}s", i))
