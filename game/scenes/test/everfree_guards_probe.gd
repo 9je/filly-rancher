@@ -251,6 +251,8 @@ func _do_bridge() -> void:
 ## What there is to draw at the spots everfree_probe stands at, in the empty-handed wood.
 func _do_draws() -> void:
 	var spots: Dictionary = (load("res://scenes/test/everfree_probe.gd") as Script).get("SPOTS")
+	# (Or standing in the hall is finding her.)
+	tale.set("_busy", true)
 	for id: String in ["out", "wood2", "wood3", "bog", "gorge", "bridge", "castle", "hall"]:
 		var p: Vector3 = spots[id][0]
 		if not deep.get("_built"):
@@ -265,6 +267,7 @@ func _do_draws() -> void:
 		for i in 45:
 			await process_frame
 		print("EFG %s draws=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	tale.set("_busy", false)
 	deep.set("inside", false)
 	(ranch.get("rnl_world") as Node3D).visible = true
 	ranch.call("in_the_wood", false)
@@ -423,4 +426,5 @@ func _do_count() -> void:
 	print("EFG count %.1f s, places=%d flights=%d" % [(Time.get_ticks_msec() - t) / 1000.0, int(after.get("stage_n")) + 1, after.get("flights")])
 	_let_go()
 	await _film_over()
+	print("EFG after: state=%s busy=%s phase=%s film=%s you %s" % [after.get("state"), tale.get("_busy"), after.get("_phase"), Cinematic.is_playing(), _here()])
 	print("EFG counted=%s pack=%s" % [_story().call("has_flag", "wood_counted"), _story().call("has_flag", "wood_pack")])
