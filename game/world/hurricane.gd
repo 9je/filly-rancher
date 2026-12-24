@@ -170,7 +170,7 @@ func cast() -> Dictionary:
 
 
 func _open() -> bool:
-	return _day >= FIRST_DAY and _phase == WorldStateScript.Phase.DAY
+	return _day >= FIRST_DAY and _phase == WorldStateScript.Phase.DAY and (not ranch.has_method("is_region_open") or bool(ranch.call("is_region_open", &"lake")))
 
 
 func here() -> Vector3:

@@ -12318,6 +12318,8 @@ func _may_begin(id: StringName) -> bool:
 			return tale != null and (day >= int(tale.get("ANYHOW_DAY")) or get_story().has_flag(CanonSpots.flag(her)) or bool(tale.call("sent_off")))
 		&"recital":
 			return recital() != null and bool(recital().call("known"))
+		&"hurricane":
+			return is_region_open(&"lake")
 	return true
 
 

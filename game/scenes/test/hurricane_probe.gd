@@ -105,6 +105,17 @@ func _run() -> void:
 			l.append(g[1])
 			story.call("set_var", ranch.DELIVERED_IDS_VAR, l)
 	s = ranch.call("hurricane")
+	# (Bought, as a player has by now.)
+	for f: Node in ranch.call("get_region_fences"):
+		if (f.call("region") as Resource).get("id") == &"lake":
+			var got: Variant = (ranch.get("_game_state") as Object).get("unlocks")
+			var id := String((f.call("region") as Object).call("permit_id"))
+			if not got.has(id):
+				got.append(id)
+	ranch.call("_apply_permits")
+	print("WIND the Lake is open: ", ranch.call("is_region_open", &"lake"))
+	# (Its turn is given here; whose turn it is has its own test.)
+	story.call("set_var", "cal_hurricane", 15)
 	(ranch.get("_world") as Object).call("set_elapsed", 15 * 1200.0 + 300.0)
 	await wait(1.0)
 	put((s.call("here") as Vector3) + Vector3(-6, 0, -11))
@@ -129,6 +140,8 @@ func _run() -> void:
 	while s.call("offer", player.global_position) == "" and t < 20.0:
 		await frame()
 		t += root.get_process_delta_time()
+	if s.call("offer", player.global_position) == "":
+		print("WIND why not: state %s met %s open %s free %s far %.1f at %s here %s floor %s playing %s region %s" % [s.get("state"), s.get("_met_now"), s.call("_open"), s.call("_free"), s.call("_far"), player.global_position, s.call("here"), player.is_on_floor(), Cinematic.is_playing(), ranch.call("scene_free") if ranch.has_method("scene_free") else "?"])
 	print("WIND offered '%s' after %.1f s" % [s.call("offer", player.global_position), t])
 	await wait(0.4)
 	Input.action_press(&"interact")
