@@ -298,7 +298,7 @@ func _rain(below: Vector3, cs: Array[Color]) -> void:
 		for k in 13:
 			pts.append(land + Vector3(0.8 * sin(k * 0.8 + i), 190.0 * (1.0 - k / 12.0), 0))
 		var secs := 1.6 + 0.12 * (i % 5)
-		shift.call("_ribbon", pts, 2.4, one, secs, 7.0, 1.0)
+		shift.call("_ribbon", pts, 6.0, one, secs, 7.0, 1.0)
 		shift.call("after", secs * 0.92, _blot.bind(land, one[0], 15.0 + 5.0 * (i % 4)))
 
 
@@ -313,6 +313,9 @@ func _blot(at: Vector3, c: Color, wide: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = c
+	# (The land is not flat there: over it, not under it.)
+	m.no_depth_test = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
