@@ -14,6 +14,8 @@ uniform float beat = 0.0;
 uniform float fray = 0.0;
 /** 0 to 1: they have had enough and up they go. */
 uniform float gone = 0.0;
+/** On the march: where the one is whom the lens looks at (w 1), and nobody flies between the two. */
+uniform vec4 you = vec4(0.0);
 uniform sampler2D pal : source_color, filter_nearest;
 uniform vec3 coats[6] : source_color;
 
@@ -67,6 +69,15 @@ void vertex() {
 	at += vec3((r1 - 0.5) * 26.0, 14.0 + 12.0 * r2, (r2 - 0.5) * 26.0) * gone * gone;
 	float squash = 1.0 - 0.2 * (1.0 - hop) * step(0.0, joined);
 	v *= vec3(2.0 - squash, squash, 2.0 - squash) * (0.85 + 0.4 * r2) * (1.0 - smoothstep(0.85, 1.0, gone));
+	// Nobody sits on the lens.
+	vec3 mid = home + at;
+	vec3 eye = CAMERA_POSITION_WORLD;
+	v *= smoothstep(0.7, 2.1, distance(mid, eye));
+	if (you.w > 0.5) {
+		vec3 ray = you.xyz - eye;
+		float far = clamp(dot(mid - eye, ray) / max(dot(ray, ray), 0.01), 0.0, 0.92);
+		v *= smoothstep(0.55, 1.15, distance(mid, eye + ray * far));
+	}
 	float c = cos(yaw);
 	float z = sin(yaw);
 	mat3 turn = mat3(vec3(c, 0.0, -z), vec3(0.0, 1.0, 0.0), vec3(z, 0.0, c));

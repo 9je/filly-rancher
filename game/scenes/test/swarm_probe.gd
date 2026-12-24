@@ -34,7 +34,7 @@ func frame() -> void:
 		if _shot_t >= float(arg("every", "0.5")):
 			_shot_t = 0.0
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg(dir.path_join("%04d.jpg" % _shot), 0.85)
+			root.get_texture().get_image().save_jpg(dir.path_join("f_%04d.jpg" % _shot), 0.85)
 			_shot += 1
 
 

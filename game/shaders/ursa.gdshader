@@ -25,9 +25,7 @@ float hash(vec2 p) {
 }
 
 // Round stars and the glint of a cross, one to a square of the sky at most.
-float sky(vec2 at, float seed, float few, float big) {
-	// (Asked for before anything leaves early: after that it is garbage at the edge of every square, and drew dashes.)
-	float w = max(fwidth(at.x), fwidth(at.y));
+float sky(vec2 at, float seed, float few, float big, float w) {
 	vec2 c = floor(at);
 	float h = hash(c + seed);
 	if (h < few) {
@@ -46,6 +44,11 @@ float sky(vec2 at, float seed, float few, float big) {
 void fragment() {
 	vec3 d = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
 	vec2 at = vec2(atan(d.z, d.x) / TAU, d.y * 0.5 / sqrt(max(1.0 - d.y * d.y, 0.09)) * 0.32) * grain;
+	// How wide a dot of the screen is up there. (Asked for here and not in sky(), which leaves early: after that it is
+	// garbage at the edge of every square, and drew dashes. And of the turn twice, half a turn apart: where the one
+	// jumps from end to start the other does not.)
+	float turn = atan(d.z, d.x) / TAU;
+	float w = max(min(fwidth(turn), fwidth(fract(turn + 1.0))) * grain, fwidth(at.y));
 	float up = COLOR.g;
 	vec3 body = mix(mix(low, mid, smoothstep(0.02, 0.45, up)), high, smoothstep(0.42, 0.95, up));
 	// A milky way through her, very soft.
@@ -53,7 +56,7 @@ void fragment() {
 	body += vec3(0.10, 0.07, 0.17) * smoothstep(0.35, 1.0, way);
 	body *= 0.66 + 0.34 * COLOR.r;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
-	float stars = sky(at, 0.0, 0.62, 0.10) + 0.75 * sky(at * 2.3 + 11.0, 19.0, 0.55, 0.10);
+	float stars = sky(at, 0.0, 0.62, 0.10, w) + 0.75 * sky(at * 2.3 + 11.0, 19.0, 0.55, 0.10, w * 2.3);
 	body = mix(body, rim_color, edge * rim);
 	body *= 1.0 - 0.34 * dim;
 	ALBEDO = body + star_color * stars * shine * (1.0 - 0.55 * dim) * (1.0 - edge * 0.7);

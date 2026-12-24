@@ -2892,6 +2892,9 @@ func at_a_game() -> bool:
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
 func mid_story() -> bool:
+	# (The parade goes through the whole town, past everypony who has something to say.)
+	if _swarm_day != null and int(_swarm_day.get("state")) == 2:
+		return true
 	for k in kept_stories():
 		if int(k.get("state")) in [2, 3]:
 			return true

@@ -17,6 +17,7 @@ const GroundCue := preload("res://world/ground_cue.gd")
 const Parasprites := preload("res://world/parasprites.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
+const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"pinkiepie"
 const FIRST_DAY := 13
@@ -332,7 +333,7 @@ func _film_her() -> void:
 	var b := Basis(Vector3.UP, her.rotation.y + PI)
 	var one := here() + Vector3(2.2, 1.0, 1.0)
 	await Cinematic.shared(get_tree()).play([
-		{"from": one + Vector3(0.9, 0.3, 1.6), "to": one + Vector3(0.6, 0.2, 1.2), "look": one, "time": 2.2, "fov": 44.0,
+		{"from": one + Vector3(1.6, 0.6, 3.2), "to": one + Vector3(1.2, 0.4, 2.6), "look": one, "time": 2.2, "fov": 40.0,
 			"call": func() -> void: _snd("munch.wav", one)},
 		{"from": f + b * Vector3(0.5, 0.05, 1.7), "look": f, "time": 2.8, "fov": 38.0,
 			"call": func() -> void:
@@ -415,6 +416,7 @@ func _physics_process(delta: float) -> void:
 	var at := player.global_position
 	at.y = float(ground_fn.call(at.x, at.z)) if player.is_on_floor() else at.y
 	crowd.call("march", at, beat())
+	crowd.call("make_way", at + Vector3(0, 1.0, 0))
 	_follow(delta)
 	_keep_step(delta)
 	_shy(delta)
@@ -429,7 +431,29 @@ func beat() -> float:
 	return _t * BEATS
 
 
-## She is right behind you, on the way you went.
+## At your side, half a step back: behind you she would be in the lens (seen 2026-12-24: a screen of pink mane). Only
+## where the street has no room for two does she fall in behind.
+const BESIDE := 1.75
+var _flank := 1.0
+
+
+func _beside(p: Vector3, back: Vector3) -> Vector3:
+	var way := (p - back) * Vector3(1, 0, 1)
+	if way.length() < 0.2:
+		return back
+	way = way.normalized()
+	var space := player.get_world_3d().direct_space_state
+	for s: float in [_flank, -_flank]:
+		var to := p + Vector3(way.z, 0, -way.x) * s * BESIDE - way * 0.5
+		var up := Vector3(0, 0.8, 0)
+		var q := PhysicsRayQueryParameters3D.create(p + up, to + up + (to - p).normalized() * 0.5, LayersScript.WORLD | LayersScript.PROPS)
+		if space.intersect_ray(q).is_empty():
+			_flank = s
+			return to
+	return back
+
+
+## She goes with you, on the way you went.
 func _follow(delta: float) -> void:
 	if her == null or not is_instance_valid(her):
 		return
@@ -447,9 +471,10 @@ func _follow(delta: float) -> void:
 			break
 		left -= step
 		to = _way[i]
+	to = _beside(p, to)
 	to.y = float(ground_fn.call(to.x, to.z))
 	var was := her.global_position
-	her.global_position = was.lerp(to, 1.0 - exp(-9.0 * delta))
+	her.global_position = was.lerp(to, 1.0 - exp(-6.0 * delta))
 	var v := _flat(her.global_position, was) / maxf(delta, 0.0001)
 	if v > 0.4:
 		her.face(her.global_position + (to - was) * Vector3(1, 0, 1) * 10.0)
@@ -527,6 +552,7 @@ func use() -> bool:
 
 func _finish() -> void:
 	state = BUSY
+	crowd.call("make_way", Vector3.INF)
 	# All of them, the ones that slipped too: nopony is sent back for a bug.
 	for i in LAID.size() + 1 + TABLES.size():
 		crowd.call("join", i)

@@ -625,7 +625,7 @@ func _reveal() -> Array:
 				var at := _g(Vector2(-22.4, -32.2))
 				_bear.stand_at(at, atan2(you.x - at.x, you.z - at.z), &"sniff")
 				_bear.jaw = 0.0
-				_bear.look_to(you + Vector3(0, 0.8, 0))
+				_bear.look_to(you + Vector3(0, 5.0, 0))
 				play.clip(&"cower")
 				_after(0.4, func() -> void: play.snd("sniff", _bear.mouth(), 2.0, 14.0))
 				_after(1.7, func() -> void:
@@ -827,7 +827,7 @@ func _morning() -> void:
 	var m := _mayor.global_position
 	var shots: Array = [
 		{"from": sq + Vector3(3.4, 7.4, 6.2), "to": sq + Vector3(2.6, 5.4, 5.6), "look": sq + Vector3(0, 0, 0.2), "time": 3.4, "fov": 52.0, "dof_amount": 0.0},
-		{"from": m + Vector3(-1.5, 0.75, -3.0), "to": m + Vector3(-1.3, 0.85, -2.6), "look": m + Vector3(0, 0.95, 0), "time": 3.6, "fov": 42.0, "dof": "look",
+		{"from": m + Vector3(-1.6, 1.25, -3.3), "to": m + Vector3(-1.4, 1.3, -2.9), "look": m + Vector3(0, 1.3, 0), "time": 3.6, "fov": 42.0, "dof": "look",
 			"call": func() -> void:
 				var cin := Cinematic.shared(get_tree())
 				_after(0.3, func() -> void:

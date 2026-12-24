@@ -115,6 +115,11 @@ static func one_mesh() -> ArrayMesh:
 
 
 ## The band is here now (its hooves), on this beat.
+## Nobody flies between the lens and `at`. (Vector3.INF: nowhere.)
+func make_way(at: Vector3) -> void:
+	_mat.set_shader_parameter(&"you", Vector4(at.x, at.y, at.z, 1.0) if at != Vector3.INF else Vector4.ZERO)
+
+
 func march(at: Vector3, beat: float) -> void:
 	if _last == Vector3.INF:
 		# The way behind her, before there was one: straight back.
