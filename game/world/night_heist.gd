@@ -97,6 +97,7 @@ func start() -> void:
 	works = ranch.call("rainbow_factory")
 	works.call("enter")
 	pens = PensScript.new()
+	pens.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(pens)
 	pens.call("setup", ranch, player, works)
 	pens.call("begin", who(ranch.call("_delivered_named_ids"), ranch.call("_owned_named_ids")), have())
@@ -117,6 +118,7 @@ func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
 		await _home()
 		return
 	presses = PressesScript.new()
+	presses.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(presses)
 	presses.call("setup", ranch, player, works)
 	presses.call("begin", ready_)
@@ -138,6 +140,7 @@ func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	presses.call("end")
 	presses.queue_free()
 	vent = VentScript.new()
+	vent.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(vent)
 	vent.call("setup", ranch, player, works)
 	vent.call("begin", out, have())

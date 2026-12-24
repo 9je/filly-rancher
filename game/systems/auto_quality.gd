@@ -1,18 +1,40 @@
 extends Node
-## STEPS THE GRAPHICS PRESET DOWN ON A SLOW PC (owner playtest 2026-12-19: "pretty freaking
-## laggy on his system"). While Settings.quality_auto holds (the player has never picked a
-## preset), the median frame of each WINDOW seconds of unpaused play is checked; slower than
-## SLOW_FPS, the preset drops one step and is saved. It never steps back up, and stops at Low.
-## Added by world/ranch.gd once the settings are loaded.
+## HELPS A SLOW PC (owner playtest 2026-12-19: "pretty freaking laggy on his system"). While
+## Settings.quality_auto holds (the player has never picked a preset), the median frame of each
+## WINDOW seconds of play is checked. SLOW_WINDOWS slow ones in a row drop the preset one step,
+## and it stops at Low. Added by world/ranch.gd once the settings are loaded.
+##
+## A SLOW SPELL IS NOT A SLOW PC (owner 2026-12-23: "screen quality also looked worse than
+## before"). One slow 8 s window used to lower the preset and SAVE it, for good: cold shaders
+## after an update, or a second copy of the game left open by the updater, was enough, and the
+## next launch then opened soft. Now a step lasts for this run of the game only. The lower preset
+## is saved when SLOW_STARTS launches in a row were all slow, and one good launch in between
+## clears the count. Scenes, loading and a window in the background are not judged.
+
+const CinematicScript := preload("res://systems/cinematic.gd")
+const LoadingScript := preload("res://ui/loading_screen.gd")
 
 const WARMUP := 12.0
 const WINDOW := 8.0
 const SLOW_FPS := 40.0
+const SLOW_WINDOWS := 3
+const SLOW_STARTS := 3
+## Judged play at a good rate, with no step taken, that makes this launch a good one.
+const GOOD_PLAY := 120.0
+## After a scene, a loading spell or time in the background, the first seconds are not judged.
+const SETTLE := 4.0
+
+## One verdict a launch, however many times the ranch is loaded in it.
+static var _launch_counted := false
+## This launch was the last of SLOW_STARTS slow ones: its steps are saved.
+static var _launch_confirms := false
 
 var settings: Settings = null
 var _warm := WARMUP
 var _t := 0.0
 var _frames := PackedFloat32Array()
+var _slow_run := 0
+var _good := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +48,22 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if settings == null or not settings.quality_auto or settings.quality <= Settings.Quality.LOW:
 		return
+	if _not_play():
+		_t = 0.0
+		_frames.clear()
+		_warm = maxf(_warm, SETTLE)
+		return
+	sample(delta / maxf(Engine.time_scale, 0.01),
+		slow_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps))
+
+
+func _not_play() -> bool:
+	return CinematicScript.is_playing() or LoadingScript.active() \
+		or not DisplayServer.window_is_focused()
+
+
+## One frame of play, `delta` real seconds long, judged against `slow` frames a second.
+func sample(delta: float, slow: float) -> void:
 	if _warm > 0.0:
 		_warm -= delta
 		return
@@ -36,17 +74,40 @@ func _process(delta: float) -> void:
 	var sorted := _frames.duplicate()
 	sorted.sort()
 	var median := sorted[sorted.size() / 2]
+	var span := _t
 	_t = 0.0
 	_frames.clear()
-	if median <= 0.0 or 1.0 / median >= slow_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps):
+	if median <= 0.0 or 1.0 / median >= slow:
+		_slow_run = 0
+		_good += span
+		if _good >= GOOD_PLAY and not _launch_counted:
+			_launch_counted = true
+			if settings.slow_starts > 0:
+				settings.slow_starts = 0
+				settings.save_to()
 		return
+	_slow_run += 1
+	if _slow_run >= SLOW_WINDOWS:
+		_slow_run = 0
+		_step_down(1.0 / median)
+
+
+func _step_down(fps: float) -> void:
+	if not _launch_counted:
+		_launch_counted = true
+		settings.slow_starts += 1
+		if settings.slow_starts >= SLOW_STARTS:
+			settings.slow_starts = 0
+			_launch_confirms = true
 	settings.quality -= 1
+	if not _launch_confirms:
+		settings.quality_dip += 1
 	settings.apply_graphics(get_viewport(), false)
 	settings.save_to()
-	print("AUTO_QUALITY median %.1f fps, preset down to %s" % [1.0 / median,
-		Settings.QUALITY_NAMES[settings.quality]])
+	print("AUTO_QUALITY median %.1f fps, preset down to %s%s" % [fps,
+		Settings.QUALITY_NAMES[settings.quality], "" if _launch_confirms else " for now"])
 	# The new preset gets a fresh warm-up before it is judged.
-	_warm = 4.0
+	_warm = SETTLE
 
 
 ## Slower than this is slow HERE: SLOW_FPS, unless the screen or the frame cap allows no more

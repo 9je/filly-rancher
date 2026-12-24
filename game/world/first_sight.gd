@@ -406,7 +406,8 @@ func _card(at: Transform3D, wide: float, text := "") -> Label3D:
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.24, 0.14, 0.2)
-	l.pixel_size = wide / maxf(280.0, 34.0 * l.text.length())
+	# By the letters' own width: a name of forty Ws ran off the card.
+	l.pixel_size = wide / maxf(maxf(280.0, 34.0 * l.text.length()), 1.03 * ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)
 	l.double_sided = false
 	works.add_child(l)
 	l.transform = at

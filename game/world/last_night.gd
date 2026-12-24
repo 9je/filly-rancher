@@ -103,6 +103,7 @@ func start() -> void:
 	works = ranch.call("rainbow_factory")
 	works.call("enter")
 	shift = ShiftScript.new()
+	shift.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(shift)
 	shift.call("setup", ranch, player, works)
 	var gone: Array[StringName] = []

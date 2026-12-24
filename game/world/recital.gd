@@ -1066,6 +1066,8 @@ func _clapping() -> Array:
 				_after(0.5, func() -> void: _hall("applause", -3.0))
 				_after(1.3, func() -> void:
 					for h in seated:
+						if not is_instance_valid(h):
+							continue
 						var tw := h.create_tween()
 						tw.tween_property(h, "rotation:y", YAW + PI, 0.18))},
 		{"from": _s(Vector3(0.7, 1.7, 10.4)), "to": _s(Vector3(0.4, 1.8, 12.6)), "look": _wall(1.9), "time": 4.7, "fov": 44.0, "ease": "linear",

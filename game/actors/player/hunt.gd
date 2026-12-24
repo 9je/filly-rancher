@@ -135,8 +135,8 @@ func tick(base: Dictionary, delta: float) -> void:
 	var best: Node3D = null
 	var best_score := -INF
 	for p in ponies.call():
-		var pony := p as Node3D
-		if pony == null or not is_instance_valid(pony) or not _huntable(pony):
+		var pony := Alive.or_null(p) as Node3D
+		if pony == null or not _huntable(pony):
 			continue
 		var to: Vector3 = pony.global_position - player.global_position
 		to.y = 0.0

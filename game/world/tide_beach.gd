@@ -467,7 +467,8 @@ func _process(_delta: float) -> void:
 	_plug.visible = _plug_mat.albedo_color.a > 0.01
 	for n in _outs:
 		# (Its shadow stays: no sun comes in between the stones.)
-		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if z <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if is_instance_valid(n):
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if z <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if z > 0.0:
 		_light()
 	elif _lit:

@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 	var n := float(_frames)
 	var ticks := float(Engine.get_physics_frames() - _ticks0) / n
 	var p := Vector3.ZERO
-	var pl: Node3D = ranch.get("player") as Node3D if ranch != null else null
+	var pl: Node3D = Alive.or_null(ranch.get("player")) as Node3D if ranch != null else null
 	if pl != null and is_instance_valid(pl):
 		p = pl.global_position
 	var row := [

@@ -161,10 +161,10 @@ static func run(ranch: Node, player: Node3D, tumble: Npc) -> void:
 		# 3. Sunny Acres Homes in its bunting, a slow push in.
 		{"from": dg + out * 13.0 + across * 4.0 + Vector3(0, 3.4, 0),
 			"to": dg + out * 10.5 + across * 3.2 + Vector3(0, 2.9, 0),
-			"look": dg + Vector3(0, 2.2, 0), "time": 5.4, "fov": 46.0,
+			"look": dg + Vector3(0, 2.2, 0), "time": 7.0, "fov": 46.0,
 			"call": func() -> void:
 				say_after(cin, mayor, &"homes", 0.2, 2.6).call()
-				say_after(cin, mayor, &"adore", 3.0, 2.0).call()},
+				say_after(cin, mayor, &"adore", 4.1, 2.4).call()},
 		# 4. Her, close and proud. The smile holds a beat too long.
 		{"setup": func() -> Dictionary:
 				var head := stop + Vector3(0, 1.62, 0) - fwd * 0.35

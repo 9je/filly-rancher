@@ -603,16 +603,66 @@ func test_a_ready_made_look_puts_on_a_whole_look_in_one_click() -> void:
 
 ## N1 (playtest 2026-12-21): "Name entry too short longer names".
 func test_a_long_name_is_kept_whole_and_shown_whole() -> void:
-	var name_ := "Princess Moonwhisper Wwo"
-	assert_eq(name_.length(), 24)
+	var name_ := "Princess Moonwhisper Wobblebottom the Th"
+	assert_eq(name_.length(), 40)
 	assert_eq(PlayerLook.sanitize_name(name_), name_)
 	_screen.open(PlayerLook.new())
 	await wait_process_frames(3)
 	var box: LineEdit = _screen.get_node("Layout/Panel/Margin/Column/NameBox")
-	assert_eq(box.max_length, 24)
-	for text: String in [name_, "W".repeat(24)]:
+	assert_eq(box.max_length, 40)
+	for text: String in [name_, "W".repeat(40)]:
 		box.text = text
 		_screen.set_name_text(text)
 		var px := box.get_theme_font_size(&"font_size")
 		var wide := box.get_theme_font(&"font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		assert_lte(wide, maxf(box.size.x, 420.0) - 40.0, text)
+
+
+# --- a dragged color (owner, 2026-12-24: "laggy") -----------------------------------------------
+
+func test_many_color_changes_in_a_frame_paint_her_once() -> void:
+	await wait_process_frames(2)
+	var was: int = _screen.get("_repaints")
+	for i in 20:
+		_screen.set_custom_colour(&"coat", Color.from_hsv(i / 20.0, 0.6, 0.9))
+	assert_eq(int(_screen.get("_repaints")), was, "nothing is painted inside the calls")
+	await wait_process_frames(3)
+	assert_eq(int(_screen.get("_repaints")), was + 1)
+	assert_eq(_screen.look().custom[&"coat"], Color.from_hsv(19 / 20.0, 0.6, 0.9), "the last one stands")
+
+
+func test_a_color_picked_just_before_moving_on_is_kept() -> void:
+	var c := Color(0.1, 0.7, 0.4)
+	_screen.set_custom_colour(&"mane", c)
+	_screen.set_step(CreationScreen.Step.STYLE)
+	assert_eq(float(_screen.get("_cards_wait")), 0.0, "the cards catch up with the step")
+	_screen.open_colour_picker(&"coat")
+	_screen.colour_popover().changed.emit(c)
+	_screen.colour_popover().close()
+	assert_eq(float(_screen.get("_cards_wait")), 0.0, "and with the picker closing")
+	_screen.set_custom_colour(&"tail", c)
+	watch_signals(_screen)
+	assert_true(_screen.confirm())
+	var done: PlayerLook = get_signal_parameters(_screen, "confirmed")[0]
+	for slot: StringName in [&"coat", &"mane", &"tail"]:
+		assert_eq(done.custom[slot], c, String(slot))
+	_screen.open(PlayerLookScript.default_look())
+	assert_eq(float(_screen.get("_cards_wait")), 0.0, "no timer left from last time")
+	assert_false(bool(_screen.get("_repaint")))
+
+
+func test_a_hex_code_still_being_typed_counts_when_the_picker_shuts() -> void:
+	_screen.open_colour_picker(&"coat")
+	await wait_process_frames(3)
+	var picker: ColorPicker = _screen.colour_popover().picker
+	var box: LineEdit = null
+	for e: Node in picker.find_children("*", "LineEdit", true, false):
+		if (e as LineEdit).is_visible_in_tree() and not e.get_parent() is SpinBox:
+			box = e
+	assert_not_null(box, "the hex box")
+	if box == null:
+		return
+	box.grab_focus()
+	box.text = "3366cc"
+	_screen.colour_popover().close()
+	assert_eq(_screen.look().custom.get(&"coat", Color.BLACK).to_html(false), "3366cc")

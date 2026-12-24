@@ -494,7 +494,7 @@ func _up(at: Vector2, yours: bool) -> void:
 ## They go up, and come down.
 func _fly_things(delta: float) -> void:
 	for d: Dictionary in _air.duplicate():
-		var n := d.node as Node3D
+		var n := Alive.or_null(d.node) as Node3D
 		if not is_instance_valid(n):
 			_air.erase(d)
 			continue
@@ -537,7 +537,7 @@ func _catch(delta: float) -> void:
 				_turn_him(_s(Vector3(at.x, 0, at.y)))
 				_up(at, true), 0.75)
 	for d: Dictionary in _air.duplicate():
-		var n := d.node as Node3D
+		var n := Alive.or_null(d.node) as Node3D
 		if not d.yours or float(d.t) < 0.62 or not is_instance_valid(n):
 			continue
 		var near := _flat(player.global_position, n.global_position)

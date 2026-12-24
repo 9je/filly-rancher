@@ -595,7 +595,9 @@ func _splat(on: Node3D) -> void:
 
 func _wear_splats() -> void:
 	for s in _splats:
-		var on: Node3D = s.get_meta(&"on")
+		var on: Node3D = Alive.or_null(s.get_meta(&"on"))
+		if on == null:
+			continue
 		var vis := (on.get_node(^"Visuals") as Node3D) if on == player else on
 		var ahead := -vis.global_basis.z.normalized()
 		s.global_position = face_of(on) + ahead * 0.30 - Vector3(0, 0.03, 0)

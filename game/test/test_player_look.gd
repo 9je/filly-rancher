@@ -88,3 +88,23 @@ func test_the_mark_is_handed_out_as_a_copy() -> void:
 	var taken: Image = look.mark()
 	MarkPaintScript.dot(taken, Vector2i(1, 1), Color.RED, 0)
 	assert_true(MarkPaintScript.is_blank(look.mark()))
+
+
+## 2026-12-24: every pegasus on the character screen stood there with her wings both open and folded.
+func test_a_painted_pegasus_shows_one_pair_of_wings() -> void:
+	if not ResourceLoader.exists(DonorTable.model_path(&"soarin")):
+		pending("no pony models in this checkout")
+		return
+	var data := load("res://data/ponies/rainbowdash.tres") as PonyData
+	for i in PlayerLook.style_count(PlayerLook.RACE_PEGASUS):
+		var look := PlayerLook.new()
+		look.race = PlayerLook.RACE_PEGASUS
+		look.mane_style = i
+		var pl := look.to_pony_look(StockPalette.new())
+		var body := PonyVisuals.build(data, DonorTable.model_path(pl.donor), pl.parts)
+		add_child_autofree(body)
+		PonyPaint.apply(body, pl)
+		var open := PonyWings._wings(body, "spread").filter(func(m: MeshInstance3D) -> bool: return m.visible)
+		var shut := PonyWings._wings(body, "closed").filter(func(m: MeshInstance3D) -> bool: return m.visible)
+		assert_true(open.is_empty(), "%s has no open wings on the ground" % pl.donor)
+		assert_false(shut.is_empty(), "%s has her folded wings" % pl.donor)

@@ -245,6 +245,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			sun.shadow_blur = float(sun_was[sun][1])
 	_thaw()
 	playing = false
+	if _skip:
+		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
 	finished.emit(_skip)
 	return _skip
 

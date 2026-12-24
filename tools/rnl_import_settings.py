@@ -9,6 +9,7 @@ desktop) with a 2048 px cap, then the caller re-imports:
     python3 tools/rnl_import_settings.py && tools/bin/godot --headless --path game --import
 """
 import glob
+import json
 import os
 import re
 import sys
@@ -16,6 +17,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "assets",
                     "converted", "rnl")
 SETTINGS = {"compress/mode": "2", "process/size_limit": "2048", "mipmaps/generate": "true"}
+LIMITS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "texture_limits.json")))
 
 
 def main() -> int:
@@ -25,7 +27,12 @@ def main() -> int:
     for path in files:
         text = open(path).read()
         new = text
-        for key, value in SETTINGS.items():
+        # tools/texture_limits.json (fix_stale_imports.py) asks for less than the 2048 cap.
+        name = os.path.relpath(path[: -len(".import")], os.path.dirname(ROOT)).replace(os.sep, "/")
+        settings = dict(SETTINGS)
+        if name in LIMITS:
+            settings["process/size_limit"] = str(LIMITS[name])
+        for key, value in settings.items():
             new = re.sub(r"(?m)^%s=.*$" % re.escape(key), "%s=%s" % (key, value), new)
         if new != text:
             open(path, "w").write(new)

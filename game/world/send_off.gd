@@ -56,7 +56,7 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 	var n := row.size()
 	var stage: Array[Dictionary] = []
 	for i in n:
-		var body := row[i].get("body", null) as Node3D
+		var body := Alive.or_null(row[i].get("body", null)) as Node3D
 		if body == null or not is_instance_valid(body):
 			continue
 		var spot: Vector3 = at + side * (float(i) - float(n - 1) * 0.5) * ROW_GAP
@@ -133,7 +133,7 @@ static func _menu_open(host: Node) -> bool:
 ## One pony's part: turn to the camera, wave with confetti and her tag, trot off.
 static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 		fx: Array[Node]) -> Tween:
-	var body := s["body"] as Node3D
+	var body := Alive.or_null(s["body"]) as Node3D
 	if body == null or not is_instance_valid(body):
 		return null
 	body.visible = true

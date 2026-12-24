@@ -1483,3 +1483,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - New places share 6 ms of building per drawn frame (world/piece_pace.gd). Story ponies near the player are put together ahead on other threads, at the cost of holding a body in memory until she is used.
 - Dash's last day: the smoke is soft, in three colors, and never in the lens. The pink on her was only ever on her eyelids, so it is gone.
 - 2026-12-23: The new-day hitch ships by itself as v0.1.5 on base 0.1.3. A story now looks at the clock a few frames later than its neighbor (a round starts every 0.4 s as before, in the same order), and a pony whose body is not ready appears a moment late instead of stopping the game.
+
+## 2026-12-24: v0.1.6, after the owner's crashes on v0.1.5 (Windows, a GTX 1060 or 1660 Ti, 6 GB at most)
+- **Not reproduced.** Neither crash (picking a coat marking, right after the opening) happened here: shipped Linux build, Windows exe under Proton on Vulkan. Direct3D 12 would not start under Proton (the driver faults building a compute shader), and the Windows VM's software renderer never reached the ranch. Likeliest cause: video memory. v0.1.5 used 3.0 GB on Linux at 1440p, above the 2.8 GB that crashed a 6 GB card on 2026-12-08.
+- **Color leak.** Every shade settled on in the creator kept its own set of cards (1.6 MB each, never freed). StyleIconTint keeps one coloring per card; the picker repaints once a frame and the cards 0.25 s after the last change.
+- **Textures.** 154 valley pictures 2048 to 1024, 86 maps the toon never draws to 64 (tools/texture_limits.json, enforced by fix_stale_imports.py). 3.0 to 2.4 GB at 1440p.
+- **Freed objects.** About 40 unsafe uses fixed; tools/freed_check.py runs in parse_sweep.sh. CanonScenes.sweep spares nodes the world holds. Found by reading, never seen to crash.
+- **Release gate.** tools/release_gate.sh plays the shipped build with freed memory scrambled and fails on growing memory; release_update.sh refuses to upload packs it has not passed. It does not cover Direct3D 12.
+- **Auto quality** lowers the preset only after three slow windows in a row, for that run only, and gives back what v0.1.5 took. **Update restart** starts the new copy, then ends the old process (untested on Windows; works from the update after this one). **Names** 40 letters. **Tips** rewritten.

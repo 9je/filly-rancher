@@ -494,7 +494,8 @@ func _look(p: Vector3) -> void:
 		if behind.has(i):
 			(behind[i] as Node3D).visible = near
 	for n in _outs:
-		n.visible = dark <= 0.0 and not inside
+		if is_instance_valid(n):
+			n.visible = dark <= 0.0 and not inside
 	var sky: Object = ranch.get("sky_rig")
 	if sky != null:
 		sky.call("set_under", under, dark, _air(l.z))

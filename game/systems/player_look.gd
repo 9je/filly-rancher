@@ -29,7 +29,7 @@ const DEFAULT_NAME := "Twilight"
 
 ## The longest name the box accepts. Letters.MAX_NAME_LENGTH mirrors this, and
 ## test_letters.gd renders every template at exactly this length.
-const MAX_NAME_LENGTH := 24
+const MAX_NAME_LENGTH := 40
 
 ## The shipped look a version 4 save loads with: a lavender coat, a dark mane and violet
 ## eyes, which is as near as game/data/player_palette.tres gets to the pony who used to

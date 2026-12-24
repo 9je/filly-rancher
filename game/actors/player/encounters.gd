@@ -143,6 +143,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		if hunt != null and "say" in hunt:
 			g.set(&"say_fn", hunt.get(&"say"))
 		var host: Node = world if world != null else get_tree().current_scene
+		g.set_meta(CanonScenes.STAYS, true)
 		host.add_child(g)
 		_games[key] = g
 		pony.set(&"trust_engaged", true)
@@ -803,7 +804,7 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 				_sound(&"sparkle", pony.global_position)
 				_won(pony)
 				return
-			var a := apples[0] as Node3D
+			var a := Alive.or_null(apples[0]) as Node3D
 			if a == null or not is_instance_valid(a):
 				apples.pop_front()
 				return
@@ -1121,7 +1122,7 @@ func _tiptoe_bed(pony: Node3D, st: Dictionary, tree: Vector3) -> void:
 
 func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> void:
 	var phase := StringName(st["phase"])
-	var zzz: Node3D = st.get("zzz") as Node3D
+	var zzz: Node3D = Alive.or_null(st.get("zzz")) as Node3D
 	match phase:
 		&"tiptoe_settle":
 			var at_bed := _flat(pony.global_position, Vector3(st["spot"])) < 1.3
@@ -1147,7 +1148,7 @@ func _tick_tiptoe(pony: Node3D, st: Dictionary, dist: float, delta: float) -> vo
 				if not on_floor:
 					stir += 1.5 * delta
 			for tw: Variant in st["props"]:
-				var twig := tw as Node3D
+				var twig := Alive.or_null(tw) as Node3D
 				if twig == null or not is_instance_valid(twig) or twig == zzz or bool(twig.get_meta(&"snapped", false)):
 					continue
 				var d := Vector2(player.global_position.x - twig.global_position.x,
@@ -1412,7 +1413,7 @@ func _flower_offer() -> Dictionary:
 				return {"st": st, "give": true}
 			continue
 		for f: Variant in st["props"]:
-			var fl := f as Node3D
+			var fl := Alive.or_null(f) as Node3D
 			if fl != null and is_instance_valid(fl) and _flat(player.global_position, fl.global_position) <= FLOWER_REACH:
 				return {"st": st, "node": fl, "give": false}
 	return {}
@@ -1448,7 +1449,7 @@ func _flower_work(f: Dictionary) -> void:
 		pony.call("play_action", &"look")
 		return
 	# Given: it goes in front of her; she looks at it, then at you, and moves over.
-	var carried: Node3D = st.get("carried") as Node3D
+	var carried: Node3D = Alive.or_null(st.get("carried")) as Node3D
 	if carried != null and is_instance_valid(carried):
 		var front: Vector3 = player.global_position.lerp(pony.global_position, 0.5)
 		carried.reparent(get_parent(), true)

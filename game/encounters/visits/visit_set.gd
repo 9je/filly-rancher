@@ -42,6 +42,7 @@ static func put_up(v: Dictionary, r: Node3D, p: Pen, body: Node3D, a_uid: String
 	s.pen = p
 	s.pony = body
 	s.uid = a_uid
+	s.set_meta(CanonScenes.STAYS, true)
 	r.add_child(s)
 	s.global_position = p.global_position
 	s.out = way_out(p)

@@ -159,6 +159,7 @@ func _cloud(id: StringName, at: Vector3) -> Vector3:
 	var to_you := CanonSpots.you_dir(id)
 	var c := Node3D.new()
 	c.name = "CanonCloud_%s" % String(id)
+	c.set_meta(STAYS, true)
 	_ranch().add_child(c)
 	c.global_position = at - to_you * 0.6 + Vector3(0, CanonSpots.CLOUD_HEIGHT, 0)
 	c.rotation.y = atan2(-to_you.x, -to_you.z)
@@ -199,6 +200,7 @@ func _balloons(id: StringName, at: Vector3) -> void:
 	var pinkie := load("res://encounters/scenes/pinkie_hi.gd") as GDScript
 	var post := Node3D.new()
 	post.name = "CanonBalloons_%s" % String(id)
+	post.set_meta(STAYS, true)
 	_ranch().add_child(post)
 	post.global_position = at - to_you * 2.0
 	var stick := MeshInstance3D.new()
@@ -260,6 +262,11 @@ func tick(pony: Node3D, dist: float) -> void:
 
 
 ## Every child of the world now, to tell a scene's leftovers from the game's own after it.
+## On a node put under the ranch by something other than the ranch, that outlives any one scene (a pony's own
+## game, a visit's set, a night's job): the sweep leaves it to whoever made it.
+const STAYS := &"stays"
+
+
 static func snapshot(world: Node) -> Dictionary:
 	var before := {}
 	for c in world.get_children():
@@ -270,15 +277,39 @@ static func snapshot(world: Node) -> Dictionary:
 ## Free what a scene left in the world since `before`: props, critters, letters, sounds (a
 ## skipped scene stops before its own clean-up of the effects still in flight). Never a body
 ## (a pony who walked in meanwhile) or a camera. Returns how many went.
+##
+## NEVER A NODE THE WORLD ITSELF HOLDS. The ranch builds its stories a few at a time, some of them while the
+## Mayor's welcome plays; this freed them and the ranch went on calling them. The editor build prints an
+## error for that; the shipped game reads freed memory and dies (owner, 2026-12-24: "crashed after opening
+## cutscene").
 static func sweep(world: Node, before: Dictionary) -> int:
 	var n := 0
+	var kept := held_by(world)
 	for c in world.get_children():
-		if before.has(c.get_instance_id()) or c is CharacterBody3D or c is Camera3D:
+		if before.has(c.get_instance_id()) or kept.has(c.get_instance_id()) or c.has_meta(STAYS) or c is CharacterBody3D or c is Camera3D:
 			continue
 		if c is Node3D or c is AudioStreamPlayer or c is AudioStreamPlayer3D:
 			c.queue_free()
 			n += 1
 	return n
+
+
+## The ids of every object in `world`'s own variables, lists and tables included.
+static func held_by(world: Node) -> Dictionary:
+	var ids := {}
+	for p: Dictionary in world.get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+			continue
+		var v: Variant = world.get(p.name)
+		var all: Array = [v]
+		if v is Array:
+			all = v
+		elif v is Dictionary:
+			all = (v as Dictionary).values()
+		for o: Variant in all:
+			if typeof(o) == TYPE_OBJECT and is_instance_valid(o):
+				ids[(o as Object).get_instance_id()] = true
+	return ids
 
 
 func _facing(to_dir: Vector3) -> float:
@@ -350,6 +381,9 @@ func _play(pony: Node3D) -> void:
 	StageActor.restore_set(set_hidden)
 	var cleaned := sweep(world, before)
 	_lures.erase(id)
+	if not is_instance_valid(pony):  # gone while it played
+		busy = false
+		return
 	_hand_back(pony, id)
 	print("CANON_DONE %s cleaned=%d %d" % [String(id), cleaned, Engine.get_process_frames()])
 	busy = false

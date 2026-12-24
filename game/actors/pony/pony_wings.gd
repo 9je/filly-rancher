@@ -21,6 +21,11 @@ static func set_spread(body: Node, spread: bool) -> void:
 		mi.visible = not spread
 
 
+## Is either pair showing?
+static func any_shown(body: Node) -> bool:
+	return (_wings(body, "spread") + _wings(body, "closed")).any(func(mi: MeshInstance3D) -> bool: return mi.visible)
+
+
 static func _wings(body: Node, kind: String) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	if body == null:

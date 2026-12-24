@@ -1185,7 +1185,8 @@ func _told() -> void:
 		"call": func() -> void:
 			_sit_down()
 			for b in homed:
-				b.rotation.y = _yaw_to(b.global_position, _c(Vector2(0.4, 5.0)))
+				if is_instance_valid(b):
+					b.rotation.y = _yaw_to(b.global_position, _c(Vector2(0.4, 5.0)))
 			_after(1.1, func() -> void:
 				for b in homed:
 					_ears(b, 80.0, 0.25)
@@ -1209,7 +1210,8 @@ func _told() -> void:
 				# Then all of them.
 				_after(1.9, func() -> void:
 					for b in homed:
-						b.rotation.y = _yaw_to(b.global_position, h))})
+						if is_instance_valid(b):
+							b.rotation.y = _yaw_to(b.global_position, h))})
 	# There it is: the picture on the tag.
 	shots.append({"from": _h(Vector3(0, 2.5, 16.0)), "to": _h(Vector3(0, 2.6, 14.0)), "look": _h(Vector3(0, 3.1, 0)), "time": 3.4, "fov": 38.0, "ease": "linear", "dof_amount": 0.0,
 		"call": func() -> void: _after(0.4, func() -> void: _snd(&"jingle", house_at(), 2.0, 14.0))})

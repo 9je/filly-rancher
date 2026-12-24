@@ -130,6 +130,7 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 		add_child(player)
 		player.play()
 		player.finished.connect(player.queue_free)
+		(load("res://ui/bark.gd") as GDScript).call("take_over", id, player)
 	acting.say_line(env)
 	if cin != null:
 		cin.line(text, id)

@@ -32,6 +32,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --notes) NOTES="${2:?}"; shift 2 ;;
     --upload) UPLOAD=1; shift ;;
+    --upload-only) UPLOAD=2; shift ;;
     *) echo "unknown option $1" >&2; exit 1 ;;
   esac
 done
@@ -61,6 +62,14 @@ base)
   ;;
 patch)
   base=$(python3 -c "import json;print(json.load(open('game/build_info.json'))['base'])")
+  if [ "$UPLOAD" = 2 ]; then
+    outdir="build/patches/$ver"
+    (cd "$outdir" && sha256sum -c GATE_OK) || { echo "not uploaded: run tools/release_gate.sh $ver first" >&2; exit 1; }
+    scp -q "$outdir"/patch-"$ver"-*.pck "$DEST"
+    scp -q "$outdir/latest.json" "$DEST"
+    curl -fsS "$SITE/latest.json" | grep -q "\"$ver\"" && echo "LIVE: $SITE/latest.json says $ver"
+    exit
+  fi
   [ "$base" != "$ver" ] || { echo "version $ver equals the base; pick a newer one" >&2; exit 1; }
   for p in windows linux; do
     [ -s "build/bases/$base-$p.pck" ] || { echo "missing build/bases/$base-$p.pck (run: base $base at that release)" >&2; exit 1; }
@@ -88,6 +97,9 @@ json.dump({"version": ver, "base": base, "notes": notes, "installer_url": inst,
 EOF
   cat "$outdir/latest.json"
   if [ "$UPLOAD" = 1 ]; then
+    # Exporting again makes new packs: only ones the shipped build was played with go out.
+    (cd "$outdir" && sha256sum -c GATE_OK >/dev/null 2>&1) || {
+      echo "not uploaded: run tools/release_gate.sh $ver, then upload with --upload-only" >&2; exit 1; }
     scp -q "$outdir"/patch-"$ver"-*.pck "$DEST"
     scp -q "$outdir/latest.json" "$DEST"
     curl -fsS "$SITE/latest.json" | grep -q "\"$ver\"" && echo "LIVE: $SITE/latest.json says $ver"

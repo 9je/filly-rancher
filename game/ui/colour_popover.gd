@@ -86,6 +86,11 @@ func is_open() -> bool:
 func close() -> void:
 	if not visible:
 		return
+	# A hex code typed and not yet entered is taken as she leaves its box, and the picker only
+	# takes it while it is on screen.
+	var typing := get_viewport().gui_get_focus_owner()
+	if typing != null and is_ancestor_of(typing):
+		typing.release_focus()
 	visible = false
 	closed.emit()
 

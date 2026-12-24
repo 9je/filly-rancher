@@ -935,13 +935,13 @@ func _intro() -> void:
 					her.express(&"grin", 0.2)
 					her.clip(&"rear")
 					rocket(stage_at() + Vector3(-1.5, 0.6, -0.8), 9.0))},
-		{"from": face + Vector3(-0.8, -0.1, 3.6), "ease": "hold", "look": face + Vector3(0.25, 0.22, 0), "time": 2.9, "fov": 34.0, "dof": "look",
+		{"from": face + Vector3(-0.8, -0.1, 3.6), "ease": "hold", "look": face + Vector3(0.25, 0.22, 0), "time": 3.2, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
 				her.clip(&"idle")
 				her.express(&"smug", 0.15)
 				_after(0.3, func() -> void: _line("behold", "Behold! Trixie's Vanishing Cabinet!"))},
 		{"from": cab + _front() * 5.2 + _right() * 1.6 + Vector3(0, 1.6, 0), "to": cab + _front() * 3.9 + _right() * 1.1 + Vector3(0, 1.4, 0),
-			"look": cab + Vector3(0, 1.25, 0), "time": 3.4, "fov": 42.0,
+			"look": cab + Vector3(0, 1.25, 0), "time": 4.0, "fov": 42.0,
 			"call": func() -> void:
 				_doors_to(0.0)
 				_after(0.5, func() -> void:
@@ -1112,7 +1112,7 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 		# They clap just the same.
 		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.0, "fov": 46.0, "call": _applaud},
 		# Her smile takes a moment.
-		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 4.6, "fov": 34.0, "dof": "look",
+		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 5.0, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
 				her.face(_p(Vector2(-0.4, 6.0)))
 				her.express(&"worried", 0.1)

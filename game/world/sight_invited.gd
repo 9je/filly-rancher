@@ -120,7 +120,7 @@ func _ticket_prop() -> Node3D:
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.55, 0.1, 0.2)
-	l.pixel_size = 0.36 / maxf(300.0, 38.0 * l.text.length())
+	l.pixel_size = 0.36 / maxf(maxf(300.0, 38.0 * l.text.length()), 1.03 * l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)
 	l.double_sided = false
 	t.add_child(l)
 	l.position = Vector3(0.19, -0.045, 0.045)
@@ -241,7 +241,9 @@ func _salute() -> void:
 		var k := _out.get_node(NodePath("Cannon%d" % s)) as Node3D
 		confetti(_out, k.position + Vector3(0, 1.9, 0.7), Vector3(-0.3 * s, 1.0, 0.55), 160, 11.0)
 		snd("pinkie/party_pop.wav", k.global_position, 2.0, 1.0 + 0.08 * s)
-	for a: StageActor in _crowd:
+	for a: Variant in _crowd:
+		if not is_instance_valid(a):
+			continue
 		a.clip(&"hop")
 		a.express(&"laugh")
 	later(2.4, func() -> void:

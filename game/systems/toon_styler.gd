@@ -567,8 +567,8 @@ const BARE_META := &"bare_of_outline"
 ## surface somebody else changed meanwhile keeps theirs. A material with no twin is left be.
 static func wear_outline(meshes: Array, on: bool, worn: Dictionary) -> void:
 	for node in meshes:
-		var mi := node as MeshInstance3D
-		if mi == null or not is_instance_valid(mi) or mi.mesh == null:
+		var mi := Alive.or_null(node) as MeshInstance3D
+		if mi == null or mi.mesh == null:
 			continue
 		for k in mi.mesh.get_surface_count():
 			var key := mi.get_instance_id() * 64 + k

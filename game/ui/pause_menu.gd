@@ -1077,12 +1077,20 @@ func _draw_requests() -> void:
 		_add_row(i, String(row.get("text", "")), String(row.get("value", "")))
 
 
+const NOTE_WIDTH := 760.0
+
+
 func _draw_ledger() -> void:
 	_title.text = "THE LEDGER"
 	_footer.text = MenuStyleScript.footer_reading("back")
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
 	for line in ledger_rows():
 		_add_note(line)
+		# Her name is on one of these, and forty letters of it ran the panel wide.
+		var note := _rows.get_child(-1) as Label
+		if note.get_combined_minimum_size().x > NOTE_WIDTH:
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note.custom_minimum_size.x = NOTE_WIDTH
 
 
 ## A line of text that is not a row: no panel, no border, never selected. The compendium's

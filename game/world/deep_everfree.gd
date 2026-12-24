@@ -366,7 +366,8 @@ func _look(p: Vector3) -> void:
 	if now.distance_to(_last_look) > 0.004:
 		_last_look = now
 		for n in _outs:
-			n.visible = deep_dark <= 0.0
+			if is_instance_valid(n):
+				n.visible = deep_dark <= 0.0
 		var sky: Object = ranch.get("sky_rig")
 		if sky != null:
 			sky.call("set_wood", wood, dark)

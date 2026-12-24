@@ -83,6 +83,11 @@ var quality: int = Quality.HIGH
 ## "pretty freaking laggy"): first run, an integrated GPU starts Low; in play, a run of slow
 ## frames steps the preset down (systems/auto_quality.gd). Choosing a preset in the menu ends it.
 var quality_auto := true
+## Steps the game took down for this run only: save_to() writes the preset without them, so a
+## slow spell never lowers the next launch (systems/auto_quality.gd). Not the player's to edit.
+var quality_dip := 0
+## Launches in a row that were slow; at auto_quality.gd's SLOW_STARTS the lower preset is saved.
+var slow_starts := 0
 var vsync := true
 
 ## THE WINDOW. Windowed at `resolution`, borderless fullscreen at the desktop's own size, or
@@ -211,7 +216,14 @@ func load_from(path: String = "") -> void:
 	music_volume = clampf(float(cfg.get_value(SECTION, "music_volume", music_volume)), 0.0, 1.0)
 	voice_volume = clampf(float(cfg.get_value(SECTION, "voice_volume", voice_volume)), 0.0, 1.0)
 	quality = clampi(int(cfg.get_value(SECTION, "quality", quality)), 0, Quality.HIGH)
-	quality_auto = bool(cfg.get_value(SECTION, "quality_auto", true))
+	# A file from before the game picked presets: anything under High was the player's own pick.
+	quality_auto = bool(cfg.get_value(SECTION, "quality_auto", quality == Quality.HIGH))
+	quality_dip = 0
+	slow_starts = maxi(int(cfg.get_value(SECTION, "slow_starts", 0)), 0)
+	# THE PICTURE COMES BACK ONCE (2026-12-24): up to v0.1.5 one slow spell saved a lower preset
+	# for good. A file without this key that the game lowered starts over; her own pick stays.
+	if quality_auto and not cfg.has_section_key(SECTION, "slow_starts"):
+		quality = maxi(quality, first_run_quality())
 	fullscreen = bool(cfg.get_value(SECTION, "fullscreen", fullscreen))
 	window_mode = clampi(int(cfg.get_value(SECTION, "window_mode", window_mode)), 0, WindowMode.EXCLUSIVE)
 	vsync = bool(cfg.get_value(SECTION, "vsync", vsync))
@@ -267,7 +279,9 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "ui_volume", ui_volume)
 	cfg.set_value(SECTION, "music_volume", music_volume)
 	cfg.set_value(SECTION, "voice_volume", voice_volume)
-	cfg.set_value(SECTION, "quality", quality)
+	cfg.set_value(SECTION, "quality",
+		mini(quality + quality_dip, Quality.HIGH) if quality_auto else quality)
+	cfg.set_value(SECTION, "slow_starts", slow_starts)
 	cfg.set_value(SECTION, "quality_auto", quality_auto)
 	cfg.set_value(SECTION, "fullscreen", fullscreen)
 	cfg.set_value(SECTION, "vsync", vsync)
@@ -365,6 +379,8 @@ func copy_from(other: Settings) -> void:
 	for f in FIELDS:
 		var v: Variant = other.get(f)
 		set(f, v.duplicate() if v is Dictionary else v)
+	quality_dip = other.quality_dip
+	slow_starts = other.slow_starts
 	changed.emit()
 
 

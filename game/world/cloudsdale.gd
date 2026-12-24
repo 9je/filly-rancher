@@ -578,7 +578,8 @@ func be_inside(on: bool) -> void:
 				_away.append(n)
 	else:
 		for n in _away:
-			n.visible = true
+			if is_instance_valid(n):
+				n.visible = true
 	if ranch.has_method("in_the_wood"):
 		ranch.call("in_the_wood", on, FIELD + Vector2(6, 4))
 	if _root != null:

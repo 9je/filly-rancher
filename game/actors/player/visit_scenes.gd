@@ -189,7 +189,7 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 	if story == null or Cinematic.is_playing():
 		return
 	for id: StringName in _sets.keys():
-		var s := _sets[id] as VisitSet
+		var s := Alive.or_null(_sets[id]) as VisitSet
 		if not is_instance_valid(s):
 			_sets.erase(id)
 			continue
@@ -211,7 +211,7 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 		var pen := pens[v["host"]] as Pen
 		var taken := false
 		for s: VisitSet in _sets.values():
-			taken = taken or s.pen == pen
+			taken = taken or is_instance_valid(s) and s.pen == pen
 		if taken or not unseen(pen, player.global_position):
 			continue
 		var body: Node3D = null

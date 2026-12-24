@@ -375,6 +375,8 @@ func _applause() -> void:
 func _shush() -> void:
 	var near: Node3D = null
 	for n in _crowd:
+		if not is_instance_valid(n):
+			continue
 		if near == null or _far(n.global_position, player.global_position) < _far(near.global_position, player.global_position):
 			near = n
 	if near != null:

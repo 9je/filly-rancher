@@ -2737,6 +2737,8 @@ var _kept_stories: Array[Node3D] = []
 
 
 func kept_stories() -> Array[Node3D]:
+	if _kept_stories.any(func(k: Variant) -> bool: return not is_instance_valid(k)):
+		_kept_stories.clear()
 	if _kept_stories.is_empty() and player != null and _game_state != null:
 		for f in KEPT_STORIES:
 			var k: Node3D = (load("res://world/%s.gd" % f) as GDScript).new()
@@ -2808,7 +2810,7 @@ func scene_free() -> bool:
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
 func mid_story() -> bool:
-	for k in _kept_stories:
+	for k in kept_stories():
 		if int(k.get("state")) in [2, 3]:
 			return true
 	for a: Array in [[_twitchy, 2, 4], [_sour, 2, 5], [_dead, 2, 3], [_show, 2, 3], [_sick_barn, 2, 6]]:
@@ -4014,7 +4016,7 @@ func play_twist() -> void:
 	# old shot flew from wherever the game camera was, straight through Sunny Acres' wall. Now
 	# it opens wide on the cart from in front of her, pushes in to her face and holds; anything
 	# of the world's between those cameras and her is folded away for the scene.
-	var her := cart.get("pony") as Node3D
+	var her := Alive.or_null(cart.get("pony")) as Node3D
 	var fwd: Vector3 = -her.global_basis.z if her != null else Vector3.FORWARD
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
@@ -7224,7 +7226,7 @@ func interaction_candidates() -> Array[Dictionary]:
 	if _twitchy != null and player != null and String(_twitchy.call("offer", player.global_position)) != "":
 		door = _twitchy.call("offer", player.global_position)
 	if player != null:
-		for k in _kept_stories:
+		for k in kept_stories():
 			var word := String(k.call("offer", player.global_position))
 			door = word if word != "" else door
 	if _sour != null and player != null and String(_sour.call("offer", player.global_position)) != "":
@@ -7444,7 +7446,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _sour != null and bool(_sour.call("use")) \
 				or _dead != null and bool(_dead.call("use")) \
 				or _twitchy != null and bool(_twitchy.call("use")) \
-				or _kept_stories.any(func(k: Node3D) -> bool: return bool(k.call("use"))) \
+				or kept_stories().any(func(k: Node3D) -> bool: return bool(k.call("use"))) \
 				or _sick_barn != null and bool(_sick_barn.call("use")) \
 				or _tumble_tag != null and bool(_tumble_tag.call("use")) \
 				or _strays != null and bool(_strays.call("use")) or _recital != null and bool(_recital.call("use")) \
@@ -11674,7 +11676,7 @@ func bloom_shot(body: Node3D, flank: Vector3) -> Array:
 		near.append_array(people.find_children("*", "Node3D", false, false))
 	var skip_rids: Array[RID] = []
 	for n in near:
-		var o := n as Node3D
+		var o := Alive.or_null(n) as Node3D
 		if o != null and o != body and o.is_visible_in_tree() \
 				and o.global_position.distance_to(body.global_position) < 9.0:
 			others.append(o)
@@ -11751,7 +11753,7 @@ func _shot_candidates(body: Node3D) -> Array[Node3D]:
 	if spawner != null:
 		near.append_array(spawner.get_spawned())
 	for n in near:
-		var o := n as Node3D
+		var o := Alive.or_null(n) as Node3D
 		if o != null and o != body and is_instance_valid(o) \
 				and o.global_position.distance_to(body.global_position) < 9.0:
 			out.append(o)
@@ -13879,7 +13881,7 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
-	for k in _kept_stories:
+	for k in kept_stories():
 		if k.call("lead") != null:
 			return k.call("lead")
 	return _cloud.get("shift").call("lead") if _cloud != null else null
@@ -13907,7 +13909,7 @@ func _story_lead_kind() -> String:
 		return "cloud"
 	if _twitchy != null and _twitchy.call("lead") == at:
 		return "twitch"
-	for k in _kept_stories:
+	for k in kept_stories():
 		if k.call("lead") == at:
 			return "card:" + String(k.get("card"))
 	if _open_house != null and _open_house.call("lead") == at:
@@ -13954,7 +13956,7 @@ func _guide_place(goal: StringName) -> Array:
 		&"gate":
 			return [_gate_marker(), PlaceSign.Icon.COIN]
 		&"marigold", &"static":
-			var who: Node3D = people.npcs.get(goal) as Node3D if people != null else null
+			var who: Node3D = Alive.or_null(people.npcs.get(goal)) as Node3D if people != null else null
 			return [who if who != null and is_instance_valid(who) and who.visible else null, PlaceSign.Icon.STAR]
 		&"sighting":
 			return [_guide_sighting(), PlaceSign.Icon.STAR]
@@ -14124,7 +14126,7 @@ func _update_guide(delta: float) -> void:
 			goal = &"sight"
 		var place := _guide_place(goal)
 		_guide_goal = goal if place[0] != null else &""
-		_guide_node = place[0] as Node3D
+		_guide_node = Alive.or_null(place[0]) as Node3D
 		if compass != null:
 			compass.call("set_goal", _guide_node, int(place[1]))
 		var card := get_node_or_null(^"HUD/ObjectiveCard")

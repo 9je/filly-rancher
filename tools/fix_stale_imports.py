@@ -7,7 +7,7 @@ back of the head. Every fresh checkout imported correctly, so the bug lived only
 working copy the owner plays from. Run before launching or exporting (play.sh does).
 Prints how many cache files it removed.
 """
-import glob, os, re, sys
+import glob, json, os, re, sys
 
 game = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
 os.chdir(game)
@@ -56,5 +56,27 @@ for imp in (glob.glob("assets/converted/**/*.png.import", recursive=True)
             removed += 1
     compressed += 1
 print("COMPRESSED_3D_TEXTURES %d" % compressed, file=sys.stderr)
+
+# WHY (owner playtest 2026-12-24): 3 GB of video memory at the start, twice what the 2026-12-08 cut
+# left, most of it valley pictures at 2048 px and bump and shine maps that the toon shader never
+# draws. tools/texture_limits.json holds the longest side for each; the folder is not in git, so
+# the size is set here.
+limited = 0
+limits = os.path.join(os.path.dirname(os.path.abspath(__file__)), "texture_limits.json")
+for name, side in json.load(open(limits)).items():
+    imp = "assets/converted/%s.import" % name
+    if not os.path.exists(imp):
+        continue
+    text = open(imp, errors="ignore").read()
+    new = re.sub(r"^process/size_limit=.*$", "process/size_limit=%d" % side, text, flags=re.M)
+    if new == text:
+        continue
+    open(imp, "w").write(new)
+    for m in re.finditer(r'"(res://\.godot/imported/[^"]+)"', text):
+        for f in glob.glob(glob.escape(re.sub(r"\.(ctex)$", "", m.group(1).replace("res://", ""))) + "*"):
+            os.remove(f)
+            removed += 1
+    limited += 1
+print("LIMITED_TEXTURES %d" % limited, file=sys.stderr)
 print("STALE_IMPORTS_REMOVED %d" % removed)
 sys.exit(0)

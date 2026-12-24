@@ -113,7 +113,8 @@ func populate_paced(pace: Callable) -> void:
 		if want and not npcs.has(id):
 			_spawn(id)
 		elif not want and npcs.has(id):
-			(npcs[id] as Node).queue_free()
+			if is_instance_valid(npcs[id]):
+				(npcs[id] as Node).queue_free()
 			npcs.erase(id)
 		if not want:
 			_fetch_ahead(id)
@@ -555,7 +556,8 @@ func _on_finished(dialogue_id: StringName) -> void:
 	talk_box.close()
 	babble.stop()
 	for id: StringName in npcs:
-		(npcs[id] as Npc).set_talking(false)
+		if is_instance_valid(npcs[id]):
+			(npcs[id] as Npc).set_talking(false)
 	var who := _speaker
 	_speaker = &""
 	_keep_talk_clear()
