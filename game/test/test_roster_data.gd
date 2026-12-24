@@ -13,7 +13,7 @@ const MIN_ROSTER := 41
 const EXPECTED_TIERS := {
 	PonyDataScript.Rarity.COMMON: 15,  # Derpy went RARE (playtest 2026-12-07 item 10)
 	PonyDataScript.Rarity.UNCOMMON: 13,
-	PonyDataScript.Rarity.RARE: 10,  # P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six; Derpy
+	PonyDataScript.Rarity.RARE: 11,  # Moondancer from the gala; P8: Fluttershy and Pinkie Pie joined the rest of the Mane Six; Derpy
 	PonyDataScript.Rarity.LEGENDARY: 3,
 }
 
@@ -39,6 +39,10 @@ func test_every_id_matches_its_file_name() -> void:
 func test_every_model_path_points_at_its_own_glb() -> void:
 	for id in _roster():
 		var data: PonyData = _roster()[id]
+		if not data.look.is_empty():
+			# No model of her own: Moondancer is put together from a donor.
+			assert_true(ResourceLoader.exists(data.model_path), "%s's donor" % id)
+			continue
 		assert_eq(data.model_path, "res://assets/converted/ponies/%s.glb" % id)
 
 

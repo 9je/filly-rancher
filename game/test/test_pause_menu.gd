@@ -180,7 +180,7 @@ func test_the_header_counts_match_a_hand_marked_compendium() -> void:
 	_compendium.mark_seen(&"applejack")
 	_menu.open_page(PauseMenu.Page.COMPENDIUM)
 	var total := _menu.roster().size()
-	assert_eq(total, 41, "the shipped roster")
+	assert_eq(total, 42, "the shipped roster")
 	assert_eq(_menu.compendium_header(), "2 of %d caught, 3 seen" % total)
 	assert_eq(_compendium.count(CompendiumScript.State.CAUGHT, _registry), 2)
 	assert_eq(_compendium.count(CompendiumScript.State.SEEN, _registry), 1,
@@ -221,7 +221,7 @@ func test_the_character_list_scrolls_a_window_and_wraps_round_the_whole_roster()
 	_wire_book()
 	_menu.open_page(PauseMenu.Page.COMPENDIUM)
 	var last := _menu.roster().size() - 1
-	assert_eq(last, 40, "41 characters, indices 0 to 40")
+	assert_eq(last, 41, "42 characters, indices 0 to 41")
 
 	var window: Array[int] = _menu.compendium_window()
 	assert_eq(window.size(), PauseMenu.PAGE_ROWS)

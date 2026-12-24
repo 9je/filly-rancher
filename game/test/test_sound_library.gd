@@ -177,7 +177,7 @@ func test_the_phase_table_covers_exactly_the_four_phases() -> void:
 
 
 func test_the_zone_table_covers_exactly_the_zones() -> void:
-	assert_eq(SoundScript.ZONE_BEDS.size(), 8)
+	assert_eq(SoundScript.ZONE_BEDS.size(), 9)
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_FACTORY))
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_CAVES))
 	assert_true(SoundScript.ZONE_BEDS.has(SoundScript.ZONE_STRIP))
