@@ -24,6 +24,10 @@ var start := Vector3.ZERO
 var crates: Array = []
 var cleared := 0
 var launched := false
+## Pressed on the way up, a stride or two early: she goes at the lip (2026-12-24: at a gallop the good stretch of it
+## went by in an eighth of a second).
+var _early := false
+const EARLY := 0.24
 var air_t := 0.0
 var lip_len := 1.5
 var min_speed := 2.5
@@ -227,6 +231,13 @@ func step(delta: float, _dist: float) -> void:
 			launched = false
 		_was = a
 		return
+	if _early:
+		if not lane or a < _was - 0.02 or a > 0.15:
+			_early = false
+		elif a >= -minf(lip_len, 0.5):
+			act()
+			_was = a
+			return
 	if lane and _was != -1.0 and not _grounded() and _was <= 0.15 and a > 0.15:
 		# Already in the air off the lip (her own jump button): that counts as a launch.
 		launched = true
@@ -252,10 +263,14 @@ func can_act() -> bool:
 		return false
 	var v: Vector3 = player.get(&"velocity") if player is CharacterBody3D else Vector3.ZERO
 	var fwd := Vector2(v.x, v.z).dot(Vector2(dir.x, dir.z))
-	return a >= -lip_len and a <= 0.15 and fwd >= min_speed
+	return a >= -lip_len - fwd * EARLY and a <= 0.15 and fwd >= min_speed
 
 
 func act() -> void:
+	if not _early and _along(player.global_position) < -lip_len:
+		_early = true
+		return
+	_early = false
 	launched = true
 	air_t = 0.0
 	if player is CharacterBody3D:
@@ -289,6 +304,7 @@ func _crash() -> void:
 
 func reset_round() -> void:
 	launched = false
+	_early = false
 	_was = -1.0
 
 
