@@ -1100,7 +1100,7 @@ func _physics_process(delta: float) -> void:
 	if carried != Vector3.INF:
 		_carry_t += delta
 		if _carry_t > CARRY_SECONDS:
-			push_warning("player: a ride let go of her without saying so")
+			print("PLAYER a ride went quiet: let down at ", global_position)
 			let_go()
 	if carried != Vector3.INF:
 		global_position = carried
