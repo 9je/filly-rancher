@@ -13,6 +13,9 @@ extends Node3D
 ## The dive goes a real way down (from the stands to the clouds under the city), slowly; what goes fast is the air
 ## (shaders/dive_air.gdshader), which costs the main thread one number.
 
+const BOOM_T := 3.2
+## How fast it all goes in the second before.
+const HUSH := 1.2
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
@@ -212,6 +215,7 @@ func ready_up() -> bool:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/rainbow.gdshader")
 		m.set_shader_parameter(&"brightness", 1.1)
+		m.set_shader_parameter(&"deep", 0.8)
 		m.set_shader_parameter(&"alpha", 0.92)
 		_trail.material_override = m
 		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -224,6 +228,7 @@ func ready_up() -> bool:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/rainbow.gdshader")
 		m.set_shader_parameter(&"ring", true)
+		m.set_shader_parameter(&"deep", 1.0)
 		m.set_shader_parameter(&"brightness", 1.25)
 		m.set_shader_parameter(&"alpha", 0.95)
 		ring.material_override = m
@@ -585,12 +590,12 @@ func shots() -> Array:
 		{"time": 1.0, "fov": 34.0, "dof_amount": 0.0, "with_you": true, "setup": func() -> Dictionary:
 			var x := mount.global_transform
 			var f := x * Vector3(0, 1.45, -0.6)
-			return {"from": x.basis * Vector3(0.9, 0.35, -3.0) + Vector3(0, 1.0, 0), "to": x.basis * Vector3(0.7, 0.3, -2.6) + Vector3(0, 1.0, 0), "follow": mount, "look": f, "look_to": f + -x.basis.z * _real},
+			return {"from": x.basis * Vector3(0.9, 0.35, -3.0) + Vector3(0, 1.0, 0), "to": x.basis * Vector3(0.7, 0.3, -2.6) + Vector3(0, 1.0, 0), "follow": mount, "look": f, "look_to": f - x.basis.z * HUSH},
 			"call": hush},
-		{"time": 3.4, "fov": 62.0, "fov_to": 74.0, "ease": "out", "dof_amount": 0.0, "with_you": true, "flash": 0.55, "shake": 1.4, "setup": func() -> Dictionary:
-			var x := fall.global_transform
-			var at := x.origin
-			return {"from": at + x.basis * Vector3(58, 26, 26), "to": at + x.basis * Vector3(84, 38, 40), "look": at, "look_to": at - x.basis.z * 16.0},
+		# Before her and a little over her way: she comes down at you, and behind her it opens over all of the sky.
+		{"time": BOOM_T, "fov": 60.0, "fov_to": 72.0, "ease": "out", "dof_amount": 0.0, "with_you": true, "flash": 0.55, "shake": 1.4, "setup": func() -> Dictionary:
+			var x := fall.global_basis
+			return {"from": x * Vector3(2.6, 3.2, -7.5), "to": x * Vector3(4.4, 4.6, -12.0), "follow": mount, "look_node": mount, "look_height": 1.6},
 			"call": boom},
 		_shot(catch_them, "Catch them!"),
 		_shot(pull_up, ""),
@@ -668,7 +673,7 @@ func hush() -> void:
 	mode = FILM
 	over = false
 	_t = 0.0
-	_real = 1.2
+	_real = HUSH
 	_hoop.visible = false
 	_light.visible = false
 	press = 1.0
@@ -689,9 +694,11 @@ func boom() -> void:
 	_was_at.clear()
 	ring.visible = true
 	ring.global_transform = fall.global_transform.translated_local(Vector3(0, 0.8, 0))
-	ring.create_tween().tween_method(func(k: float) -> void:
-		ring.scale = Vector3.ONE * lerpf(1.0, 260.0, k)
-		(ring.material_override as ShaderMaterial).set_shader_parameter(&"alpha", 0.95 * (1.0 - smoothstep(0.75, 1.0, k))), 0.0, 1.0, 4.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# It hangs where it broke while she falls away from it: as wide as the picture from the first tick, and then past it.
+	ring.create_tween().tween_method(func(t: float) -> void:
+		var off := 11.0 + 1.5 * t + _real * t
+		ring.scale = Vector3.ONE * maxf(1.0, off * lerpf(0.2, 0.62, 1.0 - exp(-5.0 * t)) * (1.0 + 0.1 * t + 0.9 * maxf(0.0, t - 2.3)))
+		(ring.material_override as ShaderMaterial).set_shader_parameter(&"alpha", 1.0 - 0.6 * smoothstep(BOOM_T - 0.8, BOOM_T, t)), 0.0, BOOM_T, BOOM_T)
 	if dash != null:
 		dash.express(&"grin", 0.1)
 	day.call("hall", "boom", 2.0)
@@ -1119,6 +1126,15 @@ func _ribbon() -> void:
 		return
 	var here := mount.global_transform * Vector3(0, 0.75, 1.0)
 	var side := mount.global_basis.x * 0.62
+	var long := TRAIL
+	if mode == FILM and ring != null and ring.visible:
+		# Behind the boom it is as wide as a road, turned to the lens, all the way back to where the ring opened.
+		long = 120
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			var s := fall.global_basis.z.cross(cam.global_position - here)
+			if s.length() > 0.1:
+				side = -s.normalized() * 1.1
 	if mode != PULL:
 		# Everything she has left goes back up the lane.
 		var by := fall.global_basis.z * minf(_speed, 90.0) * minf(get_process_delta_time(), 0.05) if mode != FILM else Vector3.ZERO
@@ -1133,8 +1149,8 @@ func _ribbon() -> void:
 		_laid = 0.0
 		_was_at.append(here - side)
 		_was_at.append(here + side)
-	if _was_at.size() > TRAIL * 2:
-		_was_at = _was_at.slice(_was_at.size() - TRAIL * 2)
+	if _was_at.size() > long * 2:
+		_was_at = _was_at.slice(_was_at.size() - long * 2)
 	var m := _trail.mesh as ArrayMesh
 	m.clear_surfaces()
 	var n := _was_at.size() / 2

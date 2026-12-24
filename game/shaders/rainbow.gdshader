@@ -13,6 +13,8 @@ uniform float flow_speed = 0.06;
 // The Rainboom's ring (sky_events.gd): a flat ring, so no fade at the arc's ends, and the
 // bands cut crisp the way the show draws the boom, not painted soft.
 uniform bool ring = false;
+// How deep its colors are: at 1 as painted, not as light (the day of the Rainboom).
+uniform float deep : hint_range(0.0, 1.0) = 0.0;
 // 0 by day, 1 at full dark (night_lights.gd). At night the arc keeps its glow but thins, so it
 // hangs in the dark sky instead of sitting on it like a sticker (Fable round 2 renders).
 global uniform float night_glow;
@@ -45,6 +47,7 @@ void fragment() {
 	// Soft seams between bands, like a painted rainbow.
 	vec3 next = idx + 1 < 7 ? COLORS[idx + 1] : (idx - 6 < more ? more_coat[max(idx - 6, 0)].rgb * 0.7 : c);
 	c = mix(c, next, smoothstep(0.82, 1.0, inband) * (ring ? 0.0 : 0.5));
+	c = mix(c, c * c * 1.12, deep);
 	float shown = (idx < bands || idx >= 7 && bands > 0) ? 1.0 : 0.0;
 	float soft = ring ? 0.012 : 0.06;
 	float edge = smoothstep(0.0, soft, v) * (1.0 - smoothstep(1.0 - soft, 1.0, v));

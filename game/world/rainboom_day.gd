@@ -362,7 +362,7 @@ func _meet() -> void:
 	await Cinematic.shared(get_tree()).play([
 		{"from": f + b * Vector3(0.6, 0.1, 2.3), "to": f + b * Vector3(0.5, 0.05, 1.8), "look": f, "time": 3.4, "fov": 40.0, "call": func() -> void:
 			say(her, "today", "Best Young Flyer is TODAY!")},
-		{"from": f + b * Vector3(-0.8, 0.0, 1.9), "look": f, "time": 2.6, "fov": 40.0, "call": func() -> void:
+		{"from": f + b * Vector3(-0.8, 0.35, 2.3), "look": f + Vector3(0, 0.36, 0), "time": 2.6, "fov": 40.0, "call": func() -> void:
 			her.clip(&"idle")
 			her.express(&"cocky", 0.15)
 			say(her, "coming", "You're coming. Get on!")},
