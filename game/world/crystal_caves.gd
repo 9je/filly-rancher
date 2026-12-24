@@ -13,6 +13,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const LightScript := preload("res://world/cave_light.gd")
 const StoryScript := preload("res://world/caves_story.gd")
 
@@ -435,7 +436,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if root == null and absf(p.x - MOUTH.x) < 46.0 and absf(p.z - MOUTH.z) < 46.0 and (bool(story.call("is_open")) or bool(story.call("due"))):
 		_begin()
-	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)) and _all_in():
+	elif not _steps.is_empty() and PiecePace.may() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)) and _all_in():
 		_step()
 	var a := MOUTH + (AWAY if p.x > PAST_X else Vector3.ZERO)
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
@@ -568,8 +569,10 @@ func _begin() -> void:
 
 
 func _step() -> void:
+	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
 	(_steps.pop_front() as Callable).call()
+	PiecePace.took(from)
 	step_ms.append(Time.get_ticks_msec() - t0)
 	if step_ms[step_ms.size() - 1] > 30:
 		print("CRYSTAL_CAVES a slow piece: %d, %d ms" % [step_ms.size() - 1, step_ms[step_ms.size() - 1]])

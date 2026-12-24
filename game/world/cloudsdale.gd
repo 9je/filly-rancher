@@ -11,6 +11,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const FeelScript := preload("res://world/cloud_feel.gd")
 const ShiftScript := preload("res://world/cloud_shift.gd")
 
@@ -211,8 +212,10 @@ func _begin() -> void:
 
 
 func _step() -> void:
+	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
 	(_steps.pop_front() as Callable).call()
+	PiecePace.took(from)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true
@@ -470,7 +473,7 @@ func _rainbow_falls() -> void:
 # --- every frame -------------------------------------------------------------------------------------
 
 func _physics_process(_delta: float) -> void:
-	if not _steps.is_empty() and bool(shift.call("may_step", _steps[0])):
+	if not _steps.is_empty() and PiecePace.may() and bool(shift.call("may_step", _steps[0])):
 		_step()
 
 

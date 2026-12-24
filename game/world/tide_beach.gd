@@ -15,6 +15,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const TideScript := preload("res://world/beach_tide.gd")
 const SkyRigScript := preload("res://world/sky_rig.gd")
 const StoryScript := preload("res://world/beach_story.gd")
@@ -367,7 +368,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if root == null and absf(p.x - MOUTH.x) < 48.0 and absf(p.z - MOUTH.z) < 48.0 and bool(story.call("may_build")):
 		_begin()
-	elif not _steps.is_empty() and not Cinematic.is_playing() and bool(story.call("may_step", _steps[0])) and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+	elif not _steps.is_empty() and PiecePace.may() and not Cinematic.is_playing() and bool(story.call("may_step", _steps[0])) and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
 		_step()
 	var a := MOUTH + (AWAY if inside else Vector3.ZERO)
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
@@ -604,6 +605,7 @@ func _begin() -> void:
 func _step() -> void:
 	var t0 := Time.get_ticks_usec()
 	(_steps.pop_front() as Callable).call()
+	PiecePace.took(t0)
 	step_ms.append(roundi((Time.get_ticks_usec() - t0) / 1000.0))
 	if _steps.is_empty():
 		_built = true

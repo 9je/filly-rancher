@@ -12,6 +12,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const StoryScript := preload("res://world/everfree_story.gd")
 
 ## The valley mouth's foot, and how far from the valley's tunnel this one is.
@@ -293,7 +294,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if _root == null and absf(p.x - MOUTH.x) < 48.0 and absf(p.z - MOUTH.z) < 48.0 and bool(story.call("is_open")):
 		_begin()
-	elif not _steps.is_empty() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+	elif not _steps.is_empty() and PiecePace.may() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
 		_step()
 	var a := MOUTH + (AWAY if p.x > PAST_X else Vector3.ZERO)
 	var q := Vector2(p.x - a.x, p.z - a.z)
@@ -391,8 +392,10 @@ func _begin() -> void:
 
 
 func _step() -> void:
+	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
 	(_steps.pop_front() as Callable).call()
+	PiecePace.took(from)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true

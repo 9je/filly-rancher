@@ -12,6 +12,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
 const LineScript := preload("res://world/apple_line.gd")
 const StoryScript := preload("res://world/apple_story.gd")
 
@@ -419,8 +420,10 @@ func _begin() -> void:
 
 
 func _step() -> void:
+	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
 	(_steps.pop_front() as Callable).call()
+	PiecePace.took(from)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true
@@ -781,7 +784,7 @@ func _physics_process(_delta: float) -> void:
 	var p := player.global_position
 	if _root == null and _halt != null and Vector2(p.x + 68.0, p.z + 40.0).length() < 42.0:
 		_begin()
-	elif not _steps.is_empty() and bool(story.call("may_step", _steps[0])) and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
+	elif not _steps.is_empty() and PiecePace.may() and bool(story.call("may_step", _steps[0])) and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)):
 		_step()
 
 
