@@ -39,6 +39,9 @@ func bad(what: String) -> void:
 
 func _run() -> void:
 	var all := arg("job", "ball").split(",", false)
+	# [--late] all of them in one go, each from near its end.
+	if arg("late") != "":
+		all = PackedStringArray(["stack", "water", "press", "carpet", "saw"])
 	which = StringName(all[0])
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await Boot.boot(self)
@@ -89,6 +92,8 @@ func _run() -> void:
 			return _end()
 		if Cinematic.is_playing():
 			return _end()
+	if arg("late") != "":
+		await _views(&"carpet")
 	_end()
 
 
@@ -107,9 +112,19 @@ func _one() -> bool:
 	_look((imp.get("_easel") as Node3D).global_position)
 	await wait(1.2)
 	var offer: String = imp.call("offer", player.global_position)
+	var lost := 0.0
+	while offer == "" and lost < 12.0:
+		# Something else was on: past it, and back to the easel.
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+		await wait(0.5)
+		lost += 0.5
+		player.global_position = (imp.get("_spot") as Node3D).global_position + Vector3(0.6, 0.3, 0.3)
+		await process_frame
+		offer = imp.call("offer", player.global_position)
 	print("IMP offer='%s'" % offer)
 	if offer == "":
-		bad("no offer")
+		bad("no offer: busy=%s playing=%s phase=%s at=%s spot=%s" % [imp.get("busy"), Cinematic.is_playing(), imp.get("phase"), player.global_position, (imp.get("_spot") as Node3D).global_position])
 		return false
 	await tap(&"interact")
 	await until(func() -> bool: return bool(imp.get("_choosing")) and float(imp.get("_wait")) <= 0.0, 12.0, "the easel")
@@ -138,9 +153,17 @@ func _one() -> bool:
 			bad("it is done all the same")
 		await wait(1.0)
 		return true
-	if which == &"press" and arg("late") != "":
+	if arg("late") != "":
 		await wait(0.3)
-		job.set("_from", float(job.get("_from")) - 42.0)
+		match which:
+			&"press":
+				job.set("_from", float(job.get("_from")) - 45.0)
+			&"carpet":
+				job.set("s", 19.0)
+				for w: Dictionary in job.get("_who"):
+					w["at"] = float(w.at) + 18.0
+			&"water":
+				job.set("n", 6)
 	var tt := 0.0
 	while int(job.get("state")) == 2 and not bool(job.get("done_")) and tt < 150.0:
 		await process_frame
@@ -205,16 +228,19 @@ func _after() -> void:
 		if l == null:
 			bad("nothing left of " + d)
 			continue
-		var views: Array = (imp.get("jobs") as Dictionary)[StringName(d)].call("views")
-		var cam := Camera3D.new()
-		cam.fov = 55.0
-		root.add_child(cam)
-		for v: Array in views:
-			player.global_position = v[1] + (v[0] - v[1]) * 0.7
-			cam.global_position = v[0]
-			cam.look_at(v[1])
-			cam.current = true
-			await wait(2.0)
+		await _views(StringName(d))
+
+
+func _views(id: StringName) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 55.0
+	root.add_child(cam)
+	for v: Array in (imp.get("jobs") as Dictionary)[id].call("views"):
+		player.global_position = v[1] + (v[0] - v[1]) * 0.7
+		cam.global_position = v[0]
+		cam.look_at(v[1])
+		cam.current = true
+		await wait(2.0)
 
 
 func wait(secs: float) -> void:

@@ -49,7 +49,6 @@ func keys() -> String:
 	return "%s  let go" % key(&"interact")
 
 
-## The back wall's own frame, at the chimney's foot, level with its lawn.
 var _back_of: Node3D
 
 
@@ -59,6 +58,7 @@ func _sunny() -> Node3D:
 	return _back_of
 
 
+## The back wall's own frame, at the chimney's foot, level with its lawn.
 func _site() -> Transform3D:
 	var b := _sunny()
 	var at := b.global_transform * FOOT
