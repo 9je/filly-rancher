@@ -185,7 +185,7 @@ func bot(want_win: bool) -> Dictionary:
 	if not _set_up:
 		return {}
 	var at := my_tub
-	var there := flat(player.global_position, at) < 0.3
+	var there := can_act()
 	var press := false
 	if there and phase == &"play":
 		if want_win:
