@@ -19,6 +19,7 @@ const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Spout := preload("res://world/hurricane_spout.gd")
 const PlayScript := preload("res://world/rainboom_play.gd")
+const EncountersScript := preload("res://actors/player/encounters.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
@@ -219,6 +220,7 @@ func _lay() -> void:
 		_todo.append(_lay_pipe)
 	else:
 		_todo.append_array([_lay_spout, _lay_cloud])
+		EncountersScript.take_ground(self, here(), 16.0)
 		var c := cast()
 		for id: StringName in c.lead + c.back + c.wings:
 			_todo.append(_call_one.bind(id))
@@ -347,6 +349,7 @@ func _call_one(id: StringName) -> bool:
 func _send_home() -> void:
 	state = CLOSED
 	mode = NONE
+	EncountersScript.give_ground(self)
 	_met_now = false
 	_todo.clear()
 	set_process(false)

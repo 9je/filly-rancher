@@ -141,7 +141,9 @@ func _run() -> void:
 		await frame()
 		t += root.get_process_delta_time()
 	if s.call("offer", player.global_position) == "":
-		print("WIND why not: state %s met %s open %s free %s far %.1f at %s here %s floor %s playing %s region %s" % [s.get("state"), s.get("_met_now"), s.call("_open"), s.call("_free"), s.call("_far"), player.global_position, s.call("here"), player.is_on_floor(), Cinematic.is_playing(), ranch.call("scene_free") if ranch.has_method("scene_free") else "?"])
+		print("WIND why not: state %s met %s open %s free %s far %.1f floor %s" % [s.get("state"), s.get("_met_now"), s.call("_open"), s.call("_free"), s.call("_far"), player.is_on_floor()])
+		print("WIND scene_free %s: sleeping %s game %s palace %s menus shut %s talking %s mid_story %s clouds %s beach %s gala %s; out_and_free %s" % [ranch.call("scene_free"), ranch.get("_sleeping"), ranch.call("at_a_game"),
+			ranch.get("_in_palace"), ranch.call("_no_other_menu_open"), (ranch.get("people") as Object).call("is_talking"), ranch.call("mid_story"), ranch.call("in_the_clouds"), ranch.call("on_the_beach"), ranch.call("at_the_gala"), (ranch.get("happenings") as Object).call("out_and_free")])
 	print("WIND offered '%s' after %.1f s" % [s.call("offer", player.global_position), t])
 	await wait(0.4)
 	Input.action_press(&"interact")

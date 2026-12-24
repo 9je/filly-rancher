@@ -545,8 +545,32 @@ func _fenced_off(pony: Node3D) -> bool:
 		and bool((hers as Node).call("walled_off", a, pony.global_position))
 
 
+## GROUND A SCENE HAS TAKEN: whose (its node) -> [middle, radius]. Its cast stands there and waits for you, so nopony
+## who strolls by begins a game of her own over it. Only while you are on it; one already under way goes on.
+static var taken := {}
+
+
+static func take_ground(whose: Node, at: Vector3, radius: float) -> void:
+	taken[whose.get_instance_id()] = [at, radius]
+
+
+static func give_ground(whose: Node) -> void:
+	taken.erase(whose.get_instance_id())
+
+
+static func on_taken_ground(at: Vector3) -> bool:
+	for id: int in taken.keys():
+		if not is_instance_id_valid(id):
+			taken.erase(id)
+		elif Vector2(at.x - taken[id][0].x, at.z - taken[id][0].z).length() < float(taken[id][1]):
+			return true
+	return false
+
+
 func _may_begin(pony: Node3D, dist: float, delta: float) -> bool:
 	var key := pony.get_instance_id()
+	if on_taken_ground((player as Node3D).global_position):
+		return false
 	# Nor through a region's shut fence: Carrot Top played hers inside the Orchard with the player
 	# at the rails outside, and it could not be won (first_minutes.gd, 2026-12-22).
 	# Asked before her things are set out too, so she does not wave you over from where you cannot go.

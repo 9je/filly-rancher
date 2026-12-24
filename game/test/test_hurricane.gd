@@ -105,6 +105,17 @@ func test_it_stays_done() -> void:
 	assert_eq(s.call("offer", you.global_position), "")
 
 
+func test_nopony_begins_a_game_among_them() -> void:
+	var E := WindScript.EncountersScript
+	you.global_position = s.call("here") + Vector3(60, 0, 0)
+	s.call("tick", WorldStateScript.Phase.DAY, 15)
+	assert_eq(s.get("state"), s.LAYING)
+	assert_true(E.on_taken_ground(s.call("here")))
+	assert_false(E.on_taken_ground(s.call("here") + Vector3(20, 0, 0)))
+	s.call("_send_home")
+	assert_false(E.on_taken_ground(s.call("here")))
+
+
 func test_before_its_day_there_is_nothing() -> void:
 	you.global_position = s.call("here")
 	s.call("tick", WorldStateScript.Phase.DAY, WindScript.FIRST_DAY - 1)
