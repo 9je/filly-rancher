@@ -39,6 +39,8 @@ var out: Array[StringName] = []
 var gone: Array[StringName] = []
 ## How often one of them came down on you.
 var hits := 0
+## You have the hollow crystal with you.
+var crystal := false
 
 var cam: Camera3D
 var _body: StaticBody3D
@@ -184,10 +186,56 @@ func _through(p: Dictionary) -> void:
 
 func _on_pressed(p: Node3D) -> void:
 	var a := p as StageActor
+	if crystal and _held(a):
+		return
 	gone.append(a.id)
 	a.visible = false
 	PressScript.burst(works, a.global_position + Vector3(0, 0.4, 0), Vector3(0, 0.4, 1 if a.global_position.z > player.global_position.z else -1))
 	cam.call("jolt", 0.6)
+
+
+## THE HOLLOW CRYSTAL (docs/AREA_DEPTH.md 4, world/caves_copy.gd): it holds what the press takes, once. She is out
+## in front of it with her color given back, and the crystal is dust.
+func _held(a: StageActor) -> bool:
+	for q: Dictionary in line.line:
+		if q.node != a:
+			continue
+		crystal = false
+		q.gone = false
+		q.lost = false
+		# Back along the way she came, till she is out from under.
+		var z: Array = works.get("PRESS_Z")
+		var on := float(q.on)
+		for k in 40:
+			var at: Vector3 = line.place(on)
+			if not z.any(func(m: float) -> bool: return absf(at.z - works.global_position.z - m) < DEEP + 1.2):
+				break
+			on -= 0.15
+		q.on = on
+		a.global_position = line.place(on)
+		var c := Color(str((preload("res://world/recital.gd").COLORS.get(String(a.id), ["ffd0f0", ""]) as Array)[0]))
+		var l := OmniLight3D.new()
+		l.light_color = c
+		l.light_energy = 6.0
+		l.omni_range = 7.0
+		add_child(l)
+		l.global_position = a.global_position + Vector3.UP * 1.2
+		var tw := l.create_tween()
+		tw.tween_property(l, "light_energy", 0.0, 1.6)
+		tw.tween_callback(l.queue_free)
+		var s := AudioStreamPlayer.new()
+		s.stream = load("res://assets/audio/scenes/caves/shatter.wav")
+		if AudioServer.get_bus_index(&"Effects") >= 0:
+			s.bus = &"Effects"
+		add_child(s)
+		s.finished.connect(s.queue_free)
+		s.play()
+		a.express(&"gasp", 0.05)
+		cam.call("jolt", 0.6)
+		if ranch.has_method("_toast"):
+			ranch.call("_toast", "The crystal held her color. It's dust now.")
+		return true
+	return false
 
 
 ## It gets you by the tail, and out you go, the way you were nearest to.

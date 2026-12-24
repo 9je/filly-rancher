@@ -776,6 +776,9 @@ func set_under(k: float, dark: float, air: Dictionary) -> void:
 	_under = k
 	_under_dark = dark
 	_under_air = air
+	if _environment != null:
+		# With every light out down there (crystal_caves.gd) the sky does not shine through the fog.
+		_environment.fog_aerial_perspective = lerpf(0.35, 0.0, float(air.get("out", 0.0)))
 	_write_to_scene()
 
 
@@ -785,9 +788,9 @@ func _write_under() -> void:
 	var k := _under
 	var d := _under_dark
 	_environment.fog_light_color = _environment.fog_light_color.lerp(_under_air.fog, k).lerp(Color(0.012, 0.012, 0.02), d)
-	_environment.fog_depth_begin = lerpf(lerpf(_environment.fog_depth_begin, 14.0, k), 2.0, d)
+	_environment.fog_depth_begin = lerpf(lerpf(_environment.fog_depth_begin, float(_under_air.get("fog_begin", 14.0)), k), 2.0, d)
 	_environment.fog_depth_end = lerpf(lerpf(_environment.fog_depth_end, _under_air.fog_end, k), 26.0, d)
-	_environment.fog_density = lerpf(lerpf(_environment.fog_density, 0.8, k), 1.0, d)
+	_environment.fog_density = lerpf(lerpf(_environment.fog_density, lerpf(0.8, 1.0, float(_under_air.get("out", 0.0))), k), 1.0, d)
 	_environment.fog_sky_affect = maxf(k, d)
 	_environment.ambient_light_color = _environment.ambient_light_color.lerp(_under_air.fill, k)
 	_environment.ambient_light_energy = lerpf(lerpf(_environment.ambient_light_energy, _under_air.fill_energy, k), 0.16, d)
