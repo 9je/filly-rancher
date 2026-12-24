@@ -217,7 +217,7 @@ func _spill(guide: StageActor) -> void:
 	var soup := shift.get("_soup") as Node3D
 	var lid := shift.get("_lid") as Node3D
 	var city: Node3D = shift.get("city")
-	var below := city.call("at", Vector3(0, -297, -84)) as Vector3
+	var below := city.call("at", Vector3(0, -284, -84)) as Vector3
 	var from := lean
 	shift.call("set_flag", TIPPED)
 	shift.call("set_val", "cloud_tip_day", int(shift.get("_day")))
@@ -237,7 +237,7 @@ func _spill(guide: StageActor) -> void:
 			off.tween_property(lid, "position", lid.position + Vector3(0.6, 3.6, 0.8), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 			off.parallel().tween_property(lid, "rotation:x", 5.0, 0.9)},
 		# Down through the cloud.
-		{"from": city.call("at", Vector3(-34, -128, 118)), "to": city.call("at", Vector3(-14, -146, 92)), "look": below, "time": 7.0, "fov": 58.0, "call": func() -> void:
+		{"from": city.call("at", Vector3(-34, -128, 118)), "to": city.call("at", Vector3(-14, -146, 92)), "look": below, "time": 4.6, "fov": 58.0, "call": func() -> void:
 			shift.call("snd", "pour", city.call("at", Vector3(-20, -84, 100)), 0.0, 60.0)
 			_rain(below, cs)},
 		shift.call("face_shot", guide, 0.4, 2.0, 3.0, func() -> void:
@@ -299,7 +299,7 @@ func _rain(below: Vector3, cs: Array[Color]) -> void:
 			pts.append(land + Vector3(0.8 * sin(k * 0.8 + i), 190.0 * (1.0 - k / 12.0), 0))
 		var secs := 1.6 + 0.12 * (i % 5)
 		shift.call("_ribbon", pts, 2.4, one, secs, 7.0, 1.0)
-		shift.call("after", secs * 0.92, _blot.bind(land, one[0], 7.0 + 2.5 * (i % 4)))
+		shift.call("after", secs * 0.92, _blot.bind(land, one[0], 15.0 + 5.0 * (i % 4)))
 
 
 func _blot(at: Vector3, c: Color, wide: float) -> void:
@@ -319,7 +319,7 @@ func _blot(at: Vector3, c: Color, wide: float) -> void:
 	mi.global_position = at
 	mi.scale = Vector3(0.1, 0.1, 0.1)
 	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3(wide, 0.5, wide * 0.8), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(mi, "scale", Vector3(wide, 1.0, wide * 0.8), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_interval(5.0)
 	tw.tween_callback(mi.queue_free)
 
