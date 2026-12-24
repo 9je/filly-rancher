@@ -213,6 +213,7 @@ func build() -> void:
 			_solid_backdrop(mi)
 			c = BootClock.lap("rnl backdrop solids", c)
 			_green_near_mountain(mi)
+			_solid_hill(mi)
 			_hide_tool_faces(mi)
 	print("RNL_T backdrop %d" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
@@ -1021,6 +1022,29 @@ func _green_near_mountain(mi: MeshInstance3D) -> void:
 		g.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
 		mi.set_surface_override_material(si, g)
 		grass_mats.append(g)
+
+
+## A HILL SHE CAN REACH IS SOLID (playtest 2026-12-24: "you could see through the earth in some spots"). The near
+## mountains come down inside the valley's edge, 1000 m2 of one of them, and she walked in through the
+## slope: from in there it is not drawn, and the meadow lay open under the trees that stood on it.
+func _solid_hill(mi: MeshInstance3D) -> void:
+	if not mi.visible or not RnlLayout.active or mi.mesh.get_surface_count() == 0:
+		return
+	var skin := mi.mesh.surface_get_material(0)
+	var box := mi.global_transform * mi.get_aabb()
+	if skin == null or not String(skin.resource_name).contains("skybox_mountain") or box.size.x > 150.0 \
+			or not RnlLayout.BOUNDS.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)):
+		return
+	var body := StaticBody3D.new()
+	body.name = "HillSolid"
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var tri := mi.mesh.create_trimesh_shape()
+	tri.backface_collision = true
+	shape.shape = tri
+	body.add_child(shape)
+	mi.add_child(body)
 
 
 ## The backdrop's Everfree canopy is one huge mesh lying over the flat ground south of town; the
