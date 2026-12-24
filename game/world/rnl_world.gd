@@ -395,6 +395,7 @@ func _build_props() -> void:
 		var size := (hi - lo).abs()  # Blender local: x, y footprint, z height
 		var is_tree := key.to_lower().contains("tree")
 		var kept: Array = []
+		var taken := {}
 		for raw: Variant in xfs:
 			var o := to_godot(raw).origin
 			if RnlLayout.cleared(o.x, o.z):
@@ -417,6 +418,11 @@ func _build_props() -> void:
 			var big := size.x * gx.basis.get_scale().x > 40.0 or size.y * gx.basis.get_scale().z > 40.0
 			if not big and _in_keep_out(gx * _local_aabb(lo, hi)):
 				continue
+			# The map has a few props twice in one place (tools/world_scan/twins.py).
+			var spot := Vector3i((gx.origin * 20.0).round())
+			if taken.has(spot):
+				continue
+			taken[spot] = true
 			kept.append(raw)
 			if is_tree:
 				var oc := BootClock.now()
