@@ -116,7 +116,7 @@ func _run() -> void:
 	player = ranch.get("player")
 	for f: String in ["has_scoop", "first_sight", "sight_done", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down", "dash_met", "dash_raced", "dash_done",
 			"permit_lake", "tour_done", "imp_seen", "rec_met", "rec_done", "beach_open", "beach_met", "beach_done", "mail_met", "mail_done", "wood_met", "wood_found",
-			"burp_met", "burp_done", "apple_met", "apple_done", "caves_met", "caves_found", "cloud_met", "cloud_done"]:
+			"burp_met", "burp_done", "apple_met", "apple_done", "caves_met", "caves_found", "cloud_met", "cloud_done", "ursa_boast", "ursa_done"]:
 		story.call("set_flag", f)
 	s = ranch.call("swarm_day")
 	(ranch.get("_world") as Object).call("set_elapsed", 13 * 1200.0 + 300.0)
