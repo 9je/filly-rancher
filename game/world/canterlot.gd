@@ -412,7 +412,7 @@ const BAND := Vector2(0.0, BACK + 1.0)
 func _ball_things() -> void:
 	many(&"ball", &"ga_chandelier", [[0.0, BZ, 0.0, 1.5, HIGH], [-9.5, BZ + 11.0, 0.3, 0.8, HIGH], [9.5, BZ + 11.0, 0.5, 0.8, HIGH], [-9.5, BZ - 11.0, 0.2, 0.8, HIGH], [9.5, BZ - 11.0, 0.1, 0.8, HIGH]])
 	many(&"ball", &"ga_column", [[-13.4, -7.0, 0.0], [13.4, -7.0, 0.0], [-13.4, BACK + 1.6, 0.0], [13.4, BACK + 1.6, 0.0]])
-	put(&"ball", &"ga_bar", BAR.x, BAR.y, PI * 0.5, 1.25)
+	put(&"ball", &"ga_bar", BAR.x, BAR.y, PI * 0.5, 1.25).name = "Bar"
 	wall(BAR.x - 1.0, BAR.x + 0.8, BAR.y - 2.5, BAR.y + 2.5, 3.0)
 	for x: float in [-8.6, 8.6]:
 		put(&"ball", &"ga_dais", x, BACK + 0.4, 0.0, 0.72)
