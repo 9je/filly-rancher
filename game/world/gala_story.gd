@@ -1642,7 +1642,9 @@ func _ride_home() -> void:
 		])
 		if guide.id == &"rarity" and not gray():
 			# She smiles all the way home.
-			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(1.15, 2.85, 1.0), Vector3(0.95, 2.78, 0.75), Vector3(0.34, 2.6, -0.6), 6.6, 46.0), "call": func() -> void:
+			shots.append({"time": 6.6, "setup": func() -> Dictionary: return _aboard(Vector3(2.45, 2.9, 1.2), Vector3(2.2, 2.85, 1.05), Vector3(0.52, 2.62, -0.35), 6.6, 36.0), "call": func() -> void:
+				# She rides backward: at a trot the wind puts her mane over her face.
+				place.set("speed", 0.35)
 				guide.express(&"happy", 0.0)
 				after(2.6, func() -> void: guide.express(&"shy", 1.2))
 				after(4.0, func() -> void:
