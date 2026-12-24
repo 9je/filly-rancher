@@ -85,6 +85,15 @@ def load(out):
     return best
 
 
+# WHAT LOOKS LIKE A FAULT AND IS MEANT, looked up in the pictures, the same for a run before and a run after:
+# seen through the slot the shot is about; a card held up to the lens; somepony who is hiding and only happens to be
+# behind the one the shot is of.
+MEANT_IN_THE_WAY = ("mail_slot/", "home_tag/Card")
+HIDING = {"tea_morning": ("mayor",), "last_night:_she_comes": ("mayor",)}  # scene: whom its shots are of
+# Poses whose hooves are not under them: lying, sitting, up at the cello, in the air.
+POSED = {"octavia", "fluttershy", "rainbowdash"}
+
+
 def faults(s):
     """[(points, words, shot)]"""
     o = []
@@ -94,11 +103,16 @@ def faults(s):
         secs = n / 10.0
         top = lambda d: ", ".join(f"{k}" for k, v in sorted(d.items(), key=lambda t: -t[1])[:2])
         hid = max(x["face_hid"], x["chest_hid"] * 0.6) / n
-        if hid > 0.12:
+        whose = max(x["subject"], key=x["subject"].get) if x.get("subject") else ""
+        real = [k for k in x["by"] if not any(m in k for m in MEANT_IN_THE_WAY)]
+        cast = next((v for k, v in HIDING.items() if s["scene"].startswith(k)), None)
+        if cast and whose not in cast and not whose == "you":
+            real = []
+        if hid > 0.12 and real:
             o.append((min(12, 4 * hid * min(secs, 4)), f"blocked {hid:.0%} by {top(x['by'])}", i))
         if x["lens_in"] / n > 0.05:
             o.append((8 * x["lens_in"] / n + 1, f"lens inside {top(x['lens_by'])}", i))
-        if x["lens_graze"] / n > 0.1:
+        if x["lens_graze"] / n > 0.1 and any("mail_slot/" not in k for k in x["lens_by"]):
             o.append((6 * x["lens_graze"] / n, f"lens grazes {top(x['lens_by'])}", i))
         if x["under"] / n > 0.1:
             o.append((8, "lens under the ground", i))
@@ -113,7 +127,7 @@ def faults(s):
             if g:
                 g.sort()
                 mid = g[len(g) // 2]
-                if abs(mid) > 0.07:  # (the drawn boards and what the game stands her on differ by 5 or 6 cm)
+                if abs(mid) > 0.07 and mid > -0.4 and w.lstrip("~") not in POSED:  # (the drawn boards and what the game stands her on differ by 5 or 6 cm)
                     o.append((min(5, abs(mid) * 40), f"{w} {'floats' if mid > 0 else 'sinks'} {abs(mid)*100:.0f}cm", i))
             if r["snaps"]:
                 o.append((min(8, 3 + r["snaps"]), f"{w} jumps in place x{r['snaps']} {r['snap_at'][0]}", i))
