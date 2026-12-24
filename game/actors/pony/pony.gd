@@ -241,28 +241,16 @@ const DETECTION_AREA_RADIUS := DETECTION_RADIUS + SHY_NOTICE_BONUS
 ## a multiplier here rather than a speed.
 const REFERENCE_BASE_SPEED := 4.0
 
-## Ambling speed for a REFERENCE_BASE_SPEED pony: exactly the `walk` clip's own speed,
-## so she plays it at 1.0x with her hooves planted. A wild pony pottering about should
-## be slower than the player's brisk 1.32 m/s -- she is not going anywhere.
-const NOMINAL_WANDER_SPEED := GaitScript.WALK_CLIP_SPEED
+## Ambling speed for a REFERENCE_BASE_SPEED pony. A wild pony pottering about is slower than
+## the player's sneak -- she is not going anywhere.
+const NOMINAL_WANDER_SPEED := 0.66
 
-## Ceiling on an amble, as a playback rate of the `walk` clip: 2.0x, i.e. 1.32 m/s.
-## Deliberately NOT Gait.SKATE_FREE_TOP_SPEED (3.0x, 1.98 m/s): that is the exact speed
-## at which Gait hands over to the `gallop` clip, so clamping there would produce a
-## "wandering" pony that Gait then asks to gallop. A pony pottering about her field
-## should not be moving faster than the player SNEAKS (player.gd's SNEAK_SPEED, also
-## 1.32 m/s) anyway; anything faster is a flee, and flee_speed_for() handles that. This
-## used to be pinned to the player's walk speed exactly; it is a plain 2.0x now, because
-## the two numbers answer different questions and tying them together meant every retune
-## of how the PLAYER handles silently retuned how a grazing animal ambles. (They have
-## since come back to the same value from opposite directions, which is a coincidence and
-## must not become a dependency again.)
-const MAX_WANDER_PLAYBACK := 2.0
+## Ceiling on an amble, inside the walk's band (Gait): anything faster is a flee.
+const MAX_WANDER_SPEED := 1.32
 
-## Bolting speed for a REFERENCE_BASE_SPEED pony: exactly the `gallop` clip's own speed,
-## 3.30 m/s, played at 1.0x. Faster than the player's sneak (1.32 m/s) and slower than her
-## run (5.20 m/s), so a spooked pony outruns anyone creeping and is caught by anyone who
-## commits to the chase.
+## Bolting speed for a REFERENCE_BASE_SPEED pony. Faster than the player's sneak (1.32 m/s) and
+## slower than her run (5.20 m/s), so a spooked pony outruns anyone creeping and is caught by
+## anyone who commits to the chase.
 ##
 ## The CEILING is the interesting number, and it is not set here -- flee_speed_for()
 ## clamps to FLEE_TOP_SPEED (4.29 m/s), THIS FILE'S OWN CONSTANT, not Gait's. That clamp is
@@ -273,16 +261,11 @@ const MAX_WANDER_PLAYBACK := 2.0
 ## 7% FASTER than the player and literally uncatchable in a straight line. She is BOLD on
 ## today's roster, so nobody ever hit it -- it was a landmine waiting for a personality
 ## edit, not a live bug.
-const NOMINAL_FLEE_SPEED := GaitScript.GALLOP_CLIP_SPEED
+const NOMINAL_FLEE_SPEED := 3.30
 
-## THE CEILING flee_speed_for() CLAMPS TO -- PINNED HERE, NOT READ OFF GAIT (final review
-## F3, controller ruling). This used to be Gait.TOP_SKATE_FREE_SPEED directly, which slice
-## R3's animation retune (GALLOP_MAX_PLAYBACK 1.3 -> 1.45) silently carried from 4.29 to
-## 4.785: three roster ponies clamp here (soarin 6.0, spitfire 6.2, lightningdust 6.3) and
-## would have started bolting 12% faster with no design decision behind it. CAPTURE BALANCE
-## IS GAMEPLAY, NOT ANIMATION, so this does not track the clip's playback ceiling even
-## though the two happened to be equal before this slice -- a future retune of how fast the
-## legs are allowed to blur must not silently move how fast a pony can outrun the player.
+## THE CEILING flee_speed_for() CLAMPS TO -- PINNED HERE, NOT READ OFF GAIT (final review F3).
+## CAPTURE BALANCE IS GAMEPLAY, NOT ANIMATION: redrawing her legs must not move how fast a pony
+## can outrun the player.
 const FLEE_TOP_SPEED := 4.29
 
 ## How close a CURIOUS pony comes before stopping to watch, in metres. Comfortably
@@ -735,17 +718,13 @@ static func in_view_cone(yaw: float, to_player: Vector3) -> bool:
 	return forward.angle_to(flat.normalized()) <= deg_to_rad(VIEW_HALF_ANGLE_DEG)
 
 
-## Ambling speed for a pony with this `base_speed`, in m/s. Clamped so it always sits
-## strictly INSIDE the `walk` clip's band, at both ends: the floor is nudged just above
-## Gait.IDLE_SPEED so a very slow pony still reads as walking rather than sliding along
-## while the `idle` clip plays, and the ceiling is MAX_WANDER_PLAYBACK rather than the
-## top of the band, because the top of the band is exactly where Gait hands over to
-## `gallop`. Both boundaries are inclusive on the wrong side otherwise -- clamping to
-## Gait.SKATE_FREE_TOP_SPEED made clip_for_speed() answer `gallop` for a wandering pony.
+## Ambling speed for a pony with this `base_speed`, in m/s, kept strictly inside the walking
+## bands: the floor is nudged above Gait.IDLE_SPEED so a very slow pony still steps rather than
+## sliding along in `idle`.
 static func wander_speed_for(base_speed: float) -> float:
 	var scaled := NOMINAL_WANDER_SPEED * (base_speed / REFERENCE_BASE_SPEED)
 	return clampf(scaled, GaitScript.IDLE_SPEED * 1.05,
-		MAX_WANDER_PLAYBACK * GaitScript.WALK_CLIP_SPEED)
+		MAX_WANDER_SPEED)
 
 
 ## Bolting speed for a pony with this `base_speed`, in m/s. Clamped into the `gallop`
@@ -753,16 +732,10 @@ static func wander_speed_for(base_speed: float) -> float:
 ## record says she is, and the ceiling is this file's own FLEE_TOP_SPEED (4.29 m/s), so it
 ## never costs foot skate no matter how fast.
 ##
-## The floor is Gait.GALLOP_HANDOVER_SPEED PLUS FIVE PER CENT, for exactly the reason
-## wander_speed_for() above sits five per cent over Gait.IDLE_SPEED: the boundary is
-## inclusive on the wrong side. clip_for_speed() answers `walk` for anything strictly
-## below the handover, so a floor set AT the handover asks the most timid pony on the
-## roster to flee at precisely the speed where the walk band ends, and any frame whose
-## realized speed lands a hair short of that request reads as `walk`. Five per cent of
-## headroom puts the request inside the gallop band instead of balanced on its edge.
+## The floor is Gait.GALLOP_HANDOVER_SPEED PLUS FIVE PER CENT, so a frame a hair short of the
+## request is still a bolt.
 ##
-## THAT INCLUSIVE BOUNDARY IS THE WHOLE OF WHAT THIS FLOOR FIXES, and it is worth being
-## exact about the case it does NOT fix, because the two look alike from the outside. This
+## THAT IS ALL THIS FLOOR FIXES; it is worth being exact about the case it does NOT fix. This
 ## clamp is applied to the REQUEST; _state_flee() then multiplies the result by _leash(),
 ## so damping happens downstream of the clamp and no floor here can raise a pony the leash
 ## has slowed. A pony asking for 2.72 m/s and running at 1.98 because she was spooked at
@@ -1145,7 +1118,7 @@ func _physics_process(delta: float) -> void:
 		_pinned = 0.0
 
 	_update_facing(_facing_direction(desired), delta)
-	_update_animation(get_ground_speed(), delta)
+	_update_animation(get_ground_speed(), delta, 0.0 if desired == Vector3.ZERO else -1.0)
 	if PROF_ON:
 		_pmark(6)
 		PROF[0] += 1
@@ -2421,17 +2394,14 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 
 ## Pick `idle`/`walk`/`gallop` and scale playback to her ground speed. Both decisions
 ## belong to Gait; this must not grow an if-ladder over speed constants of its own.
-func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
+func _update_animation(speed: float, delta := 1.0 / 60.0, want := -1.0) -> void:
 	if _anim == null or _action != &"":
 		return
-	# Her legs show a speed that settles down through the trot and the walk when she stops
-	# (FS4.2, systems/gait_blend.gd); Gait still names the clip for it.
-	speed = _gait_blend.shown_speed(speed, delta)
-	var clip := _gait_blend.clip(speed, _anim.has_animation(&"trot"))
-	if clip == &"idle":
-		clip = _standing_clip()
-	_play(clip)
-	_anim.speed_scale = GaitScript.playback_scale_for_clip(clip, speed)
+	# (systems/gait_blend.gd: a pony who bolts, dashes or leaves gallops where one who follows trots.)
+	_gait_blend.hurried = state == State.FLEE or state == State.DASH
+	if _gait_blend.drive(_anim, speed, delta, want) == &"idle":
+		_play(_standing_clip())
+		_anim.speed_scale = 1.0
 
 
 const GaitBlendScript := preload("res://systems/gait_blend.gd")

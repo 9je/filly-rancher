@@ -29,7 +29,7 @@ const OLD_FILES := [
 	"res://assets/audio/world/hoofsteps_hard_1.wav", "res://assets/audio/world/hoofsteps_hard_2.wav",
 	"res://assets/audio/world/hoofsteps_hard_3.wav", "res://assets/audio/world/hoofsteps_hard_4.wav"]
 const HOOVES := ["IK_FrontEnd.L", "IK_FrontEnd.R", "IK_RearEnd.L", "IK_RearEnd.R"]
-const MOVING_CLIPS := [&"walk", &"gallop", &"trot"]
+const MOVING_CLIPS := [&"amble", &"walk", &"trot", &"fast_trot", &"gallop", &"sprint"]
 
 var _frame := 0
 var _recording := false
@@ -192,7 +192,7 @@ func _footfalls(any_gait := false) -> Array[float]:
 			if not bool(f.get("gait" if any_gait else "moving", false)):
 				continue
 			# At a run only the front hooves sound (player.gd, owner playtest 2026-10-25).
-			if h >= 2 and String(f.clip) == "gallop":
+			if h >= 2 and String(f.clip) in ["gallop", "sprint"]:
 				continue
 			var y: float = f.ys[h]
 			var lo := true

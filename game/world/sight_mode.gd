@@ -224,7 +224,7 @@ func walk(n: Npc, points: Array, speed := 1.7) -> Tween:
 	halt(n)
 	var tw := n.create_tween()
 	n.set_meta(&"walk", tw)
-	clip(n, &"walk", 0.2, speed / 0.66)
+	clip(n, &"walk", 0.2, speed / Gait.WALK_CLIP_SPEED)
 	var from := n.global_position
 	for p: Vector3 in points:
 		tw.tween_callback(func() -> void: turn(n, p, 0.25))

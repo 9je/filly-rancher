@@ -196,7 +196,7 @@ func _floating(delta: float) -> void:
 			(l["ring"] as Node3D).queue_free()
 			loose.erase(l)
 			caught += 1
-			sound(StringName("dig_gem_%d" % (caught * 2 + 1)), to)
+			sound(StringName("dig_gem_%d" % mini(caught * 2 + 1, 9)), to)
 			burst(to + Vector3(0, 1.4, 0), LIT, 8, 0.0)
 
 

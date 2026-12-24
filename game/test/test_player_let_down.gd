@@ -27,3 +27,23 @@ func test_a_ride_that_goes_on_holds_her() -> void:
 		p.call("carry_to", Vector3(0, 6, 0), true)
 		await wait_physics_frames(1)
 	assert_almost_eq(p.global_position.y, 6.0, 0.05)
+
+
+## (On the timberwolf she stood crosswise: the stick that leans her also turned her.)
+func test_on_its_back_she_looks_where_it_goes() -> void:
+	var p := _her()
+	await wait_physics_frames(2)
+	Input.action_press(&"move_left")
+	for i in 40:
+		p.call("carry_to", Vector3(0, 6, 0), true)
+		p.call("carried_facing", 1.0, 0.2, &"sit")
+		await wait_physics_frames(1)
+	Input.action_release(&"move_left")
+	var v := p.get("visuals") as Node3D
+	assert_almost_eq(angle_difference(v.rotation.y, 1.0), 0.0, 0.05)
+	assert_almost_eq(v.rotation.z, 0.2, 0.01)
+	assert_eq((p.get("_anim") as AnimationPlayer).current_animation, "sit")
+	p.call("let_go")
+	await wait_physics_frames(20)
+	assert_almost_eq(v.rotation.z, 0.0, 0.1, "upright again")
+	assert_ne((p.get("_anim") as AnimationPlayer).current_animation, "sit")

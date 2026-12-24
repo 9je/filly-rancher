@@ -27,6 +27,7 @@ extends RefCounted
 ## yet in the cache goes to the WorkerThreadPool: the pony is drawn at full detail until her
 ## chain is ready, a frame or so later, and is then moved onto it.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const KEEP_FULL: Array[String] = ["eye", "iris", "pupil", "sclera", "lash", "lid", "brow", "teeth", "tongue"]
 
 ## Finished LOD'd meshes, by _key(): held for a model's path, weak for a runtime mesh.
@@ -107,7 +108,7 @@ static func _request_baked(key: String, mesh: ArrayMesh, mi: MeshInstance3D) -> 
 	if path.is_empty() or no_baked or not ResourceLoader.exists(path):
 		return false
 	if not _pending.has(key):
-		ResourceLoader.load_threaded_request(path, "", false)
+		ReaderScript.ask(path)
 		_pending[key] = {"mesh": mesh, "baked": path, "users": []}
 	(_pending[key].users as Array).append(weakref(mi))
 	if not _polling:
@@ -120,10 +121,10 @@ static func _request_baked(key: String, mesh: ArrayMesh, mi: MeshInstance3D) -> 
 
 ## The baked chain for `job`, its materials taken from the live mesh; null while loading.
 static func _take_baked(job: Dictionary) -> Variant:
-	var st := ResourceLoader.load_threaded_get_status(job.baked)
+	var st := ReaderScript.status(job.baked)
 	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return null
-	var out := ResourceLoader.load_threaded_get(job.baked) as ArrayMesh \
+	var out := ReaderScript.take(job.baked) as ArrayMesh \
 		if st == ResourceLoader.THREAD_LOAD_LOADED else null
 	var mesh: ArrayMesh = job.mesh
 	if out == null or out.get_meta(&"source", "") != _fingerprint(mesh):
@@ -276,7 +277,7 @@ static func drain() -> void:
 		if _pending[key].has("task"):
 			WorkerThreadPool.wait_for_task_completion(_pending[key].task)
 		else:
-			ResourceLoader.load_threaded_get(_pending[key].baked)
+			ReaderScript.take(_pending[key].baked)
 	_pending.clear()
 	var tree := Engine.get_main_loop() as SceneTree
 	if _polling and tree != null and tree.process_frame.is_connected(_poll):

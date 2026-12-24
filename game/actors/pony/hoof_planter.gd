@@ -18,8 +18,17 @@ static var default_ground: Callable
 const MAX_REACH := 0.35
 ## How much of the lowest hoof's drop the body follows, so a downhill leg can reach.
 const BODY_FOLLOW := 0.7
-## How fast each hoof's offset follows the ground, per second (no pop on a step).
+## How fast her body settles to the ground, per second (no pop on a step).
 const FOLLOW_RATE := 14.0
+## How fast a hoof's height may change to meet it, m/s: over any hill she can run on, with nothing to spare for a jump
+## from floor to grass. (It eased in at FOLLOW_RATE as well, and at a run uphill each hoof came down where the
+## ground had been a tenth of a second before, so it never touched.)
+const HOOF_RATE := 5.0
+## A hoof up in the air owes the ground this much less: kicked out behind her uphill, it was pulled down to a slope it was
+## nowhere near, the leg went straight and the hock snapped.
+const IN_AIR := 0.65
+## Share of a leg's whole length from which it eases, unless the clip itself has it longer.
+const STRETCH := 0.94
 ## Further than this between the terrain under her body and the floor she stands on, and she
 ## is not on the terrain (an interior's floor), so no hoof is planted on it.
 const OFF_TERRAIN := 0.2
@@ -39,6 +48,7 @@ const LEGS := [
 const PELVIS := ["Pelvis", "DEF_Hip"]
 
 var _legs: Array = []
+var _rest_y := PackedFloat32Array()
 var _pelvis := -1
 var _offsets := PackedFloat32Array()
 var _body_drop := 0.0
@@ -61,8 +71,14 @@ static func solve(r: Vector3, m: Vector3, e: Vector3, target: Vector3) -> Array:
 		return [m, e]
 	var dir := to / dist
 	var reach := clampf(dist, absf(a - b) + 1e-4, a + b - 1e-4)
-	# The bend: the knee's side of the hip-hoof line, as the clip had it.
-	var bend := (m - r) - dir * (m - r).dot(dir)
+	# The bend: the knee's side of the hip-hoof line, as the clip had it, carried round with the leg. (Taken off the
+	# line to the NEW spot, a nearly straight leg moved an inch had its knee on the other side: at a run downhill
+	# her hocks turned inside out for a frame, every stride.)
+	var line := (e - r).normalized()
+	var bend := (m - r) - line * (m - r).dot(line)
+	if line.dot(dir) > -0.99 and line.length_squared() > 0.5:
+		bend = Quaternion(line, dir) * bend
+	bend -= dir * bend.dot(dir)
 	if bend.length_squared() < 1e-10:
 		bend = (m - r).cross(Vector3.RIGHT).cross(dir)
 		if bend.length_squared() < 1e-10:
@@ -77,10 +93,12 @@ static func solve(r: Vector3, m: Vector3, e: Vector3, target: Vector3) -> Array:
 func _bind(sk: Skeleton3D) -> void:
 	_bound_to = sk
 	_legs.clear()
+	_rest_y.clear()
 	for names: Array in LEGS:
 		var ids := [sk.find_bone(names[0]), sk.find_bone(names[1]), sk.find_bone(names[2])]
 		if ids.min() >= 0:
 			_legs.append(ids)
+			_rest_y.append(sk.get_bone_global_rest(ids[2]).origin.y)
 	_pelvis = -1
 	for n: String in PELVIS:
 		if _pelvis < 0:
@@ -123,9 +141,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	# floor is flat, so the clip's hooves stand as authored.
 	var on_terrain := absf(float(g.call(xf.origin.x, xf.origin.z)) - floor_y) <= OFF_TERRAIN
 	for i in _legs.size():
-		var hoof := xf * sk.get_bone_global_pose(_legs[i][2]).origin
+		var at := sk.get_bone_global_pose(_legs[i][2]).origin
+		var hoof := xf * at
 		var want := offset_for(floor_y, float(g.call(hoof.x, hoof.z)), MAX_REACH) if on_terrain else 0.0
-		_offsets[i] = lerpf(_offsets[i], want, k)
+		if want != 0.0:
+			want *= 1.0 - IN_AIR * smoothstep(0.05, 0.28, at.y - _rest_y[i])
+		_offsets[i] = move_toward(_offsets[i], want, HOOF_RATE * delta) if delta > 0.0 else want
 		lowest = minf(lowest, _offsets[i])
 	# The body settles toward the lowest hoof so a downhill leg can reach.
 	_body_drop = lerpf(_body_drop, lowest * BODY_FOLLOW, k)
@@ -149,12 +170,33 @@ func _clip_hoof(sk: Skeleton3D, ids: Array, xf: Transform3D, i: int) -> Vector3:
 	return now + Vector3(0, _offsets[i] - _body_drop, 0)
 
 
+## Past what the clip asked of it, a leg eases up to its longest and down to its shortest: pulled out dead straight
+## for the ground behind her uphill, it came back with a snap.
+static func ease_reach(r: Vector3, m: Vector3, e: Vector3, target: Vector3) -> Vector3:
+	var a := r.distance_to(m)
+	var b := m.distance_to(e)
+	var was := r.distance_to(e)
+	var d := r.distance_to(target)
+	var most := (a + b) * 0.997
+	var least := absf(a - b) + minf(a, b) * 0.42
+	var to := d
+	if d > was:
+		var full := maxf(minf(was, most - 0.002), (a + b) * STRETCH)
+		if d > full:
+			to = full + (most - full) * (1.0 - exp((full - d) / (most - full)))
+	else:
+		var easy := minf(maxf(was, least + 0.002), least + minf(a, b) * 0.5)
+		if d < easy:
+			to = easy - (easy - least) * (1.0 - exp((d - easy) / (easy - least)))
+	return r + (target - r) * (to / d) if d > 0.001 else target
+
+
 ## Bend the leg `ids` so its hoof reaches `target` (skeleton space).
 func _place(sk: Skeleton3D, ids: Array, target: Vector3) -> void:
 	var r_pose := sk.get_bone_global_pose(ids[0])
 	var m_pose := sk.get_bone_global_pose(ids[1])
 	var e_pose := sk.get_bone_global_pose(ids[2])
-	var out: Array = solve(r_pose.origin, m_pose.origin, e_pose.origin, target)
+	var out: Array = solve(r_pose.origin, m_pose.origin, e_pose.origin, ease_reach(r_pose.origin, m_pose.origin, e_pose.origin, target))
 	_aim(sk, ids[0], r_pose, m_pose.origin, out[0])
 	m_pose = sk.get_bone_global_pose(ids[1])
 	_aim(sk, ids[1], m_pose, sk.get_bone_global_pose(ids[2]).origin, out[1])

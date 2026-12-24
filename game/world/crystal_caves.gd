@@ -11,6 +11,7 @@ extends Node3D
 ##
 ## What light does in here is world/cave_light.gd; who is in here, world/caves_story.gd.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
@@ -546,15 +547,15 @@ func _ask() -> void:
 	for id: String in SOUNDS.split(" "):
 		_asked.append("res://assets/audio/scenes/caves/%s.wav" % id)
 	for f in _asked:
-		ResourceLoader.load_threaded_request(f)
+		ReaderScript.ask(f)
 
 
 ## Are they all in? One is taken a call, and kept for as long as the caves are.
 func _all_in() -> bool:
 	while not _asked.is_empty():
-		if ResourceLoader.load_threaded_get_status(_asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if ReaderScript.status(_asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return false
-		_held.append(ResourceLoader.load_threaded_get(_asked.pop_front()))
+		_held.append(ReaderScript.take(_asked.pop_front()))
 	return true
 
 
@@ -604,7 +605,7 @@ func _build() -> void:
 	# Wait for what is still being read: loaded here and on its own thread at once, a model could come
 	# out empty (the pane did, once in three runs of the probes).
 	while not _asked.is_empty():
-		_held.append(ResourceLoader.load_threaded_get(_asked.pop_front()))
+		_held.append(ReaderScript.take(_asked.pop_front()))
 	while not _steps.is_empty():
 		_step()
 

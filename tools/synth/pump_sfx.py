@@ -108,7 +108,7 @@ for k in range(7):
     put(x, sweep(120 + 34 * k + 700 * q) * np.sin(np.pi * q / .12), .1 * k, .3 + .06 * k)
 t = T(.85)
 put(x, S.lowpass(np.sign(sweep(84 + 26 * np.sin(np.pi * t / .85) + 7 * np.sin(2 * np.pi * 27 * t))), 760) * np.sin(np.pi * t / .85) ** .6, .72, .75)
-save("burp", S.reverb(x, .8, .2), -5)
+save("burp", S.reverb(x, .8, .2), -5.6)
 save("burp_far", S.reverb(S.lowpass(np.concatenate([x, np.zeros(SR)]), 480), 2.4, .6), -6)
 # A bath plug the size of a hoof, and everything behind it.
 t = T(.5)

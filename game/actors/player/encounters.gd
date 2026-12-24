@@ -29,6 +29,7 @@ extends Node
 ## Failing is part of a scene, never a reset to zero: the race waits for a rematch, a hider
 ## found too late is still found.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -200,10 +201,10 @@ func _read_ahead(delta: float) -> void:
 	_read_wait = READ_EVERY
 	if _reading != &"":
 		var path := GAMES_DIR % _reading
-		var st := ResourceLoader.load_threaded_get_status(path)
+		var st := ReaderScript.status(path)
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
-		_scripts[_reading] = ResourceLoader.load_threaded_get(path) if st == ResourceLoader.THREAD_LOAD_LOADED else null
+		_scripts[_reading] = ReaderScript.take(path) if st == ResourceLoader.THREAD_LOAD_LOADED else null
 		_reading = &""
 	var hunt := get_parent()
 	var herd: Variant = hunt.get(&"ponies") if hunt != null else null
@@ -215,7 +216,7 @@ func _read_ahead(delta: float) -> void:
 		var id := _game_id(p)
 		if _scripts.has(id) or not CharGamesScript.has_game(id):
 			continue
-		if ResourceLoader.load_threaded_request(GAMES_DIR % id) == OK:
+		if ReaderScript.ask(GAMES_DIR % id) == OK:
 			_reading = id
 		else:
 			_scripts[id] = null

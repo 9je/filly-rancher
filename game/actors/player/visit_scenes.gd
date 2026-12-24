@@ -19,6 +19,7 @@ extends Node
 ## goes when you next look away. Held Skip skips it as it skips a first meeting; whatever it left
 ## in the world is swept up, and you get control back facing her pen, the camera behind you.
 
+const ReaderScript := preload("res://systems/reader.gd")
 const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -237,9 +238,9 @@ static func _script_of(v: Dictionary) -> GDScript:
 static func _loaded(v: Dictionary) -> bool:
 	if v["host"] != &"pinkiepie" or ResourceLoader.has_cached(CanonScenesScript.SAD_BODY):
 		return true
-	var st := ResourceLoader.load_threaded_get_status(CanonScenesScript.SAD_BODY)
+	var st := ReaderScript.status(CanonScenesScript.SAD_BODY)
 	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(CanonScenesScript.SAD_BODY)
+		ReaderScript.ask(CanonScenesScript.SAD_BODY)
 		return false
 	return st != ResourceLoader.THREAD_LOAD_IN_PROGRESS
 

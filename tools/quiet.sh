@@ -3,6 +3,8 @@
 # with processor time nothing else wants. usage: tools/quiet.sh <command...>   (waits its turn; give long commands a
 # long timeout)
 d=/home/admin/Documents/filly-rancher/scratchpad
+# (Only while scratchpad/OWNER_PLAYING is there. Else it just runs, politely.)
+[ -e "$d/OWNER_PLAYING" ] || exec nice -n 10 "$@"
 while true; do
 	for slot in quiet quiet2; do
 		exec 8>"$d/$slot.lock"

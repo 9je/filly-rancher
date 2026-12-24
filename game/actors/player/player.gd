@@ -24,14 +24,8 @@ extends CharacterBody3D
 ## `BeamOrigin` therefore lives UNDER `Visuals`, so it tracks the horn's real position
 ## as she turns.
 ##
-## GAIT, SPEED AND FOOT SKATE -- read game/systems/gait.gd before changing any speed.
-## There are two locomotion clips, `walk` (0.66 m/s) and `gallop` (3.30 m/s), and Gait
-## owns the whole ladder: which one to play at a given ground speed, and what playback
-## rate keeps its hooves planted. This script must not re-derive any of that. The two
-## speeds below are the only gameplay choices:
-##   RUN_SPEED   = 5.20 m/s = the `gallop` clip saturated at Gait.GALLOP_MAX_PLAYBACK and
-##      then some. Skate ratio 1.21 -- a BUDGETED deviation, see below. THE DEFAULT.
-##   SNEAK_SPEED = 1.32 m/s = 2.0x playback of `walk`. Zero skate. Held modifier.
+## GAIT AND SPEED: game/systems/gait.gd owns which gait goes with which speed and how fast it is played. The speeds here
+## are the only choices of this file: SNEAK_SPEED walks, RUN_SPEED trots out, and the sprint on top of it gallops.
 ##
 ## RUNNING IS NOW THE DEFAULT AND `sneak` (Shift/LB) IS A HOLD-TO-WALK MODIFIER. That is
 ## the inversion the SECOND playtest asked for, in the owner's own words: "walk speed is
@@ -51,33 +45,7 @@ extends CharacterBody3D
 ##   gallop 4.00 -> 4.80 (playtest 1) -> 5.20 as RUN_SPEED (playtest 2: "running feels
 ##          good, maybe a tad too slow still").
 ##
-## THE RUN SPENDS FOOT SKATE, ON PURPOSE. Gait.TOP_SKATE_FREE_SPEED -- the fastest speed
-## ANY authored clip can depict with the hooves planted -- is 4.79 m/s (it was 4.29 until
-## slice R3's GALLOP_MAX_PLAYBACK retune, see gait.gd), so 5.20 asks the saturated `gallop`
-## clip to carry 8.7% more ground than it depicts, down from 21% before the retune.
-## Gait.skate_ratio()'s perceptibility ladder starts noticing at ~1.25 and calls 2.0
-## unmistakable moonwalking, so 1.087 sits comfortably inside the "not perceptible in
-## motion" band rather than at the top of it, and game/test/test_player.gd pins that
-## budget at 1.25 so the next "it still feels a bit slow" goes red instead of shipping.
-##
-##      It buys two things a skate-free 4.79 could not. First, before the retune 4.29 was
-##      only 7% up on the ORIGINAL number (4.00) and a player cannot feel 7% -- the retune
-##      moved the skate-free ceiling to 20% up on that same original, which is no longer
-##      too small to feel, so this half of the argument has weakened; it is reason two that
-##      still carries the decision. Second and more important, the skate-free ceiling is
-##      exactly what Pony.flee_speed_for() clamps a fleeing pony to -- so running at it
-##      TIES the fastest possible bolt and a chase never closes. At 5.20 the player is
-##      strictly faster than anything that can run from her, by construction, for any
-##      base_speed a future roster invents, with 0.42 m/s of closing speed in the worst
-##      case (0.9 m/s before the retune narrowed the ceiling's distance from RUN_SPEED).
-##      The honest fix for the whole band is a faster authored gallop cycle
-##      (tools/author_anims.py), which is an animation task, not a tuning one.
-##
-##      Now that running is the DEFAULT, this skate is also what the player sees most of
-##      the time rather than only while a button is held. That is a real cost and it was
-##      weighed: the alternative is a default travel speed of 4.79 m/s (formerly 4.29),
-##      close enough to the 4.00 the owner already called too slow that it still risks the
-##      same complaint.
+## RUN_SPEED is also over Pony.FLEE_TOP_SPEED, so nothing that runs from her outruns her.
 ##
 ## COLLISION CAPSULE (numbers live in player.tscn, which cannot carry comments).
 ## Twilight measures 1.163 m at the withers and 2.138 m to the tip of her horn --
@@ -123,12 +91,7 @@ const SNEAK_ACTION := &"sneak"
 const SPRINT_ACTION := &"sprint"
 const SPRINT_MULT := 1.5
 
-## Ground speed at full stick / any WASD key, with nothing held. THE DEFAULT. Sits 8.7%
-## past what the `gallop` clip can honestly depict (Gait.TOP_SKATE_FREE_SPEED is 4.79 m/s,
-## down from 21% past 4.29 m/s before slice R3's GALLOP_MAX_PLAYBACK retune) -- a
-## deliberate, budgeted amount of foot skate, bought for the reasons the class comment
-## sets out. game/test/test_player.gd pins the size of that budget, so it is a number
-## somebody chose and not a number that drifted.
+## Ground speed at full stick / any WASD key, with nothing held.
 ##
 ## Deliberately NOT read from PonyData.base_speed (Twilight's is 3.4). That field is
 ## documented as a race stat used from Phase 3 (docs/.../design.md), so its numbers
@@ -140,12 +103,7 @@ const SPRINT_MULT := 1.5
 ## for that decision to go.
 const RUN_SPEED := 5.2
 
-## Ground speed with `sneak` held: a slow, quiet walk. Exactly 2.0x Gait.WALK_CLIP_SPEED,
-## so the walk clip plays at 2.0x with the hooves planted and this costs nothing at all.
-## Written as a multiple of the clip speed rather than as 1.32 so it cannot drift out of
-## the walk band if the clip is ever re-authored; the band's ceiling is Gait.MAX_PLAYBACK
-## (3.0x), and staying strictly under it is what keeps clip_for_speed() answering `walk`
-## rather than handing a sneaking player over to the gallop clip.
+## Ground speed with `sneak` held: a slow, quiet walk, inside the walk's band (Gait).
 ##
 ## SLOWER THAN THE OLD DEFAULT WALK (1.65 m/s), WHICH IS NOT AN OVERSIGHT. The owner called
 ## 1.65 "painfully slow" as a TRAVEL speed and he was right -- so it stopped being the
@@ -153,15 +111,15 @@ const RUN_SPEED := 5.2
 ## quarters of a running pace would not read as quiet. The price is the point: at 1.32 m/s
 ## you cannot close on a fleeing pony at all (Fluttershy bolts at 2.48), so sneaking is
 ## strictly a way of not making her flee in the first place.
-const SNEAK_SPEED := 2.0 * GaitScript.WALK_CLIP_SPEED
+const SNEAK_SPEED := 1.32
 
 ## HOOFSTEPS LAND ON THE ANIMATION'S OWN FOOTFALLS. Not on distance, not on a timer, and
 ## (since the audit of 2026-10-24) not once per cycle either: every clip's footfalls are read
 ## out of the clip itself -- the moment each of the four IK hoof targets (IK_FrontHoof.L/R,
 ## IK_RearHoof.L/R, which tools/author_anims.py keys and the rig plants) comes down onto
 ## its stance height -- and a hoofstep plays whenever the AnimationPlayer's position crosses
-## one. Hooves that land together (the walk's diagonal pairs) are one sound. That gives the
-## walk two beats a cycle and the gallop its four, exactly where the hooves hit, at every
+## one. Hooves that land together (a trot's diagonal pairs) are one sound. That gives the
+## walk four beats a cycle and the trot two, exactly where the hooves hit, at every
 ## playback rate, through every crossfade.
 ##
 ## HISTORY. One sound every 1.1 m travelled lined up with nothing on screen. One per cycle
@@ -204,10 +162,7 @@ const REAR_ACCENT_DB := -1.5
 ## height (1.163 m) -- a pony-sized hop rather than a platformer leap.
 const JUMP_HEIGHT := 0.9
 
-## Crossfade seconds between locomotion clips. One value for every transition: the
-## walk/gallop handover happens at a speed both clips depict exactly (Gait.
-## GALLOP_HANDOVER_SPEED), so there is nothing to hide and no reason for it to be
-## faster or slower than the idle/walk one.
+## Crossfade seconds into everything but a gait (GaitBlend has those).
 const ANIM_BLEND := 0.2
 
 @export_group("Movement")
@@ -911,6 +866,11 @@ var carried_still := false
 ## beast): a ride says where she is every tick. One that has said nothing for this long is gone, whatever became
 ## of it, and she comes down.
 const CARRY_SECONDS := 1.5
+## On something's back she looks where IT goes and tips as it tips (else the stick turns her, and leaning into a bend
+## stood her crosswise). NAN: her own way. `carried_pose` is the clip she rides in.
+var carried_yaw := NAN
+var carried_lean := 0.0
+var carried_pose := &""
 var _carry_t := 0.0
 
 
@@ -924,8 +884,19 @@ func carry_to(at: Vector3, still := false) -> void:
 	velocity.y = 0.0
 
 
+## (Said with every carry_to() that wants it.)
+func carried_facing(yaw: float, tip := 0.0, pose := &"") -> void:
+	carried_yaw = yaw
+	carried_lean = tip
+	carried_pose = pose
+
+
 func let_go() -> void:
 	carried = Vector3.INF
+	if not is_nan(carried_yaw):
+		_visual_yaw = carried_yaw
+	carried_yaw = NAN
+	carried_pose = &""
 	flip = 0.0
 
 
@@ -1065,6 +1036,7 @@ func _physics_process(delta: float) -> void:
 	top_speed *= stumble_slow()
 	_stumble_left = maxf(0.0, _stumble_left - delta)
 	var target_velocity := direction * (top_speed * wish_magnitude)
+	_wanted = top_speed * wish_magnitude if carried == Vector3.INF else -1.0
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	_landed_t = _landed_t + delta if on_floor else 0.0
@@ -1128,7 +1100,7 @@ func _physics_process(delta: float) -> void:
 	_update_tail(ground_speed)
 	if _anim != null and step_on_clip(_anim.current_animation,
 			_anim.current_animation_position, ground_speed, is_on_floor()) \
-			and not (_last_footfall_rear and _anim.current_animation == &"gallop"):
+			and not (_last_footfall_rear and _anim.current_animation in [&"gallop", &"sprint"]):
 		# At a run only the front hooves sound: four taps a stride at five a second was a
 		# drum roll (owner playtest 2026-10-25, "walking sound is AWFUL").
 		var surface := surface_under()
@@ -1186,6 +1158,9 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		# Godot's own forward convention -- so no per-model fudge rotation is needed
 		# here, the same way docs/pipeline.md section 6 intends.
 		_visual_yaw = atan2(-direction.x, -direction.z)
+	if not is_nan(carried_yaw):
+		visuals.rotation = Vector3(flip, lerp_angle(visuals.rotation.y, carried_yaw, 1.0 - exp(-14.0 * delta)), carried_lean)
+		return
 	# Framerate-independent exponential smoothing toward the target yaw.
 	var weight := 1.0 - exp(-turn_response * delta)
 	var before := visuals.rotation.y
@@ -1208,32 +1183,26 @@ func face(yaw: float) -> void:
 	reset_tick_blend()
 
 
-## Pick `idle` / `walk` / `gallop` and scale playback so the gait matches the ground.
-## Both decisions are Gait's -- deliberately not an if-ladder over speed constants here,
-## because this is the third scene that would have needed editing when the gallop clip
-## was added. All the reasoning about the bands and the resulting skate lives in
-## game/systems/gait.gd; this function must not grow its own speed constants.
+## Her gait for this speed, at the pace that keeps her hooves where they land.
 func _update_animation(speed: float, delta := 1.0 / 60.0) -> void:
 	if _anim == null:
 		return
 	if _once != &"":
 		return
-	# Her legs show a speed that settles down through the trot and the walk when she stops
-	# (FS4.2, systems/gait_blend.gd); Gait still names the clip for it.
-	speed = _gait_blend.shown_speed(speed, delta)
-	var clip := _gait_blend.clip(speed, _anim.has_animation(&"trot"))
-	_play(clip)
-	_anim.speed_scale = GaitScript.playback_scale_for_clip(clip, speed)
-	# A sprint runs the gallop clip past its usual ceiling, so her hooves keep up with the
-	# ground rather than skating.
-	# A hop chain past the run (Hoof Hop) does the same, so the legs keep pace with her.
-	if clip == &"gallop" and (is_sprinting() or speed > RUN_SPEED * SPRINT_MULT) \
-			and speed > GaitScript.TOP_SKATE_FREE_SPEED:
-		_anim.speed_scale = speed / GaitScript.GALLOP_CLIP_SPEED
+	if carried_pose != &"" and _anim.has_animation(carried_pose):
+		_play(carried_pose)
+		_anim.speed_scale = 1.0
+		return
+	# (systems/gait_blend.gd: she is told what the keys ask for, so she sets off in that gait and pulls up at once.)
+	if _gait_blend.drive(_anim, speed, delta, _wanted) == &"idle":
+		_play(&"idle")
+		_anim.speed_scale = 1.0
 
 
 const GaitBlendScript := preload("res://systems/gait_blend.gd")
 var _gait_blend: GaitBlend = GaitBlendScript.new()
+## The speed the keys ask for this tick.
+var _wanted := -1.0
 
 ## A one-shot over her gait (an encounter's buck, a sit beside a shy pony); empty when none.
 var _once: StringName = &""

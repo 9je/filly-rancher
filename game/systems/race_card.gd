@@ -81,7 +81,7 @@ const COMPANY_HAPPINESS := 0.5
 const TRACK_LENGTH := 40.0
 
 ## The band a runner's speed is squashed into, in metres per second. Inside Gait's skate free
-## gallop band (GALLOP_HANDOVER_SPEED 1.98 to TOP_SKATE_FREE_SPEED 4.785) so every lane reads
+## gallop band (a hurried pony, 1.7 to 5.5) so every lane reads
 ## as a gallop and none of them slides.
 ## 3.1, not 2.6 (P9 item 48): the last pony home came in six seconds behind the winner, "far
 ## behind" to the owner; the order is unchanged, the gaps are closer.

@@ -1069,7 +1069,7 @@ func _wish() -> void:
 	var ids: Array = (ranch.call("_delivered_named_ids") as Array) + (_story().call("get_var", "heist_gone", []) as Array)
 	var c := RAINBOW[_wished % 6]
 	if not ids.is_empty():
-		c = Color(str((RecitalScript.COLORS.get(str(ids[_wished % ids.size()]), ["ffb13d", "ffffff"]) as Array)[0]))
+		c = Color(str((RecitalScript.COLORS.get(str(ids[_wished % ids.size()]), ["ffb13d", "ffffff"]) as Array)[0])).lightened(0.2)
 	_wished += 1
 	var you := player.global_position
 	var top := _l(Vector3(0, 8.3, 0))
@@ -1079,8 +1079,8 @@ func _wish() -> void:
 		way.append(you + Vector3(cos(a) * 1.2, 0.5 + 0.11 * k, sin(a) * 1.2))
 	way.append(you.lerp(top, 0.5) + Vector3(0, 4.0, 0))
 	way.append(top)
-	for k in 5:
-		gobs.call("run", way, 3.2, c, 0.34 - 0.05 * k, 0.06 * k)
+	for k in 12:
+		gobs.call("run", way, 3.2, c, 0.2 - 0.013 * k, 0.03 * k)
 	_snd("clink", 1.5, -2.0)
 	SceneSound.play(ranch, &"okay_sparkle", -8.0)
 
@@ -1099,22 +1099,23 @@ func _play_water() -> void:
 	_show_level(1.0)
 	var p := GPUParticles3D.new()
 	p.name = "Water"
-	p.amount = 90
+	p.amount = 130
 	p.lifetime = 2.3
 	p.preprocess = 2.3
 	p.visibility_aabb = AABB(Vector3(-7, -10, -7), Vector3(14, 16, 14))
 	var m := ParticleProcessMaterial.new()
 	m.direction = Vector3.UP
-	m.spread = 17.0
+	m.spread = 13.0
 	m.initial_velocity_min = 5.5
 	m.initial_velocity_max = 7.5
 	m.gravity = Vector3(0, -9.0, 0)
-	m.scale_min = 0.22
-	m.scale_max = 0.5
+	m.scale_min = 0.14
+	m.scale_max = 0.32
 	var g := Gradient.new()
 	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	g.offsets = PackedFloat32Array([0.0, 1 / 6.0, 2 / 6.0, 3 / 6.0, 4 / 6.0, 5 / 6.0])
-	g.colors = PackedColorArray(RAINBOW.slice(0, 6))
+	# (The drops' look takes its colors as sRGB and the particles hand them over linear: undone here, or they are mud.)
+	g.colors = PackedColorArray(RAINBOW.slice(0, 6).map(func(c: Color) -> Color: return c.linear_to_srgb()))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	m.color_initial_ramp = gt
@@ -1209,7 +1210,7 @@ func _play(game: StringName) -> void:
 	var shot := {}
 	if game == &"crank":
 		words = "%s  red    %s  blue" % [_key(&"move_left"), _key(&"move_right")]
-		shot = {"from": _l(Vector3(0.6, 5.6, 12.6)), "to": _l(Vector3(0.6, 5.2, 11.8)), "look": _l(Vector3(0.3, 2.5, 0.6)), "fov": 52.0}
+		shot = {"from": _l(Vector3(0.6, 5.4, 10.6)), "to": _l(Vector3(0.6, 5.4, 10.6)), "look": _l(Vector3(0.5, 1.7, 1.2)), "fov": 54.0}
 	else:
 		words = "%s  tug%s" % [_key(&"interact"), ", while he snores" if guarded() else ""]
 		shot = {"from": _l(Vector3(2.8, 2.2, 6.9)), "to": _l(Vector3(2.8, 2.2, 6.9)), "look": _l(Vector3(0, 1.4, 2.0)), "fov": 46.0}
@@ -1401,7 +1402,7 @@ func _last_look() -> Dictionary:
 				_fill_to(_works(), 1.6)
 				_spread(6.0)
 				_spread_out = true}
-	return {"from": _l(Vector3(4.2, 3.4, 11.6)), "to": _l(Vector3(5.6, 4.6, 13.4)), "look": _l(Vector3(0.4, 2.0, 3.0)), "look_to": _l(Vector3(0.2, 3.2, 1.5)), "time": 4.6, "fov": 56.0, "ease": "out", "with_you": true,
+	return {"from": _l(Vector3(0.9, 3.2, 10.4)), "to": _l(Vector3(0.4, 4.4, 12.6)), "look": _l(Vector3(0.4, 2.0, 3.0)), "look_to": _l(Vector3(0.2, 3.2, 1.5)), "time": 4.6, "fov": 56.0, "ease": "out", "with_you": true,
 		"call": func() -> void:
 			_snd("pop", 0.9, 4.0)
 			_face(&"Woozy")

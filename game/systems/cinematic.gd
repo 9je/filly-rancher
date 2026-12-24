@@ -618,7 +618,7 @@ func _show_layers() -> void:
 
 ## A player caught at a run was held for the whole scene on that frame, a hind leg in the air
 ## (Maud's scene, 2026-12-22). She stops and stands, and goes on breathing while the scene plays.
-const MOVING := [&"walk", &"trot", &"gallop", &"jump", &"hop"]
+const MOVING := [&"amble", &"walk", &"trot", &"fast_trot", &"gallop", &"sprint", &"jump", &"hop"]
 
 
 static func _stand(n: Node) -> void:

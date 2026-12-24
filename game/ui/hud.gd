@@ -358,6 +358,9 @@ func _process(delta: float) -> void:
 		if not (get_tree().paused or _overlay_open or not visible):
 			_toast_left -= delta
 		_toast.modulate.a = clampf(_toast_left / TOAST_FADE, 0.0, 1.0)
+		# (The corner under it grows once the HUD is back from a film: raised behind one, the line lay under the bag.)
+		if visible and not is_equal_approx(_corner_top(), _toast_over):
+			_place_toast()
 		# The queue is drained here rather than on a timer, so a toast raised while the
 		# world is paused still waits its turn rather than being written over.
 		if _toast_left <= 0.0 and not _toast_queue.is_empty():
@@ -665,6 +668,22 @@ func toast_chips() -> Array[Dictionary]:
 const TOAST_GAP := 26.0
 
 
+## Where the corner block begins, and where it did when the toast was last placed.
+var _toast_over := INF
+
+
+func _corner_top() -> float:
+	var top := _canvas_size().y - 200.0
+	var card := get_node_or_null(^"BagCard") as Control
+	if card != null and card.visible:
+		top = card.position.y
+	# Above the saddlebag as drawn (round 6 drew it on the field and left BagCard empty).
+	var bag := get_node_or_null(^"Bag") as Control
+	if bag != null and bag.is_visible_in_tree():
+		top = minf(top, bag.get_global_rect().position.y)
+	return top
+
+
 func _place_toast() -> void:
 	# The width _fit_pill chose (its meta), placed above the bag. Kept on the scene's own
 	# anchors (centre, bottom) and written as offsets from them: switched to the top left, the
@@ -674,14 +693,10 @@ func _place_toast() -> void:
 	var card := get_node_or_null(^"BagCard") as Control
 	var canvas := _canvas_size()
 	var left := 28.0
-	var top := canvas.y - 200.0
 	if card != null and card.visible:
 		left = card.position.x
-		top = card.position.y
-	# Above the saddlebag as drawn (round 6 drew it on the field and left BagCard empty).
-	var bag := get_node_or_null(^"Bag") as Control
-	if bag != null and bag.is_visible_in_tree():
-		top = minf(top, bag.get_global_rect().position.y)
+	var top := _corner_top()
+	_toast_over = top
 	var ax := _toast.anchor_left * canvas.x
 	var ay := _toast.anchor_top * canvas.y
 	_toast.offset_left = left - ax

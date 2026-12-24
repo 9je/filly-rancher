@@ -103,6 +103,8 @@ func play() -> void:
 		lay.call()
 	guide.visible = false
 	story.call("_you", 0.0, gz + 17.6, 0.0, gz)
+	# (Out of the lens behind you, and looking on.)
+	story.call("_put", luna, 4.4, gz + 20.8, 0.0, gz + 8.0)
 	story.set("mode", "dark")
 	story.set("_busy", false)
 	story.call("_no_lens")

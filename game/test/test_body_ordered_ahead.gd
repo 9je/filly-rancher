@@ -44,7 +44,7 @@ func test_an_ordered_body_is_the_one_build_makes() -> void:
 		assert_eq(Visuals._orders.size(), 0, "the order is taken")
 		var parts := _parts(ahead)
 		var clips := _clips(ahead)
-		assert_true((ahead.get_node(Visuals.ANIMATION_PLAYER_PATH) as AnimationPlayer).get_animation(&"gallop").has_meta(&"stretched"))
+		assert_true((ahead.get_node(Visuals.ANIMATION_PLAYER_PATH) as AnimationPlayer).has_animation(&"sprint"), "with the drawn gaits")
 		ahead.free()
 		# Her model leaves memory with her, so this one starts from the file again.
 		var here := Visuals.build(data)

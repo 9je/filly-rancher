@@ -20,6 +20,7 @@ const TerrainScript := preload("res://world/terrain.gd")
 
 const WALK := &"walk"
 const GALLOP := &"gallop"
+const RUN := &"fast_trot"
 
 var _scene_player: Node = null
 
@@ -59,16 +60,15 @@ func test_the_open_ground_surface_is_the_rancher_s_to_set() -> void:
 	player.free()
 
 
-## The walk is a diagonal gait: front-left with rear-right, then the other pair, half a
-## cycle apart. Two footfalls, each a pair landing together.
-func test_the_walk_clip_has_two_footfalls_half_a_cycle_apart() -> void:
+## The walk is four beats, evenly apart; the run is a trot, the legs in diagonal pairs.
+func test_the_walk_is_four_beats_and_the_run_two() -> void:
 	var player := _real_player()
-	var falls: Array = player.footfalls_for(WALK)
-	assert_eq(falls.size(), 2, "%s" % [falls])
-	if falls.size() == 2:
-		var gap := float(falls[1].t) - float(falls[0].t)
-		assert_almost_eq(gap, GaitScript.WALK_CYCLE_SECONDS * 0.5, 0.01)
-		assert_false(bool(falls[0].rear), "a pair with a front hoof in it takes the front accent")
+	for spec: Array in [[WALK, 4], [&"trot", 2], [RUN, 2]]:
+		var falls: Array = player.footfalls_for(spec[0])
+		var length: float = GaitScript.CLIPS[spec[0]].seconds
+		assert_eq(falls.size(), spec[1], "%s: %s" % [spec[0], falls])
+		for i in range(1, falls.size()):
+			assert_almost_eq(float(falls[i].t) - float(falls[i - 1].t), length / float(spec[1]), 0.025, "%s: %s" % [spec[0], falls])
 
 
 ## The gallop's four hooves land apart, two hind and two fore.
@@ -160,17 +160,14 @@ func test_changing_clip_does_not_fire_a_stray_step() -> void:
 	player.free()
 
 
-## The cadence at the two speeds the game offers, in sounds a second: footfalls a cycle
-## times cycles a second. A real horse's gallop is ten to twelve beats a second.
-func test_the_cadence_at_the_two_speeds_the_game_offers() -> void:
+## The cadence at the speeds the game offers, in sounds a second.
+func test_the_cadence_at_the_speeds_the_game_offers() -> void:
 	var player := _real_player()
-	for spec: Array in [[PlayerScript.SNEAK_SPEED, 3.0, 6.0], [PlayerScript.RUN_SPEED, 8.0, 13.0]]:
+	for spec: Array in [[PlayerScript.SNEAK_SPEED, 6.0, 9.0], [PlayerScript.RUN_SPEED, 4.5, 6.0], [PlayerScript.RUN_SPEED * 1.5, 8.0, 13.0]]:
 		var speed: float = spec[0]
 		var clip: StringName = GaitScript.clip_for_speed(speed)
-		var cycle: float = GaitScript.WALK_CYCLE_SECONDS if clip == WALK \
-			else GaitScript.GALLOP_CYCLE_SECONDS
 		var per_second: float = player.footfalls_for(clip).size() \
-			* GaitScript.playback_scale_for_clip(clip, speed) / cycle
+			* GaitScript.playback_scale_for_clip(clip, speed) / float(GaitScript.CLIPS[clip].seconds)
 		assert_between(per_second, float(spec[1]), float(spec[2]),
 			"%.2f m/s plays '%s' at %.2f hoofsteps a second" % [speed, clip, per_second])
 

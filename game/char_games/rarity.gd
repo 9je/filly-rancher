@@ -93,7 +93,7 @@ func _light_up(k: int) -> void:
 	(g["beam"] as Node3D).visible = true
 	(g["cue"] as Node3D).visible = true
 	burst((g["at"] as Vector3) + Vector3(0, 0.3, 0), COLORS[k], 8, 0.0)
-	sound(StringName("dig_gem_%d" % (2 + k * 2)), g["at"])
+	sound(StringName("dig_gem_%d" % mini(2 + k * 2, 9)), g["at"])
 
 
 func demo(_d: float, st: float) -> void:
@@ -163,7 +163,7 @@ func step(delta: float, dist: float) -> void:
 					g["in_place"] = true
 					given += 1
 					burst(crown, COLORS[k], 8, 0.05)
-					sound(StringName("dig_gem_%d" % (4 + given)), crown)
+					sound(StringName("dig_gem_%d" % mini(4 + given, 9)), crown)
 	_fly(delta)
 	if _bundle >= 0.0:
 		_bundle += delta
