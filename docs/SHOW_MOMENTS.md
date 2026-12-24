@@ -24,4 +24,4 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the cider race against the Flim Flam brothers (with the Squeezy that is in docs/IMPROVEMENTS.md), the buffalo and the pie line in Appleloosa.
 
 ## State
-- 1 Ursa: building (wt-ursa). 2 Swarm: building (wt-swarm). The rest: next, in this order: 4, 3, 5, 6.
+- 1 Ursa: built (`world/ursa_night.gd`, `world/ursa_play.gd`, `world/ursa_bear.gd`), not yet seen on a GPU. Our turn became the paw print, the Mayor with a tape and a blank Sunny Acres tag for a neck three meters thick. 2 Swarm: building (wt-swarm). The rest: next, in this order: 4, 3, 5, 6.

@@ -438,6 +438,12 @@ func scruff() -> Vector3:
 	return global_transform * ((_d.get("Chest", Transform3D.IDENTITY) as Transform3D) * Vector3(0, 7.9, 2.0))
 
 
+## Between her two front paws.
+func grip() -> Vector3:
+	return global_transform * (((_d.get("HandL", Transform3D.IDENTITY) as Transform3D) * (JOINTS[0][2] as Vector3)
+		+ (_d.get("HandR", Transform3D.IDENTITY) as Transform3D) * (JOINTS[1][2] as Vector3)) * 0.5)
+
+
 func head_xf() -> Transform3D:
 	return global_transform * (_d.get("Head", Transform3D.IDENTITY) as Transform3D)
 

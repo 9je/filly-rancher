@@ -25,6 +25,7 @@ const ORDER: Array[Dictionary] = [
 	{"id": &"appleloosa", "day": 8, "begun": ["apple_ticket", "apple_met"], "done": "apple_done", "place": true, "card": "The train, old station"},
 	{"id": &"rainbow_run", "day": 9, "begun": ["dash_met"], "done": "dash_done", "card": "Dash, behind your house"},
 	{"id": &"crystal_caves", "day": 10, "begun": ["caves_met"], "done": "caves_found", "place": true, "card": "Maud, to the caves"},
+	{"id": &"ursa_night", "day": 11, "begun": ["ursa_boast"], "done": "ursa_done", "card": "Trixie, on her stage"},
 	{"id": &"cloudsdale", "day": 12, "begun": ["cloud_met"], "done": "cloud_done", "after": "dash_done", "place": true, "card": "A cloud, in the west field"},
 	{"id": &"canterlot", "day": 14, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
 ]

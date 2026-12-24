@@ -2945,6 +2945,19 @@ func recital() -> Node3D:
 	return _recital
 
 
+## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 12.
+const UrsaNightScript := preload("res://world/ursa_night.gd")
+var _ursa: Node3D = null
+
+
+func ursa_night() -> Node3D:
+	if _ursa == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_ursa = UrsaNightScript.new()
+		add_child(_ursa)
+		_ursa.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _ursa
+
+
 ## DERPY'S ROUND (world/mail_round.gd): the road into town and Sunny Acres' north wall, from Day 5.
 const MailRoundScript := preload("res://world/mail_round.gd")
 var _mail_round: Node3D = null
@@ -8118,7 +8131,7 @@ func night_caller() -> StringName:
 	if _world == null or _game_state == null or _world.phase() == WorldStateScript.Phase.NIGHT or not _interactive or act_one() and homes_real():
 		return &""
 	var day := _world.cycle_index()
-	for id: StringName in [&"first_sight", &"heist_board", &"runaway", &"late_cart"]:
+	for id: StringName in [&"first_sight", &"heist_board", &"runaway", &"ursa_night", &"late_cart"]:
 		var n: Node = call(id) if has_method(id) else null
 		if n != null and n.has_method("calls_tonight") and bool(n.call("calls_tonight", day)):
 			return id
@@ -12204,7 +12217,7 @@ func _migrate_intro_flags() -> void:
 ## round is spread over the drawn frames, this much of each; one always goes. A round is still begun every
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
-const STORY_TURNS: Array[StringName] = [&"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
+const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
@@ -12326,7 +12339,7 @@ func _story_turn(id: StringName) -> void:
 		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":
-			_late_cart.call("tick", phase == WorldStateScript.Phase.NIGHT, day)
+			_late_cart.call("tick", phase == WorldStateScript.Phase.NIGHT and not (_ursa != null and bool(_ursa.call("has_the_road", phase, day))), day)
 		&"led_out":
 			led_out().call("tick", phase)
 		&"under_roof":
@@ -14279,7 +14292,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold, _improve]:
+	for n: Node3D in [_first_sight, _runaway, _ursa, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold, _improve]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	if _gala != null:
@@ -14316,6 +14329,8 @@ func _story_lead_kind() -> String:
 		return "card:" + String(_deep.get("story").get("after").call("card"))
 	if _beach != null and _beach.get("story").call("lead") == at:
 		return "card:" + String(_beach.get("story").get("after").call("card"))
+	if _ursa != null and _ursa.call("lead") == at:
+		return "card:" + String(_ursa.call("card"))
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
 	if _tumble_tag != null and _tumble_tag.call("lead") == at:

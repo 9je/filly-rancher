@@ -23,6 +23,13 @@ const LINES := {
 	&"derpyhooves": ["I brought your mail! It's wet.", "My left eye says hi!", "I can't find their house."],
 	&"maudpie": ["Hello. I was watching gravel.", "I'm having so much fun.", "Rocks don't leave."],
 }
+## What some of them say of it instead, the fourth time, once an Ursa has been to town (world/ursa_night.gd).
+const TOLD := {
+	&"trixie": "Trixie said MINOR. Minor!", &"applejack": "It hugged our water tower!", &"rarity": "Such sparkle! Such drool.",
+	&"twilight": "It only wanted its milk.", &"pinkiepie": "It needs a BIGGER cake!", &"fluttershy": "I hope she sleeps through now.",
+	&"rainbowdash": "I could've outrun it. Asleep.", &"derpyhooves": "I flew into its foot!", &"maudpie": "It stepped on a rock. I saw.",
+}
+static var ursa := false
 ## The face each line is said with.
 const LOOKS := [&"happy", &"happy", &"worried"]
 
@@ -52,7 +59,7 @@ static func tick(pony: Node3D, id: StringName, dist: float, gone: bool, last_ms:
 	_visits[id] = n + 1
 	_hush_until = now + HUSH_MS
 	var i := pick(n)
-	Bark.pop(pony, LINES[id][i], 3.0)
+	Bark.pop(pony, TOLD[id] if ursa and n % 5 == 3 and TOLD.has(id) else LINES[id][i], 3.0)
 	if pony.has_method("show_face"):
 		pony.call("show_face", LOOKS[i], 3.2, false)
 	return false

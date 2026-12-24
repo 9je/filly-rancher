@@ -11,3 +11,4 @@ Drop zips in assets_raw/incoming. Convert .mdl with tools/convert_mdl.py; .bsp w
 - Stallions: deviantart.com/jimmythepony/art/SFM-revamped-More-Male-Ponies-model-Pack-1308209508
 - Rainbow Factory: deviantart srick91 409252846 is TF2 and HL2 parts, not worth it.
 - Not found yet: Appleloosa, beach, Everfree animals.
+- Wanted for the night of the Ursa (world/ursa_night.gd): Snips and Snails. Until then they are two shapes seen from behind (Caramel and Pokey Pierce, scaled, in one dark color). An Ursa Minor from the show would be welcome too: ours is built by script (tools/blender_props/build_ursa.py).
