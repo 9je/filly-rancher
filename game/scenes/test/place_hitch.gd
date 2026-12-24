@@ -222,6 +222,7 @@ func _beach() -> void:
 	await _glide(Vector2(-2.0, 10.0), at, place.here)
 	await _glide(Vector2(-12.6, 44.0), at, place.here, func() -> bool: return bool(tale.get("_busy")))
 	part = "first scene"
+	await _until(Cinematic.is_playing, 5.0)
 	await create_timer(12.0).timeout
 
 
@@ -285,6 +286,7 @@ func _deep() -> void:
 	await create_timer(1.0).timeout
 	part = "first scene"
 	await _glide(Vector2(-2, 158), at, from, Cinematic.is_playing)
+	await _until(Cinematic.is_playing, 5.0)
 	await create_timer(10.0).timeout
 
 
