@@ -91,20 +91,34 @@ func test_the_whole_of_it_with_pinkie_gone() -> void:
 	s.set_physics_process(false)
 	s.set_process(false)
 	for i in SwarmScript.LAID.size():
-		_to(s.call("next_at"), 5.2)
+		# (Off they fly with it, once or twice.)
+		for flit in 4:
+			_to(s.call("next_at"), 5.2)
+			for f in 60:
+				_to(s.call("next_at"), 5.2)
+				s.call("_physics_process", 1.0 / 30.0)
+			if s.call("offer", you.global_position) != "":
+				break
 		assert_ne(s.call("offer", you.global_position), "", "an instrument here")
 		assert_true(s.call("use"))
 		assert_eq((s.get("has") as Array).size(), i + 1)
 	assert_eq(s.get("slips"), 0, "nopony slips at a plain run")
 	var crowd: Node3D = s.get("crowd")
+	for t: Vector2 in SwarmScript.TABLES:
+		_to(s.call("_g", t), 5.2)
 	assert_eq(crowd.get("joined"), crowd.call("total"), "every one of them is in line")
-	# A sprint loses the last cloud, and going by it brings it back.
+	# Standing about loses the last cloud, and going by its table brings it back.
 	var last: int = crowd.call("last")
-	# (She is moved on twice a step here, so it takes sixty metres for three seconds and more of it.)
-	_to(you.global_position + Vector3(60, 0, 0), 7.8)
+	_to(you.global_position + Vector3(12, 0, 0), 7.8)
+	assert_eq(s.get("slips"), 0, "nor at a gallop")
+	you.velocity = Vector3.ZERO
+	for i in 130:
+		s.call("_physics_process", 1.0 / 30.0)
 	assert_gt(s.get("slips"), 0)
 	assert_false(crowd.call("has_joined", last))
-	_to(s.call("_g", SwarmScript.LAID[last].at), 5.2)
+	_to(s.call("_g", SwarmScript.TABLES[last - SwarmScript.LAID.size() - 1]), 5.2)
+	for f in 100:
+		_to(s.call("_g", SwarmScript.TABLES[last - SwarmScript.LAID.size() - 1]) + Vector3(2.0 * (f % 2), 0, 0), 5.2)
 	assert_true(crowd.call("has_joined", last), "it falls in again")
 	s.set_process(true)
 	_to(s.call("next_at"), 5.2)

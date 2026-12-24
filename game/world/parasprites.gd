@@ -140,6 +140,21 @@ func _put(i: int, at: Vector3) -> void:
 	_img.set_pixel(i % TRAIL, 0, Color(at.x, at.y, at.z))
 
 
+## Clump `i` is off to another table, all of it, with what it is eating.
+func fly(i: int, from: Vector3, to: Vector3, secs: float) -> void:
+	if _in.has(i):
+		return
+	var at: Array[Vector3] = []
+	for k in _clumps[i].y:
+		at.append(_mm.get_instance_transform(_clumps[i].x + k).origin)
+	var by := to - from
+	# (Only while it lasts, a hundred or so of them: 0.1 ms a frame.)
+	create_tween().tween_method(func(q: float) -> void:
+		var up := Vector3(0, sin(q * PI) * 3.4, 0)
+		for k in at.size():
+			_mm.set_instance_transform(_clumps[i].x + k, Transform3D(Basis.IDENTITY, at[k] + by * q + up)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE)
+
+
 ## Clump `i` falls in at the tail.
 func join(i: int) -> void:
 	if _in.has(i):

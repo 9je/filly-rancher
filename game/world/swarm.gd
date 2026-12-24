@@ -4,8 +4,8 @@ extends Node3D
 ##
 ## One is adorable. By lunch they are on everything. Pinkie is after a tuba, and nopony listens. Her instruments lie
 ## about town, each under a cloud of them: take one, and it is on her back and in the tune, and the cloud falls in
-## behind. They go exactly the way you went (world/parasprites.gd). Lead them out by the meadow road: not at a sprint,
-## or they lose the beat and the last of them drift off home. There is no losing: go by and they fall in again.
+## behind. They go exactly the way you went (world/parasprites.gd). Lead them out by the meadow road, and keep it
+## moving: stand about, and the last of them drift off to lunch. There is no losing: go by and they fall in again.
 ## At the end up they go. All but a few. Those turn off to Sunny Acres' back fence, where somepony has hung bunting.
 ## AFTER  One sleeps in a hat by the town road. Nopony has claimed the hat.
 ## If you sent Pinkie, her drum lies on the road by itself and goes on your own back.
@@ -22,24 +22,32 @@ const HER := &"pinkiepie"
 const FIRST_DAY := 13
 const SND := "res://assets/audio/scenes/swarm/"
 const SPOT := Vector2(-45.0, -20.0)
-## What lies where, and how many are on it. The nearest first, and the way round brings you back to the road.
+## What lies where, how many are on it, and where they fly off with it as you come (docs: a walk of about 300 m, round
+## the town and out). In the order the light on the grass has them.
 const LAID: Array[Dictionary] = [
-	{"id": &"harmonica", "at": Vector2(-26.0, -28.0), "n": 150, "say": "take the harmonica"},
-	{"id": &"banjo", "at": Vector2(-2.0, -25.5), "n": 190, "say": "take the banjo"},
-	{"id": &"accordion", "at": Vector2(6.0, -6.0), "n": 210, "say": "take the accordion"},
-	{"id": &"tuba", "at": Vector2(-12.0, -17.0), "n": 230, "say": "take the tuba"},
+	{"id": &"accordion", "at": Vector2(-38.0, -6.0), "n": 120, "say": "take the accordion", "flits": [Vector2(-43.5, 0.0)]},
+	{"id": &"banjo", "at": Vector2(-9.0, -11.0), "n": 130, "say": "take the banjo", "flits": [Vector2(6.0, -4.0), Vector2(18.0, -10.0)]},
+	{"id": &"harmonica", "at": Vector2(-9.0, -32.5), "n": 120, "say": "take the harmonica", "flits": [Vector2(-18.0, -27.0)]},
+	{"id": &"tuba", "at": Vector2(-39.0, -35.0), "n": 140, "say": "take the tuba", "flits": [Vector2(-39.5, -43.5), Vector2(-57.0, -28.0)]},
 ]
+## The rest of them, at table. They fall in as the band goes by.
+const TABLES: Array[Vector2] = [Vector2(-45.5, -12.0), Vector2(-3.0, -5.0), Vector2(-15.0, -29.0), Vector2(-41.0, -30.0), Vector2(-62.0, -24.0)]
+const AT_TABLE := 60
+## You are this near, and off they go with it; it takes them so long.
+const SHY := 6.5
+const FLIT := 1.5
+const GO_BY := 5.0
 const LAYERS: Array[StringName] = [&"drum", &"harmonica", &"banjo", &"accordion", &"tuba"]
 ## Out of town: the open meadow over the road, north of Sunny Acres.
-const OUT := Vector2(-66.0, -40.0)
+const OUT := Vector2(-66.0, -44.0)
 const OUT_R := 6.0
 const CAST_FROM := 70.0
 const CAST_TILL := 130.0
 const REACH := 2.6
-## Metres a second: over this they lose the beat. Her plain run is 5.2.
-const TOO_FAST := 6.2
+## Slower than this is standing about, and a band that stands about is lunch. (Not "too fast": her plain gallop is 7.8.)
+const STILL := 1.0
 ## Seconds of that before the last cloud lets go.
-const LOSE := 2.4
+const LOSE := 4.0
 const BEATS := 2.0
 const PAY := 140
 ## Where she comes, behind you, in metres of your way.
@@ -70,7 +78,12 @@ var _music: AudioStreamPlayer
 var _t := 0.0
 var _hot := 0.0
 var _fray := 0.0
-var _said_fast := false
+var _said_stop := false
+## Not before this do those at table fall in again (they have only just sat down).
+var _lunch := 0.0
+## For each instrument: how many times it has been flown off with, and the seconds left of this flight.
+var _flits: Array[int] = []
+var _air: Array[float] = []
 var _way: Array[Vector3] = []
 var _dipped := false
 
@@ -170,6 +183,10 @@ func _lay() -> void:
 		n.scale = Vector3.ONE * 1.25
 		_things.append(n)
 	places.append({"at": here() + Vector3(2.2, 0, 1.0), "r": 1.2, "n": 24})
+	for t in TABLES:
+		places.append({"at": _g(t), "r": 2.4, "n": AT_TABLE})
+	_flits.assign(LAID.map(func(_l: Dictionary) -> int: return 0))
+	_air.assign(LAID.map(func(_l: Dictionary) -> float: return 0.0))
 	crowd.call("set_out", places)
 	if _alone:
 		var d := GameProps.make(&"sw_drum")
@@ -333,6 +350,7 @@ func _begin() -> void:
 	has.clear()
 	_hot = 0.0
 	_t = 0.0
+	_lunch = 0.0
 	_strike_up()
 	crowd.call("march", player.global_position, 0.0)
 	# The few by the road are first in line, so that you see at once what it is they do.
@@ -340,16 +358,44 @@ func _begin() -> void:
 	_point()
 
 
-## The light on the grass: the nearest one still lying, or the way out.
+## The light on the grass: the next one still lying, or the way out.
 func next_at() -> Vector3:
-	var best := Vector3.INF
-	var d := INF
 	for i in LAID.size():
-		var at := _g(LAID[i].at)
-		if not has.has(i) and _flat(at, player.global_position) < d:
-			d = _flat(at, player.global_position)
-			best = at
-	return best if best != Vector3.INF else _g(OUT)
+		if not has.has(i):
+			return lies(i)
+	return _g(OUT)
+
+
+## Where instrument `i` is by now (or is being flown to).
+func lies(i: int) -> Vector3:
+	var n: int = _flits[i]
+	return _g(LAID[i].at if n == 0 else LAID[i].flits[n - 1])
+
+
+## They will not have it taken from under them: off they go with it, low over the street, where you can see it.
+func _shy(delta: float) -> void:
+	for i in LAID.size():
+		if has.has(i):
+			continue
+		if _air[i] > 0.0:
+			_air[i] -= delta
+			continue
+		var more: Array = LAID[i].flits
+		if _flits[i] >= more.size() or _flat(player.global_position, lies(i)) > SHY:
+			continue
+		var from := _things[i].global_position
+		_flits[i] += 1
+		_air[i] = FLIT
+		var to := lies(i) + Vector3(0, 0.55, 0)
+		var n := _things[i]
+		n.create_tween().tween_method(func(k: float) -> void:
+			n.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 3.4, 0), 0.0, 1.0, FLIT).set_trans(Tween.TRANS_SINE)
+		n.create_tween().tween_property(n, "rotation:y", n.rotation.y + TAU, FLIT)
+		crowd.call("fly", i, from, to, FLIT)
+		_snd("buzz.ogg", from)
+		if her != null and _flits[i] == 1 and i == 0:
+			BarkScript.pop(her, "Hey! That's my accordion!", 2.4, HER)
+		_point()
 
 
 func _point() -> void:
@@ -371,6 +417,7 @@ func _physics_process(delta: float) -> void:
 	crowd.call("march", at, beat())
 	_follow(delta)
 	_keep_step(delta)
+	_shy(delta)
 	if has.size() == LAID.size() and _flat(at, _g(OUT)) < OUT_R:
 		_finish()
 
@@ -410,19 +457,20 @@ func _follow(delta: float) -> void:
 
 
 func _keep_step(delta: float) -> void:
-	var fast := Vector2(player.velocity.x, player.velocity.z).length() > TOO_FAST
-	_hot = _hot + delta if fast else maxf(0.0, _hot - delta * 1.5)
+	var idle := Vector2(player.velocity.x, player.velocity.z).length() < STILL
+	_hot = _hot + delta if idle else maxf(0.0, _hot - delta * 1.5)
 	_fray = move_toward(_fray, clampf(_hot / LOSE, 0.0, 1.0), delta * 2.0)
 	crowd.call("fray", _fray)
-	if fast and _hot > 0.7 and not _said_fast and her != null:
-		_said_fast = true
-		BarkScript.pop(her, "Too fast! They can't bounce!", 2.4, HER)
+	if idle and _hot > 1.6 and not _said_stop and her != null:
+		_said_stop = true
+		BarkScript.pop(her, "Don't stop! They'll eat the BAND!", 2.4, HER)
 	if _hot < LOSE:
 		return
 	_hot = 0.0
 	# The last cloud goes home. Its instrument stays yours, so it will come at the sight of you.
 	var i: int = crowd.call("last")
-	if has.has(i):
+	if i >= 0 and i != LAID.size():
+		_lunch = _t + 3.0
 		slips += 1
 		crowd.call("leave", i)
 		_snd("shaken.wav", player.global_position)
@@ -431,11 +479,19 @@ func _keep_step(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if state != MARCH or crowd == null or not is_instance_valid(crowd):
 		return
-	# One that let go falls in again as you go by.
+	# The ones at table fall in as you go by; so does a cloud that let go.
 	for i in has:
-		if not bool(crowd.call("has_joined", i)) and _flat(player.global_position, _g(LAID[i].at)) < 5.0:
-			crowd.call("join", i)
-			_snd("hum.wav", player.global_position)
+		if not bool(crowd.call("has_joined", i)) and _flat(player.global_position, lies(i)) < GO_BY:
+			_fall_in(i)
+	for i in TABLES.size():
+		var id := LAID.size() + 1 + i
+		if not bool(crowd.call("has_joined", id)) and _flat(player.global_position, _g(TABLES[i])) < GO_BY and _t > _lunch:
+			_fall_in(id)
+
+
+func _fall_in(id: int) -> void:
+	crowd.call("join", id)
+	_snd("hum.wav", player.global_position)
 
 
 ## What E does here, or "".
@@ -448,7 +504,7 @@ func _by(from: Vector3) -> int:
 	if state != MARCH or Cinematic.is_playing():
 		return -1
 	for i in LAID.size():
-		if not has.has(i) and _flat(from, _g(LAID[i].at)) < REACH:
+		if not has.has(i) and _air[i] <= 0.0 and _flits[i] >= (LAID[i].flits as Array).size() and _flat(from, lies(i)) < REACH:
 			return i
 	return -1
 
@@ -472,7 +528,7 @@ func use() -> bool:
 func _finish() -> void:
 	state = BUSY
 	# All of them, the ones that slipped too: nopony is sent back for a bug.
-	for i in LAID.size():
+	for i in LAID.size() + 1 + TABLES.size():
 		crowd.call("join", i)
 	var at := player.global_position
 	if _ring != null:
