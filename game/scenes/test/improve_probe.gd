@@ -58,8 +58,8 @@ func _run() -> void:
 	for d in arg("did").split(",", false):
 		story.call("set_flag", "imp_" + d)
 	(ranch.get("_world") as Object).call("set_elapsed", 10.0 * 1200.0 + 300.0)
-	for f: Node in ranch.call("get_region_fences"):
-		f.call("set_open", true)
+	(ranch.get("_game_state") as Object).get("unlocks").append("permit_lake")
+	ranch.call("_apply_permits")
 	await wait(2.5)
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	imp = ranch.call("improvements")
@@ -131,7 +131,11 @@ func _one() -> bool:
 		print("IMP walked away: done=%s day=%s sheds=%s" % [imp.call("did", which), imp.call("num", "imp_day", -1), imp.call("left_of", &"sheds") != null])
 		if bool(imp.call("did", which)):
 			bad("it is done all the same")
-		return false
+		await wait(1.0)
+		return true
+	if which == &"press" and arg("late") != "":
+		await wait(0.3)
+		job.set("_from", float(job.get("_from")) - 42.0)
 	var tt := 0.0
 	while int(job.get("state")) == 2 and not bool(job.get("done_")) and tt < 150.0:
 		await process_frame
@@ -308,7 +312,7 @@ func _bot_water(_t: float) -> void:
 	var want := float(job.get("_line")) + 0.05 * sin(n * 2.3) - 0.03
 	if n == 3:
 		want = 2.0
-	hold(&"interact", float(job.get("_moving")) <= 0.0 and float(job.get("fill")) < want and n < 12)
+	hold(&"interact", float(job.get("_moving")) <= 0.0 and float(job.get("fill")) < want and n < 14)
 
 
 ## Pushes; stamps when somepony is near enough, but forgets the second one.

@@ -67,6 +67,11 @@ func _step(_dt: float) -> void:
 	pass
 
 
+## On the easel, while may() says no.
+func why() -> String:
+	return "Wet paint"
+
+
 func _hello() -> Array:
 	return []
 

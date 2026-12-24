@@ -356,7 +356,7 @@ func _say() -> void:
 	if did(id):
 		text = "%s!" % NAMES[id]
 	elif wet(id):
-		text = "Wet paint"
+		text = str((jobs[id] as Node).call("why")) if jobs.has(id) else "Wet paint"
 	elif _open:
 		text = "%s   %s  do it    %s  not today" % [NAMES[id], _key(&"interact"), _key(&"move_back")] if today() else "%s. Tomorrow!" % NAMES[id]
 	Cinematic.shared(get_tree()).line(text, &"mayor", 0.86)
