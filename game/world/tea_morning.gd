@@ -346,9 +346,10 @@ func _sit_down() -> void:
 	state = BUSY
 	var m := mayor.global_position
 	var cin := Cinematic.shared(get_tree())
-	var peek: StageActor = ponies[0].node
-	var h := hide_at(ponies[0].hide)
-	var end := _g(path(ponies[0], 1.9))
+	var first := _in_the_open()
+	var peek: StageActor = first.node
+	var h := hide_at(first.hide)
+	var end := _g(path(first, 1.9))
 	ranch.call("_place_player", _g(Vector2(1.6, 2.4)) + Vector3(0, 0.1, 0), 0.4)
 	await cin.play([
 		# (Between two hedges, and past the cake on the side it is not.)
@@ -359,7 +360,7 @@ func _sit_down() -> void:
 				MayorIntroScript.wear(mayor, &"happy")
 				board.call("_after", 0.5, func() -> void: cin.line("We are a few short this morning.", &"mayor"))},
 		# Behind a hedge, somepony has smelled it.
-		{"from": _g(h * 0.5 + (path(ponies[0], 1.9) - h) * 0.7) + Vector3(0, 1.6, 0), "look": _g(h.lerp(path(ponies[0], 1.9), 0.75)) + Vector3(0, 1.15, 0), "time": 3.4, "fov": 40.0,
+		{"from": _g(h * 0.5 + (path(first, 1.9) - h) * 0.7) + Vector3(0, 1.6, 0), "look": _g(h.lerp(path(first, 1.9), 0.75)) + Vector3(0, 1.15, 0), "time": 3.4, "fov": 40.0,
 			"call": func() -> void:
 				peek.clip(&"walk")
 				peek.glide([end], 1.3).tween_callback(func() -> void:
@@ -367,7 +368,7 @@ func _sit_down() -> void:
 					peek.clip(&"idle")
 					peek.express(&"grin", 0.2))},
 	], {"freeze": [player], "host": ranch})
-	_stand(ponies[0])
+	_stand(first)
 	clock = 0.0
 	_next_out = 1.5
 	_cone = GroundCue.make(Color(1.0, 0.86, 0.4, 0.8), RING + 2.0, 0.9)
@@ -376,6 +377,23 @@ func _sit_down() -> void:
 	_set.add_child(_cone)
 	_cone.global_position = _g(Vector2.ZERO)
 	state = TEA
+
+
+## The one with the most open ground beside her hedge: Lyra peeked out between hers and a house wall, one eye of her.
+func _in_the_open() -> Dictionary:
+	var best: Dictionary = ponies[0]
+	var least := 99
+	var space := get_world_3d().direct_space_state
+	for p in ponies:
+		var out := _g(path(p, 1.9)) + Vector3(0, 1.0, 0)
+		var shut := 0
+		for k in 12:
+			var ray := PhysicsRayQueryParameters3D.create(out, out + Vector3(3.0, 0, 0).rotated(Vector3.UP, TAU * k / 12.0))
+			shut += int(not space.intersect_ray(ray).is_empty())
+		if shut < least:
+			least = shut
+			best = p
+	return best
 
 
 func _physics_process(delta: float) -> void:
