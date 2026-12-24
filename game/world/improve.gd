@@ -112,6 +112,7 @@ func begin(shots: Array) -> void:
 			if done_ and state == PLAY:
 				state = BUSY
 				_tune_down()
+				Cinematic.shared(get_tree()).line("")
 				shots.append_array(_bye())
 			return done_,
 		"call": func() -> void:
@@ -158,8 +159,33 @@ func g(p: Vector3) -> Vector3:
 	return Vector3(p.x, ground(p.x, p.z) + p.y, p.z)
 
 
+## What the Mayor has brought keeps its color, however gray it gets round it (shaders/gray.gdshaderinc). What you
+## break does not.
+const BRIGHT: Array[StringName] = [&"imp_ball", &"imp_link", &"imp_crane", &"imp_easel", &"imp_flap", &"imp_nibbler", &"imp_price", &"imp_bow_big", &"imp_ring", &"imp_ring_top", &"imp_base", &"imp_hook", &"imp_bottle", &"imp_pump", &"imp_line", &"imp_shelf", &"imp_cart", &"color_jar"]
+static var _bright := {}
+
+
+static func bright(n: Node3D) -> Node3D:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var was := m.get_active_material(i) as ShaderMaterial
+			if was == null:
+				continue
+			if not _bright.has(was):
+				var own := was.duplicate() as ShaderMaterial
+				own.set_shader_parameter(&"keeps_color", true)
+				if was.next_pass is ShaderMaterial:
+					own.next_pass = was.next_pass.duplicate()
+					(own.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
+				_bright[was] = own
+			m.set_surface_override_material(i, _bright[was])
+	return n
+
+
 func prop(which: StringName, at: Vector3, yaw := 0.0, size := 1.0, on: Node3D = null) -> Node3D:
 	var n := GameProps.make(which)
+	if which in BRIGHT:
+		bright(n)
 	(on if on != null else _set).add_child(n)
 	n.global_position = at
 	n.global_rotation = Vector3(0, yaw, 0)

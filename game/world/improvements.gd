@@ -10,6 +10,7 @@ extends Node3D
 ## day you looked); flags imp_seen and imp_<job>.
 
 const GameProps := preload("res://world/game_props.gd")
+const ImproveScript := preload("res://world/improve.gd")
 
 const ROUTE := "reveal_route"
 const FROM := "imp_from"
@@ -154,10 +155,63 @@ func left_of(id: StringName) -> Node3D:
 	return _left.get(id) as Node3D
 
 
+# --- the ones who still live here -------------------------------------------------------------------------------
+
+## Where to look, and from how far.
+const RUINS := {
+	&"ball": [Vector3(-117, 0, -14), 45.0], &"saw": [Vector3(67.5, 0, 52), 32.0], &"water": [Vector3(67, 0, -25), 30.0],
+	&"carpet": [Vector3(-84.6, 0, 10.4), 30.0], &"stack": [Vector3(-88, 0, 2), 45.0],
+}
+const PONDER := 2.5
+const AGAIN := 45000
+var _ponder_t := 0.0
+var _pondered := {}
+
+
+## They do not say anything about it. Now and then one of them stops, and looks at what is left, for a while.
+func _ponder(delta: float) -> void:
+	_ponder_t += delta
+	if _ponder_t < PONDER or busy or player == null or not is_instance_valid(player):
+		return
+	_ponder_t = 0.0
+	var now := Time.get_ticks_msec()
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		if not is_instance_valid(n) or not n is Pony:
+			continue
+		var p := n as Pony
+		if now - int(_pondered.get(p.get_instance_id(), -AGAIN)) < AGAIN:
+			continue
+		if not (p.state in [Pony.State.IDLE, Pony.State.GRAZE, Pony.State.WANDER]) or p.scene_hold or p.is_held() or p.is_following():
+			continue
+		if p.global_position.distance_to(player.global_position) > 24.0:
+			continue
+		var at := ruin_near(p.global_position)
+		if at == Vector3.INF:
+			continue
+		_pondered[p.get_instance_id()] = now
+		p.ponder(at, 4.5)
+		return
+
+
+## The nearest thing you have spoiled that can be seen from `p`.
+func ruin_near(p: Vector3) -> Vector3:
+	var best := Vector3.INF
+	var far := INF
+	for id: StringName in RUINS:
+		if not _left.has(id):
+			continue
+		var at: Vector3 = RUINS[id][0]
+		var d := Vector2(p.x - at.x, p.z - at.z).length()
+		if d < float(RUINS[id][1]) and d < far:
+			far = d
+			best = at
+	return best
+
+
 # --- the easel -----------------------------------------------------------------------------------------------
 
 func _stand() -> void:
-	_easel = GameProps.make(&"imp_easel")
+	_easel = ImproveScript.bright(GameProps.make(&"imp_easel"))
 	add_child(_easel)
 	_easel.global_position = ranch.call("_ground_point", AT)
 	_easel.rotation.y = YAW
@@ -172,7 +226,7 @@ func _stand() -> void:
 	for i in JOBS.size():
 		var at := where(i)
 		_under.append(_picture(board, at + Vector3(0, 0, 0.05), JOBS[i], "soon"))
-		var f := GameProps.make(&"imp_flap")
+		var f := ImproveScript.bright(GameProps.make(&"imp_flap"))
 		board.add_child(f)
 		f.position = at + Vector3(0, 0.38, 0.075)
 		_picture(f, Vector3(0, -0.38, 0.012), JOBS[i], "now").scale = Vector3.ONE * 0.94
@@ -309,6 +363,7 @@ func _say() -> void:
 
 
 func _process(delta: float) -> void:
+	_ponder(delta)
 	if not _choosing or _gone or _go or _easel == null:
 		return
 	_wait -= delta

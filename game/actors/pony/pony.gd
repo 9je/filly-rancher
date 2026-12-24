@@ -1854,6 +1854,16 @@ func _watch(at: Vector3) -> void:
 		_visual_yaw = yaw
 
 
+## She stops where she is and looks over there for a while (world/improvements.gd).
+func ponder(at: Vector3, secs: float) -> void:
+	_transition_to(State.IDLE)
+	_state_timer = secs
+	var to := at - global_position
+	if Vector2(to.x, to.z).length_squared() > 0.04:
+		_visual_yaw = atan2(-to.x, -to.z)
+	show_face(&"sad", secs, false)
+
+
 const BLOCKED_SECONDS := 0.45
 ## Walking up to you with somepony in the way she waits this long, watching, between tries.
 const BLOCKED_APPROACH := 2.5

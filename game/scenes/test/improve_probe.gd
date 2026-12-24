@@ -1,6 +1,7 @@
 extends SceneTree
 ## THE MAYOR'S IMPROVEMENTS (world/improvements.gd), with the real keys: up to the easel, lift the flap, do the
 ## job the way somepony would who has not done it before, and look at what is left.
+## [--pictures=<abs dir>] every place before and after, from the same spot: what tools/watercolor.py paints from.
 ##   -- --job=ball [--frames=<abs> --every=1] [--did=ball,press] [--first] [--quit_it]
 ## [--after] only what is left of the --did ones, from a few places.   Ends with IMP_DONE; "BAD" is a failure.
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -36,7 +37,8 @@ func bad(what: String) -> void:
 
 
 func _run() -> void:
-	which = StringName(arg("job", "ball"))
+	var all := arg("job", "ball").split(",", false)
+	which = StringName(all[0])
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
@@ -56,6 +58,8 @@ func _run() -> void:
 	for d in arg("did").split(",", false):
 		story.call("set_flag", "imp_" + d)
 	(ranch.get("_world") as Object).call("set_elapsed", 10.0 * 1200.0 + 300.0)
+	for f: Node in ranch.call("get_region_fences"):
+		f.call("set_open", true)
 	await wait(2.5)
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	imp = ranch.call("improvements")
@@ -65,16 +69,34 @@ func _run() -> void:
 			Cinematic.shared(self).skip()
 		await process_frame
 		w += root.get_process_delta_time()
+	if arg("pictures") != "":
+		await _pictures(arg("pictures"))
+		return _end()
 	if arg("after") != "":
 		await _after()
 		return _end()
 	if imp.get("_easel") == null:
 		bad("no easel: on=%s from=%s day=%s free=%s" % [imp.call("on"), imp.call("num", "imp_from", -1), imp.get("day"), ranch.call("scene_free")])
 		return _end()
+	for k in all.size():
+		which = StringName(all[k])
+		if k > 0:
+			# The next morning.
+			story.call("set_var", "imp_day", -1)
+			await wait(1.0)
+		if not await _one():
+			return _end()
+		if Cinematic.is_playing():
+			return _end()
+	_end()
+
+
+func _one() -> bool:
+	late = {}
 	job = (imp.get("jobs") as Dictionary).get(which)
 	if job == null:
 		bad("no job " + which)
-		return _end()
+		return false
 	print("IMP lead=%s card=%s" % [imp.call("lead") != null, ranch.call("_story_lead_kind")])
 	player.global_position = (imp.get("_spot") as Node3D).global_position + Vector3(0.6, 0.3, 0.3)
 	_look((imp.get("_easel") as Node3D).global_position)
@@ -83,7 +105,7 @@ func _run() -> void:
 	print("IMP offer='%s'" % offer)
 	if offer == "":
 		bad("no offer")
-		return _end()
+		return false
 	await tap(&"interact")
 	await until(func() -> bool: return bool(imp.get("_choosing")) and float(imp.get("_wait")) <= 0.0, 12.0, "the easel")
 	await wait(3.5 if arg("first") != "" else 1.0)
@@ -95,7 +117,7 @@ func _run() -> void:
 		tries += 1
 	if int(imp.get("_pick")) != i:
 		bad("cannot pick it")
-		return _end()
+		return false
 	await wait(0.6)
 	await tap(&"interact")
 	await wait(1.4)
@@ -109,7 +131,7 @@ func _run() -> void:
 		print("IMP walked away: done=%s day=%s sheds=%s" % [imp.call("did", which), imp.call("num", "imp_day", -1), imp.call("left_of", &"sheds") != null])
 		if bool(imp.call("did", which)):
 			bad("it is done all the same")
-		return _end()
+		return false
 	var tt := 0.0
 	while int(job.get("state")) == 2 and not bool(job.get("done_")) and tt < 150.0:
 		await process_frame
@@ -122,22 +144,48 @@ func _run() -> void:
 		call("_bot_" + which, tt)
 	for a: StringName in held.keys():
 		hold(a, false)
-	print("IMP played %.1f s (%.1f by the clock), well=%.2f, frame worst %.1f ms mean %.1f, %d slow of %d" % [tt, (Time.get_ticks_msec() - t0) / 1000.0, job.get("well"), worst * 1000.0, sum / maxi(count, 1) * 1000.0, slow, count])
+	print("IMP ", which, " played %.1f s (%.1f by the clock), well=%.2f, frame worst %.1f ms mean %.1f, %d slow of %d" % [tt, (Time.get_ticks_msec() - t0) / 1000.0, job.get("well"), worst * 1000.0, sum / maxi(count, 1) * 1000.0, slow, count])
 	if tt >= 150.0:
 		bad("never done")
 	await until(func() -> bool: return not bool(imp.get("busy")), 40.0, "the end")
+	if which == &"stack" and (story.call("get_var", "imp_stack_x", []) as Array).size() != 10:
+		bad("not ten rings")
 	print("IMP done=%s day=%s gray=%s" % [imp.call("did", which), imp.call("num", "imp_day", -1), imp.call("num", "gray_sent", 0)])
 	if not bool(imp.call("did", which)):
 		bad("not done")
 	if bool(imp.call("today")):
 		bad("two a day")
 	await wait(3.0)
-	_end()
+	return true
 
 
 func _end() -> void:
 	print("IMP_DONE")
 	quit()
+
+
+func _pictures(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	root.add_child(cam)
+	for when: String in ["now", "soon"]:
+		for id: StringName in imp.get("JOBS"):
+			var views: Array = (imp.get("jobs") as Dictionary)[id].call("views")
+			if when == "soon":
+				story.call("set_flag", "imp_" + id)
+				await wait(1.5)
+			for i in views.size():
+				var v: Array = views[i]
+				player.global_position = v[0] + (v[0] - v[1]).normalized() * 6.0
+				cam.global_position = v[0]
+				cam.look_at(v[1])
+				cam.current = true
+				await wait(1.2)
+				for l: Node in root.find_children("*", "CanvasLayer", true, false):
+					(l as CanvasLayer).visible = false
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("%s/%s_%s_%d.jpg" % [dir, id, when, i], 0.92)
 
 
 func _after() -> void:
@@ -265,10 +313,33 @@ func _bot_water(_t: float) -> void:
 
 ## Pushes; stamps when somepony is near enough, but forgets the second one.
 func _bot_carpet(_t: float) -> void:
-	hold(&"move_left", true)
+	hold(&"move_right", true)
 	var near := 99.0
 	for w: Dictionary in job.get("_who"):
 		if float(w.flat) < 0.0:
 			near = minf(near, float(w.at) - float(job.get("s")))
 	var asleep := int(job.get("_flat_n")) == 1 and int(job.get("_thrown")) == 0
 	hold(&"interact", near < 1.7 and not asleep and Engine.get_process_frames() % 24 < 4)
+
+
+## Drives at the nearest one still up, wobbling; backs off when it is stuck.
+func _bot_saw(t: float) -> void:
+	var at: Vector2 = job.get("at")
+	var yaw: float = job.get("yaw")
+	var best := Vector2.INF
+	for e: Dictionary in job.get("trees"):
+		if e.up and at.distance_to(e.at) < at.distance_to(best):
+			best = e.at
+	if best == Vector2.INF:
+		lean(0.0)
+		hold(&"move_forward", false)
+		return
+	if not late.has("p") or t - float(late.pt) > 2.5:
+		late["stuck"] = late.has("p") and at.distance_to(late.p) < 0.5
+		late["p"] = at
+		late["pt"] = t
+	var d := best - at
+	var off := wrapf(atan2(-d.x, -d.y) - yaw + 0.12 * sin(t * 1.7), -PI, PI)
+	lean(-off if absf(off) > 0.1 else 0.0)
+	hold(&"move_forward", not bool(late.get("stuck", false)) and absf(off) < 1.2)
+	hold(&"move_back", bool(late.get("stuck", false)))

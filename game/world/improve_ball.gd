@@ -112,7 +112,7 @@ func _lay() -> void:
 	_ball = prop(&"imp_ball", _f(TIP.x, TIP.y - CHAIN), PI * 0.5)
 	_links = MultiMesh.new()
 	_links.transform_format = MultiMesh.TRANSFORM_3D
-	var l := GameProps.make(&"imp_link")
+	var l := bright(GameProps.make(&"imp_link"))
 	_links.mesh = (l.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	l.free()
 	_links.instance_count = 20
@@ -532,7 +532,7 @@ func left(on: Node3D) -> void:
 	var foot := ball.global_position + Vector3(0, 1.4, 0)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var l := GameProps.make(&"imp_link")
+	var l := bright(GameProps.make(&"imp_link"))
 	mm.mesh = (l.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	l.free()
 	mm.instance_count = 18
