@@ -895,6 +895,26 @@ func offer(key: String) -> String:
 	return ""
 
 
+## IN THE THICK OF HER GAME, E IS HER GAME'S (2026-12-24: a press a stride off the mark in Dash's and in Pinkie's opened
+## the pony show's menu over it). True while you are on her ground and it is your turn; not for ever, so that somepony
+## who has given up on it still has a barn door.
+const GAME_HOLDS_E := 90.0
+
+
+func in_a_game() -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	for g: Variant in _games.values():
+		if g == null or not is_instance_valid(g) or bool(g.get(&"done")) or StringName(g.get(&"phase")) != &"play" \
+				or float(g.get(&"play_t")) > GAME_HOLDS_E:
+			continue
+		var mid: Vector3 = g.get(&"_arena_c")
+		var off := player.global_position - mid
+		if mid != Vector3.INF and Vector2(off.x, off.z).length() < float(g.get(&"_look_r")) + 2.0:
+			return true
+	return false
+
+
 func work(fresh: bool) -> void:
 	if not fresh:
 		return
