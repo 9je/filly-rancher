@@ -225,10 +225,10 @@ func _stand() -> void:
 	_under.clear()
 	for i in JOBS.size():
 		var at := where(i)
-		_under.append(_picture(board, at + Vector3(0, 0, 0.05), JOBS[i], "soon"))
+		_under.append(_picture(board, at + Vector3(0, 0, 0.088), JOBS[i], "soon"))
 		var f := ImproveScript.bright(GameProps.make(&"imp_flap"))
 		board.add_child(f)
-		f.position = at + Vector3(0, 0.38, 0.075)
+		f.position = at + Vector3(0, 0.38, 0.108)
 		_picture(f, Vector3(0, -0.38, 0.012), JOBS[i], "now").scale = Vector3.ONE * 0.94
 		_flaps.append(f)
 	var body := StaticBody3D.new()

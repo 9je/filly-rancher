@@ -80,6 +80,7 @@ func _lay() -> void:
 	works.call("enter", Vector3(9.0, 0.05, PAPER_Z), PI * 0.5)
 	player.visible = false
 	fov = 54.5
+	_scrub(1.0)
 	got = 0
 	perfect = 0
 	missed = 0
@@ -417,11 +418,19 @@ func _bye() -> Array:
 	]
 
 
+## Nothing on the belt but bows. (It is a small one that goes by last.)
+func _scrub(on: float) -> void:
+	var m := works.get("_belt_mat") as ShaderMaterial
+	if m != null:
+		m.set_shader_parameter(&"clean", on)
+
+
 func _strike() -> void:
 	if works == null:
 		return
 	if done_:
 		imp.call("story").call("set_var", "imp_jars", _colors.size())
+	_scrub(0.0)
 	works.call("hold_belt", false)
 	works.set("stuck", [-1.0, -1.0, -1.0, -1.0, -1.0] as Array[float])
 	works.set("hurry", 1.0)

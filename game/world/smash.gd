@@ -102,7 +102,7 @@ func dust(at: Vector3, size := 1.0, c := Color(0.93, 0.87, 0.74)) -> void:
 	p.global_position = at
 	p.scale = Vector3.ONE * size
 	# (The light takes near half of it.)
-	(p.process_material as ParticleProcessMaterial).color = Color(minf(c.r * 1.75, 1.05), minf(c.g * 1.75, 1.05), minf(c.b * 1.75, 1.05))
+	(p.process_material as ParticleProcessMaterial).color = Color(minf(c.r * 1.75, 1.32), minf(c.g * 1.75, 1.32), minf(c.b * 1.75, 1.32))
 	p.restart()
 
 

@@ -129,6 +129,17 @@ func _one() -> bool:
 	await tap(&"interact")
 	await until(func() -> bool: return bool(imp.get("_choosing")) and float(imp.get("_wait")) <= 0.0, 12.0, "the easel")
 	await wait(3.5 if arg("first") != "" else 1.0)
+	if arg("peek") != "":
+		# Under every flap, and a cloud of dust by the easel.
+		for k in 6:
+			await tap(&"interact")
+			await wait(1.1)
+			await tap(&"move_right")
+			await wait(0.6)
+		Cinematic.shared(self).skip()
+		await wait(1.0)
+		await _views(&"carpet")
+		return false
 	var i := (imp.get("JOBS") as Array).find(which)
 	var tries := 0
 	while int(imp.get("_pick")) != i and tries < 8:
@@ -236,7 +247,7 @@ func _views(id: StringName) -> void:
 	cam.fov = 55.0
 	root.add_child(cam)
 	for v: Array in (imp.get("jobs") as Dictionary)[id].call("views"):
-		player.global_position = v[1] + (v[0] - v[1]) * 0.7
+		player.global_position = v[0] + (v[0] - v[1]).normalized() * 5.0
 		cam.global_position = v[0]
 		cam.look_at(v[1])
 		cam.current = true
