@@ -58,6 +58,10 @@ const CALLS: Array[int] = [2, 8]
 ## Or so many days, for whoever sat down and then sent nopony (the calendar, 2026-12-24: twelve empty days).
 const CALL_DAYS: Array[int] = [2, 6]
 const SAT := "sat_day"
+## After so many he asks every day: by then the valley has nothing else to tell a Steward, and this is the way
+## to an end (the calendar, 2026-12-24: whoever sent only some never reached one).
+const CALL_ALWAYS := 9
+const CALLED := "cover_called"
 ## The jobs that are built, by the name of their card.
 const KeyJob := preload("res://world/job_key.gd")
 const HoleJob := preload("res://world/job_hole.gd")
@@ -119,6 +123,8 @@ func _cover_call() -> int:
 	if not covered() or _route() != "steward":
 		return -1
 	var n := int(_story().call("get_var", "gray_sent", 0))
+	if day - int(_story().call("get_var", SAT, day)) >= CALL_ALWAYS:
+		return CALLS.size() if int(_story().call("get_var", CALLED, -1)) != day else -1
 	for i in range(CALLS.size() - 1, -1, -1):
 		if n >= CALLS[i] or day - int(_story().call("get_var", SAT, day)) >= CALL_DAYS[i]:
 			return -1 if _flag("cover_call_%d" % (i + 1)) else i
@@ -433,7 +439,10 @@ func _shy_sounds(delta: float) -> void:
 	_knock -= delta
 	var far := player.global_position.distance_to(_b(STAND))
 	if far < NEAR + 1.0 and _cover_call() >= 0:
-		_story().call("set_flag", "cover_call_%d" % (_cover_call() + 1))
+		if _cover_call() >= CALLS.size():
+			_story().call("set_var", CALLED, day)
+		else:
+			_story().call("set_flag", "cover_call_%d" % (_cover_call() + 1))
 	if _knock > 0.0 or far > 40.0 or far < NEAR + 2.0 or Cinematic.is_playing():
 		return
 	_knock = 9.0

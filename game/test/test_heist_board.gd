@@ -95,6 +95,13 @@ func test_a_sheet_from_day_three_and_whoever_sat_down_can_pull_it_off() -> void:
 	assert_false(m[1].call("calling"), "you only just sat down")
 	m[1].call("tick", 1, 6)
 	assert_eq(m[1].call("wants"), "cover", "two days on")
+	# Later he asks every morning: heard once, he is quiet till the next.
+	m[1].call("tick", 1, 4 + int(m[1].get("CALL_ALWAYS")))
+	assert_eq(m[1].call("wants"), "cover")
+	story.vars["cover_called"] = 4 + int(m[1].get("CALL_ALWAYS"))
+	assert_false(m[1].call("calling"))
+	m[1].call("tick", 1, 5 + int(m[1].get("CALL_ALWAYS")))
+	assert_eq(m[1].call("wants"), "cover", "and the next day")
 	# Off it comes: the plan is on, and hangs in the sheet's place.
 	story.vars["reveal_route"] = "heist"
 	story.vars["heist_day"] = 8

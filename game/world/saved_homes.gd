@@ -17,6 +17,8 @@ const OpenGround := preload("res://world/open_ground.gd")
 const StageActorScript := preload("res://encounters/stage_actor.gd")
 
 const UP_VAR := "homes_up"
+## Who is out on a visit (open_house.gd): she is not by her door as well.
+static var visiting: StringName = &""
 const DAY_VAR := "home_day"
 const TEA := "heist_tea"
 const TEA_DAY := "heist_tea_day"
@@ -463,7 +465,12 @@ func _neighbors(phase: int) -> void:
 		var h: Dictionary = _homes[i]
 		var far := Vector2(player.global_position.x - LOTS[i].x, player.global_position.z - LOTS[i].y).length()
 		(h.lamp as Light3D).visible = phase == 3 and far < NEAR
-		if (h.crew as Array).is_empty():
+		if visiting != &"" and (h.crew as Array).any(func(a: Node) -> bool: return (a as StageActor).id == visiting):
+			for a: Node in h.crew:
+				a.queue_free()
+			h.crew = []
+			_out(i, built[i])
+		elif (h.crew as Array).is_empty():
 			if far < NEAR and phase < 3:
 				_out(i, built[i])
 		elif far > FAR or phase == 3:
@@ -512,6 +519,8 @@ func _out(i: int, ids: Array) -> void:
 	var h: Dictionary = _homes[i]
 	var node := h.node as Node3D
 	for k in ids.size():
+		if StringName(String(ids[k])) == visiting:
+			continue
 		var a := StageActorScript.spawn(self, StringName(String(ids[k])), _g(node.to_global(Vector3(-2.3 if k == 0 else 2.0, 0, float(h.deep) * 0.5 + 1.6 + 0.5 * k))))
 		a.face(node.to_global(Vector3(0, 0, 14.0)))
 		a.clip(&"idle" if (_day + k) % 2 == 0 else &"sit")
