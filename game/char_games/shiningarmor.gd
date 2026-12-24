@@ -101,7 +101,10 @@ func _launch(ang: float) -> void:
 	var core := glow_sprite(&"star", at, 0.7, Color(0.9, 1.0, 0.75))
 	core.reparent(spark)
 	core.position = Vector3.ZERO
-	bolts.append({"ang": ang, "t": -WARN, "spark": spark, "cue": ground_cue(at, GREEN, 0.7, 1.6), "puff": 0.0})
+	# On the edge of his circle, where to stand: it is there before the bolt is, whichever way you are looking.
+	var post := ground_cue(home + _way(ang) * (HIS_RING + 0.7), GREEN, 0.95, 2.0)
+	post.scale = Vector3(0.3, 1, 0.3)
+	bolts.append({"post": post, "ang": ang, "t": -WARN, "spark": spark, "cue": ground_cue(at, GREEN, 0.7, 1.6), "puff": 0.0})
 	sound(&"capture_charge", at)
 
 
@@ -115,6 +118,9 @@ func _fly(b: Dictionary, delta: float, secs: float) -> Vector3:
 	# Swelling where it gathers, so you see where from before it comes.
 	spark.scale = Vector3.ONE * (clampf((float(b["t"]) + WARN) / WARN, 0.1, 1.0) + 0.12 * sin(t * 22.0))
 	(b["cue"] as Node3D).global_position = on_ground(at)
+	# (Drawing in as it comes.)
+	var ps := lerpf(1.5, 0.7, k) * clampf((float(b["t"]) + WARN) / WARN, 0.2, 1.0)
+	(b["post"] as Node3D).scale = Vector3(ps, 1, ps)
 	b["puff"] = float(b["puff"]) - delta
 	if float(b["t"]) > 0.0 and float(b["puff"]) <= 0.0:
 		b["puff"] = 0.09
@@ -125,6 +131,7 @@ func _fly(b: Dictionary, delta: float, secs: float) -> Vector3:
 func _end_bolt(b: Dictionary, bounced: bool) -> void:
 	bolts.erase(b)
 	(b["cue"] as Node).queue_free()
+	(b["post"] as Node).queue_free()
 	var spark := b["spark"] as Sprite3D
 	if not bounced:
 		puff(spark.global_position, 1.6, GREEN, 0.4, 0.5)
