@@ -9,7 +9,9 @@ extends Node
 ##   round the scene:  where everypony stood and looked the frame before it, and the frame after, against its own
 ##   first and last picture of her; and the same of you
 const PlacedScript := preload("res://systems/placed.gd")
-const EVERY := 6
+## Looked at ten times a second (tools/stage_watch.py plays at 30 frames a second).
+const EVERY := 3
+const ROWS := 15.0
 const NEAR := 26.0
 
 ## Two makes of skeleton.
@@ -19,6 +21,18 @@ const PARTS := {
 	&"hl": ["LeftFoot", "DEF_RearHoof.L"], &"hr": ["RightFoot", "DEF_RearHoof.R"],
 	&"eyel": ["LeftEye", "CON_UpperEyelid.L"], &"eyer": ["RightEye", "CON_UpperEyelid.R"]}
 const HOOVES: Array[StringName] = [&"fl", &"fr", &"hl", &"hr"]
+
+## The last of her skeleton's modifiers: what is drawn is what they leave, and nothing outside them can see it.
+class Tap extends SkeletonModifier3D:
+	var want: Array = []
+	var got := {}
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk != null:
+			for b: int in want:
+				got[b] = sk.get_bone_global_pose(b)
+
 
 var out := ""
 var cin: Node
@@ -38,6 +52,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("STAGE_WATCH user folder ", OS.get_user_data_dir())
 	get_tree().process_frame.connect(_frame)
+	# A chance Rainboom in the middle of what is being measured only costs the run its time.
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	t.timeout.connect(func() -> void:
+		for n in get_tree().root.find_children("*", "Node", true, false):
+			if n.get_script() != null and String((n.get_script() as Script).resource_path).ends_with("sky_events.gd"):
+				n.set_process(false)
+				t.stop())
+	add_child(t)
 
 
 func wants_whole() -> bool:
@@ -72,12 +96,17 @@ func shot_starts(i: int, s: Dictionary) -> void:
 func scene_ends(skipped: bool) -> void:
 	_shut_shot()
 	scene["skipped"] = skipped
-	_after = 2
+	# Once the bars are off and the game is back.
+	_after = 16
 
 
 func _shut_shot() -> void:
 	if not shot.is_empty() and not scene.is_empty():
 		_still_and_step()
+		for n: String in shot.who:
+			var l: Array = shot.who[n].slip
+			l.sort()
+			shot.who[n].slip = snappedf(l[l.size() / 2], 0.01) if l.size() > 20 else 0.0
 		shot.erase("first")
 		(scene.shots as Array).append(shot)
 	shot = {}
@@ -131,13 +160,25 @@ func _find() -> Dictionary:
 			if name == "" and (n == null or n == get_tree().current_scene):
 				name = "~" + String(sk.get_parent().get_parent().name)
 				top = sk
-		all[sk.get_instance_id()] = {"name": name, "sk": sk, "bones": bones, "top": top, "stage": top is StageActor}
+		var tap := sk.get_node_or_null(^"StageTap") as Tap
+		if tap == null:
+			tap = Tap.new()
+			tap.name = "StageTap"
+			tap.want = bones.values()
+			sk.add_child(tap)
+		elif tap.get_index() != sk.get_child_count() - 1:
+			sk.move_child(tap, -1)
+		all[sk.get_instance_id()] = {"tap": tap, "name": name, "sk": sk, "bones": bones, "top": top, "stage": top is StageActor}
 	return all
 
 
 func _at(w: Dictionary, part: StringName) -> Vector3:
-	var sk: Skeleton3D = w.sk
-	return sk.global_transform * sk.get_bone_global_pose(w.bones[part]).origin
+	return (w.sk as Skeleton3D).global_transform * _pose(w, part).origin
+
+
+func _pose(w: Dictionary, part: StringName) -> Transform3D:
+	var b: int = w.bones[part]
+	return (w.tap as Tap).got.get(b, (w.sk as Skeleton3D).get_bone_global_pose(b))
 
 
 func _face(w: Dictionary) -> Vector3:
@@ -150,7 +191,7 @@ func _sole(w: Dictionary, part: StringName) -> Vector3:
 	var b: int = w.bones[part]
 	var rest := sk.get_bone_global_rest(b)
 	var down := rest.affine_inverse() * Vector3(rest.origin.x, 0.0, rest.origin.z)
-	return sk.global_transform * (sk.get_bone_global_pose(b) * down)
+	return sk.global_transform * (_pose(w, part) * down)
 
 
 ## Which way she stands, from her body and not from a node's turn.
@@ -214,7 +255,8 @@ func _frame() -> void:
 			var moved := mid.distance_to(l[0])
 			var spun := absf(angle_difference(deg_to_rad(yaw), deg_to_rad(l[1])))
 			var rec := _rec(w)
-			if (moved > 0.28 or spun > 0.55) and shot.frames > 2:
+			# (A gallop is as far in a frame as a jump, but every frame.)
+			if (moved > maxf(0.3, 2.5 * float(l[3])) or spun > maxf(0.55, 2.5 * float(l[4]))) and shot.frames > 3:
 				rec.snaps += 1
 				if rec.snaps <= 3:
 					(rec.snap_at as Array).append([shot.frames, snappedf(moved, 0.01), snappedf(rad_to_deg(spun), 1.0)])
@@ -222,20 +264,22 @@ func _frame() -> void:
 			for k in 4:
 				var s: Vector3 = soles[k]
 				var was: Vector3 = l[2][k]
-				if s.y - w.get("ground", root.y) < 0.035 and was.y - w.get("ground", root.y) < 0.035:
+				if s.y - w.get("ground", root.y) < 0.012 and was.y - w.get("ground", root.y) < 0.012:
 					var d := Vector2(s.x - was.x, s.z - was.z).length() / maxf(get_process_delta_time(), 0.001)
 					rec.down += 1
-					rec.slide += d
-		_last[id] = [mid, yaw, soles]
+					if (rec.slip as Array).size() < 1500 and moved > 0.25 * get_process_delta_time() and spun < 0.7 * get_process_delta_time():
+						(rec.slip as Array).append(d)
+		var went: Array = _last.get(id, [mid, yaw])
+		_last[id] = [mid, yaw, soles, mid.distance_to(went[0]), absf(angle_difference(deg_to_rad(yaw), deg_to_rad(went[1])))]
 	if _n % EVERY == 0:
 		_look(cam)
-	if _n % 3 == 0:
+	if _n % 2 == 0:
 		_remember(cam)
 
 
 func _rec(w: Dictionary) -> Dictionary:
 	if not (shot.who as Dictionary).has(w.name):
-		shot.who[w.name] = {"seen": 0, "snaps": 0, "snap_at": [], "down": 0, "slide": 0.0, "gap": [], "still": 0.0, "clips": {}}
+		shot.who[w.name] = {"seen": 0, "snaps": 0, "snap_at": [], "down": 0, "slip": [], "gap": [], "still": 0.0, "clips": {}}
 	return shot.who[w.name]
 
 
@@ -498,9 +542,9 @@ func _remember(cam: Camera3D) -> void:
 				ap = a
 				w["ap"] = a
 				break
-		row[w.name] = [sk.get_bone_global_pose(w.bones[&"head"]).basis.get_rotation_quaternion(), sk.get_bone_global_pose(w.bones[&"chest"]).origin / maxf(0.1, 1.0),
+		row[w.name] = [_pose(w, &"head").basis.get_rotation_quaternion(), null,
 			String(ap.current_animation) if ap != null else "", ap.current_animation_position / maxf(0.01, ap.current_animation_length) if ap != null and ap.current_animation != &"" else -1.0,
-			sk.get_bone_global_pose(w.bones[&"head"]).origin]
+			_pose(w, &"head").origin]
 	_hist.append(row)
 
 
@@ -516,9 +560,9 @@ func _still_and_step() -> void:
 			if not a.has(n):
 				run[n] = 0.0
 				continue
-			var turn := rad_to_deg((a[n][0] as Quaternion).angle_to(b[n][0])) * 20.0
-			var gone := (a[n][4] as Vector3).distance_to(b[n][4]) * 20.0
-			run[n] = float(run.get(n, 0.0)) + 0.05 if turn < 0.25 and gone < 0.002 else 0.0
+			var turn := rad_to_deg((a[n][0] as Quaternion).angle_to(b[n][0])) * ROWS
+			var gone := (a[n][4] as Vector3).distance_to(b[n][4]) * ROWS
+			run[n] = float(run.get(n, 0.0)) + 1.0 / ROWS if turn < 0.25 and gone < 0.002 else 0.0
 			worst[n] = maxf(float(worst.get(n, 0.0)), run[n])
 			var r: Dictionary = shot.who.get(n, {})
 			if not r.is_empty() and b[n][2] != "":
@@ -536,7 +580,7 @@ func _still_and_step() -> void:
 			shot.who[n].still = snappedf(worst[n], 0.05)
 	for k: String in step:
 		if step[k] > 10:
-			shot.step[k] = snappedf(step[k] * 0.05, 0.1)
+			shot.step[k] = snappedf(step[k] / ROWS, 0.1)
 
 
 # --- in and out ------------------------------------------------------------------------------------------------------

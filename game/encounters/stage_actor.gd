@@ -20,6 +20,9 @@ var body: Node3D
 var acting: PonyActing
 var flight: PonyFlight
 var anim: AnimationPlayer
+## What she does of her own accord (actors/pony/pony_life.gd): weight, breath, whom she looks at.
+var life: Node
+const PonyLifeScript := preload("res://actors/pony/pony_life.gd")
 var _move: Tween
 
 
@@ -69,8 +72,10 @@ func wear(body_path := "") -> void:
 			if a.anim.has_animation(gait):
 				a.anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.anim.play(&"idle")
+		_own_time(&"idle")
 	a.acting = PonyActing.attach(a.body)
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
+	a.life = PonyLifeScript.attach(a.body, a, a.anim)
 	# Wings get a soft light band (take 5 review: a flapping wing crossed the hard toon step
 	# every beat, so its shading strobed light-dark-light, frame to frame).
 	for mi: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
@@ -87,7 +92,15 @@ func wear(body_path := "") -> void:
 
 ## The rigs face -Z; yaw 0 faces -Z, 90 faces -X.
 func set_yaw(deg: float) -> void:
-	rotation_degrees.y = deg
+	_come_to(deg_to_rad(deg))
+
+
+## Turned in one frame in the middle of a shot, she is seen to come round to it (actors/pony/pony_life.gd).
+func _come_to(yaw: float) -> void:
+	var was := rotation.y
+	rotation.y = yaw
+	if life != null and Cinematic.on_camera():
+		life.call(&"turned", angle_difference(was, yaw))
 
 
 ## Turn to face a world point (on the ground plane).
@@ -96,12 +109,24 @@ func face(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() < 0.001:
 		return
-	rotation.y = atan2(-d.x, -d.z)
+	_come_to(atan2(-d.x, -d.z))
 
 
 func clip(name: StringName, blend: float = 0.15) -> void:
 	if anim != null and anim.has_animation(name):
+		var on := anim.current_animation == name
 		anim.play(name, blend)
+		if not on:
+			_own_time(name)
+
+
+## A clip that goes round begins somewhere of her own in it: no two in step.
+const ROUND: Array[StringName] = [&"idle", &"sit", &"lie", &"sleep", &"walk", &"trot", &"gallop"]
+
+
+func _own_time(name: StringName) -> void:
+	if name in ROUND and anim.get_animation(name).loop_mode != Animation.LOOP_NONE:
+		anim.seek(randf() * anim.get_animation(name).length)
 
 
 func express(face_name: StringName, snap: float = PonyActing.SNAP) -> void:
@@ -193,9 +218,18 @@ func squash(axis: Vector3 = Vector3(0, 0, 1), amount: float = 0.35, seconds: flo
 		body.scale = Vector3.ONE + d * exp(-5.0 * x / t) * cos(TAU * 2.5 * x), 0.0, 1.0, t)
 
 
+var _bones: Skeleton3D
+var _bones_of := 0
+
+
 ## Where her face is, for cameras (midway between the eyes).
 func face_point() -> Vector3:
-	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	if body == null:
+		return global_position + Vector3(0, 1.0, 0)
+	if _bones_of != body.get_instance_id():
+		_bones_of = body.get_instance_id()
+		_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var sk := _bones
 	var sum := Vector3.ZERO
 	var n := 0
 	# Both rig families: the show-accurate rigs name them LeftEye/RightEye; the ReVAmped rigs

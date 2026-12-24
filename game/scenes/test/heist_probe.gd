@@ -89,7 +89,7 @@ func _run() -> void:
 
 
 func _snap(out: String, called: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 	img.save_jpg(out.path_join(called + ".jpg"), 0.9)

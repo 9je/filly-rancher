@@ -32,7 +32,7 @@ func _run() -> void:
 		if cin.playing:
 			played = true
 			if i % 18 == 0 and out != "" and DisplayServer.get_name() != "headless":
-				root.get_texture().get_image().save_jpg(out.path_join("%02d.jpg" % shots), 0.9)
+				preload("res://scenes/test/shot_image.gd").of(root).save_jpg(out.path_join("%02d.jpg" % shots), 0.9)
 				shots += 1
 		elif played:
 			break

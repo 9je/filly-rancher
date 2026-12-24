@@ -124,7 +124,7 @@ func _run() -> void:
 
 
 func _shot(path: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(480, 270)
 	img.save_jpg(path, 0.9)

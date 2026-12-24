@@ -81,11 +81,11 @@ func _grab() -> void:
 	if every > 1:
 		# --every=N: a small JPG of each Nth frame, to look a visit over quickly.
 		if Engine.get_process_frames() % every == 0:
-			var img := root.get_viewport().get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(640, 360)
 			img.save_jpg(saving.path_join("f%08d.jpg" % Engine.get_process_frames()), 0.85)
 		return
-	root.get_viewport().get_texture().get_image().save_png(
+	preload("res://scenes/test/shot_image.gd").of(root).save_png(
 		saving.path_join("f%08d.png" % Engine.get_process_frames()))
 
 

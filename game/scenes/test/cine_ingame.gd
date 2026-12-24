@@ -104,11 +104,11 @@ func _grab() -> void:
 	if every > 1:
 		# --every=N: a small JPG of each Nth frame, to look the scenes over quickly.
 		if Engine.get_process_frames() % every == 0:
-			var img := root.get_viewport().get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			img.resize(640, 360)
 			img.save_jpg(saving.path_join("f%08d.jpg" % Engine.get_process_frames()), 0.85)
 		return
-	root.get_viewport().get_texture().get_image().save_png(
+	preload("res://scenes/test/shot_image.gd").of(root).save_png(
 		saving.path_join("f%08d.png" % Engine.get_process_frames()))
 
 
@@ -563,13 +563,13 @@ func _stills() -> void:
 		cam.look_at(mid, Vector3.FORWARD)
 		for i in 4:
 			await process_frame
-		root.get_viewport().get_texture().get_image().save_png(out.path_join("c%02d_%s_top.png" % [n, id]))
+		preload("res://scenes/test/shot_image.gd").of(root).save_png(out.path_join("c%02d_%s_top.png" % [n, id]))
 		cam.fov = 50.0
 		cam.global_position = mid + side * 7.5 + Vector3(0, 2.2, 0)
 		cam.look_at(mid + Vector3(0, 0.9, 0), Vector3.UP)
 		for i in 4:
 			await process_frame
-		root.get_viewport().get_texture().get_image().save_png(out.path_join("c%02d_%s_side.png" % [n, id]))
+		preload("res://scenes/test/shot_image.gd").of(root).save_png(out.path_join("c%02d_%s_side.png" % [n, id]))
 		print("STILL c%02d %s %s %s" % [n, id, str(s), str(c[2])])
 		for m: Node in mk:
 			m.queue_free()

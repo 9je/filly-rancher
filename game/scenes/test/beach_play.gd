@@ -153,7 +153,7 @@ func _film() -> void:
 			_draws = maxi(_draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		if every > 0.0 and Time.get_ticks_msec() >= next:
 			next = Time.get_ticks_msec() + int(every * 1000.0)
-			var img := root.get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			if img == null:
 				continue
 			img.resize(wide, wide * 9 / 16)

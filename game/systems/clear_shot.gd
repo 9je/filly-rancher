@@ -1,0 +1,254 @@
+extends RefCounted
+## NOTHING BETWEEN THE LENS AND THE SCENE (owner 2026-12-24: "make sure the environment isn't annoying and in the way
+## of cutscenes"). For each shot Cinematic plays: a tree, post, wall or bush that hides a face the shot is of, or that the lens
+## is inside of, is left out of that shot and is back for the next, the way a film takes a wall off its set. It goes at the
+## cut, so nopony sees it go; when a moving lens meets it, it dithers away. What it is of stays: whatever holds the
+## point looked at, what the cast stand at, the ground and anything the size of a building they are inside.
+const PlacedScript := preload("res://systems/placed.gd")
+const CAST := &"scene_cast"
+## A longer thing than this is the place, not something in it.
+const PLACE_SIZE := 16.0
+## What is this near a face is what she is standing at.
+const HER_OWN := 0.9
+const LENS := 0.42
+const HULL_RAYS: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1),
+	Vector3(0.7, 0, 0.7), Vector3(-0.7, 0, 0.7), Vector3(0.7, 0, -0.7), Vector3(-0.7, 0, -0.7)]
+
+static var _tris := {}
+var tree: SceneTree
+## [box, node, -1] or [box, node, copy]: everything drawn that could be in a way, where the scene is.
+var _set: Array = []
+var _around := Vector3.INF
+var _gone: Array = []
+var log_it := false
+
+
+func _init(t: SceneTree) -> void:
+	tree = t
+	log_it = OS.has_environment("FILLY_STAGE_WATCH") or OS.has_environment("FILLY_SHOT_LOG")
+
+
+const REACH := 26.0
+
+
+func _gather(at: Vector3) -> void:
+	_around = at
+	_set.clear()
+	for n: Node in tree.root.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_visible_in_tree() or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var mmi := g as MultiMeshInstance3D
+		if mmi != null:
+			var mm := mmi.multimesh
+			if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or not _solid(g, mm.mesh):
+				continue
+			if PlacedScript.none or _near(g.global_transform * mm.get_aabb(), at) < REACH:
+				var box := mm.mesh.get_aabb()
+				var many := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
+				for i in many:
+					var b := (g.global_transform * PlacedScript.at(mm, i)) * box
+					if b.size.length() > 0.12 and _near(b, at) < REACH:
+						_set.append([b, g, i])
+			continue
+		var m := g as MeshInstance3D
+		if m == null or m.mesh == null or m.skin != null:
+			continue
+		var mb := m.global_transform * m.get_aabb()
+		if mb.get_longest_axis_size() > PLACE_SIZE or mb.size.length() < 0.12 or _near(mb, at) > REACH or not _solid(m, m.mesh):
+			continue
+		var far := m.global_position.distance_to(at)
+		if m.visibility_range_begin > REACH and far < m.visibility_range_begin - REACH:
+			continue
+		if _of_somepony(m):
+			continue
+		_set.append([mb, g, -1])
+
+
+static func _near(b: AABB, p: Vector3) -> float:
+	return p.clamp(b.position, b.end).distance_to(p)
+
+
+## What a pony wears or holds goes where she goes.
+static func _of_somepony(n: Node) -> bool:
+	var up := n.get_parent()
+	while up != null:
+		if up is Skeleton3D or up is CharacterBody3D or up.is_in_group(CAST) or up.is_in_group(&"player"):
+			return true
+		up = up.get_parent()
+	return false
+
+
+## Glows, light shafts and water are looked through.
+static func _solid(g: GeometryInstance3D, mesh: Mesh) -> bool:
+	if g.transparency > 0.5:
+		return false
+	var m: Material = g.material_override
+	if m == null and mesh.get_surface_count() > 0:
+		m = (g as MeshInstance3D).get_active_material(0) if g is MeshInstance3D else mesh.surface_get_material(0)
+	if m is BaseMaterial3D:
+		var t := (m as BaseMaterial3D).transparency
+		return t == BaseMaterial3D.TRANSPARENCY_DISABLED or t == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+		var code := (m as ShaderMaterial).shader.code
+		return not code.contains("blend_add") and not code.contains("ALPHA =")
+	return true
+
+
+## A shot begins: `cams` where the lens will be and `looks` what it looks at from each. `fresh` when it is a cut.
+func begin(cams: Array, looks: Array, fresh: bool) -> void:
+	restore()
+	_check(cams, looks, fresh)
+
+
+## The lens is on its way.
+func step(cam: Vector3, look: Vector3) -> void:
+	_check([cam], [look], false)
+
+
+func _check(cams: Array, looks: Array, at_cut: bool) -> void:
+	if cams.is_empty():
+		return
+	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or at_cut and Engine.get_process_frames() - _when > 600:
+		_when = Engine.get_process_frames()
+		_gather(cams[0])
+	var faces: Array[Vector3] = []
+	for n: Node in tree.get_nodes_in_group(CAST):
+		var who := n as Node3D
+		if who != null and who.is_visible_in_tree() and who.has_method(&"face_point"):
+			faces.append(who.call(&"face_point"))
+	var lines: Array = []
+	var all := AABB(cams[0], Vector3.ZERO)
+	for i in cams.size():
+		var cam: Vector3 = cams[i]
+		var look: Vector3 = looks[i]
+		all = all.expand(cam)
+		var ahead := (look - cam).normalized()
+		var far := cam.distance_to(look)
+		if far < 14.0:
+			lines.append([cam, look, false])
+			all = all.expand(look)
+		for f in faces:
+			var d := f - cam
+			if d.length() < 12.0 and ahead.angle_to(d) < 0.36 and d.length() < far + 3.5:
+				lines.append([cam, f, true])
+				all = all.expand(f)
+	all = all.grow(LENS)
+	for e: Array in _set:
+		var b: AABB = e[0]
+		if not b.intersects(all) or not is_instance_valid(e[1]):
+			continue
+		if _blocks(e, lines, cams, looks):
+			_leave_out(e, at_cut)
+
+
+var _when := 0
+
+
+func _blocks(e: Array, lines: Array, cams: Array, looks: Array) -> bool:
+	var b: AABB = e[0]
+	for look: Vector3 in looks:
+		if b.grow(0.05).has_point(look):
+			return false
+	var g := e[1] as GeometryInstance3D
+	if not g.is_visible_in_tree():
+		return false
+	var mesh: Mesh = null
+	var to: Transform3D
+	for l: Array in lines:
+		var a: Vector3 = l[0]
+		var z: Vector3 = l[1]
+		if b.has_point(z) and b.get_longest_axis_size() > 3.0 and l[2]:
+			# She is inside of it.
+			return false
+		var end := z - (z - a).normalized() * minf(HER_OWN, a.distance_to(z) * 0.4)
+		if not b.intersects_segment(a, end):
+			continue
+		if mesh == null:
+			mesh = _mesh_of(e)
+			to = _place_of(e).affine_inverse()
+		if _hit(mesh, to, a, end):
+			return true
+	for cam: Vector3 in cams:
+		if not b.grow(LENS).has_point(cam):
+			continue
+		if mesh == null:
+			mesh = _mesh_of(e)
+			to = _place_of(e).affine_inverse()
+		for r in HULL_RAYS:
+			# (What is under the lens is the ground it stands over.)
+			if _hit(mesh, to, cam, cam + r * (LENS if r.y >= 0.0 else 0.15)):
+				return true
+	return false
+
+
+static func _mesh_of(e: Array) -> Mesh:
+	return (e[1] as MultiMeshInstance3D).multimesh.mesh if int(e[2]) >= 0 else (e[1] as MeshInstance3D).mesh
+
+
+static func _place_of(e: Array) -> Transform3D:
+	var g := e[1] as GeometryInstance3D
+	return g.global_transform * PlacedScript.at((g as MultiMeshInstance3D).multimesh, e[2]) if int(e[2]) >= 0 else g.global_transform
+
+
+static func _hit(mesh: Mesh, to: Transform3D, a: Vector3, b: Vector3) -> bool:
+	var id := mesh.get_rid()
+	if not _tris.has(id):
+		_tris[id] = mesh.generate_triangle_mesh()
+	var t: TriangleMesh = _tris[id]
+	return t != null and not t.intersect_segment(to * a, to * b).is_empty()
+
+
+func _leave_out(e: Array, at_cut: bool) -> void:
+	var g := e[1] as GeometryInstance3D
+	for was: Array in _gone:
+		if was[0] == g and was[1] == e[2]:
+			return
+	if log_it:
+		print("SHOT_CLEARED %s %d %s" % [g.get_path(), e[2], "" if at_cut else "as it moves"])
+	if int(e[2]) >= 0:
+		var mm := (g as MultiMeshInstance3D).multimesh
+		var xf := PlacedScript.at(mm, e[2])
+		_gone.append([g, e[2], xf, 0])
+		if at_cut:
+			PlacedScript.put(mm, e[2], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), xf.origin))
+		else:
+			var i: int = e[2]
+			var tw := g.create_tween()
+			tw.tween_method(func(k: float) -> void: PlacedScript.put(mm, i, Transform3D(xf.basis.scaled(Vector3.ONE * maxf(k, 0.0001)), xf.origin)), 1.0, 0.0, 0.22)
+			(_gone[-1] as Array).append(tw)
+		return
+	var shade := g.cast_shadow
+	_gone.append([g, -1, shade, g.layers])
+	if at_cut:
+		_only_shade(g)
+	else:
+		var tw := g.create_tween()
+		tw.tween_method(func(k: float) -> void: g.set_instance_shader_parameter(&"dither_fade", k), 1.0, 0.0, 0.2)
+		tw.tween_callback(_only_shade.bind(g))
+		(_gone[-1] as Array).append(tw)
+
+
+## Out of the picture, its shadow still on the grass.
+static func _only_shade(g: GeometryInstance3D) -> void:
+	if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		g.layers = 0
+	else:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+func restore() -> void:
+	for was: Array in _gone:
+		if was.size() > 4 and (was[4] as Tween).is_valid():
+			(was[4] as Tween).kill()
+		if not is_instance_valid(was[0]):
+			continue
+		var g := was[0] as GeometryInstance3D
+		if int(was[1]) >= 0:
+			PlacedScript.put((g as MultiMeshInstance3D).multimesh, was[1], was[2])
+			continue
+		g.layers = was[3]
+		g.cast_shadow = was[2]
+		if was.size() > 4:
+			g.set_instance_shader_parameter(&"dither_fade", 1.0)
+	_gone.clear()

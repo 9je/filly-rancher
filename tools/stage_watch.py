@@ -56,9 +56,9 @@ def run_one(out, name):
     os.makedirs(d + "/pics", exist_ok=True)
     js = d + "/w.jsonl"
     if os.path.exists(js):
-        os.remove(js)
+        return
     env = dict(os.environ, XDG_DATA_HOME=d + "/sb", FILLY_STAGE_WATCH=js, FILLY_STAGE_WHOLE=whole)
-    cmd = ["nice", "-n10", "timeout", str(secs), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "60", "--path",
+    cmd = ["nice", "-n10", "timeout", str(secs * 2), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "30", "--path",
            ROOT + "/game", "--log-file", d + "/g.log", "-s", f"res://scenes/test/{probe}.gd", "--", "--out=" + d + "/pics"] + args.split()
     # Never the player's own folder: without this in the environment the game would write there.
     assert env["XDG_DATA_HOME"].startswith(d) and "env=env" in open(__file__).read()
@@ -114,8 +114,8 @@ def faults(s):
                     o.append((min(5, abs(mid) * 40), f"{w} {'floats' if mid > 0 else 'sinks'} {abs(mid)*100:.0f}cm", i))
             if r["snaps"]:
                 o.append((min(8, 3 + r["snaps"]), f"{w} jumps in place x{r['snaps']} {r['snap_at'][0]}", i))
-            if r["down"] > 60 and r["slide"] / r["down"] > 0.18:
-                o.append((min(6, 8 * r["slide"] / r["down"]), f"{w} hooves slide {r['slide']/r['down']*100:.0f}cm/s ({top(r['clips'])})", i))
+            if r["down"] > 60 and r["slip"] > 0.15:
+                o.append((min(6, 8 * r["slip"]), f"{w} hooves slide {r['slip']*100:.0f}cm/s ({top(r['clips'])})", i))
             if r["still"] > 0.7:
                 o.append((min(5, r["still"] * 1.5), f"{w} frozen {r['still']:.1f}s", i))
         for k, v in x["step"].items():
@@ -156,7 +156,7 @@ if __name__ == "__main__":
     if a[1] == "run":
         os.makedirs(a[2], exist_ok=True)
         with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "2"))) as ex:
-            list(ex.map(lambda n: run_one(os.path.abspath(a[2]), n), a[3:] or RUNS))
+            list(ex.map(lambda n: run_one(os.path.abspath(a[2]), n), a[3:] or sorted(RUNS, key=lambda n: RUNS[n][3])))
     elif a[1] == "rank":
         rank(a[2], "--shots" in a)
     else:

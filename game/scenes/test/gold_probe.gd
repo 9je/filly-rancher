@@ -65,7 +65,7 @@ func _run() -> void:
 				await physics_frame
 			cam.queue_free()
 			player.visible = true
-			root.get_texture().get_image().save_png("%s/%s.png" % [out, id])
+			preload("res://scenes/test/shot_image.gd").of(root).save_png("%s/%s.png" % [out, id])
 	_ok((g.call("has") as Array).size() == 8, "all of it: %s" % [g.call("has")])
 	_ok(before - int(ranch.call("_current_bits")) == 17850, "paid %d" % (before - int(ranch.call("_current_bits"))))
 	_ok(g.get("_bucket") == null and not bool(g.get("held")), "the bucket is empty")
