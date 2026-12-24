@@ -28,7 +28,7 @@ func _run() -> void:
 	days = tale.get("days") if "days" in tale else null
 	town.set("force_open", true)
 	var parts := String(opts.get("do", "hello,hats,weeds,photo")).split(",")
-	var later: bool = parts[0] in ["lever", "names", "after"]
+	var later: bool = parts[0] in ["lever", "names", "after", "all"]
 	for j in String(opts.get("had", "")).split(",", false):
 		tale.call("set_flag", "apple_" + j)
 	tale.call("set_flag", "apple_ticket")
@@ -39,7 +39,7 @@ func _run() -> void:
 			tale.call("set_flag", f)
 		if opts.has("brae"):
 			tale.call("set_flag", "apple_brae")
-		if parts[0] != "lever":
+		if not parts[0] in ["lever", "all"]:
 			tale.call("set_flag", "apple_lever")
 			tale.call("set_flag", "apple_dust" if opts.has("throw") else "apple_shine")
 	if opts.has("sent"):
@@ -224,6 +224,8 @@ func _do_look() -> void:
 ## The day of the judge: out along the line after him, and the lever (or not).
 func _do_lever() -> void:
 	await calm(60.0)
+	if opts.has("quick"):
+		days.set("left", 40.0)
 	mark("five past, %.0f s left, act=%s" % [days.get("left"), days.get("act")])
 	await walk(Vector2(-13.4, -28.0), 1.0)
 	await walk(Vector2(-20.0, -29.0), 1.0)
@@ -252,6 +254,8 @@ func _do_lever() -> void:
 		if opts.has("back"):
 			await create_timer(1.0).timeout
 			mark("offer=%s" % town.call("offer", player.global_position))
+	if opts.has("quick"):
+		days.set("left", minf(days.get("left"), 12.0))
 	await until(func() -> bool: return Cinematic.is_playing(), 90.0)
 	mark("ten past, shine=%s dust=%s" % [tale.call("flag", "apple_shine"), tale.call("flag", "apple_dust")])
 	await create_timer(0.5).timeout
@@ -298,3 +302,46 @@ func _do_home() -> void:
 	tale.call("arrived")
 	await create_timer(1.0).timeout
 	mark("again: stage=%s host=%s" % [days.call("stage"), (tale.get("host") as Node3D).get("id") if tale.get("host") != null else &"-"])
+
+
+## Back up the street to the train, and home on it; with him, if he asked.
+func _do_ride() -> void:
+	await walk(Vector2(3.0, 20.0), 1.2)
+	await walk(Vector2(2.0, -14.0), 1.5)
+	await walk(Vector2(14.5, -23.6), 1.5)
+	await walk(Vector2(18.2, -30.9), 1.0)
+	await walk(Vector2(30.0, -31.0), 1.2, func() -> bool: return town.call("offer", player.global_position) == "ride home", 10.0)
+	mark("train offer=%s" % town.call("offer", player.global_position))
+	await press_e(func() -> bool: return bool(town.get("_riding")))
+	await until(func() -> bool: return not bool(town.get("inside")) and not Cinematic.is_playing(), 80.0)
+	await create_timer(4.0).timeout
+	mark("home: brae=%s stage=%s" % [tale.call("flag", "apple_brae"), days.call("stage")])
+
+
+## All of it that needs looking at in one run: the lever thrown, the lever left, and the names in the shining town.
+func _do_all() -> void:
+	opts["quick"] = ""
+	opts["throw"] = ""
+	await _day_of("lever", [])
+	await _day_of("names", ["apple_lever", "apple_dust"])
+	opts.erase("throw")
+	await _day_of("lever", [])
+	await _day_of("names", ["apple_lever", "apple_shine"])
+
+
+func _day_of(what: String, with: Array) -> void:
+	tale.call("home")
+	for f: String in ["apple_lever", "apple_dust", "apple_shine", "apple_names"]:
+		tale.call("_story").call("set_flag", f, f in with)
+	await process_frame
+	days.call("dress")
+	town.set("_day", int(town.get("_day")) + 1)
+	ranch.call("_place_player", town.call("at", -3.0, -29.6, 1.0), PI)
+	tale.call("arrived")
+	mark("DAY OF %s %s" % [what, with])
+	# (The first film of the day has been looked at.)
+	await create_timer(0.5).timeout
+	while Cinematic.is_playing() or bool(tale.get("_busy")):
+		Cinematic.shared(self).skip()
+		await create_timer(0.3).timeout
+	await call("_do_" + what)

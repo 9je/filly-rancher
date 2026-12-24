@@ -766,7 +766,7 @@ func _weeds_step(delta: float) -> void:
 			want.y += clampf((19.0 - p.y) * 0.45, -3.5, 3.5) if absf(p.y - 19.0) > 7.0 else 0.0
 		if dueling:
 			want.x = (4.2 * (1.0 if i % 2 else -1.0) - p.x) * 1.5
-		if act == "photo":
+		if act == "photo" or story.get("mode") == "walk":
 			# Not in front of the camera.
 			want = Vector2(sin(t) * 0.6, clampf((13.0 - p.y) * 1.5, -5.0, 1.0))
 		var off := p - me

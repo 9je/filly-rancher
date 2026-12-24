@@ -343,8 +343,8 @@ func _end() -> void:
 func _back() -> void:
 	await walk(Vector2(3.0, -14.0), 1.5)
 	await walk(Vector2(14.5, -20.5), 1.5)
-	await walk(Vector2(18.0, -29.5), 1.5)
-	await walk(Vector2(24.5, -30.4), 1.2, func() -> bool: return town.call("offer", player.global_position) == "ride home", 10.0)
+	await walk(Vector2(18.2, -30.9), 1.0)
+	await walk(Vector2(26.0, -31.4), 1.2, func() -> bool: return town.call("offer", player.global_position) == "ride home", 10.0)
 	mark("train offer=%s" % town.call("offer", player.global_position))
 	await create_timer(1.0).timeout
 	await tap(&"interact")
