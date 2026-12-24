@@ -32,7 +32,7 @@ var lean := 0.0
 var lean_v := 0.0
 var lean_way := Vector3.RIGHT
 var steady_t := 0.0
-var steady_need := 3.0
+var steady_need := 1.8
 var tall := 4
 var stand: StringName = &""
 var stand_t := 0.0
@@ -64,7 +64,8 @@ func _setup() -> void:
 	show_seconds = 7.0
 	timeout = 42.0
 	shot_fades = false
-	tall = by_tier(4, 4, 5)
+	# One crate shorter, and less of a wait on each (owner, 2026-12-24: "apple blooms is pretty long").
+	tall = by_tier(3, 3, 4)
 	unruly = by_tier(0.4, 0.55, 0.7)
 	if pony != null:
 		pony.set(&"scene_hold", true)

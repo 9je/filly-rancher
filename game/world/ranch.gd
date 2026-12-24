@@ -149,6 +149,7 @@ const PlotSlotScript := preload("res://world/plot_slot.gd")
 const PlotRegistryScript := preload("res://systems/plot_registry.gd")
 const RegionRegistryScript := preload("res://systems/region_registry.gd")
 const RegionFenceScript := preload("res://world/region_fence.gd")
+const RegionVeilScript := preload("res://world/region_veil.gd")
 const RegionDressingScript := preload("res://world/region_dressing.gd")
 const ShopItemScript := preload("res://systems/shop_item.gd")
 const PonyRegistryScript := preload("res://systems/pony_registry.gd")
@@ -936,6 +937,12 @@ func _ready() -> void:
 		fence.build()
 		await _boot_beat(0.22, "Mending the fences")
 	_region_fence_cache = get_region_fences()
+	for fence in _region_fence_cache:
+		if not fence.region().id in ShopScript.STORY_ZONES:
+			var veil := RegionVeilScript.new()
+			add_child(veil)
+			veil.setup(fence, Callable(terrain, "height_at"))
+			_veils.append(veil)
 
 	# THE STRIP, on ground that now exists. Lamp posts and a marquee, built here rather than
 	# in ranch.tscn for the same reason the fences are: they are seated on a heightfield.
@@ -4539,6 +4546,24 @@ func _tick_region_reveal() -> void:
 	], {"freeze": [player], "host": self})
 
 
+## THE AREAS YOU HAVE NOT BOUGHT TURN YOU ROUND (world/region_veil.gd).
+var _veils: Array[RegionVeilScript] = []
+var _veil_said := 0.0
+
+
+func _tick_veils(delta: float) -> void:
+	_veil_said = maxf(0.0, _veil_said - delta)
+	if player == null or _game_state == null or _in_palace or in_factory() or in_the_clouds():
+		return
+	# A scene moves her where it likes; a game that spills over the edge is played out.
+	var free := Cinematic.is_playing() or not scene_free() or (hunt != null and hunt.encounters != null
+		and hunt.encounters.busy_near(player) != null)
+	for veil in _veils:
+		if veil.hold(player, free) and _veil_said <= 0.0:
+			_veil_said = 8.0
+			_deny("%s: open it at the arch." % veil.fence.region().display_name)
+
+
 ## A story opens an area: the same record a sale leaves, and no caption (the story shows it).
 func open_story_zone(zone: StringName) -> void:
 	var id := String(ShopScript.permit_id_for(zone))
@@ -7880,6 +7905,7 @@ func _physics_process(delta: float) -> void:
 	spawner.stagger_arrivals = true
 	spawner.tick_stock(delta)
 	_tick_region_reveal()
+	_tick_veils(delta)
 	_pen_followers_at_gates(delta)
 	_update_interaction()
 	_tick_bloom_call(delta)

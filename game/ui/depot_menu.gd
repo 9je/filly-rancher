@@ -26,6 +26,7 @@ extends CanvasLayer
 ## count what ranch.gd already paid, and the purse lands on what the providers say.
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
+const DepotLinesScript := preload("res://systems/depot_lines.gd")
 const MouseRowsScript := preload("res://ui/mouse_rows.gd")
 const TileStyleScript := preload("res://ui/tile_style.gd")
 const ShopIconScript := preload("res://ui/shop_icon.gd")
@@ -1068,8 +1069,8 @@ func _pony_tile(holder: PanelContainer, pony: Dictionary) -> void:
 
 
 ## THE LINE UNDER HER NAME (playtest 2026-11-05 item 63: 'everyone tagged "one of a kind"',
-## two Sweetie Belles among them). A Drifter is from the crowd; a named pony is one of a kind
-## only when no other pony in the pens is the same character. A save from before the
+## two Sweetie Belles among them). A Drifter is from the crowd; a named pony has a line of her own
+## (systems/depot_lines.gd), unless another pony in the pens is the same character. A save from before the
 ## spawner stopped drawing owned ponies can still hold twins, and nobody owned is ever
 ## deleted, so a twin says so rather than claiming to be unique.
 var _kind_counts := {}
@@ -1091,7 +1092,8 @@ func _tag(pony: Dictionary) -> String:
 	var her := "him" if she == "he" else "her"
 	var same := int(_kind_counts.get(String(pony.get("kind", "")), 1))
 	if same <= 1:
-		return "one of a kind: %s asks before %s goes" % [she, she]
+		var line := String(DepotLinesScript.of(StringName(pony.get("kind", ""))))
+		return line if line != "" else "We ask before %s goes" % she
 	return "there are two of %s here" % her if same == 2 else "there are %d of %s here" % [same, her]
 
 

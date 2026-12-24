@@ -84,3 +84,24 @@ func test_caught_again_the_same_night_she_is_not_doubled_at_dawn() -> void:
 	assert_eq(pen.ponies().size(), 0, "she is in the bag, not also back in the pen")
 	assert_eq((ranch.get("_game_state").story.get_var("escaped_tonight", []) as Array).size(), 0,
 		"her night out ended when she was caught")
+
+
+## Owner, 2026-12-24: "having to do cmc games again when they hop the fence is annoying": reached, she
+## comes along, and no game of hers starts.
+func test_a_runaway_of_yours_follows_as_soon_as_you_reach_her() -> void:
+	var got := await _ranch_with_paddock()
+	var ranch = got[0]
+	var pen: Pen = got[1]
+	var scoot := PonyInstanceScript.create(&"scootaloo")
+	assert_true(pen.add_pony(scoot))
+	ranch.call("_escape_artists")
+	var body: Node3D = ranch.call("_escaped_body", scoot.uid)
+	assert_not_null(body)
+	var player: Node3D = ranch.get("player")
+	player.global_position = body.global_position + Vector3(2.0, 0.3, 0)
+	ranch.get("hunt").tick({"speed": 0.0}, 0.1)
+	assert_true(ranch.get("follower_line").bodies().has(body), "she falls in behind you")
+	assert_false(body.has_meta(&"escaped"))
+	var beam = player.get_magic_beam()
+	assert_eq(beam.get_storage().count(), 1, "once, and herself")
+	assert_eq((ranch.get("_game_state").story.get_var("escaped_tonight", []) as Array).size(), 0)

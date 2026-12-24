@@ -128,6 +128,10 @@ func _physics_process(delta: float) -> void:
 	tick(base, delta)
 
 
+## How close you come to one of your own who is out before she falls in behind you.
+const HOME_REACH := 4.0
+
+
 ## One tick for every pony in range, given the player's half of the context (`base`).
 ## Public so a test can drive it with a made-up player.
 func tick(base: Dictionary, delta: float) -> void:
@@ -143,6 +147,16 @@ func tick(base: Dictionary, delta: float) -> void:
 		var dist := to.length()
 		var st := state_of(pony)
 		seen[pony.get_instance_id()] = true
+		# ALREADY YOURS (owner, 2026-12-24: "having to do cmc games again when they hop the fence is
+		# annoying"): one who hopped her pen's fence comes along as soon as you reach her.
+		if pony.has_meta(&"escaped"):
+			if dist < HOME_REACH:
+				if bool(beam.call("has_follow_room")):
+					_win(pony)
+				elif not _full_said and say.is_valid():
+					_full_said = true
+					say.call("Your line is full. Pen them first.")
+			continue
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
 			canon.player = player

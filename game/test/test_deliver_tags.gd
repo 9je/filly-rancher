@@ -8,6 +8,7 @@ extends GutTest
 ## owned is ever deleted, so the list has to stay honest about them: "one of a kind" only on
 ## a pony who is, and a pony with a twin in the pens says so.
 
+const DepotLinesScript := preload("res://systems/depot_lines.gd")
 const DepotMenuScene := preload("res://ui/depot_menu.tscn")
 
 var _menu: DepotMenu = null
@@ -37,7 +38,7 @@ func _tags() -> Array:
 	var out: Array = []
 	for label: Label in _menu.find_children("*", "Label", true, false):
 		var t := label.text
-		if t.begins_with("one of a kind") or t.begins_with("Drifter,") \
+		if t == DepotLinesScript.of(&"rarity") or t.begins_with("Drifter,") \
 				or t.contains("of her here"):
 			out.append(t)
 	return out
@@ -50,9 +51,9 @@ func test_only_a_pony_who_is_one_of_a_kind_is_tagged_so() -> void:
 	assert_eq(tags.size(), 4, "a tag under each of the four: %s" % [tags])
 	var one_of_a_kind := 0
 	for t: String in tags:
-		if t.begins_with("one of a kind"):
+		if t == DepotLinesScript.of(&"rarity"):
 			one_of_a_kind += 1
-	assert_eq(one_of_a_kind, 1, "Rarity is one of a kind; the two Sweetie Belles are not: %s" % [tags])
+	assert_eq(one_of_a_kind, 1, "Rarity has her own line; the two Sweetie Belles say there are two: %s" % [tags])
 	var twins := 0
 	for t: String in tags:
 		if t.contains("two of her here"):
@@ -67,3 +68,17 @@ func test_the_ranch_rows_carry_her_kind() -> void:
 	assert_gt(at, -1)
 	var body := src.substr(at, src.find("\nfunc ", at + 10) - at)
 	assert_true(body.contains("\"kind\""), "each row says which character she is")
+
+
+## Owner, 2026-12-24: "Every depot pony says one of a kind".
+func test_every_named_pony_has_a_line_of_her_own_that_fits() -> void:
+	var seen := {}
+	for f in DirAccess.get_files_at("res://data/ponies"):
+		if not f.ends_with(".tres"):
+			continue
+		var line: String = DepotLinesScript.of(StringName(f.get_basename()))
+		assert_ne(line, "", f)
+		assert_lte(line.length(), 40, line)
+		seen[line] = int(seen.get(line, 0)) + 1
+	for line: String in seen:
+		assert_lte(int(seen[line]), 2 if line.begins_with("Sold as a pair") else 1, line)

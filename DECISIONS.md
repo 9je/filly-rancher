@@ -1491,3 +1491,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Freed objects.** About 40 unsafe uses fixed; tools/freed_check.py runs in parse_sweep.sh. CanonScenes.sweep spares nodes the world holds. Found by reading, never seen to crash.
 - **Release gate.** tools/release_gate.sh plays the shipped build with freed memory scrambled and fails on growing memory; release_update.sh refuses to upload packs it has not passed. It does not cover Direct3D 12.
 - **Auto quality** lowers the preset only after three slow windows in a row, for that run only, and gives back what v0.1.5 took. **Update restart** starts the new copy, then ends the old process (untested on Windows; works from the update after this one). **Names** 40 letters. **Tips** rewritten.
+
+## 2026-12-24: live playtest notes, for v0.1.7
+
+- **Areas you buy are shut again.** Taking the rail rings out (2026-12-22) had left them open to walk into. Now a shield of magic, seen only close up, turns the player round (`world/region_veil.gd`). Orchard, Lake and Night Meadow; not the Everfree, whose gray prints lead in there from Day 2. Scenes and games already under way are let through.
+- **A runaway you own follows you home when you reach her**, no game (`hunt.gd`). Apple Bloom's tower is one crate shorter with less waiting on each.
+- **Twilight's game shows where you aim**: the aim was always 7 degrees above the middle of the screen, unmarked. The ring is as wide as the aim forgives.
+- **Depot**: every named pony has a line of her own (`systems/depot_lines.gd`) in place of "one of a kind".
+- **Tumble's voice** is made again from Cozy Glow's show clips; the one before was invented from a description and sounded like it.
