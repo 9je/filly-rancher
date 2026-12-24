@@ -147,3 +147,96 @@ func test_the_job_is_said_and_counted() -> void:
 	t.finds.clear()
 	assert_eq(t.job(), "Bring the tags back to her")
 	t.free()
+
+
+# --- the empty place (docs/AREA_DEPTH.md 2; world/beach_after.gd) ----------------------------------------------
+
+const After := preload("res://world/beach_after.gd")
+
+
+func test_a_pony_you_sent_is_never_the_one_on_the_beach() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	r.set("gone", ["sunsetshimmer", &"starlightglimmer", "minuette"])
+	assert_eq(t.call("who"), &"lyra")
+	t.call("set_v", "beach_who", "lyra")
+	r.set("mine", ["lyra"])
+	assert_eq(t.call("who"), &"lyra", "whom you met is who it was")
+	t.call("set_flag", "beach_met")
+	assert_false(t.call("gone"))
+	r.set("gone", ["lyra"])
+	assert_true(t.call("gone"), "and sent, she is not there again")
+
+
+func test_who_walks_home_and_when() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	t.call("set_flag", "beach_done")
+	t.call("set_v", "beach_day", 5)
+	t.set("_day", 5)
+	assert_false(t.call("comes_home"), "the sea has the card: one more low tide first")
+	assert_eq(t.call("job"), "", "and nothing says she comes today")
+	t.set("_day", 6)
+	assert_true(t.call("comes_home"))
+	t.set("_day", 5)
+	t.call("set_flag", "beach_knot")
+	assert_true(t.call("comes_home"), "she has seen the cord: she is packed")
+
+
+func test_the_visits_come_two_days_apart_and_in_order() -> void:
+	assert_eq(After.due(2, 6, 5, -9, false, false), &"", "not the day after")
+	assert_eq(After.due(1, 7, 5, -9, false, false), &"", "not by day")
+	assert_eq(After.due(2, 7, 5, -9, false, false), &"lanterns")
+	assert_eq(After.due(3, 9, 5, -9, false, false), &"lanterns", "it waits for you")
+	assert_eq(After.due(1, 8, 5, 7, true, false), &"")
+	assert_eq(After.due(3, 9, 5, 7, true, false), &"", "no gull flies at night")
+	assert_eq(After.due(1, 9, 5, 7, true, false), &"bottle")
+	assert_eq(After.due(1, 30, 5, 9, true, true), &"", "and that is all")
+
+
+func test_the_rows_go_when_nopony_keeps_them() -> void:
+	assert_eq(After.rows_kept(5, true, true, true, 9), 5, "she keeps them")
+	assert_eq(After.rows_kept(5, false, false, false, 9), 5, "all there for the lanterns")
+	assert_eq(After.rows_kept(5, false, true, false, 1), 4)
+	assert_eq(After.rows_kept(5, false, true, false, 9), 3, "her own row is there when the answer comes")
+	assert_eq(After.rows_kept(5, false, true, true, 1), 0)
+
+
+func test_a_wave_lifts_them_long_enough_to_push_and_no_longer() -> void:
+	var up := 0
+	for i in 1000:
+		up += int(After.afloat(After.wave_at(i / 1000.0)))
+	assert_between(up / 1000.0 * After.QUICK, 0.7, 1.4, "seconds of it, at the quickest")
+	assert_lt(up, 400, "most of the time it is on the sand")
+	assert_true(After.wave_at(0.0) <= Tide.HIGH_AT + 0.01, "and it never reaches her feet up the beach")
+
+
+func test_a_hat_stays_on_a_straight_pile_only() -> void:
+	for n in range(1, After.HATS):
+		assert_true(After.straight(0.0, After.most_lean(n)))
+		assert_false(After.straight(After.most_lean(n), After.most_lean(n)), "%d on" % n)
+	assert_gt(After.most_lean(3), After.most_lean(1), "the higher, the more it sways")
+
+
+func test_the_gull_stands_on_dry_sand_clear_of_the_rows() -> void:
+	var b: Node3D = autofree(Beach.new())
+	for s in After.STOPS:
+		assert_gt(float(b.call("h", s.x, s.y)), Tide.HIGH_AT + 0.4, "%s" % s)
+		var k := (s - Vector2(Tale.KEEP.x, Tale.KEEP.y)) / Vector2(Tale.KEEP.z, Tale.KEEP.w)
+		assert_gt(k.length(), 1.1, "%s is off the rows" % s)
+		assert_gt(absf(s.x - Beach.stream(s.y)), 3.5, "%s is out of the river" % s)
+
+
+func test_what_you_did_is_one_of_three() -> void:
+	var r: Node3D = autofree(Farm.new())
+	var t := _tale(r)
+	var a: Node3D = autofree(After.new())
+	a.set("tale", t)
+	assert_eq(a.call("choice"), &"sea")
+	t.call("set_flag", "beach_laid")
+	assert_eq(a.call("choice"), &"laid")
+	t.call("set_flag", "beach_knot")
+	assert_eq(a.call("choice"), &"knot")
+	for c: StringName in After.WORDS:
+		for w: String in After.WORDS[c]:
+			assert_lt(w.length(), 33, w)

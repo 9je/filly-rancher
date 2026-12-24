@@ -753,7 +753,16 @@ def _():
     for z, turn in ((.024, 0), (-.024, 180)):
         p.plate("violet_d", out + inn, .02, (0, 0, z), (0, turn, 0), bevel=.0)
     p.ring("gold_d", .032, .011, (0, .165, .024), (90, 0, 0), 12, 5)
-    p.tube("maroon", [(0, .165, .028), (.05, .27, .02), (.02, .36, -.05)], .012, 6, 3)
+    # ITS CORD IS WHOLE (docs/AREA_DEPTH.md 2): long, both gold ends still on it, and a crimp in each side where a knot
+    # was. Everypony else's is cut (bch_tag). It lies along the sand when the card does.
+    for s, pts in ((-1, [(0, .165), (-.05, .24), (-.03, .30), (-.10, .33), (-.07, .39), (-.16, .47), (-.13, .60), (-.24, .72), (-.21, .86)]),
+                   (1, [(0, .165), (.05, .23), (.09, .29), (.03, .34), (.10, .40), (.13, .50), (.24, .57), (.22, .68), (.31, .77)])):
+        q = [(x, y, .03 + max(0, y - .2) * .40) for x, y in pts]
+        p.tube("red", q, .0135, 6, 3)
+        (x0, y0, z0), (x1, y1, z1) = q[-2], q[-1]
+        n = math.hypot(x1 - x0, y1 - y0)
+        u, v = (x1 - x0) / n, (y1 - y0) / n
+        p.tube("gold", [(x1 - u * .01, y1 - v * .01, z1), (x1 + u * .07, y1 + v * .07, z1 + .025)], .02, 8, 1)
     return [p]
 
 
@@ -799,3 +808,98 @@ def _():
     p.plate("violet_d", out + inn, .02, bevel=.0)
     return [p]
 
+
+@model("bch_tag")
+def _():
+    """The home_tag as the sea gives it back: its cord cut, two short ends, straight across and frayed."""
+    p = Part("Card", sharp=50)
+    card = [(-.17, -.2), (-.13, -.235), (.13, -.235), (.17, -.2), (.17, .13), (.09, .235), (-.09, .235), (-.17, .13)]
+    p.plate("gold", card, .034, bevel=.01)
+    p.plate("paper", [(x * .86, y * .88) for x, y in card], .04, bevel=.006)
+    for z, turn in ((.024, 0), (-.024, 180)):
+        small_sun(p, (0, -.05, z), .135, (0, turn, 0))
+    p.ring("gold_d", .032, .011, (0, .165, .024), (90, 0, 0), 12, 5)
+    for s, x, y in ((-1, .075, .30), (1, .10, .275)):
+        p.tube("red", [(0, .165, .028), (s * x * .55, .225, .05), (s * x, y, .075)], .0155, 7, 2)
+        for k in range(4):
+            a = math.tau * k / 4 + .4
+            p.tube("pink_l", [(s * x, y, .075), (s * (x + .012) + .016 * math.cos(a), y + .032, .085 + .014 * math.sin(a))], (.006, .003), 4, 1)
+    return [p]
+
+
+def _lantern(moon):
+    p = Part("Lantern", sharp=40)
+    wood, dark = ("violet_d", "night_d") if moon else ("red", "maroon")
+    # A raft of three sticks and a plank; a paper box on it, a little wider at the top; a lid of paper with a hole.
+    for k in (-1, 0, 1):
+        p.tube("wood_l" if k else "wood", [(k * .13, .035, -.24), (k * .13, .035, .24)], .035, 7, 1)
+    p.box("wood_d", (.4, .03, .1), (0, .078, -.14), bevel=.01)
+    p.box("wood_d", (.4, .03, .1), (0, .078, .14), bevel=.01)
+    lo, hi, y0, y1 = .125, .155, .1, .46
+    v = [(sx * w, y, sz * w) for w, y in ((lo, y0), (hi, y1)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    p.add(v, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 3, 2, 1]], "lamp")
+    for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        p.tube(wood, [(sx * lo, y0 - .01, sz * lo), (sx * hi, y1 + .01, sz * hi)], .013, 6, 1)
+    for w, y in ((lo, y0), (hi, y1)):
+        for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            p.tube(wood, [(a[0] * w, y, a[1] * w), (b[0] * w, y, b[1] * w)], .013, 6, 1)
+    for turn in (0, 90, 180, 270):
+        M = xf((0, 0, 0), (0, turn, 0))
+        if moon:
+            out = [(.075 * math.cos(math.radians(a)), .075 * math.sin(math.radians(a))) for a in range(50, 311, 20)]
+            inn = [(.034 + .056 * math.cos(math.radians(a)), .056 * math.sin(math.radians(a))) for a in range(300, 59, -20)]
+            p.plate("violet_d", out + inn, .008, M=M @ xf((0, .29, .146), (4.7, 0, 0)), bevel=0)
+        else:
+            small_sun(p, tuple(M @ Vector((0, .29, .146))), .07, (4.7 if turn == 0 else 0, turn, 0))
+    return [p]
+
+
+@model("bch_lantern")
+def _():
+    """A paper lantern on a little raft, .46 high: one of Sunny Acres' suns on each side of it. y 0 its waterline."""
+    return _lantern(False)
+
+
+@model("bch_lantern_moon")
+def _():
+    """The same, with a moon."""
+    return _lantern(True)
+
+
+@model("bch_bottle")
+def _():
+    """A bottle on its side, .62 long, a cork in it, a roll of paper in that. Parts: Bottle, Cork. Neck to +z; its middle the origin."""
+    p, c = Part("Bottle", sharp=50), Part("Cork", (0, 0, .27), 50)
+    M = xf((0, 0, -.31), (90, 0, 0))
+    base = [(0, 0), (.115, 0), (.13, .03), (.13, .34), (.10, .41), (.05, .46), (.046, .56), (.058, .57), (.058, .60), (.04, .60)]
+    p.lathe("glass", base, 18, M=M)
+    p.tube("teal", [(.052 * math.cos(a), .052 * math.sin(a), .275) for a in [math.tau * k / 14 for k in range(14)]], .012, 6, 1, close=True)
+    p.tube("teal_d", [(.126 * math.cos(a), .126 * math.sin(a), -.29) for a in [math.tau * k / 18 for k in range(18)]], .012, 6, 1, close=True)
+    p.tube("paper", [(0, -.02, -.22), (0, -.01, .10)], .06, 10, 1)
+    p.ring("violet_d", .062, .012, (0, -.015, -.06), (90, 0, 0), 12, 5)
+    c.tube("wood_l", [(0, 0, .25), (0, 0, .345)], (.036, .044), 9, 1)
+    return [p, c]
+
+
+@model("bch_answer")
+def _():
+    """What was in it: a page .44 by .56, a moon in the corner, a library's stamp. Middle the origin, face +z. The words are put on in the game."""
+    p = Part("Page", sharp=50)
+    n, m = 7, 9
+    v, f = [], []
+    for j in range(m):
+        for i in range(n):
+            x, y = (i / (n - 1) - .5) * .44, (j / (m - 1) - .5) * .56
+            v.append((x, y, .02 * math.sin(y * 9) + .015 * (x / .22) ** 2))
+    for j in range(m - 1):
+        for i in range(n - 1):
+            a = j * n + i
+            f.append([a, a + 1, a + n + 1, a + n])
+    p.add(v, f, "paper")
+    p.add([(x, y, z - .006) for x, y, z in v], [g[::-1] for g in f], "paper_d")
+    out = [(.032 * math.cos(math.radians(a)), .032 * math.sin(math.radians(a))) for a in range(50, 311, 20)]
+    inn = [(.0145 + .024 * math.cos(math.radians(a)), .024 * math.sin(math.radians(a))) for a in range(300, 59, -20)]
+    p.plate("violet_d", out + inn, .004, (.16, .215, .034), bevel=0)
+    q = [(-.20, -.245), (.20, -.245), (.20, -.155), (-.20, -.155)]
+    p.tube("grape_l", [(x, y, .02 * math.sin(y * 9) + .017) for x, y in q], .0035, 5, 1, close=True)
+    return [p]

@@ -52,6 +52,7 @@ void fragment() {
 	vec3 sky = mix(air, vec3(0.92, 0.36, 0.34), smoothstep(0.03, 0.34, mir.y));
 	sky = mix(sky, vec3(0.42, 0.24, 0.50), smoothstep(0.30, 0.85, mir.y));
 	sky = mix(sky, sun_gold * 1.15, smoothstep(0.970, 0.980, dot(mir, sun_way)));
+	sky = mix(sky, mix(vec3(0.34, 0.42, 0.74), vec3(0.16, 0.20, 0.46), smoothstep(0.03, 0.5, mir.y)), night);
 	float lie = texture(cells, p * vec2(0.021, 0.034) + 0.17).g * 0.75 + n1.g * 0.25;
 	float stay = smoothstep(-0.7, -1.5, y) * w * flat_k;
 	float pw = 0.006 + fwidth(lie);

@@ -190,6 +190,7 @@ func ground(x: float, z: float) -> float:
 ## Where the sun is drawn, over the sea and to the right of straight out; the light comes from
 ## further round and higher, so that a pony looking out to sea still has a lit side.
 const SUN := Vector3(0.93, 0.055, 0.36)
+const MOON := Vector3(0.95, 0.27, -0.14)
 const LIGHT_FROM := Vector3(0.44, 0.34, 0.80)
 const SKY_TOP := Color(0.30, 0.36, 0.66)
 const HORIZON := Color(1.0, 0.70, 0.42)
@@ -446,6 +447,18 @@ var _k := 0.0
 var _dark := 0.0
 ## A scene can take the warmth out of it (0 to 1): the one time the sea goes all the way out.
 var chill := 0.0
+## And one night it is night here (world/beach_after.gd): 0 the evening it always is, 1 that.
+var night := 0.0:
+	set(v):
+		night = v
+		for m: ShaderMaterial in ([sand_mat, sea_mat, river_mat, _dome_mat] as Array[ShaderMaterial]):
+			if m == null:
+				continue
+			m.set_shader_parameter(&"night", v)
+			if m != _dome_mat:
+				m.set_shader_parameter(&"air", Color(1.0, 0.68, 0.46).lerp(Color(0.30, 0.38, 0.66), v))
+				m.set_shader_parameter(&"sun_gold", Color(1.0, 0.80, 0.42).lerp(Color(0.80, 0.87, 1.0), v))
+				m.set_shader_parameter(&"sun_way", SUN.normalized() if v < 0.5 else MOON.normalized())
 
 
 func _process(_delta: float) -> void:
@@ -544,11 +557,31 @@ func _light() -> void:
 			sun.look_at_from_position(Vector3.ZERO, -LIGHT_FROM)
 			sun.shadow_enabled = true
 			sun.shadow_opacity = 0.9
+	if night > 0.0:
+		_by_moonlight(env, sun, above, k * night)
 	if _dome != null and inside:
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			_dome.global_position = cam.global_position
 		_dome_mat.set_shader_parameter(&"drift", fmod(Time.get_ticks_msec() * 0.0000012, 1.0))
+
+
+## Over the evening's light, that one night's: blue, and enough of it to see a face by.
+func _by_moonlight(env: Environment, sun: DirectionalLight3D, above: ProceduralSkyMaterial, k: float) -> void:
+	if env != null:
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.20, 0.26, 0.48), k * (1.0 - _dark))
+		env.fog_density = lerpf(env.fog_density, 0.7, k * (1.0 - _dark))
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.50, 0.58, 0.96), k)
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.34, k * (1.0 - _dark))
+		env.glow_hdr_threshold = lerpf(env.glow_hdr_threshold, 1.0, k)
+	if sun != null:
+		sun.light_color = sun.light_color.lerp(Color(0.62, 0.72, 1.0), k)
+		sun.light_energy = lerpf(sun.light_energy, 0.42 * (1.0 - _dark), k)
+	if above != null:
+		above.sky_top_color = above.sky_top_color.lerp(Color(0.10, 0.13, 0.32), k)
+		above.sky_horizon_color = above.sky_horizon_color.lerp(Color(0.22, 0.28, 0.50), k)
+		above.ground_horizon_color = above.ground_horizon_color.lerp(Color(0.22, 0.28, 0.50), k)
+		above.ground_bottom_color = above.ground_bottom_color.lerp(Color(0.10, 0.12, 0.26), k)
 
 
 ## Its own sky: the valley's clouds over a painted dusk, no mountains, and a great low sun.

@@ -30,6 +30,16 @@ The dark part stays shown and never said (Sunny Acres' cheerful things turning u
 - **Again.** (a) A low tide at night with a lantern for every card. (b) A bottle with an answer in it.
 - **Carried on.** Moondancer is alive in Canterlot. The gala opens with Sunset at your side if you showed her the knot.
 
+**As built (2026-12-24)**: world/beach_story.gd (the want, the cord, the three ways), world/beach_after.gd (the two visits). `scenes/test/beach_after_probe.gd -- --out=DIR --parts=hello,choice,valley,lanterns,bottle [--way=laid|knot|sea] [--sent] [--bad]` plays it with real keys.
+- **The want** is in her first scene, over the empty place: it is for her friend, who has a moon on her, and she hopes hers never washes up.
+- **So that the turn can be seen**: every card on the beach now has its cord cut to two short stubs (`bch_tag`), and she says so once ("They always cut the cord."). The one with the moon has all of its cord, with both gold ends on. Until you show it to her, nopony says so.
+- **The three ways** are three places to walk to: the empty place, the sea, and she, who stands a little off. The third: she stops writing, the sea takes the last names, and she packs. Its price is the rows: nopony keeps them now, and after the lanterns they go, a row a day.
+- **The valley shows it.** Showed her the cord: her cases stand by your mailbox, packed. They stay there if you send her. What she says from her pen the next day is different for each of the three.
+- **(a) The lanterns**, two days on, at dusk or night: she stands at the toll box with a light and goes ahead of you. Push each of seven while the water has it afloat; then all of them go, and you see where to. The one with the moon goes the other way, up the river.
+- **(b) The answer**, two days after that, by day: the gull in the party hat has a bottle and will only trade it for hats, set on straight. In it: "Reading. Do not visit." and a stamp, Canterlot Library. Laid: she takes the card up and rubs the name out. Knot: she is packed already. Sea: she knew it all along.
+- **If you sent her** both visits are there without her: the lanterns are lit and nopony is there, hers is one of the seven, and the answer is left by the card with her name.
+- **For the gala** (another branch): flag `beach_knot` = Sunset is at your side when it opens (if she is yours and not sent; var `beach_who` is who it really was). `beach_answer` = she has had the letter. `beach_laid` with `beach_answer` = the card is no longer in its place: she has it.
+
 ## 3. Appleloosa: *up full, back empty*
 - **Want.** Braeburn wants his town to win Best Kept Station. The judge is coming on the 4:10.
 - **The turn** as built (the hoof between the slats).

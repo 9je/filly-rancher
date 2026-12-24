@@ -13,6 +13,8 @@ uniform vec4 wall = vec4(1000.0, 0.0, 0.0, 0.0); // where (z), how high, the sea
 uniform vec3 sun_way = vec3(0.9, 0.2, 0.2);
 uniform vec3 sun_gold : source_color = vec3(1.0, 0.80, 0.42);
 uniform vec3 air : source_color = vec3(1.0, 0.68, 0.46);
+// The one night there is (world/beach_after.gd): 0 the evening it always is, 1 that night.
+uniform float night = 0.0;
 
 vec2 shore_xz(vec3 w) {
 	return vec2(shore_o.z - w.z, w.x - shore_o.x);

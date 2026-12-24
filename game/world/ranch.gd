@@ -14196,6 +14196,8 @@ func _story_lead() -> Node3D:
 	for n: Node3D in [_first_sight, _runaway, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
+	if _beach != null and _beach.get("story").call("lead") != null:
+		return _beach.get("story").call("lead")
 	# (The small stories of ponies you keep are on the side: no arrow leads to them. Owner 2026-12-24: "we already
 	# got her and it's quests again".)
 	return _cloud.get("shift").call("lead") if _cloud != null else null
@@ -14218,6 +14220,8 @@ func _story_lead_kind() -> String:
 	if _first_sight != null and _first_sight.call("lead") == at:
 		var way := String(_first_sight.call("kind"))
 		return "card:Her door is still open" if way == "followed" else way
+	if _beach != null and _beach.get("story").call("lead") == at:
+		return "card:" + String(_beach.get("story").get("after").call("card"))
 	if _last_one != null and _last_one.call("lead") == at:
 		return "last"
 	if _tumble_tag != null and _tumble_tag.call("lead") == at:
