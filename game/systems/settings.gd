@@ -224,6 +224,9 @@ func load_from(path: String = "") -> void:
 	# for good. A file without this key that the game lowered starts over; her own pick stays.
 	if quality_auto and not cfg.has_section_key(SECTION, "slow_starts"):
 		quality = maxi(quality, first_run_quality())
+	# A SMALL CARD COMES OFF HIGH ONCE (2026-12-24, see small_card): only where the game picked it.
+	if quality_auto and not cfg.has_section_key(SECTION, "small_card"):
+		quality = mini(quality, first_run_quality())
 	fullscreen = bool(cfg.get_value(SECTION, "fullscreen", fullscreen))
 	window_mode = clampi(int(cfg.get_value(SECTION, "window_mode", window_mode)), 0, WindowMode.EXCLUSIVE)
 	vsync = bool(cfg.get_value(SECTION, "vsync", vsync))
@@ -282,6 +285,7 @@ func save_to(path: String = "") -> bool:
 	cfg.set_value(SECTION, "quality",
 		mini(quality + quality_dip, Quality.HIGH) if quality_auto else quality)
 	cfg.set_value(SECTION, "slow_starts", slow_starts)
+	cfg.set_value(SECTION, "small_card", true)
 	cfg.set_value(SECTION, "quality_auto", quality_auto)
 	cfg.set_value(SECTION, "fullscreen", fullscreen)
 	cfg.set_value(SECTION, "vsync", vsync)
@@ -364,14 +368,24 @@ func step_quality(direction: int) -> bool:
 	return true
 
 
-## The preset a first run starts on: Low on an integrated or software GPU, High otherwise.
+## A card with 4 GB or less, by its name (the engine cannot say how much a card has). High holds over 2 GB of
+## it at 1080p, and Windows and a browser want theirs. A "1060" that does not say 6GB counts as the 3 GB one.
+static func small_card(card: String) -> bool:
+	var n := card.to_upper()
+	if "6GB" in n or "8GB" in n or "6 GB" in n or "8 GB" in n:
+		return false
+	var re := RegEx.create_from_string("(GTX|GT) ?(6[5-9]0|7[3-8]0|9[5-7]0|10[1356]0|1630|1650)|RTX 2050|MX ?[1-5][0-9]0|R[79] (2|3)[0-9]0|RX ?(4[56]0|5[56]0|6300|6400|6500)")
+	return re.search(n) != null
+
+
+## The preset a first run starts on: Low on an integrated or software GPU, Medium on a small card, else High.
 static func first_run_quality() -> int:
 	if DisplayServer.get_name() == "headless":
 		return Quality.HIGH
 	var t := RenderingServer.get_video_adapter_type()
 	if t == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or t == RenderingDevice.DEVICE_TYPE_CPU:
 		return Quality.LOW
-	return Quality.HIGH
+	return Quality.MEDIUM if small_card(RenderingServer.get_video_adapter_name()) else Quality.HIGH
 
 
 ## Take every FIELDS value from `other` (the settings menu's draft and its snapshot).

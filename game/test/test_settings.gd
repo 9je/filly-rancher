@@ -427,3 +427,13 @@ func test_a_forty_hertz_screen_is_not_a_slow_pc() -> void:
 	assert_eq(aq.slow_fps(-1.0, 0), 40.0, "a screen that does not say")
 	assert_almost_eq(aq.slow_fps(40.0, 0), 34.0, 0.01)
 	assert_almost_eq(aq.slow_fps(144.0, 30), 25.5, 0.01, "her own frame cap")
+
+
+## Cards with 4 GB or less start on Medium; the bigger ones keep High.
+func test_small_cards_by_name() -> void:
+	for n in ["NVIDIA GeForce GTX 1060 3GB", "NVIDIA GeForce GTX 1060", "NVIDIA GeForce GTX 1050 Ti", "NVIDIA GeForce GTX 1650", "GeForce GTX 970",
+			"Radeon RX 560 Series", "AMD Radeon RX 6500 XT", "NVIDIA GeForce MX150"]:
+		assert_true(Settings.small_card(n), n)
+	for n in ["NVIDIA GeForce GTX 1060 6GB", "NVIDIA GeForce GTX 1070", "NVIDIA GeForce GTX 1080 Ti", "NVIDIA GeForce GTX 1660 SUPER", "NVIDIA GeForce RTX 3060",
+			"AMD Radeon RX 9070 (RADV NAVI48)", "AMD Radeon RX 580 Series", "NVIDIA GeForce RTX 4050 Laptop GPU"]:
+		assert_false(Settings.small_card(n), n)

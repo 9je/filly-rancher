@@ -338,6 +338,7 @@ func _steward(offers: Array[String], dids: Array[String]) -> void:
 				_put("gold_has", has + [id])
 				dids.append("gilded %s" % id)
 				break
+	await _easel(offers, dids)
 	var tag := ranch.call("tumble_tag") as Node3D
 	_stand(Vector2(-70, -28), 0.0)
 	await _round(2)
@@ -374,6 +375,35 @@ func _steward(offers: Array[String], dids: Array[String]) -> void:
 		dids.append("Spike went")
 	elif int(last.get("state")) == 4:
 		offers.append("the door is open for you: THE END")
+
+
+## The Mayor's Improvements: one a day, the first that will go.
+func _easel(offers: Array[String], dids: Array[String]) -> void:
+	var imp := ranch.call("improvements") as Node3D
+	if phase == 3:
+		return
+	var at: Vector3 = imp.get("AT")
+	_stand(Vector2(at.x, at.z), 3.0)
+	await _round(2)
+	if imp.get("_easel") == null:
+		if bool(imp.call("on")) and int(imp.call("how_many")) < 6 and int(imp.call("num", "imp_from", -1)) >= 0 and day > int(imp.call("num", "imp_from", -1)):
+			offers.append("STUCK the easel: due, and not there")
+		return
+	if not bool(imp.call("today")):
+		return
+	var can: Array = (imp.get("JOBS") as Array).filter(func(id: StringName) -> bool: return not bool(imp.call("did", id)) and not bool(imp.call("wet", id)))
+	if can.is_empty():
+		offers.append("the easel, wet paint on all that is left")
+		return
+	offers.append("the easel, %d of 6 done" % imp.call("how_many"))
+	if who == "ignores" or (who == "some" and day % 2 == 1):
+		return
+	var id: StringName = can[0]
+	_flag(["imp_%s" % id])
+	_put(String(imp.get("LAST")), day)
+	_put("gray_sent", int(_v("gray_sent")) + 1)
+	(ranch.get("_economy") as Object).call("grant", int(imp.get("PAY")))
+	dids.append("improved: %s" % id)
 
 
 func _heist(offers: Array[String], dids: Array[String]) -> void:
@@ -430,7 +460,7 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 			_stand(Vector2(-77, -10), 0.0)
 			await _round(2)
 			if int((home as Object).get("state")) != 0:
-				offers.append("one came back, at the mailbox")
+				offers.append("one came by, at the mailbox")
 
 
 func _route_waits() -> Array[String]:
