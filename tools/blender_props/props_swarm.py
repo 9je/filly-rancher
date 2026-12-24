@@ -1,37 +1,42 @@
-"""The dozzles (world/swarm.gd). Run by build_game_props.py, in its namespace.
+"""The parasprites and the one-mare band (world/swarm.gd; the show's season 1, "Swarm of the Century"). Run by
+build_game_props.py, in its namespace.
 
-A DOZZLE is a seed-husk that has blown in on the wind, half asleep: a russet teardrop in three ribs, a cream face
-low on it with two shut lids, a stalk with a tuft of fluff, and three leaf toes. No wings: it rolls, hops and floats."""
+A PARASPRITE is a ball of fluff with great wet eyes, four gauzy wings and stubs for feet. It is adorable. Then there
+are two of it."""
 
 
-def _dozzle(seg, fluff, near):
-    p = Part("Dozzle", sharp=60)
-    p.lathe("wood", [(0, -.15), (.08, -.14), (.145, -.08), (.16, 0), (.125, .1), (.065, .19), (.025, .25), (0, .27)], seg, (0, 0, 0))
-    p.ball("cream", (.105, .075, .05), (0, -.03, .125), seg=seg, rings=6)
+def _sprite(near):
+    p = Part("Body", sharp=80)
+    p.ball("tint", (.165, .155, .16), (0, 0, 0), seg=18 if near else 10, rings=12 if near else 6)
+    p.ball("tint_l", (.11, .085, .05), (0, -.06, .115), seg=14 if near else 7, rings=8 if near else 4)
     for s in (-1, 1):
-        p.tube("bark_d", [(.062 * s, -.012, .168), (.04 * s, -.026, .176), (.018 * s, -.014, .176)], .007, 5, 3 if near else 1)
-    p.tube("leaf", [(0, .25, 0), (.02, .33, -.01), (0, .4, -.03)], .011, 5, 3 if near else 1)
-    for k in range(fluff):
-        a = math.tau * k / fluff
-        tip = (.12 * math.cos(a), .47 + .04 * (k % 2), -.03 + .12 * math.sin(a))
-        p.tube("cream", [(0, .4, -.03), tip], .006, 4, 1)
-        p.ball("white", .024, tip, seg=7 if near else 4, rings=4 if near else 3)
-    for k in range(3):
-        a = math.tau * k / 3 + math.pi / 2
-        p.ball("leaf", (.036, .016, .05), (.085 * math.cos(a), -.155, .085 * math.sin(a)), seg=8 if near else 5, rings=4 if near else 3)
-    return [p]
+        p.ball("white", (.066, .08, .035), (.066 * s, .035, .125), seg=14 if near else 7, rings=8 if near else 4)
+        p.ball("night_d", (.036, .05, .02), (.054 * s, .032, .15), seg=10 if near else 6, rings=6 if near else 3)
+        if near:
+            p.ball("white", (.012, .015, .008), (.066 * s, .055, .168), seg=6, rings=4)
+            p.ball("white", (.006, .008, .006), (.044 * s, .012, .169), seg=6, rings=4)
+            p.ball("tint_d", (.03, .02, .035), (.06 * s, -.145, .04), seg=8, rings=5)
+    if near:
+        p.tube("night_d", [(-.03, -.052, .163), (0, -.064, .166), (.03, -.052, .163)], .006, 5, 3)
+    out = [p]
+    for s, n in ((-1, "WingL"), (1, "WingR")):
+        w = Part(n, pivot=(.1 * s, .06, -.06), sharp=60)
+        w.ball("white", (.13, .012, .07), (.21 * s, .12, -.08), seg=12 if near else 6, rings=5 if near else 3, rot=(0, 0, 28 * s))
+        w.ball("white", (.09, .01, .05), (.19 * s, .03, -.1), seg=12 if near else 6, rings=5 if near else 3, rot=(0, 0, -4 * s))
+        out.append(w)
+    return out
 
 
-@model("sw_dozzle")
+@model("sw_sprite")
 def _():
-    """One, to look at: .32 across, front +z, origin at its middle."""
-    return _dozzle(24, 11, True)
+    """One, to look at: .34 across, front +z, origin at its middle. WingL, WingR flap about x -.1 and .1."""
+    return _sprite(True)
 
 
-@model("sw_dozzle_far")
+@model("sw_sprite_far")
 def _():
-    """One of a thousand."""
-    return _dozzle(9, 5, False)
+    """One of a thousand (world/parasprites.gd draws them all in one call)."""
+    return _sprite(False)
 
 
 # --- the band you wear: each about its own middle, front +z, the size a pony wears it --------------------------

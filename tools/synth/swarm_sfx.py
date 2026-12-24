@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The dozzles (game/world/swarm.gd): a polka march of our own, for a band you wear, one layer for each
+"""The parasprites (game/world/swarm.gd): a polka march of our own, for a band you wear, one layer for each
 instrument, and the noises of what follows it. All synthesized.
 
 usage: python3 tools/synth/swarm_sfx.py   -> game/assets/audio/scenes/swarm/

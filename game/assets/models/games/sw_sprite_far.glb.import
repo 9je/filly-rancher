@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dfocdoo4o683f"
-path="res://.godot/imported/sw_dozzle_far.glb-6dc1ce8911df8d3441ce97cf5e42b2c5.scn"
+uid="uid://c7vbnbsqa865g"
+path="res://.godot/imported/sw_sprite_far.glb-44331aa16e21a745b8e4c07af5585c22.scn"
 
 [deps]
 
-source_file="res://assets/models/games/sw_dozzle_far.glb"
-dest_files=["res://.godot/imported/sw_dozzle_far.glb-6dc1ce8911df8d3441ce97cf5e42b2c5.scn"]
+source_file="res://assets/models/games/sw_sprite_far.glb"
+dest_files=["res://.godot/imported/sw_sprite_far.glb-44331aa16e21a745b8e4c07af5585c22.scn"]
 
 [params]
 
