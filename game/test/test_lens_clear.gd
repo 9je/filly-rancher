@@ -180,6 +180,9 @@ func _clumsy(tier: int) -> Array:
 		if fmod(time, 1.0) < DT:
 			await get_tree().physics_frame
 		g._process_game(DT, GameScript.flat(you.global_position, her.global_position))
+		if g.waiting():
+			# (It begins from 7 m now, not 14: she walks up.)
+			you.global_position = you.global_position.move_toward(her.global_position, 3.2 * DT)
 		if g.phase != &"play" or not g.can_act() and not g.big and g.state != &"pick":
 			late = 0.0
 			continue

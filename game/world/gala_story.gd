@@ -326,16 +326,14 @@ func _away(id: StringName) -> void:
 		var p := x as Pony
 		if p == null or p.get_data() == null or StringName(p.get_data().id) != id or p.is_stock():
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 func _back() -> void:
 	for e: Array in _doubles:
 		if is_instance_valid(e[0]):
-			(e[0] as Node3D).visible = e[1]
-			(e[0] as Node3D).process_mode = e[2]
+			StageActor.bring_back(e[0])
 	_doubles.clear()
 
 
