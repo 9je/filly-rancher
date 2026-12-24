@@ -19,6 +19,8 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 | a cake | Pinkie | The biggest party the factory's guards never asked for. You build it with her; how good it is decides how long they stay. | one empty hall |
 | a cello | Octavia | She plays the loud piece while you break the wall behind the applause. Hit it on her beats. | noise costs nothing for one room |
 
+**And the wolves** (docs/AREA_DEPTH.md 1; flag `wood_pack`, set by world/everfree_after.gd after the night count, never if you sold the hall). There is no card for it. On the night there is a howl as you go in, one guard fewer in the pens (two are always left), and a yellow hat where he stood.
+
 ## The night
 One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.
 

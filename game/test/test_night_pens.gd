@@ -24,6 +24,7 @@ func test_every_job_makes_it_lighter() -> void:
 	assert_eq(worst, 4)
 	assert_eq(Pens.guard_count({"party": 3, "hole": true}), 2)
 	assert_lte(Pens.guard_count({"party": 0, "hole": true}), worst)
+	assert_eq(Pens.guard_count({"party": 0, "hole": false, "pack": true}), 3)
 	assert_lte(worst, Pens.ROUNDS.size())
 
 

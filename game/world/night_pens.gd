@@ -146,6 +146,8 @@ func begin(ids: Array[StringName], have_: Dictionary) -> void:
 		_order.append(i)
 	for i in guard_count(have):
 		guards.append(_guard(i))
+	if bool(have.get("pack", false)):
+		_hat_where_he_was()
 	player.set("sprint_on", false)
 	player.set("speed_mult", PACE)
 	ranch.call("_place_player", global_position + START, PI)
@@ -173,10 +175,28 @@ func end() -> void:
 	_body = null
 
 
+## Somepony from the woods has been in before you, and gone out again with one of them by the scruff.
+func _hat_where_he_was() -> void:
+	var way: Array = ROUNDS[mini(guards.size(), ROUNDS.size() - 1)].way
+	var hat := GameProps.make(&"ef_yhat")
+	add_child(hat)
+	hat.scale = Vector3.ONE * 1.1
+	hat.position = Vector3(way[0].x, 0.03, way[0].y)
+	hat.rotation.y = 0.6
+	var p := AudioStreamPlayer.new()
+	p.stream = load("res://assets/audio/scenes/everfree/howl.wav")
+	p.volume_db = -14.0
+	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
 ## Three parties' worth of guards are out on the lawn after Pinkie's cake. Two never leave, and more
 ## come when beds are empty. Up through the floor you are not expected; by the front door there is one more of them.
 static func guard_count(with: Dictionary) -> int:
-	return clampi(5 - int(with.get("party", 0)) - int(bool(with.get("hole", true))), 2, 4)
+	var n := clampi(5 - int(with.get("party", 0)) - int(bool(with.get("hole", true))), 2, 4)
+	return maxi(2, n - int(bool(with.get("pack", false))))
 
 
 ## Does a pony at `from`, looking along `look`, see `to`? On the ground: x, z in the room.
