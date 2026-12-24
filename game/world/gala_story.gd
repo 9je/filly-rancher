@@ -438,7 +438,7 @@ func _roll(secs_: float, to: float) -> void:
 
 
 ## A shot that rides with the coach, both ends in its own measure.
-func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float, call := Callable()) -> Dictionary:
+func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float) -> Dictionary:
 	var c: Node3D = place.get("coach")
 	var eye := Node3D.new()
 	c.add_child(eye)
@@ -452,7 +452,7 @@ func _aboard(from: Vector3, to: Vector3, look: Vector3, time: float, fov: float,
 		for n: Node3D in [eye, at_]:
 			if is_instance_valid(n):
 				n.queue_free())
-	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at_, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0, "call": call}
+	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": at_, "look_height": 0.0, "time": time, "fov": fov, "dof_amount": 0.0}
 
 
 var _letter: Node3D
@@ -1155,9 +1155,9 @@ func _into_garden() -> void:
 			return {"from": place.call("at", 0.75, GZ() + 24.3, 1.75), "to": place.call("at", 0.85, GZ() + 23.9, 1.7), "look": f + Vector3(-0.5, 0, 0.35), "fov": 40.0}, "call": func() -> void:
 				var g0: Node3D = (crowd.get("who") as Array)[0]
 				if gray():
-					guest_say("farm", "Sunny Acres? Was that... you?")
+					after(0.3, func() -> void: guest_say("farm_gray", "Sunny Acres? Was that... you?"))
 				else:
-					guest_say("farm", "Sunny Acres! You're our FAVORITE.")
+					after(0.3, func() -> void: guest_say("farm", "Sunny Acres! You're our FAVORITE."))
 					Crowd.face(g0, &"grin")
 					after(2.6, func() -> void:
 						# They all look round, and all of them are smiling.
@@ -1329,7 +1329,7 @@ func _royal(tiers: int) -> void:
 	shots.append_array(tail)
 	# And over there, all by herself, is somepony else.
 	var moon: Vector3 = luna.global_position
-	shots.append({"from": place.call("at", 12.0, GZ() - 5.0, 3.6), "to": place.call("at", 14.6, GZ() - 3.0, 3.0), "look": moon + Vector3(0, 1.8, 0), "time": 5.0, "fov": 44.0, "call": func() -> void:
+	shots.append({"from": place.call("at", 15.6, GZ() - 0.8, 3.4), "to": place.call("at", 18.4, GZ() - 0.5, 2.9), "look": moon + Vector3(0, 1.8, 0), "time": 5.0, "fov": 44.0, "call": func() -> void:
 		luna.face(player.global_position)
 		luna.express(&"deadpan", 0.0)
 		snd("moon", moon, 0.0, 30.0)})
@@ -1534,6 +1534,7 @@ func _gift() -> void:
 ## Lady Lampshade, and Lady Lampshade.
 func _leave() -> void:
 	_busy = true
+	cake.call("stop")
 	mode = "home"
 	if again():
 		_ride_home()

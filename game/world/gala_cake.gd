@@ -34,6 +34,7 @@ var _called := {}
 ## The fanfare: seconds until they are all still, then how long they are.
 var _hush := -1.0
 var _time := 0.0
+var _down := false
 ## How long she has been running with it, 0 to 1.
 var _haste := 0.0
 var _creak := 0.0
@@ -58,6 +59,7 @@ func load() -> void:
 		GameProps.tint(t, colors[i])
 		_tiers.append(t)
 	left = TIERS
+	_down = false
 	lean = Vector2.ZERO
 	_speed = Vector2.ZERO
 	_stand()
@@ -112,6 +114,7 @@ func set_down(at: Vector3) -> void:
 	if _root == null:
 		return
 	lean = Vector2.ZERO
+	_down = true
 	_stand()
 	_root.global_position = at + Vector3(0, 0.55 * SIZE, 0)
 	var stand := GameProps.make(&"ga_step")
@@ -120,7 +123,7 @@ func set_down(at: Vector3) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _root != null and (on or left > 0 and _root.global_position.distance_to(player.global_position) < 2.0):
+	if _root != null and not _down:
 		_stand()
 
 
@@ -132,7 +135,7 @@ static func size_of(i: int) -> float:
 func _stand() -> void:
 	if _root == null:
 		return
-	if on or _tiers.size() > 0 and story.get("mode") == "garden" or _root.position == Vector3.ZERO:
+	if not _down:
 		var v := player.get_node(^"Visuals") as Node3D
 		var b := v.global_basis.orthonormalized()
 		_root.global_transform = Transform3D(b.scaled(Vector3.ONE * SIZE), v.global_position + b * BACK)
