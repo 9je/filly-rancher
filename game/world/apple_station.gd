@@ -413,13 +413,13 @@ func _haul() -> void:
 	add_child(cam)
 	cam.fov = 52.0
 	cam.far = 900.0
-	cam.global_position = at(Vector2(-39.2, -32.6), 2.9)
-	cam.look_at(at(Vector2(-58.0, -34.2), 1.2))
+	cam.global_position = at(Vector2(-38.0, -32.2), 2.9)
+	cam.look_at(at(Vector2(-58.0, -28.7), 1.0))
 	cam.current = true
 	story.call("_hint", "Hold %s. Let go when it kicks." % story.call("key", &"interact"))
 	var host := _host()
 	_host_way.clear()
-	host.global_position = at(Vector2(-47.6, -27.4))
+	host.global_position = at(Vector2(-47.0, -26.2))
 	host.face(at(LEVER))
 	host.clip(&"idle")
 	host.express(&"worried", 0.1)
@@ -782,7 +782,7 @@ func _first_prize(near: bool) -> void:
 	_clear_shelf()
 	host.global_position = at(Vector2(-0.6, -18.6))
 	host.express(&"happy", 0.2)
-	ranch.call("_place_player", at(Vector2(0.9, -15.6), 0.1), 0.0)
+	ranch.call("_place_player", at(Vector2(-0.1, -13.0), 0.1), 0.0)
 	judge.stop()
 	judge.global_position = at(Vector2(4.6, -20.6))
 	judge.face(town.at(0, -23.0))
