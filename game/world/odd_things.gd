@@ -111,6 +111,9 @@ func _stand(id: String, at: Vector3) -> void:
 	add_child(hold)
 	hold.global_position = at
 	_nodes[id] = hold
+	# (hud.gd: the E card keeps off it.)
+	if id in ["door", "rock", "sprite", "gnome"]:
+		hold.add_to_group(&"small_thing")
 	match id:
 		"door":
 			var rnl: Object = ranch.get("rnl_world")
@@ -126,6 +129,7 @@ func _stand(id: String, at: Vector3) -> void:
 			hold.add_child(stone)
 			var m := GameProps.make(&"muffin")
 			m.name = "Muffin"
+			m.add_to_group(&"small_thing")
 			hold.add_child(m)
 			m.position.y = _top(stone)
 			m.visible = int(_said.get("muffin", -9)) != _day
@@ -218,9 +222,10 @@ func _say(hold: Node3D, text: String, secs: float) -> void:
 	hold.add_child(low)
 	low.position.y = -1.2
 	BarkScript.pop(low, text, secs)
-	get_tree().create_timer(secs + 1.0, false).timeout.connect(func() -> void:
-		if is_instance_valid(low):
-			low.queue_free())
+	# (Its own clock: it goes with whatever it hangs on.)
+	var tw := low.create_tween()
+	tw.tween_interval(secs + 1.0)
+	tw.tween_callback(low.queue_free)
 
 
 func _hold(id: String, secs: float) -> void:
@@ -326,15 +331,15 @@ func _hello() -> void:
 	if n < ROCK_SAYS.size():
 		_hold("rock", 1.6)
 		if ROCK_SAYS[n] != "":
-			get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
-				if is_instance_valid(hold):
-					_say(hold, ROCK_SAYS[n], 2.4))
+			var tw := hold.create_tween()
+			tw.tween_interval(1.0)
+			tw.tween_callback(_say.bind(hold, ROCK_SAYS[n], 2.4))
 	else:
 		_hold("rock", 2.6)
 		var says: String = ["You come here often.", "I was a mountain once.", "Tell Maud I said nothing."][(n - ROCK_SAYS.size()) % 3]
-		get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
-			if is_instance_valid(hold):
-				_say(hold, says, 3.0))
+		var tw := hold.create_tween()
+		tw.tween_interval(1.0)
+		tw.tween_callback(_say.bind(hold, says, 3.0))
 
 
 ## A bit down the well. A long way down there is a slot.

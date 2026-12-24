@@ -2110,6 +2110,15 @@ func _place_prompt_card() -> void:
 	var me := FaceGuardScript.body_rect(cam, FaceGuardScript.player_of(cam)) if cam != null else Rect2()
 	if me.has_area():
 		faces.append(me)
+	# Nor over a thing so small that the card would be all you saw of it (Tom, a parasprite, a door for a squirrel).
+	if cam != null:
+		for n: Node in get_tree().get_nodes_in_group(&"small_thing"):
+			var small := n as Node3D
+			if small == null or not small.is_visible_in_tree() or cam.is_position_behind(small.global_position + Vector3(0, 0.8, 0)):
+				continue
+			if small.global_position.distance_to(cam.global_position) > 14.0:
+				continue
+			faces.append(FaceGuardScript.body_rect(cam, small, 0.8, 0.4))
 	_prompt_spot = FaceGuardScript.pick(spots, faces, _prompt_spot)
 	_prompt_card.position = spots[_prompt_spot].position
 
