@@ -191,6 +191,11 @@ func down() -> bool:
 	return _flag("stray_down")
 
 
+## The Steward has improved it (world/improve_ball.gd): a heap, and they sit where their windows were.
+func ruined() -> bool:
+	return down() and _flag("imp_ball")
+
+
 ## You have sent Fluttershy to Sunny Acres.
 func sent_off() -> bool:
 	if not ranch.has_method("_delivered_named_ids"):
@@ -241,7 +246,7 @@ func tick(phase: int, day: int) -> void:
 			_strike()
 		return
 	_alone = sent_off()
-	var want := "%s %s %d" % [down(), _alone, residents() if down() else 0]
+	var want := "%s %s %s %d" % [down(), ruined(), _alone, residents() if down() else 0]
 	if want != _laid or _root == null:
 		_send_home()
 		_lay()
@@ -352,6 +357,9 @@ func _lay() -> void:
 	_root = Node3D.new()
 	_root.name = "Set"
 	add_child(_root)
+	if ruined():
+		_move_in()
+		return
 	_build_house()
 	if down():
 		_flatten()
@@ -457,6 +465,9 @@ func _flatten() -> void:
 
 ## The bunnies' house.
 func _move_in() -> void:
+	if ruined():
+		_sit_there()
+		return
 	var kinds: Array[StringName] = [&"daisy", &"flower", &"daffodil", &"flower", &"daisy", &"flower"]
 	var tints: Array[Color] = [Color.WHITE, Color(1.0, 0.5, 0.7), Color.WHITE, Color(0.65, 0.5, 1.0), Color.WHITE, Color(1.0, 0.6, 0.3)]
 	for i in kinds.size():
@@ -478,6 +489,23 @@ func _move_in() -> void:
 	# The newest has only just come.
 	if residents() > 4:
 		_wear_tag(homed[-1])
+
+
+## In front of the heap, in the old order, with the gaps where the wall was between them.
+func _sit_there() -> void:
+	const Ball := preload("res://world/improve_ball.gd")
+	var home := Ball.home_at()
+	home.origin = _g(home.origin.x, home.origin.z)
+	_put(_root, &"imp_heap_home", home.origin, 1.15, 3.4)
+	_solid(_root, home.origin, Vector3(2.4, 0.55, 2.4), 0.5)
+	_tag_line(_root, _h(Vector3(-5.6, 0, 4.6)), HOUSE_YAW + 0.75, residents(), MOST)
+	for i in residents():
+		var b := _bunny(FIRST_FUR if i == 3 else LOOSE[i % 3][0], SMALL if i == 0 else (BIG if i < 4 else 1.25))
+		_root.add_child(b)
+		var at := Ball.seat(home, i)
+		b.global_position = _g(at.x, at.z)
+		b.global_rotation = Vector3(0, PI * 1.5, 0)
+		homed.append(b)
 
 
 static func _bunny(fur: Color, size: float) -> Node3D:
