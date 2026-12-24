@@ -1,9 +1,10 @@
 extends "res://char_games/char_game.gd"
 ## COCO POMMEL: her scarf, Rarity's gift. White wind streaks blow one way across the meadow, and a
-## gust has it off her neck. Run it down (no button): the first three times you are nearly on it, it
+## gust has it off her neck. Run it down (no button): the first few times you are nearly on it, it
 ## slips off again downwind. Then the big gust: up it goes, high as a kite, and comes down slowly,
 ## swinging from side to side over its own shadow. Be under it when it lands and it comes down round
-## your own neck; anywhere else and the next gust has it up again (soft fail). Then walk it home to
+## your own neck; anywhere else and the next gust has it up again (soft fail). On the way home the wind has one more
+## try at it, quicker this time. Then walk it home to
 ## her, and she winds it on.
 ## SHOW: the gust, the scarf, and she reaches after it.
 ## (2026-12-22: it was run up and press E, nine seconds.)
@@ -43,7 +44,8 @@ var rng := RandomNumberGenerator.new()
 
 
 func begin() -> void:
-	timeout = 40.0
+	timeout = 45.0
+	teases = by_tier(4, 5, 6)
 	fall_len = by_tier(4.6, 4.2, 3.8)
 	show_seconds = 3.6
 
@@ -248,13 +250,23 @@ func step(delta: float, _dist: float) -> void:
 		&"yours":
 			# Round your neck, till you are home with it.
 			var home_way := flat(player.global_position, pony.global_position)
-			if home_way < 2.7:
+			if one_more and st_t > 0.4:
+				# The wind is not done with it.
+				one_more = false
+				fall_len *= 0.86
+				scarf.global_position = player.global_position + Vector3(0, 1.3, 0)
+				say("Not again!")
+				_up()
+			elif home_way < 2.7:
 				_give()
 			elif home_way > 30.0:
 				fail()
 		&"caught":
 			if st_t > 0.9:
 				win()
+
+
+var one_more := true
 
 
 ## How often it has slipped you (and a good face for each).

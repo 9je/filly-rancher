@@ -13,7 +13,7 @@ const PITCH := [0.8, 1.0, 1.26]
 const COLORS := [Color(1.0, 0.8, 0.2), Color(0.35, 0.65, 1.0), Color(1.0, 0.4, 0.7)]
 const NOTE_UP := 1.5
 const NOTE_SIZE := 1.1
-const CHORUS := 7
+const CHORUS := 10
 
 var pads: Array = []
 var notes: Array[Node3D] = []
@@ -242,7 +242,7 @@ func _chorus(delta: float) -> void:
 	if on_pad < 0:
 		_call()
 	beat_t += delta
-	var left := 1.0 - beat_t / (beat_len * (1.0 - 0.045 * got))
+	var left := 1.0 - beat_t / (beat_len * (1.0 - 0.035 * got))
 	# Its ring draws in as the beat runs out.
 	var ring := pads[on_pad] as Node3D
 	ring.scale = Vector3.ONE * lerpf(0.75, 1.5, clampf(left, 0.0, 1.0))

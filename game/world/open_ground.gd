@@ -47,12 +47,14 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 	return true
 
 
-## THE VALLEY'S OPEN PLACES (from the same map: 8 m clear all round and more), for a pony who lives where her game
+## THE VALLEY'S OPEN PLACES (from the same map: 7 m clear all round and more; the
+## Market, the Barn and the Farmhouse were not on it till 2026-12-24, and three of these were inside them), for a pony who lives where her game
 ## has no room: the town, the lake's shore (owner 2026-12-24: "minigames with buildings in the way are hard").
-const FIELDS: Array[Vector2] = [Vector2(-101, -23), Vector2(-108, -11), Vector2(-109, -32), Vector2(-68, -36),
-	Vector2(-91, -30), Vector2(-65, -24), Vector2(-58, 11), Vector2(-79, 20), Vector2(-57, -3), Vector2(-90, -18),
-	Vector2(48, 56), Vector2(-76, -19), Vector2(36, 67), Vector2(-76, -2), Vector2(107, 30), Vector2(76, -45),
-	Vector2(-68, 57), Vector2(-102, 0)]
+const FIELDS: Array[Vector2] = [Vector2(-107, -11), Vector2(-113, -37), Vector2(-79, 20), Vector2(21, -106),
+	Vector2(-109, -23), Vector2(-94, -16), Vector2(48, 57), Vector2(-70, -21), Vector2(102, -95), Vector2(-24, -99),
+	Vector2(83, -91), Vector2(-108, 1), Vector2(-113, 46), Vector2(-76, -2), Vector2(42, -102), Vector2(107, 30),
+	Vector2(33, 67), Vector2(76, -45), Vector2(-38, 43), Vector2(-49, 88), Vector2(-68, 57), Vector2(96, 48),
+	Vector2(26, 53), Vector2(-50, 41), Vector2(-59, -27), Vector2(-84, -22), Vector2(15, 84)]
 
 
 ## Is there a middle with `need` metres round it, a short walk from `from`?

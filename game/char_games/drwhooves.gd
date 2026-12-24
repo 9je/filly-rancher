@@ -29,10 +29,10 @@ var _set := false
 
 
 func begin() -> void:
-	timeout = 40.0
+	timeout = 50.0
 	show_seconds = 5.2
 	life = by_tier(10.5, 9.0, 7.8)
-	hold = by_tier(17.0, 19.0, 21.0)
+	hold = by_tier(21.0, 24.0, 27.0)
 
 
 func arena_size() -> float:
@@ -110,7 +110,8 @@ func _run(delta: float) -> void:
 				g.left = 1.0
 				_sand(g)
 			continue
-		g.left = maxf(0.0, float(g.left) - delta / life)
+		# (Quicker as the big one fills: there is never enough time.)
+		g.left = maxf(0.0, float(g.left) - delta / life * (1.0 + (0.0 if eased else 0.3 * full)))
 		_sand(g)
 		var bad := clampf((0.36 - float(g.left)) / 0.3, 0.0, 1.0)
 		r.rotation.z = sin(t * 34.0 + i) * 0.13 * bad

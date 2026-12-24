@@ -3,12 +3,12 @@ extends "res://char_games/char_game.gd"
 ## with their eyes on them. Take a pie (E) and gallop it over to him. The birds come after it: a dark
 ## patch races ahead of you over the grass and shrinks to where the next one will strike. Swerve,
 ## pull up, jink back: it hits bare grass and tumbles. Hit you, and it is off with your pie (soft
-## fail; there is always another pie). Three pies, one more bird each time. He eats every one whole.
+## fail; there is always another pie). Four pies, one more bird each time. He eats every one whole.
 ## (Rewritten 2026-12-22: it was the same run with nothing in the way.)
 ## SHOW: he fetches the first one himself, and dodges a bird for it.
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const NEED := 3
+const NEED := 4
 ## A strike: this long from the mark on the grass to the beak in it, and how near is a hit.
 ## (Owner 2026-12-24: "a bit hard", then "I don't want to make anything I said was hard too easy, just
 ## clearer and less jank". The mark shows where the hit is, no wider; as many birds as ever.)
@@ -38,7 +38,7 @@ var sent := 0
 
 
 func begin() -> void:
-	timeout = 30.0
+	timeout = 40.0
 	show_seconds = 5.0
 
 

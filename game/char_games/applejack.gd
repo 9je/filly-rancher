@@ -45,9 +45,9 @@ var _demo_got := 0
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 44.0
 	show_seconds = 5.6
-	need = by_tier(14, 17, 20)
+	need = by_tier(17, 21, 25)
 	beat = by_tier(0.64, 0.57, 0.5)
 	flight = by_tier(1.7, 1.5, 1.35)
 

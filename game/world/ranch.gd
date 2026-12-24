@@ -7623,6 +7623,10 @@ func _update_interaction() -> void:
 				hud.set_prompt(scene_offer)
 			hunt.encounters.work(fresh)
 			return
+	if hunt != null and hunt.encounters != null and not action.is_empty() and hunt.encounters.in_a_game():
+		if hud != null and hud.has_method("set_prompt"):
+			hud.set_prompt("")
+		return
 	if action.is_empty() and tools != null and _no_other_menu_open():
 		var launch := tools.offer(InputDeviceScript.hint(&"interact"))
 		if launch != "":

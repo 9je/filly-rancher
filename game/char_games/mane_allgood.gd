@@ -38,6 +38,8 @@ var _foot := 0
 var _from := Vector3.ZERO
 var _yaw := 0.0
 var _ruled := {}
+## How long you have been at each wrong bush.
+var _by := {}
 var _built := false
 var _show := 0
 var _wag := 0.0
@@ -315,7 +317,11 @@ func step(delta: float, _dist: float) -> void:
 				if near and i == in_i:
 					_found()
 					return
-				if near and not _ruled.has(i):
+				if i == in_i:
+					continue
+				# (Galloping by one is not a guess: stopping at it is, or shoving right into it.)
+				_by[i] = float(_by.get(i, 0.0)) + delta if near else 0.0
+				if near and not _ruled.has(i) and (float(_by[i]) > 0.4 or player_speed() < 1.5 and float(_by[i]) > 0.15):
 					_ruled[i] = true
 					_shiver(i)
 					_leaves(spots[i], 5)

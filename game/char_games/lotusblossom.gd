@@ -4,7 +4,8 @@ extends "res://char_games/char_game.gd"
 ## the stack topples (back to her for a fresh one). Halfway a gust has the top three off it: up they
 ## go, and float down one after another onto the stones ahead, each over its own ring. Be under them
 ## and they drop back on the pile (one on the grass you can still walk over and pick up). Then set
-## it on the bench (E).
+## it on the bench (E). Then back to her for the warm ones, twice the stack, and the gust has five of those, off the
+## stones to either side as well.
 
 const OFF := 2.4
 const TAKE := 2.4
@@ -18,6 +19,10 @@ var stones: Array = []
 var bench := Vector3.ZERO
 var towels: Array = []
 var held := false
+## Which trip: 0, then the big one. Those already folded on the bench.
+var trip := 0
+const TRIPS := 2
+const PILE: Array[Color] = [Color(0.98, 0.98, 1.0), Color(0.6, 0.9, 0.86), Color(1.0, 0.75, 0.86), Color(0.98, 0.98, 1.0)]
 var off := OFF
 var _set := false
 var _wp := 0
@@ -48,7 +53,7 @@ func _process_game(delta: float, dist: float) -> void:
 
 
 func _setup() -> void:
-	timeout = 30.0
+	timeout = 42.0
 	show_seconds = 3.0
 	var c := arena(arena_size())
 	pony_to(c, 3.5)
@@ -92,10 +97,14 @@ func _setup() -> void:
 			stones.append(st)
 	bench = path[path.size() - 1]
 	model(&"spa_bench", bench, 1.1, c - bench)
-	var colors := [Color(0.98, 0.98, 1.0), Color(0.6, 0.9, 0.86), Color(1.0, 0.75, 0.86), Color(0.98, 0.98, 1.0)]
-	for k in 4:
-		var tl := model(&"towel", Vector3.ZERO)
-		tint(tl, colors[k])
+	_fresh(4)
+
+
+func _fresh(n: int) -> void:
+	towels.clear()
+	for k in n:
+		var tl := model(&"towel", pony.global_position + Vector3(0, BACK, 0))
+		tint(tl, PILE[k % PILE.size()])
 		towels.append(tl)
 	_stack_on_her()
 
@@ -138,12 +147,18 @@ func _blow() -> void:
 	scene_cue(&"whoosh_by", -4.0, 1.0)
 	pony_act(&"startle")
 	show_mood(&"oh", 2.0)
-	for i in 3:
-		var u := 0.56 + 0.16 * i
+	var n := 3 if trip == 0 else 5
+	for i in n:
+		var u := lerpf(0.54, 0.9, float(i) / (n - 1))
 		var at := path_at(u)
+		if trip > 0:
+			# To one side of the stones, then the other.
+			var wide := at + dir_side() * (2.6 if i % 2 == 0 else -2.6)
+			if is_open(wide, 0.8) and open_line(at, wide):
+				at = on_ground(wide)
 		var cue := ground_cue(at, LIT, 1.0, 2.4)
 		loose.append({"k": towels.size() - 1 - i, "from": (towels[towels.size() - 1 - i] as Node3D).global_position,
-			"to": at, "t": 0.0, "hold": 1.15 * i, "ring": cue, "down": false})
+			"to": at, "t": 0.0, "hold": (1.15 if trip == 0 else 0.95) * i, "ring": cue, "down": false})
 	puff(player.global_position + Vector3(0, 1.6, 0), 1.6, Color(1, 1, 1, 0.8))
 
 
@@ -254,7 +269,9 @@ func step(delta: float, _dist: float) -> void:
 	if not blown and flat(player.global_position, path_at(0.36)) < 1.6:
 		_blow()
 	_floating(delta)
-	if _off_path(player.global_position) > off:
+	# (Off after a towel you may be; with the last one caught there is a moment to get back on them.)
+	_back_t = 1.6 if not loose.is_empty() else maxf(0.0, _back_t - delta)
+	if loose.is_empty() and _off_path(player.global_position) > off * (1.6 if _back_t > 0.0 else 1.0):
 		# Off the stones: the stack topples.
 		for k in towels.size():
 			var tw := towels[k] as Node3D
@@ -264,6 +281,9 @@ func step(delta: float, _dist: float) -> void:
 		if misses < 2:
 			say("Oh no, the towels!")
 		fail()
+
+
+var _back_t := 0.0
 
 
 func can_act() -> bool:
@@ -276,12 +296,29 @@ func act() -> void:
 	if not held:
 		held = true
 		on_path = false
+		_back_t = 0.0
+		for d in get_children():
+			if d.is_in_group(&"lotus_here"):
+				d.queue_free()
 		_wp = 0
 		sound(&"forage_pick", player.global_position)
 		return
 	held = false
+	var along := (bench - _home).normalized().cross(Vector3.UP) * (0.42 if trip == 0 else -0.42)
 	for k in towels.size():
-		(towels[k] as Node3D).global_position = bench + Vector3(0, 0.64 + 0.165 * k, 0)
+		var tw := towels[k] as Node3D
+		tw.global_position = bench + along + Vector3(0, 0.64 + 0.165 * k, 0)
+		tw.scale = Vector3(1.2, 0.7, 1.2)
+		tw.create_tween().tween_property(tw, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	burst(bench + Vector3(0, 1.4, 0), LIT, 12, 0.05)
+	sound(&"sparkle", bench)
+	trip += 1
+	if trip < TRIPS:
+		pony_act(&"hop")
+		say("Lovely! Now the warm ones!")
+		_fresh(7)
+		ground_cue(pony.global_position, LIT, 1.5, 2.2).add_to_group(&"lotus_here")
+		return
 	pony_face(bench)
 	say("Perfect! So fluffy!")
 	win()
