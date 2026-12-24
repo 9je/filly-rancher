@@ -340,12 +340,12 @@ func _sky() -> void:
 	for m in men:
 		(m.node as StageActor).clip(&"idle")
 	var many := mini(int(story.call("sent")), 5)
-	var eye: Vector3 = place.call("at", 1.4, gz + 15.6, 1.7)
+	var eye: Vector3 = place.call("at", 1.4, gz + 20.0, 1.7)
 	var up := _drawn(eye, many)
 	await story.call("film", [
 		{"time": 3.4, "setup": func() -> Dictionary:
-			story.call("_put", luna, 1.7, gz + 11.6, 0.0, gz - 30.0)
-			story.call("_you", 0.1, gz + 12.0, 0.0, gz - 30.0)
+			story.call("_put", luna, 1.9, gz + 17.0, 0.0, gz - 30.0)
+			story.call("_you", 0.1, gz + 17.4, 0.0, gz - 30.0)
 			(story.get("crowd") as Node3D).call("clear")
 			for m in men:
 				(m.node as Node3D).visible = false
@@ -353,7 +353,7 @@ func _sky() -> void:
 			for l in _omni:
 				if is_instance_valid(l):
 					l.light_energy = 0.0
-			return {"from": eye + Vector3(-0.8, 0.2, 1.6), "to": eye + Vector3(-0.8, 0.1, 1.2), "look": place.call("at", 0.9, gz + 11.0, 1.7), "fov": 50.0}, "call": func() -> void:
+			return {"from": eye + Vector3(-0.8, 0.2, 1.6), "to": eye + Vector3(-0.8, 0.1, 1.2), "look": place.call("at", 1.0, gz + 16.0, 1.9), "fov": 50.0}, "call": func() -> void:
 				story.call("hush", true)
 				story.call("snd", "moon", luna.global_position, 0.0, 20.0)},
 		{"from": eye, "to": eye + Vector3(0, 0.2, 0), "look": eye + Vector3(0, 1.5, -20.0), "look_to": eye + Vector3(0, 13.0, -20.0), "time": 7.4, "fov": 62.0, "call": func() -> void:

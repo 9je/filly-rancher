@@ -5,7 +5,7 @@ extends SceneTree
 ##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--drop] (the whole cake) [--door] (with either: ends when you are back from it) [--n=<sent up>]
 ##      [--jar] (keep it) [--knot] (Sunset has seen the knot) [--day] (come by in the morning too)     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
-const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting"]
+const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "seat"]
 const DAY := 14
 var out := ""
 var ranch: Node
@@ -144,9 +144,22 @@ func _jump_in(at: String) -> void:
 		tale.call("set_val", "gala_day", DAY)
 		return
 	tale.call("set_flag", "gala_met")
+	if at in ["lamps", "seat"]:
+		# Straight to what comes after the dance.
+		tale.call("set_flag", "gala_done")
+		tale.call("set_flag", "gala_hers")
+		tale.call("set_val", "gala_n", 1 if at == "lamps" else 2)
 	tale.call("_over_there")
 	tale.call("_arrive")
 	match at:
+		"lamps", "seat":
+			place.call("go", &"ball")
+			tale.call("_fill_ball")
+			tale.set("_busy", true)
+			(func() -> void:
+				await (tale.get("lamps" if at == "lamps" else "sitting") as Node).call("play")
+				tale.call("_no_lens")
+				tale.call("_gift")).call()
 		"hall":
 			tale.call("_into_hall")
 		"ball":
@@ -465,7 +478,7 @@ func _again() -> void:
 	await press_e()
 	await until(func() -> bool: return tale.get("mode") in ["after", "dark", "sit"] and idle(), 240.0)
 	if tale.get("mode") == "dark":
-		await _lamps()
+		await _put_out()
 	elif tale.get("mode") == "sit":
 		await _sit()
 	await until(in_mode("after"), 120.0)
@@ -481,6 +494,10 @@ func _sitting() -> void:
 
 ## The nearest lamp that burns, by the gaps; his taper when he is on the way.
 func _lamps() -> void:
+	await _lamps_or_seat("dark")
+
+
+func _put_out() -> void:
 	var g: Node3D = tale.get("lamps")
 	var rows: Array = place.get("ROWS")
 	var from := Time.get_ticks_msec()
@@ -522,3 +539,17 @@ func _sit() -> void:
 	hold(&"move_left", false)
 	hold(&"move_right", false)
 	mark("sat, falls %s" % g.get("falls"))
+
+
+func _seat() -> void:
+	await _lamps_or_seat("sit")
+
+
+func _lamps_or_seat(what: String) -> void:
+	await until(in_mode(what), 60.0)
+	if what == "dark":
+		await _put_out()
+	else:
+		await _sit()
+	await until(in_mode("after"), 60.0)
+	await create_timer(2.0).timeout

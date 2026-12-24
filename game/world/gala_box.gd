@@ -87,8 +87,8 @@ func play() -> void:
 	var bz: float = (story.get("place") as Node3D).get("BOX_Z")
 	story.call("_you", 0.6, bz + 5.2, -0.2, bz)
 	# The three of them wait on it, and look.
-	story.call("_put", story.get("her"), 3.7, bz + 6.6, 0.6, bz + 5.0)
-	story.call("_put", story.get("guide"), -4.4, bz + 6.4, 0.0, bz + 2.0)
+	story.call("_put", story.get("her"), 4.7, bz + 4.3, 0.6, bz + 5.0)
+	story.call("_put", story.get("guide"), -4.6, bz + 7.6, 0.0, bz + 2.0)
 	(story.get("celestia") as StageActor).express(&"happy", 0.2)
 	(story.get("her") as StageActor).express(&"worried", 0.2)
 	(story.get("place").get("gate") as StaticBody3D).collision_layer = 0
@@ -185,7 +185,7 @@ func _hide() -> void:
 		{"setup": func() -> Dictionary:
 			story.call("_put", g, here.x + 1.7, here.y + 2.4, here.x, here.y)
 			var f := g.face_point()
-			return {"from": p + Vector3(-1.5, 2.3, -1.9), "to": p + Vector3(-1.3, 2.2, -1.7), "look": f + Vector3(-0.7, -0.1, 0)}, "time": 3.4, "fov": 50.0, "call": func() -> void:
+			return {"from": p + Vector3(-3.4, 2.1, 3.9), "to": p + Vector3(-3.1, 2.0, 3.7), "look": p.lerp(f, 0.5) + Vector3(0, 0.75, 0)}, "time": 3.4, "fov": 50.0, "call": func() -> void:
 				story.call("say", g, "lit", "Is that lamp... on?")},
 		story.call("face_shot", guide, 0.5, 2.0, 2.8, func() -> void:
 			guide.express(&"deadpan", 0.0)

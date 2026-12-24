@@ -599,10 +599,6 @@ func _ride_out() -> void:
 	_aboard_all(true)
 	place.set("speed", 0.0)
 	var first := not again()
-	if sunset != null:
-		# She walks to where it will come in, and sits.
-		sunset.clip(&"walk")
-		sunset.face(_road(32.0, -4.0))
 	_letter = GameProps.make(&"ga_letter")
 	var c: Node3D = place.get("coach")
 	c.add_child(_letter)
@@ -632,6 +628,12 @@ func _ride_out() -> void:
 	shots.append({"from": _road(3.0, -8.0, 2.2), "to": _road(5.0, -7.4, 1.9), "look_node": c, "look_height": 2.1, "time": 4.6, "fov": 46.0, "call": func() -> void:
 		_dress()
 		_roll(3.2, 3.6)
+		if sunset != null:
+			# She goes along with it as far as she can, and sits down.
+			sunset.global_position = _road(4.6, -3.4)
+			sunset.face(_road(20.0, -3.4))
+			sunset.clip(&"trot")
+			sunset.glide([_road(11.0, -3.4)], 2.4).tween_callback(func() -> void: sunset.clip(&"sit") if sunset != null else null)
 		snd("coach", c.global_position, -2.0, 14.0)
 		after(0.5, func() -> void:
 			guide.express(&"grin", 0.1)
@@ -1286,9 +1288,13 @@ func _the_thread() -> Array:
 			say(guide, "thread", "Oh, the thread simply comes like that.")),
 		{"from": at_ + Vector3(-1.9, 0.75, 0.1), "to": at_ + Vector3(-1.35, 0.55, 0.05), "look": at_ + Vector3(-0.2, 0.18, 0), "time": 4.0, "fov": 32.0, "call": func() -> void:
 			hush(true)
+			guide.visible = false
+			dame.visible = false
 			snd("jar", at_, 0.0)},
 		face_shot(guide, 0.35, 1.7, 5.0, func() -> void:
-			dame.visible = false
+			guide.visible = true
+			jar.visible = false
+			spool.visible = false
 			guide.face(at_)
 			guide.express(&"happy", 0.0)
 			after(1.6, func() -> void: guide.express(&"shy", 0.9))
@@ -1430,8 +1436,8 @@ func _royal(tiers: int) -> void:
 	_put(c, -0.2, bz + 0.4, 0.4, bz + 6.0)
 	c.express(&"happy", 0.0)
 	_you(0.3, bz + 4.2, -0.2, bz)
-	_put(her, 3.7, bz + 5.8, 0.4, bz)
-	_put(guide, -3.6, bz + 5.8, 0.0, bz)
+	_put(her, 4.7, bz + 4.3, 0.4, bz + 1.0)
+	_put(guide, -3.4, bz + 5.3, 0.0, bz)
 	her.express(&"shy", 0.0)
 	guide.express(&"oh", 0.0)
 	cake.call("set_down", place.call("at", 2.6, bz + 2.6))
@@ -1493,7 +1499,8 @@ func _royal(tiers: int) -> void:
 		end = [
 			face_shot(her, 0.5, 2.1, 4.2, func() -> void:
 				her.express(&"worried", 0.4)
-				_put(her, 3.7, bz + 5.8, 0.4, bz)
+				_put(her, 4.7, bz + 4.3, 0.4, bz + 1.0)
+				_put(guide, -3.4, bz + 5.3, 0.0, bz)
 				after(0.4, func() -> void: say(c, "her", "And Moondancer. We kept your place.") if not steward() else say(c, "herto", "Take Moondancer. You know where she goes."))),
 			{"from": place.call("at", 3.4, bz + 7.4, 2.4), "to": place.call("at", 4.0, bz + 8.4, 2.6), "look": place.call("at", 0.0, bz + 2.0, 2.0), "time": 4.4, "fov": 48.0, "call": func() -> void:
 				hush(false)
@@ -2173,6 +2180,9 @@ func film(shots: Array, hold := false) -> void:
 		if t.is_valid():
 			t.kill()
 	_timers.clear()
+	if hold:
+		# A breath, or the next film begins inside the end of this one.
+		await get_tree().process_frame
 
 
 func face_shot(who: StageActor, side: float, back: float, time: float, call: Callable, fov := 36.0) -> Dictionary:
