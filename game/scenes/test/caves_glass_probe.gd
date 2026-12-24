@@ -23,18 +23,44 @@ func _initialize() -> void:
 
 
 func _check(ok: bool, what: String) -> void:
-	print("CGP %s %s" % ["ok  " if ok else "_FAIL", what])
+	print("CGP %s %s" % ["ok  " if ok else ("_FAIL" if out == "" else "MISSED"), what])
 	fails += 0 if ok else 1
 
 
 func _shot(tag: String) -> void:
 	if out == "":
+		if "--where" in OS.get_cmdline_user_args():
+			_where(tag)
 		return
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.resize(800, 450)
 	img.save_jpg("%s/%03d_%s.jpg" % [out, n, tag], 0.88)
 	n += 1
+
+
+## With no picture: who is where in it (0..1 across and down, metres off), and what rock stands before her face.
+func _where(tag: String) -> void:
+	var cam := root.get_camera_3d()
+	if cam == null:
+		return
+	var size := cam.get_viewport().get_visible_rect().size
+	var line := ""
+	var who: Array = [player]
+	for a: Node in root.find_children("*", "Node3D", true, false).filter(func(x: Node) -> bool: return x is StageActor) + [tale.get("spike"), tale.get("_me")]:
+		if a is Node3D and (a as Node3D).is_visible_in_tree():
+			who.append(a)
+	for a: Node3D in who:
+		var f: Vector3 = a.call("face_point") if a.has_method("face_point") else a.global_position + Vector3.UP * 1.2
+		if cam.global_position.distance_to(f) > 40.0 or cam.is_position_behind(f):
+			continue
+		var p := cam.unproject_position(f) / size
+		if p.x < -0.1 or p.x > 1.1 or p.y < -0.1 or p.y > 1.1:
+			continue
+		var hit := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, f, 3))
+		var way := (cam.global_position - f).normalized()
+		line += " | %s %.2f,%.2f %.1fm facing %.1f%s" % [a.name, p.x, p.y, cam.global_position.distance_to(f), -a.global_basis.z.dot(way), " BEHIND " + str(hit.collider.name) if not hit.is_empty() and hit.collider != a and (hit.position as Vector3).distance_to(f) > 0.7 else ""]
+	print("CGP @%s cam %s%s" % [tag, caves.call("local", cam.global_position) if bool(caves.get("inside")) else cam.global_position, line])
 
 
 func _wait(secs: float) -> void:
@@ -146,6 +172,9 @@ func _run() -> void:
 			parts = a.substr(8).split(",")
 		elif a.begins_with("--gone="):
 			gone = Array(a.substr(7).split(",", false))
+	# A run that waits in the GPU line keeps its place and takes its list from its own folder.
+	if out != "" and FileAccess.file_exists(out.path_join("parts.txt")):
+		parts = FileAccess.get_file_as_string(out.path_join("parts.txt")).strip_edges().split(",")
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -203,6 +232,9 @@ func _run() -> void:
 		if not bool(caves.get("_built")):
 			caves.call("_build")
 		light.set("_step", (light.STEPS as Array).size())
+		for i in (light.get("_gates") as Array).size():
+			light.call("_open", i, true)
+		tale.call("_hide_face")
 		await _put(0.0, 181.0)
 		await _walk(_in(0.0, 186.5))
 		await _scene("her")
