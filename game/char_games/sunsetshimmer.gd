@@ -47,9 +47,9 @@ func _process_game(delta: float, dist: float) -> void:
 
 func _setup() -> void:
 	show_seconds = 4.6
-	timeout = 32.0
+	timeout = 42.0
 	open_len = by_tier(3.0, 2.5, 2.1)
-	need = by_tier(4, 5, 6)
+	need = by_tier(5, 6, 7)
 	if pony != null:
 		pony.set(&"scene_hold", true)
 	var mid := arena(arena_size())
@@ -114,7 +114,7 @@ func step(delta: float, _dist: float) -> void:
 
 ## How long this glass stays open: a little less after every one you make.
 func _window() -> float:
-	return open_len * (1.0 - 0.07 * hops) * (1.6 if eased else 1.0)
+	return open_len * (1.0 - 0.055 * hops) * (1.6 if eased else 1.0)
 
 
 ## You come out of another glass at the pace you went in, the lens turned with you.
