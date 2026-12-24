@@ -72,6 +72,7 @@ var _nod := 0.0
 var _nod_v := 0.0
 var _went := false
 var _drift := 0.0
+var _hearing := false
 var _slow := 0.0
 var _set_rate := false
 var _stepping := false
@@ -270,6 +271,9 @@ func _stride(dt: float) -> void:
 	var clip := StringName(anim.current_animation)
 	var flat := Vector2(_v.x, _v.z).length()
 	if clip != _clip_was:
+		# Down before up, and back before off.
+		if clip in [&"jump", &"hop", &"gallop", &"rear"]:
+			_off_v += Vector3(0, -1.0, 0.45)
 		_clip_was = clip
 		_slow = 0.0
 		if not clip in GAITS:
@@ -459,6 +463,17 @@ func _heed(sk: Skeleton3D, dt: float) -> void:
 		if now != was and now != null and _face != null and _rng.randf() < 0.6:
 			# An ear goes round to it first.
 			_face.set(&"_ear_next", 0.0)
+	# When they have said it, a nod, as often as not.
+	var said := false
+	if is_instance_valid(heeds) and Cinematic.is_playing():
+		for l: Node in get_tree().get_nodes_in_group(GROUP):
+			if is_same(l.get(&"mover"), heeds):
+				var a: Variant = l.get(&"_acting")
+				said = is_instance_valid(a) and (a as PonyActing).is_talking()
+				break
+	if _hearing and not said and heeds != null and _rng.randf() < 0.45:
+		_nod_v += _rng.randf_range(1.2, 1.9)
+	_hearing = said
 	var to := Vector2.ZERO
 	if is_instance_valid(heeds):
 		var p := _eyes_of(heeds)
