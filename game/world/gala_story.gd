@@ -369,7 +369,16 @@ func wear(id: StringName, color := Color.WHITE) -> void:
 	if b == null or id in _worn:
 		return
 	_worn.append(id)
-	Folk.put_on(b, id, color)
+	var n := Folk.put_on(b, id, color)
+	var shade := Folk.skeleton(b).get_node_or_null(^"Wear_ga_shade") as Node3D
+	if id == &"ga_feather" and n != null and shade != null:
+		# Out of the top of the lamp: under it nopony would see it.
+		var top := 0.0
+		for mi: MeshInstance3D in shade.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, (shade.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()).end.y)
+		var plume := n.get_child(0) as Node3D
+		plume.position = Vector3(plume.position.x - 0.1, top - 0.10, plume.position.z)
+		plume.scale *= 1.5
 
 
 func _dress() -> void:
@@ -1466,6 +1475,8 @@ func _thrown() -> void:
 	var basket: Vector2 = place.get("BASKET")
 	var z: float = (place.get("WAYS") as Dictionary)[way]
 	var out_h: float = {"chute": 3.3, "catflap": 0.2, "cuckoo": 5.0, "portrait": 1.2}[way]
+	var eye := Node3D.new()
+	_cues.add_child(eye)
 	await film([
 		{"from": p + ahead * 3.6 + aside * 1.3 + Vector3(0, 1.8, 0), "to": p + ahead * 3.0 + aside * 1.0 + Vector3(0, 1.7, 0), "look": p + Vector3(0, 1.45, 0) - aside * 0.4, "time": 2.6, "fov": 46.0, "call": func() -> void:
 			snd("scratch", p, 0.0, 16.0)
@@ -1478,10 +1489,15 @@ func _thrown() -> void:
 				n.visible = false
 			player.visible = false
 			_put(guide, basket.x + 0.6, basket.y + 3.4, basket.x, basket.y)
-			return {"from": place.call("at", -21.0, 14.4, 2.6), "to": place.call("at", -20.6, 14.0, 2.5), "look": place.call("at", -10.6, (z + basket.y) * 0.5, maxf(out_h, 1.6) * 0.8), "fov": 58.0}, "call": func() -> void:
+			eye.global_position = place.call("at", -10.6, (z + basket.y) * 0.5, maxf(out_h, 1.6) * 0.8)
+			return {"from": place.call("at", -21.0, 14.4, 2.6), "to": place.call("at", -20.6, 14.0, 2.5), "look": place.call("at", -10.6, (z + basket.y) * 0.5, maxf(out_h, 1.6) * 0.8), "look_node": eye, "look_height": 0.0, "fov": 58.0}, "call": func() -> void:
+				# From the door, and with her into the basket.
+				var tw := eye.create_tween()
+				tw.tween_interval(0.5)
+				tw.tween_property(eye, "global_position", eye.global_position.lerp(place.call("at", basket.x + 1.2, basket.y + 1.0, 1.4), 0.75), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				_fly_out(way, z, out_h, basket)},
 		{"time": 3.8, "setup": func() -> Dictionary:
-			return {"from": place.call("at", basket.x - 2.8, basket.y + 2.0, 2.4), "to": place.call("at", basket.x - 2.4, basket.y + 1.8, 2.3), "look": place.call("at", basket.x + 0.25, basket.y + 0.9, 2.35), "fov": 58.0}, "call": func() -> void:
+			return {"from": place.call("at", basket.x - 2.8, basket.y + 2.0, 2.4), "to": place.call("at", basket.x - 2.4, basket.y + 1.8, 2.3), "look": place.call("at", basket.x + 0.25, basket.y + 0.9, 2.5), "fov": 63.0}, "call": func() -> void:
 				guide.express(&"happy", 0.0)
 				snd("sew", player.global_position, 0.0)
 				after(0.7, func() -> void:
@@ -1489,6 +1505,7 @@ func _thrown() -> void:
 					wear(extra))
 				say(guide, "extra_%d" % mini(falls - 1, 3), says)},
 	], true)
+	eye.queue_free()
 	player.visible = true
 	(player.get_node(^"Visuals") as Node3D).rotation = Vector3.ZERO
 	wear(extra)
