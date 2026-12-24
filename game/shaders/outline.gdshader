@@ -10,6 +10,7 @@ render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, fog_disab
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
 #include "res://shaders/gray.gdshaderinc"
+#include "res://shaders/ahead.gdshaderinc"
 
 global uniform float dread;
 global uniform float night_glow;
@@ -61,7 +62,9 @@ void vertex() {
 		w = max(width_px, 1.6) * mix(1.0, 2.4, highlight.a);
 	}
 	clip.xy += dir * w * fade * 2.0 / VIEWPORT_SIZE * clip.w;
-	POSITION = clip;
+	// Behind what it goes round: on a plank or a leaf drawn from both sides, the line of the far side lay in
+	// the near side's own plane and came through it in black flecks.
+	POSITION = nearer(PROJECTION_MATRIX, clip, -0.0005);
 	// A line casts no shadow: in a shadow pass EVERY vertex of the hull collapses to one
 	// point, so each triangle is degenerate and the rasterizer drops it. Only a test that is
 	// the same for the whole draw may do this; a per-vertex one (the fade) would collapse

@@ -208,6 +208,8 @@ func _materials() -> void:
 	ground_mat = _cave_mat("cave_rock", pal)
 	ground_mat.set_shader_parameter(&"by_vertex", true)
 	gem_mat = _cave_mat("cave_gem", pal)
+	for m: ShaderMaterial in [rock_mat, ground_mat]:
+		m.set_shader_parameter(&"ahead_swatches", ToonStyler.PALETTES["m_pal"])
 	for m: ShaderMaterial in [rock_mat, gem_mat]:
 		m.next_pass = ToonStyler.make_outline(Color.WHITE, pal, 1.1, 60.0)
 		(m.next_pass as ShaderMaterial).set_shader_parameter(&"lens_gone", 5.5)

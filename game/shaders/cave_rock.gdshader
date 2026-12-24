@@ -5,11 +5,14 @@ render_mode cull_back, depth_draw_opaque, specular_disabled;
 #include "res://shaders/bounce.gdshaderinc"
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/cave_light.gdshaderinc"
+#include "res://shaders/ahead.gdshaderinc"
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
 uniform bool by_vertex = false;
 varying vec3 at;
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = nearer(PROJECTION_MATRIX, PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)),
+			IN_SHADOW_PASS ? 0.0 : place_in_line(UV));
 }
 // Flat slabs in the floor past the first room, as the timbered one has its patches: a hash each.
 vec2 slab(vec2 p) {

@@ -589,6 +589,26 @@ static func wear_outline(meshes: Array, on: bool, worn: Dictionary) -> void:
 			worn[key] = [mat, bare]
 
 
+## A MATERIAL'S PLACE IN LINE where two lie in one plane (shaders/ahead.gdshaderinc). The ground is last,
+## what is set into a wall is first, and the rest go by name, so two never share a place for long.
+const PALETTES := {"m_pal": Vector2(16, 8), "m_cloudpal": Vector2(16, 8)}
+const FLOOR_NAMES := ["grass", "ground", "dirt", "concrete", "sand", "floor", "carpet"]
+const FRONT_NAMES := ["window", "door", "sign", "lit_pane", "glass"]
+
+
+static func ahead_of(called: String) -> float:
+	var f := called.to_lower()
+	# (Times 7919: the kits number their materials, and one letter on is one place on.)
+	var part := float(f.hash() * 7919 % 997) / 997.0
+	for k: String in FRONT_NAMES:
+		if f.contains(k):
+			return 0.0008 + 0.0002 * part
+	for k: String in FLOOR_NAMES:
+		if f.contains(k):
+			return 0.0001 * part
+	return 0.0002 + 0.0005 * part
+
+
 static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TOON
@@ -606,6 +626,10 @@ static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMat
 		m.set_shader_parameter(&"band_softness", float(preset.band_softness))
 	if preset.has("cast_shadow"):
 		m.set_shader_parameter(&"cast_shadow", float(preset.cast_shadow))
+	if not preset.has("keeps_color"):
+		var pal: Vector2 = PALETTES.get(src.resource_name, Vector2.ZERO)
+		m.set_shader_parameter(&"ahead", ahead_of(src.resource_name))
+		m.set_shader_parameter(&"ahead_swatches", pal)
 	if src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		m.set_shader_parameter(&"alpha_scissor", src.alpha_scissor_threshold)
 	elif src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
