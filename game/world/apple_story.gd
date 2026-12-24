@@ -240,9 +240,10 @@ func on_ground(x: float, z: float, up := 0.0) -> Vector3:
 func arrived() -> void:
 	town.set("clock_at", FOUR_FIVE if flag("apple_duel") else fun.call("clock"))
 	town.set("hour", EVENING if flag("apple_done") else AFTERNOON if flag("apple_duel") else 0.0)
+	var gone := int(days.call("_var", "apple_left", -1))
 	for i in _folk.size():
 		_folk[i].erase("off")
-		if i == int(days.call("_goes")) and flag("apple_shine") and flag("apple_names"):
+		if i == gone:
 			_folk[i]["off"] = true
 		_awake(_folk[i].n, not _folk[i].has("off"))
 	falling.clear()
