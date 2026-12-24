@@ -23,6 +23,11 @@ const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Critters := preload("res://encounters/critters.gd")
 const CellistScript := preload("res://world/cellist.gd")
+const Sheet := preload("res://world/score_sheet.gd")
+const ChairSit := preload("res://world/chair_sit.gd")
+const OpenGround := preload("res://world/open_ground.gd")
+const CanonSpots := preload("res://encounters/canon_spots.gd")
+const WorldMarkerScript := preload("res://ui/world_marker.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -47,6 +52,13 @@ const HEN_COLORS: Array[Color] = [Color(0.95, 0.89, 0.79), Color(0.62, 0.34, 0.1
 const HEN_FROM: Array[Vector3] = [Vector3(5.5, 0, 10.0), Vector3(-6.0, 0, 6.5), Vector3(6.5, 0, 5.0)]
 const HEN_SIZE := 1.0
 const SEAT_UP := 0.54
+## A hen keeps this near the stage, this far off what stands about, and hops up from this near her chair.
+const HEN_ROAM := 14.0
+const HEN_ROOM := 0.35
+const HOP_FROM := 3.6
+## With nopony after them this long, one goes to her chair by herself; the next this much later.
+const HEN_WAITS := 40.0
+const HEN_NEXT := 15.0
 ## Everypony else's. The front row's last one, then two rows behind.
 const EMPTY: Array[Vector3] = [Vector3(2.4, 0, 5.5), Vector3(-0.6, 0, 7.0), Vector3(0.6, 0, 7.0), Vector3(-1.8, 0, 7.0), Vector3(1.8, 0, 7.0),
 	Vector3(0, 0, 8.5), Vector3(-1.2, 0, 8.5), Vector3(1.2, 0, 8.5), Vector3(-2.4, 0, 8.6), Vector3(2.4, 0, 8.6), Vector3(3.0, 0, 7.1), Vector3(-3.0, 0, 7.1)]
@@ -101,6 +113,12 @@ class Hen:
 	var wait := 0.0
 	var ran := 0.0
 	var squawk := 0.0
+	## Off to her chair by herself, and for how long.
+	var going := false
+	var went := 0.0
+	## The way round what is in front of her: +1 or -1 till she is clear of it.
+	var side := 0.0
+	var mark: MeshInstance3D
 
 
 var ranch: Node3D
@@ -110,6 +128,7 @@ var ground_fn: Callable
 var pay := Callable()
 var state := CLOSED
 var cellist: CellistScript
+var _you_sit: SkeletonModifier3D
 var pages: Dictionary = {}
 var hens: Array[Hen] = []
 ## The hens in their seats.
@@ -132,6 +151,11 @@ var _dip_t := 0.0
 var _greeted := false
 var _clapped := true
 var _todo := 0.0
+## Everything that was laid and seen, to tell if it still is; how many ticks in a row it was not.
+var _pieces: Array[Node3D] = []
+var _broken := 0
+var _idle := 0.0
+var _ball: PhysicsShapeQueryParameters3D
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -209,6 +233,30 @@ static func note_sent(story: Object, inst: Object) -> void:
 	if all.size() < EMPTY.size():
 		all.append(c)
 		story.call("set_var", "sent_looks", all)
+		# And all there is to know of how she looked, for a picture of her (world/mail_paper.gd).
+		var stock: Variant = inst.get("stock")
+		if stock is Dictionary and PonyLook.is_look_dict(stock):
+			var kept: Dictionary = (story.call("get_var", "sent_stock", {}) as Dictionary).duplicate()
+			var look: Dictionary = (stock as Dictionary).duplicate(true)
+			look.erase("mark_png")
+			kept["%s %s" % c] = look
+			story.call("set_var", "sent_stock", kept)
+
+
+## "coat mane": the whole look of everypony sent that the save has one of. A game from before they were
+## kept still has the first it placed and the latest that were homed.
+static func sent_records(story: Object) -> Dictionary:
+	var out := {}
+	var rows: Array = [story.call("get_var", "first_placed", {})]
+	rows.append_array(story.call("get_var", "homed", []))
+	for r: Variant in rows:
+		var inst: Variant = (r as Dictionary).get("inst") if r is Dictionary else null
+		var stock: Variant = (inst as Dictionary).get("stock") if inst is Dictionary else null
+		if stock is Dictionary and PonyLook.is_look_dict(stock):
+			var look := PonyLook.from_dict(stock)
+			out["%s %s" % [look.coat.to_html(false), look.mane.to_html(false)]] = stock
+	out.merge(story.call("get_var", "sent_stock", {}), true)
+	return out
 
 
 ## The colors of everypony sent, oldest first. A game from before they were kept has the named ones
@@ -230,6 +278,25 @@ static func sent_colors(story: Object, named: Array) -> Array:
 ## The ribbons there are.
 func ribbons() -> Array:
 	return sent_colors(_story(), _sent()).slice(0, EMPTY.size())
+
+
+## HER BOW FIRST (owner 2026-12-24: "old cutscene lost bow cutscene played randomly"). Nothing of this is there
+## till you have met her by the lake (encounters/scenes/octavia_hi.gd), or she is yours, or went to Sunny Acres.
+func known() -> bool:
+	if _flag(CanonSpots.flag(HER)) or sent_off():
+		return true
+	return ranch.has_method("_owned_named_ids") \
+		and (ranch.call("_owned_named_ids") as Array).any(func(id: Variant) -> bool: return StringName(str(id)) == HER)
+
+
+## A save from before that is in the middle of it goes on.
+func _begun() -> bool:
+	return _flag("rec_met") or got() != 0 or hen_bits() != 0 or done()
+
+
+## Her cello is out: she can not be anywhere else (actors/player/canon_scenes.gd asks).
+func cast_out() -> bool:
+	return state != CLOSED
 
 
 ## By daylight, and at dusk; once it is over, at dusk.
@@ -259,6 +326,10 @@ func tick(phase: int, day: int) -> void:
 		if _root != null:
 			_strike()
 		return
+	if not _begun() and not known():
+		if _root != null:
+			_strike()
+		return
 	_alone = sent_off()
 	var far := _flat(player.global_position, stage_at())
 	var want := "%s %s %d" % [done(), _alone, ribbons().size()]
@@ -266,15 +337,22 @@ func tick(phase: int, day: int) -> void:
 		_send_home()
 		_lay()
 		_laid = want
+	_mend()
 	# On your way here, or the night before: her body is put together ahead (she took 100 to 150 ms on the spot).
 	if state == CLOSED and not _alone and far < CAST_FROM + 30.0:
 		StageActor.at_hand(&"octavia")
 	if _open() and far < CAST_FROM:
-		if state == CLOSED:
+		# Never before her body is ready (the first morning, if you wake up beside it: 65 ms).
+		if state == CLOSED and (_alone or StageActor.may_stand(&"octavia")):
 			_call_cast()
 	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 34.0 or _phase == WorldStateScript.Phase.NIGHT and far > 20.0)):
 		_send_home()
-	_double(state != CLOSED and far < 45.0 and not _alone)
+	# Always there, every day it is open.
+	if state == READY and (cellist == null or not is_instance_valid(cellist)):
+		cellist = null
+		_send_home()
+		_call_cast()
+	_double(state != CLOSED and not _alone, far < 45.0)
 	_glow.visible = _phase == WorldStateScript.Phase.DUSK and state != CLOSED
 	_glow.light_energy = 1.6
 	if state != READY or not _open() or not _free():
@@ -390,9 +468,40 @@ func _lay() -> void:
 	var bows := ribbons()
 	for i in maxi(LEAST, bows.size()):
 		_chair(EMPTY[i], bows[i] if i < bows.size() else []).name = "Empty%d" % i
+	_pieces.clear()
+	for n: Node3D in _root.find_children("*", "Node3D", true, false):
+		if n.visible and n != _glow and not String(_root.get_path_to(n)).contains("Leaf"):
+			_pieces.append(n)
 	for i in 3:
 		if hen_in(i):
 			_seat_hen(i)
+	_broken = 0
+
+
+## Every piece there and seen, and a hen in each chair that has one.
+func whole() -> bool:
+	if _root == null or not is_instance_valid(_root) or not _root.is_inside_tree() or not _root.visible:
+		return false
+	for v: Variant in _pieces:
+		if not is_instance_valid(v) or not (v as Node3D).is_inside_tree() or not (v as Node3D).visible:
+			return false
+	for i in 3:
+		if hen_in(i) and not seated.any(func(h: Variant) -> bool: return is_instance_valid(h) and h.visible and h.name == StringName("Hen%d" % i)):
+			return false
+	return true
+
+
+## THE SET LOOKS AFTER ITSELF (owner 2026-12-24: "chicks still floating sitting but all other props gone").
+## Not in the middle of a scene, somepony's shots may have folded a chair away; else, three looks running.
+func _mend() -> void:
+	if Cinematic.is_playing() or whole():
+		_broken = 0
+		return
+	_broken += 1
+	if _broken < 3:
+		return
+	print("RECITAL_MEND the set was not whole: laid again")
+	_lay()
 
 
 ## A chair that looks at the stage. With her colors, her ribbon is on it.
@@ -419,12 +528,10 @@ func _leaves() -> void:
 			old.free()
 		if got() & (1 << i) == 0:
 			continue
-		var p := GameProps.make(&"score_page")
+		var p := Sheet.make(i)
 		st.add_child(p)
 		p.name = "Leaf%d" % i
-		p.scale = Vector3.ONE * 0.62
-		p.position = Vector3(-0.13 + 0.09 * i, 1.24 + 0.012 * i, 0.05 + 0.012 * i)
-		p.rotation = Vector3(-0.3, 0, 0.09 * sin(i * 2.2))
+		p.transform = Sheet.on_desk(i)
 
 
 func _hen(i: int) -> Node3D:
@@ -445,6 +552,9 @@ func _seat_hen(i: int) -> void:
 # --- the cast -------------------------------------------------------------------------------
 
 func _call_cast() -> void:
+	if not Cinematic.is_playing() and not whole():
+		_broken = 2
+		_mend()
 	state = READY
 	_call = 2.0
 	_song = 0.0
@@ -480,6 +590,12 @@ func _let_out() -> void:
 			p.node.global_position = p.at + Vector3(0, p.high, 0)
 			pages[i] = p
 	if all_pages() and hens.is_empty() and hens_in() < 3:
+		_idle = 0.0
+		# The day they were let out. From the next on they know their way (and in a save from before this).
+		var since := int(_story().call("get_var", "rec_hens_day", -1))
+		if since < 0:
+			since = _day if hen_bits() == 0 else _day - 1
+			_story().call("set_var", "rec_hens_day", since)
 		for i in 3:
 			if hen_in(i):
 				continue
@@ -490,6 +606,8 @@ func _let_out() -> void:
 			add_child(h.node)
 			h.node.global_position = h.home
 			h.node.rotation.y = i * 2.0
+			h.going = _day > since
+			h.mark = _hen_mark()
 			hens.append(h)
 
 
@@ -500,6 +618,8 @@ func _send_home() -> void:
 			p.node.queue_free()
 	pages.clear()
 	for h in hens:
+		if is_instance_valid(h.mark):
+			h.mark.queue_free()
 		if is_instance_valid(h.node) and h.node.get_parent() == self:
 			h.node.queue_free()
 	hens.clear()
@@ -514,24 +634,30 @@ func _send_home() -> void:
 	_double(false)
 
 
-## One of her: while she is on the stage, the one in your pen, on your line or at her spot is away.
-func _double(on: bool) -> void:
+## One of her: while she is on the stage, the one in your pen or on your line is away, if you are `near`; and
+## the one at her spot by the lake, however far.
+func _double(on: bool, near := true) -> void:
+	if on and not near:
+		for e: Array in _doubles.duplicate():
+			if is_instance_valid(e[0]) and not (e[0] as Node).has_meta(&"canon_id"):
+				StageActor.bring_back(e[0])
+				_doubles.erase(e)
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
 		var p := n as Pony
 		if p == null or p.get_data() == null or StringName(p.get_data().id) != HER or p.is_stock():
 			continue
+		if not near and not p.has_meta(&"canon_id"):
+			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- every frame ----------------------------------------------------------------------------
@@ -543,6 +669,8 @@ func _process(delta: float) -> void:
 	var out := not Cinematic.is_playing() or state == BUSY
 	if cellist != null and cellist.visible != out and state != BUSY:
 		cellist.visible = out
+	for h in hens:
+		_show_mark(h, not Cinematic.is_playing() and state == READY)
 	if Cinematic.is_playing() or state == CLOSED or state == BUSY:
 		return
 	if _dip_t > 0.0:
@@ -566,8 +694,9 @@ func _process(delta: float) -> void:
 		return
 	for p: Page in pages.values():
 		_ride(p, delta)
-	for h in hens:
+	for h in hens.duplicate():
 		_run_hen(h, delta)
+	_lonely(delta)
 	if state == READY and _free():
 		_next_up(delta)
 
@@ -694,7 +823,8 @@ func _notes(on: Node3D, n: int) -> void:
 
 # --- an audience ----------------------------------------------------------------------------
 
-## A hen potters about; near you, she runs, and more and more to the chairs.
+## A hen potters about; near you, she runs, and more and more to the chairs. Left alone long enough, she goes
+## there herself.
 func _run_hen(h: Hen, delta: float) -> void:
 	if h.node.get_parent() != self:
 		return
@@ -706,9 +836,12 @@ func _run_hen(h: Hen, delta: float) -> void:
 	h.squawk -= delta
 	var speed := 0.0
 	var dir := Vector3.ZERO
+	if (far < 6.0 or h.going) and _flat(at, seat) < HOP_FROM:
+		_hop_up(h, seat)
+		return
+	var to := ((seat - at) * Vector3(1, 0, 1)).normalized()
 	if far < 4.2:
 		h.ran += delta
-		var to := ((seat - at) * Vector3(1, 0, 1)).normalized()
 		var away := from_you.normalized() if far > 0.05 else to
 		dir = away + to * (0.75 + 0.12 * h.ran)
 		# You are between her and the chairs: round you.
@@ -721,44 +854,138 @@ func _run_hen(h: Hen, delta: float) -> void:
 		if h.squawk <= 0.0:
 			h.squawk = randf_range(1.2, 2.0)
 			_snd("cluck", at, -2.0, 8.0)
-		if _flat(at, seat) < 2.6:
-			_hop_up(h, seat)
-			return
+	elif h.going:
+		dir = to
+		speed = 1.7
 	else:
 		h.wait -= delta
 		if h.wait <= 0.0:
 			h.wait = randf_range(1.6, 3.4)
-			var c := h.home if _flat(at, stage_at()) > 16.0 else at
+			var c := h.home if _flat(at, h.home) > 5.0 and _flat(at, stage_at()) > HEN_ROAM - 1.5 else at
 			h.goal = _g(c.x + randf_range(-1.5, 1.5), c.z + randf_range(-1.5, 1.5))
-			if h.squawk <= 0.0 and randf() < 0.5:
-				h.squawk = 3.0
-				_snd("cluck", at, -10.0, 7.0)
 		if h.goal != Vector3.INF and _flat(at, h.goal) > 0.15:
 			dir = ((h.goal - at) * Vector3(1, 0, 1)).normalized()
 			speed = 0.7
+	# You can hear where she is, the last one most of all.
+	if h.squawk <= 0.0:
+		h.squawk = randf_range(2.2, 3.0) if hens.size() == 1 else randf_range(3.5, 5.5)
+		_snd("cluck", at, -3.0, 14.0)
+	if h.going:
+		h.went += delta
+		# Whatever is in her way: over it.
+		if h.went > 25.0:
+			_hop_up(h, seat)
+			return
 	if speed <= 0.0:
 		return
-	# Not through the stage.
-	var next := at + dir * speed * delta
-	if _flat(next, stage_at()) < 3.4:
-		var side := ((next - stage_at()) * Vector3(1, 0, 1)).normalized()
-		next = stage_at() + side * 3.4
+	var way := _way_round(h, at, dir)
+	if way == Vector3.ZERO:
+		return
+	var next := at + way * speed * delta
 	h.node.global_position = _g(next.x, next.z)
-	h.node.rotation.y = lerp_angle(h.node.rotation.y, atan2(-dir.x, -dir.z), clampf(delta * 10.0, 0.0, 1.0))
+	h.node.rotation.y = lerp_angle(h.node.rotation.y, atan2(-way.x, -way.z), clampf(delta * 10.0, 0.0, 1.0))
+
+
+## The way nearest to `dir` that she can go: along a wall, a pond or a fence and not through it. Zero if there
+## is none.
+func _way_round(h: Hen, at: Vector3, dir: Vector3) -> Vector3:
+	if _hen_may(at, at + dir * 0.45):
+		h.side = 0.0
+		return dir
+	var sides: Array = [1.0, -1.0] if h.side == 0.0 else [h.side, -h.side]
+	for s: float in sides:
+		for k in range(1, 8):
+			var d := dir.rotated(Vector3.UP, s * k * 0.39)
+			if _hen_may(at, at + d * 0.45):
+				h.side = s
+				return d
+	return Vector3.ZERO
+
+
+## May she step from `at` to `p`? Not through the stage, not far off, not into what is drawn there (OpenGround)
+## or what you have built since (the physics). One who is in the wrong place already may go where it is better.
+func _hen_may(at: Vector3, p: Vector3) -> bool:
+	var d := _flat(p, stage_at())
+	if d < 3.4 and d < _flat(at, stage_at()):
+		return false
+	if d > HEN_ROAM and d > _flat(at, stage_at()):
+		return false
+	var room := OpenGround.room(p.x, p.z)
+	if room < HEN_ROOM and room <= OpenGround.room(at.x, at.z):
+		return false
+	return not _in_something(p) or _in_something(at)
+
+
+func _in_something(p: Vector3) -> bool:
+	if _ball == null:
+		_ball = PhysicsShapeQueryParameters3D.new()
+		var s := SphereShape3D.new()
+		s.radius = 0.2
+		_ball.shape = s
+		_ball.collision_mask = LayersScript.PONY_BARRIER
+	_ball.transform = Transform3D(Basis.IDENTITY, _g(p.x, p.z, 0.4))
+	return not get_world_3d().direct_space_state.intersect_shape(_ball, 1).is_empty()
+
+
+## Nopony is after them: the one nearest her chair has had enough of waiting.
+func _lonely(delta: float) -> void:
+	if hens.is_empty() or state != READY:
+		return
+	for h in hens:
+		if h.ran > HEN_WAITS:
+			h.going = true
+		if h.going or _flat(h.node.global_position, player.global_position) < 4.2:
+			_idle = minf(_idle, HEN_WAITS - HEN_NEXT)
+			return
+	_idle += delta
+	if _idle < HEN_WAITS:
+		return
+	_idle = HEN_WAITS - HEN_NEXT
+	var best: Hen = null
+	for h in hens:
+		if best == null or _flat(h.node.global_position, _s(HEN_SEATS[h.i])) < _flat(best.node.global_position, _s(HEN_SEATS[best.i])):
+			best = h
+	best.going = true
+
+
+## Over a hen still to be found, to be seen from anywhere on the green.
+func _hen_mark() -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.6
+	q.mesh = quad
+	q.material_override = WorldMarkerScript.material(IconSet.texture("star", 128, false))
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(q)
+	q.top_level = true
+	return q
+
+
+func _show_mark(h: Hen, on: bool) -> void:
+	if not is_instance_valid(h.mark) or not is_instance_valid(h.node):
+		return
+	h.mark.visible = on
+	var at := h.node.global_position
+	var k := clampf(_flat(at, player.global_position) / 9.0, 1.0, 4.0)
+	h.mark.scale = Vector3.ONE * k
+	h.mark.global_position = at + Vector3(0, 0.8 + 0.3 * k + 0.06 * sin(Time.get_ticks_msec() * 0.004 + h.i), 0)
 
 
 func _hop_up(h: Hen, seat: Vector3) -> void:
 	var i := h.i
 	var n := h.node
 	hens.erase(h)
+	if is_instance_valid(h.mark):
+		h.mark.queue_free()
 	_story().call("set_var", "rec_hens", hen_bits() | (1 << i))
 	n.reparent(_root)
 	var from := n.global_position
 	var to := seat + Vector3(0, SEAT_UP, 0)
 	_snd("cluck", from, 0.0, 9.0)
 	var tw := n.create_tween()
+	var way := _flat(from, to)
 	tw.tween_method(func(k: float) -> void:
-		n.global_position = from.lerp(to, k) + Vector3(0, sin(PI * k) * 0.9, 0), 0.0, 1.0, 0.5)
+		n.global_position = from.lerp(to, k) + Vector3(0, sin(PI * k) * (0.7 + 0.12 * way), 0), 0.0, 1.0, 0.4 + 0.06 * way)
 	tw.tween_callback(func() -> void:
 		_twinkle(to + Vector3(0, 0.4, 0), 6, 0.5, Color(1.0, 0.9, 0.5))
 		n.create_tween().tween_property(n, "rotation:y", YAW, 0.35))
@@ -990,11 +1217,11 @@ func _recital() -> void:
 		_ring.queue_free()
 		_ring = null
 	var seat := _s(YOURS)
-	_stand_player(seat, stage_at(), SEAT_UP + 0.02)
+	_stand_player(seat, stage_at(), 0.0)
+	_sit_you()
 	var shots: Array = [
 		# You, and the rest of the front row.
-		{"from": _s(Vector3(2.2, 1.9, 10.6)), "to": _s(Vector3(1.8, 1.8, 9.8)), "look": _s(Vector3(-0.2, 1.3, 1.5)), "time": 3.4, "fov": 44.0,
-			"call": func() -> void: _sit_you()}]
+		{"from": _s(Vector3(2.2, 1.9, 10.6)), "to": _s(Vector3(1.8, 1.8, 9.8)), "look": _s(Vector3(-0.2, 1.3, 1.5)), "time": 3.4, "fov": 44.0}]
 	if not _alone:
 		shots.append(_face_shot(0.7, 2.7, 4.2, func() -> void:
 			cellist.her.express(&"deadpan_warm", 0.1)
@@ -1005,15 +1232,19 @@ func _recital() -> void:
 	_settle()
 
 
-## Down on your haunches, once the scene has stopped you.
+## Down on your chair, till it is over (2026-12-24: you stood on it).
 func _sit_you() -> void:
-	var a: AnimationPlayer = player.call("get_animation_player") if player.has_method("get_animation_player") else null
-	if a != null and a.has_animation(&"sit"):
-		a.speed_scale = 1.0
-		a.play(&"sit", 0.0)
+	_rise_you()
+	_you_sit = ChairSit.sit(player, SEAT_UP)
 
 
-## Thirty-five seconds of Bach.
+func _rise_you() -> void:
+	if _you_sit != null and is_instance_valid(_you_sit):
+		_you_sit.call("rise")
+	_you_sit = null
+
+
+## Thirty-five seconds of "Octavia's Overture".
 func _playing() -> Array:
 	# From behind the last of the ribbons.
 	var back := 10.9 if ribbons().size() > 4 else 9.4
@@ -1035,13 +1266,15 @@ func _playing() -> Array:
 				for i in seated.size():
 					_sway(seated[i], i)},
 		# Everypony else's chairs.
-		{"from": _s(Vector3(-2.7, 1.3, back)), "to": _s(Vector3(2.2, 1.35, back)), "look": _s(Vector3(-1.5, 1.05, 6.6)), "look_to": _s(Vector3(1.1, 1.05, 6.6)), "time": 7.6, "fov": 42.0, "ease": "linear"},
-		# What she sees.
-		{"from": _d(Vector3(0.95, 1.75, -1.0)), "to": _d(Vector3(0.75, 1.75, -0.7)), "look": _s(Vector3(-0.3, 0.9, 7.0)), "time": 5.8, "fov": 50.0, "ease": "linear"},
+		{"from": _s(Vector3(4.4, 1.3, back)), "to": _s(Vector3(1.9, 1.6, back)), "look": _s(Vector3(2.2, 1.05, 6.6)), "look_to": _s(Vector3(0.5, 1.25, 3.0)), "with_you": true, "time": 6.5, "fov": 42.0, "ease": "linear"},
+		# What she sees, as the beat drops (21.9 s in: 6 + 4.4 + 5 + 6.5).
+		{"from": _d(Vector3(1.3, 1.9, -1.3)), "to": _d(Vector3(1.15, 1.85, -1.0)), "look": _s(Vector3(-0.3, 0.9, 7.0)), "with_you": true, "time": 6.9, "fov": 50.0, "ease": "linear",
+			"call": func() -> void: cellist.bowing = 2.0},
 		{"from": _d(Vector3(0.2, 1.75, 4.2)), "to": _d(Vector3(-0.3, 1.85, 3.3)), "look": _d(Vector3(-0.02, 1.0 if _alone else 1.72, 0.0)), "time": 6.0, "fov": 38.0,
 			"call": func() -> void:
 				if not _alone:
-					cellist.create_tween().tween_property(cellist, "bowing", 0.35, 4.0).set_delay(0.8)}]
+					# The last chord, and she lets it ring.
+					cellist.create_tween().tween_property(cellist, "bowing", 0.3, 0.6).set_delay(4.0)}]
 
 
 ## The house comes down.
@@ -1065,6 +1298,8 @@ func _clapping() -> Array:
 				_after(0.5, func() -> void: _hall("applause", -3.0))
 				_after(1.3, func() -> void:
 					for h in seated:
+						if not is_instance_valid(h):
+							continue
 						var tw := h.create_tween()
 						tw.tween_property(h, "rotation:y", YAW + PI, 0.18))},
 		{"from": _s(Vector3(0.7, 1.7, 10.4)), "to": _s(Vector3(0.4, 1.8, 12.6)), "look": _wall(1.9), "time": 4.7, "fov": 44.0, "ease": "linear",
@@ -1093,6 +1328,7 @@ func _sway(h: Node3D, i: int) -> void:
 
 ## However it ended: laid out as it will be from now on, and you are up out of your chair.
 func _settle() -> void:
+	_rise_you()
 	_send_home()
 	_lay()
 	_laid = "%s %s %d" % [done(), _alone, ribbons().size()]

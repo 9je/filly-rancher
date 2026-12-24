@@ -1,7 +1,7 @@
 extends GutTest
 ## Tumble in the pony games (char_games/tumble_helper.gd; owner 2026-12-20): she walks up to
-## watch the show, sniffs at the target of a hunt after HINT_AFTER seconds, races in a race,
-## and follows you again when the game is over.
+## the edge of the game to watch, calls a hint from there after HINT_AFTER seconds, and follows you
+## again when it is over. She stays out of the way (owner, 2026-12-24).
 
 const Helper := preload("res://char_games/tumble_helper.gd")
 
@@ -63,42 +63,38 @@ func _helper(g: Object) -> Object:
 	return h
 
 
-func test_she_watches_beside_you_then_sniffs_out_the_target() -> void:
+func test_she_watches_from_the_edge_and_stays_there() -> void:
 	var g := StubGame.new()
 	g.player = _player
 	g.pony = _pony
 	var h = _helper(g)
 	h.show_started()
 	var watch: Vector3 = _tumble.last("walk")
-	assert_not_null(watch, "she walks up when the show starts")
-	assert_almost_eq(Vector2(watch.x, watch.z).distance_to(Vector2.ZERO), 3.3, 0.5,
-		"beside you, not on top of you or off at the pony")
+	assert_not_null(watch, "she comes to watch when the show starts")
+	assert_gt(watch.distance_to(_pony.global_position), 6.0, "outside the game")
+	assert_gt(watch.distance_to(_player.global_position), 4.0, "not on top of you")
+	var near := Geometry3D.get_closest_point_to_segment(watch, _player.global_position, _pony.global_position)
+	assert_gt(near.distance_to(watch), 4.0, "nor between you and the pony")
+	_tumble.global_position = watch
+	_tumble.calls.clear()
+	for i in 5:
+		_player.global_position += Vector3(3, 0, 0)
+		h.step(0.5)
+	assert_null(_tumble.last("walk"), "you move about: she does not")
 	g.target = Vector3(6, 0, 3)
-	_tumble.calls.clear()
-	h.step(Helper.HINT_AFTER - 0.5)
-	assert_null(_tumble.last("walk"), "no hint before HINT_AFTER: the player gets to look first")
-	h.step(1.0)
+	h.step(Helper.HINT_AFTER + 0.5)
 	var at: Vector3 = _tumble.last("walk")
-	assert_not_null(at, "after HINT_AFTER she goes to it")
-	assert_lt(at.distance_to(g.target), 1.5, "she stands at the target (%s)" % str(at))
-	assert_gt(at.distance_to(g.target), 0.5, "...just short of it, pointing, not standing on it")
-	g.target = Vector3.INF
-	_tumble.calls.clear()
-	h.step(30.0)
-	assert_null(_tumble.last("walk"), "found: no more hints")
+	assert_lt(at.distance_to(watch), 1.0, "a hint is a turn and a call from where she is")
 
 
-func test_in_a_race_she_runs_for_the_finish() -> void:
+func test_she_does_not_run_the_races() -> void:
 	var g := StubRace.new()
 	g.player = _player
 	g.pony = _pony
 	g.race = Vector3(0, 0, -30)
-	var h = _helper(g)
-	h.step(0.1)
-	assert_null(_tumble.last("walk"), "not before the race is on")
 	g.running = true
-	h.step(0.1)
-	assert_eq(_tumble.last("walk"), g.race, "off she goes for the arch")
+	_helper(g).step(0.1)
+	assert_null(_tumble.last("walk"))
 
 
 func test_after_the_game_she_follows_you_again() -> void:

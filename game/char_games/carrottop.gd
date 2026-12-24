@@ -47,6 +47,10 @@ var yank := false
 var turn_t := 0.0
 var slack_len := 1.25
 var yank_len := 1.0
+## Before they pull, ears come up out of the hole and the vine hums: that is when to stop (2026-12-24: they were up and
+## pulling in the one frame, and the time to let go was shorter than anybody takes to see it).
+const EARS := 0.45
+var ears := false
 var haul := 0.34
 var grace := 0.4
 const BIG := 4.6
@@ -205,7 +209,7 @@ func bot(want_win: bool) -> Dictionary:
 	if big != &"":
 		if big == &"tug":
 			# Back while they rest; planted while they pull (the wrong one never lets up).
-			var pull := not yank and turn_t > 0.12 if want_win else true
+			var pull := not yank and not ears and turn_t > 0.12 if want_win else true
 			return {"to": player.global_position + big_way * 3.0 if pull else Vector3.INF, "eyes": big_at}
 		var by := big_at + big_way * NEAR
 		return {"to": by if flat(player.global_position, by) > 0.4 else Vector3.INF, "act": big == &"free" and can_act(), "eyes": big_at}
@@ -218,7 +222,7 @@ func bot(want_win: bool) -> Dictionary:
 	if i < 0:
 		return {}
 	var at := spots[i] + toward * 0.8
-	var there := flat(player.global_position, at) < 0.35
+	var there := flat(player.global_position, at) < 0.7
 	var press := false
 	if there and phase == &"play" and can_act():
 		if cur < 0:
@@ -275,7 +279,7 @@ func _big(delta: float) -> void:
 				jolt(0.08)
 			if k >= 1.0:
 				big = &"free"
-				say("Something's got the other end.")
+				say("It's stuck! Grab the leaves!")
 				show_mood(&"oh", 2.5)
 		&"free":
 			_place_big(out, 0.02)
@@ -311,12 +315,12 @@ func _place_big(k: float, shake: float) -> void:
 
 
 ## The bunnies round the hole: down it, or up to their chests in it and glaring at you.
-func _heads(delta: float, up: bool) -> void:
+func _heads(delta: float, up: bool, peek := false) -> void:
 	for i in bunnies.size():
 		var a := TAU * (i + 0.5) / bunnies.size()
 		var w := big_way.rotated(Vector3.UP, a)
 		var b := bunnies[i]
-		var y := move_toward(b.global_position.y - big_at.y, 0.05 if up else -1.1, delta * 9.0) if b.has_meta(&"in") else -1.1
+		var y := move_toward(b.global_position.y - big_at.y, 0.05 if up else (-0.55 if peek else -1.1), delta * 9.0) if b.has_meta(&"in") else -1.1
 		b.set_meta(&"in", true)
 		b.global_position = big_at + w * 1.6 + Vector3(0, y + (0.05 * absf(sin(t * 16.0 + i)) if up else 0.0), 0)
 		var to := (player.global_position - b.global_position) * Vector3(1, 0, 1)
@@ -324,13 +328,27 @@ func _heads(delta: float, up: bool) -> void:
 			b.look_at(b.global_position + to, Vector3.UP)
 
 
+## SHE CALLS THE TUG (owner, 2026-12-24: "that mini game wasn't explained"): when to back up and when to stand
+## still, for the first turns, and again after the vine snaps.
+const COACHED := 5
+var _coached := 0
+
+
+func _coach(words: String) -> void:
+	if _coached < COACHED:
+		_coached += 1
+		say(words)
+
+
 func _take_vine() -> void:
 	big = &"tug"
 	big_t = 0.0
 	yank = false
+	ears = false
 	turn_t = 0.0
 	vine.visible = true
 	sound(&"forage_pick", big_at)
+	_coach("Back up! Pull!")
 
 
 func _tug_big(delta: float) -> void:
@@ -344,6 +362,7 @@ func _tug_big(delta: float) -> void:
 		if turn_t > yank_len:
 			yank = false
 			turn_t = 0.0
+			_coach("Now! Back up!")
 	else:
 		if pull > 0.25:
 			out += haul * pull * delta
@@ -352,14 +371,20 @@ func _tug_big(delta: float) -> void:
 		if out >= 1.0:
 			_big_out()
 			return
-		if turn_t > slack_len and out > 0.08:
+		if turn_t > slack_len and out > 0.08 and not ears:
+			ears = true
+			turn_t = slack_len
+			scene_cue(&"pop_up", -5.0, 1.4)
+			_coach("Ears! Stand still!")
+		if ears and turn_t > slack_len + EARS:
+			ears = false
 			yank = true
 			turn_t = 0.0
 			slack_len = clampf(slack_len * randf_range(0.8, 1.2), 0.8, 1.6)
 			sound(&"scoop_pop", big_at)
 			jolt(0.08)
-	_heads(delta, yank)
-	_place_big(out, 0.05 if yank else 0.015)
+	_heads(delta, yank, ears)
+	_place_big(out, 0.05 if yank else (0.03 if ears else 0.015))
 	ride(on_ground(big_at + big_way * lerpf(NEAR, FAR, out)))
 	var r := _find_rig()
 	if r != null and r.has_method("frame_point"):
@@ -378,11 +403,11 @@ func _draw_vine() -> void:
 	var w := b - a
 	if w.length() < 0.2:
 		return
-	var thick := 1.0 if yank else 1.6
+	var thick := 1.0 if yank else (1.3 if ears else 1.6)
 	a += Vector3(0, 0.05 * sin(t * 60.0), 0) if yank else Vector3.ZERO
 	vine.global_position = a
 	vine.global_basis = Basis.looking_at(-w.normalized(), Vector3.UP) * Basis.from_scale(Vector3(thick, thick, w.length()))
-	tint(vine, Color(1.0, 0.3, 0.2) if yank else LEAF, 0.5 if yank else 0.0)
+	tint(vine, Color(1.0, 0.3, 0.2) if yank else (Color(1.0, 0.72, 0.2) if ears else LEAF), 0.5 if yank else (0.35 if ears else 0.0))
 
 
 func _let_go() -> void:
@@ -396,6 +421,8 @@ func _let_go() -> void:
 func _snap() -> void:
 	out = maxf(0.0, out - 0.3)
 	_let_go()
+	_coached = 0
+	say("Grab it again!")
 	scene_cue(&"rump_thud", -4.0)
 	burst(player.global_position + Vector3(0, 0.8, 0), LEAF, 8, 0.1)
 	if player.has_method("stumble"):

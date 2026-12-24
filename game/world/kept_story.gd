@@ -33,6 +33,8 @@ var _doubles: Array = []
 var _lead: Marker3D
 var _cues: Node3D
 var _t := 0.0
+## The day its first words were said ("Applejack's story: day 1 of 3").
+var _told_on := -1
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -112,8 +114,25 @@ static func turn(phase: int, at: int, day: int, done: int, of: int, last_day: in
 	return phase == at and done < of and day > last_day and not steward
 
 
+## Days she has lived with you before her story may begin: winning her is over, and something else comes between
+## (owner 2026-12-24: "we already got her and it's quests again").
+const SETTLES := 2
+
+
+func settled() -> bool:
+	if n > 0 or int(_var(KEY + "_n", 0)) > 0:
+		return true
+	if not penned():
+		return false
+	var since := int(_var(KEY + "_since", -1))
+	if since < 0:
+		_put_var(KEY + "_since", _day)
+		return false
+	return _day - since >= SETTLES
+
+
 func due() -> bool:
-	return _story() != null and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
+	return _story() != null and not StageActor.out_there(get_tree(), HER) and settled() and turn(_phase, hour, _day, int(_var(KEY + "_n", 0)), days, int(_var(KEY + "_day", -1)), String(_var("reveal_route", "")) == "steward") and _may() and penned() and Turns.may(_story(), KEY, _day)
 
 
 func tick(phase: int, day: int) -> void:
@@ -129,6 +148,9 @@ func tick(phase: int, day: int) -> void:
 	var far := _far(_g(place()))
 	if state == BUSY:
 		return
+	if state == PLAY and _told_on != _day:
+		_told_on = _day
+		_open_words()
 	if state == PLAY:
 		if phase > hour + 1 or far > 45.0:
 			strike()
@@ -172,16 +194,14 @@ func _away() -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 func strike() -> void:
 	for e: Array in _doubles:
 		if is_instance_valid(e[0]):
-			(e[0] as Node3D).visible = e[1]
-			(e[0] as Node3D).process_mode = e[2]
+			StageActor.bring_back(e[0])
 	_doubles = []
 	_struck()
 	her = null
@@ -191,12 +211,32 @@ func strike() -> void:
 	state = OFF
 
 
+## Whose story it is and how far along: it is hers, told a day at a time, and not one more game of yours
+## (playtest 2026-12-24: the pigs "felt random").
+func _open_words() -> void:
+	_say_now("%s's side story: day %d of %d" % [_her_name(), n + 1, days])
+
+
+## Ahead of whatever news is queued.
+func _say_now(text: String) -> void:
+	var hud := ranch.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("toast_now"):
+		hud.call("toast_now", text)
+
+
+func _her_name() -> String:
+	var d := load("res://data/ponies/%s.tres" % HER) as PonyData
+	return d.display_name if d != null else String(HER).capitalize()
+
+
 ## Today's is done: written down first, whatever comes after.
 func _done() -> void:
 	_put_var(KEY + "_n", n + 1)
 	_put_var(KEY + "_day", _day)
 	if n + 1 >= days:
 		_flag(KEY + "_done")
+	else:
+		ranch.call("_toast", "%s's story: more tomorrow" % _her_name())
 	state = AFTER
 
 

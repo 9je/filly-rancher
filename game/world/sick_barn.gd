@@ -290,7 +290,7 @@ func _clear() -> void:
 
 func _she_comes(body: Node3D) -> void:
 	_body = body
-	body.visible = false
+	StageActor.put_away(body)
 	her = StageActor.spawn(_set, HER, _b(HER_AT))
 	her.face(_b(Vector3(1.8, FLOOR, 5.0)))
 	her.clip(&"idle")
@@ -315,7 +315,7 @@ func _she_goes() -> void:
 		pet.queue_free()
 		pet = null
 	if _body != null and is_instance_valid(_body):
-		_body.visible = true
+		StageActor.bring_back(_body)
 	_body = null
 	if state == WAITS:
 		state = OFF

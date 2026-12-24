@@ -60,7 +60,7 @@ func _setup() -> void:
 	var side := cart_way.cross(Vector3.UP)
 	model(&"nurse_cart", c, 1.25, cart_way)
 	for k in 3:
-		var at := c + side * (float(k) - 1.0) * 0.95 + Vector3(0, [1.12, 1.17, 0.95][k], 0)
+		var at := c + side * (float(k) - 1.0) * 1.05 + Vector3(0, [1.12, 1.17, 0.95][k], 0)
 		items.append(model(ITEMS[k], at, 1.6, cart_way))
 		homes.append(at)
 	pony_to(_her_post(), 5.0)
@@ -216,6 +216,13 @@ func step(delta: float, _dist: float) -> void:
 	var w := _worst()
 	if not w.is_empty() and not pony.call("is_dashing"):
 		pony_face(w.at)
+	# The one you would take stands up out of the cart (three in a row, and no telling which you had).
+	var near := _near_item() if cool <= 0.0 else -1
+	for k in items.size():
+		var big := 1.6 * (1.4 if k == near else 1.0)
+		items[k].scale = items[k].scale.lerp(Vector3.ONE * big, 1.0 - exp(-14.0 * delta))
+		if k != held:
+			items[k].global_position = homes[k] + Vector3(0, 0.22 + 0.05 * sin(t * 7.0) if k == near else 0.0, 0)
 	if held >= 0:
 		items[held].global_position = player.global_position + Vector3(0, BACK + 0.12, 0)
 		for p: Dictionary in open:
@@ -280,8 +287,8 @@ func can_act() -> bool:
 
 
 func act() -> void:
-	# (Taking another puts the first one back.)
-	cool = 0.25
+	# (Taking another puts the first one back. Not on the same press, nor on the one after it by mistake.)
+	cool = 0.8
 	var k := _near_item()
 	_put_back()
 	held = k

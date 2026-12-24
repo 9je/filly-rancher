@@ -396,6 +396,8 @@ func open(look: PlayerLook) -> void:
 	_stage_view(true)
 	_look = look if look != null else PlayerLookScript.default_look()
 	_open = true
+	_cards_wait = 0.0
+	_repaint = false
 	visible = true
 	_backdrop_only = false
 	if _layout != null:
@@ -452,7 +454,11 @@ func _fit_name() -> void:
 	var wide: float = MenuStyleScript.title_font().get_string_size(_name_box.text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if wide > room:
-		px = maxi(14, floori(float(px) * room / wide))
+		px = maxi(12, floori(float(px) * room / wide))
+		# Small letters round up to whole pixels, so the sum can come out a little wide: measure it.
+		while px > 10 and MenuStyleScript.title_font().get_string_size(_name_box.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+			px -= 1
 	_name_box.add_theme_font_size_override(&"font_size", px)
 
 
@@ -852,9 +858,13 @@ func set_ink(index: int) -> void:
 func confirm() -> bool:
 	if not _open:
 		return false
+	if _popover != null:
+		_popover.close()  # a hex code still being typed counts
 	_sync_mark()
 	set_name_text(_name_box.text)
 	_open = false
+	_cards_wait = 0.0
+	_repaint = false
 	visible = false
 	_backdrop_only = false
 	_stage_view(false)
@@ -888,6 +898,8 @@ func step() -> int:
 ## a canvas, six inks, six stamps, four brushes and four buttons on one column, and the owner
 ## read that as cheap. Meeting the pony is one job; drawing her mark is another.
 func set_step(value: int) -> void:
+	if _cards_wait > 0.0:
+		_settle_cards()
 	_step = clampi(value, Step.LOOK, Step.STYLE)
 	_lock_panel_width()
 	_show_step_nodes(_step)
@@ -1648,6 +1660,7 @@ func _process(delta: float) -> void:
 	if not _open or _turntable == null:
 		return
 	_settle_react(delta)
+	_settle_color(delta)
 	if _drag_rest > 0.0:
 		_drag_rest -= delta
 		return
@@ -2183,6 +2196,8 @@ func _add_pots() -> void:
 		_popover.changed.connect(_on_custom_colour)
 		_popover.closed.connect(func() -> void:
 			_popover_slot = &""
+			if _cards_wait > 0.0:
+				_settle_cards()
 			react())
 	_refresh_pots()
 
@@ -2211,11 +2226,37 @@ func open_colour_picker(slot: StringName) -> void:
 ## Pick `colour` for `slot` as the picker does (also what tests call).
 func set_custom_colour(slot: StringName, colour: Color) -> void:
 	_look.set_custom(slot, colour)
-	if slot == &"coat" or slot == &"mane":
-		_retint_mane_style_grid()
-	elif slot == &"tail":
-		_retint_parts()
-	_restyle()
+	if slot in [&"coat", &"mane", &"tail"]:
+		_cards_wait = CARDS_REST
+	_repaint = true
+	_refresh_pots()
+
+
+## A COLOR BEING DRAGGED (owner, 2026-12-24: "laggy"). The picker calls several times a frame, and each call
+## painted her again and every mane and tail card with her, 0.6 s a time. Now she is painted once a frame, and
+## the cards when the color has been left alone this long.
+const CARDS_REST := 0.25
+var _cards_wait := 0.0
+var _repaint := false
+## Times a dragged color has painted her, for the tests.
+var _repaints := 0
+
+
+func _settle_color(delta: float) -> void:
+	if _repaint:
+		_repaint = false
+		_repaints += 1
+		_restyle()
+	if _cards_wait > 0.0:
+		_cards_wait -= delta
+		if _cards_wait <= 0.0:
+			_settle_cards()
+
+
+## The cards in her color now, not in a moment: the picker is shut or the step is changing.
+func _settle_cards() -> void:
+	_cards_wait = 0.0
+	_retint_mane_style_grid()
 	_refresh_swatches()
 
 

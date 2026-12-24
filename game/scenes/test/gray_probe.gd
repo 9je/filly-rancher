@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE VALLEY GOING GRAY (world/gray_valley.gd): the same three views at four stages.
 ##   -- --out=<abs>   GRP_DONE
-const VIEWS := {"her": [Vector3.ZERO, Vector3.ZERO], "home": [Vector3(-58, 9, 26), Vector3(-90, 3, 0)], "town": [Vector3(-10, 14, 40), Vector3(-10, 3, -10)], "far": [Vector3(-70, 26, 70), Vector3(20, 6, -40)]}
+const VIEWS := {"her": [Vector3.ZERO, Vector3.ZERO], "home": [Vector3(-58, 9, 26), Vector3(-90, 3, 0)], "town": [Vector3(-10, 14, 40), Vector3(-10, 3, -10)], "lawn": [Vector3(-70, 5, 26), Vector3(-84, 2, 12)], "far": [Vector3(-70, 26, 70), Vector3(20, 6, -40)]}
 
 
 func _initialize() -> void:
@@ -43,6 +43,21 @@ func _run() -> void:
 			img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 			img.save_jpg(out.path_join("%02d_%s.jpg" % [n, id]), 0.9)
 		print("GRP %d gone=%.2f fps=%d" % [n, g.get("shown"), Engine.get_frames_per_second()])
+	# The going itself, from the town and from far.
+	story.call("set_var", "gray_sent", 2)
+	g.call("_show", g.call("want"))
+	story.call("set_var", "gray_sent", 5)
+	var a0: float = g.get("shown")
+	var a1: float = g.call("want")
+	for step in 7:
+		g.call("_show", lerpf(a0, a1, step / 6.0))
+		for id: String in ["town", "far"]:
+			cam.look_at_from_position(VIEWS[id][0], VIEWS[id][1])
+			for i in 8:
+				await process_frame
+			var img := root.get_texture().get_image()
+			img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
+			img.save_jpg(out.path_join("go_%s_%d.jpg" % [id, step]), 0.9)
 	_who(ranch)
 	print("GRP_DONE")
 	quit()

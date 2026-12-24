@@ -1,0 +1,59 @@
+# Stored lists freed_check.py leaves alone, looked at one by one (2026-12-24). Add a line only after
+# finding every place that can free what is in the list. <file under game/> <variable>
+
+# Plain data, not nodes
+systems/request_board.gd _requests
+systems/story.gd mail
+
+# Freed entries are taken out on the line above the loop
+systems/body_space.gd _members
+
+# Placed in ranch.tscn or built once at boot, and never freed
+world/ranch.gd _region_fence_cache
+
+# Its own children: built by this file, freed only with it or with the list emptied in the same breath
+actors/pony/pony_acting.gd _meshes
+char_games/cheerilee.gd pupils
+char_games/cocopommel.gd streaks
+char_games/mane_allgood.gd bushes
+char_games/nightlight.gd hung
+char_games/starlightglimmer.gd cues
+char_games/sweetiebelle.gd birds
+char_games/twilight.gd lines
+char_games/vinylscratch.gd cones
+char_games/vinylscratch.gd decks
+encounters/mailbag.gd flaps
+systems/sound.gd _bed_voices
+systems/sound.gd _pool_2d
+systems/sound.gd _pool_3d
+ui/compass.gd _icons
+ui/slots_menu.gd _reels
+ui/swatch_grid.gd _cells
+ui/talk_box.gd _buttons
+world/apple_story.gd _splats
+world/cloud_shift.gd _ticks
+world/factory_run.gd _patrols
+world/heist_board.gd _jobs
+world/job_hole.gd _seep
+world/last_night.gd _pals
+world/late_cart.gd _wheels
+world/night_heist.gd _sleepers
+world/night_lights.gd _bulb_nodes
+world/night_lights.gd _lamps
+world/night_lights.gd _street_halos
+world/night_lights.gd _street_lights
+world/night_vent.gd queue
+world/rainbow_factory.gd _far_jars
+world/rainbow_factory.gd _near_jars
+world/sick_barn.gd _kin
+world/sight_invited.gd _cannons
+world/snow_day.gd _falls
+world/strays.gd _birds
+world/strays.gd homed
+world/strip.gd _lights
+world/trixie_show.gd _rings
+world/vanishing_cabinet.gd _jars
+world/vanishing_cabinet.gd _lights
+world/canterlot.gd _team
+world/canterlot.gd _wheels
+world/gala_crowd.gd who

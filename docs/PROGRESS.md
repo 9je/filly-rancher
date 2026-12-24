@@ -356,3 +356,27 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Fixed: Angel missing at the Everfree bridge left that story stuck if she found the tunnel without him.
 - The arch at the beach does not trap her (scenes/test/arch_lanes_probe.gd); the old "stuck" was the bot. Cloudsdale's geyser is still only assumed to be the bot.
 - Update proven: the exported v0.1.3 Linux build took 0.1.4 from a local server and restarted into it. Its restart drops --headless and opens a real window: kill it after a test.
+
+## 2026-12-23 22:15 -- v0.1.5 (the new-day hitch)
+- Three causes, all measured. (1) About 30 story ticks ran in one frame of `_v1_tick`: they now take turns, 3 ms a drawn frame (`_story_turns`). (2) Materials only one or two story sets use (the tunnel's inside, the letters) had their shaders compiled the dawn they first stood up: shader_warmup.gd `_odd_ones` draws them behind the loading screen. (3) Octavia and Derpy were built on the spot if you were beside their stage on its first morning: they are waited for (`StageActor.may_stand`).
+- place_hitch.gd `--place=apple`, the day change: 200 ms on v0.1.4's code, then no frame over 45 ms. phase_lag.gd `--part=dawns` (new: the dawns of days 3 to 8 lived through; `--short` for three): worst dawn frame of days 4 and 5 was 75 and 78 ms, then 31.
+- Left: one frame of about 30 ms at each dawn (the gray pony is rebuilt, the depot's sign changes). Not measured: a slower PC.
+- A new StandardMaterial3D look in a story belongs in `_odd_ones` too.
+- Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.
+
+## 2026-12-24 05:00 -- v0.1.7 being gathered (the owner's live playtest on 0.1.6)
+- Every note of the night is in the code; the calls are the 2026-12-24 lines of DECISIONS.md. Rule for all "too hard" notes: clearer and less jank, never easier.
+- Games made over: Bon Bon, Fluttershy, Octavia, Maud (fetch with Boulder), Trixie's view. 43 games won by the harness after the shared camera change. No human has played them.
+- The object limit (65536 -> 262144 instance uniforms) was Spike's "floating eyes". Trixie's missing body was her show's camera inside the parked train.
+- Not checked: new sounds by ear, mouse and gamepad in the caves, the last pane's scene, the full Trixie show, the catch card's cost on the owner's PC, Windows closing the old window on an update.
+- A render that dies at boot with "Wayland client error code 32" is the headless screen dropping out, not the game (scratchpad/crash_*.out keeps such logs now).
+- Next after 0.1.7: docs/AREA_DEPTH.md, Everfree first; unload areas when left; the gala (wt-gala).
+
+## 2026-12-24 08:15 -- the long session, RESUME HERE (checklist: docs/OVERNIGHT_2026-12-24.md)
+- v0.1.7 is out. Everything since is local on core-loop, for v0.1.8. Not in players' hands yet: say so.
+- THE CRASH ON THE SOUND THREAD is found: a Godot 4.7.2 bug (godotengine/godot#124217). systems/audio_safety.gd takes the audio lock once a frame. Under gdb with the mixer slowed, the real ranch died 6 of 6 without it, 0 of 6 with it. Whether it is the crash the players had is not known; not tested on Windows.
+- Merged: story (one new thing a day, Tumble goes, gentler Collectors), feel (43 pony games played like a person), stage (scenes staged and alive), evil (six improvements on the Steward's route), ground (scans and fixes so far), depth_forest, depth_apple. Helpers still at work on their branches: stage, feel, evil, ground, depth_apple, depth_forest, depth_caves, depth_beach, crash (the crash while closing).
+- Mine: Neighbors (saved_homes.gd, seen), the odd things (odd_things.gd, seen), Cloudsdale's vat (cloud_vat.gd, played headless, not seen), the sheet asks every morning from nine days after you sat down, neighbors visit after the good ending (not seen).
+- The objective card is hidden in play (owner 2026-12-18). Steps are said once a day as toasts (ranch.gd `_say_step`).
+- Several probes in one turn of the GPU queue: scratchpad/mine/wrap.sh with GPU_WRAP and MINE="name:probe:fps:args|...".
+- Memory of the far places: scenes/test/places_mem.gd. 40 to 70 MB of RAM each headless; video memory not measured yet. Freeing one and letting ranch.gd build it again works headless.

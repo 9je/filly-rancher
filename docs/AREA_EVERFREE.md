@@ -15,4 +15,6 @@ Owner: "All areas should be built out to be interesting and have some sort of st
 
 **The story point.** She did not get scared and run. She counted the tags. Never said out loud. She will not come home with you unless you promise; what you do with her after that is the game.
 
+**Who the wolves are for** (2026-12-24, docs/AREA_DEPTH.md 1). Not you. The camp after the bog and the bridge say so, in that order; the bridge is no longer a chase.
+
 **After.** Fluttershy can be asked to live on the ranch. The wood stays open: rare ponies at night, wild food found nowhere else, the castle as a place to come back to.

@@ -30,9 +30,9 @@ var _demo := 0
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 44.0
 	show_seconds = 4.6
-	need = by_tier(NEED, 6, 7)
+	need = by_tier(NEED + 1, 8, 10)
 	fall = by_tier(2.6, 2.25, 1.95)
 
 
@@ -209,7 +209,14 @@ func step(delta: float, _dist: float) -> void:
 		next_t = 1.1
 		wave += 1
 		var at := _spot(player.global_position, 3.4, 5.6)
-		_throw(at, true, fall * (1.3 if eased else 1.0))
+		var secs := fall * (1.3 if eased else 1.0)
+		# Two in the air can both be had: the second is down a short run from the first, and that much after it
+		# (2026-12-24: they came down at once on opposite sides, and one of them was lost whatever you did).
+		for d: Dictionary in drops:
+			if d.letter:
+				at = _spot(d.land, 2.6, 4.2)
+				secs = maxf(secs, float(d.fall) - float(d.t) + flat(at, d.land) / 5.2 + 0.5)
+		_throw(at, true, secs)
 		# And what else: first where you stand, then in your way as well.
 		if wave >= 2 and not eased:
 			_throw(player.global_position, false, fall * 0.72)

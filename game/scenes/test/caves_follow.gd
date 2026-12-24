@@ -2,6 +2,8 @@ extends SceneTree
 ## THROUGH THE CAVES BY THE CONTROLS (world/crystal_caves.gd): from the ranch behind Spike, or with
 ## --mouth from the mine, to Marble. The stick, E and the lens; nothing is set for her.
 ## --gone: Maud was sent away.
+## --leave=4,9: before those steps she goes out to the valley by the tunnel's mouth and walks in again.
+## --gate: at the heart and at the first pane she shines at the shut gate first, as anypony would.
 ##   -- --out=<abs> [--mouth] [--from=<steps>] [--until=<steps>] [--every=<s>] [--slow] [--gone]   CVF_DONE
 var ranch: Node
 var player: CharacterBody3D
@@ -21,7 +23,7 @@ var was_busy := false
 var low := false
 const LEGS: Array = [[[0, 8], [-3.0, 11.0]], [[1.2, 16], [3.4, 20.2]], [[1.5, 25], [0, 29], [0, 33], [1, 38], [2.0, 44.6]],
 	[[0.8, 46.6], [2.3, 49.6], [0.6, 60.4], [-0.6, 62.0]], [[2.2, 64.2], [2.7, 67.2], [8.9, 73.9], [9.1, 78], [2.6, 84.8], [1.2, 86.0]], [[1.9, 88], [0, 92], [0, 100], [-2.6, 105.4]],
-	[[-1, 111], [0.5, 114.6]], [[-1.2, 118.5], [-3.4, 121.3]], [[0, 126], [0, 136], [0.4, 141.2]], [[-2.8, 144], [-5, 148], [-13.4, 151.2]], [[-7, 151], [6, 151], [14.2, 155.2]], [[15.5, 160], [14.5, 169], [10.6, 175.2]]]
+	[[-1, 111], [0.5, 114.6]], [[-1.2, 118.5], [-3.4, 121.3]], [[0, 126], [0, 136], [0.4, 142.4]], [[-2.8, 144], [-5, 148], [-13.4, 151.2]], [[-7, 151], [6, 151], [14.2, 155.2]], [[15.5, 160], [14.5, 169], [10.6, 175.2]]]
 
 
 func _initialize() -> void:
@@ -125,9 +127,15 @@ func _run() -> void:
 			await _walk(a + Vector3(q.y, 0, -q.x), true)
 	print("CVF in=%s at %.0f s, built=%s" % [caves.get("inside"), _t(), caves.get("_built")])
 	var n := (light.STEPS as Array).size()
+	var leave := PackedStringArray()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--leave="):
+			leave = a.substr(8).split(",")
 	for s in range(int(light.get("_step")), mini(n, until)):
 		var began := _t()
 		var src: int = light.STEPS[s][2]
+		if str(s) in leave:
+			await _out_and_in(s)
 		if s < LEGS.size():
 			if from > 0 and s == from:
 				player.global_position = caves.call("at", light.GEMS[src].x if src != 6 else 2.0, light.GEMS[src].y - 2.6, 0.3)
@@ -142,6 +150,8 @@ func _run() -> void:
 			src = _who_sees(s)
 			if src >= 0:
 				await _round(light.GEMS[src])
+		if OS.get_cmdline_user_args().has("--gate") and s in [11, 12]:
+			await _at_the_gate(s)
 		await _lean(s, src)
 		await create_timer(0.7).timeout
 		await _scene("after %d" % s)
@@ -188,6 +198,37 @@ func _run() -> void:
 	quit()
 
 
+## Out of the caves and in again on foot, and back to where she was by the open way.
+func _out_and_in(s: int) -> void:
+	var was: Vector3 = caves.call("local", player.global_position)
+	caves.call("step_in", false)
+	ranch.call("_place_player", tale.call("_out", 0.0, -5.0, 0.3), -PI * 0.5)
+	await create_timer(1.0).timeout
+	for q: Vector2 in caves.TUNNEL:
+		if q.y > 1.0:
+			var a: Vector3 = caves.MOUTH + (caves.AWAY if player.global_position.x > 500.0 else Vector3.ZERO)
+			await _walk(a + Vector3(q.y, 0, -q.x), true)
+	print("CVF out and in before step %d: inside=%s step=%s pane=%s" % [s, caves.get("inside"), light.get("_step"), light.get("pane")])
+	player.global_position = caves.call("place", was + Vector3(0, 0.2, 0))
+	await create_timer(0.6).timeout
+
+
+func _at_the_gate(s: int) -> void:
+	await _press(&"interact")
+	await create_timer(0.2).timeout
+	var said := false
+	for i in 200:
+		var cam := root.get_camera_3d()
+		var d := (caves.call("place", light.get("_gates")[3].at) as Vector3) - cam.global_position
+		var look := -cam.global_basis.z
+		var m := turn / 60.0
+		rig.call("add_look_delta", -clampf(angle_difference(atan2(-look.x, -look.z), atan2(-d.x, -d.z)), -m, m), -clampf(asin(d.normalized().y) - asin(look.y), -m, m))
+		await _frame()
+		said = said or not (light.get("_runners") as Array).is_empty()
+	print("CVF step %d, the light on the shut gate: answered=%s, still step %s" % [s, said, light.get("_step")])
+	await _press(&"interact")
+
+
 func _frame() -> void:
 	var a := Time.get_ticks_usec()
 	await physics_frame
@@ -209,8 +250,8 @@ func _frame() -> void:
 func _shot(name: String) -> void:
 	if out == "" or every > 900.0:
 		return
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(640, 360)
 	img.save_jpg(out.path_join(name + ".jpg"), 0.88)
 

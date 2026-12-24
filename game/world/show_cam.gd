@@ -23,6 +23,27 @@ static func behind(host: Node3D, ranch_: Node3D, player_: Node3D, origin_: Vecto
 	return c
 
 
+## THE TRAIN TO APPLELOOSA STANDS RIGHT WHERE THIS LENS DOES (playtest 2026-12-24: over its roof there were a hat, going
+## up and down, and a row of manes: "doesn't have a torso or legs"). Not drawn while this is what you see by.
+func _train_away(away: bool) -> void:
+	var apple := ranch.get("_apple") as Node3D if is_instance_valid(ranch) else null
+	# (Applejack's rope is watched through this lens too, somewhere else.)
+	if apple == null or away and not (absf(global_position.z - float(apple.get("RAIL_Z"))) < 6.0 and global_position.x < -52.0):
+		return
+	for n: Variant in [apple.get("train"), apple.get_node_or_null(^"Halt/Cactus")]:
+		if is_instance_valid(n) and (n as Node3D).visible == away:
+			(n as Node3D).visible = not away
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	_train_away(current)
+
+
+func _exit_tree() -> void:
+	_train_away(false)
+
+
 func _put(k: float) -> void:
 	# It leans a little the way you go.
 	var x := clampf(player.get_global_transform_interpolated().origin.x - origin.x, -5.0, 5.0) * 0.24

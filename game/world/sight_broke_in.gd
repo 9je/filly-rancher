@@ -17,7 +17,6 @@ extends "res://world/sight_mode.gd"
 const ChuteScript := preload("res://world/sight_chute.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const Paper := preload("res://world/mail_paper.gd")
-const RecitalScript := preload("res://world/recital.gd")
 
 const PUSHES := 3
 const NIGHT := 3
@@ -395,7 +394,7 @@ func _land() -> void:
 
 func _letters(at: Vector3) -> void:
 	for i in 9:
-		var e := Paper.envelope(RecitalScript.COLORS.values()[(i * 5) % RecitalScript.COLORS.size()], i % 2 == 0)
+		var e := Paper.envelope(Paper.some(i, i % 2 == 0), i % 2 == 0)
 		fs.works.add_child(e)
 		e.global_position = at
 		var to := at + Vector3(randf_range(-1.6, 1.6), -0.6, randf_range(-1.4, 1.4))

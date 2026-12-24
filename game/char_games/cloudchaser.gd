@@ -5,7 +5,8 @@ extends "res://char_games/char_game.gd"
 ## Then you: run to each cloud and press E beside it to buck it away. A cloud that reaches
 ## the blanket rains on the cake (soft fail: it splashes, the cloud drifts back to where it
 ## came from and tries again). Two of those, and then the big dark one: buck it and it breaks in
-## two, one going round each side. See both off and the sun is out on the picnic.
+## two, one going round each side. See both off, and the last of the weather comes
+## in from everywhere at once, a quick little squall. Then the sun is out on the picnic.
 
 const SPEED := 1.25
 const LOW := 1.5
@@ -27,7 +28,7 @@ var rain_t := 0.0
 
 
 func begin() -> void:
-	timeout = 34.0
+	timeout = 44.0
 	show_seconds = 4.2
 
 
@@ -64,6 +65,7 @@ func _build() -> void:
 			ways.append(on_ground(p))
 	while ways.size() < 3:
 		ways.append(open_spot(blanket + dir.rotated(Vector3.UP, 1.4 - 1.4 * ways.size()) * 7.0, 1.2, 4.0))
+	_blown = ways
 	for i in 3:
 		clouds.append(_make_cloud(ways[i], [0.6, 3.4, 7.5][i]))
 	clouds[2]["big"] = true
@@ -201,8 +203,31 @@ func act() -> void:
 	_buck(c, player.global_position)
 	pony_act(&"hop")
 	cleared += 1
-	if cleared >= clouds.size():
+	for o in clouds:
+		if o["on"]:
+			return
+	if squalled:
 		win()
+	else:
+		_squall()
+
+
+## One off each quarter, one after another, and quicker.
+var squalled := false
+var _blown: Array[Vector3] = []
+
+
+func _squall() -> void:
+	squalled = true
+	speed *= 1.2
+	say("Here comes the rest of it!")
+	show_mood(&"angry", 2.0)
+	scene_cue(&"whoosh_by", -4.0, 0.8)
+	jolt(0.12)
+	clouds.clear()
+	var n: int = by_tier(4, 5, 6)
+	for i in n:
+		clouds.append(_make_cloud(_blown[(i * 2 + 1) % _blown.size()], 0.5 + 1.15 * i))
 
 
 ## Crack: two of it, flung out to either side, and round they come.

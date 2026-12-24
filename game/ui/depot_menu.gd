@@ -26,6 +26,7 @@ extends CanvasLayer
 ## count what ranch.gd already paid, and the purse lands on what the providers say.
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
+const DepotLinesScript := preload("res://systems/depot_lines.gd")
 const MouseRowsScript := preload("res://ui/mouse_rows.gd")
 const TileStyleScript := preload("res://ui/tile_style.gd")
 const ShopIconScript := preload("res://ui/shop_icon.gd")
@@ -57,7 +58,7 @@ const OWED_COLOUR := Color(1.0, 0.62, 0.58, 0.95)
 enum Tab { DELIVER, PAY, STATEMENT }
 
 const TAB_NAMES: Array[String] = ["Deliver", "Pay", "Statement"]
-const TITLE := "Depot"
+const TITLE := "Sunny Acres Depot"
 const EMPTY_TEXT := "No ponies in your pens right now."
 
 ## The Pay tab with nothing on it. Not "you have no bits": the list is cut to what the
@@ -291,10 +292,10 @@ func clerk_line() -> String:
 			# is for, at the counter where it is met.
 			var q := quota_line()
 			if deliver_rows().is_empty():
-				return "Nopony in your pens yet! " + (q if q != "" else "Bring me a Drifter and I'll see her placed.")
+				return "Nopony in your pens yet! " + (q if q != "" else "Bring me a pony and I'll see her placed.")
 			if q != "":
 				return q
-			return "Every Drifter you bring goes up for Placement. Cloudsdale pays so well!"
+			return "Everypony you bring goes up for Placement. Cloudsdale pays so well!"
 		Tab.PAY:
 			if quota_provider.is_valid():
 				var q: Dictionary = quota_provider.call()
@@ -1068,8 +1069,8 @@ func _pony_tile(holder: PanelContainer, pony: Dictionary) -> void:
 
 
 ## THE LINE UNDER HER NAME (playtest 2026-11-05 item 63: 'everyone tagged "one of a kind"',
-## two Sweetie Belles among them). A Drifter is from the crowd; a named pony is one of a kind
-## only when no other pony in the pens is the same character. A save from before the
+## two Sweetie Belles among them). A Drifter is from the crowd; a named pony has a line of her own
+## (systems/depot_lines.gd), unless another pony in the pens is the same character. A save from before the
 ## spawner stopped drawing owned ponies can still hold twins, and nobody owned is ever
 ## deleted, so a twin says so rather than claiming to be unique.
 var _kind_counts := {}
@@ -1085,13 +1086,14 @@ func _tag(pony: Dictionary) -> String:
 		return "Bloomed: a family is waiting for her"
 	if bool(pony.get("stock", true)):
 		if bool(pony.get("blank", false)):
-			return "Drifter, blank: intake fee only, no quota"
-		return "Drifter, Bloomed: counts toward the quota"
+			return "Lost pony, no mark: intake fee only"
+		return "Lost pony: counts toward the quota"
 	var she := String(pony.get("she", "she"))
 	var her := "him" if she == "he" else "her"
 	var same := int(_kind_counts.get(String(pony.get("kind", "")), 1))
 	if same <= 1:
-		return "one of a kind: %s asks before %s goes" % [she, she]
+		var line := String(DepotLinesScript.of(StringName(pony.get("kind", ""))))
+		return line if line != "" else "We ask before %s goes" % she
 	return "there are two of %s here" % her if same == 2 else "there are %d of %s here" % [same, her]
 
 
@@ -1103,6 +1105,8 @@ static func price_text(pony: Dictionary) -> String:
 			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false)]
 	var credit := int(pony.get("credit", 0))
 	# OVERHAUL M3: her colour first, what the day's Requisition counts.
+	if int(pony.get("rested", 0)) > int(pony.get("colour", 0)):
+		return "%d color now\n%d after a night" % [int(pony["colour"]), int(pony["rested"])]
 	if pony.has("colour"):
 		return "%d color\n-%d debt" % [int(pony["colour"]), credit]
 	return "-%d debt\n+%d bits" % [credit, LedgerScript.handler_share(credit)]
@@ -1169,9 +1173,10 @@ func _draw_deliver_all() -> void:
 	if _deliver_all == null:
 		return
 	var n := bloomed_rows().size() if _tab == Tab.DELIVER and not is_confirming() else 0
-	_deliver_all.visible = n > 0
-	_deliver_all.text = ("Find homes for every Bloomed Drifter (%d)" if sunny()
-		else "Deliver every Bloomed Drifter (%d)") % n
+	# (No more Drifters, no more herds of them to send: owner 2026-12-24.)
+	_deliver_all.visible = n > 0 and preload("res://world/spawner.gd").DRIFTERS
+	_deliver_all.text = ("Find homes for every lost pony (%d)" if sunny()
+		else "Deliver every lost pony (%d)") % n
 
 
 # --- the quota card (P8 item 4) -------------------------------------------------------------

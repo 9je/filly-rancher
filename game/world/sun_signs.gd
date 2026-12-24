@@ -1,0 +1,44 @@
+extends Node
+## THEIR SUN, WHEREVER IT TURNS UP. Sunny Acres' smiling sun is on a freight car, a ship's bow, a pipe in the
+## sea and a vat in the clouds, and nopony knew whose it was (owner 2026-12-24: "that didn't resonate with my
+## friend"). The welcome shows it over the door with five notes; a pony sent plays the five notes; and the
+## first time you look at one somewhere else, it plays them too.
+##
+## In the story: var suns_seen, the places it has been noticed in.
+
+## (Which props: game_props.gd SUNS.)
+const SAYS: Array[String] = ["That sun again.", "And here.", "It's on everything."]
+const NEAR := 26.0
+
+var ranch: Node
+var player: Node3D
+
+
+func setup(ranch_: Node, player_: Node3D) -> void:
+	name = "SunSigns"
+	ranch = ranch_
+	player = player_
+
+
+## Looked at: close enough, and near the middle of the view.
+static func looked_at(eye: Transform3D, sun: Vector3, near := NEAR) -> bool:
+	var d := sun - eye.origin
+	return d.length() < near and d.length() > 0.1 and (-eye.basis.z).dot(d.normalized()) > 0.9
+
+
+func tick(_phase: int, _day: int) -> void:
+	var story: Object = ranch.call("get_story")
+	var cam := get_viewport().get_camera_3d()
+	if story == null or cam == null or Cinematic.is_playing() or not bool(ranch.call("scene_free")):
+		return
+	var seen: Array = story.call("get_var", "suns_seen", [])
+	for n: Node3D in get_tree().get_nodes_in_group(&"acres_suns"):
+		var place: String = n.get_meta(&"sun_place")
+		if seen.has(place) or not n.is_visible_in_tree() or not looked_at(cam.global_transform, n.global_position + Vector3(0, 2.4, 0)):
+			continue
+		seen = seen.duplicate()
+		seen.append(place)
+		story.call("set_var", "suns_seen", seen)
+		SceneSound.play(ranch, &"acres_tune", -4.0)
+		ranch.call("_toast", SAYS[mini(seen.size(), SAYS.size()) - 1])
+		return

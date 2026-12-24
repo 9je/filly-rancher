@@ -41,7 +41,7 @@ def _on(p, key, pts, z=-.055, d=.035):
     p.plate(key, pts, d, (0, 0, z), bevel=.008)
 
 
-def _bolt(p):
+def _zap(p):
     # Seen from behind the stage (-z): mirrored here, so it reads there.
     _on(p, "gold_l", [(-.04, .28), (.2, .28), (.07, .06), (.2, .06), (-.14, -.3), (-.03, -.04), (-.17, -.04)][::-1])
 
@@ -68,7 +68,7 @@ def _star(p):
         p.plate("white", star_pts(s, s * .4, 4), .03, (x, y, -.05), bevel=.004)
 
 
-_plaque("cue_thunder", "night", _bolt)
+_plaque("cue_thunder", "night", _zap)
 _plaque("cue_smoke", "violet", _puff)
 _plaque("cue_doves", "blue", _dove)
 _plaque("cue_stars", "pink_d", _star)

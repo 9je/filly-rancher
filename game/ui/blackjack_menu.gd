@@ -547,7 +547,7 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 		_tween.tween_callback(func() -> void:
 			_held_chips = -1
 			_sound_call(&"play", [result_sound(_won, _riding(),
-				int(_view.get("ending", 0)) == RoundScript.Ending.PLAYER_BLACKJACK)]))
+				int(_view.get("outcome", -1)) == BlackjackScript.Outcome.PLAYER_BLACKJACK)]))
 		_tween.tween_property(self, "_banner", 1.0, BANNER_SECONDS) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_callback(func() -> void:
@@ -977,8 +977,8 @@ func _paint_rules(ci: Control, title_font: Font) -> void:
 
 const RULE_BADGE := 58.0
 ## What leads each rule: [a word in it, an icon from the set or a short token on a chip].
-const RULE_BADGES := [["deck", "suit_spades"], ["face down", "#back"], ["Dealer draws", "17"],
-	["pays 3 to 2", "3:2"], ["Double", "x2"], ["Split", "#pair"], ["sign", "board"],
+const RULE_BADGES := [["House card", "board"], ["deck", "suit_spades"], ["face down", "#back"], ["Dealer draws", "17"],
+	["pays 3 to 2", "3:2"], ["Double", "x2"], ["Split", "#pair"],
 	["house keeps", "coin"]]
 
 

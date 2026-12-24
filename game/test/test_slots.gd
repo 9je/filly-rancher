@@ -57,6 +57,8 @@ func test_the_three_reels_do_not_share_one_order() -> void:
 func test_three_of_a_kind_pays_the_paytable_and_a_losing_line_pays_nothing() -> void:
 	assert_eq(SlotsScript.payout([SlotsScript.Symbol.APPLE, SlotsScript.Symbol.APPLE,
 		SlotsScript.Symbol.APPLE], 10), 30)
+	assert_eq(SlotsScript.payout([SlotsScript.Symbol.HORSESHOE, SlotsScript.Symbol.HORSESHOE,
+		SlotsScript.Symbol.HORSESHOE], 10), 50)
 	assert_eq(SlotsScript.payout([SlotsScript.Symbol.RAINBOW, SlotsScript.Symbol.RAINBOW,
 		SlotsScript.Symbol.RAINBOW], 10), 1500)
 	assert_eq(SlotsScript.payout([SlotsScript.Symbol.APPLE, SlotsScript.Symbol.CLOUD,
@@ -79,14 +81,14 @@ func test_a_zero_or_negative_stake_pays_nothing_at_all() -> void:
 
 func test_the_return_to_player_is_the_enumerated_fraction_and_nothing_else() -> void:
 	# P9 item 50: the Star bonus (45 lines of 4096 win 4 free spins) is in the return:
-	# 3774 / 4096 a spin, over 1 - 180 / 4096, is 3774 / 3916.
-	assert_almost_eq(SlotsScript.return_to_player(), 3774.0 / 3916.0, 1e-9,
-		"3774 units over 4096 position triples, with the free spins they buy")
-	assert_almost_eq(SlotsScript.house_edge(), 142.0 / 3916.0, 1e-9)
+	# 3838 / 4096 a spin, over 1 - 180 / 4096, is 3838 / 3916.
+	assert_almost_eq(SlotsScript.return_to_player(), 3838.0 / 3916.0, 1e-9,
+		"3838 units over 4096 position triples, with the free spins they buy")
+	assert_almost_eq(SlotsScript.house_edge(), 78.0 / 3916.0, 1e-9)
 
 
-func test_the_published_edge_reads_as_under_four_per_cent() -> void:
-	assert_eq("%.1f" % (SlotsScript.house_edge() * 100.0), "3.6")
+func test_the_published_edge_reads_as_two_per_cent() -> void:
+	assert_eq("%.1f" % (SlotsScript.house_edge() * 100.0), "2.0")
 
 
 func test_a_spin_is_three_symbols_and_never_leaves_the_alphabet() -> void:
@@ -160,5 +162,5 @@ func test_a_long_sit_returns_what_the_sign_says_and_wins_often() -> void:
 		if won > 1:
 			ahead += 1
 	assert_almost_eq(float(back) / float(spins), SlotsScript.return_to_player(), 0.01)
-	assert_between(SlotsScript.return_to_player(), 0.96, 0.98)
+	assert_between(SlotsScript.return_to_player(), 0.975, 0.985, "before the jackpot")
 	assert_gt(float(ahead) / float(spins), 0.28, "nearly one spin in three finishes ahead")

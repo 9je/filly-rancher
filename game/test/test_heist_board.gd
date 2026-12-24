@@ -75,3 +75,43 @@ func test_a_pony_you_sent_has_no_string() -> void:
 	m[1].call("finish", &"key")
 	assert_true((board.find_child("Done_key", true, false) as Node3D).visible)
 	assert_eq(m[1].call("jobs_done"), 1)
+
+
+func test_a_sheet_from_day_three_and_whoever_sat_down_can_pull_it_off() -> void:
+	var m := _made("")
+	m[1].call("tick", 1, 1)
+	assert_false(m[1].call("covered"), "Day 2: nothing yet")
+	m[1].call("tick", 1, 2)
+	assert_true(m[1].call("covered"))
+	assert_false(m[1].call("calling"), "a thing to find, not a thing to do")
+	var story: Object = m[0]._game_state.story
+	story.vars["reveal_route"] = "steward"
+	story.vars["gray_sent"] = 1
+	assert_false(m[1].call("calling"))
+	story.vars["gray_sent"] = 3
+	assert_eq(m[1].call("wants"), "cover")
+	story.vars["gray_sent"] = 0
+	m[1].call("tick", 1, 4)
+	assert_false(m[1].call("calling"), "you only just sat down")
+	m[1].call("tick", 1, 6)
+	assert_eq(m[1].call("wants"), "cover", "two days on")
+	# Later he asks every morning: heard once, he is quiet till the next.
+	m[1].call("tick", 1, 4 + int(m[1].get("CALL_ALWAYS")))
+	assert_eq(m[1].call("wants"), "cover")
+	story.vars["cover_called"] = 4 + int(m[1].get("CALL_ALWAYS"))
+	assert_false(m[1].call("calling"))
+	m[1].call("tick", 1, 5 + int(m[1].get("CALL_ALWAYS")))
+	assert_eq(m[1].call("wants"), "cover", "and the next day")
+	# Off it comes: the plan is on, and hangs in the sheet's place.
+	story.vars["reveal_route"] = "heist"
+	story.vars["heist_day"] = 8
+	m[1].call("tick", 1, 9)
+	assert_false(m[1].call("covered"))
+	assert_true(m[1].get("up"))
+
+
+func test_the_color_comes_back_a_job_at_a_time() -> void:
+	const Gray := preload("res://world/gray_valley.gd")
+	assert_eq(Gray.left_after(0, false), 1.0)
+	assert_between(Gray.left_after(6, false), 0.1, 0.4)
+	assert_eq(Gray.left_after(3, true), 0.0)

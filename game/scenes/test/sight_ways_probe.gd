@@ -389,7 +389,7 @@ func _tick() -> void:
 	if _clock < 1.0 / fps:
 		return
 	_clock = 0.0
-	var img := root.get_texture().get_image()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(640, 360, Image.INTERPOLATE_BILINEAR)
 	img.save_jpg(out.path_join("%s_%03d.jpg" % [_part, _n]), 0.85)
 	_n += 1

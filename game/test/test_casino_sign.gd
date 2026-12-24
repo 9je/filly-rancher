@@ -19,15 +19,15 @@ func test_the_sign_names_the_palace_and_its_sponsor() -> void:
 func test_the_sign_publishes_every_game_at_the_number_that_game_computes() -> void:
 	var text: String = "\n".join(CasinoSignScript.lines())
 	for pair in [["Slots", SlotsScript.house_edge()],
+			["Rainbow Rush", preload("res://systems/slots_rush.gd").house_edge()],
+			["The Wheel", WheelScript.house_edge()],
+			["Cloud Drop", preload("res://systems/cloud_drop.gd").house_edge()],
+			["Gem Dig", preload("res://systems/gem_dig.gd").house_edge()],
 			["Blackjack", BlackjackScript.house_edge()], ["Racing", RaceCardScript.TAKEOUT],
 			["Rainboom", preload("res://systems/rainboom.gd").house_edge()]]:
 		var expected: String = CasinoSignScript.edge_line(String(pair[0]), float(pair[1]))
 		assert_true(text.contains(expected),
 			"the sign must carry '%s' exactly as the game computes it" % expected)
-	# The Wheel's bets differ: its range, from the best bet to the worst.
-	assert_true(text.contains(CasinoSignScript.wheel_line()))
-	assert_true(CasinoSignScript.wheel_line().contains("%.1f to %.1f" % [
-		WheelScript.best_edge() * 100.0, WheelScript.house_edge() * 100.0]))
 
 
 func test_an_edge_line_reads_as_bits_in_a_hundred() -> void:
@@ -42,6 +42,7 @@ func test_nothing_on_the_sign_or_the_counter_carries_a_dash() -> void:
 
 
 func test_the_sign_fits_a_wall() -> void:
+	assert_lte(CasinoSignScript.lines().size(), 14, "the House rules page holds fourteen lines")
 	for line in CasinoSignScript.lines():
 		assert_lte(line.length(), 62,
 			"a line wider than the panel is a line that gets cut off: %s" % line)

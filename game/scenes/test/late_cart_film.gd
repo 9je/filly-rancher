@@ -21,8 +21,8 @@ func _initialize() -> void:
 
 
 func _shoot() -> void:
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(960, 540)
 	img.save_jpg(out.path_join("%02d.jpg" % n), 0.9)
 	n += 1
@@ -83,7 +83,7 @@ func _road() -> void:
 		clock += dt
 		if int(cart.get("state")) == 0:
 			break
-		if not cine.playing and float(cart.get("along")) < 0.77 * float(cart.call("length")):
+		if not cine.playing and float(cart.get("along")) < 46.8:
 			# Keep behind it at 12 m; once, on the first look, stand in the light.
 			var gap := 5.5 if int(cart.get("_looked")) == 1 and not caught else 13.5
 			if int(cart.get("strikes")) > 0:

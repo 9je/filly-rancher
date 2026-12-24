@@ -7,6 +7,8 @@
 # caught all five. --each still runs the old way.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# Uses of a node something else may have freed: only the shipped game dies of those (two seconds).
+if ! freed=$(python3 tools/freed_check.py); then echo "$freed"; exit 1; fi
 TMP="$(mktemp -d)"
 export XDG_DATA_HOME="$TMP"
 if [ "${1:-}" != "--each" ]; then

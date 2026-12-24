@@ -73,7 +73,7 @@ static func race_silks(lane: int) -> Color:
 	return RACE_SILKS[posmod(lane, RACE_SILKS.size())]
 
 
-## THE BIG WHEEL'S FIVE TIER COLOURS, indexed by Wheel.Tier (1x, 3x, 5x, 10x, 20x), the way
+## THE BIG WHEEL'S FIVE TIER COLOURS, indexed by Wheel.Tier (1x, 3x, 5x, 17x, 23x), the way
 ## the Rust wheel colours its own: the common tier a warm gold, the jackpot a red you can see
 ## across the room. Here rather than on the wheel's felt so the lobby tile paints the same
 ## wheel the table does.

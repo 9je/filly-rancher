@@ -245,6 +245,50 @@ func _aimed(p: Vector3, deg: float) -> bool:
 	return fwd.dot((p - cam.global_position).normalized()) >= cos(deg_to_rad(deg + 2.0))
 
 
+# --- the eyepiece -----------------------------------------------------------------------------
+
+## WHERE YOU ARE AIMING (owner, 2026-12-24: "tough without cross hair"). A ring as wide as the aim forgives,
+## standing where it really is, AIM_LIFT above the middle; it fills gold while a star is held in it.
+var _eyepiece: Control
+
+
+func _show_eyepiece() -> void:
+	if _eyepiece == null:
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		_eyepiece = Control.new()
+		_eyepiece.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_eyepiece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_eyepiece.draw.connect(_draw_eyepiece)
+		layer.add_child(_eyepiece)
+	_eyepiece.visible = phase == &"play" and _pour < 0.0
+	_eyepiece.queue_redraw()
+
+
+func _draw_eyepiece() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var half := _eyepiece.size.y * 0.5
+	var px := half / tan(deg_to_rad(cam.fov * 0.5))
+	var c := Vector2(_eyepiece.size.x * 0.5, half - px * tan(deg_to_rad(AIM_LIFT)))
+	var following := comet != null and comet.visible
+	var r := px * tan(deg_to_rad(aim_deg + (5.0 if following else 2.0)))
+	var full := clampf(followed / FOLLOW if following else hold / hold_need, 0.0, 1.0)
+	var ink := Color(0.16, 0.1, 0.3, 0.55)
+	var cream := Color(1.0, 0.97, 0.88, 0.9)
+	_eyepiece.draw_arc(c, r, 0.0, TAU, 96, ink, 7.0, true)
+	_eyepiece.draw_arc(c, r, 0.0, TAU, 96, cream, 3.0, true)
+	for k in 4:
+		var d := Vector2.RIGHT.rotated(TAU * k / 4.0)
+		_eyepiece.draw_line(c + d * (r - 16.0), c + d * r, ink, 7.0, true)
+		_eyepiece.draw_line(c + d * (r - 16.0), c + d * r, cream, 3.0, true)
+	_eyepiece.draw_circle(c, 5.0, ink)
+	_eyepiece.draw_circle(c, 3.0, cream)
+	if full > 0.0:
+		_eyepiece.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * full, 96, LIT, 9.0, true)
+
+
 func _light(k: int, on: bool) -> void:
 	(stars[k] as Sprite3D).modulate = LIT if on else DIM
 
@@ -295,6 +339,7 @@ func step(delta: float, _dist: float) -> void:
 	var up := cam != null and -cam.global_basis.z.y > 0.12 and _pour < 1.0
 	_faint = move_toward(_faint, 1.0 if up else 0.0, delta / 0.3)
 	_fade_you(_faint)
+	_show_eyepiece()
 	if _pour >= 0.0:
 		_pouring(delta)
 		return

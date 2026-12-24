@@ -103,6 +103,7 @@ func start() -> void:
 	works = ranch.call("rainbow_factory")
 	works.call("enter")
 	shift = ShiftScript.new()
+	shift.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(shift)
 	shift.call("setup", ranch, player, works)
 	var gone: Array[StringName] = []
@@ -128,6 +129,9 @@ func _on_jammed(i: int) -> void:
 
 # --- the Mayor sees to it -------------------------------------------------------------------------------------
 
+const HELD_AT := 4.3
+
+
 func _she_comes() -> void:
 	state = BUSY
 	await _dark(true, 0.4)
@@ -141,6 +145,11 @@ func _she_comes() -> void:
 		body.rotation.y = PI
 	var stuck: Array = works.get("stuck")
 	works.set("hurry", 0.0)
+	# (Up out of her mane: Dash's cloud holds the last press as high as it goes. It was over her eyes in every shot of her.)
+	stuck[4] = HELD_AT
+	for t: Node3D in shift.get("_shown"):
+		if is_instance_valid(t) and absf(t.global_position.z - _w(0, 0, z).z) < 1.0:
+			t.global_position.y = _w(0, HELD_AT - 0.3, 0).y
 	# (The last of them has gone on ahead.)
 	var friend := Alive.or_null(shift.get("_friend")) as Node3D
 	if friend != null:

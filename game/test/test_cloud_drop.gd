@@ -33,14 +33,14 @@ func test_the_table_is_symmetric_and_its_chances_sum_to_one() -> void:
 	assert_eq(CloudDropScript.MULTIPLIERS[6], 0.2, "0.2x in the middle")
 
 
-## THE PAYOUT TABLE, SUMMED: 3973.2 bits back on every 4096 staked, so the house keeps 2.998.
-func test_the_payout_table_sums_to_a_three_point_edge() -> void:
+## THE PAYOUT TABLE, SUMMED: 4072.2 bits back on every 4096 staked, so the house keeps 0.58.
+func test_the_payout_table_returns_over_ninety_nine() -> void:
 	var back := 0.0
 	for k: int in CloudDropScript.bucket_count():
 		back += float(CloudDropScript._choose(CloudDropScript.ROWS, k)) * CloudDropScript.MULTIPLIERS[k]
-	assert_almost_eq(back, 3973.2, 1e-6)
-	assert_almost_eq(CloudDropScript.house_edge(), 1.0 - 3973.2 / 4096.0, 1e-9)
-	assert_almost_eq(CloudDropScript.house_edge(), 0.03, 0.0005)
+	assert_almost_eq(back, 4072.2, 1e-6)
+	assert_almost_eq(CloudDropScript.house_edge(), 1.0 - 4072.2 / 4096.0, 1e-9)
+	assert_between(CloudDropScript.expected_return(), 0.985, 0.995)
 
 
 ## THE EDGE, MEASURED: 400k seeded drops of 100 bits. One standard error of the return is
@@ -64,7 +64,7 @@ func test_the_payout() -> void:
 	assert_eq(CloudDropScript.payout(10, 6), 2, "0.2x on 10")
 	assert_eq(CloudDropScript.payout(50, 0), 1250, "25x on 50")
 	assert_eq(CloudDropScript.payout(200, 12), 5000)
-	assert_eq(CloudDropScript.payout(50, 4), 60, "1.2x")
+	assert_eq(CloudDropScript.payout(50, 4), 65, "1.3x")
 	assert_eq(CloudDropScript.payout(0, 0), 0)
 	assert_eq(CloudDropScript.payout(50, 13), 0, "no such bucket")
 
@@ -212,5 +212,5 @@ func test_the_hall_has_a_cloud_drop_station_with_a_prompt() -> void:
 func test_the_house_rules_page_prints_its_edge() -> void:
 	var line: String = CasinoSignScript.edge_line("Cloud Drop", CloudDropScript.house_edge())
 	assert_has(CasinoSignScript.lines(), line)
-	assert_eq(line, "Cloud Drop: the house keeps 3.0 bits of every 100 wagered.")
+	assert_eq(line, "Cloud Drop: the house keeps 0.6 bits of every 100 wagered.")
 	assert_lte(line.length(), 62)

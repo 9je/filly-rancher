@@ -14,6 +14,7 @@ extends Node3D
 ## IT WRITES ITS OWN SKY: after the rig has set the valley's (sky_rig.gd), every frame she is here.
 
 const GameProps := preload("res://world/game_props.gd")
+const Apples := preload("res://world/appleloosa.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
 const TideScript := preload("res://world/beach_tide.gd")
@@ -467,7 +468,8 @@ func _process(_delta: float) -> void:
 	_plug.visible = _plug_mat.albedo_color.a > 0.01
 	for n in _outs:
 		# (Its shadow stays: no sun comes in between the stones.)
-		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if z <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if is_instance_valid(n):
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if z <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if z > 0.0:
 		_light()
 	elif _lit:
@@ -595,7 +597,7 @@ func _begin() -> void:
 	root.global_rotation = Vector3(0, PI * 0.5, 0)
 	_rng.seed = 7
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
-	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid.bind(0), _build_solid.bind(1), _build_solid.bind(2), _build_solid.bind(3), _build_solid.bind(4), _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees,
+	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid.bind(0), _build_solid.bind(1), _build_solid.bind(2), _build_solid.bind(3), _build_solid.bind(4), _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees, _bluff_end,
 		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks, _stacks, _umbrellas,
 		_wreck, _whale, _pipe, _color]
 	_steps.append_array(tide.call("pieces"))
@@ -863,6 +865,35 @@ func _bluff_trees() -> void:
 		_many(lib[key], null, lots[key], 400.0)
 
 
+## The end of the sand to either side: the bluffs can be climbed, and past their tops there was nothing under
+## her. Rocks along the crest, a wall among them, and the wall alone on out under the sea.
+const END_X := 94.5
+
+
+func _bluff_end() -> void:
+	var xfs: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for s: float in [-1.0, 1.0]:
+		var body := StaticBody3D.new()
+		body.collision_layer = LayersScript.PROPS
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(1.0, 80.0, SIZE.size.y + 4.0)
+		cs.shape = b
+		body.add_child(cs)
+		root.add_child(body)
+		body.position = Vector3(s * (END_X + 0.5), 10.0, SIZE.get_center().y)
+		var z := -10.0
+		while z < 168.0:
+			var x := s * (END_X - rng.randf_range(0.0, 1.2))
+			var k := rng.randf_range(0.7, 1.2)
+			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * k), Vector3(x, h(x, z) - 0.3, z)))
+			z += rng.randf_range(2.4, 3.6)
+	Apples.many(root, &"bch_rock_a", xfs, 160.0, 60.0)
+
+
 func _many(mesh: Mesh, mat_from: MeshInstance3D, xfs: Array, reach: float) -> void:
 	var by := {}
 	for xf: Transform3D in xfs:
@@ -877,6 +908,7 @@ func _many(mesh: Mesh, mat_from: MeshInstance3D, xfs: Array, reach: float) -> vo
 		mm.instance_count = (by[k] as Array).size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, by[k][i])
+		(preload("res://systems/placed.gd")).keep(mm, by[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.visibility_range_end = reach + 34.0

@@ -35,7 +35,7 @@ func _grab() -> void:
 		return
 	_n += 1
 	if _n % 15 == 0:
-		root.get_viewport().get_texture().get_image().save_png(out.path_join("s%05d.png" % _n))
+		preload("res://scenes/test/shot_image.gd").of(root).save_png(out.path_join("s%05d.png" % _n))
 
 
 func _run() -> void:

@@ -19,6 +19,8 @@ No list, no percent, no words but the names. E on a card starts nothing: it poin
 | a cake | Pinkie | The biggest party the factory's guards never asked for. You build it with her; how good it is decides how long they stay. | one empty hall |
 | a cello | Octavia | She plays the loud piece while you break the wall behind the applause. Hit it on her beats. | noise costs nothing for one room |
 
+**And the wolves** (docs/AREA_DEPTH.md 1; flag `wood_pack`, set by world/everfree_after.gd after the night count, never if you sold the hall). There is no card for it. On the night there is a howl as you go in, one guard fewer in the pens (two are always left), and a yellow hat where he stood.
+
 ## The night
 One place, one go, 15 minutes or more, every job you did is something you use. Presses to dodge, belts to ride, ponies to lead out. Pressed ones cannot be saved.
 
@@ -36,6 +38,8 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 | jars | the ones who are only color now; you can take one off the shelf, not all | cello: glass may break and nopony hears |
 | the vent | up and out, one at a time, while the rest wait | cloud: Dash carries two at a time |
 
+**A second way in: the railway** (flag `heist_rail`, set by Appleloosa's last scene whichever way the lever went: world/apple_station.gd). A stranger who got off it says the back door is on the track; or the judge leaves a one way pass. Nothing reads it yet. The easy place for it is `have()` in world/night_heist.gd: `d["hole"] = d.hole or _story().call("has_flag", "heist_rail")` gives the pens the same quiet start as Maud's hole. Left out on purpose: the first room is drawn as coming up under the stones, so it wants a box car at a loading door instead before that line goes in.
+
 **The night runs end to end** (world/night_heist.gd, 2026-12-22; `scenes/test/heist_night_probe.gd`, run with --fixed-fps 60): at night with three jobs done the board offers "go tonight"; the pens, the slide, the presses, the Mayor at her window, then your barn, where those you brought out sleep from then on. The clock stands still inside the works.
 
 **The pens are playable** (world/night_pens.gd; `scenes/test/pens_probe.gd -- --how=careful|greedy --party=0..3 | --none`): twelve stalls, four ponies at a time to the slide, guards who come in greater number as beds go empty, and a red lamp over whoever the factory wants next: sixteen seconds, then her floor opens. The key opens at once (else three loud kicks), the cello covers a kick, the cake sends guards away, the lantern draws their rounds. A bot with everything done loses about one of twelve; with nothing done it has lost two and freed none after two minutes.
@@ -47,6 +51,8 @@ The rooms, in order, whichever way the owner picks for playing it (picks page, "
 **The last night is playable** (world/last_night.gd, last_shift.gd; `scenes/test/last_night_probe.gd -- [--sent=trixie,maudpie] [--slow] [--films]`): any night after the tea. The machine has had nothing, and it hurries. Before each press a friend has something it can not swallow; you set it down so the belt has it under the press when it lands. Mail goes as the belt goes, the rock half as far, the cake half as far again, the cabinet vanishes and comes out behind, the cloud drifts and does not know about belts. Whoever you sent is there as her jar, and it will not have her twice. The Mayor comes down to see to it herself. A beige rainbow; it chokes; then it swallows and does not stop, and you run back out the way you first came in. All the color goes home at once; the coats of those it had because of you go once round you first. What stays: the rainbow, a small beige jar on the doormat, and next morning a letter to the Mayor from a very old customer ("You promised me blue. L.").
 
 **Afterwards: OPEN HOUSE** (world/open_house.gd; `scenes/test/open_house_probe.gd`, 30 s). From the next morning Sunny Acres is what it said it was on Day 1: the bunting is back, no bill, no quota, no Collector, no thuds, and Derpy has the door (unless you sent her). A pony you place gets a real family. Each morning one of them trots up to your mailbox to say hi, and leaves a pot by your door with a flower in her color, up to twelve. The first time, Spike sees it before you do: "One came back." The newest has the yard in town that has stood empty since Day 3. Those the machine had do not come.
+
+**Neighbors** (world/saved_homes.gd; `scenes/test/homes_probe.gd -- [--lots]`, 2026-12-24): from the day after the tea, a house a day. It lies on its back in the grass with ropes on; two of the ponies you got out pull, and you pull when they do (E). It never fails, it only slips. The first of them hangs her Sunny Acres tag over the door, face to the wall. They live there after that. Vars homes_up, home_day.
 
 Not built yet: the coat room as a way in, taking a jar off the shelf, parts played as the crew. None of the nights has been seen rendered.
 

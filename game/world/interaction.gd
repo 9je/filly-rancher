@@ -209,7 +209,7 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 			var tail := " (Bloom %d%%)" % int(action["bloom"]) if action.has("bloom") else ""
 			if int(action.get("wait", 0)) > 0:
 				return "Play again in %d s%s" % [int(action["wait"]), tail]
-			return "%s: play with the Drifters%s" % [key, tail]
+			return "%s: play with the ponies%s" % [key, tail]
 		Kind.PEN_UPGRADE:
 			var line := "%s: %s, %s" % [key, String(action.get("what", "upgrade")),
 				_price(int(action.get("price", 0)))]
@@ -277,7 +277,7 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 static func sleep_gain(growing: int) -> String:
 	if growing <= 0:
 		return ""
-	return " (1 Drifter grows)" if growing == 1 else " (%d Drifters grow)" % growing
+	return " (1 pony grows)" if growing == 1 else " (%d ponies grow)" % growing
 
 
 static func _price(bits: int) -> String:

@@ -375,6 +375,7 @@ func _scatter(on: Node3D, mesh: Mesh, xfs: Array, mat: Material, shadows := fals
 	mm.use_custom_data = not customs.is_empty()
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
+	(preload("res://systems/placed.gd")).keep(mm, xfs)
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 		if mm.use_colors:
@@ -641,7 +642,8 @@ func _build_press(on: Node3D) -> void:
 	for i in 4:
 		gutters.append(_xf(GUTTER_X, 0, 35.6 + 7.0 * i))
 	gutters.append(_xf(GUTTER_X, 0, 62.0))
-	for i in 9:
+	# As far as the block under it goes: the first 7 m of that was a wall nopony saw.
+	for i in range(-2, 9):
 		rails.append(_xf(7.25, 0, 34.2 + 3.5 * i))
 	_many(on, "fac_belt", belts)
 	_many(on, "fac_gutter", gutters)
@@ -1031,7 +1033,8 @@ func _build_office(on: Node3D) -> void:
 	_block(Vector3(7.27, 0.4, 2.3), Vector3(9.1 - 0.2 * sin(slope), 6.15 - 0.2 * cos(slope), 87.85), -slope)
 	pour.box("mahog", Vector3(2.0, 0.2, 4.7), Vector3(13.1, 4.0, 86.6))
 	_block(Vector3(2.0, 0.4, 4.9), Vector3(13.1, 3.9, 86.6))
-	pour.box("mahog", Vector3(1.8, 0.2, 4.7), Vector3(5.2, OFFICE_Y - 0.1, 86.6))
+	# (It stops where the passage floor begins: they lay in each other, and flickered. Owner 2026-12-24.)
+	pour.box("mahog", Vector3(1.8, 0.2, 4.45), Vector3(5.2, OFFICE_Y - 0.1, 86.725))
 	_block(Vector3(1.8, 0.4, 4.9), Vector3(5.2, OFFICE_Y - 0.2, 86.6))
 	# The wall between the flights, so nopony falls: and a rail on the top landing.
 	_block(Vector3(6.0, 5.4, 0.12), Vector3(9.1, 2.7, 86.5))
@@ -1197,7 +1200,7 @@ func _process(delta: float) -> void:
 	var beat := int(_t / BEAT)
 	var into := _t - beat * BEAT
 	# One step a beat, after the blow has settled.
-	var moved := belt_at(_t)
+	var moved := belt_now()
 	_belt_mat.set_shader_parameter(&"moved", moved)
 	for m in _window_mats:
 		m.set_shader_parameter(&"moved", moved * 0.55)
@@ -1226,6 +1229,32 @@ func _process(delta: float) -> void:
 			_sound.call("lift", up, ear)
 	var u := clampf((into - 0.35) / 0.85, 0.0, 1.0)
 	_sound.call("tick", delta, ear, p, 4.0 * u * (1.0 - u))
+
+
+## THE BELT CAN BE STOPPED (owner 2026-12-24: "skid on conveyor bad"): while somepony stands on it and is not to go
+## anywhere, and it goes on from where it stood.
+var _belt_held := INF
+var _belt_off := 0.0
+func belt_now() -> float:
+	return _belt_held if _belt_held != INF else belt_at(_t) - _belt_off
+
+
+func hold_belt(on: bool) -> void:
+	if on and _belt_held == INF:
+		_belt_held = belt_now()
+	elif not on and _belt_held != INF:
+		_belt_off = belt_at(_t) - _belt_held
+		_belt_held = INF
+
+
+## The next beat starts now, with the belt where it is.
+func on_the_beat() -> void:
+	var was := belt_now()
+	_t = (floorf(_t / BEAT) + 1.0) * BEAT
+	_last_beat = int(_t / BEAT + 0.001)
+	_belt_off = belt_at(_t) - was
+	if _belt_held != INF:
+		_belt_held = was
 
 
 ## How far the belt has come: one step a beat, after the blow has settled.

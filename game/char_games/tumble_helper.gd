@@ -1,25 +1,27 @@
 extends RefCounted
 ## TUMBLE IN THE PONY GAMES (owner, 2026-12-20: "We should integrate tumble into some of the
 ## mini games somehow if she's there"; docs/DECISIONS.md). She is a helper, never a player:
-## - when a pony's show starts, she trots up beside you to watch it ("Ooh, watch!");
+## - when a pony's show starts, she trots to the edge of the game to watch it ("Ooh, watch!") and STAYS
+##   there (owner, 2026-12-24: "Tumble gets in the way for games too": she took a place in front of you
+##   each time you moved, stood on what she hinted at, and ran the races);
 ## - in a hunt game (the game answers hint_point()), if you have not found it after HINT_AFTER
-##   seconds she goes and sniffs at it ("Psst! Over here!"): a hint shown, not told;
-## - in a race (the game answers race_point()) she runs for the finish too, and loses;
+##   seconds she turns to it and calls: a hint shown, not told;
+## - you never bump into her;
 ## - a win gets her cheer; after the game she follows you again.
 ## Only when she is with you (ranch.tumble_with_you()); otherwise nothing at all happens.
 
+const OWN_WAY := &"own_way"
 const HINT_AFTER := 10.0
 const HINT_AGAIN := 14.0
-## Where she stands to watch: ahead of you and off to the side, whole in the picture and clear of
-## the pony (first_minutes.gd, 2026-12-22: level with you she filled the corner by the lens).
-const WATCH_SIDE := 2.8
-const WATCH_AHEAD := 2.4
+## How far past the edge of the game she watches from, and how far round from where you stand (radians):
+## beside the picture, never between you and the pony nor behind you in the lens.
+const WATCH_OUT := 2.5
+const WATCH_ROUND := 1.35
 
 var game: Object
 var tumble: Node3D = null
 var _hint_wait := HINT_AFTER
 var _hinted := Vector3.INF
-var _raced := false
 var _watching := false
 
 
@@ -42,7 +44,9 @@ func _find() -> Node3D:
 
 
 func _ok() -> bool:
-	return tumble != null and is_instance_valid(tumble) and tumble.is_inside_tree()
+	# (OWN_WAY: she has a tag on and somewhere to be. A game took her in hand on her way up and she never got
+	# there: "Tumble said that she was going up, but nothing happened", owner 2026-12-24.)
+	return tumble != null and is_instance_valid(tumble) and tumble.is_inside_tree() and not tumble.has_meta(OWN_WAY)
 
 
 func _bark(text: String) -> void:
@@ -59,44 +63,38 @@ func show_started() -> void:
 	var pony: Node3D = game.get("pony")
 	if player == null or pony == null:
 		return
-	_watch_from(player.global_position, pony.global_position)
+	if player is PhysicsBody3D and tumble is PhysicsBody3D:
+		(player as PhysicsBody3D).add_collision_exception_with(tumble)
+		(tumble as PhysicsBody3D).add_collision_exception_with(player)
+	tumble.call("set_mode_walk_to", _place(player.global_position, pony.global_position))
 	tumble.call("act", &"happy")
 	_bark("Ooh, watch!")
 
 
-## Take her watching place for you at `me` and the pony at `star`: on whichever side she is.
-func _watch_from(me: Vector3, star: Vector3) -> void:
-	_watch_me = me
-	var to := star - me
-	to.y = 0.0
-	var ahead := minf(WATCH_AHEAD, to.length() * 0.4)
-	to = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
-	var side := to.cross(Vector3.UP)
-	if side.dot(tumble.global_position - me) < 0.0:
-		side = -side
-	tumble.call("set_mode_walk_to", game.call("on_ground", me + side * WATCH_SIDE + to * ahead))
-
-
-var _watch_me := Vector3.INF
-## You have gone this far from where you stood: she takes her place again.
-const WATCH_MOVED := 2.5
+## Her place at the edge: on whichever side of you she already is, on open ground if there is some.
+func _place(me: Vector3, star: Vector3) -> Vector3:
+	var mid := star
+	var arena: Variant = game.get("_arena_c")
+	if arena is Vector3 and arena != Vector3.INF:
+		mid = arena
+	var far := maxf(float(game.call("arena_size")) if game.has_method("arena_size") else 0.0, 4.0) + WATCH_OUT
+	var out := (me - mid) * Vector3(1, 0, 1)
+	out = out.normalized() if out.length() > 0.1 else Vector3.BACK
+	var way := 1.0 if out.cross(Vector3.UP).dot(tumble.global_position - mid) < 0.0 else -1.0
+	var first := Vector3.INF
+	for turn: float in [WATCH_ROUND, -WATCH_ROUND, WATCH_ROUND + 0.5, -WATCH_ROUND - 0.5]:
+		var at: Vector3 = game.call("on_ground", mid + out.rotated(Vector3.UP, turn * way) * far)
+		if first == Vector3.INF:
+			first = at
+		if not game.has_method("is_open") or bool(game.call("is_open", at, 0.8)):
+			return at
+	return first
 
 
 ## Every frame of PLAY.
 func step(delta: float) -> void:
 	if not _ok() or bool(game.get("done")):
 		return
-	var race: Variant = game.call("race_point") if game.has_method("race_point") else Vector3.INF
-	if race is Vector3 and race != Vector3.INF and not _raced and bool(game.get("running")):
-		_raced = true
-		tumble.call("set_mode_walk_to", race)
-		_bark("Race ya!")
-		return
-	var player: Node3D = game.get("player")
-	var pony: Node3D = game.get("pony")
-	if not _raced and _hinted == Vector3.INF and _watch_me != Vector3.INF and player != null and pony != null \
-			and Vector2(player.global_position.x - _watch_me.x, player.global_position.z - _watch_me.z).length() > WATCH_MOVED:
-		_watch_from(player.global_position, pony.global_position)
 	if not game.has_method("hint_point"):
 		return
 	var at: Variant = game.call("hint_point")
@@ -105,16 +103,16 @@ func step(delta: float) -> void:
 		_hinted = Vector3.INF
 		return
 	_hint_wait -= delta
-	if _hint_wait > 0.0:
+	# Never over the pony's own words (Fluttershy's, 2026-12-24).
+	if _hint_wait > 0.0 or (load("res://ui/bark.gd") as GDScript).call("speaking", game.get("pony")):
 		return
 	_hint_wait = HINT_AGAIN
-	var from: Vector3 = player.global_position if player != null else tumble.global_position
-	var off := Vector3(at.x - from.x, 0.0, at.z - from.z)
-	# Just short of it, on your side, so she points at it rather than stands on it.
-	var stand: Vector3 = at - off.normalized() * 1.1 if off.length() > 1.2 else at
-	tumble.call("set_mode_walk_to", game.call("on_ground", stand))
+	# From where she stands: a step toward it turns her to it, and she calls.
+	var off := ((at as Vector3) - tumble.global_position) * Vector3(1, 0, 1)
+	if _hinted == Vector3.INF and off.length() > 2.0:
+		tumble.call("set_mode_walk_to", game.call("on_ground", tumble.global_position + off.normalized() * 0.7))
 	tumble.call("act", &"happy")
-	_bark("Psst! Over here!" if _hinted == Vector3.INF else "Sniff sniff... here!")
+	_bark("Psst! Over there!" if _hinted == Vector3.INF else "There! That one!")
 	_hinted = at
 
 

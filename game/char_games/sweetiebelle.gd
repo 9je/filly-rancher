@@ -7,12 +7,13 @@ extends "res://char_games/char_game.gd"
 ## (2026-12-22: it was the three notes and no more, and the pads were flat rings nobody saw.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
-const PAD_R := 1.1
+## As wide as the pad ever glows (1.1 left its bright edge counting for nothing).
+const PAD_R := 1.5
 const PITCH := [0.8, 1.0, 1.26]
 const COLORS := [Color(1.0, 0.8, 0.2), Color(0.35, 0.65, 1.0), Color(1.0, 0.4, 0.7)]
 const NOTE_UP := 1.5
 const NOTE_SIZE := 1.1
-const CHORUS := 7
+const CHORUS := 10
 
 var pads: Array = []
 var notes: Array[Node3D] = []
@@ -35,6 +36,7 @@ var _swell: Array[float] = [0.0, 0.0, 0.0]
 var _sung := -1
 var _over := -1.0
 var _over_wrong := 0.0
+var _you := Vector3.ZERO
 
 
 func _init() -> void:
@@ -140,15 +142,30 @@ func demo_focus() -> Vector3:
 func start_play() -> void:
 	for k in 3:
 		_lit(k, false)
-	inside = _pad_under()
+	_your_turn()
 	pony_face(player.global_position)
 
 
+## Standing on a pad as her song ends: the right one counts there and then (owner, 2026-12-24: "not always
+## registering you": it wanted you off it and on again), a wrong one is no mistake.
+func _your_turn() -> void:
+	inside = _pad_under()
+	if inside == int(tune[next]):
+		inside = -1
+	_over_wrong = 0.0
+	_you = player.global_position
+
+
+## The nearest, where two reach the same grass.
 func _pad_under() -> int:
+	var best := -1
+	var near := pad_r
 	for k in 3:
-		if flat(player.global_position, (pads[k] as Node3D).global_position) <= pad_r:
-			return k
-	return -1
+		var d := flat(player.global_position, (pads[k] as Node3D).global_position)
+		if d <= near:
+			near = d
+			best = k
+	return best
 
 
 func step(delta: float, _dist: float) -> void:
@@ -168,7 +185,7 @@ func step(delta: float, _dist: float) -> void:
 		_sing(replay_t - 0.3)
 		if replay_t >= 0.3 + 0.8 * tune.size():
 			replay_t = -1.0
-			inside = _pad_under()
+			_your_turn()
 			for k in 3:
 				_lit(k, false)
 			pony_face(player.global_position)
@@ -177,13 +194,15 @@ func step(delta: float, _dist: float) -> void:
 		_chorus(delta)
 		return
 	var now := _pad_under()
+	var moving := flat(player.global_position, _you) > 1.2 * delta
+	_you = player.global_position
 	if now == inside:
 		_over_wrong = 0.0
 		return
-	# (Cutting across the edge of one on the way to another is not a wrong note.)
+	# (Crossing one on the way to another is not a wrong note, however slowly: stopping on it is.)
 	if now >= 0 and now != int(tune[next]):
-		_over_wrong += delta
-		if _over_wrong < 0.45:
+		_over_wrong = 0.0 if moving else _over_wrong + delta
+		if _over_wrong < 0.35:
 			return
 	_over_wrong = 0.0
 	if inside >= 0:
@@ -223,7 +242,7 @@ func _chorus(delta: float) -> void:
 	if on_pad < 0:
 		_call()
 	beat_t += delta
-	var left := 1.0 - beat_t / (beat_len * (1.0 - 0.045 * got))
+	var left := 1.0 - beat_t / (beat_len * (1.0 - 0.035 * got))
 	# Its ring draws in as the beat runs out.
 	var ring := pads[on_pad] as Node3D
 	ring.scale = Vector3.ONE * lerpf(0.75, 1.5, clampf(left, 0.0, 1.0))

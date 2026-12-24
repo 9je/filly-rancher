@@ -424,11 +424,11 @@ func test_a_blank_drifter_reads_as_a_drifter_with_only_a_fee() -> void:
 	var tiles := _menu.row_nodes()
 	var blank := _tile_words(tiles[0])
 	var bloomed := _tile_words(tiles[1])
-	assert_true(blank.contains("Drifter, blank"), "the blank one says so: %s" % blank)
+	assert_true(blank.contains("Lost pony, no mark"), "the blank one says so: %s" % blank)
 	assert_true(blank.contains("+%d now" % LedgerScript.BLANK_INTAKE_FEE), "and pays the fee now")
 	assert_true(blank.contains("%d after Bloom" % LedgerScript.delivery_credit(0, true, false)),
 		"and says what she is worth once she Blooms (A3): %s" % blank)
-	assert_true(bloomed.contains("Bloomed"), "a Bloomed Drifter says she counts: %s" % bloomed)
+	assert_true(bloomed.contains("counts toward the quota"), "a pony with her mark says she counts: %s" % bloomed)
 	assert_true(bloomed.contains("-300 debt"))
 
 
@@ -440,7 +440,7 @@ func test_a_named_stallion_is_he_at_the_counter() -> void:
 		return rows
 	_menu.open()
 	var tile := _tile_words(_menu.row_nodes()[0])
-	assert_true(tile.contains("he asks before he goes"), "his own pronoun: %s" % tile)
+	assert_true(tile.contains("Nine times he said Appleloosa"), "his own line, and he is a he: %s" % tile)
 	assert_false(tile.contains("she"), "not she")
 	_menu.confirm()
 	assert_eq(_menu.drawn_lines()[1], "No, he stays here")

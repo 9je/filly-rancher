@@ -212,10 +212,12 @@ const ANIM_BLEND := 0.2
 
 @export_group("Movement")
 ## Metres per second per second while accelerating from a standstill.
-@export var acceleration := 12.0
+## (Both far higher since 2026-12-24: "the movement inertia just when walking is annoying". She is at her
+## run in an eighth of a second and stands in a tenth; the hop keeps its own speed, below.)
+@export var acceleration := 42.0
 ## Metres per second per second while braking (higher than acceleration, so letting
 ## go of the stick stops her promptly instead of coasting like a vehicle).
-@export var deceleration := 18.0
+@export var deceleration := 55.0
 ## Fraction of the above rates that applies while airborne.
 @export_range(0.0, 1.0) var air_control := 0.35
 ## Exponential turn rate for the visual yaw, in 1/seconds. Higher turns faster.
@@ -229,7 +231,7 @@ const ANIM_BLEND := 0.2
 @export var coyote_time := 0.12
 ## Seconds a `jump` press is remembered for, so a press made just before landing
 ## fires on touchdown instead of being swallowed.
-@export var jump_buffer := 0.12
+@export var jump_buffer := 0.16
 ## Landing faster than this (m/s, a jump comes down at about 4) bounces her hindquarters.
 const LAND_BOUNCE_FROM := 3.0
 ## A STUMBLE ON A HARD LANDING (PS10 gap G4; FS4.3). A normal jump lands at about 4.2 m/s with
@@ -312,8 +314,12 @@ const AIR_DRAG := 0.0
 ## default now). A press this close before the landing is clean and keeps every bit of speed;
 ## earlier ones still hop, down to HOP_SLOPPY of what she had above her run. A late press has
 ## already met the ground's friction.
-const HOP_CLEAN := 0.06
-const HOP_SLOPPY := 0.6
+## Kinder since 2026-12-24 ("bhopping also a bit too hard"): 0.1 s early is clean (was 0.06), the earliest
+## keeps 0.8 (was 0.6), and a press up to HOP_LATE after the landing finds the speed still there.
+const HOP_CLEAN := 0.1
+const HOP_SLOPPY := 0.8
+const HOP_LATE := 0.08
+var _landed_t := 0.0
 
 
 ## The live hop cap (F9 "Hop speed cap"; HOP_MAX by default).
@@ -1055,7 +1061,10 @@ func _physics_process(delta: float) -> void:
 	var target_velocity := direction * (top_speed * wish_magnitude)
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if hopping and (not on_floor or hop_jump):
+	_landed_t = _landed_t + delta if on_floor else 0.0
+	if hopping and on_floor and not hop_jump and _landed_t <= HOP_LATE and horizontal.length() > top_speed + 0.1:
+		pass  # A hop's speed waits a moment for a late tap.
+	elif hopping and (not on_floor or hop_jump):
 		# A JUMP LEAVES THE GROUND AT HER RUN (owner 2026-12-10: "standing jump doesnt make
 		# sense"). Jumping from a standstill with W held barely moved her, because the air only
 		# adds AIR_WISH_CAP. The take-off is still on the ground, so it brings her up to her

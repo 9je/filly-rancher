@@ -16,8 +16,22 @@ const SECOND_Z := 5.0
 const FAST := 17.0
 const ROOF_V := 14.0
 const ROOF := 3.82
+## WALKING THE TRAIN (owner 2026-12-24: "The train is a bit hard to navigate"). Every car is walked at one height
+## or near it, from lip to lip, so every step is the same easy hop over GAP metres.
+const LIP := 4.4
+const GAP := PITCH - LIP * 2.0
+const TOPS := {&"ap_caboose": 3.78, &"ap_box": 3.82, &"ap_flat": 3.66, &"ap_tank": 3.66}
+const HALF := {&"ap_caboose": 1.5, &"ap_box": 1.5, &"ap_flat": 1.35, &"ap_tank": 1.35}
+## Below this she is off it: nothing down there is a way on.
+const OFF_Y := 2.75
 const START_GAP := 74.0
-const BEAM_BACK := 0.36
+## A stroke: your end goes down, and comes up again. (Owner 2026-12-24: "space bar part plays weird". It jumped
+## down in one frame, and a press before it was up did nothing and cost you speed, so quick hooves lost.)
+const BEAM_DOWN := 0.10
+const BEAM_BACK := 0.30
+## Leaning on the key keeps her going; a push of your own is worth more.
+const PUSH := 0.17
+const LEAN := 0.115
 
 var story: Node3D
 var town: Node3D
@@ -34,6 +48,9 @@ var _hop := 0.0
 var _u := 0.0
 var _beam_t := 0.0
 var _pushes := 0
+var _falling := false
+## A press the beam was not up for yet: it goes in as soon as it is.
+var _wants := false
 var _chased := 0.0
 var _throw_t := 0.0
 ## Things on the rails, and over the roofs: {n, z, k...}
@@ -68,29 +85,70 @@ func pieces() -> Array[Callable]:
 		for i in HERS:
 			if story.CARS[i] != &"ap_flat":
 				continue
-			var flat: Node3D = cars[i]
-			# A way up: off the deck, on to the cases, on to the next roof. The last step is two crates
-			# wide, one of them on a stack, and low enough to be sure of.
-			for r: Array in [[Vector3(-3.4, 1.59, 0.75), 1.0], [Vector3(2.4, 1.59, 0.75), 1.0], [Vector3(3.5, 2.93, -0.66), 0.775],
-					[Vector3(3.5, 2.93, 0.31), 0.775], [Vector3(3.5, 1.55, 0.31), 0.9], [Vector3(3.5, 2.27, 0.31), 0.9]]:
+			# Boards over the load, on crates: one wide way along it. (There was a stack of crates to climb and a
+			# gangplank 1.2 wide, and most falls were there.)
+			for at: Array in [[-3.5, 0.75, 1.59, 1.0], [-3.5, 0.75, 2.39, 1.0], [-3.5, 0.75, 3.19, 1.0], [3.5, 0.75, 1.59, 1.0], [3.5, 0.75, 2.39, 1.0],
+					[3.5, 0.75, 3.19, 1.0], [-3.3, -0.66, 3.1, 1.2], [0.0, -0.66, 3.1, 1.2], [3.3, -0.66, 3.1, 1.2]]:
 				var c := GameProps.make(&"crate")
-				flat.add_child(c)
-				c.position = r[0]
-				c.scale.y = r[1]
-				town.solid(c, LayersScript.PROPS)
-			# And a gangplank up to it: a run at a step this narrow went clean over it.
-			var up := GameProps.make(&"ap_ramp")
-			flat.add_child(up)
-			up.position = Vector3(0.96, 2.655, -0.66)
-			town.solid(up, LayersScript.PROPS)
-			story.call("_hard", flat, false)
+				(cars[i] as Node3D).add_child(c)
+				c.position = Vector3(at[0], at[2], at[1])
+				c.scale.y = at[3]
+		for i in HERS:
+			if story.CARS[i] in [&"ap_flat", &"ap_tank"]:
+				_boards(cars[i], TOPS[story.CARS[i]], HALF[story.CARS[i]])
 		for i in VENTS:
 			var v := GameProps.make(&"ap_vent")
 			(cars[i] as Node3D).add_child(v)
 			v.position = Vector3(VENT_X, ROOF - 0.08, 0)
+		_arrow = _arrows()
+		add_child(_arrow)
+		_arrow.visible = false
 		_pin = GameProps.make(&"ap_pin")
 		cars[HERS].add_child(_pin)
 		_pin.position = Vector3(3.95, ROOF - 0.06, 0.0)]
+
+
+## A way of planks along a car, lip to lip, its top at `top`: the gangplank laid flat, four of them.
+func _boards(car: Node3D, top: float, half: float) -> void:
+	var tilt := atan2(0.62, 2.15)
+	for k in 4:
+		var n := GameProps.make(&"ap_ramp")
+		(n.find_child("Hit", true, false) as Node3D).visible = false
+		car.add_child(n)
+		n.transform = Transform3D(Basis.from_scale(Vector3(LIP * 0.5 / 2.26, 1.0, half / 0.6)) * Basis(Vector3.BACK, -tilt), Vector3(-LIP + LIP * 0.5 * k, top - 0.02, 0))
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.set_meta(&"step_surface", &"hoof_wood")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(LIP * 2.0, 0.3, half * 2.0)
+	cs.shape = box
+	body.add_child(cs)
+	car.add_child(body)
+	body.position.y = top - 0.15
+	story.call("_hard", car, false)
+
+
+## Three arrowheads in bright paint: they lie where you land on the next car.
+func _arrows() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		var x := k * 0.75
+		for side: float in [-1.0, 1.0]:
+			var q := [Vector3(x + 0.45, 0, 0), Vector3(x + 0.8, 0, 0), Vector3(x + 0.35, 0, 0.52 * side), Vector3(x, 0, 0.52 * side)]
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(q[i])
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color("ff5f8f")
+	var n := MeshInstance3D.new()
+	n.mesh = st.commit()
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
 
 
 ## Where the handcar waits for you in the town.
@@ -145,6 +203,8 @@ func begin() -> void:
 	_u = 0.35
 	_beam_t = 1.0
 	_pushes = 0
+	_falling = false
+	_wants = false
 	_chased = 0.0
 	_throw_t = 3.4
 	_clear()
@@ -164,7 +224,7 @@ func begin() -> void:
 	_cam_at()
 	_cam.current = true
 	story.call("_loop", "train_loop", -14.0)
-	story.call("_hint", "%s: pump, when your end is up" % story.call("key", &"jump"))
+	story.call("_hint", "%s: pump, or hold it" % story.call("key", &"jump"))
 	story.set("_busy", false)
 
 
@@ -210,20 +270,23 @@ func beam_up() -> bool:
 
 func _cart(delta: float) -> void:
 	# Your end comes up by itself: he is on the other one.
-	_beam_t = minf(1.0, _beam_t + delta / BEAM_BACK)
+	if _falling:
+		_beam_t = maxf(0.0, _beam_t - delta / BEAM_DOWN)
+		_falling = _beam_t > 0.0
+	else:
+		_beam_t = minf(1.0, _beam_t + delta / BEAM_BACK)
 	if Input.is_action_just_pressed(&"jump"):
 		player.call("swallow_jump")
-		if _beam_t >= 1.0:
-			_u = minf(1.0, _u + 0.17)
-			_pushes += 1
-			_beam_t = 0.0
-			story.call("snd", "pump", handcar.global_position, 0.0, 10.0, 0.85 + 0.4 * _u)
-			if _pushes == 4:
-				story.call("_hint", "%s and %s: change rails" % [story.call("key", &"move_left"), story.call("key", &"move_right")])
-		else:
-			_u = maxf(0.0, _u - 0.06)
-			story.call("snd", "knock", handcar.global_position, -8.0, 8.0)
-	_rock(_beam_t * 2.0 - 1.0)
+		_wants = true
+	if _beam_t >= 1.0 and (_wants or Input.is_action_pressed(&"jump")):
+		_u = minf(1.0, _u + (PUSH if _wants else LEAN))
+		_wants = false
+		_falling = true
+		_pushes += 1
+		story.call("snd", "pump", handcar.global_position, 0.0, 10.0, 0.85 + 0.4 * _u)
+		if _pushes == 4:
+			story.call("_hint", "%s and %s: change rails" % [story.call("key", &"move_left"), story.call("key", &"move_right")])
+	_rock(smoothstep(0.0, 1.0, _beam_t) * 2.0 - 1.0)
 	_u = maxf(0.0, _u - 0.20 * delta)
 	# Nopony chases it for ever: past three quarters of a minute the grade is with you.
 	_chased += delta
@@ -312,6 +375,7 @@ func _clear() -> void:
 
 # --- up ------------------------------------------------------------------------------------------------
 
+var _up: Tween
 func _catch_up() -> void:
 	story.set("_busy", true)
 	_clear()
@@ -329,22 +393,28 @@ func _catch_up() -> void:
 		{"from": L + Vector3(1.5, 6.4, 5.4), "to": L + Vector3(2.4, 6.0, 4.6), "look": L + Vector3(-4.0, 3.4, 0), "look_to": roof + Vector3(0, 0.9, 0), "time": 1.7, "fov": 54.0, "call": func() -> void:
 			var a := player.global_position
 			story.call("your_clip", &"jump")
-			player.create_tween().tween_method(func(k: float) -> void:
+			# On this node: hers stands still with her for as long as a scene plays, and ran afterwards.
+			_up = create_tween()
+			_up.tween_method(func(k: float) -> void:
 				player.global_position = a.lerp(roof, k) + Vector3(0, 1.6 * sin(PI * k), 0), 0.0, 1.0, 0.8)
 			story.call("after", 0.8, func() -> void:
 				story.call("your_clip", &"idle")
 				story.call("snd", "thud", roof, 0.0, 12.0))},
 	])
+	if _up != null:
+		_up.kill()
 	if _cam != null:
 		_was_cam.current = true
 		_cam.queue_free()
 		_cam = null
-	story.call("_loop", "roof_wind", -9.0)
+	story.call("_loop", "roof_ride", -7.0)
 	line.set("v", ROOF_V)
+	_lens(true)
 	var cars: Array = story.get("cars")
 	for c: Node3D in cars:
 		story.call("_hard", c, true)
 	_set_car(0)
+	_stood = -1.6
 	_next = 2.5
 	_count = 0
 	_pulled = false
@@ -357,19 +427,48 @@ func _catch_up() -> void:
 	story.call("_hint", "%s: jump. Get to the front." % story.call("key", &"jump"))
 
 
+## Up here the lens stands higher and further off: over her back she sees the next roof and what is coming.
+var _lens_was := []
+func _lens(on: bool) -> void:
+	var rig := player.get_node_or_null(^"CameraPivot/CameraRig")
+	if rig == null or on == not _lens_was.is_empty():
+		return
+	if on:
+		_lens_was = [rig.get("default_pitch_deg"), rig.call("get_zoom_distance")]
+		rig.set("default_pitch_deg", -24.0)
+		rig.call("add_zoom_delta", maxf(0.0, 5.6 - float(_lens_was[1])))
+	else:
+		rig.set("default_pitch_deg", _lens_was[0])
+		rig.call("add_zoom_delta", float(_lens_was[1]) - float(rig.call("get_zoom_distance")))
+		_lens_was = []
+
+
 func _set_car(i: int) -> void:
 	_car_now = i
 
 
-func _put_on(i: int) -> void:
-	var cars: Array = story.get("cars")
-	var p: Vector3 = (cars[i] as Node3D).global_position + Vector3(-2.6 if i > 0 else -1.6, 3.95, 0)
-	if story.CARS[i] == &"ap_flat":
-		p.y = cars[i].global_position.y + 2.75
-		p.z -= 0.6
-	elif story.CARS[i] == &"ap_tank":
-		p.y -= 0.2
-	town.get("ranch").call("_place_player", p, -PI * 0.5)
+func _put_on(i: int, x := -2.6) -> void:
+	var car: Node3D = story.get("cars")[i]
+	if i == 0:
+		x = maxf(x, -1.6)
+	# Not down on to a valve.
+	if i in VENTS and absf(x - VENT_X) < 1.6:
+		x = VENT_X - 1.8
+	_was_p = Vector3.INF
+	_push_left = 0.0
+	town.get("ranch").call("_place_player", car.global_position + Vector3(x, top_of(i) + 0.1, 0), -PI * 0.5)
+
+
+func top_of(i: int) -> float:
+	return TOPS[story.CARS[i]]
+
+
+## The last place on this car she stood, from its middle.
+var _stood := -2.6
+var _arrow: MeshInstance3D
+var _arrow_t := 0.0
+## How often something has got her (for the tests).
+var hits := 0
 
 
 func _roofs(delta: float) -> void:
@@ -377,37 +476,27 @@ func _roofs(delta: float) -> void:
 	var p := player.global_position
 	story.call("_smoke", delta, ROOF_V, 8.0)
 	var i := clampi(roundi((p.x - L.x) / PITCH), 0, HERS)
-	if player.is_on_floor() and p.y > L.y + 1.05 and absf(p.x - L.x - i * PITCH) < 4.6:
+	if player.is_on_floor() and p.y > L.y + OFF_Y and absf(p.x - L.x - i * PITCH) < 4.6:
 		_set_car(i)
-	if p.y < L.y + 0.85 and not _down:
+		_stood = p.x - L.x - i * PITCH
+	if p.y < L.y + OFF_Y and not _down:
 		_fell()
 		return
+	# Where next: paint on the next roof, breathing.
+	_arrow_t += delta
+	_arrow.visible = _car_now < HERS and not _pulled
+	if _arrow.visible:
+		_arrow.global_position = L + Vector3((_car_now + 1) * PITCH - 3.9, top_of(_car_now + 1) + 0.05, 0)
+		_arrow.scale = Vector3(1.0, 1.0, 1.0 + 0.12 * sin(_arrow_t * 6.0))
 	# Low bridges for a pony: a bar to jump, a spout to go round. One bell, a long way off.
 	_next -= delta
 	if _next <= 0.0 and i < HERS and not _pulled:
 		_next = 4.0
 		_count += 1
 		var arm := _count % 2 == 1
-		var n := GameProps.make(&"ap_arm" if arm else &"ap_crane")
-		add_child(n)
-		var side := 1.0 if (_count / 2) % 2 == 0 else -1.0
-		n.global_position = L + Vector3(p.x - L.x + ROOF_V * 4.2, 0, 0)
-		if not arm and side < 0.0:
-			n.rotation.y = PI
-		things.append({"n": n, "arm": arm, "side": side})
+		var n := _bring(arm, 1.0 if (_count / 2) % 2 == 0 else -1.0, p.x + ROOF_V * 4.2)
 		story.call("snd", "dinner_bell", n.global_position, 6.0, 40.0)
-	for t in things.duplicate():
-		var n: Node3D = t.n
-		var was := n.global_position.x
-		n.global_position.x -= float(line.get("v")) * delta
-		if was > p.x and n.global_position.x <= p.x and not t.has("hit"):
-			var hit := p.y < L.y + 4.30 and p.y + 1.7 > L.y + 4.0 if t.arm else (p.z - L.z) * float(t.side) > 0.02 and p.y > L.y + 2.0
-			if hit:
-				t["hit"] = true
-				_bonk()
-		if n.global_position.x < L.x - 60.0:
-			n.queue_free()
-			things.erase(t)
+	_sweep(delta, p)
 	_steam(delta, p)
 	# Somepony is in there.
 	if i == HERS:
@@ -417,6 +506,138 @@ func _roofs(delta: float) -> void:
 			var car: Node3D = story.get("cars")[HERS]
 			for k in 3:
 				story.call("after", 0.17 * k, func() -> void: story.call("snd", "knock", car.global_position + Vector3(0, 2, 0), 4.0, 12.0))
+
+
+## Something over the roofs, at world `x`: the bar, or the spout on side `side`. Lamps wink on the part that hits.
+func _bring(arm: bool, side: float, x: float) -> Node3D:
+	var n := GameProps.make(&"ap_arm" if arm else &"ap_crane")
+	add_child(n)
+	n.global_position = Vector3(x, line.global_position.y - (0.06 if arm else 0.0), line.global_position.z)
+	if not arm and side < 0.0:
+		n.rotation.y = PI
+	var lamps: Array[Node3D] = []
+	for at: Vector3 in ([Vector3(-0.2, 4.15, -1.0), Vector3(-0.2, 4.15, 1.0)] if arm else [Vector3(-0.34 * side, 4.2, 0.5), Vector3(-0.34 * side, 4.3, 1.5)]):
+		var b := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.15
+		ball.height = 0.3
+		ball.radial_segments = 14
+		ball.rings = 8
+		b.mesh = ball
+		b.material_override = _lamp_paint()
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(b)
+		b.position = at
+		lamps.append(b)
+	things.append({"n": n, "arm": arm, "side": side, "lamps": lamps})
+	return n
+
+
+static var _lamp_mat: StandardMaterial3D
+static func _lamp_paint() -> StandardMaterial3D:
+	if _lamp_mat == null:
+		_lamp_mat = StandardMaterial3D.new()
+		_lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_lamp_mat.albedo_color = Color("ffe27a")
+	return _lamp_mat
+
+
+## What of it is hard: [middle, half size], from its foot, as the models are drawn (props_apple.py). The bar goes
+## right across and is jumped. The spout hangs over one half, too tall to jump: the other half is clear.
+const BAR := [[Vector3(0, 4.15, 0), Vector3(0.15, 0.17, 3.0)]]
+const SPOUT := [[Vector3(0, 4.3, 0.5), Vector3(0.28, 0.38, 0.28)], [Vector3(0, 4.7, 2.0), Vector3(0.3, 0.36, 1.4)]]
+## Her, going along the train: middle and half size. A hair inside what is drawn, so a graze is a miss.
+const BODY_MID := Vector3(0, 0.78, 0)
+const BODY := Vector3(0.5, 0.74, 0.24)
+
+
+## Did a box that went from `a` to `b` (as seen from the other) touch it on the way? `half`: both half sizes added.
+static func swept(a: Vector3, b: Vector3, half: Vector3) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	for k in 3:
+		var d := b[k] - a[k]
+		if absf(d) < 1e-7:
+			if absf(a[k]) > half[k]:
+				return false
+			continue
+		var u := (-half[k] - a[k]) / d
+		var v := (half[k] - a[k]) / d
+		t0 = maxf(t0, minf(u, v))
+		t1 = minf(t1, maxf(u, v))
+	return t0 <= t1
+
+
+## Everything over the roofs comes on by one frame, and hits her if it touched her at any time in it. (It was
+## asked only whether it had passed where she is NOW: whatever she ran past in the same frame, more than one
+## in three at a run, went through her.)
+var _was_p := Vector3.INF
+var _mercy := 0.0
+func _sweep(delta: float, p: Vector3) -> void:
+	_mercy -= delta
+	var from := _was_p if _was_p != Vector3.INF else p
+	_was_p = p
+	for t in things.duplicate():
+		var n: Node3D = t.n
+		var was := n.global_position
+		n.global_position.x -= float(line.get("v")) * delta
+		var off := n.global_position.x - p.x
+		for b: Node3D in t.lamps:
+			b.visible = fmod(_arrow_t, 0.36 if off > 16.0 else 0.18) < (0.2 if off > 16.0 else 0.1)
+		if absf(off) < 6.0 and not t.has("hit") and _mercy <= 0.0 and not _down:
+			for box: Array in (BAR if t.arm else SPOUT):
+				var mid: Vector3 = box[0]
+				if float(t.side) < 0.0 and not t.arm:
+					mid.z = -mid.z
+				if swept(was + mid - from - BODY_MID, n.global_position + mid - p - BODY_MID, (box[1] as Vector3) + BODY):
+					t["hit"] = true
+					_bonk(-1.0)
+					break
+		if n.global_position.x < line.global_position.x - 60.0:
+			n.queue_free()
+			things.erase(t)
+
+
+# --- her hooves on it ------------------------------------------------------------------------------------
+
+## Held along the train for a moment: knocked back, or scrabbling up a lip.
+var _push_v := 0.0
+var _push_left := 0.0
+func _physics_process(delta: float) -> void:
+	if story == null or player == null or story.get("mode") != "roofs" or bool(story.get("_busy")) or _down or _pulled:
+		return
+	var q := player.global_position - line.global_position
+	var i := clampi(roundi(q.x / PITCH), 0, HERS)
+	var floor_now := player.is_on_floor()
+	if _push_left > 0.0:
+		_push_left -= delta
+		if floor_now and player.velocity.y <= 0.0 and _push_left < 0.35:
+			_push_left = 0.0
+		else:
+			player.velocity.x = _push_v
+	elif not floor_now and player.velocity.y <= 0.0 and player.velocity.x > 0.8:
+		# Short of the next roof by a hoof: up and over its lip.
+		var j := i if q.x < i * PITCH else i + 1
+		var short := j * PITCH - LIP - q.x
+		var under := top_of(j) - q.y if j <= HERS else -1.0
+		if short > -0.1 and short < 0.8 and under > -0.02 and under < 0.95:
+			player.velocity.y = sqrt(2.0 * 9.8 * (under + 0.14))
+			_push_v = 4.6
+			_push_left = 0.6
+			story.call("puff", player.global_position + Vector3(0.4, 0.1, 0), 0.4, Color("fffaf2"), 0.6, 0.4)
+	# Near an edge she slows, and over a gap she is eased to the middle. Walk straight at it and she does go off.
+	if q.y > OFF_Y + 0.5:
+		var half: float = HALF[story.CARS[i]] - 0.3
+		var side := signf(q.z)
+		var room := half - absf(q.z)
+		var out := player.velocity.z * side
+		if room < -0.3:
+			pass  # Past the edge itself: off she goes.
+		elif room < 0.0 and not floor_now:
+			player.velocity.z = -side * minf(2.0, -room * 8.0)
+		elif out > maxf(0.0, room) * 7.0:
+			# Running along it the edge holds; walking at it, it gives.
+			player.velocity.z = side * (maxf(0.0, room) * 7.0 - (1.0 if room < 0.0 and absf(player.velocity.x) > 2.0 else 0.0))
 
 
 ## On 1.5 s, off 1.7: seen from a car away.
@@ -433,9 +654,17 @@ func _steam(delta: float, p: Vector3) -> void:
 	var on := steam_on()
 	var fresh := on and not _vent_was
 	_vent_was = on
-	if not on:
-		return
+	var u := fmod(_vent_t, 3.2)
 	var puffs := _vent_puff <= 0.0
+	if not on:
+		# It spits before it blows.
+		if u > 2.6 and puffs:
+			_vent_puff = 0.12
+			for i in VENTS:
+				var v := (story.get("cars")[i] as Node3D).global_position + Vector3(VENT_X, ROOF + 0.35, 0)
+				if absf(v.x - p.x) < 26.0:
+					story.call("puff", v + Vector3(0, 0, randf_range(-0.6, 0.6)), 0.16, Color("fffaf2"), 0.7, 0.3)
+		return
 	if puffs:
 		_vent_puff = 0.07
 	for i in VENTS:
@@ -445,23 +674,38 @@ func _steam(delta: float, p: Vector3) -> void:
 			continue
 		if fresh:
 			story.call("snd", "steam", at, 2.0, 10.0)
-		if puffs:
+		if puffs and u < 1.2:
 			for z: float in [-0.7, 0.0, 0.7]:
 				story.call("puff", at + Vector3(0, 0, z * 0.3), 0.5, Color("fffaf2"), 2.6, 0.55, Vector3(-1.2, 0, z))
-		if absf(d) < 0.75 and p.y < at.y + 1.6 and not _down and player.is_on_floor():
-			_bonk()
+		# Taller than any jump, and right across.
+		if u > 0.12 and u < 1.42 and absf(d) < 0.95 and not _down and _mercy <= 0.0:
+			_bonk(-1.0 if d > -0.2 else 1.0)
 
 
-func _bonk() -> void:
+## Knocked a little way (`way` -1 back, 1 on), and always on to a roof.
+func _bonk(way: float) -> void:
+	hits += 1
+	_mercy = 1.0
 	story.call("snd", "bonk", player.global_position, 3.0, 12.0)
 	player.call("stumble", 1.0)
-	player.velocity = Vector3(-7.5, 3.0, 0)
+	var x := player.global_position.x - line.global_position.x
+	_push_left = 0.62
+	_push_v = (_landing(x, way) - x) / 0.58
+	player.velocity = Vector3(_push_v, 2.8, 0)
 	get_tree().call_group(CameraRig.LENS_GROUP, &"add_trauma", 0.6)
 	for i in 5:
 		story.call("puff", player.global_position + Vector3(0, 1.6, 0), 0.16, Color("ffe27a"), 0.8, 0.6, Vector3(randf_range(-2, 2), 1, randf_range(-2, 2)))
 
 
-## Off it: a puff of dust, and she is back on the last roof she had.
+## Where a knock from `x` along the train sets her down: 1.7 m off, but never in a gap.
+static func _landing(x: float, way: float) -> float:
+	var to := clampf(x + 1.7 * way, -LIP + 0.8, HERS * PITCH + LIP - 0.8)
+	var i := roundi(to / PITCH)
+	var q := to - i * PITCH
+	return i * PITCH + clampf(q, -LIP + 0.6, LIP - 0.6)
+
+
+## Off it: a puff of dust, and she is back where she last stood.
 var _falls := 0
 var _fell_from := -1
 func _fell() -> void:
@@ -472,16 +716,19 @@ func _fell() -> void:
 	player.set_physics_process(false)
 	var ranch: Node = town.get("ranch")
 	await ranch.call("_palace_fade_to", 1.0, 0.16)
-	# Four times off the same car and she is helped over.
+	# Three times off the same car and she is helped over.
 	_falls = _falls + 1 if _fell_from == _car_now else 1
 	_fell_from = _car_now
-	if _falls >= 4 and _car_now < HERS:
+	if _falls >= 3 and _car_now < HERS:
 		_set_car(_car_now + 1)
-	_put_on(_car_now)
-	for t in things:
-		(t.n as Node3D).queue_free()
-	things.clear()
-	_next = 3.0
+		_stood = -2.6
+	_put_on(_car_now, clampf(_stood, -3.2, 2.2))
+	# What was nearly on her is gone; what is far off still comes.
+	for t in things.duplicate():
+		if (t.n as Node3D).global_position.x - player.global_position.x < 34.0:
+			(t.n as Node3D).queue_free()
+			things.erase(t)
+	_next = maxf(_next, 1.5)
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.3)
 	_down = false
@@ -493,6 +740,8 @@ func pull_pin() -> void:
 	if _pulled:
 		return
 	_pulled = true
+	_arrow.visible = false
+	_lens(false)
 	_ending()
 
 
@@ -606,6 +855,7 @@ func _ending() -> void:
 
 func _done() -> void:
 	story.call("set_flag", "apple_done")
+	(story.get("days") as Node3D).call("note_day", "apple_done_day")
 	var cars: Array = story.get("cars")
 	for i in cars.size():
 		story.call("_hard", cars[i], false)

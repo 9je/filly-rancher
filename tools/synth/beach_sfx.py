@@ -6,7 +6,7 @@ usage: python3 tools/synth/beach_sfx.py  -> game/assets/audio/scenes/beach/*.wav
 surf      24 s loop: three swells of different length, each a rush up the sand and a long hiss back
 lap       8 s loop: small water talking at your hooves
 roar      6 s loop: all of it, coming
-bell      the buoy's bell; gull_1..3  gulls
+bell      the buoy's bell (the gulls are real ones: tools/cut_gull_sounds.py)
 splash, ride, shake    she is taken off her hooves, carried in, and shakes herself dry
 dig_1..3, pull, tag    wet sand, what was in it, a card on a string
 scuttle, snip          a crab going, a crab's opinion
@@ -91,20 +91,6 @@ def roar():
 def bell():
     x = S.modal(392, 3.4, [.5, 1, 1.19, 1.5, 2.0, 2.74, 3.76], [.5, 1, .55, .3, .5, .25, .12], [1.5, 1.1, .9, .6, .5, .25, .12], noise_click=.05)
     return S.reverb(S.fade_tail(x, .8), 2.0, .25), -5
-
-
-def gull(i):
-    parts, t = [], 0.0
-    for k in range([3, 2, 5][i]):
-        d = [.34, .5, .17][i] * (1 - .05 * k)
-        n = int(d * SR)
-        u = np.arange(n) / n
-        f = [1150, 980, 1300][i] * (1 + .35 * np.sin(np.pi * u ** .6)) * (1 - .22 * u)
-        ph = 2 * np.pi * np.cumsum(f) / SR
-        y = (np.sin(ph) + .5 * np.sin(2 * ph) + .28 * np.sin(3 * ph)) * (1 + .3 * np.sin(2 * np.pi * 62 * u * d)) * np.sin(np.pi * u) ** .7
-        parts.append((t, y, .9 - .12 * k))
-        t += d * 1.25
-    return S.reverb(S.lowpass(mix(t + .5, parts), 4800), 2.2, .3), -13
 
 
 def splash():
@@ -226,7 +212,6 @@ def write_out(name, x, db):
 
 
 for i in range(3):
-    write_out("gull_%d" % (i + 1), *gull(i))
     write_out("dig_%d" % (i + 1), *dig(i))
     write_out("pat_%d" % (i + 1), *pat(i))
 for f in (surf, lap, roar, bell, splash, ride, shake, pull, tag, scuttle, snip, slump, coin, sluice, write, gulp, burst):

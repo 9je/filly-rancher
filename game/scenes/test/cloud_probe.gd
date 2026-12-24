@@ -116,8 +116,8 @@ func _until(state: int, most: float, called: String) -> void:
 func _snap(called: String) -> void:
 	if out == "":
 		return
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
+	await preload("res://scenes/test/shot_image.gd").drawn()
+	var img := preload("res://scenes/test/shot_image.gd").of(root)
 	img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 	img.save_jpg(out.path_join("%03d_%s.jpg" % [shot, called]), 0.9)
 	shot += 1

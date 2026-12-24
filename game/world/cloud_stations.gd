@@ -86,7 +86,8 @@ func shut() -> void:
 	_mounts.clear()
 	_home = 0
 	for l in _made:
-		l.queue_free()
+		if is_instance_valid(l):
+			l.queue_free()
 	_made.clear()
 
 
@@ -382,7 +383,7 @@ static func linked(at: Array[Vector3], from: int, reach: float) -> Array[int]:
 func _live() -> Array[Vector3]:
 	var at: Array[Vector3] = []
 	for l in _storm:
-		at.append(l.global_position if StringName(l.get("kind")) == &"storm" and not bool(l.get("busy")) else Vector3(0, -9999.0 * (at.size() + 1), 0))
+		at.append(l.global_position if is_instance_valid(l) and StringName(l.get("kind")) == &"storm" and not bool(l.get("busy")) else Vector3(0, -9999.0 * (at.size() + 1), 0))
 	return at
 
 
@@ -434,7 +435,7 @@ func _chain(first: Node3D) -> void:
 			_striking = false
 			return
 	var won := n >= GOALS[_goal]
-	if won:
+	if won and is_instance_valid(first):
 		shift.call("snd", "thunder_big", first.global_position, 2.0, 40.0)
 		feel.call("_kick", 0.6)
 	# The bang throws them every way.
@@ -534,7 +535,7 @@ func _run_herd(delta: float) -> void:
 		return
 	var ride: Node3D = feel.get("riding")
 	for l in _mounts:
-		if l != ride:
+		if is_instance_valid(l) and l != ride:
 			var back: Vector3 = (l.get("tag") as Dictionary).mount
 			var off := back - l.global_position
 			if off.length() > 0.6:
@@ -559,7 +560,7 @@ func _run_herd(delta: float) -> void:
 		feel.call("bit", _p(city.get("SKY")) + d * r + Vector3(0, randf_range(-1.5, 2.5), 0), Vector3(d.z, 0, -d.x) * 11.0, randf_range(0.35, 0.8), 1.6)
 	var gate := _p(city.get("GATE"))
 	for l in _herd.duplicate():
-		if l.global_position.x < gate.x + 0.6 and absf(l.global_position.z - gate.z) < 6.2:
+		if is_instance_valid(l) and l.global_position.x < gate.x + 0.6 and absf(l.global_position.z - gate.z) < 6.2:
 			_herd.erase(l)
 			_brought_in(l)
 	if _home >= (4 if shift.get("daily") else HERD_WANT) and not is_done(&"wind"):
@@ -623,6 +624,8 @@ func _run_loads(delta: float) -> void:
 	_show_t = 2.2
 	# Each does what it does, a little, so you can see what you are choosing.
 	for l in _loads:
+		if not is_instance_valid(l):
+			continue
 		match StringName(l.get("kind")):
 			&"snow":
 				feel.call("pour", l, true, 1.6, 0.8)

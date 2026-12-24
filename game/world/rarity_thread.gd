@@ -356,7 +356,7 @@ func _finish() -> void:
 	var fair := stitches > 0 and float(crooked) / stitches < 0.35
 	her.global_position = _g(FIELD + Vector2(W * 0.5 + 1.1, 0.4))
 	her.face(_g(FIELD))
-	ranch.call("_place_player", _g(FIELD + Vector2(W * 0.5 + 1.0, 2.2), 0.05), PI * 0.5)
+	ranch.call("_place_player", _g(FIELD + Vector2(W * 0.5 + 2.4, 1.5), 0.05), PI * 0.5)
 	var shots: Array = [
 		# From the grass it is only thread.
 		{"from": _g(FIELD + Vector2(1.2, 5.6), 1.25), "to": _g(FIELD + Vector2(1.6, 5.2), 1.25), "look": _g(FIELD + Vector2(5.6, 0.6), 0.75), "time": 3.2, "fov": 44.0,

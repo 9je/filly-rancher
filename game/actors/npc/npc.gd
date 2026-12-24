@@ -455,6 +455,9 @@ func _fall_rescue() -> void:
 	push_warning("NPC_FALL_RESCUE %s -> %s" % [name, global_position])
 
 
+var _settled_at := Vector3.INF
+
+
 func _physics_process(delta: float) -> void:
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
@@ -472,7 +475,9 @@ func _physics_process(delta: float) -> void:
 	var desired := Vector3.ZERO
 	match mode:
 		Mode.FOLLOW:
-			if follow_target != null and is_instance_valid(follow_target) and _waiting_outside(delta):
+			if elsewhere.is_valid() and bool(elsewhere.call()):
+				_was_elsewhere = true
+			elif follow_target != null and is_instance_valid(follow_target) and _waiting_outside(delta):
 				pass
 			elif follow_target != null and is_instance_valid(follow_target):
 				desired = _follow_step(delta)
@@ -515,9 +520,14 @@ func _physics_process(delta: float) -> void:
 	velocity.x = h.x
 	velocity.z = h.z
 	# Standing at home on solid ground: nothing for move_and_slide to resolve.
+	# (Set down somewhere else by a scene she is not at rest yet, whatever the last step said: the Mayor hung 13 cm
+	# over the grass through her whole welcome.)
+	if _settled and global_position.distance_squared_to(_settled_at) > 0.0001:
+		_settled = false
 	if desired != Vector3.ZERO or velocity.length_squared() > 0.0001 or not is_on_floor() or not _settled:
 		move_and_slide()
 		_settled = desired == Vector3.ZERO and velocity.length_squared() < 0.0001 and is_on_floor()
+		_settled_at = global_position
 	_turn(desired, delta)
 	_animate()
 
@@ -628,9 +638,46 @@ func _lead_step(me: Vector3, at: Vector3, vel: Vector3, delta: float) -> Vector3
 	return to.normalized() * speed
 
 
+## HE IS IN ANOTHER PLACE (the deep Everfree, the caves: ranch.gd in_another_place()). She used to run
+## at him all the while, up against the hill, and came at him full tilt as he walked out (owner
+## 2026-12-24). Now she waits; when he is back she is near by, to one side, and trots over.
+var elsewhere := Callable()
+var _was_elsewhere := false
+var _easy_t := 0.0
+const EASY_SECONDS := 5.0
+const EASY_PACE := 3.4
+
+
+func _come_back(at: Vector3) -> void:
+	_follow = FollowScript.new()
+	_follow_was = Vector3.INF
+	_lost_t = 0.0
+	_lost_best = INF
+	_leap_t = -1.0
+	_easy_t = EASY_SECONDS
+	velocity = Vector3.ZERO
+	if _flat(at - global_position).length() < 7.0:
+		return
+	for r: float in [8.0, 10.0, 13.0]:
+		for k in 12:
+			var p := at + Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * r
+			var down := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 3.0, LayersScript.TERRAIN)
+			var hit := get_world_3d().direct_space_state.intersect_ray(down)
+			if hit.is_empty():
+				continue
+			p.y = (hit.position as Vector3).y
+			if absf(p.y - at.y) < 1.6 and not _seen(p) and _clear_at(p + Vector3(0, 0.1, 0)):
+				global_position = p + Vector3(0, 0.1, 0)
+				return
+
+
 ## One tick of following (actors/npc/companion_follow.gd has the rules). Returns her velocity.
 func _follow_step(delta: float) -> Vector3:
 	var at := follow_target.global_position
+	if _was_elsewhere:
+		_was_elsewhere = false
+		_come_back(at)
+	_easy_t = maxf(_easy_t - delta, 0.0)
 	var body := follow_target as CharacterBody3D
 	var vel := _flat(body.velocity) if body != null else Vector3.ZERO
 	if body == null or body.is_on_floor():
@@ -668,6 +715,8 @@ func _follow_step(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _flat(aim - me)
 	var speed := FollowScript.pace(gap, vel.length())
+	if _easy_t > 0.0:
+		speed = minf(speed, maxf(EASY_PACE, vel.length()))
 	if gap < FollowScript.START:
 		speed = minf(speed, to.length() * 3.0)
 	var moved := _flat(me - _follow_was).length() / maxf(delta, 0.0001) if _follow_was != Vector3.INF else speed
@@ -709,6 +758,22 @@ func _leaping(delta: float) -> bool:
 		velocity = _flat(_leap_at - _leap_from).normalized() * 3.0
 		_follow_was = Vector3.INF
 	return true
+
+
+## Over whatever is in the way of a walk (WALK_TO goes straight): a hop to the first clear ground past it.
+func hop_past() -> bool:
+	var way := _flat(walk_target - global_position)
+	if mode != Mode.WALK_TO or _leap_t >= 0.0 or way.length() < 0.5:
+		return false
+	for r: float in [1.8, 2.6, 3.6, 5.0]:
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
+			var at := global_position + way.normalized().rotated(Vector3.UP, turn) * minf(r, way.length() + 0.4)
+			if _clear_at(at):
+				_leap_from = global_position
+				_leap_at = at + Vector3(0, 0.15, 0)
+				_leap_t = 0.0
+				return true
+	return false
 
 
 func _clear_at(at: Vector3) -> bool:

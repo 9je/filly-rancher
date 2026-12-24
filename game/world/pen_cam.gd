@@ -3,9 +3,10 @@ extends "res://world/press_cam.gd"
 ## Behind you there are four ponies nose to tail, and from down there they were all there was to see.
 ## Up on the screen is away from the door. The roof itself is not drawn (night_pens.gd).
 
-const HIGH := 8.9
+const HIGH := 10.2
 const BEHIND := 6.2
-const LOOK := Vector3(0, 0.6, -0.1)
+## (Ahead of you: a lantern has to be on the screen before you are in it.)
+const LOOK := Vector3(0, 0.6, 1.5)
 
 
 static func over(host: Node3D, ranch_: Node3D, player_: Node3D) -> Camera3D:
@@ -14,7 +15,7 @@ static func over(host: Node3D, ranch_: Node3D, player_: Node3D) -> Camera3D:
 	c.ranch = ranch_
 	c.player = player_
 	c._host = host
-	c.fov = 46.0
+	c.fov = 50.0
 	c.set_meta(&"forward", Vector3.BACK)
 	host.add_child(c)
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

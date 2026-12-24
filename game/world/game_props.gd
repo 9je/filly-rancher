@@ -18,7 +18,19 @@ static var _pal: ShaderMaterial = null
 static func make(id: StringName) -> Node3D:
 	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
 	dress(n)
+	_mark(n, id)
 	return n
+
+
+## The ones with Sunny Acres' sun on them, for world/sun_signs.gd: prop -> the place it counts for.
+const SUNS := {&"ap_caboose": "train", &"ap_tank": "train", &"ap_track": "train", &"bch_wreck": "wreck",
+	&"bch_pipe": "pipe", &"cl_vat": "vat"}
+
+
+static func _mark(n: Node3D, id: StringName) -> void:
+	if SUNS.has(id):
+		n.add_to_group(&"acres_suns")
+		n.set_meta(&"sun_place", SUNS[id])
 
 
 ## Every prop there is, for the shader tour (systems/shader_warmup.gd). Their scenes stay loaded,
@@ -89,6 +101,7 @@ static var _cloud: ShaderMaterial = null
 static func make_cloud(id: StringName) -> Node3D:
 	var n := (load(CLOUD_DIR + id + ".glb") as PackedScene).instantiate() as Node3D
 	dress(n)
+	_mark(n, id)
 	return n
 
 

@@ -308,3 +308,49 @@ func test_an_envelope_has_a_picture_for_any_coat() -> void:
 	add_child_autofree(e)
 	var m := (e.get_node(^"Picture") as MeshInstance3D).material_override as StandardMaterial3D
 	assert_gt(m.albedo_texture.get_width(), 200)
+
+
+## 2026-12-24: the pictures are of the ponies themselves, from the fullest record the save has.
+func test_a_letter_knows_whose_picture_it_wants() -> void:
+	assert_eq(Paper.who(["edb5cb", "eb458b"]), {"id": "pinkiepie"})
+	assert_eq(Paper.who(Paper.DERPY), {"id": "derpyhooves"})
+	var inst := PonyInstance.new()
+	inst.stock = {"v": 2, "donor": "minuette", "race": "unicorn", "coat": "f7d6e4", "mane": "58b8a8", "mane2": "e8f4a0", "mark_png": "x"}
+	var recital := preload("res://world/recital.gd")
+	recital.note_sent(_story(), inst)
+	await _reload()
+	assert_eq(it.letters_to()[0], ["f7d6e4", "58b8a8"])
+	it.tick(DAY, 3)
+	var look: Dictionary = Paper.who(["f7d6e4", "58b8a8"]).look
+	assert_eq(look.donor, "minuette")
+	assert_eq(look.mane2, "e8f4a0")
+	assert_false(look.has("mark_png"), "the save does not keep her mark twice")
+	# An older game kept only the colors: still a whole pony, the same one every time.
+	look = Paper.who(["30406a", "e05050"]).look
+	assert_eq(look.coat, "30406a")
+	assert_eq(look, Paper.who(["30406a", "e05050"]).look)
+	for s: Array in Mail.STRANGERS:
+		assert_true(Paper.STRANGERS.has("%s %s" % s))
+	# An older game's first pony, by her own record.
+	var old := Story.new()
+	old.set_var("first_placed", {"inst": inst.to_dict()})
+	assert_eq(recital.sent_records(old)["f7d6e4 58b8a8"].donor, "minuette")
+
+
+func test_a_letter_has_no_picture_till_it_comes_and_then_only_the_stamp_changes() -> void:
+	var blank := Paper.sheet(false)
+	assert_eq(blank.get_size(), Vector2i(720, 496))
+	var red := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	red.fill(Color.RED)
+	var with := Paper.compose(blank, red)
+	assert_true(with.has_mipmaps())
+	assert_eq(with.get_pixel(486, 248), Color.RED, "the stamp")
+	assert_eq(with.get_pixel(100, 400), blank.get_pixel(100, 400), "the paper")
+	assert_eq(Paper.paper(["edb5cb", "eb458b"], true), Paper.paper(["edb5cb", "eb458b"], true), "one of each")
+
+
+func test_the_same_smile_comes_back_from_everypony() -> void:
+	var baker := preload("res://world/stamp_baker.gd")
+	var pose := func(id: String, thanks: bool) -> Array: return baker.pose_of([id, id], {"id": id}, thanks)
+	assert_eq(pose.call("trixie", true), pose.call("fluttershy", true))
+	assert_ne(pose.call("trixie", false), pose.call("fluttershy", false))

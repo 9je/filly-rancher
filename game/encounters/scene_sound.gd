@@ -55,8 +55,13 @@ const CUES := {
 	&"boulder_plonk": {"path": "maud/boulder_plonk.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
 	&"maud_open": {"path": "maud/maud_open.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
 	&"maud_end": {"path": "maud/maud_end.ogg", "bus": BUS_MUSIC, "db": -4.0, "loop": false},
+	# The late cart, heard from bed (ranch.gd _woken_by).
+	&"cart_bell": {"path": "apple/dinner_bell.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	# The valley losing a patch of its color (world/gray_valley.gd; tools/synth/gray_sfx.py).
 	&"color_drain": {"path": "gray/color_drain.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	# Sunny Acres' five notes, and the same five when the spring is running down (tools/synth/acres_tune.py).
+	&"acres_tune": {"path": "sight/acres_tune.wav", "bus": BUS_EFFECTS, "db": -5.0, "loop": false},
+	&"acres_low": {"path": "sight/acres_low.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
 	# The two other ways into the factory (world/sight_invited.gd, sight_broke_in.gd; tools/synth/sight_sfx.py).
 	&"parade": {"path": "sight/parade.ogg", "bus": BUS_MUSIC, "db": -2.0, "loop": true},
 	&"fanfare": {"path": "sight/fanfare.wav", "bus": BUS_EFFECTS, "db": -3.0, "loop": false},
@@ -82,6 +87,9 @@ const CUES := {
 	&"tw_wiggle": {"path": "pinkie/tw_wiggle.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
 	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	# Her listeners, moved to tears (tools/synth/weep_sfx.py).
+	&"sniffle": {"path": "recital/sniffle.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"nose_blow": {"path": "recital/nose_blow.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
 	&"applause": {"path": "recital/applause.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	# Applejack: the APPLE.MOV nod (owner's pick, fan audio, private use). The other voice's line;
 	# her reply is her voice take, voice/proof/applejack/applemov.wav.

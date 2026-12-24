@@ -221,16 +221,14 @@ func _away() -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 func _strike() -> void:
 	for e: Array in _doubles:
 		if is_instance_valid(e[0]):
-			(e[0] as Node3D).visible = e[1]
-			(e[0] as Node3D).process_mode = e[2]
+			StageActor.bring_back(e[0])
 	_doubles = []
 	if _hum != null and is_instance_valid(_hum):
 		_hum.queue_free()

@@ -3,7 +3,8 @@ extends Node3D
 ## before dawn"). From Day 2, at night, a covered cart stands outside Sunny Acres with one
 ## lantern lit. When you are about, it rolls off up the valley, and you can tail it. The one in
 ## the shafts stops now and then and swings the lantern round behind: be out of its light, or
-## behind something. Seen three times and it bolts. Stay with it and at a rut a jar rolls off the
+## behind something. It has jars of color on its tail, and it does not like to be seen with them:
+## walk up on it and it turns its lantern on you and hurries off. Seen three times and it bolts. Stay with it and at a rut a jar rolls off the
 ## back, bright, warm, with a number on it. Take it (E) to the gray pony in the wood
 ## (gray_pony.gd), whose hoofprints take up its color while you have it. No words anywhere.
 
@@ -15,23 +16,39 @@ const HappeningsScript := preload("res://world/happenings.gd")
 ## Sunny Acres' door, past your fence, up the open ground to the north-west (a nav route of the
 ## valley, 2026-12-22; scenes/test/late_cart_map.gd).
 const ROAD: Array[Vector2] = [Vector2(-77, -2), Vector2(-75, -7), Vector2(-73, -12), Vector2(-70, -19.5),
-	Vector2(-67, -28), Vector2(-65, -35), Vector2(-63.5, -42), Vector2(-61.5, -50), Vector2(-60, -56), Vector2(-59.3, -60)]
+	Vector2(-67, -28), Vector2(-65, -35), Vector2(-63.5, -42), Vector2(-61.5, -50), Vector2(-60, -56),
+	# Round behind the grove and away up the green lane at the back of town. It used to stop dead at the foot
+	# of the hill and be gone (playtest 2026-12-24: "off through a mountain"). scenes/test/late_cart_exit.gd
+	Vector2(-58.3, -60.8), Vector2(-55, -63.4), Vector2(-50, -64.2), Vector2(-44, -64), Vector2(-39.5, -63.9),
+	Vector2(-34.8, -65.6), Vector2(-31.8, -70), Vector2(-31, -76), Vector2(-31.5, -84)]
 const FIRST_DAY := 1
+const WAKES_EVERY := 3
 const SPEED := 1.7
 const BOLT_SPEED := 8.5
+## Off from under your nose.
+const HURRY := 2.6
 ## The one in the shafts walks this far ahead of the cart's middle.
 const AHEAD := 2.45
-## Where along the road it stops to look back, and where the rut is (0..1).
-const LOOKS: Array[float] = [0.24, 0.47, 0.66]
-const RUT := 0.8
+## Where along the road it stops to look back, and where the rut is (metres).
+const LOOKS: Array[float] = [14.6, 28.6, 40.1]
+const RUT := 48.6
+## From here (the bend behind the grove) it is gone the moment you do not see it; if you never look away, its
+## light goes out and it fades into the dark over the last of the road.
+const HIDES := 66.0
+const FADES := 9.0
 const SEES := 10.0
 const HALF := deg_to_rad(30.0)
 const STRIKES := 3
 ## You have to be about for it to set off, and near when it hits the rut.
 const ABOUT := 45.0
+## The first time, it is you walking up on it that sends it off.
+const WALKED_UP := 20.0
 const WITH_IT := 32.0
 const TAKE_RADIUS := 2.2
 const JAR_COLOR := Color(1.0, 0.6, 0.4)
+const JARS: Array[Color] = [Color(0.45, 0.8, 1.0), JAR_COLOR, Color(1.0, 0.5, 0.85)]
+## The tail board, over the ground.
+const TAIL_UP := 0.78
 const LIGHT := Color(1.0, 0.8, 0.42)
 const CAUGHT := Color(1.0, 0.3, 0.2)
 
@@ -55,6 +72,7 @@ var _lantern: Node3D
 var _lamp: OmniLight3D
 var _beam: Decal
 var _beam_yaw := 0.0
+var _beam_glow := 1.0
 var _looked := 0
 var _look_t := 0.0
 var _hit := false
@@ -65,6 +83,7 @@ var _step_t := 0.0
 var _jolt := 0.0
 var _red := 0.0
 var _busy := false
+var _jars: Array[Node3D] = []
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -99,11 +118,21 @@ func tick(night: bool, day: int) -> void:
 	if state == AWAY and _done_night != day and player != null \
 			and player.global_position.distance_to(_on(0.0)) > 14.0:
 		_stand()
-	elif state == PARKED and _free() and player.global_position.distance_to(_on(0.0)) < ABOUT:
+	elif state == PARKED and not _busy and _free() \
+			and player.global_position.distance_to(_on(0.0)) < (ABOUT if _flag("late_cart_seen") else WALKED_UP):
 		_set_off()
 
 
+## (ranch.gd night_caller: the bed.) Every night till you have followed it once; after that it only wakes you
+## now and then, for as long as its jar is still on it.
+func calls_tonight(day: int) -> bool:
+	return day >= FIRST_DAY and not _flag("color_jar") and not _flag("gray_whole") and _done_night != day \
+		and (not _flag("late_cart_seen") or day - int(_story().call("get_var", "cart_woke", -9)) >= WAKES_EVERY)
+
+
 func _free() -> bool:
+	if ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
+		return false
 	if ranch.has_method("_no_other_menu_open") and not bool(ranch.call("_no_other_menu_open")):
 		return false
 	return not Cinematic.shared(get_tree()).playing and player != null and player.is_on_floor()
@@ -133,6 +162,14 @@ func _stand() -> void:
 	_wheels.clear()
 	for i in 4:
 		_wheels.append(_cart.get_node("Wheel%d" % i) as Node3D)
+	# What it carries, on the tail for anypony to see.
+	_jars.clear()
+	for i in 3:
+		var j := make_jar(JARS[i])
+		_cart.add_child(j)
+		j.position = Vector3(-0.42 + 0.42 * i, TAIL_UP, -1.24)
+		(j.get_child(j.get_child_count() - 1) as OmniLight3D).light_energy = 0.7
+		_jars.append(j)
 	_lantern = GameProps.make(&"lantern")
 	add_child(_lantern)
 	_lantern.scale = Vector3.ONE * 0.8
@@ -147,6 +184,7 @@ func _stand() -> void:
 	_beam.texture_emission = GroundCue.beam(HALF, true)
 	add_child(_beam)
 	_beam.size = Vector3(SEES * 2.0, 6.0, SEES * 2.0)
+	_beam_glow = _beam.emission_energy
 	_puller = HappeningsScript.collector(self, _on(AHEAD))
 	_puller.set_physics_process(false)
 	_puller.collision_layer = 0
@@ -158,6 +196,8 @@ func _clear() -> void:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_cart = null
+	_jars.clear()
+	_beam_yaw = 0.0
 	_lantern = null
 	_beam = null
 	_puller = null
@@ -169,27 +209,61 @@ func _clear() -> void:
 
 
 func _set_off() -> void:
-	state = ROLLING
 	if _flag("late_cart_seen"):
+		state = ROLLING
 		return
 	_story().call("set_flag", "late_cart_seen")
 	_busy = true
 	var at := _on(1.5)
 	var way := (_on(4.0) - at).normalized()
 	var side := way.cross(Vector3.UP)
-	# From your side of the road, low, as it creaks off past the camera.
+	# From behind, on your side of the road, low: it hurries off with what is on its tail.
 	if side.dot(player.global_position - at) < 0.0:
 		side = -side
-	var from := at + side * 6.5 + way * 5.0
+	var from := at + side * 2.6 - way * 5.2
 	from.y = float(ground_fn.call(from.x, from.z)) + 1.0
-	var hidden := StageActor.clear_view(ranch, [from], at + Vector3(0, 1.0, 0), [player, self])
+	# First over your shoulder: you have walked up on it, and its lantern comes round and finds you.
+	var you := player.global_position
+	var off := ((you - at) * Vector3(1, 0, 1)).normalized()
+	var back := you + off * 4.4 + off.cross(Vector3.UP) * 2.0
+	back.y = maxf(float(ground_fn.call(back.x, back.z)), you.y - 0.3) + 1.9
+	var turn := _way(AHEAD).signed_angle_to(((you - _on(AHEAD)) * Vector3(1, 0, 1)).normalized(), Vector3.UP)
+	var hidden := StageActor.clear_view(ranch, [from, back], at + Vector3(0, 1.0, 0), [player, self])
 	_dip(true)
 	await Cinematic.shared(get_tree()).play([
-		{"from": from, "to": from + way * 0.8, "look": at + Vector3(0, 0.9, 0), "look_to": at + way * 5.0 + Vector3(0, 0.9, 0),
+		{"from": back, "to": back - off * 0.5, "look": at + Vector3(0, 0.9, 0), "time": 2.6, "fov": 32.0,
+			"call": func() -> void:
+				var tw := create_tween()
+				tw.tween_interval(0.7)
+				tw.tween_callback(func() -> void: _sound(&"gate_latch", _puller.global_position))
+				tw.tween_property(self, "_beam_yaw", turn, 0.55).set_trans(Tween.TRANS_SINE)
+				tw.tween_callback(func() -> void:
+					_red = 1.6
+					_sound(&"ui_denied", _puller.global_position))},
+		{"call": func() -> void:
+			_step_aside()
+			state = ROLLING
+			create_tween().tween_property(self, "_beam_yaw", 0.0, 0.5),
+			"from": from, "to": from + way * 0.8, "look": at - way * 1.6 + Vector3(0, 0.9, 0), "look_to": at + way * 7.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	_dip(false)
 	_busy = false
+	if state == PARKED:
+		state = ROLLING
+		_beam_yaw = 0.0
+
+
+## It does not drive through you: stood in its way, you are at the side of it.
+func _step_aside() -> void:
+	var s := _curve.get_closest_offset(Vector3(player.global_position.x, 0, player.global_position.z))
+	var d := (player.global_position - _on(s)) * Vector3(1, 0, 1)
+	if s > 18.0 or d.length() > 2.6 or not ranch.has_method("_place_player"):
+		return
+	var side := _way(s).cross(Vector3.UP)
+	var to := _on(s) + side * (3.4 if d.dot(side) >= 0.0 else -3.4)
+	to.y = float(ground_fn.call(to.x, to.z)) + 0.05
+	ranch.call("_place_player", to, player.rotation.y)
 
 
 func _dip(on: bool) -> void:
@@ -204,15 +278,15 @@ func _process(delta: float) -> void:
 	_jolt = maxf(_jolt - delta * 2.2, 0.0)
 	match state:
 		ROLLING:
-			_roll(SPEED, delta)
-			if _looked < LOOKS.size() and along >= LOOKS[_looked] * length() and not _spilled:
+			_roll(HURRY if _busy and not _spilled else SPEED, delta)
+			if _looked < LOOKS.size() and along >= LOOKS[_looked] and not _spilled:
 				_looked += 1
 				state = LOOKING
 				_look_t = 0.0
 				_hit = false
 				_gait(&"idle")
 				_sound(&"gate_latch", _puller.global_position)
-			elif not _spilled and along >= RUT * length():
+			elif not _spilled and along >= RUT:
 				_spill()
 		LOOKING:
 			_look(delta)
@@ -236,8 +310,10 @@ func _roll(speed: float, delta: float) -> void:
 		_sound(&"hoof_dirt", _puller.global_position)
 		if randf() < 0.3:
 			_sound(&"hoof_wood", _cart.global_position)
-	if along + AHEAD >= length():
-		# Up among the rocks: the lantern goes out, and there is nothing there.
+	var left := length() - along - AHEAD
+	if left < FADES:
+		_fade(clampf(left / FADES, 0.0, 1.0))
+	if left <= 0.0 or along > HIDES and _unseen():
 		_done_night = _night
 		var kept := jar
 		var kept_at := jar_at
@@ -245,6 +321,34 @@ func _roll(speed: float, delta: float) -> void:
 		_clear()
 		jar = kept
 		jar_at = kept_at
+
+
+func _fade(k: float) -> void:
+	_lamp.light_energy = 1.6 * k
+	_beam.albedo_mix = k
+	_beam.emission_energy = _beam_glow * k
+	for n: Node in [_cart, _lantern, _puller]:
+		for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+			g.transparency = 1.0 - k
+		for l: OmniLight3D in n.find_children("*", "OmniLight3D", true, false):
+			if l != _lamp:
+				l.light_energy = 0.7 * k
+
+
+## Behind you, or behind something.
+func _unseen() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	for n: Node3D in [_cart, _puller]:
+		var p := n.global_position + Vector3(0, 1.2, 0)
+		if not cam.is_position_in_frustum(p) and cam.global_position.distance_to(p) > 12.0:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, p, LayersScript.PROPS | LayersScript.TERRAIN)
+		q.exclude = [player.get_rid()]
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return false
+	return true
 
 
 ## Stops, a beat (the latch, the light trembling), then the light swings round behind, stays
@@ -352,6 +456,9 @@ func _spill() -> void:
 	var drop := _cart.global_position - way * 1.45 + Vector3(0, 1.0, 0)
 	var rest := _on(along) - way * 3.6 + side * 1.5
 	rest.y = float(ground_fn.call(rest.x, rest.z))
+	# The one off the tail.
+	if _jars.size() > 1:
+		_jars[1].visible = false
 	jar = make_jar()
 	add_child(jar)
 	jar.global_position = drop

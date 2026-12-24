@@ -107,3 +107,15 @@ func test_a_short_toast_after_a_long_one_is_one_line_again() -> void:
 	assert_gt(t.offset_bottom - t.offset_top, one, "the long one grew")
 	hud.call("_show_toast", "Short.")
 	assert_almost_eq(t.offset_bottom - t.offset_top, one, 0.5, "the short one is one line again")
+
+
+## Owner, 2026-12-24: "Spikes text is all misaligned words on several lines" (150% text).
+func test_a_pill_grows_with_the_text_size() -> void:
+	var hud_script: GDScript = load("res://ui/hud.gd")
+	var was := MenuStyle.text_scale
+	MenuStyle.text_scale = 1.0
+	assert_eq(hud_script.pill_max(1920.0), 900.0)
+	MenuStyle.text_scale = 1.5
+	assert_eq(hud_script.pill_max(1920.0), 1350.0)
+	assert_eq(hud_script.pill_max(1280.0), 1224.0, "never off the screen")
+	MenuStyle.text_scale = was

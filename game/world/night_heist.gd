@@ -18,6 +18,8 @@ const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const FLAG := "heist_night"
 const NEEDS := 3
 const MOST := 12
+## Nopony came out? Once more (then the last night comes either way: tea_morning.gd, last_night.gd).
+const TRIES := 2
 ## Who could be in there tonight: ponies you would know from the road, best known first.
 const WHO: Array[StringName] = [&"lyra", &"bonbon", &"carrottop", &"berrypunch", &"minuette", &"cheerilee", &"lotusblossom",
 	&"aloeblossom", &"cloudchaser", &"flitter", &"caramel", &"redheart", &"milkyway", &"cocopommel", &"braeburn", &"marblepie",
@@ -58,11 +60,23 @@ func have() -> Dictionary:
 		d[j] = board.call("done", StringName(j))
 	if board.call("done", &"cake"):
 		d.party = int(_story().call("get_var", "heist_party", 1))
+	# The wolves of the deep Everfree (everfree_after.gd): one guard is not at his post tonight.
+	d["pack"] = bool(_story().call("has_flag", "wood_pack")) and not bool(_story().call("has_flag", "wood_sold"))
 	return d
 
 
 func ready_for_it(phase: int) -> bool:
-	return state == OFF and phase == 3 and int(board.call("jobs_done")) >= NEEDS and not bool(_story().call("has_flag", FLAG))
+	return phase == 3 and int(board.call("jobs_done")) >= NEEDS and (state == OFF and not bool(_story().call("has_flag", FLAG)) or again())
+
+
+## You came home alone, and there is still somepony in there.
+func again() -> bool:
+	return state in [OFF, DONE] and bool(_story().call("has_flag", "heist_tea")) and (_story().call("get_var", "heist_out", []) as Array).is_empty() \
+		and int(_story().call("get_var", "heist_tries", 1)) < TRIES and not _in_there().is_empty()
+
+
+func _in_there() -> Array[StringName]:
+	return who(ranch.call("_delivered_named_ids") + (_story().call("get_var", "heist_gone", []) as Array), ranch.call("_owned_named_ids"))
 
 
 ## Nopony who is yours already, nor whom you sent, nor who is in on it.
@@ -90,16 +104,19 @@ func use() -> void:
 
 
 func start() -> void:
-	if _busy or state != OFF:
+	if _busy or state != OFF and not again():
 		return
+	out = []
+	gone = []
 	_busy = true
 	await _dark(true, 0.6)
 	works = ranch.call("rainbow_factory")
 	works.call("enter")
 	pens = PensScript.new()
+	pens.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(pens)
 	pens.call("setup", ranch, player, works)
-	pens.call("begin", who(ranch.call("_delivered_named_ids"), ranch.call("_owned_named_ids")), have())
+	pens.call("begin", _in_there(), have())
 	pens.connect("done", _down)
 	state = PENS
 	_busy = false
@@ -117,6 +134,7 @@ func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
 		await _home()
 		return
 	presses = PressesScript.new()
+	presses.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(presses)
 	presses.call("setup", ranch, player, works)
 	presses.call("begin", ready_)
@@ -138,6 +156,7 @@ func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	presses.call("end")
 	presses.queue_free()
 	vent = VentScript.new()
+	vent.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(vent)
 	vent.call("setup", ranch, player, works)
 	vent.call("begin", out, have())
@@ -164,7 +183,8 @@ func _home() -> void:
 	s.call("set_flag", FLAG)
 	s.call("set_var", "heist_night_day", int((ranch.get("_world") as Object).call("cycle_index")))
 	s.call("set_var", "heist_out", out.map(func(i: StringName) -> String: return String(i)))
-	s.call("set_var", "heist_gone", gone.map(func(i: StringName) -> String: return String(i)))
+	s.call("set_var", "heist_gone", (s.call("get_var", "heist_gone", []) as Array) + gone.map(func(i: StringName) -> String: return String(i)))
+	s.call("set_var", "heist_tries", int(s.call("get_var", "heist_tries", 0)) + 1)
 	await _she_sees()
 	works.call("leave")
 	if not out.is_empty():
@@ -270,7 +290,10 @@ static func bed(i: int) -> Vector3:
 func bed_down() -> void:
 	if not _sleepers.is_empty():
 		return
-	var ids: Array = _story().call("get_var", "heist_out", [])
+	var housed: Array = []
+	for home: Array in _story().call("get_var", "homes_up", []):
+		housed.append_array(home)
+	var ids: Array = (_story().call("get_var", "heist_out", []) as Array).filter(func(i: Variant) -> bool: return not housed.has(String(i)))
 	for i in ids.size():
 		var a := StageActor.spawn(self, StringName(str(ids[i])), _on_floor(board.call("_b", bed(i))))
 		a.face(board.call("_b", Vector3(1.0, 0.86, 2.0)))

@@ -183,7 +183,7 @@ func _down() -> void:
 
 
 func _spike_says(id: String) -> void:
-	var s := ranch.get("spike") as Node3D
+	var s := Alive.or_null(ranch.get("spike")) as Node3D
 	if s != null and is_instance_valid(s) and s.is_visible_in_tree() and _flat(s.global_position) < 40.0:
 		BarkScript.pop(s, SPIKE[id], 3.0, &"spike")
 	else:

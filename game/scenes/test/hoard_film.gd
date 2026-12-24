@@ -37,8 +37,8 @@ func _frame() -> void:
 	await process_frame
 	if _now() >= next:
 		next = _now() + every
-		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
+		await preload("res://scenes/test/shot_image.gd").drawn()
+		var img := preload("res://scenes/test/shot_image.gd").of(root)
 		img.resize(800, 450)
 		img.save_jpg(out.path_join("%04d.jpg" % n), 0.88)
 		n += 1
@@ -120,7 +120,7 @@ func _run() -> void:
 	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), [] if part == "none" else ["pinkiepie", "rainbowdash", "trixie", "lyra", "applejack"])
 	if part in ["stuck", "pull", "after"]:
 		story.call("set_flag", "burp_met")
-		story.call("set_var", "burp_got", 8 if part == "stuck" else 9)
+		story.call("set_var", "burp_got", 5 if part == "stuck" else 6)
 	if part in ["pull", "after"]:
 		story.call("set_flag", "burp_caught")
 	if part == "after":

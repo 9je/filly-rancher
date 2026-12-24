@@ -191,6 +191,11 @@ func down() -> bool:
 	return _flag("stray_down")
 
 
+## The Steward has improved it (world/improve_ball.gd): a heap, and they sit where their windows were.
+func ruined() -> bool:
+	return down() and _flag("imp_ball")
+
+
 ## You have sent Fluttershy to Sunny Acres.
 func sent_off() -> bool:
 	if not ranch.has_method("_delivered_named_ids"):
@@ -241,7 +246,7 @@ func tick(phase: int, day: int) -> void:
 			_strike()
 		return
 	_alone = sent_off()
-	var want := "%s %s %d" % [down(), _alone, residents() if down() else 0]
+	var want := "%s %s %s %d" % [down(), ruined(), _alone, residents() if down() else 0]
 	if want != _laid or _root == null:
 		_send_home()
 		_lay()
@@ -352,6 +357,9 @@ func _lay() -> void:
 	_root = Node3D.new()
 	_root.name = "Set"
 	add_child(_root)
+	if ruined():
+		_move_in()
+		return
 	_build_house()
 	if down():
 		_flatten()
@@ -414,6 +422,22 @@ func _build_house() -> void:
 		_solid(_root, house_at(), Vector3(7.4, 4.0, 0.5), HOUSE_YAW).name = "FrontSolid"
 		for s: float in [-1.0, 1.0]:
 			_put(_root, &"flower_tub", _h(Vector3(1.75 * s, 0, 0.75)), 0.8).name = "Tub%d" % int(s)
+		_house_there(_flag("stray_told"))
+
+
+## NOT THERE TILL THEY LOOK AT IT (owner 2026-12-24: "we ran into the fake house before the scene so it kinda
+## ruined the surprise"). It stood on the lawn from the first day.
+func _house_there(on: bool) -> void:
+	if _root == null or _house == null or down():
+		return
+	_house.visible = on
+	for c: Node in _root.get_children():
+		if c is StaticBody3D:
+			(c as StaticBody3D).process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		elif String(c.name).begins_with("Tub"):
+			(c as Node3D).visible = on
+			for b: Node in c.find_children("*", "StaticBody3D", true, false):
+				b.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 ## How it lies for the rest of the game: on its face.
@@ -441,6 +465,9 @@ func _flatten() -> void:
 
 ## The bunnies' house.
 func _move_in() -> void:
+	if ruined():
+		_sit_there()
+		return
 	var kinds: Array[StringName] = [&"daisy", &"flower", &"daffodil", &"flower", &"daisy", &"flower"]
 	var tints: Array[Color] = [Color.WHITE, Color(1.0, 0.5, 0.7), Color.WHITE, Color(0.65, 0.5, 1.0), Color.WHITE, Color(1.0, 0.6, 0.3)]
 	for i in kinds.size():
@@ -462,6 +489,23 @@ func _move_in() -> void:
 	# The newest has only just come.
 	if residents() > 4:
 		_wear_tag(homed[-1])
+
+
+## In front of the heap, in the old order, with the gaps where the wall was between them.
+func _sit_there() -> void:
+	const Ball := preload("res://world/improve_ball.gd")
+	var home := Ball.home_at()
+	home.origin = _g(home.origin.x, home.origin.z)
+	_put(_root, &"imp_heap_home", home.origin, 1.15, 3.4)
+	_solid(_root, home.origin, Vector3(2.4, 0.55, 2.4), 0.5)
+	_tag_line(_root, _h(Vector3(-5.6, 0, 4.6)), HOUSE_YAW + 0.75, residents(), MOST)
+	for i in residents():
+		var b := _bunny(FIRST_FUR if i == 3 else LOOSE[i % 3][0], SMALL if i == 0 else (BIG if i < 4 else 1.25))
+		_root.add_child(b)
+		var at := Ball.seat(home, i)
+		b.global_position = _g(at.x, at.z)
+		b.global_rotation = Vector3(0, PI * 1.5, 0)
+		homed.append(b)
 
 
 static func _bunny(fur: Color, size: float) -> Node3D:
@@ -851,8 +895,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
@@ -861,9 +904,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- every frame ----------------------------------------------------------------------------
@@ -1185,12 +1227,13 @@ func _told() -> void:
 		"call": func() -> void:
 			_sit_down()
 			for b in homed:
-				b.rotation.y = _yaw_to(b.global_position, _c(Vector2(0.4, 5.0)))
+				if is_instance_valid(b):
+					b.rotation.y = _yaw_to(b.global_position, _c(Vector2(0.4, 5.0)))
 			_after(1.1, func() -> void:
 				for b in homed:
 					_ears(b, 80.0, 0.25)
 				Kit.sfx(self, "wobble", -10.0, 0.7))})
-	# And the smallest one looks up the lawn.
+	# And the smallest one looks up the lawn. (It is there from the wide of them looking; before that, nothing is.)
 	var small := _small()
 	var h := house_at()
 	if small != null:
@@ -1199,6 +1242,7 @@ func _told() -> void:
 		var side := way.cross(Vector3.UP)
 		shots.append({"from": from - way * 3.4 + side * 0.5 + Vector3(0, 1.25, 0), "to": from - way * 2.8 + side * 0.4 + Vector3(0, 1.15, 0), "look": from + way * 6.0 + Vector3(0, 0.2, 0), "time": 4.0, "fov": 40.0,
 			"call": func() -> void:
+				_house_there(true)
 				if her != null:
 					her.visible = false
 				if angel != null:
@@ -1209,11 +1253,15 @@ func _told() -> void:
 				# Then all of them.
 				_after(1.9, func() -> void:
 					for b in homed:
-						b.rotation.y = _yaw_to(b.global_position, h))})
+						if is_instance_valid(b):
+							b.rotation.y = _yaw_to(b.global_position, h))})
 	# There it is: the picture on the tag.
 	shots.append({"from": _h(Vector3(0, 2.5, 16.0)), "to": _h(Vector3(0, 2.6, 14.0)), "look": _h(Vector3(0, 3.1, 0)), "time": 3.4, "fov": 38.0, "ease": "linear", "dof_amount": 0.0,
-		"call": func() -> void: _after(0.4, func() -> void: _snd(&"jingle", house_at(), 2.0, 14.0))})
+		"call": func() -> void:
+			_house_there(true)
+			_after(0.4, func() -> void: _snd(&"jingle", house_at(), 2.0, 14.0))})
 	await _film(shots, camp_at())
+	_house_there(true)
 	# However it ended: everybunny on the blanket, and four tags on the line.
 	if worn != null and is_instance_valid(worn):
 		worn.queue_free()
@@ -1684,7 +1732,9 @@ func _look_at_it() -> void:
 
 ## The front lets go, slowly and then all at once.
 func _come_down(tubs: Array[Node]) -> void:
-	_snd(&"slam", _h(Vector3(0, 0.5, 3.0)), 6.0, 16.0)
+	# In step with the fall: it cracks, comes down in FALL seconds and hits (tools/synth/house_fall.py). Its pitch
+	# is left alone, or it would miss.
+	_snd(&"house_fall", _h(Vector3(0, 0.5, 3.0)), 3.0, 20.0, false)
 	var tw := _front.create_tween()
 	tw.tween_property(_front, "rotation:x", PI * 0.5, FALL).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	for n: String in ["StrutL", "StrutR"]:
@@ -1806,7 +1856,7 @@ func _pottering(delta: float) -> void:
 
 # --- sounds, sparkle ------------------------------------------------------------------------
 
-func _snd(id: StringName, at: Vector3, db := 0.0, reach := 8.0) -> void:
+func _snd(id: StringName, at: Vector3, db := 0.0, reach := 8.0, vary := true) -> void:
 	var path := "res://assets/audio/scenes/strays/%s.wav" % id
 	var s := load(path) as AudioStream if ResourceLoader.exists(path) else null
 	if s == null:
@@ -1816,7 +1866,7 @@ func _snd(id: StringName, at: Vector3, db := 0.0, reach := 8.0) -> void:
 	p.volume_db = db
 	p.unit_size = reach
 	p.max_distance = 90.0
-	p.pitch_scale = randf_range(0.95, 1.06)
+	p.pitch_scale = randf_range(0.95, 1.06) if vary else 1.0
 	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
 	add_child(p)
 	p.global_position = at

@@ -87,3 +87,30 @@ func test_the_jar_falls_only_with_you_near_and_is_yours_to_take() -> void:
 	player.global_position = cart.jar_at
 	assert_true(cart.take())
 	assert_true(ranch._game_state.story.has_flag("color_jar"))
+
+
+func test_the_jar_that_falls_is_one_you_saw_on_its_tail() -> void:
+	cart.tick(true, 1)
+	assert_eq(cart._jars.size(), 3)
+	cart.along = LateCart.RUT
+	cart._place()
+	player.global_position = cart._on(36.0)
+	cart._spill()
+	assert_eq(cart._jars.filter(func(j: Node3D) -> bool: return j.visible).size(), 2)
+
+
+func test_it_goes_off_out_of_sight_and_never_stops_in_view() -> void:
+	ranch._game_state.story.set_flag("late_cart_seen")
+	cart.tick(true, 1)
+	cart.state = LateCart.ROLLING
+	cart.along = LateCart.HIDES - 5.0
+	cart._place()
+	cart._roll(LateCart.SPEED, 0.1)
+	assert_eq(cart.state, LateCart.ROLLING, "not before the bend")
+	cart.along = cart.length() - LateCart.AHEAD - LateCart.FADES * 0.5
+	cart._fade(0.5)
+	assert_almost_eq(cart._lamp.light_energy, 0.8, 0.01)
+	cart.along = LateCart.HIDES + 1.0
+	cart._place()
+	cart._roll(LateCart.SPEED, 0.1)
+	assert_eq(cart.state, LateCart.AWAY, "past it, with nopony looking")

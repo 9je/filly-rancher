@@ -120,7 +120,7 @@ func _ticket_prop() -> Node3D:
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.55, 0.1, 0.2)
-	l.pixel_size = 0.36 / maxf(300.0, 38.0 * l.text.length())
+	l.pixel_size = 0.36 / maxf(maxf(300.0, 38.0 * l.text.length()), 1.03 * l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)
 	l.double_sided = false
 	t.add_child(l)
 	l.position = Vector3(0.19, -0.045, 0.045)
@@ -179,6 +179,7 @@ func outside(on: bool) -> void:
 	_marker.position = flat.call(0.0, 3.0)
 	_mayor_out = townspony(&"mayor", _spot(0.95, 1.7))
 	_mayor_out.reparent(_out)
+	_own_way(_mayor_out)
 	turn(_mayor_out, _spot(0.6, 12.0))
 	MayorIntroScript.wear(_mayor_out, &"happy")
 	_cheerers()
@@ -203,9 +204,18 @@ func _cheerers() -> void:
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var at := _spot(s * 3.0, 4.4 + 2.3 * (i / 2))
 		var a := StageActor.spawn(_out, id, at)
+		_own_way(a)
 		a.face(_spot(0.0, 6.5 + 2.0 * (i / 2)))
 		a.express(&"happy", 0.0)
 		_crowd.append(a)
+
+
+## They hang on the door, and the door is turned: facing somewhere came out turned by as much again (owner 2026-12-24:
+## "ponies facing wrong way in red carpet rollout"). Theirs is the world's own bearing now.
+static func _own_way(n: Node3D) -> void:
+	var at := n.global_transform
+	n.top_level = true
+	n.global_transform = at
 
 
 ## How far the carpet is out, 0 to 1.
@@ -241,7 +251,9 @@ func _salute() -> void:
 		var k := _out.get_node(NodePath("Cannon%d" % s)) as Node3D
 		confetti(_out, k.position + Vector3(0, 1.9, 0.7), Vector3(-0.3 * s, 1.0, 0.55), 160, 11.0)
 		snd("pinkie/party_pop.wav", k.global_position, 2.0, 1.0 + 0.08 * s)
-	for a: StageActor in _crowd:
+	for a: Variant in _crowd:
+		if not is_instance_valid(a):
+			continue
 		a.clip(&"hop")
 		a.express(&"laugh")
 	later(2.4, func() -> void:
@@ -323,7 +335,7 @@ func _dress() -> void:
 		var n := ceili(a.distance_to(b) / 2.0)
 		for j in n:
 			var at := a.lerp(b, (j + 0.5) / n)
-			var c := put(_in, &"sight_carpet", Vector3(at.x, 2.803 + 0.004 * (i % 3), at.y), atan2(b.x - a.x, b.y - a.y))
+			var c := put(_in, &"sight_carpet", Vector3(at.x, 2.812 + 0.012 * (i % 3), at.y), atan2(b.x - a.x, b.y - a.y))
 			c.scale.z = a.distance_to(b) / n / 2.0 + 0.03
 			i += 1
 	for j in 4:

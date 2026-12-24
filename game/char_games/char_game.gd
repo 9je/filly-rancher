@@ -21,6 +21,7 @@ signal finished(won: bool)
 
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
+const OpenGround := preload("res://world/open_ground.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -307,6 +308,8 @@ var _comes := false
 func outro_step(delta: float) -> void:
 	if not won or pony == null or not is_instance_valid(pony):
 		return
+	_road_on()
+	_keep_warm()
 	var you := player.global_position
 	var d := flat(pony.global_position, you)
 	if _out_t == 0.0 and _over_t == 0.0:
@@ -782,9 +785,67 @@ func _lens_move(delta: float, into: bool, fov: float, secs: float) -> void:
 	_lens_k = move_toward(_lens_k, 1.0 if into else 0.0, delta / secs)
 	var k := smoothstep(0.0, 1.0, _lens_k)
 	_lens.global_transform = _lens_was.global_transform.interpolate_with(_lens_at, k)
+	# (Over your head on the way, and not through it: it came home past the inside of your face.)
+	var past := flat(_lens.global_position, player.global_position)
+	if past < 1.5 and _lens.global_position.y < player.global_position.y + 3.2:
+		_lens.global_position.y += (1.5 - past) * 1.5 * sin(k * PI)
 	_lens.fov = lerpf(_lens_was.fov, fov, k)
+	_who_passes(delta, into and _lens_k > 0.35)
 	if _lens_k <= 0.0 and not into:
 		_put_lens_away()
+
+
+## SOMEPONY WALKS IN FRONT OF THE LENS (filmed 2026-12-24: a neighbor stood before all of Sunset's last look, and
+## another before Trixie's table): there is no going round one who is going round herself, so whoever is
+## between the lens and its shot is seen through till she is out of it.
+var _lens_to := Vector3.ZERO
+## Each: [who, how far gone (0 to 1), her meshes, is she in the way].
+var _passers := {}
+var _passer_t := 0.0
+
+
+func _who_passes(delta: float, on: bool) -> void:
+	_passer_t -= delta
+	if on and _passer_t <= 0.0:
+		_passer_t = 0.1
+		for id: int in _passers:
+			_passers[id][3] = false
+		var from := _lens_at.origin
+		var way := _lens_to - from
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.3, 2.2, maxf(way.length() - 0.4, 0.5))
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = box
+		q.collision_mask = CollisionLayers.PONY
+		q.transform = Transform3D(_lens_at.basis, from + way.normalized() * (box.size.z * 0.5 - 0.6))
+		if pony is CollisionObject3D and player is CollisionObject3D:
+			q.exclude = [(pony as CollisionObject3D).get_rid(), (player as CollisionObject3D).get_rid()]
+		for hit in _space().intersect_shape(q, 8):
+			var who := hit["collider"] as CharacterBody3D
+			if who == null:
+				continue
+			var id := who.get_instance_id()
+			if not _passers.has(id):
+				_passers[id] = [who, 0.0, who.find_children("*", "GeometryInstance3D", true, false), true]
+			_passers[id][3] = true
+	for id: int in _passers.keys():
+		var e: Array = _passers[id]
+		if not is_instance_valid(e[0]):
+			_passers.erase(id)
+			continue
+		var to := 0.92 if on and bool(e[3]) else 0.0
+		if is_equal_approx(e[1], to):
+			if to == 0.0:
+				_passers.erase(id)
+			continue
+		e[1] = move_toward(e[1], to, delta / 0.3)
+		_thin_out(e)
+
+
+func _thin_out(e: Array) -> void:
+	for m: Variant in e[2]:
+		if is_instance_valid(m):
+			(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", 1.0 - float(e[1]))
 
 
 ## A show that is seen best from one place (Rainbow Dash's lap, from up over the meadow): where the
@@ -828,7 +889,7 @@ func _show_shot(delta: float) -> void:
 				var shut := false
 				if _show_off != Vector3.ZERO and _room_t <= 0.0:
 					_room_t = 0.2
-					shut = not _lens_room(at, _lens_focus)
+					shut = not _sees(at, _lens_focus)
 				if _show_off != Vector3.ZERO and (shut or flat(pony.global_position, at) < 2.6):
 					# She has walked up to it, or walked on and it followed her into a wall (Apple
 					# Bloom's whole show was the inside of Sunny Acres): it stands somewhere else.
@@ -843,15 +904,26 @@ func _show_shot(delta: float) -> void:
 				if _lens_open():
 					into = true
 					_lens_at = Transform3D(Basis.looking_at(_lens_focus - at, Vector3.UP), at)
+					_lens_to = _lens_focus
 	else:
 		_lens_focus = Vector3.INF
 		_show_off = Vector3.INF
 		_show_at = Vector3.INF
 		var shot := play_shot() if phase == &"play" else []
-		if not shot.is_empty() and _lens_room(shot[0], shot[1]) and _lens_open():
+		var at := Vector3.INF
+		if not shot.is_empty():
+			_watching = false
+			at = _clear_shot(_play_sight, shot[0], shot[1], delta)
+		else:
+			_play_sight.start()
+			shot = _follow_lens(delta)
+			if not shot.is_empty():
+				at = shot[0]
+		if at != Vector3.INF and _lens_open():
 			into = true
-			_lens_at = Transform3D(Basis.looking_at((shot[1] as Vector3) - (shot[0] as Vector3), Vector3.UP), shot[0])
-		_shot_fade = move_toward(_shot_fade, 0.75 if into and shot_fades and _in_way(shot[0], shot[1]) else 0.0, delta / 0.25)
+			_lens_at = Transform3D(Basis.looking_at((shot[1] as Vector3) - at, Vector3.UP), at)
+			_lens_to = shot[1]
+		_shot_fade = move_toward(_shot_fade, 0.75 if into and shot_fades and not _watching and _in_way(at, shot[1]) else 0.0, delta / 0.25)
 		if _shot_fade > 0.0 or _shot_faded:
 			_shot_faded = _shot_fade > 0.0
 			_fade_you(_shot_fade, false)
@@ -862,6 +934,194 @@ func _show_shot(delta: float) -> void:
 	if close or _show_hide > 0.0:
 		_show_hide = move_toward(_show_hide, 1.0 if close else 0.0, delta / 0.3)
 		_fade_you(_show_hide, false)
+
+
+# --- nothing between the lens and what it is on ------------------------------------------------
+## (Playtest 2026-12-24: "tracking a pony minigame through a wall so you can't see anything".) Looked at every
+## LOOK_EVERY s. Shut off for BLIND_MOST and the lens goes round, up or in to the nearest way that is clear,
+## keeps to it, and comes back once its own place has been clear for a while.
+const LOOK_EVERY := 0.1
+const BLIND_MOST := 0.25
+## Ways off a shot's own place, nearest first: [round it (rad), up (m), how much of the distance].
+static var _ways: Array[Vector3] = []
+
+
+class Sight extends RefCounted:
+	const OWN := Vector3(0, 0, 1)
+	var way := OWN
+	var want := OWN
+	var next := 0.0
+	var blind := 0.0
+	var clear := 0.0
+	var fresh := true
+	var lost := false
+
+	func start() -> void:
+		if fresh:
+			return
+		way = OWN
+		want = OWN
+		next = 0.0
+		blind = 0.0
+		clear = 0.0
+		fresh = true
+		lost = false
+
+
+var _play_sight := Sight.new()
+var _watch_sight := Sight.new()
+
+
+## Is `to` in plain sight from `at`: nothing solid between, no crown of a tree, nothing drawn (that
+## last one is dear, 0.3 ms: whoever tries many places asks it of few)?
+func _sees(at: Vector3, to: Vector3, all := true) -> bool:
+	if not _lens_room(at, to):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(to, at, CollisionLayers.CANOPY)
+	return _space().intersect_ray(q).is_empty() and not (all and drawn_between(to, at))
+
+
+## Is there a wall (or a roof) where the lens would stand?
+func _in_wall(at: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return false
+	var q := _ball(0.3)
+	q.transform = Transform3D(Basis(), at)
+	return not space.intersect_shape(q, 1).is_empty()
+
+
+func _way_at(at: Vector3, to: Vector3, way: Vector3) -> Vector3:
+	var off := at - to
+	var p := to + Vector3(off.x, 0, off.z).rotated(Vector3.UP, way.x) * way.z + Vector3(0, off.y * way.z + way.y, 0)
+	p.y = maxf(p.y, ground(p.x, p.z) + 0.6)
+	return p
+
+
+## Where a lens meant for `at`, on `to`, stands this frame; INF if it can see it from nowhere. `also`: something
+## else to be kept in sight if it can be (you, when it is she who is watched).
+func _clear_shot(s: Sight, at: Vector3, to: Vector3, delta: float, also := Vector3.INF) -> Vector3:
+	s.next -= delta
+	if s.next <= 0.0:
+		s.next = LOOK_EVERY
+		var here := _way_at(at, to, s.want)
+		if _sees(here, to) and not _in_wall(here):
+			s.blind = 0.0
+			s.lost = false
+			if s.want != Sight.OWN:
+				s.clear = s.clear + LOOK_EVERY if _sees(at, to) and not _in_wall(at) else 0.0
+				if s.clear >= 1.2:
+					s.want = Sight.OWN
+		else:
+			s.clear = 0.0
+			s.blind += LOOK_EVERY
+			if s.fresh or s.lost or s.blind >= BLIND_MOST:
+				var way := _nearest_way(at, to, s.want, also)
+				s.lost = way == Vector3.INF
+				if not s.lost:
+					s.want = way
+					s.blind = 0.0
+		if s.fresh:
+			s.fresh = false
+			s.way = s.want
+	if s.lost:
+		return Vector3.INF
+	s.way = s.way.lerp(s.want, 1.0 - exp(-6.0 * delta))
+	var p := _way_at(at, to, s.way)
+	if s.way.distance_to(s.want) > 0.05 and _in_wall(p):
+		# Never through a wall: a cut, then.
+		s.way = s.want
+		p = _way_at(at, to, s.way)
+	return p
+
+
+func _nearest_way(at: Vector3, to: Vector3, from: Vector3, also: Vector3) -> Vector3:
+	if _ways.is_empty():
+		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, PI]:
+			for up: float in [0.0, 1.3, 3.0, 5.0]:
+				for near: float in [1.0, 0.7, 0.45]:
+					_ways.append(Vector3(turn, up, near))
+		_ways.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _far_off(a, Sight.OWN) < _far_off(b, Sight.OWN))
+	var second := Vector3.INF
+	var least := INF
+	var asked := 0
+	for w in _ways:
+		var p := _way_at(at, to, w)
+		if not _sees(p, to, false) or _in_wall(p):
+			continue
+		if asked < 6:
+			asked += 1
+			if drawn_between(to, p):
+				continue
+		if also != Vector3.INF and not _sees(p, also, false):
+			if second == Vector3.INF:
+				second = w
+			continue
+		# (Nearest to where it is now, of those nearest its own place.)
+		var n := _far_off(w, Sight.OWN) + 0.5 * _far_off(w, from)
+		if n < least:
+			least = n
+			second = w
+		if _far_off(w, Sight.OWN) > least:
+			break
+	return second
+
+
+static func _far_off(a: Vector3, b: Vector3) -> float:
+	return absf(a.x - b.x) + 0.35 * absf(a.y - b.y) + 1.1 * absf(a.z - b.z)
+
+
+## THE PONY YOU FOLLOW: in these games she leads and you go after her, so she is what must be seen, by your own
+## camera or, with a wall between, by a lens that comes round it. INF: nopony. Override for another.
+const FOLLOWED: Array[StringName] = [&"bonbon", &"braeburn", &"spitfire"]
+
+
+func watched() -> Vector3:
+	manner(&"show")
+	return pony.global_position + Vector3(0, 1.0, 0) if _id in FOLLOWED and pony != null else Vector3.INF
+
+
+var _watching := false
+var _watch_t := 0.0
+var _watch_off := Vector3.ZERO
+var _unseen := 0.0
+var _watch_seen := 0.0
+var _watch_next := 0.0
+
+
+## [where the lens stands, what it is on] while your own camera cannot see her, else [].
+func _follow_lens(delta: float) -> Array:
+	var her := watched() if phase == &"play" else Vector3.INF
+	var cam: Camera3D = _lens_was if _lens != null else get_viewport().get_camera_3d()
+	if her == Vector3.INF or cam == null or not is_instance_valid(cam):
+		_watching = false
+		return []
+	_watch_next -= delta
+	_watch_t += delta
+	if _watch_next <= 0.0:
+		_watch_next = LOOK_EVERY
+		var seen := _sees(cam.global_position, her)
+		_unseen = 0.0 if seen else _unseen + LOOK_EVERY
+		_watch_seen = _watch_seen + LOOK_EVERY if seen else 0.0
+	if not _watching:
+		if _unseen < BLIND_MOST:
+			return []
+		_watching = true
+		_watch_t = 0.0
+		_watch_sight.start()
+		_watch_off = cam.global_position - her
+		var out := Vector3(_watch_off.x, 0, _watch_off.z)
+		out = (out.normalized() if out.length() > 0.5 else Vector3.BACK) * clampf(out.length(), 4.5, 8.0)
+		_watch_off = Vector3(out.x, clampf(_watch_off.y, 1.8, 3.6), out.z)
+	elif _watch_t > 1.4 and _watch_seen >= 0.5:
+		_watching = false
+		return []
+	# (Your own camera turns to her meanwhile: it is to have her in it when it is given back.)
+	var r := _find_rig()
+	if r != null:
+		r.call("frame_point", _beside_you(her), 0.1)
+	var at := _clear_shot(_watch_sight, her + _watch_off, her, delta, player.global_position + Vector3(0, 1.0, 0))
+	return [at, her] if at != Vector3.INF else []
 
 
 ## Where the lens stands for the show, from what it looks at, kept to for all of it: your side if
@@ -878,13 +1138,14 @@ func _pick_show_off() -> Vector3:
 	var back := (player.global_position - _lens_focus) * Vector3(1, 0, 1)
 	var dir := back.normalized() if back.length() > 0.5 else Vector3.BACK
 	var far := clampf(back.length() * 0.75, 5.0, 7.5)
+	var asked := 0
 	for up: float in [0.9, 2.6, 4.2, 7.2]:
 		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]:
 			var off := dir.rotated(Vector3.UP, turn) * far + Vector3(0, up, 0)
 			var at := _lens_focus + off
 			at.y = maxf(at.y, ground(at.x, at.z) + 0.9)
 			var you := Geometry3D.get_closest_point_to_segment(player.global_position + Vector3(0, 1, 0), _lens_focus, at)
-			if you.distance_to(player.global_position + Vector3(0, 1, 0)) < 1.5 or not _lens_room(at, _lens_focus):
+			if you.distance_to(player.global_position + Vector3(0, 1, 0)) < 1.5 or not _sees(at, _lens_focus, false):
 				continue
 			# (Nor your own face filling half of it, nor a barrel.)
 			var from_lens := (player.global_position - at) * Vector3(1, 0, 1)
@@ -894,6 +1155,9 @@ func _pick_show_off() -> Vector3:
 			var shut := flat(pony.global_position, at) < 3.0
 			for box in _prop_boxes():
 				shut = shut or box.has_point(at) or box.intersects_segment(at, at.lerp(_lens_focus, 0.6)) != null
+			if not shut and asked < 6:
+				asked += 1
+				shut = drawn_between(_lens_focus, at)
 			if not shut:
 				return off
 	return Vector3.ZERO
@@ -946,6 +1210,7 @@ func _run_lens(delta: float) -> void:
 				_shot_h = lerpf(_shot_h, maxf(float(fr[1]), _shot_h - 0.2), k)
 			var at := _shot_mid + _shot_way * _shot_back + Vector3(0, 0.12, 0)
 			_lens_at = Transform3D(Basis.looking_at(_shot_mid - at, Vector3.UP), at)
+			_lens_to = _shot_mid
 			_shot_hide = _shot_hide or _in_shot(at, _shot_mid, _shot_h)
 			# What she says is read across the foot of the picture: over her head it was cut off.
 			for c in pony.get_children():
@@ -973,6 +1238,10 @@ func _to_you() -> Vector3:
 
 func _put_lens_away() -> void:
 	_fade_you(0.0)
+	for e: Array in _passers.values():
+		e[1] = 0.0
+		_thin_out(e)
+	_passers.clear()
 	if _lens != null and is_instance_valid(_lens):
 		if _lens.current and is_instance_valid(_lens_was):
 			_lens_was.make_current()
@@ -1145,7 +1414,11 @@ func _process_game(delta: float, dist: float) -> void:
 			_tumble.show_started()
 		_sky(sky_game)
 		frame_camera(FRAME_SECONDS)
+	if t == 0.0:
+		_warm_the_catch()
 	t += delta
+	_keep_warm()
+	_road_on()
 	_keep_framed(delta)
 	if _find_rig() != null:
 		_show_shot(delta)
@@ -1285,6 +1558,74 @@ func win() -> void:
 	if _tumble != null:
 		_tumble.finished(true)
 	finished.emit(true)
+	_warm_the_catch()
+
+
+## WHAT HER CATCH NEEDS IS READ AS HER GAME BEGINS (lag, owner 2026-12-24: "Rare catch the full screen
+## ones all laggy"): the sparkles' script and the rare one's tune were read from the disk and compiled in the
+## frame she was won, 10 to 20 ms of it. On a worker thread now, and kept.
+## Kept on the tree's root, never in a static: a material that outlives the rendering server aborts the game as
+## it quits.
+const CATCH_KEPT := &"catch_kept"
+static var _warming: Array[String] = []
+
+
+func _warm_the_catch() -> void:
+	if not is_inside_tree() or get_tree().root.has_meta(CATCH_KEPT) or not _warming.is_empty():
+		return
+	_warming.append("res://world/bloom_ceremony.gd")
+	var music := get_node_or_null(^"/root/Music")
+	if music != null:
+		var tunes: Dictionary = (music.get_script() as Script).get_script_constant_map().get("STINGS", {})
+		for id: StringName in [&"rare", &"first_catch"]:
+			if tunes.has(id) and ResourceLoader.exists(tunes[id]):
+				_warming.append(tunes[id])
+	for path in _warming:
+		ResourceLoader.load_threaded_request(path)
+
+
+## One a call, once it is read.
+func _keep_warm() -> void:
+	_star_done()
+	if _warming.is_empty():
+		return
+	var st := ResourceLoader.load_threaded_get_status(_warming[0])
+	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var path: String = _warming.pop_front()
+	if st == ResourceLoader.THREAD_LOAD_LOADED:
+		var read := ResourceLoader.load_threaded_get(path)
+		_keep_on_root(get_tree().root, [read])
+		if read is GDScript:
+			_spark_from = read
+			_star_task = WorkerThreadPool.add_task(Callable(read, &"star_texture"), false, "catch star")
+
+
+## The sparkles' star is drawn dot by dot (25 ms), so that is done on a worker thread. The sparkles themselves
+## are made here: made on the worker, they aborted the game as it quit. Their materials are kept, for an engine
+## material's shader is thrown away with the last that uses it, and was built over again, 7 ms, for every
+## pony won.
+static var _spark_from: GDScript = null
+static var _star_task := -1
+
+
+func _star_done() -> void:
+	if _star_task < 0 or not WorkerThreadPool.is_task_completed(_star_task):
+		return
+	WorkerThreadPool.wait_for_task_completion(_star_task)
+	_star_task = -1
+	_spark_ahead(_spark_from, get_tree().root)
+
+
+static func _spark_ahead(from: GDScript, root: Window) -> void:
+	var spark := from.call("sparkles", [Color.WHITE, Color.WHITE, Color.WHITE] as Array[Color]) as GPUParticles3D
+	_keep_on_root(root, [spark.process_material, spark.draw_pass_1])
+	spark.free()
+
+
+static func _keep_on_root(root: Window, more: Array) -> void:
+	if is_instance_valid(root):
+		root.set_meta(CATCH_KEPT, (root.get_meta(CATCH_KEPT, []) as Array) + more)
 
 
 ## A SOFT FAIL: counted, a small "aw", the round put back at once. Never a fail screen.
@@ -1413,6 +1754,9 @@ func is_open(p: Vector3, need := 1.0) -> bool:
 		return true
 	if RnlLayout.active and Wade.wet_at(p.x, p.z):
 		return false
+	# What is drawn and not solid (playtest 2026-12-24, "pony games spawning in walls").
+	if OpenGround.room(p.x, p.z) < need:
+		return false
 	var q := _ball(need)
 	# Lifted clear of the ground, so the ground's own layer can count too: the valley's
 	# houses (Fluttershy's cottage) are on it, and a ball above the grass touches only them.
@@ -1452,7 +1796,10 @@ func open_spot(p: Vector3, need := 1.0, reach := 10.0, from: Array[Vector3] = []
 			if flat(c, f) < apart:
 				return true
 		return false
-	var mid := _arena_c if _arena_c != Vector3.INF and flat(p, _arena_c) < 24.0 else Vector3.INF
+	# (A game with no arena is laid out round her: Braeburn's stops were set out through a wall.)
+	var mid := _arena_c if _arena_c != Vector3.INF else (pony.global_position if pony != null and pony.is_inside_tree() else p)
+	if flat(p, mid) >= 24.0:
+		mid = Vector3.INF
 	var steep := Vector3.INF
 	var cut_off := Vector3.INF
 	var r := 0.0
@@ -1494,7 +1841,7 @@ func open_line(a: Vector3, b: Vector3) -> bool:
 			var p := a.lerp(b, float(i) / n)
 			if Wade.wet_at(p.x, p.z):
 				return false
-	return clear_view(a, b)
+	return OpenGround.clear(a, b) and clear_view(a, b)
 
 
 ## Nothing solid between a and b, knee to head height.
@@ -1573,12 +1920,19 @@ var _look_c := Vector3.ZERO
 var _look_best := Vector3.ZERO
 var _look_best_n := -100
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
+## The middles to look at: the roomiest on the map of the valley, else rings round her.
+var _look_at: Array[Vector3] = []
 
 
 func _look_start(radius: float) -> void:
 	_look_r = radius
 	_look_done = false
 	_look_from = pony.global_position
+	_look_at = OpenGround.middles(_look_from, radius)
+	if _look_at.is_empty():
+		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
+			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
+			_look_at.append(_look_from + Vector3(cos(a), 0, sin(a)) * LOOK_RINGS[ceili(i / 8.0)])
 	_look_i = 0
 	_look_j = -1
 	_look_best = on_ground(_look_from)
@@ -1588,18 +1942,16 @@ func _look_start(radius: float) -> void:
 ## On with it for `usec` (0: to the end). True when there is an answer.
 func _look_on(usec: int) -> bool:
 	var stop := Time.get_ticks_usec() + usec
-	while _look_i <= 8 * (LOOK_RINGS.size() - 1):
+	while _look_i < _look_at.size():
 		if _look_j < 0:
-			var ring := LOOK_RINGS[ceili(_look_i / 8.0)]
-			var a := TAU * ((_look_i - 1) % 8 if _look_i > 0 else 0) / 8.0
-			_look_c = _look_from + Vector3(cos(a), 0, sin(a)) * ring
+			_look_c = _look_at[_look_i]
 			if not is_open(_look_c, 1.2) or walled_off(_look_from, _look_c):
 				_look_i += 1
 			else:
 				_look_j = 0
 				# She walks there in a straight line, and so do you: not round a house (reel
 				# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
-				_look_n = -18 if ring > 0.0 and not open_line(_look_from, _look_c) else 0
+				_look_n = -8 if flat(_look_from, _look_c) > 0.5 and not open_line(_look_from, _look_c) else 0
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
@@ -1679,6 +2031,28 @@ func show_dist(dist: float) -> float:
 	if phase != &"show" or _show_live or _arena_c == Vector3.INF:
 		return dist
 	return dist if flat(player.global_position, _arena_c) <= SEE_ARENA else INF
+
+
+## A JUMP THAT GOES WHERE YOU LEAN (2026-12-24: eight ways on the keyboard and hardly any steering in the air: a
+## person who ran at Pokey's balloons missed the first by a hand's breadth nineteen times in twenty). In the air
+## and leaning toward `to` (or not at all), her way turns and stretches to be there in `secs`. Lean away from it
+## and you are on your own.
+func glide_to(to: Vector3, secs: float, delta: float, pull := 7.0) -> void:
+	var body := player as CharacterBody3D
+	if body == null or riding:
+		return
+	var way := (to - body.global_position) * Vector3(1, 0, 1)
+	var wish := Vector3.ZERO
+	if body.has_method("_movement_basis"):
+		var bas: Basis = body.call("_movement_basis")
+		var keys := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		wish = (bas.x * keys.x + bas.z * keys.y) * Vector3(1, 0, 1)
+	if wish.length() > 0.2 and way.length() > 0.4 and wish.normalized().dot(way.normalized()) < 0.35:
+		return
+	var want := (way / maxf(secs, 0.12)).limit_length(9.0)
+	var k := 1.0 - exp(-pull * delta)
+	body.velocity.x = lerpf(body.velocity.x, want.x, k)
+	body.velocity.z = lerpf(body.velocity.z, want.z, k)
 
 
 ## YOU RIDE SOMETHING (Milky Way's bottle, Night Light's moon): call ride() every frame with where
@@ -1837,10 +2211,109 @@ func plant_tree(at: Vector3) -> Node3D:
 	return model(&"apple_tree", on_ground(at))
 
 
-## Walk her somewhere (her own pathing in the game, a straight slide in the harness).
+## Walk her somewhere (her own pathing in the game, a straight slide in the harness). Never into a wall or
+## through a house: with something in the way she goes round it (_road_about), or as near as there is a way.
 func pony_to(at: Vector3, speed := 3.0) -> void:
-	if pony != null and pony.has_method("dash_to"):
-		pony.call("dash_to", at, minf(speed, top_speed()))
+	_road_bends.clear()
+	if pony == null or not pony.has_method("dash_to"):
+		return
+	_road_speed = minf(speed, top_speed())
+	var first := at
+	if flat(pony.global_position, at) > 2.5 and t >= _road_next and _road_shut(pony.global_position, at):
+		_road_next = t + 0.4
+		_road_bends = _road_about(pony.global_position, at)
+		if not _road_bends.is_empty():
+			first = _road_bends.pop_front()
+	_road_leg = first
+	pony.call("dash_to", first, _road_speed)
+
+
+var _road_bends: Array[Vector3] = []
+var _road_leg := Vector3.ZERO
+var _road_speed := 3.0
+var _road_next := 0.0
+
+
+## On to the next bend before she pulls up at this one (so is_dashing() holds all the way).
+func _road_on() -> void:
+	if _road_bends.is_empty() or pony == null or not is_instance_valid(pony):
+		return
+	if not pony.call("is_dashing"):
+		_road_bends.clear()
+		return
+	var d := flat(pony.global_position, _road_leg)
+	if d < 0.75 or d < 1.8 and _road_wide(pony.global_position, _road_bends[0]):
+		_road_leg = _road_bends.pop_front()
+		pony.call("dash_to", _road_leg, _road_speed)
+
+
+## Something between the two, leaving out the last step at either end (she may well stand by a tree).
+func _road_shut(a: Vector3, b: Vector3) -> bool:
+	var d := (b - a) * Vector3(1, 0, 1)
+	var trim := d.normalized() * 1.2
+	if d.length() < 3.0:
+		return not clear_view(a, b)
+	return not OpenGround.clear(a + trim, b - trim, 0.35) or not clear_view(a, b)
+
+
+## Room for the width of her all the way?
+func _road_wide(a: Vector3, b: Vector3) -> bool:
+	var side := ((b - a) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * 0.5
+	return OpenGround.clear(a, b, 0.5) and clear_view(a + side, b + side) and clear_view(a - side, b - side)
+
+
+## The bends of the shortest way round from a to b, on a grid of metres; the end of it is b, or as near as there
+## is a way. Empty: nothing better than straight at it.
+func _road_about(a: Vector3, b: Vector3) -> Array[Vector3]:
+	var lo := Vector2i(floori(minf(a.x, b.x)) - 9, floori(minf(a.z, b.z)) - 9)
+	var hi := Vector2i(ceili(maxf(a.x, b.x)) + 9, ceili(maxf(a.z, b.z)) + 9)
+	var out: Array[Vector3] = []
+	if hi.x - lo.x > 60 or hi.y - lo.y > 60:
+		return out
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(lo, hi - lo + Vector2i.ONE)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	var space := _space()
+	var ball := _ball(0.5)
+	var from := Vector2i(roundi(a.x), roundi(a.z))
+	var to := Vector2i(roundi(b.x), roundi(b.z))
+	for z in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var c := Vector2i(x, z)
+			if maxi(absi(c.x - from.x), absi(c.y - from.y)) <= 1:
+				continue
+			var p := Vector3(x, 0, z)
+			var shut := OpenGround.room(x, z) < 0.6
+			if not shut and space != null and Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(Vector2(x, z)) < 7.0:
+				# (What you have built is on no map.)
+				ball.transform = Transform3D(Basis(), on_ground(p) + Vector3(0, 0.95, 0))
+				shut = not space.intersect_shape(ball, 1).is_empty()
+			if shut:
+				grid.set_point_solid(c)
+	if grid.is_point_solid(to):
+		for r in [1, 2]:
+			for j in range(-r, r + 1):
+				for i in range(-r, r + 1):
+					if grid.is_point_solid(to) and grid.region.has_point(to + Vector2i(i, j)) and not grid.is_point_solid(to + Vector2i(i, j)):
+						to += Vector2i(i, j)
+	var ids := grid.get_id_path(from, to, true)
+	if ids.size() < 2:
+		return out
+	var pts: Array[Vector3] = [a]
+	for id in ids.slice(1):
+		pts.append(on_ground(Vector3(id.x, 0, id.y)))
+	if ids[-1] == to and flat(pts[-1], b) < 3.0 and not _road_shut(pts[-1], b):
+		pts.append(b)
+	# Pulled tight: only the bends are kept.
+	var i := 0
+	while i < pts.size() - 1:
+		var j := pts.size() - 1
+		while j > i + 1 and not _road_wide(pts[i], pts[j]):
+			j -= 1
+		out.append(pts[j])
+		i = j
+	return out
 
 
 ## In your way in the middle of her own game, she steps out of it (2026-12-22: Mane Allgood stood

@@ -118,13 +118,19 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"sight", &"sight", PlaceSign.Icon.HOUSE, "Somepony at the mailbox")
 		"runaway":
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Somepony got out")
+		"easel":
+			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "The Mayor has been painting")
 	match String(s.get("heist", "")):
 		"tea":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "The Mayor is at your table")
+		"home":
+			return _o(&"heist", &"barn", PlaceSign.Icon.HOUSE, "They are building a house")
 		"tonight":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Tonight? Ask Spike in the barn")
 		"last":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "It is hungry. Ask Spike")
+		"cover":
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike is hiding something")
 		"board":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Hammering, in your barn")
 		"job":
@@ -146,9 +152,9 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 	if _sunny(s):
 		if int(s.get("drifters", 1)) <= 0:
 			if int(s.get("bag", 0)) > 0:
-				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Pen Drifters to Bloom them")
-			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Catch Drifters to Bloom")
-		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Help a Drifter Bloom")
+				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bring ponies home")
+			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Win a pony over")
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Look after your ponies")
 	var need := int(s.get("req_need", 0))
 	var have := int(s.get("req_have", 0))
 	if need <= 0:
@@ -156,8 +162,8 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 		# the ones she carries, or catch one (OVERHAUL M4, skipper_8).
 		if int(s.get("drifters", 1)) <= 0:
 			if int(s.get("bag", 0)) > 0:
-				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Pen Drifters to Bloom them")
-			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Catch Drifters to Bloom")
+				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bring ponies home")
+			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Win a pony over")
 		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's color")
 	if have >= need:
 		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")
@@ -186,7 +192,7 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 		&"pens":
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		&"catch":
-			return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
+			return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Win a pony over")
 		&"depot":
 			# Pens full (owner 2026-12-13): a delivery pays now and counts toward tonight.
 			if sunny:
@@ -195,7 +201,7 @@ static func for_guide(goal: StringName, story: Dictionary, sunny: bool = false) 
 		&"sighting":
 			return _o(&"sighting", &"sighting", PlaceSign.Icon.STAR, "Find the pony out in the grass")
 		&"bloomed":
-			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "A Drifter found her mark")
+			return _o(&"bloomed", &"bloomed", PlaceSign.Icon.FENCE, "Somepony found her mark")
 	return story
 
 
@@ -213,6 +219,20 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free pen")
 		return _o(&"home", &"pens", PlaceSign.Icon.FENCE, "Walk her home")
+	# WHO, AND WHERE (owner 2026-12-24: "none of it's clear"): the oldest story you have open (story_calendar.gd).
+	if String(s.get("valley", "")) != "":
+		return _o(&"valley", &"valley", PlaceSign.Icon.STAR, String(s["valley"]))
+	# WITH SPIKE'S PLAN ON THE WALL NOPONY IS TAKEN UP THERE (owner 2026-12-24: "how are we supposed to get
+	# the good ending if we have to kill ponies to move forward"): what is next in it, and when.
+	if String(s.get("route", "")) == "heist" and (s.get("flags", []) as Array).has("heist_end"):
+		# The machine is still: now it is true, and the ones in your pens can go home.
+		if int(s.get("penned", 0)) > 0:
+			return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Find her a real family")
+	elif String(s.get("route", "")) == "heist":
+		var next: Array = s.get("ahead", [])
+		if next.size() == 2:
+			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [next[0], HEIST_JOBS.size(), next[1]])
+		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 	if int(s.get("penned", 0)) > 0:
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))
@@ -228,12 +248,12 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 	if not flags.has("depot_explained"):
 		# Catch first: Fennel shows her the pens after her first catches (act1.txt).
 		if not flags.has("met_fennel"):
-			return _o(&"first_catch", &"catch", PlaceSign.Icon.STAR, "Catch a Drifter")
+			return _o(&"first_catch", &"catch", PlaceSign.Icon.STAR, "Win a pony over")
 		if int(s.get("pens", 0)) == 0:
 			return _o(&"build", &"pens", PlaceSign.Icon.FENCE, "Build a free Paddock pen")
 		if int(s.get("bag", 0)) > 0:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
-		return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Catch Drifters for your pens")
+		return _o(&"catch", &"catch", PlaceSign.Icon.STAR, "Win ponies for your pens")
 	# THE LESSONS RUN TO THE FIRST BLOOMED DELIVERY (overnight 2026-12-09, A6; owner
 	# 2026-12-08: his friend did not get why to keep ponies, or that sleep grows them). One
 	# step at a time until a pony that counts has gone through the Depot.
@@ -251,8 +271,8 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		if int(s.get("drifters", 0)) > 0:
 			return _o(&"grow", &"bloom", PlaceSign.Icon.FENCE,
-				"Bloom a Drifter: feed her, sleep")
-		return _o(&"first_drifter", &"drifter", PlaceSign.Icon.STAR, "Catch and pen a Drifter")
+				"Look after your ponies")
+		return _o(&"first_drifter", &"drifter", PlaceSign.Icon.STAR, "Bring a pony home")
 	if not flags.has("old_reveal") or not flags.has("invited"):
 		var d := int(s.get("deliveries", 0))
 		if d < INVITE_DELIVERIES:
@@ -261,7 +281,7 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			# first; the trail goes to her pen, where E plays with them.
 			if int(s.get("ready", 1)) <= 0 and int(s.get("drifters", 0)) > 0 and int(s.get("bag", 0)) == 0:
 				return _o(&"deliver", &"bloom", PlaceSign.Icon.FENCE,
-					"Bloom a Drifter")
+					"Look after your ponies")
 			# NOTHING TO SHIP AT ALL (OVERHAUL M4, skipper_5: pens and bag empty, the card sent
 			# her to the Depot for minutes with nothing to hand over). Catch first.
 			if int(s.get("penned", 1)) <= 0 and int(s.get("bag", 0)) == 0:
@@ -289,9 +309,9 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 			# they are on the card (EXPLAIN).
 			if int(s.get("drifters", 1)) <= 0:
 				return _o(&"bloom", &"drifter", PlaceSign.Icon.STAR,
-					"Catch and pen a Drifter %d/%d" % [b, INVITE_BLOOMS])
+					"Bring ponies home %d/%d" % [b, INVITE_BLOOMS])
 			return _o(&"bloom", &"bloom", PlaceSign.Icon.FENCE,
-				"Keep Drifters fed to Bloom %d/%d" % [b, INVITE_BLOOMS])
+				"Keep your ponies fed %d/%d" % [b, INVITE_BLOOMS])
 		# Not before Day 4 (OVERHAUL M3): till then the week's Requisitions are the job.
 		if int(s.get("day", 99)) < INVITE_DAY:
 			return _requisition_card(s)
@@ -310,7 +330,7 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 const EXPLAIN := {
 	# AS CARDS, NOT SENTENCES (P9 item 33): "Tip[icon]: head | hint", drawn by hud.gd's toast
 	# rules with the icon, the head in the pill and the hint on a chip.
-	"explained_drifter": ["Drifter", "Tip[drifter]: Drifter: a pony with no mark yet | Catch, pen, look after her"],
+	"explained_drifter": ["Lost pony", "Tip[drifter]: A lost pony: no mark yet | Bring her home, look after her"],
 	"explained_bloom": ["Bloom", "Tip[drifter_bloom]: Bloom: her cutie mark appears | Play at her pen (E); favorite food and a friend help"],
 }
 

@@ -732,8 +732,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
@@ -742,9 +741,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- sounds, sparkle ------------------------------------------------------------------------
@@ -935,13 +933,13 @@ func _intro() -> void:
 					her.express(&"grin", 0.2)
 					her.clip(&"rear")
 					rocket(stage_at() + Vector3(-1.5, 0.6, -0.8), 9.0))},
-		{"from": face + Vector3(-0.8, -0.1, 3.6), "ease": "hold", "look": face + Vector3(0.25, 0.22, 0), "time": 2.9, "fov": 34.0, "dof": "look",
+		{"from": face + Vector3(-0.8, -0.1, 3.6), "ease": "hold", "look": face + Vector3(0.25, 0.22, 0), "time": 3.2, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
 				her.clip(&"idle")
 				her.express(&"smug", 0.15)
 				_after(0.3, func() -> void: _line("behold", "Behold! Trixie's Vanishing Cabinet!"))},
 		{"from": cab + _front() * 5.2 + _right() * 1.6 + Vector3(0, 1.6, 0), "to": cab + _front() * 3.9 + _right() * 1.1 + Vector3(0, 1.4, 0),
-			"look": cab + Vector3(0, 1.25, 0), "time": 3.4, "fov": 42.0,
+			"look": cab + Vector3(0, 1.25, 0), "time": 4.0, "fov": 42.0,
 			"call": func() -> void:
 				_doors_to(0.0)
 				_after(0.5, func() -> void:
@@ -1112,7 +1110,7 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 		# They clap just the same.
 		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.0, "fov": 46.0, "call": _applaud},
 		# Her smile takes a moment.
-		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 4.6, "fov": 34.0, "dof": "look",
+		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 5.0, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
 				her.face(_p(Vector2(-0.4, 6.0)))
 				her.express(&"worried", 0.1)
@@ -1558,7 +1556,9 @@ func _fireworks(delta: float) -> void:
 		return
 	_show_t = randf_range(5.0, 7.5)
 	her.express(&"grin")
-	her.clip(&"rear")
+	# (Not the same jump for every one: "just repeatedly jumping", playtest 2026-12-24.)
+	_said += 1
+	her.clip([&"rear", &"nod", &"dance"][_said % 3])
 	rocket(her.global_position + Vector3(0, 2.0, 0), randf_range(11.0, 16.0))
 	if randf() < 0.4:
 		_applaud()

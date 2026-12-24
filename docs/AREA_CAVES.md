@@ -7,12 +7,16 @@ Pattern: docs/AREA_EVERFREE.md. Look: docs/AREA_STYLE.md. Target 15 to 25 min. M
 **The rule: light goes where you look.** Everything down here is gray until light touches it. Lean on a cut gem (hold E) and its beam follows your eyes. Whatever it lands on wakes: color runs out over the rock, a gate folds back, the next gem lights. A thing once lit stays lit, so nothing can be undone and nothing can get stuck.
 
 **The way through** (one light, handed from room to room; the idea turns in each)
-1. *The Old Workings.* Timbers, rails, roots, valley rock; a hole with the sun in it. Two gems, one gate. A tall mirror in the wall: you, a beat late.
+1. *The Old Workings.* Timbers, rails, roots, valley rock; a hole with the sun in it. Two gems, one gate. A tall mirror in the wall: you.
 2. *The Split.* A gorge with no bridge. Crystal grows under a beam: the light is the bridge. The second gap has a spire in the way, so the light, and you, go by way of a mirror. Somepony runs beside you in it.
 3. *The Looking Room.* Half the room is glass, and she is on the other side. In there is a gem that is not in here: here there is only a stump, cut clean, by a Sunny Acres crate. The light goes in through the glass. You lean on nothing; she leans on the gem.
 4. *The Heart.* All of it gray and huge, roots over the floor. Three gems round the walls, each wakes a third. Then all of it. **(the view)**
 5. *The one in the glass.* She is in the pillars now, and she puts on faces: Marble, ponies you sent away (strangers if none), then you. Catch each with the light.
 6. Marble, in the last little geode, in the dark, with nine pebbles in a row. "Mm-hmm."
+
+**What says so** (owner 2026-12-24: the puzzles are cool, "just slightly jank"; the Heart did not read: "I thought you shine it at door like others"). The steps and their order are as they were. The gem that has the light breathes until she has hold of it; what it wants breathes, more as the beam comes near, louder after 40 s. A shut gate the light rests on knocks its blades together and a spark runs off to what is still gray. After the third gem the great crystal breathes and rings by itself. Five dull marks stand over the last gate, one a pane. In the panes there is one pony at a time, in a dark room of her own behind the glass: the first time a spark runs to her and she taps on it; when she dodges, a spark of her color goes from the one pane to the next, which flares and rings. Two toasts, once a game (var caves_told).
+
+**The reflections** are her own body turned over at the glass, bone for bone in the same frame (caves_story.gd _turned, _pose).
 
 **The story point.** The Pies are gray. In the big crystal behind them they are not. Nopony explains it. Maud looks for a while. "That's an old one." Spike bites one, stops chewing, puts it down. "I'm full." Something was drinking color long before Sunny Acres, and somepony from there has been down with a saw. If you sent Maud away, she is not at the mouth, and she is in the glass.
 

@@ -70,6 +70,8 @@ var root: Node3D
 var rock_mat: ShaderMaterial
 var ground_mat: ShaderMaterial
 var gem_mat: ShaderMaterial
+## The great one's own copy: it can ask for the light (cave_light.gd _shine).
+var heart_mat: ShaderMaterial
 var _before: Object
 var _noise := FastNoiseLite.new()
 var _built := false
@@ -206,6 +208,8 @@ func _materials() -> void:
 	ground_mat = _cave_mat("cave_rock", pal)
 	ground_mat.set_shader_parameter(&"by_vertex", true)
 	gem_mat = _cave_mat("cave_gem", pal)
+	for m: ShaderMaterial in [rock_mat, ground_mat]:
+		m.set_shader_parameter(&"ahead_swatches", ToonStyler.PALETTES["m_pal"])
 	for m: ShaderMaterial in [rock_mat, gem_mat]:
 		m.next_pass = ToonStyler.make_outline(Color.WHITE, pal, 1.1, 60.0)
 		(m.next_pass as ShaderMaterial).set_shader_parameter(&"lens_gone", 5.5)
@@ -494,7 +498,8 @@ func _look(p: Vector3) -> void:
 		if behind.has(i):
 			(behind[i] as Node3D).visible = near
 	for n in _outs:
-		n.visible = dark <= 0.0 and not inside
+		if is_instance_valid(n):
+			n.visible = dark <= 0.0 and not inside
 	var sky: Object = ranch.get("sky_rig")
 	if sky != null:
 		sky.call("set_under", under, dark, _air(l.z))
@@ -560,7 +565,7 @@ func _begin() -> void:
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
 	# Her body put together ahead (it took 90 ms on the spot).
 	PonyVisuals.order(load("res://data/ponies/marblepie.tres"))
-	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart]
+	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart, _curtains]
 	_steps.append_array(light.call("pieces"))
 	_steps.append_array(story.call("pieces"))
 	for i in GLASS.size():
@@ -583,6 +588,10 @@ func _step() -> void:
 
 func _build() -> void:
 	_begin()
+	# Wait for what is still being read: loaded here and on its own thread at once, a model could come
+	# out empty (the pane did, once in three runs of the probes).
+	while not _asked.is_empty():
+		_held.append(ResourceLoader.load_threaded_get(_asked.pop_front()))
 	while not _steps.is_empty():
 		_step()
 
@@ -642,6 +651,7 @@ func many(id: StringName, xfs: Array, reach := 90.0, shadow := false) -> void:
 			mm.instance_count = (by[k] as Array).size()
 			for i in mm.instance_count:
 				mm.set_instance_transform(i, by[k][i])
+			(preload("res://systems/placed.gd")).keep(mm, by[k])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			mmi.material_override = mi.get_surface_override_material(0)
@@ -732,6 +742,9 @@ func _walls(k: int) -> void:
 			continue
 		var s := clampf(float(e[3]) / 9.0, 0.62, 2.3) * rng.randf_range(0.85, 1.12)
 		if light.call("by_a_pane", x, z, 1.6 + 2.1 * s):
+			continue
+		# Nor behind the pane by the rails: a slab stood in front of her in it, and it showed nopony.
+		if x < GLASS[0].x and absf(z - 19.0) < 1.5 + 2.4 * s:
 			continue
 		var y := base(z)
 		if gap(x, z) > 0.4:
@@ -955,11 +968,47 @@ func _looking_room() -> void:
 var heart: Node3D
 
 
+## Rock where the ground behind a glass stops: looked into aslant, there was sky and a mountain in it.
+func _curtains() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wall := func(a: Vector2, b: Vector2, lo: float, hi: float) -> void:
+		var n := maxi(int(a.distance_to(b) / 3.0), 1)
+		for i in n:
+			var p := a.lerp(b, float(i) / n)
+			var q := a.lerp(b, float(i + 1) / n)
+			var g := 0.27 + 0.05 * absf(sin(i * 2.7 + a.y))
+			var v := [Vector3(p.x, lo, p.y), Vector3(q.x, lo, q.y), Vector3(q.x, hi, q.y), Vector3(p.x, hi, p.y)]
+			for k: int in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
+				st.set_color(Color(g, g, g + 0.05))
+				st.add_vertex(v[k])
+	# The pane by the rails: a passage as wide as the pane, and its end.
+	wall.call(Vector2(-10.5, 16.7), Vector2(-26.0, 16.7), -2.0, 14.0)
+	wall.call(Vector2(-10.5, 21.3), Vector2(-26.0, 21.3), -2.0, 14.0)
+	wall.call(Vector2(-26.0, 16.7), Vector2(-26.0, 21.3), -2.0, 14.0)
+	for i: int in [1, 2]:
+		var x := GLASS[i].x + 1.0
+		var lo := -DEEP - 6.0 if i == 1 else -4.0
+		var hi := 26.0 if i == 1 else 18.0
+		wall.call(Vector2(x, FOLDS[i].x + 0.2), Vector2(41.0, FOLDS[i].x + 0.2), lo, hi)
+		wall.call(Vector2(x, FOLDS[i].y - 0.2), Vector2(41.0, FOLDS[i].y - 0.2), lo, hi)
+		wall.call(Vector2(41.0, FOLDS[i].x), Vector2(41.0, FOLDS[i].y), lo, hi)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Curtains"
+	mi.mesh = st.commit()
+	mi.material_override = ground_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
 ## Room four.
 func _heart() -> void:
 	heart = GameProps.make(&"cv_heart")
 	root.add_child(heart)
 	heart.position = Vector3(0, base(163.0) - 0.1, 164.0)
 	heart.scale = Vector3.ONE * 1.12
-	dress(heart)
+	heart_mat = gem_mat.duplicate() as ShaderMaterial
+	dress(heart, true, heart_mat)
+	light.set("_dirty", true)
 	_solid(heart, LayersScript.PROPS)

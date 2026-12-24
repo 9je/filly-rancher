@@ -111,6 +111,11 @@ func _carve(mi: MeshInstance3D) -> void:
 	var part := String(mi.name).to_lower()
 	mi.material_override = null
 	mi.material_overlay = null
+	# Off the white of the eye, which came through the lower rim in bites.
+	if part.contains("iris"):
+		_lift(mi, 0.012)
+	elif part.contains("eyehighlight"):
+		_lift(mi, 0.018)
 	for i in mi.mesh.get_surface_count():
 		var was := mi.mesh.surface_get_material(i)
 		var what := (part + " " + (String(was.resource_name) if was != null else "")).to_lower()
@@ -118,16 +123,66 @@ func _carve(mi: MeshInstance3D) -> void:
 		if what.contains("transparent"):
 			mi.set_surface_override_material(i, _clear())
 			continue
+		elif what.contains("iris") and was is StandardMaterial3D and (was as StandardMaterial3D).albedo_texture != null:
+			mi.set_surface_override_material(i, _carved_eye((was as StandardMaterial3D).albedo_texture))
+			continue
 		elif what.contains("outline") or what.contains("lash") or what.contains("black") or what.contains("mouth"):
 			tone = STONE.darkened(0.55)
 		elif what.contains("highlight"):
-			tone = Color.WHITE
-		elif what.contains("iris"):
-			tone = STONE.darkened(0.45)
+			tone = STONE.lightened(0.6)
 		elif what.contains("hair") or what.contains("mane") or what.contains("tail"):
 			# A striped mane keeps its stripes.
 			tone = STONE.darkened(0.2 + 0.14 * (i % 2))
 		mi.set_surface_override_material(i, _stone(tone))
+
+
+## A copy of her mesh, `by` m out along its own normals.
+static func _lift(mi: MeshInstance3D, by: float) -> void:
+	var out := ArrayMesh.new()
+	for i in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(i)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var way: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		if way.size() != at.size():
+			return
+		for k in at.size():
+			at[k] += way[k] * by
+		a[Mesh.ARRAY_VERTEX] = at
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(i, mi.mesh.surface_get_material(i))
+	mi.mesh = out
+
+
+## HER IRIS, CUT IN THE STONE (playtest 2026-12-24, "eyes are fucked"). It is a picture with clear corners on a
+## cap wider than itself: given one dark tone it was the whole cap, two black holes over both her eyes. The
+## picture's own drawing is kept, in two tones: the ring, and the pupil sunk into it.
+const EYE_PX := 256
+static var _eyes := {}
+
+
+static func _carved_eye(tex: Texture2D) -> ShaderMaterial:
+	if not _eyes.has(tex):
+		var img := tex.get_image()
+		if img == null or img.is_empty():
+			return _stone(STONE)
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(EYE_PX, EYE_PX, Image.INTERPOLATE_BILINEAR)
+		for y in EYE_PX:
+			for x in EYE_PX:
+				var c := img.get_pixel(x, y)
+				var tone := STONE.darkened(0.24)
+				if c.v < 0.12:
+					tone = STONE.darkened(0.58)
+				img.set_pixel(x, y, Color(tone, c.a))
+		img.generate_mipmaps()
+		_eyes[tex] = ImageTexture.create_from_image(img)
+	var m := _stone(Color.WHITE)
+	m.set_shader_parameter(&"use_texture", true)
+	m.set_shader_parameter(&"albedo_texture", _eyes[tex])
+	m.set_shader_parameter(&"alpha_scissor", 0.5)
+	return m
 
 
 static func _stone(tone: Color) -> ShaderMaterial:

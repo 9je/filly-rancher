@@ -26,7 +26,8 @@ const FACES := {
 	&"laugh": {&"CloseEyes": 1.0, &"HappyEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.36, &"DelightBrows": 1.0},
 	&"deadpan": {&"LidLowerer": 1.0, &"CloseEyes": 0.28, &"MouthPuckerer": 0.2},
 	&"deadpan_warm": {&"LidLowerer": 1.0, &"CloseEyes": 0.24, &"MouthSmirk": 0.3},
-	&"gasp": {&"JawOpen": 0.6, &"MouthO": 1.0, &"SurpriseBrows": 1.0},
+	# (Owner 2026-12-24, Derpy: "hilariously bad looks like scream". It was JawOpen 0.6, MouthO 1.)
+	&"gasp": {&"JawOpen": 0.2, &"MouthO": 0.6, &"SurpriseBrows": 1.0},
 	&"worried": {&"MouthWorry": 1.0, &"ConcernBrows": 1.0},
 	&"sad": {&"Sad": 1.0, &"MouthFrown": 0.8, &"SadBrows": 1.0, &"LidLowerer": 0.3},
 	&"wince": {&"CloseEyes": 1.0, &"Angry": 0.6, &"MouthStretch": 0.9, &"FrownBrows": 0.7},
@@ -381,6 +382,9 @@ func _write() -> void:
 		_shut_whites(hide)
 	for m in _meshes.size():
 		var mi := _meshes[m]
+		# (Lashes cut short since, fluttershy_hi.gd: a mesh with no shapes left, and an error a frame.)
+		if mi.get_blend_shape_count() == 0:
+			continue
 		var idx: Dictionary = _index[m]
 		for b in idx:
 			mi.set_blend_shape_value(idx[b], float(_now.get(b, 0.0)))

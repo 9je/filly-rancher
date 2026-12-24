@@ -59,3 +59,16 @@ func test_collectors_take_the_highest_yield_until_the_shortfall_is_covered() -> 
 	assert_eq(R.pick_owed([4.0, 6.0, 1.0], 9.0), [1, 0] as Array[int], "best first, then the next")
 	assert_eq(R.pick_owed([4.0], 50.0), [0] as Array[int], "all there is, when it is not enough")
 	assert_eq(R.pick_owed([4.0, 6.0], 0.0), [] as Array[int], "nothing owed, nobody taken")
+
+
+func test_the_depot_says_what_a_night_is_worth() -> void:
+	var p := PonyInstance.new()
+	p.data_id = &"scootaloo"
+	var now := PonyYield.points(p)
+	var then := PonyYield.rested_points(p)
+	assert_eq(now, 9)
+	assert_string_contains(DepotMenu.price_text({"colour": now, "rested": then, "credit": 10}), "%d after a night" % then)
+	p.hunger = 0.0
+	PonyYield.grow_overnight(p)
+	assert_eq(PonyYield.points(p), then, "and that is what she is worth in the morning")
+	assert_eq(PonyYield.rested_points(p), 0)

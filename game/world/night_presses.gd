@@ -210,7 +210,8 @@ func _open_up(on: bool) -> void:
 		cam = null
 	if not on:
 		for cs in _were:
-			cs.disabled = false
+			if is_instance_valid(cs):
+				cs.disabled = false
 		_were = []
 		_shut = []
 		if _body != null:

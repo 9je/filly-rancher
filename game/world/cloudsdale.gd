@@ -198,6 +198,7 @@ func many(id: StringName, xfs: Array, shade := false) -> void:
 		mm.instance_count = xfs.size()
 		for i in xfs.size():
 			mm.set_instance_transform(i, xfs[i])
+		(preload("res://systems/placed.gd")).keep(mm, xfs)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mi.get_surface_override_material(0)
@@ -578,7 +579,8 @@ func be_inside(on: bool) -> void:
 				_away.append(n)
 	else:
 		for n in _away:
-			n.visible = true
+			if is_instance_valid(n):
+				n.visible = true
 	if ranch.has_method("in_the_wood"):
 		ranch.call("in_the_wood", on, FIELD + Vector2(6, 4))
 	if _root != null:

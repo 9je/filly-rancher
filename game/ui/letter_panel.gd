@@ -608,6 +608,10 @@ const STEP_TILE := 56.0
 const STEP_GAP := 12.0
 
 
+## Lines break between words, and inside one only when it is wider than the page (a long name).
+const BREAKS := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+
+
 ## THE BODY, LAID OUT ONCE. Measures when `ci` is null and draws when it is not, so the sheet
 ## stage_size() reserves and the sheet paint() fills cannot disagree. Answers the height used.
 func _lay_body(ci: Control, left: float, top: float, width: float) -> float:
@@ -646,9 +650,9 @@ func _lay_body(ci: Control, left: float, top: float, width: float) -> float:
 			if ci != null:
 				ci.draw_multiline_string(font, Vector2(left, y + LINE_HEIGHT * 0.75), p,
 					HORIZONTAL_ALIGNMENT_LEFT, width, MenuStyleScript.ROW_SIZE, -1,
-					MenuStyleScript.COLOR_INK)
+					MenuStyleScript.COLOR_INK, BREAKS)
 			y += font.get_multiline_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, width,
-				MenuStyleScript.ROW_SIZE).y + LINE_HEIGHT * 0.25
+				MenuStyleScript.ROW_SIZE, -1, BREAKS).y + LINE_HEIGHT * 0.25
 			continue
 		# A STEP ROW: its picture on a tile, the step in bold beside it, the how-to under that.
 		var text_left := left + STEP_TILE + 18.0

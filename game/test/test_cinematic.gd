@@ -130,3 +130,46 @@ func test_a_player_caught_running_stands_through_the_scene() -> void:
 		seen.append(r.ap.can_process())}], {"host": world, "freeze": [r]})
 	assert_eq(seen, ["idle", true], "she stands, and breathes")
 	assert_eq(r.ap.process_mode, Node.PROCESS_MODE_INHERIT, "handed back as it was")
+
+
+## Owner 2026-12-24: "cutscenes glitching through your player model".
+func test_you_are_out_of_a_shot_that_would_go_through_you() -> void:
+	var you := Vector3.ZERO
+	assert_true(Cinematic.in_the_way(Vector3(0.2, 1.2, 0.8), Vector3(0, 1, -6), you), "the camera is in you")
+	assert_true(Cinematic.in_the_way(Vector3(0, 1.4, 4), Vector3(0, 1, -5), you), "square between it and her")
+	assert_false(Cinematic.in_the_way(Vector3(0, 1.4, 4), Vector3(2.5, 1, -3), you), "at the edge of the picture")
+	assert_false(Cinematic.in_the_way(Vector3(0, 1.3, 1.4), Vector3(0, 1.1, 0), you), "your own close-up")
+	assert_false(Cinematic.in_the_way(Vector3(0, 1.4, 4), Vector3(0, 1, 1.8), you), "you are behind her")
+
+
+class YouFake extends Node3D:
+	func _init() -> void:
+		var v := Node3D.new()
+		v.name = "Visuals"
+		add_child(v)
+
+	func swallow_jump() -> void:
+		pass
+
+
+func test_you_come_back_for_the_next_shot_and_after() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var p := YouFake.new()
+	world.add_child(p)
+	var body := p.get_node("Visuals") as Node3D
+	var one := StageActor.new()
+	world.add_child(one)
+	one.position = Vector3(8, 0, 0)
+	var seen := []
+	var look := func(t: float) -> void:
+		get_tree().create_timer(t).timeout.connect(func() -> void: seen.append(body.visible))
+	await c.play([
+		{"from": Vector3(0, 1.4, 4), "look": Vector3(0, 1, -5), "time": 0.3, "call": look.bind(0.12)},
+		{"from": Vector3(3, 1.4, 4), "look": Vector3(0, 1, 0), "time": 0.3, "call": look.bind(0.12)},
+		{"from": Vector3(12, 1.4, 4), "look": Vector3(8, 1, 0), "time": 0.3, "call": func() -> void:
+			one.position = Vector3(0.2, 0, 0)
+			look.call(0.12)},
+	], {"host": world, "freeze": [p]})
+	assert_eq(seen, [false, true, false], "in the way; of you; somepony standing in you")
+	assert_true(body.visible, "and back when it is over")

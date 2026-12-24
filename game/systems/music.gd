@@ -56,6 +56,17 @@ var scene_dip_db := 0.0:
 		if _current != null and _current.playing and (_tween == null or not _tween.is_running()):
 			_current.volume_db = _track_db()
 const SCENE_DIP_DB := -12.0
+## A HELD TUNE (the train ride, world/appleloosa.gd): this and nothing else until it is let go, whatever is asked for
+## meanwhile, only a little under what is seen; and dread does not come into it: no drone, nothing slowed or dulled.
+const HELD_DIP_DB := -7.0
+var held: StringName = &""
+var _asked: StringName = &""
+## How much of the dread is let through: none while a tune is held, and back over a few seconds after.
+var _let := 1.0:
+	set(v):
+		_let = v
+		set_dread(dread)
+var _let_tween: Tween
 var _sting: AudioStreamPlayer
 var _duck_tween: Tween
 
@@ -122,6 +133,9 @@ func _player(n: String) -> AudioStreamPlayer:
 
 ## Crossfade to the track for `ctx` (no-op if it is already playing). &"" fades to silence.
 func play_context(ctx: StringName) -> void:
+	if held != &"" and ctx != held:
+		_asked = ctx
+		return
 	if ctx == context:
 		return
 	context = ctx
@@ -154,6 +168,20 @@ func play_context(ctx: StringName) -> void:
 	_current = next
 
 
+## Hold `ctx` (&"" lets go, and what was last asked for comes back).
+func hold(ctx: StringName) -> void:
+	if ctx == held:
+		return
+	if held == &"":
+		_asked = context
+	held = ctx
+	play_context(ctx if ctx != &"" else _asked)
+	if _let_tween != null:
+		_let_tween.kill()
+	_let_tween = create_tween()
+	_let_tween.tween_property(self, ^"_let", 0.0 if held != &"" else 1.0, 0.8 if held != &"" else 6.0)
+
+
 func _settle() -> void:
 	if _current != null and _current.playing:
 		_current.volume_db = _track_db()
@@ -172,10 +200,15 @@ func set_dread(d: float) -> void:
 			(s as AudioStreamOggVorbis).loop = true
 		_drone.stream = s
 		_drone.play()
-	_drone.volume_db = linear_to_db(maxf(0.0001, smoothstep(0.1, 0.9, dread))) - 4.0
+	var d_now := _dread_now()
+	_drone.volume_db = linear_to_db(maxf(0.0001, smoothstep(0.1, 0.9, d_now))) - 4.0
 	for p in [_a, _b]:
-		(p as AudioStreamPlayer).pitch_scale = 1.0 - 0.04 * dread
+		(p as AudioStreamPlayer).pitch_scale = 1.0 - 0.04 * d_now
 	_apply_cutoff()
+
+
+func _dread_now() -> float:
+	return dread * _let
 
 
 ## The bus's low pass: dread closes it as it climbs, the Depot's glass to DEPOT_CUTOFF_HZ;
@@ -183,7 +216,7 @@ func set_dread(d: float) -> void:
 func _apply_cutoff() -> void:
 	if _lowpass == null:
 		return
-	var hz := lerpf(20000.0, 900.0, pow(dread, 1.4))
+	var hz := lerpf(20000.0, 900.0, pow(_dread_now(), 1.4))
 	if _muffled:
 		hz = minf(hz, DEPOT_CUTOFF_HZ)
 	_lowpass.cutoff_hz = hz
@@ -197,7 +230,7 @@ func muffled() -> bool:
 ## The cozy track's level: full at dread 0, sinking under the drone as it climbs, and dipped
 ## under a sting.
 func _track_db() -> float:
-	return linear_to_db(maxf(0.0001, 1.0 - 0.75 * dread)) + duck_db + scene_dip_db
+	return linear_to_db(maxf(0.0001, 1.0 - 0.75 * _dread_now())) + duck_db + (scene_dip_db if held == &"" else HELD_DIP_DB)
 
 
 ## Dip the bed for a cutscene (on) or bring it back (off).

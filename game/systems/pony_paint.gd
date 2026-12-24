@@ -92,7 +92,12 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 				if mi.visible and mi.mesh is ArrayMesh and look.donor not in HORN_NATIVE:
 					mi.mesh = long_horn(mi.mesh as ArrayMesh)
 			elif names[0] == "wings":
-				mi.visible = look.race == &"pegasus"
+				# One pair of the two (PonyWings): this used to turn the flying pair on over the folded one.
+				if look.race != &"pegasus":
+					mi.visible = false
+				elif not PonyWings.any_shown(body):
+					mi.visible = true
+					PonyWings.set_spread(body, false)
 		# A mesh that is only hair shades as one rounded mass (P8 item 34; hair.gdshaderinc).
 		var all_hair := not names.is_empty()
 		for n: String in names:

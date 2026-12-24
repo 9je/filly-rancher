@@ -15,6 +15,7 @@ const GameProps := preload("res://world/game_props.gd")
 const Bark := preload("res://ui/bark.gd")
 const Accessories := preload("res://systems/accessories.gd")
 const RecitalScript := preload("res://world/recital.gd")
+const VatScript := preload("res://world/cloud_vat.gd")
 const StationsScript := preload("res://world/cloud_stations.gd")
 const SnowDayScript := preload("res://world/snow_day.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
@@ -55,6 +56,8 @@ var _folk: Array[Dictionary] = []
 var _dipped := false
 var _hushed := false
 var _snow_day: Node3D
+## Whose turn it is to pour (cloud_vat.gd).
+var turn: Node3D
 
 
 func setup(city_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
@@ -65,6 +68,9 @@ func setup(city_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	stations = StationsScript.new()
 	add_child(stations)
 	stations.call("setup", self)
+	turn = VatScript.new()
+	add_child(turn)
+	turn.call("setup", self)
 	_snow_day = SnowDayScript.new()
 	add_child(_snow_day)
 	_snow_day.call("setup", self, ranch, player)
@@ -161,6 +167,7 @@ func tick(phase: int, day: int) -> void:
 	_day = day
 	_phase = phase
 	_snow_day.call("tick")
+	turn.call("tick", day)
 	if bool(city.get("inside")) or _riding:
 		return
 	var here := bool(city.call("is_open")) and phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] and int(val("cloud_day", -1)) != day
@@ -224,11 +231,15 @@ func offer(from: Vector3) -> String:
 		return ""
 	if mode in ["home", "shift", "load"] and _lift != null and from.distance_to(_lift.global_position) < (6.6 if mode == "home" else 5.0):
 		return "ride home"
+	if mode == "vat":
+		return turn.call("offer", from)
 	var l: Object = (city.get("feel") as Object).call("near")
 	return "buck" if l != null else ""
 
 
 func use() -> bool:
+	if mode == "vat" and bool(turn.call("use")):
+		return true
 	match offer(player.global_position):
 		"climb on":
 			_ride_up()
@@ -860,7 +871,7 @@ func _begin_daily() -> void:
 	want = [[&"snow", &"storm", &"wind"][_day % 3]]
 	mode = "shift"
 	vat_off = OUT
-	set_vat(0.08)
+	set_vat(-60.0 if turn.call("hers") else 0.08)
 	city.set("hour", 0.12)
 	_busy = false
 	stations.call("open", want)
@@ -911,11 +922,38 @@ func loaded(kind: StringName) -> void:
 	if daily:
 		(ranch.get("_economy") as Object).call("grant", PAY)
 		_hint("+%d bits" % PAY)
+		if turn.call("wants"):
+			mode = "vat"
+			await turn.call("begin")
+			_busy = false
+			return
+		if turn.call("hers"):
+			await _her_own()
 		mode = "home"
 		_bring_lift()
 		_busy = false
 		return
 	await _evening(kind)
+
+
+## The vat has been seen to, one way or the other.
+func vat_done() -> void:
+	mode = "home"
+	_bring_lift()
+	_busy = false
+	_hint("Your cloud is waiting past the arch")
+
+
+## Nopony sends a vat up any more. She makes one, from rain and sun, and it goes all the way over.
+func _her_own() -> void:
+	if guide == null or flag("cloud_her_own"):
+		return
+	set_flag("cloud_her_own")
+	var shots := _free_shots(city.call("at", city.get("HATCH")), null, &"rain")
+	var first := face_shot(guide, 0.4, 2.0, 3.4, func() -> void:
+		guide.express(&"determined", 0.1)
+		say(guide, "own", _or("They stopped sending paint. Good.", "No vat came up. Good.")))
+	await film([first] + shots.slice(2))
 
 
 ## Tomorrow, made to order: kept in the story, and told to the clock.
@@ -1027,6 +1065,8 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 	]
 	if winder != null and dashing:
 		out.append(face_shot(winder, 0.4, 1.9, 2.8, func() -> void:
+			# (To you, past the vat: turned to it, she had the lens inside it.)
+			winder.face(hatch + Vector3(1.5, 0, 3.2))
 			winder.express(&"deadpan", 0.0)
 			say(speaker, "pour_it", "We only pour it.")))
 	out.append_array([
@@ -1038,6 +1078,7 @@ func _pour_shots(hatch_: Vector3, winder: StageActor, dashing: bool) -> Array:
 	])
 	if winder != null:
 		out.append(face_shot(winder, -0.3, 1.7, 3.0, func() -> void:
+			winder.global_position = hatch + Vector3(4.1, 0.02, 0.4)
 			winder.face(hatch + Vector3(0, 0, -1.2))
 			winder.express(&"oh", 0.3)
 			after(1.4, func() -> void: winder.express(&"worried", 0.4))))
@@ -1386,7 +1427,8 @@ func _evening_bow() -> void:
 	add_child(b)
 	b.global_position = Vector3(40.0, -14.0, -60.0)
 	b.rotation.y = PI * 0.5 - 0.35
-	arc(b, _true_bow() if flag("heist_end") else vat_colors(), 92.0, 2.2, 0.0, flag("heist_end"))
+	var whole := flag("heist_end") or bool(turn.call("hers"))
+	arc(b, _true_bow() if whole else vat_colors(), 92.0, 2.2, 0.0, whole)
 	b.create_tween().tween_callback(b.queue_free).set_delay(WorldStateScript.PHASE_SECONDS[2])
 
 

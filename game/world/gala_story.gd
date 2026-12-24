@@ -179,7 +179,7 @@ func tick(phase: int, day: int) -> void:
 
 ## One of the valley's own evenings is on in the same spot: tomorrow, then.
 func _taken() -> bool:
-	return (ranch.get("_kept_stories") as Array).any(func(k: Node3D) -> bool: return k != null and int(k.get("state")) != 0 and k.has_method("place") and (k.call("place") as Vector2).distance_to(place.get("STAND")) < 16.0)
+	return (ranch.call("kept_stories") as Array).any(func(k: Node3D) -> bool: return k != null and int(k.get("state")) != 0 and k.has_method("place") and (k.call("place") as Vector2).distance_to(place.get("STAND")) < 16.0)
 
 
 ## On the road by the coach: along the way it goes, and off to its side.

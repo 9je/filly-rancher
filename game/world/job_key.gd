@@ -89,7 +89,8 @@ func tick(phase: int) -> void:
 		return
 	var far := _far(player.global_position, spot())
 	if state == OFF:
-		if due(phase) and far < CAST_FROM and int(cab.get("state")) != 5 and bool(ranch.call("scene_free")):
+		# (3: something else is on up there. It came on over her own show, and there were two of her on one mark.)
+		if due(phase) and far < CAST_FROM and not int(cab.get("state")) in [3, 5] and bool(ranch.call("scene_free")):
 			_call()
 	elif state != BUSY and (far > LEFT or state == WAIT and not due(phase)):
 		strike()
@@ -142,6 +143,7 @@ func _call() -> void:
 	_carrot.visible = false
 	if not alone:
 		her = StageActor.spawn(self, TRIXIE, cab.call("_mark"))
+		her.only_one()
 		her.face(_p(HERS))
 		her.express(&"smug", 0.0)
 
@@ -375,6 +377,8 @@ func _applause() -> void:
 func _shush() -> void:
 	var near: Node3D = null
 	for n in _crowd:
+		if not is_instance_valid(n):
+			continue
 		if near == null or _far(n.global_position, player.global_position) < _far(near.global_position, player.global_position):
 			near = n
 	if near != null:

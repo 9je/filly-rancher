@@ -64,7 +64,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	paper.emission_energy_multiplier = 0.35
 	var shm := BoxMesh.new()
 	shm.size = Vector3(0.42, 0.3, 0.005)
-	var sheet := _part(desk, shm, paper, Vector3(0, 0, 0.014))
+	# On its ledge, clear of the gold trim.
+	var sheet := _part(desk, shm, paper, Vector3(0, -0.024, 0.0185))
 	var lm := BoxMesh.new()
 	lm.size = Vector3(0.36, 0.0035, 0.002)
 	var head := SphereMesh.new()

@@ -52,19 +52,24 @@ const SACK_MARK := Vector3(-2.15, 0, 0.85)
 const PIN_AT := Vector3(-0.27, 2.2, 0.03)
 const MOST_PINS := 8
 
-## Her way over town, round and round, and the boxes under it. She keeps to the streets: the roofs stand
-## higher than she flies.
-const LOOP: Array[Vector2] = [Vector2(-43, -21), Vector2(-37, -24), Vector2(-25, -24.4), Vector2(-17.5, -26.5), Vector2(-12.5, -30), Vector2(-5, -31), Vector2(-0.5, -31.2),
-	Vector2(-4, -34), Vector2(-12, -34.5), Vector2(-17.5, -31), Vector2(-19, -25), Vector2(-29.5, -22.6), Vector2(-39.5, -19.8)]
+## Her way over town, round and round, and the boxes under it. OVER THE ROOFS, IN ONE WIDE LOOP (owner 2026-12-24:
+## "a bit awkward and hard and you fly through buildings"). She used to thread the streets at 7.8 m between roofs up
+## to 11, with a hairpin at each end, and leaning took you into the houses. Your hooves hang 1.7 under her: HIGH
+## clears every roof within WIDE of this line (scratchpad/roofs.py measured them from what is drawn).
+const LOOP: Array[Vector2] = [Vector2(-42, -25.5), Vector2(-34, -25.5), Vector2(-26, -26), Vector2(-15, -29.2), Vector2(-5, -32.2), Vector2(3, -32.5), Vector2(7.4, -30.7),
+	Vector2(9.2, -26.3), Vector2(7.4, -21.9), Vector2(3, -20.1), Vector2(-6, -20.4), Vector2(-14, -21.2), Vector2(-21, -21.6), Vector2(-29, -19.4),
+	Vector2(-39, -14.6), Vector2(-50, -12.5), Vector2(-54.6, -14.4), Vector2(-56.5, -19), Vector2(-54.6, -23.6), Vector2(-50, -25.5)]
 const BOXES: Array[Vector2] = [Vector2(-26, -25), Vector2(-3.5, -33.2), Vector2(-14.5, -29.6), Vector2(-20.9, -22.7)]
-const HIGH := 7.8
+const HIGH := 14.2
 const SPEED := 7.6
-const FALL := 0.95
-const HIT := 2.15
+const FALL := 1.15
+const HIT := 3.1
 const WIDE := 4.6
 const ROUNDS := 2
+## A press this long before you are over a box still counts.
+const EARLY := 0.5
 ## After so long she aims for you.
-const HELP_AFTER := 55.0
+const HELP_AFTER := 50.0
 ## Letters lying on the way to her.
 const LITTER: Array[Vector2] = [Vector2(-70, -21.6), Vector2(-66.5, -20.4), Vector2(-62.5, -21.9), Vector2(-58.5, -20.6), Vector2(-54.5, -21.4), Vector2(-50.5, -20.0)]
 ## Who her letters are to when you have sent nopony: somepony did.
@@ -131,6 +136,7 @@ var _fly_y := 0.0
 var _vis_was := Transform3D.IDENTITY
 var _flaps_snd: AudioStreamPlayer
 var _mask: Node3D
+var _pictured: Array = []
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -222,6 +228,8 @@ func tick(phase: int, day: int) -> void:
 		_story().call("set_var", "mail_pin_day", day)
 		_story().call("set_var", "mail_pins", mini(pins() + 1, MOST_PINS))
 	var want := _key()
+	if _day >= FIRST_DAY - 1:
+		_take_pictures()
 	if want != _laid or _root == null:
 		_send_home()
 		_lay()
@@ -231,7 +239,8 @@ func tick(phase: int, day: int) -> void:
 	if state == CLOSED and not _alone and far < CAST_FROM + 30.0:
 		StageActor.at_hand(HER)
 	if _open() and far < CAST_FROM:
-		if state == CLOSED:
+		# Never before her body is ready (the first morning, if you wake up beside it: 65 ms).
+		if state == CLOSED and (_alone or StageActor.may_stand(HER)):
 			_call_cast()
 	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 30.0 or _phase == WorldStateScript.Phase.NIGHT and far > 16.0)):
 		_send_home()
@@ -241,6 +250,19 @@ func tick(phase: int, day: int) -> void:
 			_find_sack()
 		else:
 			_intro()
+
+
+## The pictures on her letters, long before you see one (world/stamp_baker.gd): those to them, then
+## what comes back.
+func _take_pictures() -> void:
+	var to := letters_to()
+	if to == _pictured:
+		return
+	_pictured = to
+	Paper.know(_story())
+	Paper.ahead(to, false)
+	Paper.ahead(to, true)
+	Paper.ahead([Paper.DERPY], true)
 
 
 func _key() -> String:
@@ -538,8 +560,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	if _doubles.is_empty() and not _free():
@@ -550,9 +571,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- every frame ----------------------------------------------------------------------------
@@ -781,7 +801,7 @@ func _intro() -> void:
 				SceneSound.play(_cues, &"fall_whistle")
 				_after(1.0, _sack_lands)},
 		# Who they are to.
-		{"from": _r(Vector3(0.1, 1.55, 3.0)), "to": _r(Vector3(0.0, 1.35, 2.8)), "look": _r(Vector3(0.0, 0.0, 1.72)), "time": 3.6, "fov": 42.0,
+		{"from": _r(Vector3(0.1, 1.75, 2.75)), "to": _r(Vector3(0.0, 1.62, 2.68)), "look": _r(Vector3(0.0, 0.0, 1.78)), "time": 3.6, "fov": 42.0,
 			"call": func() -> void:
 				for i in 4:
 					_lie(_cast, letters_to()[i], false, _fan(i), atan2(_toward.x, _toward.z) + 0.16 * (1.5 - i))
@@ -903,6 +923,7 @@ func _round() -> void:
 	_roll = 0.0
 	_fly_t = 0.0
 	_cool = 0.6
+	_drop_t = 0.0
 	_faces = 0
 	drops = 0
 	_over = false
@@ -911,7 +932,7 @@ func _round() -> void:
 	_aim = Node3D.new()
 	_cues.add_child(_rig)
 	_cues.add_child(_aim)
-	_mark = GroundCue.make(Color(1.0, 1.0, 1.0), 1.0, 2.4)
+	_mark = GroundCue.make(Color(1.0, 1.0, 1.0), 1.5, 2.8)
 	_cues.add_child(_mark)
 	for b in _boxes:
 		b.n = 0
@@ -922,7 +943,7 @@ func _round() -> void:
 		b.star = GameProps.make(&"star")
 		_cues.add_child(b.star)
 		GameProps.tint(b.star, Color(0.8, 0.25, 1.0), 0.6)
-		(b.star as Node3D).scale = Vector3.ONE * 3.4
+		(b.star as Node3D).scale = Vector3.ONE * 4.6
 		(b.star as Node3D).global_position = (b.at as Vector3) + Vector3(0, 4.2, 0)
 	var vis := player.get_node_or_null(^"Visuals") as Node3D
 	if vis != null:
@@ -972,6 +993,9 @@ func _plant_you(on: bool) -> void:
 		(m as SkeletonModifier3D).active = on
 
 
+var _drop_t := 0.0
+
+
 ## A frame of it: along her way, where you lean, down when a letter hits her.
 func _fly(delta: float) -> void:
 	_fly_t += delta
@@ -981,7 +1005,7 @@ func _fly(delta: float) -> void:
 	var speed := SPEED * (1.0 + 0.16 * float(drops >= BOXES.size()))
 	_s += speed * delta * smoothstep(0.0, 1.6, _fly_t)
 	# She drifts, more and more the less she can see.
-	var gust := 0.35 * _faces * sin(_fly_t * 1.3)
+	var gust := 0.15 * _faces * sin(_fly_t * 1.3)
 	_off_v = lerpf(_off_v, steer * 6.2 + gust, clampf(delta * 5.0, 0.0, 1.0))
 	_off = clampf(_off + _off_v * delta, -WIDE, WIDE)
 	_dip_v += (-_dip * 26.0 - _dip_v * 5.0) * delta
@@ -991,14 +1015,14 @@ func _fly(delta: float) -> void:
 	var f: Vector3 = a[1]
 	var f2: Vector3 = _along(_s + 3.5)[1]
 	_fly_y = lerpf(_fly_y, (a[0] as Vector3).y, clampf(delta * 1.5, 0.0, 1.0)) if delta > 0.0 else (a[0] as Vector3).y
-	var up := smoothstep(0.0, 2.4, _fly_t)
+	var up := smoothstep(0.0, 2.8, _fly_t)
 	var p := a[0] as Vector3
 	p.y = _fly_y + lerpf(1.75, HIGH, up) + _dip
 	p = (spot_at() + Vector3(0, 1.75, 0)).lerp(p, smoothstep(0.0, 1.4, _fly_t))
 	var bank := clampf(_roll + 0.6 * f.cross(f2).y, -0.45, 0.45)
 	_hang(p, f, bank, _fly_t)
-	_rig.global_position = p - f * 7.4 + Vector3(0, 2.6, 0) - f.cross(Vector3.UP) * _off * 0.25
-	_aim.global_position = p + f * 5.5 - Vector3(0, 2.6, 0)
+	_rig.global_position = p - f * 7.4 + Vector3(0, 3.4, 0) - f.cross(Vector3.UP) * _off * 0.25
+	_aim.global_position = p + f * 7.0 - Vector3(0, 5.0, 0)
 	# Where one would come down.
 	var m := _along(_s + speed * FALL, _off)
 	_mark.global_position = m[0]
@@ -1013,16 +1037,33 @@ func _fly(delta: float) -> void:
 		if on and _flat(b.at, m[0]) < HIT:
 			over = b
 	GroundCue.set_color(_mark, Color(0.5, 1.0, 0.45) if not over.is_empty() else Color(1, 1, 1))
-	if _fly_t > HELP_AFTER:
-		# She has got the hang of it.
-		for b in _boxes:
-			var to := (b.at as Vector3) - (m[0] as Vector3)
-			if (b.ring as Decal).visible and to.length() < 9.0:
-				_off_v += clampf(to.dot(f.cross(Vector3.UP)), -1.0, 1.0) * delta * 30.0
-	var pressed := InputMap.has_action(&"interact") and Input.is_action_just_pressed(&"interact")
-	if up > 0.6 and _cool <= 0.0 and drops < BOXES.size() * ROUNDS and (pressed or _fly_t > HELP_AFTER and not over.is_empty()):
+	# She leans to the next box a little by herself, unless you lean the other way; later on, a lot.
+	for b in _boxes:
+		var to := (b.at as Vector3) - (m[0] as Vector3)
+		var aside := clampf(to.dot(f.cross(Vector3.UP)), -1.0, 1.0)
+		if (b.ring as Decal).visible and to.length() < 12.0 and aside * steer >= 0.0:
+			_off_v += aside * delta * (30.0 if _fly_t > HELP_AFTER else 9.0)
+	# A press just short of a box waits for it.
+	_drop_t = maxf(0.0, _drop_t - delta)
+	var let_go := false
+	if InputMap.has_action(&"interact") and Input.is_action_just_pressed(&"interact") and _drop_t <= 0.0:
+		_drop_t = EARLY
+		let_go = not _box_ahead(f, m[0])
+	if up > 0.6 and _cool <= 0.0 and drops < BOXES.size() * ROUNDS and (let_go or not over.is_empty() and (_drop_t > 0.0 or _fly_t > HELP_AFTER)):
+		_drop_t = 0.0
 		_cool = 0.45
 		_let_fall(p, m[0], over)
+
+
+## Is the next moment's letter still going to reach one?
+func _box_ahead(f: Vector3, mark: Vector3) -> bool:
+	for b in _boxes:
+		if not (b.ring as Decal).visible:
+			continue
+		var to := ((b.at as Vector3) - mark) * Vector3(1, 0, 1)
+		if to.length() < HIT or to.dot(f) > 0.0 and to.dot(f) < SPEED * EARLY + HIT * 0.5 and absf(to.dot(f.cross(Vector3.UP))) < HIT:
+			return true
+	return false
 
 
 ## Which time round it is: a box is tried again only once all of them have been tried.
@@ -1124,7 +1165,7 @@ func _slap(first: bool, n: int) -> void:
 	_stick(_faces - 1)
 	_hall("slap", 0.0)
 	_dip_v -= 4.2
-	_off_v += 3.0 * (1.0 if _faces % 2 else -1.0)
+	_off_v += 1.6 * (1.0 if _faces % 2 else -1.0)
 	Cinematic.shared(get_tree()).kick(0.07)
 	her.express(&"wince", 0.0)
 	_after(0.35, func() -> void:
@@ -1399,10 +1440,20 @@ func _last_letter() -> void:
 				var e := Paper.envelope(last, false)
 				_cues.add_child(e)
 				fx["mine"] = e
-				var hold := _w(SLOT + Vector3(0.12, 0.0, 0.72))
-				e.global_position = hold + Vector3(0, 0, -0.25)
-				e.rotation = Vector3(-0.5, PI, 0)
-				e.create_tween().tween_property(e, "global_position", hold, 0.9).set_trans(Tween.TRANS_SINE)
+				# In her mouth, and it stays there. (It hung in the air beside her chin.)
+				if her != null:
+					e.create_tween().tween_method(func(_k: float) -> void:
+						if her != null and is_instance_valid(her):
+							e.global_transform = _muzzle(), 0.0, 1.0, 5.3)
+				else:
+					e.global_position = _w(SLOT + Vector3(0.12, 0.0, 0.72))
+					e.rotation = Vector3(-0.5, PI, 0)
+				var warm := OmniLight3D.new()
+				warm.light_color = Color(1.0, 0.86, 0.62)
+				warm.light_energy = 0.9
+				warm.omni_range = 3.2
+				_cues.add_child(warm)
+				warm.global_position = _w(SLOT + Vector3(-0.7, 0.9, 1.3))
 				# And here is the answer.
 				if _alone:
 					_after(1.3, func() -> void: _bonk(1.0))
@@ -1419,9 +1470,7 @@ func _last_letter() -> void:
 					var end := _pile(3) + Vector3(0, 0.05, 0)
 					tw.tween_property(r, "global_position", end, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN))
 				if her != null:
-					_after(2.9, func() -> void:
-						her.express(&"oh", 0.1)
-						her.acting.blink())}]
+					_after(2.9, func() -> void: her.acting.blink())}]
 	if not _alone:
 		shots.append(_face_shot(-0.75, 2.2, 3.2, func() -> void:
 			(fx["mine"] as Node3D).visible = false

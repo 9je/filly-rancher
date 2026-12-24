@@ -29,3 +29,11 @@ func test_beside_it_nothing_stays() -> void:
 
 func test_it_swings_past_both_ends_of_the_smallest_cake() -> void:
 	assert_gt(Job.SWING, Job.BOARD * Job.CUT * 0.5 + 1.0)
+
+
+func test_a_bad_drop_leaves_something_to_aim_at() -> void:
+	# (One slice's worth over the edge: Pinkie pats it back out.)
+	for x: float in [1.75, -1.75]:
+		var g: Dictionary = Job.land(x, 10, -5, 10)
+		assert_gte(g.wide, Job.LEAST, str(x))
+		assert_true(g.from >= -5 and g.from + g.wide <= 5, "over what is under it")

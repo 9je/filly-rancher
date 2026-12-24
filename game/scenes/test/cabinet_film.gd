@@ -38,8 +38,8 @@ func _frame() -> void:
 	await process_frame
 	if _now() >= next:
 		next = _now() + every
-		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
+		await preload("res://scenes/test/shot_image.gd").drawn()
+		var img := preload("res://scenes/test/shot_image.gd").of(root)
 		img.resize(800, 450)
 		img.save_jpg(out.path_join("%04d.jpg" % n), 0.88)
 		n += 1

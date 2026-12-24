@@ -3,10 +3,11 @@ extends "res://char_games/char_game.gd"
 ## dance floor. The build: the tiles flicker in party colors faster and faster while the
 ## speakers pump. The DROP: a deep bass boom, every tile goes dark but ONE, which blazes
 ## white. Be standing on it before it fades. She shows it: she leaves the decks, lands on the
-## lit tile at the drop and hops. Then you: three drops. Caught on a dark tile when it fades
+## lit tile at the drop and hops. Then you: five drops, each sooner than the last. Caught on a dark tile when it fades
 ## = a soft fail (the floor shrugs, the next build starts). Off the floor nothing happens.
 
 const TILE := 2.0
+const DROPS := 5
 const PARTY := [Color(1.0, 0.3, 0.6), Color(0.3, 0.8, 1.0), Color(0.6, 0.3, 1.0), Color(1.0, 0.8, 0.2), Color(0.3, 1.0, 0.5)]
 ## A tile at rest.
 const OFF := Color(0.3, 0.27, 0.42)
@@ -36,7 +37,7 @@ var shown := false
 
 
 func begin() -> void:
-	timeout = 32.0
+	timeout = 42.0
 	show_seconds = 6.0
 	work_ahead(func() -> void: bass = _boom())
 
@@ -211,7 +212,11 @@ func step(delta: float, _dist: float) -> void:
 		_paint(target, Color(1.0, 0.8, 0.2), 3.0)
 		sound(&"sparkle", _tile_pos(target))
 		pony_act(&"hop")
-		if hits >= 3:
+		# Each build shorter than the last, and the light on the floor with it.
+		build_len = maxf(1.5, build_len * 0.84)
+		window = maxf(0.95, window * 0.95)
+		jolt(0.1)
+		if hits >= DROPS:
 			win()
 	elif on >= 0:
 		fail()

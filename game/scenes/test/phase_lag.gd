@@ -191,6 +191,19 @@ func _run() -> void:
 		_walked = 0.0
 		_go = true
 		await _watch("after_casino", 60.0)
+	elif part == "dawns":
+		# The dawns of later days, each lived through: a set of stories is due on each. A game that got
+		# this far has met everypony and sent some home.
+		var tale: Object = (ranch.get("_game_state") as Object).get("story")
+		for f in ["met_fennel", "has_scoop", "tumble_joined", "met_marigold", "preview_end"]:
+			tale.call("set_flag", f)
+		tale.call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["carrottop", "berrypunch", "minuette"])
+		_go = true
+		player.global_position = _path[0]
+		for d in range(2, 8 if not OS.get_cmdline_user_args().has("--short") else 5):
+			world.set_elapsed(d * 1200.0 - 9.0)
+			await create_timer(6.0).timeout
+			await _watch("dawn_of_day_%d" % (d + 1), 14.0)
 	else:
 		_go = true
 		player.global_position = _path[0]

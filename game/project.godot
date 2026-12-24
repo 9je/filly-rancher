@@ -67,6 +67,10 @@ common/max_physics_steps_per_frame=3
 ; NVIDIA, AMD and Intel all ship natively; Vulkan stays the driver on Linux.
 rendering_device/driver.windows="d3d12"
 
+; Every object drawn with a shader that has instance values (dither_fade: toon, outline, cloud, hair)
+; takes 16 places in one buffer; the default 65536 holds 4096 objects. One over that gets none.
+limits/global_shader_variables/buffer_size=262144
+
 ; v1 sharpening put the render thread beside the game thread (16.6 ms down to 11.7 ms on
 ; scenes/test/perf.gd). Playtest 2026-12-07: the Windows release crashed twice while catching
 ; and penning, and Godot itself calls that mode experimental and crash-prone, so it is off
@@ -391,6 +395,10 @@ snow_on={
 color_gone={
 "type": "float",
 "value": 0.0
+}
+color_from={
+"type": "vec2",
+"value": Vector2(-90, 0)
 }
 see_through={
 "type": "vec4",

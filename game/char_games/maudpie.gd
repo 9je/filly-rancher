@@ -1,463 +1,656 @@
 extends "res://char_games/char_game.gd"
-## MAUD PIE: rocks.
-##   1. SKIP A STONE: it bobs up and down a tall post; the green band is the sweet spot. Stand in the
-##      ring, E to stop it: in the green it skips four times across the pond; anywhere else it plops
-##      in after one or two (soft fail, the stone starts bobbing again).
-##   2. SHE SKIPS IT BACK: she is on the boulder in the middle of the pond. Nopony saw her go. The
-##      stone comes skipping at the ring; be in it, and E as it gets to you. Quicker each time, and
-##      never the same ring twice running.
-##   3. The last one she lets go by. She waits. So do you. It comes back from behind.
-## (2026-12-22: it was three stones at the post and no more.)
+## MAUD PIE: FETCH, WITH A PET ROCK.
+##   1. FETCH: Boulder is on his cushion, in his collar. She throws him. "Fetch." He is a rock. So it
+##      is you who goes: E lifts him onto your back, E by the cushion puts him on it.
+##   2. AMONG FRIENDS: she throws him where the other rocks are. He bounces off two of them and lies
+##      down. Only one of them wears a collar. Lift a wrong one: "This is not Boulder." (soft fail)
+##   3. UP: she barely nods, and he goes straight up and does not come down. She is beside you now;
+##      nopony saw her come. She waits. So do you. Take his cushion (E), and when his shadow shows on
+##      the grass be under it: he bounces, and he bounces, and he stays. Dropped, he makes a dent;
+##      kick him back up (E).
+##      The skill of it: quicker each time, a longer run each time, and from the third the breeze has
+##      him: his shadow slides across the grass while he falls, and you go with it.
+## No luck in it: every throw is seen from start to finish, and the shadow is under him all the way.
+## (2026-12-24, owner: "Maud pie mini game reads random prop": it was a post with a slider and a pond.)
 
-const BAR_H := 2.2
-const PERIOD := 1.7
+const LIFT_R := 1.5
+const GIVE_R := 2.0
+const CATCH_R := 1.15
+const SEAT := 0.13
+const COLLAR := Color(0.55, 0.8, 1.0)
 
-var dir := Vector3(0, 0, 1)
-var right := Vector3(1, 0, 0)
-var spot := Vector3.ZERO
-var ring: Node3D
-var bar_base := Vector3.ZERO
-var band: Node3D
-var slider: Node3D
-var stone: Node3D
-var band_lo := 0.62
-var band_hi := 0.82
-var v := 0.0
-var bob_t := 0.0
-var bobbing := true
-## The flying stone: < 0 when none.
-var throw_t := -1.0
-var throw_from := Vector3.ZERO
-var throw_skips := 0
-var throw_hops: Array[float] = []
-var demo_thrown := false
+var dir := Vector3.BACK
+var right := Vector3.RIGHT
+var mid := Vector3.ZERO
+var home := Vector3.ZERO      # where she stands
+var bed := Vector3.ZERO       # where his cushion lies
+var boulder: Node3D
+var cushion: Node3D
+var others: Array[Node3D] = []
+var spots: Array[Vector3] = []
+var cue: Decal
+var shade: Decal
 
+## &"" (her show), lie, back (he is on your back), pause, throw, up, wait, fall, hop, down, end.
+var st: StringName = &""
+var st_t := 0.0
+var good := 0
+var throws := 3
+var catches := 4
+var caught := 0
+var has_cushion := false
+var fall_time := 2.4
 
 var _built := false
-var good := 0
-var pile: Array[Node3D] = []
-var period := PERIOD
-
-
-## The rally: "" not yet, over (she is there), wait, in (at you), out (at her), gone, back (from
-## behind you), end.
-var rally: StringName = &""
-var rally_t := 0.0
-var volley := 0
-var volleys := 5
-var fly_len := 1.9
-var hit_window := 0.24
-var isle := Vector3.ZERO
-var catch_at := Vector3.ZERO
-var places: Array[Vector3] = []
-var catch_ring: Node3D
-var from_at := Vector3.ZERO
-var swung := false
+var _mp_demo := 0
+var _mp_path: Array[Vector3] = []
+var _mp_hits: Array[Node3D] = []
+var _mp_seg := 0
+var _mp_seg_t := 0.0
+var _mp_seg_len := 0.0
+var _mp_spin := 0.0
+var _mp_from := Vector3.ZERO
+var _mp_to := Vector3.ZERO
+## Where his shadow starts, how far it slides, and how long this fall takes.
+var _mp_drift := Vector3.ZERO
+var _mp_fall := 2.4
+var _mp_look := Vector3.INF
+var _mp_came := false
+var _mp_late := 0.0
+## She looks at a wrong rock for a while. You are not to lift another meanwhile.
+var _mp_frown := 0.0
+var _mp_said := {}
 
 
 func begin() -> void:
-	timeout = 45.0
-	volleys = by_tier(5, 6, 7)
-	fly_len = by_tier(1.9, 1.7, 1.5)
-	hit_window = by_tier(0.24, 0.2, 0.17)
-	show_seconds = 4.2
-	period = by_tier(PERIOD, 1.4, 1.15)
-	var half: float = by_tier(0.1, 0.08, 0.06)
-	band_lo = 0.72 - half
-	band_hi = 0.72 + half
+	timeout = 75.0
+	show_seconds = 5.2
+	catches = by_tier(4, 5, 6)
+	fall_time = by_tier(2.4, 2.15, 1.9)
 
 
 func arena_size() -> float:
-	return 9.0
+	return 6.5
 
 
-## Built on the first frame, not in begin(): the harness calls begin() before the world is in
-## the tree, where global positions do not stick.
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
 		_build()
-	super(delta, dist)
+	super(delta, show_dist(dist))
 
 
 func _build() -> void:
-	if pony != null:
-		pony.set(&"scene_hold", true)
-	# The whole layout centred on open ground (pond behind, post to her side).
-	var o := arena(arena_size())
-	if flat(o, pony.global_position) > 0.5:
-		pony_to(o, 6.0)
-	var to_p := player.global_position - o
-	to_p.y = 0.0
-	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3(0, 0, 1)
+	mid = arena(arena_size())
+	var to_p := (player.global_position - mid) * Vector3(1, 0, 1)
+	dir = to_p.normalized() if to_p.length() > 0.5 else Vector3.BACK
 	right = Vector3(-dir.z, 0, dir.x)
-	# The pond: away from the player, behind her.
-	var pond_c := on_ground(o - dir * 7.5)
-	model(&"pond", pond_c, 1.0, dir)
-	isle = pond_c + right * -0.4 + Vector3(0, 0.02, 0)
-	model(&"boulder", isle, 0.62, dir)
-	spot = open_spot(o + right * 2.4, 1.0, 3.0)
-	# Your three stones, in a row beside the ring: one goes per good skip.
-	for i in 3:
-		var ps := model(&"skip_stone", on_ground(spot - right * 1.3 + dir * (0.45 * (i - 1))) + Vector3(0, 0.07, 0), 1.25)
-		ps.rotation.y = float(i) * 1.3
-		pile.append(ps)
-	bar_base = open_spot(spot + right * 1.3, 0.5, 2.0)
-	model(&"gauge", bar_base)
-	band = model(&"gauge_band", bar_base)
-	tint(band, Color(0.35, 0.92, 0.42), 0.35)
-	_place_band()
-	slider = model(&"gauge_stone", bar_base)
-	stone = model(&"skip_stone", o)
-	stone.visible = false
-	# Where she can send it: along your side of the water.
-	places = [spot]
-	for x: float in [0.4, -1.8, 4.6, -3.6]:
-		var p := on_ground(o + right * x)
-		if is_open(p, 0.9) and flat(p, bar_base) > 1.2 and open_line(spot, p):
-			places.append(p)
-	pony_face(o - dir)
-	say("Rock.")
+	# Her place, on the far side: the cloth her sister packed, her lunch, her hammer, his cushion.
+	home = open_spot(mid - dir * 3.0, 0.9, 3.0)
+	var cloth := open_spot(home - right * 2.0 - dir * 0.6, 0.9, 1.5)
+	if flat(cloth, home) > 1.4:
+		model(&"picnic_blanket", cloth, 0.8, dir)
+		model(&"maud_lunch", cloth + Vector3(0, 0.06, 0) + dir * 0.25, 1.15, dir)
+	model(&"maud_hammer", on_ground(home - dir * 0.75 + right * 0.9), 1.1, dir + right * 0.6)
+	bed = on_ground(home + dir * 1.15 + right * 0.55)
+	cushion = model(&"maud_cushion", bed, 1.0, dir)
+	boulder = model(&"maud_boulder", bed + Vector3(0, SEAT, 0), 1.0, dir)
+	# The rocks she has already found, out on the one side; the one in the hat has met Pinkie.
+	var kinds: Array[StringName] = [&"maud_rock_a", &"maud_rock_hat", &"maud_rock_b", &"maud_rock_c", &"maud_rock_b", &"maud_rock_a"]
+	var laid := [Vector2(-3.9, 1.2), Vector2(-2.3, 3.1), Vector2(-4.5, 2.9), Vector2(-3.1, 4.3), Vector2(-1.3, 4.5), Vector2(-2.6, -0.1)]
+	for i in kinds.size():
+		var p := on_ground(mid + right * (laid[i] as Vector2).x + dir * (laid[i] as Vector2).y)
+		if not is_open(p, 0.4) or not open_line(mid, p):
+			continue
+		var hat := kinds[i] == &"maud_rock_hat"
+		var o := model(kinds[i], p, 1.0 + 0.12 * (i % 3), dir.rotated(Vector3.UP, 0.3 if hat else i * 1.7 - 2.0))
+		o.set_meta(&"hat", hat)
+		others.append(o)
+	pony_to(home, 6.0)
+	pony_face(mid)
+	_mp_look = home.lerp(mid, 0.35) + Vector3(0, 0.7, 0)
 
 
-func _place_band() -> void:
-	band.scale = Vector3(1, (band_hi - band_lo) * BAR_H, 1)
-	band.global_position = bar_base + Vector3(0, (band_lo + band_hi) * 0.5 * BAR_H, 0)
+func demo_focus() -> Vector3:
+	return _mp_look if _mp_look != Vector3.INF else super()
 
 
-func _bob(delta: float) -> void:
-	if not bobbing:
-		return
-	bob_t += delta
-	var ph := fmod(bob_t, period) / period
-	v = 1.0 - absf(ph * 2.0 - 1.0)
-	slider.global_position = bar_base + Vector3(0, 0.1 + v * (BAR_H - 0.2), 0)
+func _set_st(s: StringName) -> void:
+	st = s
+	st_t = 0.0
 
 
-func demo(delta: float, st: float) -> void:
-	if st < 1.4:
-		_bob(delta)
-	elif not demo_thrown:
-		demo_thrown = true
-		bobbing = false
-		v = (band_lo + band_hi) * 0.5
-		slider.global_position = bar_base + Vector3(0, 0.1 + v * (BAR_H - 0.2), 0)
-		pony_act(&"rear")
-		_throw(pony.global_position, 4)
-	_fly(delta)
+# --- her show -----------------------------------------------------------------------------
+
+func demo(delta: float, s: float) -> void:
+	_mp_fly(delta)
+	if _mp_demo < 2 and pony.call("is_dashing") and s < 6.0:
+		# (Her show begins when she is in her place: it runs its whole length from there.)
+		_mp_late = s
+		show_seconds = 5.2 + s
+	s -= _mp_late
+	if _mp_demo == 0:
+		_mp_demo = 1
+		pony_face(mid)
+	elif _mp_demo == 1 and s >= 0.9 and not pony.call("is_dashing"):
+		_mp_demo = 2
+		pony_face(mid + right * 2.0)
+		say("Fetch.")
+	elif _mp_demo == 2 and s >= 1.6:
+		_mp_demo = 3
+		_mp_throw(_plain_spot(), [])
+	elif _mp_demo == 3:
+		_mp_look = _mp_look.lerp(boulder.global_position.lerp(pony.global_position, 0.45) + Vector3(0, 0.5, 0), 1.0 - exp(-3.0 * delta))
+		if s >= 3.9:
+			_mp_demo = 4
+			pony_face(player.global_position)
+			say("He is thinking.")
+
+
+## A plain bit of grass on her other side.
+func _plain_spot() -> Vector3:
+	return open_spot(mid + right * 2.4 + dir * 1.6, 0.7, 3.0)
 
 
 func start_play() -> void:
-	ring = marker(spot)
-	bobbing = throw_t < 0.0
-	bob_t = 0.0
+	# (Whatever of her show was not seen out: he is lying where he fell.)
+	if _mp_demo < 3:
+		_mp_throw(_plain_spot(), [])
+	while not _mp_path.is_empty():
+		_mp_fly(0.05)
+	shade = ground_paint(mid, Color(0.05, 0.05, 0.12, 0.0), 1.0)
+	shade.visible = false
+	cue = ground_cue(boulder.global_position, COLLAR, 0.8)
+	_mp_lie()
 
+
+func _mp_lie() -> void:
+	_set_st(&"lie")
+	# The first time he is lit; among the others you have eyes (and the light when it drags on).
+	cue.visible = good == 0 or eased
+	cue.global_position = on_ground(boulder.global_position)
+
+
+# --- a rock in the air --------------------------------------------------------------------
+
+## From his cushion, over her nose, to `to`, by way of the tops of `off` (rocks he bounces off).
+func _mp_throw(to: Vector3, off: Array[Node3D]) -> void:
+	pony_face(off[0].global_position if not off.is_empty() else to)
+	# (Throwing is no reason to look any different.)
+	show_mood(&"deadpan", 2.5)
+	pony_act(&"rear")
+	sound(&"ui_move", pony.global_position)
+	_mp_path = [boulder.global_position, pony.global_position + way_of(pony) * 0.75 + Vector3(0, 1.5, 0)]
+	_mp_hits = [null, null]
+	for o in off:
+		_mp_path.append(o.global_position + Vector3(0, 0.38, 0))
+		_mp_hits.append(o)
+	_mp_path.append(on_ground(to))
+	_mp_hits.append(null)
+	_mp_seg = 0
+	_mp_seg_t = 0.0
+	_mp_seg_len = 0.4
+
+
+func _mp_fly(delta: float) -> void:
+	if _mp_path.is_empty():
+		return
+	_mp_seg_t += delta
+	var a := _mp_path[_mp_seg]
+	var b := _mp_path[_mp_seg + 1]
+	var k := clampf(_mp_seg_t / _mp_seg_len, 0.0, 1.0)
+	var high := 0.15 if _mp_seg == 0 else flat(a, b) * 0.22 + 0.25
+	boulder.global_position = a.lerp(b, k) + Vector3(0, 4.0 * high * k * (1.0 - k), 0)
+	_mp_spin += delta * (3.0 if _mp_seg == 0 else 11.0)
+	boulder.rotation.x = _mp_spin
+	if k < 1.0:
+		return
+	_mp_seg += 1
+	_mp_seg_t = 0.0
+	var hit := _mp_hits[_mp_seg]
+	if hit != null:
+		scene_cue(&"rock_plonk", 0.0, 1.25 + 0.15 * _mp_seg)
+		burst(b, Color(0.9, 0.9, 0.95), 5, 0.04)
+		var tw := hit.create_tween()
+		tw.tween_property(hit, "rotation:z", 0.22, 0.08)
+		tw.tween_property(hit, "rotation:z", 0.0, 0.25)
+	if _mp_seg < _mp_path.size() - 1:
+		_mp_seg_len = clampf(flat(b, _mp_path[_mp_seg + 1]) / 6.5, 0.4, 1.1)
+		return
+	_mp_path.clear()
+	_mp_thud(b, 0.10)
+
+
+## Down, and that is that.
+func _mp_thud(at: Vector3, kick: float) -> void:
+	boulder.global_position = at
+	_mp_spin = 0.0
+	# (His collar toward you, near enough: he is not hiding.)
+	boulder.basis = Basis.looking_at(-(dir.rotated(Vector3.UP, 0.4)), Vector3.UP)
+	scene_cue(&"rock_plonk", 0.0, 0.8)
+	for i in 3:
+		puff(at + Vector3(sin(i * 2.1), 0.2, cos(i * 2.1)) * 0.35, 0.9, Color(0.8, 0.72, 0.58, 0.7), 0.4, 0.7)
+	jolt(kick)
+
+
+# --- play -----------------------------------------------------------------------------------
 
 func step(delta: float, _dist: float) -> void:
-	if rally != &"":
-		_rally(delta)
-		return
-	_bob(delta)
-	_fly(delta)
+	st_t += delta
+	_mp_frown -= delta
+	_mp_fly(delta)
+	match st:
+		&"pause":
+			if st_t > 1.5:
+				if good < throws:
+					_mp_among()
+				else:
+					_send_up()
+		&"throw":
+			if _mp_path.is_empty():
+				_mp_lie()
+		&"up":
+			_going_up()
+		&"wait":
+			_waiting()
+		&"fall":
+			_falling()
+		&"hop":
+			_hopping()
+		&"end":
+			if st_t > 1.1:
+				win()
+	if cue.visible and st == &"back":
+		cue.global_position = on_ground(cushion.global_position)
+	_mp_carry()
+
+
+## What is on your back, there. (After you have won too.)
+func _mp_carry() -> void:
+	var f := way_of(player)
+	var top := player.global_position + Vector3(0, BACK, 0) - f * 0.12
+	if has_cushion:
+		cushion.global_position = top - Vector3(0, 0.05, 0)
+		cushion.basis = Basis.looking_at(-f, Vector3.UP)
+		top.y += SEAT - 0.05
+	if st == &"back" or st == &"end":
+		boulder.global_position = top
+		boulder.basis = Basis.looking_at(f, Vector3.UP)
+
+
+func outro_step(delta: float) -> void:
+	super(delta)
+	if has_cushion and is_instance_valid(player):
+		_mp_carry()
+
+
+func _near_other() -> Node3D:
+	var best: Node3D = null
+	for o in others:
+		if is_instance_valid(o) and flat(player.global_position, o.global_position) < (LIFT_R if best == null else flat(player.global_position, best.global_position)):
+			best = o
+	return best
 
 
 func can_act() -> bool:
-	if rally != &"":
-		return (rally == &"in" or rally == &"back") and not swung and flat(player.global_position, catch_at) < 1.5
-	return throw_t < 0.0 and flat(player.global_position, spot) < 1.3
+	var you := player.global_position
+	match st:
+		&"lie":
+			return flat(you, boulder.global_position) < LIFT_R or good > 0 and _mp_frown <= 0.0 and _near_other() != null
+		&"back":
+			return flat(you, bed) < GIVE_R
+		&"up", &"wait":
+			return not has_cushion and flat(you, bed) < GIVE_R
+		&"down":
+			return flat(you, boulder.global_position) < LIFT_R
+	return false
 
 
 func act() -> void:
-	if rally != &"":
-		_swing()
+	match st:
+		&"lie":
+			var o := _near_other() if good > 0 else null
+			var d := flat(player.global_position, boulder.global_position)
+			# (Between the two of them, it is him you meant.)
+			if d < LIFT_R and (o == null or d < 1.1 or d < flat(player.global_position, o.global_position) + 0.3):
+				_mp_lift()
+			elif o != null:
+				_mp_wrong(o)
+		&"back":
+			_mp_give()
+		&"up", &"wait":
+			has_cushion = true
+			cue.visible = false
+			sound(&"forage_pick", player.global_position)
+		&"down":
+			_kick_up()
+
+
+func _mp_lift() -> void:
+	_set_st(&"back")
+	sound(&"forage_pick", player.global_position)
+	cue.visible = true
+	cue.global_position = on_ground(bed)
+	pony_face(player.global_position)
+
+
+func _mp_wrong(o: Node3D) -> void:
+	_mp_frown = 1.4
+	pony_face(o.global_position)
+	say("This is not Boulder.")
+	var y := ground(o.global_position.x, o.global_position.z)
+	var tw := o.create_tween()
+	tw.tween_property(o, "global_position:y", y + 0.7, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(o, "global_position:y", y, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(o) and is_instance_valid(self):
+			scene_cue(&"rock_plonk", -3.0, 0.9)
+			puff(o.global_position + Vector3(0, 0.15, 0), 0.8, Color(0.8, 0.72, 0.58, 0.6), 0.3, 0.6))
+	if bool(o.get_meta(&"hat", false)):
+		# (The hat is Pinkie's work, and so is what is under it.)
+		scene_cue(&"party_horn", -8.0)
+		burst(o.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.55, 0.8), 10, 0.05)
+	fail()
+
+
+func _mp_give() -> void:
+	good += 1
+	_set_st(&"pause")
+	cue.visible = false
+	boulder.basis = Basis.looking_at(-dir, Vector3.UP)
+	var tw := boulder.create_tween()
+	tw.tween_property(boulder, "global_position", bed + Vector3(0, SEAT, 0), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	scene_cue(&"rock_plonk", -6.0, 1.1)
+	pony_face(player.global_position)
+	pony_act(&"nod")
+	if good == 1:
+		say("I'm having so much fun.")
+
+
+## Where the others are: off two of them, and down among them.
+func _mp_among() -> void:
+	_set_st(&"throw")
+	var off: Array[Node3D] = []
+	var to := _plain_spot()
+	if others.size() >= 3:
+		var a := others[(good * 2) % others.size()]
+		var b := others[(good * 2 + 1) % others.size()]
+		off = [a, b]
+		# (A longer way round each time: keep your eye on him.)
+		for i in good - 1:
+			off.append(others[(good * 2 + 2 + i) % others.size()])
+		var c := others[(good + 3) % others.size()].global_position
+		var best := -1.0
+		# As near the others as he can lie and still be told from them.
+		for i in 24:
+			var p := on_ground(c + Vector3(sin(i * 0.8), 0, cos(i * 0.8)) * (1.1 + 0.15 * (i / 8)))
+			var gap := 9.0
+			for o in others:
+				if is_instance_valid(o):
+					gap = minf(gap, flat(p, o.global_position))
+			if gap > 0.95 and is_open(p, 0.4) and flat(p, mid) < 5.6 and 3.0 - gap > best:
+				best = 3.0 - gap
+				to = p
+	_mp_throw(to, off)
+	_look_with(1.9 + 0.5 * (good - 1))
+
+
+## The camera goes with him for a moment (you were looking at her).
+func _look_with(secs: float) -> void:
+	_mp_look = boulder.global_position
+	frame_camera(secs)
+
+
+func _keep_framed(delta: float) -> void:
+	if phase == &"play" and is_instance_valid(boulder):
+		_mp_look = boulder.global_position if st == &"throw" else _mp_look
+	super(delta)
+
+
+# --- up ------------------------------------------------------------------------------------
+
+## A nod. That is all it takes.
+func _send_up() -> void:
+	_set_st(&"up")
+	_mp_from = boulder.global_position
+	pony_face(bed)
+	pony_act(&"nod")
+	_mp_look = _mp_from + Vector3(0, 3.0, 0)
+	frame_camera(2.0)
+
+
+func _going_up() -> void:
+	var s := st_t - 0.35
+	if s < 0.0:
 		return
-	bobbing = false
-	var mid := (band_lo + band_hi) * 0.5
-	var skips := 4
-	if v < band_lo or v > band_hi:
-		skips = 1 if absf(v - mid) > 0.35 else 2
-	_throw(player.global_position, skips)
+	if not _mp_once(&"boom"):
+		scene_cue(&"boulder_plonk", 0.0, 1.1)
+		scene_cue(&"fall_whistle", -8.0, 1.5)
+		burst(_mp_from + Vector3(0, 0.2, 0), Color(0.95, 0.9, 0.75), 12, 0.2)
+		for i in 5:
+			puff(_mp_from + Vector3(sin(i * 1.26), 0.15, cos(i * 1.26)) * 0.6, 1.3, Color(0.85, 0.78, 0.65, 0.8), 0.6, 0.9)
+	boulder.global_position = _mp_from + Vector3(0, s * 26.0, 0)
+	boulder.rotation.x += 0.2
+	_mp_look = _mp_from + Vector3(0, minf(2.0 + s * 9.0, 6.5), 0)
+	if s > 1.3:
+		boulder.visible = false
+		_set_st(&"wait")
+		cue.global_position = on_ground(bed)
+		cue.visible = not has_cushion
 
 
-func _throw(from: Vector3, skips: int) -> void:
-	throw_from = on_ground(from) + Vector3(0, 1.0, 0)
-	throw_skips = skips
-	throw_t = 0.0
-	throw_hops.clear()
-	var len := 2.6
-	for i in skips + 1:
-		throw_hops.append(len)
-		len *= 0.8
-	stone.visible = true
-	stone.global_position = throw_from
-	sound(&"ui_move", from)
+func _mp_once(k: StringName) -> bool:
+	if _mp_said.has(k):
+		return true
+	_mp_said[k] = true
+	return false
 
 
-## The stone in the air: a long first arc onto the water, then one hop per skip, a ripple each.
-func _fly(delta: float) -> void:
-	if throw_t < 0.0:
+## Nothing. She was over there. She is here.
+func _waiting() -> void:
+	if not _mp_came:
+		_come_over()
+	if _mp_came and not _mp_once(&"bed"):
+		# (Down from the sky again, to the one thing here that is soft.)
+		_mp_look = _toward(home if has_cushion else bed)
+		frame_camera(0.9)
+	if not has_cushion:
+		# (He will not come down on the bare ground if it can be helped.)
+		st_t = minf(st_t, 1.2)
 		return
-	var hop := 0.32
-	var first := 0.4
-	throw_t += delta
-	var dist := 0.0
-	var y := 0.0
-	var water := ground(throw_from.x, throw_from.z) + 0.08
-	if throw_t < first:
-		var k := throw_t / first
-		dist = 2.0 * k
-		y = lerpf(throw_from.y, water, k * k)
-	else:
-		var tt := throw_t - first
-		var i := int(tt / hop)
-		if i >= throw_skips:
-			_land()
-			return
-		var k := fmod(tt, hop) / hop
-		dist = 2.0
-		for j in i:
-			dist += throw_hops[j]
-		dist += throw_hops[i] * k
-		y = water + sin(k * PI) * 0.6 * pow(0.8, i)
-		if int((tt - delta) / hop) != i or (tt - delta) < 0.0:
-			_ripple(on_ground(throw_from - dir * dist))
-	stone.global_position = Vector3(throw_from.x, y, throw_from.z) - dir * dist
+	if st_t > 1.7 and not _mp_once(&"back"):
+		say("It will come back.")
+	if st_t > 3.6:
+		_fall_at(_next_place(), 14.0)
 
 
-func _ripple(at: Vector3) -> void:
-	var r := marker(at + Vector3(0, 0.06, 0), Color(0.85, 0.95, 1.0))
-	r.scale = Vector3(0.25, 1, 0.25)
-	sound(&"scoop_pop", at)
-	var tw := r.create_tween()
-	tw.tween_property(r, "scale", Vector3(0.9, 1, 0.9), 0.7)
-	tw.tween_callback(r.queue_free)
+## Level, that way: aimed at a thing by your hooves the camera looked straight down on you, and the
+## sky he falls out of was gone.
+func _toward(at: Vector3) -> Vector3:
+	var off := (at - player.global_position) * Vector3(1, 0, 1)
+	var way := off.normalized() if off.length() > 0.3 else way_of(player)
+	return player.global_position + way * 9.0 + Vector3(0, 0.6, 0)
 
 
-func _land() -> void:
-	var skips := throw_skips
-	throw_t = -1.0
-	stone.visible = false
-	_ripple(stone.global_position)
-	if phase != &"play":
-		return
-	if skips >= 3:
-		good += 1
-		if good <= pile.size():
-			pile[good - 1].visible = false
-		if good >= 2:
-			_go_over()
-			return
-		period *= 0.85
-		bobbing = true
-		bob_t = 0.0
-	else:
+func _come_over() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var you := player.global_position
+	var f := way_of(player)
+	var to := Vector3.INF
+	for turn: float in [0.9, -0.9, 1.5, -1.5, 2.2, -2.2]:
+		var p := on_ground(you + f.rotated(Vector3.UP, turn) * 2.7)
+		if is_open(p, 0.6) and flat(p, bed) > 1.2 and not (cam != null and cam.is_position_in_frustum(p + Vector3(0, 1, 0))):
+			to = p
+			break
+	var seen := cam != null and cam.is_position_in_frustum(pony.global_position + Vector3(0, 1, 0))
+	if to != Vector3.INF and not seen:
+		_mp_came = true
+		pony.global_position = to + Vector3(0, 0.05, 0)
+		pony.set(&"velocity", Vector3.ZERO)
+		pony_face(bed)
+	elif st_t > 0.9:
+		# (You were watching. She walks, then.)
+		_mp_came = true
+		var side := on_ground(you + f.rotated(Vector3.UP, 1.4) * 2.7)
+		if is_open(side, 0.6) and flat(side, bed) > 1.2:
+			pony_to(side, 3.0)
+
+
+## Where he comes down next: a fair run from you, never where she stands or a rock lies, and always
+## the same for the same place to stand.
+func _next_place() -> Vector3:
+	var best := on_ground(mid)
+	var top := -99.0
+	var want := minf(2.8 + 0.4 * caught, 4.4)
+	for i in 16:
+		var a := TAU * i / 16.0
+		for r: float in [1.2, 2.8, 4.2]:
+			var p := on_ground(mid + Vector3(sin(a), 0, cos(a)) * r)
+			if flat(p, pony.global_position) < 2.3 or not is_open(p, 0.7) or not open_line(player.global_position, p):
+				continue
+			var s := -absf(flat(p, player.global_position) - want)
+			for o in others:
+				s -= 1.5 if is_instance_valid(o) and flat(p, o.global_position) < 0.8 else 0.0
+			# In front of you rather than behind.
+			s += 0.8 * look_dir().dot((p - player.global_position).normalized())
+			if s > top:
+				top = s
+				best = p
+	return best
+
+
+func _fall_at(at: Vector3, high: float) -> void:
+	_set_st(&"fall")
+	# Your eyes were on the sky: down to where he will be, if that is out of the picture.
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and not cam.is_position_in_frustum(at + Vector3(0, 0.2, 0)):
+		_mp_look = _toward(at)
+		frame_camera(0.8)
+	_mp_to = at
+	_mp_from = at + Vector3(0, high, 0)
+	_mp_fall = maxf(fall_time * pow(0.88, caught), 1.25)
+	_mp_drift = Vector3.ZERO
+	if caught >= 2 and not eased:
+		# Across your way, one side and then the other; never through a wall.
+		var out := ((at - player.global_position) * Vector3(1, 0, 1)).normalized()
+		var side := out.cross(Vector3.UP) * (1.5 if caught % 2 == 0 else -1.5)
+		for d: Vector3 in [side, -side]:
+			var from := on_ground(at - d)
+			if is_open(from, 0.4) and flat(from, pony.global_position) > 1.2:
+				_mp_drift = -d
+				break
+	boulder.visible = true
+	boulder.global_position = _mp_from
+	shade.global_position = at
+	shade.visible = true
+	cue.global_position = at
+	cue.visible = true
+	scene_cue(&"fall_whistle", -5.0)
+	if not pony.call("is_dashing"):
+		pony_face(at)
+
+
+func _falling() -> void:
+	var k := clampf(st_t / _mp_fall, 0.0, 1.0)
+	var under := on_ground(_mp_to + _mp_drift * (1.0 - smoothstep(0.15, 0.95, k)))
+	shade.global_position = under
+	cue.global_position = under
+	boulder.global_position = under + Vector3(0, lerpf(_mp_from.y - _mp_to.y, BACK + 0.2, k * k), 0)
+	boulder.rotation.x += 0.12
+	_mp_shadow(k)
+	if k >= 1.0:
+		cue.global_position = _mp_to
+		_mp_down(flat(player.global_position, _mp_to) < CATCH_R * (1.35 if eased else 1.0))
+
+
+## His shadow: faint and wide, then small and dark.
+func _mp_shadow(k: float) -> void:
+	var s := lerpf(1.5, 0.62, k)
+	shade.scale = Vector3(s, 1.0, s)
+	shade.modulate = Color(0.05, 0.05, 0.12, lerpf(0.25, 0.85, k))
+
+
+func _mp_down(held: bool) -> void:
+	shade.visible = false
+	cue.visible = false
+	if not held:
+		_set_st(&"down")
+		_mp_thud(_mp_to, 0.22)
+		cue.global_position = _mp_to
+		cue.visible = true
+		say("Rocks don't leave.")
 		fail()
+		return
+	caught += 1
+	good += 1
+	scene_cue(&"pinkie_boing", 0.0, 0.8 + 0.1 * caught)
+	puff(player.global_position + Vector3(0, BACK + 0.2, 0), 1.1, Color(1, 1, 1, 0.7), 0.3, 0.5)
+	if player.has_method("play_once"):
+		player.call("play_once", &"hop")
+	jolt(0.06)
+	if caught >= catches:
+		_set_st(&"end")
+		scene_cue(&"rock_plonk", -2.0, 1.0)
+		pony_face(player.global_position)
+		say("Boulder approves.")
+		return
+	_up_again()
+
+
+## Off the cushion, or off your hoof: up over you, and down somewhere else.
+func _up_again() -> void:
+	_set_st(&"hop")
+	_mp_from = boulder.global_position
+	_mp_to = _next_place()
+
+
+func _hopping() -> void:
+	# Over the top in plain sight, and on toward where he is going.
+	var k := clampf(st_t / 0.75, 0.0, 1.0)
+	boulder.visible = true
+	boulder.global_position = _mp_from.lerp(Vector3(_mp_to.x, _mp_from.y, _mp_to.z), k * 0.85) + Vector3(0, 7.0 * (1.0 - (1.0 - k) * (1.0 - k)), 0)
+	boulder.rotation.x += 0.2
+	if k >= 1.0:
+		_fall_at(_mp_to, 7.0)
+
+
+func _kick_up() -> void:
+	if player.has_method("play_once"):
+		player.call("play_once", &"rear")
+	scene_cue(&"rock_plonk", 0.0, 1.3)
+	cue.visible = false
+	_up_again()
 
 
 func reset_round() -> void:
-	if rally != &"":
-		return
-	bobbing = true
-	bob_t = 0.0
+	pass
 
 
 func make_easier() -> void:
-	band_lo = 0.52
-	band_hi = 0.9
-	_place_band()
-	hit_window = 0.4
-	fly_len = maxf(fly_len, 2.1)
+	fall_time = maxf(fall_time, 2.8)
+	if st == &"lie":
+		cue.visible = true
 
 
 func hint_point() -> Vector3:
-	return catch_at if rally == &"in" or rally == &"back" else Vector3.INF
+	return boulder.global_position if st == &"lie" and good > 0 else Vector3.INF
 
 
 func bot(want_win: bool) -> Dictionary:
-	if rally != &"":
-		if rally != &"in" and rally != &"back":
-			return {"to": Vector3.INF, "eyes": isle}
-		var near := flat(player.global_position, catch_at) < 0.4
-		var left := fly_len - rally_t
-		return {"to": Vector3.INF if near else catch_at, "act": left < 0.06 if want_win else left < fly_len * 0.5, "eyes": isle}
-	var go := spot
-	if spot == Vector3.ZERO or flat(player.global_position, spot) > 0.5:
-		return {"to": go}
-	var mid := (band_lo + band_hi) * 0.5
-	if want_win:
-		return {"to": go, "act": bobbing and absf(v - mid) < 0.05}
-	return {"to": go, "act": bobbing and v < 0.15}
-
-
-# --- she skips it back ---------------------------------------------------------------------
-
-## A look at the water, and she is on the boulder. She was beside you.
-func _go_over() -> void:
-	rally = &"over"
-	rally_t = 0.0
-	ring.visible = false
-	slider.visible = false
-	band.visible = false
-	catch_ring = marker(spot, Color(0.75, 0.85, 1.0))
-	catch_ring.visible = false
-	# (Big enough to see coming.)
-	stone.scale = Vector3.ONE * 2.0
-	tint(stone, Color(0.75, 0.8, 0.95), 0.35)
-
-
-func _on_isle() -> void:
-	pony.global_position = isle + Vector3(0, 1.12, 0)
-	if "velocity" in pony:
-		pony.set(&"velocity", Vector3.ZERO)
-
-
-func _rally(delta: float) -> void:
-	rally_t += delta
-	if rally != &"over" or rally_t > 0.5:
-		_on_isle()
-	match rally:
-		&"over":
-			if rally_t > 0.5 and rally_t - delta <= 0.5:
-				pony_to(isle, 1.0)
-				pony_face(player.global_position)
-				say("Rock.")
-			if rally_t > 1.6:
-				_send()
-		&"wait":
-			if rally_t > 0.55:
-				_send()
-		&"in", &"back":
-			var k := rally_t / fly_len
-			_skim(from_at, catch_at + Vector3(0, 0.5, 0), k, 3 if rally == &"in" else 4, delta)
-			var s := lerpf(3.0, 0.9, clampf(k, 0.0, 1.0))
-			catch_ring.scale = Vector3(s, 1.0, s)
-			if rally_t > fly_len + hit_window:
-				_missed()
-		&"out":
-			var k := rally_t / (fly_len * 0.55)
-			_skim(from_at, isle + Vector3(0, 1.6, 0), k, 2, delta)
-			if k >= 1.0:
-				_back_at_her()
-		&"gone":
-			# Over her head, over the hill. A good long wait.
-			var k := clampf(rally_t / 1.1, 0.0, 1.0)
-			stone.global_position = from_at.lerp(isle - dir * 22.0 + Vector3(0, 7.0, 0), k)
-			stone.visible = k < 1.0
-			if rally_t > 1.0 and rally_t - delta <= 1.0:
-				say("It will come back.")
-			if rally_t > 3.6:
-				_from_behind()
-		&"end":
-			if rally_t > 0.9:
-				win()
-
-
-## A stone from `a` to `b`, skipping: `hops` bounces on the way, a ripple each.
-func _skim(a: Vector3, b: Vector3, k: float, hops: int, delta: float) -> void:
-	var at := a.lerp(b, k)
-	var bounce := absf(cos(k * PI * (hops + 0.5) + PI * 0.5)) if k < 1.0 else 0.0
-	at.y = lerpf(a.y, b.y, k) if k > 1.0 else lerpf(lerpf(a.y, ground(at.x, at.z) + 0.1, minf(k * 4.0, 1.0)), b.y, clampf(k * 4.0 - 3.0, 0.0, 1.0)) + 0.6 * bounce * (1.0 - k * 0.5)
-	stone.visible = true
-	stone.global_position = at
-	stone.rotation.y += delta * 16.0
-	var n := int(k * (hops + 0.5))
-	if n > _skips and k < 1.0:
-		_ripple(on_ground(at))
-	_skips = n
-
-
-var _skips := 0
-
-
-func _send() -> void:
-	rally = &"in"
-	rally_t = 0.0
-	swung = false
-	_skips = 0
-	from_at = isle + Vector3(0, 1.7, 0)
-	pony_act(&"rear")
-	sound(&"ui_move", isle)
-	# Another ring than the last, if there is one, and no farther than you can run in the time.
-	var pick: Array[Vector3] = []
-	for p in places:
-		if flat(p, catch_at) > 0.5 and flat(p, player.global_position) < (fly_len - 0.55) * 5.2:
-			pick.append(p)
-	catch_at = pick[randi() % pick.size()] if not pick.is_empty() else (catch_at if catch_at != Vector3.ZERO else spot)
-	_show_ring(Color(0.75, 0.85, 1.0))
-
-
-func _show_ring(c: Color) -> void:
-	catch_ring.global_position = catch_at + Vector3(0, 0.05, 0)
-	catch_ring.visible = true
-	if catch_ring is Decal:
-		(catch_ring as Decal).modulate = c
-
-
-func _swing() -> void:
-	swung = true
-	if player.has_method("play_once"):
-		player.call("play_once", &"rear")
-	if absf(rally_t - fly_len) > hit_window:
-		# Too soon: a fine kick at nothing.
-		sound(&"ui_denied", player.global_position)
-		return
-	from_at = stone.global_position
-	catch_ring.visible = false
-	scene_cue(&"rock_plonk", 0.0, 1.0 + 0.06 * volley)
-	burst(from_at, Color(1.0, 0.95, 0.7), 8, 0.08)
-	_skips = 0
-	if rally == &"back":
-		rally = &"out"
-		rally_t = 0.0
-		volley = volleys + 1
-		return
-	volley += 1
-	fly_len = maxf(fly_len * 0.9, 1.1)
-	rally = &"gone" if volley >= volleys else &"out"
-	rally_t = 0.0
-
-
-func _back_at_her() -> void:
-	if volley > volleys:
-		# On her nose. She does not blink.
-		stone.global_position = isle + Vector3(0, 1.12, 0) + dir * 0.5
-		scene_cue(&"rock_plonk", 0.0, 0.8)
-		say("Boulder approves.")
-		rally = &"end"
-		rally_t = 0.0
-		return
-	scene_cue(&"rock_plonk", -2.0, 0.85)
-	rally = &"wait"
-	rally_t = 0.0
-	stone.global_position = isle + Vector3(0, 1.4, 0)
-
-
-func _from_behind() -> void:
-	rally = &"back"
-	rally_t = 0.0
-	swung = false
-	_skips = 0
-	fly_len = 1.9
-	# Right where you are standing, as near as there is a place for it.
-	catch_at = places[0]
-	for p in places:
-		if flat(p, player.global_position) < flat(catch_at, player.global_position):
-			catch_at = p
-	from_at = catch_at + dir * 13.0 + Vector3(0, 3.5, 0)
-	scene_cue(&"fall_whistle", -4.0)
-	_show_ring(Color(1.0, 0.85, 0.3))
-
-
-func _missed() -> void:
-	catch_ring.visible = false
-	stone.visible = false
-	if flat(player.global_position, catch_at) < 1.2:
-		scene_cue(&"bonk", -2.0)
-		if player.has_method("stumble"):
-			player.call("stumble", 0.7)
-	else:
-		scene_cue(&"rock_plonk", -6.0)
-	# (It always comes back.)
-	rally = &"gone" if rally == &"back" else &"wait"
-	rally_t = 1.6 if rally == &"gone" else 0.0
-	fail()
+	if boulder == null:
+		return {"to": Vector3.INF}
+	match st:
+		&"lie":
+			if not want_win and good > 0 and not others.is_empty():
+				return {"to": others[0].global_position, "act": flat(player.global_position, others[0].global_position) < 0.9}
+			return {"to": boulder.global_position, "act": flat(player.global_position, boulder.global_position) < 1.0}
+		&"back":
+			return {"to": bed, "act": flat(player.global_position, bed) < 1.6}
+		&"up", &"wait":
+			if not has_cushion:
+				return {"to": bed, "act": flat(player.global_position, bed) < 1.6}
+		&"fall":
+			return {"to": shade.global_position if want_win else player.global_position, "eyes": shade.global_position}
+		&"down":
+			return {"to": boulder.global_position, "act": flat(player.global_position, boulder.global_position) < 1.2}
+	return {"to": Vector3.INF}

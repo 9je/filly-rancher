@@ -92,7 +92,7 @@ func _run() -> void:
 		h.call("use")
 		secs += waited
 		if out != "":
-			root.get_texture().get_image().save_png("%s/belt_%d.png" % [out, shot])
+			preload("res://scenes/test/shot_image.gd").of(root).save_png("%s/belt_%d.png" % [out, shot])
 			shot += 1
 		_ok(not bool(shift.get("held")), "%d: set down after %.1f s" % [i, waited])
 	_ok(int(shift.get("misses")) == 0 if is_instance_valid(shift) else true, "none missed")

@@ -67,7 +67,7 @@ func test_a_delivery_outside_a_batch_is_its_own_batch_of_one() -> void:
 	assert_string_contains(line, "4th shipment")
 	var blank: String = RanchScript.batch_toast({"count": 1, "blanks": 1, "credit": 0, "paid": 30,
 		"sender": "Intake", "shipments": 5}, 24100)
-	assert_string_contains(blank, "blank Drifter")
+	assert_string_contains(blank, "no mark yet")
 	assert_false(blank.contains("--"))
 
 

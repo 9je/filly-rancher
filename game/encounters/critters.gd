@@ -66,7 +66,14 @@ static func _tint(src: Material, c: Color, glow := 0.0) -> Material:
 static func _model(scene: PackedScene, node_name: String, kind: StringName, tints := {}, glow := {}) -> Node3D:
 	var b := scene.instantiate() as Node3D
 	b.name = node_name
+	# A bunny of a color of its own has its ear tips a shade darker.
+	if scene == BUNNY and tints.has("fur") and not tints.has("fur_tip"):
+		tints = tints.duplicate()
+		tints["fur_tip"] = (tints["fur"] as Color).darkened(0.35)
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		# A bunny's two sets of lids wait for a blink or a scene (critter_life.gd, _lids() in the visits).
+		if String(mi.name).begins_with("Lids"):
+			mi.visible = false
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			if src == null:
@@ -93,8 +100,9 @@ static func bird(c: Color) -> Node3D:
 		"wing": c.darkened(0.3), "tail": c.darkened(0.3)})
 
 
-## A white bunny sitting up (Angel's kind), facing -Z, ears up: parts "Head", "EarL", "EarR"
-## (the ears pivot at their roots: rotation.x lays them back). About 0.6 m to the ear tips.
+## A white bunny sitting up, facing -Z, ears up: parts "Head", "EarL", "EarR" (the ears pivot at
+## their roots: rotation.x lays them back), "FootR" (it taps), and two hidden sets of eyelids,
+## "Head/LidsHalf" and "Head/LidsShut". About 0.6 m to the ear tips.
 static func bunny() -> Node3D:
 	return _model(BUNNY, "Bunny", &"bunny")
 

@@ -28,6 +28,9 @@ var cue: Decal
 ## {"node", "at", "up", "hops", "way", "ph"}
 var berries: Array[Dictionary] = []
 var rocks: Array[Vector3] = []
+## Under each, dark till you are rolling at it: then it burns, the sooner you are there the brighter.
+var warns: Array[Decal] = []
+const OFF_AT := 2.8
 var hoppers := 4
 var hop_speed := 1.5
 var wave := 0
@@ -99,6 +102,10 @@ func _build() -> void:
 			[Vector2(-1.9, -0.6), Vector2(1.9, -0.6), Vector2(0.0, -4.4), Vector2(0.0, 2.2)]):
 		var p := open_spot(_at(v.x, v.y), 0.7, 1.5)
 		rocks.append(p)
+		var w := ground_cue(p, Color(1.0, 0.3, 0.2), 1.35, 2.0)
+		w.modulate.a = 0.0
+		w.visible = false
+		warns.append(w)
 		model([&"cairn_a", &"boulder"][rocks.size() % 2], p + Vector3(0, 0.22, 0), 1.15).rotation.y = v.x * 2.0 + 1.0
 	seat = open_spot(_at(-FIELD - 1.0, 1.5), 0.8, 3.0)
 	pony_to(home + dir * 1.4, 5.0)
@@ -162,7 +169,8 @@ func _roll(delta: float) -> bool:
 		off.y = 0.0
 		if off.length() < BR + 0.5:
 			var n := off.normalized() if off.length() > 0.05 else dir
-			hit = hit or -vel.dot(n) > 1.8
+			# (A nudge is only a nudge; it is a rock at a roll that has you off.)
+			hit = hit or -vel.dot(n) > OFF_AT
 			at = on_ground(r + n * (BR + 0.52))
 			if vel.dot(n) < 0.0:
 				vel = vel.bounce(n) * 0.7
@@ -171,6 +179,19 @@ func _roll(delta: float) -> bool:
 		if b["up"] and flat(b["at"], at) < squash:
 			_squash(b)
 	return hit
+
+
+## Which rock you are rolling at.
+func _warn(delta: float) -> void:
+	for i in rocks.size():
+		var off := (rocks[i] - at) * Vector3(1, 0, 1)
+		var ahead := off.dot(vel.normalized()) if vel.length() > 1.0 else -1.0
+		var by := (off - vel.normalized() * ahead).length()
+		var hot := riding and ahead > 0.0 and ahead < vel.length() * 1.3 + 1.0 and by < BR + 0.6
+		var a := move_toward(warns[i].modulate.a, (0.75 + 0.25 * sin(t * 16.0)) if hot else 0.0, delta * 6.0)
+		warns[i].modulate.a = a
+		warns[i].emission_energy = 2.4 * a
+		warns[i].visible = a > 0.02
 
 
 func _squash(b: Dictionary) -> void:
@@ -300,6 +321,7 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(at)
 	_cool = maxf(0.0, _cool - delta)
 	_hoppers(delta)
+	_warn(delta)
 	cue.visible = not riding
 	if not riding:
 		vel = vel.move_toward(Vector3.ZERO, 2.6 * delta)

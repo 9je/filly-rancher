@@ -6,7 +6,7 @@ extends Node
 ##   chicken  pecks at the ground, looks about, fluffs, scratches; when she is moving her legs
 ##            run, she leans and bobs, and at a sprint her wings flap
 ##   bird     the quick head tilts of a songbird, a tail flick now and then
-##   bunny    breathes, twitches her nose, turns her head, flicks one ear
+##   bunny    breathes, blinks, twitches her nose, turns her head, flicks one ear
 ## A bird's wings and a bunny's ears' lay-back (rotation.x) belong to the scenes
 ## (critters.gd flap(), the visits' tweens): this never touches them.
 
@@ -29,6 +29,9 @@ var _look_to := Vector3.ZERO
 var _ear := "EarL"
 ## True on the frame a beat starts.
 var _fresh := false
+## A bunny's shut lids, and when she next blinks (below 0: blinking).
+var _lids: Node3D
+var _blink := 2.0
 
 
 func _ready() -> void:
@@ -39,6 +42,8 @@ func _ready() -> void:
 			_parts[n] = p
 			_rest[n] = p.position
 	_rng.seed = _root.get_instance_id()
+	_lids = _root.get_node_or_null(^"Head/LidsShut") as Node3D
+	_blink = _rng.randf_range(0.5, 4.0)
 	_next = _rng.randf_range(0.1, 1.0)
 
 
@@ -162,6 +167,12 @@ func _bunny(delta: float) -> void:
 	if body != null:
 		var b := 1.0 + sin(_t * 3.2) * 0.018
 		body.scale = Vector3(1.0 / sqrt(b), b, 1.0 / sqrt(b))
+	if _lids != null:
+		_blink -= delta
+		_lids.visible = _blink < 0.0
+		if _blink < -0.12:
+			_blink = _rng.randf_range(1.8, 5.0)
+			_lids.visible = false
 	_pick(delta, [&"sniff", &"sniff", &"look", &"ear"])
 	var head := _look * 0.98
 	match _beat:

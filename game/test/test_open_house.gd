@@ -30,6 +30,16 @@ func test_the_yard_and_the_visits() -> void:
 	assert_eq(int(Open.visitor(all, 13, 30).cycle), 13, "round and round")
 
 
+func test_the_neighbors_come_by_too() -> void:
+	var rows := Open.neighbors([["lyra", "bonbon"], ["berrypunch"]], 20)
+	assert_eq(rows.size(), 3)
+	assert_eq(String(rows[0].family), PonyInstance.create(&"bonbon").display_name())
+	assert_eq(Open.visitor(rows, 0, 20), {}, "not the day the house went up")
+	assert_eq(String(Open.visitor(rows, 1, 21).id), "bonbon")
+	for r: Dictionary in rows:
+		assert_not_null(Open._inst(r).get_data() if Open._inst(r).has_method("get_data") else Open._inst(r))
+
+
 func test_nothing_is_owed_any_more() -> void:
 	var l := Ledger.new()
 	l.balance = 900

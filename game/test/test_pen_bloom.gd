@@ -96,7 +96,7 @@ func test_bloom_status_names_her_reason_and_her_favourite() -> void:
 	assert_true(bool(s["favorite_stocked"]), "her favourite in the pantry is shown")
 	assert_ne(s["reason"], &"hungry")
 	var words: String = PenReadoutScript.words_for(s)
-	assert_true(words.begins_with("Drifter"), "the tag calls her a Drifter: %s" % words)
+	assert_false(words.contains("Drifter"), "nopony is called a Drifter on screen: %s" % words)
 	assert_true(words.contains("Loves"), "and names her favourite")
 
 
@@ -168,6 +168,6 @@ func test_play_prompt_counts_down_and_shows_bloom() -> void:
 	var I := preload("res://world/interaction.gd")
 	var a := I.candidate(I.Kind.PEN_PLAY, 1.0, "Plot1")
 	a["bloom"] = 45
-	assert_eq(I.prompt_for(a, "E"), "E: play with the Drifters (Bloom 45%)")
+	assert_eq(I.prompt_for(a, "E"), "E: play with the ponies (Bloom 45%)")
 	a["wait"] = 12
 	assert_eq(I.prompt_for(a, "E"), "Play again in 12 s (Bloom 45%)")

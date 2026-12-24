@@ -1,12 +1,16 @@
 extends SceneTree
 ## DERPY'S ROUND, FILMED IN THE REAL GAME (world/mail_round.gd). A bot at the keys: it walks up,
 ## holds on, steers for the boxes and drops, posts her letters.
-##   -- --out=<abs dir> --part=hello|round|slot|last|after|none|alone|alone_last|alone_after|see [--every=0.2]
+##   -- --out=<abs dir> --part=hello|round|slot|last|after|none|alone|alone_last|alone_after|see|cost [--every=0.2]
 ##   (run with --fixed-fps 30)   MAIL <what>   MAIL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
+const Paper := preload("res://world/mail_paper.gd")
+const Baker := preload("res://world/stamp_baker.gd")
+const Recital := preload("res://world/recital.gd")
 var out := ""
 var part := "hello"
 var every := 0.2
+var wide := 800
 var n := 0
 var next := 0.0
 var ranch: Node3D
@@ -25,6 +29,8 @@ func _initialize() -> void:
 			part = a.substr(7)
 		elif a.begins_with("--every="):
 			every = float(a.substr(8))
+		elif a.begins_with("--wide="):
+			wide = int(a.substr(7))
 	DirAccess.make_dir_recursive_absolute(out)
 	_run.call_deferred()
 
@@ -37,9 +43,9 @@ func _frame() -> void:
 	await process_frame
 	if _now() >= next:
 		next = _now() + every
-		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
-		img.resize(800, 450)
+		await preload("res://scenes/test/shot_image.gd").drawn()
+		var img := preload("res://scenes/test/shot_image.gd").of(root)
+		img.resize(wide, wide * 9 / 16)
 		img.save_jpg(out.path_join("%04d.jpg" % n), 0.88)
 		n += 1
 
@@ -142,12 +148,44 @@ func _run() -> void:
 	ranch.get("_world").call("set_elapsed", 1200.0 * (5 if part in ["after", "alone_after"] else 4) + 330.0)
 	ranch.get("_world").call("pin", 1, 0)
 	it = ranch.call("mail_round")
-	if part in ["hello", "round", "none", "see"]:
+	if part in ["hello", "round", "none", "see", "cost"]:
 		_put(Vector2(-65, -22), it.call("spot_at"))
 	else:
 		_put(Vector2(-88.0, -16.0), it.call("wall_at"))
 	t0 = Engine.get_process_frames()
 	await call("_" + ({"none": "hello", "alone_last": "last", "alone_after": "after", "alone": "sack"}.get(part, part)))
+
+
+## What the pictures on the letters cost in the running game: every frame over 45 ms, with nothing being
+## taken, then while six more are, and what was being done.
+func _cost() -> void:
+	var laps := [["first", func() -> bool: return Baker.idle()], ["quiet", func() -> bool: return false], ["six more", func() -> bool: return Baker.idle()], ["quiet", func() -> bool: return false]]
+	for i in 600:
+		if Baker._shared != null:
+			break
+		await process_frame
+	for lap: Array in laps:
+		if lap[0] == "six more":
+			Paper.ahead(["fluttershy", "trixie", "octavia", "rarity", "scootaloo", "twilight"].map(func(id: String) -> Array: return Recital.COLORS[id]), false)
+			await process_frame
+		var n_ := 0
+		var sum := 0.0
+		var worst := 0.0
+		var from := Time.get_ticks_msec()
+		var was := Time.get_ticks_usec()
+		while Time.get_ticks_msec() < from + (25000 if lap[0] != "quiet" else 6000) and not (lap[1] as Callable).call():
+			await process_frame
+			var ms := (Time.get_ticks_usec() - was) / 1000.0
+			was = Time.get_ticks_usec()
+			n_ += 1
+			sum += ms
+			worst = maxf(worst, ms)
+			if ms > 45.0:
+				print("COST   %.1f ms after %s" % [ms, Baker._shared.get("cost")])
+		print("COST %s: %d frames, mean %.2f, worst %.1f" % [lap[0], n_, sum / maxi(n_, 1), worst])
+	FileAccess.open(out.path_join("never"), FileAccess.WRITE).store_string("done")
+	print("COST_DONE")
+	quit()
 
 
 func _see() -> void:

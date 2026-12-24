@@ -216,9 +216,18 @@ func _open_board() -> void:
 	_busy = false
 
 
-## A gull with a party hat on. It goes on ahead, comes down, looks at you, and goes on.
-var _guide: Dictionary
+## A gull with a party hat on (world/gull.gd). It keeps a little ahead of you along the road, low; if you stop it
+## wheels, and comes down where you can see it, and calls; and it is up again before you reach it.
+const GullScript := preload("res://world/gull.gd")
+const AHEAD := 12.0
+var _guide: Node3D
+var _way := Vector3.INF
 var _road := PackedVector3Array()
+var _still := 0.0
+var _cry := 2.0
+var _was_at := Vector3.INF
+
+
 func _call_her() -> void:
 	var p := player.global_position
 	if p.x > 200.0 or p.y < -20.0 or not PonyNavScript.is_ready() or int(ranch.get("_world").call("phase")) == 3:
@@ -226,68 +235,144 @@ func _call_her() -> void:
 	var end := Vector3(124.0, 1.2, -4.4)
 	if p.distance_to(end) < 5.0:
 		return
-	if _guide.is_empty():
-		var n := GameProps.make(&"bch_gull")
-		add_child(n)
-		n.scale = Vector3.ONE * 1.7
-		_hat(n, HATS[0], Vector3(0, 0.52, 0.19), 0.42)
-		_guide = {"n": n, "l": n.find_child("WingL", true, false), "r": n.find_child("WingR", true, false), "to": p + Vector3(5, 0, 3), "up": 1.0, "fly": true, "t": 0.0}
-		n.global_position = p + Vector3(16, 9, 12)
-	var g: Vector3 = (_guide.n as Node3D).global_position
-	if bool(_guide.fly) or g.distance_to(p) > 7.0 and g.distance_to(p) < 45.0:
+	var road: PackedVector3Array = PonyNavScript.route(p, end)
+	if road.size() < 2:
 		return
-	_road = PonyNavScript.route(p, end)
-	if _road.size() < 2:
-		return
-	var left := 13.0
+	var left := AHEAD
 	var to := end
-	for i in _road.size() - 1:
-		var l := _road[i].distance_to(_road[i + 1])
+	for i in road.size() - 1:
+		var l := road[i].distance_to(road[i + 1])
 		if l >= left:
-			to = _road[i].lerp(_road[i + 1], left / l)
+			to = road[i].lerp(road[i + 1], left / l)
 			break
 		left -= l
-	to.y = float(beach.get("rnl").call("surface_at", to.x, to.z))
-	_guide.to = to
-	_guide.fly = true
-	_snd("gull_%d" % (1 + randi() % 3), g, 2.0)
+	to.y = _surface(to.x, to.z)
+	_way = to
+	_road = road
+	if _guide == null:
+		_guide = GullScript.new()
+		add_child(_guide)
+		_guide.call("setup", _surface, _snd, 1.55)
+		_hat(_guide.call("head"), HATS[0], Vector3(0, 0.196, -0.055), 0.27)
+		# In from the side of the road, over your head.
+		var side := (to - p).cross(Vector3.UP).normalized()
+		var from := p - (to - p).normalized() * 14.0 + side * 9.0 + Vector3(0, 8.0, 0)
+		_guide.call("start", from, atan2(from.x - to.x, from.z - to.z))
+		_guide.call("call_out", "gull_3", 1.0)
+
+
+func _surface(x: float, z: float) -> float:
+	return float(beach.get("rnl").call("surface_at", x, z))
 
 
 func _lead(delta: float) -> void:
-	if _guide.is_empty():
+	if _guide == null:
 		return
-	var n: Node3D = _guide.n
+	var p := player.global_position
+	var g := _guide.global_position
+	_guide.set("ears", p)
 	if is_open():
 		# Its work is done: over the arch and away.
-		n.global_position += Vector3(6.0, 2.2, -1.0) * delta
-		n.rotation.y = lerp_angle(n.rotation.y, PI * 0.5, delta * 4.0)
-		if n.global_position.x > 150.0:
-			n.queue_free()
-			_guide = {}
-			return
-	var to: Vector3 = _guide.to
-	var d := to - n.global_position
-	var flat := Vector2(d.x, d.z).length()
-	_guide.t = float(_guide.t) + delta
-	if bool(_guide.fly) and not is_open():
-		var v := minf(9.0, flat * 1.6 + 0.6)
-		var high := to.y + minf(flat * 0.45, 3.2)
-		n.global_position += Vector3(d.x, 0, d.z).normalized() * minf(v * delta, flat)
-		n.global_position.y = lerpf(n.global_position.y, high, clampf(delta * 3.0, 0.0, 1.0))
-		if flat > 0.1:
-			n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.z), clampf(delta * 6.0, 0.0, 1.0))
-		if flat < 0.25 and n.global_position.y - to.y < 0.12:
-			n.global_position = to
-			_guide.fly = false
-	elif not is_open():
-		var q := player.global_position - n.global_position
-		n.rotation.y = lerp_angle(n.rotation.y, atan2(q.x, q.z), clampf(delta * 4.0, 0.0, 1.0))
-	_guide.up = move_toward(float(_guide.up), 1.0 if bool(_guide.fly) or is_open() else 0.0, delta * 3.0)
-	var k: float = _guide.up
-	(_guide.l as Node3D).rotation.z = lerpf(-1.25, sin(float(_guide.t) * 14.0) * 0.7, k)
-	(_guide.r as Node3D).rotation.z = lerpf(1.25, -sin(float(_guide.t) * 14.0) * 0.7, k)
-	(_guide.l as Node3D).scale.x = lerpf(0.42, 1.0, k)
-	(_guide.r as Node3D).scale.x = lerpf(0.42, 1.0, k)
+		_guide.call("go", Vector3(190.0, 16.0, -12.0), 8.5)
+		_guide.call("step", delta)
+		if g.x > 150.0:
+			_guide.queue_free()
+			_guide = null
+		return
+	if _way == Vector3.INF:
+		return
+	var pace := p.distance_to(_was_at) / maxf(delta, 0.001) if _was_at != Vector3.INF else 0.0
+	_was_at = p
+	_still = _still + delta if pace < 1.2 else 0.0
+	var far := Vector2(_way.x - g.x, _way.z - g.z).length()
+	var off := Vector2(p.x - g.x, p.z - g.z).length()
+	_cry -= delta
+	var high := _way + Vector3(0, 2.9, 0)
+	# THERE: it sits on the toll box, and stays.
+	if _way.distance_to(Vector3(124.0, _way.y, -4.4)) < 0.6 and box != null:
+		var perch := _perch()
+		if bool(_guide.call("is_down")):
+			_guide.set("look", p)
+			if g.distance_to(perch) > 1.0:
+				_guide.call("go", perch + Vector3(0, 2.0, 0), 5.5)
+		elif int(_guide.get("state")) == GullScript.FLY:
+			var near := Vector2(perch.x - g.x, perch.z - g.z).length()
+			if near < 6.0:
+				_guide.call("land", perch)
+			else:
+				_guide.call("go", (_along(g, 4.0) if near > 13.0 else perch) + Vector3(0, 1.8, 0), 6.0)
+		if _cry <= 0.0 and off < 40.0:
+			_cry = randf_range(6.0, 10.0)
+			_guide.call("call_out", ["gull_1", "gull_2", "gull_5", "gull_3"][randi() % 4], 1.0)
+		_guide.call("step", delta)
+		return
+	if bool(_guide.call("is_down")):
+		_guide.set("look", p)
+		if _cry <= 0.0 and off < 40.0:
+			_cry = randf_range(5.0, 9.0)
+			_guide.call("call_out", ["gull_1", "gull_2", "gull_5", "gull_6", "gull_3"][randi() % 5], 1.0)
+		if off < 6.5 or off > 45.0 or far > 9.0 and _still < 0.3:
+			_guide.call("go", high, 6.5)
+			_cry = 0.0 if _cry < 3.0 else 1.5
+	elif int(_guide.get("state")) == GullScript.FLY:
+		if _cry <= 0.0:
+			_cry = randf_range(6.0, 11.0)
+			_guide.call("call_out", ["gull_1", "gull_2", "gull_4", "gull_5"][randi() % 4], -2.0)
+		if far < 8.0 and _still > 1.2 and off > 8.0 and far > 2.0 and _room_at(_way):
+			_guide.call("land", _way)
+			_cry = 2.2
+		elif far < 7.0:
+			_guide.call("wheel", high, 5.0, 5.6)
+		else:
+			_guide.call("go", _along(g, 3.2) + Vector3(0, 2.6, 0), clampf(far * 0.6, 5.6, 8.5))
+	_guide.call("step", delta)
+
+
+## This far on from where it is, by the road and no farther than it leads you: not straight over, that is through
+## the corner of a house.
+func _along(g: Vector3, on: float) -> Vector3:
+	var best := INF
+	var at := 0.0
+	var gone := 0.0
+	for i in _road.size() - 1:
+		if gone > AHEAD:
+			break
+		var q := Geometry3D.get_closest_point_to_segment(Vector3(g.x, 0, g.z), _road[i] * Vector3(1, 0, 1), _road[i + 1] * Vector3(1, 0, 1))
+		var d := q.distance_to(Vector3(g.x, 0, g.z))
+		if d < best:
+			best = d
+			at = gone + q.distance_to(_road[i] * Vector3(1, 0, 1))
+		gone += _road[i].distance_to(_road[i + 1])
+	var left := minf(at + on, AHEAD)
+	for i in _road.size() - 1:
+		var l := _road[i].distance_to(_road[i + 1])
+		if l >= left:
+			var to := _road[i].lerp(_road[i + 1], left / maxf(l, 0.001))
+			return Vector3(to.x, _surface(to.x, to.z), to.z)
+		left -= l
+	return _way
+
+
+var _top := Vector3.INF
+func _perch() -> Vector3:
+	if _top == Vector3.INF:
+		var b := AABB()
+		for mi: MeshInstance3D in box.find_children("*", "MeshInstance3D", true, false):
+			var one := mi.global_transform * mi.get_aabb()
+			b = one if b.size == Vector3.ZERO else b.merge(one)
+		_top = Vector3(b.get_center().x, b.end.y, b.get_center().z)
+	return _top
+
+
+## Room to stand: dry, and nothing over it.
+func _room_at(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := SphereShape3D.new()
+	b.radius = 0.7
+	q.shape = b
+	q.transform.origin = at + Vector3(0, 1.2, 0)
+	q.collision_mask = LayersScript.PROPS
+	return not Wade.wet_at(at.x, at.z) and get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # --- laying it out ----------------------------------------------------------------------------------
@@ -431,6 +516,14 @@ func _lay_rows() -> void:
 		GameProps.tint(_put(&"bch_shell", e + Vector2(cos(a) * 0.56, sin(a) * 0.52), a, 0.42, 0.02, _hole), Color(1.0, 0.93, 0.88))
 
 
+const SandWriting := preload("res://world/sand_writing.gd")
+func _in_sand(text: String, at: Vector2) -> SandWriting:
+	var l := SandWriting.new()
+	_root().add_child(l)
+	l.write(text, 0.62, at, func(x: float, z: float) -> float: return float(beach.call("h", x, z)))
+	return l
+
+
 func _writing(text: String, h: float) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
@@ -458,20 +551,14 @@ func _lay_names() -> void:
 	for i in 4:
 		var x: float = [-9.0, -14.6, -20.4, -26.0][i]
 		var z := line_at(x, float(tide.get("HIGH_AT")) - 0.06)
-		var l := _writing(all[i] if i != 1 or all.size() < 2 else ("Blossomforth" if all.has("Blossomforth") else all[1]), 0.62)
-		_root().add_child(l)
+		var l := _in_sand(all[i] if i != 1 or all.size() < 2 else ("Blossomforth" if all.has("Blossomforth") else all[1]), Vector2(x, z))
 		var y := float(beach.call("h", x, z))
-		var dz := float(beach.call("h", x, z + 0.6)) - float(beach.call("h", x, z - 0.6))
-		var dx := float(beach.call("h", x + 1.6, z)) - float(beach.call("h", x - 1.6, z))
-		var r := Vector3(-3.2, -dx, 0).normalized()
-		var u := Vector3(0, dz, 1.2).normalized()
-		l.basis = Basis(r, u, r.cross(u).normalized())
-		l.position = Vector3(x, y + 0.05, z)
 		_names.append({"n": l, "at": Vector2(x, z), "a": 1.0, "y": y})
 
 
 func _stand_her() -> void:
 	her = StageActor.spawn(self, who(), _w(CAMP + Vector2(1.6, 4.0)))
+	her.add_to_group(&"can_win")  # actors/player/catch_mark.gd
 	her.face(_w(Vector2(-14.0, 60.0)))
 	(tide.get("ringed") as Array).append(her)
 
@@ -616,7 +703,78 @@ func _process(delta: float) -> void:
 	if not load_.is_empty() and step not in [Step.LOWEST, Step.CHOICE] and q.distance_to(ROWS) < 8.6:
 		_lay_down()
 	_far_word(q)
+	_beckon(delta, q)
 	_wander(delta, q)
+
+
+## WHAT YOU ARE DOING, in so many words, and how much of it is done (owner 2026-12-24: "the tag things in the sand,
+## it isn't clear what it is when you're doing it").
+func job() -> String:
+	match step:
+		Step.FIRST:
+			var have := 3 - finds.size()
+			return "Dig up washed-up name tags: %d of 3" % have if have < 3 else "Bring the tags back to her"
+		Step.CRABS:
+			var got := 3 - crabs.size()
+			return "Get the tags back from the crabs: %d of 3" % got if got < 3 else "Bring the tags back to her"
+		Step.BANK:
+			return "Pack the gaps before the sea gets in" if _bank_on else ""
+		Step.LOWEST:
+			return "Go on alone: see what lies far out" if _out and not running else ""
+		Step.DONE:
+			return "" if flag("beach_hers") else "Take her home: out through the tunnel"
+	return ""
+
+
+func _job() -> void:
+	var hud := ranch.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("toast_now") and job() != "":
+		hud.call("toast_now", job())
+
+
+## SHE WANTS YOU (owner 2026-12-24: "it's not clear you should talk to her again after 3 items"): whenever the next
+## thing begins with her and not with you, she wears the town's gold bubble, she leaves her writing, and she calls.
+func waits_for_you() -> bool:
+	match step:
+		Step.FIRST:
+			return finds.is_empty()
+		Step.CRABS:
+			return crabs.is_empty()
+		Step.CASE:
+			return not load_.is_empty()
+		Step.BANK:
+			return not _bank_on and not bool(tide.call("going"))
+		Step.LOWEST:
+			return not running and not _out and not bool(tide.call("going"))
+	return false
+
+
+var _light: Node3D
+var _beckon_t := 0.8
+func _beckon(delta: float, q: Vector2) -> void:
+	var on := her != null and her.visible and waits_for_you()
+	if _light != null and not is_instance_valid(_light):
+		_light = null
+	if not on:
+		if _light != null:
+			_light.visible = false
+		_beckon_t = 0.8
+		return
+	if _light == null:
+		var people: Object = ranch.get("people")
+		if people == null:
+			return
+		_light = people.call("news_marker")
+		add_child(_light)
+	_light.visible = true
+	# (Bigger with distance: the sand is a hundred metres long.)
+	var k := clampf(player.global_position.distance_to(her.global_position) / 12.0, 1.0, 5.0)
+	_light.scale = Vector3.ONE * k
+	_light.global_position = her.global_position + Vector3(0, 2.6 + 0.3 * k + 0.06 * sin(Time.get_ticks_msec() * 0.004), 0)
+	_beckon_t -= delta
+	if _beckon_t <= 0.0 and _here(her).distance_to(q) > 7.0:
+		_beckon_t = 9.0
+		bark("That's all of them! Bring them here!" if not load_.is_empty() else "Over here! Come and see!", 3.4)
 
 
 func _here(n: Node3D) -> Vector2:
@@ -681,6 +839,7 @@ func _send(to: Vector2, look: Vector2, pace := 2.3) -> void:
 	_pace = pace
 
 
+var _said_home := false
 var _write_t := 0.0
 var _writing_i := -1
 ## By herself: at low water down to the edge of the dry sand, to write; when it comes, back to the rows.
@@ -691,6 +850,8 @@ func _wander(delta: float, q: Vector2) -> void:
 		var w := player.global_position - her.global_position
 		her.rotation.y = lerp_angle(her.rotation.y, atan2(-w.x, -w.z), clampf(delta * 4.0, 0.0, 1.0))
 		return
+	if _writing_i >= 0 and waits_for_you():
+		_writing_i = -1
 	if _writing_i >= 0:
 		_write_t -= delta
 		var n := _names[_writing_i]
@@ -703,7 +864,7 @@ func _wander(delta: float, q: Vector2) -> void:
 			if float(n.a) >= 1.0:
 				_writing_i = -1
 		return
-	if bool(tide.call("is_out")) and not bool(tide.call("turning")):
+	if bool(tide.call("is_out")) and not bool(tide.call("turning")) and not waits_for_you():
 		for i in _names.size():
 			if float(_names[i].a) < 0.9:
 				var at: Vector2 = _names[i].at + Vector2(0.0, -1.5)
@@ -712,6 +873,15 @@ func _wander(delta: float, q: Vector2) -> void:
 				else:
 					_writing_i = i
 				return
+	# "Can I walk back with you?" And so she does (owner 2026-12-24: "you don't catch Sunset Shimmer??").
+	if step == Step.DONE and not flag("beach_hers"):
+		if not _said_home:
+			_said_home = true
+			_job()
+		var a := _here(her)
+		if a.distance_to(q) > 4.0:
+			_send(q + (a - q).normalized() * 2.2, q, 4.6 if a.distance_to(q) > 9.0 else 2.6)
+		return
 	var home := Vector2(-10.6, 21.6)
 	if _here(her).distance_to(home) > 0.5:
 		_send(home, ROWS)
@@ -722,7 +892,7 @@ func _wash_names(delta: float) -> void:
 	for n in _names:
 		if lv > float(n.y) + 0.03 and float(n.a) > 0.0:
 			n.a = maxf(float(n.a) - delta * 0.8, 0.0)
-		(n.n as Label3D).modulate.a = 0.85 * float(n.a)
+		(n.n as SandWriting).modulate.a = 0.85 * float(n.a)
 
 
 func say(key: String, text: String) -> void:
@@ -811,17 +981,18 @@ func _meet() -> void:
 				_snd("ride", _w(n1), -4.0)},
 		_close(-0.7, 2.7, 34.0, 3.2, func() -> void:
 			her.express(&"happy", 0.3)
-			_after(0.2, func() -> void: say("names", "It only takes the names."))),
+			_after(0.2, func() -> void: say("names", "I write their names. The sea takes them."))),
 		{"from": wide + Vector3(0, 0.6, 0), "to": _w(Vector2(-7.0, 20.6), 3.0), "look": _w(ROWS, 0.2), "time": 4.4, "fov": 52.0,
-			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Those wash up. I keep them tidy."))},
+			"call": func() -> void: _after(0.3, func() -> void: say("tidy", "Their name tags wash up. I line them up."))},
 		_close(0.75, 2.6, 34.0, 5.6, func() -> void:
 			her.express(&"happy", 0.2)
-			say("low", "Low tide gives things back.")
-			_after(2.9, func() -> void: say("help", "Help me look?"))),
+			say("low", "Low tide! There are three more out there.")
+			_after(2.9, func() -> void: say("help", "Dig them up for me?"))),
 	])
 	set_flag("beach_met")
 	tide.call("let_run")
 	go_to(Step.FIRST)
+	_job()
 
 
 # --- 1: three things --------------------------------------------------------------------------------
@@ -896,6 +1067,8 @@ func _dig(f: Dictionary) -> void:
 
 func _take(n: Node3D, kind: StringName, id: int) -> void:
 	load_.append({"n": n, "kind": kind, "id": id, "t": 0.0, "from": n.global_position})
+	if kind in [&"tag", &"hat"]:
+		_job()
 
 
 ## On her back, one on another.
@@ -1317,6 +1490,7 @@ func _spring() -> void:
 	tide.set("dry_z", 19.0)
 	tide.call("go", SPRING, 25.0)
 	_bank_on = true
+	_job()
 	_slump_t = 3.0
 	_held = 0.0
 	_leak(0.0)
@@ -1346,22 +1520,7 @@ func _hold(delta: float) -> void:
 			_show_bank(b)
 			_snd("slump", (b.n as Node3D).global_position, 4.0)
 			_sand_up((b.n as Node3D).global_position + Vector3(0, 0.4, 0), 12)
-	# She does one now and then herself.
-	if her != null and _to == Vector2.INF:
-		var q: Vector2 = beach.call("here")
-		if _here(her).distance_to(q) < 2.2:
-			# Out from under her hooves, and out of the picture.
-			_send(Vector2(KEEP.x + (5.0 if q.x < KEEP.x else -5.0), KEEP.y - 1.0), Vector2(KEEP.x, KEEP.y + 12.0), 3.6)
-		for b in banks:
-			if int(b.i) > 7 and int(b.pats) < PATS and keep_in(b.at).distance_to(q) > 2.6:
-				var at: Vector2 = keep_in(b.at)
-				if _here(her).distance_to(at) > 0.5:
-					_send(at, b.at, 3.6)
-				else:
-					_pat(b)
-					_to = Vector2.INF
-					_send(at + Vector2(0.3, 0.0), b.at, 0.9)
-				break
+	_her_share(delta)
 	if _leaked >= 1.0:
 		_bank_on = false
 		_washed()
@@ -1370,6 +1529,48 @@ func _hold(delta: float) -> void:
 		if _held > 13.0 and holes() == 0:
 			_bank_on = false
 			_kept()
+
+
+## SHE PACKS THE EAST END HERSELF: trots to a soft length, stands to it, pats it with a hoof till it is whole, and
+## goes to the next. One thing at a time (owner 2026-12-24: "her animation was bugged": she took a tiny step to
+## the side after each pat, and so stopped and started every other frame).
+const HER_PAT := 0.85
+var _hers: Dictionary = {}
+var _hers_t := 0.0
+func _her_share(delta: float) -> void:
+	if her == null or _to != Vector2.INF:
+		return
+	var q: Vector2 = beach.call("here")
+	if not _hers.is_empty() and (int(_hers.pats) >= PATS or keep_in(_hers.at).distance_to(q) < 1.6):
+		_hers = {}
+		_play(&"idle")
+	if _hers.is_empty():
+		for b in banks:
+			if int(b.i) > 7 and int(b.pats) < PATS and keep_in(b.at).distance_to(q) > 2.6:
+				_hers = b
+				_hers_t = 0.35
+				break
+		if _hers.is_empty():
+			# Nothing to do: out from under your hooves, and she watches the sea.
+			var rest := Vector2(KEEP.x + 5.0, KEEP.y - 1.0)
+			if _here(her).distance_to(q) < 1.8 and rest.distance_to(q) > 3.0:
+				_send(rest, Vector2(KEEP.x, KEEP.y + 12.0), 3.6)
+			return
+	var at: Vector2 = keep_in(_hers.at)
+	if _here(her).distance_to(at) > 0.4:
+		_send(at, _hers.at, 3.6)
+		return
+	_hers_t -= delta
+	if _hers_t <= 0.0:
+		_hers_t = HER_PAT
+		_clip = &"rear"
+		her.anim.stop()
+		her.clip(&"rear")
+		her.anim.queue(&"idle")
+		var b := _hers
+		_after(0.3, func() -> void:
+			if _bank_on:
+				_pat(b))
 
 
 static func keep_in(at: Vector2) -> Vector2:
@@ -1459,10 +1660,13 @@ func _hang_tag() -> void:
 
 var _said_far := false
 func _far_word(q: Vector2) -> void:
-	if _out and not _said_far and her != null and _to == Vector2.INF and _here(her).distance_to(q) < 9.0:
+	# She stops here, and says so wherever you are by then (owner 2026-12-24: "she also didn't follow all the way out").
+	if _out and not _said_far and her != null and _to == Vector2.INF and (_here(her).distance_to(q) < 9.0 or q.y > _here(her).y):
 		_said_far = true
-		bark("I don't go past here.", 3.4)
-		_after(4.6, func() -> void: bark("If it's empty, that's good.", 3.2))
+		her.face(player.global_position)
+		bark("I don't go past here. You go on!", 4.2)
+		_job()
+		_after(5.4, func() -> void: bark("If it's empty, that's good.", 3.2))
 
 
 func _pull() -> void:
@@ -1530,10 +1734,20 @@ func _run(delta: float) -> void:
 
 func _ashore() -> void:
 	_tune = &"hush"
+	# IT BREAKS (owner 2026-12-24: "it looked like it was crashing down then it disappeared"): the lip goes over and
+	# comes down on the last of the sand, and what it was runs up the beach as white water, and stops.
+	_snd("burst", player.global_position, 4.0)
+	var fall := create_tween().set_parallel()
+	fall.tween_property(tide, "wall_h", 0.05, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(tide, "wall_z", 36.0, 1.15).set_ease(Tween.EASE_OUT)
+	await fall.finished
+	_snd("splash", player.global_position, 6.0)
+	for i in 9:
+		_foam(_w(Vector2(-26.0 + 6.0 * i, 40.5 + 1.2 * sin(i * 2.1)), 0.3))
 	tide.set("level", tide.get("wall_level"))
 	tide.set("wall_h", 0.0)
-	tide.call("go", float(tide.get("HIGH_AT")), 6.0)
-	_snd("splash", player.global_position, 4.0)
+	tide.set("wall_z", 1000.0)
+	tide.call("go", float(tide.get("HIGH_AT")), 2.6)
 	(beach.get("color") as Node3D).visible = true
 	create_tween().tween_property(beach, "chill", 0.0, 4.0)
 	_said_far = false
@@ -1582,15 +1796,11 @@ func _lay_moon() -> void:
 	if _moon_down != null or flag("gala_sunset"):
 		return
 	_moon_down = _flat_card(&"bch_moon_tag", place_of(EMPTY))
-	var l := _writing("Moondancer", 0.62)
-	_root().add_child(l)
-	var q := MOON_NAME
-	l.position = Vector3(q.x, float(beach.call("h", q.x, q.y)) + 0.06, q.y)
-	_moon_name = l
+	_moon_name = _in_sand("Moondancer", MOON_NAME)
 
 
 var _moon_down: Node3D
-var _moon_name: Label3D
+var _moon_name: SandWriting
 
 
 ## Into the place that was kept for it.
@@ -1727,10 +1937,16 @@ func _worth(f: Dictionary, it: Node3D) -> void:
 
 
 ## By the arch, on the valley's side of it: she is yours as soon as there is room behind you.
+var _said_full := false
 func _give_her() -> void:
 	var hunt: Object = ranch.get("hunt")
 	var spawner: Object = ranch.get("spawner")
-	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
+	if hunt == null or spawner == null:
+		return
+	if not bool((hunt.get("beam") as Object).call("has_follow_room")):
+		if not _said_full:
+			_said_full = true
+			ranch.call("_toast", "She'll come when there's room: put a pony in a pen")
 		return
 	var guest: Node3D = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % who()), {}, player.global_position + Vector3(1.6, 0.1, 0.8), 4.0)
 	if guest == null:
@@ -1781,7 +1997,7 @@ func offer(from: Vector3) -> String:
 	if not _laid or bool(tide.get("carrying")):
 		return ""
 	if not _dig_near().is_empty():
-		return "Dig"
+		return "Dig it up" if step == Step.FIRST else "Dig"
 	var q: Vector2 = beach.call("here")
 	match step:
 		Step.CASE:
@@ -1805,7 +2021,7 @@ func use() -> bool:
 	match offer(player.global_position):
 		"":
 			return false
-		"Dig":
+		"Dig", "Dig it up":
 			_dig(_dig_near())
 		"Grab it":
 			var c := _case
@@ -1828,6 +2044,43 @@ func use() -> bool:
 
 func _snd(id: String, at: Vector3, db := 0.0) -> void:
 	tide.call("snd", id, at, db)
+
+
+## White water thrown up where the wave comes down.
+func _foam(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.22
+	ball.height = 0.44
+	ball.radial_segments = 8
+	ball.rings = 4
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.94, 0.99, 1.0)
+	ball.material = m
+	p.mesh = ball
+	p.one_shot = true
+	p.explosiveness = 0.85
+	p.amount = 26
+	p.lifetime = 1.1
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(3.0, 0.2, 0.8)
+	p.direction = Vector3(0, 1, -0.7)
+	p.spread = 28.0
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 6.5
+	p.gravity = Vector3(0, -11.0, 0)
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.5))
+	c.add_point(Vector2(0.3, 1.0))
+	c.add_point(Vector2(1, 0.0))
+	p.scale_amount_curve = c
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.5
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 var _grain: BoxMesh

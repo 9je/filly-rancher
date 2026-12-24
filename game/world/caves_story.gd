@@ -2,7 +2,7 @@ extends Node3D
 ## WHO IS DOWN THERE (docs/AREA_CAVES.md). From Day 5: Spike runs up with his mouth full and takes you
 ## to the old mine. Maud is looking at a wall of crystal. Her sister went in for a rock.
 ##
-## In the glass there is somepony who is not in the room. In the Looking Room she is you, a beat late,
+## In the glass there is somepony who is not in the room. In the Looking Room she is you,
 ## and she can reach what you can't. When all of it is awake she is in the pillars, and puts on faces.
 ## At the very end Marble is counting pebbles. The Pies are gray. In the big glass they are not.
 ##
@@ -29,8 +29,6 @@ const STRANGERS: Array = [["f2b8a0", "7a4a8c"], ["a8d8c0", "e8823c"], ["f4e6b0",
 ## What a gray coat would have been.
 const MARBLE_WAS := Color(1.0, 0.66, 0.86)
 const MAUD_WAS := Color(0.72, 0.60, 1.0)
-## A beat.
-const LATE := 0.34
 ## How far behind a pane she stands: no lock of hers through it.
 const BACK := -1.35
 const NOOK := Vector2(0.0, 190.4)
@@ -66,7 +64,6 @@ var _me: Node3D
 var _her: Node3D
 var _her_look: PonyLook
 var _marble_in: StageActor
-var _then: Array = []
 var _safe := Vector3.ZERO
 var marble: StageActor
 var _doubles: Array = []
@@ -78,6 +75,8 @@ func setup(caves_: Node3D, ranch_: Node3D, player_: CharacterBody3D) -> void:
 	ranch = ranch_
 	player = player_
 	light = caves.get("light")
+	# After she has been drawn between her ticks (player.gd _process): the glass has this frame, not the last.
+	process_priority = 50
 	light.set("found_one", _gem_found)
 	light.set("may_rest", _may_rest)
 	light.connect("woke", _woke)
@@ -114,13 +113,9 @@ func due() -> bool:
 		return false
 	if _phase == WorldStateScript.Phase.NIGHT:
 		return false
-	if ranch.has_method("_story_lead") and ranch.call("_story_lead") != null:
+	# (Any lead at all used to hold her back, and the ponies you keep have one most days: she came six days late.)
+	if ranch.has_method("main_lead") and ranch.call("main_lead") != null:
 		return false
-	var deep: Object = ranch.get("_deep")
-	if deep != null and _day < FIRST_DAY + 2:
-		var wood: Object = deep.get("story")
-		if bool(wood.call("is_open")) and not bool(wood.call("found")):
-			return false
 	return true
 
 
@@ -275,8 +270,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	var foot: Vector3 = caves.get("MOUTH")
@@ -291,9 +285,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- he leads ----------------------------------------------------------------------------------------
@@ -489,6 +482,10 @@ func _body(look: PonyLook) -> Node3D:
 	PonyPaintScript.apply(b, look)
 	b.scale = PonyPaintScript.body_shape(look)
 	b.visible = false
+	b.set_meta(&"shape", b.scale)
+	if _shade == null:
+		_shade = BlobShadow.attach(self, 2.1, 1.1)
+		_shade.visible = false
 	return b
 
 
@@ -580,7 +577,6 @@ func _process(delta: float) -> void:
 	if not _laid:
 		return
 	var l: Vector3 = caves.call("local", p)
-	_remember(l)
 	_glasses(l, delta)
 	if _busy or Cinematic.is_playing():
 		return
@@ -591,27 +587,57 @@ func _process(delta: float) -> void:
 
 # --- the glass ----------------------------------------------------------------------------------------------
 
-## Where she was and how, for the one who does it a beat late.
-func _remember(l: Vector3) -> void:
-	var a := player.get("_anim") as AnimationPlayer
-	var clip := &"idle"
-	var pos := 0.0
-	var speed := 1.0
-	if a != null and a.current_animation != &"":
-		clip = a.current_animation
-		pos = a.current_animation_position
-		speed = a.get_playing_speed()
-	_then.append([Time.get_ticks_msec() / 1000.0, l, (player.get("visuals") as Node3D).global_rotation.y, clip, pos])
-	while _then.size() > 90:
-		_then.pop_front()
+## THE ONE IN THE GLASS IS A REFLECTION, bone for bone: her body as it is drawn this frame, turned over
+## at the glass (_turned), every bone of it as her own skeleton ended up after hair, hooves and all
+## (_pose). A second body playing the same clip was always a little off: late, then in jumps, its feet
+## sliding, its mane blowing its own way. (Owner 2026-12-24: "delayed and bugged".)
+var _shade: BlobShadow
+var _copied: Node3D
+var _bones_of: Skeleton3D
 
 
-func _late() -> Array:
-	var t := Time.get_ticks_msec() / 1000.0 - LATE
-	for i in range(_then.size() - 1, -1, -1):
-		if float(_then[i][0]) <= t:
-			return _then[i]
-	return _then[0]
+## `b` moves as she does (true), or by itself.
+func _own(b: Node3D, hers: bool) -> void:
+	if b.get_meta(&"hers", false) == hers:
+		return
+	b.set_meta(&"hers", hers)
+	var a := _anim_of(b)
+	if a != null:
+		a.active = not hers
+	for m: Node in b.find_children("*", "SkeletonModifier3D", true, false):
+		(m as SkeletonModifier3D).active = not hers
+
+
+func _herself() -> Node3D:
+	var vis := player.get("visuals") as Node3D
+	return vis.get_child(0) as Node3D if vis != null and vis.get_child_count() > 0 else null
+
+
+func _watch() -> void:
+	var her := _herself()
+	var sk := her.find_child("Skeleton3D", true, false) as Skeleton3D if her != null else null
+	if sk == null or is_instance_valid(_bones_of) and sk == _bones_of:
+		return
+	_bones_of = sk
+	sk.skeleton_updated.connect(_pose)
+
+
+## Her bones, when all that moves them has.
+func _pose() -> void:
+	if not is_instance_valid(_copied) or not _copied.visible or not bool(_copied.get_meta(&"hers", false)) or not is_instance_valid(_bones_of):
+		return
+	var to := _copied.find_child("Skeleton3D", true, false) as Skeleton3D
+	if to == null or to.get_bone_count() != _bones_of.get_bone_count():
+		return
+	for i in to.get_bone_count():
+		to.set_bone_pose(i, _bones_of.get_bone_pose(i))
+	for m: MeshInstance3D in _bones_of.find_children("*", "MeshInstance3D", true, false):
+		if m.get_blend_shape_count() == 0:
+			continue
+		var t := to.get_node_or_null(_bones_of.get_path_to(m)) as MeshInstance3D
+		if t != null and t.get_blend_shape_count() == m.get_blend_shape_count():
+			for k in m.get_blend_shape_count():
+				t.set_blend_shape_value(k, m.get_blend_shape_value(k))
 
 
 static func _anim_of(b: Node3D) -> AnimationPlayer:
@@ -630,26 +656,54 @@ func _wear(b: Node3D, clip: StringName, pos: float) -> void:
 		return
 	if a.current_animation != clip:
 		a.play(clip, 0.12)
-	elif absf(a.current_animation_position - pos) > 0.12:
+	elif absf(a.current_animation_position - pos) > 0.02:
 		a.seek(pos)
 
 
-## In the glass whose plane is x, doing what she did.
+## In the glass whose plane is x, doing what she does.
 func _turned(b: Node3D, plane: float) -> void:
-	var w := _late()
-	var l: Vector3 = w[1]
-	b.visible = true
-	b.global_position = caves.call("place", Vector3(2.0 * plane - l.x, l.y, l.z))
-	var y: float = w[2]
-	# North for south.
-	b.global_rotation = Vector3(0, PI - y, 0)
-	_wear(b, w[3], w[4])
+	var her := _herself()
+	if her == null:
+		return
+	_watch()
+	_own(b, true)
+	_copied = b
+	b.visible = her.is_visible_in_tree()
+	var z := (caves.call("place", Vector3(plane, 0, 0)) as Vector3).z
+	b.global_transform = Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0, 0, 2.0 * z)) * her.global_transform
+	var under := player.global_position
+	under.z = 2.0 * z - under.z
+	_shade_under(b, under, PI - (player.get("visuals") as Node3D).global_rotation.y)
+
+
+## One that stands there by herself. `turned`: still the other way round, as the glass had her.
+func _stand(b: Node3D, at: Vector3, yaw: float, turned := false) -> void:
+	_own(b, false)
+	var s: Vector3 = b.get_meta(&"shape", Vector3.ONE)
+	b.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(-s.x if turned else s.x, s.y, s.z)), at)
+	_shade_under(b, at, yaw)
+
+
+func _shade_under(b: Node3D, at: Vector3, yaw: float) -> void:
+	if _shade == null:
+		return
+	_shade.visible = b.visible
+	_shade.global_transform = Transform3D(Basis(Vector3.UP, yaw), at + Vector3.UP * 0.2)
+
+
+static func _toward(from: Vector3, to: Vector3) -> float:
+	return atan2(from.x - to.x, from.z - to.z)
 
 
 var _stayed := false
-func _glasses(l: Vector3, _delta: float) -> void:
-	if _me == null or _her == null or _busy:
+## Where she stopped following, and which way she looks (INF: where she waits on other days).
+var _stay_at := Vector3.INF
+var _yaw := 0.0
+func _glasses(l: Vector3, delta: float) -> void:
+	if _me == null or _her == null or _busy and not _showing:
 		return
+	if _shade != null:
+		_shade.visible = false
 	var step := int(light.call("step"))
 	# The pane by the rails: you.
 	if l.z > 9.0 and l.z < 29.0:
@@ -663,13 +717,19 @@ func _glasses(l: Vector3, _delta: float) -> void:
 		_her.visible = false
 		# She does not come out of the room with you.
 		if step >= 8 and (l.z > 124.0 or _stayed):
-			if not _stayed or l.z < 100.0:
-				_stayed = true
+			if not _stayed and _me.visible:
+				# Where the glass had her when you went on.
+				_stay_at = _me.global_position
+				_yaw = PI - (player.get("visuals") as Node3D).global_rotation.y
+			_stayed = true
 			_me.visible = true
-			var days := maxi(_day - int(_story().call("get_var", "caves_day", _day)), 0) if _story() != null else 0
-			_me.global_position = caves.call("at", 8.0 + maxf(1.0, 3.6 - 0.6 * days), 121.0, 0.0)
-			var to := player.global_position - _me.global_position
-			_me.global_rotation = Vector3(0, atan2(-to.x, -to.z), 0)
+			var at := _stay_at
+			if at == Vector3.INF:
+				var days := maxi(_day - int(_story().call("get_var", "caves_day", _day)), 0) if _story() != null else 0
+				at = caves.call("at", 8.0 + maxf(1.0, 3.6 - 0.6 * days), 121.0, 0.0)
+			var look := _toward(at, player.global_position)
+			_yaw = lerp_angle(_yaw, look, 1.0 - exp(-4.0 * delta)) if _stay_at != Vector3.INF else look
+			_stand(_me, at, _yaw, true)
 			_wear(_me, &"idle", _now_in(_me))
 		else:
 			_turned(_me, 8.0)
@@ -680,6 +740,7 @@ func _glasses(l: Vector3, _delta: float) -> void:
 		_her.visible = false
 	if l.z < 90.0:
 		_stayed = step >= 8
+		_stay_at = Vector3.INF
 
 
 # --- the one in the pillars -------------------------------------------------------------------------------------
@@ -687,6 +748,8 @@ func _glasses(l: Vector3, _delta: float) -> void:
 var _face := -1
 var _dodged := 0
 var _hop_t := 0.0
+## She is on her way to the next pane.
+var _going := false
 var _hiding: Node3D
 
 
@@ -713,8 +776,30 @@ func _seek() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31 * step + 7 * _dodged + 3
 	light.set("pane", free[rng.randi() % free.size()])
-	_hop_t = 0.5
+	_hop_t = 0.25
 	_show_face()
+	var to := int(light.get("pane"))
+	_going = bool(caves.get("inside")) and _laid and was >= 0
+	if _going:
+		# Which way she went: a spark of her own color out of the one glass and into the other.
+		light.call("send", panes[was].at, panes[to].at, _color_now(), _there.bind(to), 19.0)
+	else:
+		_there(to)
+
+
+func _color_now() -> Color:
+	return _her_look.coat if _hiding == _her else (MARBLE_WAS if _hiding == _marble_in else (player.call("current_look") as PonyLook).coat)
+
+
+## She is in it: it flares, and rings.
+func _there(i: int) -> void:
+	_going = false
+	if int(light.get("pane")) != i:
+		return
+	var p: Dictionary = (light.get("_panes") as Array)[i]
+	p.flash = 1.0
+	if bool(caves.get("inside")) and _laid:
+		_snd("caves/glass", (p.n as Node3D).global_position + Vector3.UP * 2.0, 3.0)
 
 
 func _hide_face() -> void:
@@ -722,6 +807,8 @@ func _hide_face() -> void:
 		if b != null:
 			b.visible = false
 	_hiding = null
+	if _shade != null:
+		_shade.visible = false
 
 
 func _show_face() -> void:
@@ -742,17 +829,40 @@ func _faces() -> void:
 		return
 	_hop_t = maxf(_hop_t - get_process_delta_time(), 0.0)
 	for b: Node3D in [_me, _her, _marble_in]:
-		b.visible = b == _hiding and _hop_t < 0.25
+		b.visible = b == _hiding and not _going
+	if _going:
+		return
 	var n: Node3D = (light.get("_panes") as Array)[pane].n
-	_hiding.global_position = n.global_transform * Vector3(0, 0.05, BACK)
-	var to := player.global_position - _hiding.global_position
-	_hiding.global_rotation = Vector3(0, atan2(-to.x, -to.z), 0)
-	if _hiding == _me:
-		# Whatever you are doing.
-		var w := _late()
-		_wear(_me, w[3], w[4])
-	elif _hiding == _her:
-		_wear(_her, &"idle", _now_in(_her))
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	# In the middle of her glass from wherever you look: not cut off by its side, nor there at all
+	# from behind.
+	var eye := n.global_transform.affine_inverse() * cam.global_position
+	if eye.z < 0.4 or absf(eye.x) > eye.z * 2.4:
+		_hiding.visible = false
+		return
+	var at := n.global_transform * Vector3(clampf(BACK * eye.x / eye.z, -0.55, 0.55), 0.16, BACK)
+	_stand(_hiding, at, _toward(at, player.global_position), _hiding == _me)
+	if _hiding != _marble_in and _tap_t <= 0.0:
+		_wear(_hiding, &"idle", _now_in(_hiding))
+	_tap_t -= get_process_delta_time()
+
+
+## A hoof on the glass from inside: look here.
+var _tap_t := 0.0
+func _tap() -> void:
+	if _hiding == null:
+		return
+	var a := _anim_of(_hiding)
+	if a != null and a.has_animation(&"rear"):
+		a.play(&"rear", 0.15)
+		_tap_t = a.get_animation(&"rear").length
+	var p: Dictionary = (light.get("_panes") as Array)[int(light.get("pane"))]
+	for k in 2:
+		_after(0.55 + 0.3 * k, func() -> void:
+			p.flash = 0.8
+			_snd("caves/tick", (p.n as Node3D).global_position + Vector3.UP * 1.5, 5.0))
 
 
 ## The light is on her. The second, third and fourth time she is quicker than it, once.
@@ -760,7 +870,7 @@ func _may_rest(step: int) -> bool:
 	var from: int = _light_const("PANES_FROM")
 	if step < from:
 		return true
-	if _hop_t > 0.0 or _busy:
+	if _hop_t > 0.0 or _going or _busy:
 		return false
 	var k := step - from
 	if k in [1, 2, 3] and _dodged < k and float(light.get("_rest")) > 0.3:
@@ -801,16 +911,21 @@ func _all_of_it() -> void:
 	var i := int(light.get("pane"))
 	var n: Node3D = (light.get("_panes") as Array)[i].n
 	var f := n.global_transform
-	_busy = false
-	_faces()
-	_busy = true
-	_hop_t = 0.0
 	if _hiding != null:
-		_hiding.visible = true
-		_snd("caves/tick", n.global_position + Vector3.UP * 2.0, 2.0)
+		# What woke runs on to one dull pane, and there is somepony in it.
+		_going = true
+		light.call("send", (_light_const("HEART_AT") as Vector3) + Vector3(0, 2, 0), (light.get("_panes") as Array)[i].at, _light_const("LIGHT"), _there.bind(i), 11.0)
+		_showing = true
 		await Cinematic.shared(get_tree()).play([
-			{"from": f * Vector3(-1.4, 1.7, 6.4), "to": f * Vector3(-0.8, 1.6, 4.4), "look": f * Vector3(0, 1.5, 0), "time": 3.0, "fov": 44.0}], {"freeze": [player], "host": ranch})
+			{"from": f * Vector3(-3.4, 2.6, 9.6), "to": f * Vector3(-2.2, 2.2, 7.6), "look": f * Vector3(0, 1.9, 0), "time": 2.4, "fov": 50.0},
+			{"from": f * Vector3(-1.2, 1.7, 5.4), "to": f * Vector3(-0.7, 1.6, 4.2), "look": f * Vector3(0, 1.6, 0), "time": 3.0, "fov": 44.0, "call": _tap}], {"freeze": [player], "host": ranch})
+		_showing = false
 	_busy = false
+	light.call("tell", 2, "Somepony's in there. Light her up.")
+
+
+## The first look at her: she moves though the rest of it waits.
+var _showing := false
 
 
 ## The last face is yours. It looks at you, and at the way out, and there is one.
@@ -821,10 +936,10 @@ func _let_out() -> void:
 	var n: Node3D = (light.get("_panes") as Array)[i].n
 	var f := n.global_transform
 	_me.visible = true
-	_me.global_position = f * Vector3(0, 0.05, BACK)
+	var at := f * Vector3(0, 0.16, BACK)
 	var cam := f * Vector3(0.5, 1.7, 3.6)
-	var yaw := atan2(-(cam.x - _me.global_position.x), -(cam.z - _me.global_position.z))
-	_me.global_rotation = Vector3(0, yaw, 0)
+	var yaw := _toward(at, cam)
+	_stand(_me, at, yaw, true)
 	_wear(_me, &"idle", 0.0)
 	var gate: Vector3 = caves.call("at", 0.0, 183.5, 1.7)
 	await Cinematic.shared(get_tree()).play([
@@ -832,9 +947,10 @@ func _let_out() -> void:
 			"call": func() -> void:
 				_after(1.2, func() -> void:
 					var g := gate - _me.global_position
-					_me.create_tween().tween_property(_me, "rotation:y", yaw + angle_difference(yaw, atan2(-g.x, -g.z)), 0.5))
+					_me.create_tween().tween_method(func(y: float) -> void: _stand(_me, at, y, true), yaw, yaw + angle_difference(yaw, atan2(-g.x, -g.z)), 0.5))
 				_after(2.2, func() -> void:
 					_me.visible = false
+					_shade.visible = false
 					_snd("caves/tick", n.global_position, 3.0))},
 		{"from": caves.call("at", 3.0, 172.5, 3.0), "to": caves.call("at", 1.4, 174.5, 2.4), "look": gate, "time": 3.0, "fov": 46.0}], {"freeze": [player], "host": ranch})
 	light.set("pane", -1)
@@ -861,7 +977,6 @@ func _fall(l: Vector3) -> void:
 	player.velocity = Vector3.ZERO
 	var to: Vector3 = caves.call("at", _safe.x, _safe.z, 0.1)
 	ranch.call("_place_player", to, -PI * 0.5)
-	_then.clear()
 	await get_tree().create_timer(0.25).timeout
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.4)
@@ -907,7 +1022,6 @@ func _ride(far_in: bool) -> void:
 	else:
 		caves.call("step_in", false)
 		ranch.call("_place_player", _out(0.0, -3.0, 0.1), PI * 0.5)
-	_then.clear()
 	await get_tree().create_timer(0.6).timeout
 	player.set_physics_process(true)
 	await ranch.call("_palace_fade_to", 0.0, 0.5)

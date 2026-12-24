@@ -51,6 +51,43 @@ func _variants() -> Array[StandardMaterial3D]:
 	return out
 
 
+## Looks that one thing or two in the stories have, and nothing else (2026-12-23: the inside of the
+## tunnel, the letters, and so on). The dawn that stood the first of them up waited 20 to 50 ms for it.
+func _odd_ones() -> Array[StandardMaterial3D]:
+	const FLAT := BaseMaterial3D.SHADING_MODE_UNSHADED
+	const SEE := BaseMaterial3D.TRANSPARENCY_ALPHA
+	const ADD := BaseMaterial3D.BLEND_MODE_ADD
+	const DULL := BaseMaterial3D.SPECULAR_DISABLED
+	const TOON := BaseMaterial3D.DIFFUSE_TOON
+	var out: Array[StandardMaterial3D] = []
+	for looks: Dictionary in [
+		{"shading_mode": FLAT, "cull_mode": BaseMaterial3D.CULL_FRONT, "disable_fog": true},
+		{"shading_mode": FLAT, "cull_mode": BaseMaterial3D.CULL_FRONT},
+		{"shading_mode": FLAT, "texture_filter": BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "no_depth_test": true},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE, "blend_mode": ADD, "disable_fog": true},
+		{"shading_mode": FLAT, "transparency": SEE, "blend_mode": ADD},
+		{"shading_mode": FLAT, "transparency": SEE, "disable_fog": true},
+		{"shading_mode": FLAT, "transparency": SEE, "no_depth_test": true},
+		{"shading_mode": FLAT, "disable_fog": true},
+		{"shading_mode": FLAT, "specular_mode": DULL},
+		{"specular_mode": DULL},
+		{"specular_mode": DULL, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
+		{"specular_mode": DULL, "diffuse_mode": TOON},
+		{"specular_mode": DULL, "diffuse_mode": TOON, "vertex_color_use_as_albedo": true},
+		{"diffuse_mode": BaseMaterial3D.DIFFUSE_LAMBERT_WRAP, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
+	]:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1, 1, 1, 0.5 if looks.has("transparency") else 1.0)
+		for k: String in looks:
+			m.set(k, looks[k])
+		out.append(m)
+	return out
+
+
 func _build() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -67,7 +104,7 @@ func _build() -> void:
 	_nodes.append(holder)
 	var meshes: Array[Mesh] = [BoxMesh.new(), SphereMesh.new(), CylinderMesh.new()]
 	var i := 0
-	var mats := _variants()
+	var mats := _variants() + _odd_ones()
 	_keep.append_array(mats)
 	for mat in mats:
 		for mesh in meshes:
@@ -95,7 +132,7 @@ func _build() -> void:
 	holder.add_child(dome)
 	i += 1
 	# The crystal caves (world/crystal_caves.gd) and the beach (world/tide_beach.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky"]:
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
 		var cm := ShaderMaterial.new()

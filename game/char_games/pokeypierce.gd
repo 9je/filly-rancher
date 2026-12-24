@@ -2,8 +2,8 @@ extends "res://char_games/char_game.gd"
 ## POKEY PIERCE: he pops balloons with his horn, and cannot help himself.
 ## SHOW: he gallops down a string of balloons, bouncing from pop to pop, each higher.
 ## PLAY: your turn. Run and JUMP into the first balloon: it pops and bounces you up to the
-## next. Keep going to the end without touching the grass. Two strings; the second runs back
-## the other way and bends. Land early and the string blows itself back up (soft fail).
+## next. Keep going to the end without touching the grass. Three strings; the second runs back
+## the other way and bends, the third snakes. Land early and the string blows itself back up (soft fail).
 ## No button but jump: nothing here is offered on E (N53: too many games were chase and press E).
 
 const SPACING := 2.8
@@ -38,7 +38,7 @@ func begin() -> void:
 	timeout = 34.0
 	show_seconds = 4.6
 	show_lens = false
-	rounds = by_tier([3, 3], [3, 4], [4, 5])
+	rounds = by_tier([3, 3, 4], [3, 4, 5], [4, 5, 5])
 	assist = by_tier(0.8, 0.6, 0.45)
 
 
@@ -84,10 +84,11 @@ func _string(count: int) -> void:
 	side = dir.cross(Vector3.UP).normalized()
 	var from := _center - dir * (SPACING * (count - 1) * 0.5 - 0.5)
 	start = on_ground(from - dir * RUN_UP)
-	# The second string bends to one side and back.
+	# The second string bends to one side and back, the third snakes.
 	var bend := 0.0 if round_i == 0 else 1.1 + 0.3 * tier
+	var turns := PI if round_i < 2 else TAU
 	for i in count:
-		var g := on_ground(from + dir * SPACING * i + side * bend * sin(PI * i / maxf(1.0, count - 1)))
+		var g := on_ground(from + dir * SPACING * i + side * bend * sin(turns * i / maxf(1.0, count - 1)))
 		var at := Vector3(g.x, from.y, g.z)
 		at.y = ground(from.x, from.z) + FIRST_Y + RISE * i
 		balloons.append(_balloon(i, g, at))
@@ -253,6 +254,8 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(player.global_position)
 	var b: Dictionary = balloons[next_i]
 	var nose := player.global_position + Vector3(0, NOSE, 0)
+	if _airborne():
+		_lean_in(b["at"], nose, delta)
 	if _airborne() and nose.distance_to(b["at"]) < reach:
 		_land_t = 0.0
 		_pop(next_i)
@@ -264,7 +267,7 @@ func step(delta: float, _dist: float) -> void:
 			if round_i + 1 >= rounds.size():
 				win()
 			else:
-				say(["Ha! Again, that way!", "Nice pop! Now back!"].pick_random())
+				say(["Nice pop! Now back!", "Last one! It's a snake!"][mini(round_i, 1)])
 				_rest = 1.1
 			return
 		var to: Vector3 = balloons[next_i]["at"]
@@ -275,6 +278,23 @@ func step(delta: float, _dist: float) -> void:
 		if _land_t > 0.12:
 			_land_t = 0.0
 			fail()
+
+
+## In the air she goes for the shining one if you do: from a jump at the first within three metres of it, and from
+## each to the next. (How hard: `assist`, less of it later on.)
+func _lean_in(at: Vector3, nose: Vector3, delta: float) -> void:
+	var body := player as CharacterBody3D
+	if body == null:
+		return
+	var way := (at - nose) * Vector3(1, 0, 1)
+	if next_i == 0 and (way.length() > 3.0 or body.velocity.dot(way.normalized()) < 1.0):
+		return
+	# When her nose comes by its height again, going down (or her highest, if she does not get there).
+	var g := maxf(absf(body.get_gravity().y), 1.0)
+	var vy := body.velocity.y
+	var under := vy * vy - 2.0 * g * (at.y - nose.y)
+	var secs := (vy + sqrt(under)) / g if under > 0.0 else vy / g
+	glide_to(at, maxf(secs, 0.15), delta, 6.0 * assist * (1.0 - 0.22 * round_i) * (1.4 if eased else 1.0))
 
 
 ## Up to `top` (her nose), and a nudge toward the next one so a small miss is still a hit.

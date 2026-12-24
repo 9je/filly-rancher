@@ -366,7 +366,8 @@ func _look(p: Vector3) -> void:
 	if now.distance_to(_last_look) > 0.004:
 		_last_look = now
 		for n in _outs:
-			n.visible = deep_dark <= 0.0
+			if is_instance_valid(n):
+				n.visible = deep_dark <= 0.0
 		var sky: Object = ranch.get("sky_rig")
 		if sky != null:
 			sky.call("set_wood", wood, dark)
@@ -434,6 +435,7 @@ func _many(mesh: Mesh, mat_from: MeshInstance3D, xfs: Array, reach := 75.0) -> v
 		mm.instance_count = (by[k] as Array).size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, by[k][i])
+		(preload("res://systems/placed.gd")).keep(mm, by[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.visibility_range_end = reach + 28.0
@@ -517,6 +519,9 @@ func _small(id: StringName, n: int) -> void:
 			continue
 		if Vector2(p.x - BOG.x, p.y - BOG.y).length() < BOG.z + 1.5:
 			continue
+		# Somepony has cleared the ground round her fire (everfree_story.gd CAMP).
+		if Vector2(p.x - 9.8, p.y - 90.4).length() < 5.4:
+			continue
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.5)),
 			Vector3(p.x, h(p.x, p.y) - 0.03, p.y)))
 	var src := GameProps.make(id)
@@ -528,7 +533,7 @@ func _small(id: StringName, n: int) -> void:
 func _jars() -> void:
 	var rng := _rng
 	# Light from the caps, and firefly jars along the way.
-	for p: Vector2 in [Vector2(3.4, 9), Vector2(-9, 27), Vector2(-1, 43), Vector2(3, 58), Vector2(-1.5, 70), Vector2(8.5, 92), Vector2(-7, 107)]:
+	for p: Vector2 in [Vector2(3.4, 9), Vector2(-9, 27), Vector2(-1, 43), Vector2(3, 58), Vector2(-1.5, 70), Vector2(-1.2, 90.5), Vector2(-7, 107)]:
 		_put(&"ef_lantern", p.x, p.y, rng.randf() * TAU, 1.0, false)
 		_lamp(Vector3(p.x, h(p.x, p.y) + 2.0, p.y), Color(1.0, 0.82, 0.45), 9.0, 1.6)
 	for p: Vector2 in [Vector2(-4, 18), Vector2(-11, 38), Vector2(12, 66), Vector2(20, 80), Vector2(3, 84)]:
@@ -597,7 +602,32 @@ func _bridge() -> void:
 	cs.shape = sh
 	body.add_child(cs)
 	_root.add_child(body)
-	# The rest of the edge has a wall nopony sees.
+	# The rest of the edge has a wall, and the bridge's own rope on stakes along it says so (it was one nopony saw).
+	var ropes: Array = []
+	for z: float in [z0 - 0.4, z1 + 0.4]:
+		for s: float in [-1.0, 1.0]:
+			var from := Vector3(INF, 0, 0)
+			for i in 13:
+				var x := BRIDGE_X + s * (1.3 + 2.5 * i)
+				var lean := Vector3(sin(i * 2.1 + z) * 0.10, 0, cos(i * 1.7 + z) * 0.08)
+				var foot := Vector3(x, h(x, z) - 0.25, z)
+				var top := foot + Vector3(0, 1.35, 0) + lean
+				ropes.append(_rope_xf(foot, top, 2.0))
+				if is_finite(from.x):
+					var mid := (from + top) * 0.5 - Vector3(0, 0.17, 0)
+					ropes.append_array([_rope_xf(from, mid, 0.8), _rope_xf(mid, top, 0.8)])
+				from = top
+	var pat := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.035
+	cy.bottom_radius = 0.035
+	cy.height = 1.0
+	cy.radial_segments = 6
+	cy.rings = 1
+	pat.mesh = cy
+	pat.set_surface_override_material(0, _toon(Color(0.45, 0.34, 0.24)))
+	_many(cy, pat, ropes, 70.0)
+	pat.free()
 	for z: float in [z0 - 0.4, z1 + 0.4]:
 		for s: float in [-1.0, 1.0]:
 			var w := StaticBody3D.new()
@@ -610,6 +640,12 @@ func _bridge() -> void:
 			w.add_child(c2)
 			_root.add_child(w)
 			w.position = Vector3(BRIDGE_X + s * 16.3, 2, z)
+
+
+static func _rope_xf(a: Vector3, b: Vector3, thick: float) -> Transform3D:
+	var y := b - a
+	var x := y.cross(Vector3(0.3, 0.1, 1)).normalized()
+	return Transform3D(Basis(x * thick, y, x.cross(y.normalized()) * thick), (a + b) * 0.5)
 
 
 var planks: Array[Node3D] = []

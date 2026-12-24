@@ -5,11 +5,24 @@ extends Node3D
 ## verbs a scene needs: place, glide along a path, face something, play a clip, express.
 ## Not a gameplay Pony: no needs, no AI, no collision. A scene spawns one, uses it, frees it.
 
+## The group of animals that wander about on their own, whoever's they are.
+const LOOSE := &"loose_animal"
+## Everypony in a scene: the camera work keeps the player's body out of theirs (cinematic.gd).
+const CAST := &"scene_cast"
+const PlacedScript := preload("res://systems/placed.gd")
+
+
+func _enter_tree() -> void:
+	add_to_group(CAST)
+
 var id: StringName
 var body: Node3D
 var acting: PonyActing
 var flight: PonyFlight
 var anim: AnimationPlayer
+## What she does of her own accord (actors/pony/pony_life.gd): weight, breath, whom she looks at.
+var life: Node
+const PonyLifeScript := preload("res://actors/pony/pony_life.gd")
 var _move: Tween
 
 
@@ -19,6 +32,11 @@ static func at_hand(pony_id: StringName) -> bool:
 	var data := load("res://data/ponies/%s.tres" % pony_id) as PonyData
 	PonyVisuals.order(data)
 	return PonyVisuals.ordered_ready(data)
+
+
+## The same, for a scene that is called by the clock: with no picture there is no stop to save her from.
+static func may_stand(pony_id: StringName) -> bool:
+	return DisplayServer.get_name() == "headless" or at_hand(pony_id)
 
 
 static func spawn(parent: Node, pony_id: StringName, at: Vector3, yaw_deg: float = 0.0,
@@ -48,9 +66,16 @@ func wear(body_path := "") -> void:
 	var aps := a.body.find_children("*", "AnimationPlayer", true, false)
 	a.anim = aps[0] as AnimationPlayer if not aps.is_empty() else null
 	if a.anim != null:
+		# A walk goes on till it is stopped (owner 2026-12-24, "glitching on her way out"): some rigs' trots came
+		# in as a single stride, and she slid the rest of the way in its last pose.
+		for gait: StringName in [&"idle", &"walk", &"trot", &"gallop"]:
+			if a.anim.has_animation(gait):
+				a.anim.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
 		a.anim.play(&"idle")
+		_own_time(&"idle")
 	a.acting = PonyActing.attach(a.body)
 	a.flight = PonyFlight.attach(a.body) if PonyWings.can_spread(a.body) else null
+	a.life = PonyLifeScript.attach(a.body, a, a.anim)
 	# Wings get a soft light band (take 5 review: a flapping wing crossed the hard toon step
 	# every beat, so its shading strobed light-dark-light, frame to frame).
 	for mi: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
@@ -67,7 +92,19 @@ func wear(body_path := "") -> void:
 
 ## The rigs face -Z; yaw 0 faces -Z, 90 faces -X.
 func set_yaw(deg: float) -> void:
-	rotation_degrees.y = deg
+	_come_to(deg_to_rad(deg))
+
+
+## Turned in one frame in the middle of a shot, she is seen to come round to it (actors/pony/pony_life.gd).
+func _come_to(yaw: float) -> void:
+	var was := rotation.y
+	rotation.y = yaw
+	if life == null:
+		return
+	if Cinematic.on_camera():
+		life.call(&"turned", angle_difference(was, yaw))
+	else:
+		life.call(&"come_round")
 
 
 ## Turn to face a world point (on the ground plane).
@@ -76,12 +113,24 @@ func face(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() < 0.001:
 		return
-	rotation.y = atan2(-d.x, -d.z)
+	_come_to(atan2(-d.x, -d.z))
 
 
 func clip(name: StringName, blend: float = 0.15) -> void:
 	if anim != null and anim.has_animation(name):
+		var on := anim.current_animation == name
 		anim.play(name, blend)
+		if not on:
+			_own_time(name)
+
+
+## A clip that goes round begins somewhere of her own in it: no two in step.
+const ROUND: Array[StringName] = [&"idle", &"sit", &"lie", &"sleep", &"walk", &"trot", &"gallop"]
+
+
+func _own_time(name: StringName) -> void:
+	if name in ROUND and anim.get_animation(name).loop_mode != Animation.LOOP_NONE:
+		anim.seek(randf() * anim.get_animation(name).length)
 
 
 func express(face_name: StringName, snap: float = PonyActing.SNAP) -> void:
@@ -125,6 +174,7 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 		add_child(player)
 		player.play()
 		player.finished.connect(player.queue_free)
+		(load("res://ui/bark.gd") as GDScript).call("take_over", id, player)
 	acting.say_line(env)
 	if cin != null:
 		cin.line(text, id)
@@ -172,9 +222,18 @@ func squash(axis: Vector3 = Vector3(0, 0, 1), amount: float = 0.35, seconds: flo
 		body.scale = Vector3.ONE + d * exp(-5.0 * x / t) * cos(TAU * 2.5 * x), 0.0, 1.0, t)
 
 
+var _bones: Skeleton3D
+var _bones_of := 0
+
+
 ## Where her face is, for cameras (midway between the eyes).
 func face_point() -> Vector3:
-	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	if body == null:
+		return global_position + Vector3(0, 1.0, 0)
+	if _bones_of != body.get_instance_id():
+		_bones_of = body.get_instance_id()
+		_bones = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var sk := _bones
 	var sum := Vector3.ZERO
 	var n := 0
 	# Both rig families: the show-accurate rigs name them LeftEye/RightEye; the ReVAmped rigs
@@ -195,6 +254,92 @@ func face_point() -> Vector3:
 	return sum / n
 
 
+# --- somepony out of the picture ----------------------------------------------------------------------
+
+const AWAY := &"put_away"
+## What clear_set() and clear_view() have folded away and nopony has put back yet.
+static var _folded: Array = []
+static var _idle := 0.0
+## No film on for this long, and a set is still folded away: whoever folded it is gone (a scene that ended
+## early, its node freed in the middle).
+const FORGOTTEN := 6.0
+
+
+## OUT OF THE PICTURE, ALL OF HER, by as many as want her there. The first writes down how she was, the last
+## to bring_back() her puts that back. (Each story used to write down for itself how it found her. One that
+## looked while a film had her folded away wrote "hidden", and put THAT back: a friend gone from her pen
+## for good. Owner, 2026-12-24.)
+static func put_away(p: Node3D) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	# Seen, she is nopony's: whatever is written on her is old.
+	if p.has_meta(AWAY) and not p.visible:
+		p.get_meta(AWAY)[0] += 1
+		return
+	p.set_meta(AWAY, [1, p.visible, p.process_mode])
+	p.visible = false
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+static func bring_back(p: Node3D) -> void:
+	if p == null or not is_instance_valid(p) or not p.has_meta(AWAY):
+		return
+	var was: Array = p.get_meta(AWAY)
+	was[0] -= 1
+	if was[0] > 0 and not p.visible:
+		return
+	p.remove_meta(AWAY)
+	if not p.visible:
+		p.visible = was[1]
+	p.process_mode = was[2]
+
+
+## THERE IS ONE OF HER: while this one is up, the one in your pen (or on the road) is away. The heist's jobs
+## stood Pinkie at the oven and left her in her pen as well.
+const THE_ONE := &"the_one"
+
+
+## `busy`: what she is at keeps her from her own story (out_there).
+func only_one(busy := true) -> StageActor:
+	if busy:
+		add_to_group(THE_ONE)
+	var others: Array[Node3D] = []
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p != null and p.get_data() != null and StringName(p.get_data().id) == id and not p.is_stock():
+			put_away(p)
+			others.append(p)
+	tree_exiting.connect(func() -> void:
+		for p: Variant in others:
+			if is_instance_valid(p):
+				bring_back(p), CONNECT_ONE_SHOT)
+	return self
+
+
+## Is she busy somewhere (only_one)? Then her own story waits till she is done there.
+static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
+	return tree != null and tree.get_nodes_in_group(THE_ONE).any(func(n: Node) -> bool: return (n as StageActor).id == pony_id and not n.is_queued_for_deletion())
+
+
+## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.
+static func whose(piece: Node) -> Node3D:
+	var n := piece
+	while n != null:
+		if n is StageActor or n is Pony or n is Npc or n is Attendant or n is SpikeActor:
+			return n
+		n = n.get_parent()
+	return null
+
+
+## The clock's word (ranch.gd): puts back what was forgotten.
+static func mind_the_set(playing: bool, delta: float) -> void:
+	_idle = 0.0 if playing or _folded.is_empty() else _idle + delta
+	if _idle > FORGOTTEN:
+		_idle = 0.0
+		print("SET_FORGOTTEN %d" % _folded.size())
+		restore_set(_folded.duplicate())
+
+
 ## Clear the set: hide the game's own ponies within `radius` of `center` (they wander into
 ## shot) and stop them. Returns what to hand back to restore_set() when the scene ends.
 static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
@@ -205,13 +350,13 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 		# pink sparkles floating round Maud's hooves). Hidden wherever they are.
 		if p is GuideTrail and p.visible:
 			hidden.append([p, p.process_mode])
-			p.visible = false
-			p.process_mode = Node.PROCESS_MODE_DISABLED
+			put_away(p)
 			continue
-		if (p is Pony or p is Npc or p is Attendant) and p.visible and p.global_position.distance_to(center) < radius:
+		# Loose animals too (owner 2026-12-24: Applejack's pigs stood in the way of Fluttershy's bunnies).
+		if (p is Pony or p is Npc or p is Attendant or p.is_in_group(LOOSE)) and p.visible and not p.has_meta(&"in_scene") and p.global_position.distance_to(center) < radius:
 			hidden.append([p, p.process_mode])
-			p.visible = false
-			p.process_mode = Node.PROCESS_MODE_DISABLED
+			put_away(p)
+	_folded.append_array(hidden)
 	return hidden
 
 
@@ -219,6 +364,9 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 ## box crosses a sight line from one of `cams` to `target` (a ball of `radius` round the
 ## line, sampled), except the ground and huge pieces (over `max_size` m) and anything under
 ## a node in `keep`. Prints SIGHT_HIDE per piece. Undo with restore_set().
+## A PONY GOES WHOLE OR NOT AT ALL (owner, 2026-12-24: "a Pinkie cutscene where her body was gone": this
+## looks at one mesh at a time, and her mane was not in the way). Never one who is acting, nor who the
+## camera is looking at.
 static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 		radius: float = 0.5, max_size: float = 25.0) -> Array:
 	var hidden := []
@@ -240,7 +388,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 			var mm := mmi.multimesh
 			var mesh_box := mm.mesh.get_aabb()
 			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
-				var xf := mm.get_instance_transform(i)
+				var xf := PlacedScript.at(mm, i)
 				var ib := (mmi.global_transform * xf) * mesh_box
 				if ib.get_longest_axis_size() > max_size:
 					continue
@@ -249,7 +397,7 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 					if ib.intersects_segment(c, c.lerp(target, 0.85)):
 						print("SIGHT_HIDE %s#%d %s" % [mmi.get_path(), i, str(ib.get_center())])
 						hidden.append([mmi, i, xf])
-						mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
+						PlacedScript.put(mm, i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
 						break
 			continue
 		var box := g.global_transform * g.get_aabb()
@@ -260,23 +408,41 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 			# Stop short of the subject: things behind or beside her are the set, not a block.
 			var end := c.lerp(target, 0.85)
 			if box.intersects_segment(c, end):
+				var her := whose(g)
+				if her != null:
+					var off := her.global_position - target
+					if her is StageActor or her.has_meta(&"in_scene") or Vector2(off.x, off.z).length() < 1.2 or not her.visible:
+						break
+					hidden.append([her, her.process_mode])
+					put_away(her)
+					print("SIGHT_HIDE all of %s" % her.get_path())
+					break
 				print("SIGHT_HIDE %s %s" % [g.get_path(), str(box.get_center())])
 				hidden.append([g, g.process_mode])
 				g.visible = false
 				break
+	_folded.append_array(hidden)
 	return hidden
 
 
+## Safe to ask twice: what is back is not in the list any more.
 static func restore_set(hidden: Array) -> void:
-	for h in hidden:
-		if not is_instance_valid(h[0]):
-			continue
-		if h.size() == 3:
-			(h[0] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h[1]), h[2])
-			continue
-		var p: Node3D = h[0]
-		p.visible = true
-		p.process_mode = h[1]
+	for h: Array in hidden:
+		_put_back(h)
+		h.clear()
+	_folded = _folded.filter(func(h: Array) -> bool: return not h.is_empty())
+
+
+static func _put_back(h: Array) -> void:
+	if h.is_empty() or not is_instance_valid(h[0]):
+		return
+	if h.size() == 3:
+		PlacedScript.put((h[0] as MultiMeshInstance3D).multimesh, int(h[1]), h[2])
+	elif (h[0] as Node3D).has_meta(AWAY):
+		bring_back(h[0])
+	else:
+		(h[0] as Node3D).visible = true
+		(h[0] as Node3D).process_mode = h[1]
 
 
 ## Check a flight or walk path against the world's collision: sweeps a ball the size of a

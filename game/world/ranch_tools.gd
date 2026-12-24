@@ -367,7 +367,7 @@ static func kind_word(inst: PonyInstance, data: PonyData) -> String:
 	if inst != null and inst.is_stock():
 		if not preload("res://world/spawner.gd").DRIFTERS:
 			return "Lost pony"
-		return "Bloomed Drifter" if inst.is_marked() else "Drifter"
+		return "Lost pony"
 	return data.display_name if data != null else "A pony"
 
 
@@ -451,6 +451,7 @@ func _fly(food: StringName, to: Vector3) -> void:
 	mat.albedo_color = FOOD_COLORS.get(food, Color(0.93, 0.8, 0.38))
 	mesh.material = mat
 	m.mesh = mesh
+	m.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(m)
 	ToonStylerScript.style(m, &"prop")
 	_arc(m, _player().global_position + Vector3(0, 1.3, 0), to + Vector3(0, 0.1, 0), 0.55, false)
@@ -476,6 +477,7 @@ func _arc_orb(from: Vector3, to: Vector3, color: Color) -> void:
 	mat.albedo_color.a = 0.7
 	mesh.material = mat
 	m.mesh = mesh
+	m.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(m)
 	_arc(m, from, to, 0.7, true)
 
@@ -497,6 +499,7 @@ func _arc(node: Node3D, from: Vector3, to: Vector3, seconds: float, free_after: 
 func _pulse(at: Vector3, color: Color, radius: float) -> void:
 	# A ripple of light across the ground (M10: it was a torus floating 30 cm up).
 	var d := GroundCueScript.make(Color(color, 0.8), 0.5, 1.6)
+	d.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(d)
 	d.global_position = at
 	var t := d.create_tween().set_parallel(true)

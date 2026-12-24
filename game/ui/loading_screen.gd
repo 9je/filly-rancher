@@ -55,16 +55,15 @@ const ART := {
 	Look.RANCH: "res://assets/ui/loading_ranch.png",
 	Look.FACTORY: "res://assets/ui/loading_factory.png",
 }
+## Short, true, and nothing a brochure would say (owner, 2026-12-24: "ai gen slop ... less cringe").
 const TIPS: Array[String] = [
-	"Every pony has her own little game. Watch her first, then copy her.",
-	"Every pony has a favorite food. Her card says which.",
-	"Sunny Acres Homes finds every pony a family.",
-	"Sleep at the house to end the day. It saves, too.",
-	"Each pony you place opens more of the valley.",
-	"Somepony is always waving from behind the next gate.",
-	# Light hints of the Company (playtest 2026-12-20 D4): cheerful, and true.
-	"Every rainbow in the valley is made fresh in Cloudsdale. The brighter the pony, the brighter the rainbow!",
-	"Sunny Acres Homes is a proud partner of the Cloudsdale Weather Corporation.",
+	"Watch her first. Then copy her.",
+	"Her favorite food is on her card.",
+	"Sleeping ends the day and saves the game.",
+	"Hold Esc to skip a scene.",
+	"Jump again as you land to keep your speed.",
+	"The casino posts its odds. They favor the casino.",
+	"Old letters are kept in the pause menu.",
 ]
 const BAR_WOOD := Color(0.31, 0.20, 0.13, 1.0)
 const BAR_TRACK := Color(1.0, 0.98, 0.93, 0.95)

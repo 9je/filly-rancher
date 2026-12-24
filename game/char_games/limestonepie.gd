@@ -3,7 +3,8 @@ extends "res://char_games/char_game.gd"
 ## rolling off the way you hit it; steer it, bump it again, and it goes through her stacks like
 ## a bowling ball, stones and crystals flying. At the back, roped off, stands HOLDER'S BOULDER,
 ## and nopony touches that: hit it and she stomps, one stack goes back up and your boulder is
-## put back (soft fail). First the loose stacks, then a rack of them to bowl down in one go.
+## put back (soft fail). First the loose stacks, then a rack of them to bowl down in one go, and last the ones
+## that stand right round the thing you may not touch.
 ## SHOW: she rams the boulder herself and flattens a stack. No button: your run is the shove.
 
 const FIELD := 6.3
@@ -41,7 +42,7 @@ var _demo := 0
 
 
 func begin() -> void:
-	timeout = 38.0
+	timeout = 48.0
 	show_seconds = 5.0
 	assist = by_tier(32.0, 25.0, 19.0)
 	shove = by_tier(1.0, 1.05, 1.1)
@@ -103,7 +104,11 @@ func _build() -> void:
 				out.append(at + Vector2((i - r * 0.5) * 1.25, -r * 1.1))
 		return out
 	waves = [loose, rack.call(Vector2(3.0, 0.4), 2) if tier == 0 else rack.call(Vector2(3.0, 0.4), 3),
-		rack.call(Vector2(-3.0, 0.4), 3)]
+		rack.call(Vector2(-3.0, 0.4), 3),
+		# And last the ones built right up against Holder's Boulder.
+		by_tier([Vector2(-2.75, -4.0), Vector2(2.75, -4.0), Vector2(0.0, -1.7)],
+			[Vector2(-2.75, -4.0), Vector2(2.75, -4.0), Vector2(-1.7, -2.2), Vector2(1.7, -2.2)],
+			[Vector2(-2.7, -4.4), Vector2(2.7, -4.4), Vector2(-1.9, -2.5), Vector2(1.9, -2.5), Vector2(0.0, -1.7)])]
 	ball_home = open_spot(_at(-1.2 if tier == 0 else 0.0, 4.0), 0.9, 2.0)
 	ball = model(&"ram_boulder", ball_home, 1.0)
 	ball_cue = ground_cue(ball_home, Color(1.0, 0.8, 0.35), 1.3, 1.3)
@@ -395,6 +400,9 @@ func step(delta: float, _dist: float) -> void:
 		_rest -= delta
 		if _rest <= 0.0:
 			_set_wave(wave_i + 1)
+			if wave_i + 1 == waves.size():
+				say("Easy now. Mind the Boulder.")
+				pony_act(&"startle")
 		return
 	for s in stacks:
 		if s["up"]:

@@ -7,12 +7,12 @@ extends "res://char_games/char_game.gd"
 ## HER TUNE, PLAYED BACK (playtest 2026-12-21 N34, "Lyra too easy": it was one note at a time,
 ## with the answer lit). She plays a short phrase, the reeds rippling in turn; you play it back
 ## in order from memory. Each phrase you get adds a note. Wrong = a sour buzz and she plays the
-## phrase again (soft fail). Three phrases = win.
+## phrase again (soft fail). Four phrases = win.
 
 const COLORS := [Color(1.0, 0.35, 0.35), Color(1.0, 0.85, 0.25), Color(0.3, 0.9, 0.8), Color(0.7, 0.45, 1.0)]
 const PITCH := [392.0, 440.0, 523.3, 659.3]
 const ORDER := [2, 0, 3, 1]
-const PHRASES := 3
+const PHRASES := 4
 ## Seconds between two notes of a phrase.
 const BEAT := 0.62
 
@@ -42,7 +42,7 @@ var cool := 0.0
 
 
 func begin() -> void:
-	timeout = 30.0
+	timeout = 40.0
 	show_seconds = 5.0
 	work_ahead(func() -> void:
 		for hz: float in PITCH:
@@ -176,7 +176,7 @@ func start_play() -> void:
 	_new_phrase()
 
 
-## 2, 3, 4 notes on the first day; 3, 4, 5 later on. Never the same note twice running.
+## 2 to 5 notes on the first day; 3 to 6 later on. Never the same note twice running.
 func _new_phrase() -> void:
 	var n: int = round_i + int(by_tier(1, 1, 2))
 	phrase.clear()

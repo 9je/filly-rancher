@@ -5,7 +5,7 @@ extends Node3D
 ## What a dragon's fire burns comes up again in the dragon (his fire has always sent the post). He
 ## lit the stove at Sunny Acres for them, and now he has hiccups: a puff from the pipe, and up comes
 ## a bow, a hat, a lyre, each with a Sunny Acres tag on it. Things of the ponies you sent away.
-## CATCH   You run under them and stack them on your back.
+## CATCH   He tells you about the stove, then up they come. You run under them and stack them on your back.
 ## PULL    Then something is stuck, and the end of a cord hangs out of him. You take hold of it and
 ##         back away over the lawn, hoof over hoof (E, when he is full): bows and tags, dozens. Then
 ##         it stops. And when you pull, something on the other end pulls back.
@@ -35,7 +35,7 @@ const PIPE := Vector3(-87.4, 9.1, 5.0)
 const PIPE_MOUTH := Vector3(0.42, 5.3, 0.0)
 const GREEN := Color(0.55, 0.95, 0.5)
 ## Catches before he is empty (or so he thinks).
-const CATCHES := 9
+const CATCHES := 6
 const CATCH_R := 1.5
 const AIR := 2.1
 ## Where they come down, round him: x east, z south. All open lawn.
@@ -164,13 +164,22 @@ func colors() -> Array:
 ## What comes up `i`th: [prop, size, coat, mane]. Her own things first, one each; then bows.
 func thing(i: int) -> Array:
 	var theirs := _sent().filter(func(id: Variant) -> bool: return THINGS.has(str(id)))
-	if i % 2 == 0 and i / 2 < theirs.size():
-		var id := str(theirs[i / 2])
+	if i < theirs.size():
+		var id := str(theirs[i])
 		var c: Array = RecitalScript.COLORS.get(id, STRANGERS[0])
 		return [THINGS[id][0], THINGS[id][1], c[0], c[1]]
 	var all := colors()
 	var c: Array = all[i % all.size()]
 	return [&"ribbon_bow", 0.8, c[0], c[1]]
+
+
+## The pony the `i`th thing belonged to, by name, or "" for a stranger's.
+func whose(i: int) -> String:
+	var theirs := _sent().filter(func(id: Variant) -> bool: return THINGS.has(str(id)))
+	if i >= theirs.size():
+		return ""
+	var data := load("res://data/ponies/%s.tres" % str(theirs[i])) as PonyData
+	return data.display_name if data != null else ""
 
 
 ## The `i`th pair of colors on the cord: those you sent, and then everypony before them.
@@ -494,7 +503,7 @@ func _up(at: Vector2, yours: bool) -> void:
 ## They go up, and come down.
 func _fly_things(delta: float) -> void:
 	for d: Dictionary in _air.duplicate():
-		var n := d.node as Node3D
+		var n := Alive.or_null(d.node) as Node3D
 		if not is_instance_valid(n):
 			_air.erase(d)
 			continue
@@ -537,7 +546,7 @@ func _catch(delta: float) -> void:
 				_turn_him(_s(Vector3(at.x, 0, at.y)))
 				_up(at, true), 0.75)
 	for d: Dictionary in _air.duplicate():
-		var n := d.node as Node3D
+		var n := Alive.or_null(d.node) as Node3D
 		if not d.yours or float(d.t) < 0.62 or not is_instance_valid(n):
 			continue
 		var near := _flat(player.global_position, n.global_position)
@@ -554,7 +563,10 @@ func _got(n: Node3D) -> void:
 	_snd("jingle", player.global_position, 0.0, 8.0)
 	SceneSound.play(_cues, &"okay_sparkle", -8.0, 1.0 + 0.05 * got())
 	_twinkle(n.global_position, 7, 0.8, Color(1.0, 0.85, 0.35))
-	if got() == 4:
+	var name_ := whose(got() - 1)
+	if name_ != "":
+		_bark("%s's!" % name_)
+	elif got() == 4:
 		_bark("It keeps coming up!")
 	if got() >= CATCHES:
 		state = BUSY
@@ -710,16 +722,39 @@ func _intro() -> void:
 	_new_cues()
 	var you := _s(Vector3(-2.3, 0, 3.4))
 	await _film([
-		# The pipe, and then him.
+		# WHY, BEFORE ANYTHING FLIES (owner 2026-12-24: "read random and weird"). This came after the catching.
+		# He knows where the fire went, if not what it burns.
+		{"from": _s(Vector3(1.5, 1.15, 3.2)), "look": _s(Vector3(-2.2, 2.0, -1.4)), "ease": "hold", "time": 3.8, "fov": 54.0, "dof_amount": 0.0,
+			"call": func() -> void:
+				_stand_player(you, here())
+				player.visible = false
+				spike.gaze(Vector2.ZERO)
+				_turn_him(_s(Vector3(-3.0, 0, -0.6)))
+				spike.play_clip(&"point")
+				_after(0.5, func() -> void: _say("stove", "I lit their stove for them."))},
+		{"from": pipe_mouth() + Vector3(5.0, -5.2, 6.5), "to": pipe_mouth() + Vector3(4.6, -4.8, 6.0), "look": pipe_mouth() + Vector3(0, 0.4, 0), "time": 3.0, "fov": 40.0,
+			"call": func() -> void: _after(0.9, _puff_pipe.bind(true))},
 		{"from": _s(Vector3(3.6, 1.2, 8.0)), "to": _s(Vector3(3.0, 1.2, 7.2)), "look": _s(Vector3(-2.2, 2.9, 0.0)), "time": 4.4, "fov": 54.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				_stand_player(you, here())
+				player.visible = true
+				spike.play_clip(&"idle")
 				_turn_him(you)
 				_after(0.5, func() -> void: _hiccup(func() -> void: _hit_you(you), 1.1))},
+		# Whose it was.
+		{"from": you + Vector3(1.25, 0.75, 1.1), "to": you + Vector3(1.0, 0.6, 0.9), "look": you + Vector3(0.55, 0.22, 0.15), "time": 2.6, "fov": 36.0, "dof_amount": 0.0,
+			"call": func() -> void:
+				player.visible = false
+				var n := _make(_cues, thing(0))
+				n.global_position = you + Vector3(0.55, 0.05, 0.15)
+				n.rotation.y = 0.7
+				var name_ := whose(0)
+				if name_ != "":
+					_after(0.7, func() -> void: _say("whose", "Is that %s's?" % name_))},
 		_face_shot(0.7, 2.5, 3.4, func() -> void:
 			_turn_him(_s(Vector3(0.5, 0, 4)))
 			spike.express(&"oh")
-			_after(0.6, func() -> void: _say("eat", "I did not eat that."))),
+			_after(0.6, func() -> void: _say("burns", "What I burn comes back up."))),
 		_face_shot(-0.8, 2.5, 3.0, func() -> void:
 			spike.express(&"full")
 			_cues.create_tween().tween_method(func(k: float) -> void: spike.swell(k), 0.0, 1.0, 2.8)
@@ -728,7 +763,9 @@ func _intro() -> void:
 	_send_home()
 	_lay()
 	_call_cast()
-	_next = 0.4
+	_next = 0.8
+	if ranch != null and ranch.has_method("_toast"):
+		ranch.call("_toast", "Catch what Spike burps up")
 
 
 ## The first of them: your problem now.
@@ -776,16 +813,6 @@ func _stuck() -> void:
 				_turn_him(_s(Vector3(-0.6, 0, 2)))
 				spike.gaze(Vector2(0, -0.08))
 				_after(0.7, func() -> void: _say("miss", "Somepony must miss these."))},
-		# He knows where the fire went, if not what it burns.
-		{"from": _s(Vector3(1.5, 1.15, 3.2)), "look": _s(Vector3(-2.2, 2.0, -1.4)), "ease": "hold", "time": 3.8, "fov": 54.0, "dof_amount": 0.0,
-			"call": func() -> void:
-				player.visible = false
-				spike.gaze(Vector2.ZERO)
-				_turn_him(_s(Vector3(-3.0, 0, -0.6)))
-				spike.play_clip(&"point")
-				_after(0.5, func() -> void: _say("stove", "I lit their stove for them."))},
-		{"from": pipe_mouth() + Vector3(5.0, -5.2, 6.5), "to": pipe_mouth() + Vector3(4.6, -4.8, 6.0), "look": pipe_mouth() + Vector3(0, 0.4, 0), "time": 3.0, "fov": 40.0,
-			"call": func() -> void: _after(0.9, _puff_pipe.bind(true))},
 		_face_shot(0.6, 2.5, 2.8, func() -> void:
 			_turn_him(_s(Vector3(0.3, 0, 4)))
 			spike.play_clip(&"idle")

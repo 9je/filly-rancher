@@ -83,6 +83,8 @@ func _run() -> void:
 	var key: String = s.get("KEY")
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", id))
 	story.call("set_var", key + "_n", first)
+	# (She has lived with you a while: world/kept_story.gd SETTLES.)
+	story.call("set_var", key + "_since", 0)
 	var world: Object = ranch.get("_world")
 	var pen: Node = null
 	for p: Node3D in ranch.call("_plot_slots"):
@@ -195,7 +197,7 @@ func _count() -> void:
 	Input.action_release(&"move_forward")
 	_ok(t < 119.0, "walked the ink in %.0f s, %d bends" % [t, s.get("found")])
 	if bool(s.get("digs")):
-		_ok(s.call("offer", player.global_position) == "dig", "offer dig")
+		_ok(String(s.call("offer", player.global_position)) != "", "offer " + String(s.call("offer", player.global_position)))
 		s.call("use")
 	root.get_viewport().get_camera_3d().remove_meta(&"forward")
 

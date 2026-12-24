@@ -124,6 +124,9 @@ func h(x: float, z: float) -> float:
 		y += led * (smoothstep(6.4, 10.5, cut) if absf(x) > HALF_X - 14.0 else 1.0)
 	# The bed of the railway lies flat.
 	var bed := absf(z - (MAIN_Z + SIDE_Z) * 0.5)
+	# And the old line's, bending off north (world/apple_station.gd, along).
+	if x < -90.0 and z < MAIN_Z:
+		bed = minf(bed, 3.5 + (absf(x + 96.0) if z < -80.0 else absf(Vector2(x + 138.0, z + 80.0).length() - 42.0)))
 	return lerpf(0.0, y, smoothstep(5.0, 7.0, bed)) if bed < 7.0 else y
 
 
@@ -288,6 +291,28 @@ static func flat_desert(c: Color, y: float) -> MeshInstance3D:
 
 # --- standing things up ------------------------------------------------------------------------
 
+static var _hulls := {}
+
+
+## The furthest points of `mesh` 56 ways, worked out once (the engine's own simplified hull took 0.4 s a prop).
+static func _hull_of(mesh: Mesh) -> PackedVector3Array:
+	if not _hulls.has(mesh):
+		var all: PackedVector3Array = mesh.create_convex_shape(true, false).points
+		var out := PackedVector3Array()
+		for ring in 7:
+			var up := (ring - 3) / 3.0 * 0.95
+			for a in 8:
+				var d := Vector3(cos((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up), up, sin((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up))
+				var best := all[0]
+				for v in all:
+					if v.dot(d) > best.dot(d):
+						best = v
+				if not out.has(best):
+					out.append(best)
+		_hulls[mesh] = out
+	return _hulls[mesh]
+
+
 ## A model's Hit part is what you bump into; it is never drawn.
 static func solid(n: Node3D, layer: int) -> void:
 	var hit := n.find_child("Hit", true, false) as MeshInstance3D
@@ -304,14 +329,14 @@ static func solid(n: Node3D, layer: int) -> void:
 		body.transform = hit.transform
 		hit.visible = false
 	else:
-		var box := AABB()
+		# Its own hull, not the box round it: a rock's box stopped her a metre short of the rock.
+		var pts := PackedVector3Array()
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			var b := mi.transform * mi.get_aabb()
-			box = b if box.size == Vector3.ZERO else box.merge(b)
-		var bs := BoxShape3D.new()
-		bs.size = box.size
-		cs.shape = bs
-		cs.position = box.get_center()
+			for p in _hull_of(mi.mesh):
+				pts.append(mi.transform * p)
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = pts
+		cs.shape = hull
 		n.add_child(body)
 	body.add_child(cs)
 
@@ -355,6 +380,7 @@ static func many(on: Node3D, id: StringName, xfs: Array, reach := 90.0, cell := 
 			mm.instance_count = (by[k] as Array).size()
 			for i in mm.instance_count:
 				mm.set_instance_transform(i, by[k][i])
+			(preload("res://systems/placed.gd")).keep(mm, by[k])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			if reach > 0.0:
@@ -413,7 +439,7 @@ func _begin() -> void:
 	_steps = [_build_ground, _solid_ground, _build_rails]
 	for row: Array in HOUSES:
 		_steps.append(_house.bind(row))
-	_steps.append_array([_station, _clock_tower, _canyon, _far.bind(0), _far.bind(1), _small.bind(&"ap_scrub", 150), _small.bind(&"ap_rock", 26),
+	_steps.append_array([_station, _clock_tower, _canyon, _rim, _far.bind(0), _far.bind(1), _small.bind(&"ap_scrub", 150), _small.bind(&"ap_rock", 26),
 		_small.bind(&"cactus", 34), _orchard.bind(0), _orchard.bind(1), _street_things, _yard_things, _lights])
 	_steps.append_array(line.call("pieces"))
 	_steps.append_array(story.call("pieces"))
@@ -490,17 +516,64 @@ func ring_bell(db := 2.0) -> void:
 
 func _canyon() -> void:
 	for s: float in [-1.0, 1.0]:
-		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5 - 2.0, 0.0, 1.15, false)
+		# Midway between the two lines: 2 m off it, and the train came in through its leg
+		# (scenes/test/track_sweep.gd).
+		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5, 0.0, 1.15, false)
 	for r: Array in [[-60.0, -52.0, 1.5], [60.5, -52.5, 1.7], [-61.0, -20.0, 1.6], [62.0, -21.0, 1.4], [-60.0, 40.0, 1.8], [59.0, 34.0, 1.6], [30.0, 60.0, 1.9], [-28.0, 60.0, 1.5], [4.0, 63.0, 1.7], [-40.0, -50.5, 1.2], [18.0, -51.0, 1.3]]:
 		put(&"ap_rock", r[0], r[1], float(r[0]) * 0.7, r[2], true, -0.2)
+
+
+## THE TOP OF THE CANYON (2026-12-24): she could climb its ledges and step off the end of the solid ground, 17 m
+## behind the houses, into nothing. Boulders stand along the crest now, and a wall among them.
+const RIM := Rect2(-73.5, -58.5, 147.0, 137.0)
+
+
+func _rim() -> void:
+	var c := RIM.get_center()
+	for s: float in [-1.0, 1.0]:
+		_wall(Vector3(c.x + s * (RIM.size.x * 0.5 + 0.5), 20.0, c.y), Vector3(1.0, 80.0, RIM.size.y + 2.0))
+		_wall(Vector3(c.x, 20.0, c.y + s * (RIM.size.y * 0.5 + 0.5)), Vector3(RIM.size.x + 2.0, 80.0, 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var xfs: Array = []
+	var line := (MAIN_Z + SIDE_Z) * 0.5
+	var round_ := 2.0 * (RIM.size.x + RIM.size.y)
+	var d := 0.0
+	while d < round_:
+		var p := RIM.position
+		if d < RIM.size.x:
+			p += Vector2(d, 0)
+		elif d < RIM.size.x + RIM.size.y:
+			p += Vector2(RIM.size.x, d - RIM.size.x)
+		elif d < 2.0 * RIM.size.x + RIM.size.y:
+			p += Vector2(2.0 * RIM.size.x + RIM.size.y - d, RIM.size.y)
+		else:
+			p += Vector2(0, round_ - d)
+		d += rng.randf_range(2.6, 3.8)
+		# The trains go through.
+		if absf(p.x) > HALF_X and absf(p.y - line) < 10.0:
+			continue
+		var s := rng.randf_range(0.8, 1.35)
+		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.3), s)),
+				Vector3(p.x, h(p.x, p.y) - 0.35, p.y)))
+	# Either side of the line, where it leaves the town.
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-11.6, -8.6, 8.6, 11.6]:
+			var x := s * (HALF_X + 1.6)
+			xfs.append(Transform3D(Basis(Vector3.UP, z + s).scaled(Vector3.ONE * 0.8), Vector3(x, h(x, line + z) - 0.25, line + z)))
+		# Small ones up to the rails, clear of the train.
+		for z: float in [-6.1, 6.1]:
+			var x := s * (HALF_X + 1.6)
+			xfs.append(Transform3D(Basis(Vector3.UP, s * PI * 0.5).scaled(Vector3.ONE * 0.5), Vector3(x, h(x, line + z) - 0.15, line + z)))
+	many(_root, &"ap_rock", xfs, 170.0, 60.0, true)
 
 
 ## Table mountains, near ones over the rim and far ones in the haze.
 func _far(half: int) -> void:
 	var list := [[&"ap_mesa_a", -96.0, 30.0, 1.3], [&"ap_mesa_b", -86.0, 86.0, 1.2], [&"ap_mesa_c", 12.0, 104.0, 1.5], [&"ap_mesa_b", 84.0, 74.0, 1.5],
 		[&"ap_mesa_a", 108.0, 14.0, 1.4], [&"ap_mesa_c", -40.0, -104.0, 1.3], [&"ap_mesa_b", 52.0, -98.0, 1.3], [&"ap_mesa_a", 60.0, 150.0, 2.6],
-		[&"ap_mesa_c", -150.0, 150.0, 2.8], [&"ap_mesa_a", -210.0, -40.0, 2.6], [&"ap_mesa_b", -190.0, 60.0, 2.9], [&"ap_mesa_c", 230.0, 60.0, 3.0],
-		[&"ap_mesa_b", 200.0, -70.0, 2.6], [&"ap_mesa_a", 10.0, -230.0, 3.0], [&"ap_mesa_b", -110.0, -200.0, 3.2], [&"ap_mesa_b", -20.0, 250.0, 3.6], [&"ap_mesa_c", 130.0, -190.0, 2.6]]
+		[&"ap_mesa_c", -150.0, 150.0, 2.8], [&"ap_mesa_a", -215.0, 34.0, 2.6], [&"ap_mesa_b", -190.0, 60.0, 2.9], [&"ap_mesa_c", 230.0, 60.0, 3.0],
+		[&"ap_mesa_b", 200.0, -70.0, 2.6], [&"ap_mesa_a", 10.0, -230.0, 3.0], [&"ap_mesa_b", -190.0, -205.0, 3.2], [&"ap_mesa_b", -20.0, 250.0, 3.6], [&"ap_mesa_c", 130.0, -190.0, 2.6]]
 	for i in list.size():
 		if i % 2 == half:
 			var r: Array = list[i]
@@ -517,6 +590,9 @@ static func _bare(x: float, z: float) -> bool:
 	if absf(x) < 18.5 and z > -30.0 and z < 50.0 or z < -28.0 and z > -43.0:
 		return false
 	if x > -56.0 and x < -20.0 and z > -4.0 and z < 46.0:
+		return false
+	# The citizens' row (world/apple_fun.gd): nopony stands in front of a cactus in a hat.
+	if x > 17.0 and x < 41.0 and z > -18.0 and z < -2.0:
 		return false
 	return outside(x, z) < 1.0 and not (absf(z + 25.0) < 4.5 or absf(z - 21.0) < 3.4)
 
@@ -606,6 +682,7 @@ func _orchard(half: int) -> void:
 		mm.instance_count = (by[k] as Array).size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, by[k][i])
+		(preload("res://systems/placed.gd")).keep(mm, by[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		_root.add_child(mmi)
@@ -614,11 +691,11 @@ func _orchard(half: int) -> void:
 func _street_things() -> void:
 	for r: Array in [[&"ap_trough", -5.2, -4.6, PI * 0.5], [&"ap_hitch", 5.3, 7.4, PI * 0.5], [&"ap_hitch", -5.3, 8.4, PI * 0.5], [&"ap_trough", 15.6, -21.4, 0.0],
 			[&"barrel", -6.2, -5.9, 0.0], [&"barrel", -7.1, -5.6, 1.0], [&"barrel", 6.6, 7.0, 2.0], [&"crate", 6.4, -4.9, 0.4], [&"crate", 7.2, -5.6, 1.1],
-			[&"barrel", 11.5, -20.6, 0.3], [&"crate", -11.6, -20.4, 0.7], [&"crate", -12.6, -20.9, 0.1]]:
+			[&"barrel", 17.9, -21.7, 0.3], [&"crate", -11.6, -20.4, 0.7], [&"crate", -12.6, -20.9, 0.1]]:
 		var n := put(r[0], r[1], r[2], r[3])
 		if r[0] == &"crate":
 			n.position.y += 0.4
-	for r: Array in [[-6.7, 19.0], [6.7, 6.4], [-6.6, -17.2]]:
+	for r: Array in [[-6.7, 17.2], [6.7, 6.4], [-6.6, -17.2]]:
 		put(&"flower_tub", r[0], r[1], 0.3, 1.0, true)
 	for p: Vector2 in [Vector2(-7.4, -20.6), Vector2(-26.0, -20.0), Vector2(28.0, -18.0), Vector2(46.0, -19.0), Vector2(-46.0, -20.0)]:
 		put(&"ap_pole", p.x, p.y, PI * 0.5, 1.0, false)
@@ -643,7 +720,7 @@ func _yard_things() -> void:
 		put(&"barrel", r[0], r[1], r[2], 1.0, true, 1.2 * float(r[3]))
 	put(&"apple_cart", 27.0, 8.0, 0.8, 1.2)
 	put(&"apple_cart", -19.0, 21.0, 1.7, 1.2)
-	put(&"ap_poster", 13.6, -19.6, PI * 0.1)
+	put(&"ap_poster", 13.4, -23.2, PI * 0.1)
 
 
 func _lights() -> void:
@@ -692,7 +769,7 @@ func _stand_halt() -> void:
 	for r: Array in [[-60.6, -45.4], [-72.0, -46.4], [-82.0, -45.6], [-78.4, -38.8]]:
 		stand.call(&"ap_scrub", Vector3(r[0], float(y.call(r[0], r[1])) - 0.03, r[1]), float(r[0]), false, 0.9)
 	stand.call(&"ap_rock", Vector3(-86.0, float(y.call(-86.0, -46.0)) - 0.1, -46.0), 1.0, true, 0.5)
-	stand.call(&"cactus", Vector3(-63.0, 3.9, -38.6), 0.4, false, 0.55)
+	(stand.call(&"cactus", Vector3(-63.0, 3.9, -38.6), 0.4, false, 0.55) as Node3D).name = "Cactus"
 	stand.call(&"crate", Vector3(-72.6, 4.3, -38.7), 0.3, true)
 	stand.call(&"barrel", Vector3(-73.8, 3.9, -38.6), 0.0, true, 0.8)
 	# The black inside the hill.
@@ -839,7 +916,8 @@ func be_inside(on: bool) -> void:
 				_away.append(n)
 	else:
 		for n in _away:
-			n.visible = true
+			if is_instance_valid(n):
+				n.visible = true
 	if _halt != null:
 		_halt.visible = not on
 	if ranch.has_method("in_the_wood"):
@@ -882,6 +960,10 @@ func offer(from: Vector3) -> String:
 	if _riding or Cinematic.is_playing():
 		return ""
 	if not inside and _halt != null:
+		# Not between two ropes, in the middle of Trixie's show: E there was 600 bits (playtest 2026-12-24).
+		var show := ranch.get("_show") as Node3D
+		if show != null and bool(show.call("playing")):
+			return ""
 		if Vector2(from.x - DECK.x, from.z - DECK.z).length() < 9.0 and absf(from.z - DECK.z) < 4.0:
 			return "ride to Appleloosa" if bool(story.call("flag", "apple_ticket")) else "buy a ticket (%d bits)" % FARE
 		return ""
@@ -936,7 +1018,7 @@ func _sit() -> void:
 	if an != null and an.current_animation != "sit" and an.has_animation("sit"):
 		an.play("sit", 0.0)
 	if guest != null:
-		var g := train.to_global(Vector3(0.9, 1.62, 0.5 * _seat_side))
+		var g := train.to_global(Vector3(0.74, 1.62, 0.42 * _seat_side))
 		guest.global_position = g
 		var back := train.global_basis * Vector3(-1, 0, 0.5 * _seat_side)
 		guest.rotation.y = atan2(-back.x, -back.z)
@@ -972,17 +1054,34 @@ func _ride_step(delta: float) -> void:
 		train.global_position += train.global_basis.x * _v * delta
 	_smoke(delta, _v)
 	_sit()
-	_clack -= delta * _v
-	if _clack <= 0.0 and _v > 1.5:
-		_clack = 11.0
-		story.call("snd", "rail_clack", _seat(), -9.0, 14.0)
+	_train_noise.call("step", delta, _v, train.to_global(Vector3(19.05, 4.7, 0)), _seat(), _in_hill())
 
 
-var _clack := 0.0
+## What it sounds like (world/train_sound.gd), and a sunny tune under it from one station to the other.
+const TrainSoundScript := preload("res://world/train_sound.gd")
+var _train_noise: Node3D
+
+
+func _in_hill() -> bool:
+	if _on_line:
+		var tube := line.get("_tube") as Node3D
+		return tube != null and tube.visible and absf(float(line.get("_tube_x"))) < 100.0
+	return not inside and train.global_position.x < PORTAL_X
+
+
+func _hold_tune(ctx: StringName) -> void:
+	var score := get_node_or_null(^"/root/Music")
+	if score != null and bool(ranch.get("_interactive")):
+		score.call("hold", ctx)
 
 
 func _start_ride() -> void:
 	_riding = true
+	if _train_noise == null:
+		_train_noise = TrainSoundScript.new()
+		add_child(_train_noise)
+	_train_noise.call("start")
+	_hold_tune(&"town")
 	story.call("quiet", true)
 	player.set_physics_process(false)
 	get_tree().process_frame.connect(_ride_frame)
@@ -1002,6 +1101,8 @@ func _end_ride() -> void:
 	_v = 0.0
 	_dark(0.0)
 	_riding = false
+	_train_noise.call("stop")
+	_hold_tune(&"")
 	story.call("quiet", false)
 	player.set_physics_process(true)
 
@@ -1025,6 +1126,16 @@ func _to_line(way: float) -> void:
 	create_tween().tween_method(_dark, 1.0, 0.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
+## Coming in: the brakes, not hard; the platform's bell; and steam let go. On the ride's own clock: skipped with it.
+func _stopping(at: Vector3, after: float, bell: Vector3) -> void:
+	var tw := create_tween()
+	for c: Array in [[after, "brakes", at, -4.0], [0.9, "station_bell", bell, -4.0], [0.7, "hiss", at, -11.0]]:
+		tw.tween_interval(c[0])
+		tw.tween_callback(func() -> void:
+			if _riding:
+				story.call("snd", c[1], c[2], c[3], 11.0, 1.0))
+
+
 func _ride_out() -> void:
 	hour = 0.0
 	guest = null
@@ -1038,7 +1149,9 @@ func _ride_out() -> void:
 		# From the platform: it goes.
 		{"from": off + Vector3(-16.0, 1.9, -5.2), "to": off + Vector3(-17.5, 2.1, -5.6), "look": off + Vector3(-3.0, 2.6, 0), "look_to": off + Vector3(-9.0, 2.5, 0), "time": 4.2, "fov": 58.0, "dof_amount": 0.0,
 			"call": func() -> void:
-				story.call("snd", "whistle", train.to_global(Vector3(16, 4, 0)), 0.0, 40.0)
+				story.call("snd", "station_bell", DECK + Vector3(0, 2.5, 0), -8.0, 14.0, 1.0)
+				story.call("snd", "whistle", train.to_global(Vector3(16, 4, 0)), -8.0, 11.0, 1.0)
+				story.call("snd", "hiss", train.to_global(Vector3(17, 1, 0)), -11.0, 7.0, 1.0)
 				_roll(4.2, 0.0, 5.5)},
 		{"time": 6.4, "setup": func() -> Dictionary:
 			return _aboard(Vector3(-1.95, 2.95, 0.75), Vector3(-1.75, 2.9, 0.6), Vector3(5.0, 2.35, -7.0), 6.4, 68.0), "call": func() -> void: _roll(4.0, 5.5, 8.0)},
@@ -1067,7 +1180,8 @@ func _ride_out() -> void:
 				train.rotation.y = 0.0
 				_v = 14.0
 				create_tween().tween_property(self, "_v", 1.0, 6.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				story.call("snd", "whistle", O + Vector3(-30, 4, -33), -4.0, 40.0)
+				story.call("snd", "whistle", O + Vector3(-30, 4, -33), -7.0, 11.0, 1.0)
+				_stopping(O + Vector3(-12.0, 1.5, SIDE_Z), 3.2, O + Vector3(-3.0, 3.0, -30.6))
 				return {}},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
@@ -1090,6 +1204,7 @@ func _pull_ahead() -> void:
 	var tw := create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_property(train, "global_position:x", O.x + AWAY_X, 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_train_noise.call("pull_ahead", train, 9.0, 1.2)
 
 
 func _ride_home() -> void:
@@ -1104,7 +1219,9 @@ func _ride_home() -> void:
 	var shots: Array = [
 		{"from": O + Vector3(-24.0, 2.6, -39.5), "to": O + Vector3(-22.0, 3.0, -40.2), "look": O + Vector3(2.0, 3.0, SIDE_Z), "look_to": O + Vector3(-30.0, 3.0, SIDE_Z), "time": 4.0, "fov": 60.0, "dof_amount": 0.0,
 			"call": func() -> void:
-				story.call("snd", "whistle", train.global_position, -2.0, 40.0)
+				story.call("snd", "station_bell", O + Vector3(-3.0, 3.0, -30.6), -3.0, 14.0, 1.0)
+				story.call("snd", "whistle", train.global_position, -5.0, 30.0, 1.0)
+				story.call("snd", "hiss", train.global_position, -6.0, 16.0, 1.0)
 				_roll(4.4, 2.0, 11.0)},
 		{"time": 9.0, "setup": func() -> Dictionary:
 			_seat_side = 1.0
@@ -1129,7 +1246,8 @@ func _ride_home() -> void:
 				_v = 13.0
 				create_tween().tween_property(self, "_v", 5.0, 5.0)
 				create_tween().tween_method(_dark, 1.0, 0.0, 1.2)
-				story.call("snd", "whistle", Vector3(PORTAL_X, 6, RAIL_Z), -2.0, 40.0)
+				story.call("snd", "whistle", Vector3(PORTAL_X, 6, RAIL_Z), -7.0, 24.0, 1.0)
+				_stopping(home + Vector3(-8.0, 1.5, 0), 3.0, DECK + Vector3(0, 2.5, 0))
 				return {}},
 	]
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})

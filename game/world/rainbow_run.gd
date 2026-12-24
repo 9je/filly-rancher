@@ -167,6 +167,12 @@ func done() -> bool:
 	return _flag("dash_done")
 
 
+## Somepony has rolled it up and put a price on it (world/improve_carpet.gd). There is the grass, and her cloud, and
+## she sits on it and looks at you.
+func rolled() -> bool:
+	return done() and _flag("imp_carpet")
+
+
 func _sent() -> Array:
 	return ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []
 
@@ -227,7 +233,7 @@ func tick(phase: int, day: int) -> void:
 		return
 	_alone = sent_off()
 	_paint_sky()
-	var want := "%s %s %s %s" % [_flag("dash_met"), done(), _alone, who()]
+	var want := "%s %s %s %s %s" % [_flag("dash_met"), done(), rolled(), _alone, who()]
 	if want != _laid or _root == null:
 		_send_home()
 		_lay()
@@ -506,6 +512,9 @@ func _lay() -> void:
 	_shown = 0
 	if not _flag("dash_met"):
 		return
+	if rolled():
+		_cloud(_root, _cloud_at(), 1.0, PI * 0.5, true)
+		return
 	_band = _new_band(_root)
 	_band_mat = _band.material_override
 	_lay_band(1.0)
@@ -534,6 +543,10 @@ func _call_cast() -> void:
 	if done():
 		state = HOME
 		_sleep_her(_cloud_at())
+		if rolled() and her != null:
+			her.clip(&"sit")
+			her.express(&"sad", 0.0)
+			her.acting.blink_interval = Vector2(3.0, 5.0)
 	elif _flag("dash_raced"):
 		_stair()
 	elif _flag("dash_met"):
@@ -619,8 +632,7 @@ func _double(on: bool) -> void:
 	if not on:
 		for e: Array in _doubles:
 			if is_instance_valid(e[0]):
-				(e[0] as Node3D).visible = e[1]
-				(e[0] as Node3D).process_mode = e[2]
+				StageActor.bring_back(e[0])
 		_doubles.clear()
 		return
 	if _doubles.is_empty() and not _free():
@@ -631,9 +643,8 @@ func _double(on: bool) -> void:
 			continue
 		if _doubles.any(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] == p):
 			continue
-		_doubles.append([p, p.visible, p.process_mode])
-		p.visible = false
-		p.process_mode = Node.PROCESS_MODE_DISABLED
+		_doubles.append([p])
+		StageActor.put_away(p)
 
 
 # --- every frame ----------------------------------------------------------------------------
@@ -1547,6 +1558,10 @@ func _keep_it() -> Array:
 func _every_day(delta: float) -> void:
 	var p := player.global_position
 	if _flat(p, here()) > 45.0:
+		return
+	if rolled():
+		if her != null and _flat(p, her.global_position) < 22.0:
+			her.rotation.y = lerp_angle(her.rotation.y, _yaw_to(her.global_position, p), clampf(delta * 1.5, 0.0, 1.0))
 		return
 	var q := _q_at(p)
 	var by := _aside(p) < 7.0 and _flat(p, _at(q, IN_IT)) < 9.0

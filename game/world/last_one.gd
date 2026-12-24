@@ -1,7 +1,7 @@
 extends Node3D
 ## THE LAST ONE (docs/REVEAL.md, the Steward's route, its end): nothing left to send but Spike, then you.
 ##
-## Eight sent or more, and not one pony left in your pens. In the morning Spike is on the step with a tag
+## Eight sent or more, and not one pony with a name left in your pens. In the morning Spike is on the step with a tag
 ## round his neck. He has packed. He goes ahead of you to Sunny Acres, next door, the long way round: the barn,
 ## the empty pens, his own spot by the mailbox. He waits for you at each. At the door: E knocks. Or do not: nopony makes you. He will be on the step tomorrow.
 ## The morning after that the door is open and the Mayor is beside it. There is nopony else.
@@ -117,7 +117,8 @@ func tick(phase: int, day: int) -> void:
 		elif state == OPEN and phase >= 2:
 			_shut_door()
 		return
-	var left: int = ((ranch.get("_game_state") as Object).get("ponies") as Array).size()
+	# (Ponies with a name. The color stock can stay in its pens: owner 2026-12-24.)
+	var left: int = (ranch.call("_owned_named_ids") as Array).size()
 	var run := int((ranch.call("runaway") as Node).get("state")) != 0
 	if state == OFF and phase < 2 and not run and due(str(_var("reveal_route", "")), int(_var("gray_sent", 0)), left, _tumble()) and bool(ranch.call("scene_free")):
 		_on_the_step()

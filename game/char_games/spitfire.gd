@@ -37,7 +37,7 @@ var _demo := 0
 func begin() -> void:
 	timeout = 40.0
 	show_seconds = 5.0
-	need = by_tier(8, 9, 10)
+	need = by_tier(10, 12, 14)
 	pace = by_tier(1.0, 0.86, 0.75)
 
 
@@ -138,7 +138,7 @@ func _give() -> void:
 	st = &"go"
 	st_t = 0.0
 	still = 0.0
-	var quick := pace * (1.0 - 0.035 * drill) * (1.5 if eased else 1.0)
+	var quick := pace * (1.0 - 0.028 * drill) * (1.5 if eased else 1.0)
 	match order:
 		&"run":
 			span = 1.0 * quick + flat(player.global_position, yours[at_i]) / 5.2

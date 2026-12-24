@@ -16,7 +16,7 @@ const LINES := {
 	&"trixie": ["Trixie noticed you FIRST.", "Autographs are free! Today!", "Do NOT mention the Ursa."],
 	&"applejack": ["Howdy, neighbor!", "Need a hoof with them chores?", "Granny never trusted that sun."],
 	&"rarity": ["Darling! Your mane. We'll talk.", "Hay again? How... rustic.", "Gray is NOT my color."],
-	&"twilight": ["I made a checklist about you!", "Is it Tuesday? I lost Tuesday.", "Nopony ever writes back."],
+	&"twilight": ["I made a checklist about you!", "Did I already say hello today?", "Nopony ever writes back."],
 	&"pinkiepie": ["Hi! Hi! Hi! That's three!", "I hid a cake. I forget where!", "Do gray ponies like parties?"],
 	&"octavia": ["Mind the cello.", "I play until somepony cries.", "The recital was canceled."],
 	&"rainbowdash": ["Timed you. You're slow.", "Naps are training.", "Nopony's up there today."],

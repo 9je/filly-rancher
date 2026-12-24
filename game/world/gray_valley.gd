@@ -1,6 +1,6 @@
 extends Node
 ## THE STEWARD'S ROUTE (docs/REVEAL.md): sit down to tea with the Mayor, and every pony you send after
-## that pays many times over, and takes a patch of the valley's color with her. The richer you are, the
+## that pays many times over, and takes some of the valley's color with her. The richer you are, the
 ## grayer it is; nothing on screen says so. Ponies keep theirs, so in the end they are the only color
 ## there is to be had. shaders/gray.gdshaderinc draws it.
 ##
@@ -12,20 +12,30 @@ const SENT := "gray_sent"
 const SHARE: Array[int] = [220, 420, 800, 1500]
 ## So many ponies take about two thirds of it.
 const SPAN := 11.0
-const RIDGE_GRAY := Color(0.40, 0.41, 0.43)
-const SPREAD_SECONDS := 4.5
+## It rolls out from Sunny Acres over the whole valley, so slowly that you notice when it has happened.
+const SPREAD_SECONDS := 18.0
+## As in shaders/gray.gdshaderinc.
+const FAR := 250.0
+const SOFT := 26.0
+const HillShader := preload("res://shaders/hill_gray.gdshader")
 
 var ranch: Node
 var shown := 0.0
+var _from := Vector2.ZERO
+## Meshes whose painted-by-corners material was changed for one that knows the gray: [mesh, surface, its own].
+var _hills: Array = []
 var _tween: Tween
 ## Plain materials (gates, signs, pen timber) that no toon shader draws: material -> [its own color,
-## where it stands in the order of going, painted by its corners]. Rebuilt on every send, so new building is caught.
+## how far it is from Sunny Acres]. Rebuilt on every send, so new building is caught.
 var _plain := {}
 
 
 func setup(ranch_: Node) -> void:
 	name = "GrayValley"
 	ranch = ranch_
+	var depot := ranch.get_node_or_null(^"Buildings/Depot") as Node3D
+	if depot != null:
+		_from = Vector2(depot.global_position.x, depot.global_position.z)
 	if want() > 0.0:
 		_find_plain()
 	_show(want())
@@ -45,8 +55,26 @@ static func gone_for(n: int) -> float:
 	return 0.0 if n <= 0 else clampf(0.10 + 0.88 * (1.0 - exp(-float(n) / SPAN)), 0.0, 0.98)
 
 
+## Whoever pulled Spike's sheet off (world/heist_board.gd) gets it back a job at a time, and the last of it
+## when the factory stops. Not before: nothing you did is undone by being sorry.
+static func left_after(jobs: int, over: bool) -> float:
+	return 0.0 if over else 1.0 - 0.13 * clampi(jobs, 0, 6)
+
+
 func want() -> float:
-	return gone_for(int(_story().call("get_var", SENT, 0))) if on() else 0.0
+	if _story() == null:
+		return 0.0
+	var gone := gone_for(int(_story().call("get_var", SENT, 0)))
+	if on():
+		return gone
+	if gone <= 0.0 or str(_story().call("get_var", ROUTE, "")) != "heist":
+		return 0.0
+	var jobs := 0
+	for j: String in ["key", "hole", "lantern", "cake", "cello", "cloud"]:
+		jobs += int(bool(_story().call("has_flag", "heist_" + j)))
+	# (An evening tipped over the valley instead of poured across the sky: cloud_vat.gd.)
+	jobs += int(bool(_story().call("has_flag", "cloud_tipped")))
+	return gone * left_after(jobs, bool(_story().call("has_flag", "heist_end")))
 
 
 ## One more went up. Returns what she is worth to you now.
@@ -74,15 +102,10 @@ func tick() -> void:
 func _show(k: float) -> void:
 	shown = k
 	RenderingServer.global_shader_parameter_set(&"color_gone", k)
+	RenderingServer.global_shader_parameter_set(&"color_from", _from)
 	for m: StandardMaterial3D in _plain:
 		var own: Color = _plain[m][0]
-		var at: float = _plain[m][1]
-		if _plain[m][2]:
-			# Painted corner by corner (the trees on the ridges): no tint grays that, so it is let go.
-			m.vertex_color_use_as_albedo = k < at
-			m.albedo_color = own if k < at else RIDGE_GRAY
-		else:
-			m.albedo_color = own.lerp(gray_of(own), smoothstep(at, at + 0.08, k) * 0.94)
+		m.albedo_color = own.lerp(gray_of(own), smoothstep(k * FAR, k * FAR - SOFT, _plain[m][1]) * 0.94 if k > 0.0 else 0.0)
 
 
 static func gray_of(c: Color) -> Color:
@@ -101,22 +124,43 @@ func _find_plain() -> void:
 		elif g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
 			for i in (g as MeshInstance3D).mesh.get_surface_count():
 				mats.append((g as MeshInstance3D).get_active_material(i))
+				_hill((g as MeshInstance3D).mesh, i)
 		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null \
 				and (g as MultiMeshInstance3D).multimesh.mesh != null:
 			var mesh := (g as MultiMeshInstance3D).multimesh.mesh
 			for i in mesh.get_surface_count():
 				mats.append(mesh.surface_get_material(i))
+				_hill(mesh, i)
 		for m in mats:
 			var s := m as StandardMaterial3D
-			if s == null or _plain.has(s) or s.albedo_texture != null or s.emission_enabled \
+			if s == null or _plain.has(s) or s.vertex_color_use_as_albedo or s.albedo_texture != null or s.emission_enabled \
 					or s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
 			var p := g.global_position
-			_plain[s] = [s.albedo_color, 0.1 + 0.6 * fposmod(sin(p.x * 0.7 + p.z * 1.3) * 43.7, 1.0), s.vertex_color_use_as_albedo]
+			_plain[s] = [s.albedo_color, _from.distance_to(Vector2(p.x, p.z))]
+
+
+## Painted corner by corner (the trees on the ridges): no tint grays that, and they used to turn in one frame. The
+## same look from a shader that knows the gray.
+func _hill(mesh: Mesh, i: int) -> void:
+	var s := mesh.surface_get_material(i) as StandardMaterial3D
+	if s == null or not s.vertex_color_use_as_albedo or s.albedo_texture != null or s.emission_enabled \
+			or s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or s.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = HillShader
+	m.set_shader_parameter(&"tint", s.albedo_color)
+	m.set_shader_parameter(&"paint_srgb", s.vertex_color_is_srgb)
+	m.set_shader_parameter(&"rough", s.roughness)
+	m.set_shader_parameter(&"spec", s.metallic_specular)
+	m.next_pass = s.next_pass
+	_hills.append([mesh, i, s])
+	mesh.surface_set_material(i, m)
 
 
 func _exit_tree() -> void:
 	for m: StandardMaterial3D in _plain:
 		m.albedo_color = _plain[m][0]
-		m.vertex_color_use_as_albedo = _plain[m][2]
+	for h: Array in _hills:
+		(h[0] as Mesh).surface_set_material(h[1], h[2])
 	RenderingServer.global_shader_parameter_set(&"color_gone", 0.0)

@@ -881,3 +881,18 @@ func test_get_unstuck_closes_and_asks() -> void:
 	_menu.confirm()
 	assert_signal_emitted(_menu, "unstuck_requested")
 	assert_false(_menu.is_open())
+
+
+## Names go up to forty letters (2026-12-24): the ledger wraps one instead of growing off the screen.
+func test_the_longest_name_does_not_widen_the_ledger() -> void:
+	_menu.statement_provider = func() -> Array[String]:
+		return ["Account: " + "W".repeat(PlayerLook.MAX_NAME_LENGTH)] as Array[String]
+	_menu.open()
+	_menu.open_page(PauseMenu.Page.LEDGER)
+	await wait_process_frames(2)
+	for l: Node in _menu.find_children("*", "Label", true, false):
+		if (l as Label).text.begins_with("Account:"):
+			assert_lte((l as Label).size.x, 1000.0)
+			assert_gt((l as Label).get_line_count(), 1)
+			return
+	fail_test("no account line")

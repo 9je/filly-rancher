@@ -160,6 +160,9 @@ func _zed(at: Vector2, w: float) -> void:
 # --- shapes the card itself borrows ---------------------------------------------------------
 
 static func star(ci: CanvasItem, at: Vector2, r: float, fill: Color, edge: Color) -> void:
+	# A star just coming up has no size yet, and the engine can't fill a shape of none.
+	if r < 0.5:
+		return
 	var pts := PackedVector2Array()
 	for i in 10:
 		var a := -PI * 0.5 + PI * i / 5.0

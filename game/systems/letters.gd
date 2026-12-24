@@ -21,7 +21,7 @@ enum Id { WELCOME, RECEIPT_STOCK, RECEIPT_NAMED, QUOTA_REMINDER, COLLECTION_NOTI
 ## The longest name the creation screen's name box accepts, and therefore the longest one
 ## every template below has to render inside LINE_WIDTH. Mirrored by
 ## PlayerLook.MAX_NAME_LENGTH, which is where the name box reads it from.
-const MAX_NAME_LENGTH := 24
+const MAX_NAME_LENGTH := 40
 
 ## The widest a rendered line may be. The Depot panel and the toast both wrap at this, so a
 ## template that overflows is a template that gets cut off on somebody's screen.

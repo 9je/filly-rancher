@@ -73,16 +73,32 @@ func test_the_dealer_stands_on_seventeen_and_draws_below_it() -> void:
 				"the dealer never stopped below seventeen")
 
 
-func test_the_house_strategy_card_is_what_the_player_actually_plays() -> void:
+func test_the_house_card_plays_what_the_placard_says() -> void:
+	const HIT := 0
+	const STAND := 1
+	const DOUBLE := 2
+	assert_eq(BlackjackScript.card_action([4, 5], 9), DOUBLE, "eleven, whatever he shows")
+	assert_eq(BlackjackScript.card_action([3, 5], 0), DOUBLE, "ten, whatever he shows")
+	assert_eq(BlackjackScript.card_action([1, 2, 5], 3), HIT, "three cards cannot double")
+	assert_eq(BlackjackScript.card_action([9, 1], 5), STAND, "twelve against a six")
+	assert_eq(BlackjackScript.card_action([9, 1], 6), HIT, "twelve against a seven")
+	assert_eq(BlackjackScript.card_action([9, 5], 0), HIT, "sixteen against an ace")
+	assert_eq(BlackjackScript.card_action([9, 6], 9), STAND, "seventeen")
+	assert_eq(BlackjackScript.card_action([0, 0], 9), HIT, "two aces are twelve, never split")
+
+
+## HER BLACKJACK ALWAYS PAYS (owner 2026-12-24), the dealer's own included; his alone still wins.
+func test_her_blackjack_pays_even_against_the_dealers() -> void:
+	var both := 0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5678
-	for i in 2000:
+	rng.seed = 21
+	for i in 5000:
 		var hand: Dictionary = BlackjackScript.play_hand(rng)
-		var player: Array = hand["player"]
-		var total: int = BlackjackScript.hand_total(player)
-		if total <= 21 and player.size() > 2:
-			assert_gte(total, BlackjackScript.STRATEGY_DRAWS_BELOW,
-				"the card says draw below seventeen and stand on it")
+		if not BlackjackScript.is_blackjack(hand["player"]):
+			continue
+		assert_eq(int(hand["won"]), 250, "three to two")
+		both += int(BlackjackScript.is_blackjack(hand["dealer"]))
+	assert_gt(both, 0, "the sample must hold a pair of blackjacks")
 
 
 func test_the_same_seed_deals_the_same_hand() -> void:
@@ -106,9 +122,8 @@ func test_the_placard_publishes_the_edge_this_code_actually_deals() -> void:
 
 
 func test_the_published_edge_is_a_sane_number_for_this_strategy() -> void:
-	assert_between(BlackjackScript.PUBLISHED_EDGE, 0.01, 0.10,
-		"a player mimicking the dealer gives up a few points; far outside that band means "
-			+ "the dealing or the settling is wrong, not that the game is unusual")
+	assert_between(BlackjackScript.PUBLISHED_EDGE, 0.005, 0.015,
+		"the card returns about 99 of every 100, and never more than she stakes")
 
 
 func test_the_measurement_is_stable_across_seeds() -> void:

@@ -2,6 +2,13 @@ extends CanvasLayer
 ## THE UPDATE PROMPT ON THE TITLE (systems/updater.gd). A paper card: what is new, how big, and
 ## two buttons. Update downloads the patch with a bar, then restarts into it; Later closes the
 ## card. A new full version (another base) offers the installer instead of a patch.
+##
+## THE RESTART IS DONE HERE, NOT BY THE UPDATER (owner 2026-12-23, Windows: "it didn't restart it
+## just opened a new one on top of it"). The updater's restart() starts the new copy while the
+## old one shuts down, so an old one that hangs stays open under it; and its code comes from the
+## installed base, which a patch cannot change. Here the new copy starts first, the old window
+## gets out of the way, and once the new copy has stayed up the old process is ended outright
+## (nothing is unsaved on the title). If the new copy does not stay up, the old game comes back.
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 
@@ -13,6 +20,11 @@ var _bar: ProgressBar
 var _row: HBoxContainer
 var _go: Button
 var _later: Button
+## The update is in; the button restarts instead of downloading.
+var _ready_to_restart := false
+## How long the new copy must stay up before the old one ends: past its engine start and the
+## patch's mount (a copy that dies on the way up took over 1.5 s to do it).
+var watch_seconds := 6.0
 
 
 static func show_for(parent: Node, updater: Node, info: Dictionary) -> CanvasLayer:
@@ -110,6 +122,10 @@ func _on_go() -> void:
 		_updater.call(&"open_installer")
 		queue_free()
 		return
+	if _ready_to_restart:
+		_row.visible = false
+		_restart()
+		return
 	_row.visible = false
 	_bar.visible = true
 	_bar.value = 0.0
@@ -126,9 +142,75 @@ func _on_finished(ok: bool, message: String) -> void:
 		_bar.value = 1.0
 		_sub.text = "All set. Restarting..."
 		await get_tree().create_timer(0.8).timeout
-		_updater.call(&"restart")
+		_ready_to_restart = true
+		_restart()
 		return
 	_bar.visible = false
 	_sub.text = message
 	_row.visible = true
 	_go.text = "Try again"
+
+
+func _restart() -> void:
+	var pid := _start_copy(restart_args(OS.get_cmdline_args(), OS.get_cmdline_user_args()))
+	if pid > 0:
+		_step_aside(true)
+		var left := watch_seconds
+		while left > 0.0 and _is_up(pid):
+			await get_tree().create_timer(0.25).timeout
+			left -= 0.25
+		# Closed by the player already (a clean exit): she does not want the old one back.
+		if _is_up(pid) or _closed_cleanly(pid):
+			print("UPDATE_CARD new copy %d started, ending this one" % pid)
+			_end_this_copy()
+			return
+		_step_aside(false)
+	print("UPDATE_CARD the new copy did not stay up (pid %d)" % pid)
+	_bar.visible = false
+	_sub.text = "The update is in. Close the game and open it again to play it."
+	_go.text = "Restart"
+	_row.visible = true
+	_go.grab_focus()
+
+
+## The arguments this copy was started with, the game's own after "--" (updater.gd restart()).
+static func restart_args(engine: PackedStringArray, user: PackedStringArray) -> PackedStringArray:
+	var args := engine.duplicate()
+	if not user.is_empty():
+		args.append("--")
+		args.append_array(user)
+	return args
+
+
+func _start_copy(args: PackedStringArray) -> int:
+	return OS.create_instance(args)
+
+
+func _is_up(pid: int) -> bool:
+	return OS.is_process_running(pid)
+
+
+func _closed_cleanly(pid: int) -> bool:
+	return OS.get_process_exit_code(pid) == 0
+
+
+var _mode_before := DisplayServer.WINDOW_MODE_WINDOWED
+var _was_muted := false
+
+
+## The main window cannot be hidden, so it is minimized; its sound goes too.
+func _step_aside(aside: bool) -> void:
+	if aside:
+		_mode_before = DisplayServer.window_get_mode()
+		_was_muted = AudioServer.is_bus_mute(0)
+		AudioServer.set_bus_mute(0, true)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
+	else:
+		AudioServer.set_bus_mute(0, _was_muted)
+		DisplayServer.window_set_mode(_mode_before)
+
+
+func _end_this_copy() -> void:
+	OS.kill(OS.get_process_id())
+	# Only reached if the system refused.
+	get_tree().quit()

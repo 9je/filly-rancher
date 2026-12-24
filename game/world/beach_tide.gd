@@ -346,7 +346,8 @@ func _move_buoy(delta: float, _d: float) -> void:
 		_bell.rotation.z = 0.7 * _swing * sin(t * 7.4) - 0.5 * _tilt
 
 
-## Each: n, wings, home on the ground (a Vector2), state, t.
+## Each (world/gull.gd): n, its seat on the ground (a Vector2), and how it goes round.
+const GullScript := preload("res://world/gull.gd")
 var gulls: Array[Dictionary] = []
 ## Where the story has laid something down: they stand about it (Vector2s).
 var drawn_to: Array[Vector2] = []
@@ -355,19 +356,26 @@ const GULLS := 9
 
 func _lay_gulls() -> void:
 	for i in GULLS:
-		var n := GameProps.make(&"bch_gull")
+		var n: Node3D = GullScript.new()
 		(beach.get("root") as Node3D).add_child(n)
-		n.scale = Vector3.ONE * 1.15
-		gulls.append({"n": n, "l": n.find_child("WingL", true, false), "r": n.find_child("WingR", true, false),
-			"up": 1.0, "fly": true, "seat": Vector2.ZERO, "ph": i * 1.7, "peck": 0.0})
+		n.call("setup", func(x: float, z: float) -> float:
+			var l: Vector3 = beach.call("local", Vector3(x, 0, z))
+			return (beach.get("o") as Vector3).y + maxf(float(beach.call("h", l.x, l.z)), level), snd, 1.05 + 0.03 * (i % 4))
+		var s := _seat(i)
+		n.global_position = _over(s + Vector2(6.0, 0.0), 7.0 + i % 4)
+		n.call("start", n.global_position, i * 1.7)
+		gulls.append({"n": n, "seat": s, "r": 8.0 + 2.2 * (i % 4), "high": 5.0 + 1.3 * (i % 4), "cry": 2.0 + 3.1 * i})
 
 
+## This high over the sea's own zero.
+func _over(at: Vector2, up: float) -> Vector3:
+	return beach.call("place", Vector3(at.x, up, at.y))
+
+
+## Up they go, one after another.
 func _gulls_up() -> void:
-	for g in gulls:
-		if not bool(g.fly):
-			g.fly = true
-			if randf() < 0.6:
-				snd("gull_%d" % (1 + randi() % 3), (g.n as Node3D).global_position, 0.0)
+	for i in gulls.size():
+		gulls[i]["off"] = 0.15 + 0.22 * i + randf() * 0.2
 
 
 func _seat(i: int) -> Vector2:
@@ -378,48 +386,41 @@ func _seat(i: int) -> Vector2:
 
 
 func _move_gulls(delta: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001
 	var her: Vector2 = beach.call("here")
 	var down := is_out() and not turning() and wall_h <= 0.0
 	for i in gulls.size():
 		var g := gulls[i]
 		var n: Node3D = g.n
 		var seat := _seat(i)
-		if bool(g.fly):
-			if down and clock > OUT + 1.0 + i * 0.7 and seat.distance_to(her) > 6.0:
-				g.fly = false
+		n.set("ears", player.global_position)
+		g.cry = float(g.cry) - delta
+		if bool(n.call("is_down")):
+			var s: Vector2 = g.seat
+			var why := s.distance_to(her) < 3.8 or s.distance_to(seat) > 9.0
+			if g.has("off"):
+				g.off = float(g.off) - delta
+			if why or not down and float(g.get("off", 0.0)) <= 0.0:
+				g.erase("off")
+				n.call("up")
+				if randf() < 0.45:
+					n.call("call_out", "gull_%d" % (1 + randi() % 6), -4.0)
+		elif int(n.get("state")) == GullScript.FLY:
+			# In the air: round over whatever lies there, or over the shallows.
+			var c := Vector2(0.0, clampf(edge_z_soft() - 12.0, 52.0, 130.0)) if not is_out() else seat
+			g.c = (g.get("c", c) as Vector2).lerp(c, clampf(delta * 0.5, 0.0, 1.0))
+			var mid: Vector2 = g.c
+			var l: Vector3 = beach.call("local", n.global_position)
+			var at := Vector2(l.x, l.z)
+			if down and clock > OUT + 1.0 + i * 0.7 and seat.distance_to(her) > 7.0 and at.distance_to(seat) < 13.0 and at.distance_to(seat) > 4.0:
 				g.seat = seat
-		elif not down or (g.seat as Vector2).distance_to(her) < 3.4 or (g.seat as Vector2).distance_to(seat) > 9.0:
-			g.fly = true
-			g.up = maxf(float(g.up), 0.02)
-			if randf() < 0.4:
-				snd("gull_%d" % (1 + randi() % 3), n.global_position, -4.0)
-		g.up = move_toward(float(g.up), 1.0 if bool(g.fly) else 0.0, delta * (0.55 if bool(g.fly) else 0.4))
-		var k := smoothstep(0.0, 1.0, float(g.up))
-		var ph: float = g.ph
-		# In the air: a slow wheel over whatever lies there, or over the shallows.
-		var c := Vector2(0.0, clampf(edge_z_soft() - 12.0, 52.0, 130.0)) if not is_out() else seat
-		g.c = (g.get("c", c) as Vector2).lerp(c, clampf(delta * 0.5, 0.0, 1.0))
-		var r := 8.0 + 2.2 * (i % 4)
-		var w := t * (0.42 + 0.03 * (i % 3)) + ph
-		var air := Vector3((g.c as Vector2).x + cos(w) * r, 6.0 + 1.3 * (i % 4) + sin(t * 0.7 + ph), (g.c as Vector2).y + sin(w) * r)
-		var s: Vector2 = g.seat
-		var ground := Vector3(s.x, float(beach.call("h", s.x, s.y)), s.y)
-		var was := n.position
-		n.position = ground.lerp(air, k) if float(g.up) < 0.999 else was.lerp(air, clampf(delta * 3.0, 0.0, 1.0))
-		var d := n.position - was
-		if k > 0.02 and Vector2(d.x, d.z).length() > 0.002:
-			n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.z), clampf(delta * 5.0, 0.0, 1.0))
-		var glide := smoothstep(-0.3, 0.6, sin(t * 0.8 + ph * 2.0)) if k > 0.95 else 0.0
-		var flap := sin(t * 13.0 + ph) * 0.75 * (1.0 - glide) + 0.12 * glide
-		var spread := smoothstep(0.0, 0.10, k)
-		(g.l as Node3D).rotation.z = lerpf(-1.25, flap, spread)
-		(g.r as Node3D).rotation.z = lerpf(1.25, -flap, spread)
-		(g.l as Node3D).scale.x = lerpf(0.42, 1.0, spread)
-		(g.r as Node3D).scale.x = lerpf(0.42, 1.0, spread)
-		n.rotation.z = -0.25 * k * (1.0 if k > 0.9 else 0.0)
-		# On its feet: a peck, a look round.
-		n.rotation.x = 0.55 * maxf(0.0, sin(t * 2.1 + ph * 3.0) - 0.75) * 4.0 * (1.0 - spread)
+				n.call("land", beach.call("at", seat.x, seat.y))
+			else:
+				n.call("wheel", _over(mid, float(g.high)), float(g.r) if not down else 7.0, 6.0 + 0.3 * (i % 3))
+			# One now and then, never all of them.
+			if float(g.cry) <= 0.0:
+				g.cry = randf_range(14.0, 34.0)
+				n.call("call_out", "gull_%d" % (1 + randi() % 6), -7.0)
+		n.call("step", delta)
 
 
 var _edge := 60.0

@@ -6,7 +6,7 @@
 script = ExtResource("1_shop")
 id = &"lure_post"
 display_name = "Lure Post"
-description = "Drifters gather around it at night. Catching gets easy."
+description = "Ponies gather around it at night. Catching gets easy."
 cost = 575
 kind = 0
 gear_id = &"lure_post"

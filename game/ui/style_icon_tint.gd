@@ -21,6 +21,9 @@ const MANE_HUE_OUT := 0.11
 const SAT_FLOOR := 0.28
 
 static var _cache := {}
+## "slot|picture" -> the key it shows now. ONE COLOURING PER CARD IS KEPT (owner, 2026-12-24: 14 GB of video
+## memory, then crashes). Every shade a drag passed over kept its own set of cards for good.
+static var _now := {}
 
 
 ## The baked cards' pixels, read back once each.
@@ -44,6 +47,11 @@ static func tinted(source: Texture2D, coat: Color, mane: Color, slot := "") -> T
 	if source == null:
 		return null
 	var key := "%s|%s|%s" % [source.resource_path, coat.to_html(false), mane.to_html(false)]
+	if slot != "":
+		var at := "%s|%s" % [slot, source.resource_path]
+		if _now.get(at, key) != key:
+			_cache.erase(_now[at])
+		_now[at] = key
 	if _cache.has(key):
 		_call_off("%s|%s" % [slot, source.resource_path], key)
 		return _cache[key]

@@ -1,28 +1,90 @@
 class_name FluttershyHi
 extends RefCounted
-## FLUTTERSHY, "UM... HI." (docs/encounter_roster.json, the payoff of Past the Animal Guard).
-## The first scene built from ENCOUNTER BLOCKS (encounters/staging.gd) rather than by hand: the
-## cameras are the blocks', the scene adds only her own gag. A hedge between you; her mane
-## peeks over it; she rises just far enough to whisper "Um... hi."; she ducks straight back
-## down; then peeks out again with the smallest smile, and steps round it.
-## Show reference: Fluttershy hiding behind her mane / bushes (S1 "The Ticket Master", "Dragonshy").
-## Take 5 (owner, take 4: tail in the floor, hair whipping, a pivoting turn, "can be more
-## epic"): a wider hedge and a shallower hide, a slower duck, a flock of birds bursting out of
-## the hedge as she ducks, and she walks out on one smooth
-## curve with butterflies about her: her animals are her power.
-## Take 6 redo (owner: "feels short and weird, she says um hi in the bush, it feels like it's
-## missing more"): the find, as the roster has it, "animals stand between you and her". The
-## birds she hid with settle back on the hedge, guarding her; she apologises for scaring YOU;
-## she comes round, warm now, and offers her bunnies; and every bird on the hedge turns its
-## head to stare at you.
+## FLUTTERSHY, "UM... HI." The morning after you found her in the deep Everfree with every animal in
+## the valley (world/everfree_story.gd _find_her: "I'll be at my trees tomorrow. If it's quiet.").
+## Rewritten 2026-12-24 (owner: "needs a lot of improvement"): it was the scene from before that story,
+## a stranger's apology and long shots of a hedge. Now it follows on, about 28 s:
+##   1. A hedge, far too full: ears, combs, a pig's behind, every one with its card on, all holding still.
+##   2. Up comes her face in the middle of them, a bird on her head. "Um... hi." They all look at her.
+##   3. She looks past you for the cart, one way, then the other; the whole hedge looks with her.
+##   4. What they see: you, by yourself.
+##   5. Out she comes, and the hedge after her in single file, on tiptoe. It was mostly animals.
+##   6. Close and still: "Would you like to meet my bunnies? They're very friendly."
+##   7. A cart's bell, far off. Every one of them, and she, is flat on the ground.
+##   8. One ear comes up. "I counted. Three are still out." Which is her game (char_games/fluttershy.gd).
+## HER FACE: her rig has no flexes (express() does nothing on her), so she acts with her head
+## (visits/face_dials.gd), the size of her pupils, and two drawn brows, worried ones here.
+## Show reference: Fluttershy behind her mane and in bushes (S1 "The Ticket Master", "Dragonshy").
 
 const GameProps := preload("res://world/game_props.gd")
-const FlyPath := preload("res://encounters/flight_path.gd")
 const Critters := preload("res://encounters/critters.gd")
+const FD := preload("res://encounters/visits/face_dials.gd")
+
+const Z := Vector3.ZERO
+## Her head, in Euler degrees on the bone: x nods it down, z tilts it.
+const HIDING := {"DEF_Head": [Vector3(10, 0, 5), Z]}
+const PEEKING := {"DEF_Head": [Vector3(4, 0, 7), Z]}
+const OOPS := {"DEF_Head": [Vector3(12, 0, -5), Z], "DEF_Neck2": [Vector3(5, 0, 0), Z]}
+const LOOKING := {"DEF_Head": [Vector3(-5, 0, 0), Z]}
+const SWEET := {"DEF_Head": [Vector3(-3, 0, 13), Z]}
+const FLAT := {"DEF_Head": [Vector3(10, 0, 4), Z]}
+const LISTENING := {"DEF_Head": [Vector3(-4, 0, 9), Z]}
+const BROW := Color(0.60, 0.36, 0.30)
+
+## THE HEDGE, FULL. [what, along the hedge toward the camera side, how much of it is out of the
+## top (0 ears only, 1 down to its chest), size, color]
+const COCOA := Color(0.72, 0.46, 0.26)
+const SLATE := Color(0.5, 0.52, 0.62)
+const CREAM := Color(0.95, 0.86, 0.7)
+const WHITE := Color(0.95, 0.95, 0.97)
+const HIDERS := [
+	[&"bunny", 0.66, 1.0, 1.45, SLATE],
+	[&"bunny", -0.68, 0.85, 1.35, COCOA],
+	[&"hen", -1.12, 0.75, 1.45, Color(0.97, 0.95, 0.9)],
+	[&"bunny", 1.08, 0.0, 1.5, WHITE],
+	[&"bunny", -1.5, 0.1, 1.5, CREAM],
+	[&"hen", 1.62, 0.5, 1.4, Color(0.62, 0.36, 0.2)],
+]
+## Its heads of leaves (the model's `lumps`): center x, y, radius; each is 0.9 as high.
+const CLUMPS := [[-1.02, 0.5, 0.65], [0.0, 0.62, 0.77], [1.02, 0.5, 0.65], [-0.52, 1.0, 0.49], [0.55, 1.03, 0.51]]
+## She comes up this far over a standing pony's height, so that her mouth clears the leaves.
+const PEEK := 0.2
 
 
-## Her lower lashes stick straight out under her eyes like whiskers (owner, take 4: "her
+## (_trim_lashes.) Her lower lashes stick straight out under her eyes like whiskers (owner, take 4: "her
 ## eyelashes are weird"): the lash surface, lash-coloured, drops everything below her eye line.
+## The lower set is the bottom two fifths of the lash mesh.
+const LASH_CUT := 0.42
+static var _uppers := {}
+
+
+## The lash mesh without its lower set.
+static func _upper_lashes(mesh: Mesh) -> Mesh:
+	if mesh.has_meta(&"uppers") or not mesh is ArrayMesh:
+		return mesh
+	if _uppers.has(mesh):
+		return _uppers[mesh]
+	var out := ArrayMesh.new()
+	var bb := mesh.get_aabb()
+	var cut := bb.position.y + bb.size.y * LASH_CUT
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for t in range(0, ix.size(), 3):
+			if (at[ix[t]].y + at[ix[t + 1]].y + at[ix[t + 2]].y) / 3.0 > cut:
+				kept.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		arrays[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			(mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.surface_set_material(i, mesh.surface_get_material(i))
+	out.set_meta(&"uppers", true)
+	_uppers[mesh] = out
+	return out
+
+
+## Her lower lashes off (used by world/everfree_story.gd, the bunny pyramid and her game too).
 static func _trim_lashes(actor: Node3D) -> void:
 	var sk := actor.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var ys: Array[float] = []
@@ -55,271 +117,397 @@ void fragment() { if (my < cut_y) { discard; } ALBEDO = lash; }
 				var m := ShaderMaterial.new()
 				m.shader = sh
 				m.set_shader_parameter(&"lash", ToonStyler.LASH_COLOR)
-				# Model space is the skeleton's here (the rig is not offset under its mesh).
-				# The lower set is the bottom of the lash mesh: cut a fifth of the way up it (the
-				# eye bones sit higher than the eye on this rig: f22).
-				var bb := mi.get_aabb()
-				m.set_shader_parameter(&"cut_y", bb.position.y + bb.size.y * 0.2 if "lash" in String(mi.name).to_lower() else eye_y - 0.01)
+				# (By the model's own shape, not by where the lash is now: the shader sees her head
+				# already turned, so a nod brought scraps of the lower set back on her cheeks.)
+				if "lash" in String(mi.name).to_lower():
+					mi.mesh = _upper_lashes(mi.mesh)
+				m.set_shader_parameter(&"cut_y", -1000.0 if "lash" in String(mi.name).to_lower() else eye_y - 0.01)
 				mi.set_surface_override_material(i, m)
 
 
+## The top of the hedge at `x` along it.
+static func _top(x: float) -> float:
+	var best := 0.0
+	for c: Array in CLUMPS:
+		var r := float(c[2])
+		var dx := (x - float(c[0])) / r
+		if absf(dx) < 1.0:
+			best = maxf(best, float(c[1]) + r * 0.9 * sqrt(1.0 - dx * dx))
+	return best
+
+
+## The card everypony, and everybunny, in the valley wears.
+static func _tag(on: Node3D, at: Vector3, size: float, yaw := PI) -> void:
+	var t := GameProps.make(&"house_tag")
+	on.add_child(t)
+	t.name = "Tag"
+	t.scale = Vector3.ONE * size
+	t.position = at
+	t.rotation = Vector3(0.14, yaw, 0.06)
+
+
+static func _critter(what: StringName, color: Color, size: float) -> Node3D:
+	var n: Node3D
+	match what:
+		&"hen":
+			n = Critters.chicken(color)
+			_tag(n, Vector3(0, 0.31, -0.2), 0.28)
+		&"pig":
+			n = GameProps.make(&"aj_pig")
+			# All there is to see of him is his behind, so that is where they put it.
+			_tag(n, Vector3(0, 0.36, 0.5), 0.36, 0.0)
+		_:
+			n = Critters._model(Critters.BUNNY, "Bunny", &"bunny", {"fur": color})
+			_tag(n, Vector3(0, 0.2, -0.17), 0.3)
+	n.set_meta(&"size", size)
+	n.scale = Vector3.ONE * size
+	return n
+
+
+static func _face_way(n: Node3D, d: Vector3) -> void:
+	n.rotation.y = atan2(-d.x, -d.z)
+
+
+## All of them turn to the yaw `to` gives for each, at the same moment.
+static func _all_turn(them: Array[Node3D], to: Callable, secs: float) -> void:
+	for n in them:
+		if not is_instance_valid(n):
+			continue
+		var y0 := n.rotation.y
+		var by := wrapf(float(to.call(n)) - y0, -PI, PI)
+		n.create_tween().tween_property(n, "rotation:y", y0 + by, secs).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Flat: belly to the grass, ears down its back.
+static func _drop(n: Node3D) -> void:
+	var s: float = n.get_meta(&"size", 1.0)
+	n.create_tween().tween_property(n, "scale", Vector3(s * 1.14, s * 0.42, s * 1.14), 0.08)
+	for e: String in ["EarL", "EarR"]:
+		var ear := n.get_node_or_null(e) as Node3D
+		if ear != null:
+			ear.create_tween().tween_property(ear, "rotation:x", 1.35, 0.08)
+
+
+## Two brows, the inner ends up. (face_dials.gd draws them for THE STARE, inner ends down: each
+## takes the other's slant.)
+static func _worried_brows(body: Node) -> Node3D:
+	var at: Node3D = FD.brows(body, BROW)
+	if at != null and at.get_child_count() == 2:
+		var a := at.get_child(0) as Node3D
+		var b := at.get_child(1) as Node3D
+		var t := a.basis
+		a.basis = b.basis
+		b.basis = t
+		for k: Node3D in [a, b]:
+			k.scale = Vector3(1.0, 0.8, 1.0)
+	return at
+
+
+static func _snd(world: Node, path: String, db: float, pitch := 1.0) -> void:
+	var file := "res://assets/audio/" + path
+	if not ResourceLoader.exists(file):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = load(file)
+	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
+	p.volume_db = db
+	p.pitch_scale = pitch
+	world.add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
 static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) -> void:
-	# Cameras on her open side: her mane falls over the other side of her face (take 5 saw
-	# only mane), so the line's camera side is the one to her left as she faces you.
+	# Cameras on her open side: her mane falls over the other side of her face.
 	var yd := Vector3(you_dir.x, 0, you_dir.z).normalized()
-	var st := Staging.make(ranch, player, &"fluttershy", spot, you_dir, 4.2, Vector3(yd.z, 0, -yd.x))
+	var st := Staging.make(ranch, player, &"fluttershy", spot, you_dir, 5.0, Vector3(yd.z, 0, -yd.x))
 	var fl := st.actor
 	var world := st.world
-	var fx: Array = []
-	# The hedge: between you, just in front of her, so from your side it hides all of her
-	# but the top of her mane while she crouches.
-	# Take 9: 0.2 m nearer her and shallower (below), so there is room between it and you for
-	# her to stand with her tail clear of it.
-	var hedge_at := st.on_ground(st.at + st.to_you * 0.55)
-	# A real bush in leaf (show_hedge in build_game_props.py), its foot below the ground so it
-	# stands in a slope. 0.95 m deep (take 8: "her tail still clips the bush while she stands in
-	# front of it"): its face toward you is 1.1 m out from her mark.
+	var u := st.to_you
+	var c := st.cam_side
+	var up := Vector3.UP
+	var fx: Array[Node] = []
+	_trim_lashes(fl)
+	var fd: Node = FD.attach(fl.body)
+	var brows := _worried_brows(fl.body)
+	var worry := func(on: bool) -> void:
+		if brows != null:
+			brows.visible = on
+	fl.acting.talk_size = 0.35
+	var you_yaw := atan2(-u.x, -u.z)
+
+	# THE HEDGE, just in front of her: from your side it hides all of her when she lies down.
 	var hedge := GameProps.make(&"show_hedge")
 	hedge.name = "Hedge"
 	world.add_child(hedge)
+	fx.append(hedge)
+	var hedge_at := st.on_ground(st.at + u * 0.55)
 	hedge.global_position = hedge_at
-	hedge.rotation.y = atan2(-st.to_you.x, -st.to_you.z)
-	# Its heads of leaves (the model's `lumps`: center x, y, radius out to the leaf tips, center z; each is
-	# 0.9 as high and 0.7 as deep as it is wide), for the birds' feet and the clearance check.
-	var clumps := [[-1.02, 0.5, 0.65, 0.0], [0.0, 0.62, 0.77, 0.0], [1.02, 0.5, 0.65, 0.0],
-		[-0.52, 1.0, 0.49, 0.0], [0.55, 1.03, 0.51, 0.0], [-1.35, 0.12, 0.48, 0.07],
-		[-0.5, 0.1, 0.55, 0.17], [0.5, 0.1, 0.55, 0.17], [1.35, 0.12, 0.48, 0.07]]
-	_trim_lashes(fl)
-	# Crouched down behind it: how far she sinks to hide (the hedge hides her legs below).
-	# Shallower than take 4's -0.75, which put her mane and tail through the floor.
-	const HIDE := -0.5
-	const PEEK := 0.05
-	# The second peek comes up further, so her smile clears the hedge (r5: it hid her mouth).
-	const PEEK2 := 0.19
-	fl.body.position.y = HIDE
-	fl.express(&"shy", 0.0)
-	fl.acting.talk_size = 0.35
-	var rustle := func(amount: float) -> void:
-		var tw := hedge.create_tween()
-		var s0 := hedge.scale
-		tw.tween_property(hedge, "scale", s0 * Vector3(1.0 + amount, 1.0 - amount * 0.6, 1.0 + amount), 0.08)
-		tw.tween_property(hedge, "scale", s0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var rise := func(to_y: float, secs: float) -> void:
-		fl.create_tween().tween_property(fl.body, "position:y", to_y, secs) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	# Her face once she peeks (measured at the peek height, not crouched).
+	hedge.rotation.y = you_yaw
+	var in_hedge := func(x: float, y: float, z: float) -> Vector3:
+		return hedge_at + c * x + u * z + up * y
+
+	# WHO IS IN IT.
+	var line: Array[Node3D] = []
+	for h: Array in HIDERS:
+		var n := _critter(h[0], h[4], float(h[3]))
+		world.add_child(n)
+		fx.append(n)
+		line.append(n)
+		# Down to its chest, or no more of it than the ears.
+		var shown := lerpf(0.42, 0.17, float(h[2]))
+		n.global_position = in_hedge.call(float(h[1]), _top(float(h[1])) - shown * float(h[3]), -0.1)
+		n.rotation.y = you_yaw
+	# Angel does not hide. He sits on top of it.
+	var angel: Node3D = (load("res://encounters/visits/fluttershy_bunnies.gd") as GDScript).call("_angel")
+	world.add_child(angel)
+	fx.append(angel)
+	angel.set_meta(&"size", 1.5)
+	angel.scale = Vector3.ONE * 1.5
+	_tag(angel, Vector3(0, 0.2, -0.17), 0.3)
+	angel.global_position = in_hedge.call(-1.9, _top(-1.6) + 0.02, 0.05)
+	angel.rotation.y = you_yaw
+	# A pig, in as far as he will go.
+	var pig := _critter(&"pig", Color.WHITE, 1.55)
+	world.add_child(pig)
+	fx.append(pig)
+	pig.global_position = st.on_ground(in_hedge.call(1.72, 0.0, -0.12))
+	_face_way(pig, -c)
+	var birds: Array[Node3D] = []
+	for col: Color in [Color(0.98, 0.82, 0.25), Color(0.35, 0.62, 0.95)]:
+		var n := Critters.bird(col)
+		world.add_child(n)
+		fx.append(n)
+		birds.append(n)
+		n.set_meta(&"size", 1.8)
+		n.scale = Vector3.ONE * 1.8
+		n.rotation.y = you_yaw
+	# (The brown hen has found somewhere better.)
+	line[5].global_position = pig.global_position + up * 0.77 * 1.55 - c * 0.05
+	# One rides the pig, the other her: it is on her head when she comes up.
+	birds[0].global_position = pig.global_position + up * 0.79 * 1.55 + c * 0.48
+	var on_her := BoneAttachment3D.new()
+	var sk := fl.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	on_her.bone_name = "DEF_Head"
+	sk.add_child(on_her)
+	var all: Array[Node3D] = []
+	all.append_array(line)
+	all.append(angel)
+
+	# Her face where she peeks, for the cameras.
+	fl.clip(&"idle", 0.0)
+	fl.anim.advance(0.0)
 	fl.body.position.y = PEEK
-	# Wide of her eye-line (55 and 45 degrees), so you stay out of the frame's edge.
-	# Her rig family is bigger than Derpy's and Maud's (eyes 0.38 m apart in the raw rig):
-	# the close-ups stand further back than the blocks' defaults.
-	var peek_close := st.close(4.6, "fluttershy/1", "Um... hi.", 1.9, 40.0, 3.9, 34.0)
-	fl.body.position.y = PEEK2
-	# The other side of her eye-line from the first, so it is not the same frame again (r5).
-	var again_close := st.close(5.0, "fluttershy/2", "Oh! I'm sorry, I didn't mean to scare you.", 1.2, 12.0, 3.3, 30.0)
-	fl.body.position.y = HIDE
+	var face := fl.face_point()
+	birds[1].global_position = face + up * 0.56 - u * 0.16
+	birds[1].reparent(on_her, true)
+	fl.body.position.y = 0.0
+	fl.clip(&"lie", 0.0)
+	fd.call("pose", HIDING, 0.0)
+	birds[1].visible = false
+
+	# THE WAY OUT: behind the hedge, round its far end, and up to you. All of it on the ground.
+	var way := Curve3D.new()
+	way.bake_interval = 0.1
+	var mark := st.at + u * 2.2 - c * 0.3
+	for p: Array in [[hedge_at + c * 0.9 - u * 0.95, -c * 0.7], [hedge_at - c * 2.0 - u * 0.95, -c * 0.7],
+			[hedge_at - c * 2.6 + u * 0.2, u * 0.6], [hedge_at - c * 1.7 + u * 1.45, (c + u * 0.3).normalized() * 0.7],
+			[mark, (c + u * 0.25).normalized() * 0.6]]:
+		way.add_point(p[0], -(p[1] as Vector3), p[1])
+	var whole := way.get_baked_length()
+	var put := func(n: Node3D, s: float, lift: float) -> void:
+		var p := way.sample_baked(clampf(s, 0.0, whole))
+		var q := way.sample_baked(clampf(s + 0.15, 0.0, whole))
+		n.global_position = st.on_ground(p) + up * lift
+		if (q - p).length() > 0.02:
+			_face_way(n, q - p)
+
 	var shots := [
-		# 1. The place: a hedge, a little too pink on top. You, waiting.
-		# (From behind you, not side-on: side-on the hedge is end-on and hides nothing.)
-		# (Wide of your shoulder: r5 had your mane across a third of the frame.)
-		{"from": st.talk + st.to_you * 1.2 + st.cam_side * 3.4 + Vector3(0, 1.7, 0),
-			"to": st.talk + st.to_you * 1.5 + st.cam_side * 3.1 + Vector3(0, 1.6, 0),
-			"look": hedge_at + Vector3(0, 0.75, 0), "time": 3.2, "fov": 36.0, "ease": "linear"},
-		# 2. Insert on the hedge top: the pink tuft quivers, then her eyes come up over it.
-		st.insert(2.6, hedge_at + Vector3(0, 1.0, 0), 1.6, 0.35, 32.0),
-		# 3. Close: she has risen just enough. A beat. "Um... hi." Then gone: straight back down.
-		peek_close,
-		# 4. The hedge again, from your shoulder. One by one her birds come back and settle on
-		# top of it, between you and her: the animal guard.
-		st.ots(4.0),
-		# 5. Close, tighter: she peeks up again. "Oh! I'm sorry, I didn't mean to scare you."
-		again_close,
-		# 6. She steps round the hedge to you, warm now: "Would you like to meet my bunnies?
-		# They're very friendly."
-		st.two_shot(8.8),
-		# 7. The hedge top: every bird on it turns its head to you at once. Friendly.
-		st.insert(2.6, hedge_at + Vector3(0, 1.3, 0), 2.3, 0.15, 36.0),
+		# 1. The hedge. Nobody here.
+		{"from": st._cam(st.at + u * 5.6 + c * 1.5 + up * 1.6), "to": st._cam(st.at + u * 5.1 + c * 1.3 + up * 1.55),
+			"look": hedge_at + c * 0.35 + up * 0.92, "time": 3.0, "fov": 42.0, "ease": "linear",
+			"call": func() -> void:
+				# One ear is not as good at this as the others.
+				var ear := line[3].get_node_or_null(^"EarL") as Node3D
+				if ear != null:
+					var tw := ear.create_tween()
+					tw.tween_interval(1.1)
+					tw.tween_property(ear, "rotation:x", 0.7, 0.09)
+					tw.tween_property(ear, "rotation:x", 0.0, 0.16)
+				var tail := pig.get_node_or_null(^"Tail") as Node3D
+				if tail != null:
+					var t2 := tail.create_tween()
+					t2.tween_interval(1.8)
+					for k in 3:
+						t2.tween_property(tail, "rotation:z", 0.5, 0.07)
+						t2.tween_property(tail, "rotation:z", -0.5, 0.09)
+					t2.tween_property(tail, "rotation:z", 0.0, 0.08)},
+		# 2. Up she comes.
+		{"from": st._cam(face + (u * cos(0.42) + c * sin(0.42)) * 3.8), "look": face + up * 0.12,
+			"time": 4.0, "fov": 30.0, "ease": "hold", "dof": "look",
+			"call": func() -> void:
+				worry.call(true)
+				FD.iris(fl.body, 0.8)
+				birds[1].visible = true
+				fl.clip(&"idle", 0.7)
+				fl.create_tween().tween_property(fl.body, "position:y", PEEK, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				var tw := fl.create_tween()
+				tw.tween_interval(0.5)
+				tw.tween_callback(func() -> void: fd.call("pose", PEEKING, 0.6))
+				tw.tween_interval(0.7)
+				tw.tween_callback(func() -> void: fl.speak("fluttershy/1", "Um... hi.", st.cin))
+				# They were all being so quiet.
+				tw.tween_interval(1.75)
+				tw.tween_callback(func() -> void:
+					_all_turn(all, func(n: Node3D) -> float:
+						var d := face - n.global_position
+						return atan2(-d.x, -d.z), 0.14)
+					SceneSound.play(world, &"pop_up", -12.0, 0.8))
+				tw.tween_interval(0.35)
+				tw.tween_callback(func() -> void: fd.call("pose", OOPS, 0.25))},
+		# 3. Is there a cart? (From between the two of you: any further back and you are in the way.)
+		{"from": st._cam(face + (u * cos(0.12) + c * sin(0.12)) * 3.4 + up * 0.15), "look": face - up * 0.04,
+			"time": 3.7, "fov": 47.0, "ease": "hold",
+			"call": func() -> void:
+				fd.call("pose", LOOKING, 0.2)
+				var tw := fl.create_tween()
+				for a: Array in [[0.0, 0.5, 0.0], [0.5, 0.75, 1.0], [-0.5, 0.85, 0.94], [0.0, 0.3, 0.0]]:
+					tw.tween_callback(func() -> void:
+						_all_turn(all, func(_n: Node3D) -> float: return you_yaw + float(a[0]) * 1.5, 0.12)
+						fl.create_tween().tween_property(fl, "rotation:y", you_yaw + float(a[0]) * 0.75, 0.16).set_trans(Tween.TRANS_SINE)
+						if float(a[2]) > 0.0:
+							_snd(world, "scenes/strays/pat.wav", -10.0, float(a[2])))
+					tw.tween_interval(float(a[1]))
+				tw.tween_callback(func() -> void: fl.speak("", "Is it only you?", st.cin))},
+		# 4. It is.
+		{"from": st._cam(st.at - u * 0.75 + c * 1.45 + up * 1.8), "to": st._cam(st.at - u * 0.6 + c * 1.4 + up * 1.78),
+			"look": st.talk + up * 1.0, "time": 1.7, "fov": 38.0, "ease": "linear",
+			# (The brown hen's back would be a third of the picture.)
+			"call": func() -> void:
+				if is_instance_valid(line[5]):
+					line[5].visible = false},
+		# 5. Then everybody can come out.
+		{"from": st._cam(st.on_ground(st.at + u * 5.0 + c * 3.9) + up * 1.5), "to": st._cam(st.on_ground(st.at + u * 4.8 + c * 3.8) + up * 1.45),
+			"look": st.on_ground(st.at + u * 1.4 - c * 0.75) + up * 0.7, "time": 4.8, "fov": 40.0, "ease": "linear",
+			"call": func() -> void:
+				worry.call(false)
+				FD.iris(fl.body, 1.0)
+				fd.call("pose", {}, 0.0)
+				fl.body.position.y = 0.0
+				fl.clip(&"walk", 0.0)
+				if is_instance_valid(line[5]):
+					line[5].visible = true
+				hedge.scale = Vector3(0.96, 0.86, 0.96)
+				var order: Array[Node3D] = [angel]
+				order.append_array(line)
+				var from := 3.05
+				var steps := {"n": -1}
+				var go := func(k: float) -> void:
+					var s := lerpf(from, whole, k)
+					put.call(fl, s, 0.0)
+					for i in order.size():
+						var n := order[i]
+						if not is_instance_valid(n):
+							continue
+						var si := s - 1.15 - 0.62 * i
+						n.visible = si > 0.05
+						var hen := i == 3 or i == 6
+						put.call(n, si, 0.0 if hen else absf(sin(si * PI / 0.5)) * 0.12)
+					# On tiptoe: one small note a step.
+					var step := int((s - from) / 0.5)
+					if step != int(steps.n):
+						steps.n = step
+						_snd(world, "scenes/visits/bunny_hop.wav", -14.0, [1.0, 1.26, 1.5, 1.26][step % 4])
+				go.call(0.0)
+				var tw := fl.create_tween()
+				tw.tween_method(go, 0.0, 1.0, 3.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				tw.tween_callback(func() -> void:
+					fl.clip(&"idle", 0.25)
+					_all_turn([fl], func(_n: Node3D) -> float:
+						var d := st.talk - fl.global_position
+						return atan2(-d.x, -d.z), 0.5)
+					_all_turn(order, func(n: Node3D) -> float:
+						var e := st.talk - n.global_position
+						return atan2(-e.x, -e.z), 0.2))
+				# The pig backs out of his end, and there was not much else to that hedge.
+				birds[0].reparent(pig, true)
+				var p0 := pig.global_position
+				var p1 := st.on_ground(p0 + c * 0.75)
+				var pt := pig.create_tween()
+				pt.tween_interval(1.5)
+				pt.tween_callback(func() -> void: _snd(world, "scenes/visits/scramble.wav", -12.0, 0.7))
+				pt.tween_method(func(k: float) -> void:
+					pig.global_position = p0.lerp(p1, k) + up * absf(sin(k * PI * 4.0)) * 0.05, 0.0, 1.0, 0.9)
+				pt.tween_callback(func() -> void:
+					hedge.create_tween().tween_property(hedge, "scale", Vector3(0.8, 0.62, 0.85), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					_snd(world, "scenes/visits/pomf.wav", -10.0, 0.9))
+				pt.tween_property(pig, "rotation:y", pig.rotation.y + wrapf(you_yaw - pig.rotation.y, -PI, PI), 0.45).set_trans(Tween.TRANS_SINE)},
+		# 6. Her.
+		{"setup": func() -> Dictionary:
+				var f := fl.face_point()
+				var d := ((st.talk - fl.global_position) * Vector3(1, 0, 1)).normalized()
+				var off := d * cos(0.88) + c * sin(0.88)
+				return {"from": f + off * 2.75 - up * 0.03, "to": f + off * 2.5 - up * 0.03, "look": f + c * 0.1 + up * 0.02},
+			"time": 4.5, "fov": 29.0, "ease": "linear", "dof": "look",
+			"call": func() -> void:
+				_face_way(fl, (st.talk - fl.global_position).normalized() + c * 0.35)
+				fl.clip(&"idle", 0.0)
+				fd.call("pose", {}, 0.0)
+				var tw := fl.create_tween()
+				tw.tween_interval(0.25)
+				tw.tween_callback(func() -> void: fd.call("pose", SWEET, 0.6))
+				tw.tween_interval(0.35)
+				tw.tween_callback(func() -> void:
+					fl.speak("fluttershy/3", "Would you like to meet my bunnies? They're very friendly.", st.cin))},
+		# 7. A bell.
+		{"from": st._cam(st.on_ground(st.at + u * 2.7 + c * 5.2) + up * 2.3), "look": st.on_ground(st.at + u * 2.35 - c * 0.4) + up * 0.6,
+			"time": 2.9, "fov": 45.0, "ease": "hold",
+			"call": func() -> void:
+				var tw := fl.create_tween()
+				tw.tween_interval(0.55)
+				tw.tween_callback(func() -> void: _snd(world, "scenes/strays/jingle.wav", -13.0, 0.72))
+				tw.tween_interval(0.45)
+				tw.tween_callback(func() -> void:
+					for n: Node3D in all + [pig]:
+						_drop(n)
+					fl.clip(&"lie", 0.12)
+					fd.call("pose", FLAT, 0.12)
+					worry.call(true)
+					FD.iris(fl.body, 0.7)
+					_snd(world, "scenes/visits/pomf.wav", -7.0, 0.8))},
+		# 8. One ear.
+		{"setup": func() -> Dictionary:
+				var f := fl.face_point()
+				var d := ((st.talk - fl.global_position) * Vector3(1, 0, 1)).normalized()
+				# He was next to her; for this he is where you can see him.
+				angel.global_position = st.on_ground(fl.global_position + d * 0.62 + c * 0.62)
+				_face_way(angel, d + c * 0.5)
+				var mid := f.lerp(angel.global_position + up * 0.35, 0.42)
+				return {"from": mid + (d * cos(0.95) + c * sin(0.95)) * 3.4 + up * 0.15, "look": mid - up * 0.1},
+			"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",
+			"call": func() -> void:
+				var ear := angel.get_node_or_null(^"EarL") as Node3D
+				if ear != null:
+					# (Stood up as tall as it was: the rest of him is still flat.)
+					var tw := ear.create_tween()
+					tw.tween_interval(1.0)
+					tw.tween_property(ear, "rotation:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					tw.parallel().tween_property(ear, "scale:y", 2.1, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+					tw.tween_callback(func() -> void: _snd(world, "scenes/visits/bunny_hop.wav", -10.0, 1.5))
+				var t2 := fl.create_tween()
+				t2.tween_interval(1.7)
+				t2.tween_callback(func() -> void:
+					fd.call("pose", LISTENING, 0.4)
+					fl.speak("", "I counted. Three are still out.", st.cin))},
 	]
-	# THE GUARD: five birds that land on the hedge top in shot 4 and stay. Perched on the
-	# clumps' tops (their height is worked out, not guessed).
-	var top_y := func(lx: float) -> float:
-		var best := 0.0
-		for c: Array in clumps:
-			var r := float(c[2])
-			var dx := (lx - float(c[0])) / r
-			if absf(dx) < 1.0:
-				best = maxf(best, float(c[1]) + r * 0.9 * sqrt(1.0 - dx * dx))
-		return best
-	var guard: Array[Node3D] = []
-	var bird_cols := [Color(0.35, 0.62, 0.95), Color(0.98, 0.82, 0.25), Color(0.95, 0.45, 0.5),
-		Color(0.55, 0.85, 0.45), Color(0.98, 0.82, 0.25)]
-	# None in the middle: she peeks up there (take 7: a bird sat in front of her mouth).
-	var perches := [-1.38, -0.92, 0.72, 1.08, 1.42]
-	var perch_at := func(i: int) -> Vector3:
-		var lx: float = perches[i]
-		return hedge.to_global(Vector3(lx, top_y.call(lx) - 0.025, 0.0))
-	var cam7: Vector3 = shots[6]["from"]
-	var land := func(i: int) -> void:
-		var b := Critters.bird(bird_cols[i])
-		world.add_child(b)
-		fx.append(b)
-		guard.append(b)
-		b.scale = Vector3.ONE * 1.6
-		var to: Vector3 = perch_at.call(i)
-		var from := to + Vector3(0, 1.6, 0) - st.to_you * 1.2 + st.cam_side * (0.6 if i % 2 == 0 else -0.6)
-		b.global_position = from
-		b.look_at(to, Vector3.UP)
-		var tw := b.create_tween()
-		tw.tween_property(b, "global_position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		# Settled, each looks its own way along the hedge (not at you, yet).
-		var side_look := to + st.cam_side * (1.0 if i % 2 == 0 else -1.0) + st.to_you * 0.3
-		tw.tween_callback(func() -> void: b.look_at(Vector3(side_look.x, to.y, side_look.z), Vector3.UP))
-		Critters.flap(b, 1.0, 5.5, 0.7)
-	shots[1]["call"] = func() -> void:
-		var tw := fl.create_tween()
-		tw.tween_interval(0.6)
-		tw.tween_callback(func() -> void: rustle.call(0.04))
-		tw.tween_interval(0.6)
-		tw.tween_callback(func() -> void: rustle.call(0.03))
-	# She rises in the close-up itself: each peek is one shot, not a rise and then a cut to
-	# the same thing (r5: every peek was shown twice).
-	shots[2]["call"] = Staging.both(shots[2]["call"], func() -> void:
-		fl.body.position.y = HIDE + 0.3
-		rise.call(PEEK, 0.8)
-		fl.acting.gaze(Vector2(0.0, -0.05))
-		var tw := fl.create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: fl.acting.gaze(Vector2.ZERO))
-		# After the line: eyes wide, then down behind the hedge, fast.
-		tw.tween_interval(2.3)
-		tw.tween_callback(func() -> void: fl.express(&"oh", 0.06))
-		tw.tween_interval(0.25)
-		tw.tween_callback(func() -> void:
-			rustle.call(0.1)
-			# Slower than take 4's 0.18 s, which whipped her mane about.
-			rise.call(HIDE, 0.32)
-			# And the hedge explodes with birds: everyone else she was hiding with.
-			Critters.burst_birds(world, hedge_at + Vector3(0, 1.0, 0), -st.to_you, 14, 2.6)
-			SceneSound.play(world, &"chirps")
-			SceneSound.play(world, &"letters_flutter", 2.0, 1.5)))
-	shots[3]["call"] = func() -> void:
-		fl.body.position.y = HIDE
-		fl.express(&"shy", 0.0)
-		var tw := fl.create_tween()
-		tw.tween_interval(0.4)
-		tw.tween_callback(func() -> void: rustle.call(0.05))
-		for i in perches.size():
-			tw.tween_interval(0.42)
-			tw.tween_callback(func() -> void:
-				land.call(i)
-				SceneSound.play(world, &"chirps", -10.0, 1.0 + 0.08 * i))
-	# Both: the block's call says her line (take 7 overwrote it and she never said "sorry").
-	shots[4]["call"] = Staging.both(shots[4]["call"], func() -> void:
-		fl.body.position.y = HIDE + 0.35
-		fl.express(&"shy", 0.0)
-		rise.call(PEEK2, 0.9)
-		var tw := fl.create_tween()
-		# Shy through the apology, the smallest smile after it.
-		tw.tween_interval(4.3)
-		tw.tween_callback(func() -> void: fl.express(&"happy", 0.6)))
-	shots[5]["call"] = func() -> void:
-		fl.body.position.y = 0.0
-		fl.express(&"happy", 0.0)
-		# Out from behind it, to your side of the hedge, a few small steps.
-		# From just past the hedge's end (it runs 1.4 m each side) round to your side of it.
-		# Round the hedge's FAR end, so from the side-on camera she slips behind it and comes
-		# out on your side of it (f13: round the near end she swung past the lens).
-		# Take 7 (her tail through the hedge): the hedge's end clump reaches 1.93 m out from its
-		# middle (1.38 m x its 1.4 scale) and 0.94 m to each face; the turn was at 1.8 m, inside
-		# it. Now round it with her body 0.5 m clear of the clumps.
-		# (Take 9: the hedge's back face is now just 0.1 m behind her mark, so she walks a
-		# further 0.3 m back of it; t9c put her wing 0.3 m into its top.)
-		var behind := st.on_ground(hedge_at - st.cam_side * 2.5 - st.to_you * 0.85)
-		var round := st.on_ground(hedge_at - st.cam_side * 2.45 + st.to_you * 0.95)
-		# Far enough out that her rear end clears the hedge once she turns to you (f10).
-		# On the line between you, side-on to the camera, her rear clear of the hedge and her
-		# nose clear of yours (r5: she ended nose to nose, her back to the camera).
-		# Take 8 ("her tail still clips the bush while she stands in front of it"): the hedge's
-		# near face was 1.69 m out from st.at and her tail reaches about 0.9 m behind her; at
-		# 2.15 it sat in it, at 2.6 she stood nose to nose with you (t9b). Now the hedge is
-		# shallower (face 1.15 m out) and she stands at 2.25 (PATH_HEDGE stand/tail/wing below).
-		var front := st.on_ground(st.at + st.to_you * 2.25 - st.cam_side * 0.3)
-		# From behind the hedge's end, so the whole walk round is in the shot (r5: it was
-		# mostly over at the cut).
-		# A step back from the hedge first: from st.at her tail swept through its top as she
-		# turned (fluttershy_v7).
-		var start := st.on_ground(st.at - st.to_you * 0.65)
-		fl.global_position = start
-		fl.face(behind)
-		fl.clip(&"walk", 0.1)
-		# One smooth curve round the hedge's end (take 4: she pivoted on the spot at each
-		# corner), with her butterflies about her.
-		# Wide of her and above her head (take 5: at 0.55 m they flew through her).
-		var flies := Critters.orbit_butterflies(world, fl, 3, 2.0, 1.15)
-		fx.append_array(flies)
-		var tw := FlyPath.walk(fl, [start, behind, round, front], 4.0)
-		# MEASURED: the nearest any of her bones (tail and mane tips included) comes to the
-		# hedge's clumps over the walk, in metres; negative is inside a clump.
-		var sk := fl.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		# Take 8 ("her tail still clips the bush while she stands in front of it"): measured
-		# through the walk AND the standing that follows (shots 6 and 7), tail and wing bones
-		# reported on their own.
-		var worst := {}
-		for k in ["walk", "stand", "tail", "wing"]:
-			worst[k] = {"d": 99.0, "bone": "", "t": 0.0, "pos": Vector3.ZERO}
-		var probe := fl.create_tween()
-		probe.tween_method(func(tt: float) -> void:
-			for bi in sk.get_bone_count():
-				var bn := sk.get_bone_name(bi)
-				var p := hedge.to_local(sk.global_transform * sk.get_bone_global_pose(bi).origin)
-				for c: Array in clumps:
-					var r := float(c[2])
-					var q := (p - Vector3(float(c[0]), float(c[1]), float(c[3]))) / Vector3(r, r * 0.9, r * 0.7)
-					var d := (q.length() - 1.0) * r * 0.7
-					var keys := ["walk" if tt < 4.2 else "stand"]
-					if tt >= 4.2 and "tail" in bn.to_lower():
-						keys.append("tail")
-					if tt >= 4.2 and "wing" in bn.to_lower():
-						keys.append("wing")
-					for k: String in keys:
-						if d < float(worst[k]["d"]):
-							worst[k] = {"d": d, "bone": bn, "t": tt, "pos": p}, 0.0, 11.0, 11.0)
-		probe.tween_callback(func() -> void:
-			for k: String in worst:
-				var w: Dictionary = worst[k]
-				print("PATH_HEDGE %s nearest bone to hedge %.2f m (%s at %.2f s, hedge-local %s)" % [k, w["d"], w["bone"], w["t"], str(w["pos"])]))
-		tw.tween_callback(func() -> void: fl.clip(&"idle", 0.25))
-		# Before she is by you, her butterflies go off up and away (an orbit 1.15 m round her
-		# went through your head once she stood 1.25 m from you).
-		var rel := fl.create_tween()
-		rel.tween_interval(2.6)
-		rel.tween_callback(func() -> void: Critters.release_butterflies(flies, -st.to_you - st.cam_side * 0.5))
-		# Then she turns to you, eased (not snapped).
-		var y0 := {"v": 0.0}
-		tw.tween_callback(func() -> void: y0["v"] = fl.rotation.y)
-		tw.tween_method(func(k: float) -> void:
-			var d := st.talk - fl.global_position
-			fl.rotation.y = lerp_angle(float(y0["v"]), atan2(-d.x, -d.z), k), 0.0, 1.0, 0.6) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_interval(0.3)
-		tw.tween_callback(func() -> void:
-			fl.speak("fluttershy/3", "Would you like to meet my bunnies? They're very friendly.", st.cin))
-	# 7. On "friendly": all five heads turn to you at once. Then nothing.
-	shots[6]["call"] = func() -> void:
-		fl.express(&"happy", 0.0)
-		var tw := fl.create_tween()
-		tw.tween_interval(0.7)
-		tw.tween_callback(func() -> void:
-			for b: Node3D in guard:
-				if not is_instance_valid(b):
-					continue
-				var p := b.global_position
-				var y0 := b.rotation.y
-				b.look_at(Vector3(cam7.x, p.y, cam7.z), Vector3.UP)
-				var y1 := b.rotation.y
-				b.rotation.y = y0
-				b.create_tween().tween_property(b, "rotation:y", y0 + wrapf(y1 - y0, -PI, PI), 0.09))
-	await st.play(shots, [hedge])
-	hedge.queue_free()
+	# What hangs beside the lens in 3, not only what is on the line (a tree's crown, black from inside).
+	var keep: Array = [fl, player]
+	keep.append_array(fx)
+	var aside: Array = []
+	for side: float in [-2.0, -1.0, 1.0, 2.0]:
+		aside.append_array(StageActor.clear_view(world, [shots[2]["from"]], face + c * side, keep, 0.3, 14.0))
+	await st.play(shots, fx)
+	StageActor.restore_set(aside)
 	for n: Node in fx:
 		if is_instance_valid(n):
 			n.queue_free()

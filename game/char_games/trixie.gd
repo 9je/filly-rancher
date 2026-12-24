@@ -8,6 +8,10 @@ extends "res://char_games/char_game.gd"
 ##      quicker round the back than she can turn.
 ## Nothing in it is luck: the ball is always under the hat you saw it go to (2026-12-22: one game in
 ## five was lost to a guess). An empty hat costs you a find (acts 1 and 2), or shuffles the big ones.
+## You watch her table from one place up over it, picked where nothing is in front of it; the big hats you
+## go round with your own eyes, and one that comes between them and you is seen through
+## (playtest 2026-12-24: "hard with shit in the way"). What was hard stays hard (owner, the same day:
+## "I don't want to make anything I said was hard too easy just needs to be clearer and less jank").
 ## What is in the wrong ones: a hen, a bunny, and all that is left of the last volunteer.
 
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -68,8 +72,9 @@ func begin() -> void:
 	pass
 
 
+## (The ring, you running round the outside of it, and room for the lens.)
 func arena_size() -> float:
-	return 4.5
+	return 7.5
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
@@ -130,7 +135,33 @@ func start_play() -> void:
 	_start_reveal(&"shuffle", 3)
 
 
+## Anypony who has wandered on to her ground walks off it again (not somepony's own game, nor one who is
+## with you: dash_to() leaves those be).
+var _shoo_t := 0.0
+
+
+func _shoo(delta: float) -> void:
+	_shoo_t -= delta
+	var space := _space()
+	if _shoo_t > 0.0 or space == null:
+		return
+	_shoo_t = 0.7
+	var ground_ := SphereShape3D.new()
+	ground_.radius = RING + 2.6
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ground_
+	q.collision_mask = CollisionLayers.PONY
+	q.transform = Transform3D(Basis(), on_ground(mid))
+	for hit in space.intersect_shape(q, 8):
+		var who := hit["collider"] as Node3D
+		if who == null or who == pony or not who.has_method("dash_to") or who.get(&"scene_hold") == true or bool(who.call("is_dashing")):
+			continue
+		var out := ((who.global_position - mid) * Vector3(1, 0, 1)).normalized()
+		who.call("dash_to", on_ground(mid + (out if out != Vector3.ZERO else -toward) * (RING + 5.5)), 3.0)
+
+
 func step(delta: float, _dist: float) -> void:
+	_shoo(delta)
 	if big:
 		_carousel(delta)
 		return
@@ -304,7 +335,9 @@ func _run(delta: float) -> void:
 			var k := clampf(state_t / cheat_len, 0.0, 1.0)
 			var a := slots[slot_of[cheat_from]]
 			var b := slots[slot_of[ball_hat]]
-			ball.global_position = a.lerp(b, k) + Vector3(0, 0.3 + sin(k * PI) * 1.75, 0)
+			ball.global_position = a.lerp(b, smoothstep(0.0, 1.0, k)) + Vector3(0, 0.3 + sin(k * PI) * 1.9, 0)
+			# (Twice the size on the way: it is the one thing to watch.)
+			ball.scale = Vector3.ONE * (1.0 + 1.4 * sin(k * PI))
 			if int(state_t / 0.05) != int((state_t - delta) / 0.05):
 				glint(ball.global_position + Vector3(0, 0.3, 0), BALL.lerp(STARS, randf()))
 			# One hat tips to let it out, the other to let it in.
@@ -314,6 +347,8 @@ func _run(delta: float) -> void:
 				hats[cheat_from].rotation.x = 0.0
 				hats[ball_hat].rotation.x = 0.0
 				tint(ball, BALL, 0.5)
+				ball.scale = Vector3.ONE
+				burst(b + Vector3(0, 0.8, 0), BALL, 7, 0.0)
 				sound(&"card_flip", b)
 				state = &"swap_next"
 				pony_face(player.global_position)
@@ -348,7 +383,7 @@ func _cheat() -> void:
 	ball_hat = (ball_hat + 1 + randi() % 2) % 3
 	state = &"cheat"
 	state_t = 0.0
-	tint(ball, BALL, 2.0)
+	tint(ball, BALL, 3.0)
 	sound(&"sparkle", ball.global_position)
 	show_mood(&"coy", 1.6)
 	pony_face(pony.global_position - toward * 4.0 + toward.cross(Vector3.UP) * 3.0)
@@ -382,8 +417,8 @@ var _fuse := 0.0
 func _vanish() -> void:
 	_bang(pony.global_position + Vector3(0, 0.9, 0), 2.6)
 	_there(false)
-	tail = model(&"trick_tail", mid, 1.35)
-	tint(tail, TAIL)
+	tail = model(&"trick_tail", mid, 1.5)
+	tint(tail, TAIL, 0.35)
 	for h in 3:
 		hats[h].rotation = Vector3.ZERO
 		hats[h].scale = Vector3.ONE * BIG
@@ -432,7 +467,7 @@ func _place_big() -> void:
 		var hop := maxf(0.0, sin(t * 7.0 + h * 2.1)) * 0.22
 		hats[h].global_position = on_ground(mid + Vector3(sin(a), 0, cos(a)) * RING) + Vector3(0, 0.04 + hop, 0)
 	var way := Vector3(sin(tail_a), 0, cos(tail_a))
-	tail.global_position = hats[hers].global_position + way * 0.86 + Vector3(0, 0.52, 0)
+	tail.global_position = hats[hers].global_position + way * 0.86 + Vector3(0, 0.56, 0)
 	tail.rotation = Vector3(0, tail_a + 0.35 * sin(t * 5.0), 0)
 	pony.global_position = on_ground(hats[hers].global_position)
 
@@ -445,7 +480,7 @@ func _carousel(delta: float) -> void:
 		return
 	if _found_her >= 0.0:
 		_found_her += delta
-		if _found_her > 0.5:
+		if _found_her > 0.75:
 			say("Impossible! Trixie is amazed!")
 			win()
 		return
@@ -456,6 +491,31 @@ func _carousel(delta: float) -> void:
 	var diff := angle_difference(tail_a, atan2(off.x, off.z))
 	tail_a += clampf(diff, -turn_speed * delta, turn_speed * delta)
 	_place_big()
+	_see_past(delta)
+
+
+## A HAT THAT STANDS BETWEEN THE LENS AND YOU is seen through.
+var _past: Array[float] = [0.0, 0.0, 0.0]
+
+
+func _see_past(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	for h in 3:
+		var at := hats[h].global_position + Vector3(0, 0.9, 0)
+		var near := Geometry3D.get_closest_point_to_segment(at, cam.global_position, you)
+		var to: float = 0.7 if near.distance_to(at) < 1.35 and near.distance_to(you) > 0.5 else 0.0
+		if is_equal_approx(_past[h], to):
+			continue
+		_past[h] = move_toward(_past[h], to, delta / 0.25)
+		_thin(hats[h], 1.0 - _past[h])
+
+
+func _thin(n: Node3D, k: float) -> void:
+	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
 
 
 func _near_big() -> int:
@@ -466,6 +526,9 @@ func _near_big() -> int:
 		if d < bd:
 			bd = d
 			best = h
+	# (As near hers as another: hers. They hop about, and you had the right one.)
+	if best >= 0 and flat(player.global_position, hats[hers].global_position) < minf(bd + 0.3, 2.1):
+		best = hers
 	return best
 
 
@@ -473,6 +536,8 @@ func _lift_big(h: int) -> void:
 	if h < 0:
 		return
 	var hat := hats[h]
+	_past[h] = 0.0
+	_thin(hat, 1.0)
 	var at := on_ground(hat.global_position)
 	sound(&"card_flip", at)
 	if h != hers:
@@ -553,11 +618,24 @@ func demo_reset() -> void:
 		hats[h].global_position = slots[slot_of[h]]
 
 
-## Over your shoulder and down on her table while the hats move; and the bang from farther back.
+## Up over her ground on your side of it, from her first shuffle to the bang: every hat and you in the one
+## picture, from wherever nothing stands in front. (With no such place, over your shoulder.) The big hats are
+## yours to run round: from up there her tail could be seen without getting behind her.
 func play_shot() -> Array:
-	if big and _found_her < 0.0 and (tail == null or _smoke_t > 0.5 and _wrongs_big == 0):
+	if big and (_found_her >= 0.0 or tail != null and (_smoke_t <= 0.5 or _wrongs_big > 0)):
+		return []
+	var look := mid + toward * 0.2 + Vector3(0, 0.5, 0)
+	var pts: Array[Vector3] = [mid + Vector3(0, 0.5, 0)]
+	for i in 6:
+		pts.append(mid + toward.rotated(Vector3.UP, TAU * i / 6.0) * (RING + 0.9) + Vector3(0, 0.6, 0))
+	var at := seen_from(look, toward, pts, [5.2, 4.6, 6.4], [4.4, 5.2, 3.6, 6.4], [0.0, 0.3, -0.3, 0.6, -0.6, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI])
+	if at != Vector3.INF:
+		return [at, look]
+	if not seen_done:
+		return []
+	if big:
 		return [mid + toward * 8.0 + Vector3(0, 3.4, 0), mid + Vector3(0, 1.0, 0)]
-	if not big and (state == &"reveal" or state == &"swap" or state == &"swap_next" or state == &"cheat"):
+	if (state == &"reveal" or state == &"swap" or state == &"swap_next" or state == &"cheat"):
 		return [mid + toward * 5.4 + Vector3(0, 3.5, 0), mid - toward * 0.5 + Vector3(0, 0.6, 0)]
 	return []
 

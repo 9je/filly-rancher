@@ -26,11 +26,12 @@ const HER := &"octavia"
 ## it is where it looks to be (heist_board.gd house_hit).
 const WALL := Vector2(-5.13, 0.0)
 const PIECE := "res://assets/audio/scenes/recital/piece%s.ogg"
-## When her strong notes come (s into the piece), and on which brick, 0 to 2.
+## When her strong notes come (s into the piece), and on which brick, 0 to 2. They are beats of it:
+## tools/synth/overture.py plays these louder and prints them. The beat drops on the sixteenth.
 const NOTES: Array = [
-	[4.27, 1], [5.69, 1], [7.03, 0], [8.37, 1], [9.85, 2], [11.75, 1], [12.61, 1], [14.0, 0], [14.89, 0], [15.87, 1], [16.74, 1], [17.98, 2],
-	[18.67, 2], [19.29, 2], [19.99, 1], [20.71, 1], [21.43, 1], [22.2, 0], [22.88, 0], [23.46, 0], [24.13, 1], [25.04, 2], [25.81, 2], [26.53, 1],
-	[27.27, 1], [27.97, 0], [28.73, 1], [31.5, 1]]
+	[4.19, 1], [5.55, 1], [6.92, 0], [8.28, 1], [9.65, 2], [11.01, 1], [12.37, 1], [13.05, 0], [13.74, 0], [15.1, 1], [15.78, 1], [16.46, 2],
+	[17.83, 2], [19.19, 2], [20.55, 1], [21.92, 1], [23.28, 1], [23.96, 0], [24.65, 0], [26.01, 0], [26.69, 1], [27.37, 2], [28.74, 2], [29.42, 1],
+	[30.1, 1], [31.46, 0], [32.15, 1], [32.83, 1]]
 const LENGTH := 33.6
 ## This close to a note counts, either side.
 const WINDOW := 0.2
@@ -389,7 +390,7 @@ func _perform() -> void:
 				return {"from": f + o * 3.0 + Vector3(0, 0.1, 0), "look": f},
 			"call": func() -> void:
 				board.call("_after", 0.4, func() -> void: (_cellist.get("her") as StageActor).speak("octavia/cello_loud", "I shall be rather loud.", cin))})
-	shots.append({"from": _w(Vector3(-0.9, 2.5, 5.0)), "to": _w(Vector3(-0.9, 2.5, 5.0)), "look": _w(Vector3(0, UP + 0.65, 0)), "ease": "hold", "time": 600.0, "fov": 46.0, "dof_amount": 0.0,
+	shots.append({"from": _w(Vector3(-2.7, 3.5, 4.3)), "to": _w(Vector3(-2.7, 3.5, 4.3)), "look": _w(Vector3(0.1, UP + 0.45, 0)), "ease": "hold", "time": 600.0, "fov": 46.0, "dof_amount": 0.0,
 		"until": func() -> bool: return _over,
 		"caption": "%s  %s  brick      %s  kick" % [keys.call(&"move_left"), keys.call(&"move_right"), keys.call(&"interact")],
 		"call": func() -> void:
@@ -516,7 +517,8 @@ func _look_in() -> void:
 			"call": func() -> void:
 				_lamp.light_energy = 2.0
 				clap.stream = load(PIECE % "")
-				clap.play(18.0)
+				# (The part with only a cello in it.)
+				clap.play(2.8)
 				# She has seen you. She plays.
 				board.call("_after", 4.2, func() -> void:
 					var her: StageActor = _seats[0].get("her")

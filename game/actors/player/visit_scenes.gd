@@ -162,7 +162,9 @@ static func _penned_now(r: Node) -> Dictionary:
 		for inst: PonyInstance in pen.ponies():
 			if inst.is_stock() or bool(r.call("is_racing", inst.uid)):
 				continue
-			if pen.body_for(inst.uid) == null:
+			# (Nor one who is out in a story of her own: visible is false, her pen is not where she is.)
+			var body := pen.body_for(inst.uid) as Node3D
+			if body == null or body.has_meta(StageActor.AWAY):
 				continue
 			out[inst.data_id] = pen
 	return out
@@ -189,7 +191,7 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 	if story == null or Cinematic.is_playing():
 		return
 	for id: StringName in _sets.keys():
-		var s := _sets[id] as VisitSet
+		var s := Alive.or_null(_sets[id]) as VisitSet
 		if not is_instance_valid(s):
 			_sets.erase(id)
 			continue
@@ -211,7 +213,7 @@ func _tend(r: Node, story: Story, pens: Dictionary, today: int, day: bool, playe
 		var pen := pens[v["host"]] as Pen
 		var taken := false
 		for s: VisitSet in _sets.values():
-			taken = taken or s.pen == pen
+			taken = taken or is_instance_valid(s) and s.pen == pen
 		if taken or not unseen(pen, player.global_position):
 			continue
 		var body: Node3D = null

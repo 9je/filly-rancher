@@ -2,6 +2,7 @@ extends "res://world/kept_story.gd"
 ## INVISIBLE INK. Twilight's own story, once she lives with you. There is writing on the farm that only her light shows,
 ## and it is hers, and she does not remember it. You carry the light: what is under it is there, what is not is grass.
 ## Evening 1: hoofprints to her lost diary. Evening 2: somepony has been counting. Evening 3: it tells her to go back.
+## The first one ends at the diary, on the grass, signed: you pick it up.
 ## At the end is a box of diaries, one page each. She asks the Princess, every time.
 ## What stays: a little mound, and the first words again, for the next time.
 
@@ -20,7 +21,7 @@ const TRAILS: Array = [
 	[Vector2(-83.0, -18.5), Vector2(-91.0, -17.0), Vector2(-95.0, -8.0), Vector2(-103.0, -12.0), Vector2(-104.5, -21.0), Vector2(-111.0, -18.0), Vector2(-103.5, -5.5), Vector2(-101.0, -1.0), Vector2(-107.5, 4.5), Vector2(-113.0, 3.0)]]
 ## What is written at each bend; the last is at the end of it.
 const WORDS: Array = [
-	["This way!", "Left!", "Other left!", "", "Hop!", "", "Almost!", "Good job, me!"],
+	["My diary:\nthis way!", "Left!", "Other left!", "", "Hop!", "", "Almost!", "Here it is!\nLove, Twilight"],
 	["I count 40.", "", "39.", "39. I checked.", "", "38.", "37?", "36.", "Stop counting."],
 	["Go back.", "You asked already.", "", "Turn around, Twilight.", "", "She will be nice about it.", "", "She is always nice.", "", "Fine."]]
 
@@ -82,7 +83,7 @@ func _keep() -> void:
 		var end: Vector2 = TRAILS[2][-1]
 		_prop(_home, &"tw_mound", _g(end + Vector2(1.2, 0.6)), 0.7)
 		# Written again, and this one dry.
-		var l := _word("This way!", _g(TRAILS[0][0], 0.05), Vector2(-1, 0.6), _home)
+		var l := _word(WORDS[0][0], _g(TRAILS[0][0], 0.05), Vector2(-1, 0.6), _home)
 		l.modulate.a = 0.5
 	elif not want_it and _home != null:
 		_home.queue_free()
@@ -186,7 +187,7 @@ func offer(_from: Vector3) -> String:
 	if state == WAITS:
 		return "help Twilight look" if _far(her.global_position) < 3.2 else ""
 	if state == PLAY and digs:
-		return "dig" if _far(want) < 2.4 else ""
+		return ["pick up the diary", "", "dig"][n] if _far(want) < 2.4 else ""
 	return ""
 
 
@@ -284,7 +285,10 @@ func _walk(delta: float) -> void:
 		SceneSound.play(ranch, &"pop_up", -12.0, 1.0 + 0.05 * found - 0.12 * n)
 		found += 1
 		if found >= line.size():
-			if n == 2:
+			if n == 0:
+				digs = true
+				_box = _prop(_set, &"tw_diary", _g(line[-1] + _side() * 0.5 + _way() * 0.75, 0.04), 0.5)
+			elif n == 2:
 				digs = true
 				_box = _prop(_set, &"tw_box", want + Vector3(0, -0.34, 0), 0.4)
 			else:
@@ -292,6 +296,19 @@ func _walk(delta: float) -> void:
 	elif _quiet > 16.0:
 		# Nothing for a while: the light itself leans the right way.
 		_orb.global_position += (want - player.global_position).normalized() * delta * 4.0
+
+
+func _open_words() -> void:
+	super()
+	_say_now("Follow the ink to her diary" if n == 0 else "Follow the ink")
+
+
+func _way() -> Vector2:
+	return (TRAILS[n][-1] - TRAILS[n][-2] as Vector2).normalized()
+
+
+func _side() -> Vector2:
+	return Vector2(-_way().y, _way().x)
 
 
 func _end() -> void:
@@ -321,8 +338,6 @@ func _end() -> void:
 			player.visible = false
 			SceneSound.play(_cues, &"hush", -8.0)}]
 	if n == 0:
-		var d := _prop(_set, &"tw_diary", at + b * 0.75 + side * 0.5, 0.5)
-		d.rotation.x = 0.0
 		shots.append(_on_her(6.6, 0.6, 2.6, func() -> void:
 			_orb.visible = false
 			her.express(&"happy", 0.1)

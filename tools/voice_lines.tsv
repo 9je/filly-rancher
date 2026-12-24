@@ -86,7 +86,8 @@ trixie	say_trixie_wins_again	Trixie wins again!	Smug,Happy
 twilight	hi	Oh! Hi there. I'm Twilight Sparkle. Welcome to Ponyville.	Happy,Neutral
 twilight	say_hmm_not_that_one	Hmm, not that one.	Neutral
 twilight	say_i_made_a_checklist_about_you	I made a checklist about you!	Happy
-twilight	say_is_it_tuesday_i_lost_tuesday	Is it Tuesday? I lost Tuesday.	Anxious,Neutral
+twilight	say_did_i_already_say_hello_today	Did I already say hello today?	Anxious,Neutral
+rarity	say_that_bird_has_my_gem_after_it	That bird has my gem! After it!	Annoyed,Happy
 twilight	say_look_the_little_dipper	Look! The Little Dipper!	Happy
 twilight	say_nopony_ever_writes_back	No pony ever writes back.	Sad,Neutral
 twilight	say_stars_come_out_at_dusk	Stars come out at dusk!	Happy,Neutral
@@ -360,7 +361,7 @@ pinkiepie	say_you_speak_tail	You speak tail!	Excited
 pinkiepie	say_my_tail_likes_you	My tail likes you.	Happy
 pinkiepie	say_quieter_here	Quieter here.	Neutral,Anxious
 pinkiepie	say_close_really_close	Close. Really close.	Anxious,Neutral
-applejack	aj_pigs	Pigs got out. Again.	Annoyed,Neutral
+applejack	aj_pigs	Caught me fair. Now help me catch pigs!	Happy,Neutral
 applejack	aj_stump	Pigs won't go near it. Let's see why.	Neutral
 applejack	aj_warm	It blows warm. Wells don't.	Anxious,Neutral
 applejack	aj_well	That ain't our well.	Anxious,Neutral

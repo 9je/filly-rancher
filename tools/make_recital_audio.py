@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Octavia's recital (game/world/recital.gd): the Prelude of Bach's first cello suite, played by
 John Michel (Wikimedia Commons, CC BY-SA 3.0; CREDITS.md), cut for the game, and the audience.
+THE PIECE IS NO LONGER THIS ONE (2026-12-24): tools/synth/overture.py writes page1..4 and piece now, and
+running this would put Bach back over them.
   usage: make_recital_audio.py <the .ogg from Commons>
     page1..4  a bar each, one to a page of the score
     piece     the recital: the four bars, then the climb to the last chord (35 s)

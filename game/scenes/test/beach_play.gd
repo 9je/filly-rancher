@@ -153,7 +153,7 @@ func _film() -> void:
 			_draws = maxi(_draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		if every > 0.0 and Time.get_ticks_msec() >= next:
 			next = Time.get_ticks_msec() + int(every * 1000.0)
-			var img := root.get_texture().get_image()
+			var img := preload("res://scenes/test/shot_image.gd").of(root)
 			if img == null:
 				continue
 			img.resize(wide, wide * 9 / 16)
@@ -281,7 +281,7 @@ func _dig_at(q: Vector2) -> bool:
 	if not await walk(q, 1.5, func() -> bool: return bool(tide.get("carrying")), 40.0, true) or bool(tide.get("carrying")):
 		return false
 	for k in 3:
-		if tale.call("offer", player.global_position) == "Dig":
+		if String(tale.call("offer", player.global_position)).begins_with("Dig"):
 			await tap(&"interact")
 			await create_timer(0.15).timeout
 	return true

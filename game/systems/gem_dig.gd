@@ -9,15 +9,16 @@ extends RefCounted
 ##
 ## THE PRICE. The chance of `d` gems in a row with `m` parasprites is C(25-m, d) / C(25, d), so a
 ## fair price is one over that. multiplier() pays RETURN of it, cut to the hundredth, whatever m
-## and however long she digs: the house keeps two bits in a hundred, and no way of playing is
-## better or worse than another. Whole bits are paid (rounded down).
+## and however long she digs: the house keeps one bit in a hundred, and no way of playing is
+## better or worse than another. Whole bits are paid: the nearest, but
+## never past the fair price.
 ##
 ## Static only, no state. Preloaded by path. Player facing text: no dashes.
 
 const SIDE := 5
 const TILES := SIDE * SIDE
 ## What comes back of every bit staked, in the long run.
-const RETURN := 0.98
+const RETURN := 0.99
 ## The dearest a gem may get, in stakes (most()).
 const TOP := 500.0
 const MIN_BUGS := 1
@@ -64,7 +65,10 @@ static func house_edge() -> float:
 static func payout(stake: int, bugs: int, dug: int) -> int:
 	if stake <= 0 or dug <= 0:
 		return 0
-	return int(floor(float(stake) * multiplier(bugs, dug) + 1e-6))
+	var p := chance(bugs, dug)
+	if p <= 0.0:
+		return 0
+	return mini(roundi(float(stake) * multiplier(bugs, dug)), floori(float(stake) / p + 1e-6))
 
 
 ## The beds that hide a parasprite: `bugs` different ones, every set as likely as any other.

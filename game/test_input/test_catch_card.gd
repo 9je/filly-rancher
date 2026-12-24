@@ -35,17 +35,13 @@ func _play() -> void:
 	note("screenshot %s" % shots.path_join("catch_card.png"))
 	if not check(card != null and bool(card.call("is_showing")), "no catch card on screen"):
 		return
-	# THE CENTRE MOMENT COMES FIRST (Fable AAA round 1): the card is meant to be over the
-	# middle of the screen for its first second and a half. The checks below are about where
-	# it settles, so they wait for it to fly to its corner.
+	# A rare one's comes up at the top of the screen and stays there; it is read once it is up.
 	# A DRIFTER'S CARD IS LIGHT (P9 item 28): no centre moment, it slides straight into its
 	# corner, holds CatchCard.LIGHT_HOLD seconds and goes. It is read once it has slid in.
 	if bool(card.call("is_light")):
 		await wait(CatchCard.SLIDE_IN + 0.1)
 	else:
-		while bool(card.call("in_moment")):
-			await process_frame
-		await wait(CatchCard.FLY + 0.1)
+		await wait(CatchCard.RISE_IN + 0.1)
 	if not check(bool(card.call("has_portrait")), "the card has no portrait of her"):
 		return
 	var traits: Array = card.call("shown_traits")

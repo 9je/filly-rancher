@@ -45,6 +45,16 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	return l
 
 
+## Is she saying something now?
+static func speaking(over: Node3D) -> bool:
+	if over == null or not is_instance_valid(over):
+		return false
+	for c in over.get_children():
+		if c is Label3D and c.has_meta(&"bark") and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
 ## Mid-sentence, gone: a scene is starting.
 static func hush(over: Node3D) -> void:
 	for c in over.get_children():
@@ -71,7 +81,38 @@ static func take_for(id: StringName, text: String) -> String:
 
 ## A caption's line, heard wherever the camera is: plays `id`'s take of `text` under `host` and
 ## returns its path, or "" when there is none.
+## ONE AT A TIME (owner, 2026-12-24: the Mayor's lines "stacked on top of each other"): the line before is
+## cut off by the next, and by the end of the scene (systems/cinematic.gd).
+static var _narrating: AudioStreamPlayer = null
+static var _narrator: StringName = &""
+## Pony id -> the player with her voice in it. Nopony says two things at once, whichever way she
+## was asked to (a bark, a scene's caption, StageActor.speak).
+static var _voices := {}
+
+
+## `v` is `id`'s voice from now on: whatever she was still saying stops.
+static func take_over(id: StringName, v: Node) -> void:
+	var was: Variant = _voices.get(id)
+	if is_instance_valid(was) and was != v:
+		was.stop()
+		was.queue_free()
+	_voices[id] = v
+
+
+## Is `id` in the middle of a scene's line?
+static func is_narrating(id: StringName) -> bool:
+	return is_instance_valid(_narrating) and _narrating.playing and _narrator == id
+
+
+static func stop_narrating() -> void:
+	if is_instance_valid(_narrating):
+		_narrating.stop()
+		_narrating.queue_free()
+	_narrating = null
+
+
 static func narrate(host: Node, id: StringName, text: String) -> String:
+	stop_narrating()
 	var path := take_for(id, text)
 	if not ResourceLoader.exists(path):
 		return ""
@@ -81,6 +122,9 @@ static func narrate(host: Node, id: StringName, text: String) -> String:
 	host.add_child(v)
 	v.play()
 	v.finished.connect(v.queue_free)
+	_narrating = v
+	_narrator = id
+	take_over(id, v)
 	return path
 
 
@@ -98,7 +142,8 @@ static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 	if id == &"":
 		return
 	var path := take_for(id, text)
-	if not ResourceLoader.exists(path):
+	# (Mid-line in a scene, her bark is only a bubble.)
+	if not ResourceLoader.exists(path) or is_narrating(id):
 		return
 	var v := AudioStreamPlayer3D.new()
 	v.name = "BarkVoice"
@@ -110,6 +155,7 @@ static func _say_it(over: Node3D, text: String, who: StringName) -> void:
 	v.finished.connect(v.queue_free)
 	over.add_child(v)
 	v.play()
+	take_over(id, v)
 	var env := PonyActing.envelope_of(path)
 	if over.has_method("talk"):
 		over.call("talk", env)

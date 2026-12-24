@@ -34,6 +34,8 @@ const PAY := 1500
 const HOOK := Vector3(6.9, 2.8 + 1.75, 21.6)
 const PLINTH := Vector3(9.0, 1.14, 80.4)
 const CHAIR := Vector3(0.0, 8.2, 68.6)
+const SEAT_UP := 0.55
+const ChairSit := preload("res://world/chair_sit.gd")
 const RAIL := Vector3(0.9, 2.85, 26.3)
 
 enum { WAIT, AJAR, HALL, SEEN, JAR, OFFICE, CHOSEN }
@@ -117,6 +119,11 @@ func done() -> bool:
 	return _story() != null and (bool(_story().call("has_flag", DONE)) or bool(_story().call("has_flag", "reveal_done")))
 
 
+## She has poured. Two ways to go on, and the card names both.
+func choosing() -> bool:
+	return step == OFFICE and not _busy and works != null and bool(works.get("inside"))
+
+
 ## FOLLOWED's night.
 func due() -> bool:
 	return force or not done() and kind() == Ways.FOLLOWED
@@ -153,11 +160,23 @@ func tick(phase: int, day: int) -> void:
 		return
 	var night := phase == 3 or force
 	if step == WAIT and night and due() and idle():
-		_doorstep()
+		if str(_var(WAY, "")) == Ways.FOLLOWED:
+			# You saw her go in, another night. The door is open again. That is all there is to see.
+			begin_way(Ways.FOLLOWED)
+			_shine(true)
+			step = AJAR
+		else:
+			_doorstep()
 	elif step == AJAR and not night:
 		# Tonight's door is shut by morning. There is one every night.
 		step = WAIT
 		_shine(false)
+
+
+## (ranch.gd night_caller: the bed.) Two of the three ways in are only there in the dark.
+func calls_tonight(day: int) -> bool:
+	_day = day
+	return not done() and step == WAIT and kind() in [Ways.FOLLOWED, Ways.BROKE_IN]
 
 
 func idle() -> bool:
@@ -166,7 +185,12 @@ func idle() -> bool:
 
 ## Where the trail goes while there is something to be found (ranch.gd _update_guide), or null.
 func lead() -> Node3D:
-	return mode.lead() if mode != null and step <= AJAR and not done() else null
+	if done() or step > AJAR:
+		return null
+	if mode != null:
+		return mode.lead()
+	# FOLLOWED: the door she left open, for as long as it is (owner, 2026-12-24).
+	return _light if step == AJAR and not _busy else null
 
 
 # --- outside: Sunny Acres' door ----------------------------------------------------------------
@@ -279,6 +303,9 @@ func offer(p: Vector3) -> String:
 		return "take her"
 	if step == OFFICE and Vector2(q.x - CHAIR.x, q.z - CHAIR.z).length() < 2.3 and q.y > 7.0:
 		return "sit down"
+	# (The other half of the choice, said as plainly as the chair: walking on through does it too.)
+	if step == OFFICE and q.z > 75.4 and q.y > 7.0:
+		return "walk out"
 	if step != OFFICE and q.z < 1.9 and q.y > 2.0:
 		return "go out"
 	return ""
@@ -298,6 +325,8 @@ func use() -> bool:
 			_take()
 		"sit down":
 			_sit()
+		"walk out":
+			_walk_out()
 		_:
 			return false
 	return true
@@ -406,7 +435,8 @@ func _card(at: Transform3D, wide: float, text := "") -> Label3D:
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.24, 0.14, 0.2)
-	l.pixel_size = wide / maxf(280.0, 34.0 * l.text.length())
+	# By the letters' own width: a name of forty Ws ran off the card.
+	l.pixel_size = wide / maxf(maxf(280.0, 34.0 * l.text.length()), 1.03 * ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)
 	l.double_sided = false
 	works.add_child(l)
 	l.transform = at
@@ -582,7 +612,7 @@ func _tea() -> void:
 			"call": func() -> void:
 				MayorIntroScript.wear(mayor, &"grin")
 				say.call(0.5, words[3], 2.2)},
-		{"from": _w(-2.0, 9.7, 66.9), "look": _w(0.15, 8.95, 68.75), "time": 3.4, "fov": 38.0, "ease": "hold",
+		{"from": _w(-2.5, 9.9, 66.95), "look": _w(0.35, 9.25, 69.0), "time": 3.4, "fov": 50.0, "ease": "hold",
 			"call": func() -> void: say.call(0.3, words[4], 1.6)},
 	]
 	await cin.play(shots, {"freeze": [player], "host": ranch})
@@ -604,9 +634,12 @@ func _turn_mayor(to: Vector3) -> void:
 
 func _sit() -> void:
 	_busy = true
-	ranch.call("_place_player", _w(CHAIR.x - 0.5, CHAIR.y + 0.05, CHAIR.z), -PI * 0.5)
-	mayor.global_position = _w(3.3, 8.2, 68.6)
-	_turn_mayor(_w(0, 8.2, 68.6))
+	# ON the chairs, both (owner 2026-12-24: "she's clipping through the chair": you were put standing in the
+	# middle of yours, and she behind hers). Where the chairs are, and which way: rainbow_factory.gd.
+	ranch.call("_place_player", _w(CHAIR.x, CHAIR.y + 0.02, CHAIR.z), PI + 1.3)
+	mayor.global_position = _w(2.8, 8.2, 68.5)
+	_turn_mayor(_w(2.8 - sin(1.2), 8.2, 68.5 + cos(1.2)))
+	var seated := [ChairSit.sit(player, SEAT_UP), ChairSit.sit(_mayor_body(), SEAT_UP)]
 	MayorIntroScript.wear(mayor, &"grin")
 	var cin := Cinematic.shared(get_tree())
 	var coins := _pile()
@@ -622,7 +655,15 @@ func _sit() -> void:
 	ranch.call("_toast", "+%d bits" % PAY)
 	coins.queue_free()
 	_done("steward")
+	_rise_in(0.55, seated[0])
 	await _go_out(true)
+
+
+## Up again, once it is dark.
+func _rise_in(secs: float, s: Node) -> void:
+	await get_tree().create_timer(secs).timeout
+	if s != null and is_instance_valid(s):
+		s.call("rise")
 
 
 func _pile() -> Node3D:
@@ -638,10 +679,25 @@ func _walk_out() -> void:
 	_busy = true
 	_done("heist")
 	var cin := Cinematic.shared(get_tree())
+	# You come up the passage and out past the lens; she has come as far as the opening, and stays there, smiling.
+	ranch.call("_place_player", _w(4.6, 8.25, 77.4), PI)
+	mayor.global_position = _w(4.9, 8.2, 72.4)
+	_turn_mayor(_w(5.6, 8.2, 80.0))
+	MayorIntroScript.wear(mayor, &"happy")
 	await cin.play([
-		{"from": _w(4.8, 10.1, 78.8), "to": _w(4.9, 10.0, 79.6), "look": _w(1.4, 9.5, 70.0), "time": 4.0, "fov": 40.0,
-			"call": func() -> void: _later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
+		{"from": _w(6.1, 9.95, 81.0), "to": _w(6.05, 9.9, 80.7), "look": _w(4.9, 9.45, 75.0), "time": 4.0, "fov": 42.0, "with_you": true,
+			"call": func() -> void:
+				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.7), 3.5)
+				var legs := player.call("get_animation_player") as AnimationPlayer
+				if legs != null and legs.has_animation(&"walk"):
+					legs.process_mode = Node.PROCESS_MODE_ALWAYS
+					legs.speed_scale = 1.0
+					legs.play(&"walk", 0.15)
+				_later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
 	], {"freeze": [player], "host": ranch})
+	var walked := player.call("get_animation_player") as AnimationPlayer
+	if walked != null:
+		walked.process_mode = Node.PROCESS_MODE_INHERIT
 	await _go_out(true)
 
 

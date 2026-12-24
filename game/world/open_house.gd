@@ -16,6 +16,7 @@ const FamilyYard := preload("res://world/family_yard.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const RecitalScript := preload("res://world/recital.gd")
+const HomesScript := preload("res://world/saved_homes.gd")
 const DoorPony := &"derpyhooves"
 
 const FLAG := "heist_end"
@@ -27,6 +28,9 @@ const TROT := 3.6
 ## Derpy, by the door of it.
 const DOOR_SAYS: Array[String] = ["Homes! Real ones! I checked!", "I check every house. Twice.", "They write back now!", "Nopony goes in the hill."]
 const HI: Array[String] = ["I live with %s!", "%s say hi!", "I have a window!", "I came back!"]
+
+## The neighbors (saved_homes.gd): with whoever she built it with, by name.
+const HI_NEIGHBOR: Array[String] = ["I live with %s!", "%s snores. It's great.", "I have a door!", "I walked here. By myself!"]
 
 enum { NONE, COMES, WAITS, GOES }
 
@@ -44,6 +48,7 @@ var _day := 0
 
 func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
 	name = "OpenHouse"
+	HomesScript.visiting = &""
 	ranch = ranch_
 	player = player_
 	_lead = Marker3D.new()
@@ -79,6 +84,16 @@ static func visitor(rows: Array, n: int, day: int) -> Dictionary:
 	return could[n % could.size()] if not could.is_empty() else {}
 
 
+## The ones you brought out live down the road, and come by in between. `built`: [[id, id]], a house each.
+static func neighbors(built: Array, since: int) -> Array:
+	var out: Array = []
+	for pair: Array in built:
+		for k in pair.size():
+			var with := PonyInstance.create(StringName(String(pair[1 - k]))).display_name() if pair.size() == 2 else ""
+			out.append({"id": String(pair[k]), "family": with, "cycle": since})
+	return out
+
+
 func _story() -> Object:
 	return ranch.call("get_story")
 
@@ -106,7 +121,10 @@ func tick(phase: int, day: int) -> void:
 	_stand_pots()
 	_door_pony(phase < 2)
 	if state == NONE and phase < 2 and int(_var("visit_day", -1)) < day and bool(ranch.call("scene_free")):
-		var r := visitor(_var(HOMED, []), int(_var("visit_n", 0)), day)
+		var rows: Array = (_var(HOMED, []) as Array) + neighbors(_var(HomesScript.UP_VAR, []), int(_var(HomesScript.DAY_VAR, day)))
+		var r := visitor(rows, int(_var("visit_n", 0)), day)
+		if r.has("id") and StageActor.out_there(get_tree(), StringName(String(r.id))):
+			r = {}
 		if not r.is_empty() and _flat(_box()) < 45.0:
 			_come(r)
 	elif state == WAITS and phase >= 2:
@@ -122,6 +140,7 @@ func _door_pony(on: bool) -> void:
 	if on and derpy == null:
 		var d: Transform3D = (ranch.call("first_sight") as Node3D).call("_door")
 		derpy = StageActor.spawn(self, DoorPony, _g(d * Vector3(-2.2, 0, 1.6)))
+		derpy.only_one(false)
 		derpy.face(d * Vector3(0, 0, 12.0))
 		derpy.express(&"happy", 0.0)
 		derpy.clip(&"idle")
@@ -150,15 +169,21 @@ func _come(r: Dictionary) -> void:
 	_row = r
 	state = COMES
 	var road := _road()
-	her = FamilyYard.show_pony(self, PonyInstance.from_dict(r.inst), road[0])
+	if r.has("id"):
+		HomesScript.visiting = StringName(String(r.id))
+	her = FamilyYard.show_pony(self, _inst(r), road[0])
 	her.set_physics_process(false)
 	her.global_position = road[0]
 	_walk(road, func() -> void:
 		state = WAITS
 		_turn(player.global_position)
 		her.call("play_action", &"rear"))
-	if not bool(_story().call("has_flag", "came_back")):
+	if not r.has("id") and not bool(_story().call("has_flag", "came_back")):
 		_first(road)
+
+
+static func _inst(r: Dictionary) -> PonyInstance:
+	return PonyInstance.create(StringName(String(r.id))) if r.has("id") else PonyInstance.from_dict(r.inst)
 
 
 ## Nopony ever had. The camera goes to the road before you know why.
@@ -221,12 +246,15 @@ func use() -> bool:
 	_turn(player.global_position)
 	her.call("play_action", &"rear")
 	var n := int(_var("visit_n", 0))
-	var say := HI[n % HI.size()]
+	var lines := HI_NEIGHBOR if _row.has("id") else HI
+	var say := lines[n % lines.size()]
+	if say.contains("%s") and String(_row.family) == "":
+		say = lines[2]
 	BarkScript.pop(her, _cap(say % String(_row.family)) if say.contains("%s") else say, 3.2, StringName(her.name))
 	SceneSound.play(ranch, &"okay_sparkle", -8.0)
 	(ranch.get("_economy") as Object).call("grant", GIFT)
 	var pots: Array = (_var("pots", []) as Array).duplicate()
-	var c: Array = RecitalScript.colors_of(PonyInstance.from_dict(_row.inst))
+	var c: Array = RecitalScript.colors_of(_inst(_row))
 	if pots.size() < KEEPS:
 		pots.append(String(c[0]) if not c.is_empty() else "ff8fb0")
 		_story().call("set_var", "pots", pots)
@@ -250,6 +278,7 @@ func _go_home() -> void:
 	_walk(road, func() -> void:
 		her.queue_free()
 		her = null
+		HomesScript.visiting = &""
 		state = NONE)
 
 

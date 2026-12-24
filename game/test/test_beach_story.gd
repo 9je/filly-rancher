@@ -125,3 +125,25 @@ func test_the_ground_joins_the_tunnel_and_the_valley_keeps_its_own() -> void:
 	var b: Node3D = autofree(Beach.new())
 	assert_almost_eq(float(b.call("h", 0.0, 0.3)), -0.1, 0.16, "the bed runs on")
 	assert_eq(b.call("ground", 950.0, 100.0), 0.0, "not ours: passed on")
+
+
+func test_she_calls_you_when_the_next_thing_is_hers() -> void:
+	var t: Object = Tale.new()
+	t.step = Tale.Step.FIRST
+	t.finds = [{}] as Array[Dictionary]
+	assert_false(t.waits_for_you(), "still one to dig up")
+	t.finds.clear()
+	assert_true(t.waits_for_you(), "all three: back to her")
+	t.step = Tale.Step.CHOICE
+	assert_false(t.waits_for_you(), "yours to choose")
+	t.free()
+
+
+func test_the_job_is_said_and_counted() -> void:
+	var t: Object = Tale.new()
+	t.step = Tale.Step.FIRST
+	t.finds = [{}, {}] as Array[Dictionary]
+	assert_eq(t.job(), "Dig up washed-up name tags: 1 of 3")
+	t.finds.clear()
+	assert_eq(t.job(), "Bring the tags back to her")
+	t.free()

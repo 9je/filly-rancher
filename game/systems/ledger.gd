@@ -476,8 +476,8 @@ func statement_lines(player_name: String, built_plots: int, open_permits: int,
 			delivered_this_period, quota])
 	if periods_run > 0:
 		lines.append("Collections passed: %d" % periods_run)
-	lines.append("The quota counts colored ponies: Bloomed Drifters and named ponies.")
-	lines.append("Blank Drifters are taken for a %d bit intake fee and do not count." % BLANK_INTAKE_FEE)
+	lines.append("The quota counts ponies with their marks.")
+	lines.append("Ponies with no mark are taken for a %d bit intake fee and do not count." % BLANK_INTAKE_FEE)
 	if closed:
 		lines.append("Account closed. The quota stands. Thank you for choosing Cloudsdale!")
 	else:
