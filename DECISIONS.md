@@ -1475,3 +1475,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - v0.1.3 is a full build (a new base), the first one that can update itself.
 - Dawn's scenes (the cart, the area reveal, the debt, the free statue, the Day 4 twist) wait until she is back in the valley, through `scene_free()`. The clock runs on the beach, in the caves, in Appleloosa and in the wood, and the valley is hidden there, so they played over nothing. Proof: scenes/test/dawn_away_probe.gd.
 - The owner's "get a build in for a test with friends tonight" is taken as the go for the v0.1.3 release, delivered as v0.1.2 was (tf2sex.com/fillyrancher/).
+
+## 2026-12-23 20:00 -- v0.1.4, a polish update
+- Ships as an 8 MB in-game update on base 0.1.3, not a new full build. Canterlot's gala stays out until it is whole.
+- Scootaloo's coat texture is deepened (the originals are in _archive/scootaloo_coat_2026-12-23): the toon light washed the show's own orange out to tan.
+- The Day 4 cart waits until a dawn after she has sent her first pony; before that it stood empty.
+- New places share 6 ms of building per drawn frame (world/piece_pace.gd). Story ponies near the player are put together ahead on other threads, at the cost of holding a body in memory until she is used.
+- Dash's last day: the smoke is soft, in three colors, and never in the lens. The pink on her was only ever on her eyelids, so it is gone.
