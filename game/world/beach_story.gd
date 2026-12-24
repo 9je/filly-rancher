@@ -53,7 +53,7 @@ const LOWEST_AT := -6.6
 const MOON_NAME := Vector2(-16.4, 37.6)
 const TAG_AT := Vector2(3.4, 252.3)
 ## While you make up your mind she stands here: not at the empty place, and not at the sea.
-const WAITS := Vector2(-8.6, 29.4)
+const WAITS := Vector2(-5.2, 31.6)
 
 var beach: Node3D
 var ranch: Node3D
@@ -1877,7 +1877,7 @@ func _ask(made_it := true) -> void:
 			say("moon", "Was there one with a moon on it?")
 			_after(2.4, func() -> void: her.express(&"worried", 0.5))),
 		# What you have, and she has not seen; and how long its cord is.
-		{"time": 3.6, "fov": 36.0, "dof": "look", "ease": "hold", "with_you": true, "setup": func() -> Dictionary:
+		{"time": 3.6, "fov": 42.0, "dof": "look", "ease": "hold", "with_you": true, "setup": func() -> Dictionary:
 			var at := _on_back()
 			return {"from": at + _back_way() * 2.0 + Vector3(0, 0.95, 0), "look": at + Vector3(0, 0.15, 0)}},
 		{"from": _w(place_of(EMPTY) + Vector2(2.6, 3.6), 1.7), "to": _w(place_of(EMPTY) + Vector2(2.0, 2.8), 1.5), "look": _w(place_of(EMPTY), 0.05), "time": 2.6, "fov": 40.0},
@@ -1989,10 +1989,10 @@ func _show_cord() -> void:
 		{"from": _w((a + you) * 0.5 + Vector2(3.0, -2.4), 1.9), "to": _w((a + you) * 0.5 + Vector2(2.6, -2.0), 1.7), "look": _w((a + you) * 0.5, 1.0), "time": 3.0, "fov": 44.0, "with_you": true,
 			"call": func() -> void: her.express(&"worried", 0.3)},
 		# All of its cord, to the two gold ends.
-		{"time": 3.6, "fov": 30.0, "dof": "look", "with_you": true, "setup": func() -> Dictionary:
+		{"time": 3.8, "fov": 40.0, "dof": "look", "with_you": true, "setup": func() -> Dictionary:
 			var at := _on_back()
 			var side := _back_way().cross(Vector3.UP)
-			return {"from": at + _back_way() * 1.5 + side * 0.5 + Vector3(0, 0.95, 0), "to": at + _back_way() * 1.35 - side * 0.35 + Vector3(0, 0.85, 0), "look": at + _back_way() * 0.15 + Vector3(0, 0.2, 0)},
+			return {"from": at + _back_way() * 1.5 + side * 0.5 + Vector3(0, 0.95, 0), "to": at + _back_way() * 1.35 - side * 0.35 + Vector3(0, 0.85, 0), "look": at + _back_way() * 0.1 + Vector3(0, 0.04, 0)},
 			"call": func() -> void: _snd("tag", _w(you, 1.2), 0.0)},
 		_close(0.6, 2.2, 32.0, 4.2, func() -> void:
 			her.express(&"oh", 0.1)

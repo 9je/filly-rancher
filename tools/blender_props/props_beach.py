@@ -754,15 +754,15 @@ def _():
         p.plate("violet_d", out + inn, .02, (0, 0, z), (0, turn, 0), bevel=.0)
     p.ring("gold_d", .032, .011, (0, .165, .024), (90, 0, 0), 12, 5)
     # ITS CORD IS WHOLE (docs/AREA_DEPTH.md 2): long, both gold ends still on it, and a crimp in each side where a knot
-    # was. Everypony else's is cut (bch_tag). It lies along the sand when the card does.
-    for s, pts in ((-1, [(0, .165), (-.05, .24), (-.03, .30), (-.10, .33), (-.07, .39), (-.16, .47), (-.13, .60), (-.24, .72), (-.21, .86)]),
-                   (1, [(0, .165), (.05, .23), (.09, .29), (.03, .34), (.10, .40), (.13, .50), (.24, .57), (.22, .68), (.31, .77)])):
-        q = [(x, y, .03 + max(0, y - .2) * .40) for x, y in pts]
+    # was, hanging down each side of it. Everypony else's is cut (bch_tag).
+    for s, pts in ((-1, [(0, .165), (-.05, .26), (-.13, .325), (-.215, .29), (-.215, .22), (-.265, .17), (-.225, .10), (-.25, -.01), (-.225, -.13)]),
+                   (1, [(0, .165), (.06, .27), (.14, .315), (.22, .27), (.21, .21), (.26, .16), (.225, .09), (.24, .02), (.225, -.05)])):
+        q = [(x, y, .03) for x, y in pts]
         p.tube("red", q, .0135, 6, 3)
         (x0, y0, z0), (x1, y1, z1) = q[-2], q[-1]
         n = math.hypot(x1 - x0, y1 - y0)
         u, v = (x1 - x0) / n, (y1 - y0) / n
-        p.tube("gold", [(x1 - u * .01, y1 - v * .01, z1), (x1 + u * .07, y1 + v * .07, z1 + .025)], .02, 8, 1)
+        p.tube("gold", [(x1 - u * .01, y1 - v * .01, z1), (x1 + u * .07, y1 + v * .07, z1)], .02, 8, 1)
     return [p]
 
 
@@ -837,7 +837,7 @@ def _lantern(moon):
     p.box("wood_d", (.4, .03, .1), (0, .078, .14), bevel=.01)
     lo, hi, y0, y1 = .125, .155, .1, .46
     v = [(sx * w, y, sz * w) for w, y in ((lo, y0), (hi, y1)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    p.add(v, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 3, 2, 1]], "lamp")
+    p.add(v, [[4, 5, 1, 0], [5, 6, 2, 1], [6, 7, 3, 2], [7, 4, 0, 3], [0, 1, 2, 3], [7, 6, 5, 4]], "lamp")
     for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         p.tube(wood, [(sx * lo, y0 - .01, sz * lo), (sx * hi, y1 + .01, sz * hi)], .013, 6, 1)
     for w, y in ((lo, y0), (hi, y1)):
@@ -868,17 +868,17 @@ def _():
 
 @model("bch_bottle")
 def _():
-    """A bottle on its side, .62 long, a cork in it, a roll of paper in that. Parts: Bottle, Cork. Neck to +z; its middle the origin."""
-    p, c = Part("Bottle", sharp=50), Part("Cork", (0, 0, .27), 50)
+    """A bottle on its side, .62 long, a cork in it, a roll of paper in that. Parts: Bottle, Cork, Letter. Neck to +z; its middle the origin."""
+    p, c, l = Part("Bottle", sharp=50), Part("Cork", (0, 0, .27), 50), Part("Letter", sharp=50)
     M = xf((0, 0, -.31), (90, 0, 0))
     base = [(0, 0), (.115, 0), (.13, .03), (.13, .34), (.10, .41), (.05, .46), (.046, .56), (.058, .57), (.058, .60), (.04, .60)]
     p.lathe("glass", base, 18, M=M)
     p.tube("teal", [(.052 * math.cos(a), .052 * math.sin(a), .275) for a in [math.tau * k / 14 for k in range(14)]], .012, 6, 1, close=True)
     p.tube("teal_d", [(.126 * math.cos(a), .126 * math.sin(a), -.29) for a in [math.tau * k / 18 for k in range(18)]], .012, 6, 1, close=True)
-    p.tube("paper", [(0, -.02, -.22), (0, -.01, .10)], .06, 10, 1)
-    p.ring("violet_d", .062, .012, (0, -.015, -.06), (90, 0, 0), 12, 5)
+    l.tube("paper", [(0, -.02, -.22), (0, -.01, .10)], .06, 10, 1)
+    l.ring("violet_d", .062, .012, (0, -.015, -.06), (90, 0, 0), 12, 5)
     c.tube("wood_l", [(0, 0, .25), (0, 0, .345)], (.036, .044), 9, 1)
-    return [p, c]
+    return [p, c, l]
 
 
 @model("bch_answer")

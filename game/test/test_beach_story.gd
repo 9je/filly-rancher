@@ -252,3 +252,14 @@ func test_if_you_sent_her_her_name_is_among_the_seven() -> void:
 	assert_eq(with_her.count("Sunset Shimmer"), 1)
 	assert_eq(After.on_the_edge(many, "").size(), After.BOATS)
 	assert_false(After.on_the_edge(many, "").has("Sunset Shimmer"), "at home, and not on a lantern")
+
+
+func test_no_letter_is_left_out_of_a_name_in_the_sand() -> void:
+	const Sand := preload("res://world/sand_writing.gd")
+	var font: Font = Sand.MenuStyleScript.title_font()
+	for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz":
+		var t: PackedVector2Array = Sand._letter(font, c.unicode_at(0))
+		var area := 0.0
+		for i in range(0, t.size(), 3):
+			area += absf((t[i + 1] - t[i]).cross(t[i + 2] - t[i])) * 0.5
+		assert_gt(area, 250.0, "'%s' is there" % c)

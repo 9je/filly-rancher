@@ -412,7 +412,7 @@ func offer() -> String:
 		PUSH:
 			return "Push" if not _boat_near(q).is_empty() else ""
 		TRADE:
-			if _gull != null and bool(_gull.call("is_down")) and not _stack.is_empty() and _gull_at().distance_to(q) < 2.6:
+			if _gull != null and bool(_gull.call("is_down")) and not _stack.is_empty() and _gull_at().distance_to(q) < 3.2:
 				return "Put a hat on it"
 			if _stack.is_empty() and q.distance_to(PILE) < 3.0:
 				return "Take the hats"
@@ -456,7 +456,7 @@ func _night_falls() -> void:
 	tale.tide.set("level", tale.tide.LOW_AT)
 	tale.tide.set("quiet", 0.5)
 	(tale.tide.get("drawn_to") as Array).clear()
-	_bring_her(Vector2(-9.4, 28.4), tale.ROWS)
+	_bring_her(Vector2(-5.0, 29.0), tale.ROWS)
 	_told_push = false
 	notes = 0
 	_wave = 0.5
@@ -547,6 +547,7 @@ func _lay_boats() -> void:
 		var z: float = tale.line_at(x, STAND)
 		var n := _stand_one(&"bch_lantern", Vector2(x, z))
 		n.rotation.y = 0.2 * sin(i * 2.0)
+		n.scale = Vector3.ONE * 1.6
 		var w := SandWriting.new()
 		_set.add_child(w)
 		w.write(all[i].get_slice(" ", 0) if all[i].length() > 11 else all[i], 0.44, Vector2(x, z - 1.15), _h)
@@ -676,7 +677,7 @@ func _one_for_each() -> void:
 	state = BUSY
 	var her: StageActor = tale.her
 	if _here:
-		tale._her_at(Vector2(-9.4, 28.4), tale.ROWS)
+		tale._her_at(Vector2(-5.0, 29.0), tale.ROWS)
 	var shots: Array = [
 		{"from": tale._w(Vector2(-26.5, 35.0), 2.7), "to": tale._w(Vector2(-23.5, 36.2), 2.5), "look": tale._w(Vector2(-15.5, 26.0), 0.3), "time": 4.8, "fov": 50.0,
 			"call": func() -> void: tale._after(1.4, func() -> void: _say("each", "One for every card."))},
@@ -763,14 +764,15 @@ func _all_go() -> void:
 		tale._after(2.6, func() -> void: her.express(&"oh" if not knot else &"determined", 0.4)), {}))
 	shots.append(
 		# But for one.
-		{"from": beach.call("place", Vector3(10.0, 1.7, 25.0)), "to": beach.call("place", Vector3(9.0, 1.9, 20.0)), "look_node": _moon, "look_height": 0.3, "time": 8.0, "fov": 46.0,
+		{"from": beach.call("place", Vector3(10.0, 1.7, 25.0)), "to": beach.call("place", Vector3(9.0, 1.9, 20.0)), "look_node": _moon, "look_height": 0.3, "time": 6.4, "fov": 46.0,
 			"call": func() -> void:
 				if not _here:
 					_back_to_shore()
 				_up_the_river()
+				if _here:
+					her.face(beach.call("place", Vector3(1.0, 0, 4.0)))
 				tale._after(1.6, func() -> void: _say("wrong", "That's the wrong way."))})
 	shots.append_array(_face(-0.65, 2.4, 4.6, func() -> void:
-		her.face(beach.call("place", Vector3(1.0, 0, 4.0)))
 		her.express(&"happy", 0.2)
 		tale._after(0.4, func() -> void: _say("crowds", "She never did like crowds."))
 		tale._after(2.4, func() -> void: her.express(&"laugh", 0.2)), {}))
@@ -799,7 +801,7 @@ func _all_go() -> void:
 func _spread() -> void:
 	for i in _lights.size():
 		var r := float(i) / _lights.size()
-		_lights[i].at = Vector3(-7.0 + (5.0 + 20.0 * r) * sin(i * 2.4), 0.0, 40.0 + 66.0 * r)
+		_lights[i].at = Vector3(-5.0 + (5.0 + 16.0 * r) * sin(i * 2.4), 0.0, 33.0 + 44.0 * r)
 		_lights[i].v = Vector3(0.1 * sin(i), 0, 1.4)
 	for b in boats:
 		b.at = Vector2((b.at as Vector2).x * 0.7, 70.0 + 5.0 * sin((b.at as Vector2).x))
@@ -875,6 +877,13 @@ func _bottle_comes() -> void:
 	_bottle = GameProps.make(&"bch_bottle")
 	_set.add_child(_bottle)
 	_bottle.scale = Vector3.ONE * 1.5
+	# (The ranch's glass is so clear that on bright sand there is no bottle.)
+	var green := GameProps.glass().duplicate() as StandardMaterial3D
+	green.albedo_color = Color(0.36, 0.74, 0.68, 0.5)
+	for mi: MeshInstance3D in _bottle.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			if mi.get_active_material(i) == GameProps.glass():
+				mi.set_surface_override_material(i, green)
 	_bottle_in_foam()
 	var s := STOPS[0]
 	_stand_gull(s)
@@ -885,7 +894,7 @@ func _bottle_comes() -> void:
 func _stand_gull(at: Vector2) -> void:
 	_gull = GullScript.new()
 	_set.add_child(_gull)
-	_gull.call("setup", tale._surface, tale._snd, 1.7)
+	_gull.call("setup", tale._surface, tale._snd, 2.3)
 	_gull.call("start", tale._w(at), 0.4)
 	_tower = [tale._hat(_gull.call("head"), tale.HATS[0], Vector3(0, 0.196, -0.055), 0.27)]
 
@@ -1097,7 +1106,7 @@ func _over_it_goes() -> void:
 	var who: StringName = choice()
 	var e: Vector2 = tale.place_of(tale.EMPTY)
 	var shots: Array = [
-		{"from": tale._w(at + Vector2(-2.6, -3.0), 1.1), "to": tale._w(at + Vector2(-2.3, -2.7), 1.0), "look": g + Vector3(0, 0.75, 0), "look_to": g + Vector3(0, 0.4, 0), "time": 4.4, "fov": 42.0,
+		{"from": tale._w(at + Vector2(-0.2, -4.3), 1.2), "to": tale._w(at + Vector2(-0.2, -4.0), 1.1), "look": g + Vector3(0, 0.75, 0), "look_to": g + Vector3(0, 0.4, 0), "time": 4.4, "fov": 42.0,
 			"call": func() -> void:
 				_gull.set("look", tale._w(at + Vector2(-1.0, -6.0)))
 				tale._after(1.3, func() -> void: _tip_over())
@@ -1106,16 +1115,17 @@ func _over_it_goes() -> void:
 					tale._her_at(hers + Vector2(-3.0, -1.5), at)
 					tale._after(1.9, func() -> void: tale._send(hers, bot, 2.6))},
 		# The page. It is not long.
-		{"from": tale._w(page_at + Vector2(0.0, -0.75), 1.25), "to": tale._w(page_at + Vector2(0.0, -0.6), 1.1), "look": tale._w(page_at + Vector2(0.0, 0.04), 0.05), "time": 5.0, "fov": 40.0,
+		{"from": tale._w(page_at + Vector2(0.0, -0.85), 1.95), "to": tale._w(page_at + Vector2(0.0, -0.7), 1.7), "look": tale._w(page_at, 0.17), "time": 5.0, "fov": 40.0,
 			"call": func() -> void:
 				_put_tip()
 				if _here:
 					tale._her_at(hers, page_at)
 				tale._snd("pull", tale._w(bot), 4.0)
 				page.visible = true
-				page.position = Vector3(page_at.x, _h(page_at.x, page_at.y) + 0.06, page_at.y)
+				page.position = Vector3(page_at.x, _h(page_at.x, page_at.y) + 0.17, page_at.y)
 				_bottle.position = Vector3(bot.x, _h(bot.x, bot.y) + 0.19, bot.y)
-				(_bottle.find_child("Cork", true, false) as Node3D).visible = false},
+				for part: String in ["Cork", "Letter"]:
+					(_bottle.find_child(part, true, false) as Node3D).visible = false},
 	]
 	shots.append_array(_face(0.65, 2.3, 4.2, func() -> void:
 		her.express(&"oh", 0.0)
@@ -1194,7 +1204,7 @@ func _lay_by_her_name(page: Node3D) -> Dictionary:
 	return {"from": tale._w(by + Vector2(1.7, -2.6), 1.7), "to": tale._w(by + Vector2(1.1, -2.0), 1.4), "look": tale._w(by + Vector2(0.3, -0.2), 0.05), "time": 6.0, "fov": 38.0,
 		"call": func() -> void:
 			var p := by + Vector2(0.66, 0.0)
-			page.position = Vector3(p.x, _h(p.x, p.y) + 0.06, p.y)
+			page.position = Vector3(p.x, _h(p.x, p.y) + 0.17, p.y)
 			var you := by + Vector2(-0.4, -2.6)
 			ranch.call("_place_player", tale._w(you, 0.05), tale.beach.call("yaw_to", you, by))
 			tale._snd("tag", tale._w(by), 0.0)}
@@ -1235,7 +1245,7 @@ func _page() -> Node3D:
 	_set.add_child(n)
 	# Lying on the sand, for somepony who looks out to sea.
 	n.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0.24, 0.97).normalized(), Vector3(0, 0.97, -0.24).normalized()).scaled(Vector3.ONE * 1.9)
-	for l: Array in [["Reading.", 0.075, 0.07, Color(0.20, 0.13, 0.36)], ["Do not visit.", 0.052, -0.05, Color(0.20, 0.13, 0.36)], ["CANTERLOT LIBRARY", 0.030, -0.20, Color(0.42, 0.22, 0.60)]]:
+	for l: Array in [["Reading.", 0.050, 0.07, Color(0.20, 0.13, 0.36)], ["Do not visit.", 0.035, -0.04, Color(0.20, 0.13, 0.36)], ["CANTERLOT LIBRARY", 0.0175, -0.20, Color(0.42, 0.22, 0.60)]]:
 		var t := Label3D.new()
 		t.text = l[0]
 		t.font = tale.MenuStyleScript.title_font()

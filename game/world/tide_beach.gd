@@ -572,11 +572,11 @@ func _by_moonlight(env: Environment, sun: DirectionalLight3D, above: ProceduralS
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.20, 0.26, 0.48), k * (1.0 - _dark))
 		env.fog_density = lerpf(env.fog_density, 0.7, k * (1.0 - _dark))
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.50, 0.58, 0.96), k)
-		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.34, k * (1.0 - _dark))
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.27, k * (1.0 - _dark))
 		env.glow_hdr_threshold = lerpf(env.glow_hdr_threshold, 1.0, k)
 	if sun != null:
 		sun.light_color = sun.light_color.lerp(Color(0.62, 0.72, 1.0), k)
-		sun.light_energy = lerpf(sun.light_energy, 0.42 * (1.0 - _dark), k)
+		sun.light_energy = lerpf(sun.light_energy, 0.30 * (1.0 - _dark), k)
 	if above != null:
 		above.sky_top_color = above.sky_top_color.lerp(Color(0.10, 0.13, 0.32), k)
 		above.sky_horizon_color = above.sky_horizon_color.lerp(Color(0.22, 0.28, 0.50), k)
