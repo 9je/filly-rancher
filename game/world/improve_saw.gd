@@ -255,8 +255,10 @@ func _fell(e: Dictionary, way: Vector2) -> void:
 	_spit(&"wood", 12)
 	smash.call("dust", p, 0.7)
 	kick(0.22)
-	_stump(_set, e.at, eaten)
-	_birds_off(p + Vector3(0, 4, 0))
+	# (One thing a frame or so.)
+	var nth := eaten
+	after(0.06, func() -> void: _stump(_set, e.at, nth))
+	after(0.14, func() -> void: _birds_off(p + Vector3(0, 4, 0)))
 	match eaten:
 		2:
 			calls("Let there be light!", 1.8)

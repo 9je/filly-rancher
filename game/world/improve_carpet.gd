@@ -58,9 +58,28 @@ func keys() -> String:
 
 ## `m` along it, `side_` toward the ranch.
 func _p(m: float, side_ := 0.0, up := 0.0) -> Vector3:
-	var x := FROM.x + side_
-	var z := FROM.y - m
-	return Vector3(x, ground(x, z) + up, z)
+	return Vector3(FROM.x + side_, _high(m, side_) + up, FROM.y - m)
+
+
+## The lawn under it, looked up once: [along * 4] in three rows, its two edges and its middle.
+var _lawn: Array[PackedFloat32Array] = []
+const BEFORE := 4.0
+
+
+func _high(m: float, side_: float) -> float:
+	if absf(side_) > WIDE * 0.5 + 0.01 or m < -BEFORE or m > LONG + 3.0:
+		return ground(FROM.x + side_, FROM.y - m)
+	if _lawn.is_empty():
+		for r in 3:
+			var row := PackedFloat32Array()
+			for i in int((LONG + BEFORE + 4.0) * 4.0) + 1:
+				row.append(ground(FROM.x + (r - 1) * WIDE * 0.5, FROM.y - (i / 4.0 - BEFORE)))
+			_lawn.append(row)
+	var at := (m + BEFORE) * 4.0
+	var i := int(at)
+	var a := side_ / (WIDE * 0.5) + 1.0
+	var r := mini(int(a), 1)
+	return lerpf(lerpf(_lawn[r][i], _lawn[r][i + 1], at - i), lerpf(_lawn[r + 1][i], _lawn[r + 1][i + 1], at - i), a - r)
 
 
 ## x along it, z toward the ranch.

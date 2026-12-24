@@ -13,6 +13,7 @@ var story: Object
 var which := &"ball"
 var held := {}
 var worst := 0.0
+var worst_at := 0.0
 var slow := 0
 var count := 0
 var sum := 0.0
@@ -93,6 +94,10 @@ func _run() -> void:
 
 func _one() -> bool:
 	late = {}
+	worst = 0.0
+	slow = 0
+	count = 0
+	sum = 0.0
 	job = (imp.get("jobs") as Dictionary).get(which)
 	if job == null:
 		bad("no job " + which)
@@ -143,12 +148,14 @@ func _one() -> bool:
 		tt += dt
 		count += 1
 		sum += dt
-		worst = maxf(worst, dt) if count > 5 else 0.0
+		if dt > worst and count > 5:
+			worst = dt
+			worst_at = tt
 		slow += int(dt > 0.0247)
 		call("_bot_" + which, tt)
 	for a: StringName in held.keys():
 		hold(a, false)
-	print("IMP ", which, " played %.1f s (%.1f by the clock), well=%.2f, frame worst %.1f ms mean %.1f, %d slow of %d" % [tt, (Time.get_ticks_msec() - t0) / 1000.0, job.get("well"), worst * 1000.0, sum / maxi(count, 1) * 1000.0, slow, count])
+	print("IMP ", which, " played %.1f s (%.1f by the clock), well=%.2f, frame worst %.1f ms at %.1f s mean %.1f, %d slow of %d" % [tt, (Time.get_ticks_msec() - t0) / 1000.0, job.get("well"), worst * 1000.0, worst_at, sum / maxi(count, 1) * 1000.0, slow, count])
 	if tt >= 150.0:
 		bad("never done")
 	await until(func() -> bool: return not bool(imp.get("busy")), 40.0, "the end")

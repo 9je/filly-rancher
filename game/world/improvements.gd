@@ -310,6 +310,10 @@ func _look() -> void:
 	_gone = false
 	_go = false
 	_open = false
+	# While you choose: what it will be heard with, read by another thread.
+	for f in ResourceLoader.list_directory(ImproveScript.SND):
+		if f.ends_with(".wav") and not ResourceLoader.has_cached(ImproveScript.SND + f):
+			ResourceLoader.load_threaded_request(ImproveScript.SND + f)
 	_pick = 0
 	for i in JOBS.size():
 		if not did(JOBS[i]) and not wet(JOBS[i]):

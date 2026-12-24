@@ -42,7 +42,7 @@ func id() -> StringName:
 
 
 func may() -> bool:
-	return ranch.get_node_or_null(^"SunnyBack") != null or ranch.find_child("SunnyBack", true, false) != null
+	return _sunny() != null
 
 
 func keys() -> String:
@@ -50,8 +50,17 @@ func keys() -> String:
 
 
 ## The back wall's own frame, at the chimney's foot, level with its lawn.
+var _back_of: Node3D
+
+
+func _sunny() -> Node3D:
+	if _back_of == null or not is_instance_valid(_back_of):
+		_back_of = ranch.find_child("SunnyBack", true, false) as Node3D
+	return _back_of
+
+
 func _site() -> Transform3D:
-	var b := ranch.find_child("SunnyBack", true, false) as Node3D
+	var b := _sunny()
 	var at := b.global_transform * FOOT
 	at.y = ground(at.x, at.z)
 	return Transform3D(b.global_transform.basis.orthonormalized(), at)

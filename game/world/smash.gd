@@ -77,6 +77,9 @@ func burst(called: StringName, from: Vector3, n: int, way: Vector3, wild := 3.0,
 	var k: Kind = _kinds.get(called)
 	if k == null:
 		return
+	# (Two looks at the ground for all of them: one each came to 3 ms.)
+	var here := float(ground.call(from.x, from.z)) + 0.05
+	var there := float(ground.call(from.x + way.x * 0.7, from.z + way.z * 0.7)) + 0.05
 	for j in n:
 		var i := k.next
 		k.next = (k.next + 1) % k.at.size()
@@ -89,7 +92,7 @@ func burst(called: StringName, from: Vector3, n: int, way: Vector3, wild := 3.0,
 		k.spin[i] = _rng.randf_range(-14.0, 14.0)
 		k.size[i] = size * _rng.randf_range(0.6, 1.35)
 		k.life[i] = _rng.randf_range(3.0, 5.0)
-		k.foot[i] = float(ground.call(k.at[i].x, k.at[i].z)) + 0.05
+		k.foot[i] = lerpf(here, there, _rng.randf())
 
 
 ## A cloud of it.

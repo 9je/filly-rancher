@@ -109,6 +109,9 @@ func begin(shots: Array) -> void:
 			p.bus = &"Effects"
 		_set.add_child(p)
 		_pool.append(p)
+	for f in ResourceLoader.list_directory(SND):
+		if f.ends_with(".wav"):
+			_wav(f.get_basename())
 	_lay()
 	shots.append_array(_hello())
 	shots.append({"follow": _rig, "from": Vector3.ZERO, "to": Vector3.ZERO, "look_node": _aim, "look_height": 0.0, "time": 600.0, "fov": fov,
