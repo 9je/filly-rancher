@@ -323,5 +323,6 @@ runs too and is left behind. Built after fb-games merges (same files).
 - E at a pen with somebody in it and nothing else to do says hi (last in the order). It replaces "saddlebag empty" there.
 - A trail to a building ends at its door, a trail to a pony within E's reach of her.
 - Tumble and loose ponies keep 1.15 m clear of the Market's, Depot's and Farmhouse's doors. The other townsponies are exempt.
+- Down in the river gorge a trail to anything past its mouth goes along the water (ranch.gd along_the_river). Elsewhere trails still run straight.
 - The E card outlives its offer by 0.4 s, so an edge does not make it blink. Not over a menu or a scene.
 - Odd things are 18 now. The eight new ones stand where the wanderer found nothing; they pay once (25 bits), can be done again, and any step ends a pose.

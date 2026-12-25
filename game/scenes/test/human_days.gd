@@ -5,7 +5,7 @@ extends SceneTree
 ## the goal and follows it for a while, sees something and goes there instead, plays a pony's game if one starts, tries E
 ## on what offers it, looks into the shop and the Palace, walks off the path, and goes to bed.
 ##   godot --headless --fixed-fps 30 --path game -s res://scenes/test/human_days.gd -- --day=3 [--secs=1000] [--seed=1] [--skill=usual]
-##     [--trace] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
+##     [--trace] [--trail] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
 ##   DAYEV {json}    one kind of trouble: k, what, n (times), s (seconds), at (where first), when
 ##   DAYSUM {json}   the day in one line       DAYS_DONE
 ## What it looks for is in _judge(): each has its own few lines there.
@@ -324,7 +324,8 @@ func _mind(dt: float) -> void:
 				_count(&"goal leads nowhere", _card(), dt)
 				plan = {"k": &"walk", "to": _some_place(), "until": t + 30.0}
 				return
-			_walk(at.global_position, 1.8, dt)
+			# (--trail: along the sparkles, as a player who trusts them; without it, as the crow flies.)
+			_walk(ranch.call("walkable_aim", here, at.global_position) if args.has("trail") else at.global_position, 1.8, dt)
 			if CharGame.flat(at.global_position, here) < 3.0 or CharGame.flat(at.global_position, here) < 8.0 and p != "":
 				h._stand()
 				plan["there"] = float(plan.get("there", 0.0)) + dt
