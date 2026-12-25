@@ -100,7 +100,7 @@ def broke(out):
                 now = tuple(l.split(" ", 2)[1:])
                 clean[now[1]].add(now[0])
             elif l.startswith("STAGE_SCENE "):
-                now = ("", now[1])
+                now = ("", l.split(" ")[1])
             elif BROKEN.search(l):
                 at = next((x.strip() for x in lines[i + 1:i + 8] if "res://" in x), "")
                 bad[now[1]][f"[{os.path.basename(os.path.dirname(f))}] {l.strip()[:170]} {at[:150]}"] += 1
