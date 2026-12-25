@@ -58,7 +58,22 @@ var _state: Dictionary = {}
 var _focus: Node3D = null
 var _was_on_floor := true
 var _time := 0.0
-var _full_said := false
+## Who you have been told that about, with your line full, till there is room; and when last (ms). Once for each you walk up
+## to and never twice in half a minute: it stood on the screen most of an evening (owner's notes, 2026-12-25).
+var _full_for := {}
+var _full_at := -FULL_REST_MS
+const FULL_REST_MS := 30000
+
+
+func _say_full(pony: Node3D) -> void:
+	if not say.is_valid() or _full_for.has(pony.get_instance_id()):
+		return
+	var now := Time.get_ticks_msec()
+	if now - _full_at < FULL_REST_MS:
+		return
+	_full_for[pony.get_instance_id()] = true
+	_full_at = now
+	say.call("Your line is full. Pen them first.")
 
 
 func _ready() -> void:
@@ -165,9 +180,8 @@ func tick(base: Dictionary, delta: float) -> void:
 			if dist < HOME_REACH:
 				if bool(beam.call("has_follow_room")):
 					_win(pony)
-				elif not _full_said and say.is_valid():
-					_full_said = true
-					say.call("Your line is full. Pen them first.")
+				else:
+					_say_full(pony)
 			continue
 		# A CANON PONY'S STAGED SCENE (actors/player/canon_scenes.gd).
 		if canon != null and canon.handles(pony):
@@ -194,9 +208,8 @@ func tick(base: Dictionary, delta: float) -> void:
 				encounters.put_away_waving(pony)
 				# G8 ("it felt like it wasn't triggering"): her game will not start while your
 				# line is full. Say so once when you walk up to her, rather than nothing at all.
-				if dist < 8.0 and not _full_said and say.is_valid():
-					_full_said = true
-					say.call("Your line is full. Pen them first.")
+				if dist < 8.0:
+					_say_full(pony)
 				continue
 			encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
 			continue
@@ -246,9 +259,7 @@ func tick(base: Dictionary, delta: float) -> void:
 			if beam != null and beam.call("has_follow_room"):
 				_win(pony)
 				continue
-			elif not _full_said and say.is_valid():
-				_full_said = true
-				say.call("Your line is full. Pen them first.")
+			_say_full(pony)
 		if engaged:
 			var score := float(st["trust"]) * 10.0 - dist + (5.0 if int(st["race"]) != 0 else 0.0)
 			if score > best_score:
@@ -263,7 +274,7 @@ func tick(base: Dictionary, delta: float) -> void:
 					(node as Node).set(&"trust_engaged", false)
 				_state.erase(key)
 	if beam == null or beam.call("has_follow_room"):
-		_full_said = false
+		_full_for.clear()
 	_focus = best
 	_draw_ring()
 

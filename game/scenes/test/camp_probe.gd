@@ -3,6 +3,8 @@ extends "res://scenes/test/crusade_probe.gd"
 ##   -- --job=camp [--tales=olden,hum|all] [--picks=0,2 (which card, each time; else by chance)] [--spot=0] [--sent=..] [--day=3]
 ##      [--toast=3 (marshmallows, late)] [--idle (picks nothing)] [--up=S (gets up in the middle of it)] [--left=duck,.. (the day after)]
 ##      [--then=owl,.. (after the camp)] [--small=flies,owl,bin,window (world/night_small.gd)] [--wall=x,z (flat walls seen from there, for the window)]
+##      [--scan=<file of x,z;x,z> (which of them are level, on the way and nopony's)]
+##      [--sky=0 clear, 1 rain] [--late=desk,beds,sign (world/late_shift.gd)]
 ##      [--frames=<abs dir> --every=1]
 ## CRUSADE .. lines, then CRUSADE_DONE; "BAD" is a failure.
 const Tales := preload("res://world/camp_tales.gd")
@@ -14,6 +16,16 @@ func one(_id: String, day: int) -> void:
 	s = c
 	if arg("wall") != "":
 		await walls(c)
+		return
+	if arg("scan") != "":
+		scan()
+		return
+	if arg("sky") != "":
+		(ranch.get("_world") as Object).call("order", [day, int(arg("sky")), false])
+	if arg("late") != "":
+		for id in arg("late").split(","):
+			await late(id, day)
+		await posted(day)
 		return
 	if arg("small") != "":
 		for id in arg("small").split(","):
@@ -313,3 +325,150 @@ func small(id: String, day: int) -> void:
 				await frame()
 	await wait(1.5)
 	print("CRUSADE %s bits %d, a frame %s us" % [id, int((ranch.get("_economy") as Object).get("bits")) - bits, n.get("us")])
+
+
+## Sunny Acres' own evening jobs (world/late_shift.gd): come up to it, do it, go.
+func late(id: String, day: int) -> void:
+	(ranch.get("_world") as Object).call("set_elapsed", day * 1200.0 + 830.0)
+	var l: Node3D = ranch.call("late_shift")
+	var k := ["desk", "beds", "sign"].find(id)
+	var p: Node3D = l.get("parts")[k]
+	for o: Node3D in l.get("parts"):
+		if bool(o.get("up")):
+			o.call("down")
+	var spot: Array = p.get("SPOTS")[int(arg("spot", "2" if k == 1 else "0"))]
+	var here: Vector3 = l.call("g", spot[0].x, spot[0].y)
+	var b := Basis(Vector3.UP, spot[1])
+	put(l.call("g", 0.0, 0.0), here)
+	var off := (here + b * Vector3(5, 0, float(arg("off", "30" if k < 2 else "38"))))
+	put(l.call("g", off.x, off.z), here)
+	var t := 0.0
+	while not bool(p.get("up")) and t < 25.0:
+		if Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+		await frame()
+		t += root.get_process_delta_time()
+	if not bool(p.get("up")):
+		print("LATE due %s scene_free %s place %s" % [l.call("due", day, 3), ranch.call("scene_free"), l.call("place", p.get("SPOTS"), p)])
+		for q: Array in p.get("SPOTS"):
+			print("LATE   %s far %.0f bare %s lived %s" % [q[0], l.call("far", q[0]), ranch.call("crusaders").call("_bare", q[0]), ranch.call("crusaders").call("_lived_in", q[0])])
+		print("LATE   player %s, camp state %s" % [player.global_position, ranch.call("crusader_camp").get("state")])
+		bad("%s: does not come" % id)
+		return
+	print("LATE %s up after %.1f s at %s, %.0f m off" % [id, t, here, here.distance_to(player.global_position)])
+	here = p.get("at")
+	var near := here + b * Vector3(1.5, 0, 13)
+	put(l.call("g", near.x, near.z), here)
+	var till := _t + 2.0
+	while _t < till:
+		look_to(here, 0.2)
+		await frame()
+	var to := here + b * (Vector3(0, 0, 2.0) if k == 0 else Vector3(2.7, 0, 1.9))
+	if k != 1:
+		t = 0.0
+		while String(l.call("offer", player.global_position)) == "" and t < 12.0:
+			go(to, 0.4)
+			look_to(here, 0.15)
+			await frame()
+			t += root.get_process_delta_time()
+		steer(Vector3.ZERO)
+		print("LATE %s from %s, at %s, want %s, spot faces %s" % [id, player.global_position, here, to, spot])
+		print("LATE %s offers '%s', card %s" % [id, l.call("offer", player.global_position), ranch.call("current_interaction")])
+	if k == 0:
+		await tap(&"interact")
+		for n in 6:
+			t = 0.0
+			while not (p.get("cards") as Control).visible and t < 14.0:
+				await frame()
+				t += root.get_process_delta_time()
+			if t >= 14.0:
+				bad("desk: no cards")
+				return
+			await wait(1.2)
+			await tap(&"move_right" if n % 2 == 0 else &"move_left")
+			await wait(0.6)
+			print("LATE desk word '%s'" % p.get("cards").call("word"))
+			await tap(&"interact")
+		await wait(6.5)
+		if bool(p.get("busy")) or player.get("carried") != Vector3.INF:
+			bad("desk: does not let go")
+	elif k == 1:
+		t = 0.0
+		while not bool(p.get("done")) and t < 90.0:
+			var best := Vector3.INF
+			if t < 6.0 and not bool(p.get("_frogged")):
+				best = p.get("_frog_at")
+			else:
+				for i in (p.get("_f") as Array).size():
+					var q: Vector3 = p.get("_f")[i].global_position
+					if float(p.get("_wet")[i]) <= 0.0 and (best == Vector3.INF or q.distance_to(player.global_position) < best.distance_to(player.global_position)):
+						best = q
+			if best != Vector3.INF:
+				go(best, 0.7)
+				look_to(best, 0.1)
+			_press -= root.get_process_delta_time()
+			if String(l.call("offer", player.global_position)) != "" and _press <= 0.0:
+				_press = 0.5
+				await tap(&"interact")
+			await frame()
+			t += root.get_process_delta_time()
+		steer(Vector3.ZERO)
+		print("LATE beds done %s after %.0f s, frog %s" % [p.get("done"), t, p.get("_frogged")])
+		if not bool(p.get("done")):
+			bad("beds: not done")
+		await wait(3.0)
+	else:
+		for n in 3:
+			await wait(3.4)
+			await tap(&"interact")
+			await wait(1.0)
+			print("LATE sign lit %s" % [p.get("lit")])
+		await wait(4.0)
+		if not bool(p.get("_fixed")):
+			bad("sign: not right")
+		var away := here + b * Vector3(4, 0, 17)
+		t = 0.0
+		while not bool(p.get("_turned")) and t < 12.0:
+			go(away, 0.5)
+			await frame()
+			t += root.get_process_delta_time()
+		steer(Vector3.ZERO)
+		till = _t + 3.0
+		while _t < till:
+			look_to(here, 0.2)
+			await frame()
+		print("LATE sign, looked back at: %s" % [p.get("lit")])
+
+
+## What you worded is in the box at dawn.
+func posted(day: int) -> void:
+	let_go()
+	if not arg("late").contains("desk"):
+		return
+	var was := (story.get("mail") as Array).size()
+	print("LATE next %s" % [story.call("get_var", "late_next", {})])
+	(ranch.get("_world") as Object).call("set_elapsed", (day + 1) * 1200.0 + 1.0)
+	await wait(1.5)
+	var ids: Array = story.call("mail_ids")
+	print("LATE mail %d to %d: %s" % [was, ids.size(), ids.slice(-3)])
+	if not ids.any(func(i: StringName) -> bool: return String(i).begins_with("late_card")):
+		bad("the card is not in the box")
+
+
+## Open places (data/open_ground.bytes), asked of the ranch itself: how level, is there a way there from your door, whose is it.
+func scan() -> void:
+	var c: Node3D = ranch.call("crusader_camp")
+	var from: Vector3 = c.call("g", -66.0, 6.0)
+	for w in FileAccess.get_file_as_string(arg("scan")).strip_edges().split(";"):
+		var q := w.split_floats(",")
+		var mid: Vector3 = c.call("g", q[0], q[1])
+		var lo := INF
+		var hi := -INF
+		for a in 12:
+			for r: float in [1.5, 3.2]:
+				var y: float = (c.call("g", q[0] + sin(a * TAU / 12) * r, q[1] + cos(a * TAU / 12) * r) as Vector3).y
+				lo = minf(lo, y)
+				hi = maxf(hi, y)
+		var way: PackedVector3Array = preload("res://world/pony_nav.gd").route(from, mid)
+		var end := way[-1].distance_to(mid) if not way.is_empty() else -1.0
+		print("SCAN %d,%d y %.1f tilt %.2f way ends %.1f off bare %s lived %s" % [q[0], q[1], mid.y, hi - lo, end, ranch.call("crusaders").call("_bare", Vector2(q[0], q[1])), ranch.call("crusaders").call("_lived_in", Vector2(q[0], q[1]))])

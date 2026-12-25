@@ -377,10 +377,62 @@ func _at_the_fire(dt: float) -> bool:
 	return true
 
 
+## THE LATE SHIFT (world/late_shift.gd). At the table she looks at the cards a while and takes one; by the gray flowers she paints the next
+## one she sees, for as long as it is any fun; a box that has been kicked once is kicked again.
+var _bed_t := 0.0
+var _bed_p := 0.0
+var _desk_t := 0.0
+
+
+func _at_late(dt: float) -> bool:
+	var l: Variant = ranch.get("_late")
+	if not l is Node:
+		return false
+	var desk: Node3D = (l as Node).get("parts")[0]
+	if bool(desk.get("busy")):
+		h._stand()
+		_count(&"the cards", "at his table", dt)
+		_desk_t -= dt
+		if _prompt() == "that one" or _prompt().contains("that one"):
+			if _desk_t <= 0.0:
+				_desk_t = rng.randf_range(1.6, 4.0)
+				(desk.get("cards") as Object).call("step", rng.randi_range(-1, 1))
+				h._do_press()
+		return true
+	var beds: Node3D = (l as Node).get("parts")[1]
+	if not bool(beds.get("up")) or bool(beds.get("done")) or _been.has("beds") or CharGame.flat(beds.get("at"), player.global_position) > 7.0:
+		return false
+	_bed_t += dt
+	_bed_p -= dt
+	_count(&"the flowers", "painting", dt)
+	if _bed_t > 60.0:
+		_bed_t = 0.0
+		_been["beds"] = t + 240.0
+	var best: Node3D = null
+	var near := 99.0
+	for i in (beds.get("_f") as Array).size():
+		var f: Node3D = beds.get("_f")[i]
+		var d := CharGame.flat(f.global_position, player.global_position)
+		if float(beds.get("_wet")[i]) <= 0.0 and d < near:
+			near = d
+			best = f
+	if best == null:
+		h._stand()
+	elif near > 1.2:
+		h._go(best.global_position, 0.9, dt)
+		h._look_at(best.global_position)
+	else:
+		h._stand()
+	if _prompt().contains("paint") and _bed_p <= 0.0:
+		_bed_p = rng.randf_range(0.35, 1.0)
+		h._do_press()
+	return true
+
+
 ## What she is after now, and off it again.
 func _mind(dt: float) -> void:
 	var here := player.global_position
-	if _with_crew(dt) or _at_the_fire(dt):
+	if _with_crew(dt) or _at_the_fire(dt) or _at_late(dt):
 		return
 	if bool(ranch.get("_in_palace")):
 		_in_the_hall(dt)
@@ -389,7 +441,7 @@ func _mind(dt: float) -> void:
 	var p := _prompt()
 	var bed := p.to_lower().contains("sleep") or p.to_lower().contains("bed")
 	if p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
-		_been["e " + p] = t + 150.0
+		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)
 		_press(p)
 	for k: String in _been.keys():
 		if float(_been[k]) < t:
@@ -860,7 +912,7 @@ func _offered(here: Vector3) -> void:
 			yes = yes or (b as Node3D).global_position.distance_to(here) < 16.0
 	if not yes:
 		for n in _things():
-			if _who(n) == "tumble" or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
+			if _who(n).to_lower().contains("tumble") or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
 				continue
 			if CharGame.flat(n.global_position, here) < 8.0 and h.on_screen(n.global_position + Vector3(0, 0.7, 0)):
 				yes = true
@@ -871,16 +923,46 @@ func _offered(here: Vector3) -> void:
 		_dull_way.clear()
 		_offer_t += 0.2
 		return
+	_why_not(here)
 	var sq := Vector2i(roundi(here.x / 12.0), roundi(here.z / 12.0))
 	_quiet_in[sq] = float(_quiet_in.get(sq, 0.0)) + 0.2
 	if _dull_way.is_empty() or CharGame.flat(_dull_way[-1], here) > 6.0:
 		_dull_way.append(here)
 
 
+## WHY THERE IS NOTHING (DAYWHY, seconds of it): what she was after, how far the nearest thing was (and which), what the camp was doing, and
+## the hour. Things penned, asleep indoors or put away are not things.
+var _why := {}
+
+
+func _why_not(here: Vector3) -> void:
+	var near := 999.0
+	var who := "-"
+	for n in _things():
+		if _who(n).to_lower().contains("tumble") or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
+			continue
+		var d := CharGame.flat(n.global_position, here)
+		if d < near:
+			near = d
+			who = _who(n)
+	var far := "0-8 behind her" if near < 8.0 else "8-16" if near < 16.0 else "16-34" if near < 34.0 else "34-60" if near < 60.0 else "60+"
+	var camp: Object = ranch.get("_camp")
+	var phase := int(world.call("phase"))
+	var c := "none"
+	if camp != null:
+		c = "lit" if int(camp.get("state")) != 0 else "due, no place near" if bool(camp.call("due", day, phase)) else "shut: storm" if int(world.call("weather")) == 3 \
+				else "shut: cart" if bool(camp.call("_carts", day)) else "shut: a story" if bool(camp.call("_others", day, phase)) else "shut"
+	var beam: Object = player.call("get_magic_beam")
+	for w: Array in [["line", "full" if beam != null and not bool(beam.call("has_follow_room")) else "room"], ["after", String(plan.k)], ["card", _card()], ["place", "west" if here.x < -40.0 else "town" if here.x < 45.0 else "east"], ["nearest", far], ["nearest is", who], ["camp", c], ["hour", ["dawn", "day", "dusk", "night"][phase]], ["sky", ["clear", "rain", "fog", "storm"][int(world.call("weather"))]]]:
+		var k := "%s: %s" % w
+		_why[k] = snappedf(float(_why.get(k, 0.0)) + 0.2, 0.1)
+
+
 ## IN AN ATTEMPT WITH THE CRUSADERS, OR SAT AT THEIR FIRE: she is at something, whether or not a prompt is up just now.
 func _at_it() -> bool:
 	var camp: Variant = ranch.get("_camp")
-	return _crew() != null and int(_crew().get("state")) in [2, 3] or camp is Node and bool((camp as Node).get("busy"))
+	return _crew() != null and int(_crew().get("state")) in [2, 3] or camp is Node and bool((camp as Node).get("busy")) \
+			or ranch.get("_late") is Node and bool((ranch.get("_late") as Node).get("busy"))
 
 
 func _close_dull() -> void:
@@ -1056,6 +1138,7 @@ func _report() -> void:
 	var empty := _quiet_in.keys()
 	empty.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _quiet_in[a] > _quiet_in[b])
 	print("DAYQUIET ", " ".join(empty.slice(0, 14).map(func(c: Vector2i) -> String: return "%d,%d:%.0f" % [c.x * 12, c.y * 12, _quiet_in[c]])))
+	print("DAYWHY ", JSON.stringify(_why))
 	for d: Dictionary in _dull:
 		print("DAYDULL ", JSON.stringify({"day": day + 1, "s": d.s, "way": d.way}))
 	var sum := {"day": day + 1, "secs": int(t), "offered": int(100.0 * _offer_t / maxf(_all_t, 1.0)), "dull": _dull.size(), "cells": _walked.size(), "bed": _bed,
