@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """FACES OF ONE PAINT LAID OVER EACH OTHER in one plane, but lit differently (corner normals averaged over a box): which of
 the two is seen changes with every step, and the wall jumps between light and shade. The place in line (ahead.gdshaderinc)
-cannot part them, for it goes by material.   usage: twin_faces.py <file.glb> ... : mesh, material, m2 of such faces (file units)."""
+cannot part them, for it goes by material.   usage: twin_faces.py [--paint] <file.glb> ...
+--paint: two swatches of the palette (UVs) in one plane, instead of two ways of being lit. Says : mesh, material, m2 of such faces (file units)."""
 import json, struct, sys
 import numpy as np
 
@@ -25,7 +26,8 @@ def clip_area(a, b):
     x = np.array(poly); return abs(np.dot(x[:, 0], np.roll(x[:, 1], 1))-np.dot(x[:, 1], np.roll(x[:, 0], 1)))/2
 
 
-for path in sys.argv[1:]:
+PAINT = "--paint" in sys.argv
+for path in [a for a in sys.argv[1:] if a != "--paint"]:
     d = open(path, "rb").read(); n = struct.unpack("<I", d[12:16])[0]; j = json.loads(d[20:20+n]); b = d[20+n+8:]
 
     def acc(k):
@@ -43,9 +45,14 @@ for path in sys.argv[1:]:
             I = I[ok]; nn = nn[ok]/l[ok, None]; area = l[ok]/2
             if not len(I): continue
             off = np.einsum("ij,ikj->ik", nn, N[I]).min(1) < 0.94
+            if PAINT:
+                if "TEXCOORD_0" not in pr["attributes"]: continue
+                U = acc(pr["attributes"]["TEXCOORD_0"]).astype(float)[I].mean(1)
+                off[:] = True
             planes = {}
             for i in range(len(I)):
-                key = tuple(np.round(nn[i], 2)+0.0)+(round(float(nn[i] @ P[I[i, 0]])/(size*2e-4)),)
+                if PAINT and nn[i][1] < -0.98: continue  # (nobody sees what it stands on)
+                key = tuple(np.round(nn[i], 2)+0.0)+(round(float(nn[i] @ P[I[i, 0]])/(0.001 if PAINT else size*2e-4)),)
                 planes.setdefault(key, []).append(i)
             tot = 0.0
             for ids in planes.values():
@@ -54,6 +61,7 @@ for path in sys.argv[1:]:
                 T = P[I[ids]][:, :, ax]; lo = T.min(1); hi = T.max(1); seen = set()
                 for p in range(len(ids)):
                     for q in range(p+1, len(ids)):
+                        if PAINT and np.abs(U[ids[p]]-U[ids[q]]).max() < 0.004: continue
                         if (lo[p] < hi[q]).all() and (lo[q] < hi[p]).all():
                             A = clip_area(T[p], T[q])/cs
                             if A > 0.02*min(area[ids[p]], area[ids[q]]):
@@ -61,5 +69,5 @@ for path in sys.argv[1:]:
                                 if set(map(tuple, T[p].round(4))) != set(map(tuple, T[q].round(4))): tot += A
             if tot > 0: rows.append((tot/area.sum(), tot, m["name"], j["materials"][pr["material"]]["name"] if "material" in pr else "-", len(I), off.mean()))
     rows.sort(reverse=True)
-    print(path, len(rows), "surfaces")
+    if rows or not PAINT: print(path, len(rows), "surfaces")
     for r in rows: print("  %5.1f%%  %10.3f  %s  %s  %d faces, %.0f%% lit askew" % (r[0]*100, r[1], r[2], r[3], r[4], r[5]*100))
