@@ -54,6 +54,9 @@ const SPEAKER_COLORS := {
 	&"flim": Color(0.80, 0.22, 0.26), &"flam": Color(0.62, 0.16, 0.30),
 	# Too many Pinkies (world/pinkie_day.gd).
 	&"pinkiepie": Color(0.92, 0.27, 0.55),
+	# The doll and the see-saw (world/want_it.gd, see_saw.gd).
+	&"twilight": Color(0.45, 0.24, 0.62), &"applejack": Color(0.91, 0.50, 0.18), &"applebloom": Color(0.84, 0.22, 0.32),
+	&"starlight": Color(0.55, 0.36, 0.68),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }

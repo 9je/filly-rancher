@@ -62,7 +62,7 @@ func _setup() -> void:
 	if cart_way.length() < 0.5:
 		cart_way = Vector3.BACK
 	var side := cart_way.cross(Vector3.UP)
-	model(&"nurse_cart", c, 1.25, cart_way)
+	solid(model(&"nurse_cart", c, 1.25, cart_way))
 	for k in 3:
 		var at := c + side * (float(k) - 1.0) * 1.05 + Vector3(0, [1.12, 1.17, 0.95][k], 0)
 		items.append(model(ITEMS[k], at, 1.6, cart_way))
