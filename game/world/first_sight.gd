@@ -190,7 +190,7 @@ func tick(phase: int, day: int) -> void:
 			begin_way(Ways.FOLLOWED)
 			_shine(true)
 			step = AJAR
-		else:
+		elif StageActor.may_stand(pick()):
 			_doorstep()
 	elif step == AJAR and not night:
 		# Tonight's door is shut by morning. There is one every night.

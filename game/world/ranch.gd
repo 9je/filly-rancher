@@ -1385,6 +1385,8 @@ func _ready() -> void:
 	if _interactive and player != null:
 		if pause_menu != null and pause_menu.has_method("prepare_settings") and DisplayServer.get_name() != "headless":
 			await pause_menu.call("prepare_settings")
+		if DisplayServer.get_name() != "headless":
+			(preload("res://char_games/registry.gd")).keep_all()
 		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
 			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
 			func(u: float) -> void: LoadingScreenScript.report(0.99 + 0.01 * u, "Painting the valley"))

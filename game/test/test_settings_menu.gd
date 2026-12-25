@@ -40,6 +40,19 @@ func test_four_tabs_in_order() -> void:
 		assert_not_null(_menu.row_for(key), "a row for %s" % key)
 
 
+## Laid out once while the game loads (ui/pause_menu.gd prepare_settings), before anypony has opened it.
+func test_rehearsed_before_it_was_ever_opened() -> void:
+	var menu: SettingsMenu = MenuScene.instantiate()
+	add_child_autofree(menu)
+	await menu.rehearse(_settings)
+	assert_false(menu.is_open())
+	assert_false(menu.visible)
+	assert_eq(menu.modulate.a, 1.0)
+	menu.open(_settings)
+	assert_true(menu.visible)
+	assert_eq(menu.current_tab(), 0)
+
+
 func test_a_change_lands_on_the_draft_not_the_settings() -> void:
 	assert_true(_menu._step(&"master_volume", -1))
 	assert_almost_eq(_menu.draft.master_volume, 0.9, 0.0001)

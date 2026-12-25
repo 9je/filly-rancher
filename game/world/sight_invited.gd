@@ -11,6 +11,7 @@ extends "res://world/sight_mode.gd"
 ##
 ## In the story: fs_lever (true if it was you).
 
+const DonorTableScript := preload("res://systems/donor_table.gd")
 const CARPET: Array[Vector2] = [Vector2(2.5, 0.0), Vector2(2.5, 8.6), Vector2(4.7, 10.8), Vector2(4.7, 20.2), Vector2(2.5, 22.4), Vector2(1.6, 25.0)]
 const LEVER := Vector3(1.6, 2.8, 26.2)
 const YOU := Vector3(1.6, 2.85, 24.75)
@@ -48,7 +49,7 @@ func tick(phase: int, _day: int) -> void:
 		_music(false)
 		return
 	var light := phase == 1 or phase == 2
-	if fs.step == fs.WAIT and light and fs.idle():
+	if fs.step == fs.WAIT and light and fs.idle() and _ahead():
 		if str(fs._var(fs.WAY, "")) == "":
 			_ticket()
 		else:
@@ -188,18 +189,7 @@ func outside(on: bool) -> void:
 
 ## Four of the town along the rope, if they are not about somewhere themselves.
 func _cheerers() -> void:
-	var taken := {String(fs.who): true}
-	for id: Variant in (ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []):
-		taken[str(id)] = true
-	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
-		var data: Resource = n.call("get_data") if n.has_method("get_data") else null
-		if data != null:
-			taken[str(data.get("id"))] = true
-	for id in CROWD:
-		if _crowd.size() >= 4:
-			return
-		if taken.has(String(id)) or not ResourceLoader.exists("res://data/ponies/%s.tres" % id):
-			continue
+	for id in _who_cheers():
 		var i := _crowd.size()
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var at := _spot(s * 3.0, 4.4 + 2.3 * (i / 2))
@@ -208,6 +198,32 @@ func _cheerers() -> void:
 		a.face(_spot(0.0, 6.5 + 2.0 * (i / 2)))
 		a.express(&"happy", 0.0)
 		_crowd.append(a)
+
+
+## Those who will stand there are put together before the picture starts (all in one frame: a third of a second).
+func _ahead() -> bool:
+	var ready := PonyVisuals.plain_at_hand(DonorTableScript.model_path((load("res://data/characters/mayor.tres") as CharacterDef).build_look().donor))
+	for id in _who_cheers():
+		ready = StageActor.may_stand(id) and ready
+	return ready
+
+
+func _who_cheers() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var taken := {String(fs.who): true}
+	for id: Variant in (ranch.call("_delivered_named_ids") if ranch.has_method("_delivered_named_ids") else []):
+		taken[str(id)] = true
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var data: Resource = n.call("get_data") if n.has_method("get_data") else null
+		if data != null:
+			taken[str(data.get("id"))] = true
+	for id in CROWD:
+		if out.size() >= 4:
+			break
+		if taken.has(String(id)) or not ResourceLoader.exists("res://data/ponies/%s.tres" % id):
+			continue
+		out.append(id)
+	return out
 
 
 ## They hang on the door, and the door is turned: facing somewhere came out turned by as much again (owner 2026-12-24:

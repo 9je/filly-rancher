@@ -141,6 +141,7 @@ func open(with: Settings) -> void:
 func rehearse(with: Settings) -> void:
 	if _open or with == null:
 		return
+	settings = with
 	draft = with.duplicate_settings()
 	modulate.a = 0.012
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

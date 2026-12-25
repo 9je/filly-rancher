@@ -148,7 +148,7 @@ func tick(phase: int, day: int) -> void:
 	var far := _far(_g(LAWN))
 	match state:
 		OFF:
-			if far < 55.0 and _due() and bool(ranch.call("scene_free")):
+			if far < 55.0 and _due() and bool(ranch.call("scene_free")) and StageActor.may_stand(HER):
 				_lay()
 		WAITS:
 			if far > 75.0 or not _due():

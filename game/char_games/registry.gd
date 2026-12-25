@@ -18,6 +18,19 @@ static func has_game(pony_id: StringName) -> bool:
 	return _has[pony_id]
 
 
+static var _kept: Array[GDScript] = []
+
+
+## While the game loads: every pony's game read, half a second for all of them. Read as you walked up to her, it was 25 to
+## 70 ms of one frame, the first time for each.
+static func keep_all() -> void:
+	if not _kept.is_empty():
+		return
+	for f in ResourceLoader.list_directory(DIR.get_base_dir()):
+		if f.ends_with(".gd"):
+			_kept.append(load(DIR.get_base_dir().path_join(f)))
+
+
 static func make(pony_id: StringName) -> Node3D:
 	if not has_game(pony_id):
 		return null
