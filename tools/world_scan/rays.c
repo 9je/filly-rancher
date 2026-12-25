@@ -66,7 +66,10 @@ void bvh_hits(void *p, const double *O, const double *D, int m, int most, int *t
 				double g[3] = {s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]};
 				double v = (d[0] * g[0] + d[1] * g[1] + d[2] * g[2]) / a; if (v < 0 || u + v > 1) continue;
 				double t = (e2[0] * g[0] + e2[1] * g[1] + e2[2] * g[2]) / a; if (t < 0 || t > 1) continue;
-				if (c < most) { tri[(size_t)r * most + c] = b->id[i]; tt[(size_t)r * most + c] = (float)t; }
+				/* Full: the farthest one kept makes room. (It kept the first it met, and "most 1" was any hit, not the nearest.) */
+				int at = c;
+				if (c >= most) { at = 0; for (int k = 1; k < most; k++) if (tt[(size_t)r * most + k] > tt[(size_t)r * most + at]) at = k; }
+				if (c < most || (float)t < tt[(size_t)r * most + at]) { tri[(size_t)r * most + at] = b->id[i]; tt[(size_t)r * most + at] = (float)t; }
 				c++;
 			}
 		}

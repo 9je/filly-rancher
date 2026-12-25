@@ -679,6 +679,8 @@ func _in_keep_out(box: AABB) -> bool:
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
 const EDGE_ROWS := "res://world/data/valley_edge.json"
+## The rims of the big clearings (RnlLayout.GLADES): tools/world_scan/glades.py.
+const GLADE_ROWS := "res://world/data/valley_glades.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -700,6 +702,9 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 	var edge: Variant = JSON.parse_string(FileAccess.get_file_as_string(EDGE_ROWS))
 	if edge is Array:
 		(rows as Array).append_array(edge)
+	var rims: Variant = JSON.parse_string(FileAccess.get_file_as_string(GLADE_ROWS))
+	if rims is Array:
+		(rows as Array).append_array(rims)
 	c = BootClock.lap("dress (in) json", c)
 	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
 	# hundreds of belt trees are only drawn near the player.
