@@ -3,6 +3,7 @@ extends SceneTree
 ## quite straight.
 ##   -- [--frames=<abs dir> --every=0.5] [--idle (never touches a key)] [--skip=S (holds Esc S seconds into the film)]
 ##      [--pinkie_gone] [--sent=N (the Steward's route)] [--end=sell|go|night] [--hide] [--no_after]
+##      [--resume (a save from when you had them on their strings)]
 ## PINKIES .. lines, then PINKIES_DONE; "BAD" is a failure.
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const LATE := 0.22
@@ -188,6 +189,10 @@ func _run() -> void:
 	story.call("set_var", "pump_day", 5)
 	if arg("pinkie_gone") != "":
 		_send("pinkiepie")
+	if arg("resume") != "":
+		story.call("set_flag", "pk_met")
+		story.call("set_flag", "pk_in")
+		story.call("set_flag", "pk_held")
 	s = ranch.call("pinkie_day")
 	p = s.get("play")
 	(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 330.0)
@@ -214,10 +219,12 @@ func _run() -> void:
 	var bits := int((ranch.get("_economy") as Object).get("bits")) if (ranch.get("_economy") as Object).get("bits") != null else 0
 	go_to(s.SPOT, Vector2(8, 2))
 	t = 0.0
-	while not Cinematic.is_playing() and t < 25.0:
+	while not Cinematic.is_playing() and t < 25.0 and arg("resume") == "":
 		await frame()
 		t += root.get_process_delta_time()
-	if not Cinematic.is_playing():
+	if arg("resume") != "":
+		print("PINKIES resumed: state %s, her %s, balloons %d" % [s.get("state"), s.get("her") != null, (s.get("_bunch") as Array).size()])
+	elif not Cinematic.is_playing():
 		bad("no film: far %.1f open %s day %s phase %s state %s shown %s cast %s free %s" % [s.call("_flat", s.SPOT), s.call("_open"), s.get("_day"), s.get("_phase"), s.get("state"), p.get("shown"), s.call("_cast_ready"), s.call("_free")])
 		quit(1)
 		return

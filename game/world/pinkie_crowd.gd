@@ -36,11 +36,8 @@ static func ready_up(on: Node) -> bool:
 	if _mats.is_empty():
 		if not StageActor.may_stand(HER):
 			return false
-		var c0 := Time.get_ticks_usec()
 		var a := StageActor.spawn(on, HER, Vector3(0, -900, 0))
-		var c1 := Time.get_ticks_usec()
 		_dress(a)
-		print("PINKIES spawn %d dress %d" % [c1 - c0, Time.get_ticks_usec() - c1])
 		a.queue_free()
 		return false
 	return true

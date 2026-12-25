@@ -187,13 +187,7 @@ func tick(phase: int, day: int) -> void:
 			if not _open() or far > NEAR:
 				return
 			var c := Time.get_ticks_usec()
-			while true:
-				var c1 := Time.get_ticks_usec()
-				var ok := play.ready_green()
-				if Time.get_ticks_usec() - c1 > 4000:
-					print("PINKIES step %.1f ms: %d children" % [(Time.get_ticks_usec() - c1) / 1000.0, play._set.get_child_count()])
-				if ok:
-					break
+			while not play.ready_green():
 				if play.waits or Time.get_ticks_usec() - c > 2500:
 					return
 			_alone = sent_off()
@@ -696,6 +690,9 @@ func _hold_them() -> void:
 	if host != null:
 		host.queue_free()
 		host = null
+	if her == null and not _alone and StageActor.may_stand(HER):
+		her = StageActor.spawn(_root, HER, _g(OUT))
+		her.only_one()
 	if her != null:
 		her.visible = true
 		her.global_position = _g(OUT + Vector2(2.2, -2.6))
