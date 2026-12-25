@@ -673,8 +673,9 @@ func _dress_site() -> void:
 		_stakes.add_child(p)
 		p.position = corner + Vector3(0.55 + 0.17 * float(i), 0.07, 0.4)
 		p.rotation.y = deg_to_rad(80.0 + 12.0 * float(i))
-	for prop: Array in [["saa_hay_block.glb", 1.93, Vector3(-1.4, 0, 0.3), 20.0],
-			["mlp_crate.glb", 3.4 * 0.8, Vector3(-0.6, 0, 1.3), -15.0]]:
+	# (To her chest, not over her head, and she does not trot through them: 2026-12-24.)
+	for prop: Array in [["saa_hay_block.glb", 1.2, Vector3(-1.4, 0, 0.3), 20.0, Vector3(1.54, 0.84, 0.76)],
+			["mlp_crate.glb", 2.0, Vector3(-0.6, 0, 1.3), -15.0, Vector3(0.99, 0.8, 0.99)]]:
 		var path := "res://assets/converted/props/%s" % prop[0]
 		if not ResourceLoader.exists(path):
 			continue
@@ -687,6 +688,17 @@ func _dress_site() -> void:
 		node.rotation.y = deg_to_rad(float(prop[3]))
 		node.scale = Vector3.ONE * float(prop[1])
 		ToonStyler.style(node, &"prop", {})
+		var body := StaticBody3D.new()
+		body.collision_layer = LayersScript.PROPS
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = prop[4]
+		cs.shape = box
+		body.add_child(cs)
+		_stakes.add_child(body)
+		body.position = node.position + Vector3(0, box.size.y * 0.5, 0)
+		body.rotation.y = node.rotation.y
 
 
 const BUNTING: Array[Color] = [Color(0.96, 0.55, 0.72), Color(1.0, 0.82, 0.32),
