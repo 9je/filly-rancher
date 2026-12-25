@@ -31,6 +31,7 @@ const ORDER: Array[Dictionary] = [
 	{"id": &"canterlot", "day": 14, "begun": ["gala_met"], "done": "gala_done", "place": true, "card": "The gala, on the mail road"},
 	{"id": &"hurricane", "day": 15, "begun": ["wind_met"], "done": "wind_done", "card": "Dash, at the lake"},
 	{"id": &"rainboom_day", "day": 16, "begun": ["boom_met"], "done": "boom_done", "after": "dash_done", "card": "Dash, behind your house"},
+	{"id": &"pinkie_day", "day": 17, "begun": ["pk_met"], "done": "pk_done", "card": "Pinkie. All of her."},
 	{"id": &"cider_race", "day": 18, "begun": ["cider_met"], "done": "cider_done", "card": "Cider, by Sunny Acres"},
 ]
 

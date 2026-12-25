@@ -1650,3 +1650,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Their sun never goes gray: over the door and on every tag it is the last yellow thing in a gray valley.
 - The trail goes on with the story: once Fluttershy or Octavia has asked, it leads to the bunnies, the pages and the chickens, not back to her, and the step says so in four words.
 - Tumble waits on the other side of your door: the milk tower of the bear night stands over her old spot from Day 1 on.
+
+## 2026-12-24: Too Many Pinkies (Day 18, world/pinkie_day.gd)
+- The crowd is Pinkie's own model baked in 15 poses (scenes/test/bake_pinkies.gd), thinned to 7,238 triangles, one MultiMesh a pose: a flip book, no skeletons, no bodies.
+- It cannot be lost: from 62 s the copies tire and go in by themselves, and nopony but one can watch a wall for ever. With 13 and with 6 left outside the tent sneezes some of them out again. Each stall still standing is 20 bits of the thanks.
+- Three ends: tie them to the cart (60 bits each, 1,380), let go (100, and 20 a stall), and one may be hidden besides. Doing nothing until night is letting go. On the steward's route selling them grays the valley as one pony does.
+- With Pinkie sent the copies still come. Whoever is left of Twilight, Applejack, Rarity, Lyra, Bon Bon, Carrot Top and Minuette says none of them is her.
+- Whose paint: the last pony sent; a stranger's lavender if nopony was.

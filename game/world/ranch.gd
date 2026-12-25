@@ -3019,6 +3019,20 @@ func rainboom_day() -> Node3D:
 	return _rainboom_day
 
 
+## TOO MANY PINKIES (world/pinkie_day.gd): Day 18, on the green by your house.
+const PinkieDayScript := preload("res://world/pinkie_day.gd")
+var _pinkie_day: Node3D = null
+
+
+func pinkie_day() -> Node3D:
+	if _pinkie_day == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_pinkie_day = PinkieDayScript.new()
+		add_child(_pinkie_day)
+		_pinkie_day.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_pinkie_day.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
+	return _pinkie_day
+
+
 ## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 16, at the Lake, on Fluttershy's back.
 const HurricaneScript := preload("res://world/hurricane.gd")
 var _hurricane: Node3D = null
@@ -7435,6 +7449,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _rainboom_day.call("offer", player.global_position)
 	if door == "" and _cider_race != null and player != null:
 		door = _cider_race.call("offer", player.global_position)
+	if door == "" and _pinkie_day != null and player != null:
+		door = _pinkie_day.call("offer", player.global_position)
 	if door == "" and _hurricane != null and player != null:
 		door = _hurricane.call("offer", player.global_position)
 	if door == "" and _spike_hoard != null and player != null and not (_last_one != null and bool(_last_one.call("has_spike"))):
@@ -7706,6 +7722,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _swarm_day != null and bool(_swarm_day.call("use")) \
 				or _rainboom_day != null and bool(_rainboom_day.call("use")) \
 				or _cider_race != null and bool(_cider_race.call("use")) \
+				or _pinkie_day != null and bool(_pinkie_day.call("use")) \
 				or _hurricane != null and bool(_hurricane.call("use")) \
 				or _apple != null and bool(_apple.call("use")) \
 				or _cloud != null and bool(_cloud.call("use")) \
@@ -12319,7 +12336,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"hurricane", &"cider_race",
+	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements"]
@@ -12426,6 +12443,8 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			return rainboom_day().call("here") if bool(rainboom_day().call("_open")) else Vector3.INF
 		&"cider_race":
 			return cider_race().call("here") if bool(cider_race().call("_open")) else Vector3.INF
+		&"pinkie_day":
+			return pinkie_day().call("here") if bool(pinkie_day().call("_open")) else Vector3.INF
 		&"hurricane":
 			return hurricane().call("here") if bool(hurricane().call("_open")) else Vector3.INF
 		&"rainbow_run":

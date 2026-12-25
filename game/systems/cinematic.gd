@@ -52,6 +52,8 @@ const SPEAKER_COLORS := {
 	&"rarity": Color(0.42, 0.30, 0.66), &"sweetiebelle": Color(0.74, 0.52, 0.80), &"spitfire": Color(0.95, 0.50, 0.12),
 	# The brothers and their machine (world/cider_race.gd).
 	&"flim": Color(0.80, 0.22, 0.26), &"flam": Color(0.62, 0.16, 0.30),
+	# Too many Pinkies (world/pinkie_day.gd).
+	&"pinkiepie": Color(0.92, 0.27, 0.55),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }

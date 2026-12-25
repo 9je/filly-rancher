@@ -19,14 +19,14 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 | 3 | **Hurricane Fluttershy** | S2 | The water for Cloudsdale: fly the tornado, wing to wing, keep the wind power up, and it all hangs on Fluttershy | What color the water is | After Cloudsdale |
 | 4 | **"You're going to LOVE ME!"** | The Best Night Ever (S1) | The gala falls apart: the garden stampede, the statue dominoes, catch the pillars, out of the doors | Who is still smiling at the end | Third gala evening |
 | 5 | **Sonic Rainboom** | S1 | Rarity's wings melt over the city. Dive with Dash: hold the line through the cone of air till it breaks | The ring of color goes out over the valley, and for a minute nothing is gray. Then it all runs over the grass to the pump | Day 17, Dash, behind your house |
+| 6 | **Too Many Pinkie Pies** | S3 | A valley full of Pinkies. Catch them, then the test: everypony watches paint dry | Whose paint it is, and where twenty-three extras go | Day 18, on the green by your house |
 | 7 | **The Super Speedy Cider Squeezy 6000** | S2 | Flim and Flam against the Apple family's press. Buck, catch, carry; then their machine comes for your side; then it will not stop, and you feed it barrels | The sun on the back of it. And do you water yours down | Day 19, the field by Sunny Acres |
-| 6 | **Too Many Pinkie Pies** | S3 | A valley full of Pinkies. Catch them, then the test: everypony watches paint dry | Whose paint it is | Pinkie's story, Day 18 |
 
 Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the buffalo and the pie line in Appleloosa.
 
 ## State
 - 1 Ursa, 2 Swarm, 5 Rainboom, 3 Hurricane: built, filmed and laid beside the pictures on the wiki (2026-12-24); no voices yet. The bears are also in Twilight's star game.
-- 4, the gala comes down: built and filmed (world/gala_crash.gd), no voices. Next: 6. The wiki first, always: the page and the gallery of the episode, before a line is written.
+- 4, the gala comes down (world/gala_crash.gd), 6 Too Many Pinkies (world/pinkie_day.gd) and 7 the cider race (world/cider_race.gd): built and filmed, no voices yet. The wiki first, always: the page and the gallery of the episode, before a line is written.
 
 ## 4 "You're going to LOVE ME!": what the show's pictures are (mlp.fandom.com/wiki/The_Best_Night_Ever/Gallery, looked at 2026-12-24)
 The room: pale violet and white checkered floor, red carpet down the middle from tall orange-gold doors with swirls, white fluted columns, stained glass in blue, teal, orange and pink, a black and gold checkered drum in the middle with a slender cream alicorn statue on it (long curved neck, gold eye, one wing up). A round white stage: grand piano, Octavia's cello, sousaphone, gold harp.
@@ -40,3 +40,16 @@ In order:
 7. "Run." Down the stairs; a glass slipper left on a step; Pinkie looks at it.
 8. A donut shop, six tired ponies in a row in the doorway.
 To play: hold the statue up (2 to 3 falls of balance), run the falling columns, out through the stampede. Our turn: who is still smiling when it is quiet.
+
+## 6 "Too Many Pinkies": what the show's pictures are (mlp.fandom.com/wiki/Too_Many_Pinkie_Pies/Gallery, looked at 2026-12-24)
+In order:
+1. The mirror pool: a teal cave under roots, still water, the first copy half out of the glass; then rows of Pinkies behind her, all with the one grin.
+2. They come bouncing out of a dark wood, straight-legged, all four hooves off the ground together, manes flying.
+3. Round Rainbow Dash's deck chair, leaning in from every side; the swimming hole full of them.
+4. The barn raising: Pinkies up a tall timber frame, it comes down, one grins out of the planks with sprung hair. A stampede over the hay.
+5. A tower of Pinkies on each other's backs, one in a bowler hat. The real one flat out alone on a purple mushroom table.
+6. The herding: over the green in one pink mass, Applejack, Big Mac and a dog behind them.
+7. The test: the town hall, dark red wood and gold balconies. A pale stage with crimson curtains and a big violet-blue wall of wet paint behind it. Rows of sitting Pinkies, all staring, wide-eyed, very serious.
+8. One looks at a bird in the window. She swells into a round pink balloon with stub hooves, and is gone. A crazy toy face; "balloon animals"; the last two, giant wet eyes. Rarity and Fluttershy can not look.
+9. The one left over: in tears, then a huge grin; then flat on her back asleep.
+What we took: the straight-legged bounce, the tower, the herding over the green, the violet wall, the rows of wide eyes, the balloon with stub hooves. What is ours: the tent, the paint, the tags, what you do with twenty-three balloons, and the last wet patch.
