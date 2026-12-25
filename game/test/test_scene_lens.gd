@@ -39,13 +39,18 @@ func test_release_turns_the_tube_off_and_shows_a_faded_player() -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = BoxMesh.new()
 	rig.add_child(mesh)
-	mesh.visible = false
-	rig.set(&"_subject_meshes", [mesh] as Array[MeshInstance3D])
+	CameraRig._show_mesh(mesh, false)
+	var teeth := MeshInstance3D.new()
+	teeth.mesh = BoxMesh.new()
+	rig.add_child(teeth)
+	teeth.visible = false
+	rig.set(&"_subject_meshes", [mesh, teeth] as Array[MeshInstance3D])
 	rig.set(&"_subject_fade", 0.0)
 	rig.release_lens()
 	var st: Variant = RenderingServer.global_shader_parameter_get(&"see_through")
 	if st != null:
 		assert_eq(st, Vector4.ZERO, "no see-through tube in a scene")
 	assert_true(mesh.visible, "a player the arm had faded out is drawn again")
+	assert_false(teeth.visible, "what was hidden on her on purpose is not")
 	assert_eq(float(rig.get(&"_subject_fade")), -1.0, "the next live frame recomputes the fade")
 
