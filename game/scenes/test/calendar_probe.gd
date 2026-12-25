@@ -465,6 +465,17 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 		_stand(Vector2(at.x, at.z), 20.0)
 		await _round(2)
 		offers.append("job: %s%s" % [id, "" if int(job.get("state")) != 0 else " STUCK (does not come up)"])
+		if int(job.get("state")) == 0:
+			print("CAL D%02d WHY %s: free=%s mid=%s far=%.0f due=%s board=%s" % [day + 1, id, ranch.call("scene_free"), ranch.call("mid_story"),
+				Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length(), job.call("due", int(h.get("_phase"))), h.get("_phase")])
+			var why := {"sleeping": ranch.get("_sleeping"), "game": ranch.call("at_a_game"), "palace": ranch.get("_in_palace"), "factory": ranch.call("in_factory"),
+				"menu": not bool(ranch.call("_no_other_menu_open")), "talking": (ranch.get("people") as Node).call("is_talking"), "clouds": ranch.call("in_the_clouds"),
+				"beach": ranch.call("on_the_beach"), "gala": ranch.call("at_the_gala")}
+			for k: String in ["_deep", "_apple", "_caves"]:
+				why[k] = ranch.get(k) != null and bool((ranch.get(k) as Object).get("inside"))
+			print("CAL WHY ", why.keys().filter(func(k: String) -> bool: return bool(why[k])))
+			for o: Node3D in (ranch.get("hunt").get("encounters") as Object).call("live_others", null):
+				print("CAL WHY game of %s, %.0f m, %s" % [o.name, player.global_position.distance_to(o.global_position), o.get_path()])
 		if int(job.get("state")) != 0 and not dids.any(func(d: String) -> bool: return d.begins_with("job")) and (who != "ignores" or day % 2 == 0):
 			job.call("strike") if job.has_method("strike") else null
 			h.call("finish", StringName(id))

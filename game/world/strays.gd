@@ -422,7 +422,7 @@ func _build_house() -> void:
 	sun.name = "TheirSun"
 	sun.position = Vector3(0, 4.42, -0.2)
 	sun.rotation.y = PI
-	sun.scale = Vector3.ONE * 1.12
+	sun.scale = Vector3.ONE * 1.34
 	# What holds it up, and goes on standing there.
 	for x: float in [-2.45, 2.45]:
 		_solid(_root, _h(Vector3(x, 0, -1.7)), Vector3(0.2, 1.6, 1.4), HOUSE_YAW)

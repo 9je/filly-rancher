@@ -87,7 +87,8 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 	var player_was := player.visible if player != null else true
 	# Nopony else's back in front of her goodbye: the townsponies near the shot step out of it.
 	var aside: Array[Node3D] = []
-	var begin := func() -> void:
+	var sun := host.get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
+	var alone := func() -> void:
 		if player != null and is_instance_valid(player):
 			player.visible = false
 		# For the whole scene: Marigold comes out of her own door in the middle of it.
@@ -99,6 +100,9 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 					aside.append(npc))
 		clear.tween_interval(0.05)
 		tweens.append(clear)
+	var begin := func() -> void:
+		if sun == null:
+			alone.call()
 		for s: Dictionary in stage:
 			var t := _act(host, s, out_dir, side, fx)
 			if t != null:
@@ -119,12 +123,13 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 		if player != null and is_instance_valid(player):
 			player.visible = player_was, CONNECT_ONE_SHOT)
 	var shots: Array = []
-	var sun := host.get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
 	if sun != null:
 		var over := sun.global_position
 		var low := cam_a + out_dir * 1.6
 		shots.append({"from": low, "to": low.lerp(cam_a, 0.7), "look": over, "look_to": over.lerp(look, 0.55), "time": SHOT_SUN, "fov": 50.0,
-			"call": func() -> void: SceneSound.play(host, &"acres_tune", -6.0)})
+			"call": func() -> void:
+				alone.call()
+				SceneSound.play(host, &"acres_tune", -6.0)})
 	shots.append_array([
 		{"from": cam_a, "to": cam_a.lerp(cam_b, 0.25), "look": look, "time": SHOT_IN, "call": begin},
 		{"from": cam_a.lerp(cam_b, 0.25), "to": cam_b, "look": look, "time": SHOT_WAVE},

@@ -14865,6 +14865,9 @@ func _survey_filled_for_you() -> bool:
 		return false
 	var best: PonyInstance = null
 	for inst: PonyInstance in _owned_instances():
+		# (She is the one they come for next. Never one with a story of her own: led_out.gd.)
+		if not inst.is_stock() and not LedOutScript.may_take(inst.data_id):
+			continue
 		if best == null or PonyYieldScript.of(inst) > PonyYieldScript.of(best):
 			best = inst
 	if best == null or not answer_mail(&"weather_survey", String(best.uid)):

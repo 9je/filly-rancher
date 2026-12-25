@@ -50,7 +50,7 @@ func _run() -> void:
 			"colors": RecitalScript.colors_of(PonyInstanceScript.create(StringName(id), 7))}], crate,
 			depot.global_basis.z, Callable(ranch, "_ground_point"), player, true)
 		var f := 0
-		while f < 240 and (f < 20 or Cinematic.is_playing()):
+		while f < 900 and (f < 20 or Cinematic.is_playing()):
 			await process_frame
 			f += 1
 			if f == 40 and OS.get_cmdline_user_args().has("--near"):

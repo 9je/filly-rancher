@@ -175,6 +175,7 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 	if _not_begun(pony) and not _may_begin(pony, dist, delta):
 		return
 	var lap := BootClock.now()
+	g.set_meta(&"left_t", 0.0 if dist < LEFT_FROM else float(g.get_meta(&"left_t", 0.0)) + delta)
 	if bool(g.call("survey")):
 		g.call("_process_game", delta, dist)
 	BootClock.lap("game tick", lap)
@@ -232,9 +233,18 @@ func any_near(at: Vector3, near := 16.0) -> bool:
 	return false
 
 
+## WALKED PAST IS NOT PLAYING (2026-12-24, calendar_probe.gd): a game that had begun as you went by counted as yours for
+## as long as you were within 27 m of her, which is most of the town, and every scene, job and story waits for a game to
+## be over: nothing happened any more. This far off for this long, and it holds nothing up. (She still has it for you.)
+const LEFT_FROM := 14.0
+const LEFT_FOR := 45.0
+
+
 ## Is anypony's game on (shown or being played) with you in it?
 func any_live() -> bool:
 	for other in live_others(null):
+		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > LEFT_FOR:
+			continue
 		if (player as Node3D).global_position.distance_to(other.global_position) < DROP_RADIUS * 0.6:
 			return true
 	return false
