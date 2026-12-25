@@ -1639,6 +1639,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-24 (night): the brothers are a recolored Shining Armor, not hand-modeled ponies; the clothes are ours.
 
 ## 2026-12-24: The owner's concerns from the Day 10 playtest, box by box (docs/OVERNIGHT_2026-12-24.md)
+- From Day 3 her tag is left over the crate at the counter, where the player is. (It had been left at her pen, out of sight; found by going through a real sale.)
 - Things stopped happening: a pony's game that had begun as you walked by counted as yours for as long as you stayed within 27 m of her, and every scene, job and story waits for a game to be over. 14 m off for 45 s, and it holds nothing up. She still has it for you.
 - One of her: where two bodies of the same pony are in one place, one goes (stage_actor.gd one_each): the one at your heels stays, then whoever a story has, then the one nearest you. Mirror and copy ponies in the caves are let be (`twin`).
 - The tag IS their sun: the card on a red cord that the gray ones still wear is the one she gets at the send-off, which now comes down from the sun over the door. The family's name is off it. From Day 3, when she only poofs, the tag stays turning where she stood and goes into the sun when the counter closes.

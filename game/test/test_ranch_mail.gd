@@ -222,6 +222,18 @@ func test_the_employees_choice_star_waits_for_the_named_pony_herself_not_just_he
 	assert_eq(_ranch._employees_choice_id(), &"fluttershy")
 
 
+## Her tag is left at the counter, where you are, and not at the pen she was sold out of (2026-12-24).
+func test_her_tag_is_left_at_the_counter() -> void:
+	_ranch._interactive = true
+	var her := Node3D.new()
+	_ranch.add_child(her)
+	her.global_position = _ranch.crate_position() + Vector3(30, 0, 20)
+	_ranch._poof_to_coins(her)
+	assert_not_null(_ranch._left_tag)
+	assert_lt(_ranch._left_tag.global_position.distance_to(_ranch.crate_position()), 2.0)
+	_ranch._interactive = false
+
+
 func _letter_body(id: StringName) -> String:
 	for row: Dictionary in _ranch.mail_rows():
 		if String(row["id"]) == String(id):

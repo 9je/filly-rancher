@@ -35,11 +35,25 @@ func _run() -> void:
 	# Placed from Day 3 on: she is coins, and her tag is left.
 	var depot := ranch.get_node(^"Buildings/Depot") as Node3D
 	var crate: Vector3 = ranch.call("crate_position")
-	ranch.call("_place_player", crate + depot.global_basis.z * 5.0 + Vector3(0, 0.1, 0), depot.global_rotation.y)
-	var body: Node3D = ranch.get("spawner").call("spawn_guest", load("res://data/ponies/lyra.tres"), {}, crate + depot.global_basis.z * 1.5)
-	await _wait(2.0)
-	ranch.call("_poof_to_coins", body)
-	await _wait(5.0)
+	ranch.call("_place_player", crate + depot.global_basis.z * 5.0 + depot.global_basis.x * 1.6 + Vector3(0, 0.1, 0), depot.global_rotation.y)
+	# The real way: out of a pen and over the counter.
+	var pen: Object = null
+	for slot: Object in ranch.call("_plot_slots"):
+		var built: Object = slot.call("get_built")
+		if built is Pen:
+			pen = built
+			break
+	var inst := PonyInstance.create(&"lyra")
+	(ranch.get("_game_state") as Object).call("add_pony", inst)
+	print("CONCERNS pen=%s took=%s" % [pen != null, pen != null and pen.call("add_pony", inst)])
+	await _wait(1.0)
+	print("CONCERNS sent=%s act_one=%s" % [(ranch.call("deliver_pony", inst.uid) as Dictionary).get("ok"), ranch.call("act_one")])
+	await _wait(0.5)
+	var tag: Variant = ranch.get("_left_tag")
+	print("CONCERNS tag left=%s at %s, you at %s, sun at %s" % [tag != null and is_instance_valid(tag), (tag as Node3D).global_position if is_instance_valid(tag) else null,
+		player.global_position, (depot.get_node(^"AcresSun") as Node3D).global_position])
+	await _wait(4.5)
+	print("CONCERNS tag gone=%s" % (not is_instance_valid(ranch.get("_left_tag"))))
 	for place: Array in [["tide_beach", "bch_wreck"], ["tide_beach", "bch_pipe"], ["appleloosa", ""]]:
 		var there := ranch.call(place[0]) as Node3D
 		if there == null:
