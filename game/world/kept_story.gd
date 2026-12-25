@@ -281,6 +281,7 @@ func _on_her(secs: float, side: float, back: float, f: Callable, up := 0.05) -> 
 func film(shots: Array, where: Vector3, keep: Array = []) -> void:
 	_cues = Node3D.new()
 	add_child(_cues)
+	var mine := _cues
 	var cams: Array[Vector3] = []
 	for s: Dictionary in shots:
 		for w: String in ["from", "to"]:
@@ -290,8 +291,11 @@ func film(shots: Array, where: Vector3, keep: Array = []) -> void:
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	player.visible = true
-	_cues.queue_free()
-	_cues = null
+	# (Its own only: the next film may have begun, beach_story.gd _scene.)
+	if is_instance_valid(mine):
+		mine.queue_free()
+	if _cues == mine:
+		_cues = null
 
 
 # --- a rope, a thread ---------------------------------------------------------------------------------------------------

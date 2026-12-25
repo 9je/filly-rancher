@@ -445,7 +445,8 @@ func _bake() -> void:
 	if _hung != null:
 		_hung.queue_free()
 		_hung = null
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	if _over:
 		_party()

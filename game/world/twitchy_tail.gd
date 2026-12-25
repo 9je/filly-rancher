@@ -311,7 +311,8 @@ func _start() -> void:
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	player.visible = true
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	if her == null:
 		return
@@ -635,7 +636,8 @@ func _listen() -> void:
 					_after(2.2, _twitch.bind(-10.0))}], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	player.visible = true
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	_story().call("set_var", "tail_n", COUNT)
 	_story().call("set_var", "tail_day", _day)

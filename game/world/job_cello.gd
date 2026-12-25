@@ -404,7 +404,8 @@ func _perform() -> void:
 	_notes.clear()
 	if _song != null:
 		_song = null
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	_kick = 0.0
 	var vis := player.get_node_or_null(^"Visuals") as Node3D

@@ -437,7 +437,8 @@ func _begin() -> void:
 
 
 func _end() -> void:
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	_strings = null
 	rec.call("_quiet", false)

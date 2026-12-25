@@ -482,7 +482,8 @@ func _round() -> void:
 		vis.transform = _vis_was
 	for m in player.find_children("HoofPlanter", "SkeletonModifier3D", true, false):
 		(m as SkeletonModifier3D).active = true
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	_her.rotation = Vector3.ZERO
 	_her.global_position = spot()

@@ -434,7 +434,8 @@ func _go() -> void:
 		if is_instance_valid(m):
 			(m as SkeletonModifier3D).active = true
 	board.call("_quiet", false)
-	_cues.queue_free()
+	if is_instance_valid(_cues):
+		_cues.queue_free()
 	_cues = null
 	player.visible = true
 	var vis := player.get_node_or_null(^"Visuals") as Node3D

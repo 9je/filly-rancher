@@ -1025,13 +1025,16 @@ func bark(text: String, secs := 2.8) -> void:
 func _scene(shots: Array) -> void:
 	_busy = true
 	player.velocity = Vector3.ZERO
-	_cues = Node.new()
-	add_child(_cues)
+	var mine := Node.new()
+	add_child(mine)
+	_cues = mine
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	# Skipped: what was still to be said is not said afterwards.
-	_cues.queue_free()
-	_cues = null
-	_busy = false
+	mine.queue_free()
+	# (One scene may have handed on to the next by now: that one's are its own.)
+	if _cues == mine:
+		_cues = null
+		_busy = false
 
 
 var _cues: Node
