@@ -2,9 +2,11 @@
 """EVERY SCENE'S STAGING, MEASURED AND RANKED (game/scenes/test/stage_watch.gd does the measuring).
   tools/stage_watch.py run <outdir> [name ...]   play the scenes headless through the probes that start them (JOBS=2)
   tools/stage_watch.py rank <outdir> [--shots]   the ranked list; --shots says what is wrong shot by shot
+  tools/stage_watch.py skip <outdir> [name ...]  the same, every scene skipped: early, in the middle, in its last shot; lists what broke
+  tools/stage_watch.py broke <outdir>            that list again
   tools/stage_watch.py diff <before> <after>     the two lists side by side
 """
-import json, os, subprocess, sys, glob, collections, concurrent.futures as cf
+import json, os, re, subprocess, sys, glob, collections, concurrent.futures as cf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # name: (probe, args, scenes that must be seen whole, seconds it may take)
 RUNS = {
@@ -65,22 +67,48 @@ RUNS = {
 }
 
 
-def run_one(out, name):
+def run_one(out, name, skip=""):
     probe, args, whole, secs = RUNS[name]
-    d = os.path.join(out, name)
+    d = os.path.join(out, name + ("." + skip if skip else ""))
     os.makedirs(d + "/pics", exist_ok=True)
     js = d + "/w.jsonl"
     if os.path.exists(js):
         return
-    env = dict(os.environ, XDG_DATA_HOME=d + "/sb", FILLY_STAGE_WATCH=js, FILLY_STAGE_WHOLE=whole)
-    cmd = ["nice", "-n10", "timeout", str(secs * 2), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "30", "--path",
+    env = dict(os.environ, XDG_DATA_HOME=d + "/sb", FILLY_STAGE_WATCH=js, FILLY_STAGE_WHOLE=whole, FILLY_STAGE_SKIP=skip)
+    cmd = ["nice", "-n10", "timeout", str(secs if skip else secs * 2), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "30", "--path",
            ROOT + "/game", "--log-file", d + "/g.log", "-s", f"res://scenes/test/{probe}.gd", "--", "--out=" + d + "/pics"] + args.split()
     # Never the player's own folder: without this in the environment the game would write there.
     assert env["XDG_DATA_HOME"].startswith(d) and "env=env" in open(__file__).read()
     with open(d + "/out.txt", "w") as f:
         code = subprocess.call(cmd, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
     names = [s for s in map(json.loads, open(js)) if "shots" in s] if os.path.exists(js) else []
-    print(f"{name}: exit {code}, " + (", ".join(s["scene"] + ("(skipped)" if s.get("skipped", True) else "") for s in names) or "NO SCENES"), flush=True)
+    subprocess.call(["rm", "-rf", d + "/sb", d + "/pics"])
+    print(f"{os.path.basename(d)}: exit {code}, " + (", ".join(s["scene"] + ("(skipped)" if s.get("skipped", True) else "") for s in names) or "NO SCENES"), flush=True)
+
+
+BROKEN = re.compile(r"SCRIPT ERROR|Lambda capture|previously freed|null instance|on a null value|already freed|p_ptr|is_inside_tree\(\)|SEGV|signal 11|Program crashed")
+
+
+def broke(out):
+    """What went wrong in runs that were skipped, by the scene it came after (cuts "STAGE_SKIP when scene")."""
+    clean, bad = collections.defaultdict(set), collections.defaultdict(collections.Counter)
+    for f in sorted(glob.glob(out + "/*/out.txt")):
+        now = ("", "before any")
+        lines = open(f, errors="replace").read().split("\n")
+        for i, l in enumerate(lines):
+            if l.startswith("STAGE_SKIP "):
+                now = tuple(l.split(" ", 2)[1:])
+                clean[now[1]].add(now[0])
+            elif l.startswith("STAGE_SCENE "):
+                now = ("", now[1])
+            elif BROKEN.search(l):
+                at = next((x.strip() for x in lines[i + 1:i + 8] if "res://" in x), "")
+                bad[now[1]][f"[{os.path.basename(os.path.dirname(f))}] {l.strip()[:170]} {at[:150]}"] += 1
+    for k, c in bad.items():
+        print("BROKE", k)
+        for t, n in c.most_common(8):
+            print(f"   x{n} {t}")
+    print("CLEAN", ", ".join(f"{k} ({'/'.join(sorted(v))})" for k, v in sorted(clean.items()) if k not in bad))
 
 
 def load(out):
@@ -217,6 +245,14 @@ if __name__ == "__main__":
         os.makedirs(a[2], exist_ok=True)
         with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "2"))) as ex:
             list(ex.map(lambda n: run_one(os.path.abspath(a[2]), n), a[3:] or sorted(RUNS, key=lambda n: RUNS[n][3])))
+    elif a[1] == "skip":
+        os.makedirs(a[2], exist_ok=True)
+        todo = [(n, m) for n in a[3:] or sorted(RUNS, key=lambda n: RUNS[n][3]) for m in ("early", "middle", "last")]
+        with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "2"))) as ex:
+            list(ex.map(lambda t: run_one(os.path.abspath(a[2]), *t), todo))
+        broke(a[2])
+    elif a[1] == "broke":
+        broke(a[2])
     elif a[1] == "rank":
         rank(a[2], "--shots" in a)
     else:

@@ -271,7 +271,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 		if _watch != null:
-			_watch.call(&"shot_starts", i, shots[i])
+			_watch.call(&"shot_starts", i, shots[i], shots.size())
 		await _shot(shots[i])
 	if _watch != null:
 		_watch.call(&"scene_ends", _skip)
@@ -283,9 +283,11 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
-	# (That came back out of a tween, after which the engine frees what is queued before it runs what is deferred: a story
-	# that strikes its set now has freed its cast before go_on() below could see one of them off. From here it is the other way.)
-	await get_tree().process_frame
+	# AFTER THE FRAME'S LAST TWEEN, AND BEFORE THE ENGINE FREES WHAT IS QUEUED: _hand_back() below. Whoever staged this
+	# strikes the set the moment play() returns, and no tween of it takes a step after that (skipped, half of them still run).
+	_after_all = Callable()
+	create_tween().tween_callback(_hand_back)
+	await _at_end
 	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
 	# What was left out of the last shot comes back with the game's own view, not under it.
 	_show_you()
@@ -315,11 +317,23 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	# Once whoever staged it has put them back on their marks, before anything is drawn.
 	# (Not into a game with a view of its own: its cast are on their marks for it.)
 	var view := _was_current
-	(func() -> void:
+	_after_all = func() -> void:
 		if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
-			AfterSceneScript.go_on(get_tree(), left)).call_deferred()
+			AfterSceneScript.go_on(get_tree(), left)
 	finished.emit(_skip)
 	return _skip
+
+
+signal _at_end
+var _after_all := Callable()
+
+
+## play() ends in here, and whoever called it has struck the set by the time emit() returns: their cast is queued but
+## not yet freed, so AfterScene can still see one of them off.
+func _hand_back() -> void:
+	_at_end.emit()
+	if _after_all.is_valid():
+		_after_all.call()
 
 
 const InputDeviceScript := preload("res://systems/input_device.gd")

@@ -65,7 +65,31 @@ func _ready() -> void:
 	add_child(t)
 
 
+## FILLY_STAGE_SKIP=early|middle|last: every scene is skipped there, to see what breaks (tools/stage_watch.py skip).
+var _skip_at := OS.get_environment("FILLY_STAGE_SKIP")
+var _skip_in := -1.0
+
+
+func _skip_plan(i: int, s: Dictionary, of: int) -> void:
+	var half := minf(float(s.get("time", 2.0)) * 0.5, 1.2 if (s.get("until", Callable()) as Callable).is_valid() else 9.0)
+	if _skip_at == "early" and i == 0:
+		_skip_in = minf(half, 0.3)
+	elif _skip_at == "middle" and i == of / 2 or _skip_at == "last" and i == of - 1:
+		_skip_in = half
+
+
+func _process(delta: float) -> void:
+	if _skip_in < 0.0:
+		return
+	_skip_in -= delta
+	if _skip_in < 0.0:
+		print("STAGE_SKIP %s %s" % [_skip_at, scene.get("scene", "")])
+		get_parent().call(&"skip")
+
+
 func wants_whole() -> bool:
+	if _skip_at != "":
+		return false
 	var names := OS.get_environment("FILLY_STAGE_WHOLE")
 	if names == "":
 		return true
@@ -85,7 +109,8 @@ func scene_starts(by: String) -> void:
 	shot = {}
 
 
-func shot_starts(i: int, s: Dictionary) -> void:
+func shot_starts(i: int, s: Dictionary, of := 1) -> void:
+	_skip_plan(i, s, of)
 	_shut_shot()
 	shot = {"i": i, "time": s.get("time", 2.0), "ends_itself": (s.get("until", Callable()) as Callable).is_valid(), "n": 0, "who": {}, "no_face": 0, "face_hid": 0, "chest_hid": 0,
 		"by": {}, "lens_in": 0, "lens_graze": 0, "lens_by": {}, "under": 0, "empty": 0, "subject": {}, "overlap": {}, "prop_through": {},
@@ -98,6 +123,7 @@ func shot_starts(i: int, s: Dictionary) -> void:
 
 
 func scene_ends(skipped: bool) -> void:
+	_skip_in = -1.0
 	_shut_shot()
 	scene["skipped"] = skipped
 	# Once the bars are off and the game is back.

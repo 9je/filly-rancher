@@ -217,3 +217,22 @@ func test_a_bark_in_a_film_is_a_caption() -> void:
 	assert_false(got.near_seen, "and not over her head as well")
 	assert_true(got.far_seen, "a call from down the road is over whoever calls")
 	assert_true(got.played, "and so is what is said while you play")
+
+
+## Skipped, a scene's own tweens are still running when whoever staged it strikes the set: not one of them steps after that.
+func test_no_tween_of_the_set_steps_once_it_is_struck() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var set_piece := Node3D.new()
+	world.add_child(set_piece)
+	var struck := [false]
+	var late := [0]
+	set_piece.create_tween().tween_method(func(_k: float) -> void: late[0] += 1 if struck[0] else 0, 0.0, 1.0, 30.0)
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: c.skip())
+	await c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 20.0}], {"host": world})
+	struck[0] = true
+	set_piece.queue_free()
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(late[0], 0, "nothing moves on a set that is gone")
+	assert_false(is_instance_valid(set_piece))
