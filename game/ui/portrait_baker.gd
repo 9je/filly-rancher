@@ -77,9 +77,23 @@ func _pump() -> void:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_clear_stage()
 		if img != null and not img.is_empty():
-			_cache[key] = ImageTexture.create_from_image(on_her_face(img))
+			# (Her face is looked for and cut out by a worker: 20 ms a portrait, a dozen of them when a list opens.)
+			var out := {}
+			if DisplayServer.get_name() == "headless":
+				_cut(img, out)
+			else:
+				var task := WorkerThreadPool.add_task(_cut.bind(img, out), false, "Portrait")
+				while not WorkerThreadPool.is_task_completed(task):
+					await get_tree().process_frame
+				WorkerThreadPool.wait_for_task_completion(task)
+			_cache[key] = ImageTexture.create_from_image(out["face"])
 			baked.emit(key)
 	_busy = false
+
+
+## WORKER THREAD. (One at a time.)
+static func _cut(img: Image, out: Dictionary) -> void:
+	out["face"] = on_her_face(img)
 
 
 func _pose(body: Node3D) -> bool:
