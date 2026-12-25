@@ -1014,8 +1014,21 @@ func _update_subject_fade() -> void:
 		# a fight with any other system that also wants a say over whether this mesh is
 		# drawn (a future capture animation, an invisibility effect, ...), even though
 		# this rig only actually cares about the two edges of that boolean.
-		if mesh.visible != should_be_visible:
-			mesh.visible = should_be_visible
+		_show_mesh(mesh, should_be_visible)
+
+
+## Only what this rig hid is shown again. (Every mesh of her was, as a film began and whenever the lens drew back:
+## her teeth, and a pegasus' flying wings over her folded ones.)
+const RIG_HID := &"rig_hid"
+
+
+static func _show_mesh(mesh: MeshInstance3D, on: bool) -> void:
+	if on and mesh.has_meta(RIG_HID):
+		mesh.remove_meta(RIG_HID)
+		mesh.visible = true
+	elif not on and mesh.visible:
+		mesh.set_meta(RIG_HID, true)
+		mesh.visible = false
 
 
 func _update_near_fade() -> void:
@@ -1141,7 +1154,7 @@ func release_lens() -> void:
 	for mesh in _subject_meshes:
 		if is_instance_valid(mesh):
 			mesh.set_instance_shader_parameter(&"dither_fade", 1.0)
-			mesh.visible = true
+			_show_mesh(mesh, true)
 	# Unknown, so the first live frame after the scene sets it again whatever it is.
 	_subject_fade = -1.0
 

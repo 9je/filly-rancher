@@ -64,6 +64,10 @@ static func role_of(name: String, donor: Dictionary) -> int:
 static func apply(body: Node3D, look: PonyLook) -> int:
 	if body == null or look == null:
 		return 0
+	# Somepony else in a body that is lent to two of them (one of the two foals was put away as the other's double).
+	var actor := body.get_parent()
+	if actor != null and actor.is_in_group(&"scene_cast"):
+		actor.set(&"twin", true)
 	var table := DonorTableScript.load_table()
 	var body_donor: Dictionary = table.find(look.donor)
 	var painted := 0

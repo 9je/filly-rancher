@@ -216,6 +216,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	# release_lens: a frozen rig would leave them cutting through the scene's own shots).
 	get_tree().call_group(CameraRig.LENS_GROUP, &"release_lens")
 	speaking = ""
+	# Whoever was on her way home from the last one is home.
+	get_tree().call_group(&"goes_home", &"strike")
 	# What a passer-by was just saying does not hang in the first picture.
 	get_tree().call_group(&"barks", &"queue_free")
 	_freeze(opts.get("freeze", []))
@@ -274,6 +276,9 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
+	# (That came back out of a tween, after which the engine frees what is queued before it runs what is deferred: a story
+	# that strikes its set now has freed its cast before go_on() below could see one of them off. From here it is the other way.)
+	await get_tree().process_frame
 	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
 	# What was left out of the last shot comes back with the game's own view, not under it.
 	_show_you()
@@ -364,6 +369,17 @@ func _shot(shot: Dictionary) -> void:
 		speaking = ""
 	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
 	_show_you()
+	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd. `stay`: it is looked at through something on purpose.)
+	if not from is String and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
+		var bow: Vector3 = shot.get("arc", Vector3.ZERO)
+		var way: Dictionary = _clear.call(&"other_place", [start, start.lerp(end, 0.5) + bow, end], [look_a])
+		if not way.is_empty():
+			start = ClearShotScript.placed(start, look_a, way)
+			end = ClearShotScript.placed(end, look_a, way)
+			if shot.has("arc"):
+				shot.arc = bow.rotated(Vector3.UP, way.turn)
+			if log_shots or OS.has_environment("FILLY_STAGE_WATCH"):
+				print("SHOT_MOVED %d of %s: %d deg, %.2f up, %.1f nearer, was behind %s" % [cuts, _called_by(), rad_to_deg(way.turn), way.lift, way.near, _clear.get("_why")])
 	# Where you stand is wherever you were when it began: a shot that is not of you goes on without
 	# you if you are in the way of it, from its first frame when that can be told.
 	var guard := not until_valid(shot) and not bool(shot.get("with_you", false))

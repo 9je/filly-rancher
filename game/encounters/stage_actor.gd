@@ -202,6 +202,29 @@ static func _quiet_envelope(text: String) -> PackedFloat32Array:
 	return env
 
 
+## The same body, out of a set (or an actor) that is being freed this very frame: somepony who can go on from here.
+func step_out(into: Node) -> StageActor:
+	var b := StageActor.new()
+	b.name = name
+	b.id = id
+	b.twin = twin
+	into.add_child(b)
+	b.global_transform = global_transform
+	stop()
+	for c in get_children():
+		if not c.is_queued_for_deletion():
+			remove_child(c)
+			b.add_child(c)
+	b.body = body
+	b.anim = anim
+	b.acting = acting
+	b.flight = flight
+	b.life = life
+	if life != null:
+		life.set(&"mover", b)
+	return b
+
+
 func stop() -> void:
 	if _move != null and _move.is_valid():
 		_move.kill()
@@ -327,7 +350,8 @@ static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
 const NEAR_US := 80.0
 const BOTH_IN := 60.0
 const LOOK_EVERY := 0.25
-## She is meant to be seen twice: in a mirror (world/caves_story.gd).
+## She is meant to be seen twice: in a mirror (world/caves_story.gd). Or she is somepony else, painted on a body of
+## that name (systems/pony_paint.gd says so).
 var twin := false
 ## [the one who is out of the way, who for]
 static var _doubles: Array[Array] = []

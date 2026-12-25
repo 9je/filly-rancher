@@ -207,3 +207,19 @@ func test_the_one_you_lead_home_is_the_one() -> void:
 	assert_true(a.body.visible, "never a film without her")
 	a.free()
 	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+
+
+## Snips and Snails are two painted on one body: one of the two was put away as the other's double, for the whole scene.
+func test_two_painted_on_one_body_are_two() -> void:
+	var foals: Array[StageActor] = []
+	for i in 2:
+		var a := StageActor.spawn(self, &"pokeypierce", Vector3(i * 1.4, 0, 0))
+		autofree(a)
+		PonyPaint.apply(a.body, PonyLook.from_dict({"v": 2, "donor": "pokeypierce", "race": "unicorn", "coat": ["93cdd0", "f6b83c"][i], "mane": "f08a3c"}))
+		foals.append(a)
+	var real := _actor(&"pokeypierce", 4)
+	StageActor.one_each(get_tree(), Vector3.ZERO, true)
+	for a in foals:
+		assert_true(a.body.visible)
+	assert_true(real.body.visible, "nor is the one it is named for either of them")
+	real.queue_free()

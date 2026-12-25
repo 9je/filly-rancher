@@ -29,6 +29,13 @@ func _init(t: SceneTree) -> void:
 
 
 const REACH := 26.0
+## Longer than this is ground, sky or a whole town in one mesh.
+const GROUND_SIZE := 60.0
+## A story's own set, which stays in the picture: the lens goes round it (other_place).
+var _rest: Array = []
+## How far round, up and in the lens may go for a face, the least first.
+const TURNS: Array[float] = [12.0, -12.0, 24.0, -24.0, 36.0, -36.0, 50.0, -50.0]
+const LIFTS: Array[float] = [0.0, 0.45, 0.9]
 ## What of the ranch is scenery. Everything else under it is some story's own set, put where it is on purpose (the mail slot
 ## a shot looks out through).
 const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl", "SunnyBack", "Pump", "ShowStand", "ValleyFrame", "Forage", "DeepEverfree",
@@ -52,12 +59,16 @@ func _is_scenery(n: Node) -> bool:
 func _gather(at: Vector3) -> void:
 	_around = at
 	_set.clear()
+	_rest.clear()
 	for n: Node in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
-		if not g.is_visible_in_tree() or not _is_scenery(g) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		if not g.is_visible_in_tree() or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
+		var stays := not _is_scenery(g)
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null:
+			if stays:
+				continue
 			var mm := mmi.multimesh
 			if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or not _solid(g, mm.mesh):
 				continue
@@ -73,14 +84,14 @@ func _gather(at: Vector3) -> void:
 		if m == null or m.mesh == null or m.skin != null:
 			continue
 		var mb := m.global_transform * m.get_aabb()
-		if mb.get_longest_axis_size() > PLACE_SIZE or mb.size.length() < 0.12 or _near(mb, at) > REACH or not _solid(m, m.mesh):
+		if mb.get_longest_axis_size() > (GROUND_SIZE if stays else PLACE_SIZE) or mb.size.length() < 0.12 or _near(mb, at) > REACH or not _solid(m, m.mesh):
 			continue
 		var far := m.global_position.distance_to(at)
 		if m.visibility_range_begin > REACH and far < m.visibility_range_begin - REACH:
 			continue
 		if _of_somepony(m):
 			continue
-		_set.append([mb, g, -1])
+		(_rest if stays else _set).append([mb, g, -1])
 
 
 static func _near(b: AABB, p: Vector3) -> float:
@@ -111,6 +122,92 @@ static func _solid(g: GeometryInstance3D, mesh: Mesh) -> bool:
 		var code := (m as ShaderMaterial).shader.code
 		return not code.contains("blend_add") and not code.contains("ALPHA =")
 	return true
+
+
+## THE LENS GOES ROUND WHAT STAYS. A shot of a face (somepony of the cast's is what it looks at) with a piece of the story's
+## own set before it for most of its time, or with the lens in one, is taken from a little to the side, or from higher,
+## or from nearer. A shot with her in plain sight is exactly where it was put.
+## `cams` and `looks` as begin() has them. Returns {} or {turn (radians about what it looks at), lift, near (of the way)}.
+func other_place(cams: Array, looks: Array) -> Dictionary:
+	var face := Vector3.INF
+	var least := OF_HER
+	for n: Node in tree.get_nodes_in_group(CAST):
+		var who := n as Node3D
+		if who != null and who.is_visible_in_tree() and who.has_method(&"face_point"):
+			var f: Vector3 = who.call(&"face_point")
+			if f.distance_to(looks[0]) < least:
+				least = f.distance_to(looks[0])
+				face = f
+	if face == Vector3.INF or face.distance_to(cams[0]) > 14.0:
+		return {}
+	# (What is gathered here begin() has no need to gather again.)
+	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or Engine.get_process_frames() - _when > 600:
+		_when = Engine.get_process_frames()
+		_gather(cams[0])
+	if _spoiled(cams, face) * 2 <= cams.size():
+		return {}
+	for near: float in [0.0, 0.3]:
+		for lift in LIFTS:
+			for turn: float in ([0.0] + TURNS):
+				var way := {"turn": deg_to_rad(turn), "lift": lift, "near": near}
+				var moved := cams.map(func(c: Vector3) -> Vector3: return placed(c, looks[0], way))
+				if _spoiled(moved, face) == 0 and not _pony_in(moved, face):
+					return way
+	return {}
+
+
+const OF_HER := 0.7
+
+
+static func placed(cam: Vector3, look: Vector3, way: Dictionary) -> Vector3:
+	var off := (cam - look).rotated(Vector3.UP, way.turn)
+	return look + off * (1.0 - float(way.near)) + Vector3(0, way.lift, 0)
+
+
+## From how many of these places she is behind something, or the lens is in something.
+func _spoiled(cams: Array, face: Vector3) -> int:
+	var n := 0
+	# What is of the place and has her inside of it (a cave) cannot step out either: see _blocks().
+	var stay := _rest + _set.filter(func(e: Array) -> bool: return (e[0] as AABB).get_longest_axis_size() > 3.0 and (e[0] as AABB).has_point(face))
+	for cam: Vector3 in cams:
+		var end := face - (face - cam).normalized() * minf(HER_OWN, cam.distance_to(face) * 0.4)
+		for e: Array in stay:
+			if not is_instance_valid(e[1]) or not (e[1] as Node3D).is_visible_in_tree():
+				continue
+			var b: AABB = e[0] if int(e[2]) >= 0 else (e[1] as MeshInstance3D).global_transform * (e[1] as MeshInstance3D).get_aabb()
+			var inside := b.grow(LENS).has_point(cam)
+			if not inside and not b.intersects_segment(cam, end):
+				continue
+			var to := _place_of(e).affine_inverse()
+			var mesh := _mesh_of(e)
+			var bad := _hit(mesh, to, cam, end)
+			if inside and not bad:
+				for r in HULL_RAYS:
+					bad = bad or _hit(mesh, to, cam, cam + r * (LENS if r.y >= 0.0 else 0.15))
+			if bad:
+				n += 1
+				if log_it:
+					_why = String((e[1] as Node).get_path())
+				break
+	return n
+
+
+var _why := ""
+
+
+## Nor from behind somepony else.
+func _pony_in(cams: Array, face: Vector3) -> bool:
+	for n: Node in tree.get_nodes_in_group(CAST) + tree.get_nodes_in_group(&"player"):
+		var who := n as Node3D
+		if who == null or not who.is_visible_in_tree() or who.has_method(&"face_point") and face.distance_to(who.call(&"face_point")) < 0.05:
+			continue
+		var low := who.global_position + Vector3(0, 0.3, 0)
+		var high := who.global_position + Vector3(0, 1.4, 0)
+		for cam: Vector3 in cams:
+			var p := Geometry3D.get_closest_points_between_segments(cam, cam.lerp(face, 0.85), low, high)
+			if p[0].distance_to(p[1]) < 0.5:
+				return true
+	return false
 
 
 ## A shot begins: `cams` where the lens will be and `looks` what it looks at from each. `fresh` when it is a cut.
