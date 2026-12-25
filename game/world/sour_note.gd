@@ -31,6 +31,8 @@ const HEN := Vector3(5.6, 0, 3.4)
 const BENCH := Vector3(-5.6, 0, 3.6)
 ## Where it is loudest, one after the other: down from her stage to the end wall of Sunny Acres.
 const SPOTS: Array[Vector2] = [Vector2(-73.0, 15.5), Vector2(-93.0, 14.5), Vector2(-88.8, 8.8)]
+## Where she is with her cello, day by day: between the two of them; on the third, out on the grass in front.
+const HERS: Array[Vector3] = [Vector3(3.6, 0, 3.0), Vector3(-3.7, 0, 3.0), Vector3(0, 0, 3.6)]
 const FOUND := 1.7
 const HEARD := 20.0
 
@@ -203,8 +205,7 @@ func _lay() -> void:
 		_fill_to(i, fill_for(JUG_NOTES[i]) if n > 1 else 0.0)
 	_cellist = CellistScript.new()
 	_set.add_child(_cellist)
-	# Between the two of them; on the third day, out on the grass in front.
-	_cellist.global_position = _s([Vector3(3.6, 0, 3.0), Vector3(-3.7, 0, 3.0), Vector3(0, 0, 3.6)][n])
+	_cellist.global_position = _s(HERS[n])
 	_cellist.global_rotation = Vector3(0, _yaw() + PI, 0)
 	_cellist.call("build", false)
 	_call_t = 1.0
@@ -244,7 +245,8 @@ func lead() -> Node3D:
 	if _story() == null or state > WAITS or not _due() or ranch.get("_recital") == null:
 		return null
 	rec = ranch.get("_recital")
-	_lead.global_position = _s(Vector3(0, 0, 4.2))
+	# To her, not to the middle of the stage: from there she was out of E's reach.
+	_lead.global_position = _s(HERS[clampi(int(_var("tune_n", 0)), 0, HERS.size() - 1)] + Vector3(0, 0, 1.6))
 	return _lead
 
 
