@@ -1,5 +1,5 @@
 """Takes of the lines in a list with ready-made voices (see docs/notes-voice.md, 2026-12-22).
-VOICE_DEV=cpu VOICE_THREADS=8 runs it (and voice_judge.py) without the graphics card.
+VOICE_DEV=cpu VOICE_THREADS=2 runs it (and voice_judge.py) without the graphics card. SPEED=0.85: slower speech (sovits).
 
     cd tools/voice (main checkout); PYTHONPATH= venv-sovits/bin/python <this file> sovits <pony> <lines.tsv> <out dir> <tag> <gpt.ckpt> <sovits.pth> [takes]
     ... vox <pony> <lines.tsv> <out dir> <tag> [takes]
@@ -65,7 +65,7 @@ if mode == "sovits":
     def say(text, ref, rt, seed):
         a = []
         for sr, c in tts.run({"text": text, "text_lang": "en", "ref_audio_path": ref, "prompt_text": rt, "prompt_lang": "en", "top_k": 15,
-            "top_p": 1, "temperature": 0.9, "text_split_method": "cut0", "batch_size": 1, "speed_factor": 1.0, "seed": seed,
+            "top_p": 1, "temperature": 0.9, "text_split_method": "cut0", "batch_size": 1, "speed_factor": float(os.environ.get("SPEED", 1)), "seed": seed,
             "parallel_infer": False, "return_fragment": False}): a.append(c)
         a = np.concatenate(a).astype(np.float32)
         return (a / 32768 if np.abs(a).max() > 2 else a), sr

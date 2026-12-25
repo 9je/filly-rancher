@@ -1233,6 +1233,9 @@ func _magic(delta: float) -> void:
 		_zap()
 
 
+## [her take, what is on the screen]: the spell has been, and it did not help.
+const ZAPPED := [["bigger", "...It got BIGGER."], ["hop", "Why does it HOP?"]]
+
 func _zap() -> void:
 	spells += 1
 	_ring.visible = false
@@ -1275,7 +1278,9 @@ func _zap() -> void:
 			f.a.rotation = Vector3.ZERO
 			f.a.clip(&"lie", 0.05)
 	if is_instance_valid(caster):
-		_line("...It got BIGGER." if spells == 1 else "Why does it HOP?")
+		var row: Array = ZAPPED[mini(spells, 2) - 1]
+		_told = row[1]
+		caster.speak("%s/zero_%s" % [caster.id, row[0]], row[1], Cinematic.shared(get_tree()))
 		caster.express(&"gasp", 0.05)
 		_walk_to(STANDS[mini(spells, 2)])
 

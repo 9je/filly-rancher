@@ -400,6 +400,7 @@ func _morning() -> Array:
 			tw.tween_property(her, "global_position:y", bush.y - 1.05, 0.8)
 			tw.tween_interval(0.7)
 			tw.tween_property(her, "global_position:y", bush.y + 0.1, 0.12)
+			_later(2.8, func() -> void: say(her, "hi", "Hi, girls!"))
 			_later(2.8, func() -> void:
 				play.snd("pop", bush, 2.0)
 				_cin().kick(0.04)
@@ -410,8 +411,7 @@ func _morning() -> Array:
 					k.express(&"gasp", 0.05)
 					k.clip(&"startle", 0.05)
 				if is_instance_valid(_toy):
-					set_process(true)
-				say(her, "hi", "Hi, girls!"))),
+					set_process(true))),
 		_close(me, Vector3(0.45, 0.0, 2.7), 3.6, 38.0, func() -> void:
 			her.express(&"grin", 0.0)
 			say(her, "fine", "I'm FINE. Is anypony else NOT fine?"), 0.18),
@@ -575,7 +575,7 @@ func _heap() -> Array:
 				her.global_position = _g(at + Vector2(-4.4, 1.6))
 				her.visible = true
 				her.clip(&"idle")
-				return her, Vector3(0.7, 0.0, 1.8), 3.2, 40.0, func() -> void:
+				return her, Vector3(0.7, 0.0, 1.8), 3.6, 40.0, func() -> void:
 			her.express(&"happy", 0.05)
 			say(her, "solved", "See? A problem. And I SOLVED it."), 0.1),
 	]
