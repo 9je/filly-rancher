@@ -463,7 +463,7 @@ const DETAIL_CHECK_SECONDS := 0.3
 const OFFSCREEN_STRIDE := 24
 var _offscreen := false
 ## Meshes too small to see a shadow from (by name): never cast one.
-const NO_SHADOW_PARTS: Array[String] = ["tongue", "eyebrow", "hooves", "teeth"]
+const NO_SHADOW_PARTS: Array[String] = ["tongue", "eyebrow", "hooves", "teeth", "base_eye", "base_iris"]
 var detail: int = Detail.FULL
 var _detail_timer := 0.0
 var _tick_count := 0

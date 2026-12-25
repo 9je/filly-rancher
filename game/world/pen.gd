@@ -862,10 +862,14 @@ func clear_lens(lens: Vector3) -> void:
 				if is_instance_valid(m):
 					m.visible = true
 			_lens_hidden.clear()
+			if _whole != null:
+				_show_whole(true)
 		return
 	if _timber.is_empty():
 		for n: Node in find_children("*", "MeshInstance3D", true, false):
 			var nm := String(n.name)
+			if n == _whole:
+				continue
 			if nm.contains("Post") or nm.contains("Rail") or nm.contains("Header") \
 					or nm.contains("GateBar"):
 				_timber.append(n as MeshInstance3D)
@@ -874,14 +878,15 @@ func clear_lens(lens: Vector3) -> void:
 		if not is_instance_valid(m):
 			continue
 		var box := m.global_transform * m.get_aabb()
-		var nearest := lens.clamp(box.position, box.end)
-		var hide := nearest.distance_to(lens) < LENS_CLEAR_M
-		m.visible = not hide
-		if hide:
+		if lens.clamp(box.position, box.end).distance_to(lens) < LENS_CLEAR_M:
 			now.append(m)
+	if _whole != null and now.is_empty() != _lens_hidden.is_empty():
+		_show_whole(now.is_empty())
 	for m in _lens_hidden:
-		if is_instance_valid(m) and not (m in now):
+		if is_instance_valid(m) and not (m in now) and (_whole == null or not _whole.visible or not m.get_parent() == self):
 			m.visible = true
+	for m in now:
+		m.visible = false
 	_lens_hidden = now
 
 
@@ -1209,8 +1214,40 @@ func build_shell() -> void:
 			post_mat, rail_mat, gate_mat)
 	# The show's shading and ink line, like every building beside it.
 	ToonStyler.style(self, &"prop", {})
+	_join_timber()
 	# After the styling: the floor keeps its own mottled earth (see FLOOR_COLOR).
 	_build_floor()
+
+
+## THE FENCE IS ONE THING TO DRAW (systems/one_piece.gd): its posts, caps and rails, sixty of them, stand hidden behind
+## it, and are only brought out while the lens is right against one (clear_lens). The gate's bars swing, so they are not in it.
+var _whole: MeshInstance3D
+var _sticks: Array[MeshInstance3D] = []
+const OnePiece := preload("res://systems/one_piece.gd")
+
+
+func _join_timber() -> void:
+	var all: Array[MeshInstance3D] = []
+	for n: Node in get_children():
+		if n is MeshInstance3D:
+			_sticks.append(n)
+			all.append(n)
+			for cap in n.get_children():
+				if cap is MeshInstance3D:
+					all.append(cap)
+	_whole = OnePiece.join(all, self)
+	if _whole == null:
+		return
+	_whole.name = "Fence"
+	add_child(_whole)
+	_show_whole(true)
+
+
+func _show_whole(on: bool) -> void:
+	_whole.visible = on
+	for m in _sticks:
+		if is_instance_valid(m):
+			m.visible = not on
 
 
 var _corner_mat: StandardMaterial3D = null

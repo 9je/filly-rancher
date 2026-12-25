@@ -871,11 +871,13 @@ func test_timber_against_the_lens_is_not_drawn() -> void:
 	var post := pen.find_child("Side0Post*", true, false) as MeshInstance3D
 	assert_not_null(post, "sanity: a post to stand by")
 	pen.clear_lens(post.global_position + Vector3(0, 0, 0.2))
-	assert_false(post.visible, "the post at the lens goes")
+	var whole := pen.get_node("Fence") as MeshInstance3D
+	assert_false(post.visible or whole.visible, "the post at the lens goes")
 	var far := 0
 	for m: Node in pen.find_children("*Rail*", "MeshInstance3D", true, false):
 		if (m as MeshInstance3D).visible:
 			far += 1
 	assert_gt(far, 4, "the rest of the fence stays")
 	pen.clear_lens(pen.global_position + Vector3(30, 2, 30))
-	assert_true(post.visible, "and it comes back when the lens moves off")
+	assert_true(whole.visible, "and it comes back when the lens moves off")
+	assert_false(post.visible, "in the one piece the fence is drawn as")

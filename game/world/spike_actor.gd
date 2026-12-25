@@ -109,7 +109,7 @@ const SPIKE_HUE_RANGE := 0.09
 func _purple(m: Material) -> void:
 	var bare: Variant = m.get_meta(ToonStyler.BARE_META) if m != null and m.has_meta(ToonStyler.BARE_META) else null
 	for mat: Variant in [m, bare]:
-		if mat is ShaderMaterial and (mat as ShaderMaterial).shader == ToonStyler.TOON:
+		if mat is ShaderMaterial and ToonStyler.is_toon_shader((mat as ShaderMaterial).shader):
 			(mat as ShaderMaterial).set_shader_parameter(&"hue_remap",
 				Vector4(SPIKE_HUE_FROM, SPIKE_HUE_RANGE, SPIKE_HUE_TO, 0.0))
 			(mat as ShaderMaterial).set_shader_parameter(&"hue_remap_sv", Vector2(1.6, 0.86))
