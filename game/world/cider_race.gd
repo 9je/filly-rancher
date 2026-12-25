@@ -1587,7 +1587,7 @@ func _blow() -> void:
 			var f := (flim.face_point() + flam.face_point()) * 0.5
 			var b := Basis(Vector3.UP, flam.rotation.y + PI)
 			_clear_view([], false)
-			return {"from": f + b * Vector3(0.3, 0.3, 4.0), "to": f + b * Vector3(0.2, 0.2, 3.5), "look": f + Vector3(0, 0.05, 0)}, "call": func() -> void:
+			return {"from": f + b * Vector3(-0.9, 0.3, 4.0), "to": f + b * Vector3(-0.8, 0.2, 3.4), "look": f + Vector3(0, 0.05, 0)}, "call": func() -> void:
 				flim.clip(&"idle")
 				flam.clip(&"idle")
 				flim.express(&"worried", 0.0)
@@ -1598,7 +1598,7 @@ func _blow() -> void:
 		{"time": 3.2, "fov": 40.0, "setup": func() -> Dictionary:
 			var f := _mayor.global_position + Vector3(0, 1.45, 0)
 			var b := Basis(Vector3.UP, _mayor_yaw() + PI)
-			return {"from": f + b * Vector3(-0.6, 0.0, 2.2), "to": f + b * Vector3(-0.45, 0.0, 1.8), "look": f}, "caption": mayors, "speaker": &"mayor", "call": func() -> void:
+			return {"from": f + b * Vector3(-0.8, 0.0, 3.0), "to": f + b * Vector3(-0.6, 0.0, 2.6), "look": f}, "caption": mayors, "speaker": &"mayor", "call": func() -> void:
 				BarkScript.narrate(Cinematic.shared(get_tree()), &"mayor", mayors)},
 		# The back of it, wet: a sun, and it is smiling.
 		{"from": c - ahead * 5.2 + side * 0.9 + Vector3(0, 2.0, 0), "to": c - ahead * 3.9 + side * 0.3 + Vector3(0, 1.8, 0), "look": c - ahead * 1.6 + Vector3(0, 1.7, 0), "time": 3.4, "fov": 40.0, "dof_amount": 0.0, "call": func() -> void:

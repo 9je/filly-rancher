@@ -995,6 +995,10 @@ func _physics_process(delta: float) -> void:
 			push_error("Pony '%s': invalid state %d" % [_id(), state])
 			_transition_to(State.IDLE)
 
+	# A FILM IS ON (systems/cinematic.gd): nopony runs through the picture to where a story has put you, or away from you.
+	if (state == State.FOLLOW or state == State.FLEE or state == State.APPROACH) and Cinematic.filming():
+		desired = Vector3.ZERO
+
 	_pmark(3)
 	if not is_on_floor():
 		velocity += get_gravity() * delta

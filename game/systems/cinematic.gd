@@ -114,6 +114,11 @@ static func on_camera() -> bool:
 	return is_playing() and Engine.get_process_frames() - _cut_frame > 4
 
 
+## A shot is running that you only watch.
+static func filming() -> bool:
+	return is_playing() and _shared._timed
+
+
 static func shared(tree: SceneTree) -> Cinematic:
 	if _shared == null or not is_instance_valid(_shared):
 		_shared = Cinematic.new()
