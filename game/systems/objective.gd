@@ -233,12 +233,15 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 		if next.size() == 2:
 			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [next[0], HEIST_JOBS.size(), next[1]])
 		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
-	if int(s.get("penned", 0)) > 0:
-		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	var cost := int(s.get("permit_cost", 0))
+	# THE TRAIL NEVER SENDS HER UP THERE FOR NOTHING (owner 2026-12-24: "how are we supposed to get the good ending if
+	# we have to kill ponies to move forward"): the gate as soon as you can pay it, and Sunny Acres only while there is
+	# one to pay for, or for whoever took the Mayor's side.
 	if cost > 0 and int(s.get("bits", 0)) >= cost:
 		# To the gate itself: E opens it there (ranch.gd open_gate_here).
 		return _o(&"permit", &"gate", PlaceSign.Icon.COIN, "Open the next gate")
+	if int(s.get("penned", 0)) > 0 and (cost > 0 or String(s.get("route", "")) == "steward" or not (s.get("flags", []) as Array).has("tour_done")):
+		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 
 

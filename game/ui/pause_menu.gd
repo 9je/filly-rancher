@@ -122,6 +122,8 @@ const MAIL_ARCHIVE_NOTE := "Copies of everything the Company has sent you. The o
 const ANY_TEXT := "any"
 
 
+## () -> String: the story's next step, in its own few words (ranch.gd current_objective).
+var next_provider: Callable
 @onready var _title: Label = $Centre/Panel/Margin/Column/Title
 @onready var _rows: VBoxContainer = $Centre/Panel/Margin/Column/Rows
 @onready var _footer: Label = $Centre/Panel/Margin/Column/Footer
@@ -1035,6 +1037,17 @@ func _draw_main() -> void:
 	_title.text = "PAUSED"
 	_footer.text = MenuStyleScript.footer_rows("select", "resume")
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
+	# WHAT IT WAS I WAS GOING TO DO (owner 2026-12-24: "none of it's clear"): the step is said once in the corner and
+	# gone in four seconds. Here it can be looked up; nowhere else (the card stays hidden, 2026-12-18).
+	var next: String = String(next_provider.call()) if next_provider.is_valid() else ""
+	if next != "":
+		var line := Label.new()
+		line.name = "Next"
+		line.text = "Next: %s" % next
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		MenuStyleScript.style_label(line, 24, MenuStyleScript.COLOR_TITLE)
+		_rows.add_child(line)
 	for i in range(MAIN_ROWS.size()):
 		if i in hidden_rows:
 			continue

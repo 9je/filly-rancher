@@ -3755,6 +3755,7 @@ func _bind_pause_menu() -> void:
 		pause_menu.set("registry", _pony_roster())
 		pause_menu.set("regions", _regions_registry())
 		pause_menu.set("board", get_request_board())
+		pause_menu.set("next_provider", next_words)
 		pause_menu.set("world_state", get_world_state())
 		pause_menu.set("statement_provider", func() -> Array[String]: return _statement())
 		pause_menu.set("mail_provider", func() -> Array[Dictionary]: return mail_rows())
@@ -14580,8 +14581,17 @@ func _explain_once(words: String) -> void:
 ## WHO AND WHERE, SAID ONCE (owner 2026-12-24: "none of it's clear"). The card stays hidden (owner 2026-12-18: "not
 ## in a quest line"), so a story's step was a trail to nopony knew what. When it becomes the thing to do it is said,
 ## one line, once a day; the day's work (find, walk her home, a gate) is not.
-const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist"]
+const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist", &"heist_wait"]
 var _said_steps := {}
+
+
+## For the pause page: the story's step, whichever of them the trail is leading to.
+func next_words() -> String:
+	if in_another_place():
+		return ""
+	return String(current_objective().get("words", ""))
+
+
 
 
 func _say_step(o: Dictionary) -> void:

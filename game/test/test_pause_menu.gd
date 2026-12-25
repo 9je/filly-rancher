@@ -896,3 +896,13 @@ func test_the_longest_name_does_not_widen_the_ledger() -> void:
 			assert_gt((l as Label).get_line_count(), 1)
 			return
 	fail_test("no account line")
+
+
+## Owner 2026-12-24: "none of it's clear". What is next can be looked up.
+func test_the_pause_page_says_what_is_next() -> void:
+	_menu.set("next_provider", func() -> String: return "Fluttershy, by the barn")
+	_menu.open()
+	assert_eq((_menu.find_child("Next", true, false) as Label).text, "Next: Fluttershy, by the barn")
+	_menu.set("next_provider", func() -> String: return "")
+	_menu.refresh_page()
+	assert_null(_menu.find_child("Next", true, false))
