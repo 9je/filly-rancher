@@ -767,7 +767,7 @@ func morning(home: Array, gone: Array) -> void:
 				_later(2.6, func() -> void:
 					if not _pals.is_empty():
 						_pals[0].clip(&"rear"))},
-		{"from": _at(-15.0, 5.5, 17.0), "to": _at(-62.0, 33.0, 30.0), "look": _by(0.3, 2.6, 4.0), "look_to": _by(4.0, 6.0, -4.0), "time": maxf(8.0, secs - 7.0), "fov": 50.0, "ease": "out", "as_framed": true, "sets": false, "with_you": true,
+		{"from": _at(-15.0, 5.5, 17.0), "to": _at(-62.0, 33.0, 2.0), "look": _by(0.3, 2.6, 4.0), "look_to": _by(4.0, 6.0, -4.0), "time": maxf(8.0, secs - 7.0), "fov": 50.0, "ease": "out", "as_framed": true, "sets": false, "with_you": true,
 			"call": func() -> void: _later(maxf(8.0, secs - 7.0) - 1.0, func() -> void: night.call("_dark", true, 0.9))},
 	], {"freeze": [player], "host": ranch})
 	await night.call("_dark", true, 0.05)

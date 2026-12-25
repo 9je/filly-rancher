@@ -375,6 +375,7 @@ func _outside() -> void:
 ## (On its own for the probes: --fall.)
 func comes_down() -> void:
 	state = BUSY
+	_night_enough(ranch.get("_world"))
 	_story().call("set_flag", FLAG)
 	# (No dread, no stares, no thuds, no carts: ranch.gd and systems/story_v1.gd ask for this one.)
 	_story().call("set_flag", "ending_free")
@@ -394,6 +395,15 @@ func comes_down() -> void:
 	await _fall.call("morning", home_names(), lost_names())
 	ranch.call("save_game")
 	await _dark(false, 0.8)
+
+
+## It is night until it is over: begun near morning, the sun was up halfway down (and you slept a day too long).
+static func _night_enough(clock: Object) -> void:
+	if clock == null or int(clock.call("phase")) != 3:
+		return
+	var hour := fposmod(float(clock.call("elapsed")), WorldState.CYCLE_SECONDS)
+	if hour > 900.0:
+		clock.call("set_elapsed", float(clock.call("elapsed")) - (hour - 900.0))
 
 
 ## [coat, mane] of everypony the machine had because of you: sent, or not brought out.

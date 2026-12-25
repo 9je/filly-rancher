@@ -233,7 +233,7 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 	elif String(s.get("route", "")) == "heist":
 		var next: Array = s.get("ahead", [])
 		if next.size() == 3:
-			var after := String(HEIST_JOBS.get(next[2], "finish the machine" if next[2] == "last" else "get them out"))
+			var after := String(HEIST_JOBS.get(next[2], {"last": "finish the machine", "tea": "somepony comes to tea"}.get(next[2], "get them out")))
 			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d, %s: %s" % [next[0], HEIST_JOBS.size(), next[1], after])
 		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 	var cost := int(s.get("permit_cost", 0))

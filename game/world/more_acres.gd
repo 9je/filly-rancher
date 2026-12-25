@@ -282,6 +282,10 @@ func _up(i: int, pitch := 1.0) -> void:
 
 
 ## What was there has no business there.
+## (How far the gray reaches, gray.gdshaderinc: to the far hills. They had a green edge from up there.)
+const ALL := 3.0
+
+
 func _all_gone() -> void:
 	for path in [^"Buildings/Barn", ^"Buildings/Market", ^"Buildings/Board"]:
 		var n := ranch.get_node_or_null(path) as Node3D
@@ -293,6 +297,7 @@ func _all_gone() -> void:
 
 func run(names: Array) -> void:
 	_build()
+	RenderingServer.global_shader_parameter_set(&"color_gone", ALL)
 	player.visible = false
 	var bow: Variant = last.get("_bow")
 	if is_instance_valid(bow):
@@ -481,7 +486,7 @@ func _newcomer(cin: Cinematic) -> void:
 
 ## Over what is left of the valley, going up.
 func _names(cin: Cinematic, names: Array, music: Node) -> void:
-	RenderingServer.global_shader_parameter_set(&"color_gone", 0.98)
+	RenderingServer.global_shader_parameter_set(&"color_gone", ALL)
 	var roll := Credits.make(names)
 	add_child(roll)
 	if music != null:

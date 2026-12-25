@@ -221,7 +221,7 @@ static func _name_of(job: Node) -> String:
 
 
 ## What comes next and at what hour, for the card when nothing is on right now: [jobs done, "at dusk", "key", or
-## "night" or "last"], or [] when there is nothing to wait for.
+## "night", "tea" or "last"], or [] when there is nothing to wait for.
 func ahead() -> Array:
 	if not up or not on() or not _flag(SEEN) or _flag("heist_end"):
 		return []
@@ -230,6 +230,8 @@ func ahead() -> Array:
 		var ph := (_phase + i) % 4
 		if night != null and ph == 3 and (jobs_done() >= NightScript.NEEDS and not _flag(NightScript.FLAG) or _flag("heist_tea")):
 			return [jobs_done(), HOURS[ph], "last" if _flag("heist_tea") else "night"]
+		if ph == 0 and _flag(NightScript.FLAG) and not _flag("heist_tea"):
+			return [jobs_done(), HOURS[ph], "tea"]
 		for j in _jobs:
 			if bool(j.call("due", ph)):
 				return [jobs_done(), HOURS[ph], _name_of(j)]

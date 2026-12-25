@@ -130,9 +130,11 @@ func _tea(story: Object) -> void:
 	world.call("set_elapsed", (int(world.call("cycle_index")) + 1) * 1200.0 + 60.0)
 	await _until(func() -> bool: return int(tea.get("state")) == 1, 10.0)
 	print("BNP morning: tea %s, card '%s', at %s" % [tea.get("state"), (ranch.call("current_objective") as Dictionary).get("words"), tea.get("at")])
-	ranch.call("_place_player", (tea.call("_g", Vector2(2.5, 9.0)) as Vector3) + Vector3(0, 0.1, 0), 0.0)
+	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
+	ranch.call("_place_player", (tea.call("_g", Vector2(5.5, 4.0)) as Vector3) + Vector3(0, 0.1, 0), 0.0)
 	await _until(func() -> bool: return board.call("offer", player.global_position) != "", 8.0, tea.call("spot"))
-	print("BNP tea offer '%s'" % board.call("offer", player.global_position))
+	print("BNP you: can %s vel %s floor %s, touching %s" % [player.can_process(), player.velocity, player.is_on_floor(), range(player.get_slide_collision_count()).map(func(i: int) -> String: return str((player.get_slide_collision(i).get_collider() as Node).get_path()))])
+	print("BNP tea at %s of %s, film %s, offer '%s'" % [player.global_position, tea.call("spot"), Cinematic.is_playing(), board.call("offer", player.global_position)])
 	await _tap()
 	var press := 0.0
 	var t0 := _t

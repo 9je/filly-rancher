@@ -69,3 +69,15 @@ func test_whoever_sat_down_hears_that_she_can_stop() -> void:
 func test_the_states_ranch_reads() -> void:
 	const Last := preload("res://world/last_one.gd")
 	assert_eq([Last.WALK, Last.BUSY, Last.OPEN, Last.IN, Last.DONE], [2, 3, 4, 5, 6])
+
+
+## Begun an hour before morning, it is still night when the house comes down, and the same night.
+func test_it_is_night_until_it_is_over() -> void:
+	var clock := WorldState.new(7, 8.0 * 1200.0 + 1190.0)
+	(load("res://world/last_night.gd") as GDScript).call("_night_enough", clock)
+	clock.advance(240.0)
+	assert_eq(clock.phase(), WorldState.Phase.NIGHT)
+	assert_eq(clock.cycle_index(), 8)
+	var noon := WorldState.new(7, 8.0 * 1200.0 + 300.0)
+	(load("res://world/last_night.gd") as GDScript).call("_night_enough", noon)
+	assert_eq(noon.elapsed(), 8.0 * 1200.0 + 300.0)
