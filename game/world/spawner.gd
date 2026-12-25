@@ -451,6 +451,8 @@ func draw_herd(phase: int, weather: int) -> Array[Array]:
 ## her twice or overfill the marker.
 var stagger_arrivals := false
 const ARRIVAL_GAP := 0.3
+## Of a tick, for finding the next newcomer a place.
+const GROUND_MS := 1.0
 var _arrivals: Array[Dictionary] = []
 var _arrival_wait := 0.0
 
@@ -484,11 +486,16 @@ func _tick_arrivals(delta: float) -> void:
 		q["ordered"] = true
 		PonyVisuals.order(data)
 		return
+	# Where she comes in is looked for meanwhile, a little a tick.
+	if not q.has("ground"):
+		q["ground"] = _look_for_ground(marker, int(q["slot"]), _need_of(data))
+	if (q["ground"]["at"] as Vector3) == Vector3.INF and not _look_on(q["ground"], GROUND_MS):
+		return
 	if not PonyVisuals.ordered_ready(data):
 		return
 	_arrivals.pop_front()
 	_arrival_wait = ARRIVAL_GAP
-	var pony := _spawn_one(data, marker, int(q["slot"]))
+	var pony := _spawn_one(data, marker, int(q["slot"]), {}, q["ground"]["at"])
 	if pony != null:
 		_spawned.append(pony)
 		_marker_by_pony[pony.get_instance_id()] = marker
@@ -1101,7 +1108,7 @@ func _spawnable_entries() -> Array[PonyData]:
 ## One pony: drawn record, ground-found position, seeded RNG, layered collision. `look` is
 ## her palette triple plus her base model, or {} for a named pony whose look is her model.
 func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
-		look: Dictionary = {}) -> CharacterBody3D:
+		look: Dictionary = {}, ground := Vector3.INF) -> CharacterBody3D:
 	var c := BootClock.now()
 	var pony: CharacterBody3D = PonyScene.instantiate()
 	c = BootClock.lap("spawn scene", c)
@@ -1131,7 +1138,7 @@ func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 	# afterwards spends the rest of her life being leashed back to the origin
 	# (pony.gd's setup() doc says so explicitly).
 	c = BootClock.now()
-	pony.position = to_local(_ground_point(marker, slot, _need_of(data)))
+	pony.position = to_local(ground if ground != Vector3.INF else _ground_point(marker, slot, _need_of(data)))
 	_own_ground(pony, marker)
 	c = BootClock.lap("spawn ground point", c)
 	add_child(pony)
@@ -1197,19 +1204,39 @@ var _guest_count := 0
 ## ponies already placed. Uniform over the disc's AREA -- sqrt() on the radius --
 ## because without it every draw crowds the centre and the herd spawns in a knot.
 func _ground_point(marker: ZoneMarker, slot: int, need := GAME_ROOM) -> Vector3:
+	var look := _look_for_ground(marker, slot, need)
+	_look_on(look)
+	return look["at"]
+
+
+## THE SAME SEARCH, A LITTLE A FRAME (lag 1A, 2026-12-25): in a full valley it goes through a hundred draws and more, and
+## a newcomer at dawn stopped the game for 20 to 60 ms with it. _look_on() with `ms` goes on for that long, and says
+## whether it is through; then `at` has the place.
+func _look_for_ground(marker: ZoneMarker, slot: int, need: float) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	# Derived from the world seed and the slot rather than shared with the draw RNG,
 	# so a re-roll here cannot shift which pony the NEXT slot draws.
 	rng.seed = spawn_seed * 31 + slot
-	var wide := _reach_of(marker)
+	return {"marker": marker, "need": need, "rng": rng, "attempt": 0, "wide": _reach_of(marker), "at": Vector3.INF}
 
+
+func _look_on(look: Dictionary, ms := INF) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var rng: RandomNumberGenerator = look["rng"]
+	var marker: ZoneMarker = look["marker"]
+	var need: float = look["need"]
+	var wide: float = look["wide"]
 	var space := get_world_3d().direct_space_state
 	var centre := marker.global_position
 	var last := centre
 	# A marker in a lake's middle draws over the dry ring round the water, not the water.
 	var inner := minf(_dry_from(centre), marker.spawn_radius)
 
-	for attempt in range(APART_ATTEMPTS * APART.size() + PLACEMENT_ATTEMPTS):
+	while look["attempt"] < APART_ATTEMPTS * APART.size() + PLACEMENT_ATTEMPTS:
+		if Time.get_ticks_usec() - t0 > ms * 1000.0:
+			return false
+		var attempt: int = look["attempt"]
+		look["attempt"] = attempt + 1
 		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < APART_ATTEMPTS * APART.size() else MIN_SEPARATION
 		# Her marker's own circle first; then as far as its region goes.
 		var reach := marker.spawn_radius if attempt % 3 == 0 or attempt >= APART_ATTEMPTS * APART.size() + LEVEL_ATTEMPTS else wide
@@ -1249,13 +1276,15 @@ func _ground_point(marker: ZoneMarker, slot: int, need := GAME_ROOM) -> Vector3:
 		# is not directly underneath): room for her whole body, or try again.
 		if _blocked_by_prop(space, point):
 			continue
-		return point
+		look["at"] = point
+		return true
 
 	# Every attempt was rejected or missed. Fall back to the last candidate at the
 	# marker's own height and COUNT IT -- ranch.gd fails the gate on a non-zero
 	# count, so this can never quietly become the normal path.
 	_fallback_placements += 1
-	return Vector3(last.x, centre.y, last.z)
+	look["at"] = Vector3(last.x, centre.y, last.z)
+	return true
 
 
 ## LEVEL ENOUGH TO PLAY HER GAME ON (playtest 2026-12-21 N40, "game spawns on a mountain"): the
@@ -1362,12 +1391,13 @@ const ROAM_LEAST := 2.5
 ## Flat metres from `point` to the nearest other pony, or canon pony's spot in the valley.
 func apart_from(point: Vector3, me: Node3D = null, _within := INF) -> float:
 	var best := INF
-	# get_spawned() drops freed ponies: a staggered arrival can land after a leaver is gone.
-	for other in get_spawned():
-		if other != me:
+	# (Asked some hundred times for one newcomer: the list as it is, nothing copied. A staggered arrival can land after
+	# a leaver is gone.)
+	for other: Variant in _spawned:
+		if is_instance_valid(other) and other != me:
 			best = minf(best, Vector2(other.global_position.x - point.x, other.global_position.z - point.z).length())
 	if RnlLayout.active:
 		for id: StringName in CanonSpots.ids():
 			if me == null or me.get_data() == null or me.get_data().id != id:
-				best = minf(best, (CanonSpots.entry(id)["spot"] as Vector2).distance_to(Vector2(point.x, point.z)))
+				best = minf(best, CanonSpots.place_of(id).distance_to(Vector2(point.x, point.z)))
 	return best
