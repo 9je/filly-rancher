@@ -588,7 +588,8 @@ func attended() -> bool:
 	if mode != Mode.FOLLOW or follow_target == null or not is_instance_valid(follow_target):
 		return false
 	var gap := _flat(follow_target.global_position - global_position).length()
-	return _follow.settled and gap < FollowScript.START
+	# (In a door she is in the way, settled or not.)
+	return _follow.settled and gap < FollowScript.START and not BodySpaceScript.in_a_door(global_position)
 
 
 ## "FOLLOW ME!" (2026-12-22: Tumble called it and then stood still). While `lead_to` is set she

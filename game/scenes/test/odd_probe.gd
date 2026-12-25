@@ -48,6 +48,9 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			all = Array(a.substr(7).split(","))
+	if "hi" in all:
+		all.erase("hi")
+		await _say_hi(ranch, player)
 	for id: String in all:
 		var at: Vector3 = odd.call("_spot", id)
 		ranch.call("_place_player", at + Vector3(0, 0.2, 9.0), 0.0)
@@ -124,3 +127,26 @@ func _run() -> void:
 	print("ODD seen=%s" % [odd.call("seen")])
 	print("ODD_DONE")
 	quit()
+
+
+## Nothing in the saddlebag, and E at a pen where two live: twice, with the key.
+func _say_hi(ranch: Node, player: CharacterBody3D) -> void:
+	var slot: Node = (ranch.call("_plot_slots") as Array)[1]
+	if slot.has_method("set_overgrown"):
+		slot.call("set_overgrown", false)
+	slot.call("build", load("res://data/plots/pen_grand.tres"))
+	var pen: Node3D = slot.call("get_built")
+	ranch.set("_interactive", true)
+	for id: StringName in [&"cheerilee", &"fluttershy"]:
+		var inst := PonyInstance.create(id)
+		(ranch.get("_game_state") as Object).call("add_pony", inst)
+		pen.call("add_pony", inst)
+	ranch.call("_place_player", ranch.call("_ground_point", pen.global_position + Vector3(1.2, 0, 4.4)) + Vector3(0, 0.1, 0), 0.0)
+	await _wait(3.0)
+	_look(pen.global_position + Vector3(0, 0.9, 1.0), pen.global_position + Vector3(4.6, 2.6, 9.5))
+	for k in 2:
+		print("ODD hi offers %s" % [ranch.call("current_interaction")])
+		Input.action_press(&"interact")
+		await _wait(0.15)
+		Input.action_release(&"interact")
+		await _wait(4.0)
