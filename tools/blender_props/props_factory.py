@@ -1093,8 +1093,9 @@ def _():
     d.box("gun_d", (3.14, .14, .16), (X, .34, .13), bevel=.03)
     for s in (-1, 1):
         d.tube("steel", [(X + s * .5 - .12, .36, .2), (X + s * .5 - .1, .36, .3), (X + s * .5 + .1, .36, .3), (X + s * .5 + .12, .36, .2)], .022, 6, 3)
-    # The heart that is on the front, on the presses, and here.
-    d.plate("sun", heart_pts(.62, 20), .05, (X, 1.72, .19), bevel=.02)
+    # Their smiling sun, as over the front door, on the tags and on the freight. (It was a heart, and beside the sun
+    # that is everywhere else it only looked like somepony else's mark: 2026-12-24.)
+    sunface(d, (X, 1.80, .19), .78)
     # The step, its edge, and where the wheels go.
     d.box("gun", (4.6, .12, 2.1), (X, .02, 1.45), bevel=.03)
     for k in range(6):

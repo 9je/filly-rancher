@@ -48,7 +48,7 @@ static func bright(n: Node3D) -> Node3D:
 
 ## The ones with Sunny Acres' sun on them, for world/sun_signs.gd: prop -> the place it counts for.
 const SUNS := {&"ap_caboose": "train", &"ap_tank": "train", &"ap_box": "train", &"ap_engine": "train", &"bch_wreck": "wreck",
-	&"bch_pipe": "pipe", &"cl_vat": "vat"}
+	&"bch_pipe": "pipe", &"cl_vat": "vat", &"sunny_back": "back"}
 
 
 static func _mark(n: Node3D, id: StringName) -> void:
