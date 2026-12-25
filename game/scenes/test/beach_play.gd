@@ -69,6 +69,8 @@ func _run() -> void:
 	if i > 0:
 		tale.call("set_flag", "beach_open")
 		tale.call("set_flag", "beach_met")
+		# (The board as well, or the way home is shut.)
+		tale.call("tick", 1, 2)
 		tale.call("set_v", "beach_step", [0, 1, 2, 3, 4, 5, 6, 7][i])
 		beach.call("show_for_probe")
 		await create_timer(0.5).timeout
@@ -233,6 +235,9 @@ func walk_w(goal: Vector3, near := 0.8, stop := Callable(), limit := 40.0, sprin
 		hold(&"move_forward", true)
 	if limit > 2.0:
 		mark("STUCK going to %s at %s y=%.2f" % [goal, here(), player.global_position.y])
+		for c in player.get_slide_collision_count():
+			var hit := player.get_slide_collision(c)
+			print("BEACH    against %s, %s" % [ranch.get_path_to(hit.get_collider() as Node), hit.get_normal()])
 	hold(&"move_forward", false)
 	return false
 

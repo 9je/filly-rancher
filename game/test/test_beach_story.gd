@@ -275,3 +275,12 @@ func test_the_way_in_goes_on_from_the_box() -> void:
 		var next := Story.way_in(p, Beach.MOUTH, Beach.TUNNEL)
 		assert_gte(next.x, p.x, "bend %d" % i)
 		p = next
+
+
+## Round the side of the arch is not in the tunnel; every bend of the tunnel is.
+func test_only_the_tunnel_is_the_way_in() -> void:
+	var beach: GDScript = load("res://world/tide_beach.gd")
+	for t: Vector2 in beach.TUNNEL:
+		assert_true(beach._in_tunnel(t), str(t))
+	for q: Vector2 in [Vector2(12.4, 7.0), Vector2(-5.0, 4.0), Vector2(6.0, 3.0)]:
+		assert_false(beach._in_tunnel(q), str(q))

@@ -992,6 +992,42 @@ func _draw_between_ticks(fraction: float) -> void:
 	_yaw_expected = yaw
 
 
+## FELL THROUGH THE WORLD: the townsponies had this since 2026-12-18 (npc.gd) and she did not, and fell for as long as
+## anypony watched. Twice a second where she stands is noted; falling, far under the last of those and with nothing at all
+## below her, she is set down on the newest one that still has ground.
+const FALL_FAR := 45.0
+const FALL_NOTES := 8
+var _stood: Array[Vector3] = []
+
+
+func _fall_rescue() -> void:
+	if is_on_floor():
+		if carried == Vector3.INF and (_stood.is_empty() or _stood[-1].distance_to(global_position) > 1.5):
+			_stood.append(global_position)
+			if _stood.size() > FALL_NOTES:
+				_stood.pop_front()
+		return
+	if _stood.is_empty() or carried != Vector3.INF or velocity.y > -5.0 or global_position.y > _stood[-1].y - FALL_FAR:
+		return
+	if not _ground_under(global_position, 400.0).is_empty():
+		return
+	# (Not the very last: that is the edge of whatever she went through.)
+	for i in range(maxi(_stood.size() - 2, 0), -1, -1):
+		if not _ground_under(_stood[i] + Vector3(0, 1.0, 0), 3.0).is_empty():
+			print("PLAYER_FALL_RESCUE %s -> %s" % [global_position, _stood[i]])
+			global_position = _stood[i] + Vector3(0, 0.3, 0)
+			velocity = Vector3.ZERO
+			reset_physics_interpolation()
+			_stood.resize(i + 1)
+			return
+
+
+func _ground_under(from: Vector3, far: float) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * far, CollisionLayers.WORLD)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
 func _physics_process(delta: float) -> void:
 	_restore_tick_pose()
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
@@ -999,6 +1035,7 @@ func _physics_process(delta: float) -> void:
 	if _rescue_check <= 0.0:
 		_rescue_check = 0.5
 		Building.rescue_body(self)
+		_fall_rescue()
 	var on_floor := is_on_floor() or carried != Vector3.INF
 
 	# --- timers -----------------------------------------------------------------
