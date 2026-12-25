@@ -503,7 +503,7 @@ func _meet() -> void:
 				say(flam, "town", "By noon, brother, this town drinks OURS.")},
 	]
 	if her != null:
-		shots.append({"time": 3.2, "fov": 40.0, "setup": func() -> Dictionary:
+		shots.append({"time": 4.2, "fov": 40.0, "setup": func() -> Dictionary:
 			her.face(player.global_position)
 			var f := her.face_point()
 			var b := Basis(Vector3.UP, her.rotation.y + PI)
