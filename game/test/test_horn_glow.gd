@@ -71,6 +71,22 @@ func test_what_it_holds_is_let_go() -> void:
 	assert_false(g.holds(doll))
 
 
+func test_lit_again_it_does_not_pick_up_what_it_let_go() -> void:
+	var a := _actor(&"rarity")
+	var doll := GameProps.make(&"magic_ball")
+	a.get_parent().add_child(doll)
+	var g := HornGlow.cast(a, 5.0, [doll])
+	g._process(0.1)
+	HornGlow.fade(a)
+	HornGlow.cast(a, 5.0)
+	assert_false(g.holds(doll))
+	for i in 5:
+		g._process(0.1)
+	await wait_process_frames(2)
+	assert_null(doll.find_child("MagicBand", true, false))
+	assert_true(g.on)
+
+
 func test_the_thing_is_freed_in_mid_air() -> void:
 	var a := _actor(&"rarity")
 	var doll := GameProps.make(&"magic_ball")

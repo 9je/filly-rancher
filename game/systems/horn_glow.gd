@@ -203,6 +203,8 @@ func light(secs: float, by: Node, things: Array, much: float) -> void:
 func out(now := false) -> void:
 	on = false
 	_leap = 0.0
+	for h in _held:
+		h.go = true
 	if now:
 		level = 0.0
 		for h in _held:
@@ -299,6 +301,8 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter(&"shown", seen)
 	for i in range(_held.size() - 1, -1, -1):
 		var h := _held[i]
+		# (Let go once is let go: lit again for something else, it is not still up there.)
+		h.go = h.go or not on
 		var is_on: bool = on and not h.go and h.of.get_ref() != null
 		h.k = minf(1.0, float(h.k) + delta * RISE) if is_on else maxf(0.0, float(h.k) - delta * FALL)
 		(h.mat as ShaderMaterial).set_shader_parameter(&"power", ease(h.k, 0.6) + (0.3 * sin(float(h.k) * PI) if is_on else 0.0))

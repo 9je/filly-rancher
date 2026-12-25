@@ -31,6 +31,7 @@ void vertex() {
 	star = COLOR.r;
 	up = UV.y;
 	float flare = max(power - 1.0, 0.0);
+	float front = smoothstep(-0.2, 0.2, normalize((MODELVIEW_MATRIX * vec4(way, 0.0)).xyz).z);
 	if (star > 0.5) {
 		float life = fract(TIME * 0.55 + UV2.x * 7.31 + seed);
 		vec3 at = VERTEX + way * long * 0.35 * life;
@@ -38,7 +39,7 @@ void vertex() {
 		float size = UV2.y * sin(life * PI) * step(0.05, power) * shown * (1.0 + flare * 0.6);
 		vec4 v = MODELVIEW_MATRIX * vec4(at, 1.0);
 		float wide = length((MODELVIEW_MATRIX * vec4(way, 0.0)).xyz);
-		v.xyz *= 1.0 - 0.34 / max(length(v.xyz), 0.3);
+		v.xyz *= 1.0 - mix(0.08, 0.56, front) / max(length(v.xyz), 0.66);
 		v.xy += (UV * 2.0 - 1.0) * size * wide;
 		POSITION = PROJECTION_MATRIX * v;
 	} else {
@@ -68,7 +69,8 @@ void vertex() {
 		NORMAL = normalize(NORMAL - (round * da / max(r, long * 0.12) + way * ds / (long * 1.45)) * cap * 0.45);
 		vec4 v = MODELVIEW_MATRIX * vec4(p, 1.0);
 		// Over the forelock it stands in, as it is painted over it there.
-		v.xyz *= 1.0 - 0.28 / max(length(v.xyz), 0.3);
+		// (From in front only, where the horn leans toward the lens: from behind her own head would be in it.)
+		v.xyz *= 1.0 - mix(0.05, 0.5, front) / max(length(v.xyz), 0.6);
 		POSITION = PROJECTION_MATRIX * v;
 	}
 }
@@ -84,8 +86,8 @@ void fragment() {
 		float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 		float rim = 1.0 - smoothstep(0.52, 0.62, facing);
 		float edge = smoothstep(0.02, 0.16, facing);
-		vec3 pale = mix(tint.rgb, vec3(1.0), 0.24 + 0.4 * flare);
+		vec3 pale = mix(tint.rgb, vec3(1.0), 0.24 + 0.3 * flare);
 		ALBEDO = mix(pale, tint.rgb * (1.0 + 0.12 * flare), rim * (1.0 - 0.35 * flare)) * GAIN;
-		ALPHA = mix(0.4 + 0.36 * flare, 0.84, rim) * edge * smoothstep(0.0, 0.35, power) * shown;
+		ALPHA = mix(0.4 + 0.05 * flare, 0.84, rim) * edge * smoothstep(0.0, 0.35, power) * shown;
 	}
 }

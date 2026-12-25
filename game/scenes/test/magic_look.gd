@@ -13,8 +13,20 @@ func _run() -> void:
 	var o := {"ponies": "twilight,rarity,trixie,starlightglimmer,sweetiebelle,lyra,minuette,moondancer,vinylscratch,nightlight,shiningarmor,sunsetshimmer", "frames": ""}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
+	print("MAGIC_DONE %d" % await shoot(self, o.ponies, o.frames, 0))
+	quit()
+
+
+## In a little world of its own, so that magic_ranch.gd can do it in the valley's turn.
+static func shoot(tree: SceneTree, ponies: String, dir: String, n: int) -> int:
+	var view := SubViewport.new()
+	view.size = Vector2i(1280, 720)
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_4X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(view)
 	var stage := Node3D.new()
-	root.add_child(stage)
+	view.add_child(stage)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -30,8 +42,7 @@ func _run() -> void:
 	cam.fov = 26.0
 	stage.add_child(cam)
 	cam.make_current()
-	var n := 0
-	for id: String in String(o.ponies).split(","):
+	for id: String in ponies.split(","):
 		var a := StageActor.spawn(stage, StringName(id), Vector3.ZERO)
 		var thing := (load("res://world/game_props.gd") as Script).call("make", StringName(HOLDS.get(id, "apple"))) as Node3D
 		stage.add_child(thing)
@@ -39,7 +50,7 @@ func _run() -> void:
 		thing.scale = Vector3.ONE * (0.6 if HOLDS.has(id) else 0.5)
 		HornGlow.keep(a, stage, [thing])
 		for i in 40:
-			await process_frame
+			await tree.process_frame
 		for night in [false, true]:
 			env.environment.background_color = Color(0.07, 0.08, 0.2) if night else Color(0.62, 0.78, 0.6)
 			env.environment.ambient_light_color = Color(0.4, 0.42, 0.8) if night else Color(0.9, 0.9, 1.0)
@@ -50,14 +61,16 @@ func _run() -> void:
 			if night:
 				HornGlow.flare(a)
 			for i in 9:
-				await process_frame
+				await tree.process_frame
+			if dir == "" or DisplayServer.get_name() == "headless":
+				continue
 			await RenderingServer.frame_post_draw
-			var img := root.get_texture().get_image()
+			var img := view.get_texture().get_image()
 			img.resize(960, 540, Image.INTERPOLATE_LANCZOS)
-			img.save_jpg("%s/f_%04d.jpg" % [o.frames, n], 0.92)
+			img.save_jpg("%s/f_%04d.jpg" % [dir, n], 0.92)
 			n += 1
 		thing.queue_free()
 		a.queue_free()
-		await process_frame
-	print("MAGIC_DONE %d" % n)
-	quit()
+		await tree.process_frame
+	view.queue_free()
+	return n
