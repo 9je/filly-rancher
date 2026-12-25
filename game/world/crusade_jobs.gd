@@ -1576,9 +1576,9 @@ class Glider extends Job:
 		var c := at(0, 0, 0)
 		var tw := create_tween()
 		tw.tween_method(func(k: float) -> void:
-			var r := 6.5 * sin(k * PI) + 1.0
+			var r := 3.6 * sin(k * PI) + 1.0
 			var b := k * TAU * 1.5
-			var p := from.lerp(_top(), k) + Vector3(sin(b) * r, 5.0 * sin(k * PI), cos(b) * r) - Vector3(0, 0, r) * (1.0 - k)
+			var p := from.lerp(_top(), k) + Vector3(sin(b) * r, 2.2 * sin(k * PI), cos(b) * r) - Vector3(0, 0, r) * (1.0 - k)
 			var way := p - wing.global_position
 			wing.global_position = p if k < 1.0 else _top()
 			if way.length() > 0.01:
@@ -1602,7 +1602,8 @@ class Glider extends Job:
 		return at(0, 0, 3.0)
 
 	func sight() -> Vector3:
-		return wing.global_position if host.get("state") == 3 and is_instance_valid(wing) and wing.is_inside_tree() else _top()
+		# (Where it ends, and it goes round that: after the wing itself the view was all sky.)
+		return _top() - Vector3(0, 0.8, 0)
 
 	## On top of a stick, one wing left, going round.
 	func _perch() -> void:
