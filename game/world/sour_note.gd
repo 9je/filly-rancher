@@ -246,7 +246,7 @@ func lead() -> Node3D:
 		return null
 	rec = ranch.get("_recital")
 	# To her, not to the middle of the stage: from there she was out of E's reach.
-	_lead.global_position = _s(HERS[clampi(int(_var("tune_n", 0)), 0, HERS.size() - 1)] + Vector3(0, 0, 1.6))
+	_lead.global_position = _s(HERS[clampi(int(_var("tune_n", 0)), 0, HERS.size() - 1)] + Vector3(0, 0, 0.8))
 	return _lead
 
 
@@ -257,7 +257,7 @@ func offer(_from: Vector3) -> String:
 		return ""
 	if state == SEEK:
 		return "listen here" if _far(_spot(seek_at)) < HEARD and player.global_position.y > -20.0 else ""
-	return "help Octavia tune" if state == WAITS and _far(_cellist.global_position) < 3.2 else ""
+	return "help Octavia tune" if state == WAITS and _far(_cellist.global_position) < 3.8 else ""
 
 
 func use() -> bool:
