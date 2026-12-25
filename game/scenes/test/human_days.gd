@@ -339,10 +339,48 @@ func _with_crew(dt: float) -> bool:
 	return true
 
 
+## THEIR FIRE AT NIGHT (world/crusader_camp.gd), as with their job by day: heard, she goes to see every other time. Sat down she looks at the
+## cards a while, takes one by chance, and has had enough after a tale or two.
+var _fire_t := 0.0
+var _fire_up := 0.0
+
+
+func _fire() -> Node3D:
+	return ranch.get("_camp") as Node3D
+
+
+func _hears_fire() -> bool:
+	var c := _fire()
+	return c != null and int(c.get("state")) == 1 and int(c.call("calls")) > 0 and not _been.has("fire") and CharGame.flat(c.call("here"), player.global_position) < EARSHOT
+
+
+func _at_the_fire(dt: float) -> bool:
+	var c := _fire()
+	if c == null or not bool(c.get("busy")):
+		_fire_up = 0.0
+		return false
+	h._stand()
+	if _fire_up <= 0.0:
+		_fire_up = rng.randf_range(45.0, 130.0)
+	_fire_up -= dt
+	_count(&"the fire", "sat", dt)
+	_fire_t -= dt
+	if _fire_up <= 0.5 and int(c.get("state")) != 3:
+		_been["fire"] = t + 240.0
+		c.call("get_up")
+	elif String(c.call("offer", player.global_position)) != "" and _fire_t <= 0.0:
+		_fire_t = rng.randf_range(1.5, 4.5)
+		var cards: Control = c.get("cards")
+		if cards.visible:
+			cards.call("step", rng.randi_range(-1, 1))
+		h._do_press()
+	return true
+
+
 ## What she is after now, and off it again.
 func _mind(dt: float) -> void:
 	var here := player.global_position
-	if _with_crew(dt):
+	if _with_crew(dt) or _at_the_fire(dt):
 		return
 	if bool(ranch.get("_in_palace")):
 		_in_the_hall(dt)
@@ -369,6 +407,15 @@ func _mind(dt: float) -> void:
 			if CharGame.flat(_crew().get("job").call("door"), here) < 3.0:
 				plan["there"] = float(plan.get("there", 0.0)) + dt
 				if float(plan.there) > 9.0:
+					_next()
+		&"fire":
+			if _fire() == null or int(_fire().get("state")) == 0:
+				_next()
+				return
+			_walk(_fire().call("at", 0.0, 3.6), 1.0, dt)
+			if CharGame.flat(_fire().call("at", 0.0, 3.6), here) < 2.0:
+				plan["there"] = float(plan.get("there", 0.0)) + dt
+				if float(plan.there) > 8.0:
 					_next()
 		&"look":
 			h._stand()
@@ -405,6 +452,9 @@ func _mind(dt: float) -> void:
 		&"walk", &"shop", &"palace", &"pens", &"bed":
 			_walk(plan.to, 1.2, dt)
 			_notice(dt)
+			# (She has just seen something, and is after that now: the way she had is gone.)
+			if not plan.has("to"):
+				return
 			if CharGame.flat(plan.to, here) < 2.2:
 				plan["there"] = float(plan.get("there", 0.0)) + dt
 				if plan.k == &"bed":
@@ -543,6 +593,12 @@ func _next() -> void:
 		if rng.randf() < 0.5:
 			_count(&"heard them", String(_crew().get("job").get("id")), 0.0)
 			plan = {"k": &"crew", "until": t + 45.0}
+			return
+	if _hears_fire():
+		_been["fire"] = t + 60.0
+		if rng.randf() < 0.5:
+			_count(&"heard them", "at their fire", 0.0)
+			plan = {"k": &"fire", "until": t + 45.0}
 			return
 	if dayt > 330.0 and not _shopped:
 		_shopped = true
@@ -798,7 +854,7 @@ var _quiet_in := {}
 
 
 func _offered(here: Vector3) -> void:
-	var yes := _prompt() != "" or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace"))
+	var yes := _prompt() != "" or _at_it() or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace"))
 	if not yes:
 		for b in get_nodes_in_group(&"barks"):
 			yes = yes or (b as Node3D).global_position.distance_to(here) < 16.0
@@ -819,6 +875,12 @@ func _offered(here: Vector3) -> void:
 	_quiet_in[sq] = float(_quiet_in.get(sq, 0.0)) + 0.2
 	if _dull_way.is_empty() or CharGame.flat(_dull_way[-1], here) > 6.0:
 		_dull_way.append(here)
+
+
+## IN AN ATTEMPT WITH THE CRUSADERS, OR SAT AT THEIR FIRE: she is at something, whether or not a prompt is up just now.
+func _at_it() -> bool:
+	var camp: Variant = ranch.get("_camp")
+	return _crew() != null and int(_crew().get("state")) in [2, 3] or camp is Node and bool((camp as Node).get("busy"))
 
 
 func _close_dull() -> void:

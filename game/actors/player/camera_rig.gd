@@ -644,7 +644,13 @@ func _apply_shake(delta: float) -> void:
 ## InputEventMouseMotion objects or a live viewport.
 func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 	if _frame_left > 0.0:
-		return
+		if not _glancing:
+			return
+		# (A hand on the view, and it is hers. A mouse only knocked is not one.)
+		_frame_hand += absf(delta_yaw) + absf(delta_pitch)
+		if _frame_hand < GLANCE_HAND:
+			return
+		_frame_left = 0.0
 	rotation.y -= delta_yaw
 	var pitch := -delta_pitch if invert_look else delta_pitch
 	_look_pitch = clampf(_look_pitch - rad_to_deg(pitch), PITCH_MIN_DEG, _pitch_max)
@@ -665,6 +671,37 @@ func reset_look(yaw: float) -> void:
 func frame_point(point: Vector3, seconds: float) -> void:
 	_frame_point = point
 	_frame_left = seconds
+	_glancing = false
+
+
+## THE SAME, AND ONLY A NUDGE: for a joke she would have missed behind her. Slower, only as far as it takes, and the moment
+## she turns the view herself it is hers again for the rest of it.
+const GLANCE_HAND := 0.02
+const GLANCE_RATE := 3.4
+## So far off the middle of the picture it is seen well enough (radians).
+const GLANCE_IN := 0.3
+var _glancing := false
+var _frame_hand := 0.0
+var _glance_aside := 0.0
+
+
+## `aside`: that much round from straight at it (somebody has to look past a tree).
+func glance(point: Vector3, seconds: float, aside := 0.0) -> void:
+	frame_point(point, seconds)
+	_glancing = true
+	_frame_hand = 0.0
+	_glance_aside = aside
+
+
+## The thing she is being shown has moved.
+func glance_on(point: Vector3) -> void:
+	if _glancing and _frame_left > 0.0:
+		_frame_point = point
+
+
+## Where the lens would be if the view were turned to world heading `yaw`, as far out as it is now.
+func lens_at(yaw: float) -> Vector3:
+	return global_position + Basis(Vector3.UP, yaw) * (global_basis.orthonormalized().inverse() * (get_camera().global_position - global_position))
 
 
 func is_framing() -> bool:
@@ -693,8 +730,12 @@ func _ease_frame_and_limit(delta: float) -> void:
 	var flat_len := Vector2(to.x, to.z).length()
 	if flat_len < 0.2:
 		return
-	var k := 1.0 - exp(-FRAME_RATE * delta)
-	global_rotation.y = lerp_angle(global_rotation.y, atan2(-to.x, -to.z), k)
+	var k := 1.0 - exp(-(GLANCE_RATE if _glancing else FRAME_RATE) * delta)
+	var yaw := atan2(-to.x, -to.z)
+	if _glancing:
+		var off := angle_difference(global_rotation.y, yaw + _glance_aside)
+		yaw = global_rotation.y + signf(off) * maxf(0.0, absf(off) - (GLANCE_IN if _glance_aside == 0.0 else 0.0))
+	global_rotation.y = lerp_angle(global_rotation.y, yaw, k)
 	# The lens sits behind and above the pivot: aim a touch under the true angle so the
 	# point lands mid-frame rather than at the top edge.
 	var want := clampf(rad_to_deg(atan2(to.y, flat_len)) - 6.0, PITCH_MIN_DEG, _pitch_max)

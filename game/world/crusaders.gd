@@ -25,6 +25,7 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const Jobs := preload("res://world/crusade_jobs.gd")
 const PinScript := preload("res://world/rainboom_play.gd")
+const ClearShotScript := preload("res://systems/clear_shot.gd")
 
 const CREW: Array[StringName] = [&"applebloom", &"sweetiebelle", &"scootaloo"]
 const FIRST_DAY := 1
@@ -77,6 +78,8 @@ var _away := 0.0
 var _wrong_t := 0.0
 var _box: Box
 var _spare: Array[StringName] = []
+## What stands about there, to look past it.
+var _shot: ClearShotScript
 
 
 func setup(ranch_: Node3D, player_: CharacterBody3D, ground_: Callable) -> void:
@@ -224,7 +227,11 @@ func _bare(at: Vector2) -> bool:
 
 
 func _open() -> bool:
-	return _day >= FIRST_DAY and _phase <= WorldStateScript.Phase.DUSK and not _last_stretch()
+	if _day < FIRST_DAY or _phase > WorldStateScript.Phase.DUSK or _last_stretch():
+		return false
+	# (At dusk they pack up, the nights they camp.)
+	var camp: Variant = ranch.get("_camp")
+	return _phase < WorldStateScript.Phase.DUSK or not camp is Node or not bool((camp as Node).call("due", _day, _phase))
 
 
 ## Tumble has gone up: nopony plays any more.
@@ -411,6 +418,7 @@ func _send_home() -> void:
 	_wagon = null
 	_board = null
 	_cue = null
+	_shot = null
 	job = null
 	_box = null
 	crew.clear()
@@ -493,6 +501,8 @@ func _run(delta: float) -> void:
 	if job == null or player == null or not is_instance_valid(player):
 		return
 	_t += delta
+	if state in [PLAY, WRONG]:
+		quiet(ranch)
 	match state:
 		WAIT, BOX:
 			if job.laid:
@@ -502,6 +512,9 @@ func _run(delta: float) -> void:
 				else:
 					job.idle(delta)
 		PLAY:
+			if _shot == null and job.t > 1.0:
+				_shot = ClearShotScript.new(get_tree())
+				_shot.learn(job.here(1.0))
 			job.t += delta
 			job.play(delta)
 			_away = _away + delta if _flat(job.here()) > LEFT + job.wide else 0.0
@@ -511,12 +524,22 @@ func _run(delta: float) -> void:
 				_goes_wrong()
 		WRONG:
 			_wrong_t -= delta
+			var rig := _rig(ranch)
+			if rig != null:
+				rig.call("glance_on", job.sight() + Vector3(0, 0.5, 0))
 			job.tail(delta)
 			if _wrong_t <= 0.0:
 				_told()
 		OVER:
 			job.after(delta)
 	_show_cue()
+
+
+## No tips, no news, no cards over it.
+static func quiet(of: Node) -> void:
+	var hud := of.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("hush"):
+		hud.call("hush")
 
 
 func _show_cue() -> void:
@@ -543,6 +566,64 @@ func _goes_wrong() -> void:
 	state = WRONG
 	_quit()
 	_wrong_t = job.wrong()
+	show_her(ranch, job.sight(), _wrong_t, _shot)
+
+
+## IT HAS TO BE SEEN: if it goes wrong behind you, or behind you or a tree from where you look, the view goes round to it,
+## slowly, and only as far as it must. Turn it yourself and it lets go (camera_rig.gd glance()).
+const SEEN := 0.42
+static func show_her(of: Node, p: Vector3, secs: float, shot: ClearShotScript) -> void:
+	var rig := _rig(of)
+	if rig == null:
+		return
+	var from: Vector3 = rig.global_position
+	var cam := rig.call("get_camera") as Camera3D
+	if cam == null or Vector2(p.x - from.x, p.z - from.z).length() < 0.5:
+		return
+	p += Vector3(0, 0.5, 0)
+	var ahead := -cam.global_basis.z
+	var to := p - cam.global_position
+	var off := absf(Vector2(ahead.x, ahead.z).angle_to(Vector2(to.x, to.z)))
+	if off < SEEN and _past_her(cam.global_position, from, p) and (shot == null or shot.sees(cam.global_position, p)):
+		return
+	var yaw := atan2(-(p.x - from.x), -(p.z - from.z))
+	# (The least way round first, on the side the view is on already.)
+	var side := signf(angle_difference(yaw, rig.global_rotation.y))
+	side = side if side != 0.0 else 1.0
+	var best := 0.0
+	var room := -1.0
+	for turn: float in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62, 0.85, -0.85]:
+		var lens: Vector3 = rig.call("lens_at", yaw + turn * side)
+		if shot != null and not shot.sees(lens, p):
+			continue
+		# (None clear of her altogether: the one that is the most.)
+		if _beside_her(lens, from, p) > room:
+			room = _beside_her(lens, from, p)
+			best = turn * side
+		if room > WIDE:
+			break
+	rig.call("glance", p, secs, best)
+
+
+## She is not in front of it herself, head and mane and all.
+const WIDE := 0.75
+
+
+static func _past_her(lens: Vector3, her: Vector3, p: Vector3) -> bool:
+	return _beside_her(lens, her, p) > WIDE
+
+
+static func _beside_her(lens: Vector3, her: Vector3, p: Vector3) -> float:
+	var c := Geometry3D.get_closest_points_between_segments(lens, p, her - Vector3(0, 0.9, 0), her + Vector3(0, 0.3, 0))
+	return c[0].distance_to(c[1])
+
+
+static func _rig(of: Node) -> Node3D:
+	var hunt: Variant = of.get("hunt")
+	if not hunt is Node or (hunt as Node).get("encounters") == null:
+		return null
+	var rig: Variant = ((hunt as Node).get("encounters") as Object).get("rig")
+	return rig as Node3D if rig is Node3D and (rig as Node3D).has_method("glance") else null
 
 
 ## Nothing. They looked.

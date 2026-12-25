@@ -190,6 +190,22 @@ static func placed(cam: Vector3, look: Vector3, way: Dictionary) -> Vector3:
 	return look + off * (1.0 - float(way.near)) + Vector3(0, way.lift, 0)
 
 
+## IN PLAY, NOT A CUT (crusaders.gd): nothing is taken away; is there a clear line from here to there? `learn` first, once.
+func learn(at: Vector3) -> void:
+	_gather(at)
+
+
+func sees(cam: Vector3, look: Vector3) -> bool:
+	var end := look - (look - cam).normalized() * minf(HER_OWN, cam.distance_to(look) * 0.4)
+	for e: Array in _set:
+		var b: AABB = e[0]
+		if not is_instance_valid(e[1]) or b.has_point(look) or not b.intersects_segment(cam, end) or not (e[1] as Node3D).is_visible_in_tree():
+			continue
+		if _hit(_mesh_of(e), _place_of(e).affine_inverse(), cam, end):
+			return false
+	return true
+
+
 ## From how many of these places she is behind something, or the lens is in something.
 func _spoiled(cams: Array, face: Vector3) -> int:
 	var n := 0

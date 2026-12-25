@@ -1734,8 +1734,19 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The Mayor's barks and the ending's lines are voiced, Spike's three too. Scootaloo stays silent (no accepted voice), and so does Trixie's "Why does it HOP?".
 - Days 1 to 10 still offer nothing 32 % of the time (probe human_days.gd): the Cutie Mark Crusaders with a new job each day are being made for that.
 
+## 2026-12-25: the evenings, and the moment it goes wrong
+- **Nothing else is said while you play an attempt** (hud.gd `hush()`): tips and the "coming home" card wait, toasts queue, all of it comes after.
+- **The view turns to the joke once** (camera_rig.gd `glance()`): at the moment an attempt goes wrong and only if it is off to the side or behind; the least touch of the mouse or stick and the view is the player's again.
+- **The Crusaders camp at night from Day 3** (world/crusader_camp.gd), at one of four places in or by the squares that had nothing after dusk. Two tales a night, eight tales, two choices in each. On a camp night the day's job closes at dusk, so there are never two of them.
+- **Not on somepony's night:** not the bear's, not a night with a job on the board in the barn, not in a storm, none after Tumble has gone up. **The late cart is the exception we made:** never followed, it calls every single night, and the camp would then never be. So it has the first night of every three to itself for 150 s, and any night you are after it; the other nights the fire is lit away from its road.
+- **What you told lies by the farmhouse door the next day, once**, till dusk. It pays nothing and is not explained.
+- **An empty log keeps the helmet of the one who was sent.** One left takes one log. None left: the fire is out.
+- **Four small things of the night** (world/night_small.gd): fireflies to herd into a jar (25 bits, once a night), Owlowiscious on a post, a raccoon in a bin (10 to 15 bits), a shadow play in a window.
+- **Measured from dusk on for 400 s (human_days.gd, % of the time with something on offer, before / after):** Day 3 69 / 77 and Day 4 76 / 83 and Day 6 65 / 80 (two seeds each); Day 8 50 / 52 (four seeds, 29 to 71): no gain there that the noise does not swallow. Part of the gain is the test player having learned to go to the fire.
+- **Open: the river bank by the east bridge is hollow** at about (96 to 104, -11 to -8). The test player gets under its grass on Day 8 and stays there, in one evening for 168 of 400 s, before the camp as after. A first filling with two boxes did not close it and was taken out again.
+
 ## 2026-12-25: the Crusaders have a job every day
-- Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night. Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
+- Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night (but see the camp, above). Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
 - They are nopony's story of the day: no calendar morning, no timer. An attempt ends by itself after about a minute, walking off puts it back, and it can be played again.
 - Pay is small: 15 a day, and 60, 120 and 300 at three, six and all nine.
 - Sunny Acres' box comes once, from Day 10 and after five jobs. Left alone, they take it: a sun on the board, 150 once and 20 a day. Kicked away, you are the fourth of them. Neither is explained.

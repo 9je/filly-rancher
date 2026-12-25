@@ -2710,6 +2710,30 @@ func crusaders() -> Node3D:
 	return _crusaders
 
 
+## Them camping out at night, and what is told there (world/crusader_camp.gd).
+var _camp: Node3D = null
+
+
+func crusader_camp() -> Node3D:
+	if _camp == null and crusaders() != null:
+		_camp = preload("res://world/crusader_camp.gd").new()
+		add_child(_camp)
+		_camp.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _camp
+
+
+## Fireflies, an owl, a raccoon and a window, at night (world/night_small.gd).
+var _night_small: Node3D = null
+
+
+func night_small() -> Node3D:
+	if _night_small == null and crusaders() != null:
+		_night_small = preload("res://world/night_small.gd").new()
+		add_child(_night_small)
+		_night_small.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _night_small
+
+
 func sun_signs() -> Node:
 	if _sun_signs == null and player != null and _game_state != null:
 		_sun_signs = SunSignsScript.new()
@@ -2933,7 +2957,7 @@ func mid_story() -> bool:
 	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2], [_crusaders, 2]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
-	if _our_town != null and bool(_our_town.get("busy")):
+	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")):
 		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
@@ -7592,6 +7616,10 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _odd.call("offer", player.global_position)
 	if _crusaders != null and player != null and (door == "" or bool(_crusaders.get("busy"))):
 		door = _crusaders.call("offer", player.global_position)
+	if _camp != null and player != null and (door == "" or bool(_camp.get("busy"))):
+		door = _camp.call("offer", player.global_position)
+	if door == "" and _night_small != null and player != null:
+		door = _night_small.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
@@ -7631,7 +7659,7 @@ func interaction_candidates() -> Array[Dictionary]:
 	# UNDER SUNNY ACRES ONLY WHAT IS THERE: the rest of the map is measured flat, and Marigold, a hundred
 	# and sixty metres up, offered a talk to a pony in the pens.
 	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
-	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")):
+	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")):
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
 	return out
 
@@ -7816,7 +7844,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
+			return _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
+				or _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
 				or _runaway != null and bool(_runaway.call("use")) \
 				or _last_one != null and bool(_last_one.call("use")) \
 				or _open_house != null and bool(_open_house.call("use")) \
@@ -7846,6 +7875,8 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _gold != null and bool(_gold.call("use")) \
 				or _odd != null and bool(_odd.call("use")) \
 				or _crusaders != null and bool(_crusaders.call("use")) \
+				or _camp != null and bool(_camp.call("use")) \
+				or _night_small != null and bool(_night_small.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use"))
@@ -12493,7 +12524,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"heist_board", &"improvements", &"our_town"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"heist_board", &"improvements", &"our_town"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

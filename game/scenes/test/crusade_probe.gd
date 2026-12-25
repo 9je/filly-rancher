@@ -43,7 +43,7 @@ func frame() -> void:
 	if s != null and s.is_processing():
 		_us.append(s.get("us"))
 	var dir := arg("frames")
-	if dir != "" and s != null and s.get("state") != 0:
+	if dir != "" and s != null and (s.get("state") != 0 or arg("left") != ""):
 		_shot_t += dt
 		if _shot_t >= float(arg("every", "1.0")):
 			_shot_t = 0.0
@@ -311,9 +311,28 @@ func one(id: String, day: int) -> void:
 	if _t - began > 70.0:
 		bad("%s does not end" % id)
 	t = _t
+	# (Hands off the view: the game has to show it. --eyes=away: she had looked the other way. --hand: she turns it herself.)
+	var hud := ranch.get_node(^"HUD")
+	if arg("eyes") == "away":
+		look_to(player.global_position * 2.0 - (j.call("sight") as Vector3), 1.0)
+		s.get_script().call("show_her", ranch, j.call("sight"), 6.0, s.get("_shot"))
+	hud.call("toast", "Somepony is at the gate")
+	var told := 0
 	while s.get("state") == 3 and _t - t < 15.0:
-		look_to(j.call("sight"), 0.1)
+		if arg("hand") != "" and _t - t > 0.6:
+			rig.call("add_look_delta", 0.01, 0.0)
 		await frame()
+		if _t - t > 1.8 and told == 0:
+			told = 1
+			var cam := rig.call("get_camera") as Camera3D
+			var see: Vector3 = (j.call("sight") as Vector3) + Vector3(0, 0.5, 0)
+			var to := see - cam.global_position
+			var off := absf(Vector2(-cam.global_basis.z.x, -cam.global_basis.z.z).angle_to(Vector2(to.x, to.z)))
+			print("CRUSADE %s it is %.0f degrees off the middle, clear %s, framing %s" % [id, rad_to_deg(off), (s.get("_shot") as Object).call("sees", cam.global_position, see) if s.get("_shot") != null else "?", rig.call("is_framing")])
+			if off > 0.6 and arg("hand") == "":
+				bad("%s: it goes wrong where she does not look" % id)
+			if bool(hud.call("tip_showing")) or String(hud.call("toast_text")).contains("gate") and float(hud.call("toast_seconds_left")) > 0.5:
+				bad("%s: news over it" % id)
 	print("CRUSADE %s went wrong for %.1f s; state %s, done %s" % [id, _t - t, s.get("state"), story.call("get_var", "cmc_done", [])])
 	if player.get("carried") != Vector3.INF:
 		bad("%s: still carried" % id)
