@@ -476,6 +476,8 @@ func _bye() -> Array:
 				_train_comes()
 				# The five of them have the best seats. (Where they had run to they stood one behind the other: a pole of bunnies.)
 				for i in _bunnies.size():
+					if not is_instance_valid(_bunnies[i]):
+						continue
 					_bunnies[i].global_position = g(_frame * Vector3(36.6, 0, 5.6 + 1.25 * i))
 					_bunnies[i].global_rotation = Vector3.ZERO
 				for b in _bunnies:
