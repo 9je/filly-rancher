@@ -569,6 +569,40 @@ func _ride_frame() -> void:
 		a.clip(&"sit")
 
 
+## Round, and back up the road it came by, with her in it, until nopony sees it.
+func _coach_goes() -> void:
+	var c: Node3D = place.get("coach")
+	var out := _road(60.0, 0.0)
+	var speed := 0.0
+	var gone := 0.0
+	place.set("speed", 0.0)
+	var cam := get_viewport().get_camera_3d()
+	while gone < 40.0 and is_instance_valid(guide) and not bool(place.get("inside")) and mode == "":
+		var delta := get_process_delta_time()
+		gone += delta
+		speed = move_toward(speed, 2.6 if gone < 7.0 else 4.6, 1.3 * delta)
+		place.set("speed", speed)
+		var way := c.global_position.direction_to(out)
+		c.rotation.y = rotate_toward(c.rotation.y, atan2(-way.x, -way.z), 0.75 * delta * minf(1.0, speed / 1.6))
+		c.global_position += -c.global_basis.z * speed * delta
+		c.global_position.y = lerpf(c.global_position.y, float((place.get("rnl") as Object).call("surface_at", c.global_position.x, c.global_position.z)), 1.0 - exp(-6.0 * delta))
+		guide.global_position = place.call("seat", 1)
+		guide.rotation = Vector3(0, c.rotation.y + PI, 0)
+		guide.clip(&"sit")
+		cam = get_viewport().get_camera_3d()
+		var far := _far(c.global_position)
+		if Cinematic.filming() or far > 60.0 or far > 16.0 and cam != null and not cam.is_position_in_frustum(c.global_position + Vector3(0, 1.5, 0)):
+			break
+		await get_tree().process_frame
+	if bool(place.get("inside")) or mode != "":
+		return
+	place.set("speed", 0.0)
+	c.visible = false
+	if is_instance_valid(guide):
+		guide.visible = false
+	_back()
+
+
 func _roll(secs_: float, to: float) -> void:
 	create_tween().tween_property(place, "speed", to, secs_).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -1880,13 +1914,18 @@ func _home() -> void:
 	set_flag("gala_done")
 	mode = ""
 	var c: Node3D = place.get("coach")
-	c.visible = false
 	place.call("_solid_coach", false)
 	var you := _road(0.0, -2.2, 0.1)
-	ranch.call("_place_player", you, yaw_to(you, _road(0.0, -12.0)))
-	guide.visible = false
 	her.visible = false
-	_back()
+	if c.visible and not (first and _sunset_may()):
+		# It sets you down and goes on with her: it does not go out like a lamp.
+		ranch.call("_place_player", you, yaw_to(you, c.global_position))
+		_coach_goes()
+	else:
+		c.visible = false
+		ranch.call("_place_player", you, yaw_to(you, _road(0.0, -12.0)))
+		guide.visible = false
+		_back()
 	if first:
 		(ranch.get("_economy") as Object).call("grant", BITS)
 		if flag("gala_dab"):
