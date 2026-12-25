@@ -25,15 +25,17 @@ func test_there_is_ground_to_stand_on_by_them() -> void:
 		assert_gt(Ground.room(Odd.AT[id].x, Odd.AT[id].y), 2.0, id)
 
 
-## The seven of 2026-12-25 (world/odd_more.gd): short lines, room round each, and none in a doorway of another.
-func test_the_seven_new_ones_say_little_and_stand_in_the_open() -> void:
+## The eight of 2026-12-25 (world/odd_more.gd): short lines, room round each, and none in a doorway of another.
+func test_the_eight_new_ones_say_little_and_stand_in_the_open() -> void:
 	var More := preload("res://world/odd_more.gd")
 	for lines: Array in [More.COUCH_SAYS, More.BENCH_SAYS, More.HEN_SAYS, More.LETTER_SAYS]:
 		for t: String in lines:
 			assert_lte(t.length(), 32, t)
+	for two: Array in More.ECHO_SAYS:
+		assert_lte(maxi(String(two[0]).length(), String(two[1]).length()), 32)
 	var was := RnlLayout.active
 	RnlLayout.active = true
-	for id: String in ["hen", "letter"]:
+	for id: String in ["hen", "letter", "echo"]:
 		assert_between(Ground.room(Odd.AT[id].x, Odd.AT[id].y), 2.0, 50.0, id)
 	# (The solid ones are told to whoever looks for room.)
 	for id: String in ["couch", "band", "cannon"]:

@@ -26,15 +26,15 @@ const StageActorScript := preload("res://encounters/stage_actor.gd")
 
 const SEEN := "odd_seen"
 const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins",
-	"couch", "bench", "band", "cannon", "hen", "stone", "letter"]
+	"couch", "bench", "band", "cannon", "hen", "stone", "letter", "echo"]
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
 	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0),
 	"couch": Vector2(-36.0, -57.0), "bench": Vector2(-3.04, -13.48), "band": Vector2(-24.0, -24.0), "cannon": Vector2(-48.0, -28.0), "hen": Vector2(-84.0, -24.0),
-	"stone": Vector2(-30.5, 11.7), "letter": Vector2(-73.0, -17.0)}
+	"stone": Vector2(-30.5, 11.7), "letter": Vector2(-73.0, -17.0), "echo": Vector2(113.0, -42.0)}
 const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0,
-	"couch": 2.0, "bench": 1.9, "band": 2.2, "cannon": 2.4, "hen": 1.9, "stone": 1.8, "letter": 1.7}
+	"couch": 2.0, "bench": 1.9, "band": 2.2, "cannon": 2.4, "hen": 1.9, "stone": 1.8, "letter": 1.7, "echo": 2.4}
 const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away", "ball": "look inside", "cloud": "take a bite", "pins": "bowl",
-	"couch": "faint", "bench": "sit like that", "band": "play something", "cannon": "light the fuse", "hen": "ask her why", "stone": "skip a stone", "letter": "read it"}
+	"couch": "faint", "bench": "sit like that", "band": "play something", "cannon": "light the fuse", "hen": "ask her why", "stone": "skip a stone", "letter": "read it", "echo": "shout"}
 ## The doll's road: from town to your door, a stop a day. After the last she is on the roof.
 const ROAD: Array[Vector2] = [Vector2(-39.0, -6.0), Vector2(-50.0, 6.0), Vector2(-58.0, 8.0), Vector2(-66.0, 14.0), Vector2(-71.0, -24.0)]
 const PAY := 25

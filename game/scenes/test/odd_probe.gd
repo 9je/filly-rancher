@@ -78,7 +78,7 @@ func _run() -> void:
 		await _wait(0.3)
 		await _shot("%s_0" % id)
 		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1, "ball": 3, "cloud": 3, "pins": 3,
-			"couch": 3, "bench": 2, "band": 5, "cannon": 3, "hen": 2, "stone": 4, "letter": 4}[id]
+			"couch": 3, "bench": 2, "band": 5, "cannon": 3, "hen": 2, "stone": 4, "letter": 4, "echo": 4}[id]
 		for k in n:
 			if id == "cloud" and k > 0:
 				at = hold.global_position
@@ -96,7 +96,7 @@ func _run() -> void:
 				_look(at + f * 2.5 + Vector3(0, 0.7, 0), at - f * 1.6 + f.cross(Vector3.UP) * 1.2 + Vector3(0, 1.5, 0))
 			print("ODD %s offer='%s' use=%s you=%.1f away" % [id, odd.call("offer", player.global_position), odd.call("use"), player.global_position.distance_to(at)])
 			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4, "ball": 1.1, "cloud": 0.7, "pins": 2.9,
-				"couch": 1.6, "bench": 2.2, "band": 0.6 if k < 4 else 3.5, "cannon": 1.7, "hen": 2.8, "stone": 1.1 if k < 3 else 3.4, "letter": 1.0}[id])
+				"couch": 1.6, "bench": 2.2, "band": 0.6 if k < 4 else 3.5, "cannon": 1.7, "hen": 2.8, "stone": 1.1 if k < 3 else 3.4, "letter": 1.0, "echo": 2.4}[id])
 			await _shot("%s_%d" % [id, k + 1])
 			await _wait({"sprite": 0.1, "ball": 2.4, "pins": 4.0, "couch": 3.4, "bench": 4.6, "band": 0.8, "stone": 3.4, "letter": 3.4}.get(id, 2.2))
 	if all.size() < 9:

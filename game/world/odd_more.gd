@@ -1,5 +1,5 @@
 extends Node
-## SEVEN MORE ODD THINGS (2026-12-25), for odd_things.gd, which owns the table, the E and the count. They stand where a
+## EIGHT MORE ODD THINGS (2026-12-25), for odd_things.gd, which owns the table, the E and the count. They stand where a
 ## player who wanders was found to pass with nothing to do (scenes/test/human_days.gd, DAYQUIET).
 ##   couch   somepony had it brought out. Faint on it. ("Lesson Zero": "Of all the worst things that could happen, this
 ##           is the. Worst. Possible. THING!" Rarity, on hers.)
@@ -10,6 +10,7 @@ extends Node
 ##   hen     she crosses the road. Ask her.
 ##   stone   flat ones by the diving pool, where the houses back on to it. They skip further every time, until one comes back.
 ##   letter  Twilight's, to the Princess. The wind has it, and there are four.
+##   echo    a board in the far wood that says so. Shout. It gives you back what you said, the first two times.
 
 const GameProps := preload("res://world/game_props.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -17,12 +18,15 @@ const SolidScript := preload("res://world/appleloosa.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const WadeScript := preload("res://world/wade.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const PumpScript := preload("res://world/pump.gd")
 
 const COUCH_SAYS: Array[String] = ["Of all the worst things!", "THE. WORST. POSSIBLE. THING!", "...It is a very good couch."]
 const BENCH_SAYS: Array[String] = ["Nopony sits like this.", "It is good for the back.", "Two legs would be enough."]
 const HEN_SAYS: Array[String] = ["To get to the other side.", "The other side is closed.", "They are building homes there.", "I live here now."]
 const LETTER_SAYS: Array[String] = ["\"Dear Princess: a lesson!\"", "\"Dear Princess: me again.\"",
 	"\"Dear Princess: is it postage?\"", "RETURN TO SENDER"]
+## [you, it]
+const ECHO_SAYS := [["Hello!", "...hello!"], ["Anypony?", "...anypony?"], ["Who's there?", "...nopony."], ["Nopony who?", "...go home."]]
 ## [prop, march, where, how it lies]
 const BAND := [["sw_tuba", "tuba", Vector3(0, 0.42, 0), Vector3(-0.25, 0.3, 0)], ["sw_drum", "drum", Vector3(1.05, 0.4, 0.1), Vector3(0, 0.5, 0)],
 	["sw_banjo", "banjo", Vector3(-1.0, 0.12, 0.35), Vector3(-1.45, 0.7, 0)], ["sw_accordion", "accordion", Vector3(0.45, 0.24, 0.85), Vector3(0, -0.3, 0)],
@@ -51,7 +55,7 @@ func _n(id: String) -> int:
 
 
 func has(id: String) -> bool:
-	return id in ["couch", "bench", "band", "cannon", "hen", "stone", "letter"]
+	return id in ["couch", "bench", "band", "cannon", "hen", "stone", "letter", "echo"]
 
 
 ## Not now: she has had enough of it today, or it is on its way somewhere.
@@ -91,6 +95,11 @@ func stand(id: String, hold: Node3D) -> void:
 				hold.add_child(s)
 				s.position = Vector3([0.0, 0.3, -0.24, 0.05][i], [0.05, 0.05, 0.05, 0.15][i], [0.0, 0.12, 0.2, 0.08][i])
 				s.rotation.y = i * 1.3
+		"echo":
+			hold.rotation.y = 0.5
+			var board := GameProps.make(&"pump_sign")
+			hold.add_child(board)
+			board.add_child(PumpScript._words("ECHO"))
 		"letter":
 			_letter = 0
 			if _letter_day != int(odd.get("_day")):
@@ -124,6 +133,8 @@ func use(id: String, hold: Node3D) -> void:
 			_skip(hold)
 		"letter":
 			_read(hold)
+		"echo":
+			_shout(hold)
 
 
 # --- held ------------------------------------------------------------------------------------------------
@@ -407,3 +418,18 @@ func _read(hold: Node3D) -> void:
 		l.rotation.z = 0.5 * sin(q * 14.0) * (1.0 - q), 0.0, 1.0, 1.3 if not last else 2.4)
 	if last:
 		tw.tween_callback(l.queue_free)
+
+
+## You, and then the wood behind the board, a beat later and further off.
+func _shout(hold: Node3D) -> void:
+	var says: Array = ECHO_SAYS[_n("echo") % ECHO_SAYS.size()]
+	odd.call("_hold", "echo", 4.4)
+	_say_as_her(says[0], 1.4)
+	var there := Node3D.new()
+	hold.add_child(there)
+	there.position = Vector3(0, 1.4, -4.5)
+	var tw := there.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_callback(func() -> void: odd.call("_say", there, says[1], 2.4))
+	tw.tween_interval(4.0)
+	tw.tween_callback(there.queue_free)

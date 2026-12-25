@@ -324,4 +324,4 @@ runs too and is left behind. Built after fb-games merges (same files).
 - A trail to a building ends at its door, a trail to a pony within E's reach of her.
 - Tumble and loose ponies keep 1.15 m clear of the Market's, Depot's and Farmhouse's doors. The other townsponies are exempt.
 - The E card outlives its offer by 0.4 s, so an edge does not make it blink. Not over a menu or a scene.
-- Odd things are 17 now. The seven new ones stand where the wanderer found nothing; they pay once (25 bits), can be done again, and any step ends a pose.
+- Odd things are 18 now. The eight new ones stand where the wanderer found nothing; they pay once (25 bits), can be done again, and any step ends a pose.
