@@ -444,7 +444,11 @@ func _mind(dt: float) -> void:
 	# Something says E: mostly she tries it, once in a while.
 	var p := _prompt()
 	var bed := p.to_lower().contains("sleep") or p.to_lower().contains("bed")
-	if p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
+	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
+	# She got as far as the tunnel and leaned on its wall till dawn.)
+	if p.contains("go in"):
+		pass
+	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
 		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)
 		_press(p)
 	for k: String in _been.keys():
@@ -484,6 +488,11 @@ func _mind(dt: float) -> void:
 			if at == null or not at.is_inside_tree():
 				_count(&"goal leads nowhere", _card(), dt)
 				plan = {"k": &"walk", "to": _some_place(), "until": t + 30.0}
+				return
+			if here.x > 117.0 and at.global_position.x > 122.0:
+				_count(&"a visit, not made", _card(), 0.0)
+				_been["goal " + _card()] = t + 9999.0
+				_next()
 				return
 			# (--trail: along the sparkles, as a player who trusts them; without it, as the crow flies.)
 			_walk(ranch.call("walkable_aim", here, at.global_position) if args.has("trail") else at.global_position, 1.8, dt)
@@ -597,7 +606,8 @@ func _open_cell(p: Vector3) -> Vector2i:
 
 
 func _walk(to: Vector3, stop: float, dt: float) -> void:
-	var next := _bend(to, dt)
+	_gets_nowhere(to, dt)
+	var next := _round(to, dt) if _lost > 0.0 else _bend(to, dt)
 	h._go(next, stop if next == to else 0.5, dt)
 	h._look_at(next)
 	# She hops now and then, for the fun of it.
@@ -608,6 +618,39 @@ func _walk(to: Vector3, stop: float, dt: float) -> void:
 	if h._push_t > 0.25 and h._hop < -0.8:
 		h._key(&"jump", true)
 		h._hop = 0.14
+
+
+## NOT AT THE SAME CLIFF ALL NIGHT (2026-12-25): the map of what is drawn takes the rock over the river gorge for open ground, and she
+## leaned on it for 200 s of an evening, water open on both sides of her. Four seconds of getting nowhere, and she goes round the way the
+## valley's mesh does, for half a minute.
+const Nav := preload("res://world/pony_nav.gd")
+var _lost := 0.0
+var _lost_at := Vector3.INF
+var _lost_t := 0.0
+
+
+func _gets_nowhere(to: Vector3, dt: float) -> void:
+	_lost -= dt
+	_lost_t += dt
+	if _lost_t < 4.0:
+		return
+	_lost_t = 0.0
+	var here := player.global_position
+	if CharGame.flat(here, _lost_at) < 3.0 and CharGame.flat(here, to) > 4.0:
+		_lost = 30.0
+		_count(&"went round", "by the mesh", 0.0)
+	_lost_at = here
+
+
+func _round(to: Vector3, dt: float) -> Vector3:
+	var here := player.global_position
+	# (In the gorge the mesh has a gap at the neck: there it is the water, up or down.)
+	if here.y < 2.6 and here.x > 90.0 and here.x < 113.0 and here.z > -17.0 and here.z < -6.0:
+		return Vector3(here.x + 3.0 if to.x > 100.0 else here.x - 3.0, here.y, -13.2)
+	for p: Vector3 in Nav.route(here, to):
+		if CharGame.flat(p, here) > 0.9:
+			return p
+	return _bend(to, dt)
 
 
 ## Something in sight she has not been to lately.

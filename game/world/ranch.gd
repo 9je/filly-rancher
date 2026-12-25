@@ -15110,14 +15110,17 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 ## DOWN THE RIVER, NOT INTO THE CLIFF OVER IT (human_days.gd, 2026-12-25: "A light, by the river" on Day 8 ran straight
 ## from the water into the rock on its left bank, its motes five meters up on top; she stood under it for minutes).
 ## Down in the gorge with a goal past its mouth, the way is the water's, to where the banks end.
-const GORGE := Rect2(88.0, -17.0, 25.0, 8.6)
+const GORGE := Rect2(90.0, -17.0, 23.0, 11.0)
 const GORGE_TOP := 2.6
 const GORGE_MOUTH := Vector2(115.5, -13.0)
+## (And first round the corner where the rock leans out: straight for the mouth from there is into it.)
+const GORGE_NECK := Vector2(100.5, -13.2)
 
 
 static func along_the_river(from: Vector3, to: Vector3) -> Vector3:
 	if from.y < GORGE_TOP and to.x > GORGE.end.x and GORGE.has_point(Vector2(from.x, from.z)):
-		return Vector3(GORGE_MOUTH.x, from.y, GORGE_MOUTH.y)
+		var aim := GORGE_NECK if from.x < GORGE_NECK.x - 1.5 else GORGE_MOUTH
+		return Vector3(aim.x, from.y, aim.y)
 	return to
 
 
