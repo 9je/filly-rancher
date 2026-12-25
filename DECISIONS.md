@@ -1667,3 +1667,9 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The loading door behind Sunny Acres carries their smiling sun, not a heart, and is one of the places "That sun again." is noticed.
 - test_pinkie_day can fail with "Parameter mem is null" when it runs beside others: the headless renderer's mesh list has no lock (servers/rendering/dummy), the real ones have (RID_Owner<Mesh, true>). Not a crash players can get.
 - Cost at 1080p on the RX 9070, middle/worst 5 %: Pinkies 1.7/3.6 ms, cider race 3.5/4.7 ms, walking up to either 3.0/5.0 ms.
+
+## 2026-12-24, 23:30: v0.1.11
+- The ponies' games are measured with a late, clumsy player (scenes/test/human_games.gd, human_caves.gd), not a bot that goes straight there. Every game picks its ground by drawn room too. A clock that starts on something behind you allows for turning round. A hop up to 0.14 s late counts. Misses do not count while you are well outside the game's ground, except in Rarity's. A leaned-on light is let go only by a fresh push or 1.2 s of holding.
+- The steward's missing finale is a seventh job, off the easel: A straighter road (world/our_town.gd), the only one through the middle of town. Offered, never forced. A house can not be crushed until it is empty. The ones who live there are nopony we know, so no story closes. The rent (150) is there to be noticed, not needed; turning her round is allowed on the evil path, a small way back every day.
+- Cost of the roller at 1080p on the RX 9070: 4.2/5.3 ms (middle/worst 5 %), against 3.0/5.0 for a walk through town.
+- Seen once in eight runs of the roller probe, not reproduced: the editor build aborted while closing, after everything had played. The gate and the Windows check both watch the closing of the build players get.

@@ -230,8 +230,6 @@ func loosen(e: Dictionary, on_: Node3D) -> MeshInstance3D:
 		m.set_shader_parameter(&"roll_slope", slope)
 		m.set_shader_parameter(&"roll_high", e.high)
 	mi.set_meta(&"mats", mats)
-	# (A ball that hung on a rope does not lie flat, it stands about in two black pegs.)
-	mi.set_meta(&"gone", String(e.called).contains("teatherball"))
 	mi.set_meta(&"plain", plain)
 	hide_it(e, true)
 	return mi
@@ -242,8 +240,6 @@ static func roll(mi: MeshInstance3D, s: float) -> void:
 		m.set_shader_parameter(&"roll_s", s)
 	# (What is not painted in the toon look cannot be pressed: once it has been under there, it is gone.)
 	if s >= OVER:
-		if bool(mi.get_meta(&"gone", false)):
-			mi.visible = false
 		for k: int in mi.get_meta(&"plain", []):
 			mi.set_surface_override_material(k, _gone_mat())
 
@@ -253,6 +249,56 @@ static func hide_it(e: Dictionary, away: bool) -> void:
 		return
 	var x: Transform3D = e.x
 	PlacedScript.put((e.m as MultiMeshInstance3D).multimesh, e.i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(x.origin.x, -60, x.origin.z)) if away else x)
+
+
+## The tetherballs' ropes are not theirs but the map's: two black slivers in a piece of the ground, and they hung over the
+## road. `away`: that piece without what is on the line (the few corners of it that are elsewhere stay).
+var _ropes: MeshInstance3D = null
+var _ropes_were: Mesh = null
+
+
+func ropes(away: bool) -> void:
+	if not away:
+		if is_instance_valid(_ropes) and _ropes_were != null:
+			_ropes.mesh = _ropes_were
+		_ropes_were = null
+		return
+	if _ropes_were != null:
+		return
+	var rnl := ranch.get("rnl_world") as Node3D
+	var g := rnl.get_node_or_null(^"Ground") if rnl != null else null
+	if g == null:
+		return
+	for n: Node in g.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null or not mi.mesh is ArrayMesh or mi.mesh.get_surface_count() != 1:
+			continue
+		var m := mi.mesh.surface_get_material(0)
+		if m == null or not String(m.resource_name).ends_with(ROPES):
+			continue
+		var arr := mi.mesh.surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+		var keep := PackedInt32Array()
+		for t in range(0, ix.size() - 2, 3):
+			var w := mi.global_transform * ((vs[ix[t]] + vs[ix[t + 1]] + vs[ix[t + 2]]) / 3.0)
+			var q := along(Vector2(w.x, w.z))
+			if q.x < FROM or q.x > TO or absf(q.y) > HALF + 0.6:
+				keep.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		if keep.size() == ix.size():
+			continue
+		_ropes = mi
+		_ropes_were = mi.mesh
+		var out := ArrayMesh.new()
+		if not keep.is_empty():
+			arr[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(0, m)
+		mi.mesh = out
+		return
+
+
+const ROPES := "interior_windows_black"
 
 
 ## Behind the loading door, so the first house does not stop the picture (systems/shader_warmup.gd).
@@ -574,6 +620,7 @@ func lay_town(pressed: Array = []) -> void:
 	for n: Node3D in pressed:
 		n.reparent(_town)
 	road(_town)
+	ropes(true)
 	_fronts_up()
 	# (Nopony is put down in the middle of the row: world/open_ground.gd.)
 	if GroundScript.ready():

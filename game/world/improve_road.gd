@@ -10,8 +10,8 @@ extends "res://world/improve.gd"
 
 const Town := preload("res://world/our_town.gd")
 
-const TOP := 2.9
-const BACK_TOP := 4.6
+const TOP := 2.5
+const BACK_TOP := 4.2
 const PUSH := 1.7
 const NEEDS := 1.5
 const IN_HOUSE := 1.0
@@ -341,6 +341,8 @@ func _roll_all() -> void:
 		if s > float(e.s1) + 0.2:
 			l.over = true
 			Town.roll(l.n, Town.OVER)
+			if String(e.called).contains("teather"):
+				_town().call("ropes", true)
 
 
 func _first_touch(e: Dictionary) -> void:
@@ -616,6 +618,7 @@ func _strike() -> void:
 	else:
 		for l in _loose:
 			Town.hide_it(l.e, false)
+		_town().call("ropes", false)
 	_town().call("shine", false)
 	StageActor.restore_set(_hidden)
 	clear([], false)
