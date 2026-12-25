@@ -149,6 +149,9 @@ func build() -> void:
 	_wear_blends(ground)
 	_pave_town(ground)
 	_paint_grass(ground)
+	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			_own_faces(mi.mesh.surface_get_material(i), mi.get_active_material(i))
 	c = BootClock.lap("rnl ground style", c)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		c = BootClock.now()
@@ -227,6 +230,11 @@ func build() -> void:
 	t = Time.get_ticks_msec()
 	_build_props()
 	print("RNL_T props %d" % (Time.get_ticks_msec() - t))
+	t = Time.get_ticks_msec()
+	# Last, when everything is dressed: whoever builds on the library (lib_meshes) has the meshes as they were.
+	var flat := preload("res://systems/flat_paint.gd").new()
+	flat.join_all([get_node_or_null(^"Backdrop"), get_node_or_null(^"Props")], _keep, _name_of)
+	print("RNL_T flat paints %d joined=%d" % [Time.get_ticks_msec() - t, flat.joined])
 	if BakeScript.baking:
 		print("RNL_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
 	BakeScript.close(BAKE)
@@ -371,6 +379,7 @@ func _build_props() -> void:
 				mat = by_src[TEXTURE_DONOR[key]]
 			if mat != null:
 				_retint(mi.mesh.surface_get_material(i), mat)
+				_own_faces(mi.mesh.surface_get_material(i), mat)
 				_mark_foliage(key, mi.mesh.surface_get_material(i), mat)
 				var src_name := String(mi.mesh.surface_get_material(i).resource_name) \
 					if mi.mesh.surface_get_material(i) != null else ""
@@ -537,6 +546,19 @@ func _retint(src: Material, mat: Material) -> void:
 			sm.set_shader_parameter(&"albedo", base * (RETINT[key] as Color))
 			_retinted[sm] = true
 			return
+
+
+## Boxes whose corners' normals were averaged over their sides, and which lie in one plane with one another
+## (tools/twin_faces.py): each face is lit by its own way (toon.gdshader own_face).
+const OWN_FACES: Array[String] = ["rnl_ponyville_poolflat01", "rnl_ponyville_poolflat02", "rnl_ponyville_poolflat03", "mlp_woodfloor",
+	"turbo/white", "wood_floor01", "rnl_ponyville_cartoon_concrete", "rnl_ponyville_pool_tent", "rnl_ponyville_spawn_woodplanks",
+	"rnl_townhall_planks02", "school_wood_white", "stareplank", "rnl_townhall_revamp_floor", "rnl_schoolhouse_36",
+	"rnl_sweetappleacres_carrot_farmhouse7", "rnl_appleacres_barn_revamped14", "rnl_ponyville_windmill2"]
+
+
+func _own_faces(src: Material, mat: Material) -> void:
+	if src != null and mat is ShaderMaterial and OWN_FACES.any(func(k: String) -> bool: return String(src.resource_name).ends_with(k)):
+		(mat as ShaderMaterial).set_shader_parameter(&"own_face", true)
 
 
 ## A tree (leaves and its branches too: with the lens inside an apple tree's crown its bare
@@ -938,6 +960,7 @@ func _pave_town(root: Node) -> void:
 const GRASS_TINT := Color(0.76, 0.83, 0.69)
 const GRASS_VAR := 1.0
 const GRASS_MARKS := 1.0
+const GRASS_SHEET := preload("res://assets/ground/grass_blades.png")
 ## The grass's shadow side is filled lighter than a prop's (0.34): the deeper base under the low
 ## dusk fill went a muddy olive across every shadowed meadow.
 const GRASS_SHADOW_FILL := 0.48
@@ -957,6 +980,7 @@ func _paint_grass(root: Node) -> void:
 			m.set_shader_parameter(&"ground_var", GRASS_VAR)
 			m.set_shader_parameter(&"ground_tint", GRASS_TINT)
 			m.set_shader_parameter(&"ground_marks", GRASS_MARKS)
+			m.set_shader_parameter(&"grass_sheet", GRASS_SHEET)
 			m.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
 			# The blue-teal grass brush (grass_noise_04, hue 0.55) blends into the north and edge
 			# meadows as a pale teal sheet that read as shallow water (M16), and the paint's green
@@ -1661,6 +1685,35 @@ func _banks(ground: Node3D) -> void:
 	(shape.shape as ConcavePolygonShape3D).backface_collision = true
 	body.add_child(shape)
 	mi.add_child(body)
+	for line: Array in ([] if OS.get_cmdline_user_args().has("--no-overhangs") else OVERHANGS):
+		body.add_child(_curtain(line))
+
+
+## WHERE A CLIFF LEANS OUT OVER THE WATER (2026-12-25): by the east bridge the river bank hangs 2 m over its own foot,
+## with a slope of ours standing a meter before it: a pocket she waded into, was wedged in and was pressed through the
+## rock, which stops only what meets its front. A plain wall follows the lip, solid from both sides; not drawn.
+const OVERHANGS := [
+	[Vector2(94.9, -6.6), Vector2(95.6, -7.7), Vector2(96.5, -8.9), Vector2(97.5, -9.6), Vector2(98.5, -10.45), Vector2(99.5, -11.05),
+	Vector2(101.5, -11.2), Vector2(103.5, -11.45), Vector2(105.5, -11.6), Vector2(106.5, -11.65), Vector2(107.5, -11.45), Vector2(108.5, -11.25),
+	Vector2(109.5, -10.95), Vector2(110.5, -10.45), Vector2(111.2, -10.0), Vector2(111.8, -9.5)],
+]
+
+
+func _curtain(line: Array) -> CollisionShape3D:
+	var faces := PackedVector3Array()
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		var u := [Vector3(a.x, -3, a.y), Vector3(b.x, -3, b.y), Vector3(b.x, 4.3, b.y), Vector3(a.x, 4.3, a.y)]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			faces.append(u[k])
+	var wall := ConcavePolygonShape3D.new()
+	wall.backface_collision = true
+	wall.set_faces(faces)
+	var shape := CollisionShape3D.new()
+	shape.name = "Overhang"
+	shape.shape = wall
+	return shape
 
 
 func _underlay_sheet() -> ArrayMesh:

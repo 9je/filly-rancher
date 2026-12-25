@@ -102,3 +102,20 @@ func test_side_on_a_board_in_the_line_stays() -> void:
 func test_a_board_stops_a_walker() -> void:
 	var bodies := _sign.find_children("*", "StaticBody3D", true, false)
 	assert_eq(bodies.size(), 1, "one solid body for the board (item 43: walked through)")
+
+
+## NOR SWITCHED (2026-12-25, "assets flickering"): on its way out it thins in dots, all its parts alike, and rests solid or gone.
+func test_the_way_out_takes_a_moment() -> void:
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 8.0)
+	_sign.call("update_fade", _cam)
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 0.6)
+	_sign.call("_process", PlaceSign.THINS_S * 0.5)
+	for g: GeometryInstance3D in _sign.find_children("*", "GeometryInstance3D", true, false):
+		assert_true(g.visible, "half way it is still there")
+	assert_almost_eq(float(_sign.get("_drawn")), 0.5, 0.01)
+	_sign.call("_process", PlaceSign.THINS_S)
+	for g: GeometryInstance3D in _sign.find_children("*", "GeometryInstance3D", true, false):
+		assert_false(g.visible, "and then it is gone")
+	_cam.global_position = _sign.global_position + Vector3(0, 0, 8.0)
+	_sign.call("_process", PlaceSign.THINS_S * 2.0)
+	assert_eq(float(_sign.get("_drawn")), 1.0, "and back, whole")

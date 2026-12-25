@@ -35,6 +35,9 @@ instance uniform vec4 highlight : source_color = vec4(0.0);
 
 // Ponies and little animals keep the color of their line too (gray.gdshaderinc).
 uniform bool keeps_color = false;
+// Where the ponies' lines have run out, metres from the lens (systems/render_budget.gd: just short of where the pass is
+// taken off, 4000 in a film). Taken off at two pixels, every line in the herd went out like a lamp as she walked by.
+global uniform float line_ends;
 varying vec3 line_at;
 // Above 0: the hull is gone this near the lens (the caves: a lens inside a rock saw only its ink).
 uniform float lens_gone = 0.0;
@@ -60,6 +63,8 @@ void vertex() {
 	if (highlight.a > 0.0) {
 		fade = 1.0;
 		w = max(width_px, 1.6) * mix(1.0, 2.4, highlight.a);
+	} else if (keeps_color) {
+		fade *= 1.0 - smoothstep(line_ends * 0.7, line_ends, length(view_pos.xyz));
 	}
 	clip.xy += dir * w * fade * 2.0 / VIEWPORT_SIZE * clip.w;
 	// Behind what it goes round: on a plank or a leaf drawn from both sides, the line of the far side lay in

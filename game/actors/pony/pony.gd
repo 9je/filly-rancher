@@ -110,8 +110,10 @@ const BodySpaceScript := preload("res://systems/body_space.gd")
 ## Landing faster than this (m/s) bounces her hindquarters, as it does the player's.
 const LAND_BOUNCE_FROM := 3.0
 const PonyTraitsScript := preload("res://systems/pony_traits.gd")
+const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const GaitScript := preload("res://systems/gait.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const NeedsScript := preload("res://systems/needs.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
@@ -596,6 +598,7 @@ func wear_body(path: String) -> void:
 	_meshes_cache.clear()
 	_springs_cache.clear()
 	_worn_bare.clear()
+	_drawn_full = true
 	_face_node = null
 	_acting = null
 	_anim = null
@@ -923,6 +926,8 @@ func _physics_process(delta: float) -> void:
 		# beam must not have fighting it, so HELD returns before any of it.
 		if detail != Detail.FULL:
 			_set_detail(Detail.FULL)
+		if not _drawn_full:
+			_draw_full(true)
 		_state_held(delta)
 		return
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
@@ -937,7 +942,7 @@ func _physics_process(delta: float) -> void:
 	if _detail_timer <= 0.0:
 		# The GLOBAL generator, never hers: her own (_rng) is seeded by the spawner and the tests
 		# for a reproducible wander, and a draw here would shift every target after it.
-		_detail_timer = DETAIL_CHECK_SECONDS + randf() * 0.1
+		_detail_timer = DETAIL_CHECK_SECONDS * (0.3 if _offscreen else 1.0) + randf() * 0.1
 		_update_detail()
 		_update_mood()
 		if detail == Detail.FULL:
@@ -1134,6 +1139,13 @@ func _update_detail() -> void:
 		_headless = 1 if DisplayServer.get_name() == "headless" else 0
 	var want: int = Detail.FULL
 	var cam := get_viewport().get_camera_3d() if _headless == 0 and is_inside_tree() else null
+	# HER LINE AND HER SHADOW GO BY DISTANCE ALONE (2026-12-25). They went with the tier, and so with the screen's edge
+	# too: turn round in the pens, and every mare past twelve metres came into the picture bare and was drawn over again,
+	# line and shadow, up to a third of a second later.
+	var near := cam == null or cam.global_position.distance_to(global_position) \
+		< DetailSettings.full_detail_at + (2.0 if _drawn_full else -2.0)
+	if near != _drawn_full:
+		_draw_full(near)
 	# A follower or a racer is the player's business every tick: she walks at his heels.
 	if state == State.FOLLOW or state == State.DASH:
 		cam = null
@@ -1157,6 +1169,7 @@ func _update_detail() -> void:
 ## For a scene that holds her still (physics off): she is drawn whole, whatever she was in her pen.
 func show_full() -> void:
 	_set_detail(Detail.FULL)
+	_draw_full(true)
 
 
 func _set_detail(want: int) -> void:
@@ -1168,23 +1181,12 @@ func _set_detail(want: int) -> void:
 	_tick_accum = 0.0
 	if visuals == null:
 		return
-	var meshes := _detail_meshes()
+	_detail_meshes()
 	for m in _springs_cache:
 		if is_instance_valid(m):
 			m.active = detail == Detail.FULL
 			if m is PonyFace and detail != Detail.FULL:
 				(m as PonyFace).settle()
-	for mi: MeshInstance3D in meshes:
-		if not is_instance_valid(mi):
-			continue
-		var small := false
-		for part in NO_SHADOW_PARTS:
-			if part in String(mi.name).to_lower():
-				small = true
-		var cast := detail == Detail.FULL and not small
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outline(detail == Detail.FULL)
 	# Far off, nopony needs to notice the player: her 14 m detection sphere stops being
 	# re-queried against the broadphase every time she takes a step.
 	if detection_area != null:
@@ -1194,6 +1196,27 @@ func _set_detail(want: int) -> void:
 		# every pose costs a skin update on each of her meshes.
 		_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL \
 			if detail != Detail.FULL else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+var _drawn_full := true
+
+
+func _draw_full(on: bool) -> void:
+	_drawn_full = on
+	if visuals == null:
+		return
+	for mi: MeshInstance3D in _detail_meshes():
+		# (Her one shadow stays, however far: it is one draw, and the sun's shadows end by themselves.)
+		if not is_instance_valid(mi) or mi.name == PonyParts.SHADE:
+			continue
+		var small: bool = mi.has_meta(PonyParts.SHADED)
+		for part in NO_SHADOW_PARTS:
+			if part in String(mi.name).to_lower():
+				small = true
+		var cast := on and not small
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outline(on)
 
 
 ## Past FULL the toon outline (a second pass per surface, a thread at that size) goes off.
@@ -2011,6 +2034,7 @@ func _maybe_blink() -> void:
 	# same note).
 	_stood_still = false
 	velocity.y = -1.0
+	HornGlow.flare(self)
 	if visuals != null:
 		visuals.scale = Vector3.ONE * 0.2
 		create_tween().tween_property(visuals, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

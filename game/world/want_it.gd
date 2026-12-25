@@ -425,7 +425,7 @@ func _morning() -> Array:
 				play.doll.scale = Vector3.ONE * 1.5
 				play.doll.global_position = p
 				play.doll.rotation = Vector3(0, 0.25, 0)
-				play.halo(p + Vector3(0, 0.4, 0))
+				play.halo(her)
 				var tw := play.doll.create_tween().set_loops(4)
 				tw.tween_property(play.doll, "position:y", play.doll.position.y + 0.09, 0.5).set_trans(Tween.TRANS_SINE)
 				tw.tween_property(play.doll, "position:y", play.doll.position.y, 0.5).set_trans(Tween.TRANS_SINE)
@@ -459,7 +459,7 @@ func _morning() -> Array:
 				k.visible = false
 		her.visible = true
 		play.doll.visible = true
-		play.halo(play.doll.global_position + Vector3(0, 0.4, 0))
+		play.halo(her)
 		her.express(&"determined", 0.05)
 		her.clip(&"rear", 0.1)
 		play.hall("spell", -2.0)

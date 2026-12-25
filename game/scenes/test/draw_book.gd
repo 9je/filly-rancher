@@ -32,7 +32,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _run() -> void:
+## The whole valley open, the pens full, the preset fixed and nothing written over the picture. The pens' middle.
+func _open() -> Vector2:
 	seed(7)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
@@ -62,6 +63,11 @@ func _run() -> void:
 		(c as CanvasLayer).visible = false
 	var pens := _fill_pens()
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	return pens
+
+
+func _run() -> void:
+	var pens := await _open()
 	var views := {
 		"ranch_gate": [Vector2(-59, 20), Vector2(-75, 6)],
 		"ranch_house": [Vector2(-75, 6), Vector2(-59, 20)],
@@ -137,7 +143,7 @@ func _extras(pens: Vector2) -> void:
 	root.add_child(cam)
 	for n: Node in root.find_children("Fence", "MeshInstance3D", true, false):
 		var pen := n.get_parent() as Node3D
-		if not pen.has_method("clear_lens"):
+		if not pen.has_method("build_shell"):
 			continue
 		var post := pen.find_child("Side0Post*", true, false) as Node3D
 		var side := (post.global_position - pen.global_position).normalized()
@@ -353,7 +359,7 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 		mesh = mm.mesh
 		copies = mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
 	var row := {"n": String(g.get_path()).trim_prefix("/root/"), "c": g.get_class(), "s": 1, "o": 0, "a": 0, "d": snappedf(far, 0.1), "k": copies,
-		"z": snappedf(g.get_aabb().size.length() * g.global_basis.get_scale().x, 0.01), "cast": g.cast_shadow, "m": [], "p": [], "t": 0,
+		"z": snappedf(g.get_aabb().size.length() * g.global_basis.get_scale().x, 0.01), "cast": g.cast_shadow, "m": [], "g": [], "p": [], "t": 0,
 		"mesh": 0, "skin": mi != null and mi.skin != null, "end": g.visibility_range_end}
 	if mesh == null:
 		return row
@@ -369,6 +375,7 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 			row.m.append(m.get_instance_id())
 			if m.next_pass != null:
 				row.o += 1
+			row.g.append(_like(m))
 			var sm := m as ShaderMaterial
 			if sm != null and sm.shader != null and _writes_alpha(sm.shader):
 				row.a += 1
@@ -378,6 +385,21 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 	return row
 
 
+## The same for two materials that differ only in their one plain color: those could be one surface with painted corners.
+func _like(m: Material) -> String:
+	var sm := m as ShaderMaterial
+	if sm == null or sm.shader == null:
+		return str(m.get_instance_id())
+	if not _likes.has(sm):
+		var own := [sm.shader.get_instance_id(), sm.next_pass != null]
+		for u: Dictionary in sm.shader.get_shader_uniform_list():
+			if u.name != "albedo":
+				own.append(sm.get_shader_parameter(u.name))
+		_likes[sm] = str(hash(own))
+	return _likes[sm]
+
+
+var _likes := {}
 var _alpha := {}
 
 

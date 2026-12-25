@@ -302,7 +302,7 @@ func _physics_process(_delta: float) -> void:
 		var past := (q - TMID).dot(TWAY)
 		if not _built and past > -14.0:
 			_build()
-		if not inside and past > 0.4:
+		if not inside and past > 0.4 and bool(story.call("is_open")) and _in_tunnel(q, 2.25):
 			_cross(AWAY, true)
 		elif inside and past < -0.4:
 			_cross(-AWAY, false)
@@ -345,6 +345,14 @@ func _cross(by: Vector3, now_in: bool) -> void:
 		ranch.call("in_the_wood", now_in)
 
 
+## Between its stones, `q` from the foot of its mouth.
+static func _in_tunnel(q: Vector2, near := 3.2) -> bool:
+	for i in TUNNEL.size() - 1:
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, TUNNEL[i], TUNNEL[i + 1])) < near:
+			return true
+	return false
+
+
 ## How far into the dark, and into the wood, she stands: the sky rig does the rest.
 func _look(p: Vector3) -> void:
 	var a := MOUTH + (AWAY if p.x > PAST_X else Vector3.ZERO)
@@ -355,7 +363,8 @@ func _look(p: Vector3) -> void:
 		wood = smoothstep(0.35, 0.65, z)
 		dark = smoothstep(0.05, 0.3, z) * (1.0 - smoothstep(0.7, 0.95, z))
 	if _plug != null:
-		var in_deep := inside or z * 28.0 > 3.2 and dark > 0.0
+		# (Only from in the tunnel: round its side the hill let her in too, and there is nothing in there, tide_beach.gd.)
+		var in_deep := inside or z * 28.0 > 3.2 and dark > 0.0 and _in_tunnel(Vector2(p.x - a.x, p.z - a.z), 2.6)
 		_plug_mat.albedo_color.a = 0.0 if inside else 1.0 - smoothstep(3.4, 5.4, z * 28.0 if dark > 0.0 else 0.0)
 		_plug.visible = _plug_mat.albedo_color.a > 0.01
 		if in_deep != _hill_open:

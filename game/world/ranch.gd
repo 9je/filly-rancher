@@ -883,6 +883,7 @@ func _ready() -> void:
 		rnl_world.build()
 		rnl_world.wade.watch(player)
 		terrain.rnl = rnl_world
+		add_child((preload("res://world/meadow_grass.gd") as Script).new(rnl_world))
 		# The old map's spawn height (0.3 m) is under the valley floor (about 1.5 m there):
 		# seat it, and her, on the valley's ground before physics drops her through.
 		var sp := player_spawn.global_position
@@ -2696,6 +2697,43 @@ func odd_things() -> Node3D:
 	return _odd
 
 
+## The Cutie Mark Crusaders and the day's job (world/crusaders.gd).
+var _crusaders: Node3D = null
+
+
+func crusaders() -> Node3D:
+	if _crusaders == null and rnl_world != null and is_instance_valid(rnl_world) and player != null and _game_state != null:
+		_crusaders = preload("res://world/crusaders.gd").new()
+		add_child(_crusaders)
+		_crusaders.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_crusaders.set("pay", func(n: int) -> void: _economy.grant(n))
+	return _crusaders
+
+
+## Them camping out at night, and what is told there (world/crusader_camp.gd).
+var _camp: Node3D = null
+
+
+func crusader_camp() -> Node3D:
+	if _camp == null and crusaders() != null:
+		_camp = preload("res://world/crusader_camp.gd").new()
+		add_child(_camp)
+		_camp.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _camp
+
+
+## Fireflies, an owl, a raccoon and a window, at night (world/night_small.gd).
+var _night_small: Node3D = null
+
+
+func night_small() -> Node3D:
+	if _night_small == null and crusaders() != null:
+		_night_small = preload("res://world/night_small.gd").new()
+		add_child(_night_small)
+		_night_small.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _night_small
+
+
 func sun_signs() -> Node:
 	if _sun_signs == null and player != null and _game_state != null:
 		_sun_signs = SunSignsScript.new()
@@ -2916,10 +2954,10 @@ func mid_story() -> bool:
 	# (Nor over the other big days while you are at them: a pony walked up with her own errand in the middle of the race.)
 	if _cider_race != null and int(_cider_race.get("state")) in [2, 3, 4, 6]:
 		return true
-	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2]]:
+	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2], [_crusaders, 2]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
-	if _our_town != null and bool(_our_town.get("busy")):
+	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")):
 		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
@@ -4710,6 +4748,8 @@ func _apply_unlocks() -> void:
 	var beam: Node3D = player.get_magic_beam()
 	if beam != null and beam.has_method("apply_unlocks"):
 		beam.apply_unlocks(_game_state.unlocks)
+	if player.has_method("wear_bags"):
+		player.call("wear_bags", 2 if _game_state.unlocks.has("bigger_saddlebag") else 1)
 
 
 ## Open every fence whose permit is in the unlocks, and shut every fence whose permit is
@@ -7576,6 +7616,12 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _show.call("offer", player.global_position)
 	if door == "" and _odd != null and player != null:
 		door = _odd.call("offer", player.global_position)
+	if _crusaders != null and player != null and (door == "" or bool(_crusaders.get("busy"))):
+		door = _crusaders.call("offer", player.global_position)
+	if _camp != null and player != null and (door == "" or bool(_camp.get("busy"))):
+		door = _camp.call("offer", player.global_position)
+	if door == "" and _night_small != null and player != null:
+		door = _night_small.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
 		door = _open_house.call("offer", player.global_position)
 	if _runaway != null and player != null and String(_runaway.call("offer", player.global_position)) != "":
@@ -7614,7 +7660,8 @@ func interaction_candidates() -> Array[Dictionary]:
 			out.append(c)
 	# UNDER SUNNY ACRES ONLY WHAT IS THERE: the rest of the map is measured flat, and Marigold, a hundred
 	# and sixty metres up, offered a talk to a pony in the pens.
-	if at.y < -100.0:
+	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
+	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")):
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
 	return out
 
@@ -7799,7 +7846,9 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return _runaway != null and bool(_runaway.call("use")) \
+			return _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
+				or _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
+				or _runaway != null and bool(_runaway.call("use")) \
 				or _last_one != null and bool(_last_one.call("use")) \
 				or _open_house != null and bool(_open_house.call("use")) \
 				or _show != null and bool(_show.call("use")) \
@@ -7827,6 +7876,9 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _heist != null and bool(_heist.call("use")) \
 				or _gold != null and bool(_gold.call("use")) \
 				or _odd != null and bool(_odd.call("use")) \
+				or _crusaders != null and bool(_crusaders.call("use")) \
+				or _camp != null and bool(_camp.call("use")) \
+				or _night_small != null and bool(_night_small.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use"))
@@ -8683,7 +8735,6 @@ func _stand_show_stand() -> void:
 	# Both x and z: with only z moved it stood inside the town hall's gallery (2026-12-22).
 	body.global_position = Vector3(RnlLayout.home(SHOW_STAND_AT).x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
-	body.add_to_group(&"lens_hide")
 	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
 	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
 	# As it is drawn (2026-12-25): one box as high as the gold step stood over the two low ones, air you bumped into.
@@ -8858,7 +8909,9 @@ func _sign_post_body(n: String, at: Vector3, post_h: float) -> StaticBody3D:
 	mi.mesh = cm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = PlaceSign.WOOD
-	mi.material_override = mat
+	mat.resource_name = "sign_post"
+	# (The toon paint thins out against the lens by itself; till 2026-12-25 the pole was switched off whole at 0.9 m.)
+	mi.material_override = ToonStyler.to_toon(mat, ToonStyler.PRESETS[&"prop"])
 	mi.position = Vector3(0, post_h * 0.5, 0)
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
@@ -8868,7 +8921,6 @@ func _sign_post_body(n: String, at: Vector3, post_h: float) -> StaticBody3D:
 	cs.shape = shape
 	cs.position = mi.position
 	body.add_child(cs)
-	body.add_to_group(&"lens_hide")
 	return body
 
 
@@ -12474,7 +12526,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements", &"our_town"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"heist_board", &"improvements", &"our_town"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

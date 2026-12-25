@@ -375,14 +375,29 @@ func _physics_process(_delta: float) -> void:
 		_step()
 	var a := MOUTH + (AWAY if inside else Vector3.ZERO)
 	var q := Vector2(-(p.z - a.z), p.x - a.x)
+	# Behind the board and nothing paid: out in front of it again (stage_watch.py, 2026-12-25).
+	if not inside and not bool(story.call("is_open")) and q.y > 1.0 and q.y < 25.0 and absf(q.x) < 2.6 and p.y < a.y + 2.4:
+		_put(MOUTH + Vector3(-3.4, 0.5, 0.0))
+		return
+	# And under the sand there is nothing: back up on it.
+	if inside and p.y < o.y - 30.0:
+		_build()
+		_put(at(2.0, 12.0, 0.4))
+		return
 	if q.x > -4.0 and q.x < 20.0 and q.y > 3.0 and q.y < 25.0 and absf(p.y - a.y) < 6.0:
 		var past := (q - TMID).dot(TWAY)
 		if not _built and past > -4.0:
 			_build()
-		if not inside and past > 0.4:
+		if not inside and past > 0.4 and bool(story.call("is_open")) and _in_tunnel(q, 2.25):
 			_cross(AWAY, true)
 		elif inside and past < -0.4:
 			_cross(-AWAY, false)
+
+
+func _put(where: Vector3) -> void:
+	player.global_position = where
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
 
 
 func _cross(by: Vector3, now_in: bool) -> void:
@@ -471,7 +486,9 @@ func _process(_delta: float) -> void:
 	var z := 0.0
 	if inside and p.x >= a.x + 28.0:
 		z = 1.0
-	elif p.x > a.x - 1.0 and absf(p.z - a.z + 8.0) < 13.0 and absf(p.y - a.y) < 6.0:
+	# (In the tunnel, and it open. Till 2026-12-25 the hill let in anypony by it, paid or not, and round the side of the
+	# arch there is nothing in there to stand on.)
+	elif p.x > a.x - 1.0 and absf(p.z - a.z + 8.0) < 13.0 and absf(p.y - a.y) < 6.0 and (inside or bool(story.call("is_open")) and _in_tunnel(Vector2(a.z - p.z, p.x - a.x))):
 		z = clampf((p.x - a.x) / 28.0, 0.0, 1.0)
 	_k = smoothstep(0.3, 0.7, z)
 	_dark = smoothstep(0.05, 0.3, z) * (1.0 - smoothstep(0.55, 0.92, z))
@@ -659,6 +676,11 @@ func show_for_probe() -> void:
 	if not inside:
 		step_in(true)
 	ranch.call("_place_player", at(2.0, 12.0, 0.2), -PI * 0.5)
+
+
+## Between its stones, `q` from the foot of its mouth.
+static func _in_tunnel(q: Vector2, near := 3.2) -> bool:
+	return _under_hill(q - Vector2(16, 28)) < near
 
 
 ## How far a place is from the tunnel's middle.

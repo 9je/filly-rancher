@@ -23,6 +23,7 @@ extends Node3D
 ## (day), flags cab_intro and cab_broken. Everything here is laid out again from those.
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const PicturesScript := preload("res://systems/pictures.gd")
 const Critters := preload("res://encounters/critters.gd")
@@ -62,7 +63,8 @@ const YELLOW := Color(1.0, 0.82, 0.2)
 const BLUE := Color(0.28, 0.6, 1.0)
 const HERS := Color(0.36, 0.66, 1.0)
 const GRAY := Color(0.62, 0.62, 0.64)
-const MAGIC := Color(0.75, 0.5, 1.0)
+## Hers (systems/horn_glow.gd).
+const MAGIC := Color("f28fcb")
 const ITEMS: Array = [[&"apple", "the apple", RED], [&"daffodil", "the daffodil", YELLOW], [&"bird", "the bluebird", BLUE]]
 
 const HITS := 6
@@ -908,6 +910,8 @@ func _intro() -> void:
 				_after(1.1, func() -> void:
 					her.express(&"grin", 0.2)
 					her.clip(&"rear")
+					HornGlow.cast(her, 1.2)
+					HornGlow.flare(her)
 					rocket(stage_at() + Vector3(-1.5, 0.6, -0.8), 9.0))},
 		{"from": face + Vector3(-0.8, -0.1, 3.6), "ease": "hold", "look": face + Vector3(0.25, 0.22, 0), "time": 3.2, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
@@ -997,6 +1001,7 @@ func _into(n: Node3D) -> void:
 	if her != null:
 		her.face(cabinet_at())
 		her.express(&"determined")
+		HornGlow.cast(her, 0.8, [n])
 	_kit(&"okay_sparkle", -6.0)
 	_twinkle(n.global_position, 8, 0.6, MAGIC)
 	var a := n.global_position
@@ -1047,6 +1052,7 @@ func _out(i: int) -> void:
 	_given.append(n)
 	var a := n.global_position
 	var b := _lip(i) + (a - from)
+	HornGlow.cast(her, 1.6, [n])
 	var tw := n.create_tween()
 	tw.tween_interval(0.7)
 	tw.tween_method(func(k: float) -> void:
@@ -1535,7 +1541,9 @@ func _fireworks(delta: float) -> void:
 	# (Not the same jump for every one: "just repeatedly jumping", playtest 2026-12-24.)
 	_said += 1
 	her.clip([&"rear", &"nod", &"dance"][_said % 3])
-	rocket(her.global_position + Vector3(0, 2.0, 0), randf_range(11.0, 16.0))
+	HornGlow.cast(her, 1.4)
+	HornGlow.flare(her)
+	rocket(HornGlow.tip_of(her), randf_range(11.0, 16.0))
 	if randf() < 0.4:
 		_applaud()
 	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:

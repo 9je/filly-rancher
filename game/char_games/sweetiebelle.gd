@@ -103,6 +103,7 @@ func _lit(k: int, on: bool) -> void:
 
 func _note(k: int) -> void:
 	_lit(k, true)
+	magic(0.6, [notes[k]] if k < notes.size() else [])
 	_swell[k] = 1.0
 	if SceneSound.has(&"okay_sparkle"):
 		SceneSound.play(self, &"okay_sparkle", -4.0, float(PITCH[k]))
@@ -290,6 +291,7 @@ func _finale() -> void:
 		_note(k)
 		burst(notes[k].global_position + Vector3(0, 0.3, 0), COLORS[k], 14, 0.1 * k)
 	sound(&"bloom_fanfare", pony.global_position)
+	HornGlow.flare(pony)
 	for b in birds:
 		CrittersScript.flap(b, 0.9, 7.0, 3.0)
 		b.create_tween().tween_property(b, "position:y", b.position.y + 2.2, 0.9)

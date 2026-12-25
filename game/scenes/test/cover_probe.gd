@@ -21,6 +21,7 @@ func _run() -> void:
 		await process_frame
 	Cinematic.shared(self).skip()
 	var story: Object = _ranch.get("_game_state").get("story")
+	(load("res://scenes/test/voice_watch.gd") as Script).call("on", self)
 	var player := _ranch.get("player") as CharacterBody3D
 	(_ranch.get("_world") as Object).call("set_elapsed", 3.0 * 1200.0 + 400.0)
 	var h: Node3D = _ranch.call("heist_board")
@@ -71,7 +72,7 @@ func _wait(n: int) -> void:
 func _film(id: String, h: Node) -> void:
 	var i := 0
 	await _wait(3)
-	while bool(h.get("_busy")) and i < 1500:
+	while bool(h.get("_busy")) and i < (9000 if OS.get_cmdline_user_args().has("--voices") else 1500):
 		if i % 24 == 0:
 			await _snap("%s_%03d" % [id, i])
 		i += 1

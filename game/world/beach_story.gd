@@ -17,6 +17,7 @@ extends Node3D
 ## beach_found_day. All is laid out again from those.
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PonyNavScript := preload("res://world/pony_nav.gd")
 const Bark := preload("res://ui/bark.gd")
@@ -630,7 +631,7 @@ func _in_sand(text: String, at: Vector2) -> SandWriting:
 func _writing(text: String, h: float) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.font = MenuStyleScript.title_font()
+	l.font = MenuStyleScript.sign_font()
 	l.font_size = 96
 	l.pixel_size = h / 60.0
 	l.outline_size = 0
@@ -975,6 +976,7 @@ func _wander(delta: float, q: Vector2) -> void:
 		elif _write_t <= 0.0:
 			_write_t = 0.6
 			n.a = minf(float(n.a) + 0.25, 1.0)
+			HornGlow.cast(her, 0.8)
 			_snd("write", her.global_position, 0.0)
 			if float(n.a) >= 1.0:
 				_writing_i = -1
@@ -1972,6 +1974,7 @@ func _show_her() -> void:
 		{"from": _w(nm + Vector2(4.4, -4.4), 2.2), "to": _w(nm + Vector2(2.6, -4.2), 2.3), "look": _w(nm, 0.1), "time": 6.0, "fov": 46.0,
 			"call": func() -> void:
 				_her_at(nm + Vector2(-3.3, -0.7), nm + Vector2(0.0, 0.2))
+				HornGlow.cast(her, 3.8)
 				for i in 5:
 					_after(0.3 + 0.7 * i, func() -> void: _snd("write", her.global_position, 5.0))
 				_moon_name.create_tween().tween_property(_moon_name, "modulate:a", 0.9, 3.8)},

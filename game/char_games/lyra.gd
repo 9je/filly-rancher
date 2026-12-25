@@ -21,6 +21,7 @@ var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
 var home := Vector3.ZERO
 var lyre_at := Vector3.ZERO
+var _lyre: Node3D
 var reeds: Array[Vector3] = []
 var tops: Array[Node3D] = []
 var tones: Array[AudioStreamWAV] = []
@@ -77,7 +78,7 @@ func _build() -> void:
 	pony_face(home + dir)
 	# Her lyre: a golden U on a little stand beside her.
 	lyre_at = open_spot(home + right * 1.0 + dir * 0.4, 0.5, 2.0)
-	model(&"lyre", lyre_at, 1.0, dir)
+	_lyre = model(&"lyre", lyre_at, 1.0, dir)
 	lyre_audio = AudioStreamPlayer3D.new()
 	add_child(lyre_audio)
 	lyre_audio.global_position = lyre_at + Vector3(0, 1, 0)
@@ -122,6 +123,7 @@ func _play(ap: AudioStreamPlayer3D, i: int) -> void:
 
 ## Her note: a bubble of its color rises from the lyre, and the matching reed ripples.
 func _pluck(i: int) -> void:
+	magic(1.0, [_lyre])
 	_play(lyre_audio, i)
 	# The note it plays drifts up in that reed's colour.
 	var b := model(&"note", lyre_at + Vector3(0, 1.7, 0), 0.7, dir)

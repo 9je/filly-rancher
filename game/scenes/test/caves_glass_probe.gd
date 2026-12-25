@@ -183,6 +183,7 @@ func _run() -> void:
 		parts = FileAccess.get_file_as_string(out.path_join("parts.txt")).strip_edges().split(",")
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
+	(load("res://scenes/test/voice_watch.gd") as Script).call("on", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()

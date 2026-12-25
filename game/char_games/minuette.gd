@@ -132,6 +132,8 @@ func demo(_delta: float, s: float) -> void:
 		pony_to(home + right * 2.0, 1.6)
 	else:
 		var k := clampf((s - 2.6) / 1.6, 0.0, 1.0)
+		if k < 1.0:
+			magic(0.3, [lamp])
 		var from := home + right * 4.5 + Vector3(0, 1.6, 0)
 		# (Up and over: straight across, it went through the lens.)
 		lantern.global_position = from.lerp(player.global_position + Vector3(0, 2.2, 0), k) + Vector3(0, 3.4 * sin(k * PI), 0)

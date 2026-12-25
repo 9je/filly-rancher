@@ -132,6 +132,10 @@ func calls_tonight(day: int) -> bool:
 
 
 func _free() -> bool:
+	# (Sat down at the Crusaders' fire: it goes when you have got up.)
+	var camp: Variant = ranch.get("_camp")
+	if camp is Node and bool((camp as Node).get("busy")):
+		return false
 	if ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
 		return false
 	if ranch.has_method("_no_other_menu_open") and not bool(ranch.call("_no_other_menu_open")):

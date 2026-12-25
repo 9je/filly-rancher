@@ -683,3 +683,26 @@ mayor	say_i_have_never_seen_the_back	I have never seen the back.	Neutral,Sad,Anx
 spike	say_you_can_still_stop_you_know	You can still stop, you know.	Sad,Neutral
 spike	say_it_s_not_too_late_for_the_others	It's not too late. For the others.	Sad,Neutral
 spike	say_first_we_get_them_out_then_we_break_it	First we get them out. Then we break it.	Neutral,Angry
+spike	say_it_s_not_a_plan	It's not a plan.	Neutral
+spike	say_it_s_a_drawing_of_a_house	It's a drawing. Of a house.	Neutral
+spike	say_you_talk_in_your_sleep_you_know	You talk in your sleep, you know.	Neutral
+spike	say_you_talk_in_your_sleep	You talk in your sleep.	Neutral
+spike	say_i_drew_it_for_when_you_d_stop	I drew it for when you'd stop.	Neutral
+spike	say_the_mayor_gets_beet_juice_now	The Mayor gets beet juice now.	Neutral
+spike	say_so_who_s_left	So. Who's left?	Neutral
+spike	say_so_is_anypony_eating_that	So... is any pony eating that?	Happy
+spike	say_tastes_like_somepony	Tastes like some pony.	Neutral
+spike	say_i_m_full	I'm full.	Neutral
+spike	say_there_s_a_cart_i_m_walking	There's a cart. I'm walking.	Neutral
+spike	say_maud_never_leaves_him	Maud never leaves him.	Neutral
+spike	say_somepony_s_humming_down_there	Some pony's humming down there.	Anxious
+spike	say_is_that_maud	Is that Maud?	Anxious
+spike	burp_burns	What I burn comes back up.	Neutral
+spike	say_mmf_c_mon	Mmf! C'mon!	Happy
+spike	say_found_a_wall_it_s_delicious	Found a wall. It's delicious.	Happy
+spike	say_i_only_ate_the_top_part	I only ate the top part.	Neutral
+spike	say_maud_s_there_she_s_staring	Maud's there. She's staring.	Anxious
+mayor	say_straight_dear	Straight, dear.	Happy,Neutral
+mayor	say_toot_first_dear	Toot first, dear.	Happy,Neutral
+mayor	say_let_them_out_dear	Let them out, dear.	Happy,Neutral
+mayor	say_a_run_up_dear	A run-up, dear.	Happy,Neutral

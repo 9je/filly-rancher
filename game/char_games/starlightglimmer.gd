@@ -81,6 +81,7 @@ func _pop_out() -> void:
 	pony_to(at, 1.0)
 	pony_face(player.global_position)
 	burst(at + Vector3(0, 1.0, 0), TEAL, 12, 0.08)
+	magic(0.7, [], true)
 	scene_cue(&"pop_up", -3.0, 1.1)
 	for i in cues.size():
 		cues[i].visible = false
@@ -113,6 +114,8 @@ func _streak(delta: float) -> void:
 
 
 func demo(delta: float, s: float) -> void:
+	if _demo == 0 and s > 0.1:
+		magic(0.8)
 	if _demo == 0 and s > 0.6:
 		_demo = 1
 		say("Catch me if you can.")
@@ -158,6 +161,8 @@ func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	match st:
 		&"gap", &"over":
+			if st_t > _gap - 0.45:
+				magic(0.6)
 			if st_t >= _gap:
 				var i := _far_from(player.global_position)
 				var run := maxf(flat(player.global_position, spots[i]) - HERE, 0.0) / 5.2 + 0.6 * turn_secs(spots[i])
@@ -195,6 +200,8 @@ func reset_round() -> void:
 
 ## A last wink out of sight, and back at your side.
 func ending(s: float, d: float) -> void:
+	if _on_beat(2, s, 0.05):
+		magic(1.6, [], true)
 	if _on_beat(0, s, 0.55):
 		burst(pony.global_position + Vector3(0, 1, 0), VIOLET, 10, 0.0)
 		scene_cue(&"spin_swish", -5.0, 1.5)

@@ -345,6 +345,7 @@ func _process(delta: float) -> void:
 	if _storage == null:
 		_bind()
 
+	_tick_hush(delta)
 	if _toast_left > 0.0:
 		# A LINE WITH SOMEBODY BEHIND IT RUNS SHORT. Applied here rather than in toast(),
 		# because the queue can grow after the current line has already started, and the
@@ -363,7 +364,7 @@ func _process(delta: float) -> void:
 			_place_toast()
 		# The queue is drained here rather than on a timer, so a toast raised while the
 		# world is paused still waits its turn rather than being written over.
-		if _toast_left <= 0.0 and not _toast_queue.is_empty():
+		if _toast_left <= 0.0 and not _toast_queue.is_empty() and not hushed():
 			_show_toast(_toast_queue.pop_front())
 
 	# The reticle animates (the beam pulse, the catch ring filling, the wriggle ring
@@ -428,7 +429,7 @@ static var no_text: bool = OS.get_cmdline_user_args().has("--no-text")
 func toast(text: String) -> void:
 	if no_text:
 		return
-	if _toast_left > 0.0:
+	if _toast_left > 0.0 or hushed():
 		_toast_queue.append(text)
 		while _toast_queue.size() > TOAST_QUEUE_MAX:
 			_toast_queue.pop_front()
@@ -445,6 +446,38 @@ func toast_now(text: String) -> void:
 	if _toast_left > 0.0 and _toast_full != "" and _toast_full != text:
 		_toast_queue.push_front(_toast_full)
 	_show_toast(text)
+
+
+## NOTHING ELSE TO READ WHILE SHE IS PLAYING (an attempt of the Crusaders, their fire): news, tips and "is coming home!" wait
+## till it is over. Said every frame by whatever wants it, so it is never left on by somepony who has gone.
+var _hush_left := 0.0
+
+
+func hush() -> void:
+	if not hushed():
+		if _toast_left > TOAST_FADE:
+			# (Up since a moment: it has not been read, and comes again.)
+			if _toast_full != "" and _toast_left > toast_hold_for(_toast.text) * 0.5:
+				_toast_queue.push_front(_toast_full)
+			_toast_left = TOAST_FADE
+	_hush_left = 0.3
+	if _catch_card != null:
+		_catch_card.set("held_back", true)
+
+
+func hushed() -> bool:
+	return _hush_left > 0.0
+
+
+func _tick_hush(delta: float) -> void:
+	if _hush_left <= 0.0:
+		return
+	_hush_left -= delta
+	if _hush_left <= 0.0:
+		if _catch_card != null:
+			_catch_card.set("held_back", false)
+		if _toast_left <= 0.0 and not _toast_queue.is_empty():
+			_show_toast(_toast_queue.pop_front())
 
 
 ## Nothing left over from out there (into the works: the shop's news came up in the middle of the pens).
@@ -2000,7 +2033,7 @@ func _canvas_size() -> Vector2:
 func _fade_tip(delta: float) -> void:
 	if _tip == null:
 		return
-	var want := not _tip_text.is_empty() and not _overlay_open and _toast_left <= 0.0
+	var want := not _tip_text.is_empty() and not _overlay_open and _toast_left <= 0.0 and not hushed()
 	_tip_alpha = move_toward(_tip_alpha, 1.0 if want else 0.0, delta / TIP_FADE)
 	_tip.modulate.a = _tip_alpha
 	_tip.visible = _tip_alpha > 0.0
@@ -2085,6 +2118,9 @@ func _build_prompt_card() -> void:
 func set_prompt(text: String) -> void:
 	# Eyes on the stars: a keycap lay over the one you were after (Twilight's game, 2026-12-24).
 	if not text.is_empty() and is_inside_tree() and get_tree().get_first_node_in_group(&"sky_games") != null:
+		text = ""
+	# Cards that have the key drawn on them say it themselves (ui/tale_cards.gd).
+	if not text.is_empty() and is_inside_tree() and get_tree().get_first_node_in_group(&"has_its_key") != null:
 		text = ""
 	if _prompt == null:
 		return

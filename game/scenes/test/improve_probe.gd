@@ -66,6 +66,7 @@ func _run() -> void:
 	ranch.call("_apply_permits")
 	await wait(2.5)
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
+	(load("res://scenes/test/voice_watch.gd") as Script).call("on", self)
 	imp = ranch.call("improvements")
 	var w := 0.0
 	while w < 20.0 and imp.get("_easel") == null:

@@ -1266,7 +1266,7 @@ func _page() -> Node3D:
 	for l: Array in [["Reading.", 0.050, 0.07, Color(0.20, 0.13, 0.36)], ["Do not visit.", 0.035, -0.04, Color(0.20, 0.13, 0.36)], ["CANTERLOT LIBRARY", 0.0175, -0.20, Color(0.42, 0.22, 0.60)]]:
 		var t := Label3D.new()
 		t.text = l[0]
-		t.font = tale.MenuStyleScript.title_font()
+		t.font = tale.MenuStyleScript.sign_font()
 		t.font_size = 96
 		t.pixel_size = float(l[1]) / 60.0
 		t.outline_size = 0

@@ -82,16 +82,27 @@ func test_a_marking_reaches_her_coat_with_her_rest_positions() -> void:
 	pl.marking_color = Color(0.98, 0.97, 0.94)
 	var body := _painted(pl)
 	var coats := 0
+	var low := INF
+	var high := -INF
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_surface_override_material(i) as ShaderMaterial
 			if m == null or int(_param(m, &"marking")) == 0:
 				continue
 			coats += 1
+			var rest: PackedFloat32Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_CUSTOM0]
+			var step := int(rest.size() / float((mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+			for v in range(1, rest.size(), step):
+				low = minf(low, rest[v])
+				high = maxf(high, rest[v])
 			assert_eq(int(_param(m, &"marking")), PonyLookScript.Marking.SOCKS)
 			var fmt: int = (mi.mesh as ArrayMesh).surface_get_format(i)
 			assert_true(fmt & Mesh.ARRAY_FORMAT_CUSTOM0 != 0, "%s carries her rest positions" % mi.name)
-	assert_gte(coats, 3, "the body, the head and the legs")
+	# (Body, ears and hooves are one coat since 2026-12-25: what counts is how far down and up it goes.)
+	gut.p("marked coats %d, from %.2f to %.2f m" % [coats, low, high])
+	assert_gte(coats, 1)
+	assert_lt(low, 0.1, "down to her hooves, for socks")
+	assert_gt(high, 1.63, "up to her forehead, for a star")
 
 
 func test_no_marking_leaves_the_coat_as_it_was() -> void:

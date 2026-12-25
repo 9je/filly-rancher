@@ -32,6 +32,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(arg.out)
+	# (scratchpad/look.sh: a picture every so often as well)
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame

@@ -135,6 +135,7 @@ func _start_build() -> void:
 	st = &"build"
 	st_t = 0.0
 	beat_t = 0.0
+	magic(build_len + window, decks)
 	target = TARGETS[drop_i % TARGETS.size()]
 	drop_i += 1
 

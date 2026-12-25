@@ -12,6 +12,7 @@ extends RefCounted
 ## meadow. She swoons, and her magic throws it under her just in time (the show's own joke), a
 ## modelled one, with a real cart; the bolts lie along the cart and not through each other.
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
 const BOLT_COLORS := [Color(0.62, 0.36, 0.78), Color(0.95, 0.55, 0.7), Color(0.35, 0.62, 0.85),
 	Color(0.97, 0.85, 0.45)]
@@ -39,6 +40,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	# Her magic: the chaise springs up out of a ring of blue sparkles.
 	var conjure := func() -> void:
 		couch.visible = true
+		HornGlow.cast(ra, 0.9, [couch])
+		HornGlow.flare(ra)
 		couch.scale = Vector3(0.1, 0.1, 0.1)
 		var ct := couch.create_tween()
 		ct.tween_property(couch, "scale", Vector3.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

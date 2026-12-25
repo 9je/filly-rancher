@@ -508,9 +508,10 @@ func _dress() -> void:
 	var b := _your_body()
 	if b == null:
 		return
-	var own := Folk.skeleton(b).get_node_or_null(^"Accessory") as Node3D
-	if own != null:
-		own.visible = false
+	for mine: String in ["Accessory", "HerSaddlebags"]:
+		var own := Folk.skeleton(b).get_node_or_null(mine) as Node3D
+		if own != null:
+			own.visible = false
 	wear(&"ga_gown", Color("a78bf0"))
 	wear(&"ga_bodice", Color("a78bf0"))
 	if again():
@@ -527,9 +528,10 @@ func _undress() -> void:
 	for id in _worn:
 		Folk.take_off(b, id)
 	_worn.clear()
-	var own := Folk.skeleton(b).get_node_or_null(^"Accessory") as Node3D
-	if own != null:
-		own.visible = true
+	for mine: String in ["Accessory", "HerSaddlebags"]:
+		var own := Folk.skeleton(b).get_node_or_null(mine) as Node3D
+		if own != null:
+			own.visible = true
 
 
 # --- the ride ---------------------------------------------------------------------------------------------------
@@ -1112,7 +1114,8 @@ func _ask() -> void:
 		face_shot(her, -1.0, 1.4, 3.0, func() -> void:
 			her.express(&"shy", 0.2)
 			say(her, "gray", "I like gray.")),
-		_your_face(0.4, 2.2, 2.0, func() -> void:
+		# (From beside her: straight before you the lens stood in her glasses, for she is that near.)
+		_your_face(1.25, 1.35, 2.0, func() -> void:
 			_wear_face(&"happy")
 			Crowd.manner(manners.call("you"), "down", 1.4)),
 		face_shot(her, 0.95, 1.6, 3.2, func() -> void:
@@ -1339,7 +1342,8 @@ func _the_thread() -> Array:
 			guide.visible = false
 			dame.visible = false
 			snd("jar", at_, 0.0)},
-		face_shot(guide, 0.35, 1.7, 5.0, func() -> void:
+		# (From the side: she looks at the table, and before her the lens stood in the cupcakes.)
+		face_shot(guide, 1.5, 0.75, 5.0, func() -> void:
 			guide.visible = true
 			jar.visible = false
 			spool.visible = false

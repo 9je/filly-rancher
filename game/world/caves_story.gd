@@ -367,8 +367,23 @@ func _lead(delta: float) -> void:
 	_said -= delta
 	if _said <= 0.0 and far < 30.0:
 		_said = 9.0
-		BarkScript.pop(spike, CALLS[_call_n % CALLS.size()], 2.8, &"spike")
+		BarkScript.pop(spike, CALLS[_call_n % CALLS.size()], 3.2, &"spike")
 		_call_n += 1
+
+
+## His voice for what the caption says, and his mouth.
+func _narrate(text: String) -> void:
+	var cin := Cinematic.shared(get_tree())
+	var path := BarkScript.narrate(cin, &"spike", text)
+	if path == "":
+		return
+	var env := PonyActing.envelope_of(path)
+	if is_instance_valid(spike):
+		spike.talk(env)
+	# The caption goes when he has said it, not with the picture.
+	_after(env.size() / PonyActing.ENV_RATE + 0.6, func() -> void:
+		if cin.playing and cin._caption.text == text:
+			cin.line(""))
 
 
 # --- the wall ------------------------------------------------------------------------------------------
@@ -406,8 +421,10 @@ func _wall() -> void:
 				"call": func() -> void: _after(0.7, func() -> void: maud.speak("maudpie/caves_rock", "My sister went in for a rock.", cin))},
 			{"from": at + Vector3(2.2, 1.5, 0.9), "look": at + Vector3(0, 1.5, 0), "time": 2.6, "fov": 32.0, "dof": "look", "ease": "hold",
 				"call": func() -> void: _after(0.9, func() -> void: maud.speak("maudpie/caves_tuesday", "That was Tuesday.", cin))},
-			{"from": at + Vector3(-1.6, 1.4, -3.0), "look": _out(1.0, -2.0, 1.0), "time": 2.4, "fov": 44.0, "speaker": &"spike", "caption": "So... is anypony eating that?",
-				"call": func() -> void: spike.call("_play", &"point")},
+			{"from": at + Vector3(-1.6, 1.4, -3.0), "look": _out(1.0, -2.0, 1.0), "time": 4.0, "fov": 44.0, "speaker": &"spike", "caption": "So... is anypony eating that?",
+				"call": func() -> void:
+					spike.call("_play", &"point")
+					_narrate("So... is anypony eating that?")},
 		]
 	else:
 		# Nopony is there. Only what she left.
@@ -416,7 +433,9 @@ func _wall() -> void:
 		lines = [
 			{"from": _out(-1.9, -6.9, 0.75), "to": _out(-1.85, -6.4, 0.6), "look": r + Vector3(0, 0.3, 0), "time": 3.4, "fov": 34.0},
 			{"from": _out(3.8, -5.6, 1.4), "look": _out(1.0, -2.0, 1.0), "time": 3.0, "fov": 44.0, "speaker": &"spike", "caption": "Maud never leaves him.",
-				"call": func() -> void: spike.call("_play", &"shrug")},
+				"call": func() -> void:
+					spike.call("_play", &"shrug")
+					_narrate("Maud never leaves him.")},
 		]
 	lines.append_array([
 		{"from": _out(-2.4, -5.8, 1.5), "to": _out(-2.1, -5.3, 1.5), "look": foot + Vector3(-0.4, 1.5, 0), "time": 3.4, "fov": 50.0, "shake": 0.02,
@@ -427,6 +446,7 @@ func _wall() -> void:
 					_after(0.25 + 0.34 * k, bite.bind(k))},
 		{"from": _out(-1.7, -3.7, 1.1), "look": _out(0.6, -1.9, 0.95), "time": 2.6, "fov": 36.0, "dof": "look", "speaker": &"spike", "caption": "Tastes like somepony.",
 			"call": func() -> void:
+				_narrate("Tastes like somepony.")
 				spike.rotation.y = -PI * 0.5
 				spike.call("_play", &"idle")},
 		{"from": _out(0.0, -4.6, 1.6), "to": _out(0.0, -3.2, 1.6), "look": foot + Vector3(8.0, 1.5, 0), "time": 2.6, "fov": 46.0,
@@ -450,6 +470,7 @@ func _wall() -> void:
 	else:
 		lines.append({"from": _out(1.2, -5.6, 1.3), "look": _out(2.6, -3.2, 0.9), "time": 3.4, "fov": 38.0, "dof": "look", "speaker": &"spike", "caption": "Somepony's humming down there.",
 			"call": func() -> void:
+				_narrate("Somepony's humming down there.")
 				spike.rotation.y = -PI * 0.5
 				spike.call("_play", &"point")})
 	await cin.play(lines, {"freeze": [player], "host": ranch})
@@ -1231,7 +1252,9 @@ func _find_her() -> void:
 				_turn(marble, at.call(0.0, BIG_GLASS), 0.9)},
 		{"from": at.call(-0.8, NOOK.y + 1.2, 1.5), "to": at.call(-0.8, NOOK.y + 1.8, 1.5), "look": at.call(-0.8, 2.0 * BIG_GLASS - NOOK.y, 1.25), "time": 4.4, "fov": 44.0,
 			"call": func() -> void:
-				if not gone:
+				if gone:
+					_narrate("Is that Maud?")
+				else:
 					# (It is the one in the glass you see say it: she is behind the lens.)
 					_after(1.9, func() -> void: in_d.speak("maudpie/caves_old", "That's an old one.", cin))},
 	])
@@ -1241,6 +1264,7 @@ func _find_her() -> void:
 	shots.append_array([
 		{"from": at.call(-0.9, NOOK.y - 3.6, 0.95), "look": at.call(-2.3, NOOK.y - 4.4, 0.85), "time": 3.8, "fov": 38.0, "dof": "look", "speaker": &"spike", "caption": "I'm full.",
 			"call": func() -> void:
+				_narrate("I'm full.")
 				spike.rotation.y = PI * 0.25
 				# While nopony looks: a mane thrown round on the cut stood out like a plank.
 				_after(1.2, func() -> void: _turn(marble, at.call(-2.0, NOOK.y - 6.0), 0.8))
@@ -1270,7 +1294,9 @@ func _find_her() -> void:
 		{"from": at.call(0.4, NOOK.y + 2.0, 1.5), "to": at.call(0.3, NOOK.y + 2.8, 1.5), "look": at.call(0.0, 2.0 * BIG_GLASS - NOOK.y, 1.4), "time": 3.4, "fov": 34.0},
 		# And home, all but you. What he could not finish stays on the floor.
 		{"from": at.call(1.6, NOOK.y + 1.4, 1.9), "to": at.call(1.3, NOOK.y + 0.6, 1.8), "look": at.call(-0.4, NOOK.y - 9.0, 0.9), "time": 4.6, "fov": 48.0, "speaker": &"spike", "caption": "There's a cart. I'm walking.",
-			"call": func() -> void: _go_home(gone)},
+			"call": func() -> void:
+				_narrate("There's a cart. I'm walking.")
+				_go_home(gone)},
 	])
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	in_m.queue_free()

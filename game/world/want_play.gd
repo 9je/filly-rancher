@@ -11,6 +11,7 @@ extends Node3D
 ## the ring comes to it.
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const SmashScript := preload("res://world/smash.gd")
 const OpenGround := preload("res://world/open_ground.gd")
@@ -387,7 +388,7 @@ func strike() -> void:
 	rig = null
 	aim = null
 	_hearts.clear()
-	_halo.clear()
+	_lit = null
 	_things.clear()
 	fans.clear()
 	kids = []
@@ -397,6 +398,7 @@ func strike() -> void:
 
 func quit_part() -> void:
 	mode = NONE
+	HornGlow.fade(caster)
 	set_process(false)
 	_hold(false)
 	for n: Variant in [_music, _roar]:
@@ -633,33 +635,18 @@ func heart(at: Vector3, size := 1.0) -> void:
 
 # --- in the film -----------------------------------------------------------------------------------------------------
 
-var _halo: Array[Sprite3D] = []
+var _lit: StageActor
 
-## The pink light round what a horn holds up.
-func halo(at: Vector3) -> void:
-	if _halo.is_empty():
-		for k in 2:
-			var s := Sprite3D.new()
-			s.texture = GroundCue.picture(&"puff")
-			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			s.shaded = false
-			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			s.pixel_size = 0.0115 - 0.003 * k
-			s.modulate = Color(1.0, 0.55, 0.9, 0.42)
-			_set.add_child(s)
-			_halo.append(s)
-	for s in _halo:
-		if not is_instance_valid(s):
-			continue
-		s.visible = true
-		# (Behind her: she is in it, not under it.)
-		s.global_position = at + Vector3(0, 0, -0.32)
+## The light round what a horn holds up, and round the horn: in the color of whose magic it is.
+func halo(who: StageActor) -> void:
+	_lit = who
+	HornGlow.keep(who, _set, [doll])
 
 
 func halo_off() -> void:
-	for s: Variant in _halo:
-		if is_instance_valid(s):
-			(s as Sprite3D).visible = false
+	if is_instance_valid(_lit):
+		HornGlow.stop(_lit)
+	_lit = null
 
 
 var _film_tw: Tween
@@ -1211,6 +1198,9 @@ func _magic(delta: float) -> void:
 			_ring_p = RINGS[mini(spells, 2)]
 			_ring.visible = true
 			_ring_star.visible = true
+			var c := HornGlow.color_of(caster) if is_instance_valid(caster) else Color(0.95, 0.45, 1.0)
+			_ring_star.modulate = c.lightened(0.25)
+			(_beam.material_override as StandardMaterial3D).albedo_color = c.lightened(0.3)
 			_line("Lead it through her ring!")
 			snd("spell", g(_ring_p, 1.0), 0.0, 1.0 + 0.1 * spells)
 			if is_instance_valid(caster):
@@ -1229,6 +1219,7 @@ func _magic(delta: float) -> void:
 	_ring_star.rotation.z = _t
 	if is_instance_valid(caster):
 		caster.face(g(b))
+		HornGlow.keep(caster, _set)
 	if _on_top < 0.0 and b.distance_to(_ring_p) < 1.9 and lift < 1.6:
 		_zap()
 
@@ -1311,7 +1302,9 @@ func _walk_to(to: Vector2) -> void:
 func beam() -> void:
 	if not is_instance_valid(caster) or _beam == null:
 		return
-	var from := caster.face_point() + Vector3(0, 0.62, 0)
+	HornGlow.cast(caster, 0.8)
+	HornGlow.flare(caster)
+	var from := HornGlow.tip_of(caster)
 	var to := g(b, r)
 	var d := to - from
 	_beam.visible = true

@@ -88,6 +88,24 @@ static func wear_kit(body: Node3D, id: StringName) -> Node3D:
 	return put_on(body, KIT[id], node_name) if KIT.has(id) else null
 
 
+## HER SADDLEBAGS (2026-12-25): what the game counts is on her back. One pair from the first day; the shop's
+## Bigger Saddlebag is a bigger pair. Beside whatever else she wears.
+const BAGS := &"HerSaddlebags"
+const BAG_MODELS := ["", "res://assets/models/saddlebags.glb", "res://assets/models/saddlebags_big.glb"]
+
+
+## `winged`: behind the wings, or the strap went through them.
+static func wear_bags(body: Node3D, many: int, winged := false) -> Node3D:
+	take_off(body, BAGS)
+	if many <= 0:
+		return null
+	var e: Dictionary = LIST[index_of(&"saddlebags")].duplicate()
+	e["model"] = BAG_MODELS[clampi(many, 0, 2)]
+	if winged:
+		e["at"] = Vector3(0.0, 0.84, 0.14)
+	return put_on(body, e, BAGS)
+
+
 static func take_off(body: Node3D, node_name: StringName) -> void:
 	var sk := _skeleton(body)
 	if sk == null:

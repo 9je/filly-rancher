@@ -1722,3 +1722,50 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Still things made of many small pieces are joined with systems/one_piece.gd; a pen brings its timbers out only at the lens.
 - Scene ponies shed line and shadow past full detail, never in a film.
 - The depth prepass stays on until it is tried on a weak card (less processor, more graphics card).
+
+## 2026-12-25, morning (the owner asleep; no build until asked)
+- A queued film waits until the one before has struck its set (ponies were missing at its start).
+- Nothing else starts during a barn job. Spike's jobs are numbered and named on the card, with what each is good for.
+- The pony the Mayor takes from the tea is gone at once. The last night is set back to night if it starts late; no jar cart comes then.
+- Lantern on hoof (Derpy sent): guards stroll at 0.62, stand 1.1 s before they turn, and keep their stamps when morning comes. Being seen still sends you back.
+- Evil end: the gray reaches everything, trees and race track too. Saving end: the credits stand on the side away from the market.
+- Speech bubbles near the edge of the screen grow inward.
+- E at a pen with nothing to give says hi. Eight more odd things (world/odd_more.gd); Pinkie's instruments stand out of the street the bear chases you down (test_ursa caught it); the couch is fainted onto, hind legs first.
+- The Mayor's barks and the ending's lines are voiced, Spike's three too. Scootaloo stays silent (no accepted voice), and so does Trixie's "Why does it HOP?".
+- Days 1 to 10 still offer nothing 32 % of the time (probe human_days.gd): the Cutie Mark Crusaders with a new job each day are being made for that.
+
+## 2026-12-25: the evenings, and the moment it goes wrong
+- **Nothing else is said while you play an attempt** (hud.gd `hush()`): tips and the "coming home" card wait, toasts queue, all of it comes after.
+- **The view turns to the joke once** (camera_rig.gd `glance()`): at the moment an attempt goes wrong and only if it is off to the side or behind; the least touch of the mouse or stick and the view is the player's again.
+- **The Crusaders camp at night from Day 3** (world/crusader_camp.gd), at one of four places in or by the squares that had nothing after dusk. Two tales a night, eight tales, two choices in each. On a camp night the day's job closes at dusk, so there are never two of them.
+- **Not on somepony's night:** not the bear's, not a night with a job on the board in the barn, not in a storm, none after Tumble has gone up. **The late cart is the exception we made:** never followed, it calls every single night, and the camp would then never be. So it has the first night of every three to itself for 150 s, and any night you are after it; the other nights the fire is lit away from its road.
+- **What you told lies by the farmhouse door the next day, once**, till dusk. It pays nothing and is not explained.
+- **An empty log keeps the helmet of the one who was sent.** One left takes one log. None left: the fire is out.
+- **Four small things of the night** (world/night_small.gd): fireflies to herd into a jar (25 bits, once a night), Owlowiscious on a post, a raccoon in a bin (10 to 15 bits), a shadow play in a window.
+- **Measured from dusk on for 400 s (human_days.gd, % of the time with something on offer, before / after):** Day 3 69 / 77 and Day 4 76 / 83 and Day 6 65 / 80 (two seeds each); Day 8 50 / 52 (four seeds, 29 to 71): no gain there that the noise does not swallow. Part of the gain is the test player having learned to go to the fire.
+
+## 2026-12-25: the Crusaders have a job every day
+- Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night (but see the camp, above). Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
+- They are nopony's story of the day: no calendar morning, no timer. An attempt ends by itself after about a minute, walking off puts it back, and it can be played again.
+- Pay is small: 15 a day, and 60, 120 and 300 at three, six and all nine.
+- Sunny Acres' box comes once, from Day 10 and after five jobs. Left alone, they take it: a sun on the board, 150 once and 20 a day. Kicked away, you are the fourth of them. Neither is explained.
+- One that was sent is not there: her helmet lies in the wagon. With all three gone the wagon stands there and nopony calls.
+- While a job is played nearby, E belongs to it, before talk and other finds.
+- A Crusader who lives in your pens or walks the valley is put away while the crew stands within 100 m, so there are never two of her.
+
+### 2026-12-25, afternoon: grass that stands, horn magic, the river bank, shadows at dusk
+- **The grass is real blades** (owner: "that's still 2d texture ... like 3d and subtle almost genshin impact like"): short clumps round the lens only (world/meadow_grass.gd), rooted in the ground's own color, lit and shaded with it, swaying, bending away from her. 32 m on High, 22 on Medium, none on Low. The painted sheet stays as the ground under it. scenes/test/bake_grass_map.gd must run again when the map, the ground's paint or a solid thing moves.
+- Grass lies down under any low thing put on it after the start, and stands up again when it goes.
+- **No motion blur, ever** (owner, 2026-12-25).
+- **The river bank by the east bridge:** the cliff leans out over the water with one of our slopes a meter before it, a pocket she was wedged in and pressed through the rock. One plain wall follows the lip (rnl_world.gd OVERHANGS). under_probe.gd --push: 6 of 54 stuck before, 0 after; the other bank 0 of 84.
+- One glow for all unicorn magic (systems/horn_glow.gd): soft core, waving rim, a few sparkles; no lights, no blur. A flare is brighter at the rim, never a big pale cone over the horn. Colors come from the wiki's pictures; where none was found, from the eyes. Trixie is pink, Twilight magenta.
+- A unicorn player's magic is the first of mark, eyes, mane that stands out from the coat. The beam is not used in the live game (D7), so the horn flares when they win a pony's game.
+- The sun's shadows fade between 0 and -4 degrees; the light turns to the moon between -4 and -12, when there are none.
+- Neighboring palette colors stand 37 places apart in the depth order. Large flat faces of a model get their own normals (tools/flat_faces.py; again if spectra_palace is rebuilt).
+- Nothing near the lens is switched off whole: signs, posts, the show stand and mirrors thin out in dots.
+- Single-color map textures of one mesh share a surface and a palette (systems/flat_paint.gd).
+- No more new voices until the owner has heard some of those there are.
+- **Her saddlebags are on her back** (2026-12-25): the first pair from the first day, a fuller pair with a pocket when the shop's Bigger Saddlebag is bought. They hang over the back with no strap under the belly, behind a pegasus's wings, and come off for the Gala. PonyLook.bags carries them into every copy of her.
+- **The lens is not pushed into her any more** (camera_rig.gd): with less than 1.75 m behind her it climbs and looks down; under a jetty or an awning it goes low; with only a stall, a post or an awning in the way and open sky behind, it stands beyond it and looks through (things between thin out in dots). Her own pitch and which way is forward are not touched. Time she was being faded out on the wandering legs, same cutoff before and after: town 14.4 to 2.3 %, road 11.4 to 1.3 %, home 4.3 to 0.9 % (scenes/test/squeeze_probe.gd; the walker leans on walls more than a person does, and once stood inside a house where the leg put it).
+- **The hill opens only for somepony in the tunnel** (tide_beach.gd, deep_everfree.gd): it used to open for anypony beside it, paid or not; round the side of the arch she got in behind the world, once out onto the beach unpaid, and once fell for good. Tried with scenes/test/sneak_probe.gd from eleven places, three ways each: 0 in at the sides, the proper way as before.
+- **She is set back on her hooves if she falls through the world** (player.gd `_fall_rescue`), as the townsponies have been since 12-18: only with nothing at all under her for 400 m, and far below where she last stood. No long drop with ground under it is touched.

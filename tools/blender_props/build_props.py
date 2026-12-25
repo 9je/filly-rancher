@@ -393,6 +393,16 @@ def pony_sash():
     export("pony_sash")
 
 
+def drape(strap):
+    """Over the back only, as the show's hang: the half under the belly hung in a loop at a gallop."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(strap.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.04], context="VERTS")
+    bm.to_mesh(strap.data)
+    bm.free()
+
+
 @prop("saddlebags")
 def saddlebags():
     """Wearable saddlebags (PS7 item 6): a bag on each flank on a girth strap round a pony's barrel."""
@@ -403,10 +413,31 @@ def saddlebags():
         parts.append(box("buckle%d" % side, (0.02, 0.06, 0.05), (side * 0.37, 0, 0.0), "gold", bevel=0.008))
     strap = torus("strap", 0.3, 0.02, (0, 0, 0), "leather", rot=(math.radians(90), 0, 0))
     bpy.ops.object.transform_apply(rotation=True)
-    strap.scale = (0.92, 2.0, 1.27)
+    strap.scale = (0.92, 2.0, 1.15)
     bpy.ops.object.transform_apply(scale=True)
+    drape(strap)
     join(parts + [strap], "saddlebags")
     export("saddlebags")
+
+
+@prop("saddlebags_big")
+def saddlebags_big():
+    """The shop's Bigger Saddlebag, worn: the same strap, a fuller bag a side with a pocket on it and a rolled cloth on top."""
+    parts = []
+    for side in (-1, 1):
+        parts.append(box("bag%d" % side, (0.14, 0.38, 0.31), (side * 0.335, 0.02, -0.1), "leather", bevel=0.05))
+        parts.append(box("flap%d" % side, (0.15, 0.39, 0.1), (side * 0.34, 0.02, 0.035), "wood_dark", bevel=0.035))
+        parts.append(box("pocket%d" % side, (0.05, 0.2, 0.13), (side * 0.41, 0.02, -0.15), "leather", bevel=0.022))
+        parts.append(box("pocketflap%d" % side, (0.055, 0.21, 0.045), (side * 0.412, 0.02, -0.095), "wood_dark", bevel=0.015))
+        for at in (-0.09, 0.13):
+            parts.append(box("buckle%d%d" % (side, at > 0), (0.02, 0.05, 0.06), (side * 0.418, at, 0.0), "gold", bevel=0.008))
+    strap = torus("strap", 0.3, 0.02, (0, 0, 0), "leather", rot=(math.radians(90), 0, 0))
+    bpy.ops.object.transform_apply(rotation=True)
+    strap.scale = (0.92, 2.0, 1.15)
+    bpy.ops.object.transform_apply(scale=True)
+    drape(strap)
+    join(parts + [strap], "saddlebags_big")
+    export("saddlebags_big")
 
 
 @prop("pony_goggles")
@@ -1158,7 +1189,7 @@ def spectra_palace():
         parts.append(cyl("star", 0.55, 0.12, (x, front - 0.08, 3.0), "gold", verts=5, rot=(math.radians(90), 0, 0)))
         parts.append(cyl("star2", 0.55, 0.12, (x, front - 0.1, 3.0), "gold", verts=5,
                          rot=(math.radians(90), math.radians(36), 0)))
-    join(parts, "spectra_palace")
+    join(parts, "spectra_palace")  # (then tools/flat_faces.py on the file: its large flat faces are lit by their own way)
     export("spectra_palace")
 
 

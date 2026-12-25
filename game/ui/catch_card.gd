@@ -771,11 +771,15 @@ func _hidden() -> void:
 		set_process(false)
 
 
+## Somepony is at something with her (hud.gd hush()): as for a scene, it waits, and comes again if it was not read.
+var held_back := false
+
+
 func _process(delta: float) -> void:
 	_take_steps()
 	if _wait >= 0.0:
 		# A scene has the screen (or a menu): she is not announced over it.
-		if Cinematic.is_playing():
+		if Cinematic.is_playing() or held_back:
 			_wait = maxf(_wait, 0.6)
 		elif not get_tree().paused:
 			_wait -= minf(delta, 0.1)
@@ -788,7 +792,7 @@ func _process(delta: float) -> void:
 		if _moment_t < STAR_FIRST + STAR_GAP * 3.0 + STAR_POP + 0.1:
 			_stars.queue_redraw()
 		_moment_t += delta
-	if _in_moment and Cinematic.is_playing():
+	if _in_moment and (Cinematic.is_playing() or held_back):
 		var unread := _moment_t < READ
 		_quit()
 		if unread:

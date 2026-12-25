@@ -492,10 +492,6 @@ var _subject_meshes: Array[MeshInstance3D] = []
 const NEAR_FADE_FAR := 2.6
 const NEAR_FADE_CLOSE := 1.2
 var _near_faded: Dictionary = {}
-## A sign post's pole hides inside POLE_HIDE_M of the lens (flat distance) and comes back past
-## POLE_SHOW_M, so it never fills the edge of the screen and never flickers on the line.
-const POLE_HIDE_M := 0.9
-const POLE_SHOW_M := 1.4
 ## Last fade value written, so _process() does not touch every mesh every frame when
 ## nothing has moved.
 var _subject_fade := -1.0
@@ -506,7 +502,7 @@ func _ready() -> void:
 	add_to_group(LENS_GROUP)
 
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
 	_spring_arm.spring_length = SPRING_DEFAULT
 	_apply_tuned_distance()
 	_spring_arm.collision_mask = probe_mask
@@ -566,6 +562,7 @@ func _process(delta: float) -> void:
 		add_zoom_delta(ZOOM_STEP)
 
 	_exclude_lens_passes()
+	_ease_lift(delta)
 	# Places the mount for THIS frame's look, not the last physics tick's (see LENS_RADIUS),
 	# and clamps it (see MOUNT_MIN_Z), BEFORE anything below reads it.
 	_resolve_arm()
@@ -648,11 +645,17 @@ func _apply_shake(delta: float) -> void:
 ## InputEventMouseMotion objects or a live viewport.
 func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 	if _frame_left > 0.0:
-		return
+		if not _glancing:
+			return
+		# (A hand on the view, and it is hers. A mouse only knocked is not one.)
+		_frame_hand += absf(delta_yaw) + absf(delta_pitch)
+		if _frame_hand < GLANCE_HAND:
+			return
+		_frame_left = 0.0
 	rotation.y -= delta_yaw
 	var pitch := -delta_pitch if invert_look else delta_pitch
 	_look_pitch = clampf(_look_pitch - rad_to_deg(pitch), PITCH_MIN_DEG, _pitch_max)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
 
 
 ## Look along world heading `yaw` (radians, -Z forward) at the default pitch, at once: for
@@ -662,13 +665,44 @@ func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 func reset_look(yaw: float) -> void:
 	global_rotation.y = yaw
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
 
 
 ## Ease the lens round to look at `point` for `seconds`, then hand it back (G1).
 func frame_point(point: Vector3, seconds: float) -> void:
 	_frame_point = point
 	_frame_left = seconds
+	_glancing = false
+
+
+## THE SAME, AND ONLY A NUDGE: for a joke she would have missed behind her. Slower, only as far as it takes, and the moment
+## she turns the view herself it is hers again for the rest of it.
+const GLANCE_HAND := 0.02
+const GLANCE_RATE := 3.4
+## So far off the middle of the picture it is seen well enough (radians).
+const GLANCE_IN := 0.3
+var _glancing := false
+var _frame_hand := 0.0
+var _glance_aside := 0.0
+
+
+## `aside`: that much round from straight at it (somebody has to look past a tree).
+func glance(point: Vector3, seconds: float, aside := 0.0) -> void:
+	frame_point(point, seconds)
+	_glancing = true
+	_frame_hand = 0.0
+	_glance_aside = aside
+
+
+## The thing she is being shown has moved.
+func glance_on(point: Vector3) -> void:
+	if _glancing and _frame_left > 0.0:
+		_frame_point = point
+
+
+## Where the lens would be if the view were turned to world heading `yaw`, as far out as it is now.
+func lens_at(yaw: float) -> Vector3:
+	return global_position + Basis(Vector3.UP, yaw) * (global_basis.orthonormalized().inverse() * (get_camera().global_position - global_position))
 
 
 func is_framing() -> bool:
@@ -689,7 +723,7 @@ func _ease_frame_and_limit(delta: float) -> void:
 		_pitch_max = move_toward(_pitch_max, _pitch_max_want, PITCH_EASE_DEG_PER_S * delta)
 		if _look_pitch > _pitch_max:
 			_look_pitch = _pitch_max
-			_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+			_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
 	if _frame_left <= 0.0:
 		return
 	_frame_left -= delta
@@ -697,13 +731,17 @@ func _ease_frame_and_limit(delta: float) -> void:
 	var flat_len := Vector2(to.x, to.z).length()
 	if flat_len < 0.2:
 		return
-	var k := 1.0 - exp(-FRAME_RATE * delta)
-	global_rotation.y = lerp_angle(global_rotation.y, atan2(-to.x, -to.z), k)
+	var k := 1.0 - exp(-(GLANCE_RATE if _glancing else FRAME_RATE) * delta)
+	var yaw := atan2(-to.x, -to.z)
+	if _glancing:
+		var off := angle_difference(global_rotation.y, yaw + _glance_aside)
+		yaw = global_rotation.y + signf(off) * maxf(0.0, absf(off) - (GLANCE_IN if _glance_aside == 0.0 else 0.0))
+	global_rotation.y = lerp_angle(global_rotation.y, yaw, k)
 	# The lens sits behind and above the pivot: aim a touch under the true angle so the
 	# point lands mid-frame rather than at the top edge.
 	var want := clampf(rad_to_deg(atan2(to.y, flat_len)) - 6.0, PITCH_MIN_DEG, _pitch_max)
 	_look_pitch = lerpf(_look_pitch, want, k)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch)
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
 
 
 ## Current look pitch in degrees, positive = looking up. Exposed for tests and for any
@@ -900,6 +938,72 @@ func _sweep_fraction(from: Vector3, motion: Vector3) -> float:
 	return 0.0
 
 
+## A WALL AT HER BACK LIFTS THE LENS (2026-12-25, the owner's "make sure the environment isn't annoying and in the way"):
+## the arm was pushed into her until she faded out of her own picture, one moment in fifteen of a walk through town.
+## Now, when there is less than LIFT_UNDER behind her, the view climbs until there is room and looks down on her; as
+## soon as the way she looks is clear again it comes back. Her own pitch is not touched, nor which way forward is.
+const LIFT_UNDER := 1.75
+const LIFT_ROOM := 2.1
+const LIFT_LOWEST_DEG := -74.0
+const LIFT_STEPS := 6
+var _lift := 0.0
+var _lift_want := 0.0
+
+
+## How far out the lens would get at this pitch.
+func _room_at(pitch: float) -> float:
+	var back := Basis(global_basis.orthonormalized()) * (Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Vector3.BACK)
+	return _spring_arm.spring_length * _sweep_fraction(_sweep_from(), back * _spring_arm.spring_length)
+
+
+## Where the arm is swept from: the pivot, or as near to it as a ball gets from the middle of her (see _resolve_arm).
+func _sweep_from() -> Vector3:
+	var pivot := _spring_arm.global_position
+	if _body_shape == null or not is_instance_valid(_body_shape):
+		return pivot
+	var centre := _body_shape.global_position
+	var reach := _sweep_fraction(centre, pivot - centre)
+	return pivot if reach >= 1.0 else centre + (pivot - centre) * reach
+
+
+func _ease_lift(delta: float) -> void:
+	if not is_inside_tree() or _look_pitch > 12.0 or is_framing():
+		_lift_want = 0.0
+	else:
+		var need := minf(LIFT_UNDER, _spring_arm.spring_length * 0.9)
+		var plain := _room_at(_look_pitch)
+		# Once up it stays up until there is clearly room, or it would bob along a row of posts.
+		if plain >= (need if _lift_want == 0.0 else minf(need + 0.5, _spring_arm.spring_length * 0.95)):
+			_lift_want = 0.0
+		else:
+			var most := maxf(0.0, _look_pitch - LIFT_LOWEST_DEG)
+			var best := plain + 0.25
+			var want := 0.0
+			for i in range(1, LIFT_STEPS + 1):
+				var up := most * i / LIFT_STEPS
+				var room := _room_at(_look_pitch - up)
+				if room > best:
+					best = room
+					want = up
+				if room >= LIFT_ROOM:
+					break
+			# Under a jetty or an awning there is no way up: out from under it, low and level.
+			if best < LIFT_UNDER:
+				for down: float in [10.0, 20.0]:
+					var room := _room_at(_look_pitch + down)
+					if room > best + 0.2:
+						best = room
+						want = -down
+			_lift_want = want
+	if is_equal_approx(_lift, _lift_want):
+		return
+	# Up quickly, before she is lost; down at leisure.
+	_lift = lerpf(_lift, _lift_want, 1.0 - exp(-(9.0 if absf(_lift_want) > absf(_lift) else 3.0) * delta))
+	if absf(_lift - _lift_want) < 0.05:
+		_lift = _lift_want
+	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+
+
 ## Where the arm leaves the mount for THIS frame's look: the lens ball swept from the pivot
 ## out along the arm's own +Z (the way SpringArm3D casts), stopping at the first contact.
 ## SpringArm3D does the same sweep, but only on physics ticks -- see LENS_RADIUS for why that
@@ -926,9 +1030,50 @@ func _resolve_arm() -> void:
 		if reach < 1.0:
 			var origin := centre + (pivot - centre) * reach
 			_mount.global_position = origin + arm * _sweep_fraction(origin, arm)
+			_look_through(pivot, arm)
 			return
 	_mount.position = Vector3(0.0, 0.0, length * _sweep_fraction(pivot, arm))
 	_clamp_mount_margin()
+	_look_through(pivot, arm)
+
+
+## STILL TOO NEAR, and only a stall, a post or an awning is in the way: the lens stands behind it, under the open sky, and
+## looks through (what is between it and her thins out in dots, _update_see_through). Never from inside a house.
+const THROUGH_UNDER := 1.45
+var _through := false
+
+
+func _look_through(pivot: Vector3, arm: Vector3) -> void:
+	var near := get_arm_distance()
+	if near >= (THROUGH_UNDER + 0.35 if _through else THROUGH_UNDER) or not ground_guard or not _lens_live():
+		_through = false
+		return
+	_through = false
+	var space := get_world_3d().direct_space_state
+	for share: float in [1.0, 0.8, 0.6]:
+		var at := pivot + arm * share
+		if arm.length() * share < 1.9:
+			return
+		_sweep_query.shape = _sweep_balls[0]
+		_sweep_query.motion = Vector3.ZERO
+		_sweep_query.transform = Transform3D(Basis(), at)
+		if not space.intersect_shape(_sweep_query, 1).is_empty():
+			continue
+		var up := PhysicsRayQueryParameters3D.create(at, at + Vector3.UP * 14.0, CollisionLayersScript.WORLD)
+		up.exclude = _sweep_query.exclude
+		up.hit_back_faces = true
+		if not space.intersect_ray(up).is_empty():
+			continue
+		# Not through the ground, and not past more than a stall's depth.
+		var back := PhysicsRayQueryParameters3D.create(at, pivot, CollisionLayersScript.WORLD)
+		back.exclude = _sweep_query.exclude
+		back.hit_back_faces = true
+		var hit := space.intersect_ray(back)
+		if not hit.is_empty() and ((hit.collider as CollisionObject3D).collision_layer & CollisionLayersScript.TERRAIN or (hit.position as Vector3).distance_to(pivot) > 1.9):
+			continue
+		_mount.global_position = at
+		_through = true
+		return
 
 
 ## The last guard: the lens never ends up less than LENS_RADIUS above the ground the terrain
@@ -1062,8 +1207,7 @@ func _update_near_fade() -> void:
 		var opacity := clampf((d - NEAR_FADE_CLOSE) / (NEAR_FADE_FAR - NEAR_FADE_CLOSE), 0.0, 1.0)
 		_fade_body(body, opacity)
 	# P9 item 67 ("signposts and Spike clip into the camera at the screen edge"): Spike is no
-	# pony-layer body, so he steps aside by group, in the same dither; a sign post's pole (a
-	# plain wooden cylinder) simply hides while the lens is at it.
+	# pony-layer body, so he steps aside by group, in the same dither.
 	for n: Node in get_tree().get_nodes_in_group(&"lens_fade"):
 		var who := n as Node3D
 		if who == null or not who.is_visible_in_tree():
@@ -1071,21 +1215,6 @@ func _update_near_fade() -> void:
 		seen[who] = true
 		var dd := lens.distance_to(who.global_position + Vector3.UP * 0.5)
 		_fade_body(who, clampf((dd - NEAR_FADE_CLOSE) / (NEAR_FADE_FAR - NEAR_FADE_CLOSE), 0.0, 1.0))
-	for n: Node in get_tree().get_nodes_in_group(&"lens_hide"):
-		var post := n as Node3D
-		if post == null:
-			continue
-		var flat := Vector2(lens.x - post.global_position.x, lens.z - post.global_position.z).length()
-		var hidden := bool(post.get_meta(&"lens_hidden", false))
-		if flat < POLE_HIDE_M and not hidden:
-			hidden = true
-		elif flat > POLE_SHOW_M and hidden:
-			hidden = false
-		if hidden != bool(post.get_meta(&"lens_hidden", false)):
-			post.set_meta(&"lens_hidden", hidden)
-			for g: Node in post.get_children():
-				if g is MeshInstance3D:
-					(g as MeshInstance3D).visible = not hidden
 	for body: Variant in _near_faded.keys():
 		if not seen.has(body):
 			if is_instance_valid(body):

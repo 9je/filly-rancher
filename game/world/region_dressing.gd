@@ -285,6 +285,8 @@ static func _reed_card_mesh() -> ArrayMesh:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = _reed_texture()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+	mat.alpha_antialiasing_edge = 0.3
 	mat.alpha_scissor_threshold = 0.5
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = 0.95

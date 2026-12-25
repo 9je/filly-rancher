@@ -144,6 +144,7 @@ func _end_bolt(b: Dictionary, bounced: bool) -> void:
 	tw.tween_property(spark, "scale", Vector3.ONE * 0.05, 0.7)
 	tw.chain().tween_callback(spark.queue_free)
 	_flash = 1.0
+	HornGlow.flare(pony)
 	sound(&"sparkle", spark.global_position)
 
 
@@ -154,6 +155,8 @@ func demo(delta: float, s: float) -> void:
 	if bolts.is_empty() and s < 1.0:
 		_launch(0.9)
 	bubble.visible = s > 1.7
+	if s > 1.4:
+		HornGlow.keep(pony, self)
 	if s < 3.2:
 		bubble.global_position = home + Vector3(0, 0.9, 0)
 		bubble.scale = Vector3.ONE * lerpf(0.2, 1.7, clampf((s - 1.7) / 0.35, 0.0, 1.0))
@@ -181,6 +184,7 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	bubble.visible = true
+	HornGlow.keep(pony, self)
 	bubble.scale = Vector3.ONE * BUBBLE * (1.0 + _flash * 0.18)
 	bubble.global_position = player.global_position + Vector3(0, 0.9, 0)
 	next_t -= delta
