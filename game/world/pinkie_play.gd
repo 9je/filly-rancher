@@ -18,6 +18,8 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const SOUNDS: Array[String] = ["romp", "clock", "boing", "honk", "thump", "crash", "bonk", "clang", "gulp", "pins", "cart", "cannon", "whee", "giggle",
 	"ooh", "whistle", "tick", "eep", "inflate", "hush", "fun", "acres", "aww", "drip", "dry", "low", "tie", "pops", "whee_all", "pop"]
+const PROPS: Array[String] = ["pk_tent", "pk_stall", "apple_cart", "party_cannon", "apple", "imp_bit_plank", "confetti", "pk_room", "pk_wall", "pk_tin", "pk_brush",
+	"pk_bench", "pk_rail", "pk_tag", "note"]
 const SND := "res://assets/audio/scenes/pinkies/"
 
 enum { NONE, ROUND, WATCH }
@@ -27,17 +29,17 @@ const MANY := 24
 # --- the green
 const TENT := Vector2(-85.6, -22.4)
 const MOUTH := Vector2(-81.9, -22.4)
-const FIELD := Rect2(-80.6, -27.0, 21.0, 13.0)
+const FIELD := Rect2(-80.6, -27.0, 20.6, 10.4)
 const TOWER := Vector2(-72.5, -26.0)
 const TOWER_R := 2.3
 ## Where the stalls stand, and their cloth.
-const STALLS: Array[Array] = [[Vector2(-77.6, -17.2), "8fd3b0"], [Vector2(-71.2, -21.2), "ff8a7a"], [Vector2(-66.6, -25.4), "ffc94d"], [Vector2(-64.6, -17.4), "7fc4f0"]]
+const STALLS: Array[Array] = [[Vector2(-77.6, -17.2), "8fd3b0"], [Vector2(-71.2, -21.2), "ff8a7a"], [Vector2(-66.6, -25.4), "ffc94d"], [Vector2(-65.6, -18.4), "7fc4f0"]]
 const SPEED := 7.6
 const PUSH := 9.0
 const G := 15.0
 const REACH := 1.35
 ## So much bouncing (Pinkies times seconds) and a stall goes over; so many find room on one.
-const STURDY := 34.0
+const STURDY := 27.0
 const ROOM := 5
 const ROOF := 2.45
 ## The cart comes, the pile starts, the cannon is found, everypony goes home (seconds).
@@ -48,7 +50,7 @@ const TIRED := 62.0
 const LAST := 92.0
 ## With so few left outside, so many come out again.
 const SNEEZE: Array[Array] = [[13, 5], [6, 4]]
-const CANNON := Vector2(-68.5, -14.6)
+const CANNON := Vector2(-71.4, -16.6)
 const HONK := 9.5
 # --- the tent, inside
 const ROOM_AT := Vector3(-600, 330, -600)
@@ -105,6 +107,7 @@ var _ride := -1.0
 var _shot := 0.0
 var _gulp := 0.0
 var _full := 0.0
+var _under: Decal
 var _sneezes := 0
 var _cam := Vector3.ZERO
 var _was := Transform3D.IDENTITY
@@ -113,6 +116,8 @@ var _told := -1
 var _streams := {}
 var _voices := 0
 var _asked := false
+## What the worker read: sounds, props, the herd's picture.
+var _kept := {}
 ## The worker is at it: nothing to be done this turn.
 var waits := false
 
@@ -218,7 +223,7 @@ func ready_green() -> bool:
 		return false
 	if not _smash.has_meta(&"kinds"):
 		_smash.set_meta(&"kinds", true)
-		_smash.kind(&"fruit", &"cherry_bit" if ResourceLoader.exists(GameProps.DIR + "cherry_bit.glb") else &"apple", Color(0.95, 0.45, 0.35), 48)
+		_smash.kind(&"fruit", &"apple", Color(0.95, 0.45, 0.35), 48)
 		_smash.kind(&"plank", &"imp_bit_plank", Color(0.85, 0.62, 0.38), 36)
 		_smash.kind(&"paper", &"confetti", Color(1.0, 0.6, 0.8), 40)
 		return false
@@ -229,20 +234,29 @@ func ready_green() -> bool:
 func _hear() -> bool:
 	if not _asked:
 		_asked = true
-		for id in SOUNDS:
-			ReaderScript.ask(_path(id))
+		for path in _wanted():
+			ReaderScript.ask(path)
 		return false
-	for id in SOUNDS:
-		if _streams.has(id):
+	for path in _wanted():
+		if _kept.has(path):
 			continue
-		match ReaderScript.status(_path(id)):
+		match ReaderScript.status(path):
 			ResourceLoader.THREAD_LOAD_LOADED:
-				_streams[id] = ReaderScript.take(_path(id))
+				_kept[path] = ReaderScript.take(path)
 			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return false
 			_:
-				_streams[id] = null
+				_kept[path] = null
 	return true
+
+
+static func _wanted() -> Array[String]:
+	var out: Array[String] = ["res://assets/textures/herd.png"]
+	for id in SOUNDS:
+		out.append(_path(id))
+	for id in PROPS:
+		out.append(GameProps.DIR + id + ".glb")
+	return out
 
 
 static func _path(id: String) -> String:
@@ -287,11 +301,15 @@ func strike() -> void:
 	_beam = null
 	_mark = null
 	_fly = null
+	_under = null
 	rig = null
 	aim = null
 	_all.clear()
 	_stalls.clear()
 	_pile.clear()
+	_streams.clear()
+	_kept.clear()
+	_asked = false
 
 
 func quit_part() -> void:
@@ -377,6 +395,20 @@ func _process(delta: float) -> void:
 
 ## How many there are to be seen while you come over the grass (pinkie_day.gd): more all the time.
 var shown := 0
+## Nopony nearer than this to that.
+var keep := Vector2.ZERO
+var keep_r := 0.0
+
+
+func clear_round(at: Vector2, r: float) -> void:
+	keep = at
+	keep_r = r
+	for c in _all:
+		if c.p.distance_to(at) < r:
+			c.p = _out_of(c.p, at, r + randf())
+			c.goal = _somewhere()
+
+
 ## All of them stand and look at this.
 var stare := Vector3.INF
 
@@ -396,6 +428,12 @@ func _bounce_about(delta: float) -> void:
 			c.h = maxf(0.0, c.h - 7.0 * delta)
 			c.yaw = lerp_angle(c.yaw, atan2(c.p.x - stare.x, c.p.y - stare.z), 1.0 - exp(-12.0 * delta))
 		else:
+			# (Not over your head, and not through you.)
+			if player.visible or keep_r > 0.0:
+				var from := keep if keep_r > 0.0 else Vector2(player.global_position.x, player.global_position.z)
+				var d := c.p - from
+				if d.length() < maxf(keep_r, 3.4):
+					c.p += (d.normalized() if d.length() > 0.1 else Vector2.LEFT) * delta * 6.0
 			_hop(c, delta, 2.4)
 	draw_green(shown)
 
@@ -467,6 +505,11 @@ func _somewhere() -> Vector2:
 func start_round() -> void:
 	over = false
 	mode = ROUND
+	keep_r = 0.0
+	if _under == null:
+		_under = GroundCue.make(Color(1.0, 0.95, 0.75), 1.25, 1.6)
+		_set.add_child(_under)
+	_under.visible = true
 	stare = Vector3.INF
 	_t = 0.0
 	left = MANY
@@ -478,6 +521,7 @@ func start_round() -> void:
 	_sneezes = 0
 	_shot = CANNON_AT
 	_told = -1
+	player.visible = true
 	_hold(true)
 	_p = Vector2(-62.0, -21.2)
 	_v = Vector2.ZERO
@@ -542,6 +586,7 @@ func _round(delta: float) -> void:
 	if left <= 0 and _full <= 0.0 or _t > LAST:
 		took = _t
 		over = true
+		_under.visible = false
 		set_process(false)
 
 
@@ -592,6 +637,7 @@ func _you_run(delta: float) -> void:
 		_face = _face.slerp(_v.normalized(), 1.0 - exp(-14.0 * delta)) if _face.dot(_v.normalized()) > -0.98 else _v.normalized()
 	clip(&"struggle" if _down > 0.25 else (&"jump" if _up > 0.05 else (&"gallop" if _v.length() > 4.0 else (&"trot" if _v.length() > 0.8 else &"idle"))))
 	you(g(_p), _face, _up)
+	_under.global_position = g(_p)
 
 
 static func _out_of(p: Vector2, q: Vector2, r: float) -> Vector2:
@@ -666,7 +712,7 @@ func _on_stall(c: Copy, delta: float) -> void:
 	if c.h < ROOF and c.vh < 0.0:
 		c.h = ROOF
 		c.vh = randf_range(4.4, 6.0)
-		s.load += 0.5 * 34.0 / STURDY
+		s.load += 0.6
 		s.dip = 1.0
 		if randf() < 0.4:
 			_snd("boing", g(c.p, ROOF), -13.0, randf_range(1.0, 1.35))
@@ -750,10 +796,11 @@ func _hit(c: Copy, way: Vector2, hard: float) -> void:
 func _toward_tent(from: Vector2, way: Vector2) -> Vector2:
 	var to := (MOUTH + Vector2(-1.0, 0) - from).normalized()
 	var off := absf(way.angle_to(to))
-	var most := deg_to_rad(62.0)
+	var late := clampf(_t / 45.0, 0.0, 1.0)
+	var most := deg_to_rad(62.0 + 38.0 * late)
 	if off > most:
 		return way
-	return way.slerp(to, 0.72 * (1.0 - off / most * 0.45)).normalized()
+	return way.slerp(to, (0.72 + 0.26 * late) * (1.0 - off / most * 0.45 * (1.0 - late))).normalized()
 
 
 func _launch(c: Copy, v: Vector2, up: float) -> void:
@@ -810,7 +857,7 @@ func _flies(i: int, delta: float) -> void:
 			c.goal = _somewhere()
 			return
 		c.vh = 4.4 - 1.2 * c.hops
-		c.v *= 0.74
+		c.v *= 0.80
 
 
 func _goes_in(i: int) -> void:
@@ -892,7 +939,7 @@ func _carts(delta: float) -> void:
 	if _t > CART_AT and _ride < 0.0:
 		_ride = 0.0
 		_cart.visible = true
-		_snd("cart", g(Vector2(-60, -15), 1.0), 2.0)
+		_snd("cart", g(Vector2(-58, -18), 1.0), 2.0)
 		var n := 0
 		for c in _all:
 			if c.is_ == HOP and n < 3 and c.p.distance_to(_p) > 3.0:
@@ -902,7 +949,7 @@ func _carts(delta: float) -> void:
 				n += 1
 	if _ride >= 0.0 and _ride < 1.0:
 		_ride += delta / 3.4
-		var a := Vector2(-58.5, -14.6)
+		var a := Vector2(-57.5, -18.4)
 		var b := Vector2(-79.4, -24.6)
 		var at := a.lerp(b, _ride)
 		var way := (b - a).normalized()
@@ -955,13 +1002,14 @@ func _carts(delta: float) -> void:
 
 func _look_down(delta: float) -> void:
 	var at := g(_p)
-	var ahead := Vector2(clampf(_p.x, FIELD.position.x + 4.0, FIELD.end.x), lerpf(_p.y, MOUTH.y, 0.35))
+	# (Between the houses: further to the south there is a roof in the way.)
+	var ahead := Vector2(clampf(_p.x, FIELD.position.x + 4.0, FIELD.end.x), clampf(lerpf(_p.y, MOUTH.y, 0.35), -25.0, -20.8))
 	var want := Vector3(minf(ahead.x + 12.4, -50.5), at.y + 10.2, ahead.y)
 	if _cam == Vector3.ZERO:
 		_cam = want
 	_cam = _cam.lerp(want, 1.0 - exp(-3.2 * delta))
 	rig.global_position = _cam
-	aim.global_position = Vector3(_cam.x - 16.4, at.y + 0.4, _cam.z)
+	aim.global_position = Vector3(_cam.x - 17.4, at.y + 0.4, _cam.z)
 
 
 # --- WATCH ------------------------------------------------------------------------------------------------------
@@ -1006,7 +1054,7 @@ func ready_room() -> bool:
 	if _beam == null:
 		_beam = SpotLight3D.new()
 		_beam.light_color = Color(1.0, 0.95, 0.8)
-		_beam.light_energy = 5.0
+		_beam.light_energy = 1.1
 		_beam.spot_range = 22.0
 		_beam.spot_angle = 5.4
 		_beam.spot_attenuation = 0.3
@@ -1019,7 +1067,7 @@ func ready_room() -> bool:
 		_mark.transparent = true
 		_mark.no_depth_test = true
 		_mark.modulate = Color(1.0, 0.86, 0.3)
-		_mark.pixel_size = 0.55 / float(GroundCue.SIZE)
+		_mark.pixel_size = 1.0 / float(GroundCue.SIZE)
 		room.add_child(_mark)
 		return false
 	return true
@@ -1169,7 +1217,7 @@ func _watch(delta: float) -> void:
 	# One at first, then two, then three at a time.
 	var most := 1 + int(gone >= 3) + int(gone >= 9) + int(gone >= 16)
 	if _next <= 0.0 and bad < most and n > 1:
-		_next = lerpf(1.5, 0.55, clampf(gone / 14.0, 0.0, 1.0))
+		_next = lerpf(2.1, 0.8, clampf(gone / 14.0, 0.0, 1.0))
 		_one_breaks(&"")
 	# Something goes by. Everypony looks. Nearly everypony stops.
 	if _all_look > 0.0:
@@ -1283,7 +1331,7 @@ func _aim_light(delta: float) -> void:
 			c = _all[_at]
 	var head := c.seat + Vector3(0, 1.55, -0.2)
 	_beam.look_at(_beam.global_position.lerp(ROOM_AT + head, 1.0), Vector3.UP)
-	_mark.position = head + Vector3(0, 1.05 + 0.06 * sin(_t * 6.0), 0)
+	_mark.position = head + Vector3(0, 0.95 + 0.06 * sin(_t * 6.0), 0)
 	_mark.visible = true
 	if (_hit_key(&"interact") or _hit_key(&"jump") or _hit_key(&"beam")) and _dim <= 0.0:
 		point()
@@ -1346,7 +1394,7 @@ func _pop(c: Copy, loud: bool) -> void:
 
 func stream(id: String) -> AudioStream:
 	if not _streams.has(id):
-		_streams[id] = load(_path(id)) if ResourceLoader.exists(_path(id)) else null
+		_streams[id] = _kept.get(_path(id))
 	return _streams.get(id)
 
 

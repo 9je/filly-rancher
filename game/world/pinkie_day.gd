@@ -9,7 +9,7 @@ extends Node3D
 ## CHOICE   You come out with a bunch of twenty-three on strings. A cart of Sunny Acres' has come by, by chance, with a rail
 ##          for them, and a tag on it for each. There is one tag too many. Tie them on (a very good price), or let go. And one
 ##          is under the hem of the tent; you can have seen nothing.
-## AFTER    The wall stands by Sunny Acres from then on. Sold: it is pink now, it never dries, and they are in it, bouncing,
+## AFTER    The tent is gone from the green. The wall still stands there. Sold: it is pink now, it never dries, and they are in it, bouncing,
 ##          and they stop and look out at you. Let go: it is only a wall, and one hangs over your chimney, grinning. The one you
 ##          did not see goes by your window every morning.
 ## If you sent Pinkie: they came all the same. Whoever is left says so once: that's not her, none of them is. The one who
@@ -38,7 +38,9 @@ const STALL := 20
 const EACH := 60
 ## The green, where it all is; and your own front window, seen from the lawn.
 const SPOT := Vector2(-72.0, -20.0)
-const WINDOW := Vector2(-70.9, -27.6)
+const WINDOW := Vector2(-75.9, -28.4)
+## Where somepony says something about it, the green behind her.
+const STAND := Vector2(-61.0, -21.4)
 const NEAR := 95.0
 const FAR := 120.0
 const MEET := 19.0
@@ -47,9 +49,9 @@ const CART := Vector2(-74.5, -8.6)
 const RAIL := Vector2(-74.6, -11.6)
 const LET_GO := Vector2(-66.4, -21.0)
 const OUT := Vector2(-79.0, -22.0)
-const PEEK := Vector2(-82.6, -17.9)
+const PEEK := Vector2(-81.3, -18.0)
 const REACH := 2.6
-const WALL := Vector2(-83.9, -6.4)
+const WALL := Vector2(-86.6, -22.4)
 const ROOF_AT := Vector3(-79.4, 16.0, -33.0)
 const HOSTS: Array[StringName] = [&"twilight", &"applejack", &"rarity", &"lyra", &"bonbon", &"carrottop", &"minuette"]
 const LAVENDER := ["a48fd6", "6f55b8"]
@@ -185,7 +187,13 @@ func tick(phase: int, day: int) -> void:
 			if not _open() or far > NEAR:
 				return
 			var c := Time.get_ticks_usec()
-			while not play.ready_green():
+			while true:
+				var c1 := Time.get_ticks_usec()
+				var ok := play.ready_green()
+				if Time.get_ticks_usec() - c1 > 4000:
+					print("PINKIES step %.1f ms: %d children" % [(Time.get_ticks_usec() - c1) / 1000.0, play._set.get_child_count()])
+				if ok:
+					break
 				if play.waits or Time.get_ticks_usec() - c > 2500:
 					return
 			_alone = sent_off()
@@ -360,7 +368,7 @@ func _begin() -> void:
 	shots.append(play.shot_watch())
 	shots.append_array(_dry())
 	shots.append_array(_outside())
-	await _film(shots, here(), 40.0, true)
+	await _film(shots, here(), 40.0)
 	play.quit_part()
 	_set_flag("pk_in")
 	_story().call("set_var", "pk_stalls", play.standing)
@@ -372,13 +380,14 @@ func _begin() -> void:
 ## The same picture of your own window three times.
 func _morning() -> Array:
 	var win := _g(WINDOW, 1.35)
-	var eye := win + Vector3(-1.5, 0.35, 6.4)
+	var eye := win + Vector3(-1.9, 0.3, 6.2)
 	var crowd_at := func(n: int, from: float) -> void:
 		play.stare = Vector3.INF
 		play.shown = 0
 		for i in n:
 			_by(win, i, from)
 	var h := here()
+	var lens := _g(Vector2(-58.4, -21.6), 2.5)
 	var shots: Array = [
 		{"from": eye, "look": win, "time": 2.6, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 			crowd_at.call(1, 0.7)},
@@ -387,12 +396,13 @@ func _morning() -> Array:
 		{"from": eye, "look": win, "time": 3.0, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 			crowd_at.call(9, 0.1)},
 		# All of them. They stop. They look at you.
-		{"from": h + Vector3(8.4, 4.4, 5.4), "to": h + Vector3(7.4, 3.0, 4.6), "look": h + Vector3(-2.0, 0.8, -1.0), "time": 4.4, "fov": 58.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
+		{"from": lens + Vector3(1.6, 1.5, 0), "to": lens, "look": h + Vector3(1.0, 0.9, -1.2), "time": 4.4, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				_clear_by()
 				play.about(PlayScript.MANY)
+				play.clear_round(Vector2(-58.6, -21.6), 4.6)
 				_later(2.0, func() -> void:
-					play.stare = h + Vector3(7.4, 3.0, 4.6)
+					play.stare = lens
 					play.hall("hush", -4.0))
 				_later(2.7, func() -> void:
 					Cinematic.shared(get_tree()).line("FUN?", HER, 1.3)
@@ -401,22 +411,23 @@ func _morning() -> Array:
 	if her != null:
 		shots.append({"time": 3.4, "fov": 38.0, "dof": "look", "sets": false, "from": h, "look": h, "setup": func() -> Dictionary:
 				her.visible = true
-				her.global_position = _g(SPOT + Vector2(5.6, 2.6))
-				her.face(her.global_position + Vector3(1.0, 0, 0.7))
+				her.global_position = _g(STAND)
+				her.face(her.global_position + Vector3(1.0, 0, -0.3))
 				her.clip(&"idle")
 				var f := her.face_point()
-				return {"from": f + Vector3(1.75, 0.12, 0.95), "to": f + Vector3(1.55, 0.1, 0.8), "look": f},
+				return {"from": f + Vector3(1.9, 0.12, -0.62), "to": f + Vector3(1.7, 0.1, -0.55), "look": f + Vector3(0, 0, -0.18)},
 			"call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				her.express(&"worried", 0.1)
 				say(her, "pool", "I only LOOKED in the pool!")})
 	elif host != null:
-		shots.append(_host_says(SPOT + Vector2(5.6, 2.6), Vector3(1.75, 0.12, 0.95), "none", "That's not her. None of them is.", &"sad", 3.6))
+		shots.append(_host_says(STAND, Vector3(1.9, 0.12, -0.62), "none", "That's not her. None of them is.", &"sad", 3.6))
 	var t := _g(PlayScript.MOUTH)
-	shots.append({"from": t + Vector3(9.4, 1.5, 3.2), "to": t + Vector3(7.4, 2.0, 2.0), "look": t + Vector3(-2.0, 3.3, 0), "time": 3.0, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
+	shots.append({"from": t + Vector3(6.6, 1.3, 2.4), "to": t + Vector3(5.6, 1.7, 1.8), "look": t + Vector3(-1.6, 2.9, 0), "time": 3.0, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 		"call": func() -> void:
 			Cinematic.shared(get_tree()).line("")
 			play.stare = Vector3.INF
+			play.clear_round(Vector2(-78.6, -21.4), 4.4)
 			if her != null:
 				her.visible = false
 			play.hall("acres", -9.0)})
@@ -447,7 +458,7 @@ func _by(win: Vector3, i: int, wait: float) -> void:
 		_passer.global_position = win
 	if i == 0:
 		_goers.clear()
-	_goers.append({"wait": wait + 0.23 * i, "z": 1.0 + 0.9 * (i % 3), "up": 0.0, "rung": 0})
+	_goers.append({"wait": wait + 0.23 * i, "z": 1.1 + 0.55 * (i % 3), "up": 0.0, "rung": 0})
 	if i > 0:
 		return
 	# One turn a frame for all of them, as long as the shot.
@@ -485,7 +496,7 @@ func _going_in() -> Array:
 	var c := paint_of()
 	var shots: Array = [
 		# From behind them all: two dozen pink heads, and a wall.
-		{"from": r + Vector3(1.0, 4.0, 6.5), "to": r + Vector3(0.4, 3.6, 5.6), "look": r + Vector3(0, 1.7, -4.4), "time": 3.4, "fov": 56.0, "sets": false, "as_framed": true, "with_you": true, "dof_amount": 0.0,
+		{"from": r + Vector3(0.7, 3.35, 3.75), "to": r + Vector3(0.3, 3.0, 3.1), "look": r + Vector3(0, 1.6, -4.4), "time": 3.4, "fov": 60.0, "sets": false, "as_framed": true, "with_you": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				play.quit_part()
 				player.visible = false
@@ -583,10 +594,12 @@ func _outside() -> Array:
 	var c := _g(CART)
 	var rail := _g(RAIL)
 	return [
-		{"from": c + Vector3(5.6, 1.5, -7.4), "to": c + Vector3(4.6, 1.7, -6.8), "look": c + Vector3(-0.4, 1.7, 0), "time": 3.4, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
+		{"from": c + Vector3(3.9, 1.5, -7.6), "to": c + Vector3(3.3, 1.7, -6.9), "look": c + Vector3(-0.4, 1.7, 0), "time": 3.4, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				_cart_comes()
+				if play._cannon != null:
+					play._cannon.visible = false
 				play.hall("acres", -7.0)},
 		{"time": 3.4, "fov": 38.0, "dof": "look", "sets": false, "from": c, "look": c, "setup": func() -> Dictionary:
 				var f := mayor.global_position + Vector3(0, 1.45, 0)
@@ -594,10 +607,11 @@ func _outside() -> Array:
 			"call": func() -> void:
 				var cin := Cinematic.shared(get_tree())
 				MayorIntroScript.wear(mayor, &"happy")
-				BarkScript.narrate(cin, &"mayor", "Extras! We are always glad of extras.")
-				cin.line("Extras! We are always glad of extras.", &"mayor")},
+				_later(0.25, func() -> void:
+					BarkScript.narrate(cin, &"mayor", "Extras! We are always glad of extras.")
+					cin.line("Extras! We are always glad of extras.", &"mayor"))},
 		# A tag for each. Then one more.
-		{"from": rail + Vector3(-1.9, 1.05, -1.5), "to": rail + Vector3(1.75, 1.0, -1.15), "look": rail + Vector3(-1.7, 0.88, 0), "look_to": rail + Vector3(1.62, 0.86, 0), "time": 5.0, "fov": 38.0, "sets": false,
+		{"from": rail + Vector3(-1.5, 1.0, -1.15), "to": rail + Vector3(1.38, 0.97, -0.8), "look": rail + Vector3(-1.4, 0.93, 0), "look_to": rail + Vector3(1.4, 0.93, 0), "time": 5.4, "fov": 38.0, "sets": false,
 			"as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				_later(3.6, func() -> void: play.hall("low", -9.0))},
@@ -645,11 +659,20 @@ func _cart_comes() -> void:
 	for i in 24:
 		var tag := GameProps.make(&"pk_tag")
 		_rail.add_child(tag)
+		var no := Label3D.new()
+		no.text = str(i + 1)
+		no.font_size = 48
+		no.pixel_size = 0.0021
+		no.modulate = Color(0.45, 0.22, 0.12, 0.55 if i == 23 and _alone else 1.0)
+		no.outline_size = 0
+		tag.add_child(no)
+		no.position = Vector3(0, -0.3, 0.032)
 		# (Hers is not as new as the rest.)
 		var last := i == 23
 		GameProps.tint(tag, (Color("e3cdd6") if _alone else Color("ffd3e4")) if last else Color("fff4e0"))
-		tag.position = Vector3(1.45 - 0.128 * i - (0.16 if last else 0.0), 1.12, -0.03)
-		tag.rotation = Vector3(0, PI + 0.2 * sin(i * 2.1), 0.1 * sin(i * 1.7))
+		tag.position = Vector3(1.5 - 0.122 * i - (0.13 if last else 0.0), 1.12, 0.04 + 0.015 * (i % 2))
+		tag.rotation = Vector3(0, 0.2 * sin(i * 2.1), 0.1 * sin(i * 1.7))
+		tag.scale = Vector3.ONE * 0.64
 	mayor = MayorIntroScript.make_mayor(_root, _g(CART + Vector2(2.9, -2.4)), null)
 	mayor.set_physics_process(false)
 	mayor.set_meta(&"in_scene", true)
@@ -675,7 +698,7 @@ func _hold_them() -> void:
 		host = null
 	if her != null:
 		her.visible = true
-		her.global_position = _g(OUT + Vector2(1.5, 3.1))
+		her.global_position = _g(OUT + Vector2(2.2, -2.6))
 		her.face(player.global_position)
 		her.clip(&"idle")
 		her.express(&"happy")
@@ -688,7 +711,7 @@ func _hold_them() -> void:
 	for i in 23:
 		var a := i * 2.39996
 		var r := 0.62 * sqrt(float(i))
-		_bunch.append(Vector3(cos(a) * r, 3.7 + 1.5 * cos(r * 0.62) + 0.35 * sin(i * 3.1), sin(a) * r))
+		_bunch.append(Vector3(cos(a) * r, 3.1 + 1.3 * cos(r * 0.62) + 0.35 * sin(i * 3.1), sin(a) * r))
 	_strings = MeshInstance3D.new()
 	_string_mesh = ImmediateMesh.new()
 	_strings.mesh = _string_mesh
@@ -819,7 +842,7 @@ func _sell() -> void:
 				play.snd("tie", rail + Vector3(0, 1, 0), 0.0)
 				Cinematic.shared(get_tree()).line("")},
 		# Off they go, and not one of them minds. All of them look back.
-		{"from": c + Vector3(6.4, 1.5, -5.2), "to": c + Vector3(6.4, 1.9, -5.2), "look": c + Vector3(-1.0, 3.4, 0.0), "look_to": c + Vector3(-9.0, 3.4, 6.0), "time": 5.0, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
+		{"from": c + Vector3(4.4, 1.5, -5.8), "to": c + Vector3(4.4, 1.9, -5.8), "look": c + Vector3(-1.0, 3.4, 0.0), "look_to": c + Vector3(-9.0, 3.4, 6.0), "time": 5.0, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				if is_instance_valid(mayor):
 					mayor.visible = false
@@ -935,7 +958,7 @@ func _rise(at: Vector3, secs: float, popped: Dictionary) -> void:
 func _after(far: float) -> void:
 	var by_wall := _flat(WALL)
 	if state == CLOSED:
-		if minf(far, by_wall) < NEAR and _phase != WorldStateScript.Phase.NIGHT and Crowd.ready_up(self):
+		if minf(far, by_wall) < NEAR and _phase != WorldStateScript.Phase.NIGHT and Crowd.ready_up(self) and play._hear():
 			_lay_after()
 	elif state == HOME:
 		if minf(far, by_wall) > FAR:
@@ -958,7 +981,7 @@ func _lay_after() -> void:
 	_solid(WALL, Vector3(0.6, 3.3, 5.7))
 	_wall_mat = PlayScript.sheet(w)
 	_wall_mat.set_shader_parameter(&"paint", Color("f58ab8") if sold else Color(str(c[0])))
-	_wall_mat.set_shader_parameter(&"wet", 0.62 if sold else 0.0)
+	_wall_mat.set_shader_parameter(&"wet", 0.0)
 	for i in 3 if sold else 1:
 		var tin := _put(&"pk_tin", _g(WALL + Vector2(0.9 + 0.1 * i, 1.6 + 0.5 * i)), PI * 0.5 + 0.3 * (i - 1), 1.1)
 		GameProps.tint(tin.get_node(^"Paint"), Color("f58ab8") if sold else Color(str(c[0])))
@@ -989,7 +1012,7 @@ func _live(delta: float) -> void:
 	if _wall_mat == null or not _flag("pk_sold"):
 		return
 	var near := _flat(WALL)
-	if near > 22.0:
+	if near > 26.0:
 		if _in_wall > 0.0:
 			_in_wall = 0.0
 			_wall_mat.set_shader_parameter(&"many", 0)
