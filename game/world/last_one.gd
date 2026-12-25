@@ -437,14 +437,17 @@ func _after_you() -> void:
 					MayorIntroScript.wear(mayor, &"happy")
 					_face(mayor, at.call(-1.4, 0, 4.4)))
 				say.call(2.0, "I have never seen the back.")},
-		{"from": at.call(1.0, 1.4, 9.6), "to": at.call(0.8, 1.4, 8.4), "look": at.call(0.0, 1.6, 0.0), "time": 6.4, "fov": 42.0, "with_you": true, "as_framed": true,
+		{"from": at.call(1.0, 1.4, 9.6), "to": at.call(0.8, 1.4, 8.4), "look": at.call(0.0, 1.6, 0.0), "time": 6.4, "fov": 42.0, "with_you": true, "as_framed": true, "sets": false,
 			"call": func() -> void:
 				player.visible = true
 				mayor.global_position = at.call(0.5, 0.0, 2.4)
 				_face(mayor, d.origin - d.basis.z)
-				var tw := mayor.create_tween()
-				tw.tween_property(mayor, "global_position", d.origin - d.basis.z * 1.3, 2.2).set_delay(0.4)
-				tw.tween_callback(func() -> void: mayor.visible = false)
+				# (Nothing pushes her about, and "sets" would take her for something in the way.)
+				mayor.set_physics_process(false)
+				mayor.call("_play", &"walk")
+				var tw := Cinematic.cue(self)
+				tw.tween_property(mayor, "global_position", d.origin - d.basis.z * 1.3, 2.6)
+				tw.tween_callback(mayor.hide)
 				# And the door.
 				_later(3.3, func() -> void:
 					fs.call("_shine", false)
@@ -453,12 +456,12 @@ func _after_you() -> void:
 					SceneSound.play(ranch, &"boulder_plonk", 0.0, 0.8)
 					cin.kick(0.14))},
 		# Whoever smokes up there is beige.
-		{"from": at.call(7.0, 2.2, 19.0), "to": at.call(7.4, 2.4, 20.5), "look": d * Vector3(0, 8.0, 0), "look_to": d * Vector3(0, 11.0, -3.0), "time": 4.6, "fov": 60.0, "as_framed": true,
+		{"from": at.call(7.0, 2.2, 19.0), "to": at.call(7.4, 2.4, 20.5), "look": d * Vector3(0, 8.0, 0), "look_to": d * Vector3(0, 11.0, -3.0), "time": 4.6, "fov": 60.0, "as_framed": true, "sets": false,
 			"call": func() -> void:
 				for i in 14:
 					_later(0.3 + 0.22 * i, _beige.bind(d * Vector3(1.6, 14.5, -5.0), i))},
 		# There is a place free by the door, under the sun.
-		{"from": at.call(0.2, 0.7, 7.4), "to": at.call(0.1, 0.6, 6.4), "look": at.call(0.0, 1.6, 2.6), "look_to": at.call(0.0, 3.1, 1.2), "time": 6.0, "fov": 56.0, "as_framed": true, "with_you": true,
+		{"from": at.call(0.2, 0.7, 7.4), "to": at.call(0.1, 0.6, 6.4), "look": at.call(0.0, 1.6, 2.6), "look_to": at.call(0.0, 3.1, 1.2), "time": 6.0, "fov": 56.0, "as_framed": true, "sets": false, "with_you": true,
 			"call": func() -> void:
 				var w: Vector3 = at.call(0.0, 0.05, 2.6)
 				ranch.call("_place_player", w, atan2(-d.basis.z.x, -d.basis.z.z))

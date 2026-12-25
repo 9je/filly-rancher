@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE TWO ENDS, one after another, each in a ranch of its own (docs/ENDING.md).
-##   -- --stages=fall,reload,more,after [--films] (else skipped) [--skip=secs] (each film is left after so long)
+##   -- --stages=fall,reload,again,more,after [--films] (else skipped) [--skip=secs] (each film is left after so long)
 ##      [--strangers] (nopony was ever sent)   ENDING_DONE bad=<n>
 var bad := 0
 var ranch: Node
@@ -152,15 +152,43 @@ func _more() -> void:
 	_ok(int(l.get("state")) == 6, "the end, evil")
 
 
-func _after() -> void:
+## Saved with her door open, and come back to: still open, and both ways to end it.
+func _again() -> void:
 	var l := await _steward()
+	await _opens(l)
+	ranch.call("save_game")
+	reload_current_scene()
+	await _frames(10)
+	ranch = null
+	while ranch == null or not bool(ranch.get("boot_done")):
+		await process_frame
+		ranch = current_scene
+	player = ranch.get("player")
+	await _frames(240)
+	l = ranch.call("last_one")
+	await _opens(l)
+	await _frames(30)
+	_ok(player.visible and not Cinematic.is_playing(), "again: yours")
+	await _her_place(l)
+
+
+func _opens(l: Node3D) -> void:
 	var t := 0.0
 	while int(l.get("state")) != 4 and t < 12.0:
 		if Cinematic.is_playing():
 			Cinematic.shared(self).skip()
 		await physics_frame
 		t += 1.0 / 60.0
-	_ok(int(l.get("state")) == 4, "the door is open (free %s, state %s, day %s)" % [ranch.call("scene_free"), l.get("state"), ranch.get("_world").call("cycle_index")])
+	_ok(int(l.get("state")) == 4, "the door is open (state %s, day %s)" % [l.get("state"), ranch.get("_world").call("cycle_index")])
+
+
+func _after() -> void:
+	var l := await _steward()
+	await _opens(l)
+	await _her_place(l)
+
+
+func _her_place(l: Node3D) -> void:
 	var m := l.get("mayor") as Node3D
 	if m == null:
 		return
