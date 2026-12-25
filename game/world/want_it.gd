@@ -180,6 +180,7 @@ func tick(phase: int, day: int) -> void:
 
 func _lay() -> void:
 	state = WAIT
+	PlayScript.fair(ranch, _day)
 	_t = 0.0
 	_new_root()
 	play.small = _left(FILLIES)

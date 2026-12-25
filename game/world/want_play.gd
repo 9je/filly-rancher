@@ -360,6 +360,13 @@ func _make_signs() -> void:
 	_set.add_child(_beam)
 
 
+## It is fair weather for this: the pegasi see to it. (Not over a sky YOU made in Cloudsdale.)
+static func fair(ranch_: Node, day: int) -> void:
+	var w: Object = ranch_.get("_world")
+	if w != null and int(w.get("_ordered_cycle")) != day:
+		w.call("order", [day, 0, false])
+
+
 func strike() -> void:
 	quit_part()
 	if is_instance_valid(doll) and doll.get_parent() != _set:

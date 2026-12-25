@@ -22,6 +22,7 @@ const PlayScript := preload("res://world/want_play.gd")
 const SND := "res://assets/audio/scenes/"
 const SOUNDS := {"saw": "zero/saw.ogg", "creak": "zero/creak.wav", "splat": "zero/splat.wav", "launch": "zero/launch.wav", "sun": "zero/sun.wav",
 	"inside": "zero/inside.wav", "plaster": "zero/plaster.wav", "dizzy": "zero/dizzy.wav", "thump": "pinkies/thump.wav"}
+const PROPS: Array[String] = ["ab_tower", "ab_saw", "ab_hole", "ab_plaster", "imp_bit_chunk"]
 const FALLER := &"applejack"
 const FLYER := &"rainbowdash"
 const FIRST_DAY := 6
@@ -180,7 +181,20 @@ func _hear() -> bool:
 		_asked = true
 		for id: String in SOUNDS:
 			ReaderScript.ask(SND + SOUNDS[id])
+		for id in PROPS:
+			ReaderScript.ask(GameProps.DIR + id + ".glb")
 		return false
+	for id in PROPS:
+		var path := GameProps.DIR + id + ".glb"
+		if _kept.has(path):
+			continue
+		match ReaderScript.status(path):
+			ResourceLoader.THREAD_LOAD_LOADED:
+				_kept[path] = ReaderScript.take(path)
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+			_:
+				_kept[path] = null
 	for id: String in SOUNDS:
 		if _kept.has(id):
 			continue
@@ -204,6 +218,7 @@ func _put(id: StringName, at: Vector3, yaw := 0.0) -> Node3D:
 
 func _lay() -> void:
 	state = WAIT
+	PlayScript.fair(ranch, _day)
 	_root = Node3D.new()
 	_root.name = "Set"
 	add_child(_root)
@@ -578,7 +593,7 @@ func _land() -> void:
 	var off := absf(target - (saw - ARM))
 	if off < reach():
 		hits += 1
-		_row = 0
+		_row = _row / 2
 		aj.global_position = _x_at() - Vector3(0, 0.9, 0)
 		_tilt_v = 9.0
 		_smash.dust(_x_at(), 0.7)
@@ -796,7 +811,7 @@ func _up_and_down() -> Array:
 				dash.visible = true
 				dash.rotation = Vector3.ZERO
 				dash.global_position = _g(Vector2(-79.6, 0.6))
-				dash.clip(&"sit", 0.0)
+				dash.clip(&"idle", 0.0)
 				dash.face(dash.global_position + Vector3(2.0, 0, 1.0))
 				var f := dash.face_point()
 				return {"from": f + Vector3(1.9, -0.05, 0.95), "to": f + Vector3(1.7, -0.05, 0.85), "look": f + Vector3(0, 0.05, 0)},
@@ -836,7 +851,7 @@ func _hit(at: Vector3, eye: Vector3) -> void:
 		var tw := sun.create_tween()
 		tw.tween_method(func(k: float) -> void: sun.rotation.z = was + 0.16 * sin(k * 26.0) * (1.0 - k), 0.0, 1.0, 1.6)
 	# In to the shoulders; then she comes out of it.
-	dash.global_transform = Transform3D(Basis.looking_at(Vector3(-1, 0, 0), Vector3.UP), eye + Vector3(1.25, -1.45, 0))
+	dash.global_transform = Transform3D(Basis.looking_at(Vector3(-1, 0, 0), Vector3.UP), eye + Vector3(0.52, -1.42, 0))
 	_later(1.9, func() -> void:
 		var from := dash.global_position
 		dash.create_tween().tween_method(func(k: float) -> void:
@@ -884,7 +899,7 @@ func _looks_out(eye: Vector3) -> void:
 	_looker.global_position = eye + Vector3(0.075, 0, 0)
 	_looker.rotation.y = PI * 0.5
 	var parts: Array[Node3D] = []
-	for row: Array in [[0.17, Color("f3ead6"), 0.0], [0.092, Color("7d8f86"), 0.004], [0.045, Color("14101a"), 0.008]]:
+	for row: Array in [[0.19, Color("f3ead6"), 0.0], [0.105, Color("7d8f86"), 0.004], [0.055, Color("14101a"), 0.008], [0.022, Color("ffffff"), 0.012]]:
 		var m := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = row[0]
@@ -907,6 +922,7 @@ func _looks_out(eye: Vector3) -> void:
 	var look := func(x: float, y: float) -> void:
 		parts[1].position = Vector3(x, y, 0.004)
 		parts[2].position = Vector3(x * 1.1, y * 1.1, 0.008)
+		parts[3].position = Vector3(x * 1.1 + 0.03, y * 1.1 + 0.035, 0.012)
 	tw.tween_interval(1.3)
 	tw.tween_callback(func() -> void:
 		_looker.visible = true
