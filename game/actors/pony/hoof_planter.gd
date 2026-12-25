@@ -173,7 +173,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		sk.set_bone_pose_position(_pelvis, pp + down)
 	for i in _legs.size():
 		# (On the flat, which is most of the time, the clip's own leg is the right one.)
-		if absf(_offsets[i] - _body_drop) < 0.0005 and absf(_body_drop) < 0.0005:
+		if absf(_offsets[i] - _body_drop) < 0.002 and absf(_body_drop) < 0.002:
 			continue
 		var ids: Array = _legs[i]
 		_place(sk, ids, inv * _clip_hoof(sk, ids, xf, i))
