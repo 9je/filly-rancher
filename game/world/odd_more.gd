@@ -426,7 +426,7 @@ func _shout(hold: Node3D) -> void:
 	_say_as_her(says[0], 1.4)
 	var there := Node3D.new()
 	hold.add_child(there)
-	there.position = Vector3(0, 1.4, -4.5)
+	there.position = Vector3(0, 0.3, -4.5)
 	var tw := there.create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_callback(func() -> void: odd.call("_say", there, says[1], 2.4))
