@@ -6750,6 +6750,11 @@ func _canon_drip() -> void:
 			await get_tree().create_timer(CANON_DRIP).timeout
 		if not is_inside_tree():
 			break
+		# (While it waited, another's turn may have come: hers is not the body put together, and on the spot that was 140 ms.)
+		if _canon_next != null and _canon_model_due() != _canon_next_model and DisplayServer.get_name() != "headless":
+			PonyVisuals.cancel_order(_canon_next, _canon_next_model)
+			await get_tree().create_timer(CANON_DRIP).timeout
+			continue
 		var placed := _place_canon_ponies(1)
 		if _canon_next != null:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
@@ -6764,6 +6769,15 @@ var _canon_next: PonyData = null
 var _canon_next_model := ""
 
 
+func _canon_model_due() -> String:
+	if hunt == null or hunt.canon == null or spawner == null:
+		return ""
+	var owned := {}
+	for id: Variant in _owned_named_ids():
+		owned[StringName(id)] = true
+	return String(hunt.canon.call("next_model", spawner, owned))
+
+
 func _canon_body_ready() -> void:
 	_canon_next = null
 	if hunt == null or hunt.canon == null or spawner == null:
@@ -6771,7 +6785,7 @@ func _canon_body_ready() -> void:
 	var owned := {}
 	for id: Variant in _owned_named_ids():
 		owned[StringName(id)] = true
-	var path := String(hunt.canon.call("next_model", spawner, owned))
+	var path := _canon_model_due()
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return
 	# The same first one that next_model() answered for.
