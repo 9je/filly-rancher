@@ -16,6 +16,7 @@ var held := {}
 
 func _initialize() -> void:
 	_run.call_deferred()
+	process_frame.connect(_tally)
 
 
 func arg(key: String) -> bool:
@@ -24,6 +25,32 @@ func arg(key: String) -> bool:
 
 func bad(what: String) -> void:
 	print("BAD ", what)
+
+
+# --cost: every 5 s, what a frame takes to draw (graphics card, processor) and to run, in ms.
+var _cost := {"gpu": [], "cpu": [], "run": []}
+var _cost_t := 0.0
+
+
+func _tally() -> void:
+	if not arg("cost"):
+		return
+	var rid := root.get_viewport_rid()
+	if _cost_t == 0.0:
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+	_cost.gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+	_cost.cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu())
+	_cost.run.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	_cost_t += root.get_process_delta_time()
+	if _cost.gpu.size() < 300:
+		return
+	var line := "COST %5.0f s part %s" % [Time.get_ticks_msec() / 1000.0, job.get("part") if job != null and is_instance_valid(job) else "-"]
+	for k: String in ["gpu", "cpu", "run"]:
+		var a: Array = _cost[k]
+		a.sort()
+		line += "  %s %.1f/%.1f/%.1f" % [k, a[a.size() / 2], a[int(a.size() * 0.95)], a[-1]]
+		a.clear()
+	print(line, "  draws %d tris %dk" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)) / 1000])
 
 
 func wait(secs: float) -> void:
