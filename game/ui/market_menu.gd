@@ -643,6 +643,7 @@ func open() -> bool:
 	_armed = null
 	visible = true
 	_entrance.restart()
+	_deal = true
 	refresh()
 	_want_scroll = 0
 	opened.emit()
@@ -676,6 +677,7 @@ func set_tab(next: int) -> void:
 	_selected = 0
 	_armed = null
 	_entrance.restart()
+	_deal = true
 	refresh()
 	_want_scroll = 0
 	MenuStyleScript.tick_page()
@@ -755,7 +757,15 @@ func move_selection(step: int) -> void:
 	_selected = posmod(_selected + step, n)
 	_armed = null
 	_keyed = true
-	refresh()
+	if _rows.get_child_count() == n:
+		# (In place, as the pointer does it: every card built anew was 45 ms a press.)
+		_footer.text = MenuStyleScript.footer_tabs_and_rows("confirm", "back")
+		MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
+		_restyle_rows()
+		_fill_detail()
+		_fit_scroll()
+	else:
+		refresh()
 	MenuStyleScript.tick_move()
 
 
@@ -969,26 +979,44 @@ func refresh() -> void:
 				"%d bits each" % shop.gem_price(rarity), count > 0,
 				StringName("gem_%d" % clampi(rarity, 0, 3)), "", &"gem")
 	else:
-		for i in range(_catalogue.size()):
-			var item := _catalogue[i]
-			# A PERMIT ALREADY IN THE UNLOCKS READS OWNED, exactly as held gear does. Shop
-			# refuses to sell either of them twice (shop.gd's refusal()), so a permit row
-			# still showing its price was a row offering something that could not be
-			# bought, on the most expensive line on the screen: 1200 bits displayed next
-			# to a gate that is already standing open.
-			var owned := _owned(item)
-			var price := "OWNED" if owned else ("FREE" if item.cost == 0 else "%d bits" % item.cost)
-			_add_row(i, item.display_name, item.description, price, shop.can_buy(item),
-				ShopIconScript.kind_for(item), kind_word(item), family_of(item))
+		# (What is seen first now, the rest of the shelf a row a frame: all of it was 45 ms of the frame it opened in.)
+		_more = FIRST_CARDS if _deal and DisplayServer.get_name() != "headless" else _catalogue.size()
+		for i in range(mini(_more, _catalogue.size())):
+			_buy_row(i)
+	_deal = false
 	_fill_detail()
 	_entrance.apply(_rows.get_children())
 	_fit_scroll.call_deferred()
+
+
+const FIRST_CARDS := 15
+var _deal := false
+## The next card to put on the shelf.
+var _more := 0
+
+
+func _buy_row(i: int) -> void:
+	var item := _catalogue[i]
+	# A PERMIT ALREADY IN THE UNLOCKS READS OWNED, exactly as held gear does. Shop
+	# refuses to sell either of them twice (shop.gd's refusal()), so a permit row
+	# still showing its price was a row offering something that could not be
+	# bought, on the most expensive line on the screen: 1200 bits displayed next
+	# to a gate that is already standing open.
+	var owned := _owned(item)
+	var price := "OWNED" if owned else ("FREE" if item.cost == 0 else "%d bits" % item.cost)
+	_add_row(i, item.display_name, item.description, price, shop.can_buy(item),
+		ShopIconScript.kind_for(item), kind_word(item), family_of(item))
 
 
 func _process(delta: float) -> void:
 	if not _open:
 		_coins_due = {}
 		return
+	if _tab == Tab.BUY and _more < _catalogue.size() and _built_frame != Engine.get_process_frames():
+		for i in mini(4, _catalogue.size() - _more):
+			_buy_row(_more)
+			_more += 1
+		_entrance.apply(_rows.get_children())
 	if _entrance.running(_rows.get_child_count()):
 		_entrance.advance(delta, _rows.get_children())
 	_apply_scroll()
