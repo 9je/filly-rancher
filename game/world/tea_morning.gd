@@ -531,8 +531,8 @@ func _leaves() -> void:
 				_face_mayor()
 				MayorIntroScript.wear(mayor, &"happy")
 				board.call("_after", 0.6, func() -> void: cin.line("I'll take one, for the hall." if took != &"" else "Do say if you see them, dear.", &"mayor"))}]
+	var a: StageActor
 	if took != &"":
-		var a: StageActor
 		for p in ponies:
 			if p.id == took:
 				a = p.node
@@ -544,7 +544,17 @@ func _leaves() -> void:
 				a.express(&"oh", 0.0)
 				var f := a.face_point()
 				return {"from": f + (player.global_position - a.global_position).normalized() * 2.5 + Vector3(0.2, 0.1, 0), "look": f}})
+		# And then the lawn without her. (She stood beside you afterwards, and walked off home.)
+		shots.append({"time": 2.2, "fov": 34.0, "ease": "hold",
+			"setup": func() -> Dictionary:
+				var f := a.face_point()
+				var from := f + (player.global_position - a.global_position).normalized() * 2.5 + Vector3(0.2, 0.1, 0)
+				a.visible = false
+				mayor.visible = false
+				return {"from": from, "look": f}})
 	await cin.play(shots, {"freeze": [player], "host": ranch})
+	if a != null and is_instance_valid(a):
+		a.visible = false
 	var s := _story()
 	if took != &"":
 		var out: Array = s.call("get_var", "heist_out", []).duplicate()

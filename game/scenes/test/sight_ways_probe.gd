@@ -134,9 +134,11 @@ func _broke_in() -> void:
 			await _tap()
 		await _wait(func() -> bool: return not bool(fs.get("_busy")), 12.0)
 		await _film(1.0)
-		await _press("go in")
+		# (Skipped, she may be down there already: stage_watch.py skip.)
+		if int(mode.get("part")) < 2:
+			await _press("go in")
 		_to("2_chute")
-		await _wait(func() -> bool: return mode.get("chute") != null and bool((mode.get("chute") as Node).get_meta(&"go", false)), 10.0)
+		await _wait(func() -> bool: return mode.get("chute") != null and bool((mode.get("chute") as Node).get_meta(&"go", false)) or int(mode.get("part")) >= 2, 10.0)
 		var c: Node = mode.get("chute")
 		while is_instance_valid(c) and not bool(c.get("done")):
 			var want := 0.0
@@ -150,7 +152,8 @@ func _broke_in() -> void:
 			_lean(clampf(off * 3.0, -1.0, 1.0))
 			await _tick()
 		_lean(0.0)
-		print("SWP chute hits %d" % c.get("hits"))
+		if is_instance_valid(c):
+			print("SWP chute hits %d" % c.get("hits"))
 	else:
 		fs.call("enter_works", Vector3(3.9, 2.85, 9.4))
 		mode.set("part", 2)

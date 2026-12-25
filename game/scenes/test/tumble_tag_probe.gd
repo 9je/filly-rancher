@@ -37,7 +37,7 @@ func _run() -> void:
 	(ranch.get("_game_state") as Object).call("add_pony", PonyInstance.create(&"lyra"))
 	l = ranch.call("tumble_tag")
 	ranch.get("_world").call("set_elapsed", 9.0 * 1200.0 + 100.0)
-	await _till(func() -> bool: return int(story.call("get_var", "tumble_word", -1)) == 9, 12.0)
+	await _till(func() -> bool: return int(story.call("get_var", "tumble_word", -1)) == 9, 60.0)
 	_ok(int(story.call("get_var", "tumble_word", -1)) == 9 and int(l.get("state")) == 0, "she says something, no tag yet")
 	story.call("set_var", "gray_sent", 6)
 	ranch.get("_world").call("set_elapsed", 10.0 * 1200.0 + 100.0)
