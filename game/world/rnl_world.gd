@@ -1680,6 +1680,35 @@ func _banks(ground: Node3D) -> void:
 	(shape.shape as ConcavePolygonShape3D).backface_collision = true
 	body.add_child(shape)
 	mi.add_child(body)
+	for line: Array in ([] if OS.get_cmdline_user_args().has("--no-overhangs") else OVERHANGS):
+		body.add_child(_curtain(line))
+
+
+## WHERE A CLIFF LEANS OUT OVER THE WATER (2026-12-25): by the east bridge the river bank hangs 2 m over its own foot,
+## with a slope of ours standing a meter before it: a pocket she waded into, was wedged in and was pressed through the
+## rock, which stops only what meets its front. A plain wall follows the lip, solid from both sides; not drawn.
+const OVERHANGS := [
+	[Vector2(94.9, -6.6), Vector2(95.6, -7.7), Vector2(96.5, -8.9), Vector2(97.5, -9.6), Vector2(98.5, -10.45), Vector2(99.5, -11.05),
+	Vector2(101.5, -11.2), Vector2(103.5, -11.45), Vector2(105.5, -11.6), Vector2(106.5, -11.65), Vector2(107.5, -11.45), Vector2(108.5, -11.25),
+	Vector2(109.5, -10.95), Vector2(110.5, -10.45), Vector2(111.2, -10.0), Vector2(111.8, -9.5)],
+]
+
+
+func _curtain(line: Array) -> CollisionShape3D:
+	var faces := PackedVector3Array()
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		var u := [Vector3(a.x, -3, a.y), Vector3(b.x, -3, b.y), Vector3(b.x, 4.3, b.y), Vector3(a.x, 4.3, a.y)]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			faces.append(u[k])
+	var wall := ConcavePolygonShape3D.new()
+	wall.backface_collision = true
+	wall.set_faces(faces)
+	var shape := CollisionShape3D.new()
+	shape.name = "Overhang"
+	shape.shape = wall
+	return shape
 
 
 func _underlay_sheet() -> ArrayMesh:

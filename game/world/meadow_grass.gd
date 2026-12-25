@@ -18,6 +18,19 @@ var _full: MultiMesh
 var _thin: MultiMesh
 var _was := Vector2i(99999, 0)
 var _reach := 32.0
+## WHAT IS PUT DOWN LATER (the strays' house, a set, a rug): low things lie ON the grass. Mesh id -> [where it was when
+## last seen, the cells under it]. A few are looked at each frame; what moves off lets the grass up again.
+var _low := {}
+var _ids: Array[int] = []
+var _turn := 0
+var _under := PackedByteArray()   # how many things lie on a cell
+var _mown: ImageTexture
+var _dirty := false
+var _wait := 0.0
+var _wide := 0
+var _deep := 0
+var _grows := PackedByteArray()   # the map's own word on each cell
+var _high := PackedFloat32Array()
 
 
 static func there() -> bool:
@@ -42,6 +55,23 @@ func _ready() -> void:
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"paint", ImageTexture.create_from_image(pic))
 	mat.set_shader_parameter(&"ground", ImageTexture.create_from_image(high))
+	_wide = pic.get_width()
+	_deep = pic.get_height()
+	_under.resize(_wide * _deep)
+	var only := pic.duplicate() as Image
+	only.convert(Image.FORMAT_RGBA8)
+	var raw := only.get_data()
+	_grows.resize(_wide * _deep)
+	for i in _grows.size():
+		_grows[i] = raw[i * 4 + 3]
+	var full := high.duplicate() as Image
+	full.convert(Image.FORMAT_RF)
+	_high = full.get_data().to_float32_array()
+	_mown = ImageTexture.create_from_image(Image.create_from_data(_wide, _deep, false, Image.FORMAT_L8, _under))
+	mat.set_shader_parameter(&"mown", _mown)
+	get_tree().node_added.connect(_came)
+	for m in get_parent().find_children("*", "MeshInstance3D", true, false):
+		_came(m)
 	mat.set_shader_parameter(&"bounds", Vector4(b.position.x, b.position.y, b.size.x, b.size.y))
 	var clump := _clump()
 	_full = _square(clump, CLUMPS)
@@ -115,9 +145,87 @@ func _square(clump: Mesh, many: int) -> MultiMesh:
 	return mm
 
 
-func _process(_delta: float) -> void:
+func _came(n: Node) -> void:
+	if n is MeshInstance3D and n.get_viewport() == get_viewport():
+		_ids.append(n.get_instance_id())
+
+
+## The cells under a low thing: those whose ground, a hand up, is inside its box, whichever way it is turned.
+func cells_under(m: MeshInstance3D) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var box := m.get_aabb()
+	var all := m.global_transform * box
+	if all.size.y > 1.0 or all.size.x * all.size.z < 0.2 or maxf(all.size.x, all.size.z) > 24.0:
+		return out
+	var b: Rect2 = RnlLayout.BOUNDS
+	var from := Vector2i(((Vector2(all.position.x, all.position.z) - b.position) / CELL).floor())
+	var to := Vector2i(((Vector2(all.end.x, all.end.z) - b.position) / CELL).ceil())
+	if from.x < 0 or from.y < 0 or to.x > _wide or to.y > _deep or absf(m.global_basis.determinant()) < 1e-9:
+		return out
+	var back := m.global_transform.affine_inverse()
+	for y in range(from.y, to.y):
+		for x in range(from.x, to.x):
+			var k := y * _wide + x
+			if _grows[k] < 128:
+				continue
+			var at := Vector3(b.position.x + (x + 0.5) * CELL, _high[k], b.position.y + (y + 0.5) * CELL)
+			for up: float in [0.03, 0.12, 0.24]:
+				if box.has_point(back * (at + Vector3.UP * up)):
+					out.append(k)
+					break
+	return out
+
+
+func _look_under() -> void:
+	for i in mini(40, _ids.size()):
+		if _ids.is_empty():
+			return
+		_turn = (_turn + 1) % _ids.size()
+		var id := _ids[_turn]
+		var m := instance_from_id(id) as MeshInstance3D
+		if m == null or m.is_queued_for_deletion():
+			_lift(id)
+			_low.erase(id)
+			_ids[_turn] = _ids[-1]
+			_ids.pop_back()
+			continue
+		if not m.is_inside_tree() or not m.is_visible_in_tree() or m.mesh == null or m.skin != null:
+			_lift(id)
+			continue
+		var was: Array = _low.get(id, [Transform3D(), PackedInt32Array(), false])
+		if m.global_transform != was[0]:
+			# Seen somewhere new: it presses the grass down once it lies still.
+			_lift(id)
+			_low[id] = [m.global_transform, PackedInt32Array(), false]
+		elif not was[2]:
+			var cells := cells_under(m)
+			for k in cells:
+				_under[k] = mini(_under[k] + 1, 255)
+			_low[id] = [was[0], cells, true]
+			if not cells.is_empty():
+				_dirty = true
+				return
+
+
+func _lift(id: int) -> void:
+	var was: Array = _low.get(id, [])
+	if was.is_empty() or not was[2]:
+		return
+	for k: int in was[1]:
+		_under[k] = maxi(_under[k] - 1, 0)
+		_dirty = true
+	_low[id] = [was[0], PackedInt32Array(), false]
+
+
+func _process(delta: float) -> void:
 	if _reach <= 0.0:
 		return
+	_look_under()
+	_wait -= delta
+	if _dirty and _wait <= 0.0:
+		_dirty = false
+		_wait = 0.25
+		_mown.update(Image.create_from_data(_wide, _deep, false, Image.FORMAT_L8, _under))
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

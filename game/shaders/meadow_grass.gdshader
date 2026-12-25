@@ -12,6 +12,8 @@ global uniform vec3 shade_air;
 global uniform vec4 see_through;
 uniform sampler2D paint : source_color, filter_linear, repeat_disable;
 uniform sampler2D ground : filter_linear, repeat_disable;
+// Above 0 where something low was put down on it since.
+uniform sampler2D mown : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 bounds;  // x, z, wide, deep
 uniform float reach = 30.0;
 uniform float tall = 0.18;
@@ -37,6 +39,7 @@ void vertex() {
 	float far = distance(CAMERA_POSITION_WORLD.xz, root.xz);
 	float edge = reach * (0.30 + 0.70 * luck * luck);
 	float h = smoothstep(0.55, 0.95, p.a) * (1.0 - smoothstep(edge - 3.0, edge, far));
+	h *= 1.0 - step(0.002, textureLod(mown, uv, 0.0).r);
 	h *= step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0);
 	vec3 off = VERTEX - (MODEL_MATRIX * vec4(UV2.x, 0.0, UV2.y, 1.0)).xyz;
 	float t = UV.y;
