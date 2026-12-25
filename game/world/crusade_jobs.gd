@@ -24,27 +24,28 @@ const SND := "res://assets/audio/scenes/"
 ## thing of one is standing on that morning. In this order, so that no two mornings are in one part of the valley.
 const ORDER: Array[String] = ["pigs", "taffy", "cannon", "table", "zip", "mind", "divers", "glider", "float"]
 const PLACES := {
-	"pigs": {"spots": [[Vector2(-79.0, 20.0), 0.0], [Vector2(-68.0, 20.0), 5.5]], "props": ["aj_pig", "aj_pail", "ap_trough", "cmc_splat", "ribbon_bow"],
+	"pigs": {"spots": [[Vector2(-79.0, 20.0), 4.71], [Vector2(-69.0, 21.0), 0.79]], "props": ["aj_pig", "aj_pail", "ap_trough", "cmc_splat", "ribbon_bow"],
 		"sounds": ["improve/splash.wav", "swarm/munch.wav", "strays/groan.wav", "improve/horn.wav"]},
-	"taffy": {"spots": [[Vector2(-8.0, -33.0), 1.57], [Vector2(-38.0, -44.0), 5.11]], "props": ["cmc_puller", "cmc_taffy", "cmc_splat"],
+	"taffy": {"spots": [[Vector2(-8.0, -33.0), 1.57], [Vector2(-38.0, -44.0), 4.71]], "props": ["cmc_puller", "cmc_taffy", "cmc_splat"],
 		"sounds": ["spike/tug.wav", "spike/creak.wav", "rainbow/boing.wav", "zero/splat.wav"]},
-	"cannon": {"spots": [[Vector2(-106.0, -3.0), -0.39], [Vector2(-109.0, -24.0), 0.79]], "props": ["party_cannon", "tw_mattress", "lone_feather", "cmc_helmet"],
+	"cannon": {"spots": [[Vector2(-106.0, -3.0), -0.39], [Vector2(-109.0, -24.0), 0.79]], "props": ["party_cannon", "tw_mattress", "cmc_feather", "cmc_helmet"],
 		"sounds": ["pinkies/cannon.wav", "rainbow/boing.wav", "zero/splat.wav", "wind/whistle.wav", "visits/pomf.wav"]},
-	"table": {"spots": [[Vector2(-39.0, -7.0), 0.0], [Vector2(-51.0, 42.0), 0.0]], "props": ["cmc_sculpt", "cmc_hammer", "imp_price"],
+	"table": {"spots": [[Vector2(-43.0, -2.0), 5.11], [Vector2(-50.0, 43.0), 1.18]], "props": ["cmc_sculpt", "cmc_hammer", "imp_price"],
 		"sounds": ["improve/stamp_1.wav", "improve/stamp_2.wav", "improve/oops.wav", "improve/lean.wav", "improve/crack_2.wav", "improve/crash.wav"]},
-	"zip": {"spots": [[Vector2(-50.0, 87.0), 1.18], [Vector2(-69.0, 60.0), 5.11]], "zone": &"orchard", "props": ["cmc_perch", "cmc_rope", "cmc_helmet", "cmc_splat", "cmc_needles", "bough"],
+	"zip": {"spots": [[Vector2(-67.0, 56.0), 3.53], [Vector2(-81.0, 86.0), 1.18]], "zone": &"orchard", "props": ["cmc_perch", "cmc_rope", "cmc_splat", "cmc_needles", "bough", "cmc_trunk"],
 		"sounds": ["spike/creak.wav", "derpy/whoosh_by.wav", "visits/scramble.wav", "spike/slack.wav", "zero/splat.wav", "derpy/fall_whistle.wav"]},
-	"mind": {"spots": [[Vector2(8.0, -2.0), 0.39], [Vector2(14.0, 54.0), 0.79]], "props": ["cmc_table", "cmc_card", "cmc_rug"],
+	"mind": {"spots": [[Vector2(7.0, -2.0), 4.71], [Vector2(18.0, 53.0), 1.18]], "props": ["cmc_table", "cmc_card", "cmc_rug"],
 		"sounds": ["mail/flap.wav", "visits/hmph.wav", "improve/ding.wav", "pinkies/low.wav"]},
 	"divers": {"spots": [[Vector2(71.5, -36.0), 0.0]], "zone": &"lake", "props": ["cmc_mask", "cmc_plug", "cmc_rope", "tw_teapot", "sw_tuba", "tw_piano", "bubble"],
 		"sounds": ["improve/glug.wav", "improve/splash.wav", "spike/tug.wav", "improve/bong.wav", "maud/boulder_plonk.wav"]},
-	"glider": {"spots": [[Vector2(-62.0, -24.0), 1.96], [Vector2(-109.0, -22.0), 0.79], [Vector2(30.0, 84.0), 1.18]], "beach": Vector2(-3.0, 48.0), "beach_yaw": 0.0, "props": ["cmc_glider", "cmc_rope", "track_flag", "cmc_helmet"],
+	"glider": {"spots": [[Vector2(-62.0, -25.0), 5.89], [Vector2(-109.0, -22.0), 3.93], [Vector2(30.0, 85.0), 1.57]], "beach": Vector2(23.0, 17.0), "beach_yaw": 1.57, "props": ["cmc_glider", "cmc_rope", "track_flag", "cmc_helmet"],
 		"sounds": ["derpy/whoosh_by.wav", "wind/lift.wav", "derpy/fall_whistle.wav", "improve/crack_1.wav", "zero/splat.wav"]},
 	"float": {"spots": [[Vector2(39.0, 54.0), 4.71], [Vector2(31.0, 84.0), 1.57]], "props": ["cmc_float", "cmc_wreck", "ursa_hay", "snack_crate"],
 		"sounds": ["pinkies/cart.wav", "improve/clunk_1.wav", "improve/crash.wav", "improve/lean.wav", "visits/pomf.wav", "improve/crack_3.wav"]},
 }
 ## What all of them use.
-const PROPS: Array = ["cmc_wagon", "cmc_board", "scooter"]
+const PROPS: Array = ["cmc_wagon", "cmc_board", "scooter", "cmc_helmet"]
+const HELMETS := {&"applebloom": Color("2f6fd6"), &"sweetiebelle": Color("8fd64a"), &"scootaloo": Color("6a35b0")}
 const SOUNDS: Array = ["pinkies/whee.wav", "pinkies/whee_all.wav", "improve/stamp_1.wav", "zero/dizzy.wav", "improve/ding.wav", "pinkie/boing.wav", "pinkie/party_pop.wav", "improve/clunk_1.wav",
 	"maud/boulder_plonk.wav", "spike/jingle.wav"]
 
@@ -132,6 +133,24 @@ class Job extends Node3D:
 	func say(i: int, text: String, secs := 2.2) -> void:
 		host.call("say", i, text, secs)
 
+	## Of these places in its frame, the one you see best: not where you stand, and as near the middle of the picture as may be.
+	func _in_view(places: Array[Vector2]) -> Vector3:
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		var best := at(places[0].x, places[0].y)
+		var worth := -INF
+		for q in places:
+			var p := at(q.x, q.y)
+			var w := minf(far(p), 2.2) * 2.0
+			if cam != null:
+				var d := ((p - cam.global_position) * Vector3(1, 0, 1)).normalized()
+				w += d.dot((-cam.global_basis.z * Vector3(1, 0, 1)).normalized()) * 2.0
+				# (Not behind you either.)
+				w -= 2.0 if d.dot(((you().global_position - cam.global_position) * Vector3(1, 0, 1)).normalized()) > 0.97 else 0.0
+			if w > worth:
+				worth = w
+				best = p
+		return best
+
 	func put(prop: StringName, x: float, z: float, yaw := 0.0, up := 0.0) -> Node3D:
 		var n := GameProps.make(prop)
 		add_child(n)
@@ -162,7 +181,11 @@ class Job extends Node3D:
 		tw.tween_callback(f)
 
 	func puff(p: Vector3, c := Color(0.93, 0.87, 0.74), n := 7, size := 0.5) -> void:
-		CrittersScript.smoke(host, p, n, size, c)
+		# (Right before the lens a puff is all there is to see.)
+		var cam := get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_to(p) < 3.0:
+			size *= 0.4
+		CrittersScript.smoke(host, p, n, size * 0.5, c)
 
 	## A pony of theirs somewhere, looking somewhere, at something.
 	func pose_at(i: int, x: float, z: float, look: Vector3, clip := &"idle", face := &"happy", up := 0.0) -> void:
@@ -216,7 +239,7 @@ class Job extends Node3D:
 
 	func helmets() -> void:
 		for a in crew():
-			hat(a, &"cmc_helmet", {&"applebloom": Color("2f6fd6"), &"sweetiebelle": Color("8fd64a"), &"scootaloo": Color("6a35b0")}.get(a.id, Color("2f6fd6")))
+			hat(a, &"cmc_helmet", HELMETS.get(a.id, Color.WHITE))
 
 	## On your back.
 	func carry(prop: StringName, up := 1.0, size := 1.0, turn := 0.0) -> Node3D:
@@ -356,8 +379,8 @@ class Pigs extends Job:
 			got += 1
 			snd("improve/splash.wav", trough.global_position, -4.0)
 			slop.visible = true
-			slop.global_position = at(TROUGH.x, TROUGH.y, 0.2 + 0.09 * got)
-			slop.scale = Vector3(0.95, 1.0, 0.5)
+			slop.global_position = at(TROUGH.x, TROUGH.y, 0.64 + 0.012 * got)
+			slop.scale = Vector3(0.6 + 0.1 * got, 1.0, 0.36)
 			good(got, ["", "They love it!", "", "They're not eatin'.", "One more!", ""][got])
 			if got >= 5:
 				over = true
@@ -523,7 +546,7 @@ class Cannon extends Job:
 					_step = 1
 					_t = 0.0
 					snd("pinkies/cannon.wav", gun.global_position, 2.0)
-					puff(gun.global_transform * Vector3(0, 1.6, 1.0), Color.WHITE, 8, 0.8)
+					puff(gun.global_transform * Vector3(0, 1.6, 1.0), Color.WHITE, 8, 0.45)
 					gun.create_tween().tween_property(gun, "scale", Vector3.ONE, 0.5).from(Vector3(1.15, 0.8, 1.2)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 					_fly.express(&"grin")
 					_fly.clip(&"jump", 0.05)
@@ -568,17 +591,16 @@ class Cannon extends Job:
 			later(1.3, func() -> void: trot(a, at(-3.6 + 1.2 * _shots, -3.0), Callable(), 5.0))
 
 	func _feather(p: Vector3, wild: float) -> Node3D:
-		var f := GameProps.make(&"lone_feather")
+		var f := GameProps.make(&"cmc_feather")
 		add_child(f)
 		litter.append(f)
 		f.global_position = p
-		f.scale = Vector3.ONE * 1.5
 		var q := p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * wild * 2.4
-		var to: Vector3 = host.call("g", q.x, q.z, 0.04)
+		var to: Vector3 = host.call("g", q.x, q.z, 0.05)
 		var a := randf() * TAU
 		f.create_tween().tween_method(func(k: float) -> void:
 			f.global_position = p.lerp(to, k) + Vector3(sin(k * 9.0 + a) * 0.5 * (1.0 - k), 1.4 * sin(k * PI) * wild * 0.5, cos(k * 7.0 + a) * 0.4 * (1.0 - k))
-			f.rotation = Vector3(sin(k * 11.0) * (1.0 - k), a + k * 3.0, cos(k * 8.0) * (1.0 - k)), 0.0, 1.0, randf_range(1.4, 3.2))
+			f.rotation = Vector3(-PI * 0.5 + 1.1 * sin(k * 11.0) * (1.0 - k), a + k * 3.0, 0.7 * cos(k * 8.0) * (1.0 - k)), 0.0, 1.0, randf_range(1.4, 3.2))
 		return f
 
 	## All of them in it at once, and all of what was in the mattress.
@@ -597,7 +619,7 @@ class Cannon extends Job:
 		bed.scale = Vector3.ONE * 0.95
 		later(1.6, func() -> void:
 			snd("pinkies/cannon.wav", gun.global_position, 6.0, 0.7)
-			puff(gun.global_transform * Vector3(0, 1.4, 0.4), Color.WHITE, 12, 1.4)
+			puff(gun.global_transform * Vector3(0, 1.4, 0.4), Color.WHITE, 12, 0.8)
 			throw(gun, at(GUN.x - 1.0, GUN.y - 1.6, 0.35), 1.6, 0.9, Vector3(-PI * 0.9, 0.3, 0.2))
 			for i in crew().size():
 				var a := crew()[i]
@@ -654,6 +676,8 @@ class Taffy extends Job:
 	var _creak := 0.0
 	var _set := 0.0
 
+	var _heap := Vector3.ZERO
+
 	const SET := 1.3
 	const POT := Vector2(0.0, -3.0)
 	const HOOK := Vector3(0, 1.0, 1.05)
@@ -675,8 +699,8 @@ class Taffy extends Job:
 
 	func pose() -> void:
 		pose_at(0, 1.6, -2.6, at(0, 4))
-		pose_at(1, -1.5, -2.2, at(0, 4))
-		pose_at(2, 1.5, -4.0, at(0, 4), &"idle", &"grin")
+		pose_at(1, -1.7, -2.5, at(0, 4), &"sit", &"happy", 0.4)
+		pose_at(2, 2.3, -4.0, at(0, 4), &"idle", &"grin")
 
 	func _hook() -> Vector3:
 		return pot.global_transform * HOOK
@@ -753,6 +777,7 @@ class Taffy extends Job:
 	## It pulls back.
 	func wrong() -> float:
 		on = false
+		_heap = _in_view([Vector2(0, 1.6), Vector2(2.6, 0.2), Vector2(-2.4, 1.4)])
 		strand.visible = true
 		string(strand, _hook(), _hook() + (at(0, 5) - at(0, 0)).normalized() * 2.4 + Vector3(0, -0.4, 0), 1.7)
 		say(0, "Uh. It's still goin'.", 1.8)
@@ -767,7 +792,7 @@ class Taffy extends Job:
 					snd("zero/splat.wav", a.global_position, -4.0, 1.2)))
 		later(2.4, func() -> void:
 			snd("rainbow/boing.wav", _hook(), 4.0, 0.6)
-			puff(at(0, 0.4, 0.9), Color("ff9ec8"), 9, 1.0)
+			puff(_heap + Vector3(0, 0.6, 0), Color("ff9ec8"), 9, 0.8)
 			strand.visible = false
 			_stick())
 		later(3.6, func() -> void: say(2, "Let go of my tail!", 1.8))
@@ -777,7 +802,7 @@ class Taffy extends Job:
 	func _lump(i: int) -> Vector3:
 		var n := maxi(crew().size(), 1)
 		var a := TAU * i / n + 0.5
-		return at(sin(a) * 0.62, 0.6 + cos(a) * 0.62)
+		return _heap + global_basis * Vector3(sin(a) * 0.62, 0, cos(a) * 0.62)
 
 	## Back to back, and all wound round.
 	func _stick() -> void:
@@ -786,23 +811,24 @@ class Taffy extends Job:
 			a.stop()
 			a.rotation = Vector3.ZERO
 			a.global_position = _lump(i)
-			a.face(_lump(i) * 2.0 - at(0, 0.6))
+			a.face(_lump(i) * 2.0 - _heap)
 			a.clip(&"sit", 0.05)
 			a.express([&"worried", &"deadpan", &"angry"][i % 3])
 		for k in 9:
 			var ring := TAU * k / 9.0
-			var p := at(sin(ring) * 1.02, 0.6 + cos(ring) * 1.02, 0.42 + 0.12 * sin(ring * 2.0))
-			var q := at(sin(ring + 0.75) * 1.02, 0.6 + cos(ring + 0.75) * 1.02, 0.5 + 0.12 * sin(ring * 2.0 + 1.5))
+			var p := _heap + Vector3(sin(ring) * 1.02, 0.42 + 0.12 * sin(ring * 2.0), cos(ring) * 1.02)
+			var q := _heap + Vector3(sin(ring + 0.75) * 1.02, 0.5 + 0.12 * sin(ring * 2.0 + 1.5), cos(ring + 0.75) * 1.02)
 			var s := leave(&"cmc_taffy", 0, 0)
 			string(s, p, q, 1.25)
 		var top := leave(&"cmc_taffy", 0, 0)
-		string(top, _hook(), at(0.1, 0.2, 0.75), 0.6)
+		string(top, _hook(), _heap + Vector3(0, 0.75, 0), 0.6)
 		for k in 4:
 			var s := leave(&"cmc_splat", [-2.2, 1.9, 0.6, -0.9][k], [1.6, 1.2, 2.6, -0.8][k], k * 1.7, 0.01, Color("ff8fc2"))
 			s.scale = Vector3.ONE * [0.9, 0.7, 1.0, 0.6][k]
 
 	func rest() -> void:
 		if litter.is_empty():
+			_heap = at(0, 1.2)
 			_stick()
 
 	func lie_about() -> void:
@@ -829,7 +855,9 @@ class Table extends Job:
 
 	## What is left of the wood, and where it goes.
 	const PILE := Vector2(5.2, 3.8)
-	const NAILS: Array[Vector2] = [Vector2(1.7, 1.0), Vector2(-1.7, 0.8), Vector2(-1.2, -1.6), Vector2(1.4, -1.5)]
+	## Where they stand back to, beside it and not before you; the last of them gets the hat.
+	const ROW: Array[Vector2] = [Vector2(3.0, -1.6), Vector2(3.3, -0.2), Vector2(3.0, 1.2)]
+	const NAILS: Array[Vector2] = [Vector2(1.7, 1.0), Vector2(-1.7, 0.8), Vector2(-0.7, 1.9), Vector2(0.9, 1.9)]
 	const BEAT := 1.5
 	const HIT := 0.34
 
@@ -877,8 +905,8 @@ class Table extends Job:
 		_heap()
 		for p in parts:
 			p.visible = false
-		pose_at(0, -2.6, 2.6, here(), &"idle", &"determined")
-		pose_at(1, 2.8, 2.2, here())
+		pose_at(0, -3.0, 1.0, here(), &"idle", &"determined")
+		pose_at(1, 2.7, -1.6, here())
 		pose_at(2, 0.2, -3.0, here(), &"idle", &"cocky")
 
 	func begin() -> void:
@@ -975,7 +1003,7 @@ class Table extends Job:
 		for i in 4:
 			parts[i].visible = true
 		for i in crew().size():
-			trot(crew()[i], at(-1.5 + 1.5 * i, 3.4), func() -> void:
+			trot(crew()[i], at(ROW[i].x, ROW[i].y), func() -> void:
 				for a in crew():
 					a.face(here()))
 		later(1.4, func() -> void: say(1, "...It's a table.", 2.0))
@@ -986,8 +1014,8 @@ class Table extends Job:
 		later(4.9, func() -> void:
 			snd("improve/crack_2.wav", here(), 0.0)
 			var top := parts[3]
-			throw(top, at(1.5, 3.4, 1.25) if crew().size() > 1 else at(-1.5, 3.4, 1.25), 0.8, 0.45, Vector3(0, 0, 0.4), func() -> void:
-				snd("improve/crash.wav", at(0, 3), -4.0)
+			throw(top, at(ROW[crew().size() - 1].x, ROW[crew().size() - 1].y, 1.25), 0.8, 0.45, Vector3(0, 0, 0.4), func() -> void:
+				snd("improve/crash.wav", here(), -4.0)
 				var a := crew()[crew().size() - 1]
 				a.clip(&"sit", 0.05)
 				a.express(&"dazed")
@@ -997,7 +1025,7 @@ class Table extends Job:
 
 	## Somepony has been, and would like to buy it.
 	func _price() -> void:
-		var tag := leave(&"imp_price", 0.9, 1.0, 0.3)
+		var tag := leave(&"imp_price", -1.0, 1.3, -0.2)
 		tag.scale = Vector3.ONE * 0.9
 
 	func rest() -> void:
@@ -1007,8 +1035,8 @@ class Table extends Job:
 			thing.rotation.z = 0.13
 			_price()
 			for i in crew().size():
-				pose_at(i, -1.5 + 1.5 * i, 3.4, at(0, 9), &"idle", &"neutral")
-			parts[3].global_position = at(-1.5 + 1.5 * (crew().size() - 1), 3.4, 1.25)
+				pose_at(i, ROW[i].x, ROW[i].y, at(0, 9), &"idle", &"neutral")
+			parts[3].global_position = at(ROW[crew().size() - 1].x, ROW[crew().size() - 1].y, 1.25)
 
 	func clear_up() -> void:
 		super()
@@ -1065,6 +1093,10 @@ class Zip extends Job:
 			tw.global_position = _on(TWIGS[k]) + Vector3(0, -1.65, 0) + global_basis.x * (1.0 if k == 0 else -1.0)
 			tw.scale = Vector3.ONE * 0.8
 			twigs.append(tw)
+			var foot := tw.global_position
+			var tree := put(&"cmc_trunk", 1.0 if k == 0 else -1.0, 0.0)
+			tree.global_position = host.call("g", foot.x, foot.z)
+			tree.scale.y = maxf(0.6, (foot.y - tree.global_position.y) / 2.4)
 		helmets()
 		return true
 
@@ -1140,7 +1172,7 @@ class Zip extends Job:
 				_hit[k] = false
 				misses += 1
 				snd("visits/scramble.wav", hang, 0.0, 1.2)
-				CrittersScript.smoke(host, hang + Vector3(0, 0.8, 0), 9, 0.35, Color("5fae3c"))
+				puff(hang + Vector3(0, 0.8, 0), Color("5fae3c"), 9, 0.35)
 				say(got, ["Leaves! Leaves!", "Hooves UP, I said!"][misses % 2], 1.4)
 				twigs[k].create_tween().tween_property(twigs[k], "rotation:y", twigs[k].rotation.y, 0.7).from(twigs[k].rotation.y + 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		if got >= 2 and _u > 0.56:
@@ -1425,7 +1457,7 @@ class Glider extends Job:
 	var _spin := false
 
 	const ENDS: Array[Vector2] = [Vector2(0.0, 6.8), Vector2(4.6, -5.0), Vector2(-2.8, -6.6)]
-	const RUNS := 8
+	const RUNS := 9
 
 	func _init() -> void:
 		title = "HANG GLIDERS"
@@ -1497,7 +1529,7 @@ class Glider extends Job:
 		if far(aim()) < 2.6:
 			got += 1
 			snd("derpy/whoosh_by.wav", wing.global_position, -6.0, 1.0 + 0.08 * got)
-			good(got, ["", "I'm FLYING!", "", "HIGHER!", "", "I can see Sunny Acres!", "", "How do I STOP?", ""][got])
+			good(got, ["", "I'm FLYING!", "", "HIGHER!", "", "I can see Sunny Acres!", "", "How do I STOP?", "", ""][got])
 			if got >= RUNS:
 				over = true
 
@@ -1666,7 +1698,7 @@ class Divers extends Job:
 		_yank = 1.0
 		if _pulled < PULLS:
 			snd("spike/tug.wav", p, -3.0, 0.9 + 0.12 * _pulled)
-			CrittersScript.smoke(host, _water(_spot), 3, 0.25, Color("bfe6ff"))
+			puff(_water(_spot), Color("bfe6ff"), 3, 0.25)
 			return
 		_pulled = 0
 		_step = 2
@@ -1682,7 +1714,7 @@ class Divers extends Job:
 		n.scale = Vector3.ONE * float(th[1])
 		n.global_position = _water(_spot)
 		snd("improve/splash.wav", n.global_position, 0.0, 1.1)
-		CrittersScript.smoke(host, n.global_position, 7, 0.4, Color("bfe6ff"))
+		puff(n.global_position, Color("bfe6ff"), 7, 0.4)
 		var to := at(LIES[got].x, LIES[got].y)
 		throw(n, to, 2.4, 0.9, Vector3(0, 2.0, 0), func() -> void: snd("maud/boulder_plonk.wav", to, -4.0, 1.2))
 		var words: String = th[2]
@@ -1738,7 +1770,7 @@ class Divers extends Job:
 			line.visible = false
 			snd("improve/bong.wav", spot, 2.0, 0.6)
 			snd("improve/splash.wav", spot, 4.0, 0.8)
-			CrittersScript.smoke(host, spot, 10, 0.8, Color("bfe6ff"))
+			puff(spot, Color("bfe6ff"), 10, 0.8)
 			_plug(true))
 		later(3.2, func() -> void:
 			var d := _diver()

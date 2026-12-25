@@ -201,6 +201,28 @@ func one(id: String, day: int) -> void:
 	var b := Basis(Vector3.UP, p[1])
 	var from: Vector3 = at + b * Vector3(5.5, 0, 9.5)
 	from = s.call("g", from.x, from.z)
+	if arg("beach") != "":
+		var sea: Node3D = ranch.call("tide_beach")
+		sea.call("step_in", true)
+		sea.call("show_for_probe")
+		await wait(2.0)
+		at = s.call("g", (sea.get("o") as Vector3).x + 23.0, (sea.get("o") as Vector3).z + 17.0)
+		from = s.call("g", at.x + 5.5, at.z + 12.0)
+		if arg("scan") != "":
+			for z in range(2, 34, 4):
+				var row := ""
+				for x in range(-40, 44, 4):
+					var w: Vector3 = sea.call("at", float(x), float(z), 1.4)
+					var q := PhysicsShapeQueryParameters3D.new()
+					var c := CylinderShape3D.new()
+					c.radius = 2.0
+					c.height = 1.6
+					q.shape = c
+					q.transform = Transform3D(Basis(), w)
+					q.collision_mask = 2
+					row += " %5.2f%s" % [float(sea.call("h", float(x), float(z))), "#" if not player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() else " "]
+				print("CRUSADE sand z %2d: %s" % [z, row])
+		print("CRUSADE beach: on it %s, at %s" % [ranch.call("on_the_beach"), at])
 	put(from, at)
 	var t := 0.0
 	var step := 0
@@ -289,6 +311,8 @@ func one(id: String, day: int) -> void:
 	while s.get("state") == 2 and _t - began < 90.0:
 		if arg("idle") == "":
 			play(j)
+		if arg("trace") != "" and int(_t * 60.0) % 60 == 0:
+			print("CRUSADE t %.0f got %s you %s aim %s word '%s' step %s off %s" % [_t - began, j.get("got"), player.global_position, j.call("aim"), j.call("word"), j.get("_step"), _off])
 		await frame()
 	let_go()
 	print("CRUSADE %s played %.1f s, got %d, misses %d" % [id, _t - began, j.get("got"), j.get("misses")])

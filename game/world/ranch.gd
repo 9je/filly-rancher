@@ -7587,7 +7587,7 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _show.call("offer", player.global_position)
 	if door == "" and _odd != null and player != null:
 		door = _odd.call("offer", player.global_position)
-	if door == "" and _crusaders != null and player != null:
+	if _crusaders != null and player != null and (door == "" or bool(_crusaders.get("busy"))):
 		door = _crusaders.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
 		door = _open_house.call("offer", player.global_position)
@@ -7813,7 +7813,8 @@ func perform_interaction(action: Dictionary) -> bool:
 		InteractionScript.Kind.TRICK:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
-			return _runaway != null and bool(_runaway.call("use")) \
+			return _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
+				or _runaway != null and bool(_runaway.call("use")) \
 				or _last_one != null and bool(_last_one.call("use")) \
 				or _open_house != null and bool(_open_house.call("use")) \
 				or _show != null and bool(_show.call("use")) \

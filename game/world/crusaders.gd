@@ -187,10 +187,14 @@ func _spots(id: String) -> Array:
 		return next.is_empty() or Vector2((next[0] as Node3D).global_position.x, (next[0] as Node3D).global_position.z).distance_to(s[0]) > ROOM)
 
 
+func _on_sand() -> bool:
+	return ranch.has_method("on_the_beach") and bool(ranch.call("on_the_beach"))
+
+
 ## The spot of it: the beach has one of its own, for whoever is out there that day. Once they stand there, there they stay.
 func _at(id: StringName) -> Array:
 	var p: Dictionary = Jobs.PLACES[String(id)]
-	if p.has("beach") and ranch.has_method("on_the_beach") and bool(ranch.call("on_the_beach")):
+	if p.has("beach") and _on_sand():
 		var o: Vector3 = (ranch.get("_beach") as Object).get("o")
 		return [Vector2(o.x, o.z) + (p.beach as Vector2), p.beach_yaw]
 	var all := _spots(String(id))
@@ -254,6 +258,10 @@ func tick(phase: int, day: int) -> void:
 		if not _open():
 			return
 		var id := today(day)
+		# (Out on the beach there is one job, wherever they meant to be today, unless it has been done.)
+		if _on_sand() and int(_var("cmc_over", -1)) != day:
+			id = &"glider"
+			_story().call("set_var", "cmc_job", "glider")
 		if id == &"":
 			return
 		var p := _at(id)
@@ -317,6 +325,18 @@ func _ready_up() -> bool:
 		_wagon = job.put(&"cmc_wagon", job.desk.x + 1.9, job.desk.y - 0.3, 0.5)
 		var sc := job.put(&"scooter", job.desk.x + 2.9, job.desk.y - 1.9, 0.5)
 		SolidScript.solid(_wagon, LayersScript.PROPS)
+		# (Whoever is gone left her helmet. Nopony has moved it.)
+		var here := left()
+		for i in CREW.size():
+			if not here.has(CREW[i]):
+				var h := GameProps.make(&"cmc_helmet")
+				var stripes := h.find_child("Stripes*", true, false) as Node3D
+				if stripes != null:
+					stripes.visible = CREW[i] == &"scootaloo"
+				GameProps.tint(h, Jobs.HELMETS[CREW[i]])
+				_wagon.add_child(h)
+				h.position = Vector3(0.05 - 0.06 * i, 0.68, 0.42 - 0.4 * i)
+				h.rotation = Vector3(0.1, 0.6 * i - 0.5, 0.12)
 		sc.rotation.z = 0.0
 		return false
 	if _board == null:
@@ -590,10 +610,15 @@ func _shout(delta: float) -> void:
 		return
 	var far := _flat(job.here())
 	if far < 9.0 and state == WAIT:
-		say(_calls, job.pitch, 3.0)
+		var words := job.pitch
+		if _calls % 2 == 1 and box() == "took":
+			words = "Sunny Acres is proud of us."
+		elif _calls % 2 == 1 and crew.size() < 3:
+			words = ["One is a club. Right?", "Two is still a club."][crew.size() - 1]
+		say(_calls, words, 3.0)
 		_calls += 1
 		return
-	if state == BOX:
+	if state == BOX and (far < 14.0 or _box.t >= 0.0):
 		return
 	say(_calls, shout(), 3.2)
 	_calls += 1
@@ -700,7 +725,7 @@ class Box extends Node3D:
 	func word(from: Vector3) -> String:
 		if over or t < OPENS + 1.0 or box == null:
 			return ""
-		return "take it away" if Vector2(from.x - box.global_position.x, from.z - box.global_position.z).length() < 3.4 else ""
+		return "take it away" if Vector2(from.x - box.global_position.x, from.z - box.global_position.z).length() < 4.4 else ""
 
 	func act() -> void:
 		if over:

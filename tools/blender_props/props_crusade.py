@@ -417,3 +417,24 @@ def _():
         d = Vector((rnd.uniform(-1, 1), rnd.uniform(-.2, 1), rnd.uniform(-1, 1))).normalized() * rnd.uniform(.12, .2)
         p.tube(["leaf_d", "pine", "leaf"][k % 3], [(0, 0, 0), tuple(d)], [.012, .004], 4, 1)
     return [p]
+
+
+@model("cmc_feather")
+def _():
+    """What was in the mattress: a white feather, .36 long, along +y from its quill, its face +z."""
+    p = Part("Feather", sharp=60)
+    p.leaf("white", .32, .12, at=(0, .04, 0), bend=.18, fold=.2)
+    p.tube("white", [(0, -.05, 0), (0, .06, .002), (0, .2, .012)], .006, 5, 3)
+    return [p]
+
+
+@model("cmc_trunk")
+def _():
+    """A young tree's trunk to hang a bough on, 2.5 high, its top at the origin's height plus 2.5, a tuft on it."""
+    p = Part("Trunk", sharp=60)
+    p.tube("bark", [(0, 0, 0), (.05, .8, .02), (-.03, 1.7, 0), (0, 2.6, 0)], (.2, .13), 9, 3)
+    for k in range(4):
+        a = math.tau * k / 4 + .4
+        p.beam("bark", (math.sin(a) * .1, .22, math.cos(a) * .1), (math.sin(a) * .38, .0, math.cos(a) * .38), .1)
+    leafy(p, [((0, 2.85, -.1), .5), ((-.3, 2.7, -.35), .36), ((.32, 2.75, -.3), .36)], 34, .34, .2)
+    return [p]
