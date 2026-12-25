@@ -99,6 +99,7 @@ func tap(a: StringName) -> void:
 func _run() -> void:
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await Boot.boot(self)
+	(load("res://scenes/test/voice_watch.gd") as Script).call("on", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()

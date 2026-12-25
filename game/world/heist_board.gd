@@ -551,6 +551,25 @@ func pull_the_sheet() -> void:
 const NOT_A_PLAN: Array[String] = ["It's not a plan.", "It's a drawing. Of a house.", "You talk in your sleep, you know."]
 
 
+## His voice, his mouth and the caption, and the caption goes when he has said it.
+func _spike_says(text: String) -> void:
+	var cin := Cinematic.shared(get_tree())
+	cin.line(text, &"spike")
+	var path := BarkScript.narrate(cin, &"spike", text)
+	if path == "":
+		return
+	var env := PonyActing.envelope_of(path)
+	var spike := ranch.get("spike") as Node3D
+	if spike != null and spike.has_method("talk"):
+		spike.call("talk", env)
+	cin.speaking = text
+	_after(env.size() / PonyActing.ENV_RATE + 0.5, func() -> void:
+		if cin.speaking == text:
+			cin.speaking = ""
+			if cin.playing:
+				cin.line(""))
+
+
 func _peek() -> void:
 	_busy = true
 	var n := int(_story().call("get_var", "peeks", 0))
@@ -573,7 +592,7 @@ func _peek() -> void:
 	await cin.play([
 		{"from": v.call(-1.7, 1.6, 4.5), "to": v.call(-1.5, 1.5, 4.1), "look": v.call(0.15, 1.2, 0.0), "time": 2.6, "fov": 46.0},
 		{"from": v.call(0.3, 0.95, 3.0), "look": v.call(-0.45, 0.85, 0.8), "time": 3.0, "fov": 38.0,
-			"call": func() -> void: _after(0.4, func() -> void: cin.line(NOT_A_PLAN[mini(n, NOT_A_PLAN.size() - 1)], &"spike"))},
+			"call": func() -> void: _after(0.4, func() -> void: _spike_says(NOT_A_PLAN[mini(n, NOT_A_PLAN.size() - 1)]))},
 	], {"freeze": [player], "host": ranch})
 	if spike != null:
 		spike.global_transform = home
@@ -615,21 +634,19 @@ func _meet(turned := false) -> void:
 		{"from": v.call(-0.45, 0.85, 3.0), "look": v.call(-0.8, 0.75, 1.1), "time": 3.4, "fov": 34.0,
 			"call": func() -> void:
 				turn.call()
-				_after(0.7, func() -> void: cin.line("I drew it for when you'd stop." if turned else "You talk in your sleep.", &"spike"))},
+				_after(0.7, func() -> void: _spike_says("I drew it for when you'd stop." if turned else "You talk in your sleep."))},
 		# What he drew, from the heart on the roof down to the bottom.
 		{"call": func() -> void:
 				_hide(spike, true)
-				_after(0.8, func() -> void:
-					cin.line("First we get them out. Then we break it.", &"spike")
-					BarkScript.narrate(cin, &"spike", "First we get them out. Then we break it.")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
+				_after(0.8, func() -> void: _spike_says("First we get them out. Then we break it.")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
 		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": w.call(1.55, 0.7, 2.1), "to": w.call(1.55, 1.95, 2.1), "look": w.call(1.55, 0.7, 0.0), "look_to": w.call(1.55, 1.95, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": v.call(-0.3, 0.95, 2.6), "to": v.call(-0.4, 0.95, 2.35), "look": v.call(-0.8, 0.8, 1.1), "time": 6.4, "fov": 38.0,
 			"call": func() -> void:
 				_hide(spike, false)
 				# (Why nopony comes for color any more: ranch.gd beet_juice.)
-				_after(0.4, func() -> void: cin.line("The Mayor gets beet juice now.", &"spike"))
-				_after(3.6, func() -> void: cin.line("So. Who's left?", &"spike"))},
+				_after(0.4, func() -> void: _spike_says("The Mayor gets beet juice now."))
+				_after(3.6, func() -> void: _spike_says("So. Who's left?"))},
 	], {"freeze": [player], "host": ranch})
 	if _story() != null:
 		_story().call("set_flag", SEEN)
