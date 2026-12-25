@@ -219,12 +219,23 @@ func step(delta: float, _dist: float) -> void:
 		_throw(at, true, secs)
 		# And what else: first where you stand, then in your way as well.
 		if wave >= 2 and not eased:
-			_throw(player.global_position, false, fall * 0.72)
+			_drop_heavy(player.global_position, fall * 0.72)
 		if wave >= 4:
-			_throw(at + (player.global_position - at).normalized().rotated(Vector3.UP, randf_range(-0.6, 0.6)) * 2.6, false, fall * 0.8)
+			_drop_heavy(at + (player.global_position - at).normalized().rotated(Vector3.UP, randf_range(-0.6, 0.6)) * 2.6, fall * 0.8)
 	var low: Vector3 = drops[0].land if not drops.is_empty() else player.global_position
 	if not pony.call("is_dashing"):
 		pony_face(low)
+
+
+## NEVER ON TOP OF A LETTER THAT IS JUST COMING DOWN (2026-12-24: the barrel was meant for where you stand, and you stand
+## under a letter: catch it and be flattened, or step out and lose it). It takes that much longer, and lands when you
+## have it and can be off.
+func _drop_heavy(land: Vector3, secs: float) -> void:
+	for d: Dictionary in drops:
+		var left := float(d.fall) - float(d.t)
+		if d.letter and flat(d.land, land) < CATCH + FLAT_R and absf(left - secs) < 0.9:
+			secs = left + 0.9
+	_throw(land, false, secs)
 
 
 func _spot(p: Vector3, near: float, far: float) -> Vector3:

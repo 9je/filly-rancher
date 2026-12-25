@@ -2,7 +2,7 @@ extends SceneTree
 ## EVERY PONY'S GAME, PLAYED BY SOMEBODY (human_player.gd) in the real ranch: her own host starts it (hunt.gd,
 ## encounters.gd), the herd is about, and she stands where the game would put her.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/human_games.gd
-##     -- [--ponies=a,b] [--part=0/2] [--spots=3] [--skills=new,usual,good] [--limit=110] [--tier=1] [--trace=1]
+##     -- [--ponies=a,b] [--part=0/2] [--spots=3 --from=0] [--skills=new,usual,good] [--limit=110] [--tier=1] [--trace=1]
 ##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -69,11 +69,11 @@ func _run() -> void:
 	enc.set("first_fn", func() -> bool: return false)
 	# (Headless counts as nobody at the keys, and then E does nothing.)
 	ranch.set("_interactive", true)
-	print("HUMAN_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground")), ranch))
+	print("HUMAN_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground2")), ranch))
 	Human.eyes_map(String(args.get("eyes", "")))
 	var n := 0
 	for id in _ids():
-		for spot in int(args.get("spots", "3")):
+		for spot in range(int(args.get("from", "0")), int(args.get("spots", "3"))):
 			var at := _spot(id, spot)
 			for skill in String(args.get("skills", "new,usual,good")).split(","):
 				n += 1
@@ -161,6 +161,8 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	h.player = player
 	h.rig = rig
 	h.start(skill, id, g, hash(id) + spot * 31 + hash(skill))
+	if args.has("leave"):
+		h.leave_at = float(args.leave)
 	var limit := float(args.get("limit", "110"))
 	t = 0.0
 	var tr := 0.0
@@ -222,7 +224,11 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	var row := {"id": id, "spot": spot, "skill": skill, "at": "%.0f,%.0f" % [at.x, at.z], "won": snappedf(o.won, 0.1), "clear": snappedf(o.clear, 0.1),
 		"walk": snappedf(o.walk, 0.1), "show_seen": snappedf(o.shows, 0.01), "misses": h._misses, "fails": o.fails,
 		"hidden": snappedf(o.hidden, 0.1), "off": snappedf(o.off, 0.1), "stuck": o.stuck, "stuck_s": snappedf(o.stuck_s, 0.1), "on": o.on,
-		"idle": snappedf(o.idle, 0.1), "by": o.by, "menus": o.get("menus", [])}
+		"idle": snappedf(o.idle, 0.1), "by": o.by, "menus": o.get("menus", []),
+		"show": g.show_seconds if is_instance_valid(g) else -1.0, "dead": snappedf(o.dead, 0.1), "warn": o.warn, "lens_in": snappedf(o.lens_in, 0.1),
+		"lens_by": o.lens_by}
+	if args.has("leave"):
+		row["left_far"] = snappedf(float(o.get("left_far", -1.0)), 0.1)
 	if is_instance_valid(g):
 		var need: float = g._look_r
 		var c := g._arena_c

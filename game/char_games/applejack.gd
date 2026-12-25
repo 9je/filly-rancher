@@ -150,7 +150,7 @@ func _throw(to: Vector3, kind: StringName, secs: float) -> void:
 	if kind != &"rotten":
 		tint(n, color, 0.35 if kind == &"gold" else 0.12)
 	flying.append({"node": n, "from": from, "to": on_ground(to), "t": 0.0, "secs": secs, "kind": kind, "puff": 0.0,
-		"cue": ground_cue(to, color, 0.5, 1.6 if kind != &"rotten" else 0.9),
+		"cue": ground_cue(to, color, 0.5, 1.6),
 		"top": 6.4 if kind == &"gold" else 2.6})
 
 
@@ -401,7 +401,9 @@ func step(delta: float, _dist: float) -> void:
 		var n: Node3D = a["node"]
 		var up := n.global_position.y - player.global_position.y
 		var late := float(a["t"]) > float(a["secs"]) * 0.6
-		var r := reach * (0.75 if a["kind"] == &"rotten" else 1.0)
+		# (What is bad has to go IN the basket, as drawn; what is good may brush it. And its light is as bright as theirs:
+		# it was half as bright, the one thing you have to keep off. 2026-12-24.)
+		var r := reach * (0.6 if a["kind"] == &"rotten" else 1.0)
 		if late and up < RIM and flat(n.global_position, player.global_position) < r:
 			if a["kind"] == &"rotten":
 				_drop_flight(a)

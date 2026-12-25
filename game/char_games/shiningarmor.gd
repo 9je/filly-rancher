@@ -104,7 +104,8 @@ func _launch(ang: float) -> void:
 	# On the edge of his circle, where to stand: it is there before the bolt is, whichever way you are looking.
 	var post := ground_cue(home + _way(ang) * (HIS_RING + 0.7), GREEN, 0.95, 2.0)
 	post.scale = Vector3(0.3, 1, 0.3)
-	bolts.append({"post": post, "ang": ang, "t": -WARN, "spark": spark, "cue": ground_cue(at, GREEN, 0.7, 1.6), "puff": 0.0})
+	# (Behind your back it gathers a little longer.)
+	bolts.append({"post": post, "ang": ang, "t": -WARN - 0.7 * turn_secs(post.global_position), "spark": spark, "cue": ground_cue(at, GREEN, 0.7, 1.6), "puff": 0.0})
 	sound(&"capture_charge", at)
 
 
@@ -213,11 +214,19 @@ func _next() -> void:
 		if absf(angle_difference(ang, last_ang)) > 0.8:
 			break
 		ang = randf_range(-wide, wide)
+	if _close:
+		# (The second of two: round the corner, not round the back of him. A second after the first there was no getting
+		# there, whoever you were: 2026-12-24, sixteen through in one game.)
+		ang = last_ang + randf_range(0.8, 1.25) * (1.0 if randf() < 0.5 else -1.0)
 	last_ang = ang
 	volley += 1
 	_launch(ang)
 	pony_face(home + _way(ang))
-	next_t = 0.95 if tier > 0 and volley % 3 == 2 else flight * 0.75 + 0.5
+	_close = tier > 0 and volley % 3 == 2
+	next_t = 0.95 if _close else flight * 0.75 + 0.5
+
+
+var _close := false
 
 
 func _show_stars() -> void:
@@ -228,6 +237,9 @@ func _show_stars() -> void:
 
 func reset_round() -> void:
 	blocks = maxi(0, blocks - 1)
+	# A breath, to see the next one come.
+	next_t = maxf(next_t, 1.0)
+	_close = false
 	_show_stars()
 
 

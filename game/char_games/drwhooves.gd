@@ -168,6 +168,10 @@ func demo_focus() -> Vector3:
 
 
 func start_play() -> void:
+	# The first to run low is in front of you and has a while yet: you hear it, you see it shake, and you go. (It ran dry
+	# four seconds in, before anypony knew there were four of them.)
+	for i in 4:
+		glasses[i].left = maxf(float(glasses[i].left), [0.95, 1.0, 0.8, 0.66][i])
 	pony_to(open_spot(c + (posts[0] - c).normalized().rotated(Vector3.UP, 0.8) * 2.3, 0.6, 2.0), 5.0)
 
 

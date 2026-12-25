@@ -186,7 +186,7 @@ func _pop(k: int) -> void:
 	up = true
 	up_t = 0.0
 	# The run to her, and a little over; a little less over each time you get her.
-	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits)
+	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits) + turn_secs(out)
 
 
 func _squash(k: int) -> void:
@@ -280,7 +280,7 @@ func _shake(delta: float) -> void:
 		return
 	if was < 0.0:
 		at = _next_spot()
-		_shake_run = flat(player.global_position, spots[at]) / RUN
+		_shake_run = flat(player.global_position, spots[at]) / RUN + turn_secs(spots[at])
 		_boing(0.8)
 	for k in 3:
 		var n := things[k]

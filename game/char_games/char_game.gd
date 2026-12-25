@@ -2159,6 +2159,43 @@ func landed() -> bool:
 	return up_by() < 0.12 or player is CharacterBody3D and (player as CharacterBody3D).is_on_floor()
 
 
+## A HOP A HAIR LATE IS STILL A HOP (2026-12-24, human_games.gd: somebody good at it, a twentieth of a second late, lost
+## the ribbon four times in one game). What you hop over has you only if you have not left the grass LATE seconds after
+## it touched you. Ask it every frame with whether it touches you now; true: it has you.
+const LATE := 0.14
+var _touch_t := -1.0
+var _hopped_t := 0.0
+
+
+func caught_by(touching: bool, delta: float) -> bool:
+	_hopped_t = maxf(0.0, _hopped_t - delta)
+	if _touch_t < 0.0:
+		if touching and _hopped_t <= 0.0:
+			_touch_t = 0.0
+		return false
+	_touch_t += delta
+	var body := player as CharacterBody3D
+	if body != null and body.velocity.y > 1.0:
+		# Off the grass in time: over it, and clear of it till you are down again.
+		_touch_t = -1.0
+		_hopped_t = 0.4
+		return false
+	if _touch_t < LATE:
+		return false
+	_touch_t = -1.0
+	return true
+
+
+## The seconds it takes to look round to `p` from where you look now: a clock that allows for the run to a thing and not
+## for finding it was lost before you had turned (2026-12-24: Pinkie, up behind your back).
+func turn_secs(p: Vector3) -> float:
+	var way := (p - player.global_position) * Vector3(1, 0, 1)
+	var see := look_dir() * Vector3(1, 0, 1)
+	if way.length() < 1.0 or see.length() < 0.1:
+		return 0.0
+	return maxf(0.0, see.normalized().angle_to(way.normalized()) - 0.6) / (PI - 0.6)
+
+
 ## Flat distance.
 static func flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

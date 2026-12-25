@@ -1,0 +1,61 @@
+extends GutTest
+## The ponies' games as somebody meets them who is late, turns the wrong way and has to look round first
+## (scenes/test/human_games.gd, 2026-12-24). What it found, one test each.
+const GameScript := preload("res://char_games/char_game.gd")
+const DerpyScript := preload("res://char_games/derpyhooves.gd")
+const Ground := preload("res://world/open_ground.gd")
+const DT := 1.0 / 60.0
+
+
+## Derpy without the sky: only what falls, where and when.
+class Post extends DerpyScript:
+	func _throw(land: Vector3, letter: bool, secs: float) -> void:
+		drops.append({"land": land, "letter": letter, "fall": secs, "t": 0.0})
+
+
+func _game() -> GameScript:
+	var g: GameScript = autofree(GameScript.new())
+	var you := CharacterBody3D.new()
+	add_child_autofree(you)
+	g.player = you
+	return g
+
+
+## Touched for good, and off the grass `hop` seconds after: does it have you?
+func _caught(hop: float) -> bool:
+	var g := _game()
+	for i in 30:
+		if hop >= 0.0 and i * DT >= hop:
+			(g.player as CharacterBody3D).velocity.y = 5.0
+		if g.caught_by(true, DT):
+			return true
+	return false
+
+
+func test_a_hop_a_hair_late_is_still_a_hop() -> void:
+	assert_true(_caught(-1.0), "no hop at all")
+	assert_false(_caught(0.0), "in time")
+	assert_false(_caught(0.08), "a hair late")
+	assert_true(_caught(0.3), "late")
+
+
+func test_it_does_not_have_you_before_it_touches_you() -> void:
+	var g := _game()
+	for i in 60:
+		assert_false(g.caught_by(false, DT))
+
+
+func test_a_barrel_never_lands_with_a_letter() -> void:
+	var g: Post = autofree(Post.new())
+	g._throw(Vector3(1, 0, 0), true, 2.0)
+	g._drop_heavy(Vector3(1.4, 0, 0), 1.8)
+	assert_almost_eq(float(g.drops[1].fall), 2.9, 0.001, "on top of it: after you have it")
+	g._drop_heavy(Vector3(9, 0, 0), 1.8)
+	assert_almost_eq(float(g.drops[2].fall), 1.8, 0.001, "well off it: as it was")
+
+
+## Ten of the open places had bushes and a water tower in them.
+func test_the_open_places_do_not_crowd_each_other() -> void:
+	for a: Vector2 in Ground.FIELDS:
+		for b: Vector2 in Ground.FIELDS:
+			assert_true(a == b or a.distance_to(b) > 6.0, "%s and %s" % [a, b])

@@ -353,21 +353,50 @@ func step(delta: float, _dist: float) -> void:
 					say("Ooh, that's a long one!")
 				_next_perch()
 			break
-	if up_by() > 0.4:
+	_ahead(delta)
+	if up_by() > 0.4 and _touch_t < 0.0:
+		caught_by(false, delta)
 		return
+	var touched := -1
 	for i in range(NECK, train.size()):
 		var at: Vector3 = (train[i]["node"] as Node3D).global_position
 		if closing:
 			if _after > 1.0 and i >= train.size() - 5 and flat(p, at) < 0.95:
 				_close()
 				return
-		elif _safe <= 0.0 and flat(p, at) < bite and not _along(i):
-			_safe = 2.0
-			puff(at, 1.2, Color(1, 1, 1, 0.8), 0.5, 0.4)
-			_snap(i)
-			say(["Eep! Hop OVER them!", "Tangled! Hop it!"].pick_random())
-			fail()
-			return
+		elif touched < 0 and _safe <= 0.0 and flat(p, at) < bite and not _along(i):
+			touched = i
+	if touched >= 0:
+		_bit = touched
+	if not closing and caught_by(touched >= 0, delta) and _bit < train.size():
+		_safe = 2.0
+		puff((train[_bit]["node"] as Node3D).global_position, 1.2, Color(1, 1, 1, 0.8), 0.5, 0.4)
+		_snap(_bit)
+		say(["Eep! Hop OVER them!", "Tangled! Hop it!"].pick_random())
+		fail()
+
+
+## Which of them you ran into.
+var _bit := 0
+
+
+## THE PIECE OF IT YOU ARE ABOUT TO RUN INTO swells and bobs up, from the better part of a second off: that is what
+## to hop, and when. (It all looked alike, and the ribbon that crosses your way is behind you till you turn.)
+func _ahead(delta: float) -> void:
+	var p := player.global_position
+	var v := ((player as CharacterBody3D).velocity if player is CharacterBody3D else Vector3.ZERO) * Vector3(1, 0, 1)
+	var on := v.length() > 2.0 and not closing
+	for i in train.size():
+		var n: Node3D = train[i]["node"]
+		var hot := false
+		if on and i >= NECK:
+			var off := (n.global_position - p) * Vector3(1, 0, 1)
+			var far := off.dot(v.normalized())
+			hot = far > 0.0 and far < v.length() * 0.75 and (off - v.normalized() * far).length() < 0.9 and not _along(i)
+		var was := n.scale.x
+		var to := 1.75 if hot else (1.7 if closing and i >= train.size() - 3 else 1.0)
+		if absf(was - to) > 0.01:
+			n.scale = Vector3.ONE * lerpf(was, to, 1.0 - exp(-14.0 * delta))
 
 
 ## The gold end of it tires: it flies just as fast as you run, so straight after it you went round
