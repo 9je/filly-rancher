@@ -25,9 +25,9 @@ J = {j[1]: j[2] for j in (l.rstrip("\n").split("\t") for l in open(lines) if l.s
 
 
 def norm(t):
-    t = re.sub(r"[^a-z' ]", " ", t.lower()).replace("'", "")
+    t = re.sub(r"[^a-z' ]", " ", t.lower().replace("800", "eight hundred")).replace("'", "")
     for a, b in ((r"\b(no|every|some|any) (pony|body|ponies)", r"\1pony"), (r"\b(no|every|some|any)body\b", r"\1pony"), ("gonna", "going to"),
-                 ("okay", "ok"), ("mauds", "maud is"), ("ponyvillains", "ponyvillians"), (r"peek a boo", "peekaboo"), (r"ta da+h?", "tada"), (r"\bya\b", "you")):
+                 ("okay", "ok"), ("mauds", "maud is"), ("ponyvillains", "ponyvillians"), ("flier", "flyer"), (r"peek a boo", "peekaboo"), (r"ta da+h?", "tada"), (r"\bya\b", "you")):
         t = re.sub(a, b, t)
     return "".join(t.split())
 

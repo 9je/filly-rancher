@@ -510,3 +510,11 @@ rainbowdash	say_can_i_nap_at_your_place	Can I nap at your place?	Neutral,Happy
 fluttershy	wind_half	I have... half of one.	Sad,Anxious,Neutral
 fluttershy	wind_warm	It's warm.	Anxious,Neutral,Confused
 fluttershy	boom_yay	Yay.	Happy,Neutral
+rainbowdash	wind_power	Eight hundred wing power!	Happy,Smug,Shouting
+rainbowdash	wind_short	We're one short. You'll do.	Smug,Neutral
+rainbowdash	wind_go	Go! Go! Go!	Shouting,Angry,Happy
+rainbowdash	wind_ten	We're ten short!	Shouting,Anxious
+rainbowdash	wind_pink	Huh. Rain isn't usually pink.	Confused,Neutral
+rainbowdash	boom_coming	You're coming. Get on!	Smug,Happy
+rainbowdash	boom_hold	Hold on! I'm coming!	Shouting,Anxious,Fear
+rainbowdash	boom_best	Best! Day! Ever!	Shouting,Happy
