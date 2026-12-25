@@ -110,7 +110,7 @@ func _flag(id: String) -> bool:
 
 ## The clock's word, a few times a second: is it night, and of which day (0-based).
 func tick(night: bool, day: int) -> void:
-	if not night or day < FIRST_DAY or _flag("color_jar") or _flag("gray_whole"):
+	if not night or day < FIRST_DAY or _flag("color_jar") or _flag("gray_whole") or _flag("heist_end"):
 		if state != AWAY and not _busy:
 			_clear()
 		return
@@ -126,7 +126,7 @@ func tick(night: bool, day: int) -> void:
 ## (ranch.gd night_caller: the bed.) Every night till you have followed it once; after that it only wakes you
 ## now and then, for as long as its jar is still on it.
 func calls_tonight(day: int) -> bool:
-	return day >= FIRST_DAY and not _flag("color_jar") and not _flag("gray_whole") and _done_night != day \
+	return day >= FIRST_DAY and not _flag("color_jar") and not _flag("gray_whole") and not _flag("heist_end") and _done_night != day \
 		and (not _flag("late_cart_seen") or day - int(_story().call("get_var", "cart_woke", -9)) >= WAKES_EVERY)
 
 
@@ -206,6 +206,12 @@ func _clear() -> void:
 		jar.queue_free()
 	jar = null
 	jar_at = Vector3.INF
+
+
+## Not tonight any more (the_fall.gd: it stood before the house as that fell in, and the tags rained down behind it).
+func off_tonight(day: int) -> void:
+	_done_night = day
+	_clear()
 
 
 func _set_off() -> void:

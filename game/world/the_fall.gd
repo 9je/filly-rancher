@@ -330,6 +330,8 @@ func _guards_off() -> void:
 	var board: Variant = night.get("board")
 	if is_instance_valid(board) and is_instance_valid(board.get("lantern_job")):
 		board.get("lantern_job").call("strike")
+	if ranch.get("_late_cart") != null:
+		(ranch.get("_late_cart") as Node).call("off_tonight", int((ranch.get("_world") as Object).call("cycle_index")))
 
 
 ## The signposts on the lawn stand in front of every lens there is.
@@ -363,7 +365,8 @@ func _settle() -> void:
 
 ## Out of the door, all of you.
 func _shot_out() -> Dictionary:
-	return {"from": _at(3.0, 1.0, 11.0), "to": _at(3.6, 1.1, 12.5), "look": _at(0.0, 1.5, 1.0), "look_to": _at(0.3, 1.3, 4.0), "time": 3.4, "fov": 52.0, "as_framed": true, "sets": false, "with_you": true,
+	# (From behind where they stop. The lens stood on Derpy's own place, and she ran into it.)
+	return {"from": _at(2.4, 1.1, 17.2), "to": _at(2.2, 1.4, 18.8), "look": _at(0.5, 1.7, 1.0), "look_to": _at(0.8, 1.7, 4.0), "time": 3.4, "fov": 52.0, "as_framed": true, "sets": false, "with_you": true,
 		"call": func() -> void:
 			var fs := ranch.call("first_sight") as Node3D
 			fs.call("_shine", true)
@@ -551,7 +554,7 @@ func _column() -> void:
 
 ## Over the hills with it.
 func _shot_valley() -> Dictionary:
-	return {"from": _at(-40.0, 26.0, 30.0), "to": _at(-52.0, 38.0, 40.0), "look": _by(2.0, 3.0, 0.0), "time": 5.0, "fov": 62.0, "as_framed": true, "sets": false,
+	return {"from": _at(-46.0, 26.0, 4.0), "to": _at(-60.0, 38.0, 4.0), "look": _by(2.0, 3.0, 0.0), "time": 5.0, "fov": 62.0, "as_framed": true, "sets": false,
 		"call": func() -> void:
 			_snd("rainboom/color_out.wav", -2.0)
 			var g := ranch.call("gray_valley") as Node
