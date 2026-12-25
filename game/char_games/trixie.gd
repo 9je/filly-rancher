@@ -115,6 +115,7 @@ func demo(_d: float, st: float) -> void:
 	if _shown == 0:
 		_shown = 1
 		pony_act(&"rear")
+		magic(1.3)
 		say("Behold, the Great and Powerful!")
 		_start_reveal(&"shuffle", 2)
 	elif _shown == 1 and state == &"pick":
@@ -384,6 +385,7 @@ func _cheat() -> void:
 	state = &"cheat"
 	state_t = 0.0
 	tint(ball, BALL, 3.0)
+	magic(cheat_len, [ball])
 	sound(&"sparkle", ball.global_position)
 	show_mood(&"coy", 1.6)
 	pony_face(pony.global_position - toward * 4.0 + toward.cross(Vector3.UP) * 3.0)
@@ -404,6 +406,7 @@ func _big_trick() -> void:
 	big = true
 	say("Something livelier!")
 	pony_act(&"rear")
+	magic(1.2, [], true)
 	_smoke_t = 1.5
 	_found_her = -1.0
 	ball.visible = false

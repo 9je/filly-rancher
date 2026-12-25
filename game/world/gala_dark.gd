@@ -7,6 +7,7 @@ extends Node3D
 ## Up there are the ones you sent. Flag gala_dark; at the heist it is worth something (night_heist.gd "moon").
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const Bark := preload("res://ui/bark.gd")
 const REACH := 2.7
 const PACE := 3.3
@@ -357,6 +358,7 @@ func _sky() -> void:
 					l.light_energy = 0.0
 			return {"from": eye + Vector3(-0.8, 0.2, 1.6), "to": eye + Vector3(-0.8, 0.1, 1.2), "look": place.call("at", 1.0, gz + 16.0, 1.9), "fov": 50.0}, "call": func() -> void:
 				story.call("hush", true)
+				HornGlow.cast(luna, 5.0)
 				story.call("snd", "moon", luna.global_position, 0.0, 20.0)},
 		{"from": eye, "to": eye + Vector3(0, 0.2, 0), "look": eye + Vector3(0, 1.5, -20.0), "look_to": eye + Vector3(0, 13.0, -20.0), "time": 7.4, "fov": 62.0, "call": func() -> void:
 			_come_out(up, 1.6)

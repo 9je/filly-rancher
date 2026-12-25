@@ -16,6 +16,7 @@ extends Node3D
 ## State is in the story: flags cider_met, cider_done, cider_bad (you topped them up).
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const SmashScript := preload("res://world/smash.gd")
@@ -1037,9 +1038,14 @@ func _double() -> void:
 			var b := Basis(Vector3.UP, flim.rotation.y + PI)
 			return {"from": f + b * Vector3(0.7, 0.1, 2.1), "to": f + b * Vector3(0.5, 0.1, 1.8), "look": f}, "call": func() -> void:
 				flim.express(&"angry", 0.1)
+				HornGlow.cast(flim, 4.2)
+				HornGlow.cast(flam, 4.2)
+				HornGlow.flare(flim)
 				say(flim, "double", "Brother! DOUBLE THE POWER!")},
 		{"from": c + side * 6.0 + Vector3(0, 1.0, 0), "to": c + side * 5.0 + Vector3(0, 1.3, 0), "look": c + Vector3(0, 1.8, 0), "time": 2.0, "fov": 50.0, "shake": 0.03, "call": func() -> void:
 			_chew = 2.4
+			HornGlow.flare(flim)
+			HornGlow.flare(flam)
 			snd("improve/engine", c, 3.0, 1.5)
 			snd("improve/horn", c, 2.0, 1.2)
 			smash.call("dust", _machine.global_transform * Vector3(-0.6, 3.85, 1.25), 1.0, Color(0.34, 0.34, 0.38))},
@@ -1317,6 +1323,7 @@ func _cask_by(from: Vector3) -> Node3D:
 func _take(n: Node3D) -> void:
 	_ammo.erase(n)
 	carrying = n
+	HornGlow.keep(player, n, [n])
 	snd("improve/clunk_1", n.global_position, 0.0)
 
 
@@ -1331,6 +1338,8 @@ func _before_mouth(from: Vector3) -> bool:
 func _throw() -> void:
 	var n := carrying
 	carrying = null
+	HornGlow.flare(player)
+	HornGlow.cast(player, 0.35)
 	var from := n.global_position
 	_flying_cask = {"n": n, "from": from, "t": 0.0}
 	snd("improve/swing", from, 0.0)

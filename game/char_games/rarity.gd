@@ -92,6 +92,7 @@ func _light_up(k: int) -> void:
 	var g := gems[k]
 	(g["beam"] as Node3D).visible = true
 	(g["cue"] as Node3D).visible = true
+	magic(0.9)
 	burst((g["at"] as Vector3) + Vector3(0, 0.3, 0), COLORS[k], 8, 0.0)
 	sound(StringName("dig_gem_%d" % mini(2 + k * 2, 9)), g["at"])
 
@@ -170,6 +171,8 @@ func step(delta: float, dist: float) -> void:
 		for k in NEED:
 			if gems[k]["st"] == &"mine" and _bundle > 0.4 * k:
 				gems[k]["st"] = &"hers"
+				HornGlow.drop(player, gems[k]["node"])
+				HornGlow.keep(pony, self, [gems[k]["node"]])
 				gems[k]["t"] = 0.0
 		if given >= NEED and _bundle > 1.9:
 			say("My gems! Oh, you DARLING!")
@@ -239,6 +242,7 @@ func act() -> void:
 
 func _mine(k: int) -> void:
 	gems[k]["st"] = &"mine"
+	HornGlow.keep(player, self, [gems[k]["node"]])
 	got += 1
 	sound(StringName("dig_gem_%d" % clampi(got * 2 + 1, 1, 9)))
 	if got >= NEED:

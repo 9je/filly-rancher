@@ -6,6 +6,7 @@ extends "res://world/kept_story.gd"
 ## What stays: the last one, on a line, its back to you.
 
 const GroundCue := preload("res://world/ground_cue.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 
 const FIELD := Vector2(-107.0, -17.2)
 const W := 12.0
@@ -260,6 +261,8 @@ func _process(delta: float) -> void:
 
 func _sew(delta: float) -> void:
 	var line: PackedVector2Array = _lines[stroke]
+	# She pays it out to you.
+	HornGlow.keep(her, _spool, [_spool])
 	var long := length(line)
 	var me := player.global_position
 	var here := Vector2(me.x, me.z) - FIELD
@@ -354,6 +357,7 @@ func _finish() -> void:
 	(_thread.mesh as ImmediateMesh).clear_surfaces()
 	var c := _g(FIELD)
 	var fair := stitches > 0 and float(crooked) / stitches < 0.35
+	HornGlow.fade(her)
 	her.global_position = _g(FIELD + Vector2(W * 0.5 + 1.1, 0.4))
 	her.face(_g(FIELD))
 	ranch.call("_place_player", _g(FIELD + Vector2(W * 0.5 + 2.4, 1.5), 0.05), PI * 0.5)

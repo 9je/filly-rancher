@@ -12,6 +12,7 @@ extends Node3D
 ## Made and struck again by itself; what it needs of the story is in heist_board.gd (finish(&"key")).
 
 const GameProps := preload("res://world/game_props.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const RaceCrowd := preload("res://world/race_crowd.gd")
@@ -341,6 +342,7 @@ func _trick() -> void:
 		_hum_to(true)
 		return
 	her.express(&"grin")
+	HornGlow.cast(her, _t)
 	her.clip([&"rear", &"hop", &"rear", &"dance"][_round % 4])
 	_later(0.5, func() -> void: _applause())
 
@@ -353,6 +355,7 @@ func _warn() -> void:
 		_hum_to(false)
 		return
 	her.clip(&"idle")
+	HornGlow.fade(her)
 	her.express(&"smug")
 	cab.call("_snd", &"tada", cab.call("_mark"), -9.0)
 

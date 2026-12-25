@@ -25,6 +25,7 @@ const ReaderScript := preload("res://systems/reader.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
 const GameProps := preload("res://world/game_props.gd")
 const OpenGround := preload("res://world/open_ground.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 
 var pony: Node3D
 var player: Node3D
@@ -1330,6 +1331,7 @@ func ending(s: float, _d: float) -> void:
 			# Her magic, in a ring round the two of you.
 			if _on_beat(0, s, 0.0):
 				pony_act(&"hop")
+				magic(1.4)
 			if s < 1.4 and int(s / 0.07) != int((s - _d) / 0.07):
 				var a := s * TAU / 0.7
 				glint(you.lerp(pony.global_position, 0.5) + Vector3(sin(a) * 2.2, 0.3 + s, cos(a) * 2.2),
@@ -1337,6 +1339,13 @@ func ending(s: float, _d: float) -> void:
 			if _on_beat(1, s, 1.4):
 				pony_act(&"nod")
 				hearts(4)
+
+
+## Her horn lights, and `things` with it, for `secs` (systems/horn_glow.gd; nothing if she has none).
+func magic(secs: float, things: Array = [], big := false) -> void:
+	HornGlow.cast(pony, secs, things)
+	if big:
+		HornGlow.flare(pony, secs)
 
 
 ## Little hearts off her, one after another (M10: they were pink balls).
@@ -1569,6 +1578,9 @@ func win() -> void:
 	if pony != null:
 		pony_face(player.global_position)
 		show_mood(manner(&"end"), OUTRO + OVER_MAX + 1.0)
+		# (Won by a unicorn: your own horn, in your own color.)
+		HornGlow.cast(player, 1.4)
+		HornGlow.flare(player)
 		_ending = manner(&"ending")
 		_framed = 0.0
 		_frame_side = 0.0

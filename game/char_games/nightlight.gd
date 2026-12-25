@@ -313,10 +313,11 @@ func _ride(delta: float) -> void:
 
 
 func _push() -> void:
+	magic(0.9, [moon])
 	pony_act(&"nod")
 	sound(&"cloud_soft", _seat_at(th))
 	for k in 4:
-		var s := glow_sprite(&"star", pony.global_position + Vector3(0, 2.0, 0), 0.34, Color(0.6, 0.8, 1.0))
+		var s := glow_sprite(&"star", HornGlow.tip_of(pony), 0.34, HornGlow.color_of(pony).lightened(0.3))
 		var tw := s.create_tween()
 		tw.tween_property(s, "global_position", _seat_at(th) + Vector3(randf_range(-0.5, 0.5), 0.3 + 0.2 * k, 0), 0.25 + 0.05 * k)
 		tw.tween_property(s, "scale", Vector3.ONE * 0.05, 0.2)
