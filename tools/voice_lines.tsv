@@ -588,3 +588,4 @@ rarity	say_she_never_asked_who_made_it	She never asked who made it.	Sad
 rarity	say_i_ve_gone_off_pink	I've gone off pink.	Sad,Neutral
 rarity	say_your_window_was_lit_all_night	Your window was lit all night.	Neutral,Anxious
 rarity	say_it_s_a_very_warm_lamp	It's a very warm lamp.	Anxious,Neutral
+trixie	ursa_vanquished	Trixie once vanquished an Ursa Major!	Smug,Happy,Shouting
