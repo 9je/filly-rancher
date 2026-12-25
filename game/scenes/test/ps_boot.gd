@@ -35,7 +35,19 @@ static func mouse_to_corner() -> void:
 	Input.warp_mouse(Vector2(4, 4))
 
 
+## FILLY_OPEN=rainbow_run,cloudsdale: the calendar opens one story a day, in order (systems/story_calendar.gd); a probe that
+## jumps to a day says whose turn it is, or nopony comes ("no hello", 2026-12-25).
 static func boot(tree: SceneTree) -> Node:
+	var ranch := await _boot(tree)
+	var ids := OS.get_environment("FILLY_OPEN")
+	if ranch != null and ids != "":
+		var story: Object = ranch.call("get_story")
+		for id in ids.split(",", false):
+			story.call("set_var", preload("res://systems/story_calendar.gd").key(StringName(id)), 0)
+	return ranch
+
+
+static func _boot(tree: SceneTree) -> Node:
 	tree.root.get_window().size = Vector2i(1600, 900)
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()

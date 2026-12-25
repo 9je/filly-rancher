@@ -69,6 +69,11 @@ RUNS = {
 }
 
 
+# Whose day it has to be for them to come (scenes/test/ps_boot.gd, FILLY_OPEN), by the start of the run's name.
+OPEN = {"run_": "rainbow_run", "cloud": "rainbow_run,cloudsdale", "everfree": "deep_everfree", "str_": "strays", "cab_": "vanishing_cabinet", "beach": "tide_beach",
+    "apple": "appleloosa", "gala": "canterlot", "mail": "mail_round", "dead": "mail_round"}
+
+
 def run_one(out, name, skip=""):
     probe, args, whole, secs = RUNS[name]
     d = os.path.join(out, name + ("." + skip if skip else ""))
@@ -76,8 +81,9 @@ def run_one(out, name, skip=""):
     js = d + "/w.jsonl"
     if os.path.exists(js):
         return
-    env = dict(os.environ, XDG_DATA_HOME=d + "/sb", FILLY_STAGE_WATCH=js, FILLY_STAGE_WHOLE=whole, FILLY_STAGE_SKIP=skip)
-    cmd = ["nice", "-n10", "timeout", str(min(secs, 170) if skip else secs * 2), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "30", "--path",
+    env = dict(os.environ, XDG_DATA_HOME=d + "/sb", FILLY_STAGE_WATCH=js, FILLY_STAGE_WHOLE=whole, FILLY_STAGE_SKIP=skip,
+               FILLY_OPEN=next((v for k, v in OPEN.items() if name.startswith(k)), ""))
+    cmd = ["nice", "-n10", "timeout", str(min(secs, int(os.environ.get("STAGE_CAP", "170"))) if skip else secs * 2), ROOT + "/tools/bin/godot", "--headless", "--audio-driver", "Dummy", "--fixed-fps", "30", "--path",
            ROOT + "/game", "--log-file", d + "/g.log", "-s", f"res://scenes/test/{probe}.gd", "--", "--out=" + d + "/pics"] + args.split()
     # Never the player's own folder: without this in the environment the game would write there.
     assert env["XDG_DATA_HOME"].startswith(d) and "env=env" in open(__file__).read()
