@@ -614,3 +614,67 @@ twilight	pinkies_test	Now. Everypony watch it dry.	Neutral,Smug
 rainbowdash	boom_today	Best Young Flyer is today!	Happy,Shouting
 applejack	cider_race	Like hey, it does! You buck! I'll press!	Angry,Shouting,Annoyed
 rainbowdash	wind_lake	Cloudsdale! Needs this lake!	Happy,Smug
+twilight	zero_hi	Hi, girls!	Happy,Surprised,Anxious
+twilight	zero_fine	I'm fine! Is any pony else not fine?	Anxious,Happy,Surprised,Fear
+twilight	zero_doll	This is Smarty Pants. Share her!	Happy,Anxious,Surprised
+twilight	zero_you	It's not working on you? Good. Run!	Surprised,Anxious,Fear,Angry
+twilight	zero_bigger	It got bigger.	Anxious,Fear,Surprised
+twilight	zero_hop	Why does it hop?	Anxious,Surprised,Fear,Confused
+twilight	zero_solved	See? A problem. And I solved it!	Happy,Anxious,Smug
+twilight	zero_mine	I didn't cast that one.	Fear,Anxious,Sad
+rainbowdash	saw_plan	You jump. I fly. Got it?	Smug,Neutral,Annoyed
+rainbowdash	saw_hold	You. Hold it under her.	Annoyed,Neutral,Angry
+rainbowdash	saw_hop	That's a hop. I need a launch!	Annoyed,Shouting,Angry
+rainbowdash	saw_better	Better. Harder!	Shouting,Angry,Happy
+rainbowdash	saw_almost	Almost! Again!	Shouting,Angry,Happy
+rainbowdash	saw_applejack	Applejaaaack!	Shouting,Angry,Fear
+rainbowdash	saw_blink	It blinked.	Fear,Whispering,Anxious
+applejack	saw_four	Been up four days. Never better.	Sad,Neutral,Annoyed
+applejack	saw_get	Did I get it?	Sad,Neutral,Annoyed
+applejack	saw_now	How 'bout now?	Sad,Neutral,Annoyed
+applejack	saw_morning	Is it mornin'?	Sad,Neutral,Annoyed
+applejack	saw_welcome	Yer welcome.	Sad,Neutral,Annoyed
+trixie	zero_hi	Hi, girls!	Happy,Anxious
+trixie	zero_fine	I'm fine! Is any pony else not fine?	Anxious,Happy
+trixie	zero_doll	Twilight left her doll behind. Share it!	Smug,Happy,Anxious
+trixie	zero_you	It's not working on you? Good. Run!	Anxious,Shouting,Angry
+trixie	zero_bigger	It got bigger.	Anxious
+trixie	zero_hop	Why does it hop?	Anxious,Confused
+trixie	zero_solved	See? A problem. And I solved it!	Smug,Happy
+trixie	zero_mine	I didn't cast that one.	Anxious,Sad
+mayor	say_oh_well_swung	Oh, well swung!	Happy,Neutral
+mayor	say_watch_the_puddle	Watch the puddle!	Happy,Neutral
+mayor	say_so_much_sky	So much sky!	Happy,Neutral
+mayor	say_flat_as_a_rug	Flat as a rug!	Happy,Neutral
+mayor	say_they_don_t_feel_it_i_asked	They don't feel it. I asked.	Neutral,Happy
+mayor	say_so_tidy	So tidy!	Happy,Neutral
+mayor	say_stamp_on_the_lump_dear	Stamp on the lump, dear.	Happy,Neutral
+mayor	say_gift_wrapped	Gift-wrapped!	Happy,Neutral
+mayor	say_what_a_sense_of_rhythm	What a sense of rhythm!	Happy,Neutral
+mayor	say_lovely_color_that_one	Lovely color, that one.	Happy,Neutral
+mayor	say_you_were_made_for_this	You were made for this!	Happy,Neutral
+mayor	say_that_was_kevin_dear	That was Kevin, dear.	Happy,Neutral
+mayor	say_that_was_the_new_kevin	That was the new Kevin.	Happy,Neutral
+mayor	say_i_ll_put_up_a_notice	I'll put up a notice.	Happy,Neutral
+mayor	say_the_next_one_will_get_her	The next one will get her.	Happy,Neutral
+mayor	say_do_keep_up_dear	Do keep up, dear.	Happy,Neutral
+mayor	say_two_brothers_sold_it_to_me	Two brothers sold it to me!	Happy,Neutral
+mayor	say_good_as_new_the_sun_came_with_it	Good as new! The sun came with it.	Happy,Neutral
+mayor	say_let_there_be_light	Let there be light!	Happy,Neutral
+mayor	say_mind_the_owl_or_don_t	Mind the owl. Or don't.	Happy,Neutral
+mayor	say_i_can_see_my_house	I can see my house!	Happy,Neutral
+mayor	say_oh_two	Oh, two!	Happy,Neutral
+mayor	say_we_bought_spares	We bought spares.	Happy,Neutral
+mayor	say_bricks_are_cheap_dear	Bricks are cheap, dear.	Happy,Neutral
+mayor	say_up_up	Up, up!	Happy,Neutral
+mayor	say_is_it_meant_to_lean	Is it meant to lean?	Happy,Neutral
+mayor	say_straight_as_a_pony	Straight as a pony!	Happy,Neutral
+mayor	say_there_s_plenty_more	There's plenty more!	Happy,Neutral
+mayor	say_i_can_see_the_bottom	I can see the bottom!	Happy,Neutral
+mayor	say_ducks_love_a_walk	Ducks love a walk.	Happy,Neutral
+mayor	say_nearly_all_of_it_now	Nearly all of it now!	Happy,Neutral
+mayor	say_everypony_gets_lost_on_the_way_to_us	Every pony gets lost on the way to us.	Happy,Neutral
+mayor	say_i_want_to_see_your_door_from_my_desk	I want to see your door from my desk.	Happy,Neutral
+mayor	say_now_home_mind_the_paint	Now home! Mind the paint.	Happy,Neutral
+mayor	say_whose_day_is_it	Whose day is it?	Happy,Neutral
+tumble	say_i_m_helping	I'm helping!	Happy
