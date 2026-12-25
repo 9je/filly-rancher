@@ -196,19 +196,34 @@ func _run() -> void:
 	s = ranch.call("pinkie_day")
 	p = s.get("play")
 	(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 330.0)
+	# Every step of standing it up, a frame each.
+	var t := 0.0
+	var step := 0
+	while t < 40.0:
+		var c0 := Time.get_ticks_usec()
+		var ready: bool = p.call("ready_green")
+		var ms := (Time.get_ticks_usec() - c0) / 1000.0
+		if ms > 4.0:
+			print("PINKIES step %d: %.1f ms, now %d things" % [step, ms, (p.get("_set") as Node).get_child_count()])
+		step += 1
+		if ready:
+			break
+		await frame()
+		t += root.get_process_delta_time()
 	go_to(s.SPOT, Vector2(14, 22))
 	var slow := 0
-	var t := 0.0
+	t = 0.0
 	while s.get("state") == s.CLOSED and t < 40.0:
 		if Cinematic.is_playing():
 			Cinematic.shared(self).skip()
 		await frame()
+		var had := [p.get("crowd") != null, p.get("tent") != null, (p.get("_stalls") as Array).size(), p.get("_cart") != null, p.get("_cannon") != null, p.get("_smash") != null]
 		var c := Time.get_ticks_usec()
 		s.call("tick", s.get("_phase"), s.get("_day"))
 		var took := Time.get_ticks_usec() - c
 		slow = maxi(slow, took)
 		if took > 6000:
-			print("PINKIES a turn of %.1f ms (crowd %s tent %s stalls %d cart %s smash %s)" % [took / 1000.0, p.get("crowd") != null, p.get("tent") != null, (p.get("_stalls") as Array).size(), p.get("_cart") != null, p.get("_smash") != null])
+			print("PINKIES a turn of %.1f ms from %s (crowd %s tent %s stalls %d cart %s smash %s)" % [took / 1000.0, had, p.get("crowd") != null, p.get("tent") != null, (p.get("_stalls") as Array).size(), p.get("_cart") != null, p.get("_smash") != null])
 		t += root.get_process_delta_time()
 	print("PINKIES laid after %.1f s, the longest turn %.1f ms" % [t, slow / 1000.0])
 	if s.get("state") == s.CLOSED:
@@ -320,7 +335,8 @@ func film() -> void:
 
 func after() -> void:
 	(ranch.get("_world") as Object).call("set_elapsed", 18 * 1200.0 + 330.0)
-	go_to(s.WINDOW, Vector2(2, 12))
+	go_to(s.WINDOW, Vector2(-1, 9))
+	s.call("_stand_player", player.global_position, s.call("_g", s.WINDOW))
 	var t := 0.0
 	while s.get("state") != s.HOME and t < 20.0:
 		if Cinematic.is_playing():

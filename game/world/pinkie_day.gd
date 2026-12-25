@@ -605,7 +605,7 @@ func _outside() -> Array:
 					BarkScript.narrate(cin, &"mayor", "Extras! We are always glad of extras.")
 					cin.line("Extras! We are always glad of extras.", &"mayor"))},
 		# A tag for each. Then one more.
-		{"from": rail + Vector3(-1.5, 1.0, -1.15), "to": rail + Vector3(1.38, 0.97, -0.8), "look": rail + Vector3(-1.4, 0.93, 0), "look_to": rail + Vector3(1.4, 0.93, 0), "time": 5.4, "fov": 38.0, "sets": false,
+		{"from": rail + Vector3(-1.5, 1.0, -1.7), "to": rail + Vector3(1.38, 0.97, -1.5), "look": rail + Vector3(-1.4, 0.93, 0), "look_to": rail + Vector3(1.4, 0.93, 0), "time": 5.4, "fov": 25.0, "sets": false,
 			"as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				_later(3.6, func() -> void: play.hall("low", -9.0))},
@@ -907,9 +907,12 @@ func _let_go(quiet: bool) -> void:
 			{"from": at + Vector3(4.6, 0.8, 4.4), "to": at + Vector3(5.4, 0.7, 5.2), "look": at + Vector3(0, 4.2, 0), "look_to": at + Vector3(-2.0, 13.0, -2.0), "time": 5.2, "fov": 60.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 				"with_you": true, "call": func() -> void:
 					_stand_player(at, at + Vector3(4, 0, 4))
+					# (Nothing over the lens but sky.)
+					for s in play._stalls:
+						(s.n as Node3D).visible = false
 					play.hall("whee_all", -3.0)
 					_drift(9.0, func(k: float) -> void: _rise(at, k * 9.0, popped))},
-			{"from": at + Vector3(2.0, 1.2, 3.0), "to": at + Vector3(1.6, 1.3, 3.0), "look": at + Vector3(-1.0, 13.5, -5.0), "time": 3.8, "fov": 60.0, "sets": false, "as_framed": true, "dof_amount": 0.0},
+			{"from": at + Vector3(-3.4, 1.2, 2.2), "to": at + Vector3(-3.7, 1.3, 2.4), "look": at + Vector3(-1.0, 13.5, -5.0), "time": 3.8, "fov": 60.0, "sets": false, "as_framed": true, "dof_amount": 0.0},
 		]
 		if her != null:
 			shots.append({"time": 3.0, "fov": 40.0, "dof": "look", "sets": false, "from": at, "look": at, "setup": func() -> Dictionary:
@@ -964,7 +967,7 @@ func _after(far: float) -> void:
 		if _flag("pk_hid") and _passed != _today() and _phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] and _flat(WINDOW) < 24.0 and _free():
 			_passed = _today()
 			_pass_t = 0.0
-		if not _flag("pk_seen") and by_wall < 11.0 and _phase != WorldStateScript.Phase.NIGHT and _free():
+		if not _flag("pk_seen") and by_wall < 11.0 and (sent_off() or StageActor.may_stand(HER)) and _phase != WorldStateScript.Phase.NIGHT and _free():
 			_see()
 
 
@@ -979,6 +982,7 @@ func _lay_after() -> void:
 	_wall_mat = PlayScript.sheet(w)
 	_wall_mat.set_shader_parameter(&"paint", Color("f58ab8") if sold else Color(str(c[0])))
 	_wall_mat.set_shader_parameter(&"wet", 0.0)
+	_wall_mat.set_shader_parameter(&"own", 0.6 if sold else 0.25)
 	for i in 3 if sold else 1:
 		var tin := _put(&"pk_tin", _g(WALL + Vector2(0.9 + 0.1 * i, 1.6 + 0.5 * i)), PI * 0.5 + 0.3 * (i - 1), 1.1)
 		GameProps.tint(tin.get_node(^"Paint"), Color("f58ab8") if sold else Color(str(c[0])))
