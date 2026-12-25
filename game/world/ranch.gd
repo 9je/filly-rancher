@@ -5685,11 +5685,12 @@ func _poof_to_coins(body: Node3D) -> void:
 		burst.emitting = true
 		get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
 		_sound_call(&"play_at", [&"coins_grant", at])
-		_leave_her_tag(at)
+		# (At the counter, where you are: she herself was still in her pen.)
+		_leave_her_tag(crate_position() + Vector3(0, 1.3, 0))
 	body.queue_free()
 
 
-## WHAT IS LEFT OF HER AT THE COUNTER: her tag, turning in the air where she stood, till you have shut the book, and
+## WHAT IS LEFT OF HER AT THE COUNTER: her tag, turning in the air over the crate, till you have shut the book, and
 ## then it goes in under their sun (owner 2026-12-24: "the whole tag thing I never even understood").
 var _left_tag: Node3D
 func _leave_her_tag(at: Vector3) -> void:

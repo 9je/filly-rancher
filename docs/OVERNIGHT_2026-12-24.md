@@ -17,6 +17,7 @@ picture or a test of these words.
 - [x] "I don't know how we're supposed to get the good ending if we have to kill ponies to like move forward now ... but it was pretty cool, and I think we need to do a lot more."
   (Evening:) with every gate open the trail no longer says to send anypony; the Collectors never take one with a story, and whom they take is first out on the big night. test_objective.gd, test_story_holds.gd. A player who sent four and walked out reached THE END on Day 20.
 - [ ] "The smiley face theme of being Sunny Acres, that didn't resonate with my friend. He didn't remember that when he saw it on the train or on the thing in the water."
+  (Evening:) "That sun again." could never be said where the suns are; at the wreck it is now, with the five notes (playtest/2026-12-24/concerns/pause_and_wreck.jpg). The train's and the pipe's are tested, not yet seen on screen.
 - [ ] "The crushing scene was probably the coolest part." "without getting too gross and violent, we need more destruction and to be truly evil and have more paths that are interesting and fun, and Easter eggs"
 
 ## Cutscenes
