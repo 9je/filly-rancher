@@ -4456,7 +4456,7 @@ def _():
 
 
 # The areas' own models, one file each.
-for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py", "props_gala.py", "props_pump.py", "props_ursa.py", "props_swarm.py", "props_rainboom.py", "props_wind.py", "props_cider.py", "props_pinkies.py", "props_road.py", "props_zero.py", "props_crusade.py", "props_camp.py", "props_tag.py"):
+for extra in ("props_everfree.py", "props_factory.py", "props_sight.py", "props_heist.py", "props_show.py", "props_tune.py", "props_apple.py", "props_twitch.py", "props_caves.py", "props_rope.py", "props_kept.py", "props_cloud.py", "props_beach.py", "props_maud.py", "props_octavia.py", "props_odd.py", "props_improve.py", "props_station.py", "props_gala.py", "props_pump.py", "props_ursa.py", "props_swarm.py", "props_rainboom.py", "props_wind.py", "props_cider.py", "props_pinkies.py", "props_road.py", "props_zero.py", "props_crusade.py", "props_camp.py", "props_tag.py", "props_late.py"):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), extra)
     exec(compile(open(path).read(), path, "exec"))
 

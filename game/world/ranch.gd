@@ -2183,6 +2183,9 @@ static func quota_call(status: Dictionary, dusk: bool) -> String:
 func _on_world_phase_changed(_phase: int) -> void:
 	if _phase == WorldStateScript.Phase.DAWN:
 		_post_pending_postcards()
+		if late_shift() != null:
+			_late.call("post")
+			_refresh_mailbox_flag()
 		_maybe_end_preview()
 		# COLOR DAY (STORY.md R.1): the dawn after the invitation, and never before Day 7, the
 		# Jubilee (OVERHAUL M3: the week plays out; meeting quotas early ends nothing).
@@ -2732,6 +2735,18 @@ func crusader_camp() -> Node3D:
 	return _camp
 
 
+## What Sunny Acres does after dark, from Day 8 (world/late_shift.gd): the postcards, the gray flowers, the sign.
+var _late: Node3D = null
+
+
+func late_shift() -> Node3D:
+	if _late == null and crusader_camp() != null:
+		_late = preload("res://world/late_shift.gd").new()
+		add_child(_late)
+		_late.call("setup", self, player, Callable(rnl_world, "height_at"))
+	return _late
+
+
 ## Fireflies, an owl, a raccoon and a window, at night (world/night_small.gd).
 var _night_small: Node3D = null
 
@@ -2967,7 +2982,7 @@ func mid_story() -> bool:
 	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2], [_crusaders, 2]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
-	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")):
+	if _our_town != null and bool(_our_town.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
 		return true
 	if _heist != null and bool(_heist.call("at_a_job")):
 		return true
@@ -7644,6 +7659,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _crusaders.call("offer", player.global_position)
 	if _camp != null and player != null and (door == "" or bool(_camp.get("busy"))):
 		door = _camp.call("offer", player.global_position)
+	if _late != null and player != null and (door == "" or bool(_late.get("busy"))):
+		door = _late.call("offer", player.global_position)
 	if door == "" and _night_small != null and player != null:
 		door = _night_small.call("offer", player.global_position)
 	if _open_house != null and player != null and String(_open_house.call("offer", player.global_position)) != "":
@@ -7685,7 +7702,7 @@ func interaction_candidates() -> Array[Dictionary]:
 	# UNDER SUNNY ACRES ONLY WHAT IS THERE: the rest of the map is measured flat, and Marigold, a hundred
 	# and sixty metres up, offered a talk to a pony in the pens.
 	# (And in the middle of a Crusaders' job E is the job's: Bramble took it, two steps off.)
-	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")):
+	if at.y < -100.0 or _crusaders != null and bool(_crusaders.get("busy")) or _camp != null and bool(_camp.get("busy")) or _late != null and bool(_late.get("busy")):
 		out = out.filter(func(c: Dictionary) -> bool: return int(c["kind"]) == InteractionScript.Kind.KNOCK)
 	return out
 
@@ -7871,6 +7888,7 @@ func perform_interaction(action: Dictionary) -> bool:
 			return bool(_cabinet.call("use"))
 		InteractionScript.Kind.KNOCK:
 			return _camp != null and bool(_camp.get("busy")) and bool(_camp.call("use")) \
+				or _late != null and bool(_late.get("busy")) and bool(_late.call("use")) \
 				or _crusaders != null and bool(_crusaders.get("busy")) and bool(_crusaders.call("use")) \
 				or _runaway != null and bool(_runaway.call("use")) \
 				or _last_one != null and bool(_last_one.call("use")) \
@@ -7902,6 +7920,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _odd != null and bool(_odd.call("use")) \
 				or _crusaders != null and bool(_crusaders.call("use")) \
 				or _camp != null and bool(_camp.call("use")) \
+				or _late != null and bool(_late.call("use")) \
 				or _night_small != null and bool(_night_small.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
 				or _our_town != null and bool(_our_town.call("use")) \
@@ -12550,7 +12569,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"heist_board", &"improvements", &"our_town"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -12785,7 +12804,22 @@ func _v1_tick(delta: float) -> void:
 		# (Nor about something else while a story has you at it: the parade went by under "walk them through a pen gate".)
 		if mid_story():
 			tip = {}
+		# "Your line is full" is said once when it has become so, and not till it has been otherwise. It was to go for good once
+		# learned, but what taught it went with the Scoop, so it stood there all evening (2026-12-25). Walking up to somepony
+		# with a full line says it again (actors/player/hunt.gd _say_full).
+		if not _onboarding_full:
+			_full_tip_left = FULL_TIP_SECONDS
+		elif StringName(tip.get("id", &"")) == &"launch":
+			if bool(hud.call("tip_showing")) and String(hud.call("tip_text")) == String(tip.text):
+				_full_tip_left -= 0.4
+			if _full_tip_left <= 0.0:
+				tip = {}
 		hud.call("set_tip", str(tip.get("text", "")))
+
+
+const FULL_TIP_SECONDS := 6.0
+var _full_tip_left := FULL_TIP_SECONDS
+var _onboarding_full := false
 
 
 ## Marigold meets the new steward at the gate: she walks up, and the arrival conversation
@@ -13325,7 +13359,8 @@ func _onboarding_state() -> Dictionary:
 	st["bag_has_pony_near_pen"] = bagged > 0 and near_pen
 	st["bag_has_pony_no_pen"] = bagged > 0 and pens == 0
 	st["gems_in_pouch"] = _game_state.gems.total() > 0 if _game_state.gems.has_method("total") else false
-	st["bag_full"] = storage != null and storage.is_full()
+	_onboarding_full = storage != null and storage.is_full()
+	st["bag_full"] = _onboarding_full
 	# ONLY WHEN E WOULD TALK (2026-12-22, filmed: "Press E to talk" under "Pen Sweetie Belle").
 	# It used to show for anypony with news within 9 m, whatever E did there.
 	var e_does: Dictionary = current_interaction()
@@ -15115,14 +15150,17 @@ func walkable_aim(from: Vector3, to: Vector3) -> Vector3:
 ## DOWN THE RIVER, NOT INTO THE CLIFF OVER IT (human_days.gd, 2026-12-25: "A light, by the river" on Day 8 ran straight
 ## from the water into the rock on its left bank, its motes five meters up on top; she stood under it for minutes).
 ## Down in the gorge with a goal past its mouth, the way is the water's, to where the banks end.
-const GORGE := Rect2(88.0, -17.0, 25.0, 8.6)
+const GORGE := Rect2(90.0, -17.0, 23.0, 11.0)
 const GORGE_TOP := 2.6
 const GORGE_MOUTH := Vector2(115.5, -13.0)
+## (And first round the corner where the rock leans out: straight for the mouth from there is into it.)
+const GORGE_NECK := Vector2(100.5, -13.2)
 
 
 static func along_the_river(from: Vector3, to: Vector3) -> Vector3:
 	if from.y < GORGE_TOP and to.x > GORGE.end.x and GORGE.has_point(Vector2(from.x, from.z)):
-		return Vector3(GORGE_MOUTH.x, from.y, GORGE_MOUTH.y)
+		var aim := GORGE_NECK if from.x < GORGE_NECK.x - 1.5 else GORGE_MOUTH
+		return Vector3(aim.x, from.y, aim.y)
 	return to
 
 

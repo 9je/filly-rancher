@@ -28,6 +28,11 @@ static var most := 0
 
 static func room() -> int:
 	var n := workers
+	# Without a screen (tests, probes) nothing is read ahead: that renderer's own lists are not made for two threads at a
+	# time ("Attempting to initialize the wrong RID", test_crusaders five times in eight). The real one's are: RID_Owner
+	# <Mesh, true> in renderer_rd/storage_rd/mesh_storage.h against dummy/storage/mesh_storage.h, Godot 4.7.2.
+	if n <= 0 and DisplayServer.get_name() == "headless":
+		return 0
 	if n <= 0:
 		n = int(ProjectSettings.get_setting("threading/worker_pool/max_threads", -1))
 		if n <= 0:

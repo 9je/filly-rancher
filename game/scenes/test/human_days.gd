@@ -82,6 +82,10 @@ func _history() -> void:
 	# What was done on the days before: her ponies, and the valley's stories but the last.
 	for d in day:
 		for k in 2:
+			# (From the tenth day on there is nopony left on the list. It ran off the end of it, and nothing below was done:
+			# Days 11 on were lived with none of the stories told and no money, till 2026-12-25.)
+			if d * 2 + k >= WINS.size():
+				break
 			var id := WINS[d * 2 + k]
 			_flag("cine_%s" % id)
 			for p: Object in _pens():
@@ -377,10 +381,63 @@ func _at_the_fire(dt: float) -> bool:
 	return true
 
 
+## THE LATE SHIFT (world/late_shift.gd). At the table she looks at the cards a while and takes one; by the gray flowers she paints the next
+## one she sees, for as long as it is any fun; a box that has been kicked once is kicked again.
+var _bed_t := 0.0
+var _bed_p := 0.0
+var _desk_t := 0.0
+
+
+func _at_late(dt: float) -> bool:
+	var l: Variant = ranch.get("_late")
+	if not l is Node:
+		return false
+	var desk: Node3D = (l as Node).get("parts")[0]
+	if bool(desk.get("busy")):
+		h._stand()
+		_count(&"the cards", "at his table", dt)
+		_desk_t -= dt
+		# (The cards carry the E themselves, no prompt is up.)
+		if is_instance_valid(desk.get("cards")) and (desk.get("cards") as Control).visible:
+			if _desk_t <= 0.0:
+				_desk_t = rng.randf_range(1.6, 4.0)
+				(desk.get("cards") as Object).call("step", rng.randi_range(-1, 1))
+				h._do_press()
+		return true
+	var beds: Node3D = (l as Node).get("parts")[1]
+	if not bool(beds.get("up")) or bool(beds.get("done")) or _been.has("beds") or CharGame.flat(beds.get("at"), player.global_position) > 7.0:
+		return false
+	_bed_t += dt
+	_bed_p -= dt
+	_count(&"the flowers", "painting", dt)
+	if _bed_t > 60.0:
+		_bed_t = 0.0
+		_been["beds"] = t + 240.0
+	var best: Node3D = null
+	var near := 99.0
+	for i in (beds.get("_f") as Array).size():
+		var f: Node3D = beds.get("_f")[i]
+		var d := CharGame.flat(f.global_position, player.global_position)
+		if float(beds.get("_wet")[i]) <= 0.0 and d < near:
+			near = d
+			best = f
+	if best == null:
+		h._stand()
+	elif near > 1.2:
+		h._go(best.global_position, 0.9, dt)
+		h._look_at(best.global_position)
+	else:
+		h._stand()
+	if _prompt().contains("paint") and _bed_p <= 0.0:
+		_bed_p = rng.randf_range(0.35, 1.0)
+		h._do_press()
+	return true
+
+
 ## What she is after now, and off it again.
 func _mind(dt: float) -> void:
 	var here := player.global_position
-	if _with_crew(dt) or _at_the_fire(dt):
+	if _with_crew(dt) or _at_the_fire(dt) or _at_late(dt):
 		return
 	if bool(ranch.get("_in_palace")):
 		_in_the_hall(dt)
@@ -388,8 +445,13 @@ func _mind(dt: float) -> void:
 	# Something says E: mostly she tries it, once in a while.
 	var p := _prompt()
 	var bed := p.to_lower().contains("sleep") or p.to_lower().contains("bed")
-	if p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
-		_been["e " + p] = t + 150.0
+	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
+	# She got as far as the tunnel and leaned on its wall till dawn.)
+	# (Nor aboard the train: a night of 200 s in Appleloosa, with nothing there she could play.)
+	if ["go in", "ride", "ticket", "aboard", "climb down"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
+		pass
+	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
+		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)
 		_press(p)
 	for k: String in _been.keys():
 		if float(_been[k]) < t:
@@ -428,6 +490,11 @@ func _mind(dt: float) -> void:
 			if at == null or not at.is_inside_tree():
 				_count(&"goal leads nowhere", _card(), dt)
 				plan = {"k": &"walk", "to": _some_place(), "until": t + 30.0}
+				return
+			if here.x > 117.0 and at.global_position.x > 122.0:
+				_count(&"a visit, not made", _card(), 0.0)
+				_been["goal " + _card()] = t + 9999.0
+				_next()
 				return
 			# (--trail: along the sparkles, as a player who trusts them; without it, as the crow flies.)
 			_walk(ranch.call("walkable_aim", here, at.global_position) if args.has("trail") else at.global_position, 1.8, dt)
@@ -541,7 +608,8 @@ func _open_cell(p: Vector3) -> Vector2i:
 
 
 func _walk(to: Vector3, stop: float, dt: float) -> void:
-	var next := _bend(to, dt)
+	_gets_nowhere(to, dt)
+	var next := _round(to, dt) if _lost > 0.0 else _bend(to, dt)
 	h._go(next, stop if next == to else 0.5, dt)
 	h._look_at(next)
 	# She hops now and then, for the fun of it.
@@ -552,6 +620,39 @@ func _walk(to: Vector3, stop: float, dt: float) -> void:
 	if h._push_t > 0.25 and h._hop < -0.8:
 		h._key(&"jump", true)
 		h._hop = 0.14
+
+
+## NOT AT THE SAME CLIFF ALL NIGHT (2026-12-25): the map of what is drawn takes the rock over the river gorge for open ground, and she
+## leaned on it for 200 s of an evening, water open on both sides of her. Four seconds of getting nowhere, and she goes round the way the
+## valley's mesh does, for half a minute.
+const Nav := preload("res://world/pony_nav.gd")
+var _lost := 0.0
+var _lost_at := Vector3.INF
+var _lost_t := 0.0
+
+
+func _gets_nowhere(to: Vector3, dt: float) -> void:
+	_lost -= dt
+	_lost_t += dt
+	if _lost_t < 4.0:
+		return
+	_lost_t = 0.0
+	var here := player.global_position
+	if CharGame.flat(here, _lost_at) < 3.0 and CharGame.flat(here, to) > 4.0:
+		_lost = 30.0
+		_count(&"went round", "by the mesh", 0.0)
+	_lost_at = here
+
+
+func _round(to: Vector3, dt: float) -> Vector3:
+	var here := player.global_position
+	# (In the gorge the mesh has a gap at the neck: there it is the water, up or down.)
+	if here.y < 2.6 and here.x > 90.0 and here.x < 113.0 and here.z > -17.0 and here.z < -6.0:
+		return Vector3(here.x + 3.0 if to.x > 100.0 else here.x - 3.0, here.y, -13.2)
+	for p: Vector3 in Nav.route(here, to):
+		if CharGame.flat(p, here) > 0.9:
+			return p
+	return _bend(to, dt)
 
 
 ## Something in sight she has not been to lately.
@@ -854,13 +955,14 @@ var _quiet_in := {}
 
 
 func _offered(here: Vector3) -> void:
-	var yes := _prompt() != "" or _at_it() or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace"))
+	var yes := _prompt() != "" or _at_it() or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace")) \
+			or here.y > 60.0  # (Inside the works, 160 m up: a story she cannot play, not an empty evening.)
 	if not yes:
 		for b in get_nodes_in_group(&"barks"):
 			yes = yes or (b as Node3D).global_position.distance_to(here) < 16.0
 	if not yes:
 		for n in _things():
-			if _who(n) == "tumble" or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
+			if _who(n).to_lower().contains("tumble") or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
 				continue
 			if CharGame.flat(n.global_position, here) < 8.0 and h.on_screen(n.global_position + Vector3(0, 0.7, 0)):
 				yes = true
@@ -871,16 +973,46 @@ func _offered(here: Vector3) -> void:
 		_dull_way.clear()
 		_offer_t += 0.2
 		return
+	_why_not(here)
 	var sq := Vector2i(roundi(here.x / 12.0), roundi(here.z / 12.0))
 	_quiet_in[sq] = float(_quiet_in.get(sq, 0.0)) + 0.2
 	if _dull_way.is_empty() or CharGame.flat(_dull_way[-1], here) > 6.0:
 		_dull_way.append(here)
 
 
+## WHY THERE IS NOTHING (DAYWHY, seconds of it): what she was after, how far the nearest thing was (and which), what the camp was doing, and
+## the hour. Things penned, asleep indoors or put away are not things.
+var _why := {}
+
+
+func _why_not(here: Vector3) -> void:
+	var near := 999.0
+	var who := "-"
+	for n in _things():
+		if _who(n).to_lower().contains("tumble") or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
+			continue
+		var d := CharGame.flat(n.global_position, here)
+		if d < near:
+			near = d
+			who = _who(n)
+	var far := "0-8 behind her" if near < 8.0 else "8-16" if near < 16.0 else "16-34" if near < 34.0 else "34-60" if near < 60.0 else "60+"
+	var camp: Object = ranch.get("_camp")
+	var phase := int(world.call("phase"))
+	var c := "none"
+	if camp != null:
+		c = "lit" if int(camp.get("state")) != 0 else "due, no place near" if bool(camp.call("due", day, phase)) else "shut: storm" if int(world.call("weather")) == 3 \
+				else "shut: cart" if bool(camp.call("_carts", day)) else "shut: a story" if bool(camp.call("_others", day, phase)) else "shut"
+	var beam: Object = player.call("get_magic_beam")
+	for w: Array in [["line", "full" if beam != null and not bool(beam.call("has_follow_room")) else "room"], ["after", String(plan.k)], ["card", _card()], ["place", "west" if here.x < -40.0 else "town" if here.x < 45.0 else "east"], ["nearest", far], ["nearest is", who], ["camp", c], ["hour", ["dawn", "day", "dusk", "night"][phase]], ["sky", ["clear", "rain", "fog", "storm"][int(world.call("weather"))]]]:
+		var k := "%s: %s" % w
+		_why[k] = snappedf(float(_why.get(k, 0.0)) + 0.2, 0.1)
+
+
 ## IN AN ATTEMPT WITH THE CRUSADERS, OR SAT AT THEIR FIRE: she is at something, whether or not a prompt is up just now.
 func _at_it() -> bool:
 	var camp: Variant = ranch.get("_camp")
-	return _crew() != null and int(_crew().get("state")) in [2, 3] or camp is Node and bool((camp as Node).get("busy"))
+	return _crew() != null and int(_crew().get("state")) in [2, 3] or camp is Node and bool((camp as Node).get("busy")) \
+			or ranch.get("_late") is Node and bool((ranch.get("_late") as Node).get("busy"))
 
 
 func _close_dull() -> void:
@@ -1056,6 +1188,7 @@ func _report() -> void:
 	var empty := _quiet_in.keys()
 	empty.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _quiet_in[a] > _quiet_in[b])
 	print("DAYQUIET ", " ".join(empty.slice(0, 14).map(func(c: Vector2i) -> String: return "%d,%d:%.0f" % [c.x * 12, c.y * 12, _quiet_in[c]])))
+	print("DAYWHY ", JSON.stringify(_why))
 	for d: Dictionary in _dull:
 		print("DAYDULL ", JSON.stringify({"day": day + 1, "s": d.s, "way": d.way}))
 	var sum := {"day": day + 1, "secs": int(t), "offered": int(100.0 * _offer_t / maxf(_all_t, 1.0)), "dull": _dull.size(), "cells": _walked.size(), "bed": _bed,

@@ -1785,3 +1785,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Our Town's ending follows the show: seen from above as the equal sign, and marching in step. What lies pressed on the road is away for that one shot.
 - Anypony a scene has stood there itself is never cleared out of its shots (clear_shot.gd). The late cart does not set off in the middle of another story.
 - The skip check (tools/stage_watch.py) must say whose day it is, or nopony comes; "no hello" from Dash was that and not the game.
+- **The late shift**: from Day 8 Sunny Acres has three small jobs after dark (postcards "from" ponies you sent, gray flowers to paint, their sign in lights), each once a night for small pay; none on a night that belongs to a story, none once the homes are real. The words you give a postcard come back in your own mailbox at dawn, signed by the pony you sent. Nothing explains it. Paint does not hold; the sign goes back to SNARES once you are 12 m off.
+- The camp may stand over the river too. In rain it has an awning; in a storm there is still no camp.
+- "Your line is full" is a 6 s tip when it becomes true, then said only on walking up to a pony: once per pony, at most every 30 s. The size of the line stays.
+- In the river gorge the trail goes round the overhang first, then to the mouth.
+- **Evening numbers from before this evening are void**: the meter lived Days 11 on without their stories, leaned on a cliff, and counted visits it can't play as empty. By the mended one: 69 to 71 % of the evening has something on offer, which is inside the noise (one evening swings 10 to 25 points). Judge over many evenings.
+- Without a screen no file is read ahead (reader.gd): the pretend renderer's lists are not made for threads, the real one's are. The now-and-then "RID" failures of test_crusaders and test_camp were that, and nothing a player can meet.
+- A scene that hands on to the next cleans up only after itself (beach_story.gd `_scene`, and eight more).

@@ -6,6 +6,7 @@ extends Node3D
 ##            and it comes up as a shadow on the tent. They laugh, or go quiet, or are in the tent before you have seen them get up.
 ##            Two a night. Marshmallows for as long as you like. Back, or a jump, and you are up again.
 ## NEXT DAY   What was told last lies by your door, once, till dusk (Left, below).
+## RAIN       The fire is under a sheet on four sticks. They are not. (There is a sun on the sheet. Nopony says where they got it.)
 ## WHICH      From Day 3 on, any night that is nopony's story: not the bear's, not one the late cart is out for till it is gone (or it
 ##            has been let go by), not one the board in the barn has a job for, not in a storm, and no more once Tumble has gone up.
 ##            It is no story of the calendar and takes nopony's morning.
@@ -36,7 +37,9 @@ const FAR := 104.0
 const KNOWN := 34.0
 ## Open ground 8 m across (data/open_ground.bytes) in or by the squares that had nothing at night (human_days.gd DAYQUIET), and
 ## which way the tent's side looks.
-const SPOTS: Array[Array] = [[Vector2(-89.0, 26.0), 1.18], [Vector2(-60.0, -20.0), 1.18], [Vector2(-75.0, 62.0), 4.32], [Vector2(39.0, 54.0), 4.71]]
+const SPOTS: Array[Array] = [[Vector2(-89.0, 26.0), 1.18], [Vector2(-60.0, -20.0), 1.18], [Vector2(-75.0, 62.0), 4.32], [Vector2(25.0, 53.0), 4.71],
+	# (Over the river and up north there was none: for 234 s of 260 with nothing to do on Day 8 the nearest was too far off.)
+	[Vector2(77.0, -38.0), 3.6], [Vector2(119.0, 23.0), 4.6], [Vector2(20.0, -104.0), 0.0], [Vector2(78.0, -103.0), 5.4]]
 const TENT := Vector2(0.0, -3.3)
 ## The logs: yours, and theirs.
 const YOURS := Vector2(-1.0, 2.45)
@@ -49,7 +52,7 @@ const CALL_EVERY := 15.0
 const SND := "res://assets/audio/scenes/"
 const SOUNDS: Array[String] = ["camp/fire.wav", "camp/tune.wav", "camp/twig.wav", "camp/eek.wav", "camp/sizzle.wav", "camp/whoof.wav", "camp/blow.wav", "camp/who.wav",
 	"pinkies/whee.wav", "improve/ding.wav", "improve/bong.wav", "apple/whistle.wav", "mail/flap.wav", "rainbow/boing.wav", "visits/cupcake_nom.wav"]
-const PROPS: Array[String] = ["camp_tent", "camp_fire", "camp_log", "camp_stick", "cmc_helmet", "scooter"]
+const PROPS: Array[String] = ["camp_tent", "camp_fire", "camp_log", "camp_stick", "camp_awning", "cmc_helmet", "scooter"]
 const PICTURES := {&"applebloom": "applebloom", &"sweetiebelle": "sweetiebelle", &"scootaloo": "scootaloo"}
 ## A late cart that has been called and let be is not asked about again for so long.
 const CART_LATE := 150.0
@@ -75,6 +78,7 @@ var _lamp: OmniLight3D
 var _halo: MeshInstance3D
 var _canvas: ShaderMaterial
 var _tent: Node3D
+var _roof: Node3D
 var _bed: AudioStreamPlayer3D
 var _stick: Node3D
 var _torch: MeshInstance3D
@@ -178,8 +182,12 @@ func due(day: int, phase: int) -> bool:
 		and (ranch.get("_world") as Object).call("weather") != WorldStateScript.Weather.STORM
 
 
-## Somepony's story has this night.
 func _others(day: int, phase: int) -> bool:
+	return somepony(day, phase) or _carts(day)
+
+
+## Somepony's story has this night (asked by world/late_shift.gd too, which leaves the cart its own road).
+func somepony(day: int, phase: int) -> bool:
 	var bear: Object = ranch.get("_ursa")
 	if bear != null and (int(bear.get("state")) in [1, 2, 3] or bool(bear.call("has_the_stage", day)) or bool(bear.call("has_the_road", WorldStateScript.Phase.NIGHT, day))):
 		return true
@@ -187,9 +195,7 @@ func _others(day: int, phase: int) -> bool:
 	if board != null and (bool(board.call("at_a_job")) or bool(board.call("tonight")) or bool(board.call("key_due", phase))):
 		return true
 	var last: Object = ranch.get("_last_one")
-	if last != null and int(last.get("state")) != 0 and int(last.get("state")) in [2, 3, 5, 6]:
-		return true
-	return _carts(day)
+	return last != null and int(last.get("state")) in [2, 3, 5, 6]
 
 
 ## The late cart's: the one it is first out for, and every third after that till it has been followed; from it being gone, or let go
@@ -215,13 +221,20 @@ func _place() -> int:
 	for i in SPOTS.size():
 		var p := Vector3(SPOTS[i][0].x, 0, SPOTS[i][0].y)
 		# (Not put up under your nose.)
-		if _flat(p) < least and _flat(p) > 24.0 and _bare(SPOTS[i][0]):
+		if _flat(p) < least and _flat(p) > 24.0 and _bare(SPOTS[i][0]) and not _late_there(SPOTS[i][0]):
 			# (It may still come by there tonight.)
 			if cart != null and _cart_to_come(cart) and (cart.get("ROAD") as Array).any(func(q: Vector2) -> bool: return q.distance_to(SPOTS[i][0]) < 20.0):
 				continue
 			least = _flat(p)
 			best = i
 	return best
+
+
+## Sunny Acres' own evening jobs keep their distance, and so do these (world/late_shift.gd).
+func _late_there(p: Vector2) -> bool:
+	var late: Variant = ranch.get("_late")
+	return late is Node3D and (late as Node3D).get("parts").any(func(o: Node3D) -> bool:
+		return is_instance_valid(o) and bool(o.get("up")) and Vector2(o.get("at").x, o.get("at").z).distance_to(p) < 20.0)
 
 
 func _cart_to_come(cart: Object) -> bool:
@@ -351,6 +364,8 @@ func _ready_up() -> void:
 					a.only_one()
 					crew.append(a)
 					_sit(a)
+	if _made > 3 and _roof == null and (ranch.get("_world") as Object).call("weather") == WorldStateScript.Weather.RAIN:
+		_roof = _put(&"camp_awning", 0, 0)
 	for a in live():
 		if _made > 10 and bool(_crusaders().call("_with_you", a.id)):
 			crew.erase(a)
@@ -473,6 +488,7 @@ func _strike() -> void:
 	_halo = null
 	_canvas = null
 	_tent = null
+	_roof = null
 	_bed = null
 	_stick = null
 	_torch = null
@@ -552,6 +568,8 @@ func sit_down() -> void:
 		return
 	if not gone.is_empty() and _tonight == 0:
 		say(0, "Not that log. This one's good.", 2.6)
+	elif _roof != null and _tonight == 0:
+		say(0, "Fire's dry. We take turns.", 2.6)
 	else:
 		say(1, ["You came!", "Sit, sit, sit!", "We saved you a log."][_day % 3], 2.0)
 	_menu(1.0)

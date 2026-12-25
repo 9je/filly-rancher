@@ -54,5 +54,7 @@ func test_the_trail_leaves_the_gorge_by_the_water() -> void:
 	var aim: Vector3 = Ranch.along_the_river(Vector3(99, 0.7, -11), box)
 	assert_almost_eq(aim.x, 115.5, 0.01)
 	assert_eq(Ranch.along_the_river(aim, box), box, "then on to it")
+	var neck: Vector3 = Ranch.along_the_river(Vector3(96, 0.9, -9), box)
+	assert_eq(Vector2(neck.x, neck.z), Ranch.GORGE_NECK, "and first round the corner the rock hangs over")
 	assert_eq(Ranch.along_the_river(Vector3(99, 5.6, -11), box), box, "not from up on the plateau")
 	assert_eq(Ranch.along_the_river(Vector3(99, 0.7, -11), Vector3(40, 1, 0)), Vector3(40, 1, 0), "nor back to town")
