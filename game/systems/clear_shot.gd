@@ -167,16 +167,18 @@ static func placed(cam: Vector3, look: Vector3, way: Dictionary) -> Vector3:
 ## From how many of these places she is behind something, or the lens is in something.
 func _spoiled(cams: Array, face: Vector3) -> int:
 	var n := 0
+	# What is of the place and has her inside of it (a cave) cannot step out either: see _blocks().
+	var stay := _rest + _set.filter(func(e: Array) -> bool: return (e[0] as AABB).get_longest_axis_size() > 3.0 and (e[0] as AABB).has_point(face))
 	for cam: Vector3 in cams:
 		var end := face - (face - cam).normalized() * minf(HER_OWN, cam.distance_to(face) * 0.4)
-		for e: Array in _rest:
+		for e: Array in stay:
 			if not is_instance_valid(e[1]) or not (e[1] as Node3D).is_visible_in_tree():
 				continue
-			var b: AABB = (e[1] as MeshInstance3D).global_transform * (e[1] as MeshInstance3D).get_aabb()
+			var b: AABB = e[0] if int(e[2]) >= 0 else (e[1] as MeshInstance3D).global_transform * (e[1] as MeshInstance3D).get_aabb()
 			var inside := b.grow(LENS).has_point(cam)
 			if not inside and not b.intersects_segment(cam, end):
 				continue
-			var to := (e[1] as Node3D).global_transform.affine_inverse()
+			var to := _place_of(e).affine_inverse()
 			var mesh := _mesh_of(e)
 			var bad := _hit(mesh, to, cam, end)
 			if inside and not bad:
