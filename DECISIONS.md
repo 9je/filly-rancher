@@ -1641,4 +1641,5 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - The pause page says what is next, in the step's own words ("Next: Fluttershy, by the barn"). The objective card stays hidden. "Spike's plan 3/6: by day" is said once a day like the other steps.
 - "That sun again." could never be said: it waited for scene_free(), which is never so on the beach, in Appleloosa or in the clouds, and their sun hangs nowhere else. It is said now, with the five notes, at the wreck, the pipe, the vat and the freight; the boxcars and the freight's engine count too, and the hoof between the slats has the notes with it.
 - Their sun never goes gray: over the door and on every tag it is the last yellow thing in a gray valley.
+- The trail goes on with the story: once Fluttershy or Octavia has asked, it leads to the bunnies, the pages and the chickens, not back to her, and the step says so in four words.
 - Tumble waits on the other side of your door: the milk tower of the bear night stands over her old spot from Day 1 on.

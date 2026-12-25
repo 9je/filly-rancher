@@ -12376,7 +12376,7 @@ func valley_next() -> Array:
 			_valley_mark.name = "ValleyMark"
 			add_child(_valley_mark)
 		_valley_mark.global_position = at
-		var words := String(strays().call("card")) if id == &"strays" else ""
+		var words := String((call(id) as Object).call("card")) if id in [&"strays", &"recital"] else ""
 		return [_valley_mark, words if words != "" else String(CalendarScript.of(id).card)]
 	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
 	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
@@ -12398,7 +12398,7 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			var cab := vanishing_cabinet()
 			return cab.call("stage_at") if bool(cab.call("_open")) and (bool(cab.call("_more")) or bool(cab.call("finale_due"))) else Vector3.INF
 		&"recital":
-			return recital().call("stage_at") if bool(recital().call("_open")) else Vector3.INF
+			return recital().call("guide_at") if bool(recital().call("_open")) else Vector3.INF
 		&"mail_round":
 			return mail_round().call("here") if bool(mail_round().call("_open")) else Vector3.INF
 		&"spike_hoard":

@@ -374,6 +374,32 @@ func stage_at() -> Vector3:
 	return _g(STAGE.x, STAGE.y)
 
 
+## Where the trail goes (as strays.gd guide_at): a page on the wind, then a hen, then her.
+func guide_at() -> Vector3:
+	var best := stage_at()
+	if done() or not _flag("rec_met"):
+		return best
+	var near := INF
+	for p: Page in pages.values():
+		if is_instance_valid(p.node) and _flat(player.global_position, p.node.global_position) < near:
+			near = _flat(player.global_position, p.node.global_position)
+			best = p.node.global_position
+	if near == INF:
+		for h: Hen in hens:
+			if not h.going and is_instance_valid(h.node) and _flat(player.global_position, h.node.global_position) < near:
+				near = _flat(player.global_position, h.node.global_position)
+				best = h.node.global_position
+	return best
+
+
+func card() -> String:
+	if done() or not _flag("rec_met"):
+		return ""
+	if not all_pages():
+		return "Catch the pages"
+	return "Chickens, to their chairs" if hens_in() < 3 else ""
+
+
 ## A point in the stage's frame, on the grass or so far over it.
 func _s(at: Vector3) -> Vector3:
 	var p := Basis(Vector3.UP, YAW) * at
