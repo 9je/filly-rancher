@@ -390,4 +390,10 @@ func _bot_saw(t: float) -> void:
 	var off := wrapf(atan2(-d.x, -d.y) - yaw + 0.12 * sin(t * 1.7), -PI, PI)
 	lean(-off if absf(off) > 0.1 else 0.0)
 	hold(&"move_forward", not bool(late.get("stuck", false)) and absf(off) < 1.2)
+	# Whoever looks on has their hooves on the grass.
+	for n: Variant in [job.get("mayor"), job.get("_friend")]:
+		if is_instance_valid(n) and n is Node3D:
+			var up: float = (n as Node3D).global_position.y - float(job.call("ground", (n as Node3D).global_position.x, (n as Node3D).global_position.z))
+			if up > 0.4:
+				bad("%s %.1f m over the ground" % [(n as Node3D).name, up])
 	hold(&"move_back", bool(late.get("stuck", false)))
