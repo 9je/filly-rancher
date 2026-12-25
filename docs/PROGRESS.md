@@ -365,7 +365,7 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.
 
 ## 2026-12-24 23:30 (night)
-- v0.1.11 being built from core-loop: the straighter road (evil path), three more odd things, the games for a clumsy player, more voices.
+- LIVE: v0.1.11 (gate, first start, six cold starts on real Windows, all closed clean): the straighter road (evil path), three more odd things, the games for a clumsy player, more voices.
 - Running: wt-stage (every cutscene measured: who stands where, what is in the way, the missing Pinkie body), wt-voices.
 - Still open from the games pass: Derpy, Mane Allgood, Cheerilee and Shining Armor are hardest for somepony new; Twilight's game was not measured; dead time with Maud (22 s) and Trixie (15 s).
 
