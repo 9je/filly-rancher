@@ -284,6 +284,7 @@ func _room_push() -> Vector3:
 ## player she is pushed straight out, harder the deeper she is.
 const PLAYER_KEEP_OUT := 1.4
 const PLAYER_KEEP_OUT_PUSH := 4.0
+const IN_YOU := 0.62
 
 
 func _player_keep_out(keep := PLAYER_KEEP_OUT) -> Vector3:
@@ -297,7 +298,12 @@ func _player_keep_out(keep := PLAYER_KEEP_OUT) -> Vector3:
 	if d < 0.01:
 		away = Vector3(1, 0, 0).rotated(Vector3.UP, float(hash(name) % 628) / 100.0)
 		d = 0.01
-	return away.normalized() * (1.0 - d / keep) * PLAYER_KEEP_OUT_PUSH
+	var hard := (1.0 - d / keep) * PLAYER_KEEP_OUT_PUSH
+	# Right in you (she caught you up as you stopped, or came down from a jump there): out at once, not at a stroll. It
+	# took her two or three seconds, six days out of ten (human_days.gd, 2026-12-25).
+	if d < IN_YOU:
+		hard = maxf(hard, 3.2)
+	return away.normalized() * hard
 
 
 ## How far the player or a wild pony has moved her off her spot. It grows while someone stands

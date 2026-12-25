@@ -7877,36 +7877,52 @@ func _update_interaction() -> void:
 	if hunt != null and hunt.encounters != null and _no_other_menu_open():
 		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"))
 		if scene_offer != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(scene_offer)
+			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)
 			return
 	if hunt != null and hunt.encounters != null and not action.is_empty() and hunt.encounters.in_a_game():
-		if hud != null and hud.has_method("set_prompt"):
-			hud.set_prompt("")
+		_card(hud, "")
 		return
 	if action.is_empty() and tools != null and _no_other_menu_open():
 		var launch := tools.offer(InputDeviceScript.hint(&"interact"))
 		if launch != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(launch)
+			_card(hud, launch)
 			tools.work(fresh)
 			return
 	# Act Three's places (world/act3_world.gd) speak only when the ranch has nothing to say.
 	if action.is_empty() and act3 != null and _no_other_menu_open():
 		var offer := act3.offer(InputDeviceScript.hint(&"interact"))
 		if offer != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(offer)
+			_card(hud, offer)
 			act3.work(get_process_delta_time(), Input.is_action_pressed(&"interact"),
 				fresh)
 			return
-	if hud != null and hud.has_method("set_prompt"):
-		hud.set_prompt(InteractionScript.prompt_for(action,
-			InputDeviceScript.hint(&"interact")))
+	_card(hud, InteractionScript.prompt_for(action, InputDeviceScript.hint(&"interact")))
 	if action.is_empty() or not fresh:
 		return
 	perform_interaction(action)
+
+
+## THE CARD DOES NOT BLINK (human_days.gd, 2026-12-25: at the edge of Berry Punch's tub, of the mailbox and of a pen it
+## came and went five times in two seconds, every day of ten). What it says is said at once; it goes a moment after
+## there is nothing to say. Not over a menu or a scene: there it goes at once.
+const CARD_LINGERS := 24  # physics frames
+var _card_said := ""
+var _card_at := 0
+
+
+func _card(hud: Node, words: String) -> void:
+	if hud == null or not hud.has_method("set_prompt"):
+		return
+	var now := Engine.get_physics_frames()
+	if words != "":
+		_card_said = words
+		_card_at = now
+	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing():
+		return
+	else:
+		_card_said = ""
+	hud.call("set_prompt", words)
 
 
 ## Owner playtest 2026-10-24: the E that closes a conversation's last line is still

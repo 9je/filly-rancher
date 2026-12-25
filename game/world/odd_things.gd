@@ -1,5 +1,5 @@
 extends Node3D
-## ODD THINGS (owner 2026-12-24: "Easter eggs and all sorts of stuff that could really give this longevity"). Ten
+## ODD THINGS (owner 2026-12-24: "Easter eggs and all sorts of stuff that could really give this longevity"). Seventeen
 ## of them, about the valley. No trail leads there and no card names them; found once, they count.
 ##   door    a front door on a tree, for somepony no taller than a hoof. Knock. Knock again.
 ##   muffin  on a boulder at the top of the south hill. Somepony was saving it.
@@ -16,6 +16,7 @@ extends Node3D
 ##           of Harmony, Part 1": Rainbow Dash with it all over her face, brown rain, Pinkie in the puddle.)
 ##   pins    a bowling lane in the grass, and Apple Bloom's red ball. Nine of them fall. ("The Cutie Pox": the pins white
 ##           with two red bands, the ball red with a white swirl.)
+##   couch, bench, band, cannon, hen, stone, letter: world/odd_more.gd.
 ##
 ## In the story: odd_seen ([id]), odd_gnomes (how many he is), odd_gnome_day (the day he set out).
 
@@ -24,11 +25,16 @@ const BarkScript := preload("res://ui/bark.gd")
 const StageActorScript := preload("res://encounters/stage_actor.gd")
 
 const SEEN := "odd_seen"
-const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins"]
+const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins",
+	"couch", "bench", "band", "cannon", "hen", "stone", "letter"]
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
-	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0)}
-const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0}
-const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away", "ball": "look inside", "cloud": "take a bite", "pins": "bowl"}
+	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0),
+	"couch": Vector2(-36.0, -57.0), "bench": Vector2(-3.04, -13.48), "band": Vector2(-24.0, -24.0), "cannon": Vector2(-48.0, -28.0), "hen": Vector2(-84.0, -24.0),
+	"stone": Vector2(-30.5, 11.7), "letter": Vector2(-73.0, -17.0)}
+const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0,
+	"couch": 2.0, "bench": 1.9, "band": 2.2, "cannon": 2.4, "hen": 1.9, "stone": 1.8, "letter": 1.7}
+const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away", "ball": "look inside", "cloud": "take a bite", "pins": "bowl",
+	"couch": "faint", "bench": "sit like that", "band": "play something", "cannon": "light the fuse", "hen": "ask her why", "stone": "skip a stone", "letter": "read it"}
 ## The doll's road: from town to your door, a stop a day. After the last she is on the roof.
 const ROAD: Array[Vector2] = [Vector2(-39.0, -6.0), Vector2(-50.0, 6.0), Vector2(-58.0, 8.0), Vector2(-66.0, 14.0), Vector2(-71.0, -24.0)]
 const PAY := 25
@@ -39,6 +45,8 @@ const DOOR_SAYS: Array[String] = ["We gave at the office.", "He moved.", "There 
 const ROCK_SAYS: Array[String] = ["", "", "", "...", "...hi."]
 const COATS: Array[String] = ["8ec6ff", "ffb36b", "c9a6f5", "9be08a", "ff9ecb", "ffe07a"]
 
+const MoreScript := preload("res://world/odd_more.gd")
+var more := MoreScript.new()
 var ranch: Node3D
 var player: CharacterBody3D
 var _day := 0
@@ -59,6 +67,9 @@ func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
 	name = "OddThings"
 	ranch = ranch_
 	player = player_
+	more.odd = self
+	more.name = "More"
+	add_child(more)
 
 
 func _story() -> Object:
@@ -120,8 +131,10 @@ func _stand(id: String, at: Vector3) -> void:
 	hold.global_position = at
 	_nodes[id] = hold
 	# (hud.gd: the E card keeps off it.)
-	if id in ["door", "rock", "sprite", "gnome", "ball", "pins"]:
+	if id in ["door", "rock", "sprite", "gnome", "ball", "pins"] or more.has(id):
 		hold.add_to_group(&"small_thing")
+	if more.has(id):
+		more.stand(id, hold)
 	match id:
 		"door":
 			var rnl: Object = ranch.get("rnl_world")
@@ -188,7 +201,9 @@ func at_hand(p: Vector3) -> String:
 	for id: String in _nodes:
 		if _busy.has(id) or not WORD.has(id) or not is_instance_valid(_nodes[id]):
 			continue
-		var at: Vector3 = (_nodes[id] as Node3D).global_position
+		if more.has(id) and more.spent(id):
+			continue
+		var at: Vector3 = more.place(id, _nodes[id]) if more.has(id) else (_nodes[id] as Node3D).global_position
 		if Vector2(at.x - p.x, at.z - p.z).length() < float(REACH[id]):
 			if id == "muffin" and int(_said.get("muffin", -9)) == _day or id == "sprite" and _fed_day == _day \
 					or id == "cloud" and _ate_day == _day or id == "ball" and _balls_day == _day:
@@ -226,6 +241,8 @@ func use() -> bool:
 			_bite()
 		"pins":
 			_bowl()
+		_:
+			more.use(id, _nodes[id])
 	_found(id)
 	return true
 
@@ -733,6 +750,7 @@ func _kick() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	more.tick(delta, _nodes)
 	if _nodes.has("sprite") and is_instance_valid(_nodes.sprite):
 		for i in _swarm.size():
 			if not is_instance_valid(_swarm[i]):
