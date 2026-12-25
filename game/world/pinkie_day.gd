@@ -1,5 +1,5 @@
 extends Node3D
-## TOO MANY PINKIES (docs/SHOW_MOMENTS.md 6). A story of our own, from Day 18, on the green by your house.
+## TOO MANY PINKIES (docs/SHOW_MOMENTS.md 6). A story of our own, from Day 20, on the green by your house.
 ##
 ## MORNING  Something pink goes by your window. Then it goes by again, the same way. She only looked in the pool, and it
 ##          looked back, and then it wanted to have FUN. On the green somepony has put up a tent already: FREE FUN, and a sun.
@@ -31,7 +31,7 @@ const CartModel := preload("res://assets/models/company_cart.glb")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 
 const HER := &"pinkiepie"
-const FIRST_DAY := 17
+const FIRST_DAY := 19
 ## For letting go: so much, and for each stall that still stands.
 const PAY := 100
 const STALL := 20

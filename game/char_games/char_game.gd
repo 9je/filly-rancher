@@ -2259,11 +2259,34 @@ func looking_at(p: Vector3, deg: float = 12.0) -> bool:
 func model(id: StringName, at: Vector3, size := 1.0, front := Vector3.ZERO) -> Node3D:
 	var n := GameProps.make(id)
 	add_child(n)
+	n.set_meta(&"prop", id)
 	front.y = 0.0
 	if front.length_squared() > 0.0001:
 		n.basis = Basis.looking_at(-front, Vector3.UP)
 	n.scale = Vector3.ONE * size
 	n.global_position = at
+	return n
+
+
+## A big one you go round, not through: a box about its feet, a little inside its edges. (Found by human_games.gd's
+## "through", 2026-12-25: a nurse's cart, a pie stand and a DJ's desk you stood in the middle of.)
+func solid(n: Node3D, inside := 0.8) -> Node3D:
+	var bb := AABB()
+	for m: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var b := n.global_transform.affine_inverse() * (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		bb = bb.merge(b) if bb.has_volume() else b
+	if not bb.has_volume():
+		return n
+	var size := n.global_basis.get_scale()
+	var box := BoxShape3D.new()
+	box.size = Vector3(bb.size.x * size.x * inside, bb.size.y * size.y, bb.size.z * size.z * inside)
+	var cs := CollisionShape3D.new()
+	cs.shape = box
+	var body := StaticBody3D.new()
+	body.collision_layer = PROPS_MASK
+	body.add_child(cs)
+	add_child(body)
+	body.global_transform = Transform3D(n.global_basis.orthonormalized(), n.global_transform * bb.get_center())
 	return n
 
 

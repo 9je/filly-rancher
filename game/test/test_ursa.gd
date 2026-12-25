@@ -48,7 +48,7 @@ func test_her_night_is_day_twelve_and_nopony_elses() -> void:
 	var a := _night()
 	var r: Yard = a[0]
 	var n: Night = a[1]
-	assert_eq(int(Cal.of(&"ursa_night").day), 11)
+	assert_eq(int(Cal.of(&"ursa_night").day), 13)
 	assert_false(n.calls_tonight(11), "the calendar has not said so")
 	r.st.set_var(Cal.key(&"ursa_night"), 11)
 	assert_true(n.calls_tonight(11))

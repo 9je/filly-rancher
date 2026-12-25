@@ -2593,7 +2593,7 @@ func crystal_caves() -> Node3D:
 	return _caves
 
 
-## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 15's evening (story_calendar.gd).
+## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 17's evening (story_calendar.gd).
 const CanterlotScript := preload("res://world/canterlot.gd")
 var _gala: Node3D = null
 
@@ -2911,7 +2911,7 @@ func mid_story() -> bool:
 	# (Nor over the other big days while you are at them: a pony walked up with her own errand in the middle of the race.)
 	if _cider_race != null and int(_cider_race.get("state")) in [2, 3, 4, 6]:
 		return true
-	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3]]:
+	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3], [_want_it, 2], [_see_saw, 2]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")):
@@ -2956,7 +2956,7 @@ func strays() -> Node3D:
 	return _strays
 
 
-## OCTAVIA'S CANCELED RECITAL (world/recital.gd): the green across from Sunny Acres, from Day 4.
+## OCTAVIA'S CANCELED RECITAL (world/recital.gd): the green across from Sunny Acres, from Day 5.
 const RecitalScript := preload("res://world/recital.gd")
 var _recital: Node3D = null
 
@@ -2972,7 +2972,7 @@ func recital() -> Node3D:
 	return _recital
 
 
-## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 12.
+## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 14.
 const UrsaNightScript := preload("res://world/ursa_night.gd")
 var _ursa: Node3D = null
 
@@ -3001,7 +3001,7 @@ func mail_round() -> Node3D:
 	return _mail_round
 
 
-## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 14.
+## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 16.
 const SwarmScript := preload("res://world/swarm.gd")
 var _swarm_day: Node3D = null
 
@@ -3015,7 +3015,7 @@ func swarm_day() -> Node3D:
 	return _swarm_day
 
 
-## THE CIDER RACE (world/cider_race.gd): Day 19, the field by Sunny Acres, the Flim Flam brothers and their machine.
+## THE CIDER RACE (world/cider_race.gd): Day 21, the field by Sunny Acres, the Flim Flam brothers and their machine.
 const CiderRaceScript := preload("res://world/cider_race.gd")
 var _cider_race: Node3D = null
 
@@ -3029,7 +3029,7 @@ func cider_race() -> Node3D:
 	return _cider_race
 
 
-## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 17, on Rainbow Dash's back, off the edge of Cloudsdale.
+## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 19, on Rainbow Dash's back, off the edge of Cloudsdale.
 const RainboomDayScript := preload("res://world/rainboom_day.gd")
 var _rainboom_day: Node3D = null
 
@@ -3043,7 +3043,35 @@ func rainboom_day() -> Node3D:
 	return _rainboom_day
 
 
-## TOO MANY PINKIES (world/pinkie_day.gd): Day 18, on the green by your house.
+## WANT IT, NEED IT (world/want_it.gd): Day 4, the field behind Sunny Acres.
+const WantItScript := preload("res://world/want_it.gd")
+var _want_it: Node3D = null
+
+
+func want_it() -> Node3D:
+	if _want_it == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_want_it = WantItScript.new()
+		add_child(_want_it)
+		_want_it.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_want_it.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
+	return _want_it
+
+
+## THE SEE-SAW (world/see_saw.gd): Day 7, before Sunny Acres' door.
+const SeeSawScript := preload("res://world/see_saw.gd")
+var _see_saw: Node3D = null
+
+
+func see_saw() -> Node3D:
+	if _see_saw == null and rnl_world != null and is_instance_valid(rnl_world) and player != null:
+		_see_saw = SeeSawScript.new()
+		add_child(_see_saw)
+		_see_saw.call("setup", self, player, Callable(rnl_world, "height_at"))
+		_see_saw.set("pay", spike_hoard().get("pay") if spike_hoard() != null else Callable())
+	return _see_saw
+
+
+## TOO MANY PINKIES (world/pinkie_day.gd): Day 20, on the green by your house.
 const PinkieDayScript := preload("res://world/pinkie_day.gd")
 var _pinkie_day: Node3D = null
 
@@ -3057,7 +3085,7 @@ func pinkie_day() -> Node3D:
 	return _pinkie_day
 
 
-## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 16, at the Lake, on Fluttershy's back.
+## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 18, at the Lake, on Fluttershy's back.
 const HurricaneScript := preload("res://world/hurricane.gd")
 var _hurricane: Node3D = null
 
@@ -12365,7 +12393,7 @@ func _migrate_intro_flags() -> void:
 ## 0.4 s at most, in this order.
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
-	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race",
+	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements", &"our_town"]
@@ -12418,6 +12446,8 @@ func _may_begin(id: StringName) -> bool:
 
 ## It can not be finished any more: she went to Sunny Acres.
 func _too_late(id: StringName) -> bool:
+	if id in [&"want_it", &"see_saw"] and call(id) != null:
+		return bool((call(id) as Object).call("sent_off"))
 	return id == &"vanishing_cabinet" and vanishing_cabinet() != null and bool(vanishing_cabinet().call("sent_off"))
 
 
@@ -12472,6 +12502,9 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 			return rainboom_day().call("here") if bool(rainboom_day().call("_open")) else Vector3.INF
 		&"cider_race":
 			return cider_race().call("here") if bool(cider_race().call("_open")) else Vector3.INF
+		&"want_it", &"see_saw":
+			var big: Object = call(id)
+			return big.call("here") if bool(big.call("_open")) else Vector3.INF
 		&"pinkie_day":
 			return pinkie_day().call("here") if bool(pinkie_day().call("_open")) else Vector3.INF
 		&"hurricane":

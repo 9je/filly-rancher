@@ -68,7 +68,7 @@ func _build() -> void:
 	pony_face(home + dir)
 	# Her booth, between her and the floor.
 	var bc := on_ground(home + dir * 1.1)
-	model(&"dj_desk", bc, 1.0, dir)
+	solid(model(&"dj_desk", bc, 1.0, dir))
 	for sgn in [-1.0, 1.0]:
 		var at: Vector3 = bc + Vector3(0, 0.97, 0) + right * (0.72 * sgn)
 		var d := model(&"turntable", at)

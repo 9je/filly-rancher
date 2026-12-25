@@ -1,9 +1,9 @@
 extends SceneTree
-## THE CALENDAR (owner 2026-12-24: "we reached like day 10 and things stopped really happening"). Days 1 to 20,
+## THE CALENDAR (owner 2026-12-24: "we reached like day 10 and things stopped really happening"). Days 1 to 22,
 ## dawn, day, dusk and night, lived through on the real ranch by one kind of player. Each hour the player is
 ## stood near every story's place, and the story's own clock says whether it stands there. What the player then
 ## does is written into the save the way the story writes it: the games are not played and the films are skipped.
-##   -- --who=sends|some|keeps|ignores [--route=sit|out] [--sleep=never|dusk] [--days=20]
+##   -- --who=sends|some|keeps|ignores [--route=sit|out] [--sleep=never|dusk] [--days=22]
 ##   CAL D08 night  OFFER .. | DID .. | CARD ..     what stood there, what was done, what the card said last
 ##   CAL D08 WAITS <story>: <on what>               begun or due, and not to be had that day
 ##   CAL D08 EMPTY                                  nothing of the story all day
@@ -27,7 +27,7 @@ const LATE := {&"carrottop": 0, &"lyra": 2, &"derpyhooves": 7, &"berrypunch": 8,
 var who := "sends"
 var route := "sit"
 var sleep := "never"
-var days := 20
+var days := 22
 var ranch: Node
 var player: CharacterBody3D
 var story: Object
@@ -277,7 +277,7 @@ func _table() -> void:
 				return "the boast"
 			_flag(["ursa_done", "ursa_seen"])
 			return "asleep", func() -> String: return "" if _has("ursa_done") or not Cal.is_open(story, &"ursa_night") else "an evening, and the night")
-	for l: Array in [["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]]]:
+	for l: Array in [["the doll", "want_it", ["lz_met", "lz_done"]], ["see-saw", "see_saw", ["saw_met", "saw_done"]], ["Pinkies", "pinkie_day", ["pk_met", "pk_done"]], ["cider", "cider_race", ["cider_met", "cider_done"]], ["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]]]:
 		var tale := func() -> Object: return _tale(l[1])
 		_add(l[0], func() -> Vector2: var h: Vector3 = tale.call().call("here"); return Vector2(h.x, h.z), func() -> bool:
 				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")),

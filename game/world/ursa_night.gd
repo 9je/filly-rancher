@@ -1,5 +1,5 @@
 extends Node3D
-## THE NIGHT OF THE URSA (docs/SHOW_MOMENTS.md 1; the show's "Boast Busters"). Day 12.
+## THE NIGHT OF THE URSA (docs/SHOW_MOMENTS.md 1; the show's "Boast Busters"). Day 14.
 ##
 ## DUSK     Trixie on her stage, beside a poster: she once vanquished an Ursa Major. Two foals, seen from behind, a
 ##          short one and a tall one, think she should have one. They set off for the woods.
@@ -44,7 +44,7 @@ const SQUARE := Vector2(-18.5, -28.0)
 const YOU := Vector2(-11.8, -29.2)
 const TAG := Vector2(-22.0, -30.6)
 const TOWER := PlayScript.TOWER
-const TOWER_DAY := 9
+const TOWER_DAY := 11
 const SEE := 26.0
 ## A night is 420 s: with less than this left of it she does not begin.
 const LONG := 190.0
@@ -284,7 +284,7 @@ func _solid(on: Node3D, at: Vector3, size: Vector3, yaw := 0.0) -> void:
 	b.rotation.y = yaw
 
 
-## The tower, from Day 10; what she left, once she has been. One of them a tick.
+## The tower, from Day 12; what she left, once she has been. One of them a tick.
 func _lay() -> void:
 	var want := "hugged" if done() else "whole"
 	# (Not from the first morning any more: for nine days it was only a thing on legs before your own door, with the

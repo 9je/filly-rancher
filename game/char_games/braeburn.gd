@@ -2,7 +2,7 @@ extends "res://char_games/char_game.gd"
 ## BRAEBURN: "Welcome to Appleloosa!" He gives his whole tour: a cactus, a water tower, an apple
 ## cart, the town sign. A ring travels with him; stay inside it while he trots between stops.
 ## At each stop he shows off the landmark and waits for you before going on. Drift out of his
-## ring for long, or be outside it when he arrives, and he loses you: back to the last stop (soft miss).
+## ring for long and he loses you: back to the last stop (soft miss).
 ## THE NEXT STOP LIGHTS UP before he is off to it, and whoever is on the way there already is with him, not lost (he
 ## bolted with no word while you had your back to him: 2026-12-25). Run up to what he shows you and it goes off, and
 ## so does he, the sooner: that is what there is to do at a stop.
@@ -99,13 +99,12 @@ func step(delta: float, _dist: float) -> void:
 		presenting -= delta
 		if leg > 0 and not _rung and flat(player.global_position, marks[_stop(leg - 1)].global_position) < MARK_NEAR:
 			_ring_it(marks[_stop(leg - 1)])
-			presenting = minf(presenting, 0.45)
+			presenting = minf(presenting, 0.6)
 		return
 	if walking:
-		if not pony.call("is_dashing"):
-			if not inside:
-				_lost()
-				return
+		# (There before you, he looks round for you as long as he would have on the way: a short stretch took him a second,
+		# and one step behind was lost.)
+		if inside and not pony.call("is_dashing"):
 			_arrive()
 			leg += 1
 			if leg >= legs:
@@ -184,7 +183,8 @@ func _ring_it(m: Node3D) -> void:
 
 func _go(i: int) -> void:
 	walking = true
-	out_t = 0.0
+	# (A moment to come round from what he just showed you, which is solid.)
+	out_t = -1.0
 	var fast := i >= 2
 	if fast:
 		# He cannot wait to show you the rest: up he rears, and he gallops it.
@@ -222,4 +222,15 @@ func _follow_ring() -> void:
 ## Appleloosa, in four props: a cactus, the water tower, an apple cart, the town sign.
 ## A cactus, a water tower, an apple cart, the town sign, each turned to face the tour.
 func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
+	# Solid: you ran through the cart and stood inside the tower (filmed 2026-12-25).
+	var body := StaticBody3D.new()
+	body.collision_layer = PROPS_MASK
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = [0.4, 0.95, 0.85, 0.5][i]
+	cyl.height = 3.0
+	cs.shape = cyl
+	body.add_child(cs)
+	add_child(body)
+	body.global_position = at + Vector3(0, 1.5, 0)
 	return model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)

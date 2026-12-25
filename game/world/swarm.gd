@@ -1,5 +1,5 @@
 extends Node3D
-## SWARM OF THE CENTURY (docs/SHOW_MOMENTS.md; the show's season 1). A story you act in, from Day 14: the town, and the
+## SWARM OF THE CENTURY (docs/SHOW_MOMENTS.md; the show's season 1). A story you act in, from Day 16: the town, and the
 ## road out of it.
 ##
 ## One is adorable. By lunch they are on everything. Pinkie is after a tuba, and nopony listens. Her instruments lie
@@ -20,7 +20,7 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
 const HER := &"pinkiepie"
-const FIRST_DAY := 13
+const FIRST_DAY := 15
 const SND := "res://assets/audio/scenes/swarm/"
 const SPOT := Vector2(-45.0, -20.0)
 ## What lies where, how many are on it, and where they fly off with it as you come (docs: a walk of about 300 m, round

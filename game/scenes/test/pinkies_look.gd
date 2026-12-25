@@ -18,7 +18,7 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
-	(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 300.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 19 * 1200.0 + 300.0)
 	var g := func(x: float, z: float) -> Vector3: return ranch.call("_ground_point", Vector3(x, 0, z))
 	while not Crowd.ready_up(ranch):
 		await process_frame

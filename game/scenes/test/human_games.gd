@@ -211,6 +211,7 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 				break
 			continue
 		h.tick(dt)
+		_through(g, dt)
 		if g.won:
 			h._tally(g.play_t)
 			break
@@ -239,7 +240,8 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		"hidden": snappedf(o.hidden, 0.1), "off": snappedf(o.off, 0.1), "stuck": o.stuck, "stuck_s": snappedf(o.stuck_s, 0.1), "on": o.on,
 		"idle": snappedf(o.idle, 0.1), "by": o.by, "menus": o.get("menus", []),
 		"show": g.show_seconds if is_instance_valid(g) else -1.0, "dead": snappedf(o.dead, 0.1), "watch": snappedf(o.watch, 0.1), "warn": o.warn, "lens_in": snappedf(o.lens_in, 0.1),
-		"lens_by": o.lens_by}
+		"lens_by": o.lens_by, "through": _inside.duplicate()}
+	_inside.clear()
 	if args.has("leave"):
 		row["left_far"] = snappedf(float(o.get("left_far", -1.0)), 0.1)
 	if is_instance_valid(g):
@@ -260,3 +262,31 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		pony.queue_free()
 	await process_frame
 	await process_frame
+
+
+## Seconds you stood in the middle of something of hers that is taller than your knee: it ought to be solid.
+var _inside := {}
+var _boxes := {}
+
+
+func _through(g: Node3D, dt: float) -> void:
+	var p := player.global_position
+	for n: Node in g.get_children():
+		if not n is Node3D or not n.has_meta(&"prop") or not (n as Node3D).is_visible_in_tree():
+			continue
+		var id: StringName = n.get_meta(&"prop")
+		if not _boxes.has(id):
+			var bb := AABB()
+			var first := true
+			for m: Node in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+				var b := (n as Node3D).global_transform.affine_inverse() * (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+				bb = b if first else bb.merge(b)
+				first = false
+			_boxes[id] = bb
+		var box: AABB = _boxes[id]
+		var size := (n as Node3D).global_basis.get_scale().x
+		if box.size.y * size < 0.8 or minf(box.size.x, box.size.z) * size < 0.35:
+			continue
+		var q := (n as Node3D).global_transform.affine_inverse() * (p + Vector3(0, 0.5, 0))
+		if q.y > box.position.y and q.y < box.end.y and absf(q.x - box.get_center().x) < box.size.x * 0.3 and absf(q.z - box.get_center().z) < box.size.z * 0.3:
+			_inside[id] = snappedf(float(_inside.get(id, 0.0)) + dt, 0.001)

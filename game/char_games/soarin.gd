@@ -69,7 +69,7 @@ func _build() -> void:
 	stand = _stand_spot()
 	var face_d := (home - stand).normalized()
 	var side := Vector3(-face_d.z, 0, face_d.x)
-	model(&"pie_stand", stand, 1.0, face_d)
+	solid(model(&"pie_stand", stand, 1.0, face_d))
 	for sgn in [-1.0, 1.0]:
 		tint(model(&"pie", stand + side * (0.75 * sgn) + Vector3(0, 1.05, 0)), CRUST)
 	# THE pie.
