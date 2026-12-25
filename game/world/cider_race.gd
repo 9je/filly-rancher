@@ -1,5 +1,5 @@
 extends Node3D
-## THE SUPER SPEEDY CIDER SQUEEZY 6000 (docs/SHOW_MOMENTS.md; the show's season 2). A story you act in, from Day 19: the
+## THE SUPER SPEEDY CIDER SQUEEZY 6000 (docs/SHOW_MOMENTS.md; the show's season 2). A story you act in, from Day 21: the
 ## open field by Sunny Acres.
 ##
 ## Flim and Flam have a machine, and the Apple family has a press and you. Your row of trees and theirs, the fence between.
@@ -27,7 +27,7 @@ const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const SND := "res://assets/audio/scenes/"
 
 const HER := &"applejack"
-const FIRST_DAY := 18
+const FIRST_DAY := 20
 const PAY := 170
 const BAD_PAY := 340
 const CAST_FROM := 75.0

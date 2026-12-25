@@ -205,7 +205,7 @@ func _run() -> void:
 	story = ranch.call("get_story")
 	player = ranch.get("player")
 	for f: String in ["has_scoop", "first_sight", "sight_done", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down", "dash_met", "dash_raced", "dash_done",
-			"permit_lake", "tour_done", "imp_seen", "rec_met", "rec_done", "beach_open", "beach_met", "beach_done", "mail_met", "mail_done", "wood_met", "wood_found",
+			"permit_lake", "tour_done", "imp_seen", "rec_met", "rec_done", "lz_done", "saw_done", "beach_open", "beach_met", "beach_done", "mail_met", "mail_done", "wood_met", "wood_found",
 			"burp_met", "burp_done", "apple_met", "apple_done", "caves_met", "caves_found", "cloud_met", "cloud_done", "cloud_hers", "ursa_boast", "ursa_done", "swarm_met",
 			"swarm_done", "gala_met", "gala_done", "wind_met", "wind_done", "boom_met", "boom_done"]:
 		story.call("set_flag", f)
@@ -221,7 +221,7 @@ func _run() -> void:
 		story.call("set_flag", "pk_held")
 	s = ranch.call("pinkie_day")
 	p = s.get("play")
-	(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 330.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 19 * 1200.0 + 330.0)
 	# Every step of standing it up, a frame each.
 	var t := 0.0
 	var step := 0
@@ -295,7 +295,7 @@ func _run() -> void:
 			bad("she is not hidden")
 	var end := arg("end", "sell")
 	if end == "night":
-		(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 1100.0)
+		(ranch.get("_world") as Object).call("set_elapsed", 19 * 1200.0 + 1100.0)
 		await wait(3.0)
 	else:
 		go_to(s.RAIL if end == "sell" else s.LET_GO, Vector2(0.4, -1.8) if end == "sell" else Vector2(0.4, 0.3))
@@ -360,7 +360,7 @@ func film() -> void:
 
 
 func after() -> void:
-	(ranch.get("_world") as Object).call("set_elapsed", 18 * 1200.0 + 330.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 20 * 1200.0 + 330.0)
 	go_to(s.WINDOW, Vector2(-1, 9))
 	s.call("_stand_player", player.global_position, s.call("_g", s.WINDOW))
 	var t := 0.0

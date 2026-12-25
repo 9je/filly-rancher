@@ -55,15 +55,15 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
-	(ranch.get("_world") as Object).call("set_elapsed", 14 * 1200.0 + 690.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 16 * 1200.0 + 690.0)
 	for i in 60:
 		await process_frame
 	_tell("ranch, from the pens", await _info())
-	(ranch.get("_world") as Object).call("set_elapsed", 14 * 1200.0 + 300.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 16 * 1200.0 + 300.0)
 	for i in 60:
 		await process_frame
 	_tell("ranch, by day", await _info())
-	(ranch.get("_world") as Object).call("set_elapsed", 14 * 1200.0 + 690.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 16 * 1200.0 + 690.0)
 	var place: Node3D = ranch.call("canterlot")
 	var tale: Node3D = place.get("story")
 	tale.call("_wait_by_the_road")

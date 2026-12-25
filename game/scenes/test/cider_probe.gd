@@ -142,7 +142,7 @@ func _run() -> void:
 		story.call("set_flag", "cider_met")
 		story.call("set_flag", "cider_done")
 		story.call("set_flag", "cider_bad")
-	(ranch.get("_world") as Object).call("set_elapsed", 18 * 1200.0 + 300.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 20 * 1200.0 + 300.0)
 	for i in 60:
 		await process_frame
 	player.global_position = s.call("at", Vector2(-4.0, -14.0), 0.3)

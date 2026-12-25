@@ -30,7 +30,7 @@ const HER := &"moondancer"
 const SUNSET := &"sunsetshimmer"
 ## Whose the invitation is: the first of them who has not been sent.
 const HOSTS: Array[StringName] = [&"rarity", &"cocopommel", &"lyra"]
-const FROM_DAY := 14
+const FROM_DAY := 16
 const EVERY := 3
 const DUSK := 2
 const BEAT := 0.6

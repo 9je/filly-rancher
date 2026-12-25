@@ -1,6 +1,6 @@
 extends Node3D
 ## OCTAVIA'S CANCELED RECITAL (N62 "MORE GAMEPLAY, MORE STORY"; docs/STORY_SPINE.md). A story you
-## act in, from Day 4, on the green across from Sunny Acres.
+## act in, from Day 5, on the green across from Sunny Acres.
 ##
 ## A cello, on the wind. The recital is on again, and her score has blown away: four pages of it
 ## ride the breeze about the ranch, each playing the bar that is written on it. Run one down in a
