@@ -1187,6 +1187,7 @@ func _loose_it() -> void:
 			player.global_position = at(to, 0.05)
 	flim.global_position = at(_at + nose() * 1.0 + Vector2(-nose().y, nose().x) * 2.6)
 	flim.face(c)
+	_clear_view([c + ahead * 5.5 + side * 2.4, mouth(0.7) + ahead * 3.4 + side * 0.6], true)
 	var shots := [
 		{"from": c + ahead * 5.5 + side * 2.4 + Vector3(0, 1.2, 0), "to": c + ahead * 4.6 + side * 2.2 + Vector3(0, 1.0, 0), "look": c + Vector3(0, 1.5, 0), "time": 2.8, "fov": 50.0, "shake": 0.02, "call": func() -> void:
 			_chew = 3.0
@@ -1210,6 +1211,7 @@ func _loose_it() -> void:
 	await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	if _root == null or not is_instance_valid(_root):
 		return
+	_clear_view([], false)
 	state = WILD
 	_basket.visible = false
 	have = 0
@@ -1230,6 +1232,24 @@ func _loose_it() -> void:
 	if her != null:
 		_calls(her, "Feed it a BARREL! When it breathes in!", 3.4)
 	hint("Wait till it stops to breathe in, then throw a barrel down it")
+
+
+## Nothing of ours stands between a lens and the machine: trees, crowns and the press step out for the shot.
+func _clear_view(points: Array, on: bool) -> void:
+	var c := _machine.global_position
+	var things: Array[Node3D] = [_press]
+	for tr: Dictionary in trees + theirs:
+		things.append(tr.n)
+	for n in things:
+		if n == null or not is_instance_valid(n):
+			continue
+		var hide := false
+		for p: Vector3 in points:
+			var a := Vector3(p.x, 0, p.z)
+			var here_ := Vector3(n.global_position.x, 0, n.global_position.z)
+			if on and Geometry3D.get_closest_point_to_segment(here_, a, Vector3(c.x, 0, c.z)).distance_to(here_) < 1.9:
+				hide = true
+		n.visible = not hide
 
 
 func _hat_off(who: StageActor) -> void:
@@ -1552,6 +1572,7 @@ func _blow() -> void:
 	var shots: Array = [
 		{"from": c + ahead * 5.0 + side * 3.0 + Vector3(0, 1.0, 0), "to": c + ahead * 5.8 + side * 3.6 + Vector3(0, 1.4, 0), "look": c + Vector3(0, 1.8, 0), "time": 2.2, "fov": 52.0, "shake": 0.04, "call": func() -> void:
 			player.global_position = at(spot, 0.05)
+			_clear_view([c + ahead * 5.8 + side * 3.6, c + ahead * 9.5 + side * 4.8], true)
 			create_tween().tween_method(swell, 0.0, 1.0, 2.1)
 			snd("improve/groan", c, 6.0, 1.3)
 			snd("improve/whistle", c, 0.0)},
@@ -1559,6 +1580,7 @@ func _blow() -> void:
 		{"time": 3.0, "fov": 42.0, "setup": func() -> Dictionary:
 			var f := (flim.face_point() + flam.face_point()) * 0.5
 			var b := Basis(Vector3.UP, flam.rotation.y + PI)
+			_clear_view([], false)
 			return {"from": f + b * Vector3(0.3, 0.3, 4.0), "to": f + b * Vector3(0.2, 0.2, 3.5), "look": f + Vector3(0, 0.05, 0)}, "call": func() -> void:
 				flim.clip(&"idle")
 				flam.clip(&"idle")
@@ -1661,6 +1683,7 @@ func _spoil_at() -> Vector3:
 
 ## Yours in the middle, one of theirs off to the side.
 func _after() -> void:
+	_clear_view([], false)
 	for a: StageActor in [flim, flam]:
 		a.queue_free()
 	flim = null

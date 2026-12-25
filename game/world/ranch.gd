@@ -2895,6 +2895,12 @@ func mid_story() -> bool:
 	# (The parade goes through the whole town, past everypony who has something to say.)
 	if _swarm_day != null and int(_swarm_day.get("state")) == 2:
 		return true
+	# (Nor over the other big days while you are at them: a pony walked up with her own errand in the middle of the race.)
+	if _cider_race != null and int(_cider_race.get("state")) in [2, 3, 4, 6]:
+		return true
+	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3]]:
+		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
+			return true
 	for k in kept_stories():
 		if int(k.get("state")) in [2, 3]:
 			return true
