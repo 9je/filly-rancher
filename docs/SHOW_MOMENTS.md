@@ -69,7 +69,9 @@ What we took: the straight-legged bounce, the tower, the herding over the green,
 4. The fight: a lumpy tan-gray cloud of dust, heads, tails and hooves out of it. The town comes leaping over the hill. A heap of all of them. The Mayor makes off with the doll.
 5. The princess ends it. A row of ponies who do not look at each other; somepony steps round the doll. Big Mac comes back for it.
 What we took: the bush, the nest, the ball, the glow, the hearts, the eyes, the cloud, the heap, the row. Ours: the cloud rolls and grows, the ring, the five notes, the doll that comes to your door. There is no model of Big Mac, so nopony stands in for him; he is on the list (MODEL_SOURCES.md).
+The film beside them (`playtest/2026-12-24/stage/want_it.jpg`): the nest and bird, the pin eyes, the hearts, the cloud with legs out of it, the heap and the row all read. Not the same: our mane spikes stand still, the doll's face is flatter, and the town comes round the barn, not over a hill.
 
 ## 9 The see-saw: what the show's pictures are (mlp.fandom.com/wiki/Applebuck_Season/Gallery, looked at 2026-12-25)
 A tall brown lattice tower with a platform; a plank on a round stump; the plan in dashed lines; a red X on the plate, seen from above. Applejack at the top with her eyes half shut; flat on the ground beside it, again and again; Dash steps on her end and waits. Then it works, and Dash is a rainbow line across the sky, and "You're welcome!" She comes down on Twilight's balcony.
 What we took: the tower, the stump, the X, the misses, the line in the sky. Ours: where she comes down.
+The film beside them (`playtest/2026-12-24/stage/see_saw.jpg`): the tower, the plank on the stump, the X, the sleepy eyes and the rainbow line are there. Not the same: Applejack goes flat in a puff of dust, so the pancake is only seen for a moment, and there is no dashed plan.

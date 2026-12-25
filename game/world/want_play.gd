@@ -463,6 +463,8 @@ static func smitten(a: StageActor, on := true) -> void:
 
 ## Pinpricks: she has not slept.
 static func wild(a: StageActor, times := 3.6) -> void:
+	for side: String in ["L", "R"]:
+		_pinprick(a, side)
 	for mi: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
@@ -475,6 +477,37 @@ static func wild(a: StageActor, times := 3.6) -> void:
 				w.set_shader_parameter(&"lid", 0.0)
 				w.set_shader_parameter(&"rest_lid", 0.0)
 				mi.set_surface_override_material(i, w)
+
+
+## Twilight's irises are meshes of their own, laid on the eye: a smaller one, on this one of her only.
+static func _pinprick(a: StageActor, side: String, to := 0.56) -> void:
+	var at := Vector3.ZERO
+	var out := Vector3.ZERO
+	for part: String in ["Base_Iris_", "Base_EyeHighlight1_", "Base_EyeHighlight2_"]:
+		var mi := a.body.find_child(part + side, true, false) as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			return
+		var ar := mi.mesh.surface_get_arrays(0)
+		var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+		if at == Vector3.ZERO:
+			var mid := Vector3.ZERO
+			for v in vs:
+				mid += v / vs.size()
+			for n: Vector3 in ar[Mesh.ARRAY_NORMAL]:
+				out += n
+			out = out.normalized()
+			at = vs[0]
+			for v in vs:
+				if v.distance_squared_to(mid) < at.distance_squared_to(mid):
+					at = v
+		# (A smaller cap is a rounder one: a little further out, or its rim is inside the eye.)
+		for i in vs.size():
+			vs[i] = at + (vs[i] - at) * to + out * 0.012
+		ar[Mesh.ARRAY_VERTEX] = vs
+		var small_ := ArrayMesh.new()
+		small_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, mi.mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		small_.surface_set_material(0, mi.get_active_material(0))
+		mi.mesh = small_
 
 
 # --- you ----------------------------------------------------------------------------------------------------------

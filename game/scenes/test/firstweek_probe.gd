@@ -187,10 +187,13 @@ func evening() -> void:
 	if s.get("state") != s.DUSK:
 		bad("nopony stands there")
 		return
+	look_to(s.EVENING[1])
 	await wait(3.0)
 	go_to(s.ROWS, Vector2(8.5, 5))
+	look_to(s.EVENING[1])
 	await wait(2.0)
 	go_to(s.ROWS, Vector2(3.5, 3))
+	look_to(s.EVENING[1])
 	t = 0.0
 	while s.get("state") == s.DUSK and t < 15.0:
 		await frame()
@@ -198,3 +201,9 @@ func evening() -> void:
 	print("FIRSTWEEK they went after %.1f" % t)
 	if s.get("state") != s.CLOSED:
 		bad("they stay")
+
+
+## The camera behind you looks there.
+func look_to(at: Vector2) -> void:
+	var d := at - Vector2(player.global_position.x, player.global_position.z)
+	(player.get_node(^"CameraPivot/CameraRig") as Node).call("reset_look", atan2(-d.x, -d.y))

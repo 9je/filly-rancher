@@ -496,14 +496,10 @@ func _morning() -> Array:
 	shots.append(_wide(h + Vector3(5.8, 2.1, 7.4), h + Vector3(5.2, 2.0, 6.8), h + Vector3(0.4, 1.5, 0.4), 3.6, 48.0, func() -> void:
 		_cin().line("")
 		play.brawl_here(SPOT + Vector2(-0.8, -0.6))
-		for k in _kids:
-			if not is_instance_valid(k):
-				continue
-			k.visible = false
 		play.halo_off()
 		her.visible = true
 		player.visible = true
-		_stand_player(_g(SPOT + Vector2(3.0, 2.4)), h)
+		_stand_player(_g(SPOT + Vector2(4.0, 1.2)), h)
 		play.clip(&"idle")
 		play.toss_doll(1.5), {"with_you": true}))
 	shots.append(_close(me, Vector3(0.9, 0.0, 2.3), 3.4, 38.0, func() -> void:
