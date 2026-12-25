@@ -276,6 +276,32 @@ func _spot() -> Vector3:
 	return house_at() if down() or state in [LEAD, DOOR] else camp_at()
 
 
+## Where the trail goes. She asks for them, and it went on pointing at HER: days_film.gd, who follows it like anypony,
+## stood on her blanket till night (2026-12-24). The nearest loose one, until they are all behind you; then her.
+func guide_at() -> Vector3:
+	if down() or not _flag("stray_met"):
+		return _spot()
+	var best := Vector3.INF
+	if state == LEAD:
+		for s: Stray in _astray:
+			if best == Vector3.INF or _flat(player.global_position, s.at) < _flat(player.global_position, best):
+				best = s.at
+	elif state == READY:
+		for s: Stray in strays.values():
+			if s.mode == WILD and is_instance_valid(s.node) and (best == Vector3.INF or _flat(player.global_position, s.at) < _flat(player.global_position, best)):
+				best = s.at
+	return best if best != Vector3.INF else _spot()
+
+
+## The step in words, once she has asked.
+func card() -> String:
+	if down() or not _flag("stray_met"):
+		return ""
+	if state == READY:
+		return "Bring Fluttershy the bunnies" if not _alone else "Bring the bunnies back"
+	return "Follow the small one" if state == LEAD else ""
+
+
 # --- places ---------------------------------------------------------------------------------
 
 func _g(x: float, z: float, up := 0.0) -> Vector3:

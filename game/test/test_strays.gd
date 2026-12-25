@@ -402,3 +402,22 @@ func test_the_house_is_not_there_till_they_look_at_it() -> void:
 	assert_true(s.contains("_house_there(_flag(\"stray_told\"))"), "and it is hidden before that")
 	var fall: float = (load("res://world/strays.gd") as GDScript).get_script_constant_map()["FALL"]
 	assert_almost_eq(fall, 1.05, 0.001, "the crash is timed to this: remake it with tools/synth/house_fall.py")
+
+
+## Owner 2026-12-24: "none of it's clear". She asks you for the bunnies, and the trail went on pointing at her.
+func test_the_trail_goes_to_the_bunnies_and_then_back_to_her() -> void:
+	it.tick(DAY, 1)
+	_cast()
+	assert_eq(it.guide_at(), it._spot(), "first to her")
+	assert_eq(it.card(), "")
+	_met()
+	it.tick(DAY, 1)
+	_cast()
+	var loose: Array = it.strays.values().filter(func(s: Object) -> bool: return s.mode == Strays.WILD)
+	assert_gt(loose.size(), 0)
+	var at: Vector3 = it.guide_at()
+	assert_true(loose.any(func(s: Object) -> bool: return s.at == at), "then to a loose one")
+	assert_eq(it.card(), "Bring Fluttershy the bunnies")
+	for s: Object in loose:
+		s.mode = Strays.FOLLOW
+	assert_eq(it.guide_at(), it._spot(), "all behind you: to her")
