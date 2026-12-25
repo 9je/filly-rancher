@@ -435,7 +435,7 @@ func _meet() -> void:
 		{"from": f + b * Vector3(0.5, 0.3, 2.3), "to": f + b * Vector3(0.35, 0.15, 1.9), "look": f + Vector3(0, 0.08, 0), "time": 3.4, "fov": 42.0, "call": func() -> void:
 			_snd("whistle.wav", f)
 			lead.clip(&"idle")
-			say(lead, "lake", "Cloudsdale needs this lake. UP!")},
+			say(lead, "lake", "Cloudsdale needs this lake!")},
 		{"from": _gauge.global_transform * Vector3(0.5, 2.1, 3.0), "to": _gauge.global_transform * Vector3(0.3, 2.05, 2.4), "look": _gauge.global_transform * Vector3(0, 1.95, 0), "time": 2.4, "fov": 40.0, "call": func() -> void:
 			say(lead, "power", "Eight hundred wing power!")},
 	]

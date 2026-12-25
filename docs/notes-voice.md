@@ -238,3 +238,13 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
 - Three new versions of ten ponies are made and judged: `tools/voice/takes_2026-12-22/<pony>/judge.tsv` in the main checkout.
 - The owner chooses by ear on the artifact page "Filly Rancher voices" (d562a10b-eec7-4e02-b4d4-40739e034cb5, collection `answers`, one document a pony). A is VoxCPM2 (tag `vox`), B the community voice (`tv`, `tv24`, `tv96`), C our own training with better references (`ours`), Now what is in the game. Tumble 1 to 5 are `design_young_5`, `_17`, `_29`, `_41` and `design_teen_17`.
 - Then: voice_ready.py with the chosen engine for every line of that pony in voice_lines.tsv (the heist jobs' lines are at the end of it), judge, install. Do not touch Fluttershy or Octavia's old lines, applejack/applemov or carrottop/applemov_cant.
+
+## Without the graphics card (2026-12-24)
+
+- `VOICE_DEV=cpu VOICE_THREADS=2 OMP_NUM_THREADS=2 OMP_WAIT_POLICY=PASSIVE` for voice_ready.py and voice_judge.py. TWO threads:
+  about 6 s a take. With eight, on a machine that is doing something else, the threads wait for each other and one takes 80 s.
+- `JUDGE_LAZY=1` for voice_judge.py: small.en hears every take, large-v3-turbo (20 s a take there) only checks the best one.
+- Voices by pony: `ours` Rainbow Dash (rainbowdash2 e15 / e8), Fluttershy, Octavia, Mayor (e10 / e8); `tv` Trixie; `tv96`
+  Applejack, Rarity, Pinkie, Twilight.
+- Names the voices trip over are written as they sound in voice_lines.tsv.
+- game/test/test_voice_timing.gd fails when a take is longer than its shot has room for.

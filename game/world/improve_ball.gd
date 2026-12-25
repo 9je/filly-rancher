@@ -465,7 +465,7 @@ func _bye() -> Array:
 			"call": func() -> void: says("There. Now you can see the hill.", 0.5)}]
 	var home: Transform3D = (houses[-1].node as Node3D).global_transform
 	return [
-		{"from": _f(38.0, 6.0, 15.0), "to": _f(38.0, 4.2, 11.0), "look": _f(38.4, 1.4), "time": 3.2, "fov": 46.0,
+		{"from": _f(38.0, 6.0, 15.0), "to": _f(38.0, 4.2, 11.0), "look": _f(38.4, 1.4), "time": 3.7, "fov": 46.0,
 			"call": func() -> void:
 				for b in _bunnies:
 					if is_instance_valid(b):

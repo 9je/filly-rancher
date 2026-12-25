@@ -254,7 +254,7 @@ func _bye() -> Array:
 	puff.emitting = false
 	var sign_at := _f * Vector3(offs[0], BASE + 0.75, 1.15)
 	return [
-		{"from": _f * Vector3(4.5, 1.5, 13.0), "to": _f * Vector3(5.0, 1.4, 14.5), "look": _f * Vector3(0, 6.0, 0), "look_to": _f * Vector3(_top_x(), 9.6, 0), "time": 4.6, "fov": 58.0,
+		{"from": _f * Vector3(4.5, 1.5, 13.0), "to": _f * Vector3(5.0, 1.4, 14.5), "look": _f * Vector3(0, 6.0, 0), "look_to": _f * Vector3(_top_x(), 9.6, 0), "time": 5.0, "fov": 58.0,
 			"call": func() -> void:
 				after(1.5, func() -> void:
 					snd("puff", _f * Vector3(0, _top(), 0), 6.0)

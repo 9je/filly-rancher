@@ -42,7 +42,7 @@ const BITS := 400
 const WAYS := ["chute", "catflap", "cuckoo", "portrait"]
 ## What is added each time you are thrown out.
 const EXTRAS: Array[StringName] = [&"ga_mustache", &"ga_boa", &"ga_monocle", &"ga_feather"]
-const EXTRA_SAYS := ["A mustache. Now you're a count.", "A boa. Now you're a countess.", "A monocle. Nopony throws out a monocle.", "A feather. I'm running out of palace."]
+const EXTRA_SAYS := ["A mustache. Now you are a count.", "A boa. Now you're a countess.", "A monocle. Nopony throws out a monocle.", "A feather. I'm running out of palace."]
 ## Each evening after the first: what she sews, and what they send home with you.
 const THEMES: Array = [[&"ga_shade", &"ga_boa"], [&"ga_shade", &"ga_monocle"], [&"ga_shade", &"ga_mustache"]]
 const GIFTS: Array[StringName] = [&"gala_swan", &"gala_lantern", &"gala_fountain"]
