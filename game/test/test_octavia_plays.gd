@@ -150,8 +150,11 @@ func test_the_rules_of_her_game() -> void:
 		player.global_position = was
 	assert_lt(most, 7.8 * player.speed_mult, "you can always keep up")
 	assert_gt(most * 1.3, 7.8 * player.speed_mult, "and never have to tap")
-	player.global_position = Vector3(40, 0, 40)
-	for i in 60:
+	# (Beside it, not across the valley: what happens while you are off somewhere does not count against you.)
+	for i in 180:
+		if g.misses > 0:
+			break
+		player.global_position = g.light.global_position + Vector3(g.pool + 1.2, 0, 0)
 		g.step(1.0 / 60.0, 3.0)
 	assert_eq(g.misses, 1)
 	assert_eq(g.good, 1, "one note back")
