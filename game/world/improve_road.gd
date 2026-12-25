@@ -421,7 +421,8 @@ func _turn_round() -> void:
 	part = HOME
 	_part_t = 0.0
 	v = 0.0
-	s = STOPS - 2.0
+	# (Far enough up the road that the camera has room behind her.)
+	s = STOPS - 6.0
 	for a in _out:
 		if is_instance_valid(a):
 			a.queue_free()

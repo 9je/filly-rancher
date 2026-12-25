@@ -230,6 +230,8 @@ func loosen(e: Dictionary, on_: Node3D) -> MeshInstance3D:
 		m.set_shader_parameter(&"roll_slope", slope)
 		m.set_shader_parameter(&"roll_high", e.high)
 	mi.set_meta(&"mats", mats)
+	# (A ball that hung on a rope does not lie flat, it stands about in two black pegs.)
+	mi.set_meta(&"gone", String(e.called).contains("teatherball"))
 	mi.set_meta(&"plain", plain)
 	hide_it(e, true)
 	return mi
@@ -240,6 +242,8 @@ static func roll(mi: MeshInstance3D, s: float) -> void:
 		m.set_shader_parameter(&"roll_s", s)
 	# (What is not painted in the toon look cannot be pressed: once it has been under there, it is gone.)
 	if s >= OVER:
+		if bool(mi.get_meta(&"gone", false)):
+			mi.visible = false
 		for k: int in mi.get_meta(&"plain", []):
 			mi.set_surface_override_material(k, _gone_mat())
 

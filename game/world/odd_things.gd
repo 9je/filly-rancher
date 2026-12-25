@@ -26,7 +26,7 @@ const StageActorScript := preload("res://encounters/stage_actor.gd")
 const SEEN := "odd_seen"
 const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins"]
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
-	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(32.0, -82.0), "pins": Vector2(-14.0, 86.0)}
+	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0)}
 const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0}
 const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away", "ball": "look inside", "cloud": "take a bite", "pins": "bowl"}
 ## The doll's road: from town to your door, a stop a day. After the last she is on the roof.
