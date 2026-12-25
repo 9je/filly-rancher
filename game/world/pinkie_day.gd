@@ -201,6 +201,8 @@ func tick(phase: int, day: int) -> void:
 			# Night, or she has gone off with them: strings slip.
 			if phase == WorldStateScript.Phase.NIGHT or far > FAR:
 				_let_go(true)
+			elif her == null:
+				_bring_her()
 
 
 func _today() -> int:
@@ -677,6 +679,20 @@ func _cart_comes() -> void:
 		v.rotation.y = 0.0
 
 
+## The real one, by the tent while you hold the rest. (After a load her files are still being read:
+## the ticks ask again.)
+func _bring_her() -> void:
+	if her == null and not _alone and StageActor.may_stand(HER):
+		her = StageActor.spawn(_root, HER, _g(OUT))
+		her.only_one()
+	if her != null:
+		her.visible = true
+		her.global_position = _g(OUT + Vector2(2.2, -2.6))
+		her.face(player.global_position)
+		her.clip(&"idle")
+		her.express(&"happy")
+
+
 func _hold_them() -> void:
 	_cart_comes()
 	if not play.ready_green():
@@ -690,15 +706,7 @@ func _hold_them() -> void:
 	if host != null:
 		host.queue_free()
 		host = null
-	if her == null and not _alone and StageActor.may_stand(HER):
-		her = StageActor.spawn(_root, HER, _g(OUT))
-		her.only_one()
-	if her != null:
-		her.visible = true
-		her.global_position = _g(OUT + Vector2(2.2, -2.6))
-		her.face(player.global_position)
-		her.clip(&"idle")
-		her.express(&"happy")
+	_bring_her()
 	for c in [PlayScript.TENT]:
 		for b: Array in [[Vector2(-3.4, 0), Vector3(0.4, 4.0, 7.6)], [Vector2(0, 3.7), Vector3(7.0, 4.0, 0.4)], [Vector2(0, -3.7), Vector3(7.0, 4.0, 0.4)], [Vector2(3.4, 0), Vector3(0.4, 4.0, 3.6)]]:
 			_solid(c + (b[0] as Vector2), b[1])
@@ -967,7 +975,7 @@ func _after(far: float) -> void:
 		if _flag("pk_hid") and _passed != _today() and _phase in [WorldStateScript.Phase.DAWN, WorldStateScript.Phase.DAY] and _flat(WINDOW) < 24.0 and _free():
 			_passed = _today()
 			_pass_t = 0.0
-		if not _flag("pk_seen") and by_wall < 11.0 and (sent_off() or StageActor.may_stand(HER)) and _phase != WorldStateScript.Phase.NIGHT and _free():
+		if not _flag("pk_seen") and _pass_t < 0.0 and by_wall < 9.5 and (sent_off() or StageActor.may_stand(HER)) and _phase != WorldStateScript.Phase.NIGHT and _free():
 			_see()
 
 
