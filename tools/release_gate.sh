@@ -39,8 +39,12 @@ f=d+"/patch_%s.pck"%v
 ref={"base":b,"version":v,"file":"user://updates/patch_%s.pck"%v,"sha256":hashlib.sha256(open(f,"rb").read()).hexdigest()}
 json.dump(ref,open(d+"/state.json","w"))
 P
-  GPU_WRAP=$G/run.sh GPU_DONE=GATE_OK GPU_SETTLE=8 GPU_STALL=60 timeout 280 bash scratchpad/gpu_run.sh "$n" "$R/scratchpad/run_$n.log" --resolution 1280x720 -- "$@" | tail -2
+  # (Last release's log must not be judged for this one: on 2026-12-24 a full queue ran out the clock and 0.1.8's
+  # was read. gpu_run.sh stops a silent game by itself; the time here is for waiting in line.)
+  : > "scratchpad/run_$n.out"; : > "scratchpad/run_$n.log"
+  GPU_WRAP=$G/run.sh GPU_DONE=GATE_OK GPU_SETTLE=8 GPU_STALL=60 GPU_MEM_WAIT=900 timeout 1800 bash scratchpad/gpu_run.sh "$n" "$R/scratchpad/run_$n.log" --resolution 1280x720 -- "$@" | tail -2
   local out=scratchpad/run_$n.out
+  grep -aq "UPDATER running" "$out" || echo "($n never ran: it did not get its turn or did not start)"
   if grep -aq "UPDATER running $v " "$out" && grep -aq GATE_OK "$out" && ! grep -aqE "LEAKING|DELETED but still in use: [1-9]|previously freed|freed (object|instance)|$BAD_CLOSE" "$out"; then echo "PASS $n"; else echo "FAIL $n"; grep -aE "GATE|LEAKING|UPDATER|freed|$BAD_CLOSE" "$out" | tail -5; fail=1; fi
 }
 play a --seed=1 --race=1 --secs=20
