@@ -4,17 +4,24 @@ The owner and a friend played v0.1.6 to about Day 10. Their words, by subject. A
 picture or a test of these words.
 
 ## The story
-- [ ] "We reached like day 10, and I think things stopped really happening."
-- [ ] "Tumble said that she was going up, but nothing happened there."
+- [x] "We reached like day 10, and I think things stopped really happening."
+  (Evening:) something to do every day, Days 2 to 20, lived through by calendar_probe.gd. A real cause found: a pony's game you had walked past held up every scene within 27 m of her, for good. test_encounters.gd.
+- [x] "Tumble said that she was going up, but nothing happened there."
+  (Evening:) her news at your door, her walk, and in she goes, on screen. playtest/2026-12-24/concerns/tumble_1.jpg, tumble_2.jpg.
 - [ ] "Things started like breaking at the seams after day 10", "a Pinky cutscene where her body was gone", "some other things that was gone".
+  (Evening:) doubles are settled everywhere now (stage_actor.gd one_each, test_put_away.gd). The Pinkie scene with no body was never seen again by us and is not proven fixed.
 - [ ] "the story unfolds really fast and none of it's clear". "A balanced story with an ending that unfolds better. Maybe slightly slower."
-- [ ] "the whole tag thing I never even understood"
-- [ ] "I don't know how we're supposed to get the good ending if we have to kill ponies to like move forward now ... but it was pretty cool, and I think we need to do a lot more."
+  (Evening:) the trail goes to the bunnies, pages and chickens once you are asked, and the pause page says what is next. Whether it is clear and slow enough is for somepony new to say.
+- [x] "the whole tag thing I never even understood"
+  (Evening:) from the sun over the door down to the same sun on her neck. playtest/2026-12-24/concerns/sendoff_1.jpg, sendoff_2.jpg.
+- [x] "I don't know how we're supposed to get the good ending if we have to kill ponies to like move forward now ... but it was pretty cool, and I think we need to do a lot more."
+  (Evening:) with every gate open the trail no longer says to send anypony; the Collectors never take one with a story, and whom they take is first out on the big night. test_objective.gd, test_story_holds.gd. A player who sent four and walked out reached THE END on Day 20.
 - [ ] "The smiley face theme of being Sunny Acres, that didn't resonate with my friend. He didn't remember that when he saw it on the train or on the thing in the water."
 - [ ] "The crushing scene was probably the coolest part." "without getting too gross and violent, we need more destruction and to be truly evil and have more paths that are interesting and fun, and Easter eggs"
 
 ## Cutscenes
 - [ ] "make the cutscenes make more sense with the story, make things fit, make like where ponies are before they and after they enter the cutscene make sense"
+  (Evening:) only Tumble's and the sick barn's were measured again (tools/stage_watch.py). Tumble no longer waits under the milk tower.
 - [ ] "we really need another step up across everything ... every cutscene or animation needs work in some way or another"
 - [ ] "make sure the environment isn't annoying and in the way of cutscenes and games and actions"
 
