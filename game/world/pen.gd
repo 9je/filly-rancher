@@ -874,58 +874,9 @@ func _physics_process(delta: float) -> void:
 	_swing_gate(delta)
 
 
-func _process(_delta: float) -> void:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam != null:
-		clear_lens(cam.global_position)
-
-
-## TIMBER AGAINST THE LENS IS NOT DRAWN (render review 2026-10-26: at the gate a post a hand
-## from the camera filled a third of the screen; the arm's sweep only looks along its own
-## line, so a post beside the lens is not "in the way" to it). Purely visual: every collider
-## is _add_barrier()'s and stays put.
-const LENS_CLEAR_M := 0.75
-var _lens_hidden: Array[MeshInstance3D] = []
-var _timber: Array[MeshInstance3D] = []
-
-
-func clear_lens(lens: Vector3) -> void:
-	var local := to_local(lens)
-	var reach := HALF_EXTENT + 1.5
-	if absf(local.x) > reach or absf(local.z) > reach or local.y > FENCE_HEIGHT + 2.0:
-		if not _lens_hidden.is_empty():
-			for m in _lens_hidden:
-				if is_instance_valid(m):
-					m.visible = true
-			_lens_hidden.clear()
-			if _whole != null:
-				_show_whole(true)
-		return
-	if _timber.is_empty():
-		for n: Node in find_children("*", "MeshInstance3D", true, false):
-			var nm := String(n.name)
-			if n == _whole:
-				continue
-			if nm.contains("Post") or nm.contains("Rail") or nm.contains("Header") \
-					or nm.contains("GateBar"):
-				_timber.append(n as MeshInstance3D)
-	var now: Array[MeshInstance3D] = []
-	for m in _timber:
-		if not is_instance_valid(m):
-			continue
-		var box := m.global_transform * m.get_aabb()
-		if lens.clamp(box.position, box.end).distance_to(lens) < LENS_CLEAR_M:
-			now.append(m)
-	if _whole != null and now.is_empty() != _lens_hidden.is_empty():
-		_show_whole(now.is_empty())
-	for m in _lens_hidden:
-		if is_instance_valid(m) and not (m in now) and (_whole == null or not _whole.visible or not m.get_parent() == self):
-			m.visible = true
-	for m in now:
-		m.visible = false
-	_lens_hidden = now
-
-
+## (TIMBER AGAINST THE LENS thins out by itself, point by point from a metre to a hand off: dither_clip_near in the toon and
+## line shaders. Until 2026-12-25 a post or rail within 0.75 m was also switched off whole, half drawn as it was, and back on
+## a step later: walking along a fence it blinked.)
 ## Ease the leaf toward open or shut, depending on whether the player is at the gateway.
 ##
 ## PURELY VISUAL. The collider this is drawn over never moves, so nothing about containment
@@ -1256,7 +1207,7 @@ func build_shell() -> void:
 
 
 ## THE FENCE IS ONE THING TO DRAW (systems/one_piece.gd): its posts, caps and rails, sixty of them, stand hidden behind
-## it, and are only brought out while the lens is right against one (clear_lens). The gate's bars swing, so they are not in it.
+## it (draw_book.gd brings them out to compare). The gate's bars swing, so they are not in it.
 var _whole: MeshInstance3D
 var _sticks: Array[MeshInstance3D] = []
 const OnePiece := preload("res://systems/one_piece.gd")

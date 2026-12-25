@@ -51,9 +51,9 @@ static func _door(mesh: ArrayMesh, d: Array, leaf: Color) -> void:
 	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var brass := SurfaceTool.new()
 	brass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_slab(lf, d, _outline(w, h, arched), 0.0, out + 2.5)
+	_slab(lf, d, _sill(_outline(w, h, arched), 0.5), 0.0, out + 2.5)
 	if bool(d[7]):
-		_slab(dark, d, _box(0.0, 0.0, 2.0, h), 0.0, out + 3.2)
+		_slab(dark, d, _sill(_box(0.0, 0.0, 2.0, h), 1.0), 0.0, out + 3.2)
 		for s: float in [-1.0, 1.0]:
 			_slab(dark, d, _box(s * w * 0.25, h * 0.52, w * 0.32, h * 0.38), 0.0, out + 3.2)
 			_slab(glass, d, _box(s * w * 0.25, h * 0.55, w * 0.26, h * 0.32), 0.0, out + 4.0)
@@ -62,7 +62,7 @@ static func _door(mesh: ArrayMesh, d: Array, leaf: Color) -> void:
 			_slab(brass, d, _disc(s * 6.0, h * 0.46, 3.0), 0.0, out + 8.0)
 	else:
 		for s: float in [-0.25, 0.25]:
-			_slab(dark, d, _box(s * w, 0.0, 1.2, h * 0.86), 0.0, out + 2.9)
+			_slab(dark, d, _sill(_box(s * w, 0.0, 1.2, h * 0.86), 1.0), 0.0, out + 2.9)
 		_slab(dark, d, _heart(0.0, h * 0.66, w * 0.23), 0.0, out + 3.2)
 		_slab(glass, d, _heart(0.0, h * 0.67, w * 0.18), 0.0, out + 4.0)
 		_slab(brass, d, _disc(w * 0.36, h * 0.44, 3.4), 0.0, out + 8.0)
@@ -146,6 +146,15 @@ static func _mat(c: Color) -> Material:
 
 static func _box(x: float, y: float, w: float, h: float) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(x - w * 0.5, y), Vector2(x + w * 0.5, y), Vector2(x + w * 0.5, y + h), Vector2(x - w * 0.5, y + h)])
+
+
+## NOT ALL ON ONE FLOOR: frame, leaf and strips ended in the same plane underneath, and with the lens level with the step their
+## places in line were less than the rounding: a brown and a pink patch took turns (motion_book.gd north_walk, 2026-12-25).
+static func _sill(shape: PackedVector2Array, up: float) -> PackedVector2Array:
+	for i in shape.size():
+		if shape[i].y < up:
+			shape[i].y = up
+	return shape
 
 
 static func _disc(x: float, y: float, r: float) -> PackedVector2Array:

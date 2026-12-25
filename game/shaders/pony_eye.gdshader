@@ -66,8 +66,11 @@ void fragment() {
 	vec2 base_uv = planar ? planar_uv : UV;
 	vec2 iuv = (planar ? base_uv : iris_centre + (UV - iris_centre) * iris_scale) - gaze;
 	vec4 tex = texture(eye_texture, iuv);
-	bool outside = iuv.x < 0.0 || iuv.y < 0.0 || iuv.x > 1.0 || iuv.y > 1.0 || tex.a < 0.5;
-	vec3 t = outside ? vec3(1.0) : tex.rgb;
+	bool outside = iuv.x < 0.0 || iuv.y < 0.0 || iuv.x > 1.0 || iuv.y > 1.0;
+	// The iris's rim is a pixel wide, not a step: multisampling does nothing inside a face, and the stairs
+	// ran round every eye as she or the lens moved.
+	float rim = max(fwidth(tex.a) * 0.75, 0.001);
+	vec3 t = mix(vec3(1.0), tex.rgb, outside ? 0.0 : smoothstep(0.5 - rim, 0.5 + rim, tex.a));
 	float mx = max(t.r, max(t.g, t.b));
 	float mn = min(t.r, min(t.g, t.b));
 	float white = smoothstep(0.86, 0.95, mn);

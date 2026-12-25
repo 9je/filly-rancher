@@ -27,6 +27,7 @@ extends RefCounted
 ## yet in the cache goes to the WorkerThreadPool: the pony is drawn at full detail until her
 ## chain is ready, a frame or so later, and is then moved onto it.
 
+const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const KEEP_FULL: Array[String] = ["eye", "iris", "pupil", "sclera", "lash", "lid", "brow", "teeth", "tongue"]
 
@@ -49,7 +50,7 @@ static func chains_for(root: Node) -> Array[String]:
 	if not enabled or no_baked:
 		return out
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh is ArrayMesh:
+		if mi.mesh is ArrayMesh and not mi.mesh.has_meta(PonyParts.DONE):
 			var path := baked_path(_key(mi.mesh as ArrayMesh))
 			if not path.is_empty() and not path in out and ResourceLoader.exists(path):
 				out.append(path)
@@ -69,7 +70,7 @@ static func _apply(root: Node) -> int:
 	var n := 0
 	for m in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		if not (mi.mesh is ArrayMesh):
+		if not (mi.mesh is ArrayMesh) or mi.mesh.has_meta(PonyParts.DONE):
 			continue
 		var mesh := mi.mesh as ArrayMesh
 		var key := _key(mesh)

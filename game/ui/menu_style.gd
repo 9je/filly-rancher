@@ -174,6 +174,8 @@ const ROW_INSET_LEFT := 4
 static var _panel_style: StyleBoxFlat = null
 static var _row_boxes: Array[StyleBoxFlat] = []
 static var _title_font: FontVariation = null
+static var _sign_file: Font = null
+static var _sign_fonts := {}
 static var _numeral_font: FontVariation = null
 
 
@@ -296,6 +298,22 @@ static func title_font() -> FontVariation:
 	font.spacing_glyph = 1
 	_title_font = font
 	return _title_font
+
+
+## THE SAME LETTERS ON A BOARD OUT IN THE WORLD. The screen's glyphs are drawn at their own size and carry no
+## smaller copies; on a sign thirty steps off every letter was a handful of picked points that crawled as you
+## walked. (A font file of their own, so the menus' sheets are not made to carry them too.)
+static func sign_font(heavy: bool = true) -> FontVariation:
+	if _sign_file == null:
+		_sign_file = _fredoka()
+		if _sign_file is FontFile:
+			_sign_file = _sign_file.duplicate()
+			(_sign_file as FontFile).generate_mipmaps = true
+	if not _sign_fonts.has(heavy):
+		var font := (title_font() if heavy else numeral_font()).duplicate() as FontVariation
+		font.base_font = _sign_file
+		_sign_fonts[heavy] = font
+	return _sign_fonts[heavy]
 
 
 ## For amounts: chips, bits, odds and stakes. Lighter than a title, heavier than prose, so a

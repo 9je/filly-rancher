@@ -149,6 +149,8 @@ func _is_toon(s: Shader) -> bool:
 const FOLK_EVERY := 0.25
 const FullDetail := preload("res://systems/settings.gd")
 var _folk_in := 0.0
+var _was_film := false
+var _line_ends := 0.0
 ## A StageActor's id -> what she wore: [surfaces for ToonStyler.wear_outline, {mesh: its cast_shadow}].
 var _plain_folk := {}
 
@@ -156,9 +158,14 @@ var _plain_folk := {}
 func _process(delta: float) -> void:
 	_folk_in -= delta
 	var film: bool = Cinematic.is_playing()
-	if DisplayServer.get_name() == "headless" or (_folk_in > 0.0 and not (film and not _plain_folk.is_empty())):
+	if DisplayServer.get_name() == "headless" or (_folk_in > 0.0 and film == _was_film):
 		return
 	_folk_in = FOLK_EVERY
+	_was_film = film
+	var ends := 4000.0 if film else FullDetail.full_detail_at - 2.0
+	if ends != _line_ends:
+		_line_ends = ends
+		RenderingServer.global_shader_parameter_set(&"line_ends", ends)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

@@ -12,7 +12,8 @@ const BUFFER := "rendering/limits/global_shader_variables/buffer_size"
 const BUFFER_WANT := 262144
 const GLOBALS := {&"color_from": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(-90, 0)],
 	&"color_back": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
-	&"lens_door": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(0.35, 1.0)]}
+	&"lens_door": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(0.35, 1.0)],
+	&"line_ends": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 4000.0]}
 ## On the second start's command line: never a third.
 const AGAIN := "--settings-saved"
 
