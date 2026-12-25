@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(0.9, 0.25, 0.6, 1.0);
-// 0 none, 1 as it burns, over 1 a flare.
+// 0 none, 1 as it burns, over 1 a flare: brighter at the rim, not a big pale cone over the horn (2026-12-25).
 uniform float power = 1.0;
 uniform float shown = 1.0;
 uniform float seed = 0.0;
@@ -57,13 +57,13 @@ void vertex() {
 		float ds = (lumps(a, s + 0.03, TIME) * amp - d) / 0.03;
 		float cap = smoothstep(0.0, 0.25, r / max(long * 0.2, 0.001));
 		float grow = clamp(power, 0.0, 1.0);
-		grow = grow * (1.0 + 0.35 * flare);
+		grow = grow * (1.0 + 0.14 * flare);
 		vec3 p = on_line + side * (r * mix(0.3, 1.0, grow) + d * cap * min(grow, 1.0));
 		// Past the tip it leans about like a flame, and in a flare it reaches.
 		float tip = smoothstep(0.62, 1.0, s);
 		vec3 aside = normalize(cross(way, vec3(1.0, 0.0, 0.31)));
 		p += aside * tip * long * 0.11 * sin(TIME * 2.3 + seed * 3.0) * grow;
-		p += way * tip * long * (0.55 * flare + 0.06 * sin(TIME * 3.1 + seed) - 0.3 * (1.0 - min(grow, 1.0)));
+		p += way * tip * long * (0.2 * flare + 0.06 * sin(TIME * 3.1 + seed) - 0.3 * (1.0 - min(grow, 1.0)));
 		VERTEX = p;
 		vec3 round = cross(way, side);
 		NORMAL = normalize(NORMAL - (round * da / max(r, long * 0.12) + way * ds / (long * 1.45)) * cap * 0.45);
@@ -86,8 +86,8 @@ void fragment() {
 		float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 		float rim = 1.0 - smoothstep(0.52, 0.62, facing);
 		float edge = smoothstep(0.02, 0.16, facing);
-		vec3 pale = mix(tint.rgb, vec3(1.0), 0.24 + 0.3 * flare);
-		ALBEDO = mix(pale, tint.rgb * (1.0 + 0.12 * flare), rim * (1.0 - 0.35 * flare)) * GAIN;
-		ALPHA = mix(0.4 + 0.05 * flare, 0.84, rim) * edge * smoothstep(0.0, 0.35, power) * shown;
+		vec3 pale = mix(tint.rgb, vec3(1.0), 0.24 + 0.06 * flare);
+		ALBEDO = mix(pale, tint.rgb * (1.0 + 0.12 * flare), rim) * GAIN;
+		ALPHA = mix(0.4 - 0.08 * flare, 0.84 + 0.1 * flare, rim) * edge * smoothstep(0.0, 0.35, power) * shown;
 	}
 }
