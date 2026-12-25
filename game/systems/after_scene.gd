@@ -11,6 +11,8 @@ const FAR := 9.0
 const NEAR := 0.35
 const PACE := 1.25
 const BESIDE := 9.0
+## She steps down this far as she walks: Maud's stage is 0.32 high.
+const STEP := 0.36
 
 
 ## Who is in the picture now: {_who: [where, turned how]}.
@@ -110,7 +112,7 @@ static func _walk(a: StageActor, at: Vector3, yaw: float) -> void:
 			a.life.call(&"turned", angle_difference(yaw, end_yaw))
 		return
 	# On the same floor, be it grass or boards.
-	if d > FAR or absf((to.y - _ground(to)) - (at.y - _ground(at))) > 0.3 or _walled(a, at, to):
+	if d > FAR or absf((to.y - _ground(to)) - (at.y - _ground(at))) > STEP or _walled(a, at, to):
 		if OS.has_environment("FILLY_STAGE_WATCH"):
 			print("AFTER_SCENE slips off ", a.id, " ", at, " ", to, " ", _walled(a, at, to))
 		_slips_off(a, at, yaw)
@@ -139,7 +141,7 @@ static func _walk(a: StageActor, at: Vector3, yaw: float) -> void:
 ## No walking there from here: she goes off, and is on her mark when you are not looking.
 static func _slips_off(a: StageActor, at: Vector3, yaw: float) -> void:
 	var cam := a.get_viewport().get_camera_3d()
-	if cam == null or at.distance_to(cam.global_position) > 18.0 or absf(at.y - _ground(at)) > 0.3 or a.is_in_group(StageActor.THE_ONE):
+	if cam == null or at.distance_to(cam.global_position) > 18.0 or absf(at.y - _ground(at)) > STEP or a.is_in_group(StageActor.THE_ONE):
 		return
 	var h := HomewardScript.new()
 	h.name = "Homeward"

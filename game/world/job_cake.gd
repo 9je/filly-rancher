@@ -528,10 +528,10 @@ func _guest(i: int, n: int) -> Node3D:
 			g.set_meta(&"turn", turn))
 		tw.tween_property(g, "position", mark, d.length() / GUEST_PACE)
 		at = mark
-	g.set_meta(&"mark", Transform3D(Basis(Vector3.UP, atan2(to.x * 0.25, -3.0)), to))
+	g.set_meta(&"mark", Transform3D(Basis(Vector3.UP, atan2(to.x * 0.08, -3.0)), to))
 	g.set_meta(&"walk", tw)
 	tw.tween_callback(func() -> void: CabinetScript._act(g, &"idle"))
-	tw.tween_property(g, "rotation:y", last + wrapf(atan2(to.x * 0.25, -3.0) - last, -PI, PI), 0.4)
+	tw.tween_property(g, "rotation:y", last + wrapf(atan2(to.x * 0.08, -3.0) - last, -PI, PI), 0.4)
 	return g
 
 
@@ -575,7 +575,7 @@ func _party() -> void:
 			for g in guests:
 				_there(g)
 			var f := guests[many - many / 2].global_position + Vector3(0, 1.15, 0)
-			return {"from": f + _set.global_basis.z * 2.9 + _set.global_basis.x * 1.3 + Vector3(0, 0.2, 0), "look": f},
+			return {"from": f + _set.global_basis.z * 4.0 + _set.global_basis.x * 0.5 + Vector3(0, 0.2, 0), "look": f + Vector3(0, 0.2, 0)},
 		"call": func() -> void:
 			player.visible = false
 			board.call("_after", 0.9, func() -> void:
