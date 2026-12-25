@@ -258,6 +258,11 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
 - voice_judge.py on two threads is the slow part: 8 to 14 minutes a pony on a busy machine. A line whose spelling Whisper never writes ("'bout",
   "mornin'") sends every take to the big ear: put such words in norm().
 - Still without a take: trixie/zero_hop (a caption, on purpose) and Scootaloo. The Mayor's calls(), her lines on the road and at the door
-  (world/last_one.gd) and three of Spike's (world/heist_board.gd) have theirs; what else he says at the board is still only a caption.
+  (world/last_one.gd) and Spike's at the board (world/heist_board.gd) and in the caves (world/caves_story.gd) have theirs. His
+  "Is that <name>'s?" (world/spike_hoard.gd) stays a caption: the name changes.
+- Who talks over whom, and which caption stays: `-- --voices` for cover_probe, last_one_probe, our_town_probe, improve_probe and
+  caves_glass_probe (scenes/test/voice_watch.gd), at the real clock, without --fixed-fps.
+- `tools/voice_pause.py` opens a pause between two words of a take that ran them together.
+- "A run-up, dear." came out as "I run up": it is written "Uh run-up". A strange word is easier to get right by the spelling than by more takes.
 - Spike and Tumble are VoxCPM2: 1 to 4 minutes a take on two threads, with `STEPS=10`.
 - "Oh, TWO!" is judged as wrong because Whisper writes "too": it was put in by name.
