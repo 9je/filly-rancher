@@ -560,6 +560,9 @@ static func key(a: StringName) -> String:
 
 ## You both, there: for the films before and after.
 func fly(x: Transform3D) -> void:
+	# (Skipped: the mount's own tween takes one more step after strike() has let the set go.)
+	if _set == null or not is_instance_valid(mount):
+		return
 	_set.visible = true
 	mount.global_transform = x
 	_place()
