@@ -2152,7 +2152,8 @@ func _place_prompt_card() -> void:
 	var vp := _canvas_size()
 	var c := vp * 0.5
 	# Holding something you aim with (a cave's gem): the middle is what you are aiming at, so it keeps out.
-	if _prompt.text.to_lower().ends_with("let go"):
+	# (And the sign you read as you kick its box, late_sign.gd: it lay on the letter that was out.)
+	if _prompt.text.to_lower().ends_with("let go") or _prompt.text.to_lower().ends_with("kick it"):
 		_prompt_spot = -1
 		_prompt_card.position = Vector2(c.x - s.x * 0.5, vp.y * 0.86)
 		return
