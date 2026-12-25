@@ -348,6 +348,8 @@ func _draw_eyepiece() -> void:
 
 
 func _light(k: int, on: bool) -> void:
+	if on:
+		magic(0.8)
 	(stars[k] as Sprite3D).modulate = LIT if on else DIM
 
 

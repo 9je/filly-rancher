@@ -8,7 +8,10 @@ extends "res://world/kept_story.gd"
 
 const HOME := Vector2(-80.0, -21.0)
 const MenuStyle := preload("res://ui/menu_style.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const INK := Color("a874ff")
+## Her magic.
+const LIGHT := Color("ee3d9c")
 ## How far the light shows it, and how far ahead of you it hangs.
 const SHOWS := 2.7
 const AHEAD := 1.5
@@ -220,7 +223,7 @@ func _begin() -> void:
 	ball.mesh = s
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = INK.lightened(0.7)
+	mat.albedo_color = LIGHT.lightened(0.7)
 	ball.material_override = mat
 	_orb.add_child(ball)
 	# A soft ring of light round it, always toward you.
@@ -231,18 +234,20 @@ func _begin() -> void:
 	g.fill_to = Vector2(1.0, 0.5)
 	g.gradient = Gradient.new()
 	g.gradient.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	g.gradient.colors = PackedColorArray([Color(INK.lightened(0.6), 0.95), Color(INK, 0.45), Color(INK, 0.0)])
+	g.gradient.colors = PackedColorArray([Color(LIGHT.lightened(0.6), 0.95), Color(LIGHT, 0.45), Color(LIGHT, 0.0)])
 	halo.texture = g
 	halo.pixel_size = 0.016
 	halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	halo.shaded = false
 	_orb.add_child(halo)
 	var o := OmniLight3D.new()
-	o.light_color = INK.lightened(0.2)
+	o.light_color = LIGHT.lightened(0.2)
 	o.light_energy = 2.2
 	o.omni_range = 3.6
 	_orb.add_child(o)
 	_orb.global_position = her.global_position + Vector3(0, 1.7, 0)
+	# Her light: her horn burns as long as it is out.
+	HornGlow.keep(her, _orb)
 	SceneSound.play(ranch, &"okay_sparkle", -8.0)
 	found = 0
 	_seen = {}

@@ -113,6 +113,7 @@ const PonyTraitsScript := preload("res://systems/pony_traits.gd")
 const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const GaitScript := preload("res://systems/gait.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const NeedsScript := preload("res://systems/needs.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
@@ -2033,6 +2034,7 @@ func _maybe_blink() -> void:
 	# same note).
 	_stood_still = false
 	velocity.y = -1.0
+	HornGlow.flare(self)
 	if visuals != null:
 		visuals.scale = Vector3.ONE * 0.2
 		create_tween().tween_property(visuals, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

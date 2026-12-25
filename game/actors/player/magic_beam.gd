@@ -84,6 +84,7 @@ extends Node3D
 
 const LayersScript := preload("res://world/collision_layers.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
+const HornGlow := preload("res://systems/horn_glow.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const PonyScript := preload("res://actors/pony/pony.gd")
 const PonyDataScript := preload("res://systems/pony_data.gd")
@@ -2151,6 +2152,25 @@ func _capture_juice(pony: Node3D, data: PonyData) -> void:
 	_suck_in(pony, colors, rare)
 
 
+const SCOOP_COLOR := Color(0.98, 0.55, 0.95)
+var _lit := false
+## The pale middle of a unicorn's beam.
+var _core_material: StandardMaterial3D
+
+
+func _wear_color(c: Color) -> void:
+	if beam_color == c:
+		return
+	beam_color = c
+	for m: StandardMaterial3D in [_beam_material, _glow_mesh.mesh.surface_get_material(0), _mark_material]:
+		m.albedo_color = Color(c, m.albedo_color.a)
+		m.emission = c
+	_core_material.albedo_color = Color(c.lerp(Color.WHITE, 0.75), 0.9)
+	# (Added to a bright meadow every color goes white: a unicorn's is painted over it.)
+	_beam_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if c == SCOOP_COLOR else BaseMaterial3D.BLEND_MODE_MIX
+	_beam_material.emission_energy_multiplier = 2.0 if c == SCOOP_COLOR else 0.0
+
+
 func _build_effect() -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2163,6 +2183,11 @@ func _build_effect() -> void:
 	material.emission_energy_multiplier = 2.0
 	material.disable_receive_shadows = true
 	_beam_material = material
+	_core_material = StandardMaterial3D.new()
+	_core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_core_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_core_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_core_material.render_priority = 1
 
 	_beam_mesh = MeshInstance3D.new()
 	_beam_mesh.name = "BeamMesh"
@@ -2245,8 +2270,16 @@ func _play_first_capture_voice() -> void:
 ## read: the arc is longer on screen than the straight line was, and none of it is hidden.
 ## The bow is taken toward the CAMERA's right so it stays clear whatever direction the
 ## player is facing, which is the same reasoning HOLD_SIDE is built on.
+##
+## A UNICORN'S COMES OUT OF HER HORN, IN HER OWN COLOR (owner, 2026-12-25), and what it holds is in the same light. Only
+## what is drawn: what it aims at and how far it reaches are worked out from the anchor, as ever.
 func _draw_effect() -> void:
 	var from := _anchor_position()
+	var horn := HornGlow.keep(_player, self, [_held] if is_holding() else [])
+	_wear_color(horn.color if horn != null else SCOOP_COLOR)
+	if horn != null:
+		_lit = true
+		from = HornGlow.tip_of(_player as Node3D)
 	var to := _ray_end
 	if is_holding():
 		# Connect to the held body's CENTRE, not its origin, or the beam visibly ends at
@@ -2302,6 +2335,15 @@ func _draw_effect() -> void:
 		mesh.surface_add_vertex(point - across)
 		mesh.surface_add_vertex(point + across)
 	mesh.surface_end()
+	if horn != null:
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _core_material)
+		for i in range(BEAM_SEGMENTS + 1):
+			var t := float(i) / float(BEAM_SEGMENTS)
+			var point := _bezier(from, control, to, t)
+			var across := across_dir * lerpf(BEAM_WIDTH_NEAR, BEAM_WIDTH_FAR, t) * (0.4 + 0.12 * sin(t * 22.0 - _elapsed * 14.0))
+			mesh.surface_add_vertex(point - across)
+			mesh.surface_add_vertex(point + across)
+		mesh.surface_end()
 
 	_beam_mesh.global_transform = Transform3D.IDENTITY
 	_beam_mesh.visible = true
@@ -2312,7 +2354,7 @@ func _draw_effect() -> void:
 	var radius := GLOW_HELD_RADIUS if is_holding() else GLOW_TIP_RADIUS
 	var pulse := radius * (1.0 + 0.1 * sin(_elapsed * 9.0))
 	_glow_mesh.global_transform = Transform3D(Basis().scaled(Vector3.ONE * pulse), to)
-	_glow_mesh.visible = true
+	_glow_mesh.visible = horn == null or not is_holding()
 
 	_draw_mark()
 
@@ -2385,6 +2427,9 @@ static func _bezier(a: Vector3, control: Vector3, b: Vector3, t: float) -> Vecto
 
 
 func _hide_effect() -> void:
+	if _lit:
+		_lit = false
+		HornGlow.fade(_player)
 	if _beam_mesh != null:
 		_beam_mesh.visible = false
 	if _glow_mesh != null:

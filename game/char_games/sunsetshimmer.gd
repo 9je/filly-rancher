@@ -91,6 +91,8 @@ func step(delta: float, _dist: float) -> void:
 	_animate()
 	match st:
 		&"run":
+			if flat(pony.global_position, _front(cur)) < 2.6:
+				magic(0.5)
 			# In she goes (or, held up on the way for any reason, in she goes anyway).
 			if flat(pony.global_position, _front(cur)) < 0.8 or st_t > 4.0:
 				_vanish(cur)
@@ -270,4 +272,5 @@ func _appear(k: int, ahead := 0.5) -> void:
 	pony.global_position = on_ground(_front(k) + faces[k] * ahead)
 	pony.visible = true
 	pony_face(pony.global_position + faces[k])
+	magic(0.7, [], true)
 	pony_act(&"hop")
