@@ -651,3 +651,20 @@ func test_rain_at_night_keeps_nine_tenths_of_the_light() -> void:
 		"but rain still dims the night a little")
 	assert_lt(SkyRigScript.light_energy(NIGHT, STORM), SkyRigScript.light_energy(NIGHT, RAIN),
 		"and a storm more")
+
+
+## NO HOUR IS A SWITCH (2026-12-25): from day into night and back, no step of the light is one you see.
+func test_the_sun_goes_and_the_moon_comes_by_degrees() -> void:
+	var was: Vector3 = SkyRigScript.light_at(20.0, -45.0)
+	assert_eq(was.z, 1.0, "by day her shadow is whole")
+	for i in range(1, 641):
+		var e := lerpf(20.0, SkyRigScript.ELEVATION_NIGHT, i / 640.0)
+		var now: Vector3 = SkyRigScript.light_at(e, lerpf(-45.0, -90.0, clampf(i / 480.0, 0.0, 1.0)))
+		assert_lt(absf(now.x - was.x), 1.0, "up or down at %.2f" % e)
+		assert_lt(absf(now.y - was.y), 1.5, "round at %.2f" % e)
+		assert_lt(absf(now.z - was.z), 0.02, "shadows at %.2f" % e)
+		if now.z > 0.0:
+			assert_eq(now.x, SkyRigScript.LIGHT_ELEVATION_MIN if e < SkyRigScript.LIGHT_ELEVATION_MIN else e, "it stays the sun while it throws a shadow")
+		was = now
+	assert_eq(was, Vector3(SkyRigScript.MOON_ELEVATION, SkyRigScript.MOON_AZIMUTH, 0.0), "and then it is the moon")
+	assert_eq(SkyRigScript.light_at(SkyRigScript.ELEVATION_DAWN, -8.0).z, 1.0, "dawn begins with whole shadows")
