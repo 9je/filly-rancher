@@ -72,7 +72,7 @@ func _run() -> void:
 		ranch.get("_world").call("set_elapsed", 12.0 * 1200.0 + 700.0)
 	var t0 := 0.0
 	var bits := int(ranch.call("_current_bits"))
-	while not bool(story.call("has_flag", "tumble_gone")) and t0 < 40.0:
+	while not bool(story.call("has_flag", "tumble_gone")) and t0 < 70.0:
 		await physics_frame
 		t0 += 1.0 / 60.0
 	print("TTP the way took %.0f s" % t0)

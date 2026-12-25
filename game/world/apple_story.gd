@@ -952,6 +952,8 @@ func _scooter() -> void:
 		{"from": o + Vector3(1.4, 2.7, -34.0), "to": o + Vector3(2.0, 2.7, -34.0), "look_node": hoof, "look_height": 0.0, "time": 3.4, "fov": 40.0, "fov_to": 26.0, "call": func() -> void:
 			put_train.call(3.0)
 			hoof.rotation.x = 0.0
+			# (Their sun smiles beside it, and that is whose train this is.)
+			SceneSound.play(ranch, &"acres_tune", -7.0)
 			var tw := hoof.create_tween().set_loops(5)
 			tw.tween_property(hoof, "rotation:z", 0.35, 0.3)
 			tw.tween_property(hoof, "rotation:z", -0.25, 0.3)},

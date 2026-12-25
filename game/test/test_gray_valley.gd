@@ -54,3 +54,16 @@ func test_a_painted_pony_keeps_her_color() -> void:
 	assert_true(m.get_shader_parameter(&"keeps_color"))
 	assert_true((m.next_pass as ShaderMaterial).get_shader_parameter(&"keeps_color"))
 	assert_true((m.get_meta(ToonStyler.BARE_META) as ShaderMaterial).get_shader_parameter(&"keeps_color"))
+
+
+## Owner 2026-12-24: "the whole tag thing I never even understood". In a gray valley the tag's sun was gray.
+func test_their_sun_never_goes_gray() -> void:
+	var Props := preload("res://world/game_props.gd")
+	var was := ToonStyler.shading_enabled
+	ToonStyler.shading_enabled = true
+	for id: StringName in [&"home_tag", &"acres_sun", &"present"]:
+		var n := Props.make(id)
+		add_child_autofree(n)
+		var m := (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0) as ShaderMaterial
+		assert_eq(m.get_shader_parameter(&"keeps_color") == true, id != &"present", id)
+	ToonStyler.shading_enabled = was
