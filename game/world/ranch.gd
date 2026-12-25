@@ -1537,7 +1537,7 @@ func _bind_game_state() -> void:
 	spawner.owned_ids = _owned_named_ids
 	# Nor of one already delivered to a home (G3); every pony body elsewhere in the world is
 	# the spawner's own count (Spawner.present_ids).
-	spawner.gone_ids = _delivered_named_ids
+	spawner.gone_ids = _not_in_the_wild
 	# One of a kind for the whole save (OVERHAUL 5a): every Drifter's look comes from the save's
 	# own registry, never twice.
 	spawner.unique_look = func(opts: Dictionary) -> PonyLook:
@@ -3769,6 +3769,7 @@ func _bind_pause_menu() -> void:
 		pause_menu.set("registry", _pony_roster())
 		pause_menu.set("regions", _regions_registry())
 		pause_menu.set("board", get_request_board())
+		pause_menu.set("next_provider", next_words)
 		pause_menu.set("world_state", get_world_state())
 		pause_menu.set("statement_provider", func() -> Array[String]: return _statement())
 		pause_menu.set("mail_provider", func() -> Array[Dictionary]: return mail_rows())
@@ -5698,7 +5699,33 @@ func _poof_to_coins(body: Node3D) -> void:
 		burst.emitting = true
 		get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
 		_sound_call(&"play_at", [&"coins_grant", at])
+		_leave_her_tag(at)
 	body.queue_free()
+
+
+## WHAT IS LEFT OF HER AT THE COUNTER: her tag, turning in the air where she stood, till you have shut the book, and
+## then it goes in under their sun (owner 2026-12-24: "the whole tag thing I never even understood").
+var _left_tag: Node3D
+func _leave_her_tag(at: Vector3) -> void:
+	if _left_tag != null and is_instance_valid(_left_tag) or not _interactive:
+		return
+	_left_tag = AcresProps.make(&"home_tag")
+	add_child(_left_tag)
+	_left_tag.global_position = at
+	_left_tag.scale = Vector3.ONE * 1.5
+	var turn := _left_tag.create_tween().set_loops()
+	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
+	while not _no_other_menu_open() or Cinematic.is_playing():
+		await get_tree().create_timer(0.1).timeout
+		if not is_instance_valid(_left_tag):
+			return
+	var sun := get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
+	var t := _left_tag.create_tween()
+	t.tween_interval(1.4)
+	if sun != null:
+		t.tween_property(_left_tag, ^"global_position", sun.global_position, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(_left_tag, ^"scale", Vector3.ONE * 0.2, 0.7).set_ease(Tween.EASE_IN)
+	t.tween_callback(_left_tag.queue_free)
 
 
 ## IS THERE A PONY ON THE TRACK RIGHT NOW, and is she this one? `_race_entrant` is set by
@@ -12366,7 +12393,8 @@ func valley_next() -> Array:
 			_valley_mark.name = "ValleyMark"
 			add_child(_valley_mark)
 		_valley_mark.global_position = at
-		return [_valley_mark, String(CalendarScript.of(id).card)]
+		var words := String((call(id) as Object).call("card")) if id in [&"strays", &"recital"] else ""
+		return [_valley_mark, words if words != "" else String(CalendarScript.of(id).card)]
 	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
 	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
 	if more != "":
@@ -12382,12 +12410,12 @@ func valley_next() -> Array:
 func _valley_place(id: StringName, phase: int) -> Vector3:
 	match id:
 		&"strays":
-			return strays().call("_spot") if bool(strays().call("_open")) else Vector3.INF
+			return strays().call("guide_at") if bool(strays().call("_open")) else Vector3.INF
 		&"vanishing_cabinet":
 			var cab := vanishing_cabinet()
 			return cab.call("stage_at") if bool(cab.call("_open")) and (bool(cab.call("_more")) or bool(cab.call("finale_due"))) else Vector3.INF
 		&"recital":
-			return recital().call("stage_at") if bool(recital().call("_open")) else Vector3.INF
+			return recital().call("guide_at") if bool(recital().call("_open")) else Vector3.INF
 		&"mail_round":
 			return mail_round().call("here") if bool(mail_round().call("_open")) else Vector3.INF
 		&"spike_hoard":
@@ -12458,6 +12486,16 @@ func _story_turn(id: StringName) -> void:
 				tale.call("tick", phase, day)
 
 
+var _double_t := 0.0
+func _mind_doubles(delta: float) -> void:
+	_double_t -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _double_t > 0.0 or cam == null:
+		return
+	_double_t = StageActor.LOOK_EVERY
+	StageActor.one_each(get_tree(), cam.global_position, Cinematic.is_playing())
+
+
 func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
@@ -12466,6 +12504,7 @@ func _v1_tick(delta: float) -> void:
 	_gate_lures(delta)
 	_tick_shut_ponies(delta)
 	StageActor.mind_the_set(Cinematic.is_playing(), delta)
+	_mind_doubles(delta)
 	_tumble_intro()
 	_novelty_region()
 	_story_turns()
@@ -13407,6 +13446,13 @@ func _delivered_named_ids() -> Array:
 	return _game_state.story.get_var(DELIVERED_IDS_VAR, [])
 
 
+## Sent, taken by the Collectors, or brought out of there by you: she does not stand in the grass again.
+func _not_in_the_wild() -> Array:
+	if _game_state == null:
+		return []
+	return _delivered_named_ids() + (_game_state.story.get_var(LedOutScript.TAKEN, []) as Array) + (_game_state.story.get_var("heist_out", []) as Array)
+
+
 func _owned_named_ids() -> Array:
 	# ONE ENTRY PER PONY, by uid (OVERHAUL M4): the roster, the pens and the saddlebag overlap
 	# once a save has written the roster, and counting the same Rarity from two lists read as
@@ -13860,7 +13906,8 @@ func collectors_take_owed(owed: float) -> Array[String]:
 			continue
 		for inst: PonyInstance in pen.ponies():
 			# (Who walked out and is on Spike's side pays in color stock, and then in bits: never a friend.)
-			if not is_racing(inst.uid) and (inst.is_stock() or not on_the_heist()):
+			# (Nor anypony with a story of her own.)
+			if not is_racing(inst.uid) and (inst.is_stock() or not on_the_heist() and LedOutScript.may_take(inst.data_id)):
 				held.append([PonyYieldScript.of(inst), inst, pen])
 	held = one_with_a_name(held)
 	var got := 0.0
@@ -14554,8 +14601,17 @@ func _explain_once(words: String) -> void:
 ## WHO AND WHERE, SAID ONCE (owner 2026-12-24: "none of it's clear"). The card stays hidden (owner 2026-12-18: "not
 ## in a quest line"), so a story's step was a trail to nopony knew what. When it becomes the thing to do it is said,
 ## one line, once a day; the day's work (find, walk her home, a gate) is not.
-const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist"]
+const SAID_STEPS: Array[StringName] = [&"valley", &"sight", &"heist", &"heist_wait"]
 var _said_steps := {}
+
+
+## For the pause page: the story's step, whichever of them the trail is leading to.
+func next_words() -> String:
+	if in_another_place():
+		return ""
+	return String(current_objective().get("words", ""))
+
+
 
 
 func _say_step(o: Dictionary) -> void:
@@ -14829,6 +14885,9 @@ func _survey_filled_for_you() -> bool:
 		return false
 	var best: PonyInstance = null
 	for inst: PonyInstance in _owned_instances():
+		# (She is the one they come for next. Never one with a story of her own: led_out.gd.)
+		if not inst.is_stock() and not LedOutScript.may_take(inst.data_id):
+			continue
 		if best == null or PonyYieldScript.of(inst) > PonyYieldScript.of(best):
 			best = inst
 	if best == null or not answer_mail(&"weather_survey", String(best.uid)):

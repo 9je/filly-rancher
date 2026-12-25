@@ -160,6 +160,27 @@ func test_those_they_take_are_written_down_till_you_have_seen_them_go() -> void:
 	assert_lt(Led.HERS.length(), 33)
 
 
+## Owner 2026-12-24: "how are we supposed to get the good ending if we have to kill ponies".
+func test_whom_they_took_you_can_bring_home() -> void:
+	var tale := Tale.new()
+	Led.add(tale, &"milkyway")
+	Led.add(tale, &"milkyway")
+	assert_eq(tale.vars["taken_ids"], ["milkyway"])
+	var night: GDScript = load("res://world/night_heist.gd")
+	var up: Array = night.call("who", ["lyra"], [], tale.vars["taken_ids"])
+	assert_eq(up[0], &"milkyway", "she is the first at the chute")
+	assert_eq(up.count(&"milkyway"), 1)
+	assert_false(up.has(&"lyra"), "whom you sent is gone")
+
+
+func test_nopony_with_a_story_is_taken() -> void:
+	for id: StringName in [&"fluttershy", &"trixie", &"octavia", &"derpyhooves", &"pinkiepie", &"rainbowdash", &"rarity", &"twilight",
+			&"applejack", &"maudpie", &"marblepie", &"braeburn", &"sunsetshimmer", &"scootaloo"]:
+		assert_false(Led.may_take(id), id)
+	for id: StringName in [&"lyra", &"minuette", &"berrypunch", &"carrottop"]:
+		assert_true(Led.may_take(id), id)
+
+
 func test_one_friend_a_morning() -> void:
 	var held: Array = []
 	for r: Array in [[4.0, "octavia"], [9.0, "derpyhooves"], [2.0, "trixie"]]:

@@ -14,11 +14,11 @@ func test_you_have_to_look_at_it() -> void:
 
 
 func test_the_props_with_a_sun_say_so() -> void:
-	for id: StringName in [&"ap_tank", &"bch_pipe"]:
+	for id: StringName in [&"ap_tank", &"ap_box", &"ap_engine", &"bch_pipe"]:
 		var n := Props.make(id)
 		add_child_autofree(n)
 		assert_true(n.is_in_group(&"acres_suns"), id)
-	var plain := Props.make(&"ap_box")
+	var plain := Props.make(&"ap_flat")
 	add_child_autofree(plain)
 	assert_false(plain.is_in_group(&"acres_suns"))
 
@@ -26,3 +26,49 @@ func test_the_props_with_a_sun_say_so() -> void:
 func test_both_tunes_are_there() -> void:
 	for cue: StringName in [&"acres_tune", &"acres_low"]:
 		assert_true(ResourceLoader.exists(SceneSound.ROOT + String(SceneSound.CUES[cue].path)), cue)
+
+
+class Away extends Node3D:
+	var vars := {}
+	var said: Array = []
+	func get_story() -> Object:
+		return self
+	func get_var(k: String, d: Variant = null) -> Variant:
+		return vars.get(k, d)
+	func set_var(k: String, v: Variant) -> void:
+		vars[k] = v
+	## You are on the beach, on the train or in the clouds.
+	func scene_free() -> bool:
+		return false
+	func _no_other_menu_open() -> bool:
+		return true
+	func at_a_game() -> bool:
+		return false
+	func _toast(t: String) -> void:
+		said.append(t)
+
+
+## Owner 2026-12-24: "he didn't remember that when he saw it on the train or on the thing in the water".
+func test_it_is_said_where_the_suns_are() -> void:
+	var ranch := Away.new()
+	add_child_autofree(ranch)
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.global_position = Vector3(0, 2.4, 0)
+	cam.make_current()
+	var signs: Node = Signs.new()
+	add_child_autofree(signs)
+	signs.call("setup", ranch, cam)
+	var pipe := Props.make(&"bch_pipe")
+	add_child_autofree(pipe)
+	pipe.global_position = Vector3(0, 0, -12)
+	signs.call("tick", 1, 6)
+	assert_eq(ranch.said, ["That sun again."])
+	signs.call("tick", 1, 6)
+	assert_eq(ranch.said.size(), 1, "once a place")
+	pipe.free()
+	var tank := Props.make(&"ap_tank")
+	add_child_autofree(tank)
+	tank.global_position = Vector3(0, 0, -12)
+	signs.call("tick", 1, 9)
+	assert_eq(ranch.said, ["That sun again.", "And here."])

@@ -149,7 +149,8 @@ func _on_the_step() -> void:
 	var t := _her()
 	var house := ranch.get_node(^"Buildings/Farmhouse") as Node3D
 	var out := house.global_basis.z.normalized()
-	var at: Vector3 = ranch.call("_ground_point", house.global_position + out * 7.0 - out.cross(Vector3.UP) * 1.2)
+	# (On the clear side of the door: the milk tower of the bear night stands on the other, over where she waited.)
+	var at: Vector3 = ranch.call("_ground_point", house.global_position + out * 7.0 + out.cross(Vector3.UP) * 2.0)
 	# (If you are looking, she trots there; else she has been there since before it was light.)
 	_at = at
 	_heard = false

@@ -321,6 +321,106 @@ static func out_there(tree: SceneTree, pony_id: StringName) -> bool:
 	return tree != null and tree.get_nodes_in_group(THE_ONE).any(func(n: Node) -> bool: return (n as StageActor).id == pony_id and not n.is_queued_for_deletion())
 
 
+## TWO OF HER IN ONE PLACE (owner 2026-12-24: "some other things"; Trixie stood twice on her own stage). A story
+## asks only_one() of the ponies who live here; two stories who each stand her up never knew of each other. Four
+## times a second, round the camera, one of the two goes (_goes_first), and is back as soon as the other is gone.
+const NEAR_US := 80.0
+const BOTH_IN := 60.0
+const LOOK_EVERY := 0.25
+## She is meant to be seen twice: in a mirror (world/caves_story.gd).
+var twin := false
+## [the one who is out of the way, who for]
+static var _doubles: Array[Array] = []
+
+
+static func one_each(tree: SceneTree, eye: Vector3, playing: bool) -> void:
+	var here := {}  # id: actors that can be seen
+	for n: Node in tree.get_nodes_in_group(CAST):
+		var a := n as StageActor
+		if a == null or a.twin or a.is_queued_for_deletion() or a.body == null or not a.is_visible_in_tree() \
+				or a.global_position.distance_squared_to(eye) > NEAR_US * NEAR_US:
+			continue
+		if not here.has(a.id):
+			here[a.id] = []
+		here[a.id].append(a)
+	# Who was put out of the way, and has no reason to be any more: or you have come up to her instead.
+	for i in range(_doubles.size() - 1, -1, -1):
+		var gone: Variant = _doubles[i][0]
+		var by: Variant = _doubles[i][1]
+		if is_instance_valid(gone):
+			if is_instance_valid(by) and not (by as Node).is_queued_for_deletion() and (by as Node3D).is_visible_in_tree() \
+					and (by as Node3D).global_position.distance_to((gone as Node3D).global_position) < BOTH_IN * 1.2 \
+					and not (playing and by is Pony) and not _goes_first(gone, by, eye, CLOSER):
+				continue
+			if gone is StageActor:
+				(gone as StageActor)._show_body(true)
+			else:
+				bring_back(gone)
+		_doubles.remove_at(i)
+	if here.is_empty():
+		return
+	for id_: StringName in here:
+		var all: Array = here[id_]
+		all.sort_custom(func(a: StageActor, b: StageActor) -> bool: return _goes_first(a, b, eye, 1.0))
+		# (Whoever has been put away for another says nothing here: she is not the one.)
+		for i in range(1, all.size()):
+			if (all[i] as Node3D).global_position.distance_to((all[0] as Node3D).global_position) < BOTH_IN and not _is_away(all[0]):
+				_out_of_the_way(all[i], all[0])
+	for n: Node in tree.get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p == null or not p.is_visible_in_tree() or p.is_stock() or p.get_data() == null:
+			continue
+		var all: Array = here.get(StringName(p.get_data().id), [])
+		for a: StageActor in all:
+			if p.global_position.distance_to(a.global_position) > BOTH_IN:
+				continue
+			if _goes_first(p, a, eye, 1.0):
+				if not playing:
+					_out_of_the_way(a, p)
+			elif not _is_away(a):
+				_out_of_the_way(p, a)
+				break
+
+
+## Of two bodies of one pony, is it `a` you should see? One at your heels or in your hold, always; one who is busy
+## in a story (only_one); a story's before one in a pen; else the nearer, `by` so much.
+const CLOSER := 0.8
+static func _goes_first(a: Node3D, b: Node3D, eye: Vector3, by: float) -> bool:
+	var x := _rank(a)
+	var y := _rank(b)
+	if x != y:
+		return x > y
+	return a.global_position.distance_to(eye) < b.global_position.distance_to(eye) * by
+
+
+static func _rank(n: Node3D) -> int:
+	if n is Pony:
+		return 3 if (n as Pony).at_your_heels() else 1 if (n as Pony).scene_hold else 0
+	return 2 if n.is_in_group(THE_ONE) else 1
+
+
+static func _is_away(who: Node3D) -> bool:
+	return _doubles.any(func(d: Array) -> bool: return is_same(d[0], who))
+
+
+static func _out_of_the_way(who: Node3D, by: Node3D) -> void:
+	if _is_away(who):
+		if who is StageActor:
+			(who as StageActor)._show_body(false)  # (She may have been given another body.)
+		return
+	print("ONE_OF_HER %s: %s goes, %s stays" % [(by as StageActor).id if by is StageActor else (who as StageActor).id, who.get_path(), by.get_path()])
+	_doubles.append([who, by])
+	if who is StageActor:
+		(who as StageActor)._show_body(false)
+	else:
+		put_away(who)
+
+
+func _show_body(on: bool) -> void:
+	if body != null and is_instance_valid(body):
+		body.visible = on
+
+
 ## Whose body this is a piece of: the pony (or Spike), or null for a piece of the world.
 static func whose(piece: Node) -> Node3D:
 	var n := piece

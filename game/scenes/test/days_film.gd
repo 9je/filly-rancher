@@ -31,6 +31,7 @@ var secs := 900.0
 var every := 2.0
 var bed := false
 var visit := false
+var film := false
 var ranch: Node
 var player: CharacterBody3D
 var rig: Node3D
@@ -46,6 +47,9 @@ func _initialize() -> void:
 		var v := a.get_slice("=", 1)
 		if a.begins_with("--out="):
 			out = v
+		elif a.begins_with("--frames="):  # (scratchpad/look.sh)
+			out = v
+			film = true
 		elif a.begins_with("--day="):
 			day = int(v)
 		elif a.begins_with("--at="):
@@ -89,7 +93,7 @@ func _frame() -> void:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.resize(640, 360)
-		img.save_jpg(out.path_join("%04d.jpg" % roundi(_now())), 0.85)
+		img.save_jpg(out.path_join("f_%04d.jpg" % roundi(_now() / every) if film else "%04d.jpg" % roundi(_now())), 0.85)
 
 
 func _tap(action: StringName) -> void:

@@ -1637,3 +1637,16 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-24 (night): palette.png is full (128 colors). The builder stops at the 129th instead of painting it white.
 - 2026-12-24 (night): the cider race is Day 19 (world/cider_race.gd). Three parts and no losing: buck and carry; the machine comes for your side; it will not turn off and three barrels stop it. Down the hose costs you your apples and you come out of the chimney; it can not take hold of you again for 4.5 s. The last choice is a small evil one, money for a sick town, in the two rings on the grass, not in a menu.
 - 2026-12-24 (night): the brothers are a recolored Shining Armor, not hand-modeled ponies; the clothes are ours.
+
+## 2026-12-24: The owner's concerns from the Day 10 playtest, box by box (docs/OVERNIGHT_2026-12-24.md)
+- Things stopped happening: a pony's game that had begun as you walked by counted as yours for as long as you stayed within 27 m of her, and every scene, job and story waits for a game to be over. 14 m off for 45 s, and it holds nothing up. She still has it for you.
+- One of her: where two bodies of the same pony are in one place, one goes (stage_actor.gd one_each): the one at your heels stays, then whoever a story has, then the one nearest you. Mirror and copy ponies in the caves are let be (`twin`).
+- The tag IS their sun: the card on a red cord that the gray ones still wear is the one she gets at the send-off, which now comes down from the sun over the door. The family's name is off it. From Day 3, when she only poofs, the tag stays turning where she stood and goes into the sun when the counter closes.
+- Fluttershy's strays: Sunny Acres' sun is on the back of the painted house, with the five notes. Nopony says whose it is.
+- The good ending does not ask you to send ponies: once every gate is open the trail says "Find a pony", not "Take her to Sunny Acres" (the Mayor's friend still gets it), and a gate you can pay for comes first.
+- The Collectors never take anypony with a story of her own, and the Survey never names one. Whoever else they take is not in the grass again next morning: she is in there, and first in line at the chute on the big night. What is owed, and one a morning, stay as they were.
+- The pause page says what is next, in the step's own words ("Next: Fluttershy, by the barn"). The objective card stays hidden. "Spike's plan 3/6: by day" is said once a day like the other steps.
+- "That sun again." could never be said: it waited for scene_free(), which is never so on the beach, in Appleloosa or in the clouds, and their sun hangs nowhere else. It is said now, with the five notes, at the wreck, the pipe, the vat and the freight; the boxcars and the freight's engine count too, and the hoof between the slats has the notes with it.
+- Their sun never goes gray: over the door and on every tag it is the last yellow thing in a gray valley.
+- The trail goes on with the story: once Fluttershy or Octavia has asked, it leads to the bunnies, the pages and the chickens, not back to her, and the step says so in four words.
+- Tumble waits on the other side of your door: the milk tower of the bear night stands over her old spot from Day 1 on.

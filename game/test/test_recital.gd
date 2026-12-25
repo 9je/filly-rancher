@@ -460,3 +460,23 @@ func test_not_before_her_bow() -> void:
 	assert_false(CanonScenes.on_her_stage(ranch, &"trixie"))
 	it._send_home()
 	assert_false(CanonScenes.on_her_stage(ranch, &"octavia"), "her bow is still to be looked for")
+
+
+func test_the_trail_goes_to_a_page_then_a_hen_then_to_her() -> void:
+	it.tick(DAY, 3)
+	assert_eq(it.guide_at(), it.stage_at())
+	_story().set_flag("rec_met")
+	await _reload()
+	it.tick(DAY, 3)
+	assert_true(it.pages.values().any(func(p: Object) -> bool: return p.node.global_position == it.guide_at()))
+	assert_eq(it.card(), "Catch the pages")
+	_story().set_var("rec_pages", 15)
+	await _reload()
+	it.tick(DAY, 3)
+	assert_true(it.hens.any(func(h: Object) -> bool: return h.node.global_position == it.guide_at()))
+	assert_eq(it.card(), "Chickens, to their chairs")
+	_story().set_var("rec_hens", 7)
+	await _reload()
+	it.tick(DAY, 3)
+	assert_eq(it.guide_at(), it.stage_at())
+	assert_eq(it.card(), "")

@@ -148,6 +148,26 @@ func test_a_waiting_show_does_not_begin_during_another_game() -> void:
 	assert_false(enc.active(at_play), "the one you left behind is over")
 
 
+## Owner 2026-12-24: "things stopped really happening". A game that began as you walked by held up every scene in town.
+func test_a_game_you_walked_away_from_holds_nothing_up() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var p := _at(Vector3(20.0, 0.0, 0.0))
+	var g := WavingGame.new()
+	g.pony = p
+	g.begun = true
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[p.get_instance_id()] = g
+	assert_true(enc.any_live(), "she is showing you")
+	g.set_meta(&"left_t", 30.0)
+	assert_true(enc.any_live(), "a chase goes far: half a minute is still hers")
+	g.set_meta(&"left_t", 46.0)
+	assert_false(enc.any_live(), "you went on with your day")
+
+
 class FakeHunt:
 	extends Node
 	var ponies: Callable

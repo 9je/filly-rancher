@@ -787,7 +787,8 @@ func _first_time() -> void:
 			"call": func() -> void:
 				_face(&"Open")
 				_snd("clink", 4.4, 0.0)
-				_pour(hold.jar, cols, 1.5)
+				if is_instance_valid(hold.jar):
+					_pour(hold.jar, cols, 1.5)
 				cin.line("It takes one to prime the pump.", &"mayor")
 				BarkScript.narrate(cin, &"mayor", "It takes one to prime the pump.")},
 		# Down it goes. Nothing else makes a sound.
@@ -854,7 +855,9 @@ func _film(drinks: bool) -> void:
 				if jar:
 					hold.jar = _jar(cols, 0.55, 0.55)
 					_snd("jar_roll", 4.5, 0.0, 1.6)
-					_later(0.55, func() -> void: _pour(hold.jar, cols, 0.45))
+					_later(0.55, func() -> void:
+						if is_instance_valid(hold.jar):
+							_pour(hold.jar, cols, 0.45))
 				_later(1.15 if jar else 0.5, func() -> void:
 					_swallow()
 					_run(true, 2.8)

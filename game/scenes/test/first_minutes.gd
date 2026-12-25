@@ -11,6 +11,8 @@ const RealInputScript := preload("res://test_input/real_input.gd")
 var out := ""
 var secs := 200.0
 var skip := false
+var film := false
+var every := 1.0
 var ranch: Node
 var player: CharacterBody3D
 var on := false
@@ -22,6 +24,11 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--frames="):  # (scratchpad/look.sh)
+			out = a.substr(9)
+			film = true
+		elif a.begins_with("--every="):
+			every = float(a.substr(8))
 		elif a.begins_with("--secs="):
 			secs = float(a.substr(7))
 		elif a == "--skip":
@@ -39,11 +46,11 @@ func _frame() -> void:
 	if not on:
 		return
 	_n += 1
-	if _n % 30 == 0:
+	if _n % maxi(roundi(30.0 * every), 1) == 0:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.resize(640, 360)
-		img.save_jpg(out.path_join("%04d.jpg" % (_n / 30)), 0.88)
+		img.save_jpg(out.path_join(("f_%04d.jpg" if film else "%04d.jpg") % roundi(_n / (30.0 * every))), 0.88)
 
 
 func _tap(action: StringName) -> void:

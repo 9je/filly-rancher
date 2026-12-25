@@ -564,6 +564,7 @@ func _lay_known(face: int) -> void:
 	if all.is_empty() or int(light.call("step")) >= (_light_const("STEPS") as Array).size():
 		return
 	var a := StageActor.spawn(self, all[{0: 0, 2: 1, 3: 2}[face] % all.size()], caves.call("at", 0.0, 100.0))
+	a.twin = true
 	a.acting.blinks = false
 	a.express(&"happy", 0.0)
 	a.visible = false
@@ -588,6 +589,7 @@ func _line(face: int) -> String:
 
 func _lay_marble_in() -> void:
 	_marble_in = StageActor.spawn(self, MARBLE, caves.call("at", 0.0, 100.0))
+	_marble_in.twin = true
 	_in_color(_marble_in, MARBLE_WAS)
 	_marble_in.visible = false
 
@@ -1168,6 +1170,8 @@ func _find_her() -> void:
 	_in_color(in_m, MARBLE_WAS)
 	var in_d := StageActor.spawn(self, MAUD, at.call(-1.7, 2.0 * BIG_GLASS - NOOK.y - 0.4))
 	in_d.global_position.y = here.y
+	in_m.twin = true
+	in_d.twin = true
 	in_d.face(at.call(-1.7, 100.0))
 	in_d.express(&"deadpan" if not gone else &"sad", 0.0)
 	_in_color(in_d, MAUD_WAS)

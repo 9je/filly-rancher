@@ -16,7 +16,7 @@ extends Node3D
 ## walk it back to her. Run at it and it darts. Nobody goes on till all of them are back.
 ## Knock (E). The door opens on daylight. Then the whole front comes down over the two of you, door
 ## hole and all. It was only a front: behind it is grass, and the two planks that held it up, and on
-## its bare back the stencil of who made it.
+## its bare back the smiling sun of who made it.
 ## AFTER  It lies where it fell for the rest of the game and the bunnies live in its windows. The
 ##        tags hang beside it, and most days there is one more. At dusk she comes to say goodnight.
 ## If you have sent Fluttershy to Sunny Acres, her blanket is there, and Angel waits on it.
@@ -276,6 +276,32 @@ func _spot() -> Vector3:
 	return house_at() if down() or state in [LEAD, DOOR] else camp_at()
 
 
+## Where the trail goes. She asks for them, and it went on pointing at HER: days_film.gd, who follows it like anypony,
+## stood on her blanket till night (2026-12-24). The nearest loose one, until they are all behind you; then her.
+func guide_at() -> Vector3:
+	if down() or not _flag("stray_met"):
+		return _spot()
+	var best := Vector3.INF
+	if state == LEAD:
+		for s: Stray in _astray:
+			if best == Vector3.INF or _flat(player.global_position, s.at) < _flat(player.global_position, best):
+				best = s.at
+	elif state == READY:
+		for s: Stray in strays.values():
+			if s.mode == WILD and is_instance_valid(s.node) and (best == Vector3.INF or _flat(player.global_position, s.at) < _flat(player.global_position, best)):
+				best = s.at
+	return best if best != Vector3.INF else _spot()
+
+
+## The step in words, once she has asked.
+func card() -> String:
+	if down() or not _flag("stray_met"):
+		return ""
+	if state == READY:
+		return "Bring Fluttershy the bunnies" if not _alone else "Bring the bunnies back"
+	return "Follow the small one" if state == LEAD else ""
+
+
 # --- places ---------------------------------------------------------------------------------
 
 func _g(x: float, z: float, up := 0.0) -> Vector3:
@@ -415,6 +441,14 @@ func _build_house() -> void:
 	_front = _house.get_node(^"Front") as Node3D
 	for n: String in ["Door", "WinL", "WinR"]:
 		(_house.get_node(n) as Node3D).reparent(_front)
+	# WHOSE IT IS (owner 2026-12-24: "the smiley face ... didn't resonate"): a stencil of a house was one more mark
+	# to learn. It is their sun, on Day 2, as on their door.
+	var sun := GameProps.make(&"acres_sun")
+	_front.add_child(sun)
+	sun.name = "TheirSun"
+	sun.position = Vector3(0, 4.42, -0.2)
+	sun.rotation.y = PI
+	sun.scale = Vector3.ONE * 1.34
 	# What holds it up, and goes on standing there.
 	for x: float in [-2.45, 2.45]:
 		_solid(_root, _h(Vector3(x, 0, -1.7)), Vector3(0.2, 1.6, 1.4), HOUSE_YAW)
@@ -1668,9 +1702,10 @@ func _knock() -> void:
 			if her != null:
 				her.express(&"worried", 0.0)
 				_after(1.8, func() -> void: _line("nopony", "...Nopony's home."))})
-	# Who made it: the stencil on the back, and the smallest beside it.
-	shots.append({"from": _h(Vector3(0.25, 4.3, 2.2)), "to": _h(Vector3(0.2, 4.0, 2.35)), "look": _h(Vector3(0.0, 0.1, 4.4)), "time": 3.4, "fov": 42.0, "ease": "linear", "dof_amount": 0.0,
+	# Who made it: their sun on the back, their five notes, and the smallest beside it.
+	shots.append({"from": _h(Vector3(0.25, 4.3, 2.2)), "to": _h(Vector3(0.2, 4.0, 2.35)), "look": _h(Vector3(0.0, 0.1, 4.4)), "time": 3.8, "fov": 42.0, "ease": "linear", "dof_amount": 0.0,
 		"call": func() -> void:
+			_after(0.3, func() -> void: SceneSound.play(ranch, &"acres_tune", -9.0, 0.8))
 			_after(0.5, func() -> void:
 				if is_instance_valid(small):
 					small.rotation.y = _yaw_to(small.global_position, _h(Vector3(0, 0, 4.3)))

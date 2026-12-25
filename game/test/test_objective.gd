@@ -237,3 +237,15 @@ func test_with_spikes_plan_on_the_wall_nopony_is_taken_up_there() -> void:
 	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Find her a real family")
 	s.route = "steward"
 	assert_eq(String(ObjectiveScript._friends_loop(s).words), "Take her to Sunny Acres")
+
+
+## Owner 2026-12-24: "how are we supposed to get the good ending if we have to kill ponies to move forward".
+func test_the_trail_sends_nopony_up_there_for_nothing() -> void:
+	var s := {"chapter": 1, "friends": true, "flags": ["has_scoop", "tour_on", "tour_pens", "tour_depot", "tour_market", "tour_done"], "pens": 1, "penned": 2, "bits": 40, "permit_cost": 175}
+	assert_eq(Objective.current(s).id, &"place", "the next gate costs bits")
+	s.bits = 200
+	assert_eq(Objective.current(s).id, &"permit", "and there they are")
+	s.permit_cost = 0
+	assert_eq(Objective.current(s).id, &"find", "every gate is open: they can stay")
+	s.route = "steward"
+	assert_eq(Objective.current(s).id, &"place", "but not for the Mayor's friend")

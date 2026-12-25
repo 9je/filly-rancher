@@ -19,11 +19,35 @@ static func make(id: StringName) -> Node3D:
 	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
 	dress(n)
 	_mark(n, id)
+	return bright(n) if id in STAYS_GOLD else n
+
+
+## Their sun never goes gray, over the door or on a tag: it is the last yellow thing in a gray valley, and a gray
+## card on Tumble's neck said nothing (tumble_tag_probe.gd, 2026-12-24).
+const STAYS_GOLD: Array[StringName] = [&"home_tag", &"acres_sun"]
+static var _bright := {}
+
+
+## This one keeps its color, however gray it gets round it (shaders/gray.gdshaderinc).
+static func bright(n: Node3D) -> Node3D:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var was := m.get_active_material(i) as ShaderMaterial
+			if was == null or was in _bright.values():
+				continue
+			if not _bright.has(was):
+				var own := was.duplicate() as ShaderMaterial
+				own.set_shader_parameter(&"keeps_color", true)
+				if was.next_pass is ShaderMaterial:
+					own.next_pass = was.next_pass.duplicate()
+					(own.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
+				_bright[was] = own
+			m.set_surface_override_material(i, _bright[was])
 	return n
 
 
 ## The ones with Sunny Acres' sun on them, for world/sun_signs.gd: prop -> the place it counts for.
-const SUNS := {&"ap_caboose": "train", &"ap_tank": "train", &"ap_track": "train", &"bch_wreck": "wreck",
+const SUNS := {&"ap_caboose": "train", &"ap_tank": "train", &"ap_box": "train", &"ap_engine": "train", &"bch_wreck": "wreck",
 	&"bch_pipe": "pipe", &"cl_vat": "vat"}
 
 

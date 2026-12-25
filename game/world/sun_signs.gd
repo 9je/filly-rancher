@@ -26,10 +26,16 @@ static func looked_at(eye: Transform3D, sun: Vector3, near := NEAR) -> bool:
 	return d.length() < near and d.length() > 0.1 and (-eye.basis.z).dot(d.normalized()) > 0.9
 
 
+## Not scene_free(): that is never so on the beach, in Appleloosa or in the clouds, and there is nowhere else these
+## hang. So until 2026-12-24 nopony was ever told.
+func free_to_look() -> bool:
+	return bool(ranch.call("_no_other_menu_open")) and not bool(ranch.call("at_a_game"))
+
+
 func tick(_phase: int, _day: int) -> void:
 	var story: Object = ranch.call("get_story")
 	var cam := get_viewport().get_camera_3d()
-	if story == null or cam == null or Cinematic.is_playing() or not bool(ranch.call("scene_free")):
+	if story == null or cam == null or Cinematic.is_playing() or not free_to_look():
 		return
 	var seen: Array = story.call("get_var", "suns_seen", [])
 	for n: Node3D in get_tree().get_nodes_in_group(&"acres_suns"):
