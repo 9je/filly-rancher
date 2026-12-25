@@ -373,9 +373,17 @@ func _lead(delta: float) -> void:
 
 ## His voice for what the caption says, and his mouth.
 func _narrate(text: String) -> void:
-	var path := BarkScript.narrate(Cinematic.shared(get_tree()), &"spike", text)
-	if path != "" and is_instance_valid(spike) and spike.has_method("talk"):
-		spike.call("talk", PonyActing.envelope_of(path))
+	var cin := Cinematic.shared(get_tree())
+	var path := BarkScript.narrate(cin, &"spike", text)
+	if path == "":
+		return
+	var env := PonyActing.envelope_of(path)
+	if is_instance_valid(spike):
+		spike.talk(env)
+	# The caption goes when he has said it, not with the picture.
+	_after(env.size() / PonyActing.ENV_RATE + 0.6, func() -> void:
+		if cin.playing and cin._caption.text == text:
+			cin.line(""))
 
 
 # --- the wall ------------------------------------------------------------------------------------------

@@ -604,7 +604,7 @@ func _meet(turned := false) -> void:
 						_snd("hammer_%d" % (i + 1), v.call(-0.8, 1.0, 0.2), 4.0)
 						if spike != null:
 							spike.call("play_clip", &"point"))},
-		{"from": v.call(-0.45, 0.85, 3.0), "look": v.call(-0.8, 0.75, 1.1), "time": 3.4, "fov": 34.0,
+		{"from": v.call(-0.45, 0.85, 3.0), "look": v.call(-0.8, 0.75, 1.1), "time": 4.0, "fov": 34.0,
 			"call": func() -> void:
 				turn.call()
 				_after(0.7, func() -> void: _spike_says("I drew it for when you'd stop." if turned else "You talk in your sleep."))},
@@ -614,7 +614,7 @@ func _meet(turned := false) -> void:
 				_after(0.8, func() -> void: _spike_says("First we get them out. Then we break it.")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
 		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": w.call(1.55, 0.7, 2.1), "to": w.call(1.55, 1.95, 2.1), "look": w.call(1.55, 0.7, 0.0), "look_to": w.call(1.55, 1.95, 0.0), "time": 3.6, "fov": 42.0},
-		{"from": v.call(-0.3, 0.95, 2.6), "to": v.call(-0.4, 0.95, 2.35), "look": v.call(-0.8, 0.8, 1.1), "time": 6.4, "fov": 38.0,
+		{"from": v.call(-0.3, 0.95, 2.6), "to": v.call(-0.4, 0.95, 2.35), "look": v.call(-0.8, 0.8, 1.1), "time": 7.4, "fov": 38.0,
 			"call": func() -> void:
 				_hide(spike, false)
 				# (Why nopony comes for color any more: ranch.gd beet_juice.)
