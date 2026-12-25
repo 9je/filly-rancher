@@ -1187,6 +1187,12 @@ func _loose_it() -> void:
 			player.global_position = at(to, 0.05)
 	flim.global_position = at(_at + nose() * 1.0 + Vector2(-nose().y, nose().x) * 2.6)
 	flim.face(c)
+	# (She was between him and it, in both of them.)
+	if her != null and is_instance_valid(her) and _flat(her.global_position, c) < 7.0:
+		var by := field_of(c - side * 4.5 - ahead * 1.0).clamp(-HALF, HALF)
+		if by.distance_to(_at) > 3.0:
+			her.global_position = at(by)
+			her.face(c)
 	_clear_view([c + ahead * 5.5 + side * 2.4, mouth(0.7) + ahead * 3.4 + side * 0.6], true)
 	var shots := [
 		{"from": c + ahead * 5.5 + side * 2.4 + Vector3(0, 1.2, 0), "to": c + ahead * 4.6 + side * 2.2 + Vector3(0, 1.0, 0), "look": c + Vector3(0, 1.5, 0), "time": 2.8, "fov": 50.0, "shake": 0.02, "call": func() -> void:

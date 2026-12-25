@@ -719,7 +719,7 @@ func _face_shot(side: float, back: float, secs: float, call: Callable, up := 0.0
 
 ## From in there, out through the slot. The dark round it is the inside of the wall.
 func _peep(look: Vector3, secs: float, call: Callable, fov := 46.0) -> Dictionary:
-	return {"from": _w(SLOT + Vector3(0, 0, 0.1)), "ease": "hold", "look": look, "time": secs, "fov": fov, "dof": "look", "dof_amount": 0.02,
+	return {"from": _w(SLOT + Vector3(0, 0, 0.1)), "ease": "hold", "look": look, "time": secs, "fov": fov, "dof": "look", "dof_amount": 0.02, "stay": true,
 		"call": func() -> void:
 			_mask_on()
 			call.call()}

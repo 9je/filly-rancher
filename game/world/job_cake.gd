@@ -471,6 +471,16 @@ func _on_her(back: float) -> Dictionary:
 
 # --- the party ------------------------------------------------------------------------------------------------------
 
+## Behind a cut: whoever is still on his way is there.
+static func _there(g: Node3D) -> void:
+	for what: StringName in [&"walk", &"turn"]:
+		if g.has_meta(what):
+			(g.get_meta(what) as Tween).kill()
+	g.transform = g.get_meta(&"mark")
+	g.visible = true
+	CabinetScript._act(g, &"idle")
+
+
 const GUEST_PACE := 1.6
 ## What the walk clip covers in a second.
 const WALKS := 1.08
@@ -486,9 +496,10 @@ func _guest(i: int, n: int) -> Node3D:
 		g.add_child(body)
 		PonyPaint.apply(body, look)
 	# Out of the door one after another and along behind the cake to stand on both sides of it, where they are seen: the
-	# far side fills first. (They all started inside each other, and stood in a heap behind the cake and you.)
-	var right := i < n / 2
-	var k := (n / 2 - 1 - i) if right else (i - n / 2)
+	# near side fills first. (They all started inside each other, and stood in a heap behind the cake and you.)
+	var left := n - n / 2
+	var right := i >= left
+	var k := (n - 1 - i) if right else i
 	var to := Vector3((2.9 + 1.15 * k) * (1.0 if right else -1.0), 0, -2.0)
 	var from := _set.to_local(_p(Vector2(0.0, 5.4)))
 	from.y = 0.0
@@ -496,7 +507,7 @@ func _guest(i: int, n: int) -> Node3D:
 	g.visible = false
 	var by := Vector3(clampf(from.x, -6.0, 6.0), 0, -3.4)
 	var tw := g.create_tween()
-	tw.tween_interval(minf(1.0, 5.0 / n) * i)
+	tw.tween_interval(0.95 * i)
 	tw.tween_callback(func() -> void:
 		g.visible = true)
 	var at := from
@@ -512,9 +523,13 @@ func _guest(i: int, n: int) -> Node3D:
 			var clip := g.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			if clip != null:
 				clip.speed_scale = GUEST_PACE / WALKS
-			g.create_tween().tween_property(g, "rotation:y", g.rotation.y + wrapf(yaw - g.rotation.y, -PI, PI), 0.35))
+			var turn := g.create_tween()
+			turn.tween_property(g, "rotation:y", g.rotation.y + wrapf(yaw - g.rotation.y, -PI, PI), 0.35)
+			g.set_meta(&"turn", turn))
 		tw.tween_property(g, "position", mark, d.length() / GUEST_PACE)
 		at = mark
+	g.set_meta(&"mark", Transform3D(Basis(Vector3.UP, atan2(to.x * 0.25, -3.0)), to))
+	g.set_meta(&"walk", tw)
 	tw.tween_callback(func() -> void: CabinetScript._act(g, &"idle"))
 	tw.tween_property(g, "rotation:y", last + wrapf(atan2(to.x * 0.25, -3.0) - last, -PI, PI), 0.4)
 	return g
@@ -551,18 +566,22 @@ func _party() -> void:
 				guests.append(_guest(i, many))
 			SceneSound.play(self, &"party_horn", -2.0)
 			board.call("_after", 4.6, func() -> void:
-				if not guests.is_empty() and is_instance_valid(guests[-1]):
-					BarkScript.pop(guests[-1], "Whose birthday is it?", 2.6))})
+				var asks := guests[mini(1, guests.size() / 2 - 1)] if not guests.is_empty() else null
+				if is_instance_valid(asks):
+					BarkScript.pop(asks, "Whose birthday is it?", 2.6))})
 	shots.append({"time": 4.4, "fov": 32.0, "ease": "hold", "dof": "look",
 		"setup": func() -> Dictionary:
 			# The one at the end of the row, clear of the cake, over nopony's shoulder.
-			var f := guests[0].global_position + Vector3(0, 1.15, 0)
+			for g in guests:
+				_there(g)
+			var f := guests[many - many / 2].global_position + Vector3(0, 1.15, 0)
 			return {"from": f + _set.global_basis.z * 2.9 + _set.global_basis.x * 1.3 + Vector3(0, 0.2, 0), "look": f},
 		"call": func() -> void:
 			player.visible = false
 			board.call("_after", 0.9, func() -> void:
-				if is_instance_valid(guests[0]):
-					BarkScript.pop(guests[0], "Nopony ever made us a cake.", 3.0))})
+				var last := guests[many - many / 2]
+				if is_instance_valid(last):
+					BarkScript.pop(last, "Nopony ever made us a cake.", 3.0))})
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
 	(board.call("_story") as Object).call("set_var", "heist_party", size())

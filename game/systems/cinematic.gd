@@ -369,8 +369,8 @@ func _shot(shot: Dictionary) -> void:
 		speaking = ""
 	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
 	_show_you()
-	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd)
-	if not from is String and follow == null and look_node == null and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
+	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd. `stay`: it is looked at through something on purpose.)
+	if not from is String and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
 		var bow: Vector3 = shot.get("arc", Vector3.ZERO)
 		var way: Dictionary = _clear.call(&"other_place", [start, start.lerp(end, 0.5) + bow, end], [look_a])
 		if not way.is_empty():
