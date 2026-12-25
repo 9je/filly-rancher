@@ -136,6 +136,9 @@ func _free() -> bool:
 		return false
 	if ranch.has_method("_no_other_menu_open") and not bool(ranch.call("_no_other_menu_open")):
 		return false
+	# (On the guards' rounds with a hoof full of stamps, it set off over all of that.)
+	if ranch.has_method("mid_story") and bool(ranch.call("mid_story")):
+		return false
 	return not Cinematic.shared(get_tree()).playing and player != null and player.is_on_floor()
 
 
@@ -264,7 +267,9 @@ func _set_off() -> void:
 	var back := you + off * 4.4 + round * (2.0 if round.dot(way) >= 0.0 else -2.0)
 	back.y = maxf(float(ground_fn.call(back.x, back.z)), you.y - 0.3) + 1.9
 	var turn := _way(AHEAD).signed_angle_to(((you - _on(AHEAD)) * Vector3(1, 0, 1)).normalized(), Vector3.UP)
-	var hidden := StageActor.clear_view(ranch, [from, back], at + Vector3(0, 1.0, 0), [player, self])
+	var hidden := StageActor.clear_view(ranch, [from], at + Vector3(0, 1.0, 0), [player, self])
+	# (Wider over your shoulder: PALACE, a signpost said, all over the first picture of it.)
+	hidden.append_array(StageActor.clear_view(ranch, [back], at + Vector3(0, 1.0, 0), [player, self], 1.2, 12.0))
 	_dip(true)
 	await Cinematic.shared(get_tree()).play([
 		{"from": back, "to": back - off * 0.5, "look": at + Vector3(0, 0.9, 0), "time": 2.6, "fov": 32.0,
