@@ -589,3 +589,22 @@ rarity	say_i_ve_gone_off_pink	I've gone off pink.	Sad,Neutral
 rarity	say_your_window_was_lit_all_night	Your window was lit all night.	Neutral,Anxious
 rarity	say_it_s_a_very_warm_lamp	It's a very warm lamp.	Anxious,Neutral
 trixie	ursa_vanquished	Trixie once vanquished an Ursa Major!	Smug,Happy,Shouting
+mayor	say_fourteen_hooves_long_wonderful	Fourteen hooves long! Wonderful!	Happy
+mayor	say_another_one_i_ll_take_it	Another one! I'll take it.	Happy
+mayor	say_it_clears_a_lot_of_ground_i_ll_take_it	It clears a lot of ground. I'll take it.	Neutral,Happy
+mayor	say_extras_we_are_always_glad_of_extras	Extras! We are always glad of extras.	Happy
+mayor	say_it_s_a_bit_cluttered_over_here	It's a bit cluttered over here.	Neutral,Happy
+mayor	say_there_now_you_can_see_the_hill	There. Now you can see the hill.	Happy,Neutral
+mayor	say_there_now_you_can_see_the_train	There. Now you can see the train.	Happy,Neutral
+mayor	say_do_you_know_what_this_sells_for	Do you know what this sells for?	Neutral,Happy
+mayor	say_grass_how_sensible	Grass! How sensible.	Happy
+mayor	say_it_s_so_gloomy_out_here	It's so gloomy out here.	Sad,Neutral
+mayor	say_doesn_t_that_let_the_light_in	Doesn't that let the light in!	Happy
+mayor	say_we_re_a_few_hooves_short_tonight	We're a few hooves short tonight.	Neutral,Anxious
+mayor	say_the_paper_is_for_privacy_dear	The paper is for privacy, dear.	Neutral,Happy
+mayor	say_i_ve_got_it_dear	I've got it, dear.	Happy,Neutral
+mayor	say_and_that_is_the_quota_take_a_bow	And that is the quota! Take a bow.	Happy
+mayor	say_it_looks_so_lonely_up_there	It looks so lonely up there.	Sad,Neutral
+mayor	say_what_a_lovely_color_who_is_it	What a lovely color. Who is it?	Happy,Neutral
+mayor	say_all_this_just_lying_about	All this, just lying about!	Happy,Neutral
+mayor	say_look_at_all_that_room	Look at all that room.	Happy

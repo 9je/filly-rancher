@@ -9,10 +9,12 @@ const MayorIntro := preload("res://encounters/scenes/mayor_intro.gd")
 const PROOF := "res://assets/audio/voice/proof/"
 const DIRS: Array[String] = ["res://world", "res://encounters/scenes", "res://encounters/visits"]
 
-var _call := RegEx.create_from_string("(?:speak|narrate|say_after|_says|_line|_say|say|say\\.call)\\(((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\"|\\((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\")*\\))*)\\)")
+var _call := RegEx.create_from_string("(?:speak|narrate|say_after|_says|says|_line|_say|say|say\\.call)\\(((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\"|\\((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\")*\\))*)\\)")
 var _quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 var _lead := RegEx.create_from_string("(?:later|_after\"?)[(,]\\s*([\\d.]+)(?: if [^,]*)?,\\s*func")
 var _first := RegEx.create_from_string("^\\s*([\\d.]+),")
+## The Mayor's says("...", when) while you work (world/improve.gd).
+var _when := RegEx.create_from_string("\", ([\\d.]+)$")
 var _mayor := RegEx.create_from_string("&\"(\\w+)\", ([\\d.]+), [\\d.]+$")
 var _time := RegEx.create_from_string("\"time\":\\s*([\\d.]+)")
 var _pause := RegEx.create_from_string("tween_interval\\(([\\d.]+)\\)|set_delay\\(([\\d.]+)\\)")
@@ -153,7 +155,9 @@ func _lines(body: String, src: String) -> Array:
 			var before := body.substr(0, m.get_start())
 			var near := before.substr(maxi(before.rfind("\n", before.rfind("\n") - 1), 0))
 			var waits := _lead.search_all(near)
-			if _first.search(args) != null:
+			if m.get_string().begins_with("says(") and _when.search(args) != null:
+				lead = _when.search(args).get_string(1).to_float()
+			elif _first.search(args) != null:
 				lead = _first.search(args).get_string(1).to_float()
 			elif not waits.is_empty():
 				lead = waits[-1].get_string(1).to_float()
