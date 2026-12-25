@@ -403,7 +403,11 @@ func _after_you() -> void:
 	var at := func(x: float, y: float, z: float) -> Vector3: return _g(d * Vector3(x, 0, z)) + Vector3(0, y, 0)
 	var fs := ranch.call("first_sight") as Node3D
 	await _dark(true, 0.35)
-	var aside := StageActor.clear_set(ranch, at.call(0, 0, 3.0), 16.0)
+	mayor.set_meta(&"in_scene", true)
+	var aside := StageActor.clear_set(ranch, at.call(0, 0, 3.0), 34.0)
+	var post := ranch.get_node_or_null(^"SignSunnyAcresDepot") as Node3D
+	if post != null:
+		post.visible = false
 	var you: Vector3 = at.call(-1.3, 0.05, 3.3)
 	var hers: Vector3 = at.call(0.9, 0.05, 2.9)
 	ranch.call("_place_player", you, atan2(-(hers.x - you.x), -(hers.z - you.z)))
@@ -424,7 +428,7 @@ func _after_you() -> void:
 				MayorIntroScript.wear(mayor, &"worried")
 				say.call(1.3, "Oh. Is that for me?")},
 		# She has always wondered.
-		{"from": at.call(-1.5, 1.5, 4.7), "to": at.call(-1.2, 1.5, 4.3), "look": at.call(0.9, 1.45, 2.9), "time": 4.2, "fov": 34.0, "as_framed": true,
+		{"from": at.call(-0.5, 1.45, 7.4), "to": at.call(-0.3, 1.45, 6.8), "look": at.call(0.8, 1.5, 2.9), "time": 4.4, "fov": 27.0, "as_framed": true,
 			"call": func() -> void:
 				player.visible = false
 				tag.visible = false
@@ -433,7 +437,7 @@ func _after_you() -> void:
 					MayorIntroScript.wear(mayor, &"happy")
 					_face(mayor, at.call(-1.4, 0, 4.4)))
 				say.call(2.0, "I have never seen the back.")},
-		{"from": at.call(1.0, 1.4, 9.6), "to": at.call(0.8, 1.4, 8.4), "look": at.call(0.0, 1.6, 0.0), "time": 6.4, "fov": 42.0, "with_you": true,
+		{"from": at.call(1.0, 1.4, 9.6), "to": at.call(0.8, 1.4, 8.4), "look": at.call(0.0, 1.6, 0.0), "time": 6.4, "fov": 42.0, "with_you": true, "as_framed": true,
 			"call": func() -> void:
 				player.visible = true
 				mayor.global_position = at.call(0.5, 0.0, 2.4)
@@ -452,20 +456,23 @@ func _after_you() -> void:
 		{"from": at.call(7.0, 2.2, 19.0), "to": at.call(7.4, 2.4, 20.5), "look": d * Vector3(0, 8.0, 0), "look_to": d * Vector3(0, 11.0, -3.0), "time": 4.6, "fov": 60.0, "as_framed": true,
 			"call": func() -> void:
 				for i in 14:
-					_later(0.3 + 0.22 * i, _beige.bind(d * Vector3(1.5, 15.0, -7.0), i))},
+					_later(0.3 + 0.22 * i, _beige.bind(d * Vector3(1.6, 14.5, -5.0), i))},
 		# There is a place free by the door, under the sun.
 		{"from": at.call(0.2, 0.7, 7.4), "to": at.call(0.1, 0.6, 6.4), "look": at.call(0.0, 1.6, 2.6), "look_to": at.call(0.0, 3.1, 1.2), "time": 6.0, "fov": 56.0, "as_framed": true, "with_you": true,
 			"call": func() -> void:
 				var w: Vector3 = at.call(0.0, 0.05, 2.6)
 				ranch.call("_place_player", w, atan2(-d.basis.z.x, -d.basis.z.z))
-				_later(2.6, func() -> void: SceneSound.play(ranch, &"acres_tune", 2.0))},
+				_later(2.6, func() -> void: SceneSound.play(ranch, &"acres_tune", 2.0))
+				_later(5.4, func() -> void: _dark(true, 0.5))},
 	], {"freeze": [player], "host": ranch})
-	await _dark(true, 0.8)
+	await _dark(true, 0.05)
 	fs.call("_shine", false)
 	tag.queue_free()
 	mayor.queue_free()
 	mayor = null
 	StageActor.restore_set(aside)
+	if is_instance_valid(post):
+		post.visible = true
 	boss = true
 	await _somepony_new()
 
@@ -478,9 +485,10 @@ func _beige(from: Vector3, i: int) -> void:
 	var s := Shift.puff(NightScript.BEIGE)
 	add_child(s)
 	s.global_position = from
+	s.scale = Vector3.ONE * 5.0
 	var tw := s.create_tween().set_parallel()
 	tw.tween_property(s, "global_position", from + Vector3(sin(i * 2.4) * 1.6, 7.0, cos(i * 1.7) * 1.6 + 0.6 * i), 2.6)
-	tw.tween_property(s, "scale", Vector3.ONE * 2.6, 2.6)
+	tw.tween_property(s, "scale", Vector3.ONE * 14.0, 2.6)
 	tw.tween_property(s, "modulate:a", 0.0, 2.6).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(s.queue_free)
 

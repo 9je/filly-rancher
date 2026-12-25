@@ -190,6 +190,8 @@ func _make_tags(many: int) -> void:
 	node.material_override = src.get_active_material(0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-200, -40, -200), Vector3(400, 120, 400))
+	# (Its own reach, or render_budget.gd gives it one from the middle of the world.)
+	node.visibility_range_end = 900.0
 	add_child(node)
 	n.free()
 	var rng := RandomNumberGenerator.new()
@@ -307,6 +309,7 @@ func run(lost: Array) -> void:
 		spike_was = [spike.global_transform, spike.get("staged")]
 		spike.set("staged", true)
 	var signs := _signs_down(0.0)
+	_guards_off()
 	var cin := Cinematic.shared(get_tree())
 	ranch.call("_music_dip", true)
 	night.call("_dark", false, 0.4)
@@ -318,8 +321,15 @@ func run(lost: Array) -> void:
 		spike.global_transform = spike_was[0]
 		spike.set("staged", spike_was[1])
 		spike.visible = true
-	await night.call("_dark", true, 0.5)
+	await night.call("_dark", true, 0.05)
 	_settle()
+
+
+## Nopony guards what is not there any more (job_lantern.gd walks them round the house at night).
+func _guards_off() -> void:
+	var board: Variant = night.get("board")
+	if is_instance_valid(board) and is_instance_valid(board.get("lantern_job")):
+		board.get("lantern_job").call("strike")
 
 
 ## The signposts on the lawn stand in front of every lens there is.
@@ -678,7 +688,7 @@ func _shot_up() -> Dictionary:
 
 ## It comes off its nail.
 func _shot_sun_falls() -> Dictionary:
-	return {"from": _at(0.4, 2.7, 14.4), "to": _at(1.4, 2.5, 13.2), "look": _by(0.4, 3.8, 0), "look_to": _at(SUN_LIES.x - 0.6, 0.4, SUN_LIES.y), "time": 6.4, "fov": 50.0, "as_framed": true, "sets": false,
+	return {"from": _at(0.4, 2.7, 14.4), "to": _at(1.4, 2.5, 13.2), "look": _by(0.4, 3.8, 0), "look_to": _at(SUN_LIES.x - 0.6, 0.4, SUN_LIES.y), "time": 7.4, "fov": 50.0, "as_framed": true, "sets": false,
 		"call": func() -> void:
 			_band.visible = false
 			_all_there(false)
@@ -712,7 +722,8 @@ func _shot_sun_falls() -> Dictionary:
 				_sun.global_transform = Transform3D((wob * stood.slerp(flat, k * k)).scaled(Vector3.ONE * 1.35), _at(SUN_LIES.x, lerpf(SUN_R, 0.1, k * k), SUN_LIES.y)), 0.0, 1.0, 0.8)
 			tw.tween_callback(func() -> void:
 				_snd("improve/clunk_2.wav", 0.0, 0.8)
-				_dust.call("dust", _at(SUN_LIES.x + 0.6, 0.1, SUN_LIES.y - 1.6), 0.5))}
+				_dust.call("dust", _at(SUN_LIES.x + 0.6, 0.1, SUN_LIES.y - 1.6), 0.5))
+			_later(6.9, func() -> void: night.call("_dark", true, 0.4))}
 
 
 # --- in the morning --------------------------------------------------------------------------------------------------
@@ -756,9 +767,10 @@ func morning(home: Array, gone: Array) -> void:
 				_later(2.6, func() -> void:
 					if not _pals.is_empty():
 						_pals[0].clip(&"rear"))},
-		{"from": _at(-13.0, 6.0, 19.0), "to": _at(-50.0, 36.0, 44.0), "look": _by(0.3, 2.6, 4.0), "look_to": _by(4.0, 6.0, -4.0), "time": maxf(8.0, secs - 7.0), "fov": 50.0, "ease": "out", "as_framed": true, "sets": false, "with_you": true},
+		{"from": _at(-15.0, 5.5, 17.0), "to": _at(-62.0, 33.0, 30.0), "look": _by(0.3, 2.6, 4.0), "look_to": _by(4.0, 6.0, -4.0), "time": maxf(8.0, secs - 7.0), "fov": 50.0, "ease": "out", "as_framed": true, "sets": false, "with_you": true,
+			"call": func() -> void: _later(maxf(8.0, secs - 7.0) - 1.0, func() -> void: night.call("_dark", true, 0.9))},
 	], {"freeze": [player], "host": ranch})
-	await night.call("_dark", true, 0.5)
+	await night.call("_dark", true, 0.05)
 	names.queue_free()
 	StageActor.restore_set(aside)
 	_signs_up(signs)

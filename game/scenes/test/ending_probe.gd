@@ -47,7 +47,7 @@ func _boot(route: String, day: int, at := 1000.0) -> Object:
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
 	story.call("set_var", "reveal_route", route)
-	for f in ["first_sight", "gold_seen", "has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"]:
+	for f in ["first_sight", "gold_seen", "has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "pump_primed"]:
 		story.call("set_flag", f)
 	ranch.get("_world").call("set_elapsed", day * 1200.0 + at)
 	return story
@@ -140,6 +140,14 @@ func _more() -> void:
 	var l := await _steward()
 	await l.call("_dark", true, 0.1)
 	l.call("_somepony_new")
+	if "--peek" in OS.get_cmdline_user_args():
+		await _frames(120)
+		var m := l.get_node(^"MoreAcres")
+		for n: MultiMeshInstance3D in m.find_children("*", "MultiMeshInstance3D", true, false):
+			print("PEEK %s vis %s n %d/%d mesh %s t0 %s at %s layers %d par %s" % [n.name, n.is_visible_in_tree(), n.multimesh.visible_instance_count, n.multimesh.instance_count, n.multimesh.mesh, n.multimesh.get_instance_transform(3), n.global_transform.origin, n.layers, n.get_parent().name])
+		print("PEEK ball %s" % (m.get("_ball") as Node3D).global_transform)
+		quit()
+		return
 	await _till(func() -> bool: return int(l.get("state")) == 6)
 	_ok(int(l.get("state")) == 6, "the end, evil")
 
@@ -162,13 +170,8 @@ func _after() -> void:
 	l.call("use")
 	await _till(func() -> bool: return bool(l.get("boss")))
 	_ok(bool(l.get("boss")), "her place")
-	if "--whole" in OS.get_cmdline_user_args() or not films:
-		await _till(func() -> bool: return int(l.get("state")) == 6)
-		_ok(int(l.get("state")) == 6, "the end, hers")
-	else:
-		# (What comes after is the same but for who says hello.)
-		await _till(func() -> bool: return player.visible and Cinematic.is_playing())
-		await _frames(700)
+	await _till(func() -> bool: return int(l.get("state")) == 6)
+	_ok(int(l.get("state")) == 6, "the end, hers")
 
 
 func _frames(n: int) -> void:

@@ -176,7 +176,7 @@ func finish(job: StringName) -> void:
 ## ONE JOB A DAY (owner's coordinator, 2026-12-24): done with one, the others wait for the morning, and so does
 ## the big night. Three jobs and a night are four days at the least.
 func rests() -> bool:
-	return _story() != null and int(_story().call("get_var", "heist_job_day", -1)) == day
+	return _flag("heist_end") or _story() != null and int(_story().call("get_var", "heist_job_day", -1)) == day
 
 
 ## (ranch.gd night_caller: the bed.) Is there anything to do tonight?
