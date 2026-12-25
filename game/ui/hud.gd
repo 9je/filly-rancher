@@ -447,6 +447,12 @@ func toast_now(text: String) -> void:
 	_show_toast(text)
 
 
+## Nothing left over from out there (into the works: the shop's news came up in the middle of the pens).
+func drop_toasts() -> void:
+	_toast_queue.clear()
+	_toast_left = minf(_toast_left, TOAST_FADE)
+
+
 func _show_toast(text: String) -> void:
 	var card := toast_card_for(text)
 	_toast_full = text

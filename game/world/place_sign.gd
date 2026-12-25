@@ -128,6 +128,8 @@ func _paint_face(label: String, icon_kind: int, width: float, height: float, bac
 	var im := StandardMaterial3D.new()
 	im.albedo_texture = icon_texture(icon_kind)
 	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	im.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+	im.alpha_antialiasing_edge = 0.3
 	im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ic.material_override = im
 	ic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -137,7 +139,7 @@ func _paint_face(label: String, icon_kind: int, width: float, height: float, bac
 	holder.add_child(ic)
 	var l := Label3D.new()
 	l.text = label
-	l.font = MenuStyleScript.title_font()
+	l.font = MenuStyleScript.sign_font()
 	l.font_size = 128
 	l.outline_size = 10
 	l.outline_modulate = Color(INK, 0.35)

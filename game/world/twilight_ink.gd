@@ -111,7 +111,7 @@ static func _hoof() -> ArrayMesh:
 func _word(text: String, at: Vector3, way: Vector2, on: Node3D) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.font = MenuStyle.title_font()
+	l.font = MenuStyle.sign_font()
 	l.font_size = 96
 	l.pixel_size = 0.0052
 	l.outline_size = 0

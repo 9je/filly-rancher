@@ -383,7 +383,8 @@ func _shush() -> void:
 		if near == null or _far(n.global_position, player.global_position) < _far(near.global_position, player.global_position):
 			near = n
 	if near != null:
-		BarkScript.pop(near, "Shh!", 1.4)
+		# (With the key for it: told once at the start, and by the third row nopony knew it any more.)
+		BarkScript.pop(near, "Shh! Tiptoe. [%s]" % InputDeviceScript.hint(&"sneak"), 2.4)
 
 
 func _caught() -> void:

@@ -282,6 +282,21 @@ func _up(i: int, pitch := 1.0) -> void:
 
 
 ## What was there has no business there.
+## (How far the gray reaches, gray.gdshaderinc: to the far hills. They had a green edge from up there.)
+const ALL := 3.0
+
+
+## (By gray_valley.gd, not the number alone: trees and dirt painted in one color are grayed by it, and stayed green.)
+func _gray(k: float) -> void:
+	var g := ranch.call("gray_valley") as Node
+	if g == null:
+		RenderingServer.global_shader_parameter_set(&"color_gone", k)
+		return
+	g.call("_middle")
+	g.call("_find_plain")
+	g.call("_show", k)
+
+
 func _all_gone() -> void:
 	for path in [^"Buildings/Barn", ^"Buildings/Market", ^"Buildings/Board"]:
 		var n := ranch.get_node_or_null(path) as Node3D
@@ -293,6 +308,7 @@ func _all_gone() -> void:
 
 func run(names: Array) -> void:
 	_build()
+	_gray(ALL)
 	player.visible = false
 	var bow: Variant = last.get("_bow")
 	if is_instance_valid(bow):
@@ -422,7 +438,7 @@ func _shot_street() -> Dictionary:
 
 ## Her first morning. The house, the sun over the door, the five notes: as you had them.
 func _newcomer(cin: Cinematic) -> void:
-	RenderingServer.global_shader_parameter_set(&"color_gone", 0.0)
+	_gray(0.0)
 	player.visible = false
 	var d: Transform3D = last.call("_door")
 	var by := func(x: float, y: float, z: float) -> Vector3: return _g(d * Vector3(x, 0, z)) + Vector3(0, y, 0)
@@ -481,7 +497,7 @@ func _newcomer(cin: Cinematic) -> void:
 
 ## Over what is left of the valley, going up.
 func _names(cin: Cinematic, names: Array, music: Node) -> void:
-	RenderingServer.global_shader_parameter_set(&"color_gone", 0.98)
+	_gray(ALL)
 	var roll := Credits.make(names)
 	add_child(roll)
 	if music != null:

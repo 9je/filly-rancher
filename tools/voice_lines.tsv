@@ -678,3 +678,8 @@ mayor	say_i_want_to_see_your_door_from_my_desk	I want to see your door from my d
 mayor	say_now_home_mind_the_paint	Now home! Mind the paint.	Happy,Neutral
 mayor	say_whose_day_is_it	Whose day is it?	Happy,Neutral
 tumble	say_i_m_helping	I'm helping!	Happy
+mayor	say_oh_is_that_for_me	Oh. Is that for me?	Happy,Neutral
+mayor	say_i_have_never_seen_the_back	I have never seen the back.	Neutral,Sad,Anxious
+spike	say_you_can_still_stop_you_know	You can still stop, you know.	Sad,Neutral
+spike	say_it_s_not_too_late_for_the_others	It's not too late. For the others.	Sad,Neutral
+spike	say_first_we_get_them_out_then_we_break_it	First we get them out. Then we break it.	Neutral,Angry

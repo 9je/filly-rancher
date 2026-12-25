@@ -248,3 +248,16 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
   Applejack, Rarity, Pinkie, Twilight.
 - Names the voices trip over are written as they sound in voice_lines.tsv.
 - game/test/test_voice_timing.gd fails when a take is longer than its shot has room for.
+
+## The doll's day and the see-saw (2026-12-25)
+
+- Takes named <pony>/zero_* (world/want_it.gd, want_play.gd) and <pony>/saw_* (world/see_saw.gd). Twilight's were chosen for height and
+  swing of the voice, not for the best score: she is not well.
+- `SPEED=0.8` for voice_ready.py: slower speech (Applejack, four days awake); three of hers are slowed another 15 percent.
+- "Applejaaaack!" is spelled out letter by letter when it is written so. It is "Apple jack!", slow, with only the last vowel stretched 2.4 times.
+- voice_judge.py on two threads is the slow part: 8 to 14 minutes a pony on a busy machine. A line whose spelling Whisper never writes ("'bout",
+  "mornin'") sends every take to the big ear: put such words in norm().
+- Still without a take: trixie/zero_hop (a caption, on purpose) and Scootaloo. The Mayor's calls(), her lines on the road and at the door
+  (world/last_one.gd) and three of Spike's (world/heist_board.gd) have theirs; what else he says at the board is still only a caption.
+- Spike and Tumble are VoxCPM2: 1 to 4 minutes a take on two threads, with `STEPS=10`.
+- "Oh, TWO!" is judged as wrong because Whisper writes "too": it was put in by name.

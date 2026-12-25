@@ -434,3 +434,8 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - The objective card is hidden in play (owner 2026-12-18). Steps are said once a day as toasts (ranch.gd `_say_step`).
 - Several probes in one turn of the GPU queue: scratchpad/mine/wrap.sh with GPU_WRAP and MINE="name:probe:fps:args|...".
 - Memory of the far places: scenes/test/places_mem.gd. 40 to 70 MB of RAM each headless; video memory not measured yet. Freeing one and letting ranch.gd build it again works headless.
+
+## 2026-12-25 10:20 -- RESUME HERE
+Integration tree: .worktrees/hurricane (wt-wind). Suite tw7 on 43e18ffa: 375 of 378, the three known. In: the last stretch mended from the discovery to both ends, voices (Mayor, Spike, doll, see-saw), wanderer fixes, 8 odd things, cheaper drawing.
+Next to merge: wt-feel cda603e6 (wall flicker cured, ponies in fewer pieces; import needed for ga_bridge.glb). Running: wt-feel (late shadows, dusk, Low), wt-stage2 (films after fixes, road to Our Town), wt-evil (Cutie Mark Crusaders), wt-voices (Spike's board).
+Not done: valley bake and open_ground.bytes not remade; no 1060-class measurement; nobody has listened to the new voices. No build until the owner asks.

@@ -8,6 +8,7 @@ extends CharacterBody3D
 ## She talks through game/world/people.gd, which owns the conversations; this node only
 ## acts them out: `act(mood, anim)` sets her face and plays a one-shot or loop clip.
 
+const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const BodySpaceScript := preload("res://systems/body_space.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
@@ -196,9 +197,10 @@ func talk(env: PackedFloat32Array) -> void:
 	act.express(&"happy")
 	act.say_line(env)
 	_talk_until = Time.get_ticks_msec() + int(env.size() * 1000.0 / PonyActing.ENV_RATE) + 500
-	get_tree().create_timer(env.size() / PonyActing.ENV_RATE + 0.6).timeout.connect(func() -> void:
-		if is_instance_valid(act) and Time.get_ticks_msec() >= _talk_until and not has_meta(&"in_scene"):
-			act.drop())
+	# (On the face itself: a scene of hers takes it off, and a timer went on holding on to it. "Lambda capture was freed".)
+	act.create_tween().tween_callback(func() -> void:
+		if Time.get_ticks_msec() >= _talk_until and not has_meta(&"in_scene"):
+			act.drop()).set_delay(env.size() / PonyActing.ENV_RATE + 0.6)
 
 
 var _talk_until := 0
@@ -818,6 +820,8 @@ func _update_far() -> void:
 		ToonStylerScript.wear_outline(meshes, not mid, _worn_bare)
 		for m in meshes:
 			var gi := m as GeometryInstance3D
+			if gi.name == PonyParts.SHADE:
+				continue
 			if mid:
 				gi.set_meta(&"near_shadow", gi.cast_shadow)
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

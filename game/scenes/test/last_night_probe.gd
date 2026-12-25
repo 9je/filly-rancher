@@ -50,6 +50,8 @@ func _run() -> void:
 	story.call("set_var", "heist_gone", ["lyra"])
 	story.call("set_var", "heist_out", ["minuette", "bonbon"])
 	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), sent)
+	# (Night by the clock too: the first saving shot was in daylight, and only here.)
+	(ranch.get("_world") as Object).call("set_elapsed", 8.0 * 1200.0 + 930.0)
 	h = ranch.call("heist_board")
 	h.call("tick", 3, 8)
 	h.call("tick", 3, 8)

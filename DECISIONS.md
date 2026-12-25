@@ -1723,6 +1723,17 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Scene ponies shed line and shadow past full detail, never in a film.
 - The depth prepass stays on until it is tried on a weak card (less processor, more graphics card).
 
+## 2026-12-25, morning (the owner asleep; no build until asked)
+- A queued film waits until the one before has struck its set (ponies were missing at its start).
+- Nothing else starts during a barn job. Spike's jobs are numbered and named on the card, with what each is good for.
+- The pony the Mayor takes from the tea is gone at once. The last night is set back to night if it starts late; no jar cart comes then.
+- Lantern on hoof (Derpy sent): guards stroll at 0.62, stand 1.1 s before they turn, and keep their stamps when morning comes. Being seen still sends you back.
+- Evil end: the gray reaches everything, trees and race track too. Saving end: the credits stand on the side away from the market.
+- Speech bubbles near the edge of the screen grow inward.
+- E at a pen with nothing to give says hi. Eight more odd things (world/odd_more.gd); Pinkie's instruments stand out of the street the bear chases you down (test_ursa caught it); the couch is fainted onto, hind legs first.
+- The Mayor's barks and the ending's lines are voiced, Spike's three too. Scootaloo stays silent (no accepted voice), and so does Trixie's "Why does it HOP?".
+- Days 1 to 10 still offer nothing 32 % of the time (probe human_days.gd): the Cutie Mark Crusaders with a new job each day are being made for that.
+
 ## 2026-12-25: the Crusaders have a job every day
 - Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night. Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
 - They are nopony's story of the day: no calendar morning, no timer. An attempt ends by itself after about a minute, walking off puts it back, and it can be played again.

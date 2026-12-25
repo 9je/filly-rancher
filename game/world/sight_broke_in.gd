@@ -346,7 +346,9 @@ func _in_you_go() -> void:
 
 ## Out of the wall, one after the other, into the post.
 func _land() -> void:
-	var top := w(HEAP.x, HEAP.y + 0.72, HEAP.z)
+	# (On the heap as it is drawn there: it slopes, and she sat a hoof over the edge of it on nothing.)
+	var hers := _on_heap(HEAP.x - 0.35, HEAP.z + 0.6)
+	var yours := _on_heap(HEAP.x + 0.75, HEAP.z - 0.35)
 	var vis := player.get_node(^"Visuals") as Node3D
 	# In the wall.
 	var wall := w(MOUTH.x - 1.6, MOUTH.y - 0.9, MOUTH.z)
@@ -374,15 +376,15 @@ func _land() -> void:
 				if _derpy != null:
 					_derpy.face(w(20, 0, 8))
 					_derpy.clip(&"sit", 0.0)
-					fly.call(_derpy, top + Vector3(-0.7, 0, 0.55))
+					fly.call(_derpy, hers)
 					later(0.7, func() -> void: _derpy.express(&"laugh"))
-				later(1.0, func() -> void: fly.call(player, top + Vector3(0.6, -0.1, -0.4)))},
+				later(1.0, func() -> void: fly.call(player, yours))},
 	], {"freeze": [player], "host": ranch})
 	chute.unstick()
 	chute.queue_free()
 	chute = null
 	if _derpy != null:
-		_derpy.global_position = top + Vector3(-0.7, 0, 0.55)
+		_derpy.global_position = hers
 		_derpy.face(w(4.0, 0, 9.6))
 		later(0.8, func() -> void:
 			if is_instance_valid(_derpy):
@@ -390,6 +392,19 @@ func _land() -> void:
 	fs._veil.color.a = 0.0
 	ranch.call("_place_player", w(3.9, 2.85, 9.4), PI)
 	part = COATS
+
+
+## The top of the letters there, a little way in.
+func _on_heap(x: float, z: float) -> Vector3:
+	var y := HEAP.y
+	for m: MeshInstance3D in _in.find_child("Heap", false, false).find_children("*", "MeshInstance3D", true, false):
+		var into := (fs.works as Node3D).global_transform.affine_inverse() * m.global_transform
+		var f := into * m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(x, HEAP.y + 5.0, z), Vector3.DOWN, f[i], f[i + 1], f[i + 2])
+			if hit != null:
+				y = maxf(y, (hit as Vector3).y)
+	return w(x, y - 0.08, z)
 
 
 func _letters(at: Vector3) -> void:
@@ -418,7 +433,7 @@ func entered() -> void:
 	_in = Node3D.new()
 	fs.works.add_child(_in)
 	put(_in, &"sight_mouth", MOUTH, PI * 0.5)
-	put(_in, &"sight_heap", HEAP)
+	put(_in, &"sight_heap", HEAP).name = "Heap"
 	lamp(_in, Vector3(1.4, 5.6, 8.2), Color(1.0, 0.82, 0.5), 6.0, 1.0)
 	for k: int in HAMPERS:
 		put(_in, &"sight_hamper", HAMPERS[k][0], -PI * 0.5)

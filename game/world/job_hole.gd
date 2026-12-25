@@ -642,6 +642,12 @@ func _kick(k: int) -> void:
 		_say("Not that one." if _wrong % 3 else "That one is just shy.")
 		if _wrong >= 3 and _her != null:
 			_her.face(_p(HOLES[best(through)], 0, LONG * (through + 1)))
+	elif not quiet:
+		# (The right stone, and nothing came of it: nothing said why.)
+		if _her != null:
+			_say("With the thump.")
+		else:
+			BarkScript.pop(player, "With the thump.", 2.4)
 	# Nopony is over the first wall.
 	if not quiet and through > 0:
 		_heard()

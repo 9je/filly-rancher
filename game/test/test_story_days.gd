@@ -37,7 +37,7 @@ func test_a_new_save_is_never_invited() -> void:
 func test_the_card_speaks_of_the_factory_only_when_the_trail_goes_there() -> void:
 	var s := {"chapter": 1, "flags": ["has_scoop", "depot_explained", "heist_key"], "day": 9, "friends": true}
 	assert_eq(ObjectiveScript.current(s.merged({"sight": "invited"})).goal, &"sight")
-	assert_eq(ObjectiveScript.current(s.merged({"heist": "job"})).words, "Spike's plan: 1/6")
+	assert_eq(ObjectiveScript.current(s.merged({"heist": "job:cake"})).words, "Spike's plan 1/6: a cake for the guards")
 	assert_eq(ObjectiveScript.current(s.merged({"heist": "tonight"})).goal, &"barn")
 	assert_ne(ObjectiveScript.current(s.merged({"heist": "", "sight": ""})).get("id", &""), &"heist")
 

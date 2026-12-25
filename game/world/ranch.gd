@@ -2934,6 +2934,8 @@ func mid_story() -> bool:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")):
 		return true
+	if _heist != null and bool(_heist.call("at_a_job")):
+		return true
 	# (Nor between the films of the end: the pump would have its own swallow in the middle of it.)
 	if _last_one != null and int(_last_one.get("state")) in [2, 3, 5, 6]:
 		return true
@@ -14799,7 +14801,7 @@ func next_words() -> String:
 
 func _say_step(o: Dictionary) -> void:
 	var words := String(o.get("words", ""))
-	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping \
+	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping or in_factory() \
 			or int(_said_steps.get(words, -1)) == _world.cycle_index():
 		return
 	_said_steps[words] = _world.cycle_index()

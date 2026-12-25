@@ -472,7 +472,7 @@ func _dress_it() -> void:
 static func _words(text: String) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.font = MenuStyle.title_font()
+	l.font = MenuStyle.sign_font()
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.36, 0.2, 0.42)

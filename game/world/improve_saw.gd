@@ -177,12 +177,41 @@ func _hello() -> Array:
 	return [
 		{"from": c + Vector3(-1.5, 1.7, 6.6), "to": c + Vector3(-1.1, 1.9, 5.5), "look": c + Vector3(0, 1.95, 0), "time": 3.4, "fov": 46.0,
 			"call": func() -> void:
+				_lens_clear(c, c + Vector3(-1.5, 1.7, 6.6))
 				snd("horn", c, 0.0)
 				says("It's so gloomy out here.", 0.6)},
 	]
 
 
+## The forest hung its leaves in that picture: what is between the lens and the machine is gone till you drive.
+var _aside: Array[Dictionary] = []
+func _lens_clear(a: Vector3, b: Vector3) -> void:
+	var rnl := ranch.get("rnl_world") as Node3D
+	var props := rnl.get_node_or_null(^"Props") if rnl != null else null
+	if props == null or DisplayServer.get_name() == "headless":
+		return
+	var room := AABB(a, Vector3.ZERO).expand(b).grow(1.6)
+	for n: Node in props.get_children():
+		var m := n as MultiMeshInstance3D
+		if m == null or m.multimesh == null or not String(m.name).to_lower().contains("tree"):
+			continue
+		var box := m.multimesh.mesh.get_aabb()
+		for i in m.multimesh.instance_count:
+			var x := m.multimesh.get_instance_transform(i)
+			if x.basis.get_scale().x > 0.001 and (m.global_transform * x * box).intersects(room):
+				_aside.append({"m": m, "i": i, "x": x, "at": Vector2(x.origin.x, x.origin.z)})
+				_hide(_aside.back())
+
+
+func _lens_back() -> void:
+	for e in _aside:
+		_unhide(e)
+	_aside.clear()
+
+
 func _step(dt: float) -> void:
+	if not _aside.is_empty():
+		_lens_back()
 	var go := Input.get_axis(&"move_back", &"move_forward")
 	var turn := side()
 	# With its mouth full it is slower, and will not be hurried.
@@ -269,7 +298,7 @@ func _fell(e: Dictionary, way: Vector2) -> void:
 	match eaten:
 		1:
 			# (After the race, world/cider_race.gd, she had what was left of it for nothing.)
-			calls("Two brothers sold it to me!" if not bool((ranch.call("get_story") as Object).call("has_flag", "cider_done")) else "Good as new! The sun came with it.", 2.0)
+			calls("Two brothers sold it to me!" if not bool((ranch.call("get_story") as Object).call("has_flag", "cider_done")) else "Good as new! The sun came with it.", 2.8)
 		3:
 			calls("Let there be light!", 1.8)
 		5:
@@ -450,6 +479,7 @@ func _drawing(on: Node3D, stump: Vector3) -> MeshInstance3D:
 
 
 func _strike() -> void:
+	_lens_back()
 	if done_:
 		var out: Array = []
 		for e: Vector2 in _gone:

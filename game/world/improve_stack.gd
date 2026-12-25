@@ -97,11 +97,18 @@ func _lay() -> void:
 		if ResourceLoader.exists("res://assets/models/games/%s.glb" % k[1]):
 			smash.call("kind", k[0], k[1], k[2], 40)
 	_new_ring()
-	she(g(_f * Vector3(-3.6, 0, 2.2)), _f * Vector3(0, 0, 0))
-	_friend = tumble(g(_f * Vector3(3.6, 0, 1.6)), _f.origin)
+	she(_lawn(-3.6, 2.2), _f * Vector3(0, 0, 0))
+	_friend = tumble(_lawn(3.6, 1.6), _f.origin)
 	player.visible = false
 	_move(0.0)
 	_camera(1.0)
+
+
+## A place by the tower, on the grass. (g() puts what it is given on TOP of the ground: _f stands on it already, and the
+## Mayor and Tumble looked on from two meters up in the air.)
+func _lawn(x: float, z: float) -> Vector3:
+	var p := _f * Vector3(x, 0, z)
+	return Vector3(p.x, ground(p.x, p.z), p.z)
 
 
 func _new_ring() -> void:
@@ -252,6 +259,13 @@ func _bye() -> Array:
 	var c := _last_colors()
 	var puff := _smoke_on(_tower, _f * Vector3(_top_x(), _top() + 0.35, 0), c[0], c[1])
 	puff.emitting = false
+	# She asks who it is: it has to be a cloud of somepony, not a wisp.
+	var big := puff.process_material as ParticleProcessMaterial
+	big.scale_min = 2.2
+	big.scale_max = 3.6
+	big.initial_velocity_min = 1.6
+	big.initial_velocity_max = 2.4
+	puff.amount = 60
 	var sign_at := _f * Vector3(offs[0], BASE + 0.75, 1.15)
 	return [
 		{"from": _f * Vector3(4.5, 1.5, 13.0), "to": _f * Vector3(5.0, 1.4, 14.5), "look": _f * Vector3(0, 6.0, 0), "look_to": _f * Vector3(_top_x(), 9.6, 0), "time": 5.0, "fov": 58.0,
@@ -276,7 +290,7 @@ func _bye() -> Array:
 func _sign(at: Vector3) -> void:
 	if _friend == null or not is_instance_valid(_friend):
 		return
-	_friend.global_position = g(_f * Vector3(offs[0] + 1.25, 0, 1.9))
+	_friend.global_position = _lawn(offs[0] + 1.25, 1.9)
 	turn_npc(_friend, at)
 	after(0.9, func() -> void:
 		snd("stamp_1", at, -4.0)

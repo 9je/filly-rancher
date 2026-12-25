@@ -109,7 +109,7 @@ func _cast(refresh: bool) -> void:
 		if cam != null and cam.global_position.distance_squared_to(c.global_position) > NEAR * NEAR:
 			continue
 		if not _state.has(c):
-			_state[c] = [0.0, 0.0, [], DRY]
+			_state[c] = [0.0, 0.0, [], DRY, -1.0]
 			refresh = true
 		var s: Array = _state[c]
 		if refresh or (s[2] as Array).is_empty():
@@ -127,7 +127,12 @@ func _cast(refresh: bool) -> void:
 		if c is CollisionObject3D:
 			ex.append((c as CollisionObject3D).get_rid())
 		q.exclude = ex
-		s[0] = 0.0 if space.intersect_ray(q).is_empty() else 1.0
+		# TWO LOOKS IN A ROW HAVE TO AGREE (2026-12-25): a mare walking under a tree met leaf, gap, leaf, and went dark
+		# and bright again with each.
+		var now := 0.0 if space.intersect_ray(q).is_empty() else 1.0
+		if now == float(s[4]) or float(s[4]) < 0.0:
+			s[0] = now
+		s[4] = now
 
 
 func _apply(s: Array) -> void:

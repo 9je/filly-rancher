@@ -1195,6 +1195,11 @@ func _fade_body(body: Node3D, opacity: float) -> void:
 ## make the beam vanish exactly when the player zooms in to aim with it, and would also
 ## fight magic_beam.gd for ownership of those nodes' `visible` flag, which it writes
 ## every frame. Falls back to the whole body only for a mount with no `Visuals` at all.
+func _wears_new(_n: Node) -> void:
+	_subject_meshes.clear()
+	_subject_fade = -1.0
+
+
 func _collect_subject_meshes() -> void:
 	_subject_meshes.clear()
 	var body := _find_collision_ancestor()
@@ -1203,6 +1208,9 @@ func _collect_subject_meshes() -> void:
 	var root: Node = body.get_node_or_null("Visuals")
 	if root == null:
 		root = body
+	# What she puts on later goes with her (a tag hung in the air by itself when the lens came close).
+	if not root.child_entered_tree.is_connected(_wears_new):
+		root.child_entered_tree.connect(_wears_new)
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		_subject_meshes.append(mesh)
 		mesh.set_instance_shader_parameter(&"see_exempt", 1.0)

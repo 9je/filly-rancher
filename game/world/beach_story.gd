@@ -630,7 +630,7 @@ func _in_sand(text: String, at: Vector2) -> SandWriting:
 func _writing(text: String, h: float) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.font = MenuStyleScript.title_font()
+	l.font = MenuStyleScript.sign_font()
 	l.font_size = 96
 	l.pixel_size = h / 60.0
 	l.outline_size = 0

@@ -51,3 +51,26 @@ func test_he_sees_in_front_and_hears_behind() -> void:
 	assert_false(j.call("sees", g, Vector3(0, 0, -8), true))
 	g.stamped = true
 	assert_false(j.call("sees", g, Vector3(0, 0, -3), true))
+
+
+func test_on_hoof_he_stands_a_moment_before_he_turns_on_you() -> void:
+	var j: Node3D = autofree(Job.new())
+	var g := _guard([Vector3.ZERO, Vector3(0, 0, -2)])
+	g.at = 2.0
+	j.set("alone", true)
+	j.call("_pace", g, 0.1)
+	j.call("_pace", g, Job.TURN * 0.5)
+	assert_false(g.back, "still the way he went")
+	j.call("_pace", g, Job.TURN)
+	j.call("_pace", g, 0.1)
+	assert_true(g.back)
+	j.set("alone", false)
+	g.at = 0.0
+	j.call("_pace", g, 0.1)
+	assert_false(g.back, "from the air nothing waits")
+
+
+func test_on_tiptoe_you_come_up_behind_every_one_of_them() -> void:
+	var tiptoe: float = (load("res://actors/player/player.gd") as Script).get_script_constant_map()["SNEAK_SPEED"]
+	for r: Dictionary in Job.ROUNDS:
+		assert_lt(float(r.speed) * Job.STROLL, tiptoe - 0.1)

@@ -121,6 +121,9 @@ func enter(where := Vector3(IN_X, IN_Y + 0.05, 3.6), yaw := PI) -> void:
 		var people: Node = ranch.get("people")
 		if people != null:
 			people.call("park_companions", _from.origin)
+		var hud := ranch.get_node_or_null(^"HUD")
+		if hud != null and hud.has_method("drop_toasts"):
+			hud.call("drop_toasts")
 	inside = true
 	visible = true
 	set_process(true)

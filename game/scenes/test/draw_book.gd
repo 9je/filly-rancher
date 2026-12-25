@@ -32,7 +32,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _run() -> void:
+## The whole valley open, the pens full, the preset fixed and nothing written over the picture. The pens' middle.
+func _open() -> Vector2:
 	seed(7)
 	ranch = await Boot.boot(self)
 	while not bool(ranch.get("boot_done")):
@@ -62,6 +63,11 @@ func _run() -> void:
 		(c as CanvasLayer).visible = false
 	var pens := _fill_pens()
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+	return pens
+
+
+func _run() -> void:
+	var pens := await _open()
 	var views := {
 		"ranch_gate": [Vector2(-59, 20), Vector2(-75, 6)],
 		"ranch_house": [Vector2(-75, 6), Vector2(-59, 20)],
@@ -137,7 +143,7 @@ func _extras(pens: Vector2) -> void:
 	root.add_child(cam)
 	for n: Node in root.find_children("Fence", "MeshInstance3D", true, false):
 		var pen := n.get_parent() as Node3D
-		if not pen.has_method("clear_lens"):
+		if not pen.has_method("build_shell"):
 			continue
 		var post := pen.find_child("Side0Post*", true, false) as Node3D
 		var side := (post.global_position - pen.global_position).normalized()

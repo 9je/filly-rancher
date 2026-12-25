@@ -45,6 +45,10 @@ const HIT := 1.7
 ## After so long the stamps start to find them.
 const HELP_AFTER := 80.0
 const LOOK_UP := 2.2
+## On hoof: how long he stands at the end of his round before he turns.
+const TURN := 1.1
+## And they stroll: the job says tiptoe, and on tiptoe (player.gd SNEAK_SPEED) you never came up behind one of them.
+const STROLL := 0.62
 const REACH := 1.45
 const SEES := 5.5
 const CAST_FROM := 60.0
@@ -62,6 +66,8 @@ var falls := 0
 ## Each: node, at (along his way, metres), back (bool), up (seconds left looking up), next, stamped, way (Curve3D).
 var guards: Array[Dictionary] = []
 
+## Who had his stamp when you left off, on hoof.
+var _kept: Array[int] = []
 var _set: Node3D
 var _cues: Node3D
 var _her: StageActor
@@ -137,6 +143,12 @@ func _call() -> void:
 	guards.clear()
 	for i in ROUNDS.size():
 		guards.append(_guard(i))
+		if alone:
+			guards[i].speed *= STROLL
+	for i in _kept if alone else []:
+		guards[i].stamped = true
+		_stick(guards[i])
+		_draw_round(guards[i])
 	var sack := GameProps.make(&"mail_sack")
 	_set.add_child(sack)
 	sack.global_position = _p(SPOT + Vector2(-1.5, 0.4))
@@ -245,6 +257,16 @@ func _pace(g: Dictionary, delta: float) -> void:
 	if g.ring:
 		g.at = fposmod(g.at, len_)
 	elif g.at >= len_ or g.at <= 0.0:
+		if alone and not g.stamped and float(g.get("end", 0.0)) < TURN:
+			# You are on tiptoe behind him: he stands a moment at the end of his round before he turns about.
+			if float(g.get("end", 0.0)) <= 0.0:
+				CabinetScript._act(n, &"idle")
+			g.end = float(g.get("end", 0.0)) + delta
+			g.at = clampf(g.at, 0.0, len_)
+			return
+		if float(g.get("end", 0.0)) > 0.0:
+			CabinetScript._act(n, &"walk")
+		g.end = 0.0
 		g.back = g.at >= len_
 		g.at = clampf(g.at, 0.0, len_)
 	n.global_position = (g.way as Curve3D).sample_baked(g.at, true)
@@ -271,6 +293,15 @@ func _stamp(g: Dictionary) -> void:
 	g.stamped = true
 	var n := g.node as Node3D
 	board.call("_snd", "jar_down", n.global_position, 2.0)
+	_stick(g)
+	if float(g.up) > 0.0:
+		g.up = 0.01
+	BarkScript.pop(n, ["Mail?", "Oh! For me?", "Who is it from?", "It has a heart on it.", "Huh.", "Nopony writes to me."][guards.find(g) % 6], 2.4)
+	_draw_round(g)
+
+
+func _stick(g: Dictionary) -> void:
+	var n := g.node as Node3D
 	var s := GameProps.make(&"big_stamp")
 	n.add_child(s)
 	GameProps.tint(s, INK, 1.1)
@@ -278,20 +309,16 @@ func _stamp(g: Dictionary) -> void:
 	s.rotation.y = 0.3
 	s.scale = Vector3(1, 1, 1) * 0.2
 	s.create_tween().tween_property(s, "scale", Vector3.ONE * 1.15, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if float(g.up) > 0.0:
-		g.up = 0.01
-	BarkScript.pop(n, ["Mail?", "Oh! For me?", "Who is it from?", "It has a heart on it.", "Huh.", "Nopony writes to me."][guards.find(g) % 6], 2.4)
-	_draw_round(g)
 
 
 ## His round on the grass, a hoof at a time, from where he is.
-func _draw_round(g: Dictionary) -> void:
+func _draw_round(g: Dictionary, wide := 0.13) -> void:
 	var c := g.way as Curve3D
 	var len_ := c.get_baked_length()
 	var n := maxi(1, int(len_ / 0.8))
 	var q := CylinderMesh.new()
-	q.top_radius = 0.13
-	q.bottom_radius = 0.13
+	q.top_radius = wide
+	q.bottom_radius = wide
 	q.height = 0.03
 	q.radial_segments = 10
 	q.rings = 1
@@ -313,11 +340,20 @@ func _draw_round(g: Dictionary) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (Small things are not drawn from afar, render_budget.gd: from over the roof there was not a dot of them to see.)
+	mi.visibility_range_end = 200.0
 	_set.add_child(mi)
 	mi.create_tween().tween_property(mm, "visible_instance_count", n, 1.6)
 
 
 func strike() -> void:
+	if _set != null:
+		_kept.clear()
+	if alone and state != DONE:
+		# (The morning came, or you went home: who has his stamp has it.)
+		for i in guards.size():
+			if guards[i].stamped:
+				_kept.append(i)
 	if _set != null:
 		_set.queue_free()
 	_set = null
@@ -597,7 +633,13 @@ func _end() -> void:
 	var over := _house().global_position + Vector3(0, 40, 0)
 	var shots: Array = [
 		# All of it, from up where only she goes.
-		{"from": over + out * 6.0, "to": over + out * 2.0 + Vector3(0, 5, 0), "look": _house().global_position, "time": 4.6, "fov": 58.0},
+		{"from": over + out * 6.0, "to": over + out * 2.0 + Vector3(0, 5, 0), "look": _house().global_position, "time": 5.6, "fov": 58.0,
+			"call": func() -> void:
+				for i in guards.size():
+					board.call("_after", 0.5 + 0.55 * i, func() -> void:
+						if i < guards.size():
+							board.call("_snd", "jar_down", _house().global_position + Vector3(0, 30, 0), -4.0)
+							_draw_round(guards[i], 0.36))},
 		# The one at the wall has read his. He listens again.
 		{"from": last.global_position + out * 4.4 + side * 1.2 + Vector3(0, 1.3, 0), "to": last.global_position + out * 3.7 + side * 1.0 + Vector3(0, 1.2, 0), "look": last.global_position + Vector3(0, 1.05, 0), "time": 4.4, "fov": 36.0,
 			"call": func() -> void: board.call("_after", 1.8, func() -> void: board.call("_snd", "knock_1", last.global_position - out * 1.2, -2.0))}]

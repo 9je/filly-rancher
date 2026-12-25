@@ -15,7 +15,7 @@ const PUMP := Vector3(-89.1, -14.35, 3.6)
 ## Put up since the map was made: the middle, and how far it goes (the town's water tower, the bear's tag: ursa_night.gd;
 ## the couch, the party cannon, the instruments: odd_more.gd).
 const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3),
-	Vector3(-36.0, -57.0, 1.2), Vector3(-48.0, -28.0, 1.3), Vector3(-24.0, -24.0, 1.4)]
+	Vector3(-36.0, -57.0, 1.2), Vector3(-48.0, -28.0, 1.3), Vector3(-32.75, -31.25, 1.4)]
 
 static var _room := PackedByteArray()
 static var _read := false

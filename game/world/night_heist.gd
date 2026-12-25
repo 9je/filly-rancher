@@ -214,9 +214,9 @@ func _home() -> void:
 func _she_sees() -> void:
 	var w := func(x: float, y: float, z: float) -> Vector3: return works.call("at", x, y, z)
 	ranch.call("_place_player", w.call(9.0, 8.25, 78.0), PI)
-	var mayor: Npc = MayorIntroScript.make_mayor(self, w.call(1.2, 8.25, 68.2), null)
+	var mayor: Npc = MayorIntroScript.make_mayor(self, w.call(-1.1, 8.25, 67.9), null)
 	mayor.set_physics_process(false)
-	mayor.global_position = w.call(1.2, 8.2, 68.2)
+	mayor.global_position = w.call(-1.1, 8.2, 67.9)
 	var vis := mayor.get_node_or_null(^"Visuals") as Node3D
 	var turn := func(to: Vector3) -> void:
 		var d := to - mayor.global_position
@@ -225,15 +225,15 @@ func _she_sees() -> void:
 		if vis != null:
 			vis.rotation.y = yaw
 		mayor.set("_yaw", yaw)
-	turn.call(w.call(1.2, 8.2, 40.0))
+	turn.call(w.call(-1.1, 8.2, 40.0))
 	player.visible = false
 	var cin := Cinematic.shared(get_tree())
 	_dark(false, 0.4)
 	await cin.play([
-		{"from": w.call(-1.4, 10.3, 74.2), "to": w.call(-0.8, 10.1, 72.6), "look": w.call(1.0, 9.2, 66.0), "time": 4.4, "fov": 50.0},
+		{"from": w.call(-1.4, 10.3, 74.2), "to": w.call(-0.8, 10.1, 72.6), "look": w.call(-0.6, 9.2, 66.0), "time": 4.4, "fov": 50.0},
 		{"time": 4.2, "fov": 32.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
-				turn.call(w.call(0.6, 8.2, 74.0))
+				turn.call(w.call(-1.7, 8.2, 74.0))
 				var h := mayor.global_position + Vector3(0, 1.62, 0)
 				return {"from": h + Vector3(-0.5, 0.0, 3.0), "look": h},
 			"call": func() -> void:
@@ -342,13 +342,34 @@ func wake() -> void:
 	_sleepers = []
 
 
+## Whichever of them can be looked at from there: past nopony else's face, and round no post.
+func _in_the_open(from: Vector3) -> StageActor:
+	var best := _sleepers[0] as StageActor
+	var most := -INF
+	for n in _sleepers:
+		var a := n as StageActor
+		var f := a.face_point()
+		var cam := f + (from - a.global_position).normalized() * 2.4 + Vector3(0, 0.1, 0)
+		var room := 3.0
+		for m in _sleepers:
+			if m != n:
+				var g := (m as StageActor).face_point()
+				room = minf(room, g.distance_to(Geometry3D.get_closest_point_to_segment(g, cam, f)))
+		if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam, f, 1)).is_empty():
+			room -= 2.0
+		if room > most:
+			most = room
+			best = a
+	return best
+
+
 func _in_the_barn() -> void:
 	var b := func(x: float, y: float, z: float) -> Vector3: return board.call("_b", Vector3(x, y, z))
 	var shots := [
 		{"from": b.call(1.4, 2.6, 5.6), "to": b.call(1.6, 2.3, 4.4), "look": b.call(3.2, 1.4, -3.0), "time": 5.0, "fov": 56.0},
 	]
 	if not _sleepers.is_empty():
-		var one := _sleepers[0] as StageActor
+		var one := _in_the_open(b.call(1.0, 0.86, 2.0))
 		shots.append({"time": 3.4, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f := one.face_point()

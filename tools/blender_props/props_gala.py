@@ -611,7 +611,8 @@ def _():
         p.box("gold", (.3, .03, 12), (s * 3.4, .01, 0), bevel=0)
         o = [(-6, .0), (-6, -5.0)] + [(-4.6 * math.cos(math.pi * i / 10), -5.0 + 3.8 * math.sin(math.pi * i / 10)) for i in range(11)] + [(6, -5.0), (6, .0)]
         p.plate("pearl", o, .5, (s * 4.4, -.02, 0), (0, 90, 0), bevel=.04)
-        p.box("pearl_d", (.8, .3, 12), (s * 4.45, -.15, 0), bevel=.05)
+        # (Its top a little over the road's: in one plane, and one palette, they took turns as she walked.)
+        p.box("pearl_d", (.8, .32, 12), (s * 4.45, -.14, 0), bevel=.05)
         p.box("gold", (.86, .1, 12), (s * 4.45, -.36, 0), bevel=0)
         p.box("pearl_d", (.42, .16, 12), (s * 4.4, 1.12, 0), bevel=.04)
         for i in range(16):
