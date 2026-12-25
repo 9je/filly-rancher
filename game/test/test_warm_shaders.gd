@@ -34,3 +34,23 @@ func test_the_puffs_too() -> void:
 		keys[str(Std.of_puff(m))] = true
 	assert_gt(keys.size(), 10)
 	assert_eq(keys.size(), Std.puffs().size(), "none twice, and each comes back as it was written")
+
+
+func test_the_pairs_are_the_meshes_they_say() -> void:
+	const Std := preload("res://systems/std_looks.gd")
+	var had := {}
+	for p: Array in Std.pairs():
+		var m := ShaderMaterial.new()
+		m.shader = p[0]
+		var k := str(Std.of_pair(m, p[1], 0))
+		assert_false(had.has(k), "none twice: %s" % k)
+		had[k] = true
+	assert_gt(had.size(), 20)
+
+
+func test_words_in_the_air_come_back_as_they_were() -> void:
+	const Std := preload("res://systems/std_looks.gd")
+	for looks in Std.flats():
+		var f := Std.flat(looks)
+		assert_eq(JSON.stringify(Std.of_flat(f), "", true), JSON.stringify(looks, "", true).replace(".0", ""))
+		f.free()

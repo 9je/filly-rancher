@@ -107,7 +107,7 @@ func _note_looks(path: String) -> void:
 	var all: Array = had if had is Array else []
 	var keys := {}
 	for l: Dictionary in all:
-		if l.has("puff"):
+		if l.has("puff") or l.has("shader") or l.has("flat"):
 			keys[JSON.stringify(l, "", true).replace(".0", "")] = true
 			continue
 		var m := StandardMaterial3D.new()
@@ -149,6 +149,30 @@ func _note_looks(path: String) -> void:
 					keys[key] = true
 					all.append(puff)
 					print("LOOK_NOTED %s <- %s" % [puff, str(tree.root.get_path_to(g)).right(60)])
+			if g is Label3D or g is Sprite3D:
+				var flat := Std.of_flat(g)
+				var fk := JSON.stringify(flat, "", true)
+				if not keys.has(fk):
+					keys[fk] = true
+					all.append(flat)
+					print("LOOK_NOTED %s <- %s" % [flat, str(tree.root.get_path_to(g)).right(60)])
+			var mesh: Mesh = null
+			if g is MeshInstance3D and (g as MeshInstance3D).skin == null:
+				mesh = (g as MeshInstance3D).mesh
+			elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+				mesh = (g as MultiMeshInstance3D).multimesh.mesh
+			for i in (mesh.get_surface_count() if mesh != null else 0):
+				var worn: Material = g.material_override
+				if worn == null:
+					worn = (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+				while worn != null:
+					var pair: Dictionary = Std.of_pair(worn, mesh, i) if worn is ShaderMaterial else {}
+					var pk := JSON.stringify(pair, "", true)
+					if not pair.is_empty() and not keys.has(pk):
+						keys[pk] = true
+						all.append(pair)
+						print("LOOK_NOTED %s <- %s" % [pair, str(tree.root.get_path_to(g)).right(60)])
+					worn = worn.next_pass
 			for m: Material in mats:
 				if m is BaseMaterial3D and not keys.has(str(Std.of(m))):
 					keys[str(Std.of(m))] = true
@@ -180,6 +204,12 @@ func _new_looks() -> Array[String]:
 	for g: GeometryInstance3D in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		if not g.is_visible_in_tree():
 			continue
+		if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
+			var kind: String = str(preload("res://systems/std_looks.gd").of_flat(g))
+			if not _looks.has(kind):
+				_looks[kind] = true
+				out.append("%s <- %s" % [kind, str(tree.root.get_path_to(g)).right(50)])
+			continue
 		var mesh: Mesh = null
 		if g is MeshInstance3D:
 			mesh = (g as MeshInstance3D).mesh
@@ -198,9 +228,11 @@ func _new_looks() -> Array[String]:
 					sh = (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000)
 				elif m is BaseMaterial3D:
 					var b := m as BaseMaterial3D
-					sh = "std t%d c%d s%d b%d e%s v%s x%s" % [b.transparency, b.cull_mode, b.shading_mode, b.billboard_mode, b.emission_enabled, b.vertex_color_use_as_albedo, b.albedo_texture != null]
+					sh = "std x%s %s" % [b.albedo_texture != null, JSON.stringify(preload("res://systems/std_looks.gd").of(b))]
 				var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
 					" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
+				# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
+				look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
 				if not _looks.has(look):
 					_looks[look] = true
 					out.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(50)])
@@ -265,6 +297,9 @@ func _on_frame() -> void:
 				if draw > 30.0 and OS.get_cmdline_user_args().has("--looks"):
 					for l in _new_looks():
 						print("   LOOK ", l)
+			if draw > 100.0 and OS.has_environment("FILLY_HITCH_SHOTS"):
+				# (What it was that was seen for the first time.)
+				tree.root.get_texture().get_image().save_jpg("%s/hitch_%d.jpg" % [OS.get_environment("FILLY_HITCH_SHOTS"), Engine.get_process_frames() - 1])
 	# (The game's settings put it on. The headless screen the probes draw on then holds every slow frame another 9 ms.)
 	if Engine.get_process_frames() % 60 == 0 and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

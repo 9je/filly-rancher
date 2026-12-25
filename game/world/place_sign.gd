@@ -184,16 +184,27 @@ func _process(delta: float) -> void:
 		_draw_at(move_toward(_drawn, 1.0 - _fade, delta / THINS_S))
 
 
+## The arm, which thins out with it: told so at the start. (Another way to draw is another shader: told as it first thinned
+## out, a third of a second went by.)
+func _hangs_from() -> GeometryInstance3D:
+	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
+	if arm != null and not _thin.has(arm.material_override) and arm.material_override is StandardMaterial3D:
+		(arm.material_override as StandardMaterial3D).distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_thin.append(arm.material_override)
+	return arm
+
+
+func _ready() -> void:
+	_hangs_from.call_deferred()
+
+
 func _draw_at(k: float) -> void:
 	_drawn = k
 	var parts := find_children("*", "GeometryInstance3D", true, false)
 	# The arm it hangs from goes with it: alone it was a black bar across the sky.
-	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
+	var arm := _hangs_from()
 	if arm != null:
 		parts.append(arm)
-		if not _thin.has(arm.material_override) and arm.material_override is StandardMaterial3D:
-			(arm.material_override as StandardMaterial3D).distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-			_thin.append(arm.material_override)
 	for g: GeometryInstance3D in parts:
 		g.transparency = 0.0
 		g.visible = k > 0.0

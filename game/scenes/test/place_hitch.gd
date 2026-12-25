@@ -195,6 +195,7 @@ func _board(who: Object) -> void:
 		await create_timer(0.25).timeout
 	print("PLACE_HITCH_FAIL no ride: offer '%s' at %s, scene=%s, busy %s, waiting %s, phase %s" % [place.call("offer", player.global_position), player.global_position, Cinematic.is_playing(),
 		tale.get("_busy"), tale.get("_wait"), (ranch.get("_world") as Object).call("phase")])
+	print("PLACE_HITCH open %s, its day %s, the day %s, guide %s" % [place.call("is_open") if place.has_method("is_open") else "?", tale.call("val", "cloud_day", -1) if tale.has_method("val") else "?", tale.get("_day"), tale.get("guide")])
 
 
 ## Her horn: lit, a big spell, and the beam at a pony. And again.
@@ -328,8 +329,10 @@ func _caves() -> void:
 	place = ranch.call("crystal_caves")
 	tale = place.get("story")
 	await _day(5)
+	# (Open from the start, or it is only begun as she runs in.)
+	tale.call("_story").call("set_flag", "caves_met")
 	part = "PROBE jump"
-	_put(36.0, -96.0)
+	_put(62.0, -101.0)
 	await create_timer(4.0).timeout
 	part = "coming to it"
 	await _over(Vector2(83.0, -105.0), Cinematic.is_playing)
@@ -381,6 +384,8 @@ func _cloud() -> void:
 	place = ranch.call("cloudsdale")
 	tale = place.get("shift")
 	place.set("force_open", true)
+	# (Between two days the ranch counts none, -1, which is also what "not been today" is written as.)
+	tale.call("_story").call("set_var", "cloud_day", -2)
 	await _day(5)
 	part = "PROBE jump"
 	var f: Vector2 = place.get("FIELD")

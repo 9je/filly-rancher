@@ -4,6 +4,7 @@
 # new:  no shader cache at all, Godot's or the driver's (a first start: minutes of it). `new boot place_hitch --place=none`
 #       once, and its caches are kept as the state in which play begins on a PC that has never played.
 # cold: starts from those: everything the loading screen makes is there, everything first met in play is not.
+# HITCH_GODOT=--verbose: Godot also names every shader it did not find ready ("Shader cache miss").
 # warm: what the last run with this tag left.
 R=$(cd "$(dirname "$0")/.." && pwd); SP=/home/admin/Documents/filly-rancher/scratchpad
 D=${HITCH_DIR:?a scratch folder, absolute}; how=$1 tag=$2 probe=$3; shift 3
@@ -14,7 +15,7 @@ export MESA_SHADER_CACHE_DIR=$D/mesa/$tag
   cp -r "$D/kept/sb" "$SP/sb_run_$name"; cp -r "$D/kept/mesa" "$MESA_SHADER_CACHE_DIR"; }
 mkdir -p "$MESA_SHADER_CACHE_DIR"
 FILLY_BOOK_DONE=$f GPU_MEM_WAIT=1500 GPU_ROOT=$R GPU_DONE="^BOOK closes" GPU_STALL=${GPU_STALL:-240} \
-  bash $SP/gpu_run.sh $name "$f" --resolution 1920x1080 -s res://scenes/test/$probe.gd -- --hitches "$@" 2>&1 | tail -4
+  bash $SP/gpu_run.sh $name "$f" --resolution 1920x1080 ${HITCH_GODOT:-} -s res://scenes/test/$probe.gd -- --hitches "$@" 2>&1 | tail -4
 cp "$SP/run_$name.out" "$D/runs/$tag.$how"
 [ "$how" = new ] && [ -f "$f" ] && { rm -rf "$D/kept"; mkdir -p "$D/kept"; mv "$SP/sb_run_$name" "$D/kept/sb"; mv "$MESA_SHADER_CACHE_DIR" "$D/kept/mesa"; }
 [ "$how" = warm ] && rm -rf "$SP/sb_run_$name" "$MESA_SHADER_CACHE_DIR"

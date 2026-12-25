@@ -297,6 +297,12 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	lamp.omni_range = 14.0
 	ranch.add_child(lamp)
 	lamp.global_position = home + Vector3(0, 3.0, 0)
+	# (And one that throws them one way: the factory's is the first.)
+	var spot := SpotLight3D.new()
+	spot.shadow_enabled = true
+	spot.spot_range = 14.0
+	lamp.add_child(spot)
+	spot.rotation.x = -0.5
 	var stall := Node3D.new()
 	ranch.add_child(stall)
 	stall.global_position = home
@@ -323,6 +329,54 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	for k in pets.size():
 		stall.add_child(pets[k])
 		pets[k].position = Vector3(-3.0 + k * 1.2, 0.0, -2.6)
+	# (The boxes _build() lays out are made while the loading screen has the 3D picture off: their shaders are written, and
+	# nothing of them is drawn. So here everything known is drawn once, in a row of rows before the lens.)
+	var worn := []
+	for pair: Array in StdLooks.pairs():
+		var m := ShaderMaterial.new()
+		m.shader = pair[0]
+		worn.append([m, pair[1]])
+	var shape := StdLooks.tile(StdLooks.SHAPE, false)
+	var tile := StdLooks.tile(StdLooks.SHAPE, true)
+	for m: Variant in _keep:
+		if m is BaseMaterial3D:
+			worn.append_array([[m, shape], [m, tile]])
+	worn.append_array(_worn_in(ranch, worn))
+	var flats := {}
+	for looks in StdLooks.flats():
+		var one := StdLooks.flat(looks)
+		flats[str(StdLooks.of_flat(one))] = looks
+		one.free()
+	for g: GeometryInstance3D in ranch.find_children("*", "Label3D", true, false) + ranch.find_children("*", "Sprite3D", true, false):
+		var looks := StdLooks.of_flat(g)
+		flats[str(looks)] = looks
+	var hung := Node3D.new()
+	hung.name = "ShaderTourKeep"
+	stall.add_child(hung)
+	for looks: Dictionary in flats.values():
+		var f := StdLooks.flat(looks)
+		hung.add_child(f)
+		f.position = Vector3((hung.get_child_count() % 16 - 7.5) * 0.3, 2.8 + 0.2 * (hung.get_child_count() / 16), -4.0)
+	# And once in a studio like the ones the portraits, the stamps and the prizes are taken in: a picture with other edges
+	# to it is made by other pipelines, and those too were first made in the middle of play.
+	var studio := SubViewport.new()
+	studio.size = Vector2i(64, 64)
+	studio.own_world_3d = true
+	studio.transparent_bg = true
+	studio.msaa_3d = Viewport.MSAA_4X
+	studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stall.add_child(studio)
+	var lens := Camera3D.new()
+	studio.add_child(lens)
+	lens.current = true
+	studio.add_child(DirectionalLight3D.new())
+	for on: Node3D in [stall, lens]:
+		for k in worn.size():
+			var mi := MeshInstance3D.new()
+			mi.mesh = worn[k][1]
+			mi.material_override = worn[k][0]
+			on.add_child(mi)
+			mi.position = Vector3((k % 24 - 11.5) * 0.24, (0.5 if on == stall else -1.0) + 0.24 * (k / 24 % 9), -3.6 - 0.1 * (k / 216))
 	for shaded in 3:
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
@@ -340,6 +394,9 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 				if what != null and not _keep.has(what) and not (m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null):
 					_keep.append(what)
 				m = m.next_pass
+	# (Each of these holds the material it made.)
+	hung.visible = false
+	hung.reparent(ranch, false)
 	stall.queue_free()
 	lamp.queue_free()
 	# Up close too: small parts are only drawn within a few metres (render_budget.gd), so the
@@ -369,7 +426,48 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	cam.queue_free()
 	vp.disable_3d = was_off
 	tree.paused = was_paused
-	print("SHADER_TOUR %d ms, %d pipelines built" % [Time.get_ticks_msec() - t0, _built() - before])
+	print("SHADER_TOUR %d ms, %d looks, %d pipelines built" % [Time.get_ticks_msec() - t0, worn.size(), _built() - before])
+
+
+## Every look there is in the valley as it stands, on the kind of mesh it is on, and no two alike: what is hidden as well,
+## and what is only drawn from close by, which the lens on its round never comes near enough to.
+static func _worn_in(ranch: Node3D, had: Array) -> Array:
+	var keys := {}
+	var tiles := {}
+	for w: Array in had:
+		keys[_look_key(w[0], w[1], 0)] = true
+	var out := []
+	for g: GeometryInstance3D in ranch.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		for i in (mesh.get_surface_count() if mesh != null else 0):
+			var m: Material = g.material_override
+			if m == null:
+				m = (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+			while m != null:
+				var key := _look_key(m, mesh, i)
+				if not keys.has(key):
+					keys[key] = true
+					var kind := StdLooks.corners_of(mesh, i)
+					if not tiles.has(kind):
+						tiles[kind] = StdLooks.tile(kind.x, kind.y != 0)
+					# (Its next pass is a look of its own.)
+					var alone := m
+					if m.next_pass != null:
+						alone = m.duplicate()
+						alone.next_pass = null
+					out.append([alone, tiles[kind]])
+				m = m.next_pass
+	return out
+
+
+static func _look_key(m: Material, mesh: Mesh, surface: int) -> String:
+	var of := str((m as ShaderMaterial).shader.get_instance_id()) if m is ShaderMaterial and (m as ShaderMaterial).shader != null \
+			else str(StdLooks.of(m)) if m is BaseMaterial3D else m.get_class()
+	return "%s %s" % [of, StdLooks.corners_of(mesh, surface)]
 
 
 static func _built() -> int:
