@@ -141,6 +141,7 @@ func _ready() -> void:
 		window.draw.connect(_paint_reel.bind(reel, window))
 		_stage.add_child(window)
 		_reels.append(window)
+	_streaks_ahead()
 	_overlay = Control.new()
 	_overlay.name = "Overlay"
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -772,6 +773,7 @@ func _paint_streak(window: Control, box: Rect2, symbol: int, smear: float, blur:
 		Color(1.0, 1.0, 1.0, minf(1.0, blur * 1.6)))
 
 
+const PicturesScript := preload("res://systems/pictures.gd")
 static var _streaks := {}
 
 
@@ -782,9 +784,15 @@ const STREAK_RADIUS := 40
 
 
 static func _streak_texture(icon: String) -> ImageTexture:
-	if _streaks.has(icon):
-		return _streaks[icon]
-	var src: Image = IconSet.texture(icon, 128, false).get_image()
+	if not _streaks.has(icon):
+		var made := PicturesScript.take("streak " + icon, _draw_streak.bind(IconSet.picture.bind(icon, 128, false)))
+		_streaks[icon] = ImageTexture.create_from_image(made[0])
+	return _streaks[icon]
+
+
+## `source`: the picture, or a Callable that has it.
+static func _draw_streak(source: Variant) -> Array:
+	var src: Image = (source as Callable).call() if source is Callable else source
 	src.clear_mipmaps()
 	src.convert(Image.FORMAT_RGBA8)
 	var w: int = src.get_width()
@@ -813,9 +821,16 @@ static func _streak_texture(icon: String) -> ImageTexture:
 			var a: float = sum.a / span
 			if sum.a > 0.0001:
 				out.set_pixel(x, y, Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, minf(1.0, a * 1.15)))
-	var tex := ImageTexture.create_from_image(out)
-	_streaks[icon] = tex
-	return tex
+	return [out]
+
+
+## All of them, by a worker, while the ranch loads (systems/pictures.gd).
+static func _streaks_ahead() -> void:
+	var jobs := {}
+	for icon: String in PaintScript.SYMBOL_ICONS:
+		if not _streaks.has(icon) and IconSet.has(icon):
+			jobs["streak " + icon] = _draw_streak.bind(IconSet.picture(icon, 128, false))
+	PicturesScript.ahead(jobs)
 
 
 ## Over the windows: the payline and, on a win, the banner. Its own Control so it draws above

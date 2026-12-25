@@ -10,6 +10,7 @@ extends RefCounted
 ##   parent.add_child(cue); cue.global_position = spot     # the ground point
 ## Move it like any node; set_radius()/set_color() restyle it; it is a Decal.
 
+const PicturesScript := preload("res://systems/pictures.gd")
 const SIZE := 128
 ## The box reaches this far above and below the spot, so a cue on a slope still meets the
 ## ground across its whole width.
@@ -21,8 +22,24 @@ static var _glow: ImageTexture = null
 
 ## The shared picture: white, alpha falls off from a soft rim to a gentle middle.
 static func texture() -> ImageTexture:
-	if _tex != null:
-		return _tex
+	if _tex == null:
+		var two := PicturesScript.take("cue", _draw_cue)
+		_tex = ImageTexture.create_from_image(two[0])
+		_glow = ImageTexture.create_from_image(two[1])
+	return _tex
+
+
+## All of them, for systems/pictures.gd to draw while the game loads.
+static func pictures() -> Dictionary:
+	var all := {"cue": _draw_cue, "splash": _draw_splash}
+	for half: float in [deg_to_rad(30.0), 0.5, 0.42]:
+		all["beam%d" % roundi(half * 1000.0)] = _draw_beam.bind(half)
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof"]:
+		all[kind] = _draw_picture.bind(kind)
+	return all
+
+
+static func _draw_cue() -> Array:
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var c := (SIZE - 1) * 0.5
 	for y in SIZE:
@@ -33,7 +50,6 @@ static func texture() -> ImageTexture:
 			var rim := exp(-pow((r - 0.84) / 0.07, 2.0)) * 0.75
 			var a := clampf(middle + rim, 0.0, 1.0) * (1.0 - smoothstep(0.93, 1.0, r))
 			img.set_pixel(x, y, Color(1, 1, 1, a))
-	_tex = ImageTexture.create_from_image(img)
 	# Emission ignores alpha: its own copy carries the falloff in the colour (premultiplied),
 	# or the glow would light the decal's whole square box.
 	var glow := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
@@ -41,8 +57,7 @@ static func texture() -> ImageTexture:
 		for x in SIZE:
 			var a := img.get_pixel(x, y).a
 			glow.set_pixel(x, y, Color(a, a, a, a))
-	_glow = ImageTexture.create_from_image(glow)
-	return _tex
+	return [img, glow]
 
 
 static func glow_texture() -> ImageTexture:
@@ -82,8 +97,12 @@ static var _pictures: Dictionary = {}
 ## its colour carries the falloff too, so it can be the decal's glow as well).
 ## Tinted by the sprite's modulate. Never a ball or a disc (M10).
 static func picture(kind: StringName) -> ImageTexture:
-	if _pictures.has(kind):
-		return _pictures[kind]
+	if not _pictures.has(kind):
+		_pictures[kind] = ImageTexture.create_from_image(PicturesScript.take(kind, _draw_picture.bind(kind))[0])
+	return _pictures[kind]
+
+
+static func _draw_picture(kind: StringName) -> Array:
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var c := (SIZE - 1) * 0.5
 	for y in SIZE:
@@ -118,9 +137,7 @@ static func picture(kind: StringName) -> ImageTexture:
 				var halo := exp(-r * r / 0.12) * 0.35
 				a = clampf(core + rays * 0.9 + halo, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r))
 			img.set_pixel(x, y, Color(a, a, a, a) if kind == &"hoof" else Color(1, 1, 1, a))
-	var tex := ImageTexture.create_from_image(img)
-	_pictures[kind] = tex
-	return tex
+	return [img]
 
 
 static var _beams: Dictionary = {}
@@ -133,27 +150,62 @@ static var _beams: Dictionary = {}
 static func beam(half: float, lit := false) -> ImageTexture:
 	var key := roundi(half * 1000.0)
 	if not _beams.has(key):
-		var n := 256
-		var paint := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		var glow := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		var c := (n - 1) * 0.5
-		for y in n:
-			for x in n:
-				var u := (x - c) / c
-				var v := (c - y) / c
-				var r := sqrt(u * u + v * v)
-				# Distance in from the nearer side, so the edge line is one width all along.
-				var off := (half - absf(atan2(u, v))) * r
-				if off <= -0.02 or r > 1.0:
-					continue
-				var fade := smoothstep(-0.012, 0.012, off) * (1.0 - smoothstep(0.97, 1.0, r))
-				var g := 0.3 + 0.3 * r * r
-				g = maxf(g, 0.8 * exp(-pow(off / 0.018, 2.0)))
-				g = maxf(g, 0.95 * exp(-pow((r - 0.955) / 0.022, 2.0)))
-				for arc: float in [0.35, 0.65]:
-					g = maxf(g, 0.45 * exp(-pow((r - arc) / 0.01, 2.0)))
-				g = clampf(g, 0.0, 1.0) * fade
-				paint.set_pixel(x, y, Color(1, 1, 1, g))
-				glow.set_pixel(x, y, Color(g, g, g, g))
-		_beams[key] = [ImageTexture.create_from_image(paint), ImageTexture.create_from_image(glow)]
+		var two := PicturesScript.take("beam%d" % key, _draw_beam.bind(half))
+		_beams[key] = [ImageTexture.create_from_image(two[0]), ImageTexture.create_from_image(two[1])]
 	return _beams[key][1 if lit else 0]
+
+
+static func _draw_beam(half: float) -> Array:
+	var n := 256
+	var paint := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var glow := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := (n - 1) * 0.5
+	for y in n:
+		for x in n:
+			var u := (x - c) / c
+			var v := (c - y) / c
+			var r := sqrt(u * u + v * v)
+			# Distance in from the nearer side, so the edge line is one width all along.
+			var off := (half - absf(atan2(u, v))) * r
+			if off <= -0.02 or r > 1.0:
+				continue
+			var fade := smoothstep(-0.012, 0.012, off) * (1.0 - smoothstep(0.97, 1.0, r))
+			var g := 0.3 + 0.3 * r * r
+			g = maxf(g, 0.8 * exp(-pow(off / 0.018, 2.0)))
+			g = maxf(g, 0.95 * exp(-pow((r - 0.955) / 0.022, 2.0)))
+			for arc: float in [0.35, 0.65]:
+				g = maxf(g, 0.45 * exp(-pow((r - arc) / 0.01, 2.0)))
+			g = clampf(g, 0.0, 1.0) * fade
+			paint.set_pixel(x, y, Color(1, 1, 1, g))
+			glow.set_pixel(x, y, Color(g, g, g, g))
+	return [paint, glow]
+
+
+## The paint on the grass before Trixie's cabinet (world/vanishing_cabinet.gd).
+static func _draw_splash() -> Array:
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var glow := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 11
+	noise.frequency = 0.012
+	var bands: Array[Color] = [Color(0.95, 0.27, 0.32), Color(1.0, 0.6, 0.2), Color(1.0, 0.86, 0.28),
+		Color(0.4, 0.82, 0.42), Color(0.3, 0.64, 1.0), Color(0.66, 0.45, 0.95)]
+	var drops: Array[Vector3] = [Vector3(0.78, 0.3, 0.09), Vector3(-0.7, 0.55, 0.07), Vector3(-0.82, -0.25, 0.08),
+		Vector3(0.35, -0.85, 0.07), Vector3(0.62, -0.66, 0.05), Vector3(0.1, 0.9, 0.06)]
+	for y in n:
+		for x in n:
+			var p := Vector2(x, y) / float(n) * 2.0 - Vector2.ONE
+			var a := p.angle()
+			var edge := 0.62 + 0.1 * sin(a * 5.0 + 0.6) + 0.06 * sin(a * 9.0 + 2.0) + 0.05 * sin(a * 2.0)
+			var r := p.length()
+			var k := 1.0 - smoothstep(edge - 0.015, edge + 0.015, r)
+			for d in drops:
+				k = maxf(k, 1.0 - smoothstep(d.z - 0.012, d.z + 0.012, p.distance_to(Vector2(d.x, d.y))))
+			var w := fposmod((r * 1.05 + noise.get_noise_2d(x, y) * 0.55 + a / TAU * 0.35) * 6.0, 6.0)
+			var c := bands[int(w) % 6].lerp(bands[(int(w) + 1) % 6], smoothstep(0.8, 1.0, w - floorf(w)))
+			img.set_pixel(x, y, Color(c.r, c.g, c.b, k * 0.94))
+			glow.set_pixel(x, y, Color(c.r * k, c.g * k, c.b * k, k))
+	img.generate_mipmaps()
+	glow.generate_mipmaps()
+	return [img, glow]

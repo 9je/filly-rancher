@@ -24,6 +24,7 @@ extends Node3D
 
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
+const PicturesScript := preload("res://systems/pictures.gd")
 const Critters := preload("res://encounters/critters.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -562,35 +563,10 @@ static var _splash_glow: ImageTexture
 
 ## Every color it took, spilled on the grass: lobes of paint, one running into the next.
 static func splash_picture() -> ImageTexture:
-	if _splash_tex != null:
-		return _splash_tex
-	var n := 256
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var glow := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var noise := FastNoiseLite.new()
-	noise.seed = 11
-	noise.frequency = 0.012
-	var bands: Array[Color] = [Color(0.95, 0.27, 0.32), Color(1.0, 0.6, 0.2), Color(1.0, 0.86, 0.28),
-		Color(0.4, 0.82, 0.42), Color(0.3, 0.64, 1.0), Color(0.66, 0.45, 0.95)]
-	var drops: Array[Vector3] = [Vector3(0.78, 0.3, 0.09), Vector3(-0.7, 0.55, 0.07), Vector3(-0.82, -0.25, 0.08),
-		Vector3(0.35, -0.85, 0.07), Vector3(0.62, -0.66, 0.05), Vector3(0.1, 0.9, 0.06)]
-	for y in n:
-		for x in n:
-			var p := Vector2(x, y) / float(n) * 2.0 - Vector2.ONE
-			var a := p.angle()
-			var edge := 0.62 + 0.1 * sin(a * 5.0 + 0.6) + 0.06 * sin(a * 9.0 + 2.0) + 0.05 * sin(a * 2.0)
-			var r := p.length()
-			var k := 1.0 - smoothstep(edge - 0.015, edge + 0.015, r)
-			for d in drops:
-				k = maxf(k, 1.0 - smoothstep(d.z - 0.012, d.z + 0.012, p.distance_to(Vector2(d.x, d.y))))
-			var w := fposmod((r * 1.05 + noise.get_noise_2d(x, y) * 0.55 + a / TAU * 0.35) * 6.0, 6.0)
-			var c := bands[int(w) % 6].lerp(bands[(int(w) + 1) % 6], smoothstep(0.8, 1.0, w - floorf(w)))
-			img.set_pixel(x, y, Color(c.r, c.g, c.b, k * 0.94))
-			glow.set_pixel(x, y, Color(c.r * k, c.g * k, c.b * k, k))
-	img.generate_mipmaps()
-	glow.generate_mipmaps()
-	_splash_tex = ImageTexture.create_from_image(img)
-	_splash_glow = ImageTexture.create_from_image(glow)
+	if _splash_tex == null:
+		var two := PicturesScript.take("splash", GroundCue._draw_splash)
+		_splash_tex = ImageTexture.create_from_image(two[0])
+		_splash_glow = ImageTexture.create_from_image(two[1])
 	return _splash_tex
 
 
