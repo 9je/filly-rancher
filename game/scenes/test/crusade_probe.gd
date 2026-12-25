@@ -242,6 +242,7 @@ func one(id: String, day: int) -> void:
 				print("CRUSADE   a step of %.1f ms, crew %d" % [took, (s.get("crew") as Array).size()])
 	var j: Node3D = s.get("job")
 	if j == null or not bool(j.get("laid")):
+		_solids(id, s)
 		bad("%s is not there after %.0f s: state %s" % [id, t, s.get("state")])
 		return
 	for a: StageActor in s.get("crew"):
@@ -257,16 +258,7 @@ func one(id: String, day: int) -> void:
 	from = (j.call("door") as Vector3) + b * Vector3(1.5, 0, 5.0)
 	from = s.call("g", from.x, from.z)
 	print("CRUSADE   at %s" % at)
-	if arg("spot", "0") == "0":
-		for sp: Array in Jobs.PLACES[id].spots:
-			var q := PhysicsShapeQueryParameters3D.new()
-			var c := CylinderShape3D.new()
-			c.radius = 4.5
-			c.height = 1.6
-			q.shape = c
-			q.transform = Transform3D(Basis(), s.call("g", sp[0].x, sp[0].y, 1.5))
-			q.collision_mask = 2
-			print("CRUSADE   spot %s: %s" % [sp[0], player.get_world_3d().direct_space_state.intersect_shape(q, 6).map(func(h: Dictionary) -> String: return "%s %s" % [(h.collider as Node).get_path(), (h.collider as Node3D).global_position])])
+	_solids(id, s)
 	print("CRUSADE %s stands after %.1f s, longest step %.1f ms, crew %d" % [id, t, worst, (s.get("crew") as Array).size()])
 	put(from, at)
 	var till := _t + 3.5
@@ -320,7 +312,7 @@ func one(id: String, day: int) -> void:
 		bad("%s does not end" % id)
 	t = _t
 	while s.get("state") == 3 and _t - t < 15.0:
-		look_to(j.call("here"), 0.1)
+		look_to(j.call("sight"), 0.1)
 		await frame()
 	print("CRUSADE %s went wrong for %.1f s; state %s, done %s" % [id, _t - t, s.get("state"), story.call("get_var", "cmc_done", [])])
 	if player.get("carried") != Vector3.INF:
@@ -330,7 +322,7 @@ func one(id: String, day: int) -> void:
 		print("CRUSADE %s a frame: median %d us, 99th %d us, worst %d us" % [id, _us[_us.size() / 2], _us[_us.size() * 99 / 100], _us[-1]])
 	till = _t + float(arg("after", "3"))
 	while _t < till:
-		look_to(j.call("here"), 0.1)
+		look_to(j.call("sight"), 0.1)
 		await frame()
 	var from2 := player.global_position
 	hold(&"move_back", true)
@@ -395,3 +387,16 @@ func the_box() -> void:
 	print("CRUSADE box after %.1f s: '%s', state %s" % [t, story.call("get_var", "cmc_box", ""), s.get("state")])
 	if s.get("state") != 1:
 		bad("the box does not end")
+
+
+## What stands on its places that is not on the valley's map.
+func _solids(id: String, s: Object) -> void:
+	for sp: Array in Jobs.PLACES[id].spots:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var c := CylinderShape3D.new()
+		c.radius = 4.5
+		c.height = 1.6
+		q.shape = c
+		q.transform = Transform3D(Basis(), s.call("g", sp[0].x, sp[0].y, 1.5))
+		q.collision_mask = 2
+		print("CRUSADE   spot %s: %s" % [sp[0], player.get_world_3d().direct_space_state.intersect_shape(q, 12).filter(func(h: Dictionary) -> bool: return not String((h.collider as Node).get_path()).contains("/Rnl/")).map(func(h: Dictionary) -> String: return "%s %s" % [(h.collider as Node).get_path(), (h.collider as Node3D).global_position])])

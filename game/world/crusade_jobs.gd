@@ -38,7 +38,7 @@ const PLACES := {
 		"sounds": ["mail/flap.wav", "visits/hmph.wav", "improve/ding.wav", "pinkies/low.wav"]},
 	"divers": {"spots": [[Vector2(71.5, -36.0), 0.0]], "zone": &"lake", "props": ["cmc_mask", "cmc_plug", "cmc_rope", "tw_teapot", "sw_tuba", "tw_piano", "bubble"],
 		"sounds": ["improve/glug.wav", "improve/splash.wav", "spike/tug.wav", "improve/bong.wav", "maud/boulder_plonk.wav"]},
-	"glider": {"spots": [[Vector2(-62.0, -25.0), 5.89], [Vector2(-109.0, -22.0), 3.93], [Vector2(30.0, 85.0), 1.57]], "beach": Vector2(23.0, 17.0), "beach_yaw": 1.57, "props": ["cmc_glider", "cmc_rope", "track_flag", "cmc_helmet"],
+	"glider": {"spots": [[Vector2(50.0, 59.0), 0.39], [Vector2(-100.0, -18.0), 1.96]], "beach": Vector2(23.0, 17.0), "beach_yaw": 1.57, "props": ["cmc_glider", "cmc_rope", "track_flag", "cmc_helmet"],
 		"sounds": ["derpy/whoosh_by.wav", "wind/lift.wav", "derpy/fall_whistle.wav", "improve/crack_1.wav", "zero/splat.wav"]},
 	"float": {"spots": [[Vector2(39.0, 54.0), 4.71], [Vector2(31.0, 84.0), 1.57]], "props": ["cmc_float", "cmc_wreck", "ursa_hay", "snack_crate"],
 		"sounds": ["pinkies/cart.wav", "improve/clunk_1.wav", "improve/crash.wav", "improve/lean.wav", "visits/pomf.wav", "improve/crack_3.wav"]},
@@ -132,6 +132,10 @@ class Job extends Node3D:
 
 	func say(i: int, text: String, secs := 2.2) -> void:
 		host.call("say", i, text, secs)
+
+	## Where there is something to see when it goes wrong.
+	func sight() -> Vector3:
+		return here()
 
 	## Of these places in its frame, the one you see best: not where you stand, and as near the middle of the picture as may be.
 	func _in_view(places: Array[Vector2]) -> Vector3:
@@ -762,8 +766,8 @@ class Taffy extends Job:
 			_far = false
 			got += 1
 			crank.create_tween().tween_property(crank, "rotation:z", crank.rotation.z + TAU, 0.7).set_trans(Tween.TRANS_BACK)
-			good(got, ["", "It's getting BIGGER!", "", "Is it s'posed to do that?", ""][got])
-			if got >= 4:
+			good(got, ["", "It's getting BIGGER!", "", "Is it s'posed to do that?", "", ""][got])
+			if got >= 5:
 				over = true
 		elif long > _need() + 3.4:
 			# Too far: it is out of your teeth, and back on the hook with a slap.
@@ -1228,6 +1232,9 @@ class Zip extends Job:
 		later(4.0, func() -> void: say(1, "Just tree sap and pine needles.", 2.4))
 		return 6.8
 
+	func sight() -> Vector3:
+		return _heap(1)
+
 	func _heap(i: int) -> Vector3:
 		return at([-1.3, 0.2, 1.5][i % 3] + 1.0, [4.0, 5.0, 3.9][i % 3])
 
@@ -1457,7 +1464,7 @@ class Glider extends Job:
 	var _spin := false
 
 	const ENDS: Array[Vector2] = [Vector2(0.0, 6.8), Vector2(4.6, -5.0), Vector2(-2.8, -6.6)]
-	const RUNS := 9
+	const RUNS := 12
 
 	func _init() -> void:
 		title = "HANG GLIDERS"
@@ -1519,7 +1526,7 @@ class Glider extends Job:
 		var y := you().global_position
 		_v = lerpf(_v, (y - _was).length() / maxf(delta, 0.001), 1.0 - exp(-4.0 * delta))
 		_was = y
-		_high = clampf(_high + (1.35 if _v > 3.0 else -1.1) * delta, 0.0, 1.3 + 0.65 * got)
+		_high = clampf(_high + (1.35 if _v > 3.0 else -1.1) * delta, 0.0, 1.3 + 0.5 * got)
 		# She is a rope's length behind you.
 		var d := (_p - y) * Vector3(1, 0, 1)
 		if d.length() > 4.6:
@@ -1529,7 +1536,7 @@ class Glider extends Job:
 		if far(aim()) < 2.6:
 			got += 1
 			snd("derpy/whoosh_by.wav", wing.global_position, -6.0, 1.0 + 0.08 * got)
-			good(got, ["", "I'm FLYING!", "", "HIGHER!", "", "I can see Sunny Acres!", "", "How do I STOP?", "", ""][got])
+			good(got, ["", "I'm FLYING!", "", "HIGHER!", "", "", "I can see Sunny Acres!", "", "", "How do I STOP?", "", "", ""][got])
 			if got >= RUNS:
 				over = true
 
@@ -1581,6 +1588,9 @@ class Glider extends Job:
 
 	func _top() -> Vector3:
 		return at(0, 0, 3.0)
+
+	func sight() -> Vector3:
+		return _top()
 
 	## On top of a stick, one wing left, going round.
 	func _perch() -> void:
@@ -1788,6 +1798,9 @@ class Divers extends Job:
 			say(1, "...Was that holding something in?", 2.6))
 		return 8.0
 
+	func sight() -> Vector3:
+		return _water(_spot).lerp(at(1.0, 1.8, 0.8), 0.5)
+
 	## The plug, on the bank; and where it was.
 	func _plug(flying: bool) -> void:
 		var spot := _water(_spot)
@@ -1938,6 +1951,16 @@ class Float extends Job:
 		_go = false
 		say(2, "Run ahead! Clear the road!", 2.4)
 
+	## You are not run over by a pumpkin: it noses you out of its road.
+	func _mind_her(delta: float) -> void:
+		var y := to_local(you().global_position)
+		if absf(y.x) < 2.0 and y.z > _z - 2.2 and y.z < _z + 3.0:
+			var side := (at(1, 0) - at(0, 0)).normalized() * (1.0 if y.x >= 0.0 else -1.0)
+			you().move_and_collide(side * 3.6 * delta)
+
+	func sight() -> Vector3:
+		return at(0.4, END + 1.0, 1.0)
+
 	## The next thing in its road.
 	func _next() -> int:
 		for i in 4:
@@ -1948,7 +1971,8 @@ class Float extends Job:
 	func aim() -> Vector3:
 		cue_r = 1.3
 		var i := _next()
-		return at(OFF[i], IN_WAY[i]) if i >= 0 else Vector3.INF
+		# (All clear: to the finish, off the road, and see them come in.)
+		return at(OFF[i], IN_WAY[i]) if i >= 0 else at(3.4, END - 2.5)
 
 	func word() -> String:
 		var i := _next()
@@ -1968,11 +1992,12 @@ class Float extends Job:
 		good(got, ["", "Thank you!", "Keep goin'!", "We're so FAST!", ""][got])
 
 	func play(delta: float) -> void:
-		var speed := 0.0 if t < 1.4 else minf(1.0 + 0.08 * t, 2.8)
+		var speed := 0.0 if t < 1.4 else minf(0.9 + 0.06 * t, 2.2)
 		# (It minds you: nopony is run over by a pumpkin.)
 		var y := to_local(you().global_position)
 		if absf(y.x) < 1.6 and y.z > _z and y.z < _z + 3.4:
 			speed *= 0.25
+		_mind_her(delta)
 		_roll(delta, speed)
 		for i in 4:
 			if not _cleared[i] and _z > IN_WAY[i] - 1.6:
@@ -2010,6 +2035,7 @@ class Float extends Job:
 		var tw := create_tween()
 		tw.tween_method(func(k: float) -> void:
 			_z = lerpf(from, END - 0.6, k)
+			_mind_her(get_process_delta_time())
 			_roll(0.0, 1.0), 0.0, 1.0, 2.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_callback(func() -> void:
 			snd("improve/crash.wav", cart.global_position, 0.0)
