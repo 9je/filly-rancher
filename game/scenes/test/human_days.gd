@@ -397,7 +397,8 @@ func _at_late(dt: float) -> bool:
 		h._stand()
 		_count(&"the cards", "at his table", dt)
 		_desk_t -= dt
-		if _prompt() == "that one" or _prompt().contains("that one"):
+		# (The cards carry the E themselves, no prompt is up.)
+		if is_instance_valid(desk.get("cards")) and (desk.get("cards") as Control).visible:
 			if _desk_t <= 0.0:
 				_desk_t = rng.randf_range(1.6, 4.0)
 				(desk.get("cards") as Object).call("step", rng.randi_range(-1, 1))
@@ -446,7 +447,8 @@ func _mind(dt: float) -> void:
 	var bed := p.to_lower().contains("sleep") or p.to_lower().contains("bed")
 	# (Not into the works or under the hill to the beach: each is a visit of ten minutes with a story in it, which these hands cannot play.
 	# She got as far as the tunnel and leaned on its wall till dawn.)
-	if p.contains("go in"):
+	# (Nor aboard the train: a night of 200 s in Appleloosa, with nothing there she could play.)
+	if ["go in", "ride", "ticket", "aboard", "climb down"].any(func(w: String) -> bool: return p.to_lower().contains(w)):
 		pass
 	elif p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
 		_been["e " + p] = t + (3.0 if p.contains("kick it") else 150.0)
