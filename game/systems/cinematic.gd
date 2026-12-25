@@ -290,7 +290,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	await _bars(0.0)
 	# AFTER THE FRAME'S LAST TWEEN, AND BEFORE THE ENGINE FREES WHAT IS QUEUED: _hand_back() below. Whoever staged this
 	# strikes the set the moment play() returns, and no tween of it takes a step after that (skipped, half of them still run).
-	_after_all = Callable()
+	_seen_off = false
 	create_tween().tween_callback(_hand_back)
 	await _at_end
 	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
@@ -321,24 +321,32 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
 	# Once whoever staged it has put them back on their marks, before anything is drawn.
 	# (Not into a game with a view of its own: its cast are on their marks for it.)
-	var view := _was_current
-	_after_all = func() -> void:
-		if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
-			AfterSceneScript.go_on(get_tree(), left)
+	_view = _was_current
+	_left = left
+	_seen_off = true
 	finished.emit(_skip)
 	return _skip
 
 
 signal _at_end
-var _after_all := Callable()
+var _seen_off := false
+## (Not typed: a story's own camera is gone with its set.)
+var _view: Variant
+var _left := {}
 
 
 ## play() ends in here, and whoever called it has struck the set by the time emit() returns: their cast is queued but
 ## not yet freed, so AfterScene can still see one of them off.
 func _hand_back() -> void:
 	_at_end.emit()
-	if _after_all.is_valid():
-		_after_all.call()
+	if not _seen_off:
+		return
+	var view: Variant = _view
+	var left := _left
+	_view = null
+	_left = {}
+	if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
+		AfterSceneScript.go_on(get_tree(), left)
 
 
 ## A cue of the film that is on ("in half a second she says it"), as a tween of `n` to hang it on. Skipped, the film takes

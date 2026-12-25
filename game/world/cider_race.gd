@@ -1245,7 +1245,9 @@ func _clear_view(points: Array, on: bool) -> void:
 	var c := _machine.global_position
 	var things: Array[Node3D] = [_press]
 	for tr: Dictionary in trees + theirs:
-		things.append(tr.n)
+		# (It has eaten some of them.)
+		if is_instance_valid(tr.n):
+			things.append(tr.n)
 	for n in things:
 		if n == null or not is_instance_valid(n):
 			continue

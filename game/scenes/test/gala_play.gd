@@ -111,6 +111,12 @@ func _run() -> void:
 		if ORDER[i] == to:
 			break
 		i += 1
+	if "--stay" in args:
+		# The coach goes home.
+		for k in 9:
+			await create_timer(2.0).timeout
+			var c: Node3D = place.get("coach")
+			mark("COACH %s %.0f m off, leaving %s, lady %s" % ["seen" if c.visible else "gone", c.global_position.distance_to((ranch.get("player") as Node3D).global_position), tale.get("_leaving"), (tale.get("guide") as Node3D).visible])
 	mark("END")
 	for a: StringName in _held.keys():
 		hold(a, false)
