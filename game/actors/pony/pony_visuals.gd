@@ -88,6 +88,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 	var pony: Node3D = job.get("body")
 	if pony == null:
 		pony = _put_together(data, model_path_override, parts)
+		if data != null and _read.get(_model_of(data, model_path_override)) != null:
+			_read.erase(_model_of(data, model_path_override))
 	if pony != null:
 		var c := BootClock.now()
 		Retarget.dress(pony, _model_of(data, model_path_override))
@@ -143,8 +145,27 @@ static func ordered_ready(data: PonyData, model_path_override: String = "") -> b
 static func at_hand(data: PonyData, model_path_override: String = "") -> bool:
 	if DisplayServer.get_name() == "headless" or data == null:
 		return true
+	if not data.look.is_empty():
+		return _read_first(_model_of(data, model_path_override))
 	order(data, model_path_override)
 	return ordered_ready(data, model_path_override)
+
+
+## One who is painted, or grafted, is made on the spot (order()), but her model can be read first. Held till she is built.
+static var _read := {}
+
+
+static func _read_first(path: String) -> bool:
+	if not _read.has(path):
+		_read[path] = null
+		if ReaderScript.ask(path) != OK:
+			_read.erase(path)
+			return true
+	if _read[path] == null:
+		if ReaderScript.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_read[path] = ReaderScript.take(path)
+	return true
 
 
 ## A TOWNSPONY'S BODY (npc.gd): her model and its hair springs, nothing else. order_plain() has it
@@ -343,6 +364,7 @@ static func drain() -> void:
 	for key: String in _orders.keys():
 		_throw_away(key)
 	_stop_polling()
+	_read.clear()
 
 
 ## build() without her clips and her own clothes, off the scene tree: may run on a worker.
