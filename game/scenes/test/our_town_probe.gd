@@ -2,6 +2,7 @@ extends SceneTree
 ## A STRAIGHTER ROAD (world/our_town.gd), with the real keys, the way somepony plays it who has not read anything: she
 ## goes before she toots, she brakes for no reason, she steers a thing that does not steer.
 ##   -- [--quit_it] climb up, drive, hold Esc: nothing happened    [--after] only what stays, and one of the row's days
+##   -- [--free] no vsync: what a frame really costs (not under --fixed-fps)
 ##   -- [--turn] with --after: turn her round     [--left] with --after: the Mayor's side has been left
 ## Ends with ROAD_DONE; "BAD" is a failure.
 const Boot := preload("res://scenes/test/ps_boot.gd")
@@ -137,6 +138,9 @@ func _play() -> void:
 	var worst_at := 0.0
 	var slow := 0
 	var n := 0
+	var over := [0, 0]
+	if arg("free"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var bonks := 0
 	var was_v := 0.0
 	while int(job.get("state")) == 2 and not bool(job.get("done_")) and tt < 170.0:
@@ -148,6 +152,8 @@ func _play() -> void:
 			worst = dt
 			worst_at = tt
 		slow += int(dt > 0.0247)
+		over[0] += int(dt > 0.0168)
+		over[1] += int(dt > 0.034)
 		var v := float(job.get("v"))
 		if v < -1.0 and was_v >= -1.0:
 			bonks += 1
@@ -162,6 +168,8 @@ func _play() -> void:
 			for e: Dictionary in town.call("things"):
 				var x: Transform3D = preload("res://systems/placed.gd").at((e.m as MultiMeshInstance3D).multimesh, e.i)
 				gone += int(x.origin.y < -20.0)
+			if town.get("_ropes_were") != null:
+				bad("the ropes did not come back")
 			print("ROAD walked away: done=%s gone=%d at=%s" % [town.call("has", "road_done"), gone, player.global_position])
 			if bool(town.call("has", "road_done")) or gone > 0:
 				bad("something of it stayed")
@@ -170,9 +178,11 @@ func _play() -> void:
 	for a: StringName in held.keys():
 		hold(a, false)
 	print("ROAD played %.1f s, bonks=%d well=%.2f, frame worst %.1f ms at %.1f s, %d slow of %d" % [tt, bonks, job.get("well"), worst * 1000.0, worst_at, slow, n])
+	print("ROAD frames: mean %.1f ms, %d over 16.8, %d over 34, of %d" % [tt * 1000.0 / maxi(n, 1), over[0], over[1], n])
 	if tt >= 170.0:
 		bad("never done: part=%s s=%s v=%s" % [job.get("part"), job.get("s"), job.get("v")])
 	await until(func() -> bool: return not bool(town.get("busy")), 40.0, "the end")
+	print("ROAD ropes gone=%s" % [town.get("_ropes_were") != null])
 	print("ROAD done=%s n=%s gray=%s imp_day=%s" % [town.call("has", "road_done"), town.call("num", "road_n", -1), town.call("num", "gray_sent", 0), town.call("num", "imp_day", -1)])
 	if not bool(town.call("has", "road_done")):
 		bad("not done")
