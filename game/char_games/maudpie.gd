@@ -241,7 +241,8 @@ func step(delta: float, _dist: float) -> void:
 	_mp_fly(delta)
 	match st:
 		&"pause":
-			if st_t > 1.5:
+			# (Long enough for how much fun she is having, the once.)
+			if st_t > (1.5 if good == 1 else 0.8):
 				if good < throws:
 					_mp_among()
 				else:
@@ -263,6 +264,7 @@ func step(delta: float, _dist: float) -> void:
 	if cue.visible and st == &"back":
 		cue.global_position = on_ground(cushion.global_position)
 	_mp_carry()
+	_show_which()
 
 
 ## What is on your back, there. (After you have won too.)
@@ -294,6 +296,8 @@ func _near_other() -> Node3D:
 
 func can_act() -> bool:
 	var you := player.global_position
+	if _can_look_up():
+		return true
 	match st:
 		&"lie":
 			return flat(you, boulder.global_position) < LIFT_R or good > 0 and _mp_frown <= 0.0 and _near_other() != null
@@ -306,13 +310,21 @@ func can_act() -> bool:
 	return false
 
 
+## His cushion on your back, and nothing in the sky: E, and you look up with her.
+func _can_look_up() -> bool:
+	return st == &"wait" and has_cushion and not _mp_said.has(&"back") and st_t > 0.5
+
+
 func act() -> void:
+	if _can_look_up():
+		_look_up()
+		return
 	match st:
 		&"lie":
 			var o := _near_other() if good > 0 else null
 			var d := flat(player.global_position, boulder.global_position)
 			# (Between the two of them, it is him you meant.)
-			if d < LIFT_R and (o == null or d < 1.1 or d < flat(player.global_position, o.global_position) + 0.3):
+			if _is_him(o, d):
 				_mp_lift()
 			elif o != null:
 				_mp_wrong(o)
@@ -324,6 +336,27 @@ func act() -> void:
 			sound(&"forage_pick", player.global_position)
 		&"down":
 			_kick_up()
+
+
+func _is_him(o: Node3D, d: float) -> bool:
+	return d < LIFT_R and (o == null or d < 1.1 or d < flat(player.global_position, o.global_position) + 0.3)
+
+
+## Under whichever rock you would lift: a pale ring. It does not say if it is him. (2026-12-25: with four rocks a step
+## apart nothing told you which of them the button was for.)
+var _mp_which: Decal
+
+
+func _show_which() -> void:
+	var o := _near_other() if st == &"lie" and good > 0 and _mp_frown <= 0.0 else null
+	var on := st == &"lie" and good > 0 and can_act()
+	if on and _mp_which == null:
+		_mp_which = ground_cue(boulder.global_position, Color(0.95, 0.95, 1.0), 0.6, 1.0)
+	if _mp_which == null:
+		return
+	_mp_which.visible = on
+	if on:
+		_mp_which.global_position = on_ground(boulder.global_position if _is_him(o, flat(player.global_position, boulder.global_position)) else o.global_position)
 
 
 func _mp_lift() -> void:
@@ -458,10 +491,26 @@ func _waiting() -> void:
 		# (He will not come down on the bare ground if it can be helped.)
 		st_t = minf(st_t, 1.2)
 		return
-	if st_t > 1.7 and not _mp_once(&"back"):
-		say("It will come back.")
-	if st_t > 3.6:
+	if st_t > 1.7 and not _mp_said.has(&"back"):
+		_look_up()
+	if st_t > 3.4 or _mp_up_t > 0.0 and st_t > _mp_up_t + 1.5:
 		_fall_at(_next_place(), 14.0)
+
+
+## You look up, she looks up. (There was nothing to do here but wait with her, 2026-12-25: whoever looks up of her own
+## accord does not wait as long.)
+var _mp_up_t := -1.0
+
+
+func _look_up() -> void:
+	_mp_said[&"back"] = true
+	_mp_up_t = st_t
+	say("It will come back.")
+	pony_act(&"look")
+	if player.has_method("play_once"):
+		player.call("play_once", &"look")
+	_mp_look = _toward(bed) + Vector3(0, 5.0, 0)
+	frame_camera(1.1)
 
 
 ## Level, that way: aimed at a thing by your hooves the camera looked straight down on you, and the
@@ -612,6 +661,10 @@ func _hopping() -> void:
 	boulder.visible = true
 	boulder.global_position = _mp_from.lerp(Vector3(_mp_to.x, _mp_from.y, _mp_to.z), k * 0.85) + Vector3(0, 7.0 * (1.0 - (1.0 - k) * (1.0 - k)), 0)
 	boulder.rotation.x += 0.2
+	# (Where he is going, on the grass already: be off.)
+	if not cue.visible:
+		cue.visible = true
+		cue.global_position = _mp_to
 	if k >= 1.0:
 		_fall_at(_mp_to, 7.0)
 
@@ -648,9 +701,17 @@ func bot(want_win: bool) -> Dictionary:
 			return {"to": boulder.global_position, "act": flat(player.global_position, boulder.global_position) < 1.0}
 		&"back":
 			return {"to": bed, "act": flat(player.global_position, bed) < 1.6}
+		&"throw":
+			# (After him: he is going to want fetching.)
+			if want_win:
+				return {"to": on_ground(boulder.global_position), "watch": true}
+		&"hop":
+			if want_win and cue.visible:
+				return {"to": _mp_to}
 		&"up", &"wait":
 			if not has_cushion:
 				return {"to": bed, "act": flat(player.global_position, bed) < 1.6}
+			return {"to": Vector3.INF, "act": _can_look_up()}
 		&"fall":
 			return {"to": shade.global_position if want_win else player.global_position, "eyes": shade.global_position}
 		&"down":

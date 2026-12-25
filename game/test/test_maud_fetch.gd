@@ -47,12 +47,12 @@ func _play(late: float, speed: float, limit: float, each := Callable()) -> float
 			if d.length() > 0.25:
 				you.global_position += d.limit_length(speed * DT)
 				you.look_at(you.global_position + d, Vector3.UP)
+		if each.is_valid():
+			each.call()
 		pressed -= DT
 		if bool(b.get("act", false)) and pressed <= 0.0 and game.can_act():
 			pressed = 0.4
 			game.act()
-		if each.is_valid():
-			each.call()
 		game._process_game(DT, game.flat(you.global_position, her.global_position))
 		t += DT
 	return t

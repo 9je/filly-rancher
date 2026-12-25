@@ -50,6 +50,8 @@ func _play(late: float, run := 5.2, heed := true, tier := 0, limit := 120.0) -> 
 		var b: Dictionary = g.bot(true)
 		if not heed and g.phase == &"play" and not b.has("to") and b.has("look"):
 			b = {"to": (b.look as Vector3)}
+		if heed and b.get("act", false) and g.can_act():
+			g.act()
 		seen.append(b.get("to", Vector3.INF))
 		var to: Vector3 = seen.pop_front() if seen.size() > int(late / DT) else Vector3.INF
 		if g.waiting():
@@ -100,3 +102,35 @@ func test_running_at_them_is_a_bad_plan() -> void:
 	# (It was 1.5 times. Both times begin with the same ten seconds or so of her showing you, and since 2026-12-24 a
 	# careful player loses none on the way home: 39 s and 28 frights against 30 s and none.)
 	assert_true(not r.won or r.secs > careful.secs * 1.25, "and it is slower than doing it her way")
+
+
+## Something to do while it looks at you: a soft word (E), stood still, and only the once.
+func test_a_soft_word_only_from_somepony_who_stands_still() -> void:
+	var g: Node3D = GameScript.new()
+	var her := Her.new()
+	var you := CharacterBody3D.new()
+	for n: Node3D in [her, you, g]:
+		add_child_autofree(n)
+		n.set_process(false)
+		n.set_physics_process(false)
+	her.global_position = Vector3(0, 0, -4)
+	you.global_position = Vector3(0, 0, 8)
+	g.pony = her
+	g.player = you
+	g.begin()
+	while g.phase == &"show":
+		g._process_game(DT, 5.0)
+		her.slide(DT)
+	var b: Dictionary = g.bunnies[1]
+	you.global_position = (b.node as Node3D).global_position + Vector3(5, 0, 0)
+	assert_false(g.can_act(), "it is not looking")
+	g._look_up(b)
+	b.t = 0.3
+	assert_true(g.can_act())
+	you.velocity = Vector3(5, 0, 0)
+	assert_false(g.can_act(), "not on the run")
+	you.velocity = Vector3.ZERO
+	var was: float = b.len
+	g.act()
+	assert_lt(float(b.len), was, "sooner calm")
+	assert_false(g.can_act(), "once")

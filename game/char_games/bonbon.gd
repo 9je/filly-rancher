@@ -454,7 +454,7 @@ func bot(want_win: bool) -> Dictionary:
 	if st in [&"wind", &"turn", &"hold", &"wary"]:
 		# (Half a second to see it.)
 		if want_win and (st != &"wind" or st_t > 0.5):
-			return {"to": Vector3.INF}
+			return {"to": Vector3.INF, "still": true}
 	return {"to": pp - heading * 3.5} if flat(player.global_position, pp - heading * 3.5) > 0.4 or want_win \
 		else {"to": pp - heading * 6.0}
 

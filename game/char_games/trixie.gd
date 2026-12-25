@@ -243,9 +243,9 @@ func bot(want_win: bool) -> Dictionary:
 		b.y = 0.0
 		var goal := b + (Vector3(sin(tail_a), 0, cos(tail_a)) if want_win else toward) * 1.5
 		return {"to": goal, "act": flat(player.global_position, goal) < 0.5, "look": b + Vector3(0, 1.0, 0)}
-	# (Watching, while the hats move: the view is her table's.)
+	# (Watching, while the hats move, and going along with the one it is under: the view is her table's.)
 	if state != &"pick" and state != &"wait":
-		return {"to": Vector3.INF}
+		return {"to": _hat_pos(ball_hat) + toward * 1.5 if want_win else Vector3.INF, "watch": true, "tell": ball.global_position}
 	var h := ball_hat if want_win else (ball_hat + 1) % 3
 	var at := _hat_pos(h) + toward * 1.0
 	var there := flat(player.global_position, at) < 0.3
@@ -360,9 +360,9 @@ func _run(delta: float) -> void:
 				swaps_left = 2
 				state = &"swap_next"
 		&"wait":
-			if state_t >= 1.2 and _next == &"big":
+			if state_t >= 0.9 and _next == &"big":
 				_big_trick()
-			elif state_t >= 1.2:
+			elif state_t >= 0.9:
 				_start_reveal(&"shuffle", _swaps_for_round())
 				cheats_left = found
 

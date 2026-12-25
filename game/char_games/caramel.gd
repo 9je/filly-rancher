@@ -57,8 +57,9 @@ func begin() -> void:
 	pass
 
 
+## (Nothing of it goes further out than this: asking for 8 m sent him to places with 5.5, 2026-12-25.)
 func arena_size() -> float:
-	return 8.0
+	return 6.8
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
@@ -83,7 +84,7 @@ func _setup() -> void:
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	var across := toward.cross(Vector3.UP)
 	# The yard: open ground round the coop, the chickens never start inside a trunk.
-	coop = open_spot(arena(arena_size()) - toward * 3.0, 1.8)
+	coop = open_spot(arena(arena_size()) - toward * 2.8, 1.8)
 	door = on_ground(coop + toward * 1.6)
 	_build_coop()
 	ring = marker(door, Color(1.0, 0.85, 0.3))
@@ -535,4 +536,4 @@ func _bot_gladys(want_win: bool) -> Dictionary:
 		return {"to": p + side * 2.0, "eyes": at}
 	# Between her and the door; or, if she is behind the house, well out in front of it.
 	var stand := door + from * 2.2 if from.dot(toward) > 0.45 else door + toward * 6.0
-	return {"to": stand if flat(p, stand) > 0.4 else Vector3.INF, "eyes": at}
+	return {"to": stand if flat(p, stand) > 0.4 else Vector3.INF, "eyes": at, "watch": g_state == &"stare"}

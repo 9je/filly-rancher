@@ -12,6 +12,11 @@ const HIGH := 11.0
 const CATCH := 1.35
 ## (As wide as what comes down, and you: it was a hoof wider than either.)
 const FLAT_R := 0.85
+## A letter hangs over the grass this long before it is lost.
+const LATE_BY := 0.3
+## The run from one letter to the next is allowed this much over a straight one: to see it, and to go round a barrel
+## (half a second was all there was, 2026-12-25: two of every three were down before anybody could have been there).
+const SPARE := 0.95
 const GOLD := Color(1.0, 0.82, 0.25)
 const HEAVY: Array[StringName] = [&"flower_tub", &"barrel", &"present", &"crate"]
 
@@ -88,15 +93,22 @@ func _fall(delta: float, under: Node3D) -> void:
 			n.rotation = (d.spin as Vector3) * (1.0 - u) * 2.0
 		if u < 1.0:
 			continue
+		if d.letter and phase == &"play" and d.t < float(d.fall) + LATE_BY and flat(under.global_position, land) > _reach():
+			# (It flutters over the grass a moment: a step late is not lost.)
+			continue
 		drops.remove_at(i)
 		(d.cue as Node3D).queue_free()
 		var here := flat(under.global_position, land)
 		if d.letter:
-			_letter_down(n, land, here <= CATCH * (1.4 if eased else 1.0), under)
+			_letter_down(n, land, here <= _reach(), under)
 		else:
 			_thud(n, land, here <= FLAT_R, under)
 		if done:
 			return
+
+
+func _reach() -> float:
+	return CATCH * (1.4 if eased else 1.0)
 
 
 func _letter_down(n: Node3D, land: Vector3, got_it: bool, under: Node3D) -> void:
@@ -214,12 +226,15 @@ func step(delta: float, _dist: float) -> void:
 		# (Time to look round for it and to get there: the first one comes down in the middle, and you may be ten metres off.)
 		var secs := fall * (1.3 if eased else 1.0) + 0.7 * turn_secs(at)
 		secs = maxf(secs, (flat(player.global_position, at) - CATCH) / 5.2 + 1.2)
+		if caught == 0:
+			# (The first one takes its time: that is the one you find out by.)
+			secs += 1.4
 		# Two in the air can both be had: the second is down a short run from the first, and that much after it
 		# (2026-12-24: they came down at once on opposite sides, and one of them was lost whatever you did).
 		for d: Dictionary in drops:
 			if d.letter:
 				at = _spot(d.land, 2.6, 4.2)
-				secs = maxf(secs, float(d.fall) - float(d.t) + flat(at, d.land) / 5.2 + 0.5)
+				secs = maxf(secs, float(d.fall) - float(d.t) + maxf(0.0, flat(at, d.land) - CATCH) / 5.2 + by_tier(SPARE + 0.2, SPARE, SPARE - 0.25) + 0.5 * turn_secs(at))
 		_throw(at, true, secs)
 		# And what else: first where you stand, then in your way as well.
 		if wave >= 2 and not eased:
@@ -244,12 +259,14 @@ func _drop_heavy(land: Vector3, secs: float) -> void:
 
 func _spot(p: Vector3, near: float, far: float) -> Vector3:
 	var a := randf() * TAU
-	if wave <= 2:
-		# (The first two where you are looking: you do not know yet that they come down behind you too.)
-		var see := look_dir()
-		a = atan2(see.x, see.z) + randf_range(-0.7, 0.0)
+	# Where you are looking: the first two right in front, later on well out to the sides too, and only from the
+	# seventh behind you (2026-12-25: you can not run for what comes down where you are not looking).
+	var see := look_dir()
+	var wide := 0.35 if wave <= 2 else (1.3 if wave <= 6 else PI)
+	a = atan2(see.x, see.z) + randf_range(-wide, wide)
 	for k in 14:
-		var q := p + Vector3(sin(a + k * 0.9), 0, cos(a + k * 0.9)) * randf_range(near, far)
+		var turn := 0.45 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+		var q := p + Vector3(sin(a + turn), 0, cos(a + turn)) * randf_range(near, far)
 		if flat(q, c) < 6.0 and flat(q, box) > 1.6 and flat(q, pony.global_position) > 1.6 and is_open(q, 0.8) and open_line(p, q):
 			return on_ground(q)
 	return open_spot(c, 0.8, 4.0)
@@ -278,7 +295,7 @@ func bot(want_win: bool) -> Dictionary:
 		var land: Vector3 = d.land
 		var left: float = d.fall - d.t
 		var near := flat(player.global_position, land)
-		if near < 1.5 and left < 0.8:
+		if near < 1.5 and left < 1.2:
 			var out := ((player.global_position - land) * Vector3(1, 0, 1))
 			out = out.normalized() if out.length() > 0.1 else Vector3.RIGHT
 			var on := ((to - player.global_position) * Vector3(1, 0, 1)).normalized()

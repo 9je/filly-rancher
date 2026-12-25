@@ -16,6 +16,10 @@ const FINDS := 3
 const RUN := 5.2
 const LEEWAY := 1.5
 const DOWN_TIME := 0.8
+## The next one rustles this long before she is out of it: somewhere to be off to, and to look at (2026-12-25: she came
+## up behind you, and the run to her began with looking for her).
+const RUSTLE := 0.6
+var _next := -1
 const TAG := 2.3
 const FLY := 1.25
 const RANGE := 9.5
@@ -66,7 +70,7 @@ func _init() -> void:
 
 
 func arena_size() -> float:
-	return 8.0
+	return 7.2
 
 
 ## Set up on the first frame, once everything is in the tree (positions are real then).
@@ -89,7 +93,7 @@ func _setup() -> void:
 	# A cider barrel, a bush, a party present: any of them could hold a Pinkie.
 	for k in 3:
 		var a := PI * 0.5 + TAU * float(k) / 3.0
-		var p := open_spot(base + Vector3(cos(a), 0, sin(a)) * 6.0, 1.6, 3.0)
+		var p := open_spot(base + Vector3(cos(a), 0, sin(a)) * 5.5, 1.6, 3.0)
 		var n: Node3D
 		match k:
 			0:
@@ -172,6 +176,7 @@ func _boing(pitch := 1.0) -> void:
 
 func _pop(k: int) -> void:
 	at = k
+	_next = -1
 	var p: Vector3 = spots[at]
 	var out := p + ((player.global_position - p) * Vector3(1, 0, 1)).normalized() * 1.0
 	out.y = p.y
@@ -187,6 +192,16 @@ func _pop(k: int) -> void:
 	up_t = 0.0
 	# The run to her, and a little over; a little less over each time you get her.
 	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits) + turn_secs(out)
+
+
+func _rustle(k: int) -> void:
+	var n := things[k]
+	var tw := n.create_tween()
+	for i in 6:
+		tw.tween_property(n, "rotation:z", 0.14 if i % 2 == 0 else -0.14, 0.07)
+	tw.tween_property(n, "rotation:z", 0.0, 0.07)
+	_confetti((spots[k] as Vector3) + Vector3(0, 1.2, 0), 4, 0.7)
+	scene_cue(&"pop_up", -9.0, 1.3)
 
 
 func _squash(k: int) -> void:
@@ -222,8 +237,11 @@ func step(delta: float, _dist: float) -> void:
 					fail()
 			else:
 				down_t -= delta
+				if _next < 0 and down_t <= RUSTLE:
+					_next = _next_spot()
+					_rustle(_next)
 				if down_t <= 0.0:
-					_pop(_next_spot())
+					_pop(_next)
 		&"shake":
 			_shake(delta)
 		&"cannon":
@@ -336,9 +354,9 @@ func _peek_up(p: Vector3) -> void:
 	pony.visible = true
 	pony_face(player.global_position)
 	pony_act(&"laugh")
-	shake_t = -1.5
+	shake_t = -1.0
 	var tw := create_tween()
-	tw.tween_interval(1.1)
+	tw.tween_interval(0.8)
 	tw.tween_callback(func() -> void:
 		if stage == &"shake" and not done:
 			puff(pony.global_position + Vector3(0, 0.8, 0), 2.0, Color(1.0, 0.8, 0.9, 0.9))
@@ -562,6 +580,9 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	match stage:
 		&"peek":
+			if want_win and not up and _next >= 0:
+				var s: Vector3 = spots[_next]
+				return {"to": s + ((player.global_position - s) * Vector3(1, 0, 1)).normalized() * 1.7}
 			if not want_win or not up:
 				return {"to": Vector3.INF}
 			return {"to": pony.global_position, "act": can_act(), "look": pony.global_position + Vector3(0, 1.0, 0)}
@@ -571,9 +592,9 @@ func bot(want_win: bool) -> Dictionary:
 			var p: Vector3 = spots[at if want_win else (at + 1) % 3]
 			var stop := p + ((player.global_position - p) * Vector3(1, 0, 1)).normalized() * 1.7
 			return {"to": stop if flat(player.global_position, p) > 2.0 else Vector3.INF, "act": can_act() and spots[_nearest()] == p, "look": p + Vector3(0, 1, 0)}
-	if shot == &"wait":
+	if shot == &"wait" or shot == &"roll":
 		var by := cannon_at + cannon_way.cross(Vector3.UP) * -1.9
 		return {"to": by if flat(player.global_position, cannon_at) > 2.3 else Vector3.INF, "act": can_act()}
 	if shot == &"aim":
-		return {"to": Vector3.INF, "act": (absf(_aim()) * RANGE < 0.9) == want_win}
+		return {"to": Vector3.INF, "act": (absf(_aim()) * RANGE < 0.9) == want_win, "watch": true}
 	return {"to": Vector3.INF}

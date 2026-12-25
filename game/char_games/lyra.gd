@@ -151,6 +151,27 @@ func _sway(delta: float) -> void:
 		tint(tops[i], COLORS[i], 0.2 + 0.8 * sway[i])
 
 
+## HER, THE FOUR REEDS AND YOU IN THE ONE PICTURE, from the front, as long as you play. (2026-12-25: they stand in a row
+## eight metres long, and at one end of it you had your back to the note she was playing.)
+func _whole_row() -> Vector3:
+	var pts: Array[Vector3] = [home + Vector3(0, 1.2, 0)]
+	for r in reeds:
+		pts.append(r + Vector3(0, 0.3, 0))
+		pts.append(r + Vector3(0, 1.8, 0))
+	return seen_from(_row_mid(), dir, pts, [9.5, 8.5], [4.4, 3.4, 5.6], [0.0, 0.25, -0.25, 0.5, -0.5])
+
+
+func _row_mid() -> Vector3:
+	return home + dir * 3.2 + Vector3(0, 0.9, 0)
+
+
+func play_shot() -> Array:
+	if not _built:
+		return []
+	var at := _whole_row()
+	return [at, _row_mid()] if at != Vector3.INF else []
+
+
 func demo(delta: float, st: float) -> void:
 	_sway(delta)
 	var first: int = ORDER[0]
@@ -267,6 +288,8 @@ func make_easier() -> void:
 func bot(want_win: bool) -> Dictionary:
 	if reeds.is_empty() or phrase.is_empty():
 		return {}
+	if playing >= 0:
+		return {"to": reeds[phrase[0]] + dir * 0.6 if want_win else Vector3.INF, "watch": true, "tell": reeds[phrase[mini(playing, phrase.size() - 1)]] + Vector3(0, 1.4, 0)}
 	var i := want if want_win else (want + 1) % 4
 	var at: Vector3 = reeds[i] + dir * 0.6
 	return {"to": at, "act": flat(player.global_position, reeds[i]) < 1.2 and cool <= 0.0 and int(t * 2.0) % 2 == 0}

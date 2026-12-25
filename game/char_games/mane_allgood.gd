@@ -64,6 +64,10 @@ var _show := 0
 var _show_up := 0.0
 var _wag := 0.0
 var _bot_wrong := -1
+## Where to lean: a pool of light on the grass on that side, brighter the further over it is.
+var _this_way: Decal
+## A first bush looked in is nobody's mistake.
+var _looked := false
 static var _print_tex: ImageTexture
 
 
@@ -420,6 +424,9 @@ func step(delta: float, _dist: float) -> void:
 					_ruled[i] = true
 					_shiver(i)
 					_leaves(spots[i], 5)
+					if finds == 0 and not _looked:
+						_looked = true
+						continue
 					fail()
 					return
 		&"up":
@@ -490,7 +497,11 @@ func _rodeo(delta: float) -> void:
 	if st_t >= RISES:
 		var s := st_t - RISES + 0.35
 		var shove := sin(s * 1.7) + 0.6 * sin(s * 2.9 + 1.0)
-		_lean_v += (shove * 1.5 + lean * 2.2) * tip * delta - ride_wish().dot(side) * 4.2 * delta
+		# (YOU LEAN THE OTHER WAY, as it says up there: till 2026-12-25 the sign was wrong, and leaning away from the
+		# fall threw you off quicker. Only somebody who leaned into it stayed on.)
+		# (Gently first: nobody has shown you this bit. 2026-12-25: whoever had never sat on one was off it in a second.)
+		var hard := tip * lerpf(0.45, 1.0, smoothstep(0.0, 2.4, st_t - RISES))
+		_lean_v += (shove * 1.5 + lean * 2.2) * hard * delta + ride_wish().dot(side) * 4.2 * delta
 		_lean_v *= exp(-2.0 * delta)
 		lean += _lean_v * delta
 	beast.scale = Vector3.ONE * lerpf(SMALL, BIG, k)
@@ -500,12 +511,23 @@ func _rodeo(delta: float) -> void:
 	ride(_from.lerp(seat, k) + Vector3(0, sin(k * PI) * 0.8, 0), true)
 	ride_facing(_yaw + PI, lean * 0.7, &"sit" if k > 0.6 else &"")
 	_look_down(delta)
+	_show_way(side)
 	if absf(lean) > 1.0:
 		_throw(side * signf(lean))
 	elif st_t > hold_for + RISES:
 		st = &"calm"
 		st_t = 0.0
 		say("He likes you!")
+
+
+func _show_way(side: Vector3) -> void:
+	if _this_way == null:
+		_this_way = ground_cue(_at, Color(1.0, 0.85, 0.3), 1.0, 2.2)
+	var over := lean + _lean_v * 0.35
+	var k := smoothstep(0.12, 0.6, absf(over))
+	_this_way.visible = k > 0.05
+	_this_way.global_position = on_ground(_at - side * signf(over) * 2.3)
+	_this_way.scale = Vector3(lerpf(0.5, 1.25, k), 1.0, lerpf(0.5, 1.25, k))
 
 
 ## The lens behind you and a little higher, looking where it goes: left is left all the way round (you leaned by
@@ -520,6 +542,8 @@ func _look_down(delta: float) -> void:
 
 
 func _throw(way: Vector3) -> void:
+	# (It is that much more tired next time.)
+	hold_for = maxf(hold_for - (st_t - RISES) * 0.4, 2.5)
 	_off(way)
 	if player.has_method("play_once"):
 		player.call("play_once", &"jump")
@@ -530,6 +554,8 @@ func _throw(way: Vector3) -> void:
 ## Down off its back, `way` if you would land on free ground there, else toward the middle, else where you are.
 func _off(way: Vector3) -> void:
 	ride_end()
+	if _this_way != null:
+		_this_way.visible = false
 	var pb := player as CharacterBody3D
 	if pb == null:
 		return
@@ -545,6 +571,8 @@ func _off(way: Vector3) -> void:
 ## Taken off it by something else (a scene, a menu, your bed): it is back in its bush, and nothing is lost.
 func ride_lost() -> void:
 	super()
+	if _this_way != null:
+		_this_way.visible = false
 	if not _built or done:
 		return
 	st = &"hid"
@@ -586,7 +614,7 @@ func _calm(delta: float) -> void:
 			var f := part(&"daisy" if i % 2 else &"flower", beast, Vector3(0.2 * sin(i * 2.4), 1.0, -0.95 + 0.23 * i), 0.05)
 			f.create_tween().tween_property(f, "scale", Vector3.ONE * 1.3, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			sound(&"sparkle", beast.global_position)
-	if st_t > 2.9:
+	if st_t > 2.4:
 		win()
 
 
@@ -613,8 +641,12 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if st == &"ride":
 		var side := Vector3(cos(_yaw), 0, -sin(_yaw))
-		var push := signf(lean + _lean_v * 0.5) * (1.0 if want_win else -1.0)
+		var push := -signf(lean + _lean_v * 0.5) * (1.0 if want_win else -1.0)
 		return {"to": player.global_position + side * push * 4.0, "look": player.global_position + Vector3(sin(_yaw), 0.0, cos(_yaw)) * 6.0}
+	if st == &"run" and want_win:
+		# (After its prints, as they land.)
+		var q := _along(_gone)
+		return {"to": q[0], "watch": true} if not q.is_empty() else {"to": spots[in_i]}
 	if st != &"hid":
 		return {}
 	if want_win:

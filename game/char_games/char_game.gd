@@ -18,6 +18,8 @@ extends Node3D
 ## then _process_game(delta, dist) every frame. TEST: bot(want_win) plays it (harness).
 
 signal finished(won: bool)
+## It went wrong for you just now (scenes/test/human_player.gd asks why).
+signal missed
 
 const ReaderScript := preload("res://systems/reader.gd")
 const GroundCueScript := preload("res://world/ground_cue.gd")
@@ -1649,6 +1651,7 @@ func fail() -> void:
 		# (Her round is put back, and nobody is told off: 2026-12-24, eleven misses for ten seconds behind a tree.)
 		reset_round()
 		return
+	missed.emit()
 	misses += 1
 	sound(&"ui_back")
 	show_mood(manner(&"bad"), 1.8)

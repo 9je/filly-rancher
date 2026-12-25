@@ -24,6 +24,11 @@ var st_t := 0.0
 var pop_at := 2.0
 var slack := 1.1
 const FLY := 0.75
+## Stood where she is coming out, this long: she comes out. (She kept you standing there till her time was up, 2026-12-25.)
+const READY := 0.4
+## Nose to nose, then off she goes again: a breath after you had her, a longer one if you did not.
+var _gap := 1.0
+var _here := 0.0
 var _glint_t := 0.0
 var _set := false
 var _demo := 0
@@ -33,7 +38,7 @@ func begin() -> void:
 	timeout = 44.0
 	show_seconds = 4.4
 	need = by_tier(NEED + 1, 6, 7)
-	slack = by_tier(1.05, 0.8, 0.62)
+	slack = by_tier(1.3, 1.1, 0.8)
 
 
 func arena_size() -> float:
@@ -63,6 +68,7 @@ func _vanish(to: int, wait: float) -> void:
 	pony.visible = false
 	st = &"fly"
 	st_t = 0.0
+	_here = 0.0
 	pop_at = wait
 	for q in cues:
 		q.visible = true
@@ -141,6 +147,10 @@ func _far_from(p: Vector3) -> int:
 			ok.append(i)
 		if d > flat(spots[best], p):
 			best = i
+	# (The first ones near enough to run to with a look round first; right across comes later.)
+	if hits < 2 and phase == &"play" and ok.size() > 1:
+		ok.sort_custom(func(a: int, b: int) -> bool: return flat(spots[a], p) < flat(spots[b], p))
+		ok.resize(ceili(ok.size() * 0.5))
 	return ok[randi() % ok.size()] if not ok.is_empty() else best
 
 
@@ -148,17 +158,20 @@ func step(delta: float, _dist: float) -> void:
 	st_t += delta
 	match st:
 		&"gap", &"over":
-			if st_t >= 1.0:
+			if st_t >= _gap:
 				var i := _far_from(player.global_position)
 				var run := maxf(flat(player.global_position, spots[i]) - HERE, 0.0) / 5.2 + 0.6 * turn_secs(spots[i])
 				_vanish(i, FLY * 0.5 + run + slack * (1.0 - 0.09 * hits) * (1.7 if eased else 1.0))
 		&"fly":
 			_streak(delta)
-			if st_t >= maxf(pop_at, FLY):
+			var here := st_t > FLY and flat(player.global_position, spots[true_i]) <= HERE and player_speed() < 1.0
+			_here = _here + delta if here else 0.0
+			if st_t >= maxf(pop_at, FLY) or _here > READY:
 				_pop_out()
 				if flat(player.global_position, spots[true_i]) <= HERE:
 					_caught_her()
 				else:
+					_gap = 1.0
 					pony_act(&"laugh")
 					if misses < 2:
 						say("Over here!")
@@ -167,6 +180,7 @@ func step(delta: float, _dist: float) -> void:
 
 func _caught_her() -> void:
 	hits += 1
+	_gap = 0.6
 	pony_act(&"startle")
 	sound(&"sparkle")
 	burst(pony.global_position.lerp(player.global_position, 0.5) + Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.5), 12, 0.2)

@@ -80,3 +80,24 @@ func test_what_happens_while_you_are_away_is_not_your_doing() -> void:
 	her.global_position = Vector3.ZERO
 	g.fail()
 	assert_eq(g.misses, 1, "not told off for it")
+
+
+## A step late for a letter is not a letter lost; three steps are.
+func test_a_letter_hangs_over_the_grass_a_moment() -> void:
+	for late: float in [0.15, 0.6]:
+		var g: Node3D = autofree(DerpyScript.new())
+		var you := CharacterBody3D.new()
+		add_child_autofree(you)
+		add_child_autofree(g)
+		g.player = you
+		g.pony = you
+		g.phase = &"play"
+		g.need = 99
+		g.box_n = you
+		g._throw(Vector3(6, 0, 0), true, 1.0)
+		for i in 120:
+			if i * DT > 1.0 + late:
+				you.global_position = Vector3(6, 0, 0)
+			g._fall(DT, you)
+		assert_eq(g.caught, 1 if late < 0.3 else 0, "%s s late" % late)
+		assert_eq(g.misses, 0 if late < 0.3 else 1)

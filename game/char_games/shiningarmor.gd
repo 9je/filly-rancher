@@ -224,9 +224,17 @@ func _next() -> void:
 	pony_face(home + _way(ang))
 	_close = tier > 0 and volley % 3 == 2
 	next_t = 0.95 if _close else flight * 0.75 + 0.5
+	if _after_close:
+		# (As long after the first as it takes to run round to it, and to have seen it. 2026-12-25: 0.95 s was that run and
+		# no more, so late for the one was late for both.)
+		bolts[-1].t = float(bolts[-1].t) - (absf(angle_difference(ang, _first_ang)) * (HIS_RING + 0.7) / 5.2 + by_tier(1.2, 1.0, 0.65) - 0.95)
+	_after_close = _close
+	_first_ang = ang
 
 
 var _close := false
+var _after_close := false
+var _first_ang := 0.0
 
 
 func _show_stars() -> void:
@@ -240,6 +248,10 @@ func reset_round() -> void:
 	# A breath, to see the next one come.
 	next_t = maxf(next_t, 1.0)
 	_close = false
+	_after_close = false
+	# And whatever else is on its way he holds off for that breath: one late step was two through.
+	for b: Dictionary in bolts:
+		b["t"] = minf(float(b["t"]), flight * 0.2)
 	_show_stars()
 
 

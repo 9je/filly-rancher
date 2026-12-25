@@ -256,6 +256,25 @@ func test_thrown_is_never_hung() -> void:
 	assert_eq(you.carried, Vector3.INF)
 
 
+## 2026-12-25: the sign of it was wrong, and leaning away from the fall threw you off the quicker.
+func test_you_lean_the_other_way() -> void:
+	var g := await _on_its_back()
+	for tips: float in [1.0, -1.0]:
+		var got: Array[float] = []
+		var lit := false
+		for lean_to: float in [1.0, -1.0]:
+			g.lean = 0.4 * tips
+			g._lean_v = 0.0
+			for i in 12:
+				var left := Vector3(cos(g._yaw), 0, -sin(g._yaw))
+				you.velocity = left * 5.2 * lean_to * tips
+				_tick()
+				lit = lit or g._this_way.visible
+			got.append(absf(g.lean))
+		assert_lt(got[1], got[0] - 0.05, "tipping %s: away from it rights you" % tips)
+		assert_true(lit, "and there is a light to say so")
+
+
 ## A grove on every side: it goes round in the clearing, never into a trunk, and nor do its prints.
 func test_it_keeps_to_the_clearing() -> void:
 	var trees: Array[Vector3] = []

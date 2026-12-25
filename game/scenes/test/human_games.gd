@@ -83,6 +83,10 @@ func _run() -> void:
 	quit(0)
 
 
+func tier_of() -> int:
+	return int(args.get("tier", "1"))
+
+
 func _data(id: StringName) -> PonyData:
 	return load("res://data/ponies/%s.tres" % (&"pinkiepie" if id == &"pinkamena" else id))
 
@@ -175,6 +179,7 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 			# (Put away while she waved, and set out again.)
 			g = enc.get("_games")[pony.get_instance_id()]
 			h.game = g
+			g.missed.connect(h._on_missed)
 		if not is_instance_valid(g) or not is_instance_valid(pony):
 			why = "the game was put away (she is %s, %s)" % ["here" if is_instance_valid(pony) else "gone", pony.global_position.distance_to(player.global_position) if is_instance_valid(pony) else -1.0]
 			break
@@ -228,10 +233,10 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	h.let_go()
 	var o := h.log
 	var row := {"id": id, "spot": spot, "skill": skill, "at": "%.0f,%.0f" % [at.x, at.z], "won": snappedf(o.won, 0.1), "clear": snappedf(o.clear, 0.1),
-		"walk": snappedf(o.walk, 0.1), "show_seen": snappedf(o.shows, 0.01), "misses": h._misses, "fails": o.fails,
+		"walk": snappedf(o.walk, 0.1), "show_seen": snappedf(o.shows, 0.01), "tier": tier_of(), "misses": h._misses, "whys": o.why, "fails": o.fails,
 		"hidden": snappedf(o.hidden, 0.1), "off": snappedf(o.off, 0.1), "stuck": o.stuck, "stuck_s": snappedf(o.stuck_s, 0.1), "on": o.on,
 		"idle": snappedf(o.idle, 0.1), "by": o.by, "menus": o.get("menus", []),
-		"show": g.show_seconds if is_instance_valid(g) else -1.0, "dead": snappedf(o.dead, 0.1), "warn": o.warn, "lens_in": snappedf(o.lens_in, 0.1),
+		"show": g.show_seconds if is_instance_valid(g) else -1.0, "dead": snappedf(o.dead, 0.1), "watch": snappedf(o.watch, 0.1), "warn": o.warn, "lens_in": snappedf(o.lens_in, 0.1),
 		"lens_by": o.lens_by}
 	if args.has("leave"):
 		row["left_far"] = snappedf(float(o.get("left_far", -1.0)), 0.1)

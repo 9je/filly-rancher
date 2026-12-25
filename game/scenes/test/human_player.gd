@@ -119,11 +119,13 @@ func start(skill: StringName, who: StringName, g: Node3D, seed_at: int) -> void:
 	k = SKILLS[skill]
 	id = who
 	game = g
+	if g is CharGame:
+		g.missed.connect(_on_missed)
 	rng.seed = seed_at
 	_next_away = rng.randf_range(0.5, 1.5) * float(k.lapse)
 	_side = 1.0 if rng.randf() < 0.5 else -1.0
 	log = {"clear": -1.0, "won": -1.0, "hidden": 0.0, "off": 0.0, "stuck": 0, "stuck_s": 0.0, "on": {}, "idle": 0.0,
-		"by": {}, "fails": [], "shows": 0.0, "walk": 0.0, "dead": 0.0, "warn": [], "lens_in": 0.0, "lens_by": {}, "pinned": 0.0}
+		"by": {}, "why": {}, "fails": [], "shows": 0.0, "walk": 0.0, "dead": 0.0, "watch": 0.0, "warn": [], "lens_in": 0.0, "lens_by": {}, "pinned": 0.0}
 
 
 ## GOES OFF HALF WAY (its phone, a pretty rock) at `leave_at` s of play for `leave_for` s, `LEAVE_FAR` m off, and comes back.
@@ -260,12 +262,12 @@ func _play(dt: float) -> void:
 	_tally(play)
 	if game.misses > _misses:
 		_misses = game.misses
-		var why := "chose wrong" if _wrong_t > 0.0 else ("not clear yet" if not _learnt else ("looked away" if _away_t > 0.0 else \
-			("could not see it" if not _saw or not _on else ("stuck" if _push_t > 0.25 or _side_t > 0.0 else "too slow"))))
 		# How long there was to see what was wanted before it was too late for it.
 		# (What it wants after the miss is new in the same tick: the one before is meant.)
 		var warn := now - (_told_at if now - _told_at > 0.05 else _told_was)
-		log.fails.append("%.0fs %s (%.2f s of warning)" % [play, why, warn])
+		var why := _cause(warn)
+		log.why[why] = int(log.why.get(why, 0)) + 1
+		log.fails.append("%.0fs %s at %s (%.2f s of warning, %.1f m, turned %d, unseen %.1f)" % [play, why, _called, warn, _told_far, _told_turn, _unseen])
 		if _wrong_t <= 0.0 and _learnt:
 			log.warn.append(snappedf(warn, 0.01))
 		_wrong_t = 0.0
@@ -279,8 +281,20 @@ func _play(dt: float) -> void:
 	if ask != _asked or (ask_to == Vector3.INF) != (_asked_to == Vector3.INF) or ask_to != Vector3.INF and CharGame.flat(ask_to, _asked_to) > 2.0:
 		_told_was = _told_at
 		_told_at = now
+		_unseen_was = _unseen
+		_unseen = 0.0
+		_told_far = CharGame.flat(ask_to, player.global_position) if ask_to != Vector3.INF else 0.0
+		_told_turn = 0.0
+		if _told_far > 1.0:
+			var d := _flat(ask_to - rig.global_position)
+			_told_turn = absf(rad_to_deg(angle_difference(rig.global_rotation.y, atan2(-d.x, -d.z))))
 	_asked = ask
 	_asked_to = ask_to
+	# (Told afresh: what it saw of the last telling is no use.)
+	if b.has("tell") and not _telling:
+		_tell_t = 0.0
+		_tell_seen = 0.0
+	_telling = b.has("tell")
 	_past.append([now, b])
 	var late: Dictionary = b
 	while _past.size() > 1 and now - float(_past[0][0]) > float(k.react):
@@ -311,8 +325,9 @@ func _play(dt: float) -> void:
 		to = to.lerp(to_now, float(k.lead))
 	# A new thing to go to.
 	if to != Vector3.INF and (_was_to == Vector3.INF or to.distance_to(_was_to) > 2.0):
-		if id in CHOOSE and _wrong_t <= 0.0 and now > _sure and _learnt and rng.randf() < float(k.wrong) and to.distance_to(player.global_position) > 1.0:
-			_wrong_t = 3.0
+		if id in CHOOSE and _wrong_t <= 0.0 and now > _sure and _learnt and rng.randf() < float(k.wrong) * _unsure() and to.distance_to(player.global_position) > 1.0:
+			# (Which bush is an idea it has to get over; which way to lean, it feels at once.)
+			_wrong_t = 0.6 if game.riding else 3.0
 			_sure = now + 9.0
 		_last_seen = minf(_last_seen, now - 0.3)
 		_arrived = false
@@ -338,6 +353,8 @@ func _play(dt: float) -> void:
 		_on = true
 		_saw = true
 		_last_seen = now
+	if not _on or not _saw:
+		_unseen += dt
 	if not _on:
 		log.off += dt
 	elif not _saw:
@@ -371,6 +388,52 @@ func _play(dt: float) -> void:
 	else:
 		_look_yaw = NAN
 	_presses(b, late, to, dt)
+
+
+## WHY IT WENT WRONG, by what there was to go by from the moment it was wanted: it took the wrong one, had not
+## understood yet, was looking elsewhere, could not have been there in time (by its own reaction, the turn of its head
+## and a straight run), could have but did not see it, was held up by something, or it is its own clumsiness.
+func _cause(warn: float) -> String:
+	if _wrong_t > 0.0:
+		return "chose wrong"
+	if not _learnt:
+		return "not clear yet"
+	if _away_t > 0.0:
+		return "looked away"
+	var least := float(k.react) + maxf(0.0, deg_to_rad(_told_turn) - 0.6) / float(k.turn) + maxf(0.0, _told_far - 1.0) / 5.2
+	if warn < least:
+		return "no time"
+	if _unseen > 0.4 * warn or not _saw or not _on:
+		return "behind you" if _told_turn > 75.0 else "could not see it"
+	return "stuck" if _push_t > 0.25 or _side_t > 0.0 else "clumsy"
+
+
+## Which line of her game said so.
+func _on_missed() -> void:
+	_called = "?"
+	for bt in Engine.capture_script_backtraces(false):
+		for i in bt.get_frame_count():
+			var f := bt.get_frame_file(i).get_file()
+			if bt.get_frame_file(i).contains("char_games/") and f != "char_game.gd":
+				_called = "%s:%d" % [bt.get_frame_function(i), bt.get_frame_line(i)]
+				return
+
+
+var _called := ""
+var _told_far := 0.0
+var _told_turn := 0.0
+var _unseen := 0.0
+var _unseen_was := 0.0
+
+
+## Out of what it was shown (which hat, which reeds): half as often wrong if it saw all of it, twice if it saw nothing.
+func _unsure() -> float:
+	return 1.0 if _tell_t < 0.1 else lerpf(2.0, 0.5, _tell_seen / _tell_t)
+
+
+var _telling := false
+var _tell_t := 0.0
+var _tell_seen := 0.0
 
 
 func _presses(b: Dictionary, late: Dictionary, to: Vector3, dt: float) -> void:
@@ -430,10 +493,17 @@ func _tally(play: float) -> void:
 			log.clear = play
 
 
-## How long at a time there is nothing for you to do.
+## How long at a time there is nothing for you to do. Holding still because she looks is something to do ("still");
+## so is a thing you must keep your eye on ("watch"), but that is counted by itself.
 func _quiet(b: Dictionary, dt: float) -> void:
 	var to: Vector3 = b.get("to", Vector3.INF)
-	var busy := to != Vector3.INF and CharGame.flat(to, player.global_position) > 0.5 or bool(b.get("act", false)) or bool(b.get("jump", false)) \
+	if b.has("tell"):
+		_tell_t += dt
+		if sees(b.tell):
+			_tell_seen += dt
+	if bool(b.get("watch", false)):
+		log.watch += dt
+	var busy := bool(b.get("still", false)) or bool(b.get("watch", false)) or to != Vector3.INF and CharGame.flat(to, player.global_position) > 0.5 or bool(b.get("act", false)) or bool(b.get("jump", false)) \
 		or b.has("look") and id == &"twilight"
 	_idle = 0.0 if busy else _idle + dt
 	log.idle = maxf(log.idle, _idle)

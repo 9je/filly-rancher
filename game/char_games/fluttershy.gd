@@ -74,7 +74,7 @@ func begin() -> void:
 
 
 func arena_size() -> float:
-	return 8.5
+	return 7.6
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -101,7 +101,7 @@ func _setup() -> void:
 	var side := dir.cross(Vector3.UP)
 	# Hers first, for the show, then your three: left, right, and round the back of her
 	# (none at your feet: it was yours before you knew what for).
-	for w: Vector3 in [home + side * 3.4 + dir * 1.4, c + side * 7.6 + dir * 1.0, c - side * 7.6 + dir * 1.5, c - dir * 7.4 - side * 3.4]:
+	for w: Vector3 in [home + side * 3.4 + dir * 1.4, c + side * 7.3 + dir * 1.0, c - side * 7.3 + dir * 1.5, c - dir * 7.0 - side * 3.3]:
 		_bunny(open_spot(w, 0.8, 4.0, _places(), 2.5))
 	for i in NEED:
 		var h := glow_sprite(&"heart", home + Vector3(0, 2.6, 0), 0.42, NO_HEART)
@@ -289,6 +289,7 @@ func _look_up(b: Dictionary) -> void:
 	b.t = 0.0
 	b.len = rng.randf_range(1.5, 1.9) / kind
 	b.looks += 1
+	b.hushed = false
 	_pushing = 0.0
 	_light(b, ALERT, 1.45)
 	scene_cue(&"pop_up", -7.0, 1.6)
@@ -315,6 +316,44 @@ func _climb_on(b: Dictionary, who: Node3D, seat: int) -> void:
 
 
 # --- the count ----------------------------------------------------------------------------
+
+## A SOFT WORD (E) TO ONE THAT IS LOOKING AT YOU, stood still: its ears come down that much sooner. (Standing still was a
+## third of the game, and nothing to do in it, 2026-12-25.) Never while you move.
+const HUSHED := 0.7
+
+
+func _to_hush() -> Dictionary:
+	var b := _nearest()
+	if phase != &"play" or safe >= NEED or b.is_empty() or b.st != &"up" or bool(b.get("hushed", false)) or player_speed() > 0.7 \
+			or b.t < 0.15 or float(b.len) - b.t < HUSHED or flat(player.global_position, (b.node as Node3D).global_position) > NOTICE + 1.0:
+		return {}
+	return b
+
+
+func can_act() -> bool:
+	return not _to_hush().is_empty()
+
+
+func act() -> void:
+	var b := _to_hush()
+	if b.is_empty():
+		return
+	if player.has_method("play_once"):
+		player.call("play_once", &"nod")
+	_hush(b, player)
+
+
+func _hush(b: Dictionary, who: Node3D) -> void:
+	b.hushed = true
+	b.len = b.t + HUSHED
+	sound(&"sparkle", who.global_position)
+	var from := who.global_position + Vector3(0, 1.5, 0) + way_of(who) * 0.5
+	var h := glow_sprite(&"heart", from, 0.3, HEART)
+	var tw := h.create_tween()
+	tw.tween_property(h, "global_position", (b.node as Node3D).global_position + Vector3(0, 0.9, 0), 0.4).set_ease(Tween.EASE_OUT)
+	tw.tween_property(h, "scale", Vector3.ZERO, 0.15)
+	tw.tween_callback(h.queue_free)
+
 
 ## Three hearts over her, side on to you, wherever she goes.
 func _wear_hearts(_delta: float) -> void:
@@ -357,7 +396,10 @@ func demo(_d: float, st: float) -> void:
 		b.len = 1.5
 		pony_to(pony.global_position, 1.0)
 		show_mood(&"oh", 1.5)
-	elif _demo == 3 and st >= 3.6:
+	elif _demo == 3 and st >= 2.8 and not bool(b.get("hushed", false)):
+		# (She has a word with it.)
+		_hush(b, pony)
+	elif _demo == 3 and st >= 3.4:
 		_demo = 4
 		_back_to_grass(b, 4.0)
 		show_mood(&"happy", 2.4)
@@ -430,7 +472,9 @@ func step(delta: float, dist: float) -> void:
 			&"nibble", &"wary":
 				# (Near enough and going gently, or stopped: it comes the rest of the way itself.)
 				# (Come at the run right up to one that has just heard you, and it is off.)
-				if b.st == &"wary" and speed > SOFT and d < rush and b.t > 0.2 and _toward(b):
+				# (One that has seen you run is off from under you whenever you come at it like that, till it has had its look
+				# at you: there was time to run them down between two looks.)
+				if speed > SOFT and d < rush and _toward(b) and (b.st == &"wary" and b.t > 0.2 or bool(b.get("jumpy", false)) and b.t > 0.1):
 					_bolt(b)
 					return
 				if d <= REACH or (d <= COMES and speed < SOFT):
@@ -438,12 +482,14 @@ func step(delta: float, dist: float) -> void:
 				elif b.st == &"wary":
 					if b.t >= float(b.len):
 						_look_up(b)
-				elif b == near and (d < NOTICE and b.t >= float(b.len) or b.looks > 0 and d < AGAIN and b.looks % 2 == 1 and b.t > 0.35):
+				elif b == near and (d < NOTICE and b.t >= float(b.len) or b.looks > 0 and d < AGAIN and b.looks % 2 == 1 and b.t > 0.35 \
+						or bool(b.get("jumpy", false)) and speed > SOFT and d < AGAIN and _toward(b) and b.t > 0.3):
 					_hear(b, player.global_position)
 			&"up":
 				_pushing = _pushing + delta if speed > SOFT and d < NOTICE + 1.5 and _toward(b) else maxf(0.0, _pushing - delta)
 				if b.t >= float(b.len):
 					# (Stood still for it: it has made up its mind about you, and stays calm a little longer.)
+					b.jumpy = false
 					_back_to_grass(b, 1.4 if b.looks < 2 else 2.2)
 				elif _pushing > grace:
 					_bolt(b)
@@ -502,10 +548,23 @@ func _hop_off(b: Dictionary, how_far: float) -> void:
 	var away := (n.global_position - player.global_position) * Vector3(1, 0, 1)
 	away = away.normalized() if away.length() > 0.1 else dir
 	# A hop or two off, never up against the meadow's edge.
-	var to := n.global_position + away.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)) * how_far
-	if flat(to, _arena_c) > 8.0:
-		to = _arena_c + ((to - _arena_c) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.5) * 7.0
+	var slant := rng.randf_range(-0.6, 0.6)
+	var to := n.global_position
+	var best := -1.0
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		var p := n.global_position + away.rotated(Vector3.UP, slant + turn) * how_far
+		var in_it := flat(p, _arena_c) <= 7.8
+		if not in_it:
+			p = _arena_c + ((p - _arena_c) * Vector3(1, 0, 1)).normalized() * 7.0
+		# (And not back past you: turned round at the edge, it hopped into the arms of whoever had frightened it.)
+		var far := flat(p, player.global_position)
+		if far > best + 0.3:
+			best = far
+			to = p
+		if in_it:
+			break
 	b.looks = 1
+	b.jumpy = true
 	b.st = &"bolt"
 	b.t = 0.0
 	b.from = n.global_position
@@ -553,7 +612,7 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	var at: Vector3 = (b.node as Node3D).global_position
 	if want_win and b.st in [&"up", &"wary"] and flat(at, player.global_position) < NOTICE + 1.0:
-		return {"look": at + Vector3(0, 0.6, 0)}
+		return {"look": at + Vector3(0, 0.6, 0), "still": true, "act": can_act()}
 	if want_win:
 		return {"to": at}
 	# Wrong: keeps right on, round and round it.

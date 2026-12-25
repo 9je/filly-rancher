@@ -27,6 +27,9 @@ var cur := -1
 var pull_t := 0.0
 var sweet_from := 1.1
 var sweet_len := 0.55
+## The press that took hold of it, twice: not yet a pull. (2026-12-25: a quick second E tore the leaves off.)
+const HOLD := 0.45
+var closing: Decal
 var got := 0
 var cool := 0.0
 var _shown := 0
@@ -95,12 +98,15 @@ func _setup() -> void:
 		pulled.append(false)
 	basket = open_spot(mid + across * 3.9, 0.6)
 	basket_node = model(&"basket", basket, 1.1, toward)
+	sweet_len = by_tier(0.75, 0.65, 0.5)
 	slack_len = by_tier(1.25, 1.1, 0.95)
 	yank_len = by_tier(0.95, 1.1, 1.25)
 	grace = by_tier(0.45, 0.36, 0.3)
 	_find_big(mid)
 	ring = marker(spots[0], GOLD)
 	ring.visible = false
+	closing = ground_cue(spots[0], GOLD, 1.0, 0.9)
+	closing.visible = false
 	pony_to(spots[0] - toward * 0.7, 3.5)
 
 
@@ -152,7 +158,7 @@ func can_act() -> bool:
 	if big != &"":
 		return big == &"free" and flat(player.global_position, big_at) < NEAR + 1.0
 	if cur >= 0:
-		return true
+		return pull_t > HOLD
 	return _near() >= 0
 
 
@@ -210,7 +216,7 @@ func bot(want_win: bool) -> Dictionary:
 		if big == &"tug":
 			# Back while they rest; planted while they pull (the wrong one never lets up).
 			var pull := not yank and not ears and turn_t > 0.12 if want_win else true
-			return {"to": player.global_position + big_way * 3.0 if pull else Vector3.INF, "eyes": big_at}
+			return {"to": player.global_position + big_way * 3.0 if pull else Vector3.INF, "eyes": big_at, "still": not pull}
 		var by := big_at + big_way * NEAR
 		return {"to": by if flat(player.global_position, by) > 0.4 else Vector3.INF, "act": big == &"free" and can_act(), "eyes": big_at}
 	var i := cur
@@ -557,6 +563,11 @@ func _tug(delta: float) -> void:
 	c.global_position = spots[cur] + Vector3(sin(pull_t * 40.0) * 0.03, rise, 0)
 	var gold := _sweet()
 	ring.visible = gold
+	# A ring that closes on it: when it is in, that is the moment. You see it coming.
+	closing.visible = not gold and pull_t < sweet_from
+	closing.global_position = spots[cur]
+	var wide := lerpf(2.1, 0.95, clampf(pull_t / sweet_from, 0.0, 1.0))
+	closing.scale = Vector3(wide, 1.0, wide)
 	tint(c, GOLD if gold else ORANGE, 0.7 if gold else 0.0)
 	if gold and pull_t - delta < sweet_from:
 		sound(&"sparkle", spots[cur])
@@ -567,6 +578,7 @@ func _pop() -> void:
 	cur = -1
 	cool = 0.5
 	ring.visible = false
+	closing.visible = false
 	pulled[i] = true
 	got += 1 if phase == &"play" else 0
 	var c := carrots[i]
@@ -583,6 +595,7 @@ func _settle(i: int) -> void:
 	carrots[i].global_position = spots[i]
 	tint(carrots[i], ORANGE)
 	ring.visible = false
+	closing.visible = false
 
 
 ## Too late: it slides back into the soil.

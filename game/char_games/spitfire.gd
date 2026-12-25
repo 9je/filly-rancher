@@ -158,7 +158,8 @@ func step(delta: float, _dist: float) -> void:
 	ring.global_position = on_ground(player.global_position)
 	match st:
 		&"ready", &"well":
-			if st_t < 0.45:
+			# (A breath to begin with, and less of one as you get into it: it was half of the drill.)
+			if st_t < maxf(0.45 - 0.03 * drill, 0.24):
 				return
 			if st == &"well" or order == &"":
 				var what := ORDERS[drill % ORDERS.size()]
@@ -227,4 +228,6 @@ func bot(want_win: bool) -> Dictionary:
 			return {"to": yours[at_i]}
 		&"jump":
 			return {"jump": st_t > 0.2}
+		&"halt":
+			return {"still": true}
 	return {}

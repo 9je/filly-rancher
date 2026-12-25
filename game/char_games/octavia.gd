@@ -638,8 +638,35 @@ func _teach(delta: float) -> void:
 				c.look_at(c.global_position + go, Vector3.UP)
 		_voice(1.0 if bt > 0.0 else 0.0, delta)
 		_sway(sin(bt * 2.6) if bt > 0.0 else 0.0)
+		_join(delta, bt)
 		return
-	# Your turn.
+	_your_turn()
+
+
+## You are in the light with the hen: the stroke is yours from where it is. (Whoever had seen it already stood and waited
+## for five seconds till she was through, 2026-12-25.)
+const JOINED := 0.5
+var _joined := 0.0
+
+
+func _join(delta: float, bt: float) -> bool:
+	var inside := bt > 0.0 and good == 0 and phrase_i == 0 and light.visible and flat(player.global_position, light.global_position) <= pool
+	_joined = _joined + delta if inside else 0.0
+	if _joined < JOINED:
+		return false
+	_joined = 0.0
+	_your_turn()
+	playing = true
+	_pulled = 0.0
+	_since = COUNT_IN + EASE_IN
+	bar_t = bt
+	out_t = 0.0
+	sound(&"sparkle", light.global_position)
+	return true
+
+
+func _your_turn() -> void:
+	var c: Node3D = row[3]["node"]
 	st = &"play"
 	var tw := c.create_tween()
 	tw.tween_property(c, "global_position", (row[3]["seat"] as Vector3), 0.6)
@@ -700,6 +727,12 @@ func step(delta: float, _dist: float) -> void:
 		# (She holds the last note.)
 		rest -= delta
 		_voice(0.35, delta, 1.2)
+		if rest < 1.3:
+			# (The light is where the next one begins: be in it, and it begins.)
+			_show_light(phrase_i, 0.0)
+			_bow_with(player.global_position)
+			if flat(player.global_position, light.global_position) <= pool:
+				rest = 0.0
 		return
 	var inside := flat(player.global_position, light.global_position) <= pool
 	if not playing:
@@ -967,6 +1000,10 @@ func bot(want_win: bool) -> Dictionary:
 	if st == &"bring":
 		return {"to": home + dir * 2.4}
 	var eyes := home + Vector3(0, 1.0, 0)
+	if st == &"teach" and good == 0 and phrase_i == 0:
+		# (Along with the hen.)
+		var bt := teach_t - TEACH_AT
+		return {"to": _spot(0, bt + 0.12), "eyes": eyes} if want_win and teach_t > 0.9 else {"to": Vector3.INF, "eyes": eyes}
 	if not want_win and playing:
 		return {"to": home + dir * 4.4 - right * 3.0, "eyes": eyes}
-	return {"to": _spot(phrase_i, bar_t + 0.12 if playing else bar_t), "eyes": eyes}
+	return {"to": _spot(phrase_i, bar_t + 0.12 if playing else bar_t), "eyes": eyes, "watch": playing}

@@ -27,6 +27,9 @@ var shown: Node3D
 var answer: StringName = &"apple"
 var asked: Array[StringName] = []
 var right := 0
+## Stools that were no: out of it till the next question (2026-12-25: the button was there again at once, and somebody
+## still working out what it was for gave the one wrong answer three times over).
+var out: Array[int] = []
 var stars := 0
 var cool := 0.0
 var her_spot := Vector3.ZERO
@@ -173,6 +176,11 @@ func act() -> void:
 		tw.tween_property(it, "position:x", it.position.x - 0.15, 0.05)
 	tw.tween_property(it, "position:x", it.position.x, 0.05)
 	pony_act(&"shake")
+	if lids.size() != 3:
+		# (Under the presents you are to say it again, all three of them.)
+		out.append(i)
+		pad_rings[i].visible = false
+		tw.tween_property(it, "scale", it.scale * 0.55, 0.25)
 	fail()
 
 
@@ -198,6 +206,10 @@ func bot(want_win: bool) -> Dictionary:
 		return {}
 	if phase != &"play":
 		return {"to": player.global_position}
+	if lids.size() == 3 and mixes > 0:
+		return {"to": pads[right] + toward * 0.6 if want_win else Vector3.INF, "watch": true, "tell": lids[right].global_position}
+	if peek > 0.0:
+		return {"to": pads[right] + toward * 0.6 if want_win else Vector3.INF, "watch": true, "tell": pads[right] + Vector3(0, 1.0, 0)}
 	var i := right if want_win else (right + 1) % 3
 	var at := pads[i] + toward * 0.3
 	var there := flat(player.global_position, at) < 0.3
@@ -209,7 +221,7 @@ func bot(want_win: bool) -> Dictionary:
 
 func _on_pad() -> int:
 	for i in 3:
-		if flat(player.global_position, pads[i]) < 0.85:
+		if flat(player.global_position, pads[i]) < 0.85 and not out.has(i):
 			return i
 	return -1
 
@@ -229,8 +241,11 @@ func _pick_new() -> StringName:
 
 ## Put `kind` up on the board and lay out three pads, one of them the match.
 func _ask(kind: StringName) -> void:
-	# (The press that was still for the last one is not an answer to this.)
-	cool = 0.55
+	# (The press that was still for the last one is not an answer to this; nor is one before you have seen the first.)
+	cool = 0.55 if question != 0 else 1.3
+	out.clear()
+	for i in pad_rings.size():
+		pad_rings[i].visible = true
 	answer = kind
 	asked.append(kind)
 	if shown != null:
