@@ -1967,6 +1967,10 @@ func _look_on(usec: int) -> bool:
 				# She walks there in a straight line, and so do you: not round a house (reel
 				# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
 				_look_n = -8 if flat(_look_from, _look_c) > 0.5 and not open_line(_look_from, _look_c) else 0
+				# 24 points are not the ground between them, and a bush stands between two of them: every metre the
+				# map says is missing counts too (2026-12-24: Scootaloo had 7.8 m where she stood and went to lay her
+				# ramp where there were 4.6; Rarity walked 16 m to a tighter place).
+				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:

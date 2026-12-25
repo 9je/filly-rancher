@@ -209,7 +209,10 @@ func step(delta: float, _dist: float) -> void:
 	if _against > 4.0:
 		_against = 0.0
 		say("Other way! WITH the wind!")
-		fail()
+		# (The first time you are told, and that is all: nobody can know it. After that it is a miss.)
+		if _told:
+			fail()
+		_told = true
 	# A click at each eighth, rising: you hear it winding up.
 	if int(power * 8.0) > _tick:
 		_tick = int(power * 8.0)
@@ -244,6 +247,7 @@ func _roll(delta: float) -> void:
 
 
 var _hit_at := Vector3.ZERO
+var _told := false
 
 
 ## Not back to the start: some of its wind goes, and you are on your hooves again.

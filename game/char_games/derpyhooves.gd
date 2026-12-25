@@ -10,7 +10,8 @@ extends "res://char_games/char_game.gd"
 const NEED := 5
 const HIGH := 11.0
 const CATCH := 1.35
-const FLAT_R := 1.05
+## (As wide as what comes down, and you: it was a hoof wider than either.)
+const FLAT_R := 0.85
 const GOLD := Color(1.0, 0.82, 0.25)
 const HEAVY: Array[StringName] = [&"flower_tub", &"barrel", &"present", &"crate"]
 
@@ -71,7 +72,8 @@ func _throw(land: Vector3, letter: bool, secs: float) -> void:
 func _fall(delta: float, under: Node3D) -> void:
 	for i in range(drops.size() - 1, -1, -1):
 		var d := drops[i]
-		d.t += delta
+		# (Seeing stars, you can not go for a letter: they flutter up there till you can. One knock was two misses, or three.)
+		d.t += delta * (0.25 if d.letter and stun > 0.0 else 1.0)
 		var u := clampf(d.t / d.fall, 0.0, 1.0)
 		var n: Node3D = d.node
 		var land: Vector3 = d.land
@@ -209,7 +211,7 @@ func step(delta: float, _dist: float) -> void:
 		next_t = 1.1
 		wave += 1
 		var at := _spot(player.global_position, 3.4, 5.6)
-		var secs := fall * (1.3 if eased else 1.0)
+		var secs := fall * (1.3 if eased else 1.0) + 0.7 * turn_secs(at)
 		# Two in the air can both be had: the second is down a short run from the first, and that much after it
 		# (2026-12-24: they came down at once on opposite sides, and one of them was lost whatever you did).
 		for d: Dictionary in drops:

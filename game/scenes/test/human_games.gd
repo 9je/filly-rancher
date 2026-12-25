@@ -17,6 +17,7 @@ var hunt: Node
 var enc: Node
 var player: CharacterBody3D
 var rig: Node3D
+var _shot := 0
 
 
 func _initialize() -> void:
@@ -206,12 +207,17 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		if g.won:
 			h._tally(g.play_t)
 			break
-		if args.has("shots") and g.phase != &"show" and g.play_t >= shot_at:
+		if (args.has("shots") or args.has("frames")) and g.phase != &"show" and g.play_t >= shot_at:
 			shot_at = g.play_t + float(args.get("every", "2"))
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
 			img.resize(640, 360)
-			img.save_jpg("%s/%s_%03d.jpg" % [args.shots, id, int(g.play_t * 10.0)], 0.88)
+			if args.has("frames"):
+				# (scratchpad/look.sh wants them numbered.)
+				img.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
+				_shot += 1
+			else:
+				img.save_jpg("%s/%s_%03d.jpg" % [args.shots, id, int(g.play_t * 10.0)], 0.88)
 		if args.has("trace") and t > tr:
 			tr += 0.5
 			var b: Dictionary = g.bot(true)

@@ -722,7 +722,8 @@ func step(delta: float, _dist: float) -> void:
 		_show_light(phrase_i, bar_t)
 		_bow_with(player.global_position)
 		return
-	bar_t += delta * tempo * _going()
+	# (Out of it, it drags a little for you: a step behind was behind for good, at the pace it kept.)
+	bar_t += delta * tempo * _going() * (1.0 if inside else 0.5)
 	_show_light(phrase_i, bar_t)
 	_bow_with(player.global_position)
 	out_t = 0.0 if inside else out_t + delta
