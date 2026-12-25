@@ -193,7 +193,8 @@ func _board(who: Object) -> void:
 		elif i > 0:
 			place.call("use")
 		await create_timer(0.25).timeout
-	print("PLACE_HITCH_FAIL no ride: offer '%s' at %s, scene=%s" % [place.call("offer", player.global_position), player.global_position, Cinematic.is_playing()])
+	print("PLACE_HITCH_FAIL no ride: offer '%s' at %s, scene=%s, busy %s, waiting %s, phase %s" % [place.call("offer", player.global_position), player.global_position, Cinematic.is_playing(),
+		tale.get("_busy"), tale.get("_wait"), (ranch.get("_world") as Object).call("phase")])
 
 
 ## Her horn: lit, a big spell, and the beam at a pony. And again.

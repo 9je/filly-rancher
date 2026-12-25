@@ -121,6 +121,14 @@ func _build() -> void:
 			mi.position = Vector3((i % 8 - 4) * 0.01, (i / 8 - 2) * 0.01, 0.0)
 			holder.add_child(mi)
 			i += 1
+	for pm in StdLooks.puffs():
+		_keep.append(pm)
+		var puff := GPUParticles3D.new()
+		puff.amount = 1
+		puff.process_material = pm
+		puff.draw_pass_1 = QuadMesh.new()
+		puff.scale = Vector3.ONE * 0.004
+		holder.add_child(puff)
 	# The games' modelled props: one with solid parts, one with glass (materials are shared).
 	for id: StringName in [&"apple", &"juice_jug"]:
 		var prop := GamePropsScript.make(id)

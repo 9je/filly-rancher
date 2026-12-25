@@ -40,5 +40,17 @@
 	{"billboard_keep_scale":true,"billboard_mode":3.0,"cull_mode":2.0,"shading_mode":0.0,"vertex_color_use_as_albedo":true},
 	{"blend_mode":1.0,"cull_mode":2.0,"disable_fog":true,"shading_mode":0.0,"transparency":1.0,"vertex_color_use_as_albedo":true},
 	{"shading_mode":0.0,"transparency":1.0},
-	{"cull_mode":2,"shading_mode":0,"vertex_color_use_as_albedo":true}
+	{"cull_mode":2.0,"shading_mode":0.0,"vertex_color_use_as_albedo":true},
+	{"emission_shape":3,"puff":true},
+	{"color_initial_ramp":"GradientTexture1D","puff":true,"scale_curve":"CurveTexture"},
+	{"color_ramp":"GradientTexture1D","emission_shape":1,"puff":true},
+	{"color_ramp":"GradientTexture1D","emission_shape":1,"puff":true,"scale_curve":"CurveTexture"},
+	{"color_ramp":"GradientTexture1D","puff":true},
+	{"emission_shape":1,"puff":true,"scale_curve":"CurveTexture"},
+	{"color_initial_ramp":"GradientTexture1D","puff":true},
+	{"emission_shape":3,"puff":true,"turbulence_enabled":true},
+	{"color_initial_ramp":"GradientTexture1D","emission_shape":3,"puff":true},
+	{"color_initial_ramp":"GradientTexture1D","emission_shape":1,"puff":true},
+	{"emission_shape":3,"puff":true,"scale_curve":"CurveTexture"},
+	{"emission_shape":6,"puff":true}
 ]

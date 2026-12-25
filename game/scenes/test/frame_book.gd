@@ -107,6 +107,9 @@ func _note_looks(path: String) -> void:
 	var all: Array = had if had is Array else []
 	var keys := {}
 	for l: Dictionary in all:
+		if l.has("puff"):
+			keys[JSON.stringify(l, "", true).replace(".0", "")] = true
+			continue
 		var m := StandardMaterial3D.new()
 		for k: String in l:
 			m.set(k, l[k] if l[k] is bool else int(l[k]))
@@ -139,6 +142,13 @@ func _note_looks(path: String) -> void:
 					if g.get_draw_pass_mesh(d) != null:
 						for i in g.get_draw_pass_mesh(d).get_surface_count():
 							mats.append(g.get_draw_pass_mesh(d).surface_get_material(i))
+			if g is GPUParticles3D and (g as GPUParticles3D).process_material is ParticleProcessMaterial:
+				var puff := Std.of_puff((g as GPUParticles3D).process_material)
+				var key := JSON.stringify(puff, "", true)
+				if not keys.has(key):
+					keys[key] = true
+					all.append(puff)
+					print("LOOK_NOTED %s <- %s" % [puff, str(tree.root.get_path_to(g)).right(60)])
 			for m: Material in mats:
 				if m is BaseMaterial3D and not keys.has(str(Std.of(m))):
 					keys[str(Std.of(m))] = true

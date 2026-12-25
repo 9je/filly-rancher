@@ -25,3 +25,12 @@ func test_the_plain_looks_book_can_be_read() -> void:
 	for m in all:
 		keys[str(Std.of(m))] = true
 	assert_eq(keys.size(), all.size(), "none twice, and each comes back as it was written")
+
+
+func test_the_puffs_too() -> void:
+	const Std := preload("res://systems/std_looks.gd")
+	var keys := {}
+	for m in Std.puffs():
+		keys[str(Std.of_puff(m))] = true
+	assert_gt(keys.size(), 10)
+	assert_eq(keys.size(), Std.puffs().size(), "none twice, and each comes back as it was written")

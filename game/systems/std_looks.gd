@@ -27,9 +27,44 @@ static func all() -> Array[StandardMaterial3D]:
 	var out: Array[StandardMaterial3D] = []
 	var list: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
 	for looks: Dictionary in (list if list is Array else []):
+		if looks.has("puff"):
+			continue
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(1, 1, 1, 0.5 if looks.has("transparency") else 1.0)
 		for k: String in looks:
 			m.set(k, looks[k] if looks[k] is bool else int(looks[k]))
+		out.append(m)
+	return out
+
+
+## The same for what moves sparks and smoke: a shader for each combination too, 170 to 210 ms for the first puff of a scene.
+const PUFF_SWITCHES: Array[StringName] = [&"emission_shape", &"particle_flag_align_y", &"particle_flag_rotate_y", &"particle_flag_disable_z",
+	&"particle_flag_damping_as_friction", &"turbulence_enabled", &"collision_mode", &"collision_use_scale", &"sub_emitter_mode", &"attractor_interaction_enabled"]
+
+
+static func of_puff(m: ParticleProcessMaterial) -> Dictionary:
+	var out := {"puff": true}
+	var plain := ParticleProcessMaterial.new()
+	for p in plain.get_property_list():
+		var k: String = p.name
+		if StringName(k) in PUFF_SWITCHES and m.get(k) != plain.get(k):
+			out[k] = m.get(k)
+		elif p.type == TYPE_OBJECT and String(p.hint_string).contains("Texture") and m.get(k) != null:
+			out[k] = (m.get(k) as Object).get_class()
+	return out
+
+
+static func puffs() -> Array[ParticleProcessMaterial]:
+	var out: Array[ParticleProcessMaterial] = []
+	var list: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+	for looks: Dictionary in (list if list is Array else []):
+		if not looks.has("puff"):
+			continue
+		var m := ParticleProcessMaterial.new()
+		for k: String in looks:
+			if looks[k] is String:
+				m.set(k, ClassDB.instantiate(looks[k]))
+			elif k != "puff":
+				m.set(k, looks[k] if looks[k] is bool else int(looks[k]))
 		out.append(m)
 	return out
