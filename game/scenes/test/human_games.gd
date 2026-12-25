@@ -127,6 +127,8 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	sp.set("gone_ids", Callable())
 	await process_frame
 	await process_frame
+	# (Her hour has just come round, 2026-12-25: she stood in the line of those about to walk in, and so was "here" already.)
+	(sp.get("_arrivals") as Array).clear()
 	var pony: CharacterBody3D = sp.call("spawn_guest", _data(id), {}, at + Vector3(0, 0.05, 0))
 	if pony == null:
 		print("HUMAN_FAIL no pony ", id)

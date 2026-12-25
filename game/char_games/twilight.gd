@@ -27,6 +27,8 @@ const COMET := 3
 ## How long you must follow it, and how long it takes to cross.
 const FOLLOW := 1.3
 const CROSS := 3.6
+var _cross := CROSS
+const LOOK_ROUND := 2.2
 
 var comet: Sprite3D
 var comet_t := 0.0
@@ -416,12 +418,13 @@ func step(delta: float, _dist: float) -> void:
 		for k in range(next + 1, stars.size()):
 			if (stars[k] as Node3D).visible and _aimed((stars[k] as Node3D).global_position, aim_deg - 1.5):
 				off = true
-		wrong = wrong + delta if off else 0.0
+		# (Your eyes come down from her show on one of the later stars: time to find the first before it counts.)
+		wrong = (wrong + delta if off else minf(wrong, 0.0)) if play_t > LOOK_ROUND else 0.0
 	if hold >= hold_need:
 		hold = 0.0
 		_catch()
 	elif wrong >= 0.8:
-		wrong = 0.0
+		wrong = -1.2
 		if misses < 2:
 			say("Hmm, not that one.")
 		fail()
@@ -467,7 +470,7 @@ func _shooting(delta: float) -> void:
 	if not comet.visible:
 		comet.visible = true
 		scene_cue(&"whoosh_by", -8.0, 1.4)
-	var k := clampf(comet_t / CROSS, 0.0, 1.0)
+	var k := clampf(comet_t / _cross, 0.0, 1.0)
 	var at := _comet_at(smoothstep(0.0, 1.0, k))
 	var was := comet.global_position
 	comet.global_position = at
@@ -488,7 +491,10 @@ func _shooting(delta: float) -> void:
 		# You lost it: here it comes again.
 		comet.visible = false
 		comet_t = -1.0
-		followed = 0.0
+		# (Half of what you had of it stays, and it comes over a little slower: five in a row went by a slow hand the
+		# same way, 2026-12-25.)
+		followed *= 0.5
+		_cross = minf(_cross * 1.15, CROSS * 1.5)
 		fail()
 		return
 	comet.visible = false

@@ -16,6 +16,10 @@ extends "res://char_games/char_game.gd"
 const LIFT_R := 1.5
 const GIVE_R := 2.0
 const CATCH_R := 1.15
+## The shadow lies still for the last of the fall: that far down. (It slid out from under whoever had just got there,
+## 2026-12-25: two and a half seconds of warning, and still a step short.)
+const SETTLES := 0.78
+var catch_r := CATCH_R
 const SEAT := 0.13
 const COLLAR := Color(0.55, 0.8, 1.0)
 
@@ -67,6 +71,7 @@ func begin() -> void:
 	show_seconds = 5.2
 	catches = by_tier(4, 5, 6)
 	fall_time = by_tier(2.4, 2.15, 1.9)
+	catch_r = by_tier(1.35, 1.25, 1.1)
 
 
 func arena_size() -> float:
@@ -603,7 +608,7 @@ func _fall_at(at: Vector3, high: float) -> void:
 
 func _falling() -> void:
 	var k := clampf(st_t / _mp_fall, 0.0, 1.0)
-	var under := on_ground(_mp_to + _mp_drift * (1.0 - smoothstep(0.15, 0.95, k)))
+	var under := on_ground(_mp_to + _mp_drift * (1.0 - smoothstep(0.1, SETTLES, k)))
 	shade.global_position = under
 	cue.global_position = under
 	boulder.global_position = under + Vector3(0, lerpf(_mp_from.y - _mp_to.y, BACK + 0.2, k * k), 0)
@@ -611,7 +616,7 @@ func _falling() -> void:
 	_mp_shadow(k)
 	if k >= 1.0:
 		cue.global_position = _mp_to
-		_mp_down(flat(player.global_position, _mp_to) < CATCH_R * (1.35 if eased else 1.0))
+		_mp_down(flat(player.global_position, _mp_to) < catch_r * (1.35 if eased else 1.0))
 
 
 ## His shadow: faint and wide, then small and dark.

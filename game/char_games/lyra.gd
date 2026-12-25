@@ -56,6 +56,8 @@ func arena_size() -> float:
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
+		# (Seen from the front all the time: you stay solid.)
+		shot_fades = false
 		_build()
 	super(delta, dist)
 

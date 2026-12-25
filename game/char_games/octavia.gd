@@ -650,29 +650,32 @@ var _joined := 0.0
 
 
 func _join(delta: float, bt: float) -> bool:
-	var inside := bt > 0.0 and good == 0 and phrase_i == 0 and light.visible and flat(player.global_position, light.global_position) <= pool
+	var inside := good == 0 and phrase_i == 0 and light.visible and flat(player.global_position, light.global_position) <= pool
 	_joined = _joined + delta if inside else 0.0
 	if _joined < JOINED:
 		return false
 	_joined = 0.0
-	_your_turn()
+	_your_turn(bt > 1.0)
 	playing = true
-	_pulled = 0.0
-	_since = COUNT_IN + EASE_IN
-	bar_t = bt
+	# (Before the hen was off: from the start, as ever.)
+	_pulled = 0.0 if bt > 0.0 else COUNT_IN
+	_since = COUNT_IN + EASE_IN if bt > 0.0 else 0.0
+	bar_t = maxf(bt, 0.0)
 	out_t = 0.0
 	sound(&"sparkle", light.global_position)
 	return true
 
 
-func _your_turn() -> void:
+func _your_turn(told := true) -> void:
 	var c: Node3D = row[3]["node"]
 	st = &"play"
 	var tw := c.create_tween()
 	tw.tween_property(c, "global_position", (row[3]["seat"] as Vector3), 0.6)
 	c.look_at(c.global_position - ((row[3]["way"] as Vector3).lerp(dir, 0.35)), Vector3.UP)
 	playing = false
-	if good == 0:
+	if not told:
+		say("Run, dear. You draw the bow.")
+	elif good == 0:
 		say("I play until somepony cries.")
 
 
