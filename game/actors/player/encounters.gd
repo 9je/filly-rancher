@@ -37,6 +37,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 ## Playtest tuning (F9): race speed, the seek range and the creep thresholds read through it;
 ## the consts below are the defaults.
 const TuningScript := preload("res://systems/tuning.gd")
+const OpenGround := preload("res://world/open_ground.gd")
 const CharGamesScript := preload("res://char_games/registry.gd")
 
 enum Kind { NONE, RACE, SEEK, BUCK, CREEP, TIPTOE, FLOWER }
@@ -774,10 +775,15 @@ func _pick_finish(pony: Node3D) -> Vector3:
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD
 	var space := get_viewport().world_3d.direct_space_state if is_inside_tree() else null
-	for turn: float in [0.0, 0.4, -0.4, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6, PI]:
-		var end: Vector3 = pony.global_position + away.rotated(Vector3.UP, turn) * RACE_DISTANCE
+	# (Shorter if there is nowhere that far off: with none at all she waved for a race for ever, and never ran one.)
+	for k in 36:
+		var turn: float = [0.0, 0.4, -0.4, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6, PI][k % 12]
+		var end: Vector3 = pony.global_position + away.rotated(Vector3.UP, turn) * RACE_DISTANCE * [1.0, 0.75, 0.5][k / 12]
 		if space == null:
 			return end
+		# Nor in or behind anything that is drawn and not solid.
+		if OpenGround.room(end.x, end.z) < 1.8 or not OpenGround.clear(pony.global_position, end, 0.7):
+			continue
 		# Well inside the valley (not up the hills at its rim), on a run without a climb.
 		if RnlLayout.active and not RnlLayout.BOUNDS.grow(-22.0).has_point(Vector2(end.x, end.z)):
 			continue
@@ -864,6 +870,9 @@ func _hide(pony: Node3D, st: Dictionary) -> void:
 		if Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length() < 6.0:
 			continue
 		if _blocked(pony.global_position + Vector3(0, 0.6, 0), g + Vector3(0, 0.6, 0), [pony.get_rid()]):
+			continue
+		# (Behind a thing, not in it: some of what is drawn is not solid.)
+		if OpenGround.room(g.x, g.z) < 0.6:
 			continue
 		var hidden := _blocked(eye, g + Vector3(0, 0.7, 0), [pony.get_rid(), player.get_rid()])
 		var away := Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length()

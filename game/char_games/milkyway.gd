@@ -30,7 +30,10 @@ var berries: Array[Dictionary] = []
 var rocks: Array[Vector3] = []
 ## Under each, dark till you are rolling at it: then it burns, the sooner you are there the brighter.
 var warns: Array[Decal] = []
-const OFF_AT := 2.8
+const OFF_AT := 3.4
+## Pulling up is quicker than setting off. (2026-12-24: at TOP it took 2.8 m to stop and the rocks burn 1 s ahead, so
+## by the time anybody had seen it and pulled back they were in it: 5 thrown off for somebody GOOD at it.)
+const BRAKE := 1.8
 var hoppers := 4
 var hop_speed := 1.5
 var wave := 0
@@ -337,7 +340,8 @@ func step(delta: float, _dist: float) -> void:
 	_on += delta
 	var wish := ride_wish()
 	if wish.length() > 0.15 and _on > 0.2:
-		vel = vel.move_toward(wish * TOP, push * delta)
+		var back := vel.length() > 1.0 and wish.normalized().dot(vel.normalized()) < 0.2
+		vel = vel.move_toward(wish * TOP, push * (BRAKE if back else 1.0) * delta)
 	else:
 		vel = vel.move_toward(Vector3.ZERO, 1.7 * delta)
 	if _roll(delta):

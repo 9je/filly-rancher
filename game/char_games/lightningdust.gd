@@ -209,7 +209,10 @@ func step(delta: float, _dist: float) -> void:
 	if _against > 4.0:
 		_against = 0.0
 		say("Other way! WITH the wind!")
-		fail()
+		# (The first time you are told, and that is all: nobody can know it. After that it is a miss.)
+		if _told:
+			fail()
+		_told = true
 	# A click at each eighth, rising: you hear it winding up.
 	if int(power * 8.0) > _tick:
 		_tick = int(power * 8.0)
@@ -223,6 +226,7 @@ func step(delta: float, _dist: float) -> void:
 
 func _roll(delta: float) -> void:
 	var p := player.global_position
+	var hit := false
 	for b in barrels:
 		var w := lerpf(0.28, 0.5, power)
 		b["a"] += delta * w
@@ -233,10 +237,17 @@ func _roll(delta: float) -> void:
 		var on := out.cross(Vector3.UP)
 		n.global_transform = Transform3D(Basis(on, out, on.cross(out)).rotated(out, float(b["roll"])).scaled(n.scale), at + Vector3(0, 0.34, 0) - out * 0.4)
 		if _hurt <= 0.0 and flat(p, at) < BARREL_R and p.y - at.y < 0.5:
-			_hurt = 1.2
-			puff(at + Vector3(0, 0.6, 0), 1.2, Color(0.8, 0.65, 0.45, 0.8), 0.5, 0.4)
-			sound(&"delivery_thud", at)
-			fail()
+			hit = true
+			_hit_at = at
+	if caught_by(hit, delta) and _hurt <= 0.0:
+		_hurt = 1.2
+		puff(_hit_at + Vector3(0, 0.6, 0), 1.2, Color(0.8, 0.65, 0.45, 0.8), 0.5, 0.4)
+		sound(&"delivery_thud", _hit_at)
+		fail()
+
+
+var _hit_at := Vector3.ZERO
+var _told := false
 
 
 ## Not back to the start: some of its wind goes, and you are on your hooves again.

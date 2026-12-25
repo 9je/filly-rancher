@@ -10,7 +10,8 @@ extends "res://char_games/char_game.gd"
 const NEED := 5
 const HIGH := 11.0
 const CATCH := 1.35
-const FLAT_R := 1.05
+## (As wide as what comes down, and you: it was a hoof wider than either.)
+const FLAT_R := 0.85
 const GOLD := Color(1.0, 0.82, 0.25)
 const HEAVY: Array[StringName] = [&"flower_tub", &"barrel", &"present", &"crate"]
 
@@ -71,7 +72,8 @@ func _throw(land: Vector3, letter: bool, secs: float) -> void:
 func _fall(delta: float, under: Node3D) -> void:
 	for i in range(drops.size() - 1, -1, -1):
 		var d := drops[i]
-		d.t += delta
+		# (Seeing stars, you can not go for a letter: they flutter up there till you can. One knock was two misses, or three.)
+		d.t += delta * (0.25 if d.letter and stun > 0.0 else 1.0)
 		var u := clampf(d.t / d.fall, 0.0, 1.0)
 		var n: Node3D = d.node
 		var land: Vector3 = d.land
@@ -209,7 +211,9 @@ func step(delta: float, _dist: float) -> void:
 		next_t = 1.1
 		wave += 1
 		var at := _spot(player.global_position, 3.4, 5.6)
-		var secs := fall * (1.3 if eased else 1.0)
+		# (Time to look round for it and to get there: the first one comes down in the middle, and you may be ten metres off.)
+		var secs := fall * (1.3 if eased else 1.0) + 0.7 * turn_secs(at)
+		secs = maxf(secs, (flat(player.global_position, at) - CATCH) / 5.2 + 1.2)
 		# Two in the air can both be had: the second is down a short run from the first, and that much after it
 		# (2026-12-24: they came down at once on opposite sides, and one of them was lost whatever you did).
 		for d: Dictionary in drops:
@@ -219,16 +223,31 @@ func step(delta: float, _dist: float) -> void:
 		_throw(at, true, secs)
 		# And what else: first where you stand, then in your way as well.
 		if wave >= 2 and not eased:
-			_throw(player.global_position, false, fall * 0.72)
+			_drop_heavy(player.global_position, fall * 0.72)
 		if wave >= 4:
-			_throw(at + (player.global_position - at).normalized().rotated(Vector3.UP, randf_range(-0.6, 0.6)) * 2.6, false, fall * 0.8)
+			_drop_heavy(at + (player.global_position - at).normalized().rotated(Vector3.UP, randf_range(-0.6, 0.6)) * 2.6, fall * 0.8)
 	var low: Vector3 = drops[0].land if not drops.is_empty() else player.global_position
 	if not pony.call("is_dashing"):
 		pony_face(low)
 
 
+## NEVER ON TOP OF A LETTER THAT IS JUST COMING DOWN (2026-12-24: the barrel was meant for where you stand, and you stand
+## under a letter: catch it and be flattened, or step out and lose it). It takes that much longer, and lands when you
+## have it and can be off.
+func _drop_heavy(land: Vector3, secs: float) -> void:
+	for d: Dictionary in drops:
+		var left := float(d.fall) - float(d.t)
+		if d.letter and flat(d.land, land) < CATCH + FLAT_R and absf(left - secs) < 0.9:
+			secs = left + 0.9
+	_throw(land, false, secs)
+
+
 func _spot(p: Vector3, near: float, far: float) -> Vector3:
 	var a := randf() * TAU
+	if wave <= 2:
+		# (The first two where you are looking: you do not know yet that they come down behind you too.)
+		var see := look_dir()
+		a = atan2(see.x, see.z) + randf_range(-0.7, 0.0)
 	for k in 14:
 		var q := p + Vector3(sin(a + k * 0.9), 0, cos(a + k * 0.9)) * randf_range(near, far)
 		if flat(q, c) < 6.0 and flat(q, box) > 1.6 and flat(q, pony.global_position) > 1.6 and is_open(q, 0.8) and open_line(p, q):

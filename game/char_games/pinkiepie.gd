@@ -186,7 +186,7 @@ func _pop(k: int) -> void:
 	up = true
 	up_t = 0.0
 	# The run to her, and a little over; a little less over each time you get her.
-	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits)
+	up_time = maxf(flat(player.global_position, out) - TAG, 0.0) / RUN + 0.35 + leeway * (1.0 - 0.12 * hits) + turn_secs(out)
 
 
 func _squash(k: int) -> void:
@@ -280,7 +280,7 @@ func _shake(delta: float) -> void:
 		return
 	if was < 0.0:
 		at = _next_spot()
-		_shake_run = flat(player.global_position, spots[at]) / RUN
+		_shake_run = flat(player.global_position, spots[at]) / RUN + turn_secs(spots[at])
 		_boing(0.8)
 	for k in 3:
 		var n := things[k]
@@ -570,7 +570,7 @@ func bot(want_win: bool) -> Dictionary:
 				return {"to": Vector3.INF}
 			var p: Vector3 = spots[at if want_win else (at + 1) % 3]
 			var stop := p + ((player.global_position - p) * Vector3(1, 0, 1)).normalized() * 1.7
-			return {"to": stop if flat(player.global_position, p) > 2.0 else Vector3.INF, "act": can_act(), "look": p + Vector3(0, 1, 0)}
+			return {"to": stop if flat(player.global_position, p) > 2.0 else Vector3.INF, "act": can_act() and spots[_nearest()] == p, "look": p + Vector3(0, 1, 0)}
 	if shot == &"wait":
 		var by := cannon_at + cannon_way.cross(Vector3.UP) * -1.9
 		return {"to": by if flat(player.global_position, cannon_at) > 2.3 else Vector3.INF, "act": can_act()}

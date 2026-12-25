@@ -90,7 +90,13 @@ var _stuck := 0.0
 var _hum: AudioStreamPlayer3D
 var _glass_rid := {}
 var _paint_at := 0
-var _hold := 0.0
+## SHE WALKS UP AND LEANS IN ONE GO (2026-12-24, human_caves.gd: the light was dropped once to eight times a gem). E is
+## pressed with the key for walking still down, and that counted as walking off 0.35 s later. While she leans she
+## stands; walking off is a push of its own, after the keys have been up, or one that is kept up.
+const PUSH_OFF := 0.16
+const WALKED_UP := 1.2
+var _keys_up := false
+var _push := 0.0
 ## What the light in hand ends on now, for how long, and whether it has been answered.
 var _end_on: Object
 var _end_for := 0.0
@@ -730,7 +736,9 @@ func use() -> bool:
 		let_go()
 		return true
 	on = _near(player.global_position)
-	_hold = 0.0
+	_push = 0.0
+	_keys_up = false
+	player.set("speed_mult", 0.0)
 	_snd("caves/lean", _gems[on].at, -4.0)
 	_end_on = null
 	_end_for = 0.0
@@ -755,6 +763,7 @@ func let_go() -> void:
 	if on < 0:
 		return
 	on = -1
+	player.set("speed_mult", 1.0)
 	_rest = 0.0
 	_close = 0.0
 	_end_on = null
@@ -771,9 +780,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_stuck += delta
 	if on >= 0:
-		_hold += delta
+		# (Set again every tick: the Gallop Shoes may run out meanwhile.)
+		player.set("speed_mult", 0.0)
 		var moving := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back").length() > 0.35
-		if moving and _hold > 0.35 or Cinematic.is_playing() or _near(player.global_position) != on:
+		_keys_up = _keys_up or not moving
+		_push = _push + delta if moving else 0.0
+		if _push > (PUSH_OFF if _keys_up else WALKED_UP) or Cinematic.is_playing() or _near(player.global_position) != on:
 			let_go()
 	if on >= 0:
 		_aim(delta)
@@ -1262,3 +1274,9 @@ func _snd(id: String, l: Vector3, db := 0.0, pitch := 1.0) -> void:
 	p.global_position = caves.call("place", l)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+
+## (Never leave her rooted: the caves may go while she leans.)
+func _exit_tree() -> void:
+	if on >= 0 and is_instance_valid(player):
+		player.set("speed_mult", 1.0)

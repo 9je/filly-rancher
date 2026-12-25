@@ -18,9 +18,9 @@ const OpenGround := preload("res://world/open_ground.gd")
 ## react (s), turn (rad/s), slip (s), learn (s of play before the penny drops, her show seen), wrong (how often it picks
 ## the wrong one), lapse (s between looking away), lead (how much of a moving thing's way it allows for)
 const SKILLS := {
-	&"new": {"react": 0.5, "turn": 2.6, "slip": 0.13, "learn": 3.5, "wrong": 0.3, "lapse": 22.0, "lead": 0.35, "stop": 0.6},
-	&"usual": {"react": 0.36, "turn": 3.8, "slip": 0.08, "learn": 1.6, "wrong": 0.14, "lapse": 45.0, "lead": 0.65, "stop": 0.45},
-	&"good": {"react": 0.25, "turn": 5.5, "slip": 0.04, "learn": 0.4, "wrong": 0.03, "lapse": INF, "lead": 0.9, "stop": 0.35},
+	&"new": {"react": 0.5, "turn": 2.6, "slip": 0.13, "learn": 3.5, "wrong": 0.3, "lapse": 22.0, "lead": 0.35, "stop": 0.6, "arc": 0.6},
+	&"usual": {"react": 0.36, "turn": 3.8, "slip": 0.08, "learn": 1.6, "wrong": 0.14, "lapse": 45.0, "lead": 0.65, "stop": 0.45, "arc": 0.4},
+	&"good": {"react": 0.25, "turn": 5.5, "slip": 0.04, "learn": 0.4, "wrong": 0.03, "lapse": INF, "lead": 0.9, "stop": 0.35, "arc": 0.18},
 }
 ## Games where you choose one of several (a wrong choice is a real one there).
 const CHOOSE: Array[StringName] = [&"trixie", &"lyra", &"cheerilee", &"mane_allgood", &"starlightglimmer", &"sweetiebelle",
@@ -77,6 +77,12 @@ var _seek_way := 1.0
 var _seek_t := 0.0
 var _look_t := 0.0
 var _saw := true
+var _asked := ""
+var _asked_to := Vector3.INF
+var _told_at := 0.0
+var _told_was := 0.0
+var _bow := 0.0
+var _coast := 0.0
 var _on := true
 var _heading := Vector3.ZERO
 var _arrived := false
@@ -117,7 +123,35 @@ func start(skill: StringName, who: StringName, g: Node3D, seed_at: int) -> void:
 	_next_away = rng.randf_range(0.5, 1.5) * float(k.lapse)
 	_side = 1.0 if rng.randf() < 0.5 else -1.0
 	log = {"clear": -1.0, "won": -1.0, "hidden": 0.0, "off": 0.0, "stuck": 0, "stuck_s": 0.0, "on": {}, "idle": 0.0,
-		"by": {}, "fails": [], "shows": 0.0, "walk": 0.0}
+		"by": {}, "fails": [], "shows": 0.0, "walk": 0.0, "dead": 0.0, "warn": [], "lens_in": 0.0, "lens_by": {}, "pinned": 0.0}
+
+
+## GOES OFF HALF WAY (its phone, a pretty rock) at `leave_at` s of play for `leave_for` s, `LEAVE_FAR` m off, and comes back.
+const LEAVE_FAR := 22.0
+var leave_at := INF
+var leave_for := 9.0
+var left_to := Vector3.INF
+
+
+## Truth when it left and when it was back: could it get away, and was her game still there?
+func _leaving(dt: float) -> bool:
+	if game.play_t < leave_at and left_to == Vector3.INF or leave_for <= 0.0:
+		return false
+	if left_to == Vector3.INF:
+		var best := -INF
+		for i in 16:
+			var a := TAU * i / 16.0
+			var q := player.global_position + Vector3(cos(a), 0, sin(a)) * LEAVE_FAR
+			var n := (4.0 if _clear(player.global_position, q, 0.5) else 0.0) + minf(_room(q.x, q.z), 2.0)
+			if n > best:
+				best = n
+				left_to = q
+		log["left_from"] = player.global_position
+	leave_for -= dt
+	_go(left_to, 1.0, dt)
+	_look_at(left_to)
+	log["left_far"] = maxf(float(log.get("left_far", 0.0)), CharGame.flat(player.global_position, log.left_from))
+	return true
 
 
 func let_go() -> void:
@@ -151,10 +185,37 @@ func tick(dt: float) -> void:
 		_key(&"jump", false)
 	if game.phase == &"show":
 		_watch(dt)
-	else:
+	elif not _leaving(dt):
 		_play(dt)
 	_bumps(dt)
+	_lens_check(dt)
 	_turn(dt)
+
+
+## IS THE LENS IN SOMETHING (a wall, a bush, the hill)? Five times a second; the seconds, and in what.
+var _lens_next := 0.0
+
+
+func _lens_check(dt: float) -> void:
+	_lens_next -= dt
+	if _lens_next > 0.0 or _cam() == null:
+		return
+	_lens_next = 0.2
+	var sh := SphereShape3D.new()
+	sh.radius = 0.14
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = DRAWN
+	q.transform = Transform3D(Basis(), _cam().global_position)
+	var by := ""
+	for hit in player.get_world_3d().direct_space_state.intersect_shape(q, 1):
+		by = String((hit.collider as Node).get_meta(&"drawn", "?"))
+	var c := _cam().global_position
+	if by == "" and game.world != null and c.y < game.ground(c.x, c.z) + 0.05:
+		by = "the ground"
+	if by != "":
+		log.lens_in += 0.2
+		log.lens_by[by] = snappedf(float(log.lens_by.get(by, 0.0)) + 0.2, 0.1)
 
 
 # --- her show ----------------------------------------------------------------------------
@@ -201,12 +262,25 @@ func _play(dt: float) -> void:
 		_misses = game.misses
 		var why := "chose wrong" if _wrong_t > 0.0 else ("not clear yet" if not _learnt else ("looked away" if _away_t > 0.0 else \
 			("could not see it" if not _saw or not _on else ("stuck" if _push_t > 0.25 or _side_t > 0.0 else "too slow"))))
-		log.fails.append("%.0fs %s" % [play, why])
+		# How long there was to see what was wanted before it was too late for it.
+		# (What it wants after the miss is new in the same tick: the one before is meant.)
+		var warn := now - (_told_at if now - _told_at > 0.05 else _told_was)
+		log.fails.append("%.0fs %s (%.2f s of warning)" % [play, why, warn])
+		if _wrong_t <= 0.0 and _learnt:
+			log.warn.append(snappedf(warn, 0.01))
 		_wrong_t = 0.0
 		# A mistake teaches.
 		_learn_at = minf(_learn_at, play + 1.0)
 	# What there is to do now, and what of it has got through.
 	var b: Dictionary = game.bot(true)
+	# (A thing that moves is the same thing; one that is suddenly somewhere else, or a press, is new.)
+	var ask := "%s %s" % [bool(b.get("act", false)), bool(b.get("jump", false))]
+	var ask_to: Vector3 = b.get("to", Vector3.INF)
+	if ask != _asked or (ask_to == Vector3.INF) != (_asked_to == Vector3.INF) or ask_to != Vector3.INF and CharGame.flat(ask_to, _asked_to) > 2.0:
+		_told_was = _told_at
+		_told_at = now
+	_asked = ask
+	_asked_to = ask_to
 	_past.append([now, b])
 	var late: Dictionary = b
 	while _past.size() > 1 and now - float(_past[0][0]) > float(k.react):
@@ -363,6 +437,8 @@ func _quiet(b: Dictionary, dt: float) -> void:
 		or b.has("look") and id == &"twilight"
 	_idle = 0.0 if busy else _idle + dt
 	log.idle = maxf(log.idle, _idle)
+	if not busy:
+		log.dead += dt
 
 
 # --- eyes --------------------------------------------------------------------------------
@@ -570,11 +646,22 @@ func _go(to: Vector3, stop: float, dt: float) -> void:
 		if _short > 0.9:
 			_short = 0.0
 	if d.length() < stop * (1.5 if _arrived else 1.0) and not game.riding:
+		if not _arrived:
+			# (The keys are let go a moment late: a step past it.)
+			_coast = rng.randf_range(0.1, 0.45) * float(k.react)
 		_arrived = true
-		_stand()
+		_coast -= dt
+		if _coast <= 0.0:
+			_stand()
 		return
 	_arrived = false
 	var way := d.normalized()
+	# NOBODY WALKS A RULED LINE: out to one side, and in again as it comes near.
+	if CharGame.flat(_bow_for, to) > 2.0:
+		_bow_for = to
+		_bow = rng.randf_range(-1.0, 1.0) * float(k.arc)
+	if not game.riding:
+		way = way.rotated(Vector3.UP, _bow * smoothstep(1.5, 7.0, d.length()))
 	if not game.riding and d.length() > 2.5:
 		# Something big in the way that it can see: round it, as it would plan it (by what is drawn, not what is solid).
 		_plan_t -= dt
@@ -595,6 +682,7 @@ func _go(to: Vector3, stop: float, dt: float) -> void:
 	_steer(way)
 
 
+var _bow_for := Vector3.INF
 var _plan := Vector3.INF
 var _plan_for := Vector3.INF
 var _plan_t := 0.0

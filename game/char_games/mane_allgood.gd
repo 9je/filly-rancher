@@ -254,7 +254,9 @@ func _peep(open: float) -> void:
 
 
 ## Gone, but for its feet: a long way round to another bush.
-func _bolt() -> void:
+## `near`: only as far as the next one (you have been thrown, and want to be back on: it went to the far end of the yard
+## every time, and most of the game was the walk back to it).
+func _bolt(near := false) -> void:
 	var from := beast.global_position if beast.visible else on_ground(c)
 	beast.visible = false
 	bushes[in_i].visible = true
@@ -266,6 +268,8 @@ func _bolt() -> void:
 		if i == in_i:
 			continue
 		var q := flat(spots[i], player.global_position) + randf() * 4.0
+		if near:
+			q = 100.0 - absf(q - 5.0)
 		if q > far:
 			far = q
 			pick = i
@@ -589,7 +593,7 @@ func _calm(delta: float) -> void:
 ## A wrong bush, or thrown: it is off again, and you track it from there.
 func reset_round() -> void:
 	if st == &"ride":
-		_bolt()
+		_bolt(true)
 
 
 func make_easier() -> void:

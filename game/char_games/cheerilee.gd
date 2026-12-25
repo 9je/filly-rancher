@@ -229,6 +229,8 @@ func _pick_new() -> StringName:
 
 ## Put `kind` up on the board and lay out three pads, one of them the match.
 func _ask(kind: StringName) -> void:
+	# (The press that was still for the last one is not an answer to this.)
+	cool = 0.55
 	answer = kind
 	asked.append(kind)
 	if shown != null:
