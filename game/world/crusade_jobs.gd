@@ -416,6 +416,9 @@ class Pigs extends Job:
 		p.rotation.z = 0.07 * sin(t * 16.0 + p.get_index())
 
 	## The pigs look at the trough. The pigs look at the Crusaders.
+	func sight() -> Vector3:
+		return at(0, -4.0)
+
 	func wrong() -> float:
 		_fled = 0.0
 		for i in 3:
@@ -608,6 +611,9 @@ class Cannon extends Job:
 		return f
 
 	## All of them in it at once, and all of what was in the mattress.
+	func sight() -> Vector3:
+		return at(0.4, 2.6)
+
 	func wrong() -> float:
 		drop_all()
 		say(1, "Now ALL of us!", 1.6)
@@ -779,6 +785,9 @@ class Taffy extends Job:
 			say(1, "It bit you back!", 1.8)
 
 	## It pulls back.
+	func sight() -> Vector3:
+		return _heap
+
 	func wrong() -> float:
 		on = false
 		_heap = _in_view([Vector2(0, 1.6), Vector2(2.6, 0.2), Vector2(-2.4, 1.4)])
@@ -1416,6 +1425,9 @@ class Mind extends Job:
 			say(2, ["That's not it! Look!", "Think the OTHER thing!"][misses % 2], 1.8)
 
 	## Nopony has touched the card. She has her back to it.
+	func sight() -> Vector3:
+		return card.global_position - Vector3(0, 0.4, 0)
+
 	func wrong() -> float:
 		for r in rugs:
 			r.scale = Vector3.ONE
@@ -1590,7 +1602,7 @@ class Glider extends Job:
 		return at(0, 0, 3.0)
 
 	func sight() -> Vector3:
-		return _top()
+		return wing.global_position if host.get("state") == 3 and is_instance_valid(wing) and wing.is_inside_tree() else _top()
 
 	## On top of a stick, one wing left, going round.
 	func _perch() -> void:
