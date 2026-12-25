@@ -6037,7 +6037,8 @@ const AcresProps := preload("res://world/game_props.gd")
 
 
 func _hang_sun(b: Building) -> void:
-	if b.get_node_or_null(^"AcresSun") != null:
+	# (It fell off: world/the_fall.gd.)
+	if b.get_node_or_null(^"AcresSun") != null or _game_state != null and _game_state.story.has_flag("heist_end"):
 		return
 	var s := AcresProps.make(&"acres_sun")
 	s.name = "AcresSun"

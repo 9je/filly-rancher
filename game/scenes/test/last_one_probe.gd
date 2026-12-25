@@ -1,6 +1,7 @@
 extends SceneTree
 ## THE LAST ONE (world/last_one.gd), from the step to somepony new, walked with the real keys.
-##   -- [--films] [--turn-back] (he is brought as far as the door, and it is let get dark)   LOP_DONE
+##   -- [--films] [--turn-back] (he is brought as far as the door, and it is let get dark)
+##   [--more] (only what comes after you: more_acres.gd)   [--after-you] (the Mayor goes in)   LOP_DONE
 var ranch: Node
 var player: CharacterBody3D
 var l: Node3D
@@ -31,12 +32,30 @@ func _run() -> void:
 	for f in ["gold_seen", "has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "tumble_joined", "tumble_gone"]:
 		story.call("set_flag", f)
 	story.call("set_var", "gray_sent", 12)
+	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), ["trixie", "cloudkicker", "lyra", "bonbon", "minuette", "octavia", "maudpie", "carrottop"])
 	((ranch.get("_game_state") as Object).get("ponies") as Array).clear()
+	if "--after-you" in OS.get_cmdline_user_args():
+		# (He went yesterday.)
+		story.call("set_var", "last_spike", 9)
+		story.call("set_var", "gray_sent", 26)
 	l = ranch.call("last_one")
 	ranch.get("_world").call("set_elapsed", 9.0 * 1200.0 + 100.0)
+	if "--after-you" in OS.get_cmdline_user_args():
+		await _open()
+		return
 	await _till(func() -> bool: return int(l.get("state")) == 1, 6.0, false)
 	_ok(int(l.get("state")) == 1, "Spike is on the step, trail %s" % l.call("lead"))
 	if int(l.get("state")) != 1:
+		print("LOP_DONE bad=%d" % bad)
+		quit()
+		return
+	if "--more" in OS.get_cmdline_user_args():
+		# Straight to what comes after you.
+		l.call("_home_again")
+		await l.call("_dark", true, 0.1)
+		l.call("_somepony_new")
+		await _till(func() -> bool: return int(l.get("state")) == 6, 200.0, films)
+		_ok(int(l.get("state")) == 6, "the end")
 		print("LOP_DONE bad=%d" % bad)
 		quit()
 		return
@@ -70,9 +89,28 @@ func _run() -> void:
 	l.call("use")
 	await _till(func() -> bool: return int(l.get("state")) == 0, 25.0, films)
 	_ok(not spike.visible and int(story.call("get_var", "last_spike", -1)) == 9, "he is gone")
+	await _open()
+
+
+func _open() -> void:
+	var films := "--films" in OS.get_cmdline_user_args()
+	var story: Object = ranch.call("get_story")
+	var d: Transform3D = l.call("_door")
+	var t := 0.0
 	ranch.get("_world").call("set_elapsed", 10.0 * 1200.0 + 100.0)
 	await _till(func() -> bool: return int(l.get("state")) == 4, 6.0, false)
 	_ok(int(l.get("state")) == 4, "the door is open")
+	if "--after-you" in OS.get_cmdline_user_args():
+		ranch.call("_place_player", (l.get("mayor") as Node3D).global_position + d.basis.z * 1.3 + Vector3(0, 0.1, 0), 0.0)
+		await physics_frame
+		_ok(l.call("offer", player.global_position) == "after you", "after you: %s" % l.call("offer", player.global_position))
+		l.call("use")
+		await _till(func() -> bool: return int(l.get("state")) == 6, 260.0, films)
+		_ok(int(l.get("state")) == 6 and bool(l.get("boss")), "her place")
+		_ok((l.call("placed") as Array).has("The Mayor"), "she is on the list")
+		print("LOP_DONE bad=%d" % bad)
+		quit()
+		return
 	ranch.call("_place_player", ranch.call("_ground_point", d * Vector3(-0.4, 0, 3.0)) + Vector3(0, 0.1, 0), 0.0)
 	await physics_frame
 	_ok(l.call("offer", player.global_position) == "go in", "go in: %s" % l.call("offer", player.global_position))
@@ -81,7 +119,7 @@ func _run() -> void:
 	var w: Node3D = l.get("works")
 	for p: Vector2 in [Vector2(2.5, 10.0), Vector2(2.5, 20.0), Vector2(2.5, 24.9)]:
 		t = await _go(w.call("at", p.x, 0.0, p.y), 0.3, 9.0)
-	await _till(func() -> bool: return int(l.get("state")) == 6, 70.0, films)
+	await _till(func() -> bool: return int(l.get("state")) == 6, 260.0, films)
 	_ok(int(l.get("state")) == 6, "somepony new")
 	_ok(not bool(w.get("inside")), "out of the works")
 	print("LOP_DONE bad=%d" % bad)
