@@ -1,5 +1,5 @@
 extends Node3D
-## ODD THINGS (owner 2026-12-24: "Easter eggs and all sorts of stuff that could really give this longevity"). Seven
+## ODD THINGS (owner 2026-12-24: "Easter eggs and all sorts of stuff that could really give this longevity"). Ten
 ## of them, about the valley. No trail leads there and no card names them; found once, they count.
 ##   door    a front door on a tree, for somepony no taller than a hoof. Knock. Knock again.
 ##   muffin  on a boulder at the top of the south hill. Somepony was saving it.
@@ -9,6 +9,13 @@ extends Node3D
 ##   scope   behind Sugarcube Corner. It was not looking at you.
 ##   gnome   Smarty Pants, Twilight's doll (it was a garden gnome): she is a little nearer your door every morning.
 ##           Throw her away, and she brings a friend.
+##   ball    a hollow in a tree, and a pink note. Pinkie keeps balls all over town "in case of ball emergency". Three
+##           times you may ask; the third time it is all of them. ("It's About Time", the wiki's gallery: Pinkie beside a
+##           trunk with a yellow ball, orange bands on it, on her hoof.)
+##   cloud   Discord forgot one: small, pink, and it rains chocolate milk. It tastes as it looks, and it minds. ("The Return
+##           of Harmony, Part 1": Rainbow Dash with it all over her face, brown rain, Pinkie in the puddle.)
+##   pins    a bowling lane in the grass, and Apple Bloom's red ball. Nine of them fall. ("The Cutie Pox": the pins white
+##           with two red bands, the ball red with a white swirl.)
 ##
 ## In the story: odd_seen ([id]), odd_gnomes (how many he is), odd_gnome_day (the day he set out).
 
@@ -17,11 +24,11 @@ const BarkScript := preload("res://ui/bark.gd")
 const StageActorScript := preload("res://encounters/stage_actor.gd")
 
 const SEEN := "odd_seen"
-const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome"]
+const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins"]
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
-	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0)}
-const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7}
-const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away"}
+	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0), "ball": Vector2(38.0, -14.0), "cloud": Vector2(8.0, 57.0), "pins": Vector2(-14.0, 86.0)}
+const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7, "ball": 2.0, "cloud": 2.6, "pins": 2.0}
+const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away", "ball": "look inside", "cloud": "take a bite", "pins": "bowl"}
 ## The doll's road: from town to your door, a stop a day. After the last she is on the roof.
 const ROAD: Array[Vector2] = [Vector2(-39.0, -6.0), Vector2(-50.0, 6.0), Vector2(-58.0, 8.0), Vector2(-66.0, 14.0), Vector2(-71.0, -24.0)]
 const PAY := 25
@@ -113,7 +120,7 @@ func _stand(id: String, at: Vector3) -> void:
 	hold.global_position = at
 	_nodes[id] = hold
 	# (hud.gd: the E card keeps off it.)
-	if id in ["door", "rock", "sprite", "gnome"]:
+	if id in ["door", "rock", "sprite", "gnome", "ball", "pins"]:
 		hold.add_to_group(&"small_thing")
 	match id:
 		"door":
@@ -125,6 +132,25 @@ func _stand(id: String, at: Vector3) -> void:
 				hold.global_position = _g(Vector2(tree.x, tree.z) + Vector2(way.x, way.z).normalized() * 0.62)
 			hold.rotation.y = atan2(home.x - hold.global_position.x, home.z - hold.global_position.z)
 			hold.add_child(GameProps.make(&"odd_door"))
+		"ball":
+			var rnl2: Object = ranch.get("rnl_world")
+			var trunk: Vector3 = rnl2.call("tree_near", at, 14.0) if rnl2 != null else Vector3.INF
+			if trunk != Vector3.INF:
+				var to_town := (Vector3(-3, 0, -13) - trunk) * Vector3(1, 0, 1)
+				hold.rotation.y = atan2(to_town.x, to_town.z)
+				hold.global_position = _bark(trunk, to_town.normalized())
+			var hole := GameProps.make(&"odd_ball_note")
+			hold.add_child(hole)
+			hole.position.y = 1.0
+		"cloud":
+			_cloud_up(hold)
+		"pins":
+			hold.rotation.y = PINS_YAW
+			var end := _g(Vector2(at.x, at.z) - Vector2(sin(PINS_YAW), cos(PINS_YAW)) * 7.4)
+			hold.rotation.x = atan2(end.y - at.y, 7.4)
+			hold.position.y += 0.05
+			hold.add_child(GameProps.make(&"odd_lane"))
+			_set_pins(hold)
 		"muffin":
 			var stone := GameProps.make(&"boulder")
 			hold.add_child(stone)
@@ -164,7 +190,8 @@ func at_hand(p: Vector3) -> String:
 			continue
 		var at: Vector3 = (_nodes[id] as Node3D).global_position
 		if Vector2(at.x - p.x, at.z - p.z).length() < float(REACH[id]):
-			if id == "muffin" and int(_said.get("muffin", -9)) == _day or id == "sprite" and _fed_day == _day:
+			if id == "muffin" and int(_said.get("muffin", -9)) == _day or id == "sprite" and _fed_day == _day \
+					or id == "cloud" and _ate_day == _day or id == "ball" and _balls_day == _day:
 				continue
 			return id
 	return ""
@@ -193,6 +220,12 @@ func use() -> bool:
 			_wish()
 		"gnome":
 			_kick()
+		"ball":
+			_ball_emergency()
+		"cloud":
+			_bite()
+		"pins":
+			_bowl()
 	_found(id)
 	return true
 
@@ -366,6 +399,229 @@ func _wish() -> void:
 	_say(hold, ["Thank you for your business.", "Your wish is important to us.", "All our wishers are happy now."][n % 3], 3.0)
 
 
+# --- the show's own leftovers --------------------------------------------------------------------------------------
+
+var _balls_day := -1
+var _balls := 0
+var _ate_day := -1
+var _drops: MultiMeshInstance3D
+var _bites := 0
+var _cloud_at := Vector3.ZERO
+var _rounds := 0
+
+
+## Where the bark is, on the side toward `way`.
+func _bark(trunk: Vector3, way: Vector3) -> Vector3:
+	var foot := _g(Vector2(trunk.x, trunk.z))
+	var ask := PhysicsRayQueryParameters3D.create(foot + way * 3.0 + Vector3(0, 1.3, 0), foot + Vector3(0, 1.3, 0), 0xFFFFFFFF)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	var out := way * 0.5
+	if not hit.is_empty():
+		out = (hit.position - foot) * Vector3(1, 0, 1)
+	return foot + out
+
+
+## One. Three. All of them.
+func _ball_emergency() -> void:
+	var hold := _nodes.ball as Node3D
+	_balls = _balls % 3 + 1
+	var many: int = [1, 3, 14][_balls - 1]
+	_hold("ball", 1.2 + 0.12 * many)
+	if _balls == 3:
+		_balls_day = _day
+	for i in many:
+		var b := GameProps.make(&"odd_ball")
+		add_child(b)
+		var from := hold.global_transform * Vector3(0, 1.34, 0.1)
+		b.global_position = from
+		b.scale = Vector3.ONE * 0.6
+		var way := hold.global_basis * Vector3(randf_range(-0.8, 0.8), 0, 1).normalized()
+		var here := from
+		var tw := b.create_tween()
+		tw.tween_interval(0.12 * i)
+		tw.tween_callback(_snd.bind("rainbow/boing", from, -10.0, 1.1 + 0.05 * i))
+		# Four hops, each lower than the last.
+		for k in 4:
+			var to := here + way * (1.5 - 0.3 * k)
+			to.y = _g(Vector2(to.x, to.z)).y + 0.22
+			var a := here
+			var high: float = [0.5, 0.75, 0.35, 0.12][k]
+			tw.tween_method(func(q: float) -> void:
+				b.global_position = a.lerp(to, q) + Vector3(0, high * 4.0 * q * (1.0 - q), 0)
+				b.scale = Vector3.ONE * minf(1.0, b.scale.x + 0.05)
+				b.rotation.x += 0.12, 0.0, 1.0, [0.5, 0.5, 0.36, 0.3][k])
+			here = to
+		tw.tween_interval(9.0)
+		tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.3)
+		tw.tween_callback(b.queue_free)
+	_say(hold, ["\"In case of ball emergency.\"", "\"One for a friend.\"", "\"Oh no. It's a ball emergency.\""][_balls - 1], 2.8)
+
+
+func _cloud_up(hold: Node3D) -> void:
+	_bites = 0
+	_cloud_at = hold.global_position
+	if _ate_day == _day:
+		return
+	var c := GameProps.make(&"odd_cotton")
+	c.name = "Cotton"
+	hold.add_child(c)
+	c.position.y = 2.15
+	_drops = MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.018, 0.16, 0.018)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("7a4a2c")
+	drop.material = mat
+	mm.mesh = drop
+	mm.instance_count = 46
+	_drops.multimesh = mm
+	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_drops.custom_aabb = AABB(Vector3(-2, -3, -2), Vector3(4, 5, 4))
+	hold.add_child(_drops)
+
+
+## A bite, and it backs off. Three, and there is no cloud.
+func _bite() -> void:
+	var hold := _nodes.cloud as Node3D
+	var c := hold.get_node_or_null(^"Cotton") as Node3D
+	if c == null:
+		return
+	_hold("cloud", 1.7)
+	var bit := c.find_child("Puff%d*" % _bites, true, false) as Node3D
+	_bites += 1
+	_snd("improve/gulp", c.global_position, -4.0, 1.4)
+	if bit != null:
+		bit.create_tween().tween_property(bit, "scale", Vector3.ONE * 0.01, 0.2)
+	if _bites >= 3:
+		_ate_day = _day
+		_drops.visible = false
+		_say(hold, "*hic*", 2.2)
+		return
+	_say(hold, ["Hey!", "That was my GOOD side."][_bites - 1], 1.8)
+	var away := (hold.global_position - player.global_position) * Vector3(1, 0, 1)
+	var to := _cloud_at + (away.normalized() if away.length() > 0.1 else Vector3.RIGHT) * 3.0
+	to = _g(Vector2(to.x, to.z))
+	hold.create_tween().tween_property(hold, "global_position", to, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _rain() -> void:
+	if not is_instance_valid(_drops) or not _drops.visible:
+		return
+	for i in _drops.multimesh.instance_count:
+		var k := fposmod(_t * 1.3 + i * 0.618, 1.0)
+		var a := i * 2.4
+		var q := 0.75 * sqrt(fposmod(i * 0.37, 1.0))
+		_drops.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(sin(a) * q, 1.95 * (1.0 - k), cos(a) * q * 0.55)))
+
+
+const PINS_YAW := 0.6
+
+
+## The third of them, from the front, is not like the others.
+func _set_pins(hold: Node3D) -> void:
+	var old := hold.get_node_or_null(^"Pins")
+	if old != null:
+		old.name = "Old"
+		old.queue_free()
+	var pins := Node3D.new()
+	pins.name = "Pins"
+	hold.add_child(pins)
+	for row in 4:
+		for i in row + 1:
+			var sun := row == 2 and i == 1
+			var n := GameProps.make(&"odd_pin_sun" if sun else &"odd_pin")
+			n.name = "Sun" if sun else "Pin%d%d" % [row, i]
+			pins.add_child(n)
+			n.position = Vector3((i - row * 0.5) * 0.34, 0.06, -6.1 - 0.3 * row)
+	var ball := GameProps.make(&"odd_bowl")
+	ball.name = "Bowl"
+	pins.add_child(ball)
+	ball.position = Vector3(0.5, 0.27, -0.2)
+
+
+## Nine. Then, one. Then none, and it is behind you.
+func _bowl() -> void:
+	var hold := _nodes.pins as Node3D
+	var pins := hold.get_node(^"Pins") as Node3D
+	var ball := pins.get_node(^"Bowl") as Node3D
+	var sun := pins.get_node(^"Sun") as Node3D
+	var turn := _rounds % 3
+	_rounds += 1
+	_hold("pins", 6.2 if turn != 1 else 4.4)
+	_snd("improve/roll", ball.global_position, -4.0, 1.3)
+	var tw := ball.create_tween()
+	tw.tween_property(ball, "position", Vector3(0, 0.27, -0.9), 0.35)
+	tw.parallel().tween_property(ball, "rotation:x", -3.0, 0.35)
+	tw.tween_property(ball, "position:z", -6.0, 1.15)
+	tw.parallel().tween_property(ball, "rotation:x", -26.0, 1.15)
+	tw.tween_callback(func() -> void:
+		_snd("improve/crash", ball.global_position, -4.0, 1.7)
+		if turn == 1:
+			# There is only the one left, and the ball has had enough of it.
+			_snd("improve/bong", ball.global_position, -4.0, 1.6)
+			var back := ball.create_tween()
+			back.tween_property(ball, "position:z", 0.6, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			return
+		for n: Node3D in pins.get_children():
+			if n == ball or n == sun and turn == 0:
+				continue
+			if n == sun:
+				n.visible = false
+				continue
+			var from := n.position
+			var out := Vector3(from.x * 3.0 + randf_range(-0.6, 0.6), 0, randf_range(-1.8, -0.5))
+			var spin := Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+			var fly := n.create_tween()
+			fly.tween_method(func(q: float) -> void:
+				n.position = from + out * q + Vector3(0, 1.5 * 4.0 * q * (1.0 - q) * 0.6 - 0.03 * q, 0)
+				n.rotation = Vector3(spin.x * q, 0, spin.z * q) if q < 1.0 else Vector3(PI * 0.5, 0, spin.z), 0.0, 1.0, 0.75)
+		var on := ball.create_tween()
+		on.tween_property(ball, "position", Vector3(0, -0.4, -8.6), 0.5))
+	match turn:
+		0:
+			tw.tween_interval(0.5)
+			tw.tween_callback(func() -> void:
+				var wob := sun.create_tween()
+				for k in 5:
+					wob.tween_property(sun, "rotation:z", (0.3 - 0.06 * k) * (1.0 if k % 2 else -1.0), 0.16)
+				wob.tween_property(sun, "rotation:z", 0.0, 0.1))
+			tw.tween_interval(1.4)
+			tw.tween_callback(func() -> void: _say(hold, "Nine.", 1.8))
+			tw.tween_interval(2.0)
+			tw.tween_callback(func() -> void: _only_the_sun(hold))
+		1:
+			tw.tween_interval(1.6)
+			tw.tween_callback(func() -> void: _say(hold, "...", 1.6))
+		2:
+			tw.tween_interval(0.9)
+			tw.tween_callback(func() -> void:
+				_say(hold, "Strike!", 1.8)
+				# It is standing where you were standing.
+				var here := GameProps.make(&"odd_pin_sun")
+				add_child(here)
+				var way := (player.global_position - hold.global_position) * Vector3(1, 0, 1)
+				var spot := player.global_position + (way.normalized() if way.length() > 0.2 else hold.global_basis.z) * 1.5
+				here.global_position = _g(Vector2(spot.x, spot.z))
+				here.scale = Vector3.ONE * 1.3
+				var to := player.global_position - here.global_position
+				here.rotation.y = atan2(to.x, to.z)
+				var bye := here.create_tween()
+				bye.tween_interval(40.0)
+				bye.tween_callback(here.queue_free))
+			tw.tween_interval(3.0)
+			tw.tween_callback(func() -> void: _set_pins(hold))
+
+
+func _only_the_sun(hold: Node3D) -> void:
+	_set_pins(hold)
+	for n: Node in hold.get_node(^"Pins").get_children():
+		if String(n.name).begins_with("Pin"):
+			(n as Node3D).visible = false
+
+
 # --- the doll (the names in here still say gnome) --------------------------------------------------------------------------------------------------
 
 ## Which stop he is at `days` after he set out: the road, your doorstep, your roof.
@@ -490,6 +746,11 @@ func _process(delta: float) -> void:
 			s.global_rotation.y = lerp_angle(s.global_rotation.y, atan2(to.x, to.z), 1.0 - exp(-delta * 6.0))
 			for w: Node in s.find_children("Wing*", "Node3D", true, false):
 				(w as Node3D).rotation.z = 0.5 * sin(_t * 38.0 + i) * (1.0 if String(w.name).begins_with("WingR") else -1.0)
+	if _nodes.has("cloud") and is_instance_valid(_nodes.cloud):
+		_rain()
+		var c := (_nodes.cloud as Node3D).get_node_or_null(^"Cotton") as Node3D
+		if c != null:
+			c.position.y = 2.15 + 0.08 * sin(_t * 1.7)
 	if _nodes.has("scope") and is_instance_valid(_nodes.scope):
 		_look_out(delta)
 

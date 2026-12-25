@@ -125,3 +125,93 @@ def _():
     s.ball("sky", (.045, .045, .02), (0, .94, .18), seg=12, rings=6)
     s.ball("white", (.014, .014, .01), (.018, .958, .198), seg=6, rings=4)
     return [p, l, s]
+
+
+@model("odd_ball")
+def _():
+    """One of Pinkie's balls, .44 across, kept in trees all over town "in case of ball emergency" ("It's About
+    Time", the wiki's pictures: yellow with orange bands). Origin at its middle."""
+    p = Part("Ball", sharp=60)
+    r, n = .22, 12
+    prof = [(math.sin(math.pi * i / n) * r, -math.cos(math.pi * i / n) * r) for i in range(n + 1)]
+    prof[0], prof[-1] = (0, -r), (0, r)
+    p.lathe("gold_l", prof, 18, keys=["carrot", "gold_l", "gold_l", "carrot", "gold_l", "pink", "pink", "gold_l", "carrot", "gold_l", "gold_l", "carrot"])
+    return [p]
+
+
+@model("odd_ball_note")
+def _():
+    """A hollow in a tree, .7 wide, with a pink note on a nail under it. Foot of the hollow at the origin, front +z:
+    to be set into a trunk."""
+    p = Part("Hollow", sharp=50)
+    p.lathe("bark_d", [(0, 0), (.3, 0), (.3, .05), (0, .05)], 16, M=xf((0, .34, -.02), (90, 0, 0), (1, 1, 1.15)))
+    p.ring("bark", .3, .075, (0, .34, .03), (90, 0, 0), 16, 6)
+    p.box("pink_l", (.36, .26, .015), (.02, -.2, .07), (-4, 0, -5), bevel=.004)
+    p.ball("gold", .02, (.02, -.095, .085), seg=6, rings=4)
+    # (A ball, an exclamation mark.)
+    p.disc("carrot", .06, .01, (-.05, -.21, .078), (86, 0, 0), 12, 0)
+    p.box("wood_dd", (.03, .1, .008), (.09, -.18, .084), (-4, 0, -5), bevel=0)
+    p.ball("wood_dd", (.018, .018, .008), (.085, -.262, .084), seg=6, rings=4)
+    return [p]
+
+
+@model("odd_cotton")
+def _():
+    """One of Discord's clouds ("The Return of Harmony", the wiki's pictures: small, cotton-candy pink, and what it
+    rains is chocolate milk), 1.7 across. Origin at its middle. Three pieces, to be eaten one at a time: Puff0 to Puff2."""
+    out = []
+    for k, balls in enumerate((
+        [((-.5, 0, 0), (.42, .34, .36)), ((-.72, -.08, .05), (.24, .2, .22)), ((-.3, .2, -.04), (.3, .26, .28))],
+        [((.5, -.02, .02), (.44, .32, .36)), ((.76, -.1, -.04), (.22, .18, .2)), ((.34, .2, .06), (.3, .25, .28))],
+        [((0, .04, .05), (.42, .4, .4)), ((.04, .32, 0), (.26, .22, .24)), ((0, -.12, .2), (.3, .2, .24))])):
+        p = Part("Puff%d" % k, sharp=80)
+        p.puffs("pink_l", balls[:2])
+        p.puffs("pink", balls[2:])
+        out.append(p)
+    return out
+
+
+@model("odd_pin")
+def _():
+    """A bowling pin, .52 high, white with two red bands ("The Cutie Pox", the wiki's pictures). Origin at its foot."""
+    p = Part("Pin", sharp=70)
+    p.lathe("white", [(0, 0), (.055, 0), (.075, .06), (.095, .16), (.085, .25), (.05, .335), (.045, .36), (.045, .385), (.058, .43), (.05, .49), (.02, .52), (0, .522)], 14,
+            keys=["white", "white", "white", "white", "white", "red", "white", "red", "white", "white", "white"])
+    return [p]
+
+
+@model("odd_pin_sun")
+def _():
+    """The one that will not fall: like the others, and it smiles."""
+    p = BUILDERS["odd_pin"]()[0]
+    for s in (-1, 1):
+        p.ball("wood_dd", (.011, .017, .008), (s * .024, .19, .092), seg=6, rings=4)
+    p.tube("wood_dd", [(math.sin(a) * .045, .155 - math.cos(a) * .035 + .02, .094) for a in [math.radians(x) for x in (-60, -30, 0, 30, 60)]], .006, 5, 2)
+    return [p]
+
+
+@model("odd_bowl")
+def _():
+    """Apple Bloom's bowling ball, red with a white swirl and three holes, .42 across. Origin at its middle."""
+    p = Part("Bowl", sharp=60)
+    p.ball("red", .21, seg=18, rings=12)
+    p.tube("white", [(math.sin(a) * .211 * math.cos(b), .211 * math.sin(b), math.cos(a) * .211 * math.cos(b)) for a, b in [(k * .55, .75 * math.sin(k * 1.1)) for k in range(12)]], .016, 5, 2, close=False)
+    for x, y in ((-.05, .1), (.05, .1), (0, .02)):
+        z = math.sqrt(.21 ** 2 - x * x - y * y)
+        p.ball("red_d", (.022, .022, .01), (x, y, z), seg=8, rings=4)
+    return [p]
+
+
+@model("odd_lane")
+def _():
+    """A bowling lane somepony laid in the grass: boards, 1.5 wide, 7.4 along -z from the origin, a gutter each side."""
+    p = Part("Lane", sharp=40)
+    for k in range(6):
+        p.box("wood_l" if k % 2 else "straw", (.24, .08, 7.4), ((k - 2.5) * .25, .02, -3.7), bevel=.01)
+    for s in (-1, 1):
+        p.box("wood_dd", (.16, .05, 7.4), (s * .86, .02, -3.7), bevel=.01)
+        p.box("wood", (.06, .14, 7.4), (s * .97, .05, -3.7), bevel=.015)
+    p.box("red", (1.5, .085, .06), (0, .022, -.9), bevel=0)
+    for k in range(3):
+        p.plate("red_d", [(-.05, -.12), (.05, -.12), (0, .1)], .01, ((k - 1) * .4, .063, -2.4 + .3 * abs(k - 1)), (-90, 0, 0), bevel=0)
+    return [p]
