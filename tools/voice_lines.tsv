@@ -539,3 +539,53 @@ applejack	say_feed_it_a_barrel_when_it_breathes_in	Feed it a barrel! When it bre
 applejack	say_it_don_t_like_that	It don't like that!	Happy,Smug
 applejack	say_one_more	One more!	Shouting,Happy
 applejack	say_town_s_thirsty_sell_it_for_us	Town's thirsty. Sell it for us?	Happy,Neutral
+rarity	boom_look	Look upon me, Equestria, for I am Rarity!	Shouting,Smug,Happy
+rarity	boom_saved	Rainbow Dash, you saved my life!	Happy,Surprised,Anxious
+rarity	boom_saved_you	You saved my life!	Happy,Surprised,Anxious
+rarity	gala_invite	An invitation. To the palace, darling!	Happy,Smug
+rarity	gala_one	It does say "for one".	Smug,Neutral
+rarity	gala_two	And yours came with it. On gold.	Smug,Neutral
+rarity	gala_still	So hold still. I need the curtains.	Neutral,Smug
+rarity	gala_lady	There. Lady Lampshade.	Smug,Happy
+rarity	gala_again	Again, darling! They asked for the hat.	Happy
+rarity	gala_made	If the royal box asks who made it, say me.	Smug,Neutral
+rarity	gala_arrive	Chin up. Walk like it's yours.	Neutral,Smug
+rarity	gala_top2	Goodness. What did you do?	Surprised,Confused,Neutral
+rarity	gala_names	Rarity. And Lady Lampshade.	Smug,Neutral
+rarity	gala_thereis	There is now.	Neutral,Smug
+rarity	gala_copy	Do what he does. Smile!	Neutral,Happy
+rarity	gala_line	The receiving line. Do as they do.	Neutral,Smug
+rarity	gala_ball	You're a natural! Come, the ballroom.	Happy
+rarity	gala_pale	Oh. They're all so pale.	Sad,Anxious
+rarity	gala_color	Look at them. The color, darling!	Happy
+rarity	gala_thread	Oh, the thread simply comes like that.	Smug,Neutral
+rarity	gala_how	How lovely.	Anxious,Sad,Neutral
+rarity	gala_garden	And that, darling, is the royal box.	Smug,Happy
+rarity	gala_tower	It leans when you do.	Neutral,Anxious
+rarity	gala_asked	She never asked who made it.	Sad
+rarity	gala_enough	Home, I think. When you like.	Neutral,Sad
+rarity	gala_extra_0	A mustache. Now you're a count.	Smug,Happy
+rarity	gala_extra_1	A boa. Now you're a countess.	Smug,Happy
+rarity	gala_extra_2	A monocle. No pony throws out a monocle.	Smug,Neutral
+rarity	gala_extra_3	A feather. I'm running out of palace.	Annoyed,Neutral
+rarity	gala_short	No presents. They're one jar short.	Neutral,Sad
+rarity	gala_gift	They've sent something home for you.	Happy,Neutral
+rarity	gala_same	Same again in three nights?	Happy,Neutral
+rarity	gala_sister	Naturally. This is her ladyship's sister.	Smug,Neutral
+rarity	gala_now	There are now.	Neutral,Smug
+rarity	gala_evening	What a lovely evening.	Sad,Neutral
+rarity	gala_dusk	Tonight, darling! Right here, at dusk.	Happy
+rarity	gala_road	There you are! Get in, get in!	Happy,Shouting
+rarity	ursa_baby	That was a baby!	Surprised,Shouting
+rarity	pinkies_none	That's not her. None of them is.	Sad,Neutral
+rarity	pinkies_test	Now. Everypony watch it dry.	Smug,Neutral
+rarity	say_you_ve_got_it_don_t_move_no_do_move	You've got it! Don't move. No, do move!	Anxious
+rarity	say_up_up_nopony_saw	Up! Up! No pony saw!	Anxious
+rarity	say_again_with_your_knees	Again! With your knees!	Annoyed,Happy
+rarity	say_third_time_s_lovely	Third time's lovely!	Happy
+rarity	say_i_ve_washed_twice_it_s_still_pink	I've washed twice. It's still pink.	Anxious,Sad
+rarity	say_she_never_asked_who_made_it	She never asked who made it.	Sad
+rarity	say_i_ve_gone_off_pink	I've gone off pink.	Sad,Neutral
+rarity	say_your_window_was_lit_all_night	Your window was lit all night.	Neutral,Anxious
+rarity	say_it_s_a_very_warm_lamp	It's a very warm lamp.	Anxious,Neutral
+trixie	ursa_vanquished	Trixie once vanquished an Ursa Major!	Smug,Happy,Shouting
