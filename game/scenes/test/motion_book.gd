@@ -270,6 +270,8 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 				while Cinematic.is_playing():
 					Cinematic.shared(self).skip()
 					await process_frame
+			# (A film shows her again when it is over.)
+			player.visible = false
 			for i in 30:
 				await process_frame
 				if not cam.current:
