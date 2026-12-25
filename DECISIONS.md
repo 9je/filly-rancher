@@ -1743,7 +1743,6 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **An empty log keeps the helmet of the one who was sent.** One left takes one log. None left: the fire is out.
 - **Four small things of the night** (world/night_small.gd): fireflies to herd into a jar (25 bits, once a night), Owlowiscious on a post, a raccoon in a bin (10 to 15 bits), a shadow play in a window.
 - **Measured from dusk on for 400 s (human_days.gd, % of the time with something on offer, before / after):** Day 3 69 / 77 and Day 4 76 / 83 and Day 6 65 / 80 (two seeds each); Day 8 50 / 52 (four seeds, 29 to 71): no gain there that the noise does not swallow. Part of the gain is the test player having learned to go to the fire.
-- **Open: the river bank by the east bridge is hollow** at about (96 to 104, -11 to -8). The test player gets under its grass on Day 8 and stays there, in one evening for 168 of 400 s, before the camp as after. A first filling with two boxes did not close it and was taken out again.
 
 ## 2026-12-25: the Crusaders have a job every day
 - Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night (but see the camp, above). Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
@@ -1753,3 +1752,16 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - One that was sent is not there: her helmet lies in the wagon. With all three gone the wagon stands there and nopony calls.
 - While a job is played nearby, E belongs to it, before talk and other finds.
 - A Crusader who lives in your pens or walks the valley is put away while the crew stands within 100 m, so there are never two of her.
+
+### 2026-12-25, afternoon: grass that stands, horn magic, the river bank, shadows at dusk
+- **The grass is real blades** (owner: "that's still 2d texture ... like 3d and subtle almost genshin impact like"): short clumps round the lens only (world/meadow_grass.gd), rooted in the ground's own color, lit and shaded with it, swaying, bending away from her. 32 m on High, 22 on Medium, none on Low. The painted sheet stays as the ground under it. scenes/test/bake_grass_map.gd must run again when the map, the ground's paint or a solid thing moves.
+- Grass lies down under any low thing put on it after the start, and stands up again when it goes.
+- **No motion blur, ever** (owner, 2026-12-25).
+- **The river bank by the east bridge:** the cliff leans out over the water with one of our slopes a meter before it, a pocket she was wedged in and pressed through the rock. One plain wall follows the lip (rnl_world.gd OVERHANGS). under_probe.gd --push: 6 of 54 stuck before, 0 after; the other bank 0 of 84.
+- One glow for all unicorn magic (systems/horn_glow.gd): soft core, waving rim, a few sparkles; no lights, no blur. A flare is brighter at the rim, never a big pale cone over the horn. Colors come from the wiki's pictures; where none was found, from the eyes. Trixie is pink, Twilight magenta.
+- A unicorn player's magic is the first of mark, eyes, mane that stands out from the coat. The beam is not used in the live game (D7), so the horn flares when they win a pony's game.
+- The sun's shadows fade between 0 and -4 degrees; the light turns to the moon between -4 and -12, when there are none.
+- Neighboring palette colors stand 37 places apart in the depth order. Large flat faces of a model get their own normals (tools/flat_faces.py; again if spectra_palace is rebuilt).
+- Nothing near the lens is switched off whole: signs, posts, the show stand and mirrors thin out in dots.
+- Single-color map textures of one mesh share a surface and a palette (systems/flat_paint.gd).
+- No more new voices until the owner has heard some of those there are.

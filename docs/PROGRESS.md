@@ -439,3 +439,8 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 Integration tree: .worktrees/hurricane (wt-wind). Suite tw7 on 43e18ffa: 375 of 378, the three known. In: the last stretch mended from the discovery to both ends, voices (Mayor, Spike, doll, see-saw), wanderer fixes, 8 odd things, cheaper drawing.
 Next to merge: wt-feel cda603e6 (wall flicker cured, ponies in fewer pieces; import needed for ga_bridge.glb). Running: wt-feel (late shadows, dusk, Low), wt-stage2 (films after fixes, road to Our Town), wt-evil (Cutie Mark Crusaders), wt-voices (Spike's board).
 Not done: valley bake and open_ground.bytes not remade; no 1060-class measurement; nobody has listened to the new voices. No build until the owner asks.
+
+## 2026-12-25 13:45 -- RESUME HERE
+Integration tree: .worktrees/hurricane (wt-wind). Suite tw10 clean (379 of 382, the three known) before the last merges; tw11 running on: grass that stands (wt-ground2), horn magic (wt-gait), camp nights (wt-evil), the river bank closed.
+Running: wt-stage2 (last night's films). Next: her saddlebags worn and seen; evenings from Day 8 on are still half empty; "Your line is full" stays up too long; the fire should be seen on a dry night.
+Not done: no 1060-class measurement; over a hundred new voice lines nobody has heard. No build until the owner asks.
