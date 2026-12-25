@@ -14,6 +14,8 @@ uniform vec4 who[6];
 // Which picture, which row, and which way she goes (-1, 1).
 uniform vec4 what[6];
 uniform int many = 0;
+// How much of the color is its own, whatever the weather.
+uniform float own = 0.0;
 // The boards show through at the edges of the strokes.
 uniform vec3 board : source_color = vec3(0.98, 0.94, 0.84);
 
@@ -51,6 +53,7 @@ void fragment() {
 	// The light on it, sliding: only wet paint has that.
 	float shine = smoothstep(0.80, 0.98, noise(vec2(m.x * 9.0 + m.y * 1.4, m.y * 1.2 - 0.12 * TIME)));
 	vec3 c = mix(dry, soak + vec3(0.30) * shine, w);
-	ALBEDO = mix(board, c, on);
+	ALBEDO = mix(board, c, on) * (1.0 - own);
+	EMISSION = mix(board * 0.5, c, on) * own;
 	ROUGHNESS = 1.0;
 }

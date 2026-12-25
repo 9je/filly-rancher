@@ -221,12 +221,12 @@ func ready_green() -> bool:
 		_set.add_child(_smash)
 		_smash.setup(func(x: float, z: float) -> float: return g(Vector2(x, z)).y)
 		return false
-	if not _smash.has_meta(&"kinds"):
-		_smash.set_meta(&"kinds", true)
-		_smash.kind(&"fruit", &"apple", Color(0.95, 0.45, 0.35), 48)
-		_smash.kind(&"plank", &"imp_bit_plank", Color(0.85, 0.62, 0.38), 36)
-		_smash.kind(&"paper", &"confetti", Color(1.0, 0.6, 0.8), 40)
-		return false
+	# (One a turn: each is a prop stood up only to be taken apart.)
+	for k: Array in [[&"fruit", &"apple", Color(0.95, 0.45, 0.35), 48], [&"plank", &"imp_bit_plank", Color(0.85, 0.62, 0.38), 36], [&"paper", &"confetti", Color(1.0, 0.6, 0.8), 40]]:
+		if not _smash.has_meta(k[0]):
+			_smash.set_meta(k[0], true)
+			_smash.kind(k[0], k[1], k[2], k[3])
+			return false
 	return true
 
 
@@ -586,6 +586,7 @@ func _round(delta: float) -> void:
 	if left <= 0 and _full <= 0.0 or _t > LAST:
 		took = _t
 		over = true
+		_line("")
 		_under.visible = false
 		set_process(false)
 
@@ -1054,21 +1055,24 @@ func ready_room() -> bool:
 	if _beam == null:
 		_beam = SpotLight3D.new()
 		_beam.light_color = Color(1.0, 0.95, 0.8)
-		_beam.light_energy = 1.1
+		_beam.light_energy = 1.7
 		_beam.spot_range = 22.0
 		_beam.spot_angle = 5.4
 		_beam.spot_attenuation = 0.3
 		_beam.position = Vector3(0, 4.6, -5.4)
 		room.add_child(_beam)
 		_mark = Sprite3D.new()
-		_mark.texture = GroundCue.picture(&"star")
+		_mark.texture = GroundCue.picture(&"ring")
+		_mark.render_priority = 20
 		_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_mark.shaded = false
 		_mark.transparent = true
 		_mark.no_depth_test = true
-		_mark.modulate = Color(1.0, 0.86, 0.3)
-		_mark.pixel_size = 1.0 / float(GroundCue.SIZE)
+		_mark.modulate = Color(0.34, 0.12, 0.62)
+		_mark.pixel_size = 2.3 / float(GroundCue.SIZE)
 		room.add_child(_mark)
+		_mark.visible = false
+		_beam.visible = false
 		return false
 	return true
 
@@ -1331,7 +1335,8 @@ func _aim_light(delta: float) -> void:
 			c = _all[_at]
 	var head := c.seat + Vector3(0, 1.55, -0.2)
 	_beam.look_at(_beam.global_position.lerp(ROOM_AT + head, 1.0), Vector3.UP)
-	_mark.position = head + Vector3(0, 0.95 + 0.06 * sin(_t * 6.0), 0)
+	_mark.position = head + Vector3(0, 0.12, 0)
+	_mark.scale = Vector3.ONE * (1.0 + 0.05 * sin(_t * 6.0))
 	_mark.visible = true
 	if (_hit_key(&"interact") or _hit_key(&"jump") or _hit_key(&"beam")) and _dim <= 0.0:
 		point()
