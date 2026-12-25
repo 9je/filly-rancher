@@ -170,7 +170,7 @@ func _physics_process(delta: float) -> void:
 		var over := smoothstep(SWOON, SWOON + 0.32, float(_held.t))
 		var lean := float(_held.tip) * over
 		# (She tips about her hooves: back over the cushion with the middle of her.)
-		var aside := Basis(Vector3.UP, float(_held.yaw)) * Vector3(sin(lean) * 0.34, 0.06 * sin(lean), 0.0)
+		var aside := Basis(Vector3.UP, float(_held.yaw)) * Vector3(sin(lean) * 0.62, 0.06 * sin(lean), -0.28 * over)
 		p.call("carry_to", at + aside, true)
 		p.call("carried_facing", float(_held.yaw), lean, &"" if k < 1.0 else (&"lie" if over > 0.4 else &"rear"))
 		return
@@ -181,7 +181,7 @@ func _faint(hold: Node3D) -> void:
 	var n := _n("couch")
 	odd.call("_snd", "show/thunder" if n % 3 < 2 else "spike/couch", hold.global_position, -10.0)
 	# Along it, her head to the scroll end, over on her side.
-	_hold_her("couch", hold.global_transform * Vector3(0.0, 0.38, 0.3), hold.global_rotation.y, 1.2, &"lie", 5.0)
+	_hold_her("couch", hold.global_transform * Vector3(0.0, 0.38, 0.3), hold.global_rotation.y, 0.95, &"lie", 5.0)
 	_say_as_her(COUCH_SAYS[n % 3], 3.4)
 
 
