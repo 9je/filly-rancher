@@ -5,11 +5,11 @@ extends Node3D
 ## used to it. On the belt (last_shift.gd) your friends give it five things it can not swallow. The Mayor
 ## comes down to see to it herself. It has never had one like her. For a moment there is a rainbow the
 ## color of her coat over the valley, and then it begins to swallow, and does not stop: run.
-## Outside there is only the front of the house left, and every color it ever took goes home at once.
+## It swallows its own house too, down to the front, and every color it ever took goes home at once (the_fall.gd).
 ## The ones you sent are not in it. Their colors are.
 ##
-## In the story: flag heist_end; var heist_end_day. What stays: a rainbow over Sunny Acres by day and by
-## night, a small beige jar on its doormat, and next morning a letter from a customer.
+## In the story: flag heist_end; var heist_end_day. What stays: the front, the sun in the grass, a rainbow
+## over it by day and by night, a small beige jar on its doormat, and next morning a letter from a customer.
 
 const ShiftScript := preload("res://world/last_shift.gd")
 const Works := preload("res://world/rainbow_factory.gd")
@@ -17,6 +17,8 @@ const PressScript := preload("res://world/sight_press.gd")
 const GameProps := preload("res://world/game_props.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const BarkScript := preload("res://ui/bark.gd")
+const FallScript := preload("res://world/the_fall.gd")
+const RecitalScript := preload("res://world/recital.gd")
 
 const FLAG := "heist_end"
 const DAY := "heist_end_day"
@@ -50,6 +52,7 @@ var _flying: Array[Dictionary] = []
 var _next := 0.0
 var _bow: MeshInstance3D
 var _mat: Node3D
+var _fall: Node3D
 var _pals: Array[StageActor] = []
 
 
@@ -366,87 +369,65 @@ func _outside() -> void:
 	_dark_wall = null
 	works.set("hurry", 1.0)
 	works.call("leave")
+	await comes_down()
+
+
+## (On its own for the probes: --fall.)
+func comes_down() -> void:
+	state = BUSY
 	_story().call("set_flag", FLAG)
 	# (No dread, no stares, no thuds, no carts: ranch.gd and systems/story_v1.gd ask for this one.)
 	_story().call("set_flag", "ending_free")
 	_story().call("set_var", DAY, int(board.get("day")))
-	var house := ranch.get_node(^"Buildings/Depot") as Node3D
-	var front := house.global_basis.z.normalized()
-	var side := front.cross(Vector3.UP)
-	var top: Vector3 = board.call("house_hit", house.global_position + Vector3(0, 60, 0), Vector3.DOWN)
-	var you: Vector3 = ranch.call("_ground_point", house.global_position + front * 16.0 + side * 1.0)
-	ranch.call("_place_player", you, atan2(front.x, front.z))
-	var at := house.global_position
 	_keep()
 	_bow.visible = false
 	_mat.visible = false
-	_dark(false, 0.4)
-	var colors := lost()
-	await Cinematic.shared(get_tree()).play([
-		# Nothing at all.
-		{"from": at + front * 19.0 + side * 3.0 + Vector3(0, 2.2, 0), "look": at + Vector3(0, 3.5, 0), "time": 2.6, "fov": 50.0, "ease": "hold",
-			"call": func() -> void: board.call("_after", 1.7, func() -> void:
-				SceneSound.play(ranch, &"rump_thud", 2.0, 0.6)
-				Cinematic.shared(get_tree()).kick(0.35))},
-		# All of it at once.
-		# (Nearer than a wide shot wants to be: past the street the camera stands in somepony's parlor.)
-		{"from": at + front * 15.0 + side * 3.0 + Vector3(0, 3.4, 0), "to": at + front * 21.0 + side * 3.6 + Vector3(0, 3.8, 0), "look": top, "look_to": at + Vector3(0, 11.0, 0), "time": 6.0, "fov": 78.0,
-			"call": func() -> void:
-				_bow.visible = true
-				_unroll(_bow, 2.6)
-				_fountain(top)
-				(ranch.call("pump") as Node).call("free_it")
-				SceneSound.play(ranch, &"fanfare", 0.0)},
-		# And the ones who are not coming home, once round you.
-		{"time": 2.4 + 0.9 * colors.size(), "fov": 44.0,
-			"setup": func() -> Dictionary: return {"from": you + front * 5.0 + side * 2.0 + Vector3(0, 1.4, 0), "to": you + front * 4.2 + side * 2.4 + Vector3(0, 1.2, 0), "look": you + Vector3(0, 1.6, 0), "look_to": you + Vector3(0, 2.6, 0)},
-			"call": func() -> void:
-				for i in colors.size():
-					board.call("_after", 0.4 + 0.9 * i, _round_you.bind(you, colors[i], top))},
-		# Something small rolls out.
-		{"time": 4.4, "fov": 34.0, "ease": "hold",
-			"setup": func() -> Dictionary:
-				var m := _mat.global_position
-				return {"from": m + front * 3.4 + side * 0.9 + Vector3(0, 0.9, 0), "look": m + Vector3(0, 0.3, 0)},
-			"call": func() -> void:
-				_mat.visible = true
-				var to := _mat.global_position
-				_mat.global_position = to - front * 1.6
-				_mat.create_tween().tween_property(_mat, "global_position", to, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-				SceneSound.play(ranch, &"rock_plonk", -8.0)},
-	], {"freeze": [player], "host": ranch})
-	# Skipped or not, it stays.
+	# The house goes after it, and everything it ever had comes up (the_fall.gd). Till dawn, and those you still have.
+	await _fall.call("run", lost())
 	_bow.visible = true
 	(_bow.material_override as ShaderMaterial).set_shader_parameter(&"drawn", 1.0)
-	_mat.queue_free()
-	_put_jar()
+	_mat.visible = true
+	if player.has_method("reset_tick_blend"):
+		player.call("reset_tick_blend")
+	ranch.call("sleep_till_dawn")
 	state = DONE
+	await _fall.call("morning", home_names(), lost_names())
 	ranch.call("save_game")
+	await _dark(false, 0.8)
 
 
-## The coats of everypony the machine had because of you: sent, or not brought out.
-func lost() -> Array[Color]:
-	var ids: Array[String] = []
-	for v: Variant in ranch.call("_delivered_named_ids") + (_story().call("get_var", "heist_gone", []) as Array):
+## [coat, mane] of everypony the machine had because of you: sent, or not brought out.
+func lost() -> Array:
+	var gone: Array = (ranch.call("_delivered_named_ids") as Array).duplicate()
+	gone.append_array(_story().call("get_var", "heist_gone", []) as Array)
+	return RecitalScript.sent_colors(_story(), gone)
+
+
+func lost_names() -> Array:
+	var ids: Array = []
+	for v: Variant in (ranch.call("_delivered_named_ids") as Array) + (_story().call("get_var", "heist_gone", []) as Array):
 		if not ids.has(str(v)):
 			ids.append(str(v))
-	var out: Array[Color] = []
-	for id in ids.slice(0, 7):
-		out.append(ShiftScript.coat_of(StringName(id)))
+	return names_of(ids)
+
+
+func home_names() -> Array:
+	var ids: Array = []
+	for v: Variant in _fall.call("pals"):
+		ids.append(str(v))
+	for v: Variant in (_story().call("get_var", "heist_out", []) as Array) + (ranch.call("_owned_named_ids") as Array):
+		if not ids.has(str(v)) and not bool(board.call("sent", StringName(str(v)))):
+			ids.append(str(v))
+	return ["Spike"] + names_of(ids)
+
+
+static func names_of(ids: Array) -> Array:
+	var out: Array = []
+	for id: Variant in ids:
+		var path := "res://data/ponies/%s.tres" % id
+		var rec: Resource = load(path) if ResourceLoader.exists(path) else null
+		out.append(str(rec.get("display_name")) if rec != null else str(id).capitalize())
 	return out
-
-
-func _round_you(you: Vector3, c: Color, up: Vector3) -> void:
-	var s := ShiftScript.puff(c)
-	s.pixel_size = 0.004
-	add_child(s)
-	var tw := s.create_tween()
-	tw.tween_method(func(k: float) -> void:
-		var a := k * TAU * 1.25
-		s.global_position = you + Vector3(cos(a) * 1.3, 0.5 + 1.8 * k, sin(a) * 1.3), 0.0, 1.0, 1.5)
-	tw.tween_property(s, "global_position", up + Vector3(0, 24, 0), 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(s.queue_free)
-	SceneSound.play(ranch, &"okay_sparkle", -10.0)
 
 
 func _fountain(top: Vector3) -> void:
@@ -518,6 +499,9 @@ func _keep() -> void:
 	add_child(_bow)
 	_place_bow(_bow)
 	_put_jar()
+	_fall = FallScript.new()
+	add_child(_fall)
+	_fall.call("setup", self)
 
 
 func _put_jar() -> void:
@@ -539,8 +523,9 @@ func tick(day: int) -> void:
 		return
 	if state == OFF:
 		state = DONE
+		_keep()
+		_fall.call("stay")
 	if state != DONE:
 		return
-	_keep()
 	if day > int(_story().call("get_var", DAY, day)) and not bool(_story().call("has_mail", LETTER)):
 		ranch.call("post_letter", LETTER)

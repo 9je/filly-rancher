@@ -606,7 +606,7 @@ func _land() -> void:
 		_up_v = 3.0 + 3.4 * hits
 		dash.clip(&"startle" if hits == 1 else &"jump", 0.05)
 		dash.express(&"gasp")
-		_line(["That's a HOP. I need a LAUNCH!", "Better. HARDER!", "ALMOST! AGAIN!"][hits - 1], FLYER)
+		_calls(dash, HERS[hits - 1])
 	else:
 		misses += 1
 		_row += 1
@@ -616,7 +616,7 @@ func _land() -> void:
 		_smash.dust(on(target, 0.2), 0.8)
 		_cin().kick(0.05)
 		dash.express(&"deadpan")
-		_line(["Did I get it?", "How 'bout now?", "Is it mornin'?"][(misses - 1) % 3], FALLER)
+		_calls(aj, FLATS[(misses - 1) % 3])
 
 
 func _done() -> void:
@@ -638,6 +638,15 @@ func _later(secs: float, f: Callable) -> void:
 	var tw := _cues.create_tween()
 	tw.tween_interval(secs)
 	tw.tween_callback(f)
+
+
+## [her take, what is on the screen], while you play: Dash's after each launch, Applejack's after each miss.
+const HERS := [["hop", "That's a HOP. I need a LAUNCH!"], ["better", "Better. HARDER!"], ["almost", "ALMOST! AGAIN!"]]
+const FLATS := [["get", "Did I get it?"], ["now", "How 'bout now?"], ["morning", "Is it mornin'?"]]
+
+func _calls(who: StageActor, row: Array) -> void:
+	_told = row[1]
+	say(who, row[0], row[1])
 
 
 func say(who: StageActor, take: String, text: String) -> void:
@@ -717,7 +726,7 @@ func _morning() -> Array:
 				dash.global_position = _plank.to_global(Vector3(ARM, 0.17, 0))
 				dash.face(on(TOWER))
 				say(dash, "plan", "You jump. I FLY. Got it?")},
-		_face_shot(aj, out * 1.6 + lane * 1.5 + Vector3(0, -0.15, 0), 3.2, 40.0, func() -> void:
+		_face_shot(aj, out * 1.6 + lane * 1.5 + Vector3(0, -0.15, 0), 3.5, 40.0, func() -> void:
 			_cin().line("")
 			aj.express(&"asleep", 0.0)
 			say(aj, "four", "Been up four days. Never better.")),
@@ -725,7 +734,8 @@ func _morning() -> Array:
 		{"from": lens + Vector3(0, -1.4, 0), "to": lens + Vector3(-0.6, -2.0, -0.9), "look": on(-1.8, 2.4), "look_to": on(-1.8, 0.9), "time": 3.4, "fov": 44.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				_cin().line("")
-				_drop_beside()},
+				_drop_beside()
+				_later(1.65, func() -> void: say(aj, "get", "Did I get it?"))},
 		_face_shot(dash, -lane * 1.3 + out * 1.2 + Vector3(0, 0.05, 0), 2.8, 40.0, func() -> void:
 			dash.express(&"deadpan", 0.0)
 			say(dash, "hold", "You. Hold it UNDER her.")),
@@ -745,8 +755,6 @@ func _drop_beside() -> void:
 		snd("splat", to, 1.0)
 		_smash.dust(to + Vector3(0, 0.2, 0), 0.8)
 		_cin().kick(0.07))
-	tw.tween_interval(0.7)
-	tw.tween_callback(func() -> void: say(aj, "get", "Did I get it?"))
 
 
 func _up_and_down() -> Array:
@@ -772,7 +780,9 @@ func _up_and_down() -> Array:
 				_cin().kick(0.12)
 				var from := _plank.to_global(Vector3(ARM, 0.2, 0))
 				_shoot(from, from + Vector3(LANE.x * 9.0, 46.0, LANE.y * 9.0), 2.0)
-				_later(0.5, func() -> void: _cin().line("APPLEJAAAACK!", FLYER, 1.3))},
+				_later(0.5, func() -> void:
+					dash.speak("rainbowdash/saw_applejack", "APPLEJAAAACK!")
+					_cin().line("APPLEJAAAACK!", FLYER, 1.3))},
 		{"time": 2.8, "fov": 40.0, "dof": "look", "sets": false, "as_framed": true, "from": here(), "look": here(), "setup": func() -> Dictionary:
 				_trail.visible = false
 				var f := aj.face_point()
@@ -818,9 +828,8 @@ func _up_and_down() -> Array:
 			"call": func() -> void:
 				dash.express(&"dazed", 0.0)
 				hall("dizzy", -8.0)
-				_later(0.9, func() -> void:
-					dash.express(&"worried", 0.1)
-					say(dash, "blink", "...It BLINKED."))},
+				_later(0.9, func() -> void: dash.express(&"worried", 0.1))
+				_later(0.9, func() -> void: say(dash, "blink", "...It BLINKED."))},
 	]
 
 

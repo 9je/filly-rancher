@@ -570,7 +570,7 @@ const TWO_SIDED_KEYS := ["rnl_ponyville_tent_friagram", "rnl_ponyville_banner", 
 	"rnl_ponyville_flower_cluster", "rnl_ponyville_airballoon"]
 const TWO_SIDED_MATS := ["rnl_appleacres_tree_new13", "rnl_appleleaf", "flutter_cabin_leaf",
 	"flutter_cabin_flower", "pool_table_blueumbrella", "townhall_revamp_banner", "hotdogstand_awning"]
-static var _two_sided_shader: Shader
+static var _two_sided_shaders := {}
 var _two_sided_mats := {}
 
 
@@ -580,12 +580,12 @@ static func _is_two_sided(key: String, src_name: String) -> bool:
 
 
 ## The toon shader with back faces drawn (Godot flips the normal of a back face itself).
-static func two_sided_shader() -> Shader:
-	if _two_sided_shader == null:
-		var base := load("res://shaders/toon.gdshader") as Shader
-		_two_sided_shader = Shader.new()
-		_two_sided_shader.code = base.code.replace("render_mode cull_back,", "render_mode cull_disabled,")
-	return _two_sided_shader
+static func two_sided_shader(base: Shader = preload("res://shaders/toon.gdshader")) -> Shader:
+	if not _two_sided_shaders.has(base):
+		var s := Shader.new()
+		s.code = base.code.replace("render_mode cull_back,", "render_mode cull_disabled,")
+		_two_sided_shaders[base] = s
+	return _two_sided_shaders[base]
 
 
 ## A two-sided copy of a styled material, made once per material.
@@ -595,7 +595,7 @@ func two_sided(mat: Material) -> Material:
 		return mat
 	if not _two_sided_mats.has(sm):
 		var copy := sm.duplicate() as ShaderMaterial
-		copy.shader = two_sided_shader()
+		copy.shader = two_sided_shader(sm.shader)
 		_two_sided_mats[sm] = copy
 	return _two_sided_mats[sm]
 

@@ -1091,8 +1091,12 @@ func _give(who: StringName, done: String) -> void:
 	var spawner: Object = ranch.get("spawner")
 	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
 		return
+	# (Her body is put together on a worker first; till then HER is asked for again.)
+	var data := load("res://data/ponies/%s.tres" % who) as PonyData
+	if who == HER and not PonyVisuals.at_hand(data):
+		return
 	var p := player.global_position + Vector3(1.6, 0.1, 0.6)
-	_guest = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % who), {}, p, 4.0)
+	_guest = spawner.call("spawn_guest", data, {}, p, 4.0)
 	if _guest == null:
 		return
 	set_flag(done)

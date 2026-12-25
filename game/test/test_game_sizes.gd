@@ -18,3 +18,13 @@ func test_every_game_says_how_much_room_it_wants() -> void:
 		assert_between(Reg.size_of(id), 2.0, 10.5, String(id))
 		small += 1 if Reg.size_of(id) <= 6.5 else 0
 	assert_gt(small, 12, "and many are small")
+
+
+func test_the_table_says_what_the_games_say() -> void:
+	for f in DirAccess.get_files_at("res://char_games"):
+		var id := StringName(f.trim_suffix(".remap").trim_suffix(".gdc").trim_suffix(".gd"))
+		if not f.ends_with(".gd") or id in [&"char_game", &"registry", &"tumble_helper"]:
+			continue
+		var says: float = Reg.ask_size(id)
+		if says > 0.0:
+			assert_almost_eq(float(Reg.SIZES.get(id, -1.0)), says, 0.001, "in registry.gd SIZES: &\"%s\": %s," % [id, says])

@@ -14,20 +14,20 @@ const Pens := preload("res://world/night_pens.gd")
 
 
 func test_the_coach_comes_of_an_evening_and_not_every_one() -> void:
-	assert_false(Story_.tonight(13, 2, -1), "not before Day 15")
+	assert_false(Story_.tonight(15, 2, -1), "not before Day 17")
 	assert_false(Story_.tonight(-1, 2, -1), "nor out of its turn")
-	assert_false(Story_.tonight(14, 1, -1), "not by day")
-	assert_true(Story_.tonight(14, 2, -1))
-	assert_true(Story_.tonight(17, 3, -1), "it waits for you")
-	assert_false(Story_.tonight(16, 2, 14))
-	assert_true(Story_.tonight(17, 2, 14))
+	assert_false(Story_.tonight(16, 1, -1), "not by day")
+	assert_true(Story_.tonight(16, 2, -1))
+	assert_true(Story_.tonight(19, 3, -1), "it waits for you")
+	assert_false(Story_.tonight(18, 2, 16))
+	assert_true(Story_.tonight(19, 2, 16))
 
 
 func test_by_day_she_is_there_to_say_when() -> void:
-	assert_true(Story_.early(14, 0, false))
-	assert_false(Story_.early(13, 1, false))
-	assert_false(Story_.early(14, 2, false), "then there is the coach")
-	assert_false(Story_.early(15, 1, true), "once you have been she need not")
+	assert_true(Story_.early(16, 0, false))
+	assert_false(Story_.early(15, 1, false))
+	assert_false(Story_.early(16, 2, false), "then there is the coach")
+	assert_false(Story_.early(17, 1, true), "once you have been she need not")
 
 
 func test_each_evening_back_has_its_own_end() -> void:

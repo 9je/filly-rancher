@@ -162,6 +162,8 @@ func switch_tab(step: int) -> void:
 ## ONE BUILD A FRAME (lag pass, 2026-12-21: the racing screen sat at 38 fps on the dev PC with
 ## nothing moving). entrants() and cards() each ask the ranch to rebuild the field, and the
 ## screen asks a dozen times a frame; the answer is kept for the frame it was built in.
+const MEMO_MS := 150
+var _memo_at := 0
 var _memo_frame := -1
 var _memo_entrants: Array[Dictionary] = []
 var _memo_cards: Array[Dictionary] = []
@@ -169,8 +171,11 @@ var _memo_cards_uid: StringName = &"<none>"
 
 
 func _memo_fresh() -> void:
+	# (The world stands still behind the guide, so the field is priced again a few times a second, for the faces still to
+	# come, and not at every frame of it.)
 	var f := Engine.get_process_frames()
-	if f != _memo_frame:
+	if _memo_frame < 0 or f != _memo_frame and Time.get_ticks_msec() - _memo_at > MEMO_MS:
+		_memo_at = Time.get_ticks_msec()
 		_memo_frame = f
 		_memo_entrants = _build_entrants()
 		_memo_cards_uid = &"<none>"

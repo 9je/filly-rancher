@@ -5,7 +5,7 @@
 //
 // Lines thin past `fade_start` meters to a one-pixel floor at `fade_end`; they never vanish.
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_front, depth_draw_always, shadows_disabled, fog_disabled;
 #include "res://shaders/bounce.gdshaderinc"
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
@@ -100,4 +100,8 @@ void fragment() {
 		c = mix(c, mix(quiet, highlight.rgb, smoothstep(0.3, 1.0, highlight.a)), smoothstep(0.0, 0.2, highlight.a));
 	}
 	ALBEDO = c;
+	// ONE DRAW A LINE, NOT FIVE (lag 1A, 2026-12-25). Whatever writes alpha is left out of the depth pass and of every
+	// square of the shadow map, where the line had nothing to give and was drawn all the same. It still goes down before
+	// any glass or water (its material's render_priority, ToonStyler.LINE_FIRST) and still writes its depth.
+	ALPHA = 1.0;
 }

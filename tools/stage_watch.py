@@ -62,6 +62,8 @@ RUNS = {
     "cider": ("cider_probe", "", "", 1200), "ursa": ("ursa_probe", "--part=all", "", 1200),
     "glass": ("caves_glass_probe", "", "", 900), "statue2": ("statue_moment_probe", "", "", 200),
     "road": ("our_town_probe", "", "", 900), "road_after": ("our_town_probe", "--after", "", 300), "road_turn": ("our_town_probe", "--after --turn", "", 300),
+    "end_fall": ("ending_probe", "--films --stages=fall", "the_fall", 400), "end_more": ("ending_probe", "--films --stages=more", "more_acres", 300),
+    "end_after": ("ending_probe", "--films --stages=after", "last_one,more_acres", 400),
     "gala": ("gala_play", "--n=3 --sunset --knot", "gala", 900), "gala_jar": ("gala_play", "--from=box --to=home --jar", "gala", 400),
     "gala_dark": ("gala_play", "--from=again --to=again --n=3", "gala", 600), "gala_sit": ("gala_play", "--from=sitting --to=sitting", "gala", 600),
 }

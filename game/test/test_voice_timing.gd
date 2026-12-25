@@ -26,7 +26,12 @@ var _made := {
 	"face_shot(": RegEx.create_from_string("^face_shot\\([^,]+,[^,]+,[^,]+, ([\\d.]+), func"),
 	"_your_face(": RegEx.create_from_string("^_your_face\\([^,]+,[^,]+, ([\\d.]+), func"),
 	"_host_says(": RegEx.create_from_string(", ([\\d.]+)\\)$"),
+	"_face_shot(": RegEx.create_from_string("(?s)^_face_shot\\((?:-?[\\d.]+, -?[\\d.]+, ([\\d.]+), |.*?[a-z)], ([\\d.]+), [\\d.]+, func)"),
+	"_close(": RegEx.create_from_string("(?s)^_close\\(.*?[a-z)], ([\\d.]+), [\\d.]+, func"),
+	"_wide(": RegEx.create_from_string("(?s)^_wide\\(.*?[a-z)], ([\\d.]+), [\\d.]+, func"),
 }
+## Names other scenes use for other things: one of these with no length in it is no shot.
+const LOOSE: Array[String] = ["_face_shot(", "_close(", "_wide("]
 var _takes := {}
 
 
@@ -106,7 +111,7 @@ func _shots(src: String) -> Array:
 		elif c == ")":
 			if not open.is_empty() and (open[-1][0] == "(" or _made.has(open[-1][0])):
 				var o: Array = open.pop_back()
-				if o[0] != "(":
+				if o[0] != "(" and not (LOOSE.has(o[0]) and is_inf(_length(src.substr(o[1], i - int(o[1]) + 1)))):
 					out.append([o[1], i, _list(open, o[1])])
 		elif c == "{" or c == "[":
 			open.append([c, i])
@@ -129,9 +134,24 @@ func _length(body: String) -> float:
 	for made: String in _made:
 		if body.begins_with(made):
 			var m: RegExMatch = (_made[made] as RegEx).search(body)
-			return m.get_string(1).to_float() if m != null else INF
+			return m.get_string(m.get_group_count() if m.get_string(1) == "" else 1).to_float() if m != null else INF
 	var secs := _time.search(body)
 	return secs.get_string(1).to_float() if secs != null else INF
+
+
+## The wait a call at the end of `before` is in: on its own line, or on one of those its block is in.
+func _waits(before: String) -> Array[RegExMatch]:
+	var rows := before.split("\n")
+	var depth := 1000
+	for i in range(rows.size() - 1, -1, -1):
+		var bare := rows[i].lstrip("\t")
+		if i < rows.size() - 1 and (bare == "" or rows[i].length() - bare.length() >= depth):
+			continue
+		depth = rows[i].length() - bare.length()
+		var found := _lead.search_all(rows[i])
+		if not found.is_empty():
+			return found
+	return []
 
 
 ## Every line in one shot: [seconds after the cut, take].
@@ -153,8 +173,7 @@ func _lines(body: String, src: String) -> Array:
 			if take == "":
 				continue
 			var before := body.substr(0, m.get_start())
-			var near := before.substr(maxi(before.rfind("\n", before.rfind("\n") - 1), 0))
-			var waits := _lead.search_all(near)
+			var waits := _waits(before)
 			if m.get_string().begins_with("says(") and _when.search(args) != null:
 				lead = _when.search(args).get_string(1).to_float()
 			elif _first.search(args) != null:
@@ -203,6 +222,33 @@ func _check(file: String, src: String) -> int:
 				said[j][1] if j < said.size() else "the scene", room])
 			n += 1
 	return n
+
+
+## THE DOLL AND THE SEE-SAW: every line in the films is found with its length, and what is called while you play is over
+## before the next can come.
+func test_the_first_week_moments() -> void:
+	for row: Array in [["want_it", ["hi", "fine", "doll", "you", "solved", "mine"]], ["see_saw", ["plan", "four", "get", "hold", "applejack", "welcome", "blink"]]]:
+		var src := FileAccess.get_file_as_string("res://world/%s.gd" % row[0])
+		var found: Array = []
+		for s: Array in _shots(src):
+			var body := src.substr(s[0], int(s[1]) - int(s[0]) + 1)
+			for l: Array in _lines(body, src):
+				assert_lt(_length(body), 10.0, "%s: how long the shot of %s is" % [row[0], l[1]])
+				found.append((l[1] as String).get_slice("_", 1))
+		assert_eq(found, row[1], "%s: its lines" % row[0])
+	var saw := load("res://world/see_saw.gd") as Script
+	var c := saw.get_script_constant_map()
+	for l: Array in c.HERS + c.FLATS:
+		var take := "%s/saw_%s" % ["rainbowdash" if l in c.HERS else "applejack", l[0]]
+		# (Flat for a second, up the tower, and she aims, and she falls.)
+		assert_lt(_seconds(take), 1.0 + 2.15 + float(c.TELL) + float(c.FALL), take)
+	var play := (load("res://world/want_play.gd") as Script).get_script_constant_map()
+	for l: Array in play.ZAPPED:
+		for who in ["twilight"]:
+			var take := "%s/zero_%s" % [who, l[0]]
+			assert_true(_takes.has(take), "%s has a take" % take)
+			if _takes.has(take):
+				assert_lt(_seconds(take), float(play.NEXT_RING), take)
 
 
 func test_it_would_have_caught_the_mayor() -> void:

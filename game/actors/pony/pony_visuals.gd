@@ -84,10 +84,12 @@ const ANIMATION_PLAYER_PATH := ^"AnimationPlayer"
 ## A body ordered ahead (order()) is handed over as it is, already put together.
 static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}) -> Node3D:
 	var job: Dictionary = _collect(_order_key(data, model_path_override)) \
-		if parts.is_empty() and data != null and not _orders.is_empty() else {}
+		if parts.values().all(func(k: Variant) -> bool: return k == &"") and data != null and not _orders.is_empty() else {}
 	var pony: Node3D = job.get("body")
 	if pony == null:
 		pony = _put_together(data, model_path_override, parts)
+		if data != null and _read.get(_model_of(data, model_path_override)) != null:
+			_read.erase(_model_of(data, model_path_override))
 	if pony != null:
 		var c := BootClock.now()
 		Retarget.dress(pony, _model_of(data, model_path_override))
@@ -108,8 +110,8 @@ static func build(data: PonyData, model_path_override: String = "", parts: Dicti
 ## a dropped frame. None of it needs the scene tree, so whoever knows a pony is coming orders her
 ## body here, waits until ordered_ready(), and the build() that follows takes it.
 ##
-## THREE STEPS, looked at once a frame: her files are read (the loader's threads), her body is put
-## together (one worker task), and the distance chains it will ask for are read one by one.
+## FOUR STEPS, looked at once a frame: her files are read (the loader's threads), her body is put together (one
+## worker task), her model's clips are set right, and the distance chains it will ask for are read one by one.
 ## - The task never reads a file: a read on a worker needs the main thread's help to finish, and a
 ##   main thread that waited for the task would wait for ever (test_body_ordered_ahead.gd).
 ## - It only LOOKS at what is shared. A model's clips are worn by every copy of it, townsfolk in
@@ -139,10 +141,46 @@ static func ordered_ready(data: PonyData, model_path_override: String = "") -> b
 	return job == null or job["step"] == &"done"
 
 
+## order(), and says when she is ready. (With no picture, at once, as plain_at_hand().)
+static func at_hand(data: PonyData, model_path_override: String = "") -> bool:
+	if DisplayServer.get_name() == "headless" or data == null:
+		return true
+	if not data.look.is_empty():
+		return _read_first(_model_of(data, model_path_override))
+	order(data, model_path_override)
+	return ordered_ready(data, model_path_override)
+
+
+## One who is painted, or grafted, is made on the spot (order()), but her model can be read first. Held till she is built.
+static var _read := {}
+
+
+static func _read_first(path: String) -> bool:
+	if not _read.has(path):
+		_read[path] = null
+		if ReaderScript.ask(path) != OK:
+			_read.erase(path)
+			return true
+	if _read[path] == null:
+		if ReaderScript.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_read[path] = ReaderScript.take(path)
+	return true
+
+
 ## A TOWNSPONY'S BODY (npc.gd): her model and its hair springs, nothing else. order_plain() has it
 ## put together ahead; plain() hands it over, or makes it.
 static func order_plain(model_path: String) -> void:
 	_order("plain|" + model_path, model_path, null)
+
+
+## Has it put together, and says when it is. (With no picture there is no stop to save anybody from: at once.)
+static func plain_at_hand(model_path: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	order_plain(model_path)
+	var job: Variant = _orders.get("plain|" + model_path)
+	return job == null or job["step"] == &"done"
 
 
 static func plain(model_path: String) -> Node3D:
@@ -212,6 +250,15 @@ static func _advance(job: Dictionary) -> void:
 		&"body":
 			if WorkerThreadPool.is_task_completed(job["task"]):
 				_finish_body(job)
+		&"clips":
+			# Her clips, worn by every copy of her model, so here and not on a worker: one of them a frame, the
+			# first time she is built. (All at once they were 8 to 16 ms of the frame a newcomer stood up in.)
+			var body: Node3D = job["body"]
+			if job["data"] != null and not job.has("dressed"):
+				job["dressed"] = true
+				Retarget.dress(body, job["path"])
+			elif GaitClips.step(body, job["path"]) and LowClipsScript.step(body, job["path"]):
+				job["step"] = &"chains"
 		&"chains":
 			var asked: Array = job["asked"]
 			if not asked.is_empty():
@@ -271,7 +318,7 @@ static func _finish_body(job: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(job["task"])
 	job.merge(job["out"], true)
 	job["chains"] = PonyLodScript.chains_for(job["body"]) if job["body"] != null else []
-	job["step"] = &"chains" if job["body"] != null else &"done"
+	job["step"] = &"clips" if job["body"] != null else &"done"
 
 
 ## Bodies left behind that came out after all: nobody wants them now.
@@ -317,6 +364,7 @@ static func drain() -> void:
 	for key: String in _orders.keys():
 		_throw_away(key)
 	_stop_polling()
+	_read.clear()
 
 
 ## build() without her clips and her own clothes, off the scene tree: may run on a worker.

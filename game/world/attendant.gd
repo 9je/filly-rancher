@@ -38,6 +38,11 @@ var _model: Node3D = null
 var _look: PonyLook = null
 
 
+
+func _init() -> void:
+	add_to_group(&"attendant")  # StageActor.clear_set() finds it by this.
+
+
 ## The look she was dressed in (her donor body and her colours), or null.
 func pony_look() -> PonyLook:
 	return _look

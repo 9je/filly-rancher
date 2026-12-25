@@ -5,8 +5,9 @@ extends Node3D
 ## round his neck. He has packed. He goes ahead of you to Sunny Acres, next door, the long way round: the barn,
 ## the empty pens, his own spot by the mailbox. He waits for you at each. At the door: E knocks. Or do not: nopony makes you. He will be on the step tomorrow.
 ## The morning after that the door is open and the Mayor is beside it. There is nopony else.
+## Or stand by her instead of at the door: "after you" (she goes in, and you have her place).
 ## You know the way: the hall, the coats, the balcony. There is a hook with your name.
-## Then, on the road into the valley, somepony new.
+## Then your house, and the valley, and on the road into it somepony new (world/more_acres.gd).
 ##
 ## It is not saved: the save is the morning before the door. Every time you come back, it is open.
 ## In the story: vars last_spike (the day he went), last_seen (you were in there once).
@@ -17,6 +18,7 @@ const BarkScript := preload("res://ui/bark.gd")
 const PressScript := preload("res://world/sight_press.gd")
 const Shift := preload("res://world/last_shift.gd")
 const NightScript := preload("res://world/last_night.gd")
+const MoreScript := preload("res://world/more_acres.gd")
 
 const ENOUGH := 8
 const PAY := 10000
@@ -203,6 +205,9 @@ func offer(p: Vector3) -> String:
 		WALK:
 			return "knock" if _way.is_empty() and _flat(_door() * Vector3(0, 0, 1.0)) < 3.4 and spike.global_position.distance_to(_door().origin) < 9.0 else ""
 		OPEN:
+			# (Beside her, not at the door.)
+			if mayor != null and _flat(mayor.global_position) < 1.75:
+				return "after you"
 			return "go in" if _flat(_door().origin) < 3.6 and absf(p.y - _door().origin.y) < 3.0 else ""
 	return ""
 
@@ -222,6 +227,9 @@ func use() -> bool:
 			return true
 		"go in":
 			_go_in()
+			return true
+		"after you":
+			_after_you()
 			return true
 	return false
 
@@ -383,6 +391,111 @@ func _go_in() -> void:
 	await _dark(false, 1.0)
 
 
+# --- or she does ---------------------------------------------------------------------------------------------
+
+## There is room at the back, and she has never once been. You hold her a tag, and you hold the door. Somepony has to
+## stand here in the morning.
+func _after_you() -> void:
+	state = BUSY
+	_story().call("set_var", BEEN, true)
+	ranch.call("save_game")
+	var d := _door()
+	var at := func(x: float, y: float, z: float) -> Vector3: return _g(d * Vector3(x, 0, z)) + Vector3(0, y, 0)
+	var fs := ranch.call("first_sight") as Node3D
+	await _dark(true, 0.35)
+	mayor.set_meta(&"in_scene", true)
+	var aside := StageActor.clear_set(ranch, at.call(0, 0, 3.0), 34.0)
+	var post := ranch.get_node_or_null(^"SignSunnyAcresDepot") as Node3D
+	if post != null:
+		post.visible = false
+	var you: Vector3 = at.call(-1.3, 0.05, 3.3)
+	var hers: Vector3 = at.call(0.9, 0.05, 2.9)
+	ranch.call("_place_player", you, atan2(-(hers.x - you.x), -(hers.z - you.z)))
+	mayor.global_position = hers
+	_face(mayor, you)
+	var tag := GameProps.bright(GameProps.make(&"home_tag"))
+	add_child(tag)
+	tag.global_transform = Transform3D(d.basis, at.call(-0.35, 0.85, 3.25))
+	var cin := Cinematic.shared(get_tree())
+	var say := func(after: float, text: String) -> void:
+		_later(after, func() -> void:
+			cin.line(text, &"mayor")
+			BarkScript.narrate(cin, &"mayor", text))
+	_dark(false, 0.4)
+	await cin.play([
+		{"from": at.call(-0.6, 1.7, 8.0), "to": at.call(-0.5, 1.6, 7.0), "look": at.call(-0.2, 1.25, 3.0), "time": 4.0, "fov": 42.0, "with_you": true,
+			"call": func() -> void:
+				MayorIntroScript.wear(mayor, &"worried")
+				say.call(1.3, "Oh. Is that for me?")},
+		# She has always wondered.
+		{"from": at.call(-0.5, 1.45, 7.4), "to": at.call(-0.3, 1.45, 6.8), "look": at.call(0.8, 1.5, 2.9), "time": 4.4, "fov": 27.0, "as_framed": true,
+			"call": func() -> void:
+				player.visible = false
+				tag.visible = false
+				_later(0.7, func() -> void: _face(mayor, d.origin))
+				_later(1.9, func() -> void:
+					MayorIntroScript.wear(mayor, &"happy")
+					_face(mayor, at.call(-1.4, 0, 4.4)))
+				say.call(2.0, "I have never seen the back.")},
+		{"from": at.call(1.0, 1.4, 9.6), "to": at.call(0.8, 1.4, 8.4), "look": at.call(0.0, 1.6, 0.0), "time": 6.4, "fov": 42.0, "with_you": true, "as_framed": true, "sets": false,
+			"call": func() -> void:
+				player.visible = true
+				mayor.global_position = at.call(0.5, 0.0, 2.4)
+				_face(mayor, d.origin - d.basis.z)
+				# (Nothing pushes her about, and "sets" would take her for something in the way.)
+				mayor.set_physics_process(false)
+				mayor.call("_play", &"walk")
+				var tw := Cinematic.cue(self)
+				tw.tween_property(mayor, "global_position", d.origin - d.basis.z * 1.3, 2.6)
+				tw.tween_callback(mayor.hide)
+				# And the door.
+				_later(3.3, func() -> void:
+					fs.call("_shine", false)
+					SceneSound.play(ranch, &"rump_thud", -2.0))
+				_later(5.0, func() -> void:
+					SceneSound.play(ranch, &"boulder_plonk", 0.0, 0.8)
+					cin.kick(0.14))},
+		# Whoever smokes up there is beige.
+		{"from": at.call(7.0, 2.2, 19.0), "to": at.call(7.4, 2.4, 20.5), "look": d * Vector3(0, 8.0, 0), "look_to": d * Vector3(0, 11.0, -3.0), "time": 4.6, "fov": 60.0, "as_framed": true, "sets": false,
+			"call": func() -> void:
+				for i in 14:
+					_later(0.3 + 0.22 * i, _beige.bind(d * Vector3(1.6, 14.5, -5.0), i))},
+		# There is a place free by the door, under the sun.
+		{"from": at.call(0.2, 0.7, 7.4), "to": at.call(0.1, 0.6, 6.4), "look": at.call(0.0, 1.6, 2.6), "look_to": at.call(0.0, 3.1, 1.2), "time": 6.0, "fov": 56.0, "as_framed": true, "sets": false, "with_you": true,
+			"call": func() -> void:
+				var w: Vector3 = at.call(0.0, 0.05, 2.6)
+				ranch.call("_place_player", w, atan2(-d.basis.z.x, -d.basis.z.z))
+				_later(2.6, func() -> void: SceneSound.play(ranch, &"acres_tune", 2.0))
+				_later(5.4, func() -> void: _dark(true, 0.5))},
+	], {"freeze": [player], "host": ranch})
+	await _dark(true, 0.05)
+	fs.call("_shine", false)
+	tag.queue_free()
+	mayor.queue_free()
+	mayor = null
+	StageActor.restore_set(aside)
+	if is_instance_valid(post):
+		post.visible = true
+	boss = true
+	await _somepony_new()
+
+
+## You took her place.
+var boss := false
+
+
+func _beige(from: Vector3, i: int) -> void:
+	var s := Shift.puff(NightScript.BEIGE)
+	add_child(s)
+	s.global_position = from
+	s.scale = Vector3.ONE * 5.0
+	var tw := s.create_tween().set_parallel()
+	tw.tween_property(s, "global_position", from + Vector3(sin(i * 2.4) * 1.6, 7.0, cos(i * 1.7) * 1.6 + 0.6 * i), 2.6)
+	tw.tween_property(s, "scale", Vector3.ONE * 14.0, 2.6)
+	tw.tween_property(s, "modulate:a", 0.0, 2.6).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(s.queue_free)
+
+
 func _w(x: float, y: float, z: float) -> Vector3:
 	return works.call("at", x, y, z)
 
@@ -467,9 +580,10 @@ func _you() -> void:
 	await cin.play([
 		{"from": _w(-1.7, 10.0, 71.6), "to": _w(-1.2, 9.8, 70.4), "look": _w(0.6, 9.4, 66.8), "time": 5.4, "fov": 44.0,
 			"call": func() -> void: say.call(2.4, "Quiet, isn't it?")},
-		{"from": _w(0.0, 9.45, 68.5), "to": _w(0.0, 9.35, 68.1), "look": _w(0.0, 9.15, 66.46), "time": 4.0, "fov": 30.0},
+		{"from": _w(0.0, 9.45, 68.5), "to": _w(0.0, 9.35, 68.1), "look": _w(0.0, 9.15, 66.46), "time": 4.6, "fov": 30.0,
+			"call": func() -> void: _later(3.6, func() -> void: _dark(true, 0.9))},
 	], {"freeze": [player], "host": ranch})
-	await _dark(true, 1.0)
+	await _dark(true, 0.05)
 	m.queue_free()
 	jar.queue_free()
 	his.queue_free()
@@ -479,31 +593,27 @@ func _you() -> void:
 	await _somepony_new()
 
 
-## The first morning again, all its colors in, and you see it as she does.
+## And then it is a nice piece of land (more_acres.gd): your house, the valley, somepony new, and the names.
 func _somepony_new() -> void:
-	RenderingServer.global_shader_parameter_set(&"color_gone", 0.0)
-	if _bow != null:
-		_bow.visible = false
-	player.visible = false
-	var d := _door()
-	var eye := _g(d * Vector3(0, 0, 15.0)) + Vector3(0, 1.35, 0)
-	var m: Npc = MayorIntroScript.make_mayor(self, _g(d * Vector3(0.0, 0, 12.0)), null)
-	m.set_physics_process(false)
-	m.global_position = _g(d * Vector3(0.0, 0, 11.6))
-	_face(m, eye)
-	MayorIntroScript.wear(m, &"happy")
-	var cin := Cinematic.shared(get_tree())
-	_dark(false, 1.6)
-	await cin.play([
-		{"from": eye, "look": _g(d * Vector3(0, 0, 11.6)) + Vector3(0, 1.5, 0), "time": 6.0, "fov": 46.0, "ease": "hold",
-			"call": func() -> void: _later(2.0, func() -> void:
-				MayorIntroScript.wear(m, &"grin")
-				MayorIntroScript.say(cin, m, &"hello", 2.6))},
-	], {"freeze": [player], "host": ranch})
+	var more: Node3D = MoreScript.new()
+	add_child(more)
+	more.call("setup", self)
+	await more.call("run", [["Placed with a family", placed()]])
 	_veil.color.a = 1.0
 	state = DONE
 	print("STEWARD_END")
 	if BootIntent.driven:
 		return
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(0.8).timeout
 	get_tree().change_scene_to_file("res://ui/title_screen.tscn")
+
+
+## Everypony with a name you sent, in the order they went; and the last three.
+func placed() -> Array:
+	var out: Array = NightScript.names_of(ranch.call("_delivered_named_ids") as Array)
+	if bool(_story().call("has_flag", "tumble_gone")) and not out.has("Tumble"):
+		out.append("Tumble")
+	if not out.has("Spike"):
+		out.append("Spike")
+	out.append("The Mayor" if boss else str(ranch.call("_player_name")))
+	return out

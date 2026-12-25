@@ -189,6 +189,7 @@ func press_prize(id: StringName) -> bool:
 func _refuse(id: StringName) -> void:
 	_shake_id = id
 	_shake_t = anim_time()
+	_lively = LIVELY
 	MenuStyleScript.tick_denied()
 
 

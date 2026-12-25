@@ -2207,7 +2207,11 @@ func _give_her() -> void:
 			_said_full = true
 			ranch.call("_toast", "She'll come when there's room: put a pony in a pen")
 		return
-	var guest: Node3D = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % who()), {}, player.global_position + Vector3(1.6, 0.1, 0.8), 4.0)
+	# (Her body is put together on a worker first; till then she is asked for again.)
+	var data := load("res://data/ponies/%s.tres" % who()) as PonyData
+	if not PonyVisuals.at_hand(data):
+		return
+	var guest: Node3D = spawner.call("spawn_guest", data, {}, player.global_position + Vector3(1.6, 0.1, 0.8), 4.0)
 	if guest == null:
 		return
 	set_flag("beach_hers")

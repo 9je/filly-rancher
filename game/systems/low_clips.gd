@@ -43,7 +43,8 @@ static func apply(pony: Node3D, model_path: String) -> void:
 		return
 	var sk := found[0] as Skeleton3D
 	var lib := anim.get_animation_library(&"")
-	_mend(lib, sk, anim, model_path)
+	while not _mend_step(lib, sk, anim, model_path):
+		pass
 	var donors := {}
 	for m: MeshInstance3D in pony.find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta(&"grafted_from"):
@@ -77,35 +78,63 @@ static func _sk_path(anim: AnimationPlayer, sk: Skeleton3D) -> String:
 	return String(anim.get_node(anim.root_node).get_path_to(sk))
 
 
-static func _mend(lib: AnimationLibrary, sk: Skeleton3D, anim: AnimationPlayer, model_path: String) -> void:
+## One clip of a model's mending, a millisecond or so, and whether that was all: the low ones first, then all of
+## them for her hair. (PonyVisuals does one a frame for a body it was asked for ahead: lag 1A, 2026-12-25.) How far
+## a model has come is kept with her clips.
+static func step(pony: Node3D, model_path: String) -> bool:
+	var anim := pony.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
+	var found := pony.find_children("*", "Skeleton3D", true, false)
+	if not enabled or anim == null or found.is_empty() or not anim.has_animation_library(&""):
+		return true
+	return _mend_step(anim.get_animation_library(&""), found[0] as Skeleton3D, anim, model_path)
+
+
+static func _mend_step(lib: AnimationLibrary, sk: Skeleton3D, anim: AnimationPlayer, model_path: String) -> bool:
+	var at := int(lib.get_meta(&"low", 0))
+	if at < 0:
+		return true
+	if at == 0 and not Array(CLIPS).any(func(c: StringName) -> bool: return lib.has_animation(c) and not lib.get_animation(c).has_meta(&"on_floor")):
+		lib.set_meta(&"low", -1)
+		return true
 	var legs: Dictionary = baked().get("legs", {}).get(family(sk, model_path), {})
-	var todo := false
-	for clip in CLIPS:
-		if not lib.has_animation(clip) or lib.get_animation(clip).has_meta(&"on_floor"):
-			continue
-		var a := lib.get_animation(clip)
-		a.set_meta(&"on_floor", true)
-		if clip == &"sit":
-			# As it came, for whoever builds another pose on it (world/pose_kit.gd: a chair).
-			a.set_meta(&"as_made", a.duplicate())
-		todo = true
-		var turns: Dictionary = legs.get(String(clip), {})
-		for t in a.get_track_count():
-			var bone := String(a.track_get_path(t)).get_slice(":", 1)
-			var kind := a.track_get_type(t)
-			if kind == Animation.TYPE_ROTATION_3D and turns.has(bone):
-				var turn := _q(turns[bone])
-				for k in a.track_get_key_count(t):
-					a.track_set_key_value(t, k, (turn * (a.track_get_key_value(t, k) as Quaternion)).normalized())
-		_lift(a, _v(turns.get("lift", [0, 0, 0])))
-	if not todo:
-		return
-	if legs.has("rise"):
-		var up := _v(legs["rise"])
-		for clip in lib.get_animation_list():
-			if not clip in CLIPS:
-				_lift(lib.get_animation(clip), up)
-	_hair(lib, sk, _sk_path(anim, sk), model_path)
+	if at < CLIPS.size():
+		if lib.has_animation(CLIPS[at]) and not lib.get_animation(CLIPS[at]).has_meta(&"on_floor"):
+			_lower(lib.get_animation(CLIPS[at]), CLIPS[at], legs)
+		lib.set_meta(&"low", at + 1)
+		return false
+	var all := lib.get_animation_list()
+	var i := at - CLIPS.size()
+	if i < all.size():
+		if legs.has("rise") and not all[i] in CLIPS:
+			_lift(lib.get_animation(all[i]), _v(legs["rise"]))
+		if not _bones.has(lib):
+			_bones[lib] = _hair_bones(sk, _sk_path(anim, sk), model_path, "")
+		_hair_clip(lib.get_animation(all[i]), all[i], _bones[lib], model_path, "")
+		lib.set_meta(&"low", at + 1)
+		return false
+	_bones.erase(lib)
+	lib.set_meta(&"low", -1)
+	return true
+
+
+## Half mended models' hair joints.
+static var _bones := {}
+
+
+static func _lower(a: Animation, clip: StringName, legs: Dictionary) -> void:
+	a.set_meta(&"on_floor", true)
+	if clip == &"sit":
+		# As it came, for whoever builds another pose on it (world/pose_kit.gd: a chair).
+		a.set_meta(&"as_made", a.duplicate())
+	var turns: Dictionary = legs.get(String(clip), {})
+	for t in a.get_track_count():
+		var bone := String(a.track_get_path(t)).get_slice(":", 1)
+		var kind := a.track_get_type(t)
+		if kind == Animation.TYPE_ROTATION_3D and turns.has(bone):
+			var turn := _q(turns[bone])
+			for k in a.track_get_key_count(t):
+				a.track_set_key_value(t, k, (turn * (a.track_get_key_value(t, k) as Quaternion)).normalized())
+	_lift(a, _v(turns.get("lift", [0, 0, 0])))
 
 
 static func _lift(a: Animation, up: Vector3) -> void:
@@ -118,36 +147,47 @@ static func _lift(a: Animation, up: Vector3) -> void:
 ## Her tail and mane in the low clips, and back as they were in every other: a joint that only some
 ## clips key stays where the last of those left it.
 static func _hair(lib: AnimationLibrary, sk: Skeleton3D, sk_path: String, from: String, tag := "") -> void:
+	var bones := _hair_bones(sk, sk_path, from, tag)
+	for clip in lib.get_animation_list():
+		_hair_clip(lib.get_animation(clip), clip, bones, from, tag)
+
+
+## bone -> [the way to it, how it rests], for every joint of hers the low clips turn.
+static func _hair_bones(sk: Skeleton3D, sk_path: String, from: String, tag: String) -> Dictionary:
 	var clips: Dictionary = baked().get("hair", {}).get(from, {})
 	var bones := {}
 	for clip: String in clips:
 		for bone: String in clips[clip]:
+			if bones.has(bone):
+				continue
 			var b := sk.find_bone(bone + tag)
-			if b >= 0 and not bones.has(bone):
+			if b >= 0:
 				bones[bone] = [NodePath("%s:%s" % [sk_path, bone + tag]), sk.get_bone_rest(b).basis.get_rotation_quaternion()]
-	for clip in lib.get_animation_list():
-		var a := lib.get_animation(clip)
-		var low: Dictionary = clips.get(String(clip), {})
-		var there := {}
-		# Whatever turned one of these before (the retargeted sleep) gives way; from the last, as
-		# taking one out moves those after it.
-		for t in range(a.get_track_count() - 1, -1, -1):
-			if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
-				continue
-			var bone := String(a.track_get_path(t)).get_slice(":", 1)
-			if not bone.ends_with(tag):
-				continue
-			bone = bone.trim_suffix(tag)
-			if low.has(bone):
-				a.remove_track(t)
-			elif bones.has(bone):
-				there[bone] = true
-		for bone: String in bones:
-			if there.has(bone):
-				continue
-			var t := a.add_track(Animation.TYPE_ROTATION_3D)
-			a.track_set_path(t, bones[bone][0])
-			a.rotation_track_insert_key(t, 0.0, _q(low[bone]) if low.has(bone) else bones[bone][1])
+	return bones
+
+
+static func _hair_clip(a: Animation, clip: StringName, bones: Dictionary, from: String, tag: String) -> void:
+	var low: Dictionary = (baked().get("hair", {}).get(from, {}) as Dictionary).get(String(clip), {})
+	var there := {}
+	# Whatever turned one of these before (the retargeted sleep) gives way; from the last, as
+	# taking one out moves those after it.
+	for t in range(a.get_track_count() - 1, -1, -1):
+		if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := String(a.track_get_path(t)).get_slice(":", 1)
+		if not bone.ends_with(tag):
+			continue
+		bone = bone.trim_suffix(tag)
+		if low.has(bone):
+			a.remove_track(t)
+		elif bones.has(bone):
+			there[bone] = true
+	for bone: String in bones:
+		if there.has(bone):
+			continue
+		var t := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(t, bones[bone][0])
+		a.rotation_track_insert_key(t, 0.0, _q(low[bone]) if low.has(bone) else bones[bone][1])
 
 
 static func _q(v: Array) -> Quaternion:

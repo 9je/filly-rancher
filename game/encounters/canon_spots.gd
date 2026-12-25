@@ -76,6 +76,11 @@ static func entry(id: StringName) -> Dictionary:
 	return e
 
 
+## entry(id)["spot"], and nothing copied for it.
+static func place_of(id: StringName) -> Vector2:
+	return overrides[id]["spot"] if overrides.has(id) and (overrides[id] as Dictionary).has("spot") else SCENES[id]["spot"]
+
+
 ## Her spot on the ground, in the world.
 static func spot_of(id: StringName, ground: Callable) -> Vector3:
 	var s: Vector2 = entry(id).get("spot", Vector2.ZERO)

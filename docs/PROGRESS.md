@@ -209,6 +209,16 @@ Plan: docs/FRIENDS_BUILD_PLAN.md, first hour: docs/FIRST_HOUR.md. Usage checked 
 - [ ] Running: every personality gets a game (fb-enc2: Night Owl stargazing, Social bring-a-friend, Sparkler catch sparks, Glutton treat fallback, Sleepy anywhere); map round 4 (fb-map4: edge tree lines, dusk lighting, lamps); cutscene polish (fb-polish).
 - [ ] Morning gate for the owner: a recorded real-input 20-minute playthrough with sound (run_bot.sh MOVIE=), then the owner plays 20 min before deciding to show friends. Fallback: show the cutscene reel.
 
+
+## 2026-12-25 05:15 -- RESUME HERE (the owner is asleep: "keep going no test tonight, use subagents")
+- Live: v0.1.11. NO BUILD until the owner asks. Everything since is on wt-wind (.worktrees/hurricane), the tree where all is merged; core-loop and master get it after a clean suite, pushed before midnight 12-25.
+- Merged since v0.1.11: cutscene passes 1 and 2 (skips are safe: tools/stage_watch.py skip), 107 voice lines, two rounds on the ponies' games, Day 4 (the doll, want_it.gd) and Day 7 (the see-saw, see_saw.gd); the calendar ends on Day 21 and takes old saves.
+- Suite tw3 clean but for the three known (buildings_solid, spawner, town_layout: pending tests); tw4 runs on b96e1549.
+- Helpers at work: wt-stage2 (the ending on both paths, docs/ENDING.md), wt-feel (single slow frames; frame book probe), wt-voices (the doll's and the see-saw's lines), wt-evil (Days 1 to 10 played by somebody who wanders).
+- Then: merge each, import, parse sweep, suite, stage_watch skip; look at the films of the ending; rebake the valley and the open ground if solid things moved.
+- Not seen or not done: Braeburn with solid landmarks not filmed; Flitter's hop cue seen and good; Berry Punch 11 s and Starlight 9 s of waiting; Derpy (6) and Maud (4.5) still hard on the hard level; Cloudsdale never skipped in the skip pass.
+- Disk: 18 GB free. Ask the owner before removing old worktrees (crash3 was asked about, no answer).
+
 ## 2026-12-20 -- Lag pass (commit 4a3c2ac)
 - Owner + friend played the preview to "To be continued"; laggy on the friend's PC, worst with
   full pens; some pony games hard to read (more feedback coming).

@@ -68,14 +68,14 @@ static func _check(m: Material, where: String, src_real: bool, out: PackedString
 	var tag := where if depth == 0 else where + " (pass %d)" % depth
 	if m is ShaderMaterial:
 		var sm := m as ShaderMaterial
-		if sm.shader == TOON or sm.shader == OUTLINE:
+		if ToonStyler.is_toon_shader(sm.shader) or sm.shader == OUTLINE:
 			var use: bool = sm.get_shader_parameter(&"use_texture") == true
 			var tex := sm.get_shader_parameter(&"albedo_texture") as Texture2D
 			if use and tex == null:
 				out.append(tag + ": use_texture on but no albedo_texture")
 			elif tex != null and _texture_problem(tex) != "":
 				out.append(tag + ": " + _texture_problem(tex))
-			elif src_real and not use and sm.shader == TOON and not bool(sm.get_meta(&"recolored", false)) \
+			elif src_real and not use and ToonStyler.is_toon_shader(sm.shader) and not bool(sm.get_meta(&"recolored", false)) \
 					and not bool(sm.get_meta(&"plain_coat", false)):
 				out.append(tag + ": the imported material had a texture this one dropped")
 		elif sm.shader == EYE:

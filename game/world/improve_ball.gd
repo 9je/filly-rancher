@@ -505,7 +505,15 @@ func _back() -> Transform3D:
 func sheds(on: Node3D) -> void:
 	for i in 2:
 		var at := g(frame() * Vector3(TARGETS[i][1], 0, 0))
-		prop(TARGETS[i][0], at, PI * 0.5, 1.0, on)
+		# (In one piece each: sixty boards, and nothing knocks these ones apart.)
+		var shed := prop(TARGETS[i][0], at, PI * 0.5, 1.0, on)
+		var boards := shed.find_children("*", "MeshInstance3D", true, false)
+		var whole := preload("res://systems/one_piece.gd").join(boards, shed)
+		if whole != null:
+			for b: Variant in boards:
+				if is_instance_valid(b):
+					b.free()
+			shed.add_child(whole)
 		if i == 0:
 			solid(on, at, Vector3(3.3, 4.0, 4.8))
 			continue

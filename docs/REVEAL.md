@@ -46,6 +46,7 @@ The same place, the same machine, a different first sight of it. Each one ends o
    WHAT THE BITS BUY BUILT 2026-12-23 (world/gold_ranch.gd; probe gold_probe.gd): the Mayor's bucket of gold paint; eight things, 250 to 6,000 bits each, the last two a statue of you and a sun. Gold never goes gray.
    THE RUNAWAYS BUILT 2026-12-23 (world/runaway.gd; probe runaway_probe.gd --how=creep|chase --end=send|free): from three sent, every other night, one of your named ponies gets out; you follow her color over the gray grass. Send her up for 1,200 more, or walk away and a little of the color comes back.
    THE END BUILT 2026-12-23 (world/last_one.gd; probe last_one_probe.gd [--films] [--turn-back]): eight sent and nopony left, Spike is on the step with a tag on. Next morning the door is open for you. Somepony new comes up the road. Not saved: Continue is that morning, the door still open.
+   MADE LARGE 2026-12-25 (world/more_acres.gd; probe ending_probe.gd): your house goes, Sunny Acres stands everywhere, then somepony new, The End, the names. Or stand by the Mayor at the open door: "after you", and you have her place. The whole of it: docs/ENDING.md.
 4. The board, and two heist pieces that work end to end (docs/HEIST.md).
    THE BOARD BUILT 2026-12-22 (world/heist_board.gd; probe scenes/test/heist_probe.gd). Left: the six jobs.
 5. The night.

@@ -8,7 +8,13 @@
 // `spectral`, which stay saturated, because in the dread grade the only color left is the
 // Works' output.
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque, specular_disabled, alpha_to_coverage;
+render_mode cull_back, depth_draw_opaque, specular_disabled;
+// ONLY WHAT IS CUT OUT OF A CARD WRITES ALPHA (lag 1A, 2026-12-25). A shader that does is drawn with the glass: sorted
+// by distance, one at a time, whatever it is made of. For a year that was the whole valley. CUT_OUT is set by
+// ToonStyler.cut_shader() for leaves and hair cards; everything else is drawn as the solid thing it is.
+#ifdef CUT_OUT
+render_mode alpha_to_coverage;
+#endif
 #include "res://shaders/bounce.gdshaderinc"
 #include "res://shaders/dither.gdshaderinc"
 #include "res://shaders/hair.gdshaderinc"
@@ -427,9 +433,11 @@ void fragment() {
 	// Cut hair cards and leaves through the engine's scissor with alpha to coverage, so under
 	// MSAA their edges are smoothed rather than stair-stepped (Fable round 4: "slab manes
 	// with serrated edges"). Surfaces with no cut pass at alpha 1.
+#ifdef CUT_OUT
 	ALPHA = alpha_scissor > 0.0 ? c.a : 1.0;
 	ALPHA_SCISSOR_THRESHOLD = max(alpha_scissor, 0.001);
 	ALPHA_ANTIALIASING_EDGE = alpha_scissor > 0.0 ? alpha_scissor * 0.85 : 0.0;
+#endif
 	if (marking > 0) {
 		c.rgb = mix(c.rgb, marking_color.rgb, marking_mask(rest_pos));
 	}
