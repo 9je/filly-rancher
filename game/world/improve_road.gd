@@ -243,7 +243,8 @@ func _hints(h: Dictionary) -> void:
 	var text := keys()
 	if not h.is_empty() and not h.toot and float(h.s0) - s < 13.0:
 		text = "%s  TOOT!" % key(&"interact")
-	if text != str(_said.get("bar", "")):
+	# (Hers is read first: the keys came back over it on the next frame.)
+	if text != str(_said.get("bar", "")) and t >= float(_said.get("hers", 0.0)):
 		_said["bar"] = text
 		Cinematic.shared(get_tree()).line(text)
 
@@ -260,6 +261,7 @@ func _bonk(why_: String) -> void:
 ## In the bar: she is a long way off.
 func _mayor_says(text: String, secs: float) -> void:
 	_said["bar"] = text
+	_said["hers"] = t + secs
 	says(text)
 	after(secs, func() -> void:
 		if part == GO and str(_said.get("bar", "")) == text:
