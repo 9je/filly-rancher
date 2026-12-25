@@ -10,12 +10,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := ""
+	var named := "%02d.jpg"
 	var eyes := PackedStringArray()
 	var day := 1
 	var at := 330.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--frames="): # (scratchpad/look.sh)
+			out = a.substr(9)
+			named = "f_%04d.jpg"
 		elif a.begins_with("--eyes="):
 			eyes = a.substr(7).split(";")
 		elif a.begins_with("--day="):
@@ -48,6 +52,6 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.resize(960, 540)
-		img.save_jpg(out.path_join("%02d.jpg" % i), 0.9)
+		img.save_jpg(out.path_join(named % i), 0.9)
 	print("LOOK_DONE")
 	quit()

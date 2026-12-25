@@ -21,7 +21,7 @@ const DIR := "res://assets/converted/rnl/"
 const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
 ## But a table, a crate, a barrel or a bale is solid however low it is (2026-12-24: she trotted through them).
-const FURNITURE: Array[String] = ["picnictable", "_crate_", "barrel", "haybale", "pool_table", "lyrasbench"]
+const FURNITURE: Array[String] = ["picnictable", "_crate_", "barrel", "haybale", "pool_table", "lyrasbench", "boulder"]
 const FURNITURE_MIN := 0.38
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
