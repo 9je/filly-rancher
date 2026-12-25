@@ -72,3 +72,12 @@ func test_it_is_said_where_the_suns_are() -> void:
 	tank.global_position = Vector3(0, 0, -12)
 	signs.call("tick", 1, 9)
 	assert_eq(ranch.said, ["That sun again.", "And here."])
+
+
+## Playtest 2026-12-25: their front door is always the first picture.
+func test_the_strip_starts_with_their_own_door() -> void:
+	var strip := load("res://ui/sun_strip.gd") as GDScript
+	assert_eq(strip.call("pictures", ["train"]), ["house", "train"] as Array[String])
+	assert_eq((strip.call("pictures", ["train", "wreck", "pipe", "vat", "back", "cart"]) as Array).size(), 6, "the door and the five latest")
+	for place: String in ["house", "train", "wreck", "pipe", "vat", "back", "cart"]:
+		assert_true(ResourceLoader.exists("res://assets/ui/suns/%s.png" % place), place)

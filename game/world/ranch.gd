@@ -2683,6 +2683,16 @@ func heist_board() -> Node3D:
 ## THEIR SUN, WHEREVER IT TURNS UP (world/sun_signs.gd).
 const SunSignsScript := preload("res://world/sun_signs.gd")
 var _sun_signs: Node = null
+## Her own tag, out of paper (world/tumble_paper.gd).
+var _tumble_paper: Node3D = null
+
+
+func tumble_paper() -> Node3D:
+	if _tumble_paper == null and player != null and _game_state != null:
+		_tumble_paper = preload("res://world/tumble_paper.gd").new()
+		add_child(_tumble_paper)
+		_tumble_paper.call("setup", self, player)
+	return _tumble_paper
 
 
 ## THE ODD THINGS HIDDEN ABOUT THE VALLEY (world/odd_things.gd).
@@ -4259,7 +4269,7 @@ func twist_cart() -> Node3D:
 	if _twist != null and is_instance_valid(_twist):
 		return _twist
 	var first: Dictionary = _game_state.story.get_var("first_placed", {}) if _game_state != null else {}
-	var inst: PonyInstance = PonyInstance.from_dict(first.get("inst", {})) if not first.is_empty() else null
+	var inst: PonyInstance = PonyInstance.from_dict(first.get("inst", {})) if not first.is_empty() else TwistCartScript.stranger()
 	var crate := crate_position()
 	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
 	var out := Vector3(1, 0, 0)
@@ -4301,12 +4311,21 @@ func play_twist() -> void:
 	var look_close := face + Vector3(0, -0.05, 0)
 	var hidden := StageActor.clear_view(self, [wide_from, wide_to, close], face, [cart, player])
 	_music_dip(true)
+	# HER TAG, AND THE DOOR WITH THE SAME SUN ON IT (playtest 2026-12-25: "the whole tag thing I never even
+	# understood"): the last two pictures, over the five notes run down. (sunny_back.gd: the shutter's sun.)
+	var tag: Vector3 = cart.call("tag_point")
+	var back := Alive.or_null(_sunny_back) as Node3D
+	var door := func(x: float, y: float, z: float) -> Vector3: return back.to_global(Vector3(x, y, z))
+	var last: Array = [{"from": tag + fwd * 1.5 + side * 0.15, "to": tag + fwd * 1.2 + side * 0.1, "look": tag, "time": 3.0, "fov": 30.0,
+		"call": func() -> void: SceneSound.play(self, &"acres_low", -4.0)}]
+	if back != null:
+		last.append({"from": door.call(1.7, 1.9, 4.6), "to": door.call(1.7, 1.85, 3.9), "look": door.call(1.7, 1.8, 0.2), "time": 3.2, "fov": 34.0, "ease": "linear"})
 	await Cinematic.shared(get_tree()).play([
 		{"from": wide_from, "to": wide_to, "look": cp + Vector3(0, 1.0, 0),
 			"look_to": face, "time": 4.0, "fov": 50.0},
 		{"from": wide_to, "to": close, "look": face, "look_to": look_close, "time": 4.5, "fov": 45.0},
-		{"from": close, "to": close, "look": look_close, "time": 2.5, "fov": 45.0},
-	], {"freeze": [player], "host": self})
+		{"from": close, "to": close, "look": look_close, "time": 2.0, "fov": 45.0},
+	] + last, {"freeze": [player], "host": self})
 	StageActor.restore_set(hidden)
 
 
@@ -4346,6 +4365,8 @@ func _maybe_end_preview() -> void:
 	save_game()
 	print("PREVIEW_TWIST day %d" % (_world.cycle_index() + 1))
 	await play_twist()
+	if _sun_signs != null:
+		_sun_signs.call("notice", "cart")
 	if not PreviewEndCard.SHOW_CARD:
 		_music_dip(false)
 		return
@@ -4364,11 +4385,14 @@ func _maybe_end_preview() -> void:
 var _preview_end_waiting := false
 
 
-## The cart behind Sunny Acres holds the first pony she sent home. Nopony sent yet, or only today:
-## it would stand empty, so it waits for a later dawn.
+## The cart behind Sunny Acres holds the first pony she sent home. Sent only today: it waits for a later dawn.
+## NOPONY SENT: from Day 5 it comes all the same, with somepony from another farm in it, in the same tag. (Whoever
+## kept them all never learned what a tag is for, until 2026-12-25. Not one the Collectors took: she can be got out.)
 func _cart_has_her() -> bool:
 	var first: Dictionary = _game_state.story.get_var("first_placed", {})
-	return not first.is_empty() and int(first.get("cycle", 0)) < _world.cycle_index()
+	if first.is_empty():
+		return _world.cycle_index() >= TwistCartScript.STRANGER_FROM
+	return int(first.get("cycle", 0)) < _world.cycle_index()
 
 
 ## Outside, awake, no menu, talk, film, race or pony's game round her (N58).
@@ -8624,7 +8648,7 @@ func show_morning_card() -> bool:
 	var rows := _morning_rows
 	_morning_rows = []
 	_morning_due = false
-	return bool(morning_card.call("show_report", _world.cycle_index() + 1, rows))
+	return bool(morning_card.call("show_report", _world.cycle_index() + 1, rows, next_words(), _penned_count()))
 
 
 ## Outdoors, nothing open, nobody talking, no race: count toward the autosave.
@@ -12524,7 +12548,7 @@ func _migrate_intro_flags() -> void:
 const TURN_MS := 3.0
 const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing_cabinet", &"deep_everfree", &"appleloosa",
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
-	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
+	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
 	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"heist_board", &"improvements", &"our_town"]
 var _turns: Array[StringName] = []
@@ -12892,6 +12916,10 @@ func _tour_tick() -> void:
 	if Cinematic.is_playing() or people.is_talking() or not _no_other_menu_open():
 		return
 	var t: Npc = people.npc(&"tumble")
+	if TourScript.over_by_itself(story.flags.keys(), story.deliveries, _world.cycle_index()):
+		story.set_flag(TourScript.DONE)
+		_tour_lead(null)
+		return
 	if TourScript.finished_by(story.deliveries):
 		story.set_flag(TourScript.DONE)
 		_tour_lead(null)
@@ -14589,8 +14617,18 @@ func current_objective() -> Dictionary:
 		"ahead": _heist.call("ahead") if _heist != null else [],
 		"route": String(story.get_var("reveal_route", "")),
 		"friends": RnlLayout.active, "bits": _current_bits(),
-		"permit_cost": _next_permit_cost(),
+		"permit_cost": _next_permit_cost(), "gems": _gems_to_sell(),
 	})
+
+
+## In your pouch and in the pens.
+func _gems_to_sell() -> int:
+	var n := int(_game_state.gems.total()) if _game_state != null else 0
+	for slot in _plot_slots():
+		var pen := slot.get_built() as Pen
+		if pen != null:
+			n += pen.gems()
+	return n
 
 
 ## The cheapest gate still shut (its permit's price), or 0 when every gate is open.

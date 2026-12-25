@@ -4,11 +4,14 @@ extends Node
 ## friend"). The welcome shows it over the door with five notes; a pony sent plays the five notes; and the
 ## first time you look at one somewhere else, it plays them too.
 ##
+## AND IN PICTURES (2026-12-25): with the notes comes ui/sun_strip.gd, their front door and every place since.
+##
 ## In the story: var suns_seen, the places it has been noticed in.
 
 ## (Which props: game_props.gd SUNS.)
 const SAYS: Array[String] = ["That sun again.", "And here.", "It's on everything."]
 const NEAR := 26.0
+const Strip := preload("res://ui/sun_strip.gd")
 
 var ranch: Node
 var player: Node3D
@@ -42,9 +45,27 @@ func tick(_phase: int, _day: int) -> void:
 		var place: String = n.get_meta(&"sun_place")
 		if seen.has(place) or not n.is_visible_in_tree() or not looked_at(cam.global_transform, n.global_position + Vector3(0, 2.4, 0)):
 			continue
-		seen = seen.duplicate()
-		seen.append(place)
-		story.call("set_var", "suns_seen", seen)
-		SceneSound.play(ranch, &"acres_tune", -4.0)
-		ranch.call("_toast", SAYS[mini(seen.size(), SAYS.size()) - 1])
+		# (The one on the loading door is behind the house: from the front of it you only look its way.)
+		if place == "back" and (cam.global_position - n.global_position).dot(n.global_basis.z) < 0.0:
+			continue
+		notice(place)
 		return
+
+
+var strip: CanvasLayer
+
+
+## You have seen it there now.
+func notice(place: String) -> void:
+	var story: Object = ranch.call("get_story")
+	var seen: Array = (story.call("get_var", "suns_seen", []) as Array).duplicate()
+	if seen.has(place):
+		return
+	seen.append(place)
+	story.call("set_var", "suns_seen", seen)
+	SceneSound.play(ranch, &"acres_tune", -4.0)
+	ranch.call("_toast", SAYS[mini(seen.size(), SAYS.size()) - 1])
+	if strip == null:
+		strip = Strip.new()
+		add_child(strip)
+	strip.call("show_for", seen)

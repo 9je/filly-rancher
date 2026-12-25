@@ -36,6 +36,8 @@ var _panel: PanelContainer
 var _column: VBoxContainer
 var _shown_rows: Array = []
 var _title := ""
+var _today := ""
+var _penned := 0
 
 
 func _ready() -> void:
@@ -72,9 +74,12 @@ func is_open() -> bool:
 
 
 ## Show the night's report. `day` is the morning's day number.
-func show_report(day: int, rows: Array) -> bool:
+## `today`: what comes next (ranch.gd next_words), said large on it.
+func show_report(day: int, rows: Array, today := "", penned := 0) -> bool:
 	if _open:
 		return false
+	_penned = penned
+	_today = today
 	_title = title_for(day)
 	_shown_rows = rows.duplicate()
 	_build()
@@ -101,8 +106,15 @@ func drawn_lines() -> Array[String]:
 		out.append(row_text(r))
 	if _shown_rows.size() > MAX_ROWS:
 		out.append(more_text(_shown_rows.size() - MAX_ROWS))
-	out.append(footer_text(_shown_rows))
+	out.append(footer_text(_shown_rows, _penned))
+	if _today != "":
+		out.append(today_text(_today))
 	return out
+
+
+## WHAT NOW (playtest 2026-12-25: "none of it's clear"): the same words the pause page and the trail have.
+static func today_text(what: String) -> String:
+	return "Today: %s" % what
 
 
 static func row_text(r: Dictionary) -> String:
@@ -120,7 +132,10 @@ static func more_text(n: int) -> String:
 
 
 ## THE ONE LINE THAT TEACHES THE LOOP, shown every morning in the words the night just proved.
-static func footer_text(rows: Array) -> String:
+## (Rows are only for those who grow: with friends in the pens it said there was nopony.)
+static func footer_text(rows: Array, penned := 0) -> String:
+	if rows.is_empty() and penned > 0:
+		return "Your ponies rest while you sleep."
 	if rows.is_empty():
 		return "Nopony in your pens. Bring one home: she makes gems while you sleep."
 	for r: Dictionary in rows:
@@ -146,11 +161,21 @@ func _build() -> void:
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_column.add_child(more)
 	var foot := Label.new()
-	foot.text = footer_text(_shown_rows)
+	foot.text = footer_text(_shown_rows, _penned)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	MenuStyleScript.style_label(foot, MenuStyleScript.ROW_SIZE, MenuStyleScript.COLOR_VALUE)
 	_column.add_child(foot)
+	if _today != "":
+		var plate := PanelContainer.new()
+		plate.add_theme_stylebox_override(&"panel", TileStyleScript.box(true, false))
+		var now := Label.new()
+		now.text = today_text(_today)
+		now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		now.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		MenuStyleScript.style_label(now, MenuStyleScript.ROW_SIZE + 6, GOLD)
+		plate.add_child(now)
+		_column.add_child(plate)
 	var go := MouseRowsScript.close_button("Start the day", func(_i: int) -> void: close())
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_column.add_child(go)

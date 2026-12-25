@@ -249,3 +249,22 @@ func test_the_trail_sends_nopony_up_there_for_nothing() -> void:
 	assert_eq(Objective.current(s).id, &"find", "every gate is open: they can stay")
 	s.route = "steward"
 	assert_eq(Objective.current(s).id, &"place", "but not for the Mayor's friend")
+
+
+## Playtest 2026-12-25: after the cart the trail never says it again; the gate is paid with gems.
+func test_after_the_cart_the_trail_does_not_send_her_up() -> void:
+	var s := {"chapter": 1, "friends": true, "flags": ["has_scoop", "tour_on", "tour_pens", "tour_depot", "tour_market", "tour_done", "preview_end"], "pens": 1, "penned": 2, "bits": 40, "permit_cost": 175, "gems": 3}
+	var o := Objective.current(s)
+	assert_eq(o.id, &"gems")
+	assert_eq(o.goal, &"market")
+	assert_eq(String(o.words), "Sell gems for the next gate: 40/175")
+	s.gems = 0
+	assert_eq(Objective.current(s).id, &"find")
+	s.bits = 200
+	assert_eq(Objective.current(s).id, &"permit")
+	s.bits = 40
+	s.route = "steward"
+	assert_eq(Objective.current(s).id, &"place", "the Mayor's friend knows what she does")
+	s.route = ""
+	s.heist = "slips"
+	assert_eq(String(Objective.current(s).words), "Hammering, in your barn")

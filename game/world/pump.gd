@@ -205,12 +205,21 @@ func _who() -> Array[Color]:
 
 ## Something is about to be shown, or is: the gray waits for it (gray_valley.gd).
 func shows() -> bool:
-	return busy or _due() and (_near() or not _has(PRIMED)) or _undone() and _near()
+	return busy or _due() and (_near() or _hers() or not _has(PRIMED)) or _undone() and _near()
 
 
 ## Somepony has gone in, or some job is done for the Mayor, and it has not been seen to swallow.
 func _due() -> bool:
 	return _story() != null and _route() == "steward" and _num("gray_sent", 0) > _num(SHOWN, 0)
+
+
+## TUMBLE'S JAR IS SEEN, WHEREVER YOU ARE (playtest 2026-12-25: "Tumble said that she was going up, but nothing
+## happened there"): once, with the tag she drew on it.
+const TUMBLES := "pump_tumble"
+
+
+func _hers() -> bool:
+	return _has("tumble_gone") and not _has(TUMBLES)
 
 
 ## Another of Spike's jobs is done, and it has not been seen to give any of it back.
@@ -249,7 +258,7 @@ func tick(phase: int, day: int) -> void:
 		# (The first is a scene, wherever you are.)
 		if first:
 			_first_time()
-		elif not _near():
+		elif not _near() and not _hers():
 			_from_afar(true)
 		else:
 			_film(true)
@@ -830,6 +839,35 @@ func _film(drinks: bool) -> void:
 	busy = true
 	var jar := drinks and _num(JARS, 0) > 0
 	var cols := _who()
+	var hers := jar and _hers() and _rail != null
+	var paper: Node3D = null
+	var first: Array = []
+	if hers:
+		_story().call("set_flag", TUMBLES)
+		cols = [Color("ffa055"), Color("6ec3ff")]
+		# It stands at the hatch a moment, the tag she drew round its neck.
+		var base := _rail.global_transform
+		paper = GameProps.make(&"color_jar")
+		GameProps.tint(paper, Color("e85a00"), 0.0)
+		_keeps(paper)
+		_root.add_child(paper)
+		paper.global_transform = base * Transform3D(Basis.from_scale(Vector3.ONE * 1.7), Vector3(1.1, 0.05, 0))
+		# (The side the lens is on: the same as the next picture's.)
+		var see := (_l(Vector3(3.6, 0, 14.0)) - paper.global_position) * Vector3(1, 0, 1)
+		var z := base.basis.z.normalized()
+		z = z if z.dot(see) > 0.0 else -z
+		var tag := _keeps(GameProps.make(&"paper_tag"))
+		_root.add_child(tag)
+		tag.global_transform = Transform3D(Basis(Vector3.UP.cross(z), Vector3.UP, z).scaled(Vector3.ONE * 0.95), paper.global_position + z * 0.34 + Vector3(0, 0.3, 0))
+		tag.reparent(paper)
+		var at := paper.global_position + Vector3(0, 0.4, 0)
+		var along := base.basis.x.normalized()
+		first = [{"from": at + z * 2.9 + along * 0.7 + Vector3(0, 0.25, 0), "to": at + z * 2.3 + along * 0.4 + Vector3(0, 0.2, 0), "look": at, "time": 4.0, "fov": 34.0,
+			"call": func() -> void:
+				player.visible = false
+				ranch.call("_music_dip", true)
+				_snd("jar_roll", -4.0)
+				SceneSound.play(ranch, &"acres_tune", -8.0, 0.85)}]
 	_mark()
 	var to := _works()
 	var hold := {"jar": null}
@@ -838,10 +876,12 @@ func _film(drinks: bool) -> void:
 		done.on = true
 		_fill_to(to, 1.6 if drinks else 2.2)
 		_spread()
-	await Cinematic.shared(get_tree()).play([
-		{"from": _l(Vector3(3.6, 4.2, 14.0)), "to": _l(Vector3(3.2, 4.4, 13.0)), "look": _l(Vector3(-0.9, 4.1, 0)), "time": 2.6, "fov": 52.0,
+	await Cinematic.shared(get_tree()).play(first + [
+		{"from": _l(Vector3(3.6, 4.2, 14.0)), "to": _l(Vector3(3.2, 4.4, 13.0)), "look": _l(Vector3(-0.9, 4.1, 0)), "time": 4.2 if hers else 2.6, "fov": 52.0,
 			"call": func() -> void:
 				player.visible = false
+				if is_instance_valid(paper):
+					paper.queue_free()
 				if not drinks:
 					_face(&"Woozy")
 					_snd("burp", 2.0, 4.0)
@@ -865,6 +905,10 @@ func _film(drinks: bool) -> void:
 	], {"freeze": [player], "host": ranch})
 	if is_instance_valid(hold.jar):
 		(hold.jar as Node3D).queue_free()
+	if hers:
+		ranch.call("_music_dip", false)
+		if is_instance_valid(paper):
+			paper.queue_free()
 	player.visible = true
 	_paint_fill()
 	if not done.has("on"):

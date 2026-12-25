@@ -54,6 +54,13 @@ var _call_spot: Marker3D
 ## The board under its sheet, before there is a plan to see (or while you are the Mayor's friend).
 var _shy: Node3D
 var _peeked := -1
+## THE SHEET SLIPS (playtest 2026-12-25: "I don't know how we're supposed to get the good ending"): from Day 5, or
+## once the cart behind Sunny Acres has been seen, whoever has not been up there yet is led to the hammering in the
+## barn, and sees what is on that wall: her own house in crayon, and red string.
+const SLIPPED := "sheet_slipped"
+const SLIPS_FROM := 4
+const PINNED := 6
+var _word: Node3D
 const TURNED := "turned_day"
 ## From Day 3 (days counted from 0).
 const HIDES := 2
@@ -145,6 +152,12 @@ func _cover_call() -> int:
 	return -1
 
 
+## Is there a sheet to slip today? By day: at night he sleeps.
+func _slips() -> bool:
+	return covered() and _route() == "" and not _flag(SLIPPED) and _phase in [0, 1, 2] \
+		and (day >= SLIPS_FROM or _flag("preview_end") and day >= HIDES)
+
+
 func _hang_covered() -> void:
 	_shy = Node3D.new()
 	add_child(_shy)
@@ -152,7 +165,10 @@ func _hang_covered() -> void:
 	_shy.add_child(GameProps.make(&"heist_board"))
 	for n: Node in _shy.find_children("Done_*", "", true, false):
 		(n as Node3D).visible = false
-	_shy.add_child(GameProps.make(&"heist_cover"))
+	_word = GameProps.make(&"heist_cover_slip" if _flag(SLIPPED) else &"heist_cover")
+	if _flag(SLIPPED):
+		_word.set_meta(&"slipped", true)
+	_shy.add_child(_word)
 	if _call_spot == null:
 		_call_spot = Marker3D.new()
 		add_child(_call_spot)
@@ -201,7 +217,7 @@ func calls_tonight(_day: int) -> bool:
 
 
 func calling() -> bool:
-	if _cover_call() >= 0:
+	if _cover_call() >= 0 or _slips():
 		return true
 	return up and (not _flag(SEEN) or _job_now() != null and _job_now().get("state") < 2 or tonight() or tea != null and bool(tea.call("calling")) \
 		or homes != null and bool(homes.call("calling")))
@@ -213,6 +229,8 @@ func wants() -> String:
 		return ""
 	if _cover_call() >= 0:
 		return "cover"
+	if _slips():
+		return "slips"
 	if tea != null and bool(tea.call("calling")):
 		return "tea"
 	if not _flag(SEEN):
@@ -387,11 +405,27 @@ func _hang() -> void:
 	l.omni_range = 6.5
 	l.position = Vector3(0, 2.7, 2.0)
 	_board.add_child(l)
+	_pin_the_taken()
 	_show_done()
 	if _flag(JAR):
 		_put_jar()
 	if _flag("caves_crystal"):
 		_put_crystal()
+
+
+## WHO IS IN THERE: the ones the Collectors led out of your pens, small, in a row over the drawing, until the night
+## you go for them. (They are first at the chute: night_heist.gd.)
+func _pin_the_taken() -> void:
+	if _flag(NightScript.FLAG):
+		return
+	var ids: Array = (_story().call("get_var", "taken_ids", []) as Array).slice(-PINNED)
+	for i in ids.size():
+		var photo := GameProps.make(&"heist_photo")
+		_board.add_child(photo)
+		photo.scale = Vector3.ONE * 0.62
+		photo.position = Vector3((i - (ids.size() - 1) * 0.5) * 0.38, 2.66 + 0.03 * sin(i * 2.6), 0.085)
+		photo.rotation.z = 0.07 * sin(i * 4.1 + 1.0)
+		_face(photo, StringName(str(ids[i])))
 
 
 func _show_done() -> void:
@@ -452,6 +486,8 @@ func _process(delta: float) -> void:
 		return
 	if covered():
 		_shy_sounds(delta)
+		if _slips() and player.global_position.distance_to(_b(STAND)) < NEAR and bool(ranch.call("scene_free")) and not Cinematic.is_playing():
+			_slip()
 	if not up or not on():
 		return
 	if not _flag(SEEN):
@@ -598,6 +634,76 @@ func _peek() -> void:
 		spike.global_transform = home
 		spike.set("staged", was)
 	_busy = false
+
+
+## Two nails let go, and there is the top of it. He is quick, but he is short.
+func _slip() -> void:
+	_busy = true
+	_story().call("set_flag", SLIPPED)
+	_peeked = day
+	var spike := ranch.get("spike") as Node3D
+	var home := spike.global_transform if spike != null else Transform3D.IDENTITY
+	var was: bool = spike.get("staged") if spike != null else false
+	var b := _frame()
+	var v := func(x: float, y: float, z: float) -> Vector3: return b * Vector3(x, y - (AT.y - FLOOR), z)
+	var yaw := barn().global_rotation.y + PI / 2
+	if spike != null:
+		spike.set("staged", true)
+		spike.global_position = v.call(-0.9, 0.0, 1.0)
+		spike.rotation.y = yaw + PI
+	player.global_position = v.call(1.5, 0.05, 2.9)
+	player.velocity = Vector3.ZERO
+	_look_at_it(v.call(0.0, 1.2, 0.0))
+	var drop := func() -> void:
+		if not is_instance_valid(_word) or _word.has_meta(&"slipped"):
+			return
+		_word.queue_free()
+		_word = GameProps.make(&"heist_cover_slip")
+		_word.set_meta(&"slipped", true)
+		_shy.add_child(_word)
+	var cin := Cinematic.shared(get_tree())
+	_quiet(true)
+	player.visible = false
+	await cin.play([
+		{"from": v.call(1.9, 1.9, 5.0), "to": v.call(1.6, 1.8, 4.6), "look": v.call(-0.1, 1.2, 0.0), "time": 2.6, "fov": 46.0,
+			"call": func() -> void:
+				for i in 3:
+					_after(0.4 + 0.34 * i, func() -> void:
+						_snd("hammer_%d" % (i + 1), v.call(-0.8, 1.0, 0.2), 3.0)
+						if spike != null:
+							spike.call("play_clip", &"point"))},
+		# Out they come: it falls, and swings.
+		{"from": v.call(0.1, 1.75, 2.9), "to": v.call(0.05, 1.8, 2.3), "look": v.call(0.0, 1.62, 0.0), "look_to": v.call(0.0, 1.72, 0.0), "time": 4.6, "fov": 40.0,
+			"call": func() -> void:
+				_after(0.35, func() -> void:
+					_snd("hammer_1", v.call(0.0, 2.2, 0.2), 0.0)
+					drop.call()
+					SceneSound.play(ranch, &"letters_flutter", -6.0)
+					_word.position.y = 0.55
+					_word.create_tween().tween_property(_word, "position:y", 0.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT))
+				_after(1.5, func() -> void: SceneSound.play(ranch, &"acres_tune", -10.0))},
+		{"from": v.call(0.35, 0.95, 3.0), "look": v.call(-0.45, 0.95, 0.8), "time": 3.0, "fov": 40.0,
+			"call": func() -> void:
+				if spike != null:
+					spike.global_position = v.call(-0.45, 0.0, 0.95)
+					spike.rotation.y = yaw + 0.3
+				_after(0.4, func() -> void: _spike_says(NOT_A_PLAN[0]))},
+	], {"freeze": [player], "host": ranch})
+	drop.call()
+	_word.position.y = 0.0
+	_quiet(false)
+	player.visible = true
+	if spike != null:
+		spike.global_transform = home
+		spike.set("staged", was)
+	# (Now, not behind whatever else is waiting to be said: it is what he wants of you.)
+	var hud := ranch.get_node_or_null(^"HUD")
+	if hud != null and hud.has_method("toast_now"):
+		hud.call("toast_now", KEEP)
+	_busy = false
+
+
+const KEEP := "Spike is up to something. Keep your ponies home."
 
 
 func _meet(turned := false) -> void:

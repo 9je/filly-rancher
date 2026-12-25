@@ -596,6 +596,16 @@ static func _dress_collector(n: Node) -> void:
 			var g := AccessoriesScript.put_on(body, e, &"CollectorGoggles")
 			if g != null and ToonStyler.shading_enabled:
 				PonyPaintScript.paint_piece(g)
+	# And whose he is: their sun, on his chest (2026-12-25).
+	var badge: Node3D = (load("res://world/game_props.gd") as GDScript).call("make", &"sun_badge")
+	badge.name = "Badge"
+	visuals.add_child(badge)
+	badge.position = BADGE_AT
+	badge.rotation.y = PI
+	badge.scale = Vector3.ONE * 0.13
+
+
+const BADGE_AT := Vector3(0, 0.74, -0.58)
 
 
 ## A brisk walk, not a shuffle.

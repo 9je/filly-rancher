@@ -51,6 +51,12 @@ const SUNS := {&"ap_caboose": "train", &"ap_tank": "train", &"ap_box": "train", 
 	&"bch_pipe": "pipe", &"cl_vat": "vat", &"sunny_back": "back"}
 
 
+## The sun by itself (sun_badge), hung on something of theirs.
+static func theirs(n: Node3D, place: String) -> void:
+	n.add_to_group(&"acres_suns")
+	n.set_meta(&"sun_place", place)
+
+
 static func _mark(n: Node3D, id: StringName) -> void:
 	if SUNS.has(id):
 		n.add_to_group(&"acres_suns")
