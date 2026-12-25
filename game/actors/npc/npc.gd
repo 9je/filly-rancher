@@ -8,6 +8,7 @@ extends CharacterBody3D
 ## She talks through game/world/people.gd, which owns the conversations; this node only
 ## acts them out: `act(mood, anim)` sets her face and plays a one-shot or loop clip.
 
+const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const BodySpaceScript := preload("res://systems/body_space.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
@@ -818,6 +819,8 @@ func _update_far() -> void:
 		ToonStylerScript.wear_outline(meshes, not mid, _worn_bare)
 		for m in meshes:
 			var gi := m as GeometryInstance3D
+			if gi.name == PonyParts.SHADE:
+				continue
 			if mid:
 				gi.set_meta(&"near_shadow", gi.cast_shadow)
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

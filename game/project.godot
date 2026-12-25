@@ -388,6 +388,10 @@ zoom_out={
 
 [shader_globals]
 
+line_ends={
+"type": "float",
+"value": 4000.0
+}
 lens_door={
 "type": "vec2",
 "value": Vector2(0.35, 1)

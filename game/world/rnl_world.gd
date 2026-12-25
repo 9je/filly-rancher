@@ -149,6 +149,9 @@ func build() -> void:
 	_wear_blends(ground)
 	_pave_town(ground)
 	_paint_grass(ground)
+	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			_own_faces(mi.mesh.surface_get_material(i), mi.get_active_material(i))
 	c = BootClock.lap("rnl ground style", c)
 	for mi: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		c = BootClock.now()
@@ -371,6 +374,7 @@ func _build_props() -> void:
 				mat = by_src[TEXTURE_DONOR[key]]
 			if mat != null:
 				_retint(mi.mesh.surface_get_material(i), mat)
+				_own_faces(mi.mesh.surface_get_material(i), mat)
 				_mark_foliage(key, mi.mesh.surface_get_material(i), mat)
 				var src_name := String(mi.mesh.surface_get_material(i).resource_name) \
 					if mi.mesh.surface_get_material(i) != null else ""
@@ -537,6 +541,19 @@ func _retint(src: Material, mat: Material) -> void:
 			sm.set_shader_parameter(&"albedo", base * (RETINT[key] as Color))
 			_retinted[sm] = true
 			return
+
+
+## Boxes whose corners' normals were averaged over their sides, and which lie in one plane with one another
+## (tools/twin_faces.py): each face is lit by its own way (toon.gdshader own_face).
+const OWN_FACES: Array[String] = ["rnl_ponyville_poolflat01", "rnl_ponyville_poolflat02", "rnl_ponyville_poolflat03", "mlp_woodfloor",
+	"turbo/white", "wood_floor01", "rnl_ponyville_cartoon_concrete", "rnl_ponyville_pool_tent", "rnl_ponyville_spawn_woodplanks",
+	"rnl_townhall_planks02", "school_wood_white", "stareplank", "rnl_townhall_revamp_floor", "rnl_schoolhouse_36",
+	"rnl_sweetappleacres_carrot_farmhouse7", "rnl_appleacres_barn_revamped14", "rnl_ponyville_windmill2"]
+
+
+func _own_faces(src: Material, mat: Material) -> void:
+	if src != null and mat is ShaderMaterial and OWN_FACES.any(func(k: String) -> bool: return String(src.resource_name).ends_with(k)):
+		(mat as ShaderMaterial).set_shader_parameter(&"own_face", true)
 
 
 ## A tree (leaves and its branches too: with the lens inside an apple tree's crown its bare

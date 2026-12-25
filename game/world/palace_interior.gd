@@ -1144,7 +1144,7 @@ func _sign_label(text: String, px: int, colour: Color, at: Vector3) -> Label3D:
 	l.position = at
 	l.shaded = false
 	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	l.font = MenuStyleScript.numeral_font() if px > 100 else MenuStyleScript.title_font()
+	l.font = MenuStyleScript.sign_font(px <= 100)
 	return l
 
 

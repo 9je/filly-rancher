@@ -64,6 +64,10 @@ uniform vec3 shadow_tint : source_color = vec3(0.72, 0.74, 0.92);
 uniform float shadow_fill : hint_range(0.0, 1.0) = 0.32;
 uniform float band_center : hint_range(-1.0, 1.0) = 0.0;
 uniform float band_softness : hint_range(0.0, 0.5) = 0.035;
+// LIT BY THE FACE'S OWN WAY, not by its corners' (world/rnl_world.gd OWN_FACES). The map's boxes came with each corner's
+// normal averaged over three sides: a flat wall was half in light and half in shade along a slant, and where two boxes share a
+// wall the picture jumped from one's slant to the other's with every step (tools/twin_faces.py, motion_book.gd).
+uniform bool own_face = false;
 // How much of the sun's cast shadow lands on this surface (ponies 0: see ToonStyler's preset).
 uniform float cast_shadow : hint_range(0.0, 1.0) = 1.0;
 // A mane or tail (ToonStyler.is_hair): one crisp lighter streak, the show's hair shine.
@@ -367,6 +371,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (own_face) {
+		vec3 own = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		NORMAL = dot(own, VERTEX) > 0.0 ? -own : own;
+	}
 	// Never in the shadow map (P9 item 57): a faded pony still casts her whole shadow, and the
 	// near-lens test read the LIGHT's depth there, so a faded body cast a checkerboard.
 	// Not the ground (docs/MAP_AUDIT.md M7): a slope the lens rests against screen-doored

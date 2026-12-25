@@ -307,6 +307,10 @@ static func _lean(body: Node3D) -> void:
 		return
 	var dark: Array = []
 	var coat: Array = []
+	# (Her own one shadow, actors/pony/pony_parts.gd, goes into the one with her clothes in it.)
+	var bare := sk.get_node_or_null(^"Shade") as MeshInstance3D
+	if bare != null:
+		dark.append([bare, 0])
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
 		if mi.get_parent() != sk or not mi.visible or mi.skin == null or mi.mesh == null:
 			continue
@@ -318,7 +322,7 @@ static func _lean(body: Node3D) -> void:
 		if mi.mesh.get_surface_count() == 1 and mi.mesh.get_blend_shape_count() == 0 and ["_bodies_", "_ears_", "_hooves_"].any(func(k: String) -> bool: return what.contains(k)):
 			if coat.is_empty() or _same(coat[0][0].get_active_material(0), mi.get_active_material(0)):
 				coat.append([mi, 0])
-	if dark.is_empty():
+	if dark.is_empty() or (bare != null and dark.size() == 1):
 		return
 	var shade := _as_one(dark, false)
 	shade.name = "Shade"
@@ -334,6 +338,9 @@ static func _lean(body: Node3D) -> void:
 		one.skeleton = NodePath("..")
 	for r: Array in dark:
 		(r[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if bare != null:
+		sk.remove_child(bare)
+		bare.free()
 	if coat.size() > 1:
 		for r: Array in coat:
 			(r[0] as MeshInstance3D).visible = false
@@ -382,7 +389,11 @@ static func _as_one(rows: Array, lit: bool) -> MeshInstance3D:
 			var from := at.size()
 			var n: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 			at.append_array(a[Mesh.ARRAY_VERTEX])
-			way.append_array(a[Mesh.ARRAY_NORMAL])
+			# (A shadow by itself has no normals.)
+			if a[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+				way.append_array(a[Mesh.ARRAY_NORMAL])
+			else:
+				way.resize(from + n)
 			var u: Variant = a[Mesh.ARRAY_TEX_UV]
 			if u is PackedVector2Array and (u as PackedVector2Array).size() == n:
 				uv.append_array(u)

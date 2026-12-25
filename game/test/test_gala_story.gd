@@ -207,6 +207,11 @@ func test_her_shadow_is_one_piece_and_her_coat_goes_gray_with_her() -> void:
 			return n.visible and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		assert_eq(dark.size(), 1, who)
 		var coat := sk.get_node_or_null(^"Coat") as MeshInstance3D
+		if coat == null:
+			# (Made of one piece already: actors/pony/pony_parts.gd.)
+			for mi: MeshInstance3D in sk.find_children("*bodies_*", "MeshInstance3D", true, false):
+				coat = mi
+			assert_eq(sk.find_children("*hooves_*", "MeshInstance3D", true, false).size(), 0, who)
 		assert_not_null(coat, who)
 		if coat == null:
 			continue

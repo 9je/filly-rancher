@@ -116,7 +116,7 @@ func _ticket_prop() -> Node3D:
 	var t := GameProps.make(&"sight_ticket")
 	var l := Label3D.new()
 	l.text = str(ranch.call("_player_name")) if ranch.has_method("_player_name") else ""
-	l.font = BarkScript.MenuStyleScript.title_font()
+	l.font = BarkScript.MenuStyleScript.sign_font()
 	l.font_size = 64
 	l.outline_size = 0
 	l.modulate = Color(0.55, 0.1, 0.2)

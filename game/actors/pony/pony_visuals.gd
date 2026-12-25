@@ -54,6 +54,7 @@ const PonyRigScript := preload("res://scripts/pony_rig.gd")
 const PartGraftScript := preload("res://systems/part_graft.gd")
 const GaitClips := preload("res://systems/gait_clips.gd")
 const LowClipsScript := preload("res://systems/low_clips.gd")
+const PonyParts := preload("res://actors/pony/pony_parts.gd")
 const PonyLodScript := preload("res://actors/pony/pony_lod.gd")
 
 ## Documented, stable path to the AnimationPlayer on any instance build() returns.
@@ -194,6 +195,7 @@ static func plain(model_path: String) -> Node3D:
 
 static func _plain(model_path: String) -> Node3D:
 	var body: Node3D = (load(model_path) as PackedScene).instantiate()
+	PonyParts.wear(body, model_path, true)
 	PonyRigScript.attach_hair_simulation(body)
 	return body
 
@@ -413,6 +415,7 @@ static func _put_together(data: PonyData, model_path_override: String, parts: Di
 	for kind in parts:
 		if parts[kind] != &"":
 			PartGraftScript.graft(pony, kind, parts[kind])
+	PonyParts.wear(pony, model_path, parts.is_empty())
 	c = BootClock.lap("pony instantiate", c)
 	PonyRigScript.attach_hair_simulation(pony)
 	c = BootClock.lap("pony hair", c)
