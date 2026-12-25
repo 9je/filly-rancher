@@ -643,7 +643,7 @@ func open() -> bool:
 	_armed = null
 	visible = true
 	_entrance.restart()
-	_deal = true
+	_deal = Engine.get_process_frames()
 	refresh()
 	_want_scroll = 0
 	opened.emit()
@@ -677,7 +677,7 @@ func set_tab(next: int) -> void:
 	_selected = 0
 	_armed = null
 	_entrance.restart()
-	_deal = true
+	_deal = Engine.get_process_frames()
 	refresh()
 	_want_scroll = 0
 	MenuStyleScript.tick_page()
@@ -980,17 +980,17 @@ func refresh() -> void:
 				StringName("gem_%d" % clampi(rarity, 0, 3)), "", &"gem")
 	else:
 		# (What is seen first now, the rest of the shelf a row a frame: all of it was 45 ms of the frame it opened in.)
-		_more = FIRST_CARDS if _deal and DisplayServer.get_name() != "headless" else _catalogue.size()
+		_more = FIRST_CARDS if Engine.get_process_frames() - _deal <= 1 and DisplayServer.get_name() != "headless" else _catalogue.size()
 		for i in range(mini(_more, _catalogue.size())):
 			_buy_row(i)
-	_deal = false
 	_fill_detail()
 	_entrance.apply(_rows.get_children())
 	_fit_scroll.call_deferred()
 
 
 const FIRST_CARDS := 15
-var _deal := false
+## The frame the shelf was opened in. (Whoever hears of it asks for a refresh in the same one.)
+var _deal := -10
 ## The next card to put on the shelf.
 var _more := 0
 

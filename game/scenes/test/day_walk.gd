@@ -2,7 +2,7 @@ extends SceneTree
 ## A WHOLE DAY ON FOOT, for frame_book.gd (lag 1A, 2026-12-25): up before dawn, through the dawn by the ranch, over to
 ## town, round the valley, into the casino and to every table, out again, the menus, dusk, night, and the next dawn,
 ## with the real keys and the clock at four times its pace (so nothing is jumped over).
-##   -- --hitches [--day=4] [--clear (every story done with: an ordinary day)] [--night (straight to the evening)]   DAY_WALK_DONE
+##   -- --hitches [--day=4] [--clear (every story done with: an ordinary day)] [--night (straight to the evening)] [--short (dawn, town and the menus)]   DAY_WALK_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Book := preload("res://scenes/test/frame_book.gd")
 var ranch: Node
@@ -54,6 +54,11 @@ func _run() -> void:
 		await go([Vector2(-59, 20), Vector2(-75, 6), Vector2(-60, -2)])
 		Book.part = "into town"
 		await go([Vector2(-40, 2), Vector2(-20, 4), Vector2(-4, 8), Vector2(8, 0), Vector2(2, -14)])
+		if arg("short") != "":
+			await _menus()
+			print("DAY_WALK_DONE")
+			quit()
+			return
 		Book.part = "round the valley"
 		await go([Vector2(30, -20), Vector2(60, -10), Vector2(98, 4), Vector2(80, 40), Vector2(60, 60), Vector2(30, 50), Vector2(6, 20)])
 		await _casino(1)
