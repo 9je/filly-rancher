@@ -111,13 +111,14 @@ func _flag(id: String) -> bool:
 ## The clock's word, a few times a second: is it night, and of which day (0-based).
 func tick(night: bool, day: int) -> void:
 	if not night or day < FIRST_DAY or _flag("color_jar") or _flag("gray_whole"):
-		if state != AWAY and not _busy:
+		if (state != AWAY or not _steps.is_empty()) and not _busy:
 			_clear()
 		return
 	_night = day
-	if state == AWAY and _done_night != day and player != null \
+	if state == AWAY and _steps.is_empty() and _done_night != day and player != null \
 			and player.global_position.distance_to(_on(0.0)) > 14.0:
-		_stand()
+		if HappeningsScript.collector_at_hand():
+			_stand()
 	elif state == PARKED and not _busy and _free() \
 			and player.global_position.distance_to(_on(0.0)) < (ABOUT if _flag("late_cart_seen") else WALKED_UP):
 		_set_off()
@@ -150,27 +151,46 @@ func _on(s: float) -> Vector3:
 
 # --- it ------------------------------------------------------------------------------------
 
+## Put up in parts, a frame each (_process): all of it in one was 60 ms. With no picture, at once.
+var _steps: Array[Callable] = []
+
+
 func _stand() -> void:
 	_clear()
-	state = PARKED
+	_steps.assign([_stand_cart, _stand_lantern, _stand_puller])
+	for i in 3:
+		_steps.insert(1 + i, _stand_jar.bind(i))
+	while DisplayServer.get_name() == "headless" and not _steps.is_empty():
+		(_steps.pop_front() as Callable).call()
+
+
+func _stand_cart() -> void:
 	strikes = 0
 	along = 0.0
 	_looked = 0
 	_spilled = false
 	_cart = GameProps.make(&"late_cart")
+	# (Not seen till all of it is there.)
+	_cart.visible = false
 	add_child(_cart)
 	_wheels.clear()
 	for i in 4:
 		_wheels.append(_cart.get_node("Wheel%d" % i) as Node3D)
-	# What it carries, on the tail for anypony to see.
 	_jars.clear()
-	for i in 3:
-		var j := make_jar(JARS[i])
-		_cart.add_child(j)
-		j.position = Vector3(-0.42 + 0.42 * i, TAIL_UP, -1.24)
-		(j.get_child(j.get_child_count() - 1) as OmniLight3D).light_energy = 0.7
-		_jars.append(j)
+
+
+# What it carries, on the tail for anypony to see.
+func _stand_jar(i: int) -> void:
+	var j := make_jar(JARS[i])
+	_cart.add_child(j)
+	j.position = Vector3(-0.42 + 0.42 * i, TAIL_UP, -1.24)
+	(j.get_child(j.get_child_count() - 1) as OmniLight3D).light_energy = 0.7
+	_jars.append(j)
+
+
+func _stand_lantern() -> void:
 	_lantern = GameProps.make(&"lantern")
+	_lantern.visible = false
 	add_child(_lantern)
 	_lantern.scale = Vector3.ONE * 0.8
 	_lamp = OmniLight3D.new()
@@ -182,16 +202,24 @@ func _stand() -> void:
 	_beam = GroundCue.make(LIGHT, SEES, 0.55)
 	_beam.texture_albedo = GroundCue.beam(HALF)
 	_beam.texture_emission = GroundCue.beam(HALF, true)
+	_beam.visible = false
 	add_child(_beam)
 	_beam.size = Vector3(SEES * 2.0, 6.0, SEES * 2.0)
 	_beam_glow = _beam.emission_energy
+
+
+func _stand_puller() -> void:
 	_puller = HappeningsScript.collector(self, _on(AHEAD))
 	_puller.set_physics_process(false)
 	_puller.collision_layer = 0
+	for n: Node3D in [_cart, _lantern, _beam]:
+		n.visible = true
+	state = PARKED
 	_place()
 
 
 func _clear() -> void:
+	_steps.clear()
 	for n: Node in [_cart, _lantern, _beam, _puller]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
@@ -274,6 +302,9 @@ func _dip(on: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _steps.is_empty():
+		(_steps.pop_front() as Callable).call()
+		return
 	if state == AWAY or _cart == null or player == null:
 		return
 	_red = maxf(_red - delta, 0.0)

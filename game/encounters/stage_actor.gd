@@ -510,6 +510,11 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null and mmi.multimesh != null and mmi.multimesh.mesh != null:
 			var mm := mmi.multimesh
+			# (The whole batch first: all the valley's copies one by one were 100 ms and more of a scene's first frame.)
+			if not PlacedScript.none:
+				var batch := (mmi.global_transform * mm.get_aabb()).grow(radius)
+				if not cams.any(func(c: Vector3) -> bool: return batch.has_point(c) or batch.intersects_segment(c, c.lerp(target, 0.85))):
+					continue
 			var mesh_box := mm.mesh.get_aabb()
 			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
 				var xf := PlacedScript.at(mm, i)
