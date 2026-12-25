@@ -97,9 +97,8 @@ func stand(id: String, hold: Node3D) -> void:
 				s.rotation.y = i * 1.3
 		"echo":
 			hold.rotation.y = 0.5
-			var board := GameProps.make(&"pump_sign")
-			hold.add_child(board)
-			board.add_child(PumpScript._words("ECHO"))
+			_solid(hold, &"pump_sign")
+			hold.get_node(^"Prop").add_child(PumpScript._words("ECHO"))
 		"letter":
 			_letter = 0
 			if _letter_day != int(odd.get("_day")):
