@@ -89,6 +89,8 @@ func _run() -> void:
 			if only != "" and not only.split(",").has(v):
 				continue
 			await _view(v, time, views[v][0], views[v][1])
+	if arg("extras") != "":
+		await _extras(pens)
 	print("DRAW_BOOK_DONE")
 	quit(0)
 
@@ -126,6 +128,46 @@ func _settle(secs: float) -> void:
 		await process_frame
 
 
+## The sheds that are one mesh each, a pen's post right against the lens, and the beach under its own sky.
+func _extras(pens: Vector2) -> void:
+	world_day()
+	await _settle(2.0)
+	await _view("sheds", "day", Vector2(-104, -8), Vector2(-117, -14))
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	for n: Node in root.find_children("Fence", "MeshInstance3D", true, false):
+		var pen := n.get_parent() as Node3D
+		if not pen.has_method("clear_lens"):
+			continue
+		var post := pen.find_child("Side0Post*", true, false) as Node3D
+		var side := (post.global_position - pen.global_position).normalized()
+		for out_by: float in [0.5, 3.0]:
+			cam.global_position = post.global_position + Vector3(side.x, 0.2, side.z) * out_by
+			cam.look_at(pen.global_position + Vector3.UP * 0.8)
+			cam.make_current()
+			await _settle(0.5)
+			print("LENS %.1f whole=%s post=%s" % [out_by, (n as Node3D).visible, post.visible])
+			await Boot.shot(self, out, "lens_%d" % int(out_by * 10.0))
+		break
+	cam.queue_free()
+	(ranch.call("tide_beach") as Node).call("show_for_probe")
+	await _settle(4.0)
+	paused = true
+	_codes.clear()
+	_legacy(true)
+	await _settle(0.6)
+	await _tell("beach", "day_was", Vector2.ZERO)
+	_legacy(false)
+	await _settle(0.6)
+	await _tell("beach", "day", Vector2.ZERO)
+	paused = false
+
+
+func world_day() -> void:
+	(ranch.get("_world") as Object).call("order", [24, 0, false])
+	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 * 24 + 420.0)
+
+
 func _view(v: String, time: String, from: Vector2, to: Vector2) -> void:
 	var d := to - from
 	var y := float((ranch.get("rnl_world") as Object).call("surface_at", from.x, from.y)) + 0.1
@@ -137,12 +179,8 @@ func _view(v: String, time: String, from: Vector2, to: Vector2) -> void:
 	paused = true
 	for i in 4:
 		await process_frame
-	if arg("prepass") != "":
-		ProjectSettings.set_setting("rendering/driver/depth_prepass/enable", false)
-		await _settle(0.8)
-		await _tell(v, time + "_nopre", Vector2.ZERO)
-		ProjectSettings.set_setting("rendering/driver/depth_prepass/enable", true)
-		await _settle(0.8)
+	# (The depth pass cannot be tried here: the engine makes its pipelines for it at the start, and turned off later the
+	# picture is wrong. game/override.cfg, [rendering] driver/depth_prepass/enable=false, for one run.)
 	if arg("ab") != "":
 		_legacy(true)
 		await _settle(0.6)
