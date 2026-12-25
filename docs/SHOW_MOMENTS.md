@@ -19,9 +19,10 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 | 3 | **Hurricane Fluttershy** | S2 | The water for Cloudsdale: fly the tornado, wing to wing, keep the wind power up, and it all hangs on Fluttershy | What color the water is | After Cloudsdale |
 | 4 | **"You're going to LOVE ME!"** | The Best Night Ever (S1) | The gala falls apart: the garden stampede, the statue dominoes, catch the pillars, out of the doors | Who is still smiling at the end | Third gala evening |
 | 5 | **Sonic Rainboom** | S1 | Rarity's wings melt over the city. Dive with Dash: hold the line through the cone of air till it breaks | The ring of color goes out over the valley, and for a minute nothing is gray. Then it all runs over the grass to the pump | Day 17, Dash, behind your house |
+| 7 | **The Super Speedy Cider Squeezy 6000** | S2 | Flim and Flam against the Apple family's press. Buck, catch, carry; then their machine comes for your side; then it will not stop, and you feed it barrels | The sun on the back of it. And do you water yours down | Day 19, the field by Sunny Acres |
 | 6 | **Too Many Pinkie Pies** | S3 | A valley full of Pinkies. Catch them, then the test: everypony watches paint dry | Whose paint it is | Pinkie's story, Day 18 |
 
-Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the cider race against the Flim Flam brothers (with the Squeezy that is in docs/IMPROVEMENTS.md), the buffalo and the pie line in Appleloosa.
+Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the buffalo and the pie line in Appleloosa.
 
 ## State
 - 1 Ursa, 2 Swarm, 5 Rainboom, 3 Hurricane: built, filmed and laid beside the pictures on the wiki (2026-12-24); no voices yet. The bears are also in Twilight's star game.

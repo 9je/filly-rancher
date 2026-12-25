@@ -41,5 +41,7 @@ func _process_modification() -> void:
 	for s: String in [".L", ".R"]:
 		var k := 1.0 if s == ".L" else 0.92
 		_turn(sk, "DEF_RearUpperLeg" + s, hind_kick * k)
+		# (The town's rig, and yours: another name for the same leg.)
+		_turn(sk, "LeftThigh" if s == ".L" else "RightThigh", hind_kick * k)
 		_turn(sk, "DEF_RearLowerLeg" + s, hind_straight)
 		_turn(sk, "DEF_FrontUpperLeg" + s, fore_brace)

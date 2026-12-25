@@ -50,6 +50,8 @@ const SPEAKER_COLORS := {
 	&"celestia": Color(0.86, 0.50, 0.72), &"luna": Color(0.22, 0.25, 0.60), &"cocopommel": Color(0.30, 0.62, 0.70),
 	# The day of the Rainboom (world/rainboom_day.gd).
 	&"rarity": Color(0.42, 0.30, 0.66), &"sweetiebelle": Color(0.74, 0.52, 0.80), &"spitfire": Color(0.95, 0.50, 0.12),
+	# The brothers and their machine (world/cider_race.gd).
+	&"flim": Color(0.80, 0.22, 0.26), &"flam": Color(0.62, 0.16, 0.30),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }

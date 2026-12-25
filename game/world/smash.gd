@@ -56,7 +56,8 @@ func kind(called: StringName, prop: StringName, c: Color, many := MANY) -> void:
 	node.multimesh = k.mm
 	node.material_override = src.get_active_material(0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 60, 120))
+	# (All the valley: with 60 m round its middle, what flew at the far side of Sunny Acres was never drawn.)
+	node.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
 	add_child(node)
 	n.free()
 	for i in many:

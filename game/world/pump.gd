@@ -898,6 +898,10 @@ func offer(p: Vector3) -> String:
 	# (Asked every frame: the far side of the valley answers with one subtraction.)
 	if absf(p.x + 90.0) > 16.0 or absf(p.z + 6.0) > 18.0:
 		return ""
+	# (The cider race runs over the same grass: E is for the trees then.)
+	var race: Object = ranch.get("_cider_race")
+	if race != null and bool(race.call("playing")):
+		return ""
 	if _at_valve(p):
 		return "turn it"
 	if stage == NONE or _off(p, Vector3.ZERO) > (8.0 if stage == CRATE else HEAR + 1.0):

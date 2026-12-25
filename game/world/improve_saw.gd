@@ -175,7 +175,7 @@ func _lay() -> void:
 func _hello() -> Array:
 	var c := g(Vector3(at.x, 0, at.y))
 	return [
-		{"from": c + Vector3(-1.3, 1.4, 5.6), "to": c + Vector3(-0.9, 1.6, 4.5), "look": c + Vector3(0, 1.6, 0), "time": 3.4, "fov": 46.0,
+		{"from": c + Vector3(-1.5, 1.7, 6.6), "to": c + Vector3(-1.1, 1.9, 5.5), "look": c + Vector3(0, 1.95, 0), "time": 3.4, "fov": 46.0,
 			"call": func() -> void:
 				snd("horn", c, 0.0)
 				says("It's so gloomy out here.", 0.6)},
@@ -268,7 +268,8 @@ func _fell(e: Dictionary, way: Vector2) -> void:
 	after(0.14, func() -> void: _birds_off(p + Vector3(0, 4, 0)))
 	match eaten:
 		1:
-			calls("Two brothers sold it to me!", 2.0)
+			# (After the race, world/cider_race.gd, she had what was left of it for nothing.)
+			calls("Two brothers sold it to me!" if not bool((ranch.call("get_story") as Object).call("has_flag", "cider_done")) else "Good as new! The sun came with it.", 2.0)
 		3:
 			calls("Let there be light!", 1.8)
 		5:
@@ -387,7 +388,7 @@ func _place(dt: float) -> void:
 	_puff -= dt * (1.0 + 1.5 * gulp)
 	if _puff <= 0.0 and dt > 0.0:
 		_puff = 0.8
-		smash.call("dust", _machine.global_transform * Vector3(-0.6, 3.85, 1.25), 0.4, Color(0.96, 0.96, 0.98))
+		smash.call("dust", _machine.global_transform * Vector3(-0.6, 3.85, 1.25), 0.26, Color(0.34, 0.34, 0.38))
 	# It does not look where it is going. It looks at you.
 	_owl.rotation.y = lerp_angle(_owl.rotation.y, 0.35 * sin(t * 0.5), minf(1.0, dt * 2.0))
 	_hum.pitch_scale = 0.8 + 0.1 * absf(_v) + 0.25 * float(_chew > 0.0)
