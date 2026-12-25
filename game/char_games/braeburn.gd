@@ -30,12 +30,18 @@ func begin() -> void:
 	pass
 
 
+## (He laid his tour out round wherever he stood, the only one who never looked for room: 2026-12-24, a well and a
+## barrel in the middle of it, and whoever followed him ran into them.)
+func arena_size() -> float:
+	return 7.5
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
 		_set_up = true
 		_setup()
-	super(delta, dist)
+	super(delta, show_dist(dist))
 
 
 func _setup() -> void:
@@ -44,10 +50,11 @@ func _setup() -> void:
 	legs = by_tier(5, 6, 7)
 	if pony != null:
 		pony.set(&"scene_hold", true)
-	her_start = pony.global_position if pony != null else Vector3.ZERO
-	var toward := player.global_position - her_start
+	var c := arena(arena_size())
+	var toward := player.global_position - c
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
+	her_start = on_ground(c - toward * 4.0)
 	var across := toward.cross(Vector3.UP)
 	var plan := [[-5.0, 1.0], [-6.0, 7.0], [5.0, 7.0], [5.0, 1.0]]
 	for i in STOPS:

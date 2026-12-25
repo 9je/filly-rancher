@@ -211,7 +211,9 @@ func step(delta: float, _dist: float) -> void:
 		next_t = 1.1
 		wave += 1
 		var at := _spot(player.global_position, 3.4, 5.6)
+		# (Time to look round for it and to get there: the first one comes down in the middle, and you may be ten metres off.)
 		var secs := fall * (1.3 if eased else 1.0) + 0.7 * turn_secs(at)
+		secs = maxf(secs, (flat(player.global_position, at) - CATCH) / 5.2 + 1.2)
 		# Two in the air can both be had: the second is down a short run from the first, and that much after it
 		# (2026-12-24: they came down at once on opposite sides, and one of them was lost whatever you did).
 		for d: Dictionary in drops:
