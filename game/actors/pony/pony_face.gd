@@ -181,6 +181,7 @@ func _set_eye_lid(sk: Skeleton3D, lid: float) -> void:
 		m.set_shader_parameter(&"lid", lid)
 
 
+var _gaze_written := Vector2.INF
 var _looked_for := 0
 var _look_again := 0
 
@@ -248,8 +249,13 @@ func _update_gaze() -> void:
 		var pitch := atan2(d.y, Vector2(d.x, d.z).length())
 		look = Vector2(clampf(yaw * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX),
 			clampf(-pitch * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX))
+	look += gaze_offset
+	# (Hardly ever different from the frame before, and each one told is a material sent to the card again.)
+	if look.distance_squared_to(_gaze_written) < 1e-8:
+		return
+	_gaze_written = look
 	for m: ShaderMaterial in _eyes:
-		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look + gaze_offset)
+		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look)
 
 
 func _tick(delta: float) -> void:

@@ -1259,10 +1259,17 @@ static func _shelf_name_lines(text: String, px: int) -> int:
 
 ## The font size a shelf name is set at: `want`, stepped down until it wraps to two lines.
 static func shelf_name_px(text: String, want: int) -> int:
-	var px := want
-	while px > SHELF_NAME_MIN_PX and _shelf_name_lines(text, px) > 2:
-		px -= 1
-	return px
+	var key := "%d %s" % [want, text]
+	if not _name_px.has(key):
+		var px := want
+		while px > SHELF_NAME_MIN_PX and _shelf_name_lines(text, px) > 2:
+			px -= 1
+		_name_px[key] = px
+	return _name_px[key]
+
+
+## (Measured once: 46 names are laid out for this every time the shelves are filled.)
+static var _name_px := {}
 
 
 ## The number on a price string ("140 bits", "40 bits each"), or -1 for a word (OWNED, FREE).

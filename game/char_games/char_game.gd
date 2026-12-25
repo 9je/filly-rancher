@@ -1869,13 +1869,16 @@ func open_spot(p: Vector3, need := 1.0, reach := 10.0, from: Array[Vector3] = []
 ## Can somepony walk straight from a to b: nothing solid on the line, and no wade across the lake
 ## (reel 2026-12-22: Soarin's pie stand stood on the far shore)?
 func open_line(a: Vector3, b: Vector3) -> bool:
+	# (The map first: it is the quickest of the three, and says no the most often.)
+	if not OpenGround.clear(a, b):
+		return false
 	if RnlLayout.active:
 		var n := ceili(flat(a, b) / 1.5)
 		for i in range(1, n):
 			var p := a.lerp(b, float(i) / n)
 			if Wade.wet_at(p.x, p.z):
 				return false
-	return OpenGround.clear(a, b) and clear_view(a, b)
+	return clear_view(a, b)
 
 
 ## Nothing solid between a and b, knee to head height.
@@ -2031,7 +2034,7 @@ func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
 				continue
 			for k in 8:
 				var d := first.rotated(Vector3.UP, 0.4 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
-				var n := _in_the_way(m, d, back, ahead) + ring * 0.01
+				var n := _in_the_way(m, d, back, ahead, least - ring * 0.01) + ring * 0.01
 				if n < least:
 					least = n
 					best = [on_ground(m), d]
@@ -2040,17 +2043,22 @@ func clear_lane(first: Vector3, back: float, ahead: float) -> Array:
 	return best
 
 
-## How much stands in a lane through `c` along `d`: under 1 is clear and level all the way.
-func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float) -> float:
+## How much stands in a lane through `c` along `d`: under 1 is clear and level all the way. Given up on at `most`:
+## there is a better one already (looked at to the end, every one of them, Night Light's swing took 130 ms to put up).
+func _in_the_way(c: Vector3, d: Vector3, back: float, ahead: float, most := INF) -> float:
 	var s := d.cross(Vector3.UP).normalized()
 	var a := c - d * back
 	var b := c + d * ahead
 	var n := 0.0
 	for off: float in [0.0, 1.0, -1.0]:
 		n += 0.0 if open_line(a + s * off, b + s * off) else 1.0
+		if n >= most:
+			return n
 	# And room to walk back beside it, on one side at least.
 	for off: float in [2.1, -2.1]:
 		n += 0.0 if open_line(a + s * off, b + s * off) else 0.45
+		if n >= most:
+			return n
 	# You get to its start without going round a fence or a grove.
 	n += 0.0 if open_line(player.global_position, a) else 1.0
 	for i in 6:

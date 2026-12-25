@@ -84,7 +84,7 @@ const ANIMATION_PLAYER_PATH := ^"AnimationPlayer"
 ## A body ordered ahead (order()) is handed over as it is, already put together.
 static func build(data: PonyData, model_path_override: String = "", parts: Dictionary = {}) -> Node3D:
 	var job: Dictionary = _collect(_order_key(data, model_path_override)) \
-		if parts.is_empty() and data != null and not _orders.is_empty() else {}
+		if parts.values().all(func(k: Variant) -> bool: return k == &"") and data != null and not _orders.is_empty() else {}
 	var pony: Node3D = job.get("body")
 	if pony == null:
 		pony = _put_together(data, model_path_override, parts)
@@ -137,6 +137,14 @@ static func order(data: PonyData, model_path_override: String = "") -> void:
 static func ordered_ready(data: PonyData, model_path_override: String = "") -> bool:
 	var job: Variant = _orders.get(_order_key(data, model_path_override))
 	return job == null or job["step"] == &"done"
+
+
+## order(), and says when she is ready. (With no picture, at once, as plain_at_hand().)
+static func at_hand(data: PonyData, model_path_override: String = "") -> bool:
+	if DisplayServer.get_name() == "headless" or data == null:
+		return true
+	order(data, model_path_override)
+	return ordered_ready(data, model_path_override)
 
 
 ## A TOWNSPONY'S BODY (npc.gd): her model and its hair springs, nothing else. order_plain() has it
