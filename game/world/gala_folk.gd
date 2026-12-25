@@ -51,6 +51,7 @@ const WEAR := {
 	&"ga_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
 	&"cr_boater": ["Head", "crown", Vector3(0, 0.08, 0.02), 1.0], &"cr_vest": ["Chest1", Vector3.ZERO, Vector3.ZERO, 1.0],
 	&"cr_mustache": ["Head", "eyes", Vector3(0, -0.20, -0.30), 1.0],
+	&"lz_frazzle": ["Head", "crown", Vector3(0, 0.05, 0.02), 1.6], &"lz_nest": ["Head", "crown", Vector3(0, 0.02, 0.06), 0.9],
 }
 
 

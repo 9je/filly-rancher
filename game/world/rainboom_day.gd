@@ -1,5 +1,5 @@
 extends Node3D
-## THE SONIC RAINBOOM (docs/SHOW_MOMENTS.md 5; the show's season 1). A story you act in, from Day 17: behind your house, and
+## THE SONIC RAINBOOM (docs/SHOW_MOMENTS.md 5; the show's season 1). A story you act in, from Day 19: behind your house, and
 ## then a long way over it.
 ##
 ## It is the Best Young Flyer day and Rainbow Dash will not go up there by herself. You ride on her back. Over Cloudsdale
@@ -22,7 +22,7 @@ const WorldStateScript := preload("res://systems/world_state.gd")
 const SND := "res://assets/audio/scenes/rainboom/"
 
 const HER := &"rainbowdash"
-const FIRST_DAY := 16
+const FIRST_DAY := 18
 const PAY := 180
 const CLEAN := 60
 ## By her cloud (world/rainbow_run.gd), on the side you come from.

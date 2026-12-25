@@ -1,5 +1,5 @@
 extends Node3D
-## HURRICANE FLUTTERSHY (docs/SHOW_MOMENTS.md 3). A scene you play in, Day 16, at the Lake.
+## HURRICANE FLUTTERSHY (docs/SHOW_MOMENTS.md 3). A scene you play in, Day 18, at the Lake.
 ##
 ## Cloudsdale wants its water, and it is the valley's turn to send it: every pegasus there is flies a ring round the
 ## lake, faster and faster, till it stands up and goes. It takes 800 wing power. Rainbow Dash has the whistle and the
@@ -23,7 +23,7 @@ const EncountersScript := preload("res://actors/player/encounters.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
-const FIRST_DAY := 15
+const FIRST_DAY := 17
 const SND := "res://assets/audio/scenes/wind/"
 const AIR := "res://assets/audio/scenes/rainboom/"
 ## Where the lake stands up, and the shore they start from.

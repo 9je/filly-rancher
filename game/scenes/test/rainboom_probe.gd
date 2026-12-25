@@ -166,7 +166,7 @@ func _run() -> void:
 	story = ranch.call("get_story")
 	player = ranch.get("player")
 	for f: String in ["has_scoop", "first_sight", "sight_done", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down", "dash_met", "dash_raced", "dash_done",
-			"permit_lake", "tour_done", "imp_seen", "rec_met", "rec_done", "beach_open", "beach_met", "beach_done", "mail_met", "mail_done", "wood_met", "wood_found",
+			"permit_lake", "tour_done", "imp_seen", "rec_met", "rec_done", "lz_done", "saw_done", "beach_open", "beach_met", "beach_done", "mail_met", "mail_done", "wood_met", "wood_found",
 			"burp_met", "burp_done", "apple_met", "apple_done", "caves_met", "caves_found", "cloud_met", "cloud_done", "cloud_hers", "ursa_boast", "ursa_done", "swarm_met", "swarm_done", "gala_met", "gala_done"]:
 		story.call("set_flag", f)
 	if arg("sent") != "":
@@ -180,7 +180,7 @@ func _run() -> void:
 	for g: Array in [["dash_gone", "rainbowdash"], ["rarity_gone", "rarity"]]:
 		if arg(g[0]) != "":
 			_send(g[1])
-	(ranch.get("_world") as Object).call("set_elapsed", 16 * 1200.0 + 300.0)
+	(ranch.get("_world") as Object).call("set_elapsed", 18 * 1200.0 + 300.0)
 	await wait(1.0)
 	player.global_position = ranch.call("_ground_point", (s.call("here") as Vector3) + Vector3(9, 0, 7)) + Vector3(0, 0.3, 0)
 	player.velocity = Vector3.ZERO

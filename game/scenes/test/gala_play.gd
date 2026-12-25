@@ -6,7 +6,7 @@ extends SceneTree
 ##      [--jar] (keep it) [--knot] (Sunset has seen the knot) [--day] (come by in the morning too)     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
 const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "crash", "seat"]
-const DAY := 14
+const DAY := 16
 var out := ""
 var ranch: Node
 var player: CharacterBody3D
@@ -78,7 +78,7 @@ func _run() -> void:
 		tale.call("set_flag", "beach_laid")
 		_own(&"sunsetshimmer")
 	# The other tales of a Day 7 are not on.
-	for f in ["show_done", "ink_done", "set_done", "sick_done", "tune_done", "dead_done", "tail_done", "aj_done", "kite_done", "thread_done", "rec_met", "rec_done", "sight_done", "cloud_met"]:
+	for f in ["show_done", "ink_done", "set_done", "sick_done", "tune_done", "dead_done", "tail_done", "aj_done", "kite_done", "thread_done", "rec_met", "rec_done", "lz_done", "saw_done", "sight_done", "cloud_met"]:
 		tale.call("set_flag", f)
 	for a in args:
 		if a.begins_with("--falls="):
