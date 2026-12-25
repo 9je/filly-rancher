@@ -394,6 +394,16 @@ static func sun_elevation_degrees(phase: int, progress: float) -> float:
 	return ELEVATION_NIGHT
 
 
+## WHERE THE ONE LIGHT STANDS FOR A SUN SO HIGH: (degrees up, yaw, how dark its shadows are, 0 to 1). The sun goes and the moon
+## comes BY DEGREES (2026-12-25, motion_book.gd's LIGHT lines): as the sun passed 0, every shadow in the valley was gone from
+## one picture to the next, at full strength, and the light stood 46 degrees farther round; each dawn the other way about.
+## Now the shadows pale over the last of dusk (0 to the dip), and only when there are none does the light go round to the moon.
+static func light_at(elevation: float, azimuth: float) -> Vector3:
+	var shadow := clampf(inverse_lerp(ELEVATION_HORIZON_DIP, 0.0, elevation), 0.0, 1.0)
+	var moon := smoothstep(ELEVATION_HORIZON_DIP, ELEVATION_NIGHT, elevation)
+	return Vector3(lerpf(maxf(elevation, LIGHT_ELEVATION_MIN), MOON_ELEVATION, moon), lerpf(azimuth, MOON_AZIMUTH, moon), shadow)
+
+
 ## Degrees of yaw, decreasing east to west across the lit phases and parked at night.
 static func sun_azimuth_degrees(phase: int, progress: float) -> float:
 	var p := clampf(progress, 0.0, 1.0)
@@ -1040,15 +1050,11 @@ func _write_current() -> void:
 		# No hard cast shadows by moonlight (Fable round 8, #9: "a dark trapezoid covers the
 		# lawn with a razor edge"): the night is lit by the windows and lamps; the moon only
 		# tints. The toon band still shades each body's dark side.
-		_sun.shadow_enabled = elevation >= 0.0
-		if elevation < 0.0:
-			elevation = MOON_ELEVATION
-			azimuth = MOON_AZIMUTH
-		else:
-			elevation = maxf(elevation, LIGHT_ELEVATION_MIN)
-		_sun.rotation_degrees = Vector3(-elevation, azimuth, 0.0)
+		var at := light_at(elevation, azimuth)
+		_sun.shadow_enabled = at.z > 0.0
+		_sun.rotation_degrees = Vector3(-at.x, at.y, 0.0)
 		_sun.light_energy = float(_current.get(KEY_LIGHT_ENERGY, 1.0))
-		_sun.shadow_opacity = float(_current.get(KEY_SHADOW_OPACITY, 1.0))
+		_sun.shadow_opacity = float(_current.get(KEY_SHADOW_OPACITY, 1.0)) * at.z
 		_sun.light_color = (_current.get(KEY_LIGHT_COLOR, _sun.light_color) as Color) \
 			* (_tone.get("sun_tint", Color.WHITE) as Color)
 	var horizon: Color = _current.get(KEY_SKY_HORIZON, Color.WHITE)

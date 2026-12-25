@@ -8681,7 +8681,6 @@ func _stand_show_stand() -> void:
 	# Both x and z: with only z moved it stood inside the town hall's gallery (2026-12-22).
 	body.global_position = Vector3(RnlLayout.home(SHOW_STAND_AT).x, y, RnlLayout.home(SHOW_STAND_AT).z)
 	body.rotation.y = atan2(SHOW_FACING.x, SHOW_FACING.z)
-	body.add_to_group(&"lens_hide")
 	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
 	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
 	# As it is drawn (2026-12-25): one box as high as the gold step stood over the two low ones, air you bumped into.
@@ -8856,7 +8855,9 @@ func _sign_post_body(n: String, at: Vector3, post_h: float) -> StaticBody3D:
 	mi.mesh = cm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = PlaceSign.WOOD
-	mi.material_override = mat
+	mat.resource_name = "sign_post"
+	# (The toon paint thins out against the lens by itself; till 2026-12-25 the pole was switched off whole at 0.9 m.)
+	mi.material_override = ToonStyler.to_toon(mat, ToonStyler.PRESETS[&"prop"])
 	mi.position = Vector3(0, post_h * 0.5, 0)
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
@@ -8866,7 +8867,6 @@ func _sign_post_body(n: String, at: Vector3, post_h: float) -> StaticBody3D:
 	cs.shape = shape
 	cs.position = mi.position
 	body.add_child(cs)
-	body.add_to_group(&"lens_hide")
 	return body
 
 

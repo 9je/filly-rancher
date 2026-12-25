@@ -109,6 +109,9 @@ func build(label: String, icon_kind: int, width: float, height: float, point: fl
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	face.material_override = paint
 	add_child(face)
+	_thin = [rim.material_override, paint]
+	for m: StandardMaterial3D in _thin:
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	_paint_face(label, icon_kind, width, height, false)
 	if two_sided:
 		_paint_face(label, icon_kind, width, height, true)
@@ -165,13 +168,45 @@ func fade() -> float:
 	return _fade
 
 
-func _process(_delta: float) -> void:
+## IT THINS OUT IN DOTS, IT IS NOT SWITCHED (2026-12-25, as the pens' timber): solid or gone is still all it ever rests at, but
+## the way there takes a moment, and a board no longer blinks out of the picture whole.
+const THINS_S := 0.22
+var _drawn := 1.0
+var _thin: Array[Material] = []
+
+
+func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		update_fade(cam)
+	if cam == null:
+		return
+	update_fade(cam, false)
+	if _drawn != 1.0 - _fade:
+		_draw_at(move_toward(_drawn, 1.0 - _fade, delta / THINS_S))
 
 
-func update_fade(cam: Camera3D) -> void:
+func _draw_at(k: float) -> void:
+	_drawn = k
+	var parts := find_children("*", "GeometryInstance3D", true, false)
+	# The arm it hangs from goes with it: alone it was a black bar across the sky.
+	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
+	if arm != null:
+		parts.append(arm)
+		if not _thin.has(arm.material_override) and arm.material_override is StandardMaterial3D:
+			(arm.material_override as StandardMaterial3D).distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			_thin.append(arm.material_override)
+	for g: GeometryInstance3D in parts:
+		g.transparency = 0.0
+		g.visible = k > 0.0
+		if g is Label3D:
+			(g as Label3D).modulate.a = k
+			(g as Label3D).outline_modulate.a = 0.35 * k
+	# (The engine's own dots go by distance: from so far this side to so far that, every bit of a board is as thin.)
+	for m: StandardMaterial3D in _thin:
+		m.distance_fade_min_distance = 0.0 if k >= 1.0 else -1000.0 * k
+		m.distance_fade_max_distance = 0.0 if k >= 1.0 else 1000.0 * (1.0 - k)
+
+
+func update_fade(cam: Camera3D, at_once := true) -> void:
 	var local := to_local(cam.global_position)
 	var nearest := local.clamp(-_half, _half)
 	var d := local.distance_to(nearest)
@@ -193,13 +228,8 @@ func update_fade(cam: Camera3D) -> void:
 	if f == _fade:
 		return
 	_fade = f
-	for g: Node in find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).transparency = 0.0
-		(g as GeometryInstance3D).visible = not gone
-	# The arm it hangs from goes with it: alone it was a black bar across the sky.
-	var arm := get_parent().get_node_or_null(^"SignArm") as GeometryInstance3D if get_parent() != null else null
-	if arm != null:
-		arm.visible = not gone
+	if at_once:
+		_draw_at(1.0 - f)
 
 
 ## Does the segment a..b pass through the box of half extents `h` at the origin? (Slabs.)

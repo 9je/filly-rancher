@@ -211,6 +211,21 @@ func _build_mirror(at: Vector3, face: Vector3) -> void:
 	waves.append(w)
 
 
+## In dots, over a moment (shaders/dither.gdshaderinc): switched whole, a mirror as tall as she is blinked (2026-12-25).
+var _shows: Array[float] = []
+func _aside(i: int, on: bool) -> void:
+	while _shows.size() < MIRRORS:
+		_shows.append(1.0)
+	var want := 0.0 if on else 1.0
+	if _shows[i] == want:
+		return
+	_shows[i] = move_toward(_shows[i], want, get_physics_process_delta_time() / 0.2)
+	var root := glass[i].get_parent() as Node3D
+	root.visible = _shows[i] > 0.0
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		m.set_instance_shader_parameter(&"dither_fade", _shows[i])
+
+
 ## An open glass burns bright and its ring of light draws in as it closes; the rest are glass.
 func _animate() -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -219,7 +234,7 @@ func _animate() -> void:
 		# lens has come round its front.
 		if cam != null:
 			var rel := cam.global_position - mirrors[i]
-			(glass[i].get_parent() as Node3D).visible = not (rel.dot(faces[i]) < 0.3 and flat(cam.global_position, mirrors[i]) < 4.0)
+			_aside(i, rel.dot(faces[i]) < 0.3 and flat(cam.global_position, mirrors[i]) < 4.0)
 		var on := i == cur and st == &"open" and phase == &"play"
 		var w := waves[i]
 		w.visible = on

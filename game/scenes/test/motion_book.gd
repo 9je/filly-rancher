@@ -8,7 +8,9 @@ extends "res://scenes/test/draw_book.gd"
 ## tools/flicker_find.py does the finding. Each finding is asked who is there: the line through it against every drawn
 ## triangle (the first four, with their distance: the same distance twice is two surfaces in one plane), and its three frames
 ## are kept side by side, 3 times as large. Particles are not drawn (they twinkle on purpose).
-##   -- --out=/abs/dir [--views=a,b] [--time=day,dusk,night] [--how=walk,hold] [--quality=2] [--step=1.0] [--sparkles] [--film] [--most=14]
+## LIGHT says when the sun's shadow, its reach or a film changed, and at which frame. (A film that begins is skipped and
+## waited for before the walk; --films leaves it on.)
+##   -- --out=/abs/dir [--views=a,b] [--time=dawn,day,dusk,night] [--frames=n] (no more than n steps a path) [--films] [--how=walk,hold] [--quality=2] [--step=1.0] [--sparkles] [--film] [--most=14]
 ## MOTION / HIT lines.  MOTION_BOOK_DONE.
 const B := 4
 const WALK := 1.7
@@ -16,6 +18,7 @@ var cam: Camera3D
 var _tris := {}
 var _pens := Vector2.ZERO
 var _origin := Vector3.INF
+var _down := 0.25
 
 
 ## Each path: how, then its places on the map. walk: along the points, looking where it goes. look: along the points, looking
@@ -90,7 +93,7 @@ func _run() -> void:
 	var world: Object = ranch.get("_world")
 	for time: String in arg("time", "day").split(","):
 		world.call("order", [24, 0, false])
-		world.call("set_elapsed", 1200.0 * 24 + {"day": 420.0, "dusk": 700.0, "night": 1000.0}[time])
+		world.call("set_elapsed", 1200.0 * 24 + {"dawn": 60.0, "day": 420.0, "dusk": 700.0, "night": 1000.0}[time])
 		await _settle(2.0)
 		var paths := _paths()
 		for v: String in paths:
@@ -180,6 +183,17 @@ func _pose(path: Array, k: int) -> Array:
 	return []
 
 
+var _light_was := ""
+func _light(run: String, frame: int) -> void:
+	var said := "film=%s" % Cinematic.is_playing()
+	for l: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
+		if l.is_visible_in_tree():
+			said += " | %s shadow=%s reach=%.0f mode=%d dark=%.2f high=%.0f turned=%.0f energy=%.1f" % [l.name, l.shadow_enabled, l.directional_shadow_max_distance, l.directional_shadow_mode, l.shadow_opacity, -l.rotation_degrees.x, l.rotation_degrees.y, l.light_energy]
+	if said != _light_was:
+		print("LIGHT %s frame=%d %s" % [run, frame, said])
+		_light_was = said
+
+
 func _go(v: String, time: String, path: Array) -> void:
 	for how: String in arg("how", "walk,hold").split(","):
 		await _film_it(v, time, path, how)
@@ -199,12 +213,12 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 	while true:
 		# hold: a stop every 24 frames of the walk, five frames there, the world and the lens at next to no speed.
 		var at := _pose(path, n if how == "walk" else n * 24)
-		if at.is_empty():
+		if at.is_empty() or n >= int(arg("frames", "100000")):
 			break
 		var want := _high(at[0])
 		y = want if y == INF else lerpf(y, want, 0.06 if how == "walk" else 0.6)
 		var eye := Vector3(at[0].x, y, at[0].y)
-		var to := Vector3(at[1].x, y - 0.25, at[1].y) - eye
+		var to := Vector3(at[1].x, y - _down, at[1].y) - eye
 		dir = to.normalized() if dir == Vector3.INF else dir.slerp(to.normalized(), 0.05 if path[0] == "walk" and how == "walk" else 1.0)
 		cam.global_transform = Transform3D(Basis.looking_at(dir), eye)
 		if not cam.current:
@@ -212,6 +226,11 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 		if _origin == Vector3.INF:
 			player.global_position = Vector3(eye.x, y - 1.6, eye.z)
 		if n == 0:
+			if arg("films") == "":
+				await _settle(0.5)
+				while Cinematic.is_playing():
+					Cinematic.shared(self).skip()
+					await process_frame
 			for i in 30:
 				await process_frame
 				if not cam.current:
@@ -225,6 +244,7 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 			if how == "hold":
 				cam.global_transform = Transform3D(Basis.looking_at(dir).rotated(Vector3.UP, deg_to_rad(0.005) * i), eye + dir * 0.002 * i + Vector3.UP * 0.0005 * i)
 			await RenderingServer.frame_post_draw
+			_light(name_, eyes.size())
 			var img := root.get_texture().get_image()
 			var s := img.duplicate() as Image
 			s.convert(Image.FORMAT_RGB8)
