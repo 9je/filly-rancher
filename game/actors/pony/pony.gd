@@ -1960,6 +1960,18 @@ func _face_off_the_wall() -> void:
 	_visual_yaw = best
 
 
+## Somepony said hi over the fence: she stops what she does and turns to her, for `secs`.
+func heed(at: Vector3, secs: float) -> void:
+	if scene_hold or not (state == State.IDLE or state == State.GRAZE or state == State.WANDER):
+		return
+	_transition_to(State.IDLE)
+	_state_timer = secs
+	_wall_checked = true
+	var to := at - global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		_visual_yaw = atan2(-to.x, -to.z)
+
+
 func _open_ahead(space: PhysicsDirectSpaceState3D, from: Vector3, yaw: float, reach: float) -> float:
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(-sin(yaw), 0.0, -cos(yaw)) * reach)
 	q.exclude = [get_rid()]

@@ -55,11 +55,23 @@ static func tick(pony: Node3D, id: StringName, dist: float, gone: bool, last_ms:
 	if not gone or dist > NEAR or now < _hush_until or (last_ms > 0 and now - last_ms < AGAIN_MS) \
 			or Cinematic.is_playing():
 		return gone
+	_word(pony, id)
+	return false
+
+
+## You said hi (E at her fence): her next line, now. False for a pony with none.
+static func answer(pony: Node3D, id: StringName) -> bool:
+	if not LINES.has(id) or Cinematic.is_playing():
+		return false
+	_word(pony, id)
+	return true
+
+
+static func _word(pony: Node3D, id: StringName) -> void:
 	var n := int(_visits.get(id, 0))
 	_visits[id] = n + 1
-	_hush_until = now + HUSH_MS
+	_hush_until = Time.get_ticks_msec() + HUSH_MS
 	var i := pick(n)
 	Bark.pop(pony, TOLD[id] if ursa and n % 5 == 3 and TOLD.has(id) else LINES[id][i], 3.0)
 	if pony.has_method("show_face"):
 		pony.call("show_face", LOOKS[i], 3.2, false)
-	return false

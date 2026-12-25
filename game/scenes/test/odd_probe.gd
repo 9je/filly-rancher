@@ -48,6 +48,9 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			all = Array(a.substr(7).split(","))
+	if "hi" in all:
+		all.erase("hi")
+		await _say_hi(ranch, player)
 	for id: String in all:
 		var at: Vector3 = odd.call("_spot", id)
 		ranch.call("_place_player", at + Vector3(0, 0.2, 9.0), 0.0)
@@ -66,25 +69,36 @@ func _run() -> void:
 			await _wait(1.0)
 			print("ODD scope seen=%s" % [odd.call("seen")])
 			continue
-		var by := at + f * (1.5 if id != "well" else 3.0)
+		var by := at + f * float({"well": 3.0, "stone": -1.2, "cannon": -1.7}.get(id, 1.5))
+		if id == "hen":
+			by = (odd.get("more") as Node).call("place", id, hold) + f * 1.3
 		ranch.call("_place_player", ranch.call("_ground_point", by) + Vector3(0, 0.1, 0), atan2(f.x, f.z))
 		await _wait(0.5)
 		_look(at + Vector3(0, 0.6, 0), at + f * 4.2 + f.cross(Vector3.UP) * 2.2 + Vector3(0, 1.7, 0))
 		await _wait(0.3)
 		await _shot("%s_0" % id)
-		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1, "ball": 3, "cloud": 3, "pins": 3}[id]
+		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1, "ball": 3, "cloud": 3, "pins": 3,
+			"couch": 3, "bench": 2, "band": 5, "cannon": 3, "hen": 2, "stone": 4, "letter": 4, "echo": 4}[id]
 		for k in n:
 			if id == "cloud" and k > 0:
 				at = hold.global_position
 				ranch.call("_place_player", ranch.call("_ground_point", at + f * 1.5) + Vector3(0, 0.1, 0), atan2(f.x, f.z))
 				_look(at + Vector3(0, 1.3, 0), at + f * 4.4 + f.cross(Vector3.UP) * 3.4 + Vector3(0, 1.7, 0))
 				await _wait(1.2)
+			if id in ["hen", "letter"] and k > 0:
+				at = (odd.get("more") as Node).call("place", id, hold)
+				ranch.call("_place_player", ranch.call("_ground_point", at + f * 1.3) + Vector3(0, 0.1, 0), atan2(f.x, f.z))
+				_look(at + Vector3(0, 0.6, 0), at + f * 4.4 + f.cross(Vector3.UP) * 2.2 + Vector3(0, 1.7, 0))
+				await _wait(0.4)
+			if id == "stone" and k == 0:
+				_look(at + f * 4.0 + Vector3(0, 0.2, 0), at + f * 1.0 - f.cross(Vector3.UP) * 6.5 + Vector3(0, 3.0, 0))
 			if id == "pins" and k == 2:
 				_look(at + f * 2.5 + Vector3(0, 0.7, 0), at - f * 1.6 + f.cross(Vector3.UP) * 1.2 + Vector3(0, 1.5, 0))
 			print("ODD %s offer='%s' use=%s you=%.1f away" % [id, odd.call("offer", player.global_position), odd.call("use"), player.global_position.distance_to(at)])
-			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4, "ball": 1.1, "cloud": 0.7, "pins": 2.9}[id])
+			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4, "ball": 1.1, "cloud": 0.7, "pins": 2.9,
+				"couch": 1.6, "bench": 2.2, "band": 0.6 if k < 4 else 3.5, "cannon": 1.7, "hen": 2.8, "stone": 1.1 if k < 3 else 3.4, "letter": 1.0, "echo": 2.4}[id])
 			await _shot("%s_%d" % [id, k + 1])
-			await _wait({"sprite": 0.1, "ball": 2.4, "pins": 4.0}.get(id, 2.2))
+			await _wait({"sprite": 0.1, "ball": 2.4, "pins": 4.0, "couch": 3.4, "bench": 4.6, "band": 0.8, "stone": 3.4, "letter": 3.4}.get(id, 2.2))
 	if all.size() < 9:
 		print("ODD seen=%s" % [odd.call("seen")])
 		print("ODD_DONE")
@@ -113,3 +127,31 @@ func _run() -> void:
 	print("ODD seen=%s" % [odd.call("seen")])
 	print("ODD_DONE")
 	quit()
+
+
+## Nothing in the saddlebag, and E at a pen where two live: twice, with the key.
+func _say_hi(ranch: Node, player: CharacterBody3D) -> void:
+	var slot: Node = (ranch.call("_plot_slots") as Array)[1]
+	if slot.has_method("set_overgrown"):
+		slot.call("set_overgrown", false)
+	slot.call("build", load("res://data/plots/pen_grand.tres"))
+	var pen: Node3D = slot.call("get_built")
+	ranch.set("_interactive", true)
+	for id: StringName in [&"cheerilee", &"fluttershy"]:
+		var inst := PonyInstance.create(id)
+		(ranch.get("_game_state") as Object).call("add_pony", inst)
+		pen.call("add_pony", inst)
+	ranch.call("_place_player", ranch.call("_ground_point", pen.global_position + Vector3(1.2, 0, 4.4)) + Vector3(0, 0.1, 0), 0.0)
+	await _wait(3.0)
+	_look(pen.global_position + Vector3(0, 0.9, 1.0), pen.global_position + Vector3(4.6, 2.6, 9.5))
+	for k in 2:
+		print("ODD hi offers %s" % [ranch.call("current_interaction")])
+		Input.action_press(&"interact")
+		await _wait(0.15)
+		Input.action_release(&"interact")
+		await _wait(1.5)
+		for b in get_nodes_in_group(&"penned"):
+			var to := player.global_position - (b as Node3D).global_position
+			var v := ((b as Node).get_node(^"Visuals") as Node3D).global_basis.z * -1.0
+			print("ODD hi %s turned %.0f degrees off you, moves %.1f" % [(b as Node).name, rad_to_deg(Vector2(v.x, v.z).angle_to(Vector2(to.x, to.z))), (b as CharacterBody3D).velocity.length()])
+		await _wait(2.5)

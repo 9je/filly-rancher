@@ -598,7 +598,7 @@ static func stand_up_drawn(dir: String, host: Node3D) -> int:
 			var body := StaticBody3D.new()
 			body.collision_layer = DRAWN
 			body.collision_mask = 0
-			body.set_meta(&"drawn", mesh if own.contains("@") else own.get_slice("[", 0).trim_prefix("/"))
+			body.set_meta(&"drawn", mesh if own.contains("@") and mesh != "" else own.get_slice("[", 0).trim_prefix("/"))
 			var cs := CollisionShape3D.new()
 			cs.shape = shapes[key]
 			body.add_child(cs)

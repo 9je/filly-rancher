@@ -7649,6 +7649,14 @@ func _pen_candidate(slot: PlotSlot, gap: float) -> Dictionary:
 		return InteractionScript.priced(InteractionScript.Kind.PEN_UPGRADE, gap,
 			String(slot.name), price, _current_bits() >= price, bigger.display_name,
 			full and not next_pony.is_empty())
+	# NOTHING TO PUT IN AND NOTHING TO BUY: SAY HI (2026-12-25, human_days.gd: "E: saddlebag empty" at every pen she
+	# passed, all day, and E did nothing).
+	if next_pony.is_empty() and pen != null:
+		var near := pen.nearest_resident(player.global_position)
+		if near != null:
+			var hi := InteractionScript.candidate(InteractionScript.Kind.PEN_HELLO, gap, String(slot.name))
+			hi["who"] = near.display_name()
+			return hi
 	var c := InteractionScript.candidate(InteractionScript.Kind.PEN_MOVE_IN, gap, next_pony)
 	c["full"] = full and not next_pony.is_empty()
 	return c
@@ -7728,6 +7736,10 @@ func perform_interaction(action: Dictionary) -> bool:
 			if n > 0:
 				_novelty("mechanic", "first_play", "Played with your ponies")
 			return n > 0
+		InteractionScript.Kind.PEN_HELLO:
+			var hi_slot: PlotSlot = _slot_named(String(action.get("subject", "")))
+			var hi_pen := hi_slot.get_built() as Pen if hi_slot != null else null
+			return hi_pen != null and hi_pen.say_hi(player.global_position)
 		InteractionScript.Kind.PEN_UPGRADE:
 			var up_slot: PlotSlot = _slot_named(String(action.get("subject", "")))
 			var bigger := _upgrade_for(up_slot)
@@ -7894,36 +7906,52 @@ func _update_interaction() -> void:
 	if hunt != null and hunt.encounters != null and _no_other_menu_open():
 		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"))
 		if scene_offer != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(scene_offer)
+			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)
 			return
 	if hunt != null and hunt.encounters != null and not action.is_empty() and hunt.encounters.in_a_game():
-		if hud != null and hud.has_method("set_prompt"):
-			hud.set_prompt("")
+		_card(hud, "")
 		return
 	if action.is_empty() and tools != null and _no_other_menu_open():
 		var launch := tools.offer(InputDeviceScript.hint(&"interact"))
 		if launch != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(launch)
+			_card(hud, launch)
 			tools.work(fresh)
 			return
 	# Act Three's places (world/act3_world.gd) speak only when the ranch has nothing to say.
 	if action.is_empty() and act3 != null and _no_other_menu_open():
 		var offer := act3.offer(InputDeviceScript.hint(&"interact"))
 		if offer != "":
-			if hud != null and hud.has_method("set_prompt"):
-				hud.set_prompt(offer)
+			_card(hud, offer)
 			act3.work(get_process_delta_time(), Input.is_action_pressed(&"interact"),
 				fresh)
 			return
-	if hud != null and hud.has_method("set_prompt"):
-		hud.set_prompt(InteractionScript.prompt_for(action,
-			InputDeviceScript.hint(&"interact")))
+	_card(hud, InteractionScript.prompt_for(action, InputDeviceScript.hint(&"interact")))
 	if action.is_empty() or not fresh:
 		return
 	perform_interaction(action)
+
+
+## THE CARD DOES NOT BLINK (human_days.gd, 2026-12-25: at the edge of Berry Punch's tub, of the mailbox and of a pen it
+## came and went five times in two seconds, every day of ten). What it says is said at once; it goes a moment after
+## there is nothing to say. Not over a menu or a scene: there it goes at once.
+const CARD_LINGERS := 24  # physics frames
+var _card_said := ""
+var _card_at := 0
+
+
+func _card(hud: Node, words: String) -> void:
+	if hud == null or not hud.has_method("set_prompt"):
+		return
+	var now := Engine.get_physics_frames()
+	if words != "":
+		_card_said = words
+		_card_at = now
+	elif _card_said != "" and now - _card_at < CARD_LINGERS and _no_other_menu_open() and not Cinematic.is_playing():
+		return
+	else:
+		_card_said = ""
+	hud.call("set_prompt", words)
 
 
 ## Owner playtest 2026-10-24: the E that closes a conversation's last line is still
@@ -8620,6 +8648,19 @@ func _stand_request_board() -> void:
 	panel.notes = 4
 	panel.build(board.width * REQUEST_BOARD_WIDTH_FRACTION, REQUEST_BOARD_HEIGHT, out_dir,
 		REQUEST_BOARD_HEADLINE, "")
+	# You put your head through it (solid_scan.gd, 2026-12-25): as solid as it is drawn, down to the ground.
+	var body := StaticBody3D.new()
+	body.name = "Hit"
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(board.width * REQUEST_BOARD_WIDTH_FRACTION, REQUEST_BOARD_BASE + REQUEST_BOARD_HEIGHT, 0.14)
+	cs.shape = sh
+	cs.position = Vector3(0.0, sh.size.y * 0.5 - REQUEST_BOARD_BASE, 0.0)
+	body.add_child(cs)
+	panel.add_child(body)
+	body.global_rotation = board.global_rotation
 
 
 ## THE PONY SHOW'S STAND (OVERHAUL M5): a winners' podium (gold in the middle, silver and
@@ -8643,12 +8684,22 @@ func _stand_show_stand() -> void:
 	body.add_to_group(&"lens_hide")
 	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
 	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(3.4, 0.85, 1.0)
-	cs.shape = shape
-	cs.position = Vector3(0.0, 0.425, 0.0)
-	body.add_child(cs)
+	# As it is drawn (2026-12-25): one box as high as the gold step stood over the two low ones, air you bumped into.
+	for step: Array in [[0.0, 0.85], [-1.15, 0.58], [1.15, 0.40]]:
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1.16, step[1], 1.0)
+		cs.shape = shape
+		cs.position = Vector3(step[0], step[1] * 0.5, 0.0)
+		body.add_child(cs)
+	for side: float in [-1.78, 1.78]:
+		var post := CollisionShape3D.new()
+		var pole := CylinderShape3D.new()
+		pole.radius = 0.14
+		pole.height = 3.0
+		post.shape = pole
+		post.position = Vector3(side, 1.5, -0.75)
+		body.add_child(post)
 	# The banner behind the podium, between the model's two posts.
 	var banner := LobbySignScript.new()
 	banner.name = "Banner"
@@ -12625,6 +12676,7 @@ func _v1_tick(delta: float) -> void:
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
+	_mind_the_doors()
 	_town_stares()
 	_night_thuds(0.4)
 	_setup_forage()
@@ -12647,6 +12699,10 @@ func _v1_tick(delta: float) -> void:
 		# And never with no card at all (playtest 2026-11-10 item 38: "Sell gems to Bramble"
 		# under "Cut pylons at night", the card pointing at nothing it named).
 		if StringName(tip.get("id", &"")) == &"sell" and _guide_goal != &"market":
+			tip = {}
+		# Nor when the E card is up: it says what E does here, and "Press E to talk" under "E: talk to Old Fennel" was
+		# the same thing said twice (human_days.gd, 2026-12-25).
+		if StringName(tip.get("id", &"")) in [&"pen", &"talk", &"build"] and not current_interaction().is_empty():
 			tip = {}
 		# (Nor about something else while a story has you at it: the parade went by under "walk them through a pen gate".)
 		if mid_story():
@@ -13198,6 +13254,7 @@ func _onboarding_state() -> Dictionary:
 
 # --- the gear that changes how you play (world/ranch_tools.gd) ---------------------------
 
+const BodySpaceScript := preload("res://systems/body_space.gd")
 const RanchToolsScript := preload("res://world/ranch_tools.gd")
 const HappeningsScript := preload("res://world/happenings.gd")
 const GreetPathScript := preload("res://systems/greet_path.gd")
@@ -14615,7 +14672,7 @@ func _guide_place(goal: StringName) -> Array:
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
-			return [get_node_or_null(^"Buildings/Market"), PlaceSign.Icon.COIN]
+			return [_door_marker(^"Buildings/Market"), PlaceSign.Icon.COIN]
 		&"talk":
 			return [_guide_news_npc(), PlaceSign.Icon.STAR]
 		&"pens":
@@ -15072,9 +15129,36 @@ func _town_stares() -> void:
 			n.stare_at = ValleyFrameScript.WORKS_AT
 
 
+## NOPONY STANDS IN A DOOR (human_days.gd, 2026-12-25: Tumble settled in the Market's every time you stopped at it). A
+## keep-out ring at each (body_space.gd): Tumble, and any pony about, stops beside it. The townsponies whose place it
+## is stay where they were put.
+const DOOR_KEEP := 1.15
+var _doors_for := -1
+
+
+func _mind_the_doors() -> void:
+	if people == null or people.npcs.size() == _doors_for:
+		return
+	_doors_for = people.npcs.size()
+	var at_home: Array = []
+	for id: StringName in people.npcs:
+		if id != &"tumble":
+			at_home.append(people.npcs[id])
+	for path: NodePath in [^"Buildings/Market", ^"Buildings/Depot", ^"Buildings/Farmhouse"]:
+		var m := _door_marker(path)
+		if m != null:
+			BodySpaceScript.set_zone(StringName("door " + String(path)), m.global_position, m.global_position, DOOR_KEEP, at_home)
+
+
 ## A marker at the Depot's door (the spot _door_gap measures from), made once.
 func _depot_door_marker() -> Node3D:
-	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	return _door_marker(^"Buildings/Depot")
+
+
+## (The Market's too, 2026-12-25: its trail ran on through the counter to the middle of the building, and she ran into
+## the wall there again and again.)
+func _door_marker(path: NodePath) -> Node3D:
+	var depot := get_node_or_null(path) as Node3D
 	if depot == null:
 		return null
 	var m := depot.get_node_or_null(^"GuideDoor") as Node3D

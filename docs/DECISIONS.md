@@ -317,3 +317,11 @@ runs too and is left behind. Built after fb-games merges (same files).
 - 2026-12-22 -- **Seagulls**: the tea party still cures Pinkie when you meet her. Once Maud lives here too, Pinkie is found flat-haired again beside a party nopony came to; "You. Flock of Seagulls." is Maud getting her attention, and the poof is for good. No food in her mouth, no rock.
 - 2026-12-22 -- **APPLE.MOV**: both lines are the original clip's audio, never to be generated. Carrot Top says the off-screen line at the gate; the REC overlay is gone; Applejack really eats them all.
 - 2026-12-22 -- **Visit scenes, second pass**: every one opens on the same glide over the gate; your own pony is whole in the picture or not in it; no pen badge floats in any scene; the last apple is the same apple from the pile, and Applejack lies down for it (her head does not reach the ground standing).
+
+## 2026-12-25: between the big scenes
+- human_days.gd plays whole days as a wanderer. "E did nothing", "falling" and "held still" in it are mostly the probe's own blind spots (a menu opened and shut, a bark, a pony's game holding you); read them with the trace.
+- E at a pen with somebody in it and nothing else to do says hi (last in the order). It replaces "saddlebag empty" there.
+- A trail to a building ends at its door, a trail to a pony within E's reach of her.
+- Tumble and loose ponies keep 1.15 m clear of the Market's, Depot's and Farmhouse's doors. The other townsponies are exempt.
+- The E card outlives its offer by 0.4 s, so an edge does not make it blink. Not over a menu or a scene.
+- Odd things are 18 now. The eight new ones stand where the wanderer found nothing; they pay once (25 bits), can be done again, and any step ends a pose.
