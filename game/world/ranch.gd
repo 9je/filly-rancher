@@ -883,6 +883,7 @@ func _ready() -> void:
 		rnl_world.build()
 		rnl_world.wade.watch(player)
 		terrain.rnl = rnl_world
+		add_child((preload("res://world/meadow_grass.gd") as Script).new(rnl_world))
 		# The old map's spawn height (0.3 m) is under the valley floor (about 1.5 m there):
 		# seat it, and her, on the valley's ground before physics drops her through.
 		var sp := player_spawn.global_position

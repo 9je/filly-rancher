@@ -78,7 +78,7 @@ func _on_node_added(n: Node) -> void:
 
 
 func _skipped(g: Node) -> bool:
-	if g.get_viewport() != get_viewport():
+	if g.get_viewport() != get_viewport() or g.has_meta(&"budget_skip"):
 		return true
 	# Ponies and people are found by what they are, wherever they stand (the herd is under
 	# the skipped Spawner, so this comes first).

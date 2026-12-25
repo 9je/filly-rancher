@@ -131,6 +131,11 @@ varying vec3 hair_mid_view;
 uniform float ground_var : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 ground_tint : source_color = vec3(1.0);
 uniform float ground_marks : hint_range(0.0, 1.0) = 0.0;
+// THE BLADES (owner, 2026-12-25: "I liked the textured grass"): a drawn, tiling sheet (tools/ground_paint/grass_blades.py),
+// r how light a blade is, g how high it stands. It took the place of four layers of blades worked out for every pixel.
+uniform sampler2D grass_sheet : repeat_enable, filter_linear_mipmap_anisotropic;
+const float GRASS_TILE = 2.5;  // (1.8 as drawn read as fur.)
+const float GRASS_STANDS = 0.22;
 varying vec3 ground_pos;
 
 float g_hash(vec2 p) {
@@ -174,12 +179,6 @@ float g_tuft(vec2 xz, float w) {
 	return g_tuft_d(xz, w, 0.42);
 }
 
-// The same tuft at `cell` metres a cell, `dens` of the cells holding one, offset by `seed`.
-float g_tuft_c(vec2 xz, float w, float cell, float dens, float seed) {
-	float k = 1.4 / cell;
-	return g_tuft_d(xz * k + vec2(seed * 31.7, seed * 17.3), w * k, dens) / k;
-}
-
 // THE GROUND AT HER HOOVES (owner, 2026-12-18: "the floor in the first view still looks like
 // shit": a flat smear right in front of the player). Near the lens only: fine grass strokes in a
 // darker and a lighter green, three-leaf clover and the odd pebble, all world space and toon flat,
@@ -189,27 +188,13 @@ vec3 ground_near(vec3 painted, vec3 base, vec2 xz, float dist, float up_y) {
 	// per-cell branch is undefined at the cell's edge and drew dotted lines).
 	float px = max(length(fwidth(xz)) * 0.7, 0.001);
 	float near = (1.0 - smoothstep(14.0, 26.0, dist)) * smoothstep(0.72, 0.86, up_y);
-	// A mottle at two scales, so the near ground is never one flat fill.
-	float m = g_noise(xz / 0.9 + 5.0) * 0.6 + g_noise(xz / 2.6 + 11.0) * 0.4;
-	painted *= mix(1.0, mix(0.9, 1.08, m), near);
-	// Crisp-edged darker clumps about a metre across, the toon way to draw a lawn's tussocks.
-	float cl = g_noise(xz / 1.1 + 23.0) * 0.7 + g_noise(xz / 0.45 + 3.0) * 0.3;
-	float cw = max(0.01, fwidth(cl));
-	painted *= mix(1.0, 0.86, smoothstep(0.6 - cw, 0.6 + cw, cl) * near);
-	float lw = 0.021;
-	// Three layers of blades: deep, mid and sunlit, dense enough to read as a lawn.
-	float da = g_tuft_c(xz, lw, 0.30, 0.85, 1.0);
-	float aa = px;
-	float fa = (1.0 - smoothstep(-aa, aa, da)) * (1.0 - smoothstep(0.6, 1.4, aa / lw));
-	float db = g_tuft_c(xz, lw, 0.27, 0.75, 2.0);
-	float ab = px;
-	float fb = (1.0 - smoothstep(-ab, ab, db)) * (1.0 - smoothstep(0.6, 1.4, ab / lw));
-	float dm = g_tuft_c(xz, lw * 1.3, 0.55, 0.6, 3.0);
-	float am = px;
-	float fm = (1.0 - smoothstep(-am, am, dm)) * (1.0 - smoothstep(0.6, 1.4, am / (lw * 1.3)));
-	painted = mix(painted, base * vec3(0.66, 0.80, 0.60), fa * near * 0.85);
-	painted = mix(painted, base * vec3(0.82, 0.94, 0.74), fm * near * 0.6);
-	painted = mix(painted, base * vec3(1.18, 1.16, 0.88), fb * near * 0.9);
+	// The sheet twice, the second larger and turned, so that no pattern repeats under the eye. Far off its mipmaps are
+	// one even green again: nothing to shimmer.
+	float leaf_a = texture(grass_sheet, xz / GRASS_TILE).r;
+	float leaf_b = texture(grass_sheet, mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * xz / (GRASS_TILE * 3.1)).r;
+	float v = ((leaf_a - 0.53) + (leaf_b - 0.53) * 0.7) * 3.2 * smoothstep(0.72, 0.86, up_y);
+	painted *= mix(vec3(1.0), vec3(0.64, 0.78, 0.62), clamp(-v, 0.0, 1.0));
+	painted *= mix(vec3(1.0), vec3(1.24, 1.19, 0.88), clamp(v, 0.0, 1.0));
 	// Clover: three round leaves round a point, in one cell of eight (0.9 m cells).
 	vec2 cid = floor(xz / 0.9);
 	if (g_hash(cid + 4.4) < 0.22) {
@@ -278,16 +263,6 @@ vec3 ground_paint(vec3 rgb, vec3 wp, float dist, vec3 gn) {
 	vec3 base = rgb * ground_tint * mix(0.94, 1.05, drift);
 	vec3 painted = mix(base, base * vec3(0.74, 0.86, 0.76), dark * ground_var);
 	painted = mix(painted, base * vec3(1.12, 1.08, 0.80), sunny * ground_var);
-	float lw = 0.035;
-	float d = g_tuft(xz, lw);
-	float aa = max(fwidth(d), 0.003);
-	float ink = (1.0 - smoothstep(-aa, aa, d)) * (1.0 - smoothstep(12.0, 26.0, dist));
-	// A stroke thinner than its own pixel would only shimmer: fade it where it is that thin.
-	ink *= 1.0 - smoothstep(0.5, 1.2, aa / lw);
-	// The tufts are laid out flat in x and z, so on a steep face they stretch into long pale
-	// shards (docs/MAP_AUDIT.md round 3, the Night Meadow): only on ground flat enough to stand on.
-	ink *= smoothstep(0.72, 0.86, up_y);
-	painted = mix(painted, base * vec3(0.62, 0.74, 0.60), ink * ground_marks);
 	if (ground_marks > 0.0) {
 		painted = ground_near(painted, base, xz, dist, up_y);
 	}
@@ -450,6 +425,12 @@ void fragment() {
 		c.rgb = mix(c.rgb, marking_color.rgb, marking_mask(rest_pos));
 	}
 	if (ground_var > 0.0) {
+		if (ground_marks > 0.0) {
+			// A SHADOW FALLS INTO THE GRASS, NOT ONTO A SHEET: where a blade stands the light is asked at its height, so
+			// the edge of every shadow breaks into blades. (Paving and earth keep their clean edge.)
+			float tall = texture(grass_sheet, ground_pos.xz / GRASS_TILE).g * smoothstep(0.015, 0.08, c.g - max(c.r, c.b) * 0.97);
+			LIGHT_VERTEX += (VIEW_MATRIX * vec4(0.0, tall * GRASS_STANDS, 0.0, 0.0)).xyz;
+		}
 		c.rgb = ground_paint(c.rgb, ground_pos, -VERTEX.z, ground_up(VERTEX, INV_VIEW_MATRIX));
 	}
 	vec3 rgb = c.rgb;
