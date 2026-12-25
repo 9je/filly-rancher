@@ -75,7 +75,8 @@ func slide(take: String, text: String) -> Dictionary:
 
 ## The belt takes a step. She is still waving goodbye to you.
 func belt() -> Dictionary:
-	return {"from": w(Vector3(2.6, 5.0, 27.6)), "to": w(Vector3(2.4, 4.8, 28.2)), "look": w(Vector3(0, 1.9, 31.4)), "look_to": w(Vector3(0, 2.2, 34.0)), "time": 3.4, "fov": 46.0,
+	# (Behind her, so that she is in it all the way.)
+	return {"from": w(Vector3(3.4, 5.0, 25.6)), "to": w(Vector3(3.2, 4.8, 26.2)), "look": w(Vector3(0, 1.9, 31.0)), "look_to": w(Vector3(0, 2.1, 33.0)), "time": 3.4, "fov": 46.0,
 		"call": func() -> void: step_on()}
 
 

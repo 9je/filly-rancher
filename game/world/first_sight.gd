@@ -705,14 +705,14 @@ func _walk_out() -> void:
 	_done("heist")
 	var cin := Cinematic.shared(get_tree())
 	# You come up the passage and out past the lens; she has come as far as the opening, and stays there, smiling.
-	ranch.call("_place_player", _w(4.6, 8.25, 77.4), PI)
+	ranch.call("_place_player", _w(4.6, 8.25, 76.8), PI)
 	mayor.global_position = _w(4.9, 8.2, 72.4)
 	_turn_mayor(_w(5.6, 8.2, 80.0))
 	MayorIntroScript.wear(mayor, &"happy")
 	await cin.play([
 		{"from": _w(6.1, 9.95, 81.0), "to": _w(6.05, 9.9, 80.7), "look": _w(4.9, 9.45, 75.0), "time": 4.0, "fov": 42.0, "with_you": true,
 			"call": func() -> void:
-				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.7), 3.5)
+				create_tween().tween_property(player, "global_position", _w(4.6, 8.25, 79.0), 3.5)
 				var legs := player.call("get_animation_player") as AnimationPlayer
 				if legs != null and legs.has_animation(&"walk"):
 					legs.process_mode = Node.PROCESS_MODE_ALWAYS

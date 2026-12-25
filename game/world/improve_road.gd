@@ -539,6 +539,35 @@ func _camera(dt: float) -> void:
 
 # --- the bell -------------------------------------------------------------------------------------------------------------------
 
+## In line behind her, two and two, when she is `front` along the road.
+const PACE := 2.3
+func _file(i: int, front: float) -> Vector3:
+	return p3(front, 0.0, 0.09) if i == 0 else p3(front + 0.6 + 1.9 * ((i + 1) / 2), 0.95 * Town.side(i), 0.09)
+
+
+## No clip begins somewhere of her own here (StageActor._own_time): every hoof comes down at once.
+func _in_step(a: StageActor, clip: StringName) -> void:
+	a.clip(clip, 0.0)
+	if a.anim != null:
+		a.anim.seek(0.0, true)
+
+
+func _tramp(db: float) -> void:
+	snd("stamp_1", _row[mini(3, _row.size() - 1)].global_position, db)
+
+
+## All of them (`n` 0) or only the first `n` go `far` meters down the suns.
+func _march(front: float, far: float, n: int) -> void:
+	for i in _row.size():
+		_row[i].global_position = _file(i, front)
+		_row[i].face(_file(i, front - 4.0))
+		_in_step(_row[i], &"trot")
+		if n == 0 or i < n:
+			_row[i].glide([_file(i, front - far)], far / PACE)
+	for k in 6:
+		after(0.4 * k, _tramp.bind(-5.0))
+
+
 func _bye() -> Array:
 	var her := _row[0]
 	_bell = GameProps.bright(GameProps.make(&"rd_bell"))
@@ -566,18 +595,35 @@ func _bye() -> Array:
 				after(0.7, func() -> void:
 					her.express(&"grin")
 					BarkScript.pop(her, "It's my day!", 1.7))},
-		# Down the suns.
-		{"from": p3(8.6, 2.4, 0.95), "to": p3(8.6, 2.2, 1.0), "look": p3(18.0, 0.2, 1.05), "time": 4.2, "fov": 48.0, "dof_amount": 0.0,
+		# From up here it is two dashes, one above the other. Out of their doors, as one, and into line behind her.
+		{"from": p3(34.0, -15.0, 15.0), "to": p3(33.0, -8.0, 23.0), "look": p3(34.6, 0.6), "look_to": p3(33.6, 0.6), "time": 4.6, "fov": 46.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				mayor.global_position = p3(21.5, -2.3, 0.09)
 				turn_her(p3(10.0))
 				_bell.visible = false
-				her.global_position = p3(21.0, 0.3, 0.09)
-				her.face(p3(5.0))
-				her.clip(&"trot")
-				her.glide([p3(11.0, 0, 0.09)], 4.4)
+				_leaves(false)
+				for i in _row.size():
+					var a := _row[i]
+					var to := _file(i, 24.0)
+					a.express(&"grin", 0.0)
+					a.face(to)
+					_in_step(a, &"trot")
+					a.glide([to], 1.5).tween_callback(func() -> void:
+						a.face(a.global_position + p3(0.0) - p3(10.0))
+						_in_step(a, &"idle"))
+				for k in 4:
+					after(0.36 * k, _tramp.bind(-6.0))
+				after(1.5, _tramp.bind(2.0))
+				after(2.3, func() -> void: _march(24.0, 5.0, 0))},
+		# Down the suns. They all stop. She does not.
+		{"from": p3(8.6, 2.4, 0.95), "to": p3(8.6, 2.2, 1.0), "look": p3(18.0, 0.2, 1.05), "time": 6.0, "fov": 48.0, "dof_amount": 0.0,
+			"call": func() -> void:
+				_leaves(true)
+				_march(21.0, 13.0, 1)
 				for i in range(1, _row.size()):
-					_row[i].face(p3(12.0))},
+					var a := _row[i]
+					a.glide([_file(i, 21.0 - 6.0)], 6.0 / PACE).tween_callback(func() -> void: _in_step(a, &"idle"))
+				after(6.0 / PACE, _tramp.bind(4.0))},
 		{"from": walk.call(4.4, 11.0, 1.9), "to": walk.call(3.8, 9.8, 1.8), "look": walk.call(0.2, 1.0, 1.7), "time": 4.4, "fov": 44.0,
 			"call": func() -> void:
 				_town().call("shine", true)
@@ -595,6 +641,9 @@ func _bye() -> Array:
 				mayor.visible = false
 				_bell.visible = false
 				for i in range(1, _row.size()):
+					_row[i].stop()
+					_row[i].global_position = _town().call("place", i, Town.PONY_U)
+					_row[i].clip(&"idle", 0.0)
 					_row[i].rotation.y = Town.face_road(i) + PI
 					_row[i].express(&"grin", 0.0)
 				after(1.7, func() -> void:
@@ -606,7 +655,15 @@ func _bye() -> Array:
 	]
 
 
+## The pressed tree by the first doors: from above it lay over the head of the line.
+func _leaves(on: bool) -> void:
+	for l in _loose:
+		if is_instance_valid(l.n) and not l.e.house and l.e.s0 < 29.0 and l.e.s1 > 18.0:
+			(l.n as Node3D).visible = on
+
+
 func _strike() -> void:
+	_leaves(true)
 	if done_:
 		var pressed: Array = []
 		for l in _loose:
