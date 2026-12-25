@@ -552,7 +552,7 @@ func _pull() -> void:
 	var face := func() -> Vector3: return player.global_position + Vector3(0, 1.5, 0.45)
 	var c := cin()
 	await c.play([
-		{"from": w(-0.85, 4.3, 24.1), "to": w(-0.65, 4.2, 24.3), "look": w(1.55, 4.15, 25.9), "time": 2.7, "fov": 48.0,
+		{"from": w(-1.0, 4.3, 23.9), "to": w(-0.8, 4.2, 24.0), "look": w(1.55, 4.15, 25.6), "time": 2.7, "fov": 52.0,
 			"call": func() -> void:
 				if not pulled:
 					_line("Shy! I'll get it.", 1.2)
@@ -565,6 +565,9 @@ func _pull() -> void:
 					var tw := arm.create_tween()
 					tw.tween_property(arm, "rotation:x", -UP - 0.08, 0.2)
 					tw.tween_property(arm, "rotation:x", -DOWN, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					# (With it, a step back: it comes down where her head was.)
+					var who: Node3D = player if pulled else m
+					arm.create_tween().tween_property(who, "global_position", who.global_position - Vector3(0, 0, 0.8), 0.6).set_delay(0.15)
 					tw.tween_callback(func() -> void: c.kick(0.08)))},
 		_with(fs.press.belt(), func() -> void: part = PULLED),
 		fs.press.drip(),
@@ -583,8 +586,10 @@ func _pull() -> void:
 			"setup": func() -> Dictionary:
 				turn(m, player.global_position)
 				var h := m.global_position + Vector3(0, 1.62, 0)
-				var d := (player.global_position - m.global_position) * Vector3(1, 0, 1)
-				return {"from": h + d.normalized() * 1.6 + Vector3(0, 0, 2.4), "to": h + d.normalized() * 1.4 + Vector3(0, 0, 2.1), "look": h},
+				var d := ((player.global_position - m.global_position) * Vector3(1, 0, 1)).normalized()
+				# (Her head is out in front of her: without this it was half a face at the picture's edge.)
+				h += d * 0.42
+				return {"from": h + d * 1.7 + Vector3(0, 0, 2.4), "to": h + d * 1.5 + Vector3(0, 0, 2.1), "look": h},
 			"call": func() -> void:
 				MayorIntroScript.wear(m, &"laugh")
 				later(0.9, func() -> void:

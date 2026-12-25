@@ -397,7 +397,7 @@ func _bye() -> Array:
 	var z := Works.PRESS_Z[MINE] + 3.2
 	works.call("hold_belt", false)
 	return [
-		{"from": _w(0.5, 2.5, z + 2.5), "to": _w(0.4, 2.2, z + 2.1), "look": _w(0.2, 1.75, z - 1.2), "time": 4.2, "fov": 40.0,
+		{"from": _w(0.5, 2.5, z + 2.5), "to": _w(0.4, 2.2, z + 2.1), "look": _w(0.2, 1.75, z - 1.2), "look_to": _w(0.3, 1.4, z - 0.4), "time": 4.2, "fov": 40.0,
 			"call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				# The small one, by itself.

@@ -105,6 +105,11 @@ func _lay() -> void:
 	if there != null:
 		there.visible = false
 	clear([&"_strays", &"_cloud", &"_recital"], true)
+	# (What is behind that house, for the last picture. Before its days the old station is not there yet: only for now.)
+	var line := ranch.call("appleloosa") as Node3D if _theirs() else null
+	if line != null and line.get("_halt") == null:
+		line.call("_stand_halt")
+		_halt_lent = not bool(line.call("is_open"))
 	for e: Array in TARGETS:
 		if e[0] != &"imp_home" or _theirs():
 			houses.append(_house(e))
@@ -465,8 +470,14 @@ func _bye() -> Array:
 			"call": func() -> void: says("There. Now you can see the hill.", 0.5)}]
 	var home: Transform3D = (houses[-1].node as Node3D).global_transform
 	return [
-		{"from": _f(38.0, 6.0, 15.0), "to": _f(38.0, 4.2, 11.0), "look": _f(38.4, 1.4), "time": 3.7, "fov": 46.0,
+		# Over what was their house, to what stood behind it: the line, the hole in the hill, and here it comes.
+		{"from": _f(20.0, 5.8, 8.0), "to": _f(23.0, 4.8, 7.6), "look": _f(47.0, 2.2, 1.0), "look_to": _f(47.0, 2.6, 5.0), "time": 5.6, "fov": 48.0, "as_framed": true, "sets": false, "dof_amount": 0.0,
 			"call": func() -> void:
+				_train_comes()
+				# The five of them have the best seats. (Where they had run to they stood one behind the other: a pole of bunnies.)
+				for i in _bunnies.size():
+					_bunnies[i].global_position = g(_frame * Vector3(36.6, 0, 5.6 + 1.25 * i))
+					_bunnies[i].global_rotation = Vector3.ZERO
 				for b in _bunnies:
 					if is_instance_valid(b):
 						b.global_position = g(b.global_position * Vector3(1, 0, 1))
@@ -481,12 +492,37 @@ func _bye() -> Array:
 	]
 
 
+## The real one (world/appleloosa.gd), out of its tunnel and by. _strike() puts it back where it was.
+var _train_was: Array = []
+var _halt_lent := false
+func _train_comes() -> void:
+	var line := ranch.call("appleloosa") as Node3D
+	var train := line.get("train") as Node3D if line != null else null
+	if train == null:
+		return
+	_train_was = [train, train.global_transform, train.visible]
+	var hole: float = line.get("PORTAL_X")
+	train.visible = true
+	train.global_transform = Transform3D(Basis.IDENTITY, Vector3(hole - 17.0, line.get("RAIL_Y"), line.get("RAIL_Z")))
+	Cinematic.cue(self).tween_property(train, "global_position:x", hole + 22.0, 5.4)
+	(line.get("story") as Object).call("snd", "whistle", Vector3(hole, 6.0, line.get("RAIL_Z")), -4.0, 30.0, 1.0)
+
+
 ## Their old places, by the rubble: the same gaps between them.
 static func seat(home: Transform3D, i: int) -> Vector3:
 	return home * (Vector3(SILLS[i].x, 0.12, 2.3) if i < SILLS.size() else Vector3(-3.4 + 0.9 * i, 0.0, 3.4))
 
 
 func _strike() -> void:
+	if not _train_was.is_empty() and is_instance_valid(_train_was[0]):
+		(_train_was[0] as Node3D).global_transform = _train_was[1]
+		(_train_was[0] as Node3D).visible = _train_was[2]
+	_train_was.clear()
+	if _halt_lent:
+		_halt_lent = false
+		var line := ranch.call("appleloosa") as Node3D
+		(line.get("_halt") as Node3D).queue_free()
+		line.set("_halt", null)
 	houses.clear()
 	_bunnies.clear()
 	clear([], false)

@@ -67,3 +67,22 @@ func test_a_cave_she_is_in_is_gone_round_too() -> void:
 	assert_ne(c.other_place([cam, cam, cam], [f]), {})
 	c._set = [[AABB(f + Vector3(-0.5, -1, 1.9), Vector3(1, 2.4, 0.2)), rock, -1]]
 	assert_eq(c.other_place([cam, cam, cam], [f]), {}, "a post steps out by itself")
+
+
+## The Mayor at her window was taken out of the picture of her window. One of the town's in the same place does go.
+func test_whom_a_scene_stood_there_stays_in_its_picture() -> void:
+	for own: bool in [false, true]:
+		var who: Npc = (load("res://encounters/scenes/mayor_intro.gd") as Script).call("make_mayor", self, Vector3(-0.3, 0, 4.0), null)
+		autofree(who)
+		who.set_physics_process(false)
+		who.global_position = Vector3(-0.3, 0, 4.0)
+		if not own:
+			who.add_to_group(Npc.GROUP)
+		await wait_process_frames(2)
+		var clear: RefCounted = (load("res://systems/clear_shot.gd") as Script).new(get_tree())
+		clear.call("begin", [Vector3(0, 1.0, 8.0)], [Vector3(0, 1.0, 0)], true)
+		assert_eq(who.visible, own, "stood there by the scene: %s" % own)
+		clear.call("restore")
+		assert_true(who.visible, "back after the shot")
+		who.remove_from_group(Npc.GROUP)
+		remove_child(who)

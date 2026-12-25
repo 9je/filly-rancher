@@ -657,10 +657,10 @@ func _bye() -> Array:
 	]
 
 
-## The pressed tree by the first doors: from above it lay over the head of the line.
+## What lies pressed along it, for the picture from above: a tree lay over the head of the line, a roof over the suns.
 func _leaves(on: bool) -> void:
 	for l in _loose:
-		if is_instance_valid(l.n) and not l.e.house and l.e.s0 < 29.0 and l.e.s1 > 18.0:
+		if is_instance_valid(l.n):
 			(l.n as Node3D).visible = on
 
 
