@@ -20,6 +20,8 @@ const WadeScript := preload("res://world/wade.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const PumpScript := preload("res://world/pump.gd")
 
+## She is up this long before she goes over.
+const SWOON := 1.05
 const COUCH_SAYS: Array[String] = ["Of all the worst things!", "THE. WORST. POSSIBLE. THING!", "...It is a very good couch."]
 const BENCH_SAYS: Array[String] = ["Nopony sits like this.", "It is good for the back.", "Two legs would be enough."]
 const HEN_SAYS: Array[String] = ["To get to the other side.", "The other side is closed.", "They are building homes there.", "I live here now."]
@@ -97,9 +99,8 @@ func stand(id: String, hold: Node3D) -> void:
 				s.rotation.y = i * 1.3
 		"echo":
 			hold.rotation.y = 0.5
-			var board := GameProps.make(&"pump_sign")
-			hold.add_child(board)
-			board.add_child(PumpScript._words("ECHO"))
+			_solid(hold, &"pump_sign")
+			hold.get_node(^"Prop").add_child(PumpScript._words("ECHO"))
 		"letter":
 			_letter = 0
 			if _letter_day != int(odd.get("_day")):
@@ -164,6 +165,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var at: Vector3 = (_held.from as Vector3).lerp(_held.at, k) + Vector3(0, 0.5 * sin(k * PI), 0)
 	p.call("carry_to", at, true)
+	if _held.id == "couch":
+		# UP on her hind legs first, a hoof to the sky, and THEN over. (She lay down on it as if for a nap: 2026-12-25.)
+		var over := smoothstep(SWOON, SWOON + 0.32, float(_held.t))
+		var lean := float(_held.tip) * over
+		# (She tips about her hooves: back over the cushion with the middle of her.)
+		var aside := Basis(Vector3.UP, float(_held.yaw)) * Vector3(sin(lean) * 0.62, 0.06 * sin(lean), -0.28 * over)
+		p.call("carry_to", at + aside, true)
+		p.call("carried_facing", float(_held.yaw), lean, &"" if k < 1.0 else (&"lie" if over > 0.4 else &"rear"))
+		return
 	p.call("carried_facing", float(_held.yaw), float(_held.tip) * k, _held.pose if k >= 1.0 else &"")
 
 
@@ -171,7 +181,7 @@ func _faint(hold: Node3D) -> void:
 	var n := _n("couch")
 	odd.call("_snd", "show/thunder" if n % 3 < 2 else "spike/couch", hold.global_position, -10.0)
 	# Along it, her head to the scroll end, over on her side.
-	_hold_her("couch", hold.global_transform * Vector3(0.0, 0.38, 0.3), hold.global_rotation.y, 0.35, &"lie", 4.2)
+	_hold_her("couch", hold.global_transform * Vector3(0.0, 0.38, 0.3), hold.global_rotation.y, 0.95, &"lie", 5.0)
 	_say_as_her(COUCH_SAYS[n % 3], 3.4)
 
 
@@ -427,7 +437,7 @@ func _shout(hold: Node3D) -> void:
 	_say_as_her(says[0], 1.4)
 	var there := Node3D.new()
 	hold.add_child(there)
-	there.position = Vector3(0, 1.4, -4.5)
+	there.position = Vector3(0, 0.3, -4.5)
 	var tw := there.create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_callback(func() -> void: odd.call("_say", there, says[1], 2.4))

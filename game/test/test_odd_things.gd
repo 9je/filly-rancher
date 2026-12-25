@@ -45,3 +45,14 @@ func test_the_eight_new_ones_say_little_and_stand_in_the_open() -> void:
 		for b: String in Odd.AT:
 			if a < b:
 				assert_gt(Odd.AT[a].distance_to(Odd.AT[b]), 6.0, "%s and %s" % [a, b])
+
+
+## The trail from the river to the lantern box goes by the water, not into the rock (ranch.gd along_the_river).
+func test_the_trail_leaves_the_gorge_by_the_water() -> void:
+	var Ranch := load("res://world/ranch.gd") as GDScript
+	var box := Vector3(125.6, 0.8, -4.4)
+	var aim: Vector3 = Ranch.along_the_river(Vector3(99, 0.7, -11), box)
+	assert_almost_eq(aim.x, 115.5, 0.01)
+	assert_eq(Ranch.along_the_river(aim, box), box, "then on to it")
+	assert_eq(Ranch.along_the_river(Vector3(99, 5.6, -11), box), box, "not from up on the plateau")
+	assert_eq(Ranch.along_the_river(Vector3(99, 0.7, -11), Vector3(40, 1, 0)), Vector3(40, 1, 0), "nor back to town")

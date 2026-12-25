@@ -263,3 +263,15 @@ func test_no_letter_is_left_out_of_a_name_in_the_sand() -> void:
 		for i in range(0, t.size(), 3):
 			area += absf((t[i + 1] - t[i]).cross(t[i + 2] - t[i])) * 0.5
 		assert_gt(area, 250.0, "'%s' is there" % c)
+
+
+## Past the toll box the trail goes on: the mouth, then bend after bend, never back.
+func test_the_way_in_goes_on_from_the_box() -> void:
+	var Story := preload("res://world/beach_story.gd")
+	var Beach := preload("res://world/tide_beach.gd")
+	assert_eq(Story.way_in(Vector3(123, 1, -5), Beach.MOUTH, Beach.TUNNEL), Beach.MOUTH)
+	var p := Vector3(123, 1, -5)
+	for i in 6:
+		var next := Story.way_in(p, Beach.MOUTH, Beach.TUNNEL)
+		assert_gte(next.x, p.x, "bend %d" % i)
+		p = next
