@@ -2916,6 +2916,8 @@ func mid_story() -> bool:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")):
 		return true
+	if _heist != null and bool(_heist.call("at_a_job")):
+		return true
 	# (Nor between the films of the end: the pump would have its own swallow in the middle of it.)
 	if _last_one != null and int(_last_one.get("state")) in [2, 3, 5, 6]:
 		return true

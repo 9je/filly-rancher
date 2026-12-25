@@ -109,6 +109,15 @@ func _flag(id: String) -> bool:
 	return _story() != null and bool(_story().call("has_flag", id))
 
 
+## In the middle of one of the jobs, or of her tea: nothing else begins over it (the pump had its own film between
+## the ladder and the tunnel).
+func at_a_job() -> bool:
+	for j in _jobs:
+		if int(j.get("state")) >= 2 and int(j.get("state")) < {&"JobKey": 7, &"JobLantern": 5}.get(j.name, 4):
+			return true
+	return tea != null and int(tea.get("state")) in [2, 3]
+
+
 func on() -> bool:
 	return _story() != null and str(_story().call("get_var", ROUTE, "")) == "heist"
 

@@ -13,7 +13,7 @@ var what := "key"
 var k: Dictionary = SKILLS[&"new"]
 var rng := RandomNumberGenerator.new()
 var now := 0.0
-var skipped := 0
+var _said := 0
 
 
 func _initialize() -> void:
@@ -50,7 +50,7 @@ func _run() -> void:
 	for i in 120:
 		await process_frame
 	if what == "key":
-		player.global_position = (ranch.call("vanishing_cabinet") as Node3D).call("_p", Vector2(2, 24), 0.3)
+		player.global_position = (ranch.call("vanishing_cabinet") as Node3D).call("_p", Vector2(0.6, 16.0), 0.3)
 	while now < 25.0 and (job == null or int(job.get("state")) != 1):
 		await _tick()
 		job = (ranch.call("heist_board") as Node3D).get(what + "_job")
@@ -84,6 +84,11 @@ func _run() -> void:
 func _tick() -> void:
 	await physics_frame
 	now += root.get_physics_process_delta_time()
+	if job != null and int(now) / 20 > _said:
+		_said = int(now) / 20
+		print("JBC %.0f s: state=%s falls=%s, %.1f m from it" % [now, job.get("state"), job.get("falls"), player.global_position.distance_to(job.call("spot"))])
+		if int(job.get("state")) == 1:
+			print("JBC waits: free=%s talking=%s menu_free=%s story=%s film=%s frozen=%s" % [ranch.call("scene_free"), ranch.get("people").call("is_talking"), ranch.call("_no_other_menu_open"), ranch.call("mid_story"), Cinematic.is_playing(), player.process_mode])
 	if Cinematic.is_playing() and not job_is_film():
 		Cinematic.shared(self).skip()
 

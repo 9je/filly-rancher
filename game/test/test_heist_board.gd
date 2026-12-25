@@ -115,3 +115,15 @@ func test_the_color_comes_back_a_job_at_a_time() -> void:
 	assert_eq(Gray.left_after(0, false), 1.0)
 	assert_between(Gray.left_after(6, false), 0.1, 0.4)
 	assert_eq(Gray.left_after(3, true), 0.0)
+
+
+## ranch.gd mid_story() asks this: no film of the pump's own begins between the ladder and the tunnel.
+func test_nothing_else_begins_in_the_middle_of_a_job() -> void:
+	var b: Node3D = _made("heist")[1]
+	assert_false(bool(b.call("at_a_job")))
+	for j: Node3D in b.get("_jobs"):
+		var all: Dictionary = (j.get_script() as Script).get_script_constant_map()
+		for s: String in ["OFF", "WAIT", "DONE", "BUSY"]:
+			j.set("state", all[s])
+			assert_eq(bool(b.call("at_a_job")), s == "BUSY", "%s %s" % [j.name, s])
+		j.set("state", all["OFF"])

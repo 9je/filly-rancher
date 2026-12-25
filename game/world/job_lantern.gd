@@ -285,13 +285,13 @@ func _stamp(g: Dictionary) -> void:
 
 
 ## His round on the grass, a hoof at a time, from where he is.
-func _draw_round(g: Dictionary) -> void:
+func _draw_round(g: Dictionary, wide := 0.13) -> void:
 	var c := g.way as Curve3D
 	var len_ := c.get_baked_length()
 	var n := maxi(1, int(len_ / 0.8))
 	var q := CylinderMesh.new()
-	q.top_radius = 0.13
-	q.bottom_radius = 0.13
+	q.top_radius = wide
+	q.bottom_radius = wide
 	q.height = 0.03
 	q.radial_segments = 10
 	q.rings = 1
@@ -313,6 +313,8 @@ func _draw_round(g: Dictionary) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (Small things are not drawn from afar, render_budget.gd: from over the roof there was not a dot of them to see.)
+	mi.visibility_range_end = 200.0
 	_set.add_child(mi)
 	mi.create_tween().tween_property(mm, "visible_instance_count", n, 1.6)
 
@@ -597,7 +599,13 @@ func _end() -> void:
 	var over := _house().global_position + Vector3(0, 40, 0)
 	var shots: Array = [
 		# All of it, from up where only she goes.
-		{"from": over + out * 6.0, "to": over + out * 2.0 + Vector3(0, 5, 0), "look": _house().global_position, "time": 4.6, "fov": 58.0},
+		{"from": over + out * 6.0, "to": over + out * 2.0 + Vector3(0, 5, 0), "look": _house().global_position, "time": 5.6, "fov": 58.0,
+			"call": func() -> void:
+				for i in guards.size():
+					board.call("_after", 0.5 + 0.55 * i, func() -> void:
+						if i < guards.size():
+							board.call("_snd", "jar_down", _house().global_position + Vector3(0, 30, 0), -4.0)
+							_draw_round(guards[i], 0.36))},
 		# The one at the wall has read his. He listens again.
 		{"from": last.global_position + out * 4.4 + side * 1.2 + Vector3(0, 1.3, 0), "to": last.global_position + out * 3.7 + side * 1.0 + Vector3(0, 1.2, 0), "look": last.global_position + Vector3(0, 1.05, 0), "time": 4.4, "fov": 36.0,
 			"call": func() -> void: board.call("_after", 1.8, func() -> void: board.call("_snd", "knock_1", last.global_position - out * 1.2, -2.0))}]
