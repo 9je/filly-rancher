@@ -1,16 +1,19 @@
 extends RefCounted
 ## THE SEND-OFF (Act One, Sunny Acres Homes; docs/CORE_LOOP.md "The Depot arc"). When she is
 ## placed with a family she does not pop into coins: in front of Sunny Acres Homes she turns
-## to the camera and waves (her rear), confetti and sparkles go up in her own colours, a
-## luggage tag with her family's name pops onto her chest, and she trots off down the road.
+## to the camera and waves (her rear), confetti and sparkles go up in her own colours, Sunny
+## Acres' tag pops onto her chest, and she trots off down the road.
+## THE SUN OVER THE DOOR IS THE SUN ON HER TAG (owner 2026-12-24: "the whole tag thing I never even understood";
+## "the smiley face ... he didn't remember that"): it begins on the one and comes down to the other, with its five
+## notes, and the tag is the card every later one of them still wears (home_tag). It used to be a card with a name.
 ## She stops once on the way, looks back at you, and goes (2026-12-22). The shot stays a moment on
 ## the road she took.
-## Short and visual: about 5 s with the letterbox, always skippable (Cinematic), no words
-## but the family name on the tag. Several placed at once stand in a row, each with a tag.
+## Short and visual: about 6 s with the letterbox, always skippable (Cinematic), no words.
+## Several placed at once stand in a row, each with a tag.
 ## Static and fire-and-forget: everything it makes frees itself when the scene ends.
 
 const BloomCeremonyScript := preload("res://world/bloom_ceremony.gd")
-const MenuStyleScript := preload("res://ui/menu_style.gd")
+const GameProps := preload("res://world/game_props.gd")
 
 ## Beats of the ceremony, in seconds from the first shot.
 const TURN_IN := 0.4
@@ -23,6 +26,7 @@ const LOOK_BACK := 1.15
 const GONE_DISTANCE := 8.5
 const GONE_TIME := 1.5
 ## The camera: in to her while she waves; along with her; then it stays while she goes.
+const SHOT_SUN := 1.5
 const SHOT_IN := 0.6
 const SHOT_WAVE := 1.0
 const SHOT_ALONG := 0.95
@@ -31,8 +35,7 @@ const SHOT_BACK := 2.3
 const ROW_MAX := 3
 const ROW_GAP := 1.7
 
-const TAG_CARD := Color(1.0, 0.97, 0.88)
-const TAG_INK := Color(0.42, 0.24, 0.12)
+const TAG_SCALE := 1.3
 
 
 ## `ponies`: [{body: Node3D, family: String}] (bodies already out of their pens, physics off).
@@ -115,12 +118,20 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 				f.queue_free()
 		if player != null and is_instance_valid(player):
 			player.visible = player_was, CONNECT_ONE_SHOT)
-	cine.play([
+	var shots: Array = []
+	var sun := host.get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
+	if sun != null:
+		var over := sun.global_position
+		var low := cam_a + out_dir * 1.6
+		shots.append({"from": low, "to": low.lerp(cam_a, 0.7), "look": over, "look_to": over.lerp(look, 0.55), "time": SHOT_SUN, "fov": 50.0,
+			"call": func() -> void: SceneSound.play(host, &"acres_tune", -6.0)})
+	shots.append_array([
 		{"from": cam_a, "to": cam_a.lerp(cam_b, 0.25), "look": look, "time": SHOT_IN, "call": begin},
 		{"from": cam_a.lerp(cam_b, 0.25), "to": cam_b, "look": look, "time": SHOT_WAVE},
 		{"from": cam_b, "to": back_cam, "look": look, "look_to": back_look, "time": SHOT_ALONG},
 		{"from": back_cam, "to": back_cam + out_dir * 0.25, "look": back_look, "time": SHOT_BACK},
-	], {"freeze": [player], "host": host,
+	])
+	cine.play(shots, {"freeze": [player], "host": host,
 		"can_start": func() -> bool: return not _menu_open(host)})
 
 
@@ -159,7 +170,7 @@ static func _act(host: Node3D, s: Dictionary, out_dir: Vector3, side: Vector3,
 	_play(anim, [&"idle"])
 	_face(body, -side)
 	var colors := _colors(body, s.get("colors", []))
-	var tag := _tag(String(s["family"]), colors[1])
+	var tag := _tag()
 	var visuals := body.get_node_or_null(^"Visuals") as Node3D
 	(visuals if visuals != null else body).add_child(tag)
 	tag.scale = Vector3.ONE * 0.01
@@ -274,44 +285,15 @@ static func _colors(body: Node, given: Array = []) -> Array[Color]:
 	return [Color(1, 0.85, 0.5), Color(1, 0.6, 0.75), Color(0.6, 0.85, 1)]
 
 
-## HER TAG: a cream luggage card on a ribbon in her mane colour, hanging on her chest, with
-## her family's name. Built facing her front (-Z), so it reads from in front of her.
-static func _tag(family: String, ribbon: Color) -> Node3D:
+## HER TAG: the sunny card on a red cord, the same one the gray ones still wear (gray_pony.gd, twist_cart.gd).
+static func _tag() -> Node3D:
 	var root := Node3D.new()
-	root.name = "FamilyTag"
+	root.name = "HomeTag"
 	root.position = Vector3(0.0, 0.78, -0.62)
-	var rib := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.05, 0.22, 0.02)
-	rib.mesh = rm
-	rib.position = Vector3(0, 0.12, 0)
-	rib.material_override = _flat(ribbon)
-	root.add_child(rib)
-	var card := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(0.7, 0.25, 0.025)
-	card.mesh = cm
-	card.material_override = _flat(TAG_CARD)
+	var card := GameProps.make(&"home_tag")
 	root.add_child(card)
-	var edge := MeshInstance3D.new()
-	var em := BoxMesh.new()
-	em.size = Vector3(0.75, 0.3, 0.018)
-	edge.mesh = em
-	edge.position = Vector3(0, 0, 0.006)
-	edge.material_override = _flat(ribbon.darkened(0.25))
-	root.add_child(edge)
-	var label := Label3D.new()
-	label.text = family.trim_prefix("the ").trim_prefix("The ")
-	label.font_size = 80
-	label.pixel_size = 0.0012
-	label.modulate = TAG_INK
-	label.outline_size = 0
-	label.shaded = false
-	label.double_sided = false
-	label.position = Vector3(0, 0, -0.015)
-	label.rotation.y = PI
-	label.font = MenuStyleScript.title_font()
-	root.add_child(label)
+	card.scale = Vector3.ONE * TAG_SCALE
+	card.rotation.y = PI
 	return root
 
 

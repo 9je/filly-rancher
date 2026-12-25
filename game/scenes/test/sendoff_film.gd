@@ -7,6 +7,10 @@ const RecitalScript := preload("res://world/recital.gd")
 const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 
 
+var film := false
+var _shot := 0
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -17,6 +21,9 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--frames="):  # (scratchpad/look.sh: the pictures are named f_0000, f_0001 ...)
+			out = a.substr(9)
+			film = true
 		elif a.begins_with("--who="):
 			who = a.substr(6).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
@@ -57,7 +64,8 @@ func _run() -> void:
 				await preload("res://scenes/test/shot_image.gd").drawn()
 				var img := preload("res://scenes/test/shot_image.gd").of(root)
 				img.resize(960, 540)
-				img.save_jpg(out.path_join("%s_%03d.jpg" % [id, f]), 0.9)
+				img.save_jpg(out.path_join("f_%04d.jpg" % _shot if film else "%s_%03d.jpg" % [id, f]), 0.9)
+				_shot += 1
 		print("SENDOFF %s %.1f s" % [id, f / 30.0])
 	print("SENDOFF_DONE")
 	quit()

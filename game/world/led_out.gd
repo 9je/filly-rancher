@@ -12,6 +12,14 @@ const GameProps := preload("res://world/game_props.gd")
 const TagScript := preload("res://world/tumble_tag.gd")
 const HeadTurn := preload("res://encounters/head_turn.gd")
 const VAR := "led_out"
+## EVERYPONY THEY EVER TOOK, and she can be got back (owner 2026-12-24: "how are we supposed to get the good ending if
+## we have to kill ponies"): she is not in the grass again next morning, she is in there, and first in line for the
+## chute on the big night (night_heist.gd). You did not send her.
+const TAKEN := "taken_ids"
+const NightHeist := preload("res://world/night_heist.gd")
+## Whom they never take: anypony with a story of her own (they took Fluttershy on Day 4 and Trixie on Day 5, and with
+## them most of what the valley has to show). Of the ones you know from the road, not these two either.
+const OWN_STORY: Array[StringName] = [&"braeburn", &"marblepie"]
 const WHY := "Short on color. She'll do."
 const HERS := "I thought I lived here."
 
@@ -34,6 +42,14 @@ static func add(story: Object, id: StringName) -> void:
 	var q: Array = (story.call("get_var", VAR, []) as Array).duplicate()
 	q.append(String(id))
 	story.call("set_var", VAR, q)
+	var all: Array = (story.call("get_var", TAKEN, []) as Array).duplicate()
+	if not all.has(String(id)):
+		all.append(String(id))
+	story.call("set_var", TAKEN, all)
+
+
+static func may_take(id: StringName) -> bool:
+	return NightHeist.WHO.has(id) and not OWN_STORY.has(id)
 
 
 ## What the card says: why, and who.

@@ -21,6 +21,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--frames="):
+			out = a.substr(9)
 		elif a.begins_with("--part="):
 			part = a.substr(7)
 		elif a.begins_with("--every="):
@@ -41,7 +43,7 @@ func _frame() -> void:
 		await preload("res://scenes/test/shot_image.gd").drawn()
 		var img := preload("res://scenes/test/shot_image.gd").of(root)
 		img.resize(800, 450)
-		img.save_jpg(out.path_join("%04d.jpg" % n), 0.88)
+		img.save_jpg(out.path_join("f_%04d.jpg" % n), 0.88)
 		n += 1
 
 

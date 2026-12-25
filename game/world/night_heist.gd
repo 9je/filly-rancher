@@ -78,13 +78,17 @@ func again() -> bool:
 
 
 func _in_there() -> Array[StringName]:
-	return who(ranch.call("_delivered_named_ids") + (_story().call("get_var", "heist_gone", []) as Array), ranch.call("_owned_named_ids"))
+	return who(ranch.call("_delivered_named_ids") + (_story().call("get_var", "heist_gone", []) as Array), ranch.call("_owned_named_ids"),
+		_story().call("get_var", "taken_ids", []))
 
 
 ## Nopony who is yours already, nor whom you sent, nor who is in on it.
-static func who(sent: Array, owned: Array) -> Array[StringName]:
+## First the ones they took from your pens (led_out.gd): it is them you came for.
+static func who(sent: Array, owned: Array, taken: Array = []) -> Array[StringName]:
 	var got: Array[StringName] = []
-	for id in WHO:
+	var line: Array[StringName] = WHO.filter(func(i: StringName) -> bool: return taken.has(String(i)))
+	line.append_array(WHO.filter(func(i: StringName) -> bool: return not taken.has(String(i))))
+	for id in line:
 		if got.size() < MOST and not sent.has(String(id)) and not sent.has(id) and not owned.has(String(id)) and not owned.has(id):
 			got.append(id)
 	return got
