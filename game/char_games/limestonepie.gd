@@ -12,6 +12,8 @@ const BALL := 0.7
 const HOLDER := 1.45
 const STACK := 0.7
 const DRAG := 2.6
+## With nothing left standing ahead of it, it is soon at rest: you stood and watched it roll 23 s of a game (2026-12-25).
+const SPENT := 7.0
 const MAX := 10.5
 const CRYSTALS: Array[Color] = [Color(0.45, 0.9, 1.0), Color(1.0, 0.5, 0.85), Color(1.0, 0.8, 0.3), Color(0.6, 1.0, 0.55)]
 
@@ -34,6 +36,8 @@ var shove := 1.0
 var assist := 20.0
 var seat := Vector3.ZERO
 var _cool := 0.0
+## Still on the way you sent it. (What comes back off a bank or a trunk and rolls into Holder's Boulder is no fault of yours.)
+var _sent := false
 var _dust := 0.0
 var _rest := 0.0
 var _run := 0
@@ -225,12 +229,24 @@ func _toward_stack(way: Vector3, deg: float) -> float:
 	return turn
 
 
+## Is any stack still up within a wide fan of where it is rolling?
+func _toward_ahead() -> bool:
+	for s in stacks:
+		if s["up"]:
+			var to: Vector3 = s["at"] - ball_at
+			to.y = 0.0
+			if absf(vel.angle_to(to)) < 0.6:
+				return true
+	return false
+
+
 ## Shoved along `way` at `speed`, drawn a little toward a stack it is nearly aimed at.
 func _ram(way: Vector3, speed: float) -> void:
 	var turn := _toward_stack(way, assist)
 	vel = way.rotated(Vector3.UP, turn * 0.9) * minf(speed, MAX)
 	_run = 0
 	_cool = 0.3
+	_sent = true
 	sound(&"delivery_thud", ball_at)
 	puff(ball_at - way * 0.6 + Vector3(0, 0.6, 0), 1.2, Color(1, 0.97, 0.88, 0.9), 0.2, 0.3)
 	for k in 4:
@@ -276,10 +292,11 @@ func _roll(delta: float) -> bool:
 				sound(&"delivery_thud", ball_at)
 				puff(ball_at + Vector3(0, 0.6, 0), 1.0, Color(0.86, 0.83, 0.8, 0.8), 0.3, 0.4)
 				sp = vel.length()
+				_sent = false
 			go = back * sp * delta
 		ball_at = on_ground(ball_at + go)
 		ball.global_basis = (Basis(Vector3.UP.cross(vel.normalized()), sp * delta / BALL) * ball.global_basis).orthonormalized() * Basis.from_scale(ball.scale)
-		vel = vel.normalized() * maxf(0.0, sp - DRAG * delta)
+		vel = vel.normalized() * maxf(0.0, sp - (DRAG if _toward_ahead() else DRAG + SPENT) * delta)
 		_dust -= delta * sp
 		if _dust <= 0.0 and sp > 2.0:
 			_dust = 0.9
@@ -295,7 +312,7 @@ func _roll(delta: float) -> bool:
 	if off.length() < HOLDER + BALL:
 		var n := off.normalized() if off.length() > 0.05 else dir
 		# A graze off the rope is let go; square on is not.
-		hit = -vel.dot(n) > 2.4
+		hit = _sent and -vel.dot(n) > 2.4
 		ball_at = on_ground(egg_at + n * (HOLDER + BALL + 0.02))
 		vel = vel.bounce(n) * 0.6 if vel.dot(n) < 0.0 else vel
 	# The bank sends it back in.
@@ -304,6 +321,7 @@ func _roll(delta: float) -> bool:
 		ball_at = on_ground(c + n * (FIELD - 0.02))
 		if vel.dot(n) > 0.0:
 			vel = vel.bounce(n) * 0.7
+			_sent = false
 			if sp > 2.0:
 				sound(&"delivery_thud", ball_at)
 				puff(ball_at + n * 0.5 + Vector3(0, 0.3, 0), 1.0, Color(0.86, 0.83, 0.8, 0.8), 0.3, 0.4)

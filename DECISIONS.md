@@ -1677,3 +1677,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 ## 2026-12-25: voices for the big days
 - The big scenes' lines are spoken by every pony with an accepted voice; the others (Flim, Flam, Moondancer, Blueblood, Celestia, Sweetie Belle, Apple Bloom, stand-ins) stay captions. Chosen by machine (likeness, words, loudness), not yet heard by the owner.
 - Dash's lake line is "Cloudsdale needs this lake!": her voice could not say the longer one.
+
+## 2026-12-25: games with a clumsy player, round 2
+- The probe names the cause of each miss; asked-for stillness and watching are not dead time. Numbers from before this date do not compare.
+- Mane Allgood's lean was inverted; fixed, with a gold light on the side to lean to.
+- A miss may cost time but must not send a new player round the same loop (Milky Way, Limestone); Octavia and Carrot Top get a little kinder with each miss, up to a cap.
+- Letters, stars and golden moments are announced before they count; the skill windows stay. Lyra is played from one fixed view.
+- Flitter: orange grass is "hop here" (teal: run through, gold: catch). Size alone could not be seen.
+- Limestone: a boulder with nothing left ahead of it stops soon; one that bounced into Holder's Boulder is no miss.
+- No builds until the owner asks: v0.1.12 is developed, not shipped.

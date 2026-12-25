@@ -12,6 +12,8 @@ const HIGH := 0.55
 const NECK := 7
 const GOLD := Color(1.0, 0.82, 0.3)
 const TEAL := Color(0.45, 0.95, 0.85)
+## Hop here. (Teal is "run through it", gold is "catch it".)
+const HOP := Color(1.0, 0.24, 0.12)
 
 var c := Vector3.ZERO
 var goal := 21
@@ -34,6 +36,7 @@ var _demo := 0
 var _safe := 0.0
 var _lift := -1.0
 var _ring := 0.0
+var _hop_cue: Decal
 
 
 func begin() -> void:
@@ -73,6 +76,8 @@ func _build() -> void:
 	seat = open_spot(c - Vector3(cos(a0), 0, sin(a0)) * (R + 2.0), 0.8, 3.0)
 	_settle(perches[2])
 	_settle(perches[4])
+	_hop_cue = ground_cue(c, HOP, 1.15, 2.4)
+	_hop_cue.visible = false
 
 
 ## Three dragonflies come down on a clump, and the grass under it lights.
@@ -382,10 +387,13 @@ var _bit := 0
 
 ## THE PIECE OF IT YOU ARE ABOUT TO RUN INTO swells and bobs up, from the better part of a second off: that is what
 ## to hop, and when. (It all looked alike, and the ribbon that crosses your way is behind you till you turn.)
+## And the grass under it lights orange: the size of a dragonfly alone was hardly to be seen (filmed 2026-12-25).
 func _ahead(delta: float) -> void:
 	var p := player.global_position
 	var v := ((player as CharacterBody3D).velocity if player is CharacterBody3D else Vector3.ZERO) * Vector3(1, 0, 1)
 	var on := v.length() > 2.0 and not closing
+	var next := Vector3.INF
+	var next_far := INF
 	for i in train.size():
 		var n: Node3D = train[i]["node"]
 		var hot := false
@@ -393,10 +401,17 @@ func _ahead(delta: float) -> void:
 			var off := (n.global_position - p) * Vector3(1, 0, 1)
 			var far := off.dot(v.normalized())
 			hot = far > 0.0 and far < v.length() * 0.75 and (off - v.normalized() * far).length() < 0.9 and not _along(i)
+			if hot and far < next_far:
+				next_far = far
+				next = n.global_position
 		var was := n.scale.x
 		var to := 1.9 if hot else (1.7 if closing and i >= train.size() - 3 else 1.0)
 		if absf(was - to) > 0.01:
 			n.scale = Vector3.ONE * lerpf(was, to, 1.0 - exp(-14.0 * delta))
+	if _hop_cue != null:
+		_hop_cue.visible = next != Vector3.INF
+		if _hop_cue.visible:
+			_hop_cue.global_position = on_ground(next)
 
 
 ## The gold end of it tires: it flies just as fast as you run, so straight after it you went round
@@ -420,6 +435,8 @@ func make_easier() -> void:
 func _close() -> void:
 	_lift = 0.0
 	closing = false
+	if _hop_cue != null:
+		_hop_cue.visible = false
 	for f in train:
 		(f["node"] as Node3D).scale = Vector3.ONE
 	sound(&"bloom_fanfare", player.global_position)
