@@ -108,6 +108,7 @@ func _spot(id: StringName, i: int) -> Vector3:
 
 func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	seed(hash(id) + spot * 7)
+	preload("res://scenes/test/frame_book.gd").part = "game %s" % id
 	var world: Object = ranch.get("_world")
 	world.call("set_elapsed", 720.0 if id in [&"twilight"] else 200.0)
 	# Hers alone starts here: whoever else has one is put back to her day.
