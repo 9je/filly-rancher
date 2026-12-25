@@ -2,7 +2,7 @@ extends "res://scenes/test/crusade_probe.gd"
 ## THE CRUSADERS' CAMP (world/crusader_camp.gd) on the real ranch with the real keys.
 ##   -- --job=camp [--tales=olden,hum|all] [--picks=0,2 (which card, each time; else by chance)] [--spot=0] [--sent=..] [--day=3]
 ##      [--toast=3 (marshmallows, late)] [--idle (picks nothing)] [--up=S (gets up in the middle of it)] [--left=duck,.. (the day after)]
-##      [--small=flies,owl,bin,window (world/night_small.gd)] [--wall=x,z (flat walls seen from there, for the window)]
+##      [--then=owl,.. (after the camp)] [--small=flies,owl,bin,window (world/night_small.gd)] [--wall=x,z (flat walls seen from there, for the window)]
 ##      [--frames=<abs dir> --every=1]
 ## CRUSADE .. lines, then CRUSADE_DONE; "BAD" is a failure.
 const Tales := preload("res://world/camp_tales.gd")
@@ -128,6 +128,9 @@ func one(_id: String, day: int) -> void:
 	if not _us.is_empty():
 		print("CRUSADE camp a frame: median %d us, 99th %d us, worst %d us" % [_us[_us.size() / 2], _us[_us.size() * 99 / 100], _us[-1]])
 	print("CRUSADE told %s, left %s" % [story.call("get_var", "camp_told", []), story.call("get_var", "camp_left", {})])
+	if arg("then") != "":
+		for id in arg("then").split(","):
+			await small(id, day)
 
 
 func cards_out(c: Node3D) -> void:
@@ -251,6 +254,7 @@ func walls(c: Node3D) -> void:
 ## One of the small things of the night, come upon and used.
 func small(id: String, day: int) -> void:
 	var n: Node3D = ranch.call("night_small")
+	s = n
 	(ranch.get("_world") as Object).call("set_elapsed", day * 1200.0 + 860.0)
 	var p: Vector2 = (n.call("_spots") as Dictionary)[StringName(id)]
 	var out := Vector3(0, 0, 13)
@@ -294,7 +298,7 @@ func small(id: String, day: int) -> void:
 		var near := 3.0 if id == "window" else 1.6
 		while player.global_position.distance_to(Vector3(aim.x, player.global_position.y, aim.z)) > near and t < 8.0:
 			go(aim, near)
-			look_to(aim, 0.2)
+			look_to(aim if id == "window" else aim + (aim - player.global_position).rotated(Vector3.UP, 0.9) * Vector3(1, 0, 1), 0.2)
 			await frame()
 			t += root.get_process_delta_time()
 		steer(Vector3.ZERO)
@@ -302,6 +306,10 @@ func small(id: String, day: int) -> void:
 		for i in 3 if id == "owl" else 1:
 			if id != "window":
 				await tap(&"interact")
-			await wait(4.5)
+			till = _t + 4.5
+			while _t < till:
+				if id != "bin":
+					look_to(player.global_position + (aim - player.global_position).rotated(Vector3.UP, -0.75) * Vector3(1, 0, 1) * 4.0, 0.15)
+				await frame()
 	await wait(1.5)
 	print("CRUSADE %s bits %d, a frame %s us" % [id, int((ranch.get("_economy") as Object).get("bits")) - bits, n.get("us")])

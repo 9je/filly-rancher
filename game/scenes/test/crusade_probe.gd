@@ -43,7 +43,7 @@ func frame() -> void:
 	if s != null and s.is_processing():
 		_us.append(s.get("us"))
 	var dir := arg("frames")
-	if dir != "" and s != null and s.get("state") != 0:
+	if dir != "" and s != null and (s.get("state") != 0 or arg("left") != ""):
 		_shot_t += dt
 		if _shot_t >= float(arg("every", "1.0")):
 			_shot_t = 0.0

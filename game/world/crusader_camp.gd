@@ -40,9 +40,9 @@ const SPOTS: Array[Array] = [[Vector2(-89.0, 26.0), 1.18], [Vector2(-60.0, -20.0
 const TENT := Vector2(0.0, -3.3)
 ## The logs: yours, and theirs.
 const YOURS := Vector2(-1.0, 2.45)
-const LOGS: Array[Array] = [[Vector2(-3.0, -0.5), 1.3], [Vector2(2.9, -0.7), -1.3], [Vector2(3.0, 1.5), -0.8]]
+const LOGS: Array[Array] = [[Vector2(-3.0, -0.5), 1.3], [Vector2(2.9, -0.7), -1.3], [Vector2(2.5, 1.35), -0.8]]
 const SEAT := 0.44
-const ASIDE := 0.2
+const ASIDE := 0.32
 const MOUTH := Vector2(2.7, -3.3)
 const A_NIGHT := 2
 const CALL_EVERY := 15.0
@@ -102,6 +102,7 @@ var _ask_t := 0.0
 ## What is still to happen, one after another: [seconds from the one before, what].
 var _then: Array = []
 var _burn := 1.0
+var _close := 0.0
 var _burn_to := 1.0
 var _show := Vector4.ZERO
 var _show_to := Vector4.ZERO
@@ -621,7 +622,7 @@ func tell(id: String) -> void:
 	for a in live():
 		a.express(&"happy")
 	_after(0.3, func() -> void:
-		_picture(0, _tale.pic, Vector3(0.2, 0.05, 0.64))
+		_picture(0, _tale.pic, Vector3(0.4, 0.06, 0.56))
 		_look(at(TENT.x, TENT.y + 1.2, 1.0), 2.0))
 	for l: Array in _tale.from:
 		_line(l)
@@ -662,7 +663,7 @@ func pick(i: int) -> void:
 	_hush()
 	BarkScript.pop(player, c[1], 1.5)
 	snd("improve/ding.wav", player.global_position, -12.0, 0.9 + 0.15 * _beat)
-	_picture(1 + _beat, c[0], Vector3(0.56 if _beat == 0 else 0.85, 0.05, 0.46))
+	_picture(1 + _beat, c[0], Vector3(0.67 if _beat == 0 else 0.88, 0.06, 0.38))
 	for a in live():
 		a.face(here())
 	_after(1.3, func() -> void: pass)
@@ -805,7 +806,7 @@ func _all_in() -> void:
 	_after(1.5, func() -> void:
 		_burn_to = 0.8
 		for i in live().size():
-			_picture(i, PICTURES[live()[i].id], Vector3(0.5 + 0.2 * (i - (live().size() - 1) * 0.5), 0.02, 0.5), -1.0 if i % 2 == 1 else 1.0))
+			_picture(i, PICTURES[live()[i].id], Vector3(0.62 + 0.2 * (i - (live().size() - 1) * 0.5), 0.02, 0.5), -1.0 if i % 2 == 1 else 1.0))
 
 
 func _come_out() -> void:
@@ -844,7 +845,11 @@ func _out_again(a: StageActor) -> void:
 	a.express(&"worried")
 	var to := at(LOGS[i][0].x, LOGS[i][0].y + 0.5)
 	a.face(at(MOUTH.x + 1.0, MOUTH.y))
-	var tw := a.glide([at(1.4, TENT.y, 0.05), at(MOUTH.x, MOUTH.y), at(3.2, -1.7), to], 1.4)
+	var way := [at(1.4, TENT.y, 0.05), at(MOUTH.x, MOUTH.y), at(3.2, -1.7), to]
+	if i == 0:
+		# (Behind the fire, not through it.)
+		way.insert(3, at(0.0, -1.6))
+	var tw := a.glide(way, 1.4 if i > 0 else 1.9)
 	var turn := a.create_tween()
 	turn.tween_interval(0.55)
 	turn.tween_callback(func() -> void: a.face(to))
@@ -868,6 +873,14 @@ func _look(p: Vector3, secs: float) -> void:
 	if rig != null:
 		# (A little to the side of it: she sits before it herself.)
 		rig.call("glance", p, secs, ASIDE)
+
+
+## What lies right before her, seen past her.
+func past_her(p: Vector3) -> void:
+	var rig: Node3D = Crusaders._rig(ranch)
+	if rig != null:
+		var way := angle_difference(atan2(-(p.x - rig.global_position.x), -(p.z - rig.global_position.z)), rig.global_rotation.y)
+		rig.call("glance", p, 1.6, maxf(0.75, absf(way)) * (1.0 if way >= 0.0 else -1.0) if absf(way) < 1.4 else signf(way) * 0.75)
 
 
 # --- marshmallows --------------------------------------------------------------------------------------------------------------------
@@ -1000,7 +1013,9 @@ func _run(delta: float) -> void:
 		_lamp.light_energy = 2.6 * _burn * jump
 		(_flame.mesh as QuadMesh).material.set_shader_parameter(&"high", _burn)
 		(_flame.mesh as QuadMesh).material.set_shader_parameter(&"flare", _flare)
-		_halo.scale = Vector3.ONE * (0.5 + 0.5 * _burn)
+		# (Seen from afar it is a glow; from your log it lay over the shadows on the tent.)
+		_close = move_toward(_close, 1.0 if busy else 0.0, delta * 1.5)
+		_halo.scale = Vector3.ONE * (0.5 + 0.5 * _burn) * lerpf(1.0, 0.3, _close)
 		if _canvas != null:
 			for i in 4:
 				_show[i] = move_toward(_show[i], _show_to[i], delta * 2.2)
@@ -1143,8 +1158,8 @@ func _door(phase: int, day: int) -> void:
 
 ## WHAT YOU SAID LAST NIGHT, by your door in the morning. Nopony put it there.
 class Left extends Node3D:
-	const PROP := {"shoe": "", "teeth": "", "hat": "aj_hat", "poster": "ap_wanted", "hum": "tw_teapot", "duck": "imp_duck", "flower": "flower", "pie": "pie_stand", "ticket": "sight_ticket", "cupcake": "cupcake"}
-	const SIZE := {"shoe": 0.5, "teeth": 0.5, "hum": 0.8, "duck": 1.0, "flower": 1.4, "ticket": 1.6, "cupcake": 1.3}
+	const PROP := {"shoe": "", "teeth": "", "hat": "aj_hat", "poster": "ap_wanted", "hum": "tw_teapot", "duck": "imp_duck", "flower": "flower", "pie": "pie", "ticket": "sight_ticket", "cupcake": "cupcake"}
+	const SIZE := {"shoe": 0.8, "teeth": 0.8, "hat": 1.3, "poster": 1.3, "hum": 1.2, "duck": 1.5, "flower": 2.2, "pie": 1.8, "ticket": 1.6, "cupcake": 2.2}
 	const WORD := {"shoe": "look at it", "teeth": "look at it", "hat": "look at it", "poster": "read it", "hum": "lift the lid", "duck": "look at it", "flower": "smell it", "pie": "look at it", "ticket": "read it", "cupcake": "eat it"}
 	const SAYS := {"shoe": "\"Thank you, and have a nice day.\"", "teeth": "\"Thank you, and have a nice day.\"", "hat": "\"Thank you, and have a nice day.\"",
 		"poster": "\"LOST: one head.\"", "hum": "It's empty.", "duck": "It's a duck.", "flower": "It smells fine.", "pie": "\"More, please.\"",
@@ -1191,6 +1206,7 @@ class Left extends Node3D:
 	func use() -> void:
 		_used = true
 		var you: CharacterBody3D = camp.get("player")
+		camp.call("past_her", global_position + Vector3(0, 0.3, 0))
 		BarkScript.pop(you, SAYS.get(id, ""), 2.6)
 		if _hum != null:
 			_hum.stop()

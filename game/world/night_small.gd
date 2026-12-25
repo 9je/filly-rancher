@@ -29,6 +29,7 @@ const SWARM := 12
 const ENOUGH := 8
 const SHY := 3.4
 const JAR_REACH := 1.3
+const JAR_SIZE := 2.6
 const JAR_PAYS := 25
 
 ## What you say to him, and he says who.
@@ -51,6 +52,7 @@ var _rattle := 1.0
 var _flies: PackedVector3Array = []
 var _vel: PackedVector3Array = []
 var _in := 0
+var _lid_on := Transform3D.IDENTITY
 var _mm: MultiMesh
 var _glow: MeshInstance3D
 var _act := 0
@@ -189,6 +191,8 @@ func _who() -> void:
 	var t := n.create_tween()
 	t.tween_interval(1.5)
 	t.tween_callback(func() -> void:
+		if Cinematic.is_playing():
+			return
 		_snd("camp/who_ask.wav", n.global_position + Vector3(0, 1.6, 0))
 		BarkScript.pop(n.get_node(^"Owl") as Node3D, "Who?", 1.8))
 
@@ -199,6 +203,7 @@ func _coon() -> void:
 	var lid := n.find_child("Lid*", true, false) as Node3D
 	var give: Array = GIVES[_day % GIVES.size()]
 	_snd("camp/bin_3.wav", n.global_position)
+	(ranch.call("crusader_camp") as Object).call("past_her", n.global_position + Vector3(0, 0.9, 0))
 	var c := GameProps.make(&"camp_coon")
 	n.add_child(c)
 	c.position = Vector3(0, 0.35, 0)
@@ -240,8 +245,14 @@ func _swarm(n: Node3D) -> void:
 	var jar := GameProps.make(&"ga_jar")
 	jar.name = "Jar"
 	n.add_child(jar)
+	# (It stands in the open: as large as a pail, or nopony knows what the light is for.)
+	jar.scale = Vector3.ONE * JAR_SIZE
+	GameProps.tint(jar, Color(0.62, 0.78, 0.72))
+	var lid := jar.find_child("Lid*", true, false) as Node3D
+	_lid_on = lid.transform
+	lid.transform = Transform3D(Basis(Vector3.RIGHT, 0.0), Vector3(0.36, 0.0, 0.1))
 	var q := QuadMesh.new()
-	q.size = Vector2(0.5, 0.5)
+	q.size = Vector2(0.75, 0.75)
 	var m := ShaderMaterial.new()
 	m.shader = HaloShader
 	m.set_shader_parameter(&"tint", Color(0.85, 1.0, 0.35))
@@ -279,17 +290,21 @@ func _fly(delta: float) -> void:
 			_in += 1
 			p.x = INF
 			_snd("improve/ding.wav", n.global_position, -8.0, 0.9 + 0.08 * _in)
+			GameProps.tint(n.get_node(^"Jar") as Node3D, Color(0.62, 0.78, 0.72).lerp(Color(0.85, 1.0, 0.35), float(_in) / ENOUGH), 1.4 * _in / ENOUGH)
 			if _in >= ENOUGH:
 				_jarred()
 		_flies[i] = p
 		var blink := 0.35 + 0.65 * maxf(0.0, sin(_t * 2.3 + i * 1.7))
 		# (In the jar they are still lit.)
-		var at := Vector3(0.09 * sin(i * 2.0 + _t), 0.22 + 0.05 * sin(_t * 2.0 + i), 0.09 * cos(i * 3.0 + _t)) if p.x == INF else p
+		var at := Vector3(0.2 * sin(i * 2.0 + _t), 0.5 + 0.16 * sin(_t * 2.0 + i), 0.2 * cos(i * 3.0 + _t)) if p.x == INF else p
 		_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * blink), at))
 
 
 func _jarred() -> void:
 	_done[&"flies"] = true
+	var lid := (up[&"flies"] as Node3D).find_child("Lid*", true, false) as Node3D
+	lid.create_tween().tween_property(lid, "transform", _lid_on, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_snd("camp/bin_1.wav", lid.global_position, -6.0, 1.6)
 	var pay: Callable = (ranch.call("crusaders") as Object).get("pay")
 	if pay.is_valid():
 		pay.call(JAR_PAYS)
@@ -330,7 +345,9 @@ func _show(delta: float) -> void:
 		_done[&"window"] = true
 		m.set_shader_parameter(&"show", Vector4.ZERO)
 		_snd("camp/light.wav", WINDOW)
-		_glow.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter(&"lit", v), 1.0, 0.0, 0.18).set_delay(0.5)
+		_glow.create_tween().tween_method(func(v: float) -> void: 
+			m.set_shader_parameter(&"cloth", Color(0.85, 0.68, 0.42).lerp(Color(0.07, 0.07, 0.14), 1.0 - v))
+			m.set_shader_parameter(&"lit", v), 1.0, 0.0, 0.18).set_delay(0.5)
 		return
 	_act_t -= delta
 	if _act_t <= 0.0:
