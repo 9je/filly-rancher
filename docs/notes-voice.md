@@ -257,4 +257,7 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
 - "Applejaaaack!" is spelled out letter by letter when it is written so. It is "Apple jack!", slow, with only the last vowel stretched 2.4 times.
 - voice_judge.py on two threads is the slow part: 8 to 14 minutes a pony on a busy machine. A line whose spelling Whisper never writes ("'bout",
   "mornin'") sends every take to the big ear: put such words in norm().
-- Still without a take: trixie/zero_hop, and the Mayor's calls() (world/improve_*.gd) and four says() in improve_road.gd; they are in voice_lines.tsv.
+- Still without a take: trixie/zero_hop (a caption, on purpose) and Scootaloo. The Mayor's calls(), her lines on the road and at the door
+  (world/last_one.gd) and three of Spike's (world/heist_board.gd) have theirs; what else he says at the board is still only a caption.
+- Spike and Tumble are VoxCPM2: 1 to 4 minutes a take on two threads, with `STEPS=10`.
+- "Oh, TWO!" is judged as wrong because Whisper writes "too": it was put in by name.

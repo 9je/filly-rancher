@@ -269,7 +269,7 @@ func _fell(e: Dictionary, way: Vector2) -> void:
 	match eaten:
 		1:
 			# (After the race, world/cider_race.gd, she had what was left of it for nothing.)
-			calls("Two brothers sold it to me!" if not bool((ranch.call("get_story") as Object).call("has_flag", "cider_done")) else "Good as new! The sun came with it.", 2.0)
+			calls("Two brothers sold it to me!" if not bool((ranch.call("get_story") as Object).call("has_flag", "cider_done")) else "Good as new! The sun came with it.", 2.8)
 		3:
 			calls("Let there be light!", 1.8)
 		5:
