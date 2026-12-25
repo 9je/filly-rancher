@@ -46,6 +46,8 @@ func _paths() -> Dictionary:
 
 
 ## The places that are not on the map: the call that stands them up, then paths from where it sets her down, (right, ahead).
+## Where she stands on coming in, in the place's own numbers (its `at`).
+const DOORS := {"cloudsdale": [Vector3(0, 0.5, 67.5)], "canterlot": [0.0, 98.0, 0.1]}
 const PLACES := {
 	"beach": ["tide_beach", [["walk", Vector2(0, 0), Vector2(2, 14)], ["turn", Vector2(1, 8)]]],
 	"cloud": ["cloudsdale", [["walk", Vector2(0, 0), Vector2(0, 20)], ["turn", Vector2(0, 20)], ["ring", Vector2(0, 26), Vector2(0, 48)]]],
@@ -109,8 +111,16 @@ func _no_blink(id: int) -> void:
 		n.set("_blink_left", 1e6)
 
 
+func _leave() -> void:
+	for id: String in ["tide_beach", "cloudsdale", "canterlot"]:
+		var n := ranch.get_node_or_null(NodePath({"tide_beach": "TideBeach", "cloudsdale": "Cloudsdale", "canterlot": "Canterlot"}[id]))
+		if n != null and n.get("inside") == true:
+			n.call("step_in" if n.has_method("step_in") else "be_inside", false)
+
+
 func _place(v: String) -> void:
 	var id: String = PLACES[v][0]
+	_leave()
 	var player := ranch.get("player") as Node3D
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	if id == "palace":
@@ -118,6 +128,10 @@ func _place(v: String) -> void:
 		ranch.call("_move_into_palace")
 	else:
 		preload("res://scenes/test/flicker_look.gd").go(ranch, id)
+		# (Only the beach moves her itself. The run of 2026-12-25 called "cloud" was the beach a second time.)
+		if DOORS.has(id):
+			var at: Vector3 = (ranch.call(id) as Node).callv("at", DOORS[id])
+			ranch.call("_place_player", at, 0.0)
 	await _settle(3.0)
 	print("PLACE %s she stands at %s, turned %.2f" % [v, player.global_position, player.global_rotation.y])
 	player.process_mode = Node.PROCESS_MODE_DISABLED
