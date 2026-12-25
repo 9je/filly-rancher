@@ -85,7 +85,7 @@ func _statue(pony: StringName) -> Node3D:
 		cloud.scale = Vector3(0.8, 0.55, 0.8)
 		body.position.y += 0.22
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		_carve(mi)
+		carve(mi)
 	# Posed once she stands in the world (an animation set before that never takes).
 	root.ready.connect(_pose.bind(body, flying))
 	return root
@@ -107,7 +107,7 @@ static func _pose(body: Node3D, flying: bool) -> void:
 
 
 ## One of her meshes in stone: each surface a tone by what it is (coat, mane, eye, line).
-func _carve(mi: MeshInstance3D) -> void:
+static func carve(mi: MeshInstance3D, of := STONE) -> void:
 	if mi.mesh == null:
 		return
 	var part := String(mi.name).to_lower()
@@ -121,21 +121,21 @@ func _carve(mi: MeshInstance3D) -> void:
 	for i in mi.mesh.get_surface_count():
 		var was := mi.mesh.surface_get_material(i)
 		var what := (part + " " + (String(was.resource_name) if was != null else "")).to_lower()
-		var tone := STONE.lightened(0.08)
+		var tone := of.lightened(0.08)
 		if what.contains("transparent"):
 			mi.set_surface_override_material(i, _clear())
 			continue
 		elif what.contains("iris") and was is StandardMaterial3D and (was as StandardMaterial3D).albedo_texture != null:
-			mi.set_surface_override_material(i, _carved_eye((was as StandardMaterial3D).albedo_texture))
+			mi.set_surface_override_material(i, _carved_eye((was as StandardMaterial3D).albedo_texture, of))
 			continue
 		elif what.contains("outline") or what.contains("lash") or what.contains("black") or what.contains("mouth"):
-			tone = STONE.darkened(0.55)
+			tone = of.darkened(0.55)
 		elif what.contains("highlight"):
-			tone = STONE.lightened(0.6)
+			tone = of.lightened(0.6)
 		elif what.contains("hair") or what.contains("mane") or what.contains("tail"):
 			# A striped mane keeps its stripes.
-			tone = STONE.darkened(0.2 + 0.14 * (i % 2))
-		mi.set_surface_override_material(i, _stone(tone))
+			tone = of.darkened(0.2 + 0.14 * (i % 2))
+		mi.set_surface_override_material(i, _stone(tone, of != STONE))
 
 
 ## A copy of her mesh, `by` m out along its own normals.
@@ -162,11 +162,12 @@ const EYE_PX := 256
 static var _eyes := {}
 
 
-static func _carved_eye(tex: Texture2D) -> ShaderMaterial:
-	if not _eyes.has(tex):
+static func _carved_eye(tex: Texture2D, of := STONE) -> ShaderMaterial:
+	var key := [tex, of]
+	if not _eyes.has(key):
 		var img := tex.get_image()
 		if img == null or img.is_empty():
-			return _stone(STONE)
+			return _stone(of, of != STONE)
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
@@ -174,23 +175,26 @@ static func _carved_eye(tex: Texture2D) -> ShaderMaterial:
 		for y in EYE_PX:
 			for x in EYE_PX:
 				var c := img.get_pixel(x, y)
-				var tone := STONE.darkened(0.24)
+				var tone := of.darkened(0.24)
 				if c.v < 0.12:
-					tone = STONE.darkened(0.58)
+					tone = of.darkened(0.58)
 				img.set_pixel(x, y, Color(tone, c.a))
 		img.generate_mipmaps()
-		_eyes[tex] = ImageTexture.create_from_image(img)
-	var m := _stone(Color.WHITE)
+		_eyes[key] = ImageTexture.create_from_image(img)
+	var m := _stone(Color.WHITE, of != STONE)
 	m.set_shader_parameter(&"use_texture", true)
-	m.set_shader_parameter(&"albedo_texture", _eyes[tex])
+	m.set_shader_parameter(&"albedo_texture", _eyes[key])
 	m.set_shader_parameter(&"alpha_scissor", 0.5)
 	return m
 
 
-static func _stone(tone: Color) -> ShaderMaterial:
+## `bright`: it does not go gray with the valley (the gold one).
+static func _stone(tone: Color, bright := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/toon.gdshader")
 	m.set_shader_parameter(&"albedo", tone)
+	if bright:
+		m.set_shader_parameter(&"keeps_color", true)
 	return m
 
 

@@ -267,6 +267,10 @@ func _load_sizes() -> void:
 			for r in 3:
 				for c in 3:
 					m[r][c] = float(m[r][c]) * float(to[3])
+			# (A fifth: taller than it is wide. The hospital has a pool at its back and a street before it.)
+			if to.size() > 4:
+				for c in 3:
+					m[2][c] = float(m[2][c]) * float(to[4])
 			m[0][3] = to[0]
 			m[1][3] = -float(to[1])
 			m[2][3] = to[2]

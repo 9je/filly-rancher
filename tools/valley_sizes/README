@@ -3,4 +3,5 @@ How world/data/valley_sizes.json is made (the valley at pony size, 2026-12-22).
   python3 props.py       furniture sizes, strays taken out, room before doors, the little town north -> valley_sizes.json
   python3 seat.py f.json seats floating or buried trees; f.json comes from scenes/test/float_probe.gd --fix= (GPU run)
 ground.json.gz: ground kind per meter (w water, p paved, g grass, o other). back.txt: the houses of the backdrop.
+  python3 spread.py    last: what grew into its neighbour, moved apart
 Re-bake the valley after any change.

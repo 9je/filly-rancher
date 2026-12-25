@@ -20,6 +20,8 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const WorldStateScript := preload("res://systems/world_state.gd")
 const InputDeviceScript := preload("res://systems/input_device.gd")
 
+const ChairSit := preload("res://world/chair_sit.gd")
+const SEAT_UP := 0.54
 const TRIXIE := &"trixie"
 ## On the lawn before Trixie's stage (vanishing_cabinet.gd _p): x along it, z out from it.
 const HERS := Vector2(-0.5, 4.3)
@@ -131,9 +133,10 @@ func _call() -> void:
 	_solid(_p(HEDGE), Vector3(1.5, 1.0, 0.5))
 	mayor = MayorIntroScript.make_mayor(_set, _p(HERS, 0.0), null)
 	mayor.set_physics_process(false)
-	mayor.global_position = _p(HERS, 0.12) + Vector3(0, 0, 0.05)
-	_clip(&"sit")
+	mayor.global_position = _p(HERS)
+	_clip(&"idle")
 	_turn(0.0, 0.0)
+	ChairSit.sit(_body(), SEAT_UP)
 	_ring = GameProps.make(&"heist_ring")
 	_set.add_child(_ring)
 	_ring.global_position = _p(KEYS, 0.98) + Vector3(0, 0, 0.36)
@@ -199,8 +202,10 @@ func _sitter(i: int) -> void:
 	n.add_child(body)
 	_set.add_child(n)
 	PonyPaint.apply(body, look)
-	n.global_position = _p(ROWS[i], 0.12)
-	cab.call("_act", n, &"sit")
+	n.global_position = _p(ROWS[i])
+	# Down on the chair: the "sit" clip is for the grass, and left them standing through the seat.
+	cab.call("_act", n, &"idle")
+	ChairSit.sit(body, SEAT_UP)
 	_crowd.append(n)
 
 
@@ -366,12 +371,8 @@ func _applause() -> void:
 	if state != TRICK:
 		return
 	for n in _crowd:
-		cab.call("_act", n, &"hop")
+		_bounce(n)
 	cab.call("_snd", &"stomps", _p(Vector2(0, 7)), -4.0)
-	_later(1.8, func() -> void:
-		for n in _crowd:
-			if is_instance_valid(n):
-				cab.call("_act", n, &"sit"))
 
 
 func _shush() -> void:
@@ -475,8 +476,20 @@ func _bow() -> void:
 
 func _all_hop() -> void:
 	for n in _crowd:
-		cab.call("_act", n, &"hop")
+		_bounce(n)
 	cab.call("_snd", &"stomps", _p(Vector2(0, 7)), 0.0)
+
+
+## Up and down on her chair, each in her own time.
+func _bounce(n: Node3D) -> void:
+	if not is_instance_valid(n):
+		return
+	var y := _p(Vector2.ZERO).y
+	var tw := n.create_tween()
+	tw.tween_interval(absf(sin(float(hash(n.name)))) * 0.25)
+	for k in 4:
+		tw.tween_property(n, "global_position:y", y + 0.16, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(n, "global_position:y", y, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 func _later(secs: float, f: Callable) -> void:

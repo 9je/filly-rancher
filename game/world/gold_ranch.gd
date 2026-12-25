@@ -28,6 +28,7 @@ const SPIKE := {
 	"statue": "It's looking at me.", "sun": "It doesn't go down, does it.",
 }
 ## The statue and the sun only once the rest shines.
+const GOLD := Color(1.0, 0.70, 0.16)
 const LAST: Array[String] = ["statue", "sun"]
 const BUCKET := Vector3(-80.0, 0.0, -20.0)
 const STATUE := Vector3(-72.0, 0.0, -14.0)
@@ -223,7 +224,7 @@ func _gild(id: String, slowly: bool) -> void:
 							roots.append(g)
 		"statue":
 			_statue = _make_statue()
-			roots.append(_statue)
+			roots.append(_statue.get_child(0))
 		"sun":
 			_sun = GameProps.make(&"gold_sun")
 			add_child(_sun)
@@ -259,6 +260,10 @@ func _make_statue() -> Node3D:
 	you.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 4.0), Vector3(0, 1.6, 0))
 	for a: AnimationPlayer in you.find_children("*", "AnimationPlayer", true, false):
 		a.pause()
+	# HER FACE IN GOLD: paint laid over all of her ran her eyes, lashes and mouth into one yellow smear. She is cut
+	# out of it instead, as the marble ones are (decor_layer.gd), her mane and her eyes a tone down.
+	for mi: MeshInstance3D in you.find_children("*", "MeshInstance3D", true, false):
+		DecorLayer.carve(mi, GOLD)
 	root.global_position = ranch.call("_ground_point", STATUE)
 	root.rotation.y = PI * 0.75
 	return root
