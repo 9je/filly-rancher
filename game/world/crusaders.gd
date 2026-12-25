@@ -591,18 +591,31 @@ static func show_her(of: Node, p: Vector3, secs: float, shot: ClearShotScript) -
 	var side := signf(angle_difference(yaw, rig.global_rotation.y))
 	side = side if side != 0.0 else 1.0
 	var best := 0.0
+	var room := -1.0
 	for turn: float in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62, 0.85, -0.85]:
 		var lens: Vector3 = rig.call("lens_at", yaw + turn * side)
-		if _past_her(lens, from, p) and (shot == null or shot.sees(lens, p)):
+		if shot != null and not shot.sees(lens, p):
+			continue
+		# (None clear of her altogether: the one that is the most.)
+		if _beside_her(lens, from, p) > room:
+			room = _beside_her(lens, from, p)
 			best = turn * side
+		if room > WIDE:
 			break
 	rig.call("glance", p, secs, best)
 
 
-## She is not in front of it herself.
+## She is not in front of it herself, head and mane and all.
+const WIDE := 0.75
+
+
 static func _past_her(lens: Vector3, her: Vector3, p: Vector3) -> bool:
+	return _beside_her(lens, her, p) > WIDE
+
+
+static func _beside_her(lens: Vector3, her: Vector3, p: Vector3) -> float:
 	var c := Geometry3D.get_closest_points_between_segments(lens, p, her - Vector3(0, 0.9, 0), her + Vector3(0, 0.3, 0))
-	return c[0].distance_to(c[1]) > 0.35
+	return c[0].distance_to(c[1])
 
 
 static func _rig(of: Node) -> Node3D:
