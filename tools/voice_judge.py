@@ -60,6 +60,12 @@ if os.path.exists(old):
     for l in open(old):
         c = l.rstrip("\n").split("\t"); done[c[1]] = c
 rows = []
+# On a processor the big ear takes 20 s a take. JUDGE_LAZY=n: a small one (small.en) hears them all, and the big one
+# only from the best down, till n of a line are right by both.
+LAZY = int(os.environ.get("JUDGE_LAZY", 0))
+if LAZY:
+    from faster_whisper import WhisperModel
+    small = WhisperModel(glob.glob(V + "/models/whisper/models--*/snapshots/*")[0], device="cpu", compute_type="int8", cpu_threads=int(os.environ.get("VOICE_THREADS", 4)))
 todo = [(os.path.basename(p).split("@")[0], p) for p in sorted(glob.glob(f"{out}/{pony}/*@*.wav"))] + [(k, p) for p, k in extra]
 for key, p in todo:
     if key not in J: continue
@@ -69,14 +75,28 @@ for key, p in todo:
     try: secs, floor, wob = shape(w)
     except Exception as e: print("BAD", name, e); continue
     if len(w) < 4000: continue
-    h = heard(w); q = difflib.SequenceMatcher(None, norm(J[key]), norm(h)).ratio()
+    h = " ".join(x.text.strip() for x in small.transcribe(w.numpy(), language="en")[0]) if LAZY else heard(w); q = difflib.SequenceMatcher(None, norm(J[key]), norm(h)).ratio()
     u, s = S.mos(w), float(m @ S.emb(w)); rate = syl(J[key]) / secs
     rows.append([key, name, "0", f"{u:.2f}", f"{s:.3f}", f"{q:.2f}", f"{secs:.2f}", f"{rate:.1f}", f"{wob:.1f}", f"{floor:.0f}", str(clip), h])
 top = float(np.mean(sm)) + 0.5  # past "as natural as the show" UTMOS only rewards a blander, more adult read
-for r in rows:
+def total(r):
     u, s, q, secs, rate, _, floor, clip = map(float, r[3:11])
-    r[2] = "%.3f" % (min(u, top) + 6 * s - 6 * max(0, 0.97 - q) - 0.6 * max(0, rate - 6.5) - 0.8 * max(0, 2.4 - rate) - (3 if clip > 8 else 0) - 0.15 * max(0, floor + 30))
+    return "%.3f" % (min(u, top) + 6 * s - 6 * max(0, 0.97 - q) - 0.6 * max(0, rate - 6.5) - 0.8 * max(0, 2.4 - rate) - (3 if clip > 8 else 0) - 0.15 * max(0, floor + 30))
+for r in rows: r[2] = total(r)
 rows.sort(key=lambda r: (r[0], -float(r[2])))
+if LAZY:
+    tries, good, path = {}, {}, {os.path.basename(p): p for _, p in todo}
+    for r in rows:
+        lost = max((float(x[5]) for x in rows if x[0] == r[0] and not x[11].endswith("(both)")), default=1) < 0.9 and r[0] not in good
+        if lost: tries[r[0]] = 0  # a word the small ear never gets: the big one decides, on the best four
+        if good.get(r[0], 0) >= LAZY or (float(r[5]) < 0.9 and r[0] not in tries) or tries.get(r[0], 0) >= 4: continue
+        if not r[11].endswith(" (both)"):
+            h = heard(S.load(path[r[1]])); q = difflib.SequenceMatcher(None, norm(J[r[0]]), norm(h)).ratio()
+            if r[0] in tries: tries[r[0]] += 1
+            else: q = min(q, float(r[5]))
+            r[5] = "%.2f" % q; r[11] = f"{r[11]} / {h} (both)"; r[2] = total(r)
+        good[r[0]] = good.get(r[0], 0) + (float(r[5]) >= 0.97)
+    rows.sort(key=lambda r: (r[0], not (r[11].endswith(" (both)") and float(r[5]) >= 0.9), -float(r[2])))
 open(old, "w").write("".join("\t".join(r) + "\n" for r in rows))
 tags = {}
 for r in rows: tags.setdefault(r[1].split("@")[1], {}).setdefault(r[0], []).append(r)
