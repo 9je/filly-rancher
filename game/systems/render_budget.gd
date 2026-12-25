@@ -74,7 +74,7 @@ func _ready() -> void:
 func _on_node_added(n: Node) -> void:
 	if n is GeometryInstance3D:
 		# Deferred: the node is placed and scaled after add_child.
-		_budget.call_deferred(n)
+		_budget_later.call_deferred(n.get_instance_id())
 
 
 func _skipped(g: Node) -> bool:
@@ -203,6 +203,13 @@ const FACE_BITS: Array[String] = ["Base_Eye", "Base_Iris", "Base_Teeth", "Base_T
 
 func _face_bit(g: GeometryInstance3D) -> bool:
 	return FACE_BITS.any(func(k: String) -> bool: return g.name.begins_with(k))
+
+
+## (By number: some are gone again within the frame.)
+func _budget_later(id: int) -> void:
+	var g := instance_from_id(id) as GeometryInstance3D
+	if g != null:
+		_budget(g)
 
 
 func _budget(g: GeometryInstance3D) -> void:

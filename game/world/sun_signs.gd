@@ -29,7 +29,7 @@ static func looked_at(eye: Transform3D, sun: Vector3, near := NEAR) -> bool:
 ## Not scene_free(): that is never so on the beach, in Appleloosa or in the clouds, and there is nowhere else these
 ## hang. So until 2026-12-24 nopony was ever told.
 func free_to_look() -> bool:
-	return bool(ranch.call("_no_other_menu_open")) and not bool(ranch.call("at_a_game"))
+	return bool(ranch.call("_no_other_menu_open")) and not bool(ranch.call("at_a_game")) and not (ranch.has_method("in_factory") and bool(ranch.call("in_factory")))
 
 
 func tick(_phase: int, _day: int) -> void:

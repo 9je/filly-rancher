@@ -159,7 +159,7 @@ func _physics_process(delta: float) -> void:
 	# It shivers where it stands, and swells as it comes.
 	var fat := 0.9 + 0.35 * k + 0.06 * sin(t * 40.0) * float(stops > 0.0 and absf(k - 0.55) < 0.01)
 	_lump.scale = Vector3(1.15, 1.0, 1.0) * fat
-	_light.light_energy = 0.4 + 2.2 * smoothstep(0.75, 1.0, k)
+	_light.light_energy = 0.3 + 0.8 * smoothstep(0.75, 1.0, k)
 	if t > takes + stops + LATE:
 		# Nopony opened it. It goes round again by itself, and that is not heard.
 		_rest = REST
@@ -301,7 +301,7 @@ func _build() -> void:
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.7, 0.35)
 	_light.omni_range = 4.5
-	_light.light_energy = 0.4
+	_light.light_energy = 0.3
 	add_child(_light)
 	_light.position = VALVE + Vector3(0.6, 1.6, 0)
 	# The chimney's mouth, over the grate.

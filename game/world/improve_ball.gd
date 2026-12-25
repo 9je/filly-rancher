@@ -469,14 +469,14 @@ func _bye() -> Array:
 			"call": func() -> void:
 				for b in _bunnies:
 					if is_instance_valid(b):
-						b.global_position = g(b.global_position)
+						b.global_position = g(b.global_position * Vector3(1, 0, 1))
 				says("There. Now you can see the train.", 0.5)},
 		{"from": home * Vector3(-0.4, 1.5, 6.8), "to": home * Vector3(-0.2, 1.1, 5.4), "look": home * Vector3(0.0, 0.7, 0.6), "time": 6.0, "fov": 40.0,
 			"call": func() -> void:
 				for i in _bunnies.size():
 					var to := seat(home, i)
 					var b := _bunnies[i]
-					b.global_position = g(home * Vector3(3.4 + 0.7 * i, 0, 4.0))
+					b.global_position = g(home * Vector3(3.4 + 0.7 * i, 0, 4.0) * Vector3(1, 0, 1))
 					_hop(b, to, 4, 0.35 * i).tween_callback(func() -> void: b.global_rotation = Vector3(0, PI * 1.5, 0))},
 	]
 
