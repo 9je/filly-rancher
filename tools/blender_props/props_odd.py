@@ -46,33 +46,63 @@ def _():
     return out
 
 
-@model("odd_gnome")
+@model("odd_smarty")
 def _():
-    """A garden gnome, .72 high, front +z, origin on the ground. He smiles. He has always been smiling. On
-    his belt buckle: the smiling sun."""
-    p = Part("Gnome", sharp=70)
-    p.lathe("leaf_d", [(0, 0), (.17, 0), (.18, .04), (.15, .07), (0, .07)], 16)
+    """Smarty Pants, Twilight's old doll ("Lesson Zero", the wiki's pictures): .72 high, sitting, front +z, origin on
+    the ground. Mauve gray cloth, seams with big black stitches, a mane of dark yarn, two buttons that do not match
+    for eyes, blue drawers with white dots, a patch. Her head hangs a little to one side."""
+    p = Part("Smarty", sharp=70)
+    def stitch(a, b, n=4, w=.022):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        c = d.cross(Vector((0, 0, 1)))
+        c = c.normalized() if c.length > .1 else Vector((1, 0, 0))
+        for k in range(n):
+            q = a.lerp(b, (k + .5) / n)
+            p.beam("black", q - c * w, q + c * w, .007, .007, .001)
+    # Body and drawers.
+    p.lathe("doll", [(0, .02), (.12, .03), (.155, .12), (.14, .22), (.1, .32), (.07, .37), (0, .38)], 18)
+    p.lathe("blue", [(.0, .008), (.13, .02), (.167, .11), (.16, .185), (.15, .2)], 18)
+    for k in range(11):
+        a, y = k * 2.4, .06 + .11 * ((k * 5) % 11) / 11
+        r = .163 if y > .08 else .152
+        p.ball("white", (.018, .018, .006), (math.sin(a) * r, y, math.cos(a) * r), (0, math.degrees(a), 0), 8, 4)
+    # Legs straight out, arms hanging; blunt ends.
     for s in (-1, 1):
-        p.ball("bark", (.07, .05, .1), (.075 * s, .1, .05), seg=12, rings=7)
-    p.lathe("sky", [(0, .1), (.13, .1), (.165, .19), (.15, .31), (.1, .39), (0, .4)], 18)
-    p.ring("bark", .163, .017, (0, .21, 0), seg=20, rs=6)
-    p.ball("gold", (.045, .045, .018), (0, .21, .165), seg=14, rings=7)
-    for k in range(8):
-        a = math.tau * k / 8
-        p.ball("gold", (.012, .012, .01), (.055 * math.cos(a), .21 + .055 * math.sin(a), .163), seg=6, rings=4)
+        p.tube("doll", [(.08 * s, .08, .06), (.115 * s, .06, .2), (.13 * s, .062, .31)], [.062, .055, .064], 10, 3)
+        p.ball("doll_d", (.06, .062, .026), (.133 * s, .064, .325), seg=12, rings=6)
+        p.tube("blue", [(.075 * s, .085, .05), (.1 * s, .068, .14)], [.069, .066], 10, 2)
+        p.tube("doll", [(.07 * s, .32, .02), (.17 * s, .24, .05), (.19 * s, .13, .11)], [.042, .042, .052], 9, 3)
+        p.ball("doll_d", (.045, .03, .045), (.192 * s, .1, .12), seg=10, rings=5)
+        stitch((.12 * s, .118, .16), (.135 * s, .125, .27), 3, .016)
+    stitch((0, .22, .142), (0, .33, .1), 4)
+    p.plate("pink_d", round_rect(.075, .07, .012), .012, (-.075, .275, .112), (-22, -34, 0), .003)
+    # Head: a big soft muzzle, over to one side.
+    H = xf((0, .37, .01), (6, -8, 13))
+    q = lambda x, y, z: tuple(H @ Vector((x, y, z)))
+    p.puffs("doll", [((0, .13, 0), (.135, .135, .125)), ((0, .085, .1), (.098, .08, .1))], 18, 11, M=H)
     for s in (-1, 1):
-        p.tube("sky", [(.13 * s, .33, .02), (.19 * s, .25, .06), (.12 * s, .2, .15)], .036, 8, 3)
-        p.ball("mesa_c", (.035, .035, .035), (.11 * s, .2, .165), seg=10, rings=6)
-    p.ball("mesa_c", (.105, .1, .1), (0, .44, .01), seg=16, rings=10)
-    p.ball("white", (.11, .13, .07), (0, .36, .075), seg=14, rings=9)
-    p.ball("white", (.06, .035, .035), (-.045, .418, .112), seg=10, rings=6, rot=(0, 0, 16))
-    p.ball("white", (.06, .035, .035), (.045, .418, .112), seg=10, rings=6, rot=(0, 0, -16))
-    p.ball("pink", (.03, .028, .03), (0, .446, .118), seg=10, rings=6)
-    for s in (-1, 1):
-        p.ball("night_d", (.013, .02, .01), (.042 * s, .478, .102), seg=8, rings=5)
-        p.ball("pink", (.022, .015, .012), (.075 * s, .445, .088), seg=8, rings=5)
-    p.tube("red_d", [(-.03, .395, .148), (0, .384, .152), (.03, .395, .148)], .007, 5, 3)
-    p.lathe("red", [(.125, .49), (.13, .51), (.1, .56), (.055, .66), (.018, .74), (0, .76)], 16)
+        p.leaf("doll", .15, .1, M=H @ aim((.085 * s, .235, -.01), (.17 * s, .37, -.02)), bend=.1, fold=.5, rows=4)
+        p.ball("black", .008, q(.03 * s, .1, .198), seg=6, rings=4)
+    p.tube("black", [q(-.055, .05, .186), q(0, .035, .2), q(.06, .055, .184)], .006, 5, 3)
+    stitch(q(0, .262, .06), q(0, .2, .115), 3)
+    stitch(q(.09, .09, .13), q(.115, .16, .075), 3, .016)
+    # The buttons.
+    for x, r, k, h in ((-.062, .036, "violet_d", "white"), (.064, .028, "black_l", "red")):
+        M = H @ aim((x, .158, .112), (x * 1.9, .175, .3))
+        p.lathe(k, [(0, 0), (r, 0), (r, .012), (r * .8, .016), (r * .7, .011), (0, .011)], 14, M=M)
+        for a in (45, 135):
+            c, n = math.cos(math.radians(a)) * r * .42, math.sin(math.radians(a)) * r * .42
+            p.beam(h, M @ Vector((-c, .013, -n)), M @ Vector((c, .013, n)), .007, .006, .001)
+    # Yarn: down over the brow, and down one side of her neck.
+    for k in range(7):
+        x = -.05 + .016 * k
+        p.tube("yarn", [q(x * .4, .27, -.02), q(x, .275, .06), q(x * 1.5 - .02, .21 - .008 * (k % 3), .125)], [.014, .016, .009], 6, 3)
+    for k in range(9):
+        z = -.03 - .012 * k
+        p.tube("yarn", [q(0, .268 - .016 * k, z), q(-.1, .23 - .018 * k, z - .02), q(-.15, .1 - .02 * k + .015 * (k % 3), z + .03)], [.014, .016, .01], 6, 3)
+    for k in range(5):
+        p.tube("yarn", [(0, .11, -.14), (.05 + .02 * k, .09, -.21), (.1 + .025 * k, .02, -.2 - .02 * (k % 2))], [.016, .016, .009], 6, 3)
     return [p]
 
 

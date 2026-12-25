@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://m3jbg8i41cr8"
-path="res://.godot/imported/odd_gnome.glb-1310a20ac91d773e8ebb6accdd9cd666.scn"
+uid="uid://dsphf3entlxg5"
+path="res://.godot/imported/odd_smarty.glb-8768fb73fe36dbccf462f50f914b83cc.scn"
 
 [deps]
 
-source_file="res://assets/models/games/odd_gnome.glb"
-dest_files=["res://.godot/imported/odd_gnome.glb-1310a20ac91d773e8ebb6accdd9cd666.scn"]
+source_file="res://assets/models/games/odd_smarty.glb"
+dest_files=["res://.godot/imported/odd_smarty.glb-8768fb73fe36dbccf462f50f914b83cc.scn"]
 
 [params]
 

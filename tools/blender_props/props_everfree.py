@@ -266,87 +266,97 @@ def _scruff(p, rng, at, r, n, back=-1.0, L=.34, keys=("leaf_d", "leaf_d", "leaf"
 
 @model("ef_wolf")
 def _():
-    """A timberwolf, 1.75 at the shoulder, looking down +z: split logs and bark in the shape of one,
-    leaves for a ruff, wooden teeth.
+    """A timberwolf as the show draws it ("Spike at Your Service", the wiki's pictures), 1.75 at the shoulder,
+    looking down +z: a heavy front and a small rump, dark brown logs, the legs lighter and warmer, bound at the ankle;
+    a square blunt snout with a flat nose, crooked yellow teeth its lip does not cover, green leaves for eyebrows over
+    yellow-green eyes, and broken branches standing up along its back. No fur of leaves.
     Parts: Chest, Belly, Hip, Neck, Head, Jaw, Eyes (glow), Tail, and LegFL LegFR LegBL LegBR each with
     a Shin (ShinFL ...). Every part's pivot is its joint, so a heap can be made of them."""
     rng = random.Random(21)
     P = []
-    BARK = ("bark", "soil_l", "wood_d", "bark_d", "wood_d", "wood")
+    BARK = ("bark_d", "bark", "wood_dd", "bark_d", "soil_d", "mahog_d")
+    LIMB = ("soil_l", "wood_d", "bark", "wood_d")
 
     def part(name, piv, sharp=42):
         q = Part(name, pivot=piv, sharp=sharp)
         P.append(q)
         return q
     q = part("Chest", (0, 1.45, .55))
-    _planks(q, rng, [((0, 1.5, -.08), .3, .36), ((0, 1.5, .4), .43, .52), ((0, 1.56, .8), .4, .47), ((0, 1.64, 1.08), .25, .29)], 9, BARK, rag=.14)
+    _planks(q, rng, [((0, 1.5, -.08), .34, .4), ((0, 1.52, .36), .52, .62), ((0, 1.58, .8), .5, .58), ((0, 1.64, 1.1), .32, .38)], 9, BARK, rag=.14)
     # The hackles: broken branches, leaning back.
-    for k, (z, h) in enumerate(((.12, .36), (.42, .5), (.74, .44))):
-        x = (.07, -.08, .05)[k]
-        q.tube("bark_d", [(x, 1.92, z), (x * 1.6, 2.02 + h * .5, z - .12), (x * 1.2, 2.0 + h, z - .36)], [.085, .06, .012], 5, 2)
-    q.tube("bark_d", [(-.06, 2.2, .3), (-.2, 2.34, .22), (-.24, 2.46, .1)], [.035, .025, .006], 4, 1)
+    for k, (z, h) in enumerate(((.0, .42), (.3, .66), (.62, .6), (.9, .46))):
+        x = (.12, -.16, .14, -.1)[k]
+        q.tube("bark_d", [(x, 1.92, z), (x * 1.9, 2.06 + h * .5, z - .08), (x * 1.5, 2.08 + h, z - .26)], [.11, .08, .03], 5, 2)
+    for x, y, z, a in ((-.24, 2.36, .24, -1), (.24, 2.4, .56, 1), (.12, 2.3, -.08, 1)):
+        q.tube("bark", [(x, y, z), (x + .14 * a, y + .14, z - .02), (x + .16 * a, y + .32, z - .08)], [.05, .035, .012], 5, 1)
     for s in (-1, 1):
-        q.plate("wood_d", [(-.2, -.3), (.17, -.34), (.24, .1), (.06, .34), (-.2, .24)], .1, (s * .42, 1.5, .62), (0, s * 82, s * -8), .03)
-    q.puffs("leaf_d", [((.1, 1.98, .06), (.24, .08, .22))], 7, 4)
-    _scruff(q, rng, (0, 1.62, .92), (.38, .42), 11, L=.42)
+        q.plate("bark", [(-.2, -.3), (.17, -.34), (.24, .1), (.06, .34), (-.2, .24)], .1, (s * .5, 1.52, .62), (0, s * 82, s * -8), .03)
     q = part("Belly", (0, 1.4, 0))
     _planks(q, rng, [((0, 1.52, .12), .27, .31), ((0, 1.54, -.25), .24, .26), ((0, 1.52, -.62), .25, .29)], 7, BARK, rag=.05)
     q = part("Hip", (0, 1.42, -.75))
     _planks(q, rng, [((0, 1.52, -.42), .29, .33), ((0, 1.5, -.78), .35, .4), ((0, 1.52, -1.08), .22, .26)], 8, BARK, rag=.1)
     q.tube("bark_d", [(.05, 1.8, -.62), (.08, 1.98, -.72), (.06, 2.12, -.9)], [.07, .045, .01], 5, 2)
-    q.puffs("leaf_d", [((-.12, 1.86, -.72), (.2, .07, .2))], 7, 4)
     q = part("Neck", (0, 1.7, .9))
-    _planks(q, rng, [((0, 1.62, .78), .3, .36), ((0, 1.9, 1.08), .25, .3), ((0, 2.1, 1.32), .21, .25)], 7, BARK, rag=.06)
-    _scruff(q, rng, (0, 1.9, 1.06), (.3, .38), 9, L=.44)
-    _scruff(q, rng, (0, 2.08, 1.24), (.27, .32), 8, L=.36)
+    _planks(q, rng, [((0, 1.66, .78), .38, .44), ((0, 1.9, 1.08), .33, .38), ((0, 2.08, 1.32), .27, .3)], 7, BARK, rag=.06)
+    for x, z, h in ((-.16, .86, .5), (.14, 1.0, .56), (0, 1.16, .44), (-.24, 1.1, .3), (.26, 1.2, .3)):
+        q.tube("bark_d", [(x, 2.08, z), (x * 1.7, 2.2 + h * .5, z - .14), (x * 1.9, 2.18 + h, z - .3)], [.08, .06, .018], 5, 1)
     q = part("Head", (0, 2.1, 1.35))
-    # Skull, then the snout: wide, square, a little down.
-    _planks(q, rng, [((0, 2.2, 1.18), .24, .22), ((0, 2.23, 1.42), .31, .25), ((0, 2.18, 1.64), .22, .18)], 8, ("bark", "wood_d"), rag=.04)
-    _planks(q, rng, [((0, 2.17, 1.56), .19, .15), ((0, 2.12, 1.86), .15, .12), ((0, 2.1, 2.1), .125, .1)], 6, ("wood_d", "bark"), rag=.03)
-    q.rock("black", (.17, .13, .12), (0, 2.17, 2.13), seed=4, n=10, bevel=.02)
+    # The skull; then the snout, a square log, blunt.
+    _planks(q, rng, [((0, 2.2, 1.14), .3, .27), ((0, 2.24, 1.42), .37, .29), ((0, 2.19, 1.66), .29, .22)], 8, ("bark", "bark_d", "wood_dd"), rag=.04)
+    q.box("bark", (.46, .27, .62), (0, 2.13, 1.84), (5, 0, 0), .05, .92)
+    q.box("bark_d", (.22, .09, .66), (0, 2.285, 1.8), (7, 0, 0), .03)
     for s in (-1, 1):
-        # The brow comes down over the eye, to the nose; the cheek flares under it.
-        q.beam("bark_d", (s * .32, 2.47, 1.44), (s * .07, 2.29, 1.74), .13, .1, .025)
-        q.plate("bark", [(-.15, .1), (.2, .1), (.1, -.05), (-.02, -.22), (-.2, -.1)], .08, (s * .27, 2.1, 1.42), (0, s * -78, 0), .02)
-        # Ears: split bark, tall.
-        q.plate("bark", [(-.13, 0), (.13, 0), (.07, .26), (.0, .5), (-.09, .24)], .09, (s * .2, 2.36, 1.3), (-14, s * 18, s * -16), .025)
-        q.plate("soil_d", [(-.07, .03), (.07, .03), (.0, .34)], .03, (s * .205, 2.38, 1.355), (-14, s * 18, s * -16), .01)
-        for k, (z, h) in enumerate(((2.06, .2), (1.93, .11), (1.81, .13), (1.7, .1))):
-            q.lathe("cream", [(0, 0), (.036 if k == 0 else .028, .01), (0, h)], 4, (s * (.095 + .014 * k), 2.07, z), (180, 0, 0))
-    q.tube("bark_d", [(.1, 2.42, 1.3), (.13, 2.6, 1.16), (.05, 2.74, .98)], [.05, .035, .008], 5, 1)
-    _scruff(q, rng, (0, 2.22, 1.24), (.26, .24), 7, L=.3)
+        q.box("wood_dd", (.1, .2, .6), (s * .2, 2.12, 1.84), (5, 0, 0), .025)
+        # The lip, lighter, over the teeth.
+        q.box("wood_d", (.07, .075, .62), (s * .215, 2.0, 1.85), (3, 0, 0), .02)
+    q.box("wood_d", (.46, .075, .07), (0, 1.99, 2.14), bevel=.02)
+    q.plate("black", [(-.13, .06), (-.09, -.08), (.09, -.08), (.13, .06), (.06, .1), (-.06, .1)], .1, (0, 2.2, 2.17), (-8, 0, 0), .025)
+    for s in (-1, 1):
+        # The brow: a green leaf, low over the eye, out to the side. The cheek flares under it.
+        q.beam("wood_dd", (s * .4, 2.46, 1.42), (s * .09, 2.31, 1.76), .16, .11, .025)
+        q.leaf("cactus_d", .56, .27, M=aim((s * .07, 2.38, 1.8), (s * .62, 2.7, 1.4)), bend=.12, rows=4)
+        q.leaf("leaf_d", .4, .2, M=aim((s * .12, 2.43, 1.76), (s * .5, 2.82, 1.3)), bend=.1, rows=4)
+        q.plate("bark", [(-.17, .1), (.2, .1), (.1, -.08), (-.02, -.26), (-.22, -.12)], .09, (s * .33, 2.1, 1.42), (0, s * -78, 0), .02)
+        # Ears: short, split; and a branch behind each.
+        q.plate("bark", [(-.13, 0), (.13, 0), (.08, .2), (.0, .38), (-.09, .18)], .1, (s * .27, 2.4, 1.24), (-14, s * 24, s * -26), .025)
+        q.plate("soil_d", [(-.07, .03), (.07, .03), (.0, .25)], .03, (s * .28, 2.42, 1.3), (-14, s * 24, s * -26), .01)
+        q.tube("bark_d", [(s * .16, 2.42, 1.2), (s * .3, 2.66, 1.06), (s * .28, 2.86, .92)], [.06, .045, .012], 5, 1)
+        for k, (z, h) in enumerate(((2.12, .2), (2.0, .12), (1.89, .16), (1.77, .11), (1.66, .13))):
+            q.lathe("straw", [(0, 0), (.045 if k == 0 else .036, .01), (0, h)], 4, (s * (.19 + .006 * k), 1.985, z), (180, 0, (8, -10, 6, -8, 10)[k]))
+    for x in (-.09, .02, .11):
+        q.lathe("straw", [(0, 0), (.034, .01), (0, .1)], 4, (x, 1.97, 2.14), (180, 0, x * 60))
     q = part("Jaw", (0, 1.98, 1.42))
-    _planks(q, rng, [((0, 2.0, 1.4), .17, .08), ((0, 1.97, 1.72), .13, .065), ((0, 1.98, 2.0), .1, .05)], 6, ("bark", "wood_d"), rag=.02)
+    q.box("bark_d", (.36, .13, .72), (0, 1.86, 1.74), (2, 0, 0), .04, .9)
+    q.box("wood_d", (.38, .06, .7), (0, 1.915, 1.76), (2, 0, 0), .02)
     for s in (-1, 1):
-        for z, h in ((1.97, .15), (1.84, .1), (1.72, .1)):
-            q.lathe("cream", [(0, 0), (.03, .01), (0, h)], 4, (s * .075, 2.0, z))
-    for k in range(3):
-        q.leaf("leaf_d", .26, .13, (.06 * (k - 1), 1.95, 1.6 + .06 * k), (165, 20 * k, 0), .1, rows=3)
+        for z, h in ((2.05, .17), (1.93, .1), (1.82, .14), (1.71, .09)):
+            q.lathe("straw", [(0, 0), (.036, .01), (0, h)], 4, (s * .13, 1.93, z), (0, 0, s * 6))
+    q.leaf("leaf_d", .3, .14, (0, 1.82, 1.7), (165, 0, 0), .1, rows=3)
     e = Part("Eyes", pivot=(0, 2.1, 1.35))
     for s in (-1, 1):
-        e.ball("lamp", (.1, .074, .055), (s * .2, 2.27, 1.625), (0, s * 32, s * 24), 10, 6)
+        e.ball("lamp", (.115, .08, .06), (s * .235, 2.29, 1.665), (0, s * 34, s * 22), 10, 6)
     P.append(e)
     q = part("Tail", (0, 1.5, -1.0))
     _planks(q, rng, [((0, 1.52, -.96), .1, .1), ((0, 1.62, -1.3), .13, .13), ((0, 1.86, -1.62), .06, .06)], 5, BARK, rag=.05)
-    for k in range(11):
-        t = k / 10
+    q.tube("bark_d", [(0, 1.84, -1.6), (.04, 2.06, -1.72), (-.02, 2.26, -1.74)], [.055, .04, .012], 5, 1)
+    for k in range(4):
+        t = k / 3
         c = Vector((0, 1.56 + .38 * t * t + .04, -1.1 - .58 * t))
         a = k * 2.4
         q.leaf(("leaf_d", "pine", "leaf")[k % 3], .42, .22, M=aim(c, c + Vector((math.cos(a) * .5, math.sin(a) * .5 + .25, -.8))), bend=.1, rows=3)
-    for n, x, z, back in (("FL", .27, .78, 0), ("FR", -.27, .78, 0), ("BL", .25, -.82, 1), ("BR", -.25, -.82, 1)):
+    for n, x, z, back in (("FL", .34, .74, 0), ("FR", -.34, .74, 0), ("BL", .25, -.82, 1), ("BR", -.25, -.82, 1)):
         k = Vector((x, .78, z + (-.16 if back else .1)))
         q = part("Leg" + n, (x, 1.35, z))
-        w = 1.2 if back else 1.0
-        _planks(q, rng, [((x, 1.6, z), .15 * w, .19 * w), ((x, 1.22, z + (.03 if back else 0)), .15 * w, .2 * w), (k, .1, .11)], 6, BARK, rag=.05, up=(0, 0, 1))
-        if back:
-            q.leaf("leaf_d", .3, .17, (x + (.14 if x > 0 else -.14), 1.5, z - .1), (150, 0, 0), .1, rows=3)
+        _planks(q, rng, [((x, 1.6, z), .19, .24), ((x, 1.22, z + (.03 if back else 0)), .18, .22), (k, .14, .15)], 6, BARK, rag=.05, up=(0, 0, 1))
         q = part("Shin" + n, tuple(k))
-        q.ball("bark_d", (.115, .115, .125), tuple(k), seg=7, rings=5)
+        q.ball("bark_d", (.15, .15, .155), tuple(k), seg=7, rings=5)
         foot = Vector((x, .1, z + (.02 if back else -.02)))
-        _planks(q, rng, [(k, .1, .11), ((k + foot) / 2, .08, .09), (foot, .1, .11)], 5, BARK, rag=.02, up=(0, 0, 1))
-        q.rock("bark", (.31, .2, .4), (x, .1, z + .08), seed=7, n=12, bevel=.04)
+        _planks(q, rng, [(k, .13, .14), ((k + foot) / 2, .125, .135), (foot, .15, .16)], 5, LIMB, rag=.02, up=(0, 0, 1))
+        mid = foot + (k - foot) * .28
+        q.lathe("crust_d", [(.15, -.05), (.175, -.03), (.175, .03), (.15, .05)], 9, M=aim(mid, k))
+        q.rock("wood_d", (.4, .22, .46), (x, .11, z + .08), seed=7, n=12, bevel=.04)
         for c in (-1, 0, 1):
-            q.lathe("wood_dd", [(0, 0), (.036, .01), (0, .17)], 4, (x + .09 * c, .07, z + .24), (100, 0, 0))
+            q.lathe("straw_d", [(0, 0), (.045, .01), (0, .18)], 4, (x + .12 * c, .07, z + .27), (100, 0, 0))
     return P
 
 

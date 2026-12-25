@@ -77,12 +77,17 @@ PAL = {
     # Canterlot (props_gala.py): white stone with a lavender shade side, lit panes.
     "pearl": "efe9f7", "pearl_d": "d3c6e8", "pearl_s": "b3a2d6",
     "pane": ("ffce86", 0.9), "pane_v": ("a98af0", 0.45),
+    # The Squeezy's cone; a timberwolf's brow.
+    "olive": "b7bf2c", "olive_d": "4c5a3c",
+    # Smarty Pants (props_odd.py).
+    "doll": "a8949c", "doll_d": "86727c", "yarn": "54303a",
 }
 
 BUILDERS = {}
 OWN = [k for k, e in PAL.items() if k.startswith("tint") or k == "glass" or not isinstance(e, str)]
 SWATCHES = list(PAL)
 COLS, ROWS_, PX = 16, 8, 4
+assert len(SWATCHES) <= COLS * ROWS_, "palette.png is full: a color past its end comes out white"
 
 
 def swatch_uv(key):
@@ -3753,10 +3758,10 @@ def _():
 
 @model("guest_lint")
 def _():
-    """Sir Lintsalot: a ball of lint .5 across with a bow tie. Bits of what he was are still in him."""
+    """Sir Lintsalot, tan lint as in the show: a ball .5 across with a bow tie. Bits of what he was are still in him."""
     p = Part("Lint", sharp=70)
     c = Vector((0, .25, 0))
-    p.puffs("night_l", [(tuple(c), .2)], 18, 11)
+    p.puffs("slab_d", [(tuple(c), .2)], 18, 11)
     rng = random.Random(31)
     for i in range(120):
         y = 1 - 2 * (i + .5) / 120
@@ -3768,7 +3773,7 @@ def _():
         q = c + d * .185
         s = Vector((rng.uniform(-.6, .6), rng.uniform(-.6, .6), rng.uniform(-.6, .6)))
         e = q + (d + s * .8).normalized() * rng.uniform(.05, .085)
-        p.tube(("night_l", "violet_l", "night_l", "stone")[i % 4], [tuple(q), tuple(q.lerp(e, .6) + d * .02), tuple(e)], [.026, .02, .004], 5, 1)
+        p.tube(("sand_d", "slab_d", "slab", "straw_d")[i % 4], [tuple(q), tuple(q.lerp(e, .6) + d * .02), tuple(e)], [.026, .02, .004], 5, 1)
     p.ring("teal", .05, .007, (.15, .37, .09), (50, 30, 20), seg=12, rs=5)
     p.disc("red", .026, .012, (-.16, .15, .13), (70, -40, 0), 10, .004)
     stare(p, .185, .29, .068, .056, -.008)

@@ -7,7 +7,8 @@ extends Node3D
 ##   rock    say hello to it. Rocks take their time.
 ##   well    drop a bit in and listen. It has a slot at the bottom, like everything they build.
 ##   scope   behind Sugarcube Corner. It was not looking at you.
-##   gnome   he is a little nearer your door every morning. Kick him, and he brings a friend.
+##   gnome   Smarty Pants, Twilight's doll (it was a garden gnome): she is a little nearer your door every morning.
+##           Throw her away, and she brings a friend.
 ##
 ## In the story: odd_seen ([id]), odd_gnomes (how many he is), odd_gnome_day (the day he set out).
 
@@ -20,8 +21,8 @@ const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope",
 const AT := {"door": Vector2(-44.0, 30.0), "muffin": Vector2(-49.0, 87.5), "sprite": Vector2(-31.5, 45.5), "rock": Vector2(28.0, -76.0),
 	"well": Vector2(-60.14, 51.41), "scope": Vector2(-7.9, -33.0)}
 const REACH := {"door": 1.9, "muffin": 2.2, "sprite": 2.0, "rock": 2.2, "well": 3.4, "scope": 0.0, "gnome": 1.7}
-const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "kick it"}
-## The gnome's road: from town to your door, a stop a day. After the last he is on the roof.
+const WORD := {"door": "knock", "muffin": "eat the muffin", "sprite": "feed it", "rock": "say hello", "well": "drop a bit in", "gnome": "throw it away"}
+## The doll's road: from town to your door, a stop a day. After the last she is on the roof.
 const ROAD: Array[Vector2] = [Vector2(-39.0, -6.0), Vector2(-50.0, 6.0), Vector2(-58.0, 8.0), Vector2(-66.0, 14.0), Vector2(-71.0, -24.0)]
 const PAY := 25
 const PAY_ALL := 300
@@ -365,7 +366,7 @@ func _wish() -> void:
 	_say(hold, ["Thank you for your business.", "Your wish is important to us.", "All our wishers are happy now."][n % 3], 3.0)
 
 
-# --- the gnome --------------------------------------------------------------------------------------------------
+# --- the doll (the names in here still say gnome) --------------------------------------------------------------------------------------------------
 
 ## Which stop he is at `days` after he set out: the road, your doorstep, your roof.
 static func stop(days: int) -> int:
@@ -395,7 +396,7 @@ func _gnome(day: int) -> void:
 	_gnome_stop = to
 	var n := clampi(int(_story().call("get_var", "odd_gnomes", 1)), 1, 5)
 	for i in n:
-		var g := GameProps.make(&"odd_gnome")
+		var g := GameProps.make(&"odd_smarty")
 		add_child(g)
 		_gnomes.append(g)
 		var off := Vector3(0.55 * (ceili(i / 2.0) * (1 if i % 2 else -1)), 0, 0.12 * (i % 2))
@@ -445,7 +446,7 @@ func _watched(p: Vector3) -> bool:
 	return cam != null and cam.global_position.distance_to(p) < 70.0 and cam.is_position_in_frustum(p + Vector3(0, 0.4, 0))
 
 
-## Over the hills. He is back in two days, and there is one more of him.
+## Over the hills. She is back in two days, and there is one more of her.
 func _kick() -> void:
 	_busy["gnome"] = true
 	var n := clampi(int(_story().call("get_var", "odd_gnomes", 1)) + 1, 1, 5)

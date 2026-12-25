@@ -8,6 +8,8 @@ The rule (owner, 2026-12-24): creatures and machines come from the show, recogni
 | the bushbeast, a bush with a face | Mane Allgood's game | a timberwolf (S2), the Everfree's own model |
 | the Nibbler, teeth on a drum | the Mayor's job "More light" | the Super Speedy Cider Squeezy 6000 (S2) |
 | a brown owl on that machine | the same job | the same model, now Owlowiscious (S1): he asks "Who?" |
+| the garden gnome that comes nearer every night | odd things, your road and roof | Smarty Pants, Twilight's doll (S2) |
+| the first go at the Squeezy and the timberwolf, made from memory | the same jobs, the Everfree | made again from the wiki's pictures (2026-12-24) |
 
 ## Not from the show: decide
 Biggest first.
@@ -18,7 +20,6 @@ Biggest first.
 | the pump, a yellow sun with a face that swallows color | Sunny Acres' yard (branch wt-pump) | none that does this. Nearest: the Squeezy's pipes and tank | Keep: it is Sunny Acres' own, and the plot. Its funnel and tank could borrow the Squeezy's brass so the two look sold by the same brothers |
 | the crane with the sun for a wrecking ball | the Mayor's job "A nicer view" | none | Keep: a plain crane, and the sun is the joke |
 | the Mayor's water pump | the job "Real Sky Water" | the Squeezy's family | Keep, or paint it red, cream and gold as a second machine from the brothers (small) |
-| the garden gnome that comes nearer every night | odd things, your road and roof | Smarty Pants, Twilight's doll (S2) | Swap, when there is a model of her: everypony wanting her is already the episode |
 | the front door on a tree, a voice behind it | odd things | Breezies (S4) | Keep the door. Make the voice a Breezie's when there is a model |
 | the talking rock | odd things | Maud's rocks; Tom (S2) | Keep: it already speaks of Maud. A bigger one could be Tom |
 | the pony in the glass, your copy | the caves | the Mirror Pool (S3) | Keep: it is the Mirror Pool in all but name |

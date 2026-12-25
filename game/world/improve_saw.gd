@@ -239,10 +239,10 @@ func _eat() -> void:
 			kick(0.14 if stone else 0.06)
 
 
-## Out of the pipe behind.
+## Out of the shorter stack.
 func _spit(what: StringName, n: int) -> void:
 	var back := Vector3(sin(yaw), 0, cos(yaw))
-	var pipe := _machine.global_transform * Vector3(0.66, 3.2, 2.1)
+	var pipe := _machine.global_transform * Vector3(-0.32, 3.4, 1.75)
 	smash.call("burst", what, pipe, n, back * 5.0 + Vector3(0, 4.0, 0), 1.6, 0.85, 0.15)
 
 
@@ -381,17 +381,17 @@ func _place(dt: float) -> void:
 	var fat := 1.0 + 0.07 * gulp * sin(t * 26.0)
 	_hose.scale = Vector3(fat, fat, 1.0)
 	_fly.rotation.x -= dt * (5.0 + 9.0 * gulp)
-	_wheel_f.rotation.x -= _v * dt / 0.42
-	_wheel_b.rotation.x -= _v * dt / 0.56
-	# Steam, out of the funnel.
+	_wheel_f.rotation.x -= _v * dt / 0.6
+	_wheel_b.rotation.x -= _v * dt / 0.34
+	# Smoke, out of the tall stack.
 	_puff -= dt * (1.0 + 1.5 * gulp)
 	if _puff <= 0.0 and dt > 0.0:
 		_puff = 0.8
-		smash.call("dust", _machine.global_transform * Vector3(0, 3.8, -0.98), 0.4, Color(0.96, 0.96, 0.98))
+		smash.call("dust", _machine.global_transform * Vector3(-0.6, 3.85, 1.25), 0.4, Color(0.96, 0.96, 0.98))
 	# It does not look where it is going. It looks at you.
 	_owl.rotation.y = lerp_angle(_owl.rotation.y, 0.35 * sin(t * 0.5), minf(1.0, dt * 2.0))
 	_hum.pitch_scale = 0.8 + 0.1 * absf(_v) + 0.25 * float(_chew > 0.0)
-	var seat := _machine.global_transform * Vector3(0, 2.02, 0.3)
+	var seat := _machine.global_transform * Vector3(0, 1.52, -0.05)
 	player.global_position = seat
 	player.velocity = Vector3.ZERO
 	var vis := player.get_node_or_null(^"Visuals") as Node3D
