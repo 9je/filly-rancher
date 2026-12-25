@@ -1715,3 +1715,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Cuts ask the engine what is near the lens (placed.gd `drawn_in`); films look for folk with `about()`; a new scenery root that never holds a pony goes in `STILL`.
 - Casino tables paint 20 times a second at rest; the market's shelf opens a row a frame; hooves within 2 mm of the clip are left to it; the casino hall is still built at once, under the black.
 - The lag probe is `day_walk.gd --hitches` (`--short`). Compare runs only at a similar PC load.
+
+## 2026-12-25: the ordinary frame
+- Toon surfaces are solid unless their picture has a hole (CUT_OUT, data/solid_textures.json; both export presets carry it; scenes/test/bake_solid_textures.gd after new models). A material with alpha_scissor uses ToonStyler.cut_shader().
+- Ink lines draw at priority -110, before the sky; both skies sit on the far plane.
+- Still things made of many small pieces are joined with systems/one_piece.gd; a pen brings its timbers out only at the lens.
+- Scene ponies shed line and shadow past full detail, never in a film.
+- The depth prepass stays on until it is tried on a weak card (less processor, more graphics card).
