@@ -70,7 +70,7 @@ func _run() -> void:
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
-	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro"]:
+	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "stray_met", "stray_told", "stray_down"]:
 		story.call("set_flag", f)
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"pinkiepie"))
 	story.call("set_flag", (load("res://encounters/canon_spots.gd") as Script).call("flag", &"fluttershy"))

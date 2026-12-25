@@ -16,7 +16,7 @@ RUNS = {
     "aj": ("kept_probe", "--who=aj", "aj_", 300), "rarity": ("kept_probe", "--who=rarity", "rarity_", 300),
     "maud": ("kept_probe", "--who=maud", "maud_", 300), "twilight": ("kept_probe", "--who=twilight", "twilight_", 300),
     "dash_kite": ("kept_probe", "--who=dash", "dash_", 300),
-    "twitchy": ("twitchy_probe", "", "twitchy", 300), "trixie_show": ("trixie_show_probe", "", "trixie_show", 400),
+    "twitchy": ("twitchy_probe", "--from=1", "twitchy", 300), "trixie_show": ("trixie_show_probe", "", "trixie_show", 400),
     "sour_note": ("sour_note_probe", "", "sour", 400), "dead_letters": ("dead_letters_probe", "", "dead", 400),
     "sick_barn": ("sick_barn_probe", "", "sick", 400), "last_one": ("last_one_probe", "--films", "last_one", 300),
     "last_night": ("last_night_probe", "--films", "last_night", 300), "heist_night": ("heist_night_probe", "", "night_heist,heist", 300),
@@ -47,6 +47,18 @@ RUNS = {
     "late_gray": ("late_cart_film", "--part=gray", "gray", 300), "gold": ("gold_probe", "", "gold", 200),
     "sendoff": ("sendoff_film", "--who=fluttershy,trixie", "send", 200), "statue": ("statue_moment_probe", "", "statue", 200),
     "twist": ("twist_shot", "", "ranch", 200), "calls": ("stage_calls", "", "", 500),
+    "imp_ball": ("improve_probe", "--job=ball --first", "", 500), "imp_stack": ("improve_probe", "--job=stack --did=ball", "", 500),
+    "imp_water": ("improve_probe", "--job=water --did=ball,stack", "", 500),
+    "imp_press": ("improve_probe", "--job=press --did=ball,stack,water", "", 500),
+    "imp_carpet": ("improve_probe", "--job=carpet --did=ball,stack,water,press", "", 500),
+    "imp_saw": ("improve_probe", "--job=saw --did=ball,stack,water,press,carpet", "", 500),
+    "pump": ("pump_probe", "", "", 900),
+    "cab_one": ("cabinet_film", "--part=one", "", 400), "cab_two": ("cabinet_film", "--part=two", "", 400), "cab_alone": ("cabinet_film", "--part=alone", "", 400),
+    "cab_after": ("cabinet_film", "--part=after", "", 400), "beach_after": ("beach_after_probe", "--parts=hello,choice,valley,lanterns,bottle", "", 900),
+    "sight": ("first_sight_probe", "", "", 500), "swarm": ("swarm_probe", "", "", 900), "wind": ("hurricane_probe", "", "", 900),
+    "rainboom": ("rainboom_probe", "", "", 900), "pinkies": ("pinkies_probe", "", "", 1200), "pinkies_go": ("pinkies_probe", "--end=go --sent=6", "", 1200),
+    "cider": ("cider_probe", "", "", 1200), "ursa": ("ursa_probe", "--part=all", "", 1200),
+    "glass": ("caves_glass_probe", "", "", 900), "statue2": ("statue_moment_probe", "", "", 200),
     "gala": ("gala_play", "--n=3 --sunset --knot", "gala", 900), "gala_jar": ("gala_play", "--from=box --to=home --jar", "gala", 400),
     "gala_dark": ("gala_play", "--from=again --to=again --n=3", "gala", 600), "gala_sit": ("gala_play", "--from=sitting --to=sitting", "gala", 600),
 }
@@ -99,6 +111,8 @@ POSED = {"octavia", "fluttershy", "rainbowdash"}
 def faults(s):
     """[(points, words, shot)]"""
     o = []
+    # (Shots you play in: whoever is in them goes where the game sends her.)
+    played = {x["i"] for x in s["shots"] if x.get("ends_itself")}
     for x in s["shots"]:
         n = max(1, x["n"])
         i = x["i"]
@@ -138,6 +152,21 @@ def faults(s):
                 o.append((min(6, 8 * r["slip"]), f"{w} hooves slide {r['slip']*100:.0f}cm/s ({top(r['clips'])})", i))
             if r["still"] > 0.7:
                 o.append((min(5, r["still"] * 1.5), f"{w} frozen {r['still']:.1f}s", i))
+        for k, v in x.get("parts", {}).items():
+            # (An eye that is shut has neither white nor iris.)
+            if v > 1 and not ("eyes: " in k and ("clear" in k or "not visible" in k)):
+                o.append((12, f"MISSING {k} {v/10:.1f}s", i))
+        for k, (t, seen) in x.get("says", {}).items():
+            if t > 5 and seen < 0.35 * t:
+                o.append((3, f"{k} speaks {t/10:.1f}s, seen {seen/10:.1f}s of it", i))
+        for k, v in x.get("near", {}).items():
+            if v / n > 0.15:
+                o.append((6 * min(1, v / n) + 1, f"{k} {v/10:.1f}s", i))
+        for k, v in x.get("twice", {}).items():
+            if v > 2:
+                o.append((9, f"TWO of {k} {v/10:.1f}s", i))
+        for k, v in x.get("sent", {}).items():
+            o.append((2, f"{k} was sent away {v/10:.1f}s", i))
         for k, v in x["step"].items():
             o.append((min(3, v), f"in step: {k} {v}s", i))
     for w, v in s.get("snaps_in", {}).items():
@@ -154,6 +183,9 @@ def faults(s):
             o.append((4, f"{w} is gone after it", v[0]))
         elif v[2] > 40:
             o.append((1.5, f"{w} turned {v[2]:.0f} after it", v[0]))
+    o = [f for f in o if f[2] not in played or any(w in f[1] for w in ("MISSING", "TWO of", "lens inside", "lens grazes"))]
+    if s.get("you_moved", [0])[0] > 1.0:
+        o.append((1, f"you are {s['you_moved'][0]}m from where you were", 99))
     if s.get("back", ["", ""])[1]:
         o.append((3, f"your own lens looks into {s['back'][1]} after it", 99))
     return o

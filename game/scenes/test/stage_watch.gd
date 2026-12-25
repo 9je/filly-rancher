@@ -5,6 +5,7 @@ extends Node
 ##   per shot, ten times a second:  is her face, her chest, are her hooves in the picture and nothing drawn in front of
 ##   them; is the lens in something or grazing it; how far are the hooves off what is drawn under them; do two bodies
 ##   share a place, or a body and a prop
+##   and is all of her there (body, head, hooves, mane, tail, eyes: _missing); is there one of her; is she one you sent away
 ##   every frame:  does anypony jump or spin in place; does a hoof that is down slide; is somepony frozen; are two in step
 ##   round the scene:  where everypony stood and looked the frame before it, and the frame after, against its own
 ##   first and last picture of her; and the same of you
@@ -88,6 +89,7 @@ func shot_starts(i: int, s: Dictionary) -> void:
 	_shut_shot()
 	shot = {"i": i, "time": s.get("time", 2.0), "ends_itself": (s.get("until", Callable()) as Callable).is_valid(), "n": 0, "who": {}, "no_face": 0, "face_hid": 0, "chest_hid": 0,
 		"by": {}, "lens_in": 0, "lens_graze": 0, "lens_by": {}, "under": 0, "empty": 0, "subject": {}, "overlap": {}, "prop_through": {},
+		"parts": {}, "twice": {}, "sent": {}, "feet_hid": 0, "says": {}, "near": {},
 		"snap": {}, "step": {}, "frames": 0, "cam": [], "first": {}}
 	_hist.clear()
 	_last.clear()
@@ -227,6 +229,10 @@ func _take() -> void:
 	var d := _pics.path_join(String(scene.scene).replace(":", "_"))
 	DirAccess.make_dir_recursive_absolute(d)
 	img.save_jpg("%s/s%02d_%04d.jpg" % [d, shot.i, _n / PIC_EVERY], 0.88)
+	# (gpu_run.sh waits for a first picture, and not every probe takes any.)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--frames=") and not FileAccess.file_exists(a.substr(9).path_join("f_0000.jpg")):
+			img.save_jpg(a.substr(9).path_join("f_0000.jpg"), 0.88)
 
 
 # --- every frame -----------------------------------------------------------------------------------------------------
@@ -365,7 +371,7 @@ static func _dist(b: AABB, p: Vector3) -> float:
 
 ## Glows, light shafts, shades and water are looked through.
 func _solid_look(g: GeometryInstance3D, mesh: Mesh) -> bool:
-	if g.transparency > 0.5:
+	if g.transparency > 0.5 or g.layers == 0:
 		return false
 	var m: Material = g.material_override
 	if m == null and g is MeshInstance3D and mesh.get_surface_count() > 0:
@@ -457,6 +463,26 @@ func _look(cam: Camera3D) -> void:
 			if by != "":
 				shot[q[0]] += 1
 				shot.by[by] = int(shot.by.get(by, 0)) + 1
+		var feet := 0
+		var feet_in := 0
+		for k: StringName in HOOVES:
+			var s := _sole(subject, k) + Vector3(0, 0.12, 0)
+			if _in_picture(cam, s):
+				feet_in += 1
+				feet += 1 if not _hit(lens, lens.lerp(s, 0.97)).is_empty() else 0
+		if feet_in > 0 and feet == feet_in:
+			shot.feet_hid += 1
+	# WHO IS SPEAKING: [for how long, how much of it her face was in the picture and seen].
+	for w: Dictionary in here:
+		var a := w.top as StageActor
+		if a == null or a.acting == null or not a.acting.is_talking() or a.global_position.distance_to(lens) > 16.0:
+			continue
+		var r: Array = shot.says.get(w.name, [0, 0])
+		r[0] += 1
+		var f := _face(w)
+		if _in_picture(cam, f) and _hit(lens, lens.lerp(f, 1.0 - 0.22 / maxf(lens.distance_to(f), 0.3))).is_empty() and _pony_between(lens, f, w, here) == "":
+			r[1] += 1
+		shot.says[w.name] = r
 	# THE LENS: in something, or so near that it fills the corner.
 	var graze := ""
 	for d: Vector3 in [fwd, fwd + cam.global_basis.x * 0.6, fwd - cam.global_basis.x * 0.6, fwd + cam.global_basis.y * 0.4, fwd - cam.global_basis.y * 0.4]:
@@ -478,10 +504,30 @@ func _look(cam: Camera3D) -> void:
 			shot.lens_in += 1
 			shot.lens_by[w.name] = int(shot.lens_by.get(w.name, 0)) + 1
 	# THEIR HOOVES, and who stands in whom.
+	var names := {}
 	for i in here.size():
 		var w: Dictionary = here[i]
 		if not _in_picture(cam, _at(w, &"chest")) and not _in_picture(cam, _face(w)):
 			continue
+		for m: String in _missing(w, cam):
+			var k := "%s: %s" % [w.name, m]
+			if not (shot.parts as Dictionary).has(k):
+				print("STAGE_PART ", scene.scene, " shot ", shot.i, " ", k)
+			shot.parts[k] = int(shot.parts.get(k, 0)) + 1
+		# (All that is nearer the lens than a meter screen-doors away, shaders/dither.gdshaderinc: whichever of her that is.)
+		for part: Array in [[&"chest", 0.24], [&"rump", 0.24], [&"face", 0.2]]:
+			var at_: Vector3 = _face(w) if part[0] == &"face" else _at(w, part[0])
+			var deep := -(cam.global_transform.affine_inverse() * at_).z - float(part[1])
+			if deep > -0.3 and deep < 0.62 and _in_picture(cam, cam.global_position + (at_ - cam.global_position).normalized() * 2.0, -0.12):
+				var k := "%s's %s dissolves at the lens" % [w.name, part[0]]
+				shot.near[k] = int(shot.near.get(k, 0)) + 1
+		var a := w.top as StageActor
+		if not String(w.name).begins_with("~") and not (a != null and a.twin):
+			if names.has(w.name):
+				shot.twice[w.name] = int(shot.twice.get(w.name, 0)) + 1
+			names[w.name] = true
+			if w.name in _sent_away():
+				shot.sent[w.name] = int(shot.sent.get(w.name, 0)) + 1
 		var r := _rec(w)
 		r.seen += 1
 		var low := INF
@@ -512,6 +558,89 @@ func _look(cam: Camera3D) -> void:
 		if not thr.is_empty():
 			var k := "%s in %s" % [w.name, thr[1]]
 			shot.prop_through[k] = int(shot.prop_through.get(k, 0)) + 1
+
+
+# --- all of her ------------------------------------------------------------------------------------------------------
+
+## What each of her meshes is, by its name; "" for what may come and go (teeth, wings, a hat, lashes, the light in an eye).
+static func _part(mi: Node) -> String:
+	var n := String(mi.name).to_lower()
+	for skip: String in ["lash", "brow", "teeth", "tongue", "highlight", "wing", "horn", "cape", "hat", "outline"]:
+		if n.contains(skip):
+			return ""
+	for k: String in ["mane", "tail", "hooves", "ears", "heads"]:
+		if n.contains(k + "_") or n.contains("_" + k):
+			return k
+	if n.contains("hair"):
+		return "mane"
+	if n.contains("iris") or n.contains("eye"):
+		return "eyes"
+	return "body" if n.contains("bodies") or n.contains("base_body") else ""
+
+
+## Which of her is not drawn, and why.
+func _missing(w: Dictionary, cam: Camera3D) -> Array[String]:
+	var out_: Array[String] = []
+	var sk: Skeleton3D = w.sk
+	if not w.has("parts"):
+		w["parts"] = sk.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return _part(m) != "").map(func(m: Node) -> Array: return [m, _part(m)])
+		# (A mesh taken off her leaves no mesh to ask.)
+		w["had"] = {}
+		for e: Array in w.parts:
+			w.had[e[1]] = true
+		if not (w.parts as Array).is_empty() and not w.had.has("body"):
+			w["bare"] = true
+	if w.has("bare"):
+		out_.append("body: there is none")
+	for e: Array in w.parts:
+		var why := why_unseen(e[0], sk, cam)
+		if why != "":
+			out_.append("%s: %s" % [e[1], why])
+	return out_
+
+
+static func why_unseen(m: Variant, sk: Skeleton3D, cam: Camera3D) -> String:
+	if not is_instance_valid(m):
+		return "freed"
+	var g := m as MeshInstance3D
+	if not g.is_visible_in_tree():
+		return "not visible"
+	if cam != null and (g.layers & cam.cull_mask) == 0:
+		return "on no layer the lens sees"
+	if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return "only its shadow"
+	if g.transparency > 0.3:
+		return "see-through"
+	var fade: Variant = g.get_instance_shader_parameter(&"dither_fade")
+	if fade != null and float(fade) < 0.95:
+		return "dithered to %.2f" % float(fade)
+	if g.mesh == null or g.mesh.get_surface_count() == 0:
+		return "no mesh"
+	if cam != null and g.visibility_range_end > 0.0 and cam.global_position.distance_to(g.global_transform * g.get_aabb().get_center()) > g.visibility_range_end:
+		return "past its reach"
+	if absf(g.global_basis.determinant()) < absf(sk.global_basis.determinant()) * 0.05:
+		return "scaled to nothing"
+	if g.skin != null and not g.get_node_or_null(g.skeleton) is Skeleton3D:
+		return "off its bones"
+	for i in g.mesh.get_surface_count():
+		var mat := g.get_active_material(i)
+		if mat == null:
+			return "no material"
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and (mat as BaseMaterial3D).albedo_color.a < 0.5 and not String(mat.resource_name).contains("Transparent"):
+			return "a clear material"
+	return ""
+
+
+var _sent: Array = []
+var _sent_at := -1000
+
+
+func _sent_away() -> Array:
+	if _n - _sent_at > 200:
+		_sent_at = _n
+		var r := get_tree().current_scene
+		_sent = (r.call(&"_delivered_named_ids") as Array).map(func(i: Variant) -> String: return str(i)) if r != null and r.has_method(&"_delivered_named_ids") else []
+	return _sent
 
 
 func _spine(w: Dictionary) -> Array:
