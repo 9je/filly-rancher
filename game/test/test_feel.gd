@@ -101,3 +101,38 @@ func test_a_letter_hangs_over_the_grass_a_moment() -> void:
 			g._fall(DT, you)
 		assert_eq(g.caught, 1 if late < 0.3 else 0, "%s s late" % late)
 		assert_eq(g.misses, 0 if late < 0.3 else 1)
+
+
+## Twilight's sky with an aim that is set by hand.
+class Stars extends "res://char_games/twilight.gd":
+	var eyes_on := false
+	func _aimed(_p: Vector3, _deg: float) -> bool:
+		return eyes_on
+
+
+## A shooting star followed most of the way is not begun again from nothing.
+func test_a_star_half_followed_is_half_followed() -> void:
+	var g := Stars.new()
+	add_child_autofree(g)
+	var you := CharacterBody3D.new()
+	add_child_autofree(you)
+	g.player = you
+	g.pony = you
+	g.phase = &"play"
+	g.comet = Sprite3D.new()
+	g.add_child(g.comet)
+	for i in 7:
+		var s := Sprite3D.new()
+		g.add_child(s)
+		g.stars.append(s)
+	g.next = g.COMET
+	g.eyes_on = true
+	var passes := 0
+	while g.misses == 0 and passes < 2000:
+		passes += 1
+		g.eyes_on = g.followed < g.FOLLOW - 0.2
+		g._shooting(DT)
+	assert_eq(g.misses, 1, "not long enough on it")
+	assert_almost_eq(g.followed, (g.FOLLOW - 0.2) * 0.5, 0.03)
+	assert_gt(g._cross, g.CROSS, "and slower")
+	assert_lt(g.followed, g.FOLLOW, "still something to do")
