@@ -518,3 +518,12 @@ rainbowdash	wind_pink	Huh. Rain isn't usually pink.	Confused,Neutral
 rainbowdash	boom_coming	You're coming. Get on!	Smug,Happy
 rainbowdash	boom_hold	Hold on! I'm coming!	Shouting,Anxious,Fear
 rainbowdash	boom_best	Best! Day! Ever!	Shouting,Happy
+pinkiepie	swarm_tuba	I need a tuba!	Shouting,Anxious,Happy
+pinkiepie	pinkies_pool	I only looked in the pool!	Anxious,Fear,Annoyed
+pinkiepie	say_can_i_blink_now	Can I blink now?	Anxious,Neutral
+pinkiepie	pinkies_bye	Bye, me!	Happy
+pinkiepie	pinkies_pink	That is a really good pink.	Anxious,Neutral
+pinkiepie	pinkies_up	One of me is stuck on your roof!	Happy,Anxious
+pinkiepie	say_hey_that_s_my_accordion	Hey! That's my accordion!	Angry,Annoyed,Shouting
+pinkiepie	say_don_t_stop_they_ll_eat_the_band	Don't stop! They'll eat the band!	Shouting,Anxious
+pinkiepie	say_that_s_all_of_it_everypony_out	That's all of it! Everypony out!	Shouting,Happy
