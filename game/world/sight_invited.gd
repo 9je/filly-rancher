@@ -586,8 +586,10 @@ func _pull() -> void:
 			"setup": func() -> Dictionary:
 				turn(m, player.global_position)
 				var h := m.global_position + Vector3(0, 1.62, 0)
-				var d := (player.global_position - m.global_position) * Vector3(1, 0, 1)
-				return {"from": h + d.normalized() * 1.6 + Vector3(0, 0, 2.4), "to": h + d.normalized() * 1.4 + Vector3(0, 0, 2.1), "look": h},
+				var d := ((player.global_position - m.global_position) * Vector3(1, 0, 1)).normalized()
+				# (Her head is out in front of her: without this it was half a face at the picture's edge.)
+				h += d * 0.42
+				return {"from": h + d * 1.7 + Vector3(0, 0, 2.4), "to": h + d * 1.5 + Vector3(0, 0, 2.1), "look": h},
 			"call": func() -> void:
 				MayorIntroScript.wear(m, &"laugh")
 				later(0.9, func() -> void:
