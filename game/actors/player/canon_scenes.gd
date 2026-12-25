@@ -236,8 +236,8 @@ static func on_her_stage(ranch: Node, id: StringName) -> bool:
 ## worker as you walk up to her (PonyVisuals.order()), let go again if you walk on.
 const AHEAD := 9.0
 var _ahead_of: PonyData = null
-## (Not typed: she may be gone.)
-var _ahead_by: Variant = null
+var _ahead_dist := INF
+var _ahead_at := 0
 var _waited := 0
 
 
@@ -245,16 +245,21 @@ func _body_ahead(pony: Node3D, dist: float) -> void:
 	if busy or not pony.has_method("get_data") or StringName(pony.get_meta(&"canon_id", &"")) in [&"", SAD]:
 		return
 	var data := pony.call("get_data") as PonyData
+	var now := Engine.get_physics_frames()
 	if data == _ahead_of:
+		_ahead_dist = dist
+		_ahead_at = now
 		if dist > CanonSpots.TRIGGER_RADIUS + AHEAD + 4.0:
 			PonyVisuals.cancel_order(data)
 			_ahead_of = null
-	elif (_ahead_of == null or not is_instance_valid(_ahead_by)) and dist < CanonSpots.TRIGGER_RADIUS + AHEAD \
-			and DisplayServer.get_name() != "headless":
+	elif dist < CanonSpots.TRIGGER_RADIUS + AHEAD and DisplayServer.get_name() != "headless" \
+			and (_ahead_of == null or now - _ahead_at > 60 or dist < _ahead_dist - 1.0):
+		# (Two of them stand near each other in town: the nearer one's.)
 		if _ahead_of != null:
 			PonyVisuals.cancel_order(_ahead_of)
 		_ahead_of = data
-		_ahead_by = pony
+		_ahead_dist = dist
+		_ahead_at = now
 		PonyVisuals.order(data)
 
 
@@ -304,7 +309,8 @@ func tick(pony: Node3D, dist: float) -> void:
 		return
 	_full_said = false
 	# (Her other body is still being put together, if you ran: a moment, not longer.)
-	if _ahead_of != null and not PonyVisuals.ordered_ready(_ahead_of) and _waited < 90:
+	if StringName(pony.get_meta(&"canon_id", &"")) != SAD and pony.has_method("get_data") \
+			and not PonyVisuals.at_hand(pony.call("get_data") as PonyData) and _waited < 90:
 		_waited += 1
 		return
 	_waited = 0
