@@ -126,9 +126,9 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 		"home":
 			return _o(&"heist", &"barn", PlaceSign.Icon.HOUSE, "They are building a house")
 		"tonight":
-			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Tonight? Ask Spike in the barn")
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Get them out tonight. Ask Spike")
 		"last":
-			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "It is hungry. Ask Spike")
+			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Finish the machine tonight. Ask Spike")
 		"cover":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike is hiding something")
 		"board":

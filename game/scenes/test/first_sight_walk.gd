@@ -26,6 +26,7 @@ func _run() -> void:
 		elif a.begins_with("--who="):
 			who = a.substr(6)
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
 		await process_frame

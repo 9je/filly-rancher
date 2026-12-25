@@ -15,6 +15,7 @@ extends Node3D
 ## In the story: var heist_day (the day you walked out), flags heist_seen, heist_jar and heist_<job>;
 ## var turned_day (the day you pulled the sheet off, if you had sat down); flags cover_call_1 and _2.
 
+const BarkScript := preload("res://ui/bark.gd")
 const JarScript := preload("res://world/night_jar.gd")
 const GameProps := preload("res://world/game_props.gd")
 const RecitalScript := preload("res://world/recital.gd")
@@ -175,7 +176,7 @@ func finish(job: StringName) -> void:
 ## ONE JOB A DAY (owner's coordinator, 2026-12-24): done with one, the others wait for the morning, and so does
 ## the big night. Three jobs and a night are four days at the least.
 func rests() -> bool:
-	return _story() != null and int(_story().call("get_var", "heist_job_day", -1)) == day
+	return _flag("heist_end") or _story() != null and int(_story().call("get_var", "heist_job_day", -1)) == day
 
 
 ## (ranch.gd night_caller: the bed.) Is there anything to do tonight?
@@ -437,11 +438,17 @@ func _process(delta: float) -> void:
 			_meet()
 
 
+## From under the sheet. He means sending.
+const STILL: Array[String] = ["You can still stop, you know.", "It's not too late. For the others."]
+
+
 ## Two taps, and then nothing, because he heard you.
 func _shy_sounds(delta: float) -> void:
 	_knock -= delta
 	var far := player.global_position.distance_to(_b(STAND))
 	if far < NEAR + 1.0 and _cover_call() >= 0:
+		# (Whoever has sent ponies has to hear it once: that road is still open.)
+		BarkScript.pop(_call_spot, STILL[mini(_cover_call(), STILL.size() - 1)], 3.6, &"spike")
 		if _cover_call() >= CALLS.size():
 			_story().call("set_var", CALLED, day)
 		else:
@@ -583,7 +590,9 @@ func _meet(turned := false) -> void:
 				turn.call()
 				_after(0.7, func() -> void: cin.line("I drew it for when you'd stop." if turned else "You talk in your sleep.", &"spike"))},
 		# What he drew, from the heart on the roof down to the bottom.
-		{"call": func() -> void: _hide(spike, true), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
+		{"call": func() -> void:
+				_hide(spike, true)
+				_after(0.8, func() -> void: cin.line("First we get them out. Then we break it.", &"spike")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
 		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": w.call(1.55, 0.7, 2.1), "to": w.call(1.55, 1.95, 2.1), "look": w.call(1.55, 0.7, 0.0), "look_to": w.call(1.55, 1.95, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": v.call(-0.3, 0.95, 2.6), "to": v.call(-0.4, 0.95, 2.35), "look": v.call(-0.8, 0.8, 1.1), "time": 6.4, "fov": 38.0,

@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE LAST NIGHT (world/last_night.gd), played from the board to the doormat with the real keys.
 ## Run with --fixed-fps 60.   -- [--sent=trixie,maudpie] [--slow] (dawdles once in the run) [--out=<abs>]
-##   [--films] (else they are skipped)   LNP_DONE
+##   [--films] (else they are skipped)   [--fall] (from the house on: the_fall.gd)   LNP_DONE
 var bad := 0
 var ranch: Node
 var player: CharacterBody3D
@@ -54,6 +54,9 @@ func _run() -> void:
 	h.call("tick", 3, 8)
 	h.call("tick", 3, 8)
 	last = h.get("last")
+	if "--fall" in OS.get_cmdline_user_args():
+		await _dark_first()
+		return
 	_ok(str(h.call("wants")) == "last", "the board wants it: %s" % h.call("wants"))
 	ranch.call("_place_player", h.call("_b", h.get("STAND")), 0.0)
 	await physics_frame
@@ -121,9 +124,27 @@ func _run() -> void:
 			closest = minf(closest, float(last.get("maw")) - (player.global_position.z - works.global_position.z))
 	_stop()
 	print("LNP out in %.1f s, it came within %.1f m, caught %d" % [t, closest, last.get("caught")])
-	await _till(func() -> bool: return int(last.get("state")) == 4, 60.0, films)
+	await _till(func() -> bool: return int(last.get("state")) == 4 and not Cinematic.is_playing(), 200.0, films)
+	_after_it(story, works)
+	print("LNP_DONE bad=%d" % bad)
+	quit()
+
+
+## Straight to it.
+func _dark_first() -> void:
+	await last.call("_dark", true, 0.1)
+	last.call("comes_down")
+	await _till(func() -> bool: return int(last.get("state")) == 4 and not Cinematic.is_playing(), 200.0, "--films" in OS.get_cmdline_user_args())
+	for i in 90:
+		await physics_frame
+	_after_it(ranch.call("get_story"), null)
+	print("LNP_DONE bad=%d" % bad)
+	quit()
+
+
+func _after_it(story: Object, works: Node3D) -> void:
 	_ok(int(last.get("state")) == 4 and bool(story.call("has_flag", "heist_end")), "the end")
-	_ok(not bool(works.get("inside")), "out of the works")
+	_ok(works == null or not bool(works.get("inside")), "out of the works")
 	_ok(is_equal_approx(float(player.get("speed_mult")), 1.0) and bool(player.get("sprint_on")), "your own pace")
 	_ok(last.get("_bow") != null and (last.get("_bow") as Node3D).visible and (last.get("_mat") as Node3D).visible, "what stays")
 	var mat: Vector3 = (last.get("_mat") as Node3D).global_position
@@ -132,8 +153,14 @@ func _run() -> void:
 	h.call("tick", 0, 9)
 	_ok(bool(story.call("has_mail", &"luna_order")), "a letter")
 	_ok(str(h.call("wants")) in ["", "home"], "only houses to raise now: %s" % h.call("wants"))
-	print("LNP_DONE bad=%d" % bad)
-	quit()
+	var clock: Object = ranch.get("_world")
+	_ok(int(clock.call("phase")) == 0 or int(clock.call("phase")) == 1, "it is morning: %s" % clock.call("phase"))
+	var fall: Node3D = last.get("_fall")
+	var bits: Dictionary = fall.get("_bits")
+	_ok(bits.keys().filter(func(k: Variant) -> bool: return k is not String and (bits[k] as Node3D).visible).is_empty() and bits.has("front"), "only the front (%d pieces gone)" % (bits.size() - 1))
+	_ok((ranch.get_node(^"Buildings/Depot")).get_node_or_null(^"AcresSun") == null, "the sun is off its wall")
+	_ok(not Cinematic.is_playing() and player.visible and bool(player.get("input_enabled")) if player.get("input_enabled") != null else true, "you have your legs back")
+	print("LNP fall children %d" % fall.get_child_count())
 
 
 ## Would it be under there when press `i` comes down, set down now?

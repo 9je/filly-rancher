@@ -2916,6 +2916,9 @@ func mid_story() -> bool:
 			return true
 	if _our_town != null and bool(_our_town.get("busy")):
 		return true
+	# (Nor between the films of the end: the pump would have its own swallow in the middle of it.)
+	if _last_one != null and int(_last_one.get("state")) in [2, 3, 5, 6]:
+		return true
 	for k in kept_stories():
 		if int(k.get("state")) in [2, 3]:
 			return true
@@ -6065,7 +6068,8 @@ const AcresProps := preload("res://world/game_props.gd")
 
 
 func _hang_sun(b: Building) -> void:
-	if b.get_node_or_null(^"AcresSun") != null:
+	# (It fell off: world/the_fall.gd.)
+	if b.get_node_or_null(^"AcresSun") != null or _game_state != null and _game_state.story.has_flag("heist_end"):
 		return
 	var s := AcresProps.make(&"acres_sun")
 	s.name = "AcresSun"
