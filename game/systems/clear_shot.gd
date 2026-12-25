@@ -276,7 +276,7 @@ var _ponies_out: Array[Node3D] = []
 
 ## A pony of the herd, or a townspony, between the lens and them is out of this shot too.
 func _step_out(lines: Array, cams: Array, looks: Array) -> void:
-	for n: Node in tree.root.find_children("*", "CharacterBody3D", true, false):
+	for n: Node in PlacedScript.about(tree.root, "CharacterBody3D"):
 		var who := n as Node3D
 		if not who.is_visible_in_tree() or not who.has_method(&"get_animation_player") or who.is_in_group(&"player") or who.has_method(&"swallow_jump"):
 			continue

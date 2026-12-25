@@ -470,7 +470,7 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 	var hidden := []
 	# (Bodies, and the two kinds that are none, by their groups: every node there is was looked at for this.)
 	var tree := world.get_tree()
-	var about := world.find_children("*", "CharacterBody3D", true, false).filter(func(b: Node) -> bool: return not b.is_in_group(LOOSE))
+	var about := PlacedScript.about(world, "CharacterBody3D").filter(func(b: Node) -> bool: return not b.is_in_group(LOOSE))
 	if tree != null:
 		for kind: StringName in [LOOSE, &"attendant", &"guide_trail"]:
 			about.append_array(tree.get_nodes_in_group(kind).filter(func(b: Node) -> bool: return world.is_ancestor_of(b)))

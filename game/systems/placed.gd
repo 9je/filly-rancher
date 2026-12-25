@@ -23,6 +23,31 @@ static func drawn_in(root: Node, box: AABB) -> Array:
 	return out
 
 
+## The ranch's own that never has a pony, a sun or a screen in it: two thirds of all the nodes there are.
+const STILL: Array[StringName] = [&"Rnl", &"ValleyFrame", &"Strip", &"Terrain", &"NightLights"]
+
+
+## Every `type` below `root` (the tree's root, or the ranch), but not what stands in STILL: each look through everything is
+## 4 ms, and a film begins with four of them.
+static func about(root: Node, type: String) -> Array:
+	var out := []
+	for a in root.get_children():
+		if a.name in STILL:
+			continue
+		if a.is_class(type):
+			out.append(a)
+		if a.get_child_count() < 30:
+			out.append_array(a.find_children("*", type, true, false))
+			continue
+		for b in a.get_children():
+			if b.name in STILL:
+				continue
+			if b.is_class(type):
+				out.append(b)
+			out.append_array(b.find_children("*", type, true, false))
+	return out
+
+
 static func keep(mm: MultiMesh, xfs: Array) -> void:
 	if none:
 		mm.set_meta(KEY, xfs)

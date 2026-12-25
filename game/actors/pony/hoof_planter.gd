@@ -52,6 +52,9 @@ var _rest_y := PackedFloat32Array()
 var _pelvis := -1
 var _offsets := PackedFloat32Array()
 var _body_drop := 0.0
+## The ground under each hoof, and where that was.
+var _felt := PackedFloat32Array()
+var _felt_at := PackedVector2Array()
 var _bound_to: Skeleton3D
 
 
@@ -110,6 +113,9 @@ func _bind(sk: Skeleton3D) -> void:
 			_pelvis = sk.get_bone_parent(_pelvis)
 	_offsets.resize(_legs.size())
 	_offsets.fill(0.0)
+	_felt.resize(_legs.size())
+	_felt_at.resize(_legs.size())
+	_felt_at.fill(Vector2.INF)
 
 
 static func _is_ancestor(sk: Skeleton3D, ancestor: int, bone: int) -> bool:
@@ -143,7 +149,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	for i in _legs.size():
 		var at := sk.get_bone_global_pose(_legs[i][2]).origin
 		var hoof := xf * at
-		var want := offset_for(floor_y, float(g.call(hoof.x, hoof.z)), MAX_REACH) if on_terrain else 0.0
+		var want := 0.0
+		if on_terrain:
+			# (A hoof that has not moved is on the ground it was on: most of a town's ponies stand.)
+			var foot := Vector2(hoof.x, hoof.z)
+			if foot.distance_squared_to(_felt_at[i]) > 0.0001:
+				_felt_at[i] = foot
+				_felt[i] = float(g.call(hoof.x, hoof.z))
+			want = offset_for(floor_y, _felt[i], MAX_REACH)
 		if want != 0.0:
 			want *= 1.0 - IN_AIR * smoothstep(0.05, 0.28, at.y - _rest_y[i])
 		_offsets[i] = move_toward(_offsets[i], want, HOOF_RATE * delta) if delta > 0.0 else want
