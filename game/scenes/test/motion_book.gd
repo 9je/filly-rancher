@@ -82,6 +82,19 @@ func _run() -> void:
 		cam.near = (own[0] as Camera3D).near
 		cam.far = (own[0] as Camera3D).far
 		cam.fov = (own[0] as Camera3D).fov
+	if arg("gray") != "" or arg("gold") != "":
+		var story: Object = ranch.call("get_story")
+		story.call("set_var", "reveal_route", "steward")
+		story.call("set_flag", "first_sight")
+		story.call("set_var", "gray_sent", int(arg("gray", "9")))
+		var gray: Node = ranch.call("gray_valley")
+		gray.call("_find_plain")
+		gray.call("_show", gray.call("want"))
+		if arg("gold") != "":
+			var gold: Node = ranch.call("gold_ranch")
+			for id: String in ["mailbox", "farmhouse", "market", "barn", "depot", "fences", "statue", "sun"]:
+				gold.call("_gild", id, false)
+		print("STATE gray=%s gold=%s" % [gray.get("shown"), arg("gold")])
 	print("LENS near=%.3f far=%.0f fov=%.0f" % [cam.near, cam.far, cam.fov])
 	var vp := root.get_viewport()
 	print("LENS msaa=%d aa=%d scale=%.2f shadows=%d" % [vp.msaa_3d, vp.screen_space_aa, vp.scaling_3d_scale, vp.positional_shadow_atlas_size])
@@ -187,8 +200,8 @@ var _light_was := ""
 func _light(run: String, frame: int) -> void:
 	var said := "film=%s" % Cinematic.is_playing()
 	for l: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
-		if l.is_visible_in_tree():
-			said += " | %s shadow=%s reach=%.0f mode=%d dark=%.2f high=%.0f turned=%.0f energy=%.1f" % [l.name, l.shadow_enabled, l.directional_shadow_max_distance, l.directional_shadow_mode, l.shadow_opacity, -l.rotation_degrees.x, l.rotation_degrees.y, l.light_energy]
+		if l.is_visible_in_tree() and l.name == &"Sun":
+			said += " | %s shadow=%s reach=%.0f mode=%d dark=%.1f high=%.0f turned=%.0f energy=%.1f" % [l.name, l.shadow_enabled, l.directional_shadow_max_distance, l.directional_shadow_mode, l.shadow_opacity, snappedf(-l.rotation_degrees.x, 5.0), snappedf(l.rotation_degrees.y, 10.0), l.light_energy]
 	if said != _light_was:
 		print("LIGHT %s frame=%d %s" % [run, frame, said])
 		_light_was = said

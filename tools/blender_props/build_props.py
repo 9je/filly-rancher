@@ -1158,7 +1158,7 @@ def spectra_palace():
         parts.append(cyl("star", 0.55, 0.12, (x, front - 0.08, 3.0), "gold", verts=5, rot=(math.radians(90), 0, 0)))
         parts.append(cyl("star2", 0.55, 0.12, (x, front - 0.1, 3.0), "gold", verts=5,
                          rot=(math.radians(90), math.radians(36), 0)))
-    join(parts, "spectra_palace")
+    join(parts, "spectra_palace")  # (then tools/flat_faces.py on the file: its large flat faces are lit by their own way)
     export("spectra_palace")
 
 
