@@ -2728,6 +2728,19 @@ func improvements() -> Node3D:
 	return _improve
 
 
+## A STRAIGHTER ROAD (world/our_town.gd): the Mayor's road roller, through the middle of the town.
+const OurTownScript := preload("res://world/our_town.gd")
+var _our_town: Node3D = null
+
+
+func our_town() -> Node3D:
+	if _our_town == null and rnl_world != null and is_instance_valid(rnl_world) and player != null and _game_state != null:
+		_our_town = OurTownScript.new()
+		add_child(_our_town)
+		_our_town.call("setup", self, player)
+	return _our_town
+
+
 ## SOME OF THEM KNOW (world/runaway.gd): one of yours is out, by night, on the Steward's route.
 const RunawayScript := preload("res://world/runaway.gd")
 var _runaway: Node3D = null
@@ -2901,6 +2914,8 @@ func mid_story() -> bool:
 	for big: Array in [[_rainboom_day, 2], [_pinkie_day, 2], [_hurricane, 3]]:
 		if big[0] != null and int((big[0] as Node3D).get("state")) == big[1]:
 			return true
+	if _our_town != null and bool(_our_town.get("busy")):
+		return true
 	for k in kept_stories():
 		if int(k.get("state")) in [2, 3]:
 			return true
@@ -7478,6 +7493,8 @@ func interaction_candidates() -> Array[Dictionary]:
 		door = _gold.call("offer", player.global_position)
 	if door == "" and _improve != null and player != null:
 		door = _improve.call("offer", player.global_position)
+	if door == "" and _our_town != null and player != null:
+		door = _our_town.call("offer", player.global_position)
 	if door == "" and _pump != null and player != null:
 		door = _pump.call("offer", player.global_position)
 	if _last_one != null and player != null and String(_last_one.call("offer", player.global_position)) != "":
@@ -7740,6 +7757,7 @@ func perform_interaction(action: Dictionary) -> bool:
 				or _gold != null and bool(_gold.call("use")) \
 				or _odd != null and bool(_odd.call("use")) \
 				or _improve != null and bool(_improve.call("use")) \
+				or _our_town != null and bool(_our_town.call("use")) \
 				or _pump != null and bool(_pump.call("use"))
 		InteractionScript.Kind.PALACE:
 			return enter_palace()
@@ -12346,7 +12364,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"crystal_caves", &"tide_beach", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"heist_board", &"improvements", &"our_town"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 
@@ -14455,7 +14473,7 @@ func _guide_news_npc() -> Node3D:
 ## What the story wants looked at, whoever keeps it: a way into the factory, the Mayor's present, a gate
 ## that is open.
 func _story_lead() -> Node3D:
-	for n: Node3D in [_first_sight, _runaway, _ursa, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold, _improve]:
+	for n: Node3D in [_first_sight, _runaway, _ursa, _tumble_tag, _last_one, _sick_barn, _show, _sour, _dead, _twitchy, _open_house, _gold, _improve, _our_town]:
 		if n != null and n.call("lead") != null:
 			return n.call("lead")
 	if _gala != null:
@@ -14519,6 +14537,8 @@ func _story_lead_kind() -> String:
 		return "visitor"
 	if _improve != null and _improve.call("lead") == at:
 		return "easel"
+	if _our_town != null and _our_town.call("lead") == at:
+		return "card:The Mayor has a road roller"
 	return "runaway" if _runaway != null and _runaway.call("lead") == at else "present"
 
 

@@ -53,3 +53,9 @@ In order:
 8. One looks at a bird in the window. She swells into a round pink balloon with stub hooves, and is gone. A crazy toy face; "balloon animals"; the last two, giant wet eyes. Rarity and Fluttershy can not look.
 9. The one left over: in tears, then a huge grin; then flat on her back asleep.
 What we took: the straight-legged bounce, the tower, the herding over the green, the violet wall, the rows of wide eyes, the balloon with stub hooves. What is ours: the tent, the paint, the tags, what you do with twenty-three balloons, and the last wet patch.
+
+## 7 Three odd things and a road (galleries looked at 2026-12-24)
+- "The Cutie Map - Part 1": a village of two rows of one house along one straight road, everypony with the same wide grin in her door. We took the rows, the road and the grin; the fronts have nothing behind them. Ours: the roller, the suns, the bell. (`world/our_town.gd`)
+- "It's About Time": Pinkie's ball in a tree, "in case of ball emergency". (`odd_things.gd`, `ball`, by the west bank at 38, -14)
+- "The Return of Harmony - Part 1": pink cotton candy clouds and chocolate rain. This one was forgotten, and minds being eaten. (`cloud`, at 32, -82)
+- "The Cutie Pox": the bowling lane, white pins with a red band, Apple Bloom's ball. The tenth pin is the sun. (`pins`, at -14, 86)

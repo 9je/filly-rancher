@@ -297,6 +297,8 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
+	if ranch.has_method("our_town") and ranch.call("our_town") != null:
+		(ranch.call("our_town") as Node3D).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
 	# 1.1 s on a cold PC the moment he set his game up).
 	var pets: Array[Node3D] = [CrittersScript.chicken(), CrittersScript.bunny(), CrittersScript.bird(Color.SKY_BLUE),
