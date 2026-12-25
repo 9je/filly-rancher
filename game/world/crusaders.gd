@@ -194,10 +194,19 @@ func _at(id: StringName) -> Array:
 	var all := _spots(String(id))
 	if all.is_empty():
 		all = p.spots
-	for s: Array in all:
-		if _flat(Vector3(s[0].x, 0, s[0].y)) <= NEAR and _bare(s[0]):
+	var clear := all.filter(func(s: Array) -> bool:
+		return _flat(Vector3(s[0].x, 0, s[0].y)) <= NEAR and _bare(s[0]))
+	# (Rather where nopony lives: some of the valley's have their place on the same open ground.)
+	for s: Array in clear:
+		if not _lived_in(s[0]):
 			return s
-	return []
+	return clear[0] if not clear.is_empty() else []
+
+
+func _lived_in(at: Vector2) -> bool:
+	return get_tree().get_nodes_in_group(&"pony_body").any(func(n: Node) -> bool:
+		var p := n as Node3D
+		return p != null and p.is_visible_in_tree() and Vector2(p.global_position.x, p.global_position.z).distance_to(at) < 6.5)
 
 
 ## Nothing solid of anypony's stands there (what a story leaves lying about is on no map).
