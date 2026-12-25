@@ -1319,7 +1319,7 @@ class Mind extends Job:
 			card = put(&"cmc_card", 0, -2.0, 0, 0.76)
 			return false
 		if rugs.size() < 4:
-			var r := put(&"cmc_rug", RUG_X[rugs.size()], RUG_Z)
+			var r := put(&"cmc_rug", RUG_X[rugs.size()], RUG_Z, 0.0, 0.04)
 			_only(r, rugs.size())
 			rugs.append(r)
 			return false
