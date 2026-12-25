@@ -149,4 +149,9 @@ func _say_hi(ranch: Node, player: CharacterBody3D) -> void:
 		Input.action_press(&"interact")
 		await _wait(0.15)
 		Input.action_release(&"interact")
-		await _wait(4.0)
+		await _wait(1.5)
+		for b in get_nodes_in_group(&"penned"):
+			var to := player.global_position - (b as Node3D).global_position
+			var v := ((b as Node).get_node(^"Visuals") as Node3D).global_basis.z * -1.0
+			print("ODD hi %s turned %.0f degrees off you, moves %.1f" % [(b as Node).name, rad_to_deg(Vector2(v.x, v.z).angle_to(Vector2(to.x, to.z))), (b as CharacterBody3D).velocity.length()])
+		await _wait(2.5)

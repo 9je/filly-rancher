@@ -738,7 +738,11 @@ func say_hi(at: Vector3) -> bool:
 	if inst == null:
 		return false
 	var body := body_for(inst.uid)
+	if body == null:
+		return false
 	_hop(body, 0.0)
+	if body.has_method("heed"):
+		body.call("heed", at, 3.4)
 	var d: PonyData = inst.data()
 	if d == null or not HomeTalkScript.answer(body, d.id):
 		if body.has_method("show_face"):
