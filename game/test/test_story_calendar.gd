@@ -16,7 +16,7 @@ func test_one_a_day_in_order_and_places_never_two_mornings_running() -> void:
 	var st := Story.new()
 	var got: Array[StringName] = []
 	var last_place := -9
-	for day in 20:
+	for day in 22:
 		var id: StringName = Cal.new_day(st, day, yes, no)
 		assert_eq(Cal.new_day(st, day, yes, no), &"", "once a day")
 		if id == &"":
@@ -36,9 +36,9 @@ func test_no_new_one_while_three_lie_about() -> void:
 	var st := Story.new()
 	for day in 12:
 		Cal.new_day(st, day, yes, no)
-	assert_eq(Cal.unfinished(st, no), [&"strays", &"vanishing_cabinet", &"recital"] as Array[StringName], "the oldest first")
-	_finish(st, &"recital")
-	assert_eq(Cal.new_day(st, 12, yes, no), &"tide_beach")
+	assert_eq(Cal.unfinished(st, no), [&"strays", &"vanishing_cabinet", &"want_it"] as Array[StringName], "the oldest first")
+	_finish(st, &"want_it")
+	assert_eq(Cal.new_day(st, 12, yes, no), &"recital")
 	assert_eq(Cal.new_day(st, 13, yes, no), &"")
 
 
@@ -55,13 +55,13 @@ func test_what_has_begun_stays_and_what_can_not_be_finished_holds_nothing_up() -
 func _after_cabinet(st: Story) -> void:
 	var gone := func(id: StringName) -> bool: return id == &"vanishing_cabinet"
 	st.set_flag("stray_down")
-	assert_eq(Cal.new_day(st, 5, yes, gone), &"recital", "Trixie went up: hers is no morning")
+	assert_eq(Cal.new_day(st, 5, yes, gone), &"want_it", "Trixie went up: hers is no morning")
 	assert_false(Cal.unfinished(st, gone).has(&"vanishing_cabinet"))
 
 
 func test_somepony_you_have_not_met_does_not_take_the_morning() -> void:
 	var st := Story.new()
-	assert_eq(Cal.new_day(st, 3, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
+	assert_eq(Cal.new_day(st, 4, func(id: StringName) -> bool: return id == &"recital", no), &"recital")
 
 
 func test_met_at_noon_begins_that_day_and_still_only_one() -> void:

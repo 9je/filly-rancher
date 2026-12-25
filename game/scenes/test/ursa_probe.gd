@@ -88,9 +88,9 @@ func _run() -> void:
 	story = ranch.call("get_story")
 	world = ranch.get("_world")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro", "cab_broken", "late_cart_seen", "tumble_joined",
-			"stray_down", "rec_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", (load("res://world/first_sight.gd") as Script).get("DONE")]:
+			"stray_down", "rec_done", "lz_done", "saw_done", "beach_done", "mail_done", "wood_found", "burp_done", "apple_done", "caves_found", (load("res://world/first_sight.gd") as Script).get("DONE")]:
 		story.call("set_flag", f)
-	story.call("set_var", "cal_rainbow_run", 9)
+	story.call("set_var", "cal_rainbow_run", 11)
 	story.call("set_var", "show_n", 3)
 	((ranch.get("_game_state") as Object).get("ledger") as Object).call("shut", 40)
 	n = ranch.call("ursa_night")
@@ -102,11 +102,11 @@ func _run() -> void:
 		for id: StringName in [&"trixie", &"twilight"]:
 			_send(id)
 		_ok(bool(n.call("_sent", &"trixie")), "Trixie and Twilight are gone")
-	await _clock(10, 500.0)
-	_ok(int(n.get("state")) == 0 and not bool(n.call("calls_tonight", 10)), "nothing the day before")
-	await _clock(11, 500.0)
-	_ok((load("res://systems/story_calendar.gd") as Script).call("is_open", story, &"ursa_night"), "her morning is Day 12")
-	_ok(bool(n.call("calls_tonight", 11)), "she calls tonight")
+	await _clock(12, 500.0)
+	_ok(int(n.get("state")) == 0 and not bool(n.call("calls_tonight", 12)), "nothing the day before")
+	await _clock(13, 500.0)
+	_ok((load("res://systems/story_calendar.gd") as Script).call("is_open", story, &"ursa_night"), "her morning is Day 14")
+	_ok(bool(n.call("calls_tonight", 13)), "she calls tonight")
 	_ok(StringName(ranch.call("night_caller")) == &"ursa_night", "the bed knows: %s" % ranch.call("night_caller"))
 	if part in ["all", "boast"]:
 		await _boast(sent)
@@ -116,7 +116,7 @@ func _run() -> void:
 			_ok(not bool(n.get("skipped")), "nopony skipped it")
 	else:
 		story.call("set_flag", "ursa_done")
-		story.call("set_var", "ursa_day", 11)
+		story.call("set_var", "ursa_day", 13)
 	if part in ["all", "morning"]:
 		await _morning()
 	if part in ["all", "ridge"]:
@@ -135,7 +135,7 @@ func _send(id: StringName) -> void:
 func _boast(sent: bool) -> void:
 	# (Out of her reach: _clock skips any film that is on, and hers would be over before we looked.)
 	_stand(-30.0, -26.0)
-	await _clock(11, 690.0)
+	await _clock(13, 690.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 1, 12.0), "the poster is up at dusk")
 	_ok(n.call("lead") != null and ranch.call("_story_lead") == n.call("lead"), "the way leads there: %s" % ranch.call("_story_lead_kind"))
 	_stand(-58.0, -25.0)
@@ -149,7 +149,7 @@ func _boast(sent: bool) -> void:
 
 func _night(skip: float) -> void:
 	_stand(30.0, -10.0)
-	await _clock(11, 795.0)
+	await _clock(13, 795.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 2, 12.0), "the ground thuds")
 	var t0 := Time.get_ticks_usec()
 	var worst := 0
@@ -206,7 +206,7 @@ func _night(skip: float) -> void:
 
 func _morning() -> void:
 	_stand(-40.0, -20.0)
-	await _clock(12, 200.0)
+	await _clock(14, 200.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 4, 12.0), "the Mayor is there in the morning")
 	_ok(ranch.call("_story_lead") == n.call("lead"), "the way leads there: %s" % ranch.call("_story_lead_kind"))
 	_ok(n.get("_town").find_children("*", "Node3D", false, false).size() >= 5, "the print, the tag, the tank")
@@ -220,7 +220,7 @@ func _morning() -> void:
 
 func _ridge() -> void:
 	_stand(-66.0, -14.0)
-	await _clock(int(story.call("get_var", "ursa_day", 11)) + 3, 800.0)
+	await _clock(int(story.call("get_var", "ursa_day", 13)) + 3, 800.0)
 	_ok(await _till(func() -> bool: return int(n.get("state")) == 5, 15.0), "three nights on, the two of them on the hills")
 	await _wait(12.0)
 	var m: Variant = n.get("_mother")

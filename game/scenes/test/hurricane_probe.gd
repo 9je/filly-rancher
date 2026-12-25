@@ -115,8 +115,8 @@ func _run() -> void:
 	ranch.call("_apply_permits")
 	print("WIND the Lake is open: ", ranch.call("is_region_open", &"lake"))
 	# (Its turn is given here; whose turn it is has its own test.)
-	story.call("set_var", "cal_hurricane", 15)
-	(ranch.get("_world") as Object).call("set_elapsed", 15 * 1200.0 + 300.0)
+	story.call("set_var", "cal_hurricane", 17)
+	(ranch.get("_world") as Object).call("set_elapsed", 17 * 1200.0 + 300.0)
 	await wait(1.0)
 	put((s.call("here") as Vector3) + Vector3(-6, 0, -11))
 	var t := 0.0

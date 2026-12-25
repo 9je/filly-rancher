@@ -14,19 +14,21 @@ The owner, 2026-12-24: "more show references throughout the games that are clear
 
 | # | Moment | Episode | What you do | Our turn | When |
 |---|---|---|---|---|---|
-| 1 | **The Ursa Minor** | Boast Busters (S1) | Trixie boasted, Snips and Snails fetched it. A bear made of stars, as tall as the houses, walks into town at night. Lead it through the streets, dodge the paws, roll the water tower full of milk under it, rock it to sleep | It is a baby. At the depot scale the Mayor is already reading the needle | Night of Day 12 |
-| 2 | **Swarm of the Century** | S1 | One cute parasprite, then two, then the whole town. Pinkie runs about for a tuba, nopony listens. Fetch the instruments, then march the one-mare band through town in time while thousands bounce along behind | Where she leads them. The back gate is open, somepony left the bunting up | Day 14 |
+| 1 | **The Ursa Minor** | Boast Busters (S1) | Trixie boasted, Snips and Snails fetched it. A bear made of stars, as tall as the houses, walks into town at night. Lead it through the streets, dodge the paws, roll the water tower full of milk under it, rock it to sleep | It is a baby. At the depot scale the Mayor is already reading the needle | Night of Day 14 |
+| 2 | **Swarm of the Century** | S1 | One cute parasprite, then two, then the whole town. Pinkie runs about for a tuba, nopony listens. Fetch the instruments, then march the one-mare band through town in time while thousands bounce along behind | Where she leads them. The back gate is open, somepony left the bunting up | Day 16 |
 | 3 | **Hurricane Fluttershy** | S2 | The water for Cloudsdale: fly the tornado, wing to wing, keep the wind power up, and it all hangs on Fluttershy | What color the water is | After Cloudsdale |
 | 4 | **"You're going to LOVE ME!"** | The Best Night Ever (S1) | The gala falls apart: the garden stampede, the statue dominoes, catch the pillars, out of the doors | Who is still smiling at the end | Third gala evening |
-| 5 | **Sonic Rainboom** | S1 | Rarity's wings melt over the city. Dive with Dash: hold the line through the cone of air till it breaks | The ring of color goes out over the valley, and for a minute nothing is gray. Then it all runs over the grass to the pump | Day 17, Dash, behind your house |
-| 6 | **Too Many Pinkie Pies** | S3 | A valley full of Pinkies. Catch them, then the test: everypony watches paint dry | Whose paint it is, and where twenty-three extras go | Day 18, on the green by your house |
-| 7 | **The Super Speedy Cider Squeezy 6000** | S2 | Flim and Flam against the Apple family's press. Buck, catch, carry; then their machine comes for your side; then it will not stop, and you feed it barrels | The sun on the back of it. And do you water yours down | Day 19, the field by Sunny Acres |
+| 5 | **Sonic Rainboom** | S1 | Rarity's wings melt over the city. Dive with Dash: hold the line through the cone of air till it breaks | The ring of color goes out over the valley, and for a minute nothing is gray. Then it all runs over the grass to the pump | Day 19, Dash, behind your house |
+| 6 | **Too Many Pinkie Pies** | S3 | A valley full of Pinkies. Catch them, then the test: everypony watches paint dry | Whose paint it is, and where twenty-three extras go | Day 20, on the green by your house |
+| 7 | **The Super Speedy Cider Squeezy 6000** | S2 | Flim and Flam against the Apple family's press. Buck, catch, carry; then their machine comes for your side; then it will not stop, and you feed it barrels | The sun on the back of it. And do you water yours down | Day 21, the field by Sunny Acres |
+| 8 | **"Want it, need it"** | Lesson Zero (S2) | Twilight's spell on Smarty Pants. The doll is on your back and all the town leaps for it; whoever misses is in the fight, and the fight rolls after you and eats carts. Lead it through her ring, three times: the first makes it bigger, the second makes it hop | Five notes from the front of the house, and every head turns. She did not cast that one | Day 4, the field behind Sunny Acres |
+| 9 | **The see-saw** (a small one) | Applebuck Season (S1) | Applejack jumps, half asleep; you shove the see-saw under her; Dash goes up | What looks out of the sun when its eye is knocked in | Day 7, before Sunny Acres' door |
 
-Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, the smarty pants doll nopony can stop wanting, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the buffalo and the pie line in Appleloosa.
+Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's plow, "I just don't know what went wrong", Discord's chocolate rain, Gummy, the buffalo and the pie line in Appleloosa.
 
 ## State
 - 1 Ursa, 2 Swarm, 5 Rainboom, 3 Hurricane: built, filmed and laid beside the pictures on the wiki (2026-12-24); no voices yet. The bears are also in Twilight's star game.
-- 4, the gala comes down (world/gala_crash.gd), 6 Too Many Pinkies (world/pinkie_day.gd) and 7 the cider race (world/cider_race.gd): built and filmed, no voices yet. The wiki first, always: the page and the gallery of the episode, before a line is written.
+- 4, the gala comes down (world/gala_crash.gd), 6 Too Many Pinkies (world/pinkie_day.gd) and 7 the cider race (world/cider_race.gd): built and filmed, no voices yet. 8 Want it, need it (world/want_it.gd, want_play.gd) and 9 the see-saw (world/see_saw.gd): built and filmed 2026-12-25, no voices yet. The wiki first, always: the page and the gallery of the episode, before a line is written.
 
 ## 4 "You're going to LOVE ME!": what the show's pictures are (mlp.fandom.com/wiki/The_Best_Night_Ever/Gallery, looked at 2026-12-24)
 The room: pale violet and white checkered floor, red carpet down the middle from tall orange-gold doors with swirls, white fluted columns, stained glass in blue, teal, orange and pink, a black and gold checkered drum in the middle with a slender cream alicorn statue on it (long curved neck, gold eye, one wing up). A round white stage: grand piano, Octavia's cello, sousaphone, gold harp.
@@ -59,3 +61,17 @@ What we took: the straight-legged bounce, the tower, the herding over the green,
 - "It's About Time": Pinkie's ball in a tree, "in case of ball emergency". (`odd_things.gd`, `ball`, by the west bank at 38, -14)
 - "The Return of Harmony - Part 1": pink cotton candy clouds and chocolate rain. This one was forgotten, and minds being eaten. (`cloud`, at 8, 57)
 - "The Cutie Pox": the bowling lane, white pins with a red band, Apple Bloom's ball. The tenth pin is the sun. (`pins`, at -14, 86)
+
+## 8 "Want it, need it": what the show's pictures are (mlp.fandom.com/wiki/Lesson_Zero/Gallery, looked at 2026-12-25)
+1. Twilight comes apart by the hour: spikes and corkscrews out of her mane, pupils like pins, a very wide grin that shakes. She comes up out of a bush with a bird's nest on her head and the orange bird still in it.
+2. Three fillies on a pale green meadow with a pink, yellow and blue beach ball. "Hi, girls!"
+3. Smarty Pants in a pink glow: gray, dark yarn mane, button eyes, blue drawers with white dots. Nopony wants her. Hearts out of the horn on a pink field; then their eyes are white with a pink heart in each.
+4. The fight: a lumpy tan-gray cloud of dust, heads, tails and hooves out of it. The town comes leaping over the hill. A heap of all of them. The Mayor makes off with the doll.
+5. The princess ends it. A row of ponies who do not look at each other; somepony steps round the doll. Big Mac comes back for it.
+What we took: the bush, the nest, the ball, the glow, the hearts, the eyes, the cloud, the heap, the row. Ours: the cloud rolls and grows, the ring, the five notes, the doll that comes to your door. There is no model of Big Mac, so nopony stands in for him; he is on the list (MODEL_SOURCES.md).
+The film beside them (`playtest/2026-12-24/stage/want_it.jpg`): the nest and bird, the pin eyes, the hearts, the cloud with legs out of it, the heap and the row all read. Not the same: our mane spikes stand still, the doll's face is flatter, and the town comes round the barn, not over a hill.
+
+## 9 The see-saw: what the show's pictures are (mlp.fandom.com/wiki/Applebuck_Season/Gallery, looked at 2026-12-25)
+A tall brown lattice tower with a platform; a plank on a round stump; the plan in dashed lines; a red X on the plate, seen from above. Applejack at the top with her eyes half shut; flat on the ground beside it, again and again; Dash steps on her end and waits. Then it works, and Dash is a rainbow line across the sky, and "You're welcome!" She comes down on Twilight's balcony.
+What we took: the tower, the stump, the X, the misses, the line in the sky. Ours: where she comes down.
+The film beside them (`playtest/2026-12-24/stage/see_saw.jpg`): the tower, the plank on the stump, the X, the sleepy eyes and the rainbow line are there. Not the same: Applejack goes flat in a puff of dust, so the pancake is only seen for a moment, and there is no dashed plan.
