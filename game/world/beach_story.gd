@@ -165,9 +165,35 @@ func may_build() -> bool:
 	return is_open() or _day >= FROM_DAY
 
 
-## Where one of the two visits after wants you: the toll box, or null.
+## Where one of the two visits after wants you: the toll box; once you have been to it, on into the hill behind it
+## (human_days.gd, 2026-12-25: she stood at the box, and nothing there was to be done). Or null.
+var _past_the_box := false
+var _way_in: Node3D
+
+
 func lead() -> Node3D:
-	return box if after != null and bool(after.call("calls")) else null
+	if after == null or not bool(after.call("calls")):
+		_past_the_box = false
+		return null
+	var p := player.global_position
+	if not _past_the_box and Vector2(p.x - box.global_position.x, p.z - box.global_position.z).length() > 7.0:
+		return box
+	_past_the_box = true
+	if _way_in == null:
+		_way_in = Node3D.new()
+		add_child(_way_in)
+	_way_in.global_position = way_in(p, beach.get("MOUTH"), beach.get("TUNNEL"))
+	return _way_in
+
+
+## The next bend of the tunnel ahead of you, from its mouth on.
+static func way_in(p: Vector3, mouth: Vector3, tunnel: Array) -> Vector3:
+	var at := mouth
+	for t: Vector2 in tunnel:
+		at = mouth + Vector3(t.y, 0.0, -t.x)
+		if at.x > p.x + 2.6:
+			break
+	return at
 
 
 func tune() -> StringName:
