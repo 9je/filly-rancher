@@ -1645,10 +1645,21 @@ static func _keep_on_root(root: Window, more: Array) -> void:
 
 ## A SOFT FAIL: counted, a small "aw", the round put back at once. Never a fail screen.
 func fail() -> void:
+	if wandered_off():
+		# (Her round is put back, and nobody is told off: 2026-12-24, eleven misses for ten seconds behind a tree.)
+		reset_round()
+		return
 	misses += 1
 	sound(&"ui_back")
 	show_mood(manner(&"bad"), 1.8)
 	reset_round()
+
+
+## Gone right out of her ground (and of her sight), half way through: nothing that happens there is your doing.
+func wandered_off() -> bool:
+	if phase != &"play" or riding or _arena_c == Vector3.INF or not is_instance_valid(player) or not is_instance_valid(pony):
+		return false
+	return flat(player.global_position, _arena_c) > _look_r + 7.0 and flat(player.global_position, pony.global_position) > 9.0
 
 
 ## Kept for older code: a miss is a fail.

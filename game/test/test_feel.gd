@@ -59,3 +59,24 @@ func test_the_open_places_do_not_crowd_each_other() -> void:
 	for a: Vector2 in Ground.FIELDS:
 		for b: Vector2 in Ground.FIELDS:
 			assert_true(a == b or a.distance_to(b) > 6.0, "%s and %s" % [a, b])
+
+
+func test_what_happens_while_you_are_away_is_not_your_doing() -> void:
+	var g := _game()
+	var her := Node3D.new()
+	add_child_autofree(her)
+	g.pony = her
+	g.phase = &"play"
+	g._arena_c = Vector3.ZERO
+	g._look_r = 6.0
+	g.player.global_position = Vector3(5, 0, 0)
+	assert_false(g.wandered_off(), "in it")
+	g.player.global_position = Vector3(20, 0, 0)
+	assert_true(g.wandered_off(), "far off")
+	her.global_position = Vector3(18, 0, 0)
+	assert_false(g.wandered_off(), "beside her, wherever that is")
+	g.fail()
+	assert_eq(g.misses, 1)
+	her.global_position = Vector3.ZERO
+	g.fail()
+	assert_eq(g.misses, 1, "not told off for it")
