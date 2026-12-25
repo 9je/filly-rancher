@@ -38,6 +38,8 @@ func _run() -> void:
 	h.set("_phase", 3)
 	_ok(str(h.call("offer", stand)) != "go tonight", "two jobs are not enough")
 	h.call("finish", &"cello")
+	# (The evening after: the day of a job is that job's, heist_board.gd rests.)
+	story.call("set_var", "heist_job_day", 7)
 	_ok(str(h.call("offer", stand)) == "go tonight", "three are")
 	_ok(bool(h.call("calling")), "the trail calls")
 	h.call("use")

@@ -65,7 +65,31 @@ func _ready() -> void:
 	add_child(t)
 
 
+## FILLY_STAGE_SKIP=early|middle|last: every scene is skipped there, to see what breaks (tools/stage_watch.py skip).
+var _skip_at := OS.get_environment("FILLY_STAGE_SKIP")
+var _skip_in := -1.0
+
+
+func _skip_plan(i: int, s: Dictionary, of: int) -> void:
+	var half := minf(float(s.get("time", 2.0)) * 0.5, 1.2 if (s.get("until", Callable()) as Callable).is_valid() else 9.0)
+	if _skip_at == "early" and i == 0:
+		_skip_in = minf(half, 0.3)
+	elif _skip_at == "middle" and i == of / 2 or _skip_at == "last" and i == of - 1:
+		_skip_in = half
+
+
+func _process(delta: float) -> void:
+	if _skip_in < 0.0:
+		return
+	_skip_in -= delta
+	if _skip_in < 0.0:
+		print("STAGE_SKIP %s %s" % [_skip_at, scene.get("scene", "")])
+		get_parent().call(&"skip")
+
+
 func wants_whole() -> bool:
+	if _skip_at != "":
+		return false
 	var names := OS.get_environment("FILLY_STAGE_WHOLE")
 	if names == "":
 		return true
@@ -85,7 +109,8 @@ func scene_starts(by: String) -> void:
 	shot = {}
 
 
-func shot_starts(i: int, s: Dictionary) -> void:
+func shot_starts(i: int, s: Dictionary, of := 1) -> void:
+	_skip_plan(i, s, of)
 	_shut_shot()
 	shot = {"i": i, "time": s.get("time", 2.0), "ends_itself": (s.get("until", Callable()) as Callable).is_valid(), "n": 0, "who": {}, "no_face": 0, "face_hid": 0, "chest_hid": 0,
 		"by": {}, "lens_in": 0, "lens_graze": 0, "lens_by": {}, "under": 0, "empty": 0, "subject": {}, "overlap": {}, "prop_through": {},
@@ -98,6 +123,7 @@ func shot_starts(i: int, s: Dictionary) -> void:
 
 
 func scene_ends(skipped: bool) -> void:
+	_skip_in = -1.0
 	_shut_shot()
 	scene["skipped"] = skipped
 	# Once the bars are off and the game is back.
@@ -483,6 +509,14 @@ func _look(cam: Camera3D) -> void:
 		if _in_picture(cam, f) and _hit(lens, lens.lerp(f, 1.0 - 0.22 / maxf(lens.distance_to(f), 0.3))).is_empty() and _pony_between(lens, f, w, here) == "":
 			r[1] += 1
 		shot.says[w.name] = r
+	# WHAT IS WRITTEN OVER A HEAD, and runs out of the picture.
+	for n: Node in get_tree().get_nodes_in_group(&"barks"):
+		var l := n as Label3D
+		if l == null or not l.is_visible_in_tree() or l.global_position.distance_to(lens) > 14.0 or shot.ends_itself:
+			continue
+		if not _in_picture(cam, l.global_position + Vector3(0, 0.1, 0), 0.04):
+			var k := l.text.left(24)
+			(shot.get_or_add("cut_off", {}) as Dictionary)[k] = int((shot.cut_off as Dictionary).get(k, 0)) + 1
 	# THE LENS: in something, or so near that it fills the corner.
 	var graze := ""
 	for d: Vector3 in [fwd, fwd + cam.global_basis.x * 0.6, fwd - cam.global_basis.x * 0.6, fwd + cam.global_basis.y * 0.4, fwd - cam.global_basis.y * 0.4]:

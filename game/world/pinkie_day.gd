@@ -492,9 +492,10 @@ func _going_in() -> Array:
 	var c := paint_of()
 	var shots: Array = [
 		# From behind them all: two dozen pink heads, and a wall.
-		{"from": r + Vector3(0.7, 3.35, 3.75), "to": r + Vector3(0.3, 3.0, 3.1), "look": r + Vector3(0, 1.6, -4.4), "time": 3.4, "fov": 60.0, "sets": false, "as_framed": true, "with_you": true, "dof_amount": 0.0,
+		{"from": r + Vector3(0.6, 3.6, 3.95), "to": r + Vector3(0.35, 3.45, 3.6), "look": r + Vector3(0, 1.6, -4.4), "time": 3.4, "fov": 60.0, "sets": false, "as_framed": true, "with_you": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				play.quit_part()
+				Cinematic.shared(get_tree()).line("")
 				player.visible = false
 				play.paint.set_shader_parameter(&"paint", Color(str(c[0])))
 				play.paint.set_shader_parameter(&"wet", 1.0)
@@ -864,7 +865,7 @@ func _sell() -> void:
 					Cinematic.shared(get_tree()).line("FUN?", HER, 1.1)
 					play.hall("fun", -8.0))},
 		# The back of the house. Nothing happens. Twenty-three times.
-		{"from": Vector3(-79.4, c.y + 2.2, 7.6), "to": Vector3(-80.6, c.y + 2.6, 6.6), "look": Vector3(-88.0, c.y + 5.6, -1.0), "time": 6.0, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
+		{"from": Vector3(-80.2, c.y + 2.4, 7.0), "to": Vector3(-80.6, c.y + 2.6, 6.6), "look": Vector3(-88.0, c.y + 5.6, -1.0), "time": 6.0, "fov": 48.0, "sets": false, "as_framed": true, "dof_amount": 0.0,
 			"call": func() -> void:
 				Cinematic.shared(get_tree()).line("")
 				play.crowd.begin()

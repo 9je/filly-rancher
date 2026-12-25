@@ -192,3 +192,63 @@ func test_the_display_a_card_gives_back_in_the_middle_waits_for_the_end() -> voi
 	hud.visible = false
 	hud.visible = true
 	assert_true(hud.visible, "and nobody minds it any more")
+
+
+## A bark in a film is a caption in the bar: over her head it is out of a close picture (ui/bark.gd).
+func test_a_bark_in_a_film_is_a_caption() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var bark := load("res://ui/bark.gd") as GDScript
+	var near := Node3D.new()
+	world.add_child(near)
+	var far := Node3D.new()
+	world.add_child(far)
+	far.position = Vector3(0, 0, -14)
+	var got := {}
+	await c.play([
+		{"from": Vector3(0, 1.4, 2.5), "look": Vector3(0, 1.4, 0), "time": 0.5, "call": func() -> void:
+			got["near"] = bark.call("pop", near, "It's so FLAT!", 0.1)
+			got["said"] = (c.get("_caption") as Label).text
+			got["near_seen"] = (got.near as Label3D).visible
+			got["far_seen"] = (bark.call("pop", far, "Welcome.", 0.1) as Label3D).visible},
+		{"from": Vector3(0, 1.4, 2.5), "look": Vector3(0, 1.4, 0), "time": 0.5, "until": func() -> bool: return got.has("played"), "call": func() -> void:
+			got["played"] = (bark.call("pop", near, "Ooh, for us?", 0.1) as Label3D).visible}], {"host": world})
+	assert_eq(got.said, "It's so FLAT!", "in the bar")
+	assert_false(got.near_seen, "and not over her head as well")
+	assert_true(got.far_seen, "a call from down the road is over whoever calls")
+	assert_true(got.played, "and so is what is said while you play")
+
+
+## Skipped, a scene's own tweens are still running when whoever staged it strikes the set: not one of them steps after that.
+func test_no_tween_of_the_set_steps_once_it_is_struck() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var set_piece := Node3D.new()
+	world.add_child(set_piece)
+	var struck := [false]
+	var late := [0]
+	set_piece.create_tween().tween_method(func(_k: float) -> void: late[0] += 1 if struck[0] else 0, 0.0, 1.0, 30.0)
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: c.skip())
+	await c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 20.0}], {"host": world})
+	struck[0] = true
+	set_piece.queue_free()
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(late[0], 0, "nothing moves on a set that is gone")
+	assert_false(is_instance_valid(set_piece))
+
+
+## What a film had still to do goes with it when it is skipped, and stays when it is seen to its end.
+func test_a_skipped_film_takes_its_cues_with_it() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var story := Node.new()
+	world.add_child(story)
+	for skipped: bool in [true, false]:
+		var said := [0]
+		if skipped:
+			get_tree().create_timer(0.2).timeout.connect(func() -> void: c.skip())
+		await c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 9.0 if skipped else 0.2, "call": func() -> void:
+			Cinematic.cue(story).tween_callback(func() -> void: said[0] += 1).set_delay(1.4)}], {"host": world})
+		await get_tree().create_timer(1.6).timeout
+		assert_eq(said[0], 0 if skipped else 1, "skipped: %s" % skipped)

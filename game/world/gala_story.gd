@@ -177,7 +177,7 @@ static func early(day: int, phase: int, met: bool) -> bool:
 func tick(phase: int, day: int) -> void:
 	_day = day
 	_phase = phase
-	if bool(place.get("inside")) or _busy or mode == "ride":
+	if bool(place.get("inside")) or _busy or mode == "ride" or _leaving:
 		return
 	var coach: Node3D = place.get("coach")
 	var stands := coach != null and coach.visible
@@ -346,7 +346,7 @@ func lead() -> Node3D:
 	if flag("gala_met") or mode != "":
 		return null
 	var coach: Node3D = place.get("coach")
-	if coach != null and coach.visible:
+	if coach != null and coach.visible and not _leaving:
 		return coach
 	return guide if guide != null and guide.visible and int(val("gala_told", -1)) != _day else null
 
@@ -356,7 +356,7 @@ func offer(from: Vector3) -> String:
 		return ""
 	if not bool(place.get("inside")):
 		var coach: Node3D = place.get("coach")
-		if mode == "" and not _rolling and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
+		if mode == "" and not _rolling and not _leaving and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
 			return "go to the gala"
 		return ""
 	match mode:
@@ -567,6 +567,43 @@ func _ride_frame() -> void:
 		a.global_position = place.call("seat", i + 1 if _seated.size() == 1 else [2, 3][i])
 		a.rotation = Vector3(0, c.rotation.y + PI, 0)
 		a.clip(&"sit")
+
+
+var _leaving := false
+## On down the road, with her in it, until nopony sees it.
+func _coach_goes() -> void:
+	var c: Node3D = place.get("coach")
+	var out := _road(-90.0, 0.0)
+	_leaving = true
+	var speed := 0.0
+	var gone := 0.0
+	place.set("speed", 0.0)
+	var cam := get_viewport().get_camera_3d()
+	while gone < 40.0 and is_instance_valid(guide) and not bool(place.get("inside")) and mode == "":
+		var delta := get_process_delta_time()
+		gone += delta
+		speed = move_toward(speed, 2.6 if gone < 7.0 else 4.6, 1.3 * delta)
+		place.set("speed", speed)
+		var way := c.global_position.direction_to(out)
+		c.rotation.y = rotate_toward(c.rotation.y, atan2(-way.x, -way.z), 0.75 * delta * minf(1.0, speed / 1.6))
+		c.global_position += -c.global_basis.z * speed * delta
+		c.global_position.y = lerpf(c.global_position.y, float((place.get("rnl") as Object).call("surface_at", c.global_position.x, c.global_position.z)), 1.0 - exp(-6.0 * delta))
+		guide.global_position = place.call("seat", 1)
+		guide.rotation = Vector3(0, c.rotation.y + PI, 0)
+		guide.clip(&"sit")
+		cam = get_viewport().get_camera_3d()
+		var far := _far(c.global_position)
+		if Cinematic.filming() or far > 60.0 or far > 16.0 and cam != null and not cam.is_position_in_frustum(c.global_position + Vector3(0, 1.5, 0)):
+			break
+		await get_tree().process_frame
+	_leaving = false
+	if bool(place.get("inside")) or mode != "":
+		return
+	place.set("speed", 0.0)
+	c.visible = false
+	if is_instance_valid(guide):
+		guide.visible = false
+	_back()
 
 
 func _roll(secs_: float, to: float) -> void:
@@ -1848,7 +1885,8 @@ func _ride_home() -> void:
 					say(guide, "evening", "What a lovely evening."))})
 	shots.append({"time": 5.2, "setup": func() -> Dictionary:
 		_back_there()
-		return {"from": _road(5.0, -8.6, 2.3), "to": _road(3.0, -8.0, 2.0), "look_node": c, "look_height": 1.8, "fov": 50.0}, "call": func() -> void:
+		# (From the front of the road: from the side of it the pump stands right before the lens.)
+		return {"from": _road(0.4, -4.8, 2.4), "to": _road(-0.8, -4.4, 2.1), "look_node": c, "look_height": 1.9, "fov": 46.0}, "call": func() -> void:
 			snd("coach", c.global_position, -4.0, 14.0)})
 	await film(shots, true)
 	_back_there()
@@ -1880,13 +1918,18 @@ func _home() -> void:
 	set_flag("gala_done")
 	mode = ""
 	var c: Node3D = place.get("coach")
-	c.visible = false
 	place.call("_solid_coach", false)
-	var you := _road(0.0, -2.2, 0.1)
-	ranch.call("_place_player", you, yaw_to(you, _road(0.0, -12.0)))
-	guide.visible = false
+	var you := _road(0.0, -3.4, 0.1)
 	her.visible = false
-	_back()
+	if c.visible and not (first and _sunset_may()):
+		# It sets you down and goes on with her: it does not go out like a lamp.
+		ranch.call("_place_player", you, yaw_to(you, c.global_position))
+		_coach_goes()
+	else:
+		c.visible = false
+		ranch.call("_place_player", you, yaw_to(you, _road(0.0, -12.0)))
+		guide.visible = false
+		_back()
 	if first:
 		(ranch.get("_economy") as Object).call("grant", BITS)
 		if flag("gala_dab"):
@@ -1912,7 +1955,7 @@ func _give_her() -> void:
 	var spawner: Object = ranch.get("spawner")
 	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
 		return
-	var g: Node3D = spawner.call("spawn_guest", load("res://data/ponies/moondancer.tres"), {}, player.global_position + Vector3(1.6, 0.1, -0.8), 4.0)
+	var g: Node3D = spawner.call("spawn_guest", load("res://data/ponies/moondancer.tres"), {}, player.global_position + Basis(Vector3.UP, (player.get_node(^"Visuals") as Node3D).global_rotation.y) * Vector3(1.8, 0.1, -1.1), 4.0)
 	if g == null:
 		return
 	set_flag("gala_hers")
@@ -2062,7 +2105,7 @@ func _process(delta: float) -> void:
 	else:
 		_t += delta
 	if not bool(place.get("inside")):
-		if guide != null and guide.visible and mode == "" and _far(guide.global_position) < 9.0 and not Cinematic.is_playing():
+		if guide != null and guide.visible and mode == "" and not _leaving and _far(guide.global_position) < 9.0 and not Cinematic.is_playing():
 			_turn(guide, player.global_position, 1.0 - exp(-6.0 * delta))
 			if not _said.has("road"):
 				_said["road"] = true
@@ -2255,7 +2298,7 @@ func secs(s: float) -> void:
 
 var _timers: Array[Tween] = []
 func after(s: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(s)
 	tw.tween_callback(f)
 	_timers.append(tw)

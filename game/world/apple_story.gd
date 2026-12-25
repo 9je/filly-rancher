@@ -1181,7 +1181,7 @@ func secs(s: float) -> void:
 ## Cues are tweens on one node: a skipped scene takes its unplayed ones with it.
 var _timers: Array[Tween] = []
 func after(s: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(s)
 	tw.tween_callback(f)
 	_timers.append(tw)

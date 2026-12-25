@@ -113,6 +113,8 @@ func _run() -> void:
 	player = ranch.get("player")
 	rig = (ranch.get("hunt").get("encounters") as Node).get("rig")
 	story = ranch.get("_game_state").get("story")
+	# (Its turn has come: systems/story_calendar.gd.)
+	story.call("set_var", "cal_spike_hoard", 0)
 	for f in ["has_scoop", "met_fennel", "cine_octavia", "cine_fluttershy", "cine_trixie", "cine_pinkiepie", "stray_met", "stray_told", "stray_down", "rec_met", "rec_done", "cab_intro", "cab_broken", "mail_met", "mail_flown", "mail_dent", "mail_done"]:
 		story.call("set_flag", f)
 	for v: Array in [["stray_got", 7], ["stray_day", 1], ["cab_items", 3], ["cab_day", 2], ["rec_pages", 15], ["rec_hens", 7], ["mail_posted", 3], ["mail_pin_day", 5]]:

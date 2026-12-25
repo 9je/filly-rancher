@@ -156,7 +156,7 @@ func _at(x: float, z: float, up := 0.02) -> Vector3:
 
 
 func _later(secs: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(secs)
 	tw.tween_callback(f)
 

@@ -388,6 +388,10 @@ zoom_out={
 
 [shader_globals]
 
+lens_door={
+"type": "vec2",
+"value": Vector2(0.35, 1)
+}
 snow_on={
 "type": "float",
 "value": 0.0

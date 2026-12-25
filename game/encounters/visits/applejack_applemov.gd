@@ -8,6 +8,7 @@ extends RefCounted
 ## round. "Fuck you, I can eat all these apples." (Both lines are the original clip's own sound.)
 ## Then, in one locked-off speeded-up shot, she does. One left. She looks at it. Crunch.
 
+const GaitScript := preload("res://systems/gait.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const Kit := preload("res://encounters/visits/visit_kit.gd")
@@ -257,9 +258,12 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		ctw.tween_interval(1.9)
 		ctw.tween_property(ct, "rotation:y", ct.rotation.y + PI, 0.15)
 		ctw.tween_callback(func() -> void:
-			ct.clip(&"walk", 0.0)
-			ct.anim.speed_scale = 3.0
-			ct.glide([s.floor_at(9.5, 2.6)], 1.3).tween_callback(ct.hide))
+			var off := s.floor_at(9.5, 2.6)
+			var pace := ct.global_position.distance_to(off) / 1.3
+			var clip := GaitScript.clip_for_speed(pace)
+			ct.clip(clip, 0.0)
+			ct.anim.speed_scale = GaitScript.playback_scale_for_clip(clip, pace)
+			ct.glide([off], 1.3).tween_callback(ct.hide))
 	last["call"] = func() -> void:
 		_eaten(s, 1.0)
 		ct.hide()

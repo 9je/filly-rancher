@@ -57,7 +57,7 @@ func _run() -> void:
 	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), sent)
 	for i in 30:
 		await process_frame
-	ranch.get("_world").call("set_elapsed", 4.0 * 1200.0 + (400.0 if way == "invited" else 1050.0))
+	ranch.get("_world").call("set_elapsed", maxf(4.0, float(fs.Ways.EARLY)) * 1200.0 + (400.0 if way == "invited" else 1050.0))
 	_to("0_first")
 	print("SWP kind '%s' sent %d" % [fs.call("kind"), fs.Ways.sent_in(story)])
 	if from == "":

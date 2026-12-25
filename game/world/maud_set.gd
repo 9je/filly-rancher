@@ -98,6 +98,8 @@ func _lay() -> void:
 			tag.rotation.x = -PI * 0.5
 	her = StageActor.spawn(_set, HER, _g(FIELD + Vector2(3.4, 1.6)))
 	her.face(_g(FIELD + Vector2(6.0, 8.0)))
+	# (As ever: she stood there with her eyes wide open.)
+	her.express(&"deadpan", 0.0)
 	_light = SpotLight3D.new()
 	_light.light_color = Color(1.0, 0.9, 0.7)
 	_light.light_energy = 5.0
@@ -295,6 +297,7 @@ func _over() -> void:
 	_cam(false)
 	var c := _g(FIELD)
 	her.global_position = _g(FIELD + Vector2(0, -0.1), 0.32)
+	her.express(&"deadpan", 0.0)
 	var shots: Array = []
 	if n == 2:
 		shots = [

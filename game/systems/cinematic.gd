@@ -114,6 +114,11 @@ static func on_camera() -> bool:
 	return is_playing() and Engine.get_process_frames() - _cut_frame > 4
 
 
+## A shot is running that you only watch.
+static func filming() -> bool:
+	return is_playing() and _shared._timed
+
+
 static func shared(tree: SceneTree) -> Cinematic:
 	if _shared == null or not is_instance_valid(_shared):
 		_shared = Cinematic.new()
@@ -266,19 +271,28 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			print("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 		if _watch != null:
-			_watch.call(&"shot_starts", i, shots[i])
+			_watch.call(&"shot_starts", i, shots[i], shots.size())
 		await _shot(shots[i])
 	if _watch != null:
 		_watch.call(&"scene_ends", _skip)
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
+	_timed = false
+	_door(false)
+	if _skip:
+		for t in _cues:
+			t.kill()
+	_cues.clear()
+	_aside_left = 0.0
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
-	# (That came back out of a tween, after which the engine frees what is queued before it runs what is deferred: a story
-	# that strikes its set now has freed its cast before go_on() below could see one of them off. From here it is the other way.)
-	await get_tree().process_frame
+	# AFTER THE FRAME'S LAST TWEEN, AND BEFORE THE ENGINE FREES WHAT IS QUEUED: _hand_back() below. Whoever staged this
+	# strikes the set the moment play() returns, and no tween of it takes a step after that (skipped, half of them still run).
+	_seen_off = false
+	create_tween().tween_callback(_hand_back)
+	await _at_end
 	var left := AfterSceneScript.seen(get_tree(), _camera) if not _skip else {}
 	# What was left out of the last shot comes back with the game's own view, not under it.
 	_show_you()
@@ -307,12 +321,51 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
 	# Once whoever staged it has put them back on their marks, before anything is drawn.
 	# (Not into a game with a view of its own: its cast are on their marks for it.)
-	var view := _was_current
-	(func() -> void:
-		if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
-			AfterSceneScript.go_on(get_tree(), left)).call_deferred()
+	_view = _was_current
+	_left = left
+	_seen_off = true
 	finished.emit(_skip)
 	return _skip
+
+
+signal _at_end
+var _seen_off := false
+## (Not typed: a story's own camera is gone with its set.)
+var _view: Variant
+var _left := {}
+
+
+## play() ends in here, and whoever called it has struck the set by the time emit() returns: their cast is queued but
+## not yet freed, so AfterScene can still see one of them off.
+func _hand_back() -> void:
+	_at_end.emit()
+	if not _seen_off:
+		return
+	var view: Variant = _view
+	var left := _left
+	_view = null
+	_left = {}
+	if is_inside_tree() and is_instance_valid(view) and get_viewport().get_camera_3d() == view:
+		AfterSceneScript.go_on(get_tree(), left)
+
+
+## A cue of the film that is on ("in half a second she says it"), as a tween of `n` to hang it on. Skipped, the film takes
+## what it had still to do with it: `n` is often a story or a pony that goes on living, and the cue would find the set gone.
+static func cue(n: Node) -> Tween:
+	var tw := n.create_tween()
+	if is_playing():
+		_shared._cues = _shared._cues.filter(func(t: Tween) -> bool: return t.is_valid())
+		_shared._cues.append(tw)
+	return tw
+
+
+var _cues: Array[Tween] = []
+
+
+## What comes near the lens goes in a screen door (shaders/dither.gdshaderinc): in a film's own close picture that is dots
+## over the very thing it is of, so there only what is on the glass goes.
+static func _door(film: bool) -> void:
+	RenderingServer.global_shader_parameter_set(&"lens_door", Vector2(0.12, 0.42) if film else Vector2(0.35, 1.0))
 
 
 const InputDeviceScript := preload("res://systems/input_device.gd")
@@ -350,6 +403,9 @@ func _shot(shot: Dictionary) -> void:
 		_flash.color.a = 1.0
 		create_tween().tween_property(_flash, "color:a", 0.0, float(shot.flash)) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_timed = not until_valid(shot)
+	_door(_timed)
+	_just_said = false
 	var call: Callable = shot.get("call", Callable())
 	if call.is_valid():
 		call.call()
@@ -367,7 +423,8 @@ func _shot(shot: Dictionary) -> void:
 	# rock. It's not Boulder." starts a tenth of a second before one, and was never seen).
 	if caption != "":
 		speaking = ""
-	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
+		_heard(caption)
+	_cap_target = 1.0 if caption != "" or speaking != "" or _aside_left > 0.0 or _just_said else 0.0
 	_show_you()
 	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd. `stay`: it is looked at through something on purpose.)
 	if not from is String and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
@@ -522,6 +579,11 @@ func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	_busy_left -= delta
+	if _aside_left > 0.0:
+		_aside_left -= delta
+		if _aside_left <= 0.0 and speaking == "":
+			_cap_target = 0.0
 	if not playing or not _skip_hint.visible:
 		return
 	var held := false
@@ -546,12 +608,38 @@ func _process(delta: float) -> void:
 ## scales its type (a whisper's tiny "yay." is 0.6); the next line is full size again.
 func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
 	speaking = ""
+	_aside_left = 0.0
+	# (Raised by a shot's own `call`: that shot does not wipe it.)
+	_just_said = text != ""
 	if text != "":
+		_heard(text)
 		_cap_scale = size
 		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))
 		_caption.text = text
 		_place_caption()
 	_cap_target = 1.0 if text != "" else 0.0
+
+
+## What somepony in the picture just says (ui/bark.gd), as a caption for `secs`. False: not here, you play in this one; or somepony
+## else's line is still being read and hers `fits` over her head.
+var _timed := false
+var _just_said := false
+var _aside_left := 0.0
+var _busy_left := 0.0
+
+
+func aside(text: String, speaker: StringName, secs: float, fits := false) -> bool:
+	if not playing or not _timed or fits and _busy_left > 0.0 and _cap_target > 0.0:
+		return false
+	line(text, speaker)
+	_aside_left = secs + 0.35
+	return true
+
+
+## As long as it takes to read.
+func _heard(text: String) -> void:
+	_aside_left = 0.0
+	_busy_left = maxf(1.0, text.length() * 0.055)
 
 
 ## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.

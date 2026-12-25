@@ -26,6 +26,9 @@ void dither_clip(vec2 frag) {
 // near plane", Spike's back filling the frame). Whatever comes within a metre of the camera
 // screen-doors away, as a lens-hugging pony does in Breath of the Wild. `view_depth` is
 // -VERTEX.z in fragment().
+// How near: the game's own camera 0.35 to 1 m; a film's lens goes in on a cake on purpose (systems/cinematic.gd _door).
+global uniform vec2 lens_door;
+
 void dither_clip_near(vec2 frag, float view_depth) {
-	dither_clip_by(frag, dither_fade * smoothstep(0.35, 1.0, view_depth));
+	dither_clip_by(frag, dither_fade * smoothstep(lens_door.x, lens_door.y, view_depth));
 }
