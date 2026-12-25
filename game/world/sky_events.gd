@@ -136,7 +136,7 @@ func _say(holder: Node3D, secs: float) -> void:
 		return
 	var face: PonyFace = faces[0]
 	face.talking = true
-	var tw := create_tween()
+	var tw := holder.create_tween()
 	tw.tween_method(func(t: float) -> void:
 		if is_instance_valid(face):
 			# Small: wide open, the jaw showed modelled teeth the show never draws (round 6).
@@ -231,7 +231,8 @@ func derpy_crash() -> void:
 
 
 func _fall(derpy: Node3D, start: Vector3, land: Vector3, secs: float) -> void:
-	var tw := create_tween()
+	# (Hers, as hers go: a skipped scene left it running with nopony to move.)
+	var tw := derpy.create_tween()
 	_fall_tween = tw
 	tw.tween_method(func(k: float) -> void:
 		if not is_instance_valid(derpy):
@@ -272,7 +273,7 @@ func _fly_off(derpy: Node3D, land: Vector3, fwd: Vector3) -> void:
 	if not is_instance_valid(derpy):
 		return
 	_play(derpy, &"jump")
-	var tw := create_tween()
+	var tw := derpy.create_tween()
 	tw.tween_property(derpy, "global_position", land + fwd * 6.0 + Vector3.UP * 16.0, 1.6) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -438,7 +439,7 @@ func _trail() -> MeshInstance3D:
 
 
 func _streak(dash: Node3D, trail: MeshInstance3D, a: Vector3, b: Vector3, secs: float) -> void:
-	var tw := create_tween()
+	var tw := dash.create_tween()
 	tw.tween_method(func(k: float) -> void:
 		if not is_instance_valid(dash):
 			return
