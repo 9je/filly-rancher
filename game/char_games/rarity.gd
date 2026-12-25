@@ -189,6 +189,10 @@ var _prize := 0
 var _raided := false
 
 
+func off_is_a_miss() -> bool:
+	return true
+
+
 func can_act() -> bool:
 	if _bundle >= 0.0:
 		return false

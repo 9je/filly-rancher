@@ -150,7 +150,7 @@ func step(delta: float, _dist: float) -> void:
 		&"gap", &"over":
 			if st_t >= 1.0:
 				var i := _far_from(player.global_position)
-				var run := maxf(flat(player.global_position, spots[i]) - HERE, 0.0) / 5.2
+				var run := maxf(flat(player.global_position, spots[i]) - HERE, 0.0) / 5.2 + 0.6 * turn_secs(spots[i])
 				_vanish(i, FLY * 0.5 + run + slack * (1.0 - 0.09 * hits) * (1.7 if eased else 1.0))
 		&"fly":
 			_streak(delta)

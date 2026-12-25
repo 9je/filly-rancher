@@ -1645,10 +1645,26 @@ static func _keep_on_root(root: Window, more: Array) -> void:
 
 ## A SOFT FAIL: counted, a small "aw", the round put back at once. Never a fail screen.
 func fail() -> void:
+	if not off_is_a_miss() and wandered_off():
+		# (Her round is put back, and nobody is told off: 2026-12-24, eleven misses for ten seconds behind a tree.)
+		reset_round()
+		return
 	misses += 1
 	sound(&"ui_back")
 	show_mood(manner(&"bad"), 1.8)
 	reset_round()
+
+
+## Is running off the very thing you must not do in it (Rarity's gems)? Override.
+func off_is_a_miss() -> bool:
+	return false
+
+
+## Gone right out of her ground (and of her sight), half way through: nothing that happens there is your doing.
+func wandered_off() -> bool:
+	if phase != &"play" or riding or _arena_c == Vector3.INF or not is_instance_valid(player) or not is_instance_valid(pony):
+		return false
+	return flat(player.global_position, _arena_c) > _look_r + 7.0 and flat(player.global_position, pony.global_position) > 9.0
 
 
 ## Kept for older code: a miss is a fail.
@@ -1967,6 +1983,10 @@ func _look_on(usec: int) -> bool:
 				# She walks there in a straight line, and so do you: not round a house (reel
 				# 2026-12-22: Rarity was still behind one, and her gems laid out on the far side).
 				_look_n = -8 if flat(_look_from, _look_c) > 0.5 and not open_line(_look_from, _look_c) else 0
+				# 24 points are not the ground between them, and a bush stands between two of them: every metre the
+				# map says is missing counts too (2026-12-24: Scootaloo had 7.8 m where she stood and went to lay her
+				# ramp where there were 4.6; Rarity walked 16 m to a tighter place).
+				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).
 		elif _look_j < 24 and _look_n + 2 * (24 - _look_j) > _look_best_n:
@@ -2157,6 +2177,43 @@ func up_by() -> float:
 ## dance floor: the terrain alone does not know those).
 func landed() -> bool:
 	return up_by() < 0.12 or player is CharacterBody3D and (player as CharacterBody3D).is_on_floor()
+
+
+## A HOP A HAIR LATE IS STILL A HOP (2026-12-24, human_games.gd: somebody good at it, a twentieth of a second late, lost
+## the ribbon four times in one game). What you hop over has you only if you have not left the grass LATE seconds after
+## it touched you. Ask it every frame with whether it touches you now; true: it has you.
+const LATE := 0.14
+var _touch_t := -1.0
+var _hopped_t := 0.0
+
+
+func caught_by(touching: bool, delta: float) -> bool:
+	_hopped_t = maxf(0.0, _hopped_t - delta)
+	if _touch_t < 0.0:
+		if touching and _hopped_t <= 0.0:
+			_touch_t = 0.0
+		return false
+	_touch_t += delta
+	var body := player as CharacterBody3D
+	if body != null and body.velocity.y > 1.0:
+		# Off the grass in time: over it, and clear of it till you are down again.
+		_touch_t = -1.0
+		_hopped_t = 0.4
+		return false
+	if _touch_t < LATE:
+		return false
+	_touch_t = -1.0
+	return true
+
+
+## The seconds it takes to look round to `p` from where you look now: a clock that allows for the run to a thing and not
+## for finding it was lost before you had turned (2026-12-24: Pinkie, up behind your back).
+func turn_secs(p: Vector3) -> float:
+	var way := (p - player.global_position) * Vector3(1, 0, 1)
+	var see := look_dir() * Vector3(1, 0, 1)
+	if way.length() < 1.0 or see.length() < 0.1:
+		return 0.0
+	return maxf(0.0, see.normalized().angle_to(way.normalized()) - 0.6) / (PI - 0.6)
 
 
 ## Flat distance.

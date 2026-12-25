@@ -45,6 +45,16 @@ const CRUISE: Array[float] = [3.6, 4.8, 4.7]
 const RAMP := 0.22
 ## From stepping into the light until it goes.
 const COUNT_IN := 0.35
+## And then it gets under way: a pull you can feel before it runs (2026-12-24: it was off at full speed a third of a second
+## after you stepped in, so whoever had stopped there lost the next note, and the next: 24 in one game).
+const EASE_IN := 0.9
+var _since := 0.0
+
+
+func _going() -> float:
+	return lerpf(0.4, 1.0, smoothstep(0.0, EASE_IN, _since - COUNT_IN))
+
+
 ## The bright rim of a ground cue, in shares of its radius: that is where the light ends.
 const RIM := 0.86
 
@@ -459,7 +469,7 @@ func _pace() -> void:
 	var top: float = TuningScript.f(&"player.run_speed")
 	if player.has_method("is_sprinting") and player.call("is_sprinting"):
 		top *= TuningScript.f(&"player.sprint_mult")
-	player.set("speed_mult", minf(1.0, CRUISE[phrase_i] * tempo * (1.5 if off > pool else (1.35 if _is_round(phrase_i) else 1.12)) / top))
+	player.set("speed_mult", minf(1.0, CRUISE[phrase_i] * tempo * _going() * (1.5 if off > pool else (1.35 if _is_round(phrase_i) else 1.12)) / top))
 
 
 ## The thread of light from whoever draws the bow to the bow: taut and trembling while it sings.
@@ -701,16 +711,19 @@ func step(delta: float, _dist: float) -> void:
 		if flat(player.global_position, light.global_position) <= pool:
 			playing = true
 			_pulled = COUNT_IN
+			_since = 0.0
 			light.scale = Vector3.ONE
 			sound(&"sparkle", light.global_position)
 		return
 	_pulled -= delta
+	_since += delta
 	if _pulled > 0.0:
 		_voice(1.0, delta)
 		_show_light(phrase_i, bar_t)
 		_bow_with(player.global_position)
 		return
-	bar_t += delta * tempo
+	# (Out of it, it drags a little for you: a step behind was behind for good, at the pace it kept.)
+	bar_t += delta * tempo * _going() * (1.0 if inside else 0.5)
 	_show_light(phrase_i, bar_t)
 	_bow_with(player.global_position)
 	out_t = 0.0 if inside else out_t + delta

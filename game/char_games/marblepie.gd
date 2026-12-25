@@ -215,6 +215,10 @@ func _run_balls(delta: float, by: Vector3) -> bool:
 				# By you, and away into the long grass.
 				var way := ((b["to"] as Vector3) - (b["from"] as Vector3)).normalized()
 				_roll(b, b["to"], (b["to"] as Vector3) + way * 3.0, minf(float(b["t"]) / 0.7, 1.0))
+				# (You are on it as it runs over the ring: that is stopped, whatever the clock said.)
+				if phase == &"play" and float(b["t"]) < 0.3 and flat(by, n.global_position) < TOUCH:
+					_sent_back(b, by)
+					continue
 				if float(b["t"]) >= 0.7:
 					puff(n.global_position + Vector3(0, 0.2, 0), 1.0, Color(0.7, 0.95, 0.5, 0.7))
 					_drop(b)
