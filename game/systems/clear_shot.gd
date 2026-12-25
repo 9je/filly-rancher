@@ -42,7 +42,21 @@ const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl",
 	"CrystalCaves", "TideBeach", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "Canterlot", "NightCarts"]
 
 
+## (Of one gather: what hangs on the same node is of the same kind, and one node of the valley has hundreds.)
+var _kinds := {}
+
+
 func _is_scenery(n: Node) -> bool:
+	var on := n.get_parent()
+	if on == null or on == tree.current_scene or String(n.name) in ["Door", "CloudShift", "cl_winch"] or String(n.name).ends_with("Story"):
+		return _scenery_of(n)
+	var key := on.get_instance_id()
+	if not _kinds.has(key):
+		_kinds[key] = _scenery_of(on)
+	return _kinds[key]
+
+
+func _scenery_of(n: Node) -> bool:
 	var place := tree.current_scene
 	var up := n
 	while up != null and up.get_parent() != place:
@@ -58,6 +72,7 @@ func _is_scenery(n: Node) -> bool:
 
 func _gather(at: Vector3) -> void:
 	_around = at
+	_kinds.clear()
 	_set.clear()
 	_rest.clear()
 	# (Where it is before what it is: nearly all of the valley is too far away, and this runs in the frame of a cut.)
