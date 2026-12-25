@@ -818,9 +818,35 @@ func _refresh_brambles() -> void:
 			_brambles.add_child(_wild(String(pick[0]), at, rng.randf_range(pick[1], pick[2]),
 				rng.randf() * TAU))
 	var log_at := Vector3(rng.randf_range(-1.6, 1.6), 0.0, rng.randf_range(-1.8, 0.4))
-	_brambles.add_child(_wild("log_large", log_at, 2.4, rng.randf() * TAU))
+	var fallen := _wild("log_large", log_at, 2.4, rng.randf() * TAU)
+	_brambles.add_child(fallen)
+	_brambles.add_child(_solid_log(fallen))
 	_brambles.add_child(_make_sign())
 	add_child(_brambles)
+
+
+## A log a pony's chest high is not walked through (solid_scan.gd, 2026-12-25); the leaves round it are.
+func _solid_log(log_: Node3D) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "Log"
+	body.collision_layer = preload("res://world/collision_layers.gd").PROPS
+	body.collision_mask = 0
+	body.position = log_.position
+	body.rotation.y = log_.rotation.y
+	for mi: MeshInstance3D in log_.find_children("*", "MeshInstance3D", true, false):
+		var at := Transform3D.IDENTITY
+		var up: Node3D = mi
+		while up != log_:
+			at = up.transform * at
+			up = up.get_parent() as Node3D
+		var box := at * mi.get_aabb()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = box.size * log_.scale.x
+		cs.shape = sh
+		cs.position = box.get_center() * log_.scale.x
+		body.add_child(cs)
+	return body
 
 
 ## The overgrown plot's plants: [model, scale min, scale max], from the nature kit.

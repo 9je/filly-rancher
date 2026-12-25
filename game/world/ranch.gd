@@ -8603,6 +8603,19 @@ func _stand_request_board() -> void:
 	panel.notes = 4
 	panel.build(board.width * REQUEST_BOARD_WIDTH_FRACTION, REQUEST_BOARD_HEIGHT, out_dir,
 		REQUEST_BOARD_HEADLINE, "")
+	# You put your head through it (solid_scan.gd, 2026-12-25): as solid as it is drawn, down to the ground.
+	var body := StaticBody3D.new()
+	body.name = "Hit"
+	body.collision_layer = LayersScript.PROPS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(board.width * REQUEST_BOARD_WIDTH_FRACTION, REQUEST_BOARD_BASE + REQUEST_BOARD_HEIGHT, 0.14)
+	cs.shape = sh
+	cs.position = Vector3(0.0, sh.size.y * 0.5 - REQUEST_BOARD_BASE, 0.0)
+	body.add_child(cs)
+	panel.add_child(body)
+	body.global_rotation = board.global_rotation
 
 
 ## THE PONY SHOW'S STAND (OVERHAUL M5): a winners' podium (gold in the middle, silver and

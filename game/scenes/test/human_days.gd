@@ -261,6 +261,7 @@ func _menu() -> void:
 	h.let_go()
 	var name_ := String(ranch.call("blocking_menu"))
 	_count(&"menu", name_, 0.0)
+	_e_menu = true
 	for i in rng.randi_range(40, 110):
 		await process_frame
 	if name_ == "talk":
@@ -366,9 +367,13 @@ var _e_for := ""
 var _e_was := ""
 
 
+var _e_menu := false
+
+
 func _press(p: String) -> void:
 	h._do_press()
 	_e_at = t
+	_e_menu = false
 	_e_for = p
 	_e_was = _state_of()
 
@@ -716,9 +721,10 @@ func _prompt_watch(here: Vector3) -> void:
 	if p != "" and String(hud.call("tip_text")).contains(" E ") and bool(hud.call("tip_showing")):
 		_count(&"two prompts", "%s + %s" % [p, hud.call("tip_text")], 0.2)
 	# E, and nothing came of it.
+	_e_menu = _e_menu or String(ranch.call("blocking_menu")) != ""
 	if _e_at > 0.0 and t - _e_at > 1.6:
 		if _state_of() == _e_was:
-			_count(&"E did nothing", _e_for, 0.0)
+			_count(&"E did nothing", _e_for + (" (a menu came and went)" if _e_menu else ""), 0.0)
 		_e_at = -9.0
 
 
