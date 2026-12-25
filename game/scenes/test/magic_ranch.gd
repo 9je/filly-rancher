@@ -30,10 +30,13 @@ func _run() -> void:
 			only = a.substr(7)
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	if only != "films":
-		for look: Dictionary in [{"donor": "minuette", "race": "unicorn", "coat": "f6e3b8", "mane": "7a4ad0", "eyes": "3a9ad8"},
-				{"donor": "lyra", "race": "unicorn", "coat": "5a5f8c", "mane": "f0f0ff", "eyes": "e8a030"}]:
-			look["v"] = 2
-			var l := PonyLook.from_dict(look)
+		for style in [0, 2]:
+			var l := PlayerLook.new()
+			l.mane_style = style
+			if style > 0:
+				l.set_custom(&"coat", Color("5a5f8c"))
+				l.set_custom(&"mane", Color("f0f0ff"))
+				l.set_custom(&"eyes", Color("e8a030"))
 			player.call("apply_look", l)
 			await _wait(0.5)
 			print("MAGICR horn=%s color=%s" % [HornGlow.horn_of(player), HornGlow.color_of(player)])
@@ -52,16 +55,20 @@ func _run() -> void:
 
 func _you() -> void:
 	var beam: Node = player.call("get_magic_beam")
-	var her: Node3D = null
-	for p: Node3D in ranch.get("spawner").call("get_spawned"):
-		if is_instance_valid(p) and (her == null or p.global_position.distance_to(player.global_position) < her.global_position.distance_to(player.global_position)):
-			her = p
 	for night in [false, true]:
 		ranch.get("_world").call("set_elapsed", 950.0 if night else 200.0)
 		await _wait(1.0)
+		var her: Node3D = null
+		for p: Node3D in ranch.get("spawner").call("get_spawned"):
+			if is_instance_valid(p) and (her == null or p.global_position.distance_to(player.global_position) < her.global_position.distance_to(player.global_position)):
+				her = p
+		if her == null:
+			her = ranch.get("spawner").call("spawn_guest", load("res://data/ponies/lyra.tres"), {}, player.global_position + Vector3(3, 0.2, 0), 6.0)
 		await ranch.call("_stand_player_near", her, 5.0)
 		await ranch.call("_aim_rig_at", her.global_position + Vector3(0, 0.65, 0))
+		beam.set("follow_mode", false)
 		beam.call("grab")
+		beam.call("_begin_hold", her)
 		await _wait(1.0)
 		print("MAGICR holding=%s" % beam.call("is_holding"))
 		var eye := Camera3D.new()

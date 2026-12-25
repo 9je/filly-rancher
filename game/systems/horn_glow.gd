@@ -369,9 +369,13 @@ func _put_on(horn: MeshInstance3D) -> bool:
 
 ## Horns come in a few sizes and hundreds of bodies: one shape for each size, kept.
 static var _shapes := {}
+## Measured ahead by the same script as the hulls: reading a mesh back off the card in the middle of a game is a hitch.
+const HORNS := "res://data/magic_hulls/horns.res"
 
 
 static func shape_of(horn: MeshInstance3D) -> Dictionary:
+	if _shapes.is_empty() and ResourceLoader.exists(HORNS):
+		_shapes = (load(HORNS).get_meta(&"horns") as Dictionary).duplicate()
 	var box := horn.mesh.get_aabb()
 	var key := "%s %s" % [box.position.snappedf(0.001), box.size.snappedf(0.001)]
 	if _shapes.has(key):
@@ -430,8 +434,8 @@ static func _build(foot: Vector3, way: Vector3, long: float, thick: float) -> Ar
 		var u := lerpf(from, to, s)
 		var r := thick * (1.0 - 0.72 * clampf(u, 0.0, 1.0)) + thick * 0.78
 		var low := clampf((u - from) / 0.22, 0.0, 1.0)
-		var high := clampf((to - u) / 0.52, 0.0, 1.0)
-		return r * sqrt(1.0 - pow(1.0 - low, 2.0)) * sqrt(1.0 - pow(1.0 - high, 2.0))
+		var high := clampf((to - u) / 0.62, 0.0, 1.0)
+		return r * sqrt(1.0 - pow(1.0 - low, 2.0)) * pow(high, 0.7)
 	for j in RINGS + 1:
 		var s := float(j) / RINGS
 		var r: float = wide.call(s)

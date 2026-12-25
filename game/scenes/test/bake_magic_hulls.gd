@@ -7,7 +7,41 @@ const IDS: Array[String] = ["cloth_bolt", "chaise", "magic_ball", "tw_diary", "l
 const DIR := "res://data/magic_hulls/"
 
 
-func _init() -> void:
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+## Every horn there is: the cast's own, the long one a painted pony gets on each body, and the two sisters'.
+func _horns() -> void:
+	var horns := load("res://systems/horn_glow.gd") as Script
+	var on := Node3D.new()
+	root.add_child(on)
+	if FileAccess.file_exists(DIR + "horns.res"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR + "horns.res"))
+	var bodies: Array[Node] = []
+	var folk := load("res://world/gala_folk.gd") as Script
+	for f in ResourceLoader.list_directory("res://data/ponies"):
+		var id := f.get_basename()
+		var a := StageActor.spawn(on, StringName(id), Vector3.ZERO)
+		bodies.append(a)
+		if horns.call("horn_of", a) != null:
+			var b: Node3D = folk.call("build", PonyLook.from_stock({"v": 2, "donor": id, "race": "unicorn", "coat": "f6e3b8", "mane": "7a4ad0", "eyes": "3a9ad8"}))
+			on.add_child(b)
+			bodies.append(b)
+	for who: String in ["celestia", "luna", "moondancer", "flim", "flam", "dame", "blueblood"]:
+		bodies.append(folk.call("actor", on, who, Vector3.ZERO))
+	for b in bodies:
+		horns.call("of", b)
+	var kept: Dictionary = horns.get("_shapes")
+	for k: String in kept:
+		print("HORN ", k)
+	var r := Resource.new()
+	r.set_meta(&"horns", kept)
+	ResourceSaver.save(r, DIR + "horns.res", ResourceSaver.FLAG_COMPRESS)
+	on.free()
+
+
+func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var ids := IDS.duplicate()
 	var rarity := load("res://char_games/rarity.gd") as Script
@@ -23,6 +57,7 @@ func _init() -> void:
 		ResourceSaver.save(mesh, DIR + id + ".res", ResourceSaver.FLAG_COMPRESS)
 		print("HULL %s %d corners" % [id, (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()])
 		n.free()
+	_horns()
 	print("HULLS_DONE")
 	quit()
 
@@ -65,7 +100,7 @@ static func hull(n: Node3D) -> ArrayMesh:
 	for i in norms.size():
 		norms[i] = norms[i].normalized() if norms[i].length() > 0.0001 else verts[i].normalized()
 	# Finer, till a corner goes round one instead of being cut off, and the edge has something to wave with.
-	while verts.size() < 700:
+	while verts.size() < 1000:
 		var mids := {}
 		var more := PackedInt32Array()
 		for t in range(0, index.size(), 3):
@@ -80,7 +115,7 @@ static func hull(n: Node3D) -> ArrayMesh:
 				h.append(mids[e])
 			more.append_array([q[0], h[0], h[2], h[0], q[1], h[1], h[2], h[1], q[2], h[0], h[1], h[2]])
 		index = more
-	for turn in 2:
+	for turn in 4:
 		var sum := norms.duplicate()
 		for t in range(0, index.size(), 3):
 			for c in 3:

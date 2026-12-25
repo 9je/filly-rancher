@@ -38,7 +38,7 @@ void vertex() {
 		float size = UV2.y * sin(life * PI) * step(0.05, power) * shown * (1.0 + flare * 0.6);
 		vec4 v = MODELVIEW_MATRIX * vec4(at, 1.0);
 		float wide = length((MODELVIEW_MATRIX * vec4(way, 0.0)).xyz);
-		v.xyz *= 1.0 - 0.22 / max(length(v.xyz), 0.3);
+		v.xyz *= 1.0 - 0.34 / max(length(v.xyz), 0.3);
 		v.xy += (UV * 2.0 - 1.0) * size * wide;
 		POSITION = PROJECTION_MATRIX * v;
 	} else {
@@ -65,10 +65,10 @@ void vertex() {
 		p += way * tip * long * (0.55 * flare + 0.06 * sin(TIME * 3.1 + seed) - 0.3 * (1.0 - min(grow, 1.0)));
 		VERTEX = p;
 		vec3 round = cross(way, side);
-		NORMAL = normalize(NORMAL - round * da / max(r, long * 0.12) * cap - way * ds / (long * 1.45) * cap * 0.8);
+		NORMAL = normalize(NORMAL - (round * da / max(r, long * 0.12) + way * ds / (long * 1.45)) * cap * 0.45);
 		vec4 v = MODELVIEW_MATRIX * vec4(p, 1.0);
 		// Over the forelock it stands in, as it is painted over it there.
-		v.xyz *= 1.0 - 0.15 / max(length(v.xyz), 0.3);
+		v.xyz *= 1.0 - 0.28 / max(length(v.xyz), 0.3);
 		POSITION = PROJECTION_MATRIX * v;
 	}
 }
