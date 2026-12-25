@@ -330,6 +330,7 @@ func _on_hoof() -> void:
 		if str(job.call("offer", player.global_position)) != "":
 			await _wait(_late() * 0.6)
 			job.call("use")
+			print("JBC still without: ", range(guards.size()).filter(func(i: int) -> bool: return not guards[i].stamped))
 			print("JBC %d stamped after %.0f s, %s falls" % [job.call("stamped"), now, job.get("falls")])
 		await _tick()
 
