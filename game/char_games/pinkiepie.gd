@@ -570,7 +570,7 @@ func bot(want_win: bool) -> Dictionary:
 				return {"to": Vector3.INF}
 			var p: Vector3 = spots[at if want_win else (at + 1) % 3]
 			var stop := p + ((player.global_position - p) * Vector3(1, 0, 1)).normalized() * 1.7
-			return {"to": stop if flat(player.global_position, p) > 2.0 else Vector3.INF, "act": can_act(), "look": p + Vector3(0, 1, 0)}
+			return {"to": stop if flat(player.global_position, p) > 2.0 else Vector3.INF, "act": can_act() and spots[_nearest()] == p, "look": p + Vector3(0, 1, 0)}
 	if shot == &"wait":
 		var by := cannon_at + cannon_way.cross(Vector3.UP) * -1.9
 		return {"to": by if flat(player.global_position, cannon_at) > 2.3 else Vector3.INF, "act": can_act()}

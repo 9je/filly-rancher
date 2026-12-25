@@ -528,7 +528,9 @@ func _fall_at(at: Vector3, high: float) -> void:
 		frame_camera(0.8)
 	_mp_to = at
 	_mp_from = at + Vector3(0, high, 0)
-	_mp_fall = maxf(fall_time * pow(0.88, caught), 1.25)
+	# (Never less than it takes to see where, and get there: the last ones came down four metres off in a second and a
+	# quarter, and whoever took half a second to look could not have any of them. 2026-12-24.)
+	_mp_fall = maxf(fall_time * pow(0.88, caught), (flat(at, player.global_position) - CATCH_R) / 5.2 + 0.95 + 0.4 * turn_secs(at))
 	_mp_drift = Vector3.ZERO
 	if caught >= 2 and not eased:
 		# Across your way, one side and then the other; never through a wall.

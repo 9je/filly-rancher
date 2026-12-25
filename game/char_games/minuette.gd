@@ -12,7 +12,7 @@ const LIGHT := 4.5
 const HER_SPEED := 2.7
 ## Out of the light this long before she is lost: it goes red and flickers first (2026-12-24: you run at two and a half
 ## times her walk, and she was lost in the one frame, behind your back).
-const GUTTER := 0.7
+const GUTTER := 1.00
 
 var _built := false
 var dir := Vector3(0, 0, 1)
@@ -171,7 +171,10 @@ func step(delta: float, _dist: float) -> void:
 	# At its edge the light gutters, and she calls: wait for her.
 	var edge := met and not lost and d > light - 0.4
 	if edge and _dim <= 0.0:
-		scene_cue(&"fall_whistle", -14.0, 2.2)
+		scene_cue(&"fall_whistle", -8.0, 2.2)
+		# (She is behind you, where you can not see how far.)
+		if misses < 3:
+			say("Wait for me!")
 		pony_act(&"look")
 	_dim = _dim + delta if edge else 0.0
 	GroundCueScript.set_color(pool, Color(1.0, 0.45, 0.2, 0.55) if edge else Color(1.0, 0.85, 0.4, 0.55))

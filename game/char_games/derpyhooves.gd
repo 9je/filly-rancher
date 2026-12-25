@@ -244,6 +244,10 @@ func _drop_heavy(land: Vector3, secs: float) -> void:
 
 func _spot(p: Vector3, near: float, far: float) -> Vector3:
 	var a := randf() * TAU
+	if wave <= 2:
+		# (The first two where you are looking: you do not know yet that they come down behind you too.)
+		var see := look_dir()
+		a = atan2(see.x, see.z) + randf_range(-0.7, 0.0)
 	for k in 14:
 		var q := p + Vector3(sin(a + k * 0.9), 0, cos(a + k * 0.9)) * randf_range(near, far)
 		if flat(q, c) < 6.0 and flat(q, box) > 1.6 and flat(q, pony.global_position) > 1.6 and is_open(q, 0.8) and open_line(p, q):
