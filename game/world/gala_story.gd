@@ -177,7 +177,7 @@ static func early(day: int, phase: int, met: bool) -> bool:
 func tick(phase: int, day: int) -> void:
 	_day = day
 	_phase = phase
-	if bool(place.get("inside")) or _busy or mode == "ride":
+	if bool(place.get("inside")) or _busy or mode == "ride" or _leaving:
 		return
 	var coach: Node3D = place.get("coach")
 	var stands := coach != null and coach.visible
@@ -346,7 +346,7 @@ func lead() -> Node3D:
 	if flag("gala_met") or mode != "":
 		return null
 	var coach: Node3D = place.get("coach")
-	if coach != null and coach.visible:
+	if coach != null and coach.visible and not _leaving:
 		return coach
 	return guide if guide != null and guide.visible and int(val("gala_told", -1)) != _day else null
 
@@ -356,7 +356,7 @@ func offer(from: Vector3) -> String:
 		return ""
 	if not bool(place.get("inside")):
 		var coach: Node3D = place.get("coach")
-		if mode == "" and not _rolling and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
+		if mode == "" and not _rolling and not _leaving and coach != null and coach.visible and Vector2(from.x - coach.global_position.x, from.z - coach.global_position.z).length() < 5.4:
 			return "go to the gala"
 		return ""
 	match mode:
@@ -569,10 +569,12 @@ func _ride_frame() -> void:
 		a.clip(&"sit")
 
 
-## Round, and back up the road it came by, with her in it, until nopony sees it.
+var _leaving := false
+## On down the road, with her in it, until nopony sees it.
 func _coach_goes() -> void:
 	var c: Node3D = place.get("coach")
-	var out := _road(60.0, 0.0)
+	var out := _road(-90.0, 0.0)
+	_leaving = true
 	var speed := 0.0
 	var gone := 0.0
 	place.set("speed", 0.0)
@@ -594,6 +596,7 @@ func _coach_goes() -> void:
 		if Cinematic.filming() or far > 60.0 or far > 16.0 and cam != null and not cam.is_position_in_frustum(c.global_position + Vector3(0, 1.5, 0)):
 			break
 		await get_tree().process_frame
+	_leaving = false
 	if bool(place.get("inside")) or mode != "":
 		return
 	place.set("speed", 0.0)
@@ -1882,7 +1885,8 @@ func _ride_home() -> void:
 					say(guide, "evening", "What a lovely evening."))})
 	shots.append({"time": 5.2, "setup": func() -> Dictionary:
 		_back_there()
-		return {"from": _road(5.0, -8.6, 2.3), "to": _road(3.0, -8.0, 2.0), "look_node": c, "look_height": 1.8, "fov": 50.0}, "call": func() -> void:
+		# (From the front of the road: from the side of it the pump stands right before the lens.)
+		return {"from": _road(0.4, -4.8, 2.4), "to": _road(-0.8, -4.4, 2.1), "look_node": c, "look_height": 1.9, "fov": 46.0}, "call": func() -> void:
 			snd("coach", c.global_position, -4.0, 14.0)})
 	await film(shots, true)
 	_back_there()
@@ -1915,7 +1919,7 @@ func _home() -> void:
 	mode = ""
 	var c: Node3D = place.get("coach")
 	place.call("_solid_coach", false)
-	var you := _road(0.0, -2.2, 0.1)
+	var you := _road(0.0, -3.4, 0.1)
 	her.visible = false
 	if c.visible and not (first and _sunset_may()):
 		# It sets you down and goes on with her: it does not go out like a lamp.
@@ -2101,7 +2105,7 @@ func _process(delta: float) -> void:
 	else:
 		_t += delta
 	if not bool(place.get("inside")):
-		if guide != null and guide.visible and mode == "" and _far(guide.global_position) < 9.0 and not Cinematic.is_playing():
+		if guide != null and guide.visible and mode == "" and not _leaving and _far(guide.global_position) < 9.0 and not Cinematic.is_playing():
 			_turn(guide, player.global_position, 1.0 - exp(-6.0 * delta))
 			if not _said.has("road"):
 				_said["road"] = true

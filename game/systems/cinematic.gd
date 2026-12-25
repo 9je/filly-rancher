@@ -279,6 +279,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
 	_timed = false
+	_door(false)
 	_aside_left = 0.0
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
@@ -336,6 +337,12 @@ func _hand_back() -> void:
 		_after_all.call()
 
 
+## What comes near the lens goes in a screen door (shaders/dither.gdshaderinc): in a film's own close picture that is dots
+## over the very thing it is of, so there only what is on the glass goes.
+static func _door(film: bool) -> void:
+	RenderingServer.global_shader_parameter_set(&"lens_door", Vector2(0.12, 0.42) if film else Vector2(0.35, 1.0))
+
+
 const InputDeviceScript := preload("res://systems/input_device.gd")
 
 
@@ -372,6 +379,7 @@ func _shot(shot: Dictionary) -> void:
 		create_tween().tween_property(_flash, "color:a", 0.0, float(shot.flash)) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_timed = not until_valid(shot)
+	_door(_timed)
 	_just_said = false
 	var call: Callable = shot.get("call", Callable())
 	if call.is_valid():

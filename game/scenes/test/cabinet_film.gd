@@ -96,6 +96,8 @@ func _run() -> void:
 	player = ranch.get("player")
 	rig = (ranch.get("hunt").get("encounters") as Node).get("rig")
 	story = ranch.get("_game_state").get("story")
+	# (Its turn has come: systems/story_calendar.gd.)
+	story.call("set_var", "cal_vanishing_cabinet", 0)
 	for f in ["has_scoop", "met_fennel", "cine_trixie"]:
 		story.call("set_flag", f)
 	var day := 2 if part in ["one", "call"] else 3
