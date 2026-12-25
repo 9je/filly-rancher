@@ -40,6 +40,20 @@ func _all() -> Dictionary:
 	out["tumble"] = [13, 40.0, ["first_sight", "imp_seen", "tumble_joined"], sat.merged({"gray_sent": 7})]
 	out["spike"] = [14, 200.0, ["first_sight", "imp_seen", "tumble_joined", "tumble_gone"], sat.merged({"gray_sent": 10}), SENT, []]
 	out["door"] = [15, 200.0, ["first_sight", "imp_seen", "tumble_joined", "tumble_gone"], sat.merged({"gray_sent": 24, "last_spike": 14}), SENT, []]
+	# The Mayor's side again, stage by stage: one more improvement each, the road in between, Tumble, nopony, the door open.
+	var did: Array = ["first_sight", "imp_seen", "tumble_joined"]
+	for n in 6:
+		did = did + ["imp_" + ["ball", "press", "saw", "water", "carpet", "stack"][n]]
+		out["evil_%d" % (n + 1)] = [10 + n, 300.0, did, sat.merged({"imp_day": 9 + n, "gray_sent": 4 + n}, true)]
+	out["evil_easel_today"] = [12, 500.0, ["first_sight", "imp_seen", "tumble_joined", "imp_ball", "imp_press"], sat.merged({"imp_day": 12, "gray_sent": 5}, true)]
+	var road: Array = did + ["road_done"]
+	out["evil_road"] = [17, 300.0, road, sat.merged({"imp_day": 16, "road_day": 16, "road_n": 4, "road_walk": 17, "road_batch": 1, "road_stray": 2, "gray_sent": 5}, true)]
+	out["evil_tumble_off"] = [17, 500.0, road + ["tumble_gone"], sat.merged({"imp_day": 16, "road_day": 16, "road_n": 2, "road_walk": 17, "tumble_off": 17, "gray_sent": 9}, true)]
+	out["evil_spike"] = [18, 300.0, road + ["tumble_gone"], sat.merged({"imp_day": 16, "road_day": 16, "road_n": 3, "road_walk": 18, "gray_sent": 12}, true), SENT, []]
+	out["evil_door"] = [19, 300.0, road + ["tumble_gone"], sat.merged({"imp_day": 16, "road_day": 16, "road_n": 4, "road_walk": 19, "gray_sent": 24, "last_spike": 18}, true), SENT, []]
+	out["evil_door_night"] = [19, 860.0, road + ["tumble_gone"], sat.merged({"imp_day": 16, "road_day": 16, "road_n": 4, "road_walk": 19, "gray_sent": 24, "last_spike": 18}, true), SENT, []]
+	# Half of the lantern on hoof, and home to bed.
+	out["stamps"] = [12, 860.0, ["first_sight", "heist_seen", "heist_jar", "heist_key", "heist_hole"], walked.merged({"heist_stamped": [0, 3]}), SENT + ["derpyhooves"], []]
 	return out
 
 
@@ -63,12 +77,26 @@ func _one(id: String, s: Array) -> void:
 	await _ready_()
 	TrueSave.make(ranch, {"day": s[0], "at": s[1], "sent": s[4] if s.size() > 4 else SENT, "kept": s[5] if s.size() > 5 else KEPT, "flags": s[2], "vars": s[3]})
 	await _settle()
+	# What is compared is a game that was itself come back to: this first one was put together by hand.
+	if not await _again(id):
+		return
 	var was := _now()
 	print("RLS %-15s %s" % [id, was])
+	if not await _again(id):
+		return
+	var now := _now()
+	for k: String in was:
+		if str(was[k]) != str(now[k]):
+			bad += 1
+			print("RLS BAD %s: %s was %s, is %s" % [id, k, was[k], now[k]])
+
+
+## Saved, and come back to.
+func _again(id: String) -> bool:
 	if not bool(ranch.call("save_game")):
 		bad += 1
 		print("RLS BAD %s: not saved" % id)
-		return
+		return false
 	reload_current_scene()
 	await _frames(10)
 	ranch = null
@@ -77,11 +105,7 @@ func _one(id: String, s: Array) -> void:
 		ranch = current_scene
 	await _ready_()
 	await _settle()
-	var now := _now()
-	for k: String in was:
-		if str(was[k]) != str(now[k]):
-			bad += 1
-			print("RLS BAD %s: %s was %s, is %s" % [id, k, was[k], now[k]])
+	return true
 
 
 func _ready_() -> void:
@@ -113,6 +137,14 @@ func _now() -> Dictionary:
 		"route": story.call("get_var", "reveal_route", ""), "sent": ranch.call("_delivered_named_ids"), "kept": ranch.call("_owned_named_ids"),
 		"last": (ranch.call("last_one") as Node3D).get("state") if ranch.has_method("last_one") else -1,
 		"easel": (ranch.call("improvements") as Node3D).get("_easel") != null, "tumble": (ranch.call("tumble_tag") as Node3D).get("state")}
+	var imps := ranch.call("improvements") as Node3D
+	var town := ranch.call("our_town") as Node3D
+	out["left"] = (imps.get("_left") as Dictionary).keys()
+	out["road"] = [town.get("_town") != null, town.get("_machine") != null, town.call("num", "road_n", -1), town.call("num", "road_batch", 0)]
+	out["gray"] = snappedf(float((ranch.call("gray_valley") as Node).call("want")), 0.01)
+	out["bits"] = (ranch.get("_economy") as Object).get("bits")
+	out["spike"] = (ranch.get("spike") as Node3D).visible if ranch.get("spike") != null else false
+	out["stamped"] = story.call("get_var", "heist_stamped", [])
 	for j in JOBS:
 		out[j] = h.get(j + "_job") != null and bool((h.get(j + "_job") as Node3D).call("due", out.phase))
 	for n in ["night", "last"]:

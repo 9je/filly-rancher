@@ -66,8 +66,8 @@ var falls := 0
 ## Each: node, at (along his way, metres), back (bool), up (seconds left looking up), next, stamped, way (Curve3D).
 var guards: Array[Dictionary] = []
 
-## Who had his stamp when you left off, on hoof.
-var _kept: Array[int] = []
+## Who has his stamp, on hoof (in the story, so in the save): who has it when the morning comes, or you go home, keeps it.
+const KEPT := "heist_stamped"
 var _set: Node3D
 var _cues: Node3D
 var _her: StageActor
@@ -145,7 +145,7 @@ func _call() -> void:
 		guards.append(_guard(i))
 		if alone:
 			guards[i].speed *= STROLL
-	for i in _kept if alone else []:
+	for i in kept(board.call("_story").call("get_var", KEPT, [])) if alone else []:
 		guards[i].stamped = true
 		_stick(guards[i])
 		_draw_round(guards[i])
@@ -163,6 +163,15 @@ func _call() -> void:
 		_her.only_one()
 		_her.express(&"happy", 0.0)
 		_her.face(_p(SPOT + Vector2(-2, 6)))
+
+
+## Which of them have theirs, as the save has it. Never all: the last one is what ends the job.
+static func kept(saved: Variant) -> Array[int]:
+	var out: Array[int] = []
+	for v: Variant in saved if saved is Array else []:
+		if int(v) >= 0 and int(v) < ROUNDS.size() and not out.has(int(v)) and out.size() < ROUNDS.size() - 1:
+			out.append(int(v))
+	return out
 
 
 ## His way as a curve, on the ground.
@@ -291,6 +300,8 @@ func _stamp(g: Dictionary) -> void:
 	if g.stamped:
 		return
 	g.stamped = true
+	if alone:
+		board.call("_story").call("set_var", KEPT, range(guards.size()).filter(func(i: int) -> bool: return guards[i].stamped))
 	var n := g.node as Node3D
 	board.call("_snd", "jar_down", n.global_position, 2.0)
 	_stick(g)
@@ -347,13 +358,6 @@ func _draw_round(g: Dictionary, wide := 0.13) -> void:
 
 
 func strike() -> void:
-	if _set != null:
-		_kept.clear()
-	if alone and state != DONE:
-		# (The morning came, or you went home: who has his stamp has it.)
-		for i in guards.size():
-			if guards[i].stamped:
-				_kept.append(i)
 	if _set != null:
 		_set.queue_free()
 	_set = null

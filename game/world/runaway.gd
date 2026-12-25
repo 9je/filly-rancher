@@ -117,7 +117,10 @@ func tick(phase: int, day: int) -> void:
 		return
 	var w := _whom()
 	if not w.is_empty() and _out(w[0], w[1]):
-		_story().call("set_var", DAY, day)
+		_night = day
+
+
+var _night := -9
 
 
 func lead() -> Node3D:
@@ -387,6 +390,8 @@ func _gone() -> void:
 
 func _clean() -> void:
 	state = OFF
+	# (Only now it has been: left in the middle of it and come back to, she is out again.)
+	_story().call("set_var", DAY, _night)
 	if is_instance_valid(_pen) and bool(_pen.call("has_pony", uid)):
 		var body: Node3D = _pen.call("body_for", uid)
 		if body != null:
