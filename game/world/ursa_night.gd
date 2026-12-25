@@ -25,7 +25,11 @@ const Talk := preload("res://actors/pony/home_talk.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
-const SILHOUETTE := preload("res://shaders/silhouette.gdshader")
+## Snips and Snails, by their pictures on the wiki (2026-12-24): a short round blue-gray one with an orange mane, a long
+## gold one with a sea green mane. There are no models of them (docs/MODEL_SOURCES.md).
+const FOALS: Array[Dictionary] = [
+	{"v": 2, "donor": "pokeypierce", "race": "unicorn", "foal": true, "coat": "93cdd0", "mane": "f08a3c", "mane2": "f08a3c", "tail": "f08a3c", "eyes": "3a2a20"},
+	{"v": 2, "donor": "pokeypierce", "race": "unicorn", "foal": true, "coat": "f6b83c", "mane": "52c4ac", "mane2": "52c4ac", "tail": "52c4ac", "eyes": "3a2a20"}]
 
 const ID := &"ursa_night"
 const HER := &"trixie"
@@ -333,6 +337,10 @@ func _home() -> void:
 	for a: Variant in _foals + _crowd:
 		if is_instance_valid(a):
 			(a as Node).queue_free()
+	for n: Variant in _cleared:
+		if is_instance_valid(n):
+			StageActor.bring_back(n)
+	_cleared.clear()
 	_foals.clear()
 	_crowd.clear()
 	_stage = null
@@ -407,35 +415,44 @@ func _set_stage() -> void:
 	_lead.global_position = _g(STAGE + Vector2(0, 2.4))
 
 
-## Her, and two foals who are never seen but from behind: shapes against her lamps.
+## Her, and the two who believe all of it.
 func _boast_ready() -> bool:
+	_clear_the_stage()
 	if not _sent(HER) and trixie == null and not StageActor.out_there(get_tree(), HER):
 		if not StageActor.may_stand(HER):
 			return false
 		trixie = StageActor.spawn(_stage, HER, _g(STAGE, STAGE_TOP), 180.0)
 		trixie.only_one()
 		return false
-	var who: Array[StringName] = [&"caramel", &"pokeypierce"]
 	if _foals.size() < 2:
 		var i := _foals.size()
-		if not StageActor.may_stand(who[i]):
+		if not StageActor.may_stand(&"pokeypierce"):
 			return false
-		var a := StageActor.spawn(_stage, who[i], _g(STAGE + Vector2(-0.75 + 1.4 * i, 4.6)), 0.0)
+		var a := StageActor.spawn(_stage, &"pokeypierce", _g(STAGE + Vector2(-0.75 + 1.4 * i, 4.6)), 0.0)
+		PonyPaint.apply(a.body, PonyLook.from_dict(FOALS[i]))
 		# A round one and a long one.
-		a.scale = Vector3(0.74, 0.56, 0.62) if i == 0 else Vector3(0.5, 0.74, 0.54)
-		var m := ShaderMaterial.new()
-		m.shader = SILHOUETTE
-		m.set_shader_parameter(&"rim_color", Color(0.95, 0.72, 0.5))
-		m.set_shader_parameter(&"rim", 0.6)
-		for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
-			mi.material_override = m
+		a.scale = Vector3(0.70, 0.56, 0.60) if i == 0 else Vector3(0.52, 0.72, 0.56)
 		_foals.append(a)
 		return false
 	return true
 
 
+## The same boards are her cabinet's by day (world/vanishing_cabinet.gd): she and her audience are out of the way, or
+## there were two of her, one in the other, and somepony's back in front of the lens (2026-12-24).
+var _cleared: Array[Node3D] = []
+func _clear_the_stage() -> void:
+	var cab: Node = ranch.call("vanishing_cabinet") if ranch.has_method("vanishing_cabinet") else null
+	if cab == null:
+		return
+	for n: Variant in [cab.get("her")] + (cab.get("crowd") as Array):
+		if is_instance_valid(n) and (n as Node3D).visible:
+			StageActor.put_away(n)
+			_cleared.append(n)
+
+
 func _boast() -> void:
 	state = FILM
+	_clear_the_stage()
 	_story().call("set_flag", "ursa_boast")
 	var cin := Cinematic.shared(get_tree())
 	var p := _g(POSTER, 1.45)

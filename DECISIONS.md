@@ -1619,6 +1619,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-24: A PC that has only the plain v0.1.3 installer still runs the old title until its first update, so that one start can still freeze: closing it and starting again helps. A new installer would end it; not made yet.
 - 2026-12-24: Storm Bobbin (branch wt-hurricane) is not merged: it was made up, not the show's. The real Hurricane Fluttershy takes its place (branch wt-wind).
 
+- 2026-12-24 (night): THE URSA (Day 12), THE PARASPRITE PARADE (Day 14), HURRICANE FLUTTERSHY (Day 16, once the Lake is yours), THE SONIC RAINBOOM (Day 17, after Dash's own story): each always ends, whatever you do or do not press. Hurricane pays 160 and holds 16 m of open ground.
+- 2026-12-24 (night): Who stands in: with Fluttershy or Dash gone another flier leads the hurricane; with Rarity gone Sweetie Belle wears the gossamer wings; with Dash gone nopony stands in for her and you hold on alone.
+- 2026-12-24 (night): The ring of color holds the whole valley for about 55 s, and then it runs over the grass to the pump.
+- 2026-12-24 (night): The Wonderbolts wear painted suits until there are models of them (docs/MODEL_SOURCES.md).
 - **2026-12-24: The wiki first (the owner: "always reference the wiki this is your best friend for story pieces and show references and art matching").** Before anything out of the show is built, written or staged: open its page and its episode's gallery on mlp.fandom.com in a real browser (plain fetches are refused), look at the pictures, and write what they show into the file that makes it. The parasprites had been made from memory and were wrong in every part: fluff, pupils, stub feet. Then compare our film with those pictures before it is called done.
 
 ## 2026-12-24: The Ursas from the wiki, and into Twilight's game

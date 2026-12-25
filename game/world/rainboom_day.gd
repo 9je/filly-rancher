@@ -422,6 +422,25 @@ func _fly(from: Transform3D, to: Transform3D, secs: float, trans := Tween.TRANS_
 		play.call("fly", from.interpolate_with(to, k)), 0.0, 1.0, secs).set_trans(trans).set_ease(ease_)
 
 
+## Where a lens can stand and see her go from `h` to `to`: her own house stood in front of it (2026-12-24).
+## (The farmhouse is east and south of the spot: scenes/test/lens_room.gd.)
+const WEST := Vector3(-3.4, 0.9, -5.4)
+func _clear_spot(h: Vector3, to: Vector3) -> Vector3:
+	var space := get_viewport().find_world_3d().direct_space_state
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, PI]:
+		var off := WEST.rotated(Vector3.UP, a)
+		var seen := true
+		for p: Vector3 in [h + Vector3(0, 1.2, 0), h.lerp(to, 0.3), h.lerp(to, 0.6), to]:
+			var q := PhysicsRayQueryParameters3D.create(p, h + off, 0xffffffff, [player.get_rid()])
+			q.hit_from_inside = true
+			if not space.intersect_ray(q).is_empty():
+				seen = false
+				break
+		if seen:
+			return off
+	return WEST
+
+
 ## Toward the sun, as it stands today, but never so high that she is only seen from under.
 func _sunward() -> Vector3:
 	var sun := ranch.get_node_or_null(^"Sun") as DirectionalLight3D
@@ -444,8 +463,9 @@ func _before() -> Array:
 	var edge := _stand_at(Vector3(0, 0.05, RING_R + 3.5))
 	var ahead := Basis.looking_at(PlayScript.HEAD, Vector3.UP)
 	var side := PlayScript.HEAD.cross(Vector3.UP)
+	var up := _clear_spot(h, h + Vector3(-15, 17, 5))
 	return [
-		{"from": h + Vector3(4.8, 1.0, 4.2), "to": h + Vector3(4.4, 0.8, 4.6), "look": h + Vector3(0, 1.2, 0), "look_to": h + Vector3(-7.0, 9.0, 2.4), "time": 2.4, "fov": 58.0, "with_you": true, "call": func() -> void:
+		{"from": h + up, "to": h + up * Vector3(0.94, 0.8, 0.94), "look": h + Vector3(0, 1.2, 0), "look_to": h + Vector3(-7.0, 9.0, 2.4), "time": 2.4, "fov": 58.0, "with_you": true, "call": func() -> void:
 			if dash != null:
 				dash.visible = true
 				dash.express(&"grin", 0.0)
@@ -469,12 +489,14 @@ func _before() -> Array:
 		{"from": high - s * 7.2 + Vector3(0, -0.6, 0), "to": high - s * 5.8 + Vector3(0, -0.2, 0), "look": high + Vector3(0, 0.6, 0), "look_to": high + Vector3(0, 1.15, 0), "time": 4.8, "fov": 46.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
 			who.visible = true
 			play.call("burn", 0.0)
-			_disc(high + s * 46.0 + Vector3(0, 1.4, 0))
+			_disc(high + s * 46.0 + Vector3(0, 5.0, 0))
+			# (Stood there first: turned from where she had been, she was side on, and her wings a line.)
+			who.global_position = high - Vector3(0, 5.0, 0)
 			_turn_to(who, high - s * 7.0)
 			who.create_tween().tween_property(who, "global_position", high, 3.4).from(high - Vector3(0, 5.0, 0)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			if faller != null:
 				faller.clip(&"rear")
-				faller.express(&"smug", 0.0)
+				faller.express(&"grin", 0.0)
 				if faller.id == &"rarity":
 					say(faller, "look", "Look upon me, Equestria, for I am RARITY!")
 				else:
@@ -526,9 +548,34 @@ static func _turn_to(n: Node3D, p: Vector3) -> void:
 	n.global_basis = Basis(Vector3.UP, atan2(-d.x, -d.z)) if d.length() > 0.01 else Basis.IDENTITY
 
 
+## The sun behind her, as big as the show has it: a round gold disc and its light all over the sky.
 func _disc(at: Vector3) -> void:
-	for l: Array in [[34.0, Color(1.0, 0.88, 0.55, 0.55)], [17.0, Color(1.0, 0.97, 0.85, 1.0)]]:
-		var d := PlayScript._star(l[1], l[0], &"puff")
+	for l: Array in [[78.0, 0.30, Color(1.5, 1.1, 0.5, 0.8)], [40.0, 0.95, Color(1.9, 1.5, 0.5, 1.0)]]:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, l[1], 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 256
+		t.height = 256
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		# (A mesh of its own: a sprite's color stops at white, and white is gray here.)
+		var d := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * float(l[0])
+		d.mesh = q
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.disable_fog = true
+		m.albedo_texture = t
+		m.albedo_color = l[2]
+		m.render_priority = -2 if float(l[0]) > 50.0 else -1
+		d.material_override = m
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(play.get("fall") as Node3D).get_parent().add_child(d)
 		d.global_position = at
 		d.create_tween().tween_callback(d.queue_free).set_delay(9.0)

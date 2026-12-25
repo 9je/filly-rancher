@@ -8,7 +8,7 @@ uniform float burn : hint_range(0.0, 1.0) = 0.0;
 // How far they fold back at the top of a beat (radians), and beats a second.
 uniform float beat = 0.55;
 uniform float rate = 1.7;
-uniform float glow = 1.15;
+uniform float glow = 1.45;
 
 float h(vec2 p) {
 	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
