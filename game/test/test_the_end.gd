@@ -63,3 +63,9 @@ func test_the_names_are_their_names_and_nopony_is_left_out() -> void:
 func test_whoever_sat_down_hears_that_she_can_stop() -> void:
 	for s in Board.STILL:
 		assert_lt(s.length(), 40)
+
+
+## Nothing else starts between the films of the end: ranch.gd mid_story() reads these by number.
+func test_the_states_ranch_reads() -> void:
+	const Last := preload("res://world/last_one.gd")
+	assert_eq([Last.WALK, Last.BUSY, Last.OPEN, Last.IN, Last.DONE], [2, 3, 4, 5, 6])

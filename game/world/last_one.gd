@@ -580,9 +580,10 @@ func _you() -> void:
 	await cin.play([
 		{"from": _w(-1.7, 10.0, 71.6), "to": _w(-1.2, 9.8, 70.4), "look": _w(0.6, 9.4, 66.8), "time": 5.4, "fov": 44.0,
 			"call": func() -> void: say.call(2.4, "Quiet, isn't it?")},
-		{"from": _w(0.0, 9.45, 68.5), "to": _w(0.0, 9.35, 68.1), "look": _w(0.0, 9.15, 66.46), "time": 4.0, "fov": 30.0},
+		{"from": _w(0.0, 9.45, 68.5), "to": _w(0.0, 9.35, 68.1), "look": _w(0.0, 9.15, 66.46), "time": 4.6, "fov": 30.0,
+			"call": func() -> void: _later(3.6, func() -> void: _dark(true, 0.9))},
 	], {"freeze": [player], "host": ranch})
-	await _dark(true, 1.0)
+	await _dark(true, 0.05)
 	m.queue_free()
 	jar.queue_free()
 	his.queue_free()
