@@ -29,7 +29,7 @@ var _dirty := false
 var _wait := 0.0
 var _wide := 0
 var _deep := 0
-var _grows := PackedByteArray()   # the map's own word on each cell
+var _grows := PackedByteArray()   # the map as it lies, four bytes a cell: the last says whether grass grows
 var _high := PackedFloat32Array()
 
 
@@ -47,6 +47,7 @@ func _ready() -> void:
 	if not there() or DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
+	var t0 := Time.get_ticks_usec()
 	var b: Rect2 = RnlLayout.BOUNDS
 	var pic := Image.new()
 	pic.load_webp_from_buffer(FileAccess.get_file_as_bytes(MAP))
@@ -60,10 +61,7 @@ func _ready() -> void:
 	_under.resize(_wide * _deep)
 	var only := pic.duplicate() as Image
 	only.convert(Image.FORMAT_RGBA8)
-	var raw := only.get_data()
-	_grows.resize(_wide * _deep)
-	for i in _grows.size():
-		_grows[i] = raw[i * 4 + 3]
+	_grows = only.get_data()
 	var full := high.duplicate() as Image
 	full.convert(Image.FORMAT_RF)
 	_high = full.get_data().to_float32_array()
@@ -88,6 +86,7 @@ func _ready() -> void:
 		_tiles.append(m)
 	var st: Object = get_parent().get("_settings") if get_parent() != null else null
 	set_quality(int(st.get("quality")) if st != null else 2)
+	print("MEADOW_GRASS ready in %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 
 
 func set_quality(q: int) -> void:
@@ -166,7 +165,7 @@ func cells_under(m: MeshInstance3D) -> PackedInt32Array:
 	for y in range(from.y, to.y):
 		for x in range(from.x, to.x):
 			var k := y * _wide + x
-			if _grows[k] < 128:
+			if _grows[k * 4 + 3] < 128:
 				continue
 			var at := Vector3(b.position.x + (x + 0.5) * CELL, _high[k], b.position.y + (y + 0.5) * CELL)
 			for up: float in [0.03, 0.12, 0.24]:

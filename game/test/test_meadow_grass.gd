@@ -8,7 +8,7 @@ func _field() -> Node3D:
 	g._wide = int(RnlLayout.BOUNDS.size.x / Grass.CELL)
 	g._deep = int(RnlLayout.BOUNDS.size.y / Grass.CELL)
 	g._under.resize(g._wide * g._deep)
-	g._grows.resize(g._wide * g._deep)
+	g._grows.resize(g._wide * g._deep * 4)
 	g._grows.fill(255)
 	g._high.resize(g._wide * g._deep)
 	add_child_autofree(g)
