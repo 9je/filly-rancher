@@ -1722,3 +1722,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Still things made of many small pieces are joined with systems/one_piece.gd; a pen brings its timbers out only at the lens.
 - Scene ponies shed line and shadow past full detail, never in a film.
 - The depth prepass stays on until it is tried on a weak card (less processor, more graphics card).
+
+## 2026-12-25: the Crusaders have a job every day
+- Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night. Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one to three places. A job is put where today's story is not, and only where nothing solid stands.
+- They are nopony's story of the day: no calendar morning, no timer. An attempt ends by itself after about a minute, walking off puts it back, and it can be played again.
+- Pay is small: 15 a day, and 60, 120 and 300 at three, six and all nine.
+- Sunny Acres' box comes once, from Day 10 and after five jobs. Left alone, they take it: a sun on the board, 150 once and 20 a day. Kicked away, you are the fourth of them. Neither is explained.
+- One that was sent is not there: her helmet lies in the wagon. With all three gone the wagon stands there and nopony calls.
+- While a job is played nearby, E belongs to it, before talk and other finds.
+- A Crusader who lives in your pens or walks the valley is put away while the crew stands within 100 m, so there are never two of her.
