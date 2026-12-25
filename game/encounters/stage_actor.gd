@@ -468,8 +468,16 @@ static func mind_the_set(playing: bool, delta: float) -> void:
 ## shot) and stop them. Returns what to hand back to restore_set() when the scene ends.
 static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 	var hidden := []
-	for n in world.find_children("*", "Node3D", true, false):
+	# (Bodies, and the two kinds that are none, by their groups: every node there is was looked at for this.)
+	var tree := world.get_tree()
+	var about := PlacedScript.about(world, "CharacterBody3D").filter(func(b: Node) -> bool: return not b.is_in_group(LOOSE))
+	if tree != null:
+		for kind: StringName in [LOOSE, &"attendant", &"guide_trail"]:
+			about.append_array(tree.get_nodes_in_group(kind).filter(func(b: Node) -> bool: return world.is_ancestor_of(b)))
+	for n: Node in about:
 		var p := n as Node3D
+		if p == null:
+			continue
 		# The guide trail's motes are the player's wayfinding, not part of a scene (take 9:
 		# pink sparkles floating round Maud's hooves). Hidden wherever they are.
 		if p is GuideTrail and p.visible:
@@ -494,7 +502,10 @@ static func clear_set(world: Node, center: Vector3, radius: float) -> Array:
 static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 		radius: float = 0.5, max_size: float = 25.0) -> Array:
 	var hidden := []
-	for n in world.find_children("*", "GeometryInstance3D", true, false):
+	var all := AABB(target, Vector3.ZERO)
+	for c: Vector3 in cams:
+		all = all.expand(c)
+	for n in PlacedScript.drawn_in(world, all.grow(radius + 0.1)):
 		var g := n as GeometryInstance3D
 		if not g.visible or not g.is_visible_in_tree():
 			continue
@@ -510,6 +521,11 @@ static func clear_view(world: Node, cams: Array, target: Vector3, keep: Array,
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null and mmi.multimesh != null and mmi.multimesh.mesh != null:
 			var mm := mmi.multimesh
+			# (The whole batch first: all the valley's copies one by one were 100 ms and more of a scene's first frame.)
+			if not PlacedScript.none:
+				var batch := (mmi.global_transform * mm.get_aabb()).grow(radius)
+				if not cams.any(func(c: Vector3) -> bool: return batch.has_point(c) or batch.intersects_segment(c, c.lerp(target, 0.85))):
+					continue
 			var mesh_box := mm.mesh.get_aabb()
 			for i in mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count:
 				var xf := PlacedScript.at(mm, i)

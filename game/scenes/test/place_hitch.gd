@@ -90,6 +90,7 @@ func _watch() -> void:
 		var c := _cpu_ms()
 		var pi := _pipes()
 		var todo := _todo()
+		preload("res://scenes/test/frame_book.gd").part = part
 		if not _worst.has(part):
 			_worst[part] = []
 		var did := BootClock.take()

@@ -33,6 +33,8 @@ var _cost_t := 0.0
 
 
 func _tally() -> void:
+	if town != null and job != null and is_instance_valid(job):
+		preload("res://scenes/test/frame_book.gd").part = "road state %d part %d%s" % [job.get("state"), job.get("part"), " after" if arg("after") else ""]
 	if not arg("cost"):
 		return
 	var rid := root.get_viewport_rid()

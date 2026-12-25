@@ -181,10 +181,21 @@ func _set_eye_lid(sk: Skeleton3D, lid: float) -> void:
 		m.set_shader_parameter(&"lid", lid)
 
 
+var _gaze_written := Vector2.INF
+var _looked_for := 0
+var _look_again := 0
+
+
 ## Every eye material on this pony (cached on first use), and the gaze each started with.
 func _collect_eyes(sk: Skeleton3D) -> void:
 	if not _eyes.is_empty() or sk == null:
 		return
+	# (Some have none of ours, the Mane Six's bodies among them: looked for in every frame of theirs, that was more than
+	# a millisecond with a town full. A body still being dressed finds hers a moment later.)
+	if _looked_for >= 8 and Time.get_ticks_msec() < _look_again:
+		return
+	_looked_for += 1
+	_look_again = Time.get_ticks_msec() + 1500
 	var root: Node = sk.get_parent() if sk.get_parent() != null else sk
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node
@@ -196,6 +207,8 @@ func _collect_eyes(sk: Skeleton3D) -> void:
 				_eyes.append(m)
 				var g: Variant = (m as ShaderMaterial).get_shader_parameter(&"gaze")
 				_eye_base[m.get_instance_id()] = g if g is Vector2 else Vector2.ZERO
+	if _looked_for > 1 and not _eyes.is_empty():
+		_lid_written = -1.0
 	# The lid is her coat (cinema take 5: Octavia's and Trixie's blinks flashed the shader's
 	# cream default, a blank white eye, since only the face-shape rigs set it).
 	var coat := Color(-1, 0, 0)
@@ -236,8 +249,13 @@ func _update_gaze() -> void:
 		var pitch := atan2(d.y, Vector2(d.x, d.z).length())
 		look = Vector2(clampf(yaw * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX),
 			clampf(-pitch * GAZE_PER_RAD, -GAZE_MAX, GAZE_MAX))
+	look += gaze_offset
+	# (Hardly ever different from the frame before, and each one told is a material sent to the card again.)
+	if look.distance_squared_to(_gaze_written) < 1e-8:
+		return
+	_gaze_written = look
 	for m: ShaderMaterial in _eyes:
-		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look + gaze_offset)
+		m.set_shader_parameter(&"gaze", (_eye_base.get(m.get_instance_id(), Vector2.ZERO) as Vector2) + look)
 
 
 func _tick(delta: float) -> void:

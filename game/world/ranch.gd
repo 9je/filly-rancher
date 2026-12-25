@@ -847,6 +847,8 @@ func _ready() -> void:
 	# below then hands a frame back every BOOT_BEAT_MS so the bar moves. No screen (every
 	# gate, every headless run) and nothing here changes: _boot_beat() returns at once.
 	_paced = LoadingScreenScript.claim()
+	# What the game draws itself, by a worker while the rest is built (systems/pictures.gd).
+	(load("res://systems/pictures.gd") as GDScript).call("ahead", (load("res://world/ground_cue.gd") as GDScript).call("pictures"))
 	# A frame straight away: everything under the ranch has just run its own _ready().
 	await _boot_beat(0.01, "Raising the hills")
 
@@ -2807,7 +2809,10 @@ func twitchy_tail() -> Node3D:
 
 
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
-const KEPT_STORIES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink", "dash_kite"]
+## (Loaded with the ranch: read and compiled when they were first asked for, they were half a second in the middle of
+## somepony's scene.)
+const KEPT_STORIES: Array[GDScript] = [preload("res://world/aj_rope.gd"), preload("res://world/rarity_thread.gd"),
+	preload("res://world/maud_set.gd"), preload("res://world/twilight_ink.gd"), preload("res://world/dash_kite.gd")]
 var _kept_stories: Array[Node3D] = []
 
 
@@ -2816,7 +2821,7 @@ func kept_stories() -> Array[Node3D]:
 		_kept_stories.clear()
 	if _kept_stories.is_empty() and player != null and _game_state != null:
 		for f in KEPT_STORIES:
-			var k: Node3D = (load("res://world/%s.gd" % f) as GDScript).new()
+			var k: Node3D = f.new()
 			add_child(k)
 			k.call("setup", self, player)
 			_kept_stories.append(k)
@@ -3534,8 +3539,13 @@ func _runner_portrait(lane: int, e: Dictionary) -> Texture2D:
 	if not body.has_model() or body.runner_name() != String(e["name"]):
 		if _runner_dressed_frame == Engine.get_process_frames():
 			return null
+		# (Her body by a worker; the open guide asks again a few times a second. On the spot it was 50 to 180 ms, five times.)
+		var data := PonyInstance.resolve_data(StringName(e["data_id"]))
+		var stock: Dictionary = e["stock"]
+		if not PonyVisuals.at_hand(data, DonorTable.model_path(PonyLook.from_stock(stock).donor) if not stock.is_empty() else ""):
+			return null
 		_runner_dressed_frame = Engine.get_process_frames()
-		body.dress(PonyInstance.resolve_data(StringName(e["data_id"])), e["stock"], String(e["name"]), lane)
+		body.dress(data, stock, String(e["name"]), lane)
 	return _portrait_of(key, body)
 
 
@@ -3554,7 +3564,8 @@ func _portrait_of(key: String, body: Node3D) -> Texture2D:
 
 
 func _on_portrait_ready(_key: String) -> void:
-	for menu: CanvasLayer in [race_menu, depot_menu, show_menu]:
+	# (Not the race guide: it paints all the time it is open and asks as it does. A refresh a face was 30 ms, six times.)
+	for menu: CanvasLayer in [depot_menu, show_menu]:
 		if menu != null and menu.has_method("is_open") and bool(menu.call("is_open")):
 			menu.call("refresh")
 
@@ -6771,6 +6782,11 @@ func _canon_drip() -> void:
 			await get_tree().create_timer(CANON_DRIP).timeout
 		if not is_inside_tree():
 			break
+		# (While it waited, another's turn may have come: hers is not the body put together, and on the spot that was 140 ms.)
+		if _canon_next != null and _canon_model_due() != _canon_next_model and DisplayServer.get_name() != "headless":
+			PonyVisuals.cancel_order(_canon_next, _canon_next_model)
+			await get_tree().create_timer(CANON_DRIP).timeout
+			continue
 		var placed := _place_canon_ponies(1)
 		if _canon_next != null:
 			PonyVisuals.cancel_order(_canon_next, _canon_next_model)  # only if she was not the one
@@ -6785,6 +6801,15 @@ var _canon_next: PonyData = null
 var _canon_next_model := ""
 
 
+func _canon_model_due() -> String:
+	if hunt == null or hunt.canon == null or spawner == null:
+		return ""
+	var owned := {}
+	for id: Variant in _owned_named_ids():
+		owned[StringName(id)] = true
+	return String(hunt.canon.call("next_model", spawner, owned))
+
+
 func _canon_body_ready() -> void:
 	_canon_next = null
 	if hunt == null or hunt.canon == null or spawner == null:
@@ -6792,7 +6817,7 @@ func _canon_body_ready() -> void:
 	var owned := {}
 	for id: Variant in _owned_named_ids():
 		owned[StringName(id)] = true
-	var path := String(hunt.canon.call("next_model", spawner, owned))
+	var path := _canon_model_due()
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return
 	# The same first one that next_model() answered for.

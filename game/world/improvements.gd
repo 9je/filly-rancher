@@ -124,6 +124,8 @@ func tick(phase_: int, day_: int) -> void:
 	for id in JOBS:
 		if did(id) and not _left.has(id) and jobs.has(id):
 			lay_left(id)
+			if DisplayServer.get_name() != "headless":
+				return  # (One a tick: 27 ms for two of them.)
 	if not did(&"ball") and not _left.has(&"sheds"):
 		var n := Node3D.new()
 		n.name = "Sheds"
@@ -133,7 +135,7 @@ func tick(phase_: int, day_: int) -> void:
 	if on() and num(FROM, -1) < 0:
 		story().call("set_var", FROM, day)
 	var want := stands(str(story().call("get_var", ROUTE, "")), num(FROM, -1), day, how_many())
-	if want and _easel == null and bool(ranch.call("scene_free")):
+	if want and _easel == null and bool(ranch.call("scene_free")) and _pictures_at_hand():
 		_stand()
 	elif not want and _easel != null and not busy:
 		_easel.queue_free()
@@ -212,7 +214,36 @@ func ruin_near(p: Vector3) -> Vector3:
 
 # --- the easel -----------------------------------------------------------------------------------------------
 
+## The twelve pictures on it, read ahead: on the spot they were 60 ms of one frame.
+var _read := {}
+var _asked := false
+
+
+func _pictures_at_hand() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	if not _asked:
+		_asked = true
+		for job in JOBS:
+			for which: String in ["soon", "now"]:
+				var path := PICTURES + "%s_%s.png" % [job, which]
+				if ReaderScript.ask(path) == OK:
+					_read[path] = null
+		return _read.is_empty()
+	var all := true
+	for path: String in _read:
+		if _read[path] == null:
+			if ReaderScript.status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				all = false
+			else:
+				_read[path] = ReaderScript.take(path)
+				if _read[path] == null:
+					_read[path] = false  # (load() has the last word on it.)
+	return all
+
+
 func _stand() -> void:
+	_asked = false
 	_easel = ImproveScript.bright(GameProps.make(&"imp_easel"))
 	add_child(_easel)
 	_easel.global_position = ranch.call("_ground_point", AT)
@@ -233,6 +264,7 @@ func _stand() -> void:
 		f.position = at + Vector3(0, 0.38, 0.108)
 		_picture(f, Vector3(0, -0.38, 0.012), JOBS[i], "now").scale = Vector3.ONE * 0.94
 		_flaps.append(f)
+	_read.clear()
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0

@@ -54,6 +54,7 @@ var _cost_t := 0.0
 
 
 func _tally() -> void:
+	preload("res://scenes/test/frame_book.gd").part = "pinkies %d mode %d%s" % [s.get("state"), p.get("mode"), " the day after" if _after else ""] if s != null else ""
 	if arg("cost") == "":
 		return
 	var rid := root.get_viewport_rid()
@@ -359,7 +360,11 @@ func film() -> void:
 		print("PINKIES a frame of play: median %d us, 99th %d us, worst %d us" % [_us[_us.size() / 2], _us[_us.size() * 99 / 100], _us[-1]])
 
 
+var _after := false
+
+
 func after() -> void:
+	_after = true
 	(ranch.get("_world") as Object).call("set_elapsed", 20 * 1200.0 + 330.0)
 	go_to(s.WINDOW, Vector2(-1, 9))
 	s.call("_stand_player", player.global_position, s.call("_g", s.WINDOW))

@@ -544,6 +544,16 @@ static func _tip_length(skeleton: Skeleton3D, chain: PackedInt32Array) -> float:
 ## whole skeleton's median bone offset for a hypothetical rig whose hair is all one-bone
 ## chains, so this never returns 0 and collapses a spring to nothing.
 static func _median_hair_segment(skeleton: Skeleton3D) -> float:
+	# (Asked for once a one-bone chain, and all its bones' names were gone through each time: a third of a body.)
+	if skeleton.get_meta(&"hair_segment_of", -1) == skeleton.get_bone_count():
+		return skeleton.get_meta(&"hair_segment")
+	var long := _measure_hair_segment(skeleton)
+	skeleton.set_meta(&"hair_segment", long)
+	skeleton.set_meta(&"hair_segment_of", skeleton.get_bone_count())
+	return long
+
+
+static func _measure_hair_segment(skeleton: Skeleton3D) -> float:
 	var segments: Array[float] = []
 	for bone in _hair_bones(skeleton):
 		var parent := skeleton.get_bone_parent(bone)

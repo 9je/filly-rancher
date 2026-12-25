@@ -68,6 +68,7 @@ static func boot(tree: SceneTree) -> Node:
 			break
 	tree.paused = false
 	mouse_to_corner()
+	preload("res://scenes/test/frame_book.gd").begin(tree)
 	return ranch
 
 

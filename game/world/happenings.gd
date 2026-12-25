@@ -548,13 +548,29 @@ func walk_by(pen: Vector3) -> Array[Vector3]:
 	return best
 
 
-## One of the Company's Collectors, dressed, standing at `at`.
-static func collector(parent: Node, at: Vector3) -> Npc:
+static func _collector_def() -> CharacterDef:
 	var def := CharacterDef.new()
 	def.id = &"collector_visit"
 	def.display_name = "Collector"
 	def.char_seed = 4401
 	def.look = {"coat": "8a8f99", "mane": "4d525c", "mane2": "5f6470", "tail": "4d525c"}
+	return def
+
+
+static var _collector_body := ""
+
+
+## His body is put together ahead, on a worker (lag 1A, 2026-12-25: 30 to 70 ms of the frame he stood up in). Ask till
+## it says yes, then collector().
+static func collector_at_hand() -> bool:
+	if _collector_body == "":
+		_collector_body = DonorTable.model_path(_collector_def().build_look().donor)
+	return PonyVisuals.plain_at_hand(_collector_body)
+
+
+## One of the Company's Collectors, dressed, standing at `at`.
+static func collector(parent: Node, at: Vector3) -> Npc:
+	var def := _collector_def()
 	var n: Npc = (load("res://actors/npc/npc.gd") as Script).new()
 	parent.add_child(n)
 	n.global_position = at

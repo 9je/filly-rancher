@@ -1955,7 +1955,11 @@ func _give_her() -> void:
 	var spawner: Object = ranch.get("spawner")
 	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
 		return
-	var g: Node3D = spawner.call("spawn_guest", load("res://data/ponies/moondancer.tres"), {}, player.global_position + Basis(Vector3.UP, (player.get_node(^"Visuals") as Node3D).global_rotation.y) * Vector3(1.8, 0.1, -1.1), 4.0)
+	# (Her model is read first: 40 ms on the spot. The clock asks again.)
+	var data := load("res://data/ponies/moondancer.tres") as PonyData
+	if not PonyVisuals.at_hand(data):
+		return
+	var g: Node3D = spawner.call("spawn_guest", data, {}, player.global_position + Basis(Vector3.UP, (player.get_node(^"Visuals") as Node3D).global_rotation.y) * Vector3(1.8, 0.1, -1.1), 4.0)
 	if g == null:
 		return
 	set_flag("gala_hers")

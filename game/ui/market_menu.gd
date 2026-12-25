@@ -643,6 +643,7 @@ func open() -> bool:
 	_armed = null
 	visible = true
 	_entrance.restart()
+	_deal = Engine.get_process_frames()
 	refresh()
 	_want_scroll = 0
 	opened.emit()
@@ -676,6 +677,7 @@ func set_tab(next: int) -> void:
 	_selected = 0
 	_armed = null
 	_entrance.restart()
+	_deal = Engine.get_process_frames()
 	refresh()
 	_want_scroll = 0
 	MenuStyleScript.tick_page()
@@ -755,7 +757,15 @@ func move_selection(step: int) -> void:
 	_selected = posmod(_selected + step, n)
 	_armed = null
 	_keyed = true
-	refresh()
+	if _rows.get_child_count() == n:
+		# (In place, as the pointer does it: every card built anew was 45 ms a press.)
+		_footer.text = MenuStyleScript.footer_tabs_and_rows("confirm", "back")
+		MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
+		_restyle_rows()
+		_fill_detail()
+		_fit_scroll()
+	else:
+		refresh()
 	MenuStyleScript.tick_move()
 
 
@@ -920,6 +930,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh() -> void:
 	if shop == null:
 		return
+	# (Asked for twice in the frame it opens in, by itself and by the ranch: filled once.)
+	var now_up := [_tab, _selected, _armed, shop.bits(), _pouch_total(), _catalogue.size()]
+	if _deal == Engine.get_process_frames() and _built_frame == _deal and now_up == _up:
+		return
+	_up = now_up
 	_footer.text = MenuStyleScript.footer_tabs_and_rows("confirm", "back")
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
 	_wallet.text = "%d bits" % shop.bits()
@@ -969,26 +984,45 @@ func refresh() -> void:
 				"%d bits each" % shop.gem_price(rarity), count > 0,
 				StringName("gem_%d" % clampi(rarity, 0, 3)), "", &"gem")
 	else:
-		for i in range(_catalogue.size()):
-			var item := _catalogue[i]
-			# A PERMIT ALREADY IN THE UNLOCKS READS OWNED, exactly as held gear does. Shop
-			# refuses to sell either of them twice (shop.gd's refusal()), so a permit row
-			# still showing its price was a row offering something that could not be
-			# bought, on the most expensive line on the screen: 1200 bits displayed next
-			# to a gate that is already standing open.
-			var owned := _owned(item)
-			var price := "OWNED" if owned else ("FREE" if item.cost == 0 else "%d bits" % item.cost)
-			_add_row(i, item.display_name, item.description, price, shop.can_buy(item),
-				ShopIconScript.kind_for(item), kind_word(item), family_of(item))
+		# (A row a frame, faster than they are dealt out: all of it at once, and its pictures, were 100 ms of two frames.)
+		_more = FIRST_CARDS if Engine.get_process_frames() - _deal <= 1 and DisplayServer.get_name() != "headless" else _catalogue.size()
+		for i in range(mini(_more, _catalogue.size())):
+			_buy_row(i)
 	_fill_detail()
 	_entrance.apply(_rows.get_children())
 	_fit_scroll.call_deferred()
+
+
+const FIRST_CARDS := 4
+## The frame the shelf was opened in. (Whoever hears of it asks for a refresh in the same one.)
+var _deal := -10
+var _up := []
+## The next card to put on the shelf.
+var _more := 0
+
+
+func _buy_row(i: int) -> void:
+	var item := _catalogue[i]
+	# A PERMIT ALREADY IN THE UNLOCKS READS OWNED, exactly as held gear does. Shop
+	# refuses to sell either of them twice (shop.gd's refusal()), so a permit row
+	# still showing its price was a row offering something that could not be
+	# bought, on the most expensive line on the screen: 1200 bits displayed next
+	# to a gate that is already standing open.
+	var owned := _owned(item)
+	var price := "OWNED" if owned else ("FREE" if item.cost == 0 else "%d bits" % item.cost)
+	_add_row(i, item.display_name, item.description, price, shop.can_buy(item),
+		ShopIconScript.kind_for(item), kind_word(item), family_of(item))
 
 
 func _process(delta: float) -> void:
 	if not _open:
 		_coins_due = {}
 		return
+	if _tab == Tab.BUY and _more < _catalogue.size() and _built_frame != Engine.get_process_frames():
+		for i in mini(4, _catalogue.size() - _more):
+			_buy_row(_more)
+			_more += 1
+		_entrance.apply(_rows.get_children())
 	if _entrance.running(_rows.get_child_count()):
 		_entrance.advance(delta, _rows.get_children())
 	_apply_scroll()
@@ -1259,10 +1293,17 @@ static func _shelf_name_lines(text: String, px: int) -> int:
 
 ## The font size a shelf name is set at: `want`, stepped down until it wraps to two lines.
 static func shelf_name_px(text: String, want: int) -> int:
-	var px := want
-	while px > SHELF_NAME_MIN_PX and _shelf_name_lines(text, px) > 2:
-		px -= 1
-	return px
+	var key := "%d %s" % [want, text]
+	if not _name_px.has(key):
+		var px := want
+		while px > SHELF_NAME_MIN_PX and _shelf_name_lines(text, px) > 2:
+			px -= 1
+		_name_px[key] = px
+	return _name_px[key]
+
+
+## (Measured once: 46 names are laid out for this every time the shelves are filled.)
+static var _name_px := {}
 
 
 ## The number on a price string ("140 bits", "40 bits each"), or -1 for a word (OWNED, FREE).
