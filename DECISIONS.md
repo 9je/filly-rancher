@@ -1742,6 +1742,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **What you told lies by the farmhouse door the next day, once**, till dusk. It pays nothing and is not explained.
 - **An empty log keeps the helmet of the one who was sent.** One left takes one log. None left: the fire is out.
 - **Four small things of the night** (world/night_small.gd): fireflies to herd into a jar (25 bits, once a night), Owlowiscious on a post, a raccoon in a bin (10 to 15 bits), a shadow play in a window.
+- **Measured from dusk on for 400 s (human_days.gd, % of the time with something on offer, before / after):** Day 3 69 / 77 and Day 4 76 / 83 and Day 6 65 / 80 (two seeds each); Day 8 50 / 52 (four seeds, 29 to 71): no gain there that the noise does not swallow. Part of the gain is the test player having learned to go to the fire.
+- **Open: the river bank by the east bridge is hollow** at about (96 to 104, -11 to -8). The test player gets under its grass on Day 8 and stays there, in one evening for 168 of 400 s, before the camp as after. A first filling with two boxes did not close it and was taken out again.
 
 ## 2026-12-25: the Crusaders have a job every day
 - Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night (but see the camp, above). Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
