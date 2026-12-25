@@ -108,8 +108,10 @@ func _history() -> void:
 	# (And the Crusaders' attempts, one a day: two days in three she joined in.)
 	var tried: Array = []
 	for d in range(1, day):
-		if d % 3 != 0 and tried.size() < Jobs.ORDER.size():
-			tried.append(Jobs.ORDER[tried.size()])
+		var id: String = Jobs.ORDER[(d - 1) % Jobs.ORDER.size()]
+		if d % 3 != 0 and not tried.has(id):
+			tried.append(id)
+		story.call("set_var", "cmc_job", id)
 	story.call("set_var", "cmc_done", tried)
 	(ranch.get("_economy") as Object).call("grant", 120 + 140 * day)
 	gs.set("play_seconds", 60.0 + 1300.0 * day)

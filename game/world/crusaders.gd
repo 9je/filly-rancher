@@ -139,8 +139,8 @@ func _flat(at: Vector3) -> float:
 
 # --- which, and where --------------------------------------------------------------------------------------------------
 
-## The day's job, picked once: the first on the list not tried yet whose place is open and nopony else's today; when all have
-## been, whichever was longest ago.
+## The day's job, picked once: round the list from yesterday's, whether she joined in or not, those not tried yet before the
+## others; its place open and nopony else's today.
 func today(day: int) -> StringName:
 	var s := _story()
 	if int(s.call("get_var", "cmc_day", -1)) == day:
@@ -148,21 +148,15 @@ func today(day: int) -> StringName:
 	var tried: Array = done()
 	var was := str(s.call("get_var", "cmc_job", ""))
 	var best := ""
-	for pass_: int in 2:
-		for id: String in Jobs.ORDER:
-			if id == was or not _place_open(id) or pass_ == 0 and _taken(id):
+	var from := Jobs.ORDER.find(was)
+	# (Untried on free ground, tried on free ground; and only then on ground that somepony's story has.)
+	for pass_: int in 4:
+		for k in range(1, Jobs.ORDER.size() + 1):
+			var id: String = Jobs.ORDER[(from + k) % Jobs.ORDER.size()]
+			if id == was or not _place_open(id) or pass_ % 2 == 0 and tried.has(id) or pass_ < 2 and _taken(id):
 				continue
-			if not tried.has(id):
-				best = id
-				break
-		if best == "":
-			# (cmc_done is in the order they were first tried; the round goes on from where it was.)
-			var from := Jobs.ORDER.find(was)
-			for k in range(1, Jobs.ORDER.size() + 1):
-				var id: String = Jobs.ORDER[(from + k) % Jobs.ORDER.size()]
-				if id != was and _place_open(id) and not (pass_ == 0 and _taken(id)):
-					best = id
-					break
+			best = id
+			break
 		if best != "":
 			break
 	s.call("set_var", "cmc_day", day)
@@ -437,9 +431,7 @@ func offer(from: Vector3) -> String:
 		return job.word()
 	if state == BOX:
 		return _box.word(from)
-	if crew.is_empty():
-		return ""
-	if not _by(from):
+	if crew.is_empty() or not _by(from) or not _free():
 		return ""
 	return "join in" if state == WAIT else "again!"
 

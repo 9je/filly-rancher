@@ -125,10 +125,19 @@ func test_another_one_every_day_and_all_of_them() -> void:
 		was = id
 
 
-func test_one_not_joined_comes_round_again() -> void:
-	var first := String(s.today(1))
-	assert_ne(String(s.today(2)), first)
-	assert_eq(String(s.today(3)), first, "it is still not crossed off")
+func test_never_joining_is_still_another_one_every_day() -> void:
+	var had: Array[String] = []
+	for day in range(1, 1 + Jobs.ORDER.size()):
+		var id := String(s.today(day))
+		assert_false(had.has(id), id)
+		had.append(id)
+	assert_eq(String(s.today(20)), had[0], "and round again")
+
+
+func test_what_was_missed_comes_before_what_was_done() -> void:
+	_vars()["cmc_done"] = Jobs.ORDER.filter(func(id: String) -> bool: return id != "table")
+	_vars()["cmc_job"] = "zip"
+	assert_eq(String(s.today(9)), "table")
 
 
 func test_nothing_behind_a_fence() -> void:
