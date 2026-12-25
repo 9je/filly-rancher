@@ -422,23 +422,14 @@ func _fly(from: Transform3D, to: Transform3D, secs: float, trans := Tween.TRANS_
 		play.call("fly", from.interpolate_with(to, k)), 0.0, 1.0, secs).set_trans(trans).set_ease(ease_)
 
 
-## Where a lens can stand and see her go from `h` to `to`: her own house stood in front of it (2026-12-24).
-## (The farmhouse is east and south of the spot: scenes/test/lens_room.gd.)
-const WEST := Vector3(-3.4, 0.9, -5.4)
-func _clear_spot(h: Vector3, to: Vector3) -> Vector3:
-	var space := get_viewport().find_world_3d().direct_space_state
-	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, PI]:
-		var off := WEST.rotated(Vector3.UP, a)
-		var seen := true
-		for p: Vector3 in [h + Vector3(0, 1.2, 0), h.lerp(to, 0.3), h.lerp(to, 0.6), to]:
-			var q := PhysicsRayQueryParameters3D.create(p, h + off, 0xffffffff, [player.get_rid()])
-			q.hit_from_inside = true
-			if not space.intersect_ray(q).is_empty():
-				seen = false
-				break
-		if seen:
-			return off
-	return WEST
+## Where you stood when you climbed on, and a little back: that is open ground. (The farmhouse is on one side of the
+## spot and the barn on the other: scenes/test/lens_room.gd.)
+func _your_side(h: Vector3) -> Vector3:
+	var d := player.global_position - h
+	d.y = 0.0
+	if d.length() < 0.3:
+		d = Vector3(0, 0, 1)
+	return d.normalized() * 3.3 + Vector3(0, 1.0, 0)
 
 
 ## Toward the sun, as it stands today, but never so high that she is only seen from under.
@@ -463,7 +454,7 @@ func _before() -> Array:
 	var edge := _stand_at(Vector3(0, 0.05, RING_R + 3.5))
 	var ahead := Basis.looking_at(PlayScript.HEAD, Vector3.UP)
 	var side := PlayScript.HEAD.cross(Vector3.UP)
-	var up := _clear_spot(h, h + Vector3(-15, 17, 5))
+	var up := _your_side(h)
 	return [
 		{"from": h + up, "to": h + up * Vector3(0.94, 0.8, 0.94), "look": h + Vector3(0, 1.2, 0), "look_to": h + Vector3(-7.0, 9.0, 2.4), "time": 2.4, "fov": 58.0, "with_you": true, "call": func() -> void:
 			if dash != null:
