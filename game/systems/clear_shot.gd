@@ -295,6 +295,9 @@ func _step_out(lines: Array, cams: Array, looks: Array) -> void:
 		var who := n as Node3D
 		if not who.is_visible_in_tree() or not who.has_method(&"get_animation_player") or who.is_in_group(&"player") or who.has_method(&"swallow_jump"):
 			continue
+		# (One a scene stood there itself: the Mayor at her window was gone from the picture of it.)
+		if who is Npc and not who.is_in_group(Npc.GROUP):
+			continue
 		var p := who.global_position + Vector3(0, 0.8, 0)
 		if p.distance_to(cams[0]) > 14.0:
 			continue

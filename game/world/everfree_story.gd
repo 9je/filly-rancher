@@ -192,6 +192,11 @@ func _want() -> void:
 	var spike_was := spike != null and spike.visible
 	if spike != null:
 		spike.visible = false
+	# (So is his couch of bows and tags: it hid the three who are missing.)
+	var hoard := ranch.call("spike_hoard") as Node3D if ranch.has_method("spike_hoard") else null
+	var hoard_was := hoard != null and hoard.visible
+	if hoard != null:
+		hoard.visible = false
 	var toward: Vector3 = deep.get("MOUTH") - at if not bool(deep.get("inside")) else Vector3(0, 0, 1)
 	var cues := Node.new()
 	add_child(cues)
@@ -248,6 +253,8 @@ func _want() -> void:
 	StageActor.restore_set(hidden)
 	if is_instance_valid(spike):
 		spike.visible = spike_was
+	if is_instance_valid(hoard):
+		hoard.visible = hoard_was
 	cues.queue_free()
 	sheet.queue_free()
 	_snd("strays/pat", at, 0.0)
