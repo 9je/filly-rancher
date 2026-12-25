@@ -930,6 +930,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh() -> void:
 	if shop == null:
 		return
+	# (Asked for twice in the frame it opens in, by itself and by the ranch: filled once.)
+	var now_up := [_tab, _selected, _armed, shop.bits(), _pouch_total(), _catalogue.size()]
+	if _deal == Engine.get_process_frames() and _built_frame == _deal and now_up == _up:
+		return
+	_up = now_up
 	_footer.text = MenuStyleScript.footer_tabs_and_rows("confirm", "back")
 	MenuStyleScript.style_label(_footer, MenuStyleScript.FOOTER_SIZE, MenuStyleScript.COLOR_DIM)
 	_wallet.text = "%d bits" % shop.bits()
@@ -979,7 +984,7 @@ func refresh() -> void:
 				"%d bits each" % shop.gem_price(rarity), count > 0,
 				StringName("gem_%d" % clampi(rarity, 0, 3)), "", &"gem")
 	else:
-		# (What is seen first now, the rest of the shelf a row a frame: all of it was 45 ms of the frame it opened in.)
+		# (A row a frame, faster than they are dealt out: all of it at once, and its pictures, were 100 ms of two frames.)
 		_more = FIRST_CARDS if Engine.get_process_frames() - _deal <= 1 and DisplayServer.get_name() != "headless" else _catalogue.size()
 		for i in range(mini(_more, _catalogue.size())):
 			_buy_row(i)
@@ -988,9 +993,10 @@ func refresh() -> void:
 	_fit_scroll.call_deferred()
 
 
-const FIRST_CARDS := 15
+const FIRST_CARDS := 4
 ## The frame the shelf was opened in. (Whoever hears of it asks for a refresh in the same one.)
 var _deal := -10
+var _up := []
 ## The next card to put on the shelf.
 var _more := 0
 
