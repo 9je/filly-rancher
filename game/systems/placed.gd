@@ -7,6 +7,22 @@ static var none := DisplayServer.get_name() == "headless"
 const KEY := &"placed"
 
 
+## Everything drawn whose box meets `box`, below `root`. The engine keeps what is drawn sorted by place and is asked for
+## it: the whole tree gone through for it, some ten thousand nodes, was 20 to 100 ms at every cut to another place. (With
+## no picture it knows no sizes, so there the tree it is.)
+static func drawn_in(root: Node, box: AABB) -> Array:
+	var vp := root.get_viewport() if root.is_inside_tree() else null
+	var world := vp.find_world_3d() if vp != null else null
+	if none or world == null:
+		return root.find_children("*", "GeometryInstance3D", true, false)
+	var out := []
+	for id in RenderingServer.instances_cull_aabb(box, world.scenario):
+		var g := instance_from_id(id) as GeometryInstance3D
+		if g != null and root.is_ancestor_of(g):
+			out.append(g)
+	return out
+
+
 static func keep(mm: MultiMesh, xfs: Array) -> void:
 	if none:
 		mm.set_meta(KEY, xfs)

@@ -61,7 +61,7 @@ func _gather(at: Vector3) -> void:
 	_set.clear()
 	_rest.clear()
 	# (Where it is before what it is: nearly all of the valley is too far away, and this runs in the frame of a cut.)
-	for n: Node in tree.root.find_children("*", "GeometryInstance3D", true, false):
+	for n: Node in PlacedScript.drawn_in(tree.root, AABB(at, Vector3.ZERO).grow(REACH + 0.5)):
 		var g := n as GeometryInstance3D
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null:
