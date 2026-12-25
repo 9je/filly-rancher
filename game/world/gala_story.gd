@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## State is in the story: flags gala_met (been), gala_hall, gala_ball (those rooms are behind you),
 ## gala_done (the first evening is over), gala_luna, gala_hers (Moondancer is yours), gala_sunset (they
-## have met), gala_dab or gala_jar (what became of the color: gala_box.gd), gala_dark (gala_dark.gd), gala_sat
+## have met), gala_dab or gala_jar (what became of the color: gala_box.gd), gala_dark (gala_dark.gd), gala_crash (gala_crash.gd), gala_sat
 ## (gala_sitting.gd); vars gala_day (the last evening), gala_n (how many), gala_gifts, gala_told (she has said when),
 ## gala_hue (what was in the jar).
 
@@ -22,6 +22,7 @@ const CakeScript := preload("res://world/gala_cake.gd")
 const BoxScript := preload("res://world/gala_box.gd")
 const DarkScript := preload("res://world/gala_dark.gd")
 const SittingScript := preload("res://world/gala_sitting.gd")
+const CrashScript := preload("res://world/gala_crash.gd")
 const SightWays := preload("res://world/sight_ways.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 
@@ -56,6 +57,7 @@ var cake: Node3D
 var box: BoxScript
 var lamps: DarkScript
 var sitting: SittingScript
+var crash: CrashScript
 var guide: StageActor
 var her: StageActor
 var prince: StageActor
@@ -414,6 +416,9 @@ func pieces() -> Array[Callable]:
 	sitting = SittingScript.new()
 	add_child(sitting)
 	sitting.setup(self, player)
+	crash = CrashScript.new()
+	add_child(crash)
+	crash.setup(self, player)
 	var out: Array[Callable] = crowd.call("pieces")
 	out.append(func() -> void: prince = _stand_in("blueblood"))
 	out.append(func() -> void: dame = _stand_in("dame"))
@@ -972,6 +977,8 @@ func _to_ball() -> void:
 const WALL := [[12.6, -9.6, 0.0, -22.0], [11.0, -8.4, 0.0, -22.0], [13.0, -31.0, 0.0, -24.0], [-11.6, -35.6, 0.0, -24.0], [11.6, -36.0, 0.0, -24.0], [-9.4, -8.2, 0.0, -22.0]]
 func _fill_ball() -> void:
 	_nopony()
+	if again() and _evening() == "crash":
+		crash.stand()
 	crowd.set("music_at", _bar_clock)
 	crowd.set("couples", 3)
 	crowd.set("round_r", 7.0)
@@ -1231,9 +1238,11 @@ func _danced() -> void:
 	if again():
 		await film(shots, true)
 		hush(false)
-		match evening(int(val("gala_n", 0)), gray(), flag("gala_dark"), flag("gala_sat")):
+		match _evening():
 			"dark":
 				await lamps.play()
+			"crash":
+				await crash.play()
 			"sit":
 				await sitting.play()
 			_:
@@ -1256,10 +1265,14 @@ func _danced() -> void:
 
 
 ## What there is after the dance, the evenings you are asked back.
-static func evening(n: int, dull: bool, dark: bool, sat: bool) -> String:
+static func evening(n: int, dull: bool, dark: bool, sat: bool, crashed := true) -> String:
 	if dull or n < 1:
 		return ""
-	return "dark" if not dark else "sit" if not sat else ""
+	return "dark" if not dark else "crash" if not crashed else "sit" if not sat else ""
+
+
+func _evening() -> String:
+	return evening(int(val("gala_n", 0)), gray(), flag("gala_dark"), flag("gala_sat"), flag("gala_crash"))
 
 
 ## Everypony loves the dress. Rarity made it herself, of thread she bought in town.
@@ -2078,6 +2091,8 @@ func _process(delta: float) -> void:
 			lamps.run(delta)
 		"sit":
 			sitting.run(delta)
+		"crash":
+			crash.run(delta)
 		"court":
 			_court(delta)
 		"ball":

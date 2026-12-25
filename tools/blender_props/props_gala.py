@@ -1620,3 +1620,67 @@ def _():
     p.lathe("gold", [(.52, 0), (.54, .05), (.40, .10), (.36, .26), (.50, .30), (.50, .34)], 20)
     p.puffs("grape", [((0, .36, 0), (.52, .08, .52))], 20, 8)
     return [p]
+
+
+# --- the evening it all comes down (world/gala_crash.gd) --------------------------------------------
+
+@model("ga_drum")
+def _():
+    """What the statue stands on: a black and gold checkered drum, 1.1 high (The Best Night Ever, on the wiki)."""
+    p = Part("Drum")
+    n, r = 16, 1.05
+    p.lathe("gold", [(r + .1, 0), (r + .1, .1), (r, .14)], 32)
+    for j in range(2):
+        y0, y1 = .14 + j * .41, .14 + (j + 1) * .41
+        for i in range(n):
+            a0, a1 = math.tau * i / n, math.tau * (i + 1) / n
+            v = [(math.sin(a) * r, y, math.cos(a) * r) for a, y in ((a0, y0), (a1, y0), (a1, y1), (a0, y1))]
+            p.add(v, [[0, 1, 2, 3]], "night" if (i + j) % 2 else "gold_l")
+    p.lathe("gold", [(r, .96), (r + .1, 1.0), (r + .1, 1.1), (0, 1.1)], 32, keys=["gold", "gold", "pearl"])
+    return [p]
+
+
+@model("ga_colseg")
+def _():
+    """A length of a broken column, lying along x, 2.2 long; its ends are rough."""
+    p = Part("Seg")
+    rng = random.Random(7)
+    n = 14
+    rings = []
+    for x, jag in ((-1.1, .22), (-.9, 0), (.9, 0), (1.1, .22)):
+        rings.append([(x + rng.uniform(-jag, jag), .44 + .44 * math.cos(math.tau * i / n), .44 * math.sin(math.tau * i / n)) for i in range(n)])
+    v = [q for r in rings for q in r]
+    for k in range(3):
+        p.add(v, [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for i in range(n)], "pearl" if k == 1 else "pearl_d")
+    for x, r, flip in ((-1.0, rings[0], False), (1.0, rings[3], True)):
+        w = [(x, .44, 0)] + r
+        f = [[0, 1 + (i + 1) % n, 1 + i] for i in range(n)]
+        p.add(w, [g[::-1] for g in f] if flip else f, "stone_l")
+    return [p]
+
+
+@model("ga_rubble")
+def _():
+    """A flat scatter of chips, nothing over .2 high: hooves go through it."""
+    p = Part("Rubble")
+    rng = random.Random(11)
+    for i in range(22):
+        a, d = rng.uniform(0, math.tau), 1.5 * math.sqrt(rng.random())
+        s = rng.uniform(.10, .30)
+        p.box(["pearl", "pearl_d", "stone_l", "gold"][0 if i % 7 else 3] if i % 3 else "pearl_d", (s, s * .55, s * .8), (math.cos(a) * d, s * .22, math.sin(a) * d), (rng.uniform(-14, 14), rng.uniform(0, 90), rng.uniform(-14, 14)), .02)
+    return [p]
+
+
+@model("ga_chunk")
+def _():
+    """A piece of the ceiling with a gold rose on it, 1.8 across, its face down."""
+    p = Part("Chunk")
+    rng = random.Random(3)
+    n = 9
+    o = [(math.cos(math.tau * i / n) * .9 * rng.uniform(.75, 1.1), math.sin(math.tau * i / n) * .9 * rng.uniform(.75, 1.1)) for i in range(n)]
+    v = [(x, 0, z) for x, z in o] + [(x * .82, .42, z * .82) for x, z in o]
+    p.add(v, [[i, i + 1 if i < n - 1 else 0, n + (i + 1) % n, n + i][::-1] for i in range(n)], "pearl_d")
+    p.add([(x, 0, z) for x, z in o], [list(range(n))], "pearl")
+    p.add([(x * .82, .42, z * .82) for x, z in o], [list(range(n))[::-1]], "stone_l")
+    p.lathe("gold", [(0, -.08), (.3, -.06), (.36, 0)], 14)
+    return [p]

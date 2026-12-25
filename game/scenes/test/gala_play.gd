@@ -5,7 +5,7 @@ extends SceneTree
 ##      [--wide=640] [--bad] [--run] [--sent] [--steward] [--gray] [--sunset] [--skip] [--falls=<n>] [--drop] (the whole cake) [--door] (with either: ends when you are back from it) [--n=<sent up>]
 ##      [--jar] (keep it) [--knot] (Sunset has seen the knot) [--day] (come by in the morning too)     GALA_DONE
 var ev: Object = load("res://test_input/real_input.gd")
-const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "seat"]
+const ORDER := ["road", "court", "hall", "ball", "dance", "garden", "box", "after", "home", "met", "again", "sitting", "lamps", "crash", "seat"]
 const DAY := 14
 var out := ""
 var ranch: Node
@@ -115,7 +115,7 @@ func _run() -> void:
 	for a: StringName in _held.keys():
 		hold(a, false)
 	print("GALA worst frame %.0f ms, mean %.1f, most draws %s" % [_worst, _ms / maxf(_count, 1), _draws])
-	print("GALA flags %s n=%s day=%s falls=%s" % [["gala_met", "gala_hall", "gala_ball", "gala_done", "gala_luna", "gala_hers", "gala_sunset", "gala_dab", "gala_jar", "gala_dark", "gala_sat"].filter(func(f: String) -> bool: return tale.call("flag", f)), tale.call("val", "gala_n"), tale.call("val", "gala_day"), tale.get("falls")])
+	print("GALA flags %s n=%s day=%s falls=%s" % [["gala_met", "gala_hall", "gala_ball", "gala_done", "gala_luna", "gala_hers", "gala_sunset", "gala_dab", "gala_jar", "gala_dark", "gala_crash", "gala_sat"].filter(func(f: String) -> bool: return tale.call("flag", f)), tale.call("val", "gala_n"), tale.call("val", "gala_day"), tale.get("falls")])
 	print("GALA_DONE")
 	quit()
 
@@ -147,7 +147,7 @@ func _jump_in(at: String) -> void:
 		tale.call("set_val", "gala_day", DAY)
 		return
 	tale.call("set_flag", "gala_met")
-	if at in ["lamps", "seat"]:
+	if at in ["lamps", "crash", "seat"]:
 		# Straight to what comes after the dance.
 		tale.call("set_flag", "gala_done")
 		tale.call("set_flag", "gala_hers")
@@ -155,12 +155,12 @@ func _jump_in(at: String) -> void:
 	tale.call("_over_there")
 	tale.call("_arrive")
 	match at:
-		"lamps", "seat":
+		"lamps", "crash", "seat":
 			place.call("go", &"ball")
 			tale.call("_fill_ball")
 			tale.set("_busy", true)
 			(func() -> void:
-				await (tale.get("lamps" if at == "lamps" else "sitting") as Node).call("play")
+				await (tale.get({"lamps": "lamps", "crash": "crash", "seat": "sitting"}[at]) as Node).call("play")
 				tale.call("_no_lens")
 				tale.call("_gift")).call()
 		"hall":
@@ -479,11 +479,13 @@ func _again() -> void:
 	await until(in_mode("ball"), 90.0)
 	await go_to((tale.get("prince") as Node3D).global_position, 2.4, 12.0)
 	await press_e()
-	await until(func() -> bool: return tale.get("mode") in ["after", "dark", "sit"] and idle(), 240.0)
+	await until(func() -> bool: return tale.get("mode") in ["after", "dark", "sit", "crash"] and idle(), 240.0)
 	if tale.get("mode") == "dark":
 		await _put_out()
 	elif tale.get("mode") == "sit":
 		await _sit()
+	elif tale.get("mode") == "crash":
+		await _come_down()
 	await until(in_mode("after"), 120.0)
 	await go_to((tale.get("guide") as Node3D).global_position, 2.6, 16.0)
 	await press_e()
@@ -554,7 +556,70 @@ func _lamps_or_seat(what: String) -> void:
 	await until(in_mode(what), 60.0)
 	if what == "dark":
 		await _put_out()
+	elif what == "crash":
+		await _come_down()
 	else:
 		await _sit()
 	await until(in_mode("after"), 60.0)
 	await create_timer(2.0).timeout
+
+
+func _crash() -> void:
+	await _lamps_or_seat("crash")
+
+
+## Holds it a fifth of a second late; pushes who is in the way and stays off the dark; runs. --bad: stands there.
+func _come_down() -> void:
+	var g: Node3D = tale.get("crash")
+	var seen: Array = []
+	var now := 0
+	var was := ""
+	while tale.get("mode") == "crash":
+		await process_frame
+		now += int(root.get_process_delta_time() * 1000.0)
+		var part: String = g.get("part")
+		if part != was:
+			mark("part %s, falls %s saved %s hits %s" % [part, g.get("falls"), g.get("saved"), g.get("hits")])
+			was = part
+			for a: StringName in [&"move_left", &"move_right", &"move_forward", &"sprint"]:
+				if InputMap.has_action(a):
+					hold(a, false)
+		if not idle() or bad:
+			continue
+		match part:
+			"hold":
+				seen.append([now, float(g.get("lean")) + 0.35 * float(g.get("speed"))])
+				while seen.size() > 1 and int(seen[1][0]) <= now - 200:
+					seen.pop_front()
+				hold(&"move_left", float(seen[0][1]) > 0.07)
+				hold(&"move_right", float(seen[0][1]) < -0.07)
+			"fall":
+				var here: Vector2 = place.call("here")
+				var goal := here
+				# The next one in the way who can still be reached.
+				for i in (g.get("FALLS") as Array).size():
+					var f: Array = g.get("FALLS")[i]
+					var left: float = float(g.call("lands", i)) - float(g.get("t"))
+					var at := Vector2(float(f[0]) * 5.6, (g.get("COL_Z") as Array)[f[1]])
+					if int(f[2]) >= 0 and not (-1 - i) in (g.get("_done") as Array) and left > at.distance_to(here) / 5.0 + 0.3:
+						goal = at
+						break
+				for i in (g.get("FALLS") as Array).size():
+					var f: Array = g.get("FALLS")[i]
+					var left: float = float(g.call("lands", i)) - float(g.get("t"))
+					var z: float = (g.get("COL_Z") as Array)[f[1]]
+					if left > 0.0 and left < 1.1 and (g.call("strip", f[0], f[1]) as Rect2).grow(0.4).has_point(here):
+						goal = Vector2(here.x, z + (2.6 if here.y > z else -2.6))
+				var far := goal.distance_to(here) > 0.7
+				if far:
+					aim(place.call("at", goal.x, goal.y))
+				hold(&"move_forward", far)
+				hold(&"sprint", far)
+			"run":
+				aim(place.call("at", 0.0, 60.0))
+				hold(&"move_forward", true)
+				hold(&"sprint", true)
+	for a: StringName in [&"move_left", &"move_right", &"move_forward", &"sprint"]:
+		if InputMap.has_action(a):
+			hold(a, false)
+	mark("out: falls %s saved %s hits %s" % [g.get("falls"), g.get("saved"), g.get("hits")])
