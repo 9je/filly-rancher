@@ -123,9 +123,12 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 				mi.set_surface_override_material(i, mat)
 				painted += 1
 	_apply_mark(body, look)
-	var piece: Node3D = AccessoriesScript.wear(body, look.accessory)
-	if piece != null and ToonStylerScript.shading_enabled:
-		paint_piece(piece)
+	var own := look.accessory
+	if look.bags > 0 and own == AccessoriesScript.index_of(&"saddlebags"):
+		own = -1
+	for piece: Node3D in [AccessoriesScript.wear(body, own), AccessoriesScript.wear_bags(body, look.bags, look.race == &"pegasus")]:
+		if piece != null and ToonStylerScript.shading_enabled:
+			paint_piece(piece)
 	return painted
 
 

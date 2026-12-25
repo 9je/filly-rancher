@@ -34,6 +34,8 @@ var marking_color: Color = Color(0.98, 0.97, 0.94)
 var eye_shape: int = EyeShape.ROUND
 ## An index into Accessories.LIST, or -1 for none.
 var accessory: int = -1
+## The saddlebags she goes about with: 0 none, 1 hers, 2 the Bigger Saddlebag (Accessories.wear_bags).
+var bags: int = 0
 var rng_seed: int = 0
 ## MIX AND MATCH (2026-12-11): {&"mane"|&"tail"|&"head": donor id} grafted onto `donor`'s body
 ## (systems/part_graft.gd). Empty: every part is the body's own.
@@ -84,6 +86,8 @@ func to_dict() -> Dictionary:
 		d["eye_shape"] = eye_shape
 	if accessory >= 0:
 		d["accessory"] = accessory
+	if bags > 0:
+		d["bags"] = bags
 	if not is_equal_approx(size, 1.0):
 		d["size"] = snappedf(size, 0.001)
 	if not is_equal_approx(build, 1.0):
@@ -122,6 +126,7 @@ static func from_dict(d: Dictionary) -> PonyLook:
 	l.marking_color = _color(d.get("marking_color"), l.marking_color)
 	l.eye_shape = clampi(int(d.get("eye_shape", EyeShape.ROUND)), EyeShape.ROUND, EyeShape.SLEEPY)
 	l.accessory = maxi(-1, int(d.get("accessory", -1)))
+	l.bags = clampi(int(d.get("bags", 0)), 0, 2)
 	l.size = clampf(float(d.get("size", 1.0)), SIZE_RANGE.x, SIZE_RANGE.y)
 	l.build = clampf(float(d.get("build", 1.0)), BUILD_RANGE.x, BUILD_RANGE.y)
 	var pd: Variant = d.get("parts", {})

@@ -508,9 +508,10 @@ func _dress() -> void:
 	var b := _your_body()
 	if b == null:
 		return
-	var own := Folk.skeleton(b).get_node_or_null(^"Accessory") as Node3D
-	if own != null:
-		own.visible = false
+	for mine: String in ["Accessory", "HerSaddlebags"]:
+		var own := Folk.skeleton(b).get_node_or_null(mine) as Node3D
+		if own != null:
+			own.visible = false
 	wear(&"ga_gown", Color("a78bf0"))
 	wear(&"ga_bodice", Color("a78bf0"))
 	if again():
@@ -527,9 +528,10 @@ func _undress() -> void:
 	for id in _worn:
 		Folk.take_off(b, id)
 	_worn.clear()
-	var own := Folk.skeleton(b).get_node_or_null(^"Accessory") as Node3D
-	if own != null:
-		own.visible = true
+	for mine: String in ["Accessory", "HerSaddlebags"]:
+		var own := Folk.skeleton(b).get_node_or_null(mine) as Node3D
+		if own != null:
+			own.visible = true
 
 
 # --- the ride ---------------------------------------------------------------------------------------------------

@@ -4748,6 +4748,8 @@ func _apply_unlocks() -> void:
 	var beam: Node3D = player.get_magic_beam()
 	if beam != null and beam.has_method("apply_unlocks"):
 		beam.apply_unlocks(_game_state.unlocks)
+	if player.has_method("wear_bags"):
+		player.call("wear_bags", 2 if _game_state.unlocks.has("bigger_saddlebag") else 1)
 
 
 ## Open every fence whose permit is in the unlocks, and shut every fence whose permit is

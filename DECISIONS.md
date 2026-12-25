@@ -1765,3 +1765,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Nothing near the lens is switched off whole: signs, posts, the show stand and mirrors thin out in dots.
 - Single-color map textures of one mesh share a surface and a palette (systems/flat_paint.gd).
 - No more new voices until the owner has heard some of those there are.
+- **Her saddlebags are on her back** (2026-12-25): the first pair from the first day, a fuller pair with a pocket when the shop's Bigger Saddlebag is bought. They hang over the back with no strap under the belly, behind a pegasus's wings, and come off for the Gala. PonyLook.bags carries them into every copy of her.

@@ -592,6 +592,7 @@ func apply_look(look: PlayerLook) -> void:
 	# v1: the same PonyPaint path every pony in the game wears (race, two-tone mane, tail,
 	# iris, mark), on whichever donor her race and style pick.
 	var pony_look: PonyLook = look.to_pony_look(StockPaletteScript.load_player())
+	pony_look.bags = _bags
 	if pony_look.donor != _donor_built or pony_look.build_key() != _key_built:
 		_parts_wanted = pony_look.parts.duplicate()
 		_rebuild_visuals(look.mane_style, pony_look.donor)
@@ -603,6 +604,19 @@ func apply_look(look: PlayerLook) -> void:
 	_worn = pony_look
 	PonyPaintScript.apply(body, pony_look)
 	body.scale = PonyPaintScript.body_shape(pony_look)
+
+
+var _bags := 0
+
+
+## Her saddlebags as the shop has them (PonyLook.bags). Every copy of her in a film is made from what she wears.
+func wear_bags(many: int) -> void:
+	if many == _bags:
+		return
+	_bags = many
+	if _worn != null and visuals.get_child_count() > 0:
+		_worn.bags = many
+		PonyPaintScript.apply(visuals.get_child(0), _worn)
 
 
 ## Swap the body for one built from a different base model. Freed outright rather than
