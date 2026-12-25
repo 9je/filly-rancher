@@ -13,6 +13,9 @@ const NAMES := ["Bandage!", "Medicine!", "Splint!"]
 const NEED := 5
 const PICK := 1.5
 const GIVE := 1.5
+## This long beside one that wants something else is a wrong guess; less is running past it (2026-12-25: half the
+## misses were patients passed on the way to the right one).
+const STAY := 0.45
 const RED := Color(1.0, 0.3, 0.3)
 const MINT := Color(0.5, 0.95, 0.75)
 
@@ -32,6 +35,7 @@ var _bag: Array[int] = []
 var _demo := 0
 var _set := false
 var cool := 0.0
+var _beside := 0.0
 
 
 func begin() -> void:
@@ -225,10 +229,19 @@ func step(delta: float, _dist: float) -> void:
 			items[k].global_position = homes[k] + Vector3(0, 0.22 + 0.05 * sin(t * 7.0) if k == near else 0.0, 0)
 	if held >= 0:
 		items[held].global_position = player.global_position + Vector3(0, BACK + 0.12, 0)
+		var by_wrong := {}
 		for p: Dictionary in open:
 			if flat(player.global_position, p.at) < GIVE:
-				_give(p)
-				return
+				if held == int(p.want):
+					_beside = 0.0
+					_give(p)
+					return
+				by_wrong = p
+		_beside = _beside + delta if not by_wrong.is_empty() else 0.0
+		if _beside >= STAY:
+			_beside = 0.0
+			_give(by_wrong)
+			return
 	for p: Dictionary in open:
 		p.left -= delta
 		if p.left <= 0.0:

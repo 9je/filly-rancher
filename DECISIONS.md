@@ -1686,3 +1686,11 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Flitter: orange grass is "hop here" (teal: run through, gold: catch). Size alone could not be seen.
 - Limestone: a boulder with nothing left ahead of it stops soon; one that bounced into Holder's Boulder is no miss.
 - No builds until the owner asks: v0.1.12 is developed, not shipped.
+- Braeburn: the next stop lights up before he goes, running ahead is being with him, and running up to a landmark sets it off.
+- Redheart: only stopping beside the wrong patient is a wrong guess, not running past it.
+
+## 2026-12-25: films, second pass
+- In a film a bark is a caption; only calls from over 9 m stay bubbles.
+- A film hands back after the frame's last tween, and a skip kills its cues: hang cues with `Cinematic.cue(node)`, never on a pony or story.
+- Film lenses go to 0.42 m before the dither starts; the game camera keeps 1 m. Ponies in the picture stand still during timed shots.
+- `tools/stage_watch.py skip <out>` skips every scene early, middle and late; run it after touching cinematic.gd.

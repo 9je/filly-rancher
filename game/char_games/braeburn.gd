@@ -3,10 +3,15 @@ extends "res://char_games/char_game.gd"
 ## cart, the town sign. A ring travels with him; stay inside it while he trots between stops.
 ## At each stop he shows off the landmark and waits for you before going on. Drift out of his
 ## ring for long, or be outside it when he arrives, and he loses you: back to the last stop (soft miss).
+## THE NEXT STOP LIGHTS UP before he is off to it, and whoever is on the way there already is with him, not lost (he
+## bolted with no word while you had your back to him: 2026-12-25). Run up to what he shows you and it goes off, and
+## so does he, the sooner: that is what there is to do at a stop.
 ## The first two at a trot; after that he gallops, and so must you; and at the end the best of it once more, flat out.
 ## SHOW: he trots to the first landmark, ring and all, and presents it.
 
 const STOPS := 4
+const NEXT := Color(0.45, 0.95, 0.85)
+const MARK_NEAR := 2.1
 
 var her_start := Vector3.ZERO
 var stops: Array[Vector3] = []
@@ -20,6 +25,8 @@ var walking := false
 var presenting := 0.0
 var out_t := 0.0
 var _shown := 0
+var _next: Decal
+var _rung := false
 var _bot_seen_walk := false
 
 
@@ -65,6 +72,7 @@ func _setup() -> void:
 		marks.append(_landmark(i, open_spot(at + out.normalized() * 1.8, 1.0), -out))
 	ring = marker(her_start, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(3.5, 1.0, 3.5)
+	_next = ground_cue(stops[0], NEXT, 1.3, 1.8)
 	_go(0)
 
 
@@ -74,6 +82,7 @@ func demo(_d: float, _st: float) -> void:
 		_shown = 1
 		_arrive()
 		leg = 1
+		_light_next()
 		say("Welcome to Appleloosa!")
 
 
@@ -88,6 +97,9 @@ func step(delta: float, _dist: float) -> void:
 	GroundCueScript.set_color(ring as Decal, c)
 	if presenting > 0.0:
 		presenting -= delta
+		if leg > 0 and not _rung and flat(player.global_position, marks[_stop(leg - 1)].global_position) < MARK_NEAR:
+			_ring_it(marks[_stop(leg - 1)])
+			presenting = minf(presenting, 0.45)
 		return
 	if walking:
 		if not pony.call("is_dashing"):
@@ -97,9 +109,14 @@ func step(delta: float, _dist: float) -> void:
 			_arrive()
 			leg += 1
 			if leg >= legs:
+				_next.visible = false
 				win()
+				return
+			_light_next()
 			return
-		out_t = 0.0 if inside else out_t + delta
+		var there := stops[_stop(leg)]
+		var with_him := inside or flat(player.global_position, there) < flat(pony.global_position, there)
+		out_t = 0.0 if with_him else out_t + delta
 		if out_t > 1.6:
 			_lost()
 		return
@@ -133,6 +150,9 @@ func bot(want_win: bool) -> Dictionary:
 		_bot_seen_walk = true
 	if _bot_seen_walk and not want_win:
 		return {"to": her_start + Vector3(0, 0, -20)}
+	if presenting > 0.0 and not _rung and leg > 0:
+		var m := marks[_stop(leg - 1)].global_position
+		return {"to": m, "look": m + Vector3(0, 1.0, 0)}
 	if flat(player.global_position, p) < 1.6:
 		return {"to": Vector3.INF, "look": p + Vector3(0, 1.0, 0)}
 	return {"to": p, "speed": 6.0, "look": p + Vector3(0, 1.0, 0)}
@@ -145,6 +165,21 @@ func _lost() -> void:
 	pony_act(&"startle")
 	say("Y'all keep up now!")
 	fail()
+
+
+## Where he is off to next.
+func _light_next() -> void:
+	_next.global_position = on_ground(stops[_stop(leg)])
+	_next.visible = true
+
+
+## You ran up to it: round it goes, each a note higher.
+func _ring_it(m: Node3D) -> void:
+	_rung = true
+	sound(StringName("dig_gem_%d" % clampi(leg, 1, 9)), m.global_position)
+	burst(m.global_position + Vector3(0, 1.3, 0), Color(1.0, 0.85, 0.3), 8, 0.0)
+	var tw := m.create_tween()
+	tw.tween_property(m, "rotation:y", m.rotation.y + TAU, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _go(i: int) -> void:
@@ -168,6 +203,7 @@ func _stop(i: int) -> int:
 
 func _arrive() -> void:
 	walking = false
+	_rung = false
 	presenting = 1.2 if leg < STOPS else 0.7
 	var m := marks[_stop(leg)]
 	pony_face(m.global_position)
