@@ -34,7 +34,7 @@ const PLACES := {
 		"sounds": ["improve/stamp_1.wav", "improve/stamp_2.wav", "improve/oops.wav", "improve/lean.wav", "improve/crack_2.wav", "improve/crash.wav"]},
 	"zip": {"spots": [[Vector2(-67.0, 56.0), 3.53], [Vector2(-81.0, 86.0), 1.18]], "zone": &"orchard", "props": ["cmc_perch", "cmc_rope", "cmc_splat", "cmc_needles", "bough", "cmc_trunk"],
 		"sounds": ["spike/creak.wav", "derpy/whoosh_by.wav", "visits/scramble.wav", "spike/slack.wav", "zero/splat.wav", "derpy/fall_whistle.wav"]},
-	"mind": {"spots": [[Vector2(7.0, -2.0), 4.71], [Vector2(18.0, 53.0), 1.18]], "props": ["cmc_table", "cmc_card", "cmc_rug"],
+	"mind": {"spots": [[Vector2(18.0, 53.0), 1.18], [Vector2(7.0, -2.0), 4.71]], "props": ["cmc_table", "cmc_card", "cmc_rug"],
 		"sounds": ["mail/flap.wav", "visits/hmph.wav", "improve/ding.wav", "pinkies/low.wav"]},
 	"divers": {"spots": [[Vector2(71.5, -36.0), 0.0]], "zone": &"lake", "props": ["cmc_mask", "cmc_plug", "cmc_rope", "tw_teapot", "sw_tuba", "tw_piano", "bubble"],
 		"sounds": ["improve/glug.wav", "improve/splash.wav", "spike/tug.wav", "improve/bong.wav", "maud/boulder_plonk.wav"]},
