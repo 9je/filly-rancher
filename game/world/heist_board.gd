@@ -592,7 +592,9 @@ func _meet(turned := false) -> void:
 		# What he drew, from the heart on the roof down to the bottom.
 		{"call": func() -> void:
 				_hide(spike, true)
-				_after(0.8, func() -> void: cin.line("First we get them out. Then we break it.", &"spike")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
+				_after(0.8, func() -> void:
+					cin.line("First we get them out. Then we break it.", &"spike")
+					BarkScript.narrate(cin, &"spike", "First we get them out. Then we break it.")), "from": w.call(0.0, 2.1, 1.9), "to": w.call(0.0, 0.95, 1.8), "look": w.call(0.0, 2.1, 0.0), "look_to": w.call(0.0, 0.95, 0.0), "time": 5.0, "fov": 44.0},
 		{"from": w.call(-1.55, 1.95, 2.1), "to": w.call(-1.55, 0.7, 2.1), "look": w.call(-1.55, 1.95, 0.0), "look_to": w.call(-1.55, 0.7, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": w.call(1.55, 0.7, 2.1), "to": w.call(1.55, 1.95, 2.1), "look": w.call(1.55, 0.7, 0.0), "look_to": w.call(1.55, 1.95, 0.0), "time": 3.6, "fov": 42.0},
 		{"from": v.call(-0.3, 0.95, 2.6), "to": v.call(-0.4, 0.95, 2.35), "look": v.call(-0.8, 0.8, 1.1), "time": 6.4, "fov": 38.0,
