@@ -126,6 +126,11 @@ func _run() -> void:
 		var tt := ranch.call("tumble_tag") as Node3D
 		print("STORY real tag state=%s" % tt.get("state"))
 		if int(tt.get("state")) == 1:
+			# (As it is in play: right in front of her, and she looking somewhere else.)
+			var her := tt.call("_her") as Node3D
+			var by := her.global_position + Vector3(1.4, 0, 1.6)
+			ranch.call("_place_player", (ranch.call("_ground_point", by) as Vector3) + Vector3(0, 0.1, 0), 0.0)
+			await _wait(0.3)
 			tt.call("_told")
 			await _film("real")
 	if _on("jar"):

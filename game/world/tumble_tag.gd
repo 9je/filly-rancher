@@ -179,6 +179,8 @@ func _told() -> void:
 	var f := t.global_position
 	var to := (player.global_position - f) * Vector3(1, 0, 1)
 	to = to.normalized() if to.length() > 0.3 else out
+	# (To you, whichever way she stood: the whole of it is her front, and the tag on it.)
+	t.set("_yaw", atan2(-to.x, -to.z))
 	var side := to.cross(Vector3.UP)
 	var cin := Cinematic.shared(get_tree())
 	var say := func(secs: float, text: String) -> void:
@@ -196,7 +198,7 @@ func _told() -> void:
 				MayorIntroScript.wear(t, &"grin")
 				say.call(0.6, "I'll come back! I'll be the first!")},
 		# The camera stays where you are. It is a small tag, and it is on straight now.
-		{"from": f + to * 2.4 + Vector3(0, 0.95, 0), "look": f + Vector3(0, 0.72, 0), "time": 2.6, "fov": 17.0, "ease": "hold"},
+		{"from": f + to * 2.5 + Vector3(0, 0.8, 0), "look": f + Vector3(0, 0.55, 0), "time": 2.6, "fov": 18.0, "ease": "hold"},
 	], {"freeze": [player], "host": ranch})
 	player.visible = true
 	t.remove_meta(&"in_scene")

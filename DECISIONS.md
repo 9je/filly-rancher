@@ -1769,3 +1769,19 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **The lens is not pushed into her any more** (camera_rig.gd): with less than 1.75 m behind her it climbs and looks down; under a jetty or an awning it goes low; with only a stall, a post or an awning in the way and open sky behind, it stands beyond it and looks through (things between thin out in dots). Her own pitch and which way is forward are not touched. Time she was being faded out on the wandering legs, same cutoff before and after: town 14.4 to 2.3 %, road 11.4 to 1.3 %, home 4.3 to 0.9 % (scenes/test/squeeze_probe.gd; the walker leans on walls more than a person does, and once stood inside a house where the leg put it).
 - **The hill opens only for somepony in the tunnel** (tide_beach.gd, deep_everfree.gd): it used to open for anypony beside it, paid or not; round the side of the arch she got in behind the world, once out onto the beach unpaid, and once fell for good. Tried with scenes/test/sneak_probe.gd from eleven places, three ways each: 0 in at the sides, the proper way as before.
 - **She is set back on her hooves if she falls through the world** (player.gd `_fall_rescue`), as the townsponies have been since 12-18: only with nothing at all under her for 400 m, and far below where she last stood. No long drop with ground under it is touched.
+
+## 2026-12-25, evening: the middle of the story, and the last night
+
+- **The cart comes on Day 5 for whoever sent nopony**, with a stranger in it from another farm. Never one the Collectors took: she can still be got out.
+- The cart's film ends on her tag and on the same sun on the loading door. It hints; it does not say what the house is.
+- **After the cart the trail never sends anypony to Sunny Acres**, but for the Mayor's friend. Gate prices and the Collectors are as they were.
+- From Day 5 (or the cart) the barn calls until Spike's sheet has slipped, once. The house on it shows, the machine under it does not.
+- Tumble wears a paper tag with their sun in crayon from Day 3, until she has a real one or has seen Spike's plan. Her jar is always shown, once.
+- Where their sun has been seen is a strip of small pictures, their front door always first. Baked from our own models (scenes/test/bake_sun_pictures.gd).
+- The tour ends by itself on Day 3 if nopony was sent. The card after sleeping says what today is for.
+- Proven by a probe, not by a person: nopony sent, no gate opened, and the good ending on Day 16 (calendar_probe --who=keeps --route=out --gates=shut).
+- Lantern stamps are saved (`heist_stamped`), never all six. A runaway night counts only once it is over.
+- The wrecking ball's last picture is the real train out of its tunnel; the old station is lent to it if its days have not come.
+- Our Town's ending follows the show: seen from above as the equal sign, and marching in step. What lies pressed on the road is away for that one shot.
+- Anypony a scene has stood there itself is never cleared out of its shots (clear_shot.gd). The late cart does not set off in the middle of another story.
+- The skip check (tools/stage_watch.py) must say whose day it is, or nopony comes; "no hello" from Dash was that and not the game.
