@@ -173,7 +173,7 @@ func _roll(delta: float) -> bool:
 		if off.length() < BR + 0.5:
 			var n := off.normalized() if off.length() > 0.05 else dir
 			# (A nudge is only a nudge; it is a rock at a roll that has you off.)
-			hit = hit or -vel.dot(n) > OFF_AT
+			hit = hit or -vel.dot(n) > off_at()
 			at = on_ground(r + n * (BR + 0.52))
 			if vel.dot(n) < 0.0:
 				vel = vel.bounce(n) * 0.7
@@ -182,6 +182,12 @@ func _roll(delta: float) -> bool:
 		if b["up"] and flat(b["at"], at) < squash:
 			_squash(b)
 	return hit
+
+
+## Every fall teaches you to sit it a little better, three times; on the hard days it does not.
+## (2026-12-25: somebody new to it came off seven times, and each fall put a berry back.)
+func off_at() -> float:
+	return OFF_AT + (0.6 * mini(misses, 3) if tier < 2 else 0.0)
 
 
 ## Which rock you are rolling at.
@@ -433,7 +439,9 @@ func reset_round() -> void:
 	pony_act(&"startle")
 	if wave == 1:
 		return
-	# One squashed berry is back.
+	# One squashed berry is back (the first two times; after that the walk back to the bottle is enough).
+	if misses > 2 and tier < 2:
+		return
 	for b in berries:
 		if not b["up"]:
 			b["up"] = true

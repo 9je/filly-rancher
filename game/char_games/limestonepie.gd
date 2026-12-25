@@ -434,6 +434,10 @@ func reset_round() -> void:
 	pony_act(&"rear")
 	_hop_home()
 	_run = 0
+	# (Twice she puts a stack back. After that the boulder going home is enough: somebody new to it touched it eight times,
+	# a stack up for every one down, 100 s, 2026-12-25.)
+	if misses > 2 and tier < 2:
+		return
 	for s in stacks:
 		if not s["up"] and _rest <= 0.0:
 			_raise(s)

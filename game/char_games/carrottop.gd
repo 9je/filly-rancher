@@ -194,6 +194,8 @@ func act() -> void:
 
 
 func reset_round() -> void:
+	# (Each that got away holds a hair longer the next time, four times: on the hard days nine went the same way in a row.)
+	sweet_len = maxf(sweet_len, by_tier(0.75, 0.65, 0.5) + 0.05 * mini(misses, 4))
 	if big != &"":
 		return
 	if cur >= 0:

@@ -31,7 +31,7 @@ const WHO: Array[int] = [1, 0, 2]
 ## How far off her bow lies, and how near her you bring it.
 const LOST := 6.8
 const HAND_OVER := 2.9
-## How long you may be out of the light before the note is lost.
+## How long you may be out of the light before the note is lost (a little longer after each you lose, twice).
 const GRACE := 0.75
 ## Her score at the last slip.
 var _slipped_at := -1
@@ -774,7 +774,7 @@ func step(delta: float, _dist: float) -> void:
 	if done_n > good:
 		_to_score(good, _spot(phrase_i, bar_t))
 		good = done_n
-	if out_t > GRACE * (1.4 if eased else 1.0):
+	if out_t > GRACE * (1.4 if eased else 1.0 + 0.2 * mini(misses, 2)):
 		_sour()
 	elif bar_t >= _length(phrase_i):
 		_phrase_over()
