@@ -3508,15 +3508,10 @@ func _runner_portrait(lane: int, e: Dictionary) -> Texture2D:
 	if not body.has_model() or body.runner_name() != String(e["name"]):
 		if _runner_dressed_frame == Engine.get_process_frames():
 			return null
-		# (Her body by a worker; the guide is drawn again when it may be there. On the spot it was 50 to 180 ms, five times.)
+		# (Her body by a worker; the open guide asks again a few times a second. On the spot it was 50 to 180 ms, five times.)
 		var data := PonyInstance.resolve_data(StringName(e["data_id"]))
 		var stock: Dictionary = e["stock"]
 		if not PonyVisuals.at_hand(data, DonorTable.model_path(PonyLook.from_stock(stock).donor) if not stock.is_empty() else ""):
-			if not _runner_waited:
-				_runner_waited = true
-				get_tree().create_timer(0.1).timeout.connect(func() -> void:
-					_runner_waited = false
-					_on_portrait_ready(""))
 			return null
 		_runner_dressed_frame = Engine.get_process_frames()
 		body.dress(data, stock, String(e["name"]), lane)
@@ -3524,7 +3519,6 @@ func _runner_portrait(lane: int, e: Dictionary) -> Texture2D:
 
 
 var _runner_dressed_frame := -1
-var _runner_waited := false
 
 
 ## A pony's baked portrait (PortraitBaker), or null while it bakes; the race guide redraws
@@ -3539,7 +3533,8 @@ func _portrait_of(key: String, body: Node3D) -> Texture2D:
 
 
 func _on_portrait_ready(_key: String) -> void:
-	for menu: CanvasLayer in [race_menu, depot_menu, show_menu]:
+	# (Not the race guide: it paints all the time it is open and asks as it does. A refresh a face was 30 ms, six times.)
+	for menu: CanvasLayer in [depot_menu, show_menu]:
 		if menu != null and menu.has_method("is_open") and bool(menu.call("is_open")):
 			menu.call("refresh")
 

@@ -238,6 +238,7 @@ const AHEAD := 9.0
 var _ahead_of: PonyData = null
 ## (Not typed: she may be gone.)
 var _ahead_by: Variant = null
+var _waited := 0
 
 
 func _body_ahead(pony: Node3D, dist: float) -> void:
@@ -302,6 +303,11 @@ func tick(pony: Node3D, dist: float) -> void:
 			r.call("_toast", "Your line is full. Pen them first.")
 		return
 	_full_said = false
+	# (Her other body is still being put together, if you ran: a moment, not longer.)
+	if _ahead_of != null and not PonyVisuals.ordered_ready(_ahead_of) and _waited < 90:
+		_waited += 1
+		return
+	_waited = 0
 	_play(pony)
 
 

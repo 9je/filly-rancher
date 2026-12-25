@@ -476,10 +476,11 @@ func show_result(lines: Array[String]) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_measure_reels(delta)
-	for window: Control in _reels:
-		window.queue_redraw()
-	if _overlay != null:
-		_overlay.queue_redraw()
+	if _painting:
+		for window: Control in _reels:
+			window.queue_redraw()
+		if _overlay != null:
+			_overlay.queue_redraw()
 	_sound_reels(delta)
 
 

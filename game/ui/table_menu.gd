@@ -122,6 +122,7 @@ func open() -> bool:
 	_stake_index = 0
 	_result = []
 	_anim_t = 0.0
+	_lively = LIVELY
 	set_process(true)
 	visible = true
 	refresh()
@@ -262,6 +263,7 @@ func refresh() -> void:
 	if _stage != null:
 		_stage.custom_minimum_size = stage_size()
 		_stage.queue_redraw()
+	_lively = LIVELY
 	var lines: Array[String] = printed_lines()
 	var caret: int = _selected + first_row_line_index()
 	# A TABLE THAT DRAWS ITS ROWS ON THE STAGE STILL NEEDS A MOUSE TARGET FOR EACH OF THEM.
@@ -402,7 +404,27 @@ func _process(delta: float) -> void:
 	if not _open or _stage == null:
 		return
 	_anim_t += delta
-	_stage.queue_redraw()
+	_painting = _paint_now(delta)
+	if _painting:
+		_stage.queue_redraw()
+
+
+## THE WHOLE TABLE IS PAINTED BY SCRIPT, 6 to 15 ms of every frame. While something runs, and for a while after it or after
+## a press, that is every frame; with nothing but the ring breathing, twenty times a second.
+const LIVELY := 2.5
+const AT_REST := 0.045
+var _lively := LIVELY
+var _unpainted := 0.0
+var _painting := true
+
+
+func _paint_now(delta: float) -> bool:
+	_lively = LIVELY if animating() else _lively - delta
+	_unpainted += delta
+	if _lively <= 0.0 and _unpainted < AT_REST:
+		return false
+	_unpainted = 0.0
+	return true
 
 
 func _paint_stage() -> void:
