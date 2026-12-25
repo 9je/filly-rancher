@@ -30,6 +30,8 @@ var _wings: SkeletonModifier3D
 var _ease: Tween
 var _acting: PonyActing
 var _mode := -1
+var _wanted := -1
+var _came := false
 var _t := 0.0
 var _roll := 0.0
 var _speed := 0.0
@@ -42,6 +44,23 @@ func start() -> void:
 	set_process(true)
 	_mode = -1
 	set_mode(Mode.STAND)
+	_look_for_her()
+
+
+## She is read and put together by a worker, the first time (110 ms of the frame the board opened in); a moment later she
+## stands there.
+func _look_for_her() -> void:
+	if _body != null or _came:
+		return
+	var data: PonyData = PonyInstanceScript.resolve_data(PONY)
+	if not PonyVisualsScript.at_hand(data):
+		return
+	_came = true
+	_stand_her_up(data)
+	if _body != null:
+		var mode := maxi(_wanted, Mode.STAND)
+		_mode = -1
+		set_mode(mode)
 
 
 func stop() -> void:
@@ -56,6 +75,7 @@ func texture() -> Texture2D:
 
 
 func set_mode(mode: int) -> void:
+	_wanted = mode
 	if mode == _mode or _body == null:
 		return
 	_mode = mode
@@ -106,21 +126,6 @@ func _build() -> void:
 	add_child(_viewport)
 	_hinge = Node3D.new()
 	_viewport.add_child(_hinge)
-	var data: PonyData = PonyInstanceScript.resolve_data(PONY)
-	_body = PonyVisualsScript.build(data) if data != null else null
-	if _body != null:
-		_hinge.add_child(_body)
-		ToonStylerScript.style(_body, &"pony", {})
-		# Turned about her middle, not her hooves.
-		_body.position = Vector3(0.0, -0.75, 0.0)
-		_anim = _body.get_node_or_null(PonyVisualsScript.ANIMATION_PLAYER_PATH) as AnimationPlayer
-		var rigs := _body.find_children("*", "Skeleton3D", true, false)
-		if not rigs.is_empty():
-			_wings = WingScript.attach(rigs[0] as Skeleton3D)
-			_wings.set("lift", deg_to_rad(34.0))
-			_wings.set("swing", deg_to_rad(40.0))
-			_pose = FlyPose.new()
-			rigs[0].add_child(_pose)
 	# She faces -Z; the camera stands on her right and a little ahead, so she flies to the right
 	# of the frame with her face turned to us.
 	var cam := Camera3D.new()
@@ -128,8 +133,6 @@ func _build() -> void:
 	cam.size = VIEW_METRES
 	cam.current = true
 	_viewport.add_child(cam)
-	if _body != null:
-		_acting = PonyActing.attach(_body)
 	cam.look_at_from_position(Vector3(5.0, 0.9, -2.1), Vector3(0.0, 0.05, 0.0), Vector3.UP)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-42.0, 118.0, 0.0)
@@ -147,9 +150,29 @@ func _build() -> void:
 	_viewport.add_child(env)
 
 
+func _stand_her_up(data: PonyData) -> void:
+	_body = PonyVisualsScript.build(data) if data != null else null
+	if _body == null:
+		return
+	_hinge.add_child(_body)
+	ToonStylerScript.style(_body, &"pony", {})
+	# Turned about her middle, not her hooves.
+	_body.position = Vector3(0.0, -0.75, 0.0)
+	_anim = _body.get_node_or_null(PonyVisualsScript.ANIMATION_PLAYER_PATH) as AnimationPlayer
+	var rigs := _body.find_children("*", "Skeleton3D", true, false)
+	if not rigs.is_empty():
+		_wings = WingScript.attach(rigs[0] as Skeleton3D)
+		_wings.set("lift", deg_to_rad(34.0))
+		_wings.set("swing", deg_to_rad(40.0))
+		_pose = FlyPose.new()
+		rigs[0].add_child(_pose)
+	_acting = PonyActing.attach(_body)
+
+
 func _process(delta: float) -> void:
 	if _hinge == null:
 		return
+	_look_for_her()
 	_t += delta
 	var want := 0.0
 	match _mode:

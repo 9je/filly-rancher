@@ -265,6 +265,11 @@ static func _gray(n: Node, above: float) -> void:
 
 # --- her ----------------------------------------------------------------------------------
 
+## Her body put together by a worker as you come near: 60 ms and more on the spot.
+func _at_hand() -> bool:
+	return PonyVisuals.at_hand(PonyInstance.resolve_data(&"stock_shy"), DonorTable.model_path(StringName(LOOK["donor"])))
+
+
 func _spawn(at: Vector2) -> void:
 	if her != null and is_instance_valid(her):
 		her.queue_free()
@@ -342,7 +347,7 @@ func _process(delta: float) -> void:
 		return
 	match state:
 		AWAY:
-			if far < NEAR and _free():
+			if far < NEAR * 2.0 and _at_hand() and far < NEAR and _free():
 				_meet()
 		WATCHING:
 			if far > NEAR * 2.2:
@@ -582,7 +587,7 @@ var _greeted := -1
 
 func _whole_day(far: float) -> void:
 	if her == null or not is_instance_valid(her):
-		if far < NEAR * 2.0:
+		if far < NEAR * 2.0 and _at_hand():
 			_spawn(HOLLOW + (LOOKOUT - HOLLOW) * 0.4)
 			_tag.queue_free()
 			state = WATCHING

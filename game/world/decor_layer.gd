@@ -184,6 +184,7 @@ static func _carved_eye(tex: Texture2D, of := STONE) -> ShaderMaterial:
 	var m := _stone(Color.WHITE, of != STONE)
 	m.set_shader_parameter(&"use_texture", true)
 	m.set_shader_parameter(&"albedo_texture", _eyes[key])
+	m.shader = ToonStyler.cut_shader()
 	m.set_shader_parameter(&"alpha_scissor", 0.5)
 	return m
 

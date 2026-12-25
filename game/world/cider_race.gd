@@ -84,6 +84,7 @@ var _alone := false
 var _met_now := false
 var _root: Node3D
 var _steps: Array[Callable] = []
+var _stepped := -1
 var _press: Node3D
 var _screw: Node3D
 var _machine: Node3D
@@ -399,6 +400,10 @@ func _lay_her() -> void:
 
 
 func _lay_brother(who: String) -> void:
+	# (The two have the same body; each is put together by a worker: 61 ms for both on the spot.)
+	if not PonyVisuals.at_hand(load("res://data/ponies/shiningarmor.tres") as PonyData):
+		_steps.push_front(_lay_brother.bind(who))
+		return
 	var a := GalaFolk.actor(_root, who, at(Vector2(-10.0 if who == "flim" else -12.6, 2.6 if who == "flim" else 1.6)))
 	a.clip(&"idle")
 	a.express(&"cocky", 0.0)
@@ -685,7 +690,10 @@ func _drop(from: Vector3, v: Vector3, bad: bool, late := 0.0) -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == WAIT and not _steps.is_empty():
-		(_steps.pop_front() as Callable).call()
+		# (One a frame, and not one a tick: a slow frame has three of those and was three steps slower.)
+		if _stepped != Engine.get_process_frames() or DisplayServer.get_name() == "headless":
+			_stepped = Engine.get_process_frames()
+			(_steps.pop_front() as Callable).call()
 		return
 	if _root == null or _machine == null or Cinematic.is_playing() and state != BUSY:
 		return

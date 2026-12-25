@@ -86,3 +86,29 @@ func test_two_new_things_are_enough_for_a_day() -> void:
 func test_the_cards_are_short() -> void:
 	for s in Cal.ORDER:
 		assert_lte(String(s.card).length(), 26, String(s.id))
+
+
+## The order v0.1.11 shipped with, before the doll and the see-saw moved everything after them on (2026-12-25).
+const OLD := [&"strays", &"vanishing_cabinet", &"recital", &"tide_beach", &"mail_round", &"deep_everfree", &"spike_hoard",
+	&"appleloosa", &"rainbow_run", &"crystal_caves", &"ursa_night", &"cloudsdale", &"swarm_day", &"canterlot", &"hurricane",
+	&"rainboom_day", &"pinkie_day", &"cider_race"]
+
+
+func test_a_game_begun_on_the_old_calendar_gets_the_rest_and_both_new_ones_once_each() -> void:
+	for upto in range(1, 20):
+		var st := Story.new()
+		for i in mini(upto, OLD.size()):
+			st.set_var(Cal.key(OLD[i]), i + 1)
+			st.set_flag(Cal.of(OLD[i]).begun[0])
+			_finish(st, OLD[i])
+		st.set_var("cal_day", upto)
+		var got: Array[StringName] = []
+		for day in range(upto + 1, upto + 40):
+			var id: StringName = Cal.new_day(st, day, yes, no)
+			if id == &"":
+				continue
+			assert_false(got.has(id) or OLD.slice(0, upto).has(id), "%s twice, saved on day %d" % [id, upto])
+			got.append(id)
+			_finish(st, id)
+		assert_eq(got.size(), Cal.ORDER.size() - mini(upto, OLD.size()), "saved on day %d: all the rest comes" % upto)
+		assert_true(got.has(&"want_it") and got.has(&"see_saw"), "and the two new ones, saved on day %d" % upto)

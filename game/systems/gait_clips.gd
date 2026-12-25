@@ -44,37 +44,48 @@ static func file_for(model_path: String) -> String:
 
 ## Main thread: a model's clips are worn by every copy of her. Before LowClips, which goes over all of them.
 static func apply(pony: Node3D, model_path: String) -> void:
+	while not step(pony, model_path):
+		pass
+
+
+## One clip of it, a millisecond or so, and whether that was all (PonyVisuals does a clip a frame for a body it was
+## asked for ahead: lag 1A, 2026-12-25). How far a model has come is kept with her clips.
+static func step(pony: Node3D, model_path: String) -> bool:
 	var anim := pony.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
 	if not enabled or anim == null or not anim.has_animation(&"idle"):
-		return
+		return true
 	var lib := anim.get_animation_library(&"")
-	if lib == null or lib.has_meta(&"gaits"):
-		return
+	if lib == null:
+		return true
+	var done := int(lib.get_meta(&"gaits", 0))
+	if done >= NAMES.size():
+		return true
 	var file := file_for(model_path)
 	if not _sets.has(file):
 		_sets[file] = load(file)
 	var drawn: AnimationLibrary = _sets[file]
 	if drawn == null:
-		return
-	lib.set_meta(&"gaits", true)
+		return true
+	lib.set_meta(&"gaits", done + 1)
+	var clip := NAMES[done]
 	var idle := lib.get_animation(&"idle")
 	var where := String(idle.track_get_path(0)).get_slice(":", 0) + ":"
-	for clip in NAMES:
-		var a: Animation = drawn.get_animation(clip).duplicate()
-		var keyed := {}
-		for t in a.get_track_count():
-			var path := NodePath(where + String(a.track_get_path(t)).get_slice(":", 1))
-			a.track_set_path(t, path)
-			keyed["%s%d" % [path, a.track_get_type(t)]] = true
-		# What every other clip of hers holds, these hold as she stands: a joint only some clips key stays where the last
-		# of those left it.
-		for t in idle.get_track_count():
-			var kind := idle.track_get_type(t)
-			if idle.track_get_key_count(t) == 0 or keyed.has("%s%d" % [idle.track_get_path(t), kind]):
-				continue
-			var hold := a.add_track(kind)
-			a.track_set_path(hold, idle.track_get_path(t))
-			a.track_insert_key(hold, 0.0, idle.track_get_key_value(t, 0))
-		if lib.has_animation(clip):
-			lib.remove_animation(clip)
-		lib.add_animation(clip, a)
+	var a: Animation = drawn.get_animation(clip).duplicate()
+	var keyed := {}
+	for t in a.get_track_count():
+		var path := NodePath(where + String(a.track_get_path(t)).get_slice(":", 1))
+		a.track_set_path(t, path)
+		keyed["%s%d" % [path, a.track_get_type(t)]] = true
+	# What every other clip of hers holds, these hold as she stands: a joint only some clips key stays where the last
+	# of those left it.
+	for t in idle.get_track_count():
+		var kind := idle.track_get_type(t)
+		if idle.track_get_key_count(t) == 0 or keyed.has("%s%d" % [idle.track_get_path(t), kind]):
+			continue
+		var hold := a.add_track(kind)
+		a.track_set_path(hold, idle.track_get_path(t))
+		a.track_insert_key(hold, 0.0, idle.track_get_key_value(t, 0))
+	if lib.has_animation(clip):
+		lib.remove_animation(clip)
+	lib.add_animation(clip, a)
+	return done + 1 >= NAMES.size()

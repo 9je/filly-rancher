@@ -48,6 +48,11 @@ var _placed: Array[Vector3] = []
 var _sizes: Array[float] = []
 
 
+func _init() -> void:
+	add_to_group(&"guide_trail")  # StageActor.clear_set() finds it by this.
+
+
+
 func _ready() -> void:
 	_motes = MultiMeshInstance3D.new()
 	_motes.name = "Motes"

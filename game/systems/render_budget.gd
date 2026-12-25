@@ -105,6 +105,106 @@ func _pony(g: GeometryInstance3D) -> void:
 	_apply(g)
 
 
+## WHAT NEVER THREW A SHADOW STILL DOES NOT (lag 1A, 2026-12-25). While the toon shader wrote alpha, the engine took
+## it for glass, and only things with an ink line cast anything (the line did it for them). Now that it is solid,
+## grass, flowers and paving would all join the shadow map; the picture was made without, so they are told not to.
+func _no_new_shadow(g: GeometryInstance3D) -> void:
+	if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		return
+	var mi := g as MeshInstance3D
+	var mesh: Mesh = mi.mesh if mi != null else null
+	if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+		mesh = (g as MultiMeshInstance3D).multimesh.mesh
+	if mesh == null or mesh.get_surface_count() == 0:
+		return
+	if _face_bit(g):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return
+	for i in mesh.get_surface_count():
+		var m: Material = g.material_override
+		if m == null and mi != null:
+			m = mi.get_surface_override_material(i)
+		if m == null:
+			m = mesh.surface_get_material(i)
+		if not (m is ShaderMaterial) or m.next_pass != null or not _is_toon((m as ShaderMaterial).shader):
+			return
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+var _toon_family := {}
+
+
+## The toon shader or a copy of it (two-sided, cut out, rolled flat).
+func _is_toon(s: Shader) -> bool:
+	if s == null:
+		return false
+	if not _toon_family.has(s):
+		_toon_family[s] = s == ToonStyler.TOON or s.code.contains("uniform float band_softness")
+	return _toon_family[s]
+
+
+## SCENE PONIES FAR OFF ARE DRAWN AS THE OTHERS ARE (lag 1A, 2026-12-25). A pony of the valley sheds her ink line and her
+## shadow past the preset's full detail (pony.gd, npc.gd); Dash by her cloud or Derpy at her letters kept both from sixty
+## metres away, some fifty draws each. In a film everypony is whole, wherever the lens is.
+const FOLK_EVERY := 0.25
+const FullDetail := preload("res://systems/settings.gd")
+var _folk_in := 0.0
+## A StageActor's id -> what she wore: [surfaces for ToonStyler.wear_outline, {mesh: its cast_shadow}].
+var _plain_folk := {}
+
+
+func _process(delta: float) -> void:
+	_folk_in -= delta
+	var film: bool = Cinematic.is_playing()
+	if DisplayServer.get_name() == "headless" or (_folk_in > 0.0 and not (film and not _plain_folk.is_empty())):
+		return
+	_folk_in = FOLK_EVERY
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for id: int in _plain_folk.keys():
+		if not is_instance_id_valid(id):
+			_plain_folk.erase(id)
+	for n in get_tree().get_nodes_in_group(StageActor.CAST):
+		var a := n as StageActor
+		if a == null or a.body == null:
+			continue
+		var plain := _plain_folk.has(a.get_instance_id())
+		var far := not film and a.global_position.distance_to(cam.global_position) \
+			> FullDetail.full_detail_at + (-2.0 if plain else 2.0)
+		if far != plain:
+			_plain(a, far)
+
+
+func _plain(a: StageActor, on: bool) -> void:
+	if on:
+		var worn := {}
+		var casts := {}
+		var meshes := a.body.find_children("*", "MeshInstance3D", true, false)
+		ToonStyler.wear_outline(meshes, false, worn)
+		for m: MeshInstance3D in meshes:
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				casts[m] = true
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_plain_folk[a.get_instance_id()] = [worn, casts]
+		return
+	var was: Array = _plain_folk[a.get_instance_id()]
+	ToonStyler.wear_outline(a.body.find_children("*", "MeshInstance3D", true, false), true, was[0])
+	for m: Variant in was[1]:
+		if is_instance_valid(m):
+			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_plain_folk.erase(a.get_instance_id())
+
+
+## The little parts of a pony's face: inside her head's own shadow, and each was drawn into every square of the map.
+const FACE_BITS: Array[String] = ["Base_Eye", "Base_Iris", "Base_Teeth", "Base_Tongue", "bodyparts_feral_eyebrows",
+	"bodyparts_feral_tongues", "bodyparts_feral_teeth"]
+
+
+func _face_bit(g: GeometryInstance3D) -> bool:
+	return FACE_BITS.any(func(k: String) -> bool: return g.name.begins_with(k))
+
+
 func _budget(g: GeometryInstance3D) -> void:
 	if not is_instance_valid(g) or not g.is_inside_tree():
 		return
@@ -112,6 +212,7 @@ func _budget(g: GeometryInstance3D) -> void:
 	# step, over and over, as she walked along that distance. It goes a little farther out than it comes back.
 	if g.visibility_range_end > 0.0 and g.visibility_range_end_margin <= 0.0:
 		g.visibility_range_end_margin = clampf(g.visibility_range_end * 0.03, 2.0, 12.0)
+	_no_new_shadow(g)
 	if _skipped(g):
 		return
 	var b := g.global_transform.basis

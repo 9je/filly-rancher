@@ -42,7 +42,21 @@ const SCENERY: Array[String] = ["Buildings", "Regions", "Strip", "Plots", "Rnl",
 	"CrystalCaves", "TideBeach", "NoFlySign", "NightLights", "GuideTrail", "Cloudsdale", "Appleloosa", "Canterlot", "NightCarts"]
 
 
+## (Of one gather: what hangs on the same node is of the same kind, and one node of the valley has hundreds.)
+var _kinds := {}
+
+
 func _is_scenery(n: Node) -> bool:
+	var on := n.get_parent()
+	if on == null or on == tree.current_scene or String(n.name) in ["Door", "CloudShift", "cl_winch"] or String(n.name).ends_with("Story"):
+		return _scenery_of(n)
+	var key := on.get_instance_id()
+	if not _kinds.has(key):
+		_kinds[key] = _scenery_of(on)
+	return _kinds[key]
+
+
+func _scenery_of(n: Node) -> bool:
 	var place := tree.current_scene
 	var up := n
 	while up != null and up.get_parent() != place:
@@ -58,33 +72,34 @@ func _is_scenery(n: Node) -> bool:
 
 func _gather(at: Vector3) -> void:
 	_around = at
+	_kinds.clear()
 	_set.clear()
 	_rest.clear()
-	for n: Node in tree.root.find_children("*", "GeometryInstance3D", true, false):
+	# (Where it is before what it is: nearly all of the valley is too far away, and this runs in the frame of a cut.)
+	for n: Node in PlacedScript.drawn_in(tree.root, AABB(at, Vector3.ZERO).grow(REACH + 0.5)):
 		var g := n as GeometryInstance3D
-		if not g.is_visible_in_tree() or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-			continue
-		var stays := not _is_scenery(g)
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null:
-			if stays:
-				continue
 			var mm := mmi.multimesh
-			if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or not _solid(g, mm.mesh):
+			if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D \
+					or not PlacedScript.none and _near(g.global_transform * mm.get_aabb(), at) >= REACH \
+					or not _drawn(g) or not _is_scenery(g) or not _solid(g, mm.mesh):
 				continue
-			if PlacedScript.none or _near(g.global_transform * mm.get_aabb(), at) < REACH:
-				var box := mm.mesh.get_aabb()
-				var many := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
-				for i in many:
-					var b := (g.global_transform * PlacedScript.at(mm, i)) * box
-					if b.size.length() > 0.12 and _near(b, at) < REACH:
-						_set.append([b, g, i])
+			var box := mm.mesh.get_aabb()
+			var many := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
+			for i in many:
+				var b := (g.global_transform * PlacedScript.at(mm, i)) * box
+				if b.size.length() > 0.12 and _near(b, at) < REACH:
+					_set.append([b, g, i])
 			continue
 		var m := g as MeshInstance3D
 		if m == null or m.mesh == null or m.skin != null:
 			continue
 		var mb := m.global_transform * m.get_aabb()
-		if mb.get_longest_axis_size() > (GROUND_SIZE if stays else PLACE_SIZE) or mb.size.length() < 0.12 or _near(mb, at) > REACH or not _solid(m, m.mesh):
+		if mb.get_longest_axis_size() > GROUND_SIZE or mb.size.length() < 0.12 or _near(mb, at) > REACH or not _drawn(g):
+			continue
+		var stays := not _is_scenery(g)
+		if not stays and mb.get_longest_axis_size() > PLACE_SIZE or not _solid(m, m.mesh):
 			continue
 		var far := m.global_position.distance_to(at)
 		if m.visibility_range_begin > REACH and far < m.visibility_range_begin - REACH:
@@ -92,6 +107,10 @@ func _gather(at: Vector3) -> void:
 		if _of_somepony(m):
 			continue
 		(_rest if stays else _set).append([mb, g, -1])
+
+
+static func _drawn(g: GeometryInstance3D) -> bool:
+	return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and g.is_visible_in_tree()
 
 
 static func _near(b: AABB, p: Vector3) -> float:
@@ -108,6 +127,10 @@ static func _of_somepony(n: Node) -> bool:
 	return false
 
 
+## Shader -> is it looked through (its text is long, and every batch near a cut asks).
+static var _see_through := {}
+
+
 ## Glows, light shafts and water are looked through.
 static func _solid(g: GeometryInstance3D, mesh: Mesh) -> bool:
 	if g.transparency > 0.5:
@@ -119,8 +142,11 @@ static func _solid(g: GeometryInstance3D, mesh: Mesh) -> bool:
 		var t := (m as BaseMaterial3D).transparency
 		return t == BaseMaterial3D.TRANSPARENCY_DISABLED or t == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
-		var code := (m as ShaderMaterial).shader.code
-		return not code.contains("blend_add") and not code.contains("ALPHA =")
+		var shader := (m as ShaderMaterial).shader
+		if not _see_through.has(shader):
+			var code := shader.code
+			_see_through[shader] = code.contains("blend_add") or code.contains("ALPHA =")
+		return not _see_through[shader]
 	return true
 
 
@@ -265,7 +291,7 @@ var _ponies_out: Array[Node3D] = []
 
 ## A pony of the herd, or a townspony, between the lens and them is out of this shot too.
 func _step_out(lines: Array, cams: Array, looks: Array) -> void:
-	for n: Node in tree.root.find_children("*", "CharacterBody3D", true, false):
+	for n: Node in PlacedScript.about(tree.root, "CharacterBody3D"):
 		var who := n as Node3D
 		if not who.is_visible_in_tree() or not who.has_method(&"get_animation_player") or who.is_in_group(&"player") or who.has_method(&"swallow_jump"):
 			continue

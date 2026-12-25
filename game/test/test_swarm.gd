@@ -73,9 +73,9 @@ func _to(at: Vector3, speed: float) -> void:
 
 func test_not_before_its_day_and_not_at_night() -> void:
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 12)
+	s.call("tick", WorldStateScript.Phase.DAY, 14)
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.NIGHT, 13)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 15)
 	assert_eq(s.get("state"), s.CLOSED)
 
 
@@ -83,9 +83,9 @@ func test_the_whole_of_it_with_pinkie_gone() -> void:
 	var got := []
 	s.set("pay", func(n: int) -> void: got.append(n))
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 13)
+	s.call("tick", WorldStateScript.Phase.DAY, 15)
 	assert_eq(s.get("state"), s.WAIT)
-	s.call("tick", WorldStateScript.Phase.DAY, 13)
+	s.call("tick", WorldStateScript.Phase.DAY, 15)
 	assert_eq(s.get("state"), s.MARCH)
 	assert_true(home._game_state.story.has_flag("swarm_met"))
 	s.set_physics_process(false)
@@ -131,15 +131,15 @@ func test_the_whole_of_it_with_pinkie_gone() -> void:
 	assert_true(home._game_state.story.has_flag("swarm_done"))
 	assert_eq(got, [SwarmScript.PAY])
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.DAY, 14)
+	s.call("tick", WorldStateScript.Phase.DAY, 16)
 	assert_eq(s.get("state"), s.HOME, "one asleep in a hat")
 
 
 func test_night_falls_on_half_a_line() -> void:
 	_settle(s.call("here"))
 	for i in 2:
-		s.call("tick", WorldStateScript.Phase.DAY, 13)
-	s.call("tick", WorldStateScript.Phase.NIGHT, 13)
+		s.call("tick", WorldStateScript.Phase.DAY, 15)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 15)
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.DAY, 14)
+	s.call("tick", WorldStateScript.Phase.DAY, 16)
 	assert_eq(s.get("state"), s.WAIT, "there again in the morning")

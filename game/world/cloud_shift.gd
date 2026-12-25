@@ -1441,8 +1441,12 @@ func _give_her() -> void:
 	var spawner: Object = ranch.get("spawner")
 	if hunt == null or spawner == null or not bool((hunt.get("beam") as Object).call("has_follow_room")):
 		return
+	# (Her body is put together on a worker first; till then she is asked for again.)
+	var data := load("res://data/ponies/%s.tres" % id) as PonyData
+	if not PonyVisuals.at_hand(data):
+		return
 	var p := player.global_position + Vector3(1.6, 0.1, 0.6)
-	var g: Node3D = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % id), {}, p, 4.0)
+	var g: Node3D = spawner.call("spawn_guest", data, {}, p, 4.0)
 	if g == null:
 		return
 	set_flag("cloud_hers")

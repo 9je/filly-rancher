@@ -1694,3 +1694,31 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - A film hands back after the frame's last tween, and a skip kills its cues: hang cues with `Cinematic.cue(node)`, never on a pony or story.
 - Film lenses go to 0.42 m before the dither starts; the game camera keeps 1 m. Ponies in the picture stand still during timed shots.
 - `tools/stage_watch.py skip <out>` skips every scene early, middle and late; run it after touching cinematic.gd.
+
+## 2026-12-25: two new days in the first week
+- Day 4 is Lesson Zero ("Want it, need it") and Day 7 the Applebuck see-saw: the first ten days had no big action moment. Later stories move on by one or two days; the calendar now ends on Day 21. A save from the old calendar gets the rest and both new ones, once each (test_story_calendar.gd).
+- Both days are ordered fair unless the player ordered a sky in Cloudsdale. Both finish by themselves if the player does nothing.
+- No model of Big McIntosh: left out, nopony replaces him (docs/MODEL_SOURCES.md).
+- The Depot's sun keeps its plaster for good, and ponies stare at it every other dusk. Never explained.
+- What you go round is solid (`solid()` in char_game.gd): the nurse's cart, the pie stand, the DJ's desk, Braeburn's landmarks. human_games.gd prints "through" for what is not.
+
+## 2026-12-25: the two ends
+- Saving destroys Sunny Acres down to its front; the front, the fallen sun and some tags stay in free play. No barn job comes up after it.
+- Ponies you sent do not come back. They pass once in the rainbow and are named in the credits, which begin with the player's own ponies.
+- The evil end takes the player's own house and the valley. It is not saved: Continue is the morning at the open door, so both ways to end it can be seen. "After you" is a third end: the Mayor goes in and you take her place. No other scene starts during it.
+- "Can I still be good if I sent some?" Yes, until Spike has gone, and he says so at the covered board.
+- Small batches (MultiMesh) in films set `visibility_range_end` themselves, or render_budget.gd hides them.
+
+## 2026-12-25: single slow frames
+- Bodies for a pony's scene are ordered as you walk up (`PonyVisuals.at_hand`, canon_scenes.gd); the nearer of two finds first; a scene waits at most 90 ticks for its body.
+- Pictures the game draws itself go through systems/pictures.gd, on a worker. Room sizes of pony games live in char_games/registry.gd `SIZES`.
+- Cuts ask the engine what is near the lens (placed.gd `drawn_in`); films look for folk with `about()`; a new scenery root that never holds a pony goes in `STILL`.
+- Casino tables paint 20 times a second at rest; the market's shelf opens a row a frame; hooves within 2 mm of the clip are left to it; the casino hall is still built at once, under the black.
+- The lag probe is `day_walk.gd --hitches` (`--short`). Compare runs only at a similar PC load.
+
+## 2026-12-25: the ordinary frame
+- Toon surfaces are solid unless their picture has a hole (CUT_OUT, data/solid_textures.json; both export presets carry it; scenes/test/bake_solid_textures.gd after new models). A material with alpha_scissor uses ToonStyler.cut_shader().
+- Ink lines draw at priority -110, before the sky; both skies sit on the far plane.
+- Still things made of many small pieces are joined with systems/one_piece.gd; a pen brings its timbers out only at the lens.
+- Scene ponies shed line and shadow past full detail, never in a film.
+- The depth prepass stays on until it is tried on a weak card (less processor, more graphics card).

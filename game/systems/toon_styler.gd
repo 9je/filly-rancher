@@ -16,6 +16,41 @@ extends RefCounted
 const TOON := preload("res://shaders/toon.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
 
+## Lines are drawn before everything else that is see-through, the sky's dome (-100) too: with the solid things, in effect.
+const LINE_FIRST := -110
+
+static var _cut: Shader
+
+
+## The same light on a card with holes in it (leaves, hair): shaders/toon.gdshader with CUT_OUT set. A material with
+## `alpha_scissor` must wear this one; the plain one is solid.
+static func cut_shader() -> Shader:
+	if _cut == null:
+		_cut = Shader.new()
+		_cut.code = TOON.code.replace("shader_type spatial;", "shader_type spatial;\n#define CUT_OUT")
+	return _cut
+
+
+## MARKED AS CUT OUT, WITHOUT A HOLE IN IT: the map's converter did that to nearly every wall and roof (603 pictures of
+## 658). Looked at once, by scenes/test/bake_solid_textures.gd (run it again after converting models anew), and
+## such a material is drawn as solid. A picture not in the list is taken at its word.
+const SOLID_LIST := "res://data/solid_textures.json"
+static var _solid: Dictionary = {}
+
+
+static func has_no_holes(src: BaseMaterial3D) -> bool:
+	if src.albedo_color.a < 0.99:
+		return false
+	if src.albedo_texture == null:
+		return true
+	if _solid.is_empty():
+		_solid[""] = false
+		var list: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOLID_LIST)) if FileAccess.file_exists(SOLID_LIST) else null
+		for path: String in (list if list is Array else []):
+			_solid[path] = true
+	return _solid.get(src.albedo_texture.resource_path, false)
+
+
 ## Per-category defaults. `outline_px` 0 means no outline pass at all.
 const PRESETS := {
 	# A softer terminator on a pony (Fable AAA round 1, #6: "the toon terminator cuts faces at
@@ -630,10 +665,14 @@ static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMat
 		var pal: Vector2 = PALETTES.get(src.resource_name, Vector2.ZERO)
 		m.set_shader_parameter(&"ahead", ahead_of(src.resource_name))
 		m.set_shader_parameter(&"ahead_swatches", pal)
-	if src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+	if src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and has_no_holes(src):
+		pass
+	elif src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		m.shader = cut_shader()
 		m.set_shader_parameter(&"alpha_scissor", src.alpha_scissor_threshold)
 	elif src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		# Hair cards and leaves imported as blended alpha read better cut than sorted.
+		m.shader = cut_shader()
 		m.set_shader_parameter(&"alpha_scissor", 0.5)
 	if src.emission_enabled:
 		m.set_shader_parameter(&"emission", src.emission)
@@ -646,6 +685,7 @@ static func _toon_from(src: StandardMaterial3D, preset: Dictionary) -> ShaderMat
 static func make_outline(color: Color, tex: Texture2D, px: float, fade_end: float) -> ShaderMaterial:
 	var o := ShaderMaterial.new()
 	o.shader = OUTLINE
+	o.render_priority = LINE_FIRST
 	o.set_shader_parameter(&"albedo", color)
 	o.set_shader_parameter(&"use_texture", tex != null)
 	if tex != null:
@@ -678,7 +718,11 @@ static func category_for(file: String) -> StringName:
 ## True when `mi` surface `i` carries a toon material (for tests and gates).
 static func is_toon(mi: MeshInstance3D, i: int) -> bool:
 	var m: Material = mi.get_active_material(i)
-	return m is ShaderMaterial and (m as ShaderMaterial).shader == TOON
+	return m is ShaderMaterial and is_toon_shader((m as ShaderMaterial).shader)
+
+
+static func is_toon_shader(s: Shader) -> bool:
+	return s == TOON or (s != null and s == _cut)
 
 
 static func clear_cache() -> void:

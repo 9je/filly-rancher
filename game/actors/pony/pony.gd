@@ -463,7 +463,7 @@ const DETAIL_CHECK_SECONDS := 0.3
 const OFFSCREEN_STRIDE := 24
 var _offscreen := false
 ## Meshes too small to see a shadow from (by name): never cast one.
-const NO_SHADOW_PARTS: Array[String] = ["tongue", "eyebrow", "hooves", "teeth"]
+const NO_SHADOW_PARTS: Array[String] = ["tongue", "eyebrow", "hooves", "teeth", "base_eye", "base_iris"]
 var detail: int = Detail.FULL
 var _detail_timer := 0.0
 var _tick_count := 0
@@ -1958,6 +1958,18 @@ func _face_off_the_wall() -> void:
 			room = r
 			best = yaw
 	_visual_yaw = best
+
+
+## Somepony said hi over the fence: she stops what she does and turns to her, for `secs`.
+func heed(at: Vector3, secs: float) -> void:
+	if scene_hold or not (state == State.IDLE or state == State.GRAZE or state == State.WANDER):
+		return
+	_transition_to(State.IDLE)
+	_state_timer = secs
+	_wall_checked = true
+	var to := at - global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		_visual_yaw = atan2(-to.x, -to.z)
 
 
 func _open_ahead(space: PhysicsDirectSpaceState3D, from: Vector3, yaw: float, reach: float) -> float:

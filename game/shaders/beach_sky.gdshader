@@ -28,6 +28,10 @@ vec3 aim(vec3 c) {
 
 void vertex() {
 	dir = VERTEX;
+	// BEHIND EVERYTHING, however far (0 is the far plane): solid things are drawn before the sky now, and the range that
+	// stands past this sphere had the sky painted over it.
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	POSITION.z = 0.0;
 }
 
 void fragment() {

@@ -1,0 +1,939 @@
+extends SceneTree
+## A WHOLE DAY, LIVED BY SOMEBODY WHO WANDERS (owner 2026-12-24: "you play it like a robot and just go straight for things
+## ... there's a lot of things invisible to us that we're working around"; "too much jank, everywhere you look"). The hands
+## and eyes are human_player.gd's: real keys, only what is on the screen, late, never a straight line. She gets up, reads
+## the goal and follows it for a while, sees something and goes there instead, plays a pony's game if one starts, tries E
+## on what offers it, looks into the shop and the Palace, walks off the path, and goes to bed.
+##   godot --headless --fixed-fps 30 --path game -s res://scenes/test/human_days.gd -- --day=3 [--secs=1000] [--seed=1] [--skill=usual]
+##     [--trace] [--frames=/abs/dir --every=2] [--from=40 (s into the day)]
+##   DAYEV {json}    one kind of trouble: k, what, n (times), s (seconds), at (where first), when
+##   DAYSUM {json}   the day in one line       DAYS_DONE
+## What it looks for is in _judge(): each has its own few lines there.
+const Boot := preload("res://scenes/test/ps_boot.gd")
+const Human := preload("res://scenes/test/human_player.gd")
+const CharGame := preload("res://char_games/char_game.gd")
+const Cal := preload("res://systems/story_calendar.gd")
+const Legs := preload("res://scenes/test/wander_film.gd")
+const DT := 1.0 / 60.0
+const DAY_S := 1200.0
+const WINS: Array[StringName] = [&"carrottop", &"lyra", &"berrypunch", &"fluttershy", &"trixie", &"minuette", &"octavia", &"applejack",
+	&"derpyhooves", &"bonbon", &"pinkiepie", &"caramel", &"rarity", &"braeburn", &"maudpie", &"cheerilee", &"rainbowdash", &"twilight"]
+const SENT := {&"carrottop": 0, &"lyra": 1, &"berrypunch": 3, &"minuette": 5, &"caramel": 7}
+
+var args := {}
+var day := 0
+var ranch: Node
+var player: CharacterBody3D
+var rig: Node3D
+var hud: Node
+var world: Object
+var story: Object
+var enc: Node
+var h: Human
+var stub: CharGame
+var rng := RandomNumberGenerator.new()
+var space: PhysicsDirectSpaceState3D
+
+var t := 0.0
+var ev := {}
+var _shot := 0
+var _shot_at := 0.0
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_run.call_deferred()
+
+
+# --- the day as she finds it --------------------------------------------------------------------------------------
+
+func _flag(f: String) -> void:
+	story.call("set_flag", f)
+
+
+func _pens() -> Array:
+	return (ranch.call("_plot_slots") as Array).map(func(s: Node) -> Object: return s.call("get_built")).filter(func(p: Object) -> bool: return p != null)
+
+
+func _history() -> void:
+	var gs: Object = ranch.get("_game_state")
+	for f in ["has_scoop", "met_fennel", "met_bramble", "met_pip", "depot_explained", "tumble_joined"]:
+		_flag(f)
+	if day > 0:
+		_flag("first_bloomed_delivery")
+	(ranch.get("people") as Node).call("populate")
+	for g: Array in [[2, "orchard"], [4, "lake"], [7, "night_meadow"]]:
+		for fence: Node in ranch.call("get_region_fences"):
+			var r: RegionData = fence.call("region")
+			if day >= int(g[0]) and String(r.id) == g[1]:
+				gs.get("unlocks").append(String(r.permit_id()))
+				fence.call("set_open", true)
+	# A second pen by the third day, a third by the sixth.
+	var i := 0
+	for s: Node in ranch.call("_plot_slots"):
+		if i < 1 + int(day >= 2) + int(day >= 5) and s.call("get_built") == null:
+			if s.has_method("set_overgrown"):
+				s.call("set_overgrown", false)
+			s.call("build", load("res://data/plots/pen_grand.tres"))
+		i += 1
+	# What was done on the days before: her ponies, and the valley's stories but the last.
+	for d in day:
+		for k in 2:
+			var id := WINS[d * 2 + k]
+			_flag("cine_%s" % id)
+			for p: Object in _pens():
+				if not bool(p.call("is_full")):
+					var inst := PonyInstance.create(id)
+					gs.call("add_pony", inst)
+					p.call("add_pony", inst)
+					if SENT.has(id) and int(SENT[id]) < day:
+						ranch.call("deliver_pony", inst.uid)
+					break
+	var had := Cal.ORDER.filter(func(s: Dictionary) -> bool: return int(s.day) < day)
+	for k in had.size():
+		var s: Dictionary = had[k]
+		story.call("set_var", Cal.key(s.id), int(s.day))
+		if k == had.size() - 1 and day % 2 == 1:
+			# (Every other day yesterday's is still lying about.)
+			continue
+		for f: String in s.begun:
+			_flag(f)
+		_flag(s.done)
+	for kv: Array in [["stray_day", 1], ["rec_pages", 15], ["rec_hens", 7], ["mail_posted", 3], ["burp_day", 9]]:
+		if day > int(kv[1]):
+			story.call("set_var", kv[0], kv[1])
+	(ranch.get("_economy") as Object).call("grant", 120 + 140 * day)
+	gs.set("play_seconds", 60.0 + 1300.0 * day)
+
+
+func _run() -> void:
+	day = int(args.get("day", "1")) - 1
+	(load("res://world/boot_intent.gd") as Script).set("bot", true)
+	ranch = await Boot.boot(self)
+	while not bool(ranch.get("boot_done")):
+		await process_frame
+	paused = false
+	Cinematic.shared(self).skip()
+	story = ranch.call("get_story")
+	world = ranch.get("_world")
+	player = ranch.get("player")
+	hud = ranch.get_node_or_null(^"HUD")
+	enc = ranch.get("hunt").get("encounters")
+	rig = enc.get("rig")
+	rng.seed = int(args.get("seed", "1")) * 977 + day * 31
+	seed(rng.seed)
+	world.call("set_elapsed", day * DAY_S + float(args.get("from", "40")))
+	_history()
+	ranch.set("_interactive", true)
+	print("DAY_SEES %d things" % Human.stand_up_drawn(String(args.get("drawn", "/home/admin/Documents/filly-rancher/scratchpad/feel_ground2")), ranch))
+	# Out of the door.
+	var house := ranch.get_node(^"Buildings/Farmhouse") as Node3D
+	var out := house.to_global(Vector3(0, 0, 6.5))
+	ranch.call("_place_player", (ranch.call("_ground_point", out) as Vector3) + Vector3(0, 0.1, 0), house.global_rotation.y)
+	player.velocity = Vector3.ZERO
+	space = player.get_world_3d().direct_space_state
+	h = Human.new()
+	h.tree = self
+	h.player = player
+	h.rig = rig
+	stub = CharGame.new()
+	stub.phase = &"play"
+	stub.player = player
+	h.start(StringName(args.get("skill", "usual")), &"day", stub, rng.seed)
+	for i in 60:
+		await physics_frame
+	await _live(float(args.get("secs", "1000")))
+	h.let_go()
+	_report()
+	print("DAYS_DONE")
+	quit(0)
+
+
+# --- living it ----------------------------------------------------------------------------------------------------------
+
+var plan := {"k": &"look", "until": 3.0}
+var _been := {}
+var _shopped := false
+var _palace := 0
+var _bed := false
+var _e_at := -9.0
+var _game_t := 0.0
+var _her_game: CharGame
+var _tried := {}
+
+
+func _live(secs: float) -> void:
+	while t < secs and not _bed:
+		await physics_frame
+		t += DT
+		if paused or String(ranch.call("blocking_menu")) != "":
+			await _menu()
+			continue
+		if Cinematic.is_playing():
+			h.let_go()
+			_count(&"scene", _scene_name(), DT)
+			var c := 0
+			while Cinematic.is_playing() and c < 200:
+				await physics_frame
+				c += 1
+			if Cinematic.is_playing():
+				Cinematic.shared(self).skip()
+			for i in 20:
+				await physics_frame
+			_quiet_from = t
+			_was_at = player.global_position
+			continue
+		if _play_her(DT):
+			_judge(DT)
+			await _shoot()
+			continue
+		h.now += DT
+		h._tap -= DT
+		h._hop -= DT
+		if h._tap <= 0.0:
+			h._key(&"interact", false)
+		if h._hop <= 0.0:
+			h._key(&"jump", false)
+		_mind(DT)
+		h._bumps(DT)
+		h._lens_check(DT)
+		h._turn(DT)
+		_judge(DT)
+		await _shoot()
+		if args.has("trace") and int(t * 60.0) % 300 == 0:
+			if not player.can_process() or not player.is_physics_processing() or not player.is_on_floor():
+				print("TRACE_HELD process %s physics %s floor %s v %s carried %s game %s mode %s" % [player.can_process(), player.is_physics_processing(), player.is_on_floor(), player.velocity, player.get(&"carried"), _her_game, player.process_mode])
+			print("TRACE %.0f %s at %s card '%s' prompt '%s' guide %s" % [t, plan, player.global_position.snapped(Vector3.ONE * 0.1), _card(), _prompt(), ranch.call("guide_goal")])
+
+
+func _scene_name() -> String:
+	return String(ranch.call("_story_lead_kind")) if ranch.call("_story_lead") != null else "scene"
+
+
+func _card() -> String:
+	return String((ranch.call("current_objective") as Dictionary).get("words", ""))
+
+
+func _prompt() -> String:
+	return String(hud.call("prompt_text")) if hud != null else ""
+
+
+## A PONY'S GAME you have come into: played till she is won, or she has had enough of it.
+func _play_her(dt: float) -> bool:
+	var g: CharGame = null
+	for id: Variant in (enc.get("_games") as Dictionary):
+		var o: Variant = (enc.get("_games") as Dictionary)[id]
+		if is_instance_valid(o) and not (o as CharGame).won and is_instance_valid((o as CharGame).pony) \
+				and CharGame.flat((o as CharGame).pony.global_position, player.global_position) < 14.0 and not _tried.has(id):
+			g = o
+	if g == null:
+		if _her_game != null or h.game != stub:
+			_her_game = null
+			h.game = stub
+			h.id = &"day"
+			plan = {"k": &"look", "until": t + 2.5}
+		return false
+	if g != _her_game:
+		_her_game = g
+		_game_t = 0.0
+		h.let_go()
+		var id: StringName = g.pony.call("get_data").id if g.pony.has_method("get_data") else &"?"
+		h.pony = g.pony
+		var on: Dictionary = h.log.on
+		var lens: Array = [h.log.lens_in, h.log.lens_by]
+		h.start(h.kind, id, g, hash(id) + rng.seed)
+		h.log.on = on
+		h.log.lens_in = lens[0]
+		h.log.lens_by = lens[1]
+		_count(&"game", String(id), 0.0)
+	_game_t += dt
+	h.tick(dt)
+	# (She is sure to have won her or left her after a minute and a half: how hard they are is human_games.gd's.)
+	if _game_t > 95.0:
+		_tried[g.pony.get_instance_id()] = true
+		_count(&"gave up", String(h.id), 0.0)
+	return true
+
+
+func _menu() -> void:
+	h.let_go()
+	var name_ := String(ranch.call("blocking_menu"))
+	_count(&"menu", name_, 0.0)
+	_e_menu = true
+	for i in rng.randi_range(40, 110):
+		await process_frame
+	if name_ == "talk":
+		for i in 14:
+			await _tap_key(KEY_E)
+			if String(ranch.call("blocking_menu")) != "talk":
+				break
+	elif name_ != "" and not name_.to_lower().contains("pause"):
+		for k: Key in [KEY_DOWN, KEY_DOWN, KEY_UP, KEY_RIGHT]:
+			if rng.randf() < 0.6:
+				await _tap_key(k)
+	for i in 10:
+		if not paused and String(ranch.call("blocking_menu")) == "":
+			break
+		await _tap_key(KEY_ESCAPE if i < 7 else KEY_ENTER)
+	if paused or String(ranch.call("blocking_menu")) != "":
+		_count(&"menu would not shut", name_, 1.0)
+		paused = false
+	_quiet_from = t
+
+
+func _tap_key(k: Key) -> void:
+	RealInput.key(k, true)
+	await process_frame
+	await process_frame
+	RealInput.key(k, false)
+	for i in 9:
+		await process_frame
+
+
+## What she is after now, and off it again.
+func _mind(dt: float) -> void:
+	var here := player.global_position
+	if bool(ranch.get("_in_palace")):
+		_in_the_hall(dt)
+		return
+	# Something says E: mostly she tries it, once in a while.
+	var p := _prompt()
+	var bed := p.to_lower().contains("sleep") or p.to_lower().contains("bed")
+	if p != "" and not bed and h._tap < -0.6 and not _been.has("e " + p) and rng.randf() < dt * 2.0:
+		_been["e " + p] = t + 150.0
+		_press(p)
+	for k: String in _been.keys():
+		if float(_been[k]) < t:
+			_been.erase(k)
+	if t > float(plan.until) or plan.k == &"goal" and rng.randf() < dt / 45.0:
+		_next()
+	if plan.k in [&"walk", &"shop", &"palace", &"pens", &"bed"] and not plan.has("to"):
+		_next()
+	match plan.k:
+		&"look":
+			h._stand()
+			if not plan.has("yaw") or rng.randf() < dt * 0.9:
+				plan.yaw = rig.global_rotation.y + rng.randf_range(-1.6, 1.6)
+			h._look_yaw = plan.yaw
+			_notice(dt)
+		&"goal":
+			var at: Node3D = ranch.call("guide_target")
+			if at == null or not at.is_inside_tree():
+				_count(&"goal leads nowhere", _card(), dt)
+				plan = {"k": &"walk", "to": _some_place(), "until": t + 30.0}
+				return
+			_walk(at.global_position, 1.8, dt)
+			if CharGame.flat(at.global_position, here) < 3.0 or CharGame.flat(at.global_position, here) < 8.0 and p != "":
+				h._stand()
+				plan["there"] = float(plan.get("there", 0.0)) + dt
+				if float(plan.there) > 5.0:
+					if _nothing_here():
+						_count(&"goal reached, nothing to do", "%s (%s)" % [_card(), ranch.call("guide_goal")], 5.0)
+					_been["goal " + _card()] = t + 60.0
+					_next()
+		&"thing":
+			var o: Variant = plan.get("node")
+			if not is_instance_valid(o) or not (o as Node3D).is_inside_tree():
+				_next()
+				return
+			_walk((o as Node3D).global_position, 1.5, dt)
+			if CharGame.flat((o as Node3D).global_position, here) < 2.4:
+				plan["there"] = float(plan.get("there", 0.0)) + dt
+				if float(plan.there) > 4.0:
+					_next()
+		&"walk", &"shop", &"palace", &"pens", &"bed":
+			_walk(plan.to, 1.2, dt)
+			_notice(dt)
+			if CharGame.flat(plan.to, here) < 2.2:
+				plan["there"] = float(plan.get("there", 0.0)) + dt
+				if plan.k == &"bed":
+					if bed and h._tap < -1.0:
+						_press(p)
+					_bed = bool(ranch.get("_sleeping")) or float(plan.there) > 8.0
+				elif plan.k in [&"palace", &"shop"] and p != "" and h._tap < -1.5:
+					_press(p)
+				if float(plan.there) > (2.0 if plan.k == &"walk" else 9.0):
+					_next()
+
+
+func _nothing_here() -> bool:
+	return _prompt() == "" and not bool(enc.call("any_live")) and not Cinematic.is_playing() and not bool(ranch.call("mid_story")) \
+		and get_nodes_in_group(&"barks").is_empty()
+
+
+var _e_for := ""
+var _e_was := ""
+
+
+var _e_menu := false
+
+
+func _press(p: String) -> void:
+	h._do_press()
+	_e_at = t
+	_e_menu = false
+	_e_for = p
+	_e_was = _state_of()
+
+
+func _state_of() -> String:
+	return "%s|%s|%s|%d|%s|%s|%d" % [_prompt(), ranch.call("blocking_menu"), Cinematic.is_playing(), get_nodes_in_group(&"barks").size(), hud.call("toast_text"),
+		ranch.get("_in_palace"), int(ranch.call("_current_bits"))]
+
+
+var _grid: AStarGrid2D
+var _leg := Vector3.INF
+var _leg_for := Vector3.INF
+var _leg_t := 0.0
+
+
+## She knows the valley as it looks (human_player.gd's map of what is drawn), and goes round houses: the next bend of the way.
+func _bend(to: Vector3, dt: float) -> Vector3:
+	var here := player.global_position
+	_leg_t -= dt
+	if _leg_t > 0.0 and CharGame.flat(_leg_for, to) < 2.0:
+		return _leg
+	_leg_t = 0.8
+	_leg_for = to
+	_leg = to
+	if Human._clear(here, to, 0.5):
+		return _leg
+	if _grid == null:
+		_grid = AStarGrid2D.new()
+		_grid.region = Rect2i(-126, -130, 262, 248)
+		_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		_grid.update()
+		for z in range(-130, 118):
+			for x in range(-126, 136):
+				if Human._room(x, z) < 0.6:
+					_grid.set_point_solid(Vector2i(x, z))
+	var a := _open_cell(here)
+	var b := _open_cell(to)
+	var ids := _grid.get_id_path(a, b, true)
+	for i in range(1, ids.size()):
+		var p := Vector3(ids[i].x, 0, ids[i].y)
+		if i > 1 and (i > 40 or not Human._clear(here, p, 0.45)):
+			break
+		_leg = p
+	return _leg
+
+
+func _open_cell(p: Vector3) -> Vector2i:
+	var c := Vector2i(clampi(roundi(p.x), -126, 135), clampi(roundi(p.z), -130, 117))
+	for r in 7:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c + Vector2i(dx, dz)
+				if maxi(absi(dx), absi(dz)) == r and _grid.is_in_boundsv(q) and not _grid.is_point_solid(q):
+					return q
+	return c
+
+
+func _walk(to: Vector3, stop: float, dt: float) -> void:
+	var next := _bend(to, dt)
+	h._go(next, stop if next == to else 0.5, dt)
+	h._look_at(next)
+	# She hops now and then, for the fun of it.
+	if rng.randf() < dt / 14.0 and h._hop < -0.5:
+		h._key(&"jump", true)
+		h._hop = 0.14
+	# (A hop at what stopped her, too: everybody does.)
+	if h._push_t > 0.25 and h._hop < -0.8:
+		h._key(&"jump", true)
+		h._hop = 0.14
+
+
+## Something in sight she has not been to lately.
+func _notice(dt: float) -> void:
+	if rng.randf() > dt / 3.5:
+		return
+	var best: Node3D = null
+	var near := 34.0
+	for n in _things():
+		if _been.has(str(n.get_instance_id())):
+			continue
+		var d := CharGame.flat(n.global_position, player.global_position)
+		if d < near and d > 3.0 and h.sees(n.global_position + Vector3(0, 0.7, 0)):
+			near = d
+			best = n
+	if best != null:
+		_been[str(best.get_instance_id())] = t + 240.0
+		plan = {"k": &"thing", "node": best, "until": t + 22.0}
+
+
+func _things() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for g: StringName in [&"pony_body", &"townsfolk", &"small_thing", &"scene_cast", &"can_win"]:
+		for n in get_nodes_in_group(g):
+			if n is Node3D and (n as Node3D).is_visible_in_tree() and n not in out and not n.is_in_group(&"penned"):
+				out.append(n)
+	return out
+
+
+func _next() -> void:
+	var dayt := fposmod(float(world.call("elapsed")), DAY_S)
+	h._look_yaw = NAN
+	if dayt > (1040.0 if day % 2 == 1 else 830.0) and not args.has("awake"):
+		plan = {"k": &"bed", "to": _door_of(^"Buildings/Farmhouse"), "until": t + 70.0}
+		return
+	var r := rng.randf()
+	if dayt > 330.0 and not _shopped:
+		_shopped = true
+		plan = {"k": &"shop", "to": _door_of(^"Buildings/Market"), "until": t + 60.0}
+	elif dayt > 560.0 and _palace == 0:
+		_palace = 1
+		plan = {"k": &"palace", "to": ranch.call("palace_position"), "until": t + 60.0}
+	elif r < 0.42 and not _been.has("goal " + _card()):
+		plan = {"k": &"goal", "until": t + rng.randf_range(25.0, 60.0)}
+	elif r < 0.52:
+		plan = {"k": &"look", "until": t + rng.randf_range(2.0, 5.0)}
+	elif r < 0.6 and not _pens().is_empty():
+		var pen: Node3D = _pens()[rng.randi() % _pens().size()]
+		plan = {"k": &"pens", "to": pen.global_position + Vector3(0, 0, 5.5), "until": t + 30.0}
+	else:
+		plan = {"k": &"walk", "to": _some_place(), "until": t + 32.0}
+
+
+func _door_of(path: NodePath) -> Vector3:
+	var b := ranch.get_node(path) as Node3D
+	return b.global_position + b.global_basis.z * (float(b.get("depth")) * 0.5 + 1.2)
+
+
+## Somewhere on the way about the valley (wander_film.gd's legs), near enough to have been seen from here.
+func _some_place() -> Vector3:
+	var pool: Array[Vector3] = []
+	for leg: String in Legs.LEGS:
+		if leg == "orchard" and day < 2 or leg in ["lake", "river"] and day < 4 or leg in ["north", "east", "everfree"] and day < 7:
+			continue
+		var w: Array = Legs.LEGS[leg]
+		for i in w.size() / 2:
+			var p := Vector3(w[i * 2], 0, w[i * 2 + 1])
+			var d := CharGame.flat(p, player.global_position)
+			if d > 12.0 and d < 45.0 and not _walked.has(_cell(p)):
+				pool.append(p)
+	if pool.is_empty():
+		return player.global_position + Vector3(rng.randf_range(-25, 25), 0, rng.randf_range(-25, 25))
+	return pool[rng.randi() % pool.size()]
+
+
+var _hall_t := 0.0
+var _hall_to := Vector3.INF
+var _hall_n := 0
+
+
+func _in_the_hall(dt: float) -> void:
+	var pal: Node3D = ranch.get("palace_interior")
+	_hall_t += dt
+	_quiet_from = t
+	if _hall_to == Vector3.INF or _hall_t > 14.0:
+		_hall_t = 0.0
+		_hall_n += 1
+		if _hall_n > 5:
+			_hall_to = pal.to_global(Vector3(0, 0, 14.8))
+		else:
+			var ids: Array = pal.get("STATIONS")
+			_hall_to = pal.call("station_point", ids[rng.randi() % ids.size()])
+			if not _hall_to.is_finite():
+				_hall_to = pal.to_global(Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-9, 9)))
+	var here := player.global_position
+	h._look_at(_hall_to)
+	var way := (_hall_to - here) * Vector3(1, 0, 1)
+	if h._side_t > 0.0:
+		h._side_t -= dt
+		way = way.rotated(Vector3.UP, 1.25 * h._side)
+	h._steer(way.normalized() if way.length() > 0.7 else Vector3.ZERO)
+	if way.length() < 1.8 and _prompt() != "" and h._tap < -1.2:
+		_press(_prompt())
+		_hall_t = maxf(_hall_t, 11.0)
+
+
+# --- what was wrong with it ------------------------------------------------------------------------------------------------
+
+func _count(k: StringName, what: String, secs: float, at := Vector3.INF) -> void:
+	if at == Vector3.INF:
+		at = player.global_position
+	var key := "%s|%s" % [k, what]
+	if not ev.has(key):
+		ev[key] = {"k": k, "what": what, "n": 0, "s": 0.0, "at": "%.0f,%.0f" % [at.x, at.z], "when": snappedf(t, 0.1), "last": -99.0}
+	var e: Dictionary = ev[key]
+	if t - float(e.last) > 3.0:
+		e.n += 1
+	e.last = t
+	e.s += secs
+
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x / 12.0), roundi(p.z / 12.0))
+
+
+var _walked := {}
+var _was_at := Vector3.INF
+var _still_t := 0.0
+var _slow := 0.0
+var _slow2 := 0.0
+var _quiet_from := 0.0
+var _dull: Array = []
+var _dull_way: Array[Vector3] = []
+var _seen_on := {}
+var _air := 0.0
+var _prompts := {}
+var _p_last := ""
+var _p_flips: Array[float] = []
+var _height := {}
+var _offer_t := 0.0
+var _all_t := 0.0
+
+
+func _judge(dt: float) -> void:
+	var here := player.global_position
+	_all_t += dt
+	_walked[_cell(here)] = true
+	var hall := bool(ranch.get("_in_palace"))
+	# STUCK: pushing, and not a third of a meter gone in a second.
+	var pushing := false
+	for a: StringName in [&"move_forward", &"move_back", &"move_left", &"move_right"]:
+		pushing = pushing or bool(h._keys.get(a, false))
+	if _was_at == Vector3.INF or here.distance_to(_was_at) > 0.35 or not pushing:
+		if _was_at != Vector3.INF and here.distance_to(_was_at) > 9.0 and not hall:
+			_count(&"thrown", "%.0f m in no time" % here.distance_to(_was_at), 0.0)
+		_was_at = here
+		_still_t = 0.0
+	else:
+		_still_t += dt
+		if _still_t > 1.0:
+			var by: Array[String] = []
+			for i in player.get_slide_collision_count():
+				var c := player.get_slide_collision(i)
+				if absf(c.get_normal().y) < 0.7 and c.get_collider() is Node:
+					by.append(h._name(c.get_collider() as Node))
+			_count(&"stuck", (by[0] if not by.is_empty() else "nothing touching" if player.can_process() and player.is_physics_processing() else "held still") + " %s" % _cell(here) + (" (hall)" if hall else ""), dt)
+	_slow -= dt
+	if _slow > 0.0:
+		return
+	_slow = 0.2
+	# BUMPED into what is not drawn (human_player.gd says so; asked again of what stands there now).
+	for name_: String in h.log.on:
+		var n := int(h.log.on[name_])
+		if n > int(_seen_on.get(name_, 0)):
+			_seen_on[name_] = n
+			if name_.contains("NOT DRAWN"):
+				var live := _drawn_live()
+				_count(&"bumped, not drawn" if live == "" else &"bumped", name_ + ("" if live == "" else " (live: %s)" % live), 0.0)
+			else:
+				_count(&"bumped", name_, 0.0)
+	var ground: float = (ranch.call("_ground_point", here) as Vector3).y
+	if not hall:
+		if here.y < ground - 0.45:
+			_count(&"under the ground", "%.1f m" % snappedf(ground - here.y, 0.5), 0.2)
+		if h._hop > -1.6:
+			_air = 0.0
+		if not player.is_on_floor():
+			_air += 0.2
+			if _air > 2.6 and player.get(&"carried") == Vector3.INF:
+				_count(&"falling", "over 2.6 s", 0.2)
+		else:
+			_air = 0.0
+			if here.y > ground + 1.6:
+				_count(&"stands on", _under(here), 0.2)
+		_through(here)
+	_prompt_watch(here)
+	_offered(here)
+	_slow2 -= 0.2
+	if _slow2 <= 0.0:
+		_slow2 = 1.0
+		_bodies(here, hall)
+		if int(_all_t) % 9 == 0 and not hall:
+			_props(here)
+		_ui_over()
+
+
+func _under(p: Vector3) -> String:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.3, 0), p - Vector3(0, 0.6, 0), CollisionLayers.WORLD | CollisionLayers.TERRAIN | CollisionLayers.PROPS)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	return "?" if hit.is_empty() else h._name(hit.collider)
+
+
+## Does something drawn now stand where she was stopped? (The dump knows only the valley of the day it was made.)
+func _drawn_live() -> String:
+	var hit := Vector3.INF
+	for i in player.get_slide_collision_count():
+		var c := player.get_slide_collision(i)
+		if absf(c.get_normal().y) < 0.6:
+			hit = c.get_position()
+	if hit == Vector3.INF:
+		hit = player.global_position + Vector3(0, 0.6, 0)
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree() or player.is_ancestor_of(m):
+			continue
+		var b := m.global_transform * m.get_aabb()
+		if b.size.x > 60.0 or not b.grow(0.25).has_point(hit) or b.size.y < 0.25:
+			continue
+		var tm := h._tri(m.mesh) if m.skin == null else null
+		if tm == null:
+			return String(m.name)
+		for a in 8:
+			var w := Vector3(cos(a * TAU / 8), 0, sin(a * TAU / 8)) * 0.6
+			if h._hits(tm, m.global_transform, hit - w, hit + w):
+				return String(m.name)
+	return ""
+
+
+## WALKED THROUGH WHAT LOOKS SOLID: her middle in the skin of something drawn that is not leaves.
+const SOFT := ["bush", "leaf", "leaves", "canopy", "crown", "tree", "hedge", "fern", "reed", "plant", "rope", "bunting", "vine", "cloth", "curtain", "lamp", "wheat", "corn", "crop", "ivy", "cattail"]
+
+
+func _through(here: Vector3) -> void:
+	var sh := SphereShape3D.new()
+	sh.radius = 0.13
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = Human.DRAWN
+	q.transform = Transform3D(Basis(), here + Vector3(0, 0.75, 0))
+	for hit in space.intersect_shape(q, 2):
+		var n := String((hit.collider as Node).get_meta(&"drawn", "?"))
+		var soft := false
+		for s: String in SOFT:
+			soft = soft or n.to_lower().contains(s)
+		if not soft:
+			_count(&"walked through", n + " @%s" % _cell(here), 0.2)
+
+
+func _prompt_watch(here: Vector3) -> void:
+	var p := _prompt()
+	if p != "":
+		if not _prompts.has(p):
+			_prompts[p] = {"n": 0, "s": 0.0, "at": "%.0f,%.0f" % [here.x, here.z]}
+		_prompts[p].s += 0.2
+	if p != _p_last:
+		if p != "":
+			_prompts[p].n += 1
+		_p_flips.append(t)
+		while not _p_flips.is_empty() and t - _p_flips[0] > 2.0:
+			_p_flips.pop_front()
+		if _p_flips.size() >= 5:
+			_count(&"prompt flickers", "%s / %s" % [_p_last, p], 0.2)
+			_p_flips.clear()
+		_p_last = p
+	# TWO AT ONCE: the E card, and a tip that says E too.
+	if p != "" and String(hud.call("tip_text")).contains(" E ") and bool(hud.call("tip_showing")):
+		_count(&"two prompts", "%s + %s" % [p, hud.call("tip_text")], 0.2)
+	# E, and nothing came of it.
+	_e_menu = _e_menu or String(ranch.call("blocking_menu")) != ""
+	if _e_at > 0.0 and t - _e_at > 1.6:
+		if _state_of() == _e_was:
+			_count(&"E did nothing", _e_for + (" (a menu came and went)" if _e_menu else ""), 0.0)
+		_e_at = -9.0
+
+
+## IS THERE ANYTHING TO DO HERE? A press, a game, somepony or something small within sight and reach, a line said, a scene.
+var _quiet_in := {}
+
+
+func _offered(here: Vector3) -> void:
+	var yes := _prompt() != "" or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace"))
+	if not yes:
+		for b in get_nodes_in_group(&"barks"):
+			yes = yes or (b as Node3D).global_position.distance_to(here) < 16.0
+	if not yes:
+		for n in _things():
+			if _who(n) == "tumble" or n.is_in_group(&"player") or n.has_method("is_following") and bool(n.call("is_following")):
+				continue
+			if CharGame.flat(n.global_position, here) < 8.0 and h.on_screen(n.global_position + Vector3(0, 0.7, 0)):
+				yes = true
+				break
+	if yes:
+		_close_dull()
+		_quiet_from = t
+		_dull_way.clear()
+		_offer_t += 0.2
+		return
+	var sq := Vector2i(roundi(here.x / 12.0), roundi(here.z / 12.0))
+	_quiet_in[sq] = float(_quiet_in.get(sq, 0.0)) + 0.2
+	if _dull_way.is_empty() or CharGame.flat(_dull_way[-1], here) > 6.0:
+		_dull_way.append(here)
+
+
+func _close_dull() -> void:
+	if t - _quiet_from > 60.0:
+		_dull.append({"s": int(t - _quiet_from), "way": " ".join(_dull_way.map(func(p: Vector3) -> String: return "%.0f,%.0f" % [p.x, p.z]))})
+
+
+func _who(n: Node) -> String:
+	if n == player:
+		return "you"
+	if n.has_method("get_data") and n.call("get_data") != null:
+		return String(n.call("get_data").id)
+	for k: StringName in [&"id", &"npc_id"]:
+		var v: Variant = n.get(k)
+		if (v is StringName or v is String) and String(v) != "":
+			return String(v)
+	return String(n.name)
+
+
+## PONIES IN EACH OTHER, IN YOU, IN A DOORWAY; off the ground, or in it.
+func _bodies(here: Vector3, hall: bool) -> void:
+	var all: Array[Node3D] = []
+	for n in get_nodes_in_group(&"pony_body") + get_nodes_in_group(&"townsfolk") + get_nodes_in_group(&"scene_cast"):
+		if n is Node3D and n not in all and (n as Node3D).is_visible_in_tree() and (n as Node3D).global_position.distance_to(here) < 45.0 and n != player:
+			all.append(n)
+	for i in all.size():
+		var a := all[i]
+		for j in range(i + 1, all.size()):
+			var b := all[j]
+			if absf(a.global_position.y - b.global_position.y) < 0.8 and CharGame.flat(a.global_position, b.global_position) < 0.75 and not a.is_ancestor_of(b) and not b.is_ancestor_of(a):
+				var two := [_who(a), _who(b)]
+				two.sort()
+				_count(StringName("in each other" + (" (pen)" if a.is_in_group(&"penned") and b.is_in_group(&"penned") else "")), "%s + %s" % two, 1.0, a.global_position)
+		if CharGame.flat(a.global_position, here) < 0.5 and absf(a.global_position.y - here.y) < 0.8:
+			_count(&"in you", _who(a), 1.0)
+		if not hall:
+			_stands(a)
+	if hall:
+		return
+	for path: NodePath in [^"Buildings/Farmhouse", ^"Buildings/Market", ^"Buildings/Barn", ^"Buildings/Depot", ^"Buildings/Palace"]:
+		var b := ranch.get_node_or_null(path) as Node3D
+		if b == null or b.global_position.distance_to(here) > 45.0:
+			continue
+		var door := _door_of(path) if b.get("depth") != null else b.global_position + b.global_basis.z
+		for a in all:
+			if CharGame.flat(a.global_position, door) < 1.3:
+				_count(&"stands in a door", "%s, %s" % [_who(a), String(path).get_file()], 1.0, a.global_position)
+
+
+func _stands(a: Node3D) -> void:
+	var id := a.get_instance_id()
+	var p := a.global_position
+	if a.has_method("is_held") and bool(a.call("is_held")) or _her_game != null and is_instance_valid(_her_game) and _her_game.pony == a:
+		return
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.9, 0), p - Vector3(0, 6.0, 0), CollisionLayers.WORLD | CollisionLayers.TERRAIN | CollisionLayers.PROPS)
+	if a is CollisionObject3D:
+		q.exclude = [(a as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(q)
+	var ground: float = (ranch.call("_ground_point", p) as Vector3).y
+	var off: float = p.y - (hit.position.y if not hit.is_empty() else ground)
+	var last: Array = _height.get(id, [99.0, p])
+	_height[id] = [off, p]
+	# (Twice running, and not on her way up or down.)
+	if absf(float(last[0]) - off) > 0.06 or p.distance_to(last[1]) > 0.6:
+		return
+	if off > 0.22:
+		_count(&"floats", "%s %.1f m" % [_who(a), off], 1.0, p)
+	elif p.y < ground - 0.18 and off < -0.12:
+		_count(&"in the ground", "%s %.1f m" % [_who(a), ground - p.y], 1.0, p)
+
+
+## Things set down by a story (GameProps marks them): is the foot of it on something?
+var _boxes := {}
+
+
+func _props(here: Vector3) -> void:
+	for n: Node in ranch.find_children("*", "Node3D", true, false):
+		if not n.has_meta(&"prop") or not (n as Node3D).is_visible_in_tree():
+			continue
+		var p := n as Node3D
+		if p.global_position.distance_to(here) > 40.0:
+			continue
+		var bb := AABB()
+		var first := true
+		for m: Node in p.find_children("*", "MeshInstance3D", true, false) + ([p] if p is MeshInstance3D else []):
+			if not (m as MeshInstance3D).is_visible_in_tree():
+				continue
+			var b := (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+			bb = b if first else bb.merge(b)
+			first = false
+		if first or bb.size.length() > 14.0:
+			continue
+		var c := bb.get_center()
+		var ground: float = (ranch.call("_ground_point", c) as Vector3).y
+		var was: Vector3 = _boxes.get(n.get_instance_id(), Vector3.INF)
+		_boxes[n.get_instance_id()] = c
+		if was.distance_to(c) > 0.02:
+			continue
+		var what := "%s of %s" % [n.get_meta(&"prop"), _owner(n)]
+		if bb.position.y > ground + 0.12:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, bb.position.y + 0.1, c.z), Vector3(c.x, bb.position.y - 0.25, c.z), 0xFFFFF)
+			if space.intersect_ray(q).is_empty() and _on_nothing(p, bb):
+				_count(&"thing floats", "%s %.1f m" % [what, bb.position.y - ground], 9.0, c)
+		elif bb.end.y < ground + 0.02 or bb.size.y > 0.3 and (ground - bb.position.y) > bb.size.y * 0.55:
+			_count(&"thing buried", "%s %.0f %%" % [what, 100.0 * (ground - bb.position.y) / maxf(bb.size.y, 0.01)], 9.0, c)
+
+
+func _on_nothing(p: Node3D, bb: AABB) -> bool:
+	for m: MeshInstance3D in ranch.find_children("*", "MeshInstance3D", true, false):
+		if m == p or p.is_ancestor_of(m) or m.mesh == null or not m.is_visible_in_tree() or m.is_ancestor_of(p):
+			continue
+		var b := m.global_transform * m.get_aabb()
+		if b.size.x < 60.0 and b.grow(0.12).intersects(bb):
+			return false
+	return true
+
+
+func _owner(n: Node) -> String:
+	var p := n.get_parent()
+	while p != null and p != ranch:
+		if p.get_script() != null:
+			return String((p.get_script() as Script).resource_path.get_file())
+		p = p.get_parent()
+	return "ranch"
+
+
+## Cards and words over the middle while something is going on there.
+func _ui_over() -> void:
+	if _her_game == null and not bool(ranch.call("mid_story")):
+		return
+	var vp := root.get_visible_rect().size
+	var mid := Rect2(vp * Vector2(0.3, 0.3), vp * Vector2(0.4, 0.45))
+	for n: Node in root.find_children("*", "PanelContainer", true, false) + root.find_children("*", "Panel", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree() or c.get_global_rect().size.x > vp.x * 0.9:
+			continue
+		var a := 1.0
+		var q: Node = c
+		while q is CanvasItem:
+			a *= (q as CanvasItem).modulate.a
+			q = q.get_parent()
+		if a < 0.2:
+			continue
+		var over := c.get_global_rect().intersection(mid).get_area() / mid.get_area()
+		if over > 0.06:
+			_count(&"UI over the middle", "%s in %s" % [c.name, h._name(c.get_parent())], 1.0)
+
+
+func _shoot() -> void:
+	if not args.has("frames") or t < _shot_at:
+		return
+	_shot_at = t + float(args.get("every", "2"))
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.resize(960, 540)
+	img.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
+	print("SHOT %d %.0f %s %s" % [_shot, t, player.global_position.snapped(Vector3.ONE * 0.1), plan.k])
+	_shot += 1
+
+
+func _report() -> void:
+	_close_dull()
+	var rows := ev.values()
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n > b.n)
+	for e: Dictionary in rows:
+		e.erase("last")
+		e.s = snappedf(e.s, 0.1)
+		e["day"] = day + 1
+		print("DAYEV ", JSON.stringify(e))
+	for p: String in _prompts:
+		print("DAYPROMPT ", JSON.stringify({"p": p, "n": _prompts[p].n, "s": snappedf(_prompts[p].s, 0.1), "at": _prompts[p].at}))
+	# (Where she went with nothing on offer, seconds in each 12 m square, the worst first.)
+	var empty := _quiet_in.keys()
+	empty.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _quiet_in[a] > _quiet_in[b])
+	print("DAYQUIET ", " ".join(empty.slice(0, 14).map(func(c: Vector2i) -> String: return "%d,%d:%.0f" % [c.x * 12, c.y * 12, _quiet_in[c]])))
+	for d: Dictionary in _dull:
+		print("DAYDULL ", JSON.stringify({"day": day + 1, "s": d.s, "way": d.way}))
+	var sum := {"day": day + 1, "secs": int(t), "offered": int(100.0 * _offer_t / maxf(_all_t, 1.0)), "dull": _dull.size(), "cells": _walked.size(), "bed": _bed,
+		"lens_in": snappedf(h.log.lens_in, 0.1), "lens_by": h.log.lens_by}
+	for e: Dictionary in rows:
+		sum[e.k] = int(sum.get(e.k, 0)) + int(e.n)
+	sum["wall_s"] = Time.get_ticks_msec() / 1000
+	print("DAYSUM ", JSON.stringify(sum))

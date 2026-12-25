@@ -54,6 +54,9 @@ const SPEAKER_COLORS := {
 	&"flim": Color(0.80, 0.22, 0.26), &"flam": Color(0.62, 0.16, 0.30),
 	# Too many Pinkies (world/pinkie_day.gd).
 	&"pinkiepie": Color(0.92, 0.27, 0.55),
+	# The doll and the see-saw (world/want_it.gd, see_saw.gd).
+	&"twilight": Color(0.45, 0.24, 0.62), &"applejack": Color(0.91, 0.50, 0.18), &"applebloom": Color(0.84, 0.22, 0.32),
+	&"starlight": Color(0.55, 0.36, 0.68),
 	# His fins.
 	&"spike": Color(0.36, 0.70, 0.30),
 }
@@ -245,7 +248,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	# Tighter, softer sun shadows for the scene (take 5: the mane's shadow on Maud's muzzle
 	# crawled frame to frame in her close-ups); put back after.
 	var sun_was := {}
-	for n: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+	for n: Node in PlacedScript.about(get_tree().root, "DirectionalLight3D"):
 		var sun := n as DirectionalLight3D
 		if sun.shadow_enabled:
 			sun_was[sun] = [sun.directional_shadow_max_distance, sun.shadow_blur]
@@ -369,6 +372,7 @@ static func _door(film: bool) -> void:
 
 
 const InputDeviceScript := preload("res://systems/input_device.gd")
+const PlacedScript := preload("res://systems/placed.gd")
 
 
 func _shot(shot: Dictionary) -> void:
@@ -712,7 +716,7 @@ func _place_caption() -> void:
 ## Every other visible screen layer is put away for the scene and put back after.
 func _hide_layers() -> void:
 	_hidden_layers.clear()
-	for n: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+	for n: Node in PlacedScript.about(get_tree().root, "CanvasLayer"):
 		var l := n as CanvasLayer
 		# (A card had it hidden as the scene began, and gave it back in the middle: purse and jar over Rarity's face.)
 		if l.name == &"HUD" and l != self and not l.visibility_changed.is_connected(_hud_back):
@@ -809,8 +813,8 @@ func _enliven(shots: Array) -> void:
 		if s.get("look") is Vector3:
 			at = s.look
 			break
-	_folk = get_tree().root.find_children("*", "CharacterBody3D", true, false).filter(func(n: Node) -> bool: return n.has_method(&"get_animation_player"))
-	_house = get_tree().root.find_children("*", "Skeleton3D", true, false).filter(func(n: Node) -> bool: return (n as Skeleton3D).find_bone("LeftBall") >= 0)
+	_folk = PlacedScript.about(get_tree().root, "CharacterBody3D").filter(func(n: Node) -> bool: return n.has_method(&"get_animation_player"))
+	_house = PlacedScript.about(get_tree().root, "Skeleton3D").filter(func(n: Node) -> bool: return (n as Skeleton3D).find_bone("LeftBall") >= 0)
 	_enliven_at(at)
 
 

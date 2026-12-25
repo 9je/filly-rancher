@@ -243,7 +243,8 @@ func tick(phase: int, day: int) -> void:
 		_laid = want
 	var far := _flat(player.global_position, here())
 	if _open() and far < CAST_FROM:
-		if state == CLOSED:
+		# (Her body is put together on a worker first; asked again next time. On the spot it was 87 ms.)
+		if state == CLOSED and (_alone or lent or StageActor.may_stand(HER)):
 			_call_cast()
 	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 34.0 or _phase == WorldStateScript.Phase.NIGHT and _free())):
 		_send_home()

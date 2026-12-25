@@ -12,8 +12,10 @@ const H := 504
 ## The pump by Sunny Acres (world/pump.gd) came after the map was made: where, and how far out it goes. (x, z, metres)
 const PUMP := Vector3(-89.1, -14.35, 3.6)
 
-## Put up since the map was made: the middle, and how far it goes (the town's water tower, the bear's tag: ursa_night.gd).
-const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3)]
+## Put up since the map was made: the middle, and how far it goes (the town's water tower, the bear's tag: ursa_night.gd;
+## the couch, the party cannon, the instruments: odd_more.gd).
+const SINCE: Array[Vector3] = [Vector3(-72.5, -26.0, 2.4), Vector3(-22.0, -30.9, 2.3),
+	Vector3(-36.0, -57.0, 1.2), Vector3(-48.0, -28.0, 1.3), Vector3(-24.0, -24.0, 1.4)]
 
 static var _room := PackedByteArray()
 static var _read := false
@@ -55,9 +57,18 @@ static func clear(a: Vector3, b: Vector3, wide := 0.4) -> bool:
 	if not ready():
 		return true
 	var n := ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.5)
+	# (room(), written out: a game being laid out looks along hundreds of lines.)
+	var at := Vector2(a.x, a.z)
+	var to := Vector2(b.x, b.z)
+	var pump := Vector2(PUMP.x, PUMP.y)
+	var tight := wide * 10.0
 	for i in range(1, n):
-		var p := a.lerp(b, float(i) / n)
-		if room(p.x, p.z) < wide:
+		var p := at.lerp(to, float(i) / n)
+		var x := floori((p.x - CORNER.x) / CELL)
+		var y := floori((p.y - CORNER.y) / CELL)
+		if x < 0 or y < 0 or x >= W or y >= H:
+			continue
+		if _room[y * W + x] < tight or p.distance_to(pump) - PUMP.z < wide:
 			return false
 	return true
 
@@ -99,11 +110,18 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 				continue
 			var r := room(from.x + di, from.z + dj)
 			if r > 2.0 and r != INF:
-				all.append([minf(r, radius + 0.5) - far * 0.1, from + Vector3(di, 0, dj)])
-	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for e: Array in all:
-		var p: Vector3 = e[1]
-		if out.all(func(q: Vector3) -> bool: return Vector2(p.x - q.x, p.z - q.z).length() > 2.5):
+				# (As one number with its place in it, so that the engine sorts them: the best first.)
+				all.append(-roundi((minf(r, radius + 0.5) - far * 0.1) * 1000.0) * 65536 + (dj + n) * 256 + di + n)
+	all.sort()
+	for e: int in all:
+		var k := e & 65535
+		var p := from + Vector3((k & 255) - n, 0, (k >> 8) - n)
+		var near := false
+		for q in out:
+			if Vector2(p.x - q.x, p.z - q.z).length_squared() <= 6.25:
+				near = true
+				break
+		if not near:
 			out.append(p)
 			if out.size() >= most:
 				break

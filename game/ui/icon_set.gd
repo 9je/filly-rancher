@@ -17,6 +17,12 @@ static func texture(name: String, px: int = 64, plate: bool = true) -> ImageText
 	var key := "%s/%d/%s" % [name, px, plate]
 	if _cache.has(key):
 		return _cache[key]
+	var tex := ImageTexture.create_from_image(picture(name, px, plate))
+	_cache[key] = tex
+	return tex
+
+
+static func picture(name: String, px: int, plate: bool) -> Image:
 	var file := DIR + name + ("" if plate else "_bare") + ".svg"
 	var src := FileAccess.get_file_as_string(file)
 	var img := Image.new()
@@ -25,9 +31,7 @@ static func texture(name: String, px: int = 64, plate: bool = true) -> ImageText
 		img = Image.create(px, px, false, Image.FORMAT_RGBA8)
 	# Mipmapped, so a world sprite drawn smaller than its size (the news bubble) filters smoothly.
 	img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
-	_cache[key] = tex
-	return tex
+	return img
 
 
 static func has(name: String) -> bool:

@@ -60,6 +60,16 @@ static func has_zone(key: StringName) -> bool:
 	return _zones.has(key)
 
 
+## Is `p` in the ring round a door (ranch.gd _mind_the_doors)?
+static func in_a_door(p: Vector3) -> bool:
+	for key: StringName in _zones:
+		if String(key).begins_with("door "):
+			var z: Dictionary = _zones[key]
+			if Vector2(p.x - (z.a as Vector3).x, p.z - (z.a as Vector3).z).length() < float(z.r):
+				return true
+	return false
+
+
 static var _members: Array[Node3D] = []
 static var _frame := -1
 static var _pushes := {}

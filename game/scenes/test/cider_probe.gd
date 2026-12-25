@@ -52,6 +52,7 @@ var _cost_t := 0.0
 
 
 func _tally() -> void:
+	preload("res://scenes/test/frame_book.gd").part = "cider %d" % s.get("state") if s != null else ""
 	if arg("cost") == "":
 		return
 	var rid := root.get_viewport_rid()
