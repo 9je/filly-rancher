@@ -18,8 +18,9 @@ import voice_score as S
 import numpy as np, torch, librosa
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
 M = V + "/models/whisper_turbo"
+T = torch.float32 if S.D == "cpu" else torch.float16
 proc = WhisperProcessor.from_pretrained(M)
-asr = WhisperForConditionalGeneration.from_pretrained(M, torch_dtype=torch.float16).to(S.D).eval()
+asr = WhisperForConditionalGeneration.from_pretrained(M, torch_dtype=T).to(S.D).eval()
 J = {j[1]: j[2] for j in (l.rstrip("\n").split("\t") for l in open(lines) if l.strip()) if j[0] == pony}
 
 
@@ -36,7 +37,7 @@ def syl(t): return max(1, sum(max(1, len(re.findall(r"[aeiouy]+", w)) - (w.endsw
 
 @torch.no_grad()
 def heard(w):
-    f = proc(w.numpy(), sampling_rate=16000, return_tensors="pt").input_features.to(S.D, torch.float16)
+    f = proc(w.numpy(), sampling_rate=16000, return_tensors="pt").input_features.to(S.D, T)
     return proc.batch_decode(asr.generate(f, language="en", task="transcribe", max_new_tokens=60), skip_special_tokens=True)[0].strip()
 
 
