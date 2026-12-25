@@ -29,6 +29,7 @@ func _run() -> void:
 	while not bool(ranch.get("boot_done")):
 		await process_frame
 	Cinematic.shared(self).skip()
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	var story: Object = ranch.get("_game_state").get("story")
 	player = ranch.get("player")
 	story.call("set_var", "reveal_route", "heist")

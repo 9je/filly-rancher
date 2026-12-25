@@ -138,7 +138,8 @@ static func _mat(c: Color) -> Material:
 	if not _mats.has(c):
 		var src := StandardMaterial3D.new()
 		src.albedo_color = c
-		src.resource_name = "house_door"
+		# (Its own name each, so its own place in line: in one plane the wood and the leaf took turns.)
+		src.resource_name = "house_door_" + c.to_html(false)
 		_mats[c] = ToonStyler.to_toon(src, ToonStyler.PRESETS[&"prop"])
 	return _mats[c]
 

@@ -152,6 +152,11 @@ func _spawn(id: StringName) -> void:
 	var spot: Array = SPOTS.get(id, [Vector3.ZERO, 0.0])
 	spot = [RnlLayout.home(spot[0]), spot[1]]
 	n.position = spot[0]
+	# On the ground there, not at 0: the valley's homestead lies 3.2 m up, and everypony stood under it and fell out of
+	# the world at every start (NPC_FALL_RESCUE, four times, till 2026-12-24).
+	var land: Variant = get_parent().get("terrain") if get_parent() != null else null
+	if land is Terrain:
+		n.position.y = (land as Terrain).height_at(n.position.x, n.position.z) + 0.25
 	n.rotation.y = deg_to_rad(float(spot[1]))
 	var c := BootClock.now()
 	add_child(n)

@@ -518,7 +518,8 @@ func _canyon() -> void:
 	for s: float in [-1.0, 1.0]:
 		# Midway between the two lines: 2 m off it, and the train came in through its leg
 		# (scenes/test/track_sweep.gd).
-		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5, 0.0, 1.15, false)
+		# Wider than it is high: its near leg stood between the platform, the lever and any train on its way in.
+		put(&"ap_arch", s * 74.0, (MAIN_Z + SIDE_Z) * 0.5, 0.0, 1.15, false).scale = Vector3(1.0, 1.2, 1.75)
 	for r: Array in [[-60.0, -52.0, 1.5], [60.5, -52.5, 1.7], [-61.0, -20.0, 1.6], [62.0, -21.0, 1.4], [-60.0, 40.0, 1.8], [59.0, 34.0, 1.6], [30.0, 60.0, 1.9], [-28.0, 60.0, 1.5], [4.0, 63.0, 1.7], [-40.0, -50.5, 1.2], [18.0, -51.0, 1.3]]:
 		put(&"ap_rock", r[0], r[1], float(r[0]) * 0.7, r[2], true, -0.2)
 

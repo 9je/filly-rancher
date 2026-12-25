@@ -71,6 +71,25 @@ def foot(R, p, out):
     return f
 
 
+def weld(by, lips, near=0.12):
+    """Two slopes side by side whose feet came down a few centimeters apart left a slit from lip to foot, and the
+    water below everything shone through it: such feet are one foot. What lies on a sheet's own edge stays."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    P = np.concatenate([np.array(v, float).reshape(-1, 3) for v in by.values()])
+    free = np.nonzero(cKDTree(lips).query(P)[0] > 0.015)[0]
+    pairs = cKDTree(P[free]).query_pairs(near, output_type="ndarray")
+    n, of = connected_components(coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), (len(free), len(free))), False)
+    mean = np.stack([np.bincount(of, P[free][:, k], n) / np.bincount(of, minlength=n) for k in range(3)], 1)
+    moved = np.linalg.norm(mean[of] - P[free], axis=1); P[free] = mean[of]
+    o = 0
+    for name in by:
+        m = len(by[name]) // 3
+        by[name] = [round(float(x), 3) for x in P[o:o + m].ravel()]; o += m
+    print("WELD feet=%d moved=%d most=%.2f" % (n, (moved > 1e-3).sum(), moved.max()))
+
+
 def report(w, place):
     a, b, out, low, bad, tri, (T, M, n), R, drop = scan(w, place)
     i = np.nonzero(bad)[0]
@@ -105,6 +124,7 @@ def report(w, place):
             for (p, f, _, name), (_, g, _, _) in zip(v, v[1:]):
                 if np.linalg.norm(f - g) > 0.1:
                     lay(np.stack([p, f, (f + g) / 2 + [0, 0.001, 0], g]), np.array([0, 1.0, 0]), name)
+        weld(by, np.concatenate([a, b]))
         json.dump(by, open(os.environ["BANKS"], "w"), separators=(",", ":"))
         print("BANKS %d slopes" % (sum(map(len, by.values())) // 12))
     return rows

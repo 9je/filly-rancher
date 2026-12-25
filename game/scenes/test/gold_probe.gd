@@ -48,6 +48,10 @@ func _run() -> void:
 		var stand: Vector3 = at + Vector3(3.0, 0, 3.0) if id == "mailbox" else at + Vector3(5.0, 0, 5.0)
 		ranch.call("_place_player", (ranch.call("_ground_point", stand) as Vector3) + Vector3(0, 0.1, 0), 0.0)
 		await physics_frame
+		# (Other stories begin around it by now.)
+		while Cinematic.is_playing():
+			Cinematic.shared(self).skip()
+			await physics_frame
 		var said: String = g.call("offer", player.global_position)
 		_ok(said.begins_with("gild ") and String(g.call("_near")) == id, "%s: %s" % [id, said])
 		g.call("use")

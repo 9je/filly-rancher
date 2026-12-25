@@ -8,11 +8,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := ""
+	var numbered := false
+	var shot := 0
 	var cams := ""
 	var apple := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--frames="): # (scratchpad/look.sh)
+			out = a.substr(9)
+			numbered = true
 		elif a.begins_with("--cams="):
 			cams = a.substr(7)
 		apple = apple or a == "--apple"
@@ -63,7 +68,8 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.resize(960, 540)
-		img.save_jpg(out.path_join(id + ".jpg"), 0.9)
+		img.save_jpg(out.path_join(("f_%04d" % shot if numbered else id) + ".jpg"), 0.9)
+		shot += 1
 		print("APC %s draws=%d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("APC_DONE")
 	quit()

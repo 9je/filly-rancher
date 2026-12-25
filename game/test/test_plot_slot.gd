@@ -188,7 +188,8 @@ func test_a_slot_gets_a_shape_when_it_enters_the_tree() -> void:
 	var slot: PlotSlot = PlotSlotScript.new()
 	slot.slot_id = &"slot_shape"
 	add_child_autofree(slot)
-	var shapes: Array = slot.find_children("*", "CollisionShape3D", true, false)
+	# Its own only: the bale and the crate on an empty plot stand on bodies of their own.
+	var shapes: Array = slot.find_children("*", "CollisionShape3D", false, false)
 	assert_eq(shapes.size(), 1, "a slot builds itself exactly one trigger shape")
 	assert_not_null((shapes[0] as CollisionShape3D).shape, "...with a real shape on it")
 

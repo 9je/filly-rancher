@@ -278,6 +278,7 @@ func _stand_tunnel(on: Node3D, foot: Vector3) -> void:
 	t.global_position = foot
 	t.global_rotation = Vector3(0, PI * 0.5, 0)
 	_solid(t, LayersScript.TERRAIN)
+	(preload("res://world/crystal_caves.gd"))._earth(t)
 	var out := t.find_child("Out", true, false) as MeshInstance3D
 	_outs.append(out)
 	# What stands by the lens is screen-doored away (dither.gdshaderinc): behind the stones it is dark,

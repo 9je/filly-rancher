@@ -21,7 +21,7 @@ const DIR := "res://assets/converted/rnl/"
 const SOLID_MIN_HEIGHT := 0.9
 const SOLID_MIN_FOOT := 0.8
 ## But a table, a crate, a barrel or a bale is solid however low it is (2026-12-24: she trotted through them).
-const FURNITURE: Array[String] = ["picnictable", "_crate_", "barrel", "haybale", "pool_table", "lyrasbench"]
+const FURNITURE: Array[String] = ["picnictable", "_crate_", "barrel", "haybale", "pool_table", "lyrasbench", "boulder"]
 const FURNITURE_MIN := 0.38
 ## Trees stop the player at the trunk only, not across the whole crown.
 const TRUNK_RADIUS := 0.35
@@ -267,6 +267,10 @@ func _load_sizes() -> void:
 			for r in 3:
 				for c in 3:
 					m[r][c] = float(m[r][c]) * float(to[3])
+			# (A fifth: taller than it is wide. The hospital has a pool at its back and a street before it.)
+			if to.size() > 4:
+				for c in 3:
+					m[2][c] = float(m[2][c]) * float(to[4])
 			m[0][3] = to[0]
 			m[1][3] = -float(to[1])
 			m[2][3] = to[2]
@@ -675,6 +679,8 @@ func _in_keep_out(box: AABB) -> bool:
 ## scenes/test/valley_dress_bake.gd into rows of [key, x, z, dy over the ground, yaw, scale].
 const DRESSING := "res://world/data/valley_dressing.json"
 const EDGE_ROWS := "res://world/data/valley_edge.json"
+## The rims of the big clearings (RnlLayout.GLADES): tools/world_scan/glades.py.
+const GLADE_ROWS := "res://world/data/valley_glades.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -696,6 +702,9 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 	var edge: Variant = JSON.parse_string(FileAccess.get_file_as_string(EDGE_ROWS))
 	if edge is Array:
 		(rows as Array).append_array(edge)
+	var rims: Variant = JSON.parse_string(FileAccess.get_file_as_string(GLADE_ROWS))
+	if rims is Array:
+		(rows as Array).append_array(rims)
 	c = BootClock.lap("dress (in) json", c)
 	# One MultiMesh per prop per DRESS_CHUNK square, each culled past DRESS_RANGE, so the
 	# hundreds of belt trees are only drawn near the player.

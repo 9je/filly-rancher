@@ -423,6 +423,19 @@ func _solid(n: Node3D, layer: int) -> void:
 		mi.add_child(body)
 
 
+## A tunnel's Out, the earth over it, stops her from outside only: she walked in through the hillside
+## and stood between two skins (world scan, 2026-12-24). Also world/tide_beach.gd's.
+static func _earth(t: Node3D) -> void:
+	var out := t.find_child("Out", true, false) as MeshInstance3D
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	cs.shape = out.mesh.create_trimesh_shape()
+	body.add_child(cs)
+	out.add_child(body)
+
+
 func _stand_tunnel(foot: Vector3, on: Node3D) -> void:
 	var t := GameProps.make(&"cv_tunnel")
 	on.add_child(t)
@@ -432,6 +445,7 @@ func _stand_tunnel(foot: Vector3, on: Node3D) -> void:
 	g.set_shader_parameter(&"own_wake", 1.0)
 	dress(t, false, g)
 	_solid(t, LayersScript.TERRAIN)
+	_earth(t)
 	_outs.append(t.find_child("Out", true, false) as Node3D)
 
 
