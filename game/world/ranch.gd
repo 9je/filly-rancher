@@ -14699,7 +14699,7 @@ func next_words() -> String:
 
 func _say_step(o: Dictionary) -> void:
 	var words := String(o.get("words", ""))
-	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping \
+	if words == "" or not SAID_STEPS.has(StringName(o.get("id", &""))) or Cinematic.is_playing() or _sleeping or in_factory() \
 			or int(_said_steps.get(words, -1)) == _world.cycle_index():
 		return
 	_said_steps[words] = _world.cycle_index()

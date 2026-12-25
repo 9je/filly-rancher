@@ -274,6 +274,8 @@ func _at_the_door() -> void:
 	if not _greeted and d < 8.5:
 		_greeted = true
 		_salute()
+		# (What she says hangs right where the Depot's own sign is.)
+		later(3.2, _signs_back.bind(_signs(false)))
 		say(_mayor_out, "There she is! Our star!", 3.0)
 		snd("recital/applause.wav", _spot(0, 5), -6.0)
 	elif _greeted and d > 20.0:

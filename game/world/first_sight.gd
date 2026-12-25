@@ -693,7 +693,9 @@ func _walk_out() -> void:
 					legs.process_mode = Node.PROCESS_MODE_ALWAYS
 					legs.speed_scale = 1.0
 					legs.play(&"walk", 0.15)
-				_later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))},
+				_later(0.6, func() -> void: cin.line(mode.bye() if mode != null else "Same time tomorrow, dear!", &"mayor"))
+				# (Dark before it is over: the passage came back for a blink, with you standing in it.)
+				_later(3.45, func() -> void: _dark(true, 0.5))},
 	], {"freeze": [player], "host": ranch})
 	var walked := player.call("get_animation_player") as AnimationPlayer
 	if walked != null:

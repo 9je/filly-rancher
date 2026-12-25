@@ -210,11 +210,16 @@ func _bar() -> ColorRect:
 ## Play `shots`; resolves when the scene ends (or is skipped). See the class comment.
 func play(shots: Array, opts: Dictionary = {}) -> bool:
 	var by := _called_by() if _watch != null else ""
-	if playing:
-		await finished
+	# (Asked again each time: with two of them waiting, both began at once when the first was over.)
 	var can_start: Callable = opts.get("can_start", Callable())
-	while can_start.is_valid() and not bool(can_start.call()):
-		await get_tree().process_frame
+	while playing or can_start.is_valid() and not bool(can_start.call()):
+		if playing:
+			await finished
+			# Not inside that one's own end: whoever staged it strikes the set first (you were still hidden for it).
+			_struck.emit.call_deferred()
+			await _struck
+		else:
+			await get_tree().process_frame
 	if _watch != null:
 		_watch.call(&"scene_starts", by)
 	playing = true
@@ -331,6 +336,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	return _skip
 
 
+signal _struck
 signal _at_end
 var _seen_off := false
 ## (Not typed: a story's own camera is gone with its set.)

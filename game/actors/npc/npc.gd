@@ -196,9 +196,10 @@ func talk(env: PackedFloat32Array) -> void:
 	act.express(&"happy")
 	act.say_line(env)
 	_talk_until = Time.get_ticks_msec() + int(env.size() * 1000.0 / PonyActing.ENV_RATE) + 500
-	get_tree().create_timer(env.size() / PonyActing.ENV_RATE + 0.6).timeout.connect(func() -> void:
-		if is_instance_valid(act) and Time.get_ticks_msec() >= _talk_until and not has_meta(&"in_scene"):
-			act.drop())
+	# (On the face itself: a scene of hers takes it off, and a timer went on holding on to it. "Lambda capture was freed".)
+	act.create_tween().tween_callback(func() -> void:
+		if Time.get_ticks_msec() >= _talk_until and not has_meta(&"in_scene"):
+			act.drop()).set_delay(env.size() / PonyActing.ENV_RATE + 0.6)
 
 
 var _talk_until := 0

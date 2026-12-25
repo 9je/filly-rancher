@@ -74,7 +74,7 @@ func _ready() -> void:
 func _on_node_added(n: Node) -> void:
 	if n is GeometryInstance3D:
 		# Deferred: the node is placed and scaled after add_child.
-		_budget.call_deferred(n)
+		_budget_later.call_deferred(n.get_instance_id())
 
 
 func _skipped(g: Node) -> bool:
@@ -103,6 +103,13 @@ func _pony(g: GeometryInstance3D) -> void:
 	g.visibility_range_end_margin = 6.0
 	g.add_to_group(GROUP)
 	_apply(g)
+
+
+## (By number: some are gone again within the frame.)
+func _budget_later(id: int) -> void:
+	var g := instance_from_id(id) as GeometryInstance3D
+	if g != null:
+		_budget(g)
 
 
 func _budget(g: GeometryInstance3D) -> void:

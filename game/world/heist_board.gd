@@ -24,6 +24,9 @@ const ROUTE := "reveal_route"
 const FROM := "heist_day"
 const SEEN := "heist_seen"
 const JAR := "heist_jar"
+## What each is good for on the big night (docs/HEIST.md), said once, when it is done.
+const GIVES := {&"key": "The pens will open without a sound", &"hole": "Your way in, the big night", &"lantern": "You know where they walk now",
+	&"cake": "They'll come out for cake, the big night", &"cello": "In there, nopony hears you kick", &"cloud": "Two at a time, off the roof"}
 ## Her photo's place: x, row (tools/blender_props/props_sight.py BOARD_ROWS).
 const JOBS := {
 	&"key": {"pony": &"trixie", "x": -1.86, "row": 2.02}, &"lantern": {"pony": &"derpyhooves", "x": -1.86, "row": 1.28},
@@ -171,6 +174,8 @@ func finish(job: StringName) -> void:
 	_story().call("set_flag", "heist_%s" % job)
 	_story().call("set_var", "heist_job_day", day)
 	_show_done()
+	if GIVES.has(job) and ranch.has_method("_toast"):
+		ranch.call("_toast", GIVES[job])
 
 
 ## ONE JOB A DAY (owner's coordinator, 2026-12-24): done with one, the others wait for the morning, and so does
@@ -207,11 +212,16 @@ func wants() -> String:
 		return "last"
 	if homes != null and bool(homes.call("calling")) and _job_now() == null:
 		return "home"
-	return "job" if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
+	return "job:" + _name_of(_job_now()) if _job_now() != null and _job_now().get("state") < 2 and not tonight() else "tonight"
 
 
-## What comes next and at what hour, for the card when nothing is on right now: [jobs done, "at dusk"], or
-## [] when there is nothing to wait for.
+## Which card is it on the board: "key".
+static func _name_of(job: Node) -> String:
+	return String(job.name).trim_prefix("Job").to_lower()
+
+
+## What comes next and at what hour, for the card when nothing is on right now: [jobs done, "at dusk", "key", or
+## "night" or "last"], or [] when there is nothing to wait for.
 func ahead() -> Array:
 	if not up or not on() or not _flag(SEEN) or _flag("heist_end"):
 		return []
@@ -219,10 +229,10 @@ func ahead() -> Array:
 	for i in range(1, 5):
 		var ph := (_phase + i) % 4
 		if night != null and ph == 3 and (jobs_done() >= NightScript.NEEDS and not _flag(NightScript.FLAG) or _flag("heist_tea")):
-			return [jobs_done(), HOURS[ph]]
+			return [jobs_done(), HOURS[ph], "last" if _flag("heist_tea") else "night"]
 		for j in _jobs:
 			if bool(j.call("due", ph)):
-				return [jobs_done(), HOURS[ph]]
+				return [jobs_done(), HOURS[ph], _name_of(j)]
 	return []
 
 
@@ -402,12 +412,18 @@ func _face(photo: Node3D, id: StringName) -> void:
 		return
 	# Somewhere nopony looks, just long enough to have her picture taken.
 	var sitter := StageActor.spawn(self, id, Vector3(0, -110, 0))
-	var landed := func(k: String) -> void:
-		if k == key and is_instance_valid(sitter):
-			_picture(id, baker.portrait(key, null))
-			sitter.queue_free()
-	baker.baked.connect(landed)
+	var number := sitter.get_instance_id()
+	baker.baked.connect(func(k: String) -> void: _sat(k, key, id, number))
 	baker.portrait(key, sitter)
+
+
+## One of the pictures is taken. (By number: she is gone after hers, and the others are still to come.)
+func _sat(k: String, key: String, id: StringName, sitter: int) -> void:
+	var her := instance_from_id(sitter) as Node
+	if k != key or her == null or her.is_queued_for_deletion():
+		return
+	_picture(id, PortraitBaker.shared(get_tree()).portrait(key, null))
+	her.queue_free()
 
 
 func _picture(id: StringName, t: Texture2D) -> void:

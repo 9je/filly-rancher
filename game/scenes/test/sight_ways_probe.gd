@@ -36,7 +36,10 @@ func _run() -> void:
 			ending = a.substr(6)
 		else:
 			flags.append(a)
-	DirAccess.make_dir_recursive_absolute(out)
+	if out != "":
+		DirAccess.make_dir_recursive_absolute(out)
+	else:
+		fps = 0.0
 	(load("res://world/boot_intent.gd") as Script).set("bot", true)
 	ranch = await (load("res://scenes/test/ps_boot.gd") as Script).call("boot", self)
 	while not bool(ranch.get("boot_done")):
@@ -44,20 +47,13 @@ func _run() -> void:
 	Cinematic.shared(self).skip()
 	player = ranch.get("player")
 	fs = ranch.call("first_sight")
-	var story: Object = ranch.get("_game_state").get("story")
-	var sent := ["bonbon", "lyra"]
-	if way == "invited":
-		story.set("deliveries", 9)
-	else:
-		for f in ["mail_met", "mail_flown", "mail_dent", "mail_done", "burp_done", "rec_done"]:
-			story.call("set_flag", f)
-		story.call("set_var", "mail_posted", 3)
-		if "--sent-derpy" in flags:
-			sent = ["derpyhooves", "lyra"]
-	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), sent)
-	for i in 30:
-		await process_frame
-	ranch.get("_world").call("set_elapsed", maxf(4.0, float(fs.Ways.EARLY)) * 1200.0 + (400.0 if way == "invited" else 1050.0))
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
+	# A real save: eight sent for the ticket, two for the hole in the wall, the rest in the pens.
+	var sent := ["carrottop", "lyra", "berrypunch", "bonbon", "minuette", "caramel", "cheerilee", "octavia"] if way == "invited" else ["bonbon", "lyra"]
+	if "--sent-derpy" in flags:
+		sent = ["derpyhooves", "lyra"]
+	var story: Object = (load("res://scenes/test/true_save.gd") as Script).call("make", ranch, {"day": fs.Ways.EARLY,
+		"at": 400.0 if way == "invited" else 1050.0, "sent": sent, "kept": ["fluttershy", "applejack", "pinkiepie", "rarity"]})
 	_to("0_first")
 	print("SWP kind '%s' sent %d" % [fs.call("kind"), fs.Ways.sent_in(story)])
 	if from == "":
@@ -362,7 +358,7 @@ func _tap() -> void:
 func _to(part: String) -> void:
 	_part = part
 	_n = 0
-	print("SWP part ", part)
+	print("SWP part %s at %.0f s, you: %s" % [part, Engine.get_process_frames() / 60.0, (load("res://scenes/test/true_save.gd") as Script).call("you", player)])
 
 
 func _wait(done: Callable, secs: float) -> void:

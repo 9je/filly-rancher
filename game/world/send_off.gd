@@ -84,12 +84,13 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 	var back_look := back - side * 0.35 + Vector3.UP * 1.0
 	var fx: Array[Node] = []
 	var tweens: Array[Tween] = []
-	var player_was := player.visible if player != null else true
+	var you := {"seen": true}
 	# Nopony else's back in front of her goodbye: the townsponies near the shot step out of it.
 	var aside: Array[Node3D] = []
 	var sun := host.get_node_or_null(^"Buildings/Depot/AcresSun") as Node3D
 	var alone := func() -> void:
 		if player != null and is_instance_valid(player):
+			you.seen = player.visible
 			player.visible = false
 		# For the whole scene: Marigold comes out of her own door in the middle of it.
 		var clear := host.create_tween().set_loops()
@@ -108,20 +109,6 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 			if t != null:
 				tweens.append(t)
 	var cine := Cinematic.shared(host.get_tree())
-	cine.finished.connect(func(_skipped: bool) -> void:
-		for t: Tween in tweens:
-			if t != null and t.is_valid():
-				t.kill()
-		for s: Dictionary in stage:
-			_free(s["body"])
-		for npc in aside:
-			if is_instance_valid(npc):
-				npc.visible = true
-		for f: Node in fx:
-			if is_instance_valid(f):
-				f.queue_free()
-		if player != null and is_instance_valid(player):
-			player.visible = player_was, CONNECT_ONE_SHOT)
 	var shots: Array = []
 	if sun != null:
 		var over := sun.global_position
@@ -136,8 +123,28 @@ static func play(host: Node3D, ponies: Array, at: Vector3, out_dir: Vector3, gro
 		{"from": cam_b, "to": back_cam, "look": look, "look_to": back_look, "time": SHOT_ALONG},
 		{"from": back_cam, "to": back_cam + out_dir * 0.25, "look": back_look, "time": SHOT_BACK},
 	])
-	cine.play(shots, {"freeze": [player], "host": host,
+	# AFTER ITS OWN FILM, not after whichever ends next: queued behind another one, she was struck before her goodbye
+	# began (an empty lawn), and then nothing put you back: you were not drawn again until you reloaded.
+	var began := {"it": false}
+	var first: Callable = shots[0]["call"]
+	shots[0]["call"] = func() -> void:
+		began.it = true
+		first.call()
+	await cine.play(shots, {"freeze": [player], "host": host,
 		"can_start": func() -> bool: return not _menu_open(host)})
+	for t: Tween in tweens:
+		if t != null and t.is_valid():
+			t.kill()
+	for s: Dictionary in stage:
+		_free(s["body"])
+	for npc in aside:
+		if is_instance_valid(npc):
+			npc.visible = true
+	for f: Node in fx:
+		if is_instance_valid(f):
+			f.queue_free()
+	if began.it and player != null and is_instance_valid(player):
+		player.visible = you.seen
 
 
 static func _menu_open(host: Node) -> bool:

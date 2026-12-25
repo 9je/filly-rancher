@@ -120,6 +120,12 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "Somepony got out")
 		"easel":
 			return _o(&"sight", &"sight", PlaceSign.Icon.STAR, "The Mayor has been painting")
+	# (Which of the six it is, by what you are after: "3/6" said nothing. Owner: "none of it's clear".)
+	if String(s.get("heist", "")).begins_with("job:"):
+		var n := 0
+		for j: String in HEIST_JOBS:
+			n += int(flags.has("heist_" + j))
+		return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [n, HEIST_JOBS.size(), HEIST_JOBS[String(s["heist"]).substr(4)]])
 	match String(s.get("heist", "")):
 		"tea":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "The Mayor is at your table")
@@ -133,15 +139,11 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike is hiding something")
 		"board":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Hammering, in your barn")
-		"job":
-			var n := 0
-			for j: String in HEIST_JOBS:
-				n += int(flags.has("heist_" + j))
-			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike's plan: %d/%d" % [n, HEIST_JOBS.size()])
 	return {}
 
 
-const HEIST_JOBS: Array[String] = ["key", "hole", "lantern", "cake", "cello", "cloud"]
+const HEIST_JOBS := {"key": "the Mayor's key", "hole": "a way in, from below", "lantern": "where the guards walk", "cake": "a cake for the guards",
+	"cello": "the wall that claps", "cloud": "a way off the roof"}
 
 
 ## TODAY'S REQUISITION AS A JOB (OVERHAUL M3; optimizer_5 stood idle under "Meet today's
@@ -230,8 +232,9 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 			return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Find her a real family")
 	elif String(s.get("route", "")) == "heist":
 		var next: Array = s.get("ahead", [])
-		if next.size() == 2:
-			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d: %s" % [next[0], HEIST_JOBS.size(), next[1]])
+		if next.size() == 3:
+			var after := String(HEIST_JOBS.get(next[2], "finish the machine" if next[2] == "last" else "get them out"))
+			return _o(&"heist_wait", &"", PlaceSign.Icon.STAR, "Spike's plan %d/%d, %s: %s" % [next[0], HEIST_JOBS.size(), next[1], after])
 		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 	var cost := int(s.get("permit_cost", 0))
 	# THE TRAIL NEVER SENDS HER UP THERE FOR NOTHING (owner 2026-12-24: "how are we supposed to get the good ending if
