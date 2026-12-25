@@ -21,6 +21,11 @@ MOVES = {
     # Out of the well.
     "rnl_sweetapple_barrel": {0: (-58.98, 51.12)},
 }
+# Sunk in the lawn (picnic tables to the seat, a chair at the umbrella): their height, where they stand.
+UP = {"picnictable": {"6": 1.288, "5": 1.244},
+      "rnl_pool_table_chair": {"17": 1.284, "18": 1.261},
+      "rnl_sweetapple_applebucket": {"7": 1.65, "4": 1.497},
+      "rnl_ponyville_crate_small": {"7": 1.215}}
 # The hospital stood lower than Rarity's shop: [x, z, up, times, taller].
 WHOLE = {"rnl_ponyville_general_hospital": {0: [49.814, -53.56, 2.458, 1.65, 1.25]}}
 if __name__ == "__main__":
@@ -34,6 +39,11 @@ if __name__ == "__main__":
             r = rows.setdefault(str(i), [m[0][3], -m[1][3], round(m[2][3], 3), 1.0])
             had = S.setdefault("spread", {}).setdefault(key, {}).setdefault(str(i), r[3])
             rows[str(i)] = [to[0], to[1], to[2] if len(to) > 2 else r[2], round(had * (to[3] if len(to) > 3 else 1.0), 4)]
+    for key, of in UP.items():
+        rows = S["rows"].setdefault(key, {})
+        for i, y in of.items():
+            m = P[key]["xf"][int(i)]
+            rows.setdefault(str(i), [m[0][3], -m[1][3], 0.0, 1.0])[2] = y
     for key, of in WHOLE.items():
         for i, r in of.items():
             S["rows"][key][str(i)] = r
