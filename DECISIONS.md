@@ -1630,3 +1630,10 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Owner: "are we going to bring the ursa bears into the twilight game". Yes: the Little Dipper's last star wakes the Little Bear (the handle is its tail), and with no miss its mother comes too. Nothing in the game got harder.
 - Found on the way: a pony whose spot lay round a house walked to the first corner and stopped, and Twilight's game then never began. Fixed for every game; after 12 s she shows you from where she is.
 - Dash wears her coach's cap at the hurricane; Fluttershy's goggles are up on her brow so her eyes show.
+
+## 2026-12-24: Too Many Pinkies (Day 18, world/pinkie_day.gd)
+- The crowd is Pinkie's own model baked in 15 poses (scenes/test/bake_pinkies.gd), thinned to 7,238 triangles, one MultiMesh a pose: a flip book, no skeletons, no bodies.
+- It cannot be lost: from 62 s the copies tire and go in by themselves, and nopony but one can watch a wall for ever. With 13 and with 6 left outside the tent sneezes some of them out again. Each stall still standing is 20 bits of the thanks.
+- Three ends: tie them to the cart (60 bits each, 1,380), let go (100, and 20 a stall), and one may be hidden besides. Doing nothing until night is letting go. On the steward's route selling them grays the valley as one pony does.
+- With Pinkie sent the copies still come. Whoever is left of Twilight, Applejack, Rarity, Lyra, Bon Bon, Carrot Top and Minuette says none of them is her.
+- Whose paint: the last pony sent; a stranger's lavender if nopony was.
