@@ -38,6 +38,7 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	l.position = Vector3(0, 2.3, 0)
 	over.add_child(l)
 	l.visible = not _as_caption(over, text, secs, who)
+	l.horizontal_alignment = _side(over)
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", 2.55, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(secs)
@@ -45,6 +46,18 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	tw.tween_callback(l.queue_free)
 	_say_it(over, text, who)
 	return l
+
+
+## By the edge of the picture it grows inward: the Mayor stands at the end of the press, and half of all she said was cut off.
+static func _side(over: Node3D) -> HorizontalAlignment:
+	var cam := over.get_viewport().get_camera_3d()
+	var head := over.global_position + Vector3(0, 2.5, 0)
+	if cam == null or cam.is_position_behind(head):
+		return HORIZONTAL_ALIGNMENT_CENTER
+	var x := cam.unproject_position(head).x / maxf(over.get_viewport().get_visible_rect().size.x, 1.0)
+	if x < 0.0 or x > 1.0:
+		return HORIZONTAL_ALIGNMENT_CENTER
+	return HORIZONTAL_ALIGNMENT_RIGHT if x > 0.78 else HORIZONTAL_ALIGNMENT_LEFT if x < 0.22 else HORIZONTAL_ALIGNMENT_CENTER
 
 
 ## IN A FILM HER LINE IS A CAPTION, in her color, in the bar (the owner's pick, 2026-12-16): over her head it was 2.5 m up,

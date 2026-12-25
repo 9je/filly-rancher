@@ -43,8 +43,8 @@ void fragment() {
 	vec2 s = m - vec2(bite.x, 0.95);
 	float r = length(s);
 	float ray = 0.60 + 0.10 * cos(atan(s.y, s.x) * 12.0);
-	float sun = smoothstep(0.03, 0.0, abs(r - ray)) + smoothstep(0.02, 0.0, abs(r - 0.46));
-	paper = mix(paper, paper * vec3(1.0, 0.62, 0.30), clamp(sun, 0.0, 1.0) * 0.55);
+	float sun = smoothstep(0.075, 0.03, abs(r - ray)) + smoothstep(0.06, 0.02, abs(r - 0.46));
+	paper = mix(paper, paper * vec3(1.0, 0.62, 0.30), clamp(sun, 0.0, 1.0) * 0.9);
 	float spread = smoothstep(1.0, 0.0, distance(m, vec2(bite.x, 0.3)) / (0.6 + 7.5 * (1.0 - flush) + 2.0));
 	vec3 lit = mix(paper, color * (0.75 + 0.5 * fall), clamp(flush * 1.5, 0.0, 1.0) * spread);
 	lit *= 1.0 - 0.55 * dim * smoothstep(0.2, 1.1, length((m - vec2(bite.x + 0.6, 0.8)) / vec2(3.2, 1.8)));

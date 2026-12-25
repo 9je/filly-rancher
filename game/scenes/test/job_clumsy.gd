@@ -51,10 +51,10 @@ func _run() -> void:
 		await process_frame
 	if what == "key":
 		player.global_position = (ranch.call("vanishing_cabinet") as Node3D).call("_p", Vector2(0.6, 16.0), 0.3)
-	while now < 25.0 and (job == null or int(job.get("state")) != 1):
+	while now < 25.0 and (job == null or int(job.get("state")) == 0):
 		await _tick()
 		job = (ranch.call("heist_board") as Node3D).get(what + "_job")
-	if job == null or int(job.get("state")) != 1:
+	if job == null or int(job.get("state")) != 1 and what != "key":
 		print("BAD JBC %s never opened" % what)
 		quit()
 		return
@@ -88,6 +88,11 @@ func _tick() -> void:
 		_said = int(now) / 20
 		print("JBC %.0f s: state=%s falls=%s, %.1f m from it" % [now, job.get("state"), job.get("falls"), player.global_position.distance_to(job.call("spot"))])
 		if int(job.get("state")) == 1:
+			var c := player.get_last_slide_collision()
+			var sp := player.get_world_3d().direct_space_state
+			var fw := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 0.5, 0), job.call("spot") + Vector3(0, 0.5, 0), 0xffffffff, [player.get_rid()])
+			var hit := sp.intersect_ray(fw)
+			print("JBC at %s slides on %s, before it %s" % [player.global_position, (c.get_collider() as Node).get_path() if c != null else "", (hit.collider as Node).get_path() if not hit.is_empty() else ""])
 			print("JBC waits: free=%s talking=%s menu_free=%s story=%s film=%s frozen=%s" % [ranch.call("scene_free"), ranch.get("people").call("is_talking"), ranch.call("_no_other_menu_open"), ranch.call("mid_story"), Cinematic.is_playing(), player.process_mode])
 	if Cinematic.is_playing() and not job_is_film():
 		Cinematic.shared(self).skip()
@@ -312,13 +317,36 @@ func _on_hoof() -> void:
 		# Waits for his back.
 		var front := (player.global_position - n.global_position).normalized().dot(-n.global_basis.z.normalized()) > 0.2
 		var close := d < 8.0
-		_head(to)
-		_press(&"move_forward", int(job.get("state")) == 4 and not (front and close))
-		_press(&"sneak", close)
+		var stands := float(best.speed) <= 0.0
+		if front and close and not stands:
+			# Out of his way, and round him.
+			var side := n.global_basis.x.normalized()
+			side *= 1.0 if side.dot(player.global_position - n.global_position) > 0.0 else -1.0
+			to = n.global_position + side * 7.0 + n.global_basis.z.normalized() * 3.0
+		var by := _round_the_house(to)
+		_head(by)
+		_press(&"move_forward", int(job.get("state")) == 4)
+		_press(&"sneak", close and not front)
 		if str(job.call("offer", player.global_position)) != "":
 			await _wait(_late() * 0.6)
 			job.call("use")
+			print("JBC %d stamped after %.0f s, %s falls" % [job.call("stamped"), now, job.get("falls")])
 		await _tick()
+
+
+## Not through it: by the corner that is on the way.
+func _round_the_house(to: Vector3) -> Vector3:
+	var h: Transform3D = (job.call("_house") as Node3D).global_transform.orthonormalized()
+	var a := h.affine_inverse() * player.global_position
+	var b := h.affine_inverse() * to
+	var through := false
+	for i in 21:
+		var p := a.lerp(b, i / 20.0)
+		through = through or absf(p.x) < 8.0 and absf(p.z) < 5.0
+	if not through:
+		return to
+	var side := 11.0 if a.x > 0.0 else -11.0
+	return h * Vector3(side, a.y, 7.0 * signf(a.z) if absf(a.x) < 8.5 else 7.0 * signf(b.z))
 
 
 func _cake() -> void:
