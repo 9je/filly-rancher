@@ -578,10 +578,8 @@ func _party() -> void:
 			return {"from": f + _set.global_basis.z * 4.0 + _set.global_basis.x * 0.5 + Vector3(0, 0.2, 0), "look": f + Vector3(0, 0.2, 0)},
 		"call": func() -> void:
 			player.visible = false
-			board.call("_after", 0.9, func() -> void:
-				var last := guests[many - many / 2]
-				if is_instance_valid(last):
-					BarkScript.pop(last, "Nopony ever made us a cake.", 3.0))})
+			# (As a caption: over his head it was over the picture too, and nopony ever read it.)
+			board.call("_after", 0.9, func() -> void: cin.line("Nopony ever made us a cake."))})
 	await cin.play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
 	(board.call("_story") as Object).call("set_var", "heist_party", size())

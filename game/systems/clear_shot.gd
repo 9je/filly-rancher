@@ -129,9 +129,6 @@ static func _solid(g: GeometryInstance3D, mesh: Mesh) -> bool:
 ## or from nearer. A shot with her in plain sight is exactly where it was put.
 ## `cams` and `looks` as begin() has them. Returns {} or {turn (radians about what it looks at), lift, near (of the way)}.
 func other_place(cams: Array, looks: Array) -> Dictionary:
-	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or Engine.get_process_frames() - _when > 600:
-		_when = Engine.get_process_frames()
-		_gather(cams[0])
 	var face := Vector3.INF
 	var least := OF_HER
 	for n: Node in tree.get_nodes_in_group(CAST):
@@ -143,6 +140,10 @@ func other_place(cams: Array, looks: Array) -> Dictionary:
 				face = f
 	if face == Vector3.INF or face.distance_to(cams[0]) > 14.0:
 		return {}
+	# (What is gathered here begin() has no need to gather again.)
+	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or Engine.get_process_frames() - _when > 600:
+		_when = Engine.get_process_frames()
+		_gather(cams[0])
 	if _spoiled(cams, face) * 2 <= cams.size():
 		return {}
 	for near: float in [0.0, 0.3]:
