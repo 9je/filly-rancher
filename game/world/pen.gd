@@ -714,6 +714,38 @@ func play() -> int:
 	return n
 
 
+const HomeTalkScript := preload("res://actors/pony/home_talk.gd")
+
+
+## Whoever stands nearest `at` in here, or null.
+func nearest_resident(at: Vector3) -> PonyInstance:
+	var best: PonyInstance = null
+	var best_d := INF
+	for inst in _residents:
+		var body := body_for(inst.uid)
+		if body == null or not is_instance_valid(body) or not body.is_visible_in_tree():
+			continue
+		var d := body.global_position.distance_squared_to(at)
+		if d < best_d:
+			best_d = d
+			best = inst
+	return best
+
+
+## E at the fence with an empty line: she looks up, hops, and says one of her own lines if she has any.
+func say_hi(at: Vector3) -> bool:
+	var inst := nearest_resident(at)
+	if inst == null:
+		return false
+	var body := body_for(inst.uid)
+	_hop(body, 0.0)
+	var d: PonyData = inst.data()
+	if d == null or not HomeTalkScript.answer(body, d.id):
+		if body.has_method("show_face"):
+			body.call("show_face", &"happy", 2.4)
+	return true
+
+
 ## A happy little double hop of her visuals (the body stays where physics has it).
 func _hop(body: Node, delay: float) -> void:
 	if body == null or not is_instance_valid(body) or not body.is_inside_tree():

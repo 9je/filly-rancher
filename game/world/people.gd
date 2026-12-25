@@ -375,6 +375,9 @@ func _make_way() -> void:
 
 
 ## Interaction candidates: the nearest character in reach, as a TALK action.
+var _offered_last: StringName = &""
+
+
 func candidates(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if talk_box != null and talk_box.is_open() or _game_at != Vector3.INF:
@@ -385,6 +388,9 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 	for id: StringName in npcs:
 		var n: Node3D = npcs[id]
 		var d := Vector2(at.x - n.global_position.x, at.z - n.global_position.z).length()
+		# (Whoever was on the card stays on it a step longer: at the very edge it blinked on and off.)
+		if id == _offered_last and d < TALK_RADIUS + 0.5:
+			d = minf(d, TALK_RADIUS - 0.01)
 		# NOBODY IS OFFERED WITH NOTHING TO SAY (playtest 2026-11-10 item 37: "Talk to Tumble"
 		# on screen and E did nothing). talk() picks her line the same way; when there is none
 		# it refuses, so the prompt was a promise the key could not keep.
@@ -410,6 +416,7 @@ func candidates(at: Vector3) -> Array[Dictionary]:
 		if d < best_d:
 			best_d = d
 			best = id
+	_offered_last = best
 	if best != &"":
 		var c := InteractionScript.candidate(InteractionScript.Kind.TALK, best_d, _display_name(best))
 		# A COMPANION AT YOUR HEELS IS NOT WHO E IS FOR. Tumble follows the player everywhere,

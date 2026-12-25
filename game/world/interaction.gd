@@ -24,7 +24,8 @@ extends RefCounted
 ## PEN_UPGRADE and PLOT_CLEAR are appended rather than slotted in beside the other ground
 ## kinds, so every int a driver or a test log already holds keeps its meaning.
 enum Kind { NONE, PLOT_BUILD, PEN_MOVE_IN, MARKET, BOARD, MAILBOX, DEPOT, PALACE, TALK,
-	PEN_UPGRADE, PLOT_CLEAR, PALACE_STATION, PALACE_EXIT, SPIKE, SLEEP, PEN_PLAY, SHOW, LAUNCH, GIVE, TAKE, TRICK, KNOCK, GATE }
+	PEN_UPGRADE, PLOT_CLEAR, PALACE_STATION, PALACE_EXIT, SPIKE, SLEEP, PEN_PLAY, SHOW, LAUNCH, GIVE, TAKE, TRICK, KNOCK, GATE,
+	PEN_HELLO }
 
 ## THE ORDER, HIGHEST FIRST, and every one of these positions is a decision.
 ##
@@ -58,7 +59,7 @@ enum Kind { NONE, PLOT_BUILD, PEN_MOVE_IN, MARKET, BOARD, MAILBOX, DEPOT, PALACE
 ## and nothing more), so where they rank only matters against each other: a game station
 ## beats the way out, because a player standing between the cage and the doors came in to
 ## play.
-const PRIORITY: Array[int] = [Kind.PLOT_BUILD, Kind.PEN_MOVE_IN, Kind.PEN_PLAY, Kind.PEN_UPGRADE,
+const PRIORITY: Array[int] = [Kind.PLOT_BUILD, Kind.PEN_MOVE_IN, Kind.PEN_PLAY, Kind.PEN_UPGRADE, Kind.PEN_HELLO,
 	Kind.PLOT_CLEAR, Kind.TALK, Kind.LAUNCH, Kind.GIVE, Kind.TAKE, Kind.TRICK, Kind.KNOCK, Kind.GATE, Kind.MARKET, Kind.BOARD, Kind.SHOW, Kind.MAILBOX, Kind.SPIKE, Kind.DEPOT,
 	Kind.PALACE, Kind.PALACE_STATION, Kind.PALACE_EXIT, Kind.SLEEP]
 
@@ -99,7 +100,7 @@ const STATION_PROMPTS := {
 ## PLOT_BUILD. Each square still offers exactly one verb, so the tie-break stays a choice
 ## between squares.
 const GROUND_TIER: Array[int] = [Kind.PLOT_BUILD, Kind.PEN_MOVE_IN, Kind.PEN_UPGRADE,
-	Kind.PLOT_CLEAR]
+	Kind.PLOT_CLEAR, Kind.PEN_HELLO]
 
 ## What the pen prompt says when the saddlebag is empty. THE PEN STILL WINS THE GROUND in
 ## that state, deliberately: a pen that dropped out of the running with an empty bag would
@@ -210,6 +211,9 @@ static func prompt_for(action: Dictionary, key: String) -> String:
 			if int(action.get("wait", 0)) > 0:
 				return "Play again in %d s%s" % [int(action["wait"]), tail]
 			return "%s: play with the ponies%s" % [key, tail]
+		Kind.PEN_HELLO:
+			# `subject` is the slot, `who` the pony nearest the fence.
+			return "%s: say hi to %s" % [key, String(action.get("who", "her"))]
 		Kind.PEN_UPGRADE:
 			var line := "%s: %s, %s" % [key, String(action.get("what", "upgrade")),
 				_price(int(action.get("price", 0)))]

@@ -136,6 +136,14 @@ func test_an_empty_saddlebag_still_holds_the_ground_and_says_why() -> void:
 			% line)
 
 
+func test_an_empty_line_at_a_lived_in_pen_says_hi_to_whoever_is_nearest() -> void:
+	var c: Dictionary = InteractionScript.candidate(InteractionScript.Kind.PEN_HELLO, 1.0, "Slot0")
+	c["who"] = "Rarity"
+	assert_eq(InteractionScript.prompt_for(c, "E"), "E: say hi to Rarity")
+	assert_true(InteractionScript.PRIORITY.has(InteractionScript.Kind.PEN_HELLO))
+	assert_true(InteractionScript.GROUND_TIER.has(InteractionScript.Kind.PEN_HELLO))
+
+
 func test_the_prompt_uses_the_key_it_is_handed() -> void:
 	assert_eq(InteractionScript.prompt_for(
 		InteractionScript.candidate(InteractionScript.Kind.MARKET, 1.0), "X"),

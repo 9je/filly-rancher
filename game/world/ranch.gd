@@ -7620,6 +7620,14 @@ func _pen_candidate(slot: PlotSlot, gap: float) -> Dictionary:
 		return InteractionScript.priced(InteractionScript.Kind.PEN_UPGRADE, gap,
 			String(slot.name), price, _current_bits() >= price, bigger.display_name,
 			full and not next_pony.is_empty())
+	# NOTHING TO PUT IN AND NOTHING TO BUY: SAY HI (2026-12-25, human_days.gd: "E: saddlebag empty" at every pen she
+	# passed, all day, and E did nothing).
+	if next_pony.is_empty() and pen != null:
+		var near := pen.nearest_resident(player.global_position)
+		if near != null:
+			var hi := InteractionScript.candidate(InteractionScript.Kind.PEN_HELLO, gap, String(slot.name))
+			hi["who"] = near.display_name()
+			return hi
 	var c := InteractionScript.candidate(InteractionScript.Kind.PEN_MOVE_IN, gap, next_pony)
 	c["full"] = full and not next_pony.is_empty()
 	return c
@@ -7699,6 +7707,10 @@ func perform_interaction(action: Dictionary) -> bool:
 			if n > 0:
 				_novelty("mechanic", "first_play", "Played with your ponies")
 			return n > 0
+		InteractionScript.Kind.PEN_HELLO:
+			var hi_slot: PlotSlot = _slot_named(String(action.get("subject", "")))
+			var hi_pen := hi_slot.get_built() as Pen if hi_slot != null else null
+			return hi_pen != null and hi_pen.say_hi(player.global_position)
 		InteractionScript.Kind.PEN_UPGRADE:
 			var up_slot: PlotSlot = _slot_named(String(action.get("subject", "")))
 			var bigger := _upgrade_for(up_slot)
@@ -8614,12 +8626,22 @@ func _stand_show_stand() -> void:
 	body.add_to_group(&"lens_hide")
 	# Modelled 2026-12-22 (tools/blender_props/build_game_props.py show_stand): it was three bare boxes.
 	body.add_child((load("res://world/game_props.gd") as GDScript).call("make", &"show_stand"))
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(3.4, 0.85, 1.0)
-	cs.shape = shape
-	cs.position = Vector3(0.0, 0.425, 0.0)
-	body.add_child(cs)
+	# As it is drawn (2026-12-25): one box as high as the gold step stood over the two low ones, air you bumped into.
+	for step: Array in [[0.0, 0.85], [-1.15, 0.58], [1.15, 0.40]]:
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1.16, step[1], 1.0)
+		cs.shape = shape
+		cs.position = Vector3(step[0], step[1] * 0.5, 0.0)
+		body.add_child(cs)
+	for side: float in [-1.78, 1.78]:
+		var post := CollisionShape3D.new()
+		var pole := CylinderShape3D.new()
+		pole.radius = 0.14
+		pole.height = 3.0
+		post.shape = pole
+		post.position = Vector3(side, 1.5, -0.75)
+		body.add_child(post)
 	# The banner behind the podium, between the model's two posts.
 	var banner := LobbySignScript.new()
 	banner.name = "Banner"
@@ -12596,6 +12618,7 @@ func _v1_tick(delta: float) -> void:
 	_tour_tick()
 	_drive_dread()
 	_tumble_shuns_depot()
+	_mind_the_doors()
 	_town_stares()
 	_night_thuds(0.4)
 	_setup_forage()
@@ -12618,6 +12641,10 @@ func _v1_tick(delta: float) -> void:
 		# And never with no card at all (playtest 2026-11-10 item 38: "Sell gems to Bramble"
 		# under "Cut pylons at night", the card pointing at nothing it named).
 		if StringName(tip.get("id", &"")) == &"sell" and _guide_goal != &"market":
+			tip = {}
+		# Nor when the E card is up: it says what E does here, and "Press E to talk" under "E: talk to Old Fennel" was
+		# the same thing said twice (human_days.gd, 2026-12-25).
+		if StringName(tip.get("id", &"")) in [&"pen", &"talk", &"build"] and not current_interaction().is_empty():
 			tip = {}
 		# (Nor about something else while a story has you at it: the parade went by under "walk them through a pen gate".)
 		if mid_story():
@@ -13169,6 +13196,7 @@ func _onboarding_state() -> Dictionary:
 
 # --- the gear that changes how you play (world/ranch_tools.gd) ---------------------------
 
+const BodySpaceScript := preload("res://systems/body_space.gd")
 const RanchToolsScript := preload("res://world/ranch_tools.gd")
 const HappeningsScript := preload("res://world/happenings.gd")
 const GreetPathScript := preload("res://systems/greet_path.gd")
@@ -14586,7 +14614,7 @@ func _guide_place(goal: StringName) -> Array:
 		&"mail":
 			return [get_node_or_null(^"Buildings/Mailbox"), PlaceSign.Icon.SCROLL]
 		&"market":
-			return [get_node_or_null(^"Buildings/Market"), PlaceSign.Icon.COIN]
+			return [_door_marker(^"Buildings/Market"), PlaceSign.Icon.COIN]
 		&"talk":
 			return [_guide_news_npc(), PlaceSign.Icon.STAR]
 		&"pens":
@@ -15043,9 +15071,36 @@ func _town_stares() -> void:
 			n.stare_at = ValleyFrameScript.WORKS_AT
 
 
+## NOPONY STANDS IN A DOOR (human_days.gd, 2026-12-25: Tumble settled in the Market's every time you stopped at it). A
+## keep-out ring at each (body_space.gd): Tumble, and any pony about, stops beside it. The townsponies whose place it
+## is stay where they were put.
+const DOOR_KEEP := 1.15
+var _doors_for := -1
+
+
+func _mind_the_doors() -> void:
+	if people == null or people.npcs.size() == _doors_for:
+		return
+	_doors_for = people.npcs.size()
+	var at_home: Array = []
+	for id: StringName in people.npcs:
+		if id != &"tumble":
+			at_home.append(people.npcs[id])
+	for path: NodePath in [^"Buildings/Market", ^"Buildings/Depot", ^"Buildings/Farmhouse"]:
+		var m := _door_marker(path)
+		if m != null:
+			BodySpaceScript.set_zone(StringName("door " + String(path)), m.global_position, m.global_position, DOOR_KEEP, at_home)
+
+
 ## A marker at the Depot's door (the spot _door_gap measures from), made once.
 func _depot_door_marker() -> Node3D:
-	var depot := get_node_or_null(^"Buildings/Depot") as Node3D
+	return _door_marker(^"Buildings/Depot")
+
+
+## (The Market's too, 2026-12-25: its trail ran on through the counter to the middle of the building, and she ran into
+## the wall there again and again.)
+func _door_marker(path: NodePath) -> Node3D:
+	var depot := get_node_or_null(path) as Node3D
 	if depot == null:
 		return null
 	var m := depot.get_node_or_null(^"GuideDoor") as Node3D
