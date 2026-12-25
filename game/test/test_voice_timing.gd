@@ -9,14 +9,22 @@ const MayorIntro := preload("res://encounters/scenes/mayor_intro.gd")
 const PROOF := "res://assets/audio/voice/proof/"
 const DIRS: Array[String] = ["res://world", "res://encounters/scenes", "res://encounters/visits"]
 
-var _call := RegEx.create_from_string("(?:speak|narrate|say_after|_says|_line|_say|say|say\\.call)\\(((?:[^()\"\\n]|\"[^\"\\n]*\")*)\\)")
-var _quoted := RegEx.create_from_string("\"([^\"]*)\"")
+var _call := RegEx.create_from_string("(?:speak|narrate|say_after|_says|_line|_say|say|say\\.call)\\(((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\"|\\((?:[^()\"\\n]|\"(?:[^\"\\\\\\n]|\\\\.)*\")*\\))*)\\)")
+var _quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 var _lead := RegEx.create_from_string("(?:later|_after\"?)[(,]\\s*([\\d.]+)(?: if [^,]*)?,\\s*func")
 var _first := RegEx.create_from_string("^\\s*([\\d.]+),")
 var _mayor := RegEx.create_from_string("&\"(\\w+)\", ([\\d.]+), [\\d.]+$")
 var _time := RegEx.create_from_string("\"time\":\\s*([\\d.]+)")
 var _pause := RegEx.create_from_string("tween_interval\\(([\\d.]+)\\)|set_delay\\(([\\d.]+)\\)")
 var _prefix := RegEx.create_from_string("speak\\(\"([\\w/%]+_)\" \\+")
+## A scene's own say(who, "take", ...): whoever says it, her take is <her id>/<the scene's prefix><take>.
+var _scene := RegEx.create_from_string("\"%s/(\\w+_)%s\" %")
+## A shot made by a helper: [its name and bracket, where its length is].
+var _made := {
+	"face_shot(": RegEx.create_from_string("^face_shot\\([^,]+,[^,]+,[^,]+, ([\\d.]+), func"),
+	"_your_face(": RegEx.create_from_string("^_your_face\\([^,]+,[^,]+, ([\\d.]+), func"),
+	"_host_says(": RegEx.create_from_string(", ([\\d.]+)\\)$"),
+}
 var _takes := {}
 
 
@@ -43,11 +51,26 @@ func _take(args: String, src: String) -> String:
 	for p in _prefix.search_all(src):
 		if _takes.has(p.get_string(1) + q[0]):
 			return p.get_string(1) + q[0]
+	for p in _scene.search_all(src):
+		var hers := _longest(p.get_string(1) + q[0])
+		if hers != "":
+			return hers
+	if q[0].begins_with("%s/"):
+		return _longest(q[0].trim_prefix("%s/"))
 	var said := Bark.take_for(&"x", q[-1]).get_file().get_basename()
 	for t: String in _takes:
 		if said.length() > 4 and t.ends_with("/" + said):
 			return t
 	return ""
+
+
+## Of everypony who may say it, the slowest.
+func _longest(key: String) -> String:
+	var best := ""
+	for t: String in _takes:
+		if t.get_file() == key and (best == "" or _seconds(t) > _seconds(best)):
+			best = t
+	return best
 
 
 ## [start, end] of every dictionary in `src` with one "time" in it, in order; and the depth's owner,
@@ -70,15 +93,43 @@ func _shots(src: String) -> Array:
 			i = src.find("\n", i)
 			if i < 0:
 				break
+		elif c == "(":
+			var name := src.substr(src.rfind("\n", i) + 1, i - src.rfind("\n", i))
+			for made: String in _made:
+				if name.ends_with(made) and not name.ends_with("_" + made) and not name.begins_with("func "):
+					open.append([made, i - made.length() + 1])
+					break
+			if open.is_empty() or not _made.has(open[-1][0]) or int(open[-1][1]) + (open[-1][0] as String).length() - 1 != i:
+				open.append([c, i])
+		elif c == ")":
+			if not open.is_empty() and (open[-1][0] == "(" or _made.has(open[-1][0])):
+				var o: Array = open.pop_back()
+				if o[0] != "(":
+					out.append([o[1], i, _list(open, o[1])])
 		elif c == "{" or c == "[":
 			open.append([c, i])
 		elif (c == "}" or c == "]") and not open.is_empty():
 			var o: Array = open.pop_back()
 			if c == "}" and src.substr(o[1], i - int(o[1])).count("\"time\":") == 1:
-				out.append([o[1], i, open[-1][1] if not open.is_empty() else -int(o[1])])
+				out.append([o[1], i, _list(open, o[1])])
 		i += 1
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
+
+
+## The list a shot sits in, or, in none, a film of its own.
+func _list(open: Array, at: int) -> int:
+	return open[-1][1] if not open.is_empty() and open[-1][0] == "[" else -at
+
+
+## How long the shot is; INF when only the code knows.
+func _length(body: String) -> float:
+	for made: String in _made:
+		if body.begins_with(made):
+			var m: RegExMatch = (_made[made] as RegEx).search(body)
+			return m.get_string(1).to_float() if m != null else INF
+	var secs := _time.search(body)
+	return secs.get_string(1).to_float() if secs != null else INF
 
 
 ## Every line in one shot: [seconds after the cut, take].
@@ -127,22 +178,25 @@ func test_every_line_is_over_before_the_next() -> void:
 func _check(file: String, src: String) -> int:
 	var films := {}  # the list the shots are in -> [length so far, [[at, take], ...]]
 	for s: Array in _shots(src):
-		var body := src.substr(s[0], int(s[1]) - int(s[0]))
+		var body := src.substr(s[0], int(s[1]) - int(s[0]) + 1)
 		var film: Array = films.get_or_add(s[2], [0.0, []])
 		for l: Array in _lines(body, src):
 			film[1].append([float(film[0]) + float(l[0]), l[1]])
 		# A shot as long as its take is (the tour's beats) says so in code, not in a number.
-		var secs := _time.search(body)
-		film[0] = float(film[0]) + (secs.get_string(1).to_float() if secs != null else INF)
+		film[0] = float(film[0]) + _length(body)
 	var n := 0
 	for film: Array in films.values():
 		var said: Array = film[1]
 		said.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for i in said.size():
 			var ends: float = float(said[i][0]) + _seconds(said[i][1])
-			var room: float = float(said[i + 1][0]) if i + 1 < said.size() else float(film[0])
+			# (Two that start at the same moment are one or the other: an if and its else.)
+			var j := i + 1
+			while j < said.size() and float(said[j][0]) < float(said[i][0]) + 0.001:
+				j += 1
+			var room: float = float(said[j][0]) if j < said.size() else float(film[0])
 			assert_lte(ends, room + 0.01, "%s: %s ends at %.2f s, and %s at %.2f s" % [file, said[i][1], ends,
-				said[i + 1][1] if i + 1 < said.size() else "the scene", room])
+				said[j][1] if j < said.size() else "the scene", room])
 			n += 1
 	return n
 

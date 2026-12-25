@@ -14,7 +14,7 @@ from speechmos.utmos22.strong.model import UTMOS22Strong
 import kaldi
 from ERes2NetV2 import ERes2NetV2
 
-torch.set_num_threads(4)
+torch.set_num_threads(int(os.environ.get("VOICE_THREADS", 4)))
 torch.backends.cudnn.enabled = False  # MIOpen compiles a kernel for every new clip length: minutes
 _mos = UTMOS22Strong()
 _mos.load_state_dict(torch.load(V + "/models/utmos/utmos22.pt", map_location="cpu", weights_only=True))

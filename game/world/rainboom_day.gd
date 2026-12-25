@@ -610,7 +610,7 @@ func _after() -> Array:
 		shots.append({"time": 3.0, "fov": 44.0, "with_you": true, "setup": func() -> Dictionary:
 			var f := faller.face_point()
 			return {"from": f + way * 2.5 + Vector3(0.5, 0.1, 0), "to": f + way * 2.1 + Vector3(0.4, 0.05, 0), "look": f}, "call": func() -> void:
-				say(faller, "saved", "Rainbow Dash, you saved my life!" if dash != null else "You saved my life!")})
+				say(faller, "saved" if dash != null else "saved_you", "Rainbow Dash, you saved my life!" if dash != null else "You saved my life!")})
 	if dash != null:
 		shots.append({"time": 3.4, "fov": 46.0, "with_you": true, "setup": func() -> Dictionary:
 			var f := dash.face_point()

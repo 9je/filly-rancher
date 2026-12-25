@@ -1,4 +1,5 @@
 """Takes of the lines in a list with ready-made voices (see docs/notes-voice.md, 2026-12-22).
+VOICE_DEV=cpu VOICE_THREADS=8 runs it (and voice_judge.py) without the graphics card.
 
     cd tools/voice (main checkout); PYTHONPATH= venv-sovits/bin/python <this file> sovits <pony> <lines.tsv> <out dir> <tag> <gpt.ckpt> <sovits.pth> [takes]
     ... vox <pony> <lines.tsv> <out dir> <tag> [takes]
@@ -13,7 +14,9 @@ rest = sys.argv[6:]
 lines, out = os.path.abspath(lines), os.path.abspath(out)
 os.makedirs(f"{out}/{pony}", exist_ok=True)
 import numpy as np, soundfile as sf, torch
+torch.set_num_threads(int(os.environ.get("VOICE_THREADS", 4)))
 torch.backends.cudnn.enabled = False  # MIOpen compiles a kernel for every new length: minutes
+DEV = os.environ.get("VOICE_DEV", "cuda")  # cpu: slower, and the card stays free
 J = [l.rstrip("\n").split("\t") for l in open(lines) if l.strip()]
 J = [j[1:] for j in J if j[0] == pony]
 if os.environ.get("KEYS"): J = [j for j in J if j[0] in os.environ["KEYS"].split(",")]
@@ -57,7 +60,7 @@ if mode == "sovits":
     from TTS_infer_pack.TTS import TTS, TTS_Config
     from process_ckpt import get_sovits_version_from_path_fast as ver
     P = "GPT_SoVITS/pretrained_models"; vv = ver(vits)[1]; print("VERSION", vv, flush=True)
-    tts = TTS(TTS_Config({"custom": {"device": "cuda", "is_half": True, "version": vv, "t2s_weights_path": gpt, "vits_weights_path": vits,
+    tts = TTS(TTS_Config({"custom": {"device": DEV, "is_half": DEV != "cpu", "version": vv, "t2s_weights_path": gpt, "vits_weights_path": vits,
         "bert_base_path": f"{P}/chinese-roberta-wwm-ext-large", "cnhuhbert_base_path": f"{P}/chinese-hubert-base"}}))
     def say(text, ref, rt, seed):
         a = []
@@ -70,7 +73,7 @@ else:
     n = int(rest[0]) if rest else 9
     sys.path.append(V + "/models/vx_libs")
     from voxcpm import VoxCPM
-    vox = VoxCPM.from_pretrained(V + "/models/voxcpm2", load_denoiser=False, optimize=False, device="cuda")
+    vox = VoxCPM.from_pretrained(V + "/models/voxcpm2", load_denoiser=False, optimize=False, device=DEV)
     def say(text, ref, rt, seed):
         torch.manual_seed(seed)
         a = vox.generate(text=text, prompt_wav_path=ref, prompt_text=rt, reference_wav_path=ref, cfg_value=float(os.environ.get("CFG", 2.0)), inference_timesteps=int(os.environ.get("STEPS", 16)))
