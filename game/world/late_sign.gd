@@ -120,7 +120,7 @@ func tick(phase: int, _day: int) -> void:
 	show_(steps()[0][0])
 	var p := _root.to_global(Vector3(4.3, 0, 1.3))
 	# (Past the end of it: what he says stands over his head, not over the letters.)
-	who = shift.call("pony", _root, shift.call("g", p.x, p.z), _root.to_global(BOX))
+	who = shift.call("pony", _root, shift.call("g", p.x, p.z), _root.to_global(Vector3(2.0, 0, 4.5)))
 
 
 ## These come on, the rest are dark.
