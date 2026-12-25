@@ -163,7 +163,7 @@ func _on_the_step() -> void:
 		t.set_mode_walk_to(at)
 	_tag = GameProps.make(&"home_tag")
 	t.get_node(^"Visuals").add_child(_tag)
-	_tag.position = Vector3(0, 0.78, -0.42)
+	_tag.position = Vector3(0, 0.72, -0.56)
 	_tag.rotation.y = PI
 	t.act(&"happy", &"hop")
 

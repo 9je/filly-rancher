@@ -76,3 +76,12 @@ func test_no_sky_landing_in_the_valley() -> void:
 	var src := FileAccess.get_file_as_string("res://world/ranch.gd")
 	assert_false(src.contains("_tour_derpy"), "the tour's Market stop does not play Derpy")
 	assert_true(src.contains("not _game_state.story.has_flag(TourScript.DONE)"), "she waits for the tour to end")
+
+
+func test_the_tour_is_over_on_day_three_for_whoever_kept_her() -> void:
+	var f := [TourScript.ON, "tour_pens", "tour_depot"]
+	assert_false(TourScript.over_by_itself(f, 0, 3), "one place is still to be seen")
+	f.append("tour_market")
+	assert_false(TourScript.over_by_itself(f, 0, 1))
+	assert_true(TourScript.over_by_itself(f, 0, 2))
+	assert_false(TourScript.over_by_itself(f, 1, 2), "sent: Tumble says so herself")

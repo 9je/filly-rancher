@@ -126,3 +126,14 @@ func test_the_greeting_cools_by_day() -> void:
 	assert_eq(MorningCard.title_for(2), "Good morning! Day 2")
 	assert_eq(MorningCard.title_for(5), "Morning. Day 5")
 	assert_eq(MorningCard.title_for(7), "Color Day.")
+
+
+func test_it_says_what_to_do_today() -> void:
+	var card: CanvasLayer = MorningCardScript.new()
+	add_child_autofree(card)
+	card.call("show_report", 5, [], "Hammering, in your barn")
+	assert_eq((card.call("drawn_lines") as Array).back(), "Today: Hammering, in your barn")
+	card.call("close")
+	card.call("show_report", 6, [])
+	assert_false(String((card.call("drawn_lines") as Array).back()).begins_with("Today"))
+	card.call("close")

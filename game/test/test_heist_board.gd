@@ -127,3 +127,28 @@ func test_nothing_else_begins_in_the_middle_of_a_job() -> void:
 			j.set("state", all[s])
 			assert_eq(bool(b.call("at_a_job")), s == "BUSY", "%s %s" % [j.name, s])
 		j.set("state", all["OFF"])
+
+
+## Playtest 2026-12-25: "I don't know how we're supposed to get the good ending". Nothing led a player who had not been
+## up there to the sheet in the barn.
+func test_the_sheet_slips_once_for_whoever_has_not_been_up_there() -> void:
+	var made := _made("")
+	var b: Node3D = made[1]
+	b.call("tick", 0, 2)
+	assert_true(b.call("covered"))
+	assert_eq(b.call("wants"), "", "Day 3: two taps, no more")
+	b.call("tick", 1, 4)
+	assert_true(b.call("calling"))
+	assert_eq(b.call("wants"), "slips")
+	b.call("tick", 3, 4)
+	assert_eq(b.call("wants"), "", "at night he sleeps")
+	(made[0].get("_game_state") as FakeState).story.set_flag("sheet_slipped")
+	b.call("tick", 1, 5)
+	assert_eq(b.call("wants"), "", "once")
+	var early := _made("")
+	(early[0].get("_game_state") as FakeState).story.set_flag("preview_end")
+	(early[1] as Node3D).call("tick", 1, 3)
+	assert_eq(early[1].call("wants"), "slips", "the cart has been seen")
+	var sat: Node3D = _made("steward")[1]
+	sat.call("tick", 1, 4)
+	assert_ne(sat.call("wants"), "slips")

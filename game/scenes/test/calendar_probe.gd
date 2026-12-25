@@ -140,6 +140,15 @@ func _quiet(most := 14.0) -> void:
 		t += 1.0 / 60.0
 
 
+## Nopony stands for days next to a pony who wants to play (until 2026-12-25 this one did, and every scene waited).
+func _walk_off() -> void:
+	for at: Vector2 in [Vector2(-60, -4), Vector2(-84, 24), Vector2(-70, -28), Vector2(-52, 30)]:
+		await _wait(0.1)
+		if not bool(ranch.call("at_a_game")):
+			return
+		_stand(at, 0.0)
+
+
 func _round(n := 2) -> void:
 	for k in n:
 		for id: StringName in ranch.get("STORY_TURNS"):
@@ -468,14 +477,7 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 		if int(job.get("state")) == 0:
 			print("CAL D%02d WHY %s: free=%s mid=%s far=%.0f due=%s board=%s" % [day + 1, id, ranch.call("scene_free"), ranch.call("mid_story"),
 				Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length(), job.call("due", int(h.get("_phase"))), h.get("_phase")])
-			var why := {"sleeping": ranch.get("_sleeping"), "game": ranch.call("at_a_game"), "palace": ranch.get("_in_palace"), "factory": ranch.call("in_factory"),
-				"menu": not bool(ranch.call("_no_other_menu_open")), "talking": (ranch.get("people") as Node).call("is_talking"), "clouds": ranch.call("in_the_clouds"),
-				"beach": ranch.call("on_the_beach"), "gala": ranch.call("at_the_gala")}
-			for k: String in ["_deep", "_apple", "_caves"]:
-				why[k] = ranch.get(k) != null and bool((ranch.get(k) as Object).get("inside"))
-			print("CAL WHY ", why.keys().filter(func(k: String) -> bool: return bool(why[k])))
-			for o: Node3D in (ranch.get("hunt").get("encounters") as Object).call("live_others", null):
-				print("CAL WHY game of %s, %.0f m, %s" % [o.name, player.global_position.distance_to(o.global_position), o.get_path()])
+			_why_not()
 		if int(job.get("state")) != 0 and not dids.any(func(d: String) -> bool: return d.begins_with("job")) and (who != "ignores" or day % 2 == 0):
 			job.call("strike") if job.has_method("strike") else null
 			h.call("finish", StringName(id))
@@ -501,6 +503,18 @@ func _heist(offers: Array[String], dids: Array[String]) -> void:
 			await _round(2)
 			if int((home as Object).get("state")) != 0:
 				offers.append("one came by, at the mailbox")
+
+
+## What keeps every scene waiting (ranch.gd scene_free).
+func _why_not() -> void:
+	var why := {"sleeping": ranch.get("_sleeping"), "game": ranch.call("at_a_game"), "palace": ranch.get("_in_palace"), "factory": ranch.call("in_factory"),
+		"menu": not bool(ranch.call("_no_other_menu_open")), "talking": (ranch.get("people") as Node).call("is_talking"), "clouds": ranch.call("in_the_clouds"),
+		"beach": ranch.call("on_the_beach"), "gala": ranch.call("at_the_gala"), "mid": ranch.call("mid_story")}
+	for k: String in ["_deep", "_apple", "_caves"]:
+		why[k] = ranch.get(k) != null and bool((ranch.get(k) as Object).get("inside"))
+	print("CAL WHY ", why.keys().filter(func(k: String) -> bool: return bool(why[k])))
+	for o: Node3D in (ranch.get("hunt").get("encounters") as Object).call("live_others", null):
+		print("CAL WHY game of %s, %.0f m, %s" % [o.name, player.global_position.distance_to(o.global_position), o.get_path()])
 
 
 func _route_waits() -> Array[String]:
@@ -562,6 +576,7 @@ func _day() -> void:
 		var had := _owned()
 		world.call("set_elapsed", day * DAY_S + float(HOURS[h][1]))
 		_stand(Vector2(-66, 14), 0.0)
+		await _walk_off()
 		await _round(1)
 		await _quiet()
 		var gone := had.filter(func(id: StringName) -> bool: return not _owned().has(id))
@@ -569,6 +584,18 @@ func _day() -> void:
 			print("CAL D%02d TAKEN %s for the color (still to be seen going: %d)" % [day + 1, ", ".join(gone), (_v("led_out", []) as Array).size()])
 		var offers: Array[String] = []
 		var dids: Array[String] = []
+		if h == 0 and day >= 3 and not _has("preview_end") and bool(ranch.call("_cart_has_her")):
+			# (No films without a screen: ranch.gd _maybe_end_preview.)
+			_flag(["preview_end"])
+			offers.append("the cart behind Sunny Acres")
+		var barn := ranch.call("heist_board") as Node3D
+		if str(barn.call("wants")) == "slips":
+			var said := _card()
+			player.global_position = barn.call("_b", barn.get("STAND"))
+			await _wait(0.5)
+			await _quiet(4.0)
+			offers.append("the sheet in the barn%s (card: %s)" % ["" if _has("sheet_slipped") else " STUCK", said])
+			_stand(Vector2(-66, 14), 0.0)
 		if h == 1:
 			for i in 2:
 				if day * 2 + i < WINS.size():
@@ -605,9 +632,13 @@ func _day() -> void:
 					dids.append("sent %s" % id)
 			await _wait(0.3)
 		_stand(Vector2(-66, 14), 0.0)
+		await _walk_off()
 		await _round(1)
 		await _quiet()
 		any = any or not offers.is_empty()
+		if not bool(ranch.call("scene_free")):
+			print("CAL D%02d %s HELD: no scene can begin" % [day + 1, HOURS[h][0]])
+			_why_not()
 		print("CAL D%02d %-5s OFFER %s | DID %s | CARD %s" % [day + 1, HOURS[h][0], ", ".join(offers) if not offers.is_empty() else "nothing", ", ".join(dids) if not dids.is_empty() else "-", _card()])
 	for t in _tales:
 		var why: String = (t.waits as Callable).call()
@@ -644,7 +675,8 @@ func _run() -> void:
 	for d in days:
 		day = d
 		# The gates, about when a player has the bits.
-		for g: Array in [[2, "orchard"], [4, "lake"], [7, "night_meadow"]]:
+		# (--gates=shut: never. The hardest case of "can it be done".)
+		for g: Array in [[2, "orchard"], [4, "lake"], [7, "night_meadow"]] if not "--gates=shut" in OS.get_cmdline_user_args() else []:
 			for fence: Node in ranch.call("get_region_fences"):
 				var r: RegionData = fence.call("region")
 				if d == int(g[0]) and String(r.id) == g[1]:

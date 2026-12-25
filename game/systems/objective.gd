@@ -137,7 +137,7 @@ static func _factory_card(s: Dictionary, flags: Array) -> Dictionary:
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Finish the machine tonight. Ask Spike")
 		"cover":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Spike is hiding something")
-		"board":
+		"slips", "board":
 			return _o(&"heist", &"barn", PlaceSign.Icon.STAR, "Hammering, in your barn")
 	return {}
 
@@ -243,6 +243,12 @@ static func _friends_loop(s: Dictionary) -> Dictionary:
 	if cost > 0 and int(s.get("bits", 0)) >= cost:
 		# To the gate itself: E opens it there (ranch.gd open_gate_here).
 		return _o(&"permit", &"gate", PlaceSign.Icon.COIN, "Open the next gate")
+	# WHOEVER HAS SEEN THE CART IS NEVER SENT UP THERE AGAIN (playtest 2026-12-25), but for the Mayor's friend: what her
+	# ponies make pays for the gate, slower. (heist_board.gd: from then on it is the barn that calls.)
+	if String(s.get("route", "")) != "steward" and (s.get("flags", []) as Array).has("preview_end"):
+		if cost > 0 and int(s.get("gems", 0)) > 0:
+			return _o(&"gems", &"market", PlaceSign.Icon.COIN, "Sell gems for the next gate: %d/%d" % [int(s.get("bits", 0)), cost])
+		return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")
 	if int(s.get("penned", 0)) > 0 and (cost > 0 or String(s.get("route", "")) == "steward" or not (s.get("flags", []) as Array).has("tour_done")):
 		return _o(&"place", &"depot", PlaceSign.Icon.HOUSE, "Take her to Sunny Acres")
 	return _o(&"find", &"catch", PlaceSign.Icon.STAR, "Find a pony")

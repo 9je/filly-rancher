@@ -9,6 +9,12 @@ const GameProps := preload("res://world/game_props.gd")
 const CART := preload("res://assets/models/company_cart.glb")
 const LayersScript := preload("res://world/collision_layers.gd")
 
+## From Day 5 (days counted from 0) it comes for whoever has sent nopony.
+const STRANGER_FROM := 4
+## Somepony from another farm. Nopony you know.
+const STRANGER := {"v": 2, "donor": "cheerilee", "race": "earth", "coat": "9fd0c0", "mane": "e08a5a", "mane2": "f0c090",
+	"tail": "e08a5a", "eyes": "5a7fb0", "mark": {"talent": "painting", "motif": 0, "a": "4f8df0", "b": "f2c14e"}, "seed": 23}
+
 var pony: Node3D
 var _drain_left := 0.0
 var _drain_tick := 0.0
@@ -24,6 +30,13 @@ func _process(delta: float) -> void:
 		_drain(pony)
 
 
+static func stranger() -> PonyInstance:
+	var inst := PonyInstance.new()
+	inst.data_id = &"stock_shy"
+	inst.stock = STRANGER.duplicate(true)
+	return inst
+
+
 func build(inst: PonyInstance) -> void:
 	# The cart itself: modelled (tools/blender_props/build_critters.py company_cart; boxes and
 	# flat discs before, playtest 2026-12-20 G11): a plain unpainted grey-brown farm cart,
@@ -33,6 +46,14 @@ func build(inst: PonyInstance) -> void:
 	cart.name = "CartModel"
 	add_child(cart)
 	ToonStyler.style(cart, &"prop", {})
+	# Theirs, like the tag on her: the sun on both long sides.
+	for s in [-1.0, 1.0]:
+		var sun := GameProps.make(&"sun_badge")
+		add_child(sun)
+		sun.position = Vector3(1.0, 1.2, s * 1.09)
+		sun.rotation.y = PI if s < 0.0 else 0.0
+		sun.scale = Vector3.ONE * 0.36
+		GameProps.theirs(sun, "cart")
 	# The letters: a tied bundle on the bed, cream envelopes with the same red seal.
 	for k in 10:
 		var e := _box(Vector3(0.5, 0.04, 0.36), Vector3(-0.8 + randf_range(-0.04, 0.04),
@@ -128,6 +149,12 @@ func face_point() -> Vector3:
 	if pony == null:
 		return global_position + Vector3(0, 1.8, 0)
 	return pony.global_position + Vector3(0, 1.25, 0) - pony.global_basis.z * 0.55
+
+
+## The tag round her neck.
+func tag_point() -> Vector3:
+	var tag := find_child("Tag", true, false) as Node3D
+	return tag.global_position if tag != null else face_point()
 
 
 func _box(size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
