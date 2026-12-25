@@ -134,3 +134,76 @@ func test_there_is_one_of_her() -> void:
 	await wait_physics_frames(2)
 	assert_true(hers.visible, "and home again")
 	assert_false(StageActor.out_there(get_tree(), &"pinkiepie"))
+
+
+func _actor(who: StringName, x: float) -> StageActor:
+	var a := StageActor.new()
+	a.id = who
+	a.position.x = x
+	a.body = Node3D.new()
+	a.add_child(a.body)
+	add_child(a)
+	return a
+
+
+## Two stories who each stand her up, and the one in your pen as well.
+func test_two_stories_and_a_pen_show_one_of_her() -> void:
+	var hers := Penned.new()
+	hers.data_.id = &"trixie"
+	add_child_autofree(hers)
+	var cabinet := _actor(&"trixie", 30)
+	var show := _actor(&"trixie", 2)
+	var lyra := _actor(&"lyra", 3)
+	var mirror := _actor(&"trixie", 4)
+	mirror.twin = true
+	for i in 2:
+		StageActor.one_each(get_tree(), Vector3.ZERO, false)
+	assert_false(hers.visible, "not in her pen too")
+	assert_false(cabinet.body.visible, "nor by her cabinet")
+	assert_true(show.body.visible, "the one you stand by")
+	assert_true(lyra.body.visible)
+	assert_true(mirror.body.visible, "a mirror is a mirror")
+	show.queue_free()
+	await wait_physics_frames(2)
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+	assert_true(cabinet.body.visible, "back by her cabinet")
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+	assert_false(hers.visible)
+	cabinet.queue_free()
+	await wait_physics_frames(2)
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+	assert_true(hers.visible, "and home")
+	lyra.free()
+	mirror.free()
+
+
+## You walk from one of her to the other: whoever you come up to is there.
+func test_whoever_you_come_up_to_is_there() -> void:
+	var one := _actor(&"trixie", 0)
+	var two := _actor(&"trixie", 40)
+	StageActor.one_each(get_tree(), Vector3(5, 0, 0), false)
+	assert_true(one.body.visible and not two.body.visible)
+	StageActor.one_each(get_tree(), Vector3(20.5, 0, 0), false)
+	assert_true(one.body.visible and not two.body.visible, "no flicker half way")
+	StageActor.one_each(get_tree(), Vector3(30, 0, 0), false)
+	assert_true(two.body.visible and not one.body.visible)
+	one.free()
+	two.free()
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+
+
+## The one behind you is the one you see; in a film the story's own is.
+func test_the_one_you_lead_home_is_the_one() -> void:
+	var hers := Penned.new()
+	hers.data_.id = &"trixie"
+	add_child_autofree(hers)
+	hers.state = Pony.State.FOLLOW
+	hers.position.x = 9.0
+	var a := _actor(&"trixie", 1)
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)
+	assert_true(hers.visible)
+	assert_false(a.body.visible)
+	StageActor.one_each(get_tree(), Vector3.ZERO, true)
+	assert_true(a.body.visible, "never a film without her")
+	a.free()
+	StageActor.one_each(get_tree(), Vector3.ZERO, false)

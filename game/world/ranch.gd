@@ -12439,6 +12439,16 @@ func _story_turn(id: StringName) -> void:
 				tale.call("tick", phase, day)
 
 
+var _double_t := 0.0
+func _mind_doubles(delta: float) -> void:
+	_double_t -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _double_t > 0.0 or cam == null:
+		return
+	_double_t = StageActor.LOOK_EVERY
+	StageActor.one_each(get_tree(), cam.global_position, Cinematic.is_playing())
+
+
 func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
@@ -12447,6 +12457,7 @@ func _v1_tick(delta: float) -> void:
 	_gate_lures(delta)
 	_tick_shut_ponies(delta)
 	StageActor.mind_the_set(Cinematic.is_playing(), delta)
+	_mind_doubles(delta)
 	_tumble_intro()
 	_novelty_region()
 	_story_turns()

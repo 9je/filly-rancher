@@ -266,6 +266,26 @@ func _table() -> void:
 	place.call("caves", 4, 2, ["caves_found", "caves_met"], func() -> bool: return bool((ranch.call("crystal_caves") as Object).get("story").call("due")) or _has("caves_met"),
 		func() -> String: return "another lead to be over: %s" % ranch.call("_story_lead_kind") if ranch.call("_story_lead") != null else "a day without the Everfree")
 	place.call("cloudsdale", 4, 1, ["cloud_done", "cloud_met", "cloud_hers"], func() -> bool: return bool((ranch.call("cloudsdale") as Object).call("is_open")), func() -> String: return "Dash's practice")
+	# From Day 12 on (2026-12-24).
+	var bear := func() -> Object: return _tale("ursa_night")
+	_add("the Ursa", func() -> Vector2: return bear.call().get("STAGE"), func() -> bool:
+			return Cal.is_open(story, &"ursa_night") and (phase == 2 and not _has("ursa_boast") or phase == 3 and _has("ursa_boast") and not _has("ursa_done")),
+		func() -> bool: return int(bear.call().get("state")) != 0,
+		func() -> String:
+			if phase == 2:
+				_flag(["ursa_boast"])
+				return "the boast"
+			_flag(["ursa_done", "ursa_seen"])
+			return "asleep", func() -> String: return "" if _has("ursa_done") or not Cal.is_open(story, &"ursa_night") else "an evening, and the night")
+	for l: Array in [["swarm", "swarm_day", ["swarm_met", "swarm_done"]], ["hurricane", "hurricane", ["wind_met", "wind_done"]], ["rainboom", "rainboom_day", ["boom_met", "boom_done", "boom_drunk"]]]:
+		var tale := func() -> Object: return _tale(l[1])
+		_add(l[0], func() -> Vector2: var h: Vector3 = tale.call().call("here"); return Vector2(h.x, h.z), func() -> bool:
+				return Cal.is_open(story, l[1]) and not _has(l[2][1]) and bool(tale.call().call("_open")),
+			func() -> bool: return int(tale.call().get("state")) != 0,
+			func() -> String: _flag(l[2]); return "done",
+			func() -> String: return "" if _has(l[2][1]) or not Cal.is_open(story, l[1]) else "you, by day")
+	_add("gala", func() -> Vector2: return Vector2.INF, func() -> bool: return phase == 2 and Cal.is_open(story, &"canterlot") and not _has("gala_done"), func() -> bool: return true,
+		func() -> String: _flag(["gala_met", "gala_hall", "gala_ball", "gala_done"]); return "home again", func() -> String: return "" if _has("gala_done") or not Cal.is_open(story, &"canterlot") else "dusk")
 	# Ponies you keep.
 	var barn := func() -> Vector2: var b := (ranch.get_node(^"Buildings/Barn") as Node3D).global_position; return Vector2(b.x, b.z)
 	_add("sick barn", barn, func() -> bool: return _owned().has(&"fluttershy") and _has("sick_open") and phase < 2 and int(_v("sick_n")) < 3 and day > int(_v("sick_day", -1)),
@@ -612,6 +632,13 @@ func _run() -> void:
 	_table()
 	for d in days:
 		day = d
+		# The gates, about when a player has the bits.
+		for g: Array in [[2, "orchard"], [4, "lake"], [7, "night_meadow"]]:
+			for fence: Node in ranch.call("get_region_fences"):
+				var r: RegionData = fence.call("region")
+				if d == int(g[0]) and String(r.id) == g[1]:
+					(ranch.get("_game_state") as Object).get("unlocks").append(String(r.permit_id()))
+					fence.call("set_open", true)
 		await _day()
 	print("CALENDAR_DONE")
 	quit()

@@ -169,6 +169,7 @@ func _only_rock() -> void:
 func _make_her(at: Vector3) -> void:
 	_drop_her()
 	her = StageActor.spawn(self, who(), at)
+	her.twin = true
 	if her.acting != null:
 		# Not once.
 		her.acting.blinks = false

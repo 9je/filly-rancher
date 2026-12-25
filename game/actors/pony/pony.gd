@@ -2662,6 +2662,11 @@ func is_following() -> bool:
 	return state == State.FOLLOW
 
 
+## On the way home behind the player, or in her hold (stage_actor.gd one_each).
+func at_your_heels() -> bool:
+	return state == State.FOLLOW or state == State.HELD
+
+
 ## Where to be this tick, and how fast the one she follows is moving (m/s).
 func follow_point(point: Vector3, lead_speed: float) -> void:
 	_follow_point = point
