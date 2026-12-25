@@ -1701,3 +1701,17 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - No model of Big McIntosh: left out, nopony replaces him (docs/MODEL_SOURCES.md).
 - The Depot's sun keeps its plaster for good, and ponies stare at it every other dusk. Never explained.
 - What you go round is solid (`solid()` in char_game.gd): the nurse's cart, the pie stand, the DJ's desk, Braeburn's landmarks. human_games.gd prints "through" for what is not.
+
+## 2026-12-25: the two ends
+- Saving destroys Sunny Acres down to its front; the front, the fallen sun and some tags stay in free play. No barn job comes up after it.
+- Ponies you sent do not come back. They pass once in the rainbow and are named in the credits, which begin with the player's own ponies.
+- The evil end takes the player's own house and the valley. It is not saved: Continue is the morning at the open door, so both ways to end it can be seen. "After you" is a third end: the Mayor goes in and you take her place. No other scene starts during it.
+- "Can I still be good if I sent some?" Yes, until Spike has gone, and he says so at the covered board.
+- Small batches (MultiMesh) in films set `visibility_range_end` themselves, or render_budget.gd hides them.
+
+## 2026-12-25: single slow frames
+- Bodies for a pony's scene are ordered as you walk up (`PonyVisuals.at_hand`, canon_scenes.gd); the nearer of two finds first; a scene waits at most 90 ticks for its body.
+- Pictures the game draws itself go through systems/pictures.gd, on a worker. Room sizes of pony games live in char_games/registry.gd `SIZES`.
+- Cuts ask the engine what is near the lens (placed.gd `drawn_in`); films look for folk with `about()`; a new scenery root that never holds a pony goes in `STILL`.
+- Casino tables paint 20 times a second at rest; the market's shelf opens a row a frame; hooves within 2 mm of the clip are left to it; the casino hall is still built at once, under the black.
+- The lag probe is `day_walk.gd --hitches` (`--short`). Compare runs only at a similar PC load.

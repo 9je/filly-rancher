@@ -39,6 +39,7 @@ import math
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -308,7 +309,9 @@ def main() -> int:
         root = Path(args.root) if args.root else repo / "game"
         files = sorted(p for p in root.rglob("*") if p.suffix.lower() in EXTS
                        and ".godot" not in p.parts and p.is_file())
-    rows = [measure(f) for f in files]
+    # (Four at once, ffmpeg does the work: one by one the 1200 took longer than the test may on a busy PC.)
+    with ThreadPoolExecutor(4) as pool:
+        rows = list(pool.map(measure, files))
     failed = 0
     print(f"{'verdict':7} {'file':48} {'kind':7} {'dur':>6} {'peak':>6} {'TP':>6} "
           f"{'clip':>5} {'flat':>5} {'floor':>7} {'crest':>6} {'LUFS':>6}")

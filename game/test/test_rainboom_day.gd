@@ -96,13 +96,13 @@ func _hold(to: Vector2) -> void:
 
 func test_not_before_its_day_and_not_by_night() -> void:
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 15)
+	s.call("tick", WorldStateScript.Phase.DAY, 17)
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.NIGHT, 16)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 18)
 	assert_eq(s.get("state"), s.CLOSED)
-	s.call("tick", WorldStateScript.Phase.DAY, 16)
+	s.call("tick", WorldStateScript.Phase.DAY, 18)
 	assert_eq(s.get("state"), s.WAIT)
-	s.call("tick", WorldStateScript.Phase.NIGHT, 16)
+	s.call("tick", WorldStateScript.Phase.NIGHT, 18)
 	assert_eq(s.get("state"), s.CLOSED)
 
 
@@ -160,8 +160,8 @@ func test_left_early_it_is_left_right() -> void:
 	var got := []
 	s.set("pay", func(n: int) -> void: got.append(n))
 	_settle(s.call("here"))
-	s.call("tick", WorldStateScript.Phase.DAY, 16)
-	s.call("tick", WorldStateScript.Phase.DAY, 16)
+	s.call("tick", WorldStateScript.Phase.DAY, 18)
+	s.call("tick", WorldStateScript.Phase.DAY, 18)
 	assert_eq(s.call("offer", you.global_position), "take hold of it")
 	assert_true(s.call("use"))
 	await get_tree().process_frame
