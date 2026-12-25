@@ -1733,3 +1733,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - E at a pen with nothing to give says hi. Eight more odd things (world/odd_more.gd); Pinkie's instruments stand out of the street the bear chases you down (test_ursa caught it); the couch is fainted onto, hind legs first.
 - The Mayor's barks and the ending's lines are voiced, Spike's three too. Scootaloo stays silent (no accepted voice), and so does Trixie's "Why does it HOP?".
 - Days 1 to 10 still offer nothing 32 % of the time (probe human_days.gd): the Cutie Mark Crusaders with a new job each day are being made for that.
+
+## 2026-12-25: the Crusaders have a job every day
+- Out from dawn to dusk, from Day 2 until Tumble has gone up; gone at night. Nine jobs (world/crusade_jobs.gd, `ORDER`), none twice before all nine are done, each with one or two places, and the glider one on the beach as well. A job is put where today's story is not, where nothing solid stands, and rather where nopony of the valley has her place.
+- They are nopony's story of the day: no calendar morning, no timer. An attempt ends by itself after about a minute, walking off puts it back, and it can be played again.
+- Pay is small: 15 a day, and 60, 120 and 300 at three, six and all nine.
+- Sunny Acres' box comes once, from Day 10 and after five jobs. Left alone, they take it: a sun on the board, 150 once and 20 a day. Kicked away, you are the fourth of them. Neither is explained.
+- One that was sent is not there: her helmet lies in the wagon. With all three gone the wagon stands there and nopony calls.
+- While a job is played nearby, E belongs to it, before talk and other finds.
+- A Crusader who lives in your pens or walks the valley is put away while the crew stands within 100 m, so there are never two of her.
