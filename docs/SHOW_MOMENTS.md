@@ -25,7 +25,7 @@ Small ones for the games themselves: Dragonshy's snoring smoke, Winter Wrap Up's
 
 ## State
 - 1 Ursa, 2 Swarm, 5 Rainboom, 3 Hurricane: built, filmed and laid beside the pictures on the wiki (2026-12-24); no voices yet. The bears are also in Twilight's star game.
-- Next: 4, then 6. The wiki first, always: the page and the gallery of the episode, before a line is written.
+- 4, the gala comes down: built and filmed (world/gala_crash.gd), no voices. Next: 6. The wiki first, always: the page and the gallery of the episode, before a line is written.
 
 ## 4 "You're going to LOVE ME!": what the show's pictures are (mlp.fandom.com/wiki/The_Best_Night_Ever/Gallery, looked at 2026-12-24)
 The room: pale violet and white checkered floor, red carpet down the middle from tall orange-gold doors with swirls, white fluted columns, stained glass in blue, teal, orange and pink, a black and gold checkered drum in the middle with a slender cream alicorn statue on it (long curved neck, gold eye, one wing up). A round white stage: grand piano, Octavia's cello, sousaphone, gold harp.

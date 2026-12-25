@@ -294,9 +294,11 @@ func _bridge() -> void:
 
 func _front() -> void:
 	put(&"front", &"ga_front", 0.0, 26.9)
+	doors["front"] = []
 	for s: float in [-1.0, 1.0]:
 		var d := put(&"front", &"ga_leaf", s * 1.8, 26.75, 0.0 if s < 0.0 else PI, 1.0)
 		d.scale = Vector3(1.0, 1.18, 1.0)
+		doors["front"].append(d)
 	wall(-24.5, 24.5, 26.0, 28.0)
 	var rails := []
 	for i in 7:

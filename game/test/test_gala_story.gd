@@ -35,6 +35,8 @@ func test_each_evening_back_has_its_own_end() -> void:
 	assert_eq(Story_.evening(1, false, false, false), "dark")
 	assert_eq(Story_.evening(2, false, true, false), "sit")
 	assert_eq(Story_.evening(3, false, true, true), "")
+	assert_eq(Story_.evening(2, false, true, false, false), "crash", "it comes down before you are painted")
+	assert_eq(Story_.evening(2, true, true, false, false), "")
 	assert_eq(Story_.evening(1, true, false, false), "", "not once the color is gone")
 
 
@@ -80,7 +82,7 @@ func test_everything_named_is_there() -> void:
 		assert_false(d.is_empty(), id)
 		assert_true(ResourceLoader.exists(d.scene), id)
 	var re := RegEx.create_from_string("snd(?:\\(|\", )\"([a-z_]+)\"")
-	for f: String in ["gala_story", "gala_cake", "gala_manners", "gala_box", "gala_dark", "gala_sitting"]:
+	for f: String in ["gala_story", "gala_cake", "gala_manners", "gala_box", "gala_dark", "gala_crash", "gala_sitting"]:
 		for m in re.search_all(FileAccess.get_file_as_string("res://world/%s.gd" % f)):
 			if not m.get_string(1).ends_with("_"):
 				assert_true(ResourceLoader.exists("res://assets/audio/scenes/gala/%s.wav" % m.get_string(1)), m.get_string(1))
@@ -220,3 +222,19 @@ func test_her_shadow_is_one_piece_and_her_coat_goes_gray_with_her() -> void:
 			assert_lt(after.s, maxf(before.s, 0.12), "gray")
 			assert_ne(before, after)
 	ToonStyler.shading_enabled = was
+
+
+## Each guest stands in the dark of her own column, there is always floor beside it, and always time.
+func test_the_columns_are_fair() -> void:
+	var C := preload("res://world/gala_crash.gd")
+	var was := 0.0
+	for i in C.FALLS.size():
+		var f: Array = C.FALLS[i]
+		var r := C.strip(f[0], f[1])
+		assert_gte(C.lands(i) - was, 1.4)
+		was = C.lands(i)
+		assert_true(r.position.x >= -11.5 and r.end.x <= 11.5, "it stays in the room")
+		if int(f[2]) >= 0:
+			assert_true(r.has_point(Vector2(float(f[0]) * 5.6, C.COL_Z[f[1]])))
+	for i in C.COL_Z.size() - 1:
+		assert_gt(C.COL_Z[i + 1] - C.COL_Z[i], C.WIDE * 2.0 + 2.0, "room to stand between two rows")
