@@ -244,9 +244,10 @@ func test_the_first_week_moments() -> void:
 		assert_lt(_seconds(take), 1.0 + 2.15 + float(c.TELL) + float(c.FALL), take)
 	var play := (load("res://world/want_play.gd") as Script).get_script_constant_map()
 	for l: Array in play.ZAPPED:
-		for who in ["twilight"]:
+		for who in ["twilight", "trixie"]:
 			var take := "%s/zero_%s" % [who, l[0]]
-			assert_true(_takes.has(take), "%s has a take" % take)
+			# (Trixie, who stands in for her, has no clear take of "hop": that one is only a caption.)
+			assert_true(_takes.has(take) or take == "trixie/zero_hop", "%s has a take" % take)
 			if _takes.has(take):
 				assert_lt(_seconds(take), float(play.NEXT_RING), take)
 
