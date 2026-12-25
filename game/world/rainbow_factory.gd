@@ -288,6 +288,31 @@ static func warm(on: Node3D) -> void:
 			for p: Array in _parts(f.get_basename()):
 				_kept(p[1], p[2])
 	_kept(_unit_box(), 0)
+	# Its own looks, each on one box: the first way in made them all in the frame the light came up (2.4 s on a new PC).
+	var pour := Pour.new()
+	for name: String in ["m_pal", "m_glass", "m_lamp", "m_lamp_red"]:
+		pour.tool(name).append_from(_kept(_swatched(_unit_box(), 0, SW.keys()[0]), 0), 0, Transform3D(Basis.from_scale(Vector3.ONE * 0.2), Vector3(-1.5 + 0.3 * pour.tools.size(), 0.5, -4.0)))
+	pour.stand(on, "FactoryLooks", true)
+	var x := 0.0
+	for f in ResourceLoader.list_directory("res://shaders"):
+		if f.begins_with("factory_") and f.ends_with(".gdshader"):
+			for many: bool in [false, true]:
+				var g: GeometryInstance3D = MultiMeshInstance3D.new() if many else MeshInstance3D.new()
+				var mesh := _swatched(_unit_box(), 0, SW.keys()[0])
+				if many:
+					var mm := MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.mesh = mesh
+					mm.instance_count = 1
+					mm.set_instance_transform(0, Transform3D())
+					(g as MultiMeshInstance3D).multimesh = mm
+				else:
+					(g as MeshInstance3D).mesh = mesh
+				g.material_override = _shade(f.get_basename().trim_prefix("factory_"), {})
+				on.add_child(g)
+				g.scale = Vector3.ONE * 0.2
+				g.position = Vector3(-1.8 + 0.3 * x, 1.2 if many else 0.9, -4.0)
+			x += 1.0
 	var works: Node3D = (load("res://world/rainbow_factory.gd") as GDScript).new()
 	for p: GPUParticles3D in [works.call("_puffs", on, Vector3(0, 0.6, -5), 1.0), works.call("_drops", on, Vector3(0, 0.6, -5))]:
 		p.emitting = true

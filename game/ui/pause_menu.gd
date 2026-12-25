@@ -581,15 +581,31 @@ func settings_menu() -> SettingsMenu:
 func _open_settings() -> void:
 	if settings == null:
 		settings = SettingsScript.new()
-	if _settings_menu == null:
-		_settings_menu = SettingsMenuScene.instantiate()
-		add_child(_settings_menu)
-		_settings_menu.applied.connect(func() -> void: settings_changed.emit())
-		_settings_menu.closed.connect(_settings_menu_closed)
+	_make_settings()
 	_page = Page.MAIN
 	_selected = Row.SETTINGS
 	$Centre.visible = false
 	_settings_menu.open(settings)
+
+
+func _make_settings() -> void:
+	if _settings_menu != null:
+		return
+	# On a sheet of its own: this one is not shown while the game loads, and what is not shown is not laid out.
+	var sheet := CanvasLayer.new()
+	sheet.layer = layer
+	add_child(sheet)
+	_settings_menu = SettingsMenuScene.instantiate()
+	sheet.add_child(_settings_menu)
+	_settings_menu.applied.connect(func() -> void: settings_changed.emit())
+	_settings_menu.closed.connect(_settings_menu_closed)
+
+
+## While the game loads: the settings made, and every page of them laid out once where nobody sees it. (Opening them the
+## first time was one frame of 86 to 90 ms: sixty rows, and every letter drawn for the first time.)
+func prepare_settings() -> void:
+	_make_settings()
+	await _settings_menu.rehearse(settings)
 
 
 func _settings_menu_closed() -> void:

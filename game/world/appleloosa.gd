@@ -10,6 +10,8 @@ extends Node3D
 ## Its own measure: x along the railway, z down the street, the street's top at the station (z -20).
 ## Who is in it, and why: world/apple_story.gd.
 
+const ReaderScript := preload("res://systems/reader.gd")
+const SolidBook := preload("res://systems/solid_book.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
@@ -224,6 +226,7 @@ func _sum_ground() -> void:
 
 func _build_ground() -> void:
 	if _sums_task >= 0:
+		ReaderScript.done(_sums_task)
 		WorkerThreadPool.wait_for_task_completion(_sums_task)
 		_sums_task = -1
 	var arr := []
@@ -291,28 +294,6 @@ static func flat_desert(c: Color, y: float) -> MeshInstance3D:
 
 # --- standing things up ------------------------------------------------------------------------
 
-static var _hulls := {}
-
-
-## The furthest points of `mesh` 56 ways, worked out once (the engine's own simplified hull took 0.4 s a prop).
-static func _hull_of(mesh: Mesh) -> PackedVector3Array:
-	if not _hulls.has(mesh):
-		var all: PackedVector3Array = mesh.create_convex_shape(true, false).points
-		var out := PackedVector3Array()
-		for ring in 7:
-			var up := (ring - 3) / 3.0 * 0.95
-			for a in 8:
-				var d := Vector3(cos((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up), up, sin((a + ring * 0.5) * TAU / 8.0) * sqrt(1.0 - up * up))
-				var best := all[0]
-				for v in all:
-					if v.dot(d) > best.dot(d):
-						best = v
-				if not out.has(best):
-					out.append(best)
-		_hulls[mesh] = out
-	return _hulls[mesh]
-
-
 ## A model's Hit part is what you bump into; it is never drawn.
 static func solid(n: Node3D, layer: int) -> void:
 	var hit := n.find_child("Hit", true, false) as MeshInstance3D
@@ -321,22 +302,14 @@ static func solid(n: Node3D, layer: int) -> void:
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	if hit != null:
-		var sh := hit.mesh.create_trimesh_shape()
-		sh.backface_collision = true
-		cs.shape = sh
+		cs.shape = SolidBook.trimesh(hit.mesh)
 		body.set_meta(&"step_surface", &"hoof_wood")
 		hit.get_parent().add_child(body)
 		body.transform = hit.transform
 		hit.visible = false
 	else:
 		# Its own hull, not the box round it: a rock's box stopped her a metre short of the rock.
-		var pts := PackedVector3Array()
-		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			for p in _hull_of(mi.mesh):
-				pts.append(mi.transform * p)
-		var hull := ConvexPolygonShape3D.new()
-		hull.points = pts
-		cs.shape = hull
+		cs.shape = SolidBook.hull(n)
 		n.add_child(body)
 	body.add_child(cs)
 
@@ -436,6 +409,7 @@ func _begin() -> void:
 	_root.global_position = O
 	_root.visible = false
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
+	ReaderScript.task(_sums_task)
 	_steps = [_build_ground, _solid_ground, _build_rails]
 	for row: Array in HOUSES:
 		_steps.append(_house.bind(row))
@@ -448,8 +422,9 @@ func _begin() -> void:
 func _step() -> void:
 	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(from)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(from, next)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true

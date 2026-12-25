@@ -15,6 +15,7 @@ const GamePropsScript := preload("res://world/game_props.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const TimberWolfScript := preload("res://world/timber_wolf.gd")
 const GuideTrailScript := preload("res://world/guide_trail.gd")
+const StdLooks := preload("res://systems/std_looks.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
 ## with the last material that uses it, so freeing the warm-up's copies threw the compiles away
@@ -106,6 +107,10 @@ func _build() -> void:
 	var meshes: Array[Mesh] = [BoxMesh.new(), SphereMesh.new(), CylinderMesh.new()]
 	var i := 0
 	var mats := _variants() + _odd_ones()
+	var had := mats.map(StdLooks.of)
+	for m in StdLooks.all():
+		if not had.has(StdLooks.of(m)):
+			mats.append(m)
 	_keep.append_array(mats)
 	for mat in mats:
 		for mesh in meshes:
@@ -133,7 +138,8 @@ func _build() -> void:
 	holder.add_child(dome)
 	i += 1
 	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame"]:
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
+			"cave_niche", "cloud", "frosted_glass", "gild", "halo", "hill_gray", "rainbow", "rainbow_run", "region_veil", "spike_eye", "stonework", "twister", "underlay", "outline"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
 		var cm := ShaderMaterial.new()
@@ -297,6 +303,9 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
+	(load("res://world/tide_beach.gd") as GDScript).call("warm", stall)
+	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
+	(load("res://systems/horn_glow.gd") as GDScript).call("warm", stall, ranch.get("player"))
 	if ranch.has_method("our_town") and ranch.call("our_town") != null:
 		(ranch.call("our_town") as Node3D).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
@@ -310,6 +319,19 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
 		await RenderingServer.frame_post_draw
+	# (What was made goes with the last thing that uses its shader: the sea's was made here, let go with the stall, and
+	# made again in the mouth of the tunnel.)
+	for g: GeometryInstance3D in stall.find_children("*", "GeometryInstance3D", true, false):
+		var mats: Array = [g.material_override]
+		if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+			for i in (g as MeshInstance3D).mesh.get_surface_count():
+				mats.append((g as MeshInstance3D).get_active_material(i))
+		for m: Material in mats:
+			while m != null:
+				var what: Resource = (m as ShaderMaterial).shader if m is ShaderMaterial else m
+				if what != null and not _keep.has(what) and not (m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null):
+					_keep.append(what)
+				m = m.next_pass
 	stall.queue_free()
 	lamp.queue_free()
 	# Up close too: small parts are only drawn within a few metres (render_budget.gd), so the

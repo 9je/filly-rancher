@@ -137,6 +137,27 @@ func open(with: Settings) -> void:
 	MenuStyleScript.tick_open()
 
 
+## Every page laid out and drawn once, too faint to be seen (ui/pause_menu.gd prepare_settings).
+func rehearse(with: Settings) -> void:
+	if _open or with == null:
+		return
+	draft = with.duplicate_settings()
+	modulate.a = 0.012
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = true
+	_refresh_all()
+	for i in TAB_NAMES.size():
+		if _open:
+			break
+		_show_tab(i, false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	if not _open:
+		visible = false
+	modulate.a = 1.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
 func is_open() -> bool:
 	return _open
 

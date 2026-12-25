@@ -1372,6 +1372,8 @@ func _ready() -> void:
 	c = BootClock.lap("end player look", c)
 	_quiet_tiny_shadows(self)
 	c = BootClock.lap("end tiny shadows", c)
+	(preload("res://systems/placed.gd")).watch(get_tree())
+	(preload("res://systems/solid_book.gd")).open()
 	_maybe_open_creation()
 	c = BootClock.lap("end creation", c)
 	_apply_debug_start()
@@ -1381,6 +1383,8 @@ func _ready() -> void:
 	_setup_pony_nav()
 	c = BootClock.lap("end pony nav", c)
 	if _interactive and player != null:
+		if pause_menu != null and pause_menu.has_method("prepare_settings") and DisplayServer.get_name() != "headless":
+			await pause_menu.call("prepare_settings")
 		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
 			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
 			func(u: float) -> void: LoadingScreenScript.report(0.99 + 0.01 * u, "Painting the valley"))
@@ -8326,6 +8330,7 @@ func _physics_process(delta: float) -> void:
 	# Newcomers walk on one at a time while somebody plays (Spawner.stagger_arrivals).
 	spawner.stagger_arrivals = true
 	spawner.tick_stock(delta)
+	_tick_hall()
 	_tick_region_reveal()
 	_tick_veils(delta)
 	_pen_followers_at_gates(delta)
@@ -8960,6 +8965,7 @@ func _stand_palace_facade() -> void:
 # stations are not offered while it says no, and enforce_palace_ban() walks her out if it
 # starts saying no while she is inside.
 
+const PiecePace := preload("res://world/piece_pace.gd")
 const PalaceInteriorScript := preload("res://world/palace_interior.gd")
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
 ## How far under the Palace's own origin the hall's floor is. Deep enough that the hall's roof
@@ -9058,15 +9064,46 @@ func _on_palace_threshold(body: Node3D) -> void:
 ## about seventy models and a dozen dressed ponies, and a player who never goes in should not
 ## pay for them at boot. Public so test_scale and the capture script can ask for it.
 func ensure_palace_interior() -> PalaceInterior:
-	if palace_interior != null:
-		return palace_interior
+	if palace_interior == null:
+		_begin_hall()
+		_hall_coming.build()
+		_open_hall()
+	return palace_interior
+
+
+## Put up ahead, a piece at a time (palace_interior.gd step()), while she comes up the Strip to it.
+var _hall_coming: PalaceInterior = null
+const HALL_AHEAD := 45.0
+
+
+func _begin_hall() -> void:
+	if _hall_coming != null:
+		return
 	var palace := get_node_or_null(^"Buildings/Palace") as Node3D
 	var at: Vector3 = palace.global_position if palace != null else Vector3.ZERO
-	palace_interior = PalaceInteriorScript.new()
-	palace_interior.name = "PalaceInterior"
-	add_child(palace_interior)
-	palace_interior.global_position = Vector3(at.x, at.y - PALACE_INTERIOR_DEPTH, at.z)
-	palace_interior.build(spawner.pony_dir if spawner != null else "res://data/ponies")
+	_hall_coming = PalaceInteriorScript.new()
+	_hall_coming.name = "PalaceInterior"
+	add_child(_hall_coming)
+	_hall_coming.global_position = Vector3(at.x, at.y - PALACE_INTERIOR_DEPTH, at.z)
+	_hall_coming.visible = false
+	_hall_coming.set_active(false)
+	_hall_coming.begin(spawner.pony_dir if spawner != null else "res://data/ponies")
+
+
+func _tick_hall() -> void:
+	if palace_interior != null or player == null or Cinematic.is_playing():
+		return
+	if _hall_coming == null:
+		var palace := get_node_or_null(^"Buildings/Palace") as Node3D
+		if palace != null and palace.global_position.distance_squared_to(player.global_position) < HALL_AHEAD * HALL_AHEAD and casino_can_enter():
+			_begin_hall()
+	elif PiecePace.may() and _hall_coming.step():
+		_open_hall()
+
+
+func _open_hall() -> void:
+	palace_interior = _hall_coming
+	_hall_coming = null
 	palace_interior.set_jackpot(jackpot_pot())
 	# The blackjack dealer's face is the hall's own dealer (P8 item 65).
 	if blackjack_menu != null:
@@ -9091,7 +9128,6 @@ func ensure_palace_interior() -> PalaceInterior:
 	palace_interior.exit_walked_into.connect(func() -> void:
 		if _in_palace and not _palace_moving and _no_other_menu_open():
 			exit_palace())
-	return palace_interior
 
 
 ## IN. `instant` skips the fade (gates, tests, the capture script); a run with nobody
@@ -9133,6 +9169,13 @@ func enforce_palace_ban() -> bool:
 func _palace_walk(inside: bool) -> void:
 	_palace_moving = true
 	await _palace_fade_to(1.0, PALACE_FADE_OUT)
+	while inside and palace_interior == null:
+		# (Straight to the door from nowhere: what is not up yet goes up behind the black, and the game goes on.)
+		_begin_hall()
+		if PiecePace.may() and _hall_coming.step():
+			_open_hall()
+			break
+		await get_tree().process_frame
 	if inside:
 		_move_into_palace()
 	else:

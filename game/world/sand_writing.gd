@@ -3,6 +3,7 @@ extends MeshInstance3D
 ## 2026-12-24, "Moondancer's name in sand is glitched": it was one flat card, and the bumps came up through it).
 
 const MenuStyleScript := preload("res://ui/menu_style.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const LIFT := 0.035
 const COLOR := Color(0.36, 0.20, 0.13, 0.9)
 
@@ -17,16 +18,9 @@ var _mat: StandardMaterial3D
 
 
 ## `text` with letters `h` metres high, its middle at `at` (x, z), read by somepony who looks out to sea.
-## `ground`: func(x, z) -> height; this node stands at the parent's origin.
+## `ground`: func(x, z) -> height; this node stands at the parent's origin. It touches nothing but numbers: the sums are
+## done on a worker (four names in one frame were 295 ms, 2026-12-25), and the writing is there a few frames later.
 func write(text: String, h: float, at: Vector2, ground: Callable) -> void:
-	var v := letters(text)
-	for i in v.size():
-		v[i] *= h / 60.0
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(0, v.size(), 3):
-		_lay(st, v[i], v[i + 1], v[i + 2], at, ground, 0)
-	mesh = st.commit()
 	_mat = StandardMaterial3D.new()
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -34,29 +28,110 @@ func write(text: String, h: float, at: Vector2, ground: Callable) -> void:
 	_mat.albedo_color = modulate
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (The font is asked here: it is not for two threads at once.)
+	var lines := {}
+	for i in text.length():
+		var c := text.unicode_at(i)
+		if not _cut.has(c) and not lines.has(c):
+			lines[c] = _outline(MenuStyleScript.title_font(), c)
+	_sum = _spread.bind(lines, _cut.duplicate(), _places(text), h / 60.0, at, ground, _out)
+	if ReaderScript.room() == 0 or DisplayServer.get_name() == "headless":
+		_sum.call()
+		_show()
+	else:
+		_process(0.0)
+
+
+## For the loading screen: a name's own make (corners and nothing else).
+static func warm(on: Node3D) -> void:
+	var w: MeshInstance3D = (load("res://world/sand_writing.gd") as GDScript).new()
+	on.add_child(w)
+	w.call("write", "o", 0.5, Vector2(0, -3.0), func(_x: float, _z: float) -> float: return 0.8)
+	w.call("finish")
+
+
+var _sum := Callable()
+var _task := -1
+var _out := {}
+
+
+func _process(_delta: float) -> void:
+	if _task < 0 and _sum.is_valid() and ReaderScript.has_room():
+		_task = WorkerThreadPool.add_task(_sum, false, "Sand writing")
+		ReaderScript.task(_task)
+	elif _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		finish()
+
+
+func _show() -> void:
+	_sum = Callable()
+	set_process(false)
+	_cut.merge(_out.cut)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _out.tris
+	if not (_out.tris as PackedVector3Array).is_empty():
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh = m
+	_out = {}
+
+
+## Written, whatever still has to be done for it.
+func finish() -> void:
+	if _task >= 0:
+		ReaderScript.done(_task)
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_show()
+	elif _sum.is_valid():
+		_sum.call()
+		_show()
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_PREDELETE or what == NOTIFICATION_EXIT_TREE) and _task >= 0:
+		finish()
+
+
+## ANY THREAD. Every letter cut into triangles and laid on the ground.
+static func _spread(lines: Dictionary, cut: Dictionary, places: Array, k: float, at: Vector2, ground: Callable, out: Dictionary) -> void:
+	var new := {}
+	for c: int in lines:
+		new[c] = _cut_up(lines[c])
+	var tris := PackedVector3Array()
+	for p: Array in places:
+		var t: PackedVector2Array = new[p[0]] if new.has(p[0]) else cut[p[0]]
+		for i in range(0, t.size(), 3):
+			var q: Array[Vector3] = []
+			for j in 3:
+				q.append(Vector3(t[i + j].x + p[1], t[i + j].y - SIZE * 0.35, 0.0) * k)
+			_lay(tris, q[0], q[1], q[2], at, ground, 0)
+	out["cut"] = new
+	out["tris"] = tris
 
 
 ## A long triangle bridges a dip: halved till no side is over 0.2 m.
-func _lay(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, at: Vector2, ground: Callable, deep: int) -> void:
+static func _lay(out: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, at: Vector2, ground: Callable, deep: int) -> void:
 	var ab := a.distance_to(b)
 	var bc := b.distance_to(c)
 	var ca := c.distance_to(a)
 	var most := maxf(ab, maxf(bc, ca))
 	if most > 0.2 and deep < 8:
 		if ab == most:
-			_lay(st, a, (a + b) * 0.5, c, at, ground, deep + 1)
-			_lay(st, (a + b) * 0.5, b, c, at, ground, deep + 1)
+			_lay(out, a, (a + b) * 0.5, c, at, ground, deep + 1)
+			_lay(out, (a + b) * 0.5, b, c, at, ground, deep + 1)
 		elif bc == most:
-			_lay(st, a, b, (b + c) * 0.5, at, ground, deep + 1)
-			_lay(st, a, (b + c) * 0.5, c, at, ground, deep + 1)
+			_lay(out, a, b, (b + c) * 0.5, at, ground, deep + 1)
+			_lay(out, a, (b + c) * 0.5, c, at, ground, deep + 1)
 		else:
-			_lay(st, a, b, (c + a) * 0.5, at, ground, deep + 1)
-			_lay(st, (c + a) * 0.5, b, c, at, ground, deep + 1)
+			_lay(out, a, b, (c + a) * 0.5, at, ground, deep + 1)
+			_lay(out, (c + a) * 0.5, b, c, at, ground, deep + 1)
 		return
 	for p: Vector3 in [a, b, c]:
 		var x := at.x - p.x
 		var z := at.y + p.y
-		st.add_vertex(Vector3(x, float(ground.call(x, z)) + LIFT, z))
+		out.append(Vector3(x, float(ground.call(x, z)) + LIFT, z))
 
 
 const SIZE := 96
@@ -64,26 +139,33 @@ const SIZE := 96
 static var _cut := {}
 
 
-## The letters of `text` as triangles, its middle at 0. Not a TextMesh: that leaves out every letter whose outline
-## crosses itself, and in this font "a", "d", "n" and "q" do ("Moondancer" lay there as "Moo   cer").
-static func letters(text: String) -> PackedVector3Array:
+## The letters of `text`, each with how far along it stands, its middle at 0. (Cut into triangles here, and not a TextMesh:
+## that leaves out every letter whose outline crosses itself, and in this font "a", "d", "n" and "q" do ("Moondancer" lay
+## there as "Moo   cer").)
+static func _places(text: String) -> Array:
 	var font := MenuStyleScript.title_font()
-	var out := PackedVector3Array()
+	var out := []
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 	for i in text.length():
-		var x := font.get_string_size(text.left(i), HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x - wide * 0.5
-		for p in _letter(font, text.unicode_at(i)):
-			out.append(Vector3(p.x + x, p.y - SIZE * 0.35, 0.0))
+		out.append([text.unicode_at(i), font.get_string_size(text.left(i), HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x - wide * 0.5])
 	return out
 
 
 static func _letter(font: Font, c: int) -> PackedVector2Array:
-	if _cut.has(c):
-		return _cut[c]
-	var tris := PackedVector2Array()
+	if not _cut.has(c):
+		_cut[c] = _cut_up(_outline(font, c))
+	return _cut[c]
+
+
+static func _outline(font: Font, c: int) -> Dictionary:
 	var ts := TextServerManager.get_primary_interface()
 	var rid: RID = font.get_rids()[0]
-	var g := ts.font_get_glyph_contours(rid, SIZE, ts.font_get_glyph_index(rid, SIZE, c, 0))
+	return ts.font_get_glyph_contours(rid, SIZE, ts.font_get_glyph_index(rid, SIZE, c, 0))
+
+
+## ANY THREAD.
+static func _cut_up(g: Dictionary) -> PackedVector2Array:
+	var tris := PackedVector2Array()
 	var solid: Array[PackedVector2Array] = []
 	var holes: Array[PackedVector2Array] = []
 	var lines: Array[PackedVector2Array] = []
@@ -129,7 +211,6 @@ static func _letter(font: Font, c: int) -> PackedVector2Array:
 		for b in all:
 			for n in Geometry2D.triangulate_polygon(b):
 				tris.append(b[n])
-	_cut[c] = tris
 	return tris
 
 

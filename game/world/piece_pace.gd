@@ -13,7 +13,9 @@ static func may() -> bool:
 
 
 ## A piece begun at `t0` (Time.get_ticks_usec()) is up.
-static func took(t0: int) -> void:
+static func took(t0: int, what := Callable()) -> void:
+	if BootClock.on and what.is_valid():
+		BootClock.lap("piece %s%s" % [what.get_method(), str(what.get_bound_arguments()).left(30)], t0)
 	if _frame != Engine.get_process_frames():
 		_frame = Engine.get_process_frames()
 		_spent = 0.0

@@ -13,6 +13,8 @@ extends Node3D
 ##
 ## IT WRITES ITS OWN SKY: after the rig has set the valley's (sky_rig.gd), every frame she is here.
 
+const ReaderScript := preload("res://systems/reader.gd")
+const SolidBook := preload("res://systems/solid_book.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Apples := preload("res://world/appleloosa.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -86,6 +88,8 @@ func setup(ranch_: Node3D, player_: CharacterBody3D, rnl_: Object) -> void:
 	_materials()
 	_stand_tunnel(self, MOUTH)
 	_valley_end()
+	# (Here, while the game loads: the ground's corners have to be read back from the card, 104 ms at the first step near.)
+	_ground_out_of_the_way()
 	tide = TideScript.new()
 	add_child(tide)
 	tide.call("setup", self, player)
@@ -228,7 +232,6 @@ func _toon(c: Color) -> Material:
 # --- the river's way under the hill -------------------------------------------------------------
 
 ## One shape for all of a kind.
-var _shapes := {}
 func _solid(n: Node3D, layer: int, skip: Array = []) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		if String(mi.name) == "Out" or String(mi.name) in skip:
@@ -237,11 +240,7 @@ func _solid(n: Node3D, layer: int, skip: Array = []) -> void:
 		body.collision_layer = layer
 		body.collision_mask = 0
 		var cs := CollisionShape3D.new()
-		if not _shapes.has(mi.mesh):
-			var sh := mi.mesh.create_trimesh_shape()
-			sh.backface_collision = true
-			_shapes[mi.mesh] = sh
-		cs.shape = _shapes[mi.mesh]
+		cs.shape = SolidBook.trimesh(mi.mesh)
 		body.add_child(cs)
 		mi.add_child(body)
 
@@ -271,6 +270,14 @@ func _ground_out_of_the_way() -> void:
 					mesh.surface_update_vertex_region(s, i * (8 if packed else 12) + (2 if packed else 4), low)
 
 
+static func _dark_behind() -> Material:
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.25, 0.24, 0.36)
+	dark.cull_mode = BaseMaterial3D.CULL_FRONT
+	return dark
+
+
 ## One copy: its first mouth's foot at `foot` (world), running east.
 func _stand_tunnel(on: Node3D, foot: Vector3) -> void:
 	var t := GameProps.make(&"bch_tunnel")
@@ -283,13 +290,9 @@ func _stand_tunnel(on: Node3D, foot: Vector3) -> void:
 	_outs.append(out)
 	# What stands by the lens is screen-doored away (dither.gdshaderinc): behind the stones it is dark,
 	# never the sky. Only its inside is drawn.
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = Color(0.25, 0.24, 0.36)
-	dark.cull_mode = BaseMaterial3D.CULL_FRONT
 	var behind := MeshInstance3D.new()
 	behind.mesh = out.mesh
-	behind.material_override = dark
+	behind.material_override = _dark_behind()
 	behind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.get_parent().add_child(behind)
 	behind.transform = out.transform
@@ -609,6 +612,53 @@ func _sky() -> void:
 	add_child(_dome)
 
 
+## For the loading screen (systems/shader_warmup.gd): one of each surface that only the beach has, in the make it has
+## there. The first sight of them was a second of standing still in the mouth of the tunnel.
+static func warm(on: Node3D) -> void:
+	var b: Node3D = (load("res://world/tide_beach.gd") as GDScript).new()
+	b.call("_materials")
+	b.call("_sky")
+	var dome: MeshInstance3D = b.get("_dome")
+	b.remove_child(dome)
+	on.add_child(dome)
+	dome.visible = true
+	var color_mat := ShaderMaterial.new()
+	color_mat.shader = load("res://shaders/beach_color.gdshader")
+	var plug := StandardMaterial3D.new()
+	plug.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plug.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	plug.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plug.albedo_color = Color(0.1, 0.1, 0.1, 0.5)
+	# [material, what a corner of it has besides its place: n a way it faces, u a place on the picture, i corners used twice]
+	var all: Array = [[b.get("sand_mat"), "ni"], [b.get("sand_mat"), "n"], [b.get("sea_mat"), "i"], [b.get("river_mat"), "n"], [color_mat, "nu"], [plug, ""], [_dark_behind(), "stone"]]
+	for k in all.size():
+		var mi := MeshInstance3D.new()
+		if all[k][1] == "stone":
+			var t := GameProps.make(&"bch_tunnel")
+			mi.mesh = (t.find_child("Out", true, false) as MeshInstance3D).mesh
+			mi.scale = Vector3.ONE * 0.02
+			t.free()
+		else:
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(0.4, 0, 0), Vector3(0, 0.4, 0.1)])
+			if (all[k][1] as String).contains("n"):
+				arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+			if (all[k][1] as String).contains("u"):
+				arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN])
+			if (all[k][1] as String).contains("i"):
+				arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 1])
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			mi.mesh = mesh
+		mi.material_override = all[k][0]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 16.0
+		on.add_child(mi)
+		mi.position = Vector3(-1.5 + 0.5 * k, 0.8, -3.2)
+	b.free()
+
+
 # --- building it --------------------------------------------------------------------------------
 
 var _steps: Array[Callable] = []
@@ -631,17 +681,22 @@ func _begin() -> void:
 	root.global_rotation = Vector3(0, PI * 0.5, 0)
 	_rng.seed = 7
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
-	_steps = [_ground_out_of_the_way, _sky, _build_ground, _build_solid.bind(0), _build_solid.bind(1), _build_solid.bind(2), _build_solid.bind(3), _build_solid.bind(4), _build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees, _bluff_end,
+	ReaderScript.task(_sums_task)
+	_steps = [_sky, _build_ground]
+	for i in SOLIDS:
+		_steps.append(_build_solid.bind(i))
+	_steps.append_array([_build_sea, _build_stream, _stand_tunnel.bind(self, MOUTH + AWAY), _this_end, _bluff_trees, _bluff_end,
 		_many_of.bind(&"bch_grass", 130, 0), _many_of.bind(&"bch_shell", 50, 1), _many_of.bind(&"bch_frond", 40, 2), _rocks, _stacks, _umbrellas,
-		_wreck, _whale, _pipe, _color]
+		_wreck, _whale, _pipe, _the_stacks_by_it, _color])
 	_steps.append_array(tide.call("pieces"))
 	_steps.append_array(story.call("pieces"))
 
 
 func _step() -> void:
 	var t0 := Time.get_ticks_usec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(t0)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(t0, next)
 	step_ms.append(roundi((Time.get_ticks_usec() - t0) / 1000.0))
 	if _steps.is_empty():
 		_built = true
@@ -706,11 +761,12 @@ func _sum_ground() -> void:
 					idx.append(v)
 					faces.append(vs[v])
 	var img := Image.create_from_data(nx, nz, false, Image.FORMAT_RF, hs.to_byte_array())
-	_sums = [vs, ns, idx, faces, img]
+	_sums = [vs, ns, idx, faces, img, _sum_sea(), _sum_color()]
 
 
 func _build_ground() -> void:
 	if _sums_task >= 0:
+		ReaderScript.done(_sums_task)
 		WorkerThreadPool.wait_for_task_completion(_sums_task)
 		_sums_task = -1
 	else:
@@ -733,6 +789,10 @@ func _build_ground() -> void:
 	root.add_child(mi)
 
 
+## The ground in so many bodies: the engine sorts a body's triangles in the frame it joins.
+const SOLIDS := 10
+
+
 func _build_solid(part: int) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = LayersScript.TERRAIN
@@ -741,17 +801,15 @@ func _build_solid(part: int) -> void:
 	var sh := ConcavePolygonShape3D.new()
 	sh.backface_collision = true
 	var all: PackedVector3Array = _sums[3]
-	var n := ceili(all.size() / 15.0) * 3
+	var n := ceili(all.size() / 3.0 / SOLIDS) * 3
 	sh.set_faces(all.slice(part * n, mini((part + 1) * n, all.size())))
 	cs.shape = sh
 	body.add_child(cs)
 	root.add_child(body)
-	if part == 4:
-		_sums = []
 
 
 ## One sheet: fine where it moves over the sand, and out to the edge of the world in a few long strips.
-func _build_sea() -> void:
+func _sum_sea() -> Array:
 	var xs := PackedFloat32Array([-1400.0, -500.0, -200.0])
 	var x := -100.0
 	while x <= 100.0:
@@ -778,6 +836,11 @@ func _build_sea() -> void:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vs
 	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
+
+
+func _build_sea() -> void:
+	var arr: Array = _sums[5]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mesh.surface_set_material(0, sea_mat)
@@ -1034,6 +1097,9 @@ func _whale() -> void:
 func _pipe() -> void:
 	pipe = put(&"bch_pipe", PIPE.x, PIPE.y, 0.0, 1.0, true, 0.0)
 	pipe.position.y = -5.75
+
+
+func _the_stacks_by_it() -> void:
 	put(&"bch_stack", PIPE.x - 11.5, PIPE.y + 4.0, 0.4, 1.25, true, -1.0)
 	put(&"bch_stack", PIPE.x + 12.0, PIPE.y + 5.0, 2.2, 1.05, true, -1.0)
 	put(&"bch_rock_b", PIPE.x - 7.0, PIPE.y - 2.0, 0.3, 1.5, true, -0.3)
@@ -1046,7 +1112,7 @@ const ROPE: Array[Vector3] = [Vector3(6, 2.7, 254.6), Vector3(6, 2.2, 252.4), Ve
 var color: MeshInstance3D
 
 
-func _color() -> void:
+func _sum_color() -> Array:
 	var c := Curve3D.new()
 	for i in ROPE.size():
 		var p := ROPE[i]
@@ -1078,8 +1144,15 @@ func _color() -> void:
 					st.set_normal(Vector3.UP)
 					st.add_vertex(v[0])
 		last = row
+	return st.commit_to_arrays()
+
+
+func _color() -> void:
 	color = MeshInstance3D.new()
-	color.mesh = st.commit()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sums[6])
+	color.mesh = mesh
+	_sums = []
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/beach_color.gdshader")
 	color.material_override = m

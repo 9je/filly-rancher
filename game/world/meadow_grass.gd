@@ -151,18 +151,30 @@ func _came(n: Node) -> void:
 
 ## The cells under a low thing: those whose ground, a hand up, is inside its box, whichever way it is turned.
 func cells_under(m: MeshInstance3D) -> PackedInt32Array:
-	var out := PackedInt32Array()
+	var out: Array[PackedInt32Array] = [PackedInt32Array()]
+	_rows_under(m, 0, INF, out)
+	return out[0]
+
+
+## From its row `row` on, for about `ms`; the row to go on from, or -1 when that is all. (A rug of 24 metres is nine
+## thousand cells: a frame of its own.)
+func _rows_under(m: MeshInstance3D, row: int, ms: float, into: Array[PackedInt32Array]) -> int:
+	var till := Time.get_ticks_usec() + ms * 1000.0
+	var out := into[0]
 	var box := m.get_aabb()
 	var all := m.global_transform * box
 	if all.size.y > 1.0 or all.size.x * all.size.z < 0.2 or maxf(all.size.x, all.size.z) > 24.0:
-		return out
+		return -1
 	var b: Rect2 = RnlLayout.BOUNDS
 	var from := Vector2i(((Vector2(all.position.x, all.position.z) - b.position) / CELL).floor())
 	var to := Vector2i(((Vector2(all.end.x, all.end.z) - b.position) / CELL).ceil())
 	if from.x < 0 or from.y < 0 or to.x > _wide or to.y > _deep or absf(m.global_basis.determinant()) < 1e-9:
-		return out
+		return -1
 	var back := m.global_transform.affine_inverse()
-	for y in range(from.y, to.y):
+	for y in range(from.y + row, to.y):
+		if Time.get_ticks_usec() > till and y > from.y + row:
+			into[0] = out
+			return y - from.y
 		for x in range(from.x, to.x):
 			var k := y * _wide + x
 			if _grows[k * 4 + 3] < 128:
@@ -172,12 +184,19 @@ func cells_under(m: MeshInstance3D) -> PackedInt32Array:
 				if box.has_point(back * (at + Vector3.UP * up)):
 					out.append(k)
 					break
-	return out
+	into[0] = out
+	return -1
+
+
+## The one being gone through: [id, its row, what was found].
+var _at_it: Array = []
+const LOOK_MS := 1.0
 
 
 func _look_under() -> void:
+	var till := Time.get_ticks_usec() + LOOK_MS * 1000.0
 	for i in mini(40, _ids.size()):
-		if _ids.is_empty():
+		if _ids.is_empty() or i > 0 and Time.get_ticks_usec() > till:
 			return
 		_turn = (_turn + 1) % _ids.size()
 		var id := _ids[_turn]
@@ -195,9 +214,20 @@ func _look_under() -> void:
 		if m.global_transform != was[0]:
 			# Seen somewhere new: it presses the grass down once it lies still.
 			_lift(id)
+			_at_it = []
 			_low[id] = [m.global_transform, PackedInt32Array(), false]
 		elif not was[2]:
-			var cells := cells_under(m)
+			var found: Array[PackedInt32Array] = [PackedInt32Array()]
+			var row := 0
+			if not _at_it.is_empty() and _at_it[0] == id:
+				row = _at_it[1]
+				found = _at_it[2]
+			row = _rows_under(m, row, LOOK_MS, found)
+			_at_it = [id, row, found] if row >= 0 else []
+			if row >= 0:
+				_turn -= 1
+				return
+			var cells := found[0]
 			for k in cells:
 				_under[k] = mini(_under[k] + 1, 255)
 			_low[id] = [was[0], cells, true]

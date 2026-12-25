@@ -63,6 +63,13 @@ func _ready() -> void:
 ## Safe to call again: the previous body is replaced. Freed outright rather than
 ## queue_free()'d, for race_runner.gd's reason: a queued node is still among get_children()
 ## until the end of the frame, and "she has one body" would be false for that frame.
+## The model she wears with that look.
+static func model_of(look: Dictionary) -> String:
+	var pony_look: PonyLook = PonyLook.from_stock(look) if not look.is_empty() else null
+	return DonorTable.model_path(pony_look.donor) if pony_look != null \
+		and pony_look.donor != &"" else StockPaletteScript.mane_style_path(int(look.get("mane_style", 0)))
+
+
 func dress(data: PonyData, look: Dictionary, facing: Vector3) -> bool:
 	if _model != null and is_instance_valid(_model):
 		remove_child(_model)
@@ -76,8 +83,7 @@ func dress(data: PonyData, look: Dictionary, facing: Vector3) -> bool:
 	# same pony every time.
 	var pony_look: PonyLook = PonyLook.from_stock(look) if not look.is_empty() else null
 	_look = pony_look
-	var model_path := DonorTable.model_path(pony_look.donor) if pony_look != null \
-		and pony_look.donor != &"" else StockPaletteScript.mane_style_path(int(look.get("mane_style", 0)))
+	var model_path := model_of(look)
 	var built: Node3D = PonyVisualsScript.build(data, model_path)
 	if built == null:
 		return false

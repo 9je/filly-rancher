@@ -24,38 +24,56 @@ static func drawn_in(root: Node, box: AABB) -> Array:
 	return out
 
 
-## The ranch's own that never has a pony, a sun or a screen in it: two thirds of all the nodes there are.
+## The ranch's own that never has a pony, a sun or a screen in it.
 const STILL: Array[StringName] = [&"Rnl", &"ValleyFrame", &"Strip", &"Terrain", &"NightLights"]
 
 
-## Every `type` below `root` (the tree's root, or the ranch), but not what stands in STILL, nor in a menu: each look through
-## everything is 4 ms, and a film begins with five of them.
+## Every `type` (one of KNOWN) below `root` (the tree's root, or the ranch), but not what stands in STILL, nor in a menu.
+## A film begins with five such questions. Each was a look through everything there is, 3 to 6 ms: now who comes is
+## written down as they come (lag 1A, 2026-12-25), after one look through everything the first time.
+const KNOWN: Array[String] = ["CharacterBody3D", "Skeleton3D", "CanvasLayer", "DirectionalLight3D"]
+## type -> {instance id: true}
+static var _here := {}
+
+
+static func watch(tree: SceneTree) -> void:
+	if not _here.is_empty():
+		return
+	for type in KNOWN:
+		_here[type] = {}
+		for n in tree.root.find_children("*", type, true, false):
+			_here[type][n.get_instance_id()] = true
+	tree.node_added.connect(_came)
+
+
+static func _came(n: Node) -> void:
+	if n is Skeleton3D:
+		_here["Skeleton3D"][n.get_instance_id()] = true
+	elif n is CharacterBody3D:
+		_here["CharacterBody3D"][n.get_instance_id()] = true
+	elif n is CanvasLayer:
+		_here["CanvasLayer"][n.get_instance_id()] = true
+	elif n is DirectionalLight3D:
+		_here["DirectionalLight3D"][n.get_instance_id()] = true
+
+
 static func about(root: Node, type: String) -> Array:
+	watch(root.get_tree())
 	var out := []
-	# (The same question twice in a frame: who is about, for the cast and for the lens.)
-	var frame := Engine.get_process_frames()
-	if not none and _last.get("frame") == frame and _last.get("type") == type and _last.get("root") == root.get_instance_id():
-		return (_last["out"] as Array).filter(func(n: Variant) -> bool: return is_instance_valid(n))
-	var screens := type == "CanvasLayer"
-	for a in root.get_children():
-		if a.name in STILL:
+	var all: Dictionary = _here[type]
+	for id: int in all.keys():
+		var n := instance_from_id(id) as Node
+		if n == null:
+			all.erase(id)
 			continue
-		if a.is_class(type):
-			out.append(a)
-		if a.get_child_count() < 30:
-			out.append_array(a.find_children("*", type, true, false))
+		if not n.is_inside_tree() or n.is_queued_for_deletion():
 			continue
-		for b in a.get_children():
-			if b.name in STILL or not screens and b is CanvasLayer:
-				continue
-			if b.is_class(type):
-				out.append(b)
-			out.append_array(b.find_children("*", type, true, false))
-	_last = {"frame": frame, "type": type, "root": root.get_instance_id(), "out": out.duplicate()}
+		var up := n.get_parent()
+		while up != null and up != root and not up.name in STILL and (type == "CanvasLayer" or not up is CanvasLayer):
+			up = up.get_parent()
+		if up == root:
+			out.append(n)
 	return out
-
-
-static var _last := {}
 
 
 static func keep(mm: MultiMesh, xfs: Array) -> void:

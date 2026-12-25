@@ -10,6 +10,8 @@ extends Node3D
 ## the castle stands on. rnl_world.surface_at() asks this node for anything past PAST_X, so all that
 ## seats things on the ground works in here too.
 
+const ReaderScript := preload("res://systems/reader.gd")
+const SolidBook := preload("res://systems/solid_book.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const PiecePace := preload("res://world/piece_pace.gd")
@@ -204,6 +206,7 @@ func _sum_ground() -> void:
 
 func _build_ground() -> void:
 	if _sums_task >= 0:
+		ReaderScript.done(_sums_task)
 		WorkerThreadPool.wait_for_task_completion(_sums_task)
 		_sums_task = -1
 	else:
@@ -230,16 +233,7 @@ func _build_ground() -> void:
 	mi.name = "Ground"
 	mi.mesh = mesh
 	_root.add_child(mi)
-	var body := StaticBody3D.new()
-	body.collision_layer = LayersScript.TERRAIN
-	body.collision_mask = 0
-	var cs := CollisionShape3D.new()
-	var sh := ConcavePolygonShape3D.new()
-	sh.backface_collision = true
-	sh.set_faces(faces)
-	cs.shape = sh
-	body.add_child(cs)
-	_root.add_child(body)
+	_faces = faces
 	# The bog's water, and the dark at the bottom of the gorge.
 	var water := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
@@ -253,6 +247,27 @@ func _build_ground() -> void:
 	_root.add_child(water)
 
 
+## The ground is solid in so many bodies: the engine sorts a body's triangles in the frame it joins.
+const SOLIDS := 8
+var _faces: PackedVector3Array
+
+
+func _solid_ground(part: int) -> void:
+	var n := ceili(_faces.size() / 3.0 / SOLIDS) * 3
+	var body := StaticBody3D.new()
+	body.collision_layer = LayersScript.TERRAIN
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(_faces.slice(part * n, mini((part + 1) * n, _faces.size())))
+	cs.shape = sh
+	body.add_child(cs)
+	_root.add_child(body)
+	if part == SOLIDS - 1:
+		_faces = PackedVector3Array()
+
+
 # --- the tunnel -----------------------------------------------------------------------------
 
 func _solid(n: Node3D, layer: int) -> void:
@@ -263,9 +278,7 @@ func _solid(n: Node3D, layer: int) -> void:
 		body.collision_layer = layer
 		body.collision_mask = 0
 		var cs := CollisionShape3D.new()
-		var sh := mi.mesh.create_trimesh_shape()
-		sh.backface_collision = true
-		cs.shape = sh
+		cs.shape = SolidBook.trimesh(mi.mesh)
 		body.add_child(cs)
 		mi.add_child(body)
 
@@ -387,16 +400,21 @@ func _begin() -> void:
 	add_child(_root)
 	_root.global_position = o
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
-	_steps = [_build_ground, _stand_tunnel.bind(MOUTH + AWAY, _root), _stand_mouth.bind(o, PI, _root), _trunks, _trees,
-		_small.bind(&"ef_fern", 190), _small.bind(&"ef_cap", 60), _small.bind(&"ef_joke", 16), _jars, _bridge, _castle]
+	ReaderScript.task(_sums_task)
+	_steps = [_build_ground]
+	for i in SOLIDS:
+		_steps.append(_solid_ground.bind(i))
+	_steps.append_array([_stand_tunnel.bind(MOUTH + AWAY, _root), _stand_mouth.bind(o, PI, _root), _trunks, _trees,
+		_small.bind(&"ef_fern", 190), _small.bind(&"ef_cap", 60), _small.bind(&"ef_joke", 16), _jars, _bridge, _castle])
 	_steps.append_array(story.call("pieces"))
 
 
 func _step() -> void:
 	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(from)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(from, next)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true
@@ -464,7 +482,13 @@ func _trunks() -> void:
 		if trunks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.0):
 			continue
 		trunks.append(p)
-	for i in trunks.size():
+	for i in range(trunks.size() - 1, -1, -16):
+		_steps.push_front(_stand_trunks.bind(trunks, i / 16 * 16))
+
+
+func _stand_trunks(trunks: Array[Vector2], from: int) -> void:
+	var rng := _rng
+	for i in range(from, mini(from + 16, trunks.size())):
 		var p := trunks[i]
 		var n := _put(&"ef_trunk_a" if i % 3 == 0 else &"ef_trunk_b", p.x, p.y, rng.randf() * TAU, rng.randf_range(0.85, 1.25), false, -0.3)
 		var body := StaticBody3D.new()
@@ -506,11 +530,14 @@ func _trees() -> void:
 
 
 ## Ferns, caps, and blue flowers nopony should step in.
-func _small(id: StringName, n: int) -> void:
+func _small(id: StringName, n: int, xfs := [], tries := 0) -> void:
 	var rng := _rng
-	var xfs := []
-	var tries := 0
+	var t0 := Time.get_ticks_usec()
 	while xfs.size() < n and tries < 9000:
+		if Time.get_ticks_usec() - t0 > 4000:
+			# (The rest of the looking next time.)
+			_steps.push_front(_small.bind(id, n, xfs, tries))
+			return
 		tries += 1
 		var p := Vector2(rng.randf_range(-22, 26), rng.randf_range(4, 140))
 		var w := way_at(p.x, p.y)
@@ -662,23 +689,26 @@ func board(x: float, z: float) -> float:
 
 
 var _rope_mat: Material
+var _rope_mesh: CylinderMesh
 func _rope(a: Vector3, b: Vector3) -> void:
 	if _rope_mat == null:
 		_rope_mat = _toon(Color(0.45, 0.34, 0.24))
 	var mi := MeshInstance3D.new()
-	var cy := CylinderMesh.new()
-	cy.top_radius = 0.035
-	cy.bottom_radius = 0.035
-	cy.height = a.distance_to(b) + 0.02
-	cy.radial_segments = 6
-	cy.rings = 1
-	mi.mesh = cy
+	# (One mesh for all two hundred, each stretched to its length.)
+	if _rope_mesh == null:
+		_rope_mesh = CylinderMesh.new()
+		_rope_mesh.top_radius = 0.035
+		_rope_mesh.bottom_radius = 0.035
+		_rope_mesh.height = 1.0
+		_rope_mesh.radial_segments = 6
+		_rope_mesh.rings = 1
+	mi.mesh = _rope_mesh
 	mi.material_override = _rope_mat
 	_root.add_child(mi)
 	mi.position = (a + b) * 0.5
 	var y := (b - a).normalized()
 	var x := y.cross(Vector3(0.3, 0.1, 1)).normalized()
-	mi.basis = Basis(x, y, x.cross(y))
+	mi.basis = Basis(x, y * (a.distance_to(b) + 0.02), x.cross(y))
 
 
 ## STAND-INS (docs/MODEL_SOURCES.md): the real Castle of the Two Sisters goes here when it is fetched.
