@@ -1686,7 +1686,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Flitter: orange grass is "hop here" (teal: run through, gold: catch). Size alone could not be seen.
 - Limestone: a boulder with nothing left ahead of it stops soon; one that bounced into Holder's Boulder is no miss.
 - No builds until the owner asks: v0.1.12 is developed, not shipped.
-- Braeburn: the next stop lights up before he goes, running ahead is being with him, and running up to a landmark sets it off.
+- Braeburn: the next stop lights up before he goes, running ahead is being with him, running up to a landmark sets it off; the landmarks are solid, and he looks round for you before you are lost.
 - Redheart: only stopping beside the wrong patient is a wrong guess, not running past it.
 
 ## 2026-12-25: films, second pass
