@@ -5734,8 +5734,8 @@ func _poof_to_coins(body: Node3D) -> void:
 		burst.emitting = true
 		get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
 		_sound_call(&"play_at", [&"coins_grant", at])
-		# (At the counter, where you are: she herself was still in her pen.)
-		_leave_her_tag(crate_position() + Vector3(0, 1.3, 0))
+		# (At the counter, where you are: she herself was still in her pen. High, over your own head and the sign.)
+		_leave_her_tag(crate_position() + Vector3(0, 3.0, 0))
 	body.queue_free()
 
 
@@ -5748,7 +5748,7 @@ func _leave_her_tag(at: Vector3) -> void:
 	_left_tag = AcresProps.make(&"home_tag")
 	add_child(_left_tag)
 	_left_tag.global_position = at
-	_left_tag.scale = Vector3.ONE * 1.5
+	_left_tag.scale = Vector3.ONE * 2.4
 	var turn := _left_tag.create_tween().set_loops()
 	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
 	while not _no_other_menu_open() or Cinematic.is_playing():

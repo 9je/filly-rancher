@@ -13,7 +13,7 @@ picture or a test of these words.
 - [ ] "the story unfolds really fast and none of it's clear". "A balanced story with an ending that unfolds better. Maybe slightly slower."
   (Evening:) the trail goes to the bunnies, pages and chickens once you are asked, and the pause page says what is next. Whether it is clear and slow enough is for somepony new to say.
 - [x] "the whole tag thing I never even understood"
-  (Evening:) from the sun over the door down to the same sun on her neck. playtest/2026-12-24/concerns/sendoff_1.jpg, sendoff_2.jpg.
+  (Evening:) from the sun over the door down to the same sun on her neck. playtest/2026-12-24/concerns/sendoff_1.jpg, sendoff_2.jpg. From Day 3 her tag hangs over the counter and goes up into that sun: tag_left.jpg.
 - [x] "I don't know how we're supposed to get the good ending if we have to kill ponies to like move forward now ... but it was pretty cool, and I think we need to do a lot more."
   (Evening:) with every gate open the trail no longer says to send anypony; the Collectors never take one with a story, and whom they take is first out on the big night. test_objective.gd, test_story_holds.gd. A player who sent four and walked out reached THE END on Day 20.
 - [ ] "The smiley face theme of being Sunny Acres, that didn't resonate with my friend. He didn't remember that when he saw it on the train or on the thing in the water."

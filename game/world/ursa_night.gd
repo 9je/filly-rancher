@@ -44,6 +44,7 @@ const SQUARE := Vector2(-18.5, -28.0)
 const YOU := Vector2(-11.8, -29.2)
 const TAG := Vector2(-22.0, -30.6)
 const TOWER := PlayScript.TOWER
+const TOWER_DAY := 9
 const SEE := 26.0
 ## A night is 420 s: with less than this left of it she does not begin.
 const LONG := 190.0
@@ -283,9 +284,13 @@ func _solid(on: Node3D, at: Vector3, size: Vector3, yaw := 0.0) -> void:
 	b.rotation.y = yaw
 
 
-## The tower, from the first morning; what she left, once she has been. One of them a tick.
+## The tower, from Day 10; what she left, once she has been. One of them a tick.
 func _lay() -> void:
 	var want := "hugged" if done() else "whole"
+	# (Not from the first morning any more: for nine days it was only a thing on legs before your own door, with the
+	# camera caught between them. It goes up two nights before she comes for it.)
+	if _town == null and _day < TOWER_DAY and not done() and not _flag("ursa_boast"):
+		return
 	if _town == null:
 		_town = Node3D.new()
 		_town.name = "Town"
