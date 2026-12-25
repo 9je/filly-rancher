@@ -1,6 +1,6 @@
 extends Node3D
 ## THE FLOWERS (late_shift.gd). A ring of them has gone gray, and one of theirs is putting it right with a tin and a brush. Paint does not
-## hold on them: one that is done goes back in a quarter of a minute, so he never gets round. With two of you it can be done, if you are
+## hold on them: one that is done goes back in eight seconds, so he never gets round. With two of you it can be done, if you are
 ## quick. All of them bright at once, and he is happy. One of the gray things in the grass is not a flower.
 ## The tin is the coat of somepony you sent. He knows the shade by name.
 
@@ -8,10 +8,10 @@ const Shift := preload("res://world/late_shift.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Recital := preload("res://world/recital.gd")
 
-const SPOTS: Array[Array] = [[Vector2(-79.0, 20.0), 0.0], [Vector2(18.0, -15.0), 0.0], [Vector2(98.0, 22.0), 0.0], [Vector2(71.0, -48.0), 0.0], [Vector2(50.0, -95.0), 0.0], [Vector2(23.0, 84.0), 0.0], [Vector2(-50.0, 63.0), 0.0], [Vector2(102.0, 50.0), 0.0], [Vector2(-19.0, -109.0), 0.0], [Vector2(-109.0, -25.0), 0.0]]
-const FLOWERS := 9
+const SPOTS: Array[Array] = [[Vector2(-79.0, 20.0), 0.0], [Vector2(18.0, -15.0), 0.0], [Vector2(98.0, 22.0), 0.0], [Vector2(71.0, -48.0), 0.0], [Vector2(50.0, -95.0), 0.0], [Vector2(23.0, 84.0), 0.0], [Vector2(-50.0, 63.0), 0.0], [Vector2(102.0, 50.0), 0.0], [Vector2(-19.0, -109.0), 0.0], [Vector2(-109.0, -25.0), 0.0], [Vector2(-61.0, -26.0), 0.0], [Vector2(-115.0, 2.0), 0.0], [Vector2(-76.0, 63.0), 0.0]]
+const FLOWERS := 11
 const RING := 4.0
-const HOLDS := 16.0
+const HOLDS := 8.0
 const REACH := 1.2
 const PAYS := 25
 const GRAY := Color(0.6, 0.6, 0.62)
@@ -208,9 +208,9 @@ func _process(delta: float) -> void:
 	for i in _f.size():
 		if _wet[i] > 0.0:
 			_wet[i] -= delta
-			if _wet[i] < 4.0:
+			if _wet[i] < 3.0:
 				# It goes from the edges in: you have seen it going.
-				GameProps.tint(_f[i], shade.lerp(GRAY, 1.0 - _wet[i] / 4.0), 0.06 * _wet[i])
+				GameProps.tint(_f[i], shade.lerp(GRAY, 1.0 - _wet[i] / 3.0), 0.06 * _wet[i])
 			if _wet[i] <= 0.0:
 				GameProps.tint(_f[i], GRAY)
 				if far < 14.0:

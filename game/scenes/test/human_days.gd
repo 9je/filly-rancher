@@ -82,6 +82,10 @@ func _history() -> void:
 	# What was done on the days before: her ponies, and the valley's stories but the last.
 	for d in day:
 		for k in 2:
+			# (From the tenth day on there is nopony left on the list. It ran off the end of it, and nothing below was done:
+			# Days 11 on were lived with none of the stories told and no money, till 2026-12-25.)
+			if d * 2 + k >= WINS.size():
+				break
 			var id := WINS[d * 2 + k]
 			_flag("cine_%s" % id)
 			for p: Object in _pens():
@@ -906,7 +910,8 @@ var _quiet_in := {}
 
 
 func _offered(here: Vector3) -> void:
-	var yes := _prompt() != "" or _at_it() or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace"))
+	var yes := _prompt() != "" or _at_it() or bool(enc.call("in_a_game")) or _her_game != null or bool(ranch.call("mid_story")) or bool(ranch.get("_in_palace")) \
+			or here.y > 60.0  # (Inside the works, 160 m up: a story she cannot play, not an empty evening.)
 	if not yes:
 		for b in get_nodes_in_group(&"barks"):
 			yes = yes or (b as Node3D).global_position.distance_to(here) < 16.0

@@ -10,7 +10,7 @@ const BarkScript := preload("res://ui/bark.gd")
 const Crusaders := preload("res://world/crusaders.gd")
 
 ## [where, which way its front looks]
-const SPOTS: Array[Array] = [[Vector2(-38.0, -44.0), 0.57], [Vector2(-57.0, 18.0), -1.22], [Vector2(34.0, 12.0), -1.57], [Vector2(112.0, -40.0), 0.98], [Vector2(32.0, -82.0), -0.98], [Vector2(14.0, 54.0), 0.43], [Vector2(18.0, -41.0), -0.18]]
+const SPOTS: Array[Array] = [[Vector2(-38.0, -44.0), 0.57], [Vector2(-57.0, 18.0), -1.22], [Vector2(34.0, 12.0), -1.57], [Vector2(112.0, -40.0), 0.98], [Vector2(32.0, -82.0), -0.98], [Vector2(14.0, 54.0), 0.43], [Vector2(18.0, -41.0), -0.18], [Vector2(-72.0, -21.0), -1.64], [Vector2(-105.0, -3.0), 1.83], [Vector2(-86.0, 51.0), -0.33], [Vector2(-65.0, -44.0), 0.28]]
 const A_NIGHT := 3
 const WRITES := "beach/write.wav"
 const PAYS := 10
