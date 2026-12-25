@@ -747,7 +747,7 @@ func _at_the_door() -> void:
 	elif steward():
 		shots = [
 			face_shot(g, 0.5, 2.3, 3.4, func() -> void: say(g, "top", "You're at the top of the list.")),
-			{"from": place.call("at", 0.3, 34.8, 1.9), "to": place.call("at", 0.2, 34.2, 1.8), "look": place.call("at", 0.0, 27.0, 1.6), "time": 3.4, "fov": 50.0, "call": func() -> void:
+			{"from": place.call("at", 0.3, 34.8, 1.9), "to": place.call("at", 0.2, 34.2, 1.8), "look": place.call("at", 0.0, 27.0, 1.6), "time": 3.9, "fov": 50.0, "call": func() -> void:
 				for x in guards:
 					Crowd.manner(x, "down", 3.0)
 				snd("copy_down", g.global_position, 0.0)
@@ -927,7 +927,7 @@ func _round_done() -> void:
 			Crowd.manner(prince, "down", 2.2)
 			say(prince, _or3("enchanted", "enchanted_list", "enchanted"), _or3("ENCHANTED. Whoever you are.", "ENCHANTED. As we all are.", "ENCHANTED. Whoever you are."))
 			snd("claps", prince.global_position, -4.0, 14.0)},
-		face_shot(guide, 0.4, 2.0, 2.8, func() -> void:
+		face_shot(guide, 0.4, 2.0, 3.4, func() -> void:
 			prince.visible = false
 			guide.express(&"grin", 0.1)
 			say(guide, "ball", _or("You're a natural! Come, the ballroom.", "It worked! Come on, the ballroom."))),
