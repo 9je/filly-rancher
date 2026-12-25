@@ -1645,7 +1645,7 @@ static func _keep_on_root(root: Window, more: Array) -> void:
 
 ## A SOFT FAIL: counted, a small "aw", the round put back at once. Never a fail screen.
 func fail() -> void:
-	if wandered_off():
+	if not off_is_a_miss() and wandered_off():
 		# (Her round is put back, and nobody is told off: 2026-12-24, eleven misses for ten seconds behind a tree.)
 		reset_round()
 		return
@@ -1653,6 +1653,11 @@ func fail() -> void:
 	sound(&"ui_back")
 	show_mood(manner(&"bad"), 1.8)
 	reset_round()
+
+
+## Is running off the very thing you must not do in it (Rarity's gems)? Override.
+func off_is_a_miss() -> bool:
+	return false
 
 
 ## Gone right out of her ground (and of her sight), half way through: nothing that happens there is your doing.
