@@ -306,7 +306,7 @@ func _toast(words: String) -> void:
 
 ## In a scene, and only while it runs: one she skipped has nothing left to do.
 func _later(secs: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(secs)
 	tw.tween_callback(func() -> void:
 		if _busy:

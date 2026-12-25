@@ -102,7 +102,7 @@ func _dark(on: bool, secs: float) -> void:
 
 
 func _later(secs: float, f: Callable) -> void:
-	create_tween().tween_callback(f).set_delay(secs)
+	Cinematic.cue(self).tween_callback(f).set_delay(secs)
 
 
 func tick(phase: int, day: int) -> void:

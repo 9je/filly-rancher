@@ -906,7 +906,7 @@ func _stand_player(at: Vector3, toward: Vector3) -> void:
 
 func _after(secs: float, f: Callable) -> void:
 	# On her, so a scene that is over takes its cues with it.
-	var tw := (her if her != null else _cab).create_tween()
+	var tw := Cinematic.cue((her if her != null else _cab))
 	tw.tween_interval(secs)
 	tw.tween_callback(f)
 

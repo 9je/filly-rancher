@@ -206,7 +206,7 @@ func _told() -> void:
 
 
 func _later(secs: float, f: Callable) -> void:
-	create_tween().tween_callback(f).set_delay(secs)
+	Cinematic.cue(self).tween_callback(f).set_delay(secs)
 
 
 func _go() -> void:

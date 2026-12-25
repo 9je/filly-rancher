@@ -236,3 +236,19 @@ func test_no_tween_of_the_set_steps_once_it_is_struck() -> void:
 		await get_tree().process_frame
 	assert_eq(late[0], 0, "nothing moves on a set that is gone")
 	assert_false(is_instance_valid(set_piece))
+
+
+## What a film had still to do goes with it when it is skipped, and stays when it is seen to its end.
+func test_a_skipped_film_takes_its_cues_with_it() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var story := Node.new()
+	world.add_child(story)
+	for skipped: bool in [true, false]:
+		var said := [0]
+		if skipped:
+			get_tree().create_timer(0.2).timeout.connect(func() -> void: c.skip())
+		await c.play([{"from": Vector3(0, 2, 5), "look": Vector3.ZERO, "time": 9.0 if skipped else 0.2, "call": func() -> void:
+			Cinematic.cue(story).tween_callback(func() -> void: said[0] += 1).set_delay(1.4)}], {"host": world})
+		await get_tree().create_timer(1.6).timeout
+		assert_eq(said[0], 0 if skipped else 1, "skipped: %s" % skipped)

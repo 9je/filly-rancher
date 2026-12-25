@@ -1510,7 +1510,7 @@ func secs(s: float) -> void:
 
 var _timers: Array[Tween] = []
 func after(s: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(s)
 	tw.tween_callback(f)
 	_timers.append(tw)

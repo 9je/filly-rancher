@@ -280,6 +280,10 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
 	_timed = false
 	_door(false)
+	if _skip:
+		for t in _cues:
+			t.kill()
+	_cues.clear()
 	_aside_left = 0.0
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
@@ -335,6 +339,19 @@ func _hand_back() -> void:
 	_at_end.emit()
 	if _after_all.is_valid():
 		_after_all.call()
+
+
+## A cue of the film that is on ("in half a second she says it"), as a tween of `n` to hang it on. Skipped, the film takes
+## what it had still to do with it: `n` is often a story or a pony that goes on living, and the cue would find the set gone.
+static func cue(n: Node) -> Tween:
+	var tw := n.create_tween()
+	if is_playing():
+		_shared._cues = _shared._cues.filter(func(t: Tween) -> bool: return t.is_valid())
+		_shared._cues.append(tw)
+	return tw
+
+
+var _cues: Array[Tween] = []
 
 
 ## What comes near the lens goes in a screen door (shaders/dither.gdshaderinc): in a film's own close picture that is dots

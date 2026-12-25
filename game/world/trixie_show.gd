@@ -478,7 +478,7 @@ func _cheer() -> void:
 func _later(secs: float, f: Callable) -> void:
 	if her == null:
 		return
-	var tw := her.create_tween()
+	var tw := Cinematic.cue(her)
 	tw.tween_interval(secs)
 	tw.tween_callback(f)
 

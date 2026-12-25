@@ -493,7 +493,7 @@ func _hang_it_up() -> void:
 
 
 func _later(secs: float, f: Callable) -> void:
-	var tw := create_tween()
+	var tw := Cinematic.cue(self)
 	tw.tween_interval(secs)
 	tw.tween_callback(f)
 

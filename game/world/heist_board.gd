@@ -481,7 +481,7 @@ func _quiet(on: bool) -> void:
 
 
 func _after(secs: float, f: Callable) -> void:
-	create_tween().tween_callback(f).set_delay(secs)
+	Cinematic.cue(self).tween_callback(f).set_delay(secs)
 
 
 ## tools/synth/heist_sfx.py
