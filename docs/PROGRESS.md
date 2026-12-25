@@ -364,6 +364,11 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A new StandardMaterial3D look in a story belongs in `_odd_ones` too.
 - Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.
 
+## 2026-12-24 22:10 (night)
+- v0.1.10 being built from core-loop. New: Too Many Pinkies (D18), the cider race (D19), the concerns pass (4 boxes ticked in OVERNIGHT_2026-12-24.md), the map pass, Rainbow Dash and Fluttershy's voices in the hurricane and the Rainboom.
+- Running, for v0.1.11: wt-voices (the other ponies' lines), wt-evil (a set piece for the evil path and Easter eggs), wt-feel (the ponies' games played by a clumsy player).
+- Not solved: single slow frames (about 0.2 s with the PC busy) where the race changes from one part to the next.
+
 ## 2026-12-24 20:30 (night)
 - LIVE: v0.1.9 (release gate on the shipped build, six cold first starts on real Windows, all closed clean). New in it: the Ursa, the parade, the hurricane, the Rainboom, the gala's third evening, both bears in Twilight's stars.
 - For v0.1.10, branch wt-gala: the Squeezy, the timberwolf and Smarty Pants from the wiki; the cider race (Day 19, world/cider_race.gd; played headless three ways). Helpers: concerns, pinkies (Day 18), ground2, worktrees of the same names.

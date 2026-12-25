@@ -18,7 +18,7 @@ const InputDeviceScript := preload("res://systems/input_device.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const SOUNDS: Array[String] = ["romp", "clock", "boing", "honk", "thump", "crash", "bonk", "clang", "gulp", "pins", "cart", "cannon", "whee", "giggle",
 	"ooh", "whistle", "tick", "eep", "inflate", "hush", "fun", "acres", "aww", "drip", "dry", "low", "tie", "pops", "whee_all", "pop"]
-const PROPS: Array[String] = ["pk_tent", "pk_stall", "apple_cart", "party_cannon", "apple", "imp_bit_plank", "confetti", "pk_room", "pk_wall", "pk_tin", "pk_brush",
+const PROPS: Array[String] = ["pk_tent", "pk_stall", "apple_cart", "party_cannon", "heap_apple", "imp_bit_plank", "confetti", "pk_room", "pk_wall", "pk_tin", "pk_brush",
 	"pk_bench", "pk_rail", "pk_tag", "note"]
 const SND := "res://assets/audio/scenes/pinkies/"
 
@@ -222,7 +222,7 @@ func ready_green() -> bool:
 		_smash.setup(func(x: float, z: float) -> float: return g(Vector2(x, z)).y)
 		return false
 	# (One a turn: each is a prop stood up only to be taken apart.)
-	for k: Array in [[&"fruit", &"apple", Color(0.95, 0.45, 0.35), 48], [&"plank", &"imp_bit_plank", Color(0.85, 0.62, 0.38), 36], [&"paper", &"confetti", Color(1.0, 0.6, 0.8), 40]]:
+	for k: Array in [[&"fruit", &"heap_apple", Color(0.95, 0.45, 0.35), 48], [&"plank", &"imp_bit_plank", Color(0.85, 0.62, 0.38), 36], [&"paper", &"confetti", Color(1.0, 0.6, 0.8), 40]]:
 		if not _smash.has_meta(k[0]):
 			_smash.set_meta(k[0], true)
 			_smash.kind(k[0], k[1], k[2], k[3])

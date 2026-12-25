@@ -1658,3 +1658,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - Three ends: tie them to the cart (60 bits each, 1,380), let go (100, and 20 a stall), and one may be hidden besides. Doing nothing until night is letting go. On the steward's route selling them grays the valley as one pony does.
 - With Pinkie sent the copies still come. Whoever is left of Twilight, Applejack, Rarity, Lyra, Bon Bon, Carrot Top and Minuette says none of them is her.
 - Whose paint: the last pony sent; a stranger's lavender if nopony was.
+
+## 2026-12-24, late evening: putting v0.1.10 together
+- The Squeezy stops where it is before it breathes in, and never waits to be clear of you: it pushed a player ahead of it for ever.
+- The race's things are solid (machine, fence, bottom barrels). Trees and the press step out of the picture only for a shot they stand in.
+- mid_story() knows the big days (race, Rainboom, Pinkies, Hurricane) while they are being played, so no other scene and no tip begins over them. The race's choice afterward is not counted: walking away from it holds up nothing.
+- The Ursa's milk tower goes up on Day 10. For nine days it was only a thing on legs before the player's own door.
+- The loading door behind Sunny Acres carries their smiling sun, not a heart, and is one of the places "That sun again." is noticed.
+- test_pinkie_day can fail with "Parameter mem is null" when it runs beside others: the headless renderer's mesh list has no lock (servers/rendering/dummy), the real ones have (RID_Owner<Mesh, true>). Not a crash players can get.
+- Cost at 1080p on the RX 9070, middle/worst 5 %: Pinkies 1.7/3.6 ms, cider race 3.5/4.7 ms, walking up to either 3.0/5.0 ms.
