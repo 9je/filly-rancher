@@ -364,6 +364,11 @@ GitHub sign-in on this PC has expired (gh: token invalid): commits are local on 
 - A new StandardMaterial3D look in a story belongs in `_odd_ones` too.
 - Suite 329 of 329. The exported v0.1.3 Linux build took 0.1.5 from a local server and loaded the ranch patched. Octavia and Derpy still arrive on their first day (cast_wait_probe.gd). Gala: whole on wt-gala, merges clean, not shipped yet.
 
+## 2026-12-24 20:30 (night)
+- LIVE: v0.1.9 (release gate on the shipped build, six cold first starts on real Windows, all closed clean). New in it: the Ursa, the parade, the hurricane, the Rainboom, the gala's third evening, both bears in Twilight's stars.
+- For v0.1.10, branch wt-gala: the Squeezy, the timberwolf and Smarty Pants from the wiki; the cider race (Day 19, world/cider_race.gd; played headless three ways). Helpers: concerns, pinkies (Day 18), ground2, worktrees of the same names.
+- The queue for the GPU is not first come first served: tell the helpers to hold off when a release waits.
+
 ## 2026-12-24 05:00 -- v0.1.7 being gathered (the owner's live playtest on 0.1.6)
 - Every note of the night is in the code; the calls are the 2026-12-24 lines of DECISIONS.md. Rule for all "too hard" notes: clearer and less jank, never easier.
 - Games made over: Bon Bon, Fluttershy, Octavia, Maud (fetch with Boulder), Trixie's view. 43 games won by the harness after the shared camera change. No human has played them.
