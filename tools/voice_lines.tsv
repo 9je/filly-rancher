@@ -608,3 +608,6 @@ mayor	say_it_looks_so_lonely_up_there	It looks so lonely up there.	Sad,Neutral
 mayor	say_what_a_lovely_color_who_is_it	What a lovely color. Who is it?	Happy,Neutral
 mayor	say_all_this_just_lying_about	All this, just lying about!	Happy,Neutral
 mayor	say_look_at_all_that_room	Look at all that room.	Happy
+twilight	ursa_baby	That was a baby!	Surprised,Fear,Anxious
+twilight	pinkies_none	That's not her. None of them is.	Sad,Neutral
+twilight	pinkies_test	Now. Everypony watch it dry.	Neutral,Smug
