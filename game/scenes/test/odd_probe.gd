@@ -40,10 +40,15 @@ func _run() -> void:
 	eco.call("grant", 50)
 	var odd: Node3D = ranch.call("odd_things")
 	await _wait(2.0)
+	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	cam = Camera3D.new()
 	cam.fov = 45.0
 	root.add_child(cam)
-	for id: String in ["door", "muffin", "sprite", "rock", "well", "scope"]:
+	var all := ["door", "muffin", "sprite", "rock", "well", "scope", "ball", "cloud", "pins"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			all = Array(a.substr(7).split(","))
+	for id: String in all:
 		var at: Vector3 = odd.call("_spot", id)
 		ranch.call("_place_player", at + Vector3(0, 0.2, 9.0), 0.0)
 		odd.call("tick", 0, 1)
@@ -67,12 +72,24 @@ func _run() -> void:
 		_look(at + Vector3(0, 0.6, 0), at + f * 4.2 + f.cross(Vector3.UP) * 2.2 + Vector3(0, 1.7, 0))
 		await _wait(0.3)
 		await _shot("%s_0" % id)
-		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1}[id]
+		var n: int = {"door": 2, "muffin": 1, "sprite": 6, "rock": 6, "well": 1, "ball": 3, "cloud": 3, "pins": 3}[id]
 		for k in n:
+			if id == "cloud" and k > 0:
+				at = hold.global_position
+				ranch.call("_place_player", ranch.call("_ground_point", at + f * 1.5) + Vector3(0, 0.1, 0), atan2(f.x, f.z))
+				_look(at + Vector3(0, 1.3, 0), at + f * 4.4 + f.cross(Vector3.UP) * 3.4 + Vector3(0, 1.7, 0))
+				await _wait(1.2)
+			if id == "pins" and k == 2:
+				_look(at + f * 2.5 + Vector3(0, 0.7, 0), at - f * 1.6 + f.cross(Vector3.UP) * 1.2 + Vector3(0, 1.5, 0))
 			print("ODD %s offer='%s' use=%s you=%.1f away" % [id, odd.call("offer", player.global_position), odd.call("use"), player.global_position.distance_to(at)])
-			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4}[id])
+			await _wait({"door": 1.6, "muffin": 3.2, "sprite": 1.0, "rock": 1.7, "well": 4.4, "ball": 1.1, "cloud": 0.7, "pins": 2.9}[id])
 			await _shot("%s_%d" % [id, k + 1])
-			await _wait(2.2 if id != "sprite" else 0.1)
+			await _wait({"sprite": 0.1, "ball": 2.4, "pins": 4.0}.get(id, 2.2))
+	if all.size() < 9:
+		print("ODD seen=%s" % [odd.call("seen")])
+		print("ODD_DONE")
+		quit()
+		return
 	ranch.set("_interactive", false)
 	for d in range(1, 9):
 		_look(Vector3(0, 500, 0), Vector3(0, 400, 1))
