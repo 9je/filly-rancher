@@ -718,7 +718,9 @@ func _start_fall() -> void:
 		tw.tween_interval(0.3 * n)
 		tw.tween_method(func(k: float) -> void:
 			o.global_position = a.lerp(land, k) + Vector3(0, 5.0 * sin(PI * k), 0)
-			o.rotation = Vector3(0.6 * sin(k * 9.0), k * TAU * 2.5, 0.8 * sin(k * 7.0)) * (1.0 - smoothstep(0.92, 1.0, k)), 0.0, 1.0, 2.3)
+			# (Only the tumble is taken out as she lands. The turning was too: two and a half turns back in a fifth of a second.)
+			var tumble := 1.0 - smoothstep(0.8, 1.0, k)
+			o.rotation = Vector3(0.6 * sin(k * 9.0) * tumble, k * TAU * 2.5, 0.8 * sin(k * 7.0) * tumble), 0.0, 1.0, 2.3)
 		tw.tween_callback(func() -> void:
 			o.rotation = Vector3(0, o.rotation.y, 0)
 			_fold(o)
@@ -851,6 +853,17 @@ func _ashore() -> void:
 			a.global_position = _g(SPOT + by * (0.2 + 1.9 * i))
 			a.face(PIPE)
 		i += 1
+	# And the rest of the team behind them. (They were in the air, then nowhere.)
+	i = 0
+	for a in others:
+		if is_instance_valid(a):
+			_fold(a)
+			a.visible = true
+			a.rotation = Vector3.ZERO
+			a.global_position = _g(SPOT + out * (2.8 + 0.7 * (i % 2)) + by * (-3.4 + 1.8 * i))
+			a.face(PIPE)
+			a.express(&"happy", 0.0)
+		i += 1
 
 
 static func _fold(a: StageActor) -> void:
@@ -931,7 +944,7 @@ func _play() -> void:
 	var shore := here()
 	await cine.play([
 		# Up they go, and the lake begins to turn.
-		{"from": shore + Vector3(3.5, 0.9, -5.0), "to": shore + Vector3(4.2, 1.4, -6.4), "look": MIDDLE + Vector3(0, 3.5, 0), "look_to": MIDDLE + Vector3(0, 9, 0),
+		{"from": shore + Vector3(0.6, 0.9, -5.0), "to": shore + Vector3(1.0, 1.4, -6.4), "look": MIDDLE + Vector3(0, 3.5, 0), "look_to": MIDDLE + Vector3(0, 9, 0),
 			"time": 3.6, "fov": 58.0, "fov_to": 70.0, "with_you": true, "dof_amount": 0.0, "call": func() -> void:
 				_start_rise()
 				say(lead, "go", "GO! GO! GO!")},
@@ -951,8 +964,9 @@ func _play() -> void:
 				# With the first of them, from outside the ring, down to the grass.
 				var o := _fallen[0]
 				var out := (o.global_position - MIDDLE) * Vector3(1, 0, 1)
-				var eye := o.global_position + out.normalized() * 6.5 + Vector3(0, 1.6, 0)
-				return {"from": eye, "to": eye.lerp(_g(SPOT + Vector2(9.0, -9.0), 2.2), 0.8), "look_node": o, "look_height": 0.8}},
+				# (Beside her the whole way. On a line of its own the lens passed over her, and ended looking straight down on her back.)
+				var off := out.normalized() * 6.0 + Vector3(0, 1.5, 0)
+				return {"from": off, "to": off * 0.85, "follow": o, "look_node": o, "look_height": 0.8}},
 		{"from": Vector3.ZERO, "ease": "hold", "follow": _rig, "look_node": _aim, "look_height": 0.0, "time": 120.0, "fov": 56.0, "with_you": true, "dof_amount": 0.0,
 			"until": func() -> bool: return mode != PUSH,
 			"setup": func() -> Dictionary:

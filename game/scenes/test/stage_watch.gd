@@ -604,6 +604,10 @@ static func why_unseen(m: Variant, sk: Skeleton3D, cam: Camera3D) -> String:
 		return "freed"
 	var g := m as MeshInstance3D
 	if not g.is_visible_in_tree():
+		# (Body, ears and hooves drawn as one: world/gala_folk.gd _lean. Then that one is asked.)
+		var one := sk.get_node_or_null(^"Coat") as MeshInstance3D
+		if one != null and one != g and not g.visible and _part(g) in ["body", "ears", "hooves"]:
+			return why_unseen(one, sk, cam)
 		return "not visible"
 	if cam != null and (g.layers & cam.cull_mask) == 0:
 		return "on no layer the lens sees"
