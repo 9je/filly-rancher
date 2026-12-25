@@ -359,7 +359,7 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 		mesh = mm.mesh
 		copies = mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
 	var row := {"n": String(g.get_path()).trim_prefix("/root/"), "c": g.get_class(), "s": 1, "o": 0, "a": 0, "d": snappedf(far, 0.1), "k": copies,
-		"z": snappedf(g.get_aabb().size.length() * g.global_basis.get_scale().x, 0.01), "cast": g.cast_shadow, "m": [], "p": [], "t": 0,
+		"z": snappedf(g.get_aabb().size.length() * g.global_basis.get_scale().x, 0.01), "cast": g.cast_shadow, "m": [], "g": [], "p": [], "t": 0,
 		"mesh": 0, "skin": mi != null and mi.skin != null, "end": g.visibility_range_end}
 	if mesh == null:
 		return row
@@ -375,6 +375,7 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 			row.m.append(m.get_instance_id())
 			if m.next_pass != null:
 				row.o += 1
+			row.g.append(_like(m))
 			var sm := m as ShaderMaterial
 			if sm != null and sm.shader != null and _writes_alpha(sm.shader):
 				row.a += 1
@@ -384,6 +385,21 @@ func _row(g: GeometryInstance3D, far: float) -> Dictionary:
 	return row
 
 
+## The same for two materials that differ only in their one plain color: those could be one surface with painted corners.
+func _like(m: Material) -> String:
+	var sm := m as ShaderMaterial
+	if sm == null or sm.shader == null:
+		return str(m.get_instance_id())
+	if not _likes.has(sm):
+		var own := [sm.shader.get_instance_id(), sm.next_pass != null]
+		for u: Dictionary in sm.shader.get_shader_uniform_list():
+			if u.name != "albedo":
+				own.append(sm.get_shader_parameter(u.name))
+		_likes[sm] = str(hash(own))
+	return _likes[sm]
+
+
+var _likes := {}
 var _alpha := {}
 
 

@@ -2,16 +2,19 @@ shader_type spatial;
 // GOLD PAINT (world/gold_ranch.gd): laid over whatever is there, up to a height. It knows nothing of the
 // valley going gray (gray.gdshaderinc): that is the point of it.
 // BLENDED, not solid: toon.gdshader is drawn with the see-through things (alpha_to_coverage), so a solid
-// coat was laid down first and the house drawn over it. A little nearer the lens than what it lies on.
-render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled;
+// coat was laid down first and the house drawn over it. A little nearer the lens than what it lies on, and only a little:
+// at 21 m it stood 1.3 m nearer, so the far sides of beams and sills were painted through the near ones, and whichever
+// part was drawn last showed; for one picture here and there it was another (motion_book.gd's gold leg, 2026-12-25).
+// It is a hair past the end of the line (ahead.gdshaderinc) and keeps its own depth, so the nearest gold is what you see.
+render_mode blend_mix, cull_back, depth_draw_always, shadows_disabled;
+#include "res://shaders/ahead.gdshaderinc"
 
 uniform float up_to = 1000.0;
 varying vec3 at;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	POSITION.z += 0.0004 * POSITION.w * clamp(8.0 / max(POSITION.w, 0.1), 0.02, 1.0);
+	POSITION = nearer(PROJECTION_MATRIX, PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)), 0.0012);
 }
 
 void fragment() {

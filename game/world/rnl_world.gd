@@ -230,6 +230,11 @@ func build() -> void:
 	t = Time.get_ticks_msec()
 	_build_props()
 	print("RNL_T props %d" % (Time.get_ticks_msec() - t))
+	t = Time.get_ticks_msec()
+	# Last, when everything is dressed: whoever builds on the library (lib_meshes) has the meshes as they were.
+	var flat := preload("res://systems/flat_paint.gd").new()
+	flat.join_all([get_node_or_null(^"Backdrop"), get_node_or_null(^"Props")], _keep, _name_of)
+	print("RNL_T flat paints %d joined=%d" % [Time.get_ticks_msec() - t, flat.joined])
 	if BakeScript.baking:
 		print("RNL_BAKE saved=%s" % BakeScript.save(BAKE, bake_mark(), BakeScript.code(BAKED_BY)))
 	BakeScript.close(BAKE)

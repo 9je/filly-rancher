@@ -90,20 +90,58 @@ func _run() -> void:
 	for n in root.find_children("*", "", true, false):
 		_no_blink(n.get_instance_id())
 	var only := arg("views").split(",", false)
+	var legs := arg("legs").split("+", false)
+	if legs.is_empty():
+		if arg("gray") != "":
+			await _state("gray" + arg("gray"))
+		await _leg(only, arg("time", "day"))
+	for leg in legs:
+		_tag = leg.get_slice("@", 2)
+		await _state(_tag)
+		await _leg(leg.get_slice("@", 0).split(",", false), leg.get_slice("@", 1))
+	for v: String in PLACES:
+		if only.has(v):
+			await _place(v)
+	FileAccess.open(out.path_join("done.l8"), FileAccess.WRITE).store_8(1)
+	print("MOTION_BOOK_DONE broken=%d" % _broken)
+	quit(0)
+
+
+var _tag := ""
+
+
+## "low" (the preset), "high", "gray60" (so many sent away), "gold" (every piece gilt; there is no way back from it).
+func _state(tag: String) -> void:
+	if tag in ["low", "high"]:
+		var st: Object = ranch.get("_settings")
+		st.set("quality", 0 if tag == "low" else 2)
+		st.call("apply_graphics", root.get_viewport(), false)
+	if not tag.begins_with("g"):
+		return
+	var story: Object = ranch.call("get_story")
+	story.call("set_var", "reveal_route", "steward")
+	story.call("set_flag", "first_sight")
+	story.call("set_var", "gray_sent", int(tag.trim_prefix("gray")) if tag != "gold" else 9)
+	var gray: Node = ranch.call("gray_valley")
+	gray.call("_find_plain")
+	gray.call("_show", gray.call("want"))
+	if tag == "gold":
+		for id: String in ["mailbox", "farmhouse", "market", "barn", "depot", "fences", "statue", "sun"]:
+			(ranch.call("gold_ranch") as Node).call("_gild", id, false)
+	await _settle(1.0)
+	print("STATE %s gray=%s" % [tag, gray.get("shown")])
+
+
+func _leg(only: PackedStringArray, times: String) -> void:
 	var world: Object = ranch.get("_world")
-	for time: String in arg("time", "day").split(","):
+	for time: String in times.split(","):
 		world.call("order", [24, 0, false])
 		world.call("set_elapsed", 1200.0 * 24 + {"dawn": 60.0, "day": 420.0, "dusk": 700.0, "night": 1000.0}[time])
 		await _settle(2.0)
 		var paths := _paths()
 		for v: String in paths:
 			if only.is_empty() or only.has(v) or only.has(v.get_slice("_", 0)):
-				await _go(v, time, paths[v])
-	for v: String in PLACES:
-		if only.has(v):
-			await _place(v)
-	print("MOTION_BOOK_DONE")
-	quit(0)
+				await _go(v, time + _tag, paths[v])
 
 
 func _no_blink(id: int) -> void:
@@ -187,8 +225,8 @@ var _light_was := ""
 func _light(run: String, frame: int) -> void:
 	var said := "film=%s" % Cinematic.is_playing()
 	for l: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
-		if l.is_visible_in_tree():
-			said += " | %s shadow=%s reach=%.0f mode=%d dark=%.2f high=%.0f turned=%.0f energy=%.1f" % [l.name, l.shadow_enabled, l.directional_shadow_max_distance, l.directional_shadow_mode, l.shadow_opacity, -l.rotation_degrees.x, l.rotation_degrees.y, l.light_energy]
+		if l.is_visible_in_tree() and l.name == &"Sun":
+			said += " | %s shadow=%s reach=%.0f mode=%d dark=%.1f high=%.0f turned=%.0f energy=%.1f" % [l.name, l.shadow_enabled, l.directional_shadow_max_distance, l.directional_shadow_mode, l.shadow_opacity, snappedf(-l.rotation_degrees.x, 5.0), snappedf(l.rotation_degrees.y, 10.0), l.light_energy]
 	if said != _light_was:
 		print("LIGHT %s frame=%d %s" % [run, frame, said])
 		_light_was = said
@@ -199,6 +237,7 @@ func _go(v: String, time: String, path: Array) -> void:
 		await _film_it(v, time, path, how)
 
 
+var _broken := 0
 func _film_it(v: String, time: String, path: Array, how: String) -> void:
 	var y := INF
 	var name_ := "%s_%s_%s" % [v, time, how]
@@ -231,6 +270,8 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 				while Cinematic.is_playing():
 					Cinematic.shared(self).skip()
 					await process_frame
+			# (A film shows her again when it is over.)
+			player.visible = false
 			for i in 30:
 				await process_frame
 				if not cam.current:
@@ -258,6 +299,14 @@ func _film_it(v: String, time: String, path: Array, how: String) -> void:
 		Engine.time_scale = 1.0
 		n += 1
 	book.close()
+	# A run that could not write its pictures (a full disk, 2026-12-25) said nothing blinked: it says so now.
+	var whole := eyes.size() * size.x * size.y
+	var on_disk := FileAccess.open(file, FileAccess.READ)
+	if eyes.is_empty() or on_disk == null or on_disk.get_length() != whole:
+		_broken += 1
+		print("MOTION %s BROKEN: %d of %d bytes written, nothing measured" % [name_, on_disk.get_length() if on_disk != null else -1, whole])
+		return
+	on_disk.close()
 	var got: Array = []
 	OS.execute("nice", ["-n", "5", "python3", ProjectSettings.globalize_path("res://").path_join("../tools/flicker_find.py"), file, str(size.x), str(size.y), how, arg("most", "14")], got, true)
 	var lines := String(got[0]).split("\n", false)

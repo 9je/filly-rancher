@@ -42,7 +42,8 @@ func _run() -> void:
 				_arm = wide + maxf(near * minf(wide, 6.0), 0.8)
 				await _film_it("%s_%s_%s" % [id, "near" if near < 1.0 else "far", "low" if up < 0.5 else "over"], "day", ["ring", c + Vector2(0, _arm), c], arg("how", "hold"))
 		n.queue_free()
-	print("MOTION_BOOK_DONE")
+	FileAccess.open(out.path_join("done.l8"), FileAccess.WRITE).store_8(1)
+	print("MOTION_BOOK_DONE broken=%d" % _broken)
 	quit(0)
 
 
