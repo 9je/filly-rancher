@@ -394,7 +394,7 @@ func _ahead(delta: float) -> void:
 			var far := off.dot(v.normalized())
 			hot = far > 0.0 and far < v.length() * 0.75 and (off - v.normalized() * far).length() < 0.9 and not _along(i)
 		var was := n.scale.x
-		var to := 1.45 if hot else (1.7 if closing and i >= train.size() - 3 else 1.0)
+		var to := 1.9 if hot else (1.7 if closing and i >= train.size() - 3 else 1.0)
 		if absf(was - to) > 0.01:
 			n.scale = Vector3.ONE * lerpf(was, to, 1.0 - exp(-14.0 * delta))
 

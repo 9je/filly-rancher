@@ -18,7 +18,7 @@ const GIVE_R := 2.0
 const CATCH_R := 1.15
 ## The shadow lies still for the last of the fall: that far down. (It slid out from under whoever had just got there,
 ## 2026-12-25: two and a half seconds of warning, and still a step short.)
-const SETTLES := 0.78
+const SETTLES := 0.85
 var catch_r := CATCH_R
 const SEAT := 0.13
 const COLLAR := Color(0.55, 0.8, 1.0)
@@ -71,7 +71,7 @@ func begin() -> void:
 	show_seconds = 5.2
 	catches = by_tier(4, 5, 6)
 	fall_time = by_tier(2.4, 2.15, 1.9)
-	catch_r = by_tier(1.35, 1.25, 1.1)
+	catch_r = by_tier(1.2, 1.2, 1.1)
 
 
 func arena_size() -> float:
