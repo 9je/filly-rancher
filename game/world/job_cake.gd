@@ -471,6 +471,11 @@ func _on_her(back: float) -> Dictionary:
 
 # --- the party ------------------------------------------------------------------------------------------------------
 
+const GUEST_PACE := 1.6
+## What the walk clip covers in a second.
+const WALKS := 1.08
+
+
 ## One of them, on his way to cake.
 func _guest(i: int, n: int) -> Node3D:
 	var g := Node3D.new()
@@ -480,20 +485,38 @@ func _guest(i: int, n: int) -> Node3D:
 	if body != null:
 		g.add_child(body)
 		PonyPaint.apply(body, look)
-	# In a bow round the back of the cake, facing the road.
-	var a := lerpf(-1.0, 1.0, (i + 0.5) / n)
-	var to := Vector3(a * 3.6, 0, -1.7 - 0.9 * (1.0 - absf(a)))
-	var from := _set.to_local(_p(Vector2(0.5 * (i % 3), 5.4 + 0.2 * i)))
+	# Out of the door one after another and along behind the cake to stand on both sides of it, where they are seen: the
+	# far side fills first. (They all started inside each other, and stood in a heap behind the cake and you.)
+	var right := i < n / 2
+	var k := (n / 2 - 1 - i) if right else (i - n / 2)
+	var to := Vector3((2.9 + 1.15 * k) * (1.0 if right else -1.0), 0, -2.0)
+	var from := _set.to_local(_p(Vector2(0.0, 5.4)))
 	from.y = 0.0
 	g.position = from
-	var d := to - from
-	g.rotation.y = atan2(-d.x, -d.z)
-	CabinetScript._act(g, &"walk")
+	g.visible = false
+	var by := Vector3(clampf(from.x, -6.0, 6.0), 0, -3.4)
 	var tw := g.create_tween()
-	tw.tween_interval(0.5 * i)
-	tw.tween_property(g, "position", to, d.length() / 2.2)
+	tw.tween_interval(minf(1.0, 5.0 / n) * i)
+	tw.tween_callback(func() -> void:
+		g.visible = true)
+	var at := from
+	var last := 0.0
+	for mark: Vector3 in ([by, Vector3(to.x, 0, -3.4), to] if right else [to]):
+		var d := mark - at
+		if d.length() < 0.3:
+			continue
+		var yaw := atan2(-d.x, -d.z)
+		last = yaw
+		tw.tween_callback(func() -> void:
+			CabinetScript._act(g, &"walk")
+			var clip := g.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if clip != null:
+				clip.speed_scale = GUEST_PACE / WALKS
+			g.create_tween().tween_property(g, "rotation:y", g.rotation.y + wrapf(yaw - g.rotation.y, -PI, PI), 0.35))
+		tw.tween_property(g, "position", mark, d.length() / GUEST_PACE)
+		at = mark
 	tw.tween_callback(func() -> void: CabinetScript._act(g, &"idle"))
-	tw.tween_property(g, "rotation:y", atan2(to.x, to.z), 0.4)
+	tw.tween_property(g, "rotation:y", last + wrapf(atan2(to.x * 0.25, -3.0) - last, -PI, PI), 0.4)
 	return g
 
 
@@ -534,7 +557,7 @@ func _party() -> void:
 		"setup": func() -> Dictionary:
 			# The one at the end of the row, clear of the cake, over nopony's shoulder.
 			var f := guests[0].global_position + Vector3(0, 1.15, 0)
-			return {"from": f + _set.global_basis.z * 2.9 + _set.global_basis.x * -1.3 + Vector3(0, 0.2, 0), "look": f},
+			return {"from": f + _set.global_basis.z * 2.9 + _set.global_basis.x * 1.3 + Vector3(0, 0.2, 0), "look": f},
 		"call": func() -> void:
 			player.visible = false
 			board.call("_after", 0.9, func() -> void:
