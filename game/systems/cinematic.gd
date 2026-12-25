@@ -273,6 +273,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	if log_shots:
 		print("CIN_END %d" % Engine.get_process_frames())
 		shot_log.append("CIN_END %d" % Engine.get_process_frames())
+	_timed = false
+	_aside_left = 0.0
 	_caption.modulate.a = 0.0
 	_flash.color.a = 0.0
 	await _bars(0.0)
@@ -350,6 +352,8 @@ func _shot(shot: Dictionary) -> void:
 		_flash.color.a = 1.0
 		create_tween().tween_property(_flash, "color:a", 0.0, float(shot.flash)) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_timed = not until_valid(shot)
+	_just_said = false
 	var call: Callable = shot.get("call", Callable())
 	if call.is_valid():
 		call.call()
@@ -367,7 +371,8 @@ func _shot(shot: Dictionary) -> void:
 	# rock. It's not Boulder." starts a tenth of a second before one, and was never seen).
 	if caption != "":
 		speaking = ""
-	_cap_target = 1.0 if caption != "" or speaking != "" else 0.0
+		_heard(caption)
+	_cap_target = 1.0 if caption != "" or speaking != "" or _aside_left > 0.0 or _just_said else 0.0
 	_show_you()
 	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd. `stay`: it is looked at through something on purpose.)
 	if not from is String and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
@@ -522,6 +527,11 @@ func _set_dof(dof: Variant, cam_at: Vector3, shot: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	_busy_left -= delta
+	if _aside_left > 0.0:
+		_aside_left -= delta
+		if _aside_left <= 0.0 and speaking == "":
+			_cap_target = 0.0
 	if not playing or not _skip_hint.visible:
 		return
 	var held := false
@@ -546,12 +556,38 @@ func _process(delta: float) -> void:
 ## scales its type (a whisper's tiny "yay." is 0.6); the next line is full size again.
 func line(text: String, speaker: StringName = &"", size := 1.0) -> void:
 	speaking = ""
+	_aside_left = 0.0
+	# (Raised by a shot's own `call`: that shot does not wipe it.)
+	_just_said = text != ""
 	if text != "":
+		_heard(text)
 		_cap_scale = size
 		_caption.add_theme_color_override(&"font_outline_color", SPEAKER_COLORS.get(speaker, DEFAULT_SPEAKER))
 		_caption.text = text
 		_place_caption()
 	_cap_target = 1.0 if text != "" else 0.0
+
+
+## What somepony in the picture just says (ui/bark.gd), as a caption for `secs`. False: not here, you play in this one; or somepony
+## else's line is still being read and hers `fits` over her head.
+var _timed := false
+var _just_said := false
+var _aside_left := 0.0
+var _busy_left := 0.0
+
+
+func aside(text: String, speaker: StringName, secs: float, fits := false) -> bool:
+	if not playing or not _timed or fits and _busy_left > 0.0 and _cap_target > 0.0:
+		return false
+	line(text, speaker)
+	_aside_left = secs + 0.35
+	return true
+
+
+## As long as it takes to read.
+func _heard(text: String) -> void:
+	_aside_left = 0.0
+	_busy_left = maxf(1.0, text.length() * 0.055)
 
 
 ## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.

@@ -119,6 +119,8 @@ func _run() -> void:
 	player = ranch.get("player")
 	rig = (ranch.get("hunt").get("encounters") as Node).get("rig")
 	story = ranch.get("_game_state").get("story")
+	# (Its turn has come: systems/story_calendar.gd.)
+	story.call("set_var", "cal_mail_round", 0)
 	for f in ["has_scoop", "met_fennel", "cine_octavia", "cine_fluttershy", "cine_trixie", "cine_pinkiepie", "stray_met", "stray_told", "stray_down", "rec_met", "rec_done", "cab_intro", "cab_broken"]:
 		story.call("set_flag", f)
 	story.call("set_var", "stray_got", 7)

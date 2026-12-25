@@ -483,6 +483,14 @@ func _look(cam: Camera3D) -> void:
 		if _in_picture(cam, f) and _hit(lens, lens.lerp(f, 1.0 - 0.22 / maxf(lens.distance_to(f), 0.3))).is_empty() and _pony_between(lens, f, w, here) == "":
 			r[1] += 1
 		shot.says[w.name] = r
+	# WHAT IS WRITTEN OVER A HEAD, and runs out of the picture.
+	for n: Node in get_tree().get_nodes_in_group(&"barks"):
+		var l := n as Label3D
+		if l == null or not l.is_visible_in_tree() or l.global_position.distance_to(lens) > 14.0 or shot.ends_itself:
+			continue
+		if not _in_picture(cam, l.global_position + Vector3(0, 0.1, 0), 0.04):
+			var k := l.text.left(24)
+			(shot.get_or_add("cut_off", {}) as Dictionary)[k] = int((shot.cut_off as Dictionary).get(k, 0)) + 1
 	# THE LENS: in something, or so near that it fills the corner.
 	var graze := ""
 	for d: Vector3 in [fwd, fwd + cam.global_basis.x * 0.6, fwd - cam.global_basis.x * 0.6, fwd + cam.global_basis.y * 0.4, fwd - cam.global_basis.y * 0.4]:

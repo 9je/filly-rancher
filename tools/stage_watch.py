@@ -59,6 +59,7 @@ RUNS = {
     "rainboom": ("rainboom_probe", "", "", 900), "pinkies": ("pinkies_probe", "", "", 1200), "pinkies_go": ("pinkies_probe", "--end=go --sent=6", "", 1200),
     "cider": ("cider_probe", "", "", 1200), "ursa": ("ursa_probe", "--part=all", "", 1200),
     "glass": ("caves_glass_probe", "", "", 900), "statue2": ("statue_moment_probe", "", "", 200),
+    "road": ("our_town_probe", "", "", 900), "road_after": ("our_town_probe", "--after", "", 300), "road_turn": ("our_town_probe", "--after --turn", "", 300),
     "gala": ("gala_play", "--n=3 --sunset --knot", "gala", 900), "gala_jar": ("gala_play", "--from=box --to=home --jar", "gala", 400),
     "gala_dark": ("gala_play", "--from=again --to=again --n=3", "gala", 600), "gala_sit": ("gala_play", "--from=sitting --to=sitting", "gala", 600),
 }
@@ -159,6 +160,9 @@ def faults(s):
         for k, (t, seen) in x.get("says", {}).items():
             if t > 5 and seen < 0.35 * t:
                 o.append((3, f"{k} speaks {t/10:.1f}s, seen {seen/10:.1f}s of it", i))
+        for k, v in x.get("cut_off", {}).items():
+            if v > 4:
+                o.append((4, f"bubble cut off: '{k}' {v/10:.1f}s", i))
         for k, v in x.get("near", {}).items():
             if v / n > 0.15:
                 o.append((6 * min(1, v / n) + 1, f"{k} {v/10:.1f}s", i))

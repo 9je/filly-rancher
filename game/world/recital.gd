@@ -1274,8 +1274,8 @@ func _rise_you() -> void:
 func _playing() -> Array:
 	# From behind the last of the ribbons.
 	var back := 10.9 if ribbons().size() > 4 else 9.4
-	# The bow on the strings; or, with nopony at them, where it is coming from.
-	var close := {"from": _d(Vector3(1.25, 0.95, 1.9)), "to": _d(Vector3(1.0, 1.05, 1.8)), "look": _d(Vector3(-0.02, 0.85, 0.3)), "time": 4.4, "fov": 36.0, "dof": "look"}
+	# The bow on the strings, and her over it; or, with nopony at them, where it is coming from.
+	var close := {"from": _d(Vector3(1.25, 0.95, 1.9)), "to": _d(Vector3(1.0, 1.05, 1.8)), "look": _d(Vector3(-0.02, 1.12, 0.3)), "time": 4.4, "fov": 43.0, "dof": "look"}
 	if _alone:
 		close = {"from": _s(Vector3(0.7, 1.6, 9.6)), "to": _s(Vector3(0.7, 1.7, 10.4)), "look": _wall(1.9), "time": 4.4, "fov": 44.0, "ease": "linear"}
 	return [

@@ -217,15 +217,17 @@ func _set_off() -> void:
 	var at := _on(1.5)
 	var way := (_on(4.0) - at).normalized()
 	var side := way.cross(Vector3.UP)
-	# From behind, on your side of the road, low: it hurries off with what is on its tail.
+	# Beside it, on your side of the road, low: who pulls it, and then, as it hurries by, what is on its tail.
 	if side.dot(player.global_position - at) < 0.0:
 		side = -side
-	var from := at + side * 2.6 - way * 5.2
+	var from := at + side * 5.4 + way * 0.4
 	from.y = float(ground_fn.call(from.x, from.z)) + 1.0
 	# First over your shoulder: you have walked up on it, and its lantern comes round and finds you.
 	var you := player.global_position
 	var off := ((you - at) * Vector3(1, 0, 1)).normalized()
-	var back := you + off * 4.4 + off.cross(Vector3.UP) * 2.0
+	# (Over the shoulder that is nearer its front: over the other there was a cart and nopony.)
+	var round := off.cross(Vector3.UP)
+	var back := you + off * 4.4 + round * (2.0 if round.dot(way) >= 0.0 else -2.0)
 	back.y = maxf(float(ground_fn.call(back.x, back.z)), you.y - 0.3) + 1.9
 	var turn := _way(AHEAD).signed_angle_to(((you - _on(AHEAD)) * Vector3(1, 0, 1)).normalized(), Vector3.UP)
 	var hidden := StageActor.clear_view(ranch, [from, back], at + Vector3(0, 1.0, 0), [player, self])
@@ -244,7 +246,7 @@ func _set_off() -> void:
 			_step_aside()
 			state = ROLLING
 			create_tween().tween_property(self, "_beam_yaw", 0.0, 0.5),
-			"from": from, "to": from + way * 0.8, "look": at - way * 1.6 + Vector3(0, 0.9, 0), "look_to": at + way * 7.0 + Vector3(0, 0.9, 0),
+			"from": from, "to": from - way * 0.5, "look": at + way * 1.2 + Vector3(0, 0.9, 0), "look_to": at + way * 8.0 + Vector3(0, 0.9, 0),
 			"time": 3.8, "fov": 42.0}], {"freeze": [player], "host": ranch})
 	StageActor.restore_set(hidden)
 	_dip(false)
@@ -301,7 +303,8 @@ func _process(delta: float) -> void:
 
 func _roll(speed: float, delta: float) -> void:
 	along += speed * delta
-	_gait(&"walk" if speed < 4.0 else &"gallop")
+	var gait := Gait.clip_for_speed(speed, speed > 4.0)
+	_gait(gait, Gait.playback_scale_for_clip(gait, speed))
 	for w in _wheels:
 		w.rotate_x(speed * delta / 0.46)
 	_step_t -= delta * speed
@@ -436,10 +439,11 @@ func _place() -> void:
 	_lamp.light_color = CAUGHT if _red > 0.0 else LIGHT
 
 
-func _gait(id: StringName) -> void:
+func _gait(id: StringName, pace := 1.0) -> void:
 	var a := _puller.get_animation_player()
-	if a != null and a.has_animation(id) and a.current_animation != id:
+	if a != null and a.has_animation(id) and (a.current_animation != id or not is_equal_approx(a.speed_scale, pace)):
 		a.play(id, 0.2)
+		a.speed_scale = pace
 
 
 # --- the jar -------------------------------------------------------------------------------

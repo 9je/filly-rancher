@@ -1203,8 +1203,8 @@ func _find_her() -> void:
 					maud.express(&"deadpan", 0.0)
 					maud.face(here)
 					maud.clip(&"walk")
-					maud.glide([at.call(-1.5, NOOK.y - 3.2, 0.02)], 1.5)
-					_after(1.5, func() -> void: maud.clip(&"idle"))
+					maud.glide([at.call(-1.5, NOOK.y - 3.9, 0.02)], 1.4)
+					_after(1.4, func() -> void: maud.clip(&"idle"))
 					spike.visible = true
 					spike.rotation.y = PI * 0.5
 					_after(1.7, func() -> void: maud.speak("maudpie/caves_nine", "You found nine.", cin))},
@@ -1229,7 +1229,8 @@ func _find_her() -> void:
 		{"from": at.call(-0.8, NOOK.y + 1.2, 1.5), "to": at.call(-0.8, NOOK.y + 1.8, 1.5), "look": at.call(-0.8, 2.0 * BIG_GLASS - NOOK.y, 1.25), "time": 4.4, "fov": 44.0,
 			"call": func() -> void:
 				if not gone:
-					_after(1.9, func() -> void: maud.speak("maudpie/caves_old", "That's an old one.", cin))},
+					# (It is the one in the glass you see say it: she is behind the lens.)
+					_after(1.9, func() -> void: in_d.speak("maudpie/caves_old", "That's an old one.", cin))},
 	])
 	if gone:
 		shots[shots.size() - 1]["caption"] = "Is that Maud?"
@@ -1249,7 +1250,13 @@ func _find_her() -> void:
 		{"time": 4.2, "fov": 34.0, "ease": "hold", "dof": "look",
 			"setup": func() -> Dictionary:
 				var f: Vector3 = fm.call()
-				return {"from": f + Vector3(-2.4, 0.1, 0.5), "look": f + Vector3(0.0, 0.0, 0.0)},
+				if gone:
+					return {"from": f + Vector3(-2.4, 0.1, 0.5), "look": f}
+				# The two of them: who says it, and whom it is about.
+				maud.global_position = at.call(-1.75, NOOK.y - 0.4, 0.02)
+				maud.face(marble.global_position + (at.call(0.0, NOOK.y - 1.4) - here) * 0.6)
+				var mid: Vector3 = (f + maud.face_point()) * 0.5
+				return {"from": mid + (at.call(0.0, 0.0) - at.call(0.0, 3.8)) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), "look": mid},
 			"call": func() -> void:
 				if gone:
 					hm.call(&"sad", 1.2)
@@ -1272,7 +1279,7 @@ func _find_her() -> void:
 		ranch.get("_economy").call("grant", PAY)
 		ranch.call("_toast", "+%d bits" % PAY)
 	ranch.call("_place_player", at.call(0.6, NOOK.y - 3.0, 0.1), -PI * 0.5)
-	clear_nook()
+	_walk_on()
 	copy.call("_put_gem")
 	_busy = false
 
@@ -1300,6 +1307,46 @@ func _go_home(alone: bool) -> void:
 	spike.rotation.y = -PI * 0.5
 	spike.call("_play", &"walk")
 	spike.create_tween().tween_property(spike, "global_position", at.call(0.9, NOOK.y - 10.6), 5.0)
+
+
+## The film is over and they are still on their way out: on they go, till you do not see them.
+func _walk_on() -> void:
+	var off: Array[Node3D] = []
+	for a: Variant in [marble, maud, spike]:
+		if is_instance_valid(a) and (a as Node3D).visible:
+			off.append(a)
+	marble = null
+	maud = null
+	spike = null
+	clear_nook()
+	var home := ranch.get("spike") as Node3D
+	if home != null:
+		home.visible = false
+	for a in off:
+		var l: Vector3 = caves.call("local", a.global_position)
+		var stops: Array = []
+		for i in range(1, 9):
+			stops.append(caves.call("at", lerpf(l.x, 0.0, i / 8.0), l.z - 1.5 * i, 0.02))
+		if a is StageActor:
+			(a as StageActor).clip(&"walk")
+			(a as StageActor).glide(stops, 12.0 / 1.45)
+		else:
+			a.call("_play", &"walk")
+			var tw := a.create_tween()
+			for p: Vector3 in stops:
+				tw.tween_property(a, "global_position", p, 1.5 / 1.3)
+	for i in 80:
+		await get_tree().create_timer(0.25, false).timeout
+		off = off.filter(func(a: Variant) -> bool: return is_instance_valid(a))
+		var cam := get_viewport().get_camera_3d()
+		for a in off:
+			var p := a.global_position + Vector3(0, 0.7, 0)
+			if i > 32 or cam == null or not cam.is_position_in_frustum(p) or p.distance_to(cam.global_position) > 26.0:
+				a.queue_free()
+		if off.is_empty():
+			break
+	if home != null and spike == null and is_instance_valid(home):
+		home.visible = true
 
 
 ## Nopony is there but you.

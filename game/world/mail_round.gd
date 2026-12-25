@@ -1260,7 +1260,7 @@ func _crash() -> Array:
 		_peep(_w(SLOT + Vector3(0, 0.02, 2.0)), 4.2, func() -> void:
 			_room(true)
 			player.visible = false
-			_look_in(), 40.0)]
+			_look_in(), 28.0)]
 
 
 func _peel_off(at: Vector3) -> void:
@@ -1277,7 +1277,8 @@ func _peel_off(at: Vector3) -> void:
 	for i in 8:
 		_puff(_w(DENT + Vector3(0.7 * cos(i * 0.8), 0.7 * sin(i * 0.8), 0.15)), 0.5)
 	# You were let go a little before.
-	player.global_position = _w(Vector3(-1.7, 0.0, 1.5))
+	# (Clear of where she comes down: her head was in your knees.)
+	player.global_position = _w(Vector3(-2.9, 0.0, 0.9))
 	var vis := player.get_node_or_null(^"Visuals") as Node3D
 	if vis != null:
 		vis.rotation = Vector3(0, _yaw_to(player.global_position, _w(Vector3(0.6, 0, 0))), 0)
@@ -1317,7 +1318,8 @@ func _look_in() -> void:
 	her.express(&"oh", 0.0)
 	# Where she stands for her eye to be at it: worked out from where her eyes are now.
 	var fp := her.face_point() - her.global_position
-	var want := _w(SLOT + Vector3(-0.12, -0.02, 0.98))
+	# (Over a meter off: nearer than that and the lens sees her through a screen door, shaders/dither.gdshaderinc.)
+	var want := _w(SLOT + Vector3(-0.14, -0.02, 1.36))
 	var yaw := _yaw_to(want, _w(SLOT))
 	var stand := want - Basis(Vector3.UP, yaw - her.rotation.y) * fp
 	var tw := _cues.create_tween()

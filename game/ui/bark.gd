@@ -37,6 +37,7 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	l.outline_modulate = Color(0.25, 0.12, 0.3)
 	l.position = Vector3(0, 2.3, 0)
 	over.add_child(l)
+	l.visible = not _as_caption(over, text, secs, who)
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", 2.55, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(secs)
@@ -44,6 +45,41 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	tw.tween_callback(l.queue_free)
 	_say_it(over, text, who)
 	return l
+
+
+## IN A FILM HER LINE IS A CAPTION, in her color, in the bar (the owner's pick, 2026-12-16): over her head it was 2.5 m up,
+## and a close picture of her cut it off. A call from far down the road stays over whoever calls it, and so does what is said while
+## you play. (The bubble is still there, unseen: whoever waits for her to have finished asks for it.)
+const CALLS_FROM := 9.0
+
+
+static func _as_caption(over: Node3D, text: String, secs: float, who: StringName) -> bool:
+	if not Cinematic.is_playing():
+		return false
+	var cam := over.get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var head := over.global_position + Vector3(0, 2.75, 0)
+	var far := head.distance_to(cam.global_position)
+	var size := over.get_viewport().get_visible_rect().size
+	var at := cam.unproject_position(head) if not cam.is_position_behind(head) else Vector2.ZERO
+	var fits := at.y > size.y * 0.13 and at.y < size.y * 0.8 and at.x > size.x * 0.15 and at.x < size.x * 0.85
+	if far > 24.0 or far > CALLS_FROM and fits:
+		return false
+	return Cinematic.shared(over.get_tree()).aside(text, _id_of(over, who), secs, fits)
+
+
+static func _id_of(over: Node3D, who: StringName) -> StringName:
+	if who != &"":
+		return who
+	if over.has_method("get_data"):
+		var data: Resource = over.call("get_data")
+		return data.get("id") if data != null else &""
+	if over.get("acting") != null:
+		return over.get("id")
+	if over.get("character_id") != null:
+		return over.get("character_id")
+	return &""
 
 
 ## Is she saying something now?
@@ -130,16 +166,7 @@ static func narrate(host: Node, id: StringName, text: String) -> String:
 
 
 static func _say_it(over: Node3D, text: String, who: StringName) -> void:
-	var id := who
-	if id != &"":
-		pass
-	elif over.has_method("get_data"):
-		var data: Resource = over.call("get_data")
-		id = data.get("id") if data != null else &""
-	elif over.get("acting") != null:
-		id = over.get("id")
-	elif over.get("character_id") != null:
-		id = over.get("character_id")
+	var id := _id_of(over, who)
 	if id == &"":
 		return
 	var path := take_for(id, text)

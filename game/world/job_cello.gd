@@ -465,6 +465,15 @@ func _build_room() -> void:
 		_lamp.light_color = Color(1.0, 0.85, 0.6)
 		_seats.append(c)
 		return
+	# What the back rows stand on.
+	for row: int in [1, 2]:
+		var step := MeshInstance3D.new()
+		var tread := BoxMesh.new()
+		tread.size = Vector3(8.4, 0.28 * row, 1.7)
+		step.mesh = tread
+		step.material_override = dark
+		_room.add_child(step)
+		step.position = Vector3(0, 0.14 * row, -3.6 - 1.7 * row)
 	_sign = GameProps.make(&"applause_sign")
 	_room.add_child(_sign)
 	_sign.position = Vector3(0, 2.9, -2.9)

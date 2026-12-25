@@ -192,3 +192,28 @@ func test_the_display_a_card_gives_back_in_the_middle_waits_for_the_end() -> voi
 	hud.visible = false
 	hud.visible = true
 	assert_true(hud.visible, "and nobody minds it any more")
+
+
+## A bark in a film is a caption in the bar: over her head it is out of a close picture (ui/bark.gd).
+func test_a_bark_in_a_film_is_a_caption() -> void:
+	var world := _scene()
+	var c := Cinematic.shared(get_tree())
+	var bark := load("res://ui/bark.gd") as GDScript
+	var near := Node3D.new()
+	world.add_child(near)
+	var far := Node3D.new()
+	world.add_child(far)
+	far.position = Vector3(0, 0, -14)
+	var got := {}
+	await c.play([
+		{"from": Vector3(0, 1.4, 2.5), "look": Vector3(0, 1.4, 0), "time": 0.5, "call": func() -> void:
+			got["near"] = bark.call("pop", near, "It's so FLAT!", 0.1)
+			got["said"] = (c.get("_caption") as Label).text
+			got["near_seen"] = (got.near as Label3D).visible
+			got["far_seen"] = (bark.call("pop", far, "Welcome.", 0.1) as Label3D).visible},
+		{"from": Vector3(0, 1.4, 2.5), "look": Vector3(0, 1.4, 0), "time": 0.5, "until": func() -> bool: return got.has("played"), "call": func() -> void:
+			got["played"] = (bark.call("pop", near, "Ooh, for us?", 0.1) as Label3D).visible}], {"host": world})
+	assert_eq(got.said, "It's so FLAT!", "in the bar")
+	assert_false(got.near_seen, "and not over her head as well")
+	assert_true(got.far_seen, "a call from down the road is over whoever calls")
+	assert_true(got.played, "and so is what is said while you play")

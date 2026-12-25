@@ -78,6 +78,7 @@ func _run() -> void:
 	(load("res://scenes/test/frames.gd") as Script).call("on", self)
 	player = ranch.get("player")
 	var story: Object = ranch.call("get_story")
+	(load("res://world/kept_turns.gd") as Script).set("looked_at", "show")
 	for f in ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery", "cab_intro"]:
 		story.call("set_flag", f)
 	story.call("set_var", "cab_items", 3)

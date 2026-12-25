@@ -10,9 +10,13 @@ const PATIENCE := 2
 const CalendarScript := preload("res://systems/story_calendar.gd")
 
 
+## A probe that is there to look at one of them says which.
+static var looked_at := ""
+
+
 ## Asked by a story that could begin or go on today; it takes the turn if there is one to take.
 static func may(story: Object, key: String, day: int) -> bool:
-	if _n(story, key) > 0:
+	if key == looked_at or _n(story, key) > 0:
 		return true
 	if CalendarScript.new_today(story, day, MORNING + EVENING) >= CalendarScript.NEW_IN_A_DAY:
 		return false

@@ -1022,6 +1022,10 @@ func _drizzle() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1.0, 0.30, 0.62)
+	# (One right before the lens was a pink bar over half her face.)
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	mat.distance_fade_min_distance = 1.3
+	mat.distance_fade_max_distance = 1.9
 	m.material = mat
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 16
