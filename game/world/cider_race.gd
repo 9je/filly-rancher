@@ -30,7 +30,7 @@ const HER := &"applejack"
 const FIRST_DAY := 18
 const PAY := 170
 const BAD_PAY := 340
-const CAST_FROM := 62.0
+const CAST_FROM := 75.0
 const CAST_TILL := 95.0
 const REACH := 2.5
 
@@ -120,6 +120,7 @@ var _at := Vector2.ZERO
 var _yaw := 0.0
 var _v := 0.0
 var _breath := -1.0
+var _halt := 0.0
 var _wait := 0.0
 var _bulge := -1.0
 var _goal := 0
@@ -280,6 +281,22 @@ func _wall(on: Node3D, r: float, high := 2.0) -> StaticBody3D:
 	return b
 
 
+func _block(on: Node3D, size: Vector3, mid: Vector3) -> StaticBody3D:
+	var b: StaticBody3D = AnimatableBody3D.new() if on == _machine else StaticBody3D.new()
+	if b is AnimatableBody3D:
+		(b as AnimatableBody3D).sync_to_physics = false
+	b.collision_layer = LayersScript.PROPS
+	b.collision_mask = 0
+	var s := CollisionShape3D.new()
+	var c := BoxShape3D.new()
+	c.size = size
+	s.shape = c
+	s.position = mid
+	b.add_child(s)
+	on.add_child(b)
+	return b
+
+
 ## Which way u runs, as a turn about y: a thing's +z that way.
 const ALONG := 0.0
 ## And toward your side.
@@ -303,6 +320,8 @@ func _lay_machine() -> void:
 	_at = Vector2(-8.0, 5.2)
 	_yaw = PI
 	_machine = _add(&"imp_squeezy", at(_at), _yaw)
+	# (All but the mouth of it: that is where you go in.)
+	_block(_machine, Vector3(1.9, 2.4, 3.7), Vector3(0, 1.2, 0.35))
 	_hose = _machine.find_child("Hose", true, false) as Node3D
 	_fly = _machine.find_child("Fly", true, false) as Node3D
 	_wheels.assign([_machine.find_child("WheelF", true, false), _machine.find_child("WheelB", true, false)])
@@ -338,14 +357,17 @@ func _lay_fence() -> void:
 	_fences.clear()
 	for u in FENCE:
 		var f := _add(&"sw_fence", at(Vector2(u, 0.8)), YOURS)
+		_block(f, Vector3(2.6, 1.0, 0.24), Vector3(0, 0.5, 0))
 		_fences.append(f)
 
 
 func _lay_apples() -> void:
 	for k: Array in [[&"apple", 110], [&"rotten_apple", 24]]:
 		var n := GameProps.make(k[0])
+		if k[0] == &"apple":
+			GameProps.tint(n, Color(0.86, 0.14, 0.16), 0.05)
 		var mi := n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		# (Three colors, each its own material: over all of them, one was white.)
+		# (Three colors, each its own material.)
 		var mesh := mi.mesh.duplicate() as Mesh
 		for i in mesh.get_surface_count():
 			mesh.surface_set_material(i, mi.get_active_material(i))
@@ -900,6 +922,8 @@ func _cask(i: int, mine: bool) -> Node3D:
 	var n := _add(&"barrel", at(p, 1.2 * row), _rng.randf() * TAU)
 	if not mine:
 		GameProps.tint(n, Color("b7bf2c"))
+	if row == 0:
+		_wall(n, 0.55, 1.2)
 	n.scale = Vector3.ONE * 0.05
 	n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return n
@@ -921,6 +945,9 @@ func _drive(to: Vector2, fast: float, turn: float, delta: float) -> float:
 	_v = move_toward(_v, fast * clampf(ahead, 0.15, 1.0), delta * 7.0)
 	_at += nose() * _v * delta
 	_at = _at.clamp(-HALF, HALF)
+	if state == WILD:
+		# Never into the press, nor to where the barrels are sold after.
+		_at.x = move_toward(_at.x, maxf(_at.x, -3.5), delta * 6.0)
 	return d.length()
 
 
@@ -1187,6 +1214,7 @@ func _loose_it() -> void:
 	_basket.visible = false
 	have = 0
 	_breath = -1.0
+	_halt = 0.0
 	_wait = 4.0
 	for a: StageActor in [flim, flam]:
 		a.express(&"gasp", 0.0)
@@ -1295,11 +1323,22 @@ func _hunt(delta: float) -> void:
 			_puff_out()
 		return
 	_wait -= delta
-	var d := _drive(you, 5.6 + 0.4 * gulps, 1.5 + 0.15 * gulps, delta)
+	# Out of breath: it stops where it is and turns to you, and that is your warning. (It used to wait till you were
+	# clear of it, and pushed you along before it for ever.)
+	var halts := _wait <= 0.0 and _down < 0.0 and (_halt > 0.0 or _at.distance_to(you) < 10.0)
+	var d := _drive(you, 0.0 if halts else 5.6 + 0.4 * gulps, 2.0 if halts else 1.5 + 0.15 * gulps, delta)
 	_smash_by()
-	if d < 2.4 and _down < 0.0:
+	if d < 2.4 and _down < 0.0 and not halts:
 		_bump()
-	if _wait <= 0.0 and d < 10.0 and d > 3.2 and absf(angle_difference(_yaw, atan2((you - _at).y, -(you - _at).x))) < 0.4 and _down < 0.0:
+	if not halts:
+		_halt = 0.0
+		return
+	if _halt == 0.0:
+		snd("improve/puff", mouth(), 0.0, 0.7)
+	_halt += delta
+	var to := you - _at
+	if _halt > 0.9 and absf(angle_difference(_yaw, atan2(to.y, -to.x))) < 0.5 or _halt > 2.2:
+		_halt = 0.0
 		_breath = 0.0
 		_look_at_it(0.7)
 		snd("ursa/yawn", mouth(), 4.0, 0.8)
@@ -1497,6 +1536,8 @@ func _blow() -> void:
 	spot = spot.clamp(-HALF, HALF)
 	if spot.distance_to(_at) < 5.0:
 		spot = (_at + Vector2(nose().y, -nose().x) * 8.0).clamp(-HALF, HALF)
+	if spot.distance_to(PRESS) < 4.0 or spot.x < -8.0:
+		spot = Vector2(-5.0, 4.0 if _at.y < 0.0 else -8.0)
 	var c := _machine.global_position
 	var n := nose()
 	var ahead := Vector3(-n.y, 0, n.x)
@@ -1506,6 +1547,8 @@ func _blow() -> void:
 			var w := 1.0 + 0.16 * k + 0.03 * k * sin(k * 60.0)
 			_machine.global_basis = Basis(Vector3.UP, _yaw).scaled(Vector3(w, 1.0 + 0.10 * k, w))
 	_say_goodbye_place()
+	# (She may have had her first one of them by now: world/improve_saw.gd.)
+	var mayors := "Another one! I'll take it." if _flag("imp_saw") else "It clears a lot of ground. I'll take it."
 	var shots: Array = [
 		{"from": c + ahead * 5.0 + side * 3.0 + Vector3(0, 1.0, 0), "to": c + ahead * 5.8 + side * 3.6 + Vector3(0, 1.4, 0), "look": c + Vector3(0, 1.8, 0), "time": 2.2, "fov": 52.0, "shake": 0.04, "call": func() -> void:
 			player.global_position = at(spot, 0.05)
@@ -1527,12 +1570,8 @@ func _blow() -> void:
 		{"time": 3.2, "fov": 40.0, "setup": func() -> Dictionary:
 			var f := _mayor.global_position + Vector3(0, 1.45, 0)
 			var b := Basis(Vector3.UP, _mayor_yaw() + PI)
-			return {"from": f + b * Vector3(-0.6, 0.0, 2.2), "to": f + b * Vector3(-0.45, 0.0, 1.8), "look": f}, "call": func() -> void:
-				var cin := Cinematic.shared(get_tree())
-				# (She may have had her first one of them by now: world/improve_saw.gd.)
-				var line := "Another one! I'll take it." if _flag("imp_saw") else "It clears a lot of ground. I'll take it."
-				cin.line(line, &"mayor")
-				BarkScript.narrate(cin, &"mayor", line)},
+			return {"from": f + b * Vector3(-0.6, 0.0, 2.2), "to": f + b * Vector3(-0.45, 0.0, 1.8), "look": f}, "caption": mayors, "speaker": &"mayor", "call": func() -> void:
+				BarkScript.narrate(Cinematic.shared(get_tree()), &"mayor", mayors)},
 		# The back of it, wet: a sun, and it is smiling.
 		{"from": c - ahead * 5.2 + side * 0.9 + Vector3(0, 2.0, 0), "to": c - ahead * 3.9 + side * 0.3 + Vector3(0, 1.8, 0), "look": c - ahead * 1.6 + Vector3(0, 1.7, 0), "time": 3.4, "fov": 40.0, "dof_amount": 0.0, "call": func() -> void:
 			snd("improve/clunk_2", c, -4.0, 0.7)
@@ -1582,9 +1621,9 @@ func _boom(c: Vector3) -> void:
 	Cinematic.shared(get_tree()).kick(0.9)
 	smash.call("dust", c + Vector3(0, 1, 0), 3.0)
 	for k in 3:
-		smash.call("burst", &"juice", c + Vector3(0, 2.4, 0), 20, Vector3(0, 9.0 + 2.0 * k, 0), 6.0 + k, 1.2, 1.0)
-	smash.call("burst", &"wood", c + Vector3(0, 2.0, 0), 40, Vector3(0, 7, 0), 7.0, 1.2, 1.0)
-	smash.call("burst", &"leaf", c + Vector3(0, 2.0, 0), 30, Vector3(0, 8, 0), 6.0, 1.0, 1.0)
+		smash.call("burst", &"juice", c + Vector3(0, 2.4, 0), 20, Vector3(0, 9.0 + 2.0 * k, 0), 6.0 + k, 2.4, 1.0)
+	smash.call("burst", &"wood", c + Vector3(0, 2.0, 0), 40, Vector3(0, 7, 0), 7.0, 1.7, 1.0)
+	smash.call("burst", &"leaf", c + Vector3(0, 2.0, 0), 30, Vector3(0, 8, 0), 6.0, 1.8, 1.0)
 	# Every apple it ever had.
 	for k in 46:
 		var a := _rng.randf() * TAU

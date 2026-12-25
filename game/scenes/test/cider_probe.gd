@@ -1,7 +1,7 @@
 extends SceneTree
 ## THE CIDER RACE (world/cider_race.gd) on the real ranch with the real keys, by somepony whose hooves are late.
 ##   -- [--frames=<abs dir> --every=0.25] [--gone=applejack,applebloom] [--bad (tops it up)] [--idle (stands there)]
-##      [--skip=S (holds Esc from S seconds in, whenever there is a scene)] [--stop=pull|wild (quits there)] [--morning]
+##      [--wild=S (straight to the finale at S seconds)] [--skip=S (holds Esc from S seconds in, whenever there is a scene)] [--stop=pull|wild (quits there)] [--morning]
 ## CIDER .. lines, then CIDER_DONE; "BAD" is a failure.
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const LATE := 0.20
@@ -141,7 +141,7 @@ func _run() -> void:
 	var pressed := 0.0
 	var began := _t
 	var since := 0.0
-	while _t - began < 330.0 and s.get("state") != s.HOME:
+	while _t - began < float(arg("secs", "330")) and s.get("state") != s.HOME:
 		await frame()
 		var st: int = s.get("state")
 		if st != said:
@@ -169,6 +169,9 @@ func _run() -> void:
 			s.WAIT:
 				toward(s.call("here"), 1.0)
 			s.RACE, s.PULL:
+				if arg("wild") != "" and _t - began > float(arg("wild")) and st == s.RACE:
+					s.call("_loose_it")
+					continue
 				_race(said_e)
 				if said_e != "" and pressed <= 0.0 and since > LATE and int(s.get("have")) < 9:
 					pressed = 0.7
@@ -176,11 +179,15 @@ func _run() -> void:
 					await tap(&"interact")
 			s.WILD:
 				_wild()
+				if arg("tell") != "" and int(_t * 60.0) % 90 == 0:
+					print("CIDER wild %.0f: you %s it %s nose %s breath %.1f wait %.1f down %.1f carry %s ammo %d floor %s offer '%s'" % [_t, s.call("field_of", player.global_position), s.get("_at"), s.call("nose"), s.get("_breath"), s.get("_wait"), s.get("_down"), s.get("carrying") != null, (s.get("_ammo") as Array).size(), player.is_on_floor(), said_e])
 				if said_e != "" and pressed <= 0.0:
 					pressed = 0.5
 					await tap(&"interact")
 			s.CHOOSE:
 				var to: Vector3 = s.call("_spoil_at") if arg("bad") != "" else s.call("_sell_at")
+				if arg("tell") != "" and int(_t * 60.0) % 300 == 0:
+					print("CIDER choose: you %s of %s, it %s, floor %s offer '%s' held %s hits %s" % [s.call("field_of", player.global_position), s.call("field_of", to), s.get("_at"), player.is_on_floor(), said_e, _held, range(player.get_slide_collision_count()).map(func(i: int) -> String: return str((player.get_slide_collision(i).get_collider() as Node).get_path()).right(60))])
 				if toward(to, 0.8) < 1.3 and said_e != "" and pressed <= 0.0:
 					pressed = 1.0
 					print("CIDER offered '%s'" % said_e)
