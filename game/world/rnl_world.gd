@@ -955,6 +955,7 @@ func _pave_town(root: Node) -> void:
 const GRASS_TINT := Color(0.76, 0.83, 0.69)
 const GRASS_VAR := 1.0
 const GRASS_MARKS := 1.0
+const GRASS_SHEET := preload("res://assets/ground/grass_blades.png")
 ## The grass's shadow side is filled lighter than a prop's (0.34): the deeper base under the low
 ## dusk fill went a muddy olive across every shadowed meadow.
 const GRASS_SHADOW_FILL := 0.48
@@ -974,6 +975,7 @@ func _paint_grass(root: Node) -> void:
 			m.set_shader_parameter(&"ground_var", GRASS_VAR)
 			m.set_shader_parameter(&"ground_tint", GRASS_TINT)
 			m.set_shader_parameter(&"ground_marks", GRASS_MARKS)
+			m.set_shader_parameter(&"grass_sheet", GRASS_SHEET)
 			m.set_shader_parameter(&"shadow_fill", GRASS_SHADOW_FILL)
 			# The blue-teal grass brush (grass_noise_04, hue 0.55) blends into the north and edge
 			# meadows as a pale teal sheet that read as shallow water (M16), and the paint's green

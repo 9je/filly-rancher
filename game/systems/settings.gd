@@ -661,6 +661,9 @@ func apply_graphics(viewport: Viewport, with_window := true) -> void:
 		var rb := scene.find_child("RenderBudget", true, false)
 		if rb != null and rb.has_method(&"set_quality"):
 			rb.call(&"set_quality", quality)
+		var grass := scene.get_node_or_null(^"MeadowGrass")
+		if grass != null:
+			grass.call(&"set_quality", quality)
 		for we in scene.find_children("*", "WorldEnvironment", true, false):
 			var env := (we as WorldEnvironment).environment
 			if env != null:
