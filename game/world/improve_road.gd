@@ -160,7 +160,8 @@ func _step(dt: float) -> void:
 ## The first ten, one at a time, before anypony can see that they are late.
 func _people(dt: float) -> void:
 	_build -= dt
-	if _build > 0.0:
+	var next := _out.size() if _out.size() < Town.MANY and part == GO else _row.size()
+	if (next < Town.MANY and not Town.resident_at_hand(next)) or _build > 0.0:
 		return
 	_build = 0.35
 	if _out.size() < Town.MANY and part == GO:

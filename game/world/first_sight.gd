@@ -24,6 +24,7 @@ const PonyDataScript := preload("res://systems/pony_data.gd")
 
 const Ways := preload("res://world/sight_ways.gd")
 const PressScript := preload("res://world/sight_press.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const MODES := {Ways.INVITED: "res://world/sight_invited.gd", Ways.BROKE_IN: "res://world/sight_broke_in.gd"}
 
 const DONE := "first_sight"
@@ -150,11 +151,35 @@ func run_mode(id: String) -> void:
 	add_child(mode)
 
 
+## Its script, read and made ready on a worker: here it was a stop of 100 to 190 ms in the first morning of a game.
+var _asked := ""
+
+
+func _read(id: String) -> bool:
+	if mode != null or DisplayServer.get_name() == "headless":
+		return true
+	var path: String = MODES[id]
+	if _asked != path:
+		_asked = path
+		if ReaderScript.ask(path) != OK:
+			return true
+	var st := ReaderScript.status(path)
+	if st == ResourceLoader.THREAD_LOAD_LOADED:
+		_script = ReaderScript.take(path)
+	return st != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+## (Held till it is run.)
+var _script: Resource
+
+
 ## The clock's word, a few times a second: the phase and the day (0-based).
 func tick(phase: int, day: int) -> void:
 	_day = day
 	var k := kind()
 	if MODES.has(k) and not force:
+		if not _read(k):
+			return
 		run_mode(k)
 		mode.tick(phase, day)
 		return

@@ -232,8 +232,34 @@ static func on_her_stage(ranch: Node, id: StringName) -> bool:
 	return is_instance_valid(rec) and bool((rec as Object).call("cast_out"))
 
 
+## The scene has its own body of her, and reading and building it was 40 to 90 ms of its first frame: put together on a
+## worker as you walk up to her (PonyVisuals.order()), let go again if you walk on.
+const AHEAD := 9.0
+var _ahead_of: PonyData = null
+## (Not typed: she may be gone.)
+var _ahead_by: Variant = null
+
+
+func _body_ahead(pony: Node3D, dist: float) -> void:
+	if busy or not pony.has_method("get_data") or StringName(pony.get_meta(&"canon_id", &"")) in [&"", SAD]:
+		return
+	var data := pony.call("get_data") as PonyData
+	if data == _ahead_of:
+		if dist > CanonSpots.TRIGGER_RADIUS + AHEAD + 4.0:
+			PonyVisuals.cancel_order(data)
+			_ahead_of = null
+	elif (_ahead_of == null or not is_instance_valid(_ahead_by)) and dist < CanonSpots.TRIGGER_RADIUS + AHEAD \
+			and DisplayServer.get_name() != "headless":
+		if _ahead_of != null:
+			PonyVisuals.cancel_order(_ahead_of)
+		_ahead_of = data
+		_ahead_by = pony
+		PonyVisuals.order(data)
+
+
 ## One tick while she is within the hunt's reach. `dist` is flat metres to the player.
 func tick(pony: Node3D, dist: float) -> void:
+	_body_ahead(pony, dist)
 	if busy or dist > CanonSpots.TRIGGER_RADIUS or player == null:
 		return
 	if bool(player.get(&"hop_blocked")) or Cinematic.is_playing():
@@ -397,6 +423,9 @@ func _play(pony: Node3D) -> void:
 	if score != null and is_instance_valid(score) and score.has_method("scene_dip"):
 		score.call("scene_dip", false)
 	StageActor.restore_set(set_hidden)
+	if _ahead_of != null:
+		PonyVisuals.cancel_order(_ahead_of)  # (Only if the scene had no use for it.)
+		_ahead_of = null
 	var cleaned := sweep(world, before)
 	_lures.erase(id)
 	if not is_instance_valid(pony):  # gone while it played

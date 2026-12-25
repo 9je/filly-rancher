@@ -97,7 +97,12 @@ func race_over() -> void:
 
 func _process(delta: float) -> void:
 	if not _wanted.is_empty():
-		_sit_down(_wanted.pop_front())
+		# (Their bodies are put together on workers: made as they sat down they were fourteen frames of 40 to 180 ms.)
+		var ready := Visuals.at_hand(_body_of(_wanted[0]))
+		if _wanted.size() > 1:
+			Visuals.at_hand(_body_of(_wanted[1]))
+		if ready:
+			_sit_down(_wanted.pop_front())
 		return
 	if _racing:
 		return
@@ -109,10 +114,14 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+static func _body_of(s: Array) -> PonyData:
+	return load("res://data/ponies/%s.tres" % (s[0] if s.size() <= 4 else PonyLook.from_stock(s[4]).donor)) as PonyData
+
+
 func _sit_down(s: Array) -> void:
 	var id: StringName = s[0]
 	var look: PonyLook = PonyLook.from_stock(s[4]) if s.size() > 4 else null
-	var data := load("res://data/ponies/%s.tres" % (id if look == null else look.donor)) as PonyData
+	var data := _body_of(s)
 	if data == null or int(s[1]) >= _stands.size():
 		return
 	var n := Node3D.new()

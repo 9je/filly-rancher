@@ -1136,8 +1136,11 @@ func _marble_outside() -> void:
 	var sp: Object = ranch.get("spawner")
 	if sp == null or not sp.has_method("spawn_guest") or _out_day == _day or again.call("today") == &"dark" or _phase == WorldStateScript.Phase.NIGHT:
 		return
+	var data := load("res://data/ponies/marblepie.tres") as PonyData
+	if not PonyVisuals.at_hand(data):
+		return
 	_out_day = _day
-	sp.call("spawn_guest", load("res://data/ponies/marblepie.tres"), {}, _out(-4.6, -5.4, 0.1), 5.0)
+	sp.call("spawn_guest", data, {}, _out(-4.6, -5.4, 0.1), 5.0)
 
 
 var _out_day := -1

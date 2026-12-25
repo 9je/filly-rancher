@@ -474,6 +474,12 @@ static func look_of(i: int, batch: int, pale: bool) -> Dictionary:
 	return {"v": 2, "donor": d[0], "race": d[1], "coat": coat.to_html(false), "mane": mane.to_html(false), "eyes": eyes.to_html(false)}
 
 
+## Her body put together ahead, on a worker: ask till it says yes, then resident(). (Made on the spot she was 5 to 44 ms
+## of the drive down the road, twenty times over.)
+static func resident_at_hand(i: int) -> bool:
+	return PonyVisuals.at_hand(load("res://data/ponies/%s.tres" % DONORS[i % DONORS.size()][0]) as PonyData)
+
+
 static func resident(on_: Node, i: int, batch: int, pale: bool, where: Vector3) -> StageActor:
 	var a := StageActor.new()
 	a.name = "Resident_%d" % i
@@ -787,6 +793,8 @@ func _process(delta: float) -> void:
 	if _row != null and _wait <= 0.0 and not Cinematic.is_playing():
 		for i in range(num(GONE, 0), MANY):
 			if _folk[i] == null:
+				if not resident_at_hand(i):
+					break
 				_wait = GAP
 				var a := resident(_row, i, num(BATCH, 0), true, place(i, PONY_U))
 				_settle(a, i)

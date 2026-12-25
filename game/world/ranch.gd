@@ -847,6 +847,8 @@ func _ready() -> void:
 	# below then hands a frame back every BOOT_BEAT_MS so the bar moves. No screen (every
 	# gate, every headless run) and nothing here changes: _boot_beat() returns at once.
 	_paced = LoadingScreenScript.claim()
+	# What the game draws itself, by a worker while the rest is built (systems/pictures.gd).
+	(load("res://systems/pictures.gd") as GDScript).call("ahead", (load("res://world/ground_cue.gd") as GDScript).call("pictures"))
 	# A frame straight away: everything under the ranch has just run its own _ready().
 	await _boot_beat(0.01, "Raising the hills")
 
@@ -2807,7 +2809,10 @@ func twitchy_tail() -> Node3D:
 
 
 ## The small stories of the ponies you keep, those built on world/kept_story.gd.
-const KEPT_STORIES: Array[String] = ["aj_rope", "rarity_thread", "maud_set", "twilight_ink", "dash_kite"]
+## (Loaded with the ranch: read and compiled when they were first asked for, they were half a second in the middle of
+## somepony's scene.)
+const KEPT_STORIES: Array[GDScript] = [preload("res://world/aj_rope.gd"), preload("res://world/rarity_thread.gd"),
+	preload("res://world/maud_set.gd"), preload("res://world/twilight_ink.gd"), preload("res://world/dash_kite.gd")]
 var _kept_stories: Array[Node3D] = []
 
 
@@ -2816,7 +2821,7 @@ func kept_stories() -> Array[Node3D]:
 		_kept_stories.clear()
 	if _kept_stories.is_empty() and player != null and _game_state != null:
 		for f in KEPT_STORIES:
-			var k: Node3D = (load("res://world/%s.gd" % f) as GDScript).new()
+			var k: Node3D = f.new()
 			add_child(k)
 			k.call("setup", self, player)
 			_kept_stories.append(k)
@@ -3503,12 +3508,23 @@ func _runner_portrait(lane: int, e: Dictionary) -> Texture2D:
 	if not body.has_model() or body.runner_name() != String(e["name"]):
 		if _runner_dressed_frame == Engine.get_process_frames():
 			return null
+		# (Her body by a worker; the guide is drawn again when it may be there. On the spot it was 50 to 180 ms, five times.)
+		var data := PonyInstance.resolve_data(StringName(e["data_id"]))
+		var stock: Dictionary = e["stock"]
+		if not PonyVisuals.at_hand(data, DonorTable.model_path(PonyLook.from_stock(stock).donor) if not stock.is_empty() else ""):
+			if not _runner_waited:
+				_runner_waited = true
+				get_tree().create_timer(0.1).timeout.connect(func() -> void:
+					_runner_waited = false
+					_on_portrait_ready(""))
+			return null
 		_runner_dressed_frame = Engine.get_process_frames()
-		body.dress(PonyInstance.resolve_data(StringName(e["data_id"])), e["stock"], String(e["name"]), lane)
+		body.dress(data, stock, String(e["name"]), lane)
 	return _portrait_of(key, body)
 
 
 var _runner_dressed_frame := -1
+var _runner_waited := false
 
 
 ## A pony's baked portrait (PortraitBaker), or null while it bakes; the race guide redraws
