@@ -78,6 +78,7 @@ func deal(what: Array, from := 0) -> void:
 		add_child(c)
 		_rows.append(c)
 	visible = true
+	add_to_group(&"has_its_key")
 	set_process(true)
 	_place(1.0)
 
@@ -85,6 +86,8 @@ func deal(what: Array, from := 0) -> void:
 func put_away() -> void:
 	set_process(false)
 	visible = false
+	if is_in_group(&"has_its_key"):
+		remove_from_group(&"has_its_key")
 	cards = []
 
 
@@ -139,9 +142,10 @@ func _paper(c: Control, i: int) -> void:
 	b.shadow_size = 12
 	b.shadow_offset = Vector2(0, 6)
 	c.draw_style_box(b, Rect2(Vector2.ZERO, CARD))
-	# Which way there are more of them: the key for it, on the ones beside.
-	if absi(i - at) == 1:
-		var key: String = InputDeviceScript.binding_name(&"move_left" if i < at else &"move_right", InputDeviceScript.using_gamepad())
+	# The key that takes it, on the one it takes; and which way there are more of them, on the ones beside.
+	if absi(i - at) <= 1:
+		var act: StringName = &"interact" if i == at else (&"move_left" if i < at else &"move_right")
+		var key: String = InputDeviceScript.binding_name(act, InputDeviceScript.using_gamepad())
 		var h := 38.0
 		var w := HouseStyle.glyph_width(key, h)
 		HouseStyle.draw_glyph(c, Rect2(Vector2(CARD.x * 0.5 - w * 0.5, -h - 12.0), Vector2(w, h)), key)
