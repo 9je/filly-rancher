@@ -228,6 +228,9 @@ func _beige() -> void:
 				_unroll(bow, 1.6)
 				SceneSound.play(ranch, &"derpy_tag", -8.0)
 				board.call("_after", 3.0, func() -> void:
+					# (Skipped: it is gone already.)
+					if not is_instance_valid(bow) or bow.is_queued_for_deletion():
+						return
 					SceneSound.play(ranch, &"bonk", 0.0, 0.5)
 					Cinematic.shared(get_tree()).kick(0.2)
 					bow.create_tween().tween_property(bow, "scale", Vector3(0.02, 0.02, 1.0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN))},

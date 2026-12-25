@@ -48,6 +48,7 @@ func _run() -> void:
 		story.call("set_flag", f)
 	story.call("set_var", "heist_night_day", 7)
 	story.call("set_var", "heist_gone", ["lyra"])
+	story.call("set_var", "heist_out", ["minuette", "bonbon"])
 	story.call("set_var", ranch.get("DELIVERED_IDS_VAR"), sent)
 	h = ranch.call("heist_board")
 	h.call("tick", 3, 8)
@@ -130,7 +131,7 @@ func _run() -> void:
 	print("LNP jar %s, house %s, you %s, lost %d" % [mat, house, player.global_position, (last.call("lost") as Array).size()])
 	h.call("tick", 0, 9)
 	_ok(bool(story.call("has_mail", &"luna_order")), "a letter")
-	_ok(str(h.call("wants")) == "", "nothing more: %s" % h.call("wants"))
+	_ok(str(h.call("wants")) in ["", "home"], "only houses to raise now: %s" % h.call("wants"))
 	print("LNP_DONE bad=%d" % bad)
 	quit()
 
