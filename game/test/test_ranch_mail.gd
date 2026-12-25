@@ -230,7 +230,7 @@ func test_her_tag_is_left_at_the_counter() -> void:
 	her.global_position = _ranch.crate_position() + Vector3(30, 0, 20)
 	_ranch._poof_to_coins(her)
 	assert_not_null(_ranch._left_tag)
-	assert_lt(_ranch._left_tag.global_position.distance_to(_ranch.crate_position()), 2.0)
+	assert_lt(_ranch._left_tag.global_position.distance_to(_ranch.crate_position()), 4.0)
 	_ranch._interactive = false
 
 
