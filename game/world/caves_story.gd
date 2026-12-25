@@ -367,15 +367,23 @@ func _lead(delta: float) -> void:
 	_said -= delta
 	if _said <= 0.0 and far < 30.0:
 		_said = 9.0
-		BarkScript.pop(spike, CALLS[_call_n % CALLS.size()], 2.8, &"spike")
+		BarkScript.pop(spike, CALLS[_call_n % CALLS.size()], 3.2, &"spike")
 		_call_n += 1
 
 
 ## His voice for what the caption says, and his mouth.
 func _narrate(text: String) -> void:
-	var path := BarkScript.narrate(Cinematic.shared(get_tree()), &"spike", text)
-	if path != "" and is_instance_valid(spike) and spike.has_method("talk"):
-		spike.call("talk", PonyActing.envelope_of(path))
+	var cin := Cinematic.shared(get_tree())
+	var path := BarkScript.narrate(cin, &"spike", text)
+	if path == "":
+		return
+	var env := PonyActing.envelope_of(path)
+	if is_instance_valid(spike):
+		spike.talk(env)
+	# The caption goes when he has said it, not with the picture.
+	_after(env.size() / PonyActing.ENV_RATE + 0.6, func() -> void:
+		if cin.playing and cin._caption.text == text:
+			cin.line(""))
 
 
 # --- the wall ------------------------------------------------------------------------------------------
@@ -413,7 +421,7 @@ func _wall() -> void:
 				"call": func() -> void: _after(0.7, func() -> void: maud.speak("maudpie/caves_rock", "My sister went in for a rock.", cin))},
 			{"from": at + Vector3(2.2, 1.5, 0.9), "look": at + Vector3(0, 1.5, 0), "time": 2.6, "fov": 32.0, "dof": "look", "ease": "hold",
 				"call": func() -> void: _after(0.9, func() -> void: maud.speak("maudpie/caves_tuesday", "That was Tuesday.", cin))},
-			{"from": at + Vector3(-1.6, 1.4, -3.0), "look": _out(1.0, -2.0, 1.0), "time": 2.4, "fov": 44.0, "speaker": &"spike", "caption": "So... is anypony eating that?",
+			{"from": at + Vector3(-1.6, 1.4, -3.0), "look": _out(1.0, -2.0, 1.0), "time": 4.0, "fov": 44.0, "speaker": &"spike", "caption": "So... is anypony eating that?",
 				"call": func() -> void:
 					spike.call("_play", &"point")
 					_narrate("So... is anypony eating that?")},
