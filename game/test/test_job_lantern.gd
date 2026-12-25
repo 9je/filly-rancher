@@ -74,3 +74,10 @@ func test_on_tiptoe_you_come_up_behind_every_one_of_them() -> void:
 	var tiptoe: float = (load("res://actors/player/player.gd") as Script).get_script_constant_map()["SNEAK_SPEED"]
 	for r: Dictionary in Job.ROUNDS:
 		assert_lt(float(r.speed) * Job.STROLL, tiptoe - 0.1)
+
+
+func test_the_stamps_in_the_save_are_read_back_and_never_all_of_them() -> void:
+	assert_eq(Job.kept([0.0, 3.0]), [0, 3] as Array[int], "a save gives numbers back as floats")
+	assert_eq(Job.kept(range(6)).size(), 5)
+	assert_eq(Job.kept([9, -1, 2, 2]), [2] as Array[int])
+	assert_eq(Job.kept(null).size(), 0)
