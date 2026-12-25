@@ -40,7 +40,11 @@ def report(w, place):
                 if "grass" not in name or not free:
                     continue
                 key, size = kind[rng.integers(len(kind))]
-                rows.append([key, round(float(p[0, 0]), 2), round(float(p[0, 2]), 2), -0.03, round(float(rng.uniform(0, 6.28)), 2), round(size * rng.uniform(.9, 1.15), 5)])
+                # On a slope: down to the lowest ground under its rim (seat.py says why), by 0.35 at most.
+                ring = p + np.array([[np.cos(q), 0, np.sin(q)] for q in np.arange(8) * np.pi / 4]) * (1.1 if kind is BUSH else .4)
+                hr, tr = RG.hits(ring + [0, 40, 0], np.array([0, -60., 0]), 1)
+                down = float(np.clip(y - np.sort(np.where(hr[:, 0] >= 0, 40 - 60 * tr[:, 0], y))[1], 0, .35 if kind is BUSH else .08))
+                rows.append([key, round(float(p[0, 0]), 2), round(float(p[0, 2]), 2), round(-0.03 - down, 2), round(float(rng.uniform(0, 6.28)), 2), round(size * rng.uniform(.9, 1.15), 5)])
             a += rng.uniform(2.6, 5.2) / r
         print("GLADE %.0f,%.0f r=%.0f things=%d" % (x, z, r, len(rows) - had))
     if os.environ.get("GLADE"):
