@@ -2,7 +2,10 @@ extends Node
 ## EIGHT MORE ODD THINGS (2026-12-25), for odd_things.gd, which owns the table, the E and the count. They stand where a
 ## player who wanders was found to pass with nothing to do (scenes/test/human_days.gd, DAYQUIET).
 ##   couch   somepony had it brought out. Faint on it. ("Lesson Zero": "Of all the worst things that could happen, this
-##           is the. Worst. Possible. THING!" Rarity, on hers.)
+##           is the. Worst. Possible. THING!" Rarity, on hers.) Its gallery on mlp.fandom.com, looked at 2026-12-26: a
+##           wine-red couch, gold feet, ONE high scrolled end; she stands BESIDE it, eyes shut, rears with a hoof thrown to
+##           the ceiling and her mouth wide open, then lies draped along it, her head on the high end, forelegs over the
+##           edge, a hoof to her brow, and looks out of one eye at whether Twilight is watching. All of it seen from the side.
 ##   bench   Lyra's, in the square. Sit like that. ("Dragonshy", the wiki's gallery: "The thing that started it all.")
 ##   band    a tuba, a drum, a banjo, a squeezebox, a mouth organ, in the grass where Pinkie dropped them. One a press, and
 ##           what you started goes on; with all five going, somepony follows. ("Swarm of the Century".)
@@ -19,9 +22,20 @@ const LayersScript := preload("res://world/collision_layers.gd")
 const WadeScript := preload("res://world/wade.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const PumpScript := preload("res://world/pump.gd")
+const Ground := preload("res://world/open_ground.gd")
+const SwoonPose := preload("res://encounters/swoon_pose.gd")
 
-## She is up this long before she goes over.
-const SWOON := 1.05
+## The faint: how fast she goes to its side, how long she is up on her hind legs, on her way over, down, and getting up.
+const TROT := 2.7
+const SWOON := 0.95
+const OVER := 0.5
+const LIE := 4.2
+const RISE := 0.6
+## Beside it (its own x): the hooves she goes over from. She lands with the middle of her on the seat, her head on the
+## scroll at its -z end.
+const COUCH_SIDE := 1.0
+const COUCH_LIE := Vector3(-0.04, 0.55, 0.0)
+const COUCH_LONG := 1.65
 const COUCH_SAYS: Array[String] = ["Of all the worst things!", "THE. WORST. POSSIBLE. THING!", "...It is a very good couch."]
 const BENCH_SAYS: Array[String] = ["Nopony sits like this.", "It is good for the back.", "Two legs would be enough."]
 const HEN_SAYS: Array[String] = ["To get to the other side.", "The other side is closed.", "They are building homes there.", "I live here now."]
@@ -154,35 +168,220 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(p):
 		_held = {}
 		return
+	if _held.id == "couch":
+		_swooning(delta, p)
+		return
+	if float(_held.t) > 0.0 and p.get("carried") == Vector3.INF:
+		_held = {}
+		return
 	_held.t += delta
 	var k := minf(1.0, float(_held.t) / 0.45)
 	var up := float(_held.t) > 0.9 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
-	if up or float(_held.t) > float(_held.secs) or Cinematic.is_playing():
+	if Cinematic.is_playing() or _held.has("down") and float(_held.t) - float(_held.down) >= 0.35:
 		var back: Vector3 = _held.from
 		_held = {}
 		p.call("carry_to", back, true)
 		p.call("let_go")
 		return
+	if not _held.has("down") and (up or float(_held.t) > float(_held.secs)):
+		_held.down = _held.t
+	if _held.has("down"):
+		# (Down again the way she got up: she was on the seat and then beside it, between two frames.)
+		k = 1.0 - (float(_held.t) - float(_held.down)) / 0.35
 	var at: Vector3 = (_held.from as Vector3).lerp(_held.at, k) + Vector3(0, 0.5 * sin(k * PI), 0)
 	p.call("carry_to", at, true)
-	if _held.id == "couch":
-		# UP on her hind legs first, a hoof to the sky, and THEN over. (She lay down on it as if for a nap: 2026-12-25.)
-		var over := smoothstep(SWOON, SWOON + 0.32, float(_held.t))
-		var lean := float(_held.tip) * over
-		# (She tips about her hooves: back over the cushion with the middle of her.)
-		var aside := Basis(Vector3.UP, float(_held.yaw)) * Vector3(sin(lean) * 0.62, 0.06 * sin(lean), -0.28 * over)
-		p.call("carry_to", at + aside, true)
-		p.call("carried_facing", float(_held.yaw), lean, &"" if k < 1.0 else (&"lie" if over > 0.4 else &"rear"))
-		return
 	p.call("carried_facing", float(_held.yaw), float(_held.tip) * k, _held.pose if k >= 1.0 else &"")
 
 
+## SHE FAINTS. To the side of it she came from, up on her hind legs with a hoof to the sky, and over sideways on to it; one
+## eye, to see who saw; and up on the hooves she fell from. (Till 2026-12-26 she stood ON it with her back to the lens and
+## keeled over with her head in the air beside it, and was put back where she came from between two frames.)
+var _swoon := {}
+
+
 func _faint(hold: Node3D) -> void:
-	var n := _n("couch")
-	odd.call("_snd", "show/thunder" if n % 3 < 2 else "spike/couch", hold.global_position, -10.0)
-	# Along it, her head to the scroll end, over on her side.
-	_hold_her("couch", hold.global_transform * Vector3(0.0, 0.38, 0.3), hold.global_rotation.y, 0.95, &"lie", 5.0)
-	_say_as_her(COUCH_SAYS[n % 3], 3.4)
+	var p: CharacterBody3D = odd.get("player")
+	var here := hold.to_local(p.global_position)
+	var s := signf(here.x) if here.x != 0.0 else 1.0
+	# Seen from the side her legs come down on, from her head's end of it, or it is all belly; the other one if a tree is
+	# in the way there. A cut: gliding round, the lens went through her head as she trotted by.
+	var finds: Node3D = odd.get("finds")
+	var secs := SWOON + OVER + LIE + RISE + 1.0
+	if not _seen_from(finds, hold, s, secs) and _seen_from(finds, hold, -s, secs):
+		s = -s
+	# Round the end of it, never through it.
+	var way: Array[Vector3] = [here]
+	var end := COUCH_LONG * (signf(here.z) if here.z != 0.0 else 1.0)
+	if s * here.x < 0.0:
+		way.append(Vector3(-s * COUCH_SIDE, 0, end))
+	if s * here.x < 0.0 or absf(here.z) > 1.0:
+		way.append(Vector3(s * COUCH_SIDE, 0, end))
+	way.append(Vector3(s * COUCH_SIDE, 0, COUCH_LIE.z))
+	var far := 0.0
+	for i in range(1, way.size()):
+		far += Vector2(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z).length()
+	var walk := maxf(0.25, far / TROT)
+	var body := (p.get("visuals") as Node3D).get_child(0) as Node3D
+	var bones := body.find_children("*", "Skeleton3D", true, false)
+	_swoon = {"hold": hold, "side": s, "way": way, "far": far, "walk": walk, "t": 0.0, "body": body, "n": _n("couch"), "cue": 0,
+		"pose": SwoonPose.on(bones[0]) if not bones.is_empty() else null, "face": PonyActing.attach(body), "chest": _chest(bones, p)}
+	if _swoon.pose != null:
+		_swoon.pose.upper = 1 if s > 0.0 else 0
+	_held = {"id": "couch"}
+	odd.call("_hold", "couch", walk + SWOON + OVER + LIE + RISE + 0.5)
+
+
+func _seen_from(finds: Node3D, hold: Node3D, s: float, secs: float) -> bool:
+	var spots: Array[Vector3] = []
+	for v: Vector3 in [Vector3(3.3, 1.5, -2.7), Vector3(3.8, 1.5, -1.9), Vector3(2.6, 1.5, -3.2), Vector3(4.1, 1.5, -0.8), Vector3(3.0, 1.6, -1.6)]:
+		spots.append(hold.to_global(Vector3(v.x * s, v.y, v.z)))
+	var sees: Array[Vector3] = []
+	for v: Vector3 in [Vector3(0.6, 0.9, -1.2), Vector3(0.6, 1.0, 0.8), Vector3(1.0, 1.9, -0.6)]:
+		sees.append(hold.to_global(Vector3(v.x * s, v.y, v.z)))
+	return bool(finds.call("view_from", spots, hold.to_global(Vector3(0.35 * s, 1.02, 0.0)), sees, secs, true))
+
+
+## How high the middle of her barrel is.
+static func _chest(bones: Array, p: Node3D) -> float:
+	if not bones.is_empty():
+		var sk := bones[0] as Skeleton3D
+		for n: String in ["LeftShoulder", "DEF_Shoulder.L"]:
+			var i := sk.find_bone(n)
+			if i >= 0:
+				return clampf(((sk.global_transform * sk.get_bone_global_pose(i).origin).y - p.global_position.y) * 0.9, 0.5, 1.1)
+	return 0.77
+
+
+func _wake() -> void:
+	if _swoon.is_empty():
+		return
+	if is_instance_valid(_swoon.pose):
+		(_swoon.pose as Node).queue_free()
+	if is_instance_valid(_swoon.face):
+		(_swoon.face as PonyActing).drop()
+	(odd.get("finds") as Node3D).call("view_done")
+	_swoon = {}
+	_held = {}
+	(odd.get("_busy") as Dictionary).erase("couch")
+
+
+## Each thing once, in its turn.
+func _cue(i: int) -> bool:
+	if int(_swoon.cue) != i:
+		return false
+	_swoon.cue = i + 1
+	return true
+
+
+func _swooning(delta: float, p: CharacterBody3D) -> void:
+	var hold: Node3D = _swoon.hold if is_instance_valid(_swoon.hold) else null
+	# (Put somewhere else, or a scene of somepony's: that has her now.)
+	if hold == null or not is_instance_valid(_swoon.body) or Cinematic.is_playing() or float(_swoon.t) > 0.0 and p.get("carried") == Vector3.INF:
+		if hold != null and Cinematic.is_playing() and p.get("carried") != Vector3.INF:
+			p.call("carry_to", _on_grass(hold, (_swoon.way as Array)[-1]), true)
+			p.call("let_go")
+		_wake()
+		return
+	_swoon.t += delta
+	var t := float(_swoon.t) - float(_swoon.walk)
+	var s: float = _swoon.side
+	var way: Array[Vector3] = _swoon.way
+	var pose: SkeletonModifier3D = _swoon.pose
+	var face: PonyActing = _swoon.face
+	var yaw := hold.global_rotation.y
+	var down := SWOON + OVER
+	var asked := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
+	if t < 0.0:
+		# There, at a trot, and round to face along it at the last of it.
+		var left := float(_swoon.far) * (1.0 + t / float(_swoon.walk))
+		var at := way[-1]
+		var to := way[-1] - way[-2]
+		for i in range(1, way.size()):
+			var step := way[i] - way[i - 1]
+			var long := Vector2(step.x, step.z).length()
+			if left <= long:
+				at = way[i - 1] + step * (left / maxf(long, 0.001))
+				to = step
+				break
+			left -= long
+		var on := _on_grass(hold, at)
+		p.call("carry_to", on, true)
+		var going := hold.global_basis * to
+		p.call("carried_facing", atan2(-going.x, -going.z) if t < -0.18 else yaw, 0.0, &"trot")
+		return
+	var foot := _on_grass(hold, way[-1])
+	if asked and t > 0.3 and t < down:
+		# (Not in the mood after all. Nothing has happened yet, if she is not on her way over.)
+		if t < SWOON:
+			p.call("carry_to", foot, true)
+			p.call("let_go")
+			_wake()
+			return
+	if t > down + 0.5 and t < down + LIE and (asked or Input.is_action_just_pressed(&"jump")):
+		_swoon.t = float(_swoon.walk) + down + LIE
+		t = down + LIE
+	if t < SWOON and _cue(0):
+		if int(_swoon.n) % 3 < 2:
+			odd.call("_snd", "show/thunder", foot, -10.0)
+		face.set_weights({&"CloseEyes": 1.0, &"MouthO": 0.5, &"JawOpen": 0.3, &"ConcernBrows": 1.0}, 0.15)
+		# (Over the couch, not on her: she goes over sideways, and her line went out at the top of the picture.)
+		var over_it := Node3D.new()
+		hold.add_child(over_it)
+		over_it.position = Vector3(-0.1 * s, -0.12, -0.2)
+		over_it.create_tween().tween_callback(over_it.queue_free).set_delay(6.0)
+		_swoon.says = over_it
+		BarkScript.pop(over_it, COUCH_SAYS[int(_swoon.n) % 3], 3.2)
+	if t >= down and _cue(1):
+		odd.call("_snd", "spike/couch", hold.global_position, -6.0)
+		if is_instance_valid(_swoon.says):
+			(_swoon.says as Node3D).create_tween().tween_property(_swoon.says, "position", Vector3(0.1 * s, -0.75, -0.4), 0.4).set_trans(Tween.TRANS_SINE)
+		# In on her face, from over the scroll.
+		var close: Array[Vector3] = []
+		for v: Vector3 in [Vector3(1.75, 2.15, -2.15), Vector3(1.2, 2.2, -2.6), Vector3(2.2, 2.1, -1.4)]:
+			close.append(hold.to_global(Vector3(v.x * s, v.y, v.z)))
+		var her_face := hold.to_global(Vector3(0.12 * s, 0.85, -0.45))
+		(odd.get("finds") as Node3D).call("view_from", close, her_face, [her_face + Vector3(0, 0.3, 0)] as Array[Vector3], LIE + 0.6)
+		var prop := hold.get_node(^"Prop") as Node3D
+		prop.create_tween().tween_property(prop, "scale", Vector3.ONE, 0.6).from(Vector3(1.05, 0.86, 1.03)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if t >= down + 1.9 and _cue(2):
+		# Did anypony see?
+		face.set_weights({&"CloseEyes": 0.35, &"LidLowerer": 0.6, &"MouthSmirk": 0.5}, 0.2)
+	if t >= down + 3.0 and _cue(3):
+		face.set_weights({&"CloseEyes": 1.0, &"MouthO": 0.3, &"ConcernBrows": 1.0}, 0.12)
+	if t >= down + LIE and int(_swoon.cue) < 5:
+		_swoon.cue = 5
+		face.express(&"neutral", 0.3)
+		(odd.get("finds") as Node3D).call("view_done")
+	# 0 on her hooves, 1 on her side.
+	var over := 0.0
+	if t < down:
+		over = ease(clampf((t - SWOON) / OVER, 0.0, 1.0), 2.0)
+	elif t < down + LIE:
+		over = 1.0 - 0.05 * exp(-(t - down) * 6.0) * absf(sin((t - down) * 14.0))
+	else:
+		over = 1.0 - smoothstep(0.0, 1.0, (t - down - LIE) / RISE)
+	if t >= down + LIE + RISE:
+		p.call("carry_to", foot, true)
+		p.call("let_go")
+		_wake()
+		return
+	# The middle of her goes from over her hooves to the seat, and she turns about it.
+	var chest: float = _swoon.chest
+	var lean := s * PI * 0.5 * over
+	var from := hold.to_local(foot) + Vector3(0, chest, 0)
+	var mid := from.lerp(Vector3(COUCH_LIE.x * s, COUCH_LIE.y, COUCH_LIE.z), over) + Vector3(0, 0.12 * sin(over * PI), 0)
+	p.call("carry_to", hold.to_global(mid + Vector3(sin(lean), -cos(lean), 0) * chest), true)
+	p.call("carried_facing", yaw, lean, &"rear" if t < SWOON + 0.1 else &"idle")
+	if pose != null:
+		pose.amount = over
+		# The hoof is up to the ceiling as she lands, stays there a moment, and drops.
+		pose.fling = smoothstep(0.2, 0.9, over) * (1.0 - ease(clampf((t - down - 1.05) / 0.3, 0.0, 1.0), 2.2)) if t < down + LIE else 0.0
+		pose.back = lerpf(deg_to_rad(-20.0) * smoothstep(0.2, 0.7, t), deg_to_rad(-6.0), over) if t < down + LIE else deg_to_rad(-6.0) * over
+
+
+func _on_grass(hold: Node3D, at: Vector3) -> Vector3:
+	var p := hold.to_global(at)
+	return odd.call("_g", Vector2(p.x, p.z))
 
 
 func _sit(hold: Node3D) -> void:

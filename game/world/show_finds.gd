@@ -161,7 +161,7 @@ func tick(phase: int, day: int) -> void:
 				if is_instance_valid(up[id]):
 					(up[id] as Node).queue_free()
 				up.erase(id)
-				set_process(not up.is_empty())
+				set_process(not up.is_empty() or _view_t >= 0.0)
 				return
 		elif d < NEAR and _wanted(id) and not Cinematic.is_playing():
 			if id == "bats" and not _she_is_ready(&"fluttershy") or id in ["apples", "sponges", "barrel"] and not _she_is_ready(&"pinkiepie"):
@@ -364,6 +364,7 @@ func _lens_off() -> void:
 		if was:
 			_own_lens().make_current()
 	_lens = null
+	set_process(not up.is_empty())
 
 
 ## `p`: what it is of; `far_off` and `high`: how it is looked at; `toward`: how much of you is in it (0.5: halfway between).
@@ -397,8 +398,36 @@ func view(p: Vector3, secs: float, far_off: float, high: float, toward := 0.3, f
 			best = at.lerp(to, clear if clear == 1.0 else maxf(0.45, clear - 0.12))
 		if most == 1.0:
 			break
-	if best == Vector3.INF:
-		return
+	if best != Vector3.INF:
+		_to_lens(best, at, secs)
+
+
+## The same, from the first of `spots` that sees all of `sees`; false (and nothing moves) when none does. `cut`: at once.
+func view_from(spots: Array[Vector3], at: Vector3, sees: Array[Vector3], secs: float, cut := false) -> bool:
+	if _rider != "" or Cinematic.is_playing() or not (_own_lens().current or is_instance_valid(_lens)):
+		return false
+	var space := player.get_world_3d().direct_space_state
+	for s in spots:
+		if s.y < g(Vector2(s.x, s.z)).y + 0.4 or not sees.all(func(p: Vector3) -> bool:
+				return space.intersect_ray(PhysicsRayQueryParameters3D.create(s, p, LayersScript.WORLD | LayersScript.CANOPY, [player.get_rid()])).is_empty()):
+			continue
+		_to_lens(s, at, secs)
+		if cut:
+			_view_from = _view_to
+			_lens.global_transform = _view_to
+		return true
+	return false
+
+
+## Enough of it: back to her own.
+func view_done() -> void:
+	if _view_t >= 0.0:
+		_view_secs = minf(_view_secs, _view_t)
+
+
+func _to_lens(best: Vector3, at: Vector3, secs: float) -> void:
+	var mine := _own_lens()
+	set_process(true)
 	_view_from = mine.global_transform if _lens == null else _lens.global_transform
 	_view_to = Transform3D(Basis.looking_at(at - best, Vector3.UP), best)
 	if not is_instance_valid(_lens):
