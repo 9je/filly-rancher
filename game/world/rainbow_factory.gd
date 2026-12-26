@@ -1099,6 +1099,14 @@ func _build_office(on: Node3D) -> void:
 	pour.box("mahog_d", Vector3(2.7, 0.2, 8.6), Vector3(5.3, OFFICE_Y - 0.1, 80.2))
 	pour.box("maroon", Vector3(1.3, 0.04, 8.4), Vector3(5.3, OFFICE_Y + 0.01, 80.2))
 	pour.box("cream", Vector3(2.7, 0.2, 8.6), Vector3(5.3, OFFICE_Y + 4.25, 80.2))
+	# Where the passage's wall ends the stair hall's begins 0.35 m farther in, and the sky stood between them (2026-12-25).
+	pour.box("pine", Vector3(0.5, 4.4, 0.1), Vector3(4.15, OFFICE_Y + 2.0, 84.24))
+	# A wall right by the lens thins out to see her by. Behind it is plaster, not the sky over the sea.
+	pour.box("pine", Vector3(14.0, 16.0, 0.1), Vector3(9.2, 7.8, 90.5))
+	pour.box("pine", Vector3(0.1, 16.0, 6.2), Vector3(2.6, 7.8, 87.5))
+	pour.box("pine", Vector3(0.1, 16.0, 6.2), Vector3(15.7, 7.8, 87.5))
+	for x: float in [2.6, 8.0]:
+		pour.box("pine", Vector3(0.1, 7.6, 8.0), Vector3(x, OFFICE_Y + 3.4, 80.3))
 	_block(Vector3(2.8, 0.5, 8.8), Vector3(5.3, OFFICE_Y - 0.25, 80.0))
 	_block(Vector3(2.8, 0.5, 8.8), Vector3(5.3, OFFICE_Y + 4.4, 80.0))
 	for s: float in [3.85, 6.75]:

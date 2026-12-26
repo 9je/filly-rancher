@@ -1,6 +1,6 @@
 extends SceneTree
 ## THE CHECKER'S FAULTS, LOOKED AT AGAIN (docs/playtest-2026-12-24.md): the same spots, by the game's own lens and real keys.
-##   -- --frames=<abs dir> --part=stairs|statues|arch|edge|trixie|train|mail [--every=0.4]      f_0000.jpg on, LOOK <n> <what> a line each   AGAIN_DONE
+##   -- --frames=<abs dir> --part=stairs|statues|arch|edge|trixie|train|mail|dusk|beachend [--every=0.4]      f_0000.jpg on, LOOK <n> <what> a line each   AGAIN_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 var out := ""
 var parts: PackedStringArray = []
@@ -240,7 +240,7 @@ func _statues() -> void:
 ## The same stone with the sun low, walking up to it.
 func _dusk() -> void:
 	(ranch.get("_world") as Object).set("_pinned", false)
-	(ranch.get("_world") as Object).call("pin", 2, 0)
+	(ranch.get("_world") as Object).call("set_elapsed", 1200.0 * 2 + 700.0)
 	var layer: Object = null
 	for m in ranch.find_children("*", "", true, false):
 		if m.get_script() != null and String((m.get_script() as Script).resource_path).ends_with("decor_layer.gd"):
@@ -320,7 +320,7 @@ func _trixie() -> void:
 	if h == null:
 		print("TRIXIE nopony")
 		return
-	for k: Array in [[9.0, 2.0], [5.5, -1.0], [4.0, -4.0], [0.0, -5.5], [-5.0, -3.0], [-6.0, 1.0], [-12.0, 3.0], [16.0, 0.0], [26.0, -4.0], [-1.0, 11.0]]:
+	for k: Array in [[0.6, 12.0], [0.0, 9.0], [2.5, 11.0], [9.0, 2.0], [5.5, -1.0], [4.0, -4.0], [0.0, -5.5], [-5.0, -3.0], [-6.0, 1.0], [-12.0, 3.0], [16.0, 0.0], [26.0, -4.0], [-1.0, 11.0]]:
 		var spot := _g(st.x + float(k[0]), st.z + float(k[1]), 0.2)
 		var d := st - spot
 		ranch.call("_place_player", spot, atan2(-d.x, -d.z))
@@ -400,3 +400,44 @@ func _mail() -> void:
 	_what = "mail"
 	await _hold(26.0)
 	print("MAIL flying %s" % it.get("flying"))
+
+
+# --- 1b. in through the hill by the keys, and round the arch at the beach's end ----------------------------
+
+func _beachend() -> void:
+	var beach: Node3D = ranch.call("tide_beach")
+	var tale: Object = beach.get("story")
+	for f: String in ["beach_open", "beach_met"]:
+		tale.call("set_flag", f)
+	tale.call("set_v", "beach_step", 1)
+	beach.call("_build")
+	for i in 30:
+		await process_frame
+	_her_lens()
+	var m: Vector3 = beach.get("MOUTH")
+	var away: Vector3 = beach.get("AWAY")
+	ranch.call("_place_player", m + Vector3(-3.4, 0.5, 0.0), -PI * 0.5)
+	rig.global_rotation.y = -PI * 0.5
+	for t: Vector2 in beach.get("TUNNEL"):
+		_what = "through %s" % str(t)
+		var by: Vector3 = away if bool(beach.get("inside")) else Vector3.ZERO
+		await _go(m + by + Vector3(t.y, 0, -t.x), 6.0, 0.7)
+	print("BEACHEND inside %s at %s" % [beach.get("inside"), player.global_position])
+	# And back out by the same way.
+	var back: Array = (beach.get("TUNNEL") as Array).duplicate()
+	back.reverse()
+	back.append(Vector2(0, -4.0))
+	for t: Vector2 in back:
+		_what = "back %s" % str(t)
+		var by: Vector3 = away if bool(beach.get("inside")) else Vector3.ZERO
+		await _go(m + by + Vector3(t.y, 0, -t.x), 6.0, 0.7)
+	print("BEACHEND out: inside %s at %s" % [beach.get("inside"), player.global_position])
+	beach.call("step_in", true)
+	# Both flanks of the arch out there: as far round it as the ground lets her.
+	for side: float in [-1.0, 1.0]:
+		_what = "beach round %s" % side
+		ranch.call("_place_player", beach.call("at", side * 7.0, 5.0, 0.4), 0.0)
+		await _hold(0.5)
+		for p: Vector2 in [Vector2(6.0, 1.0), Vector2(6.5, -3.0), Vector2(9.0, -6.0), Vector2(4.0, -5.0)]:
+			await _go(beach.call("at", side * p.x, p.y, 0.0), 3.0, 0.5)
+		print("BEACHEND %s ends at %s" % [side, player.global_position])
