@@ -47,6 +47,9 @@ const COATS: Array[String] = ["8ec6ff", "ffb36b", "c9a6f5", "9be08a", "ff9ecb", 
 
 const MoreScript := preload("res://world/odd_more.gd")
 var more := MoreScript.new()
+## Eight scenes of the show, elsewhere on the map (world/show_finds.gd): they have their own table, and are in nopony's count.
+const FindsScript := preload("res://world/show_finds.gd")
+var finds := FindsScript.new()
 var ranch: Node3D
 var player: CharacterBody3D
 var _day := 0
@@ -70,6 +73,8 @@ func setup(ranch_: Node3D, player_: CharacterBody3D) -> void:
 	more.odd = self
 	more.name = "More"
 	add_child(more)
+	add_child(finds)
+	finds.setup(self)
 
 
 func _story() -> Object:
@@ -118,6 +123,7 @@ func tick(phase: int, day: int) -> void:
 			if id == "sprite":
 				_swarm.clear()
 	_gnome(day)
+	finds.tick(phase, day)
 
 
 ## (The door is on the nearest tree to its place.)
@@ -215,13 +221,16 @@ func at_hand(p: Vector3) -> String:
 func offer(p: Vector3) -> String:
 	if Cinematic.is_playing():
 		return ""
-	return WORD.get(at_hand(p), "")
+	var id := at_hand(p)
+	return WORD.get(id, "") if id != "" else finds.offer(p)
 
 
 func use() -> bool:
 	var id := at_hand(player.global_position)
-	if id == "" or Cinematic.is_playing():
+	if Cinematic.is_playing():
 		return false
+	if id == "":
+		return finds.use()
 	match id:
 		"door":
 			_knock()
