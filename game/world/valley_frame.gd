@@ -110,7 +110,9 @@ func _paint_rim() -> void:
 	# the player may go.
 	var body := StaticBody3D.new()
 	body.name = "RimLensStop"
-	body.collision_layer = preload("res://world/collision_layers.gd").CANOPY
+	# And to her (playtest 2026-12-24, "you could see through the earth in some spots"): round the whole valley the hill
+	# comes down 2 to 10 m inside those walls, 1400 m2 of it, and she walked in under the grass.
+	body.collision_layer = preload("res://world/collision_layers.gd").CANOPY | preload("res://world/collision_layers.gd").TERRAIN
 	body.collision_mask = 0
 	rim.add_child(body)
 	for mi: MeshInstance3D in rim.find_children("*", "MeshInstance3D", true, false):
