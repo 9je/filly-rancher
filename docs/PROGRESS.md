@@ -466,3 +466,8 @@ Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measur
 - Las Pegasus: .worktrees/gala, wt-vegas, stopped at 23:00 in the middle of slice 2, uncommitted work there.
 - The checked playtest list: docs/playtest-2026-12-24.md. About 70 points are right in the code and nobody has looked.
 - Not looked at: the tags in the night scenes, Starlight's gray streak, half of each new game's turns of events.
+
+**00:20, v0.1.12 is LIVE** (updater + GitHub release, cedcd01d). Passed on the shipped files: release gate, first start, all 20 days, Windows 6 of 6. Suite on the tree after it (tw20): 395 pass, 3 with only pending tests, test_game_sizes (Braeburn's room, fixed since).
+- Merged for v0.1.13, NOT released: Starlight, Braeburn's chase, Trixie's crowd, stairs, beach arch and trees (72624d2f), Tumble in the factory, the caves load from further out. Left out: a0a46b89 (the rim of the hill solid all round; nobody has walked it).
+- Before v0.1.13: import, sweep, suite, long gate, Windows. winvm needs the PC nearly to itself (it starves beside a suite) and 10 GB of disk.
+- Not while the owner plays. scratchpad/OWNER_PLAYING is set: remove it when they are done.
