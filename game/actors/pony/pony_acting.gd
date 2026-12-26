@@ -397,6 +397,19 @@ func _write() -> void:
 			mi.set_blend_shape_value(c[0], w)
 
 
+## A PICTURE OF HER (ui/catch_card.gd): `take` is called with this face on her, whatever she is in the middle of, and she
+## goes on where she was. Copied in the middle of a laugh she had black eyeballs, open lids and no irises (owner 2026-12-26,
+## Rainbow Dash: "capture picture looked cursed af"; Rarity's too).
+func with_face(face: StringName, take: Callable) -> Variant:
+	var was := _now
+	_now = (FACES[face] as Dictionary).duplicate()
+	_write()
+	var got: Variant = take.call()
+	_now = was
+	_write()
+	return got
+
+
 static var _lash_mats: Array[StandardMaterial3D] = []
 
 

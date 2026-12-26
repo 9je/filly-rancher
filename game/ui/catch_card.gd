@@ -564,9 +564,12 @@ func _take_portrait(body: Node3D) -> bool:
 	if source == null:
 		return false
 	_ensure_viewport()
-	var copy := source.duplicate(0) as Node3D
+	# (She is laughing, or blinking, or in the middle of a word: for her picture she smiles.)
+	var acting := source.get_node_or_null(^"Acting") as PonyActing
+	var copy := (acting.with_face(&"happy", func() -> Node: return source.duplicate(0)) if acting != null else source.duplicate(0)) as Node3D
 	if copy == null:
 		return false
+	_own_eyes(copy)
 	copy.transform = Transform3D(Basis.from_scale(vis.scale), Vector3.ZERO)
 	_stage.add_child(copy)
 	# Standing, not mid-struggle: the body was copied in whatever pose the beam held her in.
@@ -580,6 +583,22 @@ func _take_portrait(body: Node3D) -> bool:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_portrait.texture = _viewport.get_texture()
 	return true
+
+
+## Her eyes in the picture are not the ones she goes on blinking with.
+func _own_eyes(copy: Node3D) -> void:
+	var mine := {}
+	for mi: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if m == null or m.shader != PonyFace.EYE_SHADER:
+				continue
+			if not mine.has(m):
+				mine[m] = m.duplicate()
+				(mine[m] as ShaderMaterial).set_shader_parameter(&"lid", 0.0)
+			mi.set_surface_override_material(i, mine[m])
 
 
 func _ensure_viewport() -> void:

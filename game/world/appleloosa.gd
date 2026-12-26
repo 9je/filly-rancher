@@ -91,6 +91,8 @@ func tick(phase: int, day: int) -> void:
 	_day = day
 	if _halt == null and is_open():
 		_stand_halt()
+	if _halt != null and _on_compass == null:
+		_mark_station()
 	story.call("tick", phase, day)
 
 
@@ -709,6 +711,20 @@ func _lights() -> void:
 
 
 # --- the valley's end of it ------------------------------------------------------------------------
+
+## THE STATION IS ON THE COMPASS from the day the train runs, like the pens and the Market. It was only there while
+## Appleloosa was the day's story (Day 10): till then there was a train, and nothing said where.
+var _on_compass: Node3D
+func _mark_station() -> void:
+	var compass := ranch.get_node_or_null(^"HUD/Compass") if ranch != null else null
+	if compass == null:
+		return
+	_on_compass = Node3D.new()
+	_on_compass.name = "Station"
+	_halt.add_child(_on_compass)
+	_on_compass.global_position = DECK
+	compass.call("add_place", "Train station", PlaceSign.Icon.TRAIN, _on_compass)
+
 
 var _halt: Node3D
 func _stand_halt() -> void:

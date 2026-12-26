@@ -935,9 +935,13 @@ func _show_shot(delta: float) -> void:
 	_lens_move(delta, into, SHOW_FOV, 0.7)
 	# Backed up against something, your own shoulder was the whole of the show: see through it.
 	var cam := get_viewport().get_camera_3d()
-	var close := phase == &"show" and _show_live and cam != null and flat(cam.global_position, player.global_position) < 3.0
+	# (Only what is really before her, and never the whole of you: owner 2026-12-26, "Invisible during lotus minigame". With
+	# the lens within three metres you were gone for all of her show, in the way or not.)
+	var look := demo_focus() if phase == &"show" and _show_live else Vector3.INF
+	var close := look != Vector3.INF and cam != null and flat(cam.global_position, player.global_position) < 3.0 \
+			and _in_way(cam.global_position, look)
 	if close or _show_hide > 0.0:
-		_show_hide = move_toward(_show_hide, 1.0 if close else 0.0, delta / 0.3)
+		_show_hide = move_toward(_show_hide, 0.7 if close else 0.0, delta / 0.3)
 		_fade_you(_show_hide, false)
 
 
