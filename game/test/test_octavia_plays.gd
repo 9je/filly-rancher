@@ -151,14 +151,17 @@ func test_the_rules_of_her_game() -> void:
 	assert_lt(most, 7.8 * player.speed_mult, "you can always keep up")
 	assert_gt(most * 1.3, 7.8 * player.speed_mult, "and never have to tap")
 	# (Beside it, not across the valley: what happens while you are off somewhere does not count against you.)
-	for i in 180:
+	for i in 300:
 		if g.misses > 0:
 			break
 		player.global_position = g.light.global_position + Vector3(g.pool + 1.2, 0, 0)
 		g.step(1.0 / 60.0, 3.0)
 	assert_eq(g.misses, 1)
-	assert_eq(g.good, 1, "one note back")
-	assert_almost_eq(g.bar_t, g._begins(0, 1), 0.001, "and it waits where that one began")
+	assert_gte(g.good, 2, "what you have played you keep (owner 2026-12-26: too hard and jank)")
+	var at := g.bar_t
+	g.step(1.0 / 60.0, 3.0)
+	assert_almost_eq(g.bar_t, at, 0.001, "and it waits where it is")
+	assert_false(g.playing)
 	g._pace()
 	assert_eq(player.speed_mult, 1.0)
 

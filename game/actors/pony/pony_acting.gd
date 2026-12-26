@@ -21,8 +21,9 @@ const SNAP := 0.13
 ## Named faces: base flex name -> weight. A base matches "X" or the rig's stereo "XL".
 const FACES := {
 	&"neutral": {},
-	&"happy": {&"MouthGrin": 0.55, &"DelightBrows": 0.5},
-	&"grin": {&"MouthGrin": 1.0, &"Cheeks": 0.35, &"DelightBrows": 0.8},
+	# (The brows up, not the "delight" ones: they tip up in the middle, and every smile in town was a worried one.)
+	&"happy": {&"MouthGrin": 0.55, &"Cheeks": 0.25, &"SurpriseBrows": 0.3},
+	&"grin": {&"MouthGrin": 0.85, &"Cheeks": 0.5, &"SurpriseBrows": 0.45},
 	&"laugh": {&"CloseEyes": 1.0, &"HappyEyes": 1.0, &"Cheeks": 0.8, &"MouthGrin": 1.0, &"JawOpen": 0.36, &"DelightBrows": 1.0},
 	&"deadpan": {&"LidLowerer": 1.0, &"CloseEyes": 0.28, &"MouthPuckerer": 0.2},
 	&"deadpan_warm": {&"LidLowerer": 1.0, &"CloseEyes": 0.24, &"MouthSmirk": 0.3},
@@ -38,7 +39,7 @@ const FACES := {
 	# silly as a lopsided smile, her surprise as a small "oh", no dark open jaw.
 	&"dazed_goofy": {&"LidLowerer": 0.3, &"MouthCurve": 0.55, &"ConfusedBrows": 0.8},
 	&"oh": {&"MouthO": 0.45, &"JawOpen": 0.12, &"SurpriseBrows": 1.0},
-	&"sing": {&"JawOpen": 0.3, &"MouthO": 0.4, &"MouthCurve": 0.3, &"SurpriseBrows": 0.6},
+	&"sing": {&"JawOpen": 0.35, &"MouthO": 0.45, &"SurpriseBrows": 0.6},
 	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
 	## Out in the valley (Pony._field_face): the half-lidded look, and asleep.
 	&"coy": {&"LidLowerer": 0.6, &"MouthSmirk": 0.7, &"SarcasmBrows": 0.5},

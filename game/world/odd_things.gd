@@ -101,9 +101,72 @@ func _found(id: String) -> void:
 	got = got.duplicate()
 	got.append(id)
 	_story().call("set_var", SEEN, got)
-	var all := got.size() == ALL.size()
+	counted()
+
+
+## Both tables, one count: a find used to say only "+25 bits", and what for was anypony's guess.
+func how_many() -> Vector2i:
+	var others: Array = _story().call("get_var", FindsScript.SEEN, []) if _story() != null else []
+	return Vector2i(seen().size() + others.size(), ALL.size() + FindsScript.COUNTED.size())
+
+
+func counted() -> void:
+	var n := how_many()
+	var all := n.x >= n.y
 	(ranch.get("_economy") as Object).call("grant", PAY_ALL if all else PAY)
-	ranch.call("_toast", "That is all of them. +%d bits" % PAY_ALL if all else "Odd things: %d of %d. +%d bits" % [got.size(), ALL.size(), PAY])
+	ranch.call("_toast", "That is every secret. +%d bits" % PAY_ALL if all else "Secret %d of %d. +%d bits" % [n.x, n.y, PAY])
+
+
+## A SECRET NOT YET FOUND TWINKLES, GOLD. (Owner 2026-12-26: "Easter egg stuff it's hard to tell if it's pony or meaningless".)
+## Nothing else in the valley does: a pony to win has her name by her, scenery has nothing. Found, it stops.
+const TWINKLES := 26.0
+const TWINKLE := Color(1.0, 0.82, 0.3)
+const GroundCueScript := preload("res://world/ground_cue.gd")
+var _twinkle_t := 0.0
+
+
+## Where the nearest one still to be found stands, or INF.
+func to_find() -> Vector3:
+	var best := Vector3.INF
+	var reach := TWINKLES
+	for pair: Array in [[_nodes, seen()], [finds.up, finds.found_ids()]]:
+		for id: String in (pair[0] as Dictionary):
+			var n: Variant = (pair[0] as Dictionary)[id]
+			if (pair[1] as Array).has(id) or not is_instance_valid(n) or not (n as Node3D).is_visible_in_tree():
+				continue
+			var d := _far((n as Node3D).global_position)
+			if d < reach:
+				reach = d
+				best = (n as Node3D).global_position
+	return best
+
+
+func _twinkle(delta: float) -> void:
+	_twinkle_t -= delta
+	if _twinkle_t > 0.0 or player == null:
+		return
+	_twinkle_t = 1.1
+	if Cinematic.is_playing() or ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
+		return
+	var at := to_find()
+	if at == Vector3.INF:
+		return
+	for i in 3:
+		var s := Sprite3D.new()
+		s.texture = GroundCueScript.picture(&"star")
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.modulate = TWINKLE
+		s.pixel_size = randf_range(0.3, 0.55) / float(GroundCueScript.SIZE)
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(s)
+		s.global_position = at + Vector3(randf_range(-0.8, 0.8), randf_range(0.7, 1.7), randf_range(-0.8, 0.8))
+		s.scale = Vector3.ONE * 0.01
+		var tw := s.create_tween()
+		tw.tween_interval(i * 0.22)
+		tw.tween_property(s, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "scale", Vector3.ONE * 0.01, 0.5).set_ease(Tween.EASE_IN)
+		tw.tween_callback(s.queue_free)
 
 
 func tick(phase: int, day: int) -> void:
@@ -760,6 +823,7 @@ func _kick() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	more.tick(delta, _nodes)
+	_twinkle(delta)
 	if _nodes.has("sprite") and is_instance_valid(_nodes.sprite):
 		for i in _swarm.size():
 			if not is_instance_valid(_swarm[i]):

@@ -261,33 +261,27 @@ func any_live() -> bool:
 ## Lyra's, "immediately forced into the next"; then of the 8 second wait that answered it: "this isnt fixing root
 ## cause ... if someone wants to hop from pony to pony fast they shouldnt be prevented"). The cause was ponies
 ## 1.4 m apart whose games began from 14 m off: the spawner spaces them now (spawner.gd APART) and a game
-## begins close by (CharGame.SHOW_RADIUS). No clock. Where a game ended, the next begins as soon as you walk
-## up to her, and not because you happen to be standing there; REST_AWAY from it, all is as ever.
-const REST_AWAY := 7.0
-const REST_CLOSE := 5.0
-const REST_STEP := 1.5
+## begins close by (CharGame.SHOW_RADIUS). No clock.
+## AND AGAIN, 2026-12-26: "Constant winning ... then being immediately forced into the next". Walking up to her still began
+## it, and on a town green you walk up to somepony whichever way you go. So where a game ended the next is ASKED FOR: she
+## has her name and E by her (hailed()), at once, and nothing begins by itself till you are REST_AWAY from there.
+const REST_AWAY := 24.0
 var _rest_at := Vector3.INF
-## Pony -> the farthest you have been from her since.
-var _rest_far := {}
 
 
 func rest_now() -> void:
-	_rest_far.clear()
 	_rest_at = (player as Node3D).global_position if player != null and is_instance_valid(player) else Vector3.INF
 
 
 ## Must a pony `dist` from the player leave them alone for now?
-func resting(pony: Node3D, dist: float) -> bool:
+func resting(pony: Node3D, _dist: float) -> bool:
 	if _rest_at == Vector3.INF or player == null or not is_instance_valid(player) or pony.has_meta(FIRST_TURN):
 		return false
 	var gone := (player as Node3D).global_position.distance_to(_rest_at)
 	if gone > REST_AWAY:
 		_rest_at = Vector3.INF
 		return false
-	var key := pony.get_instance_id()
-	var far := maxf(float(_rest_far.get(key, 0.0)), dist)
-	_rest_far[key] = far
-	return gone < 1.0 or dist > minf(REST_CLOSE, maxf(far - REST_STEP, 2.2))
+	return true
 
 
 ## Of all who could begin now, only the one nearest you does.
@@ -1022,7 +1016,6 @@ func hail(pony: Node3D) -> void:
 			_char_end(other)
 			_release(other)
 	_rest_at = Vector3.INF
-	_rest_far.clear()
 	pony.set_meta(FIRST_TURN, true)
 	if pony.has_method("face_toward"):
 		pony.call("face_toward", (player as Node3D).global_position)

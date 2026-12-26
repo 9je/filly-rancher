@@ -35,6 +35,8 @@ const Ground := preload("res://world/open_ground.gd")
 const PumpScript := preload("res://world/pump.gd")
 
 const SEEN := "finds_seen"
+## (Pinkie's three places are one find.)
+const COUNTED: Array[String] = ["tank", "phoenix", "night", "apples", "stare", "dizzy", "bats", "glass"]
 const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(107.0, 29.5), "night": Vector2(106.5, 45.0), "apples": Vector2(14.0, -63.0),
 	"sponges": Vector2(55.0, -68.5), "barrel": Vector2(78.5, -103.5), "stare": Vector2(116.0, -59.5), "dizzy": Vector2(-24.0, -98.5),
 	"bats": Vector2(-58.0, 60.0), "glass": Vector2(-114.0, 46.0)}
@@ -111,6 +113,12 @@ func hold(id: String, secs: float) -> void:
 			_busy.erase(id))
 
 
+## Those met, by the places they stand.
+func found_ids() -> Array:
+	var got: Array = story().call("get_var", SEEN, []) if story() != null else []
+	return got + ["sponges", "barrel"] if got.has("apples") else got
+
+
 ## The first time each is met.
 func found(id: String) -> void:
 	var s := story()
@@ -120,7 +128,11 @@ func found(id: String) -> void:
 	if got.has(id):
 		return
 	s.call("set_var", SEEN, got + [id])
-	pay(PAY)
+	var odd := get_parent()
+	if odd != null and odd.has_method("counted"):
+		odd.call("counted")
+	else:
+		pay(PAY)
 
 
 func pay(bits: int) -> void:

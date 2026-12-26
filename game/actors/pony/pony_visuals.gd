@@ -467,6 +467,8 @@ static func _small(pony: Node3D, bounce: Node) -> void:
 		if c is Node3D and not (c as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
 			(c as Node3D).scale *= by
 	bounce.call("scale_to", by)
+	# (And a filly's head on them: 2026-12-26, "their faces look dumb".)
+	(load("res://actors/pony/filly_build.gd") as Script).call("fit", pony, true)
 
 
 ## TRIXIE'S HAT AND CAPE (2026-12-22): never seen without them. The cape is part of her model

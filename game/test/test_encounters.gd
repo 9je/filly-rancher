@@ -286,9 +286,12 @@ func test_after_a_game_the_next_is_yours_to_start_and_at_once() -> void:
 	you.position = Vector3(0, 0, 3)
 	assert_false(enc._may_begin(next, 6.7, 0.1), "nor for walking past")
 	you.position = Vector3(-2.5, 0, 0)
-	assert_true(enc._may_begin(next, 3.5, 0.1), "walk up to her and she plays, with no wait")
+	assert_false(enc._may_begin(next, 3.5, 0.1), "nor for walking up to her (owner 2026-12-26): you ask")
+	enc.hail(next)
+	assert_true(enc._may_begin(next, 3.5, 0.1), "E beside her, and she plays, with no wait")
+	next.remove_meta(EncountersScript.FIRST_TURN)
 	enc.rest_now()
-	you.position = Vector3(20, 0, 0)
+	you.position = Vector3(30, 0, 0)
 	assert_true(enc._may_begin(next, 6.5, 0.1), "and somewhere else it is as ever")
 
 
