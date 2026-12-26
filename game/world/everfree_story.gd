@@ -785,26 +785,15 @@ func _listen(q: Vector2, y: float) -> void:
 		elif q.distance_to(Vector2(10, 77)) < 9.0:
 			under = -1.0
 	WolfScript.underhoof = under
+	# In the bog her own steps splash. (They were a splash every 0.26 s, whatever her hooves did, over a step on dry ground.)
+	if under > 0.0 and q.y > 60.0:
+		if player.has_method("stand_in"):
+			player.call("stand_in", float(deep.get("BOG_WATER")) - y)
+		return
 	_crunch -= get_process_delta_time()
 	if under > 0.0 and moving and _crunch <= 0.0:
 		_crunch = 0.26
-		if q.y > 60.0:
-			_world_snd("hoof_water_%d" % (1 + randi() % 4), player.global_position, 1.0, 1.0)
-		else:
-			_snd("everfree/leaves_%d" % (1 + randi() % 4), player.global_position, 0.0)
-
-
-func _world_snd(id: String, at: Vector3, db: float, pitch: float) -> void:
-	var p := AudioStreamPlayer3D.new()
-	p.stream = load("res://assets/audio/world/%s.wav" % id)
-	p.volume_db = db
-	p.pitch_scale = pitch
-	p.unit_size = 9.0
-	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
-	add_child(p)
-	p.global_position = at
-	p.finished.connect(p.queue_free)
-	p.play()
+		_snd("everfree/leaves_%d" % (1 + randi() % 4), player.global_position, 0.0)
 
 
 # --- the bridge -------------------------------------------------------------------------------

@@ -325,7 +325,7 @@ func _hit(id: String, half: float, db := -4.0) -> void:
 
 func _wet() -> void:
 	var p := AudioStreamPlayer.new()
-	p.stream = load("res://assets/audio/world/hoof_water_2.wav")
+	p.stream = load("res://assets/audio/world/hoof_water_deep_2.wav")
 	p.pitch_scale = 0.75
 	p.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
 	_cues.add_child(p)

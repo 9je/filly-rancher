@@ -142,6 +142,15 @@ const SURFACE_STONE := &"hoof_stone"
 const SURFACE_METAL := &"hoof_metal"
 const SURFACE_WATER := &"hoof_water"
 const SURFACE_CLOUD := &"hoof_cloud"
+## The same water with her knees in it (metres under the waterline).
+const SURFACE_WATER_DEEP := &"hoof_water_deep"
+const WADE_DEEP := 0.3
+## A hind hoof goes into the hole the front one made: that much quieter again.
+const WADE_REAR_DB := -4.0
+## At a run both front hooves go in at once, and harder.
+const WADE_RUN_DB := 2.5
+## Two front hooves landing within this many ticks (a gallop: 0.06 s) go in as one splash.
+const WADE_ONE := 6
 const SURFACES: Array[StringName] = [SURFACE_GRASS, SURFACE_DIRT, SURFACE_WOOD, SURFACE_STONE,
 	SURFACE_METAL, SURFACE_WATER]
 ## A collider (or one of its first few ancestors) carrying this meta names its own surface:
@@ -827,6 +836,28 @@ func _sound_call(method: StringName, args: Array) -> void:
 		node.callv(method, args)
 
 
+var _splashed := -100
+var _stood_in := 0.0
+var _stood_until := -1
+
+
+## An area with water of its own (the beach's sea, the Everfree's bog) says how deep she is in it, every frame that
+## she is: her steps are splashes for as long as it goes on saying so.
+func stand_in(depth: float) -> void:
+	_stood_in = depth
+	_stood_until = Engine.get_physics_frames() + 8
+
+
+## How deep she stands: 0 at the edge or on dry ground, -1 on the bed of what has been pumped out.
+func _depth_here(surface: StringName) -> float:
+	if Engine.get_physics_frames() <= _stood_until:
+		return _stood_in
+	if surface != SURFACE_WATER:
+		return 0.0
+	var at := Vector2(global_position.x, global_position.z)
+	return -1.0 if Wade.dry.has_point(at) else Wade.depth_at(at.x, at.y)
+
+
 ## The Gallop Shoes' burst (world/ranch_tools.gd sets it, and sets it back).
 var speed_mult := 1.0
 
@@ -1155,8 +1186,17 @@ func _physics_process(delta: float) -> void:
 		# At a run only the front hooves sound: four taps a stride at five a second was a
 		# drum roll (owner playtest 2026-10-25, "walking sound is AWFUL").
 		var surface := surface_under()
-		_sound_call(&"play_at", [surface, global_position,
-			REAR_ACCENT_DB if _last_footfall_rear else 0.0])
+		var depth := _depth_here(surface)
+		if surface == SURFACE_WATER or depth > 0.0:
+			# In water it is the splash and nothing else: no turf, no boards under it.
+			surface = SURFACE_WATER if depth >= 0.0 else SURFACE_DIRT
+		if surface != SURFACE_WATER:
+			_sound_call(&"play_at", [surface, global_position,
+				REAR_ACCENT_DB if _last_footfall_rear else 0.0])
+		elif Engine.get_physics_frames() - _splashed >= WADE_ONE:
+			_splashed = Engine.get_physics_frames()
+			_sound_call(&"play_at", [SURFACE_WATER_DEEP if depth > WADE_DEEP else SURFACE_WATER, global_position,
+				WADE_REAR_DB if _last_footfall_rear else (WADE_RUN_DB if ground_speed > RUN_SPEED * 0.8 else 0.0)])
 		hoofstep.emit(surface, _last_footfall_rear)
 	_record_tick()
 
