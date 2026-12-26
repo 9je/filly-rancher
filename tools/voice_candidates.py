@@ -65,6 +65,8 @@ elif step == "lines":
                 f = f"{out}/{k}/{name}@{seed}.wav"
                 if os.path.exists(f): continue
                 torch.manual_seed(7 + seed)
+                # (Told to be excited, the shy one jumped from 250 to 400 Hz: somebody else.)
+                if (k, name) == ("c", "cheerful"): how = "happy, sincere, smiling softly, a little shy"
                 sf.write(f, np.asarray(m.generate(text=f"({how}){words}", reference_wav_path=R[k], cfg_value=2.0, inference_timesteps=16), dtype=np.float32), m.tts_model.sample_rate)
         print("LINES", k, flush=True)
 else:

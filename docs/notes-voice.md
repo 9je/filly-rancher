@@ -278,3 +278,7 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
 - A voice run in the renders' own line: `scratchpad/gpu_voice.sh <command>`. VoxCPM2 needs its layers made in bfloat16 from the start
   (voice_candidates.py `vox()`), or loading alone takes 9 GB of the PC's memory.
 - A worktree without somepony's new model crashes in the shader warm-up: its `.godot/imported` lacks the file. Copy it from another checkout.
+- The takes in `playtest/2026-12-26/tumble/`, from `tools/voice/takes_2026-12-26/tumble/`: a ref_5 with cheerful@5 worried@0 joke@2 quiet@5;
+  b ref_1 with 0 2 5 3; c ref_0 with 3 1 3 1. c's were chosen to sit near one height (303 to 388 Hz), not by the highest score.
+- **Twilight in the pen** (the owner, twice: she needs more): thirteen new takes with her usual model (tv96), 14 tries a line, judged by
+  `voice_judge.py`. On the processor that takes an hour for 196 takes; JUDGE_LAZY=2 is already in that.
