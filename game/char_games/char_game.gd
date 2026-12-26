@@ -1497,7 +1497,7 @@ func _process_game(delta: float, dist: float) -> void:
 const BY_HER_THINGS := 3.0
 func _by_her_things() -> bool:
 	for n in get_children():
-		if n is Node3D and n.has_meta(&"prop") and (n as Node3D).visible \
+		if n is Node3D and not n is Camera3D and (n as Node3D).visible \
 				and flat((n as Node3D).global_position, player.global_position) < BY_HER_THINGS:
 			return true
 	return false

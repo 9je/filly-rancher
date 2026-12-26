@@ -1831,3 +1831,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-26: The train's station is on the compass from the day the halt stands, not only on Appleloosa's day (Q26).
 - 2026-12-26: Everypony's capture picture is a smile taken on a copy of her, never the face she had in that frame (Q27, Q31).
 - 2026-12-26, the jackpot (owner, Q32: "Jackpot in casino looks bad and we need to add more throughout"): one show for the whole Palace (ui/win_show.gd), four sizes, scaled to what was won against what was staked. The pot drops at three games now: slots, either edge of Cloud Drop, the Ace and Queen of Hearts at Blackjack. The other two only ever hand out what she fed in, so the house's odds are the same to the bit (systems/jackpot.gd has the table). The hall hears of a win when the reels have stopped, not when the button is pressed.
+- 2026-12-26: A pony at her own game outranks any copy of her a story stands up; the story waits (Q18). Neighbors leave the ground of any live game (Q15).
+- 2026-12-26: The pigs are one press each; the pay is handed over at the end of each day, not per pig (Q24, Q25, Q28).
+- 2026-12-26: A pony whose game waits keeps her place; standing by her things is standing by her (Q3, Q9, Q16).
+- 2026-12-26: Whoever crosses the map in a show's bit picks a way round things (open_ground.way_out), and gets a line in test_show_walks (Q7). The faint is beside the couch and onto it (Q8).

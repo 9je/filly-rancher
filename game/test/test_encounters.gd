@@ -94,10 +94,14 @@ func test_a_pinned_pony_waits_but_never_moves() -> void:
 class WavingGame:
 	extends Node3D
 	var phase: StringName = &"show"
+	var _arena_c := Vector3.INF
 	var pony: Node3D
 	var begun := false
 
 	var done := false
+
+	func arena_size() -> float:
+		return 2.0
 
 	func waiting() -> bool:
 		return not begun

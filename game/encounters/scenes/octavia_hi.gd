@@ -116,15 +116,15 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 	var you_eyes := st.talk + Vector3(0, 0.9, 0)
 	var still := st.close(5.0, "", "", 0.0, 36.0, 3.2, 30.0)
 	var tighter := st.close(5.2, "", "", 0.0, 22.0, 2.8, 26.0)
-	var fp := oc.face_point()
 	var desk_at := desk.global_position
 	var shots := [
 		# 1. The park. A pony, her cello and her music, perfectly composed. Slow push.
 		st.establish(3.4, 6.2, 1.4, 38.0),
 		# 2. Over her shoulder: her music, ready. (Her view of it, not ours.)
-		# (From behind her shoulder. It was 0.45 m behind the end of her nose, which is inside her head: owner 2026-12-26,
-		# "Octavia cutscene through her head bugging out looks scary bad".)
-		{"from": fp + ((fp - desk_at) * Vector3(1, 0, 1)).normalized() * 1.5 - st.cam_side * 0.85 + Vector3(0, 0.3, 0),
+		# (Behind her far shoulder, the one away from the cello, and measured from where she stands. The stand is a step from
+		# her nose, so whatever is measured from her face ends up in her head: owner 2026-12-26, "Octavia cutscene through her
+		# head bugging out looks scary bad", and once more on the film of the first cure.)
+		{"from": st.at - st.to_you * 1.0 - st.cam_side * 0.85 + Vector3(0, desk_at.y - st.at.y + 0.35, 0),
 			"look": desk_at, "time": 2.2, "fov": 30.0, "ease": "hold", "dof": "look"},
 		# 3. Her, still. A beat. Then very calmly.
 		still,

@@ -13,7 +13,7 @@ RUNS = {
     "intro": ("intro_probe", "--tour", "mayor_intro,ranch", 200),
     "market": ("intro_probe", "--market", "derpy,sky,ranch", 200),
     "arrival": ("cine_ingame", "", "", 600),
-    "canon2": ("cine_ingame", "--day=6", "", 600),
+    "canon2": ("cine_ingame", "--day=6", "", 600), "octavia": ("cine_ingame", "--only=octavia --day=3", "", 200),
     "applemov": ("visit_ingame", "--only=applemov", "applejack_", 500), "visits": ("visit_ingame", "", "maud_,applejack_,fluttershy_", 500),
     "aj": ("kept_probe", "--who=aj", "aj_", 300), "rarity": ("kept_probe", "--who=rarity", "rarity_", 300),
     "maud": ("kept_probe", "--who=maud", "maud_", 300), "twilight": ("kept_probe", "--who=twilight", "twilight_", 300),
