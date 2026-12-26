@@ -1443,7 +1443,7 @@ func _process_game(delta: float, dist: float) -> void:
 		# Nor through a house (the town is all corners): she waits till you can see her, or a
 		# few seconds if something will not get out of the way.
 		var hidden := false
-		if dist > SHOW_RADIUS and dist < 20.0 and _by_her_things():
+		if dist > SHOW_RADIUS and dist < 30.0 and _by_her_things():
 			dist = SHOW_RADIUS
 		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
