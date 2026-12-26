@@ -118,3 +118,16 @@ func test_a_story_waits_till_she_has_settled_in() -> void:
 	assert_false(src.substr(at, src.find("\nfunc ", at + 5) - at).contains("in kept_stories()"), "no arrow")
 	assert_gte((load("res://world/kept_story.gd") as GDScript).get_script_constant_map()["SETTLES"], 2)
 
+
+
+## Owner, 2026-12-24: "pigs ... are in way of fluttershy bringing bunnies over".
+func test_the_pigs_have_a_place_off_the_little_ones_way() -> void:
+	var rope: GDScript = load("res://world/aj_rope.gd")
+	var strays: GDScript = load("res://world/strays.gd")
+	var aside: Vector2 = rope.get("ASIDE")
+	var house: Vector2 = strays.get("HOUSE")
+	var door := house + Vector2(-3.0, 1.9).rotated(-float(strays.get("HOUSE_YAW")))
+	var near := Geometry2D.get_closest_point_to_segment(aside, strays.get("CAMP"), door)
+	assert_gt(aside.distance_to(near), float(rope.get("ASIDE_R")) + 4.0, "the way there")
+	assert_gt(aside.distance_to(house), 12.0, "their own yard")
+	assert_lt(aside.distance_to(rope.get("FIELD")), 9.0, "and still in the field, or they are clamped back into it")

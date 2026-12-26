@@ -15,6 +15,12 @@ const LensScript := preload("res://world/show_cam.gd")
 const FIELD := Vector2(-112.0, -26.5)
 const STUMP := Vector2(-116.0, -31.5)
 const PIGS := 5
+## Where they graze while Fluttershy's little ones are about (owner, 2026-12-24: "pigs ... are in way of fluttershy
+## bringing bunnies over"). The way from her blanket to the house goes right across this field, and her front door
+## is by the stump. Off it by twice a pig's walk, whoever was here first.
+const ASIDE := Vector2(-104.5, -23.0)
+const ASIDE_R := 1.8
+const Strays := preload("res://world/strays.gd")
 const NAMES: Array[String] = ["That one's Breakfast.", "Her boy, Lunch.", "Brunch. He's shy.", "Snack! C'mere, Snack!", "Don't ask about Supper."]
 ## How far the pigs keep from the stump, and from you.
 const SHY := 4.2
@@ -60,6 +66,7 @@ var _next_bump := 0.0
 var _hook: Node3D
 var _busy := false
 var _snorts := 0.0
+var _aside := false
 
 
 func _init() -> void:
@@ -112,11 +119,20 @@ func _well(boards: bool) -> void:
 		_prop(_home, &"aj_boards", _g(STUMP), 0.2).name = "Boards"
 
 
+## Fluttershy has asked, and hers are on the lawn, on their way or at home.
+func _little_ones() -> bool:
+	if state in [BUSY, PLAY] or ranch == null or not is_instance_valid(ranch.get("_strays")):
+		return false
+	return int((ranch.get("_strays") as Node).get("state")) != Strays.CLOSED
+
+
 func _pig(i: int, tame: bool) -> void:
 	var a := TAU * i / PIGS + 0.4
 	var m := _prop(_home, &"aj_pig", _g(FIELD + Vector2(cos(a), sin(a) * 0.7) * 5.0), a, [1.0, 0.78, 0.9, 0.84, 1.18][i])
 	# Out of the shot of anypony else's scene (stage_actor.gd clear_set).
 	m.add_to_group(&"loose_animal")
+	if _little_ones():
+		m.global_position = _g(ASIDE + Vector2.from_angle(TAU * i / PIGS) * ASIDE_R)
 	pigs.append({"m": m, "to": m.global_position, "wait": randf() * 2.0, "got": tame, "step": 0.0})
 
 
@@ -137,6 +153,14 @@ func _run_pig(k: int, delta: float) -> void:
 		to = at + off.normalized().rotated(Vector3.UP, 0.7 * sin(_t * 1.3 + k)) * 3.0
 		p["to"] = to
 		p["wait"] = 0.6
+	elif _aside and Vector2(to.x, to.z).distance_to(ASIDE) > ASIDE_R + 0.1:
+		# At a trot, each to a place of its own.
+		p["to"] = _g(ASIDE + Vector2.from_angle(TAU * k / PIGS) * ASIDE_R)
+		to = p["to"]
+		quick = 2.6
+	elif at.distance_to(to) < 0.4 and p["wait"] <= 0.0 and _aside:
+		p["to"] = _g(ASIDE + Vector2.from_angle(TAU * k / PIGS + randf_range(-0.5, 0.5)) * ASIDE_R)
+		p["wait"] = randf_range(2.0, 6.0)
 	elif at.distance_to(to) < 0.4 and p["wait"] <= 0.0:
 		var a := randf() * TAU
 		var home := FIELD + (Vector2(5.0, 1.5) if p["got"] and state == PLAY else Vector2.ZERO)
@@ -298,6 +322,7 @@ func _color(c: Color) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if not pigs.is_empty() and _home != null and _far(_g(FIELD)) < 60.0:
+		_aside = _little_ones()
 		for k in pigs.size():
 			_run_pig(k, delta)
 	if her == null or Cinematic.is_playing():
