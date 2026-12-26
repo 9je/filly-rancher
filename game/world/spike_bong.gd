@@ -224,7 +224,6 @@ static func smoke(amount: int, push: Vector3, life: float = 2.6) -> GPUParticles
 	var gt := GradientTexture1D.new()
 	gt.gradient = grad
 	pm.color_ramp = gt
-	p.process_material = pm
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.16, 0.16)
 	var mat := StandardMaterial3D.new()
@@ -241,6 +240,8 @@ static func smoke(amount: int, push: Vector3, life: float = 2.6) -> GPUParticles
 	p.explosiveness = 0.25
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	pm.emission_sphere_radius = 0.03
+	# (Last: its shader is written as it is handed over, and once more for each kind of thing changed after.)
+	p.process_material = pm
 	return p
 
 

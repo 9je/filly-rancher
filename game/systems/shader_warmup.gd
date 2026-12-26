@@ -320,6 +320,18 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/tide_beach.gd") as GDScript).call("warm", stall)
 	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
 	(load("res://systems/horn_glow.gd") as GDScript).call("warm", stall, ranch.get("player"))
+	# (Looks that are written out in a script and in no file: the lamps' light in the air on the Everfree path. And
+	# Spike's glass and smoke.)
+	var ray := MeshInstance3D.new()
+	ray.mesh = (load("res://world/everfree_turn.gd") as GDScript).call("_ray_mesh")
+	stall.add_child(ray)
+	ray.position = Vector3(2.0, 1.5, -5.0)
+	var spikes: GDScript = load("res://world/spike_bong.gd")
+	var puff: GPUParticles3D = spikes.call("smoke", 1, Vector3.UP)
+	_keep.append(puff.process_material)
+	for n: Node3D in [spikes.call("build"), spikes.call("lighter"), puff]:
+		stall.add_child(n)
+		n.position = Vector3(-2.0, 1.5, -5.0)
 	if ranch.has_method("our_town") and ranch.call("our_town") != null:
 		(ranch.call("our_town") as Node3D).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
