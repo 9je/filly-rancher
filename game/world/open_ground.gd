@@ -128,3 +128,42 @@ static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> 
 			if out.size() >= most:
 				break
 	return out
+
+
+## Something SOLID between the two, for a small body going over the grass: low stones are not on the map (under 35 cm, it has
+## nothing), and what you built is not either. `ground`: Vector2 -> the grass there.
+static func solid_between(space: PhysicsDirectSpaceState3D, ground: Callable, a: Vector3, b: Vector3, wide := 0.3) -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = wide
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = CollisionLayers.WORLD | CollisionLayers.PROPS
+	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.3))
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		q.transform.origin = (ground.call(Vector2(p.x, p.z)) as Vector3) + Vector3(0, wide + 0.14, 0)
+		for h: Dictionary in space.intersect_shape(q, 4):
+			if not (h.collider as Node).is_in_group(&"terrain") and not "errain" in String((h.collider as Node).name):
+				return true
+	return false
+
+
+## The clear way out of `from` that is nearest to `way`, `far` metres of it with `wide` to either side; where there is none,
+## the one that goes on longest. (Something small that runs off: straight away from you, it ran through a rock, 2026-12-26.)
+## With `space` and `ground`, clear of what is solid too.
+static func way_out(from: Vector3, way: Vector3, far: float, wide := 0.4, space: PhysicsDirectSpaceState3D = null, ground := Callable()) -> Vector3:
+	var best := way
+	var most := -1.0
+	for k in 24:
+		var turned := way.rotated(Vector3.UP, ceilf(k * 0.5) * (1.0 if k % 2 == 0 else -1.0) * TAU / 24.0)
+		var got := far
+		# (And a bit over: clear() does not look at the very end of it.)
+		while got > 0.5 and (not clear(from, from + turned * (got + 0.6), wide)
+				or space != null and solid_between(space, ground, from, from + turned * got, minf(wide, 0.3))):
+			got -= 1.0
+		if got > most + 0.1:
+			most = got
+			best = turned
+		if most >= far:
+			break
+	return best

@@ -1,5 +1,5 @@
 // HOW THEY MOVE: the vertex half of parasprites.gdshader and of parasprites_wing.gdshader, one and the same.
-/** The way the band has gone: x, y, z of a point every `step_m` metres, one row. */
+/** The way the band has gone: x, y, z of a point every `step_m` metres, one row, and the share of the line's width there is room for. */
 uniform sampler2D trail : filter_nearest, repeat_enable, hint_default_black;
 uniform float trail_n = 512.0;
 uniform float step_m = 0.5;
@@ -19,11 +19,11 @@ varying flat float mine;
 varying vec3 o;
 varying float kind;
 
-vec3 along(float m) {
+vec4 along(float m) {
 	float i = max(m, 0.0) / step_m;
 	float a = floor(i);
-	vec3 p = texelFetch(trail, ivec2(int(mod(a, trail_n)), 0), 0).xyz;
-	vec3 q = texelFetch(trail, ivec2(int(mod(a + 1.0, trail_n)), 0), 0).xyz;
+	vec4 p = texelFetch(trail, ivec2(int(mod(a, trail_n)), 0), 0);
+	vec4 q = texelFetch(trail, ivec2(int(mod(a + 1.0, trail_n)), 0), 0);
 	return mix(p, q, i - a);
 }
 
@@ -53,11 +53,12 @@ void vertex() {
 	if (joined >= 0.0) {
 		// In line: up on the beat, every second one on the other hoof.
 		float m = lead - lag;
-		vec3 p = along(m);
-		vec3 d = along(m + 1.0) - p;
+		vec4 way = along(m);
+		vec3 p = way.xyz;
+		vec3 d = along(m + 1.0).xyz - p;
 		d.y = 0.0;
 		vec2 f = length(d) > 0.05 ? normalize(d.xz) : vec2(0.0, 1.0);
-		float s = INSTANCE_CUSTOM.y * (1.0 + fray * 2.5);
+		float s = INSTANCE_CUSTOM.y * (1.0 + fray * 2.5) * way.w;
 		hop = abs(sin((beat + (own > 0.5 ? 0.0 : 1.0) * fray) * PI));
 		vec3 q = p + vec3(f.y, 0.0, -f.x) * s + vec3(0.0, 0.35 + r1 * 1.1 + hop * 0.42, 0.0);
 		q += vec3(sin(t * 2.0), sin(t * 3.1), cos(t * 2.3)) * fray * 1.3;

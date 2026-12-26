@@ -8,7 +8,9 @@ extends Node
 ##           edge, a hoof to her brow, and looks out of one eye at whether Twilight is watching. All of it seen from the side.
 ##   bench   Lyra's, in the square. Sit like that. ("Dragonshy", the wiki's gallery: "The thing that started it all.")
 ##   band    a tuba, a drum, a banjo, a squeezebox, a mouth organ, in the grass where Pinkie dropped them. One a press, and
-##           what you started goes on; with all five going, somepony follows. ("Swarm of the Century".)
+##           what you started goes on; with all five going, somepony follows. ("Swarm of the Century"; the gallery, looked at
+##           2026-12-26: Pinkie high-stepping down the middle of the street, then along the open road out of town past
+##           the bushes, never between the houses; they bob behind her in a loose string, a head apart, at every height.)
 ##   cannon  the party cannon, blue on two flowered wheels. It works. It works. It does not work. ("Sweet and Elite".)
 ##   hen     she crosses the road. Ask her.
 ##   stone   flat ones by the diving pool, where the houses back on to it. They skip further every time, until one comes back.
@@ -419,10 +421,10 @@ func _play(hold: Node3D) -> void:
 	if _playing.size() < BAND.size():
 		odd.call("_hold", "band", 1.2)
 		return
-	odd.call("_hold", "band", 14.0)
+	odd.call("_hold", "band", 19.0)
 	_follow(hold)
 	var tw := hold.create_tween()
-	tw.tween_interval(12.0)
+	tw.tween_interval(15.0)
 	tw.tween_callback(func() -> void:
 		for p in _playing:
 			if is_instance_valid(p):
@@ -431,31 +433,123 @@ func _play(hold: Node3D) -> void:
 		odd.call("_say", hold, "One was still hungry.", 2.6))
 
 
-## Out of the grass they come, in step, and off over the hill.
+## Out of the grass they come, in step: down the open street and away over the meadow. (The way was 24 m straight on till
+## 2026-12-26: through a rock, "they walk through a rock", and two rows of houses. test_show_walks.gd looks along this one.)
+const BAND_WAY: Array[Vector2] = [Vector2(-34.5, -32.6), Vector2(-36.0, -33.0), Vector2(-40.5, -33.0), Vector2(-43.0, -31.7), Vector2(-49.0, -30.6),
+	Vector2(-57.0, -30.6), Vector2(-61.0, -35.0)]
+const BAND_WIDE := 0.45
+const BAND_PACE := 2.3
+const BAND_GAP := 0.8
+var _file: Array[Node3D] = []
+var _file_on := 0.0
+var _file_way := PackedVector2Array()
+## Who stands in or by it, looked for four times a second.
+var _in_way: Array[Node3D] = []
+var _in_way_t := 0.0
+
+
 func _follow(hold: Node3D) -> void:
-	var way := hold.global_basis.z
+	_file.clear()
+	_file_on = 0.0
+	_file_way = _open_way(BAND_WAY)
 	for i in 9:
 		var s := GameProps.make(&"odd_sprite")
 		GameProps.tint(s, Color(PAPERS[i % PAPERS.size()]))
 		hold.add_child(s)
-		var from := hold.global_position - way * (1.0 + 0.7 * i) + hold.global_basis.x * 1.6
-		s.look_at_from_position(from, from - way)
-		s.scale = Vector3.ONE * 0.01
-		var tw := s.create_tween()
-		tw.tween_interval(0.6 + 0.12 * i)
-		tw.tween_property(s, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK)
-		tw.tween_method(func(q: float) -> void:
-			var p := from + way * 24.0 * q
-			p.y = (odd.call("_g", Vector2(p.x, p.z)) as Vector3).y + 0.35 + 0.22 * absf(sin(q * 60.0))
-			s.global_position = p, 0.0, 1.0, 10.0)
-		tw.tween_property(s, "scale", Vector3.ONE * 0.01, 0.3)
-		tw.tween_callback(s.queue_free)
+		s.visible = false
+		s.set_meta(&"wings", s.find_children("Wing*", "Node3D", true, false))
+		_file.append(s)
+
+
+## As much of the way as is clear today: what you built, or somepony has parked there, is not on the map. From the last
+## clear place they take off.
+func _open_way(way: Array[Vector2]) -> PackedVector2Array:
+	var out := PackedVector2Array([way[0]])
+	var space := odd.get_world_3d().direct_space_state
+	var up := func(p: Vector2) -> Vector3: return Vector3(p.x, 0, p.y)
+	for i in range(1, way.size()):
+		var n := ceili(way[i - 1].distance_to(way[i]) / 0.8)
+		for k in range(1, n + 1):
+			var at := way[i - 1].lerp(way[i], float(k) / n)
+			if Ground.solid_between(space, Callable(odd, "_g"), up.call(out[-1]), up.call(at), BAND_WIDE - 0.15):
+				return out
+			out.append(at)
+	return out
+
+
+## So far along it, and which way it goes there.
+static func _on_way(way: PackedVector2Array, far: float) -> Array:
+	for i in range(1, way.size()):
+		var long := way[i - 1].distance_to(way[i])
+		if far <= long or i == way.size() - 1:
+			return [way[i - 1].lerp(way[i], clampf(far / maxf(long, 0.001), 0.0, 1.0)), way[i] - way[i - 1], far - long]
+		far -= long
+	return [way[0], Vector2(-1, 0), far]
+
+
+func _march_on(delta: float) -> void:
+	_file_on += delta * BAND_PACE
+	_in_way_t -= delta
+	if _in_way_t <= 0.0:
+		_in_way_t = 0.25
+		_in_way.clear()
+		_file.assign(_file.map(func(s: Variant) -> Node3D: return s if is_instance_valid(s) else null))
+		for g: StringName in [&"townsfolk", &"pony_body", &"pony_life"]:
+			for m in odd.get_tree().get_nodes_in_group(g):
+				var b: Variant = m.get(&"mover") if g == &"pony_life" else m
+				if b is Node3D and is_instance_valid(b) and _file.any(func(s: Node3D) -> bool: return s != null and s.global_position.distance_squared_to((b as Node3D).global_position) < 16.0):
+					_in_way.append(b)
+		_in_way.append(odd.get("player"))
+	var left := false
+	for i in _file.size():
+		if not is_instance_valid(_file[i]):
+			continue
+		var s := _file[i]
+		left = true
+		var far := _file_on - 0.4 - BAND_GAP * i
+		if far < 0.0:
+			continue
+		s.visible = true
+		var on := _on_way(_file_way, far)
+		var at: Vector2 = on[0]
+		var p: Vector3 = odd.call("_g", at)
+		var hop := absf(sin((_march + 0.12 * i) * TAU))
+		var up := 0.35 + 0.14 * (i * 5 % 4) + 0.24 * hop
+		# Over anypony in the way, not through her.
+		var over := 0.0
+		for b in _in_way:
+			if is_instance_valid(b):
+				over = maxf(over, 1.0 - smoothstep(1.0, 2.1, Vector2(b.global_position.x - at.x, b.global_position.z - at.y).length()))
+		up += 2.1 * over
+		var way: Vector2 = (on[1] as Vector2).normalized()
+		var past := maxf(0.0, float(on[2]))
+		var big := minf(1.0, far * 1.6)
+		if past > 0.0:
+			# The end of it: up they go, and off.
+			at += way * past
+			up += 0.55 * past * past
+			big = 1.0 - smoothstep(4.5, 6.0, past)
+			if past >= 6.0:
+				_file[i] = null
+				s.queue_free()
+				continue
+		s.global_position = Vector3(at.x, p.y + up, at.y)
+		s.rotation.y = lerp_angle(s.rotation.y, atan2(way.x, way.y) - (s.get_parent() as Node3D).global_rotation.y, 1.0 if far < 0.1 else 1.0 - exp(-delta * 9.0))
+		s.scale = Vector3.ONE * maxf(big, 0.01)
+		for w: Node3D in s.get_meta(&"wings"):
+			w.rotation.z = 0.5 * sin(_march * 38.0 + i) * (1.0 if String(w.name).begins_with("WingR") else -1.0)
+	if not left:
+		_file.clear()
+		_in_way.clear()
 
 
 ## Whatever moves on its own in here, a frame at a time.
 func tick(delta: float, nodes: Dictionary) -> void:
-	if not _playing.is_empty() and nodes.has("band") and is_instance_valid(nodes.band):
+	if not _file.is_empty():
+		_march_on(delta)
+	if not _playing.is_empty() or not _file.is_empty():
 		_march += delta
+	if not _playing.is_empty() and nodes.has("band") and is_instance_valid(nodes.band):
 		var hold := nodes.band as Node3D
 		for i in _playing.size():
 			var n := hold.get_node_or_null(NodePath(String(BAND[i][1]))) as Node3D
