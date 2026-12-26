@@ -8011,7 +8011,7 @@ func _update_interaction() -> void:
 		return
 	# An encounter's own verb (the glutton's tree: docs/ENCOUNTERS.md) wins while it is on offer.
 	if hunt != null and hunt.encounters != null and _no_other_menu_open():
-		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"))
+		var scene_offer := hunt.encounters.offer(InputDeviceScript.hint(&"interact"), not action.is_empty())
 		if scene_offer != "":
 			_card(hud, scene_offer)
 			hunt.encounters.work(fresh)

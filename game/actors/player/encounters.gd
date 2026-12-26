@@ -944,11 +944,92 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 					st["t"] = 0.0
 
 
-## The interact offer while the player stands at a glutton's tree.
-func offer(key: String) -> String:
-	# A character game shows the button alone: no words (owner: read nothing).
-	if _char_offer() != null or _char_ask() != null:
+## NOBODY STANDS THERE AND SAYS NOTHING (owner 2026-12-26: "Seeing a catchable pony but not triggering something or knowing
+## what to do is annoying happened twice now"). One show at a time is right, but the rules that keep it so were silent:
+## a game that had begun as you walked past somepony kept everypony within LIVE_NEAR of her from beginning, and so did
+## the last game's ground, and whoever was a step nearer. They still begin by themselves as ever. But stand by one who has
+## not begun and there is a button with her name, and with it she begins, whatever else was on.
+const HAIL_REACH := 3.4
+const HAIL_AFTER := 0.6
+var _by: Node3D
+var _by_dist := INF
+var _by_tick := -1
+var _by_room := true
+var _by_staged := false
+var _by_t := 0.0
+var _by_last: Node3D
+var _hail_reach := HAIL_REACH
+
+
+## The hunt's word, for everypony who could be yours: the nearest is who you stand by.
+func stands_by(pony: Node3D, dist: float, room: bool, staged: bool) -> void:
+	var now := Engine.get_physics_frames()
+	if now != _by_tick:
+		_by_t = _by_t + float(now - _by_tick) / Engine.physics_ticks_per_second if _by_last == _by and _by != null and now - _by_tick < 10 else 0.0
+		_by_last = _by
+		_by_tick = now
+		_by = null
+		_by_dist = HAIL_REACH
+	if dist < _by_dist:
+		_by = pony
+		_by_dist = dist
+		_by_room = room
+		_by_staged = staged
+
+
+## Who can be asked now: you stand by her, and nothing of hers has begun.
+func hailed() -> Node3D:
+	var p := _by if is_instance_valid(_by) else null
+	if p == null or p != _by_last or _by_t < HAIL_AFTER or _by_dist > _hail_reach or Engine.get_physics_frames() - _by_tick > 10 or in_a_game():
+		return null
+	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
+		return null
+	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing():
+		return null
+	return p
+
+
+func hail(pony: Node3D) -> void:
+	if not _by_room:
+		var hunt := get_parent()
+		if hunt != null and hunt.has_method("_say_full"):
+			hunt.call("_say_full", pony, true)
+		return
+	# (Whose hour it is not says so herself: Twilight by day.)
+	var g: Variant = _games.get(pony.get_instance_id())
+	if g != null and is_instance_valid(g) and (g as Node).has_method("too_early") and bool((g as Node).call("too_early")):
+		return
+	for other in live_others(pony):
+		_char_end(other)
+		_release(other)
+	for other in busy_ponies():
+		if other != pony and _flat(other.global_position, pony.global_position) < GAME_SPACING:
+			_char_end(other)
+			_release(other)
+	_rest_at = Vector3.INF
+	_rest_far.clear()
+	pony.set_meta(FIRST_TURN, true)
+	if pony.has_method("face_toward"):
+		pony.call("face_toward", (player as Node3D).global_position)
+
+
+static func _called(pony: Node3D) -> String:
+	var d: PonyData = pony.get_data() if pony.has_method("get_data") else null
+	return String(d.display_name) if d != null else ""
+
+
+## The interact offer: her game's own button, her name if she has not begun, a glutton's tree.
+## `else_here`: there is something else to press it for (a door, a pen): then only right beside her.
+func offer(key: String, else_here := false) -> String:
+	# IN a character game the button alone: no words (owner: read nothing).
+	if _char_offer() != null:
 		return key
+	if _char_ask() != null:
+		return "%s Show me again" % key
+	_hail_reach = 1.7 if else_here else HAIL_REACH
+	var by := hailed()
+	if by != null:
+		return "%s %s" % [key, _called(by)]
 	var st := _buck_here()
 	if not st.is_empty():
 		return "%s Buck the tree" % key
@@ -988,6 +1069,10 @@ func work(fresh: bool) -> void:
 	var asked := _char_ask()
 	if asked != null:
 		asked.call("ask")
+		return
+	var by := hailed()
+	if by != null:
+		hail(by)
 		return
 	var f := _flower_offer()
 	if not f.is_empty():

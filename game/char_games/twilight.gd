@@ -88,7 +88,17 @@ func _process_game(delta: float, dist: float) -> void:
 	# (Her show waits till you have come over to her: from back there a house stood in it.)
 	if not _show_live:
 		_go_to_desk(delta)
-	super(delta, dist if _show_live or _lost_t > LOST or flat(player.global_position, _desk) < 5.5 else INF)
+	super(delta, dist if _show_live or pony.has_meta(&"first_turn") or _lost_t > LOST or flat(player.global_position, _desk) < 5.5 else INF)
+
+
+## Asked by day (encounters.gd hail): she says when.
+func too_early() -> bool:
+	if dark() or _show_live:
+		return false
+	_day_wait = 20.0
+	pony_face(player.global_position)
+	say("Stars come out at dusk!")
+	return true
 
 
 ## Something in her way after all: she sets off again; and after so long she shows you from where she is.
@@ -609,7 +619,7 @@ func _bears(delta: float) -> void:
 		minor = _sky_bear(false, 0.44, 0.02, 86.0, 3.1, -0.75)
 		_heard("stars", -8.0)
 	if major == null and minor != null and misses == 0 and _pour > 3.2 and _files.has(Bear.MAJOR):
-		major = _sky_bear(true, -0.36, -0.07, 150.0, 6.6, -0.6)
+		major = _sky_bear(true, -0.36, -0.07, 92.0, 4.05, -0.6)
 	if minor != null:
 		if _since(1.0, delta):
 			_heard("huff", -8.0)

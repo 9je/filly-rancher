@@ -1434,7 +1434,7 @@ func _process_game(delta: float, dist: float) -> void:
 		# few seconds if something will not get out of the way.
 		var hidden := false
 		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
-			hidden = not clear_view(player.global_position, pony.global_position)
+			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
 		if dist > SHOW_RADIUS or hidden:
 			# Too far to see it: she waves you over now and then, and the show waits.
