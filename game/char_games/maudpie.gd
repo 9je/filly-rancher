@@ -463,7 +463,8 @@ func _send_up() -> void:
 	_mp_from = boulder.global_position
 	pony_face(bed)
 	pony_act(&"nod")
-	_mp_look = _mp_from + Vector3(0, 1.6, 0)
+	# (That way, not at him: a step from him it was straight up, and the lens went into the grass and your chin.)
+	_mp_look = _toward(_mp_from) + Vector3(0, 1.6, 0)
 	frame_camera(2.0)
 
 
@@ -479,7 +480,7 @@ func _going_up() -> void:
 			puff(_mp_from + Vector3(sin(i * 1.26), 0.15, cos(i * 1.26)) * 0.6, 1.3, Color(0.85, 0.78, 0.65, 0.8), 0.6, 0.9)
 	boulder.global_position = _mp_from + Vector3(0, s * 26.0, 0)
 	boulder.rotation.x += 0.2
-	_mp_look = _mp_from + Vector3(0, minf(1.6 + s * 4.0, 3.2), 0)
+	_mp_look = _toward(_mp_from) + Vector3(0, minf(1.6 + s * 4.0, 3.2), 0)
 	if s > 1.3:
 		boulder.visible = false
 		_set_st(&"wait")
