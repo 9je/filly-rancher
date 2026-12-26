@@ -337,9 +337,7 @@ func _valley_end() -> void:
 	_drift(self)
 	# The hill stands across the tunnel a few meters in: from outside, only the dark in front of it.
 	_plug = MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(6.0, 6.0)
-	_plug.mesh = q
+	_plug.mesh = _plug_shape()
 	_plug_mat = StandardMaterial3D.new()
 	_plug_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_plug_mat.albedo_color = Color(0.10, 0.07, 0.07)
@@ -348,8 +346,27 @@ func _valley_end() -> void:
 	_plug.material_override = _plug_mat
 	_plug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_plug)
-	_plug.global_position = MOUTH + Vector3(4.6, 2.0, -0.2)
+	_plug.global_position = MOUTH + Vector3(4.6, 0.0, 0.0)
 	_plug.rotation.y = -PI * 0.5
+
+
+## The culvert's own round, between its stones and the earth over them: a square's corners stood out through the hill,
+## black (playtest 2026-12-24: "you could see through the earth in some spots").
+static func _plug_shape() -> ArrayMesh:
+	var fan := PackedVector3Array()
+	var edge: Array[Vector3] = [Vector3(3.4, -1.0, 0)]
+	for i in 13:
+		var a := PI * i / 12.0
+		edge.append(Vector3(cos(a) * 3.4, sin(a) * 4.25 - 0.3, 0))
+	edge.append(Vector3(-3.4, -1.0, 0))
+	for i in edge.size() - 1:
+		fan.append_array([Vector3(0, -1.0, 0), edge[i], edge[i + 1]])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = fan
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
 
 
 func _drift(on: Node3D) -> void:
