@@ -33,6 +33,11 @@ var out: Array[int] = []
 var stars := 0
 var cool := 0.0
 var her_spot := Vector3.ZERO
+## The way the board looks (at the stools), which side of it she stands on, and how far from the middle of it.
+var board_way := Vector3.BACK
+var post_side := 1.0
+const POST := 2.5
+var _back_t := 0.0
 var _shown := 0
 var question := -1
 var lids: Array[Node3D] = []
@@ -77,13 +82,27 @@ func _setup() -> void:
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.BACK
 	across = toward.cross(Vector3.UP)
-	# Her classroom on open ground: she stands at the back, the pads out front.
+	# HER BLACKBOARD AT THE BACK, AND SHE BESIDE IT, NEVER BEFORE IT (playtest 2026-12-26: "teacher pony was blocking
+	# blackboard with object to go to"). She had a spot of her own 1.2 m nearer to you than the board, and where the
+	# ground pushed the two about she was in front of it. Now her post is measured from the board, level with it and
+	# past its edge: from anywhere before it no line to it can go through her.
 	var c := arena(arena_size())
-	her_spot = open_spot(c - toward * 2.5, 0.8)
+	var class_at := c + toward * 2.5
+	board_at = open_spot(c - toward * 3.7 + across * 1.3, 1.2)
+	board_way = ((class_at - board_at) * Vector3(1, 0, 1)).normalized()
+	var along := board_way.cross(Vector3.UP)
+	post_side = 1.0
+	her_spot = Vector3.INF
+	for far: float in [POST, POST + 0.8]:
+		for s: float in [1.0, -1.0]:
+			var at := on_ground(board_at + along * far * s - board_way * 0.6)
+			if her_spot == Vector3.INF and is_open(at, 0.6):
+				her_spot = at
+				post_side = s
+	if her_spot == Vector3.INF:
+		her_spot = on_ground(board_at + along * POST - board_way * 0.6)
 	pony_to(her_spot, 3.5)
-	# Her chalkboard on an easel behind her.
-	board_at = open_spot(her_spot - toward * 1.2 + across * 2.6, 1.2)
-	model(&"chalkboard", board_at, 1.0, toward)
+	model(&"chalkboard", board_at, 1.0, board_way)
 	for i in 3:
 		var at := open_spot(c + toward * 2.5 + across * float(i - 1) * 2.8, 0.9)
 		pads.append(at)
@@ -97,7 +116,7 @@ func _setup() -> void:
 	for k in 3:
 		var p: Node3D = CrittersScript.bunny() if k == 1 else CrittersScript.chicken(Color(1.0, 0.95, 0.85) if k == 0 else Color(0.8, 0.45, 0.25))
 		add_child(p)
-		p.global_position = on_ground(her_spot + toward * (1.4 + 0.5 * k) - across * (2.2 + 0.55 * k))
+		p.global_position = on_ground(board_at + board_way * (0.9 + 0.5 * k) - along * post_side * (2.0 + 0.55 * k))
 		p.look_at(Vector3(board_at.x, p.global_position.y, board_at.z), Vector3.UP)
 		pupils.append(p)
 	_ask(&"apple")
@@ -107,7 +126,8 @@ func demo(_d: float, st: float) -> void:
 	if _shown == 0 and st >= 1.2:
 		_shown = 1
 		say("Pop quiz, everypony!")
-		pony_to(pads[right] - toward * 0.8, 3.5)
+		# (Up beside the stool on the outside, not on the line from you to the board.)
+		pony_to(on_ground(pads[right] + across * 1.15 * post_side - toward * 0.2), 4.0)
 	elif _shown == 1 and st >= 4.2:
 		_shown = 2
 		pony_face(pads[right])
@@ -115,7 +135,29 @@ func demo(_d: float, st: float) -> void:
 		_star()
 	elif _shown == 2 and st >= 5.4:
 		_shown = 3
-		pony_to(her_spot, 3.5)
+		pony_to(her_spot, 5.0)
+
+
+## Her board and the stool that answers it, both in the picture, from the class's side of the room and not over her
+## shoulder: she was between the lens and the board for more than half of her show (board_probe.gd, 2026-12-26).
+func demo_focus() -> Vector3:
+	return super() if pads.size() < 3 else board_at.lerp(pads[right], 0.45) + Vector3(0, 1.2, 0)
+
+
+func show_from() -> Vector3:
+	if pads.size() < 3:
+		return Vector3.INF
+	for back: float in [4.2, 3.0]:
+		for side: float in [1.0, 0.2, 2.2]:
+			var at := pads[1] + board_way * back - board_way.cross(Vector3.UP) * post_side * side
+			at.y = ground(at.x, at.z) + 2.9
+			if _lens_from == at or _sees(at, board_at + Vector3(0, 1.8, 0), false):
+				_lens_from = at
+				return at
+	return Vector3.INF
+
+
+var _lens_from := Vector3.INF
 
 
 func start_play() -> void:
@@ -123,8 +165,18 @@ func start_play() -> void:
 	_ask(_pick_new())
 
 
+## Off her post (you ran into her, somepony shoved her): back to it, not left standing before the board.
+func _keep_post(delta: float) -> void:
+	_back_t -= delta
+	if _back_t <= 0.0 and pony != null and not pony.call("is_dashing"):
+		_back_t = 0.4
+		if flat(pony.global_position, her_spot) > 0.7:
+			pony_to(her_spot, 4.5)
+
+
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
+	_keep_post(delta)
 	if _then > 0.0:
 		_then -= delta
 		if _then <= 0.0:
@@ -259,7 +311,7 @@ func _ask(kind: StringName) -> void:
 		_ask_count(kind)
 		return
 	shown = _item(kind)
-	shown.global_position = board_at + Vector3(0, 1.8, 0) + toward * 0.4
+	shown.global_position = board_at + Vector3(0, 1.8, 0) + board_way * 0.4
 	shown.scale = Vector3(1.6, 1.6, 1.6)
 	if q == &"shadow":
 		tint(shown, Color(0.05, 0.04, 0.12), 0.0)
@@ -271,7 +323,8 @@ func _ask(kind: StringName) -> void:
 		if k != kind:
 			others.append(k)
 	others.shuffle()
-	right = randi() % 3
+	# (In her show it is the stool on her own side: she walks there and back and never once across the board.)
+	right = randi() % 3 if question >= 0 else (2 if post_side > 0.0 else 0)
 	var o := 0
 	for i in 3:
 		if pad_items[i] != null:
@@ -290,7 +343,7 @@ func _ask(kind: StringName) -> void:
 func _ask_count(kind: StringName) -> void:
 	var n := 1 + randi() % 3
 	shown = _few(kind, n)
-	shown.global_position = board_at + Vector3(0, 1.8, 0) + toward * 0.4
+	shown.global_position = board_at + Vector3(0, 1.8, 0) + board_way * 0.4
 	shown.scale = Vector3.ONE * 1.25
 	var all := [1, 2, 3]
 	all.shuffle()
@@ -393,7 +446,7 @@ func _uncover(i: int) -> void:
 ## A gold star appears in the row along the top of the board.
 func _star() -> void:
 	var s := _star_mesh()
-	s.global_position = board_at + Vector3(0, 2.5, 0) + toward * 0.14 + across * (-0.84 + stars * 0.28)
+	s.global_position = board_at + Vector3(0, 2.5, 0) + board_way * 0.14 + board_way.cross(Vector3.UP) * (-0.84 + stars * 0.28)
 	stars += 1
 	sound(&"sparkle", board_at)
 	for p in pupils:
@@ -404,7 +457,7 @@ func _star() -> void:
 
 
 func _star_mesh() -> Node3D:
-	var s := model(&"star", Vector3.ZERO, 0.8, toward)
+	var s := model(&"star", Vector3.ZERO, 0.8, board_way)
 	tint(s, Color(1.0, 0.82, 0.2), 0.45)
 	return s
 

@@ -1249,7 +1249,7 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		var candidate := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius
 		last = candidate
 		# (The map's one look-up first: a ray, and seventeen more, only where she could stand.)
-		if OpenGroundScript.room(candidate.x, candidate.z) < 0.9 or _too_close(candidate, apart) \
+		if OpenGroundScript.room(candidate.x, candidate.z) < 0.9 or OpenGroundScript.kept(candidate.x, candidate.z) or _too_close(candidate, apart) \
 				or _by_a_scene(candidate) < (SCENE_APART if attempt < picky + ROOMLESS_ATTEMPTS else CLOSE_APART) or _dry_from(candidate) > 0.0:
 			continue
 
@@ -1274,7 +1274,7 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		if attempt < picky and not _game_room(point, need) or attempt < picky + ROOMLESS_ATTEMPTS and not _level_round(point):
 			continue
 		# In a shut house, or in something that is drawn and not solid (Vinyl Scratch, 2026-12-24).
-		if OpenGroundScript.room(point.x, point.z) < 0.9:
+		if OpenGroundScript.room(point.x, point.z) < 0.9 or OpenGroundScript.kept(point.x, point.z):
 			continue
 		# A trunk or a standing stone beside the spot (a ray straight down misses one that
 		# is not directly underneath): room for her whole body, or try again.
@@ -1321,7 +1321,8 @@ func _game_room(point: Vector3, need := GAME_ROOM) -> bool:
 		return true
 	for dj in range(-10, 11, 2):
 		for di in range(-10, 11, 2):
-			if di * di + dj * dj <= 100 and OpenGroundScript.room(point.x + di, point.z + dj) >= need:
+			if di * di + dj * dj <= 100 and OpenGroundScript.room(point.x + di, point.z + dj) >= need \
+					and not OpenGroundScript.kept(point.x + di, point.z + dj, need):
 				return true
 	return false
 
