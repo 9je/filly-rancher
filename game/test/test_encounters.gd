@@ -359,3 +359,26 @@ func test_nobody_is_offered_from_afar_or_in_passing() -> void:
 		enc.stands_by(her, 6.0, true, false)
 		await get_tree().physics_frame
 	assert_eq(enc.offer("E"), "", "too far")
+
+
+## Owner 2026-12-26: "Cutscenes triggered before twilights game finished". Won is not over: her bears were still in the sky.
+class WonGame:
+	extends WavingGame
+	var won := false
+
+
+func test_a_won_game_is_still_on_till_its_ending_is_over() -> void:
+	var enc: Encounters = EncountersScript.new()
+	add_child_autofree(enc)
+	var you := Node3D.new()
+	add_child_autofree(you)
+	enc.set("player", you)
+	var her := _at(Vector3(5.0, 0.0, 0.0))
+	var g := WonGame.new()
+	g.pony = her
+	g.won = true
+	add_child_autofree(g)
+	(enc.get("_games") as Dictionary)[her.get_instance_id()] = g
+	assert_true(enc.any_live(), "her ending is still going: every scene waits")
+	(enc.get("_games") as Dictionary).erase(her.get_instance_id())
+	assert_false(enc.any_live(), "and then they may")

@@ -42,6 +42,7 @@ var _cue: Node3D
 ## another from the start to the foot of the ramp, and a bright line across its lip, which is where E is.
 var _way: Array[Decal] = []
 var _edge: MeshInstance3D
+var _ramp: StaticBody3D
 var _hen: Node3D
 var _set := false
 var _demo := 0
@@ -141,6 +142,7 @@ func _build_ramp() -> void:
 	cs.shape = box
 	body.add_child(cs)
 	deck.add_child(body)
+	_ramp = body
 	model(&"ramp_leg", on_ground(lip - dir * 0.12), 1.0, dir)
 
 
@@ -191,10 +193,17 @@ func demo(_d: float, st: float) -> void:
 		pony_face(lip)
 		say("Watch this! Wings, go!")
 		pony_act(&"rear")
-	elif _demo == 1 and st >= 0.9:
+	elif _demo == 1 and st >= 0.7:
 		_demo = 2
-		pony_to(_beyond() + dir * 2.5, HER_SPEED)
+		# (UP it. The way-finding took the ramp for a wall and sent her round it on the grass, with the lens on an empty
+		# ramp: 2026-12-26, "idk what's happening". Straight on, then, and her body rides the planks as it does the air.)
+		if _ramp != null and pony is PhysicsBody3D:
+			(pony as PhysicsBody3D).add_collision_exception_with(_ramp)
+		pony.call("dash_to", _beyond() + dir * 2.5, HER_SPEED)
 	elif _demo == 2:
+		var body: Node3D = pony.get(&"visuals")
+		if body != null:
+			body.position.y = RAMP_H * clampf(_along(pony.global_position) / RAMP_LEN + 1.0, 0.0, 1.0)
 		if int(st * 10.0) % 2 == 0:
 			_dust(pony.global_position - _her_heading() * 0.5)
 		if (pony.global_position - lip).dot(dir) > -0.3:
@@ -211,10 +220,33 @@ func demo(_d: float, st: float) -> void:
 
 func demo_reset() -> void:
 	_demo = 0
+	_side_shot = Vector3.INF
 
 
 func demo_focus() -> Vector3:
-	return lip + dir * 0.8 + Vector3(0, 0.8, 0)
+	# With her all the way: the run, the ramp, the crates.
+	if pony == null or not _set:
+		return lip + dir * 0.8 + Vector3(0, 0.8, 0)
+	var a := clampf(_along(pony.global_position) + 1.2, -4.5, 3.0)
+	return lip + dir * a + Vector3(0, 0.9, 0)
+
+
+## From the side, where a jump looks like one: the ramp, the crates and her between them.
+func show_from() -> Vector3:
+	if not _set:
+		return Vector3.INF
+	if _side_shot == Vector3.INF:
+		_side_shot = Vector3.ZERO
+		for way: float in [1.0, -1.0]:
+			for off: float in [6.2, 5.0]:
+				var at := on_ground(lip - dir * 0.8 + side * way * off) + Vector3(0, 1.7, 0)
+				if _side_shot == Vector3.ZERO and _sees(at, lip + Vector3(0, 1.2, 0)) and _sees(at, start + Vector3(0, 0.9, 0)) \
+						and _sees(at, _beyond() + Vector3(0, 0.9, 0)):
+					_side_shot = at
+	return _side_shot if _side_shot != Vector3.ZERO else Vector3.INF
+
+
+var _side_shot := Vector3.INF
 
 
 func start_play() -> void:
