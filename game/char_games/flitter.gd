@@ -50,6 +50,11 @@ func arena_size() -> float:
 	return R + 0.8
 
 
+## (Your own ribbon is behind you as often as before you.)
+func stands_back() -> float:
+	return 6.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

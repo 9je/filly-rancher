@@ -56,6 +56,11 @@ func arena_size() -> float:
 	return 6.0
 
 
+## (She is behind you, and it is she you must not lose.)
+func stands_back() -> float:
+	return 6.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

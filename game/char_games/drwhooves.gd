@@ -39,6 +39,11 @@ func arena_size() -> float:
 	return 7.0
 
 
+## (Four glasses, and one of them always at your back.)
+func stands_back() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -177,6 +182,7 @@ func start_play() -> void:
 
 func step(delta: float, _dist: float) -> void:
 	cool = maxf(0.0, cool - delta)
+	see_past(big.root, 1.1, 1.3, delta)
 	stopped = maxf(0.0, stopped - delta)
 	if stopped > 0.0:
 		return

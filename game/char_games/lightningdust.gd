@@ -12,6 +12,9 @@ const RING := 4.3
 const IN := 1.9
 const OUT := 8.0
 const BARREL_R := 0.85
+## From so far off the red under a barrel begins to fill, and at so far it is full.
+const HOP_FROM := 5.0
+const HOP_AT := 1.7
 const GOLD := Color(1.0, 0.82, 0.25)
 
 var home := Vector3.ZERO
@@ -60,6 +63,11 @@ func _angle(p: Vector3) -> float:
 
 func arena_size() -> float:
 	return 6.5
+
+
+## (The next barrel comes round the bend.)
+func stands_back() -> float:
+	return 7.0
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -172,7 +180,8 @@ func start_play() -> void:
 		var b := part(&"barrel", self, Vector3.ZERO, 0.8)
 		b.scale = Vector3.ONE * 0.05
 		b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.8, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		barrels.append({"node": b, "a": from + TAU * (k + 0.6) / n, "r": RING + [0.0, 0.9, -0.8][k], "roll": 0.0})
+		barrels.append({"node": b, "a": from + TAU * (k + 0.6) / n, "r": RING + [0.0, 0.9, -0.8][k], "roll": 0.0,
+			"cue": drop_cue(home, false, BARREL_R / 0.9)})
 
 
 func _airborne() -> bool:
@@ -236,6 +245,14 @@ func _roll(delta: float) -> void:
 		var out := Vector3(cos(b["a"]), 0, sin(b["a"]))
 		var on := out.cross(Vector3.UP)
 		n.global_transform = Transform3D(Basis(on, out, on.cross(out)).rotated(out, float(b["roll"])).scaled(n.scale), at + Vector3(0, 0.34, 0) - out * 0.4)
+		# (WHEN TO HOP, 2026-12-25: the red fills as you come up to it from behind, and full is now.)
+		var before := wrapf(float(b["a"]) - _angle(p), -PI, PI) * RING
+		var near := before > 0.0 and before < HOP_FROM and absf(flat(p, home) - float(b["r"])) < 1.6
+		var cue: Node3D = b["cue"]
+		cue.visible = near
+		if near:
+			cue.global_position = at
+			drop_fill(cue, inverse_lerp(HOP_FROM, HOP_AT, before))
 		if _hurt <= 0.0 and flat(p, at) < BARREL_R and p.y - at.y < 0.5:
 			hit = true
 			_hit_at = at
@@ -268,6 +285,7 @@ func _let_go() -> void:
 	sound(&"boom_launch", home)
 	say("WOOOOO!")
 	for b in barrels:
+		(b["cue"] as Node3D).queue_free()
 		var n: Node3D = b["node"]
 		var tw := n.create_tween()
 		tw.tween_property(n, "global_position", n.global_position + Vector3(0, 9, 0) + (n.global_position - home) * 1.6, 0.9)

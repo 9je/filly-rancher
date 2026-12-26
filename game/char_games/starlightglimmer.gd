@@ -25,7 +25,7 @@ var pop_at := 2.0
 var slack := 1.1
 const FLY := 0.75
 ## Stood where she is coming out, this long: she comes out. (She kept you standing there till her time was up, 2026-12-25.)
-const READY := 0.4
+const READY := 0.25
 ## Nose to nose, then off she goes again: a breath after you had her, a longer one if you did not.
 var _gap := 1.0
 var _here := 0.0
@@ -42,6 +42,11 @@ func begin() -> void:
 
 
 func arena_size() -> float:
+	return 7.0
+
+
+## (Her five places are all round you.)
+func stands_back() -> float:
 	return 7.0
 
 
@@ -185,7 +190,7 @@ func step(delta: float, _dist: float) -> void:
 
 func _caught_her() -> void:
 	hits += 1
-	_gap = 0.6
+	_gap = 0.4
 	pony_act(&"startle")
 	sound(&"sparkle")
 	burst(pony.global_position.lerp(player.global_position, 0.5) + Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.5), 12, 0.2)

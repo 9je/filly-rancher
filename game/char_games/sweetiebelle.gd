@@ -48,6 +48,11 @@ func arena_size() -> float:
 	return 5.0
 
 
+## (All three pads, while you stand on one.)
+func stands_back() -> float:
+	return 5.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true

@@ -502,7 +502,7 @@ func _ready() -> void:
 	add_to_group(LENS_GROUP)
 
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+	_spring_arm.rotation.x = deg_to_rad(_tilt())
 	_spring_arm.spring_length = SPRING_DEFAULT
 	_apply_tuned_distance()
 	_spring_arm.collision_mask = probe_mask
@@ -556,6 +556,7 @@ func _process(delta: float) -> void:
 
 	_ease_frame_and_limit(delta)
 	_apply_tuned_distance()
+	_ease_back(delta)
 	if Input.is_action_just_pressed("zoom_in"):
 		add_zoom_delta(-ZOOM_STEP)
 	if Input.is_action_just_pressed("zoom_out"):
@@ -585,6 +586,7 @@ func _apply_tuned_distance() -> void:
 	if want == _tuned_distance:
 		return
 	_tuned_distance = want
+	_own_length = -1.0
 	_spring_arm.spring_length = clampf(want, SPRING_MIN, SPRING_MAX)
 
 
@@ -655,7 +657,7 @@ func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 	rotation.y -= delta_yaw
 	var pitch := -delta_pitch if invert_look else delta_pitch
 	_look_pitch = clampf(_look_pitch - rad_to_deg(pitch), PITCH_MIN_DEG, _pitch_max)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+	_spring_arm.rotation.x = deg_to_rad(_tilt())
 
 
 ## Look along world heading `yaw` (radians, -Z forward) at the default pitch, at once: for
@@ -665,7 +667,7 @@ func add_look_delta(delta_yaw: float, delta_pitch: float) -> void:
 func reset_look(yaw: float) -> void:
 	global_rotation.y = yaw
 	_look_pitch = clampf(default_pitch_deg, PITCH_MIN_DEG, PITCH_MAX_DEG)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+	_spring_arm.rotation.x = deg_to_rad(_tilt())
 
 
 ## Ease the lens round to look at `point` for `seconds`, then hand it back (G1).
@@ -723,7 +725,7 @@ func _ease_frame_and_limit(delta: float) -> void:
 		_pitch_max = move_toward(_pitch_max, _pitch_max_want, PITCH_EASE_DEG_PER_S * delta)
 		if _look_pitch > _pitch_max:
 			_look_pitch = _pitch_max
-			_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+			_spring_arm.rotation.x = deg_to_rad(_tilt())
 	if _frame_left <= 0.0:
 		return
 	_frame_left -= delta
@@ -741,7 +743,51 @@ func _ease_frame_and_limit(delta: float) -> void:
 	# point lands mid-frame rather than at the top edge.
 	var want := clampf(rad_to_deg(atan2(to.y, flat_len)) - 6.0, PITCH_MIN_DEG, _pitch_max)
 	_look_pitch = lerpf(_look_pitch, want, k)
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+	_spring_arm.rotation.x = deg_to_rad(_tilt())
+
+
+## STANDING BACK FOR A GAME (2026-12-25: at Derpy's, Maud's and Shining Armor's what you had to run to came down
+## behind you or off the edge of the picture). The same camera in the same hand, only further off and looking down a
+## little more, so that the ground some four metres BEHIND her is in the picture too. 0: as it was before.
+const BACK_DOWN_DEG := 13.0
+const BACK_RATE := 2.6
+var _back_length := 0.0
+## The distance she had chosen, while it is not kept to; -1: it is.
+var _own_length := -1.0
+var _down := 0.0
+
+
+func stand_back(length: float) -> void:
+	if length > 0.0 and _back_length <= 0.0:
+		_own_length = _own_length if _own_length > 0.0 else _spring_arm.spring_length
+	_back_length = length
+
+
+func _ease_back(delta: float) -> void:
+	var k := 1.0 - exp(-BACK_RATE * delta)
+	if _own_length > 0.0:
+		var to := maxf(_own_length, _back_length)
+		_spring_arm.spring_length = lerpf(_spring_arm.spring_length, to, k)
+		if absf(_spring_arm.spring_length - to) < 0.02:
+			_spring_arm.spring_length = to
+			if _back_length <= 0.0:
+				_own_length = -1.0
+	var down := BACK_DOWN_DEG if _back_length > 0.0 else 0.0
+	if _down != down:
+		_down = lerpf(_down, down, k)
+		if absf(_down - down) < 0.05:
+			_down = down
+		_spring_arm.rotation.x = deg_to_rad(_tilt())
+
+
+## The pitch the arm is held at: her look, a wall at her back, a game stood back from (less of that the higher she
+## looks: there is something up there she wants to see).
+func _tilt() -> float:
+	return _level() - _lift
+
+
+func _level() -> float:
+	return _look_pitch - _down * clampf((14.0 - _look_pitch) / 24.0, 0.0, 1.0)
 
 
 ## Current look pitch in degrees, positive = looking up. Exposed for tests and for any
@@ -753,6 +799,8 @@ func get_look_pitch_degrees() -> float:
 ## Adjusts spring-arm distance by `delta_metres` (positive = zoom out), clamped to
 ## [SPRING_MIN, SPRING_MAX].
 func add_zoom_delta(delta_metres: float) -> void:
+	# (The wheel in a game that stands back: from here on how far off it is, is hers.)
+	_own_length = -1.0
 	_spring_arm.spring_length = clampf(_spring_arm.spring_length + delta_metres, SPRING_MIN, SPRING_MAX)
 
 
@@ -971,17 +1019,18 @@ func _ease_lift(delta: float) -> void:
 		_lift_want = 0.0
 	else:
 		var need := minf(LIFT_UNDER, _spring_arm.spring_length * 0.9)
-		var plain := _room_at(_look_pitch)
+		var from := _level()
+		var plain := _room_at(from)
 		# Once up it stays up until there is clearly room, or it would bob along a row of posts.
 		if plain >= (need if _lift_want == 0.0 else minf(need + 0.5, _spring_arm.spring_length * 0.95)):
 			_lift_want = 0.0
 		else:
-			var most := maxf(0.0, _look_pitch - LIFT_LOWEST_DEG)
+			var most := maxf(0.0, from - LIFT_LOWEST_DEG)
 			var best := plain + 0.25
 			var want := 0.0
 			for i in range(1, LIFT_STEPS + 1):
 				var up := most * i / LIFT_STEPS
-				var room := _room_at(_look_pitch - up)
+				var room := _room_at(from - up)
 				if room > best:
 					best = room
 					want = up
@@ -990,7 +1039,7 @@ func _ease_lift(delta: float) -> void:
 			# Under a jetty or an awning there is no way up: out from under it, low and level.
 			if best < LIFT_UNDER:
 				for down: float in [10.0, 20.0]:
-					var room := _room_at(_look_pitch + down)
+					var room := _room_at(from + down)
 					if room > best + 0.2:
 						best = room
 						want = -down
@@ -1001,7 +1050,7 @@ func _ease_lift(delta: float) -> void:
 	_lift = lerpf(_lift, _lift_want, 1.0 - exp(-(9.0 if absf(_lift_want) > absf(_lift) else 3.0) * delta))
 	if absf(_lift - _lift_want) < 0.05:
 		_lift = _lift_want
-	_spring_arm.rotation.x = deg_to_rad(_look_pitch - _lift)
+	_spring_arm.rotation.x = deg_to_rad(_tilt())
 
 
 ## Where the arm leaves the mount for THIS frame's look: the lens ball swept from the pivot

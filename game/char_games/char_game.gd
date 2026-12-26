@@ -1394,6 +1394,25 @@ func scene_cue(id: StringName, db := -4.0, pitch := 1.0) -> void:
 
 ## Her show has not begun: you are too far off, or something stands between you (the bots walk
 ## up to her, as you would).
+## HOW FAR BACK YOUR OWN CAMERA STANDS FOR HER GAME, metres (camera_rig.gd stand_back()); 0: where it always is. For a
+## game played all round you: with 3.5 m of arm half of what you had to run to was behind you or past the edge.
+func stands_back() -> float:
+	return 0.0
+
+
+var _stood := 0.0
+
+
+func _stand_back(on: bool) -> void:
+	var to := stands_back() if on else 0.0
+	if to == _stood:
+		return
+	var r := _find_rig() if is_inside_tree() or rig != null else null
+	if r != null and is_instance_valid(r) and r.has_method("stand_back"):
+		r.call("stand_back", to)
+		_stood = to
+
+
 func waiting() -> bool:
 	return phase == &"show" and not _show_live
 
@@ -1448,6 +1467,8 @@ func _process_game(delta: float, dist: float) -> void:
 			start_play()
 		return
 	play_t += delta
+	_stand_back(true)
+	_idle_by_her(delta)
 	if not eased and play_t >= timeout:
 		eased = true
 		make_easier()
@@ -1533,6 +1554,7 @@ func _sky(on: bool) -> void:
 func _exit_tree() -> void:
 	worked_ahead()
 	_sky(false)
+	_stand_back(false)
 	_put_lens_away()
 	ride_end()
 	# Put away unwon: Tumble stops watching and follows you again.
@@ -1540,10 +1562,24 @@ func _exit_tree() -> void:
 		_tumble.finished(false)
 
 
-## Walk up to her mid-game and press E: may she show it again now?
+## Walk up to her mid-game, stop, and press E: may she show it again now? (Only for whoever stands by her with nothing on
+## for ASK_AFTER s. 2026-12-25: the button stood over her all through Shining Armor's game, which has no button, and all
+## through Trixie's shuffle, where one press too early for a hat was her whole show again.)
+const ASK_AFTER := 1.5
+var _near_t := 0.0
+
+
 func can_ask() -> bool:
+	return _may_ask() and _near_t >= ASK_AFTER
+
+
+func _may_ask() -> bool:
 	return phase == &"play" and not done and not riding and pony != null and player != null \
 		and flat(player.global_position, pony.global_position) <= ASK_RADIUS and not can_act()
+
+
+func _idle_by_her(delta: float) -> void:
+	_near_t = _near_t + delta if _may_ask() and player_still() else 0.0
 
 
 ## She shows it again: the whole show (the round put back first), or, for a game whose show
@@ -1574,6 +1610,7 @@ func win() -> void:
 	done = true
 	won = true
 	_sky(false)
+	_stand_back(false)
 	sound(&"ui_confirm")
 	if pony != null:
 		pony_face(player.global_position)
@@ -1715,6 +1752,18 @@ func ground_cue(at: Vector3, color: Color, radius: float, glow := 1.4) -> Decal:
 ## Paint on the ground with no glow of its own: a pad, a shadow, a patch of reeds.
 func ground_paint(at: Vector3, color: Color, radius: float) -> Decal:
 	return ground_cue(at, color, radius, 0.0)
+
+
+## Where something is coming down (ground_cue.gd drop()): drop_fill() it from 0 to 1, full is down.
+func drop_cue(at: Vector3, good: bool, radius: float) -> Node3D:
+	var n := GroundCueScript.drop(good, radius)
+	add_child(n)
+	n.global_position = on_ground(at)
+	return n
+
+
+func drop_fill(n: Node3D, k: float) -> void:
+	GroundCueScript.drop_at(n, k)
 
 
 ## A soft glowing billboard picture (no ball, no disc): &"heart", &"star", &"puff", &"ring". `size` in metres.
@@ -2270,6 +2319,36 @@ func looking_at(p: Vector3, deg: float = 12.0) -> bool:
 		return false
 	var to := (p - cam.global_position).normalized()
 	return (-cam.global_basis.z).dot(to) >= cos(deg_to_rad(deg))
+
+
+## A BIG THING OF HERS THAT COMES BETWEEN THE LENS AND YOU is seen through while it does: its middle `up` metres up, `r` round
+## that. Asked for every frame it is about.
+var _past := {}
+
+
+func see_past(n: Node3D, up: float, r: float, delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	var at := n.global_position + Vector3(0, up, 0)
+	var near := Geometry3D.get_closest_point_to_segment(at, cam.global_position, you)
+	var to: float = 0.7 if near.distance_to(at) < r and near.distance_to(you) > 0.5 else 0.0
+	var was: float = _past.get(n, 0.0)
+	if is_equal_approx(was, to):
+		return
+	_past[n] = move_toward(was, to, delta / 0.25)
+	_thin(n, 1.0 - _past[n])
+
+
+func see_past_no_more(n: Node3D) -> void:
+	_past.erase(n)
+	_thin(n, 1.0)
+
+
+func _thin(n: Node3D, k: float) -> void:
+	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
 
 
 ## A MODELLED PROP (world/game_props.gd: assets/models/games/<id>.glb), toon-shaded like the rest

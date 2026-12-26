@@ -77,6 +77,11 @@ func arena_size() -> float:
 	return 7.5
 
 
+## (Hats as big as she is, and you among them: from 3.5 m one of them was the whole picture.)
+func stands_back() -> float:
+	return 7.0 if big else 0.0
+
+
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
 func _process_game(delta: float, dist: float) -> void:
 	if not _set_up:
@@ -182,9 +187,9 @@ func can_act() -> bool:
 	return state == &"pick" and _near_hat() >= 0
 
 
-## (Not when there is nothing of her to be seen.)
-func can_ask() -> bool:
-	return super() and not big
+## (Not when there is nothing of her to be seen, nor while you stand and watch her hats, as you should.)
+func _may_ask() -> bool:
+	return super() and not big and state == &"pick"
 
 
 func act() -> void:
@@ -502,27 +507,9 @@ func _carousel(delta: float) -> void:
 
 
 ## A HAT THAT STANDS BETWEEN THE LENS AND YOU is seen through.
-var _past: Array[float] = [0.0, 0.0, 0.0]
-
-
 func _see_past(delta: float) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return
-	var you := player.global_position + Vector3(0, 0.9, 0)
-	for h in 3:
-		var at := hats[h].global_position + Vector3(0, 0.9, 0)
-		var near := Geometry3D.get_closest_point_to_segment(at, cam.global_position, you)
-		var to: float = 0.7 if near.distance_to(at) < 1.35 and near.distance_to(you) > 0.5 else 0.0
-		if is_equal_approx(_past[h], to):
-			continue
-		_past[h] = move_toward(_past[h], to, delta / 0.25)
-		_thin(hats[h], 1.0 - _past[h])
-
-
-func _thin(n: Node3D, k: float) -> void:
-	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
-		(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
+	for h in hats:
+		see_past(h, 0.9, 1.35, delta)
 
 
 func _near_big() -> int:
@@ -543,8 +530,7 @@ func _lift_big(h: int) -> void:
 	if h < 0:
 		return
 	var hat := hats[h]
-	_past[h] = 0.0
-	_thin(hat, 1.0)
+	see_past_no_more(hat)
 	var at := on_ground(hat.global_position)
 	sound(&"card_flip", at)
 	if h != hers:

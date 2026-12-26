@@ -239,7 +239,7 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	var row := {"id": id, "spot": spot, "skill": skill, "at": "%.0f,%.0f" % [at.x, at.z], "won": snappedf(o.won, 0.1), "clear": snappedf(o.clear, 0.1),
 		"walk": snappedf(o.walk, 0.1), "show_seen": snappedf(o.shows, 0.01), "tier": tier_of(), "misses": h._misses, "whys": o.why, "fails": o.fails,
 		"hidden": snappedf(o.hidden, 0.1), "off": snappedf(o.off, 0.1), "stuck": o.stuck, "stuck_s": snappedf(o.stuck_s, 0.1), "on": o.on,
-		"idle": snappedf(o.idle, 0.1), "by": o.by, "menus": o.get("menus", []),
+		"idle": snappedf(o.idle, 0.1), "asks": snappedf(o.asks, 0.1), "by": o.by, "menus": o.get("menus", []),
 		"show": g.show_seconds if is_instance_valid(g) else -1.0, "dead": snappedf(o.dead, 0.1), "watch": snappedf(o.watch, 0.1), "warn": o.warn, "lens_in": snappedf(o.lens_in, 0.1),
 		"lens_by": o.lens_by, "through": _inside.duplicate()}
 	_inside.clear()
