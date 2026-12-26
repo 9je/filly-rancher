@@ -65,7 +65,8 @@ static func close(set_name: String) -> void:
 	_have.erase(set_name)
 
 
-## Save what keep() made. True when it is on the disk.
+## Save what keep() made. True when it is on the disk. (Not FLAG_COMPRESS: packed, one moved tree changes the whole
+## file, and every update carried 47 MB of map for 4 MB of change. 2026-12-26.)
 static func save(set_name: String, mark: String, code: String) -> bool:
 	if not _made.has(set_name):
 		return false
@@ -74,7 +75,7 @@ static func save(set_name: String, mark: String, code: String) -> bool:
 	res.set_meta(&"code", code)
 	res.set_meta(&"parts", _made[set_name])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	return ResourceSaver.save(res, path_of(set_name), ResourceSaver.FLAG_COMPRESS) == OK
+	return ResourceSaver.save(res, path_of(set_name)) == OK
 
 
 ## `v` without materials (and without touching the live mesh), however deep it sits.

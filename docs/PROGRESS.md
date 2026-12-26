@@ -471,3 +471,4 @@ Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measur
 - Merged for v0.1.13, NOT released: Starlight, Braeburn's chase, Trixie's crowd, stairs, beach arch and trees (72624d2f), Tumble in the factory, the caves load from further out. Left out: a0a46b89 (the rim of the hill solid all round; nobody has walked it).
 - Before v0.1.13: import, sweep, suite, long gate, Windows. winvm needs the PC nearly to itself (it starves beside a suite) and 10 GB of disk.
 - Not while the owner plays. scratchpad/OWNER_PLAYING is set: remove it when they are done.
+- **Small updates (01:05)**: see DECISIONS. Before each release: `tools/test_small_update.sh <last> <new>`. The bake in game/assets/converted is new (unpacked, from ground2's code).
