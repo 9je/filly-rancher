@@ -250,51 +250,86 @@ def _():
 
 @model("dg_bush")
 def _():
-    """The bush at the foot of the tree, 1.5 across and 1.15 high: broad dark blue-green leaves lying over each other, and a black
-    gap in the front of it (+z, y .62) for whatever is in there. "Feet" (pivot 0): what it runs away on."""
-    p = Part("Bush", sharp=50)
-    p.puffs("night_d", [((0, .55, -.1), (.52, .5, .4)), ((-.36, .4, -.02), .33), ((.36, .4, -.02), .33)], 12, 7)
-    rng = random.Random(11)
-    n = 120
-    for i in range(n):
-        y = 1 - 1.25 * (i + .5) / n
-        a = i * 2.39996
-        s = math.sqrt(max(0, 1 - y * y))
-        x, yy, z = math.sin(a) * s * .6, .5 + y * .52, math.cos(a) * s * .5 - .05
-        if z > .22 and abs(x) < .32 and .4 < yy < .86:
-            continue
-        M = aim((x, yy, z), (x * 1.8, yy + .1 - .45 * (1 - y), z * 1.8))
-        p.leaf(("pine", "pine_d", "pine", "teal_d")[i % 4 if i % 9 else 3], rng.uniform(.34, .46), rng.uniform(.17, .22), M=M, bend=.3, rows=3)
-    p.ball("black", (.33, .26, .1), (0, .63, .3), seg=16, rings=8)
-    q = Part("Feet", sharp=60)
-    for s in (-1, 1):
-        q.tube("stone_dd", [(s * .2, .3, 0), (s * .21, .1, .02), (s * .21, .05, .1)], [.09, .075, .08], 9, 2)
-        q.ball("stone_dd", (.13, .075, .2), (s * .21, .07, .13), seg=12, rings=6)
-        for k in (-1, 0, 1):
-            q.tube("black", [(s * .21 + k * .075, .06, .29), (s * .21 + k * .08, .06, .36), (s * .21 + k * .08, .02, .41)], [.03, .024, .005], 6, 2)
-    return [p, q]
-
-
-@model("dg_collar")
-def _():
-    """A studded black collar with the amber stone hanging from it, .5 across, lying round +y; the stone toward +z."""
-    p = Part("Collar", sharp=40)
-    p.ring("black", .21, .045, (0, 0, 0), seg=20, rs=6)
-    for i in range(10):
-        a = i * math.tau / 10
-        p.lathe("steel", [(.03, 0), (.022, .02), (0, .055)], 6, M=xf((math.sin(a) * .245, 0, math.cos(a) * .245)) @ xf((0, 0, 0), (90, math.degrees(a), 0)))
-    p.ring("steel", .035, .01, (0, -.06, .25), (90, 0, 0), seg=10, rs=4)
-    p.plate("orange", [(0, .15), (-.13, .04), (-.13, -.04), (0, -.15), (.13, -.04), (.13, .04)], .08, (0, -.22, .26), bevel=.02)
-    p.plate("gold", [(0, .1), (-.085, .03), (-.085, -.03), (0, -.1), (.085, -.03), (.085, .03)], .03, (0, -.22, .305), bevel=.01)
+    """The bush at the foot of the tree: a plain wide bush, 2.2 across and 1.35 high, round heads of broad leaves (tint: the
+    show's dark blue), and low in its front (+z), a little to one side, a dark gap .62 wide with leaves hanging over it. What
+    is in there has its eyes at (-.12, .56, .62), small in a big bush: it is IN it, it is not its face."""
+    p = Part("Bush", sharp=60)
+    q = Part("t")
+    lumps = [((0, .62, -.12), .6), ((-.62, .42, -.08), .46), ((.66, .4, -.1), .48), ((.3, .92, -.2), .42), ((-.34, .84, -.16), .44),
+             ((-.58, .2, .26), .32), ((.4, .22, .36), .34), ((.82, .16, .16), .28), ((-.92, .18, .04), .28)]
+    leafy(q, lumps, 46, .29, .24, .9, 11, -.05, "leaf_d", True)
+    # (None across the gap; those over it hang down into it.)
+    hue = {"leaf": "tint", "leaf_l": "tint", "leaf_d": "tint_d"}
+    keys = [q.mats[m] for m in q.m]
+    cx, cy = -.12, .45
+    def gone(f):
+        m = sum((q.v[k] for k in f), Vector()) / len(f)
+        # (The big faces of the heads under the leaves only from the very middle: with those went a slot beside the gap.)
+        r = .55 if max((q.v[k] - m).length for k in f) > .075 and len(f) == 4 else 1
+        return m.z > .1 and ((m.x - cx) / .3) ** 2 + ((m.y - cy) / .27) ** 2 < r * r
+    keep = [i for i, f in enumerate(q.f) if not gone(f)]
+    p.add(q.v, [q.f[i] for i in keep], [hue[keys[i]] for i in keep])
+    p.ball("black", (.31, .28, .3), (cx, cy, .2), seg=18, rings=10)
+    for i in range(15):
+        a = math.radians(-112 + i * 16)
+        x, y = cx + math.sin(a) * .34, cy + math.cos(a) * .31
+        M = aim((x, y, .5), (x - math.sin(a) * .2, y - math.cos(a) * .2 - .1, .6))
+        p.leaf(("tint", "tint_d")[i % 2], .2, .16, M=M, bend=.2, rows=4)
     return [p]
 
 
 @model("dg_hat")
 def _():
-    """Spike's yellow hard hat, .46 across, its rim at y 0, the peak toward +z."""
-    p = Part("Hat", sharp=50)
-    p.lathe("sun", [(.232, 0), (.24, .02), (.225, .09), (.17, .17), (.09, .215), (0, .228)], 20)
-    p.lathe("sun_d", [(0, .03), (.2, .015), (.228, 0)], 20)
-    p.plate("sun", [(math.sin(a) * .25, math.cos(a) * .19 + .15) for a in [math.radians(x) for x in range(90, -91, -15)]] + [(-.2, .08), (.2, .08)], .03, (0, .012, 0), (90, 0, 0), .01)
-    p.tube("sun_l", [(0, .06, .24), (0, .15, .2), (0, .225, .08), (0, .243, 0), (0, .225, -.08), (0, .15, -.2), (0, .04, -.24)], .02, 6, 3, flat=.6)
+    """Spike's hard hat, life size, as he wears it when he drills: a great yellow dome, .54 wide and .58 long, down over the
+    whole top of his head (his head is .46 x .51), a thin rolled brim that runs out into a long peak in front (+z), a raised
+    band over the crown and a seam each side of it. The brim is y 0. What it sits on is inside it: rarity.gd HAT_ON."""
+    p = Part("Hat", sharp=60)
+    rx, rz, top = .262, .284, .315
+    def dome(a, k, out=0.0):
+        """a round it from the front, k 0 at the brim, 1 at the crown."""
+        e = k * math.pi / 2
+        r = math.cos(e) ** .82
+        return (math.sin(a) * (rx + out) * r, .018 + (top + out) * math.sin(e) ** .94, math.cos(a) * (rz + out) * r)
+    n, m = 40, 11
+    v, f, ks = [], [], []
+    for j in range(m):
+        for i in range(n):
+            v.append(dome(math.tau * i / n, j / m))
+    v.append(dome(0, 1))
+    for j in range(m - 1):
+        for i in range(n):
+            k = (i + 1) % n
+            f.append([j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i])
+    for i in range(n):
+        f.append([(m - 1) * n + i, (m - 1) * n + (i + 1) % n, m * n])
+    p.add(v, f, "sun")
+    # The brim: thin behind, long and a little down in front. Over, edge, under.
+    def rim(a, w, y):
+        front = max(0.0, math.cos(a)) ** 1.6
+        r = w * (.026 + .15 * front)
+        s, c = math.sin(a), math.cos(a)
+        return (s * (rx + r * .75), y - .034 * front * w * w, c * (rz + r))
+    v, f, ks = [], [], []
+    prof = [(-.12, .034), (.55, .026), (.93, .017), (1.0, .004), (.93, -.009), (-.2, -.004)]
+    for i in range(n):
+        for (w, y) in prof:
+            v.append(rim(math.tau * i / n, w, y))
+    q = len(prof)
+    for i in range(n):
+        k = (i + 1) % n
+        for j in range(q - 1):
+            f.append([i * q + j, i * q + j + 1, k * q + j + 1, k * q + j])
+            ks.append(("sun", "sun", "sun_d", "sun_d", "sun_d")[j])
+    p.add(v, f, ks)
+    # Over the crown, brim to brim: x is how far off the middle.
+    def over(x, out, lo=.0):
+        pts = []
+        for j in range(13):
+            e = math.pi * (lo + (1 - 2 * lo) * j / 12)
+            side = math.sqrt(max(0.0, 1 - (x / rx) ** 2))
+            pts.append((x, .018 + (top * side + out) * math.sin(e) ** .94, (rz * side + out) * math.copysign(abs(math.cos(e)) ** .82, math.cos(e))))
+        return pts
+    p.tube("sun", over(0, -.004, .03), .052, 10, 2, flat=.42)
+    for x in (-.058, .058, -.15, .15):
+        p.tube("sun_d", over(x, .001, .04), .0075, 6, 2)
     return [p]

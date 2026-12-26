@@ -298,14 +298,27 @@ const LIBRARY: Dictionary = {
 			"res://assets/audio/world/hoof_metal_4.wav"],
 		"bus": BUS_EFFECTS, "volume_db": -15.0, "pitch_min": 0.94, "pitch_max": 1.07, "loop": false,
 		"volume_jitter_db": 1.5, "no_repeat": true},
-	# Wading (world/wade.gd): a small splash under the hoof.
+	# Wading (world/wade.gd): a small splash under the hoof, 3 dB over a step in grass (it was 9). Knee deep it is
+	# the _deep set (player.gd WADE_DEEP): more plop, less spray.
 	&"hoof_water": {
 		"paths": [
 			"res://assets/audio/world/hoof_water_1.wav",
 			"res://assets/audio/world/hoof_water_2.wav",
 			"res://assets/audio/world/hoof_water_3.wav",
-			"res://assets/audio/world/hoof_water_4.wav"],
-		"bus": BUS_EFFECTS, "volume_db": -14.0, "pitch_min": 0.92, "pitch_max": 1.1, "loop": false,
+			"res://assets/audio/world/hoof_water_4.wav",
+			"res://assets/audio/world/hoof_water_5.wav",
+			"res://assets/audio/world/hoof_water_6.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -15.0, "pitch_min": 0.93, "pitch_max": 1.08, "loop": false,
+		"volume_jitter_db": 1.5, "no_repeat": true},
+	&"hoof_water_deep": {
+		"paths": [
+			"res://assets/audio/world/hoof_water_deep_1.wav",
+			"res://assets/audio/world/hoof_water_deep_2.wav",
+			"res://assets/audio/world/hoof_water_deep_3.wav",
+			"res://assets/audio/world/hoof_water_deep_4.wav",
+			"res://assets/audio/world/hoof_water_deep_5.wav",
+			"res://assets/audio/world/hoof_water_deep_6.wav"],
+		"bus": BUS_EFFECTS, "volume_db": -15.0, "pitch_min": 0.93, "pitch_max": 1.08, "loop": false,
 		"volume_jitter_db": 1.5, "no_repeat": true},
 	# A hoof in cloud (world/cloud_feel.gd).
 	&"hoof_cloud": {

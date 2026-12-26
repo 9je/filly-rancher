@@ -210,6 +210,7 @@ func _sweep(delta: float) -> void:
 			_drops(player.global_position + Vector3(0, deep, 0), 5, 1.4)
 	if deep > 0.03 and l.z > 34.0:
 		player.call("set_step_surface", &"hoof_water")
+		player.call("stand_in", deep)
 	else:
 		player.call("set_step_surface", &"hoof_dirt")
 

@@ -1835,3 +1835,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-26: The pigs are one press each; the pay is handed over at the end of each day, not per pig (Q24, Q25, Q28).
 - 2026-12-26: A pony whose game waits keeps her place; standing by her things is standing by her (Q3, Q9, Q16).
 - 2026-12-26: Whoever crosses the map in a show's bit picks a way round things (open_ground.way_out), and gets a line in test_show_walks (Q7). The faint is beside the couch and onto it (Q8).
+- 2026-12-26, the bush in Rarity's game is a bush (owner: "Is the bush creature from the show in rarity game??"; it was not). There is no Diamond Dog model and none is made by hand: he is an arm, two eyes and what he carries. The hand goes on the stone before the eyes open: yellow eyes over a yellow stone made a crow of it.

@@ -52,8 +52,8 @@ swap that was planned and then reverted, and never named the BBC rows the game s
 - Interface Sounds: the menu ticks, the capture chime, the slots win, the sparkle, the reel
   tick and the wheel ratchet.
 
-**CC0, OpenGameArt.org:** "bubbles 'pop'" (the Scoop pop) and the PositiveChoice jingle (the
-Bloom fanfare).
+**CC0, OpenGameArt.org:** "bubbles 'pop'" (the Scoop pop), the PositiveChoice jingle (the
+Bloom fanfare), and "40 CC0 water / splash / slime SFX" by rubberduck (hooves in water).
 
 **BBC Sound Effects** (sound-effects.bbcrewind.co.uk, RemArc licence: personal, educational
 and research use; this build is private and not redistributed, DECISIONS.md 2026-10-22): the
