@@ -9,8 +9,8 @@ const DT := 1.0 / 60.0
 
 ## Derpy without the sky: only what falls, where and when.
 class Post extends DerpyScript:
-	func _throw(land: Vector3, letter: bool, secs: float) -> void:
-		drops.append({"land": land, "letter": letter, "fall": secs, "t": 0.0})
+	func _throw(land: Vector3, which: int, secs: float, _from := Vector3.INF) -> void:
+		drops.append({"land": land, "which": which, "fall": secs, "t": 0.0})
 
 
 func _game() -> GameScript:
@@ -47,7 +47,7 @@ func test_it_does_not_have_you_before_it_touches_you() -> void:
 
 func test_a_barrel_never_lands_with_a_letter() -> void:
 	var g: Post = autofree(Post.new())
-	g._throw(Vector3(1, 0, 0), true, 2.0)
+	g._throw(Vector3(1, 0, 0), 0, 2.0)
 	g._drop_heavy(Vector3(1.4, 0, 0), 1.8)
 	assert_almost_eq(float(g.drops[1].fall), 2.9, 0.001, "on top of it: after you have it")
 	g._drop_heavy(Vector3(9, 0, 0), 1.8)
@@ -93,13 +93,12 @@ func test_a_letter_hangs_over_the_grass_a_moment() -> void:
 		g.pony = you
 		g.phase = &"play"
 		g.need = 99
-		g.box_n = you
-		g._throw(Vector3(6, 0, 0), true, 1.0)
+		g._throw(Vector3(6, 0, 0), 0, 1.0)
 		for i in 120:
 			if i * DT > 1.0 + late:
 				you.global_position = Vector3(6, 0, 0)
 			g._fall(DT, you)
-		assert_eq(g.caught, 1 if late < 0.3 else 0, "%s s late" % late)
+		assert_eq(g.mine.size(), 1 if late < 0.3 else 0, "%s s late" % late)
 		assert_eq(g.misses, 0 if late < 0.3 else 1)
 
 

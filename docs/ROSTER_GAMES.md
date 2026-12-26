@@ -32,16 +32,16 @@ trixie (night meadow).
 | rainbowdash | "20% cooler", speed | race her to a landmark; she taunts, gives a head start | A |
 | fluttershy | gentle with animals, shy | she peeks from her bush at a hurt bunny; pick it up (E) and bring it to her; get close without it and she hides | A |
 | pinkiepie | pops up everywhere | she pops out of 3 props in turn; press E on her before she ducks | A |
-| rarity | finds gems with her horn | 3 gems in the grass, hot/cold sparkle, bring them back | A |
+| rarity | A Dog and Pony Show | dig up what her horn lights (E; the big gold ones take three and somebody hears), gems hang over your head till you bring them to the cart. Eyes in the holes you left, a paw winds up over a ring and slaps: dodge and it is stuck, stamp it (E) for a gem. Then a mound runs off with the best one, or the bush it shines in gets up and goes: head it off. The cart goes down a hole, she WHINES, the dogs hold gems out by the armful, white flags (2026-12-25) | A |
 | twilight | astronomy, her telescope | aim the camera at the 3 stars she names, in order (dusk/night) | A |
-| derpyhooves | mail mishaps | letters slip from her bag overhead; stand under 3 shadows to catch | A |
+| derpyhooves | mail, and her help | letters come down in gold rings, barrels and crates in red ones; what you catch is marked apple, balloon or diamond: run by the box with that mark. Flattened, the whole bag goes up and comes down again. Then she helps: on a black thundercloud hopping after you, or behind a parcel she can not see past. All three flags up, the boxes burst, it rains letters; and one more thing: a muffin the size of a house, and her out of the top of it (2026-12-25) | A |
 | scootaloo | scooter stunts, CMC | she scoots off her plank ramp over the crates, wings buzzing; you gallop up it and press E at the lip to launch; each clean jump she adds a crate (3 jumps) | A |
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
 | starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
 | aloeblossom | spa: bubble bath | gallop onto the warm jet: it throws you sky high, steer in the air and cannonball into the bare patches; every splash whips up suds, 8 lotus candles light as the bath fills. Land on the grass and some foam goes flat | A |
 | lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
 | redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |
-| applejack | bucking apples | her basket is on your back: she kicks the tree in a beat and the apples come down in a line across the grass; gallop along under it and back, 14 / 17 / 20 to heap it. The gold one is worth 3, the wormy one tips 2 out | B |
+| applejack | Applebuck Season, all by herself | her two baskets on your back: she kicks the tree in a beat, the apples come down in a line, gallop under it and tip them in a tub before the baskets run over (the wormy one tips half). She drops off mid-kick and YOU buck the tree (E). Then by chance the full tub goes over the moon and lands on her head, or a row of rabbits helps itself (run at them). One last tree: every leaf and apple goes up, it rains apples, and you walk a leaning tower of them to her cup (2026-12-25) | B |
 | applebloom | crusading for a mark | push the crate under the branch so she can reach it | B |
 | braeburn | "Welcome to Appleloosa!" tour guide | stay close while he gives his whole tour | B |
 | berrypunch | grapes | she stomps the grape tub; press E in time with her stomps, 5 times | B |
@@ -55,7 +55,7 @@ trixie (night meadow).
 | lyra | lyre | she plucks a note; walk to the reed that hums the same note | C |
 | cloudchaser | weather pegasus | she bucks a little rain cloud away; stand under each of 3 clouds and press E | C |
 | minuette | Canterlot friend, lost | lead her back to the path; she follows if you stay in lantern range | C |
-| soarin | "My pie!" | carry a hot pie from the stand to him before it cools | C |
+| soarin | "MY PIE!!!" (The Best Night Ever) | hot pies from the stand to his V.I.P. table, birds dive at the shrinking patch: a little one fills one plate, the big one two and brings twice the birds. Then all four birds carry one off together (E under it when it sags), or he fetches one himself and it is HOT (it hops from your head to your head). Every plate full: THE pie; three steps from his nose the whole flock knocks it out of the world, and you had better be under it (2026-12-25) | C |
 | shiningarmor | the shield | green bolts fly in at him from the edges; you wear his bubble: get in between and they bounce off, 6 / 8 / 10 stars, then the great dome | C |
 | lightningdust | whips up tornadoes | rain and storms only: run rings round her twister with the wind to wind it up, hop the barrels it rolls at you, and it flings you both into the sky | C |
 | pokeypierce | pops balloons with his horn | run and jump into the first balloon: it pops and bounces you up to the next; clear the string without touching the grass, then a longer one back | C |
