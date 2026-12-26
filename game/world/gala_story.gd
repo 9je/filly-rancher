@@ -1114,7 +1114,7 @@ func _ask() -> void:
 			her.express(&"shy", 0.2)
 			say(her, "gray", "I like gray.")),
 		# (From beside her: straight before you the lens stood in her glasses, for she is that near.)
-		_your_face(1.25, 1.35, 2.0, func() -> void:
+		_your_face(1.25, 1.35, 2.6, func() -> void:
 			_wear_face(&"happy")
 			Crowd.manner(manners.call("you"), "down", 1.4)),
 		face_shot(her, 0.95, 1.6, 3.2, func() -> void:

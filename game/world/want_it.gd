@@ -557,7 +557,7 @@ func _heap() -> Array:
 				_toy.visible = false
 			play.hall("dizzy", -4.0)),
 		# What they were at it for.
-		_wide(c + Vector3(0.5, 0.75, 5.7), c + Vector3(0.35, 0.65, 5.0), c + Vector3(0, 0.45, 3.1), 2.4, 40.0, func() -> void:
+		_wide(c + Vector3(0.5, 0.75, 5.7), c + Vector3(0.35, 0.65, 5.0), c + Vector3(0, 0.45, 3.1), 2.8, 40.0, func() -> void:
 			play.doll_down(c + Vector3(0, 0, 3.1))),
 		{"time": 4.4, "fov": 44.0, "dof_amount": 0.0, "sets": false, "as_framed": true, "from": c, "look": c, "setup": func() -> Dictionary:
 				row.assign(play.in_rows(_g(at + Vector2(0, -0.6)), Vector3(0, 0, 1), 5, 1.3))

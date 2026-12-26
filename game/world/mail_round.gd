@@ -793,7 +793,7 @@ func _intro() -> void:
 					_new_beds()
 					SceneSound.play(_cues, &"okay_sparkle")
 					her.squash(Vector3(0, 1, 0), 0.08, 0.3))},
-		_face_shot(0.45, 2.3, 2.4, func() -> void:
+		_face_shot(0.45, 2.3, 2.6, func() -> void:
 			her.express(&"grin", 0.1)
 			_after(0.25, func() -> void: _line("landing", "I stuck the landing!"))),
 		# The rest of it.
@@ -802,7 +802,7 @@ func _intro() -> void:
 				SceneSound.play(_cues, &"fall_whistle")
 				_after(1.0, _sack_lands)},
 		# Who they are to.
-		{"from": _r(Vector3(0.1, 1.75, 2.75)), "to": _r(Vector3(0.0, 1.62, 2.68)), "look": _r(Vector3(0.0, 0.0, 1.78)), "time": 3.6, "fov": 42.0,
+		{"from": _r(Vector3(0.1, 1.75, 2.75)), "to": _r(Vector3(0.0, 1.62, 2.68)), "look": _r(Vector3(0.0, 0.0, 1.78)), "time": 2.8, "fov": 42.0,
 			"call": func() -> void:
 				for i in 4:
 					_lie(_cast, letters_to()[i], false, _fan(i), atan2(_toward.x, _toward.z) + 0.16 * (1.5 - i))
@@ -813,13 +813,13 @@ func _intro() -> void:
 					_sack.global_position = _r(Vector3(-1.9, 0, -0.6))
 				her.body.position.y = 0.0
 				her.face(_r(Vector3(0, 0, 4)))
-				_after(0.5, func() -> void: _line("moved", "These ponies all moved away."))},
-		_face_shot(-0.5, 2.3, 3.0, func() -> void:
+				_after(0.25, func() -> void: _line("moved", "These ponies all moved away."))},
+		_face_shot(-0.5, 2.3, 2.8, func() -> void:
 			her.express(&"worried", 0.1)
-			_after(0.3, func() -> void: _line("where", "Nopony wrote down where."))),
+			_after(0.2, func() -> void: _line("where", "Nopony wrote down where."))),
 		_face_shot(0.5, 2.3, 2.6, func() -> void:
 			her.express(&"grin", 0.08)
-			_after(0.4, func() -> void: _line("light", "You look nice and light!")))]
+			_after(0.25, func() -> void: _line("light", "You look nice and light!")))]
 	await _film(shots, spot_at())
 	# As if you had come back to her.
 	_send_home()

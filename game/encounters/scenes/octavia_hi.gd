@@ -114,8 +114,8 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		for f in face:
 			f.set("gaze_at", p)
 	var you_eyes := st.talk + Vector3(0, 0.9, 0)
-	var still := st.close(5.0, "", "", 0.0, 36.0, 3.2, 30.0)
-	var tighter := st.close(5.2, "", "", 0.0, 22.0, 2.8, 26.0)
+	var still := st.close(4.2, "", "", 0.0, 36.0, 3.2, 30.0)
+	var tighter := st.close(4.4, "", "", 0.0, 22.0, 2.8, 26.0)
 	var fp := oc.face_point()
 	var desk_at := desk.global_position
 	var shots := [
@@ -123,11 +123,11 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		st.establish(3.4, 6.2, 1.4, 38.0),
 		# 2. Over her shoulder: her music, ready. (Her view of it, not ours.)
 		{"from": fp + (fp - desk_at).normalized() * 0.45 - st.cam_side * 0.3 + Vector3(0, 0.12, 0),
-			"look": desk_at, "time": 2.2, "fov": 30.0, "ease": "hold", "dof": "look"},
+			"look": desk_at, "time": 2.5, "fov": 30.0, "ease": "hold", "dof": "look"},
 		# 3. Her, still. A beat. Then very calmly.
 		still,
 		# 4. Over your shoulder: the second line, even calmer.
-		st.ots(3.6, "octavia/2", "The recital is in ten minutes.", 0.6),
+		st.ots(3.0, "octavia/2", "The recital is in ten minutes.", 0.35),
 		# 5. Tighter. Two blinks, much too fast. Her eyes come round to you, and stay.
 		tighter,
 	]
@@ -138,16 +138,16 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 		oc.express(&"deadpan", 0.0)
 		look_at.call(you_eyes)
 		var tw := oc.create_tween()
-		tw.tween_interval(1.4)
+		tw.tween_interval(1.0)
 		tw.tween_callback(func() -> void: oc.speak("octavia/1", "I appear to have misplaced my bow.", st.cin))
 	shots[4]["call"] = func() -> void:
 		oc.acting.gaze(Vector2(0.12, 0.0))
 		var tw := oc.create_tween()
-		tw.tween_interval(0.6)
+		tw.tween_interval(0.35)
 		tw.tween_callback(func() -> void: oc.acting.blink())
 		tw.tween_interval(0.22)
 		tw.tween_callback(func() -> void: oc.acting.blink())
-		tw.tween_interval(0.6)
+		tw.tween_interval(0.4)
 		# Her eyes come round to you, and stay. No word (take 5: "...help i dont love"): the
 		# look is the ask.
 		tw.tween_callback(func() -> void:
@@ -155,7 +155,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 			look_at.call(you_eyes))
 		# The ask, said plainly and politely (take 6: the silent look "doesn't tell the player
 		# to find the bow"; take 5 disliked "...Help").
-		tw.tween_interval(0.5)
+		tw.tween_interval(0.3)
 		tw.tween_callback(func() -> void: oc.speak("octavia/3", "Would you be a dear and find it?", st.cin))
 	await st.play(shots, props)
 	stand.queue_free()

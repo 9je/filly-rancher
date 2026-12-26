@@ -14,7 +14,7 @@ torch.backends.cudnn.enabled = False
 V = os.getcwd(); out = os.path.abspath(sys.argv[1]); step = sys.argv[2]; HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(out, exist_ok=True)
 VOICES = {  # how she sounds, and her height in Hz
-    "a": ("A nine year old girl, bright clear natural child's voice, bubbly and eager, a smile in every word, American accent, lively and expressive", 350),
+    "a": ("A cheerful girl of eleven, clear warm full voice, not squeaky, close to the microphone, clean studio recording, bubbly and eager, a smile in every word, American accent, lively and expressive", 335),
     "b": ("A scrappy twelve year old tomboy, low husky slightly raspy voice, warm and playful, quick, cheeky, American accent, natural conversational tone", 245),
     "c": ("A gentle shy girl of thirteen, soft airy breathy voice, sweet and sincere, a little unsure of herself, unhurried, American accent, natural", 290),
 }
