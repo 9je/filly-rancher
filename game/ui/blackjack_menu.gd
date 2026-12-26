@@ -95,6 +95,8 @@ const FLIP_SECONDS := 0.45
 const DEALER_DRAW_SECONDS := 0.55
 const BANNER_SECONDS := 0.30
 
+const JackpotScript := preload("res://systems/jackpot.gd")
+
 enum Tab { TABLE, RULES }
 
 ## Injected by the ranch: the dealer's baked portrait, or null while it bakes (item 65).
@@ -227,7 +229,7 @@ func _fit_stake() -> void:
 
 
 func can_deal() -> bool:
-	return _tab == Tab.TABLE and not _dealing and not hand_live() and selected_stake() > 0
+	return _tab == Tab.TABLE and not _dealing and not show_holds() and not hand_live() and selected_stake() > 0
 
 
 func can_double() -> bool:
@@ -296,8 +298,12 @@ func shown_hands() -> Array:
 	return out
 
 
+func purse_rect() -> Rect2:
+	return COUNTER
+
+
 func shown_chips() -> int:
-	return _held_chips if _held_chips >= 0 else _purse()
+	return _held_chips if _held_chips >= 0 else _purse() - held_back()
 
 
 ## The cards the felt is SHOWING right now, which during the deal is fewer than the hand holds.
@@ -349,10 +355,14 @@ func headline() -> String:
 	return RoundScript.headline(int(_view.get("ending", RoundScript.Ending.NONE)))
 
 
+## What of the pot came with this hand.
+var _took := 0
+
+
 func detail() -> String:
 	if _split_round():
 		return RoundScript.split_detail(_view)
-	return RoundScript.detail(_view)
+	return "And the jackpot" if _took > 0 else RoundScript.detail(_view)
 
 
 ## Chips riding on the round: every hand's stake, doubled where she doubled.
@@ -506,7 +516,9 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.custom_step(60.0)
 	var fresh: bool = _view.is_empty() or bool(_view.get("settled", true))
+	cut_show()
 	_view = view.duplicate(true)
+	_took = pot_won
 	_won = maxi(0, won)
 	_dealing = true
 	_held_chips = maxi(0, _purse() - _won)
@@ -544,12 +556,19 @@ func show_hand(view: Dictionary, won: int, _staked: int) -> void:
 				_shown_dealer += 1
 				_sound_call(&"play", [&"card_slide"]))
 			_tween.tween_interval(DEALER_DRAW_SECONDS)
+		var natural: bool = int(_view.get("outcome", -1)) == BlackjackScript.Outcome.PLAYER_BLACKJACK or _took > 0
 		_tween.tween_callback(func() -> void:
-			_held_chips = -1
-			_sound_call(&"play", [result_sound(_won, _riding(),
-				int(_view.get("outcome", -1)) == BlackjackScript.Outcome.PLAYER_BLACKJACK)]))
+			if not natural:
+				_held_chips = -1
+			_sound_call(&"play", [result_sound(_won, _riding(), natural)])
+			landed.emit())
 		_tween.tween_property(self, "_banner", 1.0, BANNER_SECONDS) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if natural:
+			_tween.tween_interval(0.35)
+			_tween.tween_callback(func() -> void:
+				_held_chips = -1
+				show_win("NATURAL", _won, _riding()))
 	_tween.tween_callback(func() -> void:
 		_dealing = false
 		_held_chips = -1
@@ -582,7 +601,7 @@ func show_result(lines: Array[String]) -> void:
 
 
 func drawn_lines() -> Array[String]:
-	var lines: Array[String] = ["Dealer", "You", "Deal", "Hit", "Stand", "Double", "Split"]
+	var lines: Array[String] = ["Dealer", "You", "Deal", "Hit", "Stand", "Double", "Split", "And the jackpot"]
 	for line in BlackjackScript.placard_lines():
 		lines.append(line)
 	if banner_up():
@@ -806,6 +825,13 @@ func paint(ci: Control) -> void:
 		PaintScript.label(ci, numeral_font, Rect2(COUNTER.position + Vector2(50.0, 4.0),
 			COUNTER.size - Vector2(60.0, 8.0)), "%d" % shown_chips(), 28, PaintScript.GOLD,
 			HORIZONTAL_ALIGNMENT_LEFT)
+
+	if pot > 0:
+		# The two cards that take it, and what they take.
+		for i in 2:
+			PaintScript.draw_card(ci, Rect2(-23.0, -33.0, 46.0, 66.0), title_font, JackpotScript.ROYAL[i], true,
+				Transform2D(-0.12 + 0.24 * float(i), Vector2(770.0 + 34.0 * float(i), 52.0)))
+		paint_pot(ci, Rect2(834.0, 24.0, 164.0, 56.0))
 
 	# --- the banner, last, over everything but the focus ring ----------------------------------
 	if banner_up():

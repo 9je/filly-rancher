@@ -42,7 +42,7 @@ const PonyVisualsScript := preload("res://actors/pony/pony_visuals.gd")
 const ParaspritesScript := preload("res://world/parasprites.gd")
 const KIT := "res://assets/models/"
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
-const JackpotScript := preload("res://systems/jackpot.gd")
+const JackpotSignScript := preload("res://world/jackpot_sign.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const AttendantScript := preload("res://world/attendant.gd")
@@ -1156,93 +1156,59 @@ func regulars() -> Array[Attendant]:
 	return out
 
 
+## THE JACKPOT SIGN over the slot wall (world/jackpot_sign.gd), hung out in front of its columns and tipped to the floor.
+const JACKPOT_AT := Vector3(-HALF_WIDTH + 1.15, 4.15, -6.2)
+var _jackpot_sign: Node3D
+
+
+func _build_jackpot_sign() -> void:
+	_jackpot_sign = JackpotSignScript.new()
+	_jackpot_sign.position = JACKPOT_AT
+	_jackpot_sign.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	_jackpot_sign.rotate_object_local(Vector3.RIGHT, deg_to_rad(9.0))
+	add_child(_jackpot_sign)
+
+
+func set_jackpot(pot: int) -> void:
+	if _jackpot_sign != null:
+		_jackpot_sign.call("set_pot", pot)
+
+
+func jackpot_text() -> String:
+	return String(_jackpot_sign.call("pot_text")) if _jackpot_sign != null else ""
+
+
+## THE POT HAS DROPPED, at any table: the sign has its fit, and everypony in the hall, staff and all, turns to her and
+## goes up, near ones first, and once more when the bits are counted.
+func celebrate(player_at: Vector3) -> void:
+	if _jackpot_sign != null:
+		_jackpot_sign.call("fit")
+	var here := to_local(player_at)
+	var all: Array[Attendant] = []
+	if _staff != null:
+		for n: Node in _staff.get_children():
+			if n is Attendant:
+				all.append(n)
+	all.sort_custom(func(a: Attendant, b: Attendant) -> bool:
+		return a.position.distance_squared_to(here) < b.position.distance_squared_to(here))
+	_last_react = _now()
+	for i in all.size():
+		all[i].react(&"cheer", here, 0.9 + 0.09 * float(i))
+	_say(&"cheer", ROAR_AT)
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(4.0).timeout
+	if is_instance_valid(self) and is_inside_tree():
+		for i in all.size():
+			if is_instance_valid(all[i]):
+				all[i].react(&"cheer", here, 0.09 * float(i))
+
+
 ## THE ROOM REACTS to a `kind` (&"cheer" or &"groan") moment of `size` (see win_size() and
 ## loss_size()), with the player at world point `player_at`: every regular within REACT_RANGE
 ## turns to her and cheers (a hop, a bounce, a burst of stars) or groans (a head shake, a sag,
 ## a little rain cloud), and babbles. Returns how many reacted: 0 for a small moment, inside the
 ## cooldown, or with nobody near.
-## THE JACKPOT SIGN (plan 2026-12-08 C5): over the slot wall, facing the hall, the word in
-## gold and the pot in big glowing numerals. ranch.gd sets the number (set_jackpot).
-const JACKPOT_AT := Vector3(-HALF_WIDTH + 0.08, 4.5, -6.2)
-var _jackpot_word: Label3D
-var _jackpot_pot: Label3D
-var _jackpot_lamp: OmniLight3D
-var _jackpot_flash := 0.0
-
-
-func _build_jackpot_sign() -> void:
-	var root := Node3D.new()
-	root.name = "JackpotSign"
-	root.position = JACKPOT_AT
-	root.rotation.y = PI * 0.5
-	add_child(root)
-	var back := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(5.2, 1.9)
-	back.mesh = quad
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.16, 0.04, 0.2)
-	back.material_override = mat
-	back.position = Vector3(0, 0, -0.02)
-	root.add_child(back)
-	_jackpot_word = _sign_label("JACKPOT", 72, Color(1.0, 0.45, 0.85), Vector3(0, 0.55, 0))
-	root.add_child(_jackpot_word)
-	_jackpot_pot = _sign_label(JackpotScript.sign_text(JackpotScript.SEED), 150,
-		Color(1.0, 0.86, 0.35), Vector3(0, -0.25, 0))
-	root.add_child(_jackpot_pot)
-	_jackpot_lamp = OmniLight3D.new()
-	_jackpot_lamp.light_color = Color(1.0, 0.75, 0.45)
-	_jackpot_lamp.light_energy = 1.2
-	_jackpot_lamp.omni_range = 6.0
-	_jackpot_lamp.position = Vector3(0, -0.6, 1.4)
-	root.add_child(_jackpot_lamp)
-
-
-func _sign_label(text: String, px: int, colour: Color, at: Vector3) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = px
-	l.pixel_size = 0.006
-	l.outline_size = 18
-	l.modulate = colour
-	l.outline_modulate = Color(0.25, 0.04, 0.3)
-	l.position = at
-	l.shaded = false
-	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	l.font = MenuStyleScript.sign_font(px <= 100)
-	return l
-
-
-func set_jackpot(pot: int) -> void:
-	if _jackpot_pot != null:
-		_jackpot_pot.text = JackpotScript.sign_text(pot)
-
-
-func jackpot_text() -> String:
-	return _jackpot_pot.text if _jackpot_pot != null else ""
-
-
-## THE ROOM STOPS: the sign flashes and the lamp blazes for a few seconds after a jackpot.
-## A tween that runs through the pause, since the slot menu pauses the world.
-func flash_jackpot(seconds := 4.0) -> void:
-	if _jackpot_lamp == null:
-		return
-	_jackpot_flash = seconds
-	var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	var hot := Color(1.0, 0.95, 0.5)
-	var cool := Color(1.0, 0.45, 0.85)
-	for i in int(seconds / 0.3):
-		t.tween_callback(func() -> void:
-			_jackpot_lamp.light_energy = 4.0
-			_jackpot_word.modulate = hot)
-		t.tween_interval(0.15)
-		t.tween_callback(func() -> void:
-			_jackpot_lamp.light_energy = 1.2
-			_jackpot_word.modulate = cool)
-		t.tween_interval(0.15)
-
-
 func react(kind: StringName, size: float, player_at: Vector3) -> int:
 	if not is_big(kind, size):
 		return 0

@@ -5273,10 +5273,47 @@ func jackpot_pot() -> int:
 
 
 func _set_jackpot(pot: int) -> void:
+	_keep_pot(pot)
+	_show_pot(pot)
+
+
+func _keep_pot(pot: int) -> void:
 	if _game_state != null:
 		_game_state.story.set_var("jackpot", pot)
+
+
+## On the sign over the slots, and at the tables it can drop at.
+func _show_pot(pot: int) -> void:
 	if palace_interior != null and palace_interior.has_method("set_jackpot"):
 		palace_interior.set_jackpot(pot)
+	for menu: CanvasLayer in [slots_menu, cloud_drop_menu, blackjack_menu]:
+		if menu != null:
+			menu.set("pot", pot)
+
+
+## THE HALL SEES IT WHEN SHE DOES: `then`, once the table's own reels or cards have come to rest (casino_table.gd's
+## `landed`), or now if nothing on it is moving.
+func _when_landed(menu: Node, then: Callable) -> void:
+	if menu != null and menu.has_signal(&"landed") and menu.has_method("animating") and bool(menu.call("animating")):
+		menu.connect(&"landed", then, CONNECT_ONE_SHOT)
+	else:
+		then.call()
+
+
+func _celebrate() -> void:
+	if _in_palace and palace_interior != null and player != null:
+		palace_interior.celebrate(player.global_position)
+
+
+## The pot has dropped at a table that is not the slots: what comes on top of the table's own pay (systems/jackpot.gd),
+## already out of the pot. 0 when nopony has fed it.
+func _drop_pot(stake: int, menu: Node) -> int:
+	var extra := JackpotScript.drop(jackpot_pot(), stake)
+	if extra > 0:
+		_keep_pot(jackpot_pot() - extra)
+		if menu != null:
+			menu.set("pot_won", extra)
+	return extra
 
 
 func play_slots(stake: int) -> Dictionary:
@@ -5307,14 +5344,9 @@ func play_slots(stake: int) -> Dictionary:
 		jackpot = JackpotScript.share(pot, stake)
 		pot = JackpotScript.after_win(pot, jackpot)
 		won += jackpot
-	_set_jackpot(pot)
+	_keep_pot(pot)
 	if won > 0:
 		_pay_winnings(won)
-		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
-	if jackpot > 0:
-		_toast("JACKPOT! You win %d bits!" % jackpot)
-		if palace_interior != null and palace_interior.has_method("flash_jackpot"):
-			palace_interior.flash_jackpot()
 	var bonus: int = rules.bonus_spins(reels)
 	if bonus > 0:
 		_slot_free_spins += bonus
@@ -5322,6 +5354,7 @@ func play_slots(stake: int) -> Dictionary:
 	if slots_menu != null:
 		slots_menu.set("free_spins", _slot_free_spins)
 		slots_menu.set("bonus_won", bonus)
+		slots_menu.set("pot_won", jackpot)
 	if slots_menu != null and slots_menu.has_method("show_result"):
 		# TYPED BEFORE THE CALL, NOT AT IT. show_result()'s parameter is Array[String];
 		# a bare `[...]` literal is a loosely typed Array, and a dynamic call() does not
@@ -5340,6 +5373,13 @@ func play_slots(stake: int) -> Dictionary:
 	# _report() rather than a crash mid bet.
 	if slots_menu != null and slots_menu.has_method("show_spin"):
 		slots_menu.call("show_spin", reels, won, stake)
+	_when_landed(slots_menu, func() -> void:
+		# (The sign runs down from what it says to what it is told, so the fit comes first.)
+		if jackpot > 0:
+			_celebrate()
+		elif won > 0:
+			_hall_react(&"cheer", PalaceInteriorScript.win_size(won, stake))
+		_show_pot(pot))
 	_refresh_casino_menus()
 	return {"ok": true, "reels": reels, "won": won, "stake": stake}
 
@@ -5358,9 +5398,10 @@ func play_wheel(bets: Array) -> Dictionary:
 	var won: int = WheelScript.payout(bets, segment)
 	if won > 0:
 		_pay_winnings(won)
-		_hall_react(&"cheer", PalaceInteriorScript.win_size(won, staked))
 	if wheel_menu != null and wheel_menu.has_method("show_spin"):
 		wheel_menu.call("show_spin", segment, won, staked)
+	if won > 0:
+		_when_landed(wheel_menu, _hall_react.bind(&"cheer", PalaceInteriorScript.win_size(won, staked)))
 	_refresh_casino_menus()
 	return {"ok": true, "segment": segment, "won": won, "stake": staked}
 
@@ -5408,17 +5449,28 @@ func _blackjack_step() -> Dictionary:
 	var hand: RefCounted = _blackjack_round
 	var settled: bool = hand.is_settled()
 	var won := 0
+	var extra := 0
 	if settled:
 		won = hand.payout()
-		if won > 0:
-			_pay_winnings(won)
-			_hall_react(&"cheer", PalaceInteriorScript.win_size(won, hand.total_staked()))
-		else:
-			_hall_react(&"groan", PalaceInteriorScript.loss_size(hand.total_staked()))
+		# DEALT THE ACE AND QUEEN OF HEARTS: the pot, on top of 3 to 2.
+		if int(hand.ending) in [BlackjackRoundScript.Ending.PLAYER_BLACKJACK, BlackjackRoundScript.Ending.BOTH_BLACKJACK] \
+				and JackpotScript.royal(hand.player):
+			extra = _drop_pot(hand.total_staked(), blackjack_menu)
+			won += extra
+		_pay_winnings(won)
 		_blackjack_round = null
 	var view: Dictionary = hand.view()
 	if blackjack_menu != null and blackjack_menu.has_method("show_hand"):
 		blackjack_menu.call("show_hand", view, won, hand.total_staked())
+	if settled:
+		_when_landed(blackjack_menu, func() -> void:
+			if extra > 0:
+				_celebrate()
+				_show_pot(jackpot_pot())
+			elif won > 0:
+				_hall_react(&"cheer", PalaceInteriorScript.win_size(won, hand.total_staked()))
+			else:
+				_hall_react(&"groan", PalaceInteriorScript.loss_size(hand.total_staked())))
 	_refresh_casino_menus()
 	return {"ok": true, "hand": view, "won": won, "stake": hand.total_staked(),
 		"settled": settled}
@@ -5554,10 +5606,17 @@ func settle_cloud_drop(id: int) -> Dictionary:
 	var stake: int = int(drop["stake"])
 	var bucket: int = int(drop["bucket"])
 	var won: int = CloudDropScript.payout(stake, bucket)
+	# EITHER EDGE: the pot, on top of its 25.
+	var extra := _drop_pot(stake, cloud_drop_menu) if bucket in [0, CloudDropScript.ROWS] else 0
+	won += extra
 	_pay_winnings(won)
 	var m: float = CloudDropScript.multiplier(bucket)
-	_hall_react(&"cheer", m)
-	if m >= 8.0:
+	if extra > 0:
+		_celebrate()
+		_show_pot(jackpot_pot())
+	else:
+		_hall_react(&"cheer", m)
+	if m >= 8.0 and not (cloud_drop_menu != null and cloud_drop_menu.has_method("is_open") and bool(cloud_drop_menu.call("is_open"))):
 		_toast("Cloud Drop pays %dx! You win %d bits!" % [int(m), won])
 	if cloud_drop_menu != null and cloud_drop_menu.has_method("show_paid"):
 		cloud_drop_menu.call("show_paid", id, won)
@@ -5797,6 +5856,7 @@ func _on_winner_home(winner: int) -> void:
 		faces[int(row["lane"])] = row["portrait"]
 	_race_result_card.call("show_finish", _race_field, _race_result, _race_lane, _race_stake,
 		RaceCardScript.payout(_race_field, _race_lane, _race_stake, winner), faces)
+	_race_result_card.call("show_long_shot")
 
 
 ## The wire. Pay the bet, give the racer back her pen body, and write what running did to her.

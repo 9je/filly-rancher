@@ -217,12 +217,16 @@ func show_drop(id: int, path: Array, bucket: int, stake: int) -> void:
 
 ## The ranch paid coin `id`: `won` bits, stake included.
 func show_paid(id: int, won: int) -> void:
+	var paid := {}
 	for b: Dictionary in _balls:
 		if int(b["id"]) == id:
 			b["won"] = won
 			b["paid"] = true
+			paid = b
 	_last_won = won
 	refresh()
+	if not paid.is_empty() and CloudDropScript.multiplier(int(paid["bucket"])) >= 8.0:
+		show_win("OFF THE EDGE" if int(paid["bucket"]) in [0, CloudDropScript.ROWS] else "SILVER LINING", won, int(paid["stake"]))
 
 
 static func total_seconds() -> float:
@@ -544,13 +548,15 @@ func _paint_buckets(ci: Control, t: float, moving: bool) -> void:
 		var ink := Color.WHITE if colour.get_luminance() < 0.6 else PaintScript.CARD_INK
 		PaintScript.label(ci, font, body.grow(-3.0), _mult_text(m), 22 if m < 10.0 else 24, ink)
 	if moving:
+		if pot > 0:
+			paint_pot(ci, Rect2(BOARD.end.x - 184.0, 12.0, 168.0, 56.0))
 		return
 	# The edge, printed small along the foot of the board.
 	PaintScript.label(ci, font, Rect2(16.0, BOARD.size.y - 34.0, BOARD.size.x - 32.0, 26.0),
 		_edge_text(), 16, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_RIGHT)
 	# The odds under the buckets, as a row of dots: how many drops in 4096 land there.
-	PaintScript.label(ci, font, Rect2(16.0, BOARD.size.y - 34.0, 300.0, 26.0),
-		"edges: 1 drop in 4096", 16, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
+	PaintScript.label(ci, font, Rect2(16.0, BOARD.size.y - 34.0, 420.0, 26.0),
+		"edges: the jackpot too, 1 drop in 2048", 16, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _paint_ball(ci: Control, b: Dictionary, t: float) -> void:
@@ -582,19 +588,16 @@ func _paint_ball(ci: Control, b: Dictionary, t: float) -> void:
 
 
 ## A BIG WIN LIGHTS THE BOARD: gold rays out of the bucket and rainbow confetti falling.
+func purse_rect() -> Rect2:
+	return PURSE
+
+
 func _paint_wins(ci: Control, t: float) -> void:
 	for k: Variant in _flash.keys():
 		var since: float = float(_flash[k])
 		if since >= AFTER_SECONDS or CloudDropScript.multiplier(int(k)) < 8.0:
 			continue
 		var f: float = since / AFTER_SECONDS
-		var at: Vector2 = bucket_rect(int(k)).get_center()
-		for s: int in 14:
-			var a: float = PI + PI * (float(s) + 0.5) / 14.0
-			var inner: float = 30.0 + 120.0 * f
-			var outer: float = inner + 90.0 + 30.0 * float(s % 3)
-			ci.draw_line(at + Vector2(cos(a), sin(a)) * inner, at + Vector2(cos(a), sin(a)) * outer,
-				Color(1.0, 0.9, 0.5, 0.75 * (1.0 - f)), 4.0, true)
 		for c: int in 36:
 			var x0: float = fposmod(float(c) * 97.0 + float(int(k)) * 13.0, BOARD.size.x)
 			var y: float = -20.0 + since * (260.0 + float(c % 5) * 40.0) - fposmod(float(c) * 53.0, 120.0)
@@ -622,7 +625,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 	PaintScript.rounded(ci, PURSE, 20.0, Color(0.0, 0.0, 0.0, 0.35), Color(PaintScript.GOLD, 0.5), 2.0)
 	PaintScript.draw_bit(ci, Rect2(PURSE.position + Vector2(14.0, 12.0), Vector2(32.0, 32.0)))
 	PaintScript.label(ci, numeral_font, Rect2(PURSE.position + Vector2(56.0, 4.0),
-		PURSE.size - Vector2(70.0, 8.0)), "%d" % _purse(), 30, PaintScript.GOLD,
+		PURSE.size - Vector2(70.0, 8.0)), "%d" % (_purse() - held_back()), 30, PaintScript.GOLD,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	# The last drops, newest first, each in its bucket's colour.
 	PaintScript.label(ci, title_font, Rect2(HISTORY.position, Vector2(COLUMN_W, 22.0)),
@@ -664,7 +667,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 	var amount_colour: Color = PaintScript.GOLD
 	if won_now:
 		caption = "You won"
-		amount_text = "%d" % _last_won
+		amount_text = "%d" % maxi(0, _last_won - held_back())
 		amount_colour = Color(0.55, 0.95, 0.55) if _last_won >= _last_stake else Color(0.85, 0.80, 0.95)
 	PaintScript.label(ci, title_font, Rect2(PAYS.position + Vector2(18.0, 10.0), Vector2(COLUMN_W - 36.0, 28.0)),
 		caption, 20, MenuStyleScript.COLOR_DIM, HORIZONTAL_ALIGNMENT_LEFT)

@@ -314,6 +314,10 @@ func show_launch(crash: float, stake: int) -> void:
 	refresh()
 
 
+func purse_rect() -> Rect2:
+	return PURSE
+
+
 ## The ranch paid a cash out: she keeps flying (and the crowd finds out where she would have
 ## boomed), the button says what it paid.
 func show_cash_out(at: float, won: int) -> void:
@@ -321,6 +325,8 @@ func show_cash_out(at: float, won: int) -> void:
 	_won = won
 	_sound_call(&"play", [&"boom_cash"])
 	refresh()
+	if at >= SMALL_AT:
+		show_win("SKY HIGH" if at >= BIG_AT else "WELL TIMED", won, _round_stake)
 
 
 func _process(delta: float) -> void:
@@ -903,7 +909,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 	PaintScript.rounded(ci, PURSE, 20.0, Color(0.0, 0.0, 0.0, 0.35), Color(PaintScript.GOLD, 0.5), 2.0)
 	PaintScript.draw_bit(ci, Rect2(PURSE.position + Vector2(14.0, 12.0), Vector2(32.0, 32.0)))
 	PaintScript.label(ci, numeral_font, Rect2(PURSE.position + Vector2(56.0, 4.0),
-		PURSE.size - Vector2(70.0, 8.0)), "%d" % _purse(), 30, PaintScript.GOLD,
+		PURSE.size - Vector2(70.0, 8.0)), "%d" % (_purse() - held_back()), 30, PaintScript.GOLD,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	_paint_auto(ci, t, title_font, numeral_font)
 	# The stake.
