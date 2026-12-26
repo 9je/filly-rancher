@@ -706,7 +706,6 @@ mayor	say_straight_dear	Straight, dear.	Happy,Neutral
 mayor	say_toot_first_dear	Toot first, dear.	Happy,Neutral
 mayor	say_let_them_out_dear	Let them out, dear.	Happy,Neutral
 mayor	say_a_run_up_dear	A run-up, dear.	Happy,Neutral
-twilight	say_i_alphabetized_the_hay	I alphabetized the hay.	Happy,Neutral
 twilight	say_my_checklist_has_a_checklist	My checklist has a checklist!	Happy
 twilight	say_the_fence_passed_inspection	The fence passed inspection.	Neutral,Happy
 twilight	say_i_m_grading_the_sunset_b_plus	I'm grading the sunset. Bee plus.	Neutral,Happy
