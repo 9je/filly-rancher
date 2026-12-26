@@ -95,3 +95,28 @@ func test_a_big_pie_is_two_plates() -> void:
 	assert_eq(g.eaten, 1)
 	g._tin(2)
 	assert_eq(g.eaten, 3)
+
+
+## A clip that looks down or far aside used to turn her irises into the white of the eye: blank eyes, close up.
+func test_no_clip_turns_a_pupil_into_the_eyeball() -> void:
+	const Face := preload("res://actors/pony/pony_face.gd")
+	var sk := Skeleton3D.new()
+	add_child_autofree(sk)
+	var rest := Quaternion(0.054331, 0.864533, 0.498646, -0.031346).normalized()
+	for n: String in ["IK_Eye.L", "IK_Eye.R"]:
+		sk.add_bone(n)
+		sk.set_bone_rest(sk.find_bone(n), Transform3D(Basis(rest)))
+	var face := Face.new()
+	sk.add_child(face)
+	for turn: Vector3 in [Vector3(14.5, -1.3, -1.3), Vector3(3.0, 17.4, 7.5), Vector3(1.2, -16.7, -7.5)]:
+		var v := turn * PI / 180.0
+		sk.set_bone_pose_rotation(0, Quaternion(v.normalized(), v.length()) * rest)
+		face.call("_keep_irises_out", sk)
+		var off := sk.get_bone_pose_rotation(0) * rest.inverse()
+		var e := off.get_axis() * wrapf(off.get_angle(), -PI, PI)
+		assert_lt(e.x, float(Face.EYE_DOWN) + 0.002, "no farther down than it stays on the eye")
+		assert_lt(absf(e.y), float(Face.EYE_ASIDE) + 0.002, "nor aside")
+	# Up it may look.
+	sk.set_bone_pose_rotation(0, Quaternion(Vector3.RIGHT, -0.4) * rest)
+	face.call("_keep_irises_out", sk)
+	assert_almost_eq((sk.get_bone_pose_rotation(0) * rest.inverse()).get_angle(), 0.4, 0.01)

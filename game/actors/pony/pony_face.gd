@@ -118,6 +118,32 @@ func _find(name: String) -> int:
 	return i
 
 
+## THE MANE SIX'S PUPILS WERE GONE (filmed 2026-12-25, Applejack's game old and new: a blank white eye close up). Their irises
+## are little caps of their own, a millimeter or two off an eyeball that is no ball, and turned with the eye bone: a clip
+## that looks down (hop, jump, laugh, startle, struggle) or far aside (look, shake) turned them right into the white.
+## So a clip turns an eye no farther than its iris stays on it: up as it likes, a little down, a little aside.
+const EYE_DOWN := 0.01
+const EYE_ASIDE := 0.035
+var _eye_bones: Array[int] = []
+
+
+func _keep_irises_out(sk: Skeleton3D) -> void:
+	if _eye_bones.is_empty():
+		_eye_bones = [sk.find_bone("IK_Eye.L"), sk.find_bone("IK_Eye.R")]
+	for b in _eye_bones:
+		if b < 0:
+			continue
+		var rest := sk.get_bone_rest(b).basis.get_rotation_quaternion()
+		var off := sk.get_bone_pose_rotation(b) * rest.inverse()
+		var turn := off.get_axis() * wrapf(off.get_angle(), -PI, PI) if not off.is_equal_approx(Quaternion.IDENTITY) else Vector3.ZERO
+		if turn.x <= EYE_DOWN and absf(turn.y) <= EYE_ASIDE:
+			continue
+		var y := clampf(turn.y, -EYE_ASIDE, EYE_ASIDE)
+		turn = Vector3(minf(turn.x, EYE_DOWN), y, turn.z * (y / turn.y if absf(turn.y) > 0.001 else 1.0))
+		var much := turn.length()
+		sk.set_bone_pose_rotation(b, (Quaternion(turn / much, much) if much > 0.0001 else Quaternion.IDENTITY) * rest)
+
+
 ## Which face channels this skeleton has bones for, by either rig's names.
 func channels_found() -> Dictionary:
 	return {"lid_l": _find("LeftEyeLidUpper") >= 0, "lid_r": _find("RightEyeLidUpper") >= 0,
@@ -142,6 +168,7 @@ func _process_modification() -> void:
 	_rotate(sk, "RightEyeLidUpper", LID_AXIS, minf(lid, 0.5) * LID_CLOSED)
 	_set_eye_lid(sk, lid)
 	_update_gaze()
+	_keep_irises_out(sk)
 	var flick := _ear_flick_amount()
 	_rotate(sk, "LeftEar", EAR_AXIS, _mood_ears + (flick if _ear_side == 0 else 0.0))
 	_rotate(sk, "RightEar", EAR_AXIS, -(_mood_ears + (flick if _ear_side == 1 else 0.0)))

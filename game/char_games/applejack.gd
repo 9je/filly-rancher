@@ -143,6 +143,53 @@ func _process_game(delta: float, dist: float) -> void:
 		(_todo.pop_front() as Callable).call()
 	super(delta, show_dist(dist) if _todo.is_empty() else INF)
 	_carry(delta)
+	_out_of_the_lens(delta)
+
+
+## Her tree filled the picture when you ran in under it, and her hat did when you came up from behind her (filmed 2026-12-25):
+## what is right at your own lens, or stands between it and you, is as good as gone till it is out of the way.
+## Each: [how much of it there is, its meshes, those of them that know nothing of fading (her eyes)].
+var _gone := {}
+
+
+func _out_of_the_lens(delta: float) -> void:
+	if crown == null or _todo.size() > 0:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var from := cam.global_position
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	# (In a shot of the game's own she is what it is about.)
+	var mine := _lens == null and phase == &"play" and not done
+	for e: Array in [[crown, Vector3(0, 1.5, 0), 2.5], [fruit, Vector3(0, 1.5, 0), 2.5], [pony, Vector3(0, 1.45, 0), 0.75]]:
+		var n: Node3D = e[0]
+		if not is_instance_valid(n):
+			continue
+		var at := n.global_position + (e[1] as Vector3)
+		var near := Geometry3D.get_closest_point_to_segment(at, from, you)
+		var over := mine and near.distance_to(at) < float(e[2]) and near.distance_to(you) > 0.5
+		if n == pony:
+			over = over and from.distance_to(at) < from.distance_to(you) - 0.4
+		if not _gone.has(n):
+			if not over:
+				continue
+			var all := n.find_children("*", "GeometryInstance3D", true, false)
+			_gone[n] = [1.0, all, all.filter(func(m: Node) -> bool: return m is MeshInstance3D and (String(m.name).begins_with("Base_Eye") or String(m.name).begins_with("Base_Iris")))]
+		var g: Array = _gone[n]
+		var was := float(g[0])
+		var k := move_toward(was, (0.12 if n == pony else 0.0) if over else 1.0, delta / 0.2)
+		if k == was:
+			continue
+		for m: Variant in g[1]:
+			if is_instance_valid(m):
+				(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
+		for m: Variant in g[2]:
+			if is_instance_valid(m):
+				(m as GeometryInstance3D).transparency = 1.0 - k
+		g[0] = k
+		if k >= 1.0:
+			_gone.erase(n)
 
 
 func outro_step(delta: float) -> void:
@@ -226,6 +273,10 @@ func _put_smash() -> void:
 
 
 func _exit_tree() -> void:
+	for m: Variant in _gone[pony][1] if _gone.has(pony) else []:
+		if is_instance_valid(m):
+			(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", 1.0)
+			(m as GeometryInstance3D).transparency = 0.0
 	for b in [_buck, _mine]:
 		if b != null and is_instance_valid(b):
 			b.queue_free()
