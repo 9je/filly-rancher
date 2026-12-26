@@ -120,10 +120,10 @@ func sync() -> void:
 	for uid in _bodies.keys():
 		if wanted.has(uid) and is_instance_valid(_bodies[uid]):
 			continue
-		var gone: Node3D = _bodies[uid]
+		# (Asked before it is held: one already freed may not be put in a typed variable.)
+		if is_instance_valid(_bodies[uid]):
+			(_bodies[uid] as Node3D).queue_free()
 		_bodies.erase(uid)
-		if gone != null and is_instance_valid(gone):
-			gone.queue_free()
 	var index := 0
 	for inst: PonyInstance in storage.contents():
 		if not _bodies.has(inst.uid):

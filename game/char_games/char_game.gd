@@ -1443,6 +1443,8 @@ func _process_game(delta: float, dist: float) -> void:
 		# Nor through a house (the town is all corners): she waits till you can see her, or a
 		# few seconds if something will not get out of the way.
 		var hidden := false
+		if dist > SHOW_RADIUS and dist < 20.0 and _by_her_things():
+			dist = SHOW_RADIUS
 		if dist <= SHOW_RADIUS and _unseen_t < UNSEEN_MAX and pony != null:
 			hidden = not pony.has_meta(&"first_turn") and not clear_view(player.global_position, pony.global_position)
 			_unseen_t += delta
@@ -1485,6 +1487,18 @@ func _process_game(delta: float, dist: float) -> void:
 	step(delta, dist)
 	if _tumble != null:
 		_tumble.step(delta)
+
+
+## You stand by what she has set out, and she is on its far side: that is near her. (Owner 2026-12-26: "Seeing a catchable
+## pony but not triggering something or knowing what to do is annoying". From beside their things a third of the games
+## never began: scenes/test/start_probe.gd.)
+const BY_HER_THINGS := 3.0
+func _by_her_things() -> bool:
+	for n in get_children():
+		if n is Node3D and n.has_meta(&"prop") and (n as Node3D).visible \
+				and flat((n as Node3D).global_position, player.global_position) < BY_HER_THINGS:
+			return true
+	return false
 
 
 ## Where Tumble sniffs to hint at what you are looking for, or INF (nothing to find, or found).
