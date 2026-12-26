@@ -1792,3 +1792,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Evening numbers from before this evening are void**: the meter lived Days 11 on without their stories, leaned on a cliff, and counted visits it can't play as empty. By the mended one: 69 to 71 % of the evening has something on offer, which is inside the noise (one evening swings 10 to 25 points). Judge over many evenings.
 - Without a screen no file is read ahead (reader.gd): the pretend renderer's lists are not made for threads, the real one's are. The now-and-then "RID" failures of test_crusaders and test_camp were that, and nothing a player can meet.
 - A scene that hands on to the next cleans up only after itself (beach_story.gd `_scene`, and eight more).
+- **Eight scenes of the show to come across** (show_finds.gd), with no list and no count anywhere: 25 bits on the first touch, and that is all that is said. A sent-away pony is never in one: a balloon in the barrel for Pinkie, three plain bats for Fluttershy.
+- While something small happens the picture is taken from the side, and one step gives the lens back. Tank's round is kept small because the door of the crystal caves takes whoever comes near, in the air too; a jump makes him hurry home.
+- Tank, Philomena, the cockatrice and the bats are built by our prop script until there are models (docs/MODEL_SOURCES.md).
+- The bigger scene, the hydra of "Feeling Pinkie Keen", is planned and not begun (docs/SHOW_MOMENTS.md, 13).

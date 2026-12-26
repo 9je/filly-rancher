@@ -35,7 +35,7 @@ const Ground := preload("res://world/open_ground.gd")
 const PumpScript := preload("res://world/pump.gd")
 
 const SEEN := "finds_seen"
-const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(107.0, 29.5), "night": Vector2(101.5, 82.5), "apples": Vector2(14.0, -63.0),
+const AT := {"tank": Vector2(101.5, -99.0), "phoenix": Vector2(107.0, 29.5), "night": Vector2(106.5, 45.0), "apples": Vector2(14.0, -63.0),
 	"sponges": Vector2(55.0, -68.5), "barrel": Vector2(78.5, -103.5), "stare": Vector2(116.0, -59.5), "dizzy": Vector2(-24.0, -98.5),
 	"bats": Vector2(-58.0, 60.0), "glass": Vector2(-114.0, 46.0)}
 ## Which way each looks (props look to +z).
@@ -317,6 +317,7 @@ func use() -> bool:
 ## What has you: "" nothing.
 var _rider := ""
 var _ride_t := 0.0
+var _hurry := 0.0
 var _ride_from := Vector3.ZERO
 var _lens: Camera3D
 
@@ -324,6 +325,7 @@ var _lens: Camera3D
 func _take(id: String) -> void:
 	_rider = id
 	_ride_t = 0.0
+	_hurry = 0.0
 	_ride_from = player.global_position
 	set_physics_process(true)
 
@@ -382,7 +384,7 @@ func view(p: Vector3, secs: float, far_off: float, high: float, toward := 0.3, f
 	for turn: float in [first, 1.45, 1.1, -1.45, -1.1, 1.8, -1.8, 2.3, -2.3]:
 		var to := at + way.rotated(Vector3.UP, PI - turn * side) * far_off
 		to.y = maxf(at.y + high, g(Vector2(to.x, to.z)).y + 0.5)
-		var q := PhysicsRayQueryParameters3D.create(at, to, LayersScript.WORLD | LayersScript.PROPS, [player.get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(at, to, LayersScript.WORLD | LayersScript.CANOPY, [player.get_rid()])
 		q.hit_from_inside = false
 		var hit := space.intersect_ray(q)
 		var clear := 1.0 if hit.is_empty() else at.distance_to(hit.position) / at.distance_to(to)
@@ -457,6 +459,8 @@ func _physics_process(delta: float) -> void:
 const COURSE := 7.0
 const A_DAY := 1.15
 const FLIGHT := 9.0
+## (No wider: south of z -102 is the way into the crystal caves, and she was in them, in the air.)
+const ROUND := 3.9
 var _step := 0.0
 var _gait := 0.0
 var _spurt := 0.0
@@ -538,22 +542,26 @@ func _go_up(t: Node3D) -> void:
 	_take("tank")
 
 
-func _aloft(_delta: float) -> void:
+func _aloft(delta: float) -> void:
 	var n := up["tank"] as Node3D
 	var t := n.get_node(^"Tank") as Node3D
 	var home := n.to_global(Vector3(0.35, 0, _step))
 	home = g(Vector2(home.x, home.z))
+	# (Enough of it: a jump, and he hurries home.)
+	if Input.is_action_just_pressed(&"jump"):
+		_hurry = 1.0
+	_ride_t += delta * 2.0 * _hurry
 	var k := clampf(_ride_t / FLIGHT, 0.0, 1.0)
 	var high := 5.2 * smoothstep(0.08, 0.35, k) * (1.0 - smoothstep(0.72, 0.98, k)) + 0.3 * smoothstep(0.03, 0.08, k)
 	var a := TAU * smoothstep(0.12, 0.9, k)
-	var round := Vector3(sin(a), 0, cos(a) - 1.0) * 6.5
+	var round := Vector3(sin(a), 0, cos(a) - 1.0) * ROUND
 	var at := home + round
 	at.y = g(Vector2(at.x, at.z)).y + high
-	t.global_position = at + Vector3(0, 1.62 if k > 0.05 else 1.62 * k / 0.05, 0)
+	t.global_position = at + Vector3(0, 2.02 * minf(1.0, k / 0.05), 0)
 	t.global_rotation.y = n.global_rotation.y + a + PI * 0.5 * sin(k * PI)
 	t.rotation.z = 0.05 * sin(_ride_t * 5.0)
 	part(t, "Rotor").rotation.y += 0.55
-	player.call("carry_to", _ride_from.lerp(at + Vector3(0, 0.0, 0), smoothstep(0.0, 0.07, k)), true)
+	player.call("carry_to", _ride_from.lerp(at + Vector3(0.9 * smoothstep(0.8, 1.0, k), 0, 0), smoothstep(0.0, 0.07, k)), true)
 	player.call("carried_facing", t.global_rotation.y + PI, 0.1 * sin(_ride_t * 4.0), &"struggle" if high > 0.8 else &"")
 	if k >= 1.0:
 		t.global_position = home
@@ -981,6 +989,9 @@ func _pops_up(id: String, n: Node3D, fruit: Node3D) -> void:
 	if her.anim != null:
 		her.anim.seek(0.45 * her.anim.get_animation(&"rear").length, true)
 		her.anim.speed_scale = 0.0
+	# (There is no room in there for all of her.)
+	for mi: MeshInstance3D in her.body.find_children("*tail*", "MeshInstance3D", true, false):
+		mi.visible = false
 	her.express(&"deadpan", 0.0)
 	var line: Array = PROMISE[mini(times("forever"), 999) % PROMISE.size()]
 	var tw := her.create_tween()
@@ -1136,7 +1147,7 @@ func _stare() -> void:
 	_gray = 0.0
 	hold("stare", 1.0)
 	snd("visits/stare_drone", player.global_position, -2.0)
-	view((up["stare"] as Node3D).global_position + Vector3(0, 1.45, 0), 7.0, 3.6, 0.3, 0.45, 2.1)
+	view((up["stare"] as Node3D).global_position + Vector3(0, 1.45, 0), 7.0, 3.9, 0.35, 0.4, 0.8)
 	_take("stare")
 
 
@@ -1471,13 +1482,23 @@ static func wings(her: StageActor, open: float, beat: float) -> void:
 static var _red_eyes := {}
 
 
+## Where an eye keeps its picture: the toon shader's, the eye shader's, or a plain material's
+## (which is all there is with no screen).
+static func iris_slot(m: Material) -> StringName:
+	for slot: StringName in [&"shader_parameter/albedo_texture", &"shader_parameter/eye_texture", &"albedo_texture"]:
+		if m != null and m.get(slot) is Texture2D:
+			return slot
+	return &""
+
+
 ## Red eyes, two teeth, wings out.
 static func hiss(her: StageActor) -> void:
 	her.express(&"angry", 0.2)
 	wings(her, 1.0, 0.0)
 	for mi: MeshInstance3D in her.body.find_children("Base_Iris*", "MeshInstance3D", true, false):
-		var src := mi.get_active_material(0) as ShaderMaterial
-		var tex: Texture2D = src.get_shader_parameter(&"eye_texture") as Texture2D if src != null else null
+		var src := mi.get_active_material(0)
+		var slot := iris_slot(src)
+		var tex: Texture2D = src.get(slot) as Texture2D if slot != &"" else null
 		if tex == null:
 			continue
 		if not _red_eyes.has(tex):
@@ -1490,9 +1511,11 @@ static func hiss(her: StageActor) -> void:
 					var c := img.get_pixel(x, y)
 					if c.s > 0.15:
 						img.set_pixel(x, y, Color(Color.from_hsv(0.99, maxf(c.s, 0.85), c.v), c.a))
+			# (The small copies too, or they are blue again from three steps off.)
+			img.generate_mipmaps()
 			_red_eyes[tex] = ImageTexture.create_from_image(img)
-		var m := src.duplicate() as ShaderMaterial
-		m.set_shader_parameter(&"eye_texture", _red_eyes[tex])
+		var m := src.duplicate() as Material
+		m.set(slot, _red_eyes[tex])
 		mi.set_surface_override_material(0, m)
 	for x: float in [-0.055, 0.055]:
 		var fang := MeshInstance3D.new()
@@ -1541,7 +1564,8 @@ func _look_up(n: Node3D) -> void:
 		return
 	_n["bats_day"] = _day
 	hold("bats", 9.0)
-	view(n.to_global(Vector3(0, BRANCH - 0.7, 1.7)), 6.4, 4.4, 0.0, 0.45, 2.35)
+	if her == null:
+		view(n.to_global(Vector3(0, BRANCH - 0.7, 1.7)), 4.0, 4.6, 0.1, 0.25, 1.0)
 	for i in 3:
 		_off(n.get_node("Bat%d" % i) as Node3D, i * 0.12, 0.6 * i - 0.6)
 	snd("camp/eek", n.global_position + Vector3(0, 2, 0), -6.0, 1.7)
@@ -1567,8 +1591,16 @@ func _off(b: Node3D, late: float, aside: float) -> void:
 func _flutterbat(n: Node3D, her: StageActor) -> void:
 	var from := her.global_position
 	var to_you := (player.global_position - n.global_position) * Vector3(1, 0, 1)
-	var face := player.global_position - to_you.normalized() * 1.9 + Vector3(0, 0.45, 0)
-	var yaw := atan2(-to_you.x, -to_you.z)
+	# (Out beside you, where there are no leaves; on the side with more room.)
+	var aside := to_you.normalized().cross(Vector3.UP) * 2.3 + to_you.normalized() * 0.4
+	var other := to_you.normalized() * 0.8 - aside
+	var a := player.global_position + aside
+	var b := player.global_position + other
+	if Ground.room(b.x, b.z) > Ground.room(a.x, a.z):
+		aside = other
+	var face := player.global_position + aside + Vector3(0, 0.35, 0)
+	var yaw := atan2(aside.x, aside.z)
+	view(face + Vector3(0, 1.45, 0), 6.4, 3.9, 0.15, 0.25, 1.0)
 	var hung := her.global_basis.orthonormalized()
 	var tw := her.create_tween()
 	tw.tween_interval(0.9)

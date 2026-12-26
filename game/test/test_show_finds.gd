@@ -55,3 +55,45 @@ func test_the_statue_is_one_light_piece() -> void:
 	assert_between(m.get_aabb().size.y, 2.5, 4.0)
 	for i in m.get_surface_count():
 		assert_true(Finds.TONES.has(m.surface_get_name(i)), m.surface_get_name(i))
+
+
+## Her flight stays out of the way into the caves (crystal_caves.gd: it takes whoever is south of z -102 there, in the air as well).
+func test_the_flight_stays_out_of_the_caves() -> void:
+	assert_gt(Finds.AT["tank"].y + Finds.COURSE - 2.0 * Finds.ROUND, -101.0)
+
+
+func test_she_hisses_with_red_eyes() -> void:
+	# (As it is on a screen, and as it is without one: they are not the same material.)
+	var was := ToonStyler.shading_enabled
+	for shaded: bool in [true, false]:
+		ToonStyler.shading_enabled = shaded
+		var her := StageActor.spawn(self, &"fluttershy", Vector3.ZERO)
+		Finds.batty(her)
+		await wait_process_frames(3)
+		Finds.hiss(her)
+		await wait_process_frames(3)
+		var irises := her.body.find_children("Base_Iris*", "MeshInstance3D", true, false)
+		assert_eq(irises.size(), 2)
+		for mi: MeshInstance3D in irises:
+			var m := mi.get_active_material(0)
+			assert_eq(m is ShaderMaterial, shaded)
+			var img := (m.get(Finds.iris_slot(m)) as Texture2D).get_image()
+			if img.is_compressed():
+				img.decompress()
+			# (A small copy of the picture, which is what is seen from where the lens stands.)
+			assert_true(img.has_mipmaps())
+			var w := img.get_width() >> 3
+			var h := img.get_height() >> 3
+			var at := img.get_mipmap_offset(3)
+			img = Image.create_from_data(w, h, false, img.get_format(), img.get_data().slice(at, at + w * h * 4))
+			var red := 0
+			var blue := 0
+			for x in w:
+				for y in h:
+					var c := img.get_pixel(x, y)
+					red += int(c.a > 0.5 and c.r > c.b + 0.2)
+					blue += int(c.a > 0.5 and c.b > c.r + 0.2)
+			assert_gt(red, 50)
+			assert_eq(blue, 0)
+		her.free()
+	ToonStyler.shading_enabled = was

@@ -1,7 +1,7 @@
 extends "res://scenes/test/crusade_probe.gd"
 ## EIGHT SCENES TO COME ACROSS (world/show_finds.gd), on the real ranch with the real keys, by somepony whose hooves are late.
 ##   -- --job=tank[,phoenix..|all] [--frames=<abs dir> --every=1] [--sent=pinkiepie,fluttershy] [--won (the tank is home)]
-##      [--loose (lets go of E in the stare)] [--early (lets go of the wheel as soon as she may)]
+##      [--loose (lets go of E in the stare)] [--hop (a jump cuts the flight short)] [--early (lets go of the wheel as soon as she may)]
 ## FINDS .. lines, then CRUSADE_DONE; "BAD" is a failure.
 const EVERY: Array[String] = ["tank", "phoenix", "night", "apples", "sponges", "barrel", "stare", "dizzy", "bats", "glass"]
 var f: Node3D
@@ -97,7 +97,24 @@ func one(id: String, _day: int) -> void:
 				await press()
 				await wait(5.0)
 			else:
-				await wait(11.0)
+				# (--hop: enough of it, two seconds in.)
+				var t1 := _t
+				var most := 0.0
+				var last := player.global_position
+				var hopped := false
+				while f.get("_rider") != "" and _t - t1 < 14.0:
+					if arg("hop") != "" and not hopped and _t - t1 > 2.0:
+						hopped = true
+						tap(&"jump")
+					await frame()
+					most = maxf(most, player.global_position.distance_to(last))
+					last = player.global_position
+				print("FINDS tank: down after %.1f s, at most %.2f m in one frame" % [_t - t1, most])
+				if most > 0.6:
+					bad("she was snapped through the air")
+				if f.get("_rider") != "":
+					bad("he never put her down")
+				await wait(2.0)
 		"phoenix":
 			for i in 3:
 				await press()
