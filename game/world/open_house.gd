@@ -13,6 +13,7 @@ extends Node3D
 
 const SunnyAcresScript := preload("res://systems/sunny_acres.gd")
 const FamilyYard := preload("res://world/family_yard.gd")
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const RecitalScript := preload("res://world/recital.gd")
@@ -172,6 +173,8 @@ func _come(r: Dictionary) -> void:
 	if r.has("id"):
 		HomesScript.visiting = StringName(String(r.id))
 	her = FamilyYard.show_pony(self, _inst(r), road[0])
+	if not r.has("id"):
+		Worn.put_on(her)
 	her.set_physics_process(false)
 	her.global_position = road[0]
 	_walk(road, func() -> void:

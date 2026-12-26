@@ -12,6 +12,7 @@ extends Node3D
 ##
 ## world/caves_story.gd owns it. In the story: flags caves_dark, caves_early; var caves_dark_day.
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const PonyPaintScript := preload("res://systems/pony_paint.gd")
@@ -688,7 +689,6 @@ func _last_look() -> void:
 		gray.set(part, Color(v, v, v * 1.03))
 	gray.mark = {}
 	gray.mark_png = ""
-	var tag := GameProps.make(&"home_tag")
 	var had_drop := bool(tale.call("_flag", Copy.CRYSTAL))
 	var cin := Cinematic.shared(get_tree())
 	var face := at + Vector3.UP * 1.35
@@ -700,14 +700,13 @@ func _last_look() -> void:
 				PonyPaintScript.apply(me, gray)
 				me.scale = me.get_meta(&"shape", Vector3.ONE)
 				tale.call("_stand", me, at, PI, true)
-				me.add_child(tag)
-				tag.position = Vector3(0, 0.82, -0.66)
-				tag.rotation.y = PI
+				Worn.put_on(me)
 				_snd("caves/tick", _at(PLANE, 115.4, 1.4), 2.0)},
 		# You, and nothing on you.
 		{"from": _at(PLANE - 0.4, 114.4, 1.5), "look": you + Vector3.UP * 1.25, "time": 2.6, "fov": 50.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
-				tag.queue_free()
+				if Worn.of(me) != null:
+					Worn.of(me).call("off")
 				PonyPaintScript.apply(me, own)},
 		{"from": _at(2.0, 112.2, 2.0), "look": _at(4.0, 116.4, 0.6), "time": 2.8, "fov": 46.0, "ease": "hold", "with_you": true,
 			"call": func() -> void:
@@ -721,8 +720,8 @@ func _last_look() -> void:
 					tw.tween_property(c, "position:y", to, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BOUNCE)
 					_film(0.3, func() -> void: _snd("caves/wake_5", c.global_position, 2.0))},
 	], {"freeze": [player], "host": ranch})
-	if is_instance_valid(tag):
-		tag.queue_free()
+	if Worn.of(me) != null:
+		Worn.of(me).call("off")
 	PonyPaintScript.apply(me, own)
 	me.scale = me.get_meta(&"shape", Vector3.ONE)
 	var gift := (caves.get("root") as Node3D).get_node_or_null(^"Gift")

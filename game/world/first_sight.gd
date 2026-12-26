@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: flag first_sight (done), var reveal_route; var reveal_way (which of the three, from its
 ## first scene on); var fs_her (who she is, once picked).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
@@ -426,12 +427,9 @@ func _body(at: Vector3) -> StageActor:
 	return a
 
 
-## The tag you know, on its ribbon.
+## The tag you know.
 func _tag(a: StageActor) -> void:
-	var tag := GameProps.make(&"home_tag")
-	a.add_child(tag)
-	tag.position = Vector3(0, 0.82, -0.62)
-	tag.rotation.y = PI
+	Worn.put_on(a)
 
 
 func _coat() -> Color:

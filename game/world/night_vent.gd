@@ -13,6 +13,7 @@ extends Node3D
 
 signal done(out: Array[StringName], left: Array[StringName])
 
+const Worn := preload("res://world/worn_tag.gd")
 const Factory := preload("res://world/rainbow_factory.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -74,6 +75,7 @@ func begin(ids: Array[StringName], have: Dictionary) -> void:
 		var a := StageActor.spawn(self, ids[i], global_position + _place(i))
 		a.face(global_position + GRATE)
 		a.express(&"worried", 0.0)
+		Worn.put_on(a)
 		queue.append(a)
 	_step_up()
 	jar = JarScript.new()

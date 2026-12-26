@@ -19,30 +19,36 @@ static func make(id: StringName) -> Node3D:
 	var n := (load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D
 	dress(n)
 	_mark(n, id)
-	return bright(n) if id in STAYS_GOLD else n
+	return bright(n, _layers if id in IN_LAYERS else _bright) if id in STAYS_GOLD else n
 
 
 ## Their sun never goes gray, over the door or on a tag: it is the last yellow thing in a gray valley, and a gray
 ## card on Tumble's neck said nothing (tumble_tag_probe.gd, 2026-12-24).
-const STAYS_GOLD: Array[StringName] = [&"home_tag", &"acres_sun"]
+const STAYS_GOLD: Array[StringName] = [&"home_tag", &"sun_tag", &"sun_card", &"acres_sun"]
 static var _bright := {}
+## Made in layers that lie 3 mm apart. The place in line each swatch has (shaders/ahead.gdshaderinc) is a share of the
+## distance: 5 m off the gold edge came through the paper, and the tag was a plain yellow card with no sun on it.
+const IN_LAYERS: Array[StringName] = [&"home_tag", &"sun_tag", &"sun_card"]
+static var _layers := {}
 
 
 ## This one keeps its color, however gray it gets round it (shaders/gray.gdshaderinc).
-static func bright(n: Node3D) -> Node3D:
+static func bright(n: Node3D, made := _bright) -> Node3D:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var was := m.get_active_material(i) as ShaderMaterial
-			if was == null or was in _bright.values():
+			if was == null or was in made.values():
 				continue
-			if not _bright.has(was):
+			if not made.has(was):
 				var own := was.duplicate() as ShaderMaterial
 				own.set_shader_parameter(&"keeps_color", true)
 				if was.next_pass is ShaderMaterial:
 					own.next_pass = was.next_pass.duplicate()
 					(own.next_pass as ShaderMaterial).set_shader_parameter(&"keeps_color", true)
-				_bright[was] = own
-			m.set_surface_override_material(i, _bright[was])
+				if is_same(made, _layers):
+					own.set_shader_parameter(&"ahead_swatches", Vector2.ZERO)
+				made[was] = own
+			m.set_surface_override_material(i, made[was])
 	return n
 
 

@@ -18,6 +18,7 @@ extends Node3D
 
 signal done(ready: Array[StringName], taken: Array[StringName])
 
+const Worn := preload("res://world/worn_tag.gd")
 const LineScript := preload("res://world/night_line.gd")
 const Factory := preload("res://world/rainbow_factory.gd")
 const Lantern := preload("res://world/job_lantern.gd")
@@ -138,6 +139,7 @@ func begin(ids: Array[StringName], have_: Dictionary) -> void:
 	ponies = []
 	for i in mini(ids.size(), at.size()):
 		var a := StageActor.spawn(self, ids[i], Vector3.ZERO)
+		Worn.put_on(a)
 		var p := {"id": ids[i], "node": a, "stall": at[i], "where": HOME, "kicks": 0}
 		ponies.append(p)
 		_bed(p)
@@ -754,7 +756,7 @@ func _stall(pour: Factory.Pour, side: float, z: float) -> void:
 	pour.box("pink_l", Vector3(1.1, 0.24, 2.1), Vector3(side * (HALF - 0.8), 0.14, z))
 	pour.box("white", Vector3(0.8, 0.16, 0.5), Vector3(side * (HALF - 0.8), 0.32, z + 0.72))
 	pour.box("white", Vector3(0.18, 0.3, STALL), Vector3(side * FRONT, 2.85, z))
-	pour.put("home_tag", Factory._xf(side * (FRONT - 0.12), 2.62, z + 0.95, -side * PI * 0.5))
+	pour.put("sun_tag", Factory._xf(side * (FRONT - 0.12), 2.62, z + 0.95, -side * PI * 0.5))
 	var hinge := Node3D.new()
 	add_child(hinge)
 	hinge.position = Vector3(side * FRONT, 0, z - STALL * 0.5 + 0.12)

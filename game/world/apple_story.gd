@@ -41,7 +41,7 @@ const FOLK := [
 	[{"v": 2, "donor": "cheerilee", "race": "earth", "coat": "f0cf86", "mane": "a8443c"}, "cheerilee", Vector2(7.4, 26.0), -120.0, &"idle", Color("b5473c"), ["I set my clock by that train.", "I don't look at it."]],
 ]
 ## What falls out of it, and where: x along the platform, z out from the rails, seconds apart.
-const DROPS := [[&"collar_bow", -40.0, -30.4], [&"home_tag", -30.0, -31.2], [&"ribbon_bow", -36.0, -29.4], [&"home_tag", -21.0, -30.2], [&"collar_bow", -11.0, -29.2], [&"ribbon_bow", -2.0, -29.8], [&"home_tag", 8.0, -29.2]]
+const DROPS := [[&"collar_bow", -40.0, -30.4], [&"sun_tag", -30.0, -31.2], [&"ribbon_bow", -36.0, -29.4], [&"sun_tag", -21.0, -30.2], [&"collar_bow", -11.0, -29.2], [&"ribbon_bow", -2.0, -29.8], [&"sun_tag", 8.0, -29.2]]
 const DUEL_YOU := Vector2(0.0, 7.5)
 const DUEL_HIM := Vector2(0.0, 16.5)
 
@@ -213,8 +213,8 @@ func _hat(body: Node3D, c: Color, id := &"ap_hat") -> void:
 ## The lost and found: a bow or two, a tag, a very small hat.
 var lost: Array[Node3D] = []
 func _shelf() -> void:
-	var rows := [[&"collar_bow", 1.8, 0.62, 1.0], [&"ribbon_bow", 2.7, 0.75, 0.6], [&"home_tag", 3.6, 0.72, 0.7], [&"ribbon_bow", 4.6, 0.75, 0.55], [&"home_tag", 2.1, 1.5, 0.7], [&"collar_bow", 3.0, 1.42, 1.0],
-		[&"home_tag", 4.2, 1.5, 0.7], [&"collar_bow", 1.9, 2.17, 1.0], [&"ribbon_bow", 3.3, 2.28, 0.6], [&"home_tag", 4.7, 2.25, 0.7]]
+	var rows := [[&"collar_bow", 1.8, 0.62, 1.0], [&"ribbon_bow", 2.7, 0.75, 0.6], [&"sun_tag", 3.6, 0.72, 0.7], [&"ribbon_bow", 4.6, 0.75, 0.55], [&"sun_tag", 2.1, 1.5, 0.7], [&"collar_bow", 3.0, 1.42, 1.0],
+		[&"sun_tag", 4.2, 1.5, 0.7], [&"collar_bow", 1.9, 2.17, 1.0], [&"ribbon_bow", 3.3, 2.28, 0.6], [&"sun_tag", 4.7, 2.25, 0.7]]
 	var hues: Array[Color] = [Color("ff8fb8"), Color("ffd35c"), Color("8fd0ff"), Color("b99cf0"), Color("8fe0b0")]
 	for i in rows.size():
 		var r: Array = rows[i]

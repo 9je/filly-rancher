@@ -9,6 +9,7 @@ extends Node3D
 ## One gift a day. Bring her the jar that falls off the late cart (late_cart.gd) and it is hers:
 ## her color comes up and stays, and the tag comes off. Nopony says a word about any of it, here or anywhere.
 
+const Worn := preload("res://world/worn_tag.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -256,9 +257,8 @@ func _thing(i: int, gray: bool) -> Node3D:
 
 
 static func _gray(n: Node, above: float) -> void:
-	var tag := n.find_child("Tag", true, false)
 	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
-		if tag != null and tag.is_ancestor_of(m):
+		if m.has_meta(Worn.OWN_PAINT):
 			continue
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"color_to", above)
 
@@ -290,25 +290,13 @@ func _spawn(at: Vector2) -> void:
 	p.call("adopt", inst)
 	p.set(&"scene_hold", true)
 	her = p
-	_tag = _make_tag()
-	var body := p.get(&"visuals") as Node3D
-	(body if body != null else p).add_child(_tag)
+	# The same tag as the one put on yours, a year in the weather.
+	_tag = Worn.put_on(p)
 	_color = COLOR_H if whole() else -100.0
 	_paint()
 	# Her body is put together over a few frames.
 	for i in 12:
 		get_tree().create_timer(0.08 * i).timeout.connect(_paint)
-
-
-## The same card and heart as the one you tie on yours (twist_cart.gd), a year in the weather.
-func _make_tag() -> Node3D:
-	var tag := Node3D.new()
-	tag.name = "Tag"
-	tag.position = Vector3(0, 0.82, -0.66)
-	var card := GameProps.make(&"home_tag")
-	tag.add_child(card)
-	card.rotation.y = PI
-	return tag
 
 
 ## Color up her to `_color` metres over her hooves.
@@ -557,12 +545,8 @@ func _restore(pay: Callable) -> void:
 				l.create_tween().tween_property(l, "light_energy", 0.0, 2.4)},
 		# The tag, off, in the grass by the empty jar.
 		{"from": tag_to + way * 1.2 + side * 0.3 + Vector3(0, 0.75, 0), "to": tag_to + way * 1.0 + side * 0.3 + Vector3(0, 0.65, 0), "look": tag_to + Vector3(0, 0.12, 0), "time": 2.6, "fov": 36.0, "call": func() -> void:
-			var t := _tag
-			t.reparent(self)
-			var tw := t.create_tween()
-			tw.tween_property(t, "global_position", tag_to, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			tw.parallel().tween_property(t, "global_rotation", Vector3(-PI * 0.45, atan2(way.x, way.z), 0.3), 0.45)
-			tw.tween_callback(func() -> void: _sound(&"card_flip", tag_to))},
+			_tag = _tag.call("drop", self, tag_to - Vector3(0, 0.04, 0))
+			_tag.create_tween().tween_callback(func() -> void: _sound(&"card_flip", tag_to)).set_delay(0.45)},
 		# Her, whole, and she sees you.
 		{"from": near - side * 0.6, "to": near - way * 0.5 - side * 0.9, "look": chest + Vector3(0, 0.3, 0), "time": 3.4, "fov": 36.0, "call": func() -> void:
 			_set_color(COLOR_H)

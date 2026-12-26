@@ -675,7 +675,7 @@ func _ribbons() -> void:
 		b.global_position = mouth
 		b.visible = false
 		string.append(b)
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	_set.add_child(tag)
 	tag.scale = Vector3.ONE * 0.9
 	tag.visible = false

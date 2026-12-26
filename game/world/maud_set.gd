@@ -94,7 +94,7 @@ func _lay() -> void:
 			_crowd.append(s)
 		else:
 			_crowd.append(null)
-			var tag := _prop(_set, &"home_tag", _seat(i, 0.5), i * 0.7, 1.0)
+			var tag := _prop(_set, &"sun_tag", _seat(i, 0.5), i * 0.7, 1.0)
 			tag.rotation.x = -PI * 0.5
 	her = StageActor.spawn(_set, HER, _g(FIELD + Vector2(3.4, 1.6)))
 	her.face(_g(FIELD + Vector2(6.0, 8.0)))

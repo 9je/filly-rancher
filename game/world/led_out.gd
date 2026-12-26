@@ -7,6 +7,7 @@ extends Node3D
 ## ranch.gd collectors_take_owed() says who; by then she is off the books. In the story: var led_out, those
 ## you have not seen go yet.
 
+const Worn := preload("res://world/worn_tag.gd")
 const HappeningsScript := preload("res://world/happenings.gd")
 const GameProps := preload("res://world/game_props.gd")
 const TagScript := preload("res://world/tumble_tag.gd")
@@ -81,10 +82,7 @@ func _show(q: Array) -> void:
 	add_child(set_)
 	var her := StageActor.spawn(set_, StringName(str(q[0])), _g(a))
 	her.express(&"worried", 0.0)
-	var tag := GameProps.make(&"home_tag")
-	her.add_child(tag)
-	tag.position = Vector3(0, 0.82, -0.62)
-	tag.rotation.y = PI
+	Worn.put_on(her)
 	var him: Npc = HappeningsScript.collector(set_, _g(a + way * 2.6))
 	him.set_physics_process(false)
 	him.global_position = _g(a + way * 2.6)

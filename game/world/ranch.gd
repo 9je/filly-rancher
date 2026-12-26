@@ -5874,10 +5874,14 @@ var _left_tag: Node3D
 func _leave_her_tag(at: Vector3) -> void:
 	if _left_tag != null and is_instance_valid(_left_tag) or not _interactive:
 		return
-	_left_tag = AcresProps.make(&"home_tag")
+	_left_tag = AcresProps.make(&"sun_tag")
 	add_child(_left_tag)
-	_left_tag.global_position = at
-	_left_tag.scale = Vector3.ONE * 2.4
+	# Up out of the crate she went into.
+	_left_tag.global_position = at - Vector3(0, 2.7, 0)
+	_left_tag.scale = Vector3.ONE * 1.0
+	var out := _left_tag.create_tween().set_parallel()
+	out.tween_property(_left_tag, ^"global_position", at, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	out.tween_property(_left_tag, ^"scale", Vector3.ONE * 2.4, 0.6)
 	var turn := _left_tag.create_tween().set_loops()
 	turn.tween_property(_left_tag, ^"rotation:y", TAU, 1.6).from(0.0)
 	while not _no_other_menu_open() or Cinematic.is_playing():

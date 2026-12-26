@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: cmc_day, cmc_job (today's), cmc_over (the day it was last played out), cmc_done ([ids] crossed out),
 ## cmc_paid (3, 6, 9), cmc_box ("" , "kept" you took it from them, "took" they took the job), cmc_box_day.
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const ReaderScript := preload("res://systems/reader.gd")
@@ -290,7 +291,7 @@ func _busy_elsewhere() -> bool:
 ## Everything of it read ahead, on the reader's time.
 func _hear(id: StringName) -> bool:
 	var want: Array[String] = []
-	for p: String in Jobs.PROPS + (Jobs.PLACES[String(id)].props as Array) + (["cmc_box", "home_tag"] if box_due() or box() == "took" else []):
+	for p: String in Jobs.PROPS + (Jobs.PLACES[String(id)].props as Array) + (["cmc_box", "sun_tag"] if box_due() or box() == "took" else []):
 		want.append(GameProps.DIR + p + ".glb")
 	for s: String in Jobs.SOUNDS + (Jobs.PLACES[String(id)].sounds as Array):
 		want.append(Jobs.SND + s)
@@ -758,9 +759,7 @@ func box_due() -> bool:
 
 ## The card on its red cord, round her neck.
 func _tie(a: StageActor) -> void:
-	var tag := GameProps.bright(GameProps.make(&"home_tag"))
-	var f := a.to_local(a.face_point())
-	PinScript.pin(a, tag, Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.8), Vector3(0, f.y - 0.42, f.z + 0.12)), ["Neck", "DEF_Neck", "Neck1", "Spine3", "Chest"])
+	Worn.put_on(a)
 
 
 ## A present. It was there when they came. A job for three fillies; "you will not need a mark". They read it out, they are
@@ -875,7 +874,7 @@ class Box extends Node3D:
 		tw.tween_property(lid, "position", Vector3(0, 0.36, -0.62), 0.35).set_ease(Tween.EASE_IN)
 		var three: Array[StageActor] = host.call("live")
 		for i in three.size():
-			var tag := GameProps.bright(GameProps.make(&"home_tag"))
+			var tag := GameProps.bright(GameProps.make(&"sun_tag"))
 			box.add_child(tag)
 			tag.position = Vector3((i - (three.size() - 1) * 0.5) * 0.34, 0.45, 0)
 			tag.scale = Vector3.ONE * 0.8
@@ -887,14 +886,11 @@ class Box extends Node3D:
 
 	func _tie_on(a: StageActor) -> void:
 		var tag: Node3D = tags.pop_back()
-		var to := a.face_point() + Vector3(0, -0.35, 0)
 		a.express(&"happy")
-		var tw := tag.create_tween()
-		tw.tween_property(tag, "global_position", to, 0.6).set_trans(Tween.TRANS_SINE)
-		tw.tween_callback(func() -> void:
-			tag.queue_free()
-			host.call("_tie", a)
-			host.call("snd", "spike/jingle.wav", a.global_position, -8.0, 0.8))
+		# The one that hangs there comes down over her ears.
+		tag.queue_free()
+		host.call("_tie", a)
+		Worn.of(a).call("fly_on", tag.global_position + Vector3(0, 0.3, 0), 0.9, func() -> void: host.call("snd", "spike/jingle.wav", a.global_position, -8.0, 0.8))
 
 	## They took the job. (Whoever did nothing let them.)
 	func _taken() -> void:
@@ -932,8 +928,10 @@ class Box extends Node3D:
 			SceneSound.play(host.get("ranch"), &"acres_low", -9.0))
 		# (Nothing that was round a neck stays there.)
 		for a: StageActor in host.call("live"):
-			for m in a.find_children("Card*", "Node3D", true, false):
-				(m as Node3D).visible = false
+			var worn := Worn.of(a)
+			if worn != null:
+				var ahead := a.global_position - a.global_basis.z * 0.9
+				worn.call("drop", box.get_parent(), host.call("g", ahead.x, ahead.z), 0.4)
 			a.express(&"gasp")
 			a.clip(&"startle", 0.05)
 			a.face(to)
