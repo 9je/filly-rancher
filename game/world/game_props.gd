@@ -109,6 +109,13 @@ static func dress(root: Node3D) -> void:
 				mi.set_surface_override_material(i, _shared[src.resource_name])
 
 
+## Never cut away on the line from the lens to the player (toon.gdshader see_through): what somepony hangs on, sits on or leans on
+## stays, and so does she. (Trees near the lens: RnlWorld.bark_stays.)
+static func uncut(root: Node) -> void:
+	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		g.set_instance_shader_parameter(&"see_exempt", 1.0)
+
+
 ## Ground cues (world/ground_cue.gd decals) shine on the grass round this prop, not on it.
 const UNCUED := 1 << 18
 

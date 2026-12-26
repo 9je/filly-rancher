@@ -418,46 +418,102 @@ def _():
 
 @model("find_bat")
 def _():
-    """A vampire fruit bat ("Bats!"), hanging from the origin by its feet, .5 long: fuzzy gray, ears as long as its head, pale round eyes, a pig's
-    nose, two teeth. WingL and WingR open at the shoulder; Red is the same eyes when it is cross."""
+    """A vampire fruit bat ("Bats!", looked at again 2026-12-26), hanging from the origin by its feet, .56 long: brown-gray and shaggy, ears like
+    two long feathers that droop outward, a dark tuft for brows, a gray leaf of a nose, two long white fangs. Asleep it is in its wings (Wrap) with
+    its eyes shut (Lids); Red is its eyes open, big and red; WingL and WingR open at the shoulder, pale skin with dark ribs."""
     b = Part("Body", sharp=60)
-    b.ball("night_l", (.095, .13, .085), (0, -.21, 0), seg=13, rings=9)
-    b.ball("stone_l", (.065, .09, .03), (0, -.21, .068), seg=11, rings=8)
+    b.ball("rubber_l", (.1, .15, .09), (0, -.2, 0), seg=13, rings=9)
+    for k in range(7):
+        a = math.tau * k / 7
+        b.leaf("cloud_gd", .13, .075, (math.sin(a) * .075, -.24 - .02 * (k % 2), math.cos(a) * .068), (180 - 20 * math.cos(a), 0, 20 * math.sin(a)), bend=0, rows=3)
     for s in (-1, 1):
-        b.tube("night_d", [(s * .035, -.1, 0), (s * .03, -.03, .01), (s * .028, .012, -.012)], .011, 5, 2)
-    b.ball("night_l", (.1, .09, .09), (0, -.39, .02), seg=13, rings=9)
+        # Its feet: bent round the twig, three claws over it.
+        b.tube("rubber", [(s * .045, -.1, 0), (s * .04, -.035, .02), (s * .04, .0, .028)], .013, 6, 2)
+        for q in (-1, 0, 1):
+            b.tube("rubber", [(s * .04 + q * .014, -.008, .03), (s * .04 + q * .016, .03, .012), (s * .04 + q * .016, .022, -.026)], (.009, .004), 5, 2)
+    b.ball("rubber_l", (.115, .1, .1), (0, -.4, .02), seg=15, rings=10)
+    for k in range(6):
+        b.leaf("rubber_l", .1, .07, (-.08 + .032 * k, -.31, .055), (165, 0, -25 + 10 * k), bend=.25, rows=3)
+    # The nose: a gray leaf, on edge; and the fangs, which on it point at the sky.
+    b.leaf("stone_l", .085, .055, (0, -.345, .115), (170, 0, 0), bend=-.1, rows=5)
+    b.ball("stone_l", (.034, .024, .022), (0, -.352, .112), seg=9, rings=6)
+    for s in (-1, 1):
+        b.lathe("white", [(.013, 0), (.011, .04), (0, .085)], 7, (s * .026, -.345, .108), (12, 0, -s * 4))
+        # Ears: a dark quill, and the vane pale on both sides of it.
+        for key, L, W, z in (("rubber", .3, .12, 0), ("stone_d", .27, .088, .012)):
+            b.leaf(key, L, W, (s * .062, -.455, .0 + z), (172, 0, s * 38), bend=.14, fold=.1, rows=6)
+        b.tube("rubber", [(s * .062, -.455, .02), (s * .135, -.55, .03), (s * .21, -.655, .062)], (.009, .004), 5, 2)
     for k in range(5):
-        b.leaf("night_l", .09, .05, (-.05 + .025 * k, -.32, .06), (160, 0, -20 + 10 * k), bend=.2, rows=3)
-    b.ball("rose", (.032, .024, .02), (0, -.385, .115), seg=9, rings=6)
-    for s in (-1, 1):
-        b.leaf("night_l", .24, .13, (s * .065, -.44, 0), (180, 0, s * 26), bend=0)
-        b.leaf("rose", .19, .08, (s * .067, -.45, .014), (180, 0, s * 26), bend=0)
-        b.ball("white", (.036, .038, .024), (s * .043, -.41, .092), seg=10, rings=7)
-        b.ball("black", (.013, .016, .01), (s * .041, -.412, .114), seg=7, rings=5)
-        b.lathe("white", [(.011, 0), (0, .036)], 5, (s * .02, -.36, .1))
+        b.leaf("black", .1, .05, (-.05 + .025 * k, -.47, .07), (150 + 6 * abs(k - 2), 0, -44 + 22 * k), bend=.3, rows=3)
     r = Part("Red", sharp=60)
+    l = Part("Lids", sharp=60)
     for s in (-1, 1):
-        r.ball("lamp_red", (.038, .04, .026), (s * .043, -.41, .094), seg=10, rings=7)
-    parts = [b, r]
+        r.ball("red", (.046, .048, .026), (s * .05, -.412, .096), (0, s * 14, 0), 12, 8)
+        r.ball("rose", (.032, .022, .02), (s * .05, -.39, .106), (0, s * 14, 0), 10, 6)
+        r.ball("black", (.014, .018, .01), (s * .046, -.41, .124), seg=8, rings=5)
+        r.box("black", (.085, .02, .03), (s * .052, -.452, .108), (0, s * 14, s * 22), bevel=.007)
+        l.ball("cloud_gd", (.045, .042, .026), (s * .05, -.412, .092), (0, s * 14, 0), 12, 8)
+        l.tube("black", [(s * .012, -.405, .117), (s * .05, -.392, .122), (s * .088, -.408, .106)], .006, 5, 3)
+    # Shut in its own wings: two halves that meet in front, ribs down them, a scalloped hem above its face.
+    w = Part("Wrap", sharp=60)
+    n = 28
+    prof = [(.045, -.055), (.085, -.09), (.125, -.16), (.14, -.235), (.128, -.3)]
+    vs, fs = [], []
+    for side in (1, .94):
+        for x, y in prof:
+            for i in range(n + 1):
+                a = math.pi + math.tau * i / n
+                e = abs(math.sin(a * 3.5))
+                q = x * side * (1 - .05 * (1 - e)) * (1.06 if i == n else 1)
+                vs.append((math.sin(a + math.pi) * q, y + (.045 * (1 - e) if y == prof[-1][1] else 0), math.cos(a + math.pi) * q * .92))
+    m, rows = n + 1, len(prof)
+    for side in (0, 1):
+        for j in range(rows - 1):
+            for i in range(n):
+                a = side * rows * m + j * m + i
+                f = [a, a + m, a + m + 1, a + 1]
+                fs.append(f if side == 0 else f[::-1])
+    for i in range(n):
+        a, c = (rows - 1) * m + i, rows * m + (rows - 1) * m + i
+        fs.append([a, c, c + 1, a + 1])
+    w.add(vs, fs, "stone_d")
+    for i in range(7):
+        a = math.tau * (i + .5) / 7
+        w.tube("rubber", [(math.sin(a) * x * 1.0, y, math.cos(a) * x * .92) for x, y in prof], (.009, .006), 5, 2)
+    w.tube("rubber", [(.012, y, x * .95) for x, y in prof], (.011, .008), 5, 2)
+    parts = [b, r, l, w]
     for s, name in ((-1, "WingL"), (1, "WingR")):
         w = Part(name, (s * .07, -.28, -.01), sharp=45)
         q = Part("t", sharp=45)
-        bat_wing(q, "night", "night_d", .46, .36, s)
+        bat_wing(q, "stone_d", "rubber", .52, .4, s)
         sub(w, q, xf((s * .07, -.28, -.01), (180, 0, 0)))
         parts.append(w)
     return parts
 
 
-@model("find_batwing")
+# Where on it she hangs, and the three bats (game/world/show_finds.gd has the same numbers).
+BOUGH = [(0, 2.09, 0), (-.18, 2.41, .3), (-.62, 2.74, .95), (-.95, 3.25, 1.75), (-.98, 3.62, 2.5), (-.62, 3.76, 2.98), (0, 3.72, 3.2), (.62, 3.66, 3.28), (1.2, 3.74, 3.2), (1.72, 3.62, 3.3), (2.15, 3.68, 3.2), (2.45, 3.50, 3.24)]
+
+
+@model("find_bough")
 def _():
-    """What she has at night instead of feathers: L and R, 1.0 long, from the shoulder at the origin; and two tufted ears, EarL and EarR, for the
-    top of her head."""
-    out = []
-    for s, name in ((-1, "L"), (1, "R")):
-        w = Part(name, sharp=45)
-        bat_wing(w, "olive_d", "black", 1.05, .8, s)
-        out.append(w)
-    return out
+    """The bare, dark bough she hangs from: out of an apple tree's trunk (the tree's foot is the origin), up, out past the crown toward +z and
+    then across it, crooked, with a few dead twigs and one leaf left on it."""
+    p = Part("Bough", sharp=75)
+    p.tube("mahog_d", BOUGH, [.2, .185, .16, .14, .118, .1, .085, .078, .066, .052, .036, .012], 11, 4)
+    # Knots, and where twigs broke off.
+    for x, y, z, r in ((-.72, 2.9, 1.18, .15), (-1.0, 3.48, 2.2, .125), (-.4, 3.76, 3.06, .095), (.95, 3.7, 3.25, .075)):
+        p.ball("mahog_d", (r, r * .8, r), (x, y, z), (20, 40, 10), 10, 7)
+    for pts, r in (([(-1.0, 3.58, 2.4), (-1.42, 3.80, 2.62), (-1.75, 3.72, 2.95), (-2.1, 3.82, 3.05), (-2.32, 3.66, 3.2)], (.062, .008)),
+                   ([(-1.75, 3.73, 2.94), (-1.9, 3.96, 3.12), (-2.12, 4.08, 3.1)], (.026, .006)),
+                   ([(-.8, 2.95, 1.4), (-1.25, 3.15, 1.5), (-1.5, 3.42, 1.4)], (.05, .008)),
+                   ([(.66, 3.68, 3.28), (.84, 3.98, 3.42), (.78, 4.22, 3.5), (.95, 4.38, 3.5)], (.036, .006)),
+                   ([(1.72, 3.63, 3.3), (1.98, 3.85, 3.45), (2.3, 3.92, 3.42)], (.028, .006)),
+                   ([(1.2, 3.72, 3.2), (1.32, 3.90, 2.98), (1.6, 4.04, 2.86)], (.026, .006))):
+        p.tube("mahog_d", pts, r, 7, 3)
+    for at, rot, L in (((2.45, 3.50, 3.24), (168, 0, 16), .26), ((-2.32, 3.66, 3.2), (172, 40, -12), .22), ((2.3, 3.92, 3.42), (150, 0, 30), .17)):
+        p.leaf("maroon_d", L, L * .62, at, rot, bend=.3, fold=.3, rows=6)
+    return [p]
 
 
 @model("find_chaos")
