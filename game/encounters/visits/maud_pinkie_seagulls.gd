@@ -98,7 +98,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		"look": md_face + Vector3(0, -0.12, 0), "time": 2.6, "fov": 34.0, "dof": "look"}
 	# 4. Nothing. One slow blink.
 	var nothing := {"from": pk_face - s.out * 1.85 + s.side * 0.3, "ease": "hold",
-		"look": pk_face + Vector3(0, -0.04, 0), "time": 2.4, "fov": 34.0, "dof": "look"}
+		"look": pk_face + Vector3(0, -0.04, 0), "time": 2.5, "fov": 34.0, "dof": "look"}
 	# 5. Low, slow, closer: the line.
 	var menace := {"from": md_face - s.out * 2.5 + s.side * 0.75 + Vector3(0, -0.5, 0),
 		"to": md_face - s.out * 1.95 + s.side * 0.6 + Vector3(0, -0.38, 0),
@@ -148,7 +148,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		hd.call("move", "pitch", LOW + 0.1, 1.2, 0.4)
 		after.call(1.2, pk.acting.blink)
 	menace["call"] = func() -> void:
-		after.call(0.9, func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", s.cin))
+		after.call(0.5, func() -> void: Kit.say(md, "maudpie/seagulls", "You. Flock of Seagulls.", s.cin))
 	heard["call"] = func() -> void:
 		after.call(0.6, func() -> void:
 			pk.acting.set_weights({&"SurpriseBrows": 0.7}, 0.15)
