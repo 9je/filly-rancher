@@ -20,6 +20,94 @@ extends "res://ui/table_menu.gd"
 ## THE MENU STILL DRAWS AND EMITS; ranch.gd STILL TRANSACTS. Nothing here sees a purse.
 
 const MenuStyleCasino := preload("res://ui/menu_style.gd")
+const WinShowScript := preload("res://ui/win_show.gd")
+
+## What was bet has come to rest where she can see it: the reels, the pointer, the dealer's last card. The hall waits for
+## it (ranch.gd's _when_landed): it cheered, and the jackpot's figure fell, while the reels were still turning.
+signal landed()
+
+## A win of so many times what was staked has the big board (ui/win_show.gd); under it, the small plaque.
+const BIG_AT := 15.0
+const SMALL_AT := 5.0
+
+## What stands in the pot, for the tables it can drop at (ranch.gd tells them; 0: nopony has said), and how much of it
+## the win being shown took.
+var pot := 0
+var pot_won := 0
+var _win_show: Control = null
+
+
+## `won` bits on `staked`, with `word` for what did it. No word: only the coins, from `from` on the felt to her purse.
+func show_win(word: String, won: int, staked: int, from := Rect2()) -> void:
+	var took_pot := pot_won > 0
+	pot_won = 0
+	if not is_open() or won <= 0:
+		return
+	_win_show = WinShowScript.over(self)
+	var screen := _win_show.get_viewport_rect().size
+	var mid := Vector2(screen.x * 0.5, screen.y * 0.47)
+	var kind: int = WinShowScript.Kind.BIG
+	if took_pot:
+		kind = WinShowScript.Kind.POT
+		word = "JACKPOT"
+		mid.y = screen.y * 0.53
+	elif word.is_empty():
+		kind = WinShowScript.Kind.COINS
+		mid = to_viewport(from).get_center()
+	elif float(won) < float(maxi(1, staked)) * BIG_AT:
+		# On the head of the table, clear of what won it.
+		kind = WinShowScript.Kind.SMALL
+		mid.y = maxf(84.0, _stage.get_global_rect().position.y - 62.0)
+	_win_show.call("start", kind, word, won, mid, to_viewport(purse_rect()))
+
+
+## Where on the felt her bits are written.
+func purse_rect() -> Rect2:
+	return Rect2()
+
+
+func _showing() -> bool:
+	return _win_show != null and is_instance_valid(_win_show) and _win_show.get_parent() == self and bool(_win_show.call("is_live"))
+
+
+## Bits of the last win still in the air: the purse on the felt is without them till they land.
+func held_back() -> int:
+	return int(_win_show.call("still_out")) if _showing() else 0
+
+
+## A big one is being counted: the next press sees it counted, and does not bet.
+func show_holds() -> bool:
+	return _showing() and bool(_win_show.call("holds"))
+
+
+func cut_show() -> void:
+	if _showing():
+		_win_show.call("cut")
+
+
+func close() -> void:
+	cut_show()
+	super.close()
+
+
+## Behind a big board the table is dark, and its purse ticks over well enough at the pace of a table at rest.
+func _paint_now(delta: float) -> bool:
+	if not (_showing() and int(_win_show.call("kind")) >= WinShowScript.Kind.BIG):
+		return super(delta)
+	_unpainted += delta
+	if _unpainted < AT_REST:
+		return false
+	_unpainted = 0.0
+	return true
+
+
+## THE POT ON THE FELT, at the games it can drop at.
+func paint_pot(ci: Control, box: Rect2) -> void:
+	PaintScript.rounded(ci, box, 14.0, Color(0.10, 0.03, 0.13, 0.94), PaintScript.GOLD, 2.0)
+	PaintScript.label(ci, MenuStyleCasino.title_font(), Rect2(box.position + Vector2(8.0, 4.0), Vector2(box.size.x - 16.0, 20.0)),
+		"Jackpot", 17, Color(1.0, 0.94, 0.82))
+	PaintScript.label(ci, MenuStyleCasino.numeral_font(), Rect2(box.position + Vector2(8.0, 21.0), box.size - Vector2(16.0, 25.0)),
+		WinShowScript.commas(pot), 32, PaintScript.GOLD)
 
 
 ## THE CONTROLS ON THE FELT, in keyboard order: each {"id": StringName, "rect": Rect2 in stage
@@ -155,6 +243,9 @@ func confirm() -> bool:
 	var buttons: Array[Dictionary] = stage_buttons()
 	if buttons.is_empty():
 		return false
+	if show_holds():
+		_win_show.call("hurry")
+		return true
 	var button: Dictionary = buttons[clampi(_selected, 0, buttons.size() - 1)]
 	if not bool(button.get("enabled", true)):
 		MenuStyleCasino.tick_denied()
@@ -262,3 +353,4 @@ func finish_animation() -> void:
 		tween.custom_step(10.0)
 		guard += 1
 		tween = get(&"_tween") as Tween
+	cut_show()

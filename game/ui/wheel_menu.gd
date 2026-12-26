@@ -191,7 +191,7 @@ func clear_bets() -> bool:
 
 
 func can_spin() -> bool:
-	return not _spinning and total_bet() > 0 and total_bet() <= _purse()
+	return not _spinning and not show_holds() and total_bet() > 0 and total_bet() <= _purse()
 
 
 ## SPIN: the whole set of stacks goes to ranch.gd in one signal.
@@ -304,19 +304,24 @@ func history() -> Array[int]:
 	return _history.duplicate()
 
 
+func purse_rect() -> Rect2:
+	return COUNTER
+
+
 ## The chip count the counter is showing: held at the pre win figure while the wheel turns.
 func shown_chips() -> int:
-	return _held_chips if _held_chips >= 0 else _purse()
+	return _held_chips if _held_chips >= 0 else _purse() - held_back()
 
 
 ## TOLD, NEVER ASKED. ranch.gd's play_wheel() has taken the stakes, spun Wheel.spin() and
 ## settled by the time this is called. A segment that is not on the wheel is a still frame:
 ## this arrives over a dynamic call() and nothing type checks it at the call site.
-func show_spin(segment: int, won: int, _staked: int) -> void:
+func show_spin(segment: int, won: int, staked: int) -> void:
 	if segment < 0 or segment >= WheelScript.SEGMENTS:
 		return
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	cut_show()
 	_spinning = true
 	_landed = -1
 	_flash = 0.0
@@ -335,7 +340,7 @@ func show_spin(segment: int, won: int, _staked: int) -> void:
 	_tween = create_tween()
 	_tween.tween_property(self, "_angle", target, SPIN_SECONDS) \
 		.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	_tween.tween_callback(func() -> void: _on_landed(land_at))
+	_tween.tween_callback(func() -> void: _on_landed(land_at, staked))
 	if _won > 0:
 		_tween.tween_property(self, "_flash", 1.0, 0.15)
 		_tween.parallel().tween_property(self, "_shown_chips", float(_purse()),
@@ -355,7 +360,7 @@ func show_spin(segment: int, won: int, _staked: int) -> void:
 		finish_animation()
 
 
-func _on_landed(segment: int) -> void:
+func _on_landed(segment: int, staked: int = 0) -> void:
 	_landed = segment
 	_history.push_front(WheelScript.tier_of(segment))
 	while _history.size() > HISTORY_MAX:
@@ -365,6 +370,10 @@ func _on_landed(segment: int) -> void:
 		_sound_call(&"play", [&"wheel_win"])
 	if _won <= 0:
 		_held_chips = -1
+	elif WheelScript.tier_of(segment) >= WheelScript.Tier.TEN and float(_won) >= float(staked) * SMALL_AT:
+		_held_chips = -1
+		show_win("TOP OF THE WHEEL" if WheelScript.tier_of(segment) == WheelScript.Tier.TWENTY else "SEVENTEEN!", _won, staked)
+	landed.emit()
 
 
 ## A ranch push of the old result lines lands here and is not printed: the wheel tells it.
@@ -675,7 +684,7 @@ func _paint_column(ci: Control, t: float, title_font: Font, numeral_font: Font) 
 		Color(PaintScript.GOLD, 0.5), 2.0)
 	PaintScript.draw_bit(ci, Rect2(COUNTER.position + Vector2(10.0, 9.0),
 		Vector2(28.0, 28.0)))
-	var counting: int = roundi(_shown_chips) if _spinning else shown_chips()
+	var counting: int = roundi(_shown_chips) if _spinning and not _showing() else shown_chips()
 	PaintScript.label(ci, numeral_font, Rect2(COUNTER.position + Vector2(46.0, 2.0),
 		COUNTER.size - Vector2(56.0, 4.0)), "%d" % counting, 28, PaintScript.GOLD,
 		HORIZONTAL_ALIGNMENT_LEFT)

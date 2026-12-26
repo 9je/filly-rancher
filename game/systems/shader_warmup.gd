@@ -316,6 +316,8 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 		if i % 12 == 11:
 			await RenderingServer.frame_post_draw
 	(load("res://world/rainbow_factory.gd") as GDScript).call("warm", stall)
+	# (And the Palace's big type.)
+	await (load("res://ui/win_show.gd") as GDScript).call("warm", stall)
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
 	(load("res://world/show_finds.gd") as GDScript).call("warm", stall)

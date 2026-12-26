@@ -225,6 +225,8 @@ func show_take(won: int, bug_beds: Array) -> void:
 	_end_t = 0.0
 	_reveal(bug_beds)
 	_sound_call(&"play", [&"dig_cash"])
+	if won >= int(SMALL_AT) * _stake_down:
+		show_win("GEM RUSH" if float(won) >= BIG_AT * float(_stake_down) else "", won, _stake_down, Rect2(110.0, 256.0, 400.0, 128.0))
 	focus_on(&"go")
 	redraw()
 
@@ -264,6 +266,9 @@ func advance(dt: float) -> void:
 				_bed_layers[b].queue_redraw()
 	if _end != End.NONE:
 		_end_t += dt
+	if _board != null:
+		# (A bed popping stands a step forward, and what she won stood behind it.)
+		_board.z_index = 2 if _end == End.TOOK else 0
 	_climb = maxf(0.0, _climb - dt * 2.5)
 	var goal := DigScript.multiplier(_bug_count, _dug)
 	_shown_mult = goal if absf(goal - _shown_mult) < 0.005 else lerpf(_shown_mult, goal, minf(1.0, dt * 12.0))
@@ -554,7 +559,11 @@ func _paint_ladder(ci: Control) -> void:
 			mult_text(DigScript.multiplier(_bug_count, n)), 21, ink)
 
 
-## Taken: rays behind her gems, confetti down the garden, and what she won across it.
+func purse_rect() -> Rect2:
+	return PURSE
+
+
+## Taken: confetti down the garden, and what she won across it.
 func _paint_win(ci: Control) -> void:
 	var k := _end_t / END_SECONDS
 	var fade := 1.0 - k * k
@@ -564,6 +573,8 @@ func _paint_win(ci: Control) -> void:
 		var d := Vector2.from_angle(_end_t * 6.0 + float(i)) * 6.0
 		ci.draw_line(Vector2(x, y) - d, Vector2(x, y) + d,
 			Color(PaintScript.RAINBOW_BANDS[i % PaintScript.RAINBOW_BANDS.size()], fade), 5.0, true)
+	if float(_won) >= BIG_AT * float(_stake_down):
+		return  # the board says it
 	var pop := _bounce(clampf(_end_t / 0.35, 0.0, 1.0))
 	var c := Vector2(310.0, 320.0)
 	var w := 400.0 * pop
@@ -582,7 +593,7 @@ func _paint_column(ci: Control) -> void:
 	PaintScript.rounded(ci, PURSE, 20.0, Color(0.0, 0.0, 0.0, 0.35), Color(PaintScript.GOLD, 0.5), 2.0)
 	PaintScript.draw_bit(ci, Rect2(PURSE.position + Vector2(14.0, 12.0), Vector2(32.0, 32.0)))
 	PaintScript.label(ci, numeral_font, Rect2(PURSE.position + Vector2(56.0, 4.0), PURSE.size - Vector2(70.0, 8.0)),
-		"%d" % _purse(), 30, PaintScript.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		"%d" % (_purse() - held_back()), 30, PaintScript.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	PaintScript.label(ci, title_font, Rect2(COLUMN_X, 64.0, COLUMN_W, 28.0), "Stake", 22,
 		MenuStyleScript.COLOR_TITLE, HORIZONTAL_ALIGNMENT_LEFT)
 	for i in STAKES.size():
@@ -630,7 +641,7 @@ func _paint_pays(ci: Control, title_font: Font, numeral_font: Font) -> void:
 	elif _end == End.TOOK:
 		caption = "You won"
 		mult = DigScript.multiplier(_bug_count, _dug)
-		bits = _won
+		bits = _won - held_back()
 		colour = Color(0.60, 0.95, 0.60)
 		edge = colour
 	elif _live and _dug > 0:

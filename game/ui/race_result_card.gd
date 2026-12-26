@@ -9,6 +9,7 @@ extends CanvasLayer
 
 const PaintScript := preload("res://ui/casino_paint.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
+const WinShowScript := preload("res://ui/win_show.gd")
 
 const PANEL := Vector2(560.0, 700.0)
 const HOLD_SECONDS := 7.0
@@ -21,6 +22,7 @@ var _stake := 0
 var _t := 0.0
 var _last := 0.0
 var _canvas: Control
+var _board: Control = null
 
 
 func _ready() -> void:
@@ -61,7 +63,21 @@ func show_finish(field: Array[Dictionary], result: Dictionary, lane: int, stake:
 	set_process(true)
 
 
+## SHE BACKED THE ONE NOPONY ELSE DID: at eight for one or better the board comes down beside the card (ui/win_show.gd).
+const LONG_SHOT := 8.0
+
+
+func show_long_shot() -> void:
+	if not visible or _stake <= 0 or float(_won) < float(_stake) * LONG_SHOT:
+		return
+	_board = WinShowScript.over(self)
+	var screen := _board.get_viewport_rect().size
+	_board.call("start", WinShowScript.Kind.BIG, "LONG SHOT", _won, Vector2(screen.x * 0.34, screen.y * 0.44), Rect2())
+
+
 func close() -> void:
+	if _board != null and is_instance_valid(_board) and _board.get_parent() == self:
+		_board.call("cut")
 	visible = false
 	set_process(false)
 

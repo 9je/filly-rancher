@@ -219,7 +219,7 @@ func _fit_stake() -> void:
 
 
 func can_spin() -> bool:
-	return not _spinning and (selected_stake() > 0 or free_spins > 0)
+	return not _spinning and not show_holds() and (selected_stake() > 0 or free_spins > 0)
 
 
 ## PULL. The one place a spin is asked for, whether by the lever, the button or a key.
@@ -348,14 +348,18 @@ func payline_symbols() -> Array[int]:
 	return out
 
 
+func purse_rect() -> Rect2:
+	return COUNTER
+
+
 func shown_chips() -> int:
-	return _held_chips if _held_chips >= 0 else _purse()
+	return _held_chips if _held_chips >= 0 else _purse() - held_back()
 
 
 ## TOLD, NEVER ASKED. ranch.gd's play_slots() has already taken the stake, rolled
 ## Slots.spin() and settled the win by the time this is called; `reels` is that roll. A symbol
 ## that is not on the machine is a still frame: this arrives over a dynamic call().
-func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
+func show_spin(reels: Array[int], won: int, stake_played: int) -> void:
 	if reels.size() != rules.REELS:
 		return
 	for symbol: int in reels:
@@ -363,7 +367,9 @@ func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
 			return
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	cut_show()
 	_spinning = true
+	_tense = false
 	_spins += 1
 	_won = maxi(0, won)
 	_held_chips = maxi(0, _purse() - _won)
@@ -377,10 +383,17 @@ func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
 	_tween.tween_property(self, "_lever", 0.0, LEVER_RISE_SECONDS) \
 		.set_delay(LEVER_DROP_SECONDS)
 	var size: float = float(rules.REEL_SIZE)
+	var dear: bool = reels[0] == reels[1] and int(rules.TRIPLE_PAYS[reels[0]]) >= int(BIG_AT)
 	for reel: int in rules.REELS:
 		var target: float = float(_stop_for(reel, reels[reel]))
 		var landing: float = LAND_FIRST + LAND_STAGGER * float(reel)
 		var run_to: float = _reel_pos[reel] + float(SPIN_TURNS) * size
+		if dear and reel == rules.REELS - 1:
+			_tween.tween_callback(func() -> void:
+				_tense = true
+				_sound_call(&"play", [&"reel_bell"])).set_delay(landing - LAND_STAGGER + LAND_SECONDS)
+			landing += TENSE_SECONDS
+			run_to += float(TENSE_TURNS) * size
 		var settle: float = run_to + size - fposmod(run_to - target, size)
 		var set_pos: Callable = (func(v: float) -> void: _reel_pos[reel] = v)
 		# tween_method and not a property path: an Array element has no property name a
@@ -393,13 +406,22 @@ func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
 			.set_delay(landing + LAND_BRAKE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_tween.tween_callback(func() -> void: _pop[reel] = 1.0).set_delay(landing + LAND_BRAKE)
 	_tween.set_parallel(false)
-	var stake_now := maxi(1, selected_stake())
+	var played := maxi(1, stake_played)
+	var big: bool = pot_won > 0 or float(_won) >= float(played) * BIG_AT
+	var line := reels.duplicate()
 	_tween.tween_callback(func() -> void:
-		_held_chips = -1
+		_tense = false
+		if not big:
+			_held_chips = -1
 		if _won > 0 or bonus_won > 0:
-			_sound_call(&"play", [&"slots_win" if _won >= stake_now * 3 or bonus_won > 0 else &"reel_bell"])
-		if _won >= stake_now * JACKPOT_TIMES:
-			_jackpot())
+			_sound_call(&"play", [&"slots_win" if _won >= played * 3 or bonus_won > 0 else &"reel_bell"])
+		if not big and float(_won) >= float(played) * SMALL_AT:
+			show_win("", _won, played, BANNER)
+		landed.emit())
+	if big:
+		_tween.tween_property(self, "_flash", 1.0, 0.12)
+		_tween.tween_interval(BEAT)
+		_tween.tween_callback(_big_win.bind(line, played))
 	if _won > 0 or bonus_won > 0:
 		_tween.tween_property(self, "_flash", 1.0, 0.12)
 		_tween.tween_property(self, "_flash", 0.0, WIN_FLASH_SECONDS)
@@ -415,43 +437,19 @@ func show_spin(reels: Array[int], won: int, _stake_played: int) -> void:
 		finish_animation()
 
 
-## THE JACKPOT IS A MOMENT (P8 idea F12): a win of JACKPOT_TIMES the stake or more punches a
-## banner up over the machine and showers coins from it, rather than only flashing the line.
-const JACKPOT_TIMES := 15
+## What the board says for three of a kind.
+const THREE_OF: Array[String] = ["THREE APPLES", "THREE HORSESHOES", "THREE CLOUDS", "THREE GEMS", "THREE STARS", "THREE RAINBOWS"]
+## Two of a dear one on the line, and the last reel takes its time about it.
+const TENSE_SECONDS := 1.3
+const TENSE_TURNS := 2
+## The line has this long to be read before the board comes down in front of it.
+const BEAT := 0.55
+var _tense := false
 
 
-func _jackpot() -> void:
-	if not is_open():
-		return
-	var fx: Control = MenuStyleScript.effects_layer(self)
-	var screen := fx.get_viewport_rect().size
-	var banner := Label.new()
-	banner.text = "JACKPOT!"
-	banner.add_theme_font_override(&"font", MenuStyleScript.title_font())
-	banner.add_theme_font_size_override(&"font_size", 120)
-	banner.add_theme_color_override(&"font_color", PaintScript.GOLD)
-	banner.add_theme_color_override(&"font_outline_color", Color(0.3, 0.1, 0.35))
-	banner.add_theme_constant_override(&"outline_size", 18)
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner.size = Vector2(screen.x, 160)
-	banner.position = Vector2(0, screen.y * 0.3)
-	banner.pivot_offset = banner.size * 0.5
-	banner.scale = Vector2(0.4, 0.4)
-	fx.add_child(banner)
-	var tw := banner.create_tween()
-	tw.tween_property(banner, "scale", Vector2.ONE * 1.1, 0.25).set_trans(Tween.TRANS_BACK) \
-		.set_ease(Tween.EASE_OUT)
-	tw.tween_property(banner, "scale", Vector2.ONE, 0.15)
-	tw.tween_interval(1.4)
-	tw.tween_property(banner, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(banner.queue_free)
-	var from := Vector2(screen.x * 0.5, screen.y * 0.45)
-	for k in 16:
-		# A fan of coins on a fixed pattern (no random generator lives under game/ui/).
-		var spread := (float(k) / 15.0 - 0.5) * 0.84
-		var drop := 0.15 + 0.3 * absf(sin(float(k) * 1.7))
-		var to := from + Vector2(spread * screen.x, drop * screen.y)
-		MenuStyleScript.fly_coin(fx, from, to, k * 0.04)
+func _big_win(reels: Array[int], played: int) -> void:
+	_held_chips = -1
+	show_win(THREE_OF[reels[0]] if reels[0] == reels[1] and reels[1] == reels[2] else "BIG WIN", _won, played)
 
 
 ## WHICH OF THE SYMBOL'S PLACES ON THIS REEL'S STRIP the reel stops at. Every place carrying the
@@ -549,6 +547,10 @@ func paint(ci: Control) -> void:
 	var glow: float = 0.5 + 0.5 * sin(t * 2.0)
 	if _flash > 0.0:
 		glow = 0.5 + 0.5 * sin(t * 16.0)
+	if pot > 0:
+		# What three Rainbows take, on the machine that can give it.
+		sign = Rect2(sign.position, Vector2(sign.size.x - 176.0, sign.size.y))
+		paint_pot(ci, Rect2(MARQUEE.end.x - 200.0, MARQUEE.position.y + 17.0, 172.0, 54.0))
 	# The sign gives way to the win banner (drawn over the marquee by the overlay).
 	if not (_flash > 0.0 and (_won > 0 or bonus_won > 0)):
 		# THE STAR BONUS LIGHTS THE MARQUEE (P9 item 50): while free spins are banked the sign
@@ -566,6 +568,8 @@ func paint(ci: Control) -> void:
 		var lit: float = 0.35 + 0.65 * maxf(0.0, 1.0 - phase * 4.0)
 		if _flash > 0.0:
 			lit = 0.5 + 0.5 * sin(t * 18.0 + float(bulb))
+		elif _tense:
+			lit = 1.0 if (int(t * 12.0) + bulb) % 3 == 0 else 0.2
 		var x: float = MARQUEE.position.x + 22.0 + (MARQUEE.size.x - 44.0) * float(bulb) \
 			/ float(BULBS - 1)
 		ci.draw_circle(Vector2(x, MARQUEE.position.y + 10.0), 4.5, Color(1.0, 0.95, 0.7, lit))
@@ -851,6 +855,13 @@ func _paint_overlay() -> void:
 		var dir: float = 1.0 if side == left else -1.0
 		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(side, payline_y() - 14.0),
 			Vector2(side, payline_y() + 14.0), Vector2(side + 18.0 * dir, payline_y())]), colour)
+	if _tense:
+		# The two that match, and the empty place beside them.
+		for reel: int in rules.REELS:
+			var place := Rect2(reel_rect(reel).position + Vector2(4.0, REEL_SIZE_PX.y * 0.5
+				- CELL_HEIGHT * 0.5 + 4.0), Vector2(REEL_SIZE_PX.x - 8.0, CELL_HEIGHT - 8.0))
+			PaintScript.rounded(_overlay, place, 12.0, Color(1.0, 0.9, 0.4, 0.16 if reel < rules.REELS - 1 else 0.0),
+				Color(PaintScript.GOLD, 0.6 + 0.4 * sin(t * 9.0)), 5.0)
 	if lit:
 		for reel: int in rules.REELS:
 			var cell := Rect2(reel_rect(reel).position + Vector2(4.0, REEL_SIZE_PX.y * 0.5
@@ -862,4 +873,4 @@ func _paint_overlay() -> void:
 		PaintScript.rounded(_overlay, banner, 35.0, Color(PaintScript.PLUM_DARK, 0.92),
 			PaintScript.GOLD, 4.0)
 		PaintScript.label(_overlay, MenuStyleScript.title_font(), banner.grow(-12.0),
-			("WIN  +%d" % _won) if _won > 0 else ("%d FREE SPINS" % bonus_won), 44, PaintScript.GOLD)
+			"WINNER!" if _won > 0 and (_held_chips >= 0 or _showing()) else ("WIN  +%d" % _won) if _won > 0 else ("%d FREE SPINS" % bonus_won), 44, PaintScript.GOLD)
