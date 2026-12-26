@@ -1666,7 +1666,7 @@ var _approach_there := false
 
 
 func _state_approach() -> Vector3:
-	if not _sees_player():
+	if scene_hold or not _sees_player():
 		_transition_to(State.IDLE)
 		return Vector3.ZERO
 	var toward := _player.global_position - global_position
@@ -1816,6 +1816,13 @@ func _react_to_player() -> void:
 	# pen headed for the edge nearest the farmer and they stood in one heap there, pressed
 	# past the leash into the fence. At home she turns where she stands to watch him.
 	if reaction == State.APPROACH and is_in_group(&"penned"):
+		if state != State.WANDER:
+			_watch(_player.global_position)
+		return
+	# NOR OFF HER OWN GAME (playtest 2026-12-26: "first pony standing in way still"). A game or a scene has put her where
+	# she is, and a curious one still walked up to you from it: Carrot Top left her row for the lens you were to see her
+	# row through, Lyra her stage in the middle of her song. She watches you from her place.
+	if reaction == State.APPROACH and scene_hold:
 		if state != State.WANDER:
 			_watch(_player.global_position)
 		return

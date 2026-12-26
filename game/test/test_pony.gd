@@ -341,6 +341,17 @@ func test_a_curious_resident_turns_to_watch_her_farmer_and_stays_put() -> void:
 		"she has turned to watch him")
 
 
+## Playtest 2026-12-26 ("first pony standing in way still"): Carrot Top walked off her row and into the lens.
+func test_a_curious_pony_held_by_her_game_stays_at_her_post() -> void:
+	var pony := _spawn(PonyDataScript.Personality.CURIOUS, 3.4, Vector3.ZERO)
+	_add_player(Vector3(4.0, 0.0, 0.0))
+	pony.scene_hold = true
+	var from := pony.global_position
+	await wait_physics_frames(180)
+	assert_lt(from.distance_to(pony.global_position), 0.3, "she waits where her game put her")
+	assert_ne(pony.state, PonyScript.State.APPROACH)
+
+
 func test_a_curious_pony_approaches_and_stops_short() -> void:
 	var pony := _spawn(PonyDataScript.Personality.CURIOUS, 3.4, Vector3.ZERO)
 	var player := _add_player(Vector3(4.0, 0.0, 0.0))

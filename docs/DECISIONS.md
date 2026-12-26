@@ -326,3 +326,8 @@ runs too and is left behind. Built after fb-games merges (same files).
 - Down in the river gorge a trail to anything past its mouth goes along the water (ranch.gd along_the_river). Elsewhere trails still run straight.
 - The E card outlives its offer by 0.4 s, so an edge does not make it blink. Not over a menu or a scene.
 - Odd things are 18 now. The eight new ones stand where the wanderer found nothing; they pay once (25 bits), can be done again, and any step ends a pose.
+- 2026-12-26, out of your way ("first pony standing in way still"): a townspony you walk into steps ACROSS your line, from 2.3 m, never along it (actors/npc/npc.gd _path_push); Tumble leads from 2 m beside the line to the place, not on it; Carrot Top shows her carrot from the end of the row.
+- Cheerilee's post is measured from her blackboard, level with it and past its edge; her show is seen from the class's side and its answer is always the stool on her own side, so that she never crosses the board.
+- Nurse Redheart's show begins for whoever is among her things, not only near her. Till then only a poorly bunny and a pool of light before her cart: the picture of what a patient needs comes up when she begins.
+- Ground that something else plays on is kept from ponies' games (world/open_ground.gd KEPT): the Dizzitron stood in the middle of one of the FIELDS ponies are sent to.
+- A pony held by her own game or a scene no longer walks up to you (actors/pony/pony.gd): the curious ones left their posts at 0.6 m/s and stood in the picture.
