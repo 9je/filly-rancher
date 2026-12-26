@@ -93,7 +93,7 @@ const CUES := {
 	&"rope_strain": {"path": "mane/strain.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
 	&"the_stare": {"path": "mane/stare.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	&"to_stone": {"path": "mane/stone.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
-	&"squawk": {"path": "mane/squawk.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"squawk": {"path": "mane/squawk.wav", "bus": BUS_EFFECTS, "db": -7.0, "loop": false},
 	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
 	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	# Her listeners, moved to tears (tools/synth/weep_sfx.py).
