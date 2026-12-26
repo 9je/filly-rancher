@@ -11,7 +11,10 @@ extends "res://char_games/char_game.gd"
 
 const STOPS := 4
 const NEXT := Color(0.45, 0.95, 0.85)
-const MARK_NEAR := 2.1
+const MARK_NEAR := 3.7
+## How far outside his way each stands. (At 1.8 he ran you through the tower's legs, and cart and sign stood between you
+## and him: 2026-12-25. You still see it from the same place.)
+const MARK_OUT := 3.4
 
 var her_start := Vector3.ZERO
 var stops: Array[Vector3] = []
@@ -40,7 +43,7 @@ func begin() -> void:
 ## (He laid his tour out round wherever he stood, the only one who never looked for room: 2026-12-24, a well and a
 ## barrel in the middle of it, and whoever followed him ran into them.)
 func arena_size() -> float:
-	return 7.5
+	return 9.5
 
 
 ## Setup waits for the first frame: by then everything is in the tree and positions are real.
@@ -69,7 +72,7 @@ func _setup() -> void:
 		stops.append(at)
 		var out := (at - her_start - toward * 4.0)
 		out.y = 0.0
-		marks.append(_landmark(i, open_spot(at + out.normalized() * 1.8, 1.0), -out))
+		marks.append(_landmark(i, open_spot(at + out.normalized() * MARK_OUT, 1.0, 10.0, stops, 2.8), -out))
 	ring = marker(her_start, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(3.5, 1.0, 3.5)
 	_next = ground_cue(stops[0], NEXT, 1.3, 1.8)
@@ -231,6 +234,8 @@ func _landmark(i: int, at: Vector3, front: Vector3) -> Node3D:
 	cyl.height = 3.0
 	cs.shape = cyl
 	body.add_child(cs)
+	# (The lens goes by it, and the wood between it and her is cut away: toon.gdshader.)
+	body.add_to_group(&"lens_passes")
 	add_child(body)
 	body.global_position = at + Vector3(0, 1.5, 0)
 	return model([&"cactus", &"water_tower", &"apple_cart", &"town_sign"][i], at, 1.0, front)
