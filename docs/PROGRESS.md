@@ -484,3 +484,11 @@ v0.1.12 is live and the owner plays it at a friend's. Their notes, word for word
 - Q20: a glade at (-37.1, -19.5), 1.2 m, in RnlLayout.GLADES; then bake_valley.gd, ground_dump.gd, tools/open_ground.py, and the tests of
   games, finds and walks. Not while anything else reads the bake.
 - For v0.1.13: the whole suite, the long gate, Windows with a small update; warm-up looks for the new sparkle (shader_warmup).
+
+### 2026-12-26, later: after the 03:35 note
+- Q20: Milky Way's own boulders are out of her game; more berries run (playtest/2026-12-26/games/milkyway.jpg).
+- The parked train stood on Dash's racecourse and in her cloud stairs: it waits in the tunnel for both. The ground map now has the station in it.
+- You were hidden in the carriage on your own train ride (taken for "in the way"): `with_you` on those shots (games/train_ride.jpg). The tunnel shot was filmed from inside a tree.
+- Full suite on 63382fa5: 404 of 407 pass, the other three only pending. (A run before it was on code 67 commits old: suite13.sh now stops if its tree is stale.)
+- Under way: every scene replayed with `CIN_WITHOUT_YOU` lines, to find other shots that hide you wrongly.
+- Not done for v0.1.13: long gate, Windows with a small update, the owner's go-ahead. Waiting on the owner: Tumble's voice, where Q38's pony was, compressed downloads.

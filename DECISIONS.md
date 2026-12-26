@@ -1830,6 +1830,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-26: Filly, mare or stallion in the pony maker, for each kind; a new pony is a mare, old saves keep the body they had. The filly build (head 1.2, shorter neck) is on the Crusaders too (Q21, Q22).
 - 2026-12-26: The train's station is on the compass from the day the halt stands, not only on Appleloosa's day (Q26). The halt itself is out of the calendar: it stands from Day 3 (ranch.gd _story_turn), since you buy the ticket yourself. The card keeps its turn.
 - 2026-12-26: While Rainbow Dash is up for her race the Appleloosa train is out on a run, in its tunnel: her course goes round the rails and through the last carriage, and the race could not be run once the train had come. E on the platform still takes you, but not in the middle of the race.
+- 2026-12-26: A shot made to have you in it says `with_you`; the train carriage shots do. Shots that hide you are logged under FILLY_STAGE_WATCH.
 - 2026-12-26: The ground map is scanned with the train and its station standing (ground_dump.gd), so no pony's game is laid out on the rails. No rocks in Milky Way's game: more berries run, and faster.
 - 2026-12-26: In a film nopony's head is round the lens (cinematic.gd _clear_heads): whoever the shot is not of is left out of it.
 - 2026-12-26: Everypony's capture picture is a smile taken on a copy of her, never the face she had in that frame (Q27, Q31).

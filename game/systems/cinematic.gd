@@ -1128,8 +1128,10 @@ func _clear_you(cam: Vector3, at: Vector3) -> void:
 		if gone:
 			body.visible = false
 			_you_hidden.append(body)
-			if log_shots:
-				print("CIN_WITHOUT_YOU %s" % you)
+			if log_shots or OS.has_environment("FILLY_STAGE_WATCH"):
+				var mid := you + Vector3.UP * 0.9
+				print("CIN_WITHOUT_YOU shot %d of %s: %.1f m off, %d deg aside, looks %.1f m past" % [cuts, _called_by(),
+						cam.distance_to(mid), rad_to_deg((at - cam).angle_to(mid - cam)), cam.distance_to(at) - cam.distance_to(mid)])
 
 
 ## Nor is the lens ever in the head of somepony the shot is not of (stage_watch, 2026-12-26: it stood in Applejack by the cider
