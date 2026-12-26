@@ -7,9 +7,20 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+var _n := 0
+var _t := 0
+
+
 func _wait(s: float) -> void:
 	for i in int(s * 60.0):
 		await physics_frame
+		_t += 1
+		if _t % 45 == 0:
+			for a: String in OS.get_cmdline_user_args():
+				if a.begins_with("--frames="):
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_jpg("%s/f_%04d.jpg" % [a.trim_prefix("--frames="), _n], 0.85)
+					_n += 1
 
 
 func _run() -> void:

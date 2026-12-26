@@ -989,9 +989,19 @@ func hailed() -> Node3D:
 		return null
 	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
 		return null
-	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing():
+	if on_taken_ground((player as Node3D).global_position) or _fenced_off(p) or Cinematic.is_playing() or _on_show():
 		return null
 	return p
+
+
+## Somepony's show has the picture (her own lens): "E Caramel" stood across Berry Punch's.
+func _on_show() -> bool:
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g):
+			var lens: Variant = (g as Node).get(&"_lens")
+			if lens != null and is_instance_valid(lens) and (lens as Camera3D).current:
+				return true
+	return false
 
 
 func hail(pony: Node3D) -> void:
