@@ -1068,7 +1068,6 @@ var _bird_y := HIDE
 var _gray := 0.0
 var _set := false
 var _stone_look: ShaderMaterial
-var _was_look := []
 
 
 func _stare_up(n: Node3D) -> void:
@@ -1107,7 +1106,7 @@ func _stare_up(n: Node3D) -> void:
 
 func _stony() -> ShaderMaterial:
 	if _stone_look == null:
-		_stone_look = DecorScript._stone(Color(0.62, 0.62, 0.66))
+		_stone_look = DecorScript._stone(Color(0.43, 0.43, 0.49))
 	return _stone_look
 
 
@@ -1234,19 +1233,10 @@ func _overlay(k: float) -> void:
 	var body := player.get("visuals") as Node3D
 	if body == null:
 		return
-	if k >= 2.0:
-		if _was_look.is_empty():
-			for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-				_was_look.append([m, m.material_override, m.material_overlay])
-				m.material_override = _stony()
-				m.material_overlay = null
-		return
-	if not _was_look.is_empty():
-		for w: Array in _was_look:
-			if is_instance_valid(w[0]):
-				(w[0] as MeshInstance3D).material_override = w[1]
-				(w[0] as MeshInstance3D).material_overlay = w[2]
-		_was_look.clear()
+	# All stone: her own face, eyes and folds, without a color in them (one flat gray was a cutout of her).
+	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		m.set_instance_shader_parameter(&"color_to", -1000.0 if k >= 2.0 else 100000.0)
+	k = minf(k, 1.0)
 	_edges(body, k)
 
 
