@@ -458,3 +458,11 @@ Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measur
 - Working: catching games wt-gait (Applejack, Rarity in; Derpy, Soarin) and wt-stage2 (Dash, Fluttershy, Pinkie, Starlight); worn tags wt-evil; the checker; **a new area, Las Pegasus, wt-vegas in .worktrees/gala** (docs/AREA_LASPEGASUS.md).
 - Then: Scootaloo's seat on the train (P65), what the checker lists, whole suite, long gate on all 20 days (v0.1.11 as the before), Windows. A build only when the owner asks.
 
+
+
+## RESUME HERE (2026-12-25, 23:36)
+- **v0.1.12** built from 745fe9a6 (main checkout, build/patches/0.1.12). Checks: release gate, first start, long gate (all 20 days in four parts), the whole suite (tw19), Windows six times. Upload and GitHub release when all pass.
+- After it, waiting to merge: wt-stage2 (Starlight, d3331b37 + 51a0f61b), wt-feel (Braeburn 5e891466, the stairs' green boxes, the beach arch hole, crowns without trunks, the panes, Trixie's third show).
+- Las Pegasus: .worktrees/gala, wt-vegas, stopped at 23:00 in the middle of slice 2, uncommitted work there.
+- The checked playtest list: docs/playtest-2026-12-24.md. About 70 points are right in the code and nobody has looked.
+- Not looked at: the tags in the night scenes, Starlight's gray streak, half of each new game's turns of events.
