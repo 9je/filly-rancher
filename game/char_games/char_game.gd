@@ -1221,6 +1221,11 @@ func _run_lens(delta: float) -> void:
 			_lens_at = Transform3D(Basis.looking_at(_shot_mid - at, Vector3.UP), at)
 			_lens_to = _shot_mid
 			_shot_hide = _shot_hide or _in_shot(at, _shot_mid, _shot_h)
+			# (She walks on after the way was chosen: seven towels stood before Lotus' face, 2026-12-26.)
+			_props_t -= delta
+			if _props_t <= 0.0:
+				_props_t = 0.25
+				_clear_props()
 			# What she says is read across the foot of the picture: over her head it was cut off.
 			for c in pony.get_children():
 				if c is Label3D and c.has_meta(&"bark"):
@@ -1234,6 +1239,7 @@ func _run_lens(delta: float) -> void:
 		_fade_you(_hide_k)
 
 
+var _props_t := 0.0
 var _no_shot := false
 var _hopped := false
 var _hide_k := 0.0
