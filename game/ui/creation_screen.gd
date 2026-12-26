@@ -2226,8 +2226,10 @@ func open_colour_picker(slot: StringName) -> void:
 ## Pick `colour` for `slot` as the picker does (also what tests call).
 func set_custom_colour(slot: StringName, colour: Color) -> void:
 	_look.set_custom(slot, colour)
-	if slot in [&"coat", &"mane", &"tail"]:
+	if slot in PLAIN:
 		_cards_wait = CARDS_REST
+	else:
+		_paint_all = true
 	_repaint = true
 	_refresh_pots()
 
@@ -2236,8 +2238,11 @@ func set_custom_colour(slot: StringName, colour: Color) -> void:
 ## painted her again and every mane and tail card with her, 0.6 s a time. Now she is painted once a frame, and
 ## the cards when the color has been left alone this long.
 const CARDS_REST := 0.25
+## These need no new materials, only another number in the ones she wears (PonyPaint.recolor).
+const PLAIN: Array[StringName] = [&"coat", &"mane", &"mane2", &"tail"]
 var _cards_wait := 0.0
 var _repaint := false
+var _paint_all := false
 ## Times a dragged color has painted her, for the tests.
 var _repaints := 0
 
@@ -2246,7 +2251,15 @@ func _settle_color(delta: float) -> void:
 	if _repaint:
 		_repaint = false
 		_repaints += 1
-		_restyle()
+		if _paint_all or _model == null:
+			_restyle()
+		else:
+			_tint_canvas()
+			var colors := {}
+			for slot in PLAIN:
+				colors[slot] = _look.colour_of(slot, _palette)
+			PonyPaintScript.recolor(_model, StringName(_model_key.get_slice("|", 0)), colors)
+		_paint_all = false
 	if _cards_wait > 0.0:
 		_cards_wait -= delta
 		if _cards_wait <= 0.0:

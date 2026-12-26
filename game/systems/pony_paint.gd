@@ -132,6 +132,40 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 	return painted
 
 
+## ONLY HER COLORS, on the materials she wears already: a color being dragged (ui/creation_screen.gd). Painting
+## her anew for every step made some thirty materials, and her mark into a PNG, to change one number.
+static func recolor(body: Node3D, donor_id: StringName, colors: Dictionary) -> int:
+	var table := DonorTableScript.load_table()
+	var body_donor: Dictionary = table.find(donor_id)
+	var n := 0
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.mesh == null:
+			continue
+		var donor: Dictionary = body_donor
+		if mi.has_meta(&"grafted_from"):
+			donor = table.part_row(StringName(mi.get_meta(&"grafted_from")))
+		for i in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(i)
+			var c: Color
+			match role_of(src.resource_name if src != null else "", donor):
+				Role.COAT: c = colors[&"coat"]
+				Role.BROW: c = _darker(colors[&"coat"], 0.62)
+				Role.MANE: c = colors[&"mane"]
+				Role.MANE2: c = colors[&"mane2"]
+				Role.TAIL: c = colors[&"tail"]
+				_: continue
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m == null:
+				continue
+			var bare: Variant = m.get_meta(ToonStylerScript.BARE_META) if m.has_meta(ToonStylerScript.BARE_META) else null
+			for each: Variant in [m, m.next_pass, bare]:
+				if each is ShaderMaterial:
+					(each as ShaderMaterial).set_shader_parameter(&"albedo", c)
+			n += 1
+	return n
+
+
 ## A worn piece in her own toon, each surface its model colour with her coat's outline: the
 ## props' style bleached a leather bag to cream beside her coat (render, 2026-11-07).
 static func paint_piece(piece: Node3D) -> void:

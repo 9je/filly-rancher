@@ -118,6 +118,9 @@ func _run() -> void:
 	if cs != null and bool(cs.call("is_open")):
 		cs.call("confirm")
 	await wait(3.0)
+	# (What most of them play at; the shipped game starts as big as the screen.)
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(1920, 1080)
 	print("LONG booted, %s, %s" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size()])
 	_on = true
 	var from := int(arg("from", "0"))
@@ -176,7 +179,7 @@ func _spot(k: String) -> Vector3:
 			at = w.global_position
 			doing = "wild " + String(w.get("pony_id") if w.get("pony_id") != null else w.name)
 	if at == Vector3.INF or not at.is_finite():
-		var c: Array = (load("res://world/layout.gd") as Script).get_script_constant_map()["REGION_CENTRES"].values()
+		var c: Array = (load("res://world/rnl_layout.gd") as Script).get_script_constant_map()["REGION_CENTRES"].values()
 		var r: Vector2 = c[randi() % c.size()]
 		doing = "about %s" % r
 		at = Vector3(r.x + randf_range(-30, 30), 0, r.y + randf_range(-30, 30))

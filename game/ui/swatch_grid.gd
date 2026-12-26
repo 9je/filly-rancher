@@ -210,6 +210,9 @@ func selected() -> int:
 ## No cell chosen: a row of starting points (the creator's ready-made looks) is not a setting
 ## she is on until she picks one.
 func clear_selection() -> void:
+	# (Asked several times a frame while a color is dragged: every cell's style was made anew each time.)
+	if _selected == -1:
+		return
 	_selected = -1
 	_restyle()
 

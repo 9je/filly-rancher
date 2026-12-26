@@ -283,7 +283,7 @@ func clerk_line() -> String:
 			return "A family is waiting for her. Shall I take her?"
 		if deliver_rows().is_empty():
 			return "Nopony in your pens yet! Bring me a lost pony and I'll find her a family."
-		return "Every pony deserves a family! A Bloomed one settles in best."
+		return "Every pony deserves a family! One with her mark settles in best."
 	match _tab:
 		Tab.DELIVER:
 			if is_confirming():
@@ -1082,8 +1082,8 @@ var _kind_counts := {}
 func _tag(pony: Dictionary) -> String:
 	if sunny() and bool(pony.get("stock", true)):
 		if bool(pony.get("blank", false)):
-			return "no mark yet: Bloomed, a family loves her more"
-		return "Bloomed: a family is waiting for her"
+			return "no mark yet: with one, a family loves her more"
+		return "Has her mark: a family is waiting for her"
 	if bool(pony.get("stock", true)):
 		if bool(pony.get("blank", false)):
 			return "Lost pony, no mark: intake fee only"
@@ -1116,7 +1116,7 @@ static func price_text(pony: Dictionary) -> String:
 ## blank Drifter what she would bring once she Blooms. No debt anywhere.
 static func gift_text(pony: Dictionary) -> String:
 	if bool(pony.get("blank", false)):
-		return "+%d gift\n+%d Bloomed" % [LedgerScript.BLANK_INTAKE_FEE, LedgerScript.handler_share(
+		return "+%d gift\n+%d with her mark" % [LedgerScript.BLANK_INTAKE_FEE, LedgerScript.handler_share(
 			LedgerScript.delivery_credit(int(pony.get("rarity", 0)), true, false))]
 	return "+%d gift" % paid_for(pony)
 

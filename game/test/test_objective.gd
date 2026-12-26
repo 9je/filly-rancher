@@ -169,7 +169,7 @@ func test_the_lessons_run_on_to_the_first_bloomed_delivery() -> void:
 	assert_eq(o["words"], "Look after your ponies", "the step that teaches sleep")
 	assert_eq(o["goal"], &"bloom")
 	o = ObjectiveScript.current(base.merged({"drifters": 1, "ready": 1, "bag": 0}))
-	assert_eq(o["words"], "Bloomed pony to the Depot")
+	assert_eq(o["words"], "She has her mark: take her to the Depot")
 	assert_eq(o["goal"], &"depot")
 	var after := base.merged({"drifters": 1, "ready": 1, "bag": 0})
 	after["flags"] = f + ["first_bloomed_delivery"]
@@ -189,7 +189,7 @@ func test_the_requisition_card_shows_progress_and_the_way() -> void:
 	var f := ["has_scoop", "met_fennel", "depot_explained", "first_bloomed_delivery"]
 	var o := ObjectiveScript.current(_s({"chapter": 1, "flags": f, "deliveries": 9, "blooms": 3, "req_need": 30, "req_have": 12}))
 	assert_string_contains(String(o.words), "12/30")
-	assert_string_contains(String(o.words), "Bloomed")
+	assert_string_contains(String(o.words), "cutie mark")
 	o = ObjectiveScript.current(_s({"chapter": 1, "flags": f, "deliveries": 9, "blooms": 3, "req_need": 30, "req_have": 31}))
 	assert_string_contains(String(o.words), "met")
 
@@ -225,7 +225,7 @@ func test_colour_card_says_catch_or_pen_when_nothing_to_bloom() -> void:
 	s["bag"] = 2
 	assert_eq(Objective._requisition_card(s).get("words"), "Bring ponies home")
 	s["drifters"] = 1
-	assert_eq(Objective._requisition_card(s).get("words"), "Bloom ponies for tomorrow's color")
+	assert_eq(Objective._requisition_card(s).get("words"), "Cheer ponies up for tomorrow's color")
 
 
 func test_with_spikes_plan_on_the_wall_nopony_is_taken_up_there() -> void:

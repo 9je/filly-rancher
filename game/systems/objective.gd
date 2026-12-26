@@ -166,11 +166,11 @@ static func _requisition_card(s: Dictionary) -> Dictionary:
 			if int(s.get("bag", 0)) > 0:
 				return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bring ponies home")
 			return _o(&"requisition", &"bloom", PlaceSign.Icon.ARROW, "Win a pony over")
-		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Bloom ponies for tomorrow's color")
+		return _o(&"requisition", &"bloom", PlaceSign.Icon.FENCE, "Cheer ponies up for tomorrow's color")
 	if have >= need:
 		return _o(&"requisition", &"", PlaceSign.Icon.HOUSE, "Requisition met: sleep or grow ponies")
 	return _o(&"requisition", &"depot", PlaceSign.Icon.CRATE,
-		"Color %d/%d: Bloomed ponies count more" % [have, need])
+		"Color %d/%d: ponies with a cutie mark count more" % [have, need])
 
 
 ## Act One (Days 1 and 2, Sunny Acres Homes): the Depot's words are kind ones.
@@ -276,9 +276,9 @@ static func _acts_one_two(s: Dictionary, flags: Array) -> Dictionary:
 		if int(s.get("ready", 0)) > 0:
 			if _sunny(s):
 				return _o(&"first_bloomed", &"depot", PlaceSign.Icon.HOUSE,
-					"Bloomed pony to Sunny Acres")
+					"She has her mark: find her a home")
 			return _o(&"first_bloomed", &"depot", PlaceSign.Icon.CRATE,
-				"Bloomed pony to the Depot")
+				"She has her mark: take her to the Depot")
 		if int(s.get("bag", 0)) > 0:
 			return _o(&"pen", &"pens", PlaceSign.Icon.FENCE, "Pen the ponies you carry")
 		if int(s.get("drifters", 0)) > 0:

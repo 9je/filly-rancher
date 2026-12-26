@@ -689,3 +689,32 @@ func test_every_kind_of_pony_reads_whole_at_the_biggest_text() -> void:
 	assert_lte(grid.get_global_rect().end.x, panel.get_global_rect().end.x, "the row stays on the panel")
 	big.close() if big.has_method("close") else null
 	get_tree().paused = false
+
+
+func test_a_dragged_color_is_on_her_as_if_she_were_painted_anew() -> void:
+	var was: bool = ToonStyler.shading_enabled
+	ToonStyler.shading_enabled = true
+	await wait_process_frames(2)
+	_screen.call("_restyle")
+	var c := Color(0.1, 0.7, 0.4)
+	for slot: StringName in [&"mane", &"tail", &"coat", &"mane2"]:
+		c.h += 0.17
+		_screen.set_custom_colour(slot, c)
+		await wait_process_frames(2)
+	var body: Node3D = _screen.get("_model")
+	var seen := _albedos(body)
+	assert_gt(seen.size(), 4)
+	_screen.call("_restyle")
+	assert_eq(seen, _albedos(body))
+	ToonStyler.shading_enabled = was
+
+
+func _albedos(body: Node3D) -> Array:
+	var out := []
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count() if mi.mesh != null else 0:
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			while m != null:
+				out.append([String(body.get_path_to(mi)), i, m.get_shader_parameter(&"albedo")])
+				m = m.next_pass as ShaderMaterial
+	return out
