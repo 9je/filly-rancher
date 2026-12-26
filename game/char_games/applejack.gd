@@ -150,6 +150,7 @@ func _process_game(delta: float, dist: float) -> void:
 ## what is right at your own lens, or stands between it and you, is as good as gone till it is out of the way.
 ## Each: [how much of it there is, its meshes, those of them that know nothing of fading (her eyes)].
 var _gone := {}
+var _see_her := 0.0
 
 
 func _out_of_the_lens(delta: float) -> void:
@@ -162,7 +163,7 @@ func _out_of_the_lens(delta: float) -> void:
 	var you := player.global_position + Vector3(0, 0.9, 0)
 	# (In a shot of the game's own she is what it is about.)
 	var mine := _lens == null and phase == &"play" and not done
-	for e: Array in [[crown, Vector3(0, 1.5, 0), 2.5], [fruit, Vector3(0, 1.5, 0), 2.5], [pony, Vector3(0, 1.45, 0), 0.75]]:
+	for e: Array in [[trunk, Vector3(0, 3.5, 0), 2.5], [pony, Vector3(0, 1.45, 0), 0.75]]:
 		var n: Node3D = e[0]
 		if not is_instance_valid(n):
 			continue
@@ -171,6 +172,9 @@ func _out_of_the_lens(delta: float) -> void:
 		var over := mine and near.distance_to(at) < float(e[2]) and near.distance_to(you) > 0.5
 		if n == pony:
 			over = over and from.distance_to(at) < from.distance_to(you) - 0.4
+			# (Not there and back at every step.)
+			_see_her = 0.5 if over else _see_her - delta
+			over = mine and _see_her > 0.0
 		if not _gone.has(n):
 			if not over:
 				continue
@@ -178,7 +182,7 @@ func _out_of_the_lens(delta: float) -> void:
 			_gone[n] = [1.0, all, all.filter(func(m: Node) -> bool: return m is MeshInstance3D and (String(m.name).begins_with("Base_Eye") or String(m.name).begins_with("Base_Iris")))]
 		var g: Array = _gone[n]
 		var was := float(g[0])
-		var k := move_toward(was, (0.12 if n == pony else 0.0) if over else 1.0, delta / 0.2)
+		var k := move_toward(was, 0.12 if over else 1.0, delta / 0.2)
 		if k == was:
 			continue
 		for m: Variant in g[1]:
@@ -1040,7 +1044,7 @@ func _boot_the_tub(tb: Dictionary) -> void:
 	sound(&"delivery_thud", at)
 	scene_cue(&"fall_whistle", -8.0)
 	burst(at + Vector3(0, 0.6, 0), Color(1.0, 0.9, 0.6), 10, 0.3)
-	smash.dust(at + Vector3(0, 0.3, 0), 0.6, Color(0.52, 0.44, 0.3))
+	smash.dust(at + Vector3(0, 0.3, 0), 0.6, Color(0.66, 0.59, 0.44))
 	show_mood(&"oh", 2.0)
 	_hat_tub = true
 	var n := int(tb.have)
@@ -1249,7 +1253,7 @@ func _the_big_one() -> void:
 	sound(&"boom_big", tree)
 	jolt(0.55)
 	burst(tree + out * 0.4 + Vector3(0, 1.0, 0), Color(1.0, 0.95, 0.7), 16, 0.0)
-	smash.dust(tree + Vector3(0, 0.4, 0), 0.8, Color(0.52, 0.44, 0.3))
+	smash.dust(tree + Vector3(0, 0.4, 0), 0.8, Color(0.66, 0.59, 0.44))
 	for i in 5:
 		puff(tree + Vector3(randf_range(-1.4, 1.4), 3.0 + i * 0.4, randf_range(-1.0, 1.0)), 3.0, Color(0.5, 0.8, 0.35, 0.85), 0.8, 0.8)
 	crown.visible = false
