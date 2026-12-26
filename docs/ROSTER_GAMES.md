@@ -29,15 +29,15 @@ trixie (night meadow).
 ## Kept (40 of 43; 3 cut = 7%)
 | pony | show trait | what the player does | owner (agent) |
 |---|---|---|---|
-| rainbowdash | "20% cooler", speed | race her to a landmark; she taunts, gives a head start | A |
-| fluttershy | gentle with animals, shy | she peeks from her bush at a hurt bunny; pick it up (E) and bring it to her; get close without it and she hides | A |
-| pinkiepie | pops up everywhere | she pops out of 3 props in turn; press E on her before she ducks | A |
+| rainbowdash | "20% cooler", speed | the Iron Pony ("Fall Weather Friends"): a lap round the flags against her, her strength bell, a tug of war over the mud, then wings tied: she drags you round the sky on the rope and you tie, for last | A |
+| fluttershy | gentle with animals, shy | three wild bunnies (green nibbles, yellow stop, red do not move), the last is Angel, who wants something first; then a cockatrice ("Stare Master"): round it to her from rock to rock while its eyes are shut, and she Stares it down | A |
+| pinkiepie | pops up everywhere | her head pops out of things (the last one far too small); E before she ducks; which one rattles most; the three cups; "Hi again!" you are sitting on her head; the party cannon and the cake | A |
 | rarity | finds gems with her horn | 3 gems in the grass, hot/cold sparkle, bring them back | A |
 | twilight | astronomy, her telescope | aim the camera at the 3 stars she names, in order (dusk/night) | A |
 | derpyhooves | mail mishaps | letters slip from her bag overhead; stand under 3 shadows to catch | A |
 | scootaloo | scooter stunts, CMC | she scoots off her plank ramp over the crates, wings buzzing; you gallop up it and press E at the lip to launch; each clean jump she adds a crate (3 jumps) | A |
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
-| starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
+| starlightglimmer | teleport magic | follow her streak and be where she comes out; two streaks, and the gray one is an equals sign; then the time spell runs it all backwards and she goes with no streak: be where she came out before; "I like... kites." | A |
 | aloeblossom | spa: bubble bath | gallop onto the warm jet: it throws you sky high, steer in the air and cannonball into the bare patches; every splash whips up suds, 8 lotus candles light as the bath fills. Land on the grass and some foam goes flat | A |
 | lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
 | redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |

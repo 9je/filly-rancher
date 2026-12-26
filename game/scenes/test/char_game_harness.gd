@@ -2,10 +2,11 @@ extends SceneTree
 ## ONE CHARACTER GAME, ALONE (owner test loop 2026-12-18). A flat meadow, a tree, her real body,
 ## a simple stand-in player driven by the game's own bot(). No ranch, no story, no cinematics.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/char_game_harness.gd \
-##     -- --pony=fluttershy --mode=win|fail [--limit=60] [--shot=/abs/out.png --shot-t=6]
-##        [--tier=0|1|2] (how hard: G5) [--ask-at=S] (E at her S seconds into play: she shows
+##     -- --pony=fluttershy --mode=win|fail [--limit=130] [--shot=/abs/out.png --shot-t=6]
+##        [--tier=0|1|2] (how hard: G5) [--turn=N] (which of its turns of events) [--ask-at=S] (E at her S seconds into play: she shows
 ##        it again, G1; the win bot must still win after it)
 ## Prints CHARGAME_PASS or CHARGAME_FAIL <why> and quits with 0 / 1.
+## --tick=1: what the game's own tick costs, and every one over 4 ms. --trace=1: each event as it begins.
 ## win: the bot plays it right; PASS = won before the limit.
 ## recover: wrong until the first miss is counted, then right; PASS = still won before the limit
 ##   (playtest 2026-12-21 N32: one mistake must never make a game unwinnable).
@@ -53,6 +54,8 @@ var _ended := false
 var _ask_at := -1.0
 var _asked := false
 var _outro := 0.0
+var _part := ""
+var _us: Array[int] = []
 
 
 func _initialize() -> void:
@@ -61,7 +64,7 @@ func _initialize() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var pid := StringName(_args.get("pony", ""))
 	_mode = String(_args.get("mode", "win"))
-	_limit = float(_args.get("limit", "60"))
+	_limit = float(_args.get("limit", "130"))
 	_shot = String(_args.get("shot", ""))
 	_shot_t = float(_args.get("shot-t", "6"))
 	# --shots-dir=/abs --shot-ts=1.5,4,8 : a strip of frames (plus one at the win), for the
@@ -110,6 +113,9 @@ func _initialize() -> void:
 	_game.world = _world
 	_game.say_fn = func(s: String) -> void: print("SAY ", s)
 	_game.tier = int(_args.get("tier", "0"))
+	# (Which of its turns of events, for the games that have several.)
+	if _args.has("turn") and "ask_seed" in _game:
+		_game.set(&"ask_seed", int(_args.turn))
 	_ask_at = float(_args.get("ask-at", "-1"))
 	_world.add_child(_game)
 	_game.begin()
@@ -183,7 +189,18 @@ func _process(delta: float) -> bool:
 	if not _game.won:
 		_drive(delta)
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
+	var began := Time.get_ticks_usec()
 	_game._process_game(delta, d)
+	if _args.has("tick"):
+		var us := Time.get_ticks_usec() - began
+		_us.append(us)
+		if us > 4000:
+			print("TICK %.2f s: %.1f ms %s %s" % [_t, us / 1000.0, _game.get("_mode"), _game.get("sub")])
+	if _args.has("trace"):
+		var now := "%s %s misses %d" % [_game.get("_mode"), _game.get("sub"), _game.misses]
+		if now != _part:
+			_part = now
+			print("PART %.1f %s" % [_t, now])
 	if _ask_at >= 0.0 and _game.phase == &"play" and _game.play_t >= _ask_at and not _game.done:
 		_ask_at = -1.0
 		_asked = true
@@ -210,7 +227,7 @@ func _process(delta: float) -> bool:
 		_game.outro_step(delta)
 		return false
 	if _game.won:
-		if _mode == "win" and _t > 45.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
+		if _mode == "win" and _t > 110.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
 			_end(false, "won, but took %.0f s (target 20-40)" % _t)
 		elif _mode == "win":
 			_end(true, "won at %.1f s, misses %d" % [_t, _game.misses])
@@ -295,6 +312,9 @@ func _follow_cam() -> void:
 
 func _end(ok: bool, why: String) -> void:
 	_ended = true
+	if not _us.is_empty():
+		_us.sort()
+		print("TICKS median %.3f ms, 99th %.3f ms, worst %.1f ms" % [_us[_us.size() / 2] / 1000.0, _us[_us.size() * 99 / 100] / 1000.0, _us[-1] / 1000.0])
 	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
 	quit(0 if ok else 1)
 

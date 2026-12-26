@@ -930,6 +930,10 @@ func _physics_process(delta: float) -> void:
 			_draw_full(true)
 		_state_held(delta)
 		return
+	if posed:
+		# (Still hers to be played with: hunt.gd passes over a pony whose tick is off, and her game stopped with it.)
+		show_full()
+		return
 	# Never trapped in a building (PT2): checked twice a second, see Building.rescue_body.
 	_rescue_check -= delta
 	if _rescue_check <= 0.0:
@@ -2635,6 +2639,8 @@ var trust_engaged := false
 ## (no wandering off between hide-and-seek spots), standing in `scene_pose` (sit, sleep, look,
 ## lie...) when that is set.
 var scene_hold := false
+## Her own game has her in the air, or in the mud (systems/game_kit.gd Flight): it puts her where she is, every frame.
+var posed := false
 var scene_pose: StringName = &""
 var _bolt_left := 0.0
 var _bolt_origin := Vector3.ZERO

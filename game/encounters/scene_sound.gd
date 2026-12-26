@@ -85,6 +85,15 @@ const CUES := {
 	&"tw_china": {"path": "pinkie/tw_china.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	&"tw_under": {"path": "pinkie/tw_under.wav", "bus": BUS_EFFECTS, "db": 0.0, "loop": false},
 	&"tw_wiggle": {"path": "pinkie/tw_wiggle.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
+	# The big pony games (char_games/; tools/synth/mane_sfx.py): a fairground bell, the same with a head in it, mud, a rope that goes.
+	&"ip_bell": {"path": "mane/bell.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"ip_dong": {"path": "mane/dong.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"mud": {"path": "mane/mud.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"rope_twang": {"path": "mane/twang.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
+	&"rope_strain": {"path": "mane/strain.wav", "bus": BUS_EFFECTS, "db": -8.0, "loop": false},
+	&"the_stare": {"path": "mane/stare.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
+	&"to_stone": {"path": "mane/stone.wav", "bus": BUS_EFFECTS, "db": -6.0, "loop": false},
+	&"squawk": {"path": "mane/squawk.wav", "bus": BUS_EFFECTS, "db": -4.0, "loop": false},
 	# Shared by the catching games: a hen, and a full house nopony can see (Octavia's recital).
 	&"cluck": {"path": "recital/cluck.wav", "bus": BUS_EFFECTS, "db": -2.0, "loop": false},
 	# Her listeners, moved to tears (tools/synth/weep_sfx.py).

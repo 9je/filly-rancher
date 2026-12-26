@@ -67,6 +67,7 @@ func _odd_ones() -> Array[StandardMaterial3D]:
 		{"shading_mode": FLAT, "texture_filter": BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE},
+		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE, "cull_mode": BaseMaterial3D.CULL_DISABLED},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "no_depth_test": true},
 		{"shading_mode": FLAT, "vertex_color_use_as_albedo": true, "transparency": SEE, "blend_mode": ADD, "disable_fog": true},
