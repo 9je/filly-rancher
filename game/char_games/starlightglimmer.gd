@@ -547,7 +547,8 @@ func play_shot() -> Array:
 		var her := pony.global_position
 		var away := ((her - player.global_position) * Vector3(1, 0, 1)).normalized()
 		if sub == &"oh" and sub_t > 0.9:
-			return [her - away * 2.6 + away.cross(up) * 2.4 + up * 1.4, her + up * 1.15]
+			# (From beside the two of you: from behind you it was your own head.)
+			return [her - away * 1.0 + away.cross(up) * 3.1 + up * 1.4, her + up * 1.15]
 		if sub == &"up":
 			return [player.global_position - away * 4.4 + away.cross(up) * 2.2 + up * 0.8, her + away * 1.0 + up * 2.9]
 	return []
