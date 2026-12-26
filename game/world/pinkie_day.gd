@@ -387,9 +387,9 @@ func _morning() -> Array:
 	var shots: Array = [
 		{"from": eye, "look": win, "time": 2.6, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 			crowd_at.call(1, 0.7)},
-		{"from": eye, "look": win, "time": 1.9, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
+		{"holds": true, "from": eye, "look": win, "time": 1.9, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 			crowd_at.call(2, 0.3)},
-		{"from": eye, "look": win, "time": 3.0, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
+		{"holds": true, "from": eye, "look": win, "time": 3.0, "fov": 40.0, "ease": "hold", "as_framed": true, "dof_amount": 0.0, "call": func() -> void:
 			crowd_at.call(9, 0.1)},
 		# All of them. They stop. They look at you.
 		{"from": lens + Vector3(1.6, 1.5, 0), "to": lens, "look": h + Vector3(1.0, 0.9, -1.2), "time": 4.4, "fov": 50.0, "sets": false, "as_framed": true, "dof_amount": 0.0,

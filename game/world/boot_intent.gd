@@ -45,4 +45,4 @@ static func clear() -> void:
 ## for a person (interactive: the clock, the herd, prompts, autosave to the bot's own save
 ## dir) even headless.
 ## (So too while its scenes are being measured, tools/stage_watch.py.)
-static var bot := OS.has_environment("FILLY_STAGE_WATCH")
+static var bot := OS.has_environment("FILLY_STAGE_WATCH") or OS.has_environment("FILLY_VOICE_BOOK")

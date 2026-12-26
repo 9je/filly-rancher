@@ -172,6 +172,19 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 		# as a caption with her mouth moving to a made-up envelope, silent.
 		env = _quiet_envelope(text)
 	var seconds := env.size() / PonyActing.ENV_RATE
+	# Whoever is talking finishes first (ui/bark.gd talks()).
+	var bark := load("res://ui/bark.gd") as GDScript
+	var wait := float(bark.call("talk_left")) if cin != null and cin.playing else 0.0
+	bark.call("talks", get_tree(), id, wait + seconds)
+	if wait > 0.02:
+		Cinematic.cue(self).tween_callback(_speak_now.bind(path, env, text, cin)).set_delay(wait)
+	else:
+		_speak_now(path, env, text, cin)
+	return maxf(wait, 0.0) + seconds
+
+
+func _speak_now(path: String, env: PackedFloat32Array, text: String, cin: Cinematic) -> void:
+	var seconds := env.size() / PonyActing.ENV_RATE
 	var stream := load(path) as AudioStream if ResourceLoader.exists(path) else null
 	if stream != null:
 		var player := AudioStreamPlayer.new()
@@ -191,7 +204,6 @@ func speak(take: String, text: String, cin: Cinematic = null) -> float:
 				cin.speaking = ""
 				if cin.playing:
 					cin.line(""))
-	return seconds
 
 
 ## A mouth envelope for a line with no take: one open-close per syllable-ish chunk, soft.

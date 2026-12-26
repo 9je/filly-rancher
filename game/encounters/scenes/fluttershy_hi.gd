@@ -381,7 +381,7 @@ static func run(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3) ->
 				tw.tween_callback(func() -> void: fl.speak("", "Is it only you?", st.cin))},
 		# 4. It is.
 		{"from": st._cam(st.at - u * 0.75 + c * 1.45 + up * 1.8), "to": st._cam(st.at - u * 0.6 + c * 1.4 + up * 1.78),
-			"look": st.talk + up * 1.0, "time": 1.7, "fov": 38.0, "ease": "linear",
+			"cuts": true, "look": st.talk + up * 1.0, "time": 1.7, "fov": 38.0, "ease": "linear",
 			# (The brown hen's back would be a third of the picture.)
 			"call": func() -> void:
 				if is_instance_valid(line[5]):

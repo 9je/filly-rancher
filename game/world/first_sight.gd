@@ -532,16 +532,12 @@ func _from_the_balcony() -> void:
 		# All of it, over your shoulder.
 		{"from": _w(3.5, 5.9, 23.9), "to": _w(3.1, 5.5, 24.6), "look": _w(0.4, 4.8, 46.0), "time": 4.0, "fov": 64.0},
 		press.slide("works_again", "Again! Again!"),
-		# And there you are.
+		# And there she is, and glad of it.
 		{"from": _w(0.9, 2.5, 33.0), "look": _w(0.6, 3.3, 27.0), "time": 2.6, "fov": 50.0, "ease": "hold",
 			"call": func() -> void:
 				her.face(_w(RAIL.x, 0, RAIL.z))
 				her.express(&"happy", 0.2)
 				_later(0.5, func() -> void: her.clip(&"hop"))},
-		{"time": 1.7, "fov": 36.0, "dof": "look", "ease": "hold",
-			"setup": func() -> Dictionary:
-				var f: Vector3 = your_face.call()
-				return {"from": f + Vector3(0.5, 0.0, 2.5), "look": f}},
 		press.belt(),
 		press.drip(),
 		press.slam(),

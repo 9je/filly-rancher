@@ -493,7 +493,7 @@ func _before() -> Array:
 				else:
 					say(faller, "look", "Look at me! I'm just like Rarity!")
 			hall("gossamer", -3.0)},
-		{"from": high - s.rotated(Vector3.UP, 0.7) * 3.6 + Vector3(0, 1.2, 0), "to": high - s.rotated(Vector3.UP, 0.7) * 3.1 + Vector3(0, 1.3, 0), "look": high + Vector3(0, 1.45, 0), "time": 2.2, "fov": 48.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
+		{"holds": true, "from": high - s.rotated(Vector3.UP, 0.7) * 3.6 + Vector3(0, 1.2, 0), "to": high - s.rotated(Vector3.UP, 0.7) * 3.1 + Vector3(0, 1.3, 0), "look": high + Vector3(0, 1.45, 0), "time": 2.2, "fov": 48.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
 			create_tween().tween_method(func(k: float) -> void: play.call("burn", k), 0.0, 0.62, 2.0)
 			if faller != null:
 				faller.clip(&"idle")
@@ -501,10 +501,10 @@ func _before() -> Array:
 			hall("burn", 0.0)
 			hall("gasp", -3.0)},
 		# Down, and three after her.
-		{"from": high + Vector3(0, 5.5, 0) - s * 3.5, "look": high, "look_to": high + PlayScript.HEAD * 8.0 - Vector3(0, 34, 0), "time": 1.9, "ease": "out", "fov": 66.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
+		{"from": high + Vector3(0, 5.5, 0) - s * 3.5, "look": high, "look_to": high + PlayScript.HEAD * 8.0 - Vector3(0, 34, 0), "time": 2.4, "ease": "out", "fov": 66.0, "dof_amount": 0.0, "sets": false, "call": func() -> void:
 			if faller != null:
 				faller.clip(&"struggle", 0.05)
-			who.create_tween().tween_property(who, "global_position", high + PlayScript.HEAD * 10.0 - Vector3(0, 46, 0), 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			who.create_tween().tween_property(who, "global_position", high + PlayScript.HEAD * 10.0 - Vector3(0, 46, 0), 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			for i in bolts.size():
 				var b: StageActor = bolts[i]
 				b.visible = true
@@ -514,7 +514,7 @@ func _before() -> Array:
 				b.create_tween().tween_property(b, "global_transform", Transform3D(PlayScript.frame_of(1.3), high + PlayScript.HEAD * 8.0 + Vector3([-2.4, 2.4, 0.0][i], -38.0 + i, 0)), 1.5).from(Transform3D(PlayScript.frame_of(1.0), from)).set_delay(0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			hall("falling", -5.0)
 			hall("whoosh", -5.0)},
-		{"time": 2.3, "fov": 56.0, "dof_amount": 0.0, "sets": false, "setup": func() -> Dictionary:
+		{"time": 2.7, "fov": 56.0, "dof_amount": 0.0, "sets": false, "setup": func() -> Dictionary:
 			# In the sky a little way off, everything of it hanging still about her: only the air goes by.
 			var m := _bowl(-30.0) + PlayScript.HEAD * 20.0
 			return {"from": m + side * 8.0 + Vector3(0, 1.5, 0), "to": m + side * 7.0 + Vector3(0, 0.8, 0), "look": m + Vector3(0, 0.8, 0)}, "call": _bonk.bind(who, bolts, side)},
@@ -576,20 +576,20 @@ func _disc(at: Vector3) -> void:
 func _bonk(who: Node3D, bolts: Array, side: Vector3) -> void:
 	var m := _bowl(-30.0) + PlayScript.HEAD * 20.0
 	who.create_tween().tween_method(func(k: float) -> void:
-		who.global_transform = Transform3D(Basis.from_euler(Vector3(0.9 + 0.5 * sin(k * 9.0), k * 5.0, 0.6 * sin(k * 13.0))), m + Vector3(0, 0.4 * sin(k * 6.0), 0)), 0.0, 1.0, 2.3)
+		who.global_transform = Transform3D(Basis.from_euler(Vector3(0.9 + 0.5 * sin(k * 9.0), k * 5.0, 0.6 * sin(k * 13.0))), m + Vector3(0, 0.4 * sin(k * 6.0), 0)), 0.0, 1.0, 2.7)
 	for i in bolts.size():
 		var b: StageActor = bolts[i]
 		var w: Vector3 = [Vector3(-0.4, 0.5, 1.0), Vector3(0.3, 0.7, -1.0), Vector3(0.1, 1.2, 0.2)][i % 3]
 		var way := (side * w.x + PlayScript.HEAD * w.z + Vector3(0, w.y, 0)).normalized()
 		var hit := 0.42 + 0.45 * i
 		b.create_tween().tween_method(func(k: float) -> void:
-			var t := k * 2.3
+			var t := k * 2.7
 			var near := m + way * 1.35
 			if t < hit:
 				b.global_transform = Transform3D(Basis.looking_at(-way, Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT), near + way * 9.0 * (1.0 - t / hit))
 			else:
 				var u := t - hit
-				b.global_transform = Transform3D(Basis.from_euler(Vector3(u * 5.0, u * 3.0, u * 4.0)), near + way * 3.2 * u + Vector3(0, -1.2 * u * u, 0)), 0.0, 1.0, 2.3)
+				b.global_transform = Transform3D(Basis.from_euler(Vector3(u * 5.0, u * 3.0, u * 4.0)), near + way * 3.2 * u + Vector3(0, -1.2 * u * u, 0)), 0.0, 1.0, 2.7)
 		b.create_tween().tween_callback(func() -> void:
 			b.clip(&"sleep", 0.1)
 			b.express(&"dazed", 0.0)
