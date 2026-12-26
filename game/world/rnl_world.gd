@@ -88,6 +88,8 @@ var h_ny := 0
 var placements := {}
 ## Where every tree stands (its foot), for encounters that need one (the glutton's apples).
 var tree_spots: PackedVector3Array = PackedVector3Array()
+## Those of them that are a stump or a log: nothing hangs on one (Pinkie's hollow hung in the air over a stump).
+var _felled := {}
 ## The props library's styled meshes by key, kept for valley_frame.gd's foot-of-the-rim woods
 ## (docs/MAP_AUDIT.md round 4).
 var lib_meshes := {}
@@ -494,6 +496,8 @@ func _build_props() -> void:
 			if is_tree:
 				var oc := BootClock.now()
 				tree_spots.append(gx * _trunk_offset(mesh, key))
+				if key.contains("stump") or key.contains("treelog"):
+					_felled[tree_spots[-1]] = true
 				BootClock.lap("props (in place) trunk offset", oc)
 		xfs = kept
 		# ONE MULTIMESH PER PROP PER PROP_CHUNK SQUARE (owner playtest 2026-12-19: "pretty freaking
@@ -1628,16 +1632,111 @@ static func _part(a: Array, share: float) -> float:
 	return b[clampi(int(b.size() * share), 0, b.size() - 1)]
 
 
-## The tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
+## The standing tree nearest `p` within `radius`, or Vector3.INF. `apple` prefers the orchard's.
 func tree_near(p: Vector3, radius: float) -> Vector3:
 	var best := Vector3.INF
 	var bd := radius * radius
 	for t in tree_spots:
 		var d := Vector2(t.x - p.x, t.z - p.z).length_squared()
-		if d < bd:
+		if d < bd and not _felled.has(t):
 			bd = d
 			best = t
 	return best
+
+
+## A TREE THAT SOMETHING HANGS ON IS NEVER GONE (owner 2026-12-26: "getting close just hide tree then she's floating").
+## Every tree screen-doors away near the lens, bark and all (toon.gdshader `foliage`, and the tube to the player). This is
+## the same trunk and boughs once more, in the same place, in a bark that does not: the leaves go, the wood stays. `at` is the
+## tree's foot (tree_near); it goes where `under` goes. Null where there is no such tree, or no picture.
+func bark_stays(at: Vector3, under: Node3D) -> Node3D:
+	var tree := _tree_at(at) if not PlacedScript.none else []
+	if tree.is_empty():
+		return null
+	var own := MeshInstance3D.new()
+	own.name = "Bark"
+	own.mesh = tree[0]
+	own.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(own)
+	own.global_transform = tree[1]
+	for s in own.mesh.get_surface_count():
+		var was := own.mesh.surface_get_material(s) as ShaderMaterial
+		var wood := was != null and String(was.resource_name).contains("trunk")
+		own.set_surface_override_material(s, _kept_bark(was) if wood else _nothing())
+	own.set_instance_shader_parameter(&"see_exempt", 1.0)
+	return own
+
+
+## Where the bark you see is, on the side toward `way`, `high` over the tree's foot; INF where there is none. (What stops
+## you is a post in the middle of it, thinner than the tree.)
+func bark_face(at: Vector3, way: Vector3, high: float) -> Vector3:
+	var tree := _tree_at(at)
+	if tree.is_empty():
+		return Vector3.INF
+	# (The wood of it, not the leaves.)
+	var mesh := tree[0] as Mesh
+	var wood := PackedVector3Array()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s)
+		if mat == null or not String(mat.resource_name).contains("trunk"):
+			continue
+		var a := mesh.surface_get_arrays(s)
+		var v := a[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		if a[Mesh.ARRAY_INDEX] == null:
+			wood.append_array(v)
+		else:
+			for i: int in a[Mesh.ARRAY_INDEX]:
+				wood.append(v[i])
+	var solid := TriangleMesh.new()
+	if wood.is_empty() or not solid.create_from_faces(wood):
+		return Vector3.INF
+	var back := (tree[1] as Transform3D).affine_inverse()
+	var out := (way * Vector3(1, 0, 1)).normalized()
+	var mid := at + Vector3(0, high, 0)
+	# (The foot the map gives can be at its edge: the middle is that of the lines that way that meet wood.)
+	var side := out.cross(Vector3.UP)
+	var met := []
+	for k in range(-9, 10):
+		var from := mid + side * k * 0.1
+		var hit := solid.intersect_segment(back * (from + out * 2.5), back * (from - out * 0.9))
+		if not hit.is_empty():
+			var p := (tree[1] as Transform3D) * (hit.position as Vector3)
+			if (p - mid).dot(out) < 0.95:
+				met.append(p)
+	return met[met.size() / 2] if not met.is_empty() else Vector3.INF
+
+
+## [mesh, where it stands] of the tree whose foot is `at` (tree_near); [] for none.
+func _tree_at(at: Vector3) -> Array:
+	if at == Vector3.INF or _loose:
+		return []
+	for m: MultiMeshInstance3D in get_node(^"Props").find_children("*tree*", "MultiMeshInstance3D", true, false):
+		var key := String(_mesh_names.get(m.multimesh.mesh, ""))
+		for i in m.multimesh.instance_count:
+			var xf := m.global_transform * PlacedScript.at(m.multimesh, i)
+			if absf(xf.origin.x - at.x) > 6.0 or absf(xf.origin.z - at.z) > 6.0:
+				continue
+			var foot := xf * _trunk_offset(m.multimesh.mesh, key)
+			if Vector2(foot.x - at.x, foot.z - at.z).length() <= 0.4:
+				return [m.multimesh.mesh, xf]
+	return []
+
+
+var _kept_barks := {}
+
+
+func _kept_bark(was: ShaderMaterial) -> ShaderMaterial:
+	if not _kept_barks.has(was):
+		var own := was.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"foliage", false)
+		_kept_barks[was] = own
+	return _kept_barks[was]
+
+
+func _nothing() -> ShaderMaterial:
+	if _hidden_mat == null:
+		_hidden_mat = ShaderMaterial.new()
+		_hidden_mat.shader = HIDDEN
+	return _hidden_mat
 
 
 ## 0 inside a clearing, easing to 1 at PAD_FALLOFF and beyond.

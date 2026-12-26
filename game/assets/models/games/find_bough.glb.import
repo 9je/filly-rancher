@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c7k5tt30lkhdv"
-path="res://.godot/imported/find_batwing.glb-aa0975faf2bcb6959ec3a264d672b66e.scn"
+uid="uid://cyenj2t1qfs22"
+path="res://.godot/imported/find_bough.glb-046e38755c72bf25ec59ef430c5cdf77.scn"
 
 [deps]
 
-source_file="res://assets/models/games/find_batwing.glb"
-dest_files=["res://.godot/imported/find_batwing.glb-aa0975faf2bcb6959ec3a264d672b66e.scn"]
+source_file="res://assets/models/games/find_bough.glb"
+dest_files=["res://.godot/imported/find_bough.glb-046e38755c72bf25ec59ef430c5cdf77.scn"]
 
 [params]
 
