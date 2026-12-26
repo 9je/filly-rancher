@@ -295,7 +295,7 @@ func _knock() -> void:
 	spike.call("play_clip", &"idle")
 	var cin := Cinematic.shared(get_tree())
 	await cin.play([
-		{"from": at.call(3.6, 1.9, 8.6), "to": at.call(3.2, 1.7, 7.8), "look": at.call(0.2, 1.2, 1.0), "time": 3.4, "fov": 44.0,
+		{"from": at.call(-2.4, 1.9, 8.8), "to": at.call(-2.0, 1.7, 8.0), "look": at.call(0.5, 1.2, 1.0), "time": 3.4, "fov": 44.0,
 			"call": func() -> void:
 				SceneSound.play(ranch, &"rump_thud", -8.0, 1.5)
 				_later(1.2, func() -> void: fs.call("_shine", true))},

@@ -13017,6 +13017,7 @@ func _play_derpy_opening() -> void:
 
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const TourScript := preload("res://systems/tour.gd")
+const TourGround := preload("res://world/open_ground.gd")
 ## Set once the Mayor's welcome has started (a skip or a quit mid-scene never replays it).
 const INTRO_FLAG := "intro_mayor"
 var _intro_on := false
@@ -13157,6 +13158,31 @@ func _tour_lead(where: Node3D) -> void:
 		t.lead_to = where.global_position if where != null else Vector3.INF
 
 
+## Behind you and off your shoulder, but out of doors: she can come at a place from anywhere, and at the Market the lens stood
+## inside the house behind her for the first two seconds of the line (filmed 2026-12-26). [where it starts, where it ends]
+func _tour_eye(p: Vector3, dir: Vector3, side: Vector3, look: Vector3) -> Array[Vector3]:
+	var space := get_world_3d().direct_space_state
+	var sees := func(a: Vector3, b: Vector3) -> bool:
+		for way: Array in [[a, b], [b, a]]:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1, [player.get_rid()])).is_empty():
+				return false
+		return true
+	for k: float in [1.0, 0.8, 0.62]:
+		for deg: float in [0.0, 20.0, -20.0, 40.0, -40.0, 65.0, -65.0, 90.0, -90.0]:
+			for hand: float in [1.0, -1.0]:
+				var off := (-dir * 5.5 + side * 3.2 * hand).rotated(Vector3.UP, deg_to_rad(deg)) * k
+				var a := p + off + Vector3(0, 4.4 * k, 0)
+				var b := p + off * 0.84 + Vector3(0, 3.8 * k, 0)
+				if TourGround.room(a.x, a.z) < 0.9 or TourGround.room(b.x, b.z) < 0.9 or not TourGround.clear(a, p, 0.3):
+					continue
+				if sees.call(a, p + Vector3.UP) and sees.call(b, p + Vector3.UP) and sees.call(a, a.lerp(look, 0.8)) and sees.call(b, b.lerp(look, 0.8)):
+					return [a, b]
+	# Shut in all round: the way she was seeing it already.
+	var cam := get_viewport().get_camera_3d()
+	var here := cam.global_position if cam != null else p - dir * 3.0 + Vector3(0, 2.0, 0)
+	return [here, here.lerp(p + Vector3(0, 2.0, 0), 0.15)]
+
+
 ## Three seconds on a place: up off the player's shoulder and round toward it, Tumble's line in
 ## the bottom bar. Hold Esc skips it like any scene.
 func _tour_beat(place: Vector3, line: String) -> void:
@@ -13180,6 +13206,10 @@ func _tour_beat(place: Vector3, line: String) -> void:
 		eye = door + out * 11.5 + along * 3.0 + Vector3(0, 2.6, 0)
 		eye2 = door + out * 9.5 + along * 2.4 + Vector3(0, 2.4, 0)
 		look = door + Vector3(0, 2.4, 0)
+	else:
+		var open := _tour_eye(p, dir, side, look)
+		eye = open[0]
+		eye2 = open[1]
 	# Nopony's back in front of the place she is being shown (Old Fennel's was, 2026-12-22).
 	var aside: Array[Node3D] = []
 	for n: Node3D in get_tree().get_nodes_in_group(Npc.GROUP):
@@ -13202,7 +13232,7 @@ func _tour_beat(place: Vector3, line: String) -> void:
 			sweep = false
 	var shots: Array = [{"from": "here", "to": eye, "look": look, "time": 0.9}] if sweep else []
 	await Cinematic.shared(get_tree()).play(shots + [
-		{"from": eye, "to": eye2, "look": look, "time": hold,
+		{"from": eye, "to": eye2, "look": look, "time": hold, "with_you": eye.distance_to(p) < 8.0,
 			"caption": line, "speaker": &"tumble",
 			"call": func() -> void: BarkScript.narrate(self, &"tumble", line)},
 	], {"freeze": [player], "host": self})

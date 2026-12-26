@@ -490,5 +490,6 @@ v0.1.12 is live and the owner plays it at a friend's. Their notes, word for word
 - The parked train stood on Dash's racecourse and in her cloud stairs: it waits in the tunnel for both. The ground map now has the station in it.
 - You were hidden in the carriage on your own train ride (taken for "in the way"): `with_you` on those shots (games/train_ride.jpg). The tunnel shot was filmed from inside a tree.
 - Full suite on 63382fa5: 404 of 407 pass, the other three only pending. (A run before it was on code 67 commits old: suite13.sh now stops if its tree is stale.)
-- Under way: every scene replayed with `CIN_WITHOUT_YOU` lines, to find other shots that hide you wrongly.
+- Every scene replayed with `CIN_WITHOUT_YOU` lines: you were also missing over Cloudsdale, at the tour stops and at Spike's door; fixed and filmed (playtest/2026-12-26/you/).
+- The tour lens could start inside a house (7 of 17 ways up to the Market): `_tour_eye` picks an open spot; scenes/test/tour_eyes.gd checks every side.
 - Not done for v0.1.13: long gate, Windows with a small update, the owner's go-ahead. Waiting on the owner: Tumble's voice, where Q38's pony was, compressed downloads.
