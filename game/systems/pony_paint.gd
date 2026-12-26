@@ -68,6 +68,7 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 	var actor := body.get_parent()
 	if actor != null and actor.is_in_group(&"scene_cast"):
 		actor.set(&"twin", true)
+	load("res://actors/pony/filly_build.gd").fit(body, look.foal)
 	var table := DonorTableScript.load_table()
 	var body_donor: Dictionary = table.find(look.donor)
 	var painted := 0
