@@ -593,7 +593,8 @@ func _make_settings() -> void:
 		return
 	# On a sheet of its own: this one is not shown while the game loads, and what is not shown is not laid out.
 	var sheet := CanvasLayer.new()
-	sheet.layer = layer
+	# (And one step up: on the same one, this menu's dark sheet lay over the settings.)
+	sheet.layer = layer + 1
 	add_child(sheet)
 	_settings_menu = SettingsMenuScene.instantiate()
 	sheet.add_child(_settings_menu)

@@ -906,3 +906,11 @@ func test_the_pause_page_says_what_is_next() -> void:
 	_menu.set("next_provider", func() -> String: return "")
 	_menu.refresh_page()
 	assert_null(_menu.find_child("Next", true, false))
+
+
+## They have a sheet of their own (it is laid out while the game loads): on the same step as this one it was drawn under
+## the dark this menu lays over the ranch.
+func test_the_settings_lie_over_the_dark_of_this_menu() -> void:
+	_menu.open()
+	_menu._open_settings()
+	assert_gt((_menu.settings_menu().get_parent() as CanvasLayer).layer, _menu.layer)
