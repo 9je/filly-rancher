@@ -826,7 +826,7 @@ func _leave(d: Dictionary, wait: float) -> void:
 func _slap(d: Dictionary) -> void:
 	d.t = 0.0
 	var at: Vector3 = d.to
-	smash.dust(at + Vector3(0, 0.2, 0), 0.5, Color(0.52, 0.46, 0.34))
+	smash.dust(at + Vector3(0, 0.2, 0), 0.5, Color(0.66, 0.61, 0.49))
 	smash.burst(&"soil", at, 6, Vector3(0, 2.0, 0), 1.8, 0.4, 0.3)
 	jolt(0.25)
 	if flat(player.global_position, at) < HIT and not mine.is_empty():
@@ -860,7 +860,7 @@ func _stamp(d: Dictionary) -> void:
 	scene_cue(&"bonk", 0.0, 1.25)
 	sound(&"boom_big", at)
 	burst(at + Vector3(0, 0.4, 0), Color(1.0, 0.95, 0.6), 12, 0.3)
-	smash.dust(at, 0.6, Color(0.52, 0.46, 0.34))
+	smash.dust(at, 0.6, Color(0.66, 0.61, 0.49))
 	_yours(at, 1)
 	pony_act(&"hop")
 	if not _stamped:
