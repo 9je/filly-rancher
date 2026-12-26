@@ -444,6 +444,27 @@ func _block(size: Vector3, where: Vector3, tilt := 0.0) -> void:
 	_body.add_child(cs)
 
 
+## Nothing you can see: it holds a pony on the stairs and lets the lens by. (On the walls' layer it stopped the lens as
+## well, which had 2.3 m between the two flights and went up under the ceiling to look straight down on her. 2026-12-25.)
+func _guard(size: Vector3, where: Vector3) -> void:
+	if _rail == null or not is_instance_valid(_rail):
+		_rail = StaticBody3D.new()
+		_rail.name = "Rails"
+		_rail.collision_layer = preload("res://world/collision_layers.gd").PONY
+		_rail.collision_mask = 0
+		_body.get_parent().add_child(_rail)
+		_rail.global_transform = _body.global_transform
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	cs.shape = b
+	cs.position = where + Vector3.UP * _lift
+	_rail.add_child(cs)
+
+
+var _rail: StaticBody3D
+
+
 func _lamp(on: Node3D, p: Vector3, c: Color, reach: float, energy: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.light_color = c
@@ -1065,9 +1086,9 @@ func _build_office(on: Node3D) -> void:
 	pour.box("mahog", Vector3(1.8, 0.2, 4.45), Vector3(5.2, OFFICE_Y - 0.1, 86.725))
 	_block(Vector3(1.8, 0.4, 4.9), Vector3(5.2, OFFICE_Y - 0.2, 86.6))
 	# The wall between the flights, so nopony falls: and a rail on the top landing.
-	_block(Vector3(6.0, 5.4, 0.12), Vector3(9.1, 2.7, 86.5))
-	_block(Vector3(0.12, 1.4, 2.3), Vector3(6.1, OFFICE_Y + 0.7, 85.35))
-	_block(Vector3(6.0, 6.0, 0.12), Vector3(9.1, 7.4, 86.6))
+	_guard(Vector3(6.0, 5.4, 0.12), Vector3(9.1, 2.7, 86.5))
+	_guard(Vector3(0.12, 1.4, 2.3), Vector3(6.1, OFFICE_Y + 0.7, 85.35))
+	_guard(Vector3(6.0, 6.0, 0.12), Vector3(9.1, 7.4, 86.6))
 	for z: float in [84.5, 85.4, 86.4]:
 		pour.box("white", Vector3(0.09, 1.0, 0.09), Vector3(6.05, OFFICE_Y + 0.5, z))
 	pour.box("mahog", Vector3(0.14, 0.12, 2.3), Vector3(6.05, OFFICE_Y + 1.02, 85.4))
