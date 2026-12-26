@@ -55,12 +55,13 @@ const MOST_PINS := 8
 ## Her way over town, round and round, and the boxes under it. OVER THE ROOFS, IN ONE WIDE LOOP (owner 2026-12-24:
 ## "a bit awkward and hard and you fly through buildings"). She used to thread the streets at 7.8 m between roofs up
 ## to 11, with a hairpin at each end, and leaning took you into the houses. Your hooves hang 1.7 under her: HIGH
-## clears every roof within WIDE of this line (scratchpad/roofs.py measured them from what is drawn).
-const LOOP: Array[Vector2] = [Vector2(-42, -25.5), Vector2(-34, -25.5), Vector2(-26, -26), Vector2(-15, -29.2), Vector2(-5, -32.2), Vector2(3, -32.5), Vector2(7.4, -30.7),
-	Vector2(9.2, -26.3), Vector2(7.4, -21.9), Vector2(3, -20.1), Vector2(-6, -20.4), Vector2(-14, -21.2), Vector2(-21, -21.6), Vector2(-29, -19.4),
-	Vector2(-39, -14.6), Vector2(-50, -12.5), Vector2(-54.6, -14.4), Vector2(-56.5, -19), Vector2(-54.6, -23.6), Vector2(-50, -25.5)]
+## clears every roof within WIDE of this line (scratchpad/roofs.py measured them from what is drawn). Its west end turns
+## short of the general store, whose gable stands at 17 (2026-12-25: it went through it).
+const LOOP: Array[Vector2] = [Vector2(-42, -27), Vector2(-34, -25.8), Vector2(-26, -26), Vector2(-15, -29.2), Vector2(-5, -32.2), Vector2(3, -32.5), Vector2(7.4, -30.7),
+	Vector2(9.2, -26.3), Vector2(7.4, -21.9), Vector2(3, -20.1), Vector2(-6, -20.4), Vector2(-14, -21.2), Vector2(-21, -21.6), Vector2(-29, -20.2),
+	Vector2(-37.5, -18), Vector2(-45, -17.8), Vector2(-50.6, -19.6), Vector2(-52.6, -23), Vector2(-49.6, -26.6)]
 const BOXES: Array[Vector2] = [Vector2(-26, -25), Vector2(-3.5, -33.2), Vector2(-14.5, -29.6), Vector2(-20.9, -22.7)]
-const HIGH := 14.2
+const HIGH := 15.2
 const SPEED := 7.6
 const FALL := 1.15
 const HIT := 3.1
@@ -1024,7 +1025,9 @@ func _fly(delta: float) -> void:
 	p = (spot_at() + Vector3(0, 1.75, 0)).lerp(p, smoothstep(0.0, 1.4, _fly_t))
 	var bank := clampf(_roll + 0.6 * f.cross(f2).y, -0.45, 0.45)
 	_hang(p, f, bank, _fly_t)
-	_rig.global_position = p - f * 7.4 + Vector3(0, 3.4, 0) - f.cross(Vector3.UP) * _off * 0.25
+	# (Close behind her till you are out of the trees: from its full way back the lens began in the leaves.)
+	var far := smoothstep(0.2, 1.7, _fly_t)
+	_rig.global_position = p - f * lerpf(3.0, 7.4, far) + Vector3(0, lerpf(1.3, 3.4, far), 0) - f.cross(Vector3.UP) * _off * 0.25
 	_aim.global_position = p + f * 7.0 - Vector3(0, 5.0, 0)
 	# Where one would come down.
 	var m := _along(_s + speed * FALL, _off)

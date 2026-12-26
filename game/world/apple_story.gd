@@ -1040,17 +1040,28 @@ func guest_aboard() -> Node3D:
 			if not _has_hat(her.body):
 				_hat(her.body, Color("8f5a3a"))
 		her.visible = true
-		her.clip(&"sit", 0.0)
+		take_seat(her)
 		her.express(&"grin", 0.1)
 		return her
 	if flag("apple_done") and not flag("apple_hers"):
 		if her == null:
 			her = StageActor.spawn(self, HER, player.global_position)
 		her.visible = true
-		her.clip(&"sit", 0.0)
+		take_seat(her)
 		her.express(&"happy", 0.1)
 		return her
 	return null
+
+
+## ON A BENCH, AS ONE SITS ON A BENCH (owner 2026-12-25: "Scootaloo sits funny on train"): the "sit" clip is for the
+## grass, all four hooves on one level, and it put her half into the bench's back. appleloosa.gd _sit() says where.
+const ChairSit := preload("res://world/chair_sit.gd")
+const BENCH_UP := 0.55
+func take_seat(who: StageActor) -> void:
+	who.clip(&"sit", 0.0)
+	if who.get_meta(&"seated", false):
+		return
+	who.set_meta(&"seated", ChairSit.sit(who, BENCH_UP) != null)
 
 
 func ride_talk() -> void:
