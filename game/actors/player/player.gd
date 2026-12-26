@@ -886,10 +886,22 @@ var carried_yaw := NAN
 var carried_lean := 0.0
 var carried_pose := &""
 var _carry_t := 0.0
+var _carry_tick := -1
+## (How she tips is drawn between ticks too, as the rest of her is.)
+var _lean_prev := 0.0
+var _lean_curr := NAN
 
 
+## Said twice in one tick, the last one counts, and she is still drawn on her way from where the tick BEFORE left her.
+## (Owner 2026-12-26, "faint Easter egg scene is glitchy af": the couch said it twice, so on any screen faster than 60 Hz
+## she and the lens went 58 cm to and fro, every tick, for as long as she lay on it.)
 func carry_to(at: Vector3, still := false) -> void:
-	_tick_prev = global_position if carried == Vector3.INF else _tick_curr
+	var tick := Engine.get_physics_frames()
+	if carried == Vector3.INF:
+		_tick_prev = global_position
+	elif tick != _carry_tick:
+		_tick_prev = _tick_curr
+	_carry_tick = tick
 	_tick_curr = at
 	carried = at
 	_carry_t = 0.0
@@ -910,6 +922,7 @@ func let_go() -> void:
 	if not is_nan(carried_yaw):
 		_visual_yaw = carried_yaw
 	carried_yaw = NAN
+	carried_lean = 0.0
 	carried_pose = &""
 	flip = 0.0
 
@@ -990,6 +1003,8 @@ func _draw_between_ticks(fraction: float) -> void:
 		yaw = lerp_angle(_yaw_prev, _yaw_curr, clampf(fraction, 0.0, 1.0))
 	visuals.rotation.y = yaw
 	_yaw_expected = yaw
+	if not is_nan(_lean_curr):
+		visuals.rotation.z = lerpf(_lean_prev, _lean_curr, clampf(fraction, 0.0, 1.0))
 
 
 ## FELL THROUGH THE WORLD: the townsponies had this since 2026-12-18 (npc.gd) and she did not, and fell for as long as
@@ -1210,8 +1225,11 @@ func _update_facing(direction: Vector3, delta: float) -> void:
 		# here, the same way docs/pipeline.md section 6 intends.
 		_visual_yaw = atan2(-direction.x, -direction.z)
 	if not is_nan(carried_yaw):
+		_lean_prev = visuals.rotation.z if is_nan(_lean_curr) else _lean_curr
+		_lean_curr = carried_lean
 		visuals.rotation = Vector3(flip, lerp_angle(visuals.rotation.y, carried_yaw, 1.0 - exp(-14.0 * delta)), carried_lean)
 		return
+	_lean_curr = NAN
 	# Framerate-independent exponential smoothing toward the target yaw.
 	var weight := 1.0 - exp(-turn_response * delta)
 	var before := visuals.rotation.y

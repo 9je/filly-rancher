@@ -4,6 +4,7 @@ extends Node3D
 ## The main thread writes the band's way into a small picture, half a metre at a time, and two numbers a frame.
 
 const GameProps := preload("res://world/game_props.gd")
+const Ground := preload("res://world/open_ground.gd")
 ## The show's: blue, gold, pink, brown, lavender, orange. The eyes are green in every one of them.
 const COATS: Array[Color] = [Color("e9bf3c"), Color("3f9fe0"), Color("8d7464"), Color("f094b0"), Color("ab8fe0"), Color("ef9440")]
 const R := 0.165
@@ -51,7 +52,7 @@ func set_out(places: Array[Dictionary]) -> void:
 			var at := (p.at as Vector3) + Vector3(cos(a) * r, rng.randf_range(0.2, 1.8), sin(a) * r)
 			_mm.set_instance_transform(_clumps[i].x + k, Transform3D(Basis.IDENTITY, at))
 			_mm.set_instance_custom_data(_clumps[i].x + k, Color(0, 0, rng.randf(), -1.0))
-	_img = Image.create_empty(TRAIL, 1, false, Image.FORMAT_RGBF)
+	_img = Image.create_empty(TRAIL, 1, false, Image.FORMAT_RGBAF)
 	_tex = ImageTexture.create_from_image(_img)
 	_mat = material()
 	_wings = material("parasprites_wing")
@@ -190,22 +191,32 @@ func march(at: Vector3, beat: float) -> void:
 
 
 func _put(i: int, at: Vector3) -> void:
-	_img.set_pixel(i % TRAIL, 0, Color(at.x, at.y, at.z))
+	# (And how much of its width the line has there: abreast in the open, single file by a wall or a rock.)
+	_img.set_pixel(i % TRAIL, 0, Color(at.x, at.y, at.z, clampf((Ground.room(at.x, at.z) - 0.3) / HALF_WIDE, 0.1, 1.0)))
+
+
+## From one place to another round by a third, as far along as `q`.
+static func on_way(from: Vector3, by: Vector3, to: Vector3, q: float) -> Vector3:
+	var a := from.distance_to(by)
+	var all := maxf(a + by.distance_to(to), 0.001)
+	var d := q * all
+	return from.lerp(by, d / maxf(a, 0.001)) if d < a else by.lerp(to, (d - a) / maxf(all - a, 0.001))
 
 
 ## Clump `i` is off to another table, all of it, with what it is eating.
-func fly(i: int, from: Vector3, to: Vector3, secs: float) -> void:
+func fly(i: int, from: Vector3, by: Vector3, to: Vector3, secs: float) -> void:
 	if _in.has(i):
 		return
 	var at: Array[Vector3] = []
 	for k in _clumps[i].y:
 		at.append(_mm.get_instance_transform(_clumps[i].x + k).origin)
-	var by := to - from
 	# (Only while it lasts, a hundred or so of them: 0.1 ms a frame.)
 	create_tween().tween_method(func(q: float) -> void:
-		var up := Vector3(0, sin(q * PI) * 3.4, 0)
+		var on := on_way(from, by, to, q) - from + Vector3(0, sin(q * PI) * 3.4, 0)
+		# (Close together in the air, or half the cloud goes through the houses on either side.)
+		var near := 1.0 - 0.65 * sin(q * PI)
 		for k in at.size():
-			_mm.set_instance_transform(_clumps[i].x + k, Transform3D(Basis.IDENTITY, at[k] + by * q + up)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE)
+			_mm.set_instance_transform(_clumps[i].x + k, Transform3D(Basis.IDENTITY, from + (at[k] - from) * near + on)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE)
 
 
 ## Clump `i` falls in at the tail.

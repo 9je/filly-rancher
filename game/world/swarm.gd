@@ -31,6 +31,8 @@ const LAID: Array[Dictionary] = [
 	{"id": &"harmonica", "at": Vector2(-9.0, -32.5), "n": 120, "say": "take the harmonica", "flits": [Vector2(-18.0, -27.0)]},
 	{"id": &"tuba", "at": Vector2(-39.0, -35.0), "n": 140, "say": "take the tuba", "flits": [Vector2(-39.5, -43.5), Vector2(-57.0, -28.0)]},
 ]
+## Flown round by here, [instrument, flight]: straight, it went through a house (2026-12-26).
+const ROUND := {Vector2i(1, 0): Vector2(3.5, -8.0), Vector2i(1, 1): Vector2(13.5, -4.0), Vector2i(3, 1): Vector2(-43.0, -32.0)}
 ## The rest of them, at table. They fall in as the band goes by.
 const TABLES: Array[Vector2] = [Vector2(-45.5, -12.0), Vector2(-3.0, -5.0), Vector2(-15.0, -29.0), Vector2(-41.0, -30.0), Vector2(-62.0, -24.0)]
 const AT_TABLE := 60
@@ -409,15 +411,21 @@ func _shy(delta: float) -> void:
 		_flits[i] += 1
 		_air[i] = FLIT
 		var to := lies(i) + Vector3(0, 0.55, 0)
+		var by := flown_by(i, _flits[i] - 1, from, to)
 		var n := _things[i]
 		n.create_tween().tween_method(func(k: float) -> void:
-			n.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 3.4, 0), 0.0, 1.0, FLIT).set_trans(Tween.TRANS_SINE)
+			n.global_position = Parasprites.on_way(from, by, to, k) + Vector3(0, sin(k * PI) * 3.4, 0), 0.0, 1.0, FLIT).set_trans(Tween.TRANS_SINE)
 		n.create_tween().tween_property(n, "rotation:y", n.rotation.y + TAU, FLIT)
-		crowd.call("fly", i, from, to, FLIT)
+		crowd.call("fly", i, from, by, to, FLIT)
 		_snd("buzz.ogg", from)
 		if her != null and _flits[i] == 1 and i == 0:
 			BarkScript.pop(her, "Hey! That's my accordion!", 2.4, HER)
 		_point()
+
+
+static func flown_by(i: int, n: int, from: Vector3, to: Vector3) -> Vector3:
+	var by: Variant = ROUND.get(Vector2i(i, n))
+	return Vector3(by.x, (from.y + to.y) * 0.5, by.y) if by != null else (from + to) * 0.5
 
 
 func _point() -> void:

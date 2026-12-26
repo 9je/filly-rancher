@@ -149,3 +149,17 @@ func test_a_held_body_is_reeled_on_drawn_frames_with_her() -> void:
 	assert_lt(after, before - 0.001,
 		"the hold reels her on a drawn frame, so she keeps up with the drawn player")
 	beam.call("release")
+
+
+## Q8, "faint Easter egg scene is glitchy af": told twice in one tick where she is, she is drawn between the last tick and this one.
+func test_told_twice_in_a_tick_she_does_not_shake() -> void:
+	var p := (load("res://actors/player/player.tscn") as PackedScene).instantiate() as CharacterBody3D
+	add_child_autofree(p)
+	p.set_physics_process(false)
+	p.call("carry_to", Vector3(1, 0, 0), true)
+	for i in 3:
+		await get_tree().physics_frame
+		p.call("carry_to", Vector3(1, 0, 0), true)
+		p.call("carry_to", Vector3(1.5, 0, 0), true)
+	assert_eq(p.get("_tick_prev"), Vector3(1.5, 0, 0), "she has not moved since the last tick")
+	assert_eq(p.get("_tick_curr"), Vector3(1.5, 0, 0))

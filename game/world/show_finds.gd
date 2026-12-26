@@ -173,7 +173,7 @@ func tick(phase: int, day: int) -> void:
 				if is_instance_valid(up[id]):
 					(up[id] as Node).queue_free()
 				up.erase(id)
-				set_process(not up.is_empty())
+				set_process(not up.is_empty() or _view_t >= 0.0)
 				return
 		elif d < NEAR and _wanted(id) and not Cinematic.is_playing():
 			if id == "bats" and not _she_is_ready(&"fluttershy") or id in ["apples", "sponges", "barrel"] and not _she_is_ready(&"pinkiepie"):
@@ -376,6 +376,7 @@ func _lens_off() -> void:
 		if was:
 			_own_lens().make_current()
 	_lens = null
+	set_process(not up.is_empty())
 
 
 ## `p`: what it is of; `far_off` and `high`: how it is looked at; `toward`: how much of you is in it (0.5: halfway between).
@@ -409,8 +410,36 @@ func view(p: Vector3, secs: float, far_off: float, high: float, toward := 0.3, f
 			best = at.lerp(to, clear if clear == 1.0 else maxf(0.45, clear - 0.12))
 		if most == 1.0:
 			break
-	if best == Vector3.INF:
-		return
+	if best != Vector3.INF:
+		_to_lens(best, at, secs)
+
+
+## The same, from the first of `spots` that sees all of `sees`; false (and nothing moves) when none does. `cut`: at once.
+func view_from(spots: Array[Vector3], at: Vector3, sees: Array[Vector3], secs: float, cut := false) -> bool:
+	if _rider != "" or Cinematic.is_playing() or not (_own_lens().current or is_instance_valid(_lens)):
+		return false
+	var space := player.get_world_3d().direct_space_state
+	for s in spots:
+		if s.y < g(Vector2(s.x, s.z)).y + 0.4 or not sees.all(func(p: Vector3) -> bool:
+				return space.intersect_ray(PhysicsRayQueryParameters3D.create(s, p, LayersScript.WORLD | LayersScript.CANOPY, [player.get_rid()])).is_empty()):
+			continue
+		_to_lens(s, at, secs)
+		if cut:
+			_view_from = _view_to
+			_lens.global_transform = _view_to
+		return true
+	return false
+
+
+## Enough of it: back to her own.
+func view_done() -> void:
+	if _view_t >= 0.0:
+		_view_secs = minf(_view_secs, _view_t)
+
+
+func _to_lens(best: Vector3, at: Vector3, secs: float) -> void:
+	var mine := _own_lens()
+	set_process(true)
 	_view_from = mine.global_transform if _lens == null else _lens.global_transform
 	_view_to = Transform3D(Basis.looking_at(at - best, Vector3.UP), best)
 	if not is_instance_valid(_lens):
@@ -576,8 +605,9 @@ func _aloft(delta: float) -> void:
 	player.call("carry_to", _ride_from.lerp(at + Vector3(0.9 * smoothstep(0.8, 1.0, k), 0, 0), smoothstep(0.0, 0.07, k)), true)
 	player.call("carried_facing", t.global_rotation.y + PI, 0.1 * sin(_ride_t * 4.0), &"struggle" if high > 0.8 else &"")
 	if k >= 1.0:
-		t.global_position = home
 		t.global_rotation = Vector3(0, n.global_rotation.y, 0)
+		# (He was over your head: down beside you, not there between two frames.)
+		t.create_tween().tween_property(t, "global_position", home, 0.7).set_trans(Tween.TRANS_SINE)
 		_put_down(g(Vector2(at.x, at.z)) + Vector3(0.9, 0.05, 0))
 		say(t, "...", 1.6)
 
@@ -785,6 +815,8 @@ func _rise(n: Node3D, foot: Vector3) -> void:
 		var p := middle + n.global_basis * Vector3(sin(a) * r, 1.2 + 3.6 * sin(minf(1.0, q * 1.15) * PI * 0.62), 0.62 * (1.0 - q) + (cos(a) - 1.0) * r * 0.5)
 		if q > 0.85:
 			p = p.lerp(perch, smoothstep(0.85, 1.0, q))
+		# (From where it is, in the light: it began a yard off, between two frames.)
+		p = (foot + Vector3(0, 0.5, 0)).lerp(p, smoothstep(0.0, 0.07, q))
 		var way := p - b.global_position
 		if way.length() > 0.01 and q < 0.93:
 			b.global_basis = Basis.looking_at(-way.normalized(), Vector3.UP).scaled(Vector3.ONE * 1.25)
@@ -1074,6 +1106,8 @@ func _nopony(id: String, n: Node3D, fruit: Node3D) -> void:
 
 const HIDE := -1.05
 const HOLD_OUT := 2.7
+## How far the two who were stone run (with 75 cm to either side: the map is in half metres, and a corner can fall between).
+const RUN := 11.0
 ## 0 in the bush, 1 up, 2 looking you in the eye, 3 beaten.
 var _bird := 0
 var _bird_y := HIDE
@@ -1223,8 +1257,8 @@ func _beaten(n: Node3D) -> void:
 	after(1.6, n, func() -> void: snd("everfree/leaves_2", n.global_position, -6.0))
 	var i := 0
 	for s: Node3D in [n.get_node(^"Stone0"), n.get_node(^"Stone1")]:
-		var away := ((s.global_position - n.global_position) * Vector3(1, 0, 1)).normalized()
 		var from := s.global_position
+		var away := Ground.way_out(from, ((from - n.global_position) * Vector3(1, 0, 1)).normalized(), RUN, 0.75, get_world_3d().direct_space_state, Callable(odd, "_g"))
 		var tw := s.create_tween()
 		tw.tween_interval(1.0 + 0.6 * i)
 		tw.tween_callback(func() -> void:
@@ -1234,7 +1268,7 @@ func _beaten(n: Node3D) -> void:
 			s.rotation.y = atan2(away.x, away.z))
 		tw.tween_interval(0.8)
 		tw.tween_method(func(k: float) -> void:
-			var p := from + away * 11.0 * k
+			var p := from + away * RUN * k
 			s.global_position = g(Vector2(p.x, p.z), 0.24 * absf(sin(k * 26.0))), 0.0, 1.0, 3.4)
 		tw.tween_callback(s.hide)
 		i += 1

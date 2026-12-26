@@ -23,6 +23,7 @@ extends Node3D
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const StageActorScript := preload("res://encounters/stage_actor.gd")
+const Ground := preload("res://world/open_ground.gd")
 
 const SEEN := "odd_seen"
 const ALL: Array[String] = ["door", "muffin", "sprite", "rock", "well", "scope", "gnome", "ball", "cloud", "pins",
@@ -218,7 +219,7 @@ func _stand(id: String, at: Vector3) -> void:
 			var rnl2: Object = ranch.get("rnl_world")
 			var trunk: Vector3 = rnl2.call("tree_near", at, 14.0) if rnl2 != null else Vector3.INF
 			if trunk != Vector3.INF:
-				var to_town := (Vector3(-3, 0, -13) - trunk) * Vector3(1, 0, 1)
+				var to_town := _open_side(trunk, (Vector3(-3, 0, -13) - trunk) * Vector3(1, 0, 1))
 				hold.rotation.y = atan2(to_town.x, to_town.z)
 				hold.global_position = _bark(trunk, to_town.normalized())
 			var hole := GameProps.make(&"odd_ball_note")
@@ -499,6 +500,22 @@ var _cloud_at := Vector3.ZERO
 var _rounds := 0
 
 
+## The side of a trunk with the most room before it, `way`'s if they are much alike. (Toward town was into a rock, and the
+## balls came out of it on the other side: 2026-12-26.)
+static func _open_side(trunk: Vector3, way: Vector3) -> Vector3:
+	var best := way.normalized()
+	var most := -INF
+	for k in 16:
+		var d := Vector3(sin(TAU * k / 16.0), 0, cos(TAU * k / 16.0))
+		var got := 0.2 * d.dot(way.normalized())
+		for far: float in [1.8, 2.6, 3.6, 4.6]:
+			got += minf(Ground.room(trunk.x + d.x * far, trunk.z + d.z * far), 1.5)
+		if got > most:
+			most = got
+			best = d
+	return best
+
+
 ## Where the bark is, on the side toward `way`.
 func _bark(trunk: Vector3, way: Vector3) -> Vector3:
 	var foot := _g(Vector2(trunk.x, trunk.z))
@@ -531,6 +548,9 @@ func _ball_emergency() -> void:
 		tw.tween_callback(_snd.bind("rainbow/boing", from, -10.0, 1.1 + 0.05 * i))
 		# Four hops, each lower than the last.
 		for k in 4:
+			if k == 1:
+				# (Out from the tree, and then wherever there is nothing in the way.)
+				way = Ground.way_out(here, way, 3.0, 0.3, get_world_3d().direct_space_state, _g)
 			var to := here + way * (1.5 - 0.3 * k)
 			to.y = _g(Vector2(to.x, to.z)).y + 0.22
 			var a := here
