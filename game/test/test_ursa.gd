@@ -155,13 +155,14 @@ func test_the_lullaby_has_a_phrase_for_every_push() -> void:
 
 
 func test_they_tell_it_afterwards() -> void:
-	Talk._hush_until = 0
-	Talk._visits = {&"trixie": 3}
+	Talk.forget()
+	for i in 3:
+		Talk.next_line(&"trixie")
 	Talk.ursa = true
 	var her: Node3D = add_child_autofree(Node3D.new())
 	Talk.tick(her, &"trixie", 4.0, true, 0)
 	Talk.ursa = false
-	Talk._visits = {}
+	Talk.forget()
 	var said := her.find_children("*", "Label3D", true, false).map(func(l: Label3D) -> String: return l.text)
 	assert_has(said, "Trixie said MINOR. Minor!")
 	for id: StringName in Talk.TOLD:
