@@ -122,8 +122,8 @@ func _find(name: String) -> int:
 ## are little caps of their own, a millimeter or two off an eyeball that is no ball, and turned with the eye bone: a clip
 ## that looks down (hop, jump, laugh, startle, struggle) or far aside (look, shake) turned them right into the white.
 ## So a clip turns an eye no farther than its iris stays on it: up as it likes, a little down, a little aside.
-const EYE_DOWN := 0.01
-const EYE_ASIDE := 0.035
+const EYE_DOWN := 0.005
+const EYE_ASIDE := 0.012
 var _eye_bones: Array[int] = []
 
 
