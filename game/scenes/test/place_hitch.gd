@@ -2,7 +2,7 @@ extends SceneTree
 ## WHERE A NEW PLACE STOPS THE GAME (lag 1A): she comes to it as a player does, at a gallop, and its first
 ## scene starts. Every frame over 45 ms says what the main thread did in it: pieces of the place put up,
 ## physics ticks, pipelines built, who joined the tree. The jumps the probe makes itself are named PROBE.
-##   -- --place=beach|cloud|apple|caves|deep [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
+##   -- --place=beach|cloud|apple|caves|deep|magic|settings|casino|meadow|none [--boot-times] [--old-pace] (a piece a physics tick) [--shots=<abs dir>]   PLACE_HITCH_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PACE := 8.5
 var ranch: Node
@@ -193,7 +193,94 @@ func _board(who: Object) -> void:
 		elif i > 0:
 			place.call("use")
 		await create_timer(0.25).timeout
-	print("PLACE_HITCH_FAIL no ride: offer '%s' at %s, scene=%s" % [place.call("offer", player.global_position), player.global_position, Cinematic.is_playing()])
+	print("PLACE_HITCH_FAIL no ride: offer '%s' at %s, scene=%s, busy %s, waiting %s, phase %s" % [place.call("offer", player.global_position), player.global_position, Cinematic.is_playing(),
+		tale.get("_busy"), tale.get("_wait"), (ranch.get("_world") as Object).call("phase")])
+	print("PLACE_HITCH open %s, its day %s, the day %s, guide %s" % [place.call("is_open") if place.has_method("is_open") else "?", tale.call("val", "cloud_day", -1) if tale.has_method("val") else "?", tale.get("_day"), tale.get("guide")])
+
+
+## Her horn: lit, a big spell, and the beam at a pony. And again.
+func _magic() -> void:
+	const Glow := preload("res://systems/horn_glow.gd")
+	part = "PROBE jump"
+	_put(20.0, -94.0)
+	await create_timer(3.0).timeout
+	for go in 2:
+		part = "first cast" if go == 0 else "second cast"
+		Glow.cast(player, 1.4)
+		Glow.flare(player)
+		await create_timer(2.0).timeout
+	part = "PROBE a pony"
+	var her: Node3D = ranch.get("spawner").call("spawn_guest", load("res://data/ponies/caramel.tres"), {}, player.global_position + Vector3(4, 0.2, 0), 6.0)
+	if her == null:
+		for p: Node3D in ranch.get("spawner").call("get_spawned"):
+			her = p
+	await ranch.call("_stand_player_near", her, 5.0)
+	await ranch.call("_aim_rig_at", her.global_position + Vector3(0, 0.65, 0))
+	await create_timer(2.0).timeout
+	part = "the beam"
+	var beam: Node = player.call("get_magic_beam")
+	beam.set("follow_mode", false)
+	beam.call("grab")
+	beam.set("_beaming", true)
+	beam.call("_begin_hold", her)
+	await create_timer(2.5).timeout
+
+
+func _settings() -> void:
+	var menu: CanvasLayer = ranch.get("pause_menu")
+	for go in 2:
+		part = "pause menu %d" % go
+		menu.call("open")
+		await create_timer(1.0).timeout
+		part = "settings %d" % go
+		menu.call("_open_settings")
+		await create_timer(1.0).timeout
+		if shots != "":
+			root.get_texture().get_image().save_jpg(shots.path_join("settings_%d.jpg" % go), 0.9)
+		var set: Control = menu.call("settings_menu")
+		for tab in [1, 2, 3, 0]:
+			part = "settings %d, tab %d" % [go, tab]
+			set.call("_switch_tab", tab)
+			await create_timer(0.6).timeout
+		part = "closing"
+		menu.call("close")
+		await create_timer(1.0).timeout
+
+
+## The Palace's hall: up to its doors, in, and round it once.
+func _casino() -> void:
+	part = "PROBE another day"
+	await _day(3)
+	var step: Vector3 = ranch.call("_palace_step_point")
+	part = "PROBE jump"
+	_put(step.x + 60.0, step.z + 30.0)
+	await create_timer(3.0).timeout
+	part = "coming to it"
+	await _over(Vector2(step.x, step.z))
+	await create_timer(0.5).timeout
+	part = "in"
+	ranch.call("_palace_walk", true)
+	await _until(func() -> bool: return bool(ranch.get("_in_palace")) and not bool(ranch.get("_palace_moving")), 20.0)
+	part = "there"
+	for i in 120:
+		rig.call("reset_look", i * TAU / 120.0)
+		await physics_frame
+	await create_timer(1.0).timeout
+
+
+## Over the open grass, and back over what she trod.
+func _meadow() -> void:
+	part = "PROBE jump"
+	_put(20.0, -94.0)
+	await create_timer(3.0).timeout
+	part = "walk"
+	for q: Vector2 in [Vector2(60, -90), Vector2(40, -50), Vector2(-40, -60), Vector2(-60, -100), Vector2(20, -94)]:
+		await _over(q)
+
+
+## The start and nothing else: what the shader caches hold when play begins (tools/hitch_run.sh keeps them).
+func _none() -> void:
+	pass
 
 
 func _day(n: int) -> void:
@@ -242,8 +329,10 @@ func _caves() -> void:
 	place = ranch.call("crystal_caves")
 	tale = place.get("story")
 	await _day(5)
+	# (Open from the start, or it is only begun as she runs in.)
+	tale.call("_story").call("set_flag", "caves_met")
 	part = "PROBE jump"
-	_put(36.0, -96.0)
+	_put(62.0, -101.0)
 	await create_timer(4.0).timeout
 	part = "coming to it"
 	await _over(Vector2(83.0, -105.0), Cinematic.is_playing)
@@ -295,14 +384,20 @@ func _cloud() -> void:
 	place = ranch.call("cloudsdale")
 	tale = place.get("shift")
 	place.set("force_open", true)
+	# (Between two days the ranch counts none, -1, which is also what "not been today" is written as.)
+	tale.call("_story").call("set_var", "cloud_day", -2)
 	await _day(5)
 	part = "PROBE jump"
 	var f: Vector2 = place.get("FIELD")
 	_put(f.x + 40.0, f.y + 2.0)
+	# (It comes down while she is a little way off.)
+	await _until(func() -> bool:
+		if Engine.get_process_frames() % 30 == 0:
+			place.call("tick", 1, 5)
+		return tale.get("_wait") != null, 20.0)
 	await create_timer(3.0).timeout
 	part = "coming to it"
 	await _over(f + Vector2(3.0, 1.0))
-	await _until(func() -> bool: return tale.get("_wait") != null, 6.0)
 	await create_timer(2.5).timeout
 	part = "first scene (the ride)"
 	await _board(tale)
@@ -315,7 +410,9 @@ func _cloud() -> void:
 func _apple() -> void:
 	place = ranch.call("appleloosa")
 	tale = place.get("story")
+	place.set("force_open", true)
 	await _day(4)
+	place.call("tick", 1, 4)
 	part = "PROBE jump"
 	_put(-14.0, -30.0)
 	await create_timer(3.0).timeout

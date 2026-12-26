@@ -332,6 +332,12 @@ func _clear_line(from: Vector3, to: Vector3) -> bool:
 ## took the camera every time).
 func sonic_rainboom() -> void:
 	_busy = true
+	# (She is read and put together first: on the spot she was 165 ms of one frame.)
+	while not StageActor.may_stand(&"rainbowdash"):
+		await get_tree().process_frame
+		if not _free_to_show():
+			_busy = false
+			return
 	var player: Node3D = _ranch().get("player")
 	var gs: Object = _ranch().get("_game_state")
 	var story: Object = gs.get("story") if gs != null else null

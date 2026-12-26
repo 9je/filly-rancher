@@ -15,6 +15,7 @@ const GamePropsScript := preload("res://world/game_props.gd")
 const CrittersScript := preload("res://encounters/critters.gd")
 const TimberWolfScript := preload("res://world/timber_wolf.gd")
 const GuideTrailScript := preload("res://world/guide_trail.gd")
+const StdLooks := preload("res://systems/std_looks.gd")
 const FRAMES := 4
 ## KEPT FOR THE SESSION. A StandardMaterial3D's shader (and its compiled pipelines) is freed
 ## with the last material that uses it, so freeing the warm-up's copies threw the compiles away
@@ -106,6 +107,10 @@ func _build() -> void:
 	var meshes: Array[Mesh] = [BoxMesh.new(), SphereMesh.new(), CylinderMesh.new()]
 	var i := 0
 	var mats := _variants() + _odd_ones()
+	var had := mats.map(StdLooks.of)
+	for m in StdLooks.all():
+		if not had.has(StdLooks.of(m)):
+			mats.append(m)
 	_keep.append_array(mats)
 	for mat in mats:
 		for mesh in meshes:
@@ -116,6 +121,14 @@ func _build() -> void:
 			mi.position = Vector3((i % 8 - 4) * 0.01, (i / 8 - 2) * 0.01, 0.0)
 			holder.add_child(mi)
 			i += 1
+	for pm in StdLooks.puffs():
+		_keep.append(pm)
+		var puff := GPUParticles3D.new()
+		puff.amount = 1
+		puff.process_material = pm
+		puff.draw_pass_1 = QuadMesh.new()
+		puff.scale = Vector3.ONE * 0.004
+		holder.add_child(puff)
 	# The games' modelled props: one with solid parts, one with glass (materials are shared).
 	for id: StringName in [&"apple", &"juice_jug"]:
 		var prop := GamePropsScript.make(id)
@@ -133,7 +146,8 @@ func _build() -> void:
 	holder.add_child(dome)
 	i += 1
 	# The crystal caves (world/crystal_caves.gd), the beach (world/tide_beach.gd) and the pump (world/pump.gd).
-	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame"]:
+	for id: String in ["cave_rock", "cave_gem", "cave_beam", "cave_glass", "beach_sand", "beach_sea", "beach_color", "beach_sky", "paper_screen", "pump_fill", "color_run", "ursa", "silhouette", "gossamer", "air_cone", "dive_air", "hurricane_spout", "hurricane_spray", "parasprite", "parasprite_wing", "parasprites", "parasprites_wing", "drying_paint", "magic_aura", "magic_wrap", "camp_canvas", "camp_flame",
+			"cave_niche", "cloud", "frosted_glass", "gild", "halo", "hill_gray", "rainbow", "rainbow_run", "region_veil", "spike_eye", "stonework", "twister", "underlay", "outline"]:
 		var c := MeshInstance3D.new()
 		c.mesh = BoxMesh.new()
 		var cm := ShaderMaterial.new()
@@ -283,6 +297,12 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	lamp.omni_range = 14.0
 	ranch.add_child(lamp)
 	lamp.global_position = home + Vector3(0, 3.0, 0)
+	# (And one that throws them one way: the factory's is the first.)
+	var spot := SpotLight3D.new()
+	spot.shadow_enabled = true
+	spot.spot_range = 14.0
+	lamp.add_child(spot)
+	spot.rotation.x = -0.5
 	var stall := Node3D.new()
 	ranch.add_child(stall)
 	stall.global_position = home
@@ -298,6 +318,21 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	(load("res://world/crystal_caves.gd") as GDScript).call("warm", stall)
 	(load("res://world/cloudsdale.gd") as GDScript).call("warm", stall)
 	(load("res://world/show_finds.gd") as GDScript).call("warm", stall)
+	(load("res://world/tide_beach.gd") as GDScript).call("warm", stall)
+	(load("res://world/sand_writing.gd") as GDScript).call("warm", stall)
+	(load("res://systems/horn_glow.gd") as GDScript).call("warm", stall, ranch.get("player"))
+	# (Looks that are written out in a script and in no file: the lamps' light in the air on the Everfree path. And
+	# Spike's glass and smoke.)
+	var ray := MeshInstance3D.new()
+	ray.mesh = (load("res://world/everfree_turn.gd") as GDScript).call("_ray_mesh")
+	stall.add_child(ray)
+	ray.position = Vector3(2.0, 1.5, -5.0)
+	var spikes: GDScript = load("res://world/spike_bong.gd")
+	var puff: GPUParticles3D = spikes.call("smoke", 1, Vector3.UP)
+	_keep.append(puff.process_material)
+	for n: Node3D in [spikes.call("build"), spikes.call("lighter"), puff]:
+		stall.add_child(n)
+		n.position = Vector3(-2.0, 1.5, -5.0)
 	if ranch.has_method("our_town") and ranch.call("our_town") != null:
 		(ranch.call("our_town") as Node3D).call("warm", stall)
 	# The little animals too: their models have vertex formats of their own (Braeburn's hens cost
@@ -307,10 +342,74 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	for k in pets.size():
 		stall.add_child(pets[k])
 		pets[k].position = Vector3(-3.0 + k * 1.2, 0.0, -2.6)
+	# (The boxes _build() lays out are made while the loading screen has the 3D picture off: their shaders are written, and
+	# nothing of them is drawn. So here everything known is drawn once, in a row of rows before the lens.)
+	var worn := []
+	for pair: Array in StdLooks.pairs():
+		var m := ShaderMaterial.new()
+		m.shader = pair[0]
+		worn.append([m, pair[1]])
+	var shape := StdLooks.tile(StdLooks.SHAPE, false)
+	var tile := StdLooks.tile(StdLooks.SHAPE, true)
+	for m: Variant in _keep:
+		if m is BaseMaterial3D:
+			worn.append_array([[m, shape], [m, tile]])
+	worn.append_array(_worn_in(ranch, worn))
+	var flats := {}
+	for looks in StdLooks.flats():
+		var one := StdLooks.flat(looks)
+		flats[str(StdLooks.of_flat(one))] = looks
+		one.free()
+	for g: GeometryInstance3D in ranch.find_children("*", "Label3D", true, false) + ranch.find_children("*", "Sprite3D", true, false):
+		var looks := StdLooks.of_flat(g)
+		flats[str(looks)] = looks
+	var hung := Node3D.new()
+	hung.name = "ShaderTourKeep"
+	stall.add_child(hung)
+	for looks: Dictionary in flats.values():
+		var f := StdLooks.flat(looks)
+		hung.add_child(f)
+		f.position = Vector3((hung.get_child_count() % 16 - 7.5) * 0.3, 2.8 + 0.2 * (hung.get_child_count() / 16), -4.0)
+	# And once in a studio like the ones the portraits, the stamps and the prizes are taken in: a picture with other edges
+	# to it is made by other pipelines, and those too were first made in the middle of play.
+	var studio := SubViewport.new()
+	studio.size = Vector2i(64, 64)
+	studio.own_world_3d = true
+	studio.transparent_bg = true
+	studio.msaa_3d = Viewport.MSAA_4X
+	studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stall.add_child(studio)
+	var lens := Camera3D.new()
+	studio.add_child(lens)
+	lens.current = true
+	studio.add_child(DirectionalLight3D.new())
+	for on: Node3D in [stall, lens]:
+		for k in worn.size():
+			var mi := MeshInstance3D.new()
+			mi.mesh = worn[k][1]
+			mi.material_override = worn[k][0]
+			on.add_child(mi)
+			mi.position = Vector3((k % 24 - 11.5) * 0.24, (0.5 if on == stall else -1.0) + 0.24 * (k / 24 % 9), -3.6 - 0.1 * (k / 216))
 	for shaded in 3:
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
 		await RenderingServer.frame_post_draw
+	# (What was made goes with the last thing that uses its shader: the sea's was made here, let go with the stall, and
+	# made again in the mouth of the tunnel.)
+	for g: GeometryInstance3D in stall.find_children("*", "GeometryInstance3D", true, false):
+		var mats: Array = [g.material_override]
+		if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+			for i in (g as MeshInstance3D).mesh.get_surface_count():
+				mats.append((g as MeshInstance3D).get_active_material(i))
+		for m: Material in mats:
+			while m != null:
+				var what: Resource = (m as ShaderMaterial).shader if m is ShaderMaterial else m
+				if what != null and not _keep.has(what) and not (m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null):
+					_keep.append(what)
+				m = m.next_pass
+	# (Each of these holds the material it made.)
+	hung.visible = false
+	hung.reparent(ranch, false)
 	stall.queue_free()
 	lamp.queue_free()
 	# Up close too: small parts are only drawn within a few metres (render_budget.gd), so the
@@ -340,7 +439,48 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	cam.queue_free()
 	vp.disable_3d = was_off
 	tree.paused = was_paused
-	print("SHADER_TOUR %d ms, %d pipelines built" % [Time.get_ticks_msec() - t0, _built() - before])
+	print("SHADER_TOUR %d ms, %d looks, %d pipelines built" % [Time.get_ticks_msec() - t0, worn.size(), _built() - before])
+
+
+## Every look there is in the valley as it stands, on the kind of mesh it is on, and no two alike: what is hidden as well,
+## and what is only drawn from close by, which the lens on its round never comes near enough to.
+static func _worn_in(ranch: Node3D, had: Array) -> Array:
+	var keys := {}
+	var tiles := {}
+	for w: Array in had:
+		keys[_look_key(w[0], w[1], 0)] = true
+	var out := []
+	for g: GeometryInstance3D in ranch.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		for i in (mesh.get_surface_count() if mesh != null else 0):
+			var m: Material = g.material_override
+			if m == null:
+				m = (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+			while m != null:
+				var key := _look_key(m, mesh, i)
+				if not keys.has(key):
+					keys[key] = true
+					var kind := StdLooks.corners_of(mesh, i)
+					if not tiles.has(kind):
+						tiles[kind] = StdLooks.tile(kind.x, kind.y != 0)
+					# (Its next pass is a look of its own.)
+					var alone := m
+					if m.next_pass != null:
+						alone = m.duplicate()
+						alone.next_pass = null
+					out.append([alone, tiles[kind]])
+				m = m.next_pass
+	return out
+
+
+static func _look_key(m: Material, mesh: Mesh, surface: int) -> String:
+	var of := str((m as ShaderMaterial).shader.get_instance_id()) if m is ShaderMaterial and (m as ShaderMaterial).shader != null \
+			else str(StdLooks.of(m)) if m is BaseMaterial3D else m.get_class()
+	return "%s %s" % [of, StdLooks.corners_of(mesh, surface)]
 
 
 static func _built() -> int:

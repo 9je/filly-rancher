@@ -1802,3 +1802,12 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - While something small happens the picture is taken from the side, and one step gives the lens back. Tank's round is kept small because the door of the crystal caves takes whoever comes near, in the air too; a jump makes him hurry home.
 - Tank, Philomena, the cockatrice and the bats are built by our prop script until there are models (docs/MODEL_SOURCES.md).
 - The bigger scene, the hydra of "Feeling Pinkie Keen", is planned and not begun (docs/SHOW_MOMENTS.md, 13).
+
+## 2026-12-25, night: stops in play, and the list of the 24th
+- **Every look is drawn once behind the loading screen** (shader_warmup.gd `tour`). The old warm-up never drew anything (the loading screen has the 3D picture off): shaders were written, no pipelines made. Which looks there are is noted by probes in game/data/std_looks.json, not guessed: after a new kind of material, run its probe with `-- --hitches --looks-noted=<abs path of that file>`.
+- A longer very first start (about 40 s, once on a PC) is preferred to stops in play.
+- A particle's process material is handed over last, after all its switches are set: each kind of change after that writes another shader.
+- A scene's bodies are ordered ahead (StageActor.at_hand / may_stand) and stand up one at a time. What must be built at once is built while the screen is black.
+- Settings are laid out once at load, on a sheet one layer above the pause menu. Collision shapes for 112 things are baked in game/data/solid_book.res (scenes/test/bake_solids.gd when such a model changes).
+- Still there: two frames of 500 to 990 ms in the Pinkies' day the very first time on a PC; the factory built in one frame while the screen is black; nothing measured on a GTX 1060, a four-core PC or Windows. To measure: `tools/hitch_run.sh <new|cold|warm> <tag> <probe>`.
+- **No build before the long gate** (tools/long_gate.sh: the shipped files, all 20 days, frames, memory, freezes), the whole suite and Windows; and **no build while docs/playtest-2026-12-24.md has a point nobody told the owner about**. Areas, tags: asked on the 24th; the areas were built out that day, the worn tags were not looked at till the owner asked again.

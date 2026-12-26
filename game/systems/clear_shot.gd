@@ -71,13 +71,50 @@ func _scenery_of(n: Node) -> bool:
 
 
 func _gather(at: Vector3) -> void:
-	_around = at
-	_kinds.clear()
-	_set.clear()
-	_rest.clear()
-	# (Where it is before what it is: nearly all of the valley is too far away, and this runs in the frame of a cut.)
-	for n: Node in PlacedScript.drawn_in(tree.root, AABB(at, Vector3.ZERO).grow(REACH + 0.5)):
-		var g := n as GeometryInstance3D
+	var g := _begin_gather(at)
+	_go_on(g, INF)
+	_take(g)
+
+
+## THE NEXT PLACE, A LITTLE EACH FRAME (lag 1A, 2026-12-25). All of it at once was 20 to 30 ms, in the first frame of a shot
+## and again every eight metres a lens went: with it on a train, a dropped frame every second and a half. Now what is round
+## the next shot is gathered while this one runs, and what is round a moving lens before it has left the last ground.
+## &"cut": round the next shot. &"way": round where a moving lens has got to.
+var _jobs := {}
+const GATHER_MS := 1.2
+
+
+func ahead(at: Vector3, what := &"cut") -> void:
+	if not _jobs.has(what) or (_jobs[what].at as Vector3).distance_to(at) > 8.0:
+		_jobs[what] = _begin_gather(at)
+
+
+func _begin_gather(at: Vector3) -> Dictionary:
+	return {"at": at, "all": PlacedScript.drawn_in(tree.root, AABB(at, Vector3.ZERO).grow(REACH + 0.5)).map(func(n: Node) -> int: return n.get_instance_id()),
+		"i": 0, "copy": 0, "kinds": {}, "set": [], "rest": [], "when": Engine.get_process_frames()}
+
+
+func _take(g: Dictionary) -> void:
+	_around = g.at
+	_set = g.set
+	_rest = g.rest
+	_when = g.when
+
+
+## True when it is all there.
+func _go_on(job: Dictionary, ms: float) -> bool:
+	var till := Time.get_ticks_usec() + ms * 1000.0
+	var at: Vector3 = job.at
+	var all: Array = job.all
+	_kinds = job.kinds
+	# (Where it is before what it is: nearly all of the valley is too far away.)
+	while int(job.i) < all.size():
+		if Time.get_ticks_usec() > till:
+			return false
+		var g := instance_from_id(all[job.i]) as GeometryInstance3D
+		job.i += 1
+		if g == null or not g.is_inside_tree():
+			continue
 		var mmi := g as MultiMeshInstance3D
 		if mmi != null:
 			var mm := mmi.multimesh
@@ -87,10 +124,15 @@ func _gather(at: Vector3) -> void:
 				continue
 			var box := mm.mesh.get_aabb()
 			var many := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
-			for i in many:
+			for i in range(int(job.copy), many):
+				if i % 64 == 63 and Time.get_ticks_usec() > till and i > int(job.copy):
+					job.copy = i
+					job.i -= 1
+					return false
 				var b := (g.global_transform * PlacedScript.at(mm, i)) * box
 				if b.size.length() > 0.12 and _near(b, at) < REACH:
-					_set.append([b, g, i])
+					(job.set as Array).append([b, g, i])
+			job.copy = 0
 			continue
 		var m := g as MeshInstance3D
 		if m == null or m.mesh == null or m.skin != null:
@@ -106,7 +148,8 @@ func _gather(at: Vector3) -> void:
 			continue
 		if _of_somepony(m):
 			continue
-		(_rest if stays else _set).append([mb, g, -1])
+		((job.rest if stays else job.set) as Array).append([mb, g, -1])
+	return true
 
 
 static func _drawn(g: GeometryInstance3D) -> bool:
@@ -167,9 +210,7 @@ func other_place(cams: Array, looks: Array) -> Dictionary:
 	if face == Vector3.INF or face.distance_to(cams[0]) > 14.0:
 		return {}
 	# (What is gathered here begin() has no need to gather again.)
-	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or Engine.get_process_frames() - _when > 600:
-		_when = Engine.get_process_frames()
-		_gather(cams[0])
+	_be_there(cams[0], true)
 	if _spoiled(cams, face) * 2 <= cams.size():
 		return {}
 	for near: float in [0.0, 0.3]:
@@ -263,12 +304,31 @@ func step(cam: Vector3, look: Vector3) -> void:
 	_check([cam], [look], false)
 
 
+## What was gathered is of here. (REACH is far more than a shot looks through: there is time on the way.)
+func _be_there(at: Vector3, at_cut: bool) -> void:
+	var off := _around.distance_to(at) if _around != Vector3.INF else INF
+	for k: StringName in _jobs.keys():
+		if (_jobs[k].at as Vector3).distance_to(at) < minf(8.0, off) and _go_on(_jobs[k], INF if at_cut else GATHER_MS):
+			_take(_jobs[k])
+			_jobs.erase(k)
+			off = _around.distance_to(at)
+	if off > (8.0 if at_cut else 12.0) or at_cut and Engine.get_process_frames() - _when > 600:
+		_gather(at)
+	elif off > 5.0:
+		ahead(at, &"way")
+
+
+## Every frame of a shot: on with what comes next.
+func idle() -> void:
+	for k: StringName in _jobs:
+		if not _go_on(_jobs[k], GATHER_MS):
+			return
+
+
 func _check(cams: Array, looks: Array, at_cut: bool) -> void:
 	if cams.is_empty():
 		return
-	if _around == Vector3.INF or (cams[0] as Vector3).distance_to(_around) > 8.0 or at_cut and Engine.get_process_frames() - _when > 600:
-		_when = Engine.get_process_frames()
-		_gather(cams[0])
+	_be_there(cams[0], at_cut)
 	var faces: Array[Vector3] = []
 	for n: Node in tree.get_nodes_in_group(CAST):
 		var who := n as Node3D

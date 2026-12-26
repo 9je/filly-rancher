@@ -118,6 +118,7 @@ func start() -> void:
 	await _dark(true, 0.6)
 	works = ranch.call("rainbow_factory")
 	works.call("enter")
+	await _at_hand(_in_there())
 	pens = PensScript.new()
 	pens.set_meta(CanonScenes.STAYS, true)
 	ranch.add_child(pens)
@@ -125,8 +126,24 @@ func start() -> void:
 	pens.call("begin", _in_there(), have())
 	pens.connect("done", _down)
 	state = PENS
+	await _settle()
 	_busy = false
 	await _dark(false, 0.8)
+
+
+## Everypony the next room has in it, read and put together over the frames of the dark before it: all of them made in one
+## frame was a second and a half with the picture standing still.
+func _at_hand(ids: Array) -> void:
+	var left := ids.duplicate()
+	while not left.is_empty():
+		left = left.filter(func(i: Variant) -> bool: return not StageActor.may_stand(StringName(str(i))))
+		await get_tree().process_frame
+
+
+## A new room is drawn twice in the dark first: the light does not come up on a frame that is still being made.
+func _settle() -> void:
+	for i in 3:
+		await get_tree().process_frame
 
 
 ## Down the slide, with those who were waiting at it.
@@ -148,6 +165,7 @@ func _down(ready_: Array[StringName], taken: Array[StringName]) -> void:
 	presses.call("begin", ready_)
 	presses.connect("done", _through)
 	state = PRESSES
+	await _settle()
 	_busy = false
 	await _dark(false, 0.5)
 
@@ -175,6 +193,7 @@ func _through(out_: Array[StringName], gone_: Array[StringName]) -> void:
 	vent.call("begin", out, have())
 	vent.connect("done", _up_and_out)
 	state = VENT
+	await _settle()
 	_busy = false
 	await _dark(false, 0.5)
 
@@ -201,6 +220,7 @@ func _home() -> void:
 	await _she_sees()
 	works.call("leave")
 	if not out.is_empty():
+		await _at_hand(out)
 		await _over_the_roof()
 	ranch.call("_place_player", board.call("_b", Vector3(1.9, 0.92, 3.4)), 0.0)
 	bed_down()
@@ -299,15 +319,22 @@ static func bed(i: int) -> Vector3:
 	return Vector3([3.9, 2.4, 4.6][i % 3], 0.86, -4.2 + 1.35 * (i / 3) + 0.35 * (i % 3))
 
 
+var _bedded := false
 ## They sleep in your barn, tonight and after.
-func bed_down() -> void:
-	if not _sleepers.is_empty():
+func bed_down(all := true) -> void:
+	if not _sleepers.is_empty() and (all or _bedded):
 		return
 	var housed: Array = []
 	for home: Array in _story().call("get_var", "homes_up", []):
 		housed.append_array(home)
 	var ids: Array = (_story().call("get_var", "heist_out", []) as Array).filter(func(i: Variant) -> bool: return not housed.has(String(i)))
-	for i in ids.size():
+	var were := _sleepers.size()
+	_bedded = true
+	for i in range(_sleepers.size(), ids.size()):
+		# (You come walking up to it: one of them at a time.)
+		if not all and (i > were or not StageActor.may_stand(StringName(str(ids[i])))):
+			_bedded = false
+			break
 		var a := StageActor.spawn(self, StringName(str(ids[i])), _on_floor(board.call("_b", bed(i))))
 		a.face(board.call("_b", Vector3(1.0, 0.86, 2.0)))
 		a.clip(&"sit" if i % 3 == 1 else &"idle")
@@ -331,7 +358,7 @@ func tick() -> void:
 		return
 	var far := player.global_position.distance_to((board.call("barn") as Node3D).global_position)
 	if far < 45.0:
-		bed_down()
+		bed_down(false)
 	elif far > 60.0:
 		wake()
 
@@ -340,6 +367,7 @@ func wake() -> void:
 	for a in _sleepers:
 		a.queue_free()
 	_sleepers = []
+	_bedded = false
 
 
 ## Whichever of them can be looked at from there: past nopony else's face, and round no post.

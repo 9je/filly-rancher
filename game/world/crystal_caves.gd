@@ -11,6 +11,7 @@ extends Node3D
 ##
 ## What light does in here is world/cave_light.gd; who is in here, world/caves_story.gd.
 
+const SolidBook := preload("res://systems/solid_book.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -372,6 +373,7 @@ func _sum_sheet(over: bool) -> Array:
 
 func _build_sheet(which: int) -> void:
 	if _sums_task >= 0:
+		ReaderScript.done(_sums_task)
 		WorkerThreadPool.wait_for_task_completion(_sums_task)
 		_sums_task = -1
 	elif _sums.is_empty():
@@ -416,9 +418,7 @@ func _solid(n: Node3D, layer: int) -> void:
 		body.collision_layer = layer
 		body.collision_mask = 0
 		var cs := CollisionShape3D.new()
-		var sh := mi.mesh.create_trimesh_shape()
-		sh.backface_collision = true
-		cs.shape = sh
+		cs.shape = SolidBook.trimesh(mi.mesh)
 		body.add_child(cs)
 		mi.add_child(body)
 
@@ -431,7 +431,7 @@ static func _earth(t: Node3D) -> void:
 	body.collision_layer = LayersScript.TERRAIN
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
-	cs.shape = out.mesh.create_trimesh_shape()
+	cs.shape = SolidBook.trimesh(out.mesh, false)
 	body.add_child(cs)
 	out.add_child(body)
 
@@ -591,6 +591,7 @@ func _begin() -> void:
 		_front.append(f)
 	_ask()
 	_sums_task = WorkerThreadPool.add_task(_sum_ground)
+	ReaderScript.task(_sums_task)
 	# Her body put together ahead (it took 90 ms on the spot).
 	PonyVisuals.order(load("res://data/ponies/marblepie.tres"))
 	_steps = [_build_sheet.bind(0), _build_solid.bind(0), _build_sheet.bind(1), _build_solid.bind(1), _stand_tunnel.bind(MOUTH + AWAY, root), _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _stand_lots, _bigs, _old_workings, _old_roots, _old_ferns, _split, _looking_room, _heart, _curtains]
@@ -604,8 +605,9 @@ func _begin() -> void:
 func _step() -> void:
 	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(from)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(from, next)
 	step_ms.append(Time.get_ticks_msec() - t0)
 	if step_ms[step_ms.size() - 1] > 30:
 		print("CRYSTAL_CAVES a slow piece: %d, %d ms" % [step_ms.size() - 1, step_ms[step_ms.size() - 1]])

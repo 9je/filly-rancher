@@ -155,6 +155,28 @@ static func _one(kind: String, i: int, lives: bool) -> Node3D:
 	return Critters._model(Critters.BUNNY, "Bunny", &"bunny" if lives else &"none", {"fur": FURS[i]})
 
 
+static func _shown(n: Node3D) -> Array:
+	return n.find_children("*", "MeshInstance3D", true, false).filter(func(mi: MeshInstance3D) -> bool: return mi.visible and mi.mesh != null)
+
+
+## Kind, and how many corners its parts have -> its shape: the arrays of one mesh, a surface for each material. Put together
+## ahead (scenes/test/bake_solids.gd): to read the parts back off the card was 25 to 34 ms for each of twelve colors.
+const SHAPES := "res://data/crowd_shapes.res"
+static var _shapes: Dictionary = (load(SHAPES) as Resource).get_meta(&"shapes") if ResourceLoader.exists(SHAPES) else {}
+
+
+## `n` in the tree, at its zero.
+static func shape_of(n: Node3D) -> Array:
+	var tools := {}
+	for mi: MeshInstance3D in _shown(n):
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s)
+			if not tools.has(m):
+				tools[m] = SurfaceTool.new()
+			(tools[m] as SurfaceTool).append_from(mi.mesh, s, mi.global_transform)
+	return tools.values().map(func(t: SurfaceTool) -> Array: return t.commit_to_arrays())
+
+
 ## All of one kind and color: its parts put together as one mesh, and that many times over.
 func _draw(kind: String, i: int) -> void:
 	var xfs: Array = _batch.get("%s%d" % [kind, i], [])
@@ -163,19 +185,19 @@ func _draw(kind: String, i: int) -> void:
 	var n := _one(kind, i, false)
 	add_child(n)
 	n.global_transform = Transform3D.IDENTITY
-	var tools := {}
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.mesh == null:
-			continue
+	var mats: Array[Material] = []
+	var key := kind
+	for mi: MeshInstance3D in _shown(n):
 		for s in mi.mesh.get_surface_count():
-			var m := mi.get_active_material(s)
-			if not tools.has(m):
-				tools[m] = SurfaceTool.new()
-			(tools[m] as SurfaceTool).append_from(mi.mesh, s, mi.global_transform)
+			key += " %d" % (mi.mesh as ArrayMesh).surface_get_array_len(s)
+			if not mats.has(mi.get_active_material(s)):
+				mats.append(mi.get_active_material(s))
+	if not _shapes.has(key):
+		_shapes[key] = shape_of(n)
 	var mesh := ArrayMesh.new()
-	for m: Material in tools:
-		(tools[m] as SurfaceTool).commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
+	for k in mats.size():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _shapes[key][k])
+		mesh.surface_set_material(k, mats[k])
 	n.queue_free()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

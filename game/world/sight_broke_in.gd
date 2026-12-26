@@ -109,7 +109,7 @@ func _hole() -> bool:
 func tick(phase: int, _day: int) -> void:
 	if fs.done():
 		return
-	if fs.step == fs.WAIT and phase == NIGHT and fs.idle():
+	if fs.step == fs.WAIT and phase == NIGHT and fs.idle() and StageActor.may_stand(&"derpyhooves"):
 		if str(fs._var(fs.WAY, "")) == "":
 			_first_night()
 		else:

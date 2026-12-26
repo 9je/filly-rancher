@@ -9,6 +9,7 @@ extends Node3D
 ## Its own measure: z back toward the way in, x the thunder side, y 8 the city's floors.
 ## What it is to stand on cloud: world/cloud_feel.gd. Who is here and why: world/cloud_shift.gd.
 
+const SolidBook := preload("res://systems/solid_book.gd")
 const ReaderScript := preload("res://systems/reader.gd")
 const GameProps := preload("res://world/game_props.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
@@ -146,10 +147,8 @@ func put(id: StringName, p: Vector3, yaw := 0.0, s := 1.0, shade := true) -> Nod
 func ground_of(id: StringName, p: Vector3, yaw := 0.0) -> Node3D:
 	var n := put(id, p, yaw)
 	var hit := n.find_child("Hit", true, false) as MeshInstance3D
-	var sh := hit.mesh.create_trimesh_shape()
-	sh.backface_collision = true
 	var cs := CollisionShape3D.new()
-	cs.shape = sh
+	cs.shape = SolidBook.trimesh(hit.mesh)
 	var body := StaticBody3D.new()
 	body.collision_layer = LayersScript.TERRAIN
 	body.collision_mask = 0
@@ -256,8 +255,9 @@ func _in(next: Callable) -> bool:
 func _step() -> void:
 	var from := Time.get_ticks_usec()
 	var t0 := Time.get_ticks_msec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(from)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(from, next)
 	_step_ms.append(Time.get_ticks_msec() - t0)
 	if _steps.is_empty():
 		_built = true

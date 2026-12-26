@@ -36,6 +36,9 @@ extends Node3D
 ## colours come from the random generator's own look draw, seeded, so the house is the same
 ## house on every visit.
 
+const ReaderScript := preload("res://systems/reader.gd")
+const PiecePace := preload("res://world/piece_pace.gd")
+const PonyVisualsScript := preload("res://actors/pony/pony_visuals.gd")
 const ParaspritesScript := preload("res://world/parasprites.gd")
 const KIT := "res://assets/models/"
 const ToonStylerScript := preload("res://systems/toon_styler.gd")
@@ -133,20 +136,65 @@ func is_built() -> bool:
 ## Build the hall. `pony_dir` is where the stock pony records live (the spawner's own
 ## pony_dir), for the staff. Safe to call twice: the second call does nothing.
 func build(pony_dir: String = "res://data/ponies") -> void:
-	if _built:
+	begin(pony_dir)
+	while not _built:
+		_step()
+
+
+## THE SAME, A PIECE AT A TIME (lag 1A, 2026-12-25): seventy models and eleven dressed ponies in one frame were most of
+## a second of black at the door. begin() has the models read and the ponies put together on workers; step() as often
+## as there is time (true once it is all there).
+var _steps: Array[Callable] = []
+var _asked: Array[String] = []
+
+
+func begin(pony_dir: String = "res://data/ponies") -> void:
+	if _built or not _steps.is_empty():
 		return
-	_built = true
 	_pieces = Node3D.new()
 	_pieces.name = "Pieces"
 	add_child(_pieces)
-	_shell()
-	_furniture()
-	_stand_tote()
-	_collect_pulses()
-	_lights()
-	_triggers()
-	_stand_staff(pony_dir)
 	set_process(false)
+	_staff = Node3D.new()
+	_staff.name = "Staff"
+	add_child(_staff)
+	for f in ResourceLoader.list_directory(KIT):
+		if f.begins_with("pc_") and f.ends_with(".glb") and ReaderScript.ask(KIT + f) == OK:
+			_asked.append(KIT + f)
+	_steps = [_shell]
+	for i in range(0, SLOT_ROW.size(), 2):
+		_steps.append(_slots.bind(i))
+	_steps.append_array([_the_wheel, _tables, _counters, _rainboom_cabinet, _cloud_drop_cabinet, _gem_dig_cabinet, _cabinets_solid,
+		_doors, _columns, _neon, _chandeliers, _build_jackpot_sign, _stand_tote, _collect_pulses, _lights, _triggers])
+	var cast := _cast(pony_dir)
+	for i in cast.size():
+		_steps.append(_stand_one.bind(cast[i], i))
+	_steps.append(func() -> void: _built = true)
+
+
+## One more piece, if what it needs has come.
+func step() -> bool:
+	while not _asked.is_empty():
+		if ReaderScript.status(_asked[0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_cache[_asked[0]] = ReaderScript.take(_asked[0])
+		_asked.remove_at(0)
+		return false
+	if not _built:
+		var next: Callable = _steps[0]
+		if next.get_method() == &"_stand_one":
+			var who: Dictionary = next.get_bound_arguments()[0]
+			if not PonyVisualsScript.at_hand(who.data, AttendantScript.model_of(who.look)):
+				return false
+		_step()
+	return _built
+
+
+func _step() -> void:
+	var next: Callable = _steps.pop_front()
+	var t0 := Time.get_ticks_usec()
+	next.call()
+	PiecePace.took(t0, next)
 
 
 ## Whether the wheel idles round. On while she is inside, off while she is not, so a hall
@@ -529,21 +577,23 @@ func _shell() -> void:
 			Vector3(0, HEIGHT * 0.5, side * (HALF_DEPTH + 0.2))).name = "WallZ"
 
 
-func _furniture() -> void:
-	# The slots. Every machine is a station spot unless a regular is already at it.
-	var slot_spots: Array[Vector3] = []
-	var rush_spots: Array[Vector3] = []
-	for i in SLOT_ROW.size():
+## The slots, two at a time. Every machine is a station spot unless a regular is already at it.
+func _slots(from: int) -> void:
+	if from == 0:
+		_spots[&"slots"] = [] as Array[Vector3]
+		_spots[&"slots_rush"] = [] as Array[Vector3]
+	for i in range(from, mini(from + 2, SLOT_ROW.size())):
 		var row: Array = SLOT_ROW[i]
 		var at := Vector3(float(row[0]), 0.0, float(row[1]))
 		var yaw := float(row[2])
 		_piece("pc_slot_b" if i >= RUSH_FROM else "pc_slot", at, yaw)
 		_box_body(LayersScript.PROPS, Vector3(0.92, 2.1, 0.86), at + Vector3(0, 1.05, 0), yaw)
 		if not (i in SLOT_TAKEN):
-			(rush_spots if i >= RUSH_FROM else slot_spots).append(at + _facing(yaw) * 1.45)
-	_spots[&"slots"] = slot_spots
-	_spots[&"slots_rush"] = rush_spots
-	# The wheel on its stage, the clapper at the top, a spot in front of the stage.
+			(_spots[&"slots_rush" if i >= RUSH_FROM else &"slots"] as Array).append(at + _facing(yaw) * 1.45)
+
+
+## The wheel on its stage, the clapper at the top, a spot in front of the stage.
+func _the_wheel() -> void:
 	_piece("pc_stage", STAGE_AT)
 	_round_body(3.2, 0.3, STAGE_AT)
 	var stand := _piece("pc_wheel_stand", WHEEL_AT)
@@ -555,38 +605,49 @@ func _furniture() -> void:
 		stand.name = "WheelStand"
 	_spots[&"wheel"] = [STAGE_AT + Vector3(0, 0, 4.4), STAGE_AT + Vector3(-2.6, 0, 3.8),
 		STAGE_AT + Vector3(2.6, 0, 3.8)] as Array[Vector3]
-	# Two blackjack tables, the players' curve toward the room's middle.
+
+
+## Two blackjack tables, the players' curve toward the room's middle.
+func _tables() -> void:
 	var table_spots: Array[Vector3] = []
 	for t: Vector3 in TABLES:
 		_piece("pc_blackjack", t, -90.0)
 		_round_body(1.75, 1.0, t + Vector3(0.2, 0, 0))
 		table_spots.append(t + Vector3(-2.55, 0, 0))
 	_spots[&"blackjack"] = table_spots
-	# The cage by the door and the racing window at the far end, both on the east wall.
+
+
+## The cage by the door and the racing window at the far end, both on the east wall.
+func _counters() -> void:
 	_piece("pc_cage", CAGE_AT, -90.0)
 	_box_body(LayersScript.PROPS, Vector3(5.6, 4.5, 2.9), CAGE_AT + Vector3(-1.35, 2.25, 0), -90.0)
 	_spots[&"cage"] = [CAGE_AT + Vector3(-3.6, 0, 0)] as Array[Vector3]
 	_piece("pc_race_booth", BOOTH_AT, -90.0)
 	_box_body(LayersScript.PROPS, Vector3(5.2, 4.9, 2.9), BOOTH_AT + Vector3(-1.35, 2.45, 0), -90.0)
 	_spots[&"racing"] = [BOOTH_AT + Vector3(-3.6, 0, 0)] as Array[Vector3]
-	_rainboom_cabinet()
+
+
+func _cabinets_solid() -> void:
 	_box_body(LayersScript.PROPS, Vector3(1.7, 2.8, 1.1), RAINBOOM_AT + Vector3(0, 1.4, -0.1),
 		RAINBOOM_YAW)
 	_spots[&"rainboom"] = [RAINBOOM_AT + _facing(RAINBOOM_YAW) * 1.5] as Array[Vector3]
-	_cloud_drop_cabinet()
 	_box_body(LayersScript.PROPS, Vector3(1.7, 3.4, 1.0), CLOUD_DROP_AT + Vector3(0, 1.7, 0),
 		CLOUD_DROP_YAW)
 	_spots[&"cloud_drop"] = [CLOUD_DROP_AT + _facing(CLOUD_DROP_YAW) * 1.6] as Array[Vector3]
-	_gem_dig_cabinet()
 	_box_body(LayersScript.PROPS, Vector3(1.7, 2.6, 1.0), GEM_DIG_AT + Vector3(0, 1.3, 0), GEM_DIG_YAW)
 	_spots[&"gem_dig"] = [GEM_DIG_AT + _facing(GEM_DIG_YAW) * 1.6] as Array[Vector3]
-	# The doors back out, and the rope lane up to them.
+
+
+## The doors back out, and the rope lane up to them.
+func _doors() -> void:
 	_piece("pc_exit_door", EXIT_AT, 180.0)
 	_exit_spot = EXIT_AT + Vector3(0, 0, -1.4)
 	for x in [-2.0, 2.0]:
 		_piece("pc_rope", Vector3(x, 0, 11.6), 90.0)
 		_box_body(LayersScript.PROPS, Vector3(0.12, 1.0, 2.7), Vector3(x, 0.5, 11.6))
-	# Columns, palms, neon.
+
+
+func _columns() -> void:
 	for c: Vector3 in COLUMNS:
 		_piece("pc_column", c)
 		_round_body(0.62, HEIGHT, c)
@@ -594,14 +655,19 @@ func _furniture() -> void:
 			Vector3(10.6, 0, -14.6)]:
 		_piece("pc_palm", p)
 		_round_body(0.45, 1.6, p)
+
+
+func _neon() -> void:
 	for x in [-6.5, 6.5]:
 		_piece("pc_neon_star", Vector3(x, 4.4, -HALF_DEPTH + 0.1))
 	_piece("pc_neon_shoe", Vector3(-HALF_WIDTH + 0.12, 3.5, -2.0), 90.0)
 	_piece("pc_neon_shoe", Vector3(HALF_WIDTH - 0.12, 3.5, 2.0), -90.0)
 	_piece("pc_neon_star", Vector3(HALF_WIDTH - 0.12, 3.5, -2.0), -90.0)
+
+
+func _chandeliers() -> void:
 	for c: Vector3 in CHANDELIERS:
 		_piece("pc_chandelier", c)
-	_build_jackpot_sign()
 
 
 ## RAINBOOM'S CABINET, from boxes and ribbons: the console and its backboard toon styled like
@@ -969,10 +1035,8 @@ func _step_block(top_centre: Vector3) -> MeshInstance3D:
 
 
 ## THE HOUSE STAFF AND ITS REGULARS. [where, facing (a point to look at), stock record index].
-func _stand_staff(pony_dir: String) -> void:
-	_staff = Node3D.new()
-	_staff.name = "Staff"
-	add_child(_staff)
+## Each: role, at, to, data, look, slot (the machine she plays, or -1).
+func _cast(pony_dir: String) -> Array:
 	var registry := PonyRegistryScript.new()
 	registry.load_all(pony_dir)
 	var palette: StockPalette = StockPaletteScript.load_stock()
@@ -985,41 +1049,43 @@ func _stand_staff(pony_dir: String) -> void:
 	]
 	for t: Vector3 in TABLES:
 		cast.append(["Dealer", t + Vector3(1.3, 0, 0), t + Vector3(-4, 0, 0)])
-	var slot_order: Array[int] = []
 	for i: int in SLOT_TAKEN:
 		var row: Array = SLOT_ROW[i]
 		var at := Vector3(float(row[0]), 0.0, float(row[1]))
-		cast.append(["Regular", at + _facing(float(row[2])) * 1.35, at])
-		slot_order.append(i)
+		cast.append(["Regular", at + _facing(float(row[2])) * 1.35, at, i])
 	cast.append(["Regular", TABLES[1] + Vector3(-1.6, 0, -2.0), TABLES[1]])
 	cast.append(["Regular", Vector3(-1.8, 0, 3.4), Vector3(4.0, 0, 2.6)])
+	var out: Array = []
 	for i in cast.size():
 		var who: Array = cast[i]
 		var data: PonyData = registry.by_id(StockPaletteScript.IDS[i % StockPaletteScript.IDS.size()])
-		if data == null:
-			continue
-		var node: Attendant = AttendantScript.new()
-		node.name = "%s%d" % [who[0], i]
-		_staff.add_child(node)
-		node.position = who[1]
-		if String(who[0]) in ["Cashier", "RaceClerk"]:
-			# Behind a 1.08 m counter a pony is only a head between the bars (item 6): she
-			# serves from a step, like a bartender, and the step is a block in the counter's plum.
-			node.position.y = COUNTER_STEP
-			add_child(_step_block(node.position))
-		var look: Dictionary = palette.draw_look(rng) if palette != null else {}
-		var to: Vector3 = (who[2] as Vector3) - (who[1] as Vector3)
-		to.y = 0.0
-		node.dress(data, look, global_transform.basis * to.normalized())
-		# NOT A STATUE (PS5 item 44): every one runs a routine on her own seeded timing; the
-		# regulars at the slots also move between machines (tick_patrons()).
-		var role := String(who[0])
-		var clips: Array[StringName] = [&"look", &"nod", &"talk"]
-		if role == "Regular":
-			clips = [&"look", &"nod", &"laugh", &"talk", &"shake", &"hop"]
-		node.start_routine(clips, 7100 + i * 13)
-		if role == "Regular" and slot_order.size() > 0:
-			_regular_slot[node] = slot_order.pop_front()
+		if data != null:
+			out.append({"name": "%s%d" % [who[0], i], "role": who[0], "at": who[1], "to": who[2], "data": data, "seed": 7100 + i * 13,
+				"look": palette.draw_look(rng) if palette != null else {}, "slot": who[3] if who.size() > 3 else -1})
+	return out
+
+
+func _stand_one(who: Dictionary, _i: int) -> void:
+	var node: Attendant = AttendantScript.new()
+	node.name = who.name
+	_staff.add_child(node)
+	node.position = who.at
+	if who.role in ["Cashier", "RaceClerk"]:
+		# Behind a 1.08 m counter a pony is only a head between the bars (item 6): she
+		# serves from a step, like a bartender, and the step is a block in the counter's plum.
+		node.position.y = COUNTER_STEP
+		add_child(_step_block(node.position))
+	var to: Vector3 = (who.to as Vector3) - (who.at as Vector3)
+	to.y = 0.0
+	node.dress(who.data, who.look, global_transform.basis * to.normalized())
+	# NOT A STATUE (PS5 item 44): every one runs a routine on her own seeded timing; the
+	# regulars at the slots also move between machines (tick_patrons()).
+	var clips: Array[StringName] = [&"look", &"nod", &"talk"]
+	if who.role == "Regular":
+		clips = [&"look", &"nod", &"laugh", &"talk", &"shake", &"hop"]
+	node.start_routine(clips, who.seed)
+	if int(who.slot) >= 0:
+		_regular_slot[node] = int(who.slot)
 
 
 # --- the regulars react (plan 2026-12-08 C6) ------------------------------------------------------

@@ -6,6 +6,8 @@ extends RefCounted
 ##   BOOK  <where> frames, middle / 95 % / 99 % / worst of the work, gpu, and how many frames' work was over 17, 25 and 50 ms
 ## script= from the frame's start to the drawing (every _process, tween and timer), draw= the drawing on the main thread,
 ## rest= what is neither: the wait for the screen or the graphics card, and the engine's own work.
+## A frame that built pipelines and stood still for them (draw over 30) also says, with --looks, what came into the picture
+## since the last one that no earlier thing looked like: shader, vertex format (f), many at once (mm), casts a shadow (sh).
 ## Which function it was: GPU_WRAP="python3 <abs tools/frame_profile.py>" (tools/frame_profile.py).
 static var part := ""
 static var on := false
@@ -54,6 +56,12 @@ func _start(t: SceneTree, ms: float) -> void:
 	RenderingServer.frame_post_draw.connect(_on_post)
 	tree.root.tree_exiting.connect(_finish)
 	_vram = _video()
+	_which()
+	if OS.get_cmdline_user_args().has("--looks"):
+		_new_looks()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--looks-noted="):
+			_note_looks(a.get_slice("=", 1))
 	print("BOOK opens, video memory %d MB" % _vram)
 
 
@@ -84,6 +92,153 @@ func _on_post() -> void:
 static func _cpu_ms() -> float:
 	var f := FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ)
 	return f.get_line().get_slice(" ", 0).to_float() / 1e6 if f != null else 0.0
+
+
+## Which kinds of plain material there are in the picture, added to the file (systems/std_looks.gd).
+func _note_looks(path: String) -> void:
+	const Std := preload("res://systems/std_looks.gd")
+	var fresh: Array[int] = []
+	tree.node_added.connect(func(n: Node) -> void:
+		if n is GeometryInstance3D:
+			fresh.append(n.get_instance_id()))
+	for n in tree.root.find_children("*", "GeometryInstance3D", true, false):
+		fresh.append(n.get_instance_id())
+	var had: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var all: Array = had if had is Array else []
+	var keys := {}
+	for l: Dictionary in all:
+		if l.has("puff") or l.has("shader") or l.has("flat"):
+			keys[JSON.stringify(l, "", true).replace(".0", "")] = true
+			continue
+		var m := StandardMaterial3D.new()
+		for k: String in l:
+			m.set(k, l[k] if l[k] is bool else int(l[k]))
+		keys[str(Std.of(m))] = true
+	while true:
+		var now := fresh.duplicate()
+		fresh.clear()
+		for i in 20:
+			await tree.process_frame
+		var many := keys.size()
+		for id: int in now:
+			var g := instance_from_id(id) as GeometryInstance3D
+			if g == null or not g.is_inside_tree():
+				continue
+			if not g.is_visible_in_tree():
+				fresh.append(id)
+				continue
+			var mats: Array = [g.material_override, g.material_overlay]
+			if g is MeshInstance3D and g.mesh != null:
+				for i in g.mesh.get_surface_count():
+					mats.append(g.get_active_material(i))
+			elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null:
+				for i in g.multimesh.mesh.get_surface_count():
+					mats.append(g.multimesh.mesh.surface_get_material(i))
+			elif g is CPUParticles3D and g.mesh != null:
+				for i in g.mesh.get_surface_count():
+					mats.append(g.mesh.surface_get_material(i))
+			elif g is GPUParticles3D:
+				for d in g.draw_passes:
+					if g.get_draw_pass_mesh(d) != null:
+						for i in g.get_draw_pass_mesh(d).get_surface_count():
+							mats.append(g.get_draw_pass_mesh(d).surface_get_material(i))
+			if g is GPUParticles3D and (g as GPUParticles3D).process_material is ParticleProcessMaterial:
+				var puff := Std.of_puff((g as GPUParticles3D).process_material)
+				var key := JSON.stringify(puff, "", true)
+				if not keys.has(key):
+					keys[key] = true
+					all.append(puff)
+					print("LOOK_NOTED %s <- %s" % [puff, str(tree.root.get_path_to(g)).right(60)])
+			if g is Label3D or g is Sprite3D:
+				var flat := Std.of_flat(g)
+				var fk := JSON.stringify(flat, "", true)
+				if not keys.has(fk):
+					keys[fk] = true
+					all.append(flat)
+					print("LOOK_NOTED %s <- %s" % [flat, str(tree.root.get_path_to(g)).right(60)])
+			var mesh: Mesh = null
+			if g is MeshInstance3D and (g as MeshInstance3D).skin == null:
+				mesh = (g as MeshInstance3D).mesh
+			elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+				mesh = (g as MultiMeshInstance3D).multimesh.mesh
+			for i in (mesh.get_surface_count() if mesh != null else 0):
+				var worn: Material = g.material_override
+				if worn == null:
+					worn = (g as MeshInstance3D).get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+				while worn != null:
+					var pair: Dictionary = Std.of_pair(worn, mesh, i) if worn is ShaderMaterial else {}
+					var pk := JSON.stringify(pair, "", true)
+					if not pair.is_empty() and not keys.has(pk):
+						keys[pk] = true
+						all.append(pair)
+						print("LOOK_NOTED %s <- %s" % [pair, str(tree.root.get_path_to(g)).right(60)])
+					worn = worn.next_pass
+			for m: Material in mats:
+				if m is BaseMaterial3D and not keys.has(str(Std.of(m))):
+					keys[str(Std.of(m))] = true
+					all.append(Std.of(m))
+					print("LOOK_NOTED %s <- %s" % [Std.of(m), str(tree.root.get_path_to(g)).right(60)])
+		if keys.size() != many:
+			var f := FileAccess.open(path, FileAccess.WRITE)
+			f.store_string("[\n" + ",\n".join(all.map(func(l: Dictionary) -> String: return "\t" + JSON.stringify(l, "", true))) + "\n]\n")
+
+
+const KINDS := {"mesh": Performance.PIPELINE_COMPILATIONS_MESH, "surface": Performance.PIPELINE_COMPILATIONS_SURFACE, "draw": Performance.PIPELINE_COMPILATIONS_DRAW,
+	"canvas": Performance.PIPELINE_COMPILATIONS_CANVAS, "special": Performance.PIPELINE_COMPILATIONS_SPECIALIZATION}
+var _kinds := {}
+var _looks := {}
+
+
+func _which() -> String:
+	var out := ""
+	for k: String in KINDS:
+		var n := int(Performance.get_monitor(KINDS[k]))
+		if n != int(_kinds.get(k, 0)):
+			out += " %s+%d" % [k, n - int(_kinds.get(k, 0))]
+		_kinds[k] = n
+	return out
+
+
+func _new_looks() -> Array[String]:
+	var out: Array[String] = []
+	for g: GeometryInstance3D in tree.root.find_children("*", "GeometryInstance3D", true, false):
+		if not g.is_visible_in_tree():
+			continue
+		if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
+			var kind: String = str(preload("res://systems/std_looks.gd").of_flat(g))
+			if not _looks.has(kind):
+				_looks[kind] = true
+				out.append("%s <- %s" % [kind, str(tree.root.get_path_to(g)).right(50)])
+			continue
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		for i in (mesh.get_surface_count() if mesh != null else 0):
+			var m: Material = g.material_override
+			if m == null and g is MeshInstance3D:
+				m = (g as MeshInstance3D).get_active_material(i)
+			elif m == null:
+				m = mesh.surface_get_material(i)
+			var pass_n := 0
+			while m != null:
+				var sh := "?"
+				if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+					sh = (m as ShaderMaterial).shader.resource_path.get_file() + str((m as ShaderMaterial).shader.get_instance_id() % 1000)
+				elif m is BaseMaterial3D:
+					var b := m as BaseMaterial3D
+					sh = "std x%s %s" % [b.albedo_texture != null, JSON.stringify(preload("res://systems/std_looks.gd").of(b))]
+				var look := "%s f%d%s%s%s" % [sh, (int((mesh as ArrayMesh).surface_get_format(i)) & 0xfffffff if mesh is ArrayMesh else -1), " mm" if g is MultiMeshInstance3D else "",
+					" sh" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", " skin" if g is MeshInstance3D and (g as MeshInstance3D).skin != null else ""]
+				# (Turned inside out, or fading: pipelines of their own that Godot does not make ahead.)
+				look += (" mirrored" if g.global_basis.determinant() < 0.0 else "") + (" faded" if g.transparency > 0.0 else "") + (" fades" if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED else "")
+				if not _looks.has(look):
+					_looks[look] = true
+					out.append("%s <- %s" % [look, str(tree.root.get_path_to(g)).right(50)])
+				m = m.next_pass
+				pass_n += 1
+	return out
 
 
 static func _built() -> int:
@@ -136,6 +291,15 @@ func _on_frame() -> void:
 				most.append("%s*%d" % [n, who[n]])
 			print("HITCH %5.1f work=%.1f phys=%.1f script=%.1f draw=%.1f rest=%.1f gpu=%.1f ticks=%d pipes=%d nodes=%+d res=%+d f=%d t=%.1f [%s] new: %s did: %s" % [ms, work, phys, script, draw,
 				ms - phys - script - draw, gpu, _ticks, pipes - _pipes, nodes - _nodes, res - _res, Engine.get_process_frames() - 1, now / 1e6, w, " ".join(most), did])
+			var kinds := _which() if pipes != _pipes else ""
+			if kinds != "":
+				print("PIPES f=%d%s" % [Engine.get_process_frames() - 1, kinds])
+				if draw > 30.0 and OS.get_cmdline_user_args().has("--looks"):
+					for l in _new_looks():
+						print("   LOOK ", l)
+			if draw > 100.0 and OS.has_environment("FILLY_HITCH_SHOTS"):
+				# (What it was that was seen for the first time.)
+				tree.root.get_texture().get_image().save_jpg("%s/hitch_%d.jpg" % [OS.get_environment("FILLY_HITCH_SHOTS"), Engine.get_process_frames() - 1])
 	# (The game's settings put it on. The headless screen the probes draw on then holds every slow frame another 9 ms.)
 	if Engine.get_process_frames() % 60 == 0 and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -170,4 +334,7 @@ func _finish() -> void:
 			a.sort()
 			line += "  %s %.1f/%.1f/%.1f/%.1f" % [k[0], a[a.size() / 2], a[int(a.size() * 0.95)], a[int(a.size() * 0.99)], a[-1]]
 		print(line, "  work over 17/25/50: %d %d %d  pipes %d" % [n[0], n[1], n[2], r[4]])
+	var done := OS.get_environment("FILLY_BOOK_DONE")
+	if done != "":
+		FileAccess.open(done, FileAccess.WRITE).store_string("ok")
 	print("BOOK closes: %d frames, work over 17: %d, over 25: %d, over 50: %d. Video memory %d MB, was %d" % [all[0], all[1], all[2], all[3], _video(), _vram])

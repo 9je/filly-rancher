@@ -280,6 +280,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			shot_log.append("CIN_SHOT %d %d" % [i, Engine.get_process_frames()])
 		if _watch != null:
 			_watch.call(&"shot_starts", i, shots[i], shots.size())
+		var then: Dictionary = shots[i + 1] if i + 1 < shots.size() else {}
+		_then = then.get("from") if then.get("from") is Vector3 and not then.has("setup") and bool(then.get("sets", true)) else Vector3.INF
 		await _shot(shots[i])
 	if _watch != null:
 		_watch.call(&"scene_ends", _skip)
@@ -336,6 +338,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	return _skip
 
 
+## Where the shot after this one is taken from, if that is known yet.
+var _then := Vector3.INF
 signal _struck
 signal _at_end
 var _seen_off := false
@@ -508,6 +512,10 @@ func _shot(shot: Dictionary) -> void:
 			_clear_you(_camera.global_position, at)
 		_last_look = at if guard else Vector3.INF
 		clear_in -= dt
+		if _then.is_finite() and e > 0.3 and dt < 0.03:
+			_clear.call(&"ahead", _then)
+			_then = Vector3.INF
+		_clear.call(&"idle")
 		if clearing and clear_in <= 0.0:
 			clear_in = 0.2
 			_clear.call(&"step", _camera.global_position, at)

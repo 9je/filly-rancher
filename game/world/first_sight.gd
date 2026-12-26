@@ -190,7 +190,7 @@ func tick(phase: int, day: int) -> void:
 			begin_way(Ways.FOLLOWED)
 			_shine(true)
 			step = AJAR
-		else:
+		elif StageActor.may_stand(pick()):
 			_doorstep()
 	elif step == AJAR and not night:
 		# Tonight's door is shut by morning. There is one every night.
@@ -380,6 +380,8 @@ func enter_works(where := Vector3(2.5, 2.85, 2.2)) -> void:
 	works.call("enter", where, PI)
 	step = HALL
 	if mode != null:
+		# (Whom you will meet in here, put together while you walk there.)
+		StageActor.at_hand(who)
 		mode.entered()
 	else:
 		_set_her()

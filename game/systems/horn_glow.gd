@@ -483,6 +483,30 @@ static func _build(foot: Vector3, way: Vector3, long: float, thick: float) -> Ar
 	return mesh
 
 
+## While the game loads (shader_warmup.gd tour): the shapes read, hers measured, and both looks drawn on the kind of mesh
+## they are worn on. The first spell anypony cast read a file and built its glow in that frame.
+static func warm(on: Node3D, who: Node) -> void:
+	var horn := horn_of(who) if who != null else null
+	if horn != null:
+		shape_of(horn)
+	elif _shapes.is_empty() and ResourceLoader.exists(HORNS):
+		_shapes = (load(HORNS).get_meta(&"horns") as Dictionary).duplicate()
+	var mats := materials()
+	var meshes: Array = [_shapes.values()[0].mesh if not _shapes.is_empty() else null, null]
+	for f in ResourceLoader.list_directory(HULLS.get_base_dir()):
+		if f.ends_with(".res") and f != HORNS.get_file():
+			meshes[1] = load(HULLS.get_base_dir().path_join(f))
+			break
+	for i in 2:
+		if meshes[i] is Mesh:
+			var mi := MeshInstance3D.new()
+			mi.mesh = meshes[i]
+			mi.material_override = mats[i]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			on.add_child(mi)
+			mi.position = Vector3(0.4 * i, 1.0, -3.0)
+
+
 ## For the warm-up (systems/shader_warmup.gd): both looks, once.
 static func materials() -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []

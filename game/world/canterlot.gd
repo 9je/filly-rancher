@@ -195,8 +195,9 @@ func begin() -> void:
 
 func _step() -> void:
 	var t0 := Time.get_ticks_usec()
-	(_steps.pop_front() as Callable).call()
-	PiecePace.took(t0)
+	var next: Callable = _steps.pop_front()
+	next.call()
+	PiecePace.took(t0, next)
 	_step_ms.append(roundi((Time.get_ticks_usec() - t0) / 1000.0))
 	if _steps.is_empty():
 		_built = true

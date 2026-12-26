@@ -301,7 +301,7 @@ var _toll := 0.0
 
 
 func pieces() -> Array[Callable]:
-	return [_lay_buoy, _lay_gulls, _lay_sound]
+	return [_lay_buoy, _lay_gulls.bind(0), _lay_gulls.bind(3), _lay_gulls.bind(6), _lay_sound]
 
 
 func _lay_buoy() -> void:
@@ -354,8 +354,8 @@ var drawn_to: Array[Vector2] = []
 const GULLS := 9
 
 
-func _lay_gulls() -> void:
-	for i in GULLS:
+func _lay_gulls(from: int) -> void:
+	for i in range(from, mini(from + 3, GULLS)):
 		var n: Node3D = GullScript.new()
 		(beach.get("root") as Node3D).add_child(n)
 		n.call("setup", func(x: float, z: float) -> float:
