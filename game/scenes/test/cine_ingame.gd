@@ -305,6 +305,11 @@ func _walk_up(id: StringName) -> void:
 		print("CINE_MISSING %s" % id)
 		return
 	var hunt: Node = ranch.get("hunt")
+	# (Nopony passing by with a game of her own: hers comes first, and the scene waits for it.)
+	for p: Node in (ranch.get("spawner") as Node).call("get_spawned"):
+		if p != pony and is_instance_valid(p):
+			(hunt.get("encounters") as Node).call("_char_end", p)
+			p.queue_free()
 	var canon: Node = hunt.get("canon")
 	# Start 13 m out along her talk line, so the walk up is the way the scene faces you.
 	var at := pony.global_position
