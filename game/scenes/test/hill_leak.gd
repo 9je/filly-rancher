@@ -105,6 +105,13 @@ func _run() -> void:
 					leaks += 1
 					print("LEAK over from %s way %d at (across, in) %s up %.1f, %.1f m from the tunnel" % [(starts[si] - m).snappedf(0.1), d * 22, q.snappedf(0.1), r.y, off])
 				elif off > 3.6 and q.y > 9.0 and r.y < 5.0:
+					# (On the hill is not in it: is there anything solid, or any hill to be seen, over her head?)
+					var top := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+						p.global_position + Vector3(0, 40, 0), p.global_position + Vector3(0, 0.3, 0), p.collision_mask, [p.get_rid()]))
+					var drawn := float((ranch.get("terrain") as Object).call("height_at", p.global_position.x, p.global_position.z))
+					if top.is_empty() and drawn < p.global_position.y + 0.5:
+						break
+					print("over her: %s, ground drawn %.1f above her" % [top.get("collider"), drawn - p.global_position.y])
 					leaks += 1
 					print("LEAK hill from %s way %d at (across, in) %s up %.1f" % [(starts[si] - m).snappedf(0.1), d * 22, q.snappedf(0.1), r.y])
 					break
