@@ -389,20 +389,6 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 			mi.material_override = worn[k][0]
 			on.add_child(mi)
 			mi.position = Vector3((k % 24 - 11.5) * 0.24, (0.5 if on == stall else -1.0) + 0.24 * (k / 24 % 9), -3.6 - 0.1 * (k / 216))
-	# (And mirrored, as a pony's right eye is the left one turned over: its faces are cut away on the other side, which is
-	# one more way to draw it, half a second as Rainbow Dash came down.)
-	var over := 0
-	for w: Array in worn:
-		var m := w[0] as Material
-		var path := (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial else ""
-		if path in ["toon.gdshader", "outline.gdshader", "pony_eye.gdshader"] or m is BaseMaterial3D and StdLooks.of(m as BaseMaterial3D).is_empty():
-			var mi := MeshInstance3D.new()
-			mi.mesh = w[1]
-			mi.material_override = m
-			stall.add_child(mi)
-			mi.scale.x = -1.0
-			mi.position = Vector3((over % 24 - 11.5) * 0.24, 0.2 - 0.24 * (over / 24 % 2), -3.5)
-			over += 1
 	for shaded in 3:
 		cam.global_position = home + Vector3(0, 4.0 - shaded, 1.5)
 		cam.look_at(home + Vector3(0, 0.3, -7.0))
@@ -452,7 +438,7 @@ static func tour(ranch: Node3D, bounds: Rect2, home: Vector3, height_at: Callabl
 	cam.queue_free()
 	vp.disable_3d = was_off
 	tree.paused = was_paused
-	print("SHADER_TOUR %d ms, %d looks, %d of them mirrored too, %d pipelines built" % [Time.get_ticks_msec() - t0, worn.size(), over, _built() - before])
+	print("SHADER_TOUR %d ms, %d looks, %d pipelines built" % [Time.get_ticks_msec() - t0, worn.size(), _built() - before])
 
 
 ## Every look there is in the valley as it stands, on the kind of mesh it is on, and no two alike: what is hidden as well,
