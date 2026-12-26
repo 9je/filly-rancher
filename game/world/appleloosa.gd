@@ -1039,13 +1039,14 @@ func _marker(p: Vector3) -> Node3D:
 	return m
 
 
-## A shot riding with the train, both ends given in its own measure.
+## A shot riding with the train, both ends given in its own measure. You are in every one: it looks past you at what you look at
+## (2026-12-26: taken for in the way, and the carriage went empty).
 func _aboard(from: Vector3, to: Vector3, look: Vector3, secs: float, fov: float, call := Callable()) -> Dictionary:
 	var eye := _marker(from)
 	if from != to:
 		eye.create_tween().tween_property(eye, "position", to, secs + 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return {"from": Vector3.ZERO, "to": Vector3.ZERO, "follow": eye, "look_node": _marker(look), "look_height": 0.0,
-		"time": secs, "fov": fov, "dof_amount": 0.0, "call": call}
+		"time": secs, "fov": fov, "dof_amount": 0.0, "call": call, "with_you": true}
 
 
 func _roll(secs: float, from_v: float, to_v: float) -> void:
@@ -1163,8 +1164,8 @@ func _ride_out() -> void:
 				_roll(4.2, 0.0, 5.5)},
 		{"time": 6.4, "setup": func() -> Dictionary:
 			return _aboard(Vector3(-1.95, 2.95, 0.75), Vector3(-1.75, 2.9, 0.6), Vector3(5.0, 2.35, -7.0), 6.4, 68.0), "call": func() -> void: _roll(4.0, 5.5, 8.0)},
-		# The hill takes it.
-		{"from": Vector3(PORTAL_X + 15.0, RAIL_Y + 3.4, RAIL_Z - 8.5), "to": Vector3(PORTAL_X + 14.0, RAIL_Y + 3.0, RAIL_Z - 8.0), "look": Vector3(PORTAL_X + 2.0, RAIL_Y + 2.8, RAIL_Z), "time": 2.6, "fov": 56.0, "dof_amount": 0.0,
+		# The hill takes it. (From 8 m aside the lens was in a tree.)
+		{"from": Vector3(PORTAL_X + 16.6, RAIL_Y + 3.2, RAIL_Z - 4.7), "to": Vector3(PORTAL_X + 16.0, RAIL_Y + 3.0, RAIL_Z - 4.5), "look": Vector3(PORTAL_X + 2.0, RAIL_Y + 2.8, RAIL_Z), "time": 2.6, "fov": 56.0, "dof_amount": 0.0,
 			"call": func() -> void:
 				train.global_position.x = PORTAL_X + 14.0
 				_v = 8.5},
