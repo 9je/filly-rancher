@@ -76,7 +76,9 @@ func build(inst: PonyInstance) -> void:
 	if det != null:
 		det.collision_layer = 0
 		det.collision_mask = 0
-	p.position = Vector3(0.1, 0.82, -0.2)
+	# On straw: the rail went across the sun on her tag, in the one picture that is of it.
+	_box(Vector3(0.62, 0.2, 0.96), Vector3(0.1, 0.92, -0.16), _mat(Color(0.86, 0.72, 0.36)))
+	p.position = Vector3(0.1, 1.02, -0.2)
 	add_child(p)
 	p.adopt(inst)
 	p.set(&"scene_hold", true)
