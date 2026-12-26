@@ -951,6 +951,7 @@ func _tick_buck(pony: Node3D, st: Dictionary, _dist: float) -> void:
 ## not begun and there is a button with her name, and with it she begins, whatever else was on.
 const HAIL_REACH := 3.4
 const HAIL_AFTER := 0.6
+const HAIL_STILL := 1.4
 var _by: Node3D
 var _by_dist := INF
 var _by_tick := -1
@@ -980,7 +981,11 @@ func stands_by(pony: Node3D, dist: float, room: bool, staged: bool) -> void:
 ## Who can be asked now: you stand by her, and nothing of hers has begun.
 func hailed() -> Node3D:
 	var p := _by if is_instance_valid(_by) else null
-	if p == null or p != _by_last or _by_t < HAIL_AFTER or _by_dist > _hail_reach or Engine.get_physics_frames() - _by_tick > 10 or in_a_game():
+	if p == null or p != _by_last or _by_t < HAIL_AFTER or _by_dist > _hail_reach or Engine.get_physics_frames() - _by_tick > 10:
+		return null
+	# (On the ground of a game that is on, E is that game's, and a press off the mark must not end it for whoever happens
+	# to stand there: only if you have stopped right beside her.)
+	if in_a_game() and (_by_t < HAIL_STILL or _by_dist > 2.4 or (player is CharacterBody3D and (player as CharacterBody3D).velocity.length() > 0.4)):
 		return null
 	if not _by_staged and not handles(p) or not _by_staged and under_way(p):
 		return null
