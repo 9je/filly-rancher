@@ -6,6 +6,9 @@ extends SceneTree
 ##      over play and the ending)   [--wrong=6] (plays it wrong for the first 6 s of play)
 ##      [--from=20] (with --late: the first still that long into play)
 ##      [--last] (only her last look, one still each)   [--homes=2] (that many of her spots each)
+##      [--set=turn_kind:bush] (a member of hers, once she has begun)
+##      [--close=spike:1.0:0.9] (that one of the game's nodes, from .9 m at 1 m up, all round: <out>/close_<n>.jpg)
+##      [--strip=bush:0.2:4] (a still every .2 s of the first 4 s with g.st at that: <out>/strip_<nn>.jpg)
 ##   files <out>/<nn>_<k>.jpg     REEL <pony> won <s> misses <n> | lost ...      REEL_DONE
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const PonyScene := preload("res://actors/pony/pony.tscn")
@@ -85,6 +88,34 @@ func _snap(k: int) -> void:
 	if is_instance_valid(shown):
 		var a: Object = shown.get("_acting")
 		faces.append("%d:%.0fm:%s" % [k, player.global_position.distance_to(shown.global_position), a.get("face_name") if is_instance_valid(a) else "none(sees %s detail %s)" % [shown.get("_player") != null, shown.get("detail")]])
+
+
+func _still(file: String, w: int) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.resize(w, w * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+	img.save_jpg(String(arg.out).path_join(file + ".jpg"), 0.9)
+
+
+## One of the game's own nodes, close, from in front of it and on round.
+func _close(g: Node3D) -> void:
+	var a := String(arg.close).split(":")
+	var n: Node3D = g.get(a[0])
+	var was := root.get_camera_3d()
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	rnl.add_child(cam)
+	cam.make_current()
+	for k in 6:
+		var way := n.global_basis.z.rotated(Vector3.UP, TAU * k / 6.0).normalized()
+		var mid := n.global_position + Vector3(0, float(a[1]), 0)
+		cam.look_at_from_position(mid + way * float(a[2]) + Vector3(0, 0.15, 0), mid)
+		for i in 3:
+			await process_frame
+		await _still("close_%d" % k, 640)
+	cam.queue_free()
+	if was != null:
+		was.make_current()
 
 
 ## HER LAST LOOK ALONE (--last): laid out, won at once, and photographed at its height.
@@ -173,6 +204,12 @@ func _play(id: StringName, where: String) -> void:
 		await physics_frame
 	_clear_herd(pony)
 	g.call("begin")
+	if arg.has("set"):
+		var was: Variant = g.get(String(arg.set).get_slice(":", 0))
+		g.set(String(arg.set).get_slice(":", 0), type_convert(String(arg.set).get_slice(":", 1), typeof(was)))
+	var strip := String(arg.get("strip", "::")).split(":")
+	var strip_t := 0.0
+	var strip_n := 0
 	if arg.has("last"):
 		await _last_look(g, pony, id, at)
 		return
@@ -212,6 +249,14 @@ func _play(id: StringName, where: String) -> void:
 			Input.action_release(&"move_forward")
 			continue
 		g.call("_process_game", DT, player.global_position.distance_to(pony.global_position))
+		if arg.has("close") and g.get(&"phase") == &"play":
+			await _close(g)
+			arg.erase("close")
+		if arg.has("strip") and String(g.get(&"st")) in strip[0].split(",") and strip_t < float(strip[2]):
+			strip_t += DT
+			if strip_t >= strip_n * float(strip[1]):
+				await _still("strip_%02d" % strip_n, 640)
+				strip_n += 1
 		if bool(g.get(&"won")):
 			continue
 		if not beside:

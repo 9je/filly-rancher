@@ -7,7 +7,9 @@ extends "res://char_games/char_game.gd"
 ##    its ring fills: one gem gone (soft fail). Step out from under it and it is stuck there: E, and you stamp on it, and it
 ##    lets go of one of its own. So: round them, or bait them?
 ## 3. Half full, and one of two things (turn_kind): a paw feels about for the big one, has it, and is off with it under the
-##    grass; or there is one shining in a BUSH, and the bush looks back at you, gets up and runs.
+##    grass; or there is one shining in a BUSH, and it is somebody's: a gray arm feels about for it and
+##    claps a hand on it, two eyes open over that, and down he goes, and off under the grass, his arm up out of it with
+##    the stone held high.
 ## 4. Full. Quiet. Three pairs of eyes under the cart, and it is gone, gems and all. She is not whining. She is COMPLAINING.
 ##    Do they want to hear whining? Up comes the cart, and out of every hole a paw with an armful: take it, take all of it!
 ## By chance: which turn, where all of it stands, which are big, which holes they pick.
@@ -19,6 +21,8 @@ extends "res://char_games/char_game.gd"
 ## with long six-sided crystals, red, blue, green, violet and orange; the amber stone she finds in a dark blue bush, and it
 ## hangs on a dog's collar; two yellow eyes in a black hole; gray arms with studded cuffs; her lying before the cart in tears
 ## while they hold their ears; the cart, higher than ever, and her pulling it home. We have no dog, so none is seen: eyes, arms.
+## (Until 2026-12-26 the bush itself got up on two feet and ran: "Is the bush creature from the show in rarity game??" It is
+## not. In the show the bush is a bush, and a dog is in it.)
 ## (Before 2026-12-25: five lights on the grass and a magpie. The digging, her lights and the thief who doubles back stay.)
 
 const SmashScript := preload("res://world/smash.gd")
@@ -35,6 +39,11 @@ const ARM := 1.45
 const TRIES := 2.5
 const HIT := 1.1
 const HOLES_MOST := 8
+const BUSH := Color(0.11, 0.27, 0.43)
+const AMBER := Color(1.0, 0.62, 0.1)
+## Spike's hard hat on his head bone: brim just over his eyes, tipped back a little, his skull in the middle of it. It goes
+## where his head goes. (It sat .5 over the bone, up on the tips of his crest, and stayed level when he nodded.)
+const HAT_ON := Transform3D(Vector3(0, 0, -1), Vector3(0.953, 0.3, 0), Vector3(0.3, -0.953, 0), Vector3(0.357, -0.006, 0))
 
 static var _last_turn := -1
 
@@ -66,10 +75,11 @@ var holes: Array[Dictionary] = []
 ## {"st": off | eyes | wind | down | stuck | hurt, "t", "hole", "eyes", "paw", "cue", "to"}
 var dogs: Array[Dictionary] = []
 var dogs_out := 0
-## What runs off with it: {"n", "a", "way", "r", "turns", "t", "gem"}
+## What runs off with it: {"n", "a", "way", "r", "turns", "t", "amber", "free"}
 var runner := {}
 var bush: Node3D
 var bush_eyes: Node3D
+var bush_paw: Node3D
 var bush_gem: Node3D
 var bush_cue: Node3D
 ## Held up to be taken: {"hole", "arm", "load", "eyes", "cue", "t", "secs"}
@@ -189,6 +199,20 @@ func _put_spike() -> void:
 	add_child(spike)
 	spike.global_position = on_ground(stand + out * 1.6 + side * 0.4)
 	hat = model(&"dg_hat", spike.global_position + Vector3(0, 1.3, 0))
+	# His crest is taller than any hat: it is folded away under it, as the show does.
+	for mi: MeshInstance3D in spike.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m != null and m.resource_name.get_slice(".", 0) == "hair":
+				mi.set_surface_override_material(i, _nothing())
+
+
+## Drawn by nobody, shadow and all.
+static func _nothing() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "shader_type spatial;\nrender_mode unshaded;\nvoid fragment() { discard; }\n"
+	return m
 
 
 func _put_smash() -> void:
@@ -200,9 +224,13 @@ func _put_smash() -> void:
 func _put_bush() -> void:
 	var w := -signf((cart_at - c).dot(side))
 	bush = model(&"dg_bush", open_spot(c + side * w * 5.6 - out * 2.0, 0.9, 3.0), 1.25, c - (c + side * w * 5.6 - out * 2.0))
-	(bush.find_child("Feet", true, false) as Node3D).visible = false
-	bush_gem = part(&"dg_collar", bush, Vector3(0, 0.72, 0.13), 0.9)
-	bush_eyes = part(&"dg_eyes", bush, Vector3(0, 0.86, 0.42), 0.85)
+	tint(bush, BUSH)
+	solid(bush, 0.6)
+	bush_gem = part(&"gem_round", bush, Vector3(-0.06, 0.3, 0.6), 0.42)
+	tint(bush_gem, AMBER, 0.7)
+	bush_paw = part(&"dg_paw", bush, Vector3(-0.12, 0.4, -1.0), 0.7)
+	bush_paw.visible = false
+	bush_eyes = part(&"dg_eyes", bush, Vector3(-0.14, 0.57, 0.64), 0.7)
 	bush_eyes.visible = false
 
 
@@ -244,8 +272,7 @@ func _spike_on() -> void:
 		hat.global_position = spike.global_position + Vector3(0, 1.25, 0)
 		return
 	var b := _sk.global_transform * _sk.get_bone_global_pose(_head_i)
-	var up := (spike.global_basis.y * 0.8 + (b.origin - (_sk.global_transform * _sk.get_bone_global_pose(_sk.get_bone_parent(_head_i))).origin).normalized() * 0.2).normalized()
-	hat.global_transform = Transform3D(spike.global_basis.orthonormalized().scaled(Vector3.ONE * 1.15), b.origin + up * 0.5)
+	hat.global_transform = Transform3D(b.basis.orthonormalized(), b.origin) * HAT_ON
 
 
 func _spike_face(at: Vector3) -> void:
@@ -882,7 +909,7 @@ func _at_the_bush() -> void:
 			pony_face(at)
 			magic(1.4)
 			say("Oh! There's one in that bush.")
-			bush_cue = ground_cue(at + ((c - at) * Vector3(1, 0, 1)).normalized() * 1.1, GOLD, 1.3, 2.4)
+			bush_cue = ground_cue(at + ((c - at) * Vector3(1, 0, 1)).normalized() * 1.9, GOLD, 1.0, 2.4)
 			var f0 := ((c - at) * Vector3(1, 0, 1)).normalized()
 			_look(at + f0 * 4.2 + f0.cross(Vector3.UP) * 1.4 + Vector3(0, 1.6, 0), at + Vector3(0, 0.8, 0), 1.5)
 		if int(st_t / 0.3) != int((st_t - 0.0167) / 0.3):
@@ -893,36 +920,73 @@ func _at_the_bush() -> void:
 	if _step == 1:
 		_step = 2
 		bush_cue.queue_free()
-		_look(at + f * 2.5 + Vector3(0, 1.05, 0), at + Vector3(0, 1.0, 0), 2.7)
+		# (From whichever side you are not: seen through, you still lay over all of it in dots.)
+		_bush_off = f.cross(Vector3.UP) * (-1.0 if (player.global_position - at).dot(f.cross(Vector3.UP)) > 0.0 else 1.0)
+		_look(at + f * 3.0 + _bush_off * 1.4 + Vector3(0, 1.05, 0), at + f * 0.6 + _bush_off * 0.4 + Vector3(0, 0.6, 0), 3.1)
+		bush_eyes.rotation.y = 0.3 * signf(_bush_off.dot(bush.global_basis.x))
 		scene_cue(&"hush", -4.0)
-	if _step == 2 and s > 0.9:
+	if _step == 2 and s > 0.7:
+		# Out of the dark comes an arm, and feels about for it.
 		_step = 3
-		bush_eyes.visible = true
-		bush_eyes.scale = Vector3(0.85, 0.05, 0.85)
-		var tw := bush_eyes.create_tween()
-		tw.tween_property(bush_eyes, "scale:y", 0.85, 0.1)
-		tw.tween_interval(0.5)
-		tw.tween_property(bush_eyes, "scale:y", 0.05, 0.06)
-		tw.tween_property(bush_eyes, "scale:y", 0.85, 0.06)
-	if _step == 3 and s > 1.7:
+		bush_paw.visible = true
+		bush_paw.rotation.x = 1.2
+		var tw := bush_paw.create_tween()
+		tw.tween_property(bush_paw, "position:z", 0.3, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for a: float in [0.45, -0.45, 0.0]:
+			tw.tween_property(bush_paw, "rotation:y", a, 0.13)
+		# HIS, it is.
+		tw.tween_property(bush_paw, "position:z", 0.1, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(bush_paw, "rotation:x", 1.62, 0.12)
+		tw.tween_callback(func() -> void:
+			sound(&"scoop_pop", at)
+			glint(at + f * 0.9 + Vector3(0, 0.6, 0), GOLD))
+		_leaves(at + f * 0.5, 6)
+		scene_cue(&"pop_up", -2.0, 0.8)
+	if _step == 3 and s > 1.55:
+		# And now the eyes. (Not before the hand is on it: two yellow eyes over a yellow stone made a crow of the bush.)
 		_step = 4
+		bush_eyes.visible = true
+		bush_eyes.scale = Vector3(0.7, 0.05, 0.7)
+		var tw := bush_eyes.create_tween()
+		tw.tween_property(bush_eyes, "scale:y", 0.7, 0.1)
+		tw.tween_interval(0.45)
+		tw.tween_property(bush_eyes, "scale:y", 0.05, 0.06)
+		tw.tween_property(bush_eyes, "scale:y", 0.7, 0.06)
+	if _step == 4 and s > 1.8:
+		_step = 5
 		say("You're not a gem!")
 		show_mood(&"oh", 2.0)
-		(bush.find_child("Feet", true, false) as Node3D).visible = true
+	if _step == 5 and s > 2.5:
+		# Down, with all of it. The bush stays where it is: it is a bush.
+		_step = 6
+		for n: Node3D in [bush_gem, bush_eyes, bush_paw]:
+			var tw := n.create_tween()
+			tw.tween_property(n, "position", n.position + Vector3(0, -1.2, -0.5), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tw.tween_callback(n.hide)
 		var tw := bush.create_tween()
-		tw.tween_property(bush, "global_position:y", at.y + 0.42, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_leaves(at, 6)
-		scene_cue(&"pop_up", -2.0, 0.8)
-	if _step == 4 and s > 2.7:
-		_go(&"run")
-		_step = 3
-		_start_run(bush)
+		tw.tween_property(bush, "scale", Vector3(1.34, 1.12, 1.34), 0.12).set_delay(0.12)
+		tw.tween_property(bush, "scale", Vector3.ONE * 1.25, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_leaves(at, 12)
+	if _step == 6 and s > 2.85:
+		# (On the side you are not, and away: it came up between your hooves and was caught before it had gone.)
+		var up := on_ground(at + _bush_off * 1.8 + f * 0.5)
+		_dirt(up, 1.6)
+		show_mood(&"angry", 2.0)
+		var m := model(&"dg_mound", up, 1.15)
+		var arm := part(&"dg_offer", m, Vector3(0, -0.1, 0), 0.8)
+		tint(part(&"gem_round", arm, Vector3(0, 1.28, 0), 0.75), AMBER, 0.6)
+		_start_run(m, true)
+		var you := player.global_position - c
+		runner.way = 1.0 if angle_difference(atan2(you.x, you.z), float(runner.a)) > 0.0 else -1.0
+
+
+var _bush_off := Vector3.ZERO
 
 
 func _leaves(at: Vector3, n: int) -> void:
 	for i in n:
 		var l := model(&"leaf", at + Vector3(randf_range(-0.5, 0.5), randf_range(0.7, 1.4), randf_range(-0.5, 0.5)), 1.1)
-		tint(l, Color(0.16, 0.42, 0.37))
+		tint(l, BUSH)
 		var tw := l.create_tween().set_parallel()
 		tw.tween_property(l, "global_position", l.global_position + Vector3(randf_range(-1.2, 1.2), randf_range(-0.9, 0.3), randf_range(-1.2, 1.2)), 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_property(l, "rotation", Vector3(randf(), randf(), randf()) * 7.0, 0.7)
@@ -935,10 +999,12 @@ func _clear_dogs() -> void:
 			_leave(d, 1.0)
 
 
-func _start_run(n: Node3D) -> void:
+func _start_run(n: Node3D, amber := false) -> void:
 	var p := n.global_position - c
 	runner = {"n": n, "a": atan2(p.x, p.z), "way": 1.0 if randf() < 0.5 else -1.0, "r": flat(n.global_position, c),
-		"turns": 0 if eased else int(by_tier(2, 3, 4)), "t": 0.0}
+		"turns": 0 if eased else int(by_tier(2, 3, 4)), "t": 0.0, "amber": amber,
+		# (Out of the bush he is right beside you: he gets one turn away before you can have him.)
+		"free": 0.85 if amber else 0.4}
 	_go(&"run")
 	_step = 3
 	sound(&"race_gallop", n.global_position)
@@ -1034,47 +1100,47 @@ func _chase(delta: float) -> void:
 	var off := (p - cart_at) * Vector3(1, 0, 1)
 	if off.length() < 2.0:
 		p = on_ground(cart_at + off.normalized() * 2.0)
-	var on_feet := n == bush
+	if bush != null:
+		off = (p - bush.global_position) * Vector3(1, 0, 1)
+		if off.length() < 1.7:
+			p = on_ground(bush.global_position + off.normalized() * 1.7)
 	var at := was.lerp(p, 1.0 - exp(-9.0 * delta))
-	n.global_position = Vector3(at.x, ground(at.x, at.z) + (0.42 + 0.16 * absf(sin(float(runner.t) * 13.0)) if on_feet else 0.05 * sin(float(runner.t) * 30.0)), at.z)
+	n.global_position = Vector3(at.x, ground(at.x, at.z) + 0.05 * sin(float(runner.t) * 30.0), at.z)
 	var way := (n.global_position - was) * Vector3(1, 0, 1)
 	if way.length() > 0.002:
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(way.x, way.z), 1.0 - exp(-10.0 * delta))
-	n.rotation.z = 0.12 * sin(float(runner.t) * (13.0 if on_feet else 22.0))
+	n.rotation.z = 0.12 * sin(float(runner.t) * 22.0)
 	if int(float(runner.t) / 0.13) != int((float(runner.t) - delta) / 0.13):
 		smash.burst(&"soil", was + Vector3(0, 0.15, 0), 3, way.normalized() * -2.0 + Vector3(0, 2.0, 0), 1.0, 0.45, 0.25)
 		puff(was + Vector3(0, 0.15, 0), 0.8, Color(0.62, 0.47, 0.32, 0.7), 0.3, 0.5)
-		if on_feet:
-			_leaves(was, 1)
 		glint(n.global_position + Vector3(0, 1.0, 0), GOLD)
 	var near := flat(you, n.global_position)
 	if int(runner.turns) > 0 and near < 2.3 and runner.t > 0.8 and player_speed() >= 1.0:
 		runner.turns = int(runner.turns) - 1
 		runner.way = -float(runner.way)
 		runner.t = 0.35
+		runner.free = 0.4
 		runner.a = float(runner.a) + float(runner.way) * 0.4
 		_dirt(n.global_position, 1.0)
 		scene_cue(&"spin_swish", -6.0, 1.3)
-	elif near < 1.45 and player_speed() >= 1.0 and runner.t > 0.4:
-		_have_it(n, on_feet)
+	elif near < 1.45 and player_speed() >= 1.0 and runner.t > float(runner.free):
+		_have_it(n)
 
 
 var _shy := 0.0
 
 
-func _have_it(n: Node3D, on_feet: bool) -> void:
+func _have_it(n: Node3D) -> void:
 	var at := on_ground(n.global_position)
 	scene_cue(&"bonk", 0.0)
 	jolt(0.3)
 	burst(at + Vector3(0, 0.9, 0), GOLD, 16, 0.0)
 	_dirt(at, 2.0)
-	if on_feet:
-		_leaves(at, 16)
 	n.queue_free()
-	bush = null if on_feet else bush
+	var amber: bool = runner.amber
 	runner = {}
 	_hole(at)
-	_yours(at, 3, on_feet)
+	_yours(at, 3, amber)
 	pony_act(&"hop")
 	say("MINE! I mean... well done!")
 	for d in dogs:
@@ -1404,10 +1470,21 @@ func bot(want_win: bool) -> Dictionary:
 				return {"to": p, "act": can_act()}
 			var s := _nearest_spot(p)
 			if not mine.is_empty() and (mine.size() >= 4 or s.is_empty() or got + mine.size() >= need):
-				return {"to": cart_at + ((p - cart_at) * Vector3(1, 0, 1)).normalized() * 2.0}
+				return {"to": _round_her(p, cart_at + ((p - cart_at) * Vector3(1, 0, 1)).normalized() * 2.0)}
 			if not s.is_empty():
 				return {"to": s.at, "act": can_act()}
 	return {}
+
+
+## (Now and then she stands right on the bot's way to the cart, and it leaned on her till the time was up.)
+func _round_her(p: Vector3, to: Vector3) -> Vector3:
+	var d := (to - p) * Vector3(1, 0, 1)
+	var her := (pony.global_position - p) * Vector3(1, 0, 1)
+	var on := her.dot(d.normalized())
+	var by := her - d.normalized() * on
+	if on < 0.0 or on > d.length() or by.length() > 1.0:
+		return to
+	return pony.global_position - (by.normalized() if by.length() > 0.05 else d.normalized().cross(Vector3.UP)) * 1.6
 
 
 func _nearest_spot(p: Vector3) -> Dictionary:
