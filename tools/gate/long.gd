@@ -28,6 +28,13 @@ var _busy_t := 0.0
 var _jumped := 0
 var _worst: Array = []
 var seen := {}
+# Where a frame goes: the scripts' part of it, the drawing's, and how long the main thread stood in line for a core
+# (the PC is hardly ever free while this runs; that part is not the game's).
+var _t0 := 0
+var _t1 := 0
+var _logic: PackedFloat32Array = []
+var _draw: PackedFloat32Array = []
+var _sched := Vector2.ZERO
 
 
 func arg(k: String, d: String) -> String:
@@ -42,6 +49,21 @@ func _ready() -> void:
 	process_priority = -100
 	seed(int(arg("seed", "1")))
 	_run.call_deferred()
+	get_tree().process_frame.connect(func() -> void: _t0 = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(func() -> void: _t1 = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if _on and _quiet <= 0.0:
+			_logic.append((_t1 - _t0) / 1000.0)
+			_draw.append((Time.get_ticks_usec() - _t1) / 1000.0))
+
+
+## The main thread's seconds on a core, and waiting for one.
+func _main_thread() -> Vector2:
+	var f := FileAccess.open("/proc/self/task/%d/schedstat" % OS.get_process_id(), FileAccess.READ)
+	if f == null:
+		return Vector2.ZERO
+	var l := f.get_line().split(" ")
+	return Vector2(l[0].to_float(), l[1].to_float()) / 1e9
 
 
 func wait(s: float) -> void:
@@ -147,6 +169,10 @@ func _run() -> void:
 func _day() -> void:
 	_ms.clear()
 	_gpu.clear()
+	_logic.clear()
+	_draw.clear()
+	_sched = _main_thread()
+	var began := Time.get_ticks_msec()
 	var hours := [40.0, 330.0, 700.0, 860.0, 960.0]
 	for h: float in hours:
 		if fposmod(float((ranch.get("_world") as Object).call("elapsed")), 1200.0) < h:
@@ -160,6 +186,13 @@ func _day() -> void:
 	ranch.call("sleep_till_dawn")
 	await wait(1.0)
 	_line()
+	var m := _main_thread() - _sched
+	var all := maxf(0.001, (Time.get_ticks_msec() - began) / 1000.0)
+	_logic.sort()
+	_draw.sort()
+	if not _logic.is_empty():
+		print("LONG_WHERE %d scripts50=%.1f scripts99=%.1f draw50=%.1f draw99=%.1f; main thread on a core %.0f%%, in line for one %.0f%%" % [day + 1,
+			_logic[_logic.size() / 2], _logic[int(_logic.size() * 0.99)], _draw[_draw.size() / 2], _draw[int(_draw.size() * 0.99)], 100.0 * m.x / all, 100.0 * m.y / all])
 
 
 func _spot(k: String) -> Vector3:

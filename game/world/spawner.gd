@@ -81,12 +81,6 @@ var restock := true
 const RAY_UP := 40.0
 const RAY_DOWN := 60.0
 
-## Re-rolls allowed per pony before giving up on finding clear ground. Each reroll
-## is rejected for one of two reasons: the ray hit a prop (she would be inside a
-## tree) or she landed on top of a pony already placed.
-const PLACEMENT_ATTEMPTS := 40
-## The first this many draws also want ground level enough for her game (_level_round).
-const LEVEL_ATTEMPTS := 28
 ## The most room anypony's game asks of a spot; a smaller game asks for its own size (Registry.size_of).
 const GAME_ROOM := 6.8
 ## HOW FAR APART PONIES WITH GAMES STAND (owner 2026-12-24: "spawned ponies piling up on each other ... not have
@@ -94,6 +88,14 @@ const GAME_ROOM := 6.8
 ## marker's ground has no such place left. The canon ponies' spots count too.
 const APART: Array[float] = [16.0, 14.0, 12.0, 10.0, 8.0]
 const APART_ATTEMPTS := 60
+## A FULL REGION GIVES UP EVERYTHING ELSE BEFORE IT GIVES UP THIS (2026-12-25: with no place 8 m off left, she was put
+## down anywhere 1.4 m off, and Cloudchaser stood on Octavia's spot, the very pair he had named). First a middle for
+## her game a short walk away, then level ground; and of what is left the place farthest from anypony.
+const CLOSE_APART := 8.0
+const ROOMLESS_ATTEMPTS := 60
+const ANYHOW_ATTEMPTS := 80
+## From a pony whose scene plays as you walk up to her, always: her range (CanonSpots.TRIGGER_RADIUS) and a game's.
+const SCENE_APART := 13.0
 const CharGamesRegistry := preload("res://char_games/registry.gd")
 const OpenGroundScript := preload("res://world/open_ground.gd")
 
@@ -1232,21 +1234,23 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 	# A marker in a lake's middle draws over the dry ring round the water, not the water.
 	var inner := minf(_dry_from(centre), marker.spawn_radius)
 
-	while look["attempt"] < APART_ATTEMPTS * APART.size() + PLACEMENT_ATTEMPTS:
+	var picky := APART_ATTEMPTS * APART.size()
+	while look["attempt"] < picky + ROOMLESS_ATTEMPTS + ANYHOW_ATTEMPTS:
 		if Time.get_ticks_usec() - t0 > ms * 1000.0:
 			return false
 		var attempt: int = look["attempt"]
 		look["attempt"] = attempt + 1
-		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < APART_ATTEMPTS * APART.size() else MIN_SEPARATION
+		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < picky else CLOSE_APART if attempt < picky + ROOMLESS_ATTEMPTS \
+				else maxf(MIN_SEPARATION, float(look.get("far", 0.0)))
 		# Her marker's own circle first; then as far as its region goes.
-		var reach := marker.spawn_radius if attempt % 3 == 0 or attempt >= APART_ATTEMPTS * APART.size() + LEVEL_ATTEMPTS else wide
+		var reach := marker.spawn_radius if attempt % 3 == 0 and attempt < picky else wide
 		var angle := rng.randf() * TAU
 		var radius := sqrt(lerpf(inner * inner, reach * reach, rng.randf()))
 		var candidate := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius
 		last = candidate
 		# (The map's one look-up first: a ray, and seventeen more, only where she could stand.)
 		if OpenGroundScript.room(candidate.x, candidate.z) < 0.9 or _too_close(candidate, apart) \
-				or _dry_from(candidate) > 0.0:
+				or _by_a_scene(candidate) < (SCENE_APART if attempt < picky + ROOMLESS_ATTEMPTS else CLOSE_APART) or _dry_from(candidate) > 0.0:
 			continue
 
 		var query := PhysicsRayQueryParameters3D.create(
@@ -1267,7 +1271,7 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		# Not on a steep bank: she slides down it and stands off the ground (night meadow rim).
 		if (hit["normal"] as Vector3).y < 0.88:
 			continue
-		if attempt < APART_ATTEMPTS * APART.size() + LEVEL_ATTEMPTS and (not _game_room(point, need) or not _level_round(point)):
+		if attempt < picky and not _game_room(point, need) or attempt < picky + ROOMLESS_ATTEMPTS and not _level_round(point):
 			continue
 		# In a shut house, or in something that is drawn and not solid (Vinyl Scratch, 2026-12-24).
 		if OpenGroundScript.room(point.x, point.z) < 0.9:
@@ -1277,8 +1281,13 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 		if _blocked_by_prop(space, point):
 			continue
 		look["at"] = point
-		return true
+		if attempt < picky + ROOMLESS_ATTEMPTS or apart_from(point) >= CLOSE_APART:
+			return true
+		# The best so far; the draws that are left have to beat it.
+		look["far"] = apart_from(point)
 
+	if (look["at"] as Vector3) != Vector3.INF:
+		return true
 	# Every attempt was rejected or missed. Fall back to the last candidate at the
 	# marker's own height and COUNT IT -- ranch.gd fails the gate on a non-zero
 	# count, so this can never quietly become the normal path.
@@ -1289,7 +1298,7 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 
 ## LEVEL ENOUGH TO PLAY HER GAME ON (playtest 2026-12-21 N40, "game spawns on a mountain"): the
 ## ground 4 and 7 m round `point` stays near its height, 14 looks out of 16. A preference, not a
-## rule: past LEVEL_ATTEMPTS draws any dry, gentle spot will do.
+## rule: past ROOMLESS_ATTEMPTS draws more any dry, gentle spot will do.
 func _level_round(point: Vector3) -> bool:
 	var space := get_world_3d().direct_space_state
 	var off := 0
@@ -1377,7 +1386,8 @@ func _need_of(data: PonyData) -> float:
 ## And neither strolls over to the other: each keeps to her half of the way between them.
 func _own_ground(pony: Node3D, marker: ZoneMarker) -> void:
 	var at := to_global(pony.position)
-	var near := INF
+	# (A scene's spot counts as somepony standing there: she may not be out before tomorrow.)
+	var near := _by_a_scene(at)
 	for other in get_spawned():
 		var d := Vector2(other.global_position.x - at.x, other.global_position.z - at.z).length()
 		near = minf(near, d)
@@ -1396,8 +1406,14 @@ func apart_from(point: Vector3, me: Node3D = null, _within := INF) -> float:
 	for other: Variant in _spawned:
 		if is_instance_valid(other) and other != me:
 			best = minf(best, Vector2(other.global_position.x - point.x, other.global_position.z - point.z).length())
+	return minf(best, _by_a_scene(point, me.get_data().id if me != null and me.get_data() != null else &""))
+
+
+## Flat metres to the nearest spot a canon pony's scene has in the valley, whether she is out yet or not.
+func _by_a_scene(point: Vector3, but := &"") -> float:
+	var best := INF
 	if RnlLayout.active:
 		for id: StringName in CanonSpots.ids():
-			if me == null or me.get_data() == null or me.get_data().id != id:
+			if id != but:
 				best = minf(best, CanonSpots.place_of(id).distance_to(Vector2(point.x, point.z)))
 	return best

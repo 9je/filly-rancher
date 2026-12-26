@@ -3,6 +3,7 @@
 #   tools/long_gate.sh <version> [from to]     days from 0; without them 0-6, 7-13 and 14-19, one after another
 # Owner, 2026-12-25: "Ensure to do crash and lag tests I don't wanna embarrass myself again".
 # The files players get (base + patch), freed memory scrambled, on the test display, through the one GPU slot.
+# PERTURB=0 for the speed alone (scrambling freed memory costs time). LONG_WHERE says what a frame is spent on.
 # LIMITS: Linux and this PC's card. Windows is winvm's; the card's milliseconds are times about 7 for a GTX 1060.
 set -uo pipefail
 cd "$(dirname "$0")/.."; T=$PWD; R=/home/admin/Documents/filly-rancher; S=$R/scratchpad
@@ -14,7 +15,7 @@ printf '[autoload]\n\nZzGate="*%s"\n\n[rendering]\n\nlimits/global_shader_variab
 cat > "$G/run.sh" <<W
 #!/usr/bin/env bash
 shift; a=(); while [ \$# -gt 0 ]; do if [ "\$1" = --path ]; then shift 2; else a+=("\$1"); shift; fi; done
-export MALLOC_PERTURB_=165
+export MALLOC_PERTURB_=\${PERTURB:-165}
 exec "$G/bin/FillyRancher.x86_64" "\${a[@]}"
 W
 chmod +x "$G/run.sh"
@@ -30,7 +31,7 @@ P
   : > "$S/run_$n.out"
   GPU_WRAP=$G/run.sh GPU_DONE="^LONG_OK" GPU_SETTLE=6 GPU_STALL=200 GPU_MEM_WAIT=1500 bash "$S/gpu_run.sh" "$n" "$S/run_$n.out" --resolution 1920x1080 -- --from="$1" --to="$2" --seed="$3" | tail -3
   local o=$S/run_$n.out
-  echo "== $n"; grep -a "^LONG_DAY" "$o"
+  echo "== $n"; grep -aE "^LONG_(DAY|WHERE)" "$o"
   echo "hitches: $(grep -ac '^LONG_HITCH' "$o"); the worst:"; grep -a "^LONG_HITCH" "$o" | sort -k2 -rn | head -12
   grep -aE "^LONG_BAD|^LONG seen|SCRIPT ERROR|previously freed|corrupted|dumped core|never freed" "$o" | sort | uniq -c | sort -rn | head -12
   grep -aq "UPDATER running $v " "$o" && grep -aq "^LONG_OK" "$o" || { echo "FAIL $n: it did not get to the end"; tail -5 "$o"; fail=1; }
