@@ -96,6 +96,7 @@ func _run() -> void:
 	var inst: PonyInstance = PonyInstance.create(id)
 	(ranch.get("_game_state") as Object).call("add_pony", inst)
 	pen.call("add_pony", inst)
+	var purse: Object = ranch.get("_economy")
 	for d in range(first, last + 1):
 		await _morning(world, 6.0 + d, int(s.get("hour")))
 		ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.0, 7.0), 0.1), 0.0)
@@ -111,6 +112,7 @@ func _run() -> void:
 				await _wait(1.5)
 		await _go((s.get("her") as Node3D).global_position, 2.4, 12.0)
 		_ok(String(s.call("offer", player.global_position)) != "", "offer '%s'" % s.call("offer", player.global_position))
+		var had := int(purse.get("bits"))
 		await _press()
 		await _till(func() -> bool: return int(s.get("state")) == 3, 20.0)
 		await [[_pigs, _stump, _down][d], _needle, _jokes, _count, _kite][which].call()
@@ -126,6 +128,7 @@ func _run() -> void:
 		await _till(func() -> bool: return int(s.get("state")) == 4, 55.0)
 		_ok(int(story.call("get_var", key + "_n", 0)) == d + 1, "day %d done" % [d])
 		await _wait(4.0)
+		print("KSP purse day %d: %d -> %d, apples %d" % [d, had, int(purse.get("bits")), int((ranch.get("_game_state").inventory as Object).call("count", &"apple"))])
 	await _morning(world, 12.0, 1)
 	ranch.call("_place_player", s.call("_g", (s.call("place") as Vector2) + Vector2(1.5, 6.0), 0.1), 0.0)
 	await _wait(3.0)
@@ -215,43 +218,25 @@ func _look(at: Vector3) -> void:
 
 func _pigs() -> void:
 	var t := 0.0
-	var throws := 0
 	while int(s.get("state")) == 3 and int(s.get("caught")) < 5 and t < 150.0:
 		await physics_frame
 		t += 1.0 / 60.0
-		var rope: int = s.get("rope")
-		if rope == 3:
-			# Reel while it hangs.
+		var k: int = s.get("mark")
+		if int(s.get("rope")) != 0 or k < 0:
 			Input.action_release(&"move_forward")
-			if bool(s.get("strain")):
-				Input.action_release(&"interact")
-			else:
-				Input.action_press(&"interact")
 			continue
-		if rope == 2:
-			Input.action_release(&"interact")
-			continue
-		var best: Node3D = null
-		for p: Dictionary in s.get("pigs"):
-			if not p["got"] and (best == null or float(s.call("_far", (p["m"] as Node3D).global_position)) < float(s.call("_far", best.global_position))):
-				best = p["m"]
-		if best == null:
-			continue
-		_look(best.global_position)
-		var far := float(s.call("_far", best.global_position))
-		if far > 7.0:
+		_look((((s.get("pigs") as Array)[k] as Dictionary)["m"] as Node3D).global_position)
+		if String(s.call("offer", player.global_position)) == "":
 			Input.action_press(&"move_forward")
-		else:
-			Input.action_release(&"move_forward")
-		if rope == 0 and far < 8.0:
-			Input.action_press(&"interact")
-		elif rope == 1 and int(s.call("_under", 1.1)) >= 0:
-			Input.action_release(&"interact")
-			throws += 1
-	Input.action_release(&"interact")
+			continue
+		# (As long as it takes to see it is green.)
+		Input.action_release(&"move_forward")
+		await _wait(0.35)
+		if String(s.call("offer", player.global_position)) != "":
+			await _press()
 	Input.action_release(&"move_forward")
 	root.get_viewport().get_camera_3d().remove_meta(&"forward")
-	_ok(int(s.get("caught")) == 5, "pigs %d in %.0f s, %d throws" % [s.get("caught"), t, throws])
+	_ok(int(s.get("caught")) == 5, "pigs %d in %.0f s" % [s.get("caught"), t])
 
 
 func _stump() -> void:
