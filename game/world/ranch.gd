@@ -12810,7 +12810,10 @@ func _valley_place(id: StringName, phase: int) -> Vector3:
 func _story_turn(id: StringName) -> void:
 	var phase := _world.phase()
 	var day := _world.cycle_index()
-	if get_story() != null and not CalendarScript.is_open(get_story(), id):
+	# (The train is there to be taken from its first day: you buy the ticket yourself, so it is nothing that comes at you. It was
+	# held back to Day 11 with the stories, and nothing stood by the rails till then: owner 2026-12-26, "Where's appleoosa
+	# train". Its card still waits for its turn.)
+	if id != &"appleloosa" and get_story() != null and not CalendarScript.is_open(get_story(), id):
 		day = CalendarScript.NOT_YET
 	match id:
 		&"late_cart":

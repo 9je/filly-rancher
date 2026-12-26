@@ -24,7 +24,7 @@ func _run() -> void:
 	var story: Object = ranch.get("_game_state").get("story")
 	for f in ["stray_met", "stray_told", "stray_down", "rec_met", "rec_done", "cine_fluttershy", "cine_octavia", "cine_trixie", "cine_pinkiepie", "mail_met"]:
 		story.call("set_flag", f)
-	ranch.get("_world").call("set_elapsed", 1200.0 * 3 + 330.0)
+	ranch.get("_world").call("set_elapsed", 1200.0 * 2 + 330.0)
 	var p: Node3D = ranch.get("player")
 	for i in 240:
 		await process_frame

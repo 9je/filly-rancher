@@ -152,20 +152,21 @@ func _twinkle(delta: float) -> void:
 	var at := to_find()
 	if at == Vector3.INF:
 		return
-	for i in 3:
+	for i in 4:
 		var s := Sprite3D.new()
 		s.texture = GroundCueScript.picture(&"star")
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.shaded = false
 		s.modulate = TWINKLE
-		s.pixel_size = randf_range(0.3, 0.55) / float(GroundCueScript.SIZE)
+		s.pixel_size = randf_range(0.7, 1.05) / float(GroundCueScript.SIZE)
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(s)
-		s.global_position = at + Vector3(randf_range(-0.8, 0.8), randf_range(0.7, 1.7), randf_range(-0.8, 0.8))
+		s.global_position = at + Vector3(randf_range(-0.9, 0.9), randf_range(0.8, 2.3), randf_range(-0.9, 0.9))
 		s.scale = Vector3.ONE * 0.01
 		var tw := s.create_tween()
 		tw.tween_interval(i * 0.22)
 		tw.tween_property(s, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.3)
 		tw.tween_property(s, "scale", Vector3.ONE * 0.01, 0.5).set_ease(Tween.EASE_IN)
 		tw.tween_callback(s.queue_free)
 

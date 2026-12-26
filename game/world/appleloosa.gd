@@ -37,7 +37,7 @@ const RAIL_Z := -42.0
 const PARKED := -73.0
 const PORTAL_X := -121.0
 const DECK := Vector3(-68.0, 3.0, -40.0)
-const FIRST_DAY := 3
+const FIRST_DAY := 2  # from 0: Day 3
 const FARE := 600
 
 var ranch: Node3D
