@@ -16,6 +16,8 @@ const GIVE := 1.5
 ## This long beside one that wants something else is a wrong guess; less is running past it (2026-12-25: half the
 ## misses were patients passed on the way to the right one).
 const STAY := 0.45
+## Among her things: her show begins, wherever she is herself.
+const GROUND := 7.4
 const RED := Color(1.0, 0.3, 0.3)
 const MINT := Color(0.5, 0.95, 0.75)
 
@@ -35,6 +37,9 @@ var _bag: Array[int] = []
 var _demo := 0
 var _set := false
 var cool := 0.0
+## The pool of light before her cart, till she begins: that is where to go.
+var _come: Decal
+var _called := false
 var _beside := 0.0
 
 
@@ -58,7 +63,20 @@ func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
 		_setup()
+	if waiting():
+		# HER ROUND IS WHERE HER CART IS (playtest 2026-12-26: "didn't trigger or is it that spinny thing and you have to
+		# go farther"). Only she was measured to, and she stands at one end of it: whoever went to the patient, with the
+		# turning bandage over it, stood 8 m from her and nothing ever began (start_probe.gd, 7 times out of 16).
+		if flat(player.global_position, c) <= GROUND:
+			dist = minf(dist, SHOW_RADIUS)
+		elif not _called and dist < 14.0:
+			_called = true
+			say("Nurse needed over here!")
 	super(delta, dist)
+	if _come != null and not waiting():
+		_come.queue_free()
+		_come = null
+		_wants(patients[0])
 
 
 func _setup() -> void:
@@ -78,7 +96,9 @@ func _setup() -> void:
 	while _bag.size() < need + 1:
 		var n := randi() % 3
 		_bag.append(n if n != _bag[-1] else (n + 1) % 3)
-	_patient(patience)
+	# (Only a poorly bunny till she begins: a bandage turning in the air over it looked like the game itself.)
+	_patient(patience, false)
+	_come = ground_cue(on_ground(c + cart_way * 1.9), MINT, 1.5, 1.6)
 
 
 ## At the end of the cart, out from between you and it.
@@ -92,7 +112,7 @@ func _bed(i: int) -> Vector3:
 	return c + Vector3(sin(a), 0, cos(a)) * 5.4
 
 
-func _patient(secs: float) -> void:
+func _patient(secs: float, asks := true) -> void:
 	var i := sent
 	sent += 1
 	var at := open_spot(_bed(i), 0.8, 3.0)
@@ -112,27 +132,37 @@ func _patient(secs: float) -> void:
 	n.global_position = at
 	var to := c - at
 	n.rotation = Vector3(0, atan2(-to.x, -to.z), 0.3)
+	var p := {"node": n, "at": at, "want": _bag[i], "icon": null, "cue": null, "left": secs, "of": secs, "well": false, "hot": false}
+	patients.append(p)
+	if asks:
+		_wants(p)
+
+
+## Up comes the picture of what it needs, and the light it lies in.
+func _wants(p: Dictionary) -> void:
 	var icon := Node3D.new()
 	add_child(icon)
-	icon.global_position = at + Vector3(0, 1.9, 0)
-	part(ITEMS[_bag[i]], icon, Vector3.ZERO, 1.9)
+	icon.global_position = (p.at as Vector3) + Vector3(0, 1.9, 0)
+	part(ITEMS[p.want], icon, Vector3.ZERO, 1.9)
 	icon.scale = Vector3.ONE * 0.01
 	icon.create_tween().tween_property(icon, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	patients.append({"node": n, "at": at, "want": _bag[i], "icon": icon, "cue": ground_cue(at, MINT, 1.1, 1.2), "left": secs, "of": secs, "well": false, "hot": false})
+	p.icon = icon
+	p.cue = ground_cue(p.at, MINT, 1.1, 1.2)
 	scene_cue(&"pop_up", -6.0, 1.3)
 
 
 func _tend(delta: float) -> void:
 	for p in patients:
 		var n: Node3D = p.node
-		if p.well:
+		if p.well or p.icon == null:
 			continue
 		var k := clampf(float(p.left) / float(p.of), 0.0, 1.0)
 		var bad := clampf((0.45 - k) / 0.45, 0.0, 1.0)
 		# Wobbly, and the more so the longer it waits.
 		n.rotation.z = 0.3 + sin(t * 3.0) * 0.06 + sin(t * 36.0) * 0.07 * bad
 		var icon: Node3D = p.icon
-		icon.rotation.y += delta * 1.6
+		# Turned to you, and swaying: a thing it asks for, not a prize going round.
+		icon.rotation.y = atan2(player.global_position.x - icon.global_position.x, player.global_position.z - icon.global_position.z) + 0.3 * sin(t * 2.2)
 		icon.global_position = (p.at as Vector3) + Vector3(sin(t * 38.0) * 0.09 * bad, 1.9 + 0.08 * sin(t * 3.0), 0)
 		if (bad > 0.0) != bool(p.hot):
 			p.hot = bad > 0.0
@@ -186,8 +216,32 @@ func demo(delta: float, st: float) -> void:
 	_tend(delta)
 
 
+## Side on, her cart at one end of the picture and the patient at the other. (From your side of it the lens stood in the
+## patient's own medicine: filmed 2026-12-26.)
 func demo_focus() -> Vector3:
-	return pony.global_position.lerp(patients[0].at, 0.4) + Vector3(0, 0.9, 0) if not patients.is_empty() else super()
+	return super() if patients.is_empty() else c.lerp(patients[0].at, 0.5) + Vector3(0, 1.0, 0)
+
+
+func show_from() -> Vector3:
+	if patients.is_empty() or _lens_spot != Vector3.INF:
+		return _lens_spot
+	var bed: Vector3 = patients[0].at
+	var mid := demo_focus()
+	var out := ((bed - c) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP)
+	if out.dot(player.global_position - c) < 0.0:
+		out = -out
+	for far: float in [6.8, 5.6]:
+		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, PI, PI + 0.35, PI - 0.35]:
+			for up: float in [1.6, 3.4]:
+				var at := mid + out.rotated(Vector3.UP, turn) * far
+				at.y = ground(at.x, at.z) + 1.0 + up
+				if not _in_wall(at) and flat(at, player.global_position) > 1.8 and _sees(at, bed + Vector3(0, 1.0, 0)) and _sees(at, _her_post() + Vector3(0, 1.2, 0)):
+					_lens_spot = at
+					return at
+	return Vector3.INF
+
+
+var _lens_spot := Vector3.INF
 
 
 func start_play() -> void:
@@ -196,6 +250,7 @@ func start_play() -> void:
 	if not patients[0].well:
 		_all_better(patients[0])
 	pony_to(_her_post(), 4.0)
+	say("Your turn, dear!")
 	next_t = 0.1
 
 
