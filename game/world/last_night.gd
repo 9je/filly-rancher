@@ -323,7 +323,7 @@ func _fly(delta: float) -> void:
 	var here := player.global_position - works.global_position
 	if _next <= 0.0 and _flying.size() < 16:
 		_next = randf_range(0.12, 0.3)
-		var ids: Array[StringName] = [&"color_jar", &"home_tag", &"sight_hamper", &"tea_chair", &"wizard_hat", &"letter", &"present", &"muffin"]
+		var ids: Array[StringName] = [&"color_jar", &"sun_tag", &"sight_hamper", &"tea_chair", &"wizard_hat", &"letter", &"present", &"muffin"]
 		var n := GameProps.make(ids[randi() % ids.size()])
 		add_child(n)
 		n.global_position = _w(here.x + randf_range(-2.6, 2.6), here.y + randf_range(0.6, 3.2), here.z - randf_range(9.0, 14.0))
@@ -522,7 +522,7 @@ func _put_jar() -> void:
 	var j := GameProps.make(&"color_jar")
 	GameProps.tint(j, BEIGE, 0.5)
 	_mat.add_child(j)
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	_mat.add_child(tag)
 	tag.position = Vector3(0.16, 0.18, 0.2)
 	tag.scale = Vector3.ONE * 0.7

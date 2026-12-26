@@ -17,6 +17,7 @@ extends Node3D
 ## In the story: flags wood_sold / wood_kept, wood_splinter, wood_counted, wood_pack (docs/HEIST.md);
 ## var wood_day (when the last of these was).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const Critters := preload("res://encounters/critters.gd")
 const Bunnies := preload("res://encounters/visits/fluttershy_bunnies.gd")
@@ -702,12 +703,7 @@ func _make_foal() -> Node3D:
 	if body != null:
 		n.add_child(body)
 		PonyPaint.apply(body, look)
-	var tag := GameProps.make(&"home_tag")
-	n.add_child(tag)
-	tag.name = "Tag"
-	tag.scale = Vector3.ONE * 0.62
-	tag.position = Vector3(0, 0.5, -0.42)
-	tag.rotation.y = PI
+	Worn.put_on(n)
 	return n
 
 

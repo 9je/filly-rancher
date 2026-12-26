@@ -178,7 +178,7 @@ func _lying() -> Basis:
 
 
 func _make_tags(many: int) -> void:
-	var n := GameProps.make(&"home_tag")
+	var n := GameProps.make(&"sun_tag")
 	var src := n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_tags = MultiMesh.new()
 	_tags.transform_format = MultiMesh.TRANSFORM_3D

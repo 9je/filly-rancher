@@ -10,6 +10,7 @@ extends Node3D
 
 signal done(out: Array, gone: Array)
 
+const Worn := preload("res://world/worn_tag.gd")
 const LineScript := preload("res://world/night_line.gd")
 const PressScript := preload("res://world/sight_press.gd")
 const CamScript := preload("res://world/press_cam.gd")
@@ -85,6 +86,7 @@ func begin(ids: Array[StringName]) -> void:
 	for i in ids.size():
 		var a := StageActor.spawn(self, ids[i], _at(0.45 * (1 if i % 2 == 0 else -1), BELT_Y, START_Z + 1.1 - 0.75 * i), 180.0)
 		a.express(&"worried", 0.0)
+		Worn.put_on(a)
 		line.add(a)
 	var z: Array = works.get("PRESS_Z")
 	for i in z.size():

@@ -578,7 +578,7 @@ func _build_coats(on: Node3D) -> void:
 				if not hung.has(kind):
 					hung[kind] = []
 				(hung[kind] as Array).append(here * Transform3D(Basis(Vector3.FORWARD, rng.randf_range(-0.1, 0.1)).scaled(Vector3.ONE * s), down))
-	_many(on, "home_tag", tags)
+	_many(on, "sun_tag", tags)
 	for kind: String in hung:
 		_many(on, kind.get_slice("/", 0), hung[kind], kind.get_slice("/", 1))
 	_cards(on, Vector2(0.34, 0.1275), cards, which)

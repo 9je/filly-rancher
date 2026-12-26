@@ -8,6 +8,7 @@ extends Node3D
 ## The clock stands still while you are in there (ranch.gd): the night is as long as you need.
 ## In the story: flag heist_night; vars heist_out, heist_gone (names).
 
+const Worn := preload("res://world/worn_tag.gd")
 const PensScript := preload("res://world/night_pens.gd")
 const PressesScript := preload("res://world/night_presses.gd")
 const VentScript := preload("res://world/night_vent.gd")
@@ -261,6 +262,7 @@ func _over_the_roof() -> void:
 	var pop := func(i: int) -> void:
 		var a := StageActor.spawn(set_, out[i], top + Vector3(0, 0.6, 0))
 		a.express(&"laugh", 0.0)
+		Worn.put_on(a)
 		a.clip(&"hop")
 		var w := (side * (-1.0 if i % 2 == 0 else 1.0) * (2.0 + 0.9 * (i / 2)) + front * (3.0 + (i * 7 % 5)))
 		var tw := a.create_tween()
@@ -312,6 +314,8 @@ func bed_down() -> void:
 		a.face(board.call("_b", Vector3(1.0, 0.86, 2.0)))
 		a.clip(&"sit" if i % 3 == 1 else &"idle")
 		a.express(&"happy" if i % 2 == 0 else &"worried", 0.0)
+		# (Till she has a door of her own to hang it over: saved_homes.gd.)
+		Worn.put_on(a)
 		_sleepers.append(a)
 
 

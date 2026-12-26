@@ -657,7 +657,7 @@ func _spoon() -> void:
 	_t = _swell + OPEN
 	did += 1.0
 	SceneSound.play(ranch, &"party_pop", -8.0, 0.8)
-	var out := GameProps.make([&"lone_feather", &"carrot", &"home_tag"][int(did) - 1])
+	var out := GameProps.make([&"lone_feather", &"carrot", &"sun_tag"][int(did) - 1])
 	_set.add_child(out)
 	out.global_position = pet.global_position + Vector3(0, 0.6, 0)
 	var way := (player.global_position - pet.global_position) * Vector3(1, 0, 1)

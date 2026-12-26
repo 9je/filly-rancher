@@ -2456,6 +2456,55 @@ def _():
     return [p]
 
 
+def sun_label(p, at, k):
+    """The card of Sunny Acres: a rounded label, gold round the edge, their sun on both sides, a brass eyelet at the top.
+    .26 wide and .32 high at k = 1, its middle at `at`, its face +z."""
+    def rim(w, h, r, top):
+        pts = []
+        for cx, cy, a0, rr in ((w - r, -h + r, -90, r), (w - top, h - top, 0, top), (-w + top, h - top, 90, top), (-w + r, -h + r, 180, r)):
+            for i in range(7):
+                a = math.radians(a0 + 15 * i)
+                pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+        return pts
+    q = Part("t", sharp=50)
+    q.plate("gold", rim(.13, .16, .04, .085), .03, bevel=.009)
+    q.plate("paper", rim(.112, .142, .03, .07), .036, bevel=.004)
+    for z, turn in ((.0215, 0), (-.0215, 180)):
+        small_sun(q, (0, -.032, z), .092, (0, turn, 0))
+    for sg in (-1, 1):
+        q.ring("gold_d", .02, .0075, (0, .115, sg * .019), (90, 0, 0), 14, 6)
+        q.disc("gold_dd" if "gold_dd" in PAL else "wood_dd", .014, .002, (0, .115, sg * .0185), (90, 0, 0), 12, .0005)
+    p.add(q.v, q.f, [q.mats[i] for i in q.m], xf(at, (0, 0, 0), (k, k, k)))
+
+
+@model("sun_card")
+def _():
+    """Their card as a pony wears it (world/worn_tag.gd): it hangs from the origin, which is the knot in the cord round
+    her neck; its face +z."""
+    p = Part("Card", sharp=50)
+    sun_label(p, (0, -.185, 0), 1.0)
+    # From the knot through the eyelet and up again behind.
+    p.tube("red", [(0, -.004, .004), (.006, -.035, .022), (0, -.068, .026), (-.002, -.074, 0), (0, -.068, -.026), (-.006, -.035, -.016), (0, -.004, 0)], .0085, 6, 3)
+    p.ball("red", (.024, .021, .022), (0, 0, .004), seg=10, rings=7)
+    p.tube("red_d", [(-.012, -.006, .01), (-.034, -.03, .022), (-.04, -.062, .024)], .0075, 5, 2)
+    p.tube("red_d", [(.012, -.006, .01), (.032, -.026, .022), (.044, -.05, .026)], .0075, 5, 2)
+    return [p]
+
+
+@model("sun_tag")
+def _():
+    """The same card with nopony in it: its cord is a whole loop, tied. The card's middle is the origin, its face +z, a
+    quarter bigger than it is worn (the scenes were built round the old home_tag)."""
+    p = Part("Card", sharp=50)
+    sun_label(p, (0, 0, 0), 1.25)
+    e = .115 * 1.25
+    p.tube("red", [(0, e, .028), (.012, e + .05, .02), (.075, .3, .012), (.105, .42, -.01), (.07, .52, -.035), (0, .555, -.045), (-.07, .52, -.035),
+                   (-.105, .42, -.01), (-.075, .3, .012), (-.012, e + .05, .02), (0, e, .028)], .0115, 5, 2)
+    p.ball("red", (.022, .02, .02), (0, e + .045, .022), seg=10, rings=7)
+    p.tube("red", [(0, e + .04, .02), (.004, e + .015, .034), (0, e - .004, .034), (0, e - .008, 0), (0, e + .01, -.034), (0, e + .04, .01)], .0105, 5, 2)
+    return [p]
+
+
 @model("house_tag")
 def _():
     """The tag on Fluttershy's strays (world/strays.gd): a gold-edged card .5 wide and .6 high on a

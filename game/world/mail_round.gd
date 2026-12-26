@@ -352,7 +352,7 @@ func _lay() -> void:
 		var at := _g(BOXES[i].x, BOXES[i].y)
 		var b := _put(_root, &"street_box", at, 1.5, _yaw_to(_g(-20, -24), at) + 0.5 * sin(i * 2.0))
 		b.name = "Box%d" % i
-		_put(b, &"home_tag", b.to_global(Vector3(0, 0.66, 0.13)), 0.9, b.rotation.y)
+		_put(b, &"sun_tag", b.to_global(Vector3(0, 0.66, 0.13)), 0.9, b.rotation.y)
 		_solid(at, Vector3(0.5, 2.0, 0.5))
 		(b.get_node(^"Flag") as Node3D).rotation.x = 0.0 if _flag("mail_flown") else 1.5
 		if _flag("mail_flown"):

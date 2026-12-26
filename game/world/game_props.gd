@@ -24,7 +24,7 @@ static func make(id: StringName) -> Node3D:
 
 ## Their sun never goes gray, over the door or on a tag: it is the last yellow thing in a gray valley, and a gray
 ## card on Tumble's neck said nothing (tumble_tag_probe.gd, 2026-12-24).
-const STAYS_GOLD: Array[StringName] = [&"home_tag", &"acres_sun"]
+const STAYS_GOLD: Array[StringName] = [&"home_tag", &"sun_tag", &"sun_card", &"acres_sun"]
 static var _bright := {}
 
 

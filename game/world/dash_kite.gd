@@ -31,7 +31,7 @@ const COAT := Color(0.47, 0.76, 0.95)
 ## Left-right, and height.
 const RINGS: Array[Vector2] = [Vector2(0, 5.5), Vector2(-3.5, 8.0), Vector2(-6.0, 4.5), Vector2(-1.0, 3.2), Vector2(4.0, 6.0), Vector2(6.5, 10.0), Vector2(1.5, 12.0), Vector2(-3.0, 9.0),
 	Vector2(-6.5, 11.5), Vector2(-7.0, 6.0), Vector2(-3.0, 2.6), Vector2(2.0, 4.0), Vector2(3.0, 8.5), Vector2(7.0, 5.0), Vector2(3.5, 2.4), Vector2(0, 7.0)]
-const LOOSE: Array = [["letter", Vector2(-3, 6)], ["dove_hat", Vector2(2.5, 8)], ["letter", Vector2(5.5, 4.5)], ["ribbon_bow", Vector2(0, 3.5)], ["home_tag", Vector2(-5, 7.5)], ["aj_pail", Vector2(-1.5, 11)], ["letter", Vector2(4, 10)], ["ribbon_bow", Vector2(0.5, 5.5)]]
+const LOOSE: Array = [["letter", Vector2(-3, 6)], ["dove_hat", Vector2(2.5, 8)], ["letter", Vector2(5.5, 4.5)], ["ribbon_bow", Vector2(0, 3.5)], ["sun_tag", Vector2(-5, 7.5)], ["aj_pail", Vector2(-1.5, 11)], ["letter", Vector2(4, 10)], ["ribbon_bow", Vector2(0.5, 5.5)]]
 const EVERY := 2.5
 const COMES := 3.6
 const UP: Array[Vector2] = [Vector2(3.0, 5.0), Vector2(-4.0, 7.0), Vector2(4.5, 9.5), Vector2(-3.0, 12.0), Vector2(3.0, 14.5)]

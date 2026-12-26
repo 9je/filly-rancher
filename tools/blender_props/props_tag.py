@@ -1,11 +1,10 @@
 # Run by build_game_props.py. Tumble's own tag (world/tumble_paper.gd).
 
 
-@model("paper_tag")
-def _():
-    """The tag Tumble made for herself: a torn bit of paper on a blue thread, and on it, in crayon, the smiling
-    sun of Sunny Acres as a foal draws it. The size and the place of home_tag; its face +z, its middle the origin."""
-    p = Part("Card", sharp=50)
+def paper_label():
+    """The tag Tumble made for herself: a torn bit of paper, and on it, in crayon, the smiling sun of Sunny Acres as a
+    foal draws it. Its face +z, its middle the origin, the hole at y = .19."""
+    p = Part("t", sharp=50)
     rng = random.Random(7)
     edge = []
     for x0, y0, x1, y1, n in ((-.19, -.2, .17, -.24, 6), (.17, -.24, .2, .2, 6), (.2, .2, -.16, .235, 6), (-.16, .235, -.19, -.2, 6)):
@@ -31,9 +30,33 @@ def _():
         crayon("blue_d", [(cx + s * .034, cy + .036), (cx + s * .032, cy + .012)], .009)
     # The smile is too big for the face.
     crayon("red", [(cx + math.sin(a) * .066, cy + .012 - math.cos(a) * .062) for a in [math.radians(x) for x in (-82, -55, -28, 0, 28, 55, 70)]], .009)
-    for sx in (-1, 1):
-        p.tube("blue", [(0, .19, .02), (sx * .05, .28, .02), (sx * .14, .44, -.05), (sx * .2, .56, -.16)], .009, 6, 3)
+    return p
+
+
+@model("paper_tag")
+def _():
+    """Hers, with nopony in it: the thread is a whole loop."""
+    p = Part("Card", sharp=50)
+    q = paper_label()
+    p.add(q.v, q.f, [q.mats[i] for i in q.m])
+    p.tube("blue", [(0, .19, .02), (.05, .28, .02), (.12, .42, -.02), (.08, .53, -.05), (0, .56, -.06), (-.08, .53, -.05), (-.12, .42, -.02), (-.05, .28, .02), (0, .19, .02)], .009, 6, 2)
     p.ball("blue", (.022, .018, .014), (0, .19, .02), seg=8, rings=5)
+    return [p]
+
+
+@model("paper_card")
+def _():
+    """Hers as she wears it (world/worn_tag.gd): it hangs from the origin, the knot in the thread round her neck."""
+    p = Part("Card", sharp=50)
+    q = paper_label()
+    k = .68
+    p.add(q.v, q.f, [q.mats[i] for i in q.m], xf((0, -.17, 0), (0, 0, 4), (k, k, k)))
+    p.tube("blue", [(0, -.002, .004), (.004, -.02, .016), (0, -.043, .014), (-.002, -.047, -.004), (-.004, -.02, -.012), (0, -.002, 0)], .0065, 6, 2)
+    p.ball("blue", (.017, .015, .015), (0, 0, .004), seg=8, rings=6)
+    # A bow, as she ties everything.
+    for sx in (-1, 1):
+        p.tube("blue", [(0, 0, .012), (sx * .03, .016, .02), (sx * .05, .002, .022), (sx * .03, -.012, .02), (0, 0, .012)], .006, 6, 2)
+        p.tube("blue_d", [(0, 0, .012), (sx * .02, -.028, .02), (sx * .034, -.052, .02)], .006, 6, 2)
     return [p]
 
 

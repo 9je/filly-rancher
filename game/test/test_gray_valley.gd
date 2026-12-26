@@ -61,7 +61,7 @@ func test_their_sun_never_goes_gray() -> void:
 	var Props := preload("res://world/game_props.gd")
 	var was := ToonStyler.shading_enabled
 	ToonStyler.shading_enabled = true
-	for id: StringName in [&"home_tag", &"acres_sun", &"present"]:
+	for id: StringName in [&"sun_tag", &"sun_card", &"acres_sun", &"present"]:
 		var n := Props.make(id)
 		add_child_autofree(n)
 		var m := (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0) as ShaderMaterial

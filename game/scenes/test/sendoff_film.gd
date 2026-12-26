@@ -1,14 +1,15 @@
 extends SceneTree
 ## THE GOODBYE AT SUNNY ACRES, FILMED (2026-12-22): each pony of --who is stood up, frozen as her pen
 ## leaves her, and sent off (world/send_off.gd). Every 9th frame.
-##   run with --fixed-fps 30   -- --out=<abs> --who=fluttershy,trixie     SENDOFF_DONE
-const SendOffScript := preload("res://world/send_off.gd")
+##   run with --fixed-fps 30   -- --out=<abs> --who=fluttershy,trixie [--step=9] [--from=<another send_off.gd>]    SENDOFF_DONE
+var SendOffScript: Script = load("res://world/send_off.gd")
 const RecitalScript := preload("res://world/recital.gd")
 const PonyInstanceScript := preload("res://systems/pony_instance.gd")
 
 
 var film := false
 var _shot := 0
+var step := 9
 
 
 func _initialize() -> void:
@@ -24,6 +25,10 @@ func _run() -> void:
 		elif a.begins_with("--frames="):  # (scratchpad/look.sh: the pictures are named f_0000, f_0001 ...)
 			out = a.substr(9)
 			film = true
+		elif a.begins_with("--step="):
+			step = int(a.substr(7))
+		elif a.begins_with("--from="):
+			SendOffScript = load(a.substr(7))
 		elif a.begins_with("--who="):
 			who = a.substr(6).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
@@ -46,7 +51,7 @@ func _run() -> void:
 			await process_frame
 		body.call("_set_detail", 1)
 		body.set_physics_process(false)
-		SendOffScript.play(ranch, [{"body": body, "family": "The Willowbys",
+		SendOffScript.call("play", ranch, [{"body": body, "family": "The Willowbys",
 			"colors": RecitalScript.colors_of(PonyInstanceScript.create(StringName(id), 7))}], crate,
 			depot.global_basis.z, Callable(ranch, "_ground_point"), player, true)
 		var f := 0
@@ -60,7 +65,7 @@ func _run() -> void:
 					if gi.is_visible_in_tree() and c.y > crate.y + 1.9 and c.y < crate.y + 3.2 and not String(gi.get_path()).contains("Sunny") and Vector2(c.x - crate.x, c.z - crate.z).length() < 5.0 \
 							and gi.get_aabb().size.length() * gi.global_basis.get_scale().x < 4.0:
 						print("NEAR ", gi.get_path(), " ", c - crate, " ", gi.get_class())
-			if f % 9 == 0:
+			if f % step == 0:
 				await preload("res://scenes/test/shot_image.gd").drawn()
 				var img := preload("res://scenes/test/shot_image.gd").of(root)
 				img.resize(960, 540)

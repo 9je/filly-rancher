@@ -73,7 +73,7 @@ static func apply(body: Node3D, look: PonyLook) -> int:
 	var painted := 0
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node
-		if mi.mesh == null:
+		if mi.mesh == null or mi.has_meta(&"own_paint"):
 			continue
 		# A grafted part (systems/part_graft.gd) is read by its own donor's material roles.
 		var donor: Dictionary = body_donor

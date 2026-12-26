@@ -13,6 +13,7 @@ extends Node3D
 ## In the story: vars tumble_word (the day she last spoke), tumble_off (the day you took it off her);
 ## flag tumble_gone (she is not in the valley any more: ranch.gd _is_present).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
@@ -161,10 +162,7 @@ func _on_the_step() -> void:
 		t.global_position = at + Vector3(0, 0.2, 0)
 	else:
 		t.set_mode_walk_to(at)
-	_tag = GameProps.make(&"home_tag")
-	t.get_node(^"Visuals").add_child(_tag)
-	_tag.position = Vector3(0, 0.72, -0.56)
-	_tag.rotation.y = PI
+	_tag = Worn.put_on(t)
 	t.act(&"happy", &"hop")
 
 
@@ -305,12 +303,28 @@ func _off_with_it() -> void:
 			t.walk_speed = t.get_meta(&"pace")
 
 
-## She looks at it in your hooves for a bit. She is not a pony who asks twice.
+## What came off her stays there till you have gone away from it.
+func _lay(n: Node3D) -> void:
+	ranch.call("_sound_call", &"play_at", [&"card_flip", n.global_position])
+	while is_instance_valid(n) and _flat(n.global_position) < 40.0:
+		await get_tree().create_timer(1.0).timeout
+	if is_instance_valid(n):
+		n.queue_free()
+
+
+## She looks at it in the grass for a bit. She is not a pony who asks twice.
 func _take_off() -> void:
 	state = NONE
+	var t := _her()
+	# Up over her ears it comes, and down in the grass between the two of you, and there it lies.
+	var worn := _tag
+	_tag = null
 	_off_with_it()
 	_story().call("set_var", "tumble_off", _day)
-	var t := _her()
+	if worn != null and is_instance_valid(worn):
+		var to := (player.global_position - t.global_position) * Vector3(1, 0, 1)
+		var at: Vector3 = ranch.call("_ground_point", t.global_position + to * 0.55)
+		worn.call("fly_off", at + Vector3(0, 1.25, 0), 0.8, func() -> void: _lay(worn.call("drop", self, at, 0.35)))
 	SceneSound.play(ranch, &"letters_flutter", -14.0)
 	t.act(&"sad")
 	BarkScript.pop(t, "Oh. Okay! Maybe next time.", 3.4, WHO)

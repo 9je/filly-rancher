@@ -627,7 +627,7 @@ func _tags(n: Node3D) -> void:
 	for i in mini(TAGS_MOST, int(story().call("get_var", "phx_tags", 0))):
 		if n.has_node("Tag%d" % i):
 			continue
-		var t := GameProps.make(&"home_tag")
+		var t := GameProps.make(&"sun_tag")
 		t.name = "Tag%d" % i
 		n.add_child(t)
 		var a := 0.5 + i * 1.1

@@ -12,6 +12,7 @@ extends Node3D
 ## It is not saved: the save is the morning before the door. Every time you come back, it is open.
 ## In the story: vars last_spike (the day he went), last_seen (you were in there once).
 
+const Worn := preload("res://world/worn_tag.gd")
 const GameProps := preload("res://world/game_props.gd")
 const MayorIntroScript := preload("res://encounters/scenes/mayor_intro.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -159,9 +160,7 @@ func _on_the_step() -> void:
 	var out := house.global_basis.z.normalized()
 	spike.global_position = _g(house.global_position + out * 7.0 + out.cross(Vector3.UP) * 1.6)
 	spike.rotation.y = atan2(out.x, out.z)
-	_tag = GameProps.make(&"home_tag")
-	spike.add_child(_tag)
-	_tag.position = Vector3(0, 0.42, 0.24)
+	_tag = Worn.put_on(spike)
 	_bag = GameProps.make(&"present")
 	spike.add_child(_bag)
 	_bag.position = Vector3(0.42, 0, 0.05)
@@ -413,7 +412,7 @@ func _after_you() -> void:
 	ranch.call("_place_player", you, atan2(-(hers.x - you.x), -(hers.z - you.z)))
 	mayor.global_position = hers
 	_face(mayor, you)
-	var tag := GameProps.bright(GameProps.make(&"home_tag"))
+	var tag := GameProps.bright(GameProps.make(&"sun_tag"))
 	add_child(tag)
 	tag.global_transform = Transform3D(d.basis, at.call(-0.35, 0.85, 3.25))
 	var cin := Cinematic.shared(get_tree())
@@ -431,7 +430,9 @@ func _after_you() -> void:
 		{"from": at.call(-0.5, 1.45, 7.4), "to": at.call(-0.3, 1.45, 6.8), "look": at.call(0.8, 1.5, 2.9), "time": 4.4, "fov": 27.0, "as_framed": true,
 			"call": func() -> void:
 				player.visible = false
+				# (Hers now: over her ears it goes.)
 				tag.visible = false
+				Worn.put_on(mayor).call("fly_on", tag.global_position + Vector3(0, 0.4, 0), 1.1)
 				_later(0.7, func() -> void: _face(mayor, d.origin))
 				_later(1.9, func() -> void:
 					MayorIntroScript.wear(mayor, &"happy")
@@ -514,7 +515,7 @@ func _you() -> void:
 	GameProps.tint(j, _coat(), 0.9)
 	j.scale = Vector3.ONE * 1.9
 	jar.add_child(j)
-	var tag := GameProps.make(&"home_tag")
+	var tag := GameProps.make(&"sun_tag")
 	jar.add_child(tag)
 	tag.position = Vector3(0.24, 0.36, 0.4)
 	jar.position = Vector3(0, 1.31, 60.4)
