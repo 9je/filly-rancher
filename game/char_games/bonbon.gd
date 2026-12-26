@@ -48,6 +48,8 @@ var looks := 0
 
 
 func begin() -> void:
+	# (Her count looks straight at you: you are what there is to see.)
+	shot_fades = false
 	timeout = 35.0
 	show_seconds = 5.0
 
@@ -325,6 +327,19 @@ func _beside(k: int) -> Vector3:
 	return on_ground(player.global_position + side * BESIDE[k].x - to * BESIDE[k].y)
 
 
+## Her count is seen as she sees it: over her shoulder, all of them in a row.
+func play_shot() -> Array:
+	if st != &"count":
+		return []
+	var to := ((player.global_position - pony.global_position) * Vector3(1, 0, 1)).normalized()
+	var side := Vector3(-to.z, 0, to.x)
+	for s: float in [1.0, -1.0]:
+		var at := pony.global_position - to * 2.6 + side * 1.3 * s + Vector3(0, 2.1, 0)
+		if open_line(at, player.global_position):
+			return [at, player.global_position + Vector3(0, 0.7, 0)]
+	return []
+
+
 ## They go when you go, each on its own hooves, and stand when you stand.
 func _come_along(delta: float) -> void:
 	for k in others.size():
@@ -441,10 +456,10 @@ func step(delta: float, _dist: float) -> void:
 		&"count":
 			# Round the whole row, slowly, and back to the middle.
 			cone_yaw = _yaw_of(((player.global_position - pp) * Vector3(1, 0, 1)).normalized()) + 0.45 * sin(st_t * 2.6)
-			if not _said_bush and st_t > 0.9:
+			if not _said_bush and st_t > 1.5:
 				_said_bush = true
 				say("One of you is Lyra.")
-			if st_t >= 3.0:
+			if st_t >= 3.6:
 				win()
 				return
 		&"fold":
