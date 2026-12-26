@@ -463,11 +463,21 @@ func _physics_process(_delta: float) -> void:
 		var past := (q - TMID).dot(TWAY)
 		if not _built and past > -14.0:
 			_build()
-		if not inside and past > 0.4:
+		# (In the tunnel, and it open. Till 2026-12-26 the hill took in anypony who came by beside it, up to 15 m off and the
+		# crystal still whole: no floor of ours there, no walls, till she happened back over the line. Owner: "you can walk
+		# through walls", "disappeared shortly after". scenes/test/hill_leak.gd)
+		if not inside and past > 0.4 and bool(story.call("is_open")) and _in_tunnel(q):
 			_cross(AWAY, true)
 		elif inside and past < -0.4:
 			_cross(-AWAY, false)
 	_look(p)
+
+
+static func _in_tunnel(q: Vector2, near := 2.25) -> bool:
+	for i in TUNNEL.size() - 1:
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, TUNNEL[i], TUNNEL[i + 1])) < near:
+			return true
+	return false
 
 
 func _cross(by: Vector3, now_in: bool) -> void:

@@ -121,11 +121,11 @@ func _physics_process(delta: float) -> void:
 		_collector_visit()
 	elif not _done("starry") and t >= 45.0 * 60.0:
 		_starry()
-	elif not _done("rainboom") and t >= 52.0 * 60.0:
+	elif not _done("rainboom") and t >= 52.0 * 60.0 and _introduced(&"rainbowdash"):
 		_rainboom()
-	elif not _done("derpy_mail") and t >= 57.0 * 60.0:
+	elif not _done("derpy_mail") and t >= 57.0 * 60.0 and _introduced(&"derpyhooves"):
 		_derpy_mail()
-	elif not _done("trixie_show") and t >= 63.0 * 60.0 and story.has_flag("palace_open"):
+	elif not _done("trixie_show") and t >= 63.0 * 60.0 and story.has_flag("palace_open") and _introduced(&"trixie"):
 		_trixie_show()
 	elif _sighting_due(story, t):
 		if _sighting():
@@ -643,6 +643,13 @@ func _newsletter() -> void:
 	# nose a little too early"): the yield figure waits for later in the story.
 	ranch.call("_toast", "Pip: \"Smile! Steward of the Week!\" %d ponies placed." % n)
 	ranch.call("_novelty", "clue", "newsletter", "Pip photographs you for the Sunny Acres newsletter")
+
+
+## HER OWN FIRST SCENE COMES FIRST (owner 2026-12-26: "Derpys game happened with no cutscene did we lose it"). She crash
+## lands at the Market when you go by there; whoever had not been there by the 57th minute had her at the mailbox, game and
+## all, out of nowhere. The same for the others who drop in. (canon_spots.gd: the flag of the scene she is met in.)
+func _introduced(id: StringName) -> bool:
+	return not RnlLayout.active or _story().has_flag(CanonSpots.flag(id))
 
 
 ## A canon pony by id, standing at `at`, unless the player has already caught or delivered

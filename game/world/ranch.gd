@@ -13257,7 +13257,7 @@ func _derpy_find() -> void:
 		return
 	if Vector2(player.global_position.x, player.global_position.z).distance_to(DERPY_FIND_AT) > DERPY_FIND_RADIUS:
 		return
-	if Cinematic.shared(get_tree()).playing or people.is_talking() or not _no_other_menu_open():
+	if Cinematic.shared(get_tree()).playing or not scene_free():
 		return
 	_game_state.story.set_flag(flag)
 	# South-west of the Market's south wall, facing it: in the scene's wide shots, and Derpy

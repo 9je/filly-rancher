@@ -243,6 +243,12 @@ const LEFT_FOR := 45.0
 
 ## Is anypony's game on (shown or being played) with you in it?
 func any_live() -> bool:
+	# (Won, and her ending still going: Twilight's bears stood in the sky and somepony else's scene cut them off. Owner
+	# 2026-12-26: "Cutscenes triggered before twilights game finished". Once she is yours or gone it is no more in _games.)
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and (g as Node).get(&"won") == true and is_instance_valid((g as Node).get(&"pony")) \
+				and (player as Node3D).global_position.distance_to(((g as Node).get(&"pony") as Node3D).global_position) < DROP_RADIUS:
+			return true
 	for other in live_others(null):
 		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > LEFT_FOR:
 			continue
