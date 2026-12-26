@@ -44,6 +44,9 @@ const CAB := Vector2(4.3, 0.7)
 const CAB_YAW := -0.5
 const STOOL := Vector2(2.35, 2.0)
 const CROWD: Array[Vector2] = [Vector2(-2.7, 4.5), Vector2(-1.2, 5.1), Vector2(0.3, 4.6), Vector2(-2.0, 6.3), Vector2(-0.4, 6.6)]
+## At the evening show they leave the middle free. From the front all you saw was a hat going up and down over a row of
+## manes (playtest 2026-12-24 P102: "doesn't have a torso or legs").
+const SHOW_CROWD: Array[Vector2] = [Vector2(-2.9, 4.3), Vector2(-1.9, 5.5), Vector2(2.4, 5.6), Vector2(-3.3, 6.4), Vector2(3.0, 7.0)]
 const SPLASH := Vector2(3.5, 2.7)
 const SPLASH_R := 2.3
 
@@ -619,7 +622,7 @@ func _build_one() -> void:
 	n.add_child(body)
 	add_child(n)
 	PonyPaint.apply(body, look)
-	n.global_position = _p(CROWD[i])
+	n.global_position = _p((SHOW_CROWD if broken() else CROWD)[i])
 	var d := stage_at() + Vector3(1.6, 0, 0) - n.global_position
 	n.rotation.y = atan2(-d.x, -d.z)
 	var b := StaticBody3D.new()

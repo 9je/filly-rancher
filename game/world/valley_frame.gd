@@ -215,15 +215,22 @@ func _plant_ridges() -> void:
 	if rim == null:
 		return
 	var kinds: Array[Mesh] = [_ridge_cloud_mesh(false), _ridge_cloud_mesh(true), _ridge_double_mesh()]
+	var seats_file: Variant = JSON.parse_string(FileAccess.get_file_as_string(RnlWorld.SEATS))
+	var up: Dictionary = seats_file.ridge if seats_file is Dictionary else {}
 	for row: Array in _keep("ridges", "rows", _ridge_rows.bind(rim)):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = kinds[row[0]]
 		mm.instance_count = row[2]
-		mm.buffer = row[3]
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = row[1]
+		# (Those that stood in the hill to the neck: rnl_world.gd SEATS. 16 numbers a tree, the eighth its height.)
+		var buf: PackedFloat32Array = row[3]
+		var seats: Dictionary = up.get(String(mmi.name), {}) if RnlLayout.active else {}
+		for i: String in seats:
+			buf[int(i) * 16 + 7] += float(seats[i]) if seats[i] != null else -400.0
+		mm.buffer = buf
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)

@@ -313,7 +313,41 @@ func dressing_xf(r: Array, mesh: Mesh, key: String) -> Transform3D:
 	var z := float(r[2])
 	var xf := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5])),
 		Vector3(x, surface_at(x, z) + float(r[3]), z))
-	return _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key])) if tree_grow.has(key) else xf
+	xf = _grown(xf, xf * _trunk_offset(mesh, key), float(tree_grow[key])) if tree_grow.has(key) else xf
+	var up: Variant = seat(xf.origin)
+	if up is float:
+		xf.origin.y += up
+	return xf
+
+
+## NO CROWN WITHOUT A TRUNK (playtest 2026-12-24: tree tops hung in front of the hills). The ring of hills was laid over
+## the map after its trees were planted, and 180 of them stood in it to the neck. Each stands on the hill it was in now
+## (metres up), or, where that is too steep to stand on, is left out (null). Found by tools/world_scan/seats.py.
+##   props [[x, z, up]] by where the copy stands, ridge {node: {copy: up}} (valley_frame.gd)
+const SEATS := "res://world/data/valley_seats.json"
+var _seats := {}
+## How many of `props` were found where they were said to be.
+var _found := {}
+
+
+func _load_seats() -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SEATS))
+	if not d is Dictionary or not RnlLayout.active:
+		return
+	for s: Array in d.props:
+		_seats[Vector2i(roundi(float(s[0]) * 10.0), roundi(float(s[1]) * 10.0))] = s
+
+
+## How far up what stands at `o` belongs: 0, or a height, or null where it cannot stand.
+func seat(o: Vector3) -> Variant:
+	if _seats.is_empty():
+		return 0.0
+	var c := Vector2i(roundi(o.x * 10.0), roundi(o.z * 10.0))
+	for q: Vector2i in [c, c + Vector2i(1, 0), c - Vector2i(1, 0), c + Vector2i(0, 1), c - Vector2i(0, 1)]:
+		if _seats.has(q) and Vector2(o.x - float(_seats[q][0]), o.z - float(_seats[q][1])).length() < 0.03:
+			_found[q] = true
+			return _seats[q][2]
+	return 0.0
 
 
 ## The number a copy had in placements.json, before `drop` closed the ranks.
@@ -398,6 +432,7 @@ func _build_props() -> void:
 	print("PROP_DETAIL trimmed %d meshes, %dk triangles off" % [PropDetailScript.trimmed, PropDetailScript.saved_tris / 1000])
 	lib_meshes = meshes
 	_grow_trees()
+	_load_seats()
 	var holder := Node3D.new()
 	holder.name = "Props"
 	add_child(holder)
@@ -426,6 +461,13 @@ func _build_props() -> void:
 			if RnlLayout.cleared(o.x, o.z):
 				continue
 			var gx := to_godot(raw)
+			if is_tree:
+				var up: Variant = seat(o)
+				if up == null:
+					continue
+				if up != 0.0:
+					raw[2][3] = float(raw[2][3]) + float(up)
+					gx = to_godot(raw)
 			# A long fence whose middle lies outside a clearing can still run across it: half
 			# buried by the pad it showed as white pickets poking out of the grass.
 			if key.to_lower().contains("fence") and _crosses_clearing(gx * _local_aabb(lo, hi)):
@@ -514,7 +556,7 @@ func _build_props() -> void:
 		if body != null and body.get_parent() == null:
 			add_child(body)
 	c = BootClock.lap("props bodies join", c)
-	print("RNL_WORLD props=%d missing=%d" % [placements.size(), missing])
+	print("RNL_WORLD props=%d missing=%d seated=%d of %d" % [placements.size(), missing, _found.size(), _seats.size()])
 
 
 ## PROP COLORS THAT READ WRONG UNDER THE TOON SUN (docs/MAP_AUDIT.md round 3): the trunks'
@@ -703,6 +745,7 @@ const DRESSING := "res://world/data/valley_dressing.json"
 const EDGE_ROWS := "res://world/data/valley_edge.json"
 ## The rims of the big clearings (RnlLayout.GLADES): tools/world_scan/glades.py.
 const GLADE_ROWS := "res://world/data/valley_glades.json"
+const ROCK_ROWS := "res://world/data/valley_rocks.json"
 const DRESS_CHUNK := 96.0
 const DRESS_RANGE := 190.0
 ## Baked rows left out (round 3), by key prefix: the big fallen log (a slab by the lens in
@@ -736,6 +779,12 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		if not by_key.has(ck):
 			by_key[ck] = []
 		by_key[ck].append(r)
+	# THE ROCKS (2026-12-25): the grass wall over the river by the east bridge has rock for its face, and behind the towers
+	# of the beach's arch the way in to the hill is shut. [prop, x, y, z, turn, size], y their foot. They are solid.
+	var rocks: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROCK_ROWS))
+	if rocks is Array:
+		for r: Array in rocks:
+			by_key.get_or_add("%s@rocks" % r[0], []).append([r[0], r[1], r[3], float(r[2]) - surface_at(float(r[1]), float(r[3])), r[4], r[5]])
 	var n := 0
 	for ck: String in by_key:
 		var key := ck.get_slice("@", 0)
@@ -751,7 +800,8 @@ func _dress(meshes: Dictionary, holder: Node3D, solids: StaticBody3D) -> void:
 		var list: Array = (by_key[ck] as Array).filter(func(r: Array) -> bool:
 			return not _in_keep_out(AABB(Vector3(float(r[1]), 0.0, float(r[2])), Vector3.ZERO)) \
 				and not in_house(Vector2(float(r[1]), float(r[2]))) \
-				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key))
+				and not RnlLayout.in_glade(float(r[1]), float(r[2]), key) \
+				and seat(dressing_xf(r, mesh, key).origin) != null)
 		if list.is_empty():
 			continue
 		c = BootClock.now()
