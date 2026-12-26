@@ -29,15 +29,15 @@ trixie (night meadow).
 ## Kept (40 of 43; 3 cut = 7%)
 | pony | show trait | what the player does | owner (agent) |
 |---|---|---|---|
-| rainbowdash | "20% cooler", speed | race her to a landmark; she taunts, gives a head start | A |
-| fluttershy | gentle with animals, shy | she peeks from her bush at a hurt bunny; pick it up (E) and bring it to her; get close without it and she hides | A |
-| pinkiepie | pops up everywhere | she pops out of 3 props in turn; press E on her before she ducks | A |
+| rainbowdash | "20% cooler", speed | the Iron Pony ("Fall Weather Friends"): a lap round the flags against her, her strength bell, a tug of war over the mud, then wings tied: she drags you round the sky on the rope and you tie, for last | A |
+| fluttershy | gentle with animals, shy | three wild bunnies (green nibbles, yellow stop, red do not move), the last is Angel, who wants something first; then a cockatrice ("Stare Master"): round it to her from rock to rock while its eyes are shut, and she Stares it down | A |
+| pinkiepie | pops up everywhere | her head pops out of things (the last one far too small); E before she ducks; which one rattles most; the three cups; "Hi again!" you are sitting on her head; the party cannon and the cake | A |
 | rarity | A Dog and Pony Show | dig up what her horn lights (E; the big gold ones take three and somebody hears), gems hang over your head till you bring them to the cart. Eyes in the holes you left, a paw winds up over a ring and slaps: dodge and it is stuck, stamp it (E) for a gem. Then a mound runs off with the best one, or the bush it shines in gets up and goes: head it off. The cart goes down a hole, she WHINES, the dogs hold gems out by the armful, white flags (2026-12-25) | A |
 | twilight | astronomy, her telescope | aim the camera at the 3 stars she names, in order (dusk/night) | A |
 | derpyhooves | mail, and her help | letters come down in gold rings, barrels and crates in red ones; what you catch is marked apple, balloon or diamond: run by the box with that mark. Flattened, the whole bag goes up and comes down again. Then she helps: on a black thundercloud hopping after you, or behind a parcel she can not see past. All three flags up, the boxes burst, it rains letters; and one more thing: a muffin the size of a house, and her out of the top of it (2026-12-25) | A |
 | scootaloo | scooter stunts, CMC | she scoots off her plank ramp over the crates, wings buzzing; you gallop up it and press E at the lip to launch; each clean jump she adds a crate (3 jumps) | A |
 | sweetiebelle | singing | she sings 3 notes, each lighting a colored pad; walk onto the pads in her order | A |
-| starlightglimmer | teleport magic | tag her 3 times as she blinks to a new spot | A |
+| starlightglimmer | teleport magic | follow her streak and be where she comes out; two streaks, and the gray one is an equals sign; then the time spell runs it all backwards and she goes with no streak: be where she came out before; "I like... kites." | A |
 | aloeblossom | spa: bubble bath | gallop onto the warm jet: it throws you sky high, steer in the air and cannonball into the bare patches; every splash whips up suds, 8 lotus candles light as the bath fills. Land on the grass and some foam goes flat | A |
 | lotusblossom | spa: towels | carry her towel stack along the path without leaving it | A |
 | redheart | nurse | she calls a supply ("Bandage!"); grab the matching one off the tray, 3 times | A |

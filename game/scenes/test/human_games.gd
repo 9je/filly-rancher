@@ -3,8 +3,10 @@ extends SceneTree
 ## encounters.gd), the herd is about, and she stands where the game would put her.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/human_games.gd
 ##     -- [--ponies=a,b] [--part=0/2] [--spots=3 --from=0] [--skills=new,usual,good] [--limit=110] [--tier=1] [--trace=1]
-##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often; --since=s --until=s of play, --after=s of her ending)
-##        [--turn=0|1] (which of the two turns a game has in its middle, where it keeps a _last_turn) [--go=last] (straight to that part)
+##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
+##        [--turn=N] (which turn of events, for a game that has several) [--all=1] (film the show and six seconds of the end
+##        as well) [--big=1] (at full size) [--after=S --till=S] (only that stretch, seconds of play)
+##        With --trace=1, and in a game of several events, "PART <seconds> <event> <where in it> misses <n>" as each begins.
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Human := preload("res://scenes/test/human_player.gd")
@@ -25,7 +27,19 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	# --was=<abs path of an older script>: that one plays in her game's place (stills of before and after).
+	if args.has("was"):
+		_old = GDScript.new()
+		_old.source_code = FileAccess.get_file_as_string(String(args.was))
+		_old.take_over_path("res://char_games/%s.gd" % String(args.ponies))
+		print("HUMAN_WAS %s" % error_string(_old.reload()))
 	_run.call_deferred()
+
+
+var _old: GDScript
+## --hitch=1: how long each frame took the main thread (no screen), and every one over 60 ms.
+var _wall := 0
+var _walls: Array[int] = []
 
 
 func _ids() -> Array[StringName]:
@@ -84,6 +98,24 @@ func _run() -> void:
 	quit(0)
 
 
+## The clock pictures are taken by.
+func _now(g: CharGame, t: float) -> float:
+	return t if args.has("all") else g.play_t
+
+
+func _picture(id: StringName, at: float) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	if not args.has("big"):
+		img.resize(640, 360)
+	if args.has("frames"):
+		# (scratchpad/look.sh wants them numbered.)
+		img.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
+		_shot += 1
+	else:
+		img.save_jpg("%s/%s_%03d.jpg" % [args.shots, id, int(at * 10.0)], 0.88)
+
+
 func tier_of() -> int:
 	return int(args.get("tier", "1"))
 
@@ -135,6 +167,8 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	if pony == null:
 		print("HUMAN_FAIL no pony ", id)
 		return
+	if args.has("turn"):
+		(load("res://char_games/%s.gd" % id) as GDScript).set(&"ask_seed", int(args.turn))
 	pony.remove_meta(&"canon_id")
 	pony.set_meta(&"first_turn", true)
 	if id == &"pinkamena":
@@ -179,6 +213,7 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	t = 0.0
 	var tr := 0.0
 	var shot_at := 0.6
+	var part := ""
 	var why := ""
 	var straight := StringName(args.get("go", ""))
 	while t < limit + 25.0 and (g.phase == &"show" or g.play_t < limit):
@@ -219,39 +254,36 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 				paused = false
 				break
 			continue
+		if args.has("hitch"):
+			var now := Time.get_ticks_usec()
+			if _wall > 0:
+				_walls.append(now - _wall)
+				if now - _wall > 60000:
+					print("HITCH %.1f s: %d ms (%s %s)" % [_now(g, t) if args.has("all") else g.play_t, (now - _wall) / 1000, g.get(&"_mode"), g.get(&"sub")])
+			_wall = now
 		h.tick(dt)
 		_through(g, dt)
 		if g.won:
+			if not _walls.is_empty():
+				_walls.sort()
+				print("HITCHES median %.1f ms, 99th %.1f ms, worst %d ms" % [_walls[_walls.size() / 2] / 1000.0, _walls[_walls.size() * 99 / 100] / 1000.0, _walls[-1] / 1000])
+				_walls.clear()
+				_wall = 0
 			h._tally(g.play_t)
-			# (Her ending, for whoever wants to see it: --after=<s>.)
-			var more := float(args.get("after", "0"))
-			var next := 0.0
-			while more > 0.0 and args.has("frames") and is_instance_valid(g):
-				await process_frame
-				more -= dt
-				next -= dt
-				if next <= 0.0:
-					next = float(args.get("every", "2"))
-					await RenderingServer.frame_post_draw
-					var pic := root.get_texture().get_image()
-					pic.resize(640, 360)
-					pic.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
-					_shot += 1
+			if args.has("all") and args.has("frames") and g.play_t <= float(args.get("till", "999")):
+				h.let_go()
+				for i in 360:
+					await physics_frame
+					if i % maxi(1, int(float(args.get("every", "2")) * 60.0)) == 0:
+						await _picture(id, 999.0)
 			break
-		if g.play_t > float(args.get("until", "9999")):
-			why = "seen enough (--until)"
-			break
-		if (args.has("shots") or args.has("frames")) and g.phase != &"show" and g.play_t >= maxf(shot_at, float(args.get("since", "0"))):
-			shot_at = g.play_t + float(args.get("every", "2"))
-			await RenderingServer.frame_post_draw
-			var img := root.get_texture().get_image()
-			img.resize(640, 360)
-			if args.has("frames"):
-				# (scratchpad/look.sh wants them numbered.)
-				img.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
-				_shot += 1
-			else:
-				img.save_jpg("%s/%s_%03d.jpg" % [args.shots, id, int(g.play_t * 10.0)], 0.88)
+		if args.has("trace") and "sub" in g and "%s %s" % [g.get(&"_mode"), g.get(&"sub")] != part:
+			part = "%s %s" % [g.get(&"_mode"), g.get(&"sub")]
+			print("PART %.1f %s misses %d" % [g.play_t, part, g.misses])
+		if (args.has("shots") or args.has("frames")) and (g.phase != &"show" or args.has("all")) and _now(g, t) >= shot_at \
+				and g.play_t >= float(args.get("after", "-1")) and g.play_t <= float(args.get("till", "999")):
+			shot_at = _now(g, t) + float(args.get("every", "2"))
+			await _picture(id, g.play_t)
 		if args.has("trace") and t > tr:
 			tr += 0.5
 			var b: Dictionary = g.bot(true)
