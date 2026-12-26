@@ -444,3 +444,9 @@ Not done: valley bake and open_ground.bytes not remade; no 1060-class measuremen
 Integration tree: .worktrees/hurricane (wt-wind). Suite tw10 clean (379 of 382, the three known) before the last merges; tw11 running on: grass that stands (wt-ground2), horn magic (wt-gait), camp nights (wt-evil), the river bank closed.
 Running: wt-stage2 (last night's films). Next: her saddlebags worn and seen; evenings from Day 8 on are still half empty; "Your line is full" stays up too long; the fire should be seen on a dry night.
 Not done: no 1060-class measurement; over a hundred new voice lines nobody has heard. No build until the owner asks.
+
+## 2026-12-25 19:15 -- RESUME HERE
+Pushed: core-loop and master at 1d97b3a8 (suite tw15: 387 pass, the three known; the letter test it found is mended). Integration tree: .worktrees/hurricane (wt-wind).
+In since 13:45: the camera that climbs over walls, shut tunnels, the fall rescue, the last night, the story of Days 3 to 14, the late shift (cards, flowers, sign), scenes that hand on without breaking each other. All 60 skip runs of the long scenes get through.
+Running: wt-feel (first-use stutters). Next: Berry Punch's and Starlight's waiting, Derpy and Maud on hard; Easter eggs and iconic scenes; skip tests for str_lead, cab_after, road_after, road_turn, sick_barn, runaway, which show no scene yet; bits run low without sending.
+Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measurement; nobody has listened to the new voices or played the new content. No build until the owner asks.
