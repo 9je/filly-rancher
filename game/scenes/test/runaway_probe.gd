@@ -34,6 +34,8 @@ func _run() -> void:
 	story.call("set_var", "reveal_route", "steward")
 	story.call("set_flag", "first_sight")
 	story.call("set_var", "gray_sent", 5)
+	# (The pump's own first scene is behind her: it took the night, and nopony ran.)
+	story.call("set_flag", (load("res://world/pump.gd") as Script).get_script_constant_map()["PRIMED"])
 	var pen: Node = null
 	for s: Node3D in ranch.call("_plot_slots"):
 		if s.call("get_built") != null:
