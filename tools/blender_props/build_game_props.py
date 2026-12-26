@@ -2468,7 +2468,7 @@ def sun_label(p, at, k):
         return pts
     q = Part("t", sharp=50)
     q.plate("gold", rim(.13, .16, .04, .085), .03, bevel=.009)
-    q.plate("paper", rim(.112, .142, .03, .07), .036, bevel=.004)
+    q.plate("paper", rim(.104, .134, .026, .063), .036, bevel=.004)
     for z, turn in ((.0215, 0), (-.0215, 180)):
         small_sun(q, (0, -.032, z), .092, (0, turn, 0))
     for sg in (-1, 1):

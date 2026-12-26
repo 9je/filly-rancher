@@ -23,6 +23,8 @@ const SIZE := 1.0
 const FAR := 22.0
 ## The loose card (sun_tag) is that much bigger than the worn one.
 const LOOSE := 1.25
+## How far out from her it is ever flung, past where it hangs.
+const OUT := 0.5
 const SWING := 0.17
 const RED := Vector2(0.03125, 0.1875)
 const BLUE := Vector2(0.78125, 0.3125)
@@ -186,9 +188,9 @@ static func _which(s: Skeleton3D) -> int:
 
 static func _paint() -> Material:
 	var m := GameProps.palette()
-	if not GameProps._bright.has(m):
+	if not GameProps._layers.has(m):
 		GameProps.make(&"sun_card").free()
-	return GameProps._bright.get(m, m)
+	return GameProps._layers.get(m, m)
 
 
 static func _skin_of(which: int) -> Skin:
@@ -292,18 +294,19 @@ func _follow() -> void:
 	_fore = fore
 	var side := down.cross(fore)
 	var pull := Vector3.DOWN * 9.8
+	var hang := atan2(pull.dot(fore), pull.dot(down))
 	var now := Engine.get_process_frames()
 	var dt := minf(get_process_delta_time(), 0.034)
 	if _was == Vector3.INF or _was.distance_to(knot) > 1.2:
 		_was = knot
 		_vel = Vector3.ZERO
-		_a = maxf(atan2(pull.dot(fore), pull.dot(down)), _fit.lie)
+		_a = maxf(hang, _fit.lie)
 		_av = 0.0
 		_b = 0.0
 		_bv = 0.0
 	elif now != _tick and dt > 0.0:
 		var vel := (knot - _was) / dt
-		pull -= ((vel - _vel) / dt).limit_length(26.0) * 0.55
+		pull -= ((vel - _vel) / dt).limit_length(26.0) * 0.4
 		_vel = vel
 		_was = knot
 		var k := 1.0 / (SWING * _unit)
@@ -311,16 +314,16 @@ func _follow() -> void:
 		_av += (-sin(_a - to) * Vector2(pull.dot(fore), pull.dot(down)).length() * k - 5.0 * _av) * dt
 		_a += _av * dt
 		var dir := down * cos(_a) + fore * sin(_a)
-		var over := clampf(atan2(pull.dot(side), maxf(pull.dot(dir), 3.0)), -0.7, 0.7)
+		var over := clampf(atan2(pull.dot(side), maxf(pull.dot(dir), 3.0)), -0.5, 0.5)
 		_bv += ((over - _b) * 9.8 * k - 4.0 * _bv) * dt
-		_b = clampf(_b + _bv * dt, -0.7, 0.7)
+		_b = clampf(_b + _bv * dt, -0.5, 0.5)
 	_tick = now
 	if _a < _fit.lie:
 		_a = _fit.lie
 		_av = maxf(0.0, -0.25 * _av)
-	elif _a > _fit.lie + 1.7:
-		_a = _fit.lie + 1.7
-		_av = 0.0
+	elif _a > maxf(_fit.lie, hang) + OUT:
+		_a = maxf(_fit.lie, hang) + OUT
+		_av = minf(0.0, _av)
 	var z := fore * cos(_a) - down * sin(_a)
 	var y := -(down * cos(_a) + fore * sin(_a))
 	_want = Transform3D(Basis(y.cross(z), y, z).rotated(z, _b).scaled(Vector3.ONE * _unit * size), knot + z * 0.006 * _unit)
@@ -339,6 +342,11 @@ func look_down(secs := 0.8) -> void:
 	if not is_instance_valid(sk):
 		return
 	var n := Nod.new()
+	# (Skeletons lie every way in their models: down is from where she faces to the ground.)
+	var to := Vector3(_fore.x, 0, _fore.z)
+	if to.length_squared() < 0.01:
+		to = -sk.global_basis.z
+	n.over = (sk.global_basis.inverse() * to.cross(Vector3.DOWN)).normalized()
 	sk.add_child(n)
 	var tw := n.create_tween()
 	tw.tween_property(n, "by", 1.0, 0.22).set_trans(Tween.TRANS_SINE)
@@ -349,6 +357,7 @@ func look_down(secs := 0.8) -> void:
 
 class Nod extends SkeletonModifier3D:
 	var by := 0.0
+	var over := Vector3.RIGHT
 	var _on: Array = []
 
 	func _process_modification() -> void:
@@ -361,7 +370,7 @@ class Nod extends SkeletonModifier3D:
 					_on.append([s.find_bone(b[0]), b[1]])
 		for b: Array in _on:
 			var g := s.get_bone_global_pose(b[0])
-			g.basis = Basis(Vector3.RIGHT, -float(b[1]) * by) * g.basis
+			g.basis = Basis(over, float(b[1]) * by) * g.basis
 			s.set_bone_global_pose(b[0], g)
 
 
