@@ -39,6 +39,11 @@ func arena_size() -> float:
 	return 7.0
 
 
+## (Four glasses, and one of them always at your back.)
+func stands_back() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true

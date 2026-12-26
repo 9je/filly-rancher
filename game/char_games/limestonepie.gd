@@ -56,6 +56,11 @@ func arena_size() -> float:
 	return FIELD
 
 
+## (Where the boulder will go, past the boulder.)
+func stands_back() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

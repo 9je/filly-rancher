@@ -34,6 +34,9 @@ var others: Array[Node3D] = []
 var spots: Array[Vector3] = []
 var cue: Decal
 var shade: Decal
+## Where he comes down and when: it is full as he lands, and as wide as it counts. (A pale blue light on the grass, beside a
+## blue cushion, did not say either. 2026-12-25.)
+var land: Node3D
 
 ## &"" (her show), lie, back (he is on your back), pause, throw, up, wait, fall, hop, down, end.
 var st: StringName = &""
@@ -76,6 +79,11 @@ func begin() -> void:
 
 func arena_size() -> float:
 	return 6.5
+
+
+## (All round you: seen from further back.)
+func stands_back() -> float:
+	return 7.0
 
 
 func _process_game(delta: float, dist: float) -> void:
@@ -165,6 +173,8 @@ func start_play() -> void:
 		_mp_fly(0.05)
 	shade = ground_paint(mid, Color(0.05, 0.05, 0.12, 0.0), 1.0)
 	shade.visible = false
+	land = drop_cue(mid, true, catch_r / 0.9)
+	land.visible = false
 	cue = ground_cue(boulder.global_position, COLLAR, 0.8)
 	_mp_lie()
 
@@ -453,7 +463,7 @@ func _send_up() -> void:
 	_mp_from = boulder.global_position
 	pony_face(bed)
 	pony_act(&"nod")
-	_mp_look = _mp_from + Vector3(0, 3.0, 0)
+	_mp_look = _mp_from + Vector3(0, 1.6, 0)
 	frame_camera(2.0)
 
 
@@ -469,7 +479,7 @@ func _going_up() -> void:
 			puff(_mp_from + Vector3(sin(i * 1.26), 0.15, cos(i * 1.26)) * 0.6, 1.3, Color(0.85, 0.78, 0.65, 0.8), 0.6, 0.9)
 	boulder.global_position = _mp_from + Vector3(0, s * 26.0, 0)
 	boulder.rotation.x += 0.2
-	_mp_look = _mp_from + Vector3(0, minf(2.0 + s * 9.0, 6.5), 0)
+	_mp_look = _mp_from + Vector3(0, minf(1.6 + s * 4.0, 3.2), 0)
 	if s > 1.3:
 		boulder.visible = false
 		_set_st(&"wait")
@@ -514,7 +524,7 @@ func _look_up() -> void:
 	pony_act(&"look")
 	if player.has_method("play_once"):
 		player.call("play_once", &"look")
-	_mp_look = _toward(bed) + Vector3(0, 5.0, 0)
+	_mp_look = _toward(bed) + Vector3(0, 2.6, 0)
 	frame_camera(1.1)
 
 
@@ -599,8 +609,7 @@ func _fall_at(at: Vector3, high: float) -> void:
 	boulder.global_position = _mp_from
 	shade.global_position = at
 	shade.visible = true
-	cue.global_position = at
-	cue.visible = true
+	_land_at(at, 0.0)
 	scene_cue(&"fall_whistle", -5.0)
 	if not pony.call("is_dashing"):
 		pony_face(at)
@@ -610,13 +619,20 @@ func _falling() -> void:
 	var k := clampf(st_t / _mp_fall, 0.0, 1.0)
 	var under := on_ground(_mp_to + _mp_drift * (1.0 - smoothstep(0.1, SETTLES, k)))
 	shade.global_position = under
-	cue.global_position = under
+	_land_at(under, k)
 	boulder.global_position = under + Vector3(0, lerpf(_mp_from.y - _mp_to.y, BACK + 0.2, k * k), 0)
 	boulder.rotation.x += 0.12
 	_mp_shadow(k)
 	if k >= 1.0:
-		cue.global_position = _mp_to
 		_mp_down(flat(player.global_position, _mp_to) < catch_r * (1.35 if eased else 1.0))
+
+
+func _land_at(at: Vector3, k: float) -> void:
+	cue.visible = false
+	land.visible = true
+	land.global_position = on_ground(at)
+	land.scale = Vector3(1.35, 1, 1.35) if eased else Vector3.ONE
+	drop_fill(land, k)
 
 
 ## His shadow: faint and wide, then small and dark.
@@ -629,6 +645,7 @@ func _mp_shadow(k: float) -> void:
 func _mp_down(held: bool) -> void:
 	shade.visible = false
 	cue.visible = false
+	land.visible = false
 	if not held:
 		_set_st(&"down")
 		_mp_thud(_mp_to, 0.22)
@@ -667,9 +684,7 @@ func _hopping() -> void:
 	boulder.global_position = _mp_from.lerp(Vector3(_mp_to.x, _mp_from.y, _mp_to.z), k * 0.85) + Vector3(0, 7.0 * (1.0 - (1.0 - k) * (1.0 - k)), 0)
 	boulder.rotation.x += 0.2
 	# (Where he is going, on the grass already: be off.)
-	if not cue.visible:
-		cue.visible = true
-		cue.global_position = _mp_to
+	_land_at(_mp_to, 0.0)
 	if k >= 1.0:
 		_fall_at(_mp_to, 7.0)
 
@@ -711,7 +726,7 @@ func bot(want_win: bool) -> Dictionary:
 			if want_win:
 				return {"to": on_ground(boulder.global_position), "watch": true}
 		&"hop":
-			if want_win and cue.visible:
+			if want_win and land.visible:
 				return {"to": _mp_to}
 		&"up", &"wait":
 			if not has_cushion:

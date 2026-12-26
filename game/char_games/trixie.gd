@@ -182,9 +182,9 @@ func can_act() -> bool:
 	return state == &"pick" and _near_hat() >= 0
 
 
-## (Not when there is nothing of her to be seen.)
-func can_ask() -> bool:
-	return super() and not big
+## (Not when there is nothing of her to be seen, nor while you stand and watch her hats, as you should.)
+func _may_ask() -> bool:
+	return super() and not big and state == &"pick"
 
 
 func act() -> void:

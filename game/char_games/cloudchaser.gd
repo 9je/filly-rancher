@@ -36,6 +36,11 @@ func arena_size() -> float:
 	return 8.0
 
 
+## (The clouds come in from every side.)
+func stands_back() -> float:
+	return 7.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

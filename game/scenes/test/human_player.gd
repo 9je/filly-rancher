@@ -125,7 +125,7 @@ func start(skill: StringName, who: StringName, g: Node3D, seed_at: int) -> void:
 	_next_away = rng.randf_range(0.5, 1.5) * float(k.lapse)
 	_side = 1.0 if rng.randf() < 0.5 else -1.0
 	log = {"clear": -1.0, "won": -1.0, "hidden": 0.0, "off": 0.0, "stuck": 0, "stuck_s": 0.0, "on": {}, "idle": 0.0,
-		"by": {}, "why": {}, "fails": [], "shows": 0.0, "walk": 0.0, "dead": 0.0, "watch": 0.0, "warn": [], "lens_in": 0.0, "lens_by": {}, "pinned": 0.0}
+		"by": {}, "why": {}, "fails": [], "shows": 0.0, "walk": 0.0, "dead": 0.0, "watch": 0.0, "warn": [], "lens_in": 0.0, "lens_by": {}, "pinned": 0.0, "asks": 0.0}
 
 
 ## GOES OFF HALF WAY (its phone, a pretty rock) at `leave_at` s of play for `leave_for` s, `LEAVE_FAR` m off, and comes back.
@@ -189,6 +189,8 @@ func tick(dt: float) -> void:
 		_watch(dt)
 	elif not _leaving(dt):
 		_play(dt)
+		# (The button is up, and it is not for anything there is to do in her game: it only sets her show going again.)
+		log.asks += dt if game.can_ask() else 0.0
 	_bumps(dt)
 	_lens_check(dt)
 	_turn(dt)

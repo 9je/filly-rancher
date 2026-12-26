@@ -42,6 +42,11 @@ func arena_size() -> float:
 	return 7.0
 
 
+## (All round you: seen from further back.)
+func stands_back() -> float:
+	return 7.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true
@@ -102,8 +107,8 @@ func _launch(ang: float) -> void:
 	core.reparent(spark)
 	core.position = Vector3.ZERO
 	# On the edge of his circle, where to stand: it is there before the bolt is, whichever way you are looking.
-	var post := ground_cue(home + _way(ang) * (HIS_RING + 0.7), GREEN, 0.95, 2.0)
-	post.scale = Vector3(0.3, 1, 0.3)
+	# (Gold on the grass: green on green nobody saw. It fills as the bolt comes.)
+	var post := drop_cue(home + _way(ang) * (HIS_RING + 0.7), true, 1.05)
 	# (Behind your back it gathers a little longer.)
 	bolts.append({"post": post, "ang": ang, "t": -WARN - 0.7 * turn_secs(post.global_position), "spark": spark, "cue": ground_cue(at, GREEN, 0.7, 1.6), "puff": 0.0})
 	sound(&"capture_charge", at)
@@ -119,9 +124,7 @@ func _fly(b: Dictionary, delta: float, secs: float) -> Vector3:
 	# Swelling where it gathers, so you see where from before it comes.
 	spark.scale = Vector3.ONE * (clampf((float(b["t"]) + WARN) / WARN, 0.1, 1.0) + 0.12 * sin(t * 22.0))
 	(b["cue"] as Node3D).global_position = on_ground(at)
-	# (Drawing in as it comes.)
-	var ps := lerpf(1.5, 0.7, k) * clampf((float(b["t"]) + WARN) / WARN, 0.2, 1.0)
-	(b["post"] as Node3D).scale = Vector3(ps, 1, ps)
+	drop_fill(b["post"], inverse_lerp(0.0, 1.0 - (HIS_RING + 0.7 + reach) / FROM, k))
 	b["puff"] = float(b["puff"]) - delta
 	if float(b["t"]) > 0.0 and float(b["puff"]) <= 0.0:
 		b["puff"] = 0.09

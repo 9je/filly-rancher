@@ -15,6 +15,8 @@ const TIPSY := 6
 const BEATS: Array[StringName] = [&"stomp", &"hic", &"stomp", &"stomp", &"hic", &"stomp", &"hic", &"stomp", &"stomp", &"hic"]
 ## (Against the beat length: she is late, early, late...)
 const STAGGER: Array[float] = [1.0, 1.25, 0.85, 1.3, 1.05, 0.8, 1.2, 0.95, 1.35, 1.0]
+const RIM_Y := 0.85
+const RIM_R := 0.95
 const JUICE := Color(0.72, 0.22, 0.78)
 
 var her_tub := Vector3.ZERO
@@ -35,6 +37,8 @@ var sober_need := SOBER
 var tipsy_need := TIPSY
 var bub: Node3D
 var gold: Node3D
+## Where the hoop is on the beat: it lies there, on the rim, and flashes when you have it.
+var rim: Node3D
 var geyser := -1.0
 var got := 0
 var her_fill := 0
@@ -43,6 +47,7 @@ var her_jug: Node3D
 var cue: Node3D
 var ring: Node3D
 var _started := false
+var _glow_t := 0.0
 
 
 var _set_up := false
@@ -89,14 +94,29 @@ func _setup() -> void:
 	ring = marker(my_tub, Color(1.0, 0.85, 0.3))
 	ring.scale = Vector3(1.0, 1.0, 1.0)
 	# The beat cue: a purple ring that shrinks onto your tub's rim right on her stomp.
-	cue = marker(my_tub, Color(0.85, 0.4, 1.0))
-	cue.visible = false
-	gold = marker(my_tub, Color(1.0, 0.75, 0.1))
-	gold.visible = false
+	# (Hoops in the air at the rim, not light on the grass: the tub stood on that, and the last of it, the beat itself, was
+	# never seen. 2026-12-25.)
+	cue = _hoop(Color(1.0, 0.5, 1.0))
+	gold = _hoop(Color(1.0, 0.8, 0.15))
+	rim = _hoop(Color(1.0, 1.0, 1.0, 0.75))
 	bub = model(&"bubble", my_tub, 0.1)
 	tint(bub, Color(0.45, 0.95, 0.4), 0.3)
 	bub.visible = false
 	pony_to(her_tub, 3.0)
+
+
+## A flat hoop over your tub, a metre in radius.
+func _hoop(color: Color) -> Node3D:
+	var s := glow_sprite(&"hoop", my_tub + Vector3(0, RIM_Y, 0), 2.0 / 0.88, color)
+	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	s.axis = Vector3.AXIS_Y
+	s.no_depth_test = true
+	s.visible = false
+	return s
+
+
+func stands_back() -> float:
+	return 5.0
 
 
 func demo(delta: float, st: float) -> void:
@@ -125,10 +145,12 @@ func step(delta: float, _dist: float) -> void:
 		bub.scale = Vector3.ONE * lerpf(0.15, 1.7, into)
 		bub.global_position = my_tub + Vector3(0.05 * sin(t * 13.0), 1.0 + 1.0 * into, 0)
 	else:
-		var s := lerpf(3.4 if kind == &"big" else 2.6, 0.85, into)
+		var s := lerpf(3.4 if kind == &"big" else 2.6, RIM_R, into)
 		for c: Node3D in [cue, gold]:
 			c.scale = Vector3(s, 1.0, s)
-			c.global_position = my_tub + Vector3(0, 0.6, 0)
+	_glow_t = maxf(0.0, _glow_t - delta * 4.0)
+	rim.visible = flat(player.global_position, my_tub) < 1.0
+	rim.scale = Vector3(RIM_R + 0.25 * _glow_t, 1.0, RIM_R + 0.25 * _glow_t)
 	# In the tub, only the beat is painted on it.
 	ring.visible = flat(player.global_position, my_tub) > 1.0
 
@@ -153,6 +175,7 @@ func act() -> void:
 	match what:
 		&"stomp":
 			got += 1
+			_glow_t = 1.0
 			_splash(my_tub)
 			_fill(my_jug, got)
 			sound(&"scoop_pop", my_tub)
@@ -192,7 +215,8 @@ func bot(want_win: bool) -> Dictionary:
 			press = kind != &"hic" and not pressed and beat_len - beat_t < 0.05
 		else:
 			press = absf(beat_t - beat_len * 0.5) < 0.02
-	return {"to": at, "act": press, "look": her_tub if there else Vector3.INF}
+	# (There is a hoop closing, or a bubble to keep off: that is the game, not a wait.)
+	return {"to": at, "act": press, "watch": there and phase == &"play" and geyser < 0.0, "look": her_tub if there else Vector3.INF}
 
 
 ## Her stomp on every beat: a hop, a squelch, a splash, her jug fills. Or a hiccup.
@@ -242,12 +266,12 @@ func _next_beat() -> void:
 func _drink() -> void:
 	tipsy = true
 	kind = &"hic"
-	beat_len = 1.7
+	beat_len = 1.2
 	say("Hic! It's only juice!")
 	show_mood(&"dazed_goofy", 2.5)
 	var full := her_jug.scale.y
 	var tw := her_jug.create_tween()
-	tw.tween_method(func(k: float) -> void: _fill(her_jug, k), full * (sober_need + tipsy_need), 0.0, 1.0)
+	tw.tween_method(func(k: float) -> void: _fill(her_jug, k), full * (sober_need + tipsy_need), 0.0, 0.8)
 	her_fill = 0
 	_bubbles(her_jug.global_position + Vector3(0, 0.8, 0), 6)
 
@@ -270,6 +294,7 @@ const RISE := 2.3
 func _blow() -> void:
 	gold.visible = false
 	cue.visible = false
+	rim.visible = false
 	bub.visible = false
 	ring.visible = false
 	jolt(0.5)

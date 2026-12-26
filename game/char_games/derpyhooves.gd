@@ -1,7 +1,7 @@
 extends "res://char_games/char_game.gd"
 ## DERPY HOOVES: mail mishaps. Her whole delivery is coming down out of the sky: the letters, and
 ## everything else that was on the cart (the show: a flowerpot, a barrel, a present, on
-## Twilight's head). A gold light on the grass is a letter: be under it. A dark shadow is not a
+## Twilight's head). A gold ring on the grass is a letter: be under it. A red one is not a
 ## letter: do not be. Caught letters fly into her mailbox, its flag goes up a notch each. Miss
 ## one, or get flattened, and she is so, so sorry (soft fail).
 ## (Rewritten 2026-12-22: it was three letters, one at a time, with a shadow nobody could see.)
@@ -46,6 +46,11 @@ func arena_size() -> float:
 	return 6.5
 
 
+## (All round you: seen from further back.)
+func stands_back() -> float:
+	return 7.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
@@ -63,8 +68,8 @@ func _throw(land: Vector3, letter: bool, secs: float) -> void:
 	var n := model(id, land + Vector3(0, HIGH, 0), 2.3 if letter else 1.0)
 	if id == &"present":
 		tint(n, Color(1.0, 0.55, 0.78))
-	var q := ground_cue(land, GOLD, 1.15, 2.0) if letter else ground_paint(land, Color(0.12, 0.02, 0.1, 0.85), 1.15)
-	q.scale = Vector3(0.4, 1, 0.4)
+	# (As wide as it counts: inside the gold you have it, inside the red it has you.)
+	var q := drop_cue(land, letter, (_reach() if letter else FLAT_R) / 0.9)
 	drops.append({"node": n, "cue": q, "land": land, "from": land + Vector3(randf_range(-2.0, 2.0), HIGH, randf_range(-2.0, 2.0)),
 		"t": 0.0, "fall": secs, "letter": letter, "spin": Vector3(randf_range(1.0, 3.0), randf_range(-2.0, 2.0), 0)})
 	if letter:
@@ -82,7 +87,7 @@ func _fall(delta: float, under: Node3D) -> void:
 		var u := clampf(d.t / d.fall, 0.0, 1.0)
 		var n: Node3D = d.node
 		var land: Vector3 = d.land
-		(d.cue as Node3D).scale = Vector3(lerpf(0.4, 1.0, u), 1, lerpf(0.4, 1.0, u))
+		drop_fill(d.cue, u)
 		if d.letter:
 			n.global_position = (d.from as Vector3).lerp(land + Vector3(0, 1.3, 0), u) + Vector3(sin(u * 11.0) * 0.8 * (1.0 - u), 0, 0)
 			var to := player.global_position - n.global_position

@@ -64,6 +64,11 @@ func arena_size() -> float:
 	return FIELD
 
 
+## (Up on the bottle, the rock before it was hidden by the bottle.)
+func stands_back() -> float:
+	return 7.0
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _built:
 		_built = true

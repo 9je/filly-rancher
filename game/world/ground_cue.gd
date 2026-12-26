@@ -31,10 +31,10 @@ static func texture() -> ImageTexture:
 
 ## All of them, for systems/pictures.gd to draw while the game loads.
 static func pictures() -> Dictionary:
-	var all := {"cue": _draw_cue, "splash": _draw_splash}
+	var all := {"cue": _draw_cue, "splash": _draw_splash, "drop_gold": _draw_drop.bind(true), "drop_red": _draw_drop.bind(false)}
 	for half: float in [deg_to_rad(30.0), 0.5, 0.42]:
 		all["beam%d" % roundi(half * 1000.0)] = _draw_beam.bind(half)
-	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof"]:
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof", &"hoop"]:
 		all[kind] = _draw_picture.bind(kind)
 	return all
 
@@ -81,6 +81,56 @@ static func make(color: Color, radius: float, glow := 1.2) -> Decal:
 	return d
 
 
+## SOMETHING IS COMING DOWN HERE, AND WHEN (2026-12-25: a cue that grew with the fall was smallest just when it had most
+## to say, and the dark one for a barrel looked like the shadow of a tree). The rim is there at its full size from the
+## first; what is inside fills it, and when it is full it is down (drop_at()). Gold: be here. Red: do not.
+static func drop(good: bool, radius: float) -> Node3D:
+	var n := Node3D.new()
+	var key := "drop_gold" if good else "drop_red"
+	if not _drops.has(key):
+		_drops[key] = PicturesScript.take(key, _draw_drop.bind(good)).map(func(i: Image) -> ImageTexture: return ImageTexture.create_from_image(i))
+	var two: Array = _drops[key]
+	for i in 2:
+		var d := make(Color.WHITE, radius, 1.3 if good else 1.0)
+		d.texture_albedo = two[i * 2]
+		d.texture_emission = two[i * 2 + 1]
+		n.add_child(d)
+	drop_at(n, 0.0)
+	return n
+
+
+static func drop_at(n: Node3D, k: float) -> void:
+	var s := lerpf(0.12, 1.0, clampf(k, 0.0, 1.0))
+	(n.get_child(1) as Node3D).scale = Vector3(s, 1.0, s)
+
+
+static var _drops: Dictionary = {}
+
+
+## [rim, its light, filling, its light]
+static func _draw_drop(good: bool) -> Array:
+	var rim_c := Color(1.0, 0.8, 0.2) if good else Color(1.0, 0.16, 0.12)
+	var in_c := Color(1.0, 0.9, 0.4) if good else Color(0.28, 0.02, 0.08)
+	var out := []
+	for rim: bool in [true, false]:
+		var paint := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		var glow := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		var c := (SIZE - 1) * 0.5
+		var col := rim_c if rim else in_c
+		for y in SIZE:
+			for x in SIZE:
+				var r := Vector2(x - c, y - c).length() / c
+				var a := exp(-pow((r - 0.88) / 0.055, 2.0)) if rim else (0.7 if good else 0.82) * (1.0 - smoothstep(0.78, 0.9, r))
+				a *= 1.0 - smoothstep(0.95, 1.0, r)
+				paint.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+				# (The dark of the red one gives no light.)
+				var g := a if rim or good else 0.0
+				glow.set_pixel(x, y, Color(col.r * g, col.g * g, col.b * g, g))
+		out.append(paint)
+		out.append(glow)
+	return out
+
+
 static func set_radius(d: Decal, radius: float) -> void:
 	d.size = Vector3(radius * 2.0, REACH * 2.0, radius * 2.0)
 
@@ -124,6 +174,9 @@ static func _draw_picture(kind: StringName) -> Array:
 			elif kind == &"ring":
 				var rr := sqrt(u * u + v * v)
 				a = exp(-pow((rr - 0.78) / 0.09, 2.0)) + 0.35 * exp(-pow((rr - 0.45) / 0.07, 2.0))
+			elif kind == &"hoop":
+				# One crisp band, its middle at 0.88 of the picture: two of them can be laid on each other.
+				a = exp(-pow((sqrt(u * u + v * v) - 0.88) / 0.05, 2.0))
 			elif kind == &"hoof":
 				# A horseshoe, open at the heel (toward +z on the ground, behind her).
 				var q := Vector2(u * 1.1, v - 0.05)
