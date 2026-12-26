@@ -1792,3 +1792,7 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - **Evening numbers from before this evening are void**: the meter lived Days 11 on without their stories, leaned on a cliff, and counted visits it can't play as empty. By the mended one: 69 to 71 % of the evening has something on offer, which is inside the noise (one evening swings 10 to 25 points). Judge over many evenings.
 - Without a screen no file is read ahead (reader.gd): the pretend renderer's lists are not made for threads, the real one's are. The now-and-then "RID" failures of test_crusaders and test_camp were that, and nothing a player can meet.
 - A scene that hands on to the next cleans up only after itself (beach_story.gd `_scene`, and eight more).
+- **Pony games are read, not guessed**: in games played all round you the camera stands back 5 to 7.5 m, set per game (`stands_back()`); the wheel overrides it, and it goes home after. What the target spent off screen fell in all of them (Lightning Dust 12.6 to 0.5 s, Derpy 2.2 to 0.2). No windows, counts, sizes or speeds were eased.
+- Falling things: the ring is full size at once and fills until it lands. Gold = be there, red = do not. Berry's beat is a hoop closing on the tub's rim.
+- The ask-again E shows mid-game only after 1.5 s standing still by her, and never while Trixie's hats move. The Doctor's great hourglass is seen through when it stands in the way.
+- Berry's 11 s and Starlight's 9 s of waiting were totals of short gaps (the longest 2.6 and 1.3 s); shortened a little.
