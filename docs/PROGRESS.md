@@ -450,3 +450,11 @@ Pushed: core-loop and master at 1d97b3a8 (suite tw15: 387 pass, the three known;
 In since 13:45: the camera that climbs over walls, shut tunnels, the fall rescue, the last night, the story of Days 3 to 14, the late shift (cards, flowers, sign), scenes that hand on without breaking each other. All 60 skip runs of the long scenes get through.
 Running: wt-feel (first-use stutters). Next: Berry Punch's and Starlight's waiting, Derpy and Maud on hard; Easter eggs and iconic scenes; skip tests for str_lead, cab_after, road_after, road_turn, sick_barn, runaway, which show no scene yet; bits run low without sending.
 Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measurement; nobody has listened to the new voices or played the new content. No build until the owner asks.
+
+## RESUME HERE (2026-12-25, 22:20)
+- **The list of the last playtest is docs/playtest-2026-12-24.md** (144 points, the owner's words). It did not exist till tonight; the owner found the worn tags untouched. An independent checker fills it in (wt-wind). No build while it has points nobody told the owner about.
+- In wt-ground2, not on core-loop yet: every look drawn at load (wt-feel), a dragged mane or tail color 70 -> 7 ms, "Bloomed" out of the goal card and the Depot, Applejack's pigs step aside for Fluttershy's little ones (aj_rope.gd ASIDE; not filmed), tools/long_gate.sh.
+- P90 "skipping rocks through a building" was the old Maud game; it is gone.
+- Working: catching games wt-gait (Applejack, Rarity in; Derpy, Soarin) and wt-stage2 (Dash, Fluttershy, Pinkie, Starlight); worn tags wt-evil; the checker; **a new area, Las Pegasus, wt-vegas in .worktrees/gala** (docs/AREA_LASPEGASUS.md).
+- Then: Scootaloo's seat on the train (P65), what the checker lists, whole suite, long gate on all 20 days (v0.1.11 as the before), Windows. A build only when the owner asks.
+
