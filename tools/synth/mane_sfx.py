@@ -132,7 +132,7 @@ def squawk():
     p = 2 * np.pi * np.cumsum(f) / SR
     y = np.tanh(3 * (np.sin(p) + .6 * np.sin(2 * p + 1) + .4 * np.sin(3 * p))) * np.interp(x, [0, .06, .5, .8, 1.15], [0, 1, .9, .35, 0])
     y += band(rng.standard_normal(len(x)), 900, 4000) * np.interp(x, [0, .05, .6, 1.15], [0, .5, .3, 0])
-    save("squawk", low(y, 5200), -4)
+    save("squawk", low(y, 5200), -7.2)
 
 
 for f in (stare, stone, squawk):
