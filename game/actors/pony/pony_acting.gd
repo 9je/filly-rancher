@@ -38,6 +38,7 @@ const FACES := {
 	# silly as a lopsided smile, her surprise as a small "oh", no dark open jaw.
 	&"dazed_goofy": {&"LidLowerer": 0.3, &"MouthCurve": 0.55, &"ConfusedBrows": 0.8},
 	&"oh": {&"MouthO": 0.45, &"JawOpen": 0.12, &"SurpriseBrows": 1.0},
+	&"sing": {&"JawOpen": 0.3, &"MouthO": 0.4, &"MouthCurve": 0.3, &"SurpriseBrows": 0.6},
 	&"angry": {&"Angry": 1.0, &"MouthFrown": 0.6, &"AngryBrows": 1.0},
 	## Out in the valley (Pony._field_face): the half-lidded look, and asleep.
 	&"coy": {&"LidLowerer": 0.6, &"MouthSmirk": 0.7, &"SarcasmBrows": 0.5},

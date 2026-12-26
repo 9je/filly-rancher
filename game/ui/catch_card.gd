@@ -622,7 +622,8 @@ func _ensure_viewport() -> void:
 	_camera.current = true
 	_viewport.add_child(_camera)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35.0, 150.0, 0.0)
+	# (From before her, a little over the lens: from the side its edge ran in patches across her cheek and chest.)
+	sun.rotation_degrees = Vector3(-24.0, 196.0, 0.0)
 	sun.light_energy = 0.85
 	_viewport.add_child(sun)
 	var env := WorldEnvironment.new()
@@ -667,8 +668,8 @@ func _frame(model: Node3D) -> void:
 		head = bone + Vector3.UP * height * 0.06
 	# The picture's centre sits a touch under the eyes, so the ears and mane top clear the
 	# ring and the withers fill its lower edge.
-	var aim := head - Vector3.UP * height * 0.03
-	var dist := height * 1.62
+	var aim := head + Vector3.UP * height * 0.015
+	var dist := height * 1.22
 	# (From her left: manes fall over the other eye, and she looks toward her own name.)
 	var from := aim + Vector3(-0.45, 0.1, -0.89).normalized() * dist
 	_camera.look_at_from_position(from, aim, Vector3.UP)

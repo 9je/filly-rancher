@@ -4,6 +4,9 @@ extends "res://char_games/char_game.gd"
 ## chorus, and now it is a dance: a note lights, be on it before the beat is out, and the next, and
 ## the next, quicker as it goes. Three late and she takes the chorus from the top (soft fail), as she
 ## sings it again when you tread on a wrong one. The last note, and all three burst.
+## HER SONG HANGS OVER HER HEAD, note by note as she sings it, in its order (owner 2026-12-26: "idk what's happening ...
+## not clear what's happening"): the first one stays there while you walk it, each gone as you have it; the second she only
+## sings. She opens her mouth for it. In the chorus the notes that are not called are small.
 ## (2026-12-22: it was the three notes and no more, and the pads were flat rings nobody saw.)
 
 const CrittersScript := preload("res://encounters/critters.gd")
@@ -37,6 +40,10 @@ var _sung := -1
 var _over := -1.0
 var _over_wrong := 0.0
 var _you := Vector3.ZERO
+## Her song in the air over her.
+var _row: Array[Node3D] = []
+const ROW_UP := 2.15
+const ROW_GAP := 0.62
 
 
 func _init() -> void:
@@ -61,9 +68,40 @@ func _process_game(delta: float, dist: float) -> void:
 		_swell[k] = move_toward(_swell[k], 0.0, delta * 1.6)
 		var n := notes[k]
 		n.position.y = (pads[k] as Node3D).global_position.y + NOTE_UP + 0.1 * sin(t * 2.4 + k * 2.0) + 0.35 * _swell[k]
-		n.scale = Vector3.ONE * NOTE_SIZE * (1.0 + 0.7 * _swell[k])
+		var called := stage < 2 or on_pad < 0 or on_pad == k
+		n.scale = n.scale.lerp(Vector3.ONE * NOTE_SIZE * (1.0 + 0.7 * _swell[k]) * (1.0 if called else 0.45), 1.0 - exp(-14.0 * delta))
 		n.rotation.z = 0.25 * _swell[k] * sin(t * 16.0)
+	_hang_song(delta)
 	super(delta, dist)
+
+
+## The notes sung so far, side by side over her, square to your lens; the next one to walk is the big one.
+func _hang_song(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if _row.is_empty() or cam == null or pony == null:
+		return
+	var across := cam.global_basis.x
+	var mid := pony.global_position + Vector3(0, ROW_UP, 0)
+	for i in _row.size():
+		var n := _row[i]
+		if not is_instance_valid(n):
+			continue
+		n.global_position = mid + across * (float(i) - (tune.size() - 1) * 0.5) * ROW_GAP + Vector3(0, 0.05 * sin(t * 3.0 + i), 0)
+		n.look_at(n.global_position + (n.global_position - cam.global_position) * Vector3(1, 0, 1), Vector3.UP)
+		var mine := phase == &"play" and replay_t < 0.0 and i == next
+		var big := 0.0 if phase == &"play" and replay_t < 0.0 and i < next else (0.75 + 0.1 * sin(t * 7.0) if mine else 0.55)
+		var now := n.get_meta(&"k", 0.0) as float
+		now = lerpf(now, big, 1.0 - exp(-10.0 * delta))
+		n.set_meta(&"k", now)
+		n.scale = Vector3.ONE * maxf(now, 0.01)
+
+
+func _clear_song() -> void:
+	for n in _row:
+		if is_instance_valid(n):
+			puff(n.global_position, 0.4, Color(1, 1, 1, 0.5))
+			n.queue_free()
+	_row.clear()
 
 
 func _setup() -> void:
@@ -128,6 +166,12 @@ func _sing(st: float) -> void:
 			_lit(k, false)
 	if on and _sung != i:
 		_sung = i
+		if i == 0:
+			_clear_song()
+		var n := model(&"note", pony.global_position + Vector3(0, ROW_UP, 0), 0.01)
+		tint(n, COLORS[tune[i]], 0.5)
+		_row.append(n)
+		show_mood(&"sing", 0.5)
 		_note(tune[i])
 		pony_face((pads[tune[i]] as Node3D).global_position)
 		pony_act(&"nod")
@@ -155,6 +199,9 @@ func start_play() -> void:
 ## Standing on a pad as her song ends: the right one counts there and then (owner, 2026-12-24: "not always
 ## registering you": it wanted you off it and on again), a wrong one is no mistake.
 func _your_turn() -> void:
+	# (The longer one you have to have listened to.)
+	if stage > 0:
+		_clear_song()
 	inside = _pad_under()
 	if inside == int(tune[next]):
 		inside = -1
@@ -222,6 +269,7 @@ func step(delta: float, _dist: float) -> void:
 		next += 1
 		if next >= tune.size():
 			stage += 1
+			_clear_song()
 			_rest = 0.9
 			pony_act(&"hop")
 			sound(&"sparkle", pony.global_position)

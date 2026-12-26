@@ -9,6 +9,7 @@ extends "res://world/kept_story.gd"
 ## What stays: the stump, then the well with boards over it, the pigs, and a hat on a post.
 ## flags aj_done, aj_told.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
 const LensScript := preload("res://world/show_cam.gd")
 
@@ -329,7 +330,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["My pigs are out!", "Grab an end, sugarcube.", "Brought more rope."][n], 3.2, HER)
 	if state != PLAY or _busy:

@@ -6,6 +6,7 @@ extends "res://world/kept_story.gd"
 ## right over it, always warm. She takes a look at what it is made of.
 ## What stays: her cloud, on the end of the line, over your lawn.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const WingScript := preload("res://encounters/wing_open.gd")
 const FlyPoseScript := preload("res://encounters/fly_pose.gd")
 const GroundCue := preload("res://world/ground_cue.gd")
@@ -258,7 +259,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["Too windy? No such thing.", "Bet I can catch it all.", "Come on! It's always warm."][n], 3.2, HER)
 	elif state == PLAY:

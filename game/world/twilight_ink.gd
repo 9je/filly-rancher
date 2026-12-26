@@ -6,6 +6,7 @@ extends "res://world/kept_story.gd"
 ## At the end is a box of diaries, one page each. She asks the Princess, every time.
 ## What stays: a little mound, and the first words again, for the next time.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const HOME := Vector2(-80.0, -21.0)
 const MenuStyle := preload("res://ui/menu_style.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
@@ -262,7 +263,7 @@ func _process(delta: float) -> void:
 		return
 	if state == WAITS:
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 20.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 20.0 and CallsYou.may(ranch, her):
 			_call_t = 11.0
 			BarkScript.pop(her, ["Has anypony seen my diary?", "I keep finding my own notes.", "Why would I hide it from me?"][n], 3.2, HER)
 	elif state == PLAY:

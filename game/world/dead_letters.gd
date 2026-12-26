@@ -16,6 +16,7 @@ extends Node3D
 ## In the story: var dead_n (days done), dead_day (the last of them), dead_got (bits, today's), flags dead_met,
 ## dead_done, dead_note (you have hers), dead_read.
 
+const CallsYou := preload("res://world/calls_you.gd")
 const Turns := preload("res://world/kept_turns.gd")
 const GameProps := preload("res://world/game_props.gd")
 const BarkScript := preload("res://ui/bark.gd")
@@ -489,7 +490,7 @@ func _process(delta: float) -> void:
 	_bob += delta
 	if state == WAITS and her != null and not Cinematic.is_playing():
 		_call_t -= delta
-		if _call_t <= 0.0 and _far(her.global_position) < 18.0:
+		if _call_t <= 0.0 and _far(her.global_position) < 18.0 and CallsYou.may(ranch, her):
 			_call_t = 12.0
 			BarkScript.pop(her, ["Nopony wants these!", "I fixed the pictures!", "Three more! Then lunch."][n], 3.4, HER)
 	if state != ROUND or her == null or Cinematic.is_playing():
