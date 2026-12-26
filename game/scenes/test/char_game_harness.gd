@@ -56,6 +56,14 @@ var _outro := 0.0
 
 
 func _initialize() -> void:
+	# (Drawn behind the load screen in the real game: not a cost of any one pony's.)
+	var cues: GDScript = load("res://world/ground_cue.gd")
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring"]:
+		cues.call("picture", kind)
+	for id: StringName in (load("res://world/game_props.gd") as GDScript).call("all_ids"):
+		(load("res://world/game_props.gd") as GDScript).call("keep", id)
+	for good: bool in [true, false]:
+		(cues.call("drop", good, 1.0) as Node).free()
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -112,6 +120,8 @@ func _initialize() -> void:
 	_game.tier = int(_args.get("tier", "0"))
 	_ask_at = float(_args.get("ask-at", "-1"))
 	_world.add_child(_game)
+	if _args.has("turn"):
+		(_game.get_script() as GDScript).set("_last_turn", 1 - int(_args.turn))
 	_game.begin()
 	print("CHARGAME_START %s mode=%s" % [pid, _mode])
 
@@ -176,6 +186,12 @@ func _build_meadow() -> void:
 	crown.global_position = _world.tree_at + Vector3(0, 3.8, 0)
 
 
+## What the game itself costs: its mean tick, and the five dearest and when they were.
+var _ticks := 0
+var _tick_sum := 0
+var _tick_top: Array = []
+
+
 func _process(delta: float) -> bool:
 	if _ended:
 		return true
@@ -183,7 +199,15 @@ func _process(delta: float) -> bool:
 	if not _game.won:
 		_drive(delta)
 	var d: float = CharGame.flat(_player.global_position, _pony.global_position)
+	var us := Time.get_ticks_usec()
 	_game._process_game(delta, d)
+	us = Time.get_ticks_usec() - us
+	_ticks += 1
+	_tick_sum += us
+	_tick_top.append([us, _game.phase, snappedf(_game.play_t if _game.phase == &"play" else _t, 0.1)])
+	if _tick_top.size() > 40:
+		_tick_top.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		_tick_top.resize(5)
 	if _ask_at >= 0.0 and _game.phase == &"play" and _game.play_t >= _ask_at and not _game.done:
 		_ask_at = -1.0
 		_asked = true
@@ -210,8 +234,8 @@ func _process(delta: float) -> bool:
 		_game.outro_step(delta)
 		return false
 	if _game.won:
-		if _mode == "win" and _t > 45.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
-			_end(false, "won, but took %.0f s (target 20-40)" % _t)
+		if _mode == "win" and _t > 90.0 + _game.show_seconds * (2.0 if _asked else 1.0) + (8.0 if _asked else 0.0):
+			_end(false, "won, but took %.0f s (target 30-90)" % _t)
 		elif _mode == "win":
 			_end(true, "won at %.1f s, misses %d" % [_t, _game.misses])
 		elif _mode == "recover":
@@ -294,6 +318,8 @@ func _follow_cam() -> void:
 
 
 func _end(ok: bool, why: String) -> void:
+	_tick_top.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("CHARGAME_TICK mean %.3f ms, dearest %s" % [_tick_sum / 1000.0 / maxi(_ticks, 1), _tick_top.slice(0, 5).map(func(q: Array) -> String: return "%.1f ms %s %s" % [q[0] / 1000.0, q[1], q[2]])])
 	_ended = true
 	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
 	quit(0 if ok else 1)

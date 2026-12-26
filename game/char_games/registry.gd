@@ -46,13 +46,13 @@ static var _size: Dictionary = {}
 ## 150 ms of that frame (2026-12-25). One that is not here is asked as ever; test_game_sizes.gd holds this to what the
 ## games say and prints the line to put here.
 const SIZES := {
-	&"aloeblossom": 4.8, &"applebloom": 6.0, &"applejack": 5.5, &"berrypunch": 3.5, &"bonbon": 6.0,
+	&"aloeblossom": 4.8, &"applebloom": 6.0, &"applejack": 6.0, &"berrypunch": 3.5, &"bonbon": 6.0,
 	&"braeburn": 7.5, &"caramel": 6.8, &"carrottop": 5.0, &"cheerilee": 7.0, &"cloudchaser": 8.0,
 	&"cocopommel": 8.0, &"derpyhooves": 6.5, &"drwhooves": 7.0, &"flitter": 6.2, &"fluttershy": 7.6,
 	&"lightningdust": 6.5, &"limestonepie": 6.3, &"lotusblossom": 9.0, &"lyra": 7.0, &"mane_allgood": 7.0,
 	&"marblepie": 6.5, &"maudpie": 6.5, &"milkyway": 6.9, &"minuette": 6.0, &"nightlight": 8.0,
 	&"octavia": 6.0, &"pinkamena": 6.5, &"pinkiepie": 7.2, &"pokeypierce": 8.0, &"rainbowdash": 8.5,
-	&"rarity": 8.0, &"redheart": 6.5, &"scootaloo": 8.0, &"shiningarmor": 7.0, &"soarin": 6.0,
+	&"rarity": 6.5, &"redheart": 6.5, &"scootaloo": 8.0, &"shiningarmor": 7.0, &"soarin": 6.0,
 	&"spitfire": 6.5, &"starlightglimmer": 7.0, &"sunsetshimmer": 7.2, &"sweetiebelle": 5.0, &"trixie": 7.5,
 	&"twilight": 3.0, &"vinylscratch": 8.0,
 }

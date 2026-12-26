@@ -3,7 +3,8 @@ extends SceneTree
 ## encounters.gd), the herd is about, and she stands where the game would put her.
 ##   godot --headless --fixed-fps 60 --path game -s res://scenes/test/human_games.gd
 ##     -- [--ponies=a,b] [--part=0/2] [--spots=3 --from=0] [--skills=new,usual,good] [--limit=110] [--tier=1] [--trace=1]
-##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often)
+##        [--shots=/abs/dir --every=2] (with a screen on: a picture every so often; --since=s --until=s of play, --after=s of her ending)
+##        [--turn=0|1] (which of the two turns a game has in its middle, where it keeps a _last_turn) [--go=last] (straight to that part)
 ##   HUMAN {json}   one a game          HUMAN_DONE <n>
 const Boot := preload("res://scenes/test/ps_boot.gd")
 const Human := preload("res://scenes/test/human_player.gd")
@@ -149,6 +150,9 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	from.y = float(ranch.get("terrain").call("height_at", from.x, from.z)) + 0.2
 	player.global_position = from
 	player.velocity = Vector3.ZERO
+	var turn := String(args.get("turn", ""))
+	if turn != "":
+		(load("res://char_games/%s.gd" % id) as GDScript).set("_last_turn", 1 - int(turn))
 	var face := at - from
 	rig.call("reset_look", atan2(-face.x, -face.z) + 0.5 * (1 if spot % 2 == 0 else -1))
 	var dt := 1.0 / 60.0
@@ -176,8 +180,12 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 	var tr := 0.0
 	var shot_at := 0.6
 	var why := ""
+	var straight := StringName(args.get("go", ""))
 	while t < limit + 25.0 and (g.phase == &"show" or g.play_t < limit):
 		await physics_frame
+		if straight != &"" and is_instance_valid(g) and g.phase == &"play":
+			g.call("_go", straight)
+			straight = &""
 		if not is_instance_valid(g) and is_instance_valid(pony) and (enc.get("_games") as Dictionary).has(pony.get_instance_id()):
 			# (Put away while she waved, and set out again.)
 			g = enc.get("_games")[pony.get_instance_id()]
@@ -215,8 +223,25 @@ func _one(id: StringName, at: Vector3, spot: int, skill: StringName) -> void:
 		_through(g, dt)
 		if g.won:
 			h._tally(g.play_t)
+			# (Her ending, for whoever wants to see it: --after=<s>.)
+			var more := float(args.get("after", "0"))
+			var next := 0.0
+			while more > 0.0 and args.has("frames") and is_instance_valid(g):
+				await process_frame
+				more -= dt
+				next -= dt
+				if next <= 0.0:
+					next = float(args.get("every", "2"))
+					await RenderingServer.frame_post_draw
+					var pic := root.get_texture().get_image()
+					pic.resize(640, 360)
+					pic.save_jpg("%s/f_%04d.jpg" % [args.frames, _shot], 0.88)
+					_shot += 1
 			break
-		if (args.has("shots") or args.has("frames")) and g.phase != &"show" and g.play_t >= shot_at:
+		if g.play_t > float(args.get("until", "9999")):
+			why = "seen enough (--until)"
+			break
+		if (args.has("shots") or args.has("frames")) and g.phase != &"show" and g.play_t >= maxf(shot_at, float(args.get("since", "0"))):
 			shot_at = g.play_t + float(args.get("every", "2"))
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
