@@ -49,6 +49,10 @@ const DEFAULTS := {
 	"balance": 0,
 	"owed": "0",
 	"due_day": 4,
+	# The postcard you worded yourself (world/late_desk.gd PLAIN).
+	"a": "time",
+	"b": "talent",
+	"c": "nice",
 	"days": 3,
 }
 
