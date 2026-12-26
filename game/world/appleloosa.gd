@@ -994,7 +994,8 @@ func _sit() -> void:
 	if an != null and an.current_animation != "sit" and an.has_animation("sit"):
 		an.play("sit", 0.0)
 	if guest != null:
-		var g := train.to_global(Vector3(0.74, 1.62, 0.42 * _seat_side))
+		# The middle of the bench across from hers, her hooves' floor under it (its cushion is 0.55 up: apple_story.gd).
+		var g := train.to_global(Vector3(0.56, 1.18, 0.8 * _seat_side))
 		guest.global_position = g
 		var back := train.global_basis * Vector3(-1, 0, 0.5 * _seat_side)
 		guest.rotation.y = atan2(-back.x, -back.z)
