@@ -521,9 +521,13 @@ func test_every_style_of_every_race_wears_the_picked_mane() -> void:
 			for mi: MeshInstance3D in _screen.model().find_children("*", "MeshInstance3D", true, false):
 				if mi.mesh == null:
 					continue
+				# (Hair lent by another body is read by its own row, as the paint does: pony_paint.gd apply().)
+				var names := mane_names
+				if mi.has_meta(&"grafted_from"):
+					names = table.part_row(StringName(mi.get_meta(&"grafted_from"))).get("mane", PackedStringArray())
 				for i in mi.mesh.get_surface_count():
 					var m := mi.mesh.surface_get_material(i)
-					if m != null and m.resource_name in mane_names:
+					if m != null and m.resource_name in names:
 						found += 1
 			assert_gt(found, 0, "race %d style %d (%s): the turntable body has the mane the paint colours"
 				% [race, style, donor])
