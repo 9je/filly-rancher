@@ -249,6 +249,12 @@ func tick(phase: int, day: int) -> void:
 	elif state != CLOSED and (far > CAST_TILL or not _open() and (far > 34.0 or _phase == WorldStateScript.Phase.NIGHT and _free())):
 		_send_home()
 	_double(state != CLOSED and far < 50.0 and not _alone)
+	# (Asked each round: it may have come to the station since. Back only where you do not see it come from nowhere.)
+	# (Her stair of clouds begins beside the rails: it stood in the way of that too.)
+	if state == RACE or state == STAIR:
+		_train_out(true)
+	elif state == CLOSED or far > 55.0:
+		_train_out(false)
 	if state == WAIT and _free() and _flat(player.global_position, _g(LINE.x, LINE.y)) < SEE_FROM:
 		_intro()
 	elif state == STAIR and _free() and _flat(player.global_position, _foot()) < 1.5:
@@ -719,9 +725,22 @@ func _hover_her(at: Vector3, look: Vector3) -> void:
 
 # --- the race -------------------------------------------------------------------------------
 
+## You are running it (world/appleloosa.gd: no ticket then).
+func racing() -> bool:
+	return state == RACE and _started
+
+
+## The train to Appleloosa is off her course (appleloosa.gd out_on_a_run).
+func _train_out(out: bool) -> void:
+	var apple := ranch.get("_apple") as Node3D
+	if apple != null:
+		apple.call("out_on_a_run", out)
+
+
 ## She is at the line, and so is a cloud for every lap.
 func _line_up() -> void:
 	state = RACE
+	_train_out(true)
 	gone = 0.0
 	_lap = 0
 	_started = false

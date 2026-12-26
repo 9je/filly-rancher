@@ -498,6 +498,7 @@ func _shot(shot: Dictionary) -> void:
 		for i in 9:
 			var g := i / 8.0
 			_clear_you(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g), look_a.lerp(look_b, g))
+			_clear_heads(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g), look_a.lerp(look_b, g))
 	_enliven_at(look_node.global_position if look_node != null and is_instance_valid(look_node) else look_a)
 	# What stands between the lens and them is out of this shot (clear_shot.gd): `sets` false leaves it all be.
 	var clearing := bool(shot.get("sets", true)) and not until_valid(shot)
@@ -560,6 +561,7 @@ func _shot(shot: Dictionary) -> void:
 			_tilt = tilt
 		if guard:
 			_clear_you(_camera.global_position, at)
+			_clear_heads(_camera.global_position, at)
 		_last_look = at if guard else Vector3.INF
 		clear_in -= dt
 		if _then.is_finite() and e > 0.3 and dt < 0.03:
@@ -1074,6 +1076,10 @@ static func until_valid(shot: Dictionary) -> bool:
 	return (shot.get("until", Callable()) as Callable).is_valid()
 
 
+## Nearer than this to the middle of a head is in it, or in its mane.
+const HEAD_ROOM := 0.55
+
+
 ## Is somepony standing at `you` (their feet) in the way of a picture from `cam` of `at`?
 ## `faces`: whom else it could be a shot of. Beside you is not of you: Fluttershy's was taken through the player's tail.
 static func in_the_way(cam: Vector3, at: Vector3, you: Vector3, faces: Array = []) -> bool:
@@ -1124,6 +1130,25 @@ func _clear_you(cam: Vector3, at: Vector3) -> void:
 			_you_hidden.append(body)
 			if log_shots:
 				print("CIN_WITHOUT_YOU %s" % you)
+
+
+## Nor is the lens ever in the head of somepony the shot is not of (stage_watch, 2026-12-26: it stood in Applejack by the cider
+## machine and in Berry Punch at Trixie's show). Out of the picture till the next one, like you.
+func _clear_heads(cam: Vector3, at: Vector3) -> void:
+	for c: Node in get_tree().get_nodes_in_group(&"scene_cast"):
+		var body := c.get("body") as Node3D
+		if body == null or not c.has_method(&"face_point") or not body.is_visible_in_tree():
+			continue
+		var face: Vector3 = c.call(&"face_point")
+		var feet := (c as Node3D).global_position
+		if cam.distance_to(face) > 2.0 or at.distance_to(face) < ABOUT_YOU:
+			continue
+		var poll := Vector3(feet.x, face.y, feet.z)
+		if Geometry3D.get_closest_point_to_segment(cam, poll, face).distance_to(cam) < HEAD_ROOM:
+			body.visible = false
+			_you_hidden.append(body)
+			if log_shots:
+				print("CIN_WITHOUT %s" % c.name)
 
 
 func _show_you() -> void:

@@ -29,7 +29,9 @@ def mark(P, name, low=0.35):
 jobs = []
 while o < len(buf):
     idn, nf, na = (int(v) for v in np.frombuffer(buf[o:o + 12], "<u4"))
-    if not any(s in names[idn][0].rsplit("/", 1)[-1] or s in names[idn][1] for s in SKIP): jobs.append((nf * na, idn, nf, na, o + 12))
+    # (Nor what walks off again, or is drawn for you to follow: the hen stood in her own way.)
+    moves = "critter_" in names[idn][1] or names[idn][0].startswith("/GuideTrail")
+    if not moves and not any(s in names[idn][0].rsplit("/", 1)[-1] or s in names[idn][1] for s in SKIP): jobs.append((nf * na, idn, nf, na, o + 12))
     o += 12 + nf * 12 + na * 48
 
 

@@ -835,6 +835,18 @@ func _park() -> void:
 	_turned = false
 
 
+## RAINBOW DASH'S COURSE GOES ROUND THE RAILS, and through the last carriage (2026-12-26: a race stopped dead against it; the
+## train comes on Day 11 and she the day after). While she is up for a race it is out on a run, in its tunnel, and back
+## after. E on the platform still takes you: it comes in for that (_ride_out).
+const IN_TUNNEL := -165.0
+func out_on_a_run(out: bool) -> void:
+	if train == null or _riding or inside or _on_line or out == (train.global_position.x < PORTAL_X):
+		return
+	_park()
+	if out:
+		train.global_position.x = IN_TUNNEL
+
+
 ## Smoke from the funnel, a puff at a time.
 var _puff_t := 0.0
 func _smoke(delta: float, v: float) -> void:
@@ -955,6 +967,9 @@ func offer(from: Vector3) -> String:
 		# Not between two ropes, in the middle of Trixie's show: E there was 600 bits (playtest 2026-12-24).
 		var show := ranch.get("_show") as Node3D
 		if show != null and bool(show.call("playing")):
+			return ""
+		var dash := ranch.get("_rainbow_run") as Node3D
+		if dash != null and bool(dash.call("racing")):
 			return ""
 		if Vector2(from.x - DECK.x, from.z - DECK.z).length() < 9.0 and absf(from.z - DECK.z) < 4.0:
 			return "ride to Appleloosa" if bool(story.call("flag", "apple_ticket")) else "buy a ticket (%d bits)" % FARE

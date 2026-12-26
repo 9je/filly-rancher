@@ -3,8 +3,9 @@ extends "res://char_games/char_game.gd"
 ## big as she is lying in the grass. Up you get, and run: it rolls under you, and it does not
 ## stop when you do. Roll it over the strawberries: each one squashes, the milk goes a little
 ## pinker and leaves its splat, and the splats draw a heart on the grass. The last few berries get
-## up and hop for it. Into a rock and you are thrown off and some of the pink slops out (soft
-## fail). All pink, all shaken up: the cap blows and takes you with it.
+## up and hop for it. All pink, all shaken up: the cap blows and takes you with it.
+## NO ROCKS (owner 2026-12-26: "Rocks in the way of crushing strawberry game"): two to four boulders stood among the berries
+## and threw you off. Now it is only the berries that are hard to get: more of them run, and faster.
 ## SHOW: she rolls it over the first two. No button: get on, and lean.
 
 const FIELD := 6.9
@@ -27,12 +28,7 @@ var turn := 0.0
 var cue: Decal
 ## {"node", "at", "up", "hops", "way", "ph"}
 var berries: Array[Dictionary] = []
-var rocks: Array[Vector3] = []
-## Under each, dark till you are rolling at it: then it burns, the sooner you are there the brighter.
-var warns: Array[Decal] = []
-const OFF_AT := 3.4
-## Pulling up is quicker than setting off. (2026-12-24: at TOP it took 2.8 m to stop and the rocks burn 1 s ahead, so
-## by the time anybody had seen it and pulled back they were in it: 5 thrown off for somebody GOOD at it.)
+## Pulling up is quicker than setting off. (2026-12-24: at TOP it took 2.8 m to stop.)
 const BRAKE := 1.8
 var hoppers := 4
 var hop_speed := 1.5
@@ -56,8 +52,8 @@ var _slosh := 0.0
 func begin() -> void:
 	timeout = 38.0
 	show_seconds = 5.6
-	hoppers = by_tier(4, 5, 6)
-	hop_speed = by_tier(1.4, 1.9, 2.3)
+	hoppers = by_tier(6, 7, 8)
+	hop_speed = by_tier(1.7, 2.2, 2.7)
 
 
 func arena_size() -> float:
@@ -106,15 +102,6 @@ func _build() -> void:
 	for k in n:
 		_berry(open_spot(_heart((k + 0.5) / n), 1.15, 3.0), 0.05 * k, false)
 	total = n + hoppers
-	for v: Vector2 in by_tier([Vector2(0.0, 0.6), Vector2(0.0, -4.4)], [Vector2(-1.9, -0.6), Vector2(1.9, -0.6), Vector2(0.0, -4.4)],
-			[Vector2(-1.9, -0.6), Vector2(1.9, -0.6), Vector2(0.0, -4.4), Vector2(0.0, 2.2)]):
-		var p := open_spot(_at(v.x, v.y), 0.7, 1.5)
-		rocks.append(p)
-		var w := ground_cue(p, Color(1.0, 0.3, 0.2), 1.35, 2.0)
-		w.modulate.a = 0.0
-		w.visible = false
-		warns.append(w)
-		model([&"cairn_a", &"boulder"][rocks.size() % 2], p + Vector3(0, 0.22, 0), 1.15).rotation.y = v.x * 2.0 + 1.0
 	seat = open_spot(_at(-FIELD - 1.0, 1.5), 0.8, 3.0)
 	pony_to(home + dir * 1.4, 5.0)
 
@@ -150,9 +137,8 @@ func _place(delta: float) -> void:
 	bottle.global_transform = Transform3D((b * Basis(Vector3.RIGHT, turn)).scaled(Vector3.ONE * SIZE), at + Vector3(0, BR - 0.03, 0))
 
 
-## Rolls it on a frame. True if it ran into a rock.
-func _roll(delta: float) -> bool:
-	var hit := false
+## Rolls it on a frame.
+func _roll(delta: float) -> void:
 	var rim := at - c
 	rim.y = 0.0
 	# The field dips: near its edge it leans back in, and past it, it comes back.
@@ -172,40 +158,10 @@ func _roll(delta: float) -> bool:
 		if _dust <= 0.0 and sp > 2.0:
 			_dust = 1.1
 			puff(at + Vector3(0, 0.12, 0), 0.9, Color(0.93, 0.95, 0.85, 0.6), 0.3, 0.45)
-	for r in rocks:
-		var off := at - r
-		off.y = 0.0
-		if off.length() < BR + 0.5:
-			var n := off.normalized() if off.length() > 0.05 else dir
-			# (A nudge is only a nudge; it is a rock at a roll that has you off.)
-			hit = hit or -vel.dot(n) > off_at()
-			at = on_ground(r + n * (BR + 0.52))
-			if vel.dot(n) < 0.0:
-				vel = vel.bounce(n) * 0.7
 	_place(delta)
 	for b in berries:
 		if b["up"] and flat(b["at"], at) < squash:
 			_squash(b)
-	return hit
-
-
-## Every fall teaches you to sit it a little better, three times; on the hard days it does not.
-## (2026-12-25: somebody new to it came off seven times, and each fall put a berry back.)
-func off_at() -> float:
-	return OFF_AT + (0.6 * mini(misses, 3) if tier < 2 else 0.0)
-
-
-## Which rock you are rolling at.
-func _warn(delta: float) -> void:
-	for i in rocks.size():
-		var off := (rocks[i] - at) * Vector3(1, 0, 1)
-		var ahead := off.dot(vel.normalized()) if vel.length() > 1.0 else -1.0
-		var by := (off - vel.normalized() * ahead).length()
-		var hot := riding and ahead > 0.0 and ahead < vel.length() * 1.3 + 1.0 and by < BR + 0.6
-		var a := move_toward(warns[i].modulate.a, (0.75 + 0.25 * sin(t * 16.0)) if hot else 0.0, delta * 6.0)
-		warns[i].modulate.a = a
-		warns[i].emission_energy = 2.4 * a
-		warns[i].visible = a > 0.02
 
 
 func _squash(b: Dictionary) -> void:
@@ -335,7 +291,6 @@ func step(delta: float, _dist: float) -> void:
 		pony_face(at)
 	_cool = maxf(0.0, _cool - delta)
 	_hoppers(delta)
-	_warn(delta)
 	cue.visible = not riding
 	if not riding:
 		vel = vel.move_toward(Vector3.ZERO, 2.6 * delta)
@@ -355,9 +310,7 @@ func step(delta: float, _dist: float) -> void:
 		vel = vel.move_toward(wish * TOP, push * (BRAKE if back else 1.0) * delta)
 	else:
 		vel = vel.move_toward(Vector3.ZERO, 1.7 * delta)
-	if _roll(delta):
-		_thrown()
-		return
+	_roll(delta)
 	var top := at + Vector3(0, BR * 2.0 - 0.06, 0)
 	# Up onto it in one bound.
 	var k := clampf(_on / 0.25, 0.0, 1.0)
@@ -406,10 +359,6 @@ func _hoppers(delta: float) -> void:
 		if rim.length() > FIELD - 1.7:
 			way = (way - rim.normalized() * 4.0 * delta).normalized()
 		var next := p + way * hop_speed * delta
-		for r in rocks:
-			if flat(next, r) < 1.0:
-				way = (next - r).normalized()
-				way.y = 0.0
 		b["way"] = way
 		b["ph"] = float(b["ph"]) + delta * 2.4
 		if is_open(next, 1.0):
@@ -423,21 +372,6 @@ func _hoppers(delta: float) -> void:
 		n.rotation.x = sin(float(b["ph"]) * PI) * 0.25
 		if n.scale.x > 1.0:
 			n.scale = Vector3(1.15 + 0.2 * (1.0 - h) - 0.1, 1.0 + 0.25 * h, 1.15 + 0.2 * (1.0 - h) - 0.1)
-
-
-## Into a rock: off you come, and a glug of pink goes on the grass.
-func _thrown() -> void:
-	sound(&"delivery_thud", at)
-	puff(at + Vector3(0, 0.8, 0), 1.6, Color(1.0, 0.8, 0.87, 0.9), 0.4, 0.4)
-	ride_end()
-	_cool = 0.9
-	var body := player as CharacterBody3D
-	if body != null:
-		body.velocity = vel.normalized() * 3.0 + Vector3(0, 4.2, 0)
-	if player.has_method("play_once"):
-		player.call("play_once", &"jump")
-	say(["Milk down! Milk DOWN!", "Don't cry over it!"].pick_random())
-	fail()
 
 
 func reset_round() -> void:
@@ -536,7 +470,7 @@ func bot(want_win: bool) -> Dictionary:
 		return {"to": at if landed() else Vector3.INF}
 	var to := Vector3.INF
 	if not want_win:
-		to = rocks[0]
+		return {"to": seat}
 	else:
 		var near := INF
 		for b in berries:
@@ -550,18 +484,6 @@ func bot(want_win: bool) -> Dictionary:
 		return {"to": Vector3.INF}
 	var way := to - at
 	way.y = 0.0
-	if want_win:
-		# A rock on the way: past it on the nearer side.
-		for r in rocks:
-			var off := r - at
-			off.y = 0.0
-			var ahead := off.dot(way.normalized())
-			var by := off - way.normalized() * ahead
-			if ahead > 0.0 and ahead < way.length() + 0.5 and by.length() < BR + 0.8:
-				var out := -by.normalized() if by.length() > 0.05 else way.normalized().cross(Vector3.UP)
-				way = r + out * (BR + 1.5) - at
-				way.y = 0.0
-				break
 	# Lean where the roll is off the line, not only at the berry.
 	var lean := way.normalized() * minf(TOP, way.length() * 1.6 + 1.6) - vel
 	return {"to": p + lean.normalized() * 3.0 if lean.length() > 0.3 else p + way.normalized() * 3.0}

@@ -862,11 +862,33 @@ func _film(shots: Array, look: Vector3) -> bool:
 		player.visible = false
 		if first.is_valid():
 			first.call()
+	# Nor is anypony of the crowd round the lens: it was inside Berry Punch as Trixie went in (stage_watch, 2026-12-26).
+	for s: Dictionary in shots:
+		var then: Callable = s.get("call", Callable())
+		s["call"] = func() -> void:
+			_crowd_off_lens(s)
+			if then.is_valid():
+				then.call()
 	var skipped: bool = await Cinematic.shared(get_tree()).play(shots, {"freeze": [player], "host": ranch})
 	player.visible = true
+	_crowd_off_lens({})
 	StageActor.restore_set(hidden)
 	_dip(false)
 	return skipped
+
+
+func _crowd_off_lens(shot: Dictionary) -> void:
+	for n in crowd:
+		if not is_instance_valid(n):
+			continue
+		var clear := true
+		if shot.get("from") is Vector3:
+			var a := shot.from as Vector3
+			var b: Vector3 = shot.to if shot.get("to") is Vector3 else a
+			var at := n.global_position
+			at.y = 0.0
+			clear = Geometry3D.get_closest_point_to_segment(at, Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z)).distance_to(at) > 1.1
+		n.visible = clear
 
 
 func _stand_player(at: Vector3, toward: Vector3) -> void:
