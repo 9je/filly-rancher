@@ -453,7 +453,7 @@ func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
 	var p := player.global_position
-	if root == null and absf(p.x - MOUTH.x) < 46.0 and absf(p.z - MOUTH.z) < 46.0 and (bool(story.call("is_open")) or bool(story.call("due"))):
+	if root == null and absf(p.x - MOUTH.x) < 85.0 and absf(p.z - MOUTH.z) < 85.0 and (bool(story.call("is_open")) or bool(story.call("due"))):
 		_begin()
 	elif not _steps.is_empty() and PiecePace.may() and not Cinematic.is_playing() and (_sums_task < 0 or WorkerThreadPool.is_task_completed(_sums_task)) and _all_in():
 		_step()

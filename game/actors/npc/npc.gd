@@ -453,8 +453,14 @@ func _fall_rescue() -> void:
 	var at := home
 	if mode == Mode.FOLLOW and follow_target != null and is_instance_valid(follow_target):
 		at = (follow_target as Node3D).global_position
+	# The factory and the jobs' rooms are built 160 m down: beside you, or in her own place there, she has not fallen.
+	# (Tumble followed you into the factory and was put on its roof twice a second. The long gate, 2026-12-25.)
+	if global_position.y > at.y - 25.0:
+		return
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 80, 0), at + Vector3(0, -120, 0))
+	# (Down there from under the roof, not from above it.)
+	var up := 80.0 if at.y > FALL_RESCUE_Y else 1.5
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, up, 0), at + Vector3(0, -120, 0))
 	q.exclude = [get_rid()]
 	var hit := space.intersect_ray(q)
 	var y: float = (hit["position"] as Vector3).y if not hit.is_empty() else at.y

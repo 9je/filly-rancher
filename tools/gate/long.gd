@@ -260,7 +260,8 @@ func _go(k: String) -> void:
 			await key(KEY_E)
 		await get_tree().process_frame
 	_stop()
-	if player.global_position.y < -40.0:
+	# (The factory and the jobs' rooms stand at -160: only below them has she fallen.)
+	if player.global_position.y < -200.0 or player.global_position.y < -40.0 and not player.is_on_floor() and player.velocity.y < -20.0:
 		print("LONG_BAD day %d: fell out of the world, %s" % [day + 1, doing])
 	seen[k] = int(seen.get(k, 0)) + 1
 
