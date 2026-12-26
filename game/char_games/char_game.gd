@@ -1446,6 +1446,8 @@ func _process_game(delta: float, dist: float) -> void:
 			return
 		_show_live = true
 		_show_from = t
+		if pony != null:
+			pony.set_meta(StageActor.AT_HER_GAME, true)
 		if _tumble == null:
 			_tumble = load("res://char_games/tumble_helper.gd").make(self)
 		if _tumble != null:
@@ -1552,6 +1554,8 @@ func _sky(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(pony) and pony.has_meta(StageActor.AT_HER_GAME):
+		pony.remove_meta(StageActor.AT_HER_GAME)
 	worked_ahead()
 	_sky(false)
 	_stand_back(false)
@@ -2020,6 +2024,8 @@ var _look_best_n := -100
 const LOOK_RINGS: Array[float] = [0.0, 4.0, 8.0, 12.0, 17.0]
 ## The middles to look at: the roomiest on the map of the valley, else rings round her.
 var _look_at: Array[Vector3] = []
+## Who stands about in stories of their own, and will not make way.
+var _look_folk: Array[Vector3] = []
 
 
 func _look_start(radius: float) -> void:
@@ -2031,6 +2037,13 @@ func _look_start(radius: float) -> void:
 		for i in 8 * (LOOK_RINGS.size() - 1) + 1:
 			var a := TAU * ((i - 1) % 8 if i > 0 else 0) / 8.0
 			_look_at.append(_look_from + Vector3(cos(a), 0, sin(a)) * LOOK_RINGS[ceili(i / 8.0)])
+	_look_folk.clear()
+	if is_inside_tree():
+		for n: Node in get_tree().get_nodes_in_group(StageActor.CAST) + get_tree().get_nodes_in_group(&"pony_body"):
+			var who := n as Node3D
+			if who != null and who != pony and who.is_visible_in_tree() and (who is StageActor or who.has_meta(&"pinned")) \
+					and flat(who.global_position, _look_from) < 32.0:
+				_look_folk.append(who.global_position)
 	_look_i = 0
 	_look_j = -1
 	_look_best = on_ground(_look_from)
@@ -2053,6 +2066,10 @@ func _look_on(usec: int) -> bool:
 				# 24 points are not the ground between them, and a bush stands between two of them: every metre the
 				# map says is missing counts too (2026-12-24: Scootaloo had 7.8 m where she stood and went to lay her
 				# ramp where there were 4.6; Rarity walked 16 m to a tighter place).
+				# (Nor where somepony of a story stands, or one who keeps a spot: 2026-12-26.)
+				for at in _look_folk:
+					if flat(at, _look_c) < _look_r + 1.0:
+						_look_n -= 12
 				_look_n -= int(3.0 * clampf(_look_r - 0.4 - OpenGround.room(_look_c.x, _look_c.z), 0.0, 8.0))
 		# The rim AND the ground inside it (2026-12-21: with only the rim read, a tree in the
 		# middle of the ring went unseen, and walls of rocks were laid round it).

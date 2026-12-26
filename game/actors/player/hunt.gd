@@ -174,6 +174,12 @@ func tick(base: Dictionary, delta: float) -> void:
 		var dist := to.length()
 		var st := state_of(pony)
 		seen[pony.get_instance_id()] = true
+		# PUT AWAY, SHE IS NOT HERE (2026-12-26): asleep behind a shut fence, or out in a story while this body waits. Her
+		# game began all the same, for whoever stood where she would have been, and there was nopony in it.
+		if pony.process_mode == Node.PROCESS_MODE_DISABLED:
+			if encounters != null and not encounters.under_way(pony):
+				encounters.put_away_waving(pony)
+			continue
 		# ALREADY YOURS (owner, 2026-12-24: "having to do cmc games again when they hop the fence is
 		# annoying"): one who hopped her pen's fence comes along as soon as you reach her.
 		if pony.has_meta(&"escaped"):

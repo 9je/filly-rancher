@@ -266,7 +266,8 @@ func tick(phase: int, day: int) -> void:
 		_send_home()
 		return
 	if state == CLOSED:
-		if not _open():
+		# (Nor a set, and three fillies, on the grass of a game you are at: 2026-12-26.)
+		if not _open() or ranch.has_method("at_a_game") and bool(ranch.call("at_a_game")):
 			return
 		var id := today(day)
 		# (Out on the beach there is one job, wherever they meant to be today, unless it has been done.)
