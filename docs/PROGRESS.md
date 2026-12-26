@@ -472,3 +472,15 @@ Not done: evenings are no fuller by the meter (69 to 71 %); no 1060-class measur
 - Before v0.1.13: import, sweep, suite, long gate, Windows. winvm needs the PC nearly to itself (it starves beside a suite) and 10 GB of disk.
 - Not while the owner plays. scratchpad/OWNER_PLAYING is set: remove it when they are done.
 - **Small updates (01:05)**: see DECISIONS. Before each release: `tools/test_small_update.sh <last> <new>`. The bake in game/assets/converted is new (unpacked, from ground2's code).
+
+## RESUME HERE (2026-12-26, 03:35)
+
+v0.1.12 is live and the owner plays it at a friend's. Their notes, word for word, with what became of each: docs/playtest-2026-12-26.md
+(Q1 to Q43). **Nothing goes out till they say so.**
+- Merged into wt-ground2: gait, casino, stage2, aj, rarity, bat, evil. Still to do of the notes: Q1 (they pick Tumble's voice, a, b or c),
+  Q20 (the clearing for the strawberry game, below), Q38 (which pony it was).
+- The checker of cutscenes (tools/stage_watch.py) now counts the lens inside the very pony a shot is of, her whole head: it flags the old
+  Octavia shot and not the new one. Every scene is to be run through it before the next version.
+- Q20: a glade at (-37.1, -19.5), 1.2 m, in RnlLayout.GLADES; then bake_valley.gd, ground_dump.gd, tools/open_ground.py, and the tests of
+  games, finds and walks. Not while anything else reads the bake.
+- For v0.1.13: the whole suite, the long gate, Windows with a small update; warm-up looks for the new sparkle (shader_warmup).
