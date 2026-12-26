@@ -105,7 +105,7 @@ func _run() -> void:
 	while current_scene == null or current_scene.get("boot_done") == null or not bool(current_scene.get("boot_done")):
 		await process_frame
 	ranch = current_scene
-	for i in 600:
+	for i in 60000:
 		await process_frame
 		var cs: Node = ranch.get("creation_screen")
 		if cs != null and bool(cs.call("is_open")):

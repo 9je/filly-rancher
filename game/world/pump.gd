@@ -801,7 +801,7 @@ func _first_time() -> void:
 				cin.line("It takes one to prime the pump.", &"mayor")
 				BarkScript.narrate(cin, &"mayor", "It takes one to prime the pump.")},
 		# Down it goes. Nothing else makes a sound.
-		{"from": _l(Vector3(0.5, 2.0, 5.4)), "to": _l(Vector3(0.3, 2.1, 4.9)), "look": _l(Vector3(0, 2.3, 1.0)), "time": 1.7, "fov": 40.0, "with_you": true,
+		{"holds": true, "from": _l(Vector3(0.5, 2.0, 5.4)), "to": _l(Vector3(0.3, 2.1, 4.9)), "look": _l(Vector3(0, 2.3, 1.0)), "time": 1.7, "fov": 40.0, "with_you": true,
 			"call": func() -> void:
 				_face(&"Polite")
 				_later(0.55, _swallow)},

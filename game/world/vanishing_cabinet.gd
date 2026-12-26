@@ -1077,14 +1077,14 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 				sing["p"] = SceneSound.play(self, &"chirps", 4.0)
 				_after(1.7, func() -> void: _into(n))},
 		# In, and the doors.
-		{"from": cab + f * 4.2 - r * 0.8 + Vector3(0, 1.35, 0), "to": cab + f * 3.6 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + Vector3(0, 1.1, 0), "time": 2.0, "fov": 40.0,
+		{"from": cab + f * 4.2 - r * 0.8 + Vector3(0, 1.35, 0), "to": cab + f * 3.6 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + Vector3(0, 1.1, 0), "time": 2.4, "fov": 40.0,
 			"call": func() -> void:
 				_after(0.6, func() -> void:
 					_shut_on(n)
 					if is_instance_valid(sing["p"]):
 						(sing["p"] as AudioStreamPlayer).stop())},
-		# The side nopony is meant to look at.
-		{"from": cab + r * 3.0 + f * 1.7 + Vector3(0, 1.0, 0), "to": cab + r * 2.6 + f * 1.4 + Vector3(0, 0.95, 0), "look": cab + r * 1.0 + Vector3(0, 0.85, 0), "time": 2.4, "fov": 38.0, "dof": "look",
+		# The side nopony is meant to look at: the camera goes round to it.
+		{"holds": true, "from": cab + r * 3.0 + f * 1.7 + Vector3(0, 1.0, 0), "to": cab + r * 2.6 + f * 1.4 + Vector3(0, 0.95, 0), "look": cab + r * 1.0 + Vector3(0, 0.85, 0), "time": 2.4, "fov": 38.0, "dof": "look",
 			"call": func() -> void: _work(2, 2.0)},
 		# Open. It sits where it was put.
 		{"from": cab + f * 3.0 - r * 0.3 + Vector3(0, 0.75, 0), "to": cab + f * 2.1 - r * 0.2 + Vector3(0, 0.55, 0), "look": inside + Vector3(0, 0.32, 0), "look_to": inside + Vector3(0, 0.2, 0), "time": 3.6, "fov": 34.0, "ease": "linear",
@@ -1093,7 +1093,7 @@ func _vanish_bird(n: Node3D, c: Color) -> void:
 				_hum_off(0.5)
 				_given.append(_thing(2, inside, true))},
 		# They clap just the same.
-		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.0, "fov": 46.0, "call": _applaud},
+		{"from": _p(Vector2(2.2, 2.6), 1.5), "to": _p(Vector2(1.9, 2.4), 1.5), "look": _p(CROWD[1], 0.9), "time": 2.6, "fov": 46.0, "call": _applaud},
 		# Her smile takes a moment.
 		{"from": her.face_point() + Vector3(0.9, -0.1, 3.3), "ease": "hold", "look": her.face_point() + Vector3(-0.15, 0.2, 0), "time": 5.0, "fov": 34.0, "dof": "look",
 			"call": func() -> void:
@@ -1165,7 +1165,7 @@ func _finale() -> void:
 					_doors_to(0.0, 0.3)
 					_kit(&"rump_thud", -5.0))},
 		# Nopony touched it.
-		{"from": cab + f * 1.9 - r * 0.7 + Vector3(0, 1.35, 0), "to": cab + f * 1.65 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + f * 0.7 + Vector3(0, 1.1, 0), "time": 2.2, "fov": 36.0, "dof": "look",
+		{"from": cab + f * 1.9 - r * 0.7 + Vector3(0, 1.35, 0), "to": cab + f * 1.65 - r * 0.6 + Vector3(0, 1.3, 0), "look": cab + f * 0.7 + Vector3(0, 1.1, 0), "time": 2.6, "fov": 36.0, "dof": "look",
 			"call": func() -> void:
 				her.visible = false
 				_doors_to(0.0)

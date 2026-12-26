@@ -1515,6 +1515,7 @@ func _bind_game_state() -> void:
 	# return would replay "new game" on a later scene load that never asked for one.
 	_new_game = BootIntentScript.consume_new_game()
 	_game_state = get_node_or_null(^"/root/GameState")
+	(load("res://actors/pony/home_talk.gd") as GDScript).set("ranch", self)
 	if _game_state == null:
 		# Not fatal here -- it is a FAILED check in _report(), which is a better place for
 		# it than a crash during boot. The clock is still built, off the spawner's own seed:

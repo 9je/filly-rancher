@@ -957,7 +957,6 @@ func _scooter() -> void:
 			var tw := hoof.create_tween().set_loops(5)
 			tw.tween_property(hoof, "rotation:z", 0.35, 0.3)
 			tw.tween_property(hoof, "rotation:z", -0.25, 0.3)},
-		{"from": you + Vector3(2.1, 1.55, 1.3), "look": you + Vector3(0, 1.35, 0), "time": 1.8, "fov": 40.0, "dof": "look"},
 		face_shot(host, 0.5, 2.0, 3.6, func() -> void:
 			host.express(&"grin", 0.0)
 			host.clip(&"idle")

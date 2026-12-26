@@ -341,7 +341,7 @@ func _point() -> void:
 		bag.global_position = top - s * 0.7
 	await Cinematic.shared(get_tree()).play([
 		# You, looking at the trees.
-		{"from": you + away * 2.3 + up * 1.3 + away.cross(up) * 0.7, "look": you + up * 1.2, "time": 2.0, "fov": 40.0, "with_you": true},
+		{"from": you + away * 2.3 + up * 1.3 + away.cross(up) * 0.7, "look": you + up * 1.2, "time": 2.6, "fov": 40.0, "with_you": true},
 		# Up over the roofs, and there they are.
 		{"from": you - away * 3.4 + up * 2.6, "to": you - away * 6.0 + up * 14.0, "look": you + away * 14.0 + up * 1.6, "look_to": you + away * 70.0 + up * 3.0, "time": 3.2, "fov": 44.0, "with_you": true,
 			"call": func() -> void:

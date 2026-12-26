@@ -186,7 +186,7 @@ static func run(s: VisitSet, player: Node3D) -> void:
 		"look": turned + Vector3(0, -0.02, 0), "time": 4.4, "fov": 36.0, "dof": "look"}
 	# 5. Carrot Top has nothing to say to that.
 	var oh := {"from": ct_face - s.out * 2.4 + s.side * 0.5, "ease": "hold",
-		"look": ct_face, "time": 1.6, "fov": 34.0, "dof": "look"}
+		"look": ct_face, "time": 2.5, "fov": 34.0, "dof": "look"}
 	# 6. Locked off, speeded up: all of them.
 	var all := {"from": s.at(-3.3, 2.7, 1.9), "ease": "hold", "look": s.at(-0.35, -0.35, 0.72), "time": 5.6, "fov": 50.0}
 	# 7. One left. She looks at it.

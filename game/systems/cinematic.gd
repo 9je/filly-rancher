@@ -23,6 +23,8 @@ extends CanvasLayer
 ## (or "look" to focus on whatever it looks at), blurring what is far and near of it; `setup` a
 ## Callable run as the shot starts that returns keys overriding the shot's (frame an actor
 ## wherever it has ended up); `until` a Callable that ends the shot early once it says yes.
+## `cuts`: this one cuts, however soon after the last (a crash, a kick, the punch of a gag; something that only works behind a
+## cut). `holds`: this one never does, the camera goes over from where it stands. With neither, goes_on() below decides.
 ## `arc` bows the move out by that much at its middle (round somepony standing in the way).
 ## Mid-shot, kick() jolts the camera and line() raises a subtitle.
 ##
@@ -131,6 +133,9 @@ static func shared(tree: SceneTree) -> Cinematic:
 			_shared._watch = (load("res://scenes/test/stage_watch.gd") as GDScript).new()
 			_shared._watch.set(&"out", OS.get_environment("FILLY_STAGE_WATCH"))
 			_shared.add_child(_shared._watch)
+		elif OS.has_environment("FILLY_VOICE_BOOK"):  # (What is said and when: tools/voice_pace.py.)
+			_shared._watch = (load("res://scenes/test/voice_book.gd") as GDScript).new()
+			_shared.add_child(_shared._watch)
 	return _shared
 
 
@@ -233,6 +238,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	get_tree().call_group(&"goes_home", &"strike")
 	# What a passer-by was just saying does not hang in the first picture.
 	get_tree().call_group(&"barks", &"queue_free")
+	_bark().call("hush_all")
 	_freeze(opts.get("freeze", []))
 	var vp := get_viewport()
 	# NO TEMPORAL AA (it was on for scenes from 2026-12-15 to 12-22): the first picture that uses
@@ -261,6 +267,10 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			sun.shadow_blur = maxf(sun.shadow_blur, 1.6)
 	visible = true
 	_last_look = Vector3.INF
+	_look_now = Vector3.INF
+	_stood = 0.0
+	_film_t = 0.0
+	_recent.clear()
 	_skip_hint.text = "Hold %s to skip" % InputDeviceScript.hint(&"ui_cancel")
 	_skip_hint.visible = bool(opts.get("skippable", true))
 	started.emit()
@@ -282,6 +292,7 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 			_watch.call(&"shot_starts", i, shots[i], shots.size())
 		var then: Dictionary = shots[i + 1] if i + 1 < shots.size() else {}
 		_then = then.get("from") if then.get("from") is Vector3 and not then.has("setup") and bool(then.get("sets", true)) else Vector3.INF
+		_last_shot = i + 1 >= shots.size()
 		await _shot(shots[i])
 	if _watch != null:
 		_watch.call(&"scene_ends", _skip)
@@ -328,7 +339,8 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_house.clear()
 	playing = false
 	if _skip:
-		(load("res://ui/bark.gd") as GDScript).call("stop_narrating")
+		_bark().call("stop_narrating")
+		_bark().call("nopony_talks")
 	# Once whoever staged it has put them back on their marks, before anything is drawn.
 	# (Not into a game with a view of its own: its cast are on their marks for it.)
 	_view = _was_current
@@ -336,6 +348,13 @@ func play(shots: Array, opts: Dictionary = {}) -> bool:
 	_seen_off = true
 	finished.emit(_skip)
 	return _skip
+
+
+var _last_shot := false
+
+
+static func _bark() -> GDScript:
+	return load("res://ui/bark.gd") as GDScript
 
 
 ## Where the shot after this one is taken from, if that is known yet.
@@ -389,13 +408,15 @@ func _shot(shot: Dictionary) -> void:
 	# `setup` frames a shot at the moment it starts (where an actor has ended up): it returns
 	# keys that override the shot's own.
 	var setup: Callable = shot.get("setup", Callable())
+	var stood := _where_all() if _stood > 0.0 else {}
 	if setup.is_valid():
 		# (What it does to them is done behind the cut: whoever it turns is turned, before it asks where her face is.)
 		_cut_frame = Engine.get_process_frames()
 		shot.merge(setup.call(), true)
 	var t := float(shot.get("time", 2.0))
 	var from: Variant = shot.get("from", "here")
-	if not from is String:
+	var over := not from is String and _goes_over(shot)
+	if not from is String and not over:
 		cuts += 1
 		_cut_frame = Engine.get_process_frames()
 	var start: Vector3 = _camera.global_position if from is String else from as Vector3
@@ -423,6 +444,24 @@ func _shot(shot: Dictionary) -> void:
 	var call: Callable = shot.get("call", Callable())
 	if call.is_valid():
 		call.call()
+	# (Somepony was put somewhere else for it, or came or went: that is only to be done behind a cut.)
+	if over and not bool(shot.get("holds", false)) and _moved(stood):
+		over = false
+		cuts += 1
+		_cut_frame = Engine.get_process_frames()
+	if not from is String and not over:
+		_recent = _recent.filter(func(b: float) -> bool: return b > _film_t - CROWD)
+		_recent.append(_film_t)
+		_stood = 0.0
+	if over:
+		# From where it stands, round to where this one was to end: a push, a pan, the way a hoof-held camera follows a talk.
+		start = _camera.global_position
+		fov_a = _held_fov
+		_camera.fov = fov_a
+	var was_look := _look_now
+	var move := t
+	if over:
+		move = clampf(start.distance_to(end) / GLIDE, minf(0.9, t), t)
 	var caption := String(shot.get("caption", ""))
 	# `speaker` colors a shot's caption the way line() does; without it, the house plum.
 	if caption != "":
@@ -438,10 +477,11 @@ func _shot(shot: Dictionary) -> void:
 	if caption != "":
 		speaking = ""
 		_heard(caption)
-	_cap_target = 1.0 if caption != "" or speaking != "" or _aside_left > 0.0 or _just_said else 0.0
+	_cap_target = 1.0 if caption != "" or speaking != "" or _aside_left > 0.0 or _just_said \
+		or _words_left > 0.0 and float(_bark().call("talk_left")) > 0.0 else 0.0
 	_show_you()
 	# (A face behind a piece of the set that cannot step out: from a little to the side. clear_shot.gd. `stay`: it is looked at through something on purpose.)
-	if not from is String and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
+	if not from is String and not over and follow == null and look_node == null and not shot.has("stay") and not until_valid(shot) and bool(shot.get("sets", true)) and not bool(shot.get("as_framed", false)):
 		var bow: Vector3 = shot.get("arc", Vector3.ZERO)
 		var way: Dictionary = _clear.call(&"other_place", [start, start.lerp(end, 0.5) + bow, end], [look_a])
 		if not way.is_empty():
@@ -468,24 +508,27 @@ func _shot(shot: Dictionary) -> void:
 			var g := i / 4.0
 			cams.append(_over_ground(start.lerp(end, g) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * g) + (follow.global_position if follow != null else Vector3.ZERO)))
 			looks.append(look_node.global_position + Vector3(0, float(shot.get("look_height", 1.0)), 0) if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, g))
-		_clear.call(&"begin", cams, looks, not from is String)
+		_clear.call(&"begin", cams, looks, not from is String and not over)
 	else:
 		_clear.call(&"restore")
 	var clear_in := 0.2
-	var tilt := -1.0
+	var tilt := _tilt if over else -1.0
 	var e := 0.0
 	# A scene you play in (Derpy's round) is over when it is over, not at a time.
 	var until: Callable = shot.get("until", Callable())
-	while e < t and not _skip and not (until.is_valid() and bool(until.call())):
+	# (And the film is not over in the middle of a word.)
+	while (e < t or _last_shot and not until.is_valid() and e < t + 5.0 and float(_bark().call("talk_left")) > 0.0) and not _skip and not (until.is_valid() and bool(until.call())):
 		var dt := get_process_delta_time()
 		e += dt
-		var u := clampf(e / t, 0.0, 1.0)
+		_film_t += dt
+		_stood += dt
+		var u := clampf(e / move, 0.0, 1.0)
 		var k := smoothstep(0.0, 1.0, u)
 		if ease_kind == "out":
 			k = 1.0 - pow(1.0 - u, 3.0)
 		elif ease_kind == "linear":
 			k = u
-		_camera.global_position = start.lerp(end, k) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * k)
+		_camera.global_position = (round_to(start, end, look_b, k) if over else start.lerp(end, k)) + (shot.get("arc", Vector3.ZERO) as Vector3) * sin(PI * k)
 		if follow != null and is_instance_valid(follow):
 			_camera.global_position += follow.global_position
 		if _kick > 0.0005:
@@ -502,12 +545,19 @@ func _shot(shot: Dictionary) -> void:
 			_camera.global_position += Vector3(sin(e * TAU * 4.3), sin(e * TAU * 3.1 + 1.3), cos(e * TAU * 3.7)) * left
 		var at := look_node.global_position + Vector3(0, float(shot.get("look_height", 1.0)), 0) \
 			if look_node != null and is_instance_valid(look_node) else look_a.lerp(look_b, k)
+		if over and was_look.is_finite():
+			at = was_look.lerp(at, k)
+		_look_now = at
+		if over and u < 1.0 and shot.has("dof"):
+			# (In focus all the way there: set for where it ends, the whole picture went soft on the way.)
+			_set_dof(shot.dof, _camera.global_position, {"look": at, "dof_amount": shot.get("dof_amount", 0.12 if shot.dof != null else 0.07)})
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
 		if guard and not bool(shot.get("as_framed", false)):
 			var up := _headroom(at)
 			tilt = up if tilt < 0.0 else lerpf(tilt, up, 1.0 - exp(-dt * 3.0))
 			_camera.rotate_object_local(Vector3.RIGHT, tilt)
+			_tilt = tilt
 		if guard:
 			_clear_you(_camera.global_position, at)
 		_last_look = at if guard else Vector3.INF
@@ -520,7 +570,103 @@ func _shot(shot: Dictionary) -> void:
 			clear_in = 0.2
 			_clear.call(&"step", _camera.global_position, at)
 		_caption.modulate.a = move_toward(_caption.modulate.a, _cap_target, dt * 3.0)
+		_held_fov = _camera.fov
 		await get_tree().process_frame
+
+
+## ONE CAMERA FOR ONE BEAT (owner, 2026-12-26: "Cameras changing several times in a short period in several cutscenes looks
+## bad"). A shot of what the last one was of, from nearly the same side, is no new picture but a jump; and one that comes when the
+## last has only just begun, or the third in a few seconds, is one too many. Those are not cut to: the camera goes over, if it
+## can get there at an easy pace without passing through anypony or anything.
+const GLIDE := 1.5
+const FASTEST := 2.4
+const CROWD := 6.0
+const SHORT := 2.8
+var _look_now := Vector3.INF
+var _held_fov := 50.0
+var _tilt := 0.0
+## How long this camera has stood, the film's own clock, and when it last cut.
+var _stood := 0.0
+var _film_t := 0.0
+var _recent: Array = []
+
+
+## Is this shot better reached by a move than by a cut? `cam`, `at`, `fov`: what is on now; `crowded`: it would be one cut too many.
+static func goes_on(cam: Vector3, at: Vector3, fov: float, to: Vector3, look: Vector3, to_fov: float, secs: float, crowded: bool) -> bool:
+	var near := cam.distance_to(look)
+	var then := to.distance_to(look)
+	if near < 0.9 or then < 0.6 or cam.distance_to(to) > FASTEST * secs * 0.8:
+		return false
+	# What it is of has to be in the picture already.
+	if (at - cam).angle_to(look - cam) > deg_to_rad(fov) * 0.62:
+		return false
+	var round_it := rad_to_deg((cam - look).angle_to(to - look))
+	var size := (near * tan(deg_to_rad(fov) * 0.5)) / (then * tan(deg_to_rad(to_fov) * 0.5))
+	return round_it < 30.0 and size > 0.6 and size < 1.7 or crowded and round_it < 75.0
+
+
+## From here to there round what is looked at, not straight past its nose.
+static func round_to(a: Vector3, b: Vector3, look: Vector3, k: float) -> Vector3:
+	var p := a - look
+	var q := b - look
+	var turn := Vector2(p.x, p.z).angle_to(Vector2(q.x, q.z))
+	var out := Vector2(p.x, p.z).rotated(turn * k).normalized() * lerpf(Vector2(p.x, p.z).length(), Vector2(q.x, q.z).length(), k)
+	return look + Vector3(out.x, lerpf(p.y, q.y, k), out.y)
+
+
+func _goes_over(shot: Dictionary) -> bool:
+	if _stood <= 0.0 or not _look_now.is_finite() or bool(shot.get("cuts", false)) or until_valid(shot) or shot.get("follow") != null or shot.has("flash") or shot.has("stay"):
+		return false
+	if bool(shot.get("holds", false)):
+		return true
+	if not _you_hidden.is_empty() or bool(shot.get("as_framed", false)):
+		return false
+	var t := float(shot.get("time", 2.0))
+	var ln: Node3D = shot.get("look_node", null)
+	var look: Vector3 = ln.global_position + Vector3(0, float(shot.get("look_height", 1.0)), 0) if ln != null else shot.get("look_to", shot.get("look", Vector3.ZERO))
+	var to: Vector3 = shot.get("to", shot.from) if String(shot.get("ease", "inout")) != "hold" else shot.from
+	var cam := _camera.global_position
+	var crowded := _stood < SHORT or t < SHORT or _recent.filter(func(b: float) -> bool: return b > _film_t - CROWD).size() >= 2
+	if not goes_on(cam, _look_now, _held_fov, to, look, float(shot.get("fov_to", shot.get("fov", _held_fov))), t, crowded):
+		return false
+	# Nopony on the way, not even you, and no wall.
+	var folk: Array = get_tree().get_nodes_in_group(&"scene_cast") + get_tree().get_nodes_in_group(&"townsfolk") + _frozen
+	var last := cam
+	for i in range(1, 9):
+		var p := round_to(cam, to, look, i / 8.0)
+		for n: Variant in folk:
+			if is_instance_valid(n) and n is Node3D and (n as Node3D).is_visible_in_tree():
+				var q := p - (n as Node3D).global_position
+				if q.y > -0.3 and q.y < 2.3 and Vector2(q.x, q.z).length() < 1.0:
+					return false
+		var ray := PhysicsRayQueryParameters3D.create(last, p)
+		if last.distance_to(p) > 0.01 and not _camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			return false
+		last = p
+	return true
+
+
+## Everypony in it, and where she stands and which way.
+func _where_all() -> Dictionary:
+	var o := {}
+	for n: Variant in get_tree().get_nodes_in_group(&"scene_cast") + get_tree().get_nodes_in_group(&"townsfolk") + _frozen:
+		if is_instance_valid(n) and n is Node3D:
+			o[n] = [(n as Node3D).global_position, (n as Node3D).global_basis.z, (n as Node3D).is_visible_in_tree()]
+	return o
+
+
+func _moved(was: Dictionary) -> bool:
+	var now := _where_all()
+	for n: Variant in now:
+		if not was.has(n):
+			if now[n][2]:
+				return true
+		elif now[n][2] != was[n][2] or now[n][2] and ((now[n][0] as Vector3).distance_to(was[n][0]) > 0.12 or (now[n][1] as Vector3).angle_to(was[n][1]) > 0.35):
+			return true
+	for n: Variant in was:
+		if not now.has(n) and was[n][2]:
+			return true
+	return false
 
 
 ## A lens that would be in the hill, or skimming it, stands over it. (One far under the land is somewhere else: a cave.)
@@ -602,6 +748,11 @@ func _process(delta: float) -> void:
 		_aside_left -= delta
 		if _aside_left <= 0.0 and speaking == "":
 			_cap_target = 0.0
+	# WORDS GO WHEN THEY HAVE BEEN SAID, OR READ: till the next cut they hung there over whatever came after.
+	if playing and _words_left > 0.0:
+		_words_left -= delta
+		if _words_left <= 0.0 and speaking == "" and _aside_left <= 0.0 and _timed:
+			_cap_target = 0.0
 	if not playing or not _skip_hint.visible:
 		return
 	var held := false
@@ -657,7 +808,24 @@ func aside(text: String, speaker: StringName, secs: float, fits := false) -> boo
 ## As long as it takes to read.
 func _heard(text: String) -> void:
 	_aside_left = 0.0
+	_words = text
+	_words_left = 1.4 * float(_bark().call("reads", text)) + 0.8
 	_busy_left = maxf(1.0, text.length() * 0.055)
+
+
+var _words := ""
+var _words_left := 0.0
+
+
+## `text` is being said, for `secs`: its caption, up already or about to be, goes with it.
+static func words_end(text: String, secs: float) -> void:
+	if not is_playing():
+		return
+	var c := _shared
+	var after := func() -> void:
+		if is_instance_valid(c) and c.playing and c._words == text and c._cap_target > 0.0:
+			c._words_left = maxf(secs + 0.4, float(_bark().call("reads", text)))
+	after.call_deferred()
 
 
 ## Jolt the camera now by `amount` metres (an impact); it dies away in about half a second.

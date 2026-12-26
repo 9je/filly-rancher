@@ -224,7 +224,7 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 		# 2. Her face. A long hold. One slow blink. "I have lost Boulder." Then nothing.
 		# (Owner, playtest 2026-12-20 C7: "still has that really long pause" -- ~9 s of nothing
 		# between her two lines. The beats stay; the dead air goes: ~4 s now.)
-		{"from": close_from, "ease": "hold", "look": close_look, "time": 4.2, "fov": 30.0, "dof": "look",
+		{"from": close_from, "ease": "hold", "look": close_look, "time": 3.6, "fov": 30.0, "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()
 				tw.tween_interval(0.7)
@@ -242,10 +242,10 @@ static func run(ranch: Node, player: Node3D, bank: Vector3, water: Vector3) -> v
 				SceneSound.fade(fx["river"], -12.0, 2.0)
 				SceneSound.fade(fx["breeze"], -14.0, 2.0)},
 		# 3a. Held on it. A huge boulder, the only one. A beat: is THAT Boulder?
-		{"from": pan_from, "look": giant_look, "time": 0.8, "fov": 36.0, "ease": "hold", "dof": "look"},
+		{"holds": true, "from": pan_from, "look": giant_look, "time": 0.8, "fov": 36.0, "ease": "hold", "dof": "look"},
 		# 3b. Then just as slowly back to her, deadpan: "That's a rock. It's not Boulder."
 		# (take 6: pan off to the side slow, then back to her).
-		{"from": pan_from, "look": giant_look, "look_to": fp + Vector3(0, -0.1, 0),
+		{"holds": true, "from": pan_from, "look": giant_look, "look_to": fp + Vector3(0, -0.1, 0),
 			"time": 1.6, "fov": 36.0, "fov_to": 30.0, "ease": "inout", "dof": "look",
 			"call": func() -> void:
 				var tw := maud.create_tween()

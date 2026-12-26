@@ -43,13 +43,13 @@ func _run() -> void:
 	BootIntentScript.driven = true
 	BootIntentScript.request_new_game()
 	change_scene_to_file("res://world/ranch.tscn")
-	for i in 3000:
+	for i in 60000:
 		await process_frame
 		ranch = current_scene
 		if ranch != null and ranch.get("people") != null and i > 30:
 			break
 	var w: Object = null
-	for i in 3000:
+	for i in 60000:
 		await process_frame
 		var cs: Node = ranch.get("creation_screen")
 		if cs != null and bool(cs.call("is_open")) and bool(ranch.get("boot_done")):

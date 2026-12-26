@@ -395,7 +395,7 @@ func _meet() -> void:
 					if her != null:
 						_face(player.global_position))},
 		{"from": wide + way * 1.3, "to": wide + way * 1.3, "look": h + Vector3(0, 0.8, 0), "look_to": _at(LOOKOUT) + Vector3(0, 0.8, 0),
-			"time": 2.2, "fov": 46.0, "call": func() -> void:
+			"time": 2.6, "fov": 46.0, "call": func() -> void:
 				if her != null:
 					her.call("dash_to", _at(LOOKOUT), 7.0)},
 	], {"freeze": [player], "host": ranch})

@@ -44,7 +44,6 @@ const Z := Vector3.ZERO
 const SHY := {"DEF_Head": [Vector3(12, -10, 9), Z], "DEF_Neck2": [Vector3(6, 0, 0), Z]}
 const PROUD := {"DEF_Head": [Vector3(-9, 0, -7), Z]}
 const PLEASE := {"DEF_Head": [Vector3(5, 0, 13), Z]}
-const DROP := {"DEF_Head": [Vector3(7, 0, 0), Z]}
 const STARE := {"DEF_Head": [Vector3(11, 0, 0), Z]}
 const SWEET := {"DEF_Head": [Vector3(-4, 0, 15), Z]}
 const SORRY := {"DEF_Head": [Vector3(9, 0, -11), Z]}
@@ -277,15 +276,11 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		var tw := fl.create_tween()
 		tw.tween_interval(4.0)
 		tw.tween_callback(look_up)
-	# The gap, close: two rows of bunnies looking up at an empty spot.
-	var gap := {"from": slot.call(TOP) + c * 1.55 - u * 0.25 + Vector3(0, -0.35, 0),
-		"to": slot.call(TOP) + c * 1.4 - u * 0.25 + Vector3(0, -0.3, 0),
-		"look": slot.call(TOP) + Vector3(0, -0.15, 0), "time": 1.3, "fov": 36.0, "ease": "linear", "dof": "look"}
 	# 3. ANGEL, apart: his back to all of it, ears flat, nose in the air.
 	var a_look := a_at + Vector3(0, 0.42, 0)
 	var a_side := (a_dir * -0.3 + c * 0.95).normalized()
 	var angel_back := {"from": a_at + a_side * 1.5 + Vector3(0, 0.55, 0), "to": a_at + a_side * 1.35 + Vector3(0, 0.52, 0),
-		"look": a_look, "time": 2.0, "fov": 34.0, "ease": "linear", "dof": "look"}
+		"look": a_look, "time": 2.6, "fov": 34.0, "ease": "linear", "dof": "look"}
 	angel_back["call"] = func() -> void:
 		_face(angel, (u + c).normalized() + u * 0.6)
 		_ears(angel, 55.0, 0.0)
@@ -305,7 +300,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 			Kit.say(fl, "fluttershy/bunny_please", "Angel... please?", st.cin))
 	# He flicks his tail and turns further away: his back square to her.
 	var snub := {"from": a_at + a_side * 1.3 + Vector3(0, 0.5, 0), "to": a_at + a_side * 1.25 + Vector3(0, 0.5, 0),
-		"look": a_look, "time": 2.0, "fov": 34.0, "ease": "linear", "dof": "look"}
+		"look": a_look, "time": 2.5, "fov": 34.0, "ease": "linear", "dof": "look"}
 	snub["call"] = func() -> void:
 		var body := angel.get_node(^"Body") as Node3D
 		var tw := angel.create_tween()
@@ -318,15 +313,6 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		tw.tween_callback(func() -> void: Kit.sfx(world, "hmph", -2.0, 0.95))
 		var away := u * 0.6 - c * 0.8
 		tw.tween_property(angel, "rotation:y", atan2(-away.x, -away.z), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# Her smile goes. A beat of nothing.
-	var drop := st.close(1.3, "", "", 0.3, 34.0, 1.9, 30.0)
-	drop["call"] = func() -> void:
-		# The smile is still there. The head goes down, slowly; the shine goes out of her eyes.
-		fd.call("pose", DROP, 1.2)
-		fl.acting.blinks = false
-		var tw := fl.create_tween()
-		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void: FD.iris(fl.body, 1.0, false))
 	# 4. THE STARE. The waltz stops dead on the cut; silence; the drone creeps in. Her face
 	# toward Angel, pushed in on slowly along her eye line.
 	var to_a := a_at + Vector3(0, 0.3, 0)
@@ -345,6 +331,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		ride_amb.call(-60.0, 0.15)
 		var d := a_at - fl.global_position
 		fl.rotation.y = lerp_angle(base_yaw, atan2(-d.x, -d.z), 0.8)
+		fl.acting.blinks = false
 		fd.call("pose", STARE, 0.6)
 		if brows != null:
 			brows.visible = true
@@ -363,7 +350,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 			var e := a_at - Vector3(f.x, a_at.y, f.z)
 			e = e.normalized()
 			return {"from": a_at - e * 1.05 + Vector3(0, 0.62, 0), "look": angel.global_position + Vector3(0, 0.45, 0)},
-		"time": 1.4, "fov": 34.0, "ease": "hold", "dof": "look"}
+		"time": 2.5, "fov": 34.0, "ease": "hold", "dof": "look"}
 	tremble["call"] = func() -> void:
 		_face(angel, st.at - a_at)
 		_ears(angel, 30.0, 0.0)
@@ -378,7 +365,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		var across := c.cross(Vector3.UP).normalized()
 		# A shiver at about 7 Hz, well under the frame rate (a faster one aliases to a flicker).
 		angel.create_tween().tween_method(func(k: float) -> void:
-			angel.global_position = a_at + across * sin(k * TAU * 12.0) * 0.012, 0.0, 1.0, 1.4)
+			angel.global_position = a_at + across * sin(k * TAU * 21.0) * 0.012, 0.0, 1.0, 2.5)
 	var stare_b := {"setup": func() -> Dictionary: return stare_setup.call(1.6, 1.35),
 		"time": 5.1, "fov": 26.0, "fov_to": 17.0, "ease": "linear", "dof": "look"}
 	stare_b["call"] = func() -> void:
@@ -414,18 +401,18 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 			_face(angel, c))
 	# THE POSE, close: a lean, one ear up and one bent, chin up. Ta-da.
 	var pose_at: Vector3 = slot.call(TOP)
-	# From her side, low: you are behind him, out of focus.
-	var pose := {"from": pose_at + c * 0.75 - u * 1.25 + Vector3(0, 0.2, 0),
+	# From her side, low: you are behind him, out of focus. The camera goes in to him from the scramble, no cut.
+	var pose := {"holds": true, "from": pose_at + c * 0.75 - u * 1.25 + Vector3(0, 0.2, 0),
 		"to": pose_at + c * 0.7 - u * 1.15 + Vector3(0, 0.22, 0),
-		"look": pose_at + Vector3(0, 0.32, 0), "time": 1.3, "fov": 36.0, "ease": "linear", "dof": "look"}
+		"look": pose_at + Vector3(0, 0.32, 0), "time": 2.6, "fov": 36.0, "ease": "linear", "dof": "look"}
 	pose["call"] = func() -> void:
 		var tw := angel.create_tween()
-		tw.tween_interval(0.2)
+		tw.tween_interval(0.9)
 		tw.tween_callback(func() -> void:
 			Kit.sfx(world, "tada", -2.0)
 			_pose(angel))
 	# 6. Sweet again, at once. The tiniest "yay."
-	var yay := st.close(2.4, "", "", 0.3, 40.0, 2.0, 30.0)
+	var yay := st.close(2.6, "", "", 0.3, 40.0, 2.0, 30.0)
 	yay["call"] = func() -> void:
 		fd.call("pose", SWEET, 0.1)
 		FD.iris(fl.body, 1.0, true)
@@ -514,7 +501,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	# The pile: you, close, him on your head as if he had paid for it, the rest along your back.
 	var pile := {"from": st.talk + c * 3.3 - u * 0.5 + Vector3(0, 1.95, 0),
 		"to": st.talk + c * 3.15 - u * 0.45 + Vector3(0, 1.92, 0),
-		"look": st.talk - u * 0.15 + Vector3(0, 1.95, 0), "time": 2.2, "fov": 48.0, "ease": "linear", "dof": "look"}
+		"look": st.talk - u * 0.15 + Vector3(0, 1.95, 0), "time": 2.6, "fov": 48.0, "ease": "linear", "dof": "look"}
 	pile["call"] = func() -> void:
 		var tw := angel.create_tween()
 		tw.tween_interval(0.35)
@@ -533,7 +520,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 		tw.tween_callback(func() -> void:
 			fd.call("pose", SORRY, 0.25)
 			Kit.say(fl, "fluttershy/bunny_sorry", "Oh! Oh my, I'm so sorry!", st.cin))
-	var shots := [meet, not_me, proud, build_shot, gap, angel_back, please, snub, drop, stare_a, tremble,
+	var shots := [meet, not_me, proud, build_shot, angel_back, please, snub, stare_a, tremble,
 		stare_b, scram, pose, yay, pride, fall, pile, sorry]
 	# Every sight line to the pyramid clear too (a signpost stood in the build shot).
 	var cams: Array = []
@@ -559,7 +546,7 @@ static func stage(ranch: Node, player: Node3D, spot: Vector3, you_dir: Vector3,
 	# You are in the wide shots, whole; in the close ones you would be a slice at the edge or a
 	# blur behind the top bunny, so there you are not.
 	for sh: Dictionary in shots:
-		var seen := sh in [build_shot, scram, pride, fall, pile, sorry]
+		var seen := sh in [build_shot, scram, pose, pride, fall, pile, sorry]
 		# (And of her only a curl of mane hung in at the edge of these.)
 		var hers := not (sh in [not_me, angel_back, snub, pride, fall])
 		sh["call"] = Staging.both(func() -> void:

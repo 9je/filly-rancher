@@ -1135,7 +1135,7 @@ func _intro() -> void:
 			"call": func() -> void:
 				her.express(&"worried", 0.1)
 				_after(0.4, func() -> void: _line("keep", "Oh! Um... they keep turning up."))})
-	shots.append({"from": sits + Vector3(1.9, 0.7, 1.45), "to": sits + Vector3(1.55, 0.6, 1.2), "look": sits + Vector3(0, 0.52, 0), "time": 2.8, "fov": 36.0, "dof": "look",
+	shots.append({"from": sits + Vector3(1.9, 0.7, 1.45), "to": sits + Vector3(1.55, 0.6, 1.2), "look": sits + Vector3(0, 0.52, 0), "time": 3.1, "fov": 36.0, "dof": "look",
 		"call": func() -> void:
 			if her != null:
 				her.visible = false
@@ -1146,7 +1146,7 @@ func _intro() -> void:
 		var s: Stray = strays[LUCKY]
 		var b := s.node.global_position
 		var back := (camp_at() - b) * Vector3(1, 0, 1)
-		shots.append({"from": b + back.normalized() * 6.5 + Vector3(0, 0.6, 0), "to": b + back.normalized() * 5.2 + Vector3(0, 0.3, 0), "look": b + Vector3(0, 1.1, 0), "time": 2.6, "fov": 42.0,
+		shots.append({"from": b + back.normalized() * 6.5 + Vector3(0, 0.6, 0), "to": b + back.normalized() * 5.2 + Vector3(0, 0.3, 0), "look": b + Vector3(0, 1.1, 0), "time": 3.0, "fov": 42.0,
 			"call": func() -> void: _bell(s, 2.0)})
 	if her != null:
 		shots.append({"time": 3.4, "fov": 34.0, "dof": "look", "ease": "hold",
