@@ -59,7 +59,8 @@ static func pop(over: Node3D, text: String, secs := 2.6, who: StringName = &"") 
 	else:
 		_begin(l, over, text, secs, who)
 	tw.tween_property(l, "position:y", 2.55, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(secs)
+	# (It rises and fades in the time she is given, not on top of it.)
+	tw.tween_interval(secs if said <= 0.0 else maxf(0.1, secs - 0.5))
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
 	return l

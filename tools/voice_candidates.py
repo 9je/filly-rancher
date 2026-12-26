@@ -5,7 +5,7 @@ person goes in: each voice is made from a written description, and then held to 
 
 What was wrong before: one flat reference sentence for every mood ("Siri"), or references of ten different moods and heights, one
 picked per line ("ten different fillies"). Here each line has its own direction in words and one and the same voice under it.
-refs: twelve tries at each description; the one nearest its own height, clear and lively, is the voice.  lines: ten takes a line.
+refs: ten or twelve tries at each description; the one nearest its own height, clear and lively, is the voice.  lines: six takes a line.
 pick: the words right (Whisper), then most like the voice, near its height, alive, no rush.
 """
 import glob, json, os, re, sys
@@ -14,7 +14,7 @@ torch.backends.cudnn.enabled = False
 V = os.getcwd(); out = os.path.abspath(sys.argv[1]); step = sys.argv[2]; HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(out, exist_ok=True)
 VOICES = {  # how she sounds, and her height in Hz
-    "a": ("A cheerful girl of eleven, clear warm full voice, not squeaky, close to the microphone, clean studio recording, bubbly and eager, a smile in every word, American accent, lively and expressive", 335),
+    "a": ("A bright sunny teenage girl playing a cheerful little pony in a cartoon, clear forward voice, bouncy and warm, big smiles, natural acting, American accent, clean studio recording", 330),
     "b": ("A scrappy twelve year old tomboy, low husky slightly raspy voice, warm and playful, quick, cheeky, American accent, natural conversational tone", 245),
     "c": ("A gentle shy girl of thirteen, soft airy breathy voice, sweet and sincere, a little unsure of herself, unhurried, American accent, natural", 290),
 }
@@ -51,7 +51,7 @@ def measure(f):
 if step == "refs":
     m = vox()
     for k, (d, hz) in VOICES.items():
-        for seed in range(12):
+        for seed in range(10):
             f = f"{out}/{k}/ref_{seed}.wav"; os.makedirs(os.path.dirname(f), exist_ok=True)
             if os.path.exists(f): continue
             torch.manual_seed(100 + seed)
@@ -61,7 +61,7 @@ elif step == "lines":
     m = vox(); R = json.load(open(out + "/refs.json"))
     for k in VOICES:
         for name, words, how in LINES:
-            for seed in range(10):
+            for seed in range(6):
                 f = f"{out}/{k}/{name}@{seed}.wav"
                 if os.path.exists(f): continue
                 torch.manual_seed(7 + seed)

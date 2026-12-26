@@ -266,3 +266,15 @@ Lines run at about 2 to 4 s a take (community voices) and 8 to 12 s (VoxCPM2) wi
 - "A run-up, dear." came out as "I run up": it is written "Uh run-up". A strange word is easier to get right by the spelling than by more takes.
 - Spike and Tumble are VoxCPM2: 1 to 4 minutes a take on two threads, with `STEPS=10`.
 - "Oh, TWO!" is judged as wrong because Whisper writes "too": it was put in by name.
+
+## The owner's notes on v0.1.12 (2026-12-26)
+
+- **Pacing.** `python3 tools/voice_pace.py run <out> [names]` plays scenes headless and writes down every line, caption, bubble, mouth and
+  cut (scenes/test/voice_book.gd); `list`, `odd` and `cuts` read it. `scenes/test/film_book.gd` does it from the source, for every film, in
+  a few seconds. The wavs were never the trouble (0.05 s of silence at the head, 0.04 s at the tail): the times written by hand were.
+- **Tumble now** (show takes made from Cozy Glow clips, one clip a line): 274 to 498 Hz from line to line, 2.4 to 6.4 syllables a second,
+  muffled next to the others. She sounds like several fillies. Three candidates, invented from descriptions, nobody's voice and no clip of
+  anybody: `tools/voice_candidates.py`, `playtest/2026-12-26/tumble/`. Not in the game until the owner has picked.
+- A voice run in the renders' own line: `scratchpad/gpu_voice.sh <command>`. VoxCPM2 needs its layers made in bfloat16 from the start
+  (voice_candidates.py `vox()`), or loading alone takes 9 GB of the PC's memory.
+- A worktree without somepony's new model crashes in the shader warm-up: its `.godot/imported` lacks the file. Copy it from another checkout.

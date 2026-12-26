@@ -548,6 +548,9 @@ func _shot(shot: Dictionary) -> void:
 		if over and was_look.is_finite():
 			at = was_look.lerp(at, k)
 		_look_now = at
+		if over and u < 1.0 and shot.has("dof"):
+			# (In focus all the way there: set for where it ends, the whole picture went soft on the way.)
+			_set_dof(shot.dof, _camera.global_position, {"look": at, "dof_amount": shot.get("dof_amount", 0.12 if shot.dof != null else 0.07)})
 		if not _camera.global_position.is_equal_approx(at):
 			_camera.look_at(at, Vector3.UP)
 		if guard and not bool(shot.get("as_framed", false)):
