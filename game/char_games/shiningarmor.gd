@@ -102,8 +102,8 @@ func _way(ang: float) -> Vector3:
 
 func _launch(ang: float) -> void:
 	var at := on_ground(home + _way(ang) * FROM) + Vector3(0, HEIGHT, 0)
-	var spark := glow_sprite(&"puff", at, 1.1, GREEN)
-	var core := glow_sprite(&"star", at, 0.7, Color(0.9, 1.0, 0.75))
+	var spark := glow_sprite(&"puff", at, 1.6, GREEN)
+	var core := glow_sprite(&"star", at, 1.15, Color(0.95, 1.0, 0.85))
 	core.reparent(spark)
 	core.position = Vector3.ZERO
 	# On the edge of his circle, where to stand: it is there before the bolt is, whichever way you are looking.

@@ -1400,17 +1400,17 @@ func stands_back() -> float:
 	return 0.0
 
 
-var _stood_back := false
+var _stood := 0.0
 
 
 func _stand_back(on: bool) -> void:
-	on = on and stands_back() > 0.0
-	if on == _stood_back:
+	var to := stands_back() if on else 0.0
+	if to == _stood:
 		return
 	var r := _find_rig() if is_inside_tree() or rig != null else null
 	if r != null and is_instance_valid(r) and r.has_method("stand_back"):
-		r.call("stand_back", stands_back() if on else 0.0)
-		_stood_back = on
+		r.call("stand_back", to)
+		_stood = to
 
 
 func waiting() -> bool:
@@ -2319,6 +2319,36 @@ func looking_at(p: Vector3, deg: float = 12.0) -> bool:
 		return false
 	var to := (p - cam.global_position).normalized()
 	return (-cam.global_basis.z).dot(to) >= cos(deg_to_rad(deg))
+
+
+## A BIG THING OF HERS THAT COMES BETWEEN THE LENS AND YOU is seen through while it does: its middle `up` metres up, `r` round
+## that. Asked for every frame it is about.
+var _past := {}
+
+
+func see_past(n: Node3D, up: float, r: float, delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var you := player.global_position + Vector3(0, 0.9, 0)
+	var at := n.global_position + Vector3(0, up, 0)
+	var near := Geometry3D.get_closest_point_to_segment(at, cam.global_position, you)
+	var to: float = 0.7 if near.distance_to(at) < r and near.distance_to(you) > 0.5 else 0.0
+	var was: float = _past.get(n, 0.0)
+	if is_equal_approx(was, to):
+		return
+	_past[n] = move_toward(was, to, delta / 0.25)
+	_thin(n, 1.0 - _past[n])
+
+
+func see_past_no_more(n: Node3D) -> void:
+	_past.erase(n)
+	_thin(n, 1.0)
+
+
+func _thin(n: Node3D, k: float) -> void:
+	for m: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"dither_fade", k)
 
 
 ## A MODELLED PROP (world/game_props.gd: assets/models/games/<id>.glb), toon-shaded like the rest

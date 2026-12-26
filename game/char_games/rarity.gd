@@ -48,6 +48,11 @@ func arena_size() -> float:
 	return 8.0
 
 
+## (The next light is behind you as often as not.)
+func stands_back() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true

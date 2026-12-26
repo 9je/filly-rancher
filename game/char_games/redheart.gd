@@ -49,6 +49,11 @@ func arena_size() -> float:
 	return 6.5
 
 
+## (Patients turn up on every side of the cart.)
+func stands_back() -> float:
+	return 6.5
+
+
 func _process_game(delta: float, dist: float) -> void:
 	if not _set:
 		_set = true
