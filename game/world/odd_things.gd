@@ -121,7 +121,7 @@ func counted() -> void:
 ## A SECRET NOT YET FOUND TWINKLES, GOLD. (Owner 2026-12-26: "Easter egg stuff it's hard to tell if it's pony or meaningless".)
 ## Nothing else in the valley does: a pony to win has her name by her, scenery has nothing. Found, it stops.
 const TWINKLES := 26.0
-const TWINKLE := Color(1.0, 0.82, 0.3)
+const TWINKLE := Color(1.0, 0.74, 0.1)
 const GroundCueScript := preload("res://world/ground_cue.gd")
 var _twinkle_t := 0.0
 
@@ -158,7 +158,17 @@ func _twinkle(delta: float) -> void:
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.shaded = false
 		s.modulate = TWINKLE
-		s.pixel_size = randf_range(0.7, 1.05) / float(GroundCueScript.SIZE)
+		# (Its rays are hairlines: at one meter it was lost beside the rainbow trail, on film. So a big one, on a soft gold glow.)
+		s.pixel_size = randf_range(1.7, 2.3) / float(GroundCueScript.SIZE)
+		s.render_priority = 1
+		var glow := Sprite3D.new()
+		glow.texture = GroundCueScript.picture(&"puff")
+		glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		glow.shaded = false
+		glow.modulate = Color(TWINKLE, 0.75)
+		glow.pixel_size = 0.55 / float(GroundCueScript.SIZE)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(glow)
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(s)
 		s.global_position = at + Vector3(randf_range(-0.9, 0.9), randf_range(0.8, 2.3), randf_range(-0.9, 0.9))
