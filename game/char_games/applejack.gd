@@ -1,14 +1,20 @@
 extends "res://char_games/char_game.gd"
 ## APPLEJACK: APPLEBUCK SEASON, all by herself. She kicks the tree in a steady beat, the apples come down one after
 ## another in a line that sweeps across the grass, and you gallop along under it with her two baskets on your back.
-## 1. CATCH, AND TIP: the baskets hold only so many (then the rest bounce off): run by a tub and they pour in. The brown one
-##    with the worm tips HALF of what you carry (soft fail): run on for one more, or tip out what you have?
+## 1. CATCH, THEN TIP. The baskets hold only so many. Full, she stops kicking, what is in the air comes down, and the tub
+##    calls for them: her dinner bell, light, an arrow, sparks from your back to it, and her pointing. Over it hang as many
+##    apples as it wants, dark till they are in. Run up to it and the baskets tip. The brown one with the worm tips HALF
+##    of what you carry (soft fail).
 ## 2. One tub full, and she drops off in the middle of a kick, standing up. The tree is yours: E at the trunk and YOU buck it,
 ##    and then it is run, for they are your apples coming down. The one that lands on her head wakes her.
 ## 3. Two tubs full, and one of two things (turn_kind): she kicks the wrong thing, the full tub goes over the moon and all of it
 ##    comes down again (the tub on her head); or a row of rabbits has been watching that tub for some time.
 ## 4. THE LAST TREE: she looks at it, it goes quiet, and she gives it all she has. Every leaf and every apple goes up; it rains
 ##    apples; the heap on your back is a tower, and it leans when you turn. Walk it to her cup. The tree is stone dead.
+## ONE THING AT A TIME (owner, 2026-12-26: "lot was happening and ... depoting wasn't clear"; filmed: two tubs and the cup
+## stood lit from the start in the same yellow as the rings the apples fall in, and she kicked on over full baskets): the
+## second tub comes out when she has dropped off, the cup when there is a tower for it, the gold apple when the line is
+## down, and nothing falls while a tub calls.
 ## By chance: what goes wrong, where the tubs and the cup stand, how the lines run.
 ## No jump, no timing: running, one button in the middle.
 ##
@@ -26,6 +32,8 @@ const CrittersScript := preload("res://encounters/critters.gd")
 const MenuStyleScript := preload("res://ui/menu_style.gd")
 const GOLD := Color(1.0, 0.8, 0.12)
 const RED := Color(0.93, 0.13, 0.12)
+## An apple that is not in yet.
+const DARK := Color(0.24, 0.2, 0.3)
 const ROT := Color(0.62, 0.35, 0.72)
 ## The lines sweep this far to each side of the middle, so the tree stays in front of you.
 const WIDE := 3.5
@@ -64,9 +72,21 @@ var basket: Node3D
 var wearer: Node3D
 var heaps: Array[Node3D] = []
 var tower: Array[Node3D] = []
-## The three to fill: {"node", "heap", "at", "need", "have", "cue", "cup"}
+## The three to fill: {"node", "heap", "at", "need", "have", "cup", "out", "body"}
 var tubs: Array[Dictionary] = []
-var tub_i := 0
+## One of them is calling for what you carry: its light and its arrow, and how long it has.
+var calling := false
+var _call_t := 0.0
+var _calls := 0
+var _cue: Decal
+var _arrow: Sprite3D
+var _trail_t := 0.0
+## As many apples as the tub of the hour wants, over it.
+var _pips: Node3D
+var _pips_of := -1
+## The baskets on your back tipping over (0 to 1), and toward what.
+var _tilt := 0.0
+var _tilt_to := Vector3.ZERO
 ## In the air: {"node", "cue", "from", "to", "t", "secs", "top", "kind", "puff"}
 var flying: Array[Dictionary] = []
 ## Still to be kicked in this line: {"to", "kind"}
@@ -221,9 +241,9 @@ func _lay_out() -> void:
 	# Left, right and out in front: which is which is not the same twice.
 	var w := 1.0 if _seed.randf() < 0.5 else -1.0
 	var places: Array = [
-		[side * 4.7 * w - out * 2.4, side * -4.7 * w - out * 2.4, side * -5.2 * w + out * 2.2],
-		[side * 4.8 * w - out * 0.6, side * -4.7 * w - out * 2.4, side * 4.4 * w - out * 3.8],
-		[side * 4.7 * w - out * 2.4, side * 5.2 * w + out * 1.4, side * -4.7 * w - out * 2.2]][_seed.randi() % 3]
+		[side * 4.7 * w - out * 1.0, side * -4.7 * w - out * 1.0, side * -5.2 * w + out * 2.2],
+		[side * 4.8 * w - out * 0.4, side * -4.7 * w - out * 1.2, side * 4.6 * w + out * 2.8],
+		[side * 4.7 * w - out * 1.2, side * 5.0 * w + out * 1.6, side * -4.7 * w - out * 0.8]][_seed.randi() % 3]
 	for i in 3:
 		_todo.append(_put_tub.bind(i, c + (places[i] as Vector3)))
 	_todo.append(_put_smash)
@@ -267,7 +287,27 @@ func _put_tub(i: int, at: Vector3) -> void:
 	var h := part(&"aj_heap", n, Vector3.ZERO, 0.01)
 	h.visible = false
 	solid(n, 0.72)
-	tubs.append({"node": n, "heap": h, "at": at, "need": 1 if cup else int(by_tier(7, 8, 10)), "have": 0, "cue": null, "cup": cup})
+	var body := get_child(-1) as StaticBody3D
+	tubs.append({"node": n, "heap": h, "at": at, "need": 1 if cup else int(by_tier(7, 8, 10)), "have": 0, "cup": cup, "out": i == 0, "body": body})
+	if i > 0:
+		n.visible = false
+		body.collision_layer = 0
+
+
+## Its time has come: there it stands.
+func _bring_out(i: int) -> void:
+	var tb := tubs[i]
+	if tb.out:
+		return
+	tb.out = true
+	var n: Node3D = tb.node
+	var s := n.scale
+	n.visible = true
+	n.scale = s * 0.1
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", s, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sound(&"delivery_thud", tb.at)
+	puff((tb.at as Vector3) + Vector3(0, 0.4, 0), 2.0, Color(0.95, 0.9, 0.75, 0.9), 0.3, 0.6)
 
 
 func _put_smash() -> void:
@@ -300,6 +340,15 @@ func _carry(delta: float) -> void:
 	var bob := v.position.y if v != null else 0.0
 	basket.global_position = wearer.global_position + f * -0.12 + Vector3(0, BACK - 0.02 + bob, 0)
 	basket.rotation.y = atan2(f.x, f.z)
+	if done:
+		_tilt = move_toward(_tilt, 0.0, delta / 0.2)
+	if _tilt > 0.0 and wearer == player:
+		# Up, over toward the tub, and out.
+		var to := ((_tilt_to - basket.global_position) * Vector3(1, 0, 1)).normalized()
+		var size := basket.scale
+		basket.rotation = (Basis(Vector3.UP.cross(to).normalized(), 1.0 * _tilt) * Basis(Vector3.UP, atan2(f.x, f.z))).get_euler()
+		basket.scale = size
+		basket.global_position += (to * 0.35 + Vector3(0, 0.35, 0)) * _tilt
 	if tower.is_empty() or delta <= 0.0:
 		return
 	var body := wearer as CharacterBody3D
@@ -330,8 +379,9 @@ func _show_heap(squash := false) -> void:
 		if not is_instance_valid(h):
 			continue
 		h.visible = load > 0
-		h.scale = Vector3.ONE * lerpf(0.42, 0.62, k)
-		h.position.y = lerpf(-0.3, -0.02, k)
+		# (Full is a heap over the rim, red from behind her as well.)
+		h.scale = Vector3.ONE * lerpf(0.42, 0.76, k)
+		h.position.y = lerpf(-0.3, 0.13, k)
 	var want := _tower_n()
 	while tower.size() < want:
 		var i := tower.size()
@@ -363,33 +413,145 @@ func _spill(n: int) -> void:
 	_show_heap(true)
 
 
-## By a tub that wants them: in they go, one after another. True while they do.
+## By a tub that wants them: the baskets tip, and in they go, one after another. True while they do.
 func _tip_out(delta: float) -> bool:
-	if load <= 0 or wearer != player:
-		return false
-	var tb := _wants(player.global_position, TIP + (0.35 if st == &"carry" else 0.0))
+	var tb := _wants(player.global_position, TIP + (0.35 if st == &"carry" else 0.0)) if load > 0 and wearer == player else {}
+	_tilt = move_toward(_tilt, 0.0 if tb.is_empty() else 1.0, delta / 0.16)
 	if tb.is_empty():
-		_poured = 0
+		if _poured > 0:
+			_poured = 0
+			sound(&"hoof_wood", player.global_position)
+			_show_heap(true)
 		return false
+	_tilt_to = tb.at
+	if _tilt < 0.7:
+		return true
 	_pour_t -= delta
 	if _pour_t <= 0.0:
-		_pour_t = 0.055
+		_pour_t = 0.075
 		load -= 1
 		_poured += 1
 		_show_heap()
-		_put_in(tb, basket.global_position + Vector3(0, 0.4 + 0.1 * tower.size(), 0))
+		scene_cue(&"pop_up", -14.0, 0.75 + 0.07 * minf(_poured, 12.0))
+		_put_in(tb, basket.global_position + (_tilt_to - basket.global_position).normalized() * 0.5 + Vector3(0, 0.35 + 0.1 * tower.size(), 0))
 	return true
 
 
-## The tub near `p` that is not full, or {}.
+## Which of them is to be filled now, or -1: one at a time.
+func _tub_now() -> int:
+	if st == &"carry":
+		return 2 if tubs[2].out else -1
+	if st in [&"row", &"doze", &"turn"]:
+		for i in 2:
+			if tubs[i].out and not _is_full(i):
+				return -1 if _hat_tub and i == 1 else i
+	return -1
+
+
+## The tub of the hour, if it is near `p`, or {}.
 func _wants(p: Vector3, within: float) -> Dictionary:
-	for i in tubs.size():
-		var tb := tubs[i]
-		if tb.cup != (st == &"carry") or int(tb.have) >= int(tb.need) or not (tb.node as Node3D).visible or _hat_tub and i == 1:
-			continue
-		if flat(p, tb.at) < within:
-			return tb
-	return {}
+	var i := _tub_now()
+	return tubs[i] if i >= 0 and int(tubs[i].have) < int(tubs[i].need) and flat(p, tubs[i].at) < within else {}
+
+
+## Nothing more goes in the baskets, or there is enough in them to fill it: over to the tub.
+func _laden() -> bool:
+	var i := _tub_now()
+	return i >= 0 and load > 0 and wearer == player and (load >= hold or st == &"carry" or load + int(tubs[i].have) >= int(tubs[i].need))
+
+
+## THE TUB CALLS, once nothing is in the air: you cannot take it for anything else.
+func _call_tub(delta: float) -> void:
+	var i := _tub_now()
+	var on := _laden() and flying.is_empty() and (st != &"turn" or turn_kind == &"tub" and _step >= 5) and (st != &"doze" or _step >= 3) or calling and load > 0 and i >= 0
+	_show_pips(i if i < 2 and wearer == player else -1)
+	if on != calling:
+		calling = on
+		_call_t = 0.0
+		if on:
+			_calls += 1
+			_cue = ground_cue(tubs[i].at, GOLD, 1.9, 2.4)
+			_arrow = glow_sprite(&"arrow", tubs[i].at, 1.25, GOLD)
+			_arrow.no_depth_test = true
+			_arrow.render_priority = 5
+			scene_cue(&"cart_bell", -7.0)
+			if st == &"row":
+				pony_face(tubs[i].at)
+				pony_act(&"rear" if _calls == 1 else &"nod")
+				if _calls == 1:
+					say("Tip 'em in the tub!")
+		else:
+			_cue.queue_free()
+			_arrow.queue_free()
+			beat = maxf(beat * 0.96, 0.42)
+		if _buck_cue != null:
+			_buck_cue.visible = not on
+	if not calling:
+		return
+	var tb := tubs[i]
+	_call_t += delta
+	# (She says it again to one who stands about.)
+	if st == &"row" and fmod(_call_t, 6.0) < delta and _call_t > 1.0:
+		say("Tip 'em in the tub!")
+		scene_cue(&"cart_bell", -9.0)
+	var at: Vector3 = tb.at
+	var hop := absf(sin(_call_t * 4.2))
+	_cue.global_position.x = at.x
+	_cue.global_position.z = at.z
+	_cue.modulate.a = 0.7 + 0.3 * sin(_call_t * 8.4)
+	_arrow.global_position = at + Vector3(0, (3.0 if tb.cup else 2.45) + 0.5 * hop, 0)
+	if _tilt <= 0.0 and fmod(_call_t, 0.75) < delta:
+		var n: Node3D = tb.node
+		var s := 1.0 if tb.cup else 1.1
+		var tw := n.create_tween()
+		tw.tween_property(n, "scale", Vector3(0.94, 1.1, 0.94) * s, 0.1)
+		tw.tween_property(n, "scale", Vector3.ONE * s, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# Sparks off your back, over to it, wherever you look.
+	_trail_t -= delta
+	if _trail_t <= 0.0 and _tilt <= 0.0:
+		_trail_t = 0.16
+		var from := basket.global_position + Vector3(0, 0.4, 0)
+		var to := at + Vector3(0, 1.5 if tb.cup else 0.8, 0)
+		var s := glow_sprite(&"star", from, 0.55, Color(1.0, 0.88, 0.35))
+		var tw := s.create_tween()
+		tw.tween_method(func(k: float) -> void: s.global_position = from.lerp(to, k) + Vector3(0, 3.0 * k * (1.0 - k), 0), 0.0, 1.0, 0.8)
+		tw.tween_callback(s.queue_free)
+
+
+## An apple for each it wants, in a row over it: red once it is in, dark while it is not.
+func _show_pips(i: int) -> void:
+	if i != _pips_of:
+		_pips_of = i
+		if _pips != null:
+			_pips.queue_free()
+			_pips = null
+		if i >= 0:
+			_pips = Node3D.new()
+			add_child(_pips)
+			_pips.global_position = (tubs[i].at as Vector3) + Vector3(0, 1.55, 0)
+			for k in int(tubs[i].need):
+				tint(part(&"apple", _pips, Vector3.ZERO, 0.62), DARK)
+	if _pips == null:
+		return
+	var tb := tubs[i]
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var d := cam.global_position - _pips.global_position
+		_pips.rotation.y = atan2(d.x, d.z)
+	var have := int(tb.get("shown", 0))
+	for k in _pips.get_child_count():
+		var n := _pips.get_child(k) as Node3D
+		var a := (k - (_pips.get_child_count() - 1) * 0.5)
+		n.position = Vector3(a * 0.29, -0.012 * a * a, 0)
+		if (k < have) != n.has_meta(&"in"):
+			if k < have:
+				n.set_meta(&"in", true)
+				var tw := n.create_tween()
+				tw.tween_property(n, "scale", Vector3.ONE * 0.95, 0.07)
+				tw.tween_property(n, "scale", Vector3.ONE * 0.62, 0.2)
+			else:
+				n.remove_meta(&"in")
+			tint(n, RED if k < have else DARK, 0.25 if k < have else 0.0)
 
 
 ## One apple over from `from` into it.
@@ -410,6 +572,7 @@ func _put_in(tb: Dictionary, from: Vector3) -> void:
 
 func _fill(tb: Dictionary) -> void:
 	var h: Node3D = tb.heap
+	tb["shown"] = int(tb.have)
 	var k := clampf(float(tb.have) / float(tb.need), 0.0, 1.0)
 	h.visible = int(tb.have) > 0
 	if tb.cup:
@@ -430,23 +593,6 @@ func _tub_full(tb: Dictionary) -> void:
 	burst(at, GOLD, 8, 0.05)
 	sound(&"sparkle", at)
 	pony_act(&"nod")
-	_light_tubs()
-
-
-## The one your apples are to go in is lit, brighter as you fill up.
-func _light_tubs() -> void:
-	for i in tubs.size():
-		var tb := tubs[i]
-		var open: bool = wearer == player and int(tb.have) < int(tb.need) and tb.cup == (st == &"carry") and not (_hat_tub and i == 1) \
-			and (tb.cup or st in [&"row", &"doze", &"turn"]) and load > 0
-		if open and tb.cue == null:
-			tb.cue = ground_cue(tb.at, GOLD, 1.5, 1.8)
-		elif not open and tb.cue != null:
-			(tb.cue as Node).queue_free()
-			tb.cue = null
-		if tb.cue != null:
-			var near := clampf(load / float(hold), 0.0, 1.0)
-			(tb.cue as Decal).modulate.a = 0.25 + 0.75 * near * (1.0 if near < 1.0 else 0.75 + 0.25 * sin(t * 9.0))
 
 
 # --- apples ---------------------------------------------------------------------------
@@ -506,7 +652,11 @@ func _fly(a: Dictionary, delta: float) -> bool:
 	n.global_position = at
 	n.rotation = Vector3(k * 7.0, k * 4.0, 0.0)
 	# Its light on the grass fills as it comes down: full is now.
-	drop_fill(a["cue"], k)
+	# (One that is up there for long gets its light when it is on its way down.)
+	var left := float(a["secs"]) - float(a["t"])
+	var lit := minf(float(a["secs"]), 2.2)
+	(a["cue"] as Node3D).visible = left <= lit
+	drop_fill(a["cue"], clampf(1.0 - left / lit, 0.0, 1.0))
 	a["puff"] = float(a["puff"]) - delta
 	if a["kind"] != &"red" and float(a["puff"]) <= 0.0:
 		a["puff"] = 0.08
@@ -672,7 +822,6 @@ func _go(to: StringName) -> void:
 	st = to
 	st_t = 0.0
 	_step = 0
-	_light_tubs()
 
 
 ## The lens for `secs`: from `at`, on `to`.
@@ -723,7 +872,7 @@ func _clear_of_you(to: Vector3) -> Vector3:
 	if flat(to, p) < 2.0:
 		to = Vector3(to.x, 0, to.z) + out * (2.0 if (to - p).dot(out) >= 0.0 else -2.0)
 	for tb in tubs:
-		if flat(to, tb.at) < 1.6:
+		if tb.out and flat(to, tb.at) < 1.6:
 			to = tb.at + ((c - (tb.at as Vector3)) * Vector3(1, 0, 1)).normalized() * 1.7
 	return open_spot(to, 0.6, 2.0)
 
@@ -734,7 +883,11 @@ func step(delta: float, _dist: float) -> void:
 	if wearer == null:
 		return
 	_tip_out(delta)
-	_light_tubs()
+	_call_tub(delta)
+	for tb in tubs:
+		# (Never set down on you.)
+		if tb.out and (tb.body as StaticBody3D).collision_layer == 0 and flat(player.global_position, tb.at) > 1.5:
+			(tb.body as StaticBody3D).collision_layer = PROPS_MASK
 	_watch_you()
 	match st:
 		&"row":
@@ -762,6 +915,15 @@ func _row(delta: float) -> void:
 		# (No more of this line: what is up comes down first.)
 		queue.clear()
 		_next_part()
+		return
+	if _laden() or load > 0 and _tilt > 0.0:
+		# Full: she stops. What is up comes down, and then it is the tub's turn.
+		queue.clear()
+		wave_of = 0
+		beat_t = 0.5
+		return
+	if not queue.is_empty() and queue[0]["kind"] == &"gold" and not flying.is_empty():
+		beat_t = 0.1
 		return
 	if queue.is_empty():
 		if flying.size() > 1:
@@ -861,6 +1023,8 @@ func _doze(delta: float) -> void:
 		if flat(buck_at, tree) > 2.6:
 			buck_at = on_ground(tree + (out + side * 1.7).normalized() * STAND)
 		_buck_cue = marker(buck_at)
+		_buck_cue.visible = not calling
+		_bring_out(1)
 	if _step >= 3 and not _woke:
 		_snore(delta)
 		# (She will not sleep for ever, if nobody touches the tree.)
@@ -906,7 +1070,7 @@ func _snore(delta: float) -> void:
 
 
 func can_act() -> bool:
-	return phase == &"play" and st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake and _kick_wait <= 0.0 \
+	return phase == &"play" and st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake and _kick_wait <= 0.0 and not calling \
 		and flat(player.global_position, buck_at) < 1.7
 
 
@@ -1049,6 +1213,7 @@ func _boot_the_tub(tb: Dictionary) -> void:
 	_hat_tub = true
 	var n := int(tb.have)
 	tb.have = 0
+	tb["shown"] = 0
 	(tb.heap as Node3D).visible = false
 	smash.burst(&"apple", at + Vector3(0, 0.8, 0), 10, Vector3(0, 11.0, 0), 2.0, 1.4, 0.3)
 	# All of it comes down again, one after another, round about the middle: a second chance at every one.
@@ -1056,8 +1221,8 @@ func _boot_the_tub(tb: Dictionary) -> void:
 	for i in n:
 		var a := a0 + i * 2.2
 		var to := _clear_of_you(c + Vector3(cos(a), 0, sin(a)) * (1.2 + 2.4 * absf(sin(i * 1.7))))
-		_throw(to, &"red", 2.5 + 0.5 * i, at + Vector3(0, 0.9, 0), 9.0 + i * 0.6)
-	_light_tubs()
+		# (Once she has it on her head and has had her say.)
+		_throw(to, &"red", 4.6 + 0.55 * i, at + Vector3(0, 0.9, 0), 14.0 + i * 0.6)
 
 
 ## They have been sitting there since she fell asleep. First one, then the row of them.
@@ -1266,7 +1431,7 @@ func _the_big_one() -> void:
 func _rain(delta: float) -> void:
 	beat_t -= delta
 	var many := int(by_tier(15, 18, 21))
-	if beat_t <= 0.0 and (_rain_n < many or load < rain_need) and flying.size() < 9:
+	if beat_t <= 0.0 and (_rain_n < many or load < rain_need) and flying.size() < 6:
 		beat_t = by_tier(0.34, 0.3, 0.27) if _rain_n < many else 0.6
 		_rain_n += 1
 		# Round and round the middle, so that there is a way to run it; the odd one is gold.
@@ -1283,7 +1448,8 @@ func _rain(delta: float) -> void:
 		cup.need = load
 		var at: Vector3 = cup.at
 		var from := ((player.global_position - at) * Vector3(1, 0, 1)).normalized()
-		_look(at + from * 3.4 + Vector3(0, 1.7, 0), at + Vector3(0, 1.0, 0), 1.1)
+		_look(at + from * 4.6 + Vector3(0, 2.2, 0), at + Vector3(0, 1.4, 0), 1.6)
+		_bring_out(2)
 		sound(&"sparkle", at)
 
 
@@ -1314,6 +1480,10 @@ func _balance(delta: float) -> void:
 
 
 func _heaped() -> void:
+	if calling:
+		calling = false
+		_cue.queue_free()
+		_arrow.queue_free()
 	var at := (tubs[2].at as Vector3) + Vector3(0, 1.9, 0)
 	burst(at, GOLD, 16, 0.2)
 	scene_cue(&"fanfare", -8.0)
@@ -1355,10 +1525,10 @@ func bot(want_win: bool) -> Dictionary:
 	var p := player.global_position
 	if st == &"carry":
 		if want_win:
-			return {"to": tubs[2].at}
+			return {"to": _way_round(p, tubs[2].at)}
 		# Hither and thither with it.
 		return {"to": c + side * (4.0 if fmod(t, 0.9) < 0.45 else -4.0)}
-	if want_win and st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake and flying.is_empty():
+	if want_win and st == &"doze" and _step >= 3 and not _woke and my_kicks < kicks_to_wake and flying.is_empty() and not calling:
 		return {"to": buck_at if flat(p, buck_at) > 0.4 else Vector3.INF, "act": can_act()}
 	if want_win and st == &"turn" and turn_kind == &"rabbits" and _step == 2:
 		var best := Vector3.INF
@@ -1376,15 +1546,9 @@ func bot(want_win: bool) -> Dictionary:
 			continue
 		if first.is_empty() or left < float(first["secs"]) - float(first["t"]):
 			first = a
-	if want_win and load > 0 and st in [&"row", &"doze", &"turn"]:
-		# Full, or nothing to run for, or enough to fill it: over to the tub.
-		var tb := {}
-		for i in 2:
-			if not _is_full(i) and not (_hat_tub and i == 1) and (tb.is_empty() or flat(tubs[i].at, p) < flat(tb.at, p)):
-				tb = tubs[i]
-		if not tb.is_empty() and (load >= hold or first.is_empty() and queue.is_empty() or load + int(tb.have) >= int(tb.need)):
-			var way := ((p - (tb.at as Vector3)) * Vector3(1, 0, 1)).normalized()
-			return {"to": (tb.at as Vector3) + way * 1.2}
+	if want_win and calling:
+		var at: Vector3 = tubs[_tub_now()].at
+		return {"to": _way_round(p, at + ((p - at) * Vector3(1, 0, 1)).normalized() * 1.2)}
 	if first.is_empty():
 		return {"to": c + (p - c).limit_length(WIDE) if want_win else Vector3.INF}
 	var to: Vector3 = first["to"]
@@ -1396,3 +1560,12 @@ func bot(want_win: bool) -> Dictionary:
 				off.y = 0.0
 				to = p + off.normalized() * 1.5 + (to - p).normalized() * 0.8
 	return {"to": to if flat(to, p) > 0.3 else Vector3.INF}
+
+
+## Straight there, or by the middle if the tree or she is on the line.
+func _way_round(p: Vector3, to: Vector3) -> Vector3:
+	for o: Array in [[tree, 1.3], [pony.global_position, 1.0]]:
+		var near := Geometry3D.get_closest_point_to_segment((o[0] as Vector3) * Vector3(1, 0, 1), p * Vector3(1, 0, 1), to * Vector3(1, 0, 1))
+		if flat(near, o[0]) < float(o[1]) and flat(p, c) > 1.0:
+			return c
+	return to

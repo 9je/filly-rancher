@@ -334,7 +334,7 @@ func game_tier(pony: Node3D) -> int:
 
 ## The game whose pony the player has walked up to mid-game (E: she shows it again).
 func _char_ask() -> Node3D:
-	for g: Node3D in _games.values():
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g) and g.has_method("can_ask") and bool(g.call("can_ask")):
 			return g
 	return null
@@ -342,7 +342,7 @@ func _char_ask() -> Node3D:
 
 ## The game the player is standing in, if its action button is live.
 func _char_offer() -> Node3D:
-	for g: Node3D in _games.values():
+	for g: Variant in _games.values():
 		if g != null and is_instance_valid(g) and not bool(g.get(&"done")) \
 				and StringName(g.get(&"phase")) == &"play" and bool(g.call("can_act")):
 			return g
@@ -394,6 +394,7 @@ func sweep_gone() -> void:
 
 func _physics_process(delta: float) -> void:
 	sweep_gone()
+	_keep_clear(delta)
 	_read_ahead(delta)
 
 
@@ -501,6 +502,84 @@ func wait_turn(pony: Node3D) -> bool:
 			away = Vector3(1, 0, 0).rotated(Vector3.UP, float(pony.get_instance_id() % 628) / 100.0)
 		pony.call("dash_to", other.global_position + away.normalized() * GAME_SPACING, 3.0)
 	return true
+
+
+## NOPONY IN A GAME BUT WHOEVER'S IT IS (owner, 2026-12-26, of Applejack's: "Apple bloom in way"). wait_turn() sends a
+## neighbor off, but it is only asked of one who may begin, and beside a game that is on nopony may: she stood where
+## she was, or strolled in, with her own tree and crate set out and her waving over it all. So while you are at a game:
+## what others have set out near it goes, and whoever is free and on its ground, or a step from it, trots off it. One
+## who keeps a spot (canon_scenes.gd) goes back to it when the game is over.
+const CLEAR_EVERY := 0.25
+const CLEAR_EDGE := 3.0
+const CLEAR_OFF := 5.0
+var _clear_t := 0.0
+## Pony -> where she keeps her spot, and the way she faced on it.
+var _spots_left := {}
+
+
+## [middle, how far round it is hers] of a game that is on, or [].
+static func ground_of(g: Node) -> Array:
+	var her: Variant = g.get(&"pony")
+	if her == null or not is_instance_valid(her):
+		return []
+	var mid: Vector3 = g.get(&"_arena_c")
+	return [mid if mid != Vector3.INF else (her as Node3D).global_position, maxf(float(g.call("arena_size")), 4.0) + CLEAR_EDGE]
+
+
+func _keep_clear(delta: float) -> void:
+	_clear_t -= delta
+	if _clear_t > 0.0 or player == null or not is_instance_valid(player) or Cinematic.is_playing():
+		return
+	_clear_t = CLEAR_EVERY
+	var on: Node = null
+	for g: Variant in _games.values():
+		if g != null and is_instance_valid(g) and is_instance_valid((g as Node).get(&"pony")) and not _not_begun((g as Node).get(&"pony")) \
+				and _flat(player.global_position, ((g as Node).get(&"pony") as Node3D).global_position) < LIVE_NEAR * 1.5:
+			on = g
+			break
+	if on == null:
+		_back_to_their_spots()
+		return
+	var ground := ground_of(on)
+	if ground.is_empty():
+		return
+	var her: Node3D = on.get(&"pony")
+	for g: Variant in _games.values():
+		if g == null or not is_instance_valid(g) or g == on or not is_instance_valid((g as Node).get(&"pony")):
+			continue
+		var other: Node3D = (g as Node).get(&"pony")
+		var theirs := ground_of(g)
+		if _not_begun(other) and _flat(theirs[0], ground[0]) < float(theirs[1]) + float(ground[1]):
+			_char_end(other)
+	for n: Node in get_tree().get_nodes_in_group(&"pony_body"):
+		var p := n as Pony
+		if p == null or p == her or not p.is_inside_tree() or not p.visible or p.process_mode == Node.PROCESS_MODE_DISABLED \
+				or p.at_your_heels() or p.is_in_group(&"penned") or p.is_leaving() or p.is_dashing() or p.has_meta(&"in_scene"):
+			continue
+		var off := (p.global_position - (ground[0] as Vector3)) * Vector3(1, 0, 1)
+		if off.length() >= float(ground[1]):
+			continue
+		if p.has_meta(&"pinned") and not _spots_left.has(p):
+			_spots_left[p] = p.global_position
+		p.dash_to(_off_it(p, ground, off), 4.5)
+
+
+## The nearest way off that ground from where she stands that is not through a wall, nor across the middle of it.
+func _off_it(p: Node3D, ground: Array, off: Vector3) -> Vector3:
+	var way := off.normalized() if off.length() > 0.1 else Vector3.RIGHT
+	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
+		var to: Vector3 = (ground[0] as Vector3) + way.rotated(Vector3.UP, turn) * (float(ground[1]) + CLEAR_OFF)
+		if OpenGround.room(to.x, to.z) >= 0.8 and OpenGround.clear(p.global_position, to, 0.4):
+			var g := _ground(to)
+			return g if g != Vector3.INF else to
+	return (ground[0] as Vector3) + way * (float(ground[1]) + CLEAR_OFF)
+
+
+func _back_to_their_spots() -> void:
+	for p: Variant in _spots_left.keys():
+		if is_instance_valid(p) and (p as Node).has_meta(&"pinned") and not (p as Pony).at_your_heels() and not active(p):
+			(p as Pony).dash_to(_spots_left[p], 3.0)
+	_spots_left.clear()
 
 
 ## Is a game that HAS begun within GAME_SPACING of her? Then she has to wait anyway, and putting the

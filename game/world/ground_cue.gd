@@ -34,7 +34,7 @@ static func pictures() -> Dictionary:
 	var all := {"cue": _draw_cue, "splash": _draw_splash, "drop_gold": _draw_drop.bind(true), "drop_red": _draw_drop.bind(false)}
 	for half: float in [deg_to_rad(30.0), 0.5, 0.42]:
 		all["beam%d" % roundi(half * 1000.0)] = _draw_beam.bind(half)
-	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof", &"hoop"]:
+	for kind: StringName in [&"puff", &"heart", &"star", &"ring", &"hoof", &"hoop", &"arrow"]:
 		all[kind] = _draw_picture.bind(kind)
 	return all
 
@@ -185,6 +185,20 @@ static func _draw_picture(kind: StringName) -> Array:
 			elif kind == &"hoop":
 				# One crisp band, its middle at 0.88 of the picture: two of them can be laid on each other.
 				a = exp(-pow((sqrt(u * u + v * v) - 0.88) / 0.05, 2.0))
+			elif kind == &"arrow":
+				# A fat one, pointing down, with round corners: the distance to its outline.
+				var d := 9.0
+				var tip: Array[Vector2] = [Vector2(0, -0.78), Vector2(0.66, -0.02), Vector2(0.28, -0.02), Vector2(0.28, 0.74), Vector2(-0.28, 0.74), Vector2(-0.28, -0.02), Vector2(-0.66, -0.02)]
+				var p := Vector2(u, v)
+				for i in tip.size():
+					d = minf(d, Geometry2D.get_closest_point_to_segment(p, tip[i], tip[(i + 1) % tip.size()]).distance_to(p))
+				if Geometry2D.is_point_in_polygon(p, PackedVector2Array(tip)):
+					d = -d
+				a = 1.0 - smoothstep(0.13, 0.16, d)
+				# Its rim is dark, whatever color it is given.
+				var ink := smoothstep(0.02, 0.05, d)
+				img.set_pixel(x, y, Color(1, 1, 1, a).lerp(Color(0.3, 0.13, 0.1, a), ink))
+				continue
 			elif kind == &"hoof":
 				# A horseshoe, open at the heel (toward +z on the ground, behind her).
 				var q := Vector2(u * 1.1, v - 0.05)

@@ -234,7 +234,7 @@ func tick(phase: int, day: int) -> void:
 		if _open() and far < CAST_FROM:
 			var who := partner()
 			_alone = who == &""
-			if _alone or StageActor.at_hand(who) and StageActor.may_stand(who):
+			if _alone or not StageActor.out_there(get_tree(), who) and StageActor.at_hand(who) and StageActor.may_stand(who):
 				_lay()
 	elif not _open() or far > CAST_TILL:
 		_send_home()

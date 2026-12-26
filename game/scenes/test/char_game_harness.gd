@@ -7,6 +7,9 @@ extends SceneTree
 ##        it again, G1; the win bot must still win after it)
 ## Prints CHARGAME_PASS or CHARGAME_FAIL <why> and quits with 0 / 1.
 ## --tick=1: what the game's own tick costs, and every one over 4 ms. --trace=1: each event as it begins.
+## --double=1: another of her is stood up by a story while her game is on, and a second story asks for her to be put
+##   away; the run fails if she is hidden by anything but her own game (owner 2026-12-26: "Apple bloom is invisible in
+##   her game"). HER prints the longest she was out of sight, and whose doing.
 ## win: the bot plays it right; PASS = won before the limit.
 ## recover: wrong until the first miss is counted, then right; PASS = still won before the limit
 ##   (playtest 2026-12-21 N32: one mistake must never make a game unwinnable).
@@ -230,6 +233,8 @@ func _process(delta: float) -> bool:
 		print("CHARGAME_ASK at play %.1f s" % _game.play_t)
 		_game.ask()
 	_follow_cam()
+	if _args.has("double"):
+		_mind_her(delta)
 	if _no_text and Engine.get_physics_frames() % 10 == 0:
 		NoText.hide_all(root)
 	if _shots_dir != "" and not _shot_ts.is_empty() and _t >= _shot_ts[0]:
@@ -273,6 +278,41 @@ func _process(delta: float) -> bool:
 		else:
 			_end(true, "not won, misses %d, eased %s" % [_game.misses, _game.eased])
 	return _ended
+
+
+var _other: StageActor
+var _asked_away := false
+var _unseen := 0.0
+var _unseen_most := 0.0
+var _double_t := 0.0
+
+
+func _mind_her(delta: float) -> void:
+	if _game.phase == &"play" and _other == null and _game.play_t > 3.0:
+		_other = StageActor.spawn(_world, StringName(_args.pony), Vector3(9, 0, -9))
+		_other.only_one()
+	if _game.phase == &"play" and not _asked_away and _game.play_t > 8.0:
+		_asked_away = true
+		StageActor.put_away(_pony)
+	_double_t -= delta
+	if _double_t <= 0.0:
+		_double_t = StageActor.LOOK_EVERY
+		StageActor.one_each(self, _cam.global_position, false)
+	if _pony.process_mode == Node.PROCESS_MODE_DISABLED:
+		_end(false, "she was put away in the middle of her game, %.1f s into play" % _game.play_t)
+		return
+	if _other != null and _other.body.visible and _game.play_t > 3.5:
+		_end(false, "two of her")
+		return
+	# Drawn: the body itself, not only her mane or her hat.
+	var drawn := _pony.is_visible_in_tree() and _pony.find_children("*", "MeshInstance3D", true, false).any(func(m: Node) -> bool:
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null or mi.mesh.get_surface_count() == 0 or mi.transparency > 0.95 or mi.skin == null:
+			return false
+		var k: Variant = mi.get_instance_shader_parameter(&"dither_fade")
+		return k == null or float(k) > 0.05)
+	_unseen = 0.0 if drawn else _unseen + delta
+	_unseen_most = maxf(_unseen_most, _unseen)
 
 
 var _look_target := Vector3.INF
@@ -340,6 +380,8 @@ func _end(ok: bool, why: String) -> void:
 	if not _us.is_empty():
 		_us.sort()
 		print("TICKS median %.3f ms, 99th %.3f ms, worst %.1f ms" % [_us[_us.size() / 2] / 1000.0, _us[_us.size() * 99 / 100] / 1000.0, _us[-1] / 1000.0])
+	if _args.has("double"):
+		print("HER %s out of sight %.1f s at most" % [_args.pony, _unseen_most])
 	print("CHARGAME_%s %s" % ["PASS" if ok else "FAIL", why])
 	quit(0 if ok else 1)
 
