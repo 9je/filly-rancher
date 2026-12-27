@@ -58,6 +58,12 @@ static func _boot(tree: SceneTree) -> Node:
 		ranch = tree.current_scene
 		if ranch != null and ranch.get("people") != null and i > 30:
 			break
+	# A player gets to the creator when loading is over, and so does a probe: confirmed before that, half the ranch was
+	# not there yet, and the tour of the shaders put the creator's pause back for good (2026-12-27).
+	for i in 7200:
+		if ranch == null or ranch.get("boot_done") != false:
+			break
+		await tree.process_frame
 	await frames(tree, 120)
 	mouse_to_corner()
 	# A probe looks at the world, not at the new game's valley flyover (idea F1), which would
