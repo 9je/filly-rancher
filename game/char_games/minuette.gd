@@ -26,6 +26,7 @@ const MOON := &"moondancer"
 const PINKIE := &"pinkiepie"
 const BarkScript := preload("res://ui/bark.gd")
 
+const PROPS: Array = [&"balloon", &"balloon_string", &"hourglass", &"mg_book", &"mg_camera", &"mg_cloth", &"mg_corner", &"mg_heart", &"mg_leg", &"mg_photo", &"sand_bottom", &"sand_top", &"sun_badge"]
 var _built := false
 var dir := Vector3(0, 0, 1)
 var right := Vector3(1, 0, 0)
@@ -100,6 +101,9 @@ func stands_back() -> float:
 
 func _process_game(delta: float, dist: float) -> void:
 	if _step < 4:
+		if not read_ahead(PROPS):
+			super(delta, INF)
+			return
 		# (A piece of it a frame: all in one was 75 ms.)
 		_step += 1
 		if _step == 1:

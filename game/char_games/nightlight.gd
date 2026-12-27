@@ -70,12 +70,12 @@ var _end := -1.0
 var _bright := 0.0
 var _wait := 0.0
 var _leaps := 0
-## Leaps when this card was dealt: from the third on (the second, when they float), one line will do.
+## Leaps when this card was dealt: from the second on, one line will do.
 var _dealt := 0
 
 
 func begin() -> void:
-	timeout = 42.0
+	timeout = 34.0
 	show_seconds = 5.8
 	shot_fades = false
 	_last_turn = 1 - _last_turn if _last_turn >= 0 else 0
@@ -127,15 +127,15 @@ func _build() -> void:
 	c.y = y
 	hook = c + Vector3(0, L + SEAT, 0)
 	moon = model(&"moon_swing", hook)
-	tint(moon, MOON, 0.55)
+	tint(moon, MOON, 0.2)
 	big = model(&"star", hook + Vector3(0, 0.45, 0), 3.0, -dir)
-	tint(big, GOLD, 0.9)
+	tint(big, GOLD, 0.35)
 	for s: float in [-1.0, 1.0]:
 		var cl := model(&"cloud", hook + side * s * 1.0 + dir * s * 0.35 + Vector3(0, 0.1, 0), 1.7, -dir)
 		tint(cl, Color(0.8, 0.84, 1.0), 0.18)
 	lamp = OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.92, 0.7)
-	lamp.light_energy = 1.1
+	lamp.light_energy = 0.6
 	lamp.omni_range = 8.0
 	lamp.shadow_enabled = false
 	add_child(lamp)
@@ -175,7 +175,7 @@ func _hang() -> void:
 	if moon == null:
 		return
 	moon.global_transform = Transform3D(_swing_basis(th), hook)
-	tint(moon, MOON, 0.45 + 0.5 * _bright)
+	tint(moon, MOON, 0.18 + 0.4 * _bright)
 	lamp.global_position = _seat_at(th) + Vector3(0, 1.6, 0) - dir * 1.0
 	big.rotation.z = sin(t * 0.9) * 0.1
 	for o in cells:
@@ -209,7 +209,7 @@ func _deal(i: int) -> void:
 			var o := {"node": n, "card": n.find_child("Card*", true, false), "mark": n.find_child("Mark*", true, false),
 				"at": at, "home": at, "on": false, "col": col, "row": row}
 			(o.mark as Node3D).visible = false
-			tint(o.card, CARD, 0.35)
+			tint(o.card, CARD, 0.1)
 			cells.append(o)
 			n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.05 * (row * 3 + col))
 	sound(&"card_flip", c + dir * 5.0)
@@ -225,7 +225,7 @@ const STAMPED := Color(1.0, 0.62, 0.82)
 func _stamp(o: Dictionary, loud := true) -> void:
 	o.on = true
 	(o.mark as Node3D).visible = true
-	tint(o.card, STAMPED, 0.55)
+	tint(o.card, STAMPED, 0.22)
 	if not loud:
 		return
 	_caught += 1
@@ -285,13 +285,13 @@ func _mind_the_card() -> void:
 		var hot := want.has(i)
 		if hot != bool(o.get("hot", false)):
 			o.hot = hot
-			tint(o.card, GOLD if hot else CARD, 0.9 if hot else 0.35)
+			tint(o.card, GOLD if hot else CARD, 0.4 if hot else 0.1)
 
 
 func _bingo(l: Array) -> void:
 	for i in l.size():
 		var o := cells[l[i]]
-		tint(o.card, GOLD, 1.4)
+		tint(o.card, GOLD, 0.8)
 		var n: Node3D = o.node
 		var tw := n.create_tween()
 		tw.tween_interval(0.12 * i)
@@ -672,7 +672,7 @@ func _down() -> void:
 	_cool = 0.2
 	set_flip(0.0)
 	var l := _line()
-	if not l.is_empty() and card == 1 and _lines() < 2 and _leaps - _dealt < (2 if turn_kind == &"float" else 3) and not eased:
+	if not l.is_empty() and card == 1 and _lines() < 2 and _leaps - _dealt < 2 and not eased:
 		# A line, and a new one to find.
 		if not _one:
 			_one = true
