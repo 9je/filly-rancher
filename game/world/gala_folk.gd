@@ -237,9 +237,10 @@ static func _uv(c: Color) -> Vector2:
 		for k in 2:
 			if _cloth[k] != null:
 				var t := _picture(k == 1)
-				_cloth[k].set_shader_parameter(&"albedo_texture", t)
-				if _cloth[k].next_pass != null:
-					(_cloth[k].next_pass as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+				# (And on what she wears far off, without lines: every color but the first few was black there.)
+				for m: Variant in [_cloth[k], _cloth[k].next_pass, _cloth[k].get_meta(ToonStyler.BARE_META, null)]:
+					if m != null:
+						(m as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
 	var i: int = _swatch[c]
 	return Vector2(i % SWATCHES.x + 0.5, SWATCHES.y / 2.0 + i / SWATCHES.x + 0.5) / Vector2(SWATCHES)
 

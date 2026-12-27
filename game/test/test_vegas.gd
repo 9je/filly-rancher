@@ -119,14 +119,24 @@ func test_the_tourists_have_everything_they_wear() -> void:
 			assert_false(on.has(&"vg_cap") or on.has(&"vg_visor") or on.has(&"vg_bellhat"), "guest %d is bareheaded" % i)
 
 
-## A shirt was black wherever its pony was far enough off to lose its lines: the far-off twin had no color.
+## A shirt was black wherever its pony was far enough off to lose its lines: what she wears there had not got its color.
 func test_a_shirt_keeps_its_color_far_off() -> void:
-	var on := Node3D.new()
-	add_child_autofree(on)
+	var near := Folk.cloth()
+	var far := near.get_meta(ToonStyler.BARE_META) as ShaderMaterial
+	var was: Texture2D = far.get_shader_parameter(&"albedo_texture")
+	Folk._uv(Color(0.123, 0.456, 0.789))
+	assert_ne(far.get_shader_parameter(&"albedo_texture"), was, "a new color is painted on")
+	assert_eq(far.get_shader_parameter(&"albedo_texture"), near.get_shader_parameter(&"albedo_texture"), "and it is the same picture")
+
+
+func test_a_tinted_thing_keeps_its_color_far_off() -> void:
+	var shading := ToonStyler.shading_enabled
+	ToonStyler.shading_enabled = true
 	var n := GameProps.make(&"vg_shirt")
-	on.add_child(n)
+	add_child_autofree(n)
 	GameProps.dress(n)
 	GameProps.tint(n, Color("f08a3c"))
+	ToonStyler.shading_enabled = shading
 	var seen := 0
 	for m: ShaderMaterial in n.get_meta(&"tints", []):
 		if m.has_meta(ToonStyler.BARE_META):
