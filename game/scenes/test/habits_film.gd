@@ -73,7 +73,8 @@ func _run() -> void:
 				break
 			await physics_frame
 		if not bool(d.on):
-			print("HABIT never ", id)
+			print("HABIT never %s: t=%.1f listed=%s state=%s at=%s spot=%s seen=%s away=%s phase=%s ready=%s" % [id, d.t, (h.get("at_it") as Array).has(d), p.get("state"), p.global_position, d.spot,
+				p.is_visible_in_tree(), p.has_meta(StageActor.AWAY), h.get("_phase"), ResourceLoader.load_threaded_get_status("res://assets/models/games/%s.glb" % Habits.OF[id][0])])
 		else:
 			var r: Node3D = d.root
 			cam.global_position = r.to_global(Vector3(2.7, 1.75, -4.1))
