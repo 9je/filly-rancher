@@ -1185,7 +1185,11 @@ func in_a_game() -> bool:
 	if player == null or not is_instance_valid(player):
 		return false
 	for g: Variant in _games.values():
-		if g == null or not is_instance_valid(g) or bool(g.get(&"done")) or StringName(g.get(&"phase")) != &"play" \
+		if g == null or not is_instance_valid(g) or bool(g.get(&"done")):
+			continue
+		# (And from the first of her show, not only once you play: E in the first seconds of Aloe's took the player up to Cloudsdale
+		# from beside her, human_days.gd day 12, 2026-12-27.)
+		if StringName(g.get(&"phase")) != &"play" and not (StringName(g.get(&"phase")) == &"show" and g.has_method("waiting") and not bool(g.call("waiting"))) \
 				or float(g.get(&"play_t")) > GAME_HOLDS_E:
 			continue
 		var mid: Vector3 = g.get(&"_arena_c")

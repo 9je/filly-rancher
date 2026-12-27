@@ -97,6 +97,8 @@ class WavingGame:
 	var _arena_c := Vector3.INF
 	var pony: Node3D
 	var begun := false
+	var play_t := 0.0
+	var _look_r := 6.0
 
 	var done := false
 
@@ -394,3 +396,21 @@ func test_a_won_game_is_still_on_till_its_ending_is_over() -> void:
 	assert_true(enc.any_live(), "her ending is still going: every scene waits")
 	(enc.get("_games") as Dictionary).erase(her.get_instance_id())
 	assert_false(enc.any_live(), "and then they may")
+
+
+## human_days.gd day 12, 2026-12-27: E in the first seconds of Aloe's show boarded the ride up to Cloudsdale beside it.
+func test_her_ground_is_hers_from_the_first_of_her_show() -> void:
+	var enc: Node = add_child_autofree(EncountersScript.new())
+	var you: Node3D = add_child_autofree(Node3D.new())
+	enc.set("player", you)
+	var g: WavingGame = add_child_autofree(WavingGame.new())
+	g._arena_c = Vector3(4, 0, 0)
+	(enc.get("_games") as Dictionary)[1] = g
+	assert_false(enc.call("in_a_game"), "she is only waving: the ride is there to be taken")
+	g.begun = true
+	assert_true(enc.call("in_a_game"), "her show has begun")
+	you.global_position = Vector3(40, 0, 0)
+	assert_false(enc.call("in_a_game"), "you walked off")
+	you.global_position = Vector3.ZERO
+	g.done = true
+	assert_false(enc.call("in_a_game"))
