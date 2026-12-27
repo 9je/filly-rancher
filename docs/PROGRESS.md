@@ -514,7 +514,15 @@ What it is, its rules and every line in it: docs/AREA_LASPEGASUS.md. Calls made:
   (cloud, overture, vegas): it makes compressed textures of them, and the colors run into each other.
 - Not done: voices (captions only).
 
-## RESUME HERE (2026-12-27, 04:45)
+## RESUME HERE (2026-12-27, 06:45)
+- In wt-ground2 since the push of 2df28599: SWARM and four kinds of cabinet in the Las Pegasus arcade; the valley's second look (the Running is a race with numbers, Steven whole, the pond); grass goes flat under new things at once; valley chores off the card in another place. Not pushed yet, suite not run on it yet.
+- human_days --pace, worst wait: day 1 72 s, day 3 96 s, day 6 77 s. Days 9 and 12 of that run do NOT count: she rode to Cloudsdale and stood there; run again in the valley (she no longer takes rides).
+- Dead E presses in human_days are menus opened and closed again, and ponies who answer in a bubble it does not see; it prints DEADKEY with the reason.
+- Running: .worktrees/games (wt-games: Vinyl, Lyra, Cloudchaser, Lotus Blossom), .worktrees/proof (wt-proof: the rows of docs/playtest-2026-12-24.md that only code vouched for).
+- Then: merge both, suite tw28, calendar, push; frame times (tools/hitch_run.sh) with the PC quiet, the Running first (38 to 53 ms where the rope slips); Jan 2-3 long gate and Windows.
+- Nothing is released. v0.1.13 waits for the owner's yes.
+
+## Before that (2026-12-27, 04:45)
 - In wt-ground2 since the push of 52b784b5: rematches, pen habits, dreams, passing ponies, the balloon, Las Pegasus, Ghastly Gorge, four games made over (Minuette, Doctor Hooves, Flitter, Night Light), eight places between the places (docs/VALLEY_PLACES.md). Nothing is released.
 - Found by scenes/test/human_days.gd (a player who wanders): E after Las Pegasus in ranch.gd's line ended in an error; a game walked out of kept every scene waiting 45 s and then 20 more; Spike's hammering waited with you at the board. All three mended, Trixie's third show plays again.
 - Running: .worktrees/games (Vinyl, Lyra, Cloudchaser, Lotus Blossom, wt-games), .worktrees/gala (second pass over the eight places, wt-valley), .worktrees/proof (wt-proof: films the 74 rows of docs/playtest-2026-12-24.md that only code vouched for).
