@@ -2943,6 +2943,20 @@ func balloon_ride() -> Node3D:
 	return _balloon
 
 
+## ONCE MORE (world/rematch.gd): one of yours is out on her old field and asks for another go, the hard round, for stars.
+const RematchScript := preload("res://world/rematch.gd")
+var _rematch: Node3D = null
+
+
+func rematch() -> Node3D:
+	if _rematch == null and player != null and _game_state != null and hunt != null and spawner != null:
+		_rematch = RematchScript.new()
+		add_child(_rematch)
+		_rematch.call("setup", self, player)
+		hunt.again_won = Callable(_rematch, "won")
+	return _rematch
+
+
 ## AT HOME THEY ARE THEMSELVES (world/pen_habits.gd): what each pony in your pens does of her own accord while you are by.
 const PenHabitsScript := preload("res://world/pen_habits.gd")
 var _pen_habits: Node3D = null
@@ -12850,7 +12864,7 @@ const STORY_TURNS: Array[StringName] = [&"ursa_night", &"late_cart", &"vanishing
 	&"cloudsdale", &"canterlot", &"las_pegasus", &"crystal_caves", &"tide_beach", &"ghastly_gorge", &"strays", &"recital", &"mail_round", &"spike_hoard", &"swarm_day", &"rainboom_day", &"pinkie_day", &"hurricane", &"cider_race", &"want_it", &"see_saw",
 	&"led_out", &"rainbow_run", &"first_sight", &"pump", &"gray_valley", &"gold_ranch", &"runaway", &"tumble_tag", &"tumble_paper", &"last_one",
 	&"trixie_show", &"dead_letters", &"twitchy_tail", &"kept_0", &"kept_1", &"kept_2", &"kept_3", &"kept_4",
-	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits"]
+	&"sour_note", &"sick_barn", &"open_house", &"under_roof", &"sun_signs", &"odd_things", &"crusaders", &"crusader_camp", &"night_small", &"late_shift", &"heist_board", &"improvements", &"our_town", &"passing", &"balloon_ride", &"pen_habits", &"rematch"]
 var _turns: Array[StringName] = []
 var _turn_frame := -1
 

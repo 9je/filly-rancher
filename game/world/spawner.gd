@@ -1236,10 +1236,11 @@ func _spawn_one(data: PonyData, marker: ZoneMarker, slot: int,
 ## owns, or who is already standing on the map, is refused (null), the same rule the herd's
 ## own draw keeps. Drifters (stock) repeat freely, as the crowd always has.
 ## `body`: another model for her (Pony.wear_body), built once instead of swapped after.
-func spawn_guest(data: PonyData, look: Dictionary, at: Vector3, roam: float = 7.0, body := "") -> CharacterBody3D:
+func spawn_guest(data: PonyData, look: Dictionary, at: Vector3, roam: float = 7.0, body := "", yours := false) -> CharacterBody3D:
 	if data == null:
 		return null
-	if not StockPaletteScript.is_stock_id(data.id) and _standing_ids().has(data.id):
+	# (`yours`: she lives with you and is out for the day, and the one in the pen is put away: world/rematch.gd.)
+	if not yours and not StockPaletteScript.is_stock_id(data.id) and _standing_ids().has(data.id):
 		return null
 	var pony: CharacterBody3D = PonyScene.instantiate()
 	_guest_count += 1

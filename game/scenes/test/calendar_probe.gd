@@ -272,6 +272,7 @@ func _table() -> void:
 				return "%d/%d" % [steps[id], of],
 			func() -> String: return "" if _has(mark[0]) or day < from else str(needs.call()))
 	place.call("beach", 2, 6, ["beach_done", "beach_met", "beach_open", "beach_hers", "beach_laid"], func() -> bool: return Cal.is_open(story, &"tide_beach"), func() -> String: return "you")
+	place.call("gorge", 5, 1, ["gorge_done", "gorge_met", "gorge_seen"], func() -> bool: return ranch.call("ghastly_gorge") != null and Cal.is_open(story, &"ghastly_gorge"), func() -> String: return "you")
 	place.call("everfree", 1, 1, ["wood_found", "wood_met"], func() -> bool: return bool((ranch.call("deep_everfree") as Object).get("story").call("is_open")), func() -> String: return "the strays' house")
 	place.call("appleloosa", 3, 2, ["apple_done", "apple_ticket", "apple_met", "apple_duel", "apple_tags", "apple_hers"], func() -> bool: return bool((ranch.call("appleloosa") as Object).call("is_open")), func() -> String: return "you")
 	place.call("caves", 4, 2, ["caves_found", "caves_met"], func() -> bool: return bool((ranch.call("crystal_caves") as Object).get("story").call("due")) or _has("caves_met"),
@@ -302,6 +303,9 @@ func _table() -> void:
 			func() -> String: return "" if _has(l[2][1]) or not Cal.is_open(story, l[1]) else "you, by day")
 	_add("gala", func() -> Vector2: return Vector2.INF, func() -> bool: return phase == 2 and Cal.is_open(story, &"canterlot") and not _has("gala_done"), func() -> bool: return true,
 		func() -> String: _flag(["gala_met", "gala_hall", "gala_ball", "gala_done"]); return "home again", func() -> String: return "" if _has("gala_done") or not Cal.is_open(story, &"canterlot") else "dusk")
+	# (The balloon stands there by itself when it is its evening: vegas_story.gd tick.)
+	_add("las pegasus", func() -> Vector2: return Vector2.INF, func() -> bool: return Cal.is_open(story, &"las_pegasus") and not _has("vegas_done") and (ranch.call("las_pegasus") as Object).get("story").call("lead") != null, func() -> bool: return true,
+		func() -> String: _flag(["vegas_met", "vegas_flitter", "vegas_out", "vegas_box", "vegas_done"]); return "home again", func() -> String: return "" if _has("vegas_done") or not Cal.is_open(story, &"las_pegasus") else "the balloon")
 	# Ponies you keep.
 	var barn := func() -> Vector2: var b := (ranch.get_node(^"Buildings/Barn") as Node3D).global_position; return Vector2(b.x, b.z)
 	_add("sick barn", barn, func() -> bool: return _owned().has(&"fluttershy") and _has("sick_open") and phase < 2 and int(_v("sick_n")) < 3 and day > int(_v("sick_day", -1)),

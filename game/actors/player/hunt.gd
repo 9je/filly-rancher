@@ -21,6 +21,9 @@ const PonyDataScript := preload("res://systems/pony_data.gd")
 const LayersScript := preload("res://world/collision_layers.gd")
 const TrustRingScript := preload("res://actors/player/trust_ring.gd")
 const EncountersScript := preload("res://actors/player/encounters.gd")
+const RematchScript := preload("res://world/rematch.gd")
+## (pony) -> void: one of yours, out for another go, has had it.
+var again_won: Callable
 const CanonScenesScript := preload("res://actors/player/canon_scenes.gd")
 const CatchMarkScript := preload("res://actors/player/catch_mark.gd")
 
@@ -192,6 +195,13 @@ func tick(base: Dictionary, delta: float) -> void:
 				else:
 					_say_full(pony)
 			continue
+		# ONE OF YOURS, OUT FOR ANOTHER GO (world/rematch.gd): asked, never by herself, and she takes no room in your line.
+		if encounters != null and pony.has_meta(RematchScript.AGAIN):
+			encounters.player = player
+			encounters.stands_by(pony, dist, true, false)
+			if encounters.under_way(pony) or pony.has_meta(EncountersScript.FIRST_TURN):
+				encounters.tick(pony, dist, get_physics_process_delta_time() if delta <= 0.0 else delta)
+			continue
 		if encounters != null:
 			encounters.player = player
 			encounters.stands_by(pony, dist, beam == null or bool(beam.call("has_follow_room")), canon != null and canon.handles(pony))
@@ -320,7 +330,7 @@ func winnable() -> Array:
 	var out := []
 	for p: Variant in ponies.call():
 		var pony := Alive.or_null(p) as Node3D
-		if pony != null and _huntable(pony):
+		if pony != null and _huntable(pony) and not pony.has_meta(RematchScript.AGAIN):
 			out.append(pony)
 	out.append_array(get_tree().get_nodes_in_group(CatchMarkScript.GROUP))
 	return out
@@ -467,6 +477,11 @@ func _pick_finish(pony: Node3D) -> Vector3:
 
 ## A scene ended well: she is won over, if there is room (a full line waits for the pen).
 func _scene_won(pony: Node3D) -> void:
+	if pony.has_meta(RematchScript.AGAIN):
+		_juice(pony, TrustRulesScript.color_for(temper_of(pony)))
+		if again_won.is_valid():
+			again_won.call(pony)
+		return
 	if beam != null and beam.call("has_follow_room"):
 		_win(pony)
 	elif say.is_valid():

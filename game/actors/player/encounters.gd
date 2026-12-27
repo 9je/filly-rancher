@@ -159,6 +159,8 @@ func _char_tick(pony: Node3D, dist: float, delta: float) -> void:
 		if g.has_meta(&"won_t"):
 			g.call("outro_step", delta)
 		if float(g.get(&"t")) - float(g.get_meta(&"won_t", float(g.get(&"t")))) >= float(g.call("outro_seconds")):
+			if pony.has_meta(&"plays_again"):
+				pony.set_meta(&"plays_again_misses", [int(g.get(&"misses")), bool(g.get(&"eased"))])
 			_char_end(pony)
 			if win.is_valid():
 				win.call(pony)
@@ -327,6 +329,8 @@ var room_fn: Callable
 
 
 func game_tier(pony: Node3D) -> int:
+	if pony.has_meta(&"plays_again"):
+		return 2
 	if first_fn.is_valid() and bool(first_fn.call()):
 		return 0
 	var day := int(day_fn.call()) if day_fn.is_valid() else 1
@@ -1120,7 +1124,7 @@ func offer(key: String, else_here := false) -> String:
 	_hail_reach = 1.7 if else_here else HAIL_REACH
 	var by := hailed()
 	if by != null:
-		return "%s %s" % [key, _called(by)]
+		return ("%s Play %s again" if by.has_meta(&"plays_again") else "%s %s") % [key, _called(by)]
 	var st := _buck_here()
 	if not st.is_empty():
 		return "%s Buck the tree" % key

@@ -566,6 +566,11 @@ func _look(dt: float) -> void:
 	var behind := 4.7 if room else 6.6
 	# (Backwards, the lens goes first, and what stands on the rails went by inside it: over the top of that.)
 	var high_ := 2.3 if room else 3.9 if backwards else 3.1
+	# (Where it breaks off, the main line goes up through where the lens would be: it ducks under.)
+	if id == "round" and not backwards:
+		high_ = lerpf(high_, 1.5, smoothstep(float(_legs[leg].to) - 12.0, float(_legs[leg].to), m))
+	elif id == "spur":
+		high_ = lerpf(1.5, high_, smoothstep(30.0, 42.0, m))
 	var o: Vector3 = place.get("O")
 	var way := -1.0 if backwards else 1.0
 	var e := _back_there(m - behind * way)

@@ -458,9 +458,11 @@ func _banks() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("8fdcd8")
 	mi.material_override = ToonStyler.to_toon(m, ToonStyler.PRESETS[&"prop"])
+	_channels = mi.material_override
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group(&"sky").add_child(mi)
 	mi.position.y = -13.0
+	set_night(night)
 
 
 func _resort() -> void:
@@ -773,7 +775,7 @@ func _yonder() -> void:
 	# Where they sell you your own face.
 	picture = put(&"yonder", &"vg_picture", PICTURE.x, PICTURE.y, -0.75)
 	wall(PICTURE.x - 1.2, PICTURE.x + 1.2, PICTURE.y - 0.9, PICTURE.y + 0.9)
-	switch_ = put(&"track", &"vg_switch", -84.6, 9.0, 0.6, 1.3, 32.6)
+	switch_ = put(&"track", &"vg_switch", -81.8, 9.0, 0.6, 1.3, 32.6)
 	var line := []
 	for i in 9:
 		for s: float in [-1.0, 1.0]:
@@ -1055,8 +1057,12 @@ func light(k: float) -> void:
 		rig.call("set_vegas", k, night, room in INDOORS)
 
 
+## The air between the clouds: day's own pale green, and by night as deep as the sky over it.
+var _channels: ShaderMaterial
 func set_night(k: float) -> void:
 	night = k
+	if _channels != null:
+		_channels.set_shader_parameter(&"albedo", Color("8fdcd8").lerp(Color(0.33, 0.23, 0.52), k))
 	GameProps.vegas_bulbs().set_shader_parameter(&"night", k)
 	if _panes != null:
 		(_panes.material_override as ShaderMaterial).set_shader_parameter(&"albedo", Color.WHITE.lerp(Color(0.20, 0.17, 0.46), k))

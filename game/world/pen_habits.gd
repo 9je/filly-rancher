@@ -10,6 +10,7 @@ extends Node3D
 ## (Each looked up on mlp.fandom.com, 2026-12-27.)
 
 const GameProps := preload("res://world/game_props.gd")
+const ReaderScript := preload("res://systems/reader.gd")
 const Critters := preload("res://encounters/critters.gd")
 const HornGlow := preload("res://systems/horn_glow.gd")
 const Cello := preload("res://world/cello_play.gd")
@@ -33,7 +34,7 @@ const OF := {
 	&"rainbowdash": [&"nap_cloud", Vector3(0, 0.72, 0.0), 0.72, &"sleep", "drift", 1.05, 90.0],
 	&"scootaloo": [&"scooter", Vector3(0.75, 0, -0.2), 1.0, &"look", "none", 0.0, 0.0],
 	&"applejack": [&"apple", Vector3(0, 1.35, -1.15), 0.9, &"idle", "juggle", 0.0, 0.0],
-	&"applebloom": [&"cmc_hammer", Vector3(0, 0.9, -0.7), 1.0, &"idle", "knock", 0.0, 0.0],
+	&"applebloom": [&"cmc_hammer", Vector3(0, 0.7, -0.74), 1.0, &"idle", "knock", 0.0, 0.0],
 	&"pinkiepie": [&"balloon", Vector3(0, 1.4, -0.95), 0.9, &"idle", "blow", 0.0, 0.0],
 	&"pokeypierce": [&"balloon", Vector3(0, 2.0, -1.15), 0.75, &"idle", "pop", 0.0, 0.0],
 	&"rarity": [&"chaise", Vector3(0, 0, 0.0), 0.85, &"lie", "sigh", 0.36, 0.0],
@@ -64,7 +65,7 @@ const OF := {
 	&"redheart": [&"nurse_cart", Vector3(0, 0, -1.05), 0.55, &"idle", "nod", 0.0, 90.0],
 	&"aloeblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"lie", "suds", 0.0, 0.0],
 	&"lotusblossom": [&"suds", Vector3(0, 0.12, -0.9), 0.7, &"lie", "suds", 0.0, 0.0],
-	&"mane_allgood": [&"dragonfly", Vector3(0.2, 1.95, -1.3), 0.5, &"look", "flit", 0.0, 0.0],
+	&"mane_allgood": [&"dragonfly", Vector3(0.75, 1.75, -1.75), 0.85, &"look", "flit", 0.0, 0.0],
 	&"sweetiebelle": [&"md_mic", Vector3(0, 0, -0.7), 0.85, &"idle", "notes", 0.0, 180.0],
 	&"spitfire": [&"hf_whistle", Vector3(0, 1.12, -1.08), 0.42, &"idle", "whistle", 0.0, 0.0],
 	&"flitter": [&"ribbon_bow", Vector3(0, 0.75, -1.2), 0.75, &"look", "drift", 0.0, 0.0],
@@ -173,7 +174,7 @@ func begin(p: Node3D, pen: Node3D) -> void:
 	var h := {"pony": p, "pen": pen, "id": id, "t": 0.0, "on": false, "spot": spot, "tw": 0.0}
 	at_it.append(h)
 	if ResourceLoader.exists("res://assets/models/games/%s.glb" % OF[id][0]):
-		ResourceLoader.load_threaded_request("res://assets/models/games/%s.glb" % OF[id][0])
+		ReaderScript.ask("res://assets/models/games/%s.glb" % OF[id][0])
 	p.call("wander_to", spot)
 
 
@@ -190,7 +191,7 @@ func _go(h: Dictionary, delta: float) -> void:
 	if not h.on:
 		if _flat(p.global_position, h.spot) < 0.55 or h.t > PATIENCE and _flat(p.global_position, h.spot) < 1.1:
 			var path := "res://assets/models/games/%s.glb" % OF[h.id][0]
-			if OF[h.id][0] == &"" or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			if OF[h.id][0] == &"" or ReaderScript.status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				_settle(h)
 		elif h.t > PATIENCE:
 			# (Little ones take their time, or think of something else on the way: where she is will do, if it is not by the rails.)
