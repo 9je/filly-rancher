@@ -205,7 +205,7 @@ const MANNERS := {
 	&"marblepie": {&"show": &"shy", &"watch": &"shy", &"good": &"shy", &"end": &"shy", &"ending": &"creep"},
 	&"maudpie": {&"show": &"deadpan", &"watch": &"deadpan", &"good": &"deadpan", &"bad": &"deadpan", &"drag": &"deadpan", &"end": &"deadpan_warm", &"ending": &"nod"},
 	&"milkyway": {&"show": &"grin", &"ending": &"laugh"},
-	&"minuette": {&"show": &"worried", &"watch": &"happy", &"ending": &"sparkle"},
+	&"minuette": {&"show": &"grin", &"watch": &"happy", &"ending": &"sparkle"},
 	&"octavia": {&"show": &"deadpan", &"watch": &"deadpan", &"good": &"deadpan_warm", &"bad": &"wince", &"drag": &"deadpan", &"end": &"deadpan_warm", &"ending": &"bow"},
 	&"pinkiepie": {&"show": &"grin", &"watch": &"grin", &"good": &"laugh", &"bad": &"laugh", &"drag": &"oh", &"ending": &"laugh"},
 	&"pokeypierce": {&"show": &"grin", &"bad": &"oh", &"ending": &"rear"},

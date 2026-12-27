@@ -78,5 +78,7 @@ func _make() -> MeshInstance3D:
 	q.material_override = _mat
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.top_level = true
+	# (Seen by your own lens and in no picture: char_games/minuette.gd HIDDEN.)
+	q.layers = 1 << 19
 	add_child(q)
 	return q

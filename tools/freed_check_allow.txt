@@ -16,7 +16,8 @@ actors/pony/pony_acting.gd _meshes
 char_games/cheerilee.gd pupils
 char_games/cocopommel.gd streaks
 char_games/mane_allgood.gd bushes
-char_games/nightlight.gd hung
+char_games/drwhooves.gd hands
+char_games/minuette.gd pink
 char_games/starlightglimmer.gd cues
 char_games/sweetiebelle.gd birds
 char_games/twilight.gd lines
