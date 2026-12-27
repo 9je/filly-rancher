@@ -229,6 +229,7 @@ func _live(secs: float) -> void:
 var _on := ""
 var _last_end := 0.0
 var _herd_at := -99.0
+var _quiet_said := -1
 
 
 func _pace() -> void:
@@ -257,6 +258,19 @@ func _pace() -> void:
 		else:
 			_last_end = t
 		_on = now
+	# A LONG WAIT, and what keeps the road empty (world/passing.gd): every five seconds of it.
+	if now == "" and t - _last_end > 35.0 and int(t) % 5 == 0 and int(t) != _quiet_said:
+		_quiet_said = int(t)
+		var by: Node3D = ranch.get("_passing")
+		if by != null:
+			var kinds: Array[String] = []
+			for k: StringName in by.get("ALL"):
+				var kept: Dictionary = (by.get("s") as Dictionary).duplicate()
+				kinds.append("%s:%s" % [k, "had" if (by.get("_done") as Array).has(k) else "yes" if bool(by.call("may", k)) else "no"])
+				by.set("s", kept)
+			print("QUIET %d %.0f wait %.0f quiet %.0f since %.0f free %s room %s game %s story %s speed %.1f line %s | %s | %s" % [day + 1, t, t - _last_end,
+				float(by.get("quiet")), float(by.get("since")), ranch.call("scene_free"), ranch.call("room_since"), ranch.call("at_a_game"), ranch.call("mid_story"),
+				player.velocity.length(), (ranch.get("follower_line") as Object).call("count"), " ".join(kinds), _prompt()])
 	if t - _herd_at >= 60.0:
 		_herd_at = t
 		var near: Array[float] = []
