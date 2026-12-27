@@ -348,6 +348,8 @@ func _timed() -> void:
 	await until(func() -> bool: return int(race.get("on")) == 2, 10.0)
 	bites = 0
 	await _course(true)
+	await create_timer(1.6).timeout
+	mark("after it she is %.2f up" % ((tale.get("her") as Node3D).global_position.y - (gorge.call("at", -6.6, 300.0) as Vector3).y))
 	mark("the run: %.1f s, bites %d, best %s" % [race.get("secs"), bites, tale.call("get_v", "gorge_best")])
 	await create_timer(3.0).timeout
 
@@ -385,6 +387,33 @@ func _out_and_in(back := true) -> void:
 
 func _edge() -> void:
 	var world := ranch.get("_world") as Object
+	# Something to stand on, all the way out of the tunnel.
+	var space := player.get_world_3d().direct_space_state
+	var holes := []
+	for x: float in [-1.2, -0.6, 0.0, 0.6, 1.2]:
+		for k in 80:
+			var p: Vector3 = gorge.call("place", Vector3(x, 1.0, -3.0 + k * 0.1))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 2.0, 1))
+			var y: float = (gorge.call("local", hit.position) as Vector3).y if not hit.is_empty() else -9.0
+			if absf(y) > 0.35:
+				holes.append("%.1f %.1f: %.2f" % [x, -3.0 + k * 0.1, y])
+	_is("the tunnel's floor runs on into the shelf %s" % str(holes.slice(0, 12)), holes.is_empty())
+	if "--who" in OS.get_cmdline_user_args():
+		for k in 8:
+			await create_timer(1.0).timeout
+			print("GORGE_WHO today=%s visitor=%s todo=%s" % [tale.call("_today"), tale.get("_visitor"), tale.get("_todo")])
+		return
+	if "--cost" in OS.get_cmdline_user_args():
+		var lap := func(what: String, f: Callable) -> void:
+			var t := Time.get_ticks_usec()
+			f.call()
+			print("GORGE_COST %s %.1f ms" % [what, (Time.get_ticks_usec() - t) / 1000.0])
+		lap.call("along", func() -> void: gorge.call("along", Vector2(0, 198.5)))
+		lap.call("way", func() -> void: gorge.call("way", 150.0))
+		lap.call("wall_front", func() -> void: gorge.call("wall_front", 198.5, -14.0, 1.0))
+		lap.call("wall_front again", func() -> void: gorge.call("wall_front", 198.5, -14.0, 1.0))
+		lap.call("faces", func() -> void: (gorge.call("_only", &"gg_wall_a") as MeshInstance3D).mesh.get_faces())
+		return
 	# Down the gap, off the middle and from both its sides.
 	for x: float in [-14.5, -13.0, -10.0, -7.0, -5.0]:
 		for z: float in [264.0, 267.5, 271.5]:

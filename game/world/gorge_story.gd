@@ -458,7 +458,7 @@ func arrived(on: bool) -> void:
 # --- her ---------------------------------------------------------------------------------------------
 
 func _call_her() -> void:
-	if her != null or _busy or state != IDLE or not she_is_here() or not StageActor.may_stand(DASH):
+	if her != null or _busy or state != IDLE or not she_is_here() or not StageActor.may_stand(DASH) or not PonyVisuals.at_hand(_data(DASH)):
 		return
 	her = StageActor.spawn(_ponies, DASH, g(HER_AT.x, HER_AT.y))
 	her.only_one(false)
@@ -583,7 +583,8 @@ func _first_look() -> void:
 				ew.tween_interval(0.75)
 				ew.tween_method(func(v: float) -> void: _eel(e, v, 0.08), 7.6, EelScript.GONE, 1.0)},
 	])
-	bird.queue_free()
+	if is_instance_valid(bird):
+		bird.queue_free()
 
 
 func _eel(e: Node3D, out: float, jaw: float) -> void:
@@ -617,6 +618,9 @@ func _meet() -> void:
 			_say("First one over the line with me wins.")
 			_after(2.6, func() -> void: _say("Don't wake the walls."))),
 	])
+	# (Here and after the others: put out of the gorge in the middle of a film, there is nopony left to go on with.)
+	if _set == null:
+		return
 	_go(true)
 
 
@@ -640,6 +644,15 @@ func _over(secs: float) -> void:
 	if state == RUN and not bool(race.get("with_others")):
 		state = IDLE
 		_paid(secs)
+		if her != null:
+			# Down beside you, and on her hooves.
+			var down := g(-6.6, 300.0)
+			var tw := her.create_tween()
+			tw.tween_property(her, "global_position", down, 0.9).set_trans(Tween.TRANS_SINE)
+			tw.tween_callback(func() -> void:
+				if state == IDLE:
+					_land()
+					her.face(player.global_position))
 
 
 ## Against the clock: what it was worth, once a day.
@@ -769,6 +782,8 @@ func _fall() -> void:
 			her.express(&"worried", 0.2)
 			_after(0.7, func() -> void: _say("...I'm not fine."))),
 	])
+	if _set == null:
+		return
 	_tank_m = 0.0
 	_tank.position = Vector3(-4.6, gorge.call("h", -4.6, 243.5), 243.5)
 
@@ -895,6 +910,9 @@ func _run_for_it() -> void:
 	mid.position = mid_at
 	mid.rotation.x = 0.0
 	_mother.call("fold")
+	if _set == null:
+		_bridge_is(flag("gorge_done"))
+		return
 	_her_at(-8.4, 259.0, g(-10.0, 290.0))
 	_dash_m = gorge.call("along", Vector2(-9.0, 260.5))
 	_tank_on = true
@@ -1099,18 +1117,33 @@ func _drop_visitor() -> void:
 func _stand_visitors() -> void:
 	var spawner: Node = ranch.get("spawner")
 	if spawner != null and not is_instance_valid(_visitor):
-		for i in VISITORS.size():
-			var id := VISITORS[(day() + i) % VISITORS.size()]
-			var had: bool = ranch.has_method("_owned_named_ids") and (ranch.call("_owned_named_ids") as Array).any(func(x: Variant) -> bool: return StringName(String(x)) == id)
-			if had or sent(id) or StageActor.out_there(get_tree(), id):
-				continue
-			_visitor = spawner.call("spawn_guest", load("res://data/ponies/%s.tres" % id), {}, g(-12.0, 311.0, 0.1), 3.0)
-			if _visitor != null:
-				break
+		var id := _today()
+		if id != &"":
+			_visitor = spawner.call("spawn_guest", _data(id), {}, g(-12.0, 311.0, 0.1), 3.0)
+
+
+func _data(id: StringName) -> PonyData:
+	return load("res://data/ponies/%s.tres" % id) as PonyData
+
+
+## Whoever it is to be today: put together on the workers, not in the frame she stands there.
+func _visitor_ready() -> bool:
+	return is_instance_valid(_visitor) or _today() == &"" or PonyVisuals.at_hand(_data(_today()))
+
+
+func _today() -> StringName:
+	# (One of the herd is in the valley already: the next one, then.)
+	var standing: Variant = (ranch.get("spawner") as Object).call("_standing_ids") if ranch.get("spawner") != null else []
+	for i in VISITORS.size():
+		var id := VISITORS[(day() + i) % VISITORS.size()]
+		var had: bool = ranch.has_method("_owned_named_ids") and (ranch.call("_owned_named_ids") as Array).any(func(x: Variant) -> bool: return StringName(String(x)) == id)
+		if not had and not sent(id) and not StageActor.out_there(get_tree(), id) and not standing.has(id):
+			return id
+	return &""
 
 
 func _maud_comes() -> void:
-	if maud != null or state != IDLE or day() % 2 == 1 or night() or sent(MAUD) or StageActor.out_there(get_tree(), MAUD) or not StageActor.may_stand(MAUD):
+	if maud != null or state != IDLE or day() % 2 == 1 or night() or sent(MAUD) or StageActor.out_there(get_tree(), MAUD) or not StageActor.may_stand(MAUD) or not PonyVisuals.at_hand(_data(MAUD)):
 		return
 	maud = StageActor.spawn(_ponies, MAUD, g(6.6, 196.0))
 	maud.only_one(false)
@@ -1129,7 +1162,11 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	if not _todo.is_empty():
-		(_todo.pop_front() as Callable).call()
+		var next: Callable = _todo.pop_front()
+		if next.get_method() != &"_stand_visitors" or _visitor_ready():
+			next.call()
+		else:
+			_todo.append(next)
 	for k: String in _pets:
 		var n: Node3D = _pets[k]
 		if not is_instance_valid(n):

@@ -1859,4 +1859,4 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
 - 2026-12-27: Whoever stands under a turned node is turned wrong by StageActor.face(): the gorge hangs from a root turned a quarter, so its ponies have a parent of their own that is not.
 - 2026-12-27: Down the gap at the gorge is a second and a bit of falling, not the whole 34 m: there are ledges in it that nopony could climb out of. You are put back on the side you were on.
 - 2026-12-27: An eel that has had you keeps to itself for a round, or it takes you again as you land. One that comes out over the lens is not drawn while the lens is inside it.
-- 2026-12-27: Medals at the gorge: 52, 62 and 80 s (a bot that waits for every eel runs it in 47.6 s).
+- 2026-12-27: Medals at the gorge: 52, 62 and 80 s (a bot that waits for every eel runs it in 48 to 73 s, by what the eels are up to).

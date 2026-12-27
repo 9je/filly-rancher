@@ -299,6 +299,18 @@ static func warm(on: Node3D) -> void:
 			(preload("res://world/crystal_caves.gd"))._crowd(mi, mi.get_surface_override_material(0))
 		i += 1
 	RaceScript.warm(on)
+	# The numbers on the stakes and the writing on the board: letters are a look of their own.
+	for shaded: bool in [true, false]:
+		var l := Label3D.new()
+		l.text = "5"
+		l.font = MenuStyle.title_font()
+		l.font_size = 96
+		l.pixel_size = 0.0032
+		l.outline_size = 0
+		l.shaded = shaded
+		l.double_sided = not shaded
+		on.add_child(l)
+		l.position = Vector3(0.6 if shaded else 1.0, 0.8, -3.2)
 
 
 const LOTS_OF: Array[StringName] = [&"gg_wall_a", &"gg_tree_a", &"gg_spruce"]
@@ -582,7 +594,9 @@ func _begin() -> void:
 	_steps.append_array([_wall_solids.bind(0), _wall_solids.bind(1), _wall_solids.bind(2), _build_stream, _the_span, _burrow, _far, _bounds])
 	_steps.append_array(race.call("pieces"))
 	_steps.append_array(story.call("pieces"))
-	_steps.append(func() -> void: _sums = [])
+	_steps.append(func() -> void:
+		_sums = []
+		_faces = {})
 
 
 func _step() -> void:
@@ -635,6 +649,9 @@ func _sum_ground() -> void:
 			var z := SIZE.position.y + j * STEP
 			var w := way_at(x, z)
 			vs[j * nx + i] = Vector3(x, _h(x, z, w), z)
+			if z < 0.3 and absf(x) < 4.6:
+				# Under the tunnel's floor, which comes up to it.
+				vs[j * nx + i].y = -0.05 + minf(0.0, z) * 0.12
 			far[j * nx + i] = w.x
 			var worn := 0.0
 			if z > 2.0 and w.x < 0.0:
@@ -664,7 +681,10 @@ func _sum_ground() -> void:
 			for t: Array in [[a, a + 1, a + nx], [a + 1, a + nx + 1, a + nx]]:
 				var c: Vector3 = (vs[t[0]] + vs[t[1]] + vs[t[2]]) / 3.0
 				# Not across the way in.
-				if c.z < 1.0 and absf(c.x) < 5.4 and c.z > -4.6 or c.z < 0.6 and _under_hill(Vector2(c.x + 16.0, c.z + 28.0)) < 4.0 and c.y < 7.0:
+				# (But on under the last of the tunnel's floor, which ends at 0: there was a hole to look down between the two.)
+				if c.z > -1.6 and absf(c.x) < 2.9:
+					pass
+				elif c.z < 1.0 and absf(c.x) < 5.4 and c.z > -4.6 or c.z < 0.6 and _under_hill(Vector2(c.x + 16.0, c.z + 28.0)) < 4.0 and c.y < 7.0:
 					continue
 				for v: int in t:
 					idx.append(v)
@@ -905,28 +925,30 @@ func _wall_solids(part: int) -> void:
 
 
 ## How far to the first slab from the middle of the way at `z`, toward the `side` wall, round a hole `y` up: what stands out most.
+var _faces := {}
 func wall_front(z: float, y: float, side: float) -> float:
 	var c := way(along(Vector2(0, z)))
 	var near := []
 	for id: StringName in walls:
-		var faces := PackedVector3Array()
 		for xf: Transform3D in walls[id]:
 			if absf(xf.origin.z - z) > 8.0 or (xf.origin.x - c.x) * side < 0.0:
 				continue
-			if faces.is_empty():
-				faces = _only(id).mesh.get_faces()
-			near.append([xf.affine_inverse(), faces])
+			if not _faces.has(id):
+				var mesh := _only(id).mesh
+				_faces[id] = [mesh.generate_triangle_mesh(), mesh.get_aabb()]
+			var box: AABB = xf * (_faces[id][1] as AABB)
+			if box.position.z > z + 1.6 or box.end.z < z - 1.6 or box.position.y > y + 1.6 or box.end.y < y - 1.2:
+				continue
+			near.append([xf.affine_inverse(), _faces[id][0]])
 	var best := 99.0
 	for q: Vector2 in [Vector2.ZERO, Vector2(1.1, 0.8), Vector2(-1.1, 0.8), Vector2(1.1, -0.6), Vector2(-1.1, -0.6), Vector2(0.0, 1.5), Vector2(0.55, 0.3), Vector2(-0.55, 0.3), Vector2(1.5, 0.1), Vector2(-1.5, 0.1), Vector2(0.4, -1.1), Vector2(-0.4, -1.1), Vector2(0.6, 1.3), Vector2(-0.6, 1.3)]:
 		var from := Vector3(c.x, y + q.y, z + q.x)
 		for n: Array in near:
 			var a: Vector3 = (n[0] as Transform3D) * from
 			var d: Vector3 = (n[0] as Transform3D).basis * Vector3(side, 0, 0)
-			var f: PackedVector3Array = n[1]
-			for i in range(0, f.size(), 3):
-				var hit: Variant = Geometry3D.ray_intersects_triangle(a, d, f[i], f[i + 1], f[i + 2])
-				if hit != null:
-					best = minf(best, ((hit as Vector3) - a).length() / d.length())
+			var hit: Dictionary = (n[1] as TriangleMesh).intersect_ray(a, d.normalized())
+			if not hit.is_empty():
+				best = minf(best, ((hit.position as Vector3) - a).length() / d.length())
 	return best
 
 
