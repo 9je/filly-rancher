@@ -7170,6 +7170,13 @@ func _bind_hunt() -> void:
 	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
 	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
 	follower_line.home_at = _pen_yard_spot()
+	follower_line.gates = func() -> Array:
+		var out: Array[Vector3] = []
+		for slot in _plot_slots():
+			var pen := slot.get_built() as Pen
+			if pen != null and not pen.is_full():
+				out.append(pen.gate_point())
+		return out
 
 
 ## The canon ponies at their scenes' spots, one of each not yet hers

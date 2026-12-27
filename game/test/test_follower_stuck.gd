@@ -43,3 +43,18 @@ func test_in_sight_it_takes_longer() -> void:
 	while t < 12.0 and not bool(line.call("_is_stuck", her, Vector3(20, 0, 0), 0.1, cam)):
 		t += 0.1
 	assert_between(t, 7.0, 9.0)
+
+
+## The third pen's gate is 22 m from the yard: they stayed there while you stood at it.
+func test_by_any_pen_with_room_you_are_home() -> void:
+	line.set("player", her)
+	line.set("home_at", Vector3.ZERO)
+	her.global_position = Vector3(10, 0, 0)
+	assert_true(line.call("_you_are_home"))
+	her.global_position = Vector3(-22, 0, 3)
+	assert_false(line.call("_you_are_home"))
+	var open: Array[Vector3] = [Vector3(-22, 0, 0)]
+	line.set("gates", func() -> Array: return open)
+	assert_true(line.call("_you_are_home"))
+	open.clear()
+	assert_false(line.call("_you_are_home"), "a full pen calls nopony")

@@ -40,6 +40,10 @@ var waiting := false
 ## player; she makes her own way there and waits in a little huddle, and only once the player
 ## comes within HOME_MEET of it do they all trot over and follow him (to a pen's gate).
 var home_at := Vector3.INF
+## The gates of the pens with room (ranch.gd): by any of them you are home too. The yard is by the first two; at the gate of the
+## third, 22 m from it, you stood and they waited in the yard for good (human_days.gd days 5, 7 and 11, 2026-12-27).
+var gates := Callable()
+const GATE_MEET := 12.0
 const HOME_MEET := 16.0
 const HOME_HUDDLE := 1.8
 const HOME_SET_DOWN := 30.0
@@ -162,12 +166,14 @@ func _physics_process(delta: float) -> void:
 	_drop_crumb()
 	var lead: float = float(player.call("get_ground_speed")) if player.has_method("get_ground_speed") else 0.0
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var is_home := _you_are_home()
 	var index := 0
 	for b: Node3D in bodies():
 		if not b.call("is_following"):
 			b.call("start_following", player)
 		var spot := _spot(index)
-		if home_at != Vector3.INF and player.global_position.distance_to(home_at) > HOME_MEET:
+		if home_at != Vector3.INF and not is_home:
+			_still.erase(b.get_instance_id())
 			spot = home_at + Vector3(cos(index * 2.1), 0.0, sin(index * 2.1)) * HOME_HUDDLE * (1.0 if index > 0 else 0.3)
 			# Out of sight and far from home: she is already on her way, set her down there.
 			# Only once she has trotted well clear of the player: set down while still beside
@@ -221,6 +227,12 @@ func _is_stuck(b: Node3D, spot: Vector3, delta: float, cam: Camera3D) -> bool:
 		return false
 	_still.erase(key)
 	return true
+
+
+func _you_are_home() -> bool:
+	var at := player.global_position
+	return at.distance_to(home_at) <= HOME_MEET \
+		or gates.is_valid() and (gates.call() as Array).any(func(g: Vector3) -> bool: return Vector2(g.x - at.x, g.z - at.z).length() < GATE_MEET)
 
 
 func _drop_crumb() -> void:
