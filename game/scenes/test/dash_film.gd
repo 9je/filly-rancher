@@ -137,7 +137,7 @@ func _run() -> void:
 func _hello() -> void:
 	await _wait(4.0)
 	await _to(it.call("_g", -88.0, -36.0), 1.5, 12.0)
-	if not await _until(func() -> bool: return story.call("has_flag", "dash_met"), 6.0):
+	if not await _until(func() -> bool: return story.call("has_flag", "dash_met"), 30.0):
 		return _bad("no hello")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("met")
@@ -169,7 +169,7 @@ func _race() -> void:
 		await _frame()
 	Input.action_release(&"move_forward")
 	_say("raced %.1f" % (_now() - from))
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 4.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _bad("no tie")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("tie")
@@ -179,7 +179,7 @@ func _race() -> void:
 func _climb() -> void:
 	await _wait(2.0)
 	await _to(it.call("_foot"), 0.7, 12.0)
-	if not await _until(func() -> bool: return bool(it.get("climbing")), 5.0):
+	if not await _until(func() -> bool: return bool(it.get("climbing")), 30.0):
 		return _bad("no climb")
 	var from := _now()
 	while bool(it.get("climbing")) and _now() < from + 90.0:

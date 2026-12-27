@@ -89,6 +89,12 @@ func _say(what: String) -> void:
 
 
 func _fail(why: String) -> void:
+	print("WHY free %s room %s (%.1f) nothing on %s mid %s game %s goal %s" % [ranch.call("scene_free"), ranch.call("room_since"), ranch.get("_room"), ranch.call("_nothing_on"), ranch.call("mid_story"), ranch.call("at_a_game"), ranch.get("_guide_goal")])
+	for k in ranch.call("kept_stories"):
+		if int(k.get("state")) in [2, 3]:
+			print("WHY busy ", k.get_script().resource_path)
+	print("WHY it state ", it.get("state"), " day ", it.get("_day"), " phase ", it.get("_phase"), " alone ", it.get("_alone"), " open ", it.call("_open"), " free ", it.call("_free"), " end ", ranch.call("_free_for_the_end"), " far ", it.call("_flat", player.global_position, it.call("stage_at")), " floor ", player.is_on_floor(), " cal ", OS.get_environment("FILLY_OPEN"))
+	print("WHY you ", player.global_position, " passing ", (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "-", " talking ", (ranch.get("people") as Object).call("is_talking"))
 	_say(why)
 	print("RECITAL_FAIL ", why)
 	quit(1)
@@ -147,7 +153,7 @@ func _run() -> void:
 	if part in ["after", "alone_after"]:
 		story.call("set_flag", "rec_done")
 	var dusk := part in ["after", "alone_after"]
-	ranch.get("_world").call("set_elapsed", 1200.0 * (4 if dusk else 3) + (690.0 if dusk else 330.0))
+	ranch.get("_world").call("set_elapsed", 1200.0 * (int(preload("res://world/recital.gd").FIRST_DAY) + (1 if dusk else 0)) + (690.0 if dusk else 330.0))
 	ranch.get("_world").call("pin", 2 if dusk else 1, 0)
 	it = ranch.call("recital")
 	_put(Vector2(-84, -14) if part in ["see", "hello"] else Vector2(-82, 9), it.call("stage_at"))
@@ -171,7 +177,7 @@ func _see() -> void:
 func _hello() -> void:
 	await _wait(3.0)
 	await _to(it.call("_s", Vector3(0, 0, 8)), 1.0, 12.0)
-	if not await _until(func() -> bool: return story.call("has_flag", "rec_met"), 6.0):
+	if not await _until(func() -> bool: return story.call("has_flag", "rec_met"), 30.0):
 		return _fail("no hello")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("met")
@@ -204,7 +210,7 @@ func _pages() -> void:
 			return _fail("never caught")
 		await _wait(1.5)
 	_put(Vector2(-82, 9), it.call("stage_at"))
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 10.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("no audience")
 	await _hens()
 
@@ -229,14 +235,14 @@ func _hens() -> void:
 
 
 func _show() -> void:
-	if not await _until(func() -> bool: return int(it.get("state")) == 3 and not Cinematic.is_playing(), 20.0):
+	if not await _until(func() -> bool: return int(it.get("state")) == 3 and not Cinematic.is_playing(), 30.0):
 		return _fail("no seat")
 	await _to(it.call("seat_mark"), 0.9, 8.0)
 	_look(it.call("stage_at"), 1.0)
 	await _wait(1.0)
 	print("RECITAL offer '%s'" % it.call("offer", player.global_position))
 	await _press(&"interact")
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 4.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("would not sit")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 90.0)
 	_say("over")

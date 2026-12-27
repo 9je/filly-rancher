@@ -3113,6 +3113,34 @@ func room_since() -> bool:
 	return _room <= 0.0 and not in_the_balloon()
 
 
+## May a pony's game begin by itself here? Not on the ground of a story that waits for you: you came for that one, and a
+## game begun on top of it kept it waiting (the mail, the cabinet, 2026-12-27). E by her begins hers all the same.
+const STORY_FIRST := 20.0
+var _story_at: Array = []
+var _story_asked := -9999
+
+
+func room_for_a_game() -> bool:
+	if not room_since():
+		return false
+	return not on_a_storys_ground(STORY_FIRST)
+
+
+## Right on the spot of one of them: whatever game is behind you, you came for this.
+const STORY_HERE := 6.0
+
+
+func on_a_storys_ground(within: float) -> bool:
+	if player == null:
+		return false
+	var now := Time.get_ticks_msec()
+	if now - _story_asked > 1000:
+		_story_asked = now
+		_story_at = _story_ground()
+	var you := Vector2(player.global_position.x, player.global_position.z)
+	return _story_at.any(func(at: Vector2) -> bool: return at.distance_to(you) < within)
+
+
 func _came_for_it() -> bool:
 	# (Any story the card names, not the valley's alone: Spike's hammering in your barn waited out the pause with you stood
 	# at the board and nothing to do, 2026-12-27.)
@@ -3137,7 +3165,7 @@ func _nothing_on() -> bool:
 ## A pony's own game is on and you are in it: no scene starts itself over that (owner 2026-12-24: "cutscenes
 ## triggering while you're already in a minigame is annoying"). They wait; they are all asked again every tick.
 func at_a_game(went_on := false) -> bool:
-	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live(went_on or _came_for_it()))
+	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live(went_on or _came_for_it(), on_a_storys_ground(STORY_HERE)))
 
 
 ## You are in the middle of somepony's own story: nothing else begins over it.
@@ -4613,7 +4641,10 @@ func _free_for_the_end() -> bool:
 		return false
 	if race_track != null and bool(race_track.call("is_running")):
 		return false
-	return hunt == null or hunt.encounters == null or hunt.encounters.busy_near(player) == null
+	# (Nothing more about ponies near you: scene_free() has asked at_a_game(). This used to ask for nopony at play or waving within
+	# GAME_SPACING, and with somepony waving beside the stage the recital never began; nor, by a game you had walked out of,
+	# did the mail, nor any of the fourteen stories that ask here, 2026-12-27.)
+	return true
 
 
 func _music_dip(on: bool) -> void:
@@ -7123,7 +7154,7 @@ func _bind_hunt() -> void:
 	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
 	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
 	hunt.encounters.first_fn = hunt.first_easy
-	hunt.encounters.room_fn = room_since
+	hunt.encounters.room_fn = room_for_a_game
 	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
 	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
 	follower_line.home_at = _pen_yard_spot()

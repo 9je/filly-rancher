@@ -257,9 +257,12 @@ static func let_go_after(g: Node) -> float:
 	return LEFT_FOR if g.has_meta(TOOK_PART) else PASSED_FOR
 
 
+const STORY_OFF := 10.0
+
+
 ## Is anypony's game on (shown or being played) with you in it?
 ## `went_on`: you have gone to what the card sent you to, so a game you are out of (LEFT_FROM) is over for now.
-func any_live(went_on := false) -> bool:
+func any_live(went_on := false, on_story := false) -> bool:
 	# (Won, and her ending still going: Twilight's bears stood in the sky and somepony else's scene cut them off. Owner
 	# 2026-12-26: "Cutscenes triggered before twilights game finished". Once she is yours or gone it is no more in _games.)
 	for g: Variant in _games.values():
@@ -267,6 +270,9 @@ func any_live(went_on := false) -> bool:
 				and (player as Node3D).global_position.distance_to(((g as Node).get(&"pony") as Node3D).global_position) < DROP_RADIUS:
 			return true
 	for other in live_others(null):
+		# (Stood on a story's own spot, and her game is over there: Redheart's was 13.9 m from the mail, and left begins at 14.)
+		if on_story and (player as Node3D).global_position.distance_to(other.global_position) > STORY_OFF:
+			continue
 		if float((_games[other.get_instance_id()] as Node).get_meta(&"left_t", 0.0)) > (1.0 if went_on else let_go_after(_games[other.get_instance_id()])):
 			continue
 		if float((_games[other.get_instance_id()] as Node).get_meta(&"gone_t", 0.0)) > GONE_FOR:

@@ -780,7 +780,7 @@ func _wild_other(s: Stray, far: float, delta: float) -> void:
 		s.bolts = 1
 	s.near += delta
 	# This near, the camera at your tail always has it in view: you turn round and there it is.
-	if far < 3.2 and s.near > 0.6:
+	if far < 4.4 and s.near > 0.6:
 		_join(s)
 		return
 	if seen and s.near < 45.0:

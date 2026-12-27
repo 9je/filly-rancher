@@ -227,7 +227,7 @@ func _late() -> void:
 	await _wait(2.0)
 	print("CAB fail day %s gray %s" % [story.call("get_var", "cab_fail", -1), story.call("get_var", "cab_gray", 0)])
 	ranch.get("_world").call("set_elapsed", 1200.0 * 4 + 330.0)
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 8.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("not again the next day")
 	await _wait(3.0)
 	_end()

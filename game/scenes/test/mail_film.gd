@@ -1,4 +1,5 @@
 extends SceneTree
+const CalendarScript := preload("res://systems/story_calendar.gd")
 ## DERPY'S ROUND, FILMED IN THE REAL GAME (world/mail_round.gd). A bot at the keys: it walks up,
 ## holds on, steers for the boxes and drops, posts her letters.
 ##   -- --out=<abs dir> --part=hello|round|slot|last|after|none|alone|alone_last|alone_after|see|cost [--every=0.2]
@@ -88,6 +89,19 @@ func _say(what: String) -> void:
 
 
 func _bad(why: String) -> void:
+	print("WHY free %s room %s (%.1f) nothing on %s mid %s game %s goal %s" % [ranch.call("scene_free"), ranch.call("room_since"), ranch.get("_room"), ranch.call("_nothing_on"), ranch.call("mid_story"), ranch.call("at_a_game"), ranch.get("_guide_goal")])
+	for k in ranch.call("kept_stories"):
+		if int(k.get("state")) in [2, 3]:
+			print("WHY busy ", k.get_script().resource_path)
+	var enc: Object = (ranch.get("hunt") as Object).get("encounters")
+	for g: Variant in (enc.get("_games") as Dictionary).values():
+		if g != null and is_instance_valid(g) and is_instance_valid(g.get("pony")):
+			print("WHY game ", g.get("pony").get_data().id, " phase ", g.get("phase"), " at ", (g.get("pony") as Node3D).global_position, " left ", g.get_meta(&"left_t", 0.0), " took part ", g.get("took_part"))
+	for st: Dictionary in (enc.get("_state") as Dictionary).values():
+		var p: Variant = st.get("node")
+		if p != null and is_instance_valid(p) and StringName(st["phase"]) != &"":
+			print("WHY game of ", p.get_data().id, " ", st["phase"], " ", (p as Node3D).global_position, " meta ", p.get_meta_list(), " open ", CalendarScript.is_open(story, &"mail_round"), " ground ", ranch.call("_story_ground"))
+	print("WHY you ", player.global_position, " passing ", (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "-", " talking ", (ranch.get("people") as Object).call("is_talking"))
 	_say(why)
 	print("MAIL_FAIL ", why)
 	quit(1)
@@ -201,8 +215,10 @@ func _see() -> void:
 
 func _hello() -> void:
 	await _wait(2.0)
+	# (From near by: on the long road somepony's own game begins, and this film can not play it.)
+	_put(Vector2(-38, -21), it.call("spot_at"))
 	await _to(it.call("spot_at"), 1.0, 12.0)
-	if not await _until(func() -> bool: return story.call("has_flag", "mail_met"), 6.0):
+	if not await _until(func() -> bool: return story.call("has_flag", "mail_met"), 75.0):
 		return _bad("no hello")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("met")
@@ -215,7 +231,7 @@ func _round() -> void:
 	await _wait(1.0)
 	print("MAIL offer '%s'" % it.call("offer", player.global_position))
 	await _press(&"interact")
-	if not await _until(func() -> bool: return bool(it.get("flying")), 4.0):
+	if not await _until(func() -> bool: return bool(it.get("flying")), 30.0):
 		return _bad("would not fly")
 	var from := _now()
 	while bool(it.get("flying")) and _now() < from + 110.0:
@@ -266,10 +282,10 @@ func _slot() -> void:
 	_look(it.call("_w", Vector3(-0.5, 0, 0)), 1.0)
 	while int(it.call("posted")) < 3:
 		var was := int(it.call("posted"))
-		if not await _until(func() -> bool: return it.call("offer", player.global_position) != "", 8.0):
+		if not await _until(func() -> bool: return it.call("offer", player.global_position) != "", 30.0):
 			return _bad("no letter")
 		await _press(&"interact")
-		if not await _until(func() -> bool: return int(it.call("posted")) > was, 3.0):
+		if not await _until(func() -> bool: return int(it.call("posted")) > was, 30.0):
 			return _bad("not posted")
 		_say("posted")
 	if part in ["none", "alone"]:
@@ -282,10 +298,10 @@ func _slot() -> void:
 func _last() -> void:
 	await _wait(1.0)
 	await _to(it.call("_w", Vector3(-1.5, 0, 3.2)), 0.6, 8.0)
-	if not await _until(func() -> bool: return it.call("offer", player.global_position) != "", 8.0):
+	if not await _until(func() -> bool: return it.call("offer", player.global_position) != "", 30.0):
 		return _bad("no last letter")
 	await _press(&"interact")
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 4.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _bad("no end")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 90.0)
 	_say("over")

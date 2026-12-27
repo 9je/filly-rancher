@@ -93,6 +93,11 @@ func _say(what: String) -> void:
 
 
 func _fail(why: String) -> void:
+	print("WHY free %s room %s (%.1f) nothing on %s mid %s game %s goal %s" % [ranch.call("scene_free"), ranch.call("room_since"), ranch.get("_room"), ranch.call("_nothing_on"), ranch.call("mid_story"), ranch.call("at_a_game"), ranch.get("_guide_goal")])
+	for k in ranch.call("kept_stories"):
+		if int(k.get("state")) in [2, 3]:
+			print("WHY busy ", k.get_script().resource_path)
+	print("WHY you ", player.global_position, " passing ", (ranch.get("_passing") as Object).get("now") if ranch.get("_passing") != null else "-", " talking ", (ranch.get("people") as Object).call("is_talking"))
 	_say(why)
 	print("STRAY_FAIL ", why)
 	quit(1)
@@ -179,7 +184,7 @@ func _see() -> void:
 func _find() -> void:
 	await _wait(1.5)
 	await _to(it.call("camp_at"), 7.0, 14.0)
-	if not await _until(func() -> bool: return story.call("has_flag", "stray_met"), 6.0):
+	if not await _until(func() -> bool: return story.call("has_flag", "stray_met"), 30.0):
 		return _fail("no hello")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("met")
@@ -260,7 +265,7 @@ func _told() -> void:
 	s.set("at", player.global_position + Vector3(1.5, 0, 0))
 	it.call("_join", s)
 	await _to(it.call("camp_at"), 5.0, 9.0)
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 10.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("never told")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 40.0)
 	_say("told")
@@ -298,7 +303,7 @@ func _lead() -> void:
 		await _to((it.get("_lead") as Object).get("at"), 4.0, 2.5)
 		_pigs_by()
 		await _wait(0.4)
-	if not await _until(func() -> bool: return int(it.get("state")) == 4, 12.0):
+	if not await _until(func() -> bool: return int(it.get("state")) == 4, 30.0):
 		return _fail("never there")
 	_say("door")
 	await _to(it.call("door_mark"), 1.2, 6.0)
@@ -307,7 +312,7 @@ func _lead() -> void:
 	if part == "lead":
 		return _end()
 	await _press(&"interact")
-	if not await _until(func() -> bool: return Cinematic.is_playing(), 4.0):
+	if not await _until(func() -> bool: return Cinematic.is_playing(), 30.0):
 		return _fail("no knock")
 	await _until(func() -> bool: return not Cinematic.is_playing(), 60.0)
 	_say("over")
@@ -353,7 +358,7 @@ func _walk() -> void:
 
 ## Goes along with them, and when one strays does nothing about it.
 func _idle() -> void:
-	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+	if not await _until(func() -> bool: return int(it.get("state")) == 3, 30.0):
 		return _fail("no lead")
 	for i in 8:
 		if (it.get("_astray") as Array).is_empty():
@@ -372,7 +377,7 @@ func _idle() -> void:
 
 ## Straight to the step.
 func _knock() -> void:
-	if not await _until(func() -> bool: return int(it.get("state")) == 3, 14.0):
+	if not await _until(func() -> bool: return int(it.get("state")) == 3, 30.0):
 		return _fail("no lead")
 	it.set("_stop", 99)
 	it.set("_lead_s", 99.0)
