@@ -3099,8 +3099,11 @@ func room_since() -> bool:
 
 
 func _came_for_it() -> bool:
-	return player != null and _valley_mark != null and _guide_node == _valley_mark \
-			and player.global_position.distance_to(_valley_mark.global_position) < CAME_FOR_IT
+	# (Any story the card names, not the valley's alone: Spike's hammering in your barn waited out the pause with you stood
+	# at the board and nothing to do, 2026-12-27.)
+	var there := guide_target()
+	return player != null and there != null and _guide_goal in [&"valley", &"sight", &"barn"] \
+			and player.global_position.distance_to(there.global_position) < CAME_FOR_IT
 
 
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
