@@ -3084,7 +3084,8 @@ var _room := 0.0
 
 
 func _mind_the_pace(delta: float) -> void:
-	if Cinematic.is_playing() or at_a_game() or mid_story():
+	# (A game you walked out of is over when you walk out: the two waits were one after the other, half a minute and more.)
+	if Cinematic.is_playing() or at_a_game(true) or mid_story():
 		_room = AFTER_A_SCENE
 	elif people != null and people.is_talking() or _passing != null and StringName(_passing.get("now")) != &"":
 		_room = maxf(_room, AFTER_A_TALK)
@@ -3113,8 +3114,8 @@ func scene_free() -> bool:
 
 ## A pony's own game is on and you are in it: no scene starts itself over that (owner 2026-12-24: "cutscenes
 ## triggering while you're already in a minigame is annoying"). They wait; they are all asked again every tick.
-func at_a_game() -> bool:
-	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live())
+func at_a_game(went_on := false) -> bool:
+	return hunt != null and is_instance_valid(hunt) and hunt.encounters != null and bool(hunt.encounters.any_live(went_on or _came_for_it()))
 
 
 ## You are in the middle of somepony's own story: nothing else begins over it.

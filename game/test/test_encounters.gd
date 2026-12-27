@@ -170,8 +170,13 @@ func test_a_game_you_walked_away_from_holds_nothing_up() -> void:
 	g.set_meta(&"left_t", 9.0)
 	assert_false(enc.any_live(), "you never went near her: you only came by")
 	g.set_meta(EncountersScript.TOOK_PART, true)
+	g.set_meta(&"left_t", 2.0)
+	assert_false(enc.any_live(true), "you went where the card sent you")
 	g.set_meta(&"left_t", 30.0)
 	assert_true(enc.any_live(), "a chase goes far: half a minute is still hers")
+	g.set_meta(&"gone_t", 13.0)
+	assert_false(enc.any_live(), "right away from her")
+	g.set_meta(&"gone_t", 0.0)
 	g.set_meta(&"left_t", 46.0)
 	assert_false(enc.any_live(), "you went on with your day")
 

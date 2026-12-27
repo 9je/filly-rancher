@@ -103,7 +103,7 @@ func _run() -> void:
 	pen.call("add_pony", inst)
 	var cab: Node3D = ranch.call("vanishing_cabinet")
 	# (Away from whoever has a game to show by the house: that is a pony's, and it is hers to finish.)
-	ranch.call("_place_player", cab.call("_p", Vector2(-7.5, 9.0), 0.1), 0.0)
+	ranch.call("_place_player", cab.call("_p", Vector2(-3.5, 7.0), 0.1), 0.0)
 	for night in range(first, last + 1):
 		# Dusk.
 		world.call("set_elapsed", (6.0 + night) * 1200.0 + 700.0)
@@ -114,7 +114,7 @@ func _run() -> void:
 			if m != null and bool(m.call("is_open")):
 				print("TSP open: ", what)
 				m.call("close" if m.has_method("close") else "hide")
-		for q in 12:
+		for q in 40:
 			if Cinematic.is_playing():
 				print("TSP a film is on: ", Cinematic.shared(self).get("_shots") if q == 0 else "")
 				Cinematic.shared(self).skip()
@@ -122,8 +122,19 @@ func _run() -> void:
 			if bool(ranch.call("scene_free")):
 				break
 		_ok(bool(ranch.call("scene_free")), "nothing in the way")
+		if not bool(ranch.call("scene_free")):
+			print("TSP because: room %s came %s asleep %s game %s menu %s talk %s mid %s" % [ranch.call("room_since"), ranch.call("_came_for_it"), ranch.get("_sleeping"), ranch.call("at_a_game"),
+				ranch.call("blocking_menu"), (ranch.get("people") as Object).call("is_talking"), ranch.call("mid_story")])
+			var enc: Object = (ranch.get("hunt") as Object).get("encounters")
+			for g: Node in (enc.get("_games") as Dictionary).values():
+				print("TSP a game: %s %s at %s, you %s, %.0f m, left %s part %s" % [(g.get("pony") as Node).call("get_data").id, g.get("phase"), (g.get("pony") as Node3D).global_position, player.global_position,
+					player.global_position.distance_to((g.get("pony") as Node3D).global_position), g.get_meta(&"left_t", 0.0), g.has_meta(&"took_part")])
 		ranch.call("_place_player", cab.call("_p", Vector2(-7.5, 1.0), 0.1), 0.0)
-		await _till(func() -> bool: return s.get("her") != null, 6.0)
+		# (And on to the stage, where the card points: a game left behind by the house holds up nothing there.)
+		var from: Vector3 = cab.call("stage_at")
+		ranch.call("_place_player", from + ((cab.call("_p", Vector2(0.0, 9.0)) as Vector3) - from).normalized() * 10.0, 0.0)
+		await _till(func() -> bool: return s.get("her") != null, 8.0)
+		print("TSP at the stage: came %s free %s, %.0f m" % [ranch.call("_came_for_it"), ranch.call("scene_free"), s.call("_far", cab.call("stage_at"))])
 		_ok(s.get("her") != null, "night %d: she is on (state %s, due %s, cab %s, free %s, far %.0f)" % [night, s.get("state"), s.call("_due"), cab.get("state"), ranch.call("scene_free"), s.call("_far", cab.call("stage_at"))])
 		if s.get("her") == null:
 			break
