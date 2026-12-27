@@ -2,21 +2,27 @@ extends Node3D
 ## SMALL THINGS TO STUMBLE ON (world/vegas_story.gd): a claw that means it one time in five, a hat nopony came back for, the nachos.
 
 const GameProps := preload("res://world/game_props.gd")
+const MachineScript := preload("res://world/vegas_machine.gd")
 
 var s: Node3D
 var place: Node3D
 var _busy := false
 var _tries := 0
+var machine: MachineScript
 
 
 func setup(story: Node3D) -> void:
 	name = "Finds"
 	s = story
 	place = s.get("place")
+	machine = MachineScript.new()
+	add_child(machine)
+	machine.setup(s)
 
 
 ## [room, x, z, how near, what you do]
 const ALL: Array = [
+	[&"arcade", 50.3, 9.4, 1.5, "play SWARM: 2 bits"],
 	[&"arcade", 36.0, 8.4, 2.2, "try the claw: 2 bits, 1 in 5 wins 8"], [&"arcade", 37.0, -8.6, 2.2, "look in the booth"], [&"arcade", 31.4, -9.0, 1.9, "look in the box"],
 	[&"arcade", 32.0, 8.6, 1.8, "dance"], [&"hall", -8.7, 13.4, 2.4, "try the nachos"], [&"stage", -66.0, -9.4, 2.6, "sit in the shell"], [&"stage", -44.5, -10.4, 2.6, "look in the hat"],
 ]
@@ -36,6 +42,8 @@ func use(from: Vector3) -> bool:
 	match offer(from):
 		"try the claw: 2 bits, 1 in 5 wins 8":
 			_claw()
+		"play SWARM: 2 bits":
+			_swarm()
 		"look in the booth":
 			_booth()
 		"look in the box":
@@ -59,6 +67,16 @@ func _say(text: String) -> void:
 	s.call("hint", text)
 	_busy = true
 	await get_tree().create_timer(2.5).timeout
+	_busy = false
+
+
+func _swarm() -> void:
+	if not s.call("pay", MachineScript.COST):
+		s.call("hint", "It wants 2 bits")
+		return
+	_busy = true
+	machine.play()
+	await machine.over
 	_busy = false
 
 

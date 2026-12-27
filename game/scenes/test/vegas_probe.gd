@@ -277,7 +277,7 @@ func _jump_in(to: String) -> void:
 	tale.call("_wait_there")
 	place.call("build_all")
 	tale.call("set_flag", "vegas_met")
-	const BEFORE := ["ride", "hello", "cups", "show", "yonder", "con", "office", "back", "home", "again", "contest"]
+	const BEFORE := ["ride", "hello", "swarm", "cups", "show", "yonder", "con", "office", "back", "home", "again", "contest"]
 	const LEAVES := {"hello": ["vegas_hi"], "cups": ["vegas_flim"], "show": ["vegas_flam", "vegas_flitter"], "yonder": ["vegas_rode"], "con": ["vegas_told"], "office": ["vegas_out"], "home": ["vegas_done", "vegas_cut"]}
 	for p: String in BEFORE:
 		if p == to:
@@ -376,6 +376,36 @@ func _cups() -> void:
 		mark("picks %d, round %d" % [want, c.get("round_")])
 		await tap(&"interact")
 	await until(in_room(&"arcade"), 40.0)
+
+
+## The machine that works, with keys pressed: --waves=N, then she lets them eat.
+func _swarm() -> void:
+	if place.get("room") == &"port":
+		await _hello()
+	(ranch.get("_economy") as Object).call("grant", 50)
+	tale.call("enter", &"arcade", 46.0, 4.0, 50.3, 9.4)
+	await create_timer(0.6).timeout
+	await walk(50.3, 9.0, 0.5)
+	await press_e()
+	var m: Node3D = (tale.get("finds") as Node).get("machine")
+	var last := int(arg("waves", "4"))
+	while m.get("_phase") == "play":
+		await process_frame
+		var g: RefCounted = m.get("game")
+		var way := 0.0
+		if int(g.get("wave")) <= last:
+			way = (load("res://world/swarm_game.gd") as GDScript).call("aim", g)
+		hold(&"move_left", way < 0.0)
+		hold(&"move_right", way > 0.0)
+		hold(&"interact", int(g.get("wave")) <= last)
+	mark("points %d wave %d parade %d" % [m.get("game").points, m.get("game").wave, m.get("game").parade.size()])
+	for a: StringName in [&"move_left", &"move_right", &"interact"]:
+		hold(a, false)
+	await create_timer(3.0).timeout
+	await tap(&"move_back")
+	await until(idle, 10.0)
+	await create_timer(1.0).timeout
+	mark("left it: offer '%s'" % place.call("offer", player.global_position))
 
 
 func _show() -> void:

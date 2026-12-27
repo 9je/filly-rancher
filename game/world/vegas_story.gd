@@ -618,6 +618,7 @@ func _fill(room: StringName) -> void:
 		&"arcade":
 			for r: Array in [[0, 41.5, 9.0, 41.5, 12.0], [1, 45.9, 9.0, 45.9, 12.0], [2, 36.0, 7.8, 36.0, 12.0], [3, 32.0, 9.8, 32.0, 14.0], [4, 53.6, 3.9, 57.0, 3.9]]:
 				crowd.call("stand", r[0], r[1], r[2], Vector2(r[3], r[4]))
+			finds.machine.light_up()
 			var t: Vector2 = place.get("TABLE")
 			put(flim, t.x, t.y - 1.75, t.x - 2.0, t.y + 6.0)
 		&"stage":

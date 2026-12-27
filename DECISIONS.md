@@ -1901,3 +1901,8 @@ Measured main-thread CPU time (from /proc, so other jobs on the PC do not skew i
   - Clusters of flowers are no longer solid (rnl_world.gd): they lie flat, so on a slope she ran into one nopony could see, right before the start of the run.
   - Walkable ground over 20 m from anything: 24% before, 13% after (measured on the open-ground map).
 - **When you have walked out of a game (2026-12-27).** It lets the day go on once you are 20 m from her for 12 s (8 s at 14 m if you never took part, 45 s if you did), and the 20 s of room after it counts from when you left. What the card sent you to begins when you get there, whoever's story it is (it was the valley's own stories only).
+
+## A machine in the arcade that works (2026-12-27)
+- One of the cabinets in Las Pegasus can be played: SWARM, 2 bits, drawn on its own glass. "Swarm of the Century": a tuba makes parasprites follow, nothing kills one; one that eats an apple becomes two; from wave 4 Twilight's spell has them eating words instead, and the word is SCORE. Each instrument of the parade joins as the parade grows.
+- The board is PINKIE, DASH, FLIM, LYRA, DERPY. Being over a name pays once (110 bits in all). A pony you have sent has "-----" there. Nopony says anything about it.
+- The four kinds of cabinet are ours: they stand in for eight copies of one.
