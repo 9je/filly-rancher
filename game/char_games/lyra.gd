@@ -702,10 +702,14 @@ func _what_hands() -> void:
 			h.call("float_by", _seat_at(-1.0) + right * 0.75 + dir * 0.45 * s + Vector3(0, 0.95 + (0.55 if st_t > 2.7 else 0.0), 0), -right, t * (2.0 if st_t > 2.7 else 1.0), d)
 	if _said == 0 and st_t > 0.75:
 		_said = 1
+		# (One line at a time: they sit side by side, and the words lay over each other.)
+		BarkScript.hush(pony)
 		BarkScript.pop(bon if bon != null else pony, "Lyra. What are THOSE?")
 	if _said == 1 and st_t > 2.0:
 		_said = 2
 		pony.call("show_face", &"coy", 2.6)
+		if bon != null:
+			BarkScript.hush(bon)
 		say("What are what?")
 	if _said == 2 and st_t > 2.9:
 		_said = 3
