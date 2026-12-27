@@ -7,6 +7,13 @@ Conventions:
 - **Gates:** scenes under `game/scenes/test/` print `<NAME>_OK` / `<NAME>_FAILED`.
 - **Shots:** `tools/capture_shots.sh` (added in M0) renders the key-scene list into `build/shots/`.
 
+## Now: Dec 27 to the playtest around Jan 4-5 (owner said go 2026-12-27)
+Build ready Jan 3; v0.1.13 goes out only when the owner says yes. Three tracks at once; done = watched on film.
+1. **Bigger, better world:** places open from Day 2 (done, systems/story_calendar.gd); Las Pegasus (.worktrees/gala); Ghastly Gorge on foot from the valley (.worktrees/gorge); landmarks, side paths and views in the valley's empty stretches.
+2. **Always something fun next (Q44):** near fields full first, visitors from shut regions, one thing at a time with room between (done, being measured: human_days.gd --pace); minigames rebuilt with a twist (Minuette, Doctor Hooves, Flitter, Night Light); caught ponies do more; a tease at the end of each day.
+3. **Butter, no jank:** lag spikes, movement, camera; the open notes of 12-24 and 12-26; Tumble's voice; the color-changing pony (Q38).
+- Dec 26-27 pacing, lag, movement. Dec 28-30 new places. Dec 31-Jan 1 ranch life and polish. Jan 2-3 no new features: full tests, long gate, real Windows. Short of time, the gorge is cut before polish.
+
 ## Now: playtest 2026-12-20 round (docs/playtest-2026-12-20.md, 46 items)
 Order: (1) perf P1-P2 (day/night stalls, post-casino slowdown); (2) quick wins U1-U3, D5, D7, G2, G3 (helper fb-pt1); won-pony pathing G9 (helper fb-walk); (3) onboarding D1-D3 (intro scene, guided first steps through the main places, Mayor hires you); (4) game readability G1/G6-G8 + harder games G5, M10-M11 (circles, pitch); (5) primitives G11 (chickens, birds, bunny) as real models; (6) map M1-M9; (7) cutscenes C1-C7; (8) racetrack G10, Drifters D6, show references D4/G4.
 

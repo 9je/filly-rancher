@@ -104,12 +104,12 @@ func test_who_is_there_and_whose_tags() -> void:
 	assert_eq(t.call("who"), &"sunsetshimmer", "but not once she came home from it")
 
 
-func test_it_waits_for_the_third_day() -> void:
+func test_it_waits_for_the_second_day() -> void:
 	var r: Node3D = autofree(Farm.new())
 	var t := _tale(r)
 	assert_false(t.call("is_open"))
 	assert_false(t.call("may_build"), "nothing of it goes up before the toll")
-	assert_eq(Tale.FROM_DAY, 2)
+	assert_eq(Tale.FROM_DAY, 1)
 
 
 func test_what_the_sea_leaves_is_in_reach() -> void:

@@ -121,12 +121,12 @@ func _go(speed: float, secs: float) -> void:
 		t += 0.05
 
 
-func test_from_day_seven_by_day_and_dusk() -> void:
-	it.tick(DAY, 5)
+func test_from_day_five_by_day_and_dusk() -> void:
+	it.tick(DAY, 3)
 	assert_eq(it.state, Run.CLOSED)
-	it.tick(NIGHT, 6)
+	it.tick(NIGHT, 4)
 	assert_eq(it.state, Run.CLOSED)
-	it.tick(DUSK, 6)
+	it.tick(DUSK, 4)
 	assert_eq(it.state, Run.WAIT)
 	assert_not_null(it.her)
 	assert_not_null(it._kite, "a loose end over the roof")

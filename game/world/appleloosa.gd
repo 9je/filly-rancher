@@ -836,7 +836,7 @@ func _park() -> void:
 
 
 ## RAINBOW DASH'S COURSE GOES ROUND THE RAILS, and through the last carriage (2026-12-26: a race stopped dead against it; the
-## train comes on Day 11 and she the day after). While she is up for a race it is out on a run, in its tunnel, and back
+## train comes on Day 3 and she on Day 5). While she is up for a race it is out on a run, in its tunnel, and back
 ## after. E on the platform still takes you: it comes in for that (_ride_out).
 const IN_TUNNEL := -165.0
 func out_on_a_run(out: bool) -> void:

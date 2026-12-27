@@ -1554,6 +1554,10 @@ func _bind_game_state() -> void:
 		return _game_state.uniqueness.next_look(_game_state.world_seed, opts)
 	# Rares gated by what she has built and one new legendary a day (game/systems/rare_gate.gd).
 	spawner.gate = rare_allowed
+	spawner.open_zone = is_region_open
+	var door := get_node_or_null(^"Buildings/Farmhouse") as Node3D
+	if door != null:
+		spawner.home = door.global_position
 
 	# Every write -- the one at the house AND the one on quit -- pulls the live world in
 	# through this first. Without it, quitting would save whatever the state last happened
@@ -2606,7 +2610,7 @@ func crystal_caves() -> Node3D:
 	return _caves
 
 
-## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 17's evening (story_calendar.gd).
+## CANTERLOT (world/canterlot.gd): crash the gala. A coach on the mail road, from Day 12's evening (story_calendar.gd).
 const CanterlotScript := preload("res://world/canterlot.gd")
 var _gala: Node3D = null
 
@@ -2963,9 +2967,40 @@ func pump() -> Node3D:
 	return _pump
 
 
+## ONE THING, THEN ROOM TO WALK, THEN THE NEXT (owner 2026-12-26: "a bit boring with the spread out ponies and then randomly a ton of
+## ponies on you one after another"). Some 45 things ask scene_free(), and all of them were told yes in the same second: on a
+## Day 5 morning Tumble's paper, the slip under the sheet, a talk and a pony's game began within 16 s. Whatever ends, the
+## next to begin BY ITSELF waits this long. What you ask for (E) and what you have walked to because the card said so do not.
+const AFTER_A_SCENE := 20.0
+const AFTER_A_TALK := 8.0
+const AFTER_WAKING := 14.0
+## This close to where the card sends you, you came for it.
+const CAME_FOR_IT := 14.0
+var _room := 0.0
+
+
+func _mind_the_pace(delta: float) -> void:
+	if Cinematic.is_playing() or at_a_game() or mid_story():
+		_room = AFTER_A_SCENE
+	elif people != null and people.is_talking():
+		_room = maxf(_room, AFTER_A_TALK)
+	else:
+		_room = maxf(0.0, _room - delta)
+
+
+## Has there been room since the last thing?
+func room_since() -> bool:
+	return _room <= 0.0
+
+
+func _came_for_it() -> bool:
+	return player != null and _valley_mark != null and _guide_node == _valley_mark \
+			and player.global_position.distance_to(_valley_mark.global_position) < CAME_FOR_IT
+
+
 ## Nothing open, nopony talking, and she is out in the valley: a scene may start.
 func scene_free() -> bool:
-	return not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
+	return (room_since() or _came_for_it()) and not _sleeping and not at_a_game() and not _in_palace and not in_factory() and _no_other_menu_open() and (people == null or not people.is_talking()) \
 		and not (_deep != null and bool(_deep.get("inside"))) and not (_apple != null and bool(_apple.get("inside"))) \
 		and not (_caves != null and bool(_caves.get("inside"))) and not mid_story() \
 		and not in_the_clouds() and not on_the_beach() \
@@ -3049,7 +3084,7 @@ func recital() -> Node3D:
 	return _recital
 
 
-## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 14.
+## THE NIGHT OF THE URSA (world/ursa_night.gd): the main street and the water tower, Day 10.
 const UrsaNightScript := preload("res://world/ursa_night.gd")
 var _ursa: Node3D = null
 
@@ -3078,7 +3113,7 @@ func mail_round() -> Node3D:
 	return _mail_round
 
 
-## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 16.
+## SWARM OF THE CENTURY (world/swarm.gd): the town and the way out of it, from Day 11.
 const SwarmScript := preload("res://world/swarm.gd")
 var _swarm_day: Node3D = null
 
@@ -3092,7 +3127,7 @@ func swarm_day() -> Node3D:
 	return _swarm_day
 
 
-## THE CIDER RACE (world/cider_race.gd): Day 21, the field by Sunny Acres, the Flim Flam brothers and their machine.
+## THE CIDER RACE (world/cider_race.gd): Day 15, the field by Sunny Acres, the Flim Flam brothers and their machine.
 const CiderRaceScript := preload("res://world/cider_race.gd")
 var _cider_race: Node3D = null
 
@@ -3106,7 +3141,7 @@ func cider_race() -> Node3D:
 	return _cider_race
 
 
-## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 19, on Rainbow Dash's back, off the edge of Cloudsdale.
+## THE SONIC RAINBOOM (world/rainboom_day.gd): Day 13, on Rainbow Dash's back, off the edge of Cloudsdale.
 const RainboomDayScript := preload("res://world/rainboom_day.gd")
 var _rainboom_day: Node3D = null
 
@@ -3148,7 +3183,7 @@ func see_saw() -> Node3D:
 	return _see_saw
 
 
-## TOO MANY PINKIES (world/pinkie_day.gd): Day 20, on the green by your house.
+## TOO MANY PINKIES (world/pinkie_day.gd): Day 14, on the green by your house.
 const PinkieDayScript := preload("res://world/pinkie_day.gd")
 var _pinkie_day: Node3D = null
 
@@ -3162,7 +3197,7 @@ func pinkie_day() -> Node3D:
 	return _pinkie_day
 
 
-## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 18, at the Lake, on Fluttershy's back.
+## HURRICANE FLUTTERSHY (world/hurricane.gd): Day 12, at the Lake, on Fluttershy's back.
 const HurricaneScript := preload("res://world/hurricane.gd")
 var _hurricane: Node3D = null
 
@@ -6900,6 +6935,7 @@ func _bind_hunt() -> void:
 	# Character games ask more later in the week (playtest 2026-12-20 G5); the first stays easy.
 	hunt.encounters.day_fn = func() -> int: return (_world.cycle_index() + 1) if _world != null else 1
 	hunt.encounters.first_fn = hunt.first_easy
+	hunt.encounters.room_fn = room_since
 	# SHE GOES HOME ON HER OWN (docs/ENCOUNTERS.md; owner: the line "looks a little funny"):
 	# won over, she trots to the pen yard and waits there; she comes to meet you at the pens.
 	follower_line.home_at = _pen_yard_spot()
@@ -8622,6 +8658,7 @@ func _sleep_with_fade() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await _palace_fade_to(0.0, 0.8)
 	_sleeping = false
+	_room = AFTER_WAKING
 	show_morning_card()
 
 
@@ -12710,6 +12747,7 @@ func _calendar() -> void:
 	var story := get_story()
 	if story != null and _world != null:
 		CalendarScript.new_day(story, _world.cycle_index(), _may_begin, _too_late)
+		CalendarScript.new_place(story, _world.cycle_index(), _may_begin, _too_late)
 
 
 ## Is the pony of it somepony you know? The same as the stories ask, before they are asked.
@@ -12756,6 +12794,15 @@ func valley_next() -> Array:
 		return [_valley_mark, words if words != "" else String(CalendarScript.of(id).card)]
 	# Nothing new: one of the two later visits to the caves, if it is the day for it (world/caves_again.gd).
 	var more := String(_caves.get("story").get("again").call("words")) if _caves != null else ""
+	# The gray pony in the Everfree, and what she wants (world/gray_pony.gd).
+	var hers := String(_gray.call("card")) if _gray != null and is_region_open(&"everfree") else ""
+	if more == "" and hers != "":
+		if _valley_mark == null:
+			_valley_mark = Node3D.new()
+			_valley_mark.name = "ValleyMark"
+			add_child(_valley_mark)
+		_valley_mark.global_position = _gray.call("hollow")
+		return [_valley_mark, hers]
 	if more != "":
 		if _valley_mark == null:
 			_valley_mark = Node3D.new()
@@ -12866,6 +12913,7 @@ func _mind_doubles(delta: float) -> void:
 func _v1_tick(delta: float) -> void:
 	if _game_state == null or people == null:
 		return
+	_mind_the_pace(delta)
 	_arrival(delta)
 	_derpy_find()
 	_gate_lures(delta)

@@ -26,7 +26,7 @@ const AfterScript := preload("res://world/beach_after.gd")
 
 const TOLL := 25
 ## The third day (the first is 0).
-const FROM_DAY := 2
+const FROM_DAY := 1
 enum Step { HELLO, FIRST, CRABS, CASE, BANK, LOWEST, CHOICE, DONE }
 
 const HER := &"sunsetshimmer"
