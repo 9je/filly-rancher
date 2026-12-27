@@ -246,6 +246,9 @@ func _pace() -> void:
 		var by: Object = ranch.get("_passing")
 		if now == "" and by != null and not StringName(by.get("now")) in [&"", &"out"]:
 			now = "pass:" + String(by.get("now"))
+		# (The Crusaders' cannon was 76 s of a "wait" of 116, 2026-12-27.)
+		if now == "" and bool(ranch.call("mid_story")):
+			now = "story"
 		if now == "" and String(ranch.call("blocking_menu")) == "talk":
 			now = "talk"
 	if now != _on:

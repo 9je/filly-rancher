@@ -118,3 +118,74 @@ func test_a_scene_cuts_it_short() -> void:
 	p.call("end")
 	assert_eq(StringName(p.get("now")), &"")
 	assert_eq((p.get("s") as Dictionary).size(), 0)
+
+
+## Run at her and she is quicker; stand and look at her and she gives in.
+func test_the_hen_is_stared_at_not_caught() -> void:
+	p.set("s", {})
+	assert_true(p.call("begin", &"hen"))
+	var s: Dictionary = p.get("s")
+	for i in 60:
+		you.global_position = (s.hen as Node3D).global_position + Vector3(0, 0, 1.5)
+		p.call("_process", 0.05)
+	assert_gt(int(s.bolts), 1, "she bolts")
+	assert_eq(ranch.paid, 0)
+	you.velocity = Vector3.ZERO
+	var d := (s.hen as Node3D).global_position - you.global_position
+	for i in 20:
+		p.call("_process", 0.05)
+	d = ((s.hen as Node3D).global_position - you.global_position) * Vector3(1, 0, 1)
+	you.global_position = (s.hen as Node3D).global_position - d.normalized() * 8.0
+	you.rotation.y = atan2(-d.x, -d.z)
+	for i in 60:
+		p.call("_process", 0.05)
+	assert_eq(ranch.paid, 15)
+	_steps(30.0)
+	assert_eq(ranch.paid, 15, "once")
+
+
+func test_one_sprite_is_four_and_then_none() -> void:
+	p.set("s", {})
+	p.call("begin", &"sprite")
+	for i in 60:
+		p.call("_process", 0.05)
+	assert_eq(((p.get("s") as Dictionary).all as Array).size(), 1)
+	for i in 130:
+		p.call("_process", 0.05)
+	assert_eq(((p.get("s") as Dictionary).all as Array).size(), 4)
+	_steps(30.0)
+	assert_eq(StringName(p.get("now")), &"")
+
+
+## Day 9, all four of them in the pens: two of the seven still come, and the bunnies (2026-12-27: only the bunnies did).
+func test_with_everypony_caught_something_still_crosses_the_road() -> void:
+	for k: StringName in Passing.WHO:
+		ranch.kept.append(String(Passing.WHO[k]))
+	var came := 0
+	for i in 5:
+		p.set("s", {})
+		var k: StringName = p.call("_pick")
+		if k != &"":
+			came += 1
+			p.call("begin", k)
+			p.call("end")
+	assert_eq(came, 3)
+
+
+class Behind extends Node3D:
+	var with_you := true
+	var scene_hold := false
+	func is_following() -> bool: return with_you
+	func get_data() -> Object: return null
+
+
+func test_the_pony_in_your_line_does_not_clear_the_road() -> void:
+	var her := Behind.new()
+	her.add_to_group(&"pony_body")
+	ranch.add_child(her)
+	her.global_position = Vector3(1, 0, 2)
+	assert_true(p.call("_free", [Vector3(0, 0, -9)]), "she is with you")
+	assert_null(p.call("nearest_pony"), "no gems to your own pony")
+	her.with_you = false
+	assert_false(p.call("_free", [Vector3(0, 0, -9)]), "hers may begin")
+	assert_eq(p.call("nearest_pony"), her)

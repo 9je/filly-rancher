@@ -162,7 +162,7 @@ def pad_on():
 
 wav("vs_scratch", scratch(), -8)
 wav("vs_pull", scratch(False)[::-1], -8)
-wav("vs_drop", drop(), -3)
+wav("vs_drop", drop(), -6)
 wav("vs_rise", rise(), -8)
 wav("vs_pad", pad_on(), -14)
 

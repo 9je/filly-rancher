@@ -1308,6 +1308,11 @@ func _look_on(look: Dictionary, ms := INF) -> bool:
 			return false
 		var attempt: int = look["attempt"]
 		look["attempt"] = attempt + 1
+		if attempt == picky:
+			var field := _field_near(centre, need)
+			if field != Vector3.INF:
+				look["at"] = field
+				return true
 		var apart: float = APART[attempt / APART_ATTEMPTS] if attempt < picky else CLOSE_APART if attempt < picky + ROOMLESS_ATTEMPTS \
 				else maxf(MIN_SEPARATION, float(look.get("far", 0.0)))
 		# Her marker's own circle first; then as far as its region goes.
@@ -1381,6 +1386,34 @@ func _level_round(point: Vector3) -> bool:
 			if off > 2:
 				return false
 	return true
+
+
+## NO ROOM FOR HER GAME ANYWHERE ROUND HER MARKER: the nearest open field that has it, and nopony on it. The lanes behind the
+## hospital have 3.5 m at most, and Lyra, Cloudchaser and Pokey Pierce were put there day after day: strings through a picnic
+## table, a cloud pushed along house walls (films, 2026-12-27). Not across the valley: she still lives over there.
+const FIELD_WITHIN := 85.0
+
+
+func _field_near(centre: Vector3, need: float) -> Vector3:
+	if not is_inside_tree():
+		return Vector3.INF
+	var world := get_tree().current_scene
+	var gated := world != null and world.has_method("_regions_registry") and world.has_method("is_region_open")
+	var space := get_world_3d().direct_space_state
+	var found := [Vector3.INF]
+	OpenGroundScript.nearest(centre, need, FIELD_WITHIN, func(p: Vector3) -> bool:
+		if _dry_from(p) > 0.0 or _too_close(p, APART[2]) or _by_a_scene(p) < SCENE_APART:
+			return false
+		if gated:
+			var region: Variant = world.call("_regions_registry").call("region_at", Vector2(p.x, p.z))
+			if region != null and not bool(world.call("is_region_open", region.id)):
+				return false
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * RAY_UP, p + Vector3.DOWN * RAY_DOWN, LayersScript.WORLD))
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.88 or not _level_round(hit["position"]) or _blocked_by_prop(space, hit["position"]):
+			return false
+		found[0] = hit["position"]
+		return true)
+	return found[0]
 
 
 ## ROOM FOR HER GAME within a short walk (playtest 2026-12-24, "pony games spawning in walls"). A preference too.

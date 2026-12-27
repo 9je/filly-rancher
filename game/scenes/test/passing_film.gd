@@ -177,6 +177,13 @@ func _want(p: Node3D, player: Node3D) -> Vector3:
 			return best
 		&"dash":
 			return s.to if s.has("asked") and not s.has("done") and float(p.get("_t")) > float(s.asked) + 0.8 else Vector3.INF
+		&"hen":
+			var hen := (s.hen as Node3D).global_position
+			var gap := (hen - you) * Vector3(1, 0, 1)
+			# (Twice after her, then the Stare.)
+			return hen if int(s.bolts) < 2 or gap.length() > 13.0 or gap.length() < 5.0 and int(s.bolts) < 3 and not s.has("won") else Vector3.INF
+		&"sprite":
+			return you + (p.call("_look") as Vector3) * 5.0 if float(p.get("_t")) < 3.0 else Vector3.INF
 		&"pops":
 			if s.has("book"):
 				return (s.book as Node3D).global_position if is_instance_valid(s.book) else Vector3.INF

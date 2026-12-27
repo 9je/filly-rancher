@@ -121,6 +121,30 @@ static func roomy(from: Vector3, need: float, reach := 14.0) -> bool:
 	return false
 
 
+## The nearest middle with `need` metres round it, up to `within` metres off, that `ok` (Vector3 -> bool) will have; INF for none.
+## Off the map itself: of the FIELDS above, ten had things standing in them again (one had no room at all, 2026-12-27).
+static func nearest(from: Vector3, need: float, within: float, ok := Callable()) -> Vector3:
+	if not ready():
+		return Vector3.INF
+	var all: Array = []
+	var n := int(within / 3.0)
+	for dj in range(-n, n + 1):
+		for di in range(-n, n + 1):
+			var far := di * di + dj * dj
+			if far > n * n:
+				continue
+			var r := room(from.x + di * 3.0, from.z + dj * 3.0)
+			if r >= need and r != INF:
+				all.append(far * 65536 + (dj + n) * 256 + di + n)
+	all.sort()
+	for e: int in all:
+		var k := e & 65535
+		var p := from + Vector3(((k & 255) - n) * 3.0, 0, ((k >> 8) - n) * 3.0)
+		if not kept(p.x, p.z, need) and (not ok.is_valid() or bool(ok.call(p))):
+			return p
+	return Vector3.INF
+
+
 ## The best middles for a game `radius` across the ground from `from`, best first: room first, then near.
 static func middles(from: Vector3, radius: float, reach := 16.0, most := 24) -> Array[Vector3]:
 	var out: Array[Vector3] = []
