@@ -75,6 +75,8 @@ func _run() -> void:
 	(ranch.get("_world") as Object).call("set_elapsed", DAY * 1200.0 + 300.0)
 	await create_timer(1.0).timeout
 	process_frame.connect(_every_frame)
+	process_frame.connect(_who_paused)
+	_who_paused()
 	if "--skip" in args:
 		_skipper()
 	var todo := arg("do", "look").split(",")
@@ -95,6 +97,20 @@ func _run() -> void:
 	print("VEGAS flags %s" % [["vegas_met", "vegas_hi", "vegas_flim", "vegas_flam", "vegas_flitter", "vegas_rode", "vegas_told", "vegas_out", "vegas_dark", "vegas_cut", "vegas_done", "vegas_hers"].filter(func(f: String) -> bool: return tale.call("flag", f))])
 	print("VEGAS_DONE")
 	quit()
+
+
+## The game stood still in two films and nothing on them said why (2026-12-27).
+var _paused_was := false
+func _who_paused() -> void:
+	if paused == _paused_was:
+		return
+	_paused_was = paused
+	var up: Array[String] = []
+	for n: Node in root.find_children("*", "CanvasLayer", true, false):
+		if (n as CanvasLayer).visible:
+			up.append(String(root.get_path_to(n)))
+	var menu: Object = ranch.get("pause_menu")
+	print("VEGAS PAUSED %s at %d ms, menu open %s, focus %s, layers %s" % [paused, Time.get_ticks_msec(), menu != null and bool(menu.call("is_open")), root.has_focus(), up])
 
 
 ## WHAT IT LEFT BEHIND: the valley before you climbed in, against the valley you came home to.

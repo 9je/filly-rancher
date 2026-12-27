@@ -1390,11 +1390,23 @@ func _ready() -> void:
 		await ShaderWarmupScript.tour(self, RnlLayout.BOUNDS, player.global_position,
 			Callable(rnl_world if rnl_world != null else terrain, "height_at"),
 			func(u: float) -> void: LoadingScreenScript.report(0.99 + 0.01 * u, "Painting the valley"))
+	# THE TOUR PUTS BACK THE PAUSE IT FOUND, the creator's. Confirmed in the meantime (a probe can,
+	# a key can't get under the loading screen), that was a ranch that stood still for good (2026-12-27).
+	if get_tree().paused and not _menu_holds_still():
+		get_tree().paused = false
 	BootClock.lap("end shader tour", c)
 	ValleyBake.let_go(ValleyBake.BIG_FILES)
 	BootClock.report()
 	boot_done = true
 	LoadingScreenScript.release()
+
+
+## Of the menus that can be up when the boot ends.
+func _menu_holds_still() -> bool:
+	for m: Object in [creation_screen, pause_menu]:
+		if m != null and m.has_method("is_open") and bool(m.call("is_open")):
+			return true
+	return false
 
 
 # --- the loading screen (game/ui/loading_screen.gd, docs/playtest_fixes/loading.md) -----
