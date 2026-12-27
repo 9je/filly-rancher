@@ -252,17 +252,26 @@ static func _picture(is_gray: bool) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Where that color is on the picture; a new one is painted on.
+static var _wet := false
+## The new colors go on the picture: once when all she wears has been looked at, not once a color.
+static func _paint() -> void:
+	if not _wet:
+		return
+	_wet = false
+	for k in 2:
+		if _cloth[k] != null:
+			var t := _picture(k == 1)
+			# (And on what she wears far off, without lines: every color but the first few was black there.)
+			for m: Variant in [_cloth[k], _cloth[k].next_pass, _cloth[k].get_meta(ToonStyler.BARE_META, null)]:
+				if m != null:
+					(m as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+
+
+## Where that color is on the picture; a new one is painted on (_paint).
 static func _uv(c: Color) -> Vector2:
 	if not _swatch.has(c):
 		_swatch[c] = mini(_swatch.size(), SWATCHES.x * SWATCHES.y / 2 - 1)
-		for k in 2:
-			if _cloth[k] != null:
-				var t := _picture(k == 1)
-				# (And on what she wears far off, without lines: every color but the first few was black there.)
-				for m: Variant in [_cloth[k], _cloth[k].next_pass, _cloth[k].get_meta(ToonStyler.BARE_META, null)]:
-					if m != null:
-						(m as ShaderMaterial).set_shader_parameter(&"albedo_texture", t)
+		_wet = true
 	var i: int = _swatch[c]
 	return Vector2(i % SWATCHES.x + 0.5, SWATCHES.y / 2.0 + i / SWATCHES.x + 0.5) / Vector2(SWATCHES)
 
@@ -344,6 +353,7 @@ static func one_cloth(body: Node3D) -> MeshInstance3D:
 	out.skin = skin
 	sk.add_child(out)
 	out.skeleton = NodePath("..")
+	_paint()
 	out.set_surface_override_material(0, cloth())
 	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out

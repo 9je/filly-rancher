@@ -138,6 +138,7 @@ func test_a_shirt_keeps_its_color_far_off() -> void:
 	var far := near.get_meta(ToonStyler.BARE_META) as ShaderMaterial
 	var was: Texture2D = far.get_shader_parameter(&"albedo_texture")
 	Folk._uv(Color(0.123, 0.456, 0.789))
+	Folk._paint()
 	assert_ne(far.get_shader_parameter(&"albedo_texture"), was, "a new color is painted on")
 	assert_eq(far.get_shader_parameter(&"albedo_texture"), near.get_shader_parameter(&"albedo_texture"), "and it is the same picture")
 

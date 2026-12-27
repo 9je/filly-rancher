@@ -425,6 +425,10 @@ func _meet() -> void:
 				else:
 					s.call("snd", "swoop", here().origin, -6.0, 20.0)
 			"sign":
+				# (Up and out of the way behind you: the lens comes after, and went through it.)
+				if not backwards:
+					var n: Node3D = r.node
+					n.create_tween().tween_property(n, "position", n.position + n.basis.y.normalized() * 5.5, 0.2)
 				if low < 0.5:
 					_bump("clank")
 				else:
